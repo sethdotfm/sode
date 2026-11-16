@@ -5,10 +5,12 @@ export const ROUTER_SRC = [
   ...'ABCDEF'.split('').map((c) => `CCU ${c}`), 'RED', 'BLUE', 'BARS', 'BLACK', 'PGM', 'PVW', 'CLEAN',
   ...[1, 2, 3, 4].map((n) => `GFX ${n}`), ...[1, 2, 3, 4].map((n) => `REPLAY ${n}`), ...[1, 2, 3].map((n) => `VT ${n}`),
   ...[1, 2].map((n) => `SAT ${n}`), ...[1, 2, 3, 4].map((n) => `TIE IN ${n}`), 'ZOOM 1', 'ZOOM 2', 'MV OUT',
+  ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `EVS ${n}`), ...[1, 2, 3, 4, 5, 6].map((n) => `KEY ${n}`), ...[1, 2, 3, 4, 5, 6].map((n) => `FS ${n}`),
 ].map((name, n) => ({ n, name }))
 export const ROUTER_DST = [
   ...[1, 2, 3, 4].map((n) => `CLRBOXIN ${n}`), ...'ABCD'.split('').map((c) => `MON ${c}`), 'REC 1', 'REC 2', 'REC 3', 'AIR',
   ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `MV ${n}`), 'STREAM 1', 'STREAM 2', ...[1, 2, 3, 4].map((n) => `TIE OUT ${n}`), 'ZOOM IN 1', 'ZOOM IN 2',
+  ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => `SWR IN ${n}`), ...[1, 2, 3, 4, 5, 6].map((n) => `EVS IN ${n}`), ...[1, 2, 3, 4].map((n) => `DSK ${n}`),
 ].map((name, n) => ({ n, name }))
 // Level 1 is video, 2..9 audio pairs. tok picks the patchbay signal colour.
 export const LEVELS = [{ n: 1, name: 'VID', short: 'V', tok: 'video' }, ...[1, 2, 3, 4, 5, 6, 7, 8].map((a) => ({ n: a + 1, name: `AUD ${a}`, short: String(a), tok: pad(a) }))]
@@ -19,8 +21,8 @@ export function createGrid() {
   const st = {
     mode: 'take',
     edit: false,
-    srcs: [0, 1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17], // panel order, router numbers
-    dsts: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+    srcs: [0, 1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, ...Array.from({ length: 40 }, (_, i) => i + 18)], // panel order, router numbers
+    dsts: Array.from({ length: 46 }, (_, i) => i),
     levels: new Set(L), // levels a click routes; all = Follow
     tally: {}, // dst -> { level: src }
     staged: new Map(), // dst -> { src, levels[] }
@@ -28,7 +30,7 @@ export function createGrid() {
     log: [],
     flash: {},
   }
-  ROUTER_DST.forEach((d) => (st.tally[d.n] = Object.fromEntries(L.map((l) => [l, 18]))))
+  ROUTER_DST.forEach((d) => (st.tally[d.n] = Object.fromEntries(L.map((l) => [l, (d.n * 7 + 3) % ROUTER_SRC.length]))))
   ;[[0, 10], [1, 11], [2, 12], [3, 13]].forEach(([d, s]) => L.forEach((l) => (st.tally[d][l] = s)))
   st.tally[2][3] = 14 // AUD 2 broken away
   st.tally[2][4] = 14

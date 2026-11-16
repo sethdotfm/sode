@@ -7,27 +7,32 @@ body { display: flex; flex-direction: column; }
 .proto-state { position: fixed; left: var(--pb-space-3); bottom: var(--pb-space-3); max-width: 40vw; padding: var(--pb-space-2); font: var(--pb-text-xs) var(--pb-font-mono); white-space: pre-wrap; background: var(--pb-surface-control); border: 1px solid var(--pb-border); opacity: 0.85; z-index: 20; }
 .proto-switch { position: fixed; left: 50%; bottom: var(--pb-space-4); transform: translateX(-50%); display: flex; align-items: center; gap: var(--pb-space-3); padding: var(--pb-space-2) var(--pb-space-3); background: #ff0; color: #000; font: 600 0.9rem system-ui; border-radius: 99px; box-shadow: 0 4px 16px rgb(0 0 0 / 50%); z-index: 30; }
 .proto-switch button { background: #000; color: #ff0; border: 0; border-radius: 99px; width: 2rem; height: 2rem; cursor: pointer; }
-.ga-armed { animation: blink 1s steps(2) infinite; }
+/* Every pulse reads the one --pulse clock on :root (proto.css), so staged rings and Take stay in phase. */
+:root { --panel-pulse-s: 1.2s; }
+.ga-armed { filter: brightness(calc(1 + var(--pulse) * 0.45)); }
 @keyframes blink { 50% { filter: brightness(1.4); } }
 .ga-flash { box-shadow: inset 0 0 0 var(--pb-space-1) var(--pb-status-ok); }
 
 /* A: crosspoint field */
-.ga { display: grid; grid-template-rows: auto 1fr; height: 100%; transition: margin-right 0.15s; --cell: 4.5rem; }
+.ga { --patch-bg: #000; display: grid; grid-template-rows: auto 1fr; height: 100%; transition: margin-right 0.15s; --cell: 4.5rem; }
 .ga--edit { margin-right: 26.25rem; }
-.ga-top { display: flex; align-items: flex-end; gap: var(--pb-space-5); flex-wrap: wrap; padding: var(--pb-space-3) var(--pb-space-4); border-bottom: 1px solid var(--pb-border); }
+.ga-top { display: flex; align-items: flex-end; gap: var(--pb-space-4); flex-wrap: wrap; padding: var(--pb-space-3) var(--pb-space-4); border-bottom: 1px solid var(--pb-border); }
 .ga-top .pb-label { display: block; margin-bottom: var(--pb-space-1); }
 .ga-top kbd { font: var(--pb-text-xs) var(--pb-font-mono); opacity: 0.7; border: 1px solid var(--pb-border); padding: 0 0.25rem; }
 .ga-lvbox { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; column-gap: var(--pb-space-2); }
 .ga-lvbox > .pb-label { grid-column: 1 / -1; }
 .ga-lv { display: flex; gap: var(--pb-space-1); }
 /* Same look as the home page level picker (base.css .sode__pick): outlined in the level colour, filled when on. */
-.ga-pick { align-items: center; background: transparent; border: var(--pb-accent-bar-w) solid var(--c); color: var(--pb-text); display: inline-flex; justify-content: center; font-family: var(--pb-font-num); font-size: var(--pb-text-xs); font-weight: var(--pb-weight-bold); height: calc(var(--pb-space-8) + var(--pb-space-1)); min-width: calc(var(--pb-space-8) + var(--pb-space-1)); cursor: pointer; padding: 0; }
+.ga { --pick: 3.25rem; }
+.ga-pick { align-items: center; background: transparent; border: var(--pb-accent-bar-w) solid var(--c); color: var(--pb-text); display: inline-flex; justify-content: center; font-family: var(--pb-font-num); font-size: var(--pb-text-lg); font-weight: var(--pb-weight-bold); height: var(--pick); min-width: var(--pick); cursor: pointer; padding: 0; }
+.ga-pick[data-l="1"] { min-width: calc(var(--pick) * 2 + var(--pb-space-1)); }
 .ga-pick[aria-pressed="true"] { background: var(--c); color: var(--pb-text-on-accent); }
-.pb-btn.ga-all { flex-direction: column; gap: 0; line-height: 1.1; height: calc(var(--pb-space-8) + var(--pb-space-1)); padding: 0 var(--pb-space-3); }
-.ga-find { position: relative; width: 14rem; }
-.ga-res { position: absolute; top: 100%; left: 0; right: 0; z-index: 40; margin-top: 2px; }
-.ga-res .pb-selected { background: var(--pb-brand); color: var(--pb-text-on-accent); }
-.ga-selinfo { display: flex; flex-direction: column; gap: var(--pb-space-1); font-size: var(--pb-text-xs); max-width: 18rem; }
+.pb-btn.ga-all { flex-direction: column; gap: 0; line-height: 1.1; height: var(--pick); padding: 0 var(--pb-space-4); }
+.ga-find { position: relative; width: 12rem; }
+.ga-find .pb-input { height: var(--pick); }
+.ga-count { position: absolute; right: var(--pb-space-2); top: 0; font-size: var(--pb-text-xs); }
+.ga-none { grid-column: 1 / -1; padding: var(--pb-space-5); }
+.ga-selinfo { display: flex; flex-direction: column; gap: var(--pb-space-1); font-size: var(--pb-text-xs); flex: 1 1 10rem; max-width: 18rem; }
 .ga-acts { display: flex; gap: var(--pb-space-3); align-items: stretch; }
 .pb-btn.ga-take { min-width: 12rem; height: 4rem; font-size: var(--pb-text-xl); letter-spacing: var(--pb-tracking-label); }
 .ga-acts #ga-clr { height: 4rem; }
@@ -46,14 +51,14 @@ body { display: flex; flex-direction: column; }
 .ga-dst small { color: var(--pb-brand); font-size: var(--pb-text-xs); }
 .ga-src.ga-sel, .ga-dst.ga-sel { background: var(--pb-brand); color: var(--pb-text-on-accent); }
 .ga-dst.ga-sel small { color: inherit; }
-.ga-pt { position: relative; background-color: #000; cursor: pointer; display: grid; place-items: center; --ln: color-mix(in oklab, var(--pb-text) 22%, transparent);
+.ga-pt { position: relative; background-color: var(--patch-bg); cursor: pointer; display: grid; place-items: center; --ln: color-mix(in oklab, var(--pb-text) 22%, transparent);
   background-image: linear-gradient(var(--ln), var(--ln)), linear-gradient(var(--ln), var(--ln));
   background-size: 1px 100%, 100% 1px; background-position: center; background-repeat: no-repeat; }
-.ga-pt.ga-band { background-color: color-mix(in oklab, var(--pb-brand) 14%, #000); }
+.ga-pt.ga-band { background-color: color-mix(in oklab, var(--pb-brand) 14%, var(--patch-bg)); }
 .ga-pt:hover { background-color: var(--pb-overlay-hover); }
 .ga-pt.ga-ghost::after { content: ""; position: absolute; inset: 0.6rem; border-radius: 50%; border: 3px dashed var(--pb-brand); }
 .ga-dot { width: 3rem; height: 3rem; border-radius: 50%; grid-area: 1 / 1; box-shadow: 0 0 0 2px var(--pb-surface-base); }
-.ga-ring { width: 3.6rem; height: 3.6rem; border-radius: 50%; grid-area: 1 / 1; -webkit-mask: radial-gradient(circle, transparent 60%, #000 61%); mask: radial-gradient(circle, transparent 60%, #000 61%); animation: blink 0.8s steps(2) infinite; }
+.ga-ring { width: 3.6rem; height: 3.6rem; border-radius: 50%; grid-area: 1 / 1; -webkit-mask: radial-gradient(circle, transparent 60%, #000 61%); mask: radial-gradient(circle, transparent 60%, #000 61%); opacity: calc(0.25 + var(--pulse) * 0.75); }
 .ga-hit { animation: hit 0.45s ease-out 3; }
 .ga-pt.ga-hit { box-shadow: inset 0 0 0 3px var(--pb-text-strong); }
 @keyframes hit { 50% { filter: brightness(2); } }
@@ -135,3 +140,5 @@ body { display: flex; flex-direction: column; }
 .gb-mx.gb--edit { --gx: 7rem; }
 .gb-hd .gb-slot { opacity: 0; width: 1.2rem; height: 1.2rem; }
 .gb-hd:hover .gb-slot, .gb-end .gb-slot { opacity: 1; }
+/* Light theme: a light patch field; the crosshairs come from --pb-text so they flip on their own. */
+:root[data-theme="light"] .ga { --patch-bg: #fff; }

@@ -1,9 +1,9 @@
 // PROTOTYPE variant A: crosspoint field (level pies on crosshairs) with square cells, a top bar of level
 // chips, fuzzy finds and a big Take. Destination rows and source columns multi-select; a click then
-// stages a 1:1 diagonal through the clicked box. Right-click jumps to the current source. Edit grid opens a drawer.
+// stages a 1:1 diagonal through the clicked box, either way. The find boxes fuzzy-filter the grid. Right-click jumps to the current source. Edit grid opens a drawer.
 import { ROUTER_SRC, ROUTER_DST, LEVELS, PROTECTED, names, label } from './model.js'
 import { esc, sig, pie, icon } from './chrome.js'
-import { rank } from './fuzzy.js'
+import { rank, fuzzy } from './fuzzy.js'
 
 export function mount(root, g) {
   let tab = 'srcs'
@@ -14,11 +14,14 @@ export function mount(root, g) {
   const anchor = { srcs: null, dsts: null }
   let hit = null // { s?, d?, until } cell or header to pulse after a jump
   const cycle = {} // right-click on a source header steps through its destinations
+  const fq = { srcs: '', dsts: '' }
+  // What the grid shows: the panel's lists in panel order, narrowed by the fuzzy filters.
+  const vis = (kind) => g.st[kind].filter((n) => fuzzy(fq[kind], names(kind)[n].name) >= 0)
   root.innerHTML = `<div class="ga">
       <div class="ga-top">
         <div class="ga-lvbox"><span class="pb-label">Levels <kbd>f</kbd></span><div class="ga-lv"></div><button class="pb-btn pb-btn--outline pb-btn--sm ga-all" id="ga-all"></button></div>
         ${['srcs', 'dsts'].map((k) => `<div class="ga-find" data-kind="${k}"><label class="pb-label" for="ga-f-${k}">${k === 'srcs' ? 'Source' : 'Destination'} <kbd>${k === 'srcs' ? 's' : 'd'}</kbd></label>
-          <input class="pb-input" id="ga-f-${k}" autocomplete="off" spellcheck="false" placeholder="Find ${k === 'srcs' ? 'a source' : 'a destination'}"><div class="pb-menu ga-res" hidden></div></div>`).join('')}
+          <input class="pb-input" id="ga-f-${k}" autocomplete="off" spellcheck="false" placeholder="Filter ${k === 'srcs' ? 'sources' : 'destinations'}"><span class="ga-count pb-text-muted"></span></div>`).join('')}
         <div class="ga-selinfo"></div><span class="pb-toolbar__spacer"></span><div class="ga-acts"></div>
       </div>
       <div class="ga-main"></div></div>
@@ -34,14 +37,16 @@ export function mount(root, g) {
   function field(st) {
     const hs = live(hit?.s != null && hit.d == null) ? hit.s : null
     const hd = live(hit?.d != null && hit.s == null) ? hit.d : null
-    let h = `<div class="ga-xp" style="--cols:${st.srcs.length}"><div class="ga-corner">${st.edit ? 'Click a name to edit it' : 'Right-click: jump to source'}</div>`
-    st.srcs.forEach((s, i) => (h += `<button class="pb-btn ga-src ${sel.srcs.has(s) ? 'ga-sel' : ''} ${hs === s ? 'ga-hit' : ''} ${st.edit && focus === 's' + s ? 'ga-focus' : ''}" data-s="${s}" data-i="${i}" ${st.edit ? 'draggable="true"' : ''}>${esc(ROUTER_SRC[s].name)}</button>`))
+    const vs = vis('srcs')
+    const vd = vis('dsts')
+    let h = `<div class="ga-xp" style="--cols:${vs.length}"><div class="ga-corner">${st.edit ? 'Click a name to edit it' : 'Right-click: jump to source'}</div>`
+    vs.forEach((s) => (h += `<button class="pb-btn ga-src ${sel.srcs.has(s) ? 'ga-sel' : ''} ${hs === s ? 'ga-hit' : ''} ${st.edit && focus === 's' + s ? 'ga-focus' : ''}" data-s="${s}" data-i="${st.srcs.indexOf(s)}" ${st.edit ? 'draggable="true"' : ''}>${esc(ROUTER_SRC[s].name)}</button>`))
     if (st.edit) h += `<button class="pb-btn pb-btn--ghost ga-add" data-add="srcs" data-pb-tip="Add a source">${icon('plus')}</button>`
-    st.dsts.forEach((d, r) => {
+    vd.forEach((d) => {
       const stg = st.staged.get(d)
       const flash = st.flash[d] && Date.now() - st.flash[d] < 1200
-      h += `<button class="pb-btn ga-dst ${sel.dsts.has(d) ? 'ga-sel' : ''} ${hd === d ? 'ga-hit' : ''} ${PROTECTED.has(d) ? 'pb-xpt--protected' : ''} ${st.edit && focus === 'd' + d ? 'ga-focus' : ''} ${flash ? 'ga-flash' : ''}" data-d="${d}" data-i="${r}" ${st.edit ? 'draggable="true"' : ''}>${esc(ROUTER_DST[d].name)}${PROTECTED.has(d) ? '<small>protected</small>' : stg ? '<small>staged</small>' : ''}</button>`
-      st.srcs.forEach((s) => {
+      h += `<button class="pb-btn ga-dst ${sel.dsts.has(d) ? 'ga-sel' : ''} ${hd === d ? 'ga-hit' : ''} ${PROTECTED.has(d) ? 'pb-xpt--protected' : ''} ${st.edit && focus === 'd' + d ? 'ga-focus' : ''} ${flash ? 'ga-flash' : ''}" data-d="${d}" data-i="${st.dsts.indexOf(d)}" ${st.edit ? 'draggable="true"' : ''}>${esc(ROUTER_DST[d].name)}${PROTECTED.has(d) ? '<small>protected</small>' : stg ? '<small>staged</small>' : ''}</button>`
+      vs.forEach((s) => {
         const on = g.on(s, d)
         const pend = stg && stg.src === s
         const band = sel.dsts.has(d) || sel.srcs.has(s)
@@ -50,6 +55,7 @@ export function mount(root, g) {
       })
       if (st.edit) h += '<div></div>'
     })
+    if (!vs.length || !vd.length) h += `<div class="ga-none pb-text-muted">Nothing matches the filter.</div>`
     if (st.edit) h += `<button class="pb-btn pb-btn--ghost ga-add ga-add--row" data-add="dsts" data-pb-tip="Add a destination">${icon('plus')}</button>`
     return h + '</div>'
   }
@@ -62,7 +68,7 @@ export function mount(root, g) {
       <button class="pb-btn pb-btn--commit ga-take ${armed ? 'ga-armed' : ''}" id="ga-take" ${st.mode === 'instant' || !armed ? 'disabled' : ''}>${st.mode === 'instant' ? 'Instant' : 'Take'}${armed ? ` <span class="pb-num">${st.staged.size}</span>` : ''}</button>`
     const nd = sel.dsts.size
     const ns = sel.srcs.size
-    selinfo.innerHTML = nd || ns ? `<span class="pb-badge pb-badge--info">${[nd && `${nd} destination${nd > 1 ? 's' : ''}`, ns && `${ns} source${ns > 1 ? 's' : ''}`].filter(Boolean).join(', ')} picked</span><span class="pb-text-muted">${nd ? 'Click a box to patch 1:1 on a diagonal.' : 'Pick destination rows too.'} Esc clears.</span>` : '<span class="pb-text-muted">Click, Shift-click or Cmd-click names to pick rows and columns.</span>'
+    selinfo.innerHTML = nd || ns ? `<span class="pb-badge pb-badge--info">${[nd && `${nd} destination${nd > 1 ? 's' : ''}`, ns && `${ns} source${ns > 1 ? 's' : ''}`].filter(Boolean).join(', ')} picked</span><span class="pb-text-muted">Click a box in a picked row or column to patch 1:1 on a diagonal. Esc clears.</span>` : '<span class="pb-text-muted">Click, Shift-click or Cmd-click names to pick rows and columns.</span>'
   }
 
   function editor(st) {
@@ -88,6 +94,7 @@ export function mount(root, g) {
     for (const k of ['srcs', 'dsts']) for (const n of sel[k]) if (!st[k].includes(n)) sel[k].delete(n)
     main.innerHTML = field(st)
     top(st)
+    root.querySelectorAll('.ga-find').forEach((b) => (b.querySelector('.ga-count').textContent = fq[b.dataset.kind] ? `${vis(b.dataset.kind).length} of ${st[b.dataset.kind].length}` : ''))
     drawer.classList.toggle('pb-drawer--open', st.edit)
     root.querySelector('.ga').classList.toggle('ga--edit', st.edit)
     if (st.edit) {
@@ -100,7 +107,7 @@ export function mount(root, g) {
 
   // Picking rows and columns: click picks one (or clears it), Shift extends, Cmd or Ctrl toggles.
   function pickName(kind, n, e) {
-    const list = g.st[kind]
+    const list = vis(kind)
     const i = list.indexOf(n)
     const set = sel[kind]
     if (e.shiftKey && anchor[kind] != null) {
@@ -119,17 +126,19 @@ export function mount(root, g) {
     g.emit()
   }
 
-  // The diagonal goes through the clicked box: the clicked row gets the clicked source, and each other
-  // picked row steps one source column per picked row away from it.
+  // The diagonal goes through the clicked box and runs over the picked rows, the picked columns, or both:
+  // each step moves one picked item along and one shown item (or picked item) across.
   function diagonal(s, d) {
-    const st = g.st
-    const D = st.dsts.filter((x) => sel.dsts.has(x))
-    if (!sel.dsts.has(d)) return null // outside the picked rows a click is a plain single route
-    let S = st.srcs.filter((x) => sel.srcs.has(x))
-    if (!S.includes(s)) S = st.srcs
-    const off = D.indexOf(d)
-    const start = S.indexOf(s)
-    return D.map((dd, k) => [S[start + k - off], dd]).filter(([x]) => x != null)
+    const inRow = sel.dsts.has(d)
+    const inCol = sel.srcs.has(s)
+    if (!inRow && !inCol) return null // outside the picks a click is a plain single route
+    const D = inRow ? vis('dsts').filter((x) => sel.dsts.has(x)) : vis('dsts')
+    const S = inCol ? vis('srcs').filter((x) => sel.srcs.has(x)) : vis('srcs')
+    const di = D.indexOf(d)
+    const si = S.indexOf(s)
+    const lead = inRow ? D : S // the picked list sets how long the diagonal is
+    const off = inRow ? di : si
+    return lead.map((_, k) => [S[si + k - off], D[di + k - off]]).filter(([x, y]) => x != null && y != null)
   }
 
   function ghost(pairs) {
@@ -157,6 +166,7 @@ export function mount(root, g) {
     const lvl = [...st.levels][0] || 1
     const s = st.tally[d][lvl]
     if (!st.srcs.includes(s)) return g.err(`${ROUTER_DST[d].name} has ${ROUTER_SRC[s].name}, which is not on this grid`)
+    if (!vis('srcs').includes(s)) return g.err(`${ROUTER_DST[d].name} has ${ROUTER_SRC[s].name}, hidden by the source filter`)
     jump({ s, d })
   }
 
@@ -183,8 +193,8 @@ export function mount(root, g) {
     e.preventDefault()
     if (t.dataset.d != null) return mate(+t.dataset.d)
     const s = +t.dataset.s
-    const ds = g.st.dsts.filter((d) => g.on(s, d).length)
-    if (!ds.length) return g.err(`No destination on this grid has ${ROUTER_SRC[s].name}`)
+    const ds = vis('dsts').filter((d) => g.on(s, d).length)
+    if (!ds.length) return g.err(`No destination ${fq.dsts ? 'shown' : 'on this grid'} has ${ROUTER_SRC[s].name}`)
     cycle[s] = ((cycle[s] ?? -1) + 1) % ds.length
     jump({ s, d: ds[cycle[s]] })
   })
@@ -208,38 +218,16 @@ export function mount(root, g) {
     if (e.target.closest('#ga-clr')) { sel.srcs.clear(); sel.dsts.clear(); g.clear() }
   })
 
-  // Fuzzy finds over the panel's own lists. Enter jumps there and picks it; Shift+Enter adds to the pick.
+  // Filters narrow the grid as you type; Esc or Enter leaves the box, Esc also clears it.
   root.querySelectorAll('.ga-find').forEach((box) => {
     const kind = box.dataset.kind
     const input = box.querySelector('input')
-    const res = box.querySelector('.ga-res')
-    let hits = []
-    let at = 0
-    const show = () => {
-      hits = input.value ? rank(input.value, g.st[kind], (n) => names(kind)[n].name).slice(0, 8) : []
-      at = Math.min(at, Math.max(0, hits.length - 1))
-      res.hidden = !input.value
-      res.innerHTML = hits.map((n, i) => `<button class="pb-menu__item ${i === at ? 'pb-selected' : ''}" data-n="${n}">${esc(names(kind)[n].name)}</button>`).join('') || '<div class="pb-menu__hint">Not on this grid</div>'
-    }
-    const choose = (n, add) => {
-      if (n == null) return
-      if (!add) sel[kind].clear()
-      sel[kind].add(n)
-      anchor[kind] = g.st[kind].indexOf(n)
-      input.value = ''
-      res.hidden = true
-      input.blur()
-      jump(kind === 'srcs' ? { s: n } : { d: n })
-    }
-    input.addEventListener('input', () => { at = 0; show() })
+    input.addEventListener('input', () => { fq[kind] = input.value; main.scrollTo(kind === 'srcs' ? { left: 0 } : { top: 0 }); g.emit() })
     input.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); at = (at + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % Math.max(1, hits.length); show() }
-      if (e.key === 'Enter') choose(hits[at], e.shiftKey)
-      if (e.key === 'Escape') { input.value = ''; res.hidden = true; input.blur() }
+      if (e.key === 'Escape') { input.value = ''; fq[kind] = ''; g.emit() }
+      if (e.key === 'Escape' || e.key === 'Enter') input.blur()
       e.stopPropagation()
     })
-    input.addEventListener('blur', () => setTimeout(() => (res.hidden = true), 150))
-    res.addEventListener('mousedown', (e) => { const b = e.target.closest('[data-n]'); if (b) choose(+b.dataset.n, e.shiftKey) })
   })
   document.addEventListener('keydown', (e) => {
     if (e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || g.st.edit) return
