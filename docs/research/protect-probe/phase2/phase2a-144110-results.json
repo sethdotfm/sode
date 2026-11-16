@@ -1,0 +1,99 @@
+{
+  "cleanupError": "\u003cnil\u003e",
+  "error": "\u003cnil\u003e",
+  "notes": [
+    "step 2: device 126 protects wire 26 on levels [0]",
+    "step 3: after A's connect, wire 26 level 0 is on src 98",
+    "step 3: after B's connect, wire 26 level 0 is on src 98",
+    "step 4: after B's unprotect with device 127, device 126 protects levels [0]",
+    "step 5: after A closed, device 126 protects wire 26 on levels [0]"
+  ],
+  "steps": [
+    {
+      "name": "1 protect",
+      "by": "A",
+      "sent": "8C 00 00 00 1A 00 7E",
+      "ackMs": 3.206,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 23.026,
+          "hex": "8D 00 00 01 00 1A 00 7E"
+        }
+      ]
+    },
+    {
+      "name": "1 check 0x8A",
+      "by": "A",
+      "sent": "8A 00 00 00 1A",
+      "ackMs": 3.478,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 5.754,
+          "hex": "8B 00 00 01 00 1A 00 7E"
+        }
+      ]
+    },
+    {
+      "name": "1 device name",
+      "by": "A",
+      "sent": "11 00 7E",
+      "ackMs": 3.21,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 5.924,
+          "hex": "12 00 7E 64 65 76 30 30 31 32 36"
+        }
+      ]
+    },
+    {
+      "name": "3 connect by A",
+      "by": "A",
+      "sent": "82 00 00 00 1A 00 63",
+      "ackMs": 4.078,
+      "seen": null
+    },
+    {
+      "name": "3 connect by B",
+      "by": "B",
+      "sent": "82 00 00 00 1A 00 63",
+      "ackMs": 6.537,
+      "seen": null
+    },
+    {
+      "name": "4 unprotect wrong device by B",
+      "by": "B",
+      "sent": "8E 00 00 00 1A 00 7F",
+      "ackMs": 3.533,
+      "seen": null
+    },
+    {
+      "name": "4 check 0x8A",
+      "by": "A",
+      "sent": "8A 00 00 00 1A",
+      "ackMs": 3.886,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 5.996,
+          "hex": "8B 00 00 01 00 1A 00 7E"
+        }
+      ]
+    },
+    {
+      "name": "5 check 0x8A",
+      "by": "A2",
+      "sent": "8A 00 00 00 1A",
+      "ackMs": 6.809,
+      "seen": [
+        {
+          "link": "A2",
+          "ms": 9.17,
+          "hex": "8B 00 00 01 00 1A 00 7E"
+        }
+      ]
+    }
+  ]
+}
