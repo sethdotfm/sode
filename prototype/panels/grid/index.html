@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Grid panel mode prototype</title>
-<!-- PROTOTYPE: three Grid-mode panel variants on one page, switched by ?variant=A|B|C and the bottom bar. -->
+<!-- PROTOTYPE: one Grid view shown three ways (A panel with editor, B shared panel, C Sode main) on one page, switched by ?variant=A|B|C and the bottom bar. -->
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/vendor/patchbay/css/bootstrap.min.css"><link rel="stylesheet" href="/vendor/patchbay/css/patchbay.tokens.css"><link rel="stylesheet" href="/vendor/patchbay/css/patchbay.css"><link rel="stylesheet" href="/shared/proto.css"><link rel="stylesheet" href="/grid/grid.css">
 </head><body><div id="app"></div>
@@ -8,14 +8,14 @@
 import { createGrid } from '/grid/model.js'
 import { chrome } from '/grid/chrome.js'
 const variants = [
-  { key: 'A', name: 'Crosspoint field + editor drawer', mod: '/grid/a.js' },
-  { key: 'B', name: 'Cell matrix + edit in place', mod: '/grid/b.js' },
-  { key: 'C', name: 'Level stripes + list builder', mod: '/grid/c.js' },
+  { key: 'A', name: 'Panel with editor', mod: '/grid/a.js' },
+  { key: 'B', name: 'Shared panel', mod: '/grid/b.js' },
+  { key: 'C', name: 'Sode main, Grid tab', mod: '/grid/c.js' },
 ]
 const key = (new URLSearchParams(location.search).get('variant') || 'A').toUpperCase()
 const v = variants.find((x) => x.key === key) || variants[0]
 const g = createGrid()
-const { mount } = await import(v.mod)
+const { mount, chromeOpts } = await import(v.mod)
 mount(document.getElementById('app'), g)
-chrome(g, variants, v.key)
+chrome(g, variants, v.key, chromeOpts)
 </script></body></html>

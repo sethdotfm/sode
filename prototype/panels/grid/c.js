@@ -1,112 +1,101 @@
-// PROTOTYPE variant C: each crosspoint is split into one stripe per level, so breakaways read at a glance.
-// Click a stripe to route that level only, the cell's top band to route the chosen levels. Edit grid
-// replaces the page with a two-list builder: router on the left, the panel's order on the right.
-import { ROUTER_SRC, ROUTER_DST, LEVELS, PROTECTED, names, label } from './model.js'
+// PROTOTYPE variant C: the same grid on Sode's main page, as a Grid tab beside History. Sode's Source,
+// Destination and Levels boxes drive it: typing narrows the grid's columns or rows, Enter picks the best
+// match and scrolls to it, and a picked pair is staged. A click on the grid fills the boxes back.
+import { mountGrid } from './gridview.js'
+import { ROUTER_SRC, ROUTER_DST, LEVELS, names } from './model.js'
 import { esc, sig, icon } from './chrome.js'
+import { rank } from './fuzzy.js'
+export const chromeOpts = { edit: false, modeSwitch: false }
 
 export function mount(root, g) {
-  let tab = 'srcs'
-  const sel = { L: new Set(), R: new Set() }
-  let q = ''
-  let range = ''
-  let drag = null
-  root.innerHTML = '<div class="gc"></div>'
-  const el = root.firstChild
+  let tab = 'grid'
+  const box = (k, label, key) => `<div class="gm-box gm-box--${k}"><label class="gm-label" for="gm-${k}">${label}</label>
+    <span class="gm-keyed"><input id="gm-${k}" class="pb-input gm-input" autocomplete="off" spellcheck="false"><kbd>${key}</kbd></span><div class="gm-under" data-under="${k}"></div></div>`
+  root.innerHTML = `<div class="gm">
+      <div class="gm-conn"><span class="pb-status"><span class="pb-dot pb-dot--ok" aria-hidden="true"></span>Server</span><span class="pb-status"><span class="pb-dot pb-dot--ok" aria-hidden="true"></span>Router</span></div>
+      <div class="gm-boxes">
+        <h1 class="gm-mark">Sode</h1>
+        ${box('srcs', 'Source', 's')}<div class="gm-to">${icon('arrow-right')}</div>${box('dsts', 'Destination', 'd')}
+        <div class="gm-box gm-box--lv"><span class="gm-label">Levels <kbd>f</kbd></span><div class="ga-lvbox"><div class="ga-lv"></div><button class="pb-btn pb-btn--outline pb-btn--sm ga-all" id="gm-all"></button></div></div>
+        <div class="gm-box"><span class="gm-label">&nbsp;</span><button class="pb-btn pb-btn--danger gm-take" id="gm-take">Take</button></div>
+      </div>
+      <div class="gm-result"></div>
+      <div class="gm-tabsbar"><div class="pb-tabs" role="tablist">
+        <button class="pb-tab" role="tab" data-tab="hist">${icon('history', 'pb-icon--sm')} History</button>
+        <button class="pb-tab" role="tab" data-tab="grid">${icon('grid-3x3', 'pb-icon--sm')} Grid</button></div>
+        <span class="pb-text-muted gm-tabhint">Grid can replace History (a Settings choice). Click names to pick, a box to stage, right-click to find the current source.</span></div>
+      <ul class="gm-hist" hidden></ul>
+      <div class="gm-grid"></div></div>`
+  const $ = (q) => root.querySelector(q)
+  const inp = { srcs: $('#gm-srcs'), dsts: $('#gm-dsts') }
+  const pickd = { srcs: null, dsts: null } // what each box has resolved to
+  const lv = $('.ga-lv')
+  const allBtn = $('#gm-all')
+  const api = mountGrid($('.gm-grid'), g, {
+    editor: false,
+    topbar: false,
+    filters: false,
+    focusFind: (k) => inp[k].focus(),
+    focusLevels: () => allBtn.focus(),
+  })
 
-  function matrix(st) {
-    const armed = st.staged.size > 0
-    let h = `<div class="gc-bar"><span class="pb-label">Top band routes</span>${LEVELS.map((l) => `<button class="pb-chip ${st.levels.has(l.n) ? 'pb-chip--selected' : ''}" data-l="${l.n}"><i class="gb-sw" style="background:${sig(l.n)}"></i>${l.name}</button>`).join('')}
-      <span class="pb-text-muted">Stripes route one level.</span><span class="pb-toolbar__spacer"></span><button class="pb-btn" id="gc-clr">Clear</button>
-      <button class="pb-btn pb-btn--commit ${armed ? 'ga-armed' : ''}" id="gc-take" ${st.mode === 'instant' || !armed ? 'disabled' : ''}>${st.mode === 'instant' ? 'Instant' : 'Take'}${armed ? ` ${st.staged.size}` : ''}</button></div>
-      <div class="gc-scroll"><table class="gc-t"><thead><tr><th class="gc-corner"><div class="gc-key">${LEVELS.map((l) => `<i style="background:${sig(l.n)}" title="${l.name}"></i>`).join('')}</div></th>${st.srcs.map((s) => `<th class="gc-src"><span>${esc(ROUTER_SRC[s].name)}</span></th>`).join('')}</tr></thead><tbody>`
-    st.dsts.forEach((d) => {
-      const stg = st.staged.get(d)
-      const flash = st.flash[d] && Date.now() - st.flash[d] < 1200
-      h += `<tr><th class="gc-dst ${flash ? 'ga-flash' : ''}">${esc(ROUTER_DST[d].name)}${PROTECTED.has(d) ? ' <span class="pb-badge pb-badge--warn">Protected</span>' : ''}</th>`
-      st.srcs.forEach((s) => {
-        const pend = stg && stg.src === s ? stg.levels : []
-        h += `<td class="gc-x"><div class="gc-in"><button class="gc-band ${pend.length ? 'gc-pend' : ''}" data-s="${s}" data-d="${d}" aria-label="${esc(ROUTER_SRC[s].name)} to ${esc(ROUTER_DST[d].name)}"></button><div class="gc-stripes">${LEVELS.map((l) => {
-          const on = st.tally[d][l.n] === s
-          const p = pend.includes(l.n)
-          return `<button class="gc-st ${on ? 'on' : ''} ${p ? 'gc-pend' : ''}" style="--c:${sig(l.n)}" data-s="${s}" data-d="${d}" data-only="${l.n}" title="${l.name}"></button>`
-        }).join('')}</div></div></td>`
-      })
-      h += '</tr>'
+  function pick(kind, n) {
+    pickd[kind] = n
+    inp[kind].value = n == null ? '' : names(kind)[n].name
+    api.setFilter(kind, '')
+    api.pickOnly(kind, n)
+    if (n == null) return
+    const s = pickd.srcs
+    const d = pickd.dsts
+    api.jump({ s: kind === 'srcs' ? n : s ?? undefined, d: kind === 'dsts' ? n : d ?? undefined })
+    if (s != null && d != null) { g.clear(); g.stage([[s, d]]) }
+  }
+
+  for (const kind of ['srcs', 'dsts']) {
+    const el = inp[kind]
+    el.addEventListener('input', () => { pickd[kind] = null; api.pickOnly(kind, null); api.setFilter(kind, el.value) })
+    el.addEventListener('keydown', (e) => {
+      e.stopPropagation()
+      if (e.key === 'Escape') { pick(kind, null); el.blur(); return }
+      if (e.key !== 'Enter') return
+      e.preventDefault()
+      if (el.value && pickd[kind] == null) {
+        const best = rank(el.value, api.vis(kind), (n) => names(kind)[n].name)[0]
+        if (best == null) return g.err(`No ${kind === 'srcs' ? 'source' : 'destination'} matches "${el.value}"`)
+        pick(kind, best)
+        if (kind === 'srcs' && pickd.dsts == null) inp.dsts.focus()
+        return
+      }
+      if (g.st.staged.size && g.st.mode === 'take') { el.blur(); api.openConfirm() }
     })
-    return h + '</tbody></table></div>'
   }
 
-  function builder(st) {
-    const all = names(tab)
-    const inn = st[tab]
-    const out = all.filter((x) => !inn.includes(x.n) && x.name.toLowerCase().includes(q.toLowerCase()))
-    return `<div class="gc-ed"><div class="pb-header"><span class="pb-section__title">Edit grid</span>
-      <div class="pb-tabs" role="tablist">${['srcs', 'dsts'].map((k) => `<button class="pb-tab" role="tab" aria-selected="${k === tab}" data-tab="${k}">${label(k)} (${k === 'srcs' ? 'top edge' : 'left edge'})</button>`).join('')}</div>
-      <span class="pb-header__actions"><button class="pb-btn pb-btn--ok" id="gc-done">Done</button></span></div>
-      <div class="gc-dual">
-        <section class="pb-panel gc-pane"><div class="pb-section__title">Router ${label(tab).toLowerCase()} <span class="pb-num pb-text-muted">${out.length}</span></div>
-          <input class="pb-input" id="gc-q" placeholder="Filter" value="${esc(q)}">
-          <ul class="gc-ul" data-side="L">${out.map((x) => `<li class="${sel.L.has(x.n) ? 'pb-selected' : ''}" data-n="${x.n}"><span class="pb-num pb-text-muted">${x.n + 1}</span>${esc(x.name)}</li>`).join('')}</ul>
-          <div class="pb-row"><input class="pb-input pb-w-sm" id="gc-range" placeholder="e.g. 1-6, 19" value="${esc(range)}"><button class="pb-btn pb-btn--sm" id="gc-addrange">Add numbers</button></div></section>
-        <div class="gc-mid"><button class="pb-btn" id="gc-add" ${sel.L.size ? '' : 'disabled'}>Add ${icon('arrow-right', 'pb-icon--sm')}</button><button class="pb-btn" id="gc-rm" ${sel.R.size ? '' : 'disabled'}>${icon('arrow-left', 'pb-icon--sm')} Remove</button></div>
-        <section class="pb-panel gc-pane"><div class="pb-section__title">In this grid, in order <span class="pb-num pb-text-muted">${inn.length}</span></div>
-          <ul class="gc-ul" data-side="R">${inn.map((n, i) => `<li draggable="true" class="${sel.R.has(n) ? 'pb-selected' : ''}" data-n="${n}" data-i="${i}">${icon('grip-vertical', 'pb-icon--sm ga-grip')}<span class="pb-num pb-text-muted">${i + 1}</span>${esc(all[n].name)}</li>`).join('')}</ul>
-          <div class="pb-row"><button class="pb-btn pb-btn--sm" data-mv="top" ${sel.R.size ? '' : 'disabled'}>${icon('chevrons-up', 'pb-icon--sm')} Top</button><button class="pb-btn pb-btn--sm" data-mv="-1" ${sel.R.size ? '' : 'disabled'}>${icon('chevron-up', 'pb-icon--sm')} Up</button><button class="pb-btn pb-btn--sm" data-mv="1" ${sel.R.size ? '' : 'disabled'}>${icon('chevron-down', 'pb-icon--sm')} Down</button><button class="pb-btn pb-btn--sm" data-mv="bottom" ${sel.R.size ? '' : 'disabled'}>${icon('chevrons-down', 'pb-icon--sm')} Bottom</button><button class="pb-btn pb-btn--sm" id="gc-sort">Sort by number</button></div></section>
-      </div><p class="pb-hint">Click to pick, Shift or Cmd-click for more, double-click to move across. Changes show on the grid when you press Done.</p></div>`
-  }
-
-  function render(st) {
-    const f = document.activeElement?.id
-    el.innerHTML = st.edit ? builder(st) : matrix(st)
-    if (f === 'gc-q' || f === 'gc-range') { const i = el.querySelector('#' + f); i.focus(); i.setSelectionRange(i.value.length, i.value.length) }
-  }
-  g.subscribe(render)
-
-  const moveSel = (how) => {
-    const list = [...g.st[tab]]
-    const picked = list.filter((n) => sel.R.has(n))
-    const rest = list.filter((n) => !sel.R.has(n))
-    if (how === 'top') return g.replace(tab, [...picked, ...rest])
-    if (how === 'bottom') return g.replace(tab, [...rest, ...picked])
-    const d = +how
-    const idx = (d < 0 ? list : [...list].reverse()).map((n) => n)
-    for (let i = 1; i < idx.length; i++) if (sel.R.has(idx[i]) && !sel.R.has(idx[i - 1])) [idx[i - 1], idx[i]] = [idx[i], idx[i - 1]]
-    g.replace(tab, d < 0 ? idx : idx.reverse())
-  }
-  const parse = (txt) => txt.split(',').flatMap((p) => { const [a, b] = p.trim().split('-').map(Number); return a ? Array.from({ length: (b || a) - a + 1 }, (_, i) => a + i - 1) : [] })
-
-  el.addEventListener('click', (e) => {
-    const t = e.target.closest('button,li')
-    if (!t) return
-    if (t.dataset.l) return g.toggleLevel(+t.dataset.l)
-    if (t.dataset.only) return g.xpt(+t.dataset.s, +t.dataset.d, +t.dataset.only)
-    if (t.classList.contains('gc-band')) return g.xpt(+t.dataset.s, +t.dataset.d)
-    if (t.id === 'gc-take') return g.take()
-    if (t.id === 'gc-clr') return g.clear()
-    if (t.id === 'gc-done') return g.setEdit(false)
-    if (t.dataset.tab) { tab = t.dataset.tab; sel.L.clear(); sel.R.clear(); q = ''; return g.emit() }
-    if (t.tagName === 'LI') {
-      const side = t.parentElement.dataset.side
-      const n = +t.dataset.n
-      if (!(e.shiftKey || e.metaKey || e.ctrlKey)) sel[side].clear()
-      sel[side].has(n) && (e.metaKey || e.ctrlKey) ? sel[side].delete(n) : sel[side].add(n)
-      return g.emit()
+  let had = 0
+  g.subscribe((st) => {
+    lv.innerHTML = LEVELS.map((l) => `<button class="ga-pick" aria-pressed="${st.levels.has(l.n)}" data-l="${l.n}" style="--c:${sig(l.n)}" data-pb-tip="${l.name}">${l.short}</button>`).join('')
+    allBtn.innerHTML = `<span>Select</span><span>${g.follow() ? 'None' : 'All'}</span>`
+    const n = st.staged.size
+    if (had && !n) { pickd.srcs = pickd.dsts = null; inp.srcs.value = inp.dsts.value = ''; api.clearPicks() }
+    had = n
+    // The grid fills the boxes back: one staged route or one picked name shows in its box.
+    const one = n === 1 ? [...st.staged][0] : null
+    for (const kind of ['srcs', 'dsts']) {
+      if (document.activeElement === inp[kind]) continue
+      const v = one ? (kind === 'srcs' ? one[1].src : one[0]) : api.sel[kind].size === 1 ? [...api.sel[kind]][0] : null
+      if (v != null) inp[kind].value = names(kind)[v].name
+      else if (n > 1) inp[kind].value = ''
+      inp[kind].placeholder = n > 1 ? `${n} on the grid` : ''
     }
-    if (t.id === 'gc-add') { sel.L.forEach((n) => g.add(tab, n)); sel.L.clear(); return g.emit() }
-    if (t.id === 'gc-rm') { g.replace(tab, g.st[tab].filter((n) => !sel.R.has(n))); sel.R.clear(); return g.emit() }
-    if (t.dataset.mv) return moveSel(t.dataset.mv)
-    if (t.id === 'gc-sort') return g.replace(tab, [...g.st[tab]].sort((a, b) => a - b))
-    if (t.id === 'gc-addrange') { parse(range).filter((n) => names(tab)[n]).forEach((n) => g.add(tab, n)); range = ''; return g.emit() }
+    $('.gm-result').innerHTML = n > 1 ? `<span class="pb-label">${n} routes pending</span> ${[...st.staged].map(([d, x]) => `<span class="pb-chip pb-chip--static">${esc(ROUTER_SRC[x.src].name)} ${icon('arrow-right', 'pb-icon--sm')} ${esc(ROUTER_DST[d].name)}</span>`).join('')}` : ''
+    $('#gm-take').disabled = !n
+    $('#gm-take').textContent = n > 1 ? `Take ${n}` : 'Take'
+    root.querySelectorAll('[data-tab]').forEach((t) => t.setAttribute('aria-selected', t.dataset.tab === tab))
+    $('.gm-hist').hidden = tab !== 'hist'
+    $('.gm-grid').hidden = tab !== 'grid'
+    $('.gm-hist').innerHTML = [...st.log, 'CAM 02 > MON A [all]', 'CCU C > CLRBOXIN 3 [all]', 'REPLAY 1 > AIR [1]'].map((r, i) => `<li class="gm-hrow"><span class="pb-text-muted pb-num">12:${String(59 - i * 3).padStart(2, '0')}</span> ${esc(r)}</li>`).join('')
   })
-  el.addEventListener('dblclick', (e) => {
-    const li = e.target.closest('li')
-    if (!li) return
-    const n = +li.dataset.n
-    li.parentElement.dataset.side === 'L' ? g.add(tab, n) : g.remove(tab, n)
-    sel.L.clear(); sel.R.clear(); g.emit()
-  })
-  el.addEventListener('input', (e) => { if (e.target.id === 'gc-q') q = e.target.value; if (e.target.id === 'gc-range') range = e.target.value; if (e.target.id === 'gc-q') g.emit() })
-  el.addEventListener('dragstart', (e) => (drag = +e.target.closest('li').dataset.i))
-  el.addEventListener('dragover', (e) => e.preventDefault())
-  el.addEventListener('drop', (e) => { const li = e.target.closest('li[data-i]'); if (li && drag != null) g.move(tab, drag, +li.dataset.i); drag = null })
+  lv.addEventListener('click', (e) => { const b = e.target.closest('[data-l]'); if (b) g.toggleLevel(+b.dataset.l) })
+  allBtn.onclick = () => g.toggleLevel('all')
+  $('#gm-take').onclick = () => g.take()
+  root.addEventListener('click', (e) => { const t = e.target.closest('[data-tab]'); if (t) { tab = t.dataset.tab; g.emit() } })
 }

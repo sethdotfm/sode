@@ -9,17 +9,18 @@ export function pie(on) {
 }
 export const icon = (id, cls = '') => `<svg class="pb-icon ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/vendor/patchbay/icons/lucide.svg#${id}"></use></svg>`
 
-export function chrome(g, variants, current) {
+export function chrome(g, variants, current, opts = {}) {
+  const { edit = true, modeSwitch = true } = opts
   const bar = document.createElement('div')
   bar.className = 'pb-toolbar'
   bar.innerHTML = `<span class="pb-toolbar__title">Prototype: Grid panel mode</span>
-    <div class="pb-toolbar__group"><span class="pb-label">Panel mode</span>
+    <div class="pb-toolbar__group" ${modeSwitch ? '' : 'hidden'}><span class="pb-label">Panel mode</span>
       <div class="pb-btn-group"><button class="pb-btn pb-btn--sm" id="t-buttons" data-pb-tip="The 4x8 button panel from variant C on :8103">Buttons</button><button class="pb-btn pb-btn--sm pb-btn--selected">Grid</button></div></div>
     <div class="pb-toolbar__group"><span class="pb-label">Fire</span>
       <div class="pb-btn-group"><button class="pb-btn pb-btn--sm" data-m="take">Take</button><button class="pb-btn pb-btn--sm" data-m="instant">Instant</button></div></div>
     <label class="pb-check"><input type="checkbox" class="pb-check__input" id="t-light"><span class="pb-check__label">Light</span></label>
     <span class="pb-toolbar__spacer"></span><span id="t-log" class="pb-text-muted pb-truncate"></span>
-    <button class="pb-btn pb-btn--sm" id="t-edit">${icon('pencil', 'pb-icon--sm')} Edit grid</button>`
+    <button class="pb-btn pb-btn--sm" id="t-edit" ${edit ? '' : 'hidden'}>${icon('pencil', 'pb-icon--sm')} Edit grid</button>`
   document.body.prepend(bar)
   bar.querySelector('#t-buttons').onclick = () => (location.href = `http://${location.hostname}:8103/`)
   bar.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => g.setMode(b.dataset.m)))

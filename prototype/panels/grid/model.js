@@ -12,8 +12,8 @@ export const ROUTER_DST = [
   ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `MV ${n}`), 'STREAM 1', 'STREAM 2', ...[1, 2, 3, 4].map((n) => `TIE OUT ${n}`), 'ZOOM IN 1', 'ZOOM IN 2',
   ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => `SWR IN ${n}`), ...[1, 2, 3, 4, 5, 6].map((n) => `EVS IN ${n}`), ...[1, 2, 3, 4].map((n) => `DSK ${n}`),
 ].map((name, n) => ({ n, name }))
-// Level 1 is video, 2..9 audio pairs. tok picks the patchbay signal colour.
-export const LEVELS = [{ n: 1, name: 'VID', short: 'V', tok: 'video' }, ...[1, 2, 3, 4, 5, 6, 7, 8].map((a) => ({ n: a + 1, name: `AUD ${a}`, short: String(a), tok: pad(a) }))]
+// 17 levels as in the studios: level 1 is video, 2..17 are audio 1..16. tok picks the patchbay signal colour.
+export const LEVELS = [{ n: 1, name: 'VID', short: 'V', tok: 'video' }, ...Array.from({ length: 16 }, (_, i) => ({ n: i + 2, name: `AUD ${i + 1}`, short: String(i + 1), tok: pad(i + 1) }))]
 export const PROTECTED = new Set([11])
 
 export function createGrid() {
@@ -26,14 +26,14 @@ export function createGrid() {
     levels: new Set(L), // levels a click routes; all = Follow
     tally: {}, // dst -> { level: src }
     staged: new Map(), // dst -> { src, levels[] }
+    pins: { srcs: new Set(), dsts: new Set([0]) }, // panel setting: stuck at the edge while scrolling
     error: null,
     log: [],
     flash: {},
   }
   ROUTER_DST.forEach((d) => (st.tally[d.n] = Object.fromEntries(L.map((l) => [l, (d.n * 7 + 3) % ROUTER_SRC.length]))))
   ;[[0, 10], [1, 11], [2, 12], [3, 13]].forEach(([d, s]) => L.forEach((l) => (st.tally[d][l] = s)))
-  st.tally[2][3] = 14 // AUD 2 broken away
-  st.tally[2][4] = 14
+  ;[3, 4, 9, 10].forEach((l) => (st.tally[2][l] = 14)) // CLRBOXIN 3 has some audio broken away
   const subs = new Set()
   const emit = () => subs.forEach((f) => f(st))
   const err = (m) => {
@@ -98,6 +98,7 @@ export function createGrid() {
     remove(kind, n) { st[kind] = st[kind].filter((x) => x !== n); emit() },
     move(kind, from, to) { if (to < 0 || to >= st[kind].length) return; moveIn(st[kind], from, to); emit() },
     replace(kind, list) { st[kind] = [...list]; emit() },
+    togglePin(kind, n) { const p = st.pins[kind]; p.has(n) ? p.delete(n) : p.add(n); emit() },
   }
   return api
 }
