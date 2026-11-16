@@ -38,7 +38,7 @@ Seth's words are in double quotation marks.
 | 11 Protect | Does 0x8E with device 10 clear it? | Yes | A tx `8E 00 LL 00 1A 00 0A`; A and B rx 17 `8F 00 LL 00 00 1A 00 00` |
 | Extra | A Lock that Seth set on `UDX 02` | Details 2, device 10, all levels. Seth's unlock reached both sessions. | A and B rx 17 `8D 00 LL 02 00 1B 00 0A` at 15:29:11.914 and 17 `8F 00 LL 00 00 1B 00 00` at 15:34:42.618 |
 | 12 | Device 9 on destination 65 | A Lock held by the XSM panel | "65 EMB PGM SEND shows PGM as it should and it is "Locked" with a red padlock". "Device 9 is XSM Panel (Transmission control)". Dump `20 09`. |
-| Cleanup | Back to the baseline? | Yes | tx `8E 00 00 00 1C 00 7E` and `8E 00 00 00 1D 00 7E`, rx `8F 00 00 00 00 1C 00 00` and `8F 00 00 00 00 1D 00 00`. Dump and sources match the baseline. |
+| Cleanup | Back to the baseline? | Yes | tx `8E 00 00 00 1C 00 7E` and `8E 00 00 00 1D 00 7E`, rx `8F 00 00 00 00 1C 00 00` and `8F 00 00 00 00 1D 00 00`. Dump and sources match the baseline. Seth: DashBoard shows no hold on `UDX 01` to `UDX 04`. |
 
 ## What the details byte means
 
