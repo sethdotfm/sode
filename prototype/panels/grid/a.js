@@ -1,6 +1,7 @@
 // PROTOTYPE variant A: crosspoint field (level pies on crosshairs) with square cells, a top bar of level
 // chips, fuzzy finds and a big Take. Destination rows and source columns multi-select; a click then
-// stages a 1:1 diagonal through the clicked box, either way. The find boxes fuzzy-filter the grid. Right-click jumps to the current source. Edit grid opens a drawer.
+// stages a 1:1 diagonal through the clicked box, either way. Filters sit on their own edge and narrow the
+// grid; pinned rows and columns stay stuck at the edges. Enter opens the churning-letter confirm. Right-click jumps to the current source. Edit grid opens a drawer.
 import { ROUTER_SRC, ROUTER_DST, LEVELS, PROTECTED, names, label } from './model.js'
 import { esc, sig, pie, icon } from './chrome.js'
 import { rank, fuzzy } from './fuzzy.js'
@@ -15,18 +16,32 @@ export function mount(root, g) {
   let hit = null // { s?, d?, until } cell or header to pulse after a jump
   const cycle = {} // right-click on a source header steps through its destinations
   const fq = { srcs: '', dsts: '' }
-  // What the grid shows: the panel's lists in panel order, narrowed by the fuzzy filters.
-  const vis = (kind) => g.st[kind].filter((n) => fuzzy(fq[kind], names(kind)[n].name) >= 0)
+  const pin = { srcs: new Set(), dsts: new Set() }
+  // What the grid shows: pinned items first (always, filter or not), then the rest in panel order,
+  // narrowed by the fuzzy filter.
+  const vis = (kind) => [...g.st[kind].filter((n) => pin[kind].has(n)), ...g.st[kind].filter((n) => !pin[kind].has(n) && fuzzy(fq[kind], names(kind)[n].name) >= 0)]
+  const pinned = (kind) => g.st[kind].filter((n) => pin[kind].has(n)).length
+  let confirm = null // { key, ready } while the confirm is open
+  let lastKey = ''
+  function find(k) {
+    return `<div class="ga-find" data-kind="${k}"><input class="pb-input" id="ga-f-${k}" autocomplete="off" spellcheck="false" placeholder="Filter ${k === 'srcs' ? 'sources' : 'destinations'}" aria-label="Filter ${k === 'srcs' ? 'sources' : 'destinations'}"><kbd>${k === 'srcs' ? 's' : 'd'}</kbd><span class="ga-count pb-text-muted"></span></div>`
+  }
   root.innerHTML = `<div class="ga">
       <div class="ga-top">
         <div class="ga-lvbox"><span class="pb-label">Levels <kbd>f</kbd></span><div class="ga-lv"></div><button class="pb-btn pb-btn--outline pb-btn--sm ga-all" id="ga-all"></button></div>
-        ${['srcs', 'dsts'].map((k) => `<div class="ga-find" data-kind="${k}"><label class="pb-label" for="ga-f-${k}">${k === 'srcs' ? 'Source' : 'Destination'} <kbd>${k === 'srcs' ? 's' : 'd'}</kbd></label>
-          <input class="pb-input" id="ga-f-${k}" autocomplete="off" spellcheck="false" placeholder="Filter ${k === 'srcs' ? 'sources' : 'destinations'}"><span class="ga-count pb-text-muted"></span></div>`).join('')}
         <div class="ga-selinfo"></div><span class="pb-toolbar__spacer"></span><div class="ga-acts"></div>
       </div>
+      <div class="ga-srcbar"><span class="ga-side ga-side--src">Sources ${icon('arrow-right', 'pb-icon--sm')}</span>${find('srcs')}<span class="pb-text-muted ga-hint">Top edge. Hover a name to pin it.</span></div>
       <div class="ga-main"></div></div>
+    <div class="pb-modal-backdrop ga-scrim" hidden><div class="pb-modal pb-modal--sm" role="dialog" aria-modal="true" aria-labelledby="ga-cf-title" tabindex="-1">
+      <div class="pb-modal__header pb-modal__header--error"><span class="pb-modal__title" id="ga-cf-title">Confirm take</span></div>
+      <div class="pb-modal__body ga-cf"></div>
+      <div class="pb-modal__footer"><button class="pb-btn pb-btn--outline" id="ga-cf-no">Cancel</button><button class="pb-btn pb-btn--danger" id="ga-cf-ok" disabled>Take</button></div></div></div>
     <aside class="pb-drawer pb-drawer--right pb-drawer--wide ga-drawer"><div class="pb-drawer__body"></div></aside>`
   const main = root.querySelector('.ga-main')
+  const tmp = document.createElement('div')
+  tmp.innerHTML = find('dsts')
+  const dstFind = tmp.firstElementChild // one input that survives re-renders of the corner
   const lv = root.querySelector('.ga-lv')
   const allBtn = root.querySelector('#ga-all')
   const acts = root.querySelector('.ga-acts')
@@ -34,24 +49,30 @@ export function mount(root, g) {
   const drawer = root.querySelector('.ga-drawer')
   const live = (t) => Date.now() < (hit?.until || 0) && t
 
+  // Pinned columns and rows are sticky at offsets past the headers; --ci / --ri count them from the edge.
   function field(st) {
     const hs = live(hit?.s != null && hit.d == null) ? hit.s : null
     const hd = live(hit?.d != null && hit.s == null) ? hit.d : null
     const vs = vis('srcs')
     const vd = vis('dsts')
-    let h = `<div class="ga-xp" style="--cols:${vs.length}"><div class="ga-corner">${st.edit ? 'Click a name to edit it' : 'Right-click: jump to source'}</div>`
-    vs.forEach((s) => (h += `<button class="pb-btn ga-src ${sel.srcs.has(s) ? 'ga-sel' : ''} ${hs === s ? 'ga-hit' : ''} ${st.edit && focus === 's' + s ? 'ga-focus' : ''}" data-s="${s}" data-i="${st.srcs.indexOf(s)}" ${st.edit ? 'draggable="true"' : ''}>${esc(ROUTER_SRC[s].name)}</button>`))
+    const ps = pinned('srcs')
+    const pd = pinned('dsts')
+    const colCls = (ci) => (ci < ps ? ` ga-pc${ci === ps - 1 ? ' ga-pc-last' : ''}` : '')
+    const rowCls = (ri) => (ri < pd ? ` ga-pr${ri === pd - 1 ? ' ga-pr-last' : ''}` : '')
+    const pinBtn = (kind, n) => (st.edit ? '' : `<button class="ga-pin ${pin[kind].has(n) ? 'on' : ''}" data-pin="${kind}" data-n="${n}" aria-label="${pin[kind].has(n) ? 'Unpin' : 'Pin'}" data-pb-tip="${pin[kind].has(n) ? 'Unpin' : 'Pin to the edge'}">${icon('pin', 'pb-icon--sm')}</button>`)
+    let h = `<div class="ga-xp" style="--cols:${vs.length}"><div class="ga-corner"><span class="ga-side ga-side--dst">Destinations ${icon('arrow-down', 'pb-icon--sm')}</span></div>`
+    vs.forEach((s, ci) => (h += `<div role="button" tabindex="0" class="pb-btn ga-src${colCls(ci)} ${sel.srcs.has(s) ? 'ga-sel' : ''} ${hs === s ? 'ga-hit' : ''} ${st.edit && focus === 's' + s ? 'ga-focus' : ''}" style="--ci:${ci}" data-s="${s}" data-i="${st.srcs.indexOf(s)}" ${st.edit ? 'draggable="true"' : ''}>${esc(ROUTER_SRC[s].name)}${pinBtn('srcs', s)}</div>`))
     if (st.edit) h += `<button class="pb-btn pb-btn--ghost ga-add" data-add="srcs" data-pb-tip="Add a source">${icon('plus')}</button>`
-    vd.forEach((d) => {
+    vd.forEach((d, ri) => {
       const stg = st.staged.get(d)
       const flash = st.flash[d] && Date.now() - st.flash[d] < 1200
-      h += `<button class="pb-btn ga-dst ${sel.dsts.has(d) ? 'ga-sel' : ''} ${hd === d ? 'ga-hit' : ''} ${PROTECTED.has(d) ? 'pb-xpt--protected' : ''} ${st.edit && focus === 'd' + d ? 'ga-focus' : ''} ${flash ? 'ga-flash' : ''}" data-d="${d}" data-i="${st.dsts.indexOf(d)}" ${st.edit ? 'draggable="true"' : ''}>${esc(ROUTER_DST[d].name)}${PROTECTED.has(d) ? '<small>protected</small>' : stg ? '<small>staged</small>' : ''}</button>`
-      vs.forEach((s) => {
+      h += `<div role="button" tabindex="0" class="pb-btn ga-dst${rowCls(ri)} ${sel.dsts.has(d) ? 'ga-sel' : ''} ${hd === d ? 'ga-hit' : ''} ${PROTECTED.has(d) ? 'pb-xpt--protected' : ''} ${st.edit && focus === 'd' + d ? 'ga-focus' : ''} ${flash ? 'ga-flash' : ''}" style="--ri:${ri}" data-d="${d}" data-i="${st.dsts.indexOf(d)}" ${st.edit ? 'draggable="true"' : ''}>${esc(ROUTER_DST[d].name)}${PROTECTED.has(d) ? '<small>protected</small>' : stg ? '<small>staged</small>' : ''}${pinBtn('dsts', d)}</div>`
+      vs.forEach((s, ci) => {
         const on = g.on(s, d)
         const pend = stg && stg.src === s
         const band = sel.dsts.has(d) || sel.srcs.has(s)
         const isHit = live(hit?.s === s && hit?.d === d)
-        h += `<div class="ga-pt ${band ? 'ga-band' : ''} ${isHit ? 'ga-hit' : ''}" data-s="${s}" data-d="${d}">${on.length ? `<i class="ga-dot" style="background:${pie(on)}" title="${on.length === LEVELS.length ? 'All levels' : 'Levels ' + on.join(',')}"></i>` : ''}${pend ? `<i class="ga-ring" style="background:${pie(stg.levels)}"></i>` : ''}</div>`
+        h += `<div class="ga-pt${colCls(ci)}${rowCls(ri)} ${band ? 'ga-band' : ''} ${isHit ? 'ga-hit' : ''}" style="--ci:${ci};--ri:${ri}" data-s="${s}" data-d="${d}">${on.length ? `<i class="ga-dot" style="background:${pie(on)}" title="${on.length === LEVELS.length ? 'All levels' : 'Levels ' + on.join(',')}"></i>` : ''}${pend ? `<i class="ga-ring" style="background:${pie(stg.levels)}"></i>` : ''}</div>`
       })
       if (st.edit) h += '<div></div>'
     })
@@ -68,7 +89,7 @@ export function mount(root, g) {
       <button class="pb-btn pb-btn--commit ga-take ${armed ? 'ga-armed' : ''}" id="ga-take" ${st.mode === 'instant' || !armed ? 'disabled' : ''}>${st.mode === 'instant' ? 'Instant' : 'Take'}${armed ? ` <span class="pb-num">${st.staged.size}</span>` : ''}</button>`
     const nd = sel.dsts.size
     const ns = sel.srcs.size
-    selinfo.innerHTML = nd || ns ? `<span class="pb-badge pb-badge--info">${[nd && `${nd} destination${nd > 1 ? 's' : ''}`, ns && `${ns} source${ns > 1 ? 's' : ''}`].filter(Boolean).join(', ')} picked</span><span class="pb-text-muted">Click a box in a picked row or column to patch 1:1 on a diagonal. Esc clears.</span>` : '<span class="pb-text-muted">Click, Shift-click or Cmd-click names to pick rows and columns.</span>'
+    selinfo.innerHTML = nd || ns ? `<span class="pb-badge pb-badge--info">${[nd && `${nd} destination${nd > 1 ? 's' : ''}`, ns && `${ns} source${ns > 1 ? 's' : ''}`].filter(Boolean).join(', ')} picked</span><span class="pb-text-muted">Click a box in a picked row or column to patch 1:1 on a diagonal. Esc clears.</span>` : '<span class="pb-text-muted">Click, Shift-click or Cmd-click names to pick rows and columns. Right-click jumps to the current source.</span>'
   }
 
   function editor(st) {
@@ -92,9 +113,13 @@ export function mount(root, g) {
 
   function render(st) {
     for (const k of ['srcs', 'dsts']) for (const n of sel[k]) if (!st[k].includes(n)) sel[k].delete(n)
+    const dIn = dstFind.querySelector('input')
+    const keep = document.activeElement === dIn && dIn.selectionStart
     main.innerHTML = field(st)
+    main.querySelector('.ga-corner').append(dstFind)
+    if (keep !== false) { dIn.focus(); dIn.setSelectionRange(keep, keep) }
     top(st)
-    root.querySelectorAll('.ga-find').forEach((b) => (b.querySelector('.ga-count').textContent = fq[b.dataset.kind] ? `${vis(b.dataset.kind).length} of ${st[b.dataset.kind].length}` : ''))
+    ;[...root.querySelectorAll('.ga-find'), dstFind].forEach((b) => (b.querySelector('.ga-count').textContent = fq[b.dataset.kind] ? `${vis(b.dataset.kind).length} of ${st[b.dataset.kind].length}` : ''))
     drawer.classList.toggle('pb-drawer--open', st.edit)
     root.querySelector('.ga').classList.toggle('ga--edit', st.edit)
     if (st.edit) {
@@ -150,11 +175,15 @@ export function mount(root, g) {
   function jump({ s, d }) {
     const cell = main.querySelector(s != null ? `.ga-pt[data-s="${s}"]${d != null ? `[data-d="${d}"]` : ''}` : `.ga-pt[data-d="${d}"]`)
     if (!cell) return
-    const hw = main.querySelector('.ga-corner').offsetWidth
-    const hh = main.querySelector('.ga-corner').offsetHeight
+    const corner = main.querySelector('.ga-corner')
+    const hw = corner.offsetWidth + pinned('srcs') * cell.offsetWidth
+    const hh = corner.offsetHeight + pinned('dsts') * cell.offsetHeight
     const to = { behavior: 'smooth' }
-    if (s != null) to.left = cell.offsetLeft + cell.offsetWidth / 2 - (hw + main.clientWidth) / 2
-    if (d != null) to.top = cell.offsetTop + cell.offsetHeight / 2 - (hh + main.clientHeight) / 2
+    // Sticky cells report their stuck position, so measure from the column's or row's header order instead.
+    const col = vis('srcs').indexOf(s)
+    const row = vis('dsts').indexOf(d)
+    if (s != null && !pin.srcs.has(s)) to.left = corner.offsetWidth + col * cell.offsetWidth + cell.offsetWidth / 2 - (hw + main.clientWidth) / 2
+    if (d != null && !pin.dsts.has(d)) to.top = corner.offsetHeight + row * cell.offsetHeight + cell.offsetHeight / 2 - (hh + main.clientHeight) / 2
     main.scrollTo(to)
     hit = { s, d, until: Date.now() + 1400 }
     g.emit()
@@ -171,6 +200,13 @@ export function mount(root, g) {
   }
 
   main.addEventListener('click', (e) => {
+    const pb = e.target.closest('[data-pin]')
+    if (pb) {
+      const set = pin[pb.dataset.pin]
+      const n = +pb.dataset.n
+      set.has(n) ? set.delete(n) : set.add(n)
+      return g.emit()
+    }
     const pt = e.target.closest('.ga-pt')
     if (pt) {
       const s = +pt.dataset.s
@@ -219,7 +255,7 @@ export function mount(root, g) {
   })
 
   // Filters narrow the grid as you type; Esc or Enter leaves the box, Esc also clears it.
-  root.querySelectorAll('.ga-find').forEach((box) => {
+  ;[...root.querySelectorAll('.ga-srcbar .ga-find'), dstFind].forEach((box) => {
     const kind = box.dataset.kind
     const input = box.querySelector('input')
     input.addEventListener('input', () => { fq[kind] = input.value; main.scrollTo(kind === 'srcs' ? { left: 0 } : { top: 0 }); g.emit() })
@@ -229,11 +265,48 @@ export function mount(root, g) {
       e.stopPropagation()
     })
   })
+  // Same confirm as Sode's main page: a letter that changes every time, locked for 500ms, Esc cancels.
+  const scrim = root.querySelector('.ga-scrim')
+  const KEYS = 'abcdefghjkmnpqrstuvwxyz'
+  function openConfirm() {
+    let key
+    do key = KEYS[Math.floor(Math.random() * KEYS.length)]
+    while (key === lastKey)
+    lastKey = key
+    confirm = { key, ready: false }
+    const n = g.st.staged.size
+    scrim.querySelector('.ga-cf').innerHTML = `<div class="pb-label">${n} route${n > 1 ? 's' : ''}</div><ul class="ga-cf-list">${[...g.st.staged].map(([d, x]) => `<li><b>${esc(ROUTER_SRC[x.src].name)}</b> ${icon('arrow-right', 'pb-icon--sm')} <b>${esc(ROUTER_DST[d].name)}</b> <span class="pb-text-muted">${x.levels.length === LEVELS.length ? 'all levels' : 'levels ' + x.levels.join(',')}</span></li>`).join('')}</ul>
+      <div class="ga-prompt">Press <kbd class="ga-key ga-key--locked">${key.toUpperCase()}</kbd> to confirm, or Esc to cancel.</div>`
+    const ok = scrim.querySelector('#ga-cf-ok')
+    ok.textContent = `Take (${key.toUpperCase()})`
+    ok.disabled = true
+    scrim.hidden = false
+    scrim.querySelector('.pb-modal').focus()
+    const mine = confirm
+    setTimeout(() => {
+      if (confirm !== mine) return
+      mine.ready = true
+      ok.disabled = false
+      scrim.querySelector('.ga-key').classList.remove('ga-key--locked')
+    }, 500)
+  }
+  const closeConfirm = () => { confirm = null; scrim.hidden = true }
+  const confirmTake = () => { if (confirm?.ready) { closeConfirm(); g.take() } }
+  scrim.querySelector('#ga-cf-no').onclick = closeConfirm
+  scrim.querySelector('#ga-cf-ok').onclick = confirmTake
+  document.addEventListener('keydown', (e) => {
+    if (!confirm) return
+    e.preventDefault()
+    e.stopImmediatePropagation()
+    if (e.key === 'Escape') return closeConfirm()
+    if (!e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === confirm.key) confirmTake()
+  }, true)
+
   document.addEventListener('keydown', (e) => {
     if (e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || g.st.edit) return
     if (e.key === 's' || e.key === 'd') { e.preventDefault(); root.querySelector(`#ga-f-${e.key === 's' ? 'srcs' : 'dsts'}`).focus() }
     if (e.key === 'f') allBtn.focus()
-    if (e.key === 'Enter' && g.st.staged.size) g.take()
+    if (e.key === 'Enter' && g.st.staged.size && g.st.mode === 'take') openConfirm()
     if (e.key === 'Escape') { sel.srcs.clear(); sel.dsts.clear(); g.emit() }
   })
 
