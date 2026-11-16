@@ -1,0 +1,514 @@
+{
+  "cleanupError": "\u003cnil\u003e",
+  "error": "\u003cnil\u003e",
+  "notes": [
+    "step 7: before, device 126 protects wire 26 on levels [0]",
+    "step 7: after one 0x8E on level 0, device 126 protects levels []",
+    "step 8: after 0x0C, device 126 protects levels [0]",
+    "step 8: after 0x0E, device 126 protects levels []",
+    "cleanup: \"UDX 01\" level 1 is on src 15, restoring 2498",
+    "cleanup: \"UDX 01\" level 2 is on src 15, restoring 2498",
+    "cleanup: \"UDX 01\" level 3 is on src 15, restoring 98",
+    "cleanup: \"UDX 01\" level 4 is on src 15, restoring 98",
+    "cleanup: \"UDX 01\" level 5 is on src 15, restoring 98",
+    "cleanup: \"UDX 01\" level 6 is on src 15, restoring 98",
+    "cleanup: \"UDX 01\" level 7 is on src 15, restoring 98",
+    "cleanup: \"UDX 01\" level 8 is on src 15, restoring 98",
+    "cleanup: \"UDX 01\" level 9 is on src 15, restoring 98",
+    "cleanup: \"UDX 01\" level 10 is on src 15, restoring 98",
+    "cleanup: \"UDX 01\" level 11 is on src 15, restoring 98",
+    "cleanup: \"UDX 01\" level 12 is on src 15, restoring 98",
+    "cleanup: \"UDX 01\" level 13 is on src 15, restoring 98",
+    "cleanup: \"UDX 01\" level 14 is on src 15, restoring 98",
+    "cleanup: \"UDX 01\" level 15 is on src 15, restoring 98",
+    "cleanup: \"UDX 01\" level 16 is on src 15, restoring 98",
+    "cleanup: \"UDX 02\" level 0 is on src 15, restoring 99",
+    "cleanup: \"UDX 02\" level 1 is on src 15, restoring 2498",
+    "cleanup: \"UDX 02\" level 2 is on src 15, restoring 2498",
+    "cleanup: \"UDX 02\" level 3 is on src 15, restoring 99",
+    "cleanup: \"UDX 02\" level 4 is on src 15, restoring 99",
+    "cleanup: \"UDX 02\" level 5 is on src 15, restoring 99",
+    "cleanup: \"UDX 02\" level 6 is on src 15, restoring 99",
+    "cleanup: \"UDX 02\" level 7 is on src 15, restoring 99",
+    "cleanup: \"UDX 02\" level 8 is on src 15, restoring 99",
+    "cleanup: \"UDX 02\" level 9 is on src 15, restoring 99",
+    "cleanup: \"UDX 02\" level 10 is on src 15, restoring 99",
+    "cleanup: \"UDX 02\" level 11 is on src 15, restoring 99",
+    "cleanup: \"UDX 02\" level 12 is on src 15, restoring 99",
+    "cleanup: \"UDX 02\" level 13 is on src 15, restoring 99",
+    "cleanup: \"UDX 02\" level 14 is on src 15, restoring 99",
+    "cleanup: \"UDX 02\" level 15 is on src 15, restoring 99",
+    "cleanup: \"UDX 02\" level 16 is on src 15, restoring 99",
+    "cleanup: protect dump matches the Phase 1 baseline; sources on the allowed destinations match"
+  ],
+  "steps": [
+    {
+      "name": "7 unprotect",
+      "by": "A",
+      "sent": "8E 00 00 00 1A 00 7E",
+      "ackMs": 4.057,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 24.467,
+          "hex": "8F 00 00 00 00 1A 00 00"
+        }
+      ]
+    },
+    {
+      "name": "8 std protect",
+      "by": "A",
+      "sent": "0C 00 00 1A 7E",
+      "ackMs": 3.776,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 21.552,
+          "hex": "0D 00 01 00 1A 7E"
+        }
+      ]
+    },
+    {
+      "name": "8 std unprotect",
+      "by": "A",
+      "sent": "0E 00 00 1A 7E",
+      "ackMs": 3.865,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 17.144,
+          "hex": "0F 00 00 00 1A 00"
+        }
+      ]
+    },
+    {
+      "name": "cleanup restore",
+      "by": "C",
+      "sent": "82 00 01 00 1A 09 C2",
+      "ackMs": 4.459,
+      "seen": [
+        {
+          "link": "C",
+          "ms": 42.551,
+          "hex": "84 00 01 00 1A 09 C2 00"
+        }
+      ]
+    },
+    {
+      "name": "cleanup restore",
+      "by": "C",
+      "sent": "82 00 02 00 1A 09 C2",
+      "ackMs": 3.393,
+      "seen": [
+        {
+          "link": "C",
+          "ms": 42.657,
+          "hex": "84 00 02 00 1A 09 C2 00"
+        }
+      ]
+    },
+    {
+      "name": "cleanup restore",
+      "by": "C",
+      "sent": "82 00 03 00 1A 00 62",
+      "ackMs": 4.189,
+      "seen": [
+        {
+          "link": "C",
+          "ms": 46.126,
+          "hex": "84 00 03 00 1A 00 62 00"
+        }
+      ]
+    },
+    {
+      "name": "cleanup restore",
+      "by": "C",
+      "sent": "82 00 04 00 1A 00 62",
+      "ackMs": 3.477,
+      "seen": [
+        {
+          "link": "C",
+          "ms": 31.41,
+          "hex": "84 00 04 00 1A 00 62 00"
+        }
+      ]
+    },
+    {
+      "name": "cleanup restore",
+      "by": "C",
+      "sent": "82 00 05 00 1A 00 62",
+      "ackMs": 5.078,
+      "seen": [
+        {
+          "link": "C",
+          "ms": 47.594,
+          "hex": "84 00 05 00 1A 00 62 00"
+        }
+      ]
+    },
+    {
+      "name": "cleanup restore",
+      "by": "C",
+      "sent": "82 00 06 00 1A 00 62",
+      "ackMs": 3.826,
+      "seen": [
+        {
+          "link": "C",
+          "ms": 39.407,
+          "hex": "84 00 06 00 1A 00 62 00"
+        }
+      ]
+    },
+    {
+      "name": "cleanup restore",
+      "by": "C",
+      "sent": "82 00 07 00 1A 00 62",
+      "ackMs": 3.403,
+      "seen": [
+        {
+          "link": "C",
+          "ms": 26.517,
+          "hex": "84 00 07 00 1A 00 62 00"
+        }
+      ]
+    },
+    {
+      "name": "cleanup restore",
+      "by": "C",
+      "sent": "82 00 08 00 1A 00 62",
+      "ackMs": 4.057,
+      "seen": [
+        {
+          "link": "C",
+          "ms": 45.308,
+          "hex": "84 00 08 00 1A 00 62 00"
+        }
+      ]
+    },
+    {
+      "name": "cleanup restore",
+      "by": "C",
+      "sent": "82 00 09 00 1A 00 62",
+      "ackMs": 3.9,
+      "seen": [
+        {
+          "link": "C",
+          "ms": 29.481,
+          "hex": "84 00 09 00 1A 00 62 00"
+        }
+      ]
+    },
+    {
+      "name": "cleanup restore",
+      "by": "C",
+      "sent": "82 00 0A 00 1A 00 62",
+      "ackMs": 4.122,
+      "seen": [
+        {
+          "link": "C",
+          "ms": 38.642,
+          "hex": "84 00 0A 00 1A 00 62 00"
+        }
+      ]
+    },
+    {
+      "name": "cleanup restore",
+      "by": "C",
+      "sent": "82 00 0B 00 1A 00 62",
+      "ackMs": 4.023,
+      "seen": [
+        {
+          "link": "C",
+          "ms": 39.089,
+          "hex": "84 00 0B 00 1A 00 62 00"
+        }
+      ]
+    },
+    {
+      "name": "cleanup restore",
+      "by": "C",
+      "sent": "82 00 0C 00 1A 00 62",
+      "ackMs": 4.262,
+      "seen": [
+        {
+          "link": "C",
+          "ms": 33.517,
+          "hex": "84 00 0C 00 1A 00 62 00"
+        }
+      ]
+    },
+    {
+      "name": "cleanup restore",
+      "by": "C",
+      "sent": "82 00 0D 00 1A 00 62",
+      "ackMs": 4.566,
+      "seen": [
+        {
+          "link": "C",
+          "ms": 30.654,
+          "hex": "84 00 0D 00 1A 00 62 00"
+        }
+      ]
+    },
+    {
+      "name": "cleanup restore",
+      "by": "C",
+      "sent": "82 00 0E 00 1A 00 62",
+      "ackMs": 2.933,
+      "seen": [
+        {
+          "link": "C",
+          "ms": 31.317,
+          "hex": "84 00 0E 00 1A 00 62 00"
+        }
+      ]
+    },
+    {
+      "name": "cleanup restore",
+      "by": "C",
+      "sent": "82 00 0F 00 1A 00 62",
+      "ackMs": 4.207,
+      "seen": [
+        {
+          "link": "C",
+          "ms": 29.999,
+          "hex": "84 00 0F 00 1A 00 62 00"
+        }
+      ]
+    },
+    {
+      "name": "cleanup restore",
+      "by": "C",
+      "sent": "82 00 10 00 1A 00 62",
+      "ackMs": 14.698,
+      "seen": [
+        {
+          "link": "C",
+          "ms": 46.537,
+          "hex": "84 00 10 00 1A 00 62 00"
+        }
+      ]
+    },
+    {
+      "name": "cleanup restore",
+      "by": "C",
+      "sent": "82 00 00 00 1B 00 63",
+      "ackMs": 5.27,
+      "seen": [
+        {
+          "link": "C",
+          "ms": 32.086,
+          "hex": "84 00 00 00 1B 00 63 00"
+        }
+      ]
+    },
+    {
+      "name": "cleanup restore",
+      "by": "C",
+      "sent": "82 00 01 00 1B 09 C2",
+      "ackMs": 11.068,
+      "seen": [
+        {
+          "link": "C",
+          "ms": 39.186,
+          "hex": "84 00 01 00 1B 09 C2 00"
+        }
+      ]
+    },
+    {
+      "name": "cleanup restore",
+      "by": "C",
+      "sent": "82 00 02 00 1B 09 C2",
+      "ackMs": 5.844,
+      "seen": [
+        {
+          "link": "C",
+          "ms": 43.503,
+          "hex": "84 00 02 00 1B 09 C2 00"
+        }
+      ]
+    },
+    {
+      "name": "cleanup restore",
+      "by": "C",
+      "sent": "82 00 03 00 1B 00 63",
+      "ackMs": 3.333,
+      "seen": [
+        {
+          "link": "C",
+          "ms": 38.06,
+          "hex": "84 00 03 00 1B 00 63 00"
+        }
+      ]
+    },
+    {
+      "name": "cleanup restore",
+      "by": "C",
+      "sent": "82 00 04 00 1B 00 63",
+      "ackMs": 3.639,
+      "seen": [
+        {
+          "link": "C",
+          "ms": 35.841,
+          "hex": "84 00 04 00 1B 00 63 00"
+        }
+      ]
+    },
+    {
+      "name": "cleanup restore",
+      "by": "C",
+      "sent": "82 00 05 00 1B 00 63",
+      "ackMs": 3.42,
+      "seen": [
+        {
+          "link": "C",
+          "ms": 45.803,
+          "hex": "84 00 05 00 1B 00 63 00"
+        }
+      ]
+    },
+    {
+      "name": "cleanup restore",
+      "by": "C",
+      "sent": "82 00 06 00 1B 00 63",
+      "ackMs": 4.329,
+      "seen": [
+        {
+          "link": "C",
+          "ms": 37.819,
+          "hex": "84 00 06 00 1B 00 63 00"
+        }
+      ]
+    },
+    {
+      "name": "cleanup restore",
+      "by": "C",
+      "sent": "82 00 07 00 1B 00 63",
+      "ackMs": 3.954,
+      "seen": [
+        {
+          "link": "C",
+          "ms": 35.766,
+          "hex": "84 00 07 00 1B 00 63 00"
+        }
+      ]
+    },
+    {
+      "name": "cleanup restore",
+      "by": "C",
+      "sent": "82 00 08 00 1B 00 63",
+      "ackMs": 3.056,
+      "seen": [
+        {
+          "link": "C",
+          "ms": 39.867,
+          "hex": "84 00 08 00 1B 00 63 00"
+        }
+      ]
+    },
+    {
+      "name": "cleanup restore",
+      "by": "C",
+      "sent": "82 00 09 00 1B 00 63",
+      "ackMs": 3.932,
+      "seen": [
+        {
+          "link": "C",
+          "ms": 35.481,
+          "hex": "84 00 09 00 1B 00 63 00"
+        }
+      ]
+    },
+    {
+      "name": "cleanup restore",
+      "by": "C",
+      "sent": "82 00 0A 00 1B 00 63",
+      "ackMs": 4.138,
+      "seen": [
+        {
+          "link": "C",
+          "ms": 38.168,
+          "hex": "84 00 0A 00 1B 00 63 00"
+        }
+      ]
+    },
+    {
+      "name": "cleanup restore",
+      "by": "C",
+      "sent": "82 00 0B 00 1B 00 63",
+      "ackMs": 4.457,
+      "seen": [
+        {
+          "link": "C",
+          "ms": 37.874,
+          "hex": "84 00 0B 00 1B 00 63 00"
+        }
+      ]
+    },
+    {
+      "name": "cleanup restore",
+      "by": "C",
+      "sent": "82 00 0C 00 1B 00 63",
+      "ackMs": 3.718,
+      "seen": [
+        {
+          "link": "C",
+          "ms": 46.664,
+          "hex": "84 00 0C 00 1B 00 63 00"
+        }
+      ]
+    },
+    {
+      "name": "cleanup restore",
+      "by": "C",
+      "sent": "82 00 0D 00 1B 00 63",
+      "ackMs": 4.705,
+      "seen": [
+        {
+          "link": "C",
+          "ms": 37.339,
+          "hex": "84 00 0D 00 1B 00 63 00"
+        }
+      ]
+    },
+    {
+      "name": "cleanup restore",
+      "by": "C",
+      "sent": "82 00 0E 00 1B 00 63",
+      "ackMs": 3.57,
+      "seen": [
+        {
+          "link": "C",
+          "ms": 41.843,
+          "hex": "84 00 0E 00 1B 00 63 00"
+        }
+      ]
+    },
+    {
+      "name": "cleanup restore",
+      "by": "C",
+      "sent": "82 00 0F 00 1B 00 63",
+      "ackMs": 4.985,
+      "seen": [
+        {
+          "link": "C",
+          "ms": 40.57,
+          "hex": "84 00 0F 00 1B 00 63 00"
+        }
+      ]
+    },
+    {
+      "name": "cleanup restore",
+      "by": "C",
+      "sent": "82 00 10 00 1B 00 63",
+      "ackMs": 3.913,
+      "seen": [
+        {
+          "link": "C",
+          "ms": 31.249,
+          "hex": "84 00 10 00 1B 00 63 00"
+        }
+      ]
+    }
+  ]
+}
