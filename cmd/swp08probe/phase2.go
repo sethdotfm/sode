@@ -212,7 +212,7 @@ func extProtect(cmd byte, matrix, lv, dst, dev int) []byte {
 }
 
 func runPhase2(o opts, phase, basePath string, std bool) {
-	f, err := os.Create(filepath.Join(o.out, "phase"+phase+"-hex.log"))
+	f, err := os.OpenFile(filepath.Join(o.out, "phase"+phase+"-"+time.Now().Format("150405")+"-hex.log"), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
 	if err != nil {
 		panic(err)
 	}
@@ -260,7 +260,7 @@ func runPhase2(o opts, phase, basePath string, std bool) {
 		lg.say("protect left set on purpose for step 6; run -phase 2b next")
 	}
 	out, _ := json.MarshalIndent(map[string]any{"steps": p.steps, "notes": p.notes, "error": fmt.Sprint(err), "cleanupError": fmt.Sprint(cerr)}, "", "  ")
-	_ = os.WriteFile(filepath.Join(o.out, "phase"+phase+"-results.json"), out, 0o644)
+	_ = os.WriteFile(filepath.Join(o.out, "phase"+phase+"-"+lg.t0.Format("150405")+"-results.json"), out, 0o644)
 	if err != nil || cerr != nil {
 		os.Exit(1)
 	}
@@ -469,12 +469,11 @@ func (p *p2) cleanup() error {
 	if err != nil {
 		return p.cleanFail(err)
 	}
+	// Only PROBE_DEV: the probe never sets a protect with any other device.
 	for dst := range p.allowed {
-		for _, dev := range []int{p.o.probeDev, p.o.probeDev + 1} {
-			for _, l := range levelsWith(d, dst, dev) {
-				if _, err := p.do(fmt.Sprintf("cleanup unprotect dst %d level %d", dst, l), c, extProtect(cmdExtProtectDisconnect, p.o.matrix, l, dst, dev), c); err != nil {
-					return p.cleanFail(err)
-				}
+		for _, l := range levelsWith(d, dst, p.o.probeDev) {
+			if _, err := p.do(fmt.Sprintf("cleanup unprotect dst %d level %d", dst, l), c, extProtect(cmdExtProtectDisconnect, p.o.matrix, l, dst, p.o.probeDev), c); err != nil {
+				return p.cleanFail(err)
 			}
 		}
 	}
