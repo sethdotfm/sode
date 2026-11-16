@@ -49,6 +49,7 @@ type step struct {
 }
 
 type p2 struct {
+	extraDevs map[int]bool // devices Seth used for a step; the probe may clear only these and PROBE_DEV
 	o       opts
 	lg      *logger
 	base    *results
@@ -78,7 +79,7 @@ func (p *p2) guard(m []byte) error {
 		if m[0] == cmdExtProtectConnect && dev != p.o.probeDev {
 			return fmt.Errorf("protect with device %d, only %d allowed", dev, p.o.probeDev)
 		}
-		if m[0] == cmdExtProtectDisconnect && dev != p.o.probeDev && dev != p.o.probeDev+1 {
+		if m[0] == cmdExtProtectDisconnect && dev != p.o.probeDev && dev != p.o.probeDev+1 && !p.extraDevs[dev] {
 			return fmt.Errorf("unprotect with device %d", dev)
 		}
 	case cmdProtectConnect, cmdProtectDisconnect:
@@ -226,7 +227,7 @@ func runPhase2(o opts, phase, basePath string, std bool) {
 	if err := json.Unmarshal(b, base); err != nil || base.DstCount == 0 {
 		fail(lg, fmt.Errorf("bad baseline: %v", err))
 	}
-	p := &p2{o: o, lg: lg, base: base, allowed: map[int]bool{}}
+	p := &p2{o: o, lg: lg, base: base, allowed: map[int]bool{}, extraDevs: map[int]bool{}}
 	for _, name := range o.dsts {
 		d, ok := base.Allowed[name]
 		if !ok {
@@ -245,11 +246,13 @@ func runPhase2(o opts, phase, basePath string, std bool) {
 		err = p.run2a()
 	case "2b":
 		err = p.run2b(std)
+	case "live":
+		err = p.runLive()
 	case "cleanup":
 	default:
 		fail(lg, fmt.Errorf("unknown phase %q", phase))
 	}
-	keep := phase == "2a" && err == nil
+	keep := (phase == "2a" || phase == "live") && err == nil
 	if err != nil {
 		lg.say("STOPPED: %v", err)
 	}
@@ -257,7 +260,7 @@ func runPhase2(o opts, phase, basePath string, std bool) {
 	if !keep {
 		cerr = p.cleanup()
 	} else {
-		lg.say("protect left set on purpose for step 6; run -phase 2b next")
+		lg.say("no cleanup on exit (phase %s); run -phase cleanup if anything is left", phase)
 	}
 	out, _ := json.MarshalIndent(map[string]any{"steps": p.steps, "notes": p.notes, "error": fmt.Sprint(err), "cleanupError": fmt.Sprint(cerr)}, "", "  ")
 	_ = os.WriteFile(filepath.Join(o.out, "phase"+phase+"-"+lg.t0.Format("150405")+"-results.json"), out, 0o644)
@@ -471,9 +474,15 @@ func (p *p2) cleanup() error {
 	}
 	// Only PROBE_DEV: the probe never sets a protect with any other device.
 	for dst := range p.allowed {
-		for _, l := range levelsWith(d, dst, p.o.probeDev) {
-			if _, err := p.do(fmt.Sprintf("cleanup unprotect dst %d level %d", dst, l), c, extProtect(cmdExtProtectDisconnect, p.o.matrix, l, dst, p.o.probeDev), c); err != nil {
-				return p.cleanFail(err)
+		devs := []int{p.o.probeDev}
+		for dv := range p.extraDevs {
+			devs = append(devs, dv)
+		}
+		for _, dv := range devs {
+			for _, l := range levelsWith(d, dst, dv) {
+				if _, err := p.do(fmt.Sprintf("cleanup unprotect dst %d level %d device %d", dst, l, dv), c, extProtect(cmdExtProtectDisconnect, p.o.matrix, l, dst, dv), c); err != nil {
+					return p.cleanFail(err)
+				}
 			}
 		}
 	}
