@@ -52,7 +52,7 @@ export function chrome(g, variants, current) {
   sw.children[0].onclick = () => go(-1)
   sw.children[2].onclick = () => go(1)
   document.addEventListener('keydown', (e) => {
-    if (e.target.closest('input,textarea,select,[contenteditable]')) return
+    if (e.target.closest?.('input,textarea,select,[contenteditable]')) return
     if (e.key === 'ArrowLeft') go(-1)
     if (e.key === 'ArrowRight') go(1)
   })

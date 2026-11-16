@@ -19,19 +19,33 @@ export function mount(root, g) {
   const pin = { srcs: new Set(), dsts: new Set() }
   // What the grid shows: pinned items first (always, filter or not), then the rest in panel order,
   // narrowed by the fuzzy filter.
-  const vis = (kind) => [...g.st[kind].filter((n) => pin[kind].has(n)), ...g.st[kind].filter((n) => !pin[kind].has(n) && fuzzy(fq[kind], names(kind)[n].name) >= 0)]
+  // PROTOTYPE switch: where the filters live. pair = both in the top bar, corner = both stacked in the
+  // corner cell, one = a single box that filters whichever edge it matches (or the scope you pick).
+  const FMODES = { pair: 'Pair in top bar', corner: 'Stacked in corner', one: 'One box' }
+  const fmode = FMODES[new URLSearchParams(location.search).get('filters')] ? new URLSearchParams(location.search).get('filters') : 'pair'
+  let one = { q: '', scope: 'both' }
+  const hits = (kind, q) => g.st[kind].some((n) => !pin[kind].has(n) && fuzzy(q, names(kind)[n].name) >= 0)
+  // One box on Both: an edge the text matches nothing on stays whole, so "mon" narrows rows and "cam" columns.
+  const qOf = (kind) => (fmode !== 'one' ? fq[kind] : one.scope !== 'both' ? (one.scope === kind ? one.q : '') : hits(kind, one.q) ? one.q : '')
+  const vis = (kind) => [...g.st[kind].filter((n) => pin[kind].has(n)), ...g.st[kind].filter((n) => !pin[kind].has(n) && fuzzy(qOf(kind), names(kind)[n].name) >= 0)]
   const pinned = (kind) => g.st[kind].filter((n) => pin[kind].has(n)).length
   let confirm = null // { key, ready } while the confirm is open
   let lastKey = ''
+  function oneBox() {
+    return `<div class="ga-find ga-find--one" data-kind="one"><input class="pb-input" id="ga-f-one" autocomplete="off" spellcheck="false" placeholder="Filter sources or destinations" aria-label="Filter"><kbd>s d</kbd><span class="ga-count pb-text-muted"></span></div>
+      <div class="pb-btn-group ga-scope">${[['both', 'Both'], ['srcs', 'Sources'], ['dsts', 'Destinations']].map(([k, t]) => `<button class="pb-btn pb-btn--sm" data-scope="${k}">${t}</button>`).join('')}</div>`
+  }
   function find(k) {
     return `<div class="ga-find" data-kind="${k}"><input class="pb-input" id="ga-f-${k}" autocomplete="off" spellcheck="false" placeholder="Filter ${k === 'srcs' ? 'sources' : 'destinations'}" aria-label="Filter ${k === 'srcs' ? 'sources' : 'destinations'}"><kbd>${k === 'srcs' ? 's' : 'd'}</kbd><span class="ga-count pb-text-muted"></span></div>`
   }
   root.innerHTML = `<div class="ga">
       <div class="ga-top">
         <div class="ga-lvbox"><span class="pb-label">Levels <kbd>f</kbd></span><div class="ga-lv"></div><button class="pb-btn pb-btn--outline pb-btn--sm ga-all" id="ga-all"></button></div>
+        <div class="ga-findpair"></div>
         <div class="ga-selinfo"></div><span class="pb-toolbar__spacer"></span><div class="ga-acts"></div>
       </div>
-      <div class="ga-srcbar"><span class="ga-side ga-side--src">Sources ${icon('arrow-right', 'pb-icon--sm')}</span>${find('srcs')}<span class="pb-text-muted ga-hint">Top edge. Hover a name to pin it.</span></div>
+      <div class="ga-srcbar"><span class="ga-side ga-side--src">Sources ${icon('arrow-right', 'pb-icon--sm')}</span><span class="pb-text-muted ga-hint">Top edge. Hover a name to pin it.</span>
+        <span class="pb-toolbar__spacer"></span><span class="proto-pill">Filters: ${Object.entries(FMODES).map(([k, t]) => `<a href="?variant=A&filters=${k}" class="${k === fmode ? 'on' : ''}">${t}</a>`).join('')}</span></div>
       <div class="ga-main"></div></div>
     <div class="pb-modal-backdrop ga-scrim" hidden><div class="pb-modal pb-modal--sm" role="dialog" aria-modal="true" aria-labelledby="ga-cf-title" tabindex="-1">
       <div class="pb-modal__header pb-modal__header--error"><span class="pb-modal__title" id="ga-cf-title">Confirm take</span></div>
@@ -40,8 +54,10 @@ export function mount(root, g) {
     <aside class="pb-drawer pb-drawer--right pb-drawer--wide ga-drawer"><div class="pb-drawer__body"></div></aside>`
   const main = root.querySelector('.ga-main')
   const tmp = document.createElement('div')
-  tmp.innerHTML = find('dsts')
-  const dstFind = tmp.firstElementChild // one input that survives re-renders of the corner
+  tmp.innerHTML = fmode === 'one' ? oneBox() : find('srcs') + find('dsts')
+  const finds = [...tmp.children] // created once so focus and text survive re-renders of the corner
+  root.querySelector('.ga').classList.add('ga--f-' + fmode)
+  if (fmode !== 'corner') root.querySelector('.ga-findpair').append(...finds)
   const lv = root.querySelector('.ga-lv')
   const allBtn = root.querySelector('#ga-all')
   const acts = root.querySelector('.ga-acts')
@@ -113,13 +129,18 @@ export function mount(root, g) {
 
   function render(st) {
     for (const k of ['srcs', 'dsts']) for (const n of sel[k]) if (!st[k].includes(n)) sel[k].delete(n)
-    const dIn = dstFind.querySelector('input')
-    const keep = document.activeElement === dIn && dIn.selectionStart
+    const act = document.activeElement
+    const keep = finds.some((f) => f.contains(act)) && act.tagName === 'INPUT' ? act.selectionStart : false
     main.innerHTML = field(st)
-    main.querySelector('.ga-corner').append(dstFind)
-    if (keep !== false) { dIn.focus(); dIn.setSelectionRange(keep, keep) }
+    if (fmode === 'corner') main.querySelector('.ga-corner').append(...finds)
+    if (keep !== false) { act.focus(); act.setSelectionRange(keep, keep) }
     top(st)
-    ;[...root.querySelectorAll('.ga-find'), dstFind].forEach((b) => (b.querySelector('.ga-count').textContent = fq[b.dataset.kind] ? `${vis(b.dataset.kind).length} of ${st[b.dataset.kind].length}` : ''))
+    const cnt = (k) => (qOf(k) ? `${vis(k).length} of ${st[k].length}` : '')
+    finds.forEach((b) => {
+      const c = b.querySelector('.ga-count')
+      if (c) c.textContent = b.dataset.kind === 'one' ? [qOf('srcs') && cnt('srcs') + ' src', qOf('dsts') && cnt('dsts') + ' dst'].filter(Boolean).join(' · ') : cnt(b.dataset.kind)
+    })
+    finds.forEach((b) => b.querySelectorAll('[data-scope]').forEach((x) => x.classList.toggle('pb-btn--selected', x.dataset.scope === one.scope)))
     drawer.classList.toggle('pb-drawer--open', st.edit)
     root.querySelector('.ga').classList.toggle('ga--edit', st.edit)
     if (st.edit) {
@@ -255,16 +276,18 @@ export function mount(root, g) {
   })
 
   // Filters narrow the grid as you type; Esc or Enter leaves the box, Esc also clears it.
-  ;[...root.querySelectorAll('.ga-srcbar .ga-find'), dstFind].forEach((box) => {
+  finds.filter((b) => b.classList.contains('ga-find')).forEach((box) => {
     const kind = box.dataset.kind
     const input = box.querySelector('input')
-    input.addEventListener('input', () => { fq[kind] = input.value; main.scrollTo(kind === 'srcs' ? { left: 0 } : { top: 0 }); g.emit() })
+    const set = (v) => (kind === 'one' ? (one.q = v) : (fq[kind] = v))
+    input.addEventListener('input', () => { set(input.value); main.scrollTo(kind === 'srcs' ? { left: 0 } : kind === 'dsts' ? { top: 0 } : { left: 0, top: 0 }); g.emit() })
     input.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { input.value = ''; fq[kind] = ''; g.emit() }
+      if (e.key === 'Escape') { input.value = ''; set(''); g.emit() }
       if (e.key === 'Escape' || e.key === 'Enter') input.blur()
       e.stopPropagation()
     })
   })
+  finds.forEach((b) => b.addEventListener('click', (e) => { const x = e.target.closest('[data-scope]'); if (x) { one.scope = x.dataset.scope; g.emit() } }))
   // Same confirm as Sode's main page: a letter that changes every time, locked for 500ms, Esc cancels.
   const scrim = root.querySelector('.ga-scrim')
   const KEYS = 'abcdefghjkmnpqrstuvwxyz'
@@ -303,8 +326,13 @@ export function mount(root, g) {
   }, true)
 
   document.addEventListener('keydown', (e) => {
-    if (e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || g.st.edit) return
-    if (e.key === 's' || e.key === 'd') { e.preventDefault(); root.querySelector(`#ga-f-${e.key === 's' ? 'srcs' : 'dsts'}`).focus() }
+    if (e.target.closest?.('input,textarea,select') || e.metaKey || e.ctrlKey || g.st.edit) return
+    if (e.key === 's' || e.key === 'd') {
+      e.preventDefault()
+      const kind = e.key === 's' ? 'srcs' : 'dsts'
+      if (fmode === 'one') { one.scope = kind; g.emit() }
+      root.querySelector(`#ga-f-${fmode === 'one' ? 'one' : kind}`).focus()
+    }
     if (e.key === 'f') allBtn.focus()
     if (e.key === 'Enter' && g.st.staged.size && g.st.mode === 'take') openConfirm()
     if (e.key === 'Escape') { sel.srcs.clear(); sel.dsts.clear(); g.emit() }

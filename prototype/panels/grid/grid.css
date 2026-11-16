@@ -14,7 +14,7 @@ body { display: flex; flex-direction: column; }
 .ga-flash { box-shadow: inset 0 0 0 var(--pb-space-1) var(--pb-status-ok); }
 
 /* A: crosspoint field */
-.ga { --patch-bg: #000; --hw: 13rem; --hh: 4.5rem; --find-w: calc(var(--hw) - var(--pb-space-2) * 2); --find-h: 2.25rem; display: grid; grid-template-rows: auto auto 1fr; height: 100%; transition: margin-right 0.15s; --cell: 4.5rem; }
+.ga { --patch-bg: #000; --hw: 13rem; --hh: 4.5rem; --find-h: 2.25rem; display: grid; grid-template-rows: auto auto 1fr; height: 100%; transition: margin-right 0.15s; --cell: 4.5rem; }
 .ga--edit { margin-right: 26.25rem; }
 .ga-top { display: flex; align-items: flex-end; gap: var(--pb-space-4); flex-wrap: wrap; padding: var(--pb-space-3) var(--pb-space-4); border-bottom: 1px solid var(--pb-border); }
 .ga-top .pb-label { display: block; margin-bottom: var(--pb-space-1); }
@@ -33,9 +33,22 @@ body { display: flex; flex-direction: column; }
 .ga-find kbd { position: absolute; right: var(--pb-space-2); top: 50%; transform: translateY(-50%); pointer-events: none; }
 .ga-find .ga-count { position: absolute; right: 2rem; top: 50%; transform: translateY(-50%); font-size: var(--pb-text-xs); }
 .ga-srcbar { display: flex; align-items: center; gap: var(--pb-space-3); padding: var(--pb-space-2) var(--pb-space-4) var(--pb-space-2) var(--hw); }
+.ga--f-corner .ga-srcbar, .ga--f-pair .ga-srcbar, .ga--f-one .ga-srcbar { padding-left: var(--hw); }
 /* Both filters share one size: the width of the destination column, so they read as a pair. */
-.ga-find { width: var(--find-w); flex: none; }
+/* Both filters share one size in every layout; a role-colour bar ties each to its edge. */
+.ga-find { width: 16rem; flex: none; }
 .ga-find .pb-input { height: var(--find-h); font-size: var(--pb-text-sm); }
+.ga-find[data-kind="srcs"] .pb-input { border-left: var(--pb-rolebar-w) solid var(--pb-source); }
+.ga-find[data-kind="dsts"] .pb-input { border-left: var(--pb-rolebar-w) solid var(--pb-dest); }
+.ga-findpair { display: flex; gap: var(--pb-space-3); align-items: center; }
+.ga-find--one { width: 18rem; }
+.ga-find--one .pb-input { padding-right: 9rem; }
+.ga-find--one .ga-count { right: 2.6rem; }
+.ga--f-corner { --hh: 7rem; }
+.ga--f-corner .ga-corner .ga-find { width: 100%; }
+.proto-pill { display: inline-flex; gap: var(--pb-space-1); align-items: center; background: #ff0; color: #000; font: 600 0.75rem system-ui; padding: 2px 4px 2px 8px; border-radius: 99px; }
+.proto-pill a { color: #000; text-decoration: none; padding: 2px 8px; border-radius: 99px; }
+.proto-pill a.on { background: #000; color: #ff0; }
 .ga-hint { font-size: var(--pb-text-xs); }
 /* Role words and colours: sources --pb-source, destinations --pb-dest, as patchbay's role bars. */
 .ga-side { display: inline-flex; align-items: center; gap: var(--pb-space-1); font-size: var(--pb-text-base); font-weight: var(--pb-weight-bold); letter-spacing: var(--pb-tracking-label); text-transform: uppercase; }
