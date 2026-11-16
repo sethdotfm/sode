@@ -105,6 +105,15 @@ func levelArgs(f []string, max int) ([]int, error) {
 // command returns done for quit. A bad command is reported and is not an error.
 func (p *p2) command(a, b *link, f []string) (bool, error) {
 	m, dst := p.o.matrix, p.spare
+	// "@DST cmd ..." aims one command at another allowed wire destination.
+	if strings.HasPrefix(f[0], "@") {
+		d, err := strconv.Atoi(f[0][1:])
+		if err != nil || !p.allowed[d] || len(f) < 2 {
+			p.lg.say("  bad command: @DST must be an allowed wire destination")
+			return false, nil
+		}
+		dst, f = d, f[1:]
+	}
 	bad := func(err error) (bool, error) { p.lg.say("  bad command: %v", err); return false, nil }
 	switch f[0] {
 	case "quit":
@@ -158,6 +167,18 @@ func (p *p2) command(a, b *link, f []string) (bool, error) {
 		}
 		p.extraDevs[dev] = true
 		p.note("device %d may now be cleared on the allowed destinations", dev)
+	case "stdprotect", "stdunprotect": // stdprotect LEVEL: 0x0C or 0x0E, device PROBE_DEV, from A; numbers below 128 only
+		l, err := strconv.Atoi(f[len(f)-1])
+		if err != nil || l > 15 || dst > 127 {
+			return bad(fmt.Errorf("stdprotect LEVEL (0-15, dst below 128)"))
+		}
+		cmd := byte(cmdProtectConnect)
+		if f[0] == "stdunprotect" {
+			cmd = cmdProtectDisconnect
+		}
+		if _, err := p.do(fmt.Sprintf("%s dst %d level %d", f[0], dst, l), a, []byte{cmd, byte(m<<4 | l), 0, byte(dst), byte(p.o.probeDev)}, a, b); err != nil {
+			return false, err
+		}
 	case "pi": // pi LEVEL: 0x8A on SPARE_DST
 		lv, err := levelArgs(f[1:], p.o.levels)
 		if err != nil {

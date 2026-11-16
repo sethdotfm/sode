@@ -1,0 +1,739 @@
+{
+  "cleanupError": "\u003cnil\u003e",
+  "error": "\u003cnil\u003e",
+  "notes": [
+    "protect [0]: 1 sends; last 0x8D on A at +23.1 ms",
+    "dump: wire dst 26 device 126 on levels 0(10 7E)",
+    "dump: wire dst 64 device 9 on levels 0(20 09) 1(20 09) 2(20 09) 3(20 09) 4(20 09) 5(20 09) 6(20 09) 7(20 09) 8(20 09) 9(20 09) 10(20 09) 11(20 09) 12(20 09) 13(20 09) 14(20 09) 15(20 09) 16(20 09)",
+    "dump: wire dst 26 device 126 on levels 0(10 7E)",
+    "dump: wire dst 64 device 9 on levels 0(20 09) 1(20 09) 2(20 09) 3(20 09) 4(20 09) 5(20 09) 6(20 09) 7(20 09) 8(20 09) 9(20 09) 10(20 09) 11(20 09) 12(20 09) 13(20 09) 14(20 09) 15(20 09) 16(20 09)",
+    "dump: wire dst 64 device 9 on levels 0(20 09) 1(20 09) 2(20 09) 3(20 09) 4(20 09) 5(20 09) 6(20 09) 7(20 09) 8(20 09) 9(20 09) 10(20 09) 11(20 09) 12(20 09) 13(20 09) 14(20 09) 15(20 09) 16(20 09)",
+    "protect [0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16]: 17 sends; last 0x8D on A at +306.4 ms",
+    "dump: wire dst 26 device 126 on levels 0(10 7E) 1(10 7E) 2(10 7E) 3(10 7E) 4(10 7E) 5(10 7E) 6(10 7E) 7(10 7E) 8(10 7E) 9(10 7E) 10(10 7E) 11(10 7E) 12(10 7E) 13(10 7E) 14(10 7E) 15(10 7E) 16(10 7E)",
+    "dump: wire dst 64 device 9 on levels 0(20 09) 1(20 09) 2(20 09) 3(20 09) 4(20 09) 5(20 09) 6(20 09) 7(20 09) 8(20 09) 9(20 09) 10(20 09) 11(20 09) 12(20 09) 13(20 09) 14(20 09) 15(20 09) 16(20 09)",
+    "sources: \"UDX 01\" as baseline",
+    "sources: \"UDX 02\" as baseline",
+    "sources: \"UDX 03\" as baseline",
+    "sources: \"UDX 04\" as baseline",
+    "dump: wire dst 64 device 9 on levels 0(20 09) 1(20 09) 2(20 09) 3(20 09) 4(20 09) 5(20 09) 6(20 09) 7(20 09) 8(20 09) 9(20 09) 10(20 09) 11(20 09) 12(20 09) 13(20 09) 14(20 09) 15(20 09) 16(20 09)",
+    "dump: wire dst 26 device 10 on levels 0(20 0A) 1(20 0A) 2(20 0A) 3(20 0A) 4(20 0A) 5(20 0A) 6(20 0A) 7(20 0A) 8(20 0A) 9(20 0A) 10(20 0A) 11(20 0A) 12(20 0A) 13(20 0A) 14(20 0A) 15(20 0A) 16(20 0A)",
+    "dump: wire dst 64 device 9 on levels 0(20 09) 1(20 09) 2(20 09) 3(20 09) 4(20 09) 5(20 09) 6(20 09) 7(20 09) 8(20 09) 9(20 09) 10(20 09) 11(20 09) 12(20 09) 13(20 09) 14(20 09) 15(20 09) 16(20 09)",
+    "connect level 0 src 99: now src 58",
+    "device 10 may now be cleared on the allowed destinations",
+    "dump: wire dst 64 device 9 on levels 0(20 09) 1(20 09) 2(20 09) 3(20 09) 4(20 09) 5(20 09) 6(20 09) 7(20 09) 8(20 09) 9(20 09) 10(20 09) 11(20 09) 12(20 09) 13(20 09) 14(20 09) 15(20 09) 16(20 09)",
+    "dump: wire dst 26 device 10 on levels 0(10 0A) 1(10 0A) 2(10 0A) 3(10 0A) 4(10 0A) 5(10 0A) 6(10 0A) 7(10 0A) 8(10 0A) 9(10 0A) 10(10 0A) 11(10 0A) 12(10 0A) 13(10 0A) 14(10 0A) 15(10 0A) 16(10 0A)",
+    "dump: wire dst 64 device 9 on levels 0(20 09) 1(20 09) 2(20 09) 3(20 09) 4(20 09) 5(20 09) 6(20 09) 7(20 09) 8(20 09) 9(20 09) 10(20 09) 11(20 09) 12(20 09) 13(20 09) 14(20 09) 15(20 09) 16(20 09)"
+  ],
+  "steps": [
+    {
+      "name": "0x8A level 0",
+      "by": "A",
+      "sent": "8A 00 00 00 1A",
+      "ackMs": 3.65,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 5.956,
+          "hex": "8B 00 00 01 00 1A 00 7E"
+        }
+      ]
+    },
+    {
+      "name": "0x11 device 126",
+      "by": "A",
+      "sent": "11 00 7E",
+      "ackMs": 2.798,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 5.211,
+          "hex": "12 00 7E 64 65 76 30 30 31 32 36"
+        }
+      ]
+    },
+    {
+      "name": "0x8A level 0",
+      "by": "A",
+      "sent": "8A 00 00 00 1A",
+      "ackMs": 4.504,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 7.379,
+          "hex": "8B 00 00 01 00 1A 00 7E"
+        }
+      ]
+    },
+    {
+      "name": "0x8A level 0",
+      "by": "A",
+      "sent": "8A 00 00 00 1A",
+      "ackMs": 3.161,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 5.387,
+          "hex": "8B 00 00 00 00 1A 00 00"
+        }
+      ]
+    },
+    {
+      "name": "unprotect level 0 device 126",
+      "by": "A",
+      "sent": "8E 00 00 00 1A 00 7E",
+      "ackMs": 3.334,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 15.996,
+          "hex": "8F 00 00 00 00 1A 00 00"
+        },
+        {
+          "link": "B",
+          "ms": 15.996,
+          "hex": "8F 00 00 00 00 1A 00 00"
+        }
+      ]
+    },
+    {
+      "name": "unprotect level 1 device 126",
+      "by": "A",
+      "sent": "8E 00 01 00 1A 00 7E",
+      "ackMs": 3.191,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 16.891,
+          "hex": "8F 00 01 00 00 1A 00 00"
+        },
+        {
+          "link": "B",
+          "ms": 17.565,
+          "hex": "8F 00 01 00 00 1A 00 00"
+        }
+      ]
+    },
+    {
+      "name": "unprotect level 2 device 126",
+      "by": "A",
+      "sent": "8E 00 02 00 1A 00 7E",
+      "ackMs": 3.294,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 15.134,
+          "hex": "8F 00 02 00 00 1A 00 00"
+        },
+        {
+          "link": "B",
+          "ms": 15.134,
+          "hex": "8F 00 02 00 00 1A 00 00"
+        }
+      ]
+    },
+    {
+      "name": "unprotect level 3 device 126",
+      "by": "A",
+      "sent": "8E 00 03 00 1A 00 7E",
+      "ackMs": 4.664,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 18.871,
+          "hex": "8F 00 03 00 00 1A 00 00"
+        },
+        {
+          "link": "B",
+          "ms": 19.684,
+          "hex": "8F 00 03 00 00 1A 00 00"
+        }
+      ]
+    },
+    {
+      "name": "unprotect level 4 device 126",
+      "by": "A",
+      "sent": "8E 00 04 00 1A 00 7E",
+      "ackMs": 3.519,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 10.496,
+          "hex": "8F 00 04 00 00 1A 00 00"
+        },
+        {
+          "link": "B",
+          "ms": 10.594,
+          "hex": "8F 00 04 00 00 1A 00 00"
+        }
+      ]
+    },
+    {
+      "name": "unprotect level 5 device 126",
+      "by": "A",
+      "sent": "8E 00 05 00 1A 00 7E",
+      "ackMs": 3.266,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 22.603,
+          "hex": "8F 00 05 00 00 1A 00 00"
+        },
+        {
+          "link": "B",
+          "ms": 22.08,
+          "hex": "8F 00 05 00 00 1A 00 00"
+        }
+      ]
+    },
+    {
+      "name": "unprotect level 6 device 126",
+      "by": "A",
+      "sent": "8E 00 06 00 1A 00 7E",
+      "ackMs": 2.779,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 17.646,
+          "hex": "8F 00 06 00 00 1A 00 00"
+        },
+        {
+          "link": "B",
+          "ms": 17.884,
+          "hex": "8F 00 06 00 00 1A 00 00"
+        }
+      ]
+    },
+    {
+      "name": "unprotect level 7 device 126",
+      "by": "A",
+      "sent": "8E 00 07 00 1A 00 7E",
+      "ackMs": 11.564,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 16.982,
+          "hex": "8F 00 07 00 00 1A 00 00"
+        },
+        {
+          "link": "B",
+          "ms": 19.619,
+          "hex": "8F 00 07 00 00 1A 00 00"
+        }
+      ]
+    },
+    {
+      "name": "unprotect level 8 device 126",
+      "by": "A",
+      "sent": "8E 00 08 00 1A 00 7E",
+      "ackMs": 7.634,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 31.531,
+          "hex": "8F 00 08 00 00 1A 00 00"
+        },
+        {
+          "link": "B",
+          "ms": 30.484,
+          "hex": "8F 00 08 00 00 1A 00 00"
+        }
+      ]
+    },
+    {
+      "name": "unprotect level 9 device 126",
+      "by": "A",
+      "sent": "8E 00 09 00 1A 00 7E",
+      "ackMs": 3.364,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 16.008,
+          "hex": "8F 00 09 00 00 1A 00 00"
+        },
+        {
+          "link": "B",
+          "ms": 16.884,
+          "hex": "8F 00 09 00 00 1A 00 00"
+        }
+      ]
+    },
+    {
+      "name": "unprotect level 10 device 126",
+      "by": "A",
+      "sent": "8E 00 0A 00 1A 00 7E",
+      "ackMs": 3.577,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 16.158,
+          "hex": "8F 00 0A 00 00 1A 00 00"
+        },
+        {
+          "link": "B",
+          "ms": 16.409,
+          "hex": "8F 00 0A 00 00 1A 00 00"
+        }
+      ]
+    },
+    {
+      "name": "unprotect level 11 device 126",
+      "by": "A",
+      "sent": "8E 00 0B 00 1A 00 7E",
+      "ackMs": 3.942,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 18.255,
+          "hex": "8F 00 0B 00 00 1A 00 00"
+        },
+        {
+          "link": "B",
+          "ms": 18.182,
+          "hex": "8F 00 0B 00 00 1A 00 00"
+        }
+      ]
+    },
+    {
+      "name": "unprotect level 12 device 126",
+      "by": "A",
+      "sent": "8E 00 0C 00 1A 00 7E",
+      "ackMs": 5.12,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 23.819,
+          "hex": "8F 00 0C 00 00 1A 00 00"
+        },
+        {
+          "link": "B",
+          "ms": 25.16,
+          "hex": "8F 00 0C 00 00 1A 00 00"
+        }
+      ]
+    },
+    {
+      "name": "unprotect level 13 device 126",
+      "by": "A",
+      "sent": "8E 00 0D 00 1A 00 7E",
+      "ackMs": 3.523,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 17.45,
+          "hex": "8F 00 0D 00 00 1A 00 00"
+        },
+        {
+          "link": "B",
+          "ms": 17.233,
+          "hex": "8F 00 0D 00 00 1A 00 00"
+        }
+      ]
+    },
+    {
+      "name": "unprotect level 14 device 126",
+      "by": "A",
+      "sent": "8E 00 0E 00 1A 00 7E",
+      "ackMs": 7.822,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 18.844,
+          "hex": "8F 00 0E 00 00 1A 00 00"
+        },
+        {
+          "link": "B",
+          "ms": 19.526,
+          "hex": "8F 00 0E 00 00 1A 00 00"
+        }
+      ]
+    },
+    {
+      "name": "unprotect level 15 device 126",
+      "by": "A",
+      "sent": "8E 00 0F 00 1A 00 7E",
+      "ackMs": 6.129,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 13.27,
+          "hex": "8F 00 0F 00 00 1A 00 00"
+        },
+        {
+          "link": "B",
+          "ms": 13.817,
+          "hex": "8F 00 0F 00 00 1A 00 00"
+        }
+      ]
+    },
+    {
+      "name": "unprotect level 16 device 126",
+      "by": "A",
+      "sent": "8E 00 10 00 1A 00 7E",
+      "ackMs": 3.837,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 15.023,
+          "hex": "8F 00 10 00 00 1A 00 00"
+        },
+        {
+          "link": "B",
+          "ms": 17.199,
+          "hex": "8F 00 10 00 00 1A 00 00"
+        }
+      ]
+    },
+    {
+      "name": "0x8A level 0",
+      "by": "A",
+      "sent": "8A 00 00 00 1A",
+      "ackMs": 4.493,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 8.173,
+          "hex": "8B 00 00 02 00 1A 00 0A"
+        }
+      ]
+    },
+    {
+      "name": "0x11 device 10",
+      "by": "A",
+      "sent": "11 00 0A",
+      "ackMs": 3.022,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 6.78,
+          "hex": "12 00 0A 64 65 76 30 30 30 31 30"
+        }
+      ]
+    },
+    {
+      "name": "connect level 0 src 99",
+      "by": "A",
+      "sent": "82 00 00 00 1A 00 63",
+      "ackMs": 4.704,
+      "seen": null
+    },
+    {
+      "name": "unprotect level 0 device 10",
+      "by": "A",
+      "sent": "8E 00 00 00 1A 00 0A",
+      "ackMs": 3.933,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 15.06,
+          "hex": "8F 00 00 00 00 1A 00 00"
+        },
+        {
+          "link": "B",
+          "ms": 16.323,
+          "hex": "8F 00 00 00 00 1A 00 00"
+        }
+      ]
+    },
+    {
+      "name": "unprotect level 1 device 10",
+      "by": "A",
+      "sent": "8E 00 01 00 1A 00 0A",
+      "ackMs": 4.234,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 12.235,
+          "hex": "8F 00 01 00 00 1A 00 00"
+        },
+        {
+          "link": "B",
+          "ms": 12.086,
+          "hex": "8F 00 01 00 00 1A 00 00"
+        }
+      ]
+    },
+    {
+      "name": "unprotect level 2 device 10",
+      "by": "A",
+      "sent": "8E 00 02 00 1A 00 0A",
+      "ackMs": 3.058,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 24.444,
+          "hex": "8F 00 02 00 00 1A 00 00"
+        },
+        {
+          "link": "B",
+          "ms": 23.251,
+          "hex": "8F 00 02 00 00 1A 00 00"
+        }
+      ]
+    },
+    {
+      "name": "unprotect level 3 device 10",
+      "by": "A",
+      "sent": "8E 00 03 00 1A 00 0A",
+      "ackMs": 2.73,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 17.847,
+          "hex": "8F 00 03 00 00 1A 00 00"
+        },
+        {
+          "link": "B",
+          "ms": 17.562,
+          "hex": "8F 00 03 00 00 1A 00 00"
+        }
+      ]
+    },
+    {
+      "name": "unprotect level 4 device 10",
+      "by": "A",
+      "sent": "8E 00 04 00 1A 00 0A",
+      "ackMs": 2.567,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 18.607,
+          "hex": "8F 00 04 00 00 1A 00 00"
+        },
+        {
+          "link": "B",
+          "ms": 19.425,
+          "hex": "8F 00 04 00 00 1A 00 00"
+        }
+      ]
+    },
+    {
+      "name": "unprotect level 5 device 10",
+      "by": "A",
+      "sent": "8E 00 05 00 1A 00 0A",
+      "ackMs": 4.762,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 20.239,
+          "hex": "8F 00 05 00 00 1A 00 00"
+        },
+        {
+          "link": "B",
+          "ms": 20.164,
+          "hex": "8F 00 05 00 00 1A 00 00"
+        }
+      ]
+    },
+    {
+      "name": "unprotect level 6 device 10",
+      "by": "A",
+      "sent": "8E 00 06 00 1A 00 0A",
+      "ackMs": 6.459,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 23.381,
+          "hex": "8F 00 06 00 00 1A 00 00"
+        },
+        {
+          "link": "B",
+          "ms": 23.88,
+          "hex": "8F 00 06 00 00 1A 00 00"
+        }
+      ]
+    },
+    {
+      "name": "unprotect level 7 device 10",
+      "by": "A",
+      "sent": "8E 00 07 00 1A 00 0A",
+      "ackMs": 3.163,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 15.358,
+          "hex": "8F 00 07 00 00 1A 00 00"
+        },
+        {
+          "link": "B",
+          "ms": 15.257,
+          "hex": "8F 00 07 00 00 1A 00 00"
+        }
+      ]
+    },
+    {
+      "name": "unprotect level 8 device 10",
+      "by": "A",
+      "sent": "8E 00 08 00 1A 00 0A",
+      "ackMs": 2.529,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 7.265,
+          "hex": "8F 00 08 00 00 1A 00 00"
+        },
+        {
+          "link": "B",
+          "ms": 7.309,
+          "hex": "8F 00 08 00 00 1A 00 00"
+        }
+      ]
+    },
+    {
+      "name": "unprotect level 9 device 10",
+      "by": "A",
+      "sent": "8E 00 09 00 1A 00 0A",
+      "ackMs": 3.25,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 20.832,
+          "hex": "8F 00 09 00 00 1A 00 00"
+        },
+        {
+          "link": "B",
+          "ms": 20.595,
+          "hex": "8F 00 09 00 00 1A 00 00"
+        }
+      ]
+    },
+    {
+      "name": "unprotect level 10 device 10",
+      "by": "A",
+      "sent": "8E 00 0A 00 1A 00 0A",
+      "ackMs": 2.868,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 20.889,
+          "hex": "8F 00 0A 00 00 1A 00 00"
+        },
+        {
+          "link": "B",
+          "ms": 20.989,
+          "hex": "8F 00 0A 00 00 1A 00 00"
+        }
+      ]
+    },
+    {
+      "name": "unprotect level 11 device 10",
+      "by": "A",
+      "sent": "8E 00 0B 00 1A 00 0A",
+      "ackMs": 2.989,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 17.107,
+          "hex": "8F 00 0B 00 00 1A 00 00"
+        },
+        {
+          "link": "B",
+          "ms": 19.863,
+          "hex": "8F 00 0B 00 00 1A 00 00"
+        }
+      ]
+    },
+    {
+      "name": "unprotect level 12 device 10",
+      "by": "A",
+      "sent": "8E 00 0C 00 1A 00 0A",
+      "ackMs": 4.471,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 18.191,
+          "hex": "8F 00 0C 00 00 1A 00 00"
+        },
+        {
+          "link": "B",
+          "ms": 17.803,
+          "hex": "8F 00 0C 00 00 1A 00 00"
+        }
+      ]
+    },
+    {
+      "name": "unprotect level 13 device 10",
+      "by": "A",
+      "sent": "8E 00 0D 00 1A 00 0A",
+      "ackMs": 5.053,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 16.994,
+          "hex": "8F 00 0D 00 00 1A 00 00"
+        },
+        {
+          "link": "B",
+          "ms": 17.617,
+          "hex": "8F 00 0D 00 00 1A 00 00"
+        }
+      ]
+    },
+    {
+      "name": "unprotect level 14 device 10",
+      "by": "A",
+      "sent": "8E 00 0E 00 1A 00 0A",
+      "ackMs": 3.118,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 20.327,
+          "hex": "8F 00 0E 00 00 1A 00 00"
+        },
+        {
+          "link": "B",
+          "ms": 20.223,
+          "hex": "8F 00 0E 00 00 1A 00 00"
+        }
+      ]
+    },
+    {
+      "name": "unprotect level 15 device 10",
+      "by": "A",
+      "sent": "8E 00 0F 00 1A 00 0A",
+      "ackMs": 2.848,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 7.722,
+          "hex": "8F 00 0F 00 00 1A 00 00"
+        },
+        {
+          "link": "B",
+          "ms": 7.839,
+          "hex": "8F 00 0F 00 00 1A 00 00"
+        }
+      ]
+    },
+    {
+      "name": "unprotect level 16 device 10",
+      "by": "A",
+      "sent": "8E 00 10 00 1A 00 0A",
+      "ackMs": 5.907,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 16.828,
+          "hex": "8F 00 10 00 00 1A 00 00"
+        },
+        {
+          "link": "B",
+          "ms": 17.044,
+          "hex": "8F 00 10 00 00 1A 00 00"
+        }
+      ]
+    },
+    {
+      "name": "0x8A level 0",
+      "by": "A",
+      "sent": "8A 00 00 00 1A",
+      "ackMs": 4.029,
+      "seen": [
+        {
+          "link": "A",
+          "ms": 6.36,
+          "hex": "8B 00 00 01 00 1A 00 0A"
+        }
+      ]
+    }
+  ]
+}
