@@ -18,3 +18,12 @@ for multi-square selections. Templates (toolbar, A and D) are saved layouts whos
 ## Panels root page (overview)
 
 `node prototype/panels/serve-overview.mjs` serves three variants of `/panels` on :8121 (A, table with tabs and bulk bar), :8122 (B, tile gallery with mini grids, grouped) and :8123 (C, list and detail). Every page has a Regular user / Trusted user switch; `?role=trusted` and `?share=<id>&tab=link` open those states directly. The share modal (People, Link with key) is shared by all three.
+
+## Grid panel mode (Buttons vs Grid)
+
+Question: what does a second panel mode, Grid, look like? Sources run along the top, destinations down the left, and the panel's lists are picked from any router source or destination. The current 4x8 mode is Buttons.
+`node prototype/panels/serve-grid.mjs`, then open :8131 and flip with `?variant=A|B|C`, the yellow bar or ←/→. Edit grid (toolbar) shows each variant's editor; State (bottom left) shows the lists.
+
+- A: crosspoint field. Level pies on crosshairs, level column and Take on the right. Editor is a drawer with ordered lists (drag, up/down, remove) and an add-from-router filter; headers also drag on the grid.
+- B: cell matrix. Each crosspoint is a button cell, the destination header says what it has now, levels in a chip strip. Editor is in place: grips and remove on headers, "+" slots between headers open a find menu.
+- C: level stripes. Each cell has one stripe per level (click a stripe for that level only, the top band for the chosen levels). Editor is a full-page two-list builder with multi-select, Top/Up/Down/Bottom, number ranges and sort.
