@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -40,6 +41,7 @@ type opts struct {
 	knownDev  int
 	knownNear int
 	out       string
+	piLevels  []int
 }
 
 func main() {
@@ -54,8 +56,17 @@ func main() {
 	flag.IntVar(&o.knownDev, "known-dev", 9, "device that already holds real protects")
 	flag.IntVar(&o.knownNear, "known-dst", 65, "destination said to be protected by known-dev (wire or display, the dump decides)")
 	flag.StringVar(&o.out, "out", "", "folder for the hex log and results")
+	piLevels := flag.String("pi-levels", "0", "wire levels for the 0x8A step, comma separated")
 	flag.Parse()
 	o.dsts = strings.Split(dsts, ",")
+	for _, s := range strings.Split(*piLevels, ",") {
+		n, err := strconv.Atoi(s)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "bad -pi-levels")
+			os.Exit(2)
+		}
+		o.piLevels = append(o.piLevels, n)
+	}
 	if o.out == "" || *phase != 1 {
 		fmt.Fprintln(os.Stderr, "need -out; only -phase 1 exists")
 		os.Exit(2)
@@ -268,27 +279,30 @@ func phase1Run(a *link, lg *logger, o opts) (*results, error) {
 		lg.say("  level 0 dump has no device %d protect on wire %d or %d", o.knownDev, o.knownNear-1, o.knownNear)
 	}
 	for _, t := range targets {
-		msg := []byte{cmdExtProtectInterrogate, byte(o.matrix), 0, byte(t.dst >> 8), byte(t.dst)}
-		at, err := a.send(msg)
-		if err != nil {
-			return r, err
-		}
-		got, err := a.collect(func(m []byte) bool { return m[0] == swp08.CmdExtProtectTally }, func([]rxMsg) bool { return true },
-			1500*time.Millisecond, 1500*time.Millisecond)
-		if err != nil {
-			return r, err
-		}
-		res := timed{Sent: hexs(msg), Note: "no 0x8B in 1.5 s"}
-		if len(got) > 0 {
-			m := got[0].msg
-			ev, perr := swp08.Parse(m)
-			res = timed{Sent: hexs(msg), Reply: hexs(m), Len: len(m) - 1, Ms: ms(got[0].at.Sub(at)), Parsed: ev.Protects}
-			if perr != nil {
-				res.Note = perr.Error()
+		for _, lv := range o.piLevels {
+			key := fmt.Sprintf("%s level %d", t.key, lv)
+			msg := []byte{cmdExtProtectInterrogate, byte(o.matrix), byte(lv), byte(t.dst >> 8), byte(t.dst)}
+			at, err := a.send(msg)
+			if err != nil {
+				return r, err
 			}
+			got, err := a.collect(func(m []byte) bool { return m[0] == swp08.CmdExtProtectTally }, func([]rxMsg) bool { return true },
+				1500*time.Millisecond, 1500*time.Millisecond)
+			if err != nil {
+				return r, err
+			}
+			res := timed{Sent: hexs(msg), Note: "no 0x8B in 1.5 s"}
+			if len(got) > 0 {
+				m := got[0].msg
+				ev, perr := swp08.Parse(m)
+				res = timed{Sent: hexs(msg), Reply: hexs(m), Len: len(m) - 1, Ms: ms(got[0].at.Sub(at)), Parsed: ev.Protects}
+				if perr != nil {
+					res.Note = perr.Error()
+				}
+			}
+			r.ProtectInterr[key] = res
+			lg.say("  %s: %+v", key, res)
 		}
-		r.ProtectInterr[t.key] = res
-		lg.say("  %s: %+v", t.key, res)
 	}
 
 	// Step 3: 0x11 for the known device. Standard layout guess: devDiv128, devMod128.
