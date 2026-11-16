@@ -10,6 +10,8 @@ Files in `dashboard/`:
 
 No NAK, no bad frame, no dropped link. The longest time from an rx to the probe's DLE ACK was 9.4 ms.
 
+The live output was read in parts during the session, so some presses were found later in the hex logs. Session 1 has a Lock at 15:23:06.384, a Protect at 15:23:07.966 and a release at 15:23:09.753 before the Lock of step 9 at 15:23:14.284. One DashBoard press gives 17 messages in 110-160 ms.
+
 The probe restarted A and B one time, after step 9 (Protect). The restart added a destination argument and the standard protect to live mode.
 
 Seth's words are in double quotation marks.
@@ -34,8 +36,8 @@ Seth's words are in double quotation marks.
 | 11 Lock | Does 0x8E with device 10 clear it? | Yes | A tx `8E 00 LL 00 1A 00 0A`; A and B rx 17 `8F 00 LL 00 00 1A 00 00`. "It is gone" |
 | 9 Protect | What does a DashBoard Protect look like on the wire? | Details 1, device 10, all 17 levels. A and B both get 0x8D. | A and B rx 17 `8D 00 LL 01 00 1A 00 0A` (15:26:05.022-.177). Dump `10 0A`. `8B 00 00 01 00 1A 00 0A`. "Protect set, which shows a blue shield icon" |
 | Icon | Which icon do the probe's protects get? | Red padlock, with the word "Protected" | `UDX 03`: tx `8C 00 00 00 1C 00 7E`, rx `8D 00 00 01 00 1C 00 7E`. `UDX 04`: tx `0C 00 00 1D 7E`, A rx `0D 00 01 00 1D 7E`, B rx `8D 00 00 01 00 1D 00 7E`. Both dump `10 7E`. "Both show as red padlocks". "your red padlock uses the "Protected" word in the log, but my red padlock uses "Locked" and my blue shield uses "Protected"" |
-| 10 Protect | Is a connect refused? | Yes, ACK and no reply | A tx `82 00 00 00 1A 00 63`, nothing; interrogate src 58 |
-| 11 Protect | Does 0x8E with device 10 clear it? | Yes | A tx `8E 00 LL 00 1A 00 0A`; A and B rx 17 `8F 00 LL 00 00 1A 00 00` |
+| 10 Protect | Is a connect refused? | Not tested under a Protect. At 15:29:11 a DashBoard Lock replaced the Protect on `UDX 01` (A and B rx 17 `8D 00 LL 02 00 1A 00 0A`), before this step. The connect met that Lock: ACK and no reply. | A tx `82 00 00 00 1A 00 63`, nothing; interrogate src 58 |
+| 11 Protect | Does 0x8E with device 10 clear it? | Not tested under a Protect. It cleared the Lock from 15:29:11. | A tx `8E 00 LL 00 1A 00 0A`; A and B rx 17 `8F 00 LL 00 00 1A 00 00` |
 | Extra | A Lock that Seth set on `UDX 02` | Details 2, device 10, all levels. Seth's unlock reached both sessions. | A and B rx 17 `8D 00 LL 02 00 1B 00 0A` at 15:29:11.914 and 17 `8F 00 LL 00 00 1B 00 00` at 15:34:42.618 |
 | 12 | Device 9 on destination 65 | A Lock held by the XSM panel | "65 EMB PGM SEND shows PGM as it should and it is "Locked" with a red padlock". "Device 9 is XSM Panel (Transmission control)". Dump `20 09`. |
 | Cleanup | Back to the baseline? | Yes | tx `8E 00 00 00 1C 00 7E` and `8E 00 00 00 1D 00 7E`, rx `8F 00 00 00 00 1C 00 00` and `8F 00 00 00 00 1D 00 00`. Dump and sources match the baseline. Seth: DashBoard shows no hold on `UDX 01` to `UDX 04`. |
@@ -71,6 +73,7 @@ Details 3 was not seen. SW-P-08 gave no way to set a Lock.
 
 ## Still open
 
+- If 0x8E with a panel's number clears that panel's Protect. Steps 10 and 11 met a Lock that replaced the Protect at 15:29:11.
 - Why `UDX 02` moved to BLUE on 2026-11-16.
 - Why DashBoard shows a red padlock for a device 126 Protect and a blue shield for a device 10 Protect. Both are details 1. The wire data does not show the difference.
 - If the router sends protect messages to a session that has sent nothing.
