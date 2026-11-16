@@ -22,7 +22,7 @@ export function mount(root, g) {
   // PROTOTYPE switch: where the filters live. pair = both in the top bar, corner = both stacked in the
   // corner cell, one = a single box that filters whichever edge it matches (or the scope you pick).
   const FMODES = { pair: 'Pair in top bar', corner: 'Stacked in corner', one: 'One box' }
-  const fmode = FMODES[new URLSearchParams(location.search).get('filters')] ? new URLSearchParams(location.search).get('filters') : 'pair'
+  const fmode = FMODES[new URLSearchParams(location.search).get('filters')] ? new URLSearchParams(location.search).get('filters') : 'corner'
   let one = { q: '', scope: 'both' }
   const hits = (kind, q) => g.st[kind].some((n) => !pin[kind].has(n) && fuzzy(q, names(kind)[n].name) >= 0)
   // One box on Both: an edge the text matches nothing on stays whole, so "mon" narrows rows and "cam" columns.
@@ -86,9 +86,9 @@ export function mount(root, g) {
       vs.forEach((s, ci) => {
         const on = g.on(s, d)
         const pend = stg && stg.src === s
-        const band = sel.dsts.has(d) || sel.srcs.has(s)
+        const band = (sel.dsts.has(d) ? ' ga-band-r' : '') + (sel.srcs.has(s) ? ' ga-band-c' : '')
         const isHit = live(hit?.s === s && hit?.d === d)
-        h += `<div class="ga-pt${colCls(ci)}${rowCls(ri)} ${band ? 'ga-band' : ''} ${isHit ? 'ga-hit' : ''}" style="--ci:${ci};--ri:${ri}" data-s="${s}" data-d="${d}">${on.length ? `<i class="ga-dot" style="background:${pie(on)}" title="${on.length === LEVELS.length ? 'All levels' : 'Levels ' + on.join(',')}"></i>` : ''}${pend ? `<i class="ga-ring" style="background:${pie(stg.levels)}"></i>` : ''}</div>`
+        h += `<div class="ga-pt${colCls(ci)}${rowCls(ri)} ${band} ${isHit ? 'ga-hit' : ''}" style="--ci:${ci};--ri:${ri}" data-s="${s}" data-d="${d}">${on.length ? `<i class="ga-dot" style="background:${pie(on)}" title="${on.length === LEVELS.length ? 'All levels' : 'Levels ' + on.join(',')}"></i>` : ''}${pend ? `<i class="ga-ring" style="background:${pie(stg.levels)}"></i>` : ''}</div>`
       })
       if (st.edit) h += '<div></div>'
     })
@@ -105,7 +105,7 @@ export function mount(root, g) {
       <button class="pb-btn pb-btn--commit ga-take ${armed ? 'ga-armed' : ''}" id="ga-take" ${st.mode === 'instant' || !armed ? 'disabled' : ''}>${st.mode === 'instant' ? 'Instant' : 'Take'}${armed ? ` <span class="pb-num">${st.staged.size}</span>` : ''}</button>`
     const nd = sel.dsts.size
     const ns = sel.srcs.size
-    selinfo.innerHTML = nd || ns ? `<span class="pb-badge pb-badge--info">${[nd && `${nd} destination${nd > 1 ? 's' : ''}`, ns && `${ns} source${ns > 1 ? 's' : ''}`].filter(Boolean).join(', ')} picked</span><span class="pb-text-muted">Click a box in a picked row or column to patch 1:1 on a diagonal. Esc clears.</span>` : '<span class="pb-text-muted">Click, Shift-click or Cmd-click names to pick rows and columns. Right-click jumps to the current source.</span>'
+    selinfo.innerHTML = nd || ns ? `<span class="pb-badge pb-badge--info">${[nd && `${nd} destination${nd > 1 ? 's' : ''}`, ns && `${ns} source${ns > 1 ? 's' : ''}`].filter(Boolean).join(', ')} picked</span><span class="pb-text-muted">Click a box in a picked row or column to patch 1:1 on a diagonal. Esc clears picks, a second Esc clears pending.</span>` : '<span class="pb-text-muted">Click, Shift-click or Cmd-click names to pick rows and columns. Right-click jumps to the current source.</span>'
   }
 
   function editor(st) {
@@ -132,7 +132,7 @@ export function mount(root, g) {
     const act = document.activeElement
     const keep = finds.some((f) => f.contains(act)) && act.tagName === 'INPUT' ? act.selectionStart : false
     main.innerHTML = field(st)
-    if (fmode === 'corner') main.querySelector('.ga-corner').append(...finds)
+    if (fmode === 'corner') main.querySelector('.ga-corner').prepend(...finds) // label sits under them, next to the destinations
     if (keep !== false) { act.focus(); act.setSelectionRange(keep, keep) }
     top(st)
     const cnt = (k) => (qOf(k) ? `${vis(k).length} of ${st[k].length}` : '')
@@ -187,9 +187,18 @@ export function mount(root, g) {
     return lead.map((_, k) => [S[si + k - off], D[di + k - off]]).filter(([x, y]) => x != null && y != null)
   }
 
+  // Hover shows what a click would do: each target box ringed (numbered when there are several), and
+  // its source and destination names lit, so every pair reads from both edges.
   function ghost(pairs) {
-    main.querySelectorAll('.ga-ghost').forEach((x) => x.classList.remove('ga-ghost'))
-    pairs?.forEach(([s, d]) => main.querySelector(`.ga-pt[data-s="${s}"][data-d="${d}"]`)?.classList.add('ga-ghost'))
+    main.querySelectorAll('.ga-ghost, .ga-hl').forEach((x) => { x.classList.remove('ga-ghost', 'ga-hl'); delete x.dataset.n })
+    pairs?.forEach(([s, d], k) => {
+      const c = main.querySelector(`.ga-pt[data-s="${s}"][data-d="${d}"]`)
+      if (!c) return
+      c.classList.add('ga-ghost')
+      if (pairs.length > 1) c.dataset.n = k + 1
+      main.querySelector(`.ga-src[data-s="${s}"]`)?.classList.add('ga-hl')
+      main.querySelector(`.ga-dst[data-d="${d}"]`)?.classList.add('ga-hl')
+    })
   }
 
   // Smooth scroll so a cell sits in the middle of the field, past the sticky headers.
@@ -255,7 +264,7 @@ export function mount(root, g) {
     cycle[s] = ((cycle[s] ?? -1) + 1) % ds.length
     jump({ s, d: ds[cycle[s]] })
   })
-  main.addEventListener('mouseover', (e) => { const pt = e.target.closest('.ga-pt'); ghost(pt && !g.st.edit ? diagonal(+pt.dataset.s, +pt.dataset.d) : null) })
+  main.addEventListener('mouseover', (e) => { const pt = e.target.closest('.ga-pt'); ghost(pt && !g.st.edit ? diagonal(+pt.dataset.s, +pt.dataset.d) || [[+pt.dataset.s, +pt.dataset.d]] : null) })
   main.addEventListener('mouseleave', () => ghost(null))
   // Reorder by dragging headers straight on the grid, too.
   main.addEventListener('dragstart', (e) => { const h = e.target.closest('[data-i]'); drag = { kind: h.dataset.s != null ? 'srcs' : 'dsts', i: +h.dataset.i } })
@@ -335,7 +344,11 @@ export function mount(root, g) {
     }
     if (e.key === 'f') allBtn.focus()
     if (e.key === 'Enter' && g.st.staged.size && g.st.mode === 'take') openConfirm()
-    if (e.key === 'Escape') { sel.srcs.clear(); sel.dsts.clear(); g.emit() }
+    // First Esc drops the picks; with nothing picked it drops the pending routes.
+    if (e.key === 'Escape') {
+      if (sel.srcs.size || sel.dsts.size) { sel.srcs.clear(); sel.dsts.clear(); g.emit() }
+      else g.clear()
+    }
   })
 
   drawer.addEventListener('click', (e) => {

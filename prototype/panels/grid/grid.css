@@ -38,8 +38,8 @@ body { display: flex; flex-direction: column; }
 /* Both filters share one size in every layout; a role-colour bar ties each to its edge. */
 .ga-find { width: 16rem; flex: none; }
 .ga-find .pb-input { height: var(--find-h); font-size: var(--pb-text-sm); }
-.ga-find[data-kind="srcs"] .pb-input { border-left: var(--pb-rolebar-w) solid var(--pb-source); }
-.ga-find[data-kind="dsts"] .pb-input { border-left: var(--pb-rolebar-w) solid var(--pb-dest); }
+.ga-find[data-kind="srcs"] .pb-input { border-left: var(--pb-rolebar-w) solid var(--panel-current); }
+.ga-find[data-kind="dsts"] .pb-input { border-left: var(--pb-rolebar-w) solid var(--panel-view); }
 .ga-findpair { display: flex; gap: var(--pb-space-3); align-items: center; }
 .ga-find--one { width: 18rem; }
 .ga-find--one .pb-input { padding-right: 9rem; }
@@ -52,8 +52,8 @@ body { display: flex; flex-direction: column; }
 .ga-hint { font-size: var(--pb-text-xs); }
 /* Role words and colours: sources --pb-source, destinations --pb-dest, as patchbay's role bars. */
 .ga-side { display: inline-flex; align-items: center; gap: var(--pb-space-1); font-size: var(--pb-text-base); font-weight: var(--pb-weight-bold); letter-spacing: var(--pb-tracking-label); text-transform: uppercase; }
-.ga-side--src { color: var(--pb-source); }
-.ga-side--dst { color: var(--pb-dest); }
+.ga-side--src { color: var(--panel-current); }
+.ga-side--dst { color: var(--panel-view); }
 
 .ga-none { grid-column: 1 / -1; padding: var(--pb-space-5); }
 .ga-selinfo { display: flex; flex-direction: column; gap: var(--pb-space-1); font-size: var(--pb-text-xs); flex: 1 1 10rem; max-width: 18rem; }
@@ -70,20 +70,25 @@ body { display: flex; flex-direction: column; }
 .ga-xp { display: grid; grid-template-columns: var(--hw) repeat(var(--cols), var(--cell)); grid-template-rows: var(--hh); grid-auto-rows: var(--cell); width: max-content; }
 .ga-corner, .ga-src, .ga-add:not(.ga-add--row) { position: sticky; top: 0; z-index: 3; height: var(--hh); box-sizing: border-box; }
 .ga-dst { position: sticky; left: 0; z-index: 3; }
-.ga-corner { left: 0; z-index: 6; display: flex; flex-direction: column; justify-content: center; gap: var(--pb-space-1); background: var(--pb-surface-base); padding: var(--pb-space-1) var(--pb-space-2); border-right: var(--pb-rolebar-w) solid var(--pb-dest); border-bottom: var(--pb-rolebar-w) solid var(--pb-source); }
-.ga-src { box-shadow: inset 0 calc(var(--pb-rolebar-w) * -1) 0 var(--pb-source); }
-.ga-dst { box-shadow: inset var(--pb-rolebar-w) 0 0 var(--pb-dest); }
+.ga-corner { left: 0; z-index: 6; display: flex; flex-direction: column; justify-content: center; gap: var(--pb-space-1); background: var(--pb-surface-base); padding: var(--pb-space-1) var(--pb-space-2); border-right: var(--pb-rolebar-w) solid var(--panel-view); border-bottom: var(--pb-rolebar-w) solid var(--panel-current); }
+/* Role colours follow Buttons mode: sources green (--panel-current), destinations orange (--panel-view).
+   Idle names wear the muted mix, picked ones the full colour. */
+.ga-xp .ga-src { background: var(--panel-src); color: var(--pb-text-strong); box-shadow: inset 0 calc(var(--pb-rolebar-w) * -1) 0 var(--panel-current); }
+.ga-xp .ga-dst { background: var(--panel-dst); color: var(--pb-text-strong); box-shadow: inset var(--pb-rolebar-w) 0 0 var(--panel-view); }
+.ga-xp .ga-src.ga-sel { background: var(--panel-current); color: var(--panel-on); }
+.ga-xp .ga-dst.ga-sel { background: var(--panel-view); color: var(--panel-on); }
+.ga-xp .ga-src.ga-hl, .ga-xp .ga-dst.ga-hl { outline: 3px solid var(--pb-text-strong); outline-offset: -3px; }
 /* Pinned columns and rows: sticky past the headers, counted in by --ci and --ri; a brand line marks the end. */
 .ga-xp .ga-pc { position: sticky; left: calc(var(--hw) + var(--ci) * var(--cell)); z-index: 1; }
 .ga-xp .ga-pr { position: sticky; top: calc(var(--hh) + var(--ri) * var(--cell)); z-index: 2; }
 .ga-xp .ga-pc.ga-pr { z-index: 4; }
 .ga-xp .ga-src.ga-pc, .ga-xp .ga-dst.ga-pr { z-index: 5; }
-.ga-pt.ga-pc-last, .ga-src.ga-pc-last { border-right: 3px solid var(--pb-brand); }
-.ga-pt.ga-pr-last, .ga-dst.ga-pr-last { border-bottom: 3px solid var(--pb-brand); }
+.ga-pt.ga-pc-last, .ga-src.ga-pc-last { border-right: 3px solid var(--pb-text-muted); }
+.ga-pt.ga-pr-last, .ga-dst.ga-pr-last { border-bottom: 3px solid var(--pb-text-muted); }
 .ga-src, .ga-dst { position: sticky; }
 .ga-pin { position: absolute; top: 2px; right: 2px; width: 1.4rem; height: 1.4rem; padding: 0; display: grid; place-items: center; border: 0; background: var(--pb-surface-raised); color: var(--pb-text-muted); cursor: pointer; opacity: 0; }
 .ga-src:hover .ga-pin, .ga-dst:hover .ga-pin, .ga-pin.on { opacity: 1; }
-.ga-pin.on { background: var(--pb-brand); color: var(--pb-text-on-accent); }
+.ga-pin.on { background: var(--pb-text-strong); color: var(--pb-surface-base); }
 /* Confirm: same churning-letter look as Sode's main page (base.css .sode__key). */
 .ga-scrim { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; }
 .ga-scrim[hidden] { display: none; }
@@ -94,14 +99,17 @@ body { display: flex; flex-direction: column; }
 .ga-key--locked { background: transparent; border-color: var(--pb-edge); color: var(--pb-text-disabled); }
 .ga-src, .ga-dst { height: auto; white-space: normal; text-align: center; flex-direction: column; margin: 0; border: 1px solid var(--pb-surface-base); border-radius: 0; box-sizing: border-box; }
 .ga-dst small { color: var(--pb-brand); font-size: var(--pb-text-xs); }
-.ga-src.ga-sel, .ga-dst.ga-sel { background: var(--pb-brand); color: var(--pb-text-on-accent); }
+
 .ga-dst.ga-sel small { color: inherit; }
 .ga-pt { position: relative; box-sizing: border-box; background-color: var(--patch-bg); cursor: pointer; display: grid; place-items: center; --ln: color-mix(in oklab, var(--pb-text) 22%, transparent);
   background-image: linear-gradient(var(--ln), var(--ln)), linear-gradient(var(--ln), var(--ln));
   background-size: 1px 100%, 100% 1px; background-position: center; background-repeat: no-repeat; }
-.ga-pt.ga-band { background-color: color-mix(in oklab, var(--pb-brand) 14%, var(--patch-bg)); }
+.ga-pt.ga-band-r { background-color: color-mix(in oklab, var(--panel-view) 16%, var(--patch-bg)); }
+.ga-pt.ga-band-c { background-color: color-mix(in oklab, var(--panel-current) 16%, var(--patch-bg)); }
+.ga-pt.ga-band-r.ga-band-c { background-color: color-mix(in oklab, var(--pb-text) 18%, var(--patch-bg)); }
 .ga-pt:hover { background-color: var(--pb-overlay-hover); }
-.ga-pt.ga-ghost::after { content: ""; position: absolute; inset: 0.6rem; border-radius: 50%; border: 3px dashed var(--pb-brand); }
+.ga-pt.ga-ghost::after { content: ""; position: absolute; inset: 0.5rem; border-radius: 50%; border: 4px solid var(--pb-text-strong); background: color-mix(in oklab, var(--pb-text-strong) 12%, transparent); }
+.ga-pt.ga-ghost[data-n]::before { content: attr(data-n); position: absolute; top: 2px; left: 4px; z-index: 1; font: var(--pb-weight-bold) var(--pb-text-sm) var(--pb-font-num); color: var(--pb-text-strong); }
 .ga-dot { width: 3rem; height: 3rem; border-radius: 50%; grid-area: 1 / 1; box-shadow: 0 0 0 2px var(--pb-surface-base); }
 .ga-ring { width: 3.6rem; height: 3.6rem; border-radius: 50%; grid-area: 1 / 1; -webkit-mask: radial-gradient(circle, transparent 60%, #000 61%); mask: radial-gradient(circle, transparent 60%, #000 61%); opacity: calc(0.25 + var(--pulse) * 0.75); }
 .ga-hit { animation: hit 0.45s ease-out 3; }
@@ -187,3 +195,6 @@ body { display: flex; flex-direction: column; }
 .gb-hd:hover .gb-slot, .gb-end .gb-slot { opacity: 1; }
 /* Light theme: a light patch field; the crosshairs come from --pb-text so they flip on their own. */
 :root[data-theme="light"] .ga { --patch-bg: #fff; }
+/* Mouse drags never select text on the panel; the filter inputs still do. */
+.ga, .ga-drawer { -webkit-user-select: none; user-select: none; }
+.ga input, .ga-drawer input { -webkit-user-select: text; user-select: text; }
