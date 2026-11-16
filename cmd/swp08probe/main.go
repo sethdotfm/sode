@@ -47,7 +47,9 @@ type opts struct {
 func main() {
 	var o opts
 	var dsts string
-	phase := flag.Int("phase", 1, "1 = read only")
+	phase := flag.String("phase", "1", "1 (read only), 2a (steps 1-5), 2b (steps 7-8 and cleanup) or cleanup")
+	baseline := flag.String("baseline", "", "phase1-results.json, needed by phase 2")
+	std := flag.Bool("std", false, "phase 2b: also try the standard 0x0C and 0x0E")
 	flag.StringVar(&o.addr, "addr", "127.0.0.1:8910", "router host:port")
 	flag.IntVar(&o.matrix, "matrix", 0, "SW-P-08 matrix")
 	flag.IntVar(&o.levels, "levels", 17, "wire levels 0..levels-1")
@@ -67,12 +69,16 @@ func main() {
 		}
 		o.piLevels = append(o.piLevels, n)
 	}
-	if o.out == "" || *phase != 1 {
-		fmt.Fprintln(os.Stderr, "need -out; only -phase 1 exists")
+	if o.out == "" {
+		fmt.Fprintln(os.Stderr, "need -out")
 		os.Exit(2)
 	}
 	if err := os.MkdirAll(o.out, 0o755); err != nil {
 		panic(err)
+	}
+	if *phase != "1" {
+		runPhase2(o, *phase, *baseline, *std)
+		return
 	}
 	f, err := os.Create(filepath.Join(o.out, "phase1-hex.log"))
 	if err != nil {

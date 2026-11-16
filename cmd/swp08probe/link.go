@@ -56,6 +56,7 @@ type link struct {
 	c     net.Conn
 	log   *logger
 	allow map[byte]bool
+	guard func([]byte) error // nil in phase 1
 	wmu   sync.Mutex
 	acks  chan swp08.Kind
 	rx    chan rxMsg
@@ -141,6 +142,11 @@ var errStop = fmt.Errorf("stop")
 func (l *link) send(msg []byte) (time.Time, error) {
 	if !l.allow[msg[0]] {
 		return time.Time{}, fmt.Errorf("%w: command 0x%02X is not allowed in this phase", errStop, msg[0])
+	}
+	if l.guard != nil {
+		if err := l.guard(msg); err != nil {
+			return time.Time{}, fmt.Errorf("%w: %v", errStop, err)
+		}
 	}
 	for len(l.acks) > 0 {
 		<-l.acks
