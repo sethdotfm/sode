@@ -11,7 +11,7 @@ export const ROUTER_DST = [
   ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `MV ${n}`), 'STREAM 1', 'STREAM 2', ...[1, 2, 3, 4].map((n) => `TIE OUT ${n}`), 'ZOOM IN 1', 'ZOOM IN 2',
 ].map((name, n) => ({ n, name }))
 // Level 1 is video, 2..9 audio pairs. tok picks the patchbay signal colour.
-export const LEVELS = [{ n: 1, name: 'VID', tok: 'video' }, ...[1, 2, 3, 4, 5, 6, 7, 8].map((a) => ({ n: a + 1, name: `AUD ${a}`, tok: pad(a) }))]
+export const LEVELS = [{ n: 1, name: 'VID', short: 'V', tok: 'video' }, ...[1, 2, 3, 4, 5, 6, 7, 8].map((a) => ({ n: a + 1, name: `AUD ${a}`, short: String(a), tok: pad(a) }))]
 export const PROTECTED = new Set([11])
 
 export function createGrid() {
@@ -20,7 +20,7 @@ export function createGrid() {
     mode: 'take',
     edit: false,
     srcs: [0, 1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17], // panel order, router numbers
-    dsts: [0, 1, 2, 3],
+    dsts: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
     levels: new Set(L), // levels a click routes; all = Follow
     tally: {}, // dst -> { level: src }
     staged: new Map(), // dst -> { src, levels[] }
@@ -50,6 +50,7 @@ export function createGrid() {
     xpt(s, d, only) {
       if (st.edit) return
       if (PROTECTED.has(d)) return err(`${ROUTER_DST[d].name} is protected`)
+      if (!only && !st.levels.size) return err('Pick at least one level')
       const levels = only ? [only] : [...st.levels]
       const cur = st.staged.get(d)
       if (cur && cur.src === s && !only) st.staged.delete(d)
@@ -58,11 +59,22 @@ export function createGrid() {
       emit()
     },
     toggleLevel(n) {
-      if (n === 'follow') st.levels = new Set(api.follow() ? [1] : L)
-      else if (st.levels.has(n) && st.levels.size > 1) st.levels.delete(n)
+      if (n === 'follow' || n === 'all') st.levels = new Set(api.follow() ? [] : L)
+      else if (st.levels.has(n)) st.levels.delete(n)
       else st.levels.add(n)
       emit()
     },
+    // Stage many routes in one go (diagonal patch); protected ones are skipped and reported.
+    stage(pairs) {
+      if (st.edit || !pairs.length) return
+      if (!st.levels.size) return err('Pick at least one level')
+      const skip = pairs.filter(([, d]) => PROTECTED.has(d))
+      pairs.filter(([, d]) => !PROTECTED.has(d)).forEach(([s, d]) => st.staged.set(d, { src: s, levels: [...st.levels] }))
+      if (st.mode === 'instant') api.take()
+      if (skip.length) return err(`Skipped protected: ${skip.map(([, d]) => ROUTER_DST[d].name).join(', ')}`)
+      emit()
+    },
+    err,
     take() {
       if (!st.staged.size) return
       const done = []
