@@ -1,9 +1,9 @@
-// PROTOTYPE: the Grid panel view, shared by all three variants (A panel with editor, B shared panel,
-// C on Sode's main page). Crosspoint field with level pies, square cells, sticky names, corner filters,
+// PROTOTYPE: the Grid panel view, shared by both variants (A panel with editor, B shared panel); a
+// host can also drive it from outside (topbar and filters off, focusFind, the returned api). Crosspoint field with level pies, square cells, sticky names, corner filters,
 // row and column picks with a 1:1 diagonal, right-click jump, churning-letter confirm. opts:
 //   editor  - Edit grid drawer and pinning (A only)
-//   topbar  - its own levels and Take bar (A, B); C uses Sode's main inputs instead
-//   filters - corner filters (A, B); C filters from Sode's Source and Destination boxes
+//   topbar  - its own levels and Take bar
+//   filters - corner filters
 //   focusFind(kind), focusLevels() - where s, d and f send the cursor
 import { ROUTER_SRC, ROUTER_DST, LEVELS, PROTECTED, names, label } from './model.js'
 import { esc, sig, pie, icon } from './chrome.js'
@@ -345,7 +345,7 @@ export function mountGrid(root, g, opts = {}) {
   drawer.addEventListener('dragover', (e) => e.preventDefault())
   drawer.addEventListener('drop', (e) => { const li = e.target.closest('li'); if (li && drag) g.move(tab, drag.i, +li.dataset.i); drag = null })
 
-  // For hosts that drive the grid from outside (C: Sode's Source and Destination boxes).
+  // For a host that drives the grid from outside, such as Sode's main page boxes later.
   const api = {
     sel,
     vis,
