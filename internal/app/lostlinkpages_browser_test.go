@@ -86,9 +86,13 @@ func TestChromeLostLinkOnEveryPage(t *testing.T) {
 	down()
 	b.waitFor("the phone /panels banner is at most a quarter of the screen, with no sideways scroll", banner+` && `+phone)
 
-	// The refused connections while Sode is down are the point of the test; anything else is a real error.
+	// The refused connections while Sode is down are the point of the test; anything else is a real error. /panels
+	// registers the service worker (swreg.js), and its scope holds /log. Thus a later page open starts the browser's
+	// own update check of sw.js a short time after the load. When down() comes first, that check fails with the text
+	// below. The page itself sees no error.
+	const swUpdateFailed = "An unknown error occurred when fetching the script"
 	for _, e := range b.problems() {
-		if !strings.Contains(e, "ERR_CONNECTION_REFUSED") && !strings.Contains(e, "WebSocket") && !strings.Contains(e, "/ws") {
+		if !strings.Contains(e, "ERR_CONNECTION_REFUSED") && !strings.Contains(e, "WebSocket") && !strings.Contains(e, "/ws") && !strings.Contains(e, swUpdateFailed) {
 			t.Errorf("page error: %s", e)
 		}
 	}

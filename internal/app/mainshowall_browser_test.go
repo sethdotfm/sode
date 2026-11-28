@@ -24,9 +24,10 @@ func TestChromeMainShowAllBelowChips(t *testing.T) {
 	b.open(srv.URL + "/")
 	b.waitFor("Destination box", `!!document.getElementById('dst')`)
 	// Both show from the first load with no box focused, so a user with only a mouse has a place to start.
-	b.eval(`document.activeElement?.blur(); true`)
+	// The Source box has autofocus. The browser can run it after #dst is parsed, and later on a slow machine. Thus each
+	// try blurs again.
 	for _, k := range []string{"src", "dst"} {
-		b.waitFor("Show all "+k+" shown with no focus", `!document.getElementById('`+k+`-all').hidden && !!document.querySelector('#`+k+`-all button').offsetParent && document.activeElement !== document.getElementById('`+k+`')`)
+		b.waitFor("Show all "+k+" shown with no focus", `document.activeElement?.blur(), !document.getElementById('`+k+`-all').hidden && !!document.querySelector('#`+k+`-all button').offsetParent && document.activeElement !== document.getElementById('`+k+`')`)
 	}
 	names := []string{"PGM", "PVW", "DSM1", "DSM2", "DSM3", "DSM4", "DSM5", "Rec B", "MV 2", "TX 1", "TX 2", "Rec A"}
 	const pos = `(() => {

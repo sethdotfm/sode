@@ -203,15 +203,15 @@ func TestChromeChipMenu(t *testing.T) {
 	}
 
 	// The Lock item locks. Under the Lock the drop-down does not open, and the button fades but keeps its place.
-	// On a slow machine the bar's padding can still move back after the Step in pad (lock.css, --sode-lock-out). So
-	// read the name's place only after every transition in the chip ends.
-	b.waitFor("the chip at rest", `document.querySelector('.sode-lock__who').getAnimations({ subtree: true }).length === 0`)
-	nameX := b.eval(`document.querySelector('.sode-lock__who-name').getBoundingClientRect().left - document.querySelector('.sode-lock__who-bar').getBoundingClientRect().left`)
+	// Read the name's place from the left of the button group, not of the bar. The bar's padding grows under the Lock
+	// (lock.css, [data-sode-lock-on]). It also moves back after the Step in pad. A slow machine sees these moves.
+	const nameOff = `document.querySelector('.sode-lock__who-name').getBoundingClientRect().left - document.querySelector('.sode-lock__who-lock').getBoundingClientRect().left`
+	nameX := b.eval(nameOff)
 	tap(b, `document.getElementById('lock-chip-more')`)
 	b.waitFor("open on a tap", chipOpen)
 	tap(b, `document.getElementById('lock-chip-lock')`)
 	b.waitFor("the Lock from its item, the button inert", `document.querySelector('.sode-lock__who').classList.contains('is-hand') && document.getElementById('lock-chip-more').inert && `+chipShut)
-	b.waitFor("the name holds its place in the bar", `Math.abs(document.querySelector('.sode-lock__who-name').getBoundingClientRect().left - document.querySelector('.sode-lock__who-bar').getBoundingClientRect().left - `+fmt.Sprint(nameX)+`) < 1.5`)
+	b.waitFor("the name holds its place in the bar", `Math.abs(`+nameOff+` - `+fmt.Sprint(nameX)+`) < 1.5`)
 	darkShot(b, "locked")
 	mouseTo(b, ".sode-lock__who-slot")
 	time.Sleep(400 * time.Millisecond)
