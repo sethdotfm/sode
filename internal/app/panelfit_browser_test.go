@@ -125,15 +125,25 @@ func TestChromePanelTitleLine(t *testing.T) {
 	b.check()
 }
 
-// contrastJS gives the contrast of a cell's text on its fill. The canvas turns any CSS color (oklab from color-mix)
-// into sRGB.
+// contrastJS gives the lowest contrast of any text in a cell on the cell's fill. Each text's color is blended over
+// the fill by its alpha and by the opacity of it and its parents, as on the screen. The canvas turns any CSS color
+// (oklab from color-mix) into sRGB.
 const contrastJS = `((sel) => {
 	const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-	const rgb = (v) => { c.clearRect(0, 0, 1, 1); c.fillStyle = v; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+	const rgba = (v) => { c.clearRect(0, 0, 1, 1); c.fillStyle = v; c.fillRect(0, 0, 1, 1); const d = [...c.getImageData(0, 0, 1, 1).data]; return [d.slice(0, 3), d[3] / 255]; };
 	const lum = (p) => { const [r, g, b] = p.map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 	const cell = document.querySelector(sel);
-	const a = lum(rgb(getComputedStyle(cell.querySelector('.sode-panel__text')).color)), b = lum(rgb(getComputedStyle(cell).backgroundColor));
-	return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+	const [fill] = rgba(getComputedStyle(cell).backgroundColor);
+	let low = Infinity;
+	const texts = [...cell.querySelectorAll('.sode-panel__text')].filter((t) => t.getClientRects().length);
+	for (const t of texts.length ? texts : [cell]) {
+		let [ink, alpha] = rgba(getComputedStyle(t).color);
+		for (let n = t; n && n !== cell.parentElement; n = n.parentElement) alpha *= Number(getComputedStyle(n).opacity);
+		const seen = ink.map((x, i) => x * alpha + fill[i] * (1 - alpha));
+		const a = lum(seen), b = lum(fill);
+		low = Math.min(low, (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05));
+	}
+	return low;
 })`
 
 // The armed Take, a staged destination and a pending source read through the pulse, in light and dark (C2-34).
@@ -171,12 +181,10 @@ func TestChromePanelArmedContrastAndFailedTake(t *testing.T) {
 			}
 			for _, c := range []struct{ what, sel string }{{"armed Take", ".sode-panel__take"}, {"staged destination", dst}, {"pending source", ".sode-panel__cell--source"}} {
 				r, _ := b.eval(contrastJS + `('` + c.sel + `')`).(float64)
-				// The fill swells from a 72% floor of the state color to all of it. The peak is where the second-pass
-				// measured its fail; the floor is held to the 3:1 of large text and of state against surface.
-				want := 4.5
-				if pulse == "0" {
-					want = 3
-				}
+				// Pulse 0 is the floor of the swell and 1 its deep peak (panels.css --panel-pulse-floor and
+				// --panel-pulse-deep). All text, small text too, holds WCAG AA at both ends.
+				const want = 4.5
+				t.Logf("%s, %s theme, pulse %s: %.2f:1", c.what, theme, pulse, r)
 				if r < want {
 					t.Errorf("%s, %s theme, pulse %s: contrast %.2f:1, want at least %g:1", c.what, theme, pulse, r, want)
 				}

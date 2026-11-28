@@ -119,7 +119,7 @@ test('a missing wake lock API makes on() do nothing', async () => {
 test('one animated grid property drives every pulse, so no cell has an animation of its own', () => {
   assert.equal([...css.matchAll(/animation\s*:/g)].length, 2); // the grid, and none under reduced motion
   assert.match(css, /--panel-pulse-s:\s*2s/);
-  assert.match(css, /--panel-pulse-floor:\s*72%/);
+  assert.match(css, /--panel-pulse-floor:\s*90%/);
 });
 
 // An inherited registered property animated on :root restyles the whole document each frame, on each page that loads panels.css.

@@ -1,0 +1,1 @@
+- On a Buttons panel, the words on an armed Take, a staged destination and a pending source are easier to read. They keep a contrast of 4.5:1 or more through the full pulse, in light and dark themes. The pulse now goes from 90% of the state color to a deeper tint of it, so it stays easy to see.

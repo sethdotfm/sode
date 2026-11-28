@@ -331,7 +331,7 @@ Grid speed at 2900 x 990: 120 scroll steps of 400 px across and 150 px down gave
 ## /panels/<id> Buttons panel
 
 ### C2-34: Text on armed, staged and pending cells fails contrast
-- **Status:** Done in 845c2bb6.
+- **Status:** Done in 845c2bb6. Owner asked for 4.5:1 at every point of the pulse (2026-11-28): the floor is now 90% and the peak mixes in 15% `--pb-text-strong`. Lowest values: light 4.62:1 at the floor and 7.31:1 at the peak, dark 4.99:1 and 6.89:1 (staged destination).
 - **Where:** `91-panel-buttons-staged-two-1080.png`, `173-…`, `90-panel-buttons-staged-dark.png`
 - **Kind:** readability
 - **Severity:** high
