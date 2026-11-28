@@ -80,6 +80,10 @@ The order of the routers is the one Save key `routers/order` (section `routers`)
 
 `routerShow` stays a plain one Save key: the status label is one setting for the status bar, not one for each router.
 
+## Download column names
+
+- The Communication Log CSV download (`LOG_COLS` in `web/logfile.js`) names its reason column `reason`. Before the design review it was `for`. The owner kept the rename (2026-11-28). A script that reads the old `for` column must use `reason`.
+
 ## Close names that are not retired
 
 These carry no word from an `_Avoid_` line, so nothing is owed.

@@ -290,6 +290,7 @@ Counts: 5 high, 14 medium, 7 low.
 - **Problem:** Under "Router" the rows read "Locked", "Done", "Sent", "Failed", "Connected", "Started". Beside a Routers filter and router names, the reader expects a router name there. The header came from "the router's answer" (ACK), but most rows on show are events.
 - **Change:** `web/log.html:89`, current `<th scope="col" data-sort="result">Router</th>` becomes `<th scope="col" data-sort="result">Result</th>`. `web/log.html:88`, `For` becomes `Reason`. Keep the CSV headers in `logfile.js` (`LOG_COLS`) in step if they use the same words.
 - **Also check:** GLOSSARY.md has no entry for either word, so no row changes.
+- **Owner:** Owner kept the rename (2026-11-28). The CSV column `for` is now `reason` (docs/persisted-names.md).
 
 ### C1-15: Bars have no accessible name
 - **Status:** Done in 86aa9c37.
