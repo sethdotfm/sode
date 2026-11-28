@@ -405,7 +405,7 @@ Grid speed at 2900 x 990: 120 scroll steps of 400 px across and 150 px down gave
 ## /panels/<id> Grid panel
 
 ### C2-42: A staged crosspoint is almost invisible
-- **Status:** Done in c0bcad0a.
+- **Status:** Done in c0bcad0a. Owner accepted the staged row and column band as the spec (2026-11-28): a strip 30% of the crosspoint wide in the role color of a pick's wash (`web/gridpanel.css`).
 - **Where:** my `C2work/grid-two.png` (two staged, pointer away); `120-panel-grid-staged-two-1080.png`
 - **Kind:** readability
 - **Severity:** high
@@ -421,7 +421,7 @@ Grid speed at 2900 x 990: 120 scroll steps of 400 px across and 150 px down gave
 - **Change:** line 341: `margin-inline-end: var(--pb-space-3);`. For the column: `:root:not([data-layout="phone"]) .sode-gridpanel__dst { justify-content: flex-start; padding-inline-start: var(--pb-space-4); }` and `.sode-gridpanel__dst[data-num]::before { min-width: calc(var(--sode-num-ch, 5) * 1ch); text-align: end; }`.
 
 ### C2-44: Grid is smaller than the prototype everywhere
-- **Status:** Done in 3fe3b2c3.
+- **Status:** Done in 3fe3b2c3. Owner accepted these sizes as the spec (2026-11-28): `web/gridpanel.css` holds them now, not the prototype branch.
 - **Where:** all Grid screenshots against `C2work/protoA.png`
 - **Kind:** design-language (owner's rule: match the prototype)
 - **Severity:** high

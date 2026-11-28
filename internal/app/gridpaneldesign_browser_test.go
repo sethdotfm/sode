@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// The Grid panel page at 1920 by 1080 against the prototype's sizes and the design review's marks.
+// The Grid panel page at 1920 by 1080 against its sizes in gridpanel.css, which are the spec, and the design review's marks.
 func TestChromeGridPanelDesign(t *testing.T) {
 	b := startBrowser(t)
 	sim := startSim(t)
@@ -42,7 +42,7 @@ func TestChromeGridPanelDesign(t *testing.T) {
 	}
 	rem := px(`parseFloat(getComputedStyle(document.documentElement).fontSize)`)
 
-	// The prototype's sizes (C2-44): crosspoints 4.5rem, the Destination bar 13rem wide, the Source bar 7rem high.
+	// The Grid's sizes (C2-44): crosspoints 4.5rem, the Destination bar 13rem wide, the Source bar 7rem high.
 	probe := b.boxesAny(".sode-gridpanel__probe")
 	near("the Destination bar's width", probe[0].Right-probe[0].Left, 13*rem)
 	near("the Source bar's height", probe[0].height(), 7*rem)
@@ -63,7 +63,8 @@ func TestChromeGridPanelDesign(t *testing.T) {
 	b.noClip("the deck's words are whole", "#panel-lvl-all", "#panel-clear", "#panel-take", ".sode-gridpanel__find-mode")
 
 	// A staged crosspoint (C2-42) has a full 4 px ring in the strong text color and a wash. The pie of the staged
-	// levels is inside it at full strength. Its row and its column have a band in their role colors.
+	// levels is inside it at full strength. Its row and its column have the band of the spec. It is a strip 30% of the
+	// crosspoint wide, in the role color of a pick's wash at 55%.
 	b.eval(gridXp(5, 3) + `.click(); true`)
 	b.waitFor("one staged", gridXp(5, 3)+`.dataset.s === 'staged'`)
 	b.waitFor("the staged ring is whole and strong, and the pie in it is not faded", `(() => {
@@ -73,10 +74,11 @@ func TestChromeGridPanelDesign(t *testing.T) {
 		return g.startsWith('radial-gradient') && g.includes(strong) && g.includes('4px') && ring.clipPath.startsWith('circle') && parseFloat(stage.opacity) === 1;
 	})()`)
 	b.waitFor("the staged row and column have bands, a crosspoint elsewhere has none", `(() => {
-		const band = (x) => getComputedStyle(x, '::before').backgroundImage;
+		const band = (x) => getComputedStyle(x, '::before').backgroundImage, size = (x) => getComputedStyle(x, '::before').backgroundSize;
+		const role = (token) => { const p = document.createElement('i'); p.style.color = 'color-mix(in oklab, var(' + token + ') 55%, transparent)'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; };
 		const row = `+gridXp(8, 3)+`, col = `+gridXp(5, 6)+`, off = `+gridXp(8, 6)+`;
-		return row.hasAttribute('data-staged-row') && !row.hasAttribute('data-staged-col') && band(row).includes('gradient') &&
-			col.hasAttribute('data-staged-col') && !col.hasAttribute('data-staged-row') && band(col).includes('gradient') &&
+		return row.hasAttribute('data-staged-row') && !row.hasAttribute('data-staged-col') && band(row).includes(role('--pb-dest')) && size(row) === '100% 30%' &&
+			col.hasAttribute('data-staged-col') && !col.hasAttribute('data-staged-row') && band(col).includes(role('--pb-source')) && size(col) === '30% 100%' &&
 			!off.hasAttribute('data-staged-row') && !off.hasAttribute('data-staged-col') && band(off) === 'none';
 	})()`)
 	b.eval(`document.getElementById('panel-clear').click(); true`)

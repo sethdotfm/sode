@@ -63,7 +63,7 @@ A second Fable pass checked the findings against the code (`second-pass.md`). It
 - `pb-btn--sm` stays full height, by design (`base.css:109-117`). Drop it only from standalone buttons (B2-15), not B1-14's option 2.
 - Disabled buttons use patchbay's own disabled look (A1-12 over A2-22).
 - A1-10's drop-down name list goes ahead, with a check that the pad still fits at 1366x768. Its order is A1-10, A1-11, A1-28.
-- The Grid matches the `prototype/panels` sizes (owner's rule), so C2-44 goes ahead after owner call 1. Check the speed at 2500x750 after it.
+- The Grid matches the `prototype/panels` sizes (owner's rule), so C2-44 goes ahead after owner call 1. Check the speed at 2500x750 after it. Later (2026-11-28) the owner accepted those sizes and the staged band as the spec, so `web/gridpanel.css` holds them now, not the prototype.
 
 ## Owner calls (decided 2026-11-28: the owner took both recommendations)
 

@@ -1,6 +1,6 @@
 # Sode Panels: design
 
-A prototype on branch `prototype/panels` validated this design. The branch has three variants and stays the primary source. The terms are in GLOSSARY.md under Panels. ADR 0006 tells who can create the API client of a panel. ADR 0011 tells how the panel types work. The Grid panel prototypes are on the same branch (`grid/`, served by `serve-grid.mjs`).
+A prototype on branch `prototype/panels` validated this design. Panels are now a real feature, and the prototype is history. This document and the code are the spec; where the prototype differs, they win. The Grid sizes and the staged band are in `web/gridpanel.css`. The terms are in GLOSSARY.md under Panels. ADR 0006 tells who can create the API client of a panel. ADR 0011 tells how the panel types work. The Grid panel prototypes are on the same branch (`grid/`, served by `serve-grid.mjs`).
 
 The panel page prototype is `git switch prototype/panels && node prototype/panels/serve.mjs`: variants A, B and C on :8101 to :8103, with stub data and no router.
 

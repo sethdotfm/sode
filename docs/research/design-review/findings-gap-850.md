@@ -145,7 +145,7 @@ Not reached: dark theme, the phone, keyboard focus order and reduced motion (#85
 - **Kind:** touch
 - **Severity:** medium
 - **Problem:** The Grid panel page root is 90% (14.4px), so every patchbay control in its title bar is 28.8px: Settings, Panels, Edit panel, Full screen, the Lock menu chevron, the Instance name box and its Save. A wall tablet is the main use of this page.
-- **Change:** keep the 90% root (the Grid matches the prototype sizes, owner's rule) and raise only the title bar controls. `web/touch.css`, inside the `@media (pointer: coarse)` block:
+- **Change:** keep the 90% root (the Grid sizes in `web/gridpanel.css` are the spec) and raise only the title bar controls. `web/touch.css`, inside the `@media (pointer: coarse)` block:
   ```css
   /* The Grid page root is 90%, so its controls are a tenth under the patchbay height. */
   :root:not([data-layout="phone"]) .sode-panels:has(.sode-gridpanel) :is(.sode-panels__head .pb-btn, #lock-chip-more, #panel-device-name, #panel-device-name ~ .pb-btn) {

@@ -4,9 +4,11 @@
    corner holds what is pinned on both axes. */
 .sode-panel__grid.sode-gridpanel {
   display: block;
-  /* The prototype's sizes (branch prototype/panels). At the Grid page's 90% root (base.css): 64.8 px crosspoints, a
-     187 by 101 px corner. The scroll bars are Sode's own big ones (bigscroll.js), the same on both axes; the phone
-     scrolls by touch and keeps thin native ones. */
+  /* The Grid's sizes. These values are the spec: the owner accepted them after the design review, and no branch or
+     prototype overrides them. At the Grid page's 90% root (base.css): 64.8 px crosspoints, a 187 by 101 px corner.
+     Scripts read them through the probe (gridpanelnodes.js gridFrame) and keep no copy. TestChromeGridPanelDesign
+     pins them. The scroll bars are Sode's own big ones (bigscroll.js), the same on both axes; the phone scrolls by
+     touch and keeps thin native ones. */
   --sode-xp: 4.5rem;
   --sode-name-w: 13rem;
   --sode-name-h: 7rem;
@@ -495,8 +497,10 @@ html:has(.sode-gridpanel) {
   animation: sode-panel-pulse var(--panel-pulse-s) ease-in-out infinite;
 }
 /* The row and the column of a staged route (gridpanelnodes.js paintXp): a band through the middle of each crosspoint in
-   the role color, so the eye goes from the staged ring to its names. It is narrower than a pick's wash, which fills
-   the crosspoint, so the two read apart. */
+   the role color, so the eye goes from the staged ring to its names. This band is the spec, as the owner accepted it:
+   a strip 30% of the crosspoint wide, in the role color of a pick's wash (Destination on a row, Source on a column)
+   at 55%. It is narrower than a pick's wash, which fills the crosspoint, so the two read apart.
+   TestChromeGridPanelDesign pins it. */
 .sode-gridpanel__xp:is([data-staged-row], [data-staged-col])::before {
   background-position: center;
   background-repeat: no-repeat;
@@ -1350,7 +1354,7 @@ html:has(.sode-gridpanel) {
 :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__levels .sode__levels {
   grid-area: picks;
 }
-/* The prototype's picks: 2.6rem, numbers in the number font. The box sets its own pick size, so the deck's is set
+/* The picks: 2.6rem, numbers in the number font. The box sets its own pick size, so the deck's is set
    again on it. */
 :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__levels {
   --sode-pick: 2.6rem;
@@ -1599,7 +1603,7 @@ html:has(.sode-gridpanel) {
 :root[data-layout="phone"] :is(.sode-gridpanel__namerule, .sode-gridpanel__toolrule, .sode-gridpanel__edit, .sode-gridpanel__copy, .sode-gridpanel__msg) {
   display: none;
 }
-/* Below 1440 px Take is narrower than the prototype's 12rem, so the message box keeps room for the banner. */
+/* Below 1440 px Take is narrower than its 12rem, so the message box keeps room for the banner. */
 @media (max-width: 89.9rem) {
   :root:not([data-layout="phone"]) .sode-gridpanel__deck {
     grid-template-columns: auto var(--sode-lvl-w) auto minmax(8rem, 14rem) auto 1fr auto 5rem 7rem;
