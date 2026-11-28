@@ -71,8 +71,8 @@ func TestChromeSettingsRoutersLayout(t *testing.T) {
 	// B1-09: the Takes labels are on one line, and the help button stays off the select.
 	routersShot(b, "B1-09", `[data-group="takes"]`, "")
 	b.sameMiddle("Takes labels", `[data-group="takes"] .sode__fields > .sode__field > :first-child`)
-	if h, s := b.boxes("#cfg-rt-fireMode-help"), b.boxes("#cfg-rt-fireMode"); len(h) == 1 && len(s) == 1 && h[0].Bottom > s[0].Top+layoutTol {
-		b.layoutFail(fmt.Sprintf("the help button ends at %.2f, under the select's top %.2f", h[0].Bottom, s[0].Top))
+	if x := b.stillBoxes("#cfg-rt-fireMode-help", "#cfg-rt-fireMode"); len(x) == 2 && x[0].Bottom > x[1].Top+layoutTol {
+		b.layoutFail(fmt.Sprintf("the help button ends at %.2f, under the select's top %.2f", x[0].Bottom, x[1].Top))
 	}
 
 	// B1-12: a hint is one gap under its control, in a field grid and out of it, and a group's blocks are one gap apart.

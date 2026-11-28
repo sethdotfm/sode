@@ -134,6 +134,34 @@ func (b *tab) boxes(sels ...string) []box {
 	return out
 }
 
+// stillBoxes is boxes, read once the page holds still. No animation runs, and the boxes and all scroll positions
+// are the same in two frames in a row. A smooth scroll or a reflow after a resize moves an element between two
+// reads. So give all sels to this one call.
+func (b *tab) stillBoxes(sels ...string) []box {
+	b.t.Helper()
+	arg, _ := json.Marshal(sels)
+	still := b.eval(`(async (sels) => {
+		const shot = () => JSON.stringify([scrollX, scrollY,
+			...[...document.querySelectorAll('*')].filter((e) => e.scrollTop || e.scrollLeft).map((e) => [e.scrollTop, e.scrollLeft]),
+			...sels.flatMap((s) => [...document.querySelectorAll(s)].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }))]);
+		const frame = () => new Promise((r) => requestAnimationFrame(r));
+		let last = '', same = 0;
+		for (const end = performance.now() + 5000; performance.now() < end; ) {
+			await frame();
+			const now = shot();
+			const moving = document.getAnimations().some((x) => x.playState === 'running' && x.effect?.getTiming().iterations !== Infinity);
+			same = now === last && !moving ? same + 1 : 0;
+			if (same >= 2) return true;
+			last = now;
+		}
+		return false;
+	})(` + string(arg) + `)`)
+	if still != true {
+		b.layoutFail(fmt.Sprintf("the page did not hold still for %v", sels))
+	}
+	return b.boxes(sels...)
+}
+
 // boxesAny is boxes for an element that is visibility: hidden by design, such as a size probe or the ghost that sizes
 // a slot. It takes those too, but still leaves out an element with no box (display: none, hidden). It stops the test
 // when a selector finds no element with a box. Use boxes for anything a person sees.
