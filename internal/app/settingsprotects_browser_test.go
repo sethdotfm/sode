@@ -86,11 +86,16 @@ func TestChromeSettingsProtectsFreeInRow(t *testing.T) {
 
 	// Free on B.3 (dst 2 of router B): the row is the Confirm, and the list stays where it is.
 	row := `document.querySelector('#protects-list .sode__prow[data-router="` + uids[1] + `"][data-dst="2"]')`
-	b.eval(`(() => { const l = document.getElementById('protects-list'); l.style.height = '9rem'; l.scrollTop = 40; window.__top = l.scrollTop; window.__y = window.scrollY; return true; })()`)
+	// Under load the page can still settle after the setup, so read the positions only once it holds still, before
+	// and after the Confirm opens.
+	b.eval(`(() => { const l = document.getElementById('protects-list'); l.style.height = '9rem'; l.scrollTop = 40; return true; })()`)
+	b.stillBoxes("#protects-list")
+	b.eval(`(() => { window.__top = document.getElementById('protects-list').scrollTop; window.__y = window.scrollY; return true; })()`)
 	b.eval(row + `.querySelector('[data-act="free"]').click(); true`)
 	b.waitFor("the row is the Confirm", row+`?.hasAttribute('data-confirm') && /Free the Protect on B\.3 /.test(`+row+`.textContent) && !!`+row+`.querySelector('kbd')`)
-	if moved := b.eval(`document.getElementById('protects-list').scrollTop !== window.__top || window.scrollY !== window.__y`).(bool); moved {
-		t.Fatal("the list or the page moved when the Confirm opened")
+	b.stillBoxes("#protects-list")
+	if moved := b.eval(`(() => { const t = document.getElementById('protects-list').scrollTop; return t === window.__top && scrollY === window.__y ? '' : 'list ' + window.__top + ' to ' + t + ', page ' + window.__y + ' to ' + scrollY; })()`).(string); moved != "" {
+		t.Fatal("the list or the page moved when the Confirm opened: " + moved)
 	}
 	b.waitFor("the lockout ends", `!`+row+`.querySelector('[data-act="confirm"]').disabled`)
 	b.eval(`(() => { const k = ` + row + `.querySelector('kbd').textContent.toLowerCase(); document.body.dispatchEvent(new KeyboardEvent('keydown', {key: k, bubbles: true, cancelable: true})); return true; })()`)
