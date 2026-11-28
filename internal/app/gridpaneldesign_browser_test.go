@@ -117,6 +117,12 @@ func TestChromeGridPanelDesign(t *testing.T) {
 	b.eval(gridXp(5, 3) + `.click(); ` + gridXp(8, 6) + `.click(); document.getElementById('panel-take').click(); true`)
 	b.waitFor("the result says what was taken", gridMessage+` === '2 routes taken'`)
 	near("the result's text", font(".sode-gridpanel__res .pb-alert"), b.tokenPx(".sode-gridpanel__deck", "--pb-text-md"))
+	// The banner slides in (sode-banner-in), so its words pass the edge of the box until it stops. Its countdown bar
+	// runs for seconds and moves nothing, so stillBoxes would wait it out; wait for the slide alone.
+	b.waitFor("the result banner stops", `(() => {
+		const r = document.querySelector('.sode-gridpanel__res');
+		return !!r && r.getAnimations({ subtree: true }).every((a) => a.playState !== 'running' || a.animationName === 'sode-countdown');
+	})()`)
 	b.noClip("the result is whole", ".sode-gridpanel__res .pb-alert__title")
 
 	// A protected row (C2-51; Rec B, 12, in the simulator) is a grey field with its grid lines, not the page's colour.
