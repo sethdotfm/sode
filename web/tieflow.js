@@ -31,7 +31,7 @@ import {
   takeRan,
 } from './tietakerules.js';
 
-const ref = (it) => ({ router: routerData(routerOfItem(it)).uid, n: it.n });
+const ref = (it) => ({ router: routerOfItem(it) || routerData('').uid, n: it.n });
 
 // routesOf gives each route of plan, in plan order (tietakerules.js).
 function routesOf(plan) {

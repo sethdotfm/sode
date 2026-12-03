@@ -1,0 +1,5 @@
+- With two or more routers, a removed router never passes its routes to the first router. Redo, a preset, a take and a Protect of a removed router are refused.
+- Last remembers its router, also the first router, so a change of the router order does not move it.
+- History filters, quick search and the preset editor use the number offset and Level numbering of each router.
+- Re-read router names waits for the answer of each router before it shows the result.
+- The Grid popup shows the Protects of each router.

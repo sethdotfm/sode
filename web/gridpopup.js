@@ -4,7 +4,7 @@
 // until they are sent or cleared. The popup state and the list are page memory only: a reload or the Lock drops them.
 // One Take: a confirm of the staged routes also holds the route in the patch boxes, when they hold one. The rules are in
 // gridpoprules.js.
-import { $, el, icon, S, on, emit, off, linked, needsLink, srcItem, dstItem, labelNode, routerData, endSrcLabel } from './core.js';
+import { $, el, icon, S, on, emit, off, linked, needsLink, srcItem, dstItem, labelNode, routerData, protectsOf, endSrcLabel } from './core.js';
 import { pagePlaces, itemRights } from './routerplaces.js';
 import { placeOf, routerN, mergeTally, mergeProtected, mergeNames } from './routerids.js';
 import { pickOrAdd, keyLabel } from './keys.js';
@@ -198,8 +198,7 @@ function popKey(e) {
   }
 }
 
-// The main page's state as the /api/v1 answers that the body reads. The routers after the first join on item numbers;
-// the main page holds the Protects of the first router only.
+// The main page's state as the /api/v1 answers that the body reads. The routers after the first join on item numbers.
 function push() {
   if (!body || !S.cfg) return;
   const places = pagePlaces();
@@ -225,7 +224,15 @@ function push() {
     place,
     reply: tallyReplyOf({ router: rt.uid, levels: rt.levels, levelNumbering: rt.numbering, defaultLevels: rt.defaultLevels, tally: rt.tally, via: rt.via }),
   }));
-  body.data({ tally: mergeTally(tally, others), prot: mergeProtected(protectedReplyOf(S.prot), []), nm, version });
+  body.data({
+    tally: mergeTally(tally, others),
+    prot: mergeProtected(
+      protectedReplyOf(S.prot),
+      more.map(({ place, rt }) => ({ place, reply: protectedReplyOf(protectsOf(rt.uid).prot) })),
+    ),
+    nm,
+    version,
+  });
   body.render();
 }
 // A large router sends many rows at once, so the popup reads them once a frame, and only while it shows.

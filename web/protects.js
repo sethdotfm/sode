@@ -3,7 +3,7 @@
 // only offers what it would allow. The Approval and PIN recheck popups load when a refusal needs them, so plans.js
 // stays free of their page setup.
 
-import { el, S, on, emit, onMsg, wsSend, icon, dstItem, labelNode, routerOfItem, routerData, protectsOf, LINK_DOWN } from './core.js';
+import { el, S, on, emit, onMsg, wsSend, icon, dstItem, labelNode, routerOfItem, routerData, protectsOf, itemsKnown, LINK_DOWN } from './core.js';
 import { keyLabel } from './keys.js';
 import { levelBar, levelText, allLevels } from './levelview.js';
 import { showResult } from './banner.js';
@@ -297,7 +297,7 @@ export function protectKey(dst, set, confirm) {
 const wireDsts = (dsts) =>
   dsts.map(({ dst, undo }) => {
     const w = { dst: dst.n };
-    if (routerOfItem(dst)) w.router = dst.router;
+    if (routerOfItem(dst)) w.router = routerOfItem(dst);
     if (undo) w.undo = undo.id;
     return w;
   });
@@ -308,12 +308,18 @@ const where = (dsts) => (dsts.length === 1 ? dsts[0].dst.label : `${dsts.length}
 // Settings > Routers > Protects uses it, since the banner is out of sight there.
 export function sendProtect(plan, ap = null, answer = null, report = null) {
   const { dsts, on } = plan.protect;
+  const say = report || showResult;
+  // A destination of a router that the page no longer has must not go to the first router (routerOfItem).
+  const gone = dsts.find(({ dst }) => !itemsKnown(dst));
+  if (gone) {
+    say('error', 'Router not in Sode', `${gone.dst.label}: its router is not in Sode now.`);
+    return false;
+  }
   const id = ++seq;
   const protect = { dsts: wireDsts(dsts) };
   // Each type written out, so policy_test.go finds both sent.
   const msg = on ? { t: 'protectSet', id, protect } : { t: 'protectClear', id, protect };
   if (ap) msg.approval = ap;
-  const say = report || showResult;
   if (!wsSend(msg)) {
     say('error', 'Not sent', `${LINK_DOWN} Try again.`);
     return false;

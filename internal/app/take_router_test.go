@@ -89,3 +89,36 @@ func TestLogRowUsesItsRouter(t *testing.T) {
 		t.Errorf("row router %q dst name %q", e.Router, e.DstName)
 	}
 }
+
+// After a save removes router B, nothing of B goes to the first router. An Undo or a route of B is refused. A late
+// entry of B keeps B's UID, so the page offers no Redo of it.
+func TestRemovedRouterNeverFallsToFirst(t *testing.T) {
+	a, first, _, u := secondRouter(t)
+	ub := u.uid()
+	c := &client{ip: "10.0.0.1"}
+	a.takeAllowed(c, []routeReq{{ID: 1, Src: 4, Dst: 2, Levels: []int{1}, Router: ub}})
+	es, _ := a.hist.Page(-1, 1)
+	if len(es) != 1 || es[0].Router != ub {
+		t.Fatalf("entry %+v", es)
+	}
+	id := es[0].ID
+	if err := a.applyConfig(func(c *config.Config) error { c.Routers = c.Routers[:1]; return nil }); err != nil {
+		t.Fatal(err)
+	}
+	r := a.r()
+	if rc := r.routerOf(ub); rc.UID != ub || rc.Address != "" {
+		t.Errorf("routerOf of removed B: %+v", rc)
+	}
+	if _, err := r.levelsOf(ub).typed([]int{1}); err == nil {
+		t.Error("levelsOf of removed B allows level 1")
+	}
+	a.takeAllowed(c, []routeReq{{ID: 2, Src: 4, Dst: 2, Levels: []int{1}, Router: ub}})
+	a.takeAllowed(c, []routeReq{{ID: 3, Src: 1, Dst: 2, Levels: []int{1}, Undo: &id}})
+	if n := first.sends(); n != 0 {
+		t.Errorf("the first router got %d messages for routes of B", n)
+	}
+	a.record(&Entry{Router: ub, Src: 4, Dst: 2, Levels: []int{1}, OK: true})
+	if es, _ := a.hist.Page(-1, 1); len(es) != 1 || es[0].Router != ub {
+		t.Errorf("late entry of B: %+v", es)
+	}
+}
