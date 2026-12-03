@@ -25,6 +25,23 @@ func panelTieApp(t *testing.T, mut func(*config.Config)) (*App, *fakeRouter, *fa
 	})
 }
 
+// A deleted tie line stays in the panel file until its next save. It is no Reserve meanwhile, so a tie line that
+// later gets its id is not Reserved by that panel.
+func TestDeletedTieLineIsNoReserve(t *testing.T) {
+	a, _, _, _ := panelTieApp(t, nil)
+	ada := userKey(t, a, "Ada")
+	makePanel(t, a, ada, tiePanel("Lobby", `{"mode":"reserved","reserved":["t2"]}`))
+	if _, ok := a.tieReserves()["t2"]; !ok {
+		t.Fatal("t2 not Reserved")
+	}
+	lifeCommit(t, a, func(c *config.Config) {
+		c.TieLines = slices.DeleteFunc(c.TieLines, func(x config.TieLine) bool { return x.ID == "t2" })
+	})
+	if got := a.tieReserves(); len(got) != 0 {
+		t.Errorf("reserves %v", got)
+	}
+}
+
 func tiePanel(name, ties string) string {
 	if ties == "" {
 		return fmt.Sprintf(`{"name":%q}`, name)
