@@ -191,6 +191,13 @@ type App struct {
 
 	xffWarn sync.Once // X-Forwarded-For seen with no trustedProxies
 
+	wsMu       sync.Mutex
+	wsOpen     map[string]int // open sockets by client address
+	wsTotal    int
+	wsPerAddr  int // caps on open sockets (wsAdmit); tests lower them
+	wsMax      int
+	wsFullWarn sync.Once
+
 	apiS apiState // apiauth.go
 
 	streams map[*apiStream]struct{} // apistream.go, guarded by mu
@@ -302,6 +309,7 @@ func New(cfg config.Config, cfgPath string, hist *History, sent *SentLog, debug 
 	}
 	a.userPins, a.pinFirstWait, a.recheckFor = map[string]*pinPool{}, pinFirstWait, recheckFor
 	a.addrPins, a.ownPins = map[string]*pinPool{}, map[string]*pinPool{}
+	a.wsOpen, a.wsPerAddr, a.wsMax = map[string]int{}, wsPerAddrMax, wsTotalMax
 	a.setupCodes = &pinPool{what: "setup code", forget: pinMaxWait, wait: func(n int) time.Duration { return doubling(a.pinFirstWait, pinMaxWait, n) }}
 	a.asks, a.approvalWait = map[*client]*approvalRequest{}, defaultApprovalWait
 	a.tokens = loadTokens(cfgPath) // read here, so no request reads the file under mu

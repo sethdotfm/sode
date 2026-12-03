@@ -206,7 +206,43 @@ var wsHeartbeat = 5 * time.Second
 
 var pingMsg = []byte(`{"t":"ping"}`)
 
+// A socket costs memory and a hello before any sign-in. The caps are generous: a studio behind one proxy
+// that is not in trustedProxies shows as one address.
+const (
+	wsPerAddrMax = 256
+	wsTotalMax   = 4096
+)
+
+// wsAdmit counts a new socket from ip, or answers false at a cap. wsLeave gives the place back.
+func (a *App) wsAdmit(ip string) bool {
+	a.wsMu.Lock()
+	defer a.wsMu.Unlock()
+	if a.wsOpen[ip] >= a.wsPerAddr || a.wsTotal >= a.wsMax {
+		return false
+	}
+	a.wsOpen[ip]++
+	a.wsTotal++
+	return true
+}
+
+func (a *App) wsLeave(ip string) {
+	a.wsMu.Lock()
+	defer a.wsMu.Unlock()
+	if a.wsOpen[ip]--; a.wsOpen[ip] <= 0 {
+		delete(a.wsOpen, ip)
+	}
+	a.wsTotal--
+}
+
 func (a *App) serveWS(w http.ResponseWriter, r *http.Request) {
+	ip := clientIP(r, a.r().proxies)
+	if !a.wsAdmit(ip) {
+		a.wsFullWarn.Do(func() { log.Printf("ws %s: too many open sockets; refused (one note only)", ip) })
+		w.Header().Set("Retry-After", "10")
+		http.Error(w, "too many open connections; try again later", http.StatusServiceUnavailable)
+		return
+	}
+	defer a.wsLeave(ip)
 	conn, err := websocket.Accept(w, r, nil)
 	if err != nil {
 		return
@@ -214,7 +250,7 @@ func (a *App) serveWS(w http.ResponseWriter, r *http.Request) {
 	defer conn.CloseNow()
 	conn.SetReadLimit(wsReadLimit)
 
-	c := &client{ip: clientIP(r, a.r().proxies), secure: secureRequest(r, a.r().proxies), send: make(chan []byte, 256)}
+	c := &client{ip: ip, secure: secureRequest(r, a.r().proxies), send: make(chan []byte, 256)}
 	if r.Header.Get("X-Forwarded-For") != "" && len(a.r().proxies) == 0 {
 		a.xffWarn.Do(func() {
 			log.Printf("ws: behind a proxy but trustedProxies is empty; set it to the proxy's address so history shows real client IPs")
