@@ -6,6 +6,7 @@ import { iconHref, adoptIcons } from './sprite.js';
 import { fuzzyScore } from './fuzzy.js';
 import { searchText, prefixOf, typedPrefix, labelPrefix, routerQuery, routerSuggest } from './routerprefix.js';
 import { buildChanged } from './buildrules.js';
+import { propRefusal, tagRefusal } from './elrules.js';
 import { routerLinks, wholeState, lost, routerName, LINK_WORDS, lostTitle } from './routerlinkrules.js';
 
 // A send or a pending answer with no Server link.
@@ -30,13 +31,18 @@ export function labelText(node) {
 }
 
 // props is a class string or an object; a key the element has as a property is set as one, any other as an attribute.
+// Kids are appended, so text stays text. elrules.js refuses a bad tag and HTML, handler and javascript: keys.
 export function el(tag, props, ...kids) {
+  const bad = tagRefusal(tag);
+  if (bad) throw new TypeError(bad);
   const e = document.createElement(tag);
   if (typeof props === 'string') e.className = props;
   else if (props)
     for (const [k, v] of Object.entries(props)) {
       if (v == null) continue;
       if (k === 'data-pb-tip' && !String(v).trim()) continue; // a blank tip still draws an empty bubble
+      const no = propRefusal(k, v);
+      if (no) throw new TypeError(no);
       if (k === 'class') e.className = v;
       else if (k in e) e[k] = v;
       else if (v !== false) e.setAttribute(k, v === true ? '' : v);
