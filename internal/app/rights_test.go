@@ -9,7 +9,8 @@ import (
 	"github.com/sethdotfm/sode/internal/config"
 )
 
-func ints(v ...int) *[]int { return &v }
+// ints: Rights levels of the one router; Normalize fills the router.
+func ints(v ...int) config.RouterLevels { return config.RouterLevels{"": v} }
 
 // rightsApp is userApp with Ana's rights set and a fake router.
 func rightsApp(t *testing.T, r config.Rights) (*App, *fakeRouter, *client) {
@@ -28,18 +29,6 @@ func rightsApp(t *testing.T, r config.Rights) (*App, *fakeRouter, *client) {
 	return a, f, rightsSignedIn(t, a, "Ana")
 }
 
-func rightsSignedIn(t *testing.T, a *App, name string) *client {
-	t.Helper()
-	u, _ := a.r().cfg.FindUser(name)
-	c := &client{ip: "10.0.0.1", send: make(chan []byte, 32)}
-	register(a, c)
-	a.mu.Lock()
-	c.u.user.Store(&u)
-	a.mu.Unlock()
-	return c
-}
-
-// takeResults runs a take and returns what the client was sent.
 func takeResults(t *testing.T, a *App, c *client, items []routeReq) []routeResult {
 	t.Helper()
 	a.take(c, items)
@@ -70,7 +59,7 @@ func allFailed(t *testing.T, rs []routeResult, n int, want string) {
 }
 
 func TestRightsRefuseWholeTake(t *testing.T) {
-	a, f, c := rightsApp(t, config.Rights{Dsts: ints(5)})
+	a, f, c := rightsApp(t, config.Rights{Dsts: nums(5)})
 	defer startLog(t, a)()
 	f.seed(5, 1, 0, 1, 2)
 	n := f.sends()
@@ -94,7 +83,7 @@ func TestRightsRefuseWholeTake(t *testing.T) {
 }
 
 func TestRightsAllowInside(t *testing.T) {
-	a, f, c := rightsApp(t, config.Rights{Sources: ints(7), Dsts: ints(5), Levels: ints(1)})
+	a, f, c := rightsApp(t, config.Rights{Sources: nums(7), Dsts: nums(5), Levels: ints(1)})
 	f.seed(5, 1, 0)
 	rs := takeResults(t, a, c, []routeReq{{ID: 1, Src: 7, Dst: 5, Levels: []int{1}}})
 	if len(rs) != 1 || !rs[0].OK {
@@ -107,9 +96,9 @@ func TestRightsEachKind(t *testing.T) {
 		r    config.Rights
 		want string
 	}{
-		"source": {config.Rights{Sources: ints(1)}, "source 8"},
+		"source": {config.Rights{Sources: nums(1)}, "source 8"},
 		"level":  {config.Rights{Levels: ints(1)}, "level"},
-		"none":   {config.Rights{Dsts: ints()}, "destination 6"},
+		"none":   {config.Rights{Dsts: nums()}, "destination 6"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			a, f, c := rightsApp(t, tc.r)
@@ -125,9 +114,9 @@ func TestRightsEachKind(t *testing.T) {
 
 func TestRightsPreset(t *testing.T) {
 	items := func(preset string, dst int) []routeReq {
-		return []routeReq{{ID: 1, Src: 7, Dst: dst, Levels: []int{1}, Preset: preset}}
+		return []routeReq{{ID: 1, Src: 7, Dst: dst, Levels: []int{1}, Preset: preset, PresetID: "id-" + preset}}
 	}
-	a, f, c := rightsApp(t, config.Rights{Dsts: ints(5), Presets: &[]string{"Show"}})
+	a, f, c := rightsApp(t, config.Rights{Dsts: nums(5), Presets: &[]string{"id-Show"}})
 	f.seed(5, 1, 0)
 	allFailed(t, takeResults(t, a, c, items("Other", 5)), 1, `preset "Other"`)
 	allFailed(t, takeResults(t, a, c, items("Show", 6)), 1, "destination 7")
@@ -137,7 +126,7 @@ func TestRightsPreset(t *testing.T) {
 }
 
 func TestRightsUndoSkipsBeforeSource(t *testing.T) {
-	a, f, c := rightsApp(t, config.Rights{Sources: ints(7), Dsts: ints(5)})
+	a, f, c := rightsApp(t, config.Rights{Sources: nums(7), Dsts: nums(5)})
 	f.seed(5, 1, 0)
 	a.record(&Entry{Src: 7, Dst: 5, Levels: []int{1}, Prev: [][2]int{{1, 1}}, OK: true})
 	undo := 0
@@ -155,7 +144,7 @@ func TestRightsUndoSkipsBeforeSource(t *testing.T) {
 // The undo tag comes from the browser, so it only skips the source check for the route the
 // entry really had before.
 func TestRightsForgedUndoTagStillChecksSource(t *testing.T) {
-	a, f, c := rightsApp(t, config.Rights{Sources: ints(7), Dsts: ints(5)})
+	a, f, c := rightsApp(t, config.Rights{Sources: nums(7), Dsts: nums(5)})
 	f.seed(5, 1, 0)
 	a.record(&Entry{Src: 7, Dst: 5, Levels: []int{1}, Prev: [][2]int{{1, 1}}, OK: true})
 	id, missing := 0, 12345
@@ -182,7 +171,7 @@ func TestRightsForgedUndoTagStillChecksSource(t *testing.T) {
 func TestRightsGuestApplyToSignedOutBrowser(t *testing.T) {
 	a, f, _ := rightsApp(t, config.Rights{})
 	cfg := a.r().cfg
-	cfg.GuestRights = config.Rights{Dsts: ints(5)}
+	cfg.GuestRights = config.Rights{Dsts: nums(5)}
 	if err := a.ApplyConfig(cfg); err != nil {
 		t.Fatal(err)
 	}
@@ -198,7 +187,7 @@ func TestRightsGuestApplyToSignedOutBrowser(t *testing.T) {
 func TestRightsNativeFireRefusedBeforeStaging(t *testing.T) {
 	a, f := nativeApp(t, 3)
 	cfg := a.r().cfg
-	cfg.GuestRights = config.Rights{Dsts: ints(1, 2)}
+	cfg.GuestRights = config.Rights{Dsts: nums(1, 2)}
 	if err := a.ApplyConfig(cfg); err != nil {
 		t.Fatal(err)
 	}
@@ -220,7 +209,7 @@ func TestRightsAPICaller(t *testing.T) {
 	f := newFakeRouter(t, a)
 	f.seed(5, 1, 0)
 	act := Actor{Kind: actorClient, Name: "PanelsBot", Key: "Panel 43"}
-	c := &client{ip: "10.0.0.3", send: make(chan []byte, 8), api: &apiCtx{Actor: act, Rights: config.Rights{Dsts: ints(5)}}}
+	c := &client{ip: "10.0.0.3", send: make(chan []byte, 8), api: &apiCtx{Actor: act, Rights: config.Rights{Dsts: nums(5)}}}
 	register(a, c)
 	allFailed(t, takeResults(t, a, c, []routeReq{{ID: 1, Src: 7, Dst: 6, Levels: []int{1}}}), 1, "destination 7")
 	rs := takeResults(t, a, c, []routeReq{{ID: 2, Src: 7, Dst: 5, Levels: []int{1}}})
@@ -233,9 +222,9 @@ func TestRightsAPICaller(t *testing.T) {
 	}
 }
 
-// A browser batch takes the same path as the API: same failed result per item, same row.
+// A browser take of many routes uses the same path as the API: same failed result per item, same row.
 func TestRightsBrowserBatchParity(t *testing.T) {
-	a, f, c := rightsApp(t, config.Rights{Dsts: ints(5)})
+	a, f, c := rightsApp(t, config.Rights{Dsts: nums(5)})
 	defer startLog(t, a)()
 	n := f.sends()
 	a.serveTake(c, &inMsg{Items: []routeReq{
@@ -273,7 +262,7 @@ func TestRightsBrowserBatchParity(t *testing.T) {
 func TestRightsRefusalHidesNumbersFromHiddenCaller(t *testing.T) {
 	a, _, _ := rightsApp(t, config.Rights{})
 	rt := a.r()
-	hidden := config.Rights{Sources: ints(1), Dsts: ints(5), Presets: &[]string{"Show"}, Visibility: config.VisHidden}
+	hidden := config.Rights{Sources: nums(1), Dsts: nums(5), Presets: &[]string{"id-Show"}, Visibility: config.VisHidden}
 	for name, it := range map[string]routeReq{
 		"source":      {Src: 42, Dst: 5, Levels: []int{1}},
 		"destination": {Src: 1, Dst: 41, Levels: []int{1}},
@@ -288,5 +277,31 @@ func TestRightsRefusalHidesNumbersFromHiddenCaller(t *testing.T) {
 	readOnly.Visibility = ""
 	if msg := a.outsideRights(rt, readOnly, []routeReq{{Src: 42, Dst: 5, Levels: []int{1}}}); !strings.Contains(msg, "source 43") {
 		t.Errorf("read-only caller: %q", msg)
+	}
+}
+
+// A take item with an undo tag that does not restore its entry is a plain take. Its entry is no Undo, so the named
+// entry stays not undone.
+func TestUndoTagRecordedOnlyWhenItRestores(t *testing.T) {
+	a, f, c := rightsApp(t, config.Rights{})
+	f.seed(5, 3, a.r().levelsOf("").byUI[1].Wire)
+	rs := takeResults(t, a, c, []routeReq{{ID: 1, Src: 1, Dst: 5, Levels: []int{1}}})
+	if len(rs) != 1 || rs[0].Entry == nil {
+		t.Fatalf("take %+v", rs)
+	}
+	id := *rs[0].Entry
+	takeResults(t, a, c, []routeReq{{ID: 2, Src: 2, Dst: 6, Levels: []int{1}, Undo: &id}})
+	es, _ := a.hist.Page(-1, 1)
+	if es[0].Dst != 6 || es[0].Undo != nil {
+		t.Errorf("unrelated take recorded as an Undo: %+v", es[0])
+	}
+	e, _ := a.hist.Get(id)
+	if len(e.Prev) != 1 || e.Prev[0][1] != 3 {
+		t.Fatalf("prev %v", e.Prev)
+	}
+	takeResults(t, a, c, []routeReq{{ID: 3, Src: 3, Dst: 5, Levels: []int{1}, Undo: &id}})
+	es, _ = a.hist.Page(-1, 1)
+	if es[0].Undo == nil || *es[0].Undo != id {
+		t.Errorf("real Undo not recorded: %+v", es[0])
 	}
 }

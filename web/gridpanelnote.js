@@ -9,7 +9,7 @@ const setText = (n, t) => {
 
 // host is the Levels box; before is the node they go in front of (the Take button). onClear runs on a press.
 export function clearNote(host, before, onClear) {
-  const chip = el('span', 'pb-badge pb-badge--info sode-gridpanel__chip', document.createTextNode(''));
+  const chip = el('span', 'pb-badge sode-gridpanel__chip', document.createTextNode(''));
   const note = el('div', 'sode-gridpanel__note', chip);
   note.setAttribute('role', 'status');
   const clear = el('button', 'pb-btn sode-gridpanel__clear', 'Clear');
@@ -17,8 +17,7 @@ export function clearNote(host, before, onClear) {
   clear.id = 'panel-clear';
   clear.setAttribute('aria-keyshortcuts', 'Escape');
   clear.classList.add('pb-tip--end');
-  // Clear drops every staged route; the tip gives the way to drop only one.
-  clear.dataset.pbTip = 'Esc. To unstage one route, right-click it, Alt-click it or press Delete on it';
+  clear.dataset.pbTip = 'Esc. One route: right-click, Alt-click or Delete';
   clear.addEventListener('click', onClear);
   // A press keeps focus where it was, so the grid keeps its keys.
   clear.addEventListener('mousedown', (e) => e.preventDefault());

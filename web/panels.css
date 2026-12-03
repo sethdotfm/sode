@@ -13,7 +13,12 @@ body {
   max-width: 100rem;
   padding: var(--pb-space-8);
 }
-.sode-panels__head {
+/* /panels and the editor start their header (base.css .sode-bar) on the Lock bar's top, under the lost-link banner. */
+.sode-panels:is(.sode-ov, .sode-ed) {
+  padding-top: calc(var(--pb-space-4) + var(--sode-down-h, 0px));
+}
+/* A panel page's header. The page header of /panels and the editor is .sode-bar (base.css). */
+.sode-panels__head:not(.sode-bar) {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
@@ -22,14 +27,33 @@ body {
 /* lock.css fixes the Lock bar top left, over the page, so it adds no height. It sits beside the header row (bar bottom
    = the page's top padding plus one control), never over the grid: the header clears its width (--sode-who-w, set by
    lockchip.js). Keep in step with .sode-lock__who and its bar; a kiosk hides it. */
-[data-sode-chip]:not([data-layout="phone"], [data-sode-kiosk]) .sode-panels__head {
+[data-sode-chip]:not([data-layout="phone"], [data-sode-kiosk]) .sode-panels__head:not(.sode-bar) {
   padding-inline-start: calc(var(--sode-who-w, 0px) + var(--pb-space-4));
+}
+/* A Buttons panel page pads its header only by what the chip covers, so the title starts on the grid's edge when the
+   chip is outside the page's column. --sode-panel-x is the left of the page's content: the centred 100rem column plus
+   its padding, or the Full width padding. The chip's right edge is its left (lock.css) plus --sode-who-w. */
+.sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) {
+  --sode-panel-x: max(var(--pb-space-8), (100vw - 100rem) / 2 + var(--pb-space-8));
+}
+.sode-panels--full:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) {
+  --sode-panel-x: var(--pb-space-3);
+}
+[data-sode-chip]:not([data-layout="phone"], [data-sode-kiosk]) .sode-panels:not(:has(.sode-gridpanel)) > .sode-panels__head:not(.sode-bar) {
+  padding-inline-start: max(0px, var(--pb-space-5) + var(--sode-who-w, 0px) + var(--pb-space-4) - var(--sode-panel-x));
+}
+/* The header row has the chip's top and height, so the title is on the chip's centre line (lock.css .sode-lock__who). */
+:root:not([data-layout="phone"]) .sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) {
+  padding-top: calc(var(--pb-space-4) + var(--sode-down-h, 0px));
+}
+:root:not([data-layout="phone"]) .sode-panels:not(:has(.sode-gridpanel)) > .sode-panels__head:not(.sode-bar) {
+  min-height: calc(var(--pb-control-h-sm) + var(--pb-space-2) * 2);
 }
 [data-sode-kiosk] .sode-lock__who {
   display: none;
 }
-/* The Panels link sits bottom left as the main page's footer does (desktop.css .sode__footer): fixed on the desktop
-   layout, with the page padded so it never covers the grid, and in the flow on a phone. A kiosk hides it. */
+/* The Panels link sits bottom left: fixed on the desktop layout, with the page padded so it never covers the grid, and
+   in the flow on a phone. A kiosk hides it. */
 .sode-panels__home {
   display: flex;
   padding-top: var(--pb-space-6);
@@ -60,7 +84,6 @@ body {
 .sode-panels__spacer {
   flex: 1 1 auto;
 }
-
 /* A panel's grid. One animated number on the grid drives every pulse, so cells stay in phase. It runs only while a
    cell pulses: an inherited registered property animated higher up restyles everything under it every frame, and
    on :root it cost the idle editor 27% CPU and growing renderer memory. */
@@ -80,7 +103,12 @@ body {
 }
 :root {
   --panel-pulse-s: 2s;
-  --panel-pulse-floor: 72%; /* a pulsing cell never drops below this much of its state colour */
+  /* A pulsing fill swells from the floor (this much of its state color over the idle color) to the state color with
+     --panel-pulse-deep of --pb-text-strong mixed in. Both ends keep --pb-text-on-accent at 4.5:1 or more in both
+     themes; the weakest is a staged destination in light at the floor (TestChromePanelArmedContrastAndFailedTake).
+     The deep peak gives back the swing that the high floor takes away. */
+  --panel-pulse-floor: 90%;
+  --panel-pulse-deep: 15%;
 }
 .sode-panel__grid:has([data-s="staged"], [data-s="pending"], .sode-panel__take--armed) {
   animation: sode-panel-pulse var(--panel-pulse-s) ease-in-out infinite;
@@ -118,7 +146,7 @@ body {
   margin: 0;
 }
 .sode-panel__status--ok {
-  color: var(--pb-status-ok);
+  color: var(--pb-text);
 }
 .sode-panel__update[hidden],
 .sode-panel__update .sode__banner-time[hidden] {
@@ -132,6 +160,13 @@ body {
   display: grid;
   gap: var(--pb-space-3);
   width: 100%;
+}
+/* A Buttons panel's grid is never higher than the window, so the page does not scroll: its width is capped by the
+   height left under the header (--sode-panel-chrome, measured by panelfull.js) and centred. --sode-cols and --sode-rows
+   are the grid's size (panelview.js). */
+:root:not([data-layout="phone"]) .sode-panels > .sode-panel__grid:not(.sode-gridpanel) {
+  margin-inline: auto;
+  max-width: calc((100dvh - var(--sode-panel-chrome, 6rem)) * var(--sode-cols) / var(--sode-rows));
 }
 .sode-panel__cell {
   flex-direction: column;
@@ -166,6 +201,19 @@ body {
   position: absolute;
   translate: -50% 0;
 }
+/* A Broken or Name moved cell (panelview.js statusIcon), and a cell on a down router (paintDown). */
+.sode-panel__status-mark {
+  color: var(--pb-status-warn-fill);
+  inset-block-start: var(--pb-space-1);
+  inset-inline-start: var(--pb-space-1);
+  position: absolute;
+}
+.sode-panel__status-mark--down {
+  color: var(--pb-status-error);
+}
+.sode-panel__cell[aria-disabled="true"] {
+  cursor: not-allowed;
+}
 .sode-panel__staged {
   font-size: var(--pb-text-xs);
   font-weight: var(--pb-weight-bold);
@@ -176,7 +224,7 @@ body {
 }
 
 /* Cell states. Viewed destination: solid orange. Current source: solid green. Staged destination and
-   pending source: a static ring plus a fill that swells between the idle colour and the state colour. */
+   pending source: a static ring plus a fill that swells between the idle color and the state color. */
 .sode-panel__cell--source[data-s="idle"] {
   background-color: var(--pb-current-idle);
 }
@@ -192,18 +240,27 @@ body {
   color: var(--pb-text-on-accent);
 }
 .sode-panel__cell[data-s="staged"] {
-  background-color: color-mix(in oklab, var(--pb-view) calc(var(--panel-pulse-floor) + var(--pulse) * (100% - var(--panel-pulse-floor))), var(--pb-view-idle));
+  background-color: color-mix(
+    in oklab,
+    var(--pb-text-strong) calc(var(--pulse) * var(--panel-pulse-deep)),
+    color-mix(in oklab, var(--pb-view) calc(var(--panel-pulse-floor) + var(--pulse) * (100% - var(--panel-pulse-floor))), var(--pb-view-idle))
+  );
   box-shadow: inset 0 0 0 var(--pb-space-1) var(--pb-view);
-  color: var(--pb-text-strong);
+  color: var(--pb-text-on-accent);
 }
 .sode-panel__cell[data-s="pending"] {
   background-color: color-mix(
     in oklab,
-    var(--pb-status-ok) calc(var(--panel-pulse-floor) + var(--pulse) * (100% - var(--panel-pulse-floor))),
-    var(--pb-current-idle)
+    var(--pb-text-strong) calc(var(--pulse) * var(--panel-pulse-deep)),
+    color-mix(in oklab, var(--pb-status-ok) calc(var(--panel-pulse-floor) + var(--pulse) * (100% - var(--panel-pulse-floor))), var(--pb-current-idle))
   );
   box-shadow: inset 0 0 0 var(--pb-space-1) var(--pb-status-ok);
-  color: var(--pb-text-strong);
+  color: var(--pb-text-on-accent);
+}
+/* Small text keeps the full on-accent color on a pulsing fill: at 85% it would drop under 4.5:1 at the floor. */
+.sode-panel__cell[data-s="staged"] small,
+.sode-panel__cell[data-s="pending"] small {
+  opacity: 1;
 }
 .sode-panel__cell[data-v="1"] {
   outline: var(--pb-state-border-w) solid var(--pb-text-strong);
@@ -215,12 +272,22 @@ body {
 .sode-panel__cell[data-result="already"] {
   box-shadow: inset 0 0 0 var(--pb-space-2) var(--pb-status-idle);
 }
+/* A base-colored line inside the red ring keeps the red apart from an orange cell. */
 .sode-panel__cell[data-result="failed"] {
-  box-shadow: inset 0 0 0 var(--pb-space-2) var(--pb-status-error);
+  box-shadow:
+    inset 0 0 0 var(--pb-space-2) var(--pb-status-error),
+    inset 0 0 0 calc(var(--pb-space-2) + var(--pb-border-w)) var(--pb-surface-base);
 }
+.sode-panel__cell .sode-panel__result--failed {
+  font-weight: var(--pb-weight-bold);
+  opacity: 1;
+}
+/* Label cells: disabled, since a press does nothing, but not faded as a disabled control is. */
 .sode-panel__cell--current:disabled,
 .sode-panel__cell--panelName:disabled,
-.sode-panel__cell--instanceName:disabled {
+.sode-panel__cell--instanceName:disabled,
+.sode-panel__cell--pageName:disabled,
+.sode-panel__cell--info:disabled {
   background-color: var(--pb-surface-control);
   color: var(--pb-text-strong);
   opacity: 1;
@@ -233,28 +300,29 @@ body {
 }
 .sode-panel__take[data-guard="holding"],
 .sode-panel__take[data-guard="waiting"] {
-  box-shadow: inset 0 0 0 var(--pb-space-1) var(--pb-hue-red);
+  box-shadow: inset 0 0 0 var(--pb-space-1) var(--pb-commit);
 }
 .sode-panel__take--armed {
   background-color: color-mix(
     in oklab,
-    var(--pb-hue-red) calc(var(--panel-pulse-floor) + var(--pulse) * (100% - var(--panel-pulse-floor))),
-    var(--pb-surface-control)
+    var(--pb-text-strong) calc(var(--pulse) * var(--panel-pulse-deep)),
+    color-mix(in oklab, var(--pb-commit) calc(var(--panel-pulse-floor) + var(--pulse) * (100% - var(--panel-pulse-floor))), var(--pb-surface-control))
   );
-  box-shadow: inset 0 0 0 var(--pb-space-1) var(--pb-hue-red);
-  color: var(--pb-text-strong);
+  box-shadow: inset 0 0 0 var(--pb-space-1) var(--pb-commit);
+  color: var(--pb-text-on-accent);
 }
 
-/* No staged route: the Take cell is solid, not faded like a disabled control. */
+/* No staged route: the Take cell is solid, not faded like a disabled control, with the inset line of Clear and Undo. */
 .sode-panel__take:disabled {
-  background-color: color-mix(in oklab, var(--pb-hue-red) 40%, var(--pb-surface-control));
+  background-color: color-mix(in oklab, var(--pb-commit) 40%, var(--pb-surface-control));
+  box-shadow: inset 0 0 0 var(--pb-border-w) var(--pb-edge);
   color: var(--pb-text-strong);
   opacity: 1;
 }
 /* The wait of a hold or double-press guard fills across the Take cell.
    A transition, since the shared --pulse must stay the only keyframes (panellook.test.mjs). */
 .sode-panel__take::after {
-  background-color: color-mix(in oklab, var(--pb-hue-red) 45%, transparent);
+  background-color: color-mix(in oklab, var(--pb-commit) 45%, transparent);
   content: "";
   inset: 0;
   position: absolute;
@@ -268,7 +336,6 @@ body {
   transition: transform var(--wait-ms, 800ms) linear;
 }
 
-/* Full width, and Offline: the grid blurs under a framed message. */
 .sode-panels--full {
   max-width: none;
   padding: var(--pb-space-3);
@@ -278,8 +345,16 @@ body {
   pointer-events: none;
   user-select: none;
 }
+/* A Public page that stopped (panelstopped.js): the grid stays, inert and greyed, under its status. */
+.sode-panels--stopped .sode-panel__grid,
+.sode-panels--stopped .sode-gridpanel__levels {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+/* No pb-state-offline pulse: the offline red stays still on every page, as the Lost link banner's break does. */
 .sode-panel__offline {
   align-items: center;
+  animation-name: none;
   background-color: color-mix(in oklab, var(--pb-surface-base) 55%, transparent);
   display: flex;
   flex-direction: column;
@@ -326,11 +401,12 @@ body {
 }
 
 /* Look: font size scales from the panel's --panel-fs and the cell's --cell-fs (both multipliers). Artwork sits
-   dimmed behind the caption so the state colour still reads; it is only ever an <img> or a CSS background. */
+   dimmed behind the caption so the state color still reads; it is only ever an <img> or a CSS background. */
 .sode-panel__grid {
   font-size: calc(var(--pb-text-md) * var(--panel-fs, 1));
 }
 .sode-panel__cell {
+  --sode-grow: 6.5; /* text grows past its font size with the cell: 6.5cqi is 14px in a 215px cell */
   font-size: calc(var(--pb-text-md) * var(--panel-fs, 1) * var(--cell-fs, 1));
   isolation: isolate;
   overflow: hidden;
@@ -338,7 +414,10 @@ body {
 }
 .sode-panel__cell small,
 .sode-panel__staged {
-  font-size: min(calc(var(--pb-text-xs) * var(--panel-fs, 1) * var(--cell-fs, 1)), 14cqi);
+  font-size: min(
+    max(calc(var(--pb-text-xs) * var(--panel-fs, 1) * var(--cell-fs, 1)), calc(var(--sode-grow) * 0.8cqi * var(--panel-fs, 1) * var(--cell-fs, 1))),
+    14cqi
+  );
 }
 /* Text never runs past its square. Each cell and editor square is an inline-size container: text is held to its
    width, breaks anywhere, and shrinks with the square (cqi) when the font size would not fit a word or two. */
@@ -351,18 +430,30 @@ body {
 .sode-ed__sq > :not(.sode-panel__art) {
   max-inline-size: 100%;
 }
-.sode-panel__cell span.sode-panel__text,
 .sode-ed__text {
   font-size: min(1em, 20cqi);
 }
+/* The cell's font size, or more in a big cell; the panel's and the cell's Font size multiply both. cqi here is the
+   cell's width, since the cell is the container. */
+.sode-panel__cell span.sode-panel__text {
+  font-size: min(max(1em, calc(var(--sode-grow) * 1cqi * var(--panel-fs, 1) * var(--cell-fs, 1))), 20cqi);
+}
+/* A staged destination: the staged source is smaller than the name, and the present source above it is struck through
+   (panelview.js). */
+.sode-panel__cell span.sode-panel__staged {
+  font-size: min(
+    max(calc(var(--pb-text-sm) * var(--panel-fs, 1) * var(--cell-fs, 1)), calc(var(--sode-grow) * 0.93cqi * var(--panel-fs, 1) * var(--cell-fs, 1))),
+    20cqi
+  );
+}
+.sode-panel__replaced {
+  text-decoration: line-through;
+}
 .sode-panel__take {
+  --sode-grow: 10; /* the Take word is text-xl, about 1.6 times text-md */
   font-size: calc(var(--pb-text-xl) * var(--panel-fs, 1) * var(--cell-fs, 1));
 }
-/* The artwork row: Icon A (a sprite icon or an image) then Icon B (a glyph) side by side, each scaled to the row.
-   The row is a size container so the glyph follows the square's height (cqh), as the icon does. Alone, either
-   fills the row; beside a sprite icon Icon A takes 40% of its width and Icon B 60% (both shrink alike for the gap,
-   so the ratio holds). An image fills the row (--fill, always contain) and Icon B is a corner badge over it.
-   With the text hidden nothing sits over the artwork, so it is drawn at full strength. */
+/* Icon A, then Icon B. The row is a size container, so a glyph follows the square's height (cqh). An image fills the row and Icon B is a badge over it. */
 .sode-panel__art {
   align-items: center;
   color: var(--pb-text-strong);
@@ -413,7 +504,7 @@ body {
   flex: 1 1 100%;
   width: 100%;
 }
-/* An Icon library SVG (artImage in panelview.js): its shape in the text colour, as the Panels logo in base.css. */
+/* An Icon library SVG (artImage in panelview.js): its shape in the text color, as the Panels logo in base.css. */
 .sode-panel__art-mask {
   background-color: currentColor;
   display: inline-block;
@@ -435,7 +526,7 @@ body {
   font-size: min(30cqh, 18cqw);
 }
 
-/* The panels page. Cell colours follow the panel's kinds: a source reads green, a destination orange. */
+/* The panels page. Cell colors follow the panel's kinds: a source reads green, a destination orange. */
 .sode-ov__cols {
   display: grid;
   gap: var(--pb-space-5);
@@ -447,7 +538,7 @@ body {
   }
 }
 .sode-ov__list {
-  border-right: var(--pb-border-w) solid var(--pb-border);
+  border-right: var(--pb-border-w) solid var(--pb-edge-soft);
   min-width: 0;
 }
 .sode-ov__find {
@@ -456,6 +547,16 @@ body {
   gap: var(--pb-space-3);
   padding-bottom: var(--pb-space-3);
 }
+/* One height for the row: the Find box and New panel. */
+.sode-ov__find > .pb-input,
+.sode-ov__find > .pb-btn {
+  flex: none;
+  height: var(--sode-h-action);
+}
+.sode-ov__find > .pb-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
 .sode-ov__group {
   color: var(--pb-text-muted);
   font-size: var(--pb-text-xs);
@@ -463,34 +564,55 @@ body {
   margin: var(--pb-space-4) 0 var(--pb-space-2);
   text-transform: uppercase;
 }
+/* One row height: the picture has a 6rem slot and is never higher than --sode-ov-thumb-h, the row less its padding and
+   line (panelslist.js thumb). */
 .sode-ov__item {
+  --sode-ov-thumb-h: calc(4.5rem - 2 * var(--pb-space-3) - var(--pb-border-w));
   align-items: center;
   background: none;
   border: 0;
-  border-bottom: var(--pb-border-w) solid var(--pb-border);
+  border-bottom: var(--pb-border-w) solid var(--pb-edge-soft);
   color: inherit;
   cursor: pointer;
   display: grid;
   gap: var(--pb-space-3);
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: 6rem 1fr auto;
+  min-height: 4.5rem;
   padding: var(--pb-space-3);
   text-align: left;
   width: 100%;
 }
+.sode-ov__item > .sode-ov__thumb {
+  justify-self: center;
+}
 .sode-ov__item[aria-current="true"] {
   background: var(--pb-surface-control);
-  box-shadow: inset var(--pb-space-1) 0 var(--pb-view);
+  box-shadow: inset var(--pb-space-1) 0 var(--pb-accent);
 }
 .sode-ov__who {
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
+.sode-ov__line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sode-ov__status {
+  color: var(--pb-text-muted);
+  font-size: var(--pb-text-xs);
+  gap: var(--pb-space-2);
+}
 .sode-ov__muted {
   color: var(--pb-text-muted);
 }
 .sode-ov__empty {
-  padding: var(--pb-space-3);
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pb-space-3);
+  padding: var(--pb-space-3) 0;
 }
 .sode-ov__title {
   color: var(--pb-text-strong);
@@ -503,7 +625,7 @@ body {
   gap: var(--pb-space-5);
   grid-template-columns: minmax(0, 24rem) 1fr;
 }
-@media (max-width: 52rem) {
+@media (max-width: 64rem) {
   .sode-ov__big {
     grid-template-columns: 1fr;
   }
@@ -515,14 +637,39 @@ body {
 }
 .sode-ov__acts {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: var(--pb-space-3);
+  margin-bottom: var(--pb-space-3);
 }
+/* Both rows have one set of columns, each at least 12rem, so the buttons line up and a narrow window wraps them
+   before a label is cut. Delete stays apart in the last column of the first row. */
+.sode-ov__acts-main,
+.sode-ov__acts-more {
+  align-items: center;
+  display: grid;
+  gap: var(--pb-space-3);
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+}
+.sode-ov__acts .pb-btn {
+  height: var(--sode-h-action);
+  min-width: 0;
+}
+/* The armed Delete reads "Press again to delete"; the min-width (the column's) holds both labels, so it does not move. */
+.sode-ov__acts .sode-ov__delete {
+  grid-column: -2 / -1;
+  justify-content: flex-end;
+  justify-self: end;
+  min-width: 12rem;
+}
+/* The hint takes the button's own colors, so it is not the strongest mark on a filled button. */
 .sode-ov__kbd {
-  color: var(--pb-text-muted);
+  background: transparent;
+  border: var(--pb-border-w) solid currentColor;
+  color: inherit;
   font-family: var(--pb-font-num);
-  font-size: var(--pb-text-2xs);
+  font-size: var(--pb-text-xs);
   margin-inline-start: var(--pb-space-2);
+  opacity: 0.8;
 }
 .sode-ov__kv {
   display: grid;
@@ -563,10 +710,15 @@ body {
   display: flex;
   gap: var(--pb-space-3);
   justify-content: space-between;
+  /* The side padding is the Find box's, so a name starts on the box's text. */
+  padding: var(--pb-space-2) calc(var(--pb-space-3) + var(--pb-border-w));
+}
+#assign-list {
+  margin-top: var(--pb-space-3);
 }
 .sode-ov__cp[aria-current="true"] {
   background: var(--pb-surface-control);
-  box-shadow: inset var(--pb-space-1) 0 var(--pb-view);
+  box-shadow: inset var(--pb-space-1) 0 var(--pb-accent);
 }
 .sode-ov__people {
   display: flex;
@@ -577,7 +729,7 @@ body {
 }
 .sode-ov__thumb {
   background: var(--pb-surface-base);
-  border: var(--pb-border-w) solid var(--pb-border);
+  border: var(--pb-border-w) solid var(--pb-edge-soft);
   display: grid;
   gap: var(--pb-space-1);
   padding: var(--pb-space-2);
@@ -587,45 +739,37 @@ body {
   padding: var(--pb-space-1);
   width: 6rem;
 }
+/* The large picture starts on the title's edge, with no frame. */
+.sode-ov__thumb:not(.sode-ov__thumb--sm) {
+  --sode-ov-bw: 0px;
+  border: 0;
+  padding: 0;
+}
 .sode-ov__thumb {
   position: relative;
 }
 .sode-ov__thumb i {
   background: var(--pb-surface-control);
 }
-/* The count sits over the picture on its own plate so it stays legible on any squares. */
-.sode-ov__count {
-  background: var(--pb-surface-base);
-  border: var(--pb-border-w) solid var(--pb-border);
-  color: var(--pb-text-strong);
-  font-family: var(--pb-font-num);
-  font-size: var(--pb-text-sm);
-  left: 50%;
-  line-height: 1;
-  padding: var(--pb-space-1) var(--pb-space-2);
-  position: absolute;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  white-space: nowrap;
-}
-.sode-ov__thumb--sm .sode-ov__count {
-  font-size: var(--pb-text-xs);
-  padding: 0 var(--pb-space-1);
-}
 /* A Grid panel's picture has three sizes with one square size (--sode-ov-sq): the picture grows with its squares
-   (--sode-ov-cols). The width counts the gaps, padding and border (border-box). In the list the Large picture is 6rem
-   and a margin pads the others to it, so the names line up. */
+   (--sode-ov-cols). The width counts the gaps, padding and border (border-box). The list shows Medium at most
+   (gridThumb), and its Medium picture is --sode-ov-thumb-h high. */
 .sode-ov__thumb--grid {
   --sode-ov-sq: 2rem;
   --sode-ov-gap: var(--pb-space-1);
   --sode-ov-pad: var(--pb-space-2);
-  --sode-ov-w: calc(var(--sode-ov-cols) * var(--sode-ov-sq) + (var(--sode-ov-cols) - 1) * var(--sode-ov-gap) + 2 * var(--sode-ov-pad) + 2 * var(--pb-border-w));
+  --sode-ov-w: calc(
+    var(--sode-ov-cols) * var(--sode-ov-sq) + (var(--sode-ov-cols) - 1) * var(--sode-ov-gap) + 2 * var(--sode-ov-pad) + 2 *
+      var(--sode-ov-bw, var(--pb-border-w))
+  );
   width: var(--sode-ov-w);
+}
+.sode-ov__thumb--grid:not(.sode-ov__thumb--sm) {
+  --sode-ov-pad: 0px;
 }
 .sode-ov__thumb--sm.sode-ov__thumb--grid {
   --sode-ov-pad: var(--pb-space-1);
-  --sode-ov-sq: calc((6rem - 10 * var(--pb-space-1) - 2 * var(--pb-border-w)) / 9);
-  margin-inline-end: calc(6rem - var(--sode-ov-w));
+  --sode-ov-sq: calc((var(--sode-ov-thumb-h) - 7 * var(--pb-space-1) - 2 * var(--pb-border-w)) / 6);
 }
 .sode-ov__thumb .sode-ov__k-source {
   background: var(--pb-current-idle);
@@ -634,11 +778,11 @@ body {
   background: var(--pb-view-idle);
 }
 .sode-ov__thumb .sode-ov__k-take {
-  background: var(--pb-hue-red);
+  background: var(--pb-commit);
 }
 
-/* The panel editor (/panels/editor): toolbar, grid and the smart menu. Selection is a ring, state is never colour alone. */
-/* Groups keep related controls together and a rule between them; a wrapped bar breaks between groups first. */
+/* The panel editor (/panels/editor): toolbar, grid and the smart menu. Selection is a ring, state is never color alone. */
+/* Groups keep related controls together; a wrapped bar breaks between groups first. */
 .sode-ed__bar {
   align-items: center;
   flex-wrap: wrap;
@@ -651,9 +795,9 @@ body {
   flex-wrap: wrap;
   gap: var(--pb-space-3) var(--pb-space-5);
 }
-.sode-ed__grp + .sode-ed__grp {
-  border-inline-start: var(--pb-border-w) solid var(--pb-edge);
-  padding-inline-start: var(--pb-space-5);
+/* The save state and Save stay at the right when they wrap to a row of their own. */
+.sode-ed__bar > .sode-ed__grp:last-child {
+  margin-inline-start: auto;
 }
 .sode-ed__pick {
   font-size: var(--pb-text-md);
@@ -674,10 +818,40 @@ body {
   font-family: var(--pb-font-mono);
   min-width: 0;
 }
-.sode-ov__sharebody {
+.sode-linkrow__text--path {
+  flex-basis: 8rem;
+  font-family: var(--pb-font);
+}
+.sode-linkrow__qr .sode__qr {
+  display: block;
+  height: auto;
+  margin-top: var(--pb-space-3);
+  width: 12rem;
+}
+/* The panel dialogs' tab panels: Share (People, Link with key) and Push (its three tabs). Margins and empty
+   lines would add to the one gap. A status line stays, since a live region with display: none says nothing. */
+.sode-ov__sharebody,
+.sode-ov__tabbody {
   display: flex;
   flex-direction: column;
   gap: var(--pb-space-4);
+}
+:is(.sode-ov__sharebody, .sode-ov__tabbody, .sode-ov__keytab) > * {
+  margin-block: 0;
+}
+:is(.sode-ov__sharebody, .sode-ov__tabbody, .sode-ov__keytab) > :is(.sode__hint, .sode-ov__keylink):empty:not([role="status"]) {
+  display: none;
+}
+/* A heading keeps more room above it than the gap between the parts it groups. */
+.sode-ov__people > .sode-ov__group:first-child {
+  margin-top: 0;
+}
+.sode-ov__tabbody > .sode-ov__sub {
+  margin-top: var(--pb-space-4);
+}
+/* Over patchbay's .pb-tabpanel.active { display: block }, which is more specific and hid the gaps above. */
+.pb-tabpanel.active:is(.sode-ov__sharebody, .sode-ov__tabbody, .sode-ov__keytab, .sode-side__tab) {
+  display: flex;
 }
 .sode-ed__field {
   align-items: center;
@@ -698,7 +872,7 @@ body {
   white-space: nowrap;
 }
 /* A hidden copy of the longest state holds the slot's width, so the toolbar never re-wraps when the state changes.
-   Keep in step with refresh() in paneleditor.js. */
+   Keep in step with paintToolbar() in editortoolbar.js. */
 .sode-ed__state::before {
   content: "Unsaved changes";
   height: 0;
@@ -747,7 +921,7 @@ body {
   background: var(--pb-view-idle);
 }
 .sode-ed__sq--take {
-  background: color-mix(in oklab, var(--pb-hue-red) 40%, var(--pb-surface-control));
+  background: color-mix(in oklab, var(--pb-commit) 40%, var(--pb-surface-control));
   font-weight: var(--pb-weight-bold);
 }
 .sode-ed__sq.is-unassigned {
@@ -759,8 +933,17 @@ body {
 .sode-ed__text {
   overflow-wrap: anywhere;
 }
+/* Long text stops at three lines, so it never pushes the icon out of the square. */
+.sode-ed__sq .sode-ed__text {
+  -webkit-box-orient: vertical;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  white-space: pre-line;
+}
 
 .sode-ed__menu {
+  list-style: none;
   position: fixed;
 }
 .sode-ed__menu li:focus-within > .pb-menu__sub {
@@ -821,7 +1004,6 @@ body {
   overflow-wrap: anywhere;
 }
 
-/* The Panel tab's Fixed destination field: chosen Destinations, then the picker's box and results. */
 .sode-fixed__chosen {
   display: flex;
   flex-direction: column;
@@ -891,14 +1073,12 @@ body {
   gap: var(--pb-space-3);
 }
 .sode-tpl__name {
-  font-weight: 600;
+  font-weight: var(--pb-weight-bold);
 }
 .sode-tpl__row > .pb-btn:first-of-type {
   margin-left: auto;
 }
-.sode-tpl__field,
-.sode-tpl__pin,
-.sode-side__pin {
+.sode-tpl__field {
   display: flex;
   flex-direction: column;
   gap: var(--pb-space-1);
@@ -935,7 +1115,7 @@ body {
 }
 .sode-ov__keyname {
   display: flex;
-  flex: 1 1 10rem;
+  flex: 0 0 12rem;
   flex-direction: column;
   min-width: 0;
 }
@@ -950,6 +1130,12 @@ body {
   flex-direction: column;
   gap: var(--pb-space-3);
   padding: var(--pb-space-4);
+}
+.sode-ov__keyitem > .sode-ov__keyname + .sode-ov__muted {
+  flex: 1 1 auto;
+}
+.sode-ov__keynets > .pb-btn {
+  align-self: flex-start;
 }
 .sode-ov__keylink,
 .sode-ov__keynets {
@@ -990,13 +1176,47 @@ body {
 .sode-live .sode-panel__offline-title {
   font-size: 3rem;
 }
-/* A Grid panel runs as on /panels/<id>: the editor's own bars hide and the run fills the window. gridpanel.css lays
-   out .sode-panels:has(.sode-gridpanel), which is the editor's main here. */
+/* While a panel runs, the editor's own bars hide, except the page header: the Live Editor's bar holds the way back
+   (editorlive.js sets data-live). */
+.sode-ed[data-live] > :not(#ed-live-view, .sode-bar) {
+  display: none;
+}
+#ed-live-view .sode-panels__head[hidden] {
+  display: none;
+}
+/* A Buttons panel fits the room under the bar, as wide as that lets it be, so the page does not scroll. --sode-cols and
+   --sode-rows are the grid's size (panelview.js). */
+@media (min-width: 64.0625rem) {
+  :root:not([data-layout="phone"]) #ed-live-view {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: var(--pb-space-5);
+    min-height: 0;
+  }
+  :root:not([data-layout="phone"]) #ed-live-view > .sode-live {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  :root:not([data-layout="phone"]) .sode-live__fit {
+    container-type: size;
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  :root:not([data-layout="phone"]) .sode-live__fit > .sode-panel__grid {
+    margin-inline: auto;
+    width: min(100%, 100cqh * var(--sode-cols) / var(--sode-rows));
+  }
+}
+/* A Grid panel runs as on /panels/<id> and fills the window. gridpanel.css lays out .sode-panels:has(.sode-gridpanel),
+   which is the editor's main here. It has no padding, so the header gets the deck's edges (base.css --sode-head-x) and
+   the Lock bar's top. */
 .sode-ed:has(> #ed-live-view .sode-gridpanel) {
   padding-bottom: 0;
 }
-.sode-ed:has(> #ed-live-view .sode-gridpanel) > :not(#ed-live-view) {
-  display: none;
+.sode-ed:has(> #ed-live-view .sode-gridpanel) > .sode-bar {
+  flex: none;
+  margin: calc(var(--pb-space-4) + var(--sode-down-h, 0px)) var(--sode-head-x) var(--pb-space-2);
 }
 :is(#ed-live-view, .sode-live):has(.sode-gridpanel) {
   display: flex;
@@ -1025,14 +1245,11 @@ body {
   transition: none;
 }
 .sode-live__bar {
+  align-items: center;
   flex-wrap: wrap;
   position: static;
 }
-/* The Lock bar sits at the window's top left, so the bar clears its width as the header does above. The panel's own
-   header is under the bar, so its title goes back to the left corner. */
-[data-sode-chip]:not([data-layout="phone"], [data-sode-kiosk]) .sode-live__bar {
-  padding-inline-start: calc(var(--sode-who-w, 0px) + var(--pb-space-5));
-}
+/* The Live Editor's own head sits under the page header, so it does not clear the Lock bar. */
 [data-sode-chip]:not([data-layout="phone"], [data-sode-kiosk]) #ed-live-view .sode-panels__head {
   padding-inline-start: 0;
 }
@@ -1041,10 +1258,6 @@ body {
   font-size: var(--pb-text-lg);
   font-weight: var(--pb-weight-bold);
   margin: 0;
-}
-/* The run's Settings link leaves the editor for the main page, so the Live Editor does not show it. */
-#ed-live-view .sode-gridpanel__settings {
-  display: none;
 }
 .sode-live__state {
   color: var(--pb-text-muted);
@@ -1102,7 +1315,7 @@ body {
 .sode-live__tab .sode-edge__on {
   flex: 3 1 0;
 }
-.sode-live__tab .sode-edge__add {
+.sode-live__tab .sode-edge__add:has(> .sode-rlist:not([hidden])) {
   flex: 2 1 0;
 }
 .sode-live__tab :is(.sode-edge__list, .sode-rlist) {
@@ -1116,7 +1329,7 @@ body {
   align-items: start;
   display: grid;
   gap: var(--pb-space-5);
-  grid-template-columns: minmax(0, 1fr) 22rem;
+  grid-template-columns: minmax(0, 1fr) 26rem;
 }
 @media (max-width: 64rem) {
   .sode-ed__body {
@@ -1129,13 +1342,14 @@ body {
   display: none;
 }
 .sode-ed[data-type="grid"] .sode-ed__body {
-  grid-template-columns: minmax(0, 2fr) minmax(22rem, 1fr);
+  grid-template-columns: minmax(0, 2fr) minmax(26rem, 1fr);
 }
 .sode-ed[data-type="grid"] .sode-ed__lists {
   align-items: start;
   display: grid;
-  gap: var(--pb-space-7);
+  gap: var(--pb-space-4) var(--pb-space-7);
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto;
   min-width: 0;
 }
 @media (max-width: 64rem) {
@@ -1144,40 +1358,75 @@ body {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-/* On a desktop the Grid editor is one window high and the page does not scroll. Each list column has fixed shares
-   for the panel's list and Add from the router, each scrolling inside, so an add never moves the rows under the
-   pointer. The status line keeps its height for the same reason. */
+/* On a desktop the editor is one window high and the page does not scroll: only the sidebar, the Pages list and a
+   Grid panel's lists scroll, each inside itself. The status line keeps its height, so a message never moves the grid.
+   The grid fits its room by width and by height (.sode-ed__fit). In a Grid panel's lists the panel's list takes the
+   free height and Add from the router opens only for search results (editorgridlist.js), so an add never moves the
+   rows under the pointer. */
 @media (min-width: 64.0625rem) {
-  :root:not([data-layout="phone"]) .sode-ed[data-type="grid"] {
+  :root:not([data-layout="phone"]) .sode-ed {
     box-sizing: border-box;
     height: 100dvh;
     padding-bottom: var(--pb-space-5);
   }
-  :root:not([data-layout="phone"]) .sode-ed[data-type="grid"] > #ed-status {
+  :root:not([data-layout="phone"]) .sode-ed > #ed-status {
     min-height: 1lh;
   }
-  :root:not([data-layout="phone"]) .sode-ed[data-type="grid"] > #ed-status[hidden] {
+  :root:not([data-layout="phone"]) .sode-ed > #ed-status[hidden] {
     display: block;
     visibility: hidden;
   }
-  :root:not([data-layout="phone"]) .sode-ed[data-type="grid"] .sode-ed__body {
+  :root:not([data-layout="phone"]) .sode-ed__body {
     align-items: stretch;
     flex: 1 1 0;
     grid-template-rows: minmax(0, 1fr);
     min-height: 0;
   }
+  /* Relative, so what is absolute in it (patchbay's hidden radio inputs) scrolls with it and never makes the page scroll. */
+  :root:not([data-layout="phone"]) .sode-ed__side {
+    max-height: none;
+    position: relative;
+    top: 0;
+  }
+  :root:not([data-layout="phone"]) .sode-ed__main {
+    align-items: stretch;
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+  }
+  :root:not([data-layout="phone"]) .sode-pages {
+    min-height: 0;
+  }
+  :root:not([data-layout="phone"]) .sode-pages__list {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  :root:not([data-layout="phone"]) .sode-ed__open {
+    grid-auto-rows: minmax(0, 1fr);
+    min-height: 0;
+  }
+  :root:not([data-layout="phone"]) .sode-ed__frame {
+    min-height: 0;
+  }
+  /* A square grows to 10rem at most, so a small panel does not turn into a wall of huge squares. --sode-cols and
+     --sode-rows are the grid's size (editorview.js). */
+  :root:not([data-layout="phone"]) .sode-ed__fit {
+    container-type: size;
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  :root:not([data-layout="phone"]) .sode-ed__fit > .sode-ed__grid {
+    width: min(100%, 100cqh * var(--sode-cols) / var(--sode-rows), var(--sode-cols) * 10rem);
+  }
   :root:not([data-layout="phone"]) .sode-ed[data-type="grid"] .sode-ed__lists {
     align-items: stretch;
     grid-template-rows: minmax(0, 1fr);
   }
-  :root:not([data-layout="phone"]) .sode-ed[data-type="grid"] .sode-ed__side {
-    align-self: start;
-    max-height: min(85dvh, 100%);
-  }
   :root:not([data-layout="phone"]) .sode-ed[data-type="grid"] .sode-edge__on {
     flex: 3 1 0;
   }
-  :root:not([data-layout="phone"]) .sode-ed[data-type="grid"] .sode-edge__add {
+  :root:not([data-layout="phone"]) .sode-ed[data-type="grid"] .sode-edge__add:has(> .sode-rlist:not([hidden])) {
     flex: 2 1 0;
   }
   :root:not([data-layout="phone"]) .sode-ed[data-type="grid"] :is(.sode-edge__list, .sode-rlist) {
@@ -1186,7 +1435,7 @@ body {
     max-height: none;
   }
 }
-/* One list (editorgridlist.js): its head, the panel's items with their bar, and Add from the router. */
+/* One list (editorgridlist.js). */
 .sode-edge {
   display: flex;
   flex-direction: column;
@@ -1222,6 +1471,12 @@ body {
   font-size: var(--pb-text-md);
   font-weight: var(--pb-weight-normal);
 }
+.sode-edge__note {
+  margin: 0;
+}
+.sode-edge__note[hidden] {
+  display: none;
+}
 .sode-edge__part {
   display: flex;
   flex-direction: column;
@@ -1232,11 +1487,26 @@ body {
   border-top: var(--pb-border-w) solid var(--pb-edge-soft);
   padding-top: var(--pb-space-4);
 }
-/* The bar over the panel's list: the selection count, then icon buttons that act on the selection. */
+/* Pin, Move up, Move down and Remove end the bar and the row (editorgridlist.js), so the bar's end space is the row's
+   end padding plus the list's scroll bar room. Its gap is the row tools' gap. */
 .sode-edge__acts {
   align-items: center;
   display: flex;
   gap: var(--pb-space-1);
+  padding-inline-end: var(--pb-space-1);
+}
+:root:not([data-layout="phone"]) .sode-edge__on > .sode-edge__acts {
+  padding-inline-end: calc(var(--sode-littlescroll-w) + var(--pb-space-1));
+}
+:root:not([data-layout="phone"]) .sode-edge__list[data-bigscroll-room] {
+  padding-inline-end: var(--sode-littlescroll-w);
+}
+/* Move and Remove while the list follows the router: hidden, in their place, so Pin stays over the rows' Pin. */
+.sode-edge__acts > .sode-edge__gone {
+  visibility: hidden;
+}
+.sode-edge__acts > [hidden] {
+  display: none;
 }
 .sode-edge__sel {
   color: var(--pb-text-muted);
@@ -1258,7 +1528,7 @@ body {
 .sode-edge__empty > p {
   margin: 0;
 }
-:is(.sode-edge__acts, .sode-edge__list, .sode-edge__empty)[hidden] {
+:is(.sode-edge__part, .sode-edge__acts, .sode-edge__list, .sode-edge__empty, .sode-rlist)[hidden] {
   display: none;
 }
 .sode-rlist__bar {
@@ -1329,7 +1599,7 @@ body {
 .sode-ed[data-type="grid"] #ed-templates {
   display: none;
 }
-/* A row is one line, as in the prototype: grip, number, artwork, name, then Pin, Move and Remove. */
+/* A row is one line: grip, number, artwork, name, then Pin, Move and Remove. */
 .sode-pages__row.sode-edge__row {
   align-items: center;
   border: 0;
@@ -1343,6 +1613,15 @@ body {
 }
 .sode-edge__row .sode-pages__name {
   flex: 1 1 auto;
+}
+/* --sode-num-ch is the longest number label in the list (editorgridlist.js, editorrouterlist.js), so every name
+   starts at one edge. */
+:is(.sode-edge__row, .sode-rlist__row) .sode-pages__num {
+  color: var(--pb-text-muted);
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+  min-width: calc(var(--sode-num-ch, 4) * 1ch + 0.5ch);
+  text-align: end;
 }
 /* A row's artwork is the cell's artwork row (panelview.js artNode) in a small box, at full strength. */
 .sode-edge__art {
@@ -1372,6 +1651,10 @@ body {
   cursor: default;
   opacity: 0.4;
 }
+/* Hidden, not removed, so the names keep their place when a list follows the router. */
+.sode-grip.is-gone {
+  visibility: hidden;
+}
 /* The drag image (orderedlist.js): under the pointer for one moment, since the browser copies it at dragstart. */
 .sode-drag-chip {
   gap: var(--pb-space-2);
@@ -1396,7 +1679,7 @@ body {
   align-items: start;
   display: grid;
   gap: var(--pb-space-5);
-  grid-template-columns: 12rem minmax(0, 1fr);
+  grid-template-columns: 14rem minmax(0, 1fr);
   min-width: 0;
 }
 @media (max-width: 48rem) {
@@ -1406,17 +1689,18 @@ body {
 }
 /* The Pages bar (editorpagebar.js) and the open Pages side by side (editorpageview.js). Frames sit at their Page's
    place through order, set in code. */
+/* One gap with .sode-ed__frame, so the first Page row starts on the grid's top line. */
 .sode-pages {
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-3);
+  gap: var(--pb-space-2);
   min-width: 0;
 }
 .sode-pages__title,
 .sode-ed__frame-title {
   color: var(--pb-text-muted);
   font-size: var(--pb-text-sm);
-  font-weight: 600;
+  font-weight: var(--pb-weight-bold);
   margin: 0;
 }
 .sode-pages__list {
@@ -1481,8 +1765,21 @@ body {
   flex-wrap: nowrap;
   gap: var(--pb-space-1);
 }
+/* The place of a button the row leaves out (orderedlist.js bareFixed). */
+.sode-pages__blank {
+  flex: 0 0 auto;
+  width: var(--pb-icon-btn-w);
+}
 .sode-pages__on {
   flex: 0 0 auto;
+  margin-inline-start: var(--pb-space-4);
+}
+/* A disabled row icon keeps a clear background, so the row reads as one line of icons and not as grey boxes. */
+.sode-pages__tools .pb-btn--ghost:disabled {
+  background-color: transparent;
+}
+.sode-pages__tools .pb-btn--ghost:not(:disabled) {
+  color: var(--pb-text-strong);
 }
 .sode-pages__add {
   align-self: flex-start;
@@ -1528,9 +1825,13 @@ body {
   overscroll-behavior: contain;
   min-width: 0;
   overflow: hidden auto;
-  padding: var(--pb-space-9) var(--pb-space-5);
+  padding: var(--pb-space-5);
   position: sticky;
   top: var(--pb-space-5);
+}
+/* The big scroll bar's room is always kept (data-bigscroll-room), so the sidebar keeps one width on every tab. */
+:root:not([data-layout="phone"]) .sode-ed__side[data-bigscroll-room] {
+  padding-inline-end: calc(var(--sode-bigscroll-w) + var(--pb-space-5));
 }
 .sode-side__tab,
 .sode-side__form {
@@ -1543,6 +1844,15 @@ body {
   margin: 0;
   padding: 0;
 }
+/* Bootstrap's legend is a large float; Show reads as the other labels of the form. */
+#ed-cell-show > legend {
+  float: none;
+  font-size: inherit;
+  line-height: inherit;
+  margin: 0 0 var(--pb-space-2);
+  padding: 0;
+  width: auto;
+}
 .sode-side__checks {
   display: flex;
   flex-direction: column;
@@ -1554,7 +1864,15 @@ body {
   gap: var(--pb-space-4);
 }
 .sode-side__sec[hidden],
-.sode-side__sec .sode__hint:empty {
+.sode-ed__side .sode__hint:empty {
+  display: none;
+}
+.sode-side__artbtns {
+  display: grid;
+  gap: var(--pb-space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.sode-side__artbtns > [hidden] {
   display: none;
 }
 .sode-side__sec + .sode-side__sec {
@@ -1569,7 +1887,6 @@ body {
   font-weight: var(--pb-weight-bold);
   margin: 0;
 }
-.sode-side__kind,
 .sode-side__rights {
   color: var(--pb-text-muted);
   font-size: var(--pb-text-sm);
@@ -1581,7 +1898,7 @@ body {
   flex-wrap: wrap;
   gap: var(--pb-space-4);
 }
-/* Rows and Columns share one line (TestChromeEditorSidebar). The sidebar had about 4px spare; keep the gap and inputs small so a wider font cannot wrap them. */
+/* Rows and Columns share one line (TestChromeEditorSidebar). Keep the gap and inputs small, so a wider font cannot wrap them. */
 .sode-side__steps {
   align-items: center;
   display: flex;
@@ -1608,10 +1925,6 @@ body {
 .sode-side__sizerow {
   flex-wrap: wrap;
 }
-.sode-side__sizerow > .sode-side__inline {
-  border-inline-start: var(--pb-border-w) solid var(--pb-edge);
-  padding-inline-start: var(--pb-space-4);
-}
 .sode__field.sode-side__inline {
   flex-direction: row;
 }
@@ -1632,8 +1945,7 @@ body {
 .sode-side__art-text {
   font-size: var(--pb-text-sm);
 }
-/* The icon picker: Default icons, with Icon A and Icon B side by side, half each, each scrolling on its own; then
-   Uploaded icons across both. */
+/* The icon picker. Icon A and Icon B each scroll on their own. */
 .sode-side__picker {
   display: flex;
   flex-direction: column;
@@ -1678,7 +1990,6 @@ body {
   font-family: var(--pb-font-num);
   font-weight: var(--pb-weight-bold);
 }
-/* Uploaded icons (the Icon library), under the Default icons. */
 .sode-side__lib-sec {
   display: flex;
   flex-direction: column;
@@ -1756,7 +2067,6 @@ body {
   margin: 0;
 }
 
-/* Sidebar additions */
 .sode-side__head {
   align-items: baseline;
   display: flex;
@@ -1767,30 +2077,23 @@ body {
   margin: 0;
   text-align: end;
 }
-.sode-side__kind {
-  text-align: center;
-}
+/* The Rights table reads as label and value pairs on the text's edge, with no rules. */
 .sode-side__table {
-  width: auto;
+  width: max-content;
 }
-.sode-side__table th {
-  font-weight: var(--pb-weight-regular);
-  padding-inline-end: var(--pb-space-5);
+.sode-side__table tbody th {
+  color: var(--pb-text-muted);
+  font-weight: var(--pb-weight-normal);
+  padding-inline: 0 var(--pb-space-5);
+}
+.sode-side__table tbody td {
+  border: 0;
+  padding-inline: 0;
 }
 .sode-side__people {
+  list-style: none;
   margin: 0;
-  padding-inline-start: var(--pb-space-5);
-}
-.sode-fixed__help {
-  color: var(--pb-text-muted);
-  cursor: help;
-  display: inline-flex;
-  vertical-align: middle;
-}
-/* The sidebar scrolls, so a one-line tip this long would be cut off at its edge. */
-.sode-fixed__help[data-pb-tip]::after {
-  white-space: normal;
-  width: 12rem;
+  padding: 0;
 }
 .sode-ed__side .sode__tabs {
   gap: var(--pb-space-4);
@@ -1804,8 +2107,15 @@ body {
   overscroll-behavior-x: contain;
   padding-bottom: var(--pb-space-1);
 }
+/* Select All is as high as the two rows of picks, without the room their little scroll bar keeps under them. */
+.sode-ed__side .sode__picker {
+  align-items: stretch;
+}
 .sode-ed__side .sode__picker > .sode__all {
+  align-self: stretch;
   flex: none;
+  height: auto;
+  margin-bottom: var(--pb-space-1);
 }
 .sode-side__col-top {
   align-items: center;
@@ -1820,27 +2130,15 @@ body {
   min-width: 0;
   padding-block: var(--pb-space-1);
 }
-/* Classic scroll bars, so the lists show that they scroll even where the system hides overlay bars. */
 .sode-side__icons {
   overflow-y: scroll;
-  scrollbar-color: var(--pb-edge-hard) var(--pb-surface-sunken);
 }
-.sode-side__icons::-webkit-scrollbar {
-  width: 0.75rem;
-}
-.sode-side__icons::-webkit-scrollbar-track {
-  background: var(--pb-surface-sunken);
-}
-.sode-side__icons::-webkit-scrollbar-thumb {
-  background: var(--pb-edge-hard);
-}
-/* Panel picker in the toolbar, with the Rename icon (editorname.js) beside it. The Name field stays hidden. */
+/* The panel picker, with the Rename icon (editorname.js) beside it. */
 .sode-ed__pick {
   padding-inline-start: var(--pb-space-3);
 }
-/* A count has one tile per character. The Destination bar reads from the bottom up, as the Grid page's Sources label does.
-   The text scales with the square. In the list it never goes below 0.55rem, so it still reads; a character may then
-   pass its square. --sode-ov-cols is GRID_SQUARES + 1 (panelsrules.js). */
+/* A count has one tile per character. In the list the text never goes below 0.55rem, so it is possible that a character then
+   passes its square. --sode-ov-cols is GRID_SQUARES + 1 (panelsrules.js). */
 .sode-ov__thumb--grid {
   --sode-ov-cols: 9;
 }
@@ -1878,7 +2176,7 @@ body {
 .sode-ov__thumb--grid:not(.sode-ov__thumb--sm) .sode-ov__tile--half {
   translate: none;
 }
-/* A Grid panel's picture (panelsrules.js gridThumb): the role colours of the grid's bars, a field and routes. */
+/* A Grid panel's picture (panelsrules.js gridThumb): the role colors of the grid's bars, a field and routes. */
 .sode-ov__thumb--grid .sode-ov__k-source {
   background: var(--pb-source);
 }
@@ -1890,4 +2188,10 @@ body {
 }
 .sode-ov__thumb--grid .sode-ov__k-on {
   background: radial-gradient(circle closest-side, var(--pb-text-muted) 70%, var(--pb-surface-sunken) 75%);
+}
+
+/* The Live Editor's Smart menu fades out of the way while a pointer is down on the grid (editorlivemenu.js). */
+.sode-ed__menu[data-away] {
+  opacity: 0;
+  pointer-events: none;
 }

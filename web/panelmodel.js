@@ -1,16 +1,10 @@
-// A panel's state model: view, stage, arm and Take. No DOM, no clock and no network, so the
-// rules test directly (test/panelmodel.test.mjs). Every function returns a new state.
-//
-// env is what the router says right now: { levels: [UI levels], tally: Map(dst -> Map(level -> src)),
-// protectedDsts: Set(dst) }. A cell is { kind, n, levels? } with n the router number and levels a UI
-// level subset. Settings: { mode: 'take' | 'instant', multi: bool, levels: [UI levels] | null, guard: 'none' | 'hold' | 'double' }.
-// A Preset cell is { kind: 'preset', scope, name }; env.presets maps presetKey(scope, name) to the
-// preset's items [{ src, dsts, levels }], where levels [] means every level.
-// settings.fixedDests (Fixed destination) makes the list the panel's destinations for the life of the page. The
-// first one is the view, so Current Source and the Source states read it, and Clear keeps it.
-// page is the current Page's id (panelnav.js). The plan is panel-wide, so a Page change leaves the view and staged alone.
-import { presetKey, rightsAllow, fixedDestsOf } from './panelrules.js';
+// A panel's state model: view, stage, arm and Take. No DOM, no clock and no network (test/panelmodel.test.mjs). Every
+// function returns a new state. env is the router's answer: { levels, tally: Map(dst -> Map(level -> src)), protectedDsts,
+// presets, rights }. The plan is panel-wide, so a Page change leaves the view and staged alone.
+import { presetKey, presetName, rightsAllow, fixedDestsOf, envAt } from './panelrules.js';
 import { navTarget } from './panelnav.js';
+import { levelsOn } from './routerlevels.js';
+import { acrossRouters, placeOf } from './routerids.js';
 
 export const RESULT_MS = 1500;
 export const ERROR_MS = 4000;
@@ -33,7 +27,7 @@ export function createState(settings = {}) {
     view: fixedView(fixed), // { dst, levels }: levels is the destination cell's own set, null for all
     staged: [], // [{ dst, src, levels }] in the order staged
     busy: false,
-    results: {}, // dst -> { result, at }
+    results: {}, // dst -> { result, at, error }
     error: null,
     undone: null, // the Undo cell's last finished undo: { routes, failed, at }.
     undoId: null, // set while the plan is a staged undo: the id GET /panels/<id>/undo answered, which Take sends back
@@ -51,9 +45,16 @@ export function pressPage(st, cell, pages, wrap) {
 
 const inSet = (levels, set) => (set ? levels.filter((l) => set.includes(l)) : levels);
 
-// A take sends the levels the panel, the Source cell and the Destination cell all allow.
-function shared(st, env, srcLevels, dstLevels) {
-  return inSet(inSet(inSet(inSet(env.levels, env.rights?.levels), st.levels), srcLevels), dstLevels);
+// The panel's level subset on the router of env. An empty list means every level.
+const panelLevels = (st, env) => {
+  const l = levelsOn(st.levels, env.router);
+  return l?.length ? l : null;
+};
+
+// A take sends the levels the panel, the Source cell and the Destination cell all allow, on the router of dst.
+function shared(st, all, srcLevels, dstLevels, dst) {
+  const env = envAt(all, placeOf(dst));
+  return inSet(inSet(inSet(inSet(env.levels, levelsOn(env.rights?.levels, env.router)), panelLevels(st, env)), srcLevels), dstLevels);
 }
 
 const quiet = (env) => env.rights?.visibility === 'hidden';
@@ -65,9 +66,10 @@ function outsideRights(env, src, dst) {
 }
 
 // The one source on every routed level the panel and the cell send, or -1 when there is none or the levels differ.
-export function currentOfDestination(st, env, cell) {
+export function currentOfDestination(st, all, cell) {
+  const env = envAt(all, placeOf(cell.n));
   const row = env.tally.get(cell.n);
-  const srcs = inSet(inSet(env.levels, st.levels), cell.levels)
+  const srcs = inSet(inSet(env.levels, panelLevels(st, env)), cell.levels)
     .map((l) => row?.get(l) ?? -1)
     .filter((s) => s >= 0);
   return srcs.length && srcs.every((s) => s === srcs[0]) ? srcs[0] : -1;
@@ -92,6 +94,7 @@ const overUndo = (st, press) => {
 
 // The view and the staged routes have no clock: they stay until a press, a take or Clear ends them.
 export function pressDestination(st, cell) {
+  st = dropFailed(st, cell.n);
   const own = st.staged.some((x) => x.dst === cell.n);
   if (st.view?.dst === cell.n && own && st.undoId !== null) return dropUndo(st);
   if (st.view?.dst === cell.n && own) return unstage(st, cell.n);
@@ -104,9 +107,10 @@ function pressSourceFixed(st, cell, env, now) {
   const routes = [];
   for (const dst of st.fixed) {
     if (env.protectedDsts.has(dst)) return fail(st, { code: 'protected', dst }, now);
+    if (acrossRouters(cell.n, dst) && !env.ties) return fail(st, { code: 'across-routers', src: cell.n, dst }, now);
     const denied = outsideRights(env, cell.n, dst);
     if (denied) return fail(st, denied, now);
-    const levels = shared(st, env, cell.levels, null);
+    const levels = shared(st, env, cell.levels, null, dst);
     if (!levels.length) return fail(st, { code: 'no-common-levels', src: cell.n, dst }, now);
     const route = { dst, src: cell.n, levels };
     if (!routed(env, route)) routes.push(route);
@@ -121,9 +125,10 @@ function pressSourceOne(st, cell, env, now) {
   if (!st.view) return fail(st, { code: 'no-destination' }, now);
   const dst = st.view.dst;
   if (env.protectedDsts.has(dst)) return fail(st, { code: 'protected', dst }, now);
+  if (acrossRouters(cell.n, dst) && !env.ties) return fail(st, { code: 'across-routers', src: cell.n, dst }, now);
   const denied = outsideRights(env, cell.n, dst);
   if (denied) return fail(st, denied, now);
-  const levels = shared(st, env, cell.levels, st.view.levels);
+  const levels = shared(st, env, cell.levels, st.view.levels, dst);
   if (!levels.length) return fail(st, { code: 'no-common-levels', src: cell.n, dst }, now);
   // Instant mode sends the take on the press, so only a failed route can still be staged: a new press replaces it.
   const others = st.multi && st.mode === 'take' ? st.staged.filter((x) => x.dst !== dst) : [];
@@ -139,22 +144,27 @@ const presetItems = (st, items) =>
 export const pressPreset = (st, cell, env, now) => overUndo(st, (s) => pressPresetOne(s, cell, env, now));
 
 function pressPresetOne(st, cell, env, now) {
-  const all = env.presets?.get(presetKey(cell.scope, cell.name));
-  if (!all?.length) return fail(st, { code: 'no-preset', name: cell.name }, now);
-  if (!rightsAllow(env.rights, 'presets', cell.name)) return fail(st, { code: 'outside-rights', what: 'preset', name: cell.name, quiet: quiet(env) }, now);
+  const name = presetName(env, cell);
+  const all = env.presets?.get(presetKey(cell.scope, name));
+  if (!all?.length) return fail(st, { code: 'no-preset', name }, now);
+  if (!rightsAllow(env.rights, 'presets', env.presetIds?.get(presetKey(cell.scope, name))))
+    return fail(st, { code: 'outside-rights', what: 'preset', name, quiet: quiet(env) }, now);
   const items = presetItems(st, all);
-  if (!items.length) return fail(st, { code: 'preset-no-fixed', name: cell.name }, now);
+  if (!items.length) return fail(st, { code: 'preset-no-fixed', name }, now);
   const dsts = new Set(items.flatMap((it) => it.dsts));
-  if (!st.fixed && !st.multi && dsts.size > 1) return fail(st, { code: 'preset-multi', name: cell.name }, now);
+  if (!st.fixed && !st.multi && dsts.size > 1) return fail(st, { code: 'preset-multi', name }, now);
   const routes = [];
   for (const it of items) {
     for (const dst of it.dsts) {
       if (env.protectedDsts.has(dst)) return fail(st, { code: 'protected', dst }, now);
       const denied = outsideRights(env, it.src, dst);
       if (denied) return fail(st, denied, now);
-      const levels = shared(st, env, inSet(env.levels, it.levels?.length ? it.levels : null), cell.levels);
+      if (acrossRouters(it.src, dst) && !env.ties) return fail(st, { code: 'across-routers', src: it.src, dst }, now);
+      const levels = shared(st, env, inSet(envAt(env, placeOf(dst)).levels, it.levels?.length ? it.levels : null), cell.levels, dst);
       if (!levels.length) return fail(st, { code: 'no-common-levels', src: it.src, dst }, now);
-      routes.push({ dst, src: it.src, levels });
+      // A route across routers keeps the preset's tie lines: the panel sends them under its Reserved rule
+      // (paneltierules.js storedClash).
+      routes.push({ dst, src: it.src, levels, ...(it.ties?.length && acrossRouters(it.src, dst) ? { ties: it.ties } : {}) });
     }
   }
   const last = new Map(routes.map((x) => [x.dst, x]));
@@ -167,7 +177,16 @@ function pressPresetOne(st, cell, env, now) {
 
 export const unstage = (st, dst) => ({ ...st, staged: st.staged.filter((x) => x.dst !== dst) });
 
-export const clear = (st) => ({ ...st, view: fixedView(st.fixed || []), staged: [], undoId: null, error: null, undone: null, guardAt: 0, holdAt: 0 });
+export const clear = (st) => ({
+  ...dropFailed(st),
+  view: fixedView(st.fixed || []),
+  staged: [],
+  undoId: null,
+  error: null,
+  undone: null,
+  guardAt: 0,
+  holdAt: 0,
+});
 
 const valid = (st, env, x) => !env.protectedDsts.has(x.dst) && x.levels.length > 0;
 
@@ -179,7 +198,7 @@ export const plan = (st) => st.staged.map((x) => ({ src: x.src, dst: x.dst, leve
 
 // The routes to send and the busy state, or null when a press must do nothing. undoId set means the plan is a staged
 // undo, sent as POST /panels/<id>/undo so the server marks the take undone.
-const start = (st) => ({ routes: plan(st), undoId: st.undoId, state: { ...st, busy: true, error: null, undone: null } });
+const start = (st) => ({ routes: plan(st), undoId: st.undoId, state: { ...dropFailed(st), busy: true, error: null, undone: null } });
 
 export function startTake(st, env) {
   return armed(st, env) ? start(st) : null;
@@ -215,9 +234,15 @@ export const guardWaiting = (st, now) => st.guard === 'double' && st.guardAt > 0
 // refusal arrives as failed.
 const resultsOf = (st, reply, now) => {
   const results = { ...st.results };
-  for (const r of reply.results || []) results[r.dst] = { result: r.result, at: now };
+  for (const r of reply.results || []) results[r.dst] = { result: r.result, at: now, error: r.error || '' };
   return results;
 };
+
+// A failed Result has no clock: it stays until the next press on its destination (dst) or on Take (dst undefined).
+export function dropFailed(st, dst) {
+  const keep = Object.entries(st.results).filter(([d, r]) => r.result !== 'failed' || (dst !== undefined && Number(d) !== dst));
+  return keep.length === Object.keys(st.results).length ? st : { ...st, results: Object.fromEntries(keep) };
+}
 
 // Connected and Already routes leave the plan; a Failed one stays staged.
 export function finishTake(st, reply, now) {
@@ -275,7 +300,7 @@ export function sourceState(st, n, env) {
 
 // pending while the plan holds every route of the preset, so the cell says it is what is staged.
 export function presetState(st, cell, env) {
-  const all = env.presets?.get(presetKey(cell.scope, cell.name));
+  const all = env.presets?.get(presetKey(cell.scope, presetName(env, cell)));
   const items = all?.length ? presetItems(st, all) : [];
   if (!items.length) return 'idle';
   return items.every((it) => it.dsts.every((d) => st.staged.some((x) => x.dst === d && x.src === it.src))) ? 'pending' : 'idle';
@@ -288,15 +313,23 @@ export function destinationState(st, n) {
 
 export function resultOf(st, dst, now) {
   const r = st.results[dst];
-  return r && now - r.at <= RESULT_MS ? r.result : null;
+  return r && (r.result === 'failed' || now - r.at <= RESULT_MS) ? r.result : null;
 }
 
 const RESULT_WORD = { connected: 'Connected', already: 'Already', failed: 'Failed' };
 
 // What a destination shows after a take: the icon's result and word, and the text only when the panel turned it on.
+// A failure always has its text. It adds the first part of the server's reason, if any. The rest lists each level and
+// does not fit a cell.
 export function resultShown(st, dst, now) {
   const result = resultOf(st, dst, now);
-  return result ? { result, word: RESULT_WORD[result], text: st.resultText ? RESULT_WORD[result] : '' } : null;
+  if (!result) return null;
+  const word = RESULT_WORD[result];
+  if (result === 'failed') {
+    const why = st.results[dst].error.split(/[:;]/)[0].trim();
+    return { result, word, text: why ? `${word}: ${why}` : word };
+  }
+  return { result, word, text: st.resultText ? word : '' };
 }
 
 export const errorOf = (st, now) => (st.error && now - st.error.at <= ERROR_MS ? st.error : null);

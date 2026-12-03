@@ -10,8 +10,7 @@ import (
 	"github.com/sethdotfm/sode/internal/config"
 )
 
-// Paged reads: History, and the Communication Log (which ignores visibility: it shows raw
-// router messages, and the log scope is the gate).
+// The Communication Log ignores visibility: it shows raw router messages, and the log scope is the gate.
 
 func init() {
 	registerAPI(
@@ -23,13 +22,16 @@ func init() {
 
 const apiHistoryDefault, apiLogDefault = 50, 100
 
-// pageParams reads before (default -1, the newest page) and n (default def, at most limit).
+// before defaults to -1, the newest page.
 func pageParams(r *http.Request, def, limit int) (before int64, n int, err error) {
 	before, n = -1, def
 	q := r.URL.Query()
 	if s := q.Get("before"); s != "" {
 		if before, err = strconv.ParseInt(s, 10, 64); err != nil {
 			return 0, 0, err
+		}
+		if before < 0 {
+			before = -1 // any negative means the newest page
 		}
 	}
 	if s := q.Get("n"); s != "" {
@@ -48,28 +50,28 @@ func (a *App) apiHistory(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 		apiFail(w, http.StatusBadRequest, "bad_request", badPage)
 		return
 	}
-	if before > math.MaxInt32 {
-		before = -1 // past any History index; keeps int(before) safe on 32-bit builds
+	idx := -1 // past any History index: the newest page
+	if before >= 0 && before <= math.MaxInt32 {
+		idx = int(before) // bounded on both sides, so safe on 32-bit builds
 	}
-	page, err := a.hist.Page(int(before), n)
+	page, err := a.hist.Page(idx, n)
 	if err != nil {
 		log.Printf("api history: %v", err)
 	}
-	v := cl.view()
+	v := a.view(cl)
 	out := make([]Entry, 0, len(page))
 	for _, e := range page {
 		if e, ok := v.Entry(e); ok {
 			out = append(out, e)
 		}
 	}
-	apiJSON(w, map[string]any{"before": before, "entries": out, "more": morePages(page)})
+	apiJSON(w, map[string]any{"before": idx, "entries": out, "more": morePages(page)})
 }
 
-// apiLastGroup returns the newest take Group the caller can see, entries in take order
-// (oldest id first). Externals are not takes, so their groups do not count. A hidden caller
-// gets only the visible routes, and a Group with none is skipped for an older one.
+// Entries are in take order (oldest id first). Externals and Protects are not takes, so their groups do not count.
+// A Group with no route the caller can see is skipped for an older one.
 func (a *App) apiLastGroup(w http.ResponseWriter, _ *http.Request, cl *apiCtx) {
-	v := cl.view()
+	v := a.view(cl)
 	before := -1
 	for {
 		page, err := a.hist.Page(before, apiHistoryDefault)
@@ -79,7 +81,7 @@ func (a *App) apiLastGroup(w http.ResponseWriter, _ *http.Request, cl *apiCtx) {
 		var id string
 		var out []Entry
 		for _, e := range page { // newest first
-			if e.Ext || e.Group == "" || (id != "" && e.Group != id) {
+			if e.Ext || e.Protect != "" || e.Group == "" || (id != "" && e.Group != id) {
 				continue
 			}
 			if e, ok := v.Entry(e); ok {
@@ -110,6 +112,8 @@ func (a *App) apiLog(w http.ResponseWriter, r *http.Request, _ *apiCtx) {
 	if err != nil {
 		log.Printf("api log: %v", err)
 	}
+	// A key never acts as an Administrator, so it never gets Hidden values.
+	page = forReader(a.mergeSaves(page, before, more), false)
 	if page == nil {
 		page = []Sent{}
 	}

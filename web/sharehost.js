@@ -48,12 +48,8 @@ export function shareHostField(onChange) {
   return el(
     'div',
     'sode__field',
-    Object.assign(el('label', null, 'Address for other devices'), { htmlFor: 'share-host' }),
-    el(
-      'span',
-      'sode__hint',
-      'This page is open on localhost, which a phone cannot reach. Type the address it uses, with the port. It is kept in this browser.',
-    ),
+    Object.assign(el('label', null, 'Address of Sode for other devices'), { htmlFor: 'share-host' }),
+    el('span', 'sode__hint', 'The link and the QR code use this address. Empty uses the address of this page.'),
     input,
     note,
   );

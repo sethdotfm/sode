@@ -1,13 +1,14 @@
 package app
 
 import (
-	"cmp"
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
 	"log"
+	"net"
 	"net/http"
 	"net/netip"
 	"slices"
@@ -17,7 +18,6 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/sethdotfm/sode/internal/config"
-	"github.com/sethdotfm/sode/internal/swp08"
 )
 
 type client struct {
@@ -27,31 +27,48 @@ type client struct {
 	// secure: the upgrade request came through a trusted proxy marked HTTPS (ADR 0005).
 	secure bool
 
-	// pin: Advanced Settings PIN hash this connection unlocked, guarded by App.mu; a changed or
-	// removed PIN stops matching.
-	pin string
-
-	// sent: a /log page receiving sent-log entries. Guarded by App.mu.
+	// sent: a /log page that gets Communication Log rows. Guarded by App.mu.
 	sent bool
 
 	// api: set for a caller that is not a browser session; its Actor and Rights replace
 	// the lookup callerOf does for a browser.
 	api *apiCtx
 
-	u connUser // page type, unlocked user, session token (users.go)
+	hist histPace // History paging (App.history)
+	// forPage: the page connection that this in-process caller stands for (apiCtx.page). Who and the Rights are its own,
+	// and its entries carry no API actor.
+	forPage *client
+
+	u connUser // page type, signed-in user, session token (users.go)
+
+	try tryHold // the Address field's try of Settings > Routers (routertry.go)
+
+	// setupProved: this connection sent the setup code (setup.go). Under App.cfgMu.
+	setupProved bool
 }
 
 // wsReadLimit: see TestMessageSizes (largest are a Settings save and a presets save).
 const wsReadLimit = 64 << 10
 
+// A page sends one message per action. Past this a socket is closed, since each refusal writes a log row.
+const wsMsgsPerSec = 100
+
 func (a *App) Handler(static fs.FS) http.Handler {
 	mux := http.NewServeMux()
 	files := http.FileServerFS(static)
 	cached := &staticFiles{fsys: static}
+	notFound := notFoundPage(static)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		name := strings.TrimPrefix(r.URL.Path, "/")
 		if name == "" {
 			name = "index.html"
+		}
+		// A trailing slash makes the name invalid for fs, so look the path up without it.
+		if probe := strings.TrimSuffix(name, "/"); static != nil && r.URL.Path != "/" && fs.ValidPath(probe) {
+			if _, err := fs.Stat(static, probe); errors.Is(err, fs.ErrNotExist) {
+				notFound(w, r)
+				return
+			}
 		}
 		// FileServer keeps its redirects (/index.html to /) and folder answers.
 		if r.URL.Path == "/index.html" || !fs.ValidPath(name) || !cached.serve(w, r, name) {
@@ -62,7 +79,7 @@ func (a *App) Handler(static fs.FS) http.Handler {
 	page := func(name string) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			if !cached.serve(w, r, name) {
-				http.NotFound(w, r)
+				notFound(w, r)
 			}
 		}
 	}
@@ -76,25 +93,68 @@ func (a *App) Handler(static fs.FS) http.Handler {
 	panelPage := page("panel.html")
 	mux.HandleFunc("/panels/{id}", func(w http.ResponseWriter, r *http.Request) {
 		if id := r.PathValue("id"); !validPanelID(id) && !validPanelSlug(id) {
-			http.NotFound(w, r)
+			notFound(w, r)
 			return
 		}
 		panelPage(w, r)
 	})
+	worker := &shellWorker{fsys: static}
+	mux.HandleFunc("GET /sw.js", worker.serve)
 	mux.HandleFunc("/icon.png", serveIcon)
 	mux.HandleFunc("/manifest.webmanifest", a.serveManifest)
 	mux.HandleFunc("/ws", a.serveWS)
+	// healthz says only that Sode answers (the container health check). The links are in /api/health.
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
-		a.mu.Lock()
-		st := a.status
-		a.mu.Unlock()
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(st)
+		w.Write([]byte(`{"server":"up"}` + "\n"))
 	})
 	mux.HandleFunc("/api/health", a.serveHealth)
-	mux.HandleFunc("/api/yaml", a.serveYAML)
+	mux.HandleFunc("POST /api/log/download", a.serveLogDownload)
+	mux.HandleFunc("POST /api/export", a.serveExport)
+	mux.HandleFunc("POST /api/export/size", a.serveExportSize)
+	mux.HandleFunc("GET /api/export/items", a.serveExportItems)
+	mux.HandleFunc("POST /api/import", a.serveImportCheck)
+	mux.HandleFunc("POST /api/import/apply", a.serveImportApply)
+	mux.HandleFunc("POST /api/own/export", a.serveOwnExport)
+	mux.HandleFunc("POST /api/own/export/size", a.serveOwnExportSize)
+	mux.HandleFunc("GET /api/own/export/items", a.serveOwnExportItems)
+	mux.HandleFunc("POST /api/own/import", a.serveOwnImportCheck)
+	mux.HandleFunc("POST /api/own/import/apply", a.serveOwnImportApply)
+	mux.HandleFunc("POST /api/setup/restore", a.serveSetupRestore)
 	a.mountAPI(mux)
-	return a.httpsGate(secureHeaders(mux))
+	return a.hostGate(a.httpsGate(secureHeaders(mux)))
+}
+
+// notFoundPage answers a page path that does not exist with web/notfound.html, which links back to Sode. Its base
+// goes up one step for each segment of the path, so the link works behind a proxy path too. API paths and callers that
+// do not ask for HTML (scripts, curl) keep the plain reply.
+func notFoundPage(static fs.FS) http.HandlerFunc {
+	if static == nil {
+		return http.NotFound
+	}
+	body, err := fs.ReadFile(static, "notfound.html")
+	const base = `<base href="./">`
+	if err != nil || !bytes.Contains(body, []byte(base)) {
+		return http.NotFound
+	}
+	return func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/api/") || (r.Method != http.MethodGet && r.Method != http.MethodHead) ||
+			!strings.Contains(r.Header.Get("Accept"), "text/html") {
+			http.NotFound(w, r)
+			return
+		}
+		up := "./"
+		if n := strings.Count(r.URL.EscapedPath(), "/") - 1; n > 0 {
+			up = strings.Repeat("../", n)
+		}
+		h := w.Header()
+		h.Set("Content-Type", "text/html; charset=utf-8")
+		h.Set("Cache-Control", "no-cache")
+		w.WriteHeader(http.StatusNotFound)
+		if r.Method == http.MethodGet {
+			w.Write(bytes.Replace(body, []byte(base), []byte(`<base href="`+up+`">`), 1))
+		}
+	}
 }
 
 // csp: same-origin scripts only (no inline bodies or on*= handlers; a test keeps it so);
@@ -113,38 +173,7 @@ func secureHeaders(next http.Handler) http.Handler {
 	})
 }
 
-type healthMsg struct {
-	Server        string `json:"server"`
-	Router        string `json:"router"`
-	Addr          string `json:"targetAddress"`
-	Err           string `json:"err,omitempty"`
-	Version       string `json:"version"`
-	UptimeSeconds int64  `json:"uptimeSeconds"`
-	Browsers      int    `json:"browsers"`
-}
-
-func (a *App) serveHealth(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet && r.Method != http.MethodHead {
-		w.Header().Set("Allow", "GET, HEAD")
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-	a.mu.Lock()
-	st := a.status
-	browsers := len(a.clients)
-	a.mu.Unlock()
-	code := http.StatusOK
-	if st.Router != string(swp08.StateUp) {
-		code = http.StatusServiceUnavailable
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(code)
-	json.NewEncoder(w).Encode(healthMsg{"up", st.Router, st.Addr, st.Err, VersionLabel(), int64(time.Since(a.started).Seconds()), browsers})
-}
-
-// clientIP: a hop that is not an address ends the search at the peer rather than trusting
-// what lies beyond.
+// clientIP: a hop that is not an address ends the search at the peer. Sode does not trust what lies beyond it.
 func clientIP(r *http.Request, trusted []netip.Prefix) string {
 	host, ok := trustedPeer(r, trusted)
 	if !ok {
@@ -179,16 +208,51 @@ var wsHeartbeat = 5 * time.Second
 
 var pingMsg = []byte(`{"t":"ping"}`)
 
+// A socket costs memory and a hello before any sign-in. The caps are generous: a studio behind one proxy
+// that is not in trustedProxies shows as one address.
+const (
+	wsPerAddrMax = 256
+	wsTotalMax   = 4096
+)
+
+// wsAdmit counts a new socket from ip, or answers false at a cap. wsLeave gives the place back.
+func (a *App) wsAdmit(ip string) bool {
+	a.wsMu.Lock()
+	defer a.wsMu.Unlock()
+	if a.wsOpen[ip] >= a.wsPerAddr || a.wsTotal >= a.wsMax {
+		return false
+	}
+	a.wsOpen[ip]++
+	a.wsTotal++
+	return true
+}
+
+func (a *App) wsLeave(ip string) {
+	a.wsMu.Lock()
+	defer a.wsMu.Unlock()
+	if a.wsOpen[ip]--; a.wsOpen[ip] <= 0 {
+		delete(a.wsOpen, ip)
+	}
+	a.wsTotal--
+}
+
 func (a *App) serveWS(w http.ResponseWriter, r *http.Request) {
+	ip := clientIP(r, a.r().proxies)
+	if !a.wsAdmit(ip) {
+		a.wsFullWarn.Do(func() { log.Printf("ws %s: too many open sockets; refused (one note only)", ip) })
+		w.Header().Set("Retry-After", "10")
+		http.Error(w, "too many open connections; try again later", http.StatusServiceUnavailable)
+		return
+	}
+	defer a.wsLeave(ip)
 	conn, err := websocket.Accept(w, r, nil)
 	if err != nil {
 		return
 	}
 	defer conn.CloseNow()
-	budget := newReadBudget(conn.SetReadLimit)
-	cc := &connCtx{budget: budget}
+	conn.SetReadLimit(wsReadLimit)
 
-	c := &client{ip: clientIP(r, a.r().proxies), secure: secureRequest(r, a.r().proxies), send: make(chan []byte, 256)}
+	c := &client{ip: ip, secure: secureRequest(r, a.r().proxies), send: make(chan []byte, 256)}
 	if r.Header.Get("X-Forwarded-For") != "" && len(a.r().proxies) == 0 {
 		a.xffWarn.Do(func() {
 			log.Printf("ws: behind a proxy but trustedProxies is empty; set it to the proxy's address so history shows real client IPs")
@@ -214,7 +278,13 @@ func (a *App) serveWS(w http.ResponseWriter, r *http.Request) {
 			delete(a.clients, c)
 			close(c.send)
 		}
+		if c.u.step != nil {
+			a.stepOutRowMu(c, "closed")
+		}
+		a.cardsSyncMu() // a page close cancels its request
 		a.mu.Unlock()
+		a.setupLeft(c)
+		c.try.stop()
 		log.Printf("ws %s: disconnected", c.ip)
 		e := event(kindBrowser, "disconnect", c.ip, "disconnected")
 		e.Note = "connected " + time.Since(connected).Round(time.Second).String()
@@ -266,11 +336,19 @@ func (a *App) serveWS(w http.ResponseWriter, r *http.Request) {
 		}
 	}()
 
+	var win time.Time
+	n := 0
 	for {
 		_, data, err := conn.Read(ctx)
-		budget.Reset()
 		if err != nil {
 			gone = err
+			return
+		}
+		if now := time.Now(); now.Sub(win) >= time.Second {
+			win, n = now, 0
+		}
+		if n++; n > wsMsgsPerSec {
+			conn.Close(websocket.StatusPolicyViolation, "too many messages")
 			return
 		}
 		var m inMsg
@@ -280,6 +358,13 @@ func (a *App) serveWS(w http.ResponseWriter, r *http.Request) {
 		rl, known := policy[m.T]
 		if !known {
 			continue // closed: an unlisted type is never dispatched
+		}
+		// In line, like stepIn: the approver's PIN is checked before this message is admitted.
+		if m.Approval != nil {
+			if err := a.approve(c, rl, &m); err != nil {
+				a.refuse(c, m.T, rl.forMsg(&m), &m, err)
+				continue
+			}
 		}
 		rl = rl.forMsg(&m)
 		if err := a.admit(c, rl); err != nil {
@@ -294,7 +379,7 @@ func (a *App) serveWS(w http.ResponseWriter, r *http.Request) {
 			}
 			m.done = done
 		}
-		rl.handle(a, c, &m, cc)
+		rl.handle(a, c, &m)
 	}
 }
 
@@ -303,9 +388,10 @@ func (a *App) serveTake(c *client, m *inMsg) {
 		n := len(m.Items)
 		a.command(c, takeWhy(m.Items), "sent", fmt.Sprintf("%d %s", n, plural(n, "take", "takes")), nil)
 	}
-	if name := cleanPresetName(cmp.Or(m.Preset, m.Salvo)); name != "" {
+	name, id := cleanPresetName(m.Preset), cleanPresetName(m.PresetID)
+	if name != "" || id != "" {
 		for i := range m.Items {
-			m.Items[i].Preset = name
+			m.Items[i].Preset, m.Items[i].PresetID = name, id
 		}
 	}
 	go func() {
@@ -320,10 +406,10 @@ func (a *App) serveConfig(c *client, m *inMsg) {
 		return
 	}
 	// Who saved, not what (settings hold the PIN hash).
-	go func(cfg json.RawMessage, pin string, clearPin bool) {
+	go func(cfg json.RawMessage) {
 		defer m.finish()
-		a.replyOp(c, "config", -1, 0, "", a.saveSettings(c, cfg, pin, clearPin))
-	}(m.Config, m.Pin, m.ClearPin)
+		a.replyOp(c, "config", -1, 0, "", a.saveSettings(c, cfg))
+	}(m.Config)
 }
 
 func present(r json.RawMessage) bool { return r != nil && string(r) != "null" }
@@ -332,7 +418,7 @@ func outcome(err error) string {
 	switch {
 	case err == nil:
 		return "ok"
-	case errors.Is(err, errLocked), errors.Is(err, errPageLocked):
+	case errors.Is(err, errPageLocked):
 		return "locked"
 	}
 	return "error"
@@ -340,44 +426,65 @@ func outcome(err error) string {
 
 // inMsg: every type read here must be in policy.go.
 type inMsg struct {
-	T          string             `json:"t"`
-	done       func()             // ends the shutdown count for a write (rule.write); see finish
-	Before     int                `json:"before"`
-	N          int                `json:"n"`    // history page size; 0 = the default
-	From       int64              `json:"from"` // uptime range, unix ms
-	To         int64              `json:"to"`
-	Slot       int64              `json:"slot"`   // ...and its slot length, ms
-	Config     json.RawMessage    `json:"config"` // decoded in saveSettings, over the live config
-	Pin        string             `json:"pin"`
-	User       string             `json:"user"` // userUnlock: the username (Username and PIN mode)
-	ClearPin   bool               `json:"clearPin"`
-	ID         int                `json:"id"` // echoed by unlock and save replies
-	Items      []routeReq         `json:"items"`
-	Preset     string             `json:"preset"` // take: the preset that was fired, if any
-	Salvo      string             `json:"salvo"`  // the same, from a page loaded before presets were renamed
-	Sets       []config.FilterSet `json:"sets"`
-	Prefs      map[string]string  `json:"prefs"`
-	FilterSets []config.FilterSet `json:"filterSets"`
-	Presets    []config.Preset    `json:"presets"`
-	PinOrder   []string           `json:"pinOrder"`
-	Page       string             `json:"page"`  // hi: main | log
-	Token      string             `json:"token"` // hi: session token of a persistent user or a tab login
-	Tab        bool               `json:"tab"`   // userUnlock: no lock on, wants a tab session token
-	Name       string             `json:"name"`  // userSignOutAll, profileSave, profileGet
-	Old        string             `json:"old"`
-	New        string             `json:"new"`
-	UsersReq   *usersReq          `json:"usersReq"`
-	Pins       bool               `json:"pins"`    // configExport: include the PIN hashes
-	YAML       string             `json:"yaml"`    // configImport: the file
-	Size       int                `json:"size"`    // configImportBegin: the file's size in bytes
-	KeyName    string             `json:"keyName"` // keyCreate, keyCreateFor
-	KeyID      string             `json:"keyId"`   // keyRevoke, keyRevokeAny
-	Expires    int64              `json:"expires"` // key expiry, unix ms; 0 = never
-	Owner      *keyOwner          `json:"owner"`   // keyCreateFor, keyRevokeAll
-	APISet     *apiSettingsReq    `json:"apiSettings"`
-	Panel      string             `json:"panel"`    // panelAlarm: the panel id
-	Action     string             `json:"action"`   // panelAlarm: clear | stop
-	Instance   string             `json:"instance"` // panelAlarm: the watched device, empty for a whole panel
+	T      string               `json:"t"`
+	done   func()               // ends the shutdown count for a write (rule.write); see finish
+	Before int                  `json:"before"`
+	N      int                  `json:"n"`    // history page size; 0 = the default
+	From   int64                `json:"from"` // uptime range, unix ms
+	To     int64                `json:"to"`
+	Slot   int64                `json:"slot"`   // ...and its slot length, ms
+	Config json.RawMessage      `json:"config"` // decoded in saveSettings, over the live config
+	Fields map[string]fieldEdit `json:"fields"` // settingsSave, settingsReview: changed fields only
+	// AccessPreset: settingsSave, the Access preset staged into it, for the Settings saves row.
+	AccessPreset string             `json:"accessPreset"`
+	Pin          string             `json:"pin"`
+	User         string             `json:"user"` // userSignIn: the user's name (name and PIN mode)
+	ID           int                `json:"id"`   // echoed by save replies
+	Items        []routeReq         `json:"items"`
+	Routes       json.RawMessage    `json:"routes"`   // tieTake: the routes of POST /takes
+	Entries      []int              `json:"entries"`  // tieUndo: the History ids whose Undo the page checks
+	Preset       string             `json:"preset"`   // take: the preset that was fired, if any
+	PresetID     string             `json:"presetId"` // ...and its hidden id
+	Sets         []config.FilterSet `json:"sets"`
+	Prefs        map[string]string  `json:"prefs"`
+	FilterSets   []config.FilterSet `json:"filterSets"`
+	Presets      []config.Preset    `json:"presets"`
+	Bookmarks    []config.Bookmark  `json:"bookmarks"`    // bookmarks (Everyone), profileSave (Me)
+	TieLines     []config.TieLine   `json:"tieLines"`     // tieLines: the whole list
+	PalettePicks []string           `json:"palettePicks"` // profileSave: the Palette's last picks
+	PalettePins  []string           `json:"palettePins"`  // profileSave: the Palette pins in Me
+	Page         string             `json:"page"`         // hi: main | log
+	Token        string             `json:"token"`        // hi: session token of a persistent user or a tab sign-in
+	Tab          bool               `json:"tab"`          // userSignIn: no lock on, wants a tab session token
+	Name         string             `json:"name"`         // userSignOutAll, profileSave, profileGet
+	Old          string             `json:"old"`
+	New          string             `json:"new"`
+	Remove       bool               `json:"remove"`   // userSetPin: remove my PIN
+	KeyName      string             `json:"keyName"`  // keyCreate, keyCreateFor
+	KeyID        string             `json:"keyId"`    // keyRevoke, keyRevokeAny
+	Expires      int64              `json:"expires"`  // key expiry, unix ms; 0 = never
+	Owner        *keyOwner          `json:"owner"`    // keyCreateFor, keyRevokeAll
+	Panel        string             `json:"panel"`    // panelAlarm: the panel id
+	Action       string             `json:"action"`   // panelAlarm: clear | stop
+	Instance     string             `json:"instance"` // panelAlarm: the watched device, empty for a whole panel
+	MyClient     *myClientReq       `json:"client"`   // myClientSave
+	Approval     *approvalReq       `json:"approval"` // an Approval in person for this one message
+	approver     *config.User       // approve sets it after it checks the Approval's PIN
+	Router       string             `json:"router"`  // setupRouter: the address typed; routerUses and uptime: the router UID
+	Routers      []string           `json:"routers"` // protectClearAll: the router UIDs to act on; none is every router
+	Setup        *setupReq          `json:"setup"`   // setupFinish
+	TakeOver     bool               `json:"take"`    // setupClaim: Take control from the browser that runs setup
+	SetupCode    string             `json:"code"`    // setupClaim: the setup code, when Sode has one (setup.go)
+	For          *inMsg             `json:"for"`     // approvalAsk: the action to approve
+	Request      string             `json:"request"` // approvalAnswer
+	Approve      bool               `json:"approve"` // approvalAnswer: false denies
+	On           bool               `json:"on"`      // approvalCards
+	asRole       string             // Request approval: the requester's Role when sent (approvalrequest.go)
+	Inbox        *inboxReq          `json:"inbox"`   // the inbox messages (inboxsend.go)
+	Swap         *swapReq           `json:"swap"`    // swapList, swapMine (swap.go)
+	Mine         bool               `json:"mine"`    // brokenCount: only the user's own items
+	Protect      *protectReq        `json:"protect"` // protectSet, protectClear
+	Try          *routerTryReq      `json:"try"`     // routerTry (routertry.go)
 }
 
 func plural(n int, one, many string) string {
@@ -387,8 +494,9 @@ func plural(n int, one, many string) string {
 	return many
 }
 
-// A range with no end runs to now; no start, a week back.
-func (a *App) uptimeReply(id int, from, to, slot int64) uptimeMsg {
+// A range with no end runs to now; no start, a week back. router is the router UID; blank is the first router. A UID
+// with no router gets a range with nothing recorded, and the reply echoes it.
+func (a *App) uptimeReply(id int, router string, from, to, slot int64) uptimeMsg {
 	now := time.Now().UnixMilli()
 	if to <= 0 || to > now {
 		to = now
@@ -400,8 +508,13 @@ func (a *App) uptimeReply(id int, from, to, slot int64) uptimeMsg {
 	if oldest := time.UnixMilli(now).Add(-uptimeKeep).UnixMilli(); from < oldest {
 		from = oldest
 	}
-	r := a.up.Range(from, to, slot)
-	m := uptimeMsg{T: "uptimeResult", ID: id, From: from, To: to, Slot: max(slot, 60_000), Now: now, Start: r.Start, Trans: r.Trans, Counts: r.Counts}
+	var r UptimeRange
+	u, ok := a.unit(router)
+	if ok {
+		r = u.up.Range(from, to, slot)
+		router = u.uid()
+	}
+	m := uptimeMsg{T: "uptimeResult", ID: id, Router: router, From: from, To: to, Slot: max(slot, 60_000), Now: now, Start: r.Start, Trans: r.Trans, Counts: r.Counts}
 	if m.Trans == nil {
 		m.Trans = []UptimeTrans{}
 	}
@@ -411,7 +524,17 @@ func (a *App) uptimeReply(id int, from, to, slot int64) uptimeMsg {
 	return m
 }
 
-func locked(err error) *bool {
-	l := errors.Is(err, errLocked)
-	return &l
+// KeepAliveListener probes an idle connection after 2 s, every 1 s, and drops it after 3 misses. So a
+// peer that vanished without a FIN (power cut, lost Wi-Fi) ends its stream in about 5 s. The kernel
+// default is 2 hours. A proxy in front only gets this on its own leg of the connection.
+func KeepAliveListener(ln net.Listener) net.Listener { return keepAliveLn{ln} }
+
+type keepAliveLn struct{ net.Listener }
+
+func (l keepAliveLn) Accept() (net.Conn, error) {
+	c, err := l.Listener.Accept()
+	if tc, ok := c.(*net.TCPConn); ok && err == nil {
+		_ = tc.SetKeepAliveConfig(net.KeepAliveConfig{Enable: true, Idle: 2 * time.Second, Interval: time.Second, Count: 3})
+	}
+	return c, err
 }

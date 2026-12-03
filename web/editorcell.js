@@ -1,6 +1,6 @@
 // The sidebar's Cell tab: the selected cells' settings, or on a Grid panel the selected rows' artwork. Fields are built
 // one time and updated in place, so typing a caption keeps the caret.
-import { el, S } from './core.js';
+import { el, routerData } from './core.js';
 import { field } from './formbits.js';
 import { single, setCells, selCells } from './gridmodel.js';
 import { kindLabel } from './editorrules.js';
@@ -32,13 +32,15 @@ export function createCellTab(ed, { picked }) {
   const form = el('div', 'sode-side__form');
   let at = '';
 
-  const kindLine = el('p', 'sode-side__kind');
+  const kindLine = el('h3', 'sode-side__h');
   kindLine.id = 'ed-cell-kind';
   const caption = el('input', 'pb-input');
   caption.id = 'ed-cell-caption';
   caption.maxLength = CAPTION_MAX;
   caption.autocomplete = 'off';
-  const captionField = field('ed-cell-caption', 'Text override', caption);
+  const captionField = field('ed-cell-caption', 'Text on the cell', caption);
+  const captionHint = el('span', 'sode__hint');
+  captionField.append(captionHint);
   const levelBoxes = createLevelBoxes({ ed, onPatch: (v) => patch({ levels: v }, null, LEVEL_KINDS) });
   const levelNote = el('span', 'sode__hint');
   const levelField = el('div', 'sode__field', el('span', 'sode__field-label', 'Levels'), levelBoxes.node, levelNote);
@@ -49,7 +51,6 @@ export function createCellTab(ed, { picked }) {
   size.max = '200';
   size.inputMode = 'numeric';
   size.placeholder = '100';
-  size.title = '50 to 200 percent of the panel font size.';
   const sizeNote = el('span', 'sode__hint');
   sizeNote.setAttribute('role', 'status');
   const sizeField = el(
@@ -138,13 +139,12 @@ export function createCellTab(ed, { picked }) {
     form.hidden = !on;
   }
 
-  // A Grid panel: the artwork of the selected rows.
   function updateRows() {
     const g = picked();
     for (const n of [...cellOnly, deflt.node]) n.hidden = true;
     showForm(!!g);
     if (!g) {
-      hint.textContent = 'Select sources or destinations in the lists to set their artwork.';
+      hint.textContent = 'Select a source or destination in a list to set its artwork.';
       return;
     }
     const off = ed.routerNames()?.numberOffset || 0;
@@ -155,7 +155,6 @@ export function createCellTab(ed, { picked }) {
     const key = `rows ${g.rows.map((r) => r.n).join()}`;
     if (key !== at) artNote.textContent = '';
     at = key;
-    // As for cells: the controls edit what the rows set, and Hide text shows as drawn.
     const drawn = g.rows.map((r, i) => withDefault({ kind: what, n: r.n, ...items[i] }, ed.defaults()));
     art.update({
       value: same(items, 'art'),
@@ -173,10 +172,7 @@ export function createCellTab(ed, { picked }) {
     const several = cs.length > 1;
     showForm(!!c || several);
     if (!c && !several) {
-      hint.textContent =
-        cs.length === 1
-          ? 'Select the whole cell to change its settings.'
-          : 'Select a square to change its settings. An empty square gets its type from the menu beside it.';
+      hint.textContent = cs.length === 1 ? 'Select the whole cell to change its settings.' : 'Select a square.';
       return;
     }
     const first = cs[0];
@@ -189,14 +185,15 @@ export function createCellTab(ed, { picked }) {
     const kinds = new Set(cs.map((x) => x.kind));
     const oneKind = kinds.size === 1;
     kindLine.textContent = several
-      ? `${cs.length} ${oneKind ? `${kindLabel(first.kind)} ` : ''}cells selected. A change here sets them all.`
-      : `${kindLabel(c.kind)} at row ${c.r}, column ${c.c}`;
+      ? `${cs.length} ${oneKind ? `${kindLabel(first.kind)} ` : ''}cells selected`
+      : `${kindLabel(c.kind)}, row ${c.r}, column ${c.c}`;
     captionField.hidden = sizeRow.hidden = false;
+    captionHint.textContent = cs.every((x) => x.kind === 'source' || x.kind === 'destination') ? 'Empty shows the router name.' : '';
     caption.placeholder = several && same(cs, 'caption') === '' && cs.some((x) => x.caption) ? 'Several values' : '';
     put(caption, same(cs, 'caption'), fresh);
     put(size, String(same(cs, 'fontSize') || 100), fresh); // shown, so the arrows step from the default
     const levelCells = cs.filter((x) => LEVEL_KINDS.includes(x.kind));
-    levelField.hidden = !levelCells.length || !S.levels.length;
+    levelField.hidden = !levelCells.length || !routerData('').levels.length;
     const mixed = new Set(levelCells.map((x) => JSON.stringify(x.levels ?? null))).size > 1;
     levelNote.textContent = mixed ? 'The cells have different levels. A change sets these on all of them.' : '';
     levelBoxes.draw(levelCells[0]?.levels);
@@ -208,7 +205,7 @@ export function createCellTab(ed, { picked }) {
     }
     at = key;
     for (const i of [caption, size]) i.disabled = ed.readOnly();
-    // The controls edit what the cells set; Hide text shows as drawn, so a default that hides the text reads as hidden.
+    // Hide text shows as drawn, so a default that hides the text reads as hidden.
     const drawn = cs.map((x) => withDefault(x, ed.defaults()));
     art.update({
       value: same(cs, 'art'),

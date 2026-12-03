@@ -39,7 +39,7 @@ export function parseLevelsAs(text, mode, max) {
   return out.size ? [...out].sort((x, y) => x - y) : null;
 }
 
-// These take levels ({ui} from the hello, {level} from /api/v1) and the Level numbering as arguments.
+// These get levels ({ui} from the hello, {level} from /api/v1) and the Level numbering as arguments.
 // A page with no socket can use them.
 const uiOf = (l) => l.ui ?? l.level;
 
@@ -55,10 +55,17 @@ export function levelLabelOf(levels, numbering, ui, mode) {
   return String(ui);
 }
 
-// none: picker cleared to no levels, so blank means none. Blank otherwise means the default levels, typed in 1 numbering.
+// The most levels a router can have (config levels 1-256).
+const MAX_LEVELS = 256;
+
+// none: picker cleared to no levels, so blank means none. Blank otherwise means the default levels, typed in 1 numbering;
+// blank default levels are every level.
+// The levels are those of one router. A router with one level cannot break away: any typed levels mean its one level,
+// the whole signal (docs/tielines-design.md, Levels).
 export function parseLevelsIn(text, { levels, numbering, defaultLevels }, none = false) {
   if (none && !text.trim()) return null;
-  if (!text.trim()) return parseLevelsAs(defaultLevels, '1', levels.length);
+  if (levels.length === 1) return parseLevelsAs(text.trim() ? text : '1', numbering, MAX_LEVELS) && [1];
+  if (!text.trim()) return defaultLevels?.trim() ? parseLevelsAs(defaultLevels, '1', levels.length) : levels.map(uiOf);
   return parseLevelsAs(text, numbering, levels.length);
 }
 
@@ -79,8 +86,18 @@ function levelRuns(list) {
   }
   return out;
 }
+// V never starts a range: V and then 1 to 3 is "V, 1–3", since "V–3" reads as "V minus 3" (LP-21). Keep in step with
+// Router.LevelsText in internal/config/config.go.
 const runsText = (list, levels, numbering, dash, sep, mode) =>
   levelRuns(list)
+    .flatMap(([a, b]) =>
+      a < b && levelLabelOf(levels, numbering, a, mode) === 'V'
+        ? [
+            [a, a],
+            [a + 1, b],
+          ]
+        : [[a, b]],
+    )
     .map(([a, b]) => {
       const la = levelLabelOf(levels, numbering, a, mode);
       return a === b ? la : `${la}${dash}${levelLabelOf(levels, numbering, b, mode)}`;
@@ -88,6 +105,9 @@ const runsText = (list, levels, numbering, dash, sep, mode) =>
     .join(sep);
 export const levelTextOf = (list, levels, numbering) => runsText(list, levels, numbering, '–', ', ');
 export const levelInputOf = (list, levels, numbering, mode) => runsText(list, levels, numbering, '-', ',', mode);
+// A list of levels as the file and the Settings saves record write it, in numbering mode: "V, 1-2, 4". The Save review
+// and the Default levels box show it.
+export const levelsTextAs = (list, mode) => runsText(list, [], mode, '-', ', ', mode);
 
 // A configured #rrggbb is one color for both themes: its number gets black or white by WCAG luminance.
 function inkFor(hex) {
@@ -104,3 +124,15 @@ export function levelStyle(l) {
   if (l.color) return { color: l.color, ink: inkFor(l.color) };
   return { color: `var(--pb-signal-${l.swatch})`, ink: null };
 }
+
+// The router of a route's typed levels. That is the router of its first destination, else the router that the
+// destination text names with its prefix, else the router of its source. routerOf gives an item's router ('' for the
+// first router); routerOfText the router a text names ('' for none).
+export function levelRouterOf({ dsts = [], dstText = '', src = null }, routerOf, routerOfText = () => '') {
+  if (dsts.length) return routerOf(dsts[0]);
+  return routerOfText(dstText) || (src && routerOf(src)) || '';
+}
+
+// The desktop main page shows its Levels box only when some router has more than one level. counts: each router's
+// levels setting. With no counts yet (before the hello), the box shows, as it did before this rule.
+export const levelsBoxShown = (counts) => !counts.length || counts.some((n) => n > 1);

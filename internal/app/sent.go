@@ -5,7 +5,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"slices"
 	"time"
+
+	"github.com/sethdotfm/sode/internal/config"
 
 	"github.com/sethdotfm/sode/internal/swp08"
 )
@@ -35,7 +38,12 @@ func (a *App) logEvent(e Sent) {
 }
 
 func (a *App) command(c *client, why, result, note string, err error) {
-	e := event(kindCommand, why, c.who(), result)
+	a.commandBy(c.who(), why, result, note, err)
+}
+
+// commandBy: a command row by a name read before the command changed who c is.
+func (a *App) commandBy(by, why, result, note string, err error) {
+	e := event(kindCommand, why, by, result)
 	e.Note = note
 	if err != nil {
 		e.Err = err.Error()
@@ -48,7 +56,18 @@ func (a *App) command(c *client, why, result, note string, err error) {
 func (a *App) logSent(ctx context.Context) {
 	failing := false // logged once per run of failed writes
 	write := func(e Sent) {
-		if err := a.sent.Append(&e); err != nil {
+		if e.Cmd >= 0 || e.Kind == kindLink {
+			rc := a.r().routerOf(e.Router)
+			e.Router, e.RouterTitle = rc.UID, rc.Title
+		}
+		var err error
+		if e.Kind == kindSettings {
+			e.Seq = a.sent.Next()
+			err = a.saves.Append(&e)
+		} else {
+			err = a.sent.Append(&e)
+		}
+		if err != nil {
 			// Not saved, so not shown live; its seq goes to the next entry. Counted with
 			// queue drops.
 			a.txLost.Add(1)
@@ -66,7 +85,10 @@ func (a *App) logSent(ctx context.Context) {
 	// Counted before the append so a failing disk does not lose the graph's data.
 	tx := func(ev swp08.TxEvent) {
 		e := a.describe(ev)
-		a.up.Note(e)
+		// A removed router's late message counts on no graph.
+		if u, ok := a.unit(ev.Why.Router); ok {
+			u.up.Note(e)
+		}
 		write(e)
 	}
 	for {
@@ -99,7 +121,7 @@ func (a *App) logSent(ctx context.Context) {
 func (a *App) describe(ev swp08.TxEvent) Sent {
 	r := a.r()
 	q := swp08.DescribeTx(ev.Msg)
-	e := Sent{Time: ev.At, Kind: q.Kind, Wire: q.Level, Dst: q.Dst, Src: q.Src,
+	e := Sent{Time: ev.At, Kind: q.Kind, Wire: q.Level, Dst: q.Dst, Src: q.Src, Router: ev.Why.Router,
 		By: ev.Why.By, Why: string(ev.Why.Reason), Tries: ev.Tries, Result: ev.Result, Err: ev.Err,
 		Hex: fmt.Sprintf("% X", ev.Msg), AckMs: float64(ev.Ack.Microseconds()) / 1000}
 	if len(ev.Msg) > 0 {
@@ -112,6 +134,8 @@ func (a *App) describe(ev swp08.TxEvent) Sent {
 		e.Note = fmt.Sprintf("salvo %d: clear", q.Group)
 	case q.Kind == "salvoGo":
 		e.Note = fmt.Sprintf("salvo %d: set", q.Group)
+	case q.Kind == "protectSet" || q.Kind == "protectClear":
+		e.Note = fmt.Sprintf("device %d", q.Device)
 	}
 	if ev.Why.Note != "" {
 		if e.Note != "" {
@@ -125,31 +149,43 @@ func (a *App) describe(ev swp08.TxEvent) Sent {
 		q.Level, q.Dst = -1, -1
 		e.Wire, e.Dst = -1, -1
 	}
-	if l, ok := r.byWire[q.Level]; ok && q.Level >= 0 {
+	if l, ok := r.levelsOf(ev.Why.Router).byWire[q.Level]; ok && q.Level >= 0 {
 		e.Level = l.UI
 	}
 	a.mu.Lock()
-	if q.Dst >= 0 {
-		e.DstName = a.router.dstNames[q.Dst]
-	}
-	if q.Src >= 0 {
-		e.SrcName = a.router.srcNames[q.Src]
+	if u, ok := a.unit(ev.Why.Router); ok {
+		if q.Dst >= 0 {
+			e.DstName = u.router.dstNames[q.Dst]
+		}
+		if q.Src >= 0 {
+			e.SrcName = u.router.srcNames[q.Src]
+		}
 	}
 	a.mu.Unlock()
 	return e
 }
 
-// Caller holds mu.
+// Caller holds mu. Settings saves rows go out in two forms, by the reader's Role.
 func (a *App) broadcastSent(es []Sent) {
-	b, err := json.Marshal(sentAddMsg{T: "sentAdd", Entries: es, Total: a.sent.Total(), Lost: a.txLost.Load()})
-	if err != nil {
-		log.Printf("marshal: %v", err)
-		return
-	}
+	hasSaves := slices.ContainsFunc(es, func(e Sent) bool { return e.Save != nil })
+	var forms [2][]byte // by admin: 1 for an Administrator reader
 	for c := range a.clients {
-		if c.sent {
-			a.deliver(c, b)
+		if !c.sent {
+			continue
 		}
+		admin := 0
+		if !hasSaves || a.roleMu(c) == config.RoleAdministrator {
+			admin = 1
+		}
+		if forms[admin] == nil {
+			b, err := json.Marshal(sentAddMsg{T: "logAdd", Entries: forReader(es, admin == 1), Total: a.sent.Total(), Lost: a.txLost.Load()})
+			if err != nil {
+				log.Printf("marshal: %v", err)
+				return
+			}
+			forms[admin] = b
+		}
+		a.deliver(c, forms[admin])
 	}
 }
 
@@ -162,5 +198,6 @@ func (a *App) sentHistory(c *client, before int64, n int) {
 	if err != nil {
 		log.Printf("sent log: %v", err)
 	}
-	a.reply(c, sentPageMsg{T: "sentPage", Before: before, Entries: page, More: more, Total: a.sent.Total(), Lost: a.txLost.Load()})
+	page = forReader(a.mergeSaves(page, before, more), a.role(c) == config.RoleAdministrator)
+	a.reply(c, sentPageMsg{T: "logPage", Before: before, Entries: page, More: more, Total: a.sent.Total(), Lost: a.txLost.Load()})
 }

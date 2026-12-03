@@ -1,5 +1,6 @@
 // What the panel editor's sidebar stores and says. Pure. Stored names are in docs/persisted-names.md.
 import { fixedDestsOf, FIXED_MAX } from './panelrules.js';
+import { CATEGORY_ICON } from './findrules.js';
 
 export { FIXED_MAX };
 
@@ -28,17 +29,29 @@ const DEFAULTS = {
 
 export function setSetting(settings, key, value) {
   const out = { ...settings };
-  // settings.levels is a UI level subset, where none chosen and every level both mean all.
-  const dflt = key === 'levels' ? !value || !value.length : value === DEFAULTS[key];
-  if (dflt) delete out[key];
-  else out[key] = key === 'levels' ? [...value].sort((a, b) => a - b) : value;
+  const v = key === 'levels' ? levelSubset(value) : value;
+  if (key === 'levels' ? !v : v === DEFAULTS[key]) delete out[key];
+  else out[key] = v;
   return out;
 }
 
+// settings.levels is a UI level subset by router UID (routerlevels.js), where none chosen and every level both mean
+// all. A plain list is the request form for the one router. Lists are sorted; empty ones go.
+function levelSubset(value) {
+  const sorted = (l) => (Array.isArray(l) && l.length ? [...l].sort((a, b) => a - b) : null);
+  if (!value || Array.isArray(value)) return sorted(value);
+  const out = {};
+  for (const [router, l] of Object.entries(value)) if (sorted(l)) out[router] = sorted(l);
+  return Object.keys(out).length ? out : null;
+}
+
 // Fixed destination (settings.fixedDests). The order is kept: the first one is what the Current Source cell reads.
+// Entries are references: a kept one as stored, a new one {n}, which the server fills in. Never a bare number.
 const withFixed = (settings, list) => {
   const out = { ...settings };
-  if (list.length) out.fixedDests = list;
+  const kept = Array.isArray(settings?.fixedDests) ? settings.fixedDests : [];
+  const ref = (n) => kept.find((x) => x && typeof x === 'object' && x.n === n) || { n };
+  if (list.length) out.fixedDests = list.map(ref);
   else delete out.fixedDests;
   return out;
 };
@@ -89,22 +102,8 @@ export const levelLocked = (all, stored, level) => {
   return now.length === 1 && now[0] === level;
 };
 
-// The cell kind icons first (keep in step with CATEGORY_ICON in findrules.js), then Result and action icons, then pictures.
-export const ART_ICONS = [
-  'arrow-right-from-line',
-  'arrow-right-to-line',
-  'bookmark',
-  'zap',
-  'eraser',
-  'undo-2',
-  'eye',
-  'panels-top-left',
-  'tablet-smartphone',
-  'file-type',
-  'info',
-  'file-symlink',
-  'chevron-right',
-  'chevron-left',
+// Cell kind icons first, then Result and action icons, then pictures.
+const MORE_ICONS = [
   'check',
   'equal',
   'x',
@@ -162,8 +161,11 @@ export const ART_ICONS = [
   'clock',
   'image',
 ];
+export const ART_ICONS = [...new Set([...Object.values(CATEGORY_ICON), ...MORE_ICONS])];
 
 const amount = (list) => (!Array.isArray(list) ? 'All' : list.length ? String(list.length) : 'None');
+// Rights levels by router UID count every router's list.
+const levelAmount = (l) => amount(l && typeof l === 'object' && !Array.isArray(l) ? Object.values(l).flat() : l);
 
 // The Rights table of a client: one [name, value] row per list, then Visibility. No Rights means everything.
 export function rightsRows(rights) {
@@ -171,7 +173,7 @@ export function rightsRows(rights) {
   return [
     ['Sources', amount(r.sources)],
     ['Destinations', amount(r.dsts)],
-    ['Levels', amount(r.levels)],
+    ['Levels', levelAmount(r.levels)],
     ['Presets', amount(r.presets)],
     ['Visibility', r.visibility === 'hidden' ? 'Hidden' : 'Read-only'],
   ];

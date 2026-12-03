@@ -1,0 +1,373 @@
+/* Setup shows the bar of Settings and /log with only the site name and the status: no user exists yet, so no links
+   and no Lock. */
+[data-sode-setup] .sode > :not(#setup, #home-bar),
+[data-sode-setup] .sode-home-bar > :not(.sode-panels__title, .sode-panels__spacer, .sode__conn),
+[data-sode-setup] .sode-lock__who {
+  display: none !important;
+}
+:root[data-sode-setup] .sode-home-bar > .sode-panels__title {
+  display: flex;
+}
+:root[data-sode-setup] .sode-home-bar {
+  padding-inline-start: 0;
+}
+[data-sode-setup] .sode {
+  max-width: none;
+  padding-inline: 0;
+}
+/* The steps and the dialog have the bar's edges. Keep the edge in step with .sode-home-bar in bar.css. .sode centres
+   its children, so the stretch keeps the dialog from shrinking to its title. */
+.sode-setup {
+  align-self: stretch;
+  --sode-head-edge: calc(max(0px, (100vw - var(--sode-page-bar) - var(--sode-head-max)) / 2) + var(--sode-head-x));
+  margin: 0 var(--sode-head-edge) 4rem;
+}
+.sode-setup .pb-modal {
+  position: static;
+  max-width: none;
+}
+.sode-setup .pb-modal__title {
+  font-size: var(--pb-text-lg);
+  margin: 0;
+}
+.sode-setup .pb-modal__body {
+  padding-top: var(--pb-space-5);
+}
+/* The Access step: a smaller gap above its table. */
+.sode-setup .pb-modal__body:has(> .sode-setup__sheet:first-child) {
+  padding-top: var(--pb-space-3);
+}
+
+.sode-setup__steps {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  list-style: none;
+  margin: 0 auto var(--pb-space-7);
+  padding: 0;
+  max-width: 32rem;
+}
+.sode-setup__steps li {
+  display: flex;
+  align-items: flex-start;
+  flex: 1;
+}
+.sode-setup__steps li:last-child {
+  flex: none;
+}
+/* Plain resets, not all: unset, which also takes away patchbay's focus ring. */
+.sode-setup__chip {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pb-space-2);
+  min-width: 5rem;
+  cursor: default;
+}
+.sode-setup__chip[data-go] {
+  cursor: pointer;
+}
+.sode-setup__chip[data-go]:hover .sode-setup__dot {
+  border-color: var(--pb-accent-hover);
+}
+.sode-setup__dot {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: var(--pb-border-w) solid var(--pb-edge);
+  color: var(--pb-text-muted);
+  font-family: var(--pb-font-num);
+  font-weight: var(--pb-weight-bold);
+  line-height: 1;
+}
+/* A done chip's check has the weight of the bold digits in the others. */
+.sode-setup__dot .pb-icon {
+  width: 1rem;
+  height: 1rem;
+}
+.sode-setup__steps .is-now .sode-setup__dot {
+  background: var(--pb-accent);
+  border-color: var(--pb-accent);
+  color: var(--pb-text-on-accent);
+}
+.sode-setup__steps .is-done .sode-setup__dot {
+  border-color: var(--pb-accent);
+  color: var(--pb-accent);
+}
+.sode-setup__label {
+  font-size: var(--pb-text-sm);
+  white-space: nowrap;
+  color: var(--pb-text-muted);
+}
+.sode-setup__steps .is-now .sode-setup__label {
+  color: var(--pb-text-strong);
+  font-weight: var(--pb-weight-bold);
+}
+.sode-setup__line {
+  flex: 1;
+  height: var(--pb-border-w);
+  margin-top: 1rem;
+  background: var(--pb-edge);
+}
+.sode-setup__line.is-done {
+  background: var(--pb-accent);
+}
+
+.sode-setup__lead {
+  color: var(--pb-text-muted);
+  margin: 0;
+}
+.sode-setup__section {
+  margin-top: var(--pb-space-9);
+  display: flex;
+  flex-direction: column;
+  gap: var(--pb-space-4);
+}
+.sode-setup__section:first-child {
+  margin-top: 0;
+}
+.sode-setup__hr {
+  margin: var(--pb-space-9) 0 0;
+}
+/* Fields keep a readable width on a wide dialog. */
+.sode-setup__section > .sode__field,
+.sode-setup__row {
+  max-width: 48rem;
+}
+/* Two fields side by side; an empty second cell keeps a lone field at half width. */
+.sode-setup__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--pb-space-6);
+  align-items: end;
+}
+/* Name, PIN and Repeat PIN: a third each. */
+.sode-setup__row--3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+.sode-setup__h {
+  font-size: var(--pb-text-md);
+  font-weight: var(--pb-weight-bold);
+  color: var(--pb-text-strong);
+  margin: 0;
+}
+/* A heading with a help button after it. */
+.sode-setup__head {
+  display: flex;
+  align-items: center;
+  gap: var(--pb-space-2);
+}
+.sode-setup__sub {
+  color: var(--pb-text-muted);
+  font-size: var(--pb-text-sm);
+  margin: calc(-1 * var(--pb-space-3)) 0 0;
+}
+.sode-setup__err {
+  align-self: center;
+  color: var(--pb-status-error);
+  font-size: var(--pb-text-sm);
+}
+/* Why Next is off before any mistake, and Saving… or Restoring…: not errors. */
+.sode-setup__err.is-hint,
+.sode-setup__err.is-busy {
+  color: var(--pb-text-muted);
+}
+/* The Settings width would wrap the caution in the wider wizard. */
+.sode-setup .sode__brand-caution {
+  max-width: none;
+}
+
+.sode-setup__swatches {
+  display: flex;
+  gap: var(--pb-space-3);
+  flex-wrap: wrap;
+}
+.sode-setup__swatch {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pb-space-1);
+  /* One width for every item, so a long name such as Custom keeps the boxes on one pitch. */
+  width: 3rem;
+  font-size: var(--pb-text-sm);
+  color: var(--pb-text-muted);
+  cursor: pointer;
+}
+/* A custom color can have a longer name than fits. */
+.sode-setup__swatch-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sode-setup__swatch-box {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: var(--pb-border-w) solid var(--pb-edge);
+  background: var(--brand-color, transparent);
+}
+/* The radio has no look of its own and fills the box, so patchbay's focus ring on it rings the box. */
+.sode-setup__swatch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.sode-setup__swatch:has(input:checked),
+.sode-setup__swatch.is-picked {
+  color: var(--pb-text);
+}
+.sode-setup__swatch:has(input:checked) .sode-setup__swatch-box,
+.sode-setup__swatch.is-picked .sode-setup__swatch-box {
+  outline: var(--pb-accent-bar-w) solid var(--pb-text-strong);
+  outline-offset: var(--pb-space-1);
+}
+/* The native picker fills the swatch and opens on click. */
+.sode-setup__swatch--own input {
+  appearance: auto;
+  padding: 0;
+}
+
+.sode-setup__sheet {
+  width: 100%;
+  max-width: 64rem;
+  border-collapse: separate;
+  border-spacing: 0;
+  /* Whole-pixel rows, so a label and its Yes or No round to one centre line in every row. */
+  line-height: 1.25rem;
+}
+.sode-setup__sheet th,
+.sode-setup__sheet td {
+  padding: var(--pb-space-1) var(--pb-space-4);
+  border-bottom: var(--pb-border-w) solid var(--pb-edge);
+  vertical-align: middle;
+}
+.sode-setup__sheet tbody th {
+  font-weight: normal;
+  text-align: left;
+}
+.sode-setup__sheet thead th {
+  vertical-align: middle;
+  text-align: left;
+  border-bottom-width: var(--pb-border-w);
+  cursor: pointer;
+  width: 22%;
+}
+.sode-setup__sheet thead th:first-child {
+  cursor: default;
+  width: auto;
+}
+.sode-setup__sheet thead .sode-setup__corner {
+  color: var(--pb-text-strong);
+  font-size: var(--pb-text-sm);
+  font-weight: var(--pb-weight-bold);
+}
+/* Left, under the heading's radio: th and td have one padding. */
+.sode-setup__sheet td {
+  text-align: left;
+  cursor: pointer;
+}
+/* Stripes help the eye along a row. patchbay 2.2.1 gives odd and even rows one color, so Sode draws them. Raised and
+   high are too near the modal's own surface in dark mode, so the stripe is the control surface. The picked column's
+   wash is on the cells, so it stays on top of the stripe. */
+.sode-setup__sheet tbody tr:nth-child(even) {
+  background: var(--pb-surface-control);
+}
+.sode-setup__sheet .is-picked {
+  background: var(--pb-accent-wash);
+}
+.sode-setup__sheet thead .is-picked {
+  box-shadow: inset 0 var(--pb-accent-bar-w) 0 var(--pb-accent);
+}
+.sode-setup__yes,
+.sode-setup__no {
+  display: flex;
+  align-items: center;
+  gap: var(--pb-space-2);
+}
+.sode-setup__no {
+  color: var(--pb-text-muted);
+}
+
+/* The Next steps column sits beside the text, not at the far edge. */
+.sode-setup__done {
+  display: grid;
+  grid-template-columns: minmax(0, 32rem) 13rem;
+  justify-content: start;
+  align-items: start;
+  gap: var(--pb-space-8);
+}
+@media (max-width: 40rem) {
+  .sode-setup__done {
+    grid-template-columns: 1fr;
+  }
+}
+.sode-setup__done p {
+  font-size: var(--pb-text-md);
+  line-height: 1.6;
+  margin-top: 0;
+}
+.sode-setup__next {
+  border-inline-start: var(--pb-border-w) solid var(--pb-edge);
+  padding-inline-start: var(--pb-space-6);
+  font-size: var(--pb-text-sm);
+}
+.sode-setup__next h3 {
+  font-size: var(--pb-text-xs);
+  text-transform: uppercase;
+  letter-spacing: var(--pb-tracking-label);
+  color: var(--pb-text-muted);
+  /* The paragraph's line box, so the heading's first line is level with the text's. */
+  line-height: calc(var(--pb-text-md) * 1.6);
+  margin: 0 0 var(--pb-space-3);
+}
+.sode-setup__next ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--pb-space-3);
+}
+/* Text color, not muted: muted links read as fine print or as turned off. */
+.sode-setup__next a {
+  color: var(--pb-text);
+}
+
+/* The wait page (setupwizard.js): another browser runs setup, or a phone. */
+.sode-setup__dialog[hidden] {
+  display: none;
+}
+.sode-setup__wait {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pb-space-4);
+}
+.sode-setup__wait p {
+  margin: 0;
+}
+/* The setup code form: the box and Continue on one row. */
+.sode-setup__code {
+  display: flex;
+  gap: var(--pb-space-2);
+}
+/* The modal is already the box. */
+.sode-setup__wait .sode__desktop-only {
+  border: 0;
+  padding: 0;
+}
