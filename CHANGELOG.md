@@ -48,7 +48,7 @@ The openGear bridge (issue #788) is not tested yet.
 - The Advanced Settings PIN is gone, with its PIN screen. Roles decide every change.
 - Lock after wrong PINs is gone. Wrong PINs never lock Sode until a restart.
 - API: a keyless POST must send `Content-Type: application/json`. Sode refuses a keyless call that another site could send.
-- API: a key for another user, a panel key, a setup link and an Export with PIN hashes ask for a PIN recheck. A client that makes them must send the PIN.
+- API: some requests with a session key (`sode_ses.`) now get 403 `recheck`. They are a new panel key, a setup link and an Export with PIN hashes. The user must type their PIN again on the page first. A key for another user asks the PIN too. API client keys are not affected.
 - API: a take whose routes put two sources on the upstream destination of one tie line gets 409 `conflict`, and Sode sends nothing.
 - Config: Sode refuses a stored PIN hash with fewer than 100,000 or more than 5,000,000 rounds, and the config does not load.
 - History ids no longer start again at 0 after Clear History, so an old id cannot act on a new entry.
