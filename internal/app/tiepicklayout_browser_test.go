@@ -40,6 +40,7 @@ func tiePickerPage(t *testing.T, protect bool) *tab {
 	b.open(srv.URL + "/")
 	b.waitFor("Source box", `!!document.getElementById('src')`)
 	if protect {
+		b.waitFor("the Settings button", `!!document.getElementById('settings-open')`)
 		b.eval(`document.getElementById('settings-open').click(); true`)
 		signInSettings(b)
 		b.eval(`document.getElementById('settings-exit').click(); true`)
