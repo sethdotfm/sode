@@ -102,6 +102,12 @@ type tieTake struct {
 	again func() (*tieTake, *apiProblem)
 }
 
+// upEnd: the source that a route puts on the upstream end of a tie line, its place in the request and the tie line.
+type upEnd struct {
+	src, route int
+	tie        string
+}
+
 type hopKey struct {
 	router   string
 	src, dst int
@@ -135,6 +141,7 @@ func (a *App) planTieTake(rt *runtime, v apiView, routes []tieRoute, ties map[in
 		in := withOneOffs(a.tieInput(rt), t.tieName, routes)
 		shared := map[hopKey]*tieStep{}
 		carries := map[string]tieplan.End{} // tie line id → the source that this take puts on it
+		upEnds := map[tieplan.End]upEnd{}   // upstream end of each tie line that a route uses
 		for _, r := range routes {
 			tr := &tieTakeRoute{in: r}
 			t.routes = append(t.routes, tr)
@@ -173,6 +180,12 @@ func (a *App) planTieTake(rt *runtime, v apiView, routes []tieRoute, ties map[in
 					return problem(http.StatusConflict, "conflict", "route %d: %s carries another source in this take", r.index, t.name(h.Tie))
 				}
 				carries[h.Tie] = r.src
+				// Two tie lines can share an upstream end (config allows it). Two sources on it would fight.
+				up := tieplan.End{Router: h.Router, N: h.Dst}
+				if o, ok := upEnds[up]; ok && o.route != r.index && o.src != h.Src {
+					return problem(http.StatusConflict, "conflict", "route %d: %s starts on the same destination as %s, which route %d uses with another source", r.index, t.name(h.Tie), t.name(o.tie), o.route)
+				}
+				upEnds[up] = upEnd{src: h.Src, route: r.index, tie: h.Tie}
 				if slices.Contains(r.protect, h.Tie) {
 					t.protectHop(h, tr)
 				}
@@ -202,6 +215,14 @@ func (a *App) planTieTake(rt *runtime, v apiView, routes []tieRoute, ties map[in
 			for _, tl := range in.Ties {
 				if _, ok := carries[tl.ID]; ok && tl.From == tr.in.dst {
 					return problem(http.StatusConflict, "conflict", "route %d routes to the upstream destination of %s, which another route of this take goes through", tr.in.index, t.name(tl.ID))
+				}
+			}
+		}
+		// A step of one route to the upstream end of a tie line that another route uses fights that route the same way.
+		for _, tr := range t.routes {
+			for _, s := range tr.steps {
+				if o, ok := upEnds[tieplan.End{Router: s.req.Router, N: s.req.Dst}]; ok && o.route != tr.in.index && o.src != s.req.Src {
+					return problem(http.StatusConflict, "conflict", "route %d routes to the upstream destination of %s, which route %d uses with another source", tr.in.index, t.name(o.tie), o.route)
 				}
 			}
 		}
