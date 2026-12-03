@@ -90,9 +90,11 @@ export function tieMap() {
       return !c || c.target == null || Math.abs(l.scrollTop - c.target) <= 1;
     });
 
-  // A wire whose end moves to another row slides its ends there (MOVE_MS), from where it was drawn last. It aims at
-  // where the rows stop when their lists' glides end, so it never chases a row that is still moving.
-  const MOVE_MS = 260;
+  // A wire whose end moves to another row slides its ends there (MOVE_MS), from where it was drawn last. It aims
+  // mostly at where the rows stop when their lists' glides end, and follows the moving rows by FOLLOW only, so it
+  // moves a little and never chases a row. The ease is heavy (quintic out).
+  const MOVE_MS = 450;
+  const FOLLOW = 0.3;
   const mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
   let moving = 0;
   function moveAll() {
@@ -117,8 +119,9 @@ export function tieMap() {
     let e = ends(k);
     if (e && seg.move) {
       const t = Math.min(1, (performance.now() - seg.move.t0) / MOVE_MS);
-      const ease = 1 - (1 - t) ** 3;
-      const to = ends(k, true);
+      const ease = 1 - (1 - t) ** 5;
+      const end = ends(k, true);
+      const to = [mix(end[0], e[0], FOLLOW), mix(end[1], e[1], FOLLOW)];
       // A hand scroll during the slide moves the list off its target, so the slide gives up after a while.
       if (t >= 1 && (still(k) || performance.now() - seg.move.t0 > 4 * MOVE_MS)) seg.move = null;
       else e = [mix(seg.move.from[0], to[0], ease), mix(seg.move.from[1], to[1], ease)];
