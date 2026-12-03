@@ -326,9 +326,13 @@ func Parse(msg []byte) (Event, error) {
 			p = Protect{Matrix: int(d[0]), Level: int(d[1]), Dst: int(d[2])<<8 | int(d[3])}
 			p.Kind, p.Device = protectWord(d[4], d[5])
 		case 7: // matrix, level, details, dst(2), device(2): the Ultrix's order, seen 2026-11-16
-			// The Ultrix sends details 1 or 2 (KindProtect, KindRouterLock); other bits are no kind.
+			// Details is not 0 when protected (docs/agents/router-verified.md); the Ultrix sends 1 or 2. A value
+			// outside 0-3 is still protected and reads as a Router lock, which Sode does not clear.
 			p = Protect{Matrix: int(d[0]), Level: int(d[1]), Dst: int(d[3])<<8 | int(d[4]),
-				Kind: int(d[2] & 0x03), Device: int(d[5])<<8 | int(d[6])}
+				Kind: int(d[2]), Device: int(d[5])<<8 | int(d[6])}
+			if p.Kind > 3 {
+				p.Kind = KindRouterLock
+			}
 		default:
 			return ev, fmt.Errorf("swp08: cmd 0x%02X: unexpected length %d", msg[0], len(d))
 		}
@@ -442,11 +446,16 @@ func names(dest bool, matrix, level int, d []byte) (*NameBlock, error) {
 	}
 	rest := d[4:]
 	size, ok := nameLens[d[0]]
-	if !ok && len(rest)%count == 0 {
-		// An unknown length code: the names share the rest evenly.
-		size = len(rest) / count
+	if !ok || size*count > len(rest) {
+		// A length code that does not fit: accept the rest only when it splits evenly into a valid name length.
+		size = 0
+		if each := len(rest) / count; len(rest)%count == 0 {
+			if _, err := NameLenCode(each); err == nil {
+				size = each
+			}
+		}
 	}
-	if size == 0 || size*count > len(rest) {
+	if size == 0 {
 		return nil, fmt.Errorf("swp08: names message too short for %d names", count)
 	}
 	for i := 0; i < count; i++ {
