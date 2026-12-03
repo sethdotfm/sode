@@ -37,6 +37,7 @@ func exportApp(t *testing.T) (*App, string) {
 	if tok == "" {
 		t.Fatal("no session token for Ada")
 	}
+	grantRecheck(a, c)
 	return a, tok
 }
 

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/sethdotfm/sode/internal/config"
@@ -91,6 +92,12 @@ func (a *App) readExportReq(w http.ResponseWriter, r *http.Request) (exportReq, 
 func (a *App) serveExport(w http.ResponseWriter, r *http.Request) {
 	req, ok := a.readExportReq(w, r)
 	if !ok {
+		return
+	}
+	// PIN hashes can be attacked offline, so a browser left signed in does not hand them out. The size route
+	// answers a byte count only and needs no recheck.
+	if req.IncludePins && slices.Contains(req.Categories, catUsers) && !a.tokenRechecked(r.Header.Get(sessionHeader)) {
+		apiFail(w, http.StatusForbidden, "recheck", recheckErr{what: []string{"PIN hashes in the export"}}.Error())
 		return
 	}
 	b, err := a.buildExport(req)

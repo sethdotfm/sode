@@ -52,11 +52,27 @@ func applied(t *testing.T, rec *httptest.ResponseRecorder) importResult {
 
 func exported(t *testing.T, a *App, tok string, req exportReq) []byte {
 	t.Helper()
+	recheckSession(a, tok)
 	rec := postExport(t, a, tok, req)
 	if rec.Code != 200 {
 		t.Fatalf("export: %d %s", rec.Code, rec.Body)
 	}
 	return rec.Body.Bytes()
+}
+
+// recheckSession gives every connection that holds tok a PIN recheck, as the page's recheck popup does.
+func recheckSession(a *App, tok string) {
+	a.mu.Lock()
+	var cs []*client
+	for c := range a.clients {
+		if tok != "" && c.u.tokenMu() == tok {
+			cs = append(cs, c)
+		}
+	}
+	a.mu.Unlock()
+	for _, c := range cs {
+		grantRecheck(a, c)
+	}
 }
 
 func showPreset(c config.Config, name, dst string) config.Preset {

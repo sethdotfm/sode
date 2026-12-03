@@ -99,7 +99,10 @@ func TestChromeExportDialog(t *testing.T) {
 		return true;
 	})()`)
 	b.eval(`document.getElementById('xi-export').click(); true`)
-	b.waitFor("export sent", `window.sentBodies.length === 1`)
+	// PIN hashes in an export need a PIN recheck; the export goes again after it.
+	b.waitFor("PIN recheck asked", `!!document.getElementById('recheck-pin')?.offsetParent`)
+	b.eval(`document.getElementById('recheck-pin').value = '1234'; document.getElementById('recheck-go').click(); true`)
+	b.waitFor("export sent again", `window.sentBodies.length === 2`)
 	b.waitFor("saved note", `/^Saved .*\.zip/.test(document.getElementById('xi-note').textContent) && /-Sode-Export\.zip$/.test(window.downloaded)`)
 	var body exportReq
 	json.Unmarshal([]byte(b.eval(`window.sentBodies[0]`).(string)), &body)
@@ -121,5 +124,15 @@ func TestChromeExportDialog(t *testing.T) {
 	b.eval(`document.documentElement.dataset.layout = 'phone'; document.getElementById('xi-open').click(); true`)
 	b.waitFor("desktop-only message", `!!document.querySelector('.sode__xi .sode__desktop-only')?.offsetParent && !document.querySelector('.sode__xi [role=tab]')?.offsetParent`)
 	footAt(b, "Export on the phone, a lone Close", ".sode__xi", "#xi-close", true)
-	b.check()
+	checkButRecheck(b)
+}
+
+// checkButRecheck is b.check, less the export that the PIN recheck refused before it went again.
+func checkButRecheck(b *tab) {
+	b.t.Helper()
+	for _, e := range b.problems() {
+		if !strings.Contains(e, "403 (Forbidden)") || !strings.HasSuffix(e, "/api/export") {
+			b.t.Errorf("page error: %s", e)
+		}
+	}
 }

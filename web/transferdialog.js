@@ -31,8 +31,8 @@ export function transferDialog({ id, cls, own = false, api, newPick, bodyOf, dra
     note.classList.toggle('sode__error-text', error);
   };
   const body = () => bodyOf(x.list, x.pick);
-  const exportBtn = btn('sode-btn--primary', 'Export', () => download(() => downloadZip(body(), api)), `${id}-export`);
-  const backupBtn = backupFile && btn('pb-btn--outline', 'Back up everything', () => download(backupFile), `${id}-backup`);
+  const exportBtn = btn('sode-btn--primary', 'Export', () => download(() => downloadZip(body(), api, around)), `${id}-export`);
+  const backupBtn = backupFile && btn('pb-btn--outline', 'Back up everything', () => download(() => backupFile(around)), `${id}-backup`);
   const exportActs = el('span', 'sode__xi-acts', ...(backupBtn ? [backupBtn] : []), exportBtn);
   const importer = importTab({
     own,
@@ -42,7 +42,7 @@ export function transferDialog({ id, cls, own = false, api, newPick, bodyOf, dra
       dlg.title.textContent = title || TITLE;
       tabs.node.hidden = !!title;
     },
-    backup: () => backupFile && download(backupFile),
+    backup: () => backupFile && download(() => backupFile(around)),
   });
   const tabs = makeTabs(
     [
@@ -63,6 +63,7 @@ export function transferDialog({ id, cls, own = false, api, newPick, bodyOf, dra
     foot: [note, btn('pb-btn--outline', 'Close', close, `${id}-close`), exportActs, importer.acts],
     onEsc: close,
   });
+  const around = { hide: () => dlg.hide(), show: () => dlg.show() };
 
   function render() {
     if (!x.list) return;
