@@ -70,7 +70,8 @@ func (t *tieTake) protectHops(a *App, rt *runtime, c *client, g protGroup) {
 		if slices.ContainsFunc(p.routes, func(r *tieTakeRoute) bool { return !r.steps[len(r.steps)-1].ok() }) {
 			why = "not sent: the take failed"
 		} else {
-			o := a.protectManyIn(c, []protectDst{{Dst: p.dst, Router: p.router}}, true, nil, protOpts{group: &g, hop: true})[0]
+			// The upstream end of an Other route needs Rights, as its take did (tieRouteRights).
+			o := a.protectManyIn(c, []protectDst{{Dst: p.dst, Router: p.router}}, true, nil, protOpts{group: &g, hop: !isOneOff(p.tie)})[0]
 			if o.Err == nil {
 				p.entry = o.Entry
 				continue

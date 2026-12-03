@@ -22,12 +22,12 @@ func oneOffRoute(uidA string, src, dst int, expect string) string {
 		uidA, src, dst, uidA, ex)
 }
 
-// A take through a One-off tie line sends the hop on A, then B. The caller needs no Rights on A.11, the stated
+// A take through a One-off tie line sends the hop on A, then B. The caller needs Rights on A.11, the stated
 // upstream destination. The entry keeps both stated ends and who stated them. Sode keeps the One-off tie line in
 // memory, not in the settings, while B.6 is routed: Via names it. When B.6 is routed nowhere, Sode lets it go.
 func TestAPIOneOffTieLineTake(t *testing.T) {
 	a, fa, fb, key := tieApp(t, func(c *config.Config) {
-		c.APIClients[0].Rights = config.Rights{Dsts: &[]config.Ref{{Router: "b2b2b2b2", N: 2}}}
+		c.APIClients[0].Rights = config.Rights{Dsts: &[]config.Ref{{Router: "b2b2b2b2", N: 2}, {Router: c.Routers[0].UID, N: 11}}}
 	})
 	uidA := a.r().cfg.Routers[0].UID
 	levelsA := a.r().routerOf(uidA).Levels
@@ -180,4 +180,26 @@ func TestAPIOneOffTieLineRedo(t *testing.T) {
 	if slices.ContainsFunc(in.Ties, func(x tieplan.Tie) bool { return x.OneOff }) {
 		t.Error("the plan of a Redo keeps the One-off tie line")
 	}
+}
+
+// An Other route sends to the upstream destination that the caller states, so a caller with a destination list
+// needs that destination in it.
+func TestOtherRouteNeedsRightsOnUpstreamDestination(t *testing.T) {
+	var uidA string
+	a, fa, fb, key := tieApp(t, func(c *config.Config) {
+		uidA = c.Routers[0].UID
+		c.APIClients[0].Rights = config.Rights{Sources: &[]config.Ref{{Router: uidA, N: 4}}, Dsts: &[]config.Ref{{Router: "b2b2b2b2", N: 2}}}
+	})
+	wantErr(t, apiPost(a, "/api/v1/takes", key, ends(uidA, uidA, 4, 12), nil), http.StatusForbidden, "outside_rights")
+	body := fmt.Sprintf(`{"routes":[{"src":{"router":%[1]q,"n":4},"dst":{"router":"b2b2b2b2","n":2},"levels":[1],
+		"ties":[{"from":{"router":%[1]q,"n":12},"to":{"router":"b2b2b2b2","n":9}}]}]}`, uidA)
+	log := connectLog(fa, fb)
+	wantErr(t, apiPost(a, "/api/v1/takes", key, body, nil), http.StatusForbidden, "outside_rights")
+	if got := log(); len(got) != 0 {
+		t.Fatalf("routed to A.12 outside Rights: %v", got)
+	}
+	// The plan of a route with no ties refuses a stated Other route the same way.
+	plan := fmt.Sprintf(`{"routes":[{"src":{"router":%[1]q,"n":4},"dst":{"router":"b2b2b2b2","n":2},"levels":[1],
+		"oneOffs":[{"from":{"router":%[1]q,"n":12},"to":{"router":"b2b2b2b2","n":9}}]}]}`, uidA)
+	wantErr(t, apiPost(a, "/api/v1/takes", key, plan, nil), http.StatusForbidden, "outside_rights")
 }

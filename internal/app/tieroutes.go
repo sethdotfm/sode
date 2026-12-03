@@ -424,5 +424,14 @@ func (a *App) tieRouteRights(rt *runtime, rights config.Rights, routes []tieRout
 	if !rights.AllowsTieLines() {
 		return problem(http.StatusForbidden, "tie_lines_off", "you do not have the Use tie lines right, so Sode cannot send a route across routers")
 	}
+	// An Other route sends to the upstream destination that the caller states, so it needs Rights there (owner
+	// decision). A saved tie line needs none.
+	for _, r := range routes {
+		for _, o := range r.oneOffs {
+			if !rights.AllowsDst(config.Ref{Router: a.rightsUID(rt, o.tie.From.Router), N: o.tie.From.N}) {
+				return out("destination", o.tie.From)
+			}
+		}
+	}
 	return nil
 }
