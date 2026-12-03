@@ -12,6 +12,9 @@ import (
 func apiPost(a *App, path, key, body string, hdr map[string]string) *httptest.ResponseRecorder {
 	r := httptest.NewRequest("POST", path, strings.NewReader(body))
 	r.RemoteAddr = apiPeer
+	if body != "" {
+		r.Header.Set("Content-Type", "application/json") // as docs/api.md asks; hdr can change it
+	}
 	if key != "" {
 		r.Header.Set("Authorization", "Bearer "+key)
 	}

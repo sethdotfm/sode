@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"io"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -140,6 +141,35 @@ func TestSetupCodeKeepsStrangersOut(t *testing.T) {
 	}
 	if u, ok := a.r().cfg.FindUserByName("Ada"); !ok || u.Role != config.RoleAdministrator {
 		t.Fatalf("Ada: %+v", u)
+	}
+}
+
+// A keyless take needs no preflight as a text/plain form post, so another site could make one through a browser
+// that reaches Sode. A call with no key must be JSON and not cross-site; apps and same-site pages still pass.
+func TestKeylessCallRefusesCrossSitePost(t *testing.T) {
+	a, _ := apiTestApp(t, func(c *config.Config) {
+		c.API.GuestEnabled = true
+		c.GuestAPIScopes = []string{config.ScopeNames, config.ScopeTake}
+	})
+	body := `{"routes":[{"src":1,"dst":2,"levels":[1]}]}`
+	for _, h := range []map[string]string{
+		{"Origin": "https://evil.example", "Sec-Fetch-Site": "cross-site", "Content-Type": "text/plain;charset=UTF-8"},
+		{"Origin": "https://evil.example", "Content-Type": "application/json"},
+		{"Sec-Fetch-Site": "cross-site", "Content-Type": "application/json"},
+		{"Content-Type": "text/plain"},
+		{"Content-Type": ""},
+	} {
+		if rec := apiPost(a, "/api/v1/takes", "", body, h); rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), `"cross_site"`) {
+			t.Fatalf("%v: %d %s", h, rec.Code, rec.Body)
+		}
+	}
+	for _, h := range []map[string]string{
+		{"Content-Type": "application/json"},
+		{"Content-Type": "application/json; charset=utf-8", "Origin": "http://example.com", "Sec-Fetch-Site": "same-origin"},
+	} {
+		if rec := apiPost(a, "/api/v1/takes", "", body, h); rec.Code != http.StatusOK {
+			t.Fatalf("%v: %d %s", h, rec.Code, rec.Body)
+		}
 	}
 }
 

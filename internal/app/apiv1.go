@@ -7,7 +7,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 
@@ -213,10 +215,39 @@ func pathMatches(pattern, path string) bool {
 	return true
 }
 
+// crossSite: a call with no key that a browser could send for another site. A form post as text/plain needs no
+// preflight, and a keyless take acts as the Guest. The Origin rule is coder/websocket's own for /ws.
+func crossSite(r *http.Request) bool {
+	switch r.Method {
+	case http.MethodGet, http.MethodHead, http.MethodOptions:
+		return false
+	}
+	if r.Header.Get("Authorization") != "" {
+		return false
+	}
+	if r.Header.Get("Sec-Fetch-Site") == "cross-site" {
+		return true
+	}
+	if o := r.Header.Get("Origin"); o != "" {
+		if u, err := url.Parse(o); err != nil || !strings.EqualFold(u.Host, r.Host) {
+			return true
+		}
+	}
+	if r.ContentLength == 0 {
+		return false
+	}
+	mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	return err != nil || mt != "application/json"
+}
+
 func (a *App) apiWrap(rt apiRoute) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if a.setupPending() {
 			apiFail(w, http.StatusServiceUnavailable, "setup_pending", errSetup.Error())
+			return
+		}
+		if crossSite(r) {
+			apiFail(w, http.StatusForbidden, "cross_site", "a call with no key must send Content-Type: application/json from this site or an app")
 			return
 		}
 		if rt.Scope == scopeOpen {
