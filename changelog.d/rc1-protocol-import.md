@@ -1,8 +1,0 @@
-- Restore from a backup keeps presets, users and panels on a router whose names table is empty. The restore page lists each item that it did not restore.
-- Sode refuses a names message that is cut off, and router messages with numbers past 65535. A names message for another matrix no longer changes the names.
-- The Broken check reads a filter set number on a second router with the offset of that router.
-- The v1 move copies a log that is on another volume. A move that stops goes on into the same `v1` directory at the next start.
-- Default artwork on a second router stores the name of that router. A removed router no longer adds to the uptime graph of the first router.
-- An API stream about one router closes when that router is removed. With two or more routers, a history or status stream has no `numberOffset` in its hello.
-- Restore removes the Protect records of a router that it takes out.
-- An import gives Rights levels that the target router does not have a note, and the other levels import. Before, the whole category was refused.

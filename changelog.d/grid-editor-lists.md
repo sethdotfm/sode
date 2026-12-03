@@ -1,3 +1,0 @@
-- Panel editor, Grid lists: the bar's Pin, Move and Remove sit over the same buttons on each row. Names start at one edge for every number length.
-- Panel editor, Grid lists: each list shows its own short Follow the router note under its heading, so the heading does not move. While a list follows the router, its rows show only Pin.
-- Panel editor, Grid lists: clearer empty list text, artwork hint and Find placeholder.

@@ -1,9 +1,0 @@
-- Put back of a tie line now needs the Use tie lines right and Rights on the source and destination of the route. Before, any caller could put a tie line back.
-- An Other route now needs destination Rights on the destination that you state, if your Rights list destinations. A Protect on that hop needs them too.
-- "One-off tie line" is now "Other route" in the picker, Settings and the docs. The API names `oneOff` and `oneOffs` stay.
-- A take whose routes put two sources on the upstream destination of one tie line now gets 409 `conflict`. Sode sends nothing. Before, both routes said Connected.
-- A panel with tie lines Off can no longer send a route across routers with Retry or Redo.
-- The Tie line picker counts more Affected destinations. These are destinations fed by a second tie line from the same upstream destination. They are also other levels of the destination you asked for.
-- Import moves tie line ends by name, as for presets, and marks an end Broken when its name is not at its number.
-- History ids no longer start again at 0 after Clear History, so an old id cannot act on a new entry.
-- A take with an undo tag that does not restore its entry is no longer recorded as an Undo.
