@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
 )
@@ -201,6 +202,60 @@ func TestStrangerCannotLockAUserOut(t *testing.T) {
 	}
 	if err := a.UserUnlockAs(ada, "", "2468"); err != nil {
 		t.Fatalf("Ada's own Lock: %v", err)
+	}
+}
+
+// The log lock is on. A user without a PIN gets a tab token on the main page, whose lock is off. That token does not
+// download the log, since HTTP routes judge a token as a socket of their page.
+func TestLogLockHoldsAgainstNoPinToken(t *testing.T) {
+	a := userApp(t, false)
+	lifeCommit(t, a, func(cfg *config.Config) {
+		cfg.Users = append(cfg.Users, config.User{ID: config.NewUserID(), Name: "Cy", Role: config.RoleStandard})
+		cfg.Locks.Log = true
+	})
+	req := map[string]any{"parts": []string{"log"}, "for": "full"}
+	if rec := logDownload(t, a, "", req); rec.Code != 401 {
+		t.Fatalf("no token: %d, want 401 under the log lock", rec.Code)
+	}
+	p := dialPeer(t, a)
+	p.send(map[string]any{"t": "userSignIn", "user": "Cy", "pin": "", "tab": true, "id": 1})
+	tok, _ := p.until("userSignInResult")["token"].(string)
+	if tok == "" {
+		t.Fatal("no tab token for Cy")
+	}
+	if rec := logDownload(t, a, tok, req); rec.Code != 401 {
+		t.Fatalf("Cy's token under the log lock: %d", rec.Code)
+	}
+}
+
+// Hi takes some tab tokens only under their Lock: a user who is not Persistent, under a PIN lock. Such a token works
+// over HTTP only while its page is open. Before, the export token of such a user worked for 48 hours after the page closed.
+func TestHeldOnlyTokenEndsWithItsPage(t *testing.T) {
+	a := userApp(t, true)
+	p := dialPeer(t, a)
+	p.signIn("Ada", "2468")
+	tok, _ := p.ask("exportSession", 2, nil)["token"].(string)
+	if tok == "" {
+		t.Fatal("no export token")
+	}
+	users := map[string]any{"categories": []string{"users"}}
+	if rec := postExport(t, a, tok, users); rec.Code != 200 {
+		t.Fatalf("export with the page open: %d %s", rec.Code, rec.Body)
+	}
+	p.ws.CloseNow()
+	for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+		a.mu.Lock()
+		n := len(a.clients)
+		a.mu.Unlock()
+		if n == 0 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the page did not close")
+		}
+	}
+	if rec := postExport(t, a, tok, users); rec.Code != 401 {
+		t.Fatalf("export after the page closed: %d %s", rec.Code, rec.Body)
 	}
 }
 

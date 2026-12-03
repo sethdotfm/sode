@@ -224,7 +224,7 @@ func (b *logBuild) note() string {
 // httpLogReader passes whoever can open /log, as admit judges a socket for the log rule. by
 // names the reader for the download row: the user, else the address.
 func (a *App) httpLogReader(w http.ResponseWriter, r *http.Request) (by string, admin, ok bool) {
-	u, signed, cfg, ok := a.httpSigned(w, r)
+	u, signed, cfg, ok := a.httpSigned(w, r, "log")
 	switch {
 	case !ok:
 		return "", false, false
