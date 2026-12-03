@@ -60,6 +60,9 @@ func TestChromeKeylessPageIsAssignedAndRuns(t *testing.T) {
 	row := `document.querySelector('#assign-list [data-keyless][data-instance="Lobby"]')`
 	b.waitFor("the keyless page in the list", `!!`+row+` && !`+row+`.disabled && `+row+`.closest('.sode-ov__cp').textContent.includes('Studio A') && `+row+`.closest('.sode-ov__cp').textContent.includes('From 127.0.0.1. Key ended. Up ')`)
 	b.eval(row + `.click()`)
+	// An Assign makes a key for the page, so a session key needs a PIN recheck first.
+	b.waitFor("PIN recheck asked", `!!document.getElementById('recheck-pin')?.offsetParent`)
+	b.eval(`document.getElementById('recheck-pin').value = '1234'; document.getElementById('recheck-go').click(); true`)
 	b.waitFor("the Assign was sent", `document.querySelector('.sode-ov__share [role="status"]').textContent.includes('Sent Lobby to Studio B')`)
 
 	until("the page runs the target", func() bool { _, ok := a.mon.streamDevice(to, "Lobby"); return ok })
@@ -85,9 +88,9 @@ func TestChromeKeylessPageIsAssignedAndRuns(t *testing.T) {
 	b.waitFor("the ended-key note", `document.getElementById('panels-note')?.textContent.includes("Key rotated or revoked")`)
 	b.open(addr)
 	b.waitFor("the target opens again from its address", `document.getElementById('panel-title')?.textContent === 'Studio B' && document.getElementById('panels-note')?.hidden`)
-	// The ended key's refusal logs as a failed load; anything else is a real page error.
+	// The ended key's refusal and the Assign before its PIN recheck log as failed loads; anything else is a real page error.
 	for _, e := range b.problems() {
-		if !strings.Contains(e, "status of 401") {
+		if !strings.Contains(e, "status of 401") && !(strings.Contains(e, "403 (Forbidden)") && strings.HasSuffix(e, "/assign")) {
 			t.Errorf("page error: %s", e)
 		}
 	}

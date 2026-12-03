@@ -124,14 +124,14 @@ func TestChromeExportDialog(t *testing.T) {
 	b.eval(`document.documentElement.dataset.layout = 'phone'; document.getElementById('xi-open').click(); true`)
 	b.waitFor("desktop-only message", `!!document.querySelector('.sode__xi .sode__desktop-only')?.offsetParent && !document.querySelector('.sode__xi [role=tab]')?.offsetParent`)
 	footAt(b, "Export on the phone, a lone Close", ".sode__xi", "#xi-close", true)
-	checkButRecheck(b)
+	checkButRecheck(b, "/api/export")
 }
 
-// checkButRecheck is b.check, less the export that the PIN recheck refused before it went again.
-func checkButRecheck(b *tab) {
+// checkButRecheck is b.check, less the call to path that the PIN recheck refused before it went again.
+func checkButRecheck(b *tab, path string) {
 	b.t.Helper()
 	for _, e := range b.problems() {
-		if !strings.Contains(e, "403 (Forbidden)") || !strings.HasSuffix(e, "/api/export") {
+		if !strings.Contains(e, "403 (Forbidden)") || !strings.HasSuffix(e, path) {
 			b.t.Errorf("page error: %s", e)
 		}
 	}

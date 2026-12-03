@@ -259,6 +259,72 @@ func TestHeldOnlyTokenEndsWithItsPage(t *testing.T) {
 	}
 }
 
+// A user without a PIN holds no lasting keys, so their session key makes no panel client and no key for one. Any
+// browser can make that sign-in with an empty PIN.
+func TestNoPinUserGetsNoLastingPanelKey(t *testing.T) {
+	a, _ := noPinApp(t)
+	c, _ := signInNoPin(t, a, "10.0.0.5", "Cy")
+	ses, _, err := a.SessionKey(c, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rec := apiPost(a, "/api/v1/panels", ses, apiPanel+`}`, nil); rec.Code != 403 || !strings.Contains(rec.Body.String(), "pin_required") {
+		t.Fatalf("a panel client made by a user without a PIN: %d %s", rec.Code, rec.Body)
+	}
+	// A panel an Administrator gave Cy: Cy still makes no key for it.
+	ada := userKey(t, a, "Ada")
+	id := makePanel(t, a, ada, apiPanel+`}`)
+	p, _ := a.panels.get(id)
+	p.Owner = idOf(a, "Cy")
+	if _, err := a.panels.replace(p); err != nil {
+		t.Fatal(err)
+	}
+	if rec := apiPost(a, "/api/v1/panels/"+id+"/key", ses, `{"instance":"mine"}`, nil); rec.Code != 403 || !strings.Contains(rec.Body.String(), "pin_required") {
+		t.Fatalf("a key made by a user without a PIN: %d %s", rec.Code, rec.Body)
+	}
+}
+
+// A session key is the proof of a signed-in page, which can be left open. A panel key or setup link outlives that
+// page, so a session key makes one only after a PIN recheck.
+func TestSessionKeyNeedsRecheckForPanelKey(t *testing.T) {
+	a, _ := clientApp(t)
+	c, _ := signedIn(t, a, "10.0.0.5", "4321")
+	a.mu.Lock()
+	c.u.recheck = recheck{} // signedIn grants one
+	a.mu.Unlock()
+	ses, _, err := a.SessionKey(c, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := makePanel(t, a, ses, apiPanel+`}`)
+	for _, body := range []string{`{"instance":"Lobby"}`, `{"instance":"Lobby","setup":true}`} {
+		if rec := apiPost(a, "/api/v1/panels/"+id+"/key", ses, body, nil); rec.Code != 403 || !strings.Contains(rec.Body.String(), `"recheck"`) {
+			t.Fatalf("%s with no recheck: %d %s", body, rec.Code, rec.Body)
+		}
+	}
+	grantRecheck(a, c)
+	if rec := apiPost(a, "/api/v1/panels/"+id+"/key", ses, `{"instance":"Lobby"}`, nil); rec.Code != 201 {
+		t.Fatalf("after the recheck: %d %s", rec.Code, rec.Body)
+	}
+	if rec := apiPost(a, "/api/v1/panels/"+id+"/key", userKey(t, a, "Cy"), `{"instance":"Hall"}`, nil); rec.Code != 201 {
+		t.Fatalf("a lasting user key needs no recheck: %d %s", rec.Code, rec.Body)
+	}
+}
+
+// A Trusted user with narrow Rights makes no key for a panel client whose Rights are wider than theirs.
+func TestPanelKeyNeedsClientRightsWithinCaller(t *testing.T) {
+	a, _ := clientApp(t)
+	id := makePanel(t, a, userKey(t, a, "Ada"), apiPanel+`,"share":{"mode":"everyone"}}`)
+	cy := userKey(t, a, "Cy")
+	if rec := apiPost(a, "/api/v1/panels/"+id+"/key", cy, `{"instance":"Lobby"}`, nil); rec.Code != 403 {
+		t.Fatalf("Cy's key for Ada's wider client: %d %s", rec.Code, rec.Body)
+	}
+	narrow := makePanel(t, a, userKey(t, a, "Ada"), apiPanel+`,"share":{"mode":"everyone"},"clientRights":{"sources":[{"n":1}],"dsts":[{"n":2}]}}`)
+	if rec := apiPost(a, "/api/v1/panels/"+narrow+"/key", cy, `{"instance":"Lobby"}`, nil); rec.Code != 201 {
+		t.Fatalf("Cy's key for a client within her Rights: %d %s", rec.Code, rec.Body)
+	}
+}
+
 // keyCreate asks the user's own PIN, so keyCreateFor, which makes the same lasting key, asks a PIN recheck. Else an
 // unattended Administrator browser makes a key for anyone.
 func TestKeyCreateForNeedsPinRecheck(t *testing.T) {

@@ -3,6 +3,7 @@
 // Held in memory only: a reload asks again and a sign-out drops it. lock.js owns the PIN pad.
 import { on, emit, onMsg, wsSend } from './core.js';
 import { sessionStep, sessionKeyReq, keyFrom, renewable, withKey, guardFetch, resendable } from './sessionkeyrules.js';
+import { askRecheck } from './recheck.js';
 
 export { jsonCall } from './sessionkeyrules.js';
 
@@ -87,6 +88,16 @@ const signedOut = () =>
     headers: { 'Content-Type': 'application/json' },
   });
 
+async function recheckAsked(res) {
+  const code = (
+    await res
+      .clone()
+      .json()
+      .catch(() => ({}))
+  )?.error?.code;
+  return code === 'recheck' && askRecheck('Making a key');
+}
+
 const keyReady = () => (key ? Promise.resolve(key) : new Promise((r) => waiting.push(r)));
 
 // Every call shares one Retry-After wait; the page's own stop is `ended` below.
@@ -127,6 +138,7 @@ async function sendRead(path, init) {
 export async function sessionFetch(path, init = {}) {
   const { noWait, ...rest } = init;
   init = rest;
+  let rechecked = false;
   for (let tries = 0; ; ) {
     if (ended) return ended.clone();
     if (noWait && !key) return signedOut();
@@ -136,6 +148,11 @@ export async function sessionFetch(path, init = {}) {
     if (!res) continue; // the key dropped on the way: wait for the next one and send again
     if (res.status !== 401) {
       if (res.ok) worked = k;
+      // A panel key or setup link outlives the session, so Sode asks a PIN recheck first (lastingKeyFail).
+      if (res.status === 403 && !rechecked && (await recheckAsked(res))) {
+        rechecked = true;
+        continue;
+      }
       return res;
     }
     const code = (

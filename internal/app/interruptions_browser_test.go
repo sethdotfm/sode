@@ -96,5 +96,5 @@ func TestChromeReviewBackupOffer(t *testing.T) {
 	if !a.r().cfg.PublicPanels {
 		t.Fatal("the review saved")
 	}
-	checkButRecheck(b)
+	checkButRecheck(b, "/api/export")
 }
