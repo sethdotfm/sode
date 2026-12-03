@@ -1,5 +1,5 @@
-// The map of the Tie line picker (tiepicker.js, docs/tielines-design.md, The Tie line picker): the source, one column
-// for each step, the destinations, and the cable through the chosen tie lines. A paint changes only what moved. A row
+// The map of the Tie line picker (tiepicker.js; docs/tielines-design.md, The Tie line picker). It shows the source,
+// one column for each step, the destinations, and the cable through the chosen tie lines. A paint changes only what moved. A row
 // is built again only when its sig changes, and a wire draws in again only when one of its ends changes. Each step's
 // list scrolls on its own and holds its chosen row in the middle, with the glide of the Grid's Find
 // (gridpanelview.js goTo).
@@ -42,11 +42,22 @@ export function tieMap() {
   // The bar's room is in the CSS, so the map keeps one height when the bar shows.
   scroll.toggleAttribute('data-bigscroll-room', true);
 
-  let cols = new Map(); // s → { col, head, headSig, list, rows: Map(key → { node, sig, held }), on, lit, onKey, frame, branch }
+  // cols: step s gives { col, head, headSig, list, rows, on, lit, onKey, frame, branch }. rows: key gives { node, sig, held }.
+  let cols = new Map();
   let order = []; // the shown steps, in order
-  let segs = []; // k → { paths, key }: wire k runs into order[k], and the last one into the destinations
+  // segs: wire k is { paths, key }. It runs into order[k]; the last one runs into the destinations.
+  let segs = [];
   let focus = -1;
-  let ro = null;
+  let frame = 0;
+  // ro watches the scroller and every row. The first call for each one is its observe, and a layout then does nothing.
+  const ro = new ResizeObserver(() => {
+    if (!frame)
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        layout();
+      });
+  });
+  let watching = false;
 
   const mapBox = () => map.getBoundingClientRect();
   function anchor(n, side, clip) {
@@ -124,10 +135,14 @@ export function tieMap() {
     c.list.style.paddingBottom = half(rows[rows.length - 1]);
   }
 
+  // spot names the layout that a center used. It changes when a row or the list changes size, not during a glide.
+  const spot = (c, row) => `${c.list.clientHeight} ${c.list.style.paddingTop} ${row.offsetTop} ${row.offsetHeight}`;
+
   function center(s, now) {
     const c = cols.get(s);
     const row = c?.on || c?.list.firstElementChild;
     if (!row) return;
+    c.spot = spot(c, row);
     const top = row.offsetTop - (c.list.clientHeight - row.offsetHeight) / 2;
     if (Math.abs(c.list.scrollTop - top) > 1) c.list.scrollTo({ top, behavior: glide(now) });
   }
@@ -141,12 +156,18 @@ export function tieMap() {
     scroll.scrollTo({ left: l - (scroll.clientWidth - col.offsetWidth) / 2, behavior: glide(now) });
   }
 
+  // layout follows a change of size: a window, or a row that grew when the fonts came. A list centers again only when
+  // its layout moved, so a glide that runs goes on.
   function layout() {
     if (!scroll.isConnected || !scroll.offsetParent) return;
     wires.setAttribute('width', map.scrollWidth);
     wires.setAttribute('height', map.clientHeight);
-    for (const c of cols.values()) pad(c);
-    for (const s of order) center(s, true);
+    for (const s of order) {
+      const c = cols.get(s);
+      pad(c);
+      const row = c.on || c.list.firstElementChild;
+      if (row && spot(c, row) !== c.spot) center(s, true);
+    }
     segs.forEach((_, k) => setSeg(k));
     for (const s of order) drawBranches(s);
   }
@@ -189,7 +210,11 @@ export function tieMap() {
       let node = old?.node;
       if (!old || old.sig !== r.sig) {
         node = r.make();
-        old?.node.replaceWith(node);
+        if (old) {
+          ro.unobserve(old.node);
+          old.node.replaceWith(node);
+        }
+        ro.observe(node);
         built = true;
       }
       keep.set(r.key, { node, sig: r.sig, held: r.held });
@@ -197,6 +222,7 @@ export function tieMap() {
     });
     for (const [k, o] of c.rows) {
       if (keep.has(k)) continue;
+      ro.unobserve(o.node);
       o.node.remove();
       built = true;
     }
@@ -267,20 +293,17 @@ export function tieMap() {
     });
     if (focus !== was && focus >= 0) showStep(focus, !m.user);
     for (const s of order) drawBranches(s);
-    if (!ro) {
-      // A size change moves every row: lay out again, with no draw-in. The first call is the observe itself.
-      let first = true;
-      ro = new ResizeObserver(() => {
-        if (first) first = false;
-        else layout();
-      });
+    if (!watching) {
       ro.observe(scroll);
+      watching = true;
     }
   }
 
   function stop() {
-    ro?.disconnect();
-    ro = null;
+    ro.disconnect();
+    watching = false;
+    cancelAnimationFrame(frame);
+    frame = 0;
     for (const c of cols.values()) cancelAnimationFrame(c.frame);
   }
 

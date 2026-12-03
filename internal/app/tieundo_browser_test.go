@@ -52,6 +52,7 @@ func TestChromeTieUndoRedoKeys(t *testing.T) {
 		b.waitFor(what+": Take unlocks", `!document.getElementById('tiepick-take').disabled`)
 		b.eval(`document.getElementById('tiepick-take').click(); true`)
 		b.waitFor(what+": the picker closes", `document.getElementById('tiepick').hidden`)
+		b.tieConfirm()
 	}
 	press := func(shift bool) {
 		key, s := `'z'`, "false"

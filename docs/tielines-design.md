@@ -144,25 +144,25 @@ Rights checks compare the router and the number of each reference. A right for s
 ## The Tie line picker
 
 1. The picker opens before a take that has a route across routers. It fills a large part of the screen.
-2. It shows the source on the left, a box for each router and the wires between them. Each hop is a step. The chosen tie line lights its wire.
+2. It shows the source on the left, a column for each step and the destinations on the right. Each hop is a step. A cable runs through the chosen tie line of each step. The list of each step scrolls on its own and keeps the chosen tie line in the middle.
 3. For each choice, the picker shows:
    - what the tie line carries now and what it will carry
    - a timer that counts up from the last change
    - each Affected destination, with "now shows X, will show Y"
    - "Reserved by panel X" or the Protect, if there is one
    - its state at a glance. "Has it" with a routed left bar: it carries the source already. A caution left bar and a count badge ("3 change"): the take changes Affected destinations. "Free" with no color: it changes nothing else. A Protected or Reserved tie line is grey. The best choice has the badge "Best".
-4. Keys: J and K or the up and down arrows choose a tie line. H and L or Tab and Shift+Tab move between hops. P protects. Enter sends the take. Esc cancels.
+4. Keys: J and K or the up and down arrows choose a tie line. H and L or Tab and Shift+Tab move between hops. P protects. Enter opens the tie confirm page (Review), or goes to the next question (Next). Esc cancels.
 5. The mouse and touch do everything that the keys do. A tap on a wire chooses it. A shield button protects.
 6. A change on one hop makes Sode calculate the later hops again.
 7. The picker updates while it is open. If the cost, the Protect state or a link of the chosen path changes, the 500 ms lockout starts again. The picker marks the changed row. It never moves the selection by itself.
 8. An open picker holds nothing. Other users and panels can use every tie line while it is open.
-9. For a take with only tie routes, the picker replaces the churning-letter confirm. It keeps the 500 ms lockout.
+9. A take with only tie routes ends on the tie confirm page. It shows each route, its tie lines and what the take changes, and asks for the churning letter, also for one path. Enter does nothing there. Back (Esc) opens the last question again with the same choices and Protects. The page names each Reserved tie line, so the picker does not ask about it a second time. Owner decision, 2026-12-02.
 10. If no path is usable, the picker names each reason: no tie line between these routers, a router down, every tie line Protected. While the routers are up, it still offers a One-off tie line.
 
 ### Takes with plain routes and tie routes
 
 1. The picker shows the tie routes first. It asks one question for each hop that the tie routes share. A hop is shared when the routes have the same source, levels and choices before it. The hop must also go from and to the same routers.
-2. One source to many destinations on router B is one question: "A → B, for B.1 B.2 B.3". Each destination uses that choice. Enter on the best choice sends.
+2. One source to many destinations on router B is one question: "A → B, for B.1 B.2 B.3". Each destination uses that choice. Enter on the best choice goes on to the tie confirm page.
 3. Destinations on B and C get one question for the hop A → B, and one for the hop B → C. A route that needs a hop that the others do not have gets its own question.
 4. The picker asks each question every time, also when a tie line carries the source already. The best choice is chosen first, so the question needs one Enter.
 5. "Choose per destination" (D) gives each destination of a hop its own question. It is off by default.

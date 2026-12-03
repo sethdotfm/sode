@@ -82,12 +82,11 @@ func TestChromePanelTieLinesReserved(t *testing.T) {
 		const c = document.querySelector('.sode-tiepick__choice[aria-selected="true"]');
 		return !!c && c.textContent.includes('Reserved by panel') && !c.classList.contains('sode-tiepick__choice--held');
 	})()`)
-	b.waitFor("Take unlocks after the lockout", `!document.getElementById('tiepick-take').disabled`)
+	b.waitFor("Review unlocks after the lockout", `!document.getElementById('tiepick-take').disabled`)
 	b.eval(`document.getElementById('tiepick-take').click(); true`)
-	b.waitFor("Take asks one more time", `!document.getElementById('tiepick').hidden && document.querySelector('.sode-tiepick__reserve')?.textContent.includes('Press Take again')`)
-	b.waitFor("the lockout starts again", `!document.getElementById('tiepick-take').disabled`)
-	b.eval(`document.getElementById('tiepick-take').click(); true`)
-	b.waitFor("the picker closes", `document.getElementById('tiepick').hidden`)
+	b.waitFor("the tie confirm page names the Reserve, so the picker does not ask again",
+		`!document.getElementById('tieconfirm').hidden && document.getElementById('tieconfirm').textContent.includes('Reserved by panel') && document.getElementById('tiepick').hidden`)
+	b.tieConfirm()
 	// TIE 1 is the cheaper path: B.4 already shows it, so only the hop on router A sends.
 	routerTallyHas(t, a, ana, uids[0], 5, 1)
 

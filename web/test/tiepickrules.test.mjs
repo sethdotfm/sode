@@ -29,6 +29,7 @@ import {
   reserveAsk,
   confirmReserve,
   reserveText,
+  asksReserve,
   withOneOffs,
   oneOffEnds,
   addOneOff,
@@ -389,6 +390,16 @@ test('a tie line Reserved by a panel is not grey, and Take asks one more time', 
   // Another path asks again.
   assert.ok(!reserveAsk(keys(ok, 'k')));
   assert.ok(reserveAsk({ ...keys(ok, 'k', 'j'), reserveOk: 't2' }));
+});
+
+// A take that ends on the tie confirm page names the Reserved tie lines there, so the picker does not ask first.
+test('asksReserve: only a picker that does not end on the tie confirm page asks', () => {
+  const route = apiRoute(byName('Reserve: t1'));
+  route.paths[1].hops[0].reserve = 'Lobby';
+  const on = keys(pickState(route), 'j');
+  assert.ok(asksReserve(on, false));
+  assert.ok(!asksReserve(on, true), 'the tie confirm page asks in its place');
+  assert.ok(!asksReserve(pickState(route), false), 'a path with no Reserve asks nothing');
 });
 
 // The One-off tie line case of the fixture: a path through t1 and a path through the One-off tie line "oneoff". The

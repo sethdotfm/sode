@@ -132,8 +132,26 @@
   position: relative;
   touch-action: pan-y;
 }
+/* The phone: a step is a little narrower than the screen, so the next one shows at the edge, and a swipe stops on a
+   step. The phone keeps native bars, so a list keeps no room for a big bar. */
 :root[data-pb-layout="phone"] .sode-tiepick__choices {
   padding-inline-end: var(--pb-space-2);
+}
+:root[data-pb-layout="phone"] .sode-tiepick__scroll {
+  scroll-snap-type: x mandatory;
+}
+:root[data-pb-layout="phone"] .sode-tiepick__map {
+  gap: var(--pb-space-6);
+}
+:root[data-pb-layout="phone"] .sode-tiepick__step {
+  scroll-snap-align: center;
+  width: min(22rem, 72vw);
+}
+:root[data-pb-layout="phone"] .sode-tiepick__end {
+  max-width: 7rem;
+}
+:root[data-pb-layout="phone"] .sode-tiepick__keys {
+  display: none;
 }
 .sode-tiepick__choice {
   background: var(--pb-surface-control);

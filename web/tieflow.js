@@ -1,8 +1,8 @@
 // A take with routes across routers (docs/tielines-design.md, Takes with plain routes and tie routes). The Tie line
 // picker asks one question for each hop that the tie routes share (nextQuestion). One source to many destinations on
 // router B is one question. A take with a plain route then opens the churning-letter confirm with every route, and
-// the tie routes say "Via TIE n". A take of tie routes only ends on the tie confirm page (tieconfirm.js), which asks
-// for the churning letter too and has Back to the last question. The rules are in tietakerules.js.
+// the tie routes say "Via TIE n". A take of tie routes only ends on the tie confirm page (tieconfirm.js). That page
+// asks for the churning letter too, and has Back to the last question. The rules are in tietakerules.js.
 //
 // Each question plans every route (planRequest). Two destinations that want one source share a tie line. A tie line
 // that another route uses for a different source is not offered. Clear this route drops the routes of one question

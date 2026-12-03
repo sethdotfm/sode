@@ -654,8 +654,8 @@ export function hitsOf(p, src, mark = () => false) {
   return { rows, n: p.affected.length + (p.others || 0) };
 }
 
-// The list of Affected destinations keeps the room of the most that any path of the route gives (two to a line, up
-// to two lines), so the box does not change size when the person moves.
+// The list of Affected destinations keeps the room of the most that any path of the route gives. That is two to a
+// line, up to two lines. Thus the box does not change size when the person moves.
 const HIT_LINES = 2;
 const hitLines = (route) =>
   Math.min(
@@ -680,7 +680,7 @@ function sumNodes(st, p, src, dsts) {
   return [el('div', 'sode-tiepick__path', el('b', null, 'Path:'), ...chips, el('span', 'sode-tiepick__head', state, ...mark)), list];
 }
 
-// send: the person chose the path. A Reserved tie line asks one more time first, and the lockout starts again; on a
+// send: the person chose the path. A Reserved tie line asks one more time first, and the lockout starts again. On a
 // take that ends on the tie confirm page, that page asks in its place.
 function send() {
   if (!cur?.unlocked || !ready(cur.st)) return;
