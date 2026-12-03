@@ -125,6 +125,7 @@ func main() {
 	health := flag.Bool("healthcheck", false, "probe the local /healthz and exit")
 	makeAdmin := flag.String("make-administrator", "", "make the named user an Administrator in SODE_CONFIG and exit. It reads the new PIN from stdin. Restart sode afterwards")
 	resetHTTPS := flag.Bool("reset-https", false, "turn Require HTTPS off in SODE_CONFIG and exit (restart sode afterwards)")
+	setupCode := flag.String("setup-code", os.Getenv("SODE_SETUP_CODE"), "a browser runs the setup wizard only after it enters this code (default SODE_SETUP_CODE; empty: the first browser runs it)")
 	flag.Parse()
 	listen := env("SODE_LISTEN", ":8080")
 
@@ -183,6 +184,7 @@ func main() {
 	}
 	a.SetUptime(up)
 	a.SetSettingsSaves(saves)
+	a.SetSetupCode(*setupCode)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

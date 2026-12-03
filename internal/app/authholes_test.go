@@ -4,8 +4,12 @@ import (
 	"archive/zip"
 	"bytes"
 	"io"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/sethdotfm/sode/internal/config"
 )
 
 func pinHashesIn(t *testing.T, zipBody []byte) int {
@@ -46,5 +50,95 @@ func TestExportWithPinsNeedsPinRecheck(t *testing.T) {
 	rec := postExport(t, a, tok, withPins)
 	if rec.Code != 200 || pinHashesIn(t, rec.Body.Bytes()) == 0 {
 		t.Fatalf("PINs after the recheck: %d", rec.Code)
+	}
+}
+
+// v1upgradedApp: a v1 install with users and a main lock, after the v1 move. It comes up with setup pending.
+func v1upgradedApp(t *testing.T, code string) *App {
+	t.Helper()
+	dir := settledTempDir(t)
+	path := filepath.Join(dir, "config.yaml")
+	hash, err := config.HashPin("2468")
+	if err != nil {
+		t.Fatal(err)
+	}
+	v1 := "router: 10.0.0.1:8910\nlocks:\n  main: true\nusers:\n  - name: Ada\n    pin: " + hash + "\n    len: 4\n    admin: true\n"
+	if err := os.WriteFile(path, []byte(v1), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if dst, err := MoveV1Files(path); err != nil || dst == "" {
+		t.Fatalf("v1 move: %q %v", dst, err)
+	}
+	cfg, exists, err := config.Load(path)
+	if err != nil || exists {
+		t.Fatalf("load after the move: exists %v, %v", exists, err)
+	}
+	hist, _ := OpenHistory("")
+	a, err := New(cfg, path, hist, nil, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.SetSetupCode(code)
+	shortTimers(a)
+	return a
+}
+
+func finishSetup(p *wsPeer, id int, name string) map[string]any {
+	ans := wizardAnswers()
+	ans["name"], ans["pin"], ans["preset"] = name, "0000", "open"
+	return p.ask("setupFinish", id, map[string]any{"setup": ans})
+}
+
+// With no setup code, setup stays open to the first browser (owner's decision).
+func TestSetupWithoutCodeStaysOpen(t *testing.T) {
+	a := v1upgradedApp(t, "")
+	p := dialPeer(t, a)
+	if r := p.ask("setupClaim", 1, nil); r["ok"] != true {
+		t.Fatalf("claim: %v", r)
+	}
+	if r := finishSetup(p, 2, "Mallory"); r["ok"] != true {
+		t.Fatalf("finish: %v", r)
+	}
+}
+
+// With a setup code, no browser claims, takes control, finishes or gets the restore key without it.
+func TestSetupCodeKeepsStrangersOut(t *testing.T) {
+	a := v1upgradedApp(t, "orange-17")
+	if h := string(a.hello(helloPage{})); !strings.Contains(h, `"code":true`) || strings.Contains(h, "orange-17") {
+		t.Fatalf("hello: %s", h)
+	}
+	stranger := dialPeer(t, a)
+	for i, m := range []map[string]any{nil, {"take": true}, {"take": true, "code": "guess"}} {
+		if r := stranger.ask("setupClaim", 1+i, m); r["ok"] == true || r["code"] != true {
+			t.Fatalf("claim %v with no right code: %v", m, r)
+		}
+	}
+	if r := stranger.ask("setupRouter", 5, map[string]any{"router": "10.9.9.9:1"}); r["ok"] == true {
+		t.Fatal("setupRouter with no code")
+	}
+	stranger.send(map[string]any{"t": "setupRestoreKey", "id": 6})
+	if r := stranger.until("setupRestoreKeyResult"); r["ok"] == true || r["key"] != nil {
+		t.Fatalf("restore key with no code: %v", r)
+	}
+	if r := finishSetup(stranger, 7, "Mallory"); r["ok"] == true {
+		t.Fatal("a stranger finished setup with no code")
+	}
+
+	owner := dialPeer(t, a)
+	if r := owner.ask("setupClaim", 1, map[string]any{"code": "orange-17"}); r["ok"] != true {
+		t.Fatalf("claim with the code: %v", r)
+	}
+	if r := stranger.ask("setupClaim", 8, map[string]any{"take": true}); r["ok"] == true {
+		t.Fatal("a stranger took control with no code")
+	}
+	owner.send(map[string]any{"t": "setupRestoreKey", "id": 2})
+	if r := owner.until("setupRestoreKeyResult"); r["ok"] != true {
+		t.Fatalf("restore key with the code: %v", r)
+	}
+	if r := finishSetup(owner, 3, "Ada"); r["ok"] != true {
+		t.Fatalf("finish with the code: %v", r)
+	}
+	if u, ok := a.r().cfg.FindUserByName("Ada"); !ok || u.Role != config.RoleAdministrator {
+		t.Fatalf("Ada: %+v", u)
 	}
 }

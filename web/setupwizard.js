@@ -48,7 +48,11 @@ let sentRouter = ''; // the address the server tries now
 let routerTimer = 0;
 let sheetPresets = []; // the hello's presets, kept: the hello after Finish has none
 let filled = {}; // the hello's setup, for the "Filled from" hints.
-let mode = ''; // '' closed, 'claim' asked the server, 'run' this browser runs setup, 'wait' the wait page.
+// '' closed, 'claim' asked the server, 'run' this browser runs setup, 'wait' the wait page, 'code' asks the setup code.
+let mode = '';
+// The setup code (SODE_SETUP_CODE), in memory only. Each setupClaim sends it, since a reconnect is a new connection.
+let code = '';
+let codeErr = ''; // the server's refusal of the last code
 let claiming = 0; // the id of the setupClaim with no answer yet.
 let taken = false; // another browser took control from this one.
 let free = false; // the browser that ran setup closed.
@@ -534,8 +538,38 @@ function openSode() {
 // The server gives setup to one browser (setup.go). A phone never asks for it.
 function claim(take = false) {
   if (layout() === 'phone' || claiming) return;
+  if (S.setup?.code && !code) return toCode(mode === 'code' ? codeErr : '');
   claiming = ++seq;
-  if (!wsSend({ t: 'setupClaim', id: claiming, ...(take ? { take: true } : {}) })) claiming = 0;
+  if (!wsSend({ t: 'setupClaim', id: claiming, ...(take ? { take: true } : {}), ...(code ? { code } : {}) })) claiming = 0;
+}
+
+// A hello asks again; the page then keeps what is typed.
+function toCode(err) {
+  if (mode === 'code' && err === codeErr) return;
+  d = null;
+  mode = 'code';
+  codeErr = err;
+  show();
+}
+
+function codePage() {
+  $('setup-wait-title').textContent = 'Enter the setup code';
+  const input = el('input', { type: 'password', class: 'pb-input', id: 'setup-code', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Setup code' });
+  const form = el(
+    'form',
+    { class: 'sode-setup__code', id: 'setup-code-form' },
+    input,
+    el('button', { type: 'submit', class: 'pb-btn sode-btn--primary', id: 'setup-code-go' }, 'Continue'),
+  );
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    code = input.value.trim();
+    if (code) claim();
+  });
+  const kids = [el('p', null, 'Sode was started with a setup code. Enter it to run setup in this browser.'), form];
+  if (codeErr) kids.push(el('p', { class: 'sode__error-text', id: 'setup-code-err', role: 'alert' }, codeErr));
+  $('setup-wait-body').replaceChildren(...kids);
+  input.focus();
 }
 
 function startWizard() {
@@ -563,6 +597,7 @@ function startWizard() {
 
 function waitPage() {
   const phone = layout() === 'phone';
+  if (mode === 'code' && !phone) return codePage();
   $('setup-wait-title').textContent = phone ? 'Sode is not set up yet' : 'Setup is running in another browser';
   const kids = [];
   if (taken && !phone) kids.push(el('p', { class: 'pb-text-strong', id: 'setup-taken' }, 'Another browser took control. This browser keeps your answers.'));
@@ -582,7 +617,7 @@ function waitPage() {
 
 function show() {
   const wizard = (mode === 'run' || mode === 'again') && layout() !== 'phone';
-  const wait = !wizard && (mode === 'wait' || layout() === 'phone');
+  const wait = !wizard && (mode === 'wait' || mode === 'code' || layout() === 'phone');
   $('setup-dialog').hidden = !wizard;
   $('setup-steps').hidden = !wizard;
   $('setup-wait').hidden = !wait;
@@ -605,6 +640,10 @@ onMsg('setupClaimResult', (m) => {
   if (m.id !== claiming) return;
   claiming = 0;
   if (!S.setup || finished || finishing) return;
+  if (!m.ok && m.code) {
+    code = '';
+    return toCode(m.err);
+  }
   if (!m.ok) return toWait(mode === 'run');
   mode = 'run';
   taken = free = false;

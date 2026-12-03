@@ -45,8 +45,8 @@ func (a *App) setupRestoreKey(c *client) (string, error) {
 	if !a.setupPending() {
 		return "", errSetUpDone
 	}
-	if !a.setupOwnsLocked(c) {
-		return "", errSetupElsewhere
+	if err := a.setupMayLocked(c); err != nil {
+		return "", err
 	}
 	if a.setup.key == "" {
 		a.setup.key = config.RandomHexID(16)

@@ -13,6 +13,8 @@ services:
     volumes: ["sode-data:/data"]
     environment:
       SODE_ROUTER: ${SODE_ROUTER:-swp08sim:8910}
+      # Optional: the setup wizard asks for this code first (docs/reference.md).
+      # SODE_SETUP_CODE: ${SODE_SETUP_CODE:-}
 
   swp08sim:
     build: { context: ., target: sim }

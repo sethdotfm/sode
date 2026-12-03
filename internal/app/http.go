@@ -40,6 +40,9 @@ type client struct {
 	u connUser // page type, signed-in user, session token (users.go)
 
 	try tryHold // the Address field's try of Settings > Routers (routertry.go)
+
+	// setupProved: this connection sent the setup code (setup.go). Under App.cfgMu.
+	setupProved bool
 }
 
 // wsReadLimit: see TestMessageSizes (largest are a Settings save and a presets save).
@@ -433,6 +436,7 @@ type inMsg struct {
 	Routers      []string           `json:"routers"` // protectClearAll: the router UIDs to act on; none is every router
 	Setup        *setupReq          `json:"setup"`   // setupFinish
 	TakeOver     bool               `json:"take"`    // setupClaim: Take control from the browser that runs setup
+	SetupCode    string             `json:"code"`    // setupClaim: the setup code, when Sode has one (setup.go)
 	For          *inMsg             `json:"for"`     // approvalAsk: the action to approve
 	Request      string             `json:"request"` // approvalAnswer
 	Approve      bool               `json:"approve"` // approvalAnswer: false denies

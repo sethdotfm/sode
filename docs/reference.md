@@ -141,6 +141,8 @@ Settings-only keys (no seed var):
 
 Process settings stay in env. They are `SODE_LISTEN` (`:8080`), `SODE_CONFIG` (`/data/config.yaml` in the image), `SODE_HISTORY` (`/data/history.jsonl`), `SODE_COMMLOG` (`/data/sent.jsonl`), `SODE_COMMLOG_MB` (`64`), `SODE_UPTIME` (`/data/uptime.jsonl`) and `SODE_DEBUG=true`, which hex-dumps all SW-P-08 traffic. `SODE_SETTINGS_SAVES` (`/data/settings-saves.jsonl`) holds the Settings saves record. Without `SODE_UPTIME`, the router uptime is kept in memory only.
 
+`SODE_SETUP_CODE` (or the command-line flag `-setup-code`, which wins) is off by default. While setup is pending, any browser can run the setup wizard. Setup is pending on a first start, and after a v1 install moves to `/data/v1/`. With a code set, the wizard asks for it before it starts. A browser without the code cannot run setup, take control of it or restore a backup. Wrong codes wait as wrong PINs do. Use the variable, because other users of the host can see a flag in the process list.
+
 ### Not saved
 
 Without `SODE_CONFIG`, Sode reads its settings from the `SODE_*` variables and keeps every change in memory only. The main page shows a yellow Not saved banner, on a phone too. There is no setup wizard. Until you add a user, every browser is an Administrator and no lock or PIN recheck applies. `SODE_ACCESS_PRESET` writes its preset, but the page locks stay off. The first user you add must be an Administrator with a PIN. A restart starts empty again, and Item links and paired panels from before the restart stop working.

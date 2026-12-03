@@ -181,6 +181,9 @@ type App struct {
 	// Under mu.
 	promoted map[string]bool
 	setup    setupHold // the browser that runs setup (setup.go). Under cfgMu.
+	// setupCode: with it set, a browser runs setup only after it sends it (SetSetupCode). setupCodes counts wrong ones.
+	setupCode  string
+	setupCodes *pinPool
 
 	gapHook func() // test seam: runs between a take's finish and unregister
 
@@ -296,6 +299,7 @@ func New(cfg config.Config, cfgPath string, hist *History, sent *SentLog, debug 
 		idleEvery:  defaultIdleEvery,
 	}
 	a.userPins, a.pinFirstWait, a.recheckFor = map[string]*pinPool{}, pinFirstWait, recheckFor
+	a.setupCodes = &pinPool{what: "setup code", forget: pinMaxWait, wait: func(n int) time.Duration { return doubling(a.pinFirstWait, pinMaxWait, n) }}
 	a.asks, a.approvalWait = map[*client]*approvalRequest{}, defaultApprovalWait
 	a.tokens = loadTokens(cfgPath) // read here, so no request reads the file under mu
 	a.tokens.prune(cfg)
