@@ -312,11 +312,15 @@ func pinMatches(cand *config.User, pin string) bool {
 		return false
 	}
 	if !cand.HasPin() { // public in the hello (len 0), so there is nothing to hide by hashing
-		return pin == ""
+		return pin == "" && !cand.AdminSetsFirstPin()
 	}
 	// Hashed whatever the length: PIN lengths are public, so skipping it would tell a known name
 	// from an unknown one.
 	return config.CheckPin(cand.Pin, pin) && cand.Len == utf8.RuneCountInString(pin)
+}
+
+func errAdminSetsFirstPin(u config.User) error {
+	return fmt.Errorf("%s has no PIN yet: an Administrator sets it in Manage users", u.Name)
 }
 
 // A held Lock resumes only with its holder's PIN. Every try counts toward that name's wait.
@@ -333,6 +337,9 @@ func (a *App) UserUnlockAs(c *client, name, pin string) error {
 	}
 	a.mu.Unlock()
 	hit := pinCandidate(cfg, holder, name)
+	if hit != nil && hit.AdminSetsFirstPin() {
+		return errAdminSetsFirstPin(*hit)
+	}
 	// A held Lock's PIN pad is its holder's, whatever name is typed.
 	if err := a.provePin(c, holder, hit, pin); err != nil {
 		return err

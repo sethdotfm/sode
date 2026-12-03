@@ -198,6 +198,7 @@ func TestExportItemsRoundTripThroughPick(t *testing.T) {
 		t.Errorf("sections %v", secs)
 	}
 	all := exportReq{Categories: everyCategory, IncludePins: true}
+	defer recheckSession(a, tok)()
 	if want := len(postExport(t, a, tok, all).Body.Bytes()); list.All != want || postSize(t, a, tok, all) != want {
 		t.Errorf("Back up everything is %d bytes, list says %d", want, list.All)
 	}
@@ -231,6 +232,7 @@ func TestExportBackUpEverything(t *testing.T) {
 	seedEverything(t, a)
 	body := json.RawMessage(`{"categories":["settings","routers","tieLines","users","presets","filterSets","bookmarks","panels","artwork","apiClients","browser"],` +
 		`"includePins":true,"browser":{"theme":"dark","filterSets":[],"presets":[],"bookmarks":[]}}`)
+	defer recheckSession(a, tok)()
 	rec := postExport(t, a, tok, body)
 	if rec.Code != 200 {
 		t.Fatalf("export: %d %s", rec.Code, rec.Body)

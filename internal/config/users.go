@@ -118,6 +118,12 @@ func (c Config) GuestActs() (string, Rights) {
 	return role, c.GuestRights.ProtectFor(role)
 }
 
+// AdminSetsFirstPin: a PIN needed user above Standard user. An empty PIN does not sign them in, or any browser
+// that typed the name could set the first PIN and act with the Role. An Administrator sets it in Manage users.
+func (u User) AdminSetsFirstPin() bool {
+	return !u.HasPin() && u.PinNeeded && RoleAtLeast(u.Role, RoleTrusted)
+}
+
 // NoPinRefusal names a user above Standard user left without a PIN; PIN needed users are allowed.
 func NoPinRefusal(u User) error {
 	if u.HasPin() || u.PinNeeded || !RoleAtLeast(u.Role, RoleTrusted) {

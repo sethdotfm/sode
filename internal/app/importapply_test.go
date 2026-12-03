@@ -52,7 +52,7 @@ func applied(t *testing.T, rec *httptest.ResponseRecorder) importResult {
 
 func exported(t *testing.T, a *App, tok string, req exportReq) []byte {
 	t.Helper()
-	recheckSession(a, tok)
+	defer recheckSession(a, tok)()
 	rec := postExport(t, a, tok, req)
 	if rec.Code != 200 {
 		t.Fatalf("export: %d %s", rec.Code, rec.Body)
@@ -60,18 +60,26 @@ func exported(t *testing.T, a *App, tok string, req exportReq) []byte {
 	return rec.Body.Bytes()
 }
 
-// recheckSession gives every connection that holds tok a PIN recheck, as the page's recheck popup does.
-func recheckSession(a *App, tok string) {
+// recheckSession gives every connection that holds tok a PIN recheck, as the page's recheck popup does. undo puts
+// back what they had, so a test of a later refusal still sees none.
+func recheckSession(a *App, tok string) (undo func()) {
 	a.mu.Lock()
-	var cs []*client
+	was := map[*client]recheck{}
 	for c := range a.clients {
 		if tok != "" && c.u.tokenMu() == tok {
-			cs = append(cs, c)
+			was[c] = c.u.recheck
 		}
 	}
 	a.mu.Unlock()
-	for _, c := range cs {
+	for c := range was {
 		grantRecheck(a, c)
+	}
+	return func() {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		for c, r := range was {
+			c.u.recheck = r
+		}
 	}
 }
 
