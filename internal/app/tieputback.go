@@ -15,8 +15,8 @@ import (
 // must still carry what the take set, on each level that the hop changed. Else Sode sends nothing. takeAllowed locks
 // the tie line, since its destination is the upstream destination of the tie line.
 //
-// Hops through saved tie lines need no Rights (docs/tielines-design.md, Rights), so a put-back that matches its hop
-// entry skips the Rights check (putBackMatches). The page sends it as a take item with undo and putBack; the API has
+// The hop's own ends need no Rights (docs/tielines-design.md, Rights). A put-back that matches its hop entry
+// (putBackMatches) needs the Rights of the route that the hop served instead (putBackRights). The page sends it as a take item with undo and putBack; the API has
 // POST /history/{id}/putback. Both send only the levels that the hop changed (planPutBack, putBackLevels). The hop entry keeps its Prev, which Undo of a tie take (later) also reads.
 
 func init() {
@@ -43,6 +43,41 @@ func (a *App) putBackMatches(it routeReq) bool {
 	}
 	e, _ := a.hist.Get(*it.Undo)
 	return e.Tie != ""
+}
+
+// putBackRights is why rt does not allow the put-back it, or "". A put-back needs the Use tie lines right and Rights
+// on the typed ends of each destination entry of the Group that keeps the hop. The hop's own ends need none. No
+// destination entry found refuses, so a hop with no typed ends cannot be put back by anyone.
+func (a *App) putBackRights(r *runtime, rt config.Rights, it routeReq) string {
+	const msg = "put back is outside your rights"
+	if !rt.AllowsTieLines() {
+		return msg
+	}
+	hop, ok := a.hist.Get(*it.Undo)
+	if !ok || hop.Group == "" {
+		return msg
+	}
+	v := a.viewOf(rt)
+	found := false
+	for id := hop.ID + 1; id <= hop.ID+lateHopScan; id++ {
+		d, ok := a.hist.Get(id)
+		if !ok {
+			break
+		}
+		if d.Group != hop.Group || d.Origin == nil || !slices.ContainsFunc(d.Hops, func(h TieHop) bool { return h.Entry != nil && *h.Entry == hop.ID }) {
+			continue
+		}
+		if _, seen := v.Entry(d); !seen ||
+			!rt.AllowsSource(config.Ref{Router: a.rightsUID(r, d.Origin.Router), N: d.Origin.N}) ||
+			!rt.AllowsDst(config.Ref{Router: a.rightsUID(r, d.Router), N: d.Dst}) {
+			return msg
+		}
+		found = true
+	}
+	if !found {
+		return msg
+	}
+	return ""
 }
 
 // putBackHeld is the guard of a put-back route w, after the check before take: why Sode does not send it, or "". On

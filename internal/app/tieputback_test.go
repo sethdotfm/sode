@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
 	"github.com/sethdotfm/sode/internal/swp08"
@@ -116,25 +117,87 @@ func TestPutBackTagOnPlainEntry(t *testing.T) {
 	}
 }
 
-// A put-back that matches its hop entry needs no Rights: hops through tie lines need none. A plain Undo of the same
-// entry still does.
-func TestPutBackSkipsRights(t *testing.T) {
+// A put-back needs the Use tie lines right and Rights on the typed ends of its destination entry. The hop's own
+// ends (A.3 to A.10) need no Rights. A plain Undo of the hop entry still needs Rights on A.10.
+func TestPutBackNeedsRightsOnTypedEnds(t *testing.T) {
 	a, _, _, _, hop := partialTie(t)
 	rt := a.r()
 	e, _ := a.hist.Get(hop)
-	src := e.Prev[0][1]
-	it := routeReq{Src: src, Dst: e.Dst, Levels: []int{1}, Undo: &hop, Router: e.Router}
-	none := config.Rights{Sources: &[]config.Ref{}, Dsts: &[]config.Ref{}, Levels: config.RouterLevels{a.rightsUID(rt, e.Router): {}}}
-	if msg := a.outsideRights(rt, none, []routeReq{it}); msg == "" {
-		t.Fatal("a plain Undo of the hop passed empty Rights")
+	uidA := a.rightsUID(rt, e.Router)
+	it := routeReq{Src: e.Prev[0][1], Dst: e.Dst, Levels: []int{1}, Undo: &hop, Router: e.Router}
+	typed := config.Rights{Sources: &[]config.Ref{{Router: uidA, N: 4}}, Dsts: &[]config.Ref{{Router: "b2b2b2b2", N: 2}}}
+	if msg := a.outsideRights(rt, typed, []routeReq{it}); msg == "" {
+		t.Fatal("a plain Undo of the hop passed with no Rights on A.10")
 	}
 	it.PutBack = true
-	if msg := a.outsideRights(rt, none, []routeReq{it}); msg != "" {
-		t.Errorf("put back refused: %s", msg)
+	if msg := a.outsideRights(rt, typed, []routeReq{it}); msg != "" {
+		t.Errorf("put back with Rights on the typed ends refused: %s", msg)
+	}
+	none := config.Rights{Sources: &[]config.Ref{}, Dsts: &[]config.Ref{}}
+	if msg := a.outsideRights(rt, none, []routeReq{it}); msg == "" {
+		t.Error("put back passed empty Rights")
+	}
+	off := false
+	noTies := typed
+	noTies.TieLines = &off
+	if msg := a.outsideRights(rt, noTies, []routeReq{it}); msg == "" {
+		t.Error("put back passed without the Use tie lines right")
 	}
 	it.Src = 4
-	if msg := a.outsideRights(rt, none, []routeReq{it}); msg == "" {
-		t.Error("a put-back with another source passed empty Rights")
+	if msg := a.outsideRights(rt, typed, []routeReq{it}); msg == "" {
+		t.Error("a put-back with another source passed")
+	}
+}
+
+// An API client with no Rights and tie lines off cannot put TIE 3 back.
+func TestAPIPutBackByCallerWithNoRights(t *testing.T) {
+	off := false
+	a, fa, fb, key := tieApp(t, func(c *config.Config) {
+		c.APIClients = append(c.APIClients, config.APIClient{Name: "Nobody", Scopes: []string{config.ScopeTake, config.ScopeHistory},
+			Rights: config.Rights{Sources: &[]config.Ref{}, Dsts: &[]config.Ref{}, TieLines: &off}})
+	})
+	uidA := a.r().cfg.Routers[0].UID
+	rec := apiPost(a, "/api/v1/takes", key, tieRoutes(uidA, [2]int{4, 2}), nil)
+	b := tieTakeAnswer(t, rec.Body)
+	if rec.Code != http.StatusOK || !b.OK {
+		t.Fatalf("take %d %s", rec.Code, rec.Body)
+	}
+	hop := *b.Results[0].Hops[0].Entry
+	nobody, _, err := a.keys.createCapped(keyOwner{Kind: actorClient, Name: "Nobody"}, "k", time.Time{}, 0, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantErr(t, apiPost(a, "/api/v1/takes", nobody, ends("b2b2b2b2", "b2b2b2b2", 5, 2), nil), http.StatusForbidden, "outside_rights")
+	log := connectLog(fa, fb)
+	rec = apiPost(a, fmt.Sprintf("/api/v1/history/%d/putback", hop), nobody, "", nil)
+	if got := log(); len(got) != 0 {
+		t.Fatalf("no Rights, moved TIE 3: %d %s; connects %v", rec.Code, rec.Body, got)
+	}
+	wantErr(t, rec, http.StatusForbidden, "outside_rights")
+}
+
+// A Guest page with no Rights and tie lines off cannot put TIE 3 back with a take item.
+func TestPagePutBackByGuestWithNoRights(t *testing.T) {
+	off := false
+	a, fa, fb, key := tieApp(t, func(c *config.Config) {
+		c.GuestRights = config.Rights{Sources: &[]config.Ref{}, Dsts: &[]config.Ref{}, TieLines: &off}
+	})
+	rec := apiPost(a, "/api/v1/takes", key, tieRoutes(a.r().cfg.Routers[0].UID, [2]int{4, 2}), nil)
+	b := tieTakeAnswer(t, rec.Body)
+	hop := *b.Results[0].Hops[0].Entry
+	e, _ := a.hist.Get(hop)
+	c := &client{ip: "10.0.0.1"}
+	if msg := a.take(c, []routeReq{{ID: 1, Src: 3, Dst: 12, Levels: []int{1}}}); msg == "" {
+		t.Fatal("plain take passed")
+	}
+	log := connectLog(fa, fb)
+	var ls []int
+	for _, p := range e.Prev {
+		ls = append(ls, p[0])
+	}
+	a.take(c, []routeReq{{ID: 2, Src: e.Prev[0][1], Dst: e.Dst, Levels: ls, Undo: &hop, PutBack: true}})
+	if got := log(); len(got) != 0 {
+		t.Fatalf("Guest with no Rights moved TIE 3; connects %v", got)
 	}
 }
 
