@@ -126,7 +126,8 @@ export function combobox(
         li.classList.add('sode__menu-off');
         li.append(el('span', 'sode__menu-tag', 'Outside rights'));
       }
-      if (add && canAdd()) li.append(addButton(it));
+      if (it.hint) li.append(el('span', 'sode__menu-tag', 'Router'));
+      else if (add && canAdd()) li.append(addButton(it));
       out.push(li);
     }
     return out;
@@ -150,7 +151,7 @@ export function combobox(
       if (i >= 0) {
         e.preventDefault();
         // Ctrl-click on a row does what its + does.
-        if (add && canAdd() && addClick(e)) add(matches[i]);
+        if (add && canAdd() && !matches[i].hint && addClick(e)) add(matches[i]);
         else choose(i);
       }
     });
@@ -207,7 +208,8 @@ export function combobox(
     const it = matches[hi];
     if (!it || browsing) return false;
     onPick(it);
-    return true;
+    // A hint row (a router, desktop.js) only completes the text: the caller keeps focus in the box.
+    return it.hint ? 'hint' : true;
   }
   function choose(i) {
     hi = i;
@@ -229,7 +231,9 @@ export function combobox(
 
   return {
     refresh() {
-      show(source(box().value), 0, false);
+      // start: the row Enter picks first; rows before it are hints (desktop.js router rows).
+      const items = source(box().value);
+      show(items, items.start || 0, false);
       menu.scrollTop = 0;
     },
     browse(items, n, { keepMoved = false } = {}) {

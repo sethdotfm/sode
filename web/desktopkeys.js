@@ -143,9 +143,10 @@ export function desktopKeys({
       return;
     }
     if (e.key === 'Tab') {
-      if (b && wantsMatch(k) && !b.cb.accept()) {
+      const got = b && wantsMatch(k) ? b.cb.accept() : true;
+      if (got !== true) {
         e.preventDefault();
-        b.input.classList.add('pb-input--invalid');
+        if (!got) b.input.classList.add('pb-input--invalid');
         return;
       }
       if (inBox) {

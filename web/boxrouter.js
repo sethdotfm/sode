@@ -1,7 +1,8 @@
 // The default router of each patch box ('src', 'dst'): a bare number in the box means a number on it. Kept for this
 // browser by router UID, since an administrator can change a prefix. A new browser, or a router that is gone, gives
-// the first router. With one router the button hides.
-import { S, on, routerData } from './core.js';
+// the first router. With one router the button hides. The button shows the router the box's text names while it names
+// one (routerNamed), but typed text never changes the default.
+import { S, el, icon, on, routerData } from './core.js';
 import { readJSON, writeJSON } from './store.js';
 
 const KEY = 'sode-box-routers';
@@ -12,33 +13,151 @@ export function boxRouter(k) {
   return uid && S.routers.slice(1).some((r) => r.uid === uid) ? uid : '';
 }
 
-// nextBoxRouter makes the router after the current default of box k its default, the first router after the last.
-export function nextBoxRouter(k) {
-  const now = routerData(boxRouter(k)).uid;
+// setBoxRouter makes router uid (a routerData UID) the default of box k.
+export function setBoxRouter(k, uid) {
+  const all = readJSON(KEY, {}) || {};
+  writeJSON(KEY, { ...all, [k]: uid && uid !== S.routers[0]?.uid ? uid : undefined });
+}
+
+// nextRouter is the router after router uid in the list, the first after the last, as a routerData UID.
+export function nextRouter(uid) {
+  const now = routerData(uid).uid;
   const i = S.routers.findIndex((r) => r.uid === now);
   const next = S.routers[(i + 1) % S.routers.length];
-  const all = readJSON(KEY, {}) || {};
-  writeJSON(KEY, { ...all, [k]: next && next !== S.routers[0] ? next.uid : undefined });
+  return next && next !== S.routers[0] ? next.uid : '';
 }
 
-// paintBoxRouter shows box k's default router on button b: "Router B", with the router title in the tip.
-export function paintBoxRouter(k, b) {
-  const rt = routerData(boxRouter(k));
+// nextBoxRouter makes the router after the current default of box k its default, the first router after the last.
+export function nextBoxRouter(k) {
+  setBoxRouter(k, nextRouter(boxRouter(k)));
+}
+
+// paintBoxRouter shows router uid on button b of box k: "Router B", with the router title in the tip. typed is true
+// when the box's text names the router.
+export function paintBoxRouter(k, b, uid = boxRouter(k), typed = false) {
+  const rt = routerData(uid);
   b.hidden = S.routers.length < 2;
-  b.textContent = `Router ${rt.prefix}`;
   const what = k === 'src' ? 'source' : 'destination';
-  b.dataset.pbTip = `A ${what} number with no prefix is on router ${rt.prefix}${rt.title ? ` (${rt.title})` : ''}. Select to change the router.`;
+  const title = rt.title ? ` (${rt.title})` : '';
+  b.replaceChildren(`Router ${rt.prefix}`, ...(S.routers.length > 2 ? [icon('chevron-down')] : []));
+  b.dataset.pbTip = typed
+    ? `The text names router ${rt.prefix}${title}. Select to change the router.`
+    : `A ${what} number with no prefix is on router ${rt.prefix}${title}. Select to change the router.`;
 }
 
-// wireBoxRouter keeps button b of box k in step with the routers; a press moves to the next router, then calls changed.
-export function wireBoxRouter(k, b, changed) {
-  const paint = () => paintBoxRouter(k, b);
-  b.addEventListener('mousedown', (e) => e.preventDefault());
-  b.addEventListener('click', () => {
-    nextBoxRouter(k);
+// wireBoxRouter keeps button b of box k in step with the routers. shown() is the router the button shows (a routerData
+// UID) and typed() is true when the box's text names it. A pick calls picked(uid). With two routers a press goes to
+// the other one. With more, a press opens a list: release on a router after a slide to pick it, or press it after.
+export function wireBoxRouter(k, b, { shown = () => boxRouter(k), typed = () => false, picked }) {
+  const paint = () => paintBoxRouter(k, b, shown(), typed());
+  const menu = el('ul', 'pb-menu sode__menu sode__router-menu');
+  menu.setAttribute('role', 'menu');
+  menu.setAttribute('aria-label', 'Routers');
+  menu.hidden = true;
+  // The list hangs under the button, in a box of their own.
+  const at = el('span', 'sode__box-router-at');
+  b.before(at);
+  at.append(b, menu);
+  b.setAttribute('aria-haspopup', 'menu');
+  let hi = -1;
+  let sliding = false;
+
+  const items = () => [...menu.querySelectorAll('.pb-menu__item')];
+  const mark = (i) => {
+    hi = i;
+    items().forEach((it, j) => it.classList.toggle('active', j === i));
+  };
+  const close = () => {
+    if (menu.hidden) return;
+    menu.hidden = true;
+    sliding = false;
+    b.setAttribute('aria-expanded', 'false');
+  };
+  const pick = (uid) => {
+    close();
+    picked(uid);
     paint();
-    changed();
+  };
+  const open = () => {
+    const now = routerData(shown()).uid;
+    menu.replaceChildren(
+      ...S.routers.map((r) => {
+        const it = el('button', 'pb-menu__item', el('span', 'sode__num', `${r.prefix}.`), r.title || `Router ${r.prefix}`);
+        it.type = 'button';
+        it.tabIndex = -1;
+        it.dataset.uid = r.uid;
+        it.setAttribute('role', 'menuitemradio');
+        it.setAttribute('aria-checked', String(r.uid === now));
+        if (r.uid === now) it.append(el('span', 'pb-menu__hint', icon('check')));
+        return el('li', null, it);
+      }),
+    );
+    menu.hidden = false;
+    b.setAttribute('aria-expanded', 'true');
+    mark(S.routers.findIndex((r) => r.uid === now));
+  };
+  const itemAt = (e) => document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.sode__router-menu .pb-menu__item');
+
+  // Focus stays in the box, so its text and its open match list stay.
+  b.addEventListener('mousedown', (e) => e.preventDefault());
+  menu.addEventListener('mousedown', (e) => e.preventDefault());
+  b.addEventListener('pointerdown', (e) => {
+    if (S.routers.length < 3 || e.button !== 0) return;
+    e.preventDefault();
+    if (!menu.hidden) return close();
+    open();
+    sliding = true;
   });
-  on('hello', paint);
+  // Touch captures the pointer to the button, so the item under it comes from elementFromPoint.
+  document.addEventListener('pointermove', (e) => {
+    if (!sliding) return;
+    const it = itemAt(e);
+    if (it) mark(items().indexOf(it));
+  });
+  document.addEventListener('pointerup', (e) => {
+    if (!sliding) return;
+    sliding = false;
+    const it = itemAt(e);
+    if (it) pick(it.dataset.uid);
+    else if (!b.contains(document.elementFromPoint(e.clientX, e.clientY))) close();
+  });
+  menu.addEventListener('click', (e) => {
+    const it = e.target.closest('.pb-menu__item');
+    if (it) pick(it.dataset.uid);
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (!menu.hidden && !menu.contains(e.target) && !b.contains(e.target)) close();
+  });
+  // While the list is open its keys come first: the box keeps focus, so the page's own keys would act.
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (menu.hidden) return;
+      const n = S.routers.length;
+      const keys = {
+        ArrowDown: () => mark((hi + 1) % n),
+        ArrowUp: () => mark((hi + n - 1) % n),
+        Enter: () => hi >= 0 && pick(S.routers[hi].uid),
+        Escape: close,
+        Tab: close,
+      };
+      if (!keys[e.key]) return;
+      if (e.key !== 'Tab') {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      keys[e.key]();
+    },
+    true,
+  );
+  window.addEventListener('blur', close);
+  b.addEventListener('click', () => {
+    if (S.routers.length === 2) pick(nextRouter(shown()));
+  });
+  on('hello', () => {
+    close();
+    paint();
+  });
   paint();
+  return { paint, close };
 }

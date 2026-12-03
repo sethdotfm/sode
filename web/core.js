@@ -4,7 +4,7 @@
 import './tooltip.js';
 import { iconHref, adoptIcons } from './sprite.js';
 import { fuzzyScore } from './fuzzy.js';
-import { searchText, prefixOf, typedPrefix, labelPrefix } from './routerprefix.js';
+import { searchText, prefixOf, typedPrefix, labelPrefix, routerQuery, routerSuggest } from './routerprefix.js';
 import { buildChanged } from './buildrules.js';
 import { routerLinks, wholeState, lost, routerName, LINK_WORDS, lostTitle } from './routerlinkrules.js';
 
@@ -104,16 +104,33 @@ export const sameEnd = (a, b) => !!a && !!b && a.n === b.n && routerOfItem(a) ==
 const prefixes = () => (S.routers.length ? S.routers.map((r) => r.prefix) : [FIRST.prefix]);
 const many = () => S.routers.length > 1;
 
-// routerNamed is the router whose prefix the text starts with (A.23, A23, BA.23), as a routerData UID. It is blank for
-// the first router, and null when the text names no router (typedPrefix).
+// routerNamed is the router that the start of the text names, as a routerData UID. That is a prefix with digits (A.23,
+// A23, typedPrefix), or a prefix or router title before a name (B.cam, Truck cam, routerQuery). It is blank for the
+// first router, and null when the text names no router.
 export function routerNamed(q) {
-  const p = typedPrefix(q, prefixes());
+  const p = typedPrefix(q, prefixes()) || routerQuery(q, S.routers)?.prefix;
   if (!p) return null;
   if (p === FIRST.prefix) return '';
   return [...more.values()].find((r) => r.prefix === p)?.uid ?? null;
 }
 // The router whose prefix the text starts with, as a routerData UID: blank for none or the first router.
 export const routerOfText = (q) => routerNamed(q) || '';
+// queryRest is the text after the router part that routerNamed reads, or all of q when it names no router.
+export function queryRest(q) {
+  if (typedPrefix(q, prefixes())) return prefixOf(q).text;
+  return routerQuery(q, S.routers)?.text ?? q;
+}
+// routerHints are the routers that typed text could start to name (routerSuggest), as menu rows: picking one puts
+// "C." in the box. num is blank, so numText shows "C.".
+export const routerHints = (q) =>
+  routerSuggest(q, S.routers).map((r) => ({
+    hint: true,
+    uid: r.uid,
+    prefix: r.prefix,
+    num: '',
+    name: r.title || `Router ${r.prefix}`,
+    label: `${r.prefix}.`,
+  }));
 
 function newRouter(r, first = false) {
   return {
@@ -727,6 +744,7 @@ export function search(list, q, n = 8) {
 // of the whole text come after them, so "B42 MON" still shows. A bare number searches def, the default router of the
 // box (a routerData UID). Other text searches the names of every router; on a tie, def comes first. keep drops items.
 // An edited label of a pick ("A.23 cam", from "A.23 Cam 1") searches its router for the number and the rest ("23 cam").
+// A prefix or router title before a name (B.cam, B cam, Truck cam) searches that router first, then every router.
 export function boxSearch(kind, text, { def = '', n = 8, keep = () => true } = {}) {
   const q = text.trim().toLowerCase();
   if (!q) return [];
@@ -738,6 +756,15 @@ export function boxSearch(kind, text, { def = '', n = 8, keep = () => true } = {
     if (uid == null) return Object.assign([], { total: 0 });
     const first = scored(listOf(routerData(uid)), p.text, 0, 10000);
     if (p.dot) return best(first, n);
+    const seen = new Set(first.map((x) => x[1]));
+    return best([...first, ...everyRouter(listOf, q, def).filter((x) => !seen.has(x[1]))], n);
+  }
+  const rq = routerQuery(text, S.routers);
+  if (rq) {
+    // Matches on the named router first, then the name matches of the whole text, so "B CAM 1" on A still shows.
+    const rest = rq.text.toLowerCase();
+    if (!rest) return Object.assign([], { total: 0 });
+    const first = scored(listOf(routerData(routerNamed(text))), rest, 0, 10000);
     const seen = new Set(first.map((x) => x[1]));
     return best([...first, ...everyRouter(listOf, q, def).filter((x) => !seen.has(x[1]))], n);
   }

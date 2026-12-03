@@ -1,0 +1,3 @@
+- With two or more routers, a patch box reads a router before a name. "B.cam", "B cam" and "Truck cam" search that router first. The router button under the box shows that router.
+- Letters that start a router prefix or router title show that router as a hint row in the match list. Tab or a press puts its prefix in the box.
+- With three or more routers, the router button opens a list of the routers. Slide to a router and release, or press the button and then a router.
