@@ -40,7 +40,7 @@ func TestAPIRedoUsesRouterOfEntry(t *testing.T) {
 		t.Fatalf("%d %s", rec.Code, rec.Body)
 	}
 	plain := *tieTakeAnswer(t, rec.Body).Results[0].Entry
-	fb.seed(21, 7, a.r().byUI[1].Wire)
+	fb.seed(21, 7, a.r().levelsOf("").byUI[1].Wire)
 	before := len(log())
 	rec = apiPost(a, fmt.Sprintf("/api/v1/history/%d/redo", plain), key, "", nil)
 	if b := tieTakeAnswer(t, rec.Body); rec.Code != http.StatusOK || !b.OK {
@@ -83,7 +83,7 @@ func TestAPITieTakePlansAgainAfterLock(t *testing.T) {
 		t.Errorf("connects %v: want A 4>10 before B 5>2", got)
 	}
 	fa.mu.Lock()
-	on := fa.tally[[2]int{10, a.r().byUI[1].Wire}]
+	on := fa.tally[[2]int{10, a.r().levelsOf("").byUI[1].Wire}]
 	fa.mu.Unlock()
 	if on != 4 {
 		t.Errorf("TIE 3 carries A.%d, want A.4", on)
@@ -136,7 +136,7 @@ func TestPageRetryOfTieTake(t *testing.T) {
 func TestPageRetryOfTieTakeAfterTieMoved(t *testing.T) {
 	a, fa, fb, _, hop := partialTie(t)
 	dest := hop + 1
-	fa.seed(10, 8, a.r().byUI[1].Wire)
+	fa.seed(10, 8, a.r().levelsOf("").byUI[1].Wire)
 	c := pageClient(a)
 	log := connectLog(fa, fb)
 	rs := takeResults(t, a, c, []routeReq{{ID: 3, Src: 5, Dst: 2, Levels: []int{1}, Router: "b2b2b2b2", Retry: &dest}})
@@ -154,7 +154,7 @@ func TestPagePutBackOnlyChangedLevels(t *testing.T) {
 	a, fa, fb, key := tieApp(t, nil)
 	uidA := a.r().cfg.Routers[0].UID
 	levelsA := a.r().routerOf(uidA).Levels
-	wire2 := a.r().byUI[2].Wire
+	wire2 := a.r().levelsOf("").byUI[2].Wire
 	fa.mu.Lock()
 	fa.deaf[[2]int{10, wire2}] = true
 	fa.mu.Unlock()
@@ -224,9 +224,9 @@ func TestAPITieTakeDownstreamOfMixedTieLine(t *testing.T) {
 	})
 	fc, uc := addFakeUnit(t, a, a.r().cfg.Routers[2])
 	a.onUnitState(uc, swp08.StateUp, nil)
-	wire := a.r().byUI[1].Wire
-	fa.seed(10, 6, a.r().byUI[2].Wire) // TIE 3: A.3 on level 1, A.6 on level 2
-	fb.seed(11, 5, wire)               // TIE 5 carries what TIE 3 carries
+	wire := a.r().levelsOf("").byUI[1].Wire
+	fa.seed(10, 6, a.r().levelsOf("").byUI[2].Wire) // TIE 3: A.3 on level 1, A.6 on level 2
+	fb.seed(11, 5, wire)                            // TIE 5 carries what TIE 3 carries
 	fc.seed(2, 1, wire)
 	log := connectLog(fa, fb)
 	route := func(expect string) string {

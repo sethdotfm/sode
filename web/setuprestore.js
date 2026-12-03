@@ -4,7 +4,7 @@
 
 import { $, el, request } from './core.js';
 import { applyBrowser } from './browserapply.js';
-import { restorePinProblem, pinMistake, restoreFailedText } from './setupwizardrules.js';
+import { restorePinProblem, pinMistake, restoreFailedText, restoreRefused } from './setupwizardrules.js';
 import { pinShow } from './pinshow.js';
 
 const KEY_HEADER = 'X-Sode-Setup'; // setupKeyHeader in internal/app/setuprestore.go
@@ -57,7 +57,8 @@ async function send(file, pin = '') {
     }
     applyBrowser(out?.browser, true);
     const failed = Object.keys(out?.failed || {});
-    if (failed.length) return showFailed(failed.length);
+    const refused = restoreRefused(out);
+    if (failed.length || refused.length) return showFailed(failed.length, refused);
     location.reload();
   } catch (e) {
     busy = false;
@@ -86,9 +87,18 @@ function showPage(title, body, next, back = null) {
   page.check();
 }
 
-// The restore is written but some stores outside the config are not. Setup cannot run again, so say so before opening Sode.
-function showFailed(n) {
-  showPage('Restore from a backup', [el('p', 'sode-setup__lead', restoreFailedText(n))], { label: 'Open Sode', go: () => location.reload() });
+// The restore is written, but some stores outside the config are not, or the plan refused some items. Setup cannot
+// run again, so say so before opening Sode.
+function showFailed(n, refused) {
+  const body = [];
+  if (n) body.push(el('p', 'sode-setup__lead', restoreFailedText(n)));
+  if (refused.length) {
+    body.push(el('p', 'sode-setup__lead', 'The restore is complete, but Sode did not restore these items:'));
+    const list = el('ul', '');
+    for (const line of refused) list.append(el('li', '', line));
+    body.push(list);
+  }
+  showPage('Restore from a backup', body, { label: 'Open Sode', go: () => location.reload() });
   $('setup-next').focus();
 }
 

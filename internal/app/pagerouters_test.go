@@ -78,7 +78,7 @@ func TestPageMessagesNameTheirRouter(t *testing.T) {
 	a.clients[c] = struct{}{}
 	a.mu.Unlock()
 
-	wire := a.r().byUI[1].Wire
+	wire := a.r().levelsOf("").byUI[1].Wire
 	first.msg(swp08.ExtConnected(0, wire, 2, 4))
 	second.msg(swp08.ExtConnected(0, wire, 3, 5))
 	readUnitNames(a, u, []string{"B CAM 1"}, []string{"B MON 1"})
@@ -118,7 +118,7 @@ func TestPageTakeNamesItsRouter(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.takeAllowed(&client{ip: "10.0.0.1"}, m.Items)
-	wire := a.r().byUI[1].Wire
+	wire := a.r().levelsOf("").byUI[1].Wire
 	first.mu.Lock()
 	onFirst := first.tally[[2]int{3, wire}]
 	_, wrong := first.tally[[2]int{2, wire}]

@@ -37,7 +37,7 @@ func apiTwoRouters(t *testing.T) (a *App, fa, fb *fakeRouter, b *routerUnit, key
 		c.Routers = append(c.Routers[:1:1], []config.Router{moreRouter("B", "Second", "10.0.0.9:8910", 3)}...)
 	})
 	fb, b = addFakeUnit(t, a, a.r().cfg.Routers[1])
-	fb.seed(2, 7, a.r().byUI[1].Wire)
+	fb.seed(2, 7, a.r().levelsOf("").byUI[1].Wire)
 	a.mu.Lock()
 	b.router.srcNames[1], b.router.dstNames[2] = "B CAM 1", "B MON 2"
 	a.mu.Unlock()
@@ -52,7 +52,7 @@ func ends(src, dst string, s, d int) string {
 func TestAPITakeOnEachRouter(t *testing.T) {
 	a, fa, fb, b, key := apiTwoRouters(t)
 	uidA := a.r().cfg.Routers[0].UID
-	wire := a.r().byUI[1].Wire
+	wire := a.r().levelsOf("").byUI[1].Wire
 
 	rec := apiPost(a, "/api/v1/takes", key, ends(b.uid(), b.uid(), 4, 2), nil)
 	if rec.Code != http.StatusOK || apiBody(t, rec)["ok"] != true {

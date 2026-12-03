@@ -493,6 +493,15 @@ func toPrefixes(n *yaml.Node, prefix map[string]string, one bool, used map[strin
 				v.Value = p
 			}
 		}
+		// Rights and panel levels are keyed by router UID. The key stays a UID, which the import maps, but the router
+		// must go with the file.
+		if k.Value == "levels" && v.Kind == yaml.MappingNode {
+			for j := 0; j+1 < len(v.Content); j += 2 {
+				if _, ok := prefix[v.Content[j].Value]; ok {
+					used[v.Content[j].Value] = true
+				}
+			}
+		}
 		toPrefixes(v, prefix, one, used)
 		i += 2
 	}

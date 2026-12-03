@@ -151,6 +151,15 @@ export const pinMistake = (pin, pin2, max = 8) => !!restorePinProblem(pin, pin2,
 // The restore page when some stores outside the config were not written.
 export const restoreFailedText = (n) => `The restore is complete, but ${n === 1 ? '1 item was' : `${n} items were`} not written. Check panels and artwork.`;
 
+// Each item that the restore plan refused, as "name: why". The answer is the server's restoreResult.
+export function restoreRefused(out) {
+  const lines = [];
+  for (const c of Object.values(out?.plan?.categories || {})) {
+    for (const it of c?.items || []) if (it.refused) lines.push(`${it.name || it.key}: ${it.refused}`);
+  }
+  return lines;
+}
+
 // The furthest step at or before want that every earlier step lets through.
 export function stopAt(d, want, max) {
   for (let i = 0; i < want; i++) if (stepProblem(d, i, max)) return i;

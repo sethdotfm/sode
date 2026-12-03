@@ -40,9 +40,9 @@ func answerLate(a *App, fa *fakeRouter) {
 	fa.mu.Unlock()
 	for l := 1; l <= a.r().routerOf(a.r().cfg.Routers[0].UID).Levels; l++ {
 		fa.mu.Lock()
-		fa.tally[[2]int{10, a.r().byUI[l].Wire}] = 4
+		fa.tally[[2]int{10, a.r().levelsOf("").byUI[l].Wire}] = 4
 		fa.mu.Unlock()
-		fa.msg(swp08.ExtConnected(0, a.r().byUI[l].Wire, 10, 4))
+		fa.msg(swp08.ExtConnected(0, a.r().levelsOf("").byUI[l].Wire, 10, 4))
 	}
 	endBurst(a)
 }
@@ -107,7 +107,7 @@ func TestAPITieRetrySendsOnlyFailedHops(t *testing.T) {
 	})
 	fc, uc := addFakeUnit(t, a, a.r().cfg.Routers[2])
 	a.onUnitState(uc, swp08.StateUp, nil)
-	uidA, wire := a.r().cfg.Routers[0].UID, a.r().byUI[1].Wire
+	uidA, wire := a.r().cfg.Routers[0].UID, a.r().levelsOf("").byUI[1].Wire
 	fb.seed(11, 9, wire)
 	fc.seed(2, 1, wire)
 	fb.mu.Lock()
@@ -166,7 +166,7 @@ func TestAPITieRetrySendsOnlyFailedHops(t *testing.T) {
 func TestAPITieRetryAfterTieMoved(t *testing.T) {
 	a, fa, fb, key, _ := partialTie(t)
 	dest := a.hist.Len() - 1
-	fa.seed(10, 8, a.r().byUI[1].Wire)
+	fa.seed(10, 8, a.r().levelsOf("").byUI[1].Wire)
 	log := connectLog(fa, fb)
 	rec := apiPost(a, fmt.Sprintf("/api/v1/history/%d/retry", dest), key, "", nil)
 	wantErr(t, rec, http.StatusConflict, "tie_line_changed")

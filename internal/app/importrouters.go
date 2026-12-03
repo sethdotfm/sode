@@ -254,6 +254,34 @@ func (p *importPlanner) dropMine(fileID string, pr config.Profile, note string) 
 }
 
 // joinNotes puts two item notes in one.
+// clipLevels drops Rights levels past the level count of their router in cfg. A router with fewer levels than the
+// file's then does not refuse the whole category. It gives a note when it drops one.
+func clipLevels(r config.Rights, cfg config.Config) (config.Rights, string) {
+	if r.Levels == nil {
+		return r, ""
+	}
+	out, dropped := config.RouterLevels{}, false
+	for uid, l := range r.Levels {
+		rc := cfg.DefaultRouter()
+		if uid != "" {
+			var ok bool
+			if rc, ok = cfg.RouterByUID(uid); !ok {
+				out[uid] = l // Validate names the unknown router
+				continue
+			}
+		}
+		// An empty list stays: it allows no level, and no key would allow every level.
+		keep := slices.DeleteFunc(slices.Clone(l), func(ui int) bool { return ui < 1 || ui > rc.Levels })
+		dropped = dropped || len(keep) < len(l)
+		out[uid] = keep
+	}
+	if !dropped {
+		return r, ""
+	}
+	r.Levels = out
+	return r, "Its Rights lose the levels that its router does not have here"
+}
+
 func joinNotes(a, b string) string {
 	switch {
 	case a == "":

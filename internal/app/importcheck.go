@@ -15,6 +15,7 @@ import (
 type refCheck struct {
 	routers map[string]*routerCheck // by router UID
 	waited  bool
+	trust   bool // a router with no names passes every reference (setup restore)
 }
 
 type routerCheck struct {
@@ -44,7 +45,7 @@ func (k *refCheck) setLevels(c config.Config) {
 // unknown: router uid is live and has no names at all.
 func (k *refCheck) unknown(uid string) bool {
 	rc := k.routers[uid]
-	return rc != nil && rc.unknown
+	return rc != nil && rc.unknown && !k.trust
 }
 
 func (k *refCheck) missing(kind string, r config.Ref) (config.Missing, bool) {
@@ -56,7 +57,7 @@ func (k *refCheck) missing(kind string, r config.Ref) (config.Missing, bool) {
 		return config.Missing{Kind: kind, Ref: r}, r.N < 1 || r.N > rc.levels
 	}
 	if rc.unknown {
-		k.waited = true
+		k.waited = k.waited || !k.trust
 		return config.Missing{}, false
 	}
 	names := rc.src

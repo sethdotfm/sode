@@ -125,7 +125,7 @@ func TestAPITieTakeNativeSendsConnects(t *testing.T) {
 func TestAPITieTakeResultAcrossHops(t *testing.T) {
 	a, _, fb, key := tieApp(t, nil)
 	uidA := a.r().cfg.Routers[0].UID
-	fb.seed(2, 5, a.r().byUI[1].Wire) // B.2 already takes FROM A
+	fb.seed(2, 5, a.r().levelsOf("").byUI[1].Wire) // B.2 already takes FROM A
 	rec := apiPost(a, "/api/v1/takes", key, tieRoutes(uidA, [2]int{4, 2}), nil)
 	b := tieTakeAnswer(t, rec.Body)
 	if rec.Code != http.StatusOK || !b.OK {

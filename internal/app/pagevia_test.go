@@ -73,7 +73,7 @@ func TestPageViaMessages(t *testing.T) {
 	a.mu.Unlock()
 
 	// Upstream: TIE 3 goes mixed. B and C get new rows; A has none.
-	fa.msg(swp08.ExtConnected(0, a.r().byUI[2].Wire, 10, 4))
+	fa.msg(swp08.ExtConnected(0, a.r().levelsOf("").byUI[2].Wire, 10, 4))
 	a.flush()
 	got := viaFrames(c)
 	if r, ok := rowAt(got[uidB].Rows, 20, 1); !ok || !r.Mixed || len(r.Levels) == 0 || r.LevelsRouter != a.firstUnit().uid() {
@@ -87,7 +87,7 @@ func TestPageViaMessages(t *testing.T) {
 	}
 
 	// Downstream: B.22 now routes the far end of TIE 3. Only B changes.
-	fb.msg(swp08.ExtConnected(0, a.r().byUI[1].Wire, 22, 5))
+	fb.msg(swp08.ExtConnected(0, a.r().levelsOf("").byUI[1].Wire, 22, 5))
 	a.flush()
 	got = viaFrames(c)
 	if _, ok := rowAt(got[uidB].Rows, 22, 1); !ok {

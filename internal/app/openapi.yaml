@@ -2457,7 +2457,8 @@ paths:
         `{"t", "topic", "data"?}`. Every frame but `hello` and `ping` has `topic`, so a client can
         match on it alone. `ping` is a heartbeat every 5 seconds, ignore it.
 
-        - `hello`: first frame. `data` has `v` (1), `topics` and `numberOffset`.
+        - `hello`: first frame. `data` has `v` (1), `topics` and `numberOffset`. With two or more
+          routers, `numberOffset` comes only with `names` or `tally`, the topics about one router.
         - `snapshot`: one each for `names`, `tally` and `status`, with `topic` set. `data` has
           the shape of the REST read, so a client starts from a full state. There is none for
           `history`: read `GET /history` first and bridge by id.

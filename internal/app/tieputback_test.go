@@ -19,7 +19,7 @@ func partialTie(t *testing.T) (a *App, fa, fb *fakeRouter, key string, hop int) 
 	t.Helper()
 	a, fa, fb, key = tieApp(t, nil)
 	fb.mu.Lock()
-	fb.deaf[[2]int{2, a.r().byUI[1].Wire}] = true
+	fb.deaf[[2]int{2, a.r().levelsOf("").byUI[1].Wire}] = true
 	fb.mu.Unlock()
 	rec := apiPost(a, "/api/v1/takes", key, tieRoutes(a.r().cfg.Routers[0].UID, [2]int{4, 2}), nil)
 	b := tieTakeAnswer(t, rec.Body)
@@ -72,7 +72,7 @@ func TestAPITiePutBackRefusedAfterTieMoved(t *testing.T) {
 	a.mu.Lock()
 	a.firstUnit().router.srcNames[8] = "CAM 9"
 	a.mu.Unlock()
-	fa.seed(10, 8, a.r().byUI[1].Wire)
+	fa.seed(10, 8, a.r().levelsOf("").byUI[1].Wire)
 	log := connectLog(fa, fb)
 	rec := apiPost(a, fmt.Sprintf("/api/v1/history/%d/putback", hop), key, "", nil)
 	b := tieTakeAnswer(t, rec.Body)
@@ -196,7 +196,7 @@ func TestAPITieTakeStopsAtMiddleHop(t *testing.T) {
 	})
 	fc, uc := addFakeUnit(t, a, a.r().cfg.Routers[2])
 	a.onUnitState(uc, swp08.StateUp, nil)
-	uidA, wire := a.r().cfg.Routers[0].UID, a.r().byUI[1].Wire
+	uidA, wire := a.r().cfg.Routers[0].UID, a.r().levelsOf("").byUI[1].Wire
 	fb.seed(11, 9, wire)
 	fc.seed(2, 1, wire)
 	fb.mu.Lock()

@@ -112,6 +112,23 @@ func (s *protectStore) put(rec protectRec) error {
 		sort.Ints(rec.Levels)
 		s.recs = append(s.recs, rec)
 	}
+	return s.writeMu()
+}
+
+// dropRouter removes every record of a removed router.
+func (s *protectStore) dropRouter(uid string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	n := len(s.recs)
+	s.recs = slices.DeleteFunc(s.recs, func(r protectRec) bool { return r.Router == uid })
+	if len(s.recs) == n {
+		return nil
+	}
+	return s.writeMu()
+}
+
+// Caller holds mu.
+func (s *protectStore) writeMu() error {
 	if s.path == "" {
 		return nil
 	}

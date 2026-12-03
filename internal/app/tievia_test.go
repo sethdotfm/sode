@@ -36,7 +36,7 @@ func threeApp(t *testing.T, mut func(*config.Config)) (a *App, fa, fb, fc *fakeR
 	var u *routerUnit
 	fc, u = addFakeUnit(t, a, a.r().cfg.Routers[2])
 	a.onUnitState(u, swp08.StateUp, nil)
-	wire := a.r().byUI[1].Wire
+	wire := a.r().levelsOf("").byUI[1].Wire
 	fb.seed(30, 5, wire)
 	fc.seed(1, 7, wire)
 	fc.seed(2, 8, wire)
@@ -103,7 +103,7 @@ func TestTallyViaStates(t *testing.T) {
 	if levels < 2 {
 		t.Fatalf("router A has %d levels; the mixed case needs two", levels)
 	}
-	fa.seed(10, 4, a.r().byUI[2].Wire)
+	fa.seed(10, 4, a.r().levelsOf("").byUI[2].Wire)
 	r := tallyOf(t, a, key, uidB)[20]
 	if !r.Mixed || r.Origin == nil || r.Origin.N != 3 || len(r.Levels) != levels || r.Levels[0].N != 3 || r.Levels[1].N != 4 {
 		t.Errorf("mixed %+v", r)
@@ -114,7 +114,7 @@ func TestTallyViaStates(t *testing.T) {
 	}
 
 	for l := 1; l <= levels; l++ {
-		fa.seed(10, 0xFFFF, a.r().byUI[l].Wire)
+		fa.seed(10, 0xFFFF, a.r().levelsOf("").byUI[l].Wire)
 	}
 	if r := tallyOf(t, a, key, uidB)[20]; !r.Nothing || r.Origin != nil || len(r.Via) != 1 {
 		t.Errorf("nothing %+v", r)
@@ -132,7 +132,7 @@ func TestTallyViaLoop(t *testing.T) {
 		c.TieLines = append(c.TieLines, config.TieLine{ID: "t5", Name: "TIE 5", From: config.Ref{Router: uidC, N: 1}, To: config.Ref{Router: c.Routers[0].UID, N: 9}})
 	})
 	for l := 1; l <= a.r().routerOf(a.r().cfg.Routers[0].UID).Levels; l++ {
-		fa.seed(10, 9, a.r().byUI[l].Wire)
+		fa.seed(10, 9, a.r().levelsOf("").byUI[l].Wire)
 	}
 	if r := tallyOf(t, a, key, uidB)[20]; !r.Loop || r.Origin != nil || len(r.Via) == 0 {
 		t.Errorf("loop %+v", r)
@@ -167,7 +167,7 @@ func TestStreamViaDownstream(t *testing.T) {
 		strmWantType(t, s.next(), "hello", "")
 		strmWantType(t, s.next(), "snapshot", "tally")
 	}
-	fa.msg(swp08.ExtConnected(0, a.r().byUI[2].Wire, 10, 4))
+	fa.msg(swp08.ExtConnected(0, a.r().levelsOf("").byUI[2].Wire, 10, 4))
 	a.flush()
 
 	m := sb.next()
@@ -209,7 +209,7 @@ func TestStreamViaDownstream(t *testing.T) {
 // Hidden visibility blanks the names that the caller cannot see.
 func TestExternalOnTieLineNotesAlso(t *testing.T) {
 	a, fa, _, _, _ := threeApp(t, nil)
-	fa.msg(swp08.ExtConnected(0, a.r().byUI[1].Wire, 10, 4))
+	fa.msg(swp08.ExtConnected(0, a.r().levelsOf("").byUI[1].Wire, 10, 4))
 	endBurst(a)
 	es, _ := a.hist.Page(-1, 1)
 	if len(es) != 1 || !es[0].Ext || es[0].Dst != 10 {
@@ -237,7 +237,7 @@ func TestExternalOnTieLineNotesAlso(t *testing.T) {
 	}
 
 	// A change on a destination that feeds no tie line notes nothing.
-	fa.msg(swp08.ExtConnected(0, a.r().byUI[1].Wire, 11, 4))
+	fa.msg(swp08.ExtConnected(0, a.r().levelsOf("").byUI[1].Wire, 11, 4))
 	endBurst(a)
 	if es, _ := a.hist.Page(-1, 1); len(es) != 1 || es[0].Also != nil {
 		t.Errorf("plain External %+v", es)
