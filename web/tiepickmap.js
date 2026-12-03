@@ -91,8 +91,8 @@ export function tieMap() {
     });
 
   // A wire whose end moves to another row slides its ends there (MOVE_MS), from where it was drawn last. It aims
-  // mostly at where the rows stop when their lists' glides end, and follows the moving rows by FOLLOW only, so it
-  // moves a little and never chases a row. The ease is heavy (quintic out).
+  // mostly at where the rows stop when their lists' glides end. It follows the moving rows by FOLLOW only, so it moves
+  // a little and never chases a row. The ease is heavy (quintic out).
   const MOVE_MS = 450;
   const FOLLOW = 0.3;
   const mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
