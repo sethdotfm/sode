@@ -50,10 +50,11 @@ func (a *App) apiHistory(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 		apiFail(w, http.StatusBadRequest, "bad_request", badPage)
 		return
 	}
-	if before < 0 || before > math.MaxInt32 {
-		before = -1 // past any History index; a bound on both sides keeps int(before) safe on 32-bit builds
+	idx := -1 // past any History index: the newest page
+	if before >= 0 && before <= math.MaxInt32 {
+		idx = int(before) // bounded on both sides, so safe on 32-bit builds
 	}
-	page, err := a.hist.Page(int(before), n)
+	page, err := a.hist.Page(idx, n)
 	if err != nil {
 		log.Printf("api history: %v", err)
 	}
@@ -64,7 +65,7 @@ func (a *App) apiHistory(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 			out = append(out, e)
 		}
 	}
-	apiJSON(w, map[string]any{"before": before, "entries": out, "more": morePages(page)})
+	apiJSON(w, map[string]any{"before": idx, "entries": out, "more": morePages(page)})
 }
 
 // Entries are in take order (oldest id first). Externals and Protects are not takes, so their groups do not count.
