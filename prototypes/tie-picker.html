@@ -25,6 +25,7 @@
   .tp-modal .pb-modal__body { display: flex; flex-direction: column; gap: var(--pb-space-5); font-size: var(--pb-text-md); min-height: 0; overflow: hidden; }
   .tp-modal .pb-modal__footer { align-items: center; flex-wrap: wrap; gap: var(--pb-space-4); }
   .tp-keys { color: var(--pb-text-muted); flex: 1 1 10rem; font-size: var(--pb-text-sm); min-width: 0; }
+  .tp-keys kbd { font-family: var(--pb-font-num); }
   /* A touch screen has no keys to hint. A short screen gives the map the room: a smaller footer and a one-line list. */
   @media (pointer: coarse) { .tp-keys { visibility: hidden; } }
   @media (max-height: 820px) {
@@ -32,18 +33,9 @@
     .tp-sum__list { max-height: 1.5em; }
     .tp-modal .pb-modal__body { gap: var(--pb-space-3); }
   }
-  .tp-keys kbd { font-family: var(--pb-font-num); }
   .tp-big { height: var(--sode-h-action); min-width: 9rem; }
   .tp-count { color: var(--pb-text-muted); font-size: var(--pb-text-sm); margin-inline-start: auto; }
   .tp-ico { width: 1.1em; height: 1.1em; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.15em; }
-
-  /* Chips: the role color is a border all the way round. */
-  .tp-route { align-items: center; display: flex; flex-wrap: wrap; gap: var(--pb-space-4); font-size: var(--pb-text-lg); flex: none; }
-  .tp-chip { align-items: baseline; background: var(--pb-surface-control); border: calc(var(--pb-border-w) * 3) solid var(--pb-source); display: inline-flex; gap: var(--pb-space-3); padding: var(--pb-space-1) var(--pb-space-4); white-space: nowrap; }
-  .tp-chip--dst { border-color: var(--pb-dest); }
-  .tp-chip--tie { border-color: var(--pb-tieline); }
-  .tp-chip b { font-family: var(--pb-font-num); }
-  .tp-levels { color: var(--pb-text-muted); font-size: var(--pb-text-sm); }
 
   /* State pill: an icon, a word, and a color. The word is the state; the color only repeats it. */
   .tp-pill { align-items: center; border: var(--pb-border-w) solid currentColor; display: inline-flex; font-size: var(--pb-text-sm); font-weight: var(--pb-weight-bold); gap: var(--pb-space-2); padding: 0.1rem var(--pb-space-3); white-space: nowrap; }
@@ -51,28 +43,34 @@
   .tp-pill--free { color: var(--pb-text); }
   .tp-pill--warn { color: var(--pb-status-warn); }
   .tp-pill--bad { color: var(--pb-text-disabled); }
-  .tp-best { background: var(--pb-surface-sunken); border: var(--pb-border-w) solid var(--pb-edge); font-size: var(--pb-text-xs); padding: 0 var(--pb-space-2); text-transform: uppercase; letter-spacing: 0.06em; }
+  /* Best: filled in the strong text color, with a star, so it reads first in the row. */
+  .tp-best { align-items: center; background: var(--pb-text-strong); color: var(--pb-surface-base); display: inline-flex; font-size: var(--pb-text-sm); font-weight: var(--pb-weight-bold); gap: var(--pb-space-2); padding: 0.1rem var(--pb-space-3); text-transform: uppercase; letter-spacing: 0.06em; }
+  .tp-best .tp-ico { fill: currentColor; }
   .tp-note { color: var(--pb-text-muted); font-size: var(--pb-text-sm); }
   .tp-ends { color: var(--pb-text-muted); font-family: var(--pb-font-num); font-size: var(--pb-text-sm); white-space: nowrap; }
 
-  /* The map scrolls both ways (big bars, bigscroll.js). Each step column is as tall as its tie lines. */
-  .wa-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; }
-  .wa-map { display: grid; column-gap: 3rem; position: relative; align-items: start; padding: 0 var(--pb-space-3) var(--pb-space-5) var(--pb-space-1); width: max-content; min-width: 100%; box-sizing: border-box; }
-  .wa-end { max-width: 9rem; background: var(--pb-surface-sunken); border: calc(var(--pb-border-w) * 3) solid var(--pb-source); display: flex; flex-direction: column; gap: var(--pb-space-2); margin-top: 3rem; padding: var(--pb-space-4); position: relative; z-index: 1; }
-  .wa-end--dst { border-color: var(--pb-dest); }
+  /* The map scrolls sideways (big bar). Each step's list scrolls on its own and holds its chosen row in the middle,
+     at the height of the source and destination, so the cable runs straight across. */
+  .wa-scroll { flex: 1 1 auto; min-height: 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior: contain; touch-action: pan-x; }
+  .wa-map { display: grid; column-gap: 3rem; grid-template-rows: 100%; height: 100%; position: relative; width: max-content; min-width: 100%; box-sizing: border-box; padding: 0 var(--pb-space-3) var(--sode-bigscroll-w); }
+  .wa-endcol { display: flex; flex-direction: column; position: relative; z-index: 1; }
+  .wa-endcol__head { flex: none; height: var(--tp-head-h); }
+  .wa-endcol__mid { align-items: center; display: flex; flex: 1; }
+  .wa-end { display: flex; flex-direction: column; gap: var(--pb-space-2); max-width: 10rem; }
   .wa-end .tp-note { text-transform: uppercase; letter-spacing: 0.06em; font-size: var(--pb-text-xs); }
-  .wa-end__name { font-size: var(--pb-text-lg); font-weight: var(--pb-weight-bold); }
-  .wa-step { display: flex; flex-direction: column; gap: var(--pb-space-3); position: relative; z-index: 1; width: 20rem; }
-  /* The head of a step stays at the top while its tie lines scroll. */
-  .wa-step__head { align-items: center; background: var(--pb-surface-raised); display: flex; gap: var(--pb-space-3); justify-content: space-between; font-size: var(--pb-text-sm); color: var(--pb-text-muted); text-transform: uppercase; letter-spacing: 0.06em; height: 2.5rem; position: sticky; top: 0; z-index: 2; }
+  .wa-step { display: flex; flex-direction: column; min-height: 0; position: relative; width: 21rem; z-index: 1; --tp-head-h: 3rem; }
+  .wa-map { --tp-head-h: 3rem; }
+  .wa-step__head { align-items: center; border-bottom: var(--pb-border-w) solid var(--pb-edge); display: flex; flex: none; gap: var(--pb-space-3); justify-content: space-between; font-size: var(--pb-text-sm); color: var(--pb-text-muted); text-transform: uppercase; letter-spacing: 0.06em; height: var(--tp-head-h); padding: 0 var(--pb-space-2) 0 var(--pb-space-4); box-sizing: border-box; }
   .wa-step--focus .wa-step__head { color: var(--pb-text-strong); box-shadow: inset 0 -3px 0 var(--pb-accent); }
-  .wa-choice { all: unset; box-sizing: border-box; background: var(--pb-surface-control); border: 2px solid var(--pb-edge-soft); cursor: pointer; display: grid; gap: var(--pb-space-1) var(--pb-space-3); grid-template-columns: 1.25rem minmax(0, 1fr) 9.5rem; min-height: 3.25rem; padding: var(--pb-space-3); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  /* The list pads its ends (padding set in JS) so the first and last row can come to the middle too. */
+  .wa-list { display: flex; flex: 1; flex-direction: column; gap: var(--pb-space-3); min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-inline: var(--pb-space-2); touch-action: pan-y; }
+  .wa-choice { all: unset; box-sizing: border-box; background: var(--pb-surface-control); border: 2px solid var(--pb-edge-soft); cursor: pointer; display: grid; flex: none; gap: var(--pb-space-1) var(--pb-space-3); grid-template-columns: 1.25rem minmax(0, 1fr) 8.5rem; min-height: 3.25rem; padding: var(--pb-space-3); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   @media (hover: hover) { .wa-choice:hover { background: var(--pb-surface-hover); } }
   .wa-choice__dot { align-self: center; border: 2px solid var(--pb-edge); border-radius: 50%; grid-row: 1 / span 2; height: 1.25rem; width: 1.25rem; box-sizing: border-box; }
   .wa-choice__id { display: flex; flex-direction: column; min-width: 0; }
   .wa-choice__name { font-size: var(--pb-text-lg); font-weight: var(--pb-weight-bold); }
   /* The state slot has a fixed width and always holds the Best badge (hidden when not best), so no row changes size. */
-  .wa-choice__slot { align-items: flex-end; display: flex; flex-direction: column; gap: var(--pb-space-1); }
+  .wa-choice__slot { align-items: flex-end; display: flex; flex-direction: column; gap: var(--pb-space-2); }
   .wa-choice__slot .tp-best[data-off] { visibility: hidden; }
   .wa-choice__detail { grid-column: 2 / span 2; font-size: var(--pb-text-sm); }
   .wa-choice--on, .wa-choice--on:hover { background: var(--pb-tieline); border-color: var(--pb-text-strong); }
@@ -80,16 +78,10 @@
   .wa-choice--bad, .wa-choice--bad:hover { background: var(--pb-surface-base); border-style: dashed; color: var(--pb-text-disabled); cursor: not-allowed; }
   .wa-choice--bad .tp-ends { color: var(--pb-text-disabled); }
   .wa-choice--bad .wa-choice__dot { border-style: dashed; }
-  /* The Grid's Find pulse (gridpanel.css, sode-gridpanel-hit-a/b): a ring in the strong text color, 3 x 0.45s.
-     Two equal animations, so a new pulse restarts on a row that has the last one. */
-  .wa-choice[data-hit] { outline: calc(var(--pb-border-w) * 3) solid transparent; outline-offset: calc(var(--pb-border-w) * 2); }
-  .wa-choice[data-hit="0"] { animation: tp-hit-a 0.45s ease-out 3; }
-  .wa-choice[data-hit="1"] { animation: tp-hit-b 0.45s ease-out 3; }
-  @keyframes tp-hit-a { 50% { outline-color: var(--pb-text-strong); } }
-  @keyframes tp-hit-b { 50% { outline-color: var(--pb-text-strong); } }
-  @media (prefers-reduced-motion: reduce) { .wa-choice[data-hit] { animation: none; outline-color: var(--pb-text-strong); } }
+  /* The cursor: the Grid's Find ring (gridpanel.css, data-hit), held still on the chosen row of the step with the keys. */
+  .wa-step--focus .wa-choice--on { outline: calc(var(--pb-border-w) * 3) solid var(--pb-text-strong); outline-offset: calc(var(--pb-border-w) * -1 - 1px); }
 
-  .wa-svg { left: 0; top: 0; overflow: visible; pointer-events: none; position: absolute; z-index: 0; }
+  .wa-svg { left: 0; top: 0; overflow: hidden; pointer-events: none; position: absolute; z-index: 0; }
   .wa-branch { fill: none; stroke: var(--pb-edge); stroke-width: 2; }
   .wa-branch--bad { stroke-dasharray: 4 5; }
   .wa-cable-under { fill: none; stroke: var(--pb-text-strong); stroke-width: 14; stroke-linecap: round; }
@@ -100,12 +92,11 @@
   @keyframes wa-draw { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
   @media (prefers-reduced-motion: reduce) { .wa-signal, .wa-draw { animation: none; } }
   /* The shield is always there, so the head keeps its size; it is hidden on a step with no usable choice. */
-  .wa-shield { all: unset; align-items: center; border: var(--pb-border-w) solid var(--pb-edge); cursor: pointer; display: inline-flex; gap: var(--pb-space-2); font-size: var(--pb-text-xs); justify-content: center; min-height: 2rem; min-width: 9rem; padding: 0 var(--pb-space-2); text-transform: none; letter-spacing: 0; color: var(--pb-text); touch-action: manipulation; }
+  .wa-shield { all: unset; align-items: center; border: var(--pb-border-w) solid var(--pb-edge); cursor: pointer; display: inline-flex; gap: var(--pb-space-2); font-size: var(--pb-text-xs); justify-content: center; min-height: 2rem; min-width: 9rem; padding: 0 var(--pb-space-3); text-transform: none; letter-spacing: 0; color: var(--pb-text); touch-action: manipulation; box-sizing: border-box; }
   .wa-shield[aria-pressed="true"] { background: var(--pb-text-strong); color: var(--pb-surface-base); }
   .wa-shield[data-off] { visibility: hidden; }
 
-  /* The path under the map. Its list has room for the most destinations that any path changes (two to a line, up to 2 lines, then
-     it scrolls), so it keeps one height. The state pill ends the path line. */
+  /* The path under the map. Its list has room for the most destinations that any path changes, so it keeps one height. */
   .tp-sum { background: var(--pb-surface-sunken); border: var(--pb-border-w) solid var(--pb-edge); display: flex; flex: none; flex-direction: column; gap: var(--pb-space-2); padding: var(--pb-space-3) var(--pb-space-5); }
   .tp-sum__line { align-items: center; display: flex; flex-wrap: wrap; gap: var(--pb-space-2) var(--pb-space-3); }
   .tp-sum__list { display: flex; flex-wrap: wrap; gap: 0 var(--pb-space-5); list-style: none; margin: 0; overflow: auto; padding: 0; line-height: 1.5; font-size: var(--pb-text-sm); }
@@ -276,8 +267,10 @@ function ico(name) {
 }
 const kbd = (t) => h('kbd', null, t);
 const pill = (l) => h('span', `tp-pill tp-pill--${l.tone}`, ico(l.icon), l.word);
-const chip = (it, kind) => h('span', `tp-chip${kind ? ` tp-chip--${kind}` : ''}`, h('b', null, it.label), it.name || '');
-const tieChip = (c) => h('span', 'tp-chip tp-chip--tie', h('b', null, c.name));
+// The standard chips: sode__end with labelNode's markup (core.js), and the Via mark (sode-via) for a tie line.
+const label = (it) => h('span', 'sode__lbl', h('span', 'sode__lbl-n', it.label), it.name ? ` ${it.name}` : '');
+const chip = (it, kind = 'src') => h('span', `sode__end sode__end--${kind}`, label(it));
+const tieChip = (c) => h('span', 'sode-via', c.name);
 function btn(cls, kids, onClick, disabled = false) {
   const b = h('button', `pb-btn ${cls}`, kids);
   b.type = 'button'; b.onclick = onClick; b.disabled = disabled;
@@ -289,38 +282,43 @@ function modal(title, count, body, footer, danger, bodyCls = '') {
   m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.tabIndex = -1;
   return m;
 }
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- The picker: built once for each open, then changed in place. ----------
 let V = null;
-let hitFlip = 0;
+
+function endCol(word, items, kind) {
+  const box = h('div', 'wa-end', h('span', 'tp-note', word), ...items.map((it) => chip(it, kind)));
+  return { col: h('div', 'wa-endcol', h('div', 'wa-endcol__head'), h('div', 'wa-endcol__mid', box)), box };
+}
 
 function buildPicker() {
   const steps = S().steps;
   const map = h('div', 'wa-map');
   map.style.gridTemplateColumns = `max-content ${steps.map(() => 'max-content').join(' ')} max-content`;
-  const srcN = h('div', 'wa-end', h('span', 'tp-note', `Source on ${routers[S().src.r]}`), h('span', 'wa-end__name', S().src.label), S().src.name);
-  map.append(srcN);
-  const rows = [], cols = [], shields = [];
+  const src = endCol(`Source on ${routers[S().src.r]}`, [S().src], 'src');
+  map.append(src.col);
+  const rows = [], cols = [], lists = [], shields = [];
   steps.forEach((st, s) => {
-    const col = h('div', 'wa-step');
-    col.setAttribute('role', 'listbox');
-    col.setAttribute('aria-label', `Step ${s + 1}: tie lines from ${routers[st.from]} to ${routers[st.to]}`);
+    const list = h('div', 'wa-list');
+    list.setAttribute('role', 'listbox');
+    list.setAttribute('aria-label', `Step ${s + 1}: tie lines from ${routers[st.from]} to ${routers[st.to]}`);
     const shield = h('button', 'wa-shield');
     shield.type = 'button';
     shield.onclick = () => toggleProtect(s);
     if (!st.choices.some(usable)) shield.dataset.off = '';
-    col.append(h('div', 'wa-step__head', h('span', null, `Step ${s + 1}: ${st.from} → ${st.to}`), shield));
-    const list = sorted(st.choices);
-    const best = list.find(usable);
+    const col = h('div', 'wa-step', h('div', 'wa-step__head', h('span', null, `Step ${s + 1}: ${st.from} → ${st.to}`), shield), list);
+    const ranked = sorted(st.choices);
+    const best = ranked.find(usable);
     const byId = new Map();
-    for (const c of list) {
+    for (const c of ranked) {
       const l = look(c, srcText());
-      const bestN = h('span', 'tp-best', 'Best');
+      const bestN = h('span', 'tp-best', ico('star'), 'Best');
       if (best !== c) bestN.dataset.off = '';
       const b = h('button', `wa-choice${usable(c) ? '' : ' wa-choice--bad'}`,
         h('span', 'wa-choice__dot'),
         h('span', 'wa-choice__id', h('span', 'wa-choice__name', c.name), h('span', 'tp-ends', c.ends)),
-        h('span', 'wa-choice__slot', pill(l), bestN),
+        h('span', 'wa-choice__slot', bestN, pill(l)),
         h('span', 'wa-choice__detail', l.detail, c.last ? ' Used last time.' : '', h('span', 'tp-note', ` Changed ${c.changed}.`)),
       );
       b.type = 'button';
@@ -330,14 +328,17 @@ function buildPicker() {
       b.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') e.preventDefault(); }); // focus, and the keys, stay on the dialog
       b.onclick = () => { if (usable(c)) pick(s, c.id); else focusStep(s); };
       byId.set(c.id, b);
-      col.append(b);
+      list.append(b);
     }
-    rows.push(byId); cols.push(col); shields.push(shield);
+    // A scroll moves only the wires of this step.
+    let frame = 0;
+    list.addEventListener('scroll', () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; followStep(s); }); }, { passive: true });
+    rows.push(byId); cols.push(col); lists.push(list); shields.push(shield);
     map.append(col);
   });
   const manyDst = S().dsts.length > 1;
-  const dstN = h('div', 'wa-end wa-end--dst', h('span', 'tp-note', `${manyDst ? `${S().dsts.length} destinations` : 'Destination'} on ${routers[S().dsts[0].r]}`), ...S().dsts.map((d) => h('span', null, h('span', 'wa-end__name', d.label), ' ', d.name)));
-  map.append(dstN);
+  const dst = endCol(`${manyDst ? `${S().dsts.length} destinations` : 'Destination'} on ${routers[S().dsts[0].r]}`, S().dsts, 'dst');
+  map.append(dst.col);
 
   const svg = svgEl('svg', 'wa-svg');
   const branchG = svgEl('g'), cableG = svgEl('g');
@@ -358,43 +359,44 @@ function buildPicker() {
   ];
   const count = `${S().levels}, ${manyDst ? `1 hop for ${S().dsts.length} destinations` : `${steps.length} step${steps.length > 1 ? 's' : ''}`}`;
   const node = modal('Choose tie lines', count, [noPath(), scroll, sum.node], foot);
-  V = { node, scroll, map, srcN, dstN, rows, cols, shields, svg, segs, branches, sum, review };
+  V = { node, scroll, map, srcBox: src.box, dstBox: dst.box, rows, cols, lists, shields, svg, segs, branches, sum, review };
 }
 
 // ---------- Wires: a change draws again only the wires that it moves. ----------
 const curve = ([x1, y1], [x2, y2]) => { const m = (x1 + x2) / 2; return `M${x1},${y1} C${m},${y1} ${m},${y2} ${x2},${y2}`; };
-// The wire meets a row at its first line, so a tall row does not bend the wire into its text.
-function anchor(n, side) {
-  const box = V.map.getBoundingClientRect();
+const mapBox = () => V.map.getBoundingClientRect();
+function anchor(n, side, clip) {
+  const box = mapBox();
   const r = n.getBoundingClientRect();
-  return [(side === 'r' ? r.right : r.left) - box.left, r.top + Math.min(r.height / 2, 28) - box.top];
+  let y = r.top + r.height / 2;
+  // A branch to a row scrolled out of its list ends at the list's edge, so it says "more this way".
+  if (clip) { const c = clip.getBoundingClientRect(); y = Math.min(Math.max(y, c.top + 4), c.bottom - 4); }
+  return [(side === 'r' ? r.right : r.left) - box.left, y - box.top];
 }
 const chosenRow = (s) => (choiceOf(s) && usable(choiceOf(s)) ? V.rows[s].get(P.picks[s]) : null);
 function from(k) {
-  if (k === 0) return anchor(V.srcN, 'r');
+  if (k === 0) return anchor(V.srcBox, 'r');
   const row = chosenRow(k - 1);
   return row ? anchor(row, 'r') : null;
 }
 function to(k) {
-  if (k === S().steps.length) return anchor(V.dstN, 'l');
+  if (k === S().steps.length) return anchor(V.dstBox, 'l');
   const row = chosenRow(k);
   return row ? anchor(row, 'l') : null;
 }
-let draws = 0; // for the State panel: how many wires were drawn again since the last open
-function drawSeg(k, animate) {
-  draws++;
+let draws = 0; // for the State panel: how many wires were drawn since the last open
+// setSeg moves a segment's path and keeps a draw-in that is running.
+function setSeg(k) {
   const a = from(k), b = to(k);
   const d = a && b ? curve(a, b) : '';
-  const [under, top, sig] = V.segs[k];
-  for (const p of [under, top, sig]) p.setAttribute('d', d);
-  for (const p of [under, top]) {
-    p.classList.remove('wa-draw');
-    if (!d) continue;
-    const L = p.getTotalLength();
-    p.style.strokeDasharray = L;
-    p.style.setProperty('--len', L);
-    if (animate) { void p.getBoundingClientRect(); p.classList.add('wa-draw'); }
-  }
+  for (const p of V.segs[k]) p.setAttribute('d', d);
+  if (!d) return;
+  for (const p of V.segs[k].slice(0, 2)) { const L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.setProperty('--len', L); }
+}
+function drawSeg(k) {
+  draws++;
+  setSeg(k);
+  for (const p of V.segs[k].slice(0, 2)) { p.classList.remove('wa-draw'); void p.getBoundingClientRect(); p.classList.add('wa-draw'); }
 }
 // Grey branches show only into the step that has the keys: with many tie lines in every step, all of them hide the cable.
 function drawBranches(s) {
@@ -404,16 +406,39 @@ function drawBranches(s) {
   if (!a) return;
   for (const c of S().steps[s].choices) {
     const p = svgEl('path', `wa-branch${usable(c) ? '' : ' wa-branch--bad'}`);
-    p.setAttribute('d', curve(a, anchor(V.rows[s].get(c.id), 'l')));
+    p.setAttribute('d', curve(a, anchor(V.rows[s].get(c.id), 'l', V.lists[s])));
     g.append(p);
   }
 }
-// drawAll: only on open and on a size change, with no draw-in.
-function drawAll() {
+// followStep: step s scrolled. Its wire in, its wire out, its branches and the next step's branches follow.
+function followStep(s) {
+  setSeg(s); setSeg(s + 1);
+  drawBranches(s);
+  if (s + 1 < S().steps.length) drawBranches(s + 1);
+}
+function layoutAll() {
   V.svg.setAttribute('width', V.map.scrollWidth);
-  V.svg.setAttribute('height', V.map.scrollHeight);
+  V.svg.setAttribute('height', V.map.clientHeight);
+  // Each list pads its ends by half its height less half a row, so any row can sit in the middle.
+  V.lists.forEach((l) => { const row = l.firstElementChild; const pad = Math.max(0, (l.clientHeight - (row?.offsetHeight || 0)) / 2); l.style.paddingBlock = `${pad}px`; });
+  V.lists.forEach((_, s) => center(s, true));
   S().steps.forEach((_, s) => drawBranches(s));
-  V.segs.forEach((_, k) => drawSeg(k, false));
+  V.segs.forEach((_, k) => setSeg(k));
+}
+
+// center glides list s so its chosen row sits in the middle, as the Grid's Find glides (gridpanelview.js goTo).
+function center(s, now = false) {
+  const l = V.lists[s];
+  const row = chosenRow(s) || V.rows[s].values().next().value;
+  if (!row) return;
+  const top = row.offsetTop - l.offsetTop - (l.clientHeight - row.offsetHeight) / 2;
+  l.scrollTo({ top, behavior: now || calm() ? 'instant' : 'smooth' });
+}
+// showStep brings step s into the sideways view, with the same glide.
+function showStep(s) {
+  const c = V.cols[s], sc = V.scroll;
+  const left = c.offsetLeft - (sc.clientWidth - c.offsetWidth) / 2;
+  if (c.offsetLeft < sc.scrollLeft || c.offsetLeft + c.offsetWidth > sc.scrollLeft + sc.clientWidth) sc.scrollTo({ left, behavior: calm() ? 'instant' : 'smooth' });
 }
 
 // ---------- Changes in place ----------
@@ -428,32 +453,23 @@ function paintStep(s) {
   const on = !!c && P.protect.includes(c.id);
   sh.replaceChildren(ico(on ? 'shield-check' : 'shield'), on ? 'Protect after: on' : 'Protect after');
   sh.setAttribute('aria-pressed', String(on));
-  V.cols[s].classList.toggle('wa-step--focus', s === P.step && S().steps.length > 1);
+  V.cols[s].classList.toggle('wa-step--focus', s === P.step);
 }
-function pulse(row) {
-  if (!row) return;
-  hitFlip ^= 1;
-  row.dataset.hit = String(hitFlip);
-  clearTimeout(row._hit);
-  row._hit = setTimeout(() => delete row.dataset.hit, 1400);
-}
-const show = (n) => n?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-
 function pick(s, id) {
   const was = P.step;
   P.step = s;
   if (P.picks[s] !== id) {
     P.picks[s] = id;
-    // The wire into step s, the wire out of it, and the grey branches of the next step: nothing else moves.
-    drawSeg(s, true);
-    drawSeg(s + 1, true);
-    if (s + 1 < S().steps.length) drawBranches(s + 1);
+    // The wire into step s and the wire out of it draw in; nothing else moves.
+    drawSeg(s);
+    drawSeg(s + 1);
     paintSummary();
   }
-  if (was !== s) { paintStep(was); drawBranches(was); drawBranches(s); }
+  if (was !== s) { paintStep(was); drawBranches(was); }
   paintStep(s);
-  const row = V.rows[s].get(id);
-  pulse(row); show(row);
+  drawBranches(s);
+  center(s);
+  showStep(s);
   paintFoot();
 }
 function focusStep(s) {
@@ -462,8 +478,7 @@ function focusStep(s) {
   P.step = s;
   paintStep(was); paintStep(s);
   drawBranches(was); drawBranches(s);
-  const row = chosenRow(s);
-  pulse(row); show(row || V.cols[s]);
+  showStep(s);
   paintFoot();
 }
 function toggleProtect(s) {
@@ -475,7 +490,7 @@ function toggleProtect(s) {
 }
 function paintFoot() {
   V.review.disabled = !ready();
-  document.getElementById('state').textContent = JSON.stringify({ scenario: S().name, page: P.page, step: P.step, picks: P.picks, protect: P.protect, key: P.key, unlocked: P.unlocked, ready: ready(), wiresDrawn: draws }, null, 2);
+  document.getElementById('state').textContent = JSON.stringify({ scenario: S().name, page: P.page, step: P.step, picks: P.picks, protect: P.protect, key: P.key, unlocked: P.unlocked, ready: ready(), wiresDrawnIn: draws }, null, 2);
 }
 
 // ---------- The path under the map ----------
@@ -535,11 +550,11 @@ function confirmPage() {
   const chain = h('div', 'cf-chain', chip(S().src), ...ties.flatMap((c) => [h('span', 'cf-wire'), h('span', 'cf-tie', h('b', null, c.name), h('small', null, c.ends))]), h('span', 'cf-wire'), ...S().dsts.map((d) => chip(d, 'dst')));
   const aff = affectedAll();
   const what = h('div', null, h('p', 'cf-sec', 'What changes'), h('ul', 'cf-list',
-    ...S().dsts.map((d) => h('li', null, h('b', null, `${d.label} ${d.name}`), `will show ${src}, ${S().levels}`)),
-    ...ties.map((c) => h('li', null, h('b', null, c.name), c.state === 'has' ? `carries ${src} already` : `carries ${c.now} now, will carry ${src}`)),
+    ...S().dsts.map((d) => h('li', null, chip(d, 'dst'), `will show ${src}, ${S().levels}`)),
+    ...ties.map((c) => h('li', null, tieChip(c), c.state === 'has' ? `carries ${src} already` : `carries ${c.now} now, will carry ${src}`)),
     ...aff.map((a) => h('li', null, h('span', 'tp-pill tp-pill--warn', ico('triangle-alert'), 'Also changes'), h('b', null, a.label), `shows ${a.now} now, will show ${src}`)),
     aff.length ? null : h('li', null, h('span', 'tp-pill tp-pill--ok', ico('circle-check'), 'No other destination changes')),
-    ...ties.filter((c) => P.protect.includes(c.id)).map((c) => h('li', null, ico('shield'), h('b', null, c.name), 'gets a Protect after the take')),
+    ...ties.filter((c) => P.protect.includes(c.id)).map((c) => h('li', null, ico('shield'), tieChip(c), 'gets a Protect after the take')),
   ));
   // The Reserved confirm is here: no second press.
   const warn = ties.filter((c) => c.state === 'reserved' || c.state === 'unknown').map((c) => h('div', 'pb-alert pb-alert--warn', h('div', 'pb-alert__title', `${c.name}: ${look(c, src).word}`), look(c, src).detail));
@@ -557,7 +572,7 @@ function back() {
   P.page = 'pick';
   V.node.hidden = false;
   V.node.focus({ preventScroll: true });
-  pulse(chosenRow(P.step));
+  layoutAll();
   paintFoot();
 }
 function doTake() {
@@ -578,14 +593,16 @@ function open() {
   root.replaceChildren(V.node);
   S().steps.forEach((_, s) => paintStep(s));
   paintSummary();
-  bigScroll(V.scroll, 'xy');
-  drawAll();
+  bigScroll(V.scroll, 'x');
+  V.lists.forEach((l) => bigScroll(l, 'y'));
+  layoutAll();
   paintFoot();
-  // A size change moves every row, so every wire is drawn again, with no draw-in.
+  // A size change moves every row, so every wire is laid out again, with no draw-in.
   ro?.disconnect();
   let first = true;
-  ro = new ResizeObserver(() => { if (first) { first = false; return; } drawAll(); });
-  ro.observe(V.map);
+  ro = new ResizeObserver(() => { if (first) { first = false; return; } if (!V.node.hidden) layoutAll(); });
+  ro.observe(V.scroll);
+  V.scroll.addEventListener('scroll', () => S().steps.forEach((_, s) => drawBranches(s)), { passive: true });
   V.node.focus({ preventScroll: true });
 }
 
