@@ -245,3 +245,33 @@ func TestRestoreFirstRouterUIDReachesItsUnit(t *testing.T) {
 		t.Fatalf("sent row names router %s, want %s", e.Why.Router, uid)
 	}
 }
+
+// Restore replaces the install, so a router whose names table is empty in the file still brings back its references.
+func TestRestoreKeepsRefsOfRouterWithNoNames(t *testing.T) {
+	a, tok := exportApp(t)
+	seedEverything(t, a)
+	seedPanelExtras(t, a)
+	addRouter(t, a, fileRouterB, "B", nil, nil)
+	lifeCommit(t, a, func(c *config.Config) {
+		c.Presets = append(c.Presets, config.Preset{ID: "pr-b", Name: "On B", Items: []config.PresetItem{{
+			Src: config.Ref{Router: fileRouterB, N: 7, Name: "VT 7"}, Dsts: []config.Ref{{Router: fileRouterB, N: 8, Name: "REC 8"}}}}})
+	})
+	file := exported(t, a, tok, backupReq(true))
+	b := setupApp(t)
+	_, key := restoreKey(t, b)
+	res := restored(t, postRestore(t, b, key, file, ""))
+	p, ok := presetNamed(t, b, "On B")
+	if !ok {
+		t.Fatalf("preset On B lost in restore; failed=%v", res.Failed)
+	}
+	if len(p.Broken) != 0 {
+		t.Errorf("preset On B came back Broken: %v", p.Broken)
+	}
+	for cat, c := range res.Plan.Categories {
+		for _, it := range c.Items {
+			if it.Refused != "" {
+				t.Errorf("%s %s refused: %s", cat, it.Key, it.Refused)
+			}
+		}
+	}
+}

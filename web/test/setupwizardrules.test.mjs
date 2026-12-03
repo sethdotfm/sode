@@ -18,6 +18,7 @@ import {
   envHint,
   restorePinProblem,
   restoreFailedText,
+  restoreRefused,
   keptAnswers,
   refillAnswers,
   connectionTitle,
@@ -263,4 +264,24 @@ test('Settings > Routers has the same Multi destination help tip as the wizard',
 test('the restore page says how many items were not written', () => {
   assert.equal(restoreFailedText(1), 'The restore is complete, but 1 item was not written. Check panels and artwork.');
   assert.equal(restoreFailedText(2), 'The restore is complete, but 2 items were not written. Check panels and artwork.');
+});
+
+test('the restore page lists the items the plan refused', () => {
+  const out = {
+    plan: {
+      categories: {
+        presets: {
+          items: [
+            { key: 'a', name: 'On B', refused: 'it holds router references' },
+            { key: 'b', name: 'Fine' },
+          ],
+        },
+        panels: { items: [] },
+        users: { items: [{ key: 'u', refused: 'no name' }] },
+      },
+    },
+  };
+  assert.deepEqual(restoreRefused(out), ['On B: it holds router references', 'u: no name']);
+  assert.deepEqual(restoreRefused({}), []);
+  assert.deepEqual(restoreRefused(null), []);
 });

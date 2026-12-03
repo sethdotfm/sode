@@ -44,6 +44,9 @@ type importReq struct {
 	Names map[string][]int `json:"names,omitempty"`
 	// Filters: remapSet key → the page's text for a set on a moved router, its number and range terms decided.
 	Filters map[string]remapFilter `json:"filters,omitempty"`
+	// restore: setup restore, which replaces the install. A router with no names takes the file's references as they
+	// are, since no live store waits for them and the Broken check runs after the first names read.
+	restore bool
 }
 
 // importItem is one file item. Key is the key in pick and choices. Users, presets and panels use the hidden
@@ -128,7 +131,9 @@ type planBase struct {
 
 // names: every live router's names.
 func newPlanBase(live config.Config, names liveNameSet, req importReq, same bool) planBase {
-	return planBase{live: live, next: live.Clone(), req: req, same: same, check: newRefCheck(live, names),
+	check := newRefCheck(live, names)
+	check.trust = req.restore
+	return planBase{live: live, next: live.Clone(), req: req, same: same, check: check,
 		plan: importPlan{SameInstall: same, Categories: map[string]*importCat{}}}
 }
 

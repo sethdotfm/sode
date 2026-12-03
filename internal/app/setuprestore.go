@@ -159,7 +159,7 @@ func (a *App) serveSetupRestore(w http.ResponseWriter, r *http.Request) {
 		names[r.UID] = routerNames{src: tableMap(t.Sources), dst: tableMap(t.Destinations)}
 	}
 	off := false
-	ireq := importReq{Mode: importReplace, Categories: b.Manifest.Categories, KeepAdmins: &off}
+	ireq := importReq{Mode: importReplace, Categories: b.Manifest.Categories, KeepAdmins: &off, restore: true}
 	p := planImport(live, names, a.importLive(), b, ireq, "", secureRequest(r, a.r().proxies))
 	for name, c := range p.plan.Categories {
 		if c.Refused != "" {
