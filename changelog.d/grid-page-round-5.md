@@ -1,5 +1,0 @@
-- The Grid panel page and its Live Editor preview use a smaller text size, 90% of the other pages. More of the grid shows. The phone layout does not change.
-- The Grid page's band is lower, and its Filter switch is now the word over the switch, much narrower.
-- Take results and refusals show in a fixed place in the band. The grid no longer moves when a message shows or clears.
-- A Grid panel can pin any number of sources and destinations. The pinned band takes at most half the grid.
-- In the Live Editor, Edit lists opens beside the grid, under the band, so Take stays in reach.

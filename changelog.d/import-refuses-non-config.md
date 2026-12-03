@@ -1,1 +1,0 @@
-- Sode refuses to import a file that is not a Sode configuration. An import names any settings this release does not know, and keeps them.

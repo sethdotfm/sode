@@ -2,6 +2,393 @@
 
 Newest first. Each release also has notes on [GitHub](https://github.com/sethdotfm/sode/releases). Give it a section for each release when you bump `Version` (see README, Releasing); `TestVersionNoted` checks the heading. Pending entries sit in `changelog.d/` until a release folds them in.
 
+## Beta 2.0.0
+
+Sode v2 connects to several routers, joins them with tie lines and adds Roles, Grid panels, the Palette and one Settings Save. It reads no v1 files.
+
+**Upgrading from 1.x**
+
+- Sode v2 starts clean. It does not read or convert any v1 file.
+- `config.yaml` now starts with `format: 2`. Sode v2 does not read a `config.yaml` without it, and Settings refuses to import a v1 configuration.
+- On the first start, Sode moves every v1 file into `v1/` beside the config, which is `/data/v1/` in the image. If `v1/` exists, Sode uses `v1-2` and up.
+- The move takes `config.yaml`, `tokens.json`, `keys.json`, the panels and their artwork, History and the Communication Log. The server log has one line that names the directory.
+- After the move, Sode starts as a fresh install with the setup wizard. An empty `config.yaml`, or one with only comments, also starts a fresh install.
+- Set up Sode again and sign in again on every browser. Make and pair each panel, panel API client and API key again. Browser defaults go back to their defaults.
+- The first time a browser opens a v2 page, Sode deletes the v1 `sode-*` keys that the browser kept. An open page reloads itself when the server changes to a different build.
+- Rename the changed environment variables in compose files and scripts before you start v2, since v2 does not read the old names. The list is under Breaking changes.
+
+**Breaking changes**
+
+- Environment: `SODE_SENTLOG` is now `SODE_COMMLOG`, `SODE_SENTLOG_MB` is now `SODE_COMMLOG_MB` and `SODE_NAME_REFRESH_S` is now `SODE_NAME_REREAD_S`. `SODE_PIN_MAX_TRIES` is gone.
+- Simulator: `SIM_PANEL_SECONDS`, `SIM_PANEL_DST` and `SIM_PANEL_SILENT` are now `SIM_EXTERNAL_SECONDS`, `SIM_EXTERNAL_DST` and `SIM_EXTERNAL_SILENT`. `SIM_FOLLOWS` is now `SIM_EXTERNAL_FOLLOW`.
+- Command line: `-reset-pin` is gone. `-make-administrator "NAME"` makes a named user an Administrator with a new PIN, which it asks for on the terminal without an echo.
+- Config: the router settings are in a `routers` list. `deviceDefaults` is now `browserDefaults`, and `statusLabel` is at the top level. `pinMaxTries`, `signInMode` and `settingsPin` are gone, and Sode drops a `settingsPin` line at start.
+- Config: a stored source or destination must name its router. Sode refuses a `config.yaml` that holds one with no router, and skips such a panel, template, checkpoint, Checkpoint set or Default artwork entry.
+- WebSocket: `batch` is now `take`, `recent` is now `entry`, `refreshNames` is now `rereadNames`, and `protect` is now `protected`. The hello field `recent` is now `history`.
+- WebSocket: `sent`, `sentAdd` and `sentPage` are now `log`, `logAdd` and `logPage`. `userUnlock` and `userUnlockResult` are now `userSignIn` and `userSignInResult`.
+- WebSocket: the Settings key `nameRefreshSeconds` is now `nameRereadSeconds`. The messages `unlock` and `lock` and the hello field `pinSet` are gone. `protectClearAll` takes `routers`.
+- Communication Log: the `why` values `refreshNames` and `userUnlock` are now `rereadNames` and `userSignIn`. The `rightsEdit`, `clientEdit` and `noAutoLockEdit` API rows are gone, and the Settings saves row holds those changes.
+- Communication Log download: the CSV column `for` is now `reason`. Download full log and Download filtered rows replace Download CSV.
+- Health: `/api/health` no longer has the top-level `router`, `targetAddress` and `err`. It answers 200 only when every router is up.
+- Health: `GET /api/v1/status` and its stream frames no longer have the top-level `router`, `routerUp`, `error`, `address` and `err`. A monitor reads `state` and the `routers` list.
+- Health: `/healthz` only says that Sode answers, with `{"server":"up"}`.
+- API: Rights, `clientRights`, `fixedDests` and Grid panel edges take a source or destination only as a router reference, such as `{"n": 4}`. A bare number gets 400 `bad_request`.
+- API: with two or more routers, a bare number in a take gets 400 `router_needed`. A read of names, tally, status or Protects without `router` gets it too.
+- API: Rights `levels` and the level list of a panel are a map by Router UID, such as `{"<router uid>": [1, 2]}`. A request can still send a plain list for one router.
+- API: the API is always on, and the *API enabled* switch is gone. A user's API key acts with the user's Role as it is now, never above Trusted user.
+- API: a change that needs an Administrator gets `administrator_only` over the API. Sode refuses a panel whose `settings.mode` is not `take`, `takeOnly` or `instant`.
+- API: `checkSkipped` on a take is now true only when the router did not answer the Before read in time. A take of 6 or more routes now reads its routes too.
+- Import and export: `POST /api/yaml` is gone. `POST /api/import` now answers an import plan, and `POST /api/import/apply` applies it. The Server backup of `config.yaml` alone is gone.
+- Share links are gone: `#share=`, the old `?f=` and the Share button in Filters. Item links replace them.
+- Preset pins are gone: the Pinned checkbox and Pin or Unpin in the Presets popup. Sode does not move old pins to Bookmarks.
+- The Advanced Settings PIN is gone, with its PIN screen. Roles decide every change.
+- Lock after wrong PINs is gone. Wrong PINs never lock Sode until a restart.
+
+**Several routers**
+
+- Sode connects to every router in the settings, each with its own Router link, names, tally, Protects and uptime. Settings > Routers adds, removes and orders them.
+- Each router has a hidden Router UID, a Router title and a Router prefix of one or two letters. The UID stays when the address changes, and the prefix is hidden with one router.
+- Each router has its own Matrix, level count, level offset, Level numbering, Default levels, name length, name requests, fire mode, salvo group and number offset.
+- Type the Router prefix before a number, with or without the dot (`B.12` or `B12`). That router's number comes before name matches. Every match, History row and preset shows the prefix.
+- Each patch box shows its default router for a number with no prefix. This browser keeps it, and a new browser gets the Default router, the first router of the list.
+- One router that is down makes Sode Degraded. A note names the destinations that you cannot patch now, and Take stays on for the other routers.
+- The typed levels of a route belong to the router of its destination. On a router with one level, any typed level means the whole signal, and History says "All levels".
+- Rights compare the router and the number of each source and destination. A right for source 5 on one router does not allow source 5 on another router.
+- Undo, Redo, Last, History rows, banners and the Communication Log use the levels, Level numbering and names of the router of each entry.
+- History entries and router Log rows carry `router` and `routerTitle`. `GET /api/v1/routers` lists each router's UID, prefix and title.
+- Any `/api/v1` call can carry a `router` query parameter with the Router UID. Sode answers 404 `unknown_router` for a value that is not a Router UID.
+- A change to the settings of one router cuts takes in flight only on that router. A new order reconnects no router.
+- A change of a Router prefix, or of the Default router, reloads every open page.
+- Server log lines about one router name it, for example `names: B Studio B: 200 sources, 120 destinations`.
+
+**Tie lines**
+
+- A tie line is a one-way cable from a destination on one router to a source on another router. An Administrator adds, edits and removes them in Settings > Routers > Tie lines.
+- The Tie lines section is a table grouped by router pair, with a find box and a router filter. Each end has a find box that accepts a name or a number.
+- Sode fills the Tie line name from the source name. Sode suggests a tie line where a destination has the same name as a source on another router.
+- An Administrator accepts or dismisses each suggestion, and Sode shows at most 20. Sode does not use a suggestion that nobody accepted.
+- A tie line whose end gets a new name shows Name moved and works on. Remove asks a Confirm under the row that names Everyone's presets that store it.
+- A take across routers opens the Tie line picker. It is a wire map: a cable runs from the source through the chosen tie line of each step to the destination.
+- The picker asks one question for each Hop that the routes of a take share. "Choose per destination" (D) gives each destination its own question.
+- Each tie line shows Currently, what it will carry, the time since its last change and its Affected destinations. Has it, Free, a change count and a filled Best badge mark its state.
+- J and K or the arrows choose a tie line, H and L or Tab move between steps, and Esc cancels. A tap on a wire chooses it.
+- A take of tie routes ends on a tie confirm page with the churning letter. Back (Esc) opens the picker again and keeps your choices.
+- The picker updates while it is open. If the chosen path changes, the lockout starts again and the changed row shows "Changed".
+- A take can mix routes on one router and routes across routers. Each route across routers gets Clear this route, and the confirm says "via TIE 1" for it.
+- A user with the Protect right can press P or the shield of a step. Sode then protects the upstream destination of that tie line after the take.
+- The picker offers a One-off tie line for this take only. Sode keeps it in memory while its source is routed, and an Administrator can press Save as tie line.
+- Sode sends the hops upstream first and sends a shared Hop one time. If a Hop fails, the hops after it do not go.
+- Sode checks Protects on every Hop before it sends anything. A Protect or a Router lock on a Hop refuses that route.
+- Sode locks the tie lines of a take until it ends. If a tie line moved before the take reached the router, Sode sends nothing and says which tie line changed.
+- A take is one History Group with an Entry for each Hop. History shows one row for each destination, for example "CAM 1 Via TIE 3 → B MON 42".
+- A tie take that fails after a Hop changed a tie line says so in History. Put back sends what the tie line carried before, while it still carries what the take set.
+- Undo of a tie take puts back only the destination asked for. If a tie line still carries what the take set, the Undo confirm offers to put it back.
+- Redo of a tie take opens the picker on the tie lines of the take, marked "Used last time". Retry sends only the hops that did not hold.
+- The Destination box, History, the Grid popup and Grid panels show a source that tie lines feed as "A.1 CAM 1 Via TIE 3". A mixed chain shows its level pie.
+- Sode records when each tie line last changed, on any level, and keeps the time on disk. "before" marks a change that Sode did not see when it occurred.
+- A new right, Use tie lines, is on by default. Without it, a route across routers gets 403 `tie_lines_off`.
+- A panel has a tie line setting, Off or Reserved. A Reserved panel always sends a route across routers on its own tie line, and one tie line has one panel only.
+- A preset can hold a route across routers with its stored tie lines. A fire always opens the Tie line picker, and a deleted tie line makes the preset Broken.
+- API: `POST /api/v1/takes` takes `ties` for a route across routers, with `expect` and `affected` for the stale check. Without `ties`, it answers 409 `tie_line_needed` or `no_path` with the ranked paths.
+- API: `oneOffs`, `through` and `protect` on a tie line are new take fields. `POST /api/v1/takes/plan` gives the paths and takes nothing.
+- API: `GET /api/v1/tielines` lists tie lines with `changed` and `before`. A tally row carries its `via` chain and `origin`, and an External notes the destinations it also changes in `also`.
+- API: `POST /api/v1/history/{id}/putback` is new. A preset with tie lines answers 409 `tie_confirm_needed` until the caller sends `ties` with `expect`.
+- Settings > Routers > Tie lines has a Hop weight (`tieHopWeight`, default 1), the cost of each Hop in the ranking.
+
+**Setup wizard**
+
+- A fresh install opens a setup wizard: Style & User, Router, Access and Done. Nothing is saved until Finish, which signs you in as the first Administrator.
+- Until Finish, Sode refuses takes, saves and API calls. `SODE_*` variables fill the wizard fields and do not write the config file.
+- A field that a `SODE_*` variable filled says so. `SODE_FIRE_MODE`, `SODE_SALVO_GROUP` and the new `SODE_ACCESS_PRESET` fill their fields too.
+- The Router step tries the address and shows the sources and destinations it found. Its Level numbering buttons show the real range, for example "0–16".
+- The Access step puts Open access, Standard access and Secured access side by side. Each row says what a person who is not signed in can do.
+- Restore from a backup brings back a Back up everything file on a fresh install in one step. Every router keeps its UID and its names.
+- Only one browser runs setup. A second browser sees a wait page with Take control, and the first browser keeps its answers except the PIN.
+- Settings > Server > Run setup again opens the steps with the current values. Finish puts only the changed fields in the form as unsaved changes.
+
+**Settings**
+
+- Settings is one page in five topics: Preferences, Look and feel, Routers, Access and Server. The sidebar is a tree, and search names the topic of each result.
+- Global defaults is now Everyone's defaults, and Access is now Locks. Each section shows the Role that changes it as a badge.
+- Settings has one Save with a Review. The Review shows each change with its old and new value, and a Critical change asks one PIN recheck.
+- A save is partial. Sode saves the changes your Role allows, and the others stay on the page with the reason.
+- If someone else saved a field after you opened Settings, the note shows their value. Exit with unsaved changes names each section that has them.
+- Manage users and Settings > API save through the one Save. Each attribute of a user saves alone, so two people do not overwrite each other.
+- The Review lists the Interruptions: the Public panels, keyless streams, sessions, keys and step-ins that the save ends. The Save button names them.
+- Before a Critical save, the Review offers Download a backup. A change to the router connection asks Save and reconnect, and names each router that reconnects.
+- Settings > Routers has a row of router chips and the settings of the selected router below. Each router has Router, Connection, Levels, Router names, Takes, Protects and Tie lines.
+- Add router gives a new router the first free prefix. Remove router lists what it makes Broken, and Sode refuses to remove the last router.
+- Drag a router chip, use Move up and Move down, or press Alt+Up and Alt+Down to change the order. The first router is the Default router.
+- While you type a router address, Sode tries it before the save. Sode checks each router setting when you leave the field.
+- Each router shows its link state in words: Connected, Connecting, Down or Never connected. Level numbering buttons show the real range, and the level chips name their color.
+- Settings search finds a router setting one time for each router and names the router.
+- Settings > Access > Locks holds Guest role, the page locks, Auto-lock and Wait after wrong PINs. Apply an access preset puts a preset's values in the form as unsaved changes.
+- Settings > Access > Users has New user defaults. Settings > Access > Panels has Public panels allowed and the new-panel Authentication mode.
+- Settings > Access > API sets the keyless scopes. The keyless API stays a switch, and keyless calls get Guest Rights, never Guest role.
+- The page border color is now the Theme color, with a Custom choice and a color picker (`brandBorder` also takes `#rrggbb`). Lilac is new.
+- Green, amber, pink, Sky and Slate are no longer offered, since they look like state or other colors. A saved one still works.
+- A custom color near a state color shows a caution note. Each level color has a color picker button.
+- Settings > This browser has a Palette character setting. "Stack quick changes to one destination" is now "Stack quick changes in History".
+- On the phone, Settings shows only This browser and My user, with "Other settings need a computer".
+- Without `SODE_CONFIG`, Settings shows a Not saved banner with a "How to fix this" button. The first user added must be an Administrator with a PIN.
+- Re-read router names gives the result: how many names changed and how many the router has. A warning shows when the router does not answer.
+- Settings keeps the scroll position when a dialog opens and closes. Settings labels are shorter, and key facts show as hints under their control.
+
+**Users, Roles and locks**
+
+- Every user has one Role: Administrator, Trusted user or Standard user. A Standard user patches within their Rights and keeps their own Profile and panels.
+- A Trusted user also changes shared Settings, filter sets, presets, every Profile and panel, the Icon library and Default artwork. Administrator actions need an Administrator signed in on that browser.
+- Guest role (Standard user or Trusted user) is the Role of a browser with nobody signed in. Guest Rights still limit what it routes.
+- On a page whose page lock is off, a signed-in user gets the higher of their Role and the Guest role. Approvals and PIN rechecks use the user's own Role.
+- Every sign-in asks for your name, then your PIN. The Name box finds a user as you type, and two users can have the same PIN.
+- Each user has a hidden id. A rename keeps their sign-ins, API keys, panels, templates, Checkpoint sets and panel watches.
+- Username is gone. A name has at most 24 characters and is unique ignoring case.
+- An Administrator can make a User without a PIN, who signs in by picking their name. Such a user has no page lock, personal API keys or own API clients.
+- PIN needed: a user with a Role but no PIN acts as a User without a PIN until they set one. Sode refuses a save that leaves a Trusted user or an Administrator without a PIN.
+- To change or remove your own PIN, give your current PIN in Settings > My user > Change my PIN. An Administrator sets another user's PIN in Manage users.
+- Critical actions ask a signed-in Administrator to type their PIN again. A PIN recheck holds for one minute on that page.
+- Waits after wrong PINs are per user name, so they slow down nobody else. Administrator names always wait.
+- Sode refuses any save or import that leaves no Administrator with a PIN. A config with users but no Administrator starts, and a banner names `-make-administrator`.
+- Removing a user who owns panels needs a new owner in the same save. Manage users asks for one, and the default is you.
+- Sode keeps an idle clock for each session on the server. The held Lock comes up after the Auto-lock minutes, also with every tab closed.
+- The lock screen is one column: the Name box, the PIN dots, then the keys. The name list drops over the keys, and the last key says "Sign in".
+- A wait after wrong PINs is in words, such as "Try again in 30 seconds". Every PIN box has a Show PIN button.
+- The Lock bar's icon opens a drop-down with Lock (Ctrl+L), then Sign out. Ctrl+Shift+L signs out after a Confirm.
+- Home shows a Sign in button when users exist and nobody is signed in. Sign out signs out every tab that shares the sign-in.
+
+**Approvals and Step in**
+
+- Approval in person: a lower Role can change a Shown Settings section or clear History with an Approval. A person with the needed Role types their name and PIN.
+- Request approval sends the exact action to signed-in users who can approve it. They get a card with Approve and Deny, and you wait with a 2-minute countdown.
+- The Settings saves record and the Communication Log name the approver. An Approval of a Critical action by an Administrator also counts as their PIN recheck.
+- Step in: a user with a PIN can step in at another person's browser. That tab acts as them until Step out, 5 idle minutes, a Lock or a reload.
+- Step in opens the lock screen's name list and PIN pad. The whole page border has one fixed color while a user is stepped in.
+- History shows a take made while stepped in as "by Bo (browser of Ana)". The Communication Log has a row for each Step in and Step out.
+
+**Export, import and sharing**
+
+- Settings > Server > Export & Import opens one dialog. Export picks categories and items, shows their sizes and has Include PINs. Back up everything exports all of it in one click.
+- The export file is one zip with a manifest, a YAML file per category, each router's names table and plain image files. Sode refuses a file from a newer Sode.
+- Add import adds and updates and deletes nothing. Each clash takes Use new, Use current, Skip or Rename, and Review shows what the import does before it runs.
+- Replace import empties each ticked category, then imports the file. It is for Administrators, always asks for your PIN and keeps current Administrators by default.
+- Import brings templates, Checkpoint sets, Push checkpoints, the Icon library, Default artwork, Bookmarks, tie lines and This browser.
+- Import onto another router maps each router of the file to a router here. A name found one time at another number moves automatically, and other names start at Skip.
+- A filter number term with different names gets Keep numbers, Convert to names or Skip term. Bulk choices and a keyboard list change many rows at once.
+- An import keeps a live setting that an older file does not have. Imported users without a PIN are PIN needed, and Include PINs brings the PINs back.
+- Each import writes one Settings saves row with counts and no values. Sode refuses a file that unpacks to over 1 GiB.
+- Any signed-in user can export and import their own profile, presets and filter sets from My user. That import never changes anything global.
+- Copy this browser to My user copies This browser's preferences, filter sets and presets to Me. Turn off Keep in This browser to move them.
+- Item links replace share links. An Item link opens one preset or panel on the install that made it, with a QR code. It holds no copy of the item.
+- Each install has a hidden install UID (`installUid` in the config file), made on the first start.
+- Send a copy sends a preset, filter set or panel to other users. Each user gets one card in their Inbox, and Accept shows the Review.
+- The Inbox button shows the count of waiting cards. Cards expire after 30 days, and the Sent tab lists each card you sent with its state.
+
+**Broken items and Swap**
+
+- Presets, filter sets, panels, Rights and Default artwork keep the router and the router's name for each source and destination. Presets and filter sets keep a hidden id through a rename.
+- When the router renames a source or destination, Sode updates the stored name and writes a Router names row in the Communication Log.
+- An item is Broken only when its number, level or router is gone. It is Name moved when its stored name is now at another number.
+- Both states need two name reads in a row that agree. Sode ignores a read where more than half the names go blank.
+- A Name moved item still fires on its stored number. A Broken preset fires the parts that exist, and the API names each missing part in `leftOut`.
+- Firing a Broken preset or turning on a Broken filter set shows a banner that names each part left out. An Administrator gets Swap, and the owner gets Edit.
+- Lists of presets, filter sets and panels show Broken or Name moved with an icon. Settings shows the counts and lists the items.
+- Swap source and Swap destination change an old number to a new one in every preset, filter set and panel that uses it. Swap saves with the one Save.
+- Swap lists the tie lines that use the old number unticked. Tick one only if the cable moved.
+- Any signed-in user can swap their own presets, filter sets and panels from My user.
+
+**Home**
+
+- The patch row is three groups of one width: Source, Destination with +, and Levels with Take and Clear. The level picks go under Levels, Take and Clear.
+- Seventeen levels fit with no scroll from 850 px. More levels scroll sideways in the Levels box with a big scroll bar.
+- When no router has more than one level, the Levels box does not show and a take uses level 1.
+- One Take sends the patch boxes and the routes staged in the Grid popup, with one Confirm. One Clear beside Take clears both.
+- Esc in a patch box clears the boxes and the Staged list after it closes an open match list.
+- After `+` or Ctrl+Enter adds a destination, the Destination box empties. Directly after an add, `+` on the empty box adds the next destination by the Next match behavior.
+- A list or a range in the Destination box, such as `11-13`, `Rec 1-4`, `MV 1-4 PIP 1` or `MV 1-4 PIP 1-2`, selects every destination it names.
+- The Confirm of a take to many destinations names each destination. Past eight, it names the first seven and says how many more.
+- The Take Confirm has a fixed place and width, and a long plan scrolls in it. Take counts its routes, for example "Take 3".
+- Every Confirm button with the churning letter is 3rem high on every page.
+- Ctrl+Z (Cmd+Z on a Mac) goes one take further back with each press, for takes from this tab. Ctrl+Shift+Z redoes them one at a time.
+- Ctrl-click (Cmd-click on a Mac) a destination in History or a match list to add it. Click the "N destinations" chip of a History folder to add them all.
+- The Last and Next chips and Ctrl+S, Ctrl+D and Ctrl+F survive a reload and show in every tab of the browser.
+- Show all sources and Show all destinations show at all times. Ctrl+J and Ctrl+K open Show all in an empty box.
+- Keyboard mode has its own key, Alt+Shift+k. Alt+Shift+h is the Home key on every page, and Alt+Shift+t changes the theme.
+- Compact view hides History and centres the patch boxes. Alt+Shift+C turns it on or off, and Settings sets it for This browser, Me or Everyone.
+- The main page is wider on a window wider than 1920 px. On a big screen with no OS scale, text grows to 150% at 3840x2160.
+- With two or more routers, the Router button of each box is under its left side.
+- Key labels have one spelling everywhere. On Windows and Linux, the Windows key no longer acts as Ctrl.
+
+**Grid popup**
+
+- Ctrl+e or the Grid button opens a grid of every source and destination in your Rights, on every router. Ctrl+e first finds the item in a patch box.
+- Draw a Diagonal or stage routes. Home's Take sends them as one take, which History shows as one Group.
+- Staged routes stay in a Staged list under the patch boxes after the popup closes. A reload or the Lock drops the list.
+- The popup fills the window but for a small margin. It has its own Clear and Take beside the "N staged" badge, and it opens and closes with no motion.
+- A click outside the popup closes it. When it closes, the cursor goes to the first empty patch box.
+- A shield on a destination name sets or frees Sode's Protect on it, or on every picked name, through one Confirm.
+
+**Palette**
+
+- The Palette is one search list of the actions, presets, pages, panels, filter sets and settings you can use. Press Ctrl+Shift+P, or type `>` in an empty patch box.
+- Type a category name first to search in it, such as "panel studio". One typo in a word of 4 letters or more still finds the row.
+- The Palette does the action of a Settings button where you are. Sign in, Sign out, Step out and Lock work on every page.
+- Rows that you cannot use do not show. One line gives their count, and Enter on it starts Sign in or Step in.
+- Palette pins are a list of their own, apart from Bookmarks. Alt+P pins or unpins a row, and a list holds 24.
+- With nothing typed, the Palette shows Home, Pinned, Last picks and Categories. Each row has a ⋯ menu with Pin and Bookmark.
+- Tab, PageUp, PageDown, Ctrl+Home and Ctrl+End move the cursor. Backspace in an empty box goes back one level, and only Esc closes the Palette.
+- Protect in the Palette opens one list of destinations to protect and to free. Pick one or more, then confirm them all in one Confirm.
+
+**Bookmarks**
+
+- Bookmarks take the place of preset pins. A bookmark opens a preset, a page, a panel, a filter set, a setting, a Settings button or an outside web address.
+- Keep them for Me, This browser or Everyone. The strip above History shows This browser's list, else Me, else Everyone.
+- Alt+1 to 9 open the first nine. Alt+Shift+1 to 9 fill the patch boxes from a preset bookmark.
+- A list holds 24. A bookmark you cannot use shows No access, and one whose target is gone shows Missing.
+- Sode refuses a `javascript:` address, a panel key, a setup link or a `#share=` link. Changing Everyone's bookmarks needs a Trusted user or an Administrator.
+- Bookmarks go in the export file. The Bookmarks strip button that opens the Presets popup is now All presets.
+
+**Presets**
+
+- Add from Patch Boxes in the preset editor adds the patch boxes' route to the preset and sends nothing to the router.
+- In that mode, the Grid popup adds to the preset. It marks each route already in the preset and counts the rows.
+- Fewer destinations fit in your presets, since each source and destination keeps its name. All presets together still have a 48 KiB limit.
+- The Preset cell and the preset category in Find show the layers icon.
+
+**Protects**
+
+- Set and free a Protect on every level of a destination from Sode. Use the shield in the route view, or `x` and Shift+x in Keyboard mode.
+- Each Protect goes through the Confirm and is a History Entry. Undo works on Sode's own Protects and on a Free Protect.
+- Set Sode's device number in the Protects settings of each router first. "Clear" is now "Free" everywhere.
+- Each badge says who holds it: you, another Sode user or API client, or another system with its device number. A Router lock shows a crossed shield.
+- A new Protect right is on by default for Trusted users and Administrators. Freeing another user's Protect needs an Administrator or an Approval.
+- Settings > Routers > Protects is one list with a group for each router, a find box, filters with counts and a count line.
+- Free on a row asks in that row. Free Sode's Protects asks which routers and gives the result for each one.
+- History shows a Protect or Router lock that another system set or freed. A Protect on many destinations is one Group row.
+- Sode now reads the router's protect change messages (0x8B, 0x8D, 0x8F) in the Ultrix's byte order, so it shows them at once on every level.
+- API: `POST` and `DELETE /api/v1/protected/{dst}` with the new `protect` scope. Rows of `/api/v1/protected` add `kind`, `device` and `sodeUser`.
+
+**History**
+
+- History stacks quick changes to one destination from any browser, panel or API client into one row. Settings sets the time, default 30 seconds.
+- Protect actions by the same person in the same direction fold into one row within the same time.
+- History marks a take as Undone when a later undo put it back. A Group header says Undone, or "3 of 5 undone".
+- Redo and Undo each make one column down the list. Status texts read as words, such as "OK" and "Failed".
+- One bad line in the History file no longer hides all older History.
+
+**Communication Log**
+
+- The Communication Log has a Settings saves kind. Each save of shared settings writes one row with each field's old and new value, kept for 365 days and at most 5 MB.
+- A PIN shows only "changed", and only an Administrator sees the values of Access and Server fields.
+- Download full log gives a zip with every Log row and the uptime record. Download filtered rows applies the page's filters to the whole log.
+- The page keeps at most 500 live rows. Load older gets 100 older rows.
+- Every reason is in words. Only the Reason column wraps, and the page has a phone layout.
+- Each router has an uptime line and a Routers chip. Link rows name their router, and the uptime graph keeps 365 days.
+- Each uptime strip is one Tab stop, and the arrow keys move along its bars.
+- In native fire mode, the Log shows when a fire gets and lets go of the fire lock.
+
+**Grid panels**
+
+- A panel has a `type`, `buttons` or `grid`, fixed when it is made. Every existing panel is a Buttons panel.
+- A Grid panel puts the sources across the top and the destinations down the side, with a level pie on each crosspoint. It can hold items of two or more routers.
+- A Grid panel shows only the items inside the viewer's Rights. A protected row is a grey field, and its crosspoints stage nothing.
+- On a large router (tested at 2500 sources by 750 destinations), a Grid panel opens fast and draws only the crosspoints that show.
+- A click stages a route on the Levels box levels. Pick names on the Source bar and Destination bar, then a crosspoint press stages a Diagonal.
+- A Drawn line stages a block of routes: drag across the crosspoints, or press `v` and move the cursor. At most 128 routes can be staged.
+- Mode has three choices: Instant, Stage + Take and Stage + Take + Confirm. Instant mode sends a press, a Diagonal or a Drawn line at once.
+- The take confirm asks "Take 2 routes?", shows Currently, and names each destination in number order.
+- One cursor serves the mouse and the keys. Arrows and h/j/k/l move it, Space stages, and `?` opens the key list.
+- `g` or a right-click goes to the current source of a destination. `G` goes to the next destination with that source. `u` stages the panel Undo.
+- A search box for each bar has Find and Filter modes. Find steps from the best match to the worst, and Filter shows only matches and pinned items.
+- A Grid panel lists items in order, or follows the router with `all` and `hide`. Pinned items show first, and the pinned band takes at most half the grid.
+- Names show the router number, their artwork and Hide text. A staged crosspoint is a full ring, and its row and column have a band.
+- One banner shows take results, refusals and the "This panel was changed" note in a fixed place, so the grid never moves.
+- The header has the title, Settings, Panels, Edit or Save a copy, Full screen, and the Server and Router status. Kiosk mode is a panel setting.
+- On a phone, a Grid panel works by touch. Tap names to pick them, long-press for a range, double-tap to jump and tap a crosspoint to stage.
+- The Grid panel page and its Live Editor use 90% of the normal text size, and Sode's own big scroll bars on both axes.
+- Push, Copy, checkpoints and Checkpoint sets carry a Grid panel's lists, pins and artwork. A Push of the other panel type gets 409.
+- Grid panels and the Grid popup button have their own icon.
+
+**Panel editor**
+
+- The panel editor makes Buttons panels and Grid panels. A Grid panel shows its Sources and Destinations lists side by side, each with Add from the router.
+- In a Grid list, click, Shift-click and Ctrl-click select rows. Drag rows or press Alt+Up and Alt+Down to move them, and a drag near an edge scrolls the list.
+- Ctrl+Z and Ctrl+Shift+Z undo and redo list edits. Ctrl+X, C and V cut, copy and paste rows between Grid panels.
+- Follow the router (all) is a switch. While a list follows the router, its rows show only Pin.
+- The Cell tab edits every selected cell or row at once. Icon B runs one glyph per cell in Find's fill order.
+- "Test it live" is now the Live Editor. Its bar says "Live: takes change the router", and Back to the editor returns.
+- In the Live Editor of a Grid panel, Edit lists opens a drawer. A Smart menu opens beside the names that you pick on the live grid.
+- The editor fits the window, and only the sidebar and the lists scroll. The toolbar has the panel picker, Rename, Templates, Share, Copy link, Open panel and Live Editor.
+- If a save fails, Sode tries one more time. If that also fails, Save says Retry save until a save works.
+- A sign-out, or a change of user or Role, ends the editor at once and discards unsaved edits.
+- A router rename reaches an open editor at once.
+
+**Panels and the panels page**
+
+- The panels page, the panel editor and the Live Editor have one top bar with Settings, Panels, Home and the status.
+- A Buttons panel page is full width by default and never higher than the window. Cell text grows with the cell.
+- A failed take on a Buttons panel stays marked "Failed" with the reason until the next press. Clear also removes the mark.
+- With two or more routers, a panel marks its cells on a down router, and a press on them does nothing.
+- Panels have an Undo cell. Each press stages the undo of one take further back by this panel instance.
+- The panels list shows a Grid panel's picture in Small, Medium or Large, and each status in words: "Not open", "All online", "Some online" or "All offline".
+- The Open now list lists keyless pages. A Trusted user can reload one page or all pages of a panel and rename a keyless page.
+- A Public panel page comes back by itself when it is Public again. Settings > Access > Panels can turn off Public panels allowed.
+- Panel pages show a route change from the WebSocket at once. Reads of `/api/v1` send an `ETag`, and a repeat with `If-None-Match` gets 304.
+- A panel page that the browser leaves no longer shows as online.
+- On the phone, `/panels` keeps the list, Launch and Open now. Other actions say "Open Sode on a computer".
+
+**Look and color roles**
+
+- Colors have one job each. Take is amber on every page, red means a failure only, and healthy states show no color.
+- The main action of a form or dialog is in the accent color, which is the Theme color. Delete and discard buttons have an outline.
+- Edges are twice as thick. A field has a bright edge on a sunken well, a button has a fill, and text has neither.
+- Badges and status words have no colored square. The Levels box has a lilac edge.
+- On the desktop, Sode draws at 100% text size in place of 125%. Controls you use while you patch are at least 2.5rem high.
+- Big scroll bars always show where you scroll, in every browser. A little bar serves small lists, and the phone keeps native bars.
+- Every page header has Home, Panels, Palette and Settings in that order. The title on /panels, the editor and /log is in the middle of the bar.
+- Dialogs: a lone Close is on the right, and Cancel is on the left of the confirm button.
+- A tooltip shows over the page, stays inside the window and does not cover its control.
+- Sode uses patchbay 2.4.0. Placeholder text meets 4.5:1 contrast, and Windows High Contrast shows selected tabs and states.
+- UI text follows Sode's writing standard (docs/ste.md).
+
+**Status and links**
+
+- The status bar shows one Routers icon. It has no color while every router is up, is amber while some are down and red while all are down.
+- A hover on the status shows the details: the Server link, the Server run time and each router with its last 24 hours. A click opens the router list.
+- A router that never connected shows "Never connected" and "Check the address." in place of "Down".
+- The Lost link banner shows This browser, the Sode server and each router with icons and the reason. It shows on /log, /panels and the panel editor too.
+- When Sode is offline and the Lock is up, the Lock says "Offline, locked".
+- A page that a device opened one time also opens while Sode is down, and connects when Sode answers. This needs localhost or HTTPS.
+- Sode serves the IBM Plex fonts itself, so pages draw with no internet connection. Web files have an `ETag` and gzip.
+- `/api/health`, `GET /api/v1/status` and the status topic give `state`: `healthy`, `degraded` or `down`, and one element for each router.
+
+**API**
+
+- Any signed-in user makes My API clients within their own Rights. Any user who can edit a panel can make it act as its own API client.
+- A user can have 50 keys and an API client 200.
+- `GET /api/v1/tally` reports `router`, each level's `swatch` and `color`, `levelNumbering` and `defaultLevels`. Blank Default levels mean every level.
+- `GET /api/v1/panels/{id}/undo` gives the `router` of each route.
+- The OpenAPI spec no longer cuts field descriptions short. It gives the right start scopes for a panel's API client.
+
+**Server and files**
+
+- Sode keeps the previous settings file as `config.yaml.prev` on every save, and one time per release as `config.yaml.before-<version>`.
+- Settings keep keys that this release does not know, so a rollback no longer stops startup. After a rollback, Sode keeps `config.yaml.unknown-<UTC time>`.
+- Sode saves the router names to `names/<router uid>.yaml`. After a restart, the names show at once, also with the router offline.
+- On shutdown, Sode waits up to 6 seconds for takes and saves that are running. Sode refuses takes and saves sent meanwhile.
+- Sode sets a damaged `keys.json`, `keys-ended.json` or `tokens.json` aside as `<name>.damaged-<UTC time>` and does not overwrite it.
+- A mistyped page path gets a Sode page with an Open Sode link. `/api/` paths keep the plain reply.
+- On a large router, panel pages and the main page use less CPU and memory.
+
+**Fixes**
+
+- A session key does not answer while its session is under the Lock. A Guest with no key no longer sees user names in panel reads.
+- A Public panel key names at most 4 instances, and the keyless instance stream has caps per address and per instance.
+- A panel Undo pressed right after a Take no longer stages the undo of the take before it.
+- The Grid popup closes on an Esc that came before its first paint.
+- Show all buttons no longer show through the Palette and dialogs.
+- The Next chip no longer opens and closes over and over under a still pointer.
+- If a panel file fails to load, the panel keeps its API client and keys at startup.
+
 ## Beta 1.8.3
 
 - **Sode Panels.** A panel is a grid of large touch cells that patches the router through `/api/v1`. A cell views a destination, stages a source, takes a preset, clears the plan, shows the Current Destination, or is the Take cell. Panels run in Take mode or Instant mode, can drop multi-destination, can require a hold or a double press on Take, and refuse a route outside their Rights, a Protected destination or a pair with no common level before Take arms. Each destination shows its Result as an icon, with optional text. The viewed destination and the staged routes stay until a press, a take or Clear ends them. A panel can set a title bar, font size, light or dark theme, per-cell captions, levels and artwork, keep the screen awake. A panel opens at `/panels/<id>`.
