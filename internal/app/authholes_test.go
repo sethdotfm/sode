@@ -3,6 +3,7 @@ package app
 import (
 	"archive/zip"
 	"bytes"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -170,6 +171,36 @@ func TestKeylessCallRefusesCrossSitePost(t *testing.T) {
 		if rec := apiPost(a, "/api/v1/takes", "", body, h); rec.Code != http.StatusOK {
 			t.Fatalf("%v: %d %s", h, rec.Code, rec.Body)
 		}
+	}
+}
+
+// Wrong PINs from a stranger do not keep the user out. The wait is per address and name, the name pool waits only
+// after many more tries, and the user's own Lock has its own pool.
+func TestStrangerCannotLockAUserOut(t *testing.T) {
+	a := userApp(t, true)
+	for range pinFreeTries + 2 {
+		if err := a.UserUnlockAs(&client{ip: "10.0.0.66"}, "Ada", "0000"); err == nil {
+			t.Fatal("wrong PIN accepted")
+		}
+	}
+	if err := a.UserUnlockAs(&client{ip: "10.0.0.66"}, "Ada", "2468"); !waits(err) {
+		t.Fatalf("the stranger's address does not wait: %v", err)
+	}
+	ada := &client{ip: "10.0.0.7", send: make(chan []byte, 4096)}
+	register(a, ada)
+	if err := a.UserUnlockAs(ada, "Ada", "2468"); err != nil {
+		t.Fatalf("Ada's right PIN from her own browser: %v", err)
+	}
+
+	a.UserLock(ada)
+	for i := range pinFreeTries + nameExtraTries + 2 {
+		a.UserUnlockAs(&client{ip: fmt.Sprintf("10.1.0.%d", i)}, "Ada", "0000")
+	}
+	if err := a.UserUnlockAs(&client{ip: "10.2.0.1"}, "Ada", "2468"); !waits(err) {
+		t.Fatalf("no outer limit on the name after tries from many addresses: %v", err)
+	}
+	if err := a.UserUnlockAs(ada, "", "2468"); err != nil {
+		t.Fatalf("Ada's own Lock: %v", err)
 	}
 }
 

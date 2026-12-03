@@ -161,6 +161,8 @@ type App struct {
 	sessionsAt time.Time
 
 	userPins map[string]*pinPool // by user id; "" for names that match no user
+	addrPins map[string]*pinPool // by address and user id (addrPoolMu)
+	ownPins  map[string]*pinPool // by user id: tries from connections signed in as that user (pinPoolsMu)
 	// pinFirstWait: the first wait after wrong user PINs; tests shorten it.
 	pinFirstWait time.Duration
 	recheckFor   time.Duration // how long a PIN recheck holds; tests shorten it
@@ -299,6 +301,7 @@ func New(cfg config.Config, cfgPath string, hist *History, sent *SentLog, debug 
 		idleEvery:  defaultIdleEvery,
 	}
 	a.userPins, a.pinFirstWait, a.recheckFor = map[string]*pinPool{}, pinFirstWait, recheckFor
+	a.addrPins, a.ownPins = map[string]*pinPool{}, map[string]*pinPool{}
 	a.setupCodes = &pinPool{what: "setup code", forget: pinMaxWait, wait: func(n int) time.Duration { return doubling(a.pinFirstWait, pinMaxWait, n) }}
 	a.asks, a.approvalWait = map[*client]*approvalRequest{}, defaultApprovalWait
 	a.tokens = loadTokens(cfgPath) // read here, so no request reads the file under mu

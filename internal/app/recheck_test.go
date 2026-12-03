@@ -134,8 +134,9 @@ func TestPageCloseEndsRecheck(t *testing.T) {
 	needsRecheck(t, "on the page opened again", q.ask("keyRevokeAll", 2, map[string]any{"owner": map[string]any{"user": "x"}}))
 }
 
-// Wrong recheck PINs count toward the signed-in user's name, as a sign-in does.
-func TestWrongRechecksCountTowardTheNamesWait(t *testing.T) {
+// Wrong recheck PINs count in the own pool of the signed-in user, which their own connections share. A sign-in from
+// another browser is a try at the name and does not wait for them.
+func TestWrongRechecksWaitInTheOwnPool(t *testing.T) {
 	a := newTestApp(t, withAdministrator)
 	a.pinFirstWait = time.Minute
 	p := dialPeer(t, a)
@@ -148,8 +149,8 @@ func TestWrongRechecksCountTowardTheNamesWait(t *testing.T) {
 	}
 	q := dialPeer(t, a)
 	q.send(map[string]any{"t": "userSignIn", "user": "Ada", "pin": "2468", "id": 1})
-	if r := q.until("userSignInResult"); r["ok"] == true {
-		t.Fatalf("sign-in as Ada passed during her wait: %v", r)
+	if r := q.until("userSignInResult"); r["ok"] != true {
+		t.Fatalf("a sign-in elsewhere waited for the wrong rechecks: %v", r)
 	}
 }
 
