@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { typedPrefix, prefixOf } from '../routerprefix.js';
+import { typedPrefix, prefixOf, routerQuery, routerSuggest } from '../routerprefix.js';
 
 const node = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => '' : node()), apply: () => node(), set: () => true });
 const doc = node();
@@ -19,7 +19,7 @@ globalThis.WebSocket = class {
 };
 globalThis.setInterval = () => 0;
 
-const { connect, boxSearch, routerNamed, routerOfText } = await import('../core.js');
+const { connect, boxSearch, routerNamed, routerOfText, queryRest, routerHints } = await import('../core.js');
 const { boxRouter, nextBoxRouter } = await import('../boxrouter.js');
 
 const level = (ui) => ({ ui, wire: ui - 1, label: String(ui) });
@@ -70,6 +70,49 @@ test('B42 means B.42 before a source named "B42 MON"', () => {
   assert.equal(boxSearch('src', 'A11')[0].label, 'A.11 CAM 11');
   assert.equal(boxSearch('src', 'C.4').length, 0, 'no router has C');
   assert.deepEqual([routerNamed('B42'), routerNamed('A.4'), routerNamed('42'), routerOfText('BA.1')], ['bbb', '', null, 'bba']);
+});
+
+test('a prefix or router title before a name names that router', () => {
+  const rs = [
+    { prefix: 'A', title: 'Studio' },
+    { prefix: 'B', title: 'Truck' },
+    { prefix: 'C', title: 'Truck Two' },
+  ];
+  assert.deepEqual(routerQuery('b.cam 1', rs), { prefix: 'B', text: 'cam 1' });
+  assert.deepEqual(routerQuery('B.', rs), { prefix: 'B', text: '' });
+  assert.deepEqual(routerQuery('c cam', rs), { prefix: 'C', text: 'cam' });
+  assert.deepEqual(routerQuery('truck Cam', rs), { prefix: 'B', text: 'Cam' });
+  assert.deepEqual(routerQuery('Truck two.vtr', rs), { prefix: 'C', text: 'vtr' }, 'the longest title wins');
+  assert.deepEqual(routerQuery('Truck ', rs), { prefix: 'B', text: '' });
+  assert.equal(routerQuery('Trucks', rs), null, 'a title counts only as whole words');
+  assert.equal(routerQuery('D.cam', rs), null, 'no router has D');
+  assert.equal(routerQuery('C', rs), null);
+  assert.equal(routerQuery('B.cam', rs.slice(0, 1)), null, 'with one router nothing names a router');
+  assert.deepEqual(
+    routerSuggest('tr', rs).map((r) => r.prefix),
+    ['B', 'C'],
+  );
+  assert.deepEqual(
+    routerSuggest('c', rs).map((r) => r.prefix),
+    ['C'],
+  );
+  assert.deepEqual(routerSuggest('Truck cam', rs), [], 'text that names a router already');
+  assert.deepEqual(routerSuggest('12', rs), []);
+  assert.deepEqual(routerSuggest('s', rs.slice(0, 1)), []);
+});
+
+test('B.vtr searches router B first; Router B vtr does the same', () => {
+  assert.deepEqual(labels(boxSearch('src', 'B.vtr')), ['B.42 VTR']);
+  assert.deepEqual(labels(boxSearch('src', 'a cam')).slice(0, 2), ['A.11 CAM 11', 'A.12 CAM 12']);
+  assert.deepEqual(labels(boxSearch('src', 'router ba gfx')), ['BA.11 GFX']);
+  assert.deepEqual(labels(boxSearch('src', 'B.')), [], 'a router with no text matches nothing yet');
+  assert.deepEqual(labels(boxSearch('dst', 'b mon')), ['B.1 B MON', 'BA.1 BA MON'], 'the named router first, then a name on another router');
+  assert.deepEqual([routerNamed('B.vtr'), routerNamed('router ba gfx'), routerNamed('vtr')], ['bbb', 'bba', null]);
+  assert.deepEqual([queryRest('B.vtr'), queryRest('Router BA gfx'), queryRest('B42'), queryRest('vtr')], ['vtr', 'gfx', '42', 'vtr']);
+  assert.deepEqual(
+    routerHints('router b').map((h) => h.label),
+    ['B.', 'BA.'],
+  );
 });
 
 test('every name match shows its prefix; a bare number is on the default router', () => {
