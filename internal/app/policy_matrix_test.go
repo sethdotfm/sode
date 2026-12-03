@@ -16,7 +16,7 @@ const (
 	stAdmin               // Ada, an Administrator
 	stLocked              // Ada signed in, then the held Lock
 	stNoUsers             // no users: every browser acts as an Administrator
-	stNoPin               // Cy, a PIN needed Administrator: acts as a Standard user
+	stNoPin               // Cy, a Standard user without a PIN
 	nStates
 )
 

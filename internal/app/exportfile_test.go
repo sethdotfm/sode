@@ -155,6 +155,7 @@ func TestExportEveryCategoryReadsBack(t *testing.T) {
 	a, tok := exportApp(t)
 	seedEverything(t, a)
 	cfg := a.r().cfg
+	defer recheckSession(a, tok)()
 	rec := postExport(t, a, tok, exportReq{Categories: everyCategory, IncludePins: true, Browser: json.RawMessage(`{"theme":"dark"}`)})
 	if rec.Code != 200 {
 		t.Fatalf("export: %d %s", rec.Code, rec.Body)

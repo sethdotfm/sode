@@ -8,6 +8,7 @@ import { localPresets } from './presetstore.js';
 import { localBookmarks } from './bookmarkstore.js';
 import { localPins } from './pinstore.js';
 import { readStr, writeStr } from './store.js';
+import { askRecheck } from './recheck.js';
 import { backupBody, fileNameOf } from './exportrules.js';
 
 const SESSION_HEADER = 'X-Sode-Session'; // sessionHeader in internal/app/exportroute.go
@@ -48,9 +49,24 @@ export async function call(path, init = {}) {
 
 export const post = (path, b) => call(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
 
+// PIN hashes in an export need a fresh PIN recheck (serveExport). around {hide, show}: the dialog that the
+// recheck popup replaces while it is open.
+async function postRechecked(path, b, around) {
+  try {
+    return await post(path, b);
+  } catch (e) {
+    if (e.code !== 'recheck') throw e;
+    around?.hide();
+    const ok = await askRecheck('Exporting PINs', 'Export');
+    around?.show();
+    if (!ok) throw e;
+    return post(path, b);
+  }
+}
+
 // Resolves { name, size } of the saved zip. path: api/own/export for My user's own items.
-export async function downloadZip(b, path = 'api/export') {
-  const res = await post(path, b);
+export async function downloadZip(b, path = 'api/export', around = null) {
+  const res = await postRechecked(path, b, around);
   const blob = await res.blob();
   const a = el('a');
   a.href = URL.createObjectURL(blob);
@@ -62,8 +78,8 @@ export async function downloadZip(b, path = 'api/export') {
   return { name: a.download, size: blob.size };
 }
 
-export async function downloadBackup() {
-  const got = await downloadZip(backupBody(browserValues()));
+export async function downloadBackup(around = null) {
+  const got = await downloadZip(backupBody(browserValues()), 'api/export', around);
   writeStr(LAST_BACKUP, new Date().toISOString());
   return got;
 }

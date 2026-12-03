@@ -145,10 +145,11 @@ func openSegment(path string, current bool) (*segment, int64, error) {
 	if current {
 		flag |= os.O_CREATE
 	}
-	f, err := os.OpenFile(path, flag, 0o644)
+	f, err := os.OpenFile(path, flag, logFileMode)
 	if err != nil {
 		return nil, 0, err
 	}
+	f.Chmod(logFileMode)
 	s := &segment{f: f}
 	r := bufio.NewReader(f)
 	var first, last []byte
@@ -245,7 +246,7 @@ func (l *SentLog) rotate() error {
 	if err := os.Rename(l.path, rotatedPath(l.path)); err != nil {
 		return err
 	}
-	f, err := os.OpenFile(l.path, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0o644)
+	f, err := os.OpenFile(l.path, os.O_RDWR|os.O_CREATE|os.O_TRUNC, logFileMode)
 	if err != nil {
 		return err
 	}

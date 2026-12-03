@@ -254,7 +254,7 @@ The three Access presets, from loosest to strictest. Under Open access a Guest i
 The install-wide switch that lets panel owners make a panel Public. On by default.
 
 **PIN needed**:
-A user that an import made from a file with no PIN hashes. The user keeps their Role but must set a new PIN at the next sign-in. Until then the user acts as a User without a PIN, so an Administrator in this state cannot act as one.
+A user that an import made from a file with no PIN hashes. The user keeps their Role. A Standard user sets a new PIN at the next sign-in. Until then the user acts as a User without a PIN. A Trusted user or an Administrator in this state cannot sign in: an Administrator sets the first PIN in Manage users.
 
 **Add import**:
 An import that adds and updates the ticked items and deletes nothing. For each item that clashes with one already here, a person picks Use new, Use current, Skip or Rename.

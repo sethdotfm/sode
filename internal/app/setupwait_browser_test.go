@@ -97,3 +97,27 @@ func TestChromeSetupTakeControlKeepsAnswers(t *testing.T) {
 	a.check()
 	b.check()
 }
+
+// With a setup code, the page asks for it before the wizard. A wrong code shows the server's words; the right one
+// opens the wizard.
+func TestChromeSetupAsksTheCode(t *testing.T) {
+	b := startBrowser(t)
+	a := setupApp(t)
+	a.SetSetupCode("orange-17")
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { a.Run(ctx); close(done) }()
+	t.Cleanup(func() { cancel(); <-done })
+	srv := httptest.NewServer(a.Handler(web.FS))
+	t.Cleanup(func() { srv.CloseClientConnections(); srv.Close() })
+
+	b.open(srv.URL + "/")
+	b.waitFor("the code page", `document.getElementById('setup-wait-title').textContent === 'Enter the setup code'
+		&& document.activeElement?.id === 'setup-code' && !document.getElementById('setup-dialog').offsetParent`)
+	b.eval(`document.getElementById('setup-code').value = 'apple'; document.getElementById('setup-code-go').click(); true`)
+	b.waitFor("a wrong code is refused", `/wrong setup code/.test(document.getElementById('setup-code-err')?.textContent || '')
+		&& !document.getElementById('setup-dialog').offsetParent`)
+	b.eval(`document.getElementById('setup-code').value = 'orange-17'; document.getElementById('setup-code-go').click(); true`)
+	b.waitFor("the wizard", `!!document.getElementById('setup-dialog').offsetParent && document.getElementById('setup-wait').hidden`)
+	b.check()
+}

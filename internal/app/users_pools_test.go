@@ -12,9 +12,27 @@ import (
 	"github.com/coder/websocket"
 )
 
+// userPools: every pool that counts tries at the user of this id. Caller holds a.mu.
+func userPools(a *App, id string) []*pinPool {
+	var ps []*pinPool
+	for k, p := range a.addrPins {
+		if strings.HasSuffix(k, " "+id) {
+			ps = append(ps, p)
+		}
+	}
+	for _, p := range []*pinPool{a.userPins[id], a.ownPins[id]} {
+		if p != nil {
+			ps = append(ps, p)
+		}
+	}
+	return ps
+}
+
 func clearWaits(a *App) {
 	a.mu.Lock()
 	clear(a.userPins)
+	clear(a.addrPins)
+	clear(a.ownPins)
 	a.mu.Unlock()
 }
 
@@ -35,7 +53,7 @@ func TestUserPinBackoffCapped(t *testing.T) {
 	ana := idOf(a, "Ana")
 	for range 30 {
 		a.mu.Lock()
-		if p := a.userPins[ana]; p != nil {
+		for _, p := range userPools(a, ana) {
 			p.until = time.Time{}
 		}
 		a.mu.Unlock()
@@ -94,9 +112,10 @@ func TestUserPinForgetsAfterQuiet(t *testing.T) {
 	a := userApp(t, true)
 	wrongAs(t, a, "Ana", pinFreeTries+1)
 	a.mu.Lock()
-	p := a.userPins[idOf(a, "Ana")]
-	p.until = time.Time{}
-	p.last = time.Now().Add(-pinMaxWait - time.Minute)
+	for _, p := range userPools(a, idOf(a, "Ana")) {
+		p.until = time.Time{}
+		p.last = time.Now().Add(-pinMaxWait - time.Minute)
+	}
 	a.mu.Unlock()
 	if err := wrongAs(t, a, "Ana", 1); waits(err) || userPinCount(a, "Ana") != 1 {
 		t.Fatalf("still counting after a quiet hour: %v", err)

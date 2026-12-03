@@ -168,7 +168,7 @@ func TestRestoreNeedsTheSetupOwnersKey(t *testing.T) {
 	_, key := restoreKey(t, b)
 	other := &client{ip: "10.0.0.6", send: make(chan []byte, 4096)}
 	register(b, other)
-	if err := b.setupClaim(other, true); err != nil {
+	if err := b.setupClaim(other, true, ""); err != nil {
 		t.Fatal(err)
 	}
 	if rec := postRestore(t, b, key, file, ""); rec.Code != 403 {

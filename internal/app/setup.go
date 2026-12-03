@@ -1,6 +1,7 @@
 package app
 
 import (
+	"crypto/subtle"
 	"errors"
 	"log"
 	"maps"
@@ -50,13 +51,15 @@ type setupHello struct {
 	Preset  string            `json:"preset"`
 	Presets []setupPresetView `json:"presets"`
 	Env     map[string]string `json:"env,omitempty"`
+	// Code: Sode has a setup code, so the page asks for it before it claims setup. Never the code.
+	Code bool `json:"code,omitempty"`
 }
 
 func (a *App) setupHelloFor(cfg config.Config) *setupHello {
 	if !a.setupPendingCfg(cfg) {
 		return nil
 	}
-	h := &setupHello{Preset: "standard", Env: a.setupEnv()}
+	h := &setupHello{Preset: "standard", Env: a.setupEnv(), Code: a.setupCode != ""}
 	if p, _ := config.AccessPresetFromEnv(); p != nil && h.Env["preset"] != "" {
 		h.Preset = p.Key
 	}
@@ -100,6 +103,45 @@ type setupHold struct {
 
 var errSetupElsewhere = errors.New("another browser runs setup now: take control to run it here")
 
+// setupCodeErr: the setup code is missing or wrong, so the page asks for it again (setupClaimResult code).
+type setupCodeErr struct{ msg string }
+
+func (e setupCodeErr) Error() string { return e.msg }
+
+var errSetupCode = setupCodeErr{"Sode was started with a setup code: enter it to run setup"}
+
+// SetSetupCode: SODE_SETUP_CODE or -setup-code. Call it before Run. Empty leaves setup open to the first browser.
+func (a *App) SetSetupCode(code string) { a.setupCode = strings.TrimSpace(code) }
+
+// setupProveLocked: with a setup code, a connection runs setup only after it sends the code one time. Wrong codes
+// wait as wrong PINs do, so the code cannot be guessed at socket speed. Caller holds cfgMu.
+func (a *App) setupProveLocked(c *client, code string) error {
+	if a.setupCode == "" || c.setupProved {
+		return nil
+	}
+	if code == "" {
+		return errSetupCode
+	}
+	if err := a.tryPin(a.setupCodes, c.ip, func() bool {
+		return subtle.ConstantTimeCompare([]byte(code), []byte(a.setupCode)) == 1
+	}); err != nil {
+		return setupCodeErr{strings.ReplaceAll(err.Error(), "PIN", "setup code")}
+	}
+	c.setupProved = true
+	return nil
+}
+
+// setupMayLocked: nil when c runs setup. Caller holds cfgMu.
+func (a *App) setupMayLocked(c *client) error {
+	if a.setupCode != "" && !c.setupProved {
+		return errSetupCode
+	}
+	if !a.setupOwnsLocked(c) {
+		return errSetupElsewhere
+	}
+	return nil
+}
+
 // setupOwnsLocked: the first browser to claim or act runs setup. Caller holds cfgMu.
 func (a *App) setupOwnsLocked(c *client) bool {
 	if a.setup.owner == nil {
@@ -125,11 +167,14 @@ func (a *App) setupDropLocked() {
 
 // setupClaim: the page asks to run setup. take is Take control: the browser that ran it is told
 // and its answers are dropped. A phone never sends it (web/setupwizard.js).
-func (a *App) setupClaim(c *client, take bool) error {
+func (a *App) setupClaim(c *client, take bool, code string) error {
 	a.cfgMu.Lock()
 	defer a.cfgMu.Unlock()
 	if !a.setupPending() {
 		return errSetUpDone
+	}
+	if err := a.setupProveLocked(c, code); err != nil {
+		return err
 	}
 	was := a.setup.owner
 	if a.setupOwnsLocked(c) {
@@ -174,8 +219,8 @@ func (a *App) setupRouter(c *client, addr string) error {
 	if !a.setupPending() {
 		return errSetUpDone
 	}
-	if !a.setupOwnsLocked(c) {
-		return errSetupElsewhere
+	if err := a.setupMayLocked(c); err != nil {
+		return err
 	}
 	addr = strings.TrimSpace(addr)
 	if addr == "" {
@@ -201,8 +246,8 @@ func (a *App) setupFinish(c *client, s setupReq) (config.User, error) {
 		//lint:ignore ST1005 the page shows it as is
 		return config.User{}, errors.New("Sode is already set up: sign in instead")
 	}
-	if !a.setupOwnsLocked(c) {
-		return config.User{}, errSetupElsewhere
+	if err := a.setupMayLocked(c); err != nil {
+		return config.User{}, err
 	}
 	preset, err := config.AccessPresetByName(s.Preset)
 	if err != nil {
@@ -321,9 +366,13 @@ func (a *App) serveSetupFinish(c *client, m *inMsg) {
 }
 
 func (a *App) serveSetupClaim(c *client, m *inMsg) {
-	err := a.setupClaim(c, m.TakeOver)
+	err := a.setupClaim(c, m.TakeOver, m.SetupCode)
 	if m.TakeOver {
 		a.command(c, "setupClaim", outcome(err), "take control", err)
 	}
-	a.reply(c, opResultFor("setupClaim", &m.ID, err))
+	var codeErr setupCodeErr
+	a.reply(c, struct {
+		opResult
+		Code bool `json:"code,omitempty"` // ask the setup code again
+	}{opResultFor("setupClaim", &m.ID, err), errors.As(err, &codeErr)})
 }

@@ -86,6 +86,9 @@ func (a *App) clientRightsFor(cl *apiCtx, want *config.Rights, cur *config.Right
 	if cl.Actor.Kind != actorUser {
 		return config.Rights{}, false, &panelClientFail{http.StatusForbidden, "user_required", "a panel's API client is made with a user's key"}
 	}
+	if err := a.noPinFail(cl); err != nil {
+		return config.Rights{}, false, err
+	}
 	r := cl.Rights.Clone()
 	if want != nil {
 		r = clean(*want, uid)
@@ -94,6 +97,45 @@ func (a *App) clientRightsFor(cl *apiCtx, want *config.Rights, cur *config.Right
 		return config.Rights{}, false, apiAdminOnly("rights wider than your own")
 	}
 	return r, true, nil
+}
+
+// noPinFail: a user without a PIN holds no lasting keys, since any browser makes that sign-in. So their session key
+// makes no panel client and no key for one.
+func (a *App) noPinFail(cl *apiCtx) error {
+	if u, ok := a.r().cfg.FindUserByID(cl.Actor.User); cl.Actor.Kind == actorUser && ok && !u.HasPin() {
+		return &panelClientFail{http.StatusForbidden, "pin_required", "a user without a PIN makes no panel API client or key"}
+	}
+	return nil
+}
+
+// lastingKeyFail: whether cl can make a key or setup link for client c, which outlives the caller's session. A session
+// key needs a PIN recheck on its page first. The client's Rights must be within the caller's (a key never acts as an
+// Administrator).
+func (a *App) lastingKeyFail(cl *apiCtx, c config.APIClient) error {
+	if err := a.noPinFail(cl); err != nil {
+		return err
+	}
+	if cl.Key != nil {
+		if sess := a.keys.sessionOf(cl.Key.ID); sess != "" && !a.sessionRechecked(sess) {
+			return &panelClientFail{http.StatusForbidden, "recheck", recheckErr{}.Error()}
+		}
+	}
+	if !clean(c.Rights, a.r().cfg.DefaultRouter().UID).Within(cl.Rights) {
+		return apiAdminOnly("a key for a client with rights wider than your own")
+	}
+	return nil
+}
+
+// sessionRechecked: tokenRechecked for a session key, which knows its token only by hash.
+func (a *App) sessionRechecked(hash string) bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for c := range a.clients {
+		if tok := c.u.tokenMu(); tok != "" && tokenKey(tok) == hash && a.recheckedMu(c) {
+			return true
+		}
+	}
+	return false
 }
 
 // apiAdminOnly refuses an Administrator-only change: a key never acts as an Administrator (keyRole).

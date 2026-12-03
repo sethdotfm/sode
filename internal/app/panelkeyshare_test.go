@@ -29,6 +29,7 @@ func setupLink(t *testing.T, a *App, owner, id string) (token string, body map[s
 func exchangeSetup(a *App, peer, id, token string) *httptest.ResponseRecorder {
 	r := httptest.NewRequest("POST", "/api/v1/panels/"+id+"/setup", strings.NewReader(`{"setup":"`+token+`"}`))
 	r.RemoteAddr = peer
+	r.Header.Set("Content-Type", "application/json") // as web/panelsetup.js sends it
 	rec := httptest.NewRecorder()
 	a.Handler(fstest.MapFS{}).ServeHTTP(rec, r)
 	return rec

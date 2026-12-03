@@ -252,6 +252,10 @@ func (a *App) apiPanelAssign(w http.ResponseWriter, r *http.Request, cl *apiCtx)
 		apiFail(w, http.StatusForbidden, "network_not_allowed", name+" is at "+at+", outside the allowed networks of "+to.Name+". It is not allowed to get a key for it")
 		return
 	}
+	if err := a.lastingKeyFail(cl, c); err != nil {
+		failWith(w, err)
+		return
+	}
 	owner := keyOwner{Kind: actorClient, Name: c.Name}
 	// Read before cfgMu: the monitor never locks while cfgMu is held.
 	devs := a.mon.deviceNames(to.ID)

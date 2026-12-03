@@ -45,6 +45,8 @@ func (a *App) setOwnPin(c *client, oldPin, newPin string, remove bool) error {
 	}
 	u, _ := cur.FindUserByID(who.ID)
 	switch {
+	case u.AdminSetsFirstPin():
+		return errAdminSetsFirstPin(u)
 	case remove && !u.HasPin():
 		return errors.New("you have no PIN to remove")
 	case remove && u.Role != config.RoleStandard:

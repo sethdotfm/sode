@@ -160,6 +160,8 @@ type App struct {
 	sessionsAt time.Time
 
 	userPins map[string]*pinPool // by user id; "" for names that match no user
+	addrPins map[string]*pinPool // by address and user id (addrPoolMu)
+	ownPins  map[string]*pinPool // by user id: tries from connections signed in as that user (pinPoolsMu)
 	// pinFirstWait: the first wait after wrong user PINs; tests shorten it.
 	pinFirstWait time.Duration
 	recheckFor   time.Duration // how long a PIN recheck holds; tests shorten it
@@ -180,10 +182,24 @@ type App struct {
 	// Under mu.
 	promoted map[string]bool
 	setup    setupHold // the browser that runs setup (setup.go). Under cfgMu.
+	// setupCode: with it set, a browser runs setup only after it sends it (SetSetupCode). setupCodes counts wrong ones.
+	setupCode  string
+	setupCodes *pinPool
 
 	gapHook func() // test seam: runs between a take's finish and unregister
 
 	xffWarn sync.Once // X-Forwarded-For seen with no trustedProxies
+
+	wsMu       sync.Mutex
+	wsOpen     map[string]int // open sockets by client address
+	wsTotal    int
+	wsPerAddr  int // caps on open sockets (wsAdmit); tests lower them
+	wsMax      int
+	wsFullWarn sync.Once
+
+	histBurst, histRate int // History entries a connection pages at once, and a second after (historyPaced); tests lower them
+
+	allowedHosts []string // SetAllowedHosts; set before Handler serves, read only after
 
 	apiS apiState // apiauth.go
 
@@ -295,6 +311,10 @@ func New(cfg config.Config, cfgPath string, hist *History, sent *SentLog, debug 
 		idleEvery:  defaultIdleEvery,
 	}
 	a.userPins, a.pinFirstWait, a.recheckFor = map[string]*pinPool{}, pinFirstWait, recheckFor
+	a.addrPins, a.ownPins = map[string]*pinPool{}, map[string]*pinPool{}
+	a.wsOpen, a.wsPerAddr, a.wsMax = map[string]int{}, wsPerAddrMax, wsTotalMax
+	a.histBurst, a.histRate = historyBurst, historyRate
+	a.setupCodes = &pinPool{what: "setup code", forget: pinMaxWait, wait: func(n int) time.Duration { return doubling(a.pinFirstWait, pinMaxWait, n) }}
 	a.asks, a.approvalWait = map[*client]*approvalRequest{}, defaultApprovalWait
 	a.tokens = loadTokens(cfgPath) // read here, so no request reads the file under mu
 	a.tokens.prune(cfg)
@@ -895,11 +915,49 @@ func (a *App) ClearHistory(who string) {
 
 const historyMax = 500
 
+// A search on the page asks up to 40 pages of 500 at once (web/history.js SEARCH_PAGES), so the burst covers one.
+const (
+	historyBurst = 20000
+	historyRate  = 5000 // entries a second
+)
+
+// histPace: owned by the one history call that holds busy.
+type histPace struct {
+	busy   atomic.Bool
+	tokens float64
+	at     time.Time
+}
+
+// historyPaced: the wait before a page of n entries. It charges n now, so a wait also slows the next page.
+func (a *App) historyPaced(p *histPace, n int, now time.Time) time.Duration {
+	if p.at.IsZero() {
+		p.tokens = float64(a.histBurst)
+	} else {
+		p.tokens = min(float64(a.histBurst), p.tokens+now.Sub(p.at).Seconds()*float64(a.histRate))
+	}
+	p.at = now
+	p.tokens -= float64(n)
+	if p.tokens >= 0 {
+		return 0
+	}
+	return time.Duration(-p.tokens / float64(a.histRate) * float64(time.Second))
+}
+
+// history is open on a locked page. So one connection gets one page at a time, and a page asked during another is
+// dropped: the page itself never asks two (histLoading).
 func (a *App) history(c *client, before, n int) {
+	if !c.hist.busy.CompareAndSwap(false, true) {
+		return
+	}
+	defer c.hist.busy.Store(false)
 	if n <= 0 {
 		n = historyPage
 	}
-	entries, err := a.hist.Page(before, min(n, historyMax))
+	n = min(n, historyMax)
+	if d := a.historyPaced(&c.hist, n, time.Now()); d > 0 {
+		time.Sleep(d)
+	}
+	entries, err := a.hist.Page(before, n)
 	if err != nil {
 		log.Printf("history: %v", err)
 	}

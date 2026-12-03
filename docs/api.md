@@ -206,7 +206,9 @@ Every error is `{"error":{"code","message"}}`. A 401 carries `WWW-Authenticate: 
 | 401 | `invalid_setup` | A setup link that was used, expired or replaced | Make a new setup link |
 | 403 | `network_not_allowed` | A panel's key used from outside its allowed networks | Use the key from an allowed network, or change the list |
 | 403 | `scope` | The key lacks the scope this path needs | Add the scope to the client |
+| 403 | `cross_site` | A call with no key, not a GET, that another site could send: `Sec-Fetch-Site: cross-site`, an `Origin` of another host, or a body that is not `application/json` | Send `Content-Type: application/json` from an app or from Sode's own pages |
 | 403 | `outside_rights` | A route or preset is outside the key's rights; nothing was sent | Change the request or the rights |
+| 403 | `host_not_allowed` | `SODE_ALLOWED_HOSTS` is set and the request named another host | Use one of the allowed host names |
 | 403 | `https_required` | Require HTTPS is on and the request did not arrive securely | Use the HTTPS URL |
 | 403 | `not_owner` | A panel the caller is allowed only to use | Save a copy, or ask the owner |
 | 403 | `user_required` | Creating or copying a panel with a key that is not a user's | Use a user's key |

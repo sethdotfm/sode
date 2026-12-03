@@ -139,6 +139,10 @@ type History struct {
 	mem  []Entry
 }
 
+// logFileMode: History, the sent log and the Settings saves log hold names, addresses and settings, so only Sode's user
+// reads them.
+const logFileMode = 0o600
+
 func OpenHistory(path string) (*History, error) {
 	h := &History{}
 	if path == "" {
@@ -149,10 +153,11 @@ func OpenHistory(path string) (*History, error) {
 	for _, p := range old {
 		os.Remove(p)
 	}
-	f, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0o644)
+	f, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE, logFileMode)
 	if err != nil {
 		return nil, err
 	}
+	f.Chmod(logFileMode) // a file an older release made 0644
 	r := bufio.NewReader(f)
 	var off int64
 	for {
@@ -259,7 +264,6 @@ func (h *History) rewrite(id int, line []byte) error {
 		return err
 	}
 	defer os.Remove(tmp.Name()) // a no-op after the rename
-	tmp.Chmod(0o644)            // CreateTemp makes it 0600
 	_, err = io.Copy(tmp, io.NewSectionReader(h.f, 0, start))
 	if err == nil {
 		_, err = tmp.Write(line)
