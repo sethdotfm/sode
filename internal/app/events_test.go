@@ -202,6 +202,21 @@ func TestUptimeCountsEvenIfNotSaved(t *testing.T) {
 	}
 }
 
+// A late message of a removed router does not count on the first router's graph.
+func TestUptimeSkipsRemovedRouter(t *testing.T) {
+	a := newTestApp(t)
+	stop := startLog(t, a)
+	a.onTx(swp08.TxEvent{Msg: []byte{0x81}, Why: swp08.Why{Router: "0dd0dd0dd0dd0dd0"}, At: time.Now(), Tries: 3, Result: "noack"})
+	waitLogged(t, a, 1)
+	stop()
+	up := a.firstUnit().up
+	up.mu.Lock()
+	defer up.mu.Unlock()
+	if up.cur.Bad != 0 || len(up.mins) != 0 {
+		t.Fatalf("the first router counted it: cur=%+v mins=%+v", up.cur, up.mins)
+	}
+}
+
 // Browsers that connect, drop and fire show in the log. `unlock` and `lock` are unknown types: nothing runs or logs.
 func TestBrowserAndCommandRows(t *testing.T) {
 	cfg := config.Defaults()
