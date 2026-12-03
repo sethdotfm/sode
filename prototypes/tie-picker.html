@@ -47,7 +47,7 @@
   .tp-ends { color: var(--pb-text-muted); font-family: var(--pb-font-num); font-size: var(--pb-text-sm); }
 
   /* ---------- A: wire flow ---------- */
-  .wa-map { display: grid; column-gap: 5.5rem; position: relative; align-items: center; }
+  .wa-map { display: grid; column-gap: 3.5rem; position: relative; align-items: center; }
   .wa-end { background: var(--pb-surface-sunken); border: var(--pb-border-w) solid var(--pb-edge); border-left: calc(var(--sode-side-w) * 2) solid var(--pb-source); display: flex; flex-direction: column; gap: var(--pb-space-2); padding: var(--pb-space-5); position: relative; z-index: 1; }
   .wa-end--dst { border-left-color: var(--pb-dest); }
   .wa-end .tp-note { text-transform: uppercase; letter-spacing: 0.06em; font-size: var(--pb-text-xs); }
@@ -305,14 +305,17 @@ function pickFooter() {
   const go = lastStep
     ? btn('pb-btn--ok tp-big', ['Review take ', kbd('Enter')], review, !ready())
     : btn('pb-btn--ok tp-big', ['Next step ', kbd('Enter')], () => { P.step++; render(); }, !P.picks[P.step]);
-  return [h('span', 'tp-keys', keys, ', ', kbd('Esc'), ' cancel'), btn('pb-btn--outline tp-big', 'Cancel', cancel), go];
+  // The real picker's other buttons, inert here, so each look carries the same footer weight.
+  const inert = (t) => btn('pb-btn--outline', t, () => {});
+  const more = [inert('One-off tie line'), S().dsts.length > 1 ? inert(['Choose per destination ', kbd('D')]) : null, inert('Clear this route')];
+  return [h('span', 'tp-keys', keys, ', ', kbd('Esc'), ' cancel'), ...more, btn('pb-btn--outline tp-big', 'Cancel', cancel), go];
 }
 
 // ---------- A: wire flow ----------
 function variantA() {
   const steps = S().steps;
   const map = h('div', 'wa-map');
-  map.style.gridTemplateColumns = `minmax(9rem, 0.6fr) ${steps.map(() => 'minmax(18rem, 1.4fr)').join(' ')} minmax(9rem, 0.6fr)`;
+  map.style.gridTemplateColumns = `minmax(7rem, 0.6fr) ${steps.map(() => 'minmax(14rem, 1.4fr)').join(' ')} minmax(7rem, 0.6fr)`;
   const srcN = h('div', 'wa-end', h('span', 'tp-note', `Source on ${routers[S().src.r]}`), h('span', 'wa-end__name', S().src.label), S().src.name);
   srcN.dataset.anchor = 'src';
   map.append(srcN);
