@@ -137,6 +137,7 @@ func TestChromeShareModalKeyTab(t *testing.T) {
 	b.waitFor("Make link waits for a name", `[...document.querySelectorAll('.sode-ov__share #panel-key button')].find(x => x.textContent.trim() === 'Make link').disabled`)
 	setName("Lobby")
 	click("Make link")
+	answerRecheck(b, "1234")
 	shown := shownKey()
 	b.waitFor("masked link", input+`?.value.includes('?instance=Lobby#key=') && !`+input+`.value.includes('sode_')`)
 	b.waitFor("no QR while masked", `!document.querySelector('.sode-ov__keylink .sode__qr')`)
@@ -200,7 +201,7 @@ func TestChromeShareModalKeyTab(t *testing.T) {
 	if c, _ := clientOf(t, a, panelClientName(id)); len(c.Networks) != 1 || c.Networks[0] != "192.0.2.0/24" {
 		t.Fatalf("networks %v", c.Networks)
 	}
-	b.check()
+	checkButRecheck(b, "/key")
 }
 
 func TestChromePanelLinkKeyLeavesAddress(t *testing.T) {
@@ -241,4 +242,13 @@ func TestChromePanelLinkKeyLeavesAddress(t *testing.T) {
 	b.waitFor("the panel opened without storage", opened)
 	b.waitFor("the key stays in the address", `location.hash.startsWith('#key=') && `+kept+` === null`)
 	// No b.check(): the 401 that ended the page is a console line by design.
+}
+
+// answerRecheck enters pin in the PIN recheck popup. The popup must be on top, as over the Share dialog, so that a
+// user can reach it.
+func answerRecheck(b *tab, pin string) {
+	b.t.Helper()
+	b.waitFor("PIN recheck asked", `!!document.getElementById('recheck-pin')?.offsetParent`)
+	b.waitFor("the PIN recheck is on top", `(() => { const r = document.getElementById('recheck-pin').getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === document.getElementById('recheck-pin'); })()`)
+	b.eval(`document.getElementById('recheck-pin').value = '` + pin + `'; document.getElementById('recheck-go').click(); true`)
 }
