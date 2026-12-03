@@ -30,6 +30,7 @@ const { filterAllows, setFilter } = await import('../filterstore.js');
 const { setSearch, histRows } = await import('../history.js');
 const { rowFromItem, parseRow } = await import('../presets.js');
 const { rereadNames } = await import('../rereadnames.js');
+const { presetAdd } = await import('../presetadd.js');
 
 const lv = (n, label = (ui) => String(ui)) => Array.from({ length: n }, (_, i) => ({ ui: i + 1, wire: i, label: label(i + 1) }));
 const r = (uid, prefix, more = {}) => ({
@@ -94,6 +95,12 @@ test('Redo, a take, a preset and a Protect on a removed router are refused on th
   );
   assert.equal(said, 'Router not in Sode');
   assert.deepEqual(sent, []);
+  // Add from Patch Boxes must not save the first router in place of B.
+  const added = [];
+  presetAdd.start({ add: (items) => (added.push(...items), { ok: true, rows: items.length, text: '' }), rows: () => added });
+  assert.equal(presetAdd.addPatch({ src: srcItem(0, '', 'bbb'), dsts: [d], levels: [1] }).ok, false);
+  presetAdd.done();
+  assert.deepEqual(added, []);
 });
 
 test('a preset on a router that the server marks Broken gives no route', () => {
