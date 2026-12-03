@@ -28,7 +28,7 @@ import { el, on, icon, request, srcItem, dstItem, labelNode, routerData, tallyTe
 import { chord, keyLabel } from './keys.js';
 import { trapDialog } from './dialogkeys.js';
 import { lockout } from './lockout.js';
-import { fmtClock } from './device.js';
+import { fmtClock, fmtTime } from './device.js';
 import { showResult } from './banner.js';
 import { levelsPhrase } from './levelview.js';
 import { tieMap } from './tiepickmap.js';
@@ -398,7 +398,7 @@ function tick() {
   if (!cur) return;
   const now = Date.now();
   for (const n of ui.body.querySelectorAll('[data-changed]')) {
-    n.textContent = changedText({ changed: n.dataset.changed, before: n.dataset.before === '1' }, now, fmtClock);
+    n.textContent = changedText({ changed: n.dataset.changed, before: n.dataset.before === '1' }, now, fmtTime);
   }
 }
 
@@ -596,7 +596,7 @@ function stateNode(look, c) {
 function choiceNode(s, c, on, look, prot) {
   const h = c.hop;
   const held = heldText(h, fmtClock);
-  const changed = el('span', 'sode-tiepick__ago', changedText(h, Date.now(), fmtClock));
+  const changed = el('span', 'sode-tiepick__ago', changedText(h, Date.now(), fmtTime));
   if (h.changed) {
     changed.dataset.changed = h.changed;
     changed.dataset.before = h.before ? '1' : '0';

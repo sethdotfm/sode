@@ -15,6 +15,7 @@ import {
   ago,
   destsWord,
   changedText,
+  OLD_MS,
   countUp,
   TICK_MS,
   refresh,
@@ -181,20 +182,34 @@ test('expect: one source, nothing, or one entry for each level of a mixed tie li
   assert.deepEqual(takeRoute(mixed).ties[0].expect, [{ router: 'a', n: 1 }, null]);
 });
 
-test('the last change counts up, and says before when Sode cannot know', () => {
-  assert.equal(ago(0), '0 s');
-  assert.equal(ago(59_999), '59 s');
-  assert.equal(ago(185_000), '3 min 05 s');
+test('the last change is relative to the minute, and says more than when Sode cannot know', () => {
+  assert.equal(ago(59_999), 'less than a minute');
+  assert.equal(ago(185_000), '3 min');
   assert.equal(ago(7_620_000), '2 h 07 min');
+  assert.equal(ago(2 * 86_400_000 + 5 * 3_600_000 + 60_000), '2 days 5 h');
+  assert.equal(ago(86_400_000), '1 day 0 h');
   const at = '2026-11-23T11:58:00Z';
   const now = Date.parse('2026-11-23T12:00:30Z');
   assert.equal(
     changedText({ changed: at }, now, () => 'x'),
-    'Changed 2 min 30 s ago',
+    'Changed 2 min ago',
   );
   assert.equal(
-    changedText({ changed: at, before: true }, now, () => '11:58'),
-    'Changed before 11:58',
+    changedText({ changed: at, before: true }, now, () => 'x'),
+    'Changed more than 2 min ago',
+  );
+  assert.equal(
+    changedText({ changed: at, before: true }, Date.parse(at) + 30_000, () => 'x'),
+    'Changed less than a minute ago',
+  );
+  const old = Date.parse(at) + OLD_MS + 1;
+  assert.equal(
+    changedText({ changed: at }, old, () => '2026-11-23 11:58'),
+    'Changed on 2026-11-23 11:58',
+  );
+  assert.equal(
+    changedText({ changed: at, before: true }, old, () => '2026-11-23 11:58'),
+    'Changed before 2026-11-23 11:58',
   );
   assert.equal(
     changedText({ changed: null }, now, () => 'x'),

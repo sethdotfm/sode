@@ -147,7 +147,7 @@ Rights checks compare the router and the number of each reference. A right for s
 2. It shows the source on the left, a column for each step and the destinations on the right. Each hop is a step. A cable runs through the chosen tie line of each step. The list of each step scrolls on its own and keeps the chosen tie line in the middle.
 3. For each choice, the picker shows:
    - "Currently" and the source chip of what the tie line carries. The tie confirm page says what it will carry (owner decision, 2026-12-02).
-   - a timer that counts up from the last change
+   - the time since the last change, to the minute ("Changed 5 min ago"). After 30 days it shows the date and time. Owner decision, 2026-12-02.
    - each Affected destination, with "currently X, will show Y"
    - "Reserved by panel X" or the Protect, if there is one
    - its state at a glance. "Has it" with a routed left bar: it carries the source already. A caution left bar and a count badge ("3 change"): the take changes Affected destinations. "Free" with no color: it changes nothing else. A Protected or Reserved tie line is grey. The best choice has the badge "Best".

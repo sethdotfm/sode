@@ -1,6 +1,6 @@
 // The map of the Tie line picker (tiepicker.js; docs/tielines-design.md, The Tie line picker). It shows the source,
 // one column for each step, the destinations, and the cable through the chosen tie lines. A paint changes only what moved. A row
-// is built again only when its sig changes, and a wire draws in again only when one of its ends changes. Each step's
+// is built again only when its sig changes. A new wire draws in, and a wire whose end changes slides to the new row. Each step's
 // list scrolls on its own and holds its chosen row in the middle, with the glide of the Grid's Find
 // (gridpanelview.js goTo).
 
@@ -60,10 +60,13 @@ export function tieMap() {
   let watching = false;
 
   const mapBox = () => map.getBoundingClientRect();
-  function anchor(n, side, clip) {
+  // settled: place n where it stops when its list's glide ends (c.target), not where it is in this frame.
+  function anchor(n, side, clip, settled) {
     const box = mapBox();
     const r = n.getBoundingClientRect();
     let y = r.top + r.height / 2;
+    const c = settled && clip ? [...cols.values()].find((x) => x.list === clip) : null;
+    if (c?.target != null) y += clip.scrollTop - c.target;
     // A branch to a row out of view ends at the edge of its list, so it points to more rows that way.
     if (clip) {
       const c = clip.getBoundingClientRect();
@@ -74,16 +77,53 @@ export function tieMap() {
   // An end's wire meets its pin (tiepicker.js), else the whole end.
   const pinOf = (e) => e.box.querySelector('.sode-tiepick__pin') || e.box;
   const litOf = (k) => (k < 0 ? pinOf(src) : k >= order.length ? pinOf(dst) : cols.get(order[k])?.lit);
-  function ends(k) {
+  // A chosen row scrolled out of its list ends its wire at the list's edge, so no wire runs over a step's head.
+  const clipOf = (k) => (k < 0 || k >= order.length ? null : cols.get(order[k])?.list);
+  function ends(k, settled) {
     const a = litOf(k - 1);
     const b = litOf(k);
-    return a && b ? [anchor(a, 'r'), anchor(b, 'l')] : null;
+    return a && b ? [anchor(a, 'r', clipOf(k - 1), settled), anchor(b, 'l', clipOf(k), settled)] : null;
+  }
+  const still = (k) =>
+    [clipOf(k - 1), clipOf(k)].every((l) => {
+      const c = l && [...cols.values()].find((x) => x.list === l);
+      return !c || c.target == null || Math.abs(l.scrollTop - c.target) <= 1;
+    });
+
+  // A wire whose end moves to another row slides its ends there (MOVE_MS), from where it was drawn last. It aims at
+  // where the rows stop when their lists' glides end, so it never chases a row that is still moving.
+  const MOVE_MS = 260;
+  const mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+  let moving = 0;
+  function moveAll() {
+    moving = 0;
+    let more = false;
+    segs.forEach((seg, k) => {
+      if (!seg.move) return;
+      setSeg(k);
+      if (seg.move) more = true;
+    });
+    if (more) moving = requestAnimationFrame(moveAll);
+  }
+  function slide(k) {
+    const seg = segs[k];
+    seg.move = { from: seg.last, t0: performance.now() };
+    if (!moving) moving = requestAnimationFrame(moveAll);
   }
 
   function setSeg(k) {
     const seg = segs[k];
     if (!seg) return;
-    const e = ends(k);
+    let e = ends(k);
+    if (e && seg.move) {
+      const t = Math.min(1, (performance.now() - seg.move.t0) / MOVE_MS);
+      const ease = 1 - (1 - t) ** 3;
+      const to = ends(k, true);
+      // A hand scroll during the slide moves the list off its target, so the slide gives up after a while.
+      if (t >= 1 && (still(k) || performance.now() - seg.move.t0 > 4 * MOVE_MS)) seg.move = null;
+      else e = [mix(seg.move.from[0], to[0], ease), mix(seg.move.from[1], to[1], ease)];
+    }
+    seg.last = e;
     const d = e ? curve(...e) : '';
     for (const p of seg.paths) p.setAttribute('d', d);
     if (!d) return;
@@ -146,6 +186,7 @@ export function tieMap() {
     if (!row) return;
     c.spot = spot(c, row);
     const top = row.offsetTop - (c.list.clientHeight - row.offsetHeight) / 2;
+    c.target = Math.max(0, Math.min(top, c.list.scrollHeight - c.list.clientHeight));
     if (Math.abs(c.list.scrollTop - top) > 1) c.list.scrollTo({ top, behavior: glide(now) });
   }
 
@@ -294,9 +335,11 @@ export function tieMap() {
     } else for (const s of glides) center(s, !m.user || s !== m.focus);
     // A wire's key names its two ends, so it draws in only when one of them changes.
     const keyOf = (k) => (k < 0 ? 'src' : k >= order.length ? 'dst' : `${order[k]}:${cols.get(order[k]).lit ? cols.get(order[k]).onKey : ''}`);
+    // A new wire draws in. A wire that had ends slides them to the new row.
     segs.forEach((seg, k) => {
       const key = `${keyOf(k - 1)}|${keyOf(k)}`;
       if (seg.key === key || m.quiet) setSeg(k);
+      else if (seg.last && !calm()) slide(k);
       else drawSeg(k);
       seg.key = key;
     });
@@ -320,6 +363,9 @@ export function tieMap() {
     watching = false;
     cancelAnimationFrame(frame);
     frame = 0;
+    cancelAnimationFrame(moving);
+    moving = 0;
+    for (const seg of segs) seg.move = null;
     for (const c of cols.values()) cancelAnimationFrame(c.frame);
   }
 

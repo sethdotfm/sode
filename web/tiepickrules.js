@@ -484,19 +484,25 @@ export const oneOffsOf = (take) => (take?.ties || []).filter((t) => t.from).map(
 
 // ago gives a count-up time: "45 s", "3 min 05 s", "2 h 07 min".
 export function ago(ms) {
-  const s = Math.max(0, Math.floor(ms / 1000));
-  const two = (n) => String(n).padStart(2, '0');
-  if (s < 60) return `${s} s`;
-  if (s < 3600) return `${Math.floor(s / 60)} min ${two(s % 60)} s`;
-  return `${Math.floor(s / 3600)} h ${two(Math.floor(s / 60) % 60)} min`;
+  const m = Math.max(0, Math.floor(ms / 60_000));
+  if (m < 1) return 'less than a minute';
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h} h ${String(m % 60).padStart(2, '0')} min`;
+  const d = Math.floor(h / 24);
+  return `${d} ${d === 1 ? 'day' : 'days'} ${h % 24} h`;
 }
 
-// changedText is the last change of a hop's tie line. clock formats a time as HH:MM. Before: Sode was down after that
-// time, or found the change at a re-read, so it claims no more than "before HH:MM".
-export function changedText(hop, now, clock) {
+// After this, a time ago is too long to read at a glance, so the date and time show.
+export const OLD_MS = 30 * 86_400_000;
+
+// changedText is the last change of a hop's tie line, relative to now. when formats an old time as a date and time.
+// Before: Sode was down after that time, or found the change at a re-read, so it claims no more than "more than".
+export function changedText(hop, now, when) {
   if (!hop.changed) return 'No change known';
-  if (hop.before) return `Changed before ${clock(hop.changed)}`;
-  return `Changed ${ago(now - Date.parse(hop.changed))} ago`;
+  const ms = now - Date.parse(hop.changed);
+  if (ms > OLD_MS) return `Changed ${hop.before ? 'before' : 'on'} ${when(hop.changed)}`;
+  return `Changed ${hop.before && ms >= 60_000 ? 'more than ' : ''}${ago(ms)} ago`;
 }
 
 export const TICK_MS = 1000;
