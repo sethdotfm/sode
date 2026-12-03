@@ -40,8 +40,8 @@ const status = $('tielines-status');
 const suggestBox = $('tielines-suggest');
 const suggestList = $('tielines-suggest-list');
 const suggestMore = $('tielines-suggest-more');
-const oneOffBox = $('tielines-oneoffs');
-const oneOffList = $('tielines-oneoffs-list');
+const otherRouteBox = $('tielines-oneoffs');
+const otherRouteList = $('tielines-oneoffs-list');
 
 const F = { q: '', router: ALL_ROUTERS };
 // The open editor: { id, ed }. id is '' for Add tie line at the top.
@@ -225,11 +225,11 @@ function suggestRow(s) {
 let admin = false;
 let oneOffs = [];
 
-function oneOffRow(o) {
+function otherRouteRow(o) {
   const save1 = btn('sode-btn--primary pb-btn--sm', 'Save as tie line', async () => {
     const name = acceptName(o.to.name || o.name, tieLines());
     await save(upsert(tieLines(), { id: '', name, from: { router: o.from.router, n: o.from.n }, to: { router: o.to.router, n: o.to.n } }), `Added ${name}.`);
-    askOneOffs();
+    askOtherRoutes();
   });
   save1.setAttribute('aria-label', `Save ${o.name} as tie line`);
   const li = el(
@@ -239,34 +239,34 @@ function oneOffRow(o) {
     el('span', 'sode__hint', `${endText(o.from, 'dst')} feeds ${endText(o.to, 'src')}${o.by ? `, stated by ${o.by}` : ''}`),
     save1,
   );
-  li.dataset.oneoff = o.id;
+  li.dataset.otherRoute = o.id;
   return li;
 }
 
-function showOneOffs() {
-  oneOffBox.hidden = !admin || !oneOffs.length;
-  oneOffList.replaceChildren(...oneOffs.map(oneOffRow));
+function showOtherRoutes() {
+  otherRouteBox.hidden = !admin || !oneOffs.length;
+  otherRouteList.replaceChildren(...oneOffs.map(otherRouteRow));
 }
 
-let oneOffSeq = 0;
-async function askOneOffs() {
+let otherRouteSeq = 0;
+async function askOtherRoutes() {
   if (!admin) return;
-  const seq = ++oneOffSeq;
+  const seq = ++otherRouteSeq;
   const m = await request('oneOffTieLines', { t: 'oneOffTieLines' });
-  if (seq !== oneOffSeq) return;
+  if (seq !== otherRouteSeq) return;
   const next = Array.isArray(m.oneOffs) ? m.oneOffs : [];
   if (JSON.stringify(next) === JSON.stringify(oneOffs)) return;
   oneOffs = next;
-  showOneOffs();
+  showOtherRoutes();
 }
 
 // A take moves many crosspoints: one ask after the burst.
-let oneOffWait = 0;
+let otherRouteWait = 0;
 const askLater = () => {
-  if (!admin || oneOffWait) return;
-  oneOffWait = setTimeout(() => {
-    oneOffWait = 0;
-    askOneOffs();
+  if (!admin || otherRouteWait) return;
+  otherRouteWait = setTimeout(() => {
+    otherRouteWait = 0;
+    askOtherRoutes();
   }, 300);
 };
 
@@ -535,6 +535,6 @@ for (const ev of ['hello', 'tally', 'tieLines']) on(ev, askLater);
 on('access', (a) => {
   admin = a.role === 'administrator';
   if (!admin) oneOffs = [];
-  showOneOffs();
+  showOtherRoutes();
   askLater();
 });

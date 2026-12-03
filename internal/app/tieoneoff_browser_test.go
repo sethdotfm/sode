@@ -66,9 +66,9 @@ func TestChromeTiePickerOneOff(t *testing.T) {
 	b.waitFor("Sign in in Settings", `!!document.getElementById('account-login')?.offsetParent`)
 	b.eval(`document.getElementById('account-login').click(); true`)
 	signInAs(b, "Ana", "1234")
-	b.waitFor("the Other route in use", `(() => { const r = document.querySelector('#tielines-oneoffs-list [data-oneoff]'); return !!r?.offsetParent && r.textContent.includes('A.6')
+	b.waitFor("the Other route in use", `(() => { const r = document.querySelector('#tielines-oneoffs-list [data-other-route]'); return !!r?.offsetParent && r.textContent.includes('A.6')
 		&& r.textContent.includes('B.12 From A'); })()`)
-	b.eval(`document.querySelector('#tielines-oneoffs-list [data-oneoff] button').click(); true`)
+	b.eval(`document.querySelector('#tielines-oneoffs-list [data-other-route] button').click(); true`)
 	b.waitFor("saved as a tie line", `document.getElementById('tielines-status').textContent === 'Added From A.' && document.querySelectorAll('#tielines-list [data-id]').length === 1`)
 	for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(20 * time.Millisecond) {
 		got := a.r().cfg.TieLines
@@ -79,6 +79,6 @@ func TestChromeTiePickerOneOff(t *testing.T) {
 			t.Fatalf("saved %+v", got)
 		}
 	}
-	b.waitFor("the saved tie line is no Other route in use", `!document.querySelector('#tielines-oneoffs-list [data-oneoff]')`)
+	b.waitFor("the saved tie line is no Other route in use", `!document.querySelector('#tielines-oneoffs-list [data-other-route]')`)
 	b.check()
 }

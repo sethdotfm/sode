@@ -39,7 +39,7 @@ import {
 } from './presetstore.js';
 import { across } from './presetref.js';
 import { pickRoute } from './tiepicker.js';
-import { pickState, storedState, tieIdsOf, oneOffPicked } from './tiepickrules.js';
+import { pickState, storedState, tieIdsOf, otherRoutePicked } from './tiepickrules.js';
 
 const hosts = [];
 // host: { active(), confirm(plan), patch(), picks(), clear(), focus(), take(), clearAll(), takeState(), fill?(take) }.
@@ -356,7 +356,7 @@ function chooseTies(item, done, onClose = () => {}) {
     final: true,
     use: 'Use',
     onPick: (st) => {
-      if (oneOffPicked(st)) {
+      if (otherRoutePicked(st)) {
         setNote('A preset stores saved tie lines only. Choose a saved tie line, or save the Other route in Settings first.', true);
         return onClose();
       }

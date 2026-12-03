@@ -15,8 +15,8 @@ import (
 // its Still levels. Sode does not send the Protect when a route that asked for it failed. Then its entry says so,
 // and the Group keeps its size.
 //
-// The Protect goes to the router of the tie line, by its unit (protectManyIn). Hops need no Rights, so only the
-// Protect right counts, and an API caller needs the protect scope too.
+// The Protect goes to the router of the tie line, by its unit (protectManyIn). A hop through a saved tie line needs no Rights, so only the
+// Protect right counts. An Other route needs Rights on its upstream destination. An API caller needs the protect scope too.
 
 // tieProtect is one tie line that the take protects. routes are the routes that asked for it.
 type tieProtect struct {

@@ -31,16 +31,16 @@ import {
   confirmReserve,
   reserveText,
   asksReserve,
-  withOneOffs,
-  oneOffEnds,
-  addOneOff,
-  oneOffId,
-  chooseOneOff,
-  oneOffsOf,
+  withOtherRoutes,
+  otherRouteEnds,
+  addOtherRoute,
+  otherRouteId,
+  chooseOtherRoute,
+  otherRoutesOf,
   storedState,
   storedText,
   tieIdsOf,
-  oneOffPicked,
+  otherRoutePicked,
   fitQuestion,
   shownSteps,
   memberChanges,
@@ -431,7 +431,7 @@ test('asksReserve: only a picker that does not end on the tie confirm page asks'
 
 // The Other route case of the fixture: a path through t1 and a path through the Other route "oneoff". The
 // plan echoes its id and ends (route.oneOffs, tieroutes.go).
-const oneOffCase = () => {
+const otherRouteCase = () => {
   const c = byName('Other route');
   const ends = { from: { router: c.route.src.router, n: 30 }, to: { router: c.route.dst.router, n: 31 } };
   return { route: { ...apiRoute(c), oneOffs: [{ id: 'oneoff', name: 'Other route', ...ends }] }, ends };
@@ -444,42 +444,42 @@ test('an Other route goes to the plan on the route with no ties only', () => {
     { src: { router: 'a', n: 1 }, dst: { router: 'b', n: 3 }, levels: [1], ties: [{ id: 't1' }] },
     { src: { router: 'a', n: 1 }, dst: { router: 'b', n: 4 }, levels: [1] },
   ];
-  const out = withOneOffs(routes, [ends]);
+  const out = withOtherRoutes(routes, [ends]);
   assert.deepEqual(
     out.map((r) => r.oneOffs || null),
     [null, null, [ends]],
   );
-  assert.equal(withOneOffs(routes, []), routes);
-  assert.deepEqual(addOneOff(addOneOff([], ends), { ...ends }), [ends]);
+  assert.equal(withOtherRoutes(routes, []), routes);
+  assert.deepEqual(addOtherRoute(addOtherRoute([], ends), { ...ends }), [ends]);
 });
 
 test('the typed numbers of an Other route are numbers as the routers show them', () => {
   const route = { src: { router: 'a', n: 1 }, dst: { router: 'b', n: 2 } };
   const off = (uid) => (uid === 'a' ? 1 : 0);
-  assert.deepEqual(oneOffEnds(route, '12', ' 6 ', off), { ends: { from: { router: 'a', n: 11 }, to: { router: 'b', n: 6 } } });
-  assert.match(oneOffEnds(route, '', '6', off).why, /destination/);
-  assert.match(oneOffEnds(route, '0', '6', off).why, /destination/);
-  assert.match(oneOffEnds(route, '3', 'x', off).why, /source/);
+  assert.deepEqual(otherRouteEnds(route, '12', ' 6 ', off), { ends: { from: { router: 'a', n: 11 }, to: { router: 'b', n: 6 } } });
+  assert.match(otherRouteEnds(route, '', '6', off).why, /destination/);
+  assert.match(otherRouteEnds(route, '0', '6', off).why, /destination/);
+  assert.match(otherRouteEnds(route, '3', 'x', off).why, /source/);
 });
 
 test('the picker chooses the path through the Other route, and the take sends its ends', () => {
-  const { route, ends } = oneOffCase();
-  assert.equal(oneOffId(route, ends), 'oneoff');
-  const st = chooseOneOff(pickState(route), ends);
+  const { route, ends } = otherRouteCase();
+  assert.equal(otherRouteId(route, ends), 'oneoff');
+  const st = chooseOtherRoute(pickState(route), ends);
   assert.deepEqual(ties(st), ['oneoff']);
   assert.equal(ready(st), true);
   const t = takeRoute(st);
   assert.deepEqual(t.ties[0].from, ends.from);
   assert.deepEqual(t.ties[0].to, ends.to);
   assert.equal(t.ties[0].id, undefined);
-  assert.deepEqual(oneOffsOf(t), [ends]);
+  assert.deepEqual(otherRoutesOf(t), [ends]);
   // A plan that does not have it changes nothing.
-  assert.equal(chooseOneOff(pickState(apiRoute(byName('line: one tie line'))), ends).path, 0);
+  assert.equal(chooseOtherRoute(pickState(apiRoute(byName('line: one tie line'))), ends).path, 0);
 });
 
 test('an Other route with an unknown upstream destination goes with no expect', () => {
-  const { route, ends } = oneOffCase();
-  const st = chooseOneOff(pickState(route), ends);
+  const { route, ends } = otherRouteCase();
+  const st = chooseOtherRoute(pickState(route), ends);
   const p = chosen(st);
   const unknown = {
     ...st,
@@ -507,7 +507,7 @@ test('a preset opens the picker on its stored tie lines and says what it found',
   assert.match(storedText(held).text, /Protected/);
   assert.ok(ready(choose(held, 0, 't2')), 'another tie line can go');
   assert.equal(storedText(pickState(route)).text, '', 'a picker that is not a preset says nothing');
-  assert.ok(!oneOffPicked(st));
+  assert.ok(!otherRoutePicked(st));
 });
 
 test('hidden visibility: a null hop source matches nothing, and a hidden origin says so', async () => {

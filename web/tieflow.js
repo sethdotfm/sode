@@ -15,7 +15,7 @@ import { noteLast } from './plans.js';
 import { noteSent, noteOwn } from './stepback.js';
 import { pickRoute } from './tiepicker.js';
 import { reviewTake } from './tieconfirm.js';
-import { pickState, reopenState, storedState, lastState, takeRoute, chosen, fitQuestion, withOneOffs, pathKey } from './tiepickrules.js';
+import { pickState, reopenState, storedState, lastState, takeRoute, chosen, fitQuestion, withOtherRoutes, pathKey } from './tiepickrules.js';
 import {
   openAt,
   nextQuestion,
@@ -64,7 +64,7 @@ export function tieTake(plan, prot, opts) {
 // route i. When the server gave no plan, it gives { m } with the answer.
 async function askPlans(f) {
   const req = planRequest(f.routes, f.picks);
-  const m = await request('tiePlanResult', { t: 'tiePlan', routes: withOneOffs(req.routes, f.oneOffs) });
+  const m = await request('tiePlanResult', { t: 'tiePlan', routes: withOtherRoutes(req.routes, f.oneOffs) });
   const code = m.body?.error?.code;
   if (m.status !== 409 || (code !== 'tie_line_needed' && code !== 'no_path')) return { m };
   const plans = [];

@@ -282,7 +282,7 @@ func TestTieTakeRefusesStepToUpstreamEndOfAnotherRoute(t *testing.T) {
 		c.TieLines = append(c.TieLines, config.TieLine{ID: "t2", Name: "TIE BACK", From: config.Ref{Router: "b2b2b2b2", N: 20}, To: config.Ref{Router: c.Routers[0].UID, N: 6}})
 	})
 	uidA := a.r().cfg.Routers[0].UID
-	fa.seed(2, 1, a.r().byUI[1].Wire)
+	fa.seed(2, 1, a.r().levelsOf("").byUI[1].Wire)
 	body := fmt.Sprintf(`{"routes":[
 		{"src":{"router":%[1]q,"n":4},"dst":{"router":"b2b2b2b2","n":20},"levels":[1],"ties":[{"id":"t1","expect":{"router":%[1]q,"n":3}}]},
 		{"src":{"router":"b2b2b2b2","n":7},"dst":{"router":%[1]q,"n":2},"levels":[1],"ties":[{"id":"t2","expect":{"router":%[1]q,"n":3}}]}]}`, uidA)

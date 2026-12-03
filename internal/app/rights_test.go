@@ -284,7 +284,7 @@ func TestRightsRefusalHidesNumbersFromHiddenCaller(t *testing.T) {
 // entry stays not undone.
 func TestUndoTagRecordedOnlyWhenItRestores(t *testing.T) {
 	a, f, c := rightsApp(t, config.Rights{})
-	f.seed(5, 3, a.r().byUI[1].Wire)
+	f.seed(5, 3, a.r().levelsOf("").byUI[1].Wire)
 	rs := takeResults(t, a, c, []routeReq{{ID: 1, Src: 1, Dst: 5, Levels: []int{1}}})
 	if len(rs) != 1 || rs[0].Entry == nil {
 		t.Fatalf("take %+v", rs)

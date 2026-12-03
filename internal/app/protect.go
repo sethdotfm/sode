@@ -322,8 +322,8 @@ func (a *App) protectMany(c *client, reqs []protectDst, set bool, approver *conf
 }
 
 // protOpts changes protectMany for the Protect of a tie take (tieprotect.go). group: the History Group of the take,
-// in place of a Group of its own. hop: the destination is the upstream destination of a tie line. Hops need no
-// Rights (docs/tielines-design.md, Rights), so only the Protect right counts.
+// in place of a Group of its own. hop: the destination is the upstream destination of a saved tie line. Such hops
+// need no Rights (docs/tielines-design.md, Rights), so only the Protect right counts.
 type protOpts struct {
 	group *protGroup
 	hop   bool

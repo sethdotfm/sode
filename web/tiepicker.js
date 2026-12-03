@@ -58,7 +58,7 @@ import {
   usedLast,
   choiceLook,
 } from './tiepickrules.js';
-import { withOneOffs, oneOffEnds, addOneOff, chooseOneOff, storedText, chainWords, feedingHop, destsWord } from './tiepickrules.js';
+import { withOtherRoutes, otherRouteEnds, addOtherRoute, chooseOtherRoute, storedText, chainWords, feedingHop, destsWord } from './tiepickrules.js';
 import { mayProtect } from './protects.js';
 import { reasonText } from './tietakerules.js';
 
@@ -98,7 +98,7 @@ function build() {
   const top = el('div', 'sode-tiepick__top');
   const map = tieMap();
   const sum = el('div', 'sode-tiepick__sum');
-  const one = oneOffForm();
+  const one = otherRouteForm();
   const body = el('div', 'pb-modal__body sode-tiepick__body', top, map.node, sum, one.node);
   const clear = el('button', 'pb-btn pb-btn--outline');
   clear.type = 'button';
@@ -143,8 +143,8 @@ function build() {
   ui = { root, dialog, head, body, top, map, sum, one, clear, split, take, trap, pKey, dKey };
 }
 
-// oneOffForm: the Other route button and its form. The labels name the routers when the picker opens.
-function oneOffForm() {
+// otherRouteForm: the Other route button and its form. The labels name the routers when the picker opens.
+function otherRouteForm() {
   const toggle = el('button', 'pb-btn pb-btn--outline pb-btn--sm');
   toggle.type = 'button';
   toggle.id = 'tiepick-oneoff';
@@ -178,12 +178,12 @@ function oneOffForm() {
   form.hidden = true;
   toggle.setAttribute('aria-expanded', 'false');
   toggle.setAttribute('aria-controls', form.id);
-  toggle.addEventListener('click', () => showOneOff(form.hidden));
-  use.addEventListener('click', () => useOneOff());
+  toggle.addEventListener('click', () => showOtherRoute(form.hidden));
+  use.addEventListener('click', () => useOtherRoute());
   return { node: el('div', 'sode-tiepick__oneoff', toggle, form), toggle, form, from, to, why };
 }
 
-function showOneOff(show) {
+function showOtherRoute(show) {
   const { one } = ui;
   one.form.hidden = !show;
   one.toggle.setAttribute('aria-expanded', String(show));
@@ -191,8 +191,8 @@ function showOneOff(show) {
   else ui.dialog.focus({ preventScroll: true });
 }
 
-// resetOneOff clears the form for the route of a new picker.
-function resetOneOff(route) {
+// resetOtherRoute clears the form for the route of a new picker.
+function resetOtherRoute(route) {
   const { one } = ui;
   one.from.label.textContent = `Destination on Router ${prefix(route.src.router)}`;
   one.to.label.textContent = `Source on Router ${prefix(route.dst.router)}`;
@@ -203,30 +203,30 @@ function resetOneOff(route) {
   one.toggle.setAttribute('aria-expanded', 'false');
 }
 
-// useOneOff asks for the plan with the typed Other route and chooses the path through it.
-async function useOneOff() {
+// useOtherRoute asks for the plan with the typed Other route and chooses the path through it.
+async function useOtherRoute() {
   const c = cur;
   if (!c) return;
   const { one } = ui;
-  const r = oneOffEnds(c.st.route, one.from.input.value, one.to.input.value, (uid) => routerData(uid).off);
+  const r = otherRouteEnds(c.st.route, one.from.input.value, one.to.input.value, (uid) => routerData(uid).off);
   if (r.why) {
     one.why.textContent = `${r.why}.`;
     return;
   }
   one.why.textContent = 'Asking the server…';
-  const list = addOneOff(c.oneOffs, r.ends);
-  const { route, m } = await askPlan(withOneOffs(c.o.routes(), list), c.o.at);
+  const list = addOtherRoute(c.oneOffs, r.ends);
+  const { route, m } = await askPlan(withOtherRoutes(c.o.routes(), list), c.o.at);
   if (cur !== c) return;
   if (!route) {
     one.why.textContent = m.body?.error?.message || m.err || 'The server refused the Other route.';
     return;
   }
   c.oneOffs = list;
-  c.st = chooseOneOff(refresh(c.st, route).st, r.ends);
+  c.st = chooseOtherRoute(refresh(c.st, route).st, r.ends);
   one.why.textContent = '';
   startLock();
   paint({ user: true });
-  showOneOff(false);
+  showOtherRoute(false);
 }
 
 // pKey: the hint of P, which shows only with the Protect right. dKey: the hint of D, which shows only on a question
@@ -246,7 +246,7 @@ function onKey(e) {
     if (chord(e) === 'enter') {
       e.preventDefault();
       e.stopPropagation();
-      useOneOff();
+      useOtherRoute();
     }
     return;
   }
@@ -279,7 +279,7 @@ function onKey(e) {
 //   use: the word of the button that chooses the path, in place of Review or Next. The preset editor uses it: the
 //   picker then only chooses saved tie lines, so it has no Other route form and no Protect.
 export async function pickRoute(o) {
-  const { route, all, m } = o.first?.route ? o.first : await askPlan(withOneOffs(o.routes(), o.oneOffs), o.at);
+  const { route, all, m } = o.first?.route ? o.first : await askPlan(withOtherRoutes(o.routes(), o.oneOffs), o.at);
   if (route) return open(o, o.state(route), all);
   showResult('error', 'Not sent', m.body?.error?.message || m.err || 'The server refused the route.');
   o.onClose?.();
@@ -309,7 +309,7 @@ function replan() {
       return;
     }
     c.asking = true;
-    const { route, all } = await askPlan(withOneOffs(c.o.routes(), c.oneOffs), c.o.at);
+    const { route, all } = await askPlan(withOtherRoutes(c.o.routes(), c.oneOffs), c.o.at);
     c.asking = false;
     if (cur !== c) return;
     if (route) {
@@ -353,7 +353,7 @@ function open(o, st, plans) {
   if (!ui) build();
   stop();
   cur = { st, o, oneOffs: o.oneOffs || [], plans, hits: [], unlocked: false, timer: countUp(tick) };
-  resetOneOff(st.route);
+  resetOtherRoute(st.route);
   ui.clear.hidden = !o.clear;
   ui.clear.textContent = o.clearText || 'Clear this route';
   ui.split.hidden = !o.split;
