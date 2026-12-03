@@ -1320,7 +1320,7 @@ html {
   padding: 0;
 }
 /* The name, the ends, then the buttons in fixed columns at the right edge: Accept and Dismiss line up from row to row
-   whatever the names. A row with one button (a one-off tie line) puts it in the last column. */
+   whatever the names. A row with one button (an Other route) puts it in the last column. */
 .sode__tielines-row {
   align-items: center;
   display: grid;

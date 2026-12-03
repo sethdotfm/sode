@@ -28,7 +28,7 @@ type Router struct {
 	Tally map[int]map[int]int `json:"tally"`
 }
 
-// Tie is a tie line: From is a destination, To a source on another router. OneOff is a One-off tie line that a user
+// Tie is a tie line: From is a destination, To a source on another router. OneOff is an Other route that a user
 // stated for this take only. Sode does not trust the tally downstream of it.
 type Tie struct {
 	ID     string `json:"id"`
@@ -138,7 +138,7 @@ type Hop struct {
 }
 
 // Unknown is a part of the downstream that Sode cannot count. Why is "down" (a router that is down), "no_state" (a
-// router with no state) or "one_off" (the far side of a One-off tie line).
+// router with no state) or "one_off" (the far side of an Other route).
 type Unknown struct {
 	Router string `json:"router,omitempty"`
 	Tie    string `json:"tie,omitempty"`

@@ -25,7 +25,7 @@ import (
 // (tieTake.again). Then refuseHeld runs the Protect check
 // on every step before any step goes. Every step is an ordinary connect, also in fireMode native. The Result of a
 // route comes from all its hops (routeWord). Put back is in tieputback.go, a Late hop and Retry in tieretry.go,
-// One-off tie lines in tieoneoff.go. The Protect that a take sets after its hops is in tieprotect.go.
+// Other routes in tieoneoff.go. The Protect that a take sets after its hops is in tieprotect.go.
 
 // TieEnd is a router reference with the name that Sode had for it.
 type TieEnd struct {
@@ -49,7 +49,7 @@ type TieHop struct {
 	Result  string   `json:"result"`
 	Prev    [][2]int `json:"prev"`
 	Late    bool     `json:"late,omitempty"`
-	// OneOff: the tie line is a One-off tie line. It keeps the two stated ends and who stated them.
+	// OneOff: the tie line is an Other route. It keeps the two stated ends and who stated them.
 	OneOff *TieOneOff `json:"oneOff,omitempty"`
 	// hide: what a caller with hidden visibility cannot see (tiehopview.go). Set only on a copy for that caller.
 	hide *hopHide

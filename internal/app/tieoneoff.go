@@ -15,23 +15,23 @@ import (
 	"github.com/sethdotfm/sode/internal/tieplan"
 )
 
-// One-off tie lines (docs/tielines-design.md, "One-off tie lines"; GLOSSARY.md). A user with the Use tie lines right
+// Other routes (docs/tielines-design.md, "Other routes"; GLOSSARY.md). A user with the Use tie lines right
 // states that a destination on one router feeds a source on another, for one take. The API takes `ties: [{from,
-// to}]` on POST /takes. The Tie line picker sends the same. The user needs no Rights on the stated upstream destination. The Protect check
-// covers it, as it covers every hop (refuseHeld).
+// to}]` on POST /takes. The Tie line picker sends the same. The stated upstream destination needs destination Rights
+// (tieRouteRights). The Protect check covers it, as it covers every hop (refuseHeld).
 //
-// Sode keeps a One-off tie line in memory while its downstream source is routed to a destination. It also keeps it
+// Sode keeps an Other route in memory while its downstream source is routed to a destination. It also keeps it
 // while a take that uses it is in flight. It is never in config.yaml, GET /tielines or an export. While Sode keeps it, the planner,
 // Via, Undo and Redo see it as a tie line with OneOff set. The planner then marks the destinations downstream of it
 // unknown. An Administrator can save it as a tie line in Settings > Routers > Tie lines (the message oneOffTieLines
 // lists them).
 //
-// The id of a One-off tie line comes from its two ends and a key that Sode makes at start. The same two ends give
+// The id of an Other route comes from its two ends and a key that Sode makes at start. The same two ends give
 // the same id until Sode starts again, so two routes of one take share it. The id does not give the numbers.
 
 const oneOffPrefix = "oneoff-"
 
-// isOneOff: id names a One-off tie line.
+// isOneOff: id names an Other route.
 func isOneOff(id string) bool { return strings.HasPrefix(id, oneOffPrefix) }
 
 type oneOffTie struct {
@@ -59,7 +59,7 @@ func (s *oneOffStore) id(from, to tieplan.End) string {
 	return oneOffPrefix + hex.EncodeToString(h.Sum(nil))[:16]
 }
 
-// froms gives the upstream destination of each One-off tie line in the store, kept or not.
+// froms gives the upstream destination of each Other route in the store, kept or not.
 func (s *oneOffStore) froms() []tieplan.End {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -70,18 +70,18 @@ func (s *oneOffStore) froms() []tieplan.End {
 	return out
 }
 
-// oneOffOf gives the One-off tie line from destination from to source to. Its name is "One-off A.12", after the
+// oneOffOf gives the Other route from destination from to source to. Its name is "Other route A.12", after the
 // stated upstream destination. Sode does not keep it until a take uses it (hold).
 func (a *App) oneOffOf(rt *runtime, from, to tieplan.End) oneOffTie {
 	rc := rt.routerOf(from.Router)
 	return oneOffTie{
 		tie:  tieplan.Tie{ID: a.oneOffs.id(from, to), From: from, To: to, OneOff: true},
-		name: fmt.Sprintf("One-off %s.%d", rc.Prefix, from.N+rc.NumberOffset),
+		name: fmt.Sprintf("Other route %s.%d", rc.Prefix, from.N+rc.NumberOffset),
 	}
 }
 
 // statedTie checks the two ends that a caller states. Ends of a saved tie line give that tie line: the id of the
-// saved one, and no One-off tie line.
+// saved one, and no Other route.
 func (a *App) statedTie(rt *runtime, from, to apiEnd) (string, *oneOffTie, *apiProblem) {
 	f, p := a.tieEnd(from)
 	if p != nil {
@@ -92,10 +92,10 @@ func (a *App) statedTie(rt *runtime, from, to apiEnd) (string, *oneOffTie, *apiP
 		return "", nil, p
 	}
 	if f.Router == t.Router {
-		return "", nil, problem(http.StatusBadRequest, "bad_request", "a One-off tie line goes from a destination on one router to a source on another router")
+		return "", nil, problem(http.StatusBadRequest, "bad_request", "an Other route goes from a destination on one router to a source on another router")
 	}
 	if f.N < 0 || t.N < 0 {
-		return "", nil, problem(http.StatusBadRequest, "bad_request", "a One-off tie line needs numbers from 0")
+		return "", nil, problem(http.StatusBadRequest, "bad_request", "an Other route needs numbers from 0")
 	}
 	for _, s := range rt.cfg.TieLines {
 		fr, ok1 := a.unitUID(rt, s.From.Router)
@@ -108,7 +108,7 @@ func (a *App) statedTie(rt *runtime, from, to apiEnd) (string, *oneOffTie, *apiP
 	return o.tie.ID, &o, nil
 }
 
-// tieInID gives the tie line id of one entry of ties: id, or the two ends of a One-off tie line. A One-off tie line
+// tieInID gives the tie line id of one entry of ties: id, or the two ends of an Other route. An Other route
 // goes into r.oneOffs.
 func (a *App) tieInID(rt *runtime, t apiTieIn, r *tieRoute) (string, *apiProblem) {
 	switch {
@@ -117,7 +117,7 @@ func (a *App) tieInID(rt *runtime, t apiTieIn, r *tieRoute) (string, *apiProblem
 	case t.ID != "":
 		return t.ID, nil
 	case t.From == nil || t.To == nil:
-		return "", problem(http.StatusBadRequest, "bad_request", "route %d: give a tie line as {id}, or a One-off tie line as {from, to}", r.index)
+		return "", problem(http.StatusBadRequest, "bad_request", "route %d: give a tie line as {id}, or an Other route as {from, to}", r.index)
 	}
 	id, o, p := a.statedTie(rt, *t.From, *t.To)
 	if p != nil {
@@ -129,7 +129,7 @@ func (a *App) tieInID(rt *runtime, t apiTieIn, r *tieRoute) (string, *apiProblem
 	return id, nil
 }
 
-// hopOneOffAgain gives the tie line id of hop h for a Retry or a Redo. A One-off tie line goes into r.oneOffs from
+// hopOneOffAgain gives the tie line id of hop h for a Retry or a Redo. An Other route goes into r.oneOffs from
 // the two ends that History keeps, so it works after Sode let it go. Its id can differ after a restart.
 func (a *App) hopOneOffAgain(rt *runtime, h TieHop, r *tieRoute) string {
 	if h.OneOff == nil {
@@ -186,7 +186,7 @@ func (a *App) holdOneOffs(list []oneOffTie, by string) (release func()) {
 	}
 }
 
-// liveOneOffs gives each One-off tie line that Sode keeps now, in id order. It first lets go of each one that is now
+// liveOneOffs gives each Other route that Sode keeps now, in id order. It first lets go of each one that is now
 // a saved tie line. It also lets go of each one that no take uses and whose downstream source is routed to no
 // destination.
 // A router with no state keeps them: Sode cannot tell. Caller holds mu.
@@ -236,7 +236,7 @@ func (a *App) routedAnywhere(src tieplan.End) bool {
 	return false
 }
 
-// tieLinesNow gives every tie line that Sode routes through now, saved first, then each One-off tie line that it
+// tieLinesNow gives every tie line that Sode routes through now, saved first, then each Other route that it
 // keeps, with the name of each. The ends name router units. Caller holds mu.
 func (a *App) tieLinesNow(rt *runtime) ([]tieplan.Tie, map[string]string) {
 	var out []tieplan.Tie
@@ -256,12 +256,12 @@ func (a *App) tieLinesNow(rt *runtime) ([]tieplan.Tie, map[string]string) {
 	return out, names
 }
 
-// tieRef names tie line id for an answer: a One-off tie line says so.
+// tieRef names tie line id for an answer: an Other route says so.
 func tieRef(id string, names map[string]string) apiTieRef {
 	return apiTieRef{ID: id, Name: names[id], OneOff: isOneOff(id)}
 }
 
-// withOneOffs adds the One-off tie lines of routes that in does not have yet: those that a take or a plan states.
+// withOneOffs adds the Other routes of routes that in does not have yet: those that a take or a plan states.
 func withOneOffs(in tieplan.Input, names map[string]string, routes []tieRoute) tieplan.Input {
 	for _, r := range routes {
 		for _, o := range r.oneOffs {
@@ -276,7 +276,7 @@ func withOneOffs(in tieplan.Input, names map[string]string, routes []tieRoute) t
 	return in
 }
 
-// oneOffs gives the One-off tie lines that the routes of t send through.
+// oneOffs gives the Other routes that the routes of t send through.
 func (t *tieTake) oneOffs() []oneOffTie {
 	var out []oneOffTie
 	for _, r := range t.routes {
@@ -285,7 +285,7 @@ func (t *tieTake) oneOffs() []oneOffTie {
 	return out
 }
 
-// hopOneOff gives the History record of tie line id when route r states it as a One-off tie line, or nil. Caller
+// hopOneOff gives the History record of tie line id when route r states it as an Other route, or nil. Caller
 // holds mu. tieTakeBegin sets By.
 func (a *App) hopOneOff(r tieRoute, id string) *TieOneOff {
 	for _, o := range r.oneOffs {
@@ -296,7 +296,7 @@ func (a *App) hopOneOff(r tieRoute, id string) *TieOneOff {
 	return nil
 }
 
-// apiOneOffOut is a One-off tie line that a route of a 409 body states: its id in the paths, and its two ends.
+// apiOneOffOut is an Other route that a route of a 409 body states: its id in the paths, and its two ends.
 type apiOneOffOut struct {
 	ID   string    `json:"id"`
 	Name string    `json:"name"`
@@ -304,7 +304,7 @@ type apiOneOffOut struct {
 	To   apiTieEnd `json:"to"`
 }
 
-// TieOneOff is the One-off tie line of a hop, as History keeps it. It has the two stated ends, with the names that
+// TieOneOff is the Other route of a hop, as History keeps it. It has the two stated ends, with the names that
 // Sode had for them, and who stated them.
 type TieOneOff struct {
 	From TieEnd `json:"from"`
@@ -313,7 +313,7 @@ type TieOneOff struct {
 }
 
 // oneOffListMsg is the reply to oneOffTieLines (Settings > Routers > Tie lines, Administrator only). It has each
-// One-off tie line that Sode keeps now, with the names of its ends.
+// Other route that Sode keeps now, with the names of its ends.
 type oneOffListMsg struct {
 	T       string       `json:"t"` // "oneOffTieLines"
 	ID      int          `json:"id"`

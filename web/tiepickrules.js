@@ -191,7 +191,7 @@ export function storedText(st) {
   return { text: 'This preset stores these tie lines.', warn: false };
 }
 
-// oneOffPicked: the chosen path goes through a One-off tie line, which a preset cannot store.
+// oneOffPicked: the chosen path goes through an Other route, which a preset cannot store.
 export const oneOffPicked = (st) => (chosen(st)?.hops || []).some((h) => h.tie && (st.route.oneOffs || []).some((o) => o.id === h.tie.id));
 
 // tieIdsOf gives the tie line ids of the chosen path, upstream first: what a preset item stores.
@@ -416,7 +416,7 @@ export function expectOf(now) {
 }
 
 // takeRoute is the route that POST /takes gets for the chosen path. It has the tie line of each step with what the
-// picker showed on it. It also has the Affected destinations that the person saw. A One-off tie line goes as its two
+// picker showed on it. It also has the Affected destinations that the person saw. An Other route goes as its two
 // ends ({from, to}). It has an expect only when the picker knew what its upstream destination carries.
 export function takeRoute(st) {
   const { route } = st;
@@ -436,11 +436,11 @@ export function takeRoute(st) {
   };
 }
 
-// One-off tie lines (docs/tielines-design.md, One-off tie lines). A person states that a destination on the router of
+// Other routes (docs/tielines-design.md, Other routes). A person states that a destination on the router of
 // the source feeds a source on the router of the destination, for this take only. The plan request then names it
 // (oneOffs on the route with no ties), and the server gives a path through it with its id (route.oneOffs).
 
-// withOneOffs adds list, the stated One-off tie lines ({from, to}), to the route that the plan is for. That is the
+// withOneOffs adds list, the stated Other routes ({from, to}), to the route that the plan is for. That is the
 // route across routers with no ties.
 export function withOneOffs(routes, list) {
   if (!list?.length) return routes;
@@ -472,13 +472,13 @@ export const addOneOff = (list, ends) =>
 // oneOffId gives the id that the plan gave to ends, or ''.
 export const oneOffId = (route, ends) => (route.oneOffs || []).find((o) => sameRef(o.from, ends.from) && sameRef(o.to, ends.to))?.id || '';
 
-// chooseOneOff puts the One-off tie line ends on the first step, when the plan has a path through it.
+// chooseOneOff puts the Other route ends on the first step, when the plan has a path through it.
 export function chooseOneOff(st, ends) {
   const id = oneOffId(st.route, ends);
   return id ? choose({ ...st, step: 0 }, 0, id) : st;
 }
 
-// oneOffsOf gives the One-off tie lines of a take route, as the plan request names them again (a reopen after 409
+// oneOffsOf gives the Other routes of a take route, as the plan request names them again (a reopen after 409
 // tie_line_changed).
 export const oneOffsOf = (take) => (take?.ties || []).filter((t) => t.from).map((t) => ({ from: t.from, to: t.to }));
 

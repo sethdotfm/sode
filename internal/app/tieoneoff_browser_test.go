@@ -8,8 +8,8 @@ import (
 	"github.com/sethdotfm/sode/internal/config"
 )
 
-// A One-off tie line in the Tie line picker, with two simulators and no saved tie line. The picker opens with no
-// path and offers a One-off tie line. The person types A.6 and B.12: the picker chooses the path through it, marks
+// An Other route in the Tie line picker, with two simulators and no saved tie line. The picker opens with no
+// path and offers an Other route. The person types A.6 and B.12: the picker chooses the path through it, marks
 // what it feeds unknown, and the take lands on both simulators. Sode keeps it while B.12 is routed. An Administrator
 // then saves it in Settings > Routers > Tie lines, with the name of the downstream source.
 func TestChromeTiePickerOneOff(t *testing.T) {
@@ -44,16 +44,16 @@ func TestChromeTiePickerOneOff(t *testing.T) {
 	b.eval(typeIn + `('tiepick-oneoff-from', '6')`)
 	b.eval(typeIn + `('tiepick-oneoff-to', '12')`)
 	b.eval(`document.getElementById('tiepick-oneoff-use').click(); true`)
-	row := `[...document.querySelectorAll('.sode-tiepick__choice')].find((r) => r.textContent.includes('One-off A.6'))`
-	b.waitFor("the picker chooses the One-off tie line and marks what it feeds unknown", `(() => { const r = `+row+`; return !!r && r.getAttribute('aria-selected') === 'true'
-		&& document.getElementById('tiepick').textContent.includes('unknown downstream of a One-off tie line') && document.getElementById('tiepick-oneoff-form').hidden; })()`)
+	row := `[...document.querySelectorAll('.sode-tiepick__choice')].find((r) => r.textContent.includes('Other route A.6'))`
+	b.waitFor("the picker chooses the Other route and marks what it feeds unknown", `(() => { const r = `+row+`; return !!r && r.getAttribute('aria-selected') === 'true'
+		&& document.getElementById('tiepick').textContent.includes('unknown downstream of an Other route') && document.getElementById('tiepick-oneoff-form').hidden; })()`)
 	b.waitFor("Take unlocks after the lockout", `!document.getElementById('tiepick-take').disabled`)
 	b.eval(`document.getElementById('tiepick-take').click(); true`)
 	b.waitFor("the picker closes", `document.getElementById('tiepick').hidden`)
 	b.tieConfirm()
 	routerTallyHas(t, a, ana, uids[0], 5, simSrc)
 	routerTallyHas(t, a, ana, uids[1], 3, 11)
-	b.waitFor("the result says Success with the One-off tie line", `(() => { const t = document.getElementById('result').textContent; return t.includes('Success') && t.includes('Via One-off A.6'); })()`)
+	b.waitFor("the result says Success with the Other route", `(() => { const t = document.getElementById('result').textContent; return t.includes('Success') && t.includes('Via Other route A.6'); })()`)
 	if n := len(a.r().cfg.TieLines); n != 0 {
 		t.Fatalf("%d saved tie lines after the take, want 0", n)
 	}
@@ -66,7 +66,7 @@ func TestChromeTiePickerOneOff(t *testing.T) {
 	b.waitFor("Sign in in Settings", `!!document.getElementById('account-login')?.offsetParent`)
 	b.eval(`document.getElementById('account-login').click(); true`)
 	signInAs(b, "Ana", "1234")
-	b.waitFor("the One-off tie line in use", `(() => { const r = document.querySelector('#tielines-oneoffs-list [data-oneoff]'); return !!r?.offsetParent && r.textContent.includes('A.6')
+	b.waitFor("the Other route in use", `(() => { const r = document.querySelector('#tielines-oneoffs-list [data-oneoff]'); return !!r?.offsetParent && r.textContent.includes('A.6')
 		&& r.textContent.includes('B.12 From A'); })()`)
 	b.eval(`document.querySelector('#tielines-oneoffs-list [data-oneoff] button').click(); true`)
 	b.waitFor("saved as a tie line", `document.getElementById('tielines-status').textContent === 'Added From A.' && document.querySelectorAll('#tielines-list [data-id]').length === 1`)
@@ -79,6 +79,6 @@ func TestChromeTiePickerOneOff(t *testing.T) {
 			t.Fatalf("saved %+v", got)
 		}
 	}
-	b.waitFor("the saved tie line is no One-off tie line in use", `!document.querySelector('#tielines-oneoffs-list [data-oneoff]')`)
+	b.waitFor("the saved tie line is no Other route in use", `!document.querySelector('#tielines-oneoffs-list [data-oneoff]')`)
 	b.check()
 }

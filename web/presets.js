@@ -346,7 +346,7 @@ export function parseRow(r) {
 }
 
 // chooseTies opens the Tie line picker for item, a route across routers, on its tie lines if it has them. done(ties)
-// gets the chosen tie line ids. A preset stores saved tie lines only, so a One-off tie line is refused.
+// gets the chosen tie line ids. A preset stores saved tie lines only, so an Other route is refused.
 function chooseTies(item, done, onClose = () => {}) {
   const ref = (u, n) => ({ router: u, n });
   pickRoute({
@@ -357,7 +357,7 @@ function chooseTies(item, done, onClose = () => {}) {
     use: 'Use',
     onPick: (st) => {
       if (oneOffPicked(st)) {
-        setNote('A preset stores saved tie lines only. Choose a saved tie line, or save the One-off tie line in Settings first.', true);
+        setNote('A preset stores saved tie lines only. Choose a saved tie line, or save the Other route in Settings first.', true);
         return onClose();
       }
       done(tieIdsOf(st));

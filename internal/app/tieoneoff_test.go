@@ -11,7 +11,7 @@ import (
 	"github.com/sethdotfm/sode/internal/tieplan"
 )
 
-// oneOffRoute is a POST /takes body: A.src to B.dst on level 1 through the One-off tie line A.11 to B.6. expect is
+// oneOffRoute is a POST /takes body: A.src to B.dst on level 1 through the Other route A.11 to B.6. expect is
 // the JSON of the expect field, or "" for none.
 func oneOffRoute(uidA string, src, dst int, expect string) string {
 	ex := ""
@@ -22,8 +22,8 @@ func oneOffRoute(uidA string, src, dst int, expect string) string {
 		uidA, src, dst, uidA, ex)
 }
 
-// A take through a One-off tie line sends the hop on A, then B. The caller needs Rights on A.11, the stated
-// upstream destination. The entry keeps both stated ends and who stated them. Sode keeps the One-off tie line in
+// A take through an Other route sends the hop on A, then B. The caller needs Rights on A.11, the stated
+// upstream destination. The entry keeps both stated ends and who stated them. Sode keeps the Other route in
 // memory, not in the settings, while B.6 is routed: Via names it. When B.6 is routed nowhere, Sode lets it go.
 func TestAPIOneOffTieLineTake(t *testing.T) {
 	a, fa, fb, key := tieApp(t, func(c *config.Config) {
@@ -45,11 +45,11 @@ func TestAPIOneOffTieLineTake(t *testing.T) {
 		t.Fatalf("answer %s", rec.Body)
 	}
 	h := r.Hops[0]
-	if !isOneOff(h.Tie) || h.TieName != "One-off A.12" || h.OneOff == nil {
+	if !isOneOff(h.Tie) || h.TieName != "Other route A.12" || h.OneOff == nil {
 		t.Fatalf("hop %+v", h)
 	}
 	if h.OneOff.From.Router != uidA || h.OneOff.From.N != 11 || h.OneOff.To != (TieEnd{Router: "b2b2b2b2", N: 6}) || h.OneOff.By == "" {
-		t.Errorf("one-off %+v", *h.OneOff)
+		t.Errorf("other route %+v", *h.OneOff)
 	}
 	es, _ := a.hist.Page(-1, 5)
 	if len(es[0].Hops) != 1 || es[0].Hops[0].OneOff == nil {
@@ -59,7 +59,7 @@ func TestAPIOneOffTieLineTake(t *testing.T) {
 		t.Errorf("%d saved tie lines, want 1", n)
 	}
 	if strings.Contains(apiDo(a, "GET", "/api/v1/tielines", key, nil).Body.String(), "oneoff-") {
-		t.Error("GET /tielines lists the One-off tie line")
+		t.Error("GET /tielines lists the Other route")
 	}
 
 	a.mu.Lock()
@@ -68,11 +68,11 @@ func TestAPIOneOffTieLineTake(t *testing.T) {
 	x.fill(a.viewOf(config.Rights{}).on("b2b2b2b2"), &row)
 	live := len(a.liveOneOffs(a.r()))
 	a.mu.Unlock()
-	if len(row.Via) != 1 || !row.Via[0].OneOff || row.Via[0].Name != "One-off A.12" || row.Origin == nil || row.Origin.N != 4 {
+	if len(row.Via) != 1 || !row.Via[0].OneOff || row.Via[0].Name != "Other route A.12" || row.Origin == nil || row.Origin.N != 4 {
 		t.Errorf("via %+v origin %+v", row.Via, row.Origin)
 	}
 	if live != 1 {
-		t.Fatalf("%d One-off tie lines kept, want 1", live)
+		t.Fatalf("%d Other routes kept, want 1", live)
 	}
 	if l := a.oneOffList(1); len(l.OneOffs) != 1 || l.OneOffs[0].To.N != 6 || l.OneOffs[0].By == "" {
 		t.Errorf("list %+v", l)
@@ -83,11 +83,11 @@ func TestAPIOneOffTieLineTake(t *testing.T) {
 	live = len(a.liveOneOffs(a.r()))
 	a.mu.Unlock()
 	if live != 0 {
-		t.Errorf("%d One-off tie lines kept after B.6 is routed nowhere, want 0", live)
+		t.Errorf("%d Other routes kept after B.6 is routed nowhere, want 0", live)
 	}
 }
 
-// A plan with oneOffs gives a path through the One-off tie line. Its Affected destinations downstream are unknown,
+// A plan with oneOffs gives a path through the Other route. Its Affected destinations downstream are unknown,
 // and the body gives its id and ends. Nothing is sent, and Sode keeps nothing.
 func TestAPIOneOffTieLinePlan(t *testing.T) {
 	a, fa, fb, key := tieApp(t, nil)
@@ -116,7 +116,7 @@ func TestAPIOneOffTieLinePlan(t *testing.T) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if n := len(a.liveOneOffs(a.r())); n != 0 {
-		t.Errorf("%d One-off tie lines kept after a plan, want 0", n)
+		t.Errorf("%d Other routes kept after a plan, want 0", n)
 	}
 }
 
@@ -138,7 +138,7 @@ func TestAPIOneOffTieLineProtected(t *testing.T) {
 	}
 }
 
-// Stated ends of a saved tie line are that tie line. An expect on a One-off tie line is compared as for a saved one.
+// Stated ends of a saved tie line are that tie line. An expect on an Other route is compared as for a saved one.
 func TestAPIOneOffTieLineEnds(t *testing.T) {
 	a, _, _, key := tieApp(t, nil)
 	uidA := a.r().cfg.Routers[0].UID
@@ -157,7 +157,7 @@ func TestAPIOneOffTieLineEnds(t *testing.T) {
 	}
 }
 
-// Redo of a take through a One-off tie line offers it again, from the ends in History.
+// Redo of a take through an Other route offers it again, from the ends in History.
 func TestAPIOneOffTieLineRedo(t *testing.T) {
 	a, _, fb, key := tieApp(t, nil)
 	uidA := a.r().cfg.Routers[0].UID
@@ -166,7 +166,7 @@ func TestAPIOneOffTieLineRedo(t *testing.T) {
 	if rec.Code != http.StatusOK || r.Entry == nil {
 		t.Fatalf("%d %s", rec.Code, rec.Body)
 	}
-	// B.6 is routed nowhere now, so Sode lets the One-off tie line go. Redo still offers it.
+	// B.6 is routed nowhere now, so Sode lets the Other route go. Redo still offers it.
 	fb.seed(2, 7, a.r().levelsOf("").byUI[1].Wire)
 	rec = apiPost(a, fmt.Sprintf("/api/v1/history/%d/redo", *r.Entry), key, "", nil)
 	wantErr(t, rec, http.StatusConflict, "tie_line_needed")
@@ -178,7 +178,7 @@ func TestAPIOneOffTieLineRedo(t *testing.T) {
 	in := a.tieInput(a.r())
 	a.mu.Unlock()
 	if slices.ContainsFunc(in.Ties, func(x tieplan.Tie) bool { return x.OneOff }) {
-		t.Error("the plan of a Redo keeps the One-off tie line")
+		t.Error("the plan of a Redo keeps the Other route")
 	}
 }
 

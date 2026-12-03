@@ -429,15 +429,15 @@ test('asksReserve: only a picker that does not end on the tie confirm page asks'
   assert.ok(!asksReserve(pickState(route), false), 'a path with no Reserve asks nothing');
 });
 
-// The One-off tie line case of the fixture: a path through t1 and a path through the One-off tie line "oneoff". The
+// The Other route case of the fixture: a path through t1 and a path through the Other route "oneoff". The
 // plan echoes its id and ends (route.oneOffs, tieroutes.go).
 const oneOffCase = () => {
-  const c = byName('One-off tie line');
+  const c = byName('Other route');
   const ends = { from: { router: c.route.src.router, n: 30 }, to: { router: c.route.dst.router, n: 31 } };
-  return { route: { ...apiRoute(c), oneOffs: [{ id: 'oneoff', name: 'One-off', ...ends }] }, ends };
+  return { route: { ...apiRoute(c), oneOffs: [{ id: 'oneoff', name: 'Other route', ...ends }] }, ends };
 };
 
-test('a One-off tie line goes to the plan on the route with no ties only', () => {
+test('an Other route goes to the plan on the route with no ties only', () => {
   const ends = { from: { router: 'a', n: 30 }, to: { router: 'b', n: 31 } };
   const routes = [
     { src: { router: 'a', n: 1 }, dst: { router: 'a', n: 2 }, levels: [1] },
@@ -453,7 +453,7 @@ test('a One-off tie line goes to the plan on the route with no ties only', () =>
   assert.deepEqual(addOneOff(addOneOff([], ends), { ...ends }), [ends]);
 });
 
-test('the typed numbers of a One-off tie line are numbers as the routers show them', () => {
+test('the typed numbers of an Other route are numbers as the routers show them', () => {
   const route = { src: { router: 'a', n: 1 }, dst: { router: 'b', n: 2 } };
   const off = (uid) => (uid === 'a' ? 1 : 0);
   assert.deepEqual(oneOffEnds(route, '12', ' 6 ', off), { ends: { from: { router: 'a', n: 11 }, to: { router: 'b', n: 6 } } });
@@ -462,7 +462,7 @@ test('the typed numbers of a One-off tie line are numbers as the routers show th
   assert.match(oneOffEnds(route, '3', 'x', off).why, /source/);
 });
 
-test('the picker chooses the path through the One-off tie line, and the take sends its ends', () => {
+test('the picker chooses the path through the Other route, and the take sends its ends', () => {
   const { route, ends } = oneOffCase();
   assert.equal(oneOffId(route, ends), 'oneoff');
   const st = chooseOneOff(pickState(route), ends);
@@ -477,7 +477,7 @@ test('the picker chooses the path through the One-off tie line, and the take sen
   assert.equal(chooseOneOff(pickState(apiRoute(byName('line: one tie line'))), ends).path, 0);
 });
 
-test('a One-off tie line with an unknown upstream destination goes with no expect', () => {
+test('an Other route with an unknown upstream destination goes with no expect', () => {
   const { route, ends } = oneOffCase();
   const st = chooseOneOff(pickState(route), ends);
   const p = chosen(st);

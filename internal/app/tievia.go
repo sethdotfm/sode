@@ -21,7 +21,7 @@ type viaTrace struct {
 	names map[string]string // tie line id → Tie line name
 }
 
-// newViaTrace is nil when there are no tie lines, so a router with none pays nothing. One-off tie lines that Sode
+// newViaTrace is nil when there are no tie lines, so a router with none pays nothing. Other routes that Sode
 // keeps count (tieoneoff.go). Caller holds mu.
 func (a *App) newViaTrace(rt *runtime) *viaTrace {
 	if len(rt.cfg.TieLines) == 0 && len(a.liveOneOffs(rt)) == 0 {
@@ -67,8 +67,8 @@ func (x *viaTrace) fill(rv routerView, row *apiRouteRow) {
 	}
 }
 
-// tieFrom: destination dst of unit u is the upstream end of a tie line, a kept One-off tie line too. Caller holds mu.
-// It runs for each crosspoint change, so it reads the One-off tie lines without letting any go.
+// tieFrom: destination dst of unit u is the upstream end of a tie line, a kept Other route too. Caller holds mu.
+// It runs for each crosspoint change, so it reads the Other routes without letting any go.
 func (a *App) tieFrom(u *routerUnit, rt *runtime, dst int) bool {
 	for _, t := range rt.cfg.TieLines {
 		if t.From.N == dst {

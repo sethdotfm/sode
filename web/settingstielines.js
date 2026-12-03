@@ -2,7 +2,7 @@
 // router filter are above it. The list has a bounded height and a big scroll bar. Add tie line opens the editor at the
 // top; Edit opens it in the row (tielineedit.js). The list is cfg.tieLines and saves whole with the `tieLines`
 // message, apart from the one Save. Rules are in tielinerules.js; the server checks them again. Remove asks the
-// churning-letter Confirm (confirmbox.js) under the row; the result shows where the row was. One-off tie lines in use
+// churning-letter Confirm (confirmbox.js) under the row; the result shows where the row was. Other routes in use
 // come from the `oneOffTieLines` message (internal/app/tieoneoff.go). Save as tie line adds one to the list.
 // Entry point: showTieLinesFor(routerUid), or the bus event 'tieLinesFor', opens the section filtered to one router.
 
@@ -220,7 +220,7 @@ function suggestRow(s) {
   return li;
 }
 
-// One-off tie lines in use: the server keeps each one while its downstream source is routed. Save as tie line fills
+// Other routes in use: the server keeps each one while its downstream source is routed. Save as tie line fills
 // the Tie line name from the name of the downstream source, as Accept does.
 let admin = false;
 let oneOffs = [];
