@@ -1,3 +1,4 @@
 - Fixed: a user without a PIN can no longer get a key past the main page lock. Before, they opened the connection as a Communication Log page. Keys that act as the user follow the main page lock. On the Panel pages, they follow the Panel pages lock.
 - Fixed: an Assign sends the new panel key only to the first stream that opened under that instance name. The address of that stream must be in the target's allowed networks. Before, another person who could use the panel could open a stream under the same name and get the key.
 - Fixed: a sign-in on a connection that says it is the Communication Log page gets no tab token past the main page lock. After a reload, a user who is not set to Never sign out types their PIN again.
+- Fixed: a user without a PIN can no longer set a first PIN from the Communication Log page under the main page lock. They set it on the main page, or an Administrator sets it in Manage users. Their Inbox and profile follow the same lock.

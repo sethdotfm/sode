@@ -335,3 +335,61 @@ func TestUserWithoutPinOnLogPagePassesNoMainLock(t *testing.T) {
 		}
 	}
 }
+
+// noPinOnLogPage: Cy has no PIN and signs in on a connection that says it is the Communication Log page.
+// The main page lock is on and the Log lock is off.
+func noPinOnLogPage(t *testing.T) (*App, *client) {
+	t.Helper()
+	a, _ := noPinApp(t)
+	cfg := a.r().cfg.Clone()
+	cfg.Locks.Main, cfg.Locks.Log = true, false
+	if err := a.ApplyConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
+	c := &client{ip: "10.0.0.5"}
+	registerAll(a, c)
+	a.Hi(c, "log", "")
+	if err := a.UserUnlockAs(c, "Cy", ""); err != nil {
+		t.Fatal(err)
+	}
+	return a, c
+}
+
+// A first PIN would open the main page lock for good, so it is set only past that lock.
+func TestFirstPinRefusedOnLogPageUnderMainLock(t *testing.T) {
+	a, c := noPinOnLogPage(t)
+	if err := a.UserSetPin(c, "", "5678"); err == nil {
+		t.Fatal("a first PIN was set from the Log page under the main page lock")
+	}
+	if u, _ := a.r().cfg.FindUserByName("Cy"); u.HasPin() {
+		t.Fatal("Cy has a PIN")
+	}
+}
+
+func TestInboxNotSentOnLogPageUnderMainLock(t *testing.T) {
+	a, c := noPinOnLogPage(t)
+	a.mu.Lock()
+	a.pushInboxMu(c, nil)
+	got := c.u.inbox
+	a.mu.Unlock()
+	if got {
+		t.Fatal("the Inbox went to the Log page under the main page lock")
+	}
+}
+
+func TestProfileNotSentOrSavedOnLogPageUnderMainLock(t *testing.T) {
+	a, c := noPinOnLogPage(t)
+	a.mu.Lock()
+	a.pushProfileMu(c)
+	got := c.u.profile
+	a.mu.Unlock()
+	if got != "" {
+		t.Errorf("the profile went to the Log page under the main page lock: %s", got)
+	}
+	if _, err := a.ProfileSave(c, profileReq{Name: "Cy", Prefs: map[string]string{"theme": "dark"}}); err == nil {
+		t.Error("profile saved from the Log page under the main page lock")
+	}
+	if err := a.BrowserCopy(c, profileReq{Prefs: map[string]string{"theme": "dark"}}); err == nil {
+		t.Error("browser copy saved from the Log page under the main page lock")
+	}
+}
