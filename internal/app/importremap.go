@@ -150,6 +150,9 @@ func refWalk(b *exportBundle, fn func(kind string, r config.Ref, use refUse, ite
 	if b.Settings != nil {
 		walk(useOther, "guest").Rights(&b.Settings.GuestRights)
 	}
+	for i := range b.TieLines {
+		walk(useOther, "tie/"+b.TieLines[i].ID).TieLine(&b.TieLines[i])
+	}
 	for i := range b.Panels.Panels {
 		p := &b.Panels.Panels[i]
 		l := layoutOf(*p)

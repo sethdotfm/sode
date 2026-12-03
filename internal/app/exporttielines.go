@@ -3,7 +3,6 @@ package app
 import (
 	"cmp"
 	"slices"
-	"strings"
 
 	"github.com/sethdotfm/sode/internal/config"
 )
@@ -29,13 +28,6 @@ func exportTieLinesYAML(cfg config.Config, pick map[string][]string, prefix map[
 	return exportYAML(&out, prefix, false, used)
 }
 
-// tieRouterHere gives the router here for the router UID of a file tie line end, through the import's one router map
-// (routerMap, filled by planRemap). It gives false for a file router with no target. A UID that is not a file router
-// stays as it is, and TieLineProblem refuses it when Sode does not have it.
-func (p *importPlanner) tieRouterHere(uid string) (string, bool) {
-	return p.routers.to(uid)
-}
-
 func sameTieLine(a, b config.TieLine) bool {
 	return a.Name == b.Name && a.From.Router == b.From.Router && a.From.N == b.From.N && a.To.Router == b.To.Router && a.To.N == b.To.N &&
 		a.From.Name == b.From.Name && a.To.Name == b.To.Name
@@ -54,9 +46,11 @@ func matchTieLine(same bool, list []config.TieLine, t config.TieLine) int {
 	return slices.IndexFunc(list, func(x config.TieLine) bool { return sameTieEnds(x, t) })
 }
 
-// planTieLines maps each end through tieRouterHere first. A tie line with an end that maps to no router, or that
-// config.TieLineProblem refuses after the mapping, gets Refused and the others import. So does one that would share its
-// two ends or its name with another tie line here. Thus the import never leaves a tie line that Validate refuses.
+// planTieLines: planRemap already moved each end to its router and number here (refWalk). A tie line with an end on a
+// router with no target, or that config.TieLineProblem refuses, gets Refused and the others import. So does one that
+// would share its two ends or its name with another tie line here. Thus the import never leaves a tie line that
+// Validate refuses. An end whose name is not at its number here makes the item Broken. Sode still imports it, and
+// the Broken check here marks it Name moved.
 func (p *importPlanner) planTieLines(cand *config.Config, cat *importCat) error {
 	for _, t := range p.b.TieLines {
 		if !p.picked(catTieLines, t.ID) {
@@ -65,16 +59,7 @@ func (p *importPlanner) planTieLines(cand *config.Config, cat *importCat) error 
 		fileID := t.ID
 		t.Moved = nil // the names of another install: the Broken check here judges them
 		it := importItem{Key: t.ID, Name: t.Name}
-		var unmapped []string
-		for _, end := range []*config.Ref{&t.From, &t.To} {
-			to, ok := p.tieRouterHere(end.Router)
-			if !ok {
-				unmapped = append(unmapped, p.fileRouterTitle(end.Router))
-			}
-			end.Router = to
-		}
-		if len(unmapped) > 0 {
-			it.Refused = "it uses router " + strings.Join(slices.Compact(unmapped), ", ") + ", which has no target here"
+		if it.Refused = p.dropNote("tie/" + fileID); it.Refused != "" {
 			cat.Items = append(cat.Items, it)
 			continue
 		}
@@ -83,6 +68,17 @@ func (p *importPlanner) planTieLines(cand *config.Config, cat *importCat) error 
 			cat.Items = append(cat.Items, it)
 			continue
 		}
+		// A router with no names yet cannot be checked. Unlike presets, a tie line does not wait for them.
+		var b brokenList
+		for _, e := range []struct {
+			kind string
+			r    config.Ref
+		}{{config.MissingDestination, t.From}, {config.MissingSource, t.To}} {
+			if !p.check.unknown(e.r.Router) {
+				b.add(p.check.missing(e.kind, e.r))
+			}
+		}
+		it.Broken = b.out
 		out, twin := addItem, ""
 		if i := matchTieLine(p.same, cand.TieLines, t); i >= 0 {
 			lt := cand.TieLines[i]

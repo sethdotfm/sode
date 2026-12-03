@@ -156,6 +156,33 @@ func TestImportTieLineClashes(t *testing.T) {
 	}
 }
 
+// On this install "TO STAGE 2" moved from A.2 to A.0. The remap rows list the ends of each tie line. A Names choice
+// moves the end, as for a preset. With no choice, the tie line keeps A.2 and its item is Broken.
+func TestImportRemapsTieLineEnds(t *testing.T) {
+	a, _, tok, u := tieImportApp(t)
+	file := foreign(t, exported(t, a, tok, exportReq{Categories: []string{catTieLines}, Pick: map[string][]string{catTieLines: {"aaaaaaaaaaaaaaa3"}}}))
+	uidA := a.r().cfg.Routers[0].UID
+	readUnitNames(a, a.firstUnit(), []string{"A CAM 0", "FROM STAGE 2"}, []string{"TO STAGE 2", "A MON 1", "A MON 2"})
+	readUnitNames(a, u, []string{"B CAM 0", "FROM STAGE 1"}, []string{"B MON 0", "B MON 1", "TO STAGE 1"})
+	lifeCommit(t, a, func(cfg *config.Config) { cfg.TieLines = nil })
+	res := applied(t, postApply(t, a, tok, file, importReq{Mode: importAdd}))
+	if it := planItem(t, res.Plan, catTieLines, "TIE 3"); len(it.Broken) == 0 {
+		t.Errorf("TIE 3 with a moved name is not Broken: %+v", it)
+	}
+	if rm := res.Plan.Remap; rm == nil || !slices.ContainsFunc(rm.Routers, func(r remapRouter) bool {
+		return r.UID == uidA && slices.ContainsFunc(r.Refs, func(x remapRef) bool { return x.Kind == config.MissingDestination && x.N == 2 })
+	}) {
+		t.Errorf("no remap row for the end A.2: %+v", res.Plan.Remap)
+	}
+	lifeCommit(t, a, func(cfg *config.Config) { cfg.TieLines = nil })
+	key := remapRefKey(uidA, config.MissingDestination, 2)
+	applied(t, postApply(t, a, tok, file, importReq{Mode: importAdd, Names: map[string][]int{key: {0}}}))
+	got := a.r().cfg.TieLines
+	if len(got) != 1 || got[0].From.Router != uidA || got[0].From.N != 0 || got[0].From.Name != "TO STAGE 2" {
+		t.Fatalf("tie lines %+v", got)
+	}
+}
+
 // Replace import removes the live tie lines that the file does not hold.
 func TestReplaceImportTieLines(t *testing.T) {
 	a, c, tok, u := tieImportApp(t)
