@@ -120,12 +120,28 @@ func TestBlankFilterSetIsFirstRouters(t *testing.T) {
 	gone := namePoll{map[int]string{}, map[int]string{}}
 	set := func() config.FilterSet { return config.FilterSet{Name: "Cams", Src: `"CAM 9"`} }
 	other := &pollCheck{uid: "b0b0b0b0", first: "a0a0a0a0", prev: gone, cur: gone}
-	if s := set(); other.filterSet(&s, 0, "Ana") || len(s.Broken) != 0 {
+	if s := set(); other.filterSet(&s, "Ana") || len(s.Broken) != 0 {
 		t.Errorf("another router's read checked a set with no router: %+v", s.Broken)
 	}
 	first := &pollCheck{uid: "a0a0a0a0", first: "a0a0a0a0", prev: gone, cur: gone}
-	if s := set(); !first.filterSet(&s, 0, "Ana") || len(s.Broken) != 1 {
+	if s := set(); !first.filterSet(&s, "Ana") || len(s.Broken) != 1 {
 		t.Errorf("the first router's read did not check it: %+v", s.Broken)
+	}
+}
+
+// A number term on router B reads with B's numberOffset, not the first router's.
+func TestFilterSetNumberUsesItsRoutersOffset(t *testing.T) {
+	c := config.Defaults()
+	c.Routers[0].UID, c.Routers[0].NumberOffset = "a0a0a0a0", 1
+	b := c.Routers[0]
+	b.UID, b.NumberOffset = "b0b0b0b0", 0
+	c.Routers = append(c.Routers, b)
+	c.FilterSets = []config.FilterSet{{Name: "Five", Router: "b0b0b0b0", Src: "5"}}
+	names := namePoll{map[int]string{5: "CAM 5"}, map[int]string{}}
+	k := &pollCheck{uid: "b0b0b0b0", first: "a0a0a0a0", off: 0, prev: names, cur: names}
+	k.config(&c)
+	if br := c.FilterSets[0].Broken; len(br) != 0 {
+		t.Errorf("B 5 is named, but the set is Broken: %+v", br)
 	}
 }
 
