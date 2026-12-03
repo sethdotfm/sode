@@ -38,6 +38,8 @@ func TestChromeBoxRouterPrefixAndList(t *testing.T) {
 
 	b.waitFor("the button shows the default router", button+` === 'Router A'`)
 	b.waitFor("C.remote searches router C", typed("C.remote")+` && `+first+` === 'C.12RemoteCam' && `+button+` === 'Router C'`)
+	b.waitFor("the open list names router C, since it covers the button", `document.querySelector('#src-menu .sode__menu-note')?.textContent === 'Searches router C (Remote) first.'`)
+	b.shot("box-router-typed")
 	b.waitFor("Truck truck searches router B", typed("Truck truck")+` && `+first+` === 'B.12TruckCam' && `+button+` === 'Router B'`)
 	b.eval(typed("rem"))
 	b.waitFor("rem lists router C as a hint", `(() => {
@@ -70,6 +72,8 @@ func TestChromeBoxRouterPrefixAndList(t *testing.T) {
 	// Press and release on the button, then press router B: the text's router changes with the default. The open match
 	// list covers the button, so the box loses focus first.
 	b.eval(`document.getElementById('src').blur(); true`)
+	b.waitFor("the match list closes", `document.getElementById('src-menu').hidden`)
+	x, y = touchAt(b, `document.getElementById('src-router')`)
 	b.call("Input.dispatchMouseEvent", map[string]any{"type": "mousePressed", "x": x, "y": y, "button": "left", "buttons": 1, "clickCount": 1})
 	b.call("Input.dispatchMouseEvent", map[string]any{"type": "mouseReleased", "x": x, "y": y, "button": "left", "buttons": 0, "clickCount": 1})
 	b.waitFor("the list stays open after a click", `!document.querySelector('.sode__router-menu').hidden`)

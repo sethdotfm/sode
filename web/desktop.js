@@ -122,8 +122,10 @@ function matchesOf(k, text) {
     // Routers that the text could start to name come first; Enter still picks the first source or destination.
     const hints = routerHints(text);
     const found = boxSearch(k, text, { def: boxRouter(k), n: MAX_MATCHES, keep: k === 'dst' && dsts.length ? (d) => !chosen(d) : undefined });
-    const rt = routerNamed(text) != null && !queryRest(text).trim() ? routerData(routerNamed(text)) : null;
-    const note = rt ? `Type a name or number on router ${rt.prefix}${rt.title ? ` (${rt.title})` : ''}.` : '';
+    // The open list covers the router button, so the list names the router that the text names.
+    const rt = routerNamed(text) != null ? routerData(routerNamed(text)) : null;
+    const on = rt && `router ${rt.prefix}${rt.title ? ` (${rt.title})` : ''}`;
+    const note = !rt ? '' : queryRest(text).trim() ? `Searches ${on} first.` : `Type a name or number on ${on}.`;
     return hints.length || note ? Object.assign([...hints, ...found], { total: found.total, start: found.length ? hints.length : 0, note }) : found;
   }
   if (k === 'src') return Object.assign([], { note: `One source only. For many routes, use the Grid (${keyLabel('ctrl+e')}).` });
