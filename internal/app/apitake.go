@@ -358,9 +358,9 @@ func (a *App) apiHistoryAction(verb string, w http.ResponseWriter, r *http.Reque
 		case e.Tie != "":
 			return nil, problem(http.StatusConflict, "conflict", "entry %d is a hop of a tie take; %s its destination entry, or put the tie line back", id, verb)
 		case verb == "retry" && e.Origin != nil:
-			return a.planTieRetry(rt, cl.Rights, a.view(cl), e)
+			return a.planTieRetry(rt, cl, cl.Rights, a.view(cl), e)
 		case verb == "redo" && e.Origin != nil && e.OK:
-			return nil, a.tieRedoProblem(rt, cl.Rights, a.view(cl), e)
+			return nil, a.tieRedoProblem(rt, cl, cl.Rights, a.view(cl), e)
 		}
 		return planAgain(rt, a.view(cl), e, verb == "retry")
 	})
