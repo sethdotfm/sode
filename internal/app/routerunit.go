@@ -127,13 +127,16 @@ func (a *App) link(u *routerUnit, r *runtime, debug bool) {
 	}
 }
 
-// routerOf gives the settings of the router with this UID. Blank, or a UID that the settings do not have (one that a
-// page sent before a restore changed the UID), gives the first router.
+// routerOf gives the settings of the router with this UID. Blank gives the first router. A UID that the settings do
+// not have gives a router with that UID only, never the first router's settings.
 func (r *runtime) routerOf(uid string) config.Router {
 	if rc, ok := r.cfg.RouterByUID(uid); ok {
 		return rc
 	}
-	return r.cfg.DefaultRouter()
+	if uid == "" {
+		return r.cfg.DefaultRouter()
+	}
+	return config.Router{UID: uid}
 }
 
 // unit gives the router unit for a router UID; blank is the first router.

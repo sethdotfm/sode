@@ -145,13 +145,13 @@ test('a take across routers is Last with its typed ends: the source on A, the de
   send({ t: 'names', srcs: [[4, 'B CAM 2']], dsts: [[2, 'B MON']], at: 't', routerUid: 'bbb' });
   const bDst = dstItem(2, '', 'bbb');
   const plan = patchPlan(srcItem(0), [bDst], [1]);
-  assert.deepEqual(lastFromPlan(plan), { src: [0, 'CAM 1'], dsts: [[2, 'B MON']], levels: [1], dstRouter: 'bbb' });
+  assert.deepEqual(lastFromPlan(plan), { src: [0, 'CAM 1'], dsts: [[2, 'B MON']], levels: [1], router: 'aaa', dstRouter: 'bbb' });
   assert.ok(noteLast(plan));
   const t = lastTake();
   assert.equal(routerOfItem(t.src), '');
   assert.ok(sameEnd(t.dsts[0], bDst));
   // Last names one router for its destinations: a take with destinations on A and B is no Last.
   assert.equal(lastFromPlan(patchPlan(srcItem(0), [bDst, dstItem(2)], [1])), null);
-  // A take on one router keeps the old form.
-  assert.deepEqual(lastFromPlan(patchPlan(srcItem(0), [dstItem(2)], [1])), { src: [0, 'CAM 1'], dsts: [[2, 'MON 3']], levels: [1] });
+  // A take on the first router names it too, so a reorder of the routers cannot move it.
+  assert.deepEqual(lastFromPlan(patchPlan(srcItem(0), [dstItem(2)], [1])), { src: [0, 'CAM 1'], dsts: [[2, 'MON 3']], levels: [1], router: 'aaa' });
 });

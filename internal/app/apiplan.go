@@ -186,7 +186,7 @@ func planPreset(a *App, r *runtime, p config.Preset) (*takePlan, *apiProblem) {
 	has := func(f config.Ref, kind string) (end, bool) {
 		uid := cmp.Or(f.Router, r.cfg.DefaultRouter().UID)
 		u, ok := a.unitOfRouter(r.cfg, uid)
-		if !ok || hasMissing(p.Broken, kind, f) {
+		if !ok || hasMissing(p.Broken, kind, f) || f.Router != "" && hasMissing(p.Broken, config.MissingRouter, config.Ref{Router: f.Router}) {
 			return end{}, false
 		}
 		_, named := sideNames(kind, u.router.srcNames, u.router.dstNames)[f.N]

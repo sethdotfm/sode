@@ -1,6 +1,6 @@
 // History's filter, per browser (filters.js edits it), and the named filter sets. hidden: show Externals on the destinations that Settings hides.
 
-import { S, on, onMsg, emit, off, srcItem, dstItem, routerData } from './core.js';
+import { S, on, onMsg, emit, srcItem, dstItem, routerData } from './core.js';
 import { filterFn, entryAllows, stackAllows } from './filter.js';
 import { pref } from './device.js';
 import { profile, profileName } from './profile.js';
@@ -298,12 +298,13 @@ export function filterAllows(e) {
   if (!ends) return false;
   const s = srcItem(ends.src.n, ends.src.name, ends.src.router),
     d = dstItem(ends.dst.n, ends.dst.name, ends.dst.router);
-  const dn = ends.dst.n + off();
+  // Each end shows the number of its own router.
+  const dn = ends.dst.n + routerData(ends.dst.router).off;
   const router = ends.dst.router || routerData('').uid;
   const srcRouter = ends.src.router || routerData('').uid;
   const x = {
     ext: !!e.ext,
-    sn: ends.src.n + off(),
+    sn: ends.src.n + routerData(ends.src.router).off,
     sname: s.name,
     srcRouter,
     dn,

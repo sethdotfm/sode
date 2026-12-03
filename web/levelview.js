@@ -40,7 +40,7 @@ export const parseLevels = (text, none = false, uid = '') => parseLevelsIn(text,
 export const levelText = (list, uid = '') => levelTextOf(list, routerData(uid).levels, routerData(uid).numbering);
 // "levels 1–4", or "all levels" on a router with one level.
 export const levelsPhrase = (list, uid = '') => (oneLevel(uid) ? 'all levels' : `level${list.length === 1 ? '' : 's'} ${levelText(list, uid)}`);
-export const levelInput = (list, mode) => levelInputOf(list, routerData('').levels, numbering(), mode);
+export const levelInput = (list, mode, uid = '') => levelInputOf(list, routerData(uid).levels, routerData(uid).numbering, mode);
 
 export const defaultLevelsWord = (uid = '') => ((parseLevels('', false, uid) || []).length === routerData(uid).levels.length ? 'All' : 'default');
 

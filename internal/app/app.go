@@ -52,12 +52,16 @@ func newRouterLevels(c config.Config, rc config.Router) (*routerLevels, error) {
 	return l, nil
 }
 
-// levelsOf gives the levels of the router with this UID. Blank, or a UID the settings do not have, is the first router.
+// levelsOf gives the levels of the router with this UID. Blank is the first router. A UID that the settings do not
+// have gets no levels, so typed refuses every level and nothing reaches the first router in its place.
 func (r *runtime) levelsOf(uid string) *routerLevels {
 	if l, ok := r.lv[uid]; ok {
 		return l
 	}
-	return r.lv[r.cfg.DefaultRouter().UID]
+	if uid == "" {
+		return r.lv[r.cfg.DefaultRouter().UID]
+	}
+	return &routerLevels{rc: r.routerOf(uid), byWire: map[int]config.Level{}, byUI: map[int]config.Level{}}
 }
 
 // label is the level's label in the router's Level numbering.
@@ -854,7 +858,8 @@ func (a *App) reply(c *client, v any) {
 	a.mu.Unlock()
 }
 
-// record writes e. A take's entry names its router in Router; any other entry gets the first router.
+// record writes e. A take's entry names its router in Router; any other entry gets the first router. An entry of a
+// router that a save removed keeps its UID, so a Redo of it cannot go to the first router.
 func (a *App) record(e *Entry) {
 	r := a.r()
 	rc := r.routerOf(e.Router)
@@ -862,7 +867,11 @@ func (a *App) record(e *Entry) {
 	if err := a.hist.Append(e); err != nil {
 		log.Printf("history: %v", err)
 	}
-	log.Printf("%s: %s", r.cfg.RouterName(rc), e.logLine(rc.NumberOffset))
+	name := r.cfg.RouterName(rc)
+	if _, ok := r.cfg.RouterByUID(rc.UID); !ok && rc.UID != "" {
+		name = "removed router"
+	}
+	log.Printf("%s: %s", name, e.logLine(rc.NumberOffset))
 	a.mu.Lock()
 	a.broadcast(recentMsg{T: "entry", E: e})
 	a.mu.Unlock()
