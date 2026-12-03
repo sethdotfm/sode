@@ -100,7 +100,10 @@ func (a *App) outsideRights(r *runtime, rt config.Rights, items []routeReq) stri
 	quiet := rt.Hidden()
 	for _, it := range items {
 		if a.putBackMatches(it) {
-			continue // a hop needs no Rights (tieputback.go)
+			if why := a.putBackRights(r, rt, it); why != "" {
+				return why
+			}
+			continue
 		}
 		uid := a.rightsUID(r, a.itemRouter(it))
 		off := r.routerOf(uid).NumberOffset

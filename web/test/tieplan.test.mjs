@@ -56,6 +56,19 @@ test('cost is the Affected destinations plus the hop weight for each hop that se
 
 test('the fixture covers each shape that the design names', () => {
   const names = plans.map((c) => c.name).join('\n');
-  for (const word of ['line', 'mesh', 'loop', 'chain', 'down router', 'unknown tally', 'mixed levels', 'Protect', 'Reserve', '5-minute', 'One-off', 'one take'])
+  for (const word of [
+    'line',
+    'mesh',
+    'loop',
+    'chain',
+    'down router',
+    'unknown tally',
+    'mixed levels',
+    'Protect',
+    'Reserve',
+    '5-minute',
+    'Other route',
+    'one take',
+  ])
     assert.match(names, new RegExp(word), word);
 });

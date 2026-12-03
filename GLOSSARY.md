@@ -27,14 +27,15 @@ A one-way cable from a destination on one router to a source on another. It carr
 **Tie line name**:
 The name a person gives a tie line in Sode, such as "TIE 3". Keep it apart from the router names of the two ends.
 
-**One-off tie line**:
+**Other route**:
 A tie line that a person states in the Tie line picker for one take only. Sode does not keep it unless the person saves it as a tie line.
+_Avoid_: one-off
 
 **Hop**:
 One router's part of a route that goes through tie lines. A route from A.1 to B.42 through one tie line has two hops.
 
 **Affected destination**:
-A destination, other than the one asked for, whose signal changes on any level because a take switches a tie line. Sode counts affected destinations on every router that the change reaches.
+A destination whose signal changes on any level because a take switches a tie line. The destination asked for counts only for levels that the take does not switch. Sode counts affected destinations on every router that the change reaches.
 
 **Via**:
 The word for a source that reaches a destination through tie lines. B.42 shows "A.1 CAM 1 via TIE 3". Sode uses "via" for nothing else.

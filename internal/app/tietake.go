@@ -25,7 +25,7 @@ import (
 // (tieTake.again). Then refuseHeld runs the Protect check
 // on every step before any step goes. Every step is an ordinary connect, also in fireMode native. The Result of a
 // route comes from all its hops (routeWord). Put back is in tieputback.go, a Late hop and Retry in tieretry.go,
-// One-off tie lines in tieoneoff.go. The Protect that a take sets after its hops is in tieprotect.go.
+// Other routes in tieoneoff.go. The Protect that a take sets after its hops is in tieprotect.go.
 
 // TieEnd is a router reference with the name that Sode had for it.
 type TieEnd struct {
@@ -49,7 +49,7 @@ type TieHop struct {
 	Result  string   `json:"result"`
 	Prev    [][2]int `json:"prev"`
 	Late    bool     `json:"late,omitempty"`
-	// OneOff: the tie line is a One-off tie line. It keeps the two stated ends and who stated them.
+	// OneOff: the tie line is an Other route. It keeps the two stated ends and who stated them.
 	OneOff *TieOneOff `json:"oneOff,omitempty"`
 	// hide: what a caller with hidden visibility cannot see (tiehopview.go). Set only on a copy for that caller.
 	hide *hopHide
@@ -102,6 +102,12 @@ type tieTake struct {
 	again func() (*tieTake, *apiProblem)
 }
 
+// upEnd: the source that a route puts on the upstream end of a tie line, its place in the request and the tie line.
+type upEnd struct {
+	src, route int
+	tie        string
+}
+
 type hopKey struct {
 	router   string
 	src, dst int
@@ -135,6 +141,7 @@ func (a *App) planTieTake(rt *runtime, v apiView, routes []tieRoute, ties map[in
 		in := withOneOffs(a.tieInput(rt), t.tieName, routes)
 		shared := map[hopKey]*tieStep{}
 		carries := map[string]tieplan.End{} // tie line id → the source that this take puts on it
+		upEnds := map[tieplan.End]upEnd{}   // upstream end of each tie line that a route uses
 		for _, r := range routes {
 			tr := &tieTakeRoute{in: r}
 			t.routes = append(t.routes, tr)
@@ -148,9 +155,12 @@ func (a *App) planTieTake(rt *runtime, v apiView, routes []tieRoute, ties map[in
 			cross = append(cross, bare)
 			// Typed levels are levels of the destination's router (docs/tielines-design.md, Levels). Refuse a bad
 			// one here, before any hop goes out.
-			if _, err := rt.levelsOf(r.dst.Router).typed(r.levels); err != nil {
+			typed, err := rt.levelsOf(r.dst.Router).typed(r.levels)
+			if err != nil {
 				return problem(http.StatusBadRequest, "bad_request", "route %d: %v", r.index, err)
 			}
+			// On a router with one level, "1-17" is level 1: the planner and Via read real levels only.
+			r.levels = typed
 			path, why := tieplan.Through(in, tieplan.Route{Src: r.src, Dst: r.dst, Levels: r.levels}, ties[r.index])
 			if why != nil {
 				if why.Why == "router_down" {
@@ -173,6 +183,12 @@ func (a *App) planTieTake(rt *runtime, v apiView, routes []tieRoute, ties map[in
 					return problem(http.StatusConflict, "conflict", "route %d: %s carries another source in this take", r.index, t.name(h.Tie))
 				}
 				carries[h.Tie] = r.src
+				// Two tie lines can share an upstream end (config allows it). Two sources on it would fight.
+				up := tieplan.End{Router: h.Router, N: h.Dst}
+				if o, ok := upEnds[up]; ok && o.route != r.index && o.src != h.Src {
+					return problem(http.StatusConflict, "conflict", "route %d: %s starts on the same destination as %s, which route %d uses with another source", r.index, t.name(h.Tie), t.name(o.tie), o.route)
+				}
+				upEnds[up] = upEnd{src: h.Src, route: r.index, tie: h.Tie}
 				if slices.Contains(r.protect, h.Tie) {
 					t.protectHop(h, tr)
 				}
@@ -202,6 +218,14 @@ func (a *App) planTieTake(rt *runtime, v apiView, routes []tieRoute, ties map[in
 			for _, tl := range in.Ties {
 				if _, ok := carries[tl.ID]; ok && tl.From == tr.in.dst {
 					return problem(http.StatusConflict, "conflict", "route %d routes to the upstream destination of %s, which another route of this take goes through", tr.in.index, t.name(tl.ID))
+				}
+			}
+		}
+		// A step of one route to the upstream end of a tie line that another route uses fights that route the same way.
+		for _, tr := range t.routes {
+			for _, s := range tr.steps {
+				if o, ok := upEnds[tieplan.End{Router: s.req.Router, N: s.req.Dst}]; ok && o.route != tr.in.index && o.src != s.req.Src {
+					return problem(http.StatusConflict, "conflict", "route %d routes to the upstream destination of %s, which route %d uses with another source", tr.in.index, t.name(o.tie), o.route)
 				}
 			}
 		}

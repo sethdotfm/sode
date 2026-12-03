@@ -52,10 +52,11 @@ func (p *apiProblem) write(w http.ResponseWriter) { p.answer().write(w, false) }
 func (h *History) Get(id int) (Entry, bool) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if id < 0 || (h.f == nil && id >= len(h.mem)) || (h.f != nil && id >= len(h.offs)) {
+	i, ok := h.index(id)
+	if !ok {
 		return Entry{}, false
 	}
-	e, err := h.at(id)
+	e, err := h.at(i)
 	if err != nil {
 		return Entry{}, false
 	}

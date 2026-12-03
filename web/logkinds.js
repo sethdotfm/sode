@@ -111,7 +111,7 @@ export const WHY_LABEL = {
   palettePanels: 'Panels for the Palette read',
   routerUses: 'Router uses read',
   routerTry: 'Router address test',
-  oneOffTieLines: 'One-off tie lines read',
+  oneOffTieLines: 'Other routes read',
   // API rows (apiaudit.go and the /api/v1 routes).
   read: 'Log read through the API',
   refused: 'Refused',

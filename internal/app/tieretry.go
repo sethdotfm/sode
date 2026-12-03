@@ -61,8 +61,9 @@ func (a *App) lateTieHop(hop Entry) {
 
 // tieRedoProblem is the answer to a Redo of e, the entry of the destination asked for in a tie take. Redo opens the
 // picker (docs/tielines-design.md, "Redo and Retry"). Thus Sode sends nothing. The answer is 409 with the paths as
-// they are now, as for a route with no ties. The hops of e name the tie lines that it used last time.
-func (a *App) tieRedoProblem(rt *runtime, rights config.Rights, v apiView, e Entry) *apiProblem {
+// they are now, as for a route with no ties. The hops of e name the tie lines that it used last time. cl is nil for a
+// page; for a panel, its tie line setting applies.
+func (a *App) tieRedoProblem(rt *runtime, cl *apiCtx, rights config.Rights, v apiView, e Entry) *apiProblem {
 	r := tieRoute{src: tieplan.End{Router: e.Origin.Router, N: e.Origin.N}, dst: tieplan.End{Router: e.Router, N: e.Dst}, levels: distinct(e.Levels)}
 	for _, h := range e.Hops {
 		a.hopOneOffAgain(rt, h, &r)
@@ -70,7 +71,11 @@ func (a *App) tieRedoProblem(rt *runtime, rights config.Rights, v apiView, e Ent
 	if prob := a.tieRouteRights(rt, rights, []tieRoute{r}); prob != nil {
 		return prob
 	}
-	p := a.apiTieProblem(rt, v, []tieRoute{r})
+	pt, prob := a.panelTieRule(rt, cl, []tieRoute{r})
+	if prob != nil {
+		return prob
+	}
+	p := a.apiTieProblemFor(rt, v, []tieRoute{r}, pt)
 	if p.Code == "tie_line_needed" {
 		b := p.body.(apiTieBody)
 		p.Msg = fmt.Sprintf("entry %d is a tie take: redo opens the picker. Send the route again to POST %s/takes with ties, from the paths in routes, cheapest first", e.ID, apiBase)
@@ -80,8 +85,8 @@ func (a *App) tieRedoProblem(rt *runtime, rights config.Rights, v apiView, e Ent
 	return p
 }
 
-// planTieRetry is the Retry of e, the entry of the destination asked for in a tie take.
-func (a *App) planTieRetry(rt *runtime, rights config.Rights, v apiView, e Entry) (*takePlan, *apiProblem) {
+// planTieRetry is the Retry of e, the entry of the destination asked for in a tie take. cl is nil for a page.
+func (a *App) planTieRetry(rt *runtime, cl *apiCtx, rights config.Rights, v apiView, e Entry) (*takePlan, *apiProblem) {
 	if e.OK {
 		return nil, problem(http.StatusConflict, "conflict", "entry %d succeeded; redo repeats it, retry is for failed takes", e.ID)
 	}
@@ -97,7 +102,11 @@ func (a *App) planTieRetry(rt *runtime, rights config.Rights, v apiView, e Entry
 		}
 		r.expect[id] = w
 	}
+	r.ties = ids
 	if prob := a.tieRouteRights(rt, rights, []tieRoute{r}); prob != nil {
+		return nil, prob
+	}
+	if _, prob := a.panelTieRule(rt, cl, []tieRoute{r}); prob != nil {
 		return nil, prob
 	}
 	t, prob := a.planTieTake(rt, v, []tieRoute{r}, map[int][]string{0: ids})
@@ -195,7 +204,7 @@ func (a *App) pageTieRetry(c *client, it routeReq) {
 		fail("conflict", fmt.Sprintf("not sent: entry %d is a hop of a tie take. Retry its destination entry", e.ID))
 		return
 	}
-	plan, p := a.planTieRetry(rt, rights, v, e)
+	plan, p := a.planTieRetry(rt, c.api, rights, v, e)
 	var t *tieTake
 	var unlock func()
 	if p == nil {

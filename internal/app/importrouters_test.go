@@ -248,7 +248,8 @@ func TestRestoreTwoRoutersRoundTrip(t *testing.T) {
 	lifeCommit(t, a, func(c *config.Config) {
 		c.Presets = append(c.Presets, config.Preset{ID: "pr-b", Name: "On B", Items: []config.PresetItem{{
 			Src: config.Ref{Router: fileRouterB, N: 7, Name: "VT 7"}, Dsts: []config.Ref{{Router: fileRouterB, N: 8, Name: "REC 8"}}}}})
-		c.TieLines = append(c.TieLines, config.TieLine{ID: "tie-ab", Name: "A TO B", From: c.DestinationRef(4, "MON 4"),
+		// No Shown: import drops it from every reference it remaps, since it goes stale with the numbering.
+		c.TieLines = append(c.TieLines, config.TieLine{ID: "tie-ab", Name: "A TO B", From: config.Ref{Router: c.Routers[0].UID, N: 4, Name: "MON 4"},
 			To: config.Ref{Router: fileRouterB, N: 7, Name: "VT 7"}})
 	})
 	file := exported(t, a, tok, backupReq(true))

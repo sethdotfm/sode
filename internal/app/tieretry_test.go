@@ -188,3 +188,36 @@ func TestAPITieRetryRefusals(t *testing.T) {
 	r := tieTakeAnswer(t, rec.Body).Results[0]
 	wantErr(t, apiPost(a2, fmt.Sprintf("/api/v1/history/%d/retry", *r.Entry), key2, "", nil), http.StatusConflict, "conflict")
 }
+
+// A panel with tie lines Off cannot send a route across routers through Retry or Redo either.
+func TestPanelTiesOffRetryAndRedo(t *testing.T) {
+	a, fa, fb, key, _ := partialTie(t)
+	es, _ := a.hist.Page(-1, 1)
+	p, err := a.panels.create(Panel{Name: "Wall", Rows: 4, Cols: 8})
+	if err != nil {
+		t.Fatal(err)
+	}
+	hdr := map[string]string{"X-Sode-Panel": p.ID, "X-Sode-Instance": "one"}
+	wantErr(t, apiPost(a, "/api/v1/takes", key, tieRoutes(a.r().cfg.Routers[0].UID, [2]int{4, 2}), hdr), http.StatusForbidden, "tie_lines_off")
+	fb.mu.Lock()
+	fb.deaf = map[[2]int]bool{}
+	fb.mu.Unlock()
+	log := connectLog(fa, fb)
+	rec := apiPost(a, fmt.Sprintf("/api/v1/history/%d/retry", es[0].ID), key, "", hdr)
+	if got := log(); len(got) != 0 {
+		t.Fatalf("panel at Off sent by Retry: %d %s; connects %v", rec.Code, rec.Body, got)
+	}
+	wantErr(t, rec, http.StatusForbidden, "tie_lines_off")
+	a2, _, _, key2 := tieApp(t, nil)
+	rec = apiPost(a2, "/api/v1/takes", key2, tieRoutes(a2.r().cfg.Routers[0].UID, [2]int{4, 2}), nil)
+	b := tieTakeAnswer(t, rec.Body)
+	if !b.OK {
+		t.Fatalf("take %s", rec.Body)
+	}
+	p2, err := a2.panels.create(Panel{Name: "Wall", Rows: 4, Cols: 8})
+	if err != nil {
+		t.Fatal(err)
+	}
+	hdr["X-Sode-Panel"] = p2.ID
+	wantErr(t, apiPost(a2, fmt.Sprintf("/api/v1/history/%d/redo", *b.Results[0].Entry), key2, "", hdr), http.StatusForbidden, "tie_lines_off")
+}

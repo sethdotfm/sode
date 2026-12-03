@@ -15,8 +15,8 @@ import (
 // its Still levels. Sode does not send the Protect when a route that asked for it failed. Then its entry says so,
 // and the Group keeps its size.
 //
-// The Protect goes to the router of the tie line, by its unit (protectManyIn). Hops need no Rights, so only the
-// Protect right counts, and an API caller needs the protect scope too.
+// The Protect goes to the router of the tie line, by its unit (protectManyIn). A hop through a saved tie line needs no Rights, so only the
+// Protect right counts. An Other route needs Rights on its upstream destination. An API caller needs the protect scope too.
 
 // tieProtect is one tie line that the take protects. routes are the routes that asked for it.
 type tieProtect struct {
@@ -70,7 +70,8 @@ func (t *tieTake) protectHops(a *App, rt *runtime, c *client, g protGroup) {
 		if slices.ContainsFunc(p.routes, func(r *tieTakeRoute) bool { return !r.steps[len(r.steps)-1].ok() }) {
 			why = "not sent: the take failed"
 		} else {
-			o := a.protectManyIn(c, []protectDst{{Dst: p.dst, Router: p.router}}, true, nil, protOpts{group: &g, hop: true})[0]
+			// The upstream end of an Other route needs Rights, as its take did (tieRouteRights).
+			o := a.protectManyIn(c, []protectDst{{Dst: p.dst, Router: p.router}}, true, nil, protOpts{group: &g, hop: !isOneOff(p.tie)})[0]
 			if o.Err == nil {
 				p.entry = o.Entry
 				continue

@@ -531,8 +531,10 @@ paths:
         lines. Send `ties` with it: one tie line for each hop before the last, upstream first. Without
         `ties`, such a route gets 409 `tie_line_needed` with the ranked paths of each such route. A
         route with no usable path gets 409 `no_path` with each reason. Nothing is sent to a router
-        then. Rights cover the typed ends first (403 `outside_rights`); hops need no Rights. A
-        caller without the Use tie lines right (`tieLines` false) then gets 403 `tie_lines_off`.
+        then. Rights cover the typed ends first (403 `outside_rights`); hops through saved tie lines
+        need no Rights. A caller without the Use tie lines right (`tieLines` false) then gets 403
+        `tie_lines_off`. Two routes of one take that put different sources on the upstream
+        destination of one tie line get 409 `conflict`.
 
         A panel caller is its own API client, or a page that names it in `X-Sode-Panel`. For it, the
         tie line setting of the panel applies (`tieLines` on the panel). At Off, a route across
@@ -562,9 +564,9 @@ paths:
         plans the take again from what it read. Thus a tie line that changed during the wait
         cannot make Sode skip a hop.
 
-        A One-off tie line is an entry of `ties` with `from` (a destination) and `to` (a source on
-        the next router) in place of `id`. The caller needs no Rights on `from`; the Protect check
-        still covers it. Ends of a saved tie line are that tie line. Sode keeps a One-off tie line
+        An Other route is an entry of `ties` with `from` (a destination) and `to` (a source on
+        the next router) in place of `id`. A caller with a destination list needs `from` in it,
+        else 403 `outside_rights`. The Protect check covers it too. Ends of a saved tie line are that tie line. Sode keeps an Other route
         in memory while its downstream source is routed to a destination. Via, Undo and Redo then
         work as for a saved tie line. It is never in GET /tielines. The paths show what it feeds as
         unknown (`one_off`). A route with no ties can give `oneOffs`: its 409 body then has paths
@@ -598,19 +600,19 @@ paths:
                         items:
                           type: object
                           additionalProperties: false
-                          description: "A saved tie line by `id`, or a One-off tie line by `from` and `to`"
+                          description: "A saved tie line by `id`, or an Other route by `from` and `to`"
                           properties:
                             id: { type: string, description: "The tie line id from GET /tielines" }
-                            from: { allOf: [{ $ref: "#/components/schemas/RouteEnd" }], description: "A One-off tie line: its upstream destination, on the router where the chain is" }
-                            to: { allOf: [{ $ref: "#/components/schemas/RouteEnd" }], description: "A One-off tie line: its downstream source, on the next router" }
+                            from: { allOf: [{ $ref: "#/components/schemas/RouteEnd" }], description: "An Other route: its upstream destination, on the router where the chain is" }
+                            to: { allOf: [{ $ref: "#/components/schemas/RouteEnd" }], description: "An Other route: its downstream source, on the next router" }
                             expect:
                               nullable: true
                               allOf: [{ $ref: "#/components/schemas/RouteEnd" }]
-                              description: "What the caller saw on the tie line. A router reference is that source on every level of the upstream router. Null or omitted is nothing on every level. A list holds one router reference or null for each level, from level 1, for a mixed tie line. Sode compares every level: a difference on any level gets 409 `tie_line_changed`. A mixed tie line never matches one source. A tie line downstream of a mixed tie line is mixed too: send the `levels` of its `now`. On a One-off tie line, omitted means Sode does not compare it"
+                              description: "What the caller saw on the tie line. A router reference is that source on every level of the upstream router. Null or omitted is nothing on every level. A list holds one router reference or null for each level, from level 1, for a mixed tie line. Sode compares every level: a difference on any level gets 409 `tie_line_changed`. A mixed tie line never matches one source. A tie line downstream of a mixed tie line is mixed too: send the `levels` of its `now`. On an Other route, omitted means Sode does not compare it"
                             protect: { type: boolean, description: "Protect the upstream destination of the tie line after every hop of the take. It needs the `protect` scope and the Protect right (403 `scope` or `outside_rights` before anything goes to a router). The answer has it in `protects`" }
                       oneOffs:
                         type: array
-                        description: "Only for a route across routers with no ties. One-off tie lines for its plan: the 409 body has paths through them too"
+                        description: "Only for a route across routers with no ties. Other routes for its plan: the 409 body has paths through them too"
                         items:
                           type: object
                           required: [from, to]
@@ -762,7 +764,8 @@ paths:
         of a hop (`tie`). For the entry of a tie take's destination (`origin`), Redo opens the
         picker. Sode sends nothing. The answer is 409 `tie_line_needed` (or `no_path`) with the
         paths as they are now. Send the route again to POST /takes with `ties`. The `hops` of the
-        entry name the tie lines that it used last time.
+        entry name the tie lines that it used last time. A panel caller gets the tie line setting
+        of its panel, as for POST /takes: at Off, 403 `tie_lines_off`.
       parameters:
         - { $ref: "#/components/parameters/EntryId" }
         - { $ref: "#/components/parameters/IdempotencyKey" }
@@ -785,7 +788,8 @@ paths:
         destination (`origin`), Sode uses the same tie lines again. Each hop that did not fail must
         still carry the source; a hop that failed is not compared. Sode sends only the failed hops,
         the hops after them and the last hop. If a hop no longer holds, the answer is 409
-        `tie_line_changed` with the tie lines as they are now, and nothing is sent.
+        `tie_line_changed` with the tie lines as they are now, and nothing is sent. A panel caller
+        gets the tie line setting of its panel, as for POST /takes: at Off, 403 `tie_lines_off`.
       parameters:
         - { $ref: "#/components/parameters/EntryId" }
         - { $ref: "#/components/parameters/IdempotencyKey" }
@@ -807,7 +811,8 @@ paths:
         Sode sends the source that the tie line carried before the hop, on each level that the hop
         changed. It locks the tie line and reads it first. The tie line must still carry what the
         take set on each such level. Else nothing is sent, and the route fails with "not sent: TIE 3
-        now carries ...". A hop needs no Rights. 409 `conflict` for an entry that is not a hop, 422
+        now carries ...". The hop's own ends need no Rights. The caller needs the Use tie lines right
+        and Rights on the typed ends of the route that the hop served, else 403 `outside_rights`. 409 `conflict` for an entry that is not a hop, 422
         `nothing_to_do` when the hop changed no level that had a source before it.
       parameters:
         - { $ref: "#/components/parameters/EntryId" }
@@ -3205,9 +3210,9 @@ components:
       type: object
       required: [id, name]
       properties:
-        id: { type: string, description: "The tie line id from GET /tielines, or the id of a One-off tie line" }
-        name: { type: string, description: "The Tie line name. A One-off tie line has \"One-off\" and its upstream destination" }
-        oneOff: { type: boolean, description: "A One-off tie line, which Sode keeps only while it is in use" }
+        id: { type: string, description: "The tie line id from GET /tielines, or the id of an Other route" }
+        name: { type: string, description: "The Tie line name. An Other route has \"Other route\" and its upstream destination" }
+        oneOff: { type: boolean, description: "An Other route, which Sode keeps only while it is in use" }
     TieChain:
       type: object
       description: |
@@ -3303,7 +3308,7 @@ components:
               by: { type: string, description: "protected: who holds the Protect" }
         oneOffs:
           type: array
-          description: "The One-off tie lines that the request states for this route, with the id that its paths use"
+          description: "The Other routes that the request states for this route, with the id that its paths use"
           items:
             type: object
             required: [id, name, from, to]
@@ -3539,7 +3544,7 @@ components:
         late: { type: boolean, description: "The router confirmed the hop after the take gave up. Sode did not send the hops after it. `result` follows the hop's entry" }
         oneOff:
           type: object
-          description: "The tie line is a One-off tie line: the two stated ends, with their names then, and who stated them"
+          description: "The tie line is an Other route: the two stated ends, with their names then, and who stated them"
           properties:
             from: { type: object, nullable: true, properties: { router: { type: string }, n: { type: integer }, name: { type: string } } }
             to: { type: object, nullable: true, properties: { router: { type: string }, n: { type: integer }, name: { type: string } } }

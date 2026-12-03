@@ -21,7 +21,16 @@ Every stored source and destination is a router reference `{router, n, name}`: t
 
 ## Kept names
 
-None. v2 removed the v1 settings secret and its names (its config key, its WebSocket messages and its `why` value) with Roles (ADR 0010).
+v2 removed the v1 settings secret and its names (its config key, its WebSocket messages and its `why` value) with Roles (ADR 0010).
+
+The glossary term Other route replaced an older term (owner decision, 2026-12-02). These sent names keep the old word for the v2 API:
+
+| Kept name | Where |
+| --- | --- |
+| `oneOff`, `oneOffs` | `POST /takes` routes, 409 tie bodies, `GET /tielines` tie line references, History hops (`oneOff`), and the `oneOffs` list of a route on the WebSocket |
+| `one_off` | the `why` of an Unknown part of a path |
+| `oneOffTieLines` | WebSocket request type, and the command kind that the Communication Log stores |
+| `oneoff-` | the prefix of the id of an Other route |
 
 These names refer to the router's own salvo, so they are correct and not part of this audit: `fireMode` (`native`), `salvoGroup`, `SODE_SALVO_GROUP`, `SIM_NO_SALVO` and `SIM_SALVO_ANNOUNCE`. The `kind` values `salvoStage`, `salvoStageExt` and `salvoGo` are also the router's.
 

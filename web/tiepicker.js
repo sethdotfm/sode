@@ -20,8 +20,8 @@
 // No path: the picker opens with each reason by name (The Tie line picker, rule 10), and Review stays off. A route that
 // comes back on the live update makes the choices show.
 //
-// One-off tie line: a person types a destination on the router of the source and a source on the router of the
-// destination. The plan then has a path through that One-off tie line, and the picker chooses it. Its form stays out
+// Other route: a person types a destination on the router of the source and a source on the router of the
+// destination. The plan then has a path through that Other route, and the picker chooses it. Its form stays out
 // of the painted plan, so a live update keeps what the person typed.
 
 import { el, on, icon, request, srcItem, dstItem, labelNode, routerData, tallyText } from './core.js';
@@ -58,13 +58,13 @@ import {
   usedLast,
   choiceLook,
 } from './tiepickrules.js';
-import { withOneOffs, oneOffEnds, addOneOff, chooseOneOff, storedText, chainWords, feedingHop, destsWord } from './tiepickrules.js';
+import { withOtherRoutes, otherRouteEnds, addOtherRoute, chooseOtherRoute, storedText, chainWords, feedingHop, destsWord } from './tiepickrules.js';
 import { mayProtect } from './protects.js';
 import { reasonText } from './tietakerules.js';
 
 let ui = null; // { root, dialog, head, body, top, map, sum, one, clear, split, take, trap, pKey, dKey }
 // { st, o, oneOffs, plans, hits, lock, unlocked, timer, wait, asking, again }. o: the options of pickRoute. oneOffs:
-// the One-off tie lines that the person stated ({from, to}). plans: the routes of the last 409 body. hits: the
+// the Other routes that the person stated ({from, to}). plans: the routes of the last 409 body. hits: the
 // members whose path the live update found changed. wait: the timer of the next plan; asking: a plan is on its way;
 // again: a change came while it was.
 let cur = null;
@@ -98,7 +98,7 @@ function build() {
   const top = el('div', 'sode-tiepick__top');
   const map = tieMap();
   const sum = el('div', 'sode-tiepick__sum');
-  const one = oneOffForm();
+  const one = otherRouteForm();
   const body = el('div', 'pb-modal__body sode-tiepick__body', top, map.node, sum, one.node);
   const clear = el('button', 'pb-btn pb-btn--outline');
   clear.type = 'button';
@@ -143,12 +143,12 @@ function build() {
   ui = { root, dialog, head, body, top, map, sum, one, clear, split, take, trap, pKey, dKey };
 }
 
-// oneOffForm: the One-off tie line button and its form. The labels name the routers when the picker opens.
-function oneOffForm() {
+// otherRouteForm: the Other route button and its form. The labels name the routers when the picker opens.
+function otherRouteForm() {
   const toggle = el('button', 'pb-btn pb-btn--outline pb-btn--sm');
   toggle.type = 'button';
   toggle.id = 'tiepick-oneoff';
-  toggle.textContent = 'One-off tie line';
+  toggle.textContent = 'Other route';
   toggle.dataset.pbTip = 'Use a cable that is not a tie line in Sode, for this take only';
   const field = (id) => {
     const label = el('label');
@@ -178,12 +178,12 @@ function oneOffForm() {
   form.hidden = true;
   toggle.setAttribute('aria-expanded', 'false');
   toggle.setAttribute('aria-controls', form.id);
-  toggle.addEventListener('click', () => showOneOff(form.hidden));
-  use.addEventListener('click', () => useOneOff());
+  toggle.addEventListener('click', () => showOtherRoute(form.hidden));
+  use.addEventListener('click', () => useOtherRoute());
   return { node: el('div', 'sode-tiepick__oneoff', toggle, form), toggle, form, from, to, why };
 }
 
-function showOneOff(show) {
+function showOtherRoute(show) {
   const { one } = ui;
   one.form.hidden = !show;
   one.toggle.setAttribute('aria-expanded', String(show));
@@ -191,8 +191,8 @@ function showOneOff(show) {
   else ui.dialog.focus({ preventScroll: true });
 }
 
-// resetOneOff clears the form for the route of a new picker.
-function resetOneOff(route) {
+// resetOtherRoute clears the form for the route of a new picker.
+function resetOtherRoute(route) {
   const { one } = ui;
   one.from.label.textContent = `Destination on Router ${prefix(route.src.router)}`;
   one.to.label.textContent = `Source on Router ${prefix(route.dst.router)}`;
@@ -203,30 +203,30 @@ function resetOneOff(route) {
   one.toggle.setAttribute('aria-expanded', 'false');
 }
 
-// useOneOff asks for the plan with the typed One-off tie line and chooses the path through it.
-async function useOneOff() {
+// useOtherRoute asks for the plan with the typed Other route and chooses the path through it.
+async function useOtherRoute() {
   const c = cur;
   if (!c) return;
   const { one } = ui;
-  const r = oneOffEnds(c.st.route, one.from.input.value, one.to.input.value, (uid) => routerData(uid).off);
+  const r = otherRouteEnds(c.st.route, one.from.input.value, one.to.input.value, (uid) => routerData(uid).off);
   if (r.why) {
     one.why.textContent = `${r.why}.`;
     return;
   }
   one.why.textContent = 'Asking the server…';
-  const list = addOneOff(c.oneOffs, r.ends);
-  const { route, m } = await askPlan(withOneOffs(c.o.routes(), list), c.o.at);
+  const list = addOtherRoute(c.oneOffs, r.ends);
+  const { route, m } = await askPlan(withOtherRoutes(c.o.routes(), list), c.o.at);
   if (cur !== c) return;
   if (!route) {
-    one.why.textContent = m.body?.error?.message || m.err || 'The server refused the One-off tie line.';
+    one.why.textContent = m.body?.error?.message || m.err || 'The server refused the Other route.';
     return;
   }
   c.oneOffs = list;
-  c.st = chooseOneOff(refresh(c.st, route).st, r.ends);
+  c.st = chooseOtherRoute(refresh(c.st, route).st, r.ends);
   one.why.textContent = '';
   startLock();
   paint({ user: true });
-  showOneOff(false);
+  showOtherRoute(false);
 }
 
 // pKey: the hint of P, which shows only with the Protect right. dKey: the hint of D, which shows only on a question
@@ -241,12 +241,12 @@ const mayShield = () => mayProtect() && !cur?.o.use;
 
 function onKey(e) {
   if (!cur) return;
-  // In the One-off tie line form, the keys type. Enter uses the cable.
+  // In the Other route form, the keys type. Enter uses the cable.
   if (e.target.closest?.('.sode-tiepick__oneoff-form')) {
     if (chord(e) === 'enter') {
       e.preventDefault();
       e.stopPropagation();
-      useOneOff();
+      useOtherRoute();
     }
     return;
   }
@@ -275,11 +275,11 @@ function onKey(e) {
 //   review: the take ends on the tie confirm page, which asks about Reserved tie lines, so the picker does not.
 //   onPick(st, oneOffs): the person chose a path. clear(): Clear this route, or null for none; clearText its word.
 //   split(): give each destination its own question, or null. onClose(): a cancel.
-//   oneOffs: the One-off tie lines that the person stated before ({from, to}), or none.
+//   oneOffs: the Other routes that the person stated before ({from, to}), or none.
 //   use: the word of the button that chooses the path, in place of Review or Next. The preset editor uses it: the
-//   picker then only chooses saved tie lines, so it has no One-off tie line form and no Protect.
+//   picker then only chooses saved tie lines, so it has no Other route form and no Protect.
 export async function pickRoute(o) {
-  const { route, all, m } = o.first?.route ? o.first : await askPlan(withOneOffs(o.routes(), o.oneOffs), o.at);
+  const { route, all, m } = o.first?.route ? o.first : await askPlan(withOtherRoutes(o.routes(), o.oneOffs), o.at);
   if (route) return open(o, o.state(route), all);
   showResult('error', 'Not sent', m.body?.error?.message || m.err || 'The server refused the route.');
   o.onClose?.();
@@ -309,7 +309,7 @@ function replan() {
       return;
     }
     c.asking = true;
-    const { route, all } = await askPlan(withOneOffs(c.o.routes(), c.oneOffs), c.o.at);
+    const { route, all } = await askPlan(withOtherRoutes(c.o.routes(), c.oneOffs), c.o.at);
     c.asking = false;
     if (cur !== c) return;
     if (route) {
@@ -353,7 +353,7 @@ function open(o, st, plans) {
   if (!ui) build();
   stop();
   cur = { st, o, oneOffs: o.oneOffs || [], plans, hits: [], unlocked: false, timer: countUp(tick) };
-  resetOneOff(st.route);
+  resetOtherRoute(st.route);
   ui.clear.hidden = !o.clear;
   ui.clear.textContent = o.clearText || 'Clear this route';
   ui.split.hidden = !o.split;
@@ -670,7 +670,7 @@ export function hitsOf(p, src, mark = () => false) {
   if (p.others) rows.push(el('li', 'sode-tiepick__hit', `${p.others} more that you cannot see`));
   for (const u of p.unknown || []) {
     const what =
-      u.why === 'one_off' ? 'unknown downstream of a One-off tie line' : `unknown (Router ${prefix(u.router)} ${u.why === 'down' ? 'down' : 'not read'})`;
+      u.why === 'one_off' ? 'unknown downstream of an Other route' : `unknown (Router ${prefix(u.router)} ${u.why === 'down' ? 'down' : 'not read'})`;
     rows.push(el('li', 'sode-tiepick__hit', what));
   }
   if (p.loop) rows.push(el('li', 'sode-tiepick__hit', '∞ the chain comes back to a tie line'));

@@ -15,7 +15,7 @@ import { noteLast } from './plans.js';
 import { noteSent, noteOwn } from './stepback.js';
 import { pickRoute } from './tiepicker.js';
 import { reviewTake } from './tieconfirm.js';
-import { pickState, reopenState, storedState, lastState, takeRoute, chosen, fitQuestion, withOneOffs, pathKey } from './tiepickrules.js';
+import { pickState, reopenState, storedState, lastState, takeRoute, chosen, fitQuestion, withOtherRoutes, pathKey } from './tiepickrules.js';
 import {
   openAt,
   nextQuestion,
@@ -52,7 +52,7 @@ function routesOf(plan) {
 // tieTake runs the questions and the confirm of plan (planBlocked gave tie). prot: the Protects of its plain routes.
 // opts: onSent(plan) after the server ran the take, onClose() after a cancel, confirm(plan, prot) opens the
 // churning-letter confirm (its plan sends with send).
-// f.protect: the tie lines that the person wants Protected. f.oneOffs: the One-off tie lines that the person stated.
+// f.protect: the tie lines that the person wants Protected. f.oneOffs: the Other routes that the person stated.
 // f.split: the questions opened per destination. f.prev: the tie lines of each route before a reopen or a Back.
 // f.undo: the take as it was before the last question was answered, for Back on the tie confirm page.
 export function tieTake(plan, prot, opts) {
@@ -64,7 +64,7 @@ export function tieTake(plan, prot, opts) {
 // route i. When the server gave no plan, it gives { m } with the answer.
 async function askPlans(f) {
   const req = planRequest(f.routes, f.picks);
-  const m = await request('tiePlanResult', { t: 'tiePlan', routes: withOneOffs(req.routes, f.oneOffs) });
+  const m = await request('tiePlanResult', { t: 'tiePlan', routes: withOtherRoutes(req.routes, f.oneOffs) });
   const code = m.body?.error?.code;
   if (m.status !== 409 || (code !== 'tie_line_needed' && code !== 'no_path')) return { m };
   const plans = [];
@@ -102,7 +102,7 @@ function pickOf(f, st) {
   const names = hops.map((h) => h.tie.name || h.tie.id);
   const take = takeRoute(st);
   const prot = take.ties.flatMap((t, i) => (t.protect ? [names[i]] : []));
-  // ids name the chosen path (pathKey): a One-off tie line goes to the server as its ends, not its id.
+  // ids name the chosen path (pathKey): an Other route goes to the server as its ends, not its id.
   // route and path: what the tie confirm page shows.
   return { take, names, prot, ids: hops.map((h) => h.tie.id), seq: ++f.seq, route: st.route, path: chosen(st) };
 }
@@ -174,7 +174,7 @@ async function answerQuestion(f, q, st, oneOffs) {
 }
 
 // keepUndo notes the take before question q is answered. ids, protect and oneOffs are what the person chose on q: its
-// tie lines (null for a clear), its Protects and its One-off tie lines. Back on the tie confirm page puts the picks back
+// tie lines (null for a clear), its Protects and its Other routes. Back on the tie confirm page puts the picks back
 // and asks q again with those choices.
 function keepUndo(f, q, ids, protect = f.protect, oneOffs = f.oneOffs) {
   f.undo = { picks: [...f.picks], split: [...f.split], oneOffs, protect, at: q.at, ids };
