@@ -30,6 +30,9 @@ func pageParams(r *http.Request, def, limit int) (before int64, n int, err error
 		if before, err = strconv.ParseInt(s, 10, 64); err != nil {
 			return 0, 0, err
 		}
+		if before < 0 {
+			before = -1 // any negative means the newest page
+		}
 	}
 	if s := q.Get("n"); s != "" {
 		if n, err = strconv.Atoi(s); err != nil || n < 1 {
@@ -47,8 +50,8 @@ func (a *App) apiHistory(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 		apiFail(w, http.StatusBadRequest, "bad_request", badPage)
 		return
 	}
-	if before > math.MaxInt32 {
-		before = -1 // past any History index; keeps int(before) safe on 32-bit builds
+	if before < 0 || before > math.MaxInt32 {
+		before = -1 // past any History index; a bound on both sides keeps int(before) safe on 32-bit builds
 	}
 	page, err := a.hist.Page(int(before), n)
 	if err != nil {
