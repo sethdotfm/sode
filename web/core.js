@@ -33,8 +33,8 @@ export function labelText(node) {
 // props is a class string or an object; a key the element has as a property is set as one, any other as an attribute.
 // Kids are appended, so text stays text. elrules.js refuses a bad tag and HTML, handler and javascript: keys.
 export function el(tag, props, ...kids) {
-  const bad = tagRefusal(tag);
-  if (bad) throw new TypeError(bad);
+  // The pattern sits here, not only in elrules.js, so CodeQL sees the guard in front of createElement.
+  if (typeof tag !== 'string' || !/^[a-z][a-z0-9-]*$/.test(tag)) throw new TypeError(tagRefusal(tag));
   const e = document.createElement(tag);
   if (typeof props === 'string') e.className = props;
   else if (props)
