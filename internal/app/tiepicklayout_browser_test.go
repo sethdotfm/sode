@@ -13,12 +13,17 @@ const (
 )
 
 // tiePickerPage opens Home at 1920x1080 with two tie lines from router A to router B, and presses Take for
-// A.11 to B.4 on level 1. The picker opens.
-func tiePickerPage(t *testing.T) *tab {
+// A.11 to B.4 on level 1. The picker opens. protect: Ana signs in with the Protect right first.
+func tiePickerPage(t *testing.T, protect bool) *tab {
 	b := startBrowser(t)
 	simA := startSim(t)
 	simB := startSim(t, simNames(t, "src 11 From A", "src 12 Also From A", "dst 3 Stage Mon"))
-	a := simRoutersApp(t, []string{simA, simB})
+	a := simRoutersApp(t, []string{simA, simB}, func(c *config.Config) {
+		if protect {
+			c.Users[0].Role = config.RoleAdministrator
+			c.Routers[0].ProtectDevice = 126 // router A only
+		}
+	})
 	srv := seamServer(t, a)
 	ana := userKey(t, a, "Ana")
 	uids := routerUIDs(a)
@@ -34,6 +39,12 @@ func tiePickerPage(t *testing.T) *tab {
 	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 1920, "height": 1080, "deviceScaleFactor": 1, "mobile": false})
 	b.open(srv.URL + "/")
 	b.waitFor("Source box", `!!document.getElementById('src')`)
+	if protect {
+		b.eval(`document.getElementById('settings-open').click(); true`)
+		signInSettings(b)
+		b.eval(`document.getElementById('settings-exit').click(); true`)
+		b.waitFor("main page", `document.documentElement.dataset.view !== 'settings'`)
+	}
 	pick := func(id, text, want string) {
 		b.waitFor(id+" match for "+text, `(() => { const t = document.getElementById('`+id+`'); t.focus(); t.value = '`+text+`'; t.dispatchEvent(new Event('input', {bubbles: true}));
 			return (document.getElementById('`+id+`-opt-0')?.textContent || '').replace(/\s/g, '') === '`+strings.ReplaceAll(want, " ", "")+`'; })()`)
@@ -49,9 +60,10 @@ func tiePickerPage(t *testing.T) *tab {
 }
 
 // The chosen row sits in the middle of its list, level with the source, and the cable runs through it. Best is a
-// filled badge that every row keeps room for. The ends are the standard chips.
+// filled badge that every row keeps room for. Only the chosen row of the step with the keys has the ring. The ends are
+// the standard chips.
 func TestChromeTiePickerLayout(t *testing.T) {
-	b := tiePickerPage(t)
+	b := tiePickerPage(t, false)
 	// The list glides only when the selection moves; on open it is in place.
 	b.waitFor("the chosen row is in the middle of its list and level with the source", `(() => {
 		const mid = (n) => { const r = n.getBoundingClientRect(); return r.top + r.height / 2; };
@@ -62,8 +74,8 @@ func TestChromeTiePickerLayout(t *testing.T) {
 	b.waitFor("the cable has a wire into the step and one out of it", `[...document.querySelectorAll('.sode-tiepick__cable')].filter((p) => (p.getAttribute('d') || '').startsWith('M')).length === 2`)
 	b.shot("picker")
 
-	if got := b.eval(`getComputedStyle(document.querySelector('.sode-tiepick__choice--best')).outlineStyle`); got != "none" {
-		t.Errorf("the Best choice has a %v outline, want the badge only", got)
+	if got := b.eval(`[...document.querySelectorAll('.sode-tiepick__choice')].map((r) => r.getAttribute('aria-selected') + ':' + getComputedStyle(r).outlineStyle).sort().join(' ')`); got != "false:none true:solid" {
+		t.Errorf("the rings are %v, want the ring on the chosen row only", got)
 	}
 	if got := b.eval(`(() => { const s = getComputedStyle(document.querySelector('.sode-tiepick__choice--best .sode-tiepick__best')); return s.backgroundColor !== 'rgba(0, 0, 0, 0)' && s.visibility === 'visible'; })()`); got != true {
 		t.Error("the Best badge is not filled and shown")
@@ -83,15 +95,19 @@ func TestChromeTiePickerLayout(t *testing.T) {
 }
 
 // Review opens the tie confirm page at the size of the picker. Enter does nothing there, Esc goes back with the choice
-// kept, and the churning letter sends.
+// and its Protect kept, and the churning letter sends.
 func TestChromeTiePickerConfirmBack(t *testing.T) {
-	b := tiePickerPage(t)
+	b := tiePickerPage(t, true)
+	shield := `document.querySelector('.sode-tiepick__shield[data-tie="` + layoutTie2 + `"]')`
 	size := `(() => { const r = document.querySelector('#tiepick:not([hidden]) > .pb-modal, #tieconfirm:not([hidden]) > .pb-modal').getBoundingClientRect(); return Math.round(r.width) + 'x' + Math.round(r.height); })()`
 	b.eval(`document.querySelector('.sode-tiepick__choice[data-tie="` + layoutTie2 + `"] .sode-tiepick__wire').click(); true`)
 	b.waitFor("TIE 2 is chosen and Review unlocks", `document.querySelector('.sode-tiepick__choice[data-tie="`+layoutTie2+`"]').getAttribute('aria-selected') === 'true' && !document.getElementById('tiepick-take').disabled`)
+	b.eval(`document.getElementById('tiepick-dialog').dispatchEvent(new KeyboardEvent('keydown', {key: 'p', code: 'KeyP', bubbles: true, cancelable: true})); true`)
+	b.waitFor("P asks for the Protect of TIE 2", shield+`?.getAttribute('aria-pressed') === 'true' && !document.getElementById('tiepick-take').disabled`)
 	pickSize := b.eval(size)
 	b.eval(`document.getElementById('tiepick-take').click(); true`)
-	b.waitFor("the tie confirm page names TIE 2", `document.getElementById('tieconfirm')?.hidden === false && document.getElementById('tiepick').hidden && document.getElementById('tieconfirm').textContent.includes('TIE 2')`)
+	b.waitFor("the tie confirm page names TIE 2", `document.getElementById('tieconfirm')?.hidden === false && document.getElementById('tiepick').hidden && document.getElementById('tieconfirm').textContent.includes('TIE 2')
+		&& document.getElementById('tieconfirm').textContent.includes('Protect after the take')`)
 	if got := b.eval(size); got != pickSize {
 		t.Errorf("the tie confirm page is %v, want the size of the picker, %v", got, pickSize)
 	}
@@ -100,14 +116,14 @@ func TestChromeTiePickerConfirmBack(t *testing.T) {
 	b.waitFor("Enter does nothing", `document.getElementById('tieconfirm').hidden === false && !document.getElementById('result').textContent.includes('Success')`)
 	b.shot("confirm")
 	b.eval(`document.getElementById('tieconfirm-dialog').dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true})); true`)
-	b.waitFor("Esc goes back to the picker with TIE 2 kept", `document.getElementById('tieconfirm').hidden && document.getElementById('tiepick').hidden === false
-		&& document.querySelector('.sode-tiepick__choice[data-tie="`+layoutTie2+`"]')?.getAttribute('aria-selected') === 'true'`)
+	b.waitFor("Esc goes back to the picker with TIE 2 and its Protect kept", `document.getElementById('tieconfirm').hidden && document.getElementById('tiepick').hidden === false
+		&& document.querySelector('.sode-tiepick__choice[data-tie="`+layoutTie2+`"]')?.getAttribute('aria-selected') === 'true' && `+shield+`?.getAttribute('aria-pressed') === 'true'`)
 	if got := b.eval(size); got != pickSize {
 		t.Errorf("the picker after Back is %v, want %v", got, pickSize)
 	}
 	b.waitFor("Review unlocks again", `!document.getElementById('tiepick-take').disabled`)
 	b.eval(`document.getElementById('tiepick-take').click(); true`)
 	b.tieConfirm()
-	b.waitFor("the result says Success via TIE 2", `(() => { const t = document.getElementById('result').textContent; return t.includes('Success') && t.includes('Via TIE 2'); })()`)
+	b.waitFor("the result says Success via TIE 2", `(() => { const t = document.getElementById('result').textContent; return t.includes('Success') && t.includes('Via TIE 2') && t.includes('then Protect TIE 2'); })()`)
 	b.check()
 }

@@ -149,7 +149,7 @@ function ask(f, q, req, plans, all) {
 // member whose choice reaches its destination gets its pick from a plan through the chosen tie lines. Thus its take
 // has what each of its hops carries and its own Affected destinations.
 async function answerQuestion(f, q, st, oneOffs) {
-  keepUndo(f, q, pathKey(chosen(st)).split(' '));
+  keepUndo(f, q, pathKey(chosen(st)).split(' '), st.protect || [], oneOffs || []);
   f.oneOffs = oneOffs || [];
   f.protect = st.protect || [];
   const need = [];
@@ -173,10 +173,11 @@ async function answerQuestion(f, q, st, oneOffs) {
   next(f);
 }
 
-// keepUndo notes the take before question q is answered, and ids, the tie lines that the person chose (null for a
-// clear). Back on the tie confirm page puts it back and asks q again on those tie lines.
-function keepUndo(f, q, ids) {
-  f.undo = { picks: [...f.picks], split: [...f.split], oneOffs: f.oneOffs, protect: f.protect, at: q.at, ids };
+// keepUndo notes the take before question q is answered. ids, protect and oneOffs are what the person chose on q: its
+// tie lines (null for a clear), its Protects and its One-off tie lines. Back on the tie confirm page puts the picks back
+// and asks q again with those choices.
+function keepUndo(f, q, ids, protect = f.protect, oneOffs = f.oneOffs) {
+  f.undo = { picks: [...f.picks], split: [...f.split], oneOffs, protect, at: q.at, ids };
 }
 
 // back opens the last question again, with what the person chose and the Protects they asked for.
