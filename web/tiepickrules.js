@@ -380,14 +380,18 @@ export const reservedHops = (st) => (chosen(st)?.hops || []).filter((h) => h.sen
 // has not confirmed this path yet. reserveOk holds the key of the path that the person confirmed.
 export const reserveAsk = (st) => reservedHops(st).length > 0 && st.reserveOk !== pathKey(chosen(st));
 
+// asksReserve: the picker asks about a Reserved tie line before it chooses (reserveAsk). review: the take ends on the
+// tie confirm page (tieconfirm.js), which names each Reserved tie line, so the picker does not ask.
+export const asksReserve = (st, review) => !review && reserveAsk(st);
+
 // confirmReserve notes that the person confirmed the Reserved tie lines of the chosen path.
 export const confirmReserve = (st) => ({ ...st, reserveOk: pathKey(chosen(st)) });
 
-// reserveText is the question of the extra confirm.
-export function reserveText(st) {
+// reserveText is the question of the extra confirm. word: the word of the button that the person presses again.
+export function reserveText(st, word = 'Next') {
   const hs = reservedHops(st);
   const each = hs.map((h) => `${h.tie?.name || h.tie?.id} is Reserved by panel ${h.reserve}`).join('. ');
-  return `${each}. The panel can change it at any time. Press Take again to use ${hs.length === 1 ? 'it' : 'them'}.`;
+  return `${each}. The panel can change it at any time. Press ${word} again to use ${hs.length === 1 ? 'it' : 'them'}.`;
 }
 
 const ref = (e) => ({ router: e.router, n: e.n });

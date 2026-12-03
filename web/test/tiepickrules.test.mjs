@@ -383,7 +383,7 @@ test('a tie line Reserved by a panel is not grey, and Take asks one more time', 
   assert.deepEqual(ties(on), ['t1'], 'J moves onto the Reserved tie line');
   assert.ok(ready(on));
   assert.ok(reserveAsk(on));
-  assert.equal(reserveText(on), 'T1 is Reserved by panel Lobby. The panel can change it at any time. Press Take again to use it.');
+  assert.equal(reserveText(on), 'T1 is Reserved by panel Lobby. The panel can change it at any time. Press Next again to use it.');
   const ok = confirmReserve(on);
   assert.ok(!reserveAsk(ok));
   // Another path asks again.

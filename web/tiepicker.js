@@ -2,11 +2,11 @@
 // take, one after the other (tieflow.js). A question is one hop that one or more routes share. The picker shows the
 // plan of the first route, and the destinations of every route of the question. The server gives the ranked paths (tiepage.go, the message
 // tiePlan): the page never computes paths. The keys and the selection are in tiepickrules.js. The picker only
-// chooses: tieflow.js sends the take.
+// chooses: tieflow.js opens the tie confirm page (tieconfirm.js), and that sends the take.
 //
-// Look: the source on the left, then one step for each tie line, then the destination. Each step lists its choices.
-// A choice has a wire: the chosen one is lit with --pb-tieline (docs/color-roles.md). A Protected or Reserved choice is
-// grey and says why. Under the steps are the Affected destinations of the chosen path.
+// Look: the source on the left, then one column for each step, then the destinations (tiepickmap.js). A cable in
+// --pb-tieline runs through the chosen tie line of each step (docs/color-roles.md). A Protected choice is grey and
+// says why. Under the map is the chosen path and its Affected destinations, in a box of one height.
 //
 // Live update: the server pushes each change that can change the plan (a tally, a Protect, a router status, the tie
 // lines). While the picker is open, each one makes the page ask for the plan again with tiePlan. A change on the chosen
@@ -17,7 +17,7 @@
 // of a step. The take then asks Sode to protect the upstream destination of that step's tie line after every hop
 // (tieprotect.go). Without the right, the shield and the key hint are hidden and P does nothing.
 //
-// No path: the picker opens with each reason by name (The Tie line picker, rule 10), and Take stays off. A route that
+// No path: the picker opens with each reason by name (The Tie line picker, rule 10), and Review stays off. A route that
 // comes back on the live update makes the choices show.
 //
 // One-off tie line: a person types a destination on the router of the source and a source on the router of the
@@ -31,6 +31,7 @@ import { lockout } from './lockout.js';
 import { fmtClock } from './device.js';
 import { showResult } from './banner.js';
 import { levelsPhrase } from './levelview.js';
+import { tieMap } from './tiepickmap.js';
 import {
   chosen,
   choices,
@@ -46,7 +47,7 @@ import {
   hitMarked,
   pathUsable,
   heldText,
-  reserveAsk,
+  asksReserve,
   confirmReserve,
   reservedHops,
   reserveText,
@@ -61,7 +62,7 @@ import { withOneOffs, oneOffEnds, addOneOff, chooseOneOff, storedText, chainWord
 import { mayProtect } from './protects.js';
 import { reasonText } from './tietakerules.js';
 
-let ui = null; // { root, dialog, head, body, plan, one, clear, split, take, trap, pKey, dKey }
+let ui = null; // { root, dialog, head, body, top, map, sum, one, clear, split, take, trap, pKey, dKey }
 // { st, o, oneOffs, plans, hits, lock, unlocked, timer, wait, asking, again }. o: the options of pickRoute. oneOffs:
 // the One-off tie lines that the person stated ({from, to}). plans: the routes of the last 409 body. hits: the
 // members whose path the live update found changed. wait: the timer of the next plan; asking: a plan is on its way;
@@ -71,21 +72,27 @@ let cur = null;
 // REPLAN_MS joins the changes of one burst (a take moves many crosspoints) into one plan.
 const REPLAN_MS = 150;
 
-const srcOf = (e) => srcItem(e.n, e.name || '', e.router);
-const dstOf = (e) => dstItem(e.n, e.name || '', e.router);
+export const srcOf = (e) => srcItem(e.n, e.name || '', e.router);
+export const dstOf = (e) => dstItem(e.n, e.name || '', e.router);
 const prefix = (uid) => routerData(uid).prefix;
 
 // chainText says what a tie line carries now (Via, docs/tielines-design.md).
-const chainText = (c) => chainWords(c, (o) => srcOf(o).label, prefix);
+export const chainText = (c) => chainWords(c, (o) => srcOf(o).label, prefix);
+
+// The standard chips of a source and a destination (base.css .sode__end), and the Via mark of a tie line.
+export const endChip = (it, kind) => el('span', `sode__end sode__end--${kind}`, labelNode(it));
+export const viaChip = (name) => el('span', 'sode-via', name);
 
 function build() {
   const title = el('span', 'pb-modal__title');
   title.id = 'tiepick-title';
   title.textContent = 'Tie line picker';
   const head = el('span', 'sode-tiepick__count');
-  const plan = el('div', 'sode-tiepick__plan');
+  const top = el('div', 'sode-tiepick__top');
+  const map = tieMap();
+  const sum = el('div', 'sode-tiepick__sum');
   const one = oneOffForm();
-  const body = el('div', 'pb-modal__body sode-tiepick__body', plan, one.node);
+  const body = el('div', 'pb-modal__body sode-tiepick__body', top, map.node, sum, one.node);
   const clear = el('button', 'pb-btn pb-btn--outline');
   clear.type = 'button';
   clear.id = 'tiepick-clear';
@@ -101,7 +108,7 @@ function build() {
   split.dataset.pbTip = `Give each destination of this hop its own choice (${keyLabel('d')})`;
   const pKey = el('span', null, ', ', el('kbd', null, keyLabel('p')), ' protect');
   const dKey = el('span', null, ', ', el('kbd', null, keyLabel('d')), ' per destination');
-  const take = el('button', 'pb-btn pb-btn--commit sode-tiepick__take');
+  const take = el('button', 'pb-btn sode-btn--primary sode-tiepick__take');
   take.type = 'button';
   take.id = 'tiepick-take';
   const dialog = el(
@@ -126,7 +133,7 @@ function build() {
   take.addEventListener('click', () => send());
   clear.addEventListener('click', () => clearRoute());
   split.addEventListener('click', () => splitHop());
-  ui = { root, dialog, head, body, plan, one, clear, split, take, trap, pKey, dKey };
+  ui = { root, dialog, head, body, top, map, sum, one, clear, split, take, trap, pKey, dKey };
 }
 
 // oneOffForm: the One-off tie line button and its form. The labels name the routers when the picker opens.
@@ -211,7 +218,7 @@ async function useOneOff() {
   c.st = chooseOneOff(refresh(c.st, route).st, r.ends);
   one.why.textContent = '';
   startLock();
-  paint();
+  paint({ user: true });
   showOneOff(false);
 }
 
@@ -245,7 +252,7 @@ function onKey(e) {
   if (act === 'cancel') return close();
   if (act === 'send') return send();
   cur.st = st;
-  paint();
+  paint({ user: true });
 }
 
 // pickRoute asks the server for the plan of one route and opens the picker on it. o:
@@ -257,12 +264,13 @@ function onKey(e) {
 //   state(route): the picker's state from the route of the 409 body (pickState or reopenState).
 //   head: the hop of the question and its destinations ("A → B, for B.1 B.2"), or a function of the state that gives
 //   it, or ''.
-//   final: Take sends the take; else it goes on to the next step of the take ("Next").
+//   final: the button opens the tie confirm page ("Review"); else it goes on to the next step of the take ("Next").
+//   review: the take ends on the tie confirm page, which asks about Reserved tie lines, so the picker does not.
 //   onPick(st, oneOffs): the person chose a path. clear(): Clear this route, or null for none; clearText its word.
 //   split(): give each destination its own question, or null. onClose(): a cancel.
 //   oneOffs: the One-off tie lines that the person stated before ({from, to}), or none.
-//   use: the word of the button that chooses the path, in place of Take or Next. The preset editor uses it: the picker
-//   then only chooses saved tie lines, so it has no One-off tie line form and no Protect.
+//   use: the word of the button that chooses the path, in place of Review or Next. The preset editor uses it: the
+//   picker then only chooses saved tie lines, so it has no One-off tie line form and no Protect.
 export async function pickRoute(o) {
   const { route, all, m } = o.first?.route ? o.first : await askPlan(withOneOffs(o.routes(), o.oneOffs), o.at);
   if (route) return open(o, o.state(route), all);
@@ -308,7 +316,7 @@ function replan() {
       c.hits = [...new Set([...c.hits, ...hit])];
       c.st = st;
       if (changed || hit.length) startLock();
-      paint();
+      paint({ quiet: true });
     }
     if (c.again) {
       c.again = false;
@@ -319,7 +327,7 @@ function replan() {
 
 for (const ev of ['tally', 'protectedRows', 'protectedOther', 'conn', 'tieLines']) on(ev, replan);
 
-// startLock starts the lockout of the open picker again: Take waits until it ends.
+// startLock starts the lockout of the open picker again: its button waits until it ends.
 function startLock() {
   const c = cur;
   c.lock?.cancel();
@@ -331,6 +339,9 @@ function startLock() {
   });
 }
 
+// review: the button of this picker opens the tie confirm page.
+const review = (o) => o.final && !o.use;
+
 function open(o, st, plans) {
   if (!ui) build();
   stop();
@@ -340,12 +351,14 @@ function open(o, st, plans) {
   ui.clear.textContent = o.clearText || 'Clear this route';
   ui.split.hidden = !o.split;
   ui.dKey.hidden = !o.split;
-  ui.take.textContent = `${o.use || (o.final ? 'Take' : 'Next')} (${keyLabel('enter')})`;
+  ui.take.textContent = `${o.use || (review(o) ? 'Review' : 'Next')} (${keyLabel('enter')})`;
   ui.one.node.hidden = !!o.use;
+  ui.map.reset();
   startLock();
-  paint();
+  // The map measures its rows, so the dialog shows before the first paint.
   ui.trap.show();
-  ui.dialog.focus();
+  paint();
+  ui.dialog.focus({ preventScroll: true });
 }
 
 // stop ends the lockout, the timer and a waiting plan of the open picker.
@@ -355,6 +368,7 @@ function stop() {
   cur.timer.stop();
   clearTimeout(cur.wait);
   cur.wait = 0;
+  ui.map.stop();
 }
 
 function close(sent = false) {
@@ -381,35 +395,37 @@ function tick() {
   }
 }
 
-function paint() {
+// paint shows the state. user: the person moved the selection, so the lists glide. quiet: a live update, so no wire
+// draws in again.
+function paint({ user = false, quiet = false } = {}) {
   const { st, o } = cur;
   const { route } = st;
   const p = chosen(st);
   const src = srcOf(route.src);
   const dst = dstOf(route.dst);
-  const steps = [];
   const shown = shownSteps(st);
-  for (let s = shown.from; s <= shown.to; s++) steps.push(stepNode(s, src));
+  const steps = [];
+  if (p) for (let s = shown.from; s <= shown.to; s++) steps.push(stepModel(s, src));
   ui.head.textContent = typeof o.head === 'function' ? o.head(st) : o.head || '';
   const dsts = o.members?.length ? o.members.map((x) => x.dst) : [dst];
   const to = dsts.flatMap((d, i) => (i ? [', ', labelNode(d)] : [labelNode(d)]));
-  ui.plan.replaceChildren(
-    el('div', 'sode-tiepick__route', 'Take ', labelNode(src), ' to ', ...to, `, ${levelsPhrase(route.levels, dst.router || '')}`),
+  ui.top.replaceChildren(
+    el('div', 'sode-tiepick__route', 'Route ', labelNode(src), ' to ', ...to, `, ${levelsPhrase(route.levels, dst.router || '')}`),
     ...reasonsNode(route),
-    el('div', 'sode-tiepick__map', endNode('Source', src, 'sode-tiepick__end--src'), ...steps, dstsNode(st)),
-    ...(p ? [affectedNode(p, src)] : []),
     ...reserveNode(st),
     ...storedNode(st),
     ...lastNode(st),
   );
+  ui.map.paint({ src: srcEnd(src), dst: dstsEnd(st), steps, focus: st.step, user, quiet });
+  ui.sum.replaceChildren(...sumNodes(st, p, src, dsts));
   ui.pKey.hidden = !mayShield();
   paintTake();
 }
 
-// reserveNode is the extra confirm of a Reserved tie line: it shows after the first Take, until the path changes.
+// reserveNode is the extra confirm of a Reserved tie line: it shows after the first press, until the path changes.
 function reserveNode(st) {
   if (!reservedHops(st).length || st.reserveOk !== pathKey(chosen(st))) return [];
-  const n = el('div', 'pb-alert pb-alert--warn sode-tiepick__reserve', reserveText(st));
+  const n = el('div', 'pb-alert pb-alert--warn sode-tiepick__reserve', reserveText(st, cur.o.use || 'Next'));
   n.setAttribute('role', 'alert');
   return [n];
 }
@@ -446,59 +462,73 @@ function reasonsNode(route) {
   ];
 }
 
-function endNode(word, it, cls, marked = false) {
-  const word2 = el('span', 'sode-tiepick__word', `${word} on Router ${prefix(it.router || '')}`);
-  return el('div', `sode-tiepick__end ${cls}`, word2, labelNode(it), ...(marked ? [changedMark()] : []));
-}
+const srcEnd = (src) => [el('span', 'sode-tiepick__word', `Source on Router ${prefix(src.router || '')}`), endChip(src, 'src')];
 
-// dstsNode shows the destinations of the question. The destination of the route that the picker shows is marked from
+// dstsEnd shows the destinations of the question. The destination of the route that the picker shows is marked from
 // its own path (st.marks.end), the others from memberChanges.
-function dstsNode(st) {
+function dstsEnd(st) {
   const { o } = cur;
-  if (!o.members?.length) return endNode('Destination', dstOf(st.route.dst), 'sode-tiepick__end--dst', st.marks?.end);
-  const routers = [...new Set(o.members.map((x) => prefix(x.dst.router || '')))];
-  const word = el('span', 'sode-tiepick__word', destsWord(o.members.length, routers));
-  const rows = o.members.map((x, i) => {
+  const members = o.members?.length ? o.members : [{ dst: dstOf(st.route.dst) }];
+  const routers = [...new Set(members.map((x) => prefix(x.dst.router || '')))];
+  const word = el('span', 'sode-tiepick__word', destsWord(members.length, routers));
+  const rows = members.map((x, i) => {
     const marked = i === 0 ? st.marks?.end : cur.hits.includes(x.at);
-    return el('div', 'sode-tiepick__dst', labelNode(x.dst), ...(marked ? [changedMark()] : []));
+    return el('div', 'sode-tiepick__dst', endChip(x.dst, 'dst'), ...(marked ? [changedMark()] : []));
   });
-  return el('div', 'sode-tiepick__end sode-tiepick__end--dst', word, ...rows);
+  return [word, ...rows];
 }
 
 // changedMark marks a row that the live update or a refused take found changed. Caution color, with text.
 const changedMark = (text = 'Changed') => el('span', 'pb-badge pb-badge--warn sode-tiepick__mark', text);
 
-function stepNode(s, src) {
+// stepModel gives the map one step: its head and its rows, each with a sig of all that it shows.
+function stepModel(s, src) {
   const { st } = cur;
   const p = chosen(st);
   const hop = p.hops[s];
   const next = p.hops[s + 1];
-  const list = el('div', 'sode-tiepick__choices');
-  list.setAttribute('role', 'listbox');
-  list.setAttribute('aria-label', `Tie lines from Router ${prefix(hop.router)} to Router ${prefix(next.router)}`);
+  const words = `Step ${s + 1}: Router ${prefix(hop.router)} to Router ${prefix(next.router)}`;
+  const shield = mayShield();
+  const pressed = protectOn(st, hop.tie.id) && protectable(hop);
   const cs = choices(st, s);
-  for (const c of cs) list.append(choiceNode(s, c, c.tie === hop.tie.id, src, cs));
-  const node = el(
-    'div',
-    'sode-tiepick__step',
-    el(
-      'div',
-      'sode-tiepick__stephead',
-      el('span', 'sode-tiepick__word', `Step ${s + 1}: Router ${prefix(hop.router)} to Router ${prefix(next.router)}`),
-      ...(mayShield() ? [shieldNode(s, hop)] : []),
-    ),
-    list,
-  );
-  node.classList.toggle('sode-tiepick__step--focus', s === st.step);
-  return node;
+  const rows = cs.map((c) => {
+    const on = c.tie === hop.tie.id;
+    const look = choiceLook(st, s, c, cs);
+    const h = c.hop;
+    const prot = on && protectOn(st, c.tie) && protectable(h);
+    const sig = JSON.stringify([
+      c.name,
+      look,
+      on,
+      c.held,
+      c.gone,
+      heldText(h, fmtClock),
+      chainText(h.now),
+      !!h.sends,
+      h.changed,
+      h.before,
+      prot,
+      usedLast(st, s, c.tie),
+      on && tieMarked(st, c.tie),
+    ]);
+    return { key: c.tie, sig, on, lit: on && !c.held && !c.gone, held: c.held, make: () => choiceNode(s, c, on, src, look, prot) };
+  });
+  return {
+    s,
+    label: `Tie lines from Router ${prefix(hop.router)} to Router ${prefix(next.router)}`,
+    head: {
+      sig: JSON.stringify([words, shield, hop.tie.id, pressed, protectable(hop)]),
+      make: () => [el('span', 'sode-tiepick__word', words), ...(shield ? [shieldNode(s, hop, pressed)] : [])],
+    },
+    rows,
+  };
 }
 
 // shieldNode is the Protect button of step s. It acts on the chosen tie line of the step. A tie line that has a
 // Protect already cannot get one, so its button is off.
-function shieldNode(s, hop) {
+function shieldNode(s, hop, pressed) {
   const id = hop.tie.id;
   const name = hop.tie.name || id;
-  const pressed = protectOn(cur.st, id) && protectable(hop);
   const b = el(
     'button',
     'pb-btn pb-btn--outline pb-btn--sm sode-tiepick__shield',
@@ -512,11 +542,11 @@ function shieldNode(s, hop) {
   b.dataset.pbTip = `Protect the upstream destination of ${name} after the take (${keyLabel('p')})`;
   b.classList.add('pb-tip--end');
   b.tabIndex = -1;
-  b.addEventListener('pointerdown', (e) => e.preventDefault());
+  b.addEventListener('pointerdown', (e) => e.pointerType === 'mouse' && e.preventDefault());
   b.addEventListener('click', () => {
     if (!cur) return;
     cur.st = toggleProtect({ ...cur.st, step: s }, s);
-    paint();
+    paint({ user: true });
     ui.dialog.focus({ preventScroll: true });
   });
   return b;
@@ -531,43 +561,53 @@ const LOOKS = {
   free: 'sode-tiepick__choice--free',
 };
 
-// lookNodes are the words of the state of a choice. "Has it" has a check, and "3 change" is a caution badge.
-// "Free" is text, and "Best" is a neutral badge.
-function lookNodes(look) {
-  const out = [];
-  if (look.state === 'has') out.push(el('span', 'sode-tiepick__has', icon('check'), look.text));
-  if (look.state === 'change') out.push(el('span', 'pb-badge pb-badge--warn sode-tiepick__changes', look.text));
-  if (look.state === 'free') out.push(el('span', 'sode-tiepick__free', look.text));
-  if (look.best) out.push(el('span', 'pb-badge sode-tiepick__best', 'Best'));
-  return out;
+// stateNode is the word of the state of a choice, with an icon. "Has it" has a check, "3 change" is a caution badge,
+// "Reserved" a caution badge, and a held choice says why it is grey.
+function stateNode(look, c) {
+  const h = c.hop;
+  if (look.state === 'has') return el('span', 'sode-tiepick__has', icon('circle-check'), look.text);
+  if (look.state === 'change') return el('span', 'pb-badge pb-badge--warn sode-tiepick__changes', icon('triangle-alert'), look.text);
+  if (look.state === 'free') return el('span', 'sode-tiepick__free', look.text);
+  if (c.gone) return el('span', 'sode-tiepick__off', 'Gone');
+  if (!c.held && h.reserve) return el('span', 'pb-badge pb-badge--warn sode-tiepick__reserved', icon('hand'), 'Reserved');
+  return el('span', 'sode-tiepick__off', icon('lock'), h.protect ? 'Protected' : 'No path');
 }
 
-function choiceNode(s, c, on, src, cs) {
+function choiceNode(s, c, on, src, look, prot) {
   const h = c.hop;
-  const look = choiceLook(cur.st, s, c, cs);
-  const will = h.sends ? `Will carry ${src.label}` : 'Carries the source now';
+  const will = h.sends ? `Will carry ${src.label}.` : 'Carries the source now.';
   const held = heldText(h, fmtClock);
   const changed = el('span', 'sode-tiepick__ago', changedText(h, Date.now(), fmtClock));
   if (h.changed) {
     changed.dataset.changed = h.changed;
     changed.dataset.before = h.before ? '1' : '0';
   }
-  // The wire has no words of its own, so its tip says what a lit wire means.
+  // The dot has no words of its own, so its tip says what a lit one means.
   const wire = el('span', 'sode-tiepick__wire');
   wire.dataset.pbTip = on ? 'Chosen tie line' : 'Choose this tie line';
+  // The Best badge always holds its room, so no row changes size when the best one moves.
+  const best = el('span', 'sode-tiepick__best', icon('star'), 'Best');
+  if (!look.best) {
+    best.dataset.off = '';
+    best.setAttribute('aria-hidden', 'true');
+  }
   const b = el(
     'button',
     'sode-tiepick__choice',
     wire,
-    el('span', 'sode-tiepick__tierow', el('span', 'sode-tiepick__tie', c.name), ...lookNodes(look)),
-    el('span', 'sode-tiepick__now', `Now ${chainText(h.now)}`),
-    el('span', 'sode-tiepick__will', will),
-    changed,
-    ...(held ? [el('span', 'sode-tiepick__held', held)] : []),
-    ...(on && protectOn(cur.st, c.tie) && protectable(h) ? [el('span', 'sode-tiepick__protect', icon('shield'), 'Protect after the take')] : []),
-    ...(c.gone ? [el('span', 'sode-tiepick__held', 'Not in the plan now')] : []),
-    ...(usedLast(cur.st, s, c.tie) ? [el('span', 'pb-badge sode-tiepick__last', 'Used last time')] : []),
-    ...(on && tieMarked(cur.st, c.tie) ? [changedMark()] : []),
+    el('span', 'sode-tiepick__id', el('span', 'sode-tiepick__tie', c.name), el('span', 'sode-tiepick__now', `Now ${chainText(h.now)}`)),
+    el('span', 'sode-tiepick__slot', best, stateNode(look, c)),
+    el(
+      'span',
+      'sode-tiepick__detail',
+      el('span', 'sode-tiepick__will', will),
+      ...(held ? [el('span', 'sode-tiepick__held', `${held}.`)] : []),
+      ...(c.gone ? [el('span', 'sode-tiepick__held', 'Not in the plan now.')] : []),
+      changed,
+      ...(prot ? [el('span', 'sode-tiepick__protect', icon('shield'), 'Protect after the take')] : []),
+      ...(usedLast(cur.st, s, c.tie) ? [el('span', 'pb-badge sode-tiepick__last', 'Used last time')] : []),
+      ...(on && tieMarked(cur.st, c.tie) ? [changedMark()] : []),
+    ),
   );
   b.type = 'button';
   b.dataset.tie = c.tie;
@@ -577,13 +617,14 @@ function choiceNode(s, c, on, src, cs) {
   b.classList.toggle('sode-tiepick__choice--held', c.held);
   b.classList.add(LOOKS[look.state]);
   b.classList.toggle('sode-tiepick__choice--best', look.best);
-  // The selection is the focus of the list: a press keeps the focus on the dialog, so the keys stay with the picker.
+  // The selection is the focus of the list: a mouse press keeps the focus on the dialog, so the keys stay with the
+  // picker. A touch keeps its default, so the list can scroll.
   b.tabIndex = -1;
-  b.addEventListener('pointerdown', (e) => e.preventDefault());
+  b.addEventListener('pointerdown', (e) => e.pointerType === 'mouse' && e.preventDefault());
   b.addEventListener('click', () => {
     if (!cur) return;
     cur.st = choose(cur.st, s, c.tie);
-    paint();
+    paint({ user: true });
     ui.dialog.focus({ preventScroll: true });
   });
   return b;
@@ -591,45 +632,62 @@ function choiceNode(s, c, on, src, cs) {
 
 // What an Affected destination shows now. When it takes the downstream end of a tie line on the chosen path, it shows
 // what that tie line carries. Else it shows the tally of its router.
-function nowShows(e, p) {
+export function nowShows(e, p) {
   const t = routerData(e.router).tally.get(e.n);
   const s = t ? [...t.values()][0] : null;
   const i = feedingHop(p, e.router, s);
   return i >= 0 ? chainText(p.hops[i].now) : tallyText(s, e.router);
 }
 
-function affectedNode(p, src) {
+// hitsOf gives the lines of the Affected destinations of path p, and their count.
+export function hitsOf(p, src, mark = () => false) {
   const rows = p.affected.map((e) =>
-    el(
-      'li',
-      'sode-tiepick__hit',
-      labelNode(dstOf(e)),
-      `: now shows ${nowShows(e, p)}, will show ${src.label}`,
-      ...(hitMarked(cur.st, e) ? [' ', changedMark('New')] : []),
-    ),
+    el('li', 'sode-tiepick__hit', labelNode(dstOf(e)), `: now shows ${nowShows(e, p)}, will show ${src.label}`, ...(mark(e) ? [' ', changedMark('New')] : [])),
   );
-  const extra = [];
-  if (p.others) extra.push(el('li', 'sode-tiepick__hit', `${p.others} more that you cannot see`));
+  if (p.others) rows.push(el('li', 'sode-tiepick__hit', `${p.others} more that you cannot see`));
   for (const u of p.unknown || []) {
     const what =
       u.why === 'one_off' ? 'unknown downstream of a One-off tie line' : `unknown (Router ${prefix(u.router)} ${u.why === 'down' ? 'down' : 'not read'})`;
-    extra.push(el('li', 'sode-tiepick__hit', what));
+    rows.push(el('li', 'sode-tiepick__hit', what));
   }
-  if (p.loop) extra.push(el('li', 'sode-tiepick__hit', '∞ the chain comes back to a tie line'));
-  const n = p.affected.length + (p.others || 0);
-  const head = el('span', 'sode-tiepick__word', n ? `Affected destinations: ${n}` : 'Affected destinations: none');
-  const mark = cur.st.marks?.affected ? [changedMark()] : [];
-  return el('div', 'sode-tiepick__affected', el('div', 'sode-tiepick__head', head, ...mark), el('ul', 'sode-tiepick__hits', ...rows, ...extra));
+  if (p.loop) rows.push(el('li', 'sode-tiepick__hit', '∞ the chain comes back to a tie line'));
+  return { rows, n: p.affected.length + (p.others || 0) };
 }
 
-// send: the person chose the path. tieflow.js sends the take. A Reserved tie line asks one more time first, and the
-// lockout starts again.
+// The list of Affected destinations keeps the room of the most that any path of the route gives (two to a line, up
+// to two lines), so the box does not change size when the person moves.
+const HIT_LINES = 2;
+const hitLines = (route) =>
+  Math.min(
+    Math.ceil(Math.max(0, ...route.paths.map((x) => x.affected.length + (x.others ? 1 : 0) + (x.unknown?.length || 0) + (x.loop ? 1 : 0))) / 2),
+    HIT_LINES,
+  );
+
+// sumNodes: the chosen path as chips, its state in words, and its Affected destinations.
+function sumNodes(st, p, src, dsts) {
+  const ties = p ? p.hops.slice(0, -1).map((h) => h.tie?.name || h.tie?.id) : [];
+  const arrow = () => icon('arrow-right');
+  const chips = [endChip(src, 'src'), ...ties.flatMap((t) => [arrow(), viaChip(t)]), arrow(), ...dsts.map((d) => endChip(d, 'dst'))];
+  const { rows, n } = p ? hitsOf(p, src, (e) => hitMarked(st, e)) : { rows: [], n: 0 };
+  let state;
+  if (!ready(st)) state = el('span', 'sode-tiepick__state sode-tiepick__state--off', icon('lock'), 'No usable path');
+  else if (rows.length) state = el('span', 'sode-tiepick__state sode-tiepick__state--warn', icon('triangle-alert'), `Affected destinations: ${n || 'unknown'}`);
+  else state = el('span', 'sode-tiepick__state', icon('circle-check'), 'Affected destinations: none');
+  const mark = st.marks?.affected ? [changedMark()] : [];
+  const list = el('ul', 'sode-tiepick__hits', ...rows);
+  list.style.setProperty('--sode-tiepick-hit-lines', hitLines(st.route));
+  list.hidden = !hitLines(st.route);
+  return [el('div', 'sode-tiepick__path', el('b', null, 'Path:'), ...chips, el('span', 'sode-tiepick__head', state, ...mark)), list];
+}
+
+// send: the person chose the path. A Reserved tie line asks one more time first, and the lockout starts again; on a
+// take that ends on the tie confirm page, that page asks in its place.
 function send() {
   if (!cur?.unlocked || !ready(cur.st)) return;
-  if (reserveAsk(cur.st)) {
+  if (asksReserve(cur.st, !!cur.o.review)) {
     cur.st = confirmReserve(cur.st);
     startLock();
-    return paint();
+    return paint({ quiet: true });
   }
   const { st, o, oneOffs } = cur;
   close(true);
