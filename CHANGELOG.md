@@ -6,6 +6,8 @@ Newest first. Each release also has notes on [GitHub](https://github.com/sethdot
 
 Sode v2 connects to several routers, joins them with tie lines and adds Roles, Grid panels, the Palette and one Settings Save. It reads no v1 files.
 
+The openGear bridge (issue #788) is not tested yet.
+
 **Upgrading from 1.x**
 
 - Sode v2 starts clean. It does not read or convert any v1 file.
@@ -16,6 +18,8 @@ Sode v2 connects to several routers, joins them with tie lines and adds Roles, G
 - Set up Sode again and sign in again on every browser. Make and pair each panel, panel API client and API key again. Browser defaults go back to their defaults.
 - The first time a browser opens a v2 page, Sode deletes the v1 `sode-*` keys that the browser kept. An open page reloads itself when the server changes to a different build.
 - Rename the changed environment variables in compose files and scripts before you start v2, since v2 does not read the old names. The list is under Breaking changes.
+- Optional: `SODE_SETUP_CODE` (or `sode -setup-code`) makes the setup wizard ask for a code before it starts. Without it, setup stays open to the first browser.
+- Optional: `SODE_ALLOWED_HOSTS` (or `sode -allowed-hosts`) makes Sode answer only these host names, which stops DNS rebinding. The health checks stay open.
 
 **Breaking changes**
 
@@ -43,6 +47,11 @@ Sode v2 connects to several routers, joins them with tie lines and adds Roles, G
 - Preset pins are gone: the Pinned checkbox and Pin or Unpin in the Presets popup. Sode does not move old pins to Bookmarks.
 - The Advanced Settings PIN is gone, with its PIN screen. Roles decide every change.
 - Lock after wrong PINs is gone. Wrong PINs never lock Sode until a restart.
+- API: a keyless POST must send `Content-Type: application/json`. Sode refuses a keyless call that another site could send.
+- API: a key for another user, a panel key, a setup link and an Export with PIN hashes ask for a PIN recheck. A client that makes them must send the PIN.
+- API: a take whose routes put two sources on the upstream destination of one tie line gets 409 `conflict`, and Sode sends nothing.
+- Config: Sode refuses a stored PIN hash with fewer than 100,000 or more than 5,000,000 rounds, and the config does not load.
+- History ids no longer start again at 0 after Clear History, so an old id cannot act on a new entry.
 
 **Several routers**
 
@@ -60,6 +69,13 @@ Sode v2 connects to several routers, joins them with tie lines and adds Roles, G
 - A change to the settings of one router cuts takes in flight only on that router. A new order reconnects no router.
 - A change of a Router prefix, or of the Default router, reloads every open page.
 - Server log lines about one router name it, for example `names: B Studio B: 200 sources, 120 destinations`.
+- A patch box reads a router before a name: "B.cam", "B cam" and "Truck cam" search that router first. The match list and the router button name that router.
+- Letters that start a Router prefix or Router title show that router as a hint row. Tab or a press puts its prefix in the box.
+- With three or more routers, the router button opens a list of the routers. Slide to a router and release, or press the button and then a router.
+- A removed router never passes its routes to the first router. Sode refuses a Redo, a preset, a take and a Protect of a removed router.
+- Last remembers its router, so a change of the router order does not move it.
+- History filters, quick search and the preset editor use the number offset and Level numbering of each router. The Grid popup shows the Protects of each router.
+- An API stream about one router closes when that router is removed. With two or more routers, a history or status stream has no `numberOffset` in its hello.
 
 **Tie lines**
 
@@ -76,7 +92,8 @@ Sode v2 connects to several routers, joins them with tie lines and adds Roles, G
 - The picker updates while it is open. If the chosen path changes, the lockout starts again and the changed row shows "Changed".
 - A take can mix routes on one router and routes across routers. Each route across routers gets Clear this route, and the confirm says "via TIE 1" for it.
 - A user with the Protect right can press P or the shield of a step. Sode then protects the upstream destination of that tie line after the take.
-- The picker offers a One-off tie line for this take only. Sode keeps it in memory while its source is routed, and an Administrator can press Save as tie line.
+- The picker offers an Other route for this take only. If your Rights list destinations, the destination that you state must be in the list.
+- Sode keeps an Other route in memory while its source is routed, and an Administrator can press Save as tie line. The API names `oneOff` and `oneOffs` stay.
 - Sode sends the hops upstream first and sends a shared Hop one time. If a Hop fails, the hops after it do not go.
 - Sode checks Protects on every Hop before it sends anything. A Protect or a Router lock on a Hop refuses that route.
 - Sode locks the tie lines of a take until it ends. If a tie line moved before the take reached the router, Sode sends nothing and says which tie line changed.
@@ -94,6 +111,10 @@ Sode v2 connects to several routers, joins them with tie lines and adds Roles, G
 - API: `GET /api/v1/tielines` lists tie lines with `changed` and `before`. A tally row carries its `via` chain and `origin`, and an External notes the destinations it also changes in `also`.
 - API: `POST /api/v1/history/{id}/putback` is new. A preset with tie lines answers 409 `tie_confirm_needed` until the caller sends `ties` with `expect`.
 - Settings > Routers > Tie lines has a Hop weight (`tieHopWeight`, default 1), the cost of each Hop in the ranking.
+- Put back now needs the Use tie lines right and Rights on the source and destination of the route.
+- A panel with tie lines Off cannot send a route across routers with Retry or Redo.
+- The Tie line picker counts more Affected destinations. It adds destinations fed by a second tie line from the same upstream destination, and other levels of the destination.
+- Import moves tie line ends by name, as for presets, and marks an end Broken when its name is not at its number.
 
 **Setup wizard**
 
@@ -379,6 +400,22 @@ Sode v2 connects to several routers, joins them with tie lines and adds Roles, G
 - A mistyped page path gets a Sode page with an Open Sode link. `/api/` paths keep the plain reply.
 - On a large router, panel pages and the main page use less CPU and memory.
 
+**Security**
+
+- `SODE_SETUP_CODE` and `SODE_ALLOWED_HOSTS` are new opt-in settings. See Upgrading from 1.x.
+- A key for another user, a panel key and a setup link ask for your PIN again. An Assign from a panel page and an Export with PIN hashes ask too.
+- A panel key needs the Rights of the panel client within your own. A user without a PIN makes no panel key.
+- An Administrator or Trusted user with no PIN waits for an Administrator to set it in Manage users.
+- Wrong PINs from one address no longer keep the user out at other addresses or in their own browser.
+- The log lock and the page lock also hold for downloads and exports over HTTP.
+- Keys that act as a user follow the main page lock, or the Panel pages lock on the panel pages. A user without a PIN cannot get a key past the main page lock.
+- A sign-in on a connection that says it is the Communication Log page gets no tab token past the main page lock.
+- A user without a PIN cannot set a first PIN from the Communication Log page under the main page lock. Their Inbox and profile follow the same lock.
+- An Assign sends the new panel key only to the first stream under that instance name. The address of that stream must be in the allowed networks of the target.
+- Sode caps open WebSocket connections at 256 for each address and 4096 in all. Sode paces History pages for each connection.
+- History, the Communication Log and the Settings saves log are readable by Sode's user only (0600).
+- Sode refuses a names message that is cut off, and router messages with numbers past 65535. A names message for another matrix does not change the names.
+
 **Fixes**
 
 - A session key does not answer while its session is under the Lock. A Guest with no key no longer sees user names in panel reads.
@@ -388,6 +425,14 @@ Sode v2 connects to several routers, joins them with tie lines and adds Roles, G
 - Show all buttons no longer show through the Palette and dialogs.
 - The Next chip no longer opens and closes over and over under a still pointer.
 - If a panel file fails to load, the panel keeps its API client and keys at startup.
+- Restore from a backup keeps presets, users and panels on a router whose names table is empty. The restore page lists each item that it did not restore.
+- Restore removes the Protect records of a router that it takes out.
+- An import gives a note for Rights levels that the target router does not have, and imports the other levels.
+- The Broken check reads a filter set number on a second router with the offset of that router. Default artwork on a second router stores the name of that router.
+- A removed router no longer adds to the uptime graph of the first router.
+- The v1 move copies a log that is on another volume. A move that stops goes on into the same `v1` directory at the next start.
+- Re-read router names waits for the answer of each router before it shows the result.
+- A take with an undo tag that does not restore its entry is no longer recorded as an Undo.
 
 ## Beta 1.8.3
 

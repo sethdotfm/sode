@@ -45,8 +45,8 @@ func (a *App) setupRestoreKey(c *client) (string, error) {
 	if !a.setupPending() {
 		return "", errSetUpDone
 	}
-	if !a.setupOwnsLocked(c) {
-		return "", errSetupElsewhere
+	if err := a.setupMayLocked(c); err != nil {
+		return "", err
 	}
 	if a.setup.key == "" {
 		a.setup.key = config.RandomHexID(16)
@@ -159,7 +159,7 @@ func (a *App) serveSetupRestore(w http.ResponseWriter, r *http.Request) {
 		names[r.UID] = routerNames{src: tableMap(t.Sources), dst: tableMap(t.Destinations)}
 	}
 	off := false
-	ireq := importReq{Mode: importReplace, Categories: b.Manifest.Categories, KeepAdmins: &off}
+	ireq := importReq{Mode: importReplace, Categories: b.Manifest.Categories, KeepAdmins: &off, restore: true}
 	p := planImport(live, names, a.importLive(), b, ireq, "", secureRequest(r, a.r().proxies))
 	for name, c := range p.plan.Categories {
 		if c.Refused != "" {
@@ -176,6 +176,13 @@ func (a *App) serveSetupRestore(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.setup = setupHold{}
+	var gone []string
+	for _, rc := range was.Routers {
+		if _, ok := a.r().cfg.RouterByUID(rc.UID); !ok {
+			gone = append(gone, rc.UID)
+		}
+	}
+	a.routersGoneStores(gone)
 	// Each router's table becomes its saved names table and its live names, as at start, until the router answers.
 	cfg := a.r().cfg
 	for _, rc := range cfg.Routers {

@@ -85,11 +85,10 @@ func (a *App) logSent(ctx context.Context) {
 	// Counted before the append so a failing disk does not lose the graph's data.
 	tx := func(ev swp08.TxEvent) {
 		e := a.describe(ev)
-		u, ok := a.unit(ev.Why.Router)
-		if !ok {
-			u = a.firstUnit()
+		// A removed router's late message counts on no graph.
+		if u, ok := a.unit(ev.Why.Router); ok {
+			u.up.Note(e)
 		}
-		u.up.Note(e)
 		write(e)
 	}
 	for {

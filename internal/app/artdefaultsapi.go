@@ -227,16 +227,17 @@ func (a *App) apiArtDefaultSet(w http.ResponseWriter, r *http.Request, cl *apiCt
 	}
 	if d.Kind != artKindPreset {
 		// The router's name now, so the editor can tell when the number later names another item.
-		first := a.firstUnit()
-		a.mu.Lock()
-		names := first.router.srcNames
-		if d.Kind == artKindDst {
-			names = first.router.dstNames
+		if u, ok := a.unit(d.Router); ok {
+			a.mu.Lock()
+			names := u.router.srcNames
+			if d.Kind == artKindDst {
+				names = u.router.dstNames
+			}
+			if n := names[*d.N]; n != "" {
+				d.Name = n
+			}
+			a.mu.Unlock()
 		}
-		if n := names[*d.N]; n != "" {
-			d.Name = n
-		}
-		a.mu.Unlock()
 	}
 	saved, err := a.artDefaults.set(d, img)
 	if err != nil {

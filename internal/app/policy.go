@@ -216,7 +216,7 @@ var policy = map[string]rule{
 		}(m.Name, m.ID)
 	}},
 	"keyListAll":   {crit: critNever, role: config.RoleAdministrator, op: "keyListAll", handle: func(a *App, c *client, m *inMsg) { a.serveKeyListAll(c, m) }},
-	"keyCreateFor": {crit: critNever, role: config.RoleAdministrator, op: "keyCreateFor", handle: func(a *App, c *client, m *inMsg) { a.serveKeyCreateFor(c, m) }},
+	"keyCreateFor": {crit: critAlways, role: config.RoleAdministrator, op: "keyCreateFor", handle: func(a *App, c *client, m *inMsg) { a.serveKeyCreateFor(c, m) }},
 	"keyRevokeAny": {crit: critNever, role: config.RoleAdministrator, op: "keyRevokeAny", handle: func(a *App, c *client, m *inMsg) { a.serveKeyRevokeAny(c, m) }},
 	"keyRevokeAll": {crit: critAlways, role: config.RoleAdministrator, op: "keyRevokeAll", handle: func(a *App, c *client, m *inMsg) { a.serveKeyRevokeAll(c, m) }},
 	// Send a copy (inboxsend.go): any signed-in user, with or without a PIN, checked in the handler.
@@ -239,7 +239,7 @@ var policy = map[string]rule{
 	"brokenCount": {crit: critNever, role: config.RoleStandard, handle: func(a *App, c *client, m *inMsg) { go a.serveBrokenCount(c, m) }},
 	// The Palette's Panels rows (palette.go): the reach of the browser's own sign-in, never a panel key.
 	"palettePanels": {crit: critNever, role: roleAnyone, handle: func(a *App, c *client, m *inMsg) { go a.servePalettePanels(c, m) }},
-	// Settings > Routers > Tie lines: the One-off tie lines that Sode keeps now (tieoneoff.go), Administrator only.
+	// Settings > Routers > Tie lines: the Other routes that Sode keeps now (tieoneoff.go), Administrator only.
 	"oneOffTieLines": {crit: critNever, role: config.RoleAdministrator, op: "oneOffTieLines",
 		handle: func(a *App, c *client, m *inMsg) { a.reply(c, a.oneOffList(m.ID)) }},
 	"usersList": {crit: critNever, role: config.RoleAdministrator, op: "usersList",

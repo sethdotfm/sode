@@ -198,6 +198,11 @@ func (a *App) apiPanelKeyMake(w http.ResponseWriter, r *http.Request, cl *apiCtx
 	if !ok {
 		return
 	}
+	c, _ := clientOfPanel(a.r().cfg, p)
+	if err := a.lastingKeyFail(cl, c); err != nil {
+		failWith(w, err)
+		return
+	}
 	body, _ := io.ReadAll(http.MaxBytesReader(w, r.Body, 1024))
 	var req struct {
 		Instance string `json:"instance"`

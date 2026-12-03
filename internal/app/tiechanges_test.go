@@ -41,7 +41,7 @@ func TestTieLineChangeStamps(t *testing.T) {
 	}
 	at := time.Date(2026, 11, 20, 14, 5, 0, 0, time.UTC)
 	a.now = func() time.Time { return at }
-	wire1, wire2 := a.r().byUI[1].Wire, a.r().byUI[2].Wire
+	wire1, wire2 := a.r().levelsOf("").byUI[1].Wire, a.r().levelsOf("").byUI[2].Wire
 	fa.msg(swp08.ExtConnected(0, wire1, 11, 4))
 	if _, ok := tieStampOf(a, "t1"); ok {
 		t.Fatal("a change on another destination stamped the tie line")
@@ -71,7 +71,7 @@ func TestTieLineFoundStamp(t *testing.T) {
 	a, fa, _, _ := tieApp(t, nil)
 	at := time.Now().Add(time.Minute).UTC().Truncate(time.Second)
 	a.now = func() time.Time { return at }
-	fa.msg(swp08.ExtTally(0, a.r().byUI[1].Wire, 10, 9))
+	fa.msg(swp08.ExtTally(0, a.r().levelsOf("").byUI[1].Wire, 10, 9))
 	if st, ok := tieStampOf(a, "t1"); !ok || !st.Found || !st.At.Equal(at) {
 		t.Fatalf("found stamp %+v %v", st, ok)
 	}
@@ -87,7 +87,7 @@ func TestTieLineChangeSurvivesRestart(t *testing.T) {
 	at := time.Now().Add(-2 * time.Hour).UTC().Truncate(time.Second)
 	a.now = func() time.Time { return at }
 	a.started = at.Add(-time.Minute) // Sode was up when the change came
-	fa.msg(swp08.ExtConnected(0, a.r().byUI[1].Wire, 10, 4))
+	fa.msg(swp08.ExtConnected(0, a.r().levelsOf("").byUI[1].Wire, 10, 4))
 	if row := apiTieLineRow(t, a, "t1"); row["before"] != false || row["changed"] != at.Format(time.RFC3339) {
 		t.Fatalf("before the restart %v", row)
 	}
@@ -118,7 +118,7 @@ func TestTieLineChangeSurvivesRestart(t *testing.T) {
 // A stamp of a deleted tie line leaves the file at the next write.
 func TestTieLineStampDropsWithTheTieLine(t *testing.T) {
 	a, fa, _, _ := tieApp(t, nil)
-	fa.msg(swp08.ExtConnected(0, a.r().byUI[1].Wire, 10, 4))
+	fa.msg(swp08.ExtConnected(0, a.r().levelsOf("").byUI[1].Wire, 10, 4))
 	a.tieChanges.write(a.r().cfg.TieLines)
 	a.tieChanges.set("t1", time.Now(), false)
 	a.tieChanges.write([]config.TieLine{})
@@ -136,7 +136,7 @@ func TestTieLineChangeRanksPaths(t *testing.T) {
 	a, fa, fb, _ := tieApp(t, func(c *config.Config) {
 		c.TieLines = append(c.TieLines, config.TieLine{ID: "t2", Name: "TIE 4", From: config.Ref{Router: c.Routers[0].UID, N: 11}, To: config.Ref{Router: "b2b2b2b2", N: 6}})
 	})
-	wire := a.r().byUI[1].Wire
+	wire := a.r().levelsOf("").byUI[1].Wire
 	fa.seed(11, 3, wire)
 	fb.seed(22, 6, wire)
 	fb.seed(23, 6, wire)
@@ -210,7 +210,7 @@ func TestTieLinesHiddenView(t *testing.T) {
 // that keeps the ends keeps the stamp.
 func TestTieLineEditDropsStamp(t *testing.T) {
 	a, fa, _, _ := tieApp(t, nil)
-	fa.msg(swp08.ExtConnected(0, a.r().byUI[1].Wire, 10, 4))
+	fa.msg(swp08.ExtConnected(0, a.r().levelsOf("").byUI[1].Wire, 10, 4))
 	if _, ok := tieStampOf(a, "t1"); !ok {
 		t.Fatal("no stamp")
 	}

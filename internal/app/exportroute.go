@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/sethdotfm/sode/internal/config"
@@ -24,8 +25,9 @@ const (
 )
 
 // httpSigned answers setup and a session under its Lock. signed is false with no users, or when the
-// token signs in no user; each caller judges that case itself. false in ok: it answered already.
-func (a *App) httpSigned(w http.ResponseWriter, r *http.Request) (u config.User, signed bool, cfg config.Config, ok bool) {
+// token signs in no user; each caller judges that case itself. false in ok: it answered already. page is the page
+// type whose rules the route follows, as Hi and userOKOnMu judge a socket of that page.
+func (a *App) httpSigned(w http.ResponseWriter, r *http.Request, page string) (u config.User, signed bool, cfg config.Config, ok bool) {
 	cfg = a.r().cfg
 	if a.setupPendingCfg(cfg) {
 		apiFail(w, http.StatusServiceUnavailable, "setup_pending", errSetup.Error())
@@ -39,13 +41,30 @@ func (a *App) httpSigned(w http.ResponseWriter, r *http.Request) (u config.User,
 		apiFail(w, http.StatusForbidden, "locked", errPageLocked.Error())
 		return u, signed, cfg, false
 	}
+	// A user without a PIN is nobody behind the page's lock. Hi takes some tokens only under their Lock. Such a token
+	// counts only while a page of its session is open, or it would outlive the page for 48 hours.
+	if signed && (!u.HasPin() && pageGates[page].on(cfg.Locks) || heldOnly(u, page, cfg.Locks) && !a.tokenOpen(tok, cfg)) {
+		signed = false
+	}
 	return u, signed, cfg, true
+}
+
+// tokenOpen: a connection signed in with this token is open now.
+func (a *App) tokenOpen(tok string, cfg config.Config) bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for c := range a.clients {
+		if c.u.tokenMu() == tok && a.userOKMu(c, cfg) {
+			return true
+		}
+	}
+	return false
 }
 
 // httpSession is the user the session token signs in, not under its Lock. With no users it passes with
 // no user. false: it answered already.
 func (a *App) httpSession(w http.ResponseWriter, r *http.Request, signIn string) (config.User, config.Config, bool) {
-	u, signed, cfg, ok := a.httpSigned(w, r)
+	u, signed, cfg, ok := a.httpSigned(w, r, "main")
 	if ok && !signed && len(cfg.Users) > 0 {
 		apiFail(w, http.StatusUnauthorized, "sign_in", signIn)
 		return u, cfg, false
@@ -91,6 +110,12 @@ func (a *App) readExportReq(w http.ResponseWriter, r *http.Request) (exportReq, 
 func (a *App) serveExport(w http.ResponseWriter, r *http.Request) {
 	req, ok := a.readExportReq(w, r)
 	if !ok {
+		return
+	}
+	// PIN hashes can be attacked offline, so a browser left signed in does not hand them out. The size route
+	// answers a byte count only and needs no recheck.
+	if req.IncludePins && slices.Contains(req.Categories, catUsers) && !a.tokenRechecked(r.Header.Get(sessionHeader)) {
+		apiFail(w, http.StatusForbidden, "recheck", recheckErr{}.Error())
 		return
 	}
 	b, err := a.buildExport(req)

@@ -140,10 +140,17 @@ func (a *App) dropTieClash(p *Panel) {
 // before mu: the panel store is never read under mu.
 func (a *App) tieReserves() map[string]panelRef {
 	out := map[string]panelRef{}
+	// cleanPanelTies runs only when a panel is saved, so a tie line deleted since stays in its file.
+	have := map[string]bool{}
+	for _, t := range a.r().cfg.TieLines {
+		have[t.ID] = true
+	}
 	for _, p := range a.panels.list() {
 		if p.TieLines.reserving() {
 			for _, id := range p.TieLines.Reserved {
-				out[id] = panelRef{ID: p.ID, Name: p.Name}
+				if have[id] {
+					out[id] = panelRef{ID: p.ID, Name: p.Name}
+				}
 			}
 		}
 	}

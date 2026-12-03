@@ -38,13 +38,15 @@ func (a *App) setOwnPin(c *client, oldPin, newPin string, remove bool) error {
 	}
 	a.mu.Lock()
 	cur := a.r().cfg
-	ok := a.userOKMu(c, cur)
+	ok := a.userOwnMu(c, cur)
 	a.mu.Unlock()
 	if !ok {
 		return errors.New("unlock with your PIN first")
 	}
 	u, _ := cur.FindUserByID(who.ID)
 	switch {
+	case u.AdminSetsFirstPin():
+		return errAdminSetsFirstPin(u)
 	case remove && !u.HasPin():
 		return errors.New("you have no PIN to remove")
 	case remove && u.Role != config.RoleStandard:

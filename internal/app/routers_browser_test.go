@@ -142,3 +142,26 @@ func TestChromeMainPatchesTwoRouters(t *testing.T) {
 	b.waitFor("the default router stays after a reload", `document.getElementById('dst-router')?.textContent === 'Router B' && document.getElementById('src-router').textContent === 'Router A'`)
 	b.check()
 }
+
+// A save removes router B. Its History row stays, but offers no Redo: a Redo would go to router A in its place.
+func TestChromeRedoOfRemovedRouter(t *testing.T) {
+	b := startBrowser(t)
+	simA, simB := startSim(t), startSim(t)
+	a := simRoutersApp(t, []string{simA, simB})
+	srv := seamServer(t, a)
+	ana := userKey(t, a, "Ana")
+	uids := routerUIDs(a)
+	waitRouterRead(t, a, ana, uids[1], "DSM1")
+	b.open(srv.URL + "/")
+	b.waitFor("Source box", `!!document.getElementById('src')`)
+	a.takeAllowed(&client{ip: "10.0.0.1"}, []routeReq{{ID: 1, Src: simSrc, Dst: 3, Levels: []int{1}, Router: uids[1]}})
+	routerTallyHas(t, a, ana, uids[1], 3, simSrc)
+	redo := `[...document.querySelectorAll('.sode__hist-row button')].filter((x) => x.textContent.trim() === 'Redo' && !x.classList.contains('sode__placeholder')).length`
+	b.waitFor("the row of router B offers Redo", redo+` === 1`)
+	if err := a.applyConfig(func(c *config.Config) error { c.Routers = c.Routers[:1]; return nil }); err != nil {
+		t.Fatal(err)
+	}
+	b.waitFor("the row stays, with no Redo", `document.querySelectorAll('.sode__hist-row').length === 1 && `+redo+` === 0`)
+	routerTallyHas(t, a, ana, uids[0], 3, 3)
+	b.check()
+}

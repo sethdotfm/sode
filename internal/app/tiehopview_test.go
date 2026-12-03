@@ -66,7 +66,7 @@ func TestAPIHistoryHopsHidden(t *testing.T) {
 	}
 }
 
-// A One-off tie line's ends follow the same rule.
+// An Other route's ends follow the same rule.
 func TestHopViewHidesOneOffEnds(t *testing.T) {
 	v := apiView{rights: config.Rights{Visibility: config.VisHidden,
 		Sources: &[]config.Ref{{Router: "a", N: 1}},

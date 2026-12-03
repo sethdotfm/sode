@@ -93,3 +93,17 @@ func TestArtDefaultStoredByNameStillApplies(t *testing.T) {
 		t.Fatalf("after clear %+v", got)
 	}
 }
+
+// A default on router B stores B's name for the number, not the first router's.
+func TestArtDefaultStoresItsRoutersName(t *testing.T) {
+	a := panelsApp(t)
+	cy := userKey(t, a, "Cy")
+	addRouter(t, a, fileRouterB, "B", map[int]string{3: "B CAM"}, map[int]string{})
+	a.mu.Lock()
+	a.firstUnit().router.srcNames[3] = "A CAM"
+	a.mu.Unlock()
+	rec := apiSend(a, "PUT", "/api/v1/default-artwork", cy, `{"kind":"source","router":"`+fileRouterB+`","n":3,"art":"icon:camera"}`)
+	if d := apiBody(t, rec); rec.Code != 200 || d["name"] != "B CAM" {
+		t.Fatalf("set on B: %d %s", rec.Code, rec.Body.String())
+	}
+}

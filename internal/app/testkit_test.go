@@ -362,7 +362,7 @@ func stateClient(t *testing.T, st int) (*App, *client) {
 		setFlags(t, a, "Ana", true, false)
 	case stNoPin:
 		cfg := a.r().cfg.Clone()
-		cfg.Users = append(cfg.Users, config.User{Name: "Cy", Role: config.RoleAdministrator, PinNeeded: true})
+		cfg.Users = append(cfg.Users, config.User{Name: "Cy"})
 		if err := a.ApplyConfig(cfg); err != nil {
 			t.Fatal(err)
 		}

@@ -54,7 +54,7 @@ func (l *tieLocks) lock(ids []string) (unlock func()) {
 }
 
 // upstreamTies gives the ids of the tie lines whose upstream destination is the destination of an item.
-// A kept One-off tie line counts too. Caller does not hold mu.
+// A kept Other route counts too. Caller does not hold mu.
 func (a *App) upstreamTies(rt *runtime, items []routeReq) []string {
 	if len(rt.cfg.TieLines) == 0 && len(a.oneOffs.froms()) == 0 {
 		return nil
@@ -120,7 +120,7 @@ func (a *App) tieTakeBegin(rt *runtime, v apiView, c *client, t *tieTake) (_ *ti
 		}
 		t = now
 	}
-	// Sode keeps each One-off tie line of the take while the take runs, and after it while its downstream source is
+	// Sode keeps each Other route of the take while the take runs, and after it while its downstream source is
 	// routed (tieoneoff.go). Each hop records who stated it.
 	by := c.who()
 	for _, r := range t.routes {

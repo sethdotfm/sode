@@ -138,18 +138,23 @@ export function makeClientsTab({ users, touched, adopt }) {
     if (bad) return say(bad);
     const exp = expiryFrom(kexp.value, Date.now());
     if (exp.error) return say(exp.error);
-    const id = ++seq;
-    if (!wsSend({ t: 'keyCreateFor', id, owner: o, keyName: kname.value.trim(), expires: exp.ms })) return say(LINK_DOWN);
-    make.disabled = true;
+    makeKey({ owner: o, keyName: kname.value.trim(), expires: exp.ms });
   });
+  let making = null; // the keyCreateFor in flight, sent again after a PIN recheck
+  function makeKey(ask) {
+    making = ask;
+    if (!wsSend({ t: 'keyCreateFor', id: ++seq, ...ask })) return say(LINK_DOWN);
+    make.disabled = true;
+  }
   on('wsclose', () => {
     if (!open || !make.disabled) return;
     make.disabled = false;
     say(LINK_DOWN);
   });
-  onMsg('keyCreateForResult', (m) => {
+  onMsg('keyCreateForResult', async (m) => {
     if (m.id !== seq || !open) return;
     make.disabled = false;
+    if (!m.ok && m.recheck && (await askRecheck('Making a key'))) return makeKey(making);
     if (!m.ok) return say(m.err);
     kname.value = kexp.value = '';
     shown.replaceChildren(secretNode(m.key));

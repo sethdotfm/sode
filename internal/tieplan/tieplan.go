@@ -28,7 +28,7 @@ type Router struct {
 	Tally map[int]map[int]int `json:"tally"`
 }
 
-// Tie is a tie line: From is a destination, To a source on another router. OneOff is a One-off tie line that a user
+// Tie is a tie line: From is a destination, To a source on another router. OneOff is an Other route that a user
 // stated for this take only. Sode does not trust the tally downstream of it.
 type Tie struct {
 	ID     string `json:"id"`
@@ -138,7 +138,7 @@ type Hop struct {
 }
 
 // Unknown is a part of the downstream that Sode cannot count. Why is "down" (a router that is down), "no_state" (a
-// router with no state) or "one_off" (the far side of a One-off tie line).
+// router with no state) or "one_off" (the far side of an Other route).
 type Unknown struct {
 	Router string `json:"router,omitempty"`
 	Tie    string `json:"tie,omitempty"`
@@ -499,7 +499,10 @@ func (p *planner) affect(path *Path, rt Route, ties []int) {
 				continue
 			}
 			at := End{t.To.Router, d}
-			if at == rt.Dst {
+			// The destination asked for changes as asked on its typed levels. Any other level is a change too.
+			if at == rt.Dst && (r.Levels <= 1 || !slices.ContainsFunc(sortedKeys(r.Tally[d]), func(l int) bool {
+				return r.Tally[d][l] == t.To.N && !slices.Contains(rt.Levels, l)
+			})) {
 				continue
 			}
 			// The take routes the upstream end of each tie line of the path again, so it is a hop, not an
@@ -522,8 +525,16 @@ func (p *planner) affect(path *Path, rt Route, ties []int) {
 		}
 	}
 	for i, ti := range ties {
-		if path.Hops[i].Sends {
-			trace(ti)
+		if !path.Hops[i].Sends {
+			continue
+		}
+		trace(ti)
+		// The hop changes its upstream end, so every other tie line from that end changes too.
+		for _, tj := range p.byFrom[p.in.Ties[ti].From] {
+			if !visited[tj] {
+				visited[tj] = true
+				trace(tj)
+			}
 		}
 	}
 	if path.Hops[len(path.Hops)-1].Sends {

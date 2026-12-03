@@ -1,4 +1,23 @@
-import { el, S, search, on, onMsg, emit, wsSend, off, srcItem, dstItem, numText, labelNode, tallyText, routerData, routerOfItem, LINK_DOWN } from './core.js';
+import {
+  el,
+  S,
+  search,
+  on,
+  onMsg,
+  emit,
+  wsSend,
+  off,
+  srcItem,
+  dstItem,
+  numText,
+  labelNode,
+  tallyText,
+  routerData,
+  routerOfItem,
+  routerKnown,
+  itemsKnown,
+  LINK_DOWN,
+} from './core.js';
 import { protectedText } from './protectrules.js';
 import { protectSummary, sendProtect, holdsAt, holdBadge } from './protects.js';
 import { levelText, oneLevel, levelBar, parseLevels, levelLabel } from './levelview.js';
@@ -56,8 +75,8 @@ function undoItem(e) {
 }
 
 // A failed take is a retry (linked to its entry); any other is a redo, sent as a plain new
-// take. Needs a real source and a level that still exists.
-export const canRedo = (e) => !!e && e.src >= 0 && e.levels.some((u) => routerData(e.router).levelBy.has(u));
+// take. Needs a real source, a router that the page still has and a level that still exists.
+export const canRedo = (e) => !!e && e.src >= 0 && routerKnown(e.router) && e.levels.some((u) => routerData(e.router).levelBy.has(u));
 // Redo of the destination entry of a tie take opens the Tie line picker (docs/tielines-design.md, Redo and Retry). The
 // route goes from the typed source (origin) with the tie lines of the take. The picker chooses them while they are
 // usable, and marks them "Used last time" (tiepickrules.js lastState).
@@ -114,13 +133,16 @@ export function presetPlan(preset, defaults) {
     (preset.broken || []).some(
       (m) => m?.kind === kind && (kind === 'tie' ? m?.tie === n : m?.ref?.n === n && (!m?.ref?.router || !router || m.ref.router === uidOf(router))),
     );
+  // A router that the page does not have, or that the server marks, gives no route: its UID is not the first router.
+  const routerMarked = (router) => !!router && (preset.broken || []).some((m) => m?.kind === 'router' && m.ref?.router === router);
+  const routerGone = (router) => !routerKnown(router) || routerMarked(router);
   const tieIds = new Set((S.cfg?.tieLines || []).map((t) => t.id));
   const r = resolvePreset(
     preset,
     {
-      src: (n, router) => routerData(router).srcBy.has(n) && !marked('source', n, router),
-      dst: (n, router) => routerData(router).dstBy.has(n) && !marked('destination', n, router),
-      level: (u, router) => routerData(router).levelBy.has(u),
+      src: (n, router) => !routerGone(router) && routerData(router).srcBy.has(n) && !marked('source', n, router),
+      dst: (n, router) => !routerGone(router) && routerData(router).dstBy.has(n) && !marked('destination', n, router),
+      level: (u, router) => !routerGone(router) && routerData(router).levelBy.has(u),
       tie: (id) => tieIds.has(id) && !marked('tie', id),
     },
     (router) => (routerData(router).first ? defaults : parseLevels('', false, router) || []),
@@ -132,7 +154,13 @@ export function presetPlan(preset, defaults) {
     const it = m.kind === 'source' ? srcItem(m.n, '', m.router) : dstItem(m.n, '', m.router);
     return `${m.kind[0].toUpperCase()}${m.kind.slice(1)} ${numText(it)}`;
   };
-  const warnings = r.missing.filter((m) => !marked(m.kind, m.n, m.router)).map((m) => `${what(m)}: not on the router`);
+  const warnings = [
+    ...new Set(
+      r.missing
+        .filter((m) => !marked(m.kind, m.n, m.router) && !routerMarked(m.router))
+        .map((m) => (routerKnown(m.router) ? `${what(m)}: not on the router` : 'A route on a router that is not in Sode')),
+    ),
+  ];
   return {
     verb: 'preset',
     preset: preset.name,
@@ -294,6 +322,9 @@ on('history', refreshResult);
 // and the rest go.
 export function planBlocked(plan) {
   const prot = new Map();
+  // An item of a router that the page no longer has must not go to the first router (routerOfItem).
+  const gone = plan.items.find((i) => !itemsKnown(i.dst, ...i.groups.map((g) => g.src)));
+  if (gone) return { block: { kind: 'error', title: 'Router not in Sode', text: `${gone.dst.label}: its router is not in Sode now.` }, prot };
   const down = notLinked(plan);
   if (down != null) {
     // With two or more routers the text names the router, the first one too.
@@ -547,10 +578,10 @@ export function lastFromPlan(p) {
   const lv = sorted(levels);
   if (p.verb === 'redo' && !gs.every(({ g }) => g.src.n === src.n && sameList(sorted(g.levels), lv))) return null;
   const last = { src: [src.n, src.name], dsts: gs.map(({ dst }) => [dst.n, dst.name]), levels: lv };
-  // A take on a router after the first names it. A route across routers (Tie line picker) also names the router of
-  // its destinations; Last keeps the typed ends, not the hops.
-  const uid = routerOfItem(src);
-  const dstUid = routerOfItem(gs[0].dst);
+  // Last names its router, the first router too, so a reorder of the routers cannot move it. A route across routers
+  // (Tie line picker) also names the router of its destinations; Last keeps the typed ends, not the hops.
+  const uid = routerOfItem(src) || routerData('').uid;
+  const dstUid = routerOfItem(gs[0].dst) || routerData('').uid;
   return { ...last, ...(uid ? { router: uid } : {}), ...(dstUid !== uid ? { dstRouter: dstUid } : {}) };
 }
 
@@ -576,7 +607,7 @@ export function lastTake() {
   const uid = t?.router || '';
   const dstUid = t?.dstRouter ?? uid;
   // A router that this page no longer has gives no Last.
-  if (!t || routerOfItem({ router: uid }) !== uid || routerOfItem({ router: dstUid }) !== dstUid) return null;
+  if (!t || !routerKnown(uid) || !routerKnown(dstUid)) return null;
   if (!routerData(uid).srcBy.has(t.src[0]) || !t.dsts.every(([n]) => routerData(dstUid).dstBy.has(n))) return null;
   return {
     src: srcItem(...t.src, uid),
@@ -710,7 +741,7 @@ export const applyMyRights = (r) => {
   emit('myRights');
 };
 // rightsRouter: the UID that a Rights check compares for a route end; Rights store the first router's UID too.
-export const rightsRouter = (end) => routerData(routerOfItem(end)).uid;
+export const rightsRouter = (end) => routerOfItem(end) || routerData('').uid;
 export const rightsOff = (kind, end) => !allowed(S.myRights, kind, end.n, rightsRouter(end));
 // editorrights.js owns the message on every page, so the Palette reads the same Rights.
 onMyRights(applyMyRights);

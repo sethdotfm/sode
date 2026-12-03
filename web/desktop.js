@@ -13,11 +13,12 @@ import {
   routerData,
   routerOfItem,
   routerNamed,
+  queryRest,
+  routerHints,
   sameEnd,
 } from './core.js';
 import { keyLabel } from './keys.js';
-import { prefixOf } from './routerprefix.js';
-import { boxRouter, wireBoxRouter } from './boxrouter.js';
+import { boxRouter, setBoxRouter, wireBoxRouter } from './boxrouter.js';
 import { parseList, namedAs, listMatches, missingNote, LIST_MAX } from './boxlist.js';
 import { paintConn } from './connview.js';
 import { renderDegraded } from './degradedview.js';
@@ -77,18 +78,37 @@ for (const k of ['src', 'dst']) {
   const b = boxes[k];
   b.cb = combobox(b.input, $(`${k}-menu`), {
     source: (text) => matchesOf(k, text),
-    onPick: (it) => select(k, it),
+    onPick: (it) => (it.hint ? typeRouter(k, it.prefix) : select(k, it)),
     add: k === 'dst' ? (it) => addDst(it) : undefined,
     addTip: 'Add as a destination',
     onPickAll: k === 'dst' ? (items) => addAll(items) : undefined,
     foot: $(`${k}-count`),
     onRender: () => b.all?.sync(),
-    outside: (it) => rightsOff(k === 'src' ? 'sources' : 'dsts', it),
+    outside: (it) => !it.hint && rightsOff(k === 'src' ? 'sources' : 'dsts', it),
   });
-  wireBoxRouter(k, $(`${k}-router`), () => {
-    if (b.input.value && document.activeElement === b.input) b.cb.refresh();
-    followLevels();
+  b.router = wireBoxRouter(k, $(`${k}-router`), {
+    shown: () => (sel[k] ? routerOfItem(sel[k]) : routerOfBox(k, b.input.value)),
+    typed: () => !!sel[k] || routerNamed(b.input.value) != null,
+    picked: (uid) => {
+      setBoxRouter(k, uid);
+      const t = b.input.value.trim();
+      if (t) typeRouter(k, routerData(uid).prefix, routerNamed(t) == null ? t : queryRest(t));
+      else followLevels();
+    },
   });
+}
+// typeRouter puts router prefix p and text in box k ("C.cam"), so the box searches that router (routerQuery).
+function typeRouter(k, p, text = '') {
+  const b = boxes[k];
+  sel[k] = null;
+  b.input.value = `${p}.${text}`;
+  b.input.classList.remove('pb-input--invalid');
+  if (document.activeElement === b.input) b.cb.refresh();
+  else b.cb.close();
+  b.router.paint();
+  if (k === 'dst') renderChips();
+  renderTally();
+  followLevels();
 }
 // A typed list ("11-13", "Rec 1-4", boxlist.js) in the Destination box shows its destinations all selected, so Enter,
 // Tab, + and Ctrl+Enter add exactly what shows. A text that starts a name is a search. The Source box takes one source:
@@ -96,10 +116,18 @@ for (const k of ['src', 'dst']) {
 function matchesOf(k, text) {
   const rt = routerData(routerOfBox(k, text));
   const all = k === 'src' ? rt.srcs : rt.dsts;
-  const q = routerNamed(text) == null ? text : prefixOf(text).text;
+  const q = queryRest(text);
   const list = q && parseList(q);
-  if (!list || namedAs(q, all))
-    return boxSearch(k, text, { def: boxRouter(k), n: MAX_MATCHES, keep: k === 'dst' && dsts.length ? (d) => !chosen(d) : undefined });
+  if (!list || namedAs(q, all)) {
+    // Routers that the text could start to name come first; Enter still picks the first source or destination.
+    const hints = routerHints(text);
+    const found = boxSearch(k, text, { def: boxRouter(k), n: MAX_MATCHES, keep: k === 'dst' && dsts.length ? (d) => !chosen(d) : undefined });
+    // The open list covers the router button, so the list names the router that the text names.
+    const rt = routerNamed(text) != null ? routerData(routerNamed(text)) : null;
+    const on = rt && `router ${rt.prefix}${rt.title ? ` (${rt.title})` : ''}`;
+    const note = !rt ? '' : queryRest(text).trim() ? `Searches ${on} first.` : `Type a name or number on ${on}.`;
+    return hints.length || note ? Object.assign([...hints, ...found], { total: found.total, start: found.length ? hints.length : 0, note }) : found;
+  }
   if (k === 'src') return Object.assign([], { note: `One source only. For many routes, use the Grid (${keyLabel('ctrl+e')}).` });
   if (list.tooMany) return Object.assign([], { note: `A list can have ${LIST_MAX} destinations or fewer.` });
   const { found, missing } = listMatches(list, rt.dsts);
@@ -149,6 +177,7 @@ function select(k, it) {
   b.input.value = it ? it.label : '';
   b.input.classList.remove('pb-input--invalid');
   b.cb.close();
+  b.router.paint();
   if (k === 'dst') renderChips();
   renderTally();
 }
@@ -170,6 +199,7 @@ function addDst(pick) {
   b.input.focus();
   // A row moved to in the browse list counts though the box holds no text.
   if (!pick && b.cb.moved) pick = b.cb.current();
+  if (pick?.hint) return typeRouter('dst', pick.prefix);
   if (!pick && !sel.dst && !b.input.value.trim()) {
     pick = armed();
     if (!pick) return;
@@ -485,6 +515,7 @@ function boxRoute() {
 // it is (the Grid popup's Take).
 function patchNow(focus = true) {
   const picked = pickTyped();
+  if (picked === 'hint') return null;
   if (presetAdd.active()) {
     const r = presetAdd.addPatch(boxPatch(sel.src, allDsts(), lvl));
     if (r.ok) clearAll(focus);
@@ -503,7 +534,9 @@ function pickTyped() {
     const b = boxes[k];
     if (wantsMatch(k)) {
       if (!b.cb.open) b.cb.refresh();
-      picked = !!b.cb.accept() || picked;
+      const got = b.cb.accept();
+      if (got === 'hint') return 'hint';
+      picked = got || picked;
     }
   }
   return picked;
@@ -600,6 +633,7 @@ for (const k of ['src', 'dst']) {
     if (k === 'dst') lastAdd = null;
     b.input.classList.remove('pb-input--invalid');
     b.cb.refresh();
+    b.router.paint();
     renderTally();
   });
   b.input.addEventListener('blur', () => b.cb.close());

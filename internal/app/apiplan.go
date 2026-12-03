@@ -52,10 +52,11 @@ func (p *apiProblem) write(w http.ResponseWriter) { p.answer().write(w, false) }
 func (h *History) Get(id int) (Entry, bool) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if id < 0 || (h.f == nil && id >= len(h.mem)) || (h.f != nil && id >= len(h.offs)) {
+	i, ok := h.index(id)
+	if !ok {
 		return Entry{}, false
 	}
-	e, err := h.at(id)
+	e, err := h.at(i)
 	if err != nil {
 		return Entry{}, false
 	}
@@ -186,7 +187,7 @@ func planPreset(a *App, r *runtime, p config.Preset) (*takePlan, *apiProblem) {
 	has := func(f config.Ref, kind string) (end, bool) {
 		uid := cmp.Or(f.Router, r.cfg.DefaultRouter().UID)
 		u, ok := a.unitOfRouter(r.cfg, uid)
-		if !ok || hasMissing(p.Broken, kind, f) {
+		if !ok || hasMissing(p.Broken, kind, f) || f.Router != "" && hasMissing(p.Broken, config.MissingRouter, config.Ref{Router: f.Router}) {
 			return end{}, false
 		}
 		_, named := sideNames(kind, u.router.srcNames, u.router.dstNames)[f.N]

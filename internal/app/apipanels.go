@@ -471,6 +471,10 @@ func (a *App) apiPanelCopy(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 	var rights config.Rights
 	var nets []string
 	if actsHasClient(c.Acts) {
+		if err := a.noPinFail(cl); err != nil {
+			failWith(w, err)
+			return
+		}
 		if srcClient, ok := clientOfPanel(a.r().cfg, src); ok {
 			rights, nets = srcClient.Rights.Intersect(cl.Rights), srcClient.Networks
 		} else {

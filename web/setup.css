@@ -361,6 +361,11 @@
 .sode-setup__wait p {
   margin: 0;
 }
+/* The setup code form: the box and Continue on one row. */
+.sode-setup__code {
+  display: flex;
+  gap: var(--pb-space-2);
+}
 /* The modal is already the box. */
 .sode-setup__wait .sode__desktop-only {
   border: 0;

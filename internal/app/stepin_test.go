@@ -201,7 +201,7 @@ func TestStepInRefusals(t *testing.T) {
 	}
 }
 
-func TestStepInWrongPinsCountTowardTheNamesWait(t *testing.T) {
+func TestStepInWrongPinsWaitAtThatAddress(t *testing.T) {
 	a, c, read, _ := stepApp(t)
 	a.cfgMu.Lock()
 	_, nr, err := a.update(func(cfg *config.Config) error { cfg.PinWaits = true; return nil })
@@ -219,10 +219,12 @@ func TestStepInWrongPinsCountTowardTheNamesWait(t *testing.T) {
 	if e, _ := r["err"].(string); r["ok"] == true || !strings.Contains(e, "try again in") {
 		t.Fatalf("a right PIN during the wait: %v", r)
 	}
-	// The wait is Bo's: a sign-in as Bo elsewhere waits too.
-	other := &client{ip: "10.0.0.8"}
-	if err := a.UserUnlockAs(other, "Bo", "567890"); err == nil {
-		t.Fatal("Bo's sign-in did not wait")
+	// The wait is for Bo at this address: a sign-in as Bo from it waits too, and one from another address does not.
+	if err := a.UserUnlockAs(&client{ip: c.ip}, "Bo", "567890"); err == nil {
+		t.Fatal("Bo's sign-in from this address did not wait")
+	}
+	if err := a.UserUnlockAs(&client{ip: "10.9.9.8"}, "Bo", "567890"); err != nil {
+		t.Fatalf("Bo's sign-in from another address: %v", err)
 	}
 }
 

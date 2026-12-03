@@ -2,7 +2,7 @@ DISCLOSURE: This was written by an LLM.
 
 # Several routers and tie lines (design, version 2)
 
-This file holds the decisions for several routers on one Sode server and for tie lines between them. It is a draft that the owner and agents edit together. The spec issues come from it later. GLOSSARY.md has the terms: Router, Tie line, Tie line name, One-off tie line, Hop, Affected destination, Via, Reserved tie line and Tie line picker.
+This file holds the decisions for several routers on one Sode server and for tie lines between them. It is a draft that the owner and agents edit together. The spec issues come from it later. GLOSSARY.md has the terms: Router, Tie line, Tie line name, Other route, Hop, Affected destination, Via, Reserved tie line and Tie line picker.
 
 Target: Sode v2 (`integration/v2`, parent spec #543). v2 is not an alpha yet, so this work can change stored files and the API without a migration path from v1.
 
@@ -75,18 +75,18 @@ Rights checks compare the router and the number of each reference. A right for s
 9. The ends of a tie line stay ordinary sources and destinations. The UI and the API can patch them directly.
 10. A change of a tie line is any crosspoint change on its upstream destination, on any level. Sode or an External can make it.
 
-### One-off tie lines
+### Other routes
 
 1. In the Tie line picker, a user can state that a destination feeds a source for this take only. An example is a fibre that is normally used for something else.
-2. A user with the "Use tie lines" right can do this. The user needs no Rights on the upstream destination that they state (owner decision).
-3. The Protect check covers the stated upstream destination.
+2. A user with the "Use tie lines" right can do this. If the Rights of the user list destinations, the stated upstream destination must be in the list. Else Sode answers 403 `outside_rights` (owner decision, 2026-12-02).
+3. The Protect check covers the stated upstream destination. A Protect from the picker on that hop needs Rights on it too.
 4. Sode does not know what the stated upstream destination feeds. The picker shows its Affected destinations as unknown, not 0.
 5. The History entry stores the two stated ends and who stated them.
-6. Sode keeps the one-off tie line in memory while its downstream source is routed to a destination. While it does, Via, Undo and Redo work as for a saved tie line.
+6. Sode keeps the Other route in memory while its downstream source is routed to a destination. While it does, Via, Undo and Redo work as for a saved tie line.
 7. An Administrator can press "Save as tie line" to keep it.
 8. The API takes `{from, to}` in place of a tie line id.
-9. The picker offers a One-off tie line between the router of the source and the router of the destination, as one step. Its name is "One-off" and its upstream destination, such as "One-off A.12". Without `expect`, Sode does not compare it, since Sode can have no state for that destination. Ends of a saved tie line are that tie line (agent decisions).
-10. An Administrator presses "Save as tie line" in Settings > Routers > Tie lines, which lists the One-off tie lines that Sode keeps now. Sode fills the name from the name of the downstream source (agent decision).
+9. The picker offers an Other route between the router of the source and the router of the destination, as one step. Its name is "Other route" and its upstream destination, such as "Other route A.12". Without `expect`, Sode does not compare it, since Sode can have no state for that destination. Ends of a saved tie line are that tie line (agent decisions).
+10. An Administrator presses "Save as tie line" in Settings > Routers > Tie lines, which lists the Other routes that Sode keeps now. Sode fills the name from the name of the downstream source (agent decision).
 
 ## Routes through tie lines
 
@@ -100,8 +100,8 @@ Rights checks compare the router and the number of each reference. A right for s
 
 ### Affected destinations and cost
 
-1. An Affected destination is a destination, other than the one asked for, whose signal changes on any level.
-2. Sode traces the change downstream through every tie line, on every router. It counts each destination one time.
+1. An Affected destination is a destination whose signal changes on any level, other than the one asked for on its typed levels. The destination asked for is Affected when the change reaches a level that the route does not switch.
+2. Sode traces the change downstream through every tie line, on every router. It counts each destination one time. A hop changes its upstream destination, so Sode also traces every other tie line from that destination.
 3. If the downstream chain comes back to a tie line that it already passed, Sode stops there and shows a loop mark (∞).
 4. If a router downstream is down, or Sode has no state for it, that part shows as "unknown (Router C down)".
 5. The picker opens at once and uses the tally that Sode has. The bridges announce changes, so the tally is current. A count is marked stale only when its router connected again after the last full read.
@@ -157,7 +157,7 @@ Rights checks compare the router and the number of each reference. A right for s
 7. The picker updates while it is open. If the cost, the Protect state or a link of the chosen path changes, the 500 ms lockout starts again. The picker marks the changed row. It never moves the selection by itself.
 8. An open picker holds nothing. Other users and panels can use every tie line while it is open.
 9. A take with only tie routes ends on the tie confirm page. It shows each route, its tie lines and what the take changes, and asks for the churning letter, also for one path. Enter does nothing there. Back (Esc) opens the last question again with the same choices and Protects. The page names each Reserved tie line, so the picker does not ask about it a second time. Owner decision, 2026-12-02.
-10. If no path is usable, the picker names each reason: no tie line between these routers, a router down, every tie line Protected. While the routers are up, it still offers a One-off tie line.
+10. If no path is usable, the picker names each reason: no tie line between these routers, a router down, every tie line Protected. While the routers are up, it still offers an Other route.
 
 ### Takes with plain routes and tie routes
 
@@ -168,7 +168,7 @@ Rights checks compare the router and the number of each reference. A right for s
 5. "Choose per destination" (D) gives each destination of a hop its own question. It is off by default.
 6. Each question has a "Clear this route" button, which drops the routes of that question.
 7. Then the churning-letter confirm lists every route of the take. It marks the tie routes "via TIE n".
-8. In one take, Sode does not offer a tie line that an earlier route of the same take uses for a different source.
+8. In one take, Sode does not offer a tie line that an earlier route of the same take uses for a different source. Two routes of one take must not put different sources on one upstream destination. That is two tie lines with the same upstream destination, or a route to the upstream destination of a tie line that another route uses. Sode refuses such a take with 409 `conflict` and sends nothing.
 9. Two destinations that want the same source share one tie line by default.
 10. Hops do not count against the limit of 8 routes in one wire `take`. The send queue of each router counts them.
 11. The page still never calculates paths. A question that comes after a hop asks the plan with `through`. The server then gives only the paths through the tie lines that the person chose before.
@@ -197,7 +197,7 @@ Rights checks compare the router and the number of each reference. A right for s
 3. Tie routes always use ordinary connects. In `fireMode` native, Sode still sends tie routes this way.
 4. Before Sode sends anything, it runs the Protect check on every hop, Router locks too. If one hop fails the check, Sode refuses that route. The other routes of the take go, as today.
 5. The Result of a tie route comes from all its hops. If the last hop is Already and an upstream hop changed, the route is a normal success.
-6. If a hop that is not the last fails, the History row says "TIE 3 changed, B.42 not". The row offers "Put TIE 3 back to CAM 9". That works only while the tie line still carries what this take set. Put back is the Undo of the entry of the hop that changed TIE 3, on the levels that the hop changed. The API has `POST /history/{id}/putback` for it (agent decision).
+6. If a hop that is not the last fails, the History row says "TIE 3 changed, B.42 not". The row offers "Put TIE 3 back to CAM 9". That works only while the tie line still carries what this take set. Put back is the Undo of the entry of the hop that changed TIE 3, on the levels that the hop changed. The API has `POST /history/{id}/putback` for it (agent decision). Put back needs the "Use tie lines" right and Rights on the typed source and destination of each route that the hop served. The ends of the hop need no Rights.
 7. A Late answer on a hop that is not the last never starts the later hops. The row says "TIE 3 changed late" and offers the same put-back action.
 8. Retry sends only the failed hops, if the earlier hops still hold. Otherwise Retry opens the picker, and the late tie line has cost 0. The API answers 409 `tie_line_changed` for the picker. A hop that failed is not compared, since Sode sends it again (agent decision).
 9. If the link of one router drops during a take, the take fails at the hop on that router, with the same put-back action.
@@ -215,7 +215,7 @@ Rights checks compare the router and the number of each reference. A right for s
 
 ## Rights
 
-1. Rights apply to the typed source and the typed destination only. Hops through saved tie lines need no Rights.
+1. Rights apply to the typed source and the typed destination only. Hops through saved tie lines need no Rights. An Other route needs Rights on its stated upstream destination (Other routes, rule 2). Put back needs Rights on the typed ends ("Order and failures", rule 6).
 2. A new right, "Use tie lines", is on by default for users. Without it, a user cannot send a route across routers.
 3. For a Guest, the Access preset writes the right: on under Open access, off under Standard access and Secured access.
 4. Hops ignore Rights `levels`.
@@ -249,7 +249,7 @@ Rights checks compare the router and the number of each reference. A right for s
 
 1. A panel has a tie line setting: Off or Reserved.
 2. The server applies the setting when the Actor is a panel, also for a panel that acts as an API client. Panel settings are otherwise page conveniences, so this is a new server rule.
-3. Off refuses every route across routers.
+3. Off refuses every route across routers. Retry and Redo of a tie take by the panel follow the same setting.
 4. Reserved names one tie line for each one-way link between two routers that the panel crosses. The panel always uses it, even if another path costs less.
 5. A path through more than one link needs a Reserved tie line on each link. If one is missing, the panel refuses the press.
 6. One tie line can be Reserved by one panel only. Sode checks this when the panel is saved.
@@ -276,7 +276,7 @@ Rights checks compare the router and the number of each reference. A right for s
 
 ## API
 
-1. Each route of `POST /takes` accepts an optional `ties` list: one tie line for each hop before the last, upstream first. Each has the source that the caller expects on it (`{id, expect}`). A One-off tie line is `{from, to}`.
+1. Each route of `POST /takes` accepts an optional `ties` list: one tie line for each hop before the last, upstream first. Each has the source that the caller expects on it (`{id, expect}`). An Other route is `{from, to}`.
 2. Without `ties`, Sode refuses a route across routers with 409 `tie_line_needed`. The reply lists the ranked paths, cheapest first. A route with `through` (tie line ids, upstream first) gets only the paths whose first tie lines are these.
 3. A preset fire with tie lines answers 409 `tie_confirm_needed` with the state of each tie line. A request that names each tie line and its expected source goes through.
 4. If a tie line moved, Sode answers 409 `tie_line_changed` with the state of each tie line now.
@@ -290,7 +290,7 @@ Rights checks compare the router and the number of each reference. A right for s
 ## Other stores
 
 1. Swap does not move a tie line end by itself, since a tie line is a cable. The Swap review row lists each tie line that uses a swapped number, and the Administrator chooses. Each tie line starts not ticked. A ticked tie line moves its end to the new number. A user's own Swap never lists a tie line (agent decision).
-2. Tie lines are their own export category. On import, Sode drops a tie line with a note when one of its two routers is not mapped.
+2. Tie lines are their own export category. On import, Sode drops a tie line with a note when one of its two routers is not mapped. The Remap step lists the two ends of each tie line and moves them by name, as for other references. An end whose name is not at its number on this router makes the item Broken.
 3. Before the Critical confirm, a router delete lists every tie line, panel and preset that it will break. The delete also deletes each tie line with an end on that router. Validate refuses a tie line with a router that Sode does not have.
 4. A router delete marks each preset, filter set, panel cell and Grid member that names the router Broken. Rights and a panel's level subset lose that router, since a Rights entry cannot name a router that Sode does not have. The last router cannot be deleted. When the first router goes, the next router is the default router.
 

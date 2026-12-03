@@ -134,10 +134,27 @@ type History struct {
 	mu   sync.Mutex
 	path string
 	f    *os.File
-	offs []int64 // start of each entry's line, indexed by ID
+	offs []int64 // start of each entry's line, by index: id - base
 	size int64
 	mem  []Entry
+	// base is the id of the first entry. Clear moves it past the last id, so an id from before the Clear never names
+	// a new entry. OpenHistory reads it from the first line; a restart with an empty file starts at 0 again.
+	base int
 }
+
+// index is the line of entry id. Caller holds mu.
+func (h *History) index(id int) (int, bool) {
+	n := len(h.offs)
+	if h.f == nil {
+		n = len(h.mem)
+	}
+	i := id - h.base
+	return i, i >= 0 && i < n
+}
+
+// logFileMode: History, the sent log and the Settings saves log hold names, addresses and settings, so only Sode's user
+// reads them.
+const logFileMode = 0o600
 
 func OpenHistory(path string) (*History, error) {
 	h := &History{}
@@ -149,10 +166,11 @@ func OpenHistory(path string) (*History, error) {
 	for _, p := range old {
 		os.Remove(p)
 	}
-	f, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0o644)
+	f, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE, logFileMode)
 	if err != nil {
 		return nil, err
 	}
+	f.Chmod(logFileMode) // a file an older release made 0644
 	r := bufio.NewReader(f)
 	var off int64
 	for {
@@ -173,6 +191,11 @@ func OpenHistory(path string) (*History, error) {
 		off += int64(len(line))
 	}
 	h.f, h.size, h.path = f, off, path
+	if len(h.offs) > 0 {
+		if e, err := h.at(0); err == nil && e.ID > 0 {
+			h.base = e.ID
+		}
+	}
 	log.Printf("history: %s, %d entries", path, len(h.offs))
 	return h, nil
 }
@@ -187,11 +210,11 @@ func (h *History) Append(e *Entry) (err error) {
 		}
 	}()
 	if h.f == nil {
-		e.ID = len(h.mem)
+		e.ID = h.base + len(h.mem)
 		h.mem = append(h.mem, *e)
 		return nil
 	}
-	e.ID = len(h.offs)
+	e.ID = h.base + len(h.offs)
 	b, err := json.Marshal(e)
 	if err != nil {
 		return err
@@ -210,21 +233,19 @@ func (h *History) Append(e *Entry) (err error) {
 func (h *History) Update(id int, fn func(*Entry)) (Entry, bool) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if h.f == nil {
-		if id < 0 || id >= len(h.mem) {
-			return Entry{}, false
-		}
-		// Copy: entries already handed out share the slices.
-		e := cloneEntry(h.mem[id])
-		fn(&e)
-		e.ID = id
-		h.mem[id] = e
-		return e, true
-	}
-	if id < 0 || id >= len(h.offs) {
+	i, ok := h.index(id)
+	if !ok {
 		return Entry{}, false
 	}
-	e, err := h.at(id)
+	if h.f == nil {
+		// Copy: entries already handed out share the slices.
+		e := cloneEntry(h.mem[i])
+		fn(&e)
+		e.ID = id
+		h.mem[i] = e
+		return e, true
+	}
+	e, err := h.at(i)
 	if err != nil {
 		log.Printf("history: update %d: %v", id, err)
 		return Entry{}, false
@@ -241,25 +262,24 @@ func (h *History) Update(id int, fn func(*Entry)) (Entry, bool) {
 		return e, true
 	}
 	b = append(b, '\n')
-	if err := h.rewrite(id, b); err != nil {
+	if err := h.rewrite(i, b); err != nil {
 		log.Printf("history: update %d: %v", id, err)
 		return e, false
 	}
 	return e, true
 }
 
-// Caller holds mu.
-func (h *History) rewrite(id int, line []byte) error {
-	start, end := h.offs[id], h.size
-	if id+1 < len(h.offs) {
-		end = h.offs[id+1]
+// i is the line index (index). Caller holds mu.
+func (h *History) rewrite(i int, line []byte) error {
+	start, end := h.offs[i], h.size
+	if i+1 < len(h.offs) {
+		end = h.offs[i+1]
 	}
 	tmp, err := os.CreateTemp(filepath.Dir(h.path), filepath.Base(h.path)+".tmp-*")
 	if err != nil {
 		return err
 	}
 	defer os.Remove(tmp.Name()) // a no-op after the rename
-	tmp.Chmod(0o644)            // CreateTemp makes it 0600
 	_, err = io.Copy(tmp, io.NewSectionReader(h.f, 0, start))
 	if err == nil {
 		_, err = tmp.Write(line)
@@ -282,8 +302,8 @@ func (h *History) rewrite(id int, line []byte) error {
 	h.f.Close()
 	h.f = tmp
 	delta := int64(len(line)) - (end - start)
-	for i := id + 1; i < len(h.offs); i++ {
-		h.offs[i] += delta
+	for j := i + 1; j < len(h.offs); j++ {
+		h.offs[j] += delta
 	}
 	h.size += delta
 	return nil
@@ -306,6 +326,7 @@ func cloneEntry(e Entry) Entry {
 func (h *History) Clear() error {
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	h.base += max(len(h.mem), len(h.offs))
 	h.mem, h.offs, h.size = nil, nil, 0
 	if h.f == nil {
 		return nil
@@ -321,12 +342,13 @@ func (h *History) Page(before, n int) ([]Entry, error) {
 	if h.f == nil {
 		total = len(h.mem)
 	}
+	total += h.base
 	if before < 0 || before > total {
 		before = total
 	}
 	out := []Entry{}
-	for id := before - 1; id >= 0; id-- {
-		e, err := h.at(id)
+	for id := before - 1; id >= h.base; id-- {
+		e, err := h.at(id - h.base)
 		if err != nil { // one bad line must not hide all older entries
 			log.Printf("history: entry %d skipped: %v", id, err)
 			continue
@@ -339,22 +361,22 @@ func (h *History) Page(before, n int) ([]Entry, error) {
 	return out, nil
 }
 
-// Caller holds mu.
-func (h *History) at(id int) (Entry, error) {
+// i is the line index (index). Caller holds mu.
+func (h *History) at(i int) (Entry, error) {
 	if h.f == nil {
-		return h.mem[id], nil
+		return h.mem[i], nil
 	}
 	end := h.size
-	if id+1 < len(h.offs) {
-		end = h.offs[id+1]
+	if i+1 < len(h.offs) {
+		end = h.offs[i+1]
 	}
-	buf := make([]byte, end-h.offs[id])
-	if _, err := h.f.ReadAt(buf, h.offs[id]); err != nil {
+	buf := make([]byte, end-h.offs[i])
+	if _, err := h.f.ReadAt(buf, h.offs[i]); err != nil {
 		return Entry{}, err
 	}
 	var e Entry
 	if err := json.Unmarshal(buf, &e); err != nil {
-		return Entry{}, fmt.Errorf("history entry %d: %w", id, err)
+		return Entry{}, fmt.Errorf("history entry %d: %w", i+h.base, err)
 	}
 	return e, nil
 }

@@ -218,7 +218,7 @@ func TestTallyETagMovesWithRouteLevelsAndRouter(t *testing.T) {
 
 	r := a.r()
 	a.mu.Lock()
-	a.applyUnitTally(a.firstUnit(), r, swp08.Crosspoint{Matrix: r.cfg.Routers[0].Matrix, Level: r.levels[0].Wire, Dst: 4, Src: 9, Cmd: swp08.CmdExtConnected})
+	a.applyUnitTally(a.firstUnit(), r, swp08.Crosspoint{Matrix: r.cfg.Routers[0].Matrix, Level: r.levelsOf("").levels[0].Wire, Dst: 4, Src: 9, Cmd: swp08.CmdExtConnected})
 	a.mu.Unlock()
 	code, routed := ifNone(a, path, bot, tag)
 	if code != 200 || routed == tag {

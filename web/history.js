@@ -1,7 +1,7 @@
 // History as the views show it: rows and Groups from S.hist. Owns the rows memo (histRows),
 // dropped when anything it reads changes.
 
-import { el, S, on, onFirst, onMsg, emit, off, wsSend, srcItem, dstItem, tallyText, routerData } from './core.js';
+import { el, S, on, onFirst, onMsg, emit, wsSend, srcItem, dstItem, tallyText, routerData } from './core.js';
 import { levelText, levelsPhrase, oneLevel } from './levelview.js';
 import { filterFn } from './filter.js';
 import { filterAllows } from './filterstore.js';
@@ -53,14 +53,18 @@ function trimHist() {
 // Names are the router's now and the ones logged with the entry, which differ when names
 // changed (or another router is connected). A tie take matches by its typed ends, and a hop entry never matches.
 function found(e) {
-  const either = (fn, n, now, then) => fn(n + off(), now) || (!!then && then !== now && fn(n + off(), then));
+  // Each end shows the number of its own router.
+  const either = (fn, end, now, then) => {
+    const n = end.n + routerData(end.router).off;
+    return fn(n, now) || (!!then && then !== now && fn(n, then));
+  };
   const hit = (x) => {
     const ends = typedEnds(x);
     if (!ends) return false;
     const { src, dst } = ends;
     // A Protect entry has no source: the Source search matches its chip words (Protect, Router lock) instead.
-    const srcHit = x.protect ? searchSrc(-1, entryChip(x).text) : either(searchSrc, src.n, srcItem(src.n, src.name, src.router).name, src.name);
-    return srcHit && either(searchDst, dst.n, dstItem(dst.n, dst.name, dst.router).name, dst.name);
+    const srcHit = x.protect ? searchSrc(-1, entryChip(x).text) : either(searchSrc, src, srcItem(src.n, src.name, src.router).name, src.name);
+    return srcHit && either(searchDst, dst, dstItem(dst.n, dst.name, dst.router).name, dst.name);
   };
   const byPreset = !!e.preset && searchActive() && (!query.src.trim() || searchSrc(-1, e.preset)) && (!query.dst.trim() || searchDst(-1, e.preset));
   return hit(e) || byPreset || !!e.follows?.some(hit);

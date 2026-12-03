@@ -71,7 +71,7 @@ func wait[T any](t *testing.T, what string, ch <-chan T) T {
 // seedAll routes src to dst on every level of the first router.
 func seedAll(a *App, f *fakeRouter, dst, src int) {
 	for l := 1; l <= a.r().routerOf(a.r().cfg.Routers[0].UID).Levels; l++ {
-		f.seed(dst, src, a.r().byUI[l].Wire)
+		f.seed(dst, src, a.r().levelsOf("").byUI[l].Wire)
 	}
 }
 
@@ -81,7 +81,7 @@ func TestAPITieTakeComparesEveryLevel(t *testing.T) {
 	a, fa, fb, key := tieApp(t, func(c *config.Config) { c.Routers[0].Levels, c.Routers[0].DefaultLevels = 2, "1-2" })
 	uidA := a.r().cfg.Routers[0].UID
 	log := connectLog(fa, fb)
-	fa.seed(10, 6, a.r().byUI[2].Wire) // level 2 moves to A.6; level 1 stays on A.3
+	fa.seed(10, 6, a.r().levelsOf("").byUI[2].Wire) // level 2 moves to A.6; level 1 stays on A.3
 	b := tieChangedBody(t, apiPost(a, "/api/v1/takes", key, tieRoutes(uidA, [2]int{4, 2}), nil))
 	now := b.Routes[0].Paths[0].Hops[0].Now
 	if len(b.Routes[0].Changed) != 1 || !now.Mixed || len(now.Levels) != 2 || now.Levels[0].N != 3 || now.Levels[1].N != 6 {

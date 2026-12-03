@@ -86,7 +86,7 @@ func TestTieUndoOffersPutBack(t *testing.T) {
 func TestTieUndoChangedSendsNothing(t *testing.T) {
 	a, fa, fb, key, dest, _ := undoTie(t, 20)
 	for l := 1; l <= a.r().routerOf(a.r().cfg.Routers[0].UID).Levels; l++ {
-		fa.seed(10, 8, a.r().byUI[l].Wire)
+		fa.seed(10, 8, a.r().levelsOf("").byUI[l].Wire)
 	}
 	c := tieVerdict(t, a, dest)
 	if c.Verdict != "changed" || c.Text != "TIE 3 now carries CAM 9, not CAM 3" || c.Want == nil || c.Want.N != 3 || c.Want.Name != "CAM 3" {
@@ -154,7 +154,7 @@ func TestPageTieUndoChecksAgainAtSend(t *testing.T) {
 		t.Fatalf("verdict at the confirm %+v", c)
 	}
 	for l := 1; l <= a.r().routerOf(a.r().cfg.Routers[0].UID).Levels; l++ {
-		fa.seed(10, 8, a.r().byUI[l].Wire)
+		fa.seed(10, 8, a.r().levelsOf("").byUI[l].Wire)
 	}
 	log := connectLog(fa, fb)
 	before := a.hist.Len()

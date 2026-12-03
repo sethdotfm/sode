@@ -49,6 +49,26 @@ func doubling(first, most time.Duration, n int) time.Duration {
 	return min(w, most)
 }
 
+// The name pool is the outer limit. It waits only after nameExtraTries more wrong PINs than the address pool does.
+// So the tries of a stranger at one address do not keep the user out.
+const (
+	nameExtraTries = 16
+	addrPinsMax    = 4096 // address pools kept at once; past it, clean ones are dropped
+)
+
+// pinWaitMu: the waits of u's pools, or nil when the Wait after wrong PINs switch is off for u.
+func (a *App) pinWaitMu(u *config.User, extra int) func(int) time.Duration {
+	if u != nil {
+		cfg := a.r().cfg
+		live, ok := cfg.FindUserByID(u.ID) // u can be a sign-in copy with an old Role
+		if !cfg.PinWaits && ok && live.Role != config.RoleAdministrator {
+			return nil
+		}
+	}
+	first := a.pinFirstWait
+	return func(n int) time.Duration { return userPinWait(first, n-extra) }
+}
+
 // Keyed by user id, so a rename keeps the count. nil u is the shared pool for unknown names, which always waits.
 func (a *App) userPoolMu(u *config.User) *pinPool {
 	key := ""
@@ -60,26 +80,57 @@ func (a *App) userPoolMu(u *config.User) *pinPool {
 		p = &pinPool{what: "users", forget: pinMaxWait}
 		a.userPins[key] = p
 	}
-	first := a.pinFirstWait
-	p.wait = func(n int) time.Duration { return userPinWait(first, n) }
 	if u != nil {
 		p.what = "user " + u.Name
-		cfg := a.r().cfg
-		live, ok := cfg.FindUserByID(u.ID) // u can be a sign-in copy with an old Role
-		if !cfg.PinWaits && ok && live.Role != config.RoleAdministrator {
-			p.wait = nil
-		}
 	}
+	p.wait = a.pinWaitMu(u, nameExtraTries)
 	return p
 }
 
-// provePin checks pin against hit in the pool of counts (hit when nil). It runs with mu free; the
+// addrPoolMu: the tries at u's name from one address.
+func (a *App) addrPoolMu(u *config.User, ip string) *pinPool {
+	key := ip + " "
+	if u != nil {
+		key += u.ID
+	}
+	p := a.addrPins[key]
+	if p == nil {
+		if len(a.addrPins) >= addrPinsMax {
+			for k, q := range a.addrPins {
+				if !q.busy && time.Since(q.last) > q.forget {
+					delete(a.addrPins, k)
+				}
+			}
+		}
+		p = &pinPool{forget: pinMaxWait}
+		a.addrPins[key] = p
+	}
+	p.wait = a.pinWaitMu(u, 0)
+	return p
+}
+
+// pinPoolsMu: the pools a try of u's PIN from c counts in, narrowest first. A connection signed in as u, or holding
+// u's Lock, uses the own pool and not the name pool. So wrong tries from other browsers never keep u out of a Lock.
+func (a *App) pinPoolsMu(c *client, u *config.User) []*pinPool {
+	if s := c.u.user.Load(); u != nil && s != nil && s.ID == u.ID {
+		p := a.ownPins[u.ID]
+		if p == nil {
+			p = &pinPool{forget: pinMaxWait}
+			a.ownPins[u.ID] = p
+		}
+		p.wait, p.what = a.pinWaitMu(u, 0), "user "+u.Name
+		return []*pinPool{p}
+	}
+	return []*pinPool{a.addrPoolMu(u, c.ip), a.userPoolMu(u)}
+}
+
+// provePin checks pin against hit in the pools of counts (hit when nil). It runs with mu free; the
 // caller re-reads the user under its own lock (livePinMu), since the check can wait.
 func (a *App) provePin(c *client, counts, hit *config.User, pin string) error {
 	a.mu.Lock()
-	p := a.userPoolMu(cmp.Or(counts, hit))
+	ps := a.pinPoolsMu(c, cmp.Or(counts, hit))
 	a.mu.Unlock()
-	return a.tryPin(p, c.ip, func() bool { return pinMatches(hit, pin) })
+	return a.tryPins(ps, c.ip, func() bool { return pinMatches(hit, pin) })
 }
 
 // livePinMu: hit as it is now; false when it is gone or has a new PIN.
@@ -111,40 +162,61 @@ func waitWords(d time.Duration) string {
 	return words(n/60, "minute") + " " + words(n%60, "second")
 }
 
-// check runs with mu free, since hashing is slow; a caller that needs a stable state checks again under its own lock.
 func (a *App) tryPin(p *pinPool, from string, check func() bool) error {
+	return a.tryPins([]*pinPool{p}, from, check)
+}
+
+// tryPins: a try must clear the wait of every pool, and counts in each. Only the first, narrowest pool holds one
+// check at a time, so a stranger's tries never refuse the user's with "being checked". check runs with mu free, since
+// hashing is slow; a caller that needs a stable state checks again under its own lock.
+func (a *App) tryPins(ps []*pinPool, from string, check func() bool) error {
 	a.mu.Lock()
-	if p.forget > 0 && p.n > 0 && time.Since(p.last) > p.forget {
-		p.n, p.until = 0, time.Time{}
+	var left time.Duration
+	for _, p := range ps {
+		if p.forget > 0 && p.n > 0 && time.Since(p.last) > p.forget {
+			p.n, p.until = 0, time.Time{}
+		}
+		if l := time.Until(p.until); p.wait != nil && l > left {
+			left = l
+		}
 	}
-	switch left := time.Until(p.until); {
-	case left > 0 && p.wait != nil:
+	switch {
+	case left > 0:
 		a.mu.Unlock()
 		return fmt.Errorf("too many wrong PINs; try again in %s", waitWords(left))
-	case p.busy:
+	case ps[0].busy:
 		a.mu.Unlock()
 		return errors.New("another PIN is being checked; try again")
 	}
-	p.busy = true
+	ps[0].busy = true
 	a.mu.Unlock()
 
 	ok := check()
 
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	p.busy = false
+	ps[0].busy = false
 	if ok {
-		p.pinState = pinState{}
+		for _, p := range ps {
+			p.pinState = pinState{}
+		}
 		return nil
 	}
-	p.n++
-	p.last = time.Now()
-	log.Printf("%s: wrong PIN from %s (%d in a row)", p.what, from, p.n)
-	if p.wait == nil {
-		p.until = time.Time{}
-	} else if w := p.wait(p.n); w > 0 {
-		p.until = time.Now().Add(w)
-		return fmt.Errorf("wrong PIN; try again in %s", waitWords(w))
+	var wait time.Duration
+	for _, p := range ps {
+		p.n++
+		p.last = time.Now()
+		if p.wait == nil {
+			p.until = time.Time{}
+		} else if w := p.wait(p.n); w > 0 {
+			p.until = time.Now().Add(w)
+			wait = max(wait, w)
+		}
+	}
+	last := ps[len(ps)-1]
+	log.Printf("%s: wrong PIN from %s (%d in a row)", cmp.Or(last.what, "PIN"), from, last.n)
+	if wait > 0 {
+		return fmt.Errorf("wrong PIN; try again in %s", waitWords(wait))
 	}
 	return errors.New("wrong PIN")
 }

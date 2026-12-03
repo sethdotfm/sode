@@ -1320,7 +1320,7 @@ html {
   padding: 0;
 }
 /* The name, the ends, then the buttons in fixed columns at the right edge: Accept and Dismiss line up from row to row
-   whatever the names. A row with one button (a one-off tie line) puts it in the last column. */
+   whatever the names. A row with one button (an Other route) puts it in the last column. */
 .sode__tielines-row {
   align-items: center;
   display: grid;
@@ -1943,8 +1943,14 @@ html {
 /* The default router of a patch box (boxrouter.js), only with two or more routers. It is on a line under the left
    side of its box, level with Show all at the right (compact, as Show all is). So the box head keeps its room for
    the label and Last and Next, and the heads of the row keep one height. */
-.pb-btn.sode__box-router {
+.sode__box-router-at {
   align-self: flex-start;
+  display: flex;
+  position: relative;
+}
+.pb-btn.sode__box-router {
+  gap: var(--pb-space-1);
+  touch-action: none;
   font-size: var(--pb-text-xs);
   height: var(--sode-h-compact);
   margin-top: calc(var(--pb-space-1) - var(--pb-space-2));
@@ -1952,6 +1958,15 @@ html {
 }
 .sode__box-router[hidden] {
   display: none;
+}
+/* The router list of a box with three or more routers (boxrouter.js), under its button. */
+.sode__box-router-at > .sode__router-menu {
+  left: 0;
+  min-width: 16rem;
+  position: absolute;
+  right: auto;
+  top: 100%;
+  z-index: var(--pb-z-dropdown, 10);
 }
 .sode__box-head > [data-last] {
   display: flex;

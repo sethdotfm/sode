@@ -30,7 +30,7 @@ export function fedBy(src, levels, uid = '') {
 // fedThroughTies: what source item src feeds through tie lines, on every router: [{ router, dst, levels, row }]
 // (viarules.js). router is a routerData UID: blank for the first router.
 export const fedThroughTies = (src) =>
-  fedThrough({ router: routerData(routerOfItem(src)).uid, n: src.n }, viaByRouter()).map((f) => ({ ...f, router: routerOfItem(f) }));
+  fedThrough({ router: routerOfItem(src) || routerData('').uid, n: src.n }, viaByRouter()).map((f) => ({ ...f, router: routerOfItem(f) }));
 
 // Button when onPick is given and src is routed (>= 0; null unknown, -1 nothing), else plain text.
 export const srcEnd = (src, text, onPick) =>

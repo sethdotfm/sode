@@ -130,7 +130,7 @@ func (a *App) cardView(cfg config.Config, c inboxCard) cardView {
 // holds. Caller holds mu.
 func (a *App) pushInboxMu(c *client, fresh []string) {
 	cfg := a.r().cfg
-	if !a.userOKMu(c, cfg) || c.u.user.Load().ID == "" {
+	if !a.userOwnMu(c, cfg) || c.u.user.Load().ID == "" {
 		if c.u.inbox {
 			c.u.inbox = false
 			b, _ := json.Marshal(inboxMsg{T: "inbox", Cards: []cardView{}, Sent: []cardView{}})

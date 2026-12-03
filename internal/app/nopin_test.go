@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -69,38 +70,56 @@ func TestUserWithoutPinActsNoWiderThanGuest(t *testing.T) {
 	}
 }
 
-// PIN needed: an Administrator with no hash acts as a user without a PIN until they set one.
-func TestPinNeededAdministratorActsAsUserWithoutPin(t *testing.T) {
-	a, _ := noPinApp(t)
-	cfg := a.r().cfg.Clone()
-	for i := range cfg.Users {
-		if cfg.Users[i].Name == "Cy" {
-			cfg.Users[i].Role, cfg.Users[i].PinNeeded = config.RoleAdministrator, true
-		}
+// PIN needed above Standard user: no browser signs in as that user or sets the first PIN. An Administrator sets it
+// in Manage users. A PIN needed Standard user still signs in with no PIN and sets their own.
+func TestPinNeededAdministratorWaitsForAnAdministrator(t *testing.T) {
+	a := userApp(t, false)
+	lifeCommit(t, a, func(cfg *config.Config) {
+		cfg.Users = append(cfg.Users, config.User{ID: config.NewUserID(), Name: "Eve", Role: config.RoleAdministrator, PinNeeded: true},
+			config.User{ID: config.NewUserID(), Name: "Cy", PinNeeded: true})
+	})
+	p := dialPeer(t, a)
+	p.send(map[string]any{"t": "userSignIn", "user": "Eve", "pin": "", "id": 1})
+	if r := p.until("userSignInResult"); r["ok"] == true || !strings.Contains(fmt.Sprint(r["err"]), "Manage users") {
+		t.Fatalf("Eve signed in with no PIN: %v", r)
 	}
-	if err := a.ApplyConfig(cfg); err != nil {
-		t.Fatal(err)
+	if r := p.ask("userSetPin", 2, map[string]any{"new": "9999"}); r["ok"] == true {
+		t.Fatal("a browser that knew no PIN set Eve's first PIN")
 	}
+	if r := p.ask("usersList", 3, nil); r["ok"] == true {
+		t.Fatal("a browser that knew no PIN reads usersList")
+	}
+	if u, _ := a.r().cfg.FindUserByName("Eve"); u.HasPin() {
+		t.Fatal("Eve has a PIN")
+	}
+
 	c, next := signInNoPin(t, a, "10.0.0.5", "Cy")
-	if r := a.role(c); r != config.RoleStandard {
-		t.Fatalf("role %q", r)
-	}
-	if err := admitMsg(a, c, inMsg{T: "usersList"}); err == nil {
-		t.Fatal("a PIN needed Administrator acted as one")
-	}
 	a.syncAccess(c)
 	if ls := mrLast(next(), "lockState"); ls == nil || ls["pinNeeded"] != true {
 		t.Fatalf("lockState %v", ls)
 	}
 	if r := send(t, a, c, next, inMsg{T: "userSetPin", ID: 1, New: "4321"}, "userSetPinResult"); r["ok"] != true {
-		t.Fatalf("set: %v", r)
+		t.Fatalf("Cy set: %v", r)
 	}
-	u, _ := a.r().cfg.FindUserByName("Cy")
-	if u.PinNeeded || u.Len != 4 {
-		t.Fatalf("after set %+v", u)
+	if u, _ := a.r().cfg.FindUserByName("Cy"); u.PinNeeded || u.Len != 4 {
+		t.Fatalf("Cy after set %+v", u)
 	}
-	if r := a.role(c); r != config.RoleAdministrator {
-		t.Fatalf("role after set %q", r)
+
+	hash, err := config.HashPin("9753")
+	if err != nil {
+		t.Fatal(err)
+	}
+	lifeCommit(t, a, func(cfg *config.Config) {
+		for i := range cfg.Users {
+			if cfg.Users[i].Name == "Eve" {
+				cfg.Users[i].Pin, cfg.Users[i].Len, cfg.Users[i].PinNeeded = hash, 4, false
+			}
+		}
+	})
+	e := dialPeer(t, a)
+	e.signIn("Eve", "9753")
+	if r := e.ask("usersList", 2, nil); r["ok"] != true {
+		t.Fatalf("Eve with the PIN an Administrator set: %v", r)
 	}
 }
 
@@ -296,5 +315,100 @@ func TestUsersListAndHelloNameUsersWithoutPin(t *testing.T) {
 	}
 	if !found {
 		t.Fatalf("usersList %+v", l.Users)
+	}
+}
+
+// The page type comes from the browser's own hi, so it must not weaken a lock. Here a user without
+// a PIN says they are on the Communication Log page, and its lock is off. Under the main page lock
+// they still count as nobody: no take, no Protect, no key that acts as them.
+func TestUserWithoutPinOnLogPagePassesNoMainLock(t *testing.T) {
+	a, f := noPinApp(t)
+	setRole(t, a, "Cy", config.RoleStandard)
+	cfg := a.r().cfg.Clone()
+	cfg.Locks.Main, cfg.Locks.Log = true, false
+	if err := a.ApplyConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
+	c := &client{ip: "10.0.0.5"}
+	next := registerAll(a, c)
+	a.Hi(c, "log", "")
+	if err := a.UserUnlockAs(c, "Cy", ""); err != nil {
+		t.Fatalf("sign-in on the unlocked Log page: %v", err)
+	}
+	if err := admitMsg(a, c, inMsg{T: "log"}); err != nil {
+		t.Fatalf("the Log page itself: %v", err)
+	}
+	n := f.sends()
+	if canTake(a, c) == nil {
+		t.Fatal("took under the main page lock")
+	}
+	if f.sends() != n {
+		t.Fatal("sent")
+	}
+	if err := admitMsg(a, c, inMsg{T: "protectSet"}); err == nil {
+		t.Fatal("Protect under the main page lock")
+	}
+	for _, kind := range []string{"sessionKey", "keyCreate"} {
+		if r := send(t, a, c, next, inMsg{T: kind, ID: 1, KeyName: "x"}, kind+"Result"); r["ok"] != false {
+			t.Fatalf("%s under the main page lock: %v", kind, r)
+		}
+	}
+}
+
+// noPinOnLogPage: Cy has no PIN and signs in on a connection that says it is the Communication Log page.
+// The main page lock is on and the Log lock is off.
+func noPinOnLogPage(t *testing.T) (*App, *client) {
+	t.Helper()
+	a, _ := noPinApp(t)
+	cfg := a.r().cfg.Clone()
+	cfg.Locks.Main, cfg.Locks.Log = true, false
+	if err := a.ApplyConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
+	c := &client{ip: "10.0.0.5"}
+	registerAll(a, c)
+	a.Hi(c, "log", "")
+	if err := a.UserUnlockAs(c, "Cy", ""); err != nil {
+		t.Fatal(err)
+	}
+	return a, c
+}
+
+// A first PIN would open the main page lock for good, so it is set only past that lock.
+func TestFirstPinRefusedOnLogPageUnderMainLock(t *testing.T) {
+	a, c := noPinOnLogPage(t)
+	if err := a.UserSetPin(c, "", "5678"); err == nil {
+		t.Fatal("a first PIN was set from the Log page under the main page lock")
+	}
+	if u, _ := a.r().cfg.FindUserByName("Cy"); u.HasPin() {
+		t.Fatal("Cy has a PIN")
+	}
+}
+
+func TestInboxNotSentOnLogPageUnderMainLock(t *testing.T) {
+	a, c := noPinOnLogPage(t)
+	a.mu.Lock()
+	a.pushInboxMu(c, nil)
+	got := c.u.inbox
+	a.mu.Unlock()
+	if got {
+		t.Fatal("the Inbox went to the Log page under the main page lock")
+	}
+}
+
+func TestProfileNotSentOrSavedOnLogPageUnderMainLock(t *testing.T) {
+	a, c := noPinOnLogPage(t)
+	a.mu.Lock()
+	a.pushProfileMu(c)
+	got := c.u.profile
+	a.mu.Unlock()
+	if got != "" {
+		t.Errorf("the profile went to the Log page under the main page lock: %s", got)
+	}
+	if _, err := a.ProfileSave(c, profileReq{Name: "Cy", Prefs: map[string]string{"theme": "dark"}}); err == nil {
+		t.Error("profile saved from the Log page under the main page lock")
+	}
+	if err := a.BrowserCopy(c, profileReq{Prefs: map[string]string{"theme": "dark"}}); err == nil {
+		t.Error("browser copy saved from the Log page under the main page lock")
 	}
 }

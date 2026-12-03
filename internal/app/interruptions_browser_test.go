@@ -82,17 +82,19 @@ func TestChromeReviewBackupOffer(t *testing.T) {
 			&& d.textContent.includes('Last backup: never in this browser');
 	})()`)
 	b.eval(`document.getElementById('review-backup').click(); true`)
+	b.waitFor("PIN recheck asked", `!!document.getElementById('recheck-pin')?.offsetParent`)
+	b.eval(`document.getElementById('recheck-pin').value = '1234'; document.getElementById('recheck-go').click(); true`)
 	b.waitFor("backup saved", `document.getElementById('review-backup-note').textContent.startsWith('Saved ')
 		&& document.getElementById('review').textContent.includes('Last backup: less than a minute ago')`)
 	b.eval(`document.getElementById('review-export').click(); true`)
 	b.waitFor("Export & Import open", `!document.getElementById('review').offsetParent && !!document.getElementById('xi-backup')?.offsetParent`)
 	b.eval(`document.getElementById('xi-backup').click(); true`)
-	b.waitFor("Back up everything sent", `window.sodeExports.length === 2`)
-	if got := b.eval(`window.sodeExports[0] === window.sodeExports[1]`); got != true {
+	b.waitFor("Back up everything sent", `window.sodeExports.length === 3`)
+	if got := b.eval(`window.sodeExports[0] === window.sodeExports[2]`); got != true {
 		t.Errorf("Download a backup and Back up everything differ: %v", b.eval(`JSON.stringify(window.sodeExports)`))
 	}
 	if !a.r().cfg.PublicPanels {
 		t.Fatal("the review saved")
 	}
-	b.check()
+	checkButRecheck(b, "/api/export")
 }

@@ -147,7 +147,7 @@ func TestAPITieTakeCarriedTieLine(t *testing.T) {
 	a, fa, fb, key := tieApp(t, nil)
 	uidA := a.r().cfg.Routers[0].UID
 	for l := 1; l <= a.r().routerOf(uidA).Levels; l++ {
-		fa.seed(10, 4, a.r().byUI[l].Wire)
+		fa.seed(10, 4, a.r().levelsOf("").byUI[l].Wire)
 	}
 	log := connectLog(fa, fb)
 	body := strings.Replace(tieRoutes(uidA, [2]int{4, 2}), `"n":3}`, `"n":4}`, 1) // the caller saw CAM 4 on TIE 3
@@ -172,7 +172,7 @@ func TestAPITieTakeStopsAtFailedHop(t *testing.T) {
 	a, fa, fb, key := tieApp(t, nil)
 	uidA := a.r().cfg.Routers[0].UID
 	fa.mu.Lock()
-	fa.deaf[[2]int{10, a.r().byUI[1].Wire}] = true // A ignores the hop's connect on level 1
+	fa.deaf[[2]int{10, a.r().levelsOf("").byUI[1].Wire}] = true // A ignores the hop's connect on level 1
 	fa.mu.Unlock()
 	log := connectLog(fa, fb)
 	rec := apiPost(a, "/api/v1/takes", key, tieRoutes(uidA, [2]int{4, 2}), nil)
@@ -270,6 +270,40 @@ func TestAPITieTakeRefusesLevelPastDestination(t *testing.T) {
 	if !strings.Contains(rec.Body.String(), "unknown level") {
 		t.Errorf("answer %s", rec.Body)
 	}
+	if got := log(); len(got) != 0 {
+		t.Errorf("connects %v", got)
+	}
+}
+
+// Route 1 routes B.20, the upstream end of TIE BACK. Route 2 goes through TIE BACK with another source. The waves
+// would send both, and one route would report a source that B.20 does not carry.
+func TestTieTakeRefusesStepToUpstreamEndOfAnotherRoute(t *testing.T) {
+	a, fa, fb, key := tieApp(t, func(c *config.Config) {
+		c.TieLines = append(c.TieLines, config.TieLine{ID: "t2", Name: "TIE BACK", From: config.Ref{Router: "b2b2b2b2", N: 20}, To: config.Ref{Router: c.Routers[0].UID, N: 6}})
+	})
+	uidA := a.r().cfg.Routers[0].UID
+	fa.seed(2, 1, a.r().levelsOf("").byUI[1].Wire)
+	body := fmt.Sprintf(`{"routes":[
+		{"src":{"router":%[1]q,"n":4},"dst":{"router":"b2b2b2b2","n":20},"levels":[1],"ties":[{"id":"t1","expect":{"router":%[1]q,"n":3}}]},
+		{"src":{"router":"b2b2b2b2","n":7},"dst":{"router":%[1]q,"n":2},"levels":[1],"ties":[{"id":"t2","expect":{"router":%[1]q,"n":3}}]}]}`, uidA)
+	log := connectLog(fa, fb)
+	wantErr(t, apiPost(a, "/api/v1/takes", key, body, nil), http.StatusConflict, "conflict")
+	if got := log(); len(got) != 0 {
+		t.Errorf("connects %v", got)
+	}
+}
+
+// TIE 3 and TIE 4 both start on A.10. Two routes with different sources through them would fight over A.10.
+func TestTieTakeRefusesTwoSourcesOnSharedUpstreamEnd(t *testing.T) {
+	a, fa, fb, key := tieApp(t, func(c *config.Config) {
+		c.TieLines = append(c.TieLines, config.TieLine{ID: "t2", Name: "TIE 4", From: config.Ref{Router: c.Routers[0].UID, N: 10}, To: config.Ref{Router: "b2b2b2b2", N: 6}})
+	})
+	uidA := a.r().cfg.Routers[0].UID
+	log := connectLog(fa, fb)
+	body := fmt.Sprintf(`{"routes":[`+
+		`{"src":{"router":%[1]q,"n":4},"dst":{"router":"b2b2b2b2","n":2},"levels":[1],"ties":[{"id":"t1","expect":{"router":%[1]q,"n":3}}]},`+
+		`{"src":{"router":%[1]q,"n":6},"dst":{"router":"b2b2b2b2","n":21},"levels":[1],"ties":[{"id":"t2","expect":{"router":%[1]q,"n":3}}]}]}`, uidA)
+	wantErr(t, apiPost(a, "/api/v1/takes", key, body, nil), http.StatusConflict, "conflict")
 	if got := log(); len(got) != 0 {
 		t.Errorf("connects %v", got)
 	}

@@ -323,7 +323,7 @@ func (k *pollCheck) preset(p *config.Preset, who string) bool {
 
 // filterSet: only a positive exact term (`"CAM 1"`) or number term that matches nothing in both polls breaks a
 // set. Contains, regex and range terms are searches and never break. Text that does not parse is left alone.
-func (k *pollCheck) filterSet(s *config.FilterSet, off int, who string) bool {
+func (k *pollCheck) filterSet(s *config.FilterSet, who string) bool {
 	if owner := cmp.Or(s.Router, k.first); owner != k.uid {
 		return false
 	}
@@ -347,7 +347,7 @@ func (k *pollCheck) filterSet(s *config.FilterSet, off int, who string) bool {
 			}
 			switch t.Kind {
 			case "num":
-				n := t.A - off
+				n := t.A - k.off
 				gone := strings.TrimSpace(k.prev.side(side.dst)[n]) == "" && strings.TrimSpace(k.cur.side(side.dst)[n]) == ""
 				b.add(config.Missing{Kind: refKind(side.dst), Ref: config.Ref{Router: k.uid, N: n}}, gone)
 			case "exact":
@@ -405,7 +405,7 @@ func (k *pollCheck) config(c *config.Config) bool {
 		}
 		for i := range fs {
 			fs[i].Broken = slices.Clone(fs[i].Broken)
-			chF = k.filterSet(&fs[i], c.DefaultRouter().NumberOffset, who) || chF
+			chF = k.filterSet(&fs[i], who) || chF
 		}
 		if s.Profile == nil {
 			if chP && k.fits("Everyone presets", ps, config.MaxPresetsBytes) {

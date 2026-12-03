@@ -33,6 +33,8 @@ type client struct {
 	// api: set for a caller that is not a browser session; its Actor and Rights replace
 	// the lookup callerOf does for a browser.
 	api *apiCtx
+
+	hist histPace // History paging (App.history)
 	// forPage: the page connection that this in-process caller stands for (apiCtx.page). Who and the Rights are its own,
 	// and its entries carry no API actor.
 	forPage *client
@@ -40,6 +42,9 @@ type client struct {
 	u connUser // page type, signed-in user, session token (users.go)
 
 	try tryHold // the Address field's try of Settings > Routers (routertry.go)
+
+	// setupProved: this connection sent the setup code (setup.go). Under App.cfgMu.
+	setupProved bool
 }
 
 // wsReadLimit: see TestMessageSizes (largest are a Settings save and a presets save).
@@ -117,7 +122,7 @@ func (a *App) Handler(static fs.FS) http.Handler {
 	mux.HandleFunc("POST /api/own/import/apply", a.serveOwnImportApply)
 	mux.HandleFunc("POST /api/setup/restore", a.serveSetupRestore)
 	a.mountAPI(mux)
-	return a.httpsGate(secureHeaders(mux))
+	return a.hostGate(a.httpsGate(secureHeaders(mux)))
 }
 
 // notFoundPage answers a page path that does not exist with web/notfound.html, which links back to Sode. Its base
@@ -203,7 +208,43 @@ var wsHeartbeat = 5 * time.Second
 
 var pingMsg = []byte(`{"t":"ping"}`)
 
+// A socket costs memory and a hello before any sign-in. The caps are generous: a studio behind one proxy
+// that is not in trustedProxies shows as one address.
+const (
+	wsPerAddrMax = 256
+	wsTotalMax   = 4096
+)
+
+// wsAdmit counts a new socket from ip, or answers false at a cap. wsLeave gives the place back.
+func (a *App) wsAdmit(ip string) bool {
+	a.wsMu.Lock()
+	defer a.wsMu.Unlock()
+	if a.wsOpen[ip] >= a.wsPerAddr || a.wsTotal >= a.wsMax {
+		return false
+	}
+	a.wsOpen[ip]++
+	a.wsTotal++
+	return true
+}
+
+func (a *App) wsLeave(ip string) {
+	a.wsMu.Lock()
+	defer a.wsMu.Unlock()
+	if a.wsOpen[ip]--; a.wsOpen[ip] <= 0 {
+		delete(a.wsOpen, ip)
+	}
+	a.wsTotal--
+}
+
 func (a *App) serveWS(w http.ResponseWriter, r *http.Request) {
+	ip := clientIP(r, a.r().proxies)
+	if !a.wsAdmit(ip) {
+		a.wsFullWarn.Do(func() { log.Printf("ws %s: too many open sockets; refused (one note only)", ip) })
+		w.Header().Set("Retry-After", "10")
+		http.Error(w, "too many open connections; try again later", http.StatusServiceUnavailable)
+		return
+	}
+	defer a.wsLeave(ip)
 	conn, err := websocket.Accept(w, r, nil)
 	if err != nil {
 		return
@@ -211,7 +252,7 @@ func (a *App) serveWS(w http.ResponseWriter, r *http.Request) {
 	defer conn.CloseNow()
 	conn.SetReadLimit(wsReadLimit)
 
-	c := &client{ip: clientIP(r, a.r().proxies), secure: secureRequest(r, a.r().proxies), send: make(chan []byte, 256)}
+	c := &client{ip: ip, secure: secureRequest(r, a.r().proxies), send: make(chan []byte, 256)}
 	if r.Header.Get("X-Forwarded-For") != "" && len(a.r().proxies) == 0 {
 		a.xffWarn.Do(func() {
 			log.Printf("ws: behind a proxy but trustedProxies is empty; set it to the proxy's address so history shows real client IPs")
@@ -433,6 +474,7 @@ type inMsg struct {
 	Routers      []string           `json:"routers"` // protectClearAll: the router UIDs to act on; none is every router
 	Setup        *setupReq          `json:"setup"`   // setupFinish
 	TakeOver     bool               `json:"take"`    // setupClaim: Take control from the browser that runs setup
+	SetupCode    string             `json:"code"`    // setupClaim: the setup code, when Sode has one (setup.go)
 	For          *inMsg             `json:"for"`     // approvalAsk: the action to approve
 	Request      string             `json:"request"` // approvalAnswer
 	Approve      bool               `json:"approve"` // approvalAnswer: false denies

@@ -227,6 +227,7 @@ func (a *App) applyConfigWith(mutate func(*config.Config) error, save bool) erro
 	err := a.commitWith(mutate, func(oldRt, nr *runtime) {
 		var added []*routerUnit
 		added, gone = a.syncUnitsMu(nr)
+		a.endRouterStreamsMu(gone)
 		// Each router that changed starts again; takes in flight on the others go on.
 		for _, u := range a.unitsInOrder(nr) {
 			if slices.Contains(added, u) {

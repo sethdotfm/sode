@@ -39,7 +39,7 @@ import {
 } from './presetstore.js';
 import { across } from './presetref.js';
 import { pickRoute } from './tiepicker.js';
-import { pickState, storedState, tieIdsOf, oneOffPicked } from './tiepickrules.js';
+import { pickState, storedState, tieIdsOf, otherRoutePicked } from './tiepickrules.js';
 
 const hosts = [];
 // host: { active(), confirm(plan), patch(), picks(), clear(), focus(), take(), clearAll(), takeState(), fill?(take) }.
@@ -281,12 +281,13 @@ const blankRow = () => ({ src: '', dsts: '', levels: '' });
 // A row keeps the routers of its item, so a bare number stays on them. A row across routers also keeps its tie lines
 // and the two routers that they join (tieFor). A change of either router drops them.
 const at = (u) => routerOfItem({ router: u });
-function rowFromItem(it) {
+export function rowFromItem(it) {
   const dr = it.dstRouter || it.router;
   return {
     src: numText(srcItem(it.src, '', at(it.router))),
     dsts: it.dsts.map((n) => numText(dstItem(n, '', at(dr)))).join(', '),
-    levels: it.levels.length ? levelInput(it.levels) : '',
+    // Levels are those of the destinations' router, as parseRow reads them.
+    levels: it.levels.length ? levelInput(it.levels, undefined, at(dr)) : '',
     router: it.router || '',
     dstRouter: dr || '',
     ties: across(it) ? [...(it.ties || [])] : [],
@@ -317,7 +318,7 @@ const rowRouters = () =>
   }));
 const lookup = (side) => (t, uid) => search(routerData(uid)[side], t, 1)[0]?.n ?? null;
 const tieName = (id) => (S.cfg?.tieLines || []).find((t) => t.id === id)?.name || 'a tie line that Sode no longer has';
-function parseRow(r) {
+export function parseRow(r) {
   const routers = rowRouters();
   const s = readSide(r.src, { routers, at: r.router || routers[0].uid, lookup: lookup('srcs') });
   const d = readSide(r.dsts, { routers, at: r.dstRouter || s.router, lookup: lookup('dsts') });
@@ -345,7 +346,7 @@ function parseRow(r) {
 }
 
 // chooseTies opens the Tie line picker for item, a route across routers, on its tie lines if it has them. done(ties)
-// gets the chosen tie line ids. A preset stores saved tie lines only, so a One-off tie line is refused.
+// gets the chosen tie line ids. A preset stores saved tie lines only, so an Other route is refused.
 function chooseTies(item, done, onClose = () => {}) {
   const ref = (u, n) => ({ router: u, n });
   pickRoute({
@@ -355,8 +356,8 @@ function chooseTies(item, done, onClose = () => {}) {
     final: true,
     use: 'Use',
     onPick: (st) => {
-      if (oneOffPicked(st)) {
-        setNote('A preset stores saved tie lines only. Choose a saved tie line, or save the One-off tie line in Settings first.', true);
+      if (otherRoutePicked(st)) {
+        setNote('A preset stores saved tie lines only. Choose a saved tie line, or save the Other route in Settings first.', true);
         return onClose();
       }
       done(tieIdsOf(st));

@@ -43,7 +43,7 @@ func compact(t *testing.T, b []byte) string {
 }
 
 // Table tests: line, mesh, loop, chain, down router, unknown tally, mixed levels, Protect and Reserve. Also the
-// 5-minute rule, a One-off tie line and two routes of one take. `go test ./internal/tieplan -update` writes the
+// 5-minute rule, an Other route and two routes of one take. `go test ./internal/tieplan -update` writes the
 // output back as the new want. Read the diff before you commit it.
 func TestPlannerCases(t *testing.T) {
 	b, err := os.ReadFile(fixture)

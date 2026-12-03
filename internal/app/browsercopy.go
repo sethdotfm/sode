@@ -35,7 +35,7 @@ var prefLabels = map[string]string{
 func (a *App) BrowserCopy(c *client, req profileReq) error {
 	a.cfgMu.Lock()
 	a.mu.Lock()
-	ok := a.userOKMu(c, a.r().cfg)
+	ok := a.userOwnMu(c, a.r().cfg)
 	a.mu.Unlock()
 	if !ok {
 		a.cfgMu.Unlock()

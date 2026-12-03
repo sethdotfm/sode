@@ -29,7 +29,7 @@ type tieRoute struct {
 	expect map[string]tieWant
 	seen   []tieplan.End
 	ties   []string // the tie line ids that the caller gave, upstream first
-	// oneOffs: the One-off tie lines that the caller states (tieoneoff.go). On a route with ties, those of ties. On a
+	// oneOffs: the Other routes that the caller states (tieoneoff.go). On a route with ties, those of ties. On a
 	// route with no ties, the plan gives paths through them too.
 	oneOffs []oneOffTie
 	// protect: the tie lines of ties whose upstream destination Sode protects after the take (tieprotect.go).
@@ -50,7 +50,7 @@ func (a *App) unitUID(rt *runtime, uid string) (string, bool) {
 }
 
 // tieInput is the planner's input: every router, tie line and Protect as Sode has them now. The tie lines are the
-// saved ones and the One-off tie lines that Sode keeps (tieLinesNow). The maps are the live ones, so the caller holds
+// saved ones and the Other routes that Sode keeps (tieLinesNow). The maps are the live ones, so the caller holds
 // mu while it plans. The caller adds the Reserves (tieReserves), since the panel store is not read under mu. The last
 // change times are the stamps of tiechanges.go.
 func (a *App) tieInput(rt *runtime) tieplan.Input {
@@ -236,7 +236,7 @@ type apiTieEndOut struct {
 type apiTieRef struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
-	// OneOff: a One-off tie line (tieoneoff.go), which Sode keeps only while it is in use.
+	// OneOff: an Other route (tieoneoff.go), which Sode keeps only while it is in use.
 	OneOff bool `json:"oneOff,omitempty"`
 }
 
@@ -296,7 +296,7 @@ type apiTieRouteOut struct {
 	Paths   []apiTiePath   `json:"paths"`
 	More    int            `json:"more"` // paths past the first apiTiePaths
 	Reasons []apiTieReason `json:"reasons"`
-	// OneOffs: the One-off tie lines that the request states for this route, with the id that its paths use.
+	// OneOffs: the Other routes that the request states for this route, with the id that its paths use.
 	OneOffs []apiOneOffOut `json:"oneOffs,omitempty"`
 }
 
@@ -389,8 +389,7 @@ func (a *App) apiTieRoute(rt *runtime, v apiView, r tieRoute, res tieplan.Result
 }
 
 // tieRouteRights: rights cover the typed source and destination only (docs/tielines-design.md, Rights). Hops
-// through saved tie lines need none. The upstream destination of a One-off tie line needs none either (owner
-// decision); the Protect check still covers it.
+// through saved tie lines need none. The upstream destination of an Other route needs destination Rights.
 func (a *App) tieRouteRights(rt *runtime, rights config.Rights, routes []tieRoute) *apiProblem {
 	// Each typed end is matched with its own router: a route across routers has its source on another router.
 	out := func(what string, e tieplan.End) *apiProblem {
@@ -423,6 +422,15 @@ func (a *App) tieRouteRights(rt *runtime, rights config.Rights, routes []tieRout
 	// After the ends, so a caller outside both learns of the ends first.
 	if !rights.AllowsTieLines() {
 		return problem(http.StatusForbidden, "tie_lines_off", "you do not have the Use tie lines right, so Sode cannot send a route across routers")
+	}
+	// An Other route sends to the upstream destination that the caller states, so it needs Rights there (owner
+	// decision). A saved tie line needs none.
+	for _, r := range routes {
+		for _, o := range r.oneOffs {
+			if !rights.AllowsDst(config.Ref{Router: a.rightsUID(rt, o.tie.From.Router), N: o.tie.From.N}) {
+				return out("destination", o.tie.From)
+			}
+		}
 	}
 	return nil
 }

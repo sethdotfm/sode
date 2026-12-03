@@ -41,8 +41,8 @@ func TestWrongPinsForOneNameDoNotDelayAnother(t *testing.T) {
 	if err := wrongAs(t, a, "Ana", pinFreeTries+1); !waits(err) {
 		t.Fatalf("Ana's 5th wrong PIN: %v", err)
 	}
-	if err := a.UserUnlockAs(&client{ip: "10.0.0.1"}, "Ana", "1234"); !waits(err) {
-		t.Fatalf("Ana's right PIN during her wait: %v", err)
+	if err := a.UserUnlockAs(&client{ip: "10.0.0.9"}, "Ana", "1234"); !waits(err) {
+		t.Fatalf("Ana's right PIN from that address during its wait: %v", err)
 	}
 	if err := a.UserUnlockAs(&client{ip: "10.0.0.2"}, "Bo", "9999"); err == nil || waits(err) {
 		t.Fatalf("Bo's first wrong PIN: %v", err)
@@ -96,7 +96,7 @@ func TestRightPinResetsThatNamesWait(t *testing.T) {
 		t.Fatalf("no wait: %v", err)
 	}
 	time.Sleep(pinWaitFor(a, pinFreeTries+1) + 10*time.Millisecond)
-	if err := a.UserUnlockAs(&client{ip: "10.0.0.1"}, "Ana", "1234"); err != nil {
+	if err := a.UserUnlockAs(&client{ip: "10.0.0.9"}, "Ana", "1234"); err != nil {
 		t.Fatalf("right PIN after the wait: %v", err)
 	}
 	if err := wrongAs(t, a, "Ana", 1); waits(err) {
@@ -158,8 +158,11 @@ func userPinCount(a *App, name string) int {
 	if !ok {
 		return -1
 	}
-	if p := a.userPins[u.ID]; p != nil {
-		return p.n
+	n := 0
+	for _, p := range []*pinPool{a.userPins[u.ID], a.ownPins[u.ID]} {
+		if p != nil {
+			n += p.n
+		}
 	}
-	return 0
+	return n
 }

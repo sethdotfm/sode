@@ -27,14 +27,15 @@ A one-way cable from a destination on one router to a source on another. It carr
 **Tie line name**:
 The name a person gives a tie line in Sode, such as "TIE 3". Keep it apart from the router names of the two ends.
 
-**One-off tie line**:
+**Other route**:
 A tie line that a person states in the Tie line picker for one take only. Sode does not keep it unless the person saves it as a tie line.
+_Avoid_: one-off
 
 **Hop**:
 One router's part of a route that goes through tie lines. A route from A.1 to B.42 through one tie line has two hops.
 
 **Affected destination**:
-A destination, other than the one asked for, whose signal changes on any level because a take switches a tie line. Sode counts affected destinations on every router that the change reaches.
+A destination whose signal changes on any level because a take switches a tie line. The destination asked for counts only for levels that the take does not switch. Sode counts affected destinations on every router that the change reaches.
 
 **Via**:
 The word for a source that reaches a destination through tie lines. B.42 shows "A.1 CAM 1 via TIE 3". Sode uses "via" for nothing else.
@@ -254,7 +255,7 @@ The three Access presets, from loosest to strictest. Under Open access a Guest i
 The install-wide switch that lets panel owners make a panel Public. On by default.
 
 **PIN needed**:
-A user that an import made from a file with no PIN hashes. The user keeps their Role but must set a new PIN at the next sign-in. Until then the user acts as a User without a PIN, so an Administrator in this state cannot act as one.
+A user that an import made from a file with no PIN hashes. The user keeps their Role. A Standard user sets a new PIN at the next sign-in. Until then the user acts as a User without a PIN. A Trusted user or an Administrator in this state cannot sign in: an Administrator sets the first PIN in Manage users.
 
 **Add import**:
 An import that adds and updates the ticked items and deletes nothing. For each item that clashes with one already here, a person picks Use new, Use current, Skip or Rename.

@@ -4,7 +4,7 @@
 import './tooltip.js';
 import { iconHref, adoptIcons } from './sprite.js';
 import { fuzzyScore } from './fuzzy.js';
-import { searchText, prefixOf, typedPrefix, labelPrefix } from './routerprefix.js';
+import { searchText, prefixOf, typedPrefix, labelPrefix, routerQuery, routerSuggest } from './routerprefix.js';
 import { buildChanged } from './buildrules.js';
 import { routerLinks, wholeState, lost, routerName, LINK_WORDS, lostTitle } from './routerlinkrules.js';
 
@@ -79,7 +79,7 @@ export const S = {
 // The state of each router after the first, by the UID of the hello's routers list.
 const more = new Map();
 // otherRouter gives the state of a router after the first, or null for the first router. A UID that the hello did not
-// list is the first router, as a blank one is.
+// list reads as the first router, as a blank one does; routerKnown tells the two apart.
 const otherRouter = (uid) => (uid && more.get(uid)) || null;
 
 // The first router's state. A hello fills it in place, so a reference to it stays good. Tests set its fields (off,
@@ -90,8 +90,19 @@ const FIRST = newRouter({}, true);
 // of one router. Blank is the first router. Tests set the fields of routerData('') to give the first router names.
 export const routerData = (uid) => otherRouter(uid) || FIRST;
 
-// The UID that a take sends for an item's router: blank for the first router.
-export const routerOfItem = (it) => (otherRouter(it?.router) ? it.router : '');
+// routerKnown: the hello lists this router. Blank is the first router. Before a hello, nothing can be sent, so every
+// UID counts.
+export const routerKnown = (uid) => !uid || !S.routers.length || S.routers.some((r) => r.uid === uid);
+
+// The UID that a take sends for an item's router: blank for the first router. A UID that the hello no longer lists
+// stays, so the server refuses it and nothing goes to another router. home is the first router when the item was made,
+// so a reorder of the routers cannot move the item.
+export const routerOfItem = (it) => {
+  const uid = it?.router || it?.home || '';
+  return uid === FIRST.uid ? '' : uid;
+};
+// itemsKnown: every item is on a router that the hello lists.
+export const itemsKnown = (...its) => its.every((it) => routerKnown(routerOfItem(it)));
 
 // Each router's Via rows, the first router first, as `[[uid, via]]` (viarules.js fedThrough). uid is the router's own
 // UID.
@@ -104,16 +115,33 @@ export const sameEnd = (a, b) => !!a && !!b && a.n === b.n && routerOfItem(a) ==
 const prefixes = () => (S.routers.length ? S.routers.map((r) => r.prefix) : [FIRST.prefix]);
 const many = () => S.routers.length > 1;
 
-// routerNamed is the router whose prefix the text starts with (A.23, A23, BA.23), as a routerData UID. It is blank for
-// the first router, and null when the text names no router (typedPrefix).
+// routerNamed is the router that the start of the text names, as a routerData UID. That is a prefix with digits (A.23,
+// A23, typedPrefix), or a prefix or router title before a name (B.cam, Truck cam, routerQuery). It is blank for the
+// first router, and null when the text names no router.
 export function routerNamed(q) {
-  const p = typedPrefix(q, prefixes());
+  const p = typedPrefix(q, prefixes()) || routerQuery(q, S.routers)?.prefix;
   if (!p) return null;
   if (p === FIRST.prefix) return '';
   return [...more.values()].find((r) => r.prefix === p)?.uid ?? null;
 }
 // The router whose prefix the text starts with, as a routerData UID: blank for none or the first router.
 export const routerOfText = (q) => routerNamed(q) || '';
+// queryRest is the text after the router part that routerNamed reads, or all of q when it names no router.
+export function queryRest(q) {
+  if (typedPrefix(q, prefixes())) return prefixOf(q).text;
+  return routerQuery(q, S.routers)?.text ?? q;
+}
+// routerHints are the routers that typed text could start to name (routerSuggest), as menu rows: picking one puts
+// "C." in the box. num is blank, so numText shows "C.".
+export const routerHints = (q) =>
+  routerSuggest(q, S.routers).map((r) => ({
+    hint: true,
+    uid: r.uid,
+    prefix: r.prefix,
+    num: '',
+    name: r.title || `Router ${r.prefix}`,
+    label: `${r.prefix}.`,
+  }));
 
 function newRouter(r, first = false) {
   return {
@@ -269,18 +297,22 @@ export const off = () => FIRST.off;
 // An item of a router after the first has router (its UID) and prefix, and its label shows the prefix (B.23). num stays
 // the number alone, so a search of that router's list matches it.
 // With two or more routers, an item of the first router has prefix too (A.23), and no router.
+// An item of a router that the hello does not list keeps that UID in router and shows no prefix.
 export function item(n, name, uid = '') {
   const rt = otherRouter(uid);
+  const gone = !routerKnown(uid);
   const num = String(n + (rt ? rt.off : off()));
-  const prefix = rt ? rt.prefix : many() ? S.routers[0].prefix : '';
+  const prefix = rt ? rt.prefix : many() && !gone ? S.routers[0].prefix : '';
   const shown = prefix ? `${prefix}.${num}` : num;
   const it = { n, name, num, lname: name.toLowerCase(), label: name ? `${shown} ${name}` : shown };
-  if (rt) it.router = rt.uid;
+  if (rt || gone) it.router = uid;
+  else if (FIRST.uid) it.home = FIRST.uid;
   if (prefix) it.prefix = prefix;
   return it;
 }
-export const srcItem = (n, name = '', uid = '') => routerData(uid).srcBy.get(n) || item(n, name, uid);
-export const dstItem = (n, name = '', uid = '') => routerData(uid).dstBy.get(n) || item(n, name, uid);
+const listed = (uid, side) => (routerKnown(uid) ? routerData(uid)[side] : null);
+export const srcItem = (n, name = '', uid = '') => listed(uid, 'srcBy')?.get(n) || item(n, name, uid);
+export const dstItem = (n, name = '', uid = '') => listed(uid, 'dstBy')?.get(n) || item(n, name, uid);
 export const srcLabel = (n, uid = '') => srcItem(n, '', uid).label;
 // The number as shown: with its router prefix when there are two or more routers (B.23).
 export const numText = (it) => (it.prefix ? `${it.prefix}.${it.num}` : it.num);
@@ -427,19 +459,25 @@ function handle(m) {
       emit('conn');
       break;
     // tally, names and status name their router; one with no routerUid is from a server with one router.
+    // namesFrom names the router that answered (rereadnames.js), apart from 'names', whose listeners take no argument.
     case 'names': {
       const rt = routerData(m.routerUid);
       setNames(m.srcs, m.dsts, rt);
       rt.namesAt = m.at;
       emit('names');
+      emit('namesFrom', rt.uid);
       break;
     }
     case 'namesChecked': {
-      routerData(m.routerUid).namesAt = m.at;
+      const rt = routerData(m.routerUid);
+      rt.namesAt = m.at;
       emit('namesChecked');
+      emit('namesFrom', rt.uid);
       break;
     }
     case 'tally': {
+      // A late message of a removed router must not land on the first router.
+      if (!routerKnown(m.routerUid)) break;
       const rt = otherRouter(m.routerUid);
       applyTally(m.u, (rt || FIRST).tally);
       // tallyRows is for the first router: panel pages show only it.
@@ -456,6 +494,7 @@ function handle(m) {
     }
     case 'protected': {
       // A router after the first keeps its own. An open Tie line picker plans again (protectedOther).
+      if (!routerKnown(m.routerUid)) break;
       const rt = otherRouter(m.routerUid);
       if (rt) {
         applyProtect(m.u, rt.prot);
@@ -727,6 +766,7 @@ export function search(list, q, n = 8) {
 // of the whole text come after them, so "B42 MON" still shows. A bare number searches def, the default router of the
 // box (a routerData UID). Other text searches the names of every router; on a tie, def comes first. keep drops items.
 // An edited label of a pick ("A.23 cam", from "A.23 Cam 1") searches its router for the number and the rest ("23 cam").
+// A prefix or router title before a name (B.cam, B cam, Truck cam) searches that router first, then every router.
 export function boxSearch(kind, text, { def = '', n = 8, keep = () => true } = {}) {
   const q = text.trim().toLowerCase();
   if (!q) return [];
@@ -738,6 +778,15 @@ export function boxSearch(kind, text, { def = '', n = 8, keep = () => true } = {
     if (uid == null) return Object.assign([], { total: 0 });
     const first = scored(listOf(routerData(uid)), p.text, 0, 10000);
     if (p.dot) return best(first, n);
+    const seen = new Set(first.map((x) => x[1]));
+    return best([...first, ...everyRouter(listOf, q, def).filter((x) => !seen.has(x[1]))], n);
+  }
+  const rq = routerQuery(text, S.routers);
+  if (rq) {
+    // Matches on the named router first, then the name matches of the whole text, so "B CAM 1" on A still shows.
+    const rest = rq.text.toLowerCase();
+    if (!rest) return Object.assign([], { total: 0 });
+    const first = scored(listOf(routerData(routerNamed(text))), rest, 0, 10000);
     const seen = new Set(first.map((x) => x[1]));
     return best([...first, ...everyRouter(listOf, q, def).filter((x) => !seen.has(x[1]))], n);
   }

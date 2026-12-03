@@ -13,6 +13,10 @@ services:
     volumes: ["sode-data:/data"]
     environment:
       SODE_ROUTER: ${SODE_ROUTER:-swp08sim:8910}
+      # Optional: the setup wizard asks for this code first (docs/reference.md).
+      # SODE_SETUP_CODE: ${SODE_SETUP_CODE:-}
+      # Optional: answer only these host names (docs/reference.md).
+      # SODE_ALLOWED_HOSTS: ${SODE_ALLOWED_HOSTS:-}
 
   swp08sim:
     build: { context: ., target: sim }

@@ -81,6 +81,8 @@ var retiredWords = []retiredWord{
 	{Terms: []string{"open panel"}, Why: "an open panel page is any panel page that is open, so a scan cannot tell it from a Public panel; a reviewer judges it by hand"},
 	{Terms: []string{"pinned preset", "preset pin"}, Re: wordRe(`(?i)pinned presets?|preset pins?`)},
 	{Terms: []string{"server uptime"}, Re: wordRe(`(?i)server uptimes?`)},
+	// The hyphen keeps it to text: the `oneOff` wire and API names are kept for the v2 API.
+	{Terms: []string{"one-off"}, Re: wordRe(`(?i)one[- ]?offs?`)},
 }
 
 // vocabMask keeps phrases with a retired word that are correct: the router's own `salvo` and fireMode `native`.
@@ -95,6 +97,7 @@ var vocabMask = []*regexp.Regexp{
 // File is a path suffix and Line a regexp; Why says what is kept.
 var vocabAllow = []allowEntry{
 	{"salvo", "docs/agents/salvos.md", ".", "the native group-send fire mode and the router's salvos"},
+	{"one-off", "", "(?i)`[^`]*one-?offs?[^`]*`", "sent name, kept for v2 API, and Go names that the docs quote"},
 	{"account", "web/settingsindex.js", ".", "search aliases keep the retired words so a search for them still finds the setting"},
 	{"log in", "web/settingsindex.js", ".", "search aliases keep the retired words so a search for them still finds the setting"},
 	{"log in", "web/palettecatalogue.js", `^log (in|out)$`, "the Palette's search words keep the retired words so a search for them still finds Sign in and Sign out"},
@@ -132,6 +135,9 @@ var identAllow = []allowEntry{
 	{"unlock", "", `\bunlocked\b`, "the access a `userSignIn` grants (lock.js); it holds a wire value, not a UI word"},
 	{"follows", ".js", `[Ff]ollows`, "the entries that followed one, built from the wire `follow` id; the glossary's External follow is the idea"},
 	{"follows", ".mjs", `[Ff]ollows`, "the entries that followed one, built from the wire `follow` id; the glossary's External follow is the idea"},
+	{"one-off", ".js", `\boneOffs\b`, "sent name, kept for v2 API: the `oneOffs` list of a route and of the `oneOffTieLines` answer"},
+	{"one-off", ".mjs", `\boneOffs\b`, "sent name, kept for v2 API: the `oneOffs` list of a route"},
+	{"one-off", "web/logkinds.js", `^\s*oneOffTieLines:`, "sent name, kept for v2 API: the `oneOffTieLines` request kind as the log stores it"},
 }
 
 type vocabHit struct {

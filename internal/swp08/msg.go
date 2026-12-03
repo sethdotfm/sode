@@ -326,8 +326,13 @@ func Parse(msg []byte) (Event, error) {
 			p = Protect{Matrix: int(d[0]), Level: int(d[1]), Dst: int(d[2])<<8 | int(d[3])}
 			p.Kind, p.Device = protectWord(d[4], d[5])
 		case 7: // matrix, level, details, dst(2), device(2): the Ultrix's order, seen 2026-11-16
+			// Details is not 0 when protected (docs/agents/router-verified.md); the Ultrix sends 1 or 2. A value
+			// outside 0-3 is still protected and reads as a Router lock, which Sode does not clear.
 			p = Protect{Matrix: int(d[0]), Level: int(d[1]), Dst: int(d[3])<<8 | int(d[4]),
 				Kind: int(d[2]), Device: int(d[5])<<8 | int(d[6])}
+			if p.Kind > 3 {
+				p.Kind = KindRouterLock
+			}
 		default:
 			return ev, fmt.Errorf("swp08: cmd 0x%02X: unexpected length %d", msg[0], len(d))
 		}
@@ -346,6 +351,9 @@ func Parse(msg []byte) (Event, error) {
 		count, first := int(d[2]), int(d[3])<<8|int(d[4])
 		if err := short(5 + count*2); err != nil {
 			return ev, err
+		}
+		if first+count > 0x10000 {
+			return ev, errDumpRange
 		}
 		for i := 0; i < count; i++ {
 			p := Protect{Matrix: int(d[0]), Level: int(d[1]), Dst: first + i}
@@ -396,7 +404,10 @@ func Parse(msg []byte) (Event, error) {
 	return ev, nil
 }
 
-var errTruncDump = errors.New("swp08: tally dump truncated")
+var (
+	errTruncDump = errors.New("swp08: tally dump truncated or past dst 65535")
+	errDumpRange = errors.New("swp08: protect dump past dst 65535")
+)
 
 // protectWord unpacks a protect entry: the kind in bits 4-5 of the high byte
 // (0 = not protected), device number in the rest.
@@ -405,11 +416,11 @@ func protectWord(hi, lo byte) (kind, device int) {
 	return int(hi >> 4 & 0x03), int(hi&0x0F)<<8 | int(lo)
 }
 
-// dumpWords parses: count, firstDst(2), count × src(2). Nil if truncated.
+// dumpWords parses: count, firstDst(2), count × src(2). Nil if truncated or past dst 65535.
 func dumpWords(matrix, level int, d []byte) []Crosspoint {
 	count := int(d[0])
 	first := int(d[1])<<8 | int(d[2])
-	if len(d) < 3+count*2 {
+	if len(d) < 3+count*2 || first+count > 0x10000 {
 		return nil
 	}
 	xps := make([]Crosspoint, 0, count)
@@ -430,13 +441,22 @@ func names(dest bool, matrix, level int, d []byte) (*NameBlock, error) {
 	if count == 0 {
 		return nb, nil
 	}
+	if nb.First+count > 0x10000 {
+		return nil, fmt.Errorf("swp08: names %d to %d pass 65535", nb.First, nb.First+count-1)
+	}
 	rest := d[4:]
 	size, ok := nameLens[d[0]]
 	if !ok || size*count > len(rest) {
-		size = len(rest) / count
+		// A length code that does not fit: accept the rest only when it splits evenly into a valid name length.
+		size = 0
+		if each := len(rest) / count; len(rest)%count == 0 {
+			if _, err := NameLenCode(each); err == nil {
+				size = each
+			}
+		}
 	}
 	if size == 0 {
-		return nb, fmt.Errorf("swp08: names message too short for %d names", count)
+		return nil, fmt.Errorf("swp08: names message too short for %d names", count)
 	}
 	for i := 0; i < count; i++ {
 		raw := string(rest[i*size : (i+1)*size])

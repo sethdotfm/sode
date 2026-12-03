@@ -40,9 +40,9 @@ func answerLate(a *App, fa *fakeRouter) {
 	fa.mu.Unlock()
 	for l := 1; l <= a.r().routerOf(a.r().cfg.Routers[0].UID).Levels; l++ {
 		fa.mu.Lock()
-		fa.tally[[2]int{10, a.r().byUI[l].Wire}] = 4
+		fa.tally[[2]int{10, a.r().levelsOf("").byUI[l].Wire}] = 4
 		fa.mu.Unlock()
-		fa.msg(swp08.ExtConnected(0, a.r().byUI[l].Wire, 10, 4))
+		fa.msg(swp08.ExtConnected(0, a.r().levelsOf("").byUI[l].Wire, 10, 4))
 	}
 	endBurst(a)
 }
@@ -107,7 +107,7 @@ func TestAPITieRetrySendsOnlyFailedHops(t *testing.T) {
 	})
 	fc, uc := addFakeUnit(t, a, a.r().cfg.Routers[2])
 	a.onUnitState(uc, swp08.StateUp, nil)
-	uidA, wire := a.r().cfg.Routers[0].UID, a.r().byUI[1].Wire
+	uidA, wire := a.r().cfg.Routers[0].UID, a.r().levelsOf("").byUI[1].Wire
 	fb.seed(11, 9, wire)
 	fc.seed(2, 1, wire)
 	fb.mu.Lock()
@@ -166,7 +166,7 @@ func TestAPITieRetrySendsOnlyFailedHops(t *testing.T) {
 func TestAPITieRetryAfterTieMoved(t *testing.T) {
 	a, fa, fb, key, _ := partialTie(t)
 	dest := a.hist.Len() - 1
-	fa.seed(10, 8, a.r().byUI[1].Wire)
+	fa.seed(10, 8, a.r().levelsOf("").byUI[1].Wire)
 	log := connectLog(fa, fb)
 	rec := apiPost(a, fmt.Sprintf("/api/v1/history/%d/retry", dest), key, "", nil)
 	wantErr(t, rec, http.StatusConflict, "tie_line_changed")
@@ -187,4 +187,37 @@ func TestAPITieRetryRefusals(t *testing.T) {
 	rec := apiPost(a2, "/api/v1/takes", key2, tieRoutes(a2.r().cfg.Routers[0].UID, [2]int{4, 2}), nil)
 	r := tieTakeAnswer(t, rec.Body).Results[0]
 	wantErr(t, apiPost(a2, fmt.Sprintf("/api/v1/history/%d/retry", *r.Entry), key2, "", nil), http.StatusConflict, "conflict")
+}
+
+// A panel with tie lines Off cannot send a route across routers through Retry or Redo either.
+func TestPanelTiesOffRetryAndRedo(t *testing.T) {
+	a, fa, fb, key, _ := partialTie(t)
+	es, _ := a.hist.Page(-1, 1)
+	p, err := a.panels.create(Panel{Name: "Wall", Rows: 4, Cols: 8})
+	if err != nil {
+		t.Fatal(err)
+	}
+	hdr := map[string]string{"X-Sode-Panel": p.ID, "X-Sode-Instance": "one"}
+	wantErr(t, apiPost(a, "/api/v1/takes", key, tieRoutes(a.r().cfg.Routers[0].UID, [2]int{4, 2}), hdr), http.StatusForbidden, "tie_lines_off")
+	fb.mu.Lock()
+	fb.deaf = map[[2]int]bool{}
+	fb.mu.Unlock()
+	log := connectLog(fa, fb)
+	rec := apiPost(a, fmt.Sprintf("/api/v1/history/%d/retry", es[0].ID), key, "", hdr)
+	if got := log(); len(got) != 0 {
+		t.Fatalf("panel at Off sent by Retry: %d %s; connects %v", rec.Code, rec.Body, got)
+	}
+	wantErr(t, rec, http.StatusForbidden, "tie_lines_off")
+	a2, _, _, key2 := tieApp(t, nil)
+	rec = apiPost(a2, "/api/v1/takes", key2, tieRoutes(a2.r().cfg.Routers[0].UID, [2]int{4, 2}), nil)
+	b := tieTakeAnswer(t, rec.Body)
+	if !b.OK {
+		t.Fatalf("take %s", rec.Body)
+	}
+	p2, err := a2.panels.create(Panel{Name: "Wall", Rows: 4, Cols: 8})
+	if err != nil {
+		t.Fatal(err)
+	}
+	hdr["X-Sode-Panel"] = p2.ID
+	wantErr(t, apiPost(a2, fmt.Sprintf("/api/v1/history/%d/redo", *b.Results[0].Entry), key2, "", hdr), http.StatusForbidden, "tie_lines_off")
 }

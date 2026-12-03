@@ -88,7 +88,7 @@ function backupBlock(toExport) {
     status.textContent = 'Making the file…';
     status.classList.remove('sode__error-text');
     try {
-      const got = await downloadBackup();
+      const got = await downloadBackup({ hide: () => ui.dlg.hide(), show: () => ui.dlg.show() });
       status.textContent = `Saved ${got.name}.`;
       last.textContent = lastBackupText(lastBackup(), Date.now());
     } catch (e) {
