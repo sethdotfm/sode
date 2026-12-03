@@ -46,7 +46,7 @@ type profileGetResult struct {
 
 // Caller holds mu.
 func (a *App) signedInAsMu(c *client, name string) bool {
-	if name == "" || !a.userOKMu(c, a.r().cfg) {
+	if name == "" || !a.userOwnMu(c, a.r().cfg) {
 		return false
 	}
 	return strings.EqualFold(c.u.user.Load().Name, name)
@@ -67,7 +67,7 @@ func (a *App) pushProfileMu(c *client) {
 	rt := a.r()
 	cfg := rt.cfg
 	var b []byte
-	if a.userOKMu(c, cfg) {
+	if a.userOwnMu(c, cfg) {
 		u, _ := cfg.FindUserByID(c.u.user.Load().ID)
 		if a.profMemoRT != rt || a.profMemo == nil {
 			a.profMemoRT, a.profMemo = rt, map[string]string{}

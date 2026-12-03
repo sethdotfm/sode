@@ -38,7 +38,7 @@ func (a *App) setOwnPin(c *client, oldPin, newPin string, remove bool) error {
 	}
 	a.mu.Lock()
 	cur := a.r().cfg
-	ok := a.userOKMu(c, cur)
+	ok := a.userOwnMu(c, cur)
 	a.mu.Unlock()
 	if !ok {
 		return errors.New("unlock with your PIN first")

@@ -124,6 +124,12 @@ func actGateOf(page string) gate {
 	return gateMain
 }
 
+// userOwnMu: userOKMu, and past actGateOf too, for the user's own data and PIN. The page type is the browser's own
+// word, so a page with its lock off never opens them. Caller holds mu.
+func (a *App) userOwnMu(c *client, cfg config.Config) bool {
+	return a.userOKMu(c, cfg) && a.userOKOnMu(c, cfg, actGateOf(c.u.page))
+}
+
 // heldMu: the session's Lock is on and its user can still resume it. Caller holds mu.
 func (a *App) heldMu(c *client, cfg config.Config) bool {
 	return c.u.lockedMu() && a.userSameMu(c, cfg)
