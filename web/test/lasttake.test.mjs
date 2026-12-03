@@ -1,4 +1,3 @@
-// Last kept in localStorage: survives a reload, and a single-source redo sets it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -15,19 +14,20 @@ const it = (n) => ({ n, num: n + 1, name: `X${n}`, label: `X${n}` });
 
 async function setup() {
   const m = await import('./all.mjs');
-  const { S } = m;
-  S.cfg = { numberOffset: 1, levelNumbering: '1', defaultLevels: '1,2', filterSets: [] };
-  S.levels = [{ ui: 1 }, { ui: 2 }, { ui: 3 }];
-  S.levelBy = new Map([1, 2, 3].map((u) => [u, {}]));
-  S.srcBy = new Map([1, 2, 3, 4].map((n) => [n, it(n)]));
-  S.dstBy = new Map([5, 6, 7, 8].map((n) => [n, it(n)]));
+  const { S, routerData } = m;
+  S.cfg = { filterSets: [] };
+  Object.assign(routerData(''), { off: 1, numbering: '1', defaultLevels: '1,2' });
+  routerData('').levels = [{ ui: 1 }, { ui: 2 }, { ui: 3 }];
+  routerData('').levelBy = new Map([1, 2, 3].map((u) => [u, {}]));
+  routerData('').srcBy = new Map([1, 2, 3, 4].map((n) => [n, it(n)]));
+  routerData('').dstBy = new Map([5, 6, 7, 8].map((n) => [n, it(n)]));
   S.ws = { readyState: 1, lastRx: Date.now(), send() {} };
   return m;
 }
 
 // Runs before any take in this process, so only the stored value can answer: a reload.
 test('lastTake: a stored Last loads after a reload, with current names', async () => {
-  const { S, lastTake } = await setup();
+  const { lastTake, routerData } = await setup();
   store.set(
     KEY,
     JSON.stringify({
@@ -39,7 +39,7 @@ test('lastTake: a stored Last loads after a reload, with current names', async (
       levels: [1, 3, 9],
     }),
   );
-  S.srcBy.get(2).name = 'Cam 2';
+  routerData('').srcBy.get(2).name = 'Cam 2';
   const t = lastTake();
   assert.equal(t.src.name, 'Cam 2');
   assert.deepEqual(
@@ -47,7 +47,7 @@ test('lastTake: a stored Last loads after a reload, with current names', async (
     [5, 6],
   );
   assert.deepEqual(t.levels, [1, 3], 'a level the router no longer has is dropped');
-  S.srcBy.get(2).name = 'X2';
+  routerData('').srcBy.get(2).name = 'X2';
 });
 
 test('lastTake: corrupt or unmatched stored values are no Last', async () => {
@@ -184,4 +184,24 @@ test('againPlan: a redo of an undo row is still offered but leaves Last alone', 
   sendTakes(plan);
   assert.equal(lastTake().src.n, 1);
   assert.equal(lastFromPlan(againPlan({ e: { ...undoRow, undo: null } })).src[0], 2, 'a plain take still sets Last');
+});
+
+test('a Grid take sets Last only from the boxes route it holds (lastOf)', async () => {
+  const { sendTakes, lastTake, patchPlan, gridPlan, lastFromPlan } = await setup();
+  sendTakes(patchPlan(it(1), [it(5)], [1]));
+  const staged = [
+    { src: 2, dst: 6, levels: [1] },
+    { src: 3, dst: 7, levels: [2] },
+  ];
+  assert.equal(lastFromPlan(gridPlan(staged, [])), null, 'staged routes alone');
+  sendTakes(gridPlan(staged, []));
+  assert.equal(lastTake().src.n, 1, 'Last stays as it was');
+  sendTakes({ ...gridPlan([...staged, { src: 4, dst: 8, levels: [1, 2] }], []), lastOf: patchPlan(it(4), [it(8)], [1, 2]) });
+  const t = lastTake();
+  assert.equal(t.src.n, 4);
+  assert.deepEqual(
+    t.dsts.map((d) => d.n),
+    [8],
+  );
+  assert.deepEqual(t.levels, [1, 2]);
 });

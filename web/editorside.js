@@ -2,18 +2,19 @@
 // Destinations lists (#ed-lists). It opens on Panel and switches to Cell when the selection moves to new squares or
 // rows. On a Grid panel the Cell tab edits the rows selected in one list; a selection in the other list ends it.
 // initSidebar(editor) takes what runEditor returns.
-import { $, S, on } from './core.js';
+import { $, on, routerData } from './core.js';
 import { makeTabs } from './tabs.js';
 import { rectOf } from './gridmodel.js';
 import { createCellTab } from './editorcell.js';
 import { createPanelTab } from './editorpanel.js';
 import { createAccessTab } from './editoraccess.js';
 import { createEdgeList } from './editorgridlist.js';
+import { createRowClip } from './editorrowclip.js';
 
 export function initSidebar(ed) {
   const host = $('ed-side');
 
-  const ctx = { offset: () => ed.names().off || 0, levelCount: () => S.levels.length };
+  const ctx = { offset: () => ed.names().off || 0, levelCount: () => routerData('').levels.length };
   let active = null; // the list whose selection the Cell tab edits
   const picked = () => {
     const rows = active?.picked() || [];
@@ -34,10 +35,13 @@ export function initSidebar(ed) {
     tabs.select('ed-cell');
     cell.openPicker();
   };
-  const srcs = createEdgeList(ed, { key: 'sources', rights: 'sources', what: 'source', side: 'left to right on the top edge', onPick, onArt });
-  const dsts = createEdgeList(ed, { key: 'destinations', rights: 'dsts', what: 'destination', side: 'top to bottom on the left edge', onPick, onArt });
+  let clip = null; // the rows clipboard, made once both lists exist
+  const list = (key, rights, what, side) => createEdgeList(ed, { key, rights, what, side, onPick, onArt, clip: () => clip });
+  const srcs = list('sources', 'sources', 'source', 'left to right on the top edge');
+  const dsts = list('destinations', 'dsts', 'destination', 'top to bottom on the left edge');
+  clip = createRowClip(ed, { sources: srcs, destinations: dsts });
   $('ed-lists').append(srcs.node, dsts.node);
-  ed.useEdgeLists({ srcs, dsts });
+  ed.useEdgeLists({ srcs, dsts, clip });
 
   const cell = createCellTab(ed, { picked });
   const panel = createPanelTab(ed);
@@ -52,10 +56,12 @@ export function initSidebar(ed) {
   ed.useCellTab({ node: cell.node, openPicker: () => cell.openPicker() });
   tabs.select('ed-panel');
 
-  // Levels come from the hello the page's socket gets (S.levels), which carries each level's label and color.
+  // Levels come from the hello the page's socket gets (routerData('').levels), which carries each level's label and color.
   let seen = '';
   function readLevels() {
-    const now = S.levels.map((l) => `${l.ui}${l.label}${l.color || l.swatch}`).join();
+    const now = routerData('')
+      .levels.map((l) => `${l.ui}${l.label}${l.color || l.swatch}`)
+      .join();
     if (now === seen) return;
     seen = now;
     cell.resetLevels();

@@ -1,4 +1,4 @@
-// Source rules, checked as text. Sources are scanned as text, vendor/ is skipped.
+// Source rules, checked as text. vendor/ is skipped.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -23,8 +23,8 @@ const files = walk(root)
   .filter((p) => p !== self)
   .map((p) => ({ path: relative(root, p).split(sep).join('/'), full: p }));
 
-// Existing hits, each with its reason. Empty today; add "path: reason" entries rather than editing the code blindly.
-const allowInnerHTML = new Map();
+// Existing hits, each with its reason. Add "path: reason" entries rather than editing the code blindly.
+const allowInnerHTML = new Map([['test/elrules.test.mjs', 'checks that el() refuses the key']]);
 const allowRadius = new Map();
 
 function scan(exts, needle, allow, message) {

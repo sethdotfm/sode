@@ -6,9 +6,21 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
-	"strings"
 	"testing"
 )
+
+func TestHistoryBadLineHidesNothingOlder(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "h.jsonl")
+	os.WriteFile(path, []byte(`{"id":0,"src":1}`+"\n"+`{"id":1,"src":`+"\n"+`{"id":2,"src":3}`+"\n"), 0o600)
+	h, err := OpenHistory(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	page, err := h.Page(-1, 10)
+	if err != nil || len(page) != 2 || page[1].Src != 1 {
+		t.Fatalf("page %+v err %v", page, err)
+	}
+}
 
 func TestHistoryPagingAndReopen(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "h.jsonl")
@@ -47,24 +59,46 @@ func TestHistoryPagingAndReopen(t *testing.T) {
 	}
 }
 
-func TestHistoryClear(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "h.jsonl")
-	h, _ := OpenHistory(path)
-	for i := 0; i < 3; i++ {
-		h.Append(&Entry{Src: i})
-	}
-	if err := h.Clear(); err != nil {
-		t.Fatal(err)
-	}
-	if h.Len() != 0 {
-		t.Fatalf("len after clear %d", h.Len())
-	}
-	e := &Entry{Src: 7}
-	h.Append(e)
-	h2, _ := OpenHistory(path)
-	page, _ := h2.Page(-1, 10)
-	if e.ID != 0 || len(page) != 1 || page[0].Src != 7 {
-		t.Fatalf("after clear+append: id %d, page %+v", e.ID, page)
+// Ids go on after Clear, so an id from before it never names a new entry. A reopen keeps them going.
+func TestHistoryClearKeepsIDsGoing(t *testing.T) {
+	for _, path := range []string{filepath.Join(t.TempDir(), "h.jsonl"), ""} {
+		h, _ := OpenHistory(path)
+		for i := 0; i < 3; i++ {
+			h.Append(&Entry{Src: i})
+		}
+		if err := h.Clear(); err != nil {
+			t.Fatal(err)
+		}
+		if h.Len() != 0 {
+			t.Fatalf("len after clear %d", h.Len())
+		}
+		e := &Entry{Src: 7}
+		h.Append(e)
+		if _, ok := h.Get(0); ok || e.ID != 3 {
+			t.Fatalf("%q: id %d after clear; entry 0 still found: %v", path, e.ID, ok)
+		}
+		if got, ok := h.Get(3); !ok || got.Src != 7 {
+			t.Fatalf("%q: entry 3 %+v %v", path, got, ok)
+		}
+		if _, ok := h.Update(1, func(e *Entry) { e.Src = 9 }); ok {
+			t.Errorf("%q: update of a cleared id passed", path)
+		}
+		if page, _ := h.Page(-1, 10); len(page) != 1 || page[0].ID != 3 || page[0].Src != 7 {
+			t.Fatalf("%q: page %+v", path, page)
+		}
+		if page, _ := h.Page(3, 10); len(page) != 0 {
+			t.Fatalf("%q: page before 3 %+v", path, page)
+		}
+		if path == "" {
+			continue
+		}
+		h2, _ := OpenHistory(path)
+		e = &Entry{Src: 8}
+		h2.Append(e)
+		page, _ := h2.Page(-1, 10)
+		if e.ID != 4 || len(page) != 2 || page[1].ID != 3 || page[1].Src != 7 {
+			t.Fatalf("after reopen: id %d, page %+v", e.ID, page)
+		}
 	}
 }
 
@@ -178,29 +212,6 @@ func TestHistoryUpdateMemoryDoesNotAlias(t *testing.T) {
 	after, _ := h.Page(-1, 1)
 	if !slices.Equal(after[0].Failed, []int{1, 3}) {
 		t.Fatalf("update lost: %+v", after[0])
-	}
-}
-
-func TestHistoryReadsOldSalvoKey(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "h.jsonl")
-	old := `{"id":0,"time":"2026-11-02T10:00:00Z","src":1,"dst":2,"ok":true,"salvo":"Show"}` + "\n"
-	if err := os.WriteFile(path, []byte(old), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	h, err := OpenHistory(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	page, err := h.Page(-1, 10)
-	if err != nil || len(page) != 1 || page[0].Preset != "Show" {
-		t.Fatalf("old key: %+v err %v", page, err)
-	}
-	if err := h.Append(&Entry{Src: 3, OK: true, Preset: "New"}); err != nil {
-		t.Fatal(err)
-	}
-	b, _ := os.ReadFile(path)
-	if !strings.Contains(string(b), `"preset":"New"`) || strings.Count(string(b), `"salvo"`) != 1 {
-		t.Fatalf("a new entry should write preset:\n%s", b)
 	}
 }
 

@@ -1,4 +1,3 @@
-// The signed-in user's own rights grey out what the server would refuse. The server stays the authority.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -8,12 +7,13 @@ globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} }
 
 const setup = async () => {
   const mod = await import('./all.mjs');
-  const { S } = mod;
-  S.cfg = { numberOffset: 1, filterSets: [] };
+  const { S, routerData } = mod;
+  S.cfg = { filterSets: [] };
+  Object.assign((await import('./all.mjs')).routerData(''), { off: 1 });
   S.ws = {};
   S.wsState = 'up';
-  S.router = 'up';
-  S.levelBy = new Map([
+  routerData('').link = 'up';
+  routerData('').levelBy = new Map([
     [1, {}],
     [2, {}],
   ]);
@@ -28,10 +28,10 @@ test('a plan outside the signed-in rights is blocked before confirm, with the sa
   applyMyRights({ dsts: [8] });
   const { block } = planBlocked(plan);
   assert.equal(block.kind, 'error');
-  assert.equal(block.title, 'Outside your rights');
+  assert.equal(block.title, 'Outside your Rights');
   assert.equal(block.text, 'destination 10 is outside your rights');
-  assert.equal(rightsOff('dsts', 9), true);
-  assert.equal(rightsOff('dsts', 8), false);
+  assert.equal(rightsOff('dsts', { n: 9 }), true);
+  assert.equal(rightsOff('dsts', { n: 8 }), false);
   applyMyRights(null);
   assert.equal(planBlocked(plan).block, null, 'rights are forgotten on sign out');
   assert.equal(S.myRights, null);
@@ -40,9 +40,9 @@ test('a plan outside the signed-in rights is blocked before confirm, with the sa
 test('rightsOff greys a source or destination row only when its list excludes it', async () => {
   const { rightsOff, applyMyRights } = await setup();
   applyMyRights({ sources: [1, 2] });
-  assert.equal(rightsOff('sources', 1), false);
-  assert.equal(rightsOff('sources', 5), true);
-  assert.equal(rightsOff('dsts', 5), false);
+  assert.equal(rightsOff('sources', { n: 1 }), false);
+  assert.equal(rightsOff('sources', { n: 5 }), true);
+  assert.equal(rightsOff('dsts', { n: 5 }), false);
   applyMyRights({ sources: [] });
-  assert.equal(rightsOff('sources', 1), true);
+  assert.equal(rightsOff('sources', { n: 1 }), true);
 });

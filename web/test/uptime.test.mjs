@@ -1,16 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { slots, summary, drops, slotFor, slotText, rangeFor, presetId, presetText, slotLabel, PRESETS, MAX_SLOTS } from '../uptime.js';
+import { slots, summary, drops, slotFor, slotText, rangeFor, presetId, slotLabel, PRESETS, MAX_SLOTS } from '../uptime.js';
 
 const MIN = 60_000,
   HOUR = 60 * MIN,
   DAY = 24 * HOUR;
-const colours = (d) => slots(d).map((s) => s.colour);
-// 4 hours in 1 hour slots, "now" at the end.
+const colors = (d) => slots(d).map((s) => s.color);
+// 4 hours in 1-hour slots; `now` is the end.
 const base = (over) => ({ start: 'up', trans: [], counts: [], from: 0, to: 4 * HOUR, slot: HOUR, now: 4 * HOUR, ...over });
 
 test('up all the time is green', () => {
-  assert.deepEqual(colours(base()), ['ok', 'ok', 'ok', 'ok']);
+  assert.deepEqual(colors(base()), ['ok', 'ok', 'ok', 'ok']);
 });
 
 test('down for a whole slot is red, part of one is yellow', () => {
@@ -21,7 +21,7 @@ test('down for a whole slot is red, part of one is yellow', () => {
     ],
   });
   // 0 ok, 1 half down, 2 down, 3 up
-  assert.deepEqual(colours(d), ['ok', 'warn', 'error', 'ok']);
+  assert.deepEqual(colors(d), ['ok', 'warn', 'error', 'ok']);
   assert.equal(slots(d)[1].upMs, 30 * MIN);
 });
 
@@ -32,24 +32,24 @@ test('failed or slow messages make an up slot yellow', () => {
       { i: 2, bad: 0, slow: 1 },
     ],
   });
-  assert.deepEqual(colours(d), ['ok', 'warn', 'warn', 'ok']);
+  assert.deepEqual(colors(d), ['ok', 'warn', 'warn', 'ok']);
 });
 
 test('nothing recorded yet is grey; the record starting mid-slot counts from there', () => {
   const d = base({ start: '', trans: [{ t: HOUR + 30 * MIN, s: 'up' }] });
-  assert.deepEqual(colours(d), ['none', 'ok', 'ok', 'ok']);
+  assert.deepEqual(colors(d), ['none', 'ok', 'ok', 'ok']);
   assert.equal(slots(d)[1].knownMs, 30 * MIN);
 });
 
 test('time to come is not drawn as down', () => {
   const d = base({ now: 2 * HOUR + 10 * MIN, trans: [{ t: 2 * HOUR + 5 * MIN, s: 'down' }] });
-  assert.deepEqual(colours(d), ['ok', 'ok', 'warn', 'future']);
+  assert.deepEqual(colors(d), ['ok', 'ok', 'warn', 'future']);
   assert.equal(slots(d)[2].knownMs, 10 * MIN);
 });
 
 test('state carries across slots with no change in them', () => {
   const d = base({ start: 'down', trans: [{ t: 3 * HOUR, s: 'up' }] });
-  assert.deepEqual(colours(d), ['error', 'error', 'error', 'ok']);
+  assert.deepEqual(colors(d), ['error', 'error', 'error', 'ok']);
 });
 
 test('Sode being off counts as down', () => {
@@ -60,7 +60,7 @@ test('Sode being off counts as down', () => {
       { t: 3 * HOUR + 1, s: 'up' },
     ],
   });
-  assert.deepEqual(colours(d).slice(0, 3), ['ok', 'error', 'error']);
+  assert.deepEqual(colors(d).slice(0, 3), ['ok', 'error', 'error']);
 });
 
 test('summary: rounds down, counts drops, and always has text', () => {
@@ -116,7 +116,7 @@ test('range: the preset back from now, or the times chosen', () => {
 test('slot text says why, with the time', () => {
   const fmt = (t) => `t${t / MIN}`;
   const [ok, warn] = slots(base({ trans: [{ t: HOUR + 30 * MIN, s: 'down' }], counts: [{ i: 1, bad: 1, slow: 0 }] }));
-  assert.equal(slotText(ok, fmt), 't0 – t60: router up');
+  assert.equal(slotText(ok, fmt), 't0 to t60: router up');
   assert.match(slotText(warn, fmt), /router up 50% of the time, 1 message failed or needed a retry/);
 });
 
@@ -124,13 +124,27 @@ test('slot text names what is up: an instance on the panels page', () => {
   const fmt = (t) => `t${t / MIN}`;
   const words = { up: 'online', down: 'offline' };
   const [ok, part] = slots(base({ trans: [{ t: HOUR + 30 * MIN, s: 'down' }] }));
-  assert.equal(slotText(ok, fmt, words), 't0 – t60: online');
+  assert.equal(slotText(ok, fmt, words), 't0 to t60: online');
   assert.match(slotText(part, fmt, words), /: online 50% of the time$/);
   const [down] = slots(base({ start: 'down' }));
   assert.match(slotText(down, fmt, words), /: offline$/);
 });
 
-test('chip text says how long each bar is', () => {
-  assert.deepEqual(PRESETS.map(presetText), ['1 hour (1 min)', '24 hours (15 min)', '7 days (1 hour)', '30 days (6 hours)']);
+test('slot text says the date once when the slot ends on its start day', () => {
+  const day = (t) => (t < HOUR ? '2026-11-27 23:30' : t < 2 * HOUR ? '2026-11-27 23:45' : '2026-11-28 00:15');
+  const s = { from: 0, to: HOUR + 1, color: 'none' };
+  assert.equal(slotText(s, day), '2026-11-27 23:30 to 23:45: no record');
+  assert.equal(slotText({ ...s, to: 2 * HOUR }, day), '2026-11-27 23:30 to 2026-11-28 00:15: no record');
+  assert.equal(
+    slotText({ ...s, color: 'future' }, (t) => (t ? '21:56' : '21:41')),
+    '21:41 to 21:56: not yet',
+  );
+});
+
+test('a narrow strip gets fewer, longer bars', () => {
+  assert.equal(slotFor(0, DAY), 15 * MIN);
+  assert.equal(slotFor(0, DAY, 41), HOUR);
+  assert.equal(slotFor(0, 30 * DAY, 41), DAY);
+  assert.equal(slotFor(0, 365 * DAY, 41), 9 * DAY);
   assert.equal(slotLabel(30 * MIN), '30 min');
 });

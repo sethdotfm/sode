@@ -29,6 +29,7 @@ const browser = Object.fromEntries(
     'Request',
     'Response',
     'AbortController',
+    'AbortSignal',
     'Event',
     'CustomEvent',
     'KeyboardEvent',
@@ -119,8 +120,8 @@ export default [
         {
           patterns: [
             {
-              regex: '^(?!\\./(tooltip|sprite|fuzzy)\\.js$)',
-              message: 'core.js imports only ./tooltip.js, ./sprite.js and ./fuzzy.js.',
+              regex: '^(?!\\./(tooltip|sprite|fuzzy|buildrules|routerprefix|routerlinkrules|elrules)\\.js$)',
+              message: 'core.js imports only ./tooltip.js, ./sprite.js, ./fuzzy.js, ./buildrules.js, ./routerprefix.js, ./routerlinkrules.js and ./elrules.js.',
             },
           ],
         },
@@ -132,4 +133,6 @@ export default [
     languageOptions: { globals: { ...browser, ...node } },
   },
   { files: ['web/prepaint.js'], languageOptions: { sourceType: 'script' } },
+  // The service worker is a classic script with the worker's globals.
+  { files: ['web/sw.js'], languageOptions: { sourceType: 'script', globals: { ...browser, caches: 'readonly' } } },
 ];

@@ -1,12 +1,15 @@
 package app
 
 import (
+	"maps"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/sethdotfm/sode/internal/config"
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
@@ -49,22 +52,27 @@ func TestConfirmedByIsDecidedOnce(t *testing.T) {
 	}
 }
 
-// fakeRouter: Connected only for a connect that changes something, Tally for an
-// interrogate, in order (like the Ultrix).
+// fakeRouter is the test kit's router: Connected only for a connect that changes something, Tally for an
+// interrogate, in order (like the Ultrix). It sits on the link of one router unit (u); a test can put one on each
+// unit of an App (addFakeUnit).
 type fakeRouter struct {
-	a      *App
-	mu     sync.Mutex
-	tally  map[[2]int]int  // dst, wire level → src
-	ignore map[int]bool    // dsts the router never answers for
-	deaf   map[[2]int]bool // dst, wire level whose connects are ignored (interrogates still answer)
-	lose   map[int]bool    // dsts whose Connected goes missing (interrogates still answer)
-	mute   map[int]bool    // dsts whose interrogates go unanswered (connects still do)
-	failAt int             // this send and every later one fail (1-based; 0 = never)
-	hold   time.Duration   // each message is only "written" (answered, Done closed) this long after Send, like a busy queue
-	n      int
-	whys   []sentWhy // every message's reason, in order
-	out    chan []byte
-	salvo  fakeSalvo // group salvos (fire_test.go)
+	a       *App
+	u       *routerUnit
+	mu      sync.Mutex
+	dropped bool            // the link is down (drop): every send fails with swp08.ErrDown
+	tally   map[[2]int]int  // dst, level (wire number) → src
+	ignore  map[int]bool    // dsts the router never answers for
+	deaf    map[[2]int]bool // dst, level (wire number) whose connects are ignored (interrogates still answer)
+	lose    map[int]bool    // dsts whose Connected goes missing (interrogates still answer)
+	mute    map[int]bool    // dsts whose interrogates go unanswered (connects still do)
+	failAt  int             // this send and every later one fail (1-based; 0 = never)
+	hold    time.Duration   // each message is only "written" (answered, Done closed) this long after Send, like a busy queue
+	n       int
+	whys    []sentWhy // every message's reason, in order
+	out     chan []byte
+	salvo   fakeSalvo   // group salvos (fire_test.go)
+	dsts    int         // destinations a tally dump answers for; 0 = up to the highest one in tally
+	prot    fakeProtect // Protects (protect_test.go)
 }
 
 type sentWhy struct {
@@ -72,18 +80,60 @@ type sentWhy struct {
 	why swp08.Why
 }
 
-func newFakeRouter(t *testing.T, a *App) *fakeRouter {
-	f := &fakeRouter{a: a, tally: map[[2]int]int{}, ignore: map[int]bool{}, deaf: map[[2]int]bool{}, lose: map[int]bool{}, mute: map[int]bool{}, out: make(chan []byte, 256)}
+// newFakeRouter puts a fake router on the first router's link.
+func newFakeRouter(t *testing.T, a *App) *fakeRouter { return bindFakeRouter(t, a, a.firstUnit()) }
+
+// addFakeUnit puts a fake router on the unit of router rc, with short timers. New made the unit when the settings
+// name rc; else addFakeUnit adds one.
+func addFakeUnit(t *testing.T, a *App, rc config.Router) (*fakeRouter, *routerUnit) {
+	t.Helper()
+	u, ok := a.units()[rc.UID]
+	if !ok {
+		u = newRouterUnit(rc)
+		m := maps.Clone(a.units())
+		m[u.uid()] = u
+		a.routers.Store(&m)
+		a.link(u, a.r(), false) // never run; a settings change still sets its target
+	}
+	shortUnitTimers(u)
+	f := bindFakeRouter(t, a, u)
+	f.prot = fakeProtect{holds: map[[2]int]protHold{}, deafSet: map[int]bool{}, deafClear: map[int]bool{}}
+	return f, u
+}
+
+// bindFakeRouter: what unit u sends goes to f, and f's replies come back on u's link.
+func bindFakeRouter(t *testing.T, a *App, u *routerUnit) *fakeRouter {
+	f := &fakeRouter{a: a, u: u, tally: map[[2]int]int{}, ignore: map[int]bool{}, deaf: map[[2]int]bool{}, lose: map[int]bool{}, mute: map[int]bool{}, out: make(chan []byte, 256)}
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
 		for m := range f.out {
-			a.onRouterMsg(m)
+			a.onUnitMsg(u, m)
 		}
 	}()
 	t.Cleanup(func() { close(f.out); <-done })
-	a.sendMsg = f.send
+	u.sendMsg = f.send
 	return f
+}
+
+// msg gives m to the unit as a message from this router.
+func (f *fakeRouter) msg(m []byte) { f.a.onUnitMsg(f.u, m) }
+
+// drop cuts the link: the unit sees it go down with err, and every send fails until restore.
+func (f *fakeRouter) drop(err error) {
+	f.mu.Lock()
+	f.dropped = true
+	f.mu.Unlock()
+	f.a.onUnitState(f.u, swp08.StateDown, err)
+}
+
+// restore brings the link back: the unit sees it up and reads names, routes and Protects again.
+func (f *fakeRouter) restore() {
+	f.mu.Lock()
+	f.dropped = false
+	f.mu.Unlock()
+	f.a.onUnitState(f.u, swp08.StateUp, nil)
+	f.a.onUnitUp(f.u)
 }
 
 func (f *fakeRouter) seed(dst, src int, wires ...int) {
@@ -91,14 +141,20 @@ func (f *fakeRouter) seed(dst, src int, wires ...int) {
 		f.mu.Lock()
 		f.tally[[2]int{dst, l}] = src
 		f.mu.Unlock()
-		f.a.onRouterMsg(swp08.ExtTally(0, l, dst, src))
+		f.msg(swp08.ExtTally(0, l, dst, src))
 	}
 	f.a.mu.Lock()
-	f.a.router.seenAt = map[[2]int]time.Time{}
+	f.u.router.seenAt = map[[2]int]time.Time{}
 	f.a.mu.Unlock()
 }
 
 func (f *fakeRouter) send(m []byte, why swp08.Why) error {
+	f.mu.Lock()
+	dropped := f.dropped
+	f.mu.Unlock()
+	if dropped {
+		return swp08.ErrDown // as the real link: refused, never written, Done stays open
+	}
 	if f.hold > 0 {
 		go func() {
 			time.Sleep(f.hold)
@@ -129,6 +185,9 @@ func (f *fakeRouter) deliver(m []byte, why swp08.Why) error {
 		if f.ignore[dst] || f.deaf[k] {
 			return nil
 		}
+		if _, held := f.prot.holds[k]; held {
+			return nil // refused in silence, as the Ultrix does
+		}
 		if old, ok := f.tally[k]; ok && old == src {
 			return nil // no change, no Connected
 		}
@@ -146,10 +205,40 @@ func (f *fakeRouter) deliver(m []byte, why swp08.Why) error {
 			src = 0xFFFF
 		}
 		f.out <- swp08.ExtTally(int(m[1]), l, dst, src)
+	case swp08.CmdExtTallyDumpReq:
+		f.dump(int(m[1]), int(m[2]))
+	case swp08.CmdExtProtectConnect, swp08.CmdExtProtectDisconnect:
+		f.protectMsg(m)
 	case swp08.CmdConnectOnGo, swp08.CmdExtConnectOnGo, swp08.CmdGoSalvo:
 		f.salvoMsg(m)
 	}
 	return nil
+}
+
+// dump answers for every destination of the router, 64 a message, as the Ultrix does. An answer that holds a muted
+// or ignored destination goes missing. Caller holds f.mu.
+func (f *fakeRouter) dump(mx, l int) {
+	n := f.dsts
+	for k := range f.tally {
+		n = max(n, k[0]+1)
+	}
+	for first := 0; first < n; first += 64 {
+		var srcs []int
+		for d := first; d < min(first+64, n); d++ {
+			if f.mute[d] || f.ignore[d] {
+				srcs = nil
+				break
+			}
+			src, ok := f.tally[[2]int{d, l}]
+			if !ok {
+				src = 0xFFFF
+			}
+			srcs = append(srcs, src)
+		}
+		if srcs != nil {
+			f.out <- swp08.ExtTallyDump(mx, l, first, srcs)
+		}
+	}
 }
 
 func (f *fakeRouter) sends() int {
@@ -160,7 +249,7 @@ func (f *fakeRouter) sends() int {
 
 func routeOne(t *testing.T, a *App, src, dst int, levels ...int) Entry {
 	t.Helper()
-	a.route(&client{ip: "10.0.0.1"}, routeReq{ID: 1, Src: src, Dst: dst, Levels: levels})
+	a.takeAllowed(&client{ip: "10.0.0.1"}, []routeReq{{ID: 1, Src: src, Dst: dst, Levels: levels}})
 	es, _ := a.hist.Page(-1, 1)
 	if len(es) != 1 || es[0].Ext {
 		t.Fatalf("no take recorded: %+v", es)
@@ -172,8 +261,8 @@ func leftovers(t *testing.T, a *App) {
 	t.Helper()
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if len(a.waiters) != 0 || len(a.ext.own) != 0 {
-		t.Fatalf("left behind: %d waiters, own %v", len(a.waiters), a.ext.own)
+	if len(a.firstUnit().waiters) != 0 || len(a.firstUnit().ext.own) != 0 {
+		t.Fatalf("left behind: %d waiters, own %v", len(a.firstUnit().waiters), a.firstUnit().ext.own)
 	}
 }
 
@@ -190,8 +279,8 @@ func TestTakeChanges(t *testing.T) {
 	}
 	leftovers(t, a)
 	a.mu.Lock()
-	if len(a.ext.causes) != 1 || !a.ext.causes[0].done || a.ext.causes[0].id != e.ID || a.ext.causes[0].first.IsZero() {
-		t.Fatalf("cause %+v", a.ext.causes)
+	if len(a.firstUnit().ext.causes) != 1 || !a.firstUnit().ext.causes[0].done || a.firstUnit().ext.causes[0].id != e.ID || a.firstUnit().ext.causes[0].first.IsZero() {
+		t.Fatalf("cause %+v", a.firstUnit().ext.causes)
 	}
 	a.mu.Unlock()
 	endBurst(a)
@@ -221,7 +310,7 @@ func TestTakeProtected(t *testing.T) {
 	f := newFakeRouter(t, a)
 	f.seed(5, 1, 0, 1, 2)
 	a.mu.Lock()
-	a.router.protect[5] = map[int]int{2: 9}
+	a.firstUnit().router.protect[5] = map[int]protHold{2: {9, 1}}
 	a.mu.Unlock()
 	n := f.sends()
 	e := routeOne(t, a, 7, 5, 1, 2, 3)
@@ -234,8 +323,8 @@ func TestTakeProtected(t *testing.T) {
 	leftovers(t, a)
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if len(a.ext.causes) != 0 {
-		t.Fatalf("causes %+v", a.ext.causes)
+	if len(a.firstUnit().ext.causes) != 0 {
+		t.Fatalf("causes %+v", a.firstUnit().ext.causes)
 	}
 }
 
@@ -274,7 +363,7 @@ func TestTakeNoConfirmation(t *testing.T) {
 		es, _ := a.hist.Page(-1, 1)
 		return es[0]
 	}
-	a.onRouterMsg(swp08.ExtConnected(0, 0, 5, 7))
+	a.onUnitMsg(a.firstUnit(), swp08.ExtConnected(0, 0, 5, 7))
 	endBurst(a)
 	if n := a.hist.Len(); n != 1 {
 		t.Fatalf("late Connected of our route recorded: %d entries", n)
@@ -284,22 +373,22 @@ func TestTakeNoConfirmation(t *testing.T) {
 		e.Err != "no confirmation from router: level 2 no answer; level 3 no answer" {
 		t.Fatalf("partly late %+v", e)
 	}
-	a.onRouterMsg(swp08.ExtTally(0, 1, 5, 7))
+	a.onUnitMsg(a.firstUnit(), swp08.ExtTally(0, 1, 5, 7))
 	endBurst(a)
 	e = last()
 	if a.hist.Len() != 1 || e.OK || !equalInts(e.Failed, []int{3}) || !equalInts(e.Late, []int{1, 2}) ||
 		e.Err != "no confirmation from router: level 3 no answer" {
 		t.Fatalf("entries %d, %+v", a.hist.Len(), e)
 	}
-	a.onRouterMsg(swp08.ExtConnected(0, 2, 5, 7))
+	a.onUnitMsg(a.firstUnit(), swp08.ExtConnected(0, 2, 5, 7))
 	endBurst(a)
 	e = last()
 	if a.hist.Len() != 1 || !e.OK || e.Err != "" || len(e.Failed) != 0 || !equalInts(e.Late, []int{1, 2, 3}) {
 		t.Fatalf("all late %+v", e)
 	}
-	a.onRouterMsg(swp08.ExtConnected(0, 0, 5, 8))
+	a.onUnitMsg(a.firstUnit(), swp08.ExtConnected(0, 0, 5, 8))
 	endBurst(a)
-	a.onRouterMsg(swp08.ExtConnected(0, 0, 5, 7))
+	a.onUnitMsg(a.firstUnit(), swp08.ExtConnected(0, 0, 5, 7))
 	endBurst(a)
 	if es, _ := a.hist.Page(-1, 1); a.hist.Len() != 3 || !es[0].Ext || es[0].Src != 7 {
 		t.Fatalf("later change elsewhere %+v", es)
@@ -314,16 +403,16 @@ func TestTakeLateTooLate(t *testing.T) {
 	f.ignore[5] = true
 	e := routeOne(t, a, 7, 5, 1)
 	a.mu.Lock()
-	if len(a.ext.lateRoute) != 1 {
-		t.Fatalf("lateRoute %v", a.ext.lateRoute)
+	if len(a.firstUnit().ext.lateRoute) != 1 {
+		t.Fatalf("lateRoute %v", a.firstUnit().ext.lateRoute)
 	}
-	for _, lts := range a.ext.lateRoute {
+	for _, lts := range a.firstUnit().ext.lateRoute {
 		for i := range lts {
 			lts[i].until = time.Now().Add(-time.Second)
 		}
 	}
 	a.mu.Unlock()
-	a.onRouterMsg(swp08.ExtConnected(0, 0, 5, 7))
+	a.onUnitMsg(a.firstUnit(), swp08.ExtConnected(0, 0, 5, 7))
 	endBurst(a)
 	es, _ := a.hist.Page(-1, 2)
 	if len(es) != 2 || !es[0].Ext || es[0].Src != 7 || es[1].OK || len(es[1].Late) != 0 || es[1].ID != e.ID {
@@ -339,7 +428,7 @@ func TestTakeAnswerInGap(t *testing.T) {
 	f := newFakeRouter(t, a)
 	f.seed(5, 1, 0, 1, 2)
 	f.ignore[5] = true
-	a.gapHook = func() { a.onRouterMsg(swp08.ExtConnected(0, 0, 5, 7)) }
+	a.gapHook = func() { a.onUnitMsg(a.firstUnit(), swp08.ExtConnected(0, 0, 5, 7)) }
 	routeOne(t, a, 7, 5, 1, 2, 3)
 	leftovers(t, a)
 	endBurst(a)
@@ -355,13 +444,13 @@ func TestLateConfirmNames(t *testing.T) {
 	t.Parallel()
 	a := newTestApp(t)
 	a.mu.Lock()
-	a.router.srcNames[5] = "CAM; level 3 no answer"
-	a.router.srcNames[6] = "level 1 B"
+	a.firstUnit().router.srcNames[5] = "CAM; level 3 no answer"
+	a.firstUnit().router.srcNames[6] = "level 1 B"
 	a.mu.Unlock()
 	e := &Entry{Src: 7, Dst: 2, Levels: []int{1, 2, 3}, Prev: [][2]int{{1, 5}, {2, 6}, {3, 4}},
 		Failed: []int{1, 2, 3, 4}, Unsent: []int{4}, SendErr: "busy; level 1 no", Now: [][2]int{{1, 5}, {2, 6}}}
 	a.record(e)
-	a.lateConfirm(e.ID, []int{3})
+	a.lateConfirm(a.firstUnit(), e.ID, []int{3})
 	got, _ := a.hist.Page(-1, 1)
 	want := "no confirmation from router: level 1 still on CAM; level 3 no answer; level 2 still on level 1 B; levels 4 not sent: busy; level 1 no"
 	if len(got) != 1 || got[0].Err != want {
@@ -374,7 +463,7 @@ func TestLateConfirmUnsent(t *testing.T) {
 	a := newTestApp(t)
 	e := &Entry{Src: 7, Dst: 2, Levels: []int{1}, Prev: [][2]int{{1, 4}}, Failed: []int{1}, Unsent: []int{1}, SendErr: "busy"}
 	a.record(e)
-	a.lateConfirm(e.ID, []int{1})
+	a.lateConfirm(a.firstUnit(), e.ID, []int{1})
 	got, _ := a.hist.Page(-1, 1)
 	if len(got) != 1 || !got[0].OK || got[0].Err != "" || len(got[0].Unsent) != 0 || got[0].SendErr != "" {
 		t.Fatalf("got %+v", got)
@@ -420,7 +509,7 @@ func TestTakeOtherSource(t *testing.T) {
 	f := newFakeRouter(t, a)
 	f.seed(5, 1, 0, 1, 2)
 	f.deaf[[2]int{5, 0}] = true
-	a.routeTimeout = 300 * time.Millisecond // the other source must show before the interrogate
+	a.firstUnit().routeTimeout = 300 * time.Millisecond // the other source must show before the interrogate
 	go func() {
 		time.Sleep(30 * time.Millisecond)
 		f.mu.Lock()
@@ -517,7 +606,7 @@ func TestTakeLinkDown(t *testing.T) {
 	if e.OK || !strings.HasPrefix(e.Err, "levels 1, 2, 3 not sent:") {
 		t.Fatalf("take %+v", e)
 	}
-	if d := time.Since(start); d > a.checkTimeout/2 {
+	if d := time.Since(start); d > a.firstUnit().checkTimeout/2 {
 		t.Fatalf("took %v", d)
 	}
 	leftovers(t, a)
@@ -567,7 +656,7 @@ func TestTakeWhy(t *testing.T) {
 func TestDescribeSent(t *testing.T) {
 	a := newTestApp(t)
 	a.mu.Lock()
-	a.router.srcNames[7], a.router.dstNames[5] = "CAM 7", "MON 5"
+	a.firstUnit().router.srcNames[7], a.firstUnit().router.dstNames[5] = "CAM 7", "MON 5"
 	a.mu.Unlock()
 	e := a.describe(swp08.TxEvent{Msg: swp08.ExtConnect(0, 1, 5, 7), Why: swp08.Why{Reason: "take", By: "10.0.0.1"}, Tries: 1, Result: swp08.TxAck})
 	if e.Kind != "connect" || e.Level != 2 || e.Wire != 1 || e.Dst != 5 || e.DstName != "MON 5" || e.Src != 7 || e.SrcName != "CAM 7" ||
@@ -582,11 +671,11 @@ func TestDescribeSent(t *testing.T) {
 
 func TestUnsentOnlyForTakes(t *testing.T) {
 	a := newTestApp(t) // never connected: every Send is refused
-	if err := a.sendMsg(swp08.NamesReq(false, false, 0, 0, 2), swp08.Why{Reason: "names"}); err == nil {
+	if err := a.firstUnit().sendMsg(swp08.NamesReq(false, false, 0, 0, 2), swp08.Why{Reason: "names"}); err == nil {
 		t.Fatal("send with no router succeeded")
 	}
-	a.sendMsg(swp08.ExtTallyDumpReq(0, 0), swp08.Why{Reason: "resync"})
-	a.sendMsg(swp08.ExtConnect(0, 0, 5, 7), swp08.Why{Reason: "take", By: "10.0.0.1"})
+	a.firstUnit().sendMsg(swp08.ExtTallyDumpReq(0, 0), swp08.Why{Reason: "resync"})
+	a.firstUnit().sendMsg(swp08.ExtConnect(0, 0, 5, 7), swp08.Why{Reason: "take", By: "10.0.0.1"})
 	if n := len(a.txq); n != 1 {
 		t.Fatalf("%d events, want just the take's", n)
 	}
@@ -603,8 +692,8 @@ func TestTakeLateFollow(t *testing.T) {
 	f.seed(9, 1, 0, 1, 2)
 	f.ignore[5] = true
 	e := routeOne(t, a, 7, 5, 1)
-	a.onRouterMsg(swp08.ExtConnected(0, 0, 5, 7))
-	a.onRouterMsg(swp08.ExtConnected(0, 0, 9, 7))
+	a.onUnitMsg(a.firstUnit(), swp08.ExtConnected(0, 0, 5, 7))
+	a.onUnitMsg(a.firstUnit(), swp08.ExtConnected(0, 0, 9, 7))
 	endBurst(a)
 	es, _ := a.hist.Page(-1, 3)
 	if len(es) != 2 || !es[0].Ext || es[0].Dst != 9 || es[0].Follow == nil || *es[0].Follow != e.ID || !es[1].OK {
@@ -624,8 +713,8 @@ func TestTakeFollowGroup(t *testing.T) {
 		{ID: 1, Src: 7, Dst: 5, Levels: []int{1}},
 		{ID: 2, Src: 7, Dst: 6, Levels: []int{1}},
 	})
-	a.onRouterMsg(swp08.ExtConnected(0, 0, 5, 7))
-	a.onRouterMsg(swp08.ExtConnected(0, 0, 9, 7))
+	a.onUnitMsg(a.firstUnit(), swp08.ExtConnected(0, 0, 5, 7))
+	a.onUnitMsg(a.firstUnit(), swp08.ExtConnected(0, 0, 9, 7))
 	endBurst(a)
 	es, _ := a.hist.Page(-1, 5)
 	group := ""
@@ -661,7 +750,7 @@ func TestTakeFreshSkipsCheck(t *testing.T) {
 	f.seed(5, 1, 0, 1, 2)
 	a.mu.Lock()
 	for l := 1; l <= 3; l++ {
-		a.router.seenAt[[2]int{5, l}] = time.Now()
+		a.firstUnit().router.seenAt[[2]int{5, l}] = time.Now()
 	}
 	a.mu.Unlock()
 	e := routeOne(t, a, 7, 5, 1, 2, 3)
@@ -669,7 +758,7 @@ func TestTakeFreshSkipsCheck(t *testing.T) {
 		t.Fatalf("take %+v, checks %d", e, f.sentFor("check"))
 	}
 	a.mu.Lock()
-	a.router.seenAt[[2]int{5, 2}] = time.Now().Add(-time.Minute)
+	a.firstUnit().router.seenAt[[2]int{5, 2}] = time.Now().Add(-time.Minute)
 	a.mu.Unlock()
 	routeOne(t, a, 8, 5, 1, 2, 3)
 	if n := f.sentFor("check"); n != 1 {
@@ -677,22 +766,195 @@ func TestTakeFreshSkipsCheck(t *testing.T) {
 	}
 }
 
-func TestTakeBigSkipsCheck(t *testing.T) {
+// bigItems: one route from src to each of dsts, on levels 1 to 3.
+func bigItems(src int, dsts ...int) []routeReq {
+	var items []routeReq
+	for i, d := range dsts {
+		items = append(items, routeReq{ID: i + 1, Src: src, Dst: d, Levels: []int{1, 2, 3}})
+	}
+	return items
+}
+
+// at: the index in f.whys of the first (or last) message with this command (0 = any) and reason ("" = any), or -1.
+func (f *fakeRouter) at(cmd byte, reason swp08.Reason, last bool) int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	hit := func(w sentWhy) bool { return (cmd == 0 || w.cmd == cmd) && (reason == "" || w.why.Reason == reason) }
+	if !last {
+		return slices.IndexFunc(f.whys, hit)
+	}
+	for i, w := range slices.Backward(f.whys) {
+		if hit(w) {
+			return i
+		}
+	}
+	return -1
+}
+
+// takeEntry: the newest take entry for dst.
+func takeEntry(t *testing.T, a *App, dst int) Entry {
+	t.Helper()
+	es, _ := a.hist.Page(-1, 200)
+	for _, e := range es {
+		if e.Dst == dst && !e.Found && !e.Ext {
+			return e
+		}
+	}
+	t.Fatalf("no take for dst %d in %+v", dst, es)
+	return Entry{}
+}
+
+// A big take reads every route before its first connect. So Prev is the router's route, not the cache's, and Undo
+// puts that route back.
+func TestTakeBigReadsFirst(t *testing.T) {
+	t.Parallel()
+	a, f, key := takerApp(t, nil)
+	dsts := []int{10, 11, 12, 13, 14, 15}
+	for _, d := range dsts {
+		f.seed(d, 1, 0)
+	}
+	f.mu.Lock()
+	f.tally[[2]int{13, 0}] = 2 // a change the router did not announce
+	f.mu.Unlock()
+	var rs []string
+	for _, d := range dsts {
+		rs = append(rs, `{"src":4,"dst":`+strconv.Itoa(d)+`,"levels":[1]}`)
+	}
+	body := apiBody(t, apiPost(a, "/api/v1/takes", key, `{"routes":[`+strings.Join(rs, ",")+`]}`, nil))
+	if body["ok"] != true || body["checkSkipped"] != false {
+		t.Fatalf("body %v", body)
+	}
+	if c, last := f.at(swp08.CmdExtConnect, "", false), f.at(0, swp08.ReasonCheck, true); c < 0 || last < 0 || last > c {
+		t.Fatalf("last check %d, first connect %d", last, c)
+	}
+	e := takeEntry(t, a, 13)
+	if !e.OK || !equalPrev(e.Prev, [][2]int{{1, 2}}) {
+		t.Fatalf("entry %+v, want prev source 2 from the router", e)
+	}
+	if rec := apiPost(a, "/api/v1/history/"+strconv.Itoa(e.ID)+"/undo", key, ``, nil); rec.Code != 200 {
+		t.Fatalf("undo %d %s", rec.Code, rec.Body.String())
+	}
+	f.mu.Lock()
+	got := f.tally[[2]int{13, 0}]
+	f.mu.Unlock()
+	if got != 2 {
+		t.Fatalf("after undo, dst 13 is on %d, want 2", got)
+	}
+}
+
+// Each level of a big take gets the cheaper read. That is one tally dump when the router's destinations fit in fewer
+// dump answers than the take has destinations on that level. Else it is one interrogate per destination.
+func TestTakeBigCheckCost(t *testing.T) {
+	t.Parallel()
+	small := newTestApp(t) // 64 destinations: one dump answer per level
+	f := newFakeRouter(t, small)
+	for d := 0; d < 64; d++ {
+		f.seed(d, 1, 0, 1, 2)
+	}
+	f.mu.Lock()
+	f.tally[[2]int{2, 0}] = 9
+	f.mu.Unlock()
+	small.take(&client{ip: "10.0.0.1"}, bigItems(7, 0, 1, 2, 3, 4, 5))
+	if d, n := f.cmds(swp08.CmdExtTallyDumpReq), f.sentFor(swp08.ReasonCheck); d != 3 || n != 3 {
+		t.Fatalf("%d dump requests, %d checks; want 3 dumps and nothing else", d, n)
+	}
+	if c, d := f.at(swp08.CmdExtConnect, "", false), f.at(swp08.CmdExtTallyDumpReq, swp08.ReasonCheck, true); d < 0 || d > c {
+		t.Fatalf("last dump at %d, first connect at %d", d, c)
+	}
+	if e := takeEntry(t, small, 2); !equalPrev(e.Prev, [][2]int{{1, 9}, {2, 1}, {3, 1}}) {
+		t.Fatalf("prev %v, want level 1 from the dump", e.Prev)
+	}
+
+	big := newTestApp(t) // 1024 destinations: 16 dump answers cost more than 6 interrogates
+	g := newFakeRouter(t, big)
+	big.mu.Lock()
+	for d := 0; d < 1024; d++ {
+		big.firstUnit().router.dstNames[d] = "D" + strconv.Itoa(d)
+	}
+	big.mu.Unlock()
+	big.take(&client{ip: "10.0.0.1"}, bigItems(7, 0, 1, 2, 3, 4, 5))
+	if d, n := g.cmds(swp08.CmdExtTallyDumpReq), g.sentFor(swp08.ReasonCheck); d != 0 || n != 18 {
+		t.Fatalf("%d dump requests, %d checks; want 18 interrogates", d, n)
+	}
+
+	// With no destination count known, Sode interrogates.
+	none := newTestApp(t)
+	h := newFakeRouter(t, none)
+	none.take(&client{ip: "10.0.0.1"}, bigItems(7, 0, 1, 2, 3, 4, 5))
+	if d, n := h.cmds(swp08.CmdExtTallyDumpReq), h.sentFor(swp08.ReasonCheck); d != 0 || n != 18 {
+		t.Fatalf("%d dump requests, %d checks; want 18 interrogates", d, n)
+	}
+}
+
+func TestTakeBigSkipsFresh(t *testing.T) {
 	t.Parallel()
 	a := newTestApp(t)
 	f := newFakeRouter(t, a)
-	var items []routeReq
-	for d := 0; d < bigTake; d++ {
+	dsts := []int{0, 1, 2, 3, 4, 5}
+	for _, d := range dsts {
 		f.seed(d, 1, 0, 1, 2)
-		items = append(items, routeReq{ID: d, Src: 7, Dst: d, Levels: []int{1, 2, 3}})
 	}
-	a.take(&client{ip: "10.0.0.1"}, items)
-	if n := f.sentFor("check"); n != 0 {
-		t.Fatalf("%d checks for a big take", n)
+	a.mu.Lock()
+	for _, d := range dsts {
+		for l := 1; l <= 3; l++ {
+			if d != 4 || l != 2 {
+				a.firstUnit().router.seenAt[[2]int{d, l}] = time.Now()
+			}
+		}
 	}
-	if es, _ := a.hist.Page(-1, bigTake); len(es) != bigTake || slices.ContainsFunc(es, func(e Entry) bool { return !e.OK }) {
+	a.mu.Unlock()
+	a.take(&client{ip: "10.0.0.1"}, bigItems(7, dsts...))
+	if n := f.sentFor(swp08.ReasonCheck); n != 1 {
+		t.Fatalf("%d checks, want just dst 4 level 2", n)
+	}
+}
+
+// With no answer, a big take still runs after the timeout, with Prev from the cache.
+func TestTakeBigCheckUnanswered(t *testing.T) {
+	t.Parallel()
+	a := newTestApp(t)
+	f := newFakeRouter(t, a)
+	dsts := []int{0, 1, 2, 3, 4, 5}
+	for _, d := range dsts {
+		f.seed(d, 1, 0, 1, 2)
+	}
+	f.mute[2] = true
+	if !a.takeAllowed(&client{ip: "10.0.0.1"}, bigItems(7, dsts...)) {
+		t.Fatal("a check with no answer for dst 2 reported every route read")
+	}
+	es, _ := a.hist.Page(-1, 20)
+	if len(es) != len(dsts) || slices.ContainsFunc(es, func(e Entry) bool { return !e.OK || !equalPrev(e.Prev, [][2]int{{1, 1}, {2, 1}, {3, 1}}) }) {
 		t.Fatalf("takes %+v", es)
 	}
+}
+
+// A small take waits for one check of all its routes. One silent destination delays every route by checkTimeout,
+// then each route takes Prev from the cache and the take reports the check unread.
+func TestTakeSmallCheckUnanswered(t *testing.T) {
+	t.Parallel()
+	a := newTestApp(t)
+	f := newFakeRouter(t, a)
+	for _, d := range []int{0, 1} {
+		f.seed(d, 1, 0, 1, 2)
+	}
+	f.mute[1] = true
+	start := time.Now()
+	if !a.takeAllowed(&client{ip: "10.0.0.1"}, bigItems(7, 0, 1)) {
+		t.Fatal("a check with no answer for dst 1 reported every route read")
+	}
+	if d := time.Since(start); d < a.firstUnit().checkTimeout {
+		t.Fatalf("took %v, under checkTimeout", d)
+	}
+	es, _ := a.hist.Page(-1, 20)
+	if len(es) != 2 || slices.ContainsFunc(es, func(e Entry) bool { return !e.OK || !equalPrev(e.Prev, [][2]int{{1, 1}, {2, 1}, {3, 1}}) }) {
+		t.Fatalf("takes %+v", es)
+	}
+	leftovers(t, a)
+}
+
+func TestTakeSmallChecksEachRoute(t *testing.T) {
+	t.Parallel()
+	var items []routeReq
 	b := newTestApp(t)
 	g := newFakeRouter(t, b)
 	items = items[:0]
@@ -714,10 +976,10 @@ func TestTakeWaitsForQueue(t *testing.T) {
 	f.seed(5, 1, 0, 1, 2)
 	a.mu.Lock()
 	for l := 1; l <= 3; l++ {
-		a.router.seenAt[[2]int{5, l}] = time.Now() // no check: only the connects wait
+		a.firstUnit().router.seenAt[[2]int{5, l}] = time.Now() // no check: only the connects wait
 	}
 	a.mu.Unlock()
-	f.hold = a.routeTimeout + a.routeGrace + 100*time.Millisecond
+	f.hold = a.firstUnit().routeTimeout + a.firstUnit().routeGrace + 100*time.Millisecond
 	e := routeOne(t, a, 7, 5, 1, 2, 3)
 	if !e.OK || len(e.Failed) != 0 {
 		t.Fatalf("take %+v", e)
@@ -725,7 +987,7 @@ func TestTakeWaitsForQueue(t *testing.T) {
 	leftovers(t, a)
 }
 
-// A failing retry must not take over the first take's claim: both entries are amended.
+// A retry that fails must not claim what the first take claimed: Sode amends both entries.
 func TestTakeLateRetryKeepsBoth(t *testing.T) {
 	t.Parallel()
 	a := newTestApp(t)
@@ -737,7 +999,7 @@ func TestTakeLateRetryKeepsBoth(t *testing.T) {
 	if e1.OK || e2.OK || e1.ID == e2.ID {
 		t.Fatalf("takes %+v %+v", e1, e2)
 	}
-	a.onRouterMsg(swp08.ExtConnected(0, 0, 5, 7))
+	a.onUnitMsg(a.firstUnit(), swp08.ExtConnected(0, 0, 5, 7))
 	endBurst(a)
 	es, _ := a.hist.Page(-1, 3)
 	if len(es) != 2 || !es[0].OK || !es[1].OK || !equalInts(es[0].Late, []int{1}) || !equalInts(es[1].Late, []int{1}) {
@@ -755,7 +1017,7 @@ func TestTakeLateOnlyUnanswered(t *testing.T) {
 	if e.OK || len(e.Now) != 1 {
 		t.Fatalf("take %+v", e)
 	}
-	a.onRouterMsg(swp08.ExtConnected(0, 0, 5, 7))
+	a.onUnitMsg(a.firstUnit(), swp08.ExtConnected(0, 0, 5, 7))
 	endBurst(a)
 	es, _ := a.hist.Page(-1, 3)
 	if len(es) != 2 || !es[0].Ext || es[0].Src != 7 || es[1].OK || len(es[1].Late) != 0 {
@@ -766,16 +1028,16 @@ func TestTakeLateOnlyUnanswered(t *testing.T) {
 func TestRegisterOwnKeysOutlastQueue(t *testing.T) {
 	t.Parallel()
 	a := newTestApp(t)
-	w, err := planRoute(a.r(), routeReq{Src: 7, Dst: 5, Levels: []int{1}})
+	w, err := planRoute(a.r(), a.firstUnit(), routeReq{Src: 7, Dst: 5, Levels: []int{1}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	a.mu.Lock()
-	w.ext = a.ext // take sets it
-	w.register(a)
-	until := a.ext.own[ownKey{5, w.levels[0].wire, 7}]
+	w.ext = a.firstUnit().ext // take sets it
+	w.register()
+	until := a.firstUnit().ext.own[ownKey{5, w.levels[0].wire, 7}]
 	a.mu.Unlock()
-	if time.Until(until) < a.queueMax+ownFor-time.Second {
+	if time.Until(until) < a.firstUnit().queueMax+ownFor-time.Second {
 		t.Fatalf("own key ends in %v", time.Until(until))
 	}
 }

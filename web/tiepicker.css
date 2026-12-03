@@ -1,0 +1,632 @@
+/* The Tie line picker (tiepicker.js, tiepickmap.js) and the tie confirm page (tieconfirm.js). Tie lines use
+   --pb-tieline only (docs/color-roles.md): the chosen choice, its dot, the cable and the wire of the confirm page.
+   A Protected choice is grey. The state bar of a choice is routed or caution. */
+/* One size for the picker and its confirm page, so the box does not change size when the person moves or goes Back. */
+#tiepick > .pb-modal,
+#tieconfirm > .pb-modal {
+  height: min(88vh, 56rem);
+  max-height: none;
+  width: min(94vw, 92rem);
+}
+.sode-tiepick__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  font-size: var(--pb-text-md);
+  gap: var(--pb-space-4);
+  min-height: 0;
+  overflow: hidden;
+}
+.sode-tiepick__top {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--pb-space-3);
+}
+.sode-tiepick__top:empty {
+  display: none;
+}
+.sode-tiepick__word {
+  color: var(--pb-text-muted);
+  font-size: var(--pb-text-sm);
+}
+
+/* The map scrolls sideways (big bar, its room kept). Each step's list scrolls on its own and holds its chosen row in
+   the middle, at the height of the source and destination, so the cable runs straight across. */
+.sode-tiepick__scroll {
+  flex: 1 1 auto;
+  min-height: 12rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior: contain;
+  padding-bottom: var(--sode-bigscroll-w);
+  touch-action: pan-x;
+}
+.sode-tiepick__map {
+  --sode-tiepick-head-h: 3rem;
+  box-sizing: border-box;
+  display: flex;
+  gap: 3rem;
+  height: 100%;
+  min-width: 100%;
+  padding: 0 var(--pb-space-3);
+  position: relative;
+  width: max-content;
+}
+.sode-tiepick__endcol {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  position: relative;
+}
+.sode-tiepick__endhead {
+  flex: none;
+  height: var(--sode-tiepick-head-h);
+}
+.sode-tiepick__endmid {
+  align-items: center;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.sode-tiepick__end {
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pb-space-2);
+  max-width: 16rem;
+}
+/* The layers, low to high: a step's scroll bar, the wires, then the rows and the end chips. So a wire goes over a
+   bar and ends under a chip's edge, and never cuts through the chip's words. */
+.sode-tiepick__pin,
+.sode-tiepick__choice {
+  position: relative;
+  z-index: 2;
+}
+.sode-tiepick__step > .sode-bigscroll {
+  z-index: 0;
+}
+/* The two ends are larger chips than the rows', so the eye finds where the route starts and ends. */
+.sode-tiepick__end .sode__end {
+  background: var(--pb-surface-control);
+  font-size: var(--pb-text-lg);
+  font-weight: var(--pb-weight-bold);
+  line-height: 1.3;
+  max-width: 100%;
+  overflow: hidden;
+  padding-block: var(--pb-space-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The destinations of the question are one group: the cable meets the group, not one chip. Several get a frame. */
+.sode-tiepick__dsts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pb-space-2);
+  max-width: 100%;
+}
+.sode-tiepick__dsts--many {
+  background: var(--pb-surface-sunken);
+  border: var(--pb-border-w) solid var(--pb-edge);
+  padding: var(--pb-space-3);
+}
+.sode-tiepick__via {
+  align-items: center;
+  display: inline-flex;
+  gap: var(--pb-space-1);
+  white-space: nowrap;
+}
+.sode-tiepick__end > .sode-tiepick__word {
+  font-size: var(--pb-text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.sode-tiepick__dst {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pb-space-2);
+}
+.sode-tiepick__step {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  min-height: 0;
+  position: relative;
+  width: 22rem;
+}
+/* A step's scroll bar shows only while the mouse is over the step, the step has the keys, or a finger touched it
+   last (tiepickmap.js), so idle bars do not cut across the map. */
+.sode-tiepick__step > .sode-bigscroll--y {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease-out;
+}
+.sode-tiepick__step:is(.sode-tiepick__step--focus, [data-touch]) > .sode-bigscroll--y {
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (hover: hover) {
+  .sode-tiepick__step:hover > .sode-bigscroll--y {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+/* The head of a step: its words, and the shield of a person with the Protect right. */
+.sode-tiepick__stephead {
+  align-items: center;
+  border-bottom: var(--pb-border-w) solid var(--pb-edge);
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  gap: var(--pb-space-3);
+  height: var(--sode-tiepick-head-h);
+  justify-content: space-between;
+  padding: 0 var(--pb-space-2) 0 var(--pb-space-4);
+}
+.sode-tiepick__stephead > .sode-tiepick__word {
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+.sode-tiepick__steptext {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sode-tiepick__stepno {
+  font-weight: var(--pb-weight-bold);
+}
+.sode-tiepick__hop {
+  text-wrap: balance;
+}
+.sode-tiepick__step--focus .sode-tiepick__stephead {
+  box-shadow: inset 0 calc(var(--pb-border-w) * -2) 0 var(--pb-accent);
+}
+.sode-tiepick__step--focus .sode-tiepick__stephead > .sode-tiepick__word {
+  color: var(--pb-text-strong);
+}
+/* The list pads its ends (tiepickmap.js pad) so the first and the last row can come to the middle too. The bar's room
+   is kept, so a row keeps its width when the bar shows. */
+.sode-tiepick__choices {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--pb-space-3);
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-inline: var(--pb-space-2) calc(var(--pb-space-2) + var(--sode-bigscroll-w));
+  position: relative;
+  touch-action: pan-y;
+}
+/* The phone: a step is a little narrower than the screen, so the next one shows at the edge, and a swipe stops on a
+   step. The phone keeps native bars, so a list keeps no room for a big bar. */
+:root[data-pb-layout="phone"] .sode-tiepick__choices {
+  padding-inline-end: var(--pb-space-2);
+}
+:root[data-pb-layout="phone"] .sode-tiepick__scroll {
+  scroll-snap-type: x mandatory;
+}
+:root[data-pb-layout="phone"] .sode-tiepick__map {
+  gap: var(--pb-space-6);
+}
+:root[data-pb-layout="phone"] .sode-tiepick__step {
+  scroll-snap-align: center;
+  width: min(22rem, 72vw);
+}
+:root[data-pb-layout="phone"] .sode-tiepick__end {
+  max-width: 7rem;
+}
+:root[data-pb-layout="phone"] .sode-tiepick__keys {
+  display: none;
+}
+.sode-tiepick__choice {
+  background: var(--pb-surface-control);
+  border: var(--pb-border-w) solid var(--pb-edge-soft);
+  color: var(--pb-text);
+  cursor: pointer;
+  display: grid;
+  flex: none;
+  gap: var(--pb-space-1) var(--pb-space-3);
+  grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+  min-height: 3.25rem;
+  padding: var(--pb-space-3);
+  text-align: start;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (hover: hover) {
+  .sode-tiepick__choice:not(.sode-tiepick__choice--on, .sode-tiepick__choice--held):hover {
+    background: var(--pb-surface-hover);
+  }
+}
+/* The dot (square, as patchbay has no round corners): a tap on it chooses the tie line, as a tap anywhere on the choice does. */
+.sode-tiepick__wire {
+  align-self: center;
+  border: var(--pb-border-w) solid var(--pb-edge);
+  box-sizing: border-box;
+  grid-row: 1 / span 2;
+  height: 1.25rem;
+  width: 1.25rem;
+}
+.sode-tiepick__choice--on {
+  background: var(--pb-tieline);
+  border-color: var(--pb-text-strong);
+  color: var(--pb-text-strong);
+}
+.sode-tiepick__choice--on .sode-tiepick__wire {
+  background: var(--pb-text-strong);
+  border-color: var(--pb-text-strong);
+  box-shadow: inset 0 0 0 0.1875rem var(--pb-tieline);
+}
+/* The cursor: the ring of the Grid's Find (gridpanel.css), held still on the chosen row of the step with the keys. */
+.sode-tiepick__step--focus .sode-tiepick__choice--on {
+  outline: calc(var(--pb-border-w) * 3) solid var(--pb-text-strong);
+  outline-offset: calc(var(--pb-border-w) * -1 - 1px);
+}
+/* The state of a choice (tiepickrules.js choiceLook, docs/color-roles.md). The left bar has the width of the bars of
+   the source and destination chips. It is routed when the tie line carries the source already, and caution when the
+   take changes Affected destinations. A free choice has no bar and no color. Each state also has words. */
+.sode-tiepick__choice--has {
+  box-shadow: inset var(--pb-accent-bar-w) 0 0 var(--pb-status-ok);
+}
+.sode-tiepick__choice--change {
+  box-shadow: inset var(--pb-accent-bar-w) 0 0 var(--pb-status-warn);
+}
+.sode-tiepick__choice--held {
+  background: var(--pb-surface-base);
+  border-style: dashed;
+  cursor: not-allowed;
+}
+.sode-tiepick__choice--held .sode-tiepick__wire {
+  border-style: dashed;
+}
+.sode-tiepick__choice--held,
+.sode-tiepick__choice--held .sode-tiepick__ago,
+.sode-tiepick__choice--grey,
+.sode-tiepick__choice--grey .sode-tiepick__ago {
+  color: var(--pb-text-disabled);
+}
+.sode-tiepick__id {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sode-tiepick__tie {
+  font-size: var(--pb-text-lg);
+  font-weight: var(--pb-weight-bold);
+}
+.sode-tiepick__now {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--pb-text-sm);
+  gap: var(--pb-space-1) var(--pb-space-2);
+  margin-top: var(--pb-space-1);
+  min-width: 0;
+}
+.sode-tiepick__now > .sode__end {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sode-tiepick__currently {
+  color: var(--pb-text-muted);
+}
+.sode-tiepick__choice--on .sode-tiepick__currently {
+  color: inherit;
+}
+/* The state slot always holds the Best badge (hidden when it is not the best), so no row changes size. */
+.sode-tiepick__slot {
+  align-items: flex-end;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pb-space-2);
+}
+/* Best: filled in the strong text color, with a star, so it reads first in the row. */
+.sode-tiepick__best {
+  align-items: center;
+  background: var(--pb-text-strong);
+  color: var(--pb-surface-base);
+  display: inline-flex;
+  font-size: var(--pb-text-sm);
+  font-weight: var(--pb-weight-bold);
+  gap: var(--pb-space-2);
+  letter-spacing: 0.06em;
+  padding: 0.1rem var(--pb-space-3);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.sode-tiepick__best .pb-icon {
+  fill: currentColor;
+}
+.sode-tiepick__best[data-off] {
+  visibility: hidden;
+}
+.sode-tiepick__has,
+.sode-tiepick__free,
+.sode-tiepick__off,
+.sode-tiepick__state,
+.sode-tiepick__protect {
+  align-items: center;
+  display: inline-flex;
+  font-size: var(--pb-text-sm);
+  gap: var(--pb-space-1);
+  white-space: nowrap;
+}
+.sode-tiepick__changes,
+.sode-tiepick__reserved {
+  align-items: center;
+  display: inline-flex;
+  gap: var(--pb-space-1);
+  white-space: nowrap;
+}
+.sode-tiepick__detail {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--pb-text-sm);
+  gap: var(--pb-space-1) var(--pb-space-3);
+  grid-column: 2 / span 2;
+}
+/* The timer ticks each second: one line, so a row does not change height as it counts. */
+.sode-tiepick__ago {
+  color: var(--pb-text-muted);
+  font-family: var(--pb-font-num);
+  white-space: nowrap;
+}
+.sode-tiepick__choice--on .sode-tiepick__ago {
+  color: inherit;
+}
+
+/* The cable: a dark edge, the tie line color and a moving signal. A wire that a change moves draws in once. */
+.sode-tiepick__wires {
+  left: 0;
+  overflow: hidden;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  z-index: 1;
+}
+.sode-tiepick__branch {
+  fill: none;
+  stroke: var(--pb-edge);
+  stroke-width: 2;
+}
+.sode-tiepick__fade {
+  animation: sode-tiepick-fade 0.2s ease-out both;
+}
+@keyframes sode-tiepick-fade {
+  from {
+    opacity: 0;
+  }
+}
+.sode-tiepick__branch--held {
+  stroke-dasharray: 4 5;
+}
+.sode-tiepick__under {
+  fill: none;
+  stroke: var(--pb-text-strong);
+  stroke-linecap: round;
+  stroke-width: 14;
+}
+.sode-tiepick__cable {
+  fill: none;
+  stroke: var(--pb-tieline);
+  stroke-linecap: round;
+  stroke-width: 9;
+}
+.sode-tiepick__signal {
+  animation: sode-tiepick-flow 0.9s linear infinite;
+  fill: none;
+  stroke: var(--pb-text-strong);
+  stroke-dasharray: 3 13;
+  stroke-linecap: round;
+  stroke-width: 3.5;
+}
+.sode-tiepick__draw {
+  animation: sode-tiepick-draw 0.4s ease-out both;
+}
+@keyframes sode-tiepick-flow {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+@keyframes sode-tiepick-draw {
+  from {
+    stroke-dashoffset: var(--len);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sode-tiepick__signal,
+  .sode-tiepick__draw,
+  .sode-tieconfirm__wire::after {
+    animation: none;
+  }
+}
+
+/* The chosen tie line that the take protects: the shield and the words. */
+.sode-tiepick__shield {
+  white-space: nowrap;
+}
+
+/* The path under the map. Its list keeps the room of the most Affected destinations that any path gives. */
+.sode-tiepick__sum {
+  background: var(--pb-surface-sunken);
+  border: var(--pb-border-w) solid var(--pb-edge);
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--pb-space-2);
+  padding: var(--pb-space-3) var(--pb-space-5);
+}
+.sode-tiepick__path {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pb-space-2) var(--pb-space-3);
+}
+.sode-tiepick__head {
+  align-items: center;
+  display: flex;
+  gap: var(--pb-space-3);
+  margin-inline-start: auto;
+}
+.sode-tiepick__state--warn {
+  color: var(--pb-status-warn);
+}
+.sode-tiepick__state--off {
+  color: var(--pb-text-disabled);
+}
+.sode-tiepick__hits {
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--pb-text-sm);
+  gap: 0 var(--pb-space-5);
+  line-height: 1.5;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sode-tiepick__sum .sode-tiepick__hits {
+  height: calc(var(--sode-tiepick-hit-lines, 1) * 1.5em);
+  overflow: auto;
+}
+.sode-tiepick__hits[hidden] {
+  display: none;
+}
+/* A row that changed while the picker was open, or that a refused take found changed (tiepicker.js changedMark). The
+   tie line that a Redo's take used last time (usedLast) has a neutral badge. */
+.sode-tiepick__mark,
+.sode-tiepick__last {
+  justify-self: start;
+}
+.sode-tiepick__keys {
+  color: var(--pb-text-muted);
+  flex: 1 1 10rem;
+  font-size: var(--pb-text-sm);
+  min-width: 0;
+}
+/* A touch screen has no keys to hint. */
+@media (pointer: coarse) {
+  .sode-tiepick__keys {
+    visibility: hidden;
+  }
+}
+#tiepick .pb-modal__footer,
+#tieconfirm .pb-modal__footer {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.pb-btn.sode-tiepick__take {
+  height: var(--sode-h-action);
+  min-width: 9rem;
+}
+/* Cancel has the height of the main button beside it, so the footer has one button height. */
+.pb-btn.sode-tiepick__cancel {
+  height: var(--sode-h-action);
+}
+/* The place of the route in a take with more than one route across routers (tieflow.js). */
+.sode-tiepick__count {
+  color: var(--pb-text-muted);
+  font-size: var(--pb-text-sm);
+  margin-inline-start: auto;
+}
+.sode-tiepick__why {
+  margin: var(--pb-space-2) 0 0;
+  padding-inline-start: var(--pb-space-6);
+}
+.sode-tiepick__oneoff {
+  align-items: flex-start;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--pb-space-3);
+}
+.sode-tiepick__oneoff-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pb-space-3);
+}
+.sode-tiepick__oneoff-form[hidden] {
+  display: none;
+}
+
+/* The tie confirm page. Back sits apart from Cancel and Take, so a person who chose wrong finds it first. */
+.sode-tieconfirm__body {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--pb-text-md);
+  gap: var(--pb-space-6);
+}
+.pb-btn.sode-tieconfirm__back {
+  margin-inline-end: auto;
+}
+.sode-tieconfirm__route {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pb-space-4);
+}
+.sode-tieconfirm__sec {
+  color: var(--pb-text-muted);
+  font-size: var(--pb-text-sm);
+  font-weight: var(--pb-weight-normal);
+  letter-spacing: 0.06em;
+  margin: 0;
+  text-transform: uppercase;
+}
+.sode-tieconfirm__chain {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: var(--pb-space-3);
+}
+.sode-tieconfirm__wire {
+  background: var(--pb-tieline);
+  border-block: var(--pb-border-w) solid var(--pb-text-strong);
+  height: 0.75rem;
+  overflow: hidden;
+  position: relative;
+  width: 3rem;
+}
+.sode-tieconfirm__wire::after {
+  animation: sode-tieconfirm-flow 0.8s linear infinite;
+  background: repeating-linear-gradient(90deg, var(--pb-text-strong) 0 3px, transparent 3px 14px);
+  content: "";
+  inset: 0;
+  opacity: 0.6;
+  position: absolute;
+}
+@keyframes sode-tieconfirm-flow {
+  to {
+    background-position: 14px 0;
+  }
+}
+.sode-tieconfirm__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pb-space-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sode-tieconfirm__list > li {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pb-space-3);
+}
+.sode-tieconfirm__hits {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pb-space-2);
+}
+.sode-tieconfirm .sode__prompt {
+  font-size: var(--pb-text-lg);
+  gap: var(--pb-space-4);
+}

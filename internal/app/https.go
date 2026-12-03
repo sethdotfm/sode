@@ -53,3 +53,31 @@ func (a *App) httpsGate(next http.Handler) http.Handler {
 		next.ServeHTTP(w, r)
 	})
 }
+
+// SetAllowedHosts: the lower-case names from config.ParseAllowedHosts; nil answers any host.
+func (a *App) SetAllowedHosts(hosts []string) { a.allowedHosts = hosts }
+
+// hostGate refuses a Host that is not in allowedHosts, against DNS rebinding. It reads the Host header only, never
+// X-Forwarded-Host, so a proxy must pass the original Host. The health checks stay open, as in httpsGate.
+func (a *App) hostGate(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if len(a.allowedHosts) == 0 || r.URL.Path == "/healthz" || r.URL.Path == "/api/health" || a.hostAllowed(r.Host) {
+			next.ServeHTTP(w, r)
+			return
+		}
+		const why = "this host name is not in SODE_ALLOWED_HOSTS: open Sode at one of its own names"
+		if isAPIPath(r.URL.Path) {
+			apiFail(w, http.StatusForbidden, "host_not_allowed", why)
+			return
+		}
+		http.Error(w, why, http.StatusForbidden)
+	})
+}
+
+func (a *App) hostAllowed(host string) bool {
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = h
+	}
+	host = strings.ToLower(strings.TrimSuffix(strings.TrimPrefix(host, "["), "]"))
+	return slices.Contains(a.allowedHosts, host)
+}

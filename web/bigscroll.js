@@ -9,10 +9,20 @@ import { thumbFor, thumbAt, dragTo, pageDir, wheelPx } from './bigscrollrules.js
 // entries go before a broader big one.
 export const SCROLLERS = [
   ['.sode__search .sode__menu', 'y', 'little'],
+  ['.sode-namepick__list', 'y', 'little'],
+  ['.sode__staged-list', 'y', 'little'],
   ['.sode__menu', 'y'],
   ['.sode__found', 'y'],
   ['.sode__scroll', 'y'],
+  ['.sode__plist', 'y'],
+  ['.sode__tlist', 'y'],
   ['#settings-toc', 'y'],
+  ['.sode-inbox__list', 'y'],
+  ['.sode-palette__list', 'y'],
+  ['.sode-protpick__list', 'y'],
+  ['.sode-protpick__plan', 'y'],
+  ['.sode-tiepick__choices', 'y'],
+  ['.sode-tiepick__scroll', 'x'],
   ['.pb-modal__body', 'y'],
   ['.sode__preset-list', 'y'],
   ['.sode__key-list', 'y', 'little'],
@@ -21,6 +31,7 @@ export const SCROLLERS = [
   ['.sode__box--levels .sode__levels', 'x'],
   ['.sode-log__scroll', 'x'],
   ['.sode-ed__side', 'y'],
+  ['.sode-pages__list', 'y', 'little'],
   ['.sode-live__art', 'y'],
   ['.sode-edge__list', 'y'],
   ['.sode-rlist', 'y'],
@@ -29,6 +40,8 @@ export const SCROLLERS = [
   ['.sode-tpl__list', 'y'],
   ['.sode-ov__people', 'y'],
   ['.sode-ov__keys', 'y'],
+  ['.sode-lock', 'y'],
+  ['.sode-routerlist', 'y'],
 ];
 
 const PAGE = 0.9; // a track press pages by this much of the view, so a line stays in sight
@@ -190,7 +203,7 @@ function track(scroller, axis, little, page) {
   let geo = null; // { track, len, travel, max } from the last layout read
   let at = -1;
   let laid = false;
-  let pad = null; // the scroller's own end padding in px, read once while it is drawn
+  let pad = null; // the scroller's own end padding in px, read one time while it is drawn
 
   const view = () => (y ? scroller.clientHeight : scroller.clientWidth);
   const content = () => (y ? scroller.scrollHeight : scroller.scrollWidth);
@@ -223,13 +236,16 @@ function track(scroller, axis, little, page) {
       else delete document.documentElement.dataset.bigscrollOn;
       return;
     }
+    // The scroller's CSS keeps the bar's room at all times, so it never changes width when the bar shows.
+    if (scroller.hasAttribute('data-bigscroll-room')) return;
     const side = y ? 'paddingRight' : 'paddingBottom';
     if (pad === null) pad = getComputedStyle(scroller)[side];
     scroller.style[side] = on ? `calc(${pad} + ${width})` : '';
   }
 
   function decide(shown) {
-    part.want = shown && content() - view() > 1;
+    // The page scrolls with overflow visible on its root, so only an element scroller is tested. overflow: visible is a scroller that lets its content out whole (the Approval body while its name list is open): no bar, no gutter.
+    part.want = shown && content() - view() > 1 && (page || getComputedStyle(scroller)[y ? 'overflowY' : 'overflowX'] !== 'visible');
     gutter(part.want);
     if (bar.hidden !== !part.want) bar.hidden = !part.want;
     if (!part.want) geo = null;

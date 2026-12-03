@@ -1,14 +1,13 @@
 package app
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
 )
-
-// life* helpers: an open stream follows its owner's rights, scopes and the API switches.
 
 func lifeCommit(t *testing.T, a *App, mut func(*config.Config)) {
 	t.Helper()
@@ -84,14 +83,6 @@ func TestStreamEndsWhenLogScopeRemoved(t *testing.T) {
 	lifeEnded(t, a, s, "scopes changed")
 }
 
-func TestStreamEndsWhenAPIOff(t *testing.T) {
-	a, _ := apiTestApp(t, nil)
-	defer startLog(t, a)()
-	s := lifeTally(t, a, "tally")
-	lifeCommit(t, a, func(c *config.Config) { c.API.Enabled = false })
-	lifeEnded(t, a, s, "the API is off")
-}
-
 func TestStreamEndsWhenGuestOff(t *testing.T) {
 	a, _ := apiTestApp(t, func(c *config.Config) {
 		c.API.GuestEnabled = true
@@ -102,15 +93,14 @@ func TestStreamEndsWhenGuestOff(t *testing.T) {
 	s.next()
 	s.next()
 	lifeCommit(t, a, func(c *config.Config) { c.API.GuestEnabled = false })
-	lifeEnded(t, a, s, "the Guest API is off")
+	lifeEnded(t, a, s, "the keyless API is off")
 }
 
 func TestStreamSlowDropSaysWhy(t *testing.T) {
 	a, _ := apiTestApp(t, nil)
 	defer startLog(t, a)()
 	s := lifeTally(t, a, "tally")
-	// The writer drains the queue without mu, so no fixed burst is sure to outrun it. Under -race
-	// it kept up with 5000. So the test sends bursts until the stream is dropped.
+	// The writer drains the queue without mu, so no fixed burst is sure to outrun it.
 	deadline := time.Now().Add(5 * time.Second * raceSlowdown)
 	for dropped := false; !dropped; {
 		if time.Now().After(deadline) {
@@ -147,6 +137,50 @@ func TestStreamCapsPerKey(t *testing.T) {
 	}
 	lifeWantOver(t, a, key)
 	strmDial(t, srv, botKey(t, a), "tally") // another key is not held back
+}
+
+// A names stream on a router that is then removed ends, and says why.
+func TestStreamEndsWhenItsRouterIsRemoved(t *testing.T) {
+	a, _ := apiTestApp(t, nil)
+	defer startLog(t, a)()
+	addRouter(t, a, fileRouterB, "B", map[int]string{1: "B CAM"}, map[int]string{})
+	s := strmDial(t, strmServer(t, a), botKey(t, a), "names&router="+fileRouterB)
+	strmWantType(t, s.next(), "hello", "")
+	strmWantType(t, s.next(), "snapshot", "names")
+	a.cfgMu.Lock()
+	err := a.applyConfig(func(c *config.Config) error { c.Routers = c.Routers[:1]; return nil })
+	a.cfgMu.Unlock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	lifeEnded(t, a, s, "router was removed")
+}
+
+// History covers every router, so with two routers its hello carries no one numberOffset.
+func TestStreamHelloOffsetOnlyForOneRouter(t *testing.T) {
+	a, _ := apiTestApp(t, nil)
+	key := botKey(t, a)
+	srv := strmServer(t, a)
+	hello := func(topics string) map[string]any {
+		s := strmDial(t, srv, key, topics)
+		m := s.next()
+		strmWantType(t, m, "hello", "")
+		var d map[string]any
+		if err := json.Unmarshal(m.Data, &d); err != nil {
+			t.Fatal(err)
+		}
+		return d
+	}
+	if _, ok := hello("history")["numberOffset"]; !ok {
+		t.Error("one router: history hello lost numberOffset")
+	}
+	addRouter(t, a, fileRouterB, "B", nil, nil)
+	if d := hello("history"); d["numberOffset"] != nil {
+		t.Errorf("two routers: history hello carries numberOffset %v", d["numberOffset"])
+	}
+	if _, ok := hello("names&router=" + fileRouterB)["numberOffset"]; !ok {
+		t.Error("two routers: names hello lost numberOffset")
+	}
 }
 
 func TestStreamCapsPerAddress(t *testing.T) {

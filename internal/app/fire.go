@@ -9,48 +9,34 @@ import (
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
-// Native fire mode: Sode stages a confirm's takes in a SW-P-08 group salvo (120, answered
-// 122) and sets them with one Go (121, answered 123). On the Ultrix (2026-11-02) the router
-// announces a Go's crosspoints about 4 ms apart, compared with about 16 ms for ordinary
-// connects. True simultaneity is unproven.
-// The Ultrix sometimes announces a Go's crosspoints (0x84), sometimes not. So a staged level
-// has an own key. Its Connected confirms it, else the tally of the interrogate that each take
-// sends after the Go. Failure and late handling are those of the sequential take. A
-// tally-confirmed key lives salvoAnnounceFor after the Go.
-// Staging: levels the standard layout carries (wire level 0-15, numbers 0-1023) use 120,
-// the rest 248 (extended). A destination level used twice in a take is not staged. Fewer
-// than two staged takes: sequential throughout.
-// All clients share the staged list. So fire holds fireMu from the first clear to the last,
-// one salvo command at a time. It clears the group before it stages and after every fire. A
-// failure before the Go (no 122, no 123 for the first clear, link refusal) clears the
-// group and sends the take as ordinary connects. After Sode sends the Go, it never sends it
-// again and never follows it with connects; the takes' interrogates say what happened.
+// Native fire mode: docs/agents/salvos.md. All clients share the staged list, so fire holds fireMu from the first
+// clear to the last. After Sode sends the Go, it never sends it again and never follows it with connects.
 
 // salvoReply: acknowledge wait after the command was ACKed; the Ultrix answers in 5-7 ms.
 const salvoReply = time.Second
 
-// salvoAnnounceFor: a Connected for a tally-confirmed staged level still counts this long
-// after the Go (Ultrix: 100-340 ms for ~50 crosspoints).
+// salvoAnnounceFor: a Connected for a tally-confirmed staged level still counts this long after the Go (Ultrix:
+// 100-340 ms for about 50 crosspoints).
 const salvoAnnounceFor = 2 * time.Second
 
 // stageChunk: caps queued stage messages so a big salvo does not fill the send queue.
 const stageChunk = 64
 
-// fireState collects acknowledges for the fire in progress (a.fire, guarded by mu); others
+// fireState collects acknowledges for the fire in progress on a router (routerUnit.fire, guarded by mu); others
 // are dropped.
 type fireState struct {
 	acks chan swp08.SalvoAck
 }
 
-// Caller holds mu.
-func (a *App) onSalvoAck(x swp08.SalvoAck) {
-	if a.fire == nil {
+// onSalvoAck gives an acknowledge from router u to the fire in progress there. Caller holds mu.
+func (u *routerUnit) onSalvoAck(x swp08.SalvoAck) {
+	if u.fire == nil {
 		return
 	}
 	select {
-	case a.fire.acks <- x:
+	case u.fire.acks <- x:
 	default:
-		log.Printf("salvo: acknowledge dropped, collector full (cmd %d)", x.Cmd)
+		log.Printf("salvo: %s: acknowledge dropped, collector full (cmd %d)", u.name(), x.Cmd)
 	}
 }
 
@@ -77,7 +63,7 @@ func markStages(r *runtime, items []routeReq) int {
 	for _, it := range items {
 		seen := map[int]bool{}
 		for _, ui := range it.Levels {
-			if l, ok := r.byUI[ui]; ok && !seen[l.Wire] {
+			if l, ok := r.levelsOf(it.Router).byUI[ui]; ok && !seen[l.Wire] {
 				seen[l.Wire] = true
 				uses[dl{it.Dst, l.Wire}]++
 			}
@@ -88,8 +74,9 @@ func markStages(r *runtime, items []routeReq) int {
 		it := &items[i]
 		it.Stage = nil
 		for _, ui := range it.Levels {
-			l, ok := r.byUI[ui]
-			if !ok || !swp08.ExtSalvoFits(r.cfg.Matrix, l.Wire, it.Dst, it.Src) || uses[dl{it.Dst, l.Wire}] != 1 {
+			lv := r.levelsOf(it.Router)
+			l, ok := lv.byUI[ui]
+			if !ok || !swp08.ExtSalvoFits(lv.rc.Matrix, l.Wire, it.Dst, it.Src) || uses[dl{it.Dst, l.Wire}] != 1 {
 				continue
 			}
 			if it.Stage == nil {
@@ -104,9 +91,11 @@ func markStages(r *runtime, items []routeReq) int {
 	return n
 }
 
-func (a *App) takeNative(r *runtime, c *client, items []routeReq) {
+// takeNative runs a take whose routes on router u stage levels in a native group salvo. takeOnRouter read the routes
+// first.
+func (a *App) takeNative(r *runtime, u *routerUnit, c *client, items []routeReq, ext *extTracker) {
 	runs := make([]*routeRun, len(items))
-	runLimited(routeLimit, len(items), func(i int) { runs[i] = a.prepare(r, c, items[i]) })
+	runLimited(routeLimit, len(items), func(i int) { runs[i] = a.prepare(r, u, c, items[i], ext) })
 	var live, staged []*routeRun
 	for _, t := range runs {
 		if t == nil {
@@ -118,21 +107,20 @@ func (a *App) takeNative(r *runtime, c *client, items []routeReq) {
 		}
 	}
 	if len(staged) >= 2 {
-		start := time.Now()
-		sent, err := a.fireSalvo(r, staged)
+		got, sent, err := a.fireSalvo(r, u, c, staged)
 		n := 0
 		for _, t := range staged {
 			n += len(t.w.filter(func(l *routeLevel) bool { return l.native }))
 		}
 		switch {
 		case !sent:
-			log.Printf("salvo: not fired (%v); sending %d takes one after another", err, len(live))
+			log.Printf("salvo: %s: not fired (%v); sending %d takes one after another", a.routerName(u), err, len(live))
 			a.command(c, "salvo", "fallback", fmt.Sprintf("%d crosspoints; sent one after another", n), err)
 		case err != nil:
-			log.Printf("salvo: Go sent for %d crosspoints, %v; the takes' interrogates will tell", n, err)
+			log.Printf("salvo: %s: Go sent for %d crosspoints, %v; the takes' interrogates will tell", a.routerName(u), n, err)
 			a.command(c, "salvo", "error", fmt.Sprintf("%d crosspoints", n), err)
 		default:
-			a.command(c, "salvo", "ok", fmt.Sprintf("%d crosspoints set in %d ms", n, time.Since(start).Milliseconds()), nil)
+			a.command(c, "salvo", "ok", fmt.Sprintf("%d crosspoints set in %d ms", n, time.Since(got).Milliseconds()), nil)
 		}
 		if !sent {
 			for _, t := range staged {
@@ -145,10 +133,10 @@ func (a *App) takeNative(r *runtime, c *client, items []routeReq) {
 		}
 	}
 	runLimited(routeLimit, len(live), func(i int) { a.complete(r, live[i], a.sendRoute(r, live[i].w)) })
-	a.logSalvoTiming(c, staged)
+	a.logSalvoTiming(u, c, staged)
 }
 
-func (a *App) logSalvoTiming(c *client, staged []*routeRun) {
+func (a *App) logSalvoTiming(u *routerUnit, c *client, staged []*routeRun) {
 	a.mu.Lock()
 	var goAt, last time.Time
 	n, byConn, byTally := 0, 0, 0
@@ -187,7 +175,7 @@ func (a *App) logSalvoTiming(c *client, staged []*routeRun) {
 	if byConn+byTally < n {
 		result = "error"
 	}
-	log.Printf("salvo: %s", note)
+	log.Printf("salvo: %s: %s", a.routerName(u), note)
 	a.command(c, "salvo", result, note, nil)
 }
 
@@ -207,8 +195,8 @@ func (a *App) unNative(w *waiter) {
 	for _, l := range w.levels {
 		l.native = false
 	}
-	if a.ext == w.ext && !w.cut {
-		w.ownKeys(a)
+	if w.u.ext == w.ext && !w.cut {
+		w.ownKeys()
 	}
 }
 
@@ -218,36 +206,81 @@ var (
 	errNoGo    = errors.New("the router did not acknowledge the Go (no 123)")
 )
 
-// fireSalvo: sent reports whether the Go was sent. If not, the takes can go as connects. err
-// with sent means that the Go's acknowledge was missing or odd.
-func (a *App) fireSalvo(r *runtime, staged []*routeRun) (sent bool, err error) {
-	a.fireMu.Lock()
-	defer a.fireMu.Unlock()
+// fireSalvo fires on router u. sent reports whether the Go was sent. If not, the takes can go as connects. err
+// with sent means that the Go's acknowledge was missing or odd. got is when the fire got fireMu.
+// A salvo command row by c marks when the fire gets fireMu and when it lets go, so a wait for another fire shows.
+func (a *App) fireSalvo(r *runtime, u *routerUnit, c *client, staged []*routeRun) (got time.Time, sent bool, err error) {
+	waited, holder := a.lockFire(u, "a fire by "+c.who())
+	got = time.Now()
+	note := "fire lock: no wait"
+	if holder != "" {
+		note = fmt.Sprintf("fire lock: waited %d ms for %s", waited.Milliseconds(), holder)
+	}
+	a.command(c, "salvo", "lock", note, nil)
+	// Deferred first, so it runs after the last Go-clear.
+	defer func() {
+		a.command(c, "salvo", "release", fmt.Sprintf("fire lock: held %d ms", time.Since(got).Milliseconds()), nil)
+		a.unlockFire(u)
+	}()
+	sent, err = a.fireLocked(r, u, staged)
+	return got, sent, err
+}
+
+// lockFire takes the fireMu of router u for what. When it had to wait, holder names what held the lock then.
+func (a *App) lockFire(u *routerUnit, what string) (waited time.Duration, holder string) {
+	if !u.fireMu.TryLock() {
+		a.mu.Lock()
+		holder = u.fireHolder
+		a.mu.Unlock()
+		if holder == "" {
+			holder = "another fire" // it let go between the two reads
+		}
+		start := time.Now()
+		u.fireMu.Lock()
+		waited = time.Since(start)
+	}
+	a.mu.Lock()
+	u.fireHolder = what
+	a.mu.Unlock()
+	return waited, holder
+}
+
+func (a *App) unlockFire(u *routerUnit) {
+	a.mu.Lock()
+	u.fireHolder = ""
+	a.mu.Unlock()
+	u.fireMu.Unlock()
+}
+
+// setFire makes fs the fire in progress on router u, or none for nil.
+func (a *App) setFire(u *routerUnit, fs *fireState) {
+	a.mu.Lock()
+	u.fire = fs
+	a.mu.Unlock()
+}
+
+// fireLocked is the fire itself, on router u. Caller holds u.fireMu.
+func (a *App) fireLocked(r *runtime, u *routerUnit, staged []*routeRun) (sent bool, err error) {
 	n := 0
 	for _, t := range staged {
 		n += len(t.w.levels)
 	}
 	fs := &fireState{acks: make(chan swp08.SalvoAck, n+16)}
-	a.mu.Lock()
-	a.fire = fs
-	a.mu.Unlock()
-	defer func() {
-		a.mu.Lock()
-		a.fire = nil
-		a.mu.Unlock()
-	}()
-	mx, g := r.cfg.Matrix, r.cfg.SalvoGroup
+	a.setFire(u, fs)
+	defer a.setFire(u, nil)
+	rc := r.routerOf(u.uid())
+	mx, g := rc.Matrix, rc.SalvoGroup
 	ext := staged[0].w.ext
 	why := staged[0].w.why
 
 	// Clear anything staged that is not ours; this also proves group salvos work.
-	if err := a.clearSalvo(ext, fs, g, why); err != nil {
+	if err := a.clearSalvo(u, ext, fs, g, why); err != nil {
 		return false, err
 	}
 	// Cleared after every fire; on failure, it is possible that the router still holds some of ours.
 	defer func() {
-		if err := a.clearSalvo(ext, fs, g, why); err != nil {
-			log.Printf("salvo: clearing group %d after the fire: %v", g, err)
+		if err := a.clearSalvo(u, ext, fs, g, why); err != nil {
+			log.Printf("salvo: %s: clearing group %d after the fire: %v", a.routerName(u), g, err)
 		}
 	}()
 
@@ -264,7 +297,7 @@ func (a *App) fireSalvo(r *runtime, staged []*routeRun) (sent bool, err error) {
 			if !swp08.SalvoFits(mx, l.wire, t.w.dst, t.w.src) {
 				m = swp08.ExtConnectOnGo(mx, l.wire, t.w.dst, t.w.src, g)
 			}
-			done, err := a.sendTracked(ext, m, t.w.why)
+			done, err := a.sendTracked(u, ext, m, t.w.why)
 			if err != nil {
 				return false, fmt.Errorf("staging: %w", err)
 			}
@@ -273,11 +306,11 @@ func (a *App) fireSalvo(r *runtime, staged []*routeRun) (sent bool, err error) {
 			missing++
 			last = done
 			if queued++; queued%stageChunk == 0 {
-				a.leftQueue(last)
+				u.leftQueue(last)
 			}
 		}
 	}
-	a.leftQueue(last)
+	u.leftQueue(last)
 	// Every crosspoint must be staged before the Go.
 	if missing > 0 {
 		if _, ok := fs.await(salvoReply, func(x swp08.SalvoAck) bool {
@@ -292,12 +325,12 @@ func (a *App) fireSalvo(r *runtime, staged []*routeRun) (sent bool, err error) {
 		}
 	}
 
-	done, err := a.sendTracked(ext, swp08.GoSalvo(false, g), why)
+	done, err := a.sendTracked(u, ext, swp08.GoSalvo(false, g), why)
 	if err != nil {
 		return false, fmt.Errorf("go: %w", err)
 	}
 	// From here, it is possible that the routes changed: never again as connects.
-	a.leftQueue(done)
+	u.leftQueue(done)
 	wrote := time.Now() // the Go is written and ACKed
 	x, ok := fs.await(salvoReply, func(x swp08.SalvoAck) bool { return x.Cmd == swp08.CmdGoDoneAck && x.Group == g })
 	at := time.Now()
@@ -329,8 +362,8 @@ func (a *App) fireSalvo(r *runtime, staged []*routeRun) (sent bool, err error) {
 	return true, nil
 }
 
-// Caller holds fireMu, with fs as a.fire.
-func (a *App) clearSalvo(ext *extTracker, fs *fireState, g int, why swp08.Why) error {
+// Caller holds u.fireMu, with fs as u.fire.
+func (a *App) clearSalvo(u *routerUnit, ext *extTracker, fs *fireState, g int, why swp08.Why) error {
 	for drained := false; !drained; {
 		select {
 		case <-fs.acks:
@@ -338,45 +371,41 @@ func (a *App) clearSalvo(ext *extTracker, fs *fireState, g int, why swp08.Why) e
 			drained = true
 		}
 	}
-	done, err := a.sendTracked(ext, swp08.GoSalvo(true, g), why)
+	done, err := a.sendTracked(u, ext, swp08.GoSalvo(true, g), why)
 	if err != nil {
 		return fmt.Errorf("clear: %w", err)
 	}
-	a.leftQueue(done)
+	u.leftQueue(done)
 	if _, ok := fs.await(salvoReply, func(x swp08.SalvoAck) bool { return x.Cmd == swp08.CmdGoDoneAck && x.Group == g }); !ok {
 		return errNoClear
 	}
 	return nil
 }
 
-// clearStaleSalvo: staged crosspoints outlive a dropped link. Native mode only.
-func (a *App) clearStaleSalvo() {
-	r := a.r()
-	if r.cfg.FireMode != "native" {
+// clearStaleSalvo: staged crosspoints outlive a dropped link of router u. Native mode only.
+func (a *App) clearStaleSalvo(u *routerUnit) {
+	rc := a.r().routerOf(u.uid())
+	if rc.FireMode != "native" {
 		return
 	}
-	a.fireMu.Lock()
-	defer a.fireMu.Unlock()
+	a.lockFire(u, "the salvo clear after a connect")
+	defer a.unlockFire(u)
 	fs := &fireState{acks: make(chan swp08.SalvoAck, 16)}
 	a.mu.Lock()
-	a.fire = fs
-	ext := a.ext
+	u.fire = fs
+	ext := u.ext
 	a.mu.Unlock()
-	defer func() {
-		a.mu.Lock()
-		a.fire = nil
-		a.mu.Unlock()
-	}()
-	if err := a.clearSalvo(ext, fs, r.cfg.SalvoGroup, swp08.Why{Reason: swp08.ReasonResync}); err != nil {
-		log.Printf("salvo: clearing group %d on connect: %v", r.cfg.SalvoGroup, err)
+	defer a.setFire(u, nil)
+	if err := a.clearSalvo(u, ext, fs, rc.SalvoGroup, swp08.Why{Reason: swp08.ReasonResync}); err != nil {
+		log.Printf("salvo: %s: clearing group %d on connect: %v", a.routerName(u), rc.SalvoGroup, err)
 	}
 }
 
 // sawOwn: a native salvo's Connecteds arrive after the Go, sometimes after the take
-// finished; the latest take of the route gets it. Caller holds mu.
-func (a *App) sawOwn(xp swp08.Crosspoint) {
-	for i := len(a.ext.causes) - 1; i >= 0; i-- {
-		if c := a.ext.causes[i]; c.src == xp.Src && c.dst == xp.Dst {
+// finished; the latest take of the route on router u gets it. Caller holds mu.
+func (u *routerUnit) sawOwn(xp swp08.Crosspoint) {
+	for i := len(u.ext.causes) - 1; i >= 0; i-- {
+		if c := u.ext.causes[i]; c.src == xp.Src && c.dst == xp.Dst {
 			c.saw(time.Now())
 			return
 		}
