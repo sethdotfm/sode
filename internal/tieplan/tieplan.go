@@ -499,7 +499,10 @@ func (p *planner) affect(path *Path, rt Route, ties []int) {
 				continue
 			}
 			at := End{t.To.Router, d}
-			if at == rt.Dst {
+			// The destination asked for changes as asked on its typed levels. Any other level is a change too.
+			if at == rt.Dst && (r.Levels <= 1 || !slices.ContainsFunc(sortedKeys(r.Tally[d]), func(l int) bool {
+				return r.Tally[d][l] == t.To.N && !slices.Contains(rt.Levels, l)
+			})) {
 				continue
 			}
 			// The take routes the upstream end of each tie line of the path again, so it is a hop, not an
@@ -522,8 +525,16 @@ func (p *planner) affect(path *Path, rt Route, ties []int) {
 		}
 	}
 	for i, ti := range ties {
-		if path.Hops[i].Sends {
-			trace(ti)
+		if !path.Hops[i].Sends {
+			continue
+		}
+		trace(ti)
+		// The hop changes its upstream end, so every other tie line from that end changes too.
+		for _, tj := range p.byFrom[p.in.Ties[ti].From] {
+			if !visited[tj] {
+				visited[tj] = true
+				trace(tj)
+			}
 		}
 	}
 	if path.Hops[len(path.Hops)-1].Sends {

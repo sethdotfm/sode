@@ -71,3 +71,36 @@ func TestTracerMixed(t *testing.T) {
 		t.Error("an unknown tie line has no levels")
 	}
 }
+
+// A.10 feeds two tie lines. The path changes A.10, so D.8, which routes the far end of the other one, is Affected.
+func TestAffectedFollowsSecondTieLineFromOneUpstreamEnd(t *testing.T) {
+	up := func(uid string, tally map[int]map[int]int) Router {
+		return Router{UID: uid, Levels: 1, Up: true, Tally: tally}
+	}
+	in := Input{
+		Routers: []Router{up("A", map[int]map[int]int{10: {1: 3}}), up("B", map[int]map[int]int{9: {1: 6}}), up("D", map[int]map[int]int{8: {1: 1}})},
+		Ties:    []Tie{{ID: "t1", From: End{"A", 10}, To: End{"B", 5}}, {ID: "t1x", From: End{"A", 10}, To: End{"D", 1}}},
+	}
+	p := Plan(in, Route{Src: End{"A", 4}, Dst: End{"B", 9}, Levels: []int{1}}).Usable()
+	if p == nil || len(p.Affected) != 1 || p.Affected[0] != (End{"D", 8}) {
+		t.Errorf("Affected is %v", p)
+	}
+}
+
+// B.9 routes B.5 on both levels, and the route switches level 1 only. Level 2 of B.9 changes too, so B.9 is Affected.
+func TestAffectedHoldsOtherLevelsOfDestination(t *testing.T) {
+	in := Input{
+		Routers: []Router{{UID: "A", Levels: 1, Up: true, Tally: map[int]map[int]int{10: {1: 3}}},
+			{UID: "B", Levels: 2, Up: true, Tally: map[int]map[int]int{9: {1: 5, 2: 5}}}},
+		Ties: []Tie{{ID: "t", From: End{"A", 10}, To: End{"B", 5}}},
+	}
+	p := Plan(in, Route{Src: End{"A", 4}, Dst: End{"B", 9}, Levels: []int{1}}).Usable()
+	if p == nil || !slices.Contains(p.Affected, End{"B", 9}) {
+		t.Errorf("Affected is %v", p)
+	}
+	// Both levels switched: B.9 is the destination asked for on every level that changes.
+	p = Plan(in, Route{Src: End{"A", 4}, Dst: End{"B", 9}, Levels: []int{1, 2}}).Usable()
+	if p == nil || len(p.Affected) != 0 {
+		t.Errorf("Affected is %v", p)
+	}
+}

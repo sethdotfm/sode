@@ -155,9 +155,12 @@ func (a *App) planTieTake(rt *runtime, v apiView, routes []tieRoute, ties map[in
 			cross = append(cross, bare)
 			// Typed levels are levels of the destination's router (docs/tielines-design.md, Levels). Refuse a bad
 			// one here, before any hop goes out.
-			if _, err := rt.levelsOf(r.dst.Router).typed(r.levels); err != nil {
+			typed, err := rt.levelsOf(r.dst.Router).typed(r.levels)
+			if err != nil {
 				return problem(http.StatusBadRequest, "bad_request", "route %d: %v", r.index, err)
 			}
+			// On a router with one level, "1-17" is level 1: the planner and Via read real levels only.
+			r.levels = typed
 			path, why := tieplan.Through(in, tieplan.Route{Src: r.src, Dst: r.dst, Levels: r.levels}, ties[r.index])
 			if why != nil {
 				if why.Why == "router_down" {
