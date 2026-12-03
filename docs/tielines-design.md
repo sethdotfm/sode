@@ -146,12 +146,12 @@ Rights checks compare the router and the number of each reference. A right for s
 1. The picker opens before a take that has a route across routers. It fills a large part of the screen.
 2. It shows the source on the left, a column for each step and the destinations on the right. Each hop is a step. A cable runs through the chosen tie line of each step. The list of each step scrolls on its own and keeps the chosen tie line in the middle.
 3. For each choice, the picker shows:
-   - what the tie line carries now and what it will carry
+   - "Currently" and the source chip of what the tie line carries. The tie confirm page says what it will carry (owner decision, 2026-12-02).
    - a timer that counts up from the last change
-   - each Affected destination, with "now shows X, will show Y"
+   - each Affected destination, with "currently X, will show Y"
    - "Reserved by panel X" or the Protect, if there is one
    - its state at a glance. "Has it" with a routed left bar: it carries the source already. A caution left bar and a count badge ("3 change"): the take changes Affected destinations. "Free" with no color: it changes nothing else. A Protected or Reserved tie line is grey. The best choice has the badge "Best".
-4. Keys: J and K or the up and down arrows choose a tie line. H and L or Tab and Shift+Tab move between hops. P protects. Enter opens the tie confirm page (Review), or goes to the next question (Next). Esc cancels.
+4. Keys: J and K or the up and down arrows choose a tie line. H and L or Tab and Shift+Tab move between hops. P protects the tie line of the step, and the Protect stays on that step when the person chooses another tie line. Enter opens the tie confirm page (Review), or goes to the next question (Next). Esc cancels.
 5. The mouse and touch do everything that the keys do. A tap on a wire chooses it. A shield button protects.
 6. A change on one hop makes Sode calculate the later hops again.
 7. The picker updates while it is open. If the cost, the Protect state or a link of the chosen path changes, the 500 ms lockout starts again. The picker marks the changed row. It never moves the selection by itself.

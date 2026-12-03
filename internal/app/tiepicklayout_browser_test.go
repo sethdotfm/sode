@@ -122,6 +122,15 @@ func TestChromeTiePickerConfirmBack(t *testing.T) {
 	if got := b.eval(size); got != pickSize {
 		t.Errorf("the picker after Back is %v, want %v", got, pickSize)
 	}
+	// The Protect belongs to the step: it follows the selection to TIE 1 and back.
+	key := func(k string) {
+		b.eval(`document.getElementById('tiepick-dialog').dispatchEvent(new KeyboardEvent('keydown', {key: '` + k + `', bubbles: true, cancelable: true})); true`)
+	}
+	shield1 := `document.querySelector('.sode-tiepick__shield[data-tie="` + layoutTie1 + `"]')`
+	key("k")
+	b.waitFor("the Protect moves to TIE 1", shield1+`?.getAttribute('aria-pressed') === 'true'`)
+	key("j")
+	b.waitFor("the Protect comes back to TIE 2", shield+`?.getAttribute('aria-pressed') === 'true'`)
 	b.waitFor("Review unlocks again", `!document.getElementById('tiepick-take').disabled`)
 	b.eval(`document.getElementById('tiepick-take').click(); true`)
 	b.tieConfirm()

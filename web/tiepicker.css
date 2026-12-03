@@ -58,7 +58,6 @@
   flex: none;
   flex-direction: column;
   position: relative;
-  z-index: 1;
 }
 .sode-tiepick__endhead {
   flex: none;
@@ -71,10 +70,51 @@
   min-height: 0;
 }
 .sode-tiepick__end {
+  align-items: flex-start;
   display: flex;
   flex-direction: column;
   gap: var(--pb-space-2);
-  max-width: 12rem;
+  max-width: 16rem;
+}
+/* The layers, low to high: a step's scroll bar, the wires, then the rows and the end chips. So a wire goes over a
+   bar and ends under a chip's edge, and never cuts through the chip's words. */
+.sode-tiepick__pin,
+.sode-tiepick__choice {
+  position: relative;
+  z-index: 2;
+}
+.sode-tiepick__step > .sode-bigscroll {
+  z-index: 0;
+}
+/* The two ends are larger chips than the rows', so the eye finds where the route starts and ends. */
+.sode-tiepick__end .sode__end {
+  background: var(--pb-surface-control);
+  font-size: var(--pb-text-lg);
+  font-weight: var(--pb-weight-bold);
+  line-height: 1.3;
+  max-width: 100%;
+  overflow: hidden;
+  padding-block: var(--pb-space-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The destinations of the question are one group: the cable meets the group, not one chip. Several get a frame. */
+.sode-tiepick__dsts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pb-space-2);
+  max-width: 100%;
+}
+.sode-tiepick__dsts--many {
+  background: var(--pb-surface-sunken);
+  border: var(--pb-border-w) solid var(--pb-edge);
+  padding: var(--pb-space-3);
+}
+.sode-tiepick__via {
+  align-items: center;
+  display: inline-flex;
+  gap: var(--pb-space-1);
+  white-space: nowrap;
 }
 .sode-tiepick__end > .sode-tiepick__word {
   font-size: var(--pb-text-xs);
@@ -94,7 +134,23 @@
   min-height: 0;
   position: relative;
   width: 22rem;
-  z-index: 1;
+}
+/* A step's scroll bar shows only while the mouse is over the step, the step has the keys, or a finger touched it
+   last (tiepickmap.js), so idle bars do not cut across the map. */
+.sode-tiepick__step > .sode-bigscroll--y {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease-out;
+}
+.sode-tiepick__step:is(.sode-tiepick__step--focus, [data-touch]) > .sode-bigscroll--y {
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (hover: hover) {
+  .sode-tiepick__step:hover > .sode-bigscroll--y {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 /* The head of a step: its words, and the shield of a person with the Protect right. */
 .sode-tiepick__stephead {
@@ -110,7 +166,19 @@
 }
 .sode-tiepick__stephead > .sode-tiepick__word {
   letter-spacing: 0.06em;
+  line-height: 1.3;
   text-transform: uppercase;
+}
+.sode-tiepick__steptext {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sode-tiepick__stepno {
+  font-weight: var(--pb-weight-bold);
+}
+.sode-tiepick__hop {
+  text-wrap: balance;
 }
 .sode-tiepick__step--focus .sode-tiepick__stephead {
   box-shadow: inset 0 calc(var(--pb-border-w) * -2) 0 var(--pb-accent);
@@ -230,7 +298,25 @@
   font-weight: var(--pb-weight-bold);
 }
 .sode-tiepick__now {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
   font-size: var(--pb-text-sm);
+  gap: var(--pb-space-1) var(--pb-space-2);
+  margin-top: var(--pb-space-1);
+  min-width: 0;
+}
+.sode-tiepick__now > .sode__end {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sode-tiepick__currently {
+  color: var(--pb-text-muted);
+}
+.sode-tiepick__choice--on .sode-tiepick__currently {
+  color: inherit;
 }
 /* The state slot always holds the Best badge (hidden when it is not the best), so no row changes size. */
 .sode-tiepick__slot {
@@ -302,12 +388,20 @@
   pointer-events: none;
   position: absolute;
   top: 0;
-  z-index: 0;
+  z-index: 1;
 }
 .sode-tiepick__branch {
   fill: none;
   stroke: var(--pb-edge);
   stroke-width: 2;
+}
+.sode-tiepick__fade {
+  animation: sode-tiepick-fade 0.2s ease-out both;
+}
+@keyframes sode-tiepick-fade {
+  from {
+    opacity: 0;
+  }
 }
 .sode-tiepick__branch--held {
   stroke-dasharray: 4 5;

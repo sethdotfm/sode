@@ -71,7 +71,9 @@ export function tieMap() {
     }
     return [(side === 'r' ? r.right : r.left) - box.left, y - box.top];
   }
-  const litOf = (k) => (k < 0 ? src.box : k >= order.length ? dst.box : cols.get(order[k])?.lit);
+  // An end's wire meets its pin (tiepicker.js), else the whole end.
+  const pinOf = (e) => e.box.querySelector('.sode-tiepick__pin') || e.box;
+  const litOf = (k) => (k < 0 ? pinOf(src) : k >= order.length ? pinOf(dst) : cols.get(order[k])?.lit);
   function ends(k) {
     const a = litOf(k - 1);
     const b = litOf(k);
@@ -178,6 +180,11 @@ export function tieMap() {
     list.setAttribute('role', 'listbox');
     const c = { col: el('div', 'sode-tiepick__step', head, list), head, headSig: null, list, rows: new Map(), on: null, lit: null, onKey: undefined, frame: 0 };
     c.branch = branchG.appendChild(svg('g'));
+    // A touch shows this step's scroll bar (tiepicker.css) until a touch on another step.
+    c.col.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'touch') return;
+      for (const o of cols.values()) o.col.toggleAttribute('data-touch', o === c);
+    });
     list.addEventListener(
       'scroll',
       () => {
@@ -277,12 +284,14 @@ export function tieMap() {
     while (segs.length < order.length + 1) segs.push({ paths: STROKES.map((cls) => cableG.appendChild(svg('path', cls))), key: null });
     const was = focus;
     focus = m.focus;
+    // Only the step that the person moved glides. A later step that follows it snaps, so its chosen row never jumps
+    // away and glides back.
     if (moved) {
       wires.setAttribute('width', map.scrollWidth);
       wires.setAttribute('height', map.clientHeight);
       for (const c of cols.values()) pad(c);
       for (const s of order) center(s, true);
-    } else for (const s of glides) center(s, !m.user);
+    } else for (const s of glides) center(s, !m.user || s !== m.focus);
     // A wire's key names its two ends, so it draws in only when one of them changes.
     const keyOf = (k) => (k < 0 ? 'src' : k >= order.length ? 'dst' : `${order[k]}:${cols.get(order[k]).lit ? cols.get(order[k]).onKey : ''}`);
     segs.forEach((seg, k) => {
@@ -293,6 +302,13 @@ export function tieMap() {
     });
     if (focus !== was && focus >= 0) showStep(focus, !m.user);
     for (const s of order) drawBranches(s);
+    // The grey branches move to the step with the keys: they fade in there, so the change does not flash.
+    const fresh = focus !== was && m.user && cols.get(focus)?.branch;
+    if (fresh && !calm()) {
+      fresh.classList.remove('sode-tiepick__fade');
+      void fresh.getBoundingClientRect();
+      fresh.classList.add('sode-tiepick__fade');
+    }
     if (!watching) {
       ro.observe(scroll);
       watching = true;

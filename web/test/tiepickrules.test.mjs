@@ -342,6 +342,18 @@ test('P asks for a Protect on the tie line of the step with focus, only with the
   assert.equal(toggleProtect(st, 5), st);
 });
 
+test('a Protect stays on its step when the person moves to another tie line', () => {
+  const st = pickState(apiRoute(byName('mesh: the cheapest')));
+  const on = toggleProtect(st, 0);
+  const id = ties(on)[0];
+  const moved = keys(on, 'j');
+  assert.notEqual(ties(moved)[0], id);
+  assert.deepEqual(moved.protect, [ties(moved)[0]]);
+  assert.deepEqual(keys(moved, 'k').protect, [id]);
+  // The later step has no Protect, so it gets none.
+  assert.ok(!protectOn(moved, ties(moved)[1]));
+});
+
 test('a tie line that has a Protect cannot get a second one; it stays usable when it carries the source', () => {
   const st = pickState(apiRoute(byName('Protect: a Protected tie line that carries the source')));
   const hop = chosen(st).hops[0];

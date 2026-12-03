@@ -111,7 +111,7 @@ function routeNodes(pick) {
         'li',
         null,
         viaChip(names[i]),
-        h.sends ? ` carries ${chainText(h.now)} now, will carry ${src.label}` : ` carries ${src.label} already`,
+        h.sends ? ` currently carries ${chainText(h.now)}, will carry ${src.label}` : ` carries ${src.label} already`,
         ...(prot.includes(names[i]) ? [el('span', 'sode-tiepick__protect', icon('shield'), 'Protect after the take')] : []),
       ),
     ),

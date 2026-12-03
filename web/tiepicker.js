@@ -82,6 +82,13 @@ export const chainText = (c) => chainWords(c, (o) => srcOf(o).label, prefix);
 // The standard chips of a source and a destination (base.css .sode__end), and the Via mark of a tie line.
 export const endChip = (it, kind) => el('span', `sode__end sode__end--${kind}`, labelNode(it));
 export const viaChip = (name) => el('span', 'sode-via', name);
+// chainChips gives what a tie line carries as chips: the source, then each tie line it comes Via. Text when there is
+// no one source to show.
+export function chainChips(c) {
+  if (!c?.origin || c.loop || c.unknown || c.nothing) return [chainText(c)];
+  const via = (c.via || []).map((v) => viaChip(v.name || v.id));
+  return [endChip(srcOf(c.origin), 'src'), ...(via.length ? [el('span', 'sode-tiepick__via', 'Via ', ...via)] : []), ...(c.mixed ? [' (mixed)'] : [])];
+}
 
 function build() {
   const title = el('span', 'pb-modal__title');
@@ -405,7 +412,7 @@ function paint({ user = false, quiet = false } = {}) {
   const dst = dstOf(route.dst);
   const shown = shownSteps(st);
   const steps = [];
-  if (p) for (let s = shown.from; s <= shown.to; s++) steps.push(stepModel(s, src));
+  if (p) for (let s = shown.from; s <= shown.to; s++) steps.push(stepModel(s));
   ui.head.textContent = typeof o.head === 'function' ? o.head(st) : o.head || '';
   const dsts = o.members?.length ? o.members.map((x) => x.dst) : [dst];
   const to = dsts.flatMap((d, i) => (i ? [', ', labelNode(d)] : [labelNode(d)]));
@@ -462,7 +469,9 @@ function reasonsNode(route) {
   ];
 }
 
-const srcEnd = (src) => [el('span', 'sode-tiepick__word', `Source on Router ${prefix(src.router || '')}`), endChip(src, 'src')];
+// The wire meets the pin of each end (tiepickmap.js): the source chip, and the box that holds the destination chips.
+const srcEnd = (src) => [el('span', 'sode-tiepick__word', `Source on Router ${prefix(src.router || '')}`), pin(endChip(src, 'src'))];
+const pin = (n) => (n.classList.add('sode-tiepick__pin'), n);
 
 // dstsEnd shows the destinations of the question. The destination of the route that the picker shows is marked from
 // its own path (st.marks.end), the others from memberChanges.
@@ -475,19 +484,21 @@ function dstsEnd(st) {
     const marked = i === 0 ? st.marks?.end : cur.hits.includes(x.at);
     return el('div', 'sode-tiepick__dst', endChip(x.dst, 'dst'), ...(marked ? [changedMark()] : []));
   });
-  return [word, ...rows];
+  const group = pin(el('div', 'sode-tiepick__dsts', ...rows));
+  group.classList.toggle('sode-tiepick__dsts--many', rows.length > 1);
+  return [word, group];
 }
 
 // changedMark marks a row that the live update or a refused take found changed. Caution color, with text.
 const changedMark = (text = 'Changed') => el('span', 'pb-badge pb-badge--warn sode-tiepick__mark', text);
 
 // stepModel gives the map one step: its head and its rows, each with a sig of all that it shows.
-function stepModel(s, src) {
+function stepModel(s) {
   const { st } = cur;
   const p = chosen(st);
   const hop = p.hops[s];
   const next = p.hops[s + 1];
-  const words = `Step ${s + 1}: Router ${prefix(hop.router)} to Router ${prefix(next.router)}`;
+  const hopWords = `Router ${prefix(hop.router)} to Router ${prefix(next.router)}`;
   const shield = mayShield();
   const pressed = protectOn(st, hop.tie.id) && protectable(hop);
   const cs = choices(st, s);
@@ -511,14 +522,23 @@ function stepModel(s, src) {
       usedLast(st, s, c.tie),
       on && tieMarked(st, c.tie),
     ]);
-    return { key: c.tie, sig, on, lit: on && !c.held && !c.gone, held: c.held, make: () => choiceNode(s, c, on, src, look, prot) };
+    return { key: c.tie, sig, on, lit: on && !c.held && !c.gone, held: c.held, make: () => choiceNode(s, c, on, look, prot) };
   });
   return {
     s,
     label: `Tie lines from Router ${prefix(hop.router)} to Router ${prefix(next.router)}`,
     head: {
-      sig: JSON.stringify([words, shield, hop.tie.id, pressed, protectable(hop)]),
-      make: () => [el('span', 'sode-tiepick__word', words), ...(shield ? [shieldNode(s, hop, pressed)] : [])],
+      sig: JSON.stringify([s, hopWords, shield, hop.tie.id, pressed, protectable(hop)]),
+      // The step number has its own line, so a long router name wraps under it and never leaves one word alone.
+      make: () => [
+        el(
+          'span',
+          'sode-tiepick__word sode-tiepick__steptext',
+          el('span', 'sode-tiepick__stepno', `Step ${s + 1}: `),
+          el('span', 'sode-tiepick__hop', hopWords),
+        ),
+        ...(shield ? [shieldNode(s, hop, pressed)] : []),
+      ],
     },
     rows,
   };
@@ -573,9 +593,8 @@ function stateNode(look, c) {
   return el('span', 'sode-tiepick__off', icon('lock'), h.protect ? 'Protected' : 'No path');
 }
 
-function choiceNode(s, c, on, src, look, prot) {
+function choiceNode(s, c, on, look, prot) {
   const h = c.hop;
-  const will = h.sends ? `Will carry ${src.label}.` : 'Carries the source now.';
   const held = heldText(h, fmtClock);
   const changed = el('span', 'sode-tiepick__ago', changedText(h, Date.now(), fmtClock));
   if (h.changed) {
@@ -595,12 +614,16 @@ function choiceNode(s, c, on, src, look, prot) {
     'button',
     'sode-tiepick__choice',
     wire,
-    el('span', 'sode-tiepick__id', el('span', 'sode-tiepick__tie', c.name), el('span', 'sode-tiepick__now', `Now ${chainText(h.now)}`)),
+    el(
+      'span',
+      'sode-tiepick__id',
+      el('span', 'sode-tiepick__tie', c.name),
+      el('span', 'sode-tiepick__now', el('span', 'sode-tiepick__currently', 'Currently'), ' ', ...chainChips(h.now)),
+    ),
     el('span', 'sode-tiepick__slot', best, stateNode(look, c)),
     el(
       'span',
       'sode-tiepick__detail',
-      el('span', 'sode-tiepick__will', will),
       ...(held ? [el('span', 'sode-tiepick__held', `${held}.`)] : []),
       ...(c.gone ? [el('span', 'sode-tiepick__held', 'Not in the plan now.')] : []),
       changed,
@@ -642,7 +665,7 @@ export function nowShows(e, p) {
 // hitsOf gives the lines of the Affected destinations of path p, and their count.
 export function hitsOf(p, src, mark = () => false) {
   const rows = p.affected.map((e) =>
-    el('li', 'sode-tiepick__hit', labelNode(dstOf(e)), `: now shows ${nowShows(e, p)}, will show ${src.label}`, ...(mark(e) ? [' ', changedMark('New')] : [])),
+    el('li', 'sode-tiepick__hit', labelNode(dstOf(e)), `: currently ${nowShows(e, p)}, will show ${src.label}`, ...(mark(e) ? [' ', changedMark('New')] : [])),
   );
   if (p.others) rows.push(el('li', 'sode-tiepick__hit', `${p.others} more that you cannot see`));
   for (const u of p.unknown || []) {

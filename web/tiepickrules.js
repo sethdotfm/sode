@@ -247,7 +247,18 @@ export function choose(st, s, id) {
   if (!cur || s >= stepsOf(cur)) return st;
   const c = choices(st, s).find((x) => x.tie === id);
   if (!c) return st;
-  return { ...st, path: c.path, step: s };
+  return { ...st, path: c.path, step: s, protect: carryProtect(st.protect, cur, st.route.paths[c.path]) };
+}
+
+// carryProtect: a Protect belongs to a step, not to a tie line. It goes to the tie line of that step on the new path.
+// A step that the new path does not have keeps its id, and gets it back if the person returns.
+function carryProtect(list = [], from, to) {
+  const out = list.map((id) => {
+    const i = from.hops.findIndex((h, k) => k < stepsOf(from) && h.tie?.id === id);
+    const same = i >= 0 && i < stepsOf(to) && to.hops[i].router === from.hops[i].router && to.hops[i + 1].router === from.hops[i + 1].router;
+    return same ? to.hops[i].tie.id : id;
+  });
+  return [...new Set(out)];
 }
 
 // moveChoice moves to the next choice of the step with focus that a person can choose (by is 1 or -1). It stops at the

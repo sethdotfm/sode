@@ -44,7 +44,7 @@ func TestChromeTiePickerTakesByMouse(t *testing.T) {
 
 	press()
 	b.waitFor("the picker shows the route, its step and the Affected destinations",
-		`(() => { const t = document.getElementById('tiepick').textContent; return t.includes('Step 1: Router A to Router B') && t.includes('Affected destinations') && t.includes('Will carry A.11 `+simSrcName+`'); })()`)
+		`(() => { const t = document.getElementById('tiepick').textContent; return t.includes('Step 1: Router A to Router B') && t.includes('Affected destinations') && t.includes('Currently'); })()`)
 	b.waitFor("the confirm with the letter stays closed", `document.getElementById('confirm').hidden`)
 	b.eval(`document.getElementById('tiepick-dialog').dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', code: 'Escape', bubbles: true, cancelable: true})); true`)
 	b.waitFor("Esc closes the picker", `document.getElementById('tiepick').hidden`)
@@ -103,7 +103,7 @@ func TestChromeTiePickerLiveUpdate(t *testing.T) {
 	b.eval(`(() => { const t = document.getElementById('lvl'); t.value = '1'; t.dispatchEvent(new Event('input', {bubbles: true})); document.getElementById('patch').click(); return true; })()`)
 	row := `document.querySelector('.sode-tiepick__choice[data-tie="` + tie + `"]')`
 	shows := func(n int) string {
-		return fmt.Sprintf(`(%s?.querySelector('.sode-tiepick__now')?.textContent || '').startsWith('Now A.%d ')`, row, n+1)
+		return fmt.Sprintf(`(%s?.querySelector('.sode-tiepick__now')?.textContent || '').startsWith('Currently A.%d ')`, row, n+1)
 	}
 	b.waitFor("the picker opens with TIE 1 and what it carries", `!document.getElementById('tiepick').hidden && `+shows(5))
 	b.waitFor("Take unlocks after the lockout", `!document.getElementById('tiepick-take').disabled`)
