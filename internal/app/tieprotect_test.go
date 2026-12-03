@@ -149,7 +149,7 @@ func TestAPITieTakeProtectFails(t *testing.T) {
 	a, fa, _, key := tieProtectApp(t)
 	uidA := a.r().cfg.Routers[0].UID
 	fa.mu.Lock()
-	fa.prot.deafSet = map[int]bool{a.r().byUI[2].Wire: true}
+	fa.prot.deafSet = map[int]bool{a.r().levelsOf("").byUI[2].Wire: true}
 	fa.mu.Unlock()
 	rec := apiPost(a, "/api/v1/takes", key, protectBody(uidA, 4, 2), nil)
 	if rec.Code != http.StatusOK {

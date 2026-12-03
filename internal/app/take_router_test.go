@@ -24,7 +24,7 @@ func secondRouter(t *testing.T) (a *App, first, second *fakeRouter, u *routerUni
 // A take names its router: the check, the connects, the waiter, the own keys and the timers are that router's.
 func TestTakeUsesItsRouter(t *testing.T) {
 	a, first, second, u := secondRouter(t)
-	wire := a.r().byUI[1].Wire
+	wire := a.r().levelsOf("").byUI[1].Wire
 	a.takeAllowed(&client{ip: "10.0.0.1"}, []routeReq{{ID: 1, Src: 4, Dst: 2, Levels: []int{1}, Router: u.uid()}})
 	if n := first.sends(); n != 0 {
 		t.Fatalf("the first router got %d messages", n)

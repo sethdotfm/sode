@@ -105,7 +105,7 @@ func TestProtectRollbackOnItsRouter(t *testing.T) {
 	a, first, second, u := protectTwoRouters(t)
 	ana := signedClient(t, a, "Ana", "1234")
 	second.mu.Lock()
-	second.prot.deafSet[a.r().byUI[2].Wire] = true
+	second.prot.deafSet[a.r().levelsOf("").byUI[2].Wire] = true
 	second.mu.Unlock()
 	e := protEntry(t, a.protectMany(ana, []protectDst{{Dst: 5, Router: u.uid()}}, true, nil)[0])
 	if e.OK || len(e.Failed) != 1 || e.Failed[0] != 2 || len(e.Still) != 0 || e.Router != u.uid() {
@@ -194,7 +194,7 @@ func TestClearSodeProtectsOnPickedRouters(t *testing.T) {
 // A Protect that another system sets on router B is an External on B.
 func TestProtExtUsesItsRouter(t *testing.T) {
 	a, _, _, u := protectTwoRouters(t)
-	wire := a.r().byUI[1].Wire
+	wire := a.r().levelsOf("").byUI[1].Wire
 	a.onUnitMsg(u, swp08.ExtProtectChange(swp08.CmdExtProtectConnected, 0, wire, 1, 3, 112))
 	for _, x := range []*routerUnit{a.firstUnit(), u} {
 		a.mu.Lock()

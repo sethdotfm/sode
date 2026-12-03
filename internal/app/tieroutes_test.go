@@ -30,10 +30,10 @@ func tieApp(t *testing.T, mut func(*config.Config)) (a *App, fa, fb *fakeRouter,
 	fb, b = addFakeUnit(t, a, a.r().cfg.Routers[1])
 	a.onUnitState(a.firstUnit(), swp08.StateUp, nil)
 	a.onUnitState(b, swp08.StateUp, nil)
-	wire := a.r().byUI[1].Wire
+	wire := a.r().levelsOf("").byUI[1].Wire
 	// TIE 3 carries A.3 on every level of A, so it is not mixed.
 	for l := 1; l <= a.r().routerOf(a.r().cfg.Routers[0].UID).Levels; l++ {
-		fa.seed(10, 3, a.r().byUI[l].Wire)
+		fa.seed(10, 3, a.r().levelsOf("").byUI[l].Wire)
 	}
 	fb.seed(20, 5, wire)
 	fb.seed(21, 5, wire)

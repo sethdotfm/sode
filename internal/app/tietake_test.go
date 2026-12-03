@@ -147,7 +147,7 @@ func TestAPITieTakeCarriedTieLine(t *testing.T) {
 	a, fa, fb, key := tieApp(t, nil)
 	uidA := a.r().cfg.Routers[0].UID
 	for l := 1; l <= a.r().routerOf(uidA).Levels; l++ {
-		fa.seed(10, 4, a.r().byUI[l].Wire)
+		fa.seed(10, 4, a.r().levelsOf("").byUI[l].Wire)
 	}
 	log := connectLog(fa, fb)
 	body := strings.Replace(tieRoutes(uidA, [2]int{4, 2}), `"n":3}`, `"n":4}`, 1) // the caller saw CAM 4 on TIE 3
@@ -172,7 +172,7 @@ func TestAPITieTakeStopsAtFailedHop(t *testing.T) {
 	a, fa, fb, key := tieApp(t, nil)
 	uidA := a.r().cfg.Routers[0].UID
 	fa.mu.Lock()
-	fa.deaf[[2]int{10, a.r().byUI[1].Wire}] = true // A ignores the hop's connect on level 1
+	fa.deaf[[2]int{10, a.r().levelsOf("").byUI[1].Wire}] = true // A ignores the hop's connect on level 1
 	fa.mu.Unlock()
 	log := connectLog(fa, fb)
 	rec := apiPost(a, "/api/v1/takes", key, tieRoutes(uidA, [2]int{4, 2}), nil)

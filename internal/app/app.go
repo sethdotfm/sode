@@ -22,12 +22,9 @@ import (
 	"github.com/sethdotfm/sode/internal/tieplan"
 )
 
-// levels, byWire and byUI are the first router's levels; lv holds every router's, by router UID (levelsOf).
+// lv holds every router's levels, by router UID (levelsOf).
 type runtime struct {
 	cfg     config.Config
-	levels  []config.Level
-	byWire  map[int]config.Level
-	byUI    map[int]config.Level
 	lv      map[string]*routerLevels
 	proxies []netip.Prefix
 }
@@ -98,8 +95,6 @@ func newRuntime(c config.Config) (*runtime, error) {
 			return nil, err
 		}
 	}
-	first := r.levelsOf(c.DefaultRouter().UID)
-	r.levels, r.byWire, r.byUI = first.levels, first.byWire, first.byUI
 	return r, nil
 }
 

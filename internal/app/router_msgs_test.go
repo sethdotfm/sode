@@ -232,7 +232,7 @@ func TestRouterUpRequestsNamesAndDumps(t *testing.T) {
 	rec := newRecorder(a)
 	a.onUnitUp(a.firstUnit())
 	srcReq, dstReq := nameReqCmds(a)
-	n := len(a.r().levels)
+	n := len(a.r().levelsOf("").levels)
 	for cmd, want := range map[byte]int{srcReq: 1, dstReq: 1, swp08.CmdExtTallyDumpReq: n, swp08.CmdExtProtectDumpReq: n} {
 		if got := rec.count(cmd); got != want {
 			t.Errorf("cmd 0x%02X sent %d times, want %d", cmd, got, want)
@@ -254,7 +254,7 @@ func TestRouterUpRequestsNamesAndDumps(t *testing.T) {
 func TestPeriodicRepollsWhenDue(t *testing.T) {
 	a := newTestApp(t)
 	rec := newRecorder(a)
-	n := len(a.r().levels)
+	n := len(a.r().levelsOf("").levels)
 
 	a.mu.Lock()
 	a.firstUnit().status.Router = string(swp08.StateDown)

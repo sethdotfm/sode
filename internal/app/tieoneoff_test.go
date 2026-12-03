@@ -78,7 +78,7 @@ func TestAPIOneOffTieLineTake(t *testing.T) {
 		t.Errorf("list %+v", l)
 	}
 
-	fb.seed(2, 7, a.r().byUI[1].Wire)
+	fb.seed(2, 7, a.r().levelsOf("").byUI[1].Wire)
 	a.mu.Lock()
 	live = len(a.liveOneOffs(a.r()))
 	a.mu.Unlock()
@@ -167,7 +167,7 @@ func TestAPIOneOffTieLineRedo(t *testing.T) {
 		t.Fatalf("%d %s", rec.Code, rec.Body)
 	}
 	// B.6 is routed nowhere now, so Sode lets the One-off tie line go. Redo still offers it.
-	fb.seed(2, 7, a.r().byUI[1].Wire)
+	fb.seed(2, 7, a.r().levelsOf("").byUI[1].Wire)
 	rec = apiPost(a, fmt.Sprintf("/api/v1/history/%d/redo", *r.Entry), key, "", nil)
 	wantErr(t, rec, http.StatusConflict, "tie_line_needed")
 	b := tieBody(t, rec.Body)
