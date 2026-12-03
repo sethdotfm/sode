@@ -284,3 +284,33 @@ func TestPeriodicRepollsWhenDue(t *testing.T) {
 		t.Fatalf("polled again before the interval: % X", rec.cmds)
 	}
 }
+
+// A names block for another matrix is not this router's list.
+func TestNamesOfOtherMatrixDropped(t *testing.T) {
+	a := newTestApp(t)
+	newFakeRouter(t, a)
+	namePages(a, false, []string{"CAM 0", "CAM 1"})
+	lv := a.r().levelsOf("")
+	a.onUnitMsg(a.firstUnit(), swp08.NamesResp(false, false, lv.rc.Matrix+1, 0, lv.lenCode, 0, []string{"OTHER 0"}))
+	a.onUnitMsg(a.firstUnit(), swp08.NamesResp(false, true, lv.rc.Matrix+16, 0, lv.lenCode, 1, []string{"OTHER 1"}))
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if got := a.firstUnit().router.srcNames; got[0] != "CAM 0" || got[1] != "CAM 1" {
+		t.Fatalf("names of another matrix applied: %v", got)
+	}
+}
+
+// A dump past destination 65535 adds no route.
+func TestTallyDumpPast16BitsChangesNothing(t *testing.T) {
+	a := newTestApp(t)
+	newFakeRouter(t, a)
+	wire := a.r().levelsOf("").byUI[1].Wire
+	a.onUnitMsg(a.firstUnit(), swp08.ExtTallyDump(0, wire, 65535, []int{1, 2, 3}))
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for dst := range a.firstUnit().router.tally {
+		if dst > 0xFFFF {
+			t.Fatalf("tally holds dst %d", dst)
+		}
+	}
+}

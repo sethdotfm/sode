@@ -563,12 +563,21 @@ func (a *App) onUnitMsg(u *routerUnit, msg []byte) {
 	for _, p := range ev.Protects {
 		a.applyProtect(u, r, p, ev.Cmd != swp08.CmdExtProtectTally && ev.Cmd != swp08.CmdExtProtectDump)
 	}
-	if nb := ev.Names; nb != nil {
+	if nb := ev.Names; nb != nil && nb.Matrix == namesMatrix(ev.Cmd, r.levelsOf(u.uid()).rc.Matrix) {
 		u.applyNames(nb)
 	}
 	if ev.Salvo != nil {
 		u.onSalvoAck(*ev.Salvo)
 	}
+}
+
+// namesMatrix is the matrix a names answer carries for this router: the standard form has 4 bits for it, as in
+// swp08.NamesReq.
+func namesMatrix(cmd byte, matrix int) int {
+	if cmd == swp08.CmdSrcNames || cmd == swp08.CmdDstNames {
+		return matrix & 0x0f
+	}
+	return matrix
 }
 
 // Caller holds mu.
