@@ -148,8 +148,12 @@ func (a *App) apiStreamServe(w http.ResponseWriter, r *http.Request, cl *apiCtx)
 		return
 	}
 	a.streams[st] = struct{}{}
-	a.streamQueue(st, streamMsg{T: "hello", Data: map[string]any{
-		"v": apiStreamVersion, "topics": topics, "numberOffset": a.r().routerOf(st.unit.uid()).NumberOffset}})
+	hello := map[string]any{"v": apiStreamVersion, "topics": topics}
+	// History and status cover every router, so one offset fits them only when there is one router.
+	if st.oneRouter() || len(a.r().cfg.Routers) == 1 {
+		hello["numberOffset"] = a.r().routerOf(st.unit.uid()).NumberOffset
+	}
+	a.streamQueue(st, streamMsg{T: "hello", Data: hello})
 	for _, t := range streamOrder {
 		if !st.topics[t] {
 			continue
@@ -236,6 +240,20 @@ func (a *App) apiStreamServe(w http.ResponseWriter, r *http.Request, cl *apiCtx)
 		if _, _, err := conn.Read(ctx); err != nil {
 			gone = err
 			return
+		}
+	}
+}
+
+// oneRouter: the stream has a topic about its one router (names or tally).
+func (st *apiStream) oneRouter() bool { return st.topics["names"] || st.topics["tally"] }
+
+// endRouterStreamsMu ends each stream about one router that was removed; it would get no names or tally frames again.
+// Caller holds mu.
+func (a *App) endRouterStreamsMu(gone []*routerUnit) {
+	for st := range a.streams {
+		if st.ended == "" && st.oneRouter() && slices.Contains(gone, st.unit) {
+			st.ended = "its router was removed"
+			st.cancel()
 		}
 	}
 }
