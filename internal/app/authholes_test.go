@@ -142,3 +142,21 @@ func TestSetupCodeKeepsStrangersOut(t *testing.T) {
 		t.Fatalf("Ada: %+v", u)
 	}
 }
+
+// keyCreate asks the user's own PIN, so keyCreateFor, which makes the same lasting key, asks a PIN recheck. Else an
+// unattended Administrator browser makes a key for anyone.
+func TestKeyCreateForNeedsPinRecheck(t *testing.T) {
+	a := userApp(t, false)
+	p := dialPeer(t, a)
+	p.signIn("Ada", "2468")
+	ask := map[string]any{"owner": map[string]any{"kind": "user", "user": idOf(a, "Ada")}, "keyName": "left behind"}
+	if r := p.ask("keyCreateFor", 2, ask); r["ok"] == true || r["recheck"] != true {
+		t.Fatalf("no recheck: %v", r)
+	}
+	if r := p.recheck("2468"); r["ok"] != true {
+		t.Fatalf("recheck: %v", r)
+	}
+	if r := p.ask("keyCreateFor", 3, ask); r["ok"] != true || r["key"] == "" {
+		t.Fatalf("after the recheck: %v", r)
+	}
+}
