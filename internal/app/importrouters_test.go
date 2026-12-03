@@ -200,6 +200,31 @@ func TestImportUnmappedRouterDropsItsItems(t *testing.T) {
 	}
 }
 
+// Rights levels past the target router's level count leave the list with a note; the client still imports.
+func TestImportRightsLevelsPastTargetAreDropped(t *testing.T) {
+	src, _, tok := importApp(t)
+	addRouter(t, src, fileRouterB, "B", map[int]string{7: "VT 7"}, map[int]string{8: "REC 8"})
+	lifeCommit(t, src, func(c *config.Config) {
+		c.Routers[1].Levels = 17
+		c.APIClients = []config.APIClient{{Name: "Bot", Scopes: []string{config.ScopeNames},
+			Rights: config.Rights{Levels: config.RouterLevels{fileRouterB: {1, 5}}}}}
+	})
+	file := foreign(t, exported(t, src, tok, exportReq{Categories: []string{catAPIClients}}))
+	a, tok2 := twoRouterLive(t)
+	lifeCommit(t, a, func(c *config.Config) { c.Routers[1].Levels = 3 })
+	res := applied(t, postApply(t, a, tok2, file, importReq{Mode: importAdd}))
+	if r := res.Plan.Categories[catAPIClients].Refused; r != "" {
+		t.Fatalf("API clients refused: %s", r)
+	}
+	c, ok := a.r().cfg.FindAPIClient("Bot")
+	if !ok || !slices.Equal(c.Rights.Levels[liveRouterB], []int{1}) {
+		t.Fatalf("Rights levels: %v", c.Rights.Levels)
+	}
+	if items := res.Plan.Categories[catAPIClients].Items; len(items) != 1 || !strings.Contains(items[0].Note, "level") {
+		t.Errorf("no note: %+v", items)
+	}
+}
+
 func TestRemapDefaults(t *testing.T) {
 	live := []config.Router{{UID: "l1", Prefix: "A"}, {UID: "l2", Prefix: "B"}}
 	file := []exportRouter{{UID: "f1", Prefix: "B"}, {UID: "l1", Prefix: "C"}, {UID: "f3", Prefix: "D"}}

@@ -553,7 +553,9 @@ func (p *importPlanner) planUsers(cand *config.Config, cat *importCat) error {
 			continue
 		}
 		u.Rights = p.mapRightsPresets(u.Rights)
-		drops := p.rightsNote("user/" + key)
+		var clipped string
+		u.Rights, clipped = clipLevels(u.Rights, *cand)
+		drops := joinNotes(p.rightsNote("user/"+key), clipped)
 		u.Profile, drops = p.dropMine(u.ID, u.Profile, drops)
 		u.Profile.Presets = p.check.checked(u.Profile.Presets)
 		for i := range u.Profile.FilterSets {
@@ -728,7 +730,9 @@ func (p *importPlanner) planAPIClients(cand *config.Config, cat *importCat) erro
 			c.Owner = p.ownerFor(*cand, c.Owner, true)
 		}
 		c.Rights = p.mapRightsPresets(c.Rights)
-		it := importItem{Key: c.Name, Name: c.Name, Note: p.rightsNote("client/" + c.Name)}
+		var clipped string
+		c.Rights, clipped = clipLevels(c.Rights, *cand)
+		it := importItem{Key: c.Name, Name: c.Name, Note: joinNotes(p.rightsNote("client/"+c.Name), clipped)}
 		out := addItem
 		if i := matchIdx(false, cand.APIClients, "", c.Name, nil, func(x config.APIClient) string { return x.Name }); i >= 0 {
 			lc := cand.APIClients[i]
