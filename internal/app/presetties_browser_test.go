@@ -67,6 +67,7 @@ func TestChromePresetTieConfirm(t *testing.T) {
 	b.waitFor("another tie line can go", note+`.includes('other tie lines than the preset stores') && !document.getElementById('tiepick-take').disabled`)
 	b.eval(`document.getElementById('tiepick-take').click(); true`)
 	b.waitFor("the picker closes", `document.getElementById('tiepick').hidden`)
+	b.tieConfirm()
 	routerTallyHas(t, a, ana, uids[0], 5, simSrc)
 	routerTallyHas(t, a, ana, uids[1], 2, 10)
 	b.waitFor("the result says Success via TIE 1", `(() => { const t = document.getElementById('result').textContent; return t.includes('Success') && t.includes('Via TIE 1'); })()`)
@@ -82,6 +83,7 @@ func TestChromePresetTieConfirm(t *testing.T) {
 	fire()
 	b.waitFor("the page shows the stored tie line, and Take unlocks", note+`.includes('This preset stores these tie lines') && !document.getElementById('tiepick-take').disabled`)
 	b.eval(`document.getElementById('tiepick-take').click(); true`)
+	b.tieConfirm()
 	routerTallyHas(t, a, ana, uids[0], 6, simSrc)
 	routerTallyHas(t, a, ana, uids[1], 2, 11)
 

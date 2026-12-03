@@ -20,7 +20,7 @@ Colors are of two kinds. **Identity** colors say what a thing is. They can alway
 | Source | `--pb-source` (sage) | Source ends, patch boxes and chips on the main page and every page that is not a panel page | The word Source, the box label, the "from" side of a route |
 | Destination | `--pb-dest` (khaki) | Destination ends, patch boxes and chips, the plan items in a Confirm | The word Destination, the box label, the "to" side of a route |
 | Level | `--pb-signal-*`, or the level's own color (`levelStyle` in `web/levels.js`) | Only inside a level chip that shows the level's label. Never as a state, a fill or an outline anywhere else | The level's label in the chip |
-| Tie line | `--pb-tieline` (fern) | Tie lines only: the wires in the Tie line picker and the Via marks | The word Via, the tie line's name |
+| Tie line | `--pb-tieline` (fern) | Tie lines only: the chosen tie line, its dot and the cable in the Tie line picker, the wire of the tie confirm page, and the Via marks | The word Via, the tie line's name |
 | Theme color | `--brand-color` from Branding (`[data-brand]` in `web/base.css`) | The border round the page: which server this is. Sode makes the accent from it (see Accent) | The site name in the title bar |
 | Stepped in | `--pb-signal-10` (`.sode__stepframe`, `.sode__stepbar`) | The border and bar while a user is stepped in. No offered Branding color uses this hue | "Bo stepped in" with Step out in the bar |
 
@@ -52,7 +52,7 @@ Info is neutral: info badges and notes are a plain `pb-badge` or text, with the 
 
 Write each status class (`pb-btn--commit`, `pb-alert--warn`, `pb-badge--error`) in full, never from a template such as `` `pb-alert--${kind}` ``. Map a kind to a class with a table, so `web/test/colorroles.test.mjs` sees every color.
 
-A Tie line picker shows a Protected or a Reserved tie line in grey (`--pb-text-disabled`). Its words say who set it and when, or which panel reserves it. A person cannot pick a Protected one, and a Reserved one asks one more time.
+A Tie line picker shows a Protected or a Reserved tie line in grey (`--pb-text-disabled`). Its words say who set it and when, or which panel reserves it. A person cannot pick a Protected one. A Reserved one has a caution badge "Reserved", and the tie confirm page names it.
 
 Each choice of the Tie line picker shows its state at a glance (`choiceLook` in `web/tiepickrules.js`). The bar is on the left and has the width `--pb-accent-bar-w`, as the bars of the source and destination chips.
 

@@ -1,8 +1,8 @@
 // A take with routes across routers (docs/tielines-design.md, Takes with plain routes and tie routes). The Tie line
 // picker asks one question for each hop that the tie routes share (nextQuestion). One source to many destinations on
 // router B is one question. A take with a plain route then opens the churning-letter confirm with every route, and
-// the tie routes say "Via TIE n". In a take of tie routes only, the last question sends the take, as the picker
-// replaces the confirm. The rules are in tietakerules.js.
+// the tie routes say "Via TIE n". A take of tie routes only ends on the tie confirm page (tieconfirm.js). That page
+// asks for the churning letter too, and has Back to the last question. The rules are in tietakerules.js.
 //
 // Each question plans every route (planRequest). Two destinations that want one source share a tie line. A tie line
 // that another route uses for a different source is not offered. Clear this route drops the routes of one question
@@ -14,6 +14,7 @@ import { showResult } from './banner.js';
 import { noteLast } from './plans.js';
 import { noteSent, noteOwn } from './stepback.js';
 import { pickRoute } from './tiepicker.js';
+import { reviewTake } from './tieconfirm.js';
 import { pickState, reopenState, storedState, lastState, takeRoute, chosen, fitQuestion, withOneOffs, pathKey } from './tiepickrules.js';
 import {
   openAt,
@@ -52,9 +53,10 @@ function routesOf(plan) {
 // opts: onSent(plan) after the server ran the take, onClose() after a cancel, confirm(plan, prot) opens the
 // churning-letter confirm (its plan sends with send).
 // f.protect: the tie lines that the person wants Protected. f.oneOffs: the One-off tie lines that the person stated.
-// f.split: the questions opened per destination. f.prev: the tie lines of each route before a reopen.
+// f.split: the questions opened per destination. f.prev: the tie lines of each route before a reopen or a Back.
+// f.undo: the take as it was before the last question was answered, for Back on the tie confirm page.
 export function tieTake(plan, prot, opts) {
-  const f = { plan, prot, opts, routes: routesOf(plan), picks: [], seq: 0, split: [], protect: [], oneOffs: [], prev: [], reopen: null };
+  const f = { plan, prot, opts, routes: routesOf(plan), picks: [], seq: 0, split: [], protect: [], oneOffs: [], prev: [], reopen: null, undo: null };
   next(f);
 }
 
@@ -72,7 +74,7 @@ async function askPlans(f) {
 
 // next asks the next question, or ends the take when every tie route has a path or is cleared.
 async function next(f) {
-  if (!openAt(f.routes, f.picks).length) return f.routes.every((r) => r.tie) ? send(f) : finish(f);
+  if (!openAt(f.routes, f.picks).length) return f.routes.every((r) => r.tie) ? review(f) : finish(f);
   const { req, plans, all, m } = await askPlans(f);
   if (!plans) {
     showResult('error', 'Not sent', m.body?.error?.message || m.err || 'The server refused the route.');
@@ -101,7 +103,8 @@ function pickOf(f, st) {
   const take = takeRoute(st);
   const prot = take.ties.flatMap((t, i) => (t.protect ? [names[i]] : []));
   // ids name the chosen path (pathKey): a One-off tie line goes to the server as its ends, not its id.
-  return { take, names, prot, ids: hops.map((h) => h.tie.id), seq: ++f.seq };
+  // route and path: what the tie confirm page shows.
+  return { take, names, prot, ids: hops.map((h) => h.tie.id), seq: ++f.seq, route: st.route, path: chosen(st) };
 }
 
 function ask(f, q, req, plans, all) {
@@ -121,8 +124,10 @@ function ask(f, q, req, plans, all) {
     oneOffs: f.oneOffs,
     head: (st) => [preset, questionHead(q, chosen(st), names, prefix)].filter(Boolean).join(': '),
     final: finalAt(f.routes, f.picks, q),
+    review: f.routes.every((r) => r.tie),
     clear: others
       ? () => {
+          keepUndo(f, q, null);
           for (const k of q.members) f.picks[k] = { cleared: true };
           next(f);
         }
@@ -144,6 +149,7 @@ function ask(f, q, req, plans, all) {
 // member whose choice reaches its destination gets its pick from a plan through the chosen tie lines. Thus its take
 // has what each of its hops carries and its own Affected destinations.
 async function answerQuestion(f, q, st, oneOffs) {
+  keepUndo(f, q, pathKey(chosen(st)).split(' '), st.protect || [], oneOffs || []);
   f.oneOffs = oneOffs || [];
   f.protect = st.protect || [];
   const need = [];
@@ -165,6 +171,38 @@ async function answerQuestion(f, q, st, oneOffs) {
     }
   }
   next(f);
+}
+
+// keepUndo notes the take before question q is answered. ids, protect and oneOffs are what the person chose on q: its
+// tie lines (null for a clear), its Protects and its One-off tie lines. Back on the tie confirm page puts the picks back
+// and asks q again with those choices.
+function keepUndo(f, q, ids, protect = f.protect, oneOffs = f.oneOffs) {
+  f.undo = { picks: [...f.picks], split: [...f.split], oneOffs, protect, at: q.at, ids };
+}
+
+// back opens the last question again, with what the person chose and the Protects they asked for.
+function back(f) {
+  const u = f.undo;
+  f.undo = null;
+  Object.assign(f, { picks: u.picks, split: u.split, oneOffs: u.oneOffs, protect: u.protect });
+  f.prev[u.at] = u.ids || undefined;
+  next(f);
+}
+
+// review: every route is a tie route, and each has a pick or is cleared. The tie confirm page sends the take.
+function review(f) {
+  const picks = f.picks.filter((p) => p?.take);
+  if (!picks.length) {
+    showResult('info', 'Nothing to take', 'You cleared every route.');
+    return f.opts.onClose?.();
+  }
+  reviewTake({
+    picks,
+    head: f.plan.verb === 'preset' ? `Preset ${f.plan.preset}` : '',
+    back: f.undo ? () => back(f) : null,
+    onTake: () => send(f),
+    onClose: () => f.opts.onClose?.(),
+  });
 }
 
 // finish: every tie route has a pick or is cleared. The confirm lists every route that stays.

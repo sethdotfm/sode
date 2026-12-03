@@ -286,7 +286,7 @@ A link to one preset or one panel on this install, also shown as a QR code. It w
 _Avoid_: share link
 
 **Review**:
-The step that Save in Settings opens before anything is written. It shows each change with its old and new value, the Interruptions, and which changes will stay unsaved and why. Write "the review".
+The step that Save in Settings opens before anything is written. It shows each change with its old and new value, the Interruptions, and which changes will stay unsaved and why. Write "the review". The Review button of the Tie line picker opens the tie confirm page, which shows a take of tie routes before the churning letter. Nothing goes to a router before that letter, so the button is not a Take.
 
 **Step in** / **Step out**:
 Step in is a user typing their name and PIN in a browser where another person works. They then act as themself in that one tab for a short time. Step out returns the tab to the person it belongs to. A step-in also ends by itself after 5 minutes with no activity, at any Lock, or when the page closes.

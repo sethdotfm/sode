@@ -15,6 +15,7 @@ import {
   ago,
   destsWord,
   changedText,
+  OLD_MS,
   countUp,
   TICK_MS,
   refresh,
@@ -29,6 +30,7 @@ import {
   reserveAsk,
   confirmReserve,
   reserveText,
+  asksReserve,
   withOneOffs,
   oneOffEnds,
   addOneOff,
@@ -180,20 +182,34 @@ test('expect: one source, nothing, or one entry for each level of a mixed tie li
   assert.deepEqual(takeRoute(mixed).ties[0].expect, [{ router: 'a', n: 1 }, null]);
 });
 
-test('the last change counts up, and says before when Sode cannot know', () => {
-  assert.equal(ago(0), '0 s');
-  assert.equal(ago(59_999), '59 s');
-  assert.equal(ago(185_000), '3 min 05 s');
+test('the last change is relative to the minute, and says more than when Sode cannot know', () => {
+  assert.equal(ago(59_999), 'less than a minute');
+  assert.equal(ago(185_000), '3 min');
   assert.equal(ago(7_620_000), '2 h 07 min');
+  assert.equal(ago(2 * 86_400_000 + 5 * 3_600_000 + 60_000), '2 days 5 h');
+  assert.equal(ago(86_400_000), '1 day 0 h');
   const at = '2026-11-23T11:58:00Z';
   const now = Date.parse('2026-11-23T12:00:30Z');
   assert.equal(
     changedText({ changed: at }, now, () => 'x'),
-    'Changed 2 min 30 s ago',
+    'Changed 2 min ago',
   );
   assert.equal(
-    changedText({ changed: at, before: true }, now, () => '11:58'),
-    'Changed before 11:58',
+    changedText({ changed: at, before: true }, now, () => 'x'),
+    'Changed more than 2 min ago',
+  );
+  assert.equal(
+    changedText({ changed: at, before: true }, Date.parse(at) + 30_000, () => 'x'),
+    'Changed less than a minute ago',
+  );
+  const old = Date.parse(at) + OLD_MS + 1;
+  assert.equal(
+    changedText({ changed: at }, old, () => '2026-11-23 11:58'),
+    'Changed on 2026-11-23 11:58',
+  );
+  assert.equal(
+    changedText({ changed: at, before: true }, old, () => '2026-11-23 11:58'),
+    'Changed before 2026-11-23 11:58',
   );
   assert.equal(
     changedText({ changed: null }, now, () => 'x'),
@@ -341,6 +357,18 @@ test('P asks for a Protect on the tie line of the step with focus, only with the
   assert.equal(toggleProtect(st, 5), st);
 });
 
+test('a Protect stays on its step when the person moves to another tie line', () => {
+  const st = pickState(apiRoute(byName('mesh: the cheapest')));
+  const on = toggleProtect(st, 0);
+  const id = ties(on)[0];
+  const moved = keys(on, 'j');
+  assert.notEqual(ties(moved)[0], id);
+  assert.deepEqual(moved.protect, [ties(moved)[0]]);
+  assert.deepEqual(keys(moved, 'k').protect, [id]);
+  // The later step has no Protect, so it gets none.
+  assert.ok(!protectOn(moved, ties(moved)[1]));
+});
+
 test('a tie line that has a Protect cannot get a second one; it stays usable when it carries the source', () => {
   const st = pickState(apiRoute(byName('Protect: a Protected tie line that carries the source')));
   const hop = chosen(st).hops[0];
@@ -383,12 +411,22 @@ test('a tie line Reserved by a panel is not grey, and Take asks one more time', 
   assert.deepEqual(ties(on), ['t1'], 'J moves onto the Reserved tie line');
   assert.ok(ready(on));
   assert.ok(reserveAsk(on));
-  assert.equal(reserveText(on), 'T1 is Reserved by panel Lobby. The panel can change it at any time. Press Take again to use it.');
+  assert.equal(reserveText(on), 'T1 is Reserved by panel Lobby. The panel can change it at any time. Press Next again to use it.');
   const ok = confirmReserve(on);
   assert.ok(!reserveAsk(ok));
   // Another path asks again.
   assert.ok(!reserveAsk(keys(ok, 'k')));
   assert.ok(reserveAsk({ ...keys(ok, 'k', 'j'), reserveOk: 't2' }));
+});
+
+// A take that ends on the tie confirm page names the Reserved tie lines there, so the picker does not ask first.
+test('asksReserve: only a picker that does not end on the tie confirm page asks', () => {
+  const route = apiRoute(byName('Reserve: t1'));
+  route.paths[1].hops[0].reserve = 'Lobby';
+  const on = keys(pickState(route), 'j');
+  assert.ok(asksReserve(on, false));
+  assert.ok(!asksReserve(on, true), 'the tie confirm page asks in its place');
+  assert.ok(!asksReserve(pickState(route), false), 'a path with no Reserve asks nothing');
 });
 
 // The One-off tie line case of the fixture: a path through t1 and a path through the One-off tie line "oneoff". The

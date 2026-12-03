@@ -76,6 +76,7 @@ func TestChromeTiePickerProtect(t *testing.T) {
 	b.waitFor("Take unlocks after the lockout", `!document.getElementById('tiepick-take').disabled`)
 	b.eval(`document.getElementById('tiepick-take').click(); true`)
 	b.waitFor("the picker closes", `document.getElementById('tiepick').hidden`)
+	b.tieConfirm()
 	routerTallyHas(t, a, ana, uids[0], 5, simSrc)
 	routerTallyHas(t, a, ana, uids[1], 3, 11)
 	b.waitFor("the result says Success and names the Protect", `(() => { const t = document.getElementById('result').textContent; return t.includes('Success') && t.includes('then Protect TIE 1'); })()`)
@@ -103,10 +104,11 @@ func TestChromeTiePickerProtect(t *testing.T) {
 
 	// The source that TIE 1 carries: TIE 1 stays usable, and nothing goes upstream.
 	open(simSrcName, "A.11 "+simSrcName, "B5", "B.5 Desk Mon")
-	b.waitFor("TIE 1 is usable", `!`+row+`.classList.contains('sode-tiepick__choice--held') && `+row+`.textContent.includes('Carries the source now')`)
+	b.waitFor("TIE 1 is usable", `!`+row+`.classList.contains('sode-tiepick__choice--held') && !!`+row+`.querySelector('.sode-tiepick__has')`)
 	b.waitFor("Take unlocks", `!document.getElementById('tiepick-take').disabled`)
 	b.eval(`document.getElementById('tiepick-take').click(); true`)
 	b.waitFor("the picker closes", `document.getElementById('tiepick').hidden`)
+	b.tieConfirm()
 	routerTallyHas(t, a, ana, uids[1], 4, 11)
 	b.waitFor("the result says Success", `document.getElementById('result').textContent.includes('Success')`)
 	b.check()

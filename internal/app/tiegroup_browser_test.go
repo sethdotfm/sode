@@ -102,12 +102,13 @@ func TestChromeTiePickerGroupsHop(t *testing.T) {
 	p.pick("dst", "B5", "B.5 Mon Five")
 	p.press()
 	p.question("A → B, for B.3 B.4 B.5")
-	b.waitFor("the question lists every destination of the hop, and Take sends", `(() => {
+	b.waitFor("the question lists every destination of the hop, and Review opens the tie confirm page", `(() => {
 		const t = document.querySelector('#tiepick .sode-tiepick__end--dst').textContent;
-		return ['B.3', 'B.4', 'B.5'].every((d) => t.includes(d)) && document.getElementById('tiepick-take').textContent.startsWith('Take'); })()`)
+		return ['B.3', 'B.4', 'B.5'].every((d) => t.includes(d)) && document.getElementById('tiepick-take').textContent.startsWith('Review'); })()`)
 	p.choose(groupTie1)
 	b.shot("grouped")
 	p.key("Enter")
+	b.tieConfirm()
 	b.waitFor("the picker closes after one question", `document.getElementById('tiepick').hidden && document.getElementById('result').textContent.includes('Success')`)
 	routerTallyHas(t, a, ana, uids[0], 5, simSrc)
 	for _, d := range []int{2, 3, 4} {
@@ -155,8 +156,9 @@ func TestChromeTiePickerSplitsHop(t *testing.T) {
 	p.key("Enter")
 	p.question("A → B, for B.5")
 	p.choose(groupTie1)
-	b.waitFor("the last question sends", `document.getElementById('tiepick-take').textContent.startsWith('Take')`)
+	b.waitFor("the last question opens the tie confirm page", `document.getElementById('tiepick-take').textContent.startsWith('Review')`)
 	p.key("Enter")
+	b.tieConfirm()
 	b.waitFor("the take goes", `document.getElementById('tiepick').hidden && document.getElementById('result').textContent.includes('Success')`)
 	routerTallyHas(t, a, ana, uids[0], 5, simSrc)
 	routerTallyHas(t, a, ana, uids[0], 6, simSrc)
@@ -200,12 +202,13 @@ func TestChromeTiePickerGroupsThreeRouters(t *testing.T) {
 	b.shot("hop-ab")
 	p.key("Enter")
 	p.question("B → C, for C.3 C.4")
-	b.waitFor("the second question shows the hop B to C and sends", `(() => {
+	b.waitFor("the second question shows the hop B to C and opens the tie confirm page", `(() => {
 		const t = document.querySelector('#tiepick .sode-tiepick__step')?.textContent || '';
-		return document.querySelectorAll('#tiepick .sode-tiepick__step').length === 1 && t.includes('Router B to Router C') && document.getElementById('tiepick-take').textContent.startsWith('Take'); })()`)
+		return document.querySelectorAll('#tiepick .sode-tiepick__step').length === 1 && t.includes('Router B to Router C') && document.getElementById('tiepick-take').textContent.startsWith('Review'); })()`)
 	p.choose(groupTie2)
 	b.shot("hop-bc")
 	p.key("Enter")
+	b.tieConfirm()
 	b.waitFor("the take goes", `document.getElementById('tiepick').hidden && document.getElementById('result').textContent.includes('Success')`)
 	routerTallyHas(t, a, ana, uids[0], 5, simSrc)
 	routerTallyHas(t, a, ana, uids[1], 2, 11)

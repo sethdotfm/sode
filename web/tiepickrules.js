@@ -247,7 +247,18 @@ export function choose(st, s, id) {
   if (!cur || s >= stepsOf(cur)) return st;
   const c = choices(st, s).find((x) => x.tie === id);
   if (!c) return st;
-  return { ...st, path: c.path, step: s };
+  return { ...st, path: c.path, step: s, protect: carryProtect(st.protect, cur, st.route.paths[c.path]) };
+}
+
+// carryProtect: a Protect belongs to a step, not to a tie line. It goes to the tie line of that step on the new path.
+// A step that the new path does not have keeps its id, and gets it back if the person returns.
+function carryProtect(list = [], from, to) {
+  const out = list.map((id) => {
+    const i = from.hops.findIndex((h, k) => k < stepsOf(from) && h.tie?.id === id);
+    const same = i >= 0 && i < stepsOf(to) && to.hops[i].router === from.hops[i].router && to.hops[i + 1].router === from.hops[i + 1].router;
+    return same ? to.hops[i].tie.id : id;
+  });
+  return [...new Set(out)];
 }
 
 // moveChoice moves to the next choice of the step with focus that a person can choose (by is 1 or -1). It stops at the
@@ -380,14 +391,18 @@ export const reservedHops = (st) => (chosen(st)?.hops || []).filter((h) => h.sen
 // has not confirmed this path yet. reserveOk holds the key of the path that the person confirmed.
 export const reserveAsk = (st) => reservedHops(st).length > 0 && st.reserveOk !== pathKey(chosen(st));
 
+// asksReserve: the picker asks about a Reserved tie line before it chooses (reserveAsk). review: the take ends on the
+// tie confirm page (tieconfirm.js), which names each Reserved tie line, so the picker does not ask.
+export const asksReserve = (st, review) => !review && reserveAsk(st);
+
 // confirmReserve notes that the person confirmed the Reserved tie lines of the chosen path.
 export const confirmReserve = (st) => ({ ...st, reserveOk: pathKey(chosen(st)) });
 
-// reserveText is the question of the extra confirm.
-export function reserveText(st) {
+// reserveText is the question of the extra confirm. word: the word of the button that the person presses again.
+export function reserveText(st, word = 'Next') {
   const hs = reservedHops(st);
   const each = hs.map((h) => `${h.tie?.name || h.tie?.id} is Reserved by panel ${h.reserve}`).join('. ');
-  return `${each}. The panel can change it at any time. Press Take again to use ${hs.length === 1 ? 'it' : 'them'}.`;
+  return `${each}. The panel can change it at any time. Press ${word} again to use ${hs.length === 1 ? 'it' : 'them'}.`;
 }
 
 const ref = (e) => ({ router: e.router, n: e.n });
@@ -469,19 +484,25 @@ export const oneOffsOf = (take) => (take?.ties || []).filter((t) => t.from).map(
 
 // ago gives a count-up time: "45 s", "3 min 05 s", "2 h 07 min".
 export function ago(ms) {
-  const s = Math.max(0, Math.floor(ms / 1000));
-  const two = (n) => String(n).padStart(2, '0');
-  if (s < 60) return `${s} s`;
-  if (s < 3600) return `${Math.floor(s / 60)} min ${two(s % 60)} s`;
-  return `${Math.floor(s / 3600)} h ${two(Math.floor(s / 60) % 60)} min`;
+  const m = Math.max(0, Math.floor(ms / 60_000));
+  if (m < 1) return 'less than a minute';
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h} h ${String(m % 60).padStart(2, '0')} min`;
+  const d = Math.floor(h / 24);
+  return `${d} ${d === 1 ? 'day' : 'days'} ${h % 24} h`;
 }
 
-// changedText is the last change of a hop's tie line. clock formats a time as HH:MM. Before: Sode was down after that
-// time, or found the change at a re-read, so it claims no more than "before HH:MM".
-export function changedText(hop, now, clock) {
+// After this, a time ago is too long to read at a glance, so the date and time show.
+export const OLD_MS = 30 * 86_400_000;
+
+// changedText is the last change of a hop's tie line, relative to now. when formats an old time as a date and time.
+// Before: Sode was down after that time, or found the change at a re-read, so it claims no more than "more than".
+export function changedText(hop, now, when) {
   if (!hop.changed) return 'No change known';
-  if (hop.before) return `Changed before ${clock(hop.changed)}`;
-  return `Changed ${ago(now - Date.parse(hop.changed))} ago`;
+  const ms = now - Date.parse(hop.changed);
+  if (ms > OLD_MS) return `Changed ${hop.before ? 'before' : 'on'} ${when(hop.changed)}`;
+  return `Changed ${hop.before && ms >= 60_000 ? 'more than ' : ''}${ago(ms)} ago`;
 }
 
 export const TICK_MS = 1000;

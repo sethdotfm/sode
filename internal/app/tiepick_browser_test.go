@@ -44,7 +44,7 @@ func TestChromeTiePickerTakesByMouse(t *testing.T) {
 
 	press()
 	b.waitFor("the picker shows the route, its step and the Affected destinations",
-		`(() => { const t = document.getElementById('tiepick').textContent; return t.includes('Step 1: Router A to Router B') && t.includes('Affected destinations') && t.includes('Will carry A.11 `+simSrcName+`'); })()`)
+		`(() => { const t = document.getElementById('tiepick').textContent; return t.includes('Step 1: Router A to Router B') && t.includes('Affected destinations') && t.includes('Currently'); })()`)
 	b.waitFor("the confirm with the letter stays closed", `document.getElementById('confirm').hidden`)
 	b.eval(`document.getElementById('tiepick-dialog').dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', code: 'Escape', bubbles: true, cancelable: true})); true`)
 	b.waitFor("Esc closes the picker", `document.getElementById('tiepick').hidden`)
@@ -55,6 +55,7 @@ func TestChromeTiePickerTakesByMouse(t *testing.T) {
 	b.waitFor("Take unlocks after the lockout", `!document.getElementById('tiepick-take').disabled`)
 	b.eval(`document.getElementById('tiepick-take').click(); true`)
 	b.waitFor("the picker closes", `document.getElementById('tiepick').hidden`)
+	b.tieConfirm()
 	routerTallyHas(t, a, ana, uids[0], 5, simSrc)
 	routerTallyHas(t, a, ana, uids[1], 3, 11)
 	b.waitFor("the result says Success with the tie line", `(() => { const t = document.getElementById('result').textContent; return t.includes('Success') && t.includes('Via TIE 1'); })()`)
@@ -102,7 +103,7 @@ func TestChromeTiePickerLiveUpdate(t *testing.T) {
 	b.eval(`(() => { const t = document.getElementById('lvl'); t.value = '1'; t.dispatchEvent(new Event('input', {bubbles: true})); document.getElementById('patch').click(); return true; })()`)
 	row := `document.querySelector('.sode-tiepick__choice[data-tie="` + tie + `"]')`
 	shows := func(n int) string {
-		return fmt.Sprintf(`(%s?.querySelector('.sode-tiepick__now')?.textContent || '').startsWith('Now A.%d ')`, row, n+1)
+		return fmt.Sprintf(`(%s?.querySelector('.sode-tiepick__now')?.textContent || '').startsWith('Currently A.%d ')`, row, n+1)
 	}
 	b.waitFor("the picker opens with TIE 1 and what it carries", `!document.getElementById('tiepick').hidden && `+shows(5))
 	b.waitFor("Take unlocks after the lockout", `!document.getElementById('tiepick-take').disabled`)
@@ -128,6 +129,7 @@ func TestChromeTiePickerLiveUpdate(t *testing.T) {
 	b.waitFor("the page asked for a plan, and it was dropped", `window.sodeDropped > 0`)
 	b.waitFor("Take stays on", `!document.getElementById('tiepick-take').disabled && `+shows(6))
 	b.eval(`window.sodeDrop = false; document.getElementById('tiepick-take').click(); true`)
+	b.tieConfirm()
 	b.waitFor("the result names the tie line that changed", `(() => { const t = document.getElementById('result').textContent; return t.includes('Tie line changed') && t.includes('TIE 1 changed'); })()`)
 	b.waitFor("the picker opens again on the new state, with TIE 1 chosen and marked",
 		`!document.getElementById('tiepick').hidden && `+shows(7)+` && !!`+row+`.querySelector('.sode-tiepick__mark') && `+row+`.getAttribute('aria-selected') === 'true'`)
@@ -135,8 +137,17 @@ func TestChromeTiePickerLiveUpdate(t *testing.T) {
 	b.waitFor("Take unlocks", `!document.getElementById('tiepick-take').disabled`)
 	b.eval(`document.getElementById('tiepick-take').click(); true`)
 	b.waitFor("the picker closes", `document.getElementById('tiepick').hidden`)
+	b.tieConfirm()
 	routerTallyHas(t, a, ana, uids[0], 5, simSrc)
 	routerTallyHas(t, a, ana, uids[1], 3, 11)
 	b.waitFor("the result says Success", `document.getElementById('result').textContent.includes('Success')`)
 	b.check()
+}
+
+// tieConfirm answers the tie confirm page (tieconfirm.js): it waits for the lockout and presses the churning letter.
+func (b *tab) tieConfirm() {
+	b.waitFor("the tie confirm page unlocks", `document.getElementById('tieconfirm')?.hidden === false && !document.getElementById('tieconfirm-take').disabled`)
+	b.eval(`(() => { const k = document.querySelector('#tieconfirm .sode__key').textContent.toLowerCase();
+		document.getElementById('tieconfirm-dialog').dispatchEvent(new KeyboardEvent('keydown', {key: k, bubbles: true, cancelable: true})); return true; })()`)
+	b.waitFor("the tie confirm page closes", `document.getElementById('tieconfirm').hidden`)
 }

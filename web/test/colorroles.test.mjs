@@ -88,9 +88,9 @@ test('no modifier class whose CSS is gone', () => {
   assert.deepEqual(using(/sode__role-badge/), []);
 });
 
-// Seam of the color roles and the tie line UI: tie lines use --pb-tieline, and only tie lines use it. The rules that use
-// it are the picker's chosen choice and its wire, and the Via mark on Home and on a Grid panel.
-test('only tie lines use --pb-tieline: the picker wire and the Via marks', () => {
+// Seam of the color roles and the tie line UI: tie lines use --pb-tieline, and only tie lines use it. The users: the
+// picker's chosen choice, its dot and its cable. Also the wire of the tie confirm page and the Via marks.
+test('only tie lines use --pb-tieline: the picker cable and the Via marks', () => {
   const rules = files.filter((f) => f.endsWith('.css')).flatMap((f) => (src.get(f).match(/[^{}]+\{[^}]*\}/g) || []).map((r) => [f, r]));
   const head = (r) =>
     r
@@ -101,6 +101,8 @@ test('only tie lines use --pb-tieline: the picker wire and the Via marks', () =>
   assert.deepEqual(users.sort(), [
     'base.css .sode-via',
     'gridpanel.css .sode-gridpanel__xp[data-tie-via]:not([data-n], [data-skip])::after',
+    'tiepicker.css .sode-tieconfirm__wire',
+    'tiepicker.css .sode-tiepick__cable',
     'tiepicker.css .sode-tiepick__choice--on',
     'tiepicker.css .sode-tiepick__choice--on .sode-tiepick__wire',
   ]);
