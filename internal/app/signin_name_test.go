@@ -237,15 +237,18 @@ func fastestOf(t *testing.T, a *App, signIn func() error) time.Duration {
 	t.Helper()
 	best := time.Duration(1<<63 - 1)
 	for range 15 {
-		// Wrong PINs lock the pool after a few tries, and a locked pool answers before any hash.
-		a.mu.Lock()
-		clear(a.userPins)
-		a.mu.Unlock()
+		// Wrong PINs make every pool wait after a few tries, and a waiting pool answers before any hash.
+		clearWaits(a)
 		start := time.Now()
-		if signIn() == nil {
+		err := signIn()
+		took := time.Since(start)
+		if err == nil {
 			t.Fatal("a wrong PIN was accepted")
 		}
-		best = min(best, time.Since(start))
+		if strings.HasPrefix(err.Error(), "too many wrong PINs") {
+			t.Fatalf("a pool answered before the hash, so this try timed nothing: %v", err)
+		}
+		best = min(best, took)
 	}
 	return best
 }
