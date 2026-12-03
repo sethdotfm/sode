@@ -171,10 +171,11 @@ func (l *SaveLog) Append(e *Sent) error {
 }
 
 func appendFile(path string, b []byte) error {
-	f, err := os.OpenFile(path, os.O_APPEND|os.O_WRONLY|os.O_CREATE, 0o644)
+	f, err := os.OpenFile(path, os.O_APPEND|os.O_WRONLY|os.O_CREATE, logFileMode)
 	if err != nil {
 		return err
 	}
+	f.Chmod(logFileMode)
 	_, err = f.Write(b)
 	if cerr := f.Close(); err == nil {
 		err = cerr
