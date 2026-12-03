@@ -176,6 +176,13 @@ func (a *App) serveSetupRestore(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.setup = setupHold{}
+	var gone []string
+	for _, rc := range was.Routers {
+		if _, ok := a.r().cfg.RouterByUID(rc.UID); !ok {
+			gone = append(gone, rc.UID)
+		}
+	}
+	a.routersGoneStores(gone)
 	// Each router's table becomes its saved names table and its live names, as at start, until the router answers.
 	cfg := a.r().cfg
 	for _, rc := range cfg.Routers {

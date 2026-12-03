@@ -246,6 +246,33 @@ func TestRestoreFirstRouterUIDReachesItsUnit(t *testing.T) {
 	}
 }
 
+// A router that the restore takes out loses what Sode keeps for it outside the config, as Remove router does.
+func TestRestoreDropsRemovedRoutersStores(t *testing.T) {
+	_, file := backupOf(t, true)
+	gone := "0dd0dd0dd0dd0dd0"
+	b := setupApp(t, func(c *config.Config) {
+		rc := c.Routers[0]
+		rc.UID, rc.Prefix, rc.Address = gone, "Z", "127.0.0.1:3"
+		c.Routers = append(c.Routers, rc)
+	})
+	if err := b.protects.put(protectRec{Router: gone, Dst: 2, Device: 9, Levels: []int{1}}); err != nil {
+		t.Fatal(err)
+	}
+	restored(t, postRestore(t, b, mustRestoreKey(t, b), file, ""))
+	if _, ok := b.r().cfg.RouterByUID(gone); ok {
+		t.Fatal("the setup router stayed")
+	}
+	if recs := b.protects.list(gone); len(recs) != 0 {
+		t.Errorf("Protect records of the removed router stayed: %+v", recs)
+	}
+}
+
+func mustRestoreKey(t *testing.T, a *App) string {
+	t.Helper()
+	_, key := restoreKey(t, a)
+	return key
+}
+
 // Restore replaces the install, so a router whose names table is empty in the file still brings back its references.
 func TestRestoreKeepsRefsOfRouterWithNoNames(t *testing.T) {
 	a, tok := exportApp(t)

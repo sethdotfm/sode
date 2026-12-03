@@ -271,9 +271,13 @@ func routerGonePanel(p *Panel, uid string) bool {
 	return true
 }
 
-// routersGoneStores runs after a save that removed routers: panels, Default artwork and the saved names table.
+// routersGoneStores runs after a save or a restore that removed routers: panels, Default artwork, the saved names
+// table and Sode's Protect records.
 func (a *App) routersGoneStores(uids []string) {
 	for _, uid := range uids {
+		if err := a.protects.dropRouter(uid); err != nil {
+			log.Printf("routers: Protect records of the removed router not removed: %v", err)
+		}
 		if err := a.panels.rewrite(func(p *Panel) bool { return routerGonePanel(p, uid) }); err != nil {
 			log.Printf("routers: panels not all marked for the removed router: %v", err)
 		}
