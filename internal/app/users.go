@@ -115,6 +115,15 @@ func (a *App) userOKOnMu(c *client, cfg config.Config, g gate) bool {
 	return c.u.user.Load().HasPin() || !g.on(cfg.Locks)
 }
 
+// actGateOf: the lock that covers a key or an act as the user. The page type is the browser's own word, and a key
+// acts outside any page. Panel pages need keys for their sessions, so the Panel pages lock covers them.
+func actGateOf(page string) gate {
+	if page == "panel" {
+		return gatePanel
+	}
+	return gateMain
+}
+
 // heldMu: the session's Lock is on and its user can still resume it. Caller holds mu.
 func (a *App) heldMu(c *client, cfg config.Config) bool {
 	return c.u.lockedMu() && a.userSameMu(c, cfg)
