@@ -1,4 +1,3 @@
-// Fixed destination (settings.fixedDests): a panel that always patches to the same destinations (panelmodel.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -159,7 +158,7 @@ test('a refused route among the kept ones refuses the whole Preset', () => {
   assert.equal(pressPreset(fixed([0, 1]), P('Both'), env({ presets, rights: { dsts: [0] } }), T0).staged.length, 0);
 });
 
-test('Stage several Destinations has no effect: a Preset to two fixed destinations stages both either way', () => {
+test('Stage more than one destination has no effect: a Preset to two fixed destinations stages both either way', () => {
   const on = pressPreset(fixed([0, 1], { multi: true }), P('Both'), env({ presets }), T0);
   const off = pressPreset(fixed([0, 1], { multi: false }), P('Both'), env({ presets }), T0);
   assert.deepEqual(plan(off), plan(on));
@@ -195,7 +194,7 @@ test('the Current Source and the Source states read the first fixed destination'
   assert.equal(sourceState(st, 6, env()), 'current');
   assert.equal(sourceState(st, 5, env()), 'idle');
   assert.equal(sourceState(pressSource(st, S(5), env(), T0), 5, env()), 'pending');
-  // The first one has it already, the second is staged for it: there is still something to take.
+  // The first destination has the source; the second is staged, so there is a route to take.
   assert.equal(sourceState(pressSource(fixed([0, 1]), S(5), env(), T0), 5, env()), 'pending');
 });
 
@@ -254,10 +253,12 @@ test('a stored list the server would refuse turns the setting off, so the panel 
   const { fixedDestsOf } = await import('../panelrules.js');
   const of = (fixedDests) => fixedDestsOf({ settings: { fixedDests } });
   assert.deepEqual(of([12, 0, 65535]), [12, 0, 65535]);
-  for (const bad of [[1.5], ['3'], [-1], [4, 4], [65536], [null], Array.from({ length: 17 }, (_, i) => i), 7]) {
+  for (const bad of [[1.5], ['3'], [-1], [4, 4], [null], Array.from({ length: 17 }, (_, i) => i), 7]) {
     assert.deepEqual(of(bad), [], JSON.stringify(bad));
   }
   assert.deepEqual(of(Array.from({ length: 16 }, (_, i) => i)).length, 16);
+  // A panel page has item numbers (routerids.js): 65536 is destination 0 of the second router.
+  assert.deepEqual(of([65536]), [65536]);
   assert.deepEqual(createState({ fixedDests: [2, 2] }).fixed, null);
 });
 

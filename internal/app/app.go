@@ -4,157 +4,252 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"maps"
 	"net/netip"
-	"sort"
+	"os"
+	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
 	"github.com/sethdotfm/sode/internal/swp08"
+	"github.com/sethdotfm/sode/internal/tieplan"
 )
 
+// lv holds every router's levels, by router UID (levelsOf).
 type runtime struct {
 	cfg     config.Config
+	lv      map[string]*routerLevels
+	proxies []netip.Prefix
+}
+
+// routerLevels is the level map of one router (docs/tielines-design.md, Levels), with its settings and the length
+// code of its name requests.
+type routerLevels struct {
+	rc      config.Router
 	levels  []config.Level
 	byWire  map[int]config.Level
 	byUI    map[int]config.Level
 	lenCode byte
-	proxies []netip.Prefix
 }
 
-func newRuntime(c config.Config) (*runtime, error) {
-	code, err := swp08.NameLenCode(c.NameLength)
+func newRouterLevels(c config.Config, rc config.Router) (*routerLevels, error) {
+	code, err := swp08.NameLenCode(rc.NameLength)
 	if err != nil {
 		return nil, err
 	}
+	l := &routerLevels{rc: rc, levels: c.LevelMapOf(rc), byWire: map[int]config.Level{}, byUI: map[int]config.Level{}, lenCode: code}
+	for _, x := range l.levels {
+		l.byWire[x.Wire] = x
+		l.byUI[x.UI] = x
+	}
+	return l, nil
+}
+
+// levelsOf gives the levels of the router with this UID. Blank is the first router. A UID that the settings do not
+// have gets no levels, so typed refuses every level and nothing reaches the first router in its place.
+func (r *runtime) levelsOf(uid string) *routerLevels {
+	if l, ok := r.lv[uid]; ok {
+		return l
+	}
+	if uid == "" {
+		return r.lv[r.cfg.DefaultRouter().UID]
+	}
+	return &routerLevels{rc: r.routerOf(uid), byWire: map[int]config.Level{}, byUI: map[int]config.Level{}}
+}
+
+// label is the level's label in the router's Level numbering.
+func (l *routerLevels) label(ui int) string { return l.rc.LevelLabel(ui) }
+
+// typed maps the levels typed for a route to this router's levels. A router with one level cannot break away: any
+// typed level means its one level, the whole signal. A router with more levels refuses a level past its count.
+func (l *routerLevels) typed(uis []int) ([]int, error) {
+	var out []int
+	for _, ui := range uis {
+		if ui < 1 {
+			return nil, errors.New("unknown level " + l.label(ui))
+		}
+		if len(l.levels) == 1 {
+			ui = 1
+		}
+		if _, ok := l.byUI[ui]; !ok {
+			return nil, errors.New("unknown level " + l.label(ui))
+		}
+		if !slices.Contains(out, ui) {
+			out = append(out, ui)
+		}
+	}
+	return out, nil
+}
+
+func newRuntime(c config.Config) (*runtime, error) {
 	proxies, err := c.Proxies()
 	if err != nil {
 		return nil, err
 	}
-	r := &runtime{cfg: c, levels: c.LevelMap(), byWire: map[int]config.Level{}, byUI: map[int]config.Level{}, lenCode: code, proxies: proxies}
-	for _, l := range r.levels {
-		r.byWire[l.Wire] = l
-		r.byUI[l.UI] = l
+	r := &runtime{cfg: c, lv: map[string]*routerLevels{}, proxies: proxies}
+	for _, rc := range c.Routers {
+		if r.lv[rc.UID], err = newRouterLevels(c, rc); err != nil {
+			return nil, err
+		}
 	}
 	return r, nil
 }
 
-func (r *runtime) probe() []byte {
-	return swp08.ExtInterrogate(r.cfg.Matrix, r.levels[0].Wire, 0)
+// probe is the keepalive message of router rc: an interrogate of its first level.
+func probe(rc config.Router) []byte {
+	return swp08.ExtInterrogate(rc.Matrix, 1+rc.LevelWireOffset, 0)
 }
 
-// App is all server state. A router change (applyConfig with reconnect) RESETS what
-// describes the old router:
-//   - router (*routerState: names, tally, protect, seenAt, pending broadcasts, name refresh buffers).
-//   - ext (*extTracker: burst, own, causes, leaders, late*). The pointer is the router's generation.
-//   - waiters and checks. cutRoutes fails them with "the router changed"; each keeps the
-//     extTracker it started on.
-//   - status (Router/Addr/Err set to "connecting").
-//
-// KEPT:
-//   - sw, hist, sent, txq, evq, txLost, up, cfgPath, rt, pin, userPin, tokens, cfgMu,
-//     gapHook, xffWarn, fireMu, fire, lateQ (plumbing, config, PINs).
-//   - clients (get a fresh hello) and pendSent.
-//   - nameReqAt, nameRxAt, namesDirt, dumpAt (polling clock, not cleared; onRouterUp re-asks).
-//
-// Fields from mu down to dumpAt are guarded by mu.
+// App is all server state. A router change (applyConfig with reconnect) starts that router's unit again
+// (reconnectMu): new router and ext, waiters and checks fail (cutRoutes), status "connecting". All other state
+// stays; clients get a new hello.
+// Fields from mu down to sessionsAt are guarded by mu, as are the fields of each router unit.
 type App struct {
-	// profMemo: marshalled profile per user for one config snapshot, so an apply marshals
-	// one time. Guarded by mu.
+	// first: the unit of the first router of the settings, the default router (routerunit.go firstUnit). A reorder, or a
+	// removal of the first router, points it at the unit of the new first router (syncUnitsMu). A restore can give the
+	// first router a new UID; then that unit takes the UID (renameFirstMu). routers: every router unit
+	// by router UID. A save that adds or removes a router swaps in a new map (syncUnitsMu), so a reader needs no lock.
+	first   atomic.Pointer[routerUnit]
+	routers atomic.Pointer[map[string]*routerUnit]
+	// linkCtx: the context of the router links while Run runs, so a router added later starts its link on it.
+	// Guarded by mu. unitRuns counts the uptime loops of the units, which Run waits for at the end.
+	linkCtx  context.Context
+	unitRuns sync.WaitGroup
+	debug    bool // SODE_DEBUG, for the link of a router added later
+
+	// profMemo: the marshalled profile per user for one config snapshot. Guarded by mu.
 	profMemoRT *runtime
 	profMemo   map[string]string
-
-	sw      *swp08.Client
-	sendMsg func([]byte, swp08.Why) error // sw.Send; tests answer as the router would
 
 	hist    *History
 	sent    *SentLog
 	txq     chan swp08.TxEvent
 	evq     chan Sent
 	txLost  atomic.Int64 // events dropped because txq or evq was full, or not saved
-	up      *Uptime
+	saves   *SaveLog
 	cfgPath string
 	rt      atomic.Pointer[runtime]
 
 	mu       sync.Mutex
-	router   *routerState
-	ext      *extTracker
-	status   statusMsg
 	started  time.Time
 	clients  map[*client]struct{}
-	waiters  map[*waiter]struct{}
-	checks   map[*tallyCheck]struct{}
 	pendSent []Sent
-	linkSeen string
-	linkErr  string
-	fire     *fireState
 
-	// Take timers; only tests shorten them (shortTimers).
-	checkTimeout, routeTimeout, routeGrace, queueMax time.Duration
-
-	// Writes from browser messages; Run waits up to drainLimit for them (shutdown.go).
+	// Run waits up to drainLimit for them (shutdown.go).
 	writes     inflight
+	checkMu    sync.Mutex  // one Broken check at a time
+	tieLocks   tieLocks    // tielock.go
+	oneOffs    oneOffStore // tieoneoff.go
+	stepTaps   stepTaps    // tieretry.go
 	drainLimit time.Duration
 
-	// Idle sweep (idle.go): the clock and the sweep period; tests change both (lock_idle_test.go).
+	// idle.go; tests change both (lock_idle_test.go).
 	now       func() time.Time
 	idleEvery time.Duration
 	idleAt    time.Time
 
-	lateQ chan lateJob // to lateWorker; nil = amend in line (tests)
+	lateQ chan lateJob // to lateWorker; nil = amend in line (tests). Set by Run before the router link starts, then fixed.
 
-	nameReqAt  time.Time
 	sessionsAt time.Time
-	nameRxAt   time.Time
-	namesDirt  bool
-	dumpAt     time.Time
 
-	pin         pinPool
-	userPin     pinPool
-	tokens      *tokenStore
-	keys        *keyStore
-	public      publicKeys
-	panels      *panelStore
-	templates   *templateStore
-	artDefaults *artDefaultStore
-	icons       *iconLib
-	mon         *panelMon
-	cfgMu       sync.Mutex
+	userPins map[string]*pinPool // by user id; "" for names that match no user
+	addrPins map[string]*pinPool // by address and user id (addrPoolMu)
+	ownPins  map[string]*pinPool // by user id: tries from connections signed in as that user (pinPoolsMu)
+	// pinFirstWait: the first wait after wrong user PINs; tests shorten it.
+	pinFirstWait time.Duration
+	recheckFor   time.Duration // how long a PIN recheck holds; tests shorten it
+	// approvalrequest.go: pending requests by requester, under mu. Tests shorten the wait.
+	asks         map[*client]*approvalRequest
+	askSeq       int
+	approvalWait time.Duration
+	tokens       *tokenStore
+	keys         *keyStore
+	public       publicKeys
+	panels       *panelStore
+	templates    *templateStore
+	artDefaults  *artDefaultStore
+	icons        *iconLib
+	mon          *panelMon
+	cfgMu        sync.Mutex
+	// promoted: token keys the last commit turned from tab to ordinary. catchUpSessions gives them to their pages.
+	// Under mu.
+	promoted map[string]bool
+	setup    setupHold // the browser that runs setup (setup.go). Under cfgMu.
+	// setupCode: with it set, a browser runs setup only after it sends it (SetSetupCode). setupCodes counts wrong ones.
+	setupCode  string
+	setupCodes *pinPool
 
 	gapHook func() // test seam: runs between a take's finish and unregister
 
-	fireMu sync.Mutex // one native salvo at a time: the router's staged list is shared (fire.go)
-
 	xffWarn sync.Once // X-Forwarded-For seen with no trustedProxies
 
-	apiS apiState // REST throttles (apiauth.go)
+	wsMu       sync.Mutex
+	wsOpen     map[string]int // open sockets by client address
+	wsTotal    int
+	wsPerAddr  int // caps on open sockets (wsAdmit); tests lower them
+	wsMax      int
+	wsFullWarn sync.Once
 
-	streams map[*apiStream]struct{} // attached API streams (apistream.go), guarded by mu
+	histBurst, histRate int // History entries a connection pages at once, and a second after (historyPaced); tests lower them
 
-	tallyCache tallyBody // apireads.go, guarded by mu
-	namesCache namesBody // apireads.go, guarded by mu
+	allowedHosts []string // SetAllowedHosts; set before Handler serves, read only after
+
+	apiS apiState // apiauth.go
+
+	streams map[*apiStream]struct{} // apistream.go, guarded by mu
+
+	names *namesStore // namestable.go
+	// tieChanges: the last change of each tie line (tiechanges.go).
+	tieChanges *tieChanges
+	// viaPend: upstream ends of tie lines whose Via changed since the last flush (tievia.go). viaGen is bumped with
+	// it and keys App.tallyCache, as a tally body carries the Via of other routers. Guarded by App.mu.
+	viaPend map[tieplan.End]bool
+	viaGen  int
+	// pageVia: the Via rows last sent to the pages (pagevia.go). Guarded by App.mu.
+	pageVia pageViaState
+
+	inbox *inboxStore // inbox.go
+
+	protects *protectStore // protect.go: Sode's record of the Protects it set
+	protMu   sync.Mutex    // one Protect set or clear at a time
+	// inboxTTL: how long a card waits before it expires; tests shorten it. inboxAt: the last sweep.
+	inboxTTL time.Duration
+	inboxAt  time.Time
 }
 
-// routerState is replaced as a whole on a router change. Guarded by App.mu.
+// Replaced as a whole on a router change. Guarded by App.mu.
 type routerState struct {
 	srcNames map[int]string
 	dstNames map[int]string
-	tally    map[int]map[int]int // dst → UI level → src (-1 = nothing routed)
-	protect  map[int]map[int]int
-	seenAt   map[[2]int]time.Time // dst, UI level → when the router last reported its route
-	tallyGen int                  // bumped on every tally change; keys App.tallyCache
-	namesGen int                  // bumped on every change to the names or namesAt; keys App.namesCache
+	tally    map[int]map[int]int           // dst → UI level → src (-1 = nothing routed)
+	protect  map[int]map[int]protHold      // dst → UI level → the device and kind (protect.go)
+	protSeen map[[2]int]bool               // dst, UI level → the router has reported its Protect state (protext.go)
+	protExt  map[protExtKey]*protExtLevels // Protect changes another system made, until the burst ends (protext.go)
+	protAt   [2]time.Time                  // the protExt burst's first and last change
+	seenAt   map[[2]int]time.Time          // dst, UI level → when the router last reported its route
+	tallyGen int                           // bumped on every tally change; keys App.tallyCache
+	namesGen int                           // bumped on every change to the names or namesAt; keys App.namesCache
 	pend     []routeChange
-	pendProt []routeChange
+	pendProt []protChange
 
-	// Refresh replies fill fresh maps swapped in when they stop, so deleted names disappear.
+	// Replies to a name read fill new maps that Sode swaps in when they stop, so deleted names go.
 	newSrc, newDst map[int]string
 	namesAt        time.Time
+	// savedAt: the names came from the saved names table at start and no read has finished yet.
+	savedAt time.Time
+	// lastPoll: the last full read the Broken check counted (brokencheck.go); at start the saved names table.
+	lastPoll  *namePoll
+	faultSeen bool // the last full read was ignored as a router fault; logged one time per run
+	// renamedTo: per side (0 sources, 1 destinations), an old name in lower case to the name at its number.
+	// A Broken exact filter term names it (Missing.Now).
+	renamedTo [2]map[string]string
 }
 
 func (rs *routerState) name(dst bool, n int) string {
@@ -169,21 +264,32 @@ func newRouterState() *routerState {
 		srcNames: map[int]string{},
 		dstNames: map[int]string{},
 		tally:    map[int]map[int]int{},
-		protect:  map[int]map[int]int{},
+		protect:  map[int]map[int]protHold{},
+		protSeen: map[[2]int]bool{},
+		protExt:  map[protExtKey]*protExtLevels{},
 		seenAt:   map[[2]int]time.Time{},
 	}
 }
 
 type statusMsg struct {
 	T      string `json:"t"`
-	Router string `json:"router"`
+	Router string `json:"router"` // the link state
 	Addr   string `json:"addr"`
 	Err    string `json:"err,omitempty"`
+	// Never: the link was not up one time since the start or since the last change of the address. The page then
+	// says "Never connected" in place of "Down", since the cause is most likely a wrong address.
+	Never bool `json:"never,omitempty"`
+	// RouterUID: as on deltaMsg; statusOut sets it.
+	RouterUID string      `json:"routerUid,omitempty"`
+	from      *routerUnit // as on deltaMsg; statusOut sets it
 }
 
 func New(cfg config.Config, cfgPath string, hist *History, sent *SentLog, debug bool) (*App, error) {
+	cfg = cfg.Clone()
+	cfg.Normalize() // every user has an id from here on; the caller saved any it filled
 	panels := loadPanels(cfgPath)
 	dropOrphanPanelClients(&cfg, panels)
+	dropOwnerless(&cfg)
 	r, err := newRuntime(cfg)
 	if err != nil {
 		return nil, err
@@ -191,28 +297,25 @@ func New(cfg config.Config, cfgPath string, hist *History, sent *SentLog, debug 
 	if sent == nil {
 		sent, _ = OpenSentLog("", 0)
 	}
+	first := newRouterUnit(cfg.DefaultRouter())
 	a := &App{
-		hist:         hist,
-		sent:         sent,
-		txq:          make(chan swp08.TxEvent, 1024),
-		evq:          make(chan Sent, 256),
-		cfgPath:      cfgPath,
-		router:       newRouterState(),
-		ext:          newExtTracker(),
-		clients:      map[*client]struct{}{},
-		started:      time.Now(),
-		waiters:      map[*waiter]struct{}{},
-		checks:       map[*tallyCheck]struct{}{},
-		checkTimeout: defaultCheckTimeout,
-		routeTimeout: defaultRouteTimeout,
-		routeGrace:   defaultRouteGrace,
-		queueMax:     defaultQueueMax,
-		drainLimit:   defaultDrainLimit,
-		now:          time.Now,
-		idleEvery:    defaultIdleEvery,
-		status:       statusMsg{T: "status", Router: string(swp08.StateConnecting), Addr: cfg.Router},
+		hist:       hist,
+		sent:       sent,
+		txq:        make(chan swp08.TxEvent, 1024),
+		evq:        make(chan Sent, 256),
+		cfgPath:    cfgPath,
+		clients:    map[*client]struct{}{},
+		started:    time.Now(),
+		drainLimit: defaultDrainLimit,
+		now:        time.Now,
+		idleEvery:  defaultIdleEvery,
 	}
-	a.pin, a.userPin = settingsPool(), userPool()
+	a.userPins, a.pinFirstWait, a.recheckFor = map[string]*pinPool{}, pinFirstWait, recheckFor
+	a.addrPins, a.ownPins = map[string]*pinPool{}, map[string]*pinPool{}
+	a.wsOpen, a.wsPerAddr, a.wsMax = map[string]int{}, wsPerAddrMax, wsTotalMax
+	a.histBurst, a.histRate = historyBurst, historyRate
+	a.setupCodes = &pinPool{what: "setup code", forget: pinMaxWait, wait: func(n int) time.Duration { return doubling(a.pinFirstWait, pinMaxWait, n) }}
+	a.asks, a.approvalWait = map[*client]*approvalRequest{}, defaultApprovalWait
 	a.tokens = loadTokens(cfgPath) // read here, so no request reads the file under mu
 	a.tokens.prune(cfg)
 	a.keys = loadKeys(cfgPath)
@@ -222,24 +325,34 @@ func New(cfg config.Config, cfgPath string, hist *History, sent *SentLog, debug 
 	a.icons = loadIconLib(cfgPath)
 	a.rescanIcons(sodeActor)
 	a.mon = loadPanelMon(cfgPath)
+	a.inbox, a.inboxTTL = loadInbox(cfgPath), inboxTTL
+	a.protects = loadProtects(cfgPath)
+	a.first.Store(first)
+	units := map[string]*routerUnit{first.uid(): first}
+	for _, rc := range cfg.Routers[1:] {
+		u := newRouterUnit(rc)
+		units[u.uid()] = u
+	}
+	a.routers.Store(&units)
+	a.names = newNamesStore(cfgPath)
+	a.tieChanges = loadTieChanges(cfgPath)
+	a.sweepStages()
+	for _, u := range a.units() {
+		if t, ok := a.names.load(u.uid()); ok {
+			rs := u.router
+			rs.srcNames, rs.dstNames = tableMap(t.Sources), tableMap(t.Destinations)
+			rs.savedAt = t.At
+			rs.lastPoll = &namePoll{maps.Clone(rs.srcNames), maps.Clone(rs.dstNames)}
+		}
+	}
 	for _, k := range a.keys.reconcile(cfg) {
 		a.apiEvent(sodeActor, "keyEnded", "ok", fmt.Sprintf("key %q of %s ended at startup: its owner was removed or its user's PIN changed while Sode was down", k.Name, k.Owner.Name), nil)
 	}
-	a.up, _ = openUptime("", time.Now)
+	a.saves, _ = OpenSaveLog("")
 	a.rt.Store(r)
-	a.sw = swp08.NewClient(cfg.Router, r.probe())
-	a.sw.Debug = debug
-	a.sw.OnUp = a.onRouterUp
-	a.sw.OnMsg = a.onRouterMsg
-	a.sw.OnState = a.onRouterState
-	a.sw.OnTx = a.onTx
-	a.sendMsg = func(m []byte, why swp08.Why) error {
-		err := a.sw.Send(m, why)
-		// Only a take's refusals are logged; refused re-reads while down would flood the log.
-		if err != nil && !background[why.Reason] {
-			a.onTx(swp08.TxEvent{Msg: m, Why: why, At: time.Now(), Result: "unsent", Err: err.Error()})
-		}
-		return err
+	a.debug = debug
+	for _, u := range a.units() {
+		a.link(u, r, debug)
 	}
 	return a, nil
 }
@@ -248,20 +361,30 @@ var background = map[swp08.Reason]bool{swp08.ReasonResync: true, swp08.ReasonNam
 
 func (a *App) r() *runtime { return a.rt.Load() }
 
-// Run ends when ctx does, after the writes in flight finish (up to drainLimit). The router
-// link, logSent and uptime run on their own context so those writes keep them meanwhile.
+// The router link, logSent and uptime run on their own context, so the writes in flight at the end can still use them.
 func (a *App) Run(ctx context.Context) {
 	start := event(kindServer, "", "", "start")
 	start.Err = a.r().cfg.UnknownKeysProblem() // Err files it under Problems
 	a.logEvent(start)
 	link, cut := context.WithCancel(context.WithoutCancel(ctx))
-	go a.sw.Run(link)
-	var wg sync.WaitGroup
-	wg.Add(2)
-	go func() { defer wg.Done(); a.logSent(link) }()
-	go func() { defer wg.Done(); a.up.Run(link) }()
-	defer func() { cut(); wg.Wait(); a.up.Stop() }()
 	a.lateQ = make(chan lateJob, 64)
+	var wg sync.WaitGroup
+	a.mu.Lock()
+	a.linkCtx = link
+	for _, u := range a.units() {
+		a.startUnitMu(u)
+	}
+	a.mu.Unlock()
+	wg.Add(1)
+	go func() { defer wg.Done(); a.logSent(link) }()
+	defer func() {
+		cut()
+		wg.Wait()
+		a.unitRuns.Wait()
+		for _, u := range a.units() {
+			u.up.Stop()
+		}
+	}()
 	go a.lateWorker(link)
 	t := time.NewTicker(100 * time.Millisecond)
 	defer t.Stop()
@@ -284,6 +407,7 @@ func (a *App) Run(ctx context.Context) {
 		case <-t.C:
 			a.flush()
 			a.flushExt()
+			a.flushProtExt()
 			a.periodic()
 		}
 	}
@@ -296,16 +420,34 @@ func (a *App) periodic() {
 	if sessions {
 		a.sessionsAt = time.Now()
 	}
-	up := a.status.Router == string(swp08.StateUp)
-	names := r.cfg.NameRefreshSeconds > 0 && time.Since(a.nameReqAt) > time.Duration(r.cfg.NameRefreshSeconds)*time.Second
-	dump := r.cfg.TallyResyncSeconds > 0 && time.Since(a.dumpAt) > time.Duration(r.cfg.TallyResyncSeconds)*time.Second
+	// The re-reads that are due, for each router that is up.
+	var names, dumps []*routerUnit
+	for _, u := range a.unitsInOrder(r) {
+		if u.status.Router != string(swp08.StateUp) {
+			continue
+		}
+		rc := r.routerOf(u.uid())
+		if rc.NameRefreshSeconds > 0 && time.Since(u.nameReqAt) > time.Duration(rc.NameRefreshSeconds)*time.Second {
+			names = append(names, u)
+		}
+		if rc.TallyResyncSeconds > 0 && time.Since(u.dumpAt) > time.Duration(rc.TallyResyncSeconds)*time.Second {
+			dumps = append(dumps, u)
+		}
+	}
 	idle := a.now().Sub(a.idleAt) >= a.idleEvery
 	if idle {
 		a.idleAt = a.now()
 	}
+	inbox := a.now().Sub(a.inboxAt) >= inboxSweepEvery
+	if inbox {
+		a.inboxAt = a.now()
+	}
 	a.mu.Unlock()
 	if sessions {
 		a.touchSessions()
+	}
+	if inbox {
+		a.inboxSweep()
 	}
 	if idle {
 		a.idleSweep()
@@ -313,303 +455,302 @@ func (a *App) periodic() {
 	a.expireKeys(time.Now())
 	a.monSweep()
 	a.flushAuthFails(time.Now())
-	if !up {
+	a.apiS.idemSweep(time.Now())
+	for _, u := range names {
+		a.refreshNames(u)
+	}
+	for _, u := range dumps {
+		a.requestDumps(u)
+	}
+}
+
+func (a *App) onUnitUp(u *routerUnit) {
+	if a.gone(u) {
 		return
 	}
-	if names {
-		a.RefreshNames()
-	}
-	if dump {
-		a.requestDumps()
-	}
+	a.refreshNames(u)
+	a.requestDumps(u)
+	go a.clearStaleSalvo(u)
 }
 
-func (a *App) onRouterUp() {
-	a.RefreshNames()
-	a.requestDumps()
-	go a.clearStaleSalvo()
-}
-
-func (a *App) RefreshNames() {
+func (a *App) requestDumps(u *routerUnit) {
 	r := a.r()
 	a.mu.Lock()
-	a.router.newSrc, a.router.newDst = map[int]string{}, map[int]string{}
-	a.nameReqAt = time.Now()
+	u.dumpAt = time.Now()
 	a.mu.Unlock()
-	ext := r.cfg.NameRequests == "ext"
-	for _, dest := range []bool{false, true} {
-		a.send(swp08.NamesReq(dest, ext, r.cfg.Matrix, 0, r.lenCode), swp08.ReasonNames)
+	lv := r.levelsOf(u.uid())
+	for _, l := range lv.levels {
+		u.send(swp08.ExtTallyDumpReq(lv.rc.Matrix, l.Wire), swp08.ReasonResync)
+		u.send(swp08.ExtProtectDumpReq(lv.rc.Matrix, l.Wire, 0), swp08.ReasonResync)
 	}
 }
 
-func (a *App) requestDumps() {
-	r := a.r()
-	a.mu.Lock()
-	a.dumpAt = time.Now()
-	a.mu.Unlock()
-	for _, l := range r.levels {
-		a.send(swp08.ExtTallyDumpReq(r.cfg.Matrix, l.Wire), swp08.ReasonResync)
-		a.send(swp08.ExtProtectDumpReq(r.cfg.Matrix, l.Wire, 0), swp08.ReasonResync)
+// send is for the background reads: a refusal is only logged.
+func (u *routerUnit) send(m []byte, reason swp08.Reason) {
+	if err := u.sendMsg(m, swp08.Why{Reason: reason}); err != nil {
+		log.Printf("send: %s: cmd 0x%02X: %v", u.name(), m[0], err)
 	}
 }
 
-func (a *App) send(m []byte, reason swp08.Reason) {
-	if err := a.sendMsg(m, swp08.Why{Reason: reason}); err != nil {
-		log.Printf("send cmd 0x%02X: %v", m[0], err)
+// SetUptime gives the uptime file (SODE_UPTIME) to the router it was written for: the UID in <path>.router. A file
+// with no UID (an older release) is the first router's. A file of a router that Sode no longer has starts empty. It
+// goes to the first router, so no router shows the history of another. A reorder does not move the file while Sode
+// runs: it stays with its router. The uptime of a new first router is in memory until the next start. Call it before Run.
+func (a *App) SetUptime(up *Uptime) {
+	u := a.firstUnit()
+	if up.path != "" {
+		b, _ := os.ReadFile(uptimeRouterPath(up.path))
+		if uid := strings.TrimSpace(string(b)); uid != "" {
+			if v, ok := a.units()[uid]; ok {
+				u = v
+			} else {
+				up.clear()
+			}
+		}
+		writeUptimeRouter(up.path, u.uid())
 	}
+	u.up = up
 }
 
-func (a *App) SetUptime(u *Uptime) { a.up = u }
+func (a *App) SetSettingsSaves(l *SaveLog) {
+	l.Reanchor(a.sent.Next(), a.sent.Oldest())
+	a.saves = l
+}
 
-func (a *App) onRouterState(s swp08.State, err error) {
+func (a *App) onUnitState(u *routerUnit, s swp08.State, err error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	a.up.State(s == swp08.StateUp)
-	a.logLink(s, err)
-	a.status.Router = string(s)
-	a.status.Addr = a.r().cfg.Router
-	// Retrying keeps the last error so a browser loading mid-retry sees the router as
-	// lost; Up clears it.
+	if a.gone(u) {
+		return
+	}
+	u.up.State(s == swp08.StateUp)
+	a.logLink(u, s, err)
+	if (s == swp08.StateUp) != (u.status.Router == string(swp08.StateUp)) {
+		a.viaTouchRouter(u, a.r())
+	}
+	if s != swp08.StateUp && u.status.Router == string(swp08.StateUp) {
+		u.protAt = time.Now()
+	}
+	u.status.Router = string(s)
+	u.status.Addr = a.r().routerOf(u.uid()).Address
+	if s == swp08.StateUp {
+		u.status.Never = false
+	}
+	// A retry keeps the last error, so a browser that loads during it sees the router as lost. Up clears it.
 	if s != swp08.StateConnecting {
-		a.status.Err = ""
+		u.status.Err = ""
 	}
 	if err != nil {
-		a.status.Err = err.Error()
+		u.status.Err = err.Error()
 	}
-	a.broadcast(a.status)
+	a.broadcast(u.statusOut())
 }
 
-// logLink logs up/down one time each, not every retry unless the error changes. Caller holds mu.
-func (a *App) logLink(s swp08.State, err error) {
+// A retry is logged only when the error changes. Caller holds mu.
+func (a *App) logLink(u *routerUnit, s swp08.State, err error) {
 	why := ""
 	if err != nil {
 		why = err.Error()
 	}
 	switch {
-	case s == swp08.StateUp && a.linkSeen != upUp:
-		a.linkSeen, a.linkErr = upUp, ""
-	case s == swp08.StateDown && (a.linkSeen != upDown || a.linkErr != why):
-		a.linkSeen, a.linkErr = upDown, why
+	case s == swp08.StateUp && u.linkSeen != upUp:
+		u.linkSeen, u.linkErr = upUp, ""
+	case s == swp08.StateDown && (u.linkSeen != upDown || u.linkErr != why):
+		u.linkSeen, u.linkErr = upDown, why
 	default:
 		return
 	}
-	e := event(kindLink, "", "", a.linkSeen)
-	e.Err, e.Note = a.linkErr, a.r().cfg.Router
+	e := event(kindLink, "", "", u.linkSeen)
+	e.Err, e.Note, e.Router = u.linkErr, a.r().routerOf(u.uid()).Address, u.uid()
 	a.logEvent(e)
 }
 
-func (a *App) onRouterMsg(msg []byte) {
+func (a *App) onUnitMsg(u *routerUnit, msg []byte) {
 	ev, err := swp08.Parse(msg)
 	if err != nil {
-		log.Printf("parse: %v (% X)", err, msg)
+		log.Printf("parse: %s: %v (% X)", a.routerName(u), err, msg)
 	}
 	r := a.r()
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	if a.gone(u) {
+		return
+	}
 	for _, xp := range ev.Crosspoints {
-		a.applyTally(r, xp)
+		a.applyUnitTally(u, r, xp)
 	}
 	for _, p := range ev.Protects {
-		a.applyProtect(r, p)
+		a.applyProtect(u, r, p, ev.Cmd != swp08.CmdExtProtectTally && ev.Cmd != swp08.CmdExtProtectDump)
 	}
-	if nb := ev.Names; nb != nil {
-		a.applyNames(nb)
+	if nb := ev.Names; nb != nil && nb.Matrix == namesMatrix(ev.Cmd, r.levelsOf(u.uid()).rc.Matrix) {
+		u.applyNames(nb)
 	}
 	if ev.Salvo != nil {
-		a.onSalvoAck(*ev.Salvo)
+		u.onSalvoAck(*ev.Salvo)
 	}
 }
 
+// namesMatrix is the matrix a names answer carries for this router: the standard form has 4 bits for it, as in
+// swp08.NamesReq.
+func namesMatrix(cmd byte, matrix int) int {
+	if cmd == swp08.CmdSrcNames || cmd == swp08.CmdDstNames {
+		return matrix & 0x0f
+	}
+	return matrix
+}
+
 // Caller holds mu.
-func (a *App) applyTally(r *runtime, xp swp08.Crosspoint) {
-	if xp.Matrix != r.cfg.Matrix {
+func (a *App) applyUnitTally(u *routerUnit, r *runtime, xp swp08.Crosspoint) {
+	lv := r.levelsOf(u.uid())
+	if xp.Matrix != lv.rc.Matrix {
 		return
 	}
-	l, ok := r.byWire[xp.Level]
+	l, ok := lv.byWire[xp.Level]
 	if !ok {
 		return
 	}
 	if xp.Src == 0xFFFF { // router's "nothing routed"
 		xp.Src = -1
 	}
-	a.router.seenAt[[2]int{xp.Dst, l.UI}] = time.Now()
-	t := a.router.tally[xp.Dst]
+	u.router.seenAt[[2]int{xp.Dst, l.UI}] = time.Now()
+	t := u.router.tally[xp.Dst]
 	if t == nil {
 		t = map[int]int{}
-		a.router.tally[xp.Dst] = t
+		u.router.tally[xp.Dst] = t
 	}
 	if old, known := t[l.UI]; !known || old != xp.Src {
 		t[l.UI] = xp.Src
-		a.router.tallyGen++
-		a.router.pend = append(a.router.pend, routeChange{xp.Dst, l.UI, xp.Src})
-		// A changed route not announced shows up in a dump or interrogate: noted too,
-		// unless ours.
-		switch a.classify(xp, l.UI, known) {
-		case verdictExt:
-			a.ext.add(extChange{xp: xp, ui: l.UI, old: old, known: known, found: !xp.Changed(), at: time.Now()})
-		case verdictOurs:
-			a.sawOwn(xp)
+		u.router.tallyGen++
+		u.router.pend = append(u.router.pend, routeChange{xp.Dst, l.UI, xp.Src})
+		a.viaTouch(u, r, xp.Dst)
+		if known { // the first read of a level is a baseline, not a change
+			a.stampTieLines(u, r, xp.Dst, !xp.Changed())
 		}
-	} else if xp.Changed() && a.ext.ownAnswer(ownKey{xp.Dst, xp.Level, xp.Src}, time.Now()) {
-		// Our route already cached from a tally: a native salvo's Connected after the
-		// interrogate answer (fire.go) uses its key up.
-		a.sawOwn(xp)
+		// A dump or an interrogate shows a route change that the router did not announce. Sode notes it too, unless
+		// it is Sode's own.
+		switch u.classify(xp, l.UI, known) {
+		case verdictExt:
+			u.ext.add(extChange{xp: xp, ui: l.UI, old: old, known: known, found: !xp.Changed(), at: time.Now()})
+		case verdictOurs:
+			u.sawOwn(xp)
+		}
+	} else if xp.Changed() && u.ext.ownAnswer(ownKey{xp.Dst, xp.Level, xp.Src}, time.Now()) {
+		// A tally already cached Sode's own route: the Connected of a native salvo came after the interrogate answer
+		// (fire.go).
+		// This uses up its key.
+		u.sawOwn(xp)
 	}
-	for w := range a.waiters {
+	for w := range u.waiters {
 		if w.see(xp) && xp.Changed() {
 			w.cause.saw(time.Now())
 		}
 	}
-	for c := range a.checks {
+	for c := range u.checks {
 		c.see(xp)
 	}
 }
 
-// Caller holds mu.
-func (a *App) applyProtect(r *runtime, p swp08.Protect) {
-	if p.Matrix != r.cfg.Matrix {
+// announced: a 0x8D or 0x8F, not an answer to a re-read. Caller holds mu.
+func (a *App) applyProtect(u *routerUnit, r *runtime, p swp08.Protect, announced bool) {
+	lv := r.levelsOf(u.uid())
+	if p.Matrix != lv.rc.Matrix {
 		return
 	}
-	l, ok := r.byWire[p.Level]
+	l, ok := lv.byWire[p.Level]
 	if !ok {
 		return
 	}
-	dev := -1
-	if p.Protected {
-		dev = p.Device
+	h := protHold{dev: p.Device, kind: p.Kind}
+	for w := range u.protWaits {
+		if w.dst == p.Dst {
+			w.see(l.UI, h, p.Protected)
+		}
 	}
-	t := a.router.protect[p.Dst]
+	t := u.router.protect[p.Dst]
 	old, had := t[l.UI]
-	if dev < 0 {
+	k := [2]int{p.Dst, l.UI}
+	known := u.router.protSeen[k]
+	u.router.protSeen[k] = true
+	if !p.Protected {
 		if !had {
 			return
 		}
 		delete(t, l.UI)
-	} else {
-		if had && old == dev {
-			return
-		}
-		if t == nil {
-			t = map[int]int{}
-			a.router.protect[p.Dst] = t
-		}
-		t[l.UI] = dev
+		u.router.pendProt = append(u.router.pendProt, protChange{p.Dst, l.UI, -1, 0})
+		a.noteProtect(r, u, p.Dst, l.UI, old, false, known, announced)
+		return
 	}
-	a.router.pendProt = append(a.router.pendProt, routeChange{p.Dst, l.UI, dev})
+	if had && old == h {
+		return
+	}
+	if had {
+		a.noteProtect(r, u, p.Dst, l.UI, old, false, known, announced)
+	}
+	a.noteProtect(r, u, p.Dst, l.UI, h, true, known, announced)
+	if t == nil {
+		t = map[int]protHold{}
+		u.router.protect[p.Dst] = t
+	}
+	t[l.UI] = h
+	u.router.pendProt = append(u.router.pendProt, protChange{p.Dst, l.UI, h.dev, h.kind})
 }
-
-// Caller holds mu.
-func (a *App) applyNames(nb *swp08.NameBlock) {
-	m := a.router.srcNames
-	if a.router.newSrc != nil {
-		m = a.router.newSrc
-	}
-	if nb.Dest {
-		m = a.router.dstNames
-		if a.router.newDst != nil {
-			m = a.router.newDst
-		}
-	}
-	for i, n := range nb.Names {
-		m[nb.First+i] = n
-	}
-	a.router.namesGen++
-	a.nameRxAt = time.Now()
-	if a.router.newSrc == nil {
-		a.namesDirt = true
-	}
-}
-
-const (
-	namesQuiet   = 300 * time.Millisecond // refresh is done when names stop for this long
-	namesTimeout = 10 * time.Second
-)
 
 func (a *App) flush() {
+	var save, check []func()
+	defer func() { // runs after mu is released: no disk work under mu
+		for _, s := range save {
+			s()
+		}
+		if len(check) == 0 {
+			return
+		}
+		// Off the tick: the check waits for cfgMu, which a save holds across a PBKDF2 hash.
+		run := func() {
+			a.checkMu.Lock()
+			defer a.checkMu.Unlock()
+			for _, c := range check {
+				c()
+			}
+		}
+		if done, ok := a.writes.start("brokenCheck"); ok {
+			go func() { defer done(); run() }()
+		} else {
+			run()
+		}
+	}()
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if len(a.router.pend) > 0 {
-		a.broadcast(deltaMsg{T: "tally", U: a.router.pend})
-		a.router.pend = nil
+	tallied := false
+	for _, u := range a.unitsInOrder(a.r()) {
+		if len(u.router.pend) > 0 {
+			a.broadcast(deltaMsg{T: "tally", U: u.router.pend, RouterUID: u.uid(), from: u})
+			u.router.pend = nil
+			tallied = true
+		}
 	}
-	if len(a.router.pendProt) > 0 {
-		a.broadcast(deltaMsg{T: "protect", U: a.router.pendProt})
-		a.router.pendProt = nil
+	a.flushVia()
+	a.flushPageVia(tallied)
+	// Each router's protected message has Sode's record of that router; the message of a router after the first has
+	// its UID.
+	for _, u := range a.unitsInOrder(a.r()) {
+		if len(u.router.pendProt) == 0 {
+			continue
+		}
+		a.broadcast(a.protectMsgOf(u, u.router.pendProt))
+		u.router.pendProt = nil
 	}
 	if len(a.pendSent) > 0 {
 		a.broadcastSent(a.pendSent)
 		a.pendSent = nil
 	}
-
-	if a.router.newSrc != nil {
-		got := a.nameRxAt.After(a.nameReqAt)
-		if (got && time.Since(a.nameRxAt) > namesQuiet) || time.Since(a.nameReqAt) > namesTimeout {
-			changed := false
-			// A side with no replies keeps its old names.
-			if next := refreshed(a.router.srcNames, a.router.newSrc); next != nil {
-				a.router.srcNames, changed = next, true
-			}
-			if next := refreshed(a.router.dstNames, a.router.newDst); next != nil {
-				a.router.dstNames, changed = next, true
-			}
-			a.router.newSrc, a.router.newDst = nil, nil
-			if got {
-				a.router.namesAt = time.Now()
-			}
-			a.router.namesGen++
-			if changed {
-				log.Printf("names: %d sources, %d destinations", len(a.router.srcNames), len(a.router.dstNames))
-				a.namesDirt = true
-			} else {
-				a.broadcast(namesCheckedMsg{T: "namesChecked", At: a.router.namesAt})
-			}
-		}
-	}
-	if a.namesDirt && time.Since(a.nameRxAt) > namesQuiet {
-		a.namesDirt = false
-		a.broadcast(a.namesMsg())
+	save, check = a.namesTickMu()
+	if ties := a.r().cfg.TieLines; a.tieChanges.dirtyNow() {
+		save = append(save, func() { a.tieChanges.write(ties) })
 	}
 }
 
-// refreshed returns the names after a refresh, nil to keep old. A refresh cut short holds
-// only part of the list, so a smaller one is laid over the old names.
-func refreshed(old, got map[int]string) map[int]string {
-	if len(got) == 0 {
-		return nil
-	}
-	if len(got) < len(old) {
-		got = maps.Clone(got)
-		for k, v := range old {
-			if _, ok := got[k]; !ok {
-				got[k] = v
-			}
-		}
-	}
-	if maps.Equal(got, old) {
-		return nil
-	}
-	return got
-}
-
-func (a *App) namesMsg() namesMsg {
-	return namesMsg{T: "names", Srcs: sorted(a.router.srcNames), Dsts: sorted(a.router.dstNames), At: a.router.namesAt}
-}
-
-func sorted(m map[int]string) [][2]any {
-	keys := make([]int, 0, len(m))
-	for k := range m {
-		keys = append(keys, k)
-	}
-	sort.Ints(keys)
-	out := make([][2]any, len(keys))
-	for i, k := range keys {
-		out[i] = [2]any{k, m[k]}
-	}
-	return out
-}
-
-// routeTriples is m as [[dst, level, value], ...]. A hello on a 2500 by 750 router holds 12750
-// of them. One marshal call for each cost more than the rest of the hello.
+// [[dst, level, value], ...]. A hello on a 2500 by 750 router holds 12750 of them.
+// One marshal call for each cost more than all other parts of the hello.
 func routeTriples(m map[int]map[int]int) json.RawMessage {
 	b := make([]byte, 0, 2+16*len(m))
 	b = append(b, '[')
@@ -643,27 +784,57 @@ func (a *App) readHello() helloPage {
 	return helloPage{recent, morePages(recent)}
 }
 
-// Caller holds mu.
+// The hello's routers list carries the settings, names, tally, levels, link and Protects of every router. Caller
+// holds mu.
 func (a *App) hello(p helloPage) []byte {
 	r := a.r()
-	n := a.namesMsg()
-	// No user directory in a hello (reaches locked pages): names ride the lock state, the
-	// editor asks usersList.
+	// A hello reaches pages under a lock: no users in it (AGENTS.md).
 	cfg := r.cfg
+	users := make([]helloUser, 0, len(cfg.Users))
+	for _, u := range cfg.Users {
+		users = append(users, helloUser{u.Name, u.Len})
+	}
 	cfg.Users = nil
 	m := helloMsg{
-		T: "hello", Srcs: n.Srcs, Dsts: n.Dsts, At: n.At,
-		Tally: routeTriples(a.router.tally), Protect: routeTriples(a.router.protect),
-		Status: a.status, Recent: p.recent, More: p.more,
-		Levels: r.levels, LevelDefaults: config.DefaultLevelColors, Cfg: cfg,
-		PinSet: r.cfg.SettingsPin != "", ConfigPath: a.cfgPath, Version: BuildLabel(),
-		BrandColors: config.BrandColors,
+		T:      "hello",
+		Recent: p.recent, More: p.more,
+		LevelDefaults: config.DefaultLevelColors, Cfg: cfg, Versions: fieldVersions(r.cfg), Users: users,
+		ConfigPath: a.cfgPath, Version: BuildLabel(), BrandColors: config.BrandColors,
+		InstallUID: r.cfg.InstallUID, NoAdministrator: noAdministrator(r.cfg),
+		NotSaved: a.cfgPath == "", Setup: a.setupHelloFor(r.cfg), Routers: a.helloRouters(r),
 	}
 	b, err := json.Marshal(m)
 	if err != nil {
 		log.Printf("marshal hello: %v", err)
 	}
 	return b
+}
+
+// helloRouters gives each router of the hello, in the order of the settings. Caller holds mu.
+func (a *App) helloRouters(r *runtime) []helloRouter {
+	var out []helloRouter
+	x := a.newViaTrace(r)
+	for _, u := range a.unitsInOrder(r) {
+		lv := r.levelsOf(u.uid())
+		rc := lv.rc
+		n := u.namesMsg()
+		out = append(out, helloRouter{
+			UID: u.uid(), Prefix: rc.Prefix, Title: rc.Title, Address: rc.Address, Matrix: rc.Matrix,
+			NumberOffset: rc.NumberOffset, Levels: lv.levels, LevelWireOffset: rc.LevelWireOffset,
+			LevelNumbering: rc.LevelNumbering, DefaultLevels: rc.DefaultLevels,
+			NameRereadSeconds: rc.NameRefreshSeconds, NameLength: rc.NameLength, NameRequests: rc.NameRequests,
+			TallyResyncSeconds: rc.TallyResyncSeconds, FireMode: rc.FireMode, SalvoGroup: rc.SalvoGroup,
+			Srcs: n.Srcs, Dsts: n.Dsts, At: n.At, SavedAt: u.router.savedAt, Tally: routeTriples(u.router.tally),
+			Status: u.statusOut(),
+			Via:    a.pageViaRows(u, x), ProtectDevice: rc.ProtectDevice,
+		})
+		if u.status.Router != string(swp08.StateUp) {
+			out[len(out)-1].ProtectAt = u.protAt
+		}
+		out[len(out)-1].Protected = protectRows(u.router.protect)
+		out[len(out)-1].ProtectBy = a.protectByListOf(r, rc.UID)
+	}
+	return out
 }
 
 // Caller holds mu.
@@ -679,7 +850,7 @@ func (a *App) broadcast(v any) {
 	a.streamFan(v)
 }
 
-// deliver drops b if the browser cannot keep up. Caller holds mu.
+// Drops b if the browser cannot keep up. Caller holds mu.
 func (a *App) deliver(c *client, b []byte) {
 	if c.api != nil && c.api.sink != nil {
 		c.api.sink(b)
@@ -698,19 +869,31 @@ func (a *App) deliver(c *client, b []byte) {
 }
 
 func (a *App) reply(c *client, v any) {
+	if rr, ok := v.(*routeResult); ok && a.stepTaps.take(c, rr) {
+		return
+	}
 	b, _ := json.Marshal(v)
 	a.mu.Lock()
 	a.deliver(c, b)
 	a.mu.Unlock()
 }
 
+// record writes e. A take's entry names its router in Router; any other entry gets the first router. An entry of a
+// router that a save removed keeps its UID, so a Redo of it cannot go to the first router.
 func (a *App) record(e *Entry) {
+	r := a.r()
+	rc := r.routerOf(e.Router)
+	e.Router, e.RouterTitle = rc.UID, rc.Title
 	if err := a.hist.Append(e); err != nil {
 		log.Printf("history: %v", err)
 	}
-	log.Print(e.logLine(a.r().cfg.NumberOffset))
+	name := r.cfg.RouterName(rc)
+	if _, ok := r.cfg.RouterByUID(rc.UID); !ok && rc.UID != "" {
+		name = "removed router"
+	}
+	log.Printf("%s: %s", name, e.logLine(rc.NumberOffset))
 	a.mu.Lock()
-	a.broadcast(recentMsg{T: "recent", E: e})
+	a.broadcast(recentMsg{T: "entry", E: e})
 	a.mu.Unlock()
 }
 
@@ -723,18 +906,58 @@ func (a *App) ClearHistory(who string) {
 	}
 	log.Printf("history: cleared by %s", who)
 	a.mu.Lock()
-	a.ext.lateRoute, a.ext.lateHits = map[ownKey][]lateRoute{}, nil // their entries are gone
+	for _, u := range a.units() {
+		u.ext.lateRoute, u.ext.lateHits = map[ownKey][]lateRoute{}, nil // their entries are gone
+	}
 	a.broadcast(simpleMsg{T: "historyCleared"})
 	a.mu.Unlock()
 }
 
 const historyMax = 500
 
+// A search on the page asks up to 40 pages of 500 at once (web/history.js SEARCH_PAGES), so the burst covers one.
+const (
+	historyBurst = 20000
+	historyRate  = 5000 // entries a second
+)
+
+// histPace: owned by the one history call that holds busy.
+type histPace struct {
+	busy   atomic.Bool
+	tokens float64
+	at     time.Time
+}
+
+// historyPaced: the wait before a page of n entries. It charges n now, so a wait also slows the next page.
+func (a *App) historyPaced(p *histPace, n int, now time.Time) time.Duration {
+	if p.at.IsZero() {
+		p.tokens = float64(a.histBurst)
+	} else {
+		p.tokens = min(float64(a.histBurst), p.tokens+now.Sub(p.at).Seconds()*float64(a.histRate))
+	}
+	p.at = now
+	p.tokens -= float64(n)
+	if p.tokens >= 0 {
+		return 0
+	}
+	return time.Duration(-p.tokens / float64(a.histRate) * float64(time.Second))
+}
+
+// history is open on a locked page. So one connection gets one page at a time, and a page asked during another is
+// dropped: the page itself never asks two (histLoading).
 func (a *App) history(c *client, before, n int) {
+	if !c.hist.busy.CompareAndSwap(false, true) {
+		return
+	}
+	defer c.hist.busy.Store(false)
 	if n <= 0 {
 		n = historyPage
 	}
-	entries, err := a.hist.Page(before, min(n, historyMax))
+	n = min(n, historyMax)
+	if d := a.historyPaced(&c.hist, n, time.Now()); d > 0 {
+		time.Sleep(d)
+	}
+	entries, err := a.hist.Page(before, n)
 	if err != nil {
 		log.Printf("history: %v", err)
 	}

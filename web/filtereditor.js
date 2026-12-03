@@ -1,9 +1,7 @@
-// One filter's rule editor (Sources or Destinations) in the Filters dialog: rows or code, with a
-// preview. read() gives the filter being edited, write(next) stores it, mode() is 'visual' or
-// 'code'. filters.js decides where those point (the browser's own filter or a profile draft).
+// read() gives the filter in the editor, write(next) stores it. filters.js decides where they point (the browser's own filter or a profile draft).
 
-import { $, el, S, off } from './core.js';
-import { parseFilter, filterText, compileFilter } from './filter.js';
+import { $, el, S, off, routerData } from './core.js';
+import { parseFilter, filterText, compileFilter, filterProblem } from './filter.js';
 
 const KINDS = [
   ['name', 'Name contains'],
@@ -33,13 +31,15 @@ export function editor(key, { read, write, mode }) {
   const box = $(`flt-${key}`);
   const ed = { text: '', rows: [], error: null };
   let timer = 0;
+  // An unchanged write would still clear a stack of sets (filterstore.js setFilter).
+  const store = () => !ed.error && ed.text !== read()[key] && write({ ...read(), [key]: ed.text });
 
   function changed(now = false) {
-    const p = parseFilter(ed.text);
-    ed.error = p.error ? `${p.error}${p.at != null ? ` at “${ed.text.slice(p.at, p.at + 12)}”` : ''}` : null;
+    // With a second router, a filter with no router cannot keep number terms (routerTermsProblem).
+    ed.error = filterProblem(ed.text, read().router, S.routers.length);
     clearTimeout(timer);
     const go = () => {
-      if (!ed.error) write({ ...read(), [key]: ed.text });
+      store();
       preview();
     };
     if (now) go();
@@ -54,7 +54,7 @@ export function editor(key, { read, write, mode }) {
     input?.classList.toggle('pb-input--invalid', !!ed.error);
     err.hidden = !ed.error;
     err.textContent = ed.error ? `${ed.error}` : '';
-    const list = key === 'src' ? S.srcs : S.dsts;
+    const list = key === 'src' ? routerData('').srcs : routerData('').dsts;
     const p = parseFilter(ed.text);
     if (p.error) return;
     if (!p.rules.length) {
@@ -239,7 +239,7 @@ export function editor(key, { read, write, mode }) {
     preview,
     flush() {
       clearTimeout(timer);
-      if (!ed.error) write({ ...read(), [key]: ed.text });
+      store();
       preview();
     },
   };

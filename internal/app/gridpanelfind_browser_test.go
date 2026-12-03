@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"math"
 	"testing"
 )
 
@@ -16,10 +17,6 @@ func gridFound(kind string) string {
 	return fmt.Sprintf(`[...document.querySelectorAll('.sode-gridpanel__%s[data-found]:not([hidden])')].map((n) => n.dataset.%s).sort((a, b) => a - b).join(',')`, attr, attr)
 }
 
-// s and d go to the bars' search boxes in the corner. Find marks matches in place and moves the cursor to the first;
-// Enter and Shift+Enter step. Ctrl+/ switches to Filter, which shows only matches. Tab goes to the other box, which
-// has the same mode. n and N on the grid step the box last typed in. Esc clears the box, keeps the mode and gives the
-// keys back to the grid with the cursor on the last match.
 func TestChromeGridPanelFind(t *testing.T) {
 	b := startBrowser(t)
 	sim := startSim(t)
@@ -53,17 +50,33 @@ func TestChromeGridPanelFind(t *testing.T) {
 		return Math.abs((r.left + r.right) / 2 - (bar.right + sc.right) / 2) <= r.width / 2;
 	})()`)
 	b.waitFor("the pulse ends", `!document.querySelector('.sode-gridpanel__src[data-hit]')`)
-	realKeyMods(b, "n", "KeyN", 78, modCtrl)
-	gridCursorOn(b, "Ctrl+N in the box steps to the next match", -1, 100)
-	realKeyMods(b, "p", "KeyP", 80, modCtrl)
-	gridCursorOn(b, "Ctrl+P steps back", -1, 99)
-	b.waitFor("Ctrl+N and Ctrl+P type nothing", gridFindBox("srcs")+`.value === 'src 1'`)
+	realKeyMods(b, "j", "KeyJ", 74, modCtrl)
+	gridCursorOn(b, "Ctrl+J in the box steps to the next match", -1, 100)
+	realKeyMods(b, "k", "KeyK", 75, modCtrl)
+	gridCursorOn(b, "Ctrl+K steps back", -1, 99)
+	b.waitFor("Ctrl+J and Ctrl+K type nothing", gridFindBox("srcs")+`.value === 'src 1'`)
 	b.eval(`document.querySelector('.sode-gridpanel__find[data-kind="srcs"] .sode-gridpanel__find-step[data-dir="1"]').click(); true`)
 	gridCursorOn(b, "the next match button steps", -1, 100)
 	b.eval(`document.querySelector('.sode-gridpanel__find[data-kind="srcs"] .sode-gridpanel__find-step[data-dir="-1"]').click(); true`)
 	gridCursorOn(b, "the previous match button steps back", -1, 99)
 	b.waitFor("a step button gives the keys back to the box", `document.activeElement === `+gridFindBox("srcs"))
 	b.waitFor("the Destination bar box shows no step buttons", `[...document.querySelectorAll('.sode-gridpanel__find[data-kind="dsts"] .sode-gridpanel__find-step')].every((n) => n.hidden)`)
+	// The step buttons sit inside the box beside the count, so the box with text keeps the width of the empty one.
+	in := b.boxes(".sode-gridpanel__find-input")
+	if len(in) != 2 || math.Abs(in[0].Left-in[1].Left) > layoutTol || math.Abs(in[0].Right-in[1].Right) > layoutTol {
+		t.Errorf("the search boxes with and without text are not one width: %+v", in)
+	}
+	parts := b.boxes(`.sode-gridpanel__find[data-kind="srcs"] .sode-gridpanel__find-count`, `.sode-gridpanel__find[data-kind="srcs"] .sode-gridpanel__find-step`,
+		`.sode-gridpanel__find[data-kind="srcs"] .sode-gridpanel__find-key`)
+	for i, p := range parts {
+		if p.Left < in[0].Left-layoutTol || p.Right > in[0].Right+layoutTol {
+			t.Errorf("%s is outside the box", p.Name)
+		}
+		if i > 0 && p.Left < parts[i-1].Right-layoutTol {
+			t.Errorf("%s overlaps %s: %+v", p.Name, parts[i-1].Name, parts)
+		}
+	}
+	b.noClip("the count is whole", ".sode-gridpanel__find-count")
 	b.shot("find-best")
 	realKey(b, "Escape", "Escape", 27)
 	realKey(b, "s", "KeyS", 83)
@@ -100,7 +113,7 @@ func TestChromeGridPanelFind(t *testing.T) {
 		x.font = cs.font;
 		return x.measureText(i.placeholder).width <= i.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
 	})()`)
-	b.waitFor("one Filter switch, on", `[...document.querySelectorAll('.sode-gridpanel__find-mode input[role="switch"]:checked')].map((n) => n.labels[0].querySelector('.sode-gridpanel__find-word').textContent).join() === 'Filter'`)
+	b.waitFor("one Filter switch, on", `[...document.querySelectorAll('.sode-gridpanel__find-mode input[role="switch"]:checked')].map((n) => n.parentNode.dataset.mode).join() === 'filter'`)
 	b.waitFor("the box stays focused and keeps its text", `document.activeElement === `+gridFindBox("srcs")+` && document.activeElement.value === 'cam 1'`)
 	gridCursorOn(b, "the cursor stays on its source", -1, 0)
 	b.shot("filter")

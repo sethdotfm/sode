@@ -1,6 +1,6 @@
 // The sidebar's Panel tab: identity and size, appearance, behavior, device and feedback. Every control writes
 // one key of the panel's settings through setSetting (sidebarrules.js), so the stored file only holds choices.
-import { el, $, S } from './core.js';
+import { el, $, routerData } from './core.js';
 import { field, check, opt, segmented } from './formbits.js';
 import { THEMES } from './panellook.js';
 import { featureSupport, fullscreenNote, LANDSCAPE_HINT } from './panelfeel.js';
@@ -8,14 +8,13 @@ import { setSetting, fontPercent, FONT_MAX, FONT_MIN } from './sidebarrules.js';
 import { createSlugField } from './editorslug.js';
 import { linkRow } from './panellinkrow.js';
 import { createLevelBoxes } from './editorlevels.js';
+import { levelsOn, putLevels } from './routerlevels.js';
 import { createSizeFields } from './editorsize.js';
 import { createFixedField } from './editorfixed.js';
+import { createTieField } from './editorties.js';
 import { fixedDestsOf } from './panelrules.js';
 import { isGridPanel } from './gridpaneledges.js';
 import { followRouter, stopFollowing } from './editorgridrules.js';
-
-const GRID_MODE_HINT =
-  'Instant sends a press on one crosspoint at once and asks before more routes. Stage + Take: Take sends with no confirm box. Stage + Take + Confirm: Take opens the confirm box.';
 
 const section = (title, ...kids) => el('section', 'sode-side__sec', el('h3', 'sode-side__h', title), ...kids);
 const select = (id, options) => {
@@ -61,8 +60,8 @@ export function createPanelTab(ed) {
         v === 'grid' ? { type: v, sources: { members: [] }, destinations: { members: [] } } : { type: v, sources: undefined, destinations: undefined },
       ),
   );
-  const typeNote = el('span', 'sode__hint');
-  const typeField = el('div', 'sode__field', el('span', 'sode__field-label', 'Panel type'), type.node, typeNote);
+  const typeLabel = el('span', 'sode__field-label', 'Panel type');
+  const typeField = el('div', 'sode__field', typeLabel, type.node);
   const identity = section('Identity', field('ed-side-name', 'Name', name), typeField, slug.node, sizes.node, linkBox);
   identity.firstChild.replaceWith(el('div', 'sode-side__head', el('h3', 'sode-side__h', 'Identity'), ident));
 
@@ -73,7 +72,6 @@ export function createPanelTab(ed) {
   size.max = String(FONT_MAX);
   size.inputMode = 'numeric';
   size.placeholder = '100';
-  size.title = `${FONT_MIN} to ${FONT_MAX}. Each cell can scale from this.`;
   const sizeNote = el('span', 'sode__hint');
   sizeNote.setAttribute('role', 'status');
   size.addEventListener('input', () => {
@@ -90,7 +88,7 @@ export function createPanelTab(ed) {
     el('span', 'sode__hint', '%'),
   );
   const titleBar = toggle('titleBar', 'Show the title bar');
-  const sizeRow = el('div', 'sode-side__sizerow', titleBar, sizeField, sizeNote);
+  const sizeRow = el('div', 'sode-side__sizerow', sizeField, sizeNote);
   const theme = select('ed-set-theme', [
     ['auto', 'Follow the browser'],
     ['light', 'Light'],
@@ -99,6 +97,7 @@ export function createPanelTab(ed) {
   theme.select.addEventListener('change', () => set('theme', theme.select.value));
   const appearance = section(
     'Appearance',
+    titleBar,
     sizeRow,
     el('div', 'sode__field', Object.assign(el('label', null, 'Theme'), { htmlFor: 'ed-set-theme' }), theme.node),
   );
@@ -107,7 +106,7 @@ export function createPanelTab(ed) {
   // has no confirm box, so it shows only take and instant.
   const modeOptions = {
     buttons: [
-      ['take', 'Stage, then Take'],
+      ['take', 'Stage + Take'],
       ['instant', 'Instant'],
     ],
     grid: [
@@ -116,8 +115,6 @@ export function createPanelTab(ed) {
       ['take', 'Stage + Take + Confirm'],
     ],
   };
-  const modeHint = el('span', 'sode__hint');
-  modeHint.id = 'ed-mode-note';
   let modeType = '';
   let mode = null;
   const modeField = el('div', 'sode__field', el('span', 'sode__field-label', 'Mode'));
@@ -126,9 +123,8 @@ export function createPanelTab(ed) {
     modeType = kind;
     const next = segmented('ed-set-mode', 'Mode', modeOptions[kind], (v) => set('mode', v));
     if (mode) mode.node.replaceWith(next.node);
-    else modeField.append(next.node, modeHint);
+    else modeField.append(next.node);
     mode = next;
-    modeHint.textContent = kind === 'grid' ? GRID_MODE_HINT : '';
   };
   drawMode('buttons');
   const guard = segmented(
@@ -141,22 +137,24 @@ export function createPanelTab(ed) {
     ],
     (v) => set('guard', v),
   );
-  const levelBoxes = createLevelBoxes({ ed, onPatch: (v) => set('levels', v || []) });
+  // The boxes edit the first router's subset; the subsets of other routers stay.
+  const levelBoxes = createLevelBoxes({ ed, onPatch: (v) => set('levels', putLevels(ed.fields().settings?.levels, routerData('').uid, v?.length ? v : null)) });
   const levelField = el('div', 'sode__field', el('span', 'sode__field-label', 'Default levels'), levelBoxes.node);
   const fixed = createFixedField(ed);
-  const multi = toggle('multi', 'Stage several Destinations at the same time', 'Off lets one Destination be staged at a time.');
+  const multi = toggle('multi', 'Stage more than one destination');
   const multiNote = el('span', 'sode__hint');
   multiNote.id = 'ed-multi-note';
   multi.append(multiNote);
   const guardField = el('div', 'sode__field', el('span', 'sode__field-label', 'Take button behavior'), guard.node);
   const resultText = toggle('resultText', 'Show the result as text on a Destination');
-  const wrapPages = toggle('wrapPages', 'Wrap between Pages', 'Next Page on the last Page goes to the first, and Previous Page on the first goes to the last.');
+  const wrapPages = toggle('wrapPages', 'Wrap between Pages');
   // Settings that only a Buttons panel uses; a Grid panel keeps them stored but does not show them.
   const buttonsOnly = [sizes.node, guardField, fixed.node, multi, resultText, wrapPages];
-  const behavior = section('Behavior', modeField, guardField, fixed.node, multi, levelField, resultText, toggle('kiosk', 'Kiosk mode'), wrapPages);
+  const ties = createTieField(ed);
+  let tiesFor = null; // the panel id the tie line list was read for
+  const behavior = section('Behavior', modeField, guardField, fixed.node, multi, levelField, ties.node, resultText, toggle('kiosk', 'Kiosk mode'), wrapPages);
 
-  // A Grid panel's edges: each one is the router's list, or holds its own. One section for the router, so a
-  // choice per router has a place if Sode gets more than one.
+  // A Grid panel's edges: each one is the router's list, or holds its own.
   const followSwitches = ['sources', 'destinations'].map((key) => {
     const what = key === 'sources' ? 'source' : 'destination';
     const input = el('input', 'pb-switch__input');
@@ -169,25 +167,24 @@ export function createPanelTab(ed) {
       if (next !== edge) ed.setFields({ [key]: next });
     });
     const label = el('label', 'pb-check', input, el('span', 'pb-check__label', `${what[0].toUpperCase()}${what.slice(1)}s follow the router`));
-    const hint = `On: every ${what} the router has, in router order, and the ones it adds later. Pin and artwork still apply. Off: the list keeps what it shows now.`;
-    return { key, input, node: el('div', 'sode__field', label, el('span', 'sode__hint', hint)) };
+    return { key, input, node: el('div', 'sode__field', label) };
   });
   const router = section('Router', ...followSwitches.map((f) => f.node));
 
   const feel = featureSupport(navigator);
-  const fullscreenField = toggle('fullscreen', 'Automatically enter fullscreen');
+  const fullscreenField = toggle('fullscreen', 'Go to full screen at the first press');
   const fullscreenHint = el('span', 'sode__hint');
   fullscreenHint.id = 'ed-fullscreen-note';
   fullscreenField.append(fullscreenHint);
+  const wake = toggle('wake', 'Keep the screen awake');
+  if (!feel.wake) wake.firstChild.dataset.pbTip = 'This browser cannot keep the screen awake';
   const device = section(
     'Device and feedback',
-    toggle('wake', 'Keep the screen awake', ''),
+    wake,
     fullscreenField,
-    toggle('landscape', 'Enforce landscape orientation', LANDSCAPE_HINT),
-    toggle('askInstanceName', 'Ask users to set an instance name', 'Off, the panel never asks and shows no name in its header.'),
+    toggle('landscape', 'Keep the page in landscape', LANDSCAPE_HINT),
+    toggle('askInstanceName', 'Ask users to set an instance name'),
   );
-  const deviceNote = el('p', 'sode__hint');
-  device.append(deviceNote);
 
   node.append(identity, router, appearance, behavior, device);
 
@@ -204,14 +201,15 @@ export function createPanelTab(ed) {
       const grid = isGridPanel(ed.fields());
       type.set(grid ? 'grid' : 'buttons');
       type.disable(ro || !!p);
-      typeNote.textContent = p ? 'The type stays as the panel was made.' : 'You cannot change the type after the first save.';
+      if (p) typeLabel.dataset.pbTip = 'Fixed after the first save';
+      else delete typeLabel.dataset.pbTip;
       for (const n of buttonsOnly) n.hidden = grid;
       router.hidden = !grid;
       for (const f of followSwitches) {
         f.input.checked = grid && !Array.isArray(ed.fields()[f.key]?.members);
         f.input.disabled = ro;
       }
-      ident.replaceChildren(...(p ? [`Id ${p.id}`, el('br'), `Owned by user "${p.owner}"`] : ['Not saved yet.']));
+      ident.replaceChildren(...(p ? [`ID ${p.id}`, el('br'), `Owner: ${p.owner}`] : ['Not saved yet.']));
       const want = p ? `${p.id}|${p.acts}|${p.slug || ''}` : '';
       if (want !== linkOf) {
         linkOf = want;
@@ -228,8 +226,12 @@ export function createPanelTab(ed) {
       toggles.find((x) => x.key === 'multi').input.disabled = ro || fixedOn;
       multiNote.textContent = fixedOn ? 'No effect while Fixed destination is on: every press stages all of them together.' : '';
       fixed.update();
+      if ((p?.id || '') !== tiesFor) {
+        tiesFor = p?.id || '';
+        ties.read();
+      }
+      ties.update();
       fullscreenHint.textContent = fullscreenNote(s);
-      deviceNote.textContent = feel.wake ? '' : "This browser cannot keep the screen awake. It is the panel's own browser that counts.";
       if (document.activeElement !== size) size.value = String(s.fontSize || 100); // shown, so the arrows step from the default
       size.disabled = ro;
       drawMode(grid ? 'grid' : 'buttons');
@@ -237,8 +239,8 @@ export function createPanelTab(ed) {
       mode.disable(ro);
       guard.set(s.guard === 'hold' || s.guard === 'double' ? s.guard : 'none');
       guard.disable(ro);
-      levelField.hidden = !S.levels.length;
-      levelBoxes.draw(s.levels);
+      levelField.hidden = !routerData('').levels.length;
+      levelBoxes.draw(levelsOn(s.levels, routerData('').uid));
       sizes.update();
       theme.select.value = THEMES.includes(s.theme) ? s.theme : 'auto';
       theme.select.disabled = ro;

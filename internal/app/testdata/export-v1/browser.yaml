@@ -1,0 +1,6 @@
+theme: light
+presets:
+  - {name: Here, items: [{src: {n: 1}, dsts: [{n: 0}]}]}
+bookmarks:
+  - {url: "https://example.com/rota", label: Rota, newTab: true}
+palettePins: [page:log, preset:local:p-1]

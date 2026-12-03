@@ -1,1 +1,0 @@
-- Settings keep keys this release does not know, so rolling back no longer stops startup on a new key.
