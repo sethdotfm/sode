@@ -122,7 +122,7 @@ func (a *App) Handler(static fs.FS) http.Handler {
 	mux.HandleFunc("POST /api/own/import/apply", a.serveOwnImportApply)
 	mux.HandleFunc("POST /api/setup/restore", a.serveSetupRestore)
 	a.mountAPI(mux)
-	return a.httpsGate(secureHeaders(mux))
+	return a.hostGate(a.httpsGate(secureHeaders(mux)))
 }
 
 // notFoundPage answers a page path that does not exist with web/notfound.html, which links back to Sode. Its base

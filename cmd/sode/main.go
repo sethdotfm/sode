@@ -126,6 +126,7 @@ func main() {
 	makeAdmin := flag.String("make-administrator", "", "make the named user an Administrator in SODE_CONFIG and exit. It reads the new PIN from stdin. Restart sode afterwards")
 	resetHTTPS := flag.Bool("reset-https", false, "turn Require HTTPS off in SODE_CONFIG and exit (restart sode afterwards)")
 	setupCode := flag.String("setup-code", os.Getenv("SODE_SETUP_CODE"), "a browser runs the setup wizard only after it enters this code (default SODE_SETUP_CODE; empty: the first browser runs it)")
+	allowedHosts := flag.String("allowed-hosts", os.Getenv("SODE_ALLOWED_HOSTS"), "answer only these host names, comma-separated, against DNS rebinding (default SODE_ALLOWED_HOSTS; empty: any host)")
 	flag.Parse()
 	listen := env("SODE_LISTEN", ":8080")
 
@@ -185,6 +186,11 @@ func main() {
 	a.SetUptime(up)
 	a.SetSettingsSaves(saves)
 	a.SetSetupCode(*setupCode)
+	hosts, err := config.ParseAllowedHosts(*allowedHosts)
+	if err != nil {
+		log.Fatalf("config: %v", err)
+	}
+	a.SetAllowedHosts(hosts)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

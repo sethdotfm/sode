@@ -200,6 +200,8 @@ type App struct {
 
 	histBurst, histRate int // History entries a connection pages at once, and a second after (historyPaced); tests lower them
 
+	allowedHosts []string // SetAllowedHosts; set before Handler serves, read only after
+
 	apiS apiState // apiauth.go
 
 	streams map[*apiStream]struct{} // apistream.go, guarded by mu

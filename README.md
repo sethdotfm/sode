@@ -35,6 +35,7 @@ services:
     volumes: ["sode-data:/data"]
     environment:
       SODE_ROUTER: 10.0.0.50:8910   # your router's SW-P-08 host:port
+      # SODE_ALLOWED_HOSTS: sode.example.com # optional: answer only these host names
       # SODE_SETUP_CODE: pick-a-code # optional: the setup wizard asks for it
 
 volumes:
