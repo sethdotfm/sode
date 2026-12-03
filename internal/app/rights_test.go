@@ -279,3 +279,29 @@ func TestRightsRefusalHidesNumbersFromHiddenCaller(t *testing.T) {
 		t.Errorf("read-only caller: %q", msg)
 	}
 }
+
+// A take item with an undo tag that does not restore its entry is a plain take. Its entry is no Undo, so the named
+// entry stays not undone.
+func TestUndoTagRecordedOnlyWhenItRestores(t *testing.T) {
+	a, f, c := rightsApp(t, config.Rights{})
+	f.seed(5, 3, a.r().byUI[1].Wire)
+	rs := takeResults(t, a, c, []routeReq{{ID: 1, Src: 1, Dst: 5, Levels: []int{1}}})
+	if len(rs) != 1 || rs[0].Entry == nil {
+		t.Fatalf("take %+v", rs)
+	}
+	id := *rs[0].Entry
+	takeResults(t, a, c, []routeReq{{ID: 2, Src: 2, Dst: 6, Levels: []int{1}, Undo: &id}})
+	es, _ := a.hist.Page(-1, 1)
+	if es[0].Dst != 6 || es[0].Undo != nil {
+		t.Errorf("unrelated take recorded as an Undo: %+v", es[0])
+	}
+	e, _ := a.hist.Get(id)
+	if len(e.Prev) != 1 || e.Prev[0][1] != 3 {
+		t.Fatalf("prev %v", e.Prev)
+	}
+	takeResults(t, a, c, []routeReq{{ID: 3, Src: 3, Dst: 5, Levels: []int{1}, Undo: &id}})
+	es, _ = a.hist.Page(-1, 1)
+	if es[0].Undo == nil || *es[0].Undo != id {
+		t.Errorf("real Undo not recorded: %+v", es[0])
+	}
+}

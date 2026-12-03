@@ -207,12 +207,18 @@ func (a *App) planPhase(r *runtime, u *routerUnit, c *client, req routeReq) (*wa
 	if c.apiCaller() {
 		w.why.Note = a.panelNote(c.api.Actor)
 	}
-	if req.Undo != nil {
+	// The undo tag comes from the caller. Only a route that restores its entry is an Undo, so a tag on another
+	// route cannot mark that entry undone.
+	undo := req.Undo
+	if undo != nil && !a.undoMatches(req) {
+		undo = nil
+	}
+	if undo != nil {
 		w.why.Reason = swp08.ReasonUndo
 	} else if req.Retry != nil {
 		w.why.Reason = swp08.ReasonRetry
 	}
-	e := &Entry{Time: time.Now(), Client: c.who(), Src: req.Src, Dst: req.Dst, Levels: uis(w.levels), Undo: req.Undo, Retry: req.Retry, Group: req.Group, GroupN: req.GroupN, Preset: req.Preset, PresetID: req.PresetID, Prev: [][2]int{}}
+	e := &Entry{Time: time.Now(), Client: c.who(), Src: req.Src, Dst: req.Dst, Levels: uis(w.levels), Undo: undo, Retry: req.Retry, Group: req.Group, GroupN: req.GroupN, Preset: req.Preset, PresetID: req.PresetID, Prev: [][2]int{}}
 	e.Router = u.uid()
 	if m := req.Tie; m != nil {
 		e.Tie, e.Origin, e.Hops, e.ViaPrev = m.tie, m.origin, m.hops, m.viaPrev
