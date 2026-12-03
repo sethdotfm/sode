@@ -83,7 +83,7 @@ func MoveV1Files(cfgPath string, logs ...string) (string, error) {
 	return dst, nil
 }
 
-// v1Moving marks a v1 folder whose move is not done, so the next start goes on into it.
+// v1Moving marks a v1 directory whose move is not done, so the next start goes on into it.
 const v1Moving = ".moving"
 
 // renameFile is a seam: tests cannot put a log on another volume.
@@ -122,7 +122,7 @@ func copyTree(from, to string) error {
 		return nil
 	}
 	if !fi.Mode().IsRegular() {
-		return fmt.Errorf("%s is not a file or folder", from)
+		return fmt.Errorf("%s is not a file or directory", from)
 	}
 	in, err := os.Open(from)
 	if err != nil {

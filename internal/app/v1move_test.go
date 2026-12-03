@@ -213,8 +213,8 @@ func TestV1MoveCopiesLogsFromAnotherVolume(t *testing.T) {
 	}
 }
 
-// A move cut short goes on into the same folder on the next start.
-func TestV1MoveResumesIntoTheSameFolder(t *testing.T) {
+// A move cut short goes on into the same directory on the next start.
+func TestV1MoveResumesIntoTheSameDirectory(t *testing.T) {
 	dir, other := t.TempDir(), t.TempDir()
 	writeTree(t, dir, []string{"config.yaml", "tokens.json", "icons.yaml"}, v1Body)
 	writeTree(t, other, []string{"hist.jsonl"}, v1Body)
