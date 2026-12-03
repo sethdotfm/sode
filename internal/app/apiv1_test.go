@@ -188,6 +188,13 @@ func TestAPIHistoryPages(t *testing.T) {
 		t.Fatalf("next %v", next)
 	}
 	wantErr(t, apiDo(a, "GET", "/api/v1/history?n=zero", key, nil), 400, "bad_request")
+	// Past int32 either way, before still gives the newest page.
+	for _, b := range []string{"-9999999999999", "9999999999999"} {
+		far := apiBody(t, apiDo(a, "GET", "/api/v1/history?n=2&before="+b, key, nil))
+		if e := far["entries"].([]any); len(e) != 2 || e[0].(map[string]any)["id"] != float64(4) {
+			t.Fatalf("before=%s: %v", b, far)
+		}
+	}
 }
 
 func TestAPIScopes(t *testing.T) {

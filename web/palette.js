@@ -326,18 +326,24 @@ function mark() {
 
 function showWhy(row) {
   picked = row;
+  const button = (cls, text, go) => {
+    const b = el('button', { type: 'button', class: `pb-btn ${cls} pb-btn--sm` }, text);
+    b.addEventListener('click', go);
+    return b;
+  };
   const offers = row.access.offer.map((o) =>
     o === 'stepIn'
-      ? el('button', { type: 'button', class: 'pb-btn pb-btn--outline pb-btn--sm', onclick: () => runRow(row, { offer: 'stepIn' }) }, 'Step in…')
-      : el(
-          'button',
-          { type: 'button', class: 'pb-btn pb-btn--outline pb-btn--sm', onclick: () => runRow(row, { offer: 'approval' }) },
-          'Open and ask for Approval on Save',
-        ),
+      ? button('pb-btn--outline', 'Step in…', () => runRow(row, { offer: 'stepIn' }))
+      : button('pb-btn--outline', 'Open and ask for Approval on Save', () => runRow(row, { offer: 'approval' })),
   );
   why.replaceChildren(
     el('p', null, el('strong', null, row.label), `: ${row.access.why}`),
-    el('div', 'sode-palette__offers', ...offers, el('button', { type: 'button', class: 'pb-btn pb-btn--ghost pb-btn--sm', onclick: () => hideWhy() }, 'Back')),
+    el(
+      'div',
+      'sode-palette__offers',
+      ...offers,
+      button('pb-btn--ghost', 'Back', () => hideWhy()),
+    ),
   );
   why.hidden = false;
   (why.querySelector('button') || input).focus();

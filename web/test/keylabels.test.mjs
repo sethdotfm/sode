@@ -9,6 +9,19 @@ const read = (f) => readFileSync(new URL(f, web), 'utf8');
 const LABEL = /(?:Ctrl|Alt|Cmd|Shift)\+|[⌘⌃⌥]/;
 const PAGES = readdirSync(web).filter((f) => f.endsWith('.html'));
 
+// withoutComments cuts each <!-- ... --> by index, not by a regex, so a cut never joins a new comment start.
+function withoutComments(s) {
+  let out = '';
+  for (let i = 0; ; ) {
+    const a = s.indexOf('<!--', i);
+    if (a < 0) return out + s.slice(i);
+    out += s.slice(i, a);
+    const b = s.indexOf('-->', a + 4);
+    if (b < 0) return out;
+    i = b + 3;
+  }
+}
+
 test('each key list entry with data-key shows keyLabel of it, and no data-mac is left', () => {
   let seen = 0;
   for (const page of PAGES) {
@@ -24,9 +37,7 @@ test('each key list entry with data-key shows keyLabel of it, and no data-mac is
 
 test('no page writes a key label by hand', () => {
   for (const page of PAGES) {
-    const html = read(page)
-      .replace(/<!--[\s\S]*?-->/g, '')
-      .replace(/<kbd data-key="[^"]*">[^<]*<\/kbd>/g, '');
+    const html = withoutComments(read(page)).replace(/<kbd data-key="[^"]*">[^<]*<\/kbd>/g, '');
     const hit = LABEL.exec(html);
     assert.equal(hit && html.slice(Math.max(0, hit.index - 40), hit.index + 30), null, page);
   }

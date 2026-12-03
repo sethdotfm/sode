@@ -74,8 +74,7 @@ func TestChromeAssignSwitchesARunningPanelPage(t *testing.T) {
 	b.waitFor("the open page in the list", `!!`+row+` && !`+row+`.disabled && `+row+`.closest('.sode-ov__cp').textContent.includes('Studio A') && `+row+`.closest('.sode-ov__cp').textContent.includes("Signed in as the panel's API client. Up ")`)
 	b.eval(row + `.click()`)
 	// An Assign makes a key for the page, so a session key needs a PIN recheck first.
-	b.waitFor("PIN recheck asked", `!!document.getElementById('recheck-pin')?.offsetParent`)
-	b.eval(`document.getElementById('recheck-pin').value = '1234'; document.getElementById('recheck-go').click(); true`)
+	answerRecheck(b, "1234")
 	b.waitFor("the Assign was sent", `document.querySelector('.sode-ov__share [role="status"]').textContent.includes('Sent Lobby to Studio B')`)
 
 	until("the page runs the target", held(to))
