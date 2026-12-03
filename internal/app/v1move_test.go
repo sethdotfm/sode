@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
@@ -174,5 +175,82 @@ func TestV1MoveTakesImageLogsWithoutPaths(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(moved, n)); err != nil {
 			t.Errorf("%s: %v", n, err)
 		}
+	}
+}
+
+// renameAcross makes os.Rename fail with EXDEV for every path under dir, as for a log on another volume.
+func renameAcross(t *testing.T, dir string) {
+	t.Helper()
+	was := renameFile
+	renameFile = func(from, to string) error {
+		if strings.HasPrefix(from, dir+string(filepath.Separator)) {
+			return &os.LinkError{Op: "rename", Old: from, New: to, Err: syscall.EXDEV}
+		}
+		return was(from, to)
+	}
+	t.Cleanup(func() { renameFile = was })
+}
+
+func TestV1MoveCopiesLogsFromAnotherVolume(t *testing.T) {
+	dir, other := t.TempDir(), t.TempDir()
+	writeTree(t, dir, []string{"config.yaml", "panels/p-1.yaml"}, v1Body)
+	writeTree(t, other, []string{"hist.jsonl", "hist.jsonl.tmp"}, func(n string) string { return n })
+	renameAcross(t, other)
+	var moved string
+	logsOf(t, func() {
+		var err error
+		if moved, err = MoveV1Files(filepath.Join(dir, "config.yaml"), filepath.Join(other, "hist.jsonl")); err != nil {
+			t.Fatal(err)
+		}
+	})
+	for _, n := range []string{"hist.jsonl", "hist.jsonl.tmp"} {
+		if b, err := os.ReadFile(filepath.Join(moved, n)); err != nil || string(b) != n {
+			t.Errorf("%s: %q %v", n, b, err)
+		}
+		if _, err := os.Stat(filepath.Join(other, n)); !os.IsNotExist(err) {
+			t.Errorf("%s still in the old place: %v", n, err)
+		}
+	}
+}
+
+// A move cut short goes on into the same folder on the next start.
+func TestV1MoveResumesIntoTheSameFolder(t *testing.T) {
+	dir, other := t.TempDir(), t.TempDir()
+	writeTree(t, dir, []string{"config.yaml", "tokens.json", "icons.yaml"}, v1Body)
+	writeTree(t, other, []string{"hist.jsonl"}, v1Body)
+	was := renameFile
+	renameFile = func(from, to string) error {
+		if strings.HasPrefix(from, other) {
+			return &os.LinkError{Op: "rename", Old: from, New: to, Err: syscall.EIO}
+		}
+		return was(from, to)
+	}
+	logsOf(t, func() {
+		if _, err := MoveV1Files(filepath.Join(dir, "config.yaml"), filepath.Join(other, "hist.jsonl")); err == nil {
+			t.Fatal("the cut move gave no error")
+		}
+	})
+	renameFile = was
+	var moved string
+	logsOf(t, func() {
+		var err error
+		if moved, err = MoveV1Files(filepath.Join(dir, "config.yaml"), filepath.Join(other, "hist.jsonl")); err != nil {
+			t.Fatal(err)
+		}
+	})
+	if moved != filepath.Join(dir, "v1") {
+		t.Fatalf("moved to %q, want v1", moved)
+	}
+	for _, n := range []string{"config.yaml", "tokens.json", "icons.yaml", "hist.jsonl"} {
+		if _, err := os.Stat(filepath.Join(moved, n)); err != nil {
+			t.Errorf("%s: %v", n, err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(dir, "v1-2")); !os.IsNotExist(err) {
+		t.Errorf("v1-2 made: %v", err)
+	}
+	ents, _ := os.ReadDir(moved)
+	if len(ents) != 4 {
+		t.Errorf("v1 holds %d entries, want 4 (no marker left)", len(ents))
 	}
 }
