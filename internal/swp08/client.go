@@ -49,7 +49,11 @@ type Why struct {
 	By     string
 	// Note goes in the Communication Log row's Note, after any of its own (a panel page's tag).
 	Note string
-	// Done, if set, is closed when the message's fate is known, so callers count timeouts from when the router could have seen it.
+	// Router: the UID of the router that the message went to, for the Communication Log row. The app sets it; the
+	// client does not read it.
+	Router string
+	// Done, if set, closes when the fate of the message is known. Callers count timeouts from when the router could
+	// have seen it.
 	Done chan struct{}
 }
 
@@ -85,6 +89,9 @@ type Client struct {
 	OnState func(s State, err error)
 	// OnTx runs on the writer goroutine, which waits for ACKs: it must not block.
 	OnTx func(TxEvent)
+	// Name gives the router's name for log lines (config.Router.DisplayName). It is read at each line, so a new title
+	// or router count shows at once. Nil logs no name.
+	Name func() string
 
 	ackTimeout, probeIdle time.Duration
 	dial                  func(ctx context.Context, addr string) (net.Conn, error)
@@ -111,6 +118,16 @@ func NewClient(addr string, probe []byte) *Client {
 		dial: func(ctx context.Context, addr string) (net.Conn, error) { return d.DialContext(ctx, "tcp", addr) }}
 }
 
+// logf writes a log line that names the router: "swp08: B Studio B: ...".
+func (c *Client) logf(format string, args ...any) {
+	if c.Name != nil {
+		format = "swp08: " + c.Name() + ": " + format
+	} else {
+		format = "swp08: " + format
+	}
+	log.Printf(format, args...)
+}
+
 func (c *Client) SetTarget(addr string, probe []byte) {
 	c.mu.Lock()
 	c.addr, c.probe = addr, probe
@@ -132,7 +149,7 @@ func (c *Client) target() (string, []byte) {
 }
 
 // Messages queued on a connection that drops are discarded, never replayed: a stale take must not fire later.
-// The push happens under mu, so once a session has cleared c.q nothing more lands in its queue.
+// The push happens under mu, so after a session has cleared c.q nothing more lands in its queue.
 func (c *Client) Send(msg []byte, why Why) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -172,7 +189,7 @@ func (c *Client) Run(ctx context.Context) {
 		}
 		if errors.Is(err, errRetarget) {
 			// New settings, not a failure: straight back to connecting.
-			log.Printf("swp08: %s: %v", addr, err)
+			c.logf("%s: %v", addr, err)
 			backoff = time.Second
 			continue
 		}
@@ -180,7 +197,7 @@ func (c *Client) Run(ctx context.Context) {
 		if time.Since(start) > stableAfter {
 			backoff = time.Second
 		}
-		log.Printf("swp08: %s: %v (retry in %s)", addr, err, backoff)
+		c.logf("%s: %v (retry in %s)", addr, err, backoff)
 		select {
 		case <-ctx.Done():
 			return
@@ -239,7 +256,7 @@ func (c *Client) session(ctx context.Context, addr string) (err error) {
 	if err != nil {
 		return err
 	}
-	log.Printf("swp08: connected to %s", addr)
+	c.logf("connected to %s", addr)
 	go func() {
 		<-sctx.Done()
 		conn.Close()
@@ -268,7 +285,7 @@ func (c *Client) session(ctx context.Context, addr string) (err error) {
 		}
 	}
 
-	// Up only once the router answers (a hung one still accepts TCP); until then Send says ErrDown.
+	// Up only after the router answers (a hung router accepts TCP); before that Send says ErrDown.
 	if _, probe := c.target(); probe != nil {
 		if err := wait(rx.heard); err != nil {
 			return err
@@ -297,7 +314,7 @@ func (c *Client) write(conn net.Conn, b []byte) error {
 	c.wmu.Lock()
 	defer c.wmu.Unlock()
 	if c.Debug {
-		log.Printf("swp08: tx % X", b)
+		c.logf("tx % X", b)
 	}
 	conn.SetWriteDeadline(time.Now().Add(2 * time.Second))
 	_, err := conn.Write(b)
@@ -337,7 +354,7 @@ func (c *Client) reader(conn net.Conn, acks chan bool, rx *lastRx) error {
 		}
 		rx.mark()
 		if c.Debug {
-			log.Printf("swp08: rx % X", buf[:n])
+			c.logf("rx % X", buf[:n])
 		}
 		var werr error
 		dec.Feed(buf[:n], func(f Frame) {
@@ -348,11 +365,11 @@ func (c *Client) reader(conn net.Conn, acks chan bool, rx *lastRx) error {
 				default:
 				}
 			case KindBad:
-				log.Printf("swp08: %v, sending NAK", f.Err)
+				c.logf("%v, sending NAK", f.Err)
 				werr = c.write(conn, NakFrame)
 			case KindMsg:
 				if f.Err != nil && c.Debug {
-					log.Printf("swp08: %v (accepted)", f.Err)
+					c.logf("%v (accepted)", f.Err)
 				}
 				werr = c.write(conn, AckFrame)
 				if c.OnMsg != nil {
@@ -439,15 +456,15 @@ func (c *Client) transmit(ctx context.Context, conn net.Conn, o out, acks chan b
 				return true, nil
 			}
 			e.Result = TxNak
-			log.Printf("swp08: NAK for cmd 0x%02X (try %d/%d)", m[0], try, sendTries)
+			c.logf("NAK for cmd 0x%02X (try %d/%d)", m[0], try, sendTries)
 		case <-time.After(c.ackTimeout):
 			e.Result = TxNoAck
-			log.Printf("swp08: no ACK for cmd 0x%02X (try %d/%d)", m[0], try, sendTries)
+			c.logf("no ACK for cmd 0x%02X (try %d/%d)", m[0], try, sendTries)
 		case <-ctx.Done():
 			e.Result = TxNoAck
 			return false, ctx.Err()
 		}
 	}
-	log.Printf("swp08: gave up on cmd 0x%02X after %d tries", m[0], sendTries)
+	c.logf("gave up on cmd 0x%02X after %d tries", m[0], sendTries)
 	return rx.since(sent), nil
 }

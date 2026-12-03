@@ -4,7 +4,7 @@ DISCLOSURE: This was written by an LLM.
 
 [![CI](https://github.com/sethdotfm/sode/actions/workflows/ci.yml/badge.svg)](https://github.com/sethdotfm/sode/actions/workflows/ci.yml) [![rc](https://github.com/sethdotfm/sode/actions/workflows/rc.yml/badge.svg)](https://github.com/sethdotfm/sode/actions/workflows/rc.yml) [![Release](https://img.shields.io/github/v/release/sethdotfm/sode?include_prereleases)](https://github.com/sethdotfm/sode/releases) [![Go version](https://img.shields.io/github/go-mod/go-version/sethdotfm/sode)](go.mod) [![License](https://img.shields.io/github/license/sethdotfm/sode)](LICENSE)
 
-**Version:** Beta 1.8.3
+**Version:** Beta 2.0.0
 
 Sode is a hyper-light, keyboard-first web page for patching an SW-P-08 router, built and tested on a Ross Ultrix. It is for people who want to make routes fast from any browser on the network, on a desktop keyboard or a phone. You type a source, Tab, a destination, Tab, levels, Enter, then press the churning confirm key.
 
@@ -18,9 +18,9 @@ Sode is a hyper-light, keyboard-first web page for patching an SW-P-08 router, b
 - Presets fire a saved set of takes in one confirm, sequentially or as a native fire mode group send.
 - Filters and named filter sets limit what History shows, and you can share them with everyone or as a link.
 - Optional users, PIN locks and per-user profiles cover shared wall panels and several users.
-- A Communication Log at `/log` shows every message sent to the router and a router uptime graph.
+- A Communication Log at `/log` shows every message sent to each router and an uptime graph for each router.
 - An optional authenticated API (`/api/v1`, off by default) with keys, rights and a live stream lets other apps read state and fire takes. See [docs/api.md](docs/api.md).
-- `/api/health` reports the server and the router separately for monitors such as Uptime Kuma.
+- `/api/health` reports the server and each router separately for monitors such as Uptime Kuma.
 
 ## Quickstart
 
@@ -35,6 +35,8 @@ services:
     volumes: ["sode-data:/data"]
     environment:
       SODE_ROUTER: 10.0.0.50:8910   # your router's SW-P-08 host:port
+      # SODE_ALLOWED_HOSTS: sode.example.com # optional: answer only these host names
+      # SODE_SETUP_CODE: pick-a-code # optional: the setup wizard asks for it
 
 volumes:
   sode-data:
@@ -55,15 +57,17 @@ SODE_ROUTER=127.0.0.1:8910 go run ./cmd/sode         # server on :8080
 
 Sode serves plain HTTP, so put your own TLS proxy in front. Behind a proxy, set `trustedProxies` so history shows real client IPs.
 
+A main page or panel page that a device opened once also opens while Sode is down, and it connects when Sode comes back. This uses a service worker, which a browser runs only on a secure origin: `localhost`, or HTTPS through your TLS proxy. Over plain HTTP on a LAN address, a page opened before Sode is up shows the browser's own error page.
+
 ## Configuration
 
-You change settings in the page, with the **Settings** button at the bottom. Sode stores them in `/data/config.yaml` and applies a save immediately. On first start, with no config file yet, Sode seeds the file from `SODE_*` variables such as `SODE_ROUTER`. After that the file wins.
+You change settings in the page, with the **Settings** button at the bottom. Sode stores them in `/data/config.yaml` and applies a save immediately. On first start, with no config file yet, Sode opens a setup wizard: name and colour, your Administrator user, the router and an Access preset. `SODE_*` variables such as `SODE_ROUTER` fill its fields. Finish writes the file, and after that the file wins. Any browser that opens Sode first can run the wizard. To stop that, set `SODE_SETUP_CODE` (or `sode -setup-code`): the wizard then asks for that code first.
 
-A few process settings stay in the environment. They are `SODE_LISTEN` (`:8080`), `SODE_CONFIG` (`/data/config.yaml` in the image), `SODE_HISTORY` (`/data/history.jsonl`), `SODE_SENTLOG` (`/data/sent.jsonl`), `SODE_SENTLOG_MB` (`64`), `SODE_UPTIME` (`/data/uptime.jsonl`) and `SODE_DEBUG=true`, which hex-dumps all SW-P-08 traffic.
+A few process settings stay in the environment. They are `SODE_LISTEN` (`:8080`), `SODE_CONFIG` (`/data/config.yaml` in the image), `SODE_HISTORY` (`/data/history.jsonl`), `SODE_COMMLOG` (`/data/sent.jsonl`), `SODE_COMMLOG_MB` (`64`), `SODE_UPTIME` (`/data/uptime.jsonl`) and `SODE_DEBUG=true`, which hex-dumps all SW-P-08 traffic. `SODE_SETTINGS_SAVES` (`/data/settings-saves.jsonl`) holds the Settings saves record.
 
 The Icon library lives beside the config: `/data/icons.yaml` and the `/data/icons/` directory. To back it up or move it, copy both with `config.yaml`. To add many icons in one step, put SVG and PNG files in `/data/icons/drop-in/`. Sode adds them at start and when a Trusted user presses **Rescan**. See [docs/reference.md](docs/reference.md#icon-library-files).
 
-If you forget the Advanced Settings PIN, run `docker compose exec sode /sode -reset-pin && docker compose restart sode`.
+If no Administrator knows their PIN, run `docker compose exec sode /sode -make-administrator "NAME" && docker compose restart sode`. It asks for a new PIN and makes that user an Administrator. See [docs/reference.md](docs/reference.md#no-administrator).
 
 ## More documentation
 

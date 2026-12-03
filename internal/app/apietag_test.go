@@ -9,7 +9,7 @@ import (
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
-// ifNone reads path with If-None-Match set when tag is not empty. A 304 that carries a body gives -1.
+// -1 for a 304 that carries a body.
 func ifNone(a *App, path, key, tag string) (code int, etag string) {
 	var hdr map[string]string
 	if tag != "" {
@@ -35,8 +35,8 @@ func etagApp(t *testing.T) *App {
 
 const etagPanel = `{"name":"Wall","share":{"mode":"everyone"},"cells":[{"kind":"source","n":1}]}`
 
-// If-None-Match takes a list, a weak tag and *. A tag is over the caller's own body. So under narrower Rights, a
-// tag made under wider Rights gets the whole body, not 304.
+// If-None-Match accepts a list, a weak tag and *. A tag covers the caller's own body. So a tag made under wider
+// Rights gets the whole body under narrower Rights, not 304.
 func TestETagListWeakStarAndOtherRights(t *testing.T) {
 	a := etagApp(t)
 	ana := userKey(t, a, "Ana")
@@ -54,7 +54,7 @@ func TestETagListWeakStarAndOtherRights(t *testing.T) {
 	for _, p := range []string{"/api/v1/tally", "/api/v1/names"} {
 		_, wide := ifNone(a, p, bot, "")
 		cfg := a.r().cfg
-		cfg.APIClients[0].Rights = config.Rights{Visibility: config.VisHidden, Dsts: &[]int{1}, Sources: &[]int{1}}
+		cfg.APIClients[0].Rights = config.Rights{Visibility: config.VisHidden, Dsts: nums(1), Sources: nums(1)}
 		if err := a.ApplyConfig(cfg); err != nil {
 			t.Fatal(err)
 		}
@@ -103,7 +103,7 @@ func TestPanelReadETagMovesWithRightsAndDefaultArtwork(t *testing.T) {
 	}
 
 	cfg := a.r().cfg
-	cfg.APIClients[0].Rights = config.Rights{Sources: &[]int{1}}
+	cfg.APIClients[0].Rights = config.Rights{Sources: nums(1)}
 	if err := a.ApplyConfig(cfg); err != nil {
 		t.Fatal(err)
 	}
@@ -113,8 +113,7 @@ func TestPanelReadETagMovesWithRightsAndDefaultArtwork(t *testing.T) {
 	}
 }
 
-// An editor's read lists the instances with their uptime, which is measured to now. Only a change in what the
-// page shows moves the tag: time alone does not, a lost instance does.
+// An editor's read carries uptime measured to now. Time alone must not move the tag; a lost instance must.
 func TestPanelReadAnswers304ToAnEditorWhileTimePasses(t *testing.T) {
 	a, clk := monApp(t)
 	ana := userKey(t, a, "Ana")
@@ -122,7 +121,7 @@ func TestPanelReadAnswers304ToAnEditorWhileTimePasses(t *testing.T) {
 	if code := keepalive(a, id, ana, "Desk"); code != 200 {
 		t.Fatalf("keepalive: %d", code)
 	}
-	done, _ := a.mon.openKeyless(id, "192.0.2.7", "Lobby", false, func() {})
+	done, _, _, _ := a.mon.openKeyless(id, "192.0.2.7", "Lobby", false, func() {})
 	defer done()
 	path := "/api/v1/panels/" + id
 	_, tag := ifNone(a, path, ana, "")
@@ -156,9 +155,8 @@ func TestPanelReadCarriesTheConfirmSettings(t *testing.T) {
 	}
 }
 
-// The tally body is built once per change for every caller that is not hidden. A route, a level setting and a
-// router change each move the tag, and a hidden caller still gets its own filtered body.
-// The names read is built once per change for callers that are not hidden, so each input must move the tag.
+// Sode builds the names read one time per change for callers that are not hidden, so each thing in it must move the
+// tag.
 func TestNamesETagMovesWithNamesOffsetAndRouter(t *testing.T) {
 	a := etagApp(t)
 	bot := botKey(t, a)
@@ -169,7 +167,7 @@ func TestNamesETagMovesWithNamesOffsetAndRouter(t *testing.T) {
 	}
 
 	a.mu.Lock()
-	a.applyNames(&swp08.NameBlock{Dest: true, First: 4, Names: []string{"MON NEW"}})
+	a.firstUnit().applyNames(&swp08.NameBlock{Dest: true, First: 4, Names: []string{"MON NEW"}})
 	a.mu.Unlock()
 	code, named := ifNone(a, path, bot, tag)
 	if code != 200 || named == tag {
@@ -179,8 +177,8 @@ func TestNamesETagMovesWithNamesOffsetAndRouter(t *testing.T) {
 		t.Fatal("the new name is not in the body")
 	}
 
-	cfg := a.r().cfg
-	cfg.NumberOffset = 1 - cfg.NumberOffset
+	cfg := a.r().cfg.Clone()
+	cfg.Routers[0].NumberOffset = 1 - cfg.Routers[0].NumberOffset
 	if err := a.ApplyConfig(cfg); err != nil {
 		t.Fatal(err)
 	}
@@ -190,7 +188,7 @@ func TestNamesETagMovesWithNamesOffsetAndRouter(t *testing.T) {
 	}
 
 	cfg = a.r().cfg
-	cfg.APIClients[0].Rights = config.Rights{Visibility: config.VisHidden, Dsts: &[]int{1}}
+	cfg.APIClients[0].Rights = config.Rights{Visibility: config.VisHidden, Dsts: nums(1)}
 	if err := a.ApplyConfig(cfg); err != nil {
 		t.Fatal(err)
 	}
@@ -198,9 +196,9 @@ func TestNamesETagMovesWithNamesOffsetAndRouter(t *testing.T) {
 		t.Fatalf("a hidden caller got a destination outside its Rights: %s", body)
 	}
 
-	cfg = a.r().cfg
+	cfg = a.r().cfg.Clone()
 	cfg.APIClients[0].Rights = config.Rights{}
-	cfg.Router = "192.0.2.1:8910"
+	cfg.Routers[0].Address = "192.0.2.1:8910"
 	if err := a.ApplyConfig(cfg); err != nil {
 		t.Fatal(err)
 	}
@@ -220,7 +218,7 @@ func TestTallyETagMovesWithRouteLevelsAndRouter(t *testing.T) {
 
 	r := a.r()
 	a.mu.Lock()
-	a.applyTally(r, swp08.Crosspoint{Matrix: r.cfg.Matrix, Level: r.levels[0].Wire, Dst: 4, Src: 9, Cmd: swp08.CmdExtConnected})
+	a.applyUnitTally(a.firstUnit(), r, swp08.Crosspoint{Matrix: r.cfg.Routers[0].Matrix, Level: r.levelsOf("").levels[0].Wire, Dst: 4, Src: 9, Cmd: swp08.CmdExtConnected})
 	a.mu.Unlock()
 	code, routed := ifNone(a, path, bot, tag)
 	if code != 200 || routed == tag {
@@ -230,8 +228,8 @@ func TestTallyETagMovesWithRouteLevelsAndRouter(t *testing.T) {
 		t.Fatal("the new route is not in the body")
 	}
 
-	cfg := a.r().cfg
-	cfg.LevelNumbering = "0"
+	cfg := a.r().cfg.Clone()
+	cfg.Routers[0].LevelNumbering = "0"
 	if err := a.ApplyConfig(cfg); err != nil {
 		t.Fatal(err)
 	}
@@ -241,7 +239,7 @@ func TestTallyETagMovesWithRouteLevelsAndRouter(t *testing.T) {
 	}
 
 	cfg = a.r().cfg
-	cfg.APIClients[0].Rights = config.Rights{Visibility: config.VisHidden, Dsts: &[]int{1}}
+	cfg.APIClients[0].Rights = config.Rights{Visibility: config.VisHidden, Dsts: nums(1)}
 	if err := a.ApplyConfig(cfg); err != nil {
 		t.Fatal(err)
 	}
@@ -249,9 +247,9 @@ func TestTallyETagMovesWithRouteLevelsAndRouter(t *testing.T) {
 		t.Fatalf("a hidden caller got a destination outside its Rights: %s", body)
 	}
 
-	cfg = a.r().cfg
+	cfg = a.r().cfg.Clone()
 	cfg.APIClients[0].Rights = config.Rights{}
-	cfg.Router = "192.0.2.1:8910"
+	cfg.Routers[0].Address = "192.0.2.1:8910"
 	if err := a.ApplyConfig(cfg); err != nil {
 		t.Fatal(err)
 	}

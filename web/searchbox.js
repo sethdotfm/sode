@@ -1,30 +1,27 @@
 // History's quick search boxes (kept in step across layouts) and the note under an empty list.
 
-import { el, S, on, search, item, labelNode } from './core.js';
+import { el, S, on, search, item, labelNode, routerData } from './core.js';
 import { histRows, setSearch, searchActive, searchRespectsFilters } from './history.js';
 import { parseFilter } from './filter.js';
 import { pickSet, activeStack } from './filterstore.js';
 import { combobox } from './widgets.js';
 
-// During a search: Sode still reads back through the log, or nothing was found (it is possible
-// that the filters do not even apply).
+// An empty list in a search: Sode still reads older History, or found nothing.
 export function emptyNote(rows, fetching) {
   if (rows.length) return null;
-  if (!S.hist.length) return el('div', 'sode__filters-empty', el('span', 'sode__hint', 'No history yet'));
+  if (!S.hist.length) return el('div', 'sode__filters-empty', el('span', 'sode__hint', 'History is empty'));
   const searching = searchActive();
   if (searching && fetching) return el('div', 'sode__filters-empty', el('span', 'sode__hint', 'Searching…'));
-  const clear = el('button', 'pb-btn pb-btn--outline pb-btn--sm', searching ? 'Clear search' : 'Clear filters');
+  // A search says it all in one sentence: the clear button beside the boxes clears it, and the note stays empty.
+  if (searching)
+    return el('div', 'sode__filters-empty', el('span', 'sode__hint', searchRespectsFilters() ? 'No matches.' : 'No matches (filter sets not applied).'));
+  const clear = el('button', 'pb-btn pb-btn--outline', 'Clear filters');
   clear.type = 'button';
-  clear.addEventListener('click', () => (searching ? clearSearch() : pickSet('all', 'All')));
-  return el(
-    'div',
-    'sode__filters-empty',
-    el('span', 'sode__hint', !searching && activeStack().length ? 'No matches in the stacked sets.' : 'No matches.'),
-    clear,
-  );
+  clear.addEventListener('click', () => pickSet('all', 'All'));
+  return el('div', 'sode__filters-empty', el('span', 'sode__hint', activeStack().length ? 'No matches in the stacked sets.' : 'No matches.'), clear);
 }
 
-// ---- quick search boxes above History, kept in step across layouts. Names logged in history count too, so a renamed source is still found. Text that is an expression applies as typed instead.
+// Names in History count too, so a renamed source is still found. Text that is a filter expression applies as typed.
 
 const looksLikeExpr = (t) => /[,!/"']/.test(t) || /^\s*\d+\s*(-|\s(thru|through|to)\s)\s*\d+\s*$/i.test(t) || /^\s*not\s+['"/\d]/i.test(t);
 const MENU = 50;
@@ -33,7 +30,7 @@ const MENU = 50;
 // Built once per names/history change.
 const candCache = { src: null, dst: null };
 function candidates(k) {
-  const live = k === 'src' ? S.srcs : S.dsts;
+  const live = k === 'src' ? routerData('').srcs : routerData('').dsts;
   const stamp = [live, S.hist, S.hist.length];
   const c = candCache[k];
   if (c && c.stamp.every((x, i) => x === stamp[i])) return c.list;
@@ -42,7 +39,7 @@ function candidates(k) {
   return list;
 }
 function buildCandidates(k, live) {
-  const by = k === 'src' ? S.srcBy : S.dstBy;
+  const by = k === 'src' ? routerData('').srcBy : routerData('').dstBy;
   const seen = new Set(live.map((i) => `${i.n}\u0000${i.name}`));
   const extra = [];
   for (const e of S.hist) {
@@ -50,7 +47,8 @@ function buildCandidates(k, live) {
       const n = x[k],
         name = k === 'src' ? x.srcName : x.dstName;
       const key = `${n}\u0000${name || ''}`;
-      if (seen.has(key) || (by.has(n) && !name)) continue;
+      // A Protect entry has no source (-1), so nothing to pick.
+      if (n < 0 || seen.has(key) || (by.has(n) && !name)) continue;
       seen.add(key);
       extra.push(item(n, name || ''));
     }
@@ -147,7 +145,7 @@ for (const b of searchBoxes) {
 function renderSearch() {
   const on = searchActive();
   const n = on ? histRows(S.hist).length : 0;
-  const note = !on ? '' : `${n} found${S.histMore ? ' so far' : ''}${searchRespectsFilters() ? '' : ', filters ignored'}`;
+  const note = !on || !n ? '' : `${n} found${S.histMore ? ' so far' : ''}${searchRespectsFilters() ? '' : ', filter sets not applied'}`;
   for (const b of searchBoxes) {
     for (const k of ['src', 'dst']) {
       const st = sb[k];

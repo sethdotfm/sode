@@ -1,12 +1,14 @@
 // The Buttons panel body of a panel run (panelrun.js): cells, the state model, the Undo cell and the hold guard.
 // ctx is the run's adapter: { ui, art, embedded, page, id, call, callJSON, post, poll, ready, instance, touched }.
-import { envFrom, namesFrom, drawnCells, errorText, undoneText, undoMoved } from './panelrules.js';
+import { showNote } from './core.js';
+import { envFrom, namesFrom, drawnCells, errorText, undoneText, undoMoved, downPlaces, cellDown, routersDownText } from './panelrules.js';
 import {
   createState,
   pressDestination,
   pressSource,
   pressPreset,
   clear,
+  dropFailed,
   startTake,
   startInstant,
   finishTake,
@@ -29,15 +31,13 @@ import { withDefault, defaultsBy } from './panellook.js';
 import { pagesOf } from './panelpages.js';
 import { NAV_KINDS, landingPage, pageIndex, wrapOf } from './panelnav.js';
 import { savedPage, keepPage } from './pagekeep.js';
+import { tiesOn, crossing, affectedLines } from './paneltierules.js';
 
-const UNDO_MOVED = 'What Undo would undo has changed; press it again';
+// The status of a take across routers that waits for its second Take.
+const tieAskText = (plan) => `${affectedLines(plan).join('. ')}. Press Take again to send.`;
 
-const say = (n, text) => {
-  n.textContent = text;
-  n.hidden = !text;
-};
+const UNDO_MOVED = 'Undo target changed. Press again.';
 
-// The current Page's cells; a live update or a Page change makes them again.
 const cellsOf = (p, page) => drawnCells(p, pageIndex(pagesOf(p), page)).map((c) => withDefault(c, defaultsBy(p.artDefaults)));
 // Every Page's cells, so a live update keeps a Destination viewed on another Page.
 const everyCell = (p) => pagesOf(p).flatMap((_, i) => drawnCells(p, i));
@@ -48,7 +48,7 @@ const stateOf = (p) => {
     multi: set.multi,
     guard: set.guard,
     resultText: set.resultText,
-    levels: Array.isArray(set.levels) && set.levels.length ? set.levels : null,
+    levels: set.levels || null, // by router; panelmodel.js reads the list of its router
     fixedDests: set.fixedDests,
   });
 };
@@ -74,18 +74,24 @@ export function buttonsBody(ctx, first) {
   // The take this instance's Undo cell would undo (GET /panels/<id>/undo), asked for only while a Page has the cell.
   let undoNext;
   let undoCells = hasUndo(panel);
+  // A take across routers that waits for its second Take (askTies): the staged routes it was asked for, and its plan.
+  let tieAsk = null; // { key, plan }
+  // The places of the routers that are down (GET /status), while Sode has two or more.
+  let down = new Set();
+  const tieKey = (s) => JSON.stringify(s.staged);
 
   const render = () => {
     const now = Date.now();
-    paintGrid(grid, { st, env, names, now, panelName: panel.name, instance: ctx.instance(), pages: pagesOf(panel), wrap: wrapOf(panel), undo: undoNext });
+    paintGrid(grid, { st, env, names, now, down, panelName: panel.name, instance: ctx.instance(), pages: pagesOf(panel), wrap: wrapOf(panel), undo: undoNext });
     const err = errorOf(st, now);
     const undone = err ? null : undoneOf(st, now);
-    say(ui.status, err ? errorText(err, names) : undoneText(undone, names));
+    const ask = !err && !st.busy && tieAsk?.key === tieKey(st) ? tieAskText(tieAsk.plan) : '';
+    showNote(ui.status, err ? errorText(err, names) : ask || undoneText(undone, names) || routersDownText(ctx.places(), down, cells));
     ui.status.classList.toggle('sode-panel__status--ok', !!undone && !undone.failed.length);
   };
   const build = () => buildGrid(ui.grid, panel, cells, onPress, { down: holdDown, cancel: holdCancel }, art);
   let grid = build();
-  // Painted now, not at the first poll: an unpainted Take cell is enabled and the cells have no text.
+  // An unpainted Take cell is enabled and the cells have no text, so paint before the first poll.
   render();
 
   // A poll and a finished take can both ask; only the newest ask's answer counts, since an older one can come back last.
@@ -112,9 +118,30 @@ export function buttonsBody(ctx, first) {
       ? { path: `api/v1/panels/${id}/undo`, body: { id: started.undoId }, finish: finishUndo, word: 'undo', onConflict: UNDO_MOVED }
       : { path: 'api/v1/takes', body: { routes: started.routes }, finish: finishTake, word: 'take' };
 
+  // A take across routers in Take mode: the first Take asks the plan of the Reserved tie lines (paneltierules.js). The
+  // status shows what they also change. A second Take with the same routes sends that plan. Instant mode sends with no
+  // confirm. tieAsk is declared before the first render.
+  async function askTies(started) {
+    const key = tieKey(st);
+    let tiePlan;
+    try {
+      tiePlan = await ctx.tiePlan(started.routes);
+    } catch (e) {
+      st = failTake(st, e.code || String(e.status), e.status === undefined ? 'Sode did not answer' : e.message || 'Sode refused the take', Date.now());
+      return render();
+    }
+    if (tieKey(st) === key && !st.busy) tieAsk = { key, plan: tiePlan };
+    render();
+  }
+
   async function send(started) {
     if (!started) return;
     const { path, body, finish, word, onConflict } = takeOpts(started);
+    if (word === 'take' && st.mode === 'take' && crossing(body.routes)) {
+      if (tieAsk?.key !== tieKey(st)) return void askTies(started);
+      body.plan = tieAsk.plan;
+    }
+    tieAsk = null;
     st = started.state;
     render();
     try {
@@ -127,8 +154,8 @@ export function buttonsBody(ctx, first) {
       const why = (e.code === 'conflict' && onConflict) || e.message;
       st =
         e.status === undefined
-          ? failTake(st, 'network', `Sode did not answer, so it is possible that the ${word} was not sent`, Date.now())
-          : failTake(st, e.code || String(e.status), why || `The ${word} was refused`, Date.now());
+          ? failTake(st, 'network', `Sode did not answer. ${word[0].toUpperCase()}${word.slice(1)} not confirmed.`, Date.now())
+          : failTake(st, e.code || String(e.status), why || `Sode refused the ${word}`, Date.now());
     }
     render();
     ctx.poll();
@@ -154,11 +181,13 @@ export function buttonsBody(ctx, first) {
   }
 
   function onPress(cell) {
-    // A Page change sends nothing, so it works while the router or Sode is away.
     const nav = NAV_KINDS.includes(cell.kind);
     if (!ctx.ready() && !nav) return;
     ctx.touched();
     if (nav) return showNewPage(pressPage(st, cell, pagesOf(panel), wrapOf(panel)));
+    // A failed mark goes on Clear even when the cell's router is down, so it cannot stay for good.
+    if (cell.kind === 'clear') st = dropFailed(st);
+    if (cellDown(cell, down)) return render();
     const now = Date.now();
     if (cell.kind === 'take') {
       if (st.guard === 'hold' || !startTake(st, env)) return;
@@ -181,7 +210,6 @@ export function buttonsBody(ctx, first) {
     render();
   }
 
-  // A Page change keeps the plan and rebuilds the grid from the new Page's cells.
   function showNewPage(next) {
     if (next === st) return;
     clearTimeout(holdTimer);
@@ -195,13 +223,14 @@ export function buttonsBody(ctx, first) {
   return {
     render,
     // One poll's answers. nm and pr are null when names were not read again; first is the first poll that reached Sode.
-    data({ tally, prot, nm, pr, first }) {
+    data({ tally, prot, nm, pr, link, first }) {
+      down = downPlaces(link, ctx.places());
       if (nm) {
         names = namesFrom(nm);
         presets = pr;
       }
       const was = env;
-      const from = [tally, prot, presets, panel.rights];
+      const from = [tally, prot, presets, panel.rights, tiesOn(panel)];
       if (from.some((x, i) => x !== envOf[i])) env = envFrom(...from);
       envOf = from;
       st = applyTally(st, env);

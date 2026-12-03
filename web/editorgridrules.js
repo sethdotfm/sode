@@ -3,14 +3,16 @@
 // same edge when nothing changed.
 import { allowed } from './rightsrules.js';
 import { filterFn } from './filter.js';
-import { chord } from './keys.js';
+import { chord, modChord } from './keys.js';
 import { artRun } from './arttoolrules.js';
+import { placeOf, routerN, typedPlace } from './routerids.js';
 
 const isAll = (edge) => !Array.isArray(edge?.members);
 const pinnedIn = (edge, n) => edge?.items?.[n]?.pinned === true;
 const pinCount = (edge) => Object.values(edge?.items || {}).filter((it) => it?.pinned === true).length;
 
-// The members in panel order: an "all" edge is the router in router order, less hide.
+// The members in panel order: an "all" edge is every router in router order, less hide. router holds the items of
+// every router, on item numbers (routerids.js).
 function membersOf(edge, router) {
   if (!isAll(edge)) return edge.members;
   const hide = new Set(edge?.hide || []);
@@ -56,7 +58,11 @@ export function clearEdge(edge, rights, kind) {
 export const followRouter = (edge) => ({ ...withoutHide(edge), members: 'all' });
 
 // Follow the router switched off: the edge keeps what it shows now, in the same order, as a list.
-export const stopFollowing = (edge, router) => (isAll(edge) ? { ...withoutHide(edge), members: membersOf(edge, router) } : edge);
+export const stopFollowing = (edge, router) => {
+  if (!isAll(edge)) return edge;
+  const members = membersOf(edge, router);
+  return { ...withoutHide(edge), members };
+};
 
 // Add from the router: the router's items the panel does not have, in router order, within the Rights.
 export function routerRows(router, edge, rights, kind) {
@@ -67,11 +73,16 @@ export function routerRows(router, edge, rights, kind) {
     .map((x) => ({ n: x.n, name: x.name ?? '' }));
 }
 
-// Find uses the main page's filter language on the numbers as shown (off is numberOffset). Text it cannot read
-// matches nothing.
-export function findRows(rows, text, off) {
-  const f = filterFn(text, { fuzzy: true });
-  return f ? rows.filter((r) => f(r.n + off, r.name)) : [];
+// Find uses the main page's filter language on the numbers as shown. names is the GET /names answer the rows come
+// from (merged on item numbers with two or more routers, routerids.js), or its numberOffset. A typed router prefix
+// (B.12, B12) finds only that router's rows. Text it cannot read matches nothing.
+export function findRows(rows, text, names) {
+  const reply = typeof names === 'number' ? { numberOffset: names } : names || {};
+  const typedAt = typedPlace(reply, text);
+  const f = filterFn(typedAt.text, { fuzzy: true });
+  if (!f) return [];
+  const offOf = (n) => (reply.prefixes ? reply.prefixes[placeOf(n)]?.numberOffset || 0 : reply.numberOffset || 0);
+  return rows.filter((r) => (typedAt.place === null || placeOf(r.n) === typedAt.place) && f(routerN(r.n) + offOf(r.n), r.name));
 }
 
 // s is { selected: Set of router numbers, anchor }. They are router numbers, so they stay through moves and edits. Shift adds
@@ -92,17 +103,21 @@ export function selectRows(s, shown, n, { shift = false, toggle = false } = {}) 
   return { selected: shift ? new Set([...s.selected, n]) : new Set([n]), anchor: n };
 }
 
-// Appends the selected items in router order, less the members the edge has. An "all" edge becomes a list first.
-export function addItems(edge, router, selected) {
+// Adds the selected items, less the members the edge has, which stay where they are. A Set adds in router order (Add
+// from the router), an array in its own order. at is an index in the members as they show (an "all" edge resolved).
+// Without it, or past the end, the items go at the end. An "all" edge becomes a list first.
+export function addItems(edge, router, selected, { at } = {}) {
   const list = membersOf(edge, router);
   const has = new Set(list);
-  const add = [...selected].filter((n) => !has.has(n)).sort((a, b) => a - b);
+  const add = [...new Set(selected)].filter((n) => !has.has(n));
+  if (selected instanceof Set) add.sort((a, b) => a - b);
   if (!add.length) return edge;
-  return { ...withoutHide(edge), members: [...list, ...add] };
+  const i = Number.isInteger(at) ? Math.max(0, Math.min(at, list.length)) : list.length;
+  return { ...withoutHide(edge), members: [...list.slice(0, i), ...add, ...list.slice(i)] };
 }
 
 // The panel's list keys, by chord (keys.js), while the list itself has focus. go moves the cursor (extend: Shift
-// selects from the anchor), move moves the selected rows. Ctrl+A is also Cmd+A, as in a text field.
+// selects from the anchor), move moves the selected rows. A mod+ row is Ctrl, or Cmd on a Mac (modChord).
 const EDGE_KEYS = {
   up: { go: 'up' },
   down: { go: 'down' },
@@ -114,21 +129,13 @@ const EDGE_KEYS = {
   'alt+down': { move: 'down' },
   'alt+home': { move: 'top' },
   'alt+end': { move: 'end' },
-  // macOS gives Ctrl+Up and Ctrl+Down to Mission Control unless that is turned off, so Ctrl+Shift and Cmd+Shift also move.
-  'ctrl+up': { move: 'up' },
-  'ctrl+down': { move: 'down' },
-  'ctrl+shift+up': { move: 'up' },
-  'ctrl+shift+down': { move: 'down' },
-  'shift+meta+up': { move: 'up' },
-  'shift+meta+down': { move: 'down' },
-  'ctrl+a': { all: true },
-  'meta+a': { all: true },
+  'mod+a': { all: true },
   ' ': { toggle: true },
   escape: { none: true },
 };
-export function edgeListKey(e) {
+export function edgeListKey(e, isMac) {
   const c = chord(e);
-  const plain = EDGE_KEYS[c];
+  const plain = EDGE_KEYS[c] ?? EDGE_KEYS[modChord(e, isMac)];
   if (plain) return plain;
   const go = c.startsWith('shift+') && EDGE_KEYS[c.slice(6)]?.go;
   return go ? { go, extend: true } : null;
@@ -145,7 +152,7 @@ const selectedShown = (edge, router, rights, kind, ns) => {
 
 // A list edge's members with the pinned ones first, in the order the list and the panel draw them. An item pinned
 // moves up with them, and stays at the top of the rest when unpinned.
-const pinsFirst = (edge, list) => [...list.filter((n) => pinnedIn(edge, n)), ...list.filter((n) => !pinnedIn(edge, n))];
+export const pinsFirst = (edge, list) => [...list.filter((n) => pinnedIn(edge, n)), ...list.filter((n) => !pinnedIn(edge, n))];
 
 // Moves the selected rows, in drawn order, to before the row before (a router number), or to the end when before is
 // null. A selected row is not a place, so the block lands before the next row that is not selected. Pinned rows stay
@@ -272,3 +279,7 @@ export function itemsHideText(edge, ns, hide, hasDefault) {
   }
   return changed ? { ...e, items } : edge;
 }
+
+// The characters in the longest number label of rows. It sets the lists' number column (--sode-num-ch in
+// panels.css), so every name in a list starts at one edge.
+export const numChars = (rows, num) => rows.reduce((m, r) => Math.max(m, num(r.n).length), 1);

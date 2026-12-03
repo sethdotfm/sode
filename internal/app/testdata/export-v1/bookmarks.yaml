@@ -1,0 +1,6 @@
+bookmarks:
+  - key: preset:global:pr-0001
+    label: Show
+  - url: https://example.com/run
+    label: Run sheet
+    newTab: true

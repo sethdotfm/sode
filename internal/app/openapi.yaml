@@ -3,20 +3,27 @@ info:
   title: Sode API
   version: "1"
   description: |
-    Read and command access to one SW-P-08 router through Sode. The API is off until an administrator
-    turns it on in Settings. Sode serves this document at /api/v1/openapi.yaml, always open. The guide with worked
+    Read and command access to one SW-P-08 router through Sode. The API is always on. Sode serves this document at /api/v1/openapi.yaml, always open. The guide with worked
     examples is docs/api.md in the Sode repository.
 
     Auth. Send a key as `Authorization: Bearer <key>` (`sode_` plus 43 URL-safe characters; treat it
     as opaque). Sode never accepts a key in a query string. A call with no Authorization header is
-    a Guest call. Sode allows it only while the Guest API switch is on, and only for the scopes
-    that Guest has. A 401 carries `WWW-Authenticate: Bearer`.
+    a keyless call. Sode allows it only while the Keyless API is on, only for the keyless
+    scopes and only inside Guest Rights. Guest role never applies to it. A user holds at most 50 keys
+    and an API client 200; one more is refused until a key is revoked. A 401 carries `WWW-Authenticate: Bearer`.
 
     Numbers. Sources and destinations are the router's own numbers, 0-based. Add `numberOffset`
     (from /names) to show the number a person sees; with an offset of 1, send `src: 0` for the
     source a person calls 1. Levels are UI levels from 1, never offset, the same numbers the
     rights lists use. A source of -1 means nothing is routed. If a route omits `levels` or sends `[]`, Sode uses
-    the server's Default levels setting. `GET /tally` reports it as `defaultLevels`, but send `levels` anyway.
+    the server's Default levels setting. `GET /tally` reports it as `defaultLevels` (blank: every level), but send `levels` anyway.
+
+    Routers. Any call can carry the query parameter `router`, a router UID from `GET /routers`.
+    It is optional while Sode has one router. With two or more routers, a read about one router
+    without it is 400 `router_needed`. These reads are `/names`, `/tally`, `/protected` and the stream topics
+    names and tally. `POST` and `DELETE /protected/{dst}` need it too. `/status` and the stream topic status are about every router. A value that is not a router UID is 404 `unknown_router`. The router
+    prefix is for people and can change, so Sode does not accept it here. In a take body, each end
+    of a route is a router reference `{router, n}`, or a bare number while Sode has one router.
 
     `X-Sode-Via`. Any request can carry `X-Sode-Via`, free text (32 printable characters at most).
     Sode records it beside the key name in the Communication Log, marked unverified. The key name is
@@ -60,18 +67,24 @@ info:
 
     Limits. Sode caps the takes in flight across all callers (default 4), because the router
     answers one message at a time. Over the cap, the answer is 429 `take_cap`, with no `Retry-After`. A request
-    holds 1 to 200 routes and a body of at most 64 KiB. A take of 6 or more routes does not
-    read each destination first, to spare the router, and says `checkSkipped: true`. Prev then
-    comes from Sode's cache, so it is possible that a later Undo restores less accurately.
+    holds 1 to 200 routes and a body of at most 64 KiB. Every take reads its destinations from
+    the router first. If the router does not answer in time, Prev comes from Sode's cache and the
+    answer says `checkSkipped: true`. It is then possible that a later Undo restores less accurately.
 
     Rights. If any route in a take is outside the key's rights, Sode refuses the whole take
     before it sends anything. The answer is 403 `outside_rights`, with no results and no History
     entry, and Sode writes an `api` row in the Communication Log. Undo checks the destination
-    and level but not the source it restores.
+    and level but not the source it restores. The Use tie lines right (`tieLines`, unset is on)
+    lets a caller send a route across routers. Without it, such a take is 403 `tie_lines_off`.
 
-    Panels. Panels need the API switch. They use the same switch, scopes, rate limit and error
-    shape as the rest of v1. Nothing under `/panels` answers while the API is off. A user's
-    key has both panel scopes. An API client or Guest has them only if set.
+    Roles. A user's key acts with its owner's Role as it is now, never above Trusted user. After
+    a demotion, the next call uses the lower Role and the key keeps working. An API client holds
+    no Role. A change only an Administrator can make is 403 `administrator_only`, with a message
+    that says to make it in Settings. A user can make an API client from My user. Its Rights are
+    never more than its user's Rights now, and it ends with that user.
+
+    Panels. Panels use the same scopes, rate limit and error shape as the rest of v1. A user's
+    key has both panel scopes. An API client or a keyless call has them only if set.
 
     A panel belongs to a user. Its owner, or a Trusted user for anyone's, can change, delete and add artwork to it.
     Everyone else it is shared with, by name or as Everyone, is allowed only to read it and Save a copy.
@@ -98,7 +111,7 @@ paths:
       security: []
       responses:
         "200":
-          description: This document, open even while the API is off
+          description: This document, open with no key
           content:
             application/yaml:
               schema: { type: string }
@@ -131,6 +144,7 @@ paths:
                 destinations: [{ n: 0, name: MON A }]
                 namesAt: "2026-11-08T09:30:00Z"
         "304": { $ref: "#/components/responses/NotModified" }
+        "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
@@ -152,8 +166,9 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [levels, levelNumbering, defaultLevels, routes]
+                required: [router, levels, levelNumbering, defaultLevels, routes]
                 properties:
+                  router: { type: string, description: "The UID of the router. Rights `levels` and the level subset of a panel name these levels by it" }
                   levels:
                     type: array
                     items:
@@ -165,14 +180,16 @@ paths:
                         swatch: { type: string, description: "Name of the theme color: `video` or `01` to `16`" }
                         color: { type: string, description: "A #rrggbb color. When present it replaces the swatch" }
                   levelNumbering: { type: string, enum: ["1", "0", "va"], description: "Level numbering: `1` is 1 to 17, `0` is 0 to 16, `va` is V, then 1 to 16" }
-                  defaultLevels: { type: string, description: "The Default levels setting, typed in the Level numbering" }
+                  defaultLevels: { type: string, description: "The Default levels setting of the router, as UI levels from 1 (for example 1-17). Blank means every level of the router" }
                   routes: { type: array, items: { $ref: "#/components/schemas/Route" } }
               example:
+                router: "3f9c0a7d"
                 levels: [{ level: 1, label: "1", swatch: video, color: "#7ae85a" }]
                 levelNumbering: "1"
                 defaultLevels: "1-17"
                 routes: [{ dst: 0, level: 1, src: 3 }]
         "304": { $ref: "#/components/responses/NotModified" }
+        "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
@@ -182,7 +199,10 @@ paths:
       operationId: listProtected
       tags: [reads]
       summary: Protected destinations
-      description: Scope `protected`. A take to one is refused before anything is sent.
+      description: |
+        Scope `protected`. A take to one is refused before anything is sent. Each row is one level
+        with its kind and the device that set it; Sode's own Protects also name the Sode user.
+        The rows are of one router: send `router` with two or more routers.
       parameters:
         - { $ref: "#/components/parameters/IfNoneMatch" }
       responses:
@@ -201,6 +221,55 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+        default: { $ref: "#/components/responses/Error" }
+  /protected/{dst}:
+    parameters:
+      - { name: dst, in: path, required: true, schema: { type: integer }, description: "The router's number, 0-based" }
+    post:
+      operationId: setProtect
+      tags: [writes]
+      summary: Set a Protect
+      description: |
+        Scope `protect`, and the Protect right in the caller's Rights with the destination and every
+        level. The destination is on the router of the `router` parameter. With two or more
+        routers, a call without it is 400 `router_needed`. Sode sets a Protect on every level with
+        its device number for the router, and the call is its own Confirm. A level the router does not confirm rolls back the others; read
+        `ok` and `still`. Sode then refuses takes to the destination, also its own. The body is
+        ignored.
+      responses:
+        "200":
+          description: Sode sent the Protect; read `ok`
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProtectResult" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "503": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: clearProtect
+      tags: [writes]
+      summary: Free Sode's Protect
+      description: |
+        Scope `protect`, as for a set. Frees only a Protect that Sode set, and only one that the
+        same user or API client set. Another user's gets 403 `administrator_only`: an
+        Administrator frees it in Settings. 404 `not_found` when Sode holds no level of it.
+      responses:
+        "200":
+          description: Sode sent the Free Protect; read `ok`
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProtectResult" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "503": { $ref: "#/components/responses/Error" }
         default: { $ref: "#/components/responses/Error" }
   /presets:
     get:
@@ -283,30 +352,123 @@ paths:
     get:
       operationId: getStatus
       tags: [reads]
-      summary: Server link and Router link
+      summary: Server link, the state of Sode and the Router link of each router
       description: |
-        Scope `status`. The same facts as `/api/health`, which stays open without a key. The
-        router address and the error text name the router. So only a caller that also has
-        the scope `log` gets `address` and `err`. Every other caller gets the `error` flag.
+        Scope `status`. The same facts as `/api/health`, which stays open without a key. It is
+        about every router, so it needs no `router` parameter. `state` is `healthy` when every
+        router is up and `down` when every router is down. It is `degraded` when one or more
+        routers are down and one or more are up. A router that is connecting counts as down. `routers`
+        has one element for each router, in the order of Settings. There are no flat link fields:
+        read `state`, and `routers` for each link. The router address and the error text name the router. So
+        only a caller that also has the scope `log` gets `address` and `err`. Every other
+        caller gets the `error` flag.
       responses:
         "200":
           description: Link state
           content:
             application/json:
-              schema:
-                type: object
-                required: [server, router, routerUp, error, version, uptimeSeconds]
-                properties:
-                  server: { type: string, enum: [up] }
-                  router: { type: string, enum: [up, connecting, down] }
-                  routerUp: { type: boolean }
-                  error: { type: boolean, description: The router link has a problem }
-                  address: { type: string, description: Only with the scope `log` }
-                  err: { type: string, description: Only with the scope `log` }
-                  version: { type: string }
-                  uptimeSeconds: { type: integer }
+              schema: { $ref: "#/components/schemas/Status" }
+        "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        default: { $ref: "#/components/responses/Error" }
+  /routers:
+    get:
+      operationId: listRouters
+      tags: [reads]
+      summary: The routers
+      description: |
+        Any key or Guest call. `uid` is fixed for the life of the router; send it as `router`.
+        `prefix` (one or two letters, A to Z) is how a person names the router in typing, and an administrator can
+        change it. `title` is the router title from Settings.
+      parameters:
+        - { $ref: "#/components/parameters/IfNoneMatch" }
+      responses:
+        "200":
+          description: Routers
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [routers]
+                properties:
+                  routers:
+                    type: array
+                    items:
+                      type: object
+                      required: [uid, prefix, title]
+                      properties:
+                        uid: { type: string }
+                        prefix: { type: string, pattern: "^[A-Z]{1,2}$" }
+                        title: { type: string }
+        "304": { description: Not modified }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        default: { $ref: "#/components/responses/Error" }
+  /tielines:
+    get:
+      operationId: listTieLines
+      tags: [reads]
+      summary: The tie lines
+      description: |
+        Any key or Guest call. Each tie line is a one-way cable from a destination on one router
+        (`from`) to a source on another router (`to`). An administrator enters them in Settings >
+        Routers > Tie lines. `id` is fixed for the life of the tie line. `name` is the Tie line name.
+        The router names of the two ends are not in the answer; read them with `GET /names`.
+        A caller with hidden visibility gets null for an end that it cannot see, and `changed` null
+        when it cannot see `from`. A change to the ends of a tie line removes its `changed`.
+        `reserve` names the panel that Reserves the tie line, if one does.
+      parameters:
+        - { $ref: "#/components/parameters/IfNoneMatch" }
+      responses:
+        "200":
+          description: Tie lines
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [tieLines]
+                properties:
+                  tieLines:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, from, to, changed, before]
+                      properties:
+                        id: { type: string }
+                        name: { type: string }
+                        reserve:
+                          type: object
+                          required: [id, name]
+                          description: The panel that Reserves the tie line. Left out when no panel does.
+                          properties:
+                            id: { type: string, description: The panel id }
+                            name: { type: string, description: The panel name }
+                        changed:
+                          type: string
+                          format: date-time
+                          nullable: true
+                          description: "The last change on the upstream destination, on any level, by Sode or another system. Null when Sode has seen none"
+                        before: { type: boolean, description: "Sode was down after `changed`, or found the change at a re-read, so the tie line can have changed again" }
+                        from:
+                          type: object
+                          nullable: true
+                          description: The upstream end, a destination. `n` is 0-based. Null when hidden visibility does not show it.
+                          required: [router, n]
+                          properties:
+                            router: { type: string, description: "A router UID from GET /routers" }
+                            n: { type: integer }
+                        to:
+                          type: object
+                          nullable: true
+                          description: The downstream end, a source. `n` is 0-based. Null when hidden visibility does not show it.
+                          required: [router, n]
+                          properties:
+                            router: { type: string, description: "A router UID from GET /routers" }
+                            n: { type: integer }
+        "304": { description: Not modified }
+        "401": { $ref: "#/components/responses/Unauthorized" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
         default: { $ref: "#/components/responses/Error" }
   /layouts:
@@ -364,7 +526,51 @@ paths:
       summary: Take by routes
       description: |
         Scope `take`. Synchronous, see Writes above. Always 200 after the take ran, even when a
-        route failed: read each result. Refusals before anything is sent are errors.
+        route failed: read each result. Refusals before anything is sent are errors. With two or more
+        routers, a bare number is 400 `router_needed`. A route with its ends on two routers needs tie
+        lines. Send `ties` with it: one tie line for each hop before the last, upstream first. Without
+        `ties`, such a route gets 409 `tie_line_needed` with the ranked paths of each such route. A
+        route with no usable path gets 409 `no_path` with each reason. Nothing is sent to a router
+        then. Rights cover the typed ends first (403 `outside_rights`); hops through saved tie lines
+        need no Rights. A caller without the Use tie lines right (`tieLines` false) then gets 403
+        `tie_lines_off`. Two routes of one take that put different sources on the upstream
+        destination of one tie line get 409 `conflict`.
+
+        A panel caller is its own API client, or a page that names it in `X-Sode-Panel`. For it, the
+        tie line setting of the panel applies (`tieLines` on the panel). At Off, a route across
+        routers gets 403 `tie_lines_off`. At Reserved, the paths of a route with no `ties` use only
+        the Reserved tie lines of the panel. They are not Reserved for it. With no such path, the
+        answer is 409 `no_path`, and its message says why. A link can have no Reserved tie line, or
+        one take can need two sources through one Reserved tie line. Or someone else Protected it.
+        `ties` through a tie line that the panel does not Reserve is 409 `conflict`.
+
+        With `ties`, Sode sends the hops upstream first. Each hop before the last switches all levels
+        of its router; the last hop switches the typed levels. A hop that several routes of the take
+        share is sent one time. A hop whose tie line already carries the source is not sent. If a hop
+        fails, Sode does not send the hops after it. Each hop makes its own History entry (with
+        `tie`), and the take is one Group. The result of a route is the result of its last hop, with
+        `hops`. Ties that make no path get 400 `bad_request`. A tie line that two routes of the take
+        need for two sources gets 409 `conflict`. A route on one router to the upstream destination
+        of a tie line that another route of the take goes through gets 409 `conflict`. A router down
+        on the path gets 409 `no_path` or `tie_line_needed` with the paths that remain.
+
+        Before it sends anything, Sode locks each tie line of the take, in id order, until the take
+        ends. A take to the upstream destination of a tie line waits for that lock. Then Sode reads
+        the upstream destination of each tie line from its router and compares each tie line with
+        `expect`. With `affected`, it also compares the Affected destinations of the path. A tie line
+        that moved, or an Affected destination that the caller did not see, gives 409
+        `tie_line_changed`. Nothing goes to a router then. Its `routes` gives the path of each
+        route across routers as it is now, with `changed` and `newAffected`. After the locks, Sode
+        plans the take again from what it read. Thus a tie line that changed during the wait
+        cannot make Sode skip a hop.
+
+        An Other route is an entry of `ties` with `from` (a destination) and `to` (a source on
+        the next router) in place of `id`. A caller with a destination list needs `from` in it,
+        else 403 `outside_rights`. The Protect check covers it too. Ends of a saved tie line are that tie line. Sode keeps an Other route
+        in memory while its downstream source is routed to a destination. Via, Undo and Redo then
+        work as for a saved tie line. It is never in GET /tielines. The paths show what it feeds as
+        unknown (`one_off`). A route with no ties can give `oneOffs`: its 409 body then has paths
+        through them too, and `oneOffs` with the id of each.
       parameters:
         - { $ref: "#/components/parameters/IdempotencyKey" }
       requestBody:
@@ -385,9 +591,43 @@ paths:
                     required: [src, dst]
                     additionalProperties: false
                     properties:
-                      src: { type: integer, description: "The router's number, 0-based" }
-                      dst: { type: integer, description: "The router's number, 0-based" }
+                      src: { $ref: "#/components/schemas/RouteEnd" }
+                      dst: { $ref: "#/components/schemas/RouteEnd" }
                       levels: { type: array, items: { type: integer }, description: "UI levels from 1; omitted or empty means the server's Default levels, so send them" }
+                      ties:
+                        type: array
+                        description: "Only for a route with its ends on two routers. One tie line for each hop before the last, upstream first. A path of 409 `tie_line_needed` gives them"
+                        items:
+                          type: object
+                          additionalProperties: false
+                          description: "A saved tie line by `id`, or an Other route by `from` and `to`"
+                          properties:
+                            id: { type: string, description: "The tie line id from GET /tielines" }
+                            from: { allOf: [{ $ref: "#/components/schemas/RouteEnd" }], description: "An Other route: its upstream destination, on the router where the chain is" }
+                            to: { allOf: [{ $ref: "#/components/schemas/RouteEnd" }], description: "An Other route: its downstream source, on the next router" }
+                            expect:
+                              nullable: true
+                              allOf: [{ $ref: "#/components/schemas/RouteEnd" }]
+                              description: "What the caller saw on the tie line. A router reference is that source on every level of the upstream router. Null or omitted is nothing on every level. A list holds one router reference or null for each level, from level 1, for a mixed tie line. Sode compares every level: a difference on any level gets 409 `tie_line_changed`. A mixed tie line never matches one source. A tie line downstream of a mixed tie line is mixed too: send the `levels` of its `now`. On an Other route, omitted means Sode does not compare it"
+                            protect: { type: boolean, description: "Protect the upstream destination of the tie line after every hop of the take. It needs the `protect` scope and the Protect right (403 `scope` or `outside_rights` before anything goes to a router). The answer has it in `protects`" }
+                      oneOffs:
+                        type: array
+                        description: "Only for a route across routers with no ties. Other routes for its plan: the 409 body has paths through them too"
+                        items:
+                          type: object
+                          required: [from, to]
+                          additionalProperties: false
+                          properties:
+                            from: { $ref: "#/components/schemas/RouteEnd" }
+                            to: { $ref: "#/components/schemas/RouteEnd" }
+                      through:
+                        type: array
+                        items: { type: string }
+                        description: "Only for a route across routers with no ties. Tie line ids, upstream first: the 409 body then lists only the paths whose first tie lines are these. The Tie line picker uses it to plan a later hop through the choices of the earlier hops"
+                      affected:
+                        type: array
+                        items: { $ref: "#/components/schemas/RouteEnd" }
+                        description: "Only with `ties`. The Affected destinations that the caller saw. An Affected destination of the path that is not here gets 409 `tie_line_changed`. Omitted: Sode does not compare them. Sode compares only the destinations that the caller can see"
             example:
               routes: [{ src: 1, dst: 0, levels: [1] }]
       responses:
@@ -396,8 +636,39 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "413": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/TiePaths" }
         "422": { $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+        default: { $ref: "#/components/responses/Error" }
+  /takes/plan:
+    post:
+      operationId: planTake
+      tags: [writes]
+      summary: Get the paths of routes across routers, with no take
+      description: |
+        Scope `take`. The body is the body of `POST /takes`, with no `ties`. Sode plans it as `POST /takes`
+        does, and gives the answer of that call before it sends. This is 409 `tie_line_needed` with the
+        paths, 409 `no_path` or a refusal. It never
+        takes, holds no tie line and writes no Communication Log row. A body with `ties`, or with no
+        route across routers, is 400 `bad_request`. Send the take after it with `POST /takes` and the
+        `ties` of the path that you chose.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [routes]
+              description: "As for POST /takes, with no `ties`"
+              properties:
+                routes: { type: array, minItems: 1, maxItems: 200, items: { type: object } }
+      responses:
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/TiePaths" }
         default: { $ref: "#/components/responses/Error" }
   /presets/{scope}/{name}:
     post:
@@ -406,19 +677,55 @@ paths:
       summary: Take a preset
       description: |
         Scope `take`. `scope` is `everyone`, or `me` with a user's key. The preset fires only if
-        every route is within the key's rights. Parts the router no longer has are left out and
+        every route is within the key's rights. Parts the routers no longer have are left out and
         listed in `leftOut`. A caller with hidden visibility gets 404 `not_found` for a preset
-        that `GET /presets` does not list. The body is ignored.
+        that `GET /presets` does not list.
+
+        A preset with a route across routers stores the tie lines of that route (`ties` of the
+        item in `GET /presets`). Its fire never chooses other tie lines. A fire with no body, or
+        with a body that does not name each stored tie line, sends nothing and gets 409
+        `tie_confirm_needed`. Its `routes` gives each route across routers with the path through
+        its stored tie lines as Sode has it now. Each hop gives what its tie line carries (`now`)
+        and whether the take changes it (`sends`). It also gives the last change and a Protect or a
+        Reserve. The path gives the Affected destinations. A route whose stored tie lines make no
+        path now has no path and the reason. Send the preset again with `ties`, one `{id, expect}`
+        for each stored tie line. The take then goes as a take with `ties` of POST /takes. It has
+        the same stale check and 409 `tie_line_changed`. A tie line that the preset does not store
+        is 400 `bad_request`. A stored tie line that Sode no longer has makes the preset Broken
+        (`broken` kind `tie`). A fire leaves that route out and lists it in `leftOut`.
       parameters:
         - { name: scope, in: path, required: true, schema: { type: string, enum: [everyone, me] } }
         - { name: name, in: path, required: true, schema: { type: string }, description: "The preset name, URL-encoded" }
         - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                ties:
+                  type: array
+                  description: "One entry for each tie line that the preset stores, with the source that the caller saw on it in the 409 `tie_confirm_needed` body"
+                  items:
+                    type: object
+                    required: [id, expect]
+                    additionalProperties: false
+                    properties:
+                      id: { type: string }
+                      expect:
+                        description: "As `expect` of a tie line in POST /takes: a router reference, null for nothing, or a list for a mixed tie line"
+                        nullable: true
+            example:
+              ties: [{ id: "t1", expect: { router: "a1", n: 3 } }]
       responses:
         "200": { $ref: "#/components/responses/TakeResult" }
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/TiePaths" }
         "422": { $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
         default: { $ref: "#/components/responses/Error" }
@@ -431,7 +738,10 @@ paths:
         Scopes `take` and `history`. Restores what the router had before the entry, one route per
         previous source. Levels with nothing routed before, or that a failed take never changed,
         are left as is and listed in `skippedLevels` and `untouchedLevels`. 422 `nothing_to_do`
-        when no level can be restored.
+        when no level can be restored. The Undo of the destination entry of a tie take never
+        switches a tie line back. If the Via chain after the Undo would differ from `viaPrev`,
+        the answer is 409 `tie_line_changed`, and nothing is sent. Its message names what changed,
+        or the hop entry to put back first with `/history/{id}/putback`.
       parameters:
         - { $ref: "#/components/parameters/EntryId" }
         - { $ref: "#/components/parameters/IdempotencyKey" }
@@ -448,7 +758,38 @@ paths:
       operationId: redoEntry
       tags: [writes]
       summary: Redo a successful History entry
-      description: "Scopes `take` and `history`. Takes the entry's source to its destination again as a new take. 409 `conflict` for a failed entry (use retry)."
+      description: |
+        Scopes `take` and `history`. Takes the entry's source to its destination again as a new take,
+        on the router of the entry. 409 `conflict` for a failed entry (use retry), or for the entry
+        of a hop (`tie`). For the entry of a tie take's destination (`origin`), Redo opens the
+        picker. Sode sends nothing. The answer is 409 `tie_line_needed` (or `no_path`) with the
+        paths as they are now. Send the route again to POST /takes with `ties`. The `hops` of the
+        entry name the tie lines that it used last time. A panel caller gets the tie line setting
+        of its panel, as for POST /takes: at Off, 403 `tie_lines_off`.
+      parameters:
+        - { $ref: "#/components/parameters/EntryId" }
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      responses:
+        "200": { $ref: "#/components/responses/TakeResult" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/TiePaths" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        default: { $ref: "#/components/responses/Error" }
+  /history/{id}/retry:
+    post:
+      operationId: retryEntry
+      tags: [writes]
+      summary: Retry a failed History entry
+      description: |
+        Scopes `take` and `history`. Like redo, but linked to the failed entry. 409 `conflict` for an
+        entry that succeeded, or for the entry of a hop (`tie`). For the entry of a tie take's
+        destination (`origin`), Sode uses the same tie lines again. Each hop that did not fail must
+        still carry the source; a hop that failed is not compared. Sode sends only the failed hops,
+        the hops after them and the last hop. If a hop no longer holds, the answer is 409
+        `tie_line_changed` with the tie lines as they are now, and nothing is sent. A panel caller
+        gets the tie line setting of its panel, as for POST /takes: at Off, 403 `tie_lines_off`.
       parameters:
         - { $ref: "#/components/parameters/EntryId" }
         - { $ref: "#/components/parameters/IdempotencyKey" }
@@ -460,12 +801,19 @@ paths:
         "409": { $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
         default: { $ref: "#/components/responses/Error" }
-  /history/{id}/retry:
+  /history/{id}/putback:
     post:
-      operationId: retryEntry
+      operationId: putBackEntry
       tags: [writes]
-      summary: Retry a failed History entry
-      description: "Scopes `take` and `history`. Like redo, but linked to the failed entry. 409 `conflict` for an entry that succeeded."
+      summary: Put a tie line back
+      description: |
+        Scopes `take` and `history`. The id is the entry of a hop of a tie take (an entry with `tie`).
+        Sode sends the source that the tie line carried before the hop, on each level that the hop
+        changed. It locks the tie line and reads it first. The tie line must still carry what the
+        take set on each such level. Else nothing is sent, and the route fails with "not sent: TIE 3
+        now carries ...". The hop's own ends need no Rights. The caller needs the Use tie lines right
+        and Rights on the typed ends of the route that the hop served, else 403 `outside_rights`. 409 `conflict` for an entry that is not a hop, 422
+        `nothing_to_do` when the hop changed no level that had a source before it.
       parameters:
         - { $ref: "#/components/parameters/EntryId" }
         - { $ref: "#/components/parameters/IdempotencyKey" }
@@ -475,6 +823,7 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
         default: { $ref: "#/components/responses/Error" }
   /panels:
@@ -518,10 +867,12 @@ paths:
         `acts: api` makes the panel an API client of its own, named `Panel <id>` and made with
         the panel. `acts: both` does the same, and the page falls back to Session mode (a
         sign-in) when it opens without a key. `acts: public` does the same and hands any page a
-        short-lived key for it (`POST /panels/{id}/public`). Only a Trusted user can make a panel
-        act as an API client (403 `trusted_required`). `clientRights` are its rights and default
-        to the creator's. The panel's rights must not be wider than the creator's own (403
-        `outside_rights`), and Sode creates nothing. Its scopes start as names, tally, protected,
+        short-lived key for it (`POST /panels/{id}/public`). Public panels allowed is a switch in
+        Settings > Access > Panels. While it is off, `acts: public` is 403 `public_panels_off`,
+        here and on a change to Public. No Public panel hands out a key then. Any user's key makes a panel act as
+        an API client. `clientRights` are its rights and default to the creator's. Rights wider
+        than the creator's own need an Administrator (403 `administrator_only`), and Sode creates
+        nothing. Its scopes start as names, tally, protected,
         status, presets, layouts, take and panels, never history, log or panelsmanage. Its keys are made elsewhere. It
         shows in the administrator's client list and does not count toward the limit of API
         clients.
@@ -600,9 +951,8 @@ paths:
       tags: [panels]
       summary: Set an item's Default artwork
       description: |
-        Scope `panelsmanage`. Needs a user's key (403 `user_required`) who is Trusted, or the
-        Advanced Settings PIN as `pin` (403 `trusted_required`, a wrong PIN counts toward its
-        lockout). Replaces any default for the same item. Needs Icon A or Icon B. Sode copies a
+        Scope `panelsmanage`. Needs a user's key (403 `user_required`) whose user is a Trusted user or an
+        Administrator (403 `trusted_required`). Sode ignores `pin`. Replaces any default for the same item. Needs Icon A or Icon B. Sode copies a
         panel's artwork id from `panel`, which the caller must be able to read (404
         `not_found`). The copy comes back as a `d-` id. It passes the same 2 MB and 1024 by 1024
         checks as an upload. All Default artwork images together stay under 64 MB (409
@@ -633,7 +983,7 @@ paths:
       tags: [panels]
       summary: Clear an item's Default artwork
       description: |
-        Scope `panelsmanage`, with the same user, Trusted or `pin` rule as setting one. The body
+        Scope `panelsmanage`, with the same user rule as setting one. The body
         names the item (`kind` with `n`, or `scope` and `name`). 404 `not_found` when it has none.
       requestBody:
         required: true
@@ -699,9 +1049,8 @@ paths:
       tags: [panels]
       summary: Add an icon to the Icon library
       description: |
-        Scope `panelsmanage`. Needs a user's key (403 `user_required`) who is Trusted, or the
-        Advanced Settings PIN as `pin` (403 `trusted_required`, a wrong PIN counts toward its
-        lockout). The file rides base64 in `data` and its type is read from its content: PNG or SVG
+        Scope `panelsmanage`. Needs a user's key (403 `user_required`) whose user is a Trusted user or an
+        Administrator (403 `trusted_required`). Sode ignores `pin`. The file rides base64 in `data` and its type is read from its content: PNG or SVG
         only (415 `unsupported_type`). The artwork limits apply: 2 MB (413 `too_large`) and, for a
         PNG, 1024 by 1024 pixels (400 `bad_request`). All icons together stay under 64 MB (409
         `conflict`). Sode trims the name, which is 1 to 40 characters (400 `bad_request`). If another
@@ -717,7 +1066,7 @@ paths:
               properties:
                 name: { type: string, maxLength: 40 }
                 data: { type: string, format: byte, description: "The PNG or SVG file, base64" }
-                pin: { type: string, description: "The Advanced Settings PIN, for a user who is not Trusted. Never stored" }
+                pin: { type: string, description: "Ignored: no PIN opens this. Never stored" }
             example: { name: Station logo, data: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==" }
       responses:
         "201":
@@ -739,8 +1088,8 @@ paths:
       tags: [panels]
       summary: Add the files in the Icon library's drop-in directory
       description: |
-        Scope `panelsmanage`. Needs a user's key (403 `user_required`) who is Trusted, or the
-        Advanced Settings PIN as `pin` in an optional JSON body (403 `trusted_required`). Reads
+        Scope `panelsmanage`. Needs a user's key (403 `user_required`) whose user is a Trusted user or an
+        Administrator (403 `trusted_required`). Sode ignores `pin`. Reads
         `icons/drop-in/` beside the config, as Sode does at start. Sode checks each PNG or SVG file
         there as it checks an upload (2 MB, 1024 by 1024 for a PNG, the 64 MB total). It names the
         icon after the file name without the extension ("Name 2" on a clash). Then it adds the icon
@@ -754,7 +1103,7 @@ paths:
             schema:
               type: object
               properties:
-                pin: { type: string, description: "The Advanced Settings PIN, for a user who is not Trusted. Never stored" }
+                pin: { type: string, description: "Ignored: no PIN opens this. Never stored" }
       responses:
         "200":
           description: What was added and what was skipped
@@ -807,8 +1156,8 @@ paths:
       tags: [panels]
       summary: Rename a library icon
       description: |
-        Scope `panelsmanage`. Needs a user's key (403 `user_required`) who is Trusted, or the
-        Advanced Settings PIN as `pin` (403 `trusted_required`). The id stays, so every cell naming
+        Scope `panelsmanage`. Needs a user's key (403 `user_required`) whose user is a Trusted user or an
+        Administrator (403 `trusted_required`). Sode ignores `pin`. The id stays, so every cell naming
         it keeps it. The name follows the upload's rules: trimmed, 1 to 40 characters (400
         `bad_request`). If another icon has the name, ignoring case, Sode stores it as "Name 2" and so on.
       requestBody:
@@ -820,7 +1169,7 @@ paths:
               required: [name]
               properties:
                 name: { type: string, maxLength: 40 }
-                pin: { type: string, description: "The Advanced Settings PIN, for a user who is not Trusted. Never stored" }
+                pin: { type: string, description: "Ignored: no PIN opens this. Never stored" }
             example: { name: Studio logo }
       responses:
         "200":
@@ -839,8 +1188,8 @@ paths:
       tags: [panels]
       summary: Delete a library icon
       description: |
-        Scope `panelsmanage`. Needs a user's key (403 `user_required`) who is Trusted, or the
-        Advanced Settings PIN as `pin` in an optional JSON body (403 `trusted_required`). Cells
+        Scope `panelsmanage`. Needs a user's key (403 `user_required`) whose user is a Trusted user or an
+        Administrator (403 `trusted_required`). Sode ignores `pin`. Cells
         that name the icon are left as they are and draw no Icon A; their Icon B and text stay.
         Read `/icon-library/{icon}/uses` first to say how many cells that is.
       requestBody:
@@ -850,7 +1199,7 @@ paths:
             schema:
               type: object
               properties:
-                pin: { type: string, description: "The Advanced Settings PIN, for a user who is not Trusted. Never stored" }
+                pin: { type: string, description: "Ignored: no PIN opens this. Never stored" }
       responses:
         "204": { description: Deleted }
         "401": { $ref: "#/components/responses/Unauthorized" }
@@ -913,17 +1262,16 @@ paths:
       summary: Save a template
       description: |
         Scope `panelsmanage`. Needs a user's key (403 `user_required`). Saves a layout: rows,
-        columns and each cell's type, levels and look. Cell contents (`n`, `scope`, `name`,
-        `caption`) are dropped unless asked for. `sources` keeps those of Source and Preset cells,
+        columns and each cell's type, levels and look. Cell contents (`router`, `n`, `scope`, `id`,
+        `name`, `caption`) are dropped unless asked for. `sources` keeps those of Source and Preset cells,
         and `dests` keeps those of Destination cells. By default, every cell comes back unassigned. The
         older `contents: true` still works and means both. `settings` are kept when sent, except
         `settings.fixedDests`, which is kept only with `dests`. Artwork ids are never kept, since artwork
         belongs to one panel. A name is unique within Everyone, or within one user's Me
         templates, ignoring case (409 `conflict`); at most 200 templates exist.
 
-        Scope `everyone` needs a Trusted user, or the Advanced Settings PIN sent as `pin` in the
-        body. Without them, the answer is 403 `trusted_required`. A wrong PIN also gets this
-        answer and counts toward the PIN's lockout. The PIN is never stored. The body is at most 4 MB. A template carries every Page
+        Scope `everyone` needs a Trusted user or an Administrator. Without one, the answer is 403
+        `trusted_required`. Sode ignores `pin`. The body is at most 4 MB. A template carries every Page
         with its id, as a panel does; `cells` alone makes one Page.
       requestBody:
         required: true
@@ -1016,12 +1364,12 @@ paths:
 
         `acts` decides the API client. `api`, `both` or `public` makes one if the panel has none, and
         a switch between them keeps it. `session` removes it with its keys. A switch to
-        `public` checks the caller as a new client would (Trusted, Rights within the caller's).
-        Sode does this even when `clientRights` stay as stored. If the panel leaves `public`, every
-        key it handed out ends. `clientRights` left out, or equal to the stored ones, change
-        nothing. Any other value needs a Trusted caller and must be within the caller's own
-        rights (403 `trusted_required`, `outside_rights`). If Sode refuses it, the panel stays as
-        it was. Only the Advanced Settings PIN widens a client past its creator.
+        `public` checks the caller as a new client would (Rights within the caller's). Sode does
+        this even when `clientRights` stay as stored. If the panel leaves `public`, every key it
+        handed out ends. `clientRights` left out, or equal to the stored ones, change nothing. Any
+        other value needs a user's key and must be within the caller's own rights (403
+        `user_required`, `administrator_only`). If Sode refuses it, the panel stays as it was.
+        Only an Administrator widens a client past its creator, in Settings.
 
         A body with `cells` and no `pages` changes only Page 1's cells and keeps the other Pages.
       requestBody:
@@ -1063,9 +1411,11 @@ paths:
       summary: Save a copy
       description: |
         Scopes `panelsmanage` and `panels`. Needs a user's key and a panel the caller can use.
-        Makes a panel the caller owns: private, acting as a session user, with the grid,
-        settings and artwork of the source. The body is optional, `{"name":"..."}`; the default
-        name is the source's name plus " copy".
+        Makes a panel the caller owns: private, with the Authentication mode (`acts`), grid,
+        settings and artwork of the source. A copy that acts as an API client gets a client of
+        its own, with the source client's rights cut to the caller's own. A copy of a Public
+        panel while Public panels allowed is off acts as a session user. The body is optional,
+        `{"name":"..."}`; the default name is the source's name plus " copy".
       requestBody:
         required: false
         content:
@@ -1201,9 +1551,9 @@ paths:
       summary: Save a checkpoint set
       description: |
         Scope `panelsmanage`. Saves the listed panels' current saved layouts, one each. The caller
-        must be able to change every panel listed. A set for `everyone` needs a Trusted user, or
-        the Advanced Settings PIN sent as `pin` in the body. Without them, the answer is 403
-        `trusted_required`. A wrong PIN also gets this answer and counts toward the PIN's lockout. The PIN is never stored.
+        must be able to change every panel listed. A set for `everyone` needs a Trusted user or an
+        Administrator. Without one, the answer is 403
+        `trusted_required`. Sode ignores `pin`.
       requestBody:
         required: true
         content:
@@ -1215,7 +1565,7 @@ paths:
                 name: { type: string, maxLength: 60 }
                 scope: { type: string, enum: [me, everyone], default: me }
                 panels: { type: array, minItems: 1, items: { type: string, pattern: "^p-[0-9a-f]{8}$" } }
-                pin: { type: string, writeOnly: true, description: "The Advanced Settings PIN, for an Everyone set by a user who is not Trusted. Never stored" }
+                pin: { type: string, writeOnly: true, description: "Ignored: no PIN opens this. Never stored" }
       responses:
         "201":
           description: The set
@@ -1239,8 +1589,7 @@ paths:
       description: |
         Scope `panelsmanage`. `name` renames it. `panels` replaces its entries with those panels'
         current saved layouts. The owner can change a set. For an Everyone set, a Trusted user or
-        anyone who sends the Advanced Settings PIN as `pin` can too. A wrong PIN is 403
-        `trusted_required`. The PIN is never stored.
+        an Administrator can too. Others get 403 `trusted_required`. Sode ignores `pin`.
       requestBody:
         required: true
         content:
@@ -1250,7 +1599,7 @@ paths:
               properties:
                 name: { type: string, maxLength: 60 }
                 panels: { type: array, minItems: 1, items: { type: string, pattern: "^p-[0-9a-f]{8}$" } }
-                pin: { type: string, writeOnly: true, description: "The Advanced Settings PIN, for an Everyone set by a user who is not Trusted. Never stored" }
+                pin: { type: string, writeOnly: true, description: "Ignored: no PIN opens this. Never stored" }
       responses:
         "200":
           description: The set
@@ -1269,8 +1618,7 @@ paths:
       summary: Delete a checkpoint set
       description: |
         Scope `panelsmanage`. The owner can delete a set. For an Everyone set, a Trusted user or
-        anyone who sends the Advanced Settings PIN as `pin` in a JSON body can too. A wrong PIN is
-        403 `trusted_required`.
+        an Administrator can too. Others get 403 `trusted_required`. Sode ignores `pin`.
       requestBody:
         required: false
         content:
@@ -1278,7 +1626,7 @@ paths:
             schema:
               type: object
               properties:
-                pin: { type: string, writeOnly: true, description: "The Advanced Settings PIN, for an Everyone set by a user who is not Trusted. Never stored" }
+                pin: { type: string, writeOnly: true, description: "Ignored: no PIN opens this. Never stored" }
       responses:
         "204": { description: Deleted }
         "401": { $ref: "#/components/responses/Unauthorized" }
@@ -1492,9 +1840,14 @@ paths:
         Past that, the oldest key of the address that asks ends, or else the oldest key of the
         panel. The key never shows in the panel's instance list. Any other panel answers 200
         `{"public": false}`. So does an id or short name that names no panel, and a Public panel
-        asked from outside its client's allowed networks. Each address can ask 128 times a minute, whatever the id (fewer when
+        asked from outside its client's allowed networks. A Public panel also answers so while
+        Public panels allowed is off. Each address can ask 128 times a minute, whatever the id (fewer when
         the API rate limit is lower), then gets 429 `rate_limited`. Leaving `public` or deleting
-        the panel ends every key it handed out.
+        the panel ends every key it handed out. Turning Public panels allowed off ends every
+        Public key. A page asks with `?back=1` after a `public` line on its keyless stream. A key
+        then writes one `api` row `publicBack` under the address, with no user.
+      parameters:
+        - { name: back, in: query, required: false, schema: { type: string, enum: ["1"] }, description: "The page asks after a public line" }
       responses:
         "200":
           description: The panel is not Public
@@ -1639,7 +1992,7 @@ paths:
                 properties:
                   online: { type: boolean }
                   graceSeconds: { type: integer }
-                  t: { type: string, enum: [assign, rename] }
+                  t: { type: string, enum: [assign, rename, reload] }
                   panel: { type: string }
                   slug: { type: string }
                   instance: { type: string }
@@ -1664,8 +2017,11 @@ paths:
         Needs no key (route scope `none`). A panel page with no working key, a Keyless instance
         (ADR 0009), holds it, so that a Trusted user can find and assign the page. It grants nothing,
         and the answer is the same if the panel exists or not. Sode records the address it sees and
-        keeps at most 1000 such pages in memory for 24 hours, the oldest dropped. Only an Assign
-        (`POST /panels/{id}/assign` with `keyless`) sends anything on it but the beat.
+        keeps at most 1000 such pages in memory for 24 hours, the oldest dropped. Besides the beat,
+        it carries an Assign (`POST /panels/{id}/assign` with `keyless`), a rename or a reload from
+        the Open now list. It also carries a `public` line when Public panels allowed turns on or
+        the panel changes back to Public. The page then waits a random 0 to 5 s and asks
+        `POST /panels/{id}/public?back=1` one time.
       parameters:
         - { name: instance, in: query, required: false, schema: { type: string, maxLength: 40 }, description: "The device name the page holds, if any" }
         - { name: ended, in: query, required: false, schema: { type: string, enum: ["1"] }, description: "The page's key answered `key_revoked` or `key_expired`" }
@@ -1677,11 +2033,12 @@ paths:
               schema:
                 type: object
                 description: |
-                  Every line but an Assign's is `{"keyless":true}`. An Assign sends one last line,
-                  the same as on `/panels/{id}/instances/stream`, and the stream ends
+                  The beat is `{"keyless":true}`. `{"t":"public"}` leaves the stream open. An Assign,
+                  a rename or a reload sends one last line, the same as on
+                  `/panels/{id}/instances/stream`, and the stream ends
                 properties:
                   keyless: { type: boolean }
-                  t: { type: string, enum: [assign] }
+                  t: { type: string, enum: [assign, rename, reload, public] }
                   panel: { type: string }
                   slug: { type: string }
                   instance: { type: string }
@@ -1730,6 +2087,7 @@ paths:
                             src: { type: integer }
                             dst: { type: integer }
                             levels: { type: array, items: { type: integer } }
+                            router: { type: string, description: "The UID of the router of the take" }
                       allowed: { type: boolean }
                       reason: { type: string, description: "Why not, when allowed is false" }
         "401": { $ref: "#/components/responses/Unauthorized" }
@@ -1745,7 +2103,9 @@ paths:
         entries, so a panel key needs no `history` scope. Each call steps one take further back. 422
         `nothing_to_do` when the instance has no take left to undo; 403 `outside_rights` as for a take.
         With `id`, the id GET answered, 409 `conflict` when the take to undo has changed since. The
-        Undo cell stages GET's `routes` and calls this, with that `id`, when the plan is taken.
+        Undo cell stages GET's `routes` and calls this, with that `id`, when the plan is taken. A tie
+        take: its hop entries are left out, and 409 `tie_line_changed` when the Via chain after the
+        Undo would differ, as for `/history/{id}/undo`.
       parameters:
         - { $ref: "#/components/parameters/IdempotencyKey" }
       requestBody:
@@ -1774,9 +2134,8 @@ paths:
       tags: [panels]
       summary: Assign an open instance to another panel
       description: |
-        Scope `panelsmanage`. Needs a user's key, and a Trusted user or the Advanced Settings PIN in
-        `pin`. Without them, the answer is 403 `trusted_required`. A wrong PIN counts toward the same
-        lockout as the Settings dialog. `from` and `instance` name an instance that holds
+        Scope `panelsmanage`. Needs a user's key, and a Trusted user or an Administrator.
+        Without one, the answer is 403 `trusted_required`. Sode ignores `pin`. `from` and `instance` name an instance that holds
         `/panels/{id}/instances/stream` now. So only Sode's own panel pages can be assigned (409
         `conflict` otherwise). `as` says how the instance opens the target: `client`, with a key,
         or `user`, with the device's own sign-in. If `as` is left out, it is `client` for a panel
@@ -1811,7 +2170,7 @@ paths:
                 keyless: { type: string, description: "A keyless instance's id from a panel read's `keyless` rows, in place of `from` and `instance`" }
                 instance: { type: string, maxLength: 40, description: "The instance's device name, ignoring case; required unless `keyless` is sent" }
                 name: { type: string, maxLength: 40, description: "Its name on the target, after a `name_taken`; left out, it keeps its own" }
-                pin: { type: string, description: "The Advanced Settings PIN, for a user who is not Trusted" }
+                pin: { type: string, description: "Ignored: no PIN opens this. Never stored" }
                 as: { type: string, enum: [client, user], description: "A key for the target's API client, or the device's own sign-in; left out, the client where the target has one" }
       responses:
         "200":
@@ -1840,9 +2199,8 @@ paths:
       tags: [panels]
       summary: Rename an open instance
       description: |
-        Scope `panelsmanage`. Needs a user's key: the panel's owner, a Trusted user, or anyone with
-        the Advanced Settings PIN in `pin`. Without them, the answer is 403 `trusted_required`. A
-        wrong PIN counts toward the same lockout as the Settings dialog. The instance must hold
+        Scope `panelsmanage`. Needs a user's key: the panel's owner, a Trusted user or an Administrator.
+        Without one, the answer is 403 `trusted_required`. Sode ignores `pin`. The instance must hold
         `/panels/{id}/instances/stream` now (409 `conflict` for one that timed out, since nothing
         would hear the name). The new name is its device name, not a label. It has up to 40
         characters and is unique on the panel ignoring case. The check counts key names and every
@@ -1854,18 +2212,24 @@ paths:
         per-instance watches to the new name. It sends `{"t":"rename","instance":"<new name>"}` as
         the stream's last line. The page then uses the name and rewrites its `?instance=` when its
         address has one. Then it reopens its stream under the new name. The old name leaves the list without a lost notice. Writes
-        one `api` row `rename` naming the user, the old name and the new one.
+        one `api` row `rename` naming the user, the old name, the new one and the address.
+
+        With `keyless` (a row of the panel's `keyless` list) in place of `instance`, it names a
+        keyless page. Only a Trusted user can, Sode checks no name clash, and only the line goes
+        out. The page keeps the name in its own browser. A page with no stream now answers 409
+        `offline`.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [instance, name]
+              required: [name]
               properties:
                 instance: { type: string, maxLength: 40, description: "The instance's device name now, ignoring case" }
+                keyless: { type: string, description: "A keyless page's id, in place of instance" }
                 name: { type: string, maxLength: 40, description: Its new device name }
-                pin: { type: string, description: "The Advanced Settings PIN, for a user who is neither the owner nor Trusted" }
+                pin: { type: string, description: "Ignored: no PIN opens this. Never stored" }
       responses:
         "200":
           description: Sent to the instance
@@ -1885,8 +2249,53 @@ paths:
         "409": { $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
         default: { $ref: "#/components/responses/Error" }
+  /panels/{id}/instances/reload:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, pattern: "^p-[0-9a-f]{8}$" } }
+    post:
+      operationId: reloadPanelPages
+      tags: [panels]
+      summary: Reload open panel pages
+      description: |
+        Scope `panelsmanage`. A Trusted user's key (403 `trusted_required`), with no PIN recheck.
+        Sends `{"t":"reload"}` as the last line on every stream of what the body names: one
+        instance (`instance`), one keyless page (`keyless`) or every page (`all`). The page reloads at
+
+        the same address and keeps its stored key and name. A Public page asks for a new key.
+        Only a stream held now hears it, and nothing waits. With none, the answer is 409 `offline`.
+        Writes one `api` row `reload` per page, naming the user, the panel, the instance and the
+        address.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                instance: { type: string, maxLength: 40 }
+                keyless: { type: string }
+                all: { type: boolean }
+      responses:
+        "200":
+          description: Sent
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [panel, sent]
+                properties:
+                  panel: { type: string }
+                  sent: { type: integer, description: How many pages heard it }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        default: { $ref: "#/components/responses/Error" }
   /panels/{id}/watch:
     parameters:
+
       - { name: id, in: path, required: true, schema: { type: string, pattern: "^p-[0-9a-f]{8}$" } }
     post:
       operationId: watchPanel
@@ -2053,14 +2462,15 @@ paths:
         `{"t", "topic", "data"?}`. Every frame but `hello` and `ping` has `topic`, so a client can
         match on it alone. `ping` is a heartbeat every 5 seconds, ignore it.
 
-        - `hello`: first frame. `data` has `v` (1), `topics` and `numberOffset`.
+        - `hello`: first frame. `data` has `v` (1), `topics` and `numberOffset`. With two or more
+          routers, `numberOffset` comes only with `names` or `tally`, the topics about one router.
         - `snapshot`: one each for `names`, `tally` and `status`, with `topic` set. `data` has
           the shape of the REST read, so a client starts from a full state. There is none for
           `history`: read `GET /history` first and bridge by id.
         - `names` (topic `names`): the full names again, after a refresh.
         - `tally` (topic `tally`): `data.routes`, only the routes that changed.
-        - `status` (topic `status`): `data` has `router`, `routerUp` and `error`, plus `address` and `err` for a
-          caller with the scope `log`.
+        - `status` (topic `status`): `data` has the shape of `GET /status`, sent when the link of any router
+          changes. `address` and `err` come only for a caller with the scope `log`.
         - `entry`: a new History entry (topic `history`). `data` is an Entry.
         - `entryUpdate`: an entry changed after it was sent, for example a Late Result (a route
           confirmed after the take gave up). `data` is the whole Entry. Sent one time for a
@@ -2080,8 +2490,8 @@ paths:
         source is hidden from the caller is left out, as `GET /tally` leaves that route out. A
         hidden entry never arrives, so ids can skip. A rights or scope change applies to an
         open stream immediately, to later frames only: the client keeps what it holds until it
-        reconnects. A stream whose key lost a topic's scope, or whose API switch went off, is
-        closed.
+        reconnects. A stream whose key lost a topic's scope, or a keyless stream when the Keyless
+        API goes off, is closed.
 
         Lifetime. A key or an address can hold 8 streams at a time, and a ninth is refused
         with 429 `too_many_streams`. A panel's own API client key can hold 64, since its
@@ -2165,7 +2575,7 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
     Forbidden:
-      description: "`scope`: the key lacks the scope. `outside_rights`: a route or preset is outside the rights, and nothing was sent. `https_required`. `not_owner`: a panel the caller is allowed only to use. `user_required`: a panel needs a user's key to own it. `trusted_required`: only a Trusted user can make a panel act as an API client or change its rights. A user who is not Trusted also gets it when they save a template to Everyone without the Advanced Settings PIN"
+      description: "`scope`: the key lacks the scope. `outside_rights`: a route or preset is outside the rights, and nothing was sent. `https_required`. `not_owner`: a panel the caller is allowed only to use. `user_required`: a panel needs a user's key to own it. `trusted_required`: only a Trusted user can make a panel act as an API client or change its rights. `tie_lines_off`: a route across routers, and the caller has no Use tie lines right or is a panel at Off; nothing was sent. A user who is not Trusted also gets it when they save a template to Everyone without the Advanced Settings PIN"
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
@@ -2181,13 +2591,56 @@ components:
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
+    TiePaths:
+      description: |
+        An error, with the reason in `error.code`. For 409 `tie_line_needed` and 409 `no_path`,
+        `routes` gives each route across routers without `ties`. It has its paths, cheapest first, and
+        the reasons why paths were left out. The other routes of the take count. A route with `ties`
+        takes each tie line that it sends to. A route on one router takes each tie line whose upstream
+        destination it routes. A taken tie line is `taken` for another source. For 409 `tie_line_changed`, `routes` gives each route across routers
+        with the path through its tie lines as it is now. If there is no path, it gives the reason.
+        For 409 `tie_confirm_needed` (a preset fire), `routes` gives each route across routers of
+        the preset. Each has the path through its stored tie lines, in the same way.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/TiePaths" }
   schemas:
+    RouterLink:
+      type: object
+      required: [router, routerUp, error]
+      properties:
+        router: { type: string, enum: [up, connecting, down] }
+        routerUp: { type: boolean }
+        error: { type: boolean, description: The router link has a problem }
+        address: { type: string, description: Only with the scope `log` }
+        err: { type: string, description: Only with the scope `log` }
+    Status:
+      description: Read `state` for Sode as a whole and `routers` for each Router link.
+      type: object
+      required: [server, state, routers, version, uptimeSeconds]
+      properties:
+        server: { type: string, enum: [up] }
+        state: { type: string, enum: [healthy, degraded, down], description: The state of Sode as a whole }
+        routers:
+          type: array
+          description: One element for each router, in the order of Settings
+          items:
+            allOf:
+              - { $ref: "#/components/schemas/RouterLink" }
+              - type: object
+                required: [uid, prefix, title]
+                properties:
+                  uid: { type: string }
+                  prefix: { type: string }
+                  title: { type: string }
+        version: { type: string }
+        uptimeSeconds: { type: integer }
     TakeResult:
       type: object
       required: [ok, checkSkipped, results]
       properties:
         ok: { type: boolean, description: Every route succeeded }
-        checkSkipped: { type: boolean, description: "The destinations were not read from the router first (6 or more routes), so it is possible that Prev is stale" }
+        checkSkipped: { type: boolean, description: "The read before the take did not finish for some route (no answer in time, or the link was down), so Prev came from the cache and it is possible that it is stale" }
         results:
           type: array
           items:
@@ -2198,12 +2651,28 @@ components:
               src: { type: integer }
               dst: { type: integer }
               levels: { type: array, items: { type: integer } }
-              result: { type: string, enum: [connected, already, failed] }
+              result: { type: string, enum: [connected, already, failed], description: "A route across routers: connected when any hop changed, already when no hop changed" }
               ok: { type: boolean }
-              already: { type: array, items: { type: integer }, description: Levels already on the source }
+              already: { type: array, items: { type: integer }, description: "Levels already on the source. Empty on a route across routers that is connected" }
               error: { type: string }
               entry: { type: integer, description: The History entry id; follow it for a late result }
-        leftOut: { type: array, items: { type: string }, description: Preset parts the router no longer has }
+              hops: { type: array, items: { $ref: "#/components/schemas/EntryHop" }, description: "A route across routers: each hop before the last, upstream first" }
+        leftOut: { type: array, items: { type: string }, description: 'Preset parts the router no longer has, as the stored name and the number, for example "CAM 3 (source 13)"' }
+        protects:
+          type: array
+          description: "A take with `protect` on a tie line: each Protect that Sode set after the hops. A Protect that fails leaves the take a success. Sode does not send it when a route that asked for it failed"
+          items:
+            type: object
+            required: [tie, tieName, router, dst, ok]
+            properties:
+              tie: { type: string, description: "The tie line id" }
+              tieName: { type: string }
+              router: { type: string, description: "The UID of the router of the upstream destination" }
+              dst: { type: integer, description: "The upstream destination of the tie line" }
+              ok: { type: boolean }
+              error: { type: string }
+              entry: { type: integer, description: "The History entry of the Protect, in the Group of the take" }
+              still: { type: array, items: { type: integer }, description: "After a failure, the levels that Sode still holds" }
         skippedLevels: { type: array, items: { type: integer }, description: Undo only }
         untouchedLevels: { type: array, items: { type: integer }, description: Undo only }
     Error:
@@ -2217,7 +2686,6 @@ components:
             code:
               type: string
               enum:
-                - api_off
                 - key_required
                 - invalid_key
                 - key_revoked
@@ -2235,28 +2703,50 @@ components:
                 - nothing_to_do
                 - idempotency_mismatch
                 - not_found
+                - unknown_router
+                - router_needed
+                - no_path
+                - tie_line_needed
+                - tie_line_changed
+                - tie_confirm_needed
+                - tie_lines_off
                 - method_not_allowed
                 - not_owner
                 - user_required
                 - trusted_required
+                - administrator_only
                 - unsupported_type
                 - invalid_setup
                 - network_not_allowed
+                - protected
+                - router_down
                 - internal
               description: |
-                503 api_off (the API switch is off). 401 key_required, invalid_key, key_revoked
+                401 key_required, invalid_key, key_revoked
                 (the key worked before and was ended; stop using it), key_expired,
                 invalid_setup (a setup link that was used, expired or replaced).
                 403 network_not_allowed (the key's address is outside the panel's allowed networks).
                 403 scope, outside_rights, https_required, not_owner (a panel the caller is allowed
-                only to use), user_required (a panel needs a user's key). 403 trusted_required (only
-                a Trusted user can make a panel act as an API client or change its rights). 400
+                only to use), user_required (a panel needs a user's key). 403 trusted_required (a Trusted
+                user is needed, as for an Everyone template). 403 administrator_only (only an
+                Administrator can make the change, in Settings, such as Rights wider than your own). 400
                 bad_request. 413 too_large (body over 64 KiB for a take, 4 MB for a panel or
                 template, 2 MB for artwork). 415 unsupported_type (artwork that is not a JPEG, PNG,
                 GIF or SVG). 404 not_found (no such path, entry, visible preset, or a panel or
-                artwork the caller is not allowed to use). 405 method_not_allowed (see `Allow`).
+                artwork the caller is not allowed to use). 404 unknown_router (the `router` parameter,
+                or the router of a route end, names no router UID). 400 router_needed (Sode has two or
+                more routers, and a read about one router or a route end names none). 409 tie_line_needed
+                (a route across routers and no tie lines given; `routes` has the paths). 409
+                tie_confirm_needed (a preset fire with stored tie lines that the request does not name;
+                `routes` has the state of each). 409 no_path
+                (a route across routers has no usable path; `routes` has the reasons). 403 tie_lines_off
+                (a route across routers, and the caller does not have the Use tie lines right, or is a panel at
+                tie lines Off). 405 method_not_allowed (see `Allow`).
                 409 conflict (Redo of a failed entry, Retry of a successful one, or a full panel or
-                artwork limit). 409 name_taken (an Assign's target, or a renamed instance's panel,
+                artwork limit). 409 conflict also for a Protect that Sode has already or cannot set
+                yet. 409 protected (a
+                Protect or Router lock that Sode did not set holds the destination). 503 router_down
+                (Sode is not connected to the router). 409 name_taken (an Assign's target, or a renamed instance's panel,
                 already has an instance of that name; `suggest` is a free one). 422 nothing_to_do
                 (no route left to run), idempotency_mismatch. 429 rate_limited, take_cap,
                 too_many_streams. 500 internal (Sode could not write a panel to disk).
@@ -2303,32 +2793,43 @@ components:
       type: object
       description: |
         A Grid panel's sources or destinations. Left out, it is `"all"`. Sent on a Buttons panel, it is 400 `bad_request`.
+        Each entry is a router reference. A blank `router` is this router. The server stores the router's name for it
+        now, else the name the body gives for that item, else the name stored before.
       required: [members]
       properties:
         members:
           description: |
             `all`: every item the router reports, in router order, less `hide`, following the router as it changes.
-            A list: these router numbers in this order, without repeats. A pin or artwork in `items` never changes `all` into a list.
+            A list: these items in this order, without repeats. A pin or artwork in `items` never changes `all` into a list.
           oneOf:
             - { type: string, enum: [all] }
             - type: array
-              uniqueItems: true
-              items: { type: integer, minimum: 0, maximum: 65535 }
+              items: { $ref: "#/components/schemas/GridRef" }
         hide:
           type: array
-          uniqueItems: true
-          items: { type: integer, minimum: 0, maximum: 65535 }
-          description: Router numbers that an `all` edge leaves out. With a list, it is 400 `bad_request`.
+          items: { $ref: "#/components/schemas/GridRef" }
+          description: Items that an `all` edge leaves out. With a list, it is 400 `bad_request`.
         items:
-          type: object
-          propertyNames: { pattern: "^(0|[1-9][0-9]*)$" }
-          additionalProperties: { $ref: "#/components/schemas/GridItem" }
+          type: array
+          items: { $ref: "#/components/schemas/GridItem" }
           description: |
-            Settings for each item, keyed by router number. An entry for an item that is not shown stays.
+            Settings for each item, one entry for each item. An entry for an item that is not shown stays.
             Any number of items can be pinned.
+    GridRef:
+      type: object
+      description: One source or destination on one router. A bare number is 400 `bad_request`. Two entries for one item in one list are 400 `bad_request`.
+      required: [n]
+      properties:
+        router: { type: string, description: "The router UID. Blank or left out, it is this router." }
+        n: { type: integer, minimum: 0, maximum: 65535, description: "Sode's number, 0-based" }
+        name: { type: string, description: The router's name for it when the panel was saved }
     GridItem:
       type: object
+      required: [n]
       properties:
+        router: { type: string, description: "The router UID. Blank or left out, it is this router." }
+        n: { type: integer, minimum: 0, maximum: 65535, description: "Sode's number, 0-based" }
+        name: { type: string, description: The router's name for it when the panel was saved }
         pinned: { type: boolean, description: "The item shows first, at the edge of the grid, before the items that are not pinned" }
         art: { type: string, description: "Artwork in the form of a cell's `art`" }
         artB: { type: string, description: "Icon B in the form of a cell's `artB`: a number 0 to 16 or a letter A to Z" }
@@ -2386,8 +2887,17 @@ components:
         settings:
           type: object
           additionalProperties: true
-          description: Free-form settings for the panel page and editor. Sode checks only `fixedDests`, `askInstanceName` and `mode` (`take`, `takeOnly` or `instant`).
+          description: Free-form settings for the panel page and editor. Sode checks only `fixedDests`, `levels`, `askInstanceName` and `mode` (`take`, `takeOnly` or `instant`).
           properties:
+            levels:
+              description: |
+                The level subset of the panel: UI levels under the UID of their router. A router it does not
+                name, or an empty list, means every level. A request can send a plain list, which names the one
+                router. Sode stores and returns the object. Anything else is 400 `bad_request`.
+              oneOf:
+                - type: object
+                  additionalProperties: { type: array, items: { type: integer, minimum: 1 } }
+                - { type: array, items: { type: integer, minimum: 1 } }
             askInstanceName:
               type: boolean
               default: true
@@ -2402,22 +2912,37 @@ components:
             fixedDests:
               type: array
               maxItems: 16
-              uniqueItems: true
-              items: { type: integer, minimum: 0, maximum: 65535 }
+              items: { $ref: "#/components/schemas/RightsRef" }
               description: |
-                Fixed destination: the router's destination numbers, 0-based, that the panel
-                always patches to. Absent or empty means off, and an empty list is not stored. A
-                non-integer, a negative number, a duplicate or more than 16 is 400 `bad_request`.
+                Fixed destination: the destinations, 0-based, that the panel always patches to.
+                Sode stores and returns router references. Absent or empty means off, and an empty
+                list is not stored. A non-integer, a negative number, a repeated destination, another
+                router or more than 16 is 400 `bad_request`.
+        tieLines:
+          type: object
+          required: [mode]
+          description: |
+            The tie line setting of the panel. Sode applies it to each take of the panel across routers.
+            `off` (or no setting) refuses every route across routers. `reserved` names one tie line for
+            each one-way link between two routers in `reserved`, and the panel always uses it. Sode
+            checks it on each save: an unknown `mode`, or two tie lines on one link, is 400
+            `bad_request`. A tie line that another panel Reserves is 409 `conflict`. An id that is no
+            tie line goes. Off is not stored. It is not part of the layout: Push, templates, Save a
+            copy, checkpoints and Checkpoint sets leave it out.
+          properties:
+            mode: { type: string, enum: [off, reserved] }
+            reserved: { type: array, items: { type: string, description: "A tie line id from GET /tielines" } }
         clientRights:
           type: object
           description: |
             Rights of the panel's API client. An unset list means everything, an empty one
             nothing. Returned only to a caller who can edit the panel.
           properties:
-            sources: { type: array, items: { type: integer } }
-            dsts: { type: array, items: { type: integer } }
-            levels: { type: array, items: { type: integer }, description: UI levels }
-            presets: { type: array, items: { type: string } }
+            sources: { type: array, items: { $ref: "#/components/schemas/RightsRef" } }
+            dsts: { type: array, items: { $ref: "#/components/schemas/RightsRef" } }
+            levels: { $ref: "#/components/schemas/RightsLevels" }
+            presets: { type: array, items: { type: string }, description: Preset ids }
+            tieLines: { type: boolean, description: "The Use tie lines right: send a route across routers. Unset is on" }
             visibility: { type: string, enum: [readonly, hidden] }
     PanelTemplateIn:
       type: object
@@ -2442,7 +2967,7 @@ components:
         sources: { type: boolean, default: false, description: "Keep the Source and Preset cells' Sources, Presets and captions" }
         dests: { type: boolean, default: false, description: "Keep the Destination cells' Destinations and captions" }
         contents: { type: boolean, default: false, writeOnly: true, deprecated: true, description: "The single flag from before the split: true means both sources and dests. Never sent back" }
-        pin: { type: string, writeOnly: true, description: "The Advanced Settings PIN, for scope everyone by a user who is not Trusted" }
+        pin: { type: string, writeOnly: true, description: "Ignored: no PIN opens this. Never stored" }
     PanelTemplate:
       allOf:
         - $ref: "#/components/schemas/PanelTemplateIn"
@@ -2456,11 +2981,13 @@ components:
       type: object
       required: [kind, name]
       description: |
-        Default artwork for one Source, Destination or Preset. A Source or Destination is keyed by `n`;
-        `name` is the router's name for it when the default was set. A Preset is keyed by `scope` and `name`.
+        Default artwork for one Source, Destination or Preset. A Source or Destination is keyed by `router` and `n`;
+        `name` is the router's name for it when the default was set. A Preset is keyed by `id`; `name` is the preset's name now.
       properties:
         kind: { type: string, enum: [source, destination, preset] }
+        router: { type: string, description: The router UID of a Source or Destination }
         n: { type: integer, minimum: 0, maximum: 65535, description: The router's number of a Source or Destination }
+        id: { type: string, description: A Preset's hidden id }
         scope: { type: string, enum: [everyone], description: A Preset's scope. Only Everyone presets have Default artwork }
         name: { type: string }
         art: { type: string, description: "Icon A: `icon:<name>`, an Icon library icon (`lib:<id>`, drawing nothing when the library lacks it) or a Default artwork image id (`d-` and 8 hex digits)" }
@@ -2479,14 +3006,16 @@ components:
       required: [kind]
       properties:
         kind: { type: string, enum: [source, destination, preset] }
+        router: { type: string, description: "A Source or Destination's router UID; optional while there is one router" }
         n: { type: integer, minimum: 0, maximum: 65535 }
+        id: { type: string, description: "A Preset's hidden id. Sode finds the preset by id, else by name; a set for no Everyone preset is 404" }
         scope: { type: string, enum: [everyone], description: "`me` is refused (400): Default artwork is one shared set" }
         name: { type: string, description: "A Preset's name; ignored for a Source or Destination, whose name Sode reads from the router" }
         art: { type: string, description: "`icon:<name>`, an Icon library icon (`lib:<id>`, kept as the reference; 404 when the library lacks it), a panel's artwork id (`a-`, with `panel`) or a Default artwork image id (`d-`)" }
         artB: { type: string, pattern: "^([0-9]|1[0-6]|[A-Z])$" }
         hideText: { type: boolean }
         panel: { type: string, description: The panel an `a-` artwork id is on. Its image is copied }
-        pin: { type: string, description: "The Advanced Settings PIN, for a user who is not Trusted. Never stored" }
+        pin: { type: string, description: "Ignored: no PIN opens this. Never stored" }
     Panel:
       allOf:
         - $ref: "#/components/schemas/PanelIn"
@@ -2533,7 +3062,7 @@ components:
               description: |
                 Output only. The devices counted for the caller: those heard since Sode started and
                 those the caller watches one by one, less the ones the caller hid. The panels page
-                reads All Online, Some Online or All Offline from this and `instancesOnline`
+                reads All online, Some online, All offline or Not open from this and `instancesOnline`
             instances:
               type: array
               description: Output only, for an editor. The devices that have opened the panel since Sode started
@@ -2592,10 +3121,10 @@ components:
                 The calling key's own Rights, so a panel page can refuse a route before arming
                 a take. Only on `GET /panels/{id}`. The server enforces them regardless.
               properties:
-                sources: { type: array, items: { type: integer } }
-                dsts: { type: array, items: { type: integer } }
-                levels: { type: array, items: { type: integer }, description: UI levels }
-                presets: { type: array, items: { type: string } }
+                sources: { type: array, items: { $ref: "#/components/schemas/RightsRef" } }
+                dsts: { type: array, items: { $ref: "#/components/schemas/RightsRef" } }
+                levels: { $ref: "#/components/schemas/RightsLevels" }
+                presets: { type: array, items: { type: string }, description: Preset ids }
                 visibility: { type: string, enum: [readonly, hidden] }
     PushResult:
       type: object
@@ -2662,34 +3191,249 @@ components:
       properties:
         n: { type: integer }
         name: { type: string }
+    TiePaths:
+      allOf:
+        - { $ref: "#/components/schemas/Error" }
+        - type: object
+          properties:
+            routes:
+              type: array
+              items: { $ref: "#/components/schemas/TieRoutePlan" }
+    TieEnd:
+      type: object
+      required: [router, n, name]
+      properties:
+        router: { type: string, description: "A router UID" }
+        n: { type: integer }
+        name: { type: string, description: "Blank when the caller's hidden visibility does not show it" }
+    TieRef:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, description: "The tie line id from GET /tielines, or the id of an Other route" }
+        name: { type: string, description: "The Tie line name. An Other route has \"Other route\" and its upstream destination" }
+        oneOff: { type: boolean, description: "An Other route, which Sode keeps only while it is in use" }
+    TieChain:
+      type: object
+      description: |
+        The Via chain of the upstream end of a tie line: where its signal comes from. `origin` is
+        null when `nothing`, `unknown` or `loop` is set.
+      required: [origin, via, mixed, nothing, loop]
+      properties:
+        origin:
+          nullable: true
+          allOf: [{ $ref: "#/components/schemas/TieEnd" }]
+        via: { type: array, items: { $ref: "#/components/schemas/TieRef" }, description: "Tie lines, upstream first" }
+        mixed: { type: boolean, description: "The levels upstream have different sources" }
+        nothing: { type: boolean, description: "Nothing is routed upstream" }
+        unknown: { type: string, description: "The UID of a router that is down or has no state" }
+        loop: { type: boolean }
+        levels:
+          type: array
+          items: { nullable: true, allOf: [{ $ref: "#/components/schemas/TieEnd" }] }
+          description: "Only when mixed. The origin of each level of the upstream router, from level 1; null for nothing or unknown. Send it back as expect"
+    TieHop:
+      type: object
+      description: |
+        One crosspoint on one router. Each hop before the last feeds the tie line `tie` and
+        switches all levels of its router. The last hop switches the typed levels.
+      required: [router, src, dst, levels, tie, sends]
+      properties:
+        router: { type: string }
+        src:
+          nullable: true
+          description: "Null when the caller's hidden visibility does not show it"
+          allOf: [{ $ref: "#/components/schemas/TieEnd" }]
+        dst:
+          nullable: true
+          description: "Null when the caller's hidden visibility does not show it"
+          allOf: [{ $ref: "#/components/schemas/TieEnd" }]
+        levels: { type: array, items: { type: integer } }
+        tie:
+          nullable: true
+          description: "The tie line that this hop feeds. Null on the last hop"
+          allOf: [{ $ref: "#/components/schemas/TieRef" }]
+        sends: { type: boolean, description: "false when the tie line already carries the source, or the last hop is already routed" }
+        now: { $ref: "#/components/schemas/TieChain" }
+        protect: { type: string, description: "Who holds a Protect on the upstream end of the tie line: the Sode user or API client that set it, or the device of another system" }
+        protectSince: { type: string, format: date-time, description: "When Sode set that Protect. Absent for another system's Protect, and when `dst` is null" }
+        reserve: { type: string, description: "The panel that Reserved the tie line" }
+        changed: { type: string, format: date-time, description: "The last change of the tie line. Absent when `dst` is null" }
+        before: { type: boolean, description: "Sode started after `changed`, so the tie line can have changed again" }
+    TiePath:
+      type: object
+      required: [cost, hops, affected, others, unknown, loop, protected, reserved, changedLately]
+      properties:
+        cost: { type: integer, description: "The Affected destinations plus the hop weight for each hop that sends upstream" }
+        hops: { type: array, items: { $ref: "#/components/schemas/TieHop" } }
+        affected: { type: array, items: { $ref: "#/components/schemas/TieEnd" }, description: "Destinations, other than the one asked for, whose signal changes" }
+        others: { type: integer, description: "Affected destinations that the hidden visibility of the caller leaves out" }
+        unknown:
+          type: array
+          description: "Parts that Sode cannot count: why is down, no_state or one_off"
+          items:
+            type: object
+            required: [why]
+            properties:
+              router: { type: string }
+              tie: { type: string }
+              why: { type: string, enum: [down, no_state, one_off] }
+        loop: { type: boolean, description: "The trace downstream came back to a tie line that it passed" }
+        protected: { type: boolean, description: "A tie line that the path changes is Protected. The path is not usable" }
+        reserved: { type: boolean, description: "A tie line that the path changes is Reserved by a panel" }
+        changedLately: { type: boolean, description: "A tie line of the path changed in the last 5 minutes" }
+        newest: { type: string, format: date-time, description: "The newest change of a tie line of the path. Absent when a hop with a change has a null `dst`" }
+    TieRoutePlan:
+      type: object
+      required: [route, src, dst, levels, paths, more, reasons]
+      properties:
+        route: { type: integer, description: "Position in the request, from 0" }
+        src: { $ref: "#/components/schemas/TieEnd" }
+        dst: { $ref: "#/components/schemas/TieEnd" }
+        levels: { type: array, items: { type: integer } }
+        paths: { type: array, maxItems: 20, items: { $ref: "#/components/schemas/TiePath" }, description: "Cheapest first" }
+        more: { type: integer, description: "Paths past the first 20" }
+        reasons:
+          type: array
+          items:
+            type: object
+            required: [why]
+            properties:
+              why: { type: string, enum: [no_tie_line, router_down, protected, taken] }
+              from: { type: string, description: "no_tie_line: the router of the source" }
+              to: { type: string, description: "no_tie_line: the router of the destination" }
+              router: { type: string, description: "router_down: the router" }
+              tie: { type: string, description: "The tie line id" }
+              tieName: { type: string }
+              by: { type: string, description: "protected: who holds the Protect" }
+        oneOffs:
+          type: array
+          description: "The Other routes that the request states for this route, with the id that its paths use"
+          items:
+            type: object
+            required: [id, name, from, to]
+            properties:
+              id: { type: string }
+              name: { type: string }
+              from: { type: object, properties: { router: { type: string }, n: { type: integer } } }
+              to: { type: object, properties: { router: { type: string }, n: { type: integer } } }
+        changed: { type: array, items: { $ref: "#/components/schemas/TieRef" }, description: "409 tie_line_changed only: each tie line that does not carry the source in expect" }
+        newAffected: { type: array, items: { $ref: "#/components/schemas/TieEnd" }, description: "409 tie_line_changed only: each Affected destination that is not in affected" }
+    RouteEnd:
+      description: |
+        One end of a route: a router reference, or a bare number while Sode has one router.
+        `n` is the router's number, 0-based.
+      oneOf:
+        - { type: integer }
+        - type: object
+          required: [router, n]
+          additionalProperties: false
+          properties:
+            router: { type: string, description: "A router UID from GET /routers" }
+            n: { type: integer }
+            name: { type: string, description: "Ignored. An end in a 409 body has its name, so a caller can send that end back as it is" }
     Route:
       type: object
+      description: |
+        One level of a destination. `src` is the real crosspoint on the router of the destination. When a tie line
+        feeds `src`, the row also has the Via chain of this level: `via` and, when known, `origin`. `origin` is
+        absent when `nothing`, `unknown` or `loop` is set, or when the caller's hidden visibility does not show it.
+        A row with no tie line has none of these fields.
       required: [dst, level, src]
       properties:
         dst: { type: integer }
         level: { type: integer, description: UI level }
         src: { type: integer, description: -1 = nothing routed }
+        via: { type: array, items: { $ref: "#/components/schemas/TieRef" }, description: "Tie lines, upstream first" }
+        origin:
+          type: object
+          description: "The router and source at the start of the chain"
+          required: [router, n]
+          properties:
+            router: { type: string, description: "A router UID" }
+            n: { type: integer }
+        mixed: { type: boolean, description: "The levels upstream of a tie line have different sources. `origin` is then the source of the lowest level" }
+        nothing: { type: boolean, description: "Nothing is routed upstream" }
+        unknown: { type: string, description: "The UID of a router upstream that is down or has no state" }
+        loop: { type: boolean, description: "The chain upstream comes back to itself" }
+        levels:
+          type: array
+          description: "Only when mixed: the origin of each level upstream of the nearest tie line, from level 1, for the level pie. Null for nothing, unknown or hidden"
+          items:
+            nullable: true
+            type: object
+            properties:
+              router: { type: string }
+              n: { type: integer }
+        levelsRouter: { type: string, description: "Only when mixed: the UID of the router upstream of the nearest tie line, whose levels `levels` counts" }
     ProtectedRow:
       type: object
-      required: [dst, level]
+      required: [dst, level, kind, device]
       properties:
         dst: { type: integer }
         level: { type: integer, description: UI level }
+        kind: { type: string, enum: [protect, routerLock], description: "A Protect (only the device that set it clears it) or a Router lock (set from DashBoard or a panel)" }
+        device: { type: integer, description: The device number that set it }
+        sodeUser: { type: string, description: "Only on a Protect that Sode set: the Sode user or API client that set it" }
+    ProtectResult:
+      type: object
+      required: [ok, dst, levels]
+      properties:
+        ok: { type: boolean, description: The router confirmed every level }
+        dst: { type: integer }
+        levels: { type: array, items: { type: integer }, description: Every level of the destination }
+        failed: { type: array, items: { type: integer }, description: Levels the router did not confirm }
+        still: { type: array, items: { type: integer }, description: "Levels that Sode still holds after a failed Protect (its rollback failed too) or a failed clear" }
+        error: { type: string }
+        entry: { type: integer, description: The History entry id }
     Preset:
       type: object
-      required: [scope, name, items]
+      required: [scope, id, name, items]
       properties:
         scope: { type: string, enum: [everyone, me] }
+        id: { type: string, description: "Hidden id; it stays when the preset is renamed" }
         name: { type: string }
-        pinned: { type: boolean }
         items:
           type: array
+          description: Each item is one source and its destinations, which share one router
           items:
             type: object
             properties:
-              src: { type: integer }
-              dsts: { type: array, items: { type: integer } }
+              src: { $ref: "#/components/schemas/RouterRef" }
+              dsts: { type: array, items: { $ref: "#/components/schemas/RouterRef" } }
               levels: { type: array, items: { type: integer }, description: Empty means the default levels }
+              ties:
+                type: array
+                items: { type: string }
+                description: "Only when the destinations are on another router than the source: the ids of the tie lines that the route goes through, upstream first"
+    RouterRef:
+      type: object
+      description: One source or destination on one router
+      required: [router, n]
+      properties:
+        router: { type: string, description: The router UID }
+        n: { type: integer, description: "Sode's number, 0-based" }
+        name: { type: string, description: The router's name for it when the item was saved }
+    RightsLevels:
+      description: |
+        Rights levels: UI levels from 1, under the UID of their router. A router the object does not name is not
+        limited, so a limit on one router does not limit another. An empty list allows no level on its router.
+        Sode returns the object. A request can send a plain list of levels, which names the one router.
+      oneOf:
+        - type: object
+          additionalProperties: { type: array, items: { type: integer, minimum: 1 } }
+        - { type: array, items: { type: integer, minimum: 1 } }
+      example: { "3f9c0a7d": [1, 2] }
+    RightsRef:
+      type: object
+      description: |
+        A router reference. Sode returns it with `router` and `name`. A request can leave `router` out,
+        which names the one router. A bare number is 400 `bad_request`.
+      required: [n]
+      properties:
+        router: { type: string, description: "The router UID. Blank or left out, it is this router." }
+        n: { type: integer, minimum: 0, description: "Sode's number, 0-based" }
+        name: { type: string, description: The router's name for it when the item was saved }
     Actor:
       type: object
       required: [kind, name]
@@ -2728,13 +3472,83 @@ components:
         group: { type: string, description: Entries of one take of several routes share it }
         groupN: { type: integer, description: Routes in the Group; absent for a hidden caller }
         preset: { type: string, description: The preset this take was fired from }
+        presetId: { type: string, description: "That preset's hidden id, which Rights name" }
         panel: { type: string, description: "The panel whose page made the take: its name, else its short name. A Session-mode page names itself" }
         panelId: { type: string, description: "That panel's id, which a rename leaves; the Undo cell matches by it" }
         instance: { type: string, description: "The instance of that panel, its device name" }
         ext: { type: boolean, description: An External change }
         found: { type: boolean, description: "External only, changed without a Connected and seen when Sode re-read the router" }
         follow: { type: integer, description: "External only, the id of the take this seems to follow" }
+        protect: { type: string, enum: [set, clear], description: "A Protect entry, with src -1 and every level: Sode set (set) or freed (clear) a Protect. With ext, another system set or freed a Protect or a Router lock on these levels" }
+        still: { type: array, items: { type: integer }, description: "Levels that Sode still holds after a failed Protect or Free Protect" }
+        holdKind: { type: string, enum: [protect, routerLock], description: "External Protect entries only, the kind of hold" }
+        device: { type: integer, description: "External Protect entries only, the device number that set the hold. Absent for device 0" }
         followGroup: { type: string, description: "External only, the Group of that take" }
+        router: { type: string, description: "The router UID. Absent on entries from before v2" }
+        routerTitle: { type: string, description: "The router title when the entry was made, kept after a rename" }
+        tie: { type: string, description: "A tie take: this entry is a hop before the last, and it feeds the tie line with this id" }
+        origin:
+          type: object
+          description: "A tie take: on the entry of the destination asked for, the typed source. That entry is the last hop, so src is the real crosspoint on the router of the destination"
+          required: [router, n]
+          properties:
+            router: { type: string }
+            n: { type: integer }
+            name: { type: string }
+        hops: { type: array, items: { $ref: "#/components/schemas/EntryHop" }, description: "A tie take: the hops before the last, upstream first" }
+        viaPrev:
+          type: array
+          description: "A tie take: the Via chain of each typed level before the take. `origin` is null when `nothing`, `unknown` or `loop` is set, or when the caller's hidden visibility does not show it"
+          items:
+            type: object
+            required: [level, origin, via, mixed, nothing, unknown, loop]
+            properties:
+              level: { type: integer }
+              origin:
+                nullable: true
+                type: object
+                properties:
+                  router: { type: string }
+                  n: { type: integer }
+              via: { type: array, items: { type: string }, description: "Tie line ids, upstream first" }
+              mixed: { type: boolean }
+              nothing: { type: boolean }
+              unknown: { type: string }
+              loop: { type: boolean }
+        also:
+          type: array
+          description: "An External on the upstream end of a tie line: each destination downstream that it also changes, worked out when Sode wrote the entry. A destination that the caller's hidden visibility does not show is not in it; `alsoOthers` counts them"
+          items:
+            type: object
+            required: [router, n, via]
+            properties:
+              router: { type: string }
+              n: { type: integer }
+              name: { type: string }
+              via: { type: array, items: { $ref: "#/components/schemas/TieRef" }, description: "Tie lines, upstream first" }
+        alsoOthers: { type: integer, description: "The destinations of `also` that the caller's hidden visibility leaves out. Absent when none" }
+    EntryHop:
+      type: object
+      description: "One hop before the last of a tie take. `entry` is the hop's own History entry; there is none when the tie line already carried the source. `prev` is what the tie line carried before, from that entry. A caller with hidden visibility gets null for `src`, `dst` and a `oneOff` end that it cannot see, as in GET /tielines. Its `prev` has no level whose source it cannot see"
+      required: [router, src, dst, levels, tie, tieName, result, prev]
+      properties:
+        router: { type: string }
+        src: { type: integer, nullable: true }
+        dst: { type: integer, nullable: true }
+        levels: { type: array, items: { type: integer } }
+        tie: { type: string }
+        tieName: { type: string }
+        entry: { type: integer }
+        result: { type: string, enum: [connected, already, failed] }
+        prev: { type: array, items: { type: array, items: { type: integer }, minItems: 2, maxItems: 2 } }
+        late: { type: boolean, description: "The router confirmed the hop after the take gave up. Sode did not send the hops after it. `result` follows the hop's entry" }
+        oneOff:
+          type: object
+          description: "The tie line is an Other route: the two stated ends, with their names then, and who stated them"
+          properties:
+            from: { type: object, nullable: true, properties: { router: { type: string }, n: { type: integer }, name: { type: string } } }
+            to: { type: object, nullable: true, properties: { router: { type: string }, n: { type: integer }, name: { type: string } } }
+            by: { type: string }
     LogRow:
       type: object
       description: One Communication Log row, a router message or an event such as an `api` row.
@@ -2758,3 +3572,31 @@ components:
         note: { type: string }
         hex: { type: string, description: Empty for an event }
         ackMs: { type: number, description: How long the router needed to ACK }
+        router: { type: string, description: "The router UID, on router messages and `link` rows only" }
+        routerTitle: { type: string, description: "The router title when the row was written" }
+        id: { type: integer, description: "A Settings saves row (kind `settings`) only: its own number. Its seq is the seq that came next when it was written." }
+        save:
+          type: object
+          description: "A Settings saves row only. Fields of Access and Server sections come with `changed` and no values, since a key never acts as an Administrator."
+          properties:
+            fields:
+              type: array
+              items:
+                type: object
+                properties:
+                  topic: { type: string }
+                  section: { type: string }
+                  sectionId: { type: string }
+                  key: { type: string }
+                  label: { type: string }
+                  old: { description: The value before }
+                  new: { description: The value after }
+                  added: { type: array, items: {} }
+                  removed: { type: array, items: {} }
+                  changed: { type: boolean, description: "A secret, or a value hidden from this reader" }
+                  note: { type: string }
+            approver: { type: string }
+            preset: { type: string }
+            critical: { type: boolean }
+            interruptions: { type: array, items: { type: string }, description: "What the save ended or narrowed, for an Administrator" }
+            hiddenInterruptions: { type: integer, description: "How many Interruptions a reader below Administrator does not see" }

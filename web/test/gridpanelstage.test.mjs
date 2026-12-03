@@ -1,4 +1,3 @@
-// Staging on a Grid panel (gridpanelstage.js): keyed by destination and level, Take mode and Instant mode.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -14,6 +13,8 @@ import {
   afterTake,
   stageText,
   STAGE_MAX,
+  stagedEnds,
+  resultText,
 } from '../gridpanelstage.js';
 
 const take = () => createStage({ mode: 'take' });
@@ -122,7 +123,6 @@ test('Esc drops every staged route', () => {
   assert.equal(stagedCount(dropStaged(st)), 0);
 });
 
-// A Diagonal is a list of { src, dst } pairs (gridpanelpick.js) staged by one press.
 const diag = (st, pairs, levels = [1, 2]) => stageRoutes(st, pairs, levels);
 const three = [
   { src: 1, dst: 10 },
@@ -218,7 +218,6 @@ test(`a Diagonal that would take the total past ${STAGE_MAX} stages nothing and 
   assert.equal(stagedCount(r.st), STAGE_MAX - 2);
   assert.equal(r.st.error.code, 'cap');
   assert.equal(stageText(r.st.error), 'At most 128 routes can be staged. This press adds 3 routes to 126.');
-  // Two fit exactly.
   assert.equal(
     stagedCount(
       diag(st, [
@@ -264,4 +263,19 @@ test('with the box off a second press still asks for the take, and the routes ar
   const r = press(first.st, 3, 7);
   assert.equal(r.confirm, true);
   assert.deepEqual(confirmRoutes(r.st), [{ src: 3, dst: 7, levels: [1, 2] }]);
+});
+
+test('stagedEnds names the destinations and sources with a staged route, one answer for each stage', () => {
+  assert.deepEqual(stagedEnds(take()), { srcs: new Set(), dsts: new Set() });
+  const st = press(press(take(), 3, 7).st, 5, 9).st;
+  const ends = stagedEnds(st);
+  assert.deepEqual(ends, { srcs: new Set([3, 5]), dsts: new Set([7, 9]) });
+  assert.equal(stagedEnds(st), ends);
+  assert.deepEqual(stagedEnds(unstageRoute(st, { src: 3, dst: 7 })), { srcs: new Set([5]), dsts: new Set([9]) });
+});
+
+test('resultText leads with the count: "1 route taken", "3 routes taken"; an Undo keeps its words', () => {
+  assert.equal(resultText(1, false), '1 route taken');
+  assert.equal(resultText(3, false), '3 routes taken');
+  assert.equal(resultText(2, true), 'Undone: 2 routes');
 });

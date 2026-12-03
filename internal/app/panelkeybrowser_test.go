@@ -12,13 +12,10 @@ import (
 	"github.com/sethdotfm/sode/web"
 )
 
-// Secure mode on the panel page: a setup link opens the panel one time. The page keeps its own key and
-// drops the token from the address. A reload still works and the link does not. Rotating the key
-// from elsewhere ends the open page, which says so.
 func TestChromePanelSetupLink(t *testing.T) {
 	b := startBrowser(t)
 	sim := startSim(t)
-	a := simApp(t, sim, func(c *config.Config) { c.Users[0].Trusted = true })
+	a := simApp(t, sim, func(c *config.Config) { c.Users[0].Role = config.RoleTrusted })
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() { a.Run(ctx); close(done) }()
@@ -58,13 +55,10 @@ func TestChromePanelSetupLink(t *testing.T) {
 	// No b.check(): the 401 that ended the page is a console line by design.
 }
 
-// The Link with key tab of the Share modal: Ana (Trusted) makes a link that stays masked until
-// shown and rotates it behind a Confirm. Then she revokes it with the letter key and limits the networks.
-// The server is asked each time, since only it knows whether a key is alive.
 func TestChromeShareModalKeyTab(t *testing.T) {
 	b := startBrowser(t)
 	sim := startSim(t)
-	a := simApp(t, sim, func(c *config.Config) { c.Users[0].Trusted = true })
+	a := simApp(t, sim, func(c *config.Config) { c.Users[0].Role = config.RoleTrusted })
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() { a.Run(ctx); close(done) }()
@@ -77,6 +71,7 @@ func TestChromeShareModalKeyTab(t *testing.T) {
 	session := makePanel(t, a, ana, `{"name":"Mine"}`)
 	b.open(srv.URL + "/panels")
 	b.waitFor("PIN pad", `!!document.querySelector('.sode-lock__key[data-key="1"]')?.offsetParent`)
+	b.padName("Ana")
 	for _, d := range "1234" {
 		b.eval(`document.querySelector('.sode-lock__key[data-key="` + string(d) + `"]').click()`)
 	}
@@ -99,11 +94,11 @@ func TestChromeShareModalKeyTab(t *testing.T) {
 		b.eval(`[...document.querySelectorAll('.sode-ov__share #panel-key button')].find(x => x.textContent.trim() === ` + strconv.Quote(label) + `).click()`)
 	}
 	confirm := func(viaKey bool) {
-		b.waitFor("Confirm ready", `!!document.querySelector('.sode-ov__keyconfirm:not([hidden]) .pb-btn--ok:not([disabled])')`)
+		b.waitFor("Confirm ready", `!!document.querySelector('.sode-ov__keyconfirm:not([hidden]) .sode-btn--primary:not([disabled])')`)
 		if viaKey {
 			b.eval(`(() => { const k = document.querySelector('.sode-ov__keyconfirm kbd'); k.dispatchEvent(new KeyboardEvent('keydown', {key: k.textContent.toLowerCase(), bubbles: true})); })()`)
 		} else {
-			b.eval(`document.querySelector('.sode-ov__keyconfirm .pb-btn--ok').click()`)
+			b.eval(`document.querySelector('.sode-ov__keyconfirm .sode-btn--primary').click()`)
 		}
 	}
 	input := `document.querySelector('.sode-ov__keylink input.pb-input')`
@@ -118,16 +113,15 @@ func TestChromeShareModalKeyTab(t *testing.T) {
 		return keyPrefix + strings.TrimPrefix(link[strings.Index(link, "#key="):], "#key=")
 	}
 	status := func(secret string) int { return apiSend(a, "GET", "/api/v1/tally", secret, "").Code }
-	// A make that gives a key shows it in its own dialog, whole with its prefix; Done removes the dialog and the key.
 	shownKey := func() string {
 		b.waitFor("the key dialog", `document.querySelector('.sode-ov__keyshow .sode__secret-key')?.value.startsWith('`+keyPrefix+`') && !!document.querySelector('.sode-ov__keyshow .sode__qr')`)
 		k, _ := b.eval(`document.querySelector('.sode-ov__keyshow .sode__secret-key').value`).(string)
-		b.eval(`[...document.querySelectorAll('.sode-ov__keyshow button')].find(x => x.textContent.trim() === 'Done').click()`)
+		footAt(b, "API key", ".sode-ov__keyshow", ".pb-btn--outline", true)
+		b.eval(`[...document.querySelectorAll('.sode-ov__keyshow button')].find(x => x.textContent.trim() === 'Close').click()`)
 		b.waitFor("the key dialog is gone", `!document.querySelector('.sode-ov__keyshow')`)
 		return k
 	}
 
-	// A session panel opens on People, and its Link with key tab is greyed but readable, with no key action.
 	openTab(session)
 	b.waitFor("People is the first tab of a session panel", `document.querySelector('.sode-ov__share #tab-people').getAttribute('aria-selected') === 'true'`)
 	b.waitFor("the key tab is greyed", `document.querySelector('.sode-ov__share #tab-key').getAttribute('aria-disabled') === 'true'`)
@@ -136,14 +130,14 @@ func TestChromeShareModalKeyTab(t *testing.T) {
 	b.waitFor("no key action is offered", `!document.querySelector('.sode-ov__share #panel-key button') || ![...document.querySelectorAll('.sode-ov__share #panel-key button')].some(x => /Make|Rotate|Revoke/.test(x.textContent))`)
 	closeModal()
 
-	// An API panel opens on Link with key. A link needs a name.
 	openTab(id)
 	b.waitFor("Link with key is the first tab of a client panel", `document.querySelector('.sode-ov__share #tab-key').getAttribute('aria-selected') === 'true'`)
-	b.waitFor("no instances yet", tabText+`.includes('This panel has no instances.')`)
-	b.waitFor("the kinds are named for what they do", tabText+`.includes('Named instance link') && `+tabText+`.includes('One-time setup link') && !`+tabText+`.includes('Standing')`)
+	b.waitFor("no instances yet", `/0 instances of \d+ at most/.test(`+tabText+`)`)
+	b.waitFor("the kinds are named for what they do", tabText+`.includes('Link for one instance') && `+tabText+`.includes('Setup link (1 hour)') && !`+tabText+`.includes('Standing')`)
 	b.waitFor("Make link waits for a name", `[...document.querySelectorAll('.sode-ov__share #panel-key button')].find(x => x.textContent.trim() === 'Make link').disabled`)
 	setName("Lobby")
 	click("Make link")
+	answerRecheck(b, "1234")
 	shown := shownKey()
 	b.waitFor("masked link", input+`?.value.includes('?instance=Lobby#key=') && !`+input+`.value.includes('sode_')`)
 	b.waitFor("no QR while masked", `!document.querySelector('.sode-ov__keylink .sode__qr')`)
@@ -151,7 +145,6 @@ func TestChromeShareModalKeyTab(t *testing.T) {
 	if shown != lobby {
 		t.Fatal("the key dialog does not show the key in the link")
 	}
-	// The Kiosk switch puts kiosk=1 after the key, keeps ?instance=, and Copy link copies that link.
 	b.eval(`window.__copied = ''; navigator.clipboard.writeText = async (t) => { window.__copied = t; }`)
 	b.eval(`document.getElementById('key-view-kiosk').click()`)
 	click("Copy link")
@@ -163,7 +156,6 @@ func TestChromeShareModalKeyTab(t *testing.T) {
 	}
 	b.waitFor("the list names the instance", `!!document.querySelector('.sode-ov__keyitem') && document.querySelector('.sode-ov__keyitem').textContent.includes('Lobby') && document.querySelector('.sode-ov__keyitem').textContent.includes('Offline')`)
 
-	// A second instance has its own key, and rotating or revoking one leaves the other.
 	setName("Studio")
 	click("Make link")
 	shownKey()
@@ -186,7 +178,6 @@ func TestChromeShareModalKeyTab(t *testing.T) {
 		t.Fatalf("rotate Lobby: Lobby %d, Studio %d", status(lobby), status(studio))
 	}
 
-	// Cancel on the shared Confirm (confirmbox.js) leaves the key alone.
 	b.eval(`document.querySelector('.sode-ov__share [aria-label="Revoke Studio"]').click()`)
 	b.waitFor("Confirm shown", `!!document.querySelector('.sode-ov__keyconfirm:not([hidden]) kbd')`)
 	b.eval(`[...document.querySelectorAll('.sode-ov__keyconfirm button')].find(x => x.textContent === 'Cancel').click()`)
@@ -210,16 +201,13 @@ func TestChromeShareModalKeyTab(t *testing.T) {
 	if c, _ := clientOf(t, a, panelClientName(id)); len(c.Networks) != 1 || c.Networks[0] != "192.0.2.0/24" {
 		t.Fatalf("networks %v", c.Networks)
 	}
-	b.check()
+	checkButRecheck(b, "/key")
 }
 
-// A plain key link: after the key works, the page keeps it in the browser and the address loses it. The address
-// keeps ?instance= and the rest of the fragment. A reload runs on the kept key, a rotate ends it, and with storage
-// blocked the key stays in the address.
 func TestChromePanelLinkKeyLeavesAddress(t *testing.T) {
 	b := startBrowser(t)
 	sim := startSim(t)
-	a := simApp(t, sim, func(c *config.Config) { c.Users[0].Trusted = true })
+	a := simApp(t, sim, func(c *config.Config) { c.Users[0].Role = config.RoleTrusted })
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() { a.Run(ctx); close(done) }()
@@ -254,4 +242,13 @@ func TestChromePanelLinkKeyLeavesAddress(t *testing.T) {
 	b.waitFor("the panel opened without storage", opened)
 	b.waitFor("the key stays in the address", `location.hash.startsWith('#key=') && `+kept+` === null`)
 	// No b.check(): the 401 that ended the page is a console line by design.
+}
+
+// answerRecheck enters pin in the PIN recheck popup. The popup must be on top, as over the Share dialog, so that a
+// user can reach it.
+func answerRecheck(b *tab, pin string) {
+	b.t.Helper()
+	b.waitFor("PIN recheck asked", `!!document.getElementById('recheck-pin')?.offsetParent`)
+	b.waitFor("the PIN recheck is on top", `(() => { const r = document.getElementById('recheck-pin').getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === document.getElementById('recheck-pin'); })()`)
+	b.eval(`document.getElementById('recheck-pin').value = '` + pin + `'; document.getElementById('recheck-go').click(); true`)
 }
