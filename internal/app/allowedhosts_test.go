@@ -50,4 +50,3 @@ func TestAllowedHostsRefuseOtherHostNames(t *testing.T) {
 		t.Errorf("no allowed hosts refused any.example: %d", w.Code)
 	}
 }
-
