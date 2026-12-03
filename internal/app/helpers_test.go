@@ -2,9 +2,18 @@ package app
 
 import (
 	"encoding/json"
+	"maps"
 
 	"github.com/sethdotfm/sode/internal/config"
 )
+
+// liveNames gives the first router's names.
+func (a *App) liveNames() (src, dst map[int]string) {
+	first := a.firstUnit()
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return maps.Clone(first.router.srcNames), maps.Clone(first.router.dstNames)
+}
 
 func decodeAndSave(a *App, c *client, b []byte) error {
 	return a.saveSettings(c, b)

@@ -226,7 +226,7 @@ func TestAPITieTakeDownstreamOfMixedTieLine(t *testing.T) {
 	a.onUnitState(uc, swp08.StateUp, nil)
 	wire := a.r().levelsOf("").byUI[1].Wire
 	fa.seed(10, 6, a.r().levelsOf("").byUI[2].Wire) // TIE 3: A.3 on level 1, A.6 on level 2
-	fb.seed(11, 5, wire)               // TIE 5 carries what TIE 3 carries
+	fb.seed(11, 5, wire)                            // TIE 5 carries what TIE 3 carries
 	fc.seed(2, 1, wire)
 	log := connectLog(fa, fb)
 	route := func(expect string) string {

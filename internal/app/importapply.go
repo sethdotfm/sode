@@ -88,14 +88,6 @@ func (a *App) liveNameSet() liveNameSet {
 	return out
 }
 
-// liveNames gives the first router's names.
-func (a *App) liveNames() (src, dst map[int]string) {
-	first := a.firstUnit()
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	return maps.Clone(first.router.srcNames), maps.Clone(first.router.dstNames)
-}
-
 func (a *App) readImportParts(w http.ResponseWriter, r *http.Request) (importReq, *exportBundle, func(), bool) {
 	var req importReq
 	b, done, ok := a.readPlanAndFile(w, r, &req, func() error {
