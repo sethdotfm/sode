@@ -1,0 +1,121 @@
+package main
+
+import (
+	"fmt"
+	"go/ast"
+	"go/importer"
+	"go/parser"
+	"go/token"
+	"go/types"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+)
+
+// usage: deps <pkgdir> <group: file1,file2,...> [tests]
+var nerr int
+func main() {
+	rev := os.Getenv("REV") != ""
+	dir := os.Args[1]
+	group := map[string]bool{}
+	for _, f := range strings.Split(os.Args[2], ",") {
+		group[f+".go"] = true
+	}
+	tests := len(os.Args) > 3
+	fset := token.NewFileSet()
+	matches, _ := filepath.Glob(filepath.Join(dir, "*.go"))
+	var files []*ast.File
+	for _, m := range matches {
+		if strings.HasSuffix(m, "_test.go") && !tests {
+			continue
+		}
+		f, err := parser.ParseFile(fset, m, nil, parser.SkipObjectResolution)
+		if err != nil {
+			panic(err)
+		}
+		if f.Name.Name != "app" {
+			continue
+		}
+		files = append(files, f)
+	}
+	info := &types.Info{Uses: map[*ast.Ident]types.Object{}, Selections: map[*ast.SelectorExpr]*types.Selection{}}
+	conf := types.Config{Importer: importer.ForCompiler(fset, "source", nil), Error: func(err error) { nerr++; if nerr<5 {fmt.Fprintln(os.Stderr, err)} }}
+	pkg, _ := conf.Check("app", fset, files, info)
+	base := func(p token.Pos) string { return filepath.Base(fset.Position(p).Filename) }
+	// per file: objects declared in package outside the group
+	out := map[string]map[string]bool{}
+	add := func(file, s string) {
+		if out[file] == nil {
+			out[file] = map[string]bool{}
+		}
+		out[file][s] = true
+	}
+	for id, obj := range info.Uses {
+		if obj == nil || obj.Pkg() != pkg {
+			continue
+		}
+		uf := base(id.Pos())
+		df := base(obj.Pos())
+		if rev {
+			if group[uf] || !group[df] {
+				continue
+			}
+		} else {
+			if !group[uf] || group[df] {
+				continue
+			}
+		}
+		// skip locals: only package scope objects, fields, methods
+		kind := ""
+		switch o := obj.(type) {
+		case *types.Var:
+			if o.IsField() {
+				kind = "field"
+			} else if o.Parent() == pkg.Scope() {
+				kind = "var"
+			} else {
+				continue
+			}
+		case *types.Func:
+			sig := o.Type().(*types.Signature)
+			if sig.Recv() != nil {
+				kind = "method " + types.TypeString(sig.Recv().Type(), types.RelativeTo(pkg)) + "."
+			} else {
+				kind = "func"
+			}
+		case *types.TypeName:
+			kind = "type"
+		case *types.Const:
+			if o.Parent() != pkg.Scope() {
+				continue
+			}
+			kind = "const"
+		default:
+			continue
+		}
+		name := obj.Name()
+		if v, ok := obj.(*types.Var); ok && v.IsField() {
+			// find owning struct by position
+			name = "." + name
+		}
+		add(uf, fmt.Sprintf("%s %s (%s)", kind, name, df))
+	}
+	fmt.Fprintln(os.Stderr, "type errors:", nerr)
+	var keys []string
+	for k := range out {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		fmt.Println("==", k)
+		var l []string
+		for s := range out[k] {
+			l = append(l, s)
+		}
+		sort.Strings(l)
+		for _, s := range l {
+			fmt.Println("  ", s)
+		}
+	}
+}

@@ -1,0 +1,323 @@
+package main
+
+// closure <pkgdir> <files,...>: declaration-level closure of package-level objects needed by the named files.
+// A reached named type brings all its methods. Prints reached decls grouped by file, App-reaching marked.
+import (
+	"fmt"
+	"go/ast"
+	"go/importer"
+	"go/parser"
+	"go/token"
+	"go/types"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+)
+
+func main() {
+	dir := os.Args[1]
+	group := map[string]bool{}
+	for _, f := range strings.Split(os.Args[2], ",") {
+		group[f+".go"] = true
+	}
+	fset := token.NewFileSet()
+	matches, _ := filepath.Glob(filepath.Join(dir, "*.go"))
+	var files []*ast.File
+	for _, m := range matches {
+		if strings.HasSuffix(m, "_test.go") || strings.HasSuffix(m, "_alias.go") {
+			continue
+		}
+		f, err := parser.ParseFile(fset, m, nil, parser.SkipObjectResolution)
+		if err != nil {
+			panic(err)
+		}
+		files = append(files, f)
+	}
+	info := &types.Info{Uses: map[*ast.Ident]types.Object{}, Defs: map[*ast.Ident]types.Object{}}
+	conf := types.Config{Importer: importer.ForCompiler(fset, "source", nil)}
+	pkg, err := conf.Check("app", fset, files, info)
+	if err != nil {
+		panic(err)
+	}
+	type decl struct {
+		obj  types.Object
+		node ast.Node
+		file string
+		gen  *ast.GenDecl
+	}
+	decls := map[types.Object]*decl{}
+	methods := map[*types.TypeName][]types.Object{}
+	base := func(p token.Pos) string { return filepath.Base(fset.Position(p).Filename) }
+	for _, f := range files {
+		for _, d := range f.Decls {
+			switch d := d.(type) {
+			case *ast.FuncDecl:
+				o := info.Defs[d.Name]
+				decls[o] = &decl{o, d, base(d.Pos()), nil}
+				if d.Recv != nil {
+					t := o.Type().(*types.Signature).Recv().Type()
+					if p, ok := t.(*types.Pointer); ok {
+						t = p.Elem()
+					}
+					if n, ok := t.(*types.Named); ok {
+						tn := n.Origin().Obj()
+						methods[tn] = append(methods[tn], o)
+					}
+				}
+			case *ast.GenDecl:
+				for _, s := range d.Specs {
+					switch s := s.(type) {
+					case *ast.TypeSpec:
+						o := info.Defs[s.Name]
+						decls[o] = &decl{o, s, base(s.Pos()), d}
+					case *ast.ValueSpec:
+						for _, n := range s.Names {
+							if n.Name == "_" {
+								continue
+							}
+							o := info.Defs[n]
+							decls[o] = &decl{o, s, base(s.Pos()), d}
+						}
+					}
+				}
+			}
+		}
+	}
+	// uses per decl node
+	usesOf := func(n ast.Node) []types.Object {
+		var out []types.Object
+		ast.Inspect(n, func(x ast.Node) bool {
+			id, ok := x.(*ast.Ident)
+			if !ok {
+				return true
+			}
+			o := info.Uses[id]
+			if o == nil || o.Pkg() != pkg {
+				return true
+			}
+			if f, ok := o.(*types.Func); ok {
+				o = f.Origin()
+			}
+			if _, ok := decls[o]; ok {
+				out = append(out, o)
+			}
+			return true
+		})
+		return out
+	}
+	reached := map[types.Object]types.Object{} // obj -> who reached it
+	var queue []types.Object
+	add := func(o, from types.Object) {
+		if _, ok := reached[o]; ok {
+			return
+		}
+		reached[o] = from
+		queue = append(queue, o)
+	}
+	for o, d := range decls {
+		if group[d.file] {
+			add(o, nil)
+		}
+	}
+	for len(queue) > 0 {
+		o := queue[0]
+		queue = queue[1:]
+		for _, u := range usesOf(decls[o].node) {
+			add(u, o)
+		}
+		if tn, ok := o.(*types.TypeName); ok {
+			for _, m := range methods[tn] {
+				add(m, o)
+			}
+		}
+	}
+	appObj := pkg.Scope().Lookup("App")
+	byFile := map[string][]string{}
+	for o := range reached {
+		d := decls[o]
+		if group[d.file] {
+			continue
+		}
+		name := o.Name()
+		if f, ok := o.(*types.Func); ok && f.Type().(*types.Signature).Recv() != nil {
+			name = types.TypeString(f.Type().(*types.Signature).Recv().Type(), types.RelativeTo(pkg)) + "." + name
+		}
+		byFile[d.file] = append(byFile[d.file], name)
+	}
+	if from, ok := reached[appObj]; ok {
+		fmt.Print("REACHES App: ")
+		for o := from; o != nil; o = reached[o] {
+			fmt.Print(o.Name(), " <- ")
+		}
+		fmt.Println()
+	}
+	var ks []string
+	for k := range byFile {
+		ks = append(ks, k)
+	}
+	sort.Strings(ks)
+	total := 0
+	for _, k := range ks {
+		sort.Strings(byFile[k])
+		total += len(byFile[k])
+		fmt.Printf("%s (%d): %s\n", k, len(byFile[k]), strings.Join(byFile[k], " "))
+	}
+	fmt.Println("decls pulled from outside group:", total)
+	if len(os.Args) > 4 && os.Getenv("RENAME") != "" {
+		// export every reached unexported package-level object (not methods, not fields), across the whole package
+		type edit struct{ off int; old, new string }
+		edits := map[string][]edit{}
+		var aliases []string
+		for o := range reached {
+			if o == nil {
+				continue
+			}
+			if f, ok := o.(*types.Func); ok && f.Type().(*types.Signature).Recv() != nil {
+				continue
+			}
+			n := o.Name()
+			nn := n
+			if !token.IsExported(n) {
+				nn = strings.ToUpper(n[:1]) + n[1:]
+				if pkg.Scope().Lookup(nn) != nil {
+					nn = "X" + nn
+					fmt.Fprintln(os.Stderr, "WARN collision, using", nn)
+				}
+				for id, u := range info.Uses {
+					emb := func() bool {
+						v, ok := u.(*types.Var)
+						if !ok || !v.Embedded() {
+							return false
+						}
+						t := v.Type()
+						if p, ok := t.(*types.Pointer); ok {
+							t = p.Elem()
+						}
+						n, ok := t.(*types.Named)
+						return ok && n.Origin().Obj() == o
+					}
+					if u == o || emb() || (func() bool { f, ok := u.(*types.Func); return ok && f.Origin() == o })() {
+						p := fset.Position(id.Pos())
+						edits[p.Filename] = append(edits[p.Filename], edit{p.Offset, n, nn})
+					}
+				}
+				for id, d := range info.Defs {
+					if d == o {
+						p := fset.Position(id.Pos())
+						edits[p.Filename] = append(edits[p.Filename], edit{p.Offset, n, nn})
+					}
+				}
+			}
+			q := os.Args[3] + "." + nn
+			switch o := o.(type) {
+			case *types.TypeName:
+				if n, ok := o.Type().(*types.Named); ok && n.TypeParams().Len() > 0 {
+					aliases = append(aliases, fmt.Sprintf("type %s[T any] = %s[T]", nn, q))
+				} else {
+					aliases = append(aliases, fmt.Sprintf("type %s = %s", nn, q))
+				}
+			case *types.Const:
+				aliases = append(aliases, fmt.Sprintf("const %s = %s", nn, q))
+			case *types.Var:
+				fmt.Fprintln(os.Stderr, "NOTE var alias (copy, not shared):", nn)
+				aliases = append(aliases, fmt.Sprintf("var %s = %s", nn, q))
+			case *types.Func:
+				if o.Type().(*types.Signature).TypeParams().Len() > 0 {
+					fmt.Fprintln(os.Stderr, "WARN generic func needs manual alias:", nn)
+				}
+				aliases = append(aliases, fmt.Sprintf("var %s = %s", nn, q))
+			}
+		}
+		for path, es := range edits {
+			src, _ := os.ReadFile(path)
+			sort.Slice(es, func(i, j int) bool { return es[i].off > es[j].off })
+			for _, e := range es {
+				src = append(src[:e.off:e.off], append([]byte(e.new), src[e.off+len(e.old):]...)...)
+			}
+			os.WriteFile(path, src, 0o644)
+		}
+		sort.Strings(aliases)
+		os.WriteFile(filepath.Join(dir, os.Args[3]+"_alias.go"), []byte("package app\n\nimport \"github.com/sethdotfm/sode/internal/"+os.Args[3]+"\"\n\n"+strings.Join(aliases, "\n")+"\n"), 0o644)
+		return
+	}
+	if len(os.Args) > 4 {
+		move(fset, files, os.Args[3], os.Args[4], func(n ast.Node) bool {
+			for o := range reached {
+				if decls[o].node == n {
+					return true
+				}
+			}
+			return false
+		})
+	}
+}
+
+// move cuts every reached decl out of its file and writes it to target/<file>.go in package name.
+func move(fset *token.FileSet, files []*ast.File, name, target string, want func(ast.Node) bool) {
+	os.MkdirAll(target, 0o755)
+	for _, f := range files {
+		path := fset.Position(f.Pos()).Filename
+		src, _ := os.ReadFile(path)
+		type cut struct{ a, b int; text string }
+		var cuts []cut
+		off := func(p token.Pos) int { return fset.Position(p).Offset }
+		withDoc := func(doc *ast.CommentGroup, n ast.Node) (int, int) {
+			a := off(n.Pos())
+			if doc != nil {
+				a = off(doc.Pos())
+			}
+			return a, off(n.End())
+		}
+		for _, d := range f.Decls {
+			switch d := d.(type) {
+			case *ast.FuncDecl:
+				if want(d) {
+					a, b := withDoc(d.Doc, d)
+					cuts = append(cuts, cut{a, b, string(src[a:b])})
+				}
+			case *ast.GenDecl:
+				var in []ast.Spec
+				for _, sp := range d.Specs {
+					if want(sp) {
+						in = append(in, sp)
+					}
+				}
+				if len(in) == 0 {
+					continue
+				}
+				if len(in) == len(d.Specs) {
+					a, b := withDoc(d.Doc, d)
+					cuts = append(cuts, cut{a, b, string(src[a:b])})
+					continue
+				}
+				if d.Tok == token.CONST {
+					fmt.Fprintf(os.Stderr, "WARN partial const block %s (iota?)\n", fset.Position(d.Pos()))
+				}
+				for _, sp := range in {
+					var doc *ast.CommentGroup
+					switch sp := sp.(type) {
+					case *ast.TypeSpec:
+						doc = sp.Doc
+					case *ast.ValueSpec:
+						doc = sp.Doc
+					}
+					a, b := withDoc(doc, sp)
+					cuts = append(cuts, cut{a, b, d.Tok.String() + " " + string(src[a:b])})
+				}
+			}
+		}
+		if len(cuts) == 0 {
+			continue
+		}
+		sort.Slice(cuts, func(i, j int) bool { return cuts[i].a > cuts[j].a })
+		var moved []string
+		for _, c := range cuts {
+			src = append(src[:c.a:c.a], src[c.b:]...)
+			moved = append([]string{c.text}, moved...)
+		}
+		os.WriteFile(path, src, 0o644)
+		out := "package " + name + "\n\n" + strings.Join(moved, "\n\n") + "\n"
+		os.WriteFile(filepath.Join(target, filepath.Base(path)), []byte(out), 0o644)
+	}
+}

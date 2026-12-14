@@ -1,0 +1,35 @@
+artdefaults.go (15): *ArtDefault.check ArtBRe ArtDefault ArtDefault.key ArtDefault.keyed ArtDefault.num ArtDefault.oldKey ArtDefault.replaces ArtDefaultIDRe ArtIconRe ArtImage ArtKindDst ArtKindPreset ArtKindSource StoredArtOK
+artref.go (7): ArtRef ArtRefDefault ArtRefIcon ArtRefKind ArtRefLib ArtRefPanel ParseArtRef
+brokencheck.go (1): SameName
+exportfile.go (27): ArtExt CatAPIClients CatArtwork CatBookmarks CatBrowser CatFilterSets CatPanels CatPresets CatRouters CatSettings CatTieLines CatUsers ExportAPIClients ExportArtwork ExportBookmarks ExportFilterSets ExportFormat ExportManifest ExportPanels ExportPresets ExportRouter ExportRouterKeys ExportRouters ExportUsers NamesHash Picked StrNode
+exportitems.go (1): ArtDefault.libIcons
+exporttielines.go (5): *ImportPlanner.planTieLines ExportTieLines MatchTieLine SameTieEnds SameTieLine
+iconlib.go (5): ErrIconLibCap IconIDRe IconLibTotal LibIcon LibIcon.fileName
+importapply.go (2): LiveNameSet RouterNames
+importbookmarks.go (4): *ImportPlanner.bookmarksHere *ImportPlanner.planBookmarks EveryoneBookmarksName NoteReplacesBookmarks
+importreplace.go (10): *ImportPlanner.adminFor *ImportPlanner.emptyRest *ImportPlanner.keepWaiting *ImportPlanner.keptIDs *ImportRemovals.keep DropUnkept FileHash ImportRemovals KeptNames RemoveItem
+importrest.go (24): *ImportPlanner.artFile *ImportPlanner.keepLivePanel *ImportPlanner.libTo *ImportPlanner.panelArt *ImportPlanner.planArtwork *ImportPlanner.planBrowser *ImportPlanner.planCheckpoints *ImportPlanner.planDefaults *ImportPlanner.planPanels *ImportPlanner.planPanelsAll *ImportPlanner.planSets *ImportPlanner.planTemplates *ImportPlanner.relib *ImportPlanner.shareNames ImportLive KindDefault KindIcon KindPanel KindSet KindTemplate PlannedDefault PlannedIcon PlannedSet PlannedTemplate
+namestable.go (4): NamedItem NamesTable RouterUIDRe TableList
+onesave.go (1): ValidateSave
+ownclients.go (1): DropOwnerless
+ownexport.go (1): SameBookmarks
+panelart.go (4): CheckArtBytes IsSVG SniffArt SvgNS
+panelclient.go (2): *PanelClientFail.Error PanelClientFail
+panelfixed.go (7): CleanFixedDests DstNumberMax ErrFixedDests FixedList FixedRef PanelFixedKey PanelFixedMax
+panelgrid.go (20): *GridEdge.shows *GridMembers.UnmarshalJSON *GridMembers.UnmarshalYAML *Panel.normalGrid AllEdge CheckGrid CheckGridEdge CheckGridRefs ErrGridMembers GridEdge GridItem GridItem.ref GridMembers GridMembers.MarshalJSON GridMembers.MarshalYAML GridMembersAll KeyOf PanelTypeButtons PanelTypeGrid RefKey
+panellevels.go (2): LevelsNoRouter PanelLevelsKey
+panelpagelist.go (18): *PanelPage.UnmarshalJSON *PanelPage.UnmarshalYAML AllCells CellInt CellShowParts CheckPageTargets CheckPages CheckShowParts FitCells LegacyPageID NewPageID NormalPages PageIDRe PagePlain PanelPage PanelPageCellMax PanelPageMax PanelPageNameMax
+panelpublic.go (1): ErrPublicOff
+panelpush.go (9): ErrSetCap LayoutOf NewShortID Panel.withLayout PanelCheckpoint PanelLayout PanelSet PanelSetEntry PanelSetMax
+panelstore.go (34): *Panel.UnmarshalJSON *Panel.normalize ActsHasClient ArtIDRe CleanSettings ErrPanelCap Panel Panel.MarshalJSON PanelActsAPI PanelActsBoth PanelActsPublic PanelActsSession PanelArt PanelArtBytes PanelArtSide PanelArtTotal PanelAskNameKey PanelColsMax PanelIDRe PanelKnown PanelMax PanelModeKey PanelModes PanelNameMax PanelPlain PanelRowsMax PanelShare PanelShareAll PanelShareMe PanelShareNamed PanelSlugRe ValidPanelID ValidPanelSlug ValidatePanel
+paneltemplates.go (14): *Template.clean *Template.keepsContents *Template.migrate ContentKeys DropArtwork ErrTemplateCap SameBucket Template TemplateEveryone TemplateMax TemplateMe TemplateNameMax TplIDRe ValidTemplateID
+panelties.go (3): *PanelTies.reserving PanelTies PanelTiesReserved
+presets.go (1): CleanText
+refwalk.go (13): *GridEdge.walkRefs CellKinds CellRef PanelLayout.readRefs PanelLayout.walkRefs RefSlot SlotCell SlotFixed SlotFn SlotHide SlotItem SlotMember WithCellRef
+roles.go (3): ErrFirstUser ErrNoAdministrator KeepsAdministrator
+routeradd.go (1): WithoutNumberTerms
+savesrecord.go (1): SectionNames
+settings.go (1): ErrInsecureSave
+settingsfields.go (5): ExportSection ExportSections FileKeys SettingField SettingFields
+storedrefs.go (2): ErrNoRouter PanelLayout.noRouterProblem
+decls pulled from outside group: 249

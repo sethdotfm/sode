@@ -1,0 +1,12 @@
+#!/bin/bash
+# trial.sh <pkg> <files>: on a clean checkout of origin/main in the trial worktree, move the closure of <files> to internal/<pkg>
+set -u
+S=$SCRATCH; T=$S/trial; C=$S/closure/closure
+[ -z "${NORESET:-}" ] && cd $T && git reset -q --hard && git clean -fdq && git checkout -q --detach origin/main
+cd $T; RENAME=1 $C internal/app "$2" "$1" internal/$1 > /dev/null
+$C internal/app "$2" "$1" internal/$1 > $S/$1-closure.txt
+~/go/bin/goimports -w internal/$1 internal/app 2>&1 | head -3
+gofmt -l internal/$1 internal/app | head
+echo "== build internal/$1"; go build -gcflags=-e ./internal/$1 2>&1 | tee $S/$1-pkg-errs.txt | head -20
+echo "== build internal/app"; go build -gcflags=-e ./internal/app 2>&1 | tee $S/$1-app-errs.txt | head -${3:-40}
+echo "app errors: $(grep -c ': ' $S/$1-app-errs.txt)"

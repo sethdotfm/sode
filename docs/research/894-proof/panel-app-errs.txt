@@ -1,0 +1,264 @@
+# github.com/sethdotfm/sode/internal/app
+internal/app/artdefaults.go:45:41: implicit assignment to unexported field status in struct literal of type PanelClientFail
+internal/app/artdefaults.go:45:62: implicit assignment to unexported field code in struct literal of type PanelClientFail
+internal/app/artdefaults.go:45:74: implicit assignment to unexported field msg in struct literal of type PanelClientFail
+internal/app/artdefaults.go:46:41: implicit assignment to unexported field status in struct literal of type PanelClientFail
+internal/app/artdefaults.go:46:62: implicit assignment to unexported field code in struct literal of type PanelClientFail
+internal/app/artdefaults.go:46:75: implicit assignment to unexported field msg in struct literal of type PanelClientFail
+internal/app/artdefaults.go:138:11: s.images.dir undefined (cannot refer to unexported field dir)
+internal/app/artdefaults.go:203:12: s.images.del undefined (cannot refer to unexported method del)
+internal/app/artdefaults.go:220:24: s.images.get undefined (cannot refer to unexported method get)
+internal/app/artdefaults.go:227:21: s.images.put undefined (cannot refer to unexported method put)
+internal/app/artdefaults.go:267:12: s.images.del undefined (cannot refer to unexported method del)
+internal/app/artdefaults.go:297:20: s.images.get undefined (cannot refer to unexported method get)
+internal/app/iconlib.go:34:36: implicit assignment to unexported field status in struct literal of type PanelClientFail
+internal/app/iconlib.go:34:57: implicit assignment to unexported field code in struct literal of type PanelClientFail
+internal/app/iconlib.go:34:69: implicit assignment to unexported field msg in struct literal of type PanelClientFail
+internal/app/iconlib.go:35:36: implicit assignment to unexported field status in struct literal of type PanelClientFail
+internal/app/iconlib.go:35:59: implicit assignment to unexported field code in struct literal of type PanelClientFail
+internal/app/iconlib.go:35:74: implicit assignment to unexported field msg in struct literal of type PanelClientFail
+internal/app/iconlib.go:72:10: s.files.dir undefined (cannot refer to unexported field dir)
+internal/app/iconlib.go:184:20: s.files.put undefined (cannot refer to unexported method put)
+internal/app/iconlib.go:194:12: s.files.del undefined (cannot refer to unexported method del)
+internal/app/iconlib.go:199:11: s.files.del undefined (cannot refer to unexported method del)
+internal/app/iconlib.go:250:20: s.files.del undefined (cannot refer to unexported method del)
+internal/app/iconlib.go:264:19: s.files.get undefined (cannot refer to unexported method get)
+internal/app/panelpublic.go:166:37: implicit assignment to unexported field status in struct literal of type PanelClientFail
+internal/app/panelpublic.go:166:59: implicit assignment to unexported field code in struct literal of type PanelClientFail
+internal/app/panelpublic.go:167:2: implicit assignment to unexported field msg in struct literal of type PanelClientFail
+internal/app/panelpublic.go:196:20: a.panels.get undefined (cannot refer to unexported method get)
+internal/app/paneltemplates.go:34:36: implicit assignment to unexported field status in struct literal of type PanelClientFail
+internal/app/paneltemplates.go:34:57: implicit assignment to unexported field code in struct literal of type PanelClientFail
+internal/app/paneltemplates.go:34:69: implicit assignment to unexported field msg in struct literal of type PanelClientFail
+internal/app/paneltemplates.go:35:36: implicit assignment to unexported field status in struct literal of type PanelClientFail
+internal/app/paneltemplates.go:35:57: implicit assignment to unexported field code in struct literal of type PanelClientFail
+internal/app/paneltemplates.go:35:69: implicit assignment to unexported field msg in struct literal of type PanelClientFail
+internal/app/paneltemplates.go:158:4: s.by undefined (cannot refer to unexported field by)
+internal/app/paneltemplates.go:159:4: s.prefix undefined (cannot refer to unexported field prefix)
+internal/app/paneltemplates.go:160:4: s.idOf undefined (cannot refer to unexported field idOf)
+internal/app/paneltemplates.go:161:4: s.nameOf undefined (cannot refer to unexported field nameOf)
+internal/app/paneltemplates.go:162:4: s.pathOf undefined (cannot refer to unexported field pathOf)
+internal/app/paneltemplates.go:166:4: s.dir undefined (cannot refer to unexported field dir)
+internal/app/paneltemplates.go:168:12: s.loadDir undefined (cannot refer to unexported method loadDir)
+internal/app/paneltemplates.go:168:36: s.dir undefined (cannot refer to unexported field dir)
+internal/app/paneltemplates.go:174:89: PanelLayout{…}.noRouterProblem undefined (cannot refer to unexported method noRouterProblem)
+internal/app/paneltemplates.go:184:46: s.dir undefined (cannot refer to unexported field dir)
+internal/app/paneltemplates.go:190:54: s.sorted undefined (cannot refer to unexported method sorted)
+internal/app/paneltemplates.go:199:23: s.by undefined (cannot refer to unexported field by)
+internal/app/paneltemplates.go:206:11: s.insert undefined (cannot refer to unexported method insert)
+internal/app/paneltemplates.go:206:90: s.writeLocked undefined (cannot refer to unexported method writeLocked)
+internal/app/paneltemplates.go:210:4: s.mu undefined (cannot refer to unexported field mu)
+internal/app/paneltemplates.go:211:14: s.by undefined (cannot refer to unexported field by)
+internal/app/paneltemplates.go:213:11: s.mu undefined (cannot refer to unexported field mu)
+internal/app/paneltemplates.go:214:15: s.putLocked undefined (cannot refer to unexported method putLocked)
+internal/app/paneltemplates.go:216:4: s.mu undefined (cannot refer to unexported field mu)
+internal/app/paneltemplates.go:217:11: s.insertAs undefined (cannot refer to unexported method insertAs)
+internal/app/paneltemplates.go:217:92: s.writeLocked undefined (cannot refer to unexported method writeLocked)
+internal/app/paneltemplates.go:221:11: s.remove undefined (cannot refer to unexported method remove)
+internal/app/paneltemplates.go:268:23: a.templates.get undefined (cannot refer to unexported method get)
+internal/app/paneltemplates.go:291:26: implicit assignment to unexported field status in struct literal of type PanelClientFail
+internal/app/paneltemplates.go:291:48: implicit assignment to unexported field code in struct literal of type PanelClientFail
+internal/app/paneltemplates.go:291:68: implicit assignment to unexported field msg in struct literal of type PanelClientFail
+internal/app/apiaudit.go:60:20: a.panels.get undefined (cannot refer to unexported method get)
+internal/app/apiaudit.go:75:20: a.panels.get undefined (cannot refer to unexported method get)
+internal/app/apiauth.go:156:23: a.panels.get undefined (cannot refer to unexported method get)
+internal/app/apiauth.go:184:24: a.panels.get undefined (cannot refer to unexported method get)
+internal/app/apipanels.go:122:20: a.panels.get undefined (cannot refer to unexported method get)
+internal/app/apipanels.go:177:29: a.panels.list undefined (cannot refer to unexported method list)
+internal/app/apipanels.go:251:23: a.panels.bySlug undefined (cannot refer to unexported method bySlug)
+internal/app/apipanels.go:276:4: p.normalize undefined (cannot refer to unexported method normalize)
+internal/app/apipanels.go:321:24: a.panels.replaceBody undefined (cannot refer to unexported method replaceBody)
+internal/app/apipanels.go:327:27: a.panels.replaceBody undefined (cannot refer to unexported method replaceBody)
+internal/app/apipanels.go:341:18: a.panels.get undefined (cannot refer to unexported method get)
+internal/app/apipanels.go:375:4: p.normalize undefined (cannot refer to unexported method normalize)
+internal/app/apipanels.go:430:24: a.panels.delete undefined (cannot refer to unexported method delete)
+internal/app/apipanels.go:489:22: a.panels.copyArt undefined (cannot refer to unexported method copyArt)
+internal/app/apipanels.go:490:21: a.panels.get undefined (cannot refer to unexported method get)
+internal/app/apipush.go:116:23: a.panels.copyArt undefined (cannot refer to unexported method copyArt)
+internal/app/apipush.go:117:26: a.panels.pushLayout undefined (cannot refer to unexported method pushLayout)
+internal/app/apipush.go:147:21: a.panels.checkpoints undefined (cannot refer to unexported method checkpoints)
+internal/app/apipush.go:161:31: a.panels.restoreCheckpoint undefined (cannot refer to unexported method restoreCheckpoint)
+internal/app/apipush.go:208:21: a.panels.sets undefined (cannot refer to unexported field sets)
+internal/app/apipush.go:215:30: a.panels.sets undefined (cannot refer to unexported field sets)
+internal/app/apipush.go:277:24: a.panels.sets undefined (cannot refer to unexported field sets)
+internal/app/apipush.go:315:21: a.panels.sets undefined (cannot refer to unexported field sets)
+internal/app/apipush.go:328:21: a.panels.sets undefined (cannot refer to unexported field sets)
+internal/app/apipush.go:364:24: a.panels.get undefined (cannot refer to unexported method get)
+internal/app/apipush.go:377:26: a.panels.get undefined (cannot refer to unexported method get)
+internal/app/apipush.go:386:26: a.panels.applyLayout undefined (cannot refer to unexported method applyLayout)
+internal/app/artdefaultsapi.go:117:38: e.shows undefined (cannot refer to unexported method shows)
+internal/app/artdefaultsapi.go:212:30: a.panels.artData undefined (cannot refer to unexported method artData)
+internal/app/brokencheck.go:498:20: LayoutOf(*p).walkRefs undefined (cannot refer to unexported method walkRefs)
+internal/app/brokencheck.go:557:21: a.panels.rewrite undefined (cannot refer to unexported method rewrite)
+internal/app/brokencount.go:122:88: a.panels.list undefined (cannot refer to unexported method list)
+internal/app/exportfile.go:253:30: a.panels.list undefined (cannot refer to unexported method list)
+internal/app/exportfile.go:259:29: a.panels.artData undefined (cannot refer to unexported method artData)
+internal/app/exportfile.go:268:26: a.panels.checkpoints undefined (cannot refer to unexported method checkpoints)
+internal/app/exportfile.go:280:30: a.panels.sets undefined (cannot refer to unexported field sets)
+internal/app/exportitems.go:165:29: a.panels.list undefined (cannot refer to unexported method list)
+internal/app/exportitems.go:169:31: a.panels.artData undefined (cannot refer to unexported method artData)
+internal/app/exportitems.go:174:25: a.panels.checkpoints undefined (cannot refer to unexported method checkpoints)
+internal/app/exportitems.go:182:29: a.panels.sets undefined (cannot refer to unexported field sets)
+internal/app/iconlibapi.go:100:29: a.panels.list undefined (cannot refer to unexported method list)
+internal/app/iconlibapi.go:177:32: implicit assignment to unexported field status in struct literal of type PanelClientFail
+internal/app/iconlibapi.go:177:66: implicit assignment to unexported field code in struct literal of type PanelClientFail
+internal/app/iconlibapi.go:177:79: implicit assignment to unexported field msg in struct literal of type PanelClientFail
+internal/app/iconlibapi.go:179:32: implicit assignment to unexported field status in struct literal of type PanelClientFail
+internal/app/iconlibapi.go:179:55: implicit assignment to unexported field code in struct literal of type PanelClientFail
+internal/app/iconlibapi.go:179:70: implicit assignment to unexported field msg in struct literal of type PanelClientFail
+internal/app/iconlibdrop.go:42:31: implicit assignment to unexported field status in struct literal of type PanelClientFail
+internal/app/iconlibdrop.go:42:64: implicit assignment to unexported field code in struct literal of type PanelClientFail
+internal/app/iconlibdrop.go:42:84: implicit assignment to unexported field msg in struct literal of type PanelClientFail
+internal/app/importapply.go:221:24: a.panels.createAs undefined (cannot refer to unexported method createAs)
+internal/app/importapply.go:229:19: a.panels.putCheckpoints undefined (cannot refer to unexported method putCheckpoints)
+internal/app/importapply.go:249:21: a.panels.replace undefined (cannot refer to unexported method replace)
+internal/app/importapply.go:252:23: a.panels.delArt undefined (cannot refer to unexported method delArt)
+internal/app/importapply.go:263:40: a.panels.putArtAs undefined (cannot refer to unexported method putArtAs)
+internal/app/importcheck.go:110:16: LayoutOf(*fp).readRefs undefined (cannot refer to unexported method readRefs)
+internal/app/importremap.go:134:10: l.walkRefs undefined (cannot refer to unexported method walkRefs)
+internal/app/importreplace.go:249:22: a.panels.delete undefined (cannot refer to unexported method delete)
+internal/app/importreplace.go:257:39: a.panels.sets undefined (cannot refer to unexported field sets)
+internal/app/importreplace.go:270:24: a.panels.moveOwners undefined (cannot refer to unexported method moveOwners)
+internal/app/importrest.go:59:37: a.panels.list undefined (cannot refer to unexported method list)
+internal/app/importrest.go:59:91: a.panels.sets undefined (cannot refer to unexported field sets)
+internal/app/importrest.go:284:16: cp.Layout.noRouterProblem undefined (cannot refer to unexported method noRouterProblem)
+internal/app/importrest.go:439:25: a.panels.sets undefined (cannot refer to unexported field sets)
+internal/app/inbox.go:70:4: s.by undefined (cannot refer to unexported field by)
+internal/app/inbox.go:71:4: s.prefix undefined (cannot refer to unexported field prefix)
+internal/app/inbox.go:72:4: s.idOf undefined (cannot refer to unexported field idOf)
+internal/app/inbox.go:73:4: s.nameOf undefined (cannot refer to unexported field nameOf)
+internal/app/inbox.go:74:4: s.pathOf undefined (cannot refer to unexported field pathOf)
+internal/app/inbox.go:78:4: s.dir undefined (cannot refer to unexported field dir)
+internal/app/inbox.go:79:8: s.art.dir undefined (cannot refer to unexported field dir)
+internal/app/inbox.go:79:16: s.dir undefined (cannot refer to unexported field dir)
+internal/app/inbox.go:80:11: s.loadDir undefined (cannot refer to unexported method loadDir)
+internal/app/inbox.go:80:21: s.dir undefined (cannot refer to unexported field dir)
+internal/app/inbox.go:101:15: s.art.get undefined (cannot refer to unexported method get)
+internal/app/inbox.go:116:17: s.art.put undefined (cannot refer to unexported method put)
+internal/app/inbox.go:120:4: s.mu undefined (cannot refer to unexported field mu)
+internal/app/inbox.go:121:10: s.mu undefined (cannot refer to unexported field mu)
+internal/app/inbox.go:136:15: s.writeLocked undefined (cannot refer to unexported method writeLocked)
+internal/app/inbox.go:145:5: s.by undefined (cannot refer to unexported field by)
+internal/app/inbox.go:159:4: s.mu undefined (cannot refer to unexported field mu)
+internal/app/inbox.go:160:10: s.mu undefined (cannot refer to unexported field mu)
+internal/app/inbox.go:165:11: s.newIDLocked undefined (cannot refer to unexported method newIDLocked)
+internal/app/inbox.go:167:11: s.newIDLocked undefined (cannot refer to unexported method newIDLocked)
+internal/app/inbox.go:178:22: s.by undefined (cannot refer to unexported field by)
+internal/app/inbox.go:191:57: s.art.delPrefix undefined (cannot refer to unexported method delPrefix)
+internal/app/inbox.go:194:4: s.mu undefined (cannot refer to unexported field mu)
+internal/app/inbox.go:195:10: s.mu undefined (cannot refer to unexported field mu)
+internal/app/inbox.go:200:13: s.by undefined (cannot refer to unexported field by)
+internal/app/inbox.go:205:14: s.writeLocked undefined (cannot refer to unexported method writeLocked)
+internal/app/inbox.go:208:4: s.by undefined (cannot refer to unexported field by)
+internal/app/inbox.go:215:4: s.mu undefined (cannot refer to unexported field mu)
+internal/app/inbox.go:216:10: s.mu undefined (cannot refer to unexported field mu)
+internal/app/inbox.go:218:23: s.by undefined (cannot refer to unexported field by)
+internal/app/inbox.go:232:7: s.dir undefined (cannot refer to unexported field dir)
+internal/app/inbox.go:233:15: s.pathOf undefined (cannot refer to unexported field pathOf)
+internal/app/inbox.go:233:24: s.dir undefined (cannot refer to unexported field dir)
+internal/app/inbox.go:236:11: s.by undefined (cannot refer to unexported field by)
+internal/app/inbox.go:242:4: s.mu undefined (cannot refer to unexported field mu)
+internal/app/inbox.go:243:10: s.mu undefined (cannot refer to unexported field mu)
+internal/app/inbox.go:245:23: s.by undefined (cannot refer to unexported field by)
+internal/app/inbox.go:255:21: s.by undefined (cannot refer to unexported field by)
+internal/app/inbox.go:262:11: s.sorted undefined (cannot refer to unexported method sorted)
+internal/app/inboxaccept.go:109:15: LayoutOf(fp).readRefs undefined (cannot refer to unexported method readRefs)
+internal/app/inboxaccept.go:248:58: a.panels.list undefined (cannot refer to unexported method list)
+internal/app/inboxaccept.go:261:19: a.inbox.get undefined (cannot refer to unexported method get)
+internal/app/inboxaccept.go:280:58: a.panels.list undefined (cannot refer to unexported method list)
+internal/app/inboxaccept.go:327:23: a.panels.create undefined (cannot refer to unexported method create)
+internal/app/inboxaccept.go:334:22: a.panels.replace undefined (cannot refer to unexported method replace)
+internal/app/inboxaccept.go:337:13: a.panels.delete undefined (cannot refer to unexported method delete)
+internal/app/inboxsend.go:330:21: a.panels.get undefined (cannot refer to unexported method get)
+internal/app/inboxsend.go:344:28: a.panels.artData undefined (cannot refer to unexported method artData)
+internal/app/inboxsend.go:384:19: a.inbox.get undefined (cannot refer to unexported method get)
+internal/app/interruptions.go:67:29: a.panels.list undefined (cannot refer to unexported method list)
+internal/app/onesave.go:337:24: a.panels.moveOwners undefined (cannot refer to unexported method moveOwners)
+internal/app/onesave.go:461:20: a.panels.ownedBy undefined (cannot refer to unexported method ownedBy)
+internal/app/palette.go:34:18: a.panels.list undefined (cannot refer to unexported method list)
+internal/app/panelart.go:85:26: a.panels.addArt undefined (cannot refer to unexported method addArt)
+internal/app/panelart.go:96:31: implicit assignment to unexported field status in struct literal of type PanelClientFail
+internal/app/panelart.go:96:65: implicit assignment to unexported field code in struct literal of type PanelClientFail
+internal/app/panelart.go:96:78: implicit assignment to unexported field msg in struct literal of type PanelClientFail
+internal/app/panelart.go:100:31: implicit assignment to unexported field status in struct literal of type PanelClientFail
+internal/app/panelart.go:100:64: implicit assignment to unexported field code in struct literal of type PanelClientFail
+internal/app/panelart.go:100:84: implicit assignment to unexported field msg in struct literal of type PanelClientFail
+internal/app/panelart.go:106:32: implicit assignment to unexported field status in struct literal of type PanelClientFail
+internal/app/panelart.go:106:55: implicit assignment to unexported field code in struct literal of type PanelClientFail
+internal/app/panelart.go:106:70: implicit assignment to unexported field msg in struct literal of type PanelClientFail
+internal/app/panelart.go:110:32: implicit assignment to unexported field status in struct literal of type PanelClientFail
+internal/app/panelart.go:110:55: implicit assignment to unexported field code in struct literal of type PanelClientFail
+internal/app/panelart.go:110:70: implicit assignment to unexported field msg in struct literal of type PanelClientFail
+internal/app/panelart.go:134:31: a.panels.artData undefined (cannot refer to unexported method artData)
+internal/app/panelart.go:147:25: a.panels.delArt undefined (cannot refer to unexported method delArt)
+internal/app/panelassign.go:46:34: implicit assignment to unexported field status in struct literal of type PanelClientFail
+internal/app/panelassign.go:46:55: implicit assignment to unexported field code in struct literal of type PanelClientFail
+internal/app/panelassign.go:46:67: implicit assignment to unexported field msg in struct literal of type PanelClientFail
+internal/app/panelassign.go:48:34: implicit assignment to unexported field status in struct literal of type PanelClientFail
+internal/app/panelassign.go:48:55: implicit assignment to unexported field code in struct literal of type PanelClientFail
+internal/app/panelassign.go:48:67: implicit assignment to unexported field msg in struct literal of type PanelClientFail
+internal/app/panelassign.go:50:33: implicit assignment to unexported field status in struct literal of type PanelClientFail
+internal/app/panelassign.go:50:56: implicit assignment to unexported field code in struct literal of type PanelClientFail
+internal/app/panelassign.go:50:71: implicit assignment to unexported field msg in struct literal of type PanelClientFail
+internal/app/panelassign.go:165:21: a.panels.get undefined (cannot refer to unexported method get)
+internal/app/panelassign.go:184:26: a.panels.get undefined (cannot refer to unexported method get)
+internal/app/panelassign.go:190:26: a.panels.get undefined (cannot refer to unexported method get)
+internal/app/panelclient.go:38:29: a.panels.list undefined (cannot refer to unexported method list)
+internal/app/panelclient.go:54:16: f.status undefined (cannot refer to unexported field status)
+internal/app/panelclient.go:54:26: f.code undefined (cannot refer to unexported field code)
+internal/app/panelclient.go:63:16: f.status undefined (cannot refer to unexported field status)
+internal/app/panelclient.go:63:26: f.code undefined (cannot refer to unexported field code)
+internal/app/panelclient.go:63:34: f.msg undefined (cannot refer to unexported field msg)
+internal/app/panelclient.go:79:51: implicit assignment to unexported field status in struct literal of type PanelClientFail
+internal/app/panelclient.go:79:73: implicit assignment to unexported field code in struct literal of type PanelClientFail
+internal/app/panelclient.go:79:90: implicit assignment to unexported field msg in struct literal of type PanelClientFail
+internal/app/panelclient.go:98:27: implicit assignment to unexported field status in struct literal of type PanelClientFail
+internal/app/panelclient.go:98:49: implicit assignment to unexported field code in struct literal of type PanelClientFail
+internal/app/panelclient.go:98:65: implicit assignment to unexported field msg in struct literal of type PanelClientFail
+internal/app/panelclient.go:112:28: implicit assignment to unexported field status in struct literal of type PanelClientFail
+internal/app/panelclient.go:112:50: implicit assignment to unexported field code in struct literal of type PanelClientFail
+internal/app/panelclient.go:112:61: implicit assignment to unexported field msg in struct literal of type PanelClientFail
+internal/app/panelclient.go:135:26: implicit assignment to unexported field status in struct literal of type PanelClientFail
+internal/app/panelclient.go:135:48: implicit assignment to unexported field code in struct literal of type PanelClientFail
+internal/app/panelclient.go:136:3: implicit assignment to unexported field msg in struct literal of type PanelClientFail
+internal/app/panelclient.go:158:24: a.panels.create undefined (cannot refer to unexported method create)
+internal/app/panelclient.go:165:21: a.panels.replace undefined (cannot refer to unexported method replace)
+internal/app/panelclient.go:170:11: a.panels.delete undefined (cannot refer to unexported method delete)
+internal/app/panelclient.go:174:24: implicit assignment to unexported field status in struct literal of type PanelClientFail
+internal/app/panelclient.go:174:47: implicit assignment to unexported field code in struct literal of type PanelClientFail
+internal/app/panelclient.go:174:62: implicit assignment to unexported field msg in struct literal of type PanelClientFail
+internal/app/panelclient.go:208:12: panels.dirFailed undefined (cannot refer to unexported field dirFailed)
+internal/app/panelclient.go:215:22: panels.get undefined (cannot refer to unexported method get)
+internal/app/panelclient.go:218:18: panels.skipped undefined (cannot refer to unexported field skipped)
+internal/app/panelnotify.go:80:24: a.panels.get undefined (cannot refer to unexported method get)
+internal/app/panelnotify.go:133:20: a.panels.get undefined (cannot refer to unexported method get)
+internal/app/panelnotify.go:189:20: a.panels.get undefined (cannot refer to unexported method get)
+internal/app/panelrefs.go:66:35: PanelLayout{…}.walkRefs undefined (cannot refer to unexported method walkRefs)
+internal/app/panelrefs.go:99:8: edge.walkRefs undefined (cannot refer to unexported method walkRefs)
+internal/app/panelrefs.go:106:11: e.walkRefs undefined (cannot refer to unexported method walkRefs)
+internal/app/panelreload.go:90:20: a.panels.get undefined (cannot refer to unexported method get)
+internal/app/panelrename.go:104:20: a.panels.get undefined (cannot refer to unexported method get)
+internal/app/panelrename.go:174:20: a.panels.get undefined (cannot refer to unexported method get)
+internal/app/panelsetup.go:88:20: a.panels.get undefined (cannot refer to unexported method get)
+internal/app/panelties.go:85:11: a.panels.mu undefined (cannot refer to unexported field mu)
+internal/app/panelties.go:86:27: a.panels.tieClashLocked undefined (cannot refer to unexported method tieClashLocked)
+internal/app/panelties.go:87:11: a.panels.mu undefined (cannot refer to unexported field mu)
+internal/app/panelties.go:96:17: p.TieLines.reserving undefined (cannot refer to unexported method reserving)
+internal/app/panelties.go:99:11: a.panels.mu undefined (cannot refer to unexported field mu)
+internal/app/panelties.go:100:17: a.panels.mu undefined (cannot refer to unexported field mu)
+internal/app/panelties.go:104:30: a.panels.tieClashLocked undefined (cannot refer to unexported method tieClashLocked)
+internal/app/panelties.go:120:29: a.panels.list undefined (cannot refer to unexported method list)
+internal/app/panelties.go:158:20: a.panels.get undefined (cannot refer to unexported method get)
+internal/app/publicback.go:49:21: a.panels.get undefined (cannot refer to unexported method get)
+internal/app/routeradd.go:234:14: LayoutOf(p).walkRefs undefined (cannot refer to unexported method walkRefs)
+internal/app/routeradd.go:252:15: LayoutOf(*p).walkRefs undefined (cannot refer to unexported method walkRefs)
+internal/app/routeradd.go:281:22: a.panels.rewrite undefined (cannot refer to unexported method rewrite)
+internal/app/routeradd.go:348:36: a.panels.list undefined (cannot refer to unexported method list)
+internal/app/swap.go:162:20: LayoutOf(*p).walkRefs undefined (cannot refer to unexported method walkRefs)
+internal/app/swap.go:240:11: s.rewrite undefined (cannot refer to unexported method rewrite)
+internal/app/swap.go:285:29: a.panels.list undefined (cannot refer to unexported method list)
+internal/app/swap.go:286:15: LayoutOf(p).readRefs undefined (cannot refer to unexported method readRefs)
+internal/app/swap.go:377:29: a.panels.list undefined (cannot refer to unexported method list)
+internal/app/swap.go:407:29: a.panels.list undefined (cannot refer to unexported method list)
+internal/app/users.go:410:21: a.panels.followUsers undefined (cannot refer to unexported method followUsers)
+internal/app/userslist.go:72:120: a.panels.ownedBy undefined (cannot refer to unexported method ownedBy)
