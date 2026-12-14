@@ -53,3 +53,22 @@ func TestPalettePanelsFollowTheSignIn(t *testing.T) {
 		t.Errorf("Guest under the panel lock: got %v hidden %d locked %v, want none, 2 hidden and locked", got, hidden, locked)
 	}
 }
+
+// A held Lock closes every page, also one whose page lock is off. So a locked tab lists no panels, not even the
+// panels shared with Everyone that a Guest gets.
+func TestPalettePanelsNoneUnderHeldLock(t *testing.T) {
+	a := panelsApp(t)
+	if a.r().cfg.Locks.Panel {
+		t.Fatal("the panel page lock is on: this test needs it off")
+	}
+	ana := userKey(t, a, "Ana")
+	makePanel(t, a, ana, `{"name":"Wall","share":{"mode":"everyone"},"cells":[{"kind":"source","n":1}]}`)
+	c, _ := signedIn(t, a, "10.0.0.8", "1234")
+	if list, _, locked := a.palettePanels(c); locked || len(list) != 1 {
+		t.Fatalf("before the Lock: %v locked %v", list, locked)
+	}
+	a.UserLock(c)
+	if list, hidden, locked := a.palettePanels(c); !locked || len(list) != 0 || hidden != 1 {
+		t.Errorf("under the held Lock: got %v hidden %d locked %v, want none, 1 hidden and locked", list, hidden, locked)
+	}
+}

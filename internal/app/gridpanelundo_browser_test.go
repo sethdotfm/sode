@@ -88,4 +88,5 @@ func TestChromeGridPanelUndo(t *testing.T) {
 
 	realKey(b, "u", "KeyU", 85)
 	b.waitFor("nothing left to undo", status+` === 'Nothing to undo'`)
+	b.check()
 }

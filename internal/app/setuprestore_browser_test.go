@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"fmt"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/sethdotfm/sode/web"
@@ -75,6 +76,18 @@ func TestChromeSetupRestore(t *testing.T) {
 		t.Fatal("setup still pending")
 	}
 	signInToken(t, a, "Ada", "97531")
+	checkButPinNeeded(b)
+}
+
+// checkButPinNeeded is b.check, less the 409 that a backup with no PINs gets: it is how the page learns to ask
+// for the PIN.
+func checkButPinNeeded(b *tab) {
+	b.t.Helper()
+	for _, e := range b.problems() {
+		if !strings.Contains(e, "409 (Conflict)") || !strings.HasSuffix(e, "/api/setup/restore") {
+			b.t.Errorf("page error: %s", e)
+		}
+	}
 }
 
 // The wizard draws again while the restore PIN page shows (another browser took control, then this one takes it
@@ -121,4 +134,5 @@ func TestChromeSetupRestoreLeftByRedraw(t *testing.T) {
 	b.waitFor("Next goes to the Router step", `!document.getElementById('setup-back').hidden && !document.getElementById('setup-restore-pin')`)
 	b.eval(`document.getElementById('setup-back').click(); true`)
 	b.waitFor("Back goes to Welcome", `document.getElementById('setup-title').textContent === 'Set up Sode'`)
+	checkButPinNeeded(b)
 }

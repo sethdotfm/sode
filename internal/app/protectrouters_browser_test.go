@@ -50,4 +50,5 @@ func TestChromeProtectSecondRouter(t *testing.T) {
 	if strings.Contains(apiDo(a, "GET", "/api/v1/protected?router="+uids[0], key, nil).Body.String(), `"sodeUser"`) {
 		t.Fatal("the Protect went to router A")
 	}
+	b.check()
 }

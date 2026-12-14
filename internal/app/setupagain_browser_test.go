@@ -111,4 +111,5 @@ func TestChromeRunSetupAgainKeepsBrand(t *testing.T) {
 	b.waitFor("the wizard stays open", `!document.getElementById('setup').hidden`)
 	b.eval(`document.getElementById('setup-back').click(); true`)
 	b.waitFor("Cancel puts back the saved name and color", `document.getElementById('setup').hidden && `+title+` === 'Studio B' && document.querySelector('.sode__brandframe').hidden`)
+	b.check()
 }

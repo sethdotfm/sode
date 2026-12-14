@@ -35,7 +35,7 @@ func TestChromeGridPanelFind(t *testing.T) {
 
 	realKey(b, "s", "KeyS", 83)
 	b.waitFor("s goes to the Source bar box and types nothing", `document.activeElement === `+gridFindBox("srcs")+` && document.activeElement.value === ''`)
-	b.waitFor("no step buttons on an empty box", `[...document.querySelectorAll('.sode-gridpanel__find-step')].every((n) => n.hidden)`)
+	b.waitFor("no step buttons on an empty box", `document.querySelectorAll('.sode-gridpanel__find-step').length > 0 && [...document.querySelectorAll('.sode-gridpanel__find-step')].every((n) => n.hidden)`)
 	// SRC 031 (source 30) is the first match in panel order, on letters in order only. SRC 100 to SRC 199 start with
 	// the text, so Find goes to the first of them.
 	b.call("Input.insertText", map[string]any{"text": "src 1"})
@@ -60,7 +60,7 @@ func TestChromeGridPanelFind(t *testing.T) {
 	b.eval(`document.querySelector('.sode-gridpanel__find[data-kind="srcs"] .sode-gridpanel__find-step[data-dir="-1"]').click(); true`)
 	gridCursorOn(b, "the previous match button steps back", -1, 99)
 	b.waitFor("a step button gives the keys back to the box", `document.activeElement === `+gridFindBox("srcs"))
-	b.waitFor("the Destination bar box shows no step buttons", `[...document.querySelectorAll('.sode-gridpanel__find[data-kind="dsts"] .sode-gridpanel__find-step')].every((n) => n.hidden)`)
+	b.waitFor("the Destination bar box shows no step buttons", `document.querySelectorAll('.sode-gridpanel__find[data-kind="dsts"] .sode-gridpanel__find-step').length > 0 && [...document.querySelectorAll('.sode-gridpanel__find[data-kind="dsts"] .sode-gridpanel__find-step')].every((n) => n.hidden)`)
 	// The step buttons sit inside the box beside the count, so the box with text keeps the width of the empty one.
 	in := b.boxes(".sode-gridpanel__find-input")
 	if len(in) != 2 || math.Abs(in[0].Left-in[1].Left) > layoutTol || math.Abs(in[0].Right-in[1].Right) > layoutTol {

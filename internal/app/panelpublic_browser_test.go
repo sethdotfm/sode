@@ -81,7 +81,7 @@ func TestChromePublicPanel(t *testing.T) {
 	b.waitFor("idle letter Lock", `document.querySelector('.sode-lock__letter-line')?.offsetParent && !`+padShown)
 	b.shot("public-idle")
 	b.eval(`Date.now = window.realNow`)
-	b.waitFor("Dismiss ready", `!document.querySelector('.sode-lock .sode-btn--primary')?.disabled`)
+	b.waitFor("Dismiss ready", `document.querySelector('.sode-lock .sode-btn--primary')?.disabled === false`)
 	b.eval(`document.querySelector('.sode-lock .sode-btn--primary').click()`)
 	b.waitFor("letter Lock dismissed", `!document.documentElement.dataset.sodeLock`)
 

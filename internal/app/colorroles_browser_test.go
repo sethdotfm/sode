@@ -71,7 +71,7 @@ func TestChromeColorRoles(t *testing.T) {
 		const t = document.getElementById('patch');
 		return t.classList.contains('pb-btn--commit') && !t.classList.contains('pb-btn--danger') && /^Take/.test(t.textContent);
 	})()`)
-	b.waitFor("the Server and Router states have their glyph and spoken words", `[...document.querySelectorAll('#conn .sode__state')].every((d) => d.dataset.state === 'ok' && !!d.querySelector('.sode__state-badge use') && /connected/.test(d.getAttribute('aria-label')))`)
+	b.waitFor("the Server and Router states have their glyph and spoken words", `(() => { const l = [...document.querySelectorAll('#conn .sode__state')]; return l.length === 2 && l.every((d) => d.dataset.state === 'ok' && !!d.querySelector('.sode__state-badge use') && /connected/.test(d.getAttribute('aria-label'))); })()`)
 
 	stopSim()
 	b.waitFor("a lost link is red, with its words and a glyph", `(() => {

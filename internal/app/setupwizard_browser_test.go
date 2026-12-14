@@ -174,7 +174,8 @@ func TestChromeSetupWizard(t *testing.T) {
 		return rows.length === 6 && rows.every((row) => {
 			r.selectNodeContents(row.querySelector('th'));
 			const m = mid(r.getBoundingClientRect());
-			return [...row.querySelectorAll('td > span')].every((s) => Math.abs(mid(s.getBoundingClientRect()) - m) <= 0.5);
+			const spans = [...row.querySelectorAll('td > span')];
+			return spans.length > 0 && spans.every((s) => Math.abs(mid(s.getBoundingClientRect()) - m) <= 0.5);
 		});
 	})()`)
 	b.waitFor("Finish", next+`.textContent === 'Finish'`)

@@ -169,7 +169,7 @@ func TestChromePaletteProtectPick(t *testing.T) {
 	pick()
 	b.waitFor("All destinations is the filter", `document.querySelector('#protpick [data-filter="all"]').getAttribute('aria-pressed') === 'true'`)
 	b.eval(`(() => { const i = document.getElementById('protpick-find'); i.value = 'DSM'; i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`)
-	b.waitFor("the find narrows the list", `[...document.querySelectorAll('#protpick-list [role=option]')].every((r) => r.textContent.includes('DSM'))`)
+	b.waitFor("the find narrows the list", `document.querySelectorAll('#protpick-list [role=option]').length > 0 && [...document.querySelectorAll('#protpick-list [role=option]')].every((r) => r.textContent.includes('DSM'))`)
 	b.eval(`document.querySelector('#protpick-list [data-dst="2"]').click(); true`)
 	b.waitFor("one picked, in the neutral chip", `document.getElementById('protpick-go').textContent === 'Protect 1' && document.getElementById('protpick-count').textContent === '1 picked' && document.getElementById('protpick-count').classList.contains('pb-badge') && !document.getElementById('protpick-count').matches('[class*="pb-badge--"]')`)
 	// After typing, Space types and Cmd+Space does nothing; Ctrl+J outlines the next row, and Ctrl+Space picks it.
@@ -216,4 +216,5 @@ func TestChromePaletteProtectPick(t *testing.T) {
 	if n := sodeRows(); n != 0 {
 		t.Fatalf("Sode's Protect left on %d levels", n)
 	}
+	b.check()
 }

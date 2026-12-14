@@ -46,7 +46,7 @@ func TestChromeEditorSidebar(t *testing.T) {
 	b.waitFor("an unset cell font size shows 100, so the arrows start there", `document.getElementById('ed-cell-size').value === '100'`)
 	b.eval(`const s = document.getElementById('ed-cell-size'); s.value = '150'; s.dispatchEvent(new Event('input', { bubbles: true })); true`)
 
-	b.waitFor("Hide text is offered only once the cell has artwork", `[...document.querySelectorAll('#panel-ed-cell .pb-btn')].every((x) => x.textContent !== 'Hide text' || x.hidden)`)
+	b.waitFor("Hide text is offered only once the cell has artwork", `document.querySelectorAll('#panel-ed-cell .pb-btn').length > 0 && [...document.querySelectorAll('#panel-ed-cell .pb-btn')].every((x) => x.textContent !== 'Hide text' || x.hidden)`)
 	b.eval(`[...document.querySelectorAll('#panel-ed-cell .pb-btn')].find((x) => x.textContent === 'Choose icon').click(); true`)
 	b.waitFor("the picker offers the cell kind icons in Icon A", `!!document.querySelector('.sode-side__icons[aria-label="Icon A"] button[aria-label="arrow-right-from-line"]') && !!document.querySelector('.sode-side__icons[aria-label="Icon A"] button[aria-label="eraser"]')`)
 	b.eval(`document.querySelector('.sode-side__icons[aria-label="Icon A"] button[aria-label="tv"]').click(); true`)
@@ -69,7 +69,7 @@ func TestChromeEditorSidebar(t *testing.T) {
 	b.eval(`document.getElementById('tab-ed-panel').click(); document.getElementById('ed-set-titleBar').click(); true`)
 	b.waitFor("Rows and Columns are in the Panel tab, not the toolbar", `!!document.querySelector('#panel-ed-panel #ed-rows') && !!document.querySelector('#panel-ed-panel #ed-cols') && !document.querySelector('.sode-ed__bar #ed-rows')`)
 	b.waitFor("Columns and Rows share one line, Columns first", `(() => { const q = (id) => document.getElementById(id).getBoundingClientRect(); return Math.abs(q('ed-rows').top - q('ed-cols').top) < 2 && q('ed-rows').left > q('ed-cols-inc').right; })()`)
-	b.waitFor("Tab from Columns reaches Rows: the step buttons are out of the Tab order", `[...document.querySelectorAll('#panel-ed-panel .sode-side__step button')].every((x) => x.tabIndex === -1) && (() => { const f = [...document.querySelectorAll('#panel-ed-panel input, #panel-ed-panel button, #panel-ed-panel select')].filter((x) => x.tabIndex >= 0 && !x.disabled && x.offsetParent); return f[f.indexOf(document.getElementById('ed-cols')) + 1] === document.getElementById('ed-rows'); })()`)
+	b.waitFor("Tab from Columns reaches Rows: the step buttons are out of the Tab order", `document.querySelectorAll('#panel-ed-panel .sode-side__step button').length > 0 && [...document.querySelectorAll('#panel-ed-panel .sode-side__step button')].every((x) => x.tabIndex === -1) && (() => { const f = [...document.querySelectorAll('#panel-ed-panel input, #panel-ed-panel button, #panel-ed-panel select')].filter((x) => x.tabIndex >= 0 && !x.disabled && x.offsetParent); return f[f.indexOf(document.getElementById('ed-cols')) + 1] === document.getElementById('ed-rows'); })()`)
 	b.waitFor("an unset panel font size shows 100, so the arrows start there", `(() => { const f = document.getElementById('ed-set-font'); f.stepUp(); const up = f.value; f.stepDown(); return up === '101' && f.value === '100'; })()`)
 	b.eval(`const r = document.getElementById('ed-rows'); r.value = '3'; r.dispatchEvent(new Event('change', { bubbles: true })); document.getElementById('ed-cols-inc').click(); true`)
 	b.waitFor("the grid took the new size", `document.getElementById('ed-rows').value === '3' && document.getElementById('ed-cols').value === '3'`)

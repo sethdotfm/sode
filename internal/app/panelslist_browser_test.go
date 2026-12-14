@@ -69,4 +69,5 @@ func TestChromePanelsListKeys(t *testing.T) {
 	want, _ := b.eval(cur).(string)
 	key(`document.body`, "Enter", "Enter", true)
 	b.waitFor("Ctrl+Enter launches", `location.pathname === '/panels/`+want+`'`)
+	b.check()
 }

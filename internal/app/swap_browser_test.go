@@ -46,6 +46,11 @@ func TestChromeSwap(t *testing.T) {
 		document.getElementById('swap-find').click();
 		return true;
 	})()`)
+	// Shown 3 and 5 are simulator destinations 2 and 4.
+	b.waitFor("each field names its own destination", `(() => {
+		const name = (id) => document.getElementById(id).closest('.sode__field').querySelector('.sode__hint').textContent;
+		return name('swap-from') === 'DSM1' && name('swap-to') === 'DSM3';
+	})()`)
 	b.waitFor("the preset is listed and ticked", `(() => {
 		const l = document.querySelector('.sode__swap-list');
 		return l.textContent.includes('Everyone') && l.textContent.includes('Preset: Studio') && l.querySelector('input').checked
@@ -66,6 +71,7 @@ func TestChromeSwap(t *testing.T) {
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
+	b.check()
 }
 
 // Swap lists a tie line that uses the old number, not ticked, since a tie line is a cable. Once the Administrator

@@ -190,7 +190,7 @@ func TestChromeGridPanelDesign(t *testing.T) {
 		const m = document.querySelector('.sode-gridpanel__deck .sode-gridpanel__find-mode');
 		const sw = m.querySelector('.pb-switch__input').getBoundingClientRect(), r = m.getBoundingClientRect();
 		const box = document.querySelector('.sode-gridpanel__deck .sode-gridpanel__find[data-kind="srcs"]').getBoundingClientRect();
-		return [...m.querySelectorAll('.sode-gridpanel__find-side')].every((w) => !w.getClientRects().length) &&
+		return m.querySelectorAll('.sode-gridpanel__find-side').length > 0 && [...m.querySelectorAll('.sode-gridpanel__find-side')].every((w) => !w.getClientRects().length) &&
 			sw.width > 0 && sw.left >= r.left - 0.5 && sw.right <= r.right + 0.5 && r.left >= box.right - 0.5 && !!m.dataset.pbTip;
 	})()`)
 

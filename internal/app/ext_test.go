@@ -290,3 +290,34 @@ func TestExtFound(t *testing.T) {
 		t.Fatalf("repeat tally recorded: %d entries", n)
 	}
 }
+
+// A take in flight claims the tally of its own levels only. A tally of the same source on another level of that
+// destination is a change made elsewhere.
+func TestExtTallyOnOtherLevelOfAwaitedRoute(t *testing.T) {
+	a := newTestApp(t)
+	f := newFakeRouter(t, a)
+	f.seed(5, 1, 0, 1)
+	f.mu.Lock()
+	f.hold = 100 * time.Millisecond
+	f.mu.Unlock()
+	done := runTake(a, routeReq{ID: 1, Src: 7, Dst: 5, Levels: []int{1}})
+	waitFor(t, "the take in flight", func() bool {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		return len(a.firstUnit().waiters) == 1
+	})
+	// Wire level 1 is UI level 2, which the take does not name.
+	f.msg(swp08.ExtTally(0, 1, 5, 7))
+	<-done
+	endBurst(a)
+	es, _ := a.hist.Page(-1, 10)
+	var ext []Entry
+	for _, e := range es {
+		if e.Ext {
+			ext = append(ext, e)
+		}
+	}
+	if len(ext) != 1 || ext[0].Dst != 5 || ext[0].Src != 7 || len(ext[0].Levels) != 1 || ext[0].Levels[0] != 2 {
+		t.Fatalf("External entries %+v, want one of source 7 to destination 5 on level 2", ext)
+	}
+}

@@ -63,7 +63,7 @@ func TestChromePalettePins(t *testing.T) {
 	// The ⋯ menu: Pin and Bookmark, each with an icon, its text and its key.
 	paletteFind(b, "Communication Log", "page:log")
 	b.eval(`document.querySelector('#palette-list [aria-selected="true"] [data-mark]').click(); true`)
-	b.waitFor("the menu offers Pin and Bookmark", `(() => { const m = document.getElementById('palette-menu'); const it = [...m.querySelectorAll('.pb-menu__item')]; return !m.hidden && it.map((x) => x.querySelector('span').textContent).join() === 'Pin,Bookmark' && it.every((x) => x.querySelector('svg') && x.querySelector('.pb-menu__hint').textContent); })()`)
+	b.waitFor("the menu offers Pin and Bookmark", `(() => { const m = document.getElementById('palette-menu'); const it = [...m.querySelectorAll('.pb-menu__item')]; return !m.hidden && it.map((x) => x.querySelector('span').textContent).join() === 'Pin,Bookmark' && it.length === 2 && it.every((x) => x.querySelector('svg') && x.querySelector('.pb-menu__hint').textContent); })()`)
 	b.eval(`document.querySelector('#palette-menu [data-act="pin"]').click(); true`)
 	b.waitFor("the menu pins", note+` === 'Communication Log: pinned in This browser.'`)
 	b.eval(`document.querySelector('#palette-list [aria-selected="true"] [data-mark]').click(); true`)

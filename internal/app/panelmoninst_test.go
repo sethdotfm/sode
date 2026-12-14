@@ -232,4 +232,8 @@ func TestAcceptedConnectionsGetTCPKeepalive(t *testing.T) {
 	if on == 0 {
 		t.Fatal("SO_KEEPALIVE is off")
 	}
+	// Go also sets keepalive on an accepted connection, but with a 15 s idle. Only the values show the wrapper ran.
+	if idle, intvl, cnt := tcpKeepAlive(t, raw); idle != 2 || intvl != 1 || cnt != 3 {
+		t.Fatalf("keepalive idle %d s, interval %d s, count %d; want 2 s, 1 s, 3", idle, intvl, cnt)
+	}
 }

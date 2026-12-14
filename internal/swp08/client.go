@@ -18,7 +18,9 @@ var (
 const (
 	ackTimeout  = time.Second
 	probeIdle   = 10 * time.Second // send the probe after this long without rx
+	probeTick   = time.Second      // how often the writer looks at probeIdle
 	sendTries   = 3
+	minBackoff  = time.Second
 	maxBackoff  = 10 * time.Second
 	stableAfter = 30 * time.Second // a session this long resets the backoff
 )
@@ -94,7 +96,10 @@ type Client struct {
 	Name func() string
 
 	ackTimeout, probeIdle time.Duration
-	dial                  func(ctx context.Context, addr string) (net.Conn, error)
+	// NewClient sets the constants of the same names. Tests make them short, so that the backoff and the probe
+	// show in less than one second.
+	probeTick, minBackoff, maxBackoff, stableAfter time.Duration
+	dial                                           func(ctx context.Context, addr string) (net.Conn, error)
 
 	mu     sync.Mutex
 	addr   string
@@ -115,6 +120,7 @@ func NewClient(addr string, probe []byte) *Client {
 	d := net.Dialer{Timeout: 5 * time.Second, KeepAlive: 10 * time.Second}
 	return &Client{addr: addr, probe: probe, kick: make(chan struct{}, 1),
 		ackTimeout: ackTimeout, probeIdle: probeIdle,
+		probeTick: probeTick, minBackoff: minBackoff, maxBackoff: maxBackoff, stableAfter: stableAfter,
 		dial: func(ctx context.Context, addr string) (net.Conn, error) { return d.DialContext(ctx, "tcp", addr) }}
 }
 
@@ -165,7 +171,7 @@ func (c *Client) Send(msg []byte, why Why) error {
 }
 
 func (c *Client) Run(ctx context.Context) {
-	backoff := time.Second
+	backoff := c.minBackoff
 	for ctx.Err() == nil {
 		select { // a kick from before this attempt is already honored
 		case <-c.kick:
@@ -190,23 +196,23 @@ func (c *Client) Run(ctx context.Context) {
 		if errors.Is(err, errRetarget) {
 			// New settings, not a failure: straight back to connecting.
 			c.logf("%s: %v", addr, err)
-			backoff = time.Second
+			backoff = c.minBackoff
 			continue
 		}
 		c.state(StateDown, err)
-		if time.Since(start) > stableAfter {
-			backoff = time.Second
+		if time.Since(start) > c.stableAfter {
+			backoff = c.minBackoff
 		}
 		c.logf("%s: %v (retry in %s)", addr, err, backoff)
 		select {
 		case <-ctx.Done():
 			return
 		case <-c.kick:
-			backoff = time.Second
+			backoff = c.minBackoff
 			continue
 		case <-time.After(backoff):
 		}
-		backoff = min(backoff*2, maxBackoff)
+		backoff = min(backoff*2, c.maxBackoff)
 	}
 }
 
@@ -386,7 +392,7 @@ func (c *Client) reader(conn net.Conn, acks chan bool, rx *lastRx) error {
 // A probe with no reply at all (router off, cable pulled, hung) drops the connection; one unanswered
 // message only costs a probe.
 func (c *Client) writer(ctx context.Context, conn net.Conn, q chan out, acks chan bool, rx *lastRx) error {
-	tick := time.NewTicker(time.Second)
+	tick := time.NewTicker(c.probeTick)
 	defer tick.Stop()
 	check := func() error {
 		_, probe := c.target()

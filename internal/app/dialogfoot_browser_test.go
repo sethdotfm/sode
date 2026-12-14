@@ -61,6 +61,7 @@ func TestChromeDialogFootSettings(t *testing.T) {
 	b.eval(`document.getElementById('account-clients').click(); true`)
 	b.waitFor("My API clients open", `!!document.querySelector('[aria-labelledby="myclients-title"]')?.offsetParent`)
 	footAt(b, "My API clients", `[aria-labelledby="myclients-title"]`, "button", true)
+	b.check()
 }
 
 // In a panel dialog Cancel is left and Save right (Share), and a lone Close is on the right (Push).
@@ -102,4 +103,5 @@ func TestChromeDialogFootPanels(t *testing.T) {
 	b.eval(`document.querySelector('[data-act="push"]').click()`)
 	b.waitFor("Push open", `!!document.querySelector('[aria-labelledby="push-title"]')?.offsetParent`)
 	footAt(b, "Push", `[aria-labelledby="push-title"]`, ".pb-btn--outline", true)
+	b.check()
 }

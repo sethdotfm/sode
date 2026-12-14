@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/sethdotfm/sode/web"
@@ -39,4 +40,10 @@ func TestChromeStoppedPublicPanelKeepsItsGridAndComesBack(t *testing.T) {
 	setPublicPanels(t, a, true)
 	b.waitFor("back with no touch", `!document.querySelector('.sode-panels--stopped') && !document.getElementById('panel-grid').inert && `+cells+` && document.getElementById('panels-note').hidden`)
 	lastRow(t, a, "publicBack")
+	// While Public panels are off, the page's polls get 401; anything else is a real error.
+	for _, e := range b.problems() {
+		if !strings.Contains(e, "401 (Unauthorized)") || !strings.Contains(e, "/api/v1/") {
+			t.Errorf("page error: %s", e)
+		}
+	}
 }

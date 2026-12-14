@@ -136,4 +136,5 @@ func TestChromeMainPatchRow(t *testing.T) {
 	if n := b.eval(`document.querySelector('#home-bar > .sode-bar__rule--end').getClientRects().length`); n != 0.0 {
 		t.Errorf("the rule before the status still shows with the link lost")
 	}
+	b.check()
 }

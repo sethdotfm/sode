@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -88,5 +89,44 @@ func TestUserIDsFilledAndKept(t *testing.T) {
 	dup.Users[1].ID = a
 	if err := dup.Validate(); err == nil || !strings.Contains(err.Error(), "id") {
 		t.Fatalf("duplicate id: %v", err)
+	}
+}
+
+// A user with no id, in a file that has every other id (install, router, presets), gets an id that the file keeps.
+func TestNewUserIDWrittenBackToAFileWithIDs(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	if err := os.WriteFile(path, []byte("format: 2\nusers:\n  - name: Ana\n    len: 0\n  - name: Bo\n    len: 0\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	c, _, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	old, _ := c.FindUserByName("Bo")
+	idLine := regexp.MustCompile(`- id: ` + old.ID + `\n\s+`)
+	if old.ID == "" || len(idLine.FindAll(b, -1)) != 1 {
+		t.Fatalf("no id line for Bo in:\n%s", b)
+	}
+	if err := os.WriteFile(path, idLine.ReplaceAll(b, []byte("- ")), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	first, _, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	again, _, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bo, _ := first.FindUserByName("Bo")
+	if bo.ID == "" || bo.ID == old.ID {
+		t.Fatalf("Bo's new id: %q (old %q)", bo.ID, old.ID)
+	}
+	if got, _ := again.FindUserByName("Bo"); got.ID != bo.ID {
+		t.Fatalf("Bo's id %q changed to %q: Load did not write it back", bo.ID, got.ID)
 	}
 }

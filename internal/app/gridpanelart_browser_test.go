@@ -96,4 +96,5 @@ func TestChromeGridPanelArt(t *testing.T) {
 		const rows = [...document.querySelectorAll('.sode-gridpanel__src:not([hidden]), .sode-gridpanel__dst:not([hidden])')];
 		return rows.length > 0 && rows.every((n) => n.querySelector('.sode-gridpanel__art').hidden);
 	})()`)
+	b.check()
 }

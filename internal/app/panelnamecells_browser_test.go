@@ -35,4 +35,5 @@ func TestChromePanelNameCellsAndTextFit(t *testing.T) {
 	b.waitFor("a long caption stays inside its square", `(() => { const c = document.querySelector('.sode-panel__cell--clear'); const t = c.querySelector('.sode-panel__text'); const rc = c.getBoundingClientRect(); const rt = t.getBoundingClientRect(); return rt.width > 0 && rt.left >= rc.left - 1 && rt.right <= rc.right + 1 && t.scrollWidth <= Math.ceil(rt.width) + 1; })()`)
 	// The page holds its instance stream open, and the server's Close waits for it.
 	b.open("about:blank")
+	b.check()
 }

@@ -43,4 +43,5 @@ func TestChromeFilterSetRenameKeepsBookmark(t *testing.T) {
 	if got != "1|s1|Cameras|filterSet:local:s1|Cameras|s1" {
 		t.Fatalf("after the rename: %v", got)
 	}
+	b.check()
 }
