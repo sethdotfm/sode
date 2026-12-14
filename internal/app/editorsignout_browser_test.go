@@ -29,15 +29,19 @@ func TestChromeEditorSignOutLeavesEditing(t *testing.T) {
 
 	b.eval(`window.before = 1; document.getElementById('ed-live').click(); true`)
 	b.waitFor("the Live Editor opens", `!document.getElementById('ed-live-view').hidden`)
+	// The view shows before the Grid panel's deck takes the bar. The deck is taller and moves the drawer and its rows
+	// down. A click at coordinates from before that hits another row or a gap.
+	b.waitFor("the deck holds the Live Editor's bar", `!!document.querySelector('.sode-gridpanel__deck--live #ed-live-bar')`)
 	b.eval(`document.getElementById('ed-live-lists').click(); true`)
-	del := `document.querySelector('#ed-sources-list li[data-id="3"] [data-act="delete"]')`
+	delSel := `#ed-sources-list li[data-id="3"] [data-act="delete"]`
+	del := `document.querySelector('` + delSel + `')`
 	b.waitFor("the drawer is open", `(() => { const r = `+del+`?.getBoundingClientRect(); return !!r && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('[data-act="delete"]') === `+del+` })()`)
 	// A real click: the browser asks before it leaves a page only after a user gesture.
-	r := b.eval(`(() => { const r = ` + del + `.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] })()`).([]any)
+	d := b.stillBoxes(delSel)[0]
 	for _, ty := range []string{"mouseMoved", "mousePressed", "mouseReleased"} {
-		b.call("Input.dispatchMouseEvent", map[string]any{"type": ty, "x": r[0], "y": r[1], "button": "left", "clickCount": 1})
+		b.call("Input.dispatchMouseEvent", map[string]any{"type": ty, "x": (d.Left + d.Right) / 2, "y": (d.Top + d.Bottom) / 2, "button": "left", "clickCount": 1})
 	}
-	b.waitFor("an unsaved edit", `!document.getElementById('ed-live-save').hidden`)
+	b.waitFor("an unsaved edit that removes source 3", `!document.getElementById('ed-live-save').hidden && !`+del)
 
 	// Sign out as Settings > My user does. The emit runs after this evaluate answers, since a prompt would hold it.
 	b.eval(`import('./core.js').then((m) => { setTimeout(() => m.emit('logout'), 100); return true })`)
