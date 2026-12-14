@@ -66,6 +66,7 @@ func TestChromeSwap(t *testing.T) {
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
+	b.check()
 }
 
 // Swap lists a tie line that uses the old number, not ticked, since a tie line is a cable. Once the Administrator

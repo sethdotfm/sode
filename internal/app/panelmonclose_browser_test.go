@@ -62,4 +62,5 @@ func TestChromeClosedPanelTabIsLostInsideFifteenSeconds(t *testing.T) {
 	if d := time.Since(closed); d < monGrace-time.Second {
 		t.Fatalf("lost after %v, inside the reload grace", d)
 	}
+	b.check()
 }

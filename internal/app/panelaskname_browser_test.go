@@ -66,4 +66,5 @@ func TestChromePanelAskInstanceNameOff(t *testing.T) {
 	b.eval(`localStorage.removeItem('sode-panel-device')`)
 	b.open(base + "?x=2" + frag)
 	b.waitFor("the device question", `!document.getElementById('panel-device').hidden`)
+	b.check()
 }

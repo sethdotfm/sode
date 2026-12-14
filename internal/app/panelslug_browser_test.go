@@ -46,4 +46,10 @@ func TestChromePanelShortLink(t *testing.T) {
 
 	b.open(srv.URL + "/panels/nothing#key=" + short)
 	b.waitFor("nothing here", `document.getElementById('panels-note')?.textContent === 'No panel here that you can use.'`)
+	// The 404 for the unknown panel is how the page learns to say so; anything else is a real error.
+	for _, e := range b.problems() {
+		if !strings.Contains(e, "404") || !strings.HasSuffix(e, "/api/v1/panels/nothing") {
+			t.Errorf("page error: %s", e)
+		}
+	}
 }

@@ -216,4 +216,5 @@ func TestChromePaletteProtectPick(t *testing.T) {
 	if n := sodeRows(); n != 0 {
 		t.Fatalf("Sode's Protect left on %d levels", n)
 	}
+	b.check()
 }
