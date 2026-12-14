@@ -1041,3 +1041,35 @@ func TestRegisterOwnKeysOutlastQueue(t *testing.T) {
 		t.Fatalf("own key ends in %v", time.Until(until))
 	}
 }
+
+// Ends are 16 bits on the wire, and 65535 is the tally's "nothing routed". So the highest end that a take can name is 65534.
+func TestTakeEndPastWireRangeRefused(t *testing.T) {
+	a := newTestApp(t)
+	f := newFakeRouter(t, a)
+	take := func(it routeReq) []map[string]any {
+		c := &client{ip: "10.0.0.1"}
+		next := registerAll(a, c)
+		a.takeAllowed(c, []routeReq{it})
+		var out []map[string]any
+		for _, m := range next() {
+			if m["t"] == "takeResult" {
+				out = append(out, m)
+			}
+		}
+		return out
+	}
+	for _, it := range []routeReq{{ID: 1, Src: 7, Dst: 0xFFFF, Levels: []int{1}}, {ID: 1, Src: 0xFFFF, Dst: 5, Levels: []int{1}}} {
+		n := f.sends()
+		if rs := take(it); len(rs) != 1 || rs[0]["ok"] == true || rs[0]["err"] != "bad request" {
+			t.Errorf("source %d to destination %d: %v, want a bad request", it.Src, it.Dst, rs)
+		}
+		if f.sends() != n {
+			t.Errorf("source %d to destination %d: sent", it.Src, it.Dst)
+		}
+	}
+	// The control: 65534 is in range, so the take is sent.
+	n := f.sends()
+	if rs := take(routeReq{ID: 1, Src: 0xFFFE, Dst: 0xFFFE, Levels: []int{1}}); len(rs) != 1 || rs[0]["err"] == "bad request" || f.sends() == n {
+		t.Errorf("source 65534 to destination 65534: %v, %d sends", rs, f.sends()-n)
+	}
+}
