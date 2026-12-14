@@ -112,15 +112,17 @@ func TestApprovalRefusedUnderLock(t *testing.T) {
 	p.signIn("Ana", "1234")
 	p.send(map[string]any{"t": "userLock"})
 	p.until("lockState")
-	r := p.saveApproved(1, map[string]any{"brandText": "X"}, "Ada", "2468")
-	if r["ok"] == true || a.r().cfg.BrandText == "X" {
-		t.Fatalf("an Approval under the Lock saved: %v", r)
+	// A wrong PIN: a right PIN sets the count back to 0, so it cannot show that no check ran.
+	approvalRefused(t, "Approval under the Lock", p.saveApproved(1, map[string]any{"brandText": "X"}, "Ada", "9999"), "Lock")
+	if a.r().cfg.BrandText == "X" {
+		t.Fatal("an Approval under the Lock saved")
 	}
 	a.mu.Lock()
-	pool := a.userPins[idOf(a, "Ada")]
-	a.mu.Unlock()
-	if pool != nil && pool.n != 0 {
-		t.Fatal("an Approval under the Lock checked the PIN")
+	defer a.mu.Unlock()
+	for _, pool := range userPools(a, idOf(a, "Ada")) {
+		if pool.n != 0 {
+			t.Fatalf("an Approval under the Lock checked the PIN: %+v", pool.pinState)
+		}
 	}
 }
 
