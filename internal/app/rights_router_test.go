@@ -178,3 +178,32 @@ func TestRightsLevelsMatchTheirRouter(t *testing.T) {
 		t.Errorf("Protect on B: %v", err)
 	}
 }
+
+// An undo tag skips the source check only for the route that its entry had before. That route is on the router of the
+// entry and on a level that the entry took. Each forged tag here names source 6, which the Rights do not cover.
+func TestRightsUndoTagOutsideItsEntryChecksSource(t *testing.T) {
+	a, fa, fb, _, _ := rightsTwoRouters(t, "")
+	rt := config.Rights{Sources: &[]config.Ref{{Router: rightsUIDA, N: 5}, {Router: rightsUIDB, N: 5}},
+		Dsts: &[]config.Ref{{Router: rightsUIDA, N: 5}, {Router: rightsUIDB, N: 5}}}
+	cl := &apiCtx{Actor: Actor{Kind: actorClient, Name: "PanelsBot"}, Rights: rt, sink: func([]byte) {}}
+	c := cl.client()
+	// Level 2 was source 6 before too, but the entry took level 1 only.
+	e := Entry{Src: 5, Dst: 5, Levels: []int{1}, Prev: [][2]int{{1, 6}, {2, 6}}, OK: true, Router: rightsUIDA}
+	a.record(&e)
+	for name, it := range map[string]routeReq{
+		"other router": {ID: 1, Src: 6, Dst: 5, Levels: []int{1}, Router: rightsUIDB, Undo: &e.ID},
+		"other level":  {ID: 1, Src: 6, Dst: 5, Levels: []int{2}, Router: rightsUIDA, Undo: &e.ID},
+	} {
+		na, nb := fa.sends(), fb.sends()
+		if msg := a.take(c, []routeReq{it}); !strings.Contains(msg, "source 7") {
+			t.Errorf("%s: undo of source 6 outside the Rights: %q, want a refusal of source 7", name, msg)
+		}
+		if fa.sends() != na || fb.sends() != nb {
+			t.Errorf("%s: sent", name)
+		}
+	}
+	// The control: the true undo of the entry goes through.
+	if msg := a.take(c, []routeReq{{ID: 1, Src: 6, Dst: 5, Levels: []int{1}, Router: rightsUIDA, Undo: &e.ID}}); msg != "" {
+		t.Errorf("the undo of the entry: %q", msg)
+	}
+}
