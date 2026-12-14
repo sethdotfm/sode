@@ -72,7 +72,7 @@ func TestChromeLockPadLayout(t *testing.T) {
 	barOnTop := func(what, list string) {
 		t.Helper()
 		bar := fmt.Sprintf(`document.querySelector(%q).parentElement.querySelector(':scope > .sode-bigscroll')`, list)
-		b.waitFor(what+": the list's scroll bar shows", `!(`+bar+`)?.hidden`)
+		b.waitFor(what+": the list's scroll bar shows", `(`+bar+`)?.hidden === false`)
 		if got := b.eval(`(() => {
 			const bar = ` + bar + `;
 			const r = bar.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
@@ -200,7 +200,7 @@ func TestChromeLockPadLayout(t *testing.T) {
 	b.eval(`document.querySelector('.sode-lock__cancel').click()`)
 	b.waitFor("the Lock is gone", `document.querySelector('.sode-lock').hidden`)
 	b.eval(`import('/approval.js').then((m) => m.askApproval('Saving these changes', 'Administrator', () => true))`)
-	b.waitFor("the Approval list is open", `!document.getElementById('approval-name-list')?.hidden && !!document.getElementById('approval-name-list').offsetParent`)
+	b.waitFor("the Approval list is open", `!document.getElementById('approval-name-list').hidden && !!document.getElementById('approval-name-list').offsetParent`)
 	nameRight := `document.getElementById('approval-name').getBoundingClientRect().right`
 	b.waitFor("the Approval body has no scroll gutter with the list open", `!document.getElementById('approval-name').closest('.pb-modal__body').style.paddingRight`)
 	open := b.eval(nameRight).(float64)

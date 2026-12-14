@@ -77,7 +77,7 @@ func TestChromeGridPanelPhone(t *testing.T) {
 	b.waitFor("More opens the Find boxes and the Levels box", `!!document.querySelector('.sode-gridpanel__finds').offsetParent && !!document.getElementById('panel-lvl').offsetParent`)
 	b.waitFor("the open band does not widen the page", `document.documentElement.scrollWidth <= innerWidth`)
 	// iOS zooms into a field under 16 px on focus and does not zoom back.
-	b.waitFor("every field in the band is 16 px or more", `[...document.querySelectorAll('.sode-gridpanel__deck input:not([type=checkbox], [type=radio])')].every((i) => !i.offsetParent || parseFloat(getComputedStyle(i).fontSize) >= 16)`)
+	b.waitFor("every field in the band is 16 px or more", `document.querySelectorAll('.sode-gridpanel__deck input:not([type=checkbox], [type=radio])').length > 0 && [...document.querySelectorAll('.sode-gridpanel__deck input:not([type=checkbox], [type=radio])')].every((i) => !i.offsetParent || parseFloat(getComputedStyle(i).fontSize) >= 16)`)
 	b.waitFor("Find and Filter are two named choices, with no switch", `!!document.getElementById('panel-find-mode').offsetParent && !document.querySelector('.sode-gridpanel__find-mode').offsetParent && document.getElementById('panel-find-mode-find').checked`)
 	b.shot("phone-more")
 	tap(b, `document.querySelector('label[for="panel-find-mode-filter"]')`)

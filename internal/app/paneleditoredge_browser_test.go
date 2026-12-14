@@ -74,7 +74,7 @@ func TestChromeEditorPasteEdge(t *testing.T) {
 		t.Fatalf("after Clip:\n got %q\nwant %q", got, want)
 	}
 	b.eval(`press('z', 'KeyZ', { ctrlKey: true })`)
-	b.waitFor("Clip undone", `stat() === 'Undid paste.' && state() === 'Unsaved changes' && !document.querySelector('.sode-ed__sq[data-r="4"][data-c="8"]')?.textContent.includes('C')`)
+	b.waitFor("Clip undone", `stat() === 'Undid paste.' && state() === 'Unsaved changes' && !document.querySelector('.sode-ed__sq[data-r="4"][data-c="8"]').textContent.includes('C')`)
 
 	b.eval(`pasteAt(3, 8)`)
 	b.waitFor("dialog for Wrap", `!!edge()`)

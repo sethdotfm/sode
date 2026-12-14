@@ -351,12 +351,18 @@ func (b *tab) waitFor(what, expr string) {
 			last = exc
 			continue
 		}
-		if v != nil && v != false && v != "" {
+		if truthy(v) {
 			return
 		}
 	}
 	b.shot("timeout")
 	b.t.Fatalf("timed out waiting for %s (%s); last exception %q; page errors: %v", what, expr, last, b.problems())
+}
+
+// truthy is JavaScript's truthiness for a value that Runtime.evaluate returned by value. NaN and undefined
+// arrive as nil.
+func truthy(v any) bool {
+	return v != nil && v != false && v != "" && v != 0.0
 }
 
 // waitSaved waits for the panel editor's state slot to read Saved. Use it after a save, and to assert

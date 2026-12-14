@@ -64,12 +64,12 @@ func TestChromeRunPageHoldsNoMemory(t *testing.T) {
 	b.waitFor("cells", `document.querySelectorAll('.sode-panel__cell').length === 4`)
 	b.eval(`(() => { const f = document.getElementById('panel-device'); if (!f.hidden) { f.querySelector('input').value = 'Wall'; f.querySelector('button').click(); } })()`)
 	b.waitFor("destination named", `document.querySelector('.sode-panel__cell--destination .sode-panel__text')?.textContent === 'DSM1'`)
-	b.waitFor("art shown", `!document.querySelector('img.sode-panel__art-a')?.hidden`)
+	b.waitFor("art shown", `document.querySelector('img.sode-panel__art-a')?.hidden === false`)
 	b.waitFor("the artwork decoded", artDecoded+` !== ''`)
 	t.Logf("artwork: %v", b.eval(artDecoded))
 	b.eval(`document.querySelector('.sode-panel__cell--destination').click()`)
 	b.waitFor("the viewed destination's source is ticked", `!!document.querySelector('.sode-panel__cell--source[data-s="current"] > svg use')`)
-	b.waitFor("the tick and the icon draw", `[...document.querySelectorAll('.sode-panel__cell use')].every((u) => u.getBBox().width > 0)`)
+	b.waitFor("the tick and the icon draw", `document.querySelectorAll('.sode-panel__cell use').length > 0 && [...document.querySelectorAll('.sode-panel__cell use')].every((u) => u.getBBox().width > 0)`)
 	if ext := b.eval(`[...document.querySelectorAll('use')].map((u) => u.getAttribute('href')).filter((h) => !h.startsWith('#')).join(' ')`); ext != "" {
 		t.Errorf("a <use> points outside the page: %v", ext)
 	}

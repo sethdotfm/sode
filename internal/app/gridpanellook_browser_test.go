@@ -105,7 +105,7 @@ func TestChromeGridPanelLook(t *testing.T) {
 		const name = document.querySelector('.sode-lock__who-name');
 		return !!document.querySelector('.sode-lock__who .pb-btn') && name.getClientRects().length > 0 && name.textContent === 'Signed in as Ana';
 	})()`)
-	b.waitFor("the search boxes have the border all the way round, with the role colour as a strip inside it, as on the main page", `[...document.querySelectorAll('.sode-gridpanel__find-input')].every((i) => {
+	b.waitFor("the search boxes have the border all the way round, with the role colour as a strip inside it, as on the main page", `document.querySelectorAll('.sode-gridpanel__find-input').length === 2 && [...document.querySelectorAll('.sode-gridpanel__find-input')].every((i) => {
 		const c = getComputedStyle(i);
 		return c.borderLeftWidth === c.borderRightWidth && c.borderLeftColor === c.borderRightColor && c.backgroundImage.startsWith('linear-gradient');
 	})`)
@@ -321,7 +321,7 @@ func TestChromeGridPanelLook(t *testing.T) {
 		const cell = document.querySelector('.sode-ov__big .sode-ov__thumb--grid .sode-ov__k-on').getBoundingClientRect();
 		const tiles = [...document.querySelectorAll('.sode-ov__big .sode-ov__tile')];
 		return src.length === 3 && dst.length === 3 && apart(src, 'left', 'right') && apart(dst.slice().reverse(), 'top', 'bottom') && sq(src) && sq(dst) &&
-			Math.abs(src[0].width - cell.width) < 1.5 && tiles.every((x) => getComputedStyle(x).translate === 'none');
+			Math.abs(src[0].width - cell.width) < 1.5 && tiles.length > 0 && tiles.every((x) => getComputedStyle(x).translate === 'none');
 	})()`)
 	b.shot("panels-list")
 	b.waitFor("the list's Small, Medium and Large pictures have squares of one size, and the pictures grow with them", `(() => {

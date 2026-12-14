@@ -50,7 +50,7 @@ func TestChromeSignInByNameThenPin(t *testing.T) {
 		t.Fatalf("typed da, the list is %v", got)
 	}
 	key("Enter")
-	b.waitFor("Dana picked and the list closed", `document.getElementById('lock-name').value === 'Dana' && document.getElementById('lock-name-list').hidden && document.activeElement?.id !== 'lock-name'`)
+	b.waitFor("Dana picked and the list closed", `document.getElementById('lock-name').value === 'Dana' && document.getElementById('lock-name-list').hidden && document.activeElement.id !== 'lock-name'`)
 	for _, d := range "1234" {
 		key(string(d))
 	}
@@ -60,7 +60,7 @@ func TestChromeSignInByNameThenPin(t *testing.T) {
 	b.eval(`import('/core.js').then((m) => m.emit('logout'))`)
 	b.waitFor("signed out", `!document.getElementById('account-login').hidden`)
 	signIn()
-	b.waitFor("the remembered name", `document.getElementById('lock-name').value === 'Dana' && document.activeElement?.id !== 'lock-name'`)
+	b.waitFor("the remembered name", `document.getElementById('lock-name').value === 'Dana' && document.activeElement.id !== 'lock-name'`)
 
 	// The list by keys: an empty box, ArrowDown to the second user, Enter.
 	b.eval(`document.getElementById('lock-name').focus()`)

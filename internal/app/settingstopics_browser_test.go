@@ -29,7 +29,7 @@ func TestChromeSettingsTopics(t *testing.T) {
 	b.waitFor("five banded topics", `(() => {
 		const bands = [...document.querySelectorAll('#settings-view > .sode__topic')];
 		const names = bands.map((h) => h.textContent.trim()).join('|');
-		return names === 'Preferences|Look and feel|Routers|Access|Server' && bands.every((h) => {
+		return names === 'Preferences|Look and feel|Routers|Access|Server' && bands.length === 5 && bands.every((h) => {
 			const cs = getComputedStyle(h);
 			return h.offsetParent && parseFloat(cs.borderTopWidth) >= 4 && cs.backgroundColor !== 'rgba(0, 0, 0, 0)';
 		});

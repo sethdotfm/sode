@@ -66,7 +66,7 @@ func TestChromeEditorGripOrderLive(t *testing.T) {
 	b.eval(`const i = document.querySelector('.sode-find input'); i.value = 'zoom'; i.dispatchEvent(new Event('input'))`)
 	b.waitFor("across by default", `sq(3, 2)?.textContent.includes('Zoom 2') && !!document.querySelector('.sode-find__orders [data-order="across"][aria-pressed="true"]')`)
 	b.eval(`document.querySelector('.sode-find__orders [data-order="down"]').click()`)
-	b.waitFor("down order previewed", `sq(4, 1)?.textContent.includes('Zoom 2') && !sq(3, 2)?.textContent.includes('Zoom 2') && !!document.querySelector('.sode-find__orders [data-order="down"][aria-pressed="true"]')`)
+	b.waitFor("down order previewed", `sq(4, 1)?.textContent.includes('Zoom 2') && !sq(3, 2).textContent.includes('Zoom 2') && !!document.querySelector('.sode-find__orders [data-order="down"][aria-pressed="true"]')`)
 	b.shot("order")
 
 	b.eval(`window.opened = ''; window.open = (u) => { window.opened = u; return null }; document.getElementById('ed-live').click()`)

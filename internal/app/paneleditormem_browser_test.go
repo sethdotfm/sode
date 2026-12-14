@@ -145,7 +145,7 @@ func TestChromeEditorHoldsNoMemory(t *testing.T) {
 		step("save")
 		b.eval(`document.getElementById('ed-live').click()`)
 		b.waitFor("live cells", `document.querySelectorAll('#ed-live-view .sode-panel__cell').length === 3`)
-		b.waitFor("live art shown", `!document.querySelector('#ed-live-view .sode-panel__art-a')?.hidden`)
+		b.waitFor("live art shown", `document.querySelector('#ed-live-view .sode-panel__art-a')?.hidden === false`)
 		time.Sleep(2500 * time.Millisecond)
 		step("live")
 		b.eval(`document.getElementById('ed-live-back').click()`)

@@ -146,6 +146,7 @@ Add a check:
 4. Act with `b.eval(...)` and wait with `b.waitFor(...)` on DOM state, never `time.Sleep`. Assert the router's side through REST, not only what the page shows. End with `b.check()`.
    On a panel page, wait for a router name in a cell before a press: a press before the first poll answers is dropped.
    After a save in the panel editor, wait with `b.waitSaved(what)`, never for the Save button to be disabled: Save disables it before the PUT returns. `TestBrowserChecksWaitForSaved` fails on such a wait.
+   A wait must fail when its element is missing. An `.every(` over a `querySelectorAll` list needs a length test, since it is true for an empty list. Write `a?.hidden === false`, not `!a?.hidden`, and `!!a?.textContent`, not `a?.textContent !== ''`. `!a?.offsetParent` waits for a closed or removed element, so it is correct. `TestBrowserChecksWaitOnPresentElements` fails on the other forms. `waitFor` takes 0 as false, as JavaScript does.
    Bootstrap's reboot sets `scroll-behavior: smooth`, so `scrollTo` and `scrollIntoView` animate. After a scroll, wait for the element's rect to be in view before you press at its coordinates (`TestChromeEditorFindFitsViewport`).
 5. Keep checks few: each costs a Chrome start.
 
