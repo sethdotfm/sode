@@ -215,7 +215,9 @@ test('catalogue: a locked page shows a lock for a Guest and is not grey', () => 
 
 test('catalogue: the phone has no desktop-only rows and only its own Settings', () => {
   const rows = catalogue(src({ who: who({ phone: true }) }));
-  for (const a of ACTIONS.filter((x) => x.desktop)) assert.equal(rowByKey(rows, `action:${a.id}`), null, a.id);
+  const desktop = ACTIONS.filter((x) => x.desktop);
+  assert.ok(desktop.length > 0, 'some actions are desktop-only');
+  for (const a of desktop) assert.equal(rowByKey(rows, `action:${a.id}`), null, a.id);
   assert.equal(rowByKey(rows, 'page:editor'), null);
   assert.ok(rowByKey(rows, 'setting:this-browser/cfg-theme'));
   assert.equal(rowByKey(rows, 'setting:branding/cfg-brand'), null);

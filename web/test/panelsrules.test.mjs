@@ -343,7 +343,9 @@ test('a Grid panel on the list says how many sources and destinations it holds, 
         Math.abs(gap) === 1,
       );
     }
-    assert.ok(g.cells.filter((c) => c.kind === 'on').every((c) => c.c >= 2 && c.c <= g.cols && c.r >= 2 && c.r <= g.rows));
+    const on = g.cells.filter((c) => c.kind === 'on');
+    assert.ok(on.length > 0, `${k} has on cells`);
+    assert.ok(on.every((c) => c.c >= 2 && c.c <= g.cols && c.r >= 2 && c.r <= g.rows));
   }
 });
 

@@ -19,7 +19,12 @@ test('SCROLLERS entries have an axis and a known size', () => {
 });
 
 test('a little entry comes before the broader big entry that also matches', () => {
-  const at = (sel) => SCROLLERS.findIndex(([s]) => s === sel);
+  // A missing entry gives -1, which comes before every index.
+  const at = (sel) => {
+    const i = SCROLLERS.findIndex(([s]) => s === sel);
+    assert.ok(i >= 0, `${sel} is in SCROLLERS`);
+    return i;
+  };
   assert.ok(at('.sode__search .sode__menu') < at('.sode__menu'));
   assert.ok(at('[data-sets] > .sode__sets-run') < at('.sode__sets-run'));
 });
