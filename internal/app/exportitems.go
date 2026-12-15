@@ -124,7 +124,7 @@ func (a *App) exportList() (exportList, error) {
 	routerCat := cat(catRouters)
 	for _, r := range routers {
 		r.Extra = nil
-		names, e := yaml.Marshal(a.liveNamesTable(r.UID))
+		names, e := yaml.Marshal(a.liveNamesTable(cfg, r.UID))
 		if e != nil {
 			return out, e
 		}

@@ -197,8 +197,12 @@ func (a *App) routerOK(w http.ResponseWriter, r *http.Request) bool {
 	if a.knownRouter(uid) {
 		return true
 	}
-	apiFail(w, http.StatusNotFound, "unknown_router", fmt.Sprintf("no router with UID %q; GET %s/routers lists them", uid, apiBase))
+	apiUnknownRouter(w, uid)
 	return false
+}
+
+func apiUnknownRouter(w http.ResponseWriter, uid string) {
+	apiFail(w, http.StatusNotFound, "unknown_router", fmt.Sprintf("no router with UID %q; GET %s/routers lists them", uid, apiBase))
 }
 
 // A {name} segment matches any one segment.

@@ -166,10 +166,10 @@ func (a *App) routeUnits(ro apiRouteIn) (src, dst *routerUnit, _ *apiProblem) {
 		switch {
 		case e.Router == "" && len(a.units()) > 1:
 			return nil, nil, problem(http.StatusBadRequest, "router_needed", `Sode has %d routers: give each end as {"router": uid, "n": number}, with a uid from GET %s/routers`, len(a.units()), apiBase)
-		case !a.knownRouter(e.Router):
+		}
+		if us[i] = a.unitOrFirst(e.Router); us[i] == nil {
 			return nil, nil, problem(http.StatusNotFound, "unknown_router", "no router with UID %q; GET %s/routers lists them", e.Router, apiBase)
 		}
-		us[i] = a.unitOrFirst(e.Router)
 	}
 	return us[0], us[1], nil
 }

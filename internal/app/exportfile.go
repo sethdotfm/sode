@@ -362,7 +362,7 @@ func (a *App) buildExport(req exportReq) ([]byte, error) {
 			return nil, err
 		}
 		for _, r := range withRouters {
-			table := a.liveNamesTable(r.UID)
+			table := a.liveNamesTable(cfg, r.UID)
 			b, err := yaml.Marshal(table)
 			if err != nil {
 				return nil, err
@@ -509,9 +509,13 @@ func toPrefixes(n *yaml.Node, prefix map[string]string, one bool, used map[strin
 }
 
 // liveNamesTable is the router's names as Sode has them now: read from the router, or the saved table
-// until the first read.
-func (a *App) liveNamesTable(uid string) namesTable {
-	u := a.unitOrFirst(uid)
+// until the first read. cfg is the settings of the export: before renameFirstMu, its first router's UID is the first
+// unit. A router with no unit gives an empty table.
+func (a *App) liveNamesTable(cfg config.Config, uid string) namesTable {
+	u, ok := a.unitOfRouter(cfg, uid)
+	if !ok {
+		return namesTable{Router: uid, Sources: []namedItem{}, Destinations: []namedItem{}}
+	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	rs := u.router

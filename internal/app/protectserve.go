@@ -201,9 +201,12 @@ func recName(cfg config.Config, rec protectRec) string {
 
 // It sends the router's pending hold changes too, so the page has the state with the entry and History's Undo
 // follows at once. Caller holds mu.
-// uid names the router (blank: the first).
+// uid names the router (blank: the first). A router that left the settings sends nothing.
 func (a *App) broadcastProtectsMu(uid string) {
 	u := a.unitOrFirst(uid)
+	if u == nil {
+		return
+	}
 	ch := u.router.pendProt
 	if ch == nil {
 		ch = []protChange{}

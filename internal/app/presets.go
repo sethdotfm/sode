@@ -11,7 +11,7 @@ import (
 func (a *App) SavePresets(c *client, presets []config.Preset) error {
 	return a.saveList(c, func(cur *config.Config) error {
 		was := cur.Presets
-		cur.Presets = a.namePresets(cur.DefaultRouter().UID, config.WithPresetExtras(presets, cur.Presets))
+		cur.Presets = a.namePresets(*cur, cur.DefaultRouter().UID, config.WithPresetExtras(presets, cur.Presets))
 		cur.Bookmarks = config.RenamedPresetBookmarks(cur.Bookmarks, "global", was, cur.Presets)
 		return nil
 	}, func(cfg config.Config) any {
@@ -20,9 +20,13 @@ func (a *App) SavePresets(c *client, presets []config.Preset) error {
 }
 
 // The file keeps the save-time name for import and Broken checks; a number with no router name keeps its stored name.
-// Normalize fills a blank router.
-func (a *App) namePresets(uid string, ps []config.Preset) []config.Preset {
-	u := a.unitOrFirst(uid)
+// Normalize fills a blank router. cfg is the settings of the save: before renameFirstMu, its first router's UID is the
+// first unit. A router with no unit changes nothing.
+func (a *App) namePresets(cfg config.Config, uid string, ps []config.Preset) []config.Preset {
+	u, ok := a.unitOfRouter(cfg, uid)
+	if !ok {
+		return ps
+	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	w := config.RefWalk{Fn: func(kind string, f config.Ref) []config.Ref {

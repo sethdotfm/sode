@@ -248,13 +248,13 @@ func (a *App) units() map[string]*routerUnit { return *a.routers.Load() }
 // A reorder or a removal of the first router changes it (syncUnitsMu).
 func (a *App) firstUnit() *routerUnit { return a.first.Load() }
 
-// unitOrFirst gives the unit for a router UID. Blank, or a UID with no unit (one that a page sent before a restore
-// changed the UID), gives the first router.
+// unitOrFirst gives the unit for a router UID, or nil. Blank is the first router. The first router's UID in the
+// settings is the first unit, also before renameFirstMu. A UID with no unit gives nil, never the first router: a page
+// that sent a UID before a restore changed it gets "no such router: reload the page". A take to the wrong router is
+// worse than a refused take.
 func (a *App) unitOrFirst(uid string) *routerUnit {
-	if u, ok := a.unit(uid); ok {
-		return u
-	}
-	return a.firstUnit()
+	u, _ := a.unitOfRouter(a.r().cfg, uid)
+	return u
 }
 
 // unitOfRouter gives the unit of a router in cfg. A commit can give the first router a UID that no unit has yet
@@ -276,8 +276,8 @@ func (a *App) knownRouter(uid string) bool {
 	return ok || uid == a.r().cfg.DefaultRouter().UID
 }
 
-// apiUnit gives the unit of the router parameter of an API read; routerOK has refused an unknown one. Blank, or the
-// UID of the first router in the settings, is the first router.
+// apiUnit gives the unit of the router parameter of an API read, or nil. Blank, or the UID of the first router in the
+// settings, is the first router. routerOK has refused an unknown one, but a removal can come between the two.
 func (a *App) apiUnit(r *http.Request) *routerUnit { return a.unitOrFirst(r.URL.Query().Get("router")) }
 
 // apiReadUnit is apiUnit for a read about one router. With two or more routers, a read with no router parameter
@@ -287,7 +287,12 @@ func (a *App) apiReadUnit(w http.ResponseWriter, r *http.Request) (*routerUnit, 
 		apiFail(w, http.StatusBadRequest, "router_needed", routerNeeded(len(a.units())))
 		return nil, false
 	}
-	return a.apiUnit(r), true
+	u := a.apiUnit(r)
+	if u == nil {
+		apiUnknownRouter(w, r.URL.Query().Get("router"))
+		return nil, false
+	}
+	return u, true
 }
 
 func routerNeeded(n int) string {
