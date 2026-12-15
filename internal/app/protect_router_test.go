@@ -48,7 +48,7 @@ func TestProtectUsesItsRouter(t *testing.T) {
 	if hs := second.holdsOn(4); len(hs) != 3 || hs[0].dev != 127 {
 		t.Fatalf("holds on B %+v", hs)
 	}
-	onA := protEntry(t, a.protectSet(ana, 4, nil))
+	onA := protEntry(t, a.protectMany(ana, []protectDst{{Dst: 4, Router: a.r().cfg.Routers[0].UID}}, true, nil)[0])
 	if !onA.OK || onA.Router != a.r().cfg.Routers[0].UID || onA.DstName != "A MON 4" {
 		t.Fatalf("entry on A %+v", onA)
 	}
@@ -120,7 +120,7 @@ func TestProtectRollbackOnItsRouter(t *testing.T) {
 func TestClearSodeProtectsOnEveryRouter(t *testing.T) {
 	a, first, second, u := protectTwoRouters(t)
 	ana := signedClient(t, a, "Ana", "1234")
-	protEntry(t, a.protectSet(ana, 1, nil))
+	protEntry(t, a.protectMany(ana, []protectDst{{Dst: 1, Router: a.r().cfg.Routers[0].UID}}, true, nil)[0])
 	protEntry(t, a.protectMany(ana, []protectDst{{Dst: 2, Router: u.uid()}}, true, nil)[0])
 	if n, still, _, err := a.clearSodeProtects(adminClient(t, a), nil); n != 2 || still != nil || err != nil {
 		t.Fatalf("cleared %d, still %v, err %v", n, still, err)
@@ -134,7 +134,7 @@ func TestClearSodeProtectsOnEveryRouter(t *testing.T) {
 	}
 
 	// With router B down, it frees what it can on A and leaves B.
-	protEntry(t, a.protectSet(ana, 1, nil))
+	protEntry(t, a.protectMany(ana, []protectDst{{Dst: 1, Router: a.r().cfg.Routers[0].UID}}, true, nil)[0])
 	protEntry(t, a.protectMany(ana, []protectDst{{Dst: 2, Router: u.uid()}}, true, nil)[0])
 	a.mu.Lock()
 	u.status.Router = string(swp08.StateDown)
@@ -173,7 +173,7 @@ func TestHelloGivesProtectAtOfALostRouter(t *testing.T) {
 func TestClearSodeProtectsOnPickedRouters(t *testing.T) {
 	a, first, second, u := protectTwoRouters(t)
 	ana := signedClient(t, a, "Ana", "1234")
-	protEntry(t, a.protectSet(ana, 1, nil))
+	protEntry(t, a.protectMany(ana, []protectDst{{Dst: 1, Router: a.r().cfg.Routers[0].UID}}, true, nil)[0])
 	protEntry(t, a.protectMany(ana, []protectDst{{Dst: 2, Router: u.uid()}}, true, nil)[0])
 	n, _, per, err := a.clearSodeProtects(adminClient(t, a), []string{u.uid(), "nope"})
 	if n != 1 || err != nil {

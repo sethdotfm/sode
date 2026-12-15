@@ -1,6 +1,8 @@
 package app
 
 import (
+	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -47,12 +49,17 @@ func TestPageProtectUsesItsRouter(t *testing.T) {
 	a, first, second, u := protectTwoRouters(t)
 	p := dialPeer(t, a)
 	p.signIn("Ana", "1234")
-	r := p.ask("protectSet", 3, map[string]any{"protect": map[string]any{"dsts": []map[string]any{{"dst": 5, "router": u.uid()}, {"dst": 5}}}})
+	r := p.ask("protectSet", 3, map[string]any{"protect": map[string]any{"dsts": []map[string]any{{"dst": 5, "router": u.uid()}, {"dst": 5, "router": a.r().cfg.Routers[0].UID}}}})
 	if r["ok"] != true {
 		t.Fatalf("result %v", r)
 	}
 	if hs, ha := second.holdsOn(5), first.holdsOn(5); len(hs) != 3 || hs[1].dev != 127 || len(ha) != 3 || ha[1].dev != 126 {
 		t.Fatalf("holds on B %+v, on A %+v", hs, ha)
+	}
+	// With two routers, a destination with no router is refused: it is never the default router's.
+	r = p.ask("protectSet", 5, map[string]any{"protect": map[string]any{"dsts": []map[string]any{{"dst": 6}}}})
+	if res, _ := r["results"].([]any); r["ok"] != false || len(res) != 1 || !strings.Contains(fmt.Sprint(res[0]), "no router given") || len(first.holdsOn(6)) != 0 {
+		t.Fatalf("no router: %v, holds on A %+v", r, first.holdsOn(6))
 	}
 	r = p.ask("protectClear", 4, map[string]any{"protect": map[string]any{"dsts": []map[string]any{{"dst": 5, "router": u.uid()}}}})
 	if r["ok"] != true || len(second.holdsOn(5)) != 0 || len(first.holdsOn(5)) != 3 {

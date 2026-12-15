@@ -249,9 +249,13 @@ func (a *App) newSwapper(cfg config.Config, req swapReq) (*swapper, error) {
 	if req.Side != config.MissingSource && req.Side != config.MissingDestination {
 		return nil, errSwapSide
 	}
-	rc, ok := cfg.RouterByUID(req.Router)
-	u, live := a.unitOfRouter(cfg, rc.UID)
-	if !ok || !live {
+	uid, err := routerUIDOf(cfg, req.Router)
+	if err != nil {
+		return nil, fmt.Errorf("swap: %w", err)
+	}
+	rc, _ := cfg.RouterByUID(uid)
+	u, live := a.unitOfRouter(cfg, uid)
+	if !live {
 		return nil, fmt.Errorf("swap: no router %s", req.Router)
 	}
 	if req.From < 0 || req.To < 0 || req.From > dstNumberMax || req.To > dstNumberMax {

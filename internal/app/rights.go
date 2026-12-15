@@ -142,7 +142,7 @@ func (a *App) outsideRights(r *runtime, rt config.Rights, items []routeReq) stri
 }
 
 // itemRouter is the UID of the router a route is on: its own, else for an Undo or a Retry the router of its entry.
-// Blank is the first router.
+// routerUIDOf resolves a blank answer.
 func (a *App) itemRouter(it routeReq) string {
 	if id := cmp.Or(it.Undo, it.Retry); it.Router == "" && id != nil {
 		if e, ok := a.hist.Get(*id); ok {

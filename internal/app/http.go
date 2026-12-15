@@ -494,8 +494,8 @@ func plural(n int, one, many string) string {
 	return many
 }
 
-// A range with no end runs to now; no start, a week back. router is the router UID; blank is the first router. A UID
-// with no router gets a range with nothing recorded, and the reply echoes it.
+// A range with no end runs to now; no start, a week back. router is the router UID, resolved by routerUIDOf. A UID
+// that it refuses gets a range with nothing recorded, and the reply echoes it.
 func (a *App) uptimeReply(id int, router string, from, to, slot int64) uptimeMsg {
 	now := time.Now().UnixMilli()
 	if to <= 0 || to > now {
@@ -509,8 +509,10 @@ func (a *App) uptimeReply(id int, router string, from, to, slot int64) uptimeMsg
 		from = oldest
 	}
 	var r UptimeRange
-	u, ok := a.unit(router)
-	if ok {
+	cfg := a.r().cfg
+	uid, err := routerUIDOf(cfg, router)
+	u, ok := a.unitOfRouter(cfg, uid)
+	if ok && err == nil {
 		r = u.up.Range(from, to, slot)
 		router = u.uid()
 	}

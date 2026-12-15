@@ -2,6 +2,7 @@ package app
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
@@ -34,5 +35,49 @@ func TestRouterUIDOf(t *testing.T) {
 		if got != tc.want || !errors.Is(err, tc.err) {
 			t.Errorf("%s: routerUIDOf(%q) = %q, %v; want %q, %v", tc.name, tc.uid, got, err, tc.want, tc.err)
 		}
+	}
+}
+
+// The WebSocket edge with two or more routers: a take, a Protect, a Swap and an uptime request with no router get a
+// refusal. They send nothing. An unknown UID is refused too. Neither goes to the default router.
+func TestWebSocketBlankRouterWithThreeRouters(t *testing.T) {
+	a, fs := threeRouters(t)
+	c := &client{ip: "10.0.0.1"}
+	next := registerAll(a, c)
+	before := fs[0].sends()
+	a.take(c, []routeReq{{ID: 1, Src: 1, Dst: 2, Levels: []int{1}}, {ID: 2, Src: 1, Dst: 2, Levels: []int{1}, Router: "gone"}})
+	errs := map[float64]string{}
+	for _, m := range next() {
+		if m["t"] == "takeResult" {
+			errs[m["id"].(float64)], _ = m["err"].(string)
+		}
+	}
+	if errs[1] != errRouterNeeded.Error() || errs[2] != errNoSuchRouter.Error() {
+		t.Errorf("take results %v", errs)
+	}
+	if o := a.protectMany(c, []protectDst{{Dst: 2}}, true, nil)[0]; o.Entry != nil || o.Err == nil || !strings.Contains(o.Err.Error(), "no router given") {
+		t.Errorf("Protect with no router: %+v", o)
+	}
+	if _, err := a.newSwapper(a.r().cfg, swapReq{Side: config.MissingSource, From: 1, To: 2}); !errors.Is(err, errRouterNeeded) {
+		t.Errorf("Swap with no router: %v", err)
+	}
+	if m := a.uptimeReply(1, "", 0, 0, 60_000); m.Router != "" || len(m.Trans) != 0 {
+		t.Errorf("uptime with no router: %+v", m)
+	}
+	if n := fs[0].sends(); n != before {
+		t.Errorf("the default router got %d messages", n-before)
+	}
+}
+
+// With one router, a take with no router goes to that router.
+func TestWebSocketBlankRouterWithOneRouter(t *testing.T) {
+	a := newTestApp(t)
+	f := newFakeRouter(t, a)
+	c := &client{ip: "10.0.0.1"}
+	registerAll(a, c)
+	a.take(c, []routeReq{{ID: 1, Src: 1, Dst: 2, Levels: []int{1}}})
+	es, _ := a.hist.Page(-1, 1)
+	if len(es) != 1 || es[0].Router != a.r().cfg.Routers[0].UID || f.sends() == 0 {
+		t.Fatalf("entries %+v, sends %d", es, f.sends())
 	}
 }

@@ -23,8 +23,8 @@ type routeReq struct {
 	// PutBack: with Undo of a hop entry, put the tie line back (tieputback.go). Sode sends it only while the tie line
 	// still carries what the take set.
 	PutBack bool `json:"putBack"`
-	// Router: the UID of the router that the route is on, from the hello's routers list; blank is the first router.
-	// takeAllowed fills it.
+	// Router: the UID of the router that the route is on, from the hello's routers list. take resolves it
+	// (routersOfTake); blank is the router of an Undo or a Retry's entry, else routerUIDOf's answer.
 	Router string `json:"router"`
 
 	Group  string `json:"-"` // set by take for confirms of more than one route
@@ -50,6 +50,7 @@ const bigTake = 6
 // Retry of a tie take runs as the API Retry does (pageTieRetry), and a put-back keeps only the levels that its hop
 // changed (putBackLevels). The Undo of a tie take is judged again at send (tieUndoesHold).
 func (a *App) take(c *client, items []routeReq) (refused string) {
+	items = a.routersOfTake(c, items)
 	items, ties := a.tieRetries(items)
 	items = a.putBackLevels(c, items)
 	if msg := a.rightsPass(a.r(), c, items); msg != "" {
@@ -66,6 +67,23 @@ func (a *App) take(c *client, items []routeReq) (refused string) {
 		a.takeAllowed(c, items)
 	}
 	return ""
+}
+
+// routersOfTake gives each route of a page's take an explicit router UID. A route with no router takes the router of
+// its Undo or Retry entry, then routerUIDOf resolves it. A route that routerUIDOf refuses gets its refusal here.
+func (a *App) routersOfTake(c *client, items []routeReq) []routeReq {
+	cfg := a.r().cfg
+	out := items[:0:0]
+	for _, it := range items {
+		uid, err := routerUIDOf(cfg, a.itemRouter(it))
+		if err != nil {
+			a.reply(c, &routeResult{T: "takeResult", ID: it.ID, Err: err.Error()})
+			continue
+		}
+		it.Router = uid
+		out = append(out, it)
+	}
+	return out
 }
 
 // takeAllowed runs items that already passed rightsPass. The API path calls it directly so its
@@ -87,7 +105,7 @@ func (a *App) takeAllowed(c *client, items []routeReq) (unread bool) {
 // runParts runs items, which already have their Group, on their routers side by side. Without stage, fireMode native
 // stages nothing: a tie take sends ordinary connects (docs/tielines-design.md, "Order and failures").
 func (a *App) runParts(r *runtime, c *client, items []routeReq, stage bool) (unread bool) {
-	parts := a.byRouter(c, items)
+	parts := a.byRouter(r, c, items)
 	reads := make([]bool, len(parts))
 	// Each router has its own link and send queue, so the parts run side by side.
 	runLimited(len(parts), len(parts), func(i int) { reads[i] = a.takeOnRouter(r, c, parts[i].u, parts[i].items, stage) })
@@ -102,12 +120,12 @@ type routerPart struct {
 
 // byRouter puts each route with its router, in the order of the first route on each router. It fills Router. A
 // route on a router that Sode does not have gets its refusal here.
-func (a *App) byRouter(c *client, items []routeReq) []routerPart {
+func (a *App) byRouter(r *runtime, c *client, items []routeReq) []routerPart {
 	var parts []routerPart
 	for _, it := range items {
 		// An Undo or a Retry goes to the router of its entry.
 		it.Router = a.itemRouter(it)
-		u, ok := a.unit(it.Router)
+		u, ok := a.unitOfRouter(r.cfg, it.Router)
 		if !ok {
 			a.reply(c, &routeResult{T: "takeResult", ID: it.ID, Err: "unknown router"})
 			continue

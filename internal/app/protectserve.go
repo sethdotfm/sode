@@ -23,7 +23,7 @@ type protectReq struct {
 type protectDst struct {
 	Dst  int  `json:"dst"`
 	Undo *int `json:"undo"`
-	// Router: the UID of the router of Dst, from the hello's routers list; blank is the first router.
+	// Router: the UID of the router of Dst, from the hello's routers list. protectManyIn resolves it (routerUIDOf).
 	Router string `json:"router,omitempty"`
 }
 

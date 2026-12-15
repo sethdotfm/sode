@@ -187,7 +187,7 @@ func TestPagePutBackByGuestWithNoRights(t *testing.T) {
 	hop := *b.Results[0].Hops[0].Entry
 	e, _ := a.hist.Get(hop)
 	c := &client{ip: "10.0.0.1"}
-	if msg := a.take(c, []routeReq{{ID: 1, Src: 3, Dst: 12, Levels: []int{1}}}); msg == "" {
+	if msg := a.take(c, []routeReq{{ID: 1, Src: 3, Dst: 12, Levels: []int{1}, Router: a.r().cfg.Routers[0].UID}}); msg == "" {
 		t.Fatal("plain take passed")
 	}
 	log := connectLog(fa, fb)
