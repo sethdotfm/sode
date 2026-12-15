@@ -139,7 +139,9 @@ function matchesOf(k, text) {
 // Typed levels are levels of the router of the route's destination. That is the router of a chosen destination, else
 // the router that the Destination box's text names, else the router of the source. The picker follows it (followLevels).
 const typedRouter = (t) => (t.trim() ? routerOfBox('dst', t) : '');
-const lvlRouter = () => levelRouterOf({ dsts: sel.dst ? [sel.dst, ...dsts] : dsts, dstText: boxes.dst.input.value, src: sel.src }, routerOfItem, typedRouter);
+// Always a UID, so typed text and a pick on the same router compare equal.
+const lvlRouter = () =>
+  levelRouterOf({ dsts: sel.dst ? [sel.dst, ...dsts] : dsts, dstText: boxes.dst.input.value, src: sel.src }, routerOfItem, typedRouter) || routerData('').uid;
 let lvlAt = '';
 const lvlInput = $('lvl');
 const lvl = levelBox(lvlInput, $('lvl-pick'), $('lvl-all'), () => levelSource(lvlRouter()), { onChange: () => renderTally() });
@@ -399,7 +401,7 @@ function renderTally() {
   }
   const scrolled = [srcUnder, dstUnder].map((u) => u.querySelector('.sode__scroll')?.scrollTop || 0);
   if (sel.src) {
-    const uid = sel.src.router || '';
+    const uid = routerOfItem(sel.src);
     const levels = lvl.levels() || allLevels(uid);
     const t = routerData(uid).tally;
     const fed = fedBy(sel.src.n, levels, uid).map((d) =>
@@ -424,7 +426,7 @@ function renderTally() {
       ds.flatMap((d) =>
         bySource(d.n, allLevels(), d.router)
           .filter((r) => (r.via ? r.via.origin : r.src != null && r.src >= 0))
-          .map((r) => (r.via ? `${routerOfItem(r.via.origin)}.${r.via.origin.n}` : `${d.router || ''}.${r.src}`)),
+          .map((r) => (r.via ? `${routerOfItem(r.via.origin)}.${r.via.origin.n}` : `${routerOfItem(d)}.${r.src}`)),
       ),
     );
     dstUnder.replaceChildren(

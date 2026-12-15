@@ -169,17 +169,18 @@ test('names, namesChecked, viaRows and status of a known UID or no UID still cha
   send(hello);
 });
 
-test('item() gives home to the first router and router to the others; routerOfItem makes home blank', () => {
+test('every item has the UID of its router; routerOfItem gives it as it is', () => {
   const a = dstItem(2);
   const b = dstItem(6, '', 'bbb');
-  assert.equal(a.home, 'aaa');
-  assert.equal(a.router, undefined);
+  assert.equal(a.router, 'aaa', 'an item of the default router has its UID');
   assert.equal(b.router, 'bbb');
-  assert.equal(b.home, undefined);
-  assert.equal(routerOfItem(a), '', 'router A is sent as blank');
+  assert.equal(srcItem(0, '', 'aaa').router, 'aaa');
+  for (const it of [a, b, srcItem(0), srcItem(4, '', 'bbb'), dstItem(9), dstItem(9, '', 'zzz')]) assert.equal('home' in it, false, 'no item has home');
+  assert.equal(routerOfItem(a), 'aaa', 'router A is sent by its UID');
   assert.equal(routerOfItem(b), 'bbb');
-  assert.equal(routerOfItem({ router: 'aaa' }), '', 'the UID of router A is also sent as blank');
-  assert.equal(routerOfItem({ home: 'old' }), 'old', 'a home that is no longer the first router stays');
-  assert.equal(routerOfItem({}), '', 'a persisted item with no UID is the first router');
-  assert.equal(srcItem(0, '', 'aaa').home, 'aaa', 'the UID of router A makes a home item too');
+  assert.equal(routerOfItem({ router: 'aaa' }), 'aaa');
+  assert.equal(routerOfItem({ router: 'old' }), 'old', 'a UID that the hello does not list stays');
+  assert.equal(routerOfItem({}), 'aaa', 'after a hello, an item with no UID is the default router');
+  assert.equal(dstItem(9, '', 'zzz').prefix, undefined, 'an item of an unknown router shows no prefix');
+  assert.equal(a.prefix, 'A', 'with two routers, an item of the default router shows its prefix');
 });

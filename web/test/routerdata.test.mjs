@@ -101,8 +101,8 @@ test('tally, names and status messages go to the router they name', () => {
 test('items know their router, and a typed prefix picks the router', () => {
   const b = srcItem(4, '', 'bbb');
   assert.deepEqual([b.router, b.prefix, b.num, routerOfItem(b)], ['bbb', 'B', '4', 'bbb']);
-  assert.equal(routerOfItem(srcItem(0)), '');
-  assert.equal(routerOfItem(srcItem(0, '', 'aaa')), '', 'the first router sends no UID');
+  assert.equal(routerOfItem(srcItem(0)), 'aaa');
+  assert.equal(routerOfItem(srcItem(0, '', 'aaa')), 'aaa', 'the default router sends its UID');
   assert.equal(sameEnd(dstItem(2), dstItem(2, '', 'bbb')), false);
   assert.equal(sameEnd(dstItem(2, '', 'bbb'), dstItem(2, 'x', 'bbb')), true);
   assert.deepEqual([routerOfText('B.4'), routerOfText('A.4'), routerOfText('4'), routerOfText('C.4')], ['bbb', '', '', '']);
@@ -148,7 +148,7 @@ test('a take across routers is Last with its typed ends: the source on A, the de
   assert.deepEqual(lastFromPlan(plan), { src: [0, 'CAM 1'], dsts: [[2, 'B MON']], levels: [1], router: 'aaa', dstRouter: 'bbb' });
   assert.ok(noteLast(plan));
   const t = lastTake();
-  assert.equal(routerOfItem(t.src), '');
+  assert.equal(routerOfItem(t.src), 'aaa');
   assert.ok(sameEnd(t.dsts[0], bDst));
   // Last names one router for its destinations: a take with destinations on A and B is no Last.
   assert.equal(lastFromPlan(patchPlan(srcItem(0), [bDst, dstItem(2)], [1])), null);

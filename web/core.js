@@ -102,13 +102,10 @@ const otherRouter = (uid) => {
 // UID counts.
 export const routerKnown = (uid) => !uid || !S.routers.length || S.routers.some((r) => r.uid === uid);
 
-// The UID that a take sends for an item's router: blank for the first router. A UID that the hello no longer lists
-// stays, so the server refuses it and nothing goes to another router. home is the first router when the item was made,
-// so a reorder of the routers cannot move the item.
-export const routerOfItem = (it) => {
-  const uid = it?.router || it?.home || '';
-  return uid === routerData('').uid ? '' : uid;
-};
+// The UID that a take sends for an item's router, the default router's too. So a reorder of the routers cannot move
+// the take to another router. A UID that the hello no longer lists stays, so the server refuses it and nothing goes to
+// another router. An item with no UID is on the default router: blank only before the first hello.
+export const routerOfItem = (it) => it?.router || routerData('').uid || '';
 // itemsKnown: every item is on a router that the hello lists.
 export const itemsKnown = (...its) => its.every((it) => routerKnown(routerOfItem(it)));
 
@@ -301,9 +298,9 @@ export const onMsg = (t, fn) => {
 // The number offset of the default router.
 export const off = () => routerData('').off;
 
-// An item of a router after the first has router (its UID) and prefix, and its label shows the prefix (B.23). num stays
-// the number alone, so a search of that router's list matches it.
-// With two or more routers, an item of the first router has prefix too (A.23), and no router.
+// Every item has router, the UID of its router (none before the first hello). An item of a router after the first has
+// prefix, and its label shows the prefix (B.23). num stays the number alone, so a search of that router's list matches
+// it. With two or more routers, an item of the first router has prefix too (A.23).
 // An item of a router that the hello does not list keeps that UID in router and shows no prefix.
 export function item(n, name, uid = '') {
   const rt = otherRouter(uid);
@@ -312,8 +309,8 @@ export function item(n, name, uid = '') {
   const prefix = rt ? rt.prefix : many() && !gone ? S.routers[0].prefix : '';
   const shown = prefix ? `${prefix}.${num}` : num;
   const it = { n, name, num, lname: name.toLowerCase(), label: name ? `${shown} ${name}` : shown };
-  if (rt || gone) it.router = uid;
-  else if (routerData('').uid) it.home = routerData('').uid;
+  const router = rt || gone ? uid : routerData('').uid;
+  if (router) it.router = router;
   if (prefix) it.prefix = prefix;
   return it;
 }
@@ -537,9 +534,8 @@ function handle(m) {
 
 // to: the state of one router (routerData).
 function setNames(srcs, dsts, to) {
-  const uid = isDefaultRouter(to) ? '' : to.uid;
-  to.srcs = srcs.map(([n, name]) => item(n, name, uid));
-  to.dsts = dsts.map(([n, name]) => item(n, name, uid));
+  to.srcs = srcs.map(([n, name]) => item(n, name, to.uid));
+  to.dsts = dsts.map(([n, name]) => item(n, name, to.uid));
   to.srcBy = new Map(to.srcs.map((i) => [i.n, i]));
   to.dstBy = new Map(to.dsts.map((i) => [i.n, i]));
 }
