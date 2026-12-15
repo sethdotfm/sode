@@ -48,7 +48,7 @@ Phase 3: #921 (8da79f4) and #923 (7ae8578, 88e8f82, 496d359) are merged on the g
   `accentrouters_browser_test.go:23: create: 400 {"error":{"code":"router_needed","message":"Sode has two or more routers. Give each item its router, with a uid from GET /api/v1/routers"}}`, then `--- FAIL: TestChromeAccentDownRouter`.
   This was caused by the new #905 rule. The test now names its router (6b4134b), and the shard is green.
 - During the #923 review, one `go test -short -race ./internal/...` run reported `FAIL internal/app` (99.6s). The reviewer did not capture the test name. It did not happen again in 6 reruns of `internal/app` or in 3 all-package `-race` reruns. Watch CI on https://github.com/sethdotfm/sode/pull/931 for a flaky warning.
-- Integration CI at 26f6430: see the final status in the closing message.
+- Integration CI at 26f6430 (https://github.com/sethdotfm/sode/pull/931): every check green, including `ci-ok main`, `ci-ok integration/overnight`, all three browser shards and leak. It has no flaky warning or annotation.
 
 ## Decisions for the owner
 
