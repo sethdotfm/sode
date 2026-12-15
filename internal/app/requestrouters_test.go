@@ -154,3 +154,19 @@ func TestPlanPresetBlankRouter(t *testing.T) {
 		t.Errorf("unknown router: %+v", plan)
 	}
 }
+
+// record keeps the router that its caller names. A blank router stays blank and is never the default router.
+func TestRecordKeepsTheCallersRouter(t *testing.T) {
+	a := userApp(t, false)
+	addRouter(t, a, reqRouterB, "B", map[int]string{}, map[int]string{})
+	a.record(&Entry{Src: 1, Dst: 2, Prev: [][2]int{}, OK: true, Ext: true, Router: reqRouterB})
+	a.record(&Entry{Src: 1, Dst: 3, Prev: [][2]int{}, OK: true, Ext: true})
+	es, _ := a.hist.Page(-1, 5)
+	got := map[int]string{}
+	for _, e := range es {
+		got[e.Dst] = e.Router
+	}
+	if got[2] != reqRouterB || got[3] == a.r().cfg.DefaultRouter().UID {
+		t.Errorf("entry routers %v", got)
+	}
+}

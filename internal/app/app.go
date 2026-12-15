@@ -877,8 +877,9 @@ func (a *App) reply(c *client, v any) {
 	a.mu.Unlock()
 }
 
-// record writes e. A take's entry names its router in Router; any other entry gets the first router. An entry of a
-// router that a save removed keeps its UID, so a Redo of it cannot go to the first router.
+// record writes e. Every caller names the router of e in Router, from the unit of the entry. This is so for a take, a
+// Protect, an External change and a found change. record never gives a blank Router the default router. An entry
+// of a router that a save removed keeps its UID, so a Redo of it cannot go to the first router.
 func (a *App) record(e *Entry) {
 	r := a.r()
 	rc := r.routerOf(e.Router)
