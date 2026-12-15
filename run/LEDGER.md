@@ -13,8 +13,8 @@
 | #901 | 3 routers | merged | work/901 | 7645c8f; blank = no router (revised decision); Settings router select + refuse; Broken/swap skip blank number terms with 2+ routers; left for #905: blank set's exact terms still checked on default router only |
 | #904 | 3 routers | merged | work/904 | 3c7031f; unknown UID -> nil unit; callers refuse 404 unknown_router; used ticket's recommendation (refuse old UID after restore; no owner answer on #904/#892); blank still -> default in unitOrFirst, for #905 |
 | #902 | 3 routers | merged | work/902 | e1053ca; one routerMap by UID, S.prot/S.protBy/FIRST gone, isDefaultRouter helper, protectedOther dropped; firstLinked kept (no owner OK in #892) |
-| #903 | 3 routers | running | work/903 | blocked by #902 |
-| #905 | 3 routers | todo | | blocked by #901, #904; blank never maps to default router (revised decision) |
+| #903 | 3 routers | merged | work/903 | acca35b; every item has router, home gone, takes/Protects send default router's UID; used #892 q7 recommendation (no explicit owner answer); 8 browser checks by name pass |
+| #905 | 3 routers | running | work/905 | blocked by #901, #904; blank never maps to default router (revised decision) |
 | #922 | 4 filestore | merged | work/922 | 287f4ba; internal/filestore YAMLDir[T]+BlobDir, Lock/Unlock + *Locked API, ErrBlobName; no fragment (not user-visible) |
 | #846 | 5 misc | merged | work/846 | 6e53118; Grid editor tab reads Artwork, Buttons keeps Cell (same control, label by panel type); no screenshot |
 | #915 | 5 misc | merged | work/915 | 53d91c0; revised decision: shared read + per-regexp literal prefilter, six scans ~30 s -> ~3 s, all under 1 s so no slowTest/ci.yml/AGENTS.md change; TestScansFailOnPlantedWords added |
