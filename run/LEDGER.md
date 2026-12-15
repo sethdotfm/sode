@@ -18,8 +18,8 @@
 | #922 | 4 filestore | merged | work/922 | 287f4ba; internal/filestore YAMLDir[T]+BlobDir, Lock/Unlock + *Locked API, ErrBlobName; no fragment (not user-visible) |
 | #846 | 5 misc | merged | work/846 | 6e53118; Grid editor tab reads Artwork, Buttons keeps Cell (same control, label by panel type); no screenshot |
 | #915 | 5 misc | merged | work/915 | 53d91c0; revised decision: shared read + per-regexp literal prefilter, six scans ~30 s -> ~3 s, all under 1 s so no slowTest/ci.yml/AGENTS.md change; TestScansFailOnPlantedWords added |
-| #921 | phase3 | todo | | move-only split of app.go, after all streams merge green |
-| #923 | phase3 | todo | | after #921; owner decision on #894 comment |
+| #921 | phase3 | merged | work/921 | 8da79f4 into integration/overnight; move-only, 935 non-blank lines out = 935 in; app.go 404 lines; hello helpers added by config stream moved to hello.go too; phase 2 checks green |
+| #923 | phase3 | running | work/923 | after #921; owner decision on #894 comment |
 | #606 | - | deferred | | owner holds rc.1 for critical bugs (2026-12-14) |
 | #824 | - | deferred | | parent tracker; its only open work is #846 (owner, 2026-12-14) |
 
@@ -31,3 +31,4 @@
 | vet after config | takecaller_test.go `setUserRights` (takes) called `a.update`, deleted by #893 (config) | ported to `a.nextRuntime(mutate, true)` + runtime store, same silent swap as before |
 | merge routers (7b03656) | 15 files: take.go, server.md, 13 tests (takes caller engine vs routers resolver; config `update`/`applyConfig` removal vs routers tests) | both kept: `routersOfTake` takes `*caller`; `takeResolved`/`ApplyConfig` test helpers wrap `pageCaller`/`a.commit`; `requestRouters` runs in `nextRuntime`; 3 semantic test fixes; build/vet/staticcheck/-short/node green |
 | review fixes (b5beba1) | TestTakeResultWithoutMu items had no router after merge (asserted less); stale blank-router docs | items name router, sends>0 asserted; docs reworded |
+| CI routers (ad25be1) | TestChromeAccentDownRouter failed: grid panel create with no router on 2 routers -> 400 router_needed (new #905 rule) | test names the router (6b4134b), merged into integration e67b111 |
