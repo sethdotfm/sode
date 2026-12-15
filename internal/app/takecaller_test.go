@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -131,5 +133,48 @@ func TestPageRightsLiveDuringTake(t *testing.T) {
 	}
 	if hs := fa.holdsOn(10); len(hs) != 0 {
 		t.Fatalf("holds %+v", hs)
+	}
+}
+
+// The engine sends one result for each item through the caller's result. It does not hold mu then, so a result
+// that locks mu does not stop the take.
+func TestTakeResultWithoutMu(t *testing.T) {
+	a := newTestApp(t)
+	f := newFakeRouter(t, a)
+	f.seed(5, 1, 0)
+	var mu sync.Mutex
+	var ids []int
+	k := &caller{page: &client{ip: "10.0.0.1"}, result: func(rr routeResult) {
+		a.mu.Lock()
+		_ = len(a.clients)
+		a.mu.Unlock()
+		mu.Lock()
+		ids = append(ids, rr.ID)
+		mu.Unlock()
+	}}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		a.takeAllowed(k, []routeReq{
+			{ID: 1, Src: 7, Dst: 5, Levels: []int{1}},
+			{ID: 2, Src: -1, Dst: 5, Levels: []int{1}},
+			{ID: 3, Src: 1, Dst: 1, Levels: []int{1}, Router: "nope"},
+		})
+	}()
+	wait(t, "the take", done)
+	slices.Sort(ids)
+	if !slices.Equal(ids, []int{1, 2, 3}) {
+		t.Fatalf("results for items %v, want one each for 1, 2 and 3", ids)
+	}
+}
+
+// A stored result has its own Already: the result of a route has the same slice as its entry.
+func TestStoredResultOwnsAlready(t *testing.T) {
+	s := &sinkResults{by: map[int]routeResult{}}
+	already := []int{1, 2}
+	s.add(routeResult{ID: 3, Already: already})
+	already[0] = 9
+	if rr, ok := s.get(3); !ok || !slices.Equal(rr.Already, []int{1, 2}) {
+		t.Fatalf("stored %+v %v, want Already [1 2]", rr, ok)
 	}
 }

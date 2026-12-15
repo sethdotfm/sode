@@ -104,8 +104,9 @@ var policy = map[string]rule{
 	"take": {crit: critNever, role: config.RoleStandard, need: needMain, why: "take", write: true,
 		handle: func(a *App, c *client, m *inMsg) { a.serveTake(c, m) },
 		onRefuse: func(a *App, c *client, m *inMsg, err error) {
+			pc := a.pageCaller(c)
 			for _, it := range m.Items {
-				a.reply(c, routeResult{T: "takeResult", ID: it.ID, Err: err.Error()})
+				pc.result(routeResult{T: "takeResult", ID: it.ID, Err: err.Error()})
 			}
 		}},
 	// A route across routers from the main page: POST /takes for the page's caller (tiepage.go).

@@ -4,21 +4,16 @@ import (
 	"testing"
 )
 
-// pageTieRetry gives the steps of a page's tie Retry IDs below zero and keeps a tap for each (stepTaps). A page
-// chooses its own item IDs, so the result of an item must never go to a tap, whatever its ID.
+// A page chooses its own item IDs. The results of the steps of a page's tie Retry go to that Retry. The result of
+// an item must never go there, whatever its ID.
 
-// The page sends a Retry of a tie take with item ID -1. The first step of a Retry on a new App gets ID -1 too.
-// pageTieRetry sends the result of the item before it removes its taps, so the tap takes that result and the page
-// gets no answer.
+// The page sends a Retry of a tie take with item ID -1. The page gets one result for it.
 func TestPageRetryItemIDOfFirstStepStillGetsItsResult(t *testing.T) {
 	a, _, fb, _, hop := partialTie(t)
 	dest := hop + 1
 	fb.mu.Lock()
 	fb.deaf = map[[2]int]bool{}
 	fb.mu.Unlock()
-	if n := a.stepTaps.seq.Load(); n != 0 {
-		t.Fatalf("seq %d, want 0: the first step must get ID -1", n)
-	}
 	c := pageClient(a)
 	rs := takeResults(t, a, c, []routeReq{{ID: -1, Src: 5, Dst: 2, Levels: []int{1}, Router: "b2b2b2b2", Retry: &dest}})
 	// The Retry ran: its entry is in History.
@@ -30,8 +25,8 @@ func TestPageRetryItemIDOfFirstStepStillGetsItsResult(t *testing.T) {
 	}
 }
 
-// While a page's tie Retry waits for its step (ID -1), the same page sends a plain take with item ID -1. That
-// item's result goes to the Retry's tap, so the page never gets it.
+// While a page's tie Retry waits for its step, the same page sends a plain take with item ID -1. The page gets the
+// result of that item.
 func TestPlainItemIDBelowZeroNotTakenByOtherRetry(t *testing.T) {
 	a, _, fb, _, hop := partialTie(t)
 	dest := hop + 1
@@ -47,9 +42,6 @@ func TestPlainItemIDBelowZeroNotTakenByOtherRetry(t *testing.T) {
 		a.take(c, []routeReq{{ID: 7, Src: 5, Dst: 2, Levels: []int{1}, Router: "b2b2b2b2", Retry: &dest}})
 	}()
 	wait(t, "the connect of the Retry's step", arrived)
-	if _, ok := a.stepTaps.m.Load(stepTap{c, -1}); !ok {
-		t.Fatal("no tap for step -1 while the Retry waits")
-	}
 	// A router that Sode does not have: byRouter answers at once with "unknown router".
 	a.take(c, []routeReq{{ID: -1, Src: 1, Dst: 1, Levels: []int{1}, Router: "nope"}})
 	open()

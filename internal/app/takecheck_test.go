@@ -35,7 +35,7 @@ func TestTakeBigWithSimulator(t *testing.T) {
 	for i := range items {
 		items[i].Levels = []int{1}
 	}
-	if a.takeAllowed(&client{ip: "10.0.0.1"}, items) {
+	if a.takeAllowed(a.pageCaller(&client{ip: "10.0.0.1"}), items) {
 		t.Fatal("check did not finish")
 	}
 	var rows []Sent

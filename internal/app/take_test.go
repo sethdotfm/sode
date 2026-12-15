@@ -249,7 +249,7 @@ func (f *fakeRouter) sends() int {
 
 func routeOne(t *testing.T, a *App, src, dst int, levels ...int) Entry {
 	t.Helper()
-	a.takeAllowed(&client{ip: "10.0.0.1"}, []routeReq{{ID: 1, Src: src, Dst: dst, Levels: levels}})
+	a.takeAllowed(a.pageCaller(&client{ip: "10.0.0.1"}), []routeReq{{ID: 1, Src: src, Dst: dst, Levels: levels}})
 	es, _ := a.hist.Page(-1, 1)
 	if len(es) != 1 || es[0].Ext {
 		t.Fatalf("no take recorded: %+v", es)
@@ -919,7 +919,7 @@ func TestTakeBigCheckUnanswered(t *testing.T) {
 		f.seed(d, 1, 0, 1, 2)
 	}
 	f.mute[2] = true
-	if !a.takeAllowed(&client{ip: "10.0.0.1"}, bigItems(7, dsts...)) {
+	if !a.takeAllowed(a.pageCaller(&client{ip: "10.0.0.1"}), bigItems(7, dsts...)) {
 		t.Fatal("a check with no answer for dst 2 reported every route read")
 	}
 	es, _ := a.hist.Page(-1, 20)
@@ -939,7 +939,7 @@ func TestTakeSmallCheckUnanswered(t *testing.T) {
 	}
 	f.mute[1] = true
 	start := time.Now()
-	if !a.takeAllowed(&client{ip: "10.0.0.1"}, bigItems(7, 0, 1)) {
+	if !a.takeAllowed(a.pageCaller(&client{ip: "10.0.0.1"}), bigItems(7, 0, 1)) {
 		t.Fatal("a check with no answer for dst 1 reported every route read")
 	}
 	if d := time.Since(start); d < a.firstUnit().checkTimeout {
@@ -1049,7 +1049,7 @@ func TestTakeEndPastWireRangeRefused(t *testing.T) {
 	take := func(it routeReq) []map[string]any {
 		c := &client{ip: "10.0.0.1"}
 		next := registerAll(a, c)
-		a.takeAllowed(c, []routeReq{it})
+		a.takeAllowed(a.pageCaller(c), []routeReq{it})
 		var out []map[string]any
 		for _, m := range next() {
 			if m["t"] == "takeResult" {

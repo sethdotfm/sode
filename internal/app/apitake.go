@@ -405,6 +405,15 @@ func (s *sinkResults) get(id int) (routeResult, bool) {
 	return rr, ok
 }
 
+// add keeps rr by its ID. Already is copied: the result of a route has the same slice as its entry, which a late
+// answer can still change. It does not lock mu, so the engine can call it from anywhere.
+func (s *sinkResults) add(rr routeResult) {
+	rr.Already = slices.Clone(rr.Already)
+	s.mu.Lock()
+	s.by[rr.ID] = rr
+	s.mu.Unlock()
+}
+
 func (s *sinkResults) put(b []byte) {
 	var rr routeResult
 	if json.Unmarshal(b, &rr) != nil || rr.T != "takeResult" {
@@ -491,7 +500,7 @@ func (a *App) apiTakeExec(w http.ResponseWriter, cl *apiCtx, body []byte, build 
 	}
 	sink := &sinkResults{by: map[int]routeResult{}}
 	cl.sink = sink.put
-	c := cl.client()
+	c := a.inProcessCaller(cl.client())
 	// Rights first, so a refused take holds no slot and logs no `sent` row.
 	if msg := a.rightsPass(rt, c, plan.Items); msg != "" {
 		return problem(http.StatusForbidden, "outside_rights", "%s", msg).answer(), true

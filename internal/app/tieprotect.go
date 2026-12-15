@@ -64,7 +64,7 @@ func (t *tieTake) protectHop(h tieplan.Hop, tr *tieTakeRoute) {
 }
 
 // protectHops sets each Protect of the take after its last wave, in the Group g of the take.
-func (t *tieTake) protectHops(a *App, rt *runtime, c *client, g protGroup) {
+func (t *tieTake) protectHops(a *App, rt *runtime, c *caller, g protGroup) {
 	for _, p := range t.protects {
 		why := ""
 		if slices.ContainsFunc(p.routes, func(r *tieTakeRoute) bool { return !r.steps[len(r.steps)-1].ok() }) {
@@ -84,7 +84,7 @@ func (t *tieTake) protectHops(a *App, rt *runtime, c *client, g protGroup) {
 
 // protectNotSet records a failed Protect entry for a Protect that Sode did not send. Still names the levels that
 // Sode holds on the destination all the same.
-func (a *App) protectNotSet(rt *runtime, c *client, router string, dst int, why string, g protGroup) *Entry {
+func (a *App) protectNotSet(rt *runtime, c *caller, router string, dst int, why string, g protGroup) *Entry {
 	u, ok := a.unit(router)
 	if !ok {
 		return nil

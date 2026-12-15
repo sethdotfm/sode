@@ -162,18 +162,18 @@ func (a *App) rightsUID(r *runtime, uid string) string {
 }
 
 // rightsPass refuses the whole take before anything is sent. Each item gets a failed result with no History
-// entry, and one
-func (a *App) rightsPass(r *runtime, c *client, items []routeReq) string {
+// entry, and the take gets one api row in the Communication Log.
+func (a *App) rightsPass(r *runtime, c *caller, items []routeReq) string {
 	if len(items) == 0 {
 		return ""
 	}
-	act, rt := a.callerOf(c)
+	act, rt := a.rightsOf(c)
 	msg := a.outsideRights(r, rt, items)
 	if msg == "" {
 		return ""
 	}
 	for _, it := range items {
-		a.reply(c, &routeResult{T: "takeResult", ID: it.ID, Err: msg})
+		c.result(routeResult{T: "takeResult", ID: it.ID, Err: msg})
 	}
 	n := len(items)
 	a.apiEvent(act, takeWhy(items), "refused", fmt.Sprintf("%d %s", n, plural(n, "route", "routes")), fmt.Errorf("%s", msg))

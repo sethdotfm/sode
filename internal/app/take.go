@@ -36,9 +36,6 @@ type routeReq struct {
 	Stage map[int]bool `json:"-"`
 	// Tie: this route is a hop of a tie take (tietake.go), with what its entry keeps.
 	Tie *tieMark `json:"-"`
-	// step marks a step of a page's tie Retry (pageTieRetry). Only Sode sets it, so a page cannot send it, and reply
-	// gives only a marked result to the Retry (stepTaps.take). Its ID is not a page's item ID.
-	step bool
 }
 
 // routeLimit: one take runs this many routes at one time; the link sends one message per ACK, so more would time out.
@@ -49,15 +46,16 @@ const routeLimit = 8
 const bigTake = 6
 
 // take is the one entry point for every take from a page (browser plan, Undo, Redo, Retry, presets). Results go
-// to c.send. It returns the refusal when the rights of the caller do not cover every route; nothing ran then. A
-// Retry of a tie take runs as the API Retry does (pageTieRetry), and a put-back keeps only the levels that its hop
-// changed (putBackLevels). The Undo of a tie take is judged again at send (tieUndoesHold).
-func (a *App) take(c *client, items []routeReq) (refused string) {
+// to the socket of page pc. It returns the refusal when the rights of the caller do not cover every route; nothing
+// ran then. A Retry of a tie take runs as the API Retry does (pageTieRetry), and a put-back keeps only the levels
+// that its hop changed (putBackLevels). The Undo of a tie take is judged again at send (tieUndoesHold).
+func (a *App) take(pc *client, items []routeReq) (refused string) {
+	c := a.pageCaller(pc)
 	items, ties := a.tieRetries(items)
 	items = a.putBackLevels(c, items)
 	if msg := a.rightsPass(a.r(), c, items); msg != "" {
 		for _, it := range ties {
-			a.reply(c, &routeResult{T: "takeResult", ID: it.ID, Err: msg})
+			c.result(routeResult{T: "takeResult", ID: it.ID, Err: msg})
 		}
 		return msg
 	}
@@ -74,7 +72,7 @@ func (a *App) take(c *client, items []routeReq) (refused string) {
 // takeAllowed runs items that already passed rightsPass. The API path calls it directly so its
 // take cap sits between the rights check and the run. unread: the check before take did not finish for
 // some route, so its Prev came from the cache.
-func (a *App) takeAllowed(c *client, items []routeReq) (unread bool) {
+func (a *App) takeAllowed(c *caller, items []routeReq) (unread bool) {
 	r := a.r()
 	// A take to the upstream destination of a tie line waits for a tie take that holds it (tielock.go).
 	defer a.tieLocks.lock(a.upstreamTies(r, items))()
@@ -89,7 +87,7 @@ func (a *App) takeAllowed(c *client, items []routeReq) (unread bool) {
 
 // runParts runs items, which already have their Group, on their routers side by side. Without stage, fireMode native
 // stages nothing: a tie take sends ordinary connects (docs/tielines-design.md, "Order and failures").
-func (a *App) runParts(r *runtime, c *client, items []routeReq, stage bool) (unread bool) {
+func (a *App) runParts(r *runtime, c *caller, items []routeReq, stage bool) (unread bool) {
 	parts := a.byRouter(c, items)
 	reads := make([]bool, len(parts))
 	// Each router has its own link and send queue, so the parts run side by side.
@@ -105,14 +103,14 @@ type routerPart struct {
 
 // byRouter puts each route with its router, in the order of the first route on each router. It fills Router. A
 // route on a router that Sode does not have gets its refusal here.
-func (a *App) byRouter(c *client, items []routeReq) []routerPart {
+func (a *App) byRouter(c *caller, items []routeReq) []routerPart {
 	var parts []routerPart
 	for _, it := range items {
 		// An Undo or a Retry goes to the router of its entry.
 		it.Router = a.itemRouter(it)
 		u, ok := a.unit(it.Router)
 		if !ok {
-			a.reply(c, &routeResult{T: "takeResult", ID: it.ID, Err: "unknown router"})
+			c.result(routeResult{T: "takeResult", ID: it.ID, Err: "unknown router"})
 			continue
 		}
 		it.Router = u.uid()
@@ -128,7 +126,7 @@ func (a *App) byRouter(c *client, items []routeReq) []routerPart {
 
 // takeOnRouter runs the routes of a take that are on router u. read is false when the check before take did not
 // finish for some route, so its Prev came from the cache.
-func (a *App) takeOnRouter(r *runtime, c *client, u *routerUnit, items []routeReq, stage bool) (read bool) {
+func (a *App) takeOnRouter(r *runtime, c *caller, u *routerUnit, items []routeReq, stage bool) (read bool) {
 	ext, read := a.checkRoutes(r, u, c, items)
 	if stage && r.routerOf(u.uid()).FireMode == "native" && len(items) > 1 {
 		if markStages(r, items) >= 2 {
@@ -201,7 +199,7 @@ func cachePrev(w *waiter, e *Entry) {
 	}
 }
 
-func (a *App) planPhase(r *runtime, u *routerUnit, c *client, req routeReq) (*waiter, *Entry, error) {
+func (a *App) planPhase(r *runtime, u *routerUnit, c *caller, req routeReq) (*waiter, *Entry, error) {
 	w, err := planRoute(r, u, req)
 	if err != nil {
 		return nil, nil, err
@@ -226,7 +224,7 @@ func (a *App) planPhase(r *runtime, u *routerUnit, c *client, req routeReq) (*wa
 	if m := req.Tie; m != nil {
 		e.Tie, e.Origin, e.Hops, e.ViaPrev = m.tie, m.origin, m.hops, m.viaPrev
 	}
-	e.BrowserOf = a.browserOf(c)
+	e.BrowserOf = a.stepInOf(c)
 	if c.apiCaller() {
 		e.setActor(c.api.Actor)
 		e.Panel, e.Instance = a.panelNames(c.api.Actor)
@@ -290,7 +288,7 @@ func (a *App) outcomePhase(r *runtime, w *waiter, e *Entry, missing []*routeLeve
 
 // route runs one route on router u and its tracker ext. It does not read the router first: takeOnRouter does that
 // for the whole take.
-func (a *App) route(u *routerUnit, c *client, req routeReq, ext *extTracker) {
+func (a *App) route(u *routerUnit, c *caller, req routeReq, ext *extTracker) {
 	r := a.r()
 	t := a.prepare(r, u, c, req, ext)
 	if t == nil {
@@ -300,7 +298,7 @@ func (a *App) route(u *routerUnit, c *client, req routeReq, ext *extTracker) {
 }
 
 type routeRun struct {
-	c   *client
+	c   *caller
 	res *routeResult
 	w   *waiter
 	e   *Entry
@@ -308,12 +306,12 @@ type routeRun struct {
 
 // prepare returns nil when the route is over (bad request or protected dst), already
 // answered and recorded. ext is the tracker of router u that the take's check started on (checkRoutes).
-func (a *App) prepare(r *runtime, u *routerUnit, c *client, req routeReq, ext *extTracker) *routeRun {
-	res := &routeResult{T: "takeResult", ID: req.ID, step: req.step}
+func (a *App) prepare(r *runtime, u *routerUnit, c *caller, req routeReq, ext *extTracker) *routeRun {
+	res := &routeResult{T: "takeResult", ID: req.ID}
 	w, e, err := a.planPhase(r, u, c, req)
 	if err != nil {
 		res.Err = err.Error()
-		a.reply(c, res)
+		c.result(*res)
 		return nil
 	}
 	w.ext = ext
@@ -563,7 +561,8 @@ func (a *App) awaitRoute(r *runtime, w *waiter) []*routeLevel {
 	return outstanding()
 }
 
-func (a *App) finish(c *client, res *routeResult, e *Entry, err error) {
+// finish records e and sends res. Caller does not hold mu.
+func (a *App) finish(c *caller, res *routeResult, e *Entry, err error) {
 	e.OK = err == nil
 	res.OK = e.OK
 	if err != nil {
@@ -571,7 +570,7 @@ func (a *App) finish(c *client, res *routeResult, e *Entry, err error) {
 		res.Err = e.Err
 	}
 	a.record(e)
-	id := e.ID      // a copy: the reply is marshalled while the entry can still change
+	id := e.ID      // a copy: the result is kept while the entry can still change
 	res.Entry = &id // the browser's banner follows this entry
-	a.reply(c, res)
+	c.result(*res)
 }

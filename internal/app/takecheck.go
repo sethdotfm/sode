@@ -61,7 +61,7 @@ type levelRead struct {
 // checkRoutes reads every route of a take on router u before the first route is prepared. read is false when some
 // level got no answer, so Prev comes from the cache for it. The take's routes use ext, the tracker that the check
 // started on. Then a router change during the check refuses the routes too.
-func (a *App) checkRoutes(r *runtime, u *routerUnit, c *client, items []routeReq) (ext *extTracker, read bool) {
+func (a *App) checkRoutes(r *runtime, u *routerUnit, c *caller, items []routeReq) (ext *extTracker, read bool) {
 	why := swp08.Why{Reason: swp08.ReasonCheck, By: c.who()}
 	if c.apiCaller() {
 		why.Note = a.panelNote(c.api.Actor)

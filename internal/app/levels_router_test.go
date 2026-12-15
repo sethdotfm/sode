@@ -29,7 +29,7 @@ func takeReplies(t *testing.T, a *App, items []routeReq) []string {
 	a.mu.Lock()
 	a.clients[c] = struct{}{}
 	a.mu.Unlock()
-	a.takeAllowed(c, items)
+	a.takeAllowed(a.pageCaller(c), items)
 	a.mu.Lock()
 	delete(a.clients, c)
 	a.mu.Unlock()

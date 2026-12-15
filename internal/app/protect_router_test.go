@@ -38,7 +38,7 @@ func TestProtectUsesItsRouter(t *testing.T) {
 	a, first, second, u := protectTwoRouters(t)
 	ana := signedClient(t, a, "Ana", "1234")
 
-	onB := protEntry(t, a.protectMany(ana, []protectDst{{Dst: 4, Router: u.uid()}}, true, nil)[0])
+	onB := protEntry(t, a.protectMany(a.pageCaller(ana), []protectDst{{Dst: 4, Router: u.uid()}}, true, nil)[0])
 	if !onB.OK || onB.Router != u.uid() || onB.RouterTitle != "Second" || onB.DstName != "B MON 4" {
 		t.Fatalf("entry on B %+v", onB)
 	}
@@ -85,8 +85,8 @@ func TestProtectUsesItsRouter(t *testing.T) {
 	}
 
 	// An Undo names the router of its entry.
-	protRefused(t, a.protectMany(ana, []protectDst{{Dst: 4, Router: u.uid(), Undo: &onA.ID}}, false, nil)[0], "bad_request", "not a Protect to undo")
-	free := protEntry(t, a.protectMany(ana, []protectDst{{Dst: 4, Router: u.uid(), Undo: &onB.ID}}, false, nil)[0])
+	protRefused(t, a.protectMany(a.pageCaller(ana), []protectDst{{Dst: 4, Router: u.uid(), Undo: &onA.ID}}, false, nil)[0], "bad_request", "not a Protect to undo")
+	free := protEntry(t, a.protectMany(a.pageCaller(ana), []protectDst{{Dst: 4, Router: u.uid(), Undo: &onB.ID}}, false, nil)[0])
 	if !free.OK || free.Router != u.uid() || len(second.holdsOn(4)) != 0 || len(first.holdsOn(4)) != 3 {
 		t.Fatalf("free on B %+v, B holds %v, A holds %v", free, second.holdsOn(4), first.holdsOn(4))
 	}
@@ -97,7 +97,7 @@ func TestProtectUsesItsRouter(t *testing.T) {
 		t.Error("the record of A went")
 	}
 
-	protRefused(t, a.protectMany(ana, []protectDst{{Dst: 4, Router: "b0b0b0b0"}}, true, nil)[0], "not_found", "no such router")
+	protRefused(t, a.protectMany(a.pageCaller(ana), []protectDst{{Dst: 4, Router: "b0b0b0b0"}}, true, nil)[0], "not_found", "no such router")
 }
 
 // A level that router B does not confirm rolls back only on B.
@@ -107,7 +107,7 @@ func TestProtectRollbackOnItsRouter(t *testing.T) {
 	second.mu.Lock()
 	second.prot.deafSet[a.r().levelsOf("").byUI[2].Wire] = true
 	second.mu.Unlock()
-	e := protEntry(t, a.protectMany(ana, []protectDst{{Dst: 5, Router: u.uid()}}, true, nil)[0])
+	e := protEntry(t, a.protectMany(a.pageCaller(ana), []protectDst{{Dst: 5, Router: u.uid()}}, true, nil)[0])
 	if e.OK || len(e.Failed) != 1 || e.Failed[0] != 2 || len(e.Still) != 0 || e.Router != u.uid() {
 		t.Fatalf("entry %+v", e)
 	}
@@ -121,8 +121,8 @@ func TestClearSodeProtectsOnEveryRouter(t *testing.T) {
 	a, first, second, u := protectTwoRouters(t)
 	ana := signedClient(t, a, "Ana", "1234")
 	protEntry(t, a.protectSet(ana, 1, nil))
-	protEntry(t, a.protectMany(ana, []protectDst{{Dst: 2, Router: u.uid()}}, true, nil)[0])
-	if n, still, _, err := a.clearSodeProtects(adminClient(t, a), nil); n != 2 || still != nil || err != nil {
+	protEntry(t, a.protectMany(a.pageCaller(ana), []protectDst{{Dst: 2, Router: u.uid()}}, true, nil)[0])
+	if n, still, _, err := a.clearSodeProtects(a.pageCaller(adminClient(t, a)), nil); n != 2 || still != nil || err != nil {
 		t.Fatalf("cleared %d, still %v, err %v", n, still, err)
 	}
 	if len(first.holdsOn(1)) != 0 || len(second.holdsOn(2)) != 0 {
@@ -135,11 +135,11 @@ func TestClearSodeProtectsOnEveryRouter(t *testing.T) {
 
 	// With router B down, it frees what it can on A and leaves B.
 	protEntry(t, a.protectSet(ana, 1, nil))
-	protEntry(t, a.protectMany(ana, []protectDst{{Dst: 2, Router: u.uid()}}, true, nil)[0])
+	protEntry(t, a.protectMany(a.pageCaller(ana), []protectDst{{Dst: 2, Router: u.uid()}}, true, nil)[0])
 	a.mu.Lock()
 	u.status.Router = string(swp08.StateDown)
 	a.mu.Unlock()
-	n, _, per, err := a.clearSodeProtects(adminClient(t, a), nil)
+	n, _, per, err := a.clearSodeProtects(a.pageCaller(adminClient(t, a)), nil)
 	if n != 1 || err != nil {
 		t.Fatalf("cleared %d, err %v", n, err)
 	}
@@ -174,8 +174,8 @@ func TestClearSodeProtectsOnPickedRouters(t *testing.T) {
 	a, first, second, u := protectTwoRouters(t)
 	ana := signedClient(t, a, "Ana", "1234")
 	protEntry(t, a.protectSet(ana, 1, nil))
-	protEntry(t, a.protectMany(ana, []protectDst{{Dst: 2, Router: u.uid()}}, true, nil)[0])
-	n, _, per, err := a.clearSodeProtects(adminClient(t, a), []string{u.uid(), "nope"})
+	protEntry(t, a.protectMany(a.pageCaller(ana), []protectDst{{Dst: 2, Router: u.uid()}}, true, nil)[0])
+	n, _, per, err := a.clearSodeProtects(a.pageCaller(adminClient(t, a)), []string{u.uid(), "nope"})
 	if n != 1 || err != nil {
 		t.Fatalf("cleared %d, err %v", n, err)
 	}
@@ -186,7 +186,7 @@ func TestClearSodeProtectsOnPickedRouters(t *testing.T) {
 	if !slices.Equal(per, want) {
 		t.Fatalf("per router %+v, want %+v", per, want)
 	}
-	if _, _, _, err := a.clearSodeProtects(adminClient(t, a), []string{"nope"}); err == nil {
+	if _, _, _, err := a.clearSodeProtects(a.pageCaller(adminClient(t, a)), []string{"nope"}); err == nil {
 		t.Fatal("no router to act on, and no error")
 	}
 }

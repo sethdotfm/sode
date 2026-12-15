@@ -58,7 +58,7 @@ func (a *App) apiProtect(w http.ResponseWriter, r *http.Request, cl *apiCtx, set
 		return
 	}
 	defer done()
-	c := cl.client()
+	c := a.inProcessCaller(cl.client())
 	why := "protect"
 	if !set {
 		why = "protectClear"
