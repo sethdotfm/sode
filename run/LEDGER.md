@@ -3,8 +3,8 @@
 | # | stream | status | branch | notes |
 |---|---|---|---|---|
 | #890 | 1 config | merged | work/890 | f0614f2 (test port) + 4ac8f61 (delete); ~20 test files moved to the one Save; 8 tests deleted with named twins; new TestConfigMessageSavesNothing builds the type from a variable (review: acceptance grep) |
-| #898 | 1 config | running | work/898 | failing test first, then the fix; before #893 |
-| #893 | 1 config | todo | | spec in body; after #898 and #890 |
+| #898 | 1 config | merged | work/898 | red c2bab74, fix 38e726d; both windows shown failing (swapHook seam); promote moved INTO the swap (spec said after; after reopens the window), settleTokens after mu; open: issueTokenFor and panel replaceInstance read config before the lock |
+| #893 | 1 config | running | work/893 | spec in body; after #898 and #890 |
 | #895 | 2 takes | merged | work/895 | de44511; way 1 (recommended; #891 q2 unanswered): unexported step mark routeReq->routeResult, stepTaps.take checks mark; proof tests renamed in takeids_test.go |
 | #896 | 2 takes | running | work/896 | step 1; after #895 |
 | #897 | 2 takes | todo | | step 2; blocked by #896 |
