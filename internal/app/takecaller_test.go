@@ -41,14 +41,14 @@ func setUserRights(t *testing.T, a *App, name string, edit func(*config.Rights))
 	t.Helper()
 	a.cfgMu.Lock()
 	defer a.cfgMu.Unlock()
-	_, nr, err := a.update(func(cfg *config.Config) error {
+	_, nr, err := a.nextRuntime(func(cfg *config.Config) error {
 		for i := range cfg.Users {
 			if cfg.Users[i].Name == name {
 				edit(&cfg.Users[i].Rights)
 			}
 		}
 		return nil
-	})
+	}, true)
 	if err != nil {
 		t.Fatal(err)
 	}
