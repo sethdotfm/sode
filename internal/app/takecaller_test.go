@@ -1,0 +1,135 @@
+package app
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/sethdotfm/sode/internal/config"
+)
+
+// The take engine reads who a page is at each use: its name, its Rights and its step-in. These tests hold that for
+// the page paths.
+
+// stepInPage signs Ana in on a page of a and steps in as Bo.
+func stepInPage(t *testing.T, a *App) *client {
+	t.Helper()
+	setFlags(t, a, "Ana", false, true)
+	c := &client{ip: "10.0.0.1"}
+	read := peerOf(a, c)
+	a.Hi(c, "main", "")
+	if err := a.UserUnlockAs(c, "Ana", "1234"); err != nil {
+		t.Fatal(err)
+	}
+	if a.issueSession(c) == "" {
+		t.Fatal("no token for Ana")
+	}
+	mustStepIn(t, a, c, read, "Bo", "567890")
+	read()
+	return c
+}
+
+// setUserRights changes the Rights of the user name, as a Settings save does. The PIN hash stays.
+func setUserRights(t *testing.T, a *App, name string, edit func(*config.Rights)) {
+	t.Helper()
+	a.cfgMu.Lock()
+	defer a.cfgMu.Unlock()
+	_, nr, err := a.update(func(cfg *config.Config) error {
+		for i := range cfg.Users {
+			if cfg.Users[i].Name == name {
+				edit(&cfg.Users[i].Rights)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.mu.Lock()
+	a.rt.Store(nr)
+	a.mu.Unlock()
+}
+
+// A page's Retry of a tie take during a step-in: each entry names the stepped-in user, and BrowserOf the user who
+// stepped in.
+func TestStepInPageTieRetryNamesBrowserOf(t *testing.T) {
+	a, _, fb, _, hop := partialTie(t)
+	dest := hop + 1
+	fb.mu.Lock()
+	fb.deaf = map[[2]int]bool{}
+	fb.mu.Unlock()
+	c := stepInPage(t, a)
+	rs := takeResults(t, a, c, []routeReq{{ID: 7, Src: 5, Dst: 2, Levels: []int{1}, Router: "b2b2b2b2", Retry: &dest}})
+	if len(rs) != 1 || rs[0].ID != 7 || !rs[0].OK {
+		t.Fatalf("results %+v", rs)
+	}
+	es, _ := a.hist.Page(-1, 1)
+	if len(es) != 1 || es[0].Retry == nil || es[0].Client != "Bo" || es[0].BrowserOf != "Ana" || es[0].Actor != nil {
+		t.Fatalf("entries %+v, want the Retry by Bo (browser of Ana)", es)
+	}
+}
+
+// A page's tieTake during a step-in: each entry names the stepped-in user, and BrowserOf the user who stepped in.
+func TestStepInPageTieTakeNamesBrowserOf(t *testing.T) {
+	a, _, _, _ := tieApp(t, nil)
+	uidA := a.r().cfg.Routers[0].UID
+	c := stepInPage(t, a)
+	route := fmt.Sprintf(`[{"src":{"router":%q,"n":4},"dst":{"router":"b2b2b2b2","n":2},"levels":[1],"ties":[{"id":"t1","expect":{"router":%q,"n":3}}]}]`, uidA, uidA)
+	if got := pageTieTake(t, a, c, 9, route); got.Status != http.StatusOK {
+		t.Fatalf("%d %s", got.Status, got.Body)
+	}
+	es, _ := a.hist.Page(-1, 5)
+	if len(es) != 2 {
+		t.Fatalf("entries %+v", es)
+	}
+	for _, e := range es {
+		if e.Client != "Bo" || e.BrowserOf != "Ana" || e.Actor != nil {
+			t.Errorf("entry %d: client %q browserOf %q actor %+v, want Bo (browser of Ana)", e.ID, e.Client, e.BrowserOf, e.Actor)
+		}
+	}
+}
+
+// The Rights of a page are read at each use, also during one take. An edit that takes away the Protect right while
+// the hops of a page's tieTake run applies to the Protect that comes after them.
+func TestPageRightsLiveDuringTake(t *testing.T) {
+	a, fa, fb, _ := tieProtectApp(t)
+	uidA := a.r().cfg.Routers[0].UID
+	setFlags(t, a, "Ana", true, false)
+	c := tiePageClient(a)
+	if err := a.UserUnlockAs(c, "Ana", "1234"); err != nil {
+		t.Fatal(err)
+	}
+	arrived, open := gateConnects(fb)
+	t.Cleanup(open)
+	route := fmt.Sprintf(`[{"src":{"router":%q,"n":4},"dst":{"router":"b2b2b2b2","n":2},"levels":[1],"ties":[{"id":"t1","expect":{"router":%q,"n":3},"protect":true}]}]`, uidA, uidA)
+	a.serveTieTake(c, &inMsg{T: "tieTake", ID: 4, Routes: json.RawMessage(route)})
+	wait(t, "the connect of the last hop", arrived)
+	off := false
+	setUserRights(t, a, "Ana", func(r *config.Rights) { r.Protect = &off })
+	open()
+	var got tieTakeMsg
+	for deadline := time.After(10 * time.Second); got.T != "tieTakeResult"; {
+		select {
+		case m := <-c.send:
+			json.Unmarshal(m, &got)
+		case <-deadline:
+			t.Fatal("no tieTakeResult")
+		}
+	}
+	if got.Status != http.StatusOK {
+		t.Fatalf("%d %s", got.Status, got.Body)
+	}
+	var b tieProtectAnswer
+	if err := json.Unmarshal(got.Body, &b); err != nil {
+		t.Fatal(err)
+	}
+	if !b.OK || len(b.Protects) != 1 || b.Protects[0].OK || !strings.Contains(b.Protects[0].Error, "Protect is outside your Rights") {
+		t.Fatalf("answer %s, want the take with its Protect refused", got.Body)
+	}
+	if hs := fa.holdsOn(10); len(hs) != 0 {
+		t.Fatalf("holds %+v", hs)
+	}
+}
