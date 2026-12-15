@@ -105,12 +105,14 @@ func TestIconLibraryLimits(t *testing.T) {
 		t.Errorf("byte limit not stated: %s", rec.Body.String())
 	}
 
+	// One body for every big upload: encoding 2 MB each time is most of the time of this test.
+	big := iconUpload("Big", bigSVG(), "")
 	for i := 0; i < 32; i++ {
-		if rec := up("Big", bigSVG()); rec.Code != 201 {
+		if rec := apiSend(a, "POST", "/api/v1/icon-library", cy, big); rec.Code != 201 {
 			t.Fatalf("file %d: %d %s", i, rec.Code, rec.Body.String())
 		}
 	}
-	rec = up("Big", bigSVG())
+	rec = apiSend(a, "POST", "/api/v1/icon-library", cy, big)
 	wantErr(t, rec, 409, "conflict")
 	if !strings.Contains(rec.Body.String(), "64 MB") {
 		t.Errorf("total not stated: %s", rec.Body.String())
