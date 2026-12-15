@@ -258,7 +258,7 @@ func (a *App) cardFor(c *client, card string) (config.User, inboxCard, error) {
 		return u, inboxCard{}, err
 	}
 	a.inboxSweep()
-	k, ok := a.inbox.get(card)
+	k, ok := a.inbox.Get(card)
 	if !ok || k.To != u.ID {
 		return u, k, errors.New("no such card")
 	}

@@ -242,7 +242,7 @@ func TestReplaceImportEmptiesPanelsAndArtwork(t *testing.T) {
 	if len(res.Failed) != 0 {
 		t.Fatalf("failed: %v", res.Failed)
 	}
-	if n := len(a.panels.list()) + len(a.templates.list()) + len(a.panels.sets.sorted(nil)) + len(a.icons.list()) + len(a.artDefaults.list()); n != 0 {
+	if n := len(a.panels.list()) + len(a.templates.list()) + len(a.panels.sets.Sorted(nil)) + len(a.icons.list()) + len(a.artDefaults.list()); n != 0 {
 		t.Fatalf("%d items left after replacing with an empty file", n)
 	}
 }
@@ -322,10 +322,10 @@ func TestReplaceImportEndsRemovedUsersCards(t *testing.T) {
 	toAna := sendOne(t, a, bo, inboxReq{To: []string{"Ana"}, Presets: []cardPresetReq{{Scope: scopeMe, ID: p.ID}}})
 	file := exported(t, a, tok, exportReq{Categories: []string{catUsers}, Pick: map[string][]string{catUsers: {userID(t, a, "Ada"), userID(t, a, "Ana")}}})
 	applied(t, postApply(t, a, tok, file, replaceReq(catUsers)))
-	if got, _ := a.inbox.get(toBo.ID); got.State != cardExpired {
+	if got, _ := a.inbox.Get(toBo.ID); got.State != cardExpired {
 		t.Fatalf("card to Bo: %s", got.State)
 	}
-	if got, _ := a.inbox.get(toAna.ID); got.State != cardWaiting {
+	if got, _ := a.inbox.Get(toAna.ID); got.State != cardWaiting {
 		t.Fatalf("card to Ana: %s", got.State)
 	}
 }
@@ -339,7 +339,7 @@ func TestReplaceImportRoundTripKeepsEverything(t *testing.T) {
 	if len(res.Failed) != 0 {
 		t.Fatalf("failed: %v", res.Failed)
 	}
-	p, tp, s, i, d := len(a.panels.list()), len(a.templates.list()), len(a.panels.sets.sorted(nil)), len(a.icons.list()), len(a.artDefaults.list())
+	p, tp, s, i, d := len(a.panels.list()), len(a.templates.list()), len(a.panels.sets.Sorted(nil)), len(a.icons.list()), len(a.artDefaults.list())
 	if p+tp+s+i+d != 5 {
 		t.Fatalf("panels %d, templates %d, sets %d, icons %d, defaults %d", p, tp, s, i, d)
 	}
@@ -391,7 +391,7 @@ func TestReplaceImportKeepsTwinsOfRefusedItems(t *testing.T) {
 	if refused != 5 || waits != 2 {
 		t.Fatalf("%d refused, %d waiting: %+v", refused, waits, res.Plan.Categories)
 	}
-	p, tp, set, i, d := len(a.panels.list()), len(a.templates.list()), len(a.panels.sets.sorted(nil)), len(a.icons.list()), len(a.artDefaults.list())
+	p, tp, set, i, d := len(a.panels.list()), len(a.templates.list()), len(a.panels.sets.Sorted(nil)), len(a.icons.list()), len(a.artDefaults.list())
 	if p+tp+set+i+d != 5 {
 		t.Errorf("panels %d, templates %d, sets %d, icons %d, defaults %d", p, tp, set, i, d)
 	}

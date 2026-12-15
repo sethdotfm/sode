@@ -38,7 +38,7 @@ func TestChromeKeylessPageIsAssignedAndRuns(t *testing.T) {
 			}
 		}
 	}
-	fromPanel, _ := a.panels.get(from)
+	fromPanel, _ := a.panels.Get(from)
 	b.call("Target.createTarget", map[string]any{"url": srv.URL + "/panels/" + from + "?instance=Lobby#key=" + strings.TrimPrefix(secret, keyPrefix) + "&kiosk=1"})
 	until("the page announces itself with its key ended", func() bool {
 		rows := a.mon.keylessOf(fromPanel)

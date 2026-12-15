@@ -1,4 +1,4 @@
-package app
+package filestore
 
 import (
 	"errors"
@@ -8,21 +8,24 @@ import (
 	"sync"
 
 	"github.com/sethdotfm/sode/internal/config"
-	"gopkg.in/yaml.v3"
 )
 
-// blobDir holds named bytes as files under dir, or in memory when dir is "". Names use "/" and can nest. Ids,
-// indexes, caps and lifetimes are each store's own; this is only the bytes.
-type blobDir struct {
+// BlobDir holds named bytes as files under dir, or in memory when dir is "". Names use "/" and can nest. Ids,
+// indexes, caps and lifetimes are each store's own; this is only the bytes. Its zero value is memory only.
+type BlobDir struct {
 	dir string
 	mu  sync.Mutex // guards mem only: the inbox writes art outside its store lock
 	mem map[string][]byte
 }
 
-var errBlobName = errors.New("blob name leaves its folder")
+// ErrBlobName is the error for a name that is not local to the folder.
+var ErrBlobName = errors.New("blob name leaves its folder")
+
+// SetDir is for loading only, before the store is shared.
+func (b *BlobDir) SetDir(dir string) { b.dir = dir }
 
 // Callers check their ids already; this keeps a missed check from reaching a file outside dir.
-func (b *blobDir) path(name string) (string, bool) {
+func (b *BlobDir) path(name string) (string, bool) {
 	name = filepath.FromSlash(name)
 	if !filepath.IsLocal(name) {
 		return "", false
@@ -30,7 +33,7 @@ func (b *blobDir) path(name string) (string, bool) {
 	return filepath.Join(b.dir, name), true
 }
 
-func (b *blobDir) put(name string, data []byte) error {
+func (b *BlobDir) Put(name string, data []byte) error {
 	if b.dir == "" {
 		b.mu.Lock()
 		defer b.mu.Unlock()
@@ -42,7 +45,7 @@ func (b *blobDir) put(name string, data []byte) error {
 	}
 	p, ok := b.path(name)
 	if !ok {
-		return errBlobName
+		return ErrBlobName
 	}
 	if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
 		return err
@@ -50,7 +53,7 @@ func (b *blobDir) put(name string, data []byte) error {
 	return config.AtomicWrite(p, data)
 }
 
-func (b *blobDir) get(name string) ([]byte, bool) {
+func (b *BlobDir) Get(name string) ([]byte, bool) {
 	if b.dir == "" {
 		b.mu.Lock()
 		defer b.mu.Unlock()
@@ -66,7 +69,7 @@ func (b *blobDir) get(name string) ([]byte, bool) {
 }
 
 // A name that is not there counts as deleted.
-func (b *blobDir) del(name string) error {
+func (b *BlobDir) Del(name string) error {
 	if b.dir == "" {
 		b.mu.Lock()
 		defer b.mu.Unlock()
@@ -75,7 +78,7 @@ func (b *blobDir) del(name string) error {
 	}
 	p, ok := b.path(name)
 	if !ok {
-		return errBlobName
+		return ErrBlobName
 	}
 	if err := os.Remove(p); err != nil && !os.IsNotExist(err) {
 		return err
@@ -83,8 +86,8 @@ func (b *blobDir) del(name string) error {
 	return nil
 }
 
-// delPrefix removes the folder prefix and every name under it.
-func (b *blobDir) delPrefix(prefix string) {
+// DelPrefix removes the folder prefix and every name under it.
+func (b *BlobDir) DelPrefix(prefix string) {
 	if b.dir == "" {
 		b.mu.Lock()
 		defer b.mu.Unlock()
@@ -98,16 +101,4 @@ func (b *blobDir) delPrefix(prefix string) {
 	if p, ok := b.path(prefix); ok {
 		os.RemoveAll(p)
 	}
-}
-
-// "" is memory only and writes nothing.
-func writeYAML(path string, v any) error {
-	if path == "" {
-		return nil
-	}
-	b, err := yaml.Marshal(v)
-	if err != nil {
-		return err
-	}
-	return config.AtomicWrite(path, b)
 }

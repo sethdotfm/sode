@@ -35,7 +35,7 @@ func TestChromeIconLibraryUploadPickAndDraw(t *testing.T) {
 
 	b.eval(`document.getElementById('ed-save').click()`)
 	b.waitSaved("saved")
-	if p, _ := a.panels.get(id); p.Pages[0].Cells[0]["art"] != lib {
+	if p, _ := a.panels.Get(id); p.Pages[0].Cells[0]["art"] != lib {
 		t.Fatalf("stored art %v, want %s", p.Pages[0].Cells[0]["art"], lib)
 	}
 

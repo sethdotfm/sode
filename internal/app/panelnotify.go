@@ -77,7 +77,7 @@ func (a *App) offlineFor(user string) []offlineRow {
 		if r.Instance != "" && whole[r.Panel] == r.Instance {
 			continue
 		}
-		if p, ok := a.panels.get(r.Panel); ok && a.mayWatch(user, p) {
+		if p, ok := a.panels.Get(r.Panel); ok && a.mayWatch(user, p) {
 			r.Name = p.Name
 			rows = append(rows, r)
 		}
@@ -130,7 +130,7 @@ func (a *App) pushPanelsOfflineMu(c *client) {
 
 // monNotify tells every watcher who can still watch the panel: a notice and an updated badge.
 func (a *App) monNotify(ev monEvent) {
-	p, ok := a.panels.get(ev.panel)
+	p, ok := a.panels.Get(ev.panel)
 	if !ok {
 		a.mon.forget(ev.panel, true)
 		return
@@ -186,7 +186,7 @@ func (a *App) serveAlarm(c *client, m *inMsg) {
 	if err != nil {
 		return
 	}
-	p, ok := a.panels.get(m.Panel)
+	p, ok := a.panels.Get(m.Panel)
 	if !ok || !a.mayWatch(u.ID, p) || !a.mon.watchingInst(u.ID, p.ID, m.Instance) {
 		return
 	}

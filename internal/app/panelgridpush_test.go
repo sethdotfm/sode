@@ -130,11 +130,11 @@ func TestSetPushOfTheOtherTypeIs409AndChangesNothing(t *testing.T) {
 	rec := apiSend(a, "POST", "/api/v1/panel-sets", ana, setBody("Mixed", "me", b, g))
 	sid := apiBody(t, rec)["id"].(string)
 	// The entries name panels by id, so swap them to simulate a panel id that now holds the other type.
-	a.panels.mu.Lock()
-	set, _ := a.panels.sets.get(sid)
+	set, _ := a.panels.sets.Get(sid)
 	set.Entries[0].Panel, set.Entries[1].Panel = g, b
-	a.panels.sets.by[sid] = set
-	a.panels.mu.Unlock()
+	a.panels.sets.Lock()
+	a.panels.sets.SetLocked(sid, set)
+	a.panels.sets.Unlock()
 	wantErr(t, apiSend(a, "POST", "/api/v1/panel-sets/"+sid+"/push", ana, `{}`), 409, "conflict")
 	if cellCount(readPanel(t, a, ana, b)) != 1 || len(checkpointsOf(t, a, ana, g)) != 0 {
 		t.Error("a refused set push changed a panel")

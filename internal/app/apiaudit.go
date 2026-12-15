@@ -57,7 +57,7 @@ func (a *App) panelNames(act Actor) (panel, instance string) {
 	if act.panel == "" {
 		return "", ""
 	}
-	p, ok := a.panels.get(act.panel)
+	p, ok := a.panels.Get(act.panel)
 	if !ok {
 		p = Panel{ID: act.panel}
 	}
@@ -72,7 +72,7 @@ func (a *App) panelNote(act Actor) string {
 	if act.panel == "" {
 		return ""
 	}
-	p, ok := a.panels.get(act.panel)
+	p, ok := a.panels.Get(act.panel)
 	if !ok {
 		p = Panel{ID: act.panel}
 	}

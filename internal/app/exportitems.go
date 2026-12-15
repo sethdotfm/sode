@@ -179,7 +179,7 @@ func (a *App) exportList() (exportList, error) {
 	for _, t := range a.templates.list() {
 		item(panels, t.ID, t.Name, "template", &exportPanels{Templates: []Template{t}}).Icons = libIcons(t.Pages)
 	}
-	for _, s := range a.panels.sets.sorted(nil) {
+	for _, s := range a.panels.sets.Sorted(nil) {
 		item(panels, s.ID, s.Name, "checkpointSet", &exportPanels{CheckpointSets: []PanelSet{s}})
 	}
 

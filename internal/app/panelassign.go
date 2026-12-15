@@ -162,7 +162,7 @@ func (a *App) apiPanelAssign(w http.ResponseWriter, r *http.Request, cl *apiCtx)
 		failWith(w, err)
 		return
 	}
-	to, ok := a.panels.get(r.PathValue("id"))
+	to, ok := a.panels.Get(r.PathValue("id"))
 	if !ok || !validPanelID(to.ID) {
 		apiFail(w, http.StatusNotFound, "not_found", "no panel "+r.PathValue("id"))
 		return
@@ -181,13 +181,13 @@ func (a *App) apiPanelAssign(w http.ResponseWriter, r *http.Request, cl *apiCtx)
 			return
 		}
 		// A keyless page can be assigned to the panel it shows: that is how it gets a key.
-		if from, ok = a.panels.get(a.panelIDOf(ref)); !ok {
+		if from, ok = a.panels.Get(a.panelIDOf(ref)); !ok {
 			from = Panel{ID: ref}
 		}
 		name, addr = row.Device, row.Addr
 		send = func(b []byte) bool { return written(a.mon.sendKeyless(in.Keyless, b)) }
 	} else {
-		if from, ok = a.panels.get(in.From); !ok || !validPanelID(from.ID) {
+		if from, ok = a.panels.Get(in.From); !ok || !validPanelID(from.ID) {
 			apiFail(w, http.StatusNotFound, "not_found", "no panel "+in.From)
 			return
 		}

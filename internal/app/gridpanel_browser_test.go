@@ -276,7 +276,7 @@ func TestChromeGridPanelSharingModes(t *testing.T) {
 	}
 	b.open(srv.URL + "/panels/" + id + "?instance=Lobby#key=" + strings.TrimPrefix(secret, keyPrefix))
 	b.waitFor("the ended-key note", `document.getElementById('panels-note')?.textContent.includes("Key rotated or revoked")`)
-	p, _ := a.panels.get(id)
+	p, _ := a.panels.Get(id)
 	var kid string
 	for deadline := time.Now().Add(15 * time.Second); kid == ""; time.Sleep(50 * time.Millisecond) {
 		if rows := a.mon.keylessOf(p); len(rows) == 1 {

@@ -45,7 +45,7 @@ func TestPanelCellsStoreRouterReferencesAndFireSameRoutes(t *testing.T) {
 	}
 	// An id this list does not hold (another user's Me preset) stays, even when the name matches.
 	other := makePanel(t, a, ana, `{"name":"Other","cells":[{"kind":"preset","scope":"everyone","id":"feedfeedfeedfeed","name":"Studio A","r":1,"c":1}]}`)
-	if o, _ := a.panels.get(other); o.Pages[0].Cells[0]["id"] != "feedfeedfeedfeed" {
+	if o, _ := a.panels.Get(other); o.Pages[0].Cells[0]["id"] != "feedfeedfeedfeed" {
 		t.Fatalf("unknown id replaced: %v", o.Pages[0].Cells[0])
 	}
 	if _, has := cells[4]["router"]; has {
@@ -63,7 +63,7 @@ func TestPanelCellsStoreRouterReferencesAndFireSameRoutes(t *testing.T) {
 	if rec := apiSend(a, "PUT", "/api/v1/panels/"+id, ana, string(body)); rec.Code != 200 {
 		t.Fatalf("update: %d %s", rec.Code, rec.Body.String())
 	}
-	p, _ := a.panels.get(id)
+	p, _ := a.panels.Get(id)
 	if c := p.Pages[0].Cells[3]; c["id"] != pid || c["name"] != "Studio B" {
 		t.Fatalf("preset cell after rename %v", c)
 	}

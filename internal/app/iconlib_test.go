@@ -252,7 +252,7 @@ func TestIconLibraryDeleteAndUses(t *testing.T) {
 	if got := uses(cy, id); got["cells"] != 3.0 {
 		t.Errorf("cells still naming it %v", got)
 	}
-	if p, _ := a.panels.get(pb); p.Pages[0].Cells[0]["art"] != lib {
+	if p, _ := a.panels.Get(pb); p.Pages[0].Cells[0]["art"] != lib {
 		t.Errorf("cell art %v, want %s kept", p.Pages[0].Cells[0]["art"], lib)
 	}
 

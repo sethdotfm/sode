@@ -15,6 +15,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/filestore"
 )
 
 // Templates of the panel editor: a saved layout, optionally with settings and cell contents (Sources, Destinations).
@@ -148,24 +149,25 @@ func dropArtwork(m map[string]any, key string) {
 }
 
 type templateStore struct {
-	yamlDir[Template]
+	filestore.YAMLDir[Template]
 }
 
 // loadTemplates runs one time, from New. A file that does not parse, or whose id or folder
 // differs from what it holds, is logged and skipped.
 func loadTemplates(cfgPath string) *templateStore {
 	s := &templateStore{}
-	s.by = map[string]Template{}
-	s.prefix = "t-"
-	s.idOf = func(t *Template) *string { return &t.ID }
-	s.nameOf = func(t Template) string { return t.Name }
-	s.pathOf = func(dir string, t Template) string { return filepath.Join(dir, t.Scope, t.ID+".yaml") }
+	s.Init(filestore.Spec[Template]{
+		Prefix: "t-",
+		IDOf:   func(t *Template) *string { return &t.ID },
+		NameOf: func(t Template) string { return t.Name },
+		PathOf: func(dir string, t Template) string { return filepath.Join(dir, t.Scope, t.ID+".yaml") },
+	})
 	if cfgPath == "" {
 		return s
 	}
-	s.dir = filepath.Join(filepath.Dir(cfgPath), templatesDir)
+	s.SetDir(filepath.Join(filepath.Dir(cfgPath), templatesDir))
 	for _, scope := range []string{templateMe, templateEveryone} {
-		err := s.loadDir(filepath.Join(s.dir, scope), func(path, id string, b []byte, err error) (Template, bool) {
+		err := s.LoadDir(filepath.Join(s.Dir(), scope), func(path, id string, b []byte, err error) (Template, bool) {
 			var t Template
 			if err == nil {
 				err = yaml.Unmarshal(b, &t)
@@ -181,13 +183,13 @@ func loadTemplates(cfgPath string) *templateStore {
 			return t, true
 		})
 		if err != nil && !os.IsNotExist(err) {
-			log.Printf("templates: skipped %s: %v", s.dir, err)
+			log.Printf("templates: skipped %s: %v", s.Dir(), err)
 		}
 	}
 	return s
 }
 
-func (s *templateStore) list() []Template { return s.sorted(nil) }
+func (s *templateStore) list() []Template { return s.Sorted(nil) }
 
 // sameBucket: a name is used one time in each place it is listed, Everyone for all or Me for one owner.
 func sameBucket(a, b Template) bool {
@@ -196,29 +198,29 @@ func sameBucket(a, b Template) bool {
 
 func (s *templateStore) create(t Template) (Template, error) {
 	vet := func(t Template) error {
-		for _, o := range s.by {
+		for _, o := range s.AllLocked() {
 			if sameBucket(o, t) && strings.EqualFold(o.Name, t.Name) {
 				return errTemplateDup
 			}
 		}
 		return nil
 	}
-	return s.insert(t, templateMax, errTemplateCap, vet, func(t *Template) error { return s.writeLocked(*t) })
+	return s.Insert(t, templateMax, errTemplateCap, vet, func(t *Template) error { return s.WriteLocked(*t) })
 }
 
 func (s *templateStore) put(t Template) (Template, error) {
-	s.mu.Lock()
-	_, had := s.by[t.ID]
+	s.Lock()
+	_, had := s.GetLocked(t.ID)
 	if had {
-		defer s.mu.Unlock()
-		return t, s.putLocked(t)
+		defer s.Unlock()
+		return t, s.PutLocked(t)
 	}
-	s.mu.Unlock()
-	return s.insertAs(t, templateMax, errTemplateCap, nil, func(t *Template) error { return s.writeLocked(*t) })
+	s.Unlock()
+	return s.InsertAs(t, templateMax, errTemplateCap, nil, func(t *Template) error { return s.WriteLocked(*t) })
 }
 
 func (s *templateStore) delete(id string) (bool, error) {
-	return s.remove(id, nil)
+	return s.Remove(id, nil)
 }
 
 func init() {
@@ -265,7 +267,7 @@ func (a *App) apiTemplateList(w http.ResponseWriter, _ *http.Request, cl *apiCtx
 
 func (a *App) templateFor(w http.ResponseWriter, r *http.Request, cl *apiCtx, needEdit bool) (Template, bool) {
 	id := r.PathValue("id")
-	t, ok := a.templates.get(id)
+	t, ok := a.templates.Get(id)
 	read, edit := false, false
 	if ok && validTemplateID(id) {
 		read, edit = a.templateReach(cl, t)

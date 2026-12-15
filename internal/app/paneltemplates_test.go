@@ -164,7 +164,7 @@ func TestTemplateStoredBeforeTheSplitLoadsAsBoth(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := loadTemplates(cfg)
-	got, ok := s.get("t-0000abcd")
+	got, ok := s.Get("t-0000abcd")
 	if !ok || !got.Sources || !got.Dests || got.Contents {
 		t.Fatalf("loaded %+v ok=%v", got, ok)
 	}
@@ -264,10 +264,10 @@ func TestTemplatesSurviveRestartInFilesByScope(t *testing.T) {
 		t.Fatal(err)
 	}
 	s2 := loadTemplates(cfg)
-	if _, ok := s2.get(me.ID); !ok {
+	if _, ok := s2.Get(me.ID); !ok {
 		t.Fatal("Me template lost")
 	}
-	if g, ok := s2.get(all.ID); !ok || g.Owner != "Cy" {
+	if g, ok := s2.Get(all.ID); !ok || g.Owner != "Cy" {
 		t.Fatal("Everyone template lost")
 	}
 	if len(s2.list()) != 2 {

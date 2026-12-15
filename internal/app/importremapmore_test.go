@@ -238,7 +238,7 @@ func TestImportRemapMovesEveryReferenceKind(t *testing.T) {
 		r, _ := cellRef(tp.Pages[0].Cells[0])
 		moved("template", r)
 	}
-	for _, s := range a.panels.sets.sorted(nil) {
+	for _, s := range a.panels.sets.Sorted(nil) {
 		r, _ := cellRef(s.Entries[0].Pages[0].Cells[0])
 		moved("Checkpoint set", r)
 	}

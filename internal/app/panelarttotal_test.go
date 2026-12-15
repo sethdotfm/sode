@@ -106,12 +106,12 @@ func fakeFull(t *testing.T, a *App, id string, room int) {
 		t.Fatal("seed")
 	}
 	s := a.panels
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	p := s.by[id]
+	s.Lock()
+	defer s.Unlock()
+	p, _ := s.GetLocked(id)
 	p.Art = slices.Clone(p.Art)
 	p.Art[len(p.Art)-1].Size = panelArtTotal - room
-	s.by[id] = p
+	s.SetLocked(id, p)
 }
 
 func TestPanelArtPutAsKeepsTheTotal(t *testing.T) {
@@ -125,7 +125,7 @@ func TestPanelArtPutAsKeepsTheTotal(t *testing.T) {
 	if !a.panels.putArtAs(id, PanelArt{ID: "a-00000002", Type: "image/png", Size: 99}, []byte("1234")) {
 		t.Fatal("an image that fits was refused")
 	}
-	if p, _ := a.panels.get(id); artBytes(p) != panelArtTotal {
+	if p, _ := a.panels.Get(id); artBytes(p) != panelArtTotal {
 		t.Fatalf("total %d", artBytes(p))
 	}
 }
@@ -144,7 +144,7 @@ func TestPanelArtConcurrentCopiesKeepTheTotal(t *testing.T) {
 				t.Fatal("seed source")
 			}
 		}
-		p, _ := a.panels.get(id)
+		p, _ := a.panels.Get(id)
 		srcs = append(srcs, p)
 	}
 	var wg sync.WaitGroup
@@ -160,7 +160,7 @@ func TestPanelArtConcurrentCopiesKeepTheTotal(t *testing.T) {
 	}
 	close(start)
 	wg.Wait()
-	p, _ := a.panels.get(dst)
+	p, _ := a.panels.Get(dst)
 	if artBytes(p) > panelArtTotal {
 		t.Fatalf("total passes %d by %d", panelArtTotal, artBytes(p)-panelArtTotal)
 	}

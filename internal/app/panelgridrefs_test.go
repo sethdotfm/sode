@@ -41,7 +41,7 @@ func TestGridPanelEdgesStoreRouterReferencesAndFireSameRoutes(t *testing.T) {
 		t.Errorf("destinations after resave\n%s\nwant\n%s", got, wantDst)
 	}
 
-	raw, err := os.ReadFile(filepath.Join(a.panels.dir, id+".yaml"))
+	raw, err := os.ReadFile(filepath.Join(a.panels.Dir(), id+".yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +58,7 @@ func TestGridPanelEdgesStoreRouterReferencesAndFireSameRoutes(t *testing.T) {
 	}
 
 	f.seed(2, 3, 0)
-	stored, _ := a.panels.get(id)
+	stored, _ := a.panels.Get(id)
 	route, _ := json.Marshal(map[string]any{"routes": []any{map[string]any{"src": 1, "dst": stored.Destinations.Members.List[1].N, "levels": []int{1}}}})
 	rec := apiPost(a, "/api/v1/takes", bot, string(route), nil)
 	r0 := apiBody(t, rec)["results"].([]any)[0].(map[string]any)
@@ -90,7 +90,7 @@ func TestGridCheckpointsAndSetsStoreRouterReferences(t *testing.T) {
 	ana := userKey(t, a, "Ana")
 	from := makePanel(t, a, ana, `{"name":"From","type":"grid","destinations":{"members":[{"n":2}]}}`)
 	to := makePanel(t, a, ana, `{"name":"To","type":"grid"}`)
-	p, _ := a.panels.get(to)
+	p, _ := a.panels.Get(to)
 	p.Sources = &GridEdge{Members: GridMembers{List: []config.Ref{{N: 1}}}, Items: []GridItem{{N: 1, Pinned: true}}}
 	if _, err := a.panels.replace(p); err != nil {
 		t.Fatal(err)
@@ -106,14 +106,14 @@ func TestGridCheckpointsAndSetsStoreRouterReferences(t *testing.T) {
 	if rec.Code != 201 {
 		t.Fatalf("set: %d %s", rec.Code, rec.Body.String())
 	}
-	set, _ := a.panels.sets.get(apiBody(t, rec)["id"].(string))
+	set, _ := a.panels.sets.Get(apiBody(t, rec)["id"].(string))
 	want("set member", set.Entries[0].Sources.Members.List[0], 1, "CAM 1")
 	want("set item", set.Entries[0].Sources.Items[0].ref(), 1, "CAM 1")
 
 	if rec := apiSend(a, "POST", "/api/v1/panels/"+from+"/push", ana, `{"targets":["`+to+`"]}`); rec.Code != 200 {
 		t.Fatalf("push: %d %s", rec.Code, rec.Body.String())
 	}
-	got, _ := a.panels.get(to)
+	got, _ := a.panels.Get(to)
 	want("pushed", got.Destinations.Members.List[0], 2, "MON 2")
 	cps, _ := a.panels.checkpoints(to)
 	if len(cps) != 1 {

@@ -53,7 +53,7 @@ func TestFixedDestsSaveAndRead(t *testing.T) {
 		t.Fatalf("fixed destinations %s", got)
 	}
 	again := loadPanels(a.cfgPath)
-	if p, _ := again.get(id); fmt.Sprint(fixedNs(p.Settings["fixedDests"])) != "[12 0 40]" {
+	if p, _ := again.Get(id); fmt.Sprint(fixedNs(p.Settings["fixedDests"])) != "[12 0 40]" {
 		t.Fatalf("after reload %v", p.Settings)
 	}
 
@@ -74,7 +74,7 @@ func TestFixedDestsOldPanelFileLoadsUnchanged(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := loadPanels(filepath.Join(dir, "config.yaml"))
-	p, ok := s.get("p-0000abcd")
+	p, ok := s.Get("p-0000abcd")
 	if !ok || len(s.problems()) != 0 {
 		t.Fatalf("not loaded: ok=%v problems %v", ok, s.problems())
 	}

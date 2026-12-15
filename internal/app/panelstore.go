@@ -16,6 +16,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/filestore"
 )
 
 // Panels: one YAML file per panel in panels/ beside the config (memory only with no config
@@ -269,7 +270,7 @@ func (s *panelStore) slugTakenLocked(slug, id string) bool {
 	if slug == "" {
 		return false
 	}
-	for _, q := range s.by {
+	for _, q := range s.AllLocked() {
 		if q.Slug == slug && q.ID != id {
 			return true
 		}
@@ -278,10 +279,10 @@ func (s *panelStore) slugTakenLocked(slug, id string) bool {
 }
 
 func (s *panelStore) bySlug(slug string) (Panel, bool) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	s.Lock()
+	defer s.Unlock()
 	if slug != "" {
-		for _, q := range s.by {
+		for _, q := range s.AllLocked() {
 			if q.Slug == slug {
 				return q, true
 			}
@@ -291,10 +292,11 @@ func (s *panelStore) bySlug(slug string) (Panel, bool) {
 }
 
 // panelStore: Panel values held here are never mutated in place; every change stores a new
-// one, so a copy returned by get stays valid. Never call with App.mu held: changes write files.
+// one, so a copy returned by Get stays valid. Never call with App.mu held: changes write files under
+// the lock of filestore.YAMLDir.
 type panelStore struct {
-	yamlDir[Panel]
-	art   blobDir // "<id>.art/<artID>" under the panels folder
+	filestore.YAMLDir[Panel]
+	art   filestore.BlobDir // "<id>.art/<artID>" under the panels folder
 	probs []string
 	// skipped holds ids of panel files on disk that failed to load; dirFailed is set when the
 	// folder itself could not be read. Startup keeps their clients (dropOrphanPanelClients).
@@ -308,18 +310,19 @@ type panelStore struct {
 // whose id differs from its name, is logged, kept in problems and skipped.
 func loadPanels(cfgPath string) *panelStore {
 	s := &panelStore{skipped: map[string]bool{}, sets: loadPanelSets(cfgPath)}
-	s.by = map[string]Panel{}
-	s.prefix = "p-"
-	s.idOf = func(p *Panel) *string { return &p.ID }
-	s.nameOf = func(p Panel) string { return p.Name }
-	s.pathOf = func(dir string, p Panel) string { return filepath.Join(dir, p.ID+".yaml") }
+	s.Init(filestore.Spec[Panel]{
+		Prefix: "p-",
+		IDOf:   func(p *Panel) *string { return &p.ID },
+		NameOf: func(p Panel) string { return p.Name },
+		PathOf: func(dir string, p Panel) string { return filepath.Join(dir, p.ID+".yaml") },
+	})
 	if cfgPath == "" {
 		return s
 	}
-	s.dir = filepath.Join(filepath.Dir(cfgPath), panelsDir)
-	s.art.dir = s.dir
+	s.SetDir(filepath.Join(filepath.Dir(cfgPath), panelsDir))
+	s.art.SetDir(s.Dir())
 	slugSeen := map[string]bool{}
-	err := s.loadDir(s.dir, func(path, id string, b []byte, err error) (Panel, bool) {
+	err := s.LoadDir(s.Dir(), func(path, id string, b []byte, err error) (Panel, bool) {
 		var p Panel
 		if err != nil {
 			s.skip(id, "%s: %v", path, err)
@@ -365,7 +368,7 @@ func loadPanels(cfgPath string) *panelStore {
 	})
 	if err != nil && !os.IsNotExist(err) {
 		s.dirFailed = true
-		s.problem("%s: %v; every panel's API client was kept", s.dir, err)
+		s.problem("%s: %v; every panel's API client was kept", s.Dir(), err)
 	}
 	return s
 }
@@ -381,19 +384,19 @@ func (s *panelStore) problem(format string, args ...any) {
 	s.probs = append(s.probs, msg)
 }
 
-func (s *panelStore) list() []Panel { return s.sorted(nil) }
+func (s *panelStore) list() []Panel { return s.Sorted(nil) }
 
 // writeLocked saves p before the map changes, so a failed write leaves memory as the file is.
 // Every stored change moves Rev, which open panels poll to know they are out of date.
 func (s *panelStore) writeLocked(p *Panel) error {
 	p.Extra = extraOwnFields(p.Extra)
 	p.Rev++
-	return s.yamlDir.writeLocked(*p)
+	return s.YAMLDir.WriteLocked(*p)
 }
 
 // Callers validate first.
 func (s *panelStore) create(p Panel) (Panel, error) {
-	return s.insert(p, panelMax, errPanelCap, s.vetNewLocked, s.writeNewLocked)
+	return s.Insert(p, panelMax, errPanelCap, s.vetNewLocked, s.writeNewLocked)
 }
 
 func (s *panelStore) vetNewLocked(p Panel) error {
@@ -413,21 +416,21 @@ func (s *panelStore) createAs(p Panel) (Panel, error) {
 	if !panelIDRe.MatchString(p.ID) {
 		p.ID = ""
 	}
-	return s.insertAs(p, panelMax, errPanelCap, s.vetNewLocked, s.writeNewLocked)
+	return s.InsertAs(p, panelMax, errPanelCap, s.vetNewLocked, s.writeNewLocked)
 }
 
 func (s *panelStore) replace(p Panel) (bool, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	s.Lock()
+	defer s.Unlock()
 	return s.replaceLocked(p)
 }
 
 // replaceBody stores an editor's save. Artwork, owner and Rev come from the stored copy under the lock.
 // So an upload, a Push or a Users rename that landed after the caller read the panel is kept.
 func (s *panelStore) replaceBody(p Panel) (bool, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if cur, ok := s.by[p.ID]; ok {
+	s.Lock()
+	defer s.Unlock()
+	if cur, ok := s.GetLocked(p.ID); ok {
 		p.Art, p.Owner, p.Rev = cur.Art, cur.Owner, cur.Rev
 		// An editor sends no marks; the Broken check keeps them.
 		if p.Broken == nil {
@@ -441,7 +444,7 @@ func (s *panelStore) replaceBody(p Panel) (bool, error) {
 }
 
 func (s *panelStore) replaceLocked(p Panel) (bool, error) {
-	if _, ok := s.by[p.ID]; !ok {
+	if _, ok := s.GetLocked(p.ID); !ok {
 		return false, nil
 	}
 	if s.slugTakenLocked(p.Slug, p.ID) {
@@ -453,18 +456,18 @@ func (s *panelStore) replaceLocked(p Panel) (bool, error) {
 	if err := s.writeLocked(&p); err != nil {
 		return true, err
 	}
-	s.by[p.ID] = p
+	s.SetLocked(p.ID, p)
 	return true, nil
 }
 
 // renames and removed use lowercased names. Owner is an id, so a Users save does not touch it (moveOwners moves a
 // removed owner's panels).
 func (s *panelStore) followUsers(renames map[string]string, removed map[string]bool) (int, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	s.Lock()
+	defer s.Unlock()
 	n := 0
 	var first error
-	for id, p := range s.by {
+	for id, p := range s.AllLocked() {
 		q := p
 		changed := false
 		if len(p.Share.Users) > 0 {
@@ -489,17 +492,17 @@ func (s *panelStore) followUsers(renames map[string]string, removed map[string]b
 			first = cmp.Or(first, err)
 			continue
 		}
-		s.by[id] = q
+		s.SetLocked(id, q)
 		n++
 	}
 	return n, first
 }
 
 func (s *panelStore) ownedBy(user string) int {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	s.Lock()
+	defer s.Unlock()
 	n := 0
-	for _, p := range s.by {
+	for _, p := range s.AllLocked() {
 		if user != "" && p.Owner == user {
 			n++
 		}
@@ -512,11 +515,11 @@ func (s *panelStore) moveOwners(to map[string]string) (int, error) {
 	if len(to) == 0 {
 		return 0, nil
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	s.Lock()
+	defer s.Unlock()
 	n := 0
 	var first error
-	for id, p := range s.by {
+	for id, p := range s.AllLocked() {
 		nw, ok := to[p.Owner]
 		if !ok {
 			continue
@@ -527,26 +530,26 @@ func (s *panelStore) moveOwners(to map[string]string) (int, error) {
 			first = cmp.Or(first, err)
 			continue
 		}
-		s.by[id] = q
+		s.SetLocked(id, q)
 		n++
 	}
 	return n, first
 }
 
 func (s *panelStore) delete(id string) (bool, error) {
-	return s.remove(id, func(Panel) {
+	return s.Remove(id, func(Panel) {
 		if panelIDRe.MatchString(id) { // as dropCheckpoints
-			s.art.delPrefix(id + ".art")
+			s.art.DelPrefix(id + ".art")
 		}
 		s.dropCheckpoints(id)
 	})
 }
 
 func (s *panelStore) rewrite(fn func(*Panel) bool) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	s.Lock()
+	defer s.Unlock()
 	var first error
-	for id, p := range s.by {
+	for id, p := range s.AllLocked() {
 		if !fn(&p) {
 			continue
 		}
@@ -554,7 +557,7 @@ func (s *panelStore) rewrite(fn func(*Panel) bool) error {
 			first = cmp.Or(first, err)
 			continue
 		}
-		s.by[id] = p
+		s.SetLocked(id, p)
 	}
 	return first
 }

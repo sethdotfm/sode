@@ -39,7 +39,7 @@ func TestSessionKeyActsAsTheSignedInUser(t *testing.T) {
 	c, next := signedIn(t, a, "10.0.0.1", "1234")
 	key := sessionKeyOf(t, a, c, next)
 	id := makePanel(t, a, key, `{"name":"Mine"}`)
-	p, _ := a.panels.get(id)
+	p, _ := a.panels.Get(id)
 	if p.Owner != idOf(a, "Ana") {
 		t.Fatalf("owner %q", p.Owner)
 	}
@@ -82,7 +82,7 @@ func TestSessionKeySaveAfterSignOutIsRefused(t *testing.T) {
 	c, next := signedIn(t, a, "10.0.0.1", "1234")
 	key := sessionKeyOf(t, a, c, next)
 	id := makePanel(t, a, key, `{"name":"Mine"}`)
-	was, _ := a.panels.get(id)
+	was, _ := a.panels.Get(id)
 	a.SignOut(c)
 	if got := apiSend(a, "PUT", "/api/v1/panels/"+id, key, `{"name":"Guest edit"}`).Code; got != 401 {
 		t.Fatalf("save after sign out: %d", got)
@@ -90,7 +90,7 @@ func TestSessionKeySaveAfterSignOutIsRefused(t *testing.T) {
 	if got := apiSend(a, "POST", "/api/v1/panels/"+id+"/copy", key, `{}`).Code; got != 401 {
 		t.Fatalf("copy after sign out: %d", got)
 	}
-	if now, _ := a.panels.get(id); now.Name != was.Name || now.Rev != was.Rev {
+	if now, _ := a.panels.Get(id); now.Name != was.Name || now.Rev != was.Rev {
 		t.Fatalf("panel changed: %q rev %d, was %q rev %d", now.Name, now.Rev, was.Name, was.Rev)
 	}
 	// The connection is a Guest now, so it gets no key to try again with.
@@ -145,8 +145,8 @@ func TestSessionKeysStayWithTheirOwnUser(t *testing.T) {
 	ka, kb := sessionKeyOf(t, a, ca, na), sessionKeyOf(t, a, cb, nb)
 	ida := makePanel(t, a, ka, `{"name":"A"}`)
 	idb := makePanel(t, a, kb, `{"name":"B"}`)
-	pa, _ := a.panels.get(ida)
-	pb, _ := a.panels.get(idb)
+	pa, _ := a.panels.Get(ida)
+	pb, _ := a.panels.Get(idb)
 	if pa.Owner != idOf(a, "Ana") || pb.Owner != idOf(a, "Bo") {
 		t.Fatalf("owners %q %q", pa.Owner, pb.Owner)
 	}

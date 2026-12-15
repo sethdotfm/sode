@@ -29,12 +29,12 @@ func TestPanelRevMovesOnEveryStoredChange(t *testing.T) {
 	if second != first+1 {
 		t.Fatalf("a save moves rev by one and ignores the body's rev: %v then %v", first, second)
 	}
-	if p, _ := a.panels.get(id); p.Extra["rev"] != nil {
+	if p, _ := a.panels.Get(id); p.Extra["rev"] != nil {
 		t.Fatalf("rev must not land in Extra: %v", p.Extra)
 	}
 
 	// Any store replace moves it, so a Push can use the same path as a save.
-	p, _ := a.panels.get(id)
+	p, _ := a.panels.Get(id)
 	if _, err := a.panels.replace(p); err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +57,7 @@ func TestPanelRevSurvivesReload(t *testing.T) {
 	if err != nil || !strings.Contains(string(raw), "rev: 2") {
 		t.Fatalf("file: %v %s", err, raw)
 	}
-	if got, ok := loadPanels(a.cfgPath).get(id); !ok || got.Rev != 2 {
+	if got, ok := loadPanels(a.cfgPath).Get(id); !ok || got.Rev != 2 {
 		t.Fatalf("reload %+v", got)
 	}
 }

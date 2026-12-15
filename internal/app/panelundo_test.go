@@ -136,7 +136,7 @@ func TestPanelUndoNeedsTheTakeScope(t *testing.T) {
 	if rec := apiPost(a, "/api/v1/takes", secret, `{"routes":[{"src":2,"dst":2,"levels":[1]}]}`, nil); rec.Code != 200 {
 		t.Fatalf("take: %d %s", rec.Code, rec.Body.String())
 	}
-	p, _ := a.panels.get(id)
+	p, _ := a.panels.Get(id)
 	lifeCommit(t, a, func(c *config.Config) {
 		for i := range c.APIClients {
 			if c.APIClients[i].Name == p.Client {
@@ -163,7 +163,7 @@ func TestPanelUndoOutsideRights(t *testing.T) {
 	if rec := apiPost(a, "/api/v1/takes", secret, `{"routes":[{"src":2,"dst":2,"levels":[1]}]}`, nil); rec.Code != 200 {
 		t.Fatalf("take: %d %s", rec.Code, rec.Body.String())
 	}
-	p, _ := a.panels.get(id)
+	p, _ := a.panels.Get(id)
 	lifeCommit(t, a, func(c *config.Config) {
 		for i := range c.APIClients {
 			if c.APIClients[i].Name == p.Client {

@@ -224,7 +224,7 @@ func TestBrokenPanelCellsAndQuietFixedDests(t *testing.T) {
 	srcs, dsts := with(checkSrcs, 2, ""), with(checkDsts, 1, "MON B")
 	readNames(a, srcs, dsts)
 	readNames(a, srcs, dsts)
-	got, _ := a.panels.get(p.ID)
+	got, _ := a.panels.Get(p.ID)
 	if len(got.Broken) != 1 || got.Broken[0].Ref.N != 2 || got.Broken[0].Kind != config.MissingSource {
 		t.Fatalf("panel broken = %+v", got.Broken)
 	}

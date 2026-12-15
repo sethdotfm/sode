@@ -85,7 +85,7 @@ func (a *App) apiPanelSetup(w http.ResponseWriter, r *http.Request, _ *apiCtx) {
 	}
 	body, _ := io.ReadAll(http.MaxBytesReader(w, r.Body, 1024))
 	json.Unmarshal(body, &req)
-	p, ok := a.panels.get(a.panelIDOf(r.PathValue("id")))
+	p, ok := a.panels.Get(a.panelIDOf(r.PathValue("id")))
 	c, has := clientOfPanel(rt.cfg, p)
 	owner := keyOwner{Kind: actorClient, Name: c.Name}
 	if !ok || !has || !actsHasClient(p.Acts) || !a.keys.hasSetup(owner, req.Setup, now) {

@@ -14,6 +14,7 @@ import (
 	"sync"
 	"unicode/utf8"
 
+	"github.com/sethdotfm/sode/internal/filestore"
 	"gopkg.in/yaml.v3"
 )
 
@@ -60,7 +61,7 @@ type iconLib struct {
 	scanMu sync.Mutex // one rescan at a time, so two never add the same file
 	path   string     // "" = memory only
 	data   iconLibData
-	files  blobDir // named by fileName
+	files  filestore.BlobDir // named by fileName
 }
 
 func loadIconLib(cfgPath string) *iconLib {
@@ -69,7 +70,7 @@ func loadIconLib(cfgPath string) *iconLib {
 		return s
 	}
 	s.path = filepath.Join(filepath.Dir(cfgPath), iconLibFile)
-	s.files.dir = s.dir()
+	s.files.SetDir(s.dir())
 	b, err := os.ReadFile(s.path)
 	if err != nil {
 		if !os.IsNotExist(err) {
@@ -181,7 +182,7 @@ func (s *iconLib) putLocked(ic LibIcon, data []byte) (LibIcon, error) {
 	} else {
 		next.Icons = append(others, ic)
 	}
-	if err := s.files.put(ic.fileName(), data); err != nil {
+	if err := s.files.Put(ic.fileName(), data); err != nil {
 		return LibIcon{}, err
 	}
 	// The index goes first: it must never name a file that is gone.
@@ -191,12 +192,12 @@ func (s *iconLib) putLocked(ic LibIcon, data []byte) (LibIcon, error) {
 	}
 	if err := s.saveLocked(next); err != nil {
 		if oldFile != ic.fileName() {
-			s.files.del(ic.fileName())
+			s.files.Del(ic.fileName())
 		}
 		return LibIcon{}, err
 	}
 	if oldFile != "" && oldFile != ic.fileName() {
-		s.files.del(oldFile)
+		s.files.Del(oldFile)
 	}
 	return ic, nil
 }
@@ -247,7 +248,7 @@ func (s *iconLib) remove(id string) (LibIcon, bool, error) {
 	if err := s.saveLocked(next); err != nil {
 		return LibIcon{}, true, err
 	}
-	if err := s.files.del(ic.fileName()); err != nil {
+	if err := s.files.Del(ic.fileName()); err != nil {
 		log.Printf("icon library: %v", err) // the index no longer names it, so it is only a stray file
 	}
 	return ic, true, nil
@@ -261,6 +262,6 @@ func (s *iconLib) file(id string) ([]byte, LibIcon, bool) {
 		return nil, LibIcon{}, false
 	}
 	ic := s.data.Icons[i]
-	b, ok := s.files.get(ic.fileName())
+	b, ok := s.files.Get(ic.fileName())
 	return b, ic, ok
 }
