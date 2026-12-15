@@ -97,7 +97,7 @@ func TestRemoveRouterInSettings(t *testing.T) {
 	onB := config.Ref{Router: uid, N: 4, Name: "B CAM"}
 	onA := config.Ref{Router: first, N: 1, Name: "CAM 2"}
 	a.cfgMu.Lock()
-	err := a.applyConfig(func(c *config.Config) error {
+	err := a.commit(func(c *config.Config) error {
 		c.Presets = []config.Preset{
 			{ID: "p1", Name: "Stage", Items: []config.PresetItem{{Src: onB, Dsts: []config.Ref{onB}}}},
 			{ID: "p2", Name: "Home", Items: []config.PresetItem{{Src: onA, Dsts: []config.Ref{onA}}}},
@@ -108,7 +108,7 @@ func TestRemoveRouterInSettings(t *testing.T) {
 		c.Users[i].Rights = config.Rights{Sources: &[]config.Ref{onA, onB}, Levels: config.RouterLevels{first: {1}, uid: {2}}}
 		c.Users[i].Profile.Presets = []config.Preset{{ID: "p3", Name: "Mine", Items: []config.PresetItem{{Src: onA, Dsts: []config.Ref{onA}}, {Src: onB, Dsts: []config.Ref{onB}}}}}
 		return nil
-	})
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)

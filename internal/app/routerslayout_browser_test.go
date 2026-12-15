@@ -112,10 +112,10 @@ func TestChromeSettingsRoutersLayout(t *testing.T) {
 
 	// B1-18: the remove note of a router with a tie line.
 	a.cfgMu.Lock()
-	err := a.applyConfig(func(c *config.Config) error {
+	err := a.commit(func(c *config.Config) error {
 		c.TieLines = []config.TieLine{{ID: "t1", Name: "TIE AC 1", From: config.Ref{Router: u[0], N: 60}, To: config.Ref{Router: u[2], N: 10}}}
 		return nil
-	})
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)

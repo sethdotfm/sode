@@ -76,7 +76,7 @@ func TestAPIPresetTieConfirm(t *testing.T) {
 func TestPresetDeletedTieLineIsBroken(t *testing.T) {
 	a, _, _, key := presetTieApp(t)
 	a.cfgMu.Lock()
-	err := a.commit(func(c *config.Config) error { c.TieLines = nil; return nil }, nil)
+	err := a.commit(func(c *config.Config) error { c.TieLines = nil; return nil }, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)

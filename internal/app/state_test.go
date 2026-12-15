@@ -56,11 +56,8 @@ func noZeroFields(t *testing.T, v any) {
 
 func TestRouterChangeClearsRouterState(t *testing.T) {
 	a := newTestApp(t)
-	cfg := a.r().cfg
 	cl := &client{ip: "10.0.0.9", send: make(chan []byte, 16)}
-	if err := a.SaveSettings(cl, cfg); err != nil {
-		t.Fatal(err)
-	}
+	mustSave(t, a, cl, map[string]any{"brandText": "Studio X"})
 	if err := a.SaveFilterSets(cl, []config.FilterSet{{Name: "mine", Src: "CAM"}}); err != nil {
 		t.Fatal(err)
 	}

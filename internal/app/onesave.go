@@ -118,8 +118,7 @@ func fieldVersions(cfg config.Config) map[string]string {
 	return out
 }
 
-// setField decodes over the current value, as the config message does: an object merges
-// key by key, a list replaces.
+// setField decodes over the current value: an object merges key by key, a list replaces.
 func setField(cfg *config.Config, key string, v json.RawMessage, x *saveCtx) error {
 	f, ok := lookupField(key)
 	if !ok {
@@ -291,14 +290,14 @@ func (a *App) saveSettingsFields(c *client, edits map[string]fieldEdit, ap *conf
 		return res, nil, nil
 	}
 	stops := a.interruptions(live, plan.next())
-	err = a.applyConfig(func(cur *config.Config) error {
+	err = a.commit(func(cur *config.Config) error {
 		for _, key := range removesLast(keep) {
 			if err := setField(cur, key, edits[key].Value, x); err != nil {
 				return err
 			}
 		}
 		return nil
-	})
+	}, commitOpts{})
 	now := a.r().cfg
 	for _, key := range keep {
 		if err != nil {

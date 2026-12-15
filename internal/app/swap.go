@@ -425,14 +425,14 @@ func (a *App) swapMine(c *client, req swapReq) (int, error) {
 	pick := pickOf(req.Items)
 	n := 0
 	count := func(swapItem) { n++ }
-	err = a.applyConfig(func(cur *config.Config) error {
+	err = a.commit(func(cur *config.Config) error {
 		n = 0
 		sw.config(cur, mine, pick, count)
 		if n == 0 {
 			return errNoCheckChange
 		}
 		return nil
-	})
+	}, commitOpts{})
 	if err != nil && !errors.Is(err, errNoCheckChange) {
 		return 0, err
 	}

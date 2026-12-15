@@ -158,7 +158,7 @@ func TestChromeRedoOfRemovedRouter(t *testing.T) {
 	routerTallyHas(t, a, ana, uids[1], 3, simSrc)
 	redo := `[...document.querySelectorAll('.sode__hist-row button')].filter((x) => x.textContent.trim() === 'Redo' && !x.classList.contains('sode__placeholder')).length`
 	b.waitFor("the row of router B offers Redo", redo+` === 1`)
-	if err := a.applyConfig(func(c *config.Config) error { c.Routers = c.Routers[:1]; return nil }); err != nil {
+	if err := a.commit(func(c *config.Config) error { c.Routers = c.Routers[:1]; return nil }, commitOpts{}); err != nil {
 		t.Fatal(err)
 	}
 	b.waitFor("the row stays, with no Redo", `document.querySelectorAll('.sode__hist-row').length === 1 && `+redo+` === 0`)

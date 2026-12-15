@@ -295,14 +295,14 @@ func (a *App) AcceptCard(c *client, card string, req importReq) (*importPlan, ma
 	}
 	if p.plan.writes(catPresets) || p.plan.writes(catFilterSets) {
 		next := *p.profile(&p.next)
-		err := a.applyConfig(func(cur *config.Config) error {
+		err := a.commit(func(cur *config.Config) error {
 			i := slices.IndexFunc(cur.Users, func(x config.User) bool { return x.ID == u.ID })
 			if i < 0 {
 				return errNoSuchUser
 			}
 			cur.Users[i].Profile.Presets, cur.Users[i].Profile.FilterSets = next.Presets, next.FilterSets
 			return nil
-		})
+		}, commitOpts{})
 		if err != nil {
 			return &p.plan, nil, k, err
 		}

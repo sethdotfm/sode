@@ -180,7 +180,7 @@ func (a *App) serveImportApply(w http.ResponseWriter, r *http.Request) {
 func (a *App) writeImport(p *importPlanner, act Actor, mode string, live config.Config, more func(*config.Config)) (importResult, error) {
 	if len(p.written) > 0 || more != nil {
 		fields := configFieldsByYAML()
-		err := a.applyConfig(func(cur *config.Config) error {
+		err := a.commit(func(cur *config.Config) error {
 			for _, k := range p.written {
 				if k == "router" { // every router
 					cur.Routers = slices.Clone(p.next.Routers)
@@ -192,7 +192,7 @@ func (a *App) writeImport(p *importPlanner, act Actor, mode string, live config.
 				more(cur)
 			}
 			return nil
-		})
+		}, commitOpts{})
 		if err != nil {
 			return importResult{}, err
 		}

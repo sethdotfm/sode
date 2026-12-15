@@ -29,16 +29,12 @@ func TestTrustedSavesWithoutPin(t *testing.T) {
 	if err := a.UserUnlock(c, "1234"); err != nil {
 		t.Fatal(err)
 	}
-	cfg := a.r().cfg
-	cfg.BrandText = "Studio B"
-	for _, m := range []inMsg{{T: "config"}, {T: "filterSets"}, {T: "presets"}} {
+	for _, m := range []inMsg{{T: "filterSets"}, {T: "presets"}} {
 		if err := admitMsg(a, c, m); err != nil {
 			t.Fatalf("%s refused a trusted user: %v", m.T, err)
 		}
 	}
-	if err := a.SaveSettings(c, cfg); err != nil {
-		t.Fatalf("settings save: %v", err)
-	}
+	mustSave(t, a, c, map[string]any{"brandText": "Studio B"})
 	if err := a.SaveFilterSets(c, []config.FilterSet{{Name: "X", Sode: true, Ext: true}}); err != nil {
 		t.Fatalf("filter sets: %v", err)
 	}
@@ -81,7 +77,7 @@ func TestTrustedStillNeedsPinFor(t *testing.T) {
 func TestUntrustedAndLockedNeedPin(t *testing.T) {
 	a := userApp(t, true)
 	c := &client{ip: "10.0.0.1"}
-	for _, m := range []inMsg{{T: "config"}, {T: "filterSets"}, {T: "presets"}} {
+	for _, m := range []inMsg{{T: "filterSets"}, {T: "presets"}} {
 		if err := admitMsg(a, c, m); !errors.Is(err, errPageLocked) {
 			t.Errorf("%s: locked connection admitted: %v", m.T, err)
 		}
@@ -89,10 +85,13 @@ func TestUntrustedAndLockedNeedPin(t *testing.T) {
 	if err := a.UserUnlock(c, "1234"); err != nil { // Ana, not trusted
 		t.Fatal(err)
 	}
-	for _, m := range []inMsg{{T: "config"}, {T: "filterSets"}, {T: "presets"}} {
+	for _, m := range []inMsg{{T: "filterSets"}, {T: "presets"}} {
 		if err := admitMsg(a, c, m); !isRoleErr(err) {
 			t.Errorf("%s: untrusted user admitted: %v", m.T, err)
 		}
+	}
+	if r := mustRefuse(t, a, c, map[string]any{"brandText": "Studio B"}); r.Reason != reasonApproval {
+		t.Errorf("untrusted settings save: %+v", r)
 	}
 	if err := a.SaveFilterSets(c, nil); !isRoleErr(err) {
 		t.Errorf("untrusted SaveFilterSets: %v", err)
@@ -107,14 +106,11 @@ func TestUntrustedAndLockedNeedPin(t *testing.T) {
 	}
 	setFlags(t, a, "Ana", true, false)
 	a.cfgMu.Lock()
-	_, nr, _ := a.update(func(cfg *config.Config) error {
+	a.commit(func(cfg *config.Config) error {
 		cfg.Users[0].Pin = mkUser(t, "", "4321").Pin
 		return nil
-	})
+	}, commitOpts{})
 	a.cfgMu.Unlock()
-	a.mu.Lock()
-	a.rt.Store(nr)
-	a.mu.Unlock()
 	if err := admitMsg(a, c, inMsg{T: "presets"}); !errors.Is(err, errPageLocked) {
 		t.Errorf("after the user's PIN changed: %v", err)
 	}
@@ -203,14 +199,11 @@ func TestSessionTokenDies(t *testing.T) {
 	for name, kill := range map[string]func(*testing.T, *App){
 		"PIN changed": func(t *testing.T, a *App) {
 			a.cfgMu.Lock()
-			_, nr, _ := a.update(func(cfg *config.Config) error {
+			a.commit(func(cfg *config.Config) error {
 				cfg.Users[0].Pin = mkUser(t, "", "4321").Pin
 				return nil
-			})
+			}, commitOpts{})
 			a.cfgMu.Unlock()
-			a.mu.Lock()
-			a.rt.Store(nr)
-			a.mu.Unlock()
 		},
 		"user removed": func(t *testing.T, a *App) {
 			admin := &client{ip: "10.0.0.9"}

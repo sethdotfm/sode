@@ -191,7 +191,7 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 
 	// One level on every router: no Levels box, Tab skips it, f in keyboard mode does nothing, and a take is level 1.
 	setLevels := func(n int, def string) {
-		if err := a.applyConfig(func(c *config.Config) error { c.Routers[0].Levels, c.Routers[0].DefaultLevels = n, def; return nil }); err != nil {
+		if err := a.commit(func(c *config.Config) error { c.Routers[0].Levels, c.Routers[0].DefaultLevels = n, def; return nil }, commitOpts{}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -257,12 +257,12 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 	lined("one router, Last showing")
 
 	// A second router shows the router button under the Source and Destination boxes.
-	if err := a.applyConfig(func(c *config.Config) error {
+	if err := a.commit(func(c *config.Config) error {
 		rc := c.DefaultRouter()
 		rc.UID, rc.Prefix, rc.Title, rc.Address = "", "B", "Router B", simB
 		c.Routers = append(c.Routers, rc)
 		return nil
-	}); err != nil {
+	}, commitOpts{}); err != nil {
 		t.Fatal(err)
 	}
 	b.waitFor("the router buttons show", `!document.getElementById('dst-router').hidden && !!document.getElementById('dst-router').offsetParent`)

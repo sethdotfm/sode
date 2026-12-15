@@ -66,22 +66,21 @@ func TestOneSaveTrustedSavesBrandingNotLevelColors(t *testing.T) {
 	}
 }
 
-func TestConfigMessageKeepsSectionRoles(t *testing.T) {
+// The old config message is not a message type any more: a Trusted user who sends it changes nothing.
+func TestConfigMessageSavesNothing(t *testing.T) {
 	a := userApp(t, false)
 	setFlags(t, a, "Ana", true, false)
-	ana := &client{ip: "10.0.0.1"}
-	if err := a.UserUnlock(ana, "1234"); err != nil {
-		t.Fatal(err)
+	p := dialPeer(t, a)
+	p.signIn("Ana", "1234")
+	before := a.r().cfg.BrandText
+	retired := "config"
+	p.send(map[string]any{"t": retired, retired: map[string]any{"brandText": "Studio B"}})
+	// The read loop handles messages in order, so this answer comes after the config message.
+	if r := p.ask("presets", 2, map[string]any{"presets": []any{}}); r["ok"] != true {
+		t.Fatalf("presets: %v", r)
 	}
-	cfg := a.r().cfg
-	cfg.LevelColors = []string{"#abcdef"}
-	if err := a.SaveSettings(ana, cfg); !isRoleErr(err) {
-		t.Fatalf("Trusted user saving Level colors: %v", err)
-	}
-	cfg = a.r().cfg
-	cfg.BrandText = "Studio B"
-	if err := a.SaveSettings(ana, cfg); err != nil {
-		t.Fatalf("Trusted user saving Branding: %v", err)
+	if got := a.r().cfg.BrandText; got != before {
+		t.Fatalf("a config message saved brandText %q", got)
 	}
 }
 
@@ -124,7 +123,7 @@ func TestOneSaveRefusesOnlyTheFieldsThatFailTogether(t *testing.T) {
 	err := a.commit(func(c *config.Config) error {
 		c.Users[1].Role = config.RoleAdministrator
 		return nil
-	}, nil)
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)

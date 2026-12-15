@@ -78,9 +78,7 @@ func TestLocksOffByDefault(t *testing.T) {
 	if err := a.UserUnlock(c, "2468"); err != nil {
 		t.Fatal(err)
 	}
-	if err := a.SaveSettings(c, a.r().cfg); err != nil {
-		t.Fatal(err)
-	}
+	mustSave(t, a, c, map[string]any{"brandText": "Studio X"})
 }
 
 func TestUserUnlock(t *testing.T) {
@@ -95,14 +93,12 @@ func TestUserUnlock(t *testing.T) {
 	if err := a.UserUnlock(c, "2468"); err != nil {
 		t.Fatal(err)
 	}
-	if err := a.SaveSettings(c, a.r().cfg); err != nil {
-		t.Fatalf("save as the Administrator: %v", err)
-	}
+	mustSave(t, a, c, map[string]any{"brandText": "Studio X"})
 	if err := a.SaveFilterSets(c, nil); err != nil {
 		t.Fatalf("filter sets as the Administrator: %v", err)
 	}
-	if err := a.admit(c, policy["config"]); err != nil {
-		t.Fatalf("config as the Administrator: %v", err)
+	if err := a.admit(c, policy["settingsSave"]); err != nil {
+		t.Fatalf("settingsSave as the Administrator: %v", err)
 	}
 	if err := a.UserUnlockAs(c, "Bo", "12345"); err == nil || userPinCount(a, "Bo") != 1 {
 		t.Fatalf("wrong-length PIN: %v, n=%d", err, userPinCount(a, "Bo"))
@@ -165,10 +161,8 @@ func TestUsersSave(t *testing.T) {
 	}
 	mustRefuse(t, a, c, add(newUser{Name: "Ana", Role: config.RoleAdministrator}))
 	mustRefuse(t, a, c, add(newUser{Name: "Ana", Pin: "12ab", Role: config.RoleAdministrator}))
-	withLock := a.r().cfg
-	withLock.Locks.Main = true
-	if err := a.SaveSettings(c, withLock); err == nil || !strings.Contains(err.Error(), "user") {
-		t.Fatalf("lock with no users: %v", err)
+	if r := mustRefuse(t, a, c, map[string]any{"locks": config.Locks{Main: true}}); r.Reason != reasonInvalid || !strings.Contains(r.Err, "user") {
+		t.Fatalf("lock with no users: %+v", r)
 	}
 	mustSave(t, a, c, map[string]any{
 		"user/new:0/add": newUser{Name: "Ana", Pin: "1234", Role: config.RoleAdministrator},
@@ -181,11 +175,7 @@ func TestUsersSave(t *testing.T) {
 	if len(cfg.Users) != 2 || cfg.Locks.Any() || cfg.Users[0].Len != 4 {
 		t.Fatalf("saved %+v (a users save must not touch the locks)", cfg)
 	}
-	withLock = a.r().cfg
-	withLock.Locks.Log, withLock.AutoLockMinutes = true, 10
-	if err := a.SaveSettings(c, withLock); err != nil {
-		t.Fatal(err)
-	}
+	mustSave(t, a, c, map[string]any{"locks": config.Locks{Log: true}, "autoLockMinutes": 10})
 	mustSave(t, a, c, map[string]any{ukey(a, "Bo", "persistent"): true})
 	if got := a.r().cfg; !got.Locks.Log || got.AutoLockMinutes != 10 {
 		t.Fatalf("a users save changed the locks: %+v", got)
@@ -204,8 +194,8 @@ func TestUsersSave(t *testing.T) {
 	if r := mustRefuse(t, a, c, map[string]any{ukey(a, "Ana", "name"): "Robert"}); !strings.Contains(r.Err, "two users are named") {
 		t.Fatalf("rename onto another user: %+v", r)
 	}
-	if err := pageSave(t, a, c, map[string]any{"users": nil}, "locks", "autoLockMinutes"); err != nil {
-		t.Fatal(err)
+	if r := mustRefuse(t, a, c, map[string]any{"users": nil}); r.Reason != reasonRole {
+		t.Fatalf("users list saved: %+v", r)
 	}
 	if got := a.r().cfg; len(got.Users) != 2 || !got.Locks.Log || got.AutoLockMinutes != 10 {
 		t.Fatalf("settings save dropped users or locks: %+v", got)
@@ -257,10 +247,13 @@ func TestLockOverWebSocket(t *testing.T) {
 	if m := until("lockState"); m["locked"] != true {
 		t.Fatalf("batch not refused: %v", m)
 	}
-	send(map[string]any{"t": "config", "config": a.r().cfg})
-	until("configResult")
-	if cur := a.r().cfg; len(cur.Users) != 3 {
-		t.Fatal("config changed users")
+	brand := map[string]any{"value": "Studio X", "version": fieldVersion(a.r().cfg, "brandText")}
+	send(map[string]any{"t": "settingsSave", "id": 9, "fields": map[string]any{"brandText": brand}})
+	if m := until("settingsSaveResult"); m["ok"] == true {
+		t.Fatalf("settingsSave not refused: %v", m)
+	}
+	if a.r().cfg.BrandText == "Studio X" {
+		t.Fatal("a locked page saved settings")
 	}
 	send(map[string]any{"t": "clearHistory"})
 	send(map[string]any{"t": "log", "before": -1, "n": 10})

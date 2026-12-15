@@ -85,7 +85,7 @@ func TestChromeBrandAccent(t *testing.T) {
 	check("/", `document.documentElement.dataset.conn === 'up'`)
 
 	// A saved retired color still loads and draws, and Settings keeps it with the caution note.
-	if err := a.applyConfig(func(c *config.Config) error { c.BrandBorder = "amber"; return nil }); err != nil {
+	if err := a.commit(func(c *config.Config) error { c.BrandBorder = "amber"; return nil }, commitOpts{}); err != nil {
 		t.Fatal(err)
 	}
 	// A new document, so Settings fills from the hello after the change.

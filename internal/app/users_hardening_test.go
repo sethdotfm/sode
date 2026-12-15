@@ -23,21 +23,18 @@ import (
 func setPinHash(t *testing.T, a *App, name, hash string) {
 	t.Helper()
 	a.cfgMu.Lock()
-	_, nr, err := a.update(func(cfg *config.Config) error {
+	err := a.commit(func(cfg *config.Config) error {
 		for i := range cfg.Users {
 			if cfg.Users[i].Name == name {
 				cfg.Users[i].Pin = hash
 			}
 		}
 		return nil
-	})
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)
 	}
-	a.mu.Lock()
-	a.rt.Store(nr)
-	a.mu.Unlock()
 }
 
 func tokenAlive(a *App, tok string) bool {
@@ -47,14 +44,23 @@ func tokenAlive(a *App, tok string) bool {
 
 func TestRevocationIsDurable(t *testing.T) {
 	t.Run("untick then re-tick Persistent", func(t *testing.T) {
-		a, _, tok := persistentApp(t)
+		a, c, tok := persistentApp(t)
 		setFlags(t, a, "Ana", false, false)
 		setFlags(t, a, "Ana", false, true)
 		if tokenAlive(a, tok) {
 			t.Fatal("token revived")
 		}
-		if len(a.tokens.toks) != 0 {
-			t.Fatal("record kept")
+		// The re-tick gives the open connection a new token (session catch-up); the old record must be gone.
+		a.mu.Lock()
+		cur := c.u.tokenMu()
+		a.mu.Unlock()
+		a.tokens.mu.Lock()
+		n := len(a.tokens.toks)
+		_, ok := a.tokens.toks[tokenKey(cur)]
+		a.tokens.mu.Unlock()
+		if cur == "" || cur == tok || n != 1 || !ok {
+			t.Fatalf("token records %d, connection token new %v and in the file %v; want one record, the connection's new token",
+				n, cur != "" && cur != tok, ok)
 		}
 	})
 	t.Run("removed and added again under the same name and PIN", func(t *testing.T) {
@@ -114,18 +120,17 @@ func TestTrustedCannotWeakenGuards(t *testing.T) {
 	if err := a.UserUnlock(c, "1234"); err != nil {
 		t.Fatal(err)
 	}
-	changes := map[string]func(*config.Config){
-		"pinWaits":       func(x *config.Config) { x.PinWaits = false },
-		"trustedProxies": func(x *config.Config) { x.TrustedProxies = []string{"0.0.0.0/0"} },
-		"routerShow":     func(x *config.Config) { x.RouterShow = "none" },
-	}
 	before := a.r().cfg
-	for name, ch := range changes {
-		cfg := a.r().cfg.Clone()
-		ch(&cfg)
-		err := a.SaveSettings(c, cfg)
-		if !isRoleErr(err) || !strings.Contains(err.Error(), "Administrator") {
-			t.Errorf("trusted changed %s: %v", name, err)
+	for key, tc := range map[string]struct {
+		v    any
+		want string
+	}{
+		"pinWaits":       {false, reasonRole},
+		"trustedProxies": {[]string{"0.0.0.0/0"}, reasonRole},
+		"routerShow":     {"none", reasonApproval},
+	} {
+		if r := mustRefuse(t, a, c, map[string]any{key: tc.v}); r.Reason != tc.want {
+			t.Errorf("trusted changed %s: %+v, want %q", key, r, tc.want)
 		}
 	}
 	// The router settings save only as router/<uid>/<attribute>, in sections only an Administrator edits.
@@ -138,20 +143,11 @@ func TestTrustedCannotWeakenGuards(t *testing.T) {
 	if a.r().cfg.Routers[0].Address != before.Routers[0].Address || a.r().cfg.PinWaits != before.PinWaits || len(a.r().cfg.TrustedProxies) != 0 {
 		t.Fatal("a refused save changed the config")
 	}
-	cfg := a.r().cfg.Clone()
-	cfg.BrandText = "Studio B"
-	if err := a.SaveSettings(c, cfg); err != nil {
-		t.Fatalf("plain trusted save: %v", err)
-	}
+	mustSave(t, a, c, map[string]any{"brandText": "Studio B"})
 	if err := a.UserUnlock(c, "2468"); err != nil {
 		t.Fatal(err)
 	}
-	cfg = a.r().cfg.Clone()
-	cfg.PinWaits = false
-	cfg.TrustedProxies = []string{"10.0.0.2"}
-	if err := a.SaveSettings(c, cfg); err != nil {
-		t.Fatalf("admin save: %v", err)
-	}
+	mustSave(t, a, c, map[string]any{"pinWaits": false, "trustedProxies": []string{"10.0.0.2"}})
 	grantRecheck(a, c)
 	mustSave(t, a, c, map[string]any{aKey(a, "address"): "127.0.0.1:9999"})
 	if got := a.r().cfg; got.PinWaits || got.Routers[0].Address != "127.0.0.1:9999" || len(got.TrustedProxies) != 1 {

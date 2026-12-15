@@ -98,7 +98,7 @@ func (a *App) apiPanelNetworks(w http.ResponseWriter, r *http.Request, cl *apiCt
 	}
 	a.cfgMu.Lock()
 	was := a.r().cfg
-	err = a.applyConfig(func(cur *config.Config) error {
+	err = a.commit(func(cur *config.Config) error {
 		cur.APIClients = slices.Clone(cur.APIClients)
 		for i := range cur.APIClients {
 			if cur.APIClients[i].Panel == p.ID {
@@ -106,7 +106,7 @@ func (a *App) apiPanelNetworks(w http.ResponseWriter, r *http.Request, cl *apiCt
 			}
 		}
 		return nil
-	})
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		apiFail(w, http.StatusInternalServerError, "internal", "the networks could not be saved: "+err.Error())

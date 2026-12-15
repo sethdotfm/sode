@@ -189,7 +189,7 @@ func (a *App) putPanelClientLocked(by Actor, id string, rights *config.Rights, n
 	name := panelClientName(id)
 	was := a.r().cfg
 	defer func() { a.recordSave(by, "api", clientChanges(was, a.r().cfg, name), false) }()
-	return a.applyConfig(func(cur *config.Config) error {
+	return a.commit(func(cur *config.Config) error {
 		cur.APIClients = slices.Clone(cur.APIClients)
 		i := slices.IndexFunc(cur.APIClients, func(c config.APIClient) bool { return strings.EqualFold(c.Name, name) })
 		switch {
@@ -204,7 +204,7 @@ func (a *App) putPanelClientLocked(by Actor, id string, rights *config.Rights, n
 			cur.APIClients = append(cur.APIClients, config.APIClient{Name: name, Scopes: slices.Clone(config.PanelClientScopes), Rights: rights.Clone(), Panel: id, Networks: slices.Clone(nets)})
 		}
 		return nil
-	})
+	}, commitOpts{})
 }
 
 // dropOrphanPanelClients removes clients of panels that no longer exist (a panel file deleted

@@ -68,17 +68,14 @@ func TestTabTokenIgnoredOnceLocked(t *testing.T) {
 		t.Fatal("no tab token")
 	}
 	a.cfgMu.Lock()
-	_, nr, err := a.update(func(cfg *config.Config) error {
+	err := a.commit(func(cfg *config.Config) error {
 		cfg.Locks.Main = true
 		return nil
-	})
+	}, commitOpts{})
 	if err != nil {
 		a.cfgMu.Unlock()
 		t.Fatal(err)
 	}
-	a.mu.Lock()
-	a.rt.Store(nr)
-	a.mu.Unlock()
 	a.cfgMu.Unlock()
 	fresh := &client{ip: "10.0.0.2"}
 	a.Hi(fresh, "main", tok)

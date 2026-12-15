@@ -542,13 +542,13 @@ func (a *App) recheckRefs(u *routerUnit, prev, cur namePoll, hints [2]map[string
 	k := &pollCheck{uid: rc.UID, name: a.routerName(u), routers: a.r().cfg.RouterUIDs(), first: a.r().cfg.DefaultRouter().UID, levels: rc.Levels, off: rc.NumberOffset, prev: prev, cur: cur, hints: hints}
 	a.cfgMu.Lock()
 	if !a.setupPending() {
-		err := a.applyConfigWith(func(c *config.Config) error {
+		err := a.commit(func(c *config.Config) error {
 			// The router is gone, or an import gave it a new UID, since the read.
 			if _, ok := c.RouterByUID(k.uid); !ok || !k.config(c) {
 				return errNoCheckChange
 			}
 			return nil
-		}, true)
+		}, commitOpts{})
 		if err != nil && !errors.Is(err, errNoCheckChange) {
 			log.Printf("names: %s: stored items not updated: %v", k.name, err)
 		}

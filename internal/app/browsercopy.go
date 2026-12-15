@@ -42,24 +42,21 @@ func (a *App) BrowserCopy(c *client, req profileReq) error {
 		return errCopyNoUser
 	}
 	id := c.userID()
-	var was, now config.Profile
-	var owner string
+	var was config.Profile
 	err := a.commit(func(cfg *config.Config) error {
 		for i := range cfg.Users {
 			u := &cfg.Users[i]
 			if u.ID != id {
 				continue
 			}
-			owner, was = u.Name, u.Profile.Clone()
+			was = u.Profile.Clone()
 			a.applyProfileReq(cfg, u, req)
 			return nil
 		}
 		return errNoSuchUser
-	}, func(_, nr *runtime) {
-		u, _ := nr.cfg.FindUserByID(id)
-		now = u.Profile
-		a.pushProfileOfMu(owner)
-	})
+	}, commitOpts{})
+	nu, _ := a.r().cfg.FindUserByID(id) // still under cfgMu, so this is the profile the commit wrote
+	now := nu.Profile
 	a.cfgMu.Unlock()
 	if err != nil {
 		return err

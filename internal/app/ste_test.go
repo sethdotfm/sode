@@ -58,7 +58,6 @@ var steAllow = []allowEntry{
 	{"length", "GLOSSARY.md", `^What a cell does: `, "a list of the cell kinds, not a sentence to split"},
 	{"via", "internal/app/apiaudit.go", `^unverified via:`, "the Communication Log note names the Via field, and tests and docs/agents/comm-log.md match it"},
 	{"length", "internal/app/http.go", `^default-src `, "the Content-Security-Policy header, not prose"},
-	{"length", "internal/app/settings.go", `^a change to these settings needs`, "a list of the guarded settings after a colon, not a sentence to split"},
 }
 
 const (

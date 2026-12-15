@@ -63,12 +63,12 @@ func TestChromeSettingsAddRemoveRouter(t *testing.T) {
 		&& !document.getElementById('tielines-app').hidden && document.getElementById('tielines-one').hidden`)
 
 	a.cfgMu.Lock()
-	err := a.applyConfig(func(c *config.Config) error {
+	err := a.commit(func(c *config.Config) error {
 		on := config.Ref{Router: uid, N: 1, Name: "CAM"}
 		c.Presets = []config.Preset{{ID: "p1", Name: "Stage", Items: []config.PresetItem{{Src: on, Dsts: []config.Ref{on}}}}}
 		c.TieLines = []config.TieLine{{ID: "t1", Name: "TIE 3", From: config.Ref{Router: c.Routers[0].UID, N: 1}, To: on}}
 		return nil
-	})
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)

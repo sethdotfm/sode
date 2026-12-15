@@ -76,7 +76,7 @@ The owner approved these renames (docs/research/settings-review/RECOMMENDATIONS.
 
 | Old name | New name | Where |
 | --- | --- | --- |
-| `router` | `router/<uid>/address` | One Save key, `config` message, `cfg` of `hello` |
+| `router` | `router/<uid>/address` | One Save key, `cfg` of `hello` |
 | `routerName` | `router/<uid>/title` | The same |
 | `matrix`, `levels`, `levelWireOffset`, `levelNumbering`, `defaultLevels`, `numberOffset`, `nameLength`, `nameRequests`, `nameRereadSeconds`, `tallyResyncSeconds`, `fireMode`, `salvoGroup`, `protectDevice` | `router/<uid>/<the same name>` | The same. The hello's `routers` list has each one by its name; its `levels` is the level list, and the length of the list is the `levels` setting |
 | `protected`, `protectBy` of `hello` | `protected`, `protectBy` of each element of `routers` | WebSocket |

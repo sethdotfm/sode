@@ -55,12 +55,12 @@ func TestChromeSettingsTieLines(t *testing.T) {
 
 	// The Broken check found a new name at B.5.
 	a.cfgMu.Lock()
-	err := a.applyConfig(func(c *config.Config) error {
+	err := a.commit(func(c *config.Config) error {
 		c.TieLines = config.CloneTieLines(c.TieLines)
 		c.TieLines[0].To.Name = "Old Stage 1"
 		c.TieLines[0].Moved = []config.Missing{{Kind: config.MissingSource, Ref: c.TieLines[0].To, Now: "From Stage 1"}}
 		return nil
-	})
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)

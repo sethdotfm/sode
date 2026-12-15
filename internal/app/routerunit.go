@@ -26,7 +26,7 @@ type routerUnit struct {
 	sendMsg func([]byte, swp08.Why) error // sw.Send; tests answer as the router would
 	up      *Uptime
 
-	router   *routerState // replaced as a whole on a router change (applyConfig with reconnect)
+	router   *routerState // replaced as a whole on a router change (a commit with reconnect)
 	ext      *extTracker
 	status   statusMsg
 	waiters  map[*waiter]struct{}

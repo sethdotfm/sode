@@ -94,14 +94,3 @@ func fileKeys() map[string]string {
 	}
 	return out
 }
-
-// configKeys: the keys the form writes.
-func configKeys() []string {
-	var out []string
-	for _, f := range settingFields {
-		if !f.source {
-			out = append(out, f.key)
-		}
-	}
-	return out
-}

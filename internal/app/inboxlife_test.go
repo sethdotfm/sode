@@ -221,6 +221,7 @@ func TestInboxPartialAcceptAndRights(t *testing.T) {
 			}
 		}
 	})
+	drainSend(ana) // the Rights change sends a hello
 	drainSend(bo)
 	k := sendOne(t, a, ana, inboxReq{To: []string{"Bo"}, Presets: []cardPresetReq{{Scope: scopeMe, ID: show.ID}, {Scope: scopeMe, ID: wide.ID}}})
 	m, _ := lastInbox(t, bo)
