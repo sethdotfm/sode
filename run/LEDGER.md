@@ -9,15 +9,15 @@
 | #896 | 2 takes | todo | | step 1; after #895 |
 | #897 | 2 takes | todo | | step 2; blocked by #896 |
 | #900 | 3 routers | merged | work/900 | d99688a; page guard on 4 cases; server hello order already safe (applyConfigWith holds mu), no server test added |
-| #899 | 3 routers | running | work/899 | bug; read with revised owner decision on #901 (blank = no router) |
-| #901 | 3 routers | todo | | REVISED owner decision (2nd comment 2026-12-14, plan 93753ab): blank = no router; picked up before any implementer started |
+| #899 | 3 routers | todo | | (orchestrator: run after #901, which sets the blank-router meaning #899 follows) bug; read with revised owner decision on #901 (blank = no router) |
+| #901 | 3 routers | running | work/901 | REVISED owner decision (2nd comment 2026-12-14, plan 93753ab): blank = no router; picked up before any implementer started |
 | #904 | 3 routers | todo | | server unitOrFirst |
 | #902 | 3 routers | todo | | blocked by #900 |
 | #903 | 3 routers | todo | | blocked by #902 |
 | #905 | 3 routers | todo | | blocked by #901, #904; blank never maps to default router (revised decision) |
 | #922 | 4 filestore | running | work/922 | owner decision on #894 comment 2026-12-14 |
-| #846 | 5 misc | running | work/846 | only C2-33 Cell to Artwork tab rename left; rest is on main |
-| #915 | 5 misc | todo | | REVISED owner decision (2nd comment 2026-12-14): faster shared walk, keep in -short, <5s; picked up before start |
+| #846 | 5 misc | merged | work/846 | 6e53118; Grid editor tab reads Artwork, Buttons keeps Cell (same control, label by panel type); no screenshot |
+| #915 | 5 misc | running | work/915 | REVISED owner decision (2nd comment 2026-12-14): faster shared walk, keep in -short, <5s; picked up before start |
 | #921 | phase3 | todo | | move-only split of app.go, after all streams merge green |
 | #923 | phase3 | todo | | after #921; owner decision on #894 comment |
 | #606 | - | deferred | | owner holds rc.1 for critical bugs (2026-12-14) |
