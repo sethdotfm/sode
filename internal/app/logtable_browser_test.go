@@ -48,7 +48,7 @@ func logTableURL(t *testing.T) string {
 	key.Note = `key "Desk 4" made for Ana`
 	a.logEvent(key)
 	for i := range 6 {
-		a.txq <- swp08.TxEvent{Msg: swp08.ExtConnect(0, 0, i, 10+i), Why: swp08.Why{Reason: swp08.ReasonTake, By: "Ana"},
+		a.txq <- swp08.TxEvent{Msg: swp08.ExtConnect(0, 0, i, 10+i), Why: swp08.Why{Reason: swp08.ReasonTake, By: "Ana", Router: a.firstUnit().uid()},
 			At: time.Now(), Tries: 1, Result: swp08.TxAck}
 		a.logEvent(event(kindCommand, "rereadNames", "Ana", "sent"))
 	}
