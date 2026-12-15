@@ -351,6 +351,8 @@ func New(cfg config.Config, cfgPath string, hist *History, sent *SentLog, debug 
 	a.saves, _ = OpenSaveLog("")
 	a.rt.Store(r)
 	a.debug = debug
+	// An entry from before entries named their router: the one resolver gives its router at each read.
+	a.hist.setOldRouter(func() string { uid, _ := routerUIDOf(a.r().cfg, ""); return uid })
 	for _, u := range a.units() {
 		a.link(u, r, debug)
 	}

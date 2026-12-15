@@ -279,7 +279,7 @@ func (a *App) undoOf(undo *int, uid string, dst int, want string) error {
 		return nil
 	}
 	e, ok := a.hist.Get(*undo)
-	if !ok || e.Ext || e.Protect != want || e.Dst != dst || (e.Router != "" && e.Router != uid) {
+	if !ok || e.Ext || e.Protect != want || e.Dst != dst || e.Router != uid {
 		return refusal(400, "bad_request", "that History entry is not a Protect to undo on this destination")
 	}
 	return nil

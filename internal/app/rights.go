@@ -80,7 +80,7 @@ func (a *App) undoMatches(it routeReq) bool {
 		return false
 	}
 	e, ok := a.hist.Get(*it.Undo)
-	if !ok || e.Dst != it.Dst || it.Router != "" && it.Router != e.Router || len(it.Levels) == 0 {
+	if !ok || e.Dst != it.Dst || a.itemRouter(it) != e.Router || len(it.Levels) == 0 {
 		return false
 	}
 	for _, ui := range it.Levels {

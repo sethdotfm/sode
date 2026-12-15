@@ -56,7 +56,7 @@ func (h *History) Get(id int) (Entry, bool) {
 	if !ok {
 		return Entry{}, false
 	}
-	e, err := h.at(i)
+	e, err := h.read(i)
 	if err != nil {
 		return Entry{}, false
 	}

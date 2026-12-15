@@ -81,3 +81,33 @@ func TestWebSocketBlankRouterWithOneRouter(t *testing.T) {
 		t.Fatalf("entries %+v, sends %d", es, f.sends())
 	}
 }
+
+// The load edge: a History entry with no router (an older release wrote it) is on the one router. With two or more
+// routers it is on no router, so an Undo of it is refused and never goes to the default router.
+func TestOldHistoryEntryRouter(t *testing.T) {
+	old := func(a *App) int {
+		e := &Entry{Dst: 4, Levels: []int{1}, Protect: "set", OK: true}
+		if err := a.hist.Append(e); err != nil {
+			t.Fatal(err)
+		}
+		return e.ID
+	}
+	one := newTestApp(t)
+	id := old(one)
+	uid := one.r().cfg.Routers[0].UID
+	if e, ok := one.hist.Get(id); !ok || e.Router != uid {
+		t.Errorf("one router: entry router %q, want %q", e.Router, uid)
+	}
+	if err := one.undoOf(&id, uid, 4, "set"); err != nil {
+		t.Errorf("one router: undo refused: %v", err)
+	}
+
+	three, _ := threeRouters(t)
+	id = old(three)
+	if e, _ := three.hist.Get(id); e.Router != "" {
+		t.Errorf("three routers: entry router %q, want none", e.Router)
+	}
+	if err := three.undoOf(&id, three.r().cfg.Routers[0].UID, 4, "set"); err == nil {
+		t.Error("three routers: the Undo went to the default router")
+	}
+}
