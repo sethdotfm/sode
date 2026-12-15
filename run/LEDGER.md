@@ -2,8 +2,8 @@
 
 | # | stream | status | branch | notes |
 |---|---|---|---|---|
-| #890 | 1 config | running | work/890 | spec in body; proof branch proof/890-config |
-| #898 | 1 config | todo | | failing test first, then the fix; before #893 |
+| #890 | 1 config | merged | work/890 | f0614f2 (test port) + 4ac8f61 (delete); ~20 test files moved to the one Save; 8 tests deleted with named twins; new TestConfigMessageSavesNothing builds the type from a variable (review: acceptance grep) |
+| #898 | 1 config | running | work/898 | failing test first, then the fix; before #893 |
 | #893 | 1 config | todo | | spec in body; after #898 and #890 |
 | #895 | 2 takes | running | work/895 | bug fix; spec in #891 body |
 | #896 | 2 takes | todo | | step 1; after #895 |
