@@ -3,9 +3,11 @@
 // stay with each store.
 //
 // The lock rule of YAMLDir: a store runs several steps under its one lock with Lock and Unlock.
-// Between the two calls, it calls only the methods whose names end in Locked. Every other method
-// takes the lock itself, so never call one of them with the lock held. A store that is still loading, before
-// any other goroutine can see it, can call the Locked methods without the lock.
+// Between the two calls, it calls only the methods whose names end in Locked, and Dir and Path.
+// Dir and Path take no lock, so they are safe with or without it. Init, SetDir and LoadDir are for
+// loading only. Every other method takes the lock itself, so never call one of them with the lock
+// held. A store that is still loading, before any other goroutine can see it, can call the Locked
+// methods without the lock. Never call a method that takes this lock with App.mu held.
 //
 // BlobDir's lock guards only its memory map, so a store can write bytes outside its own lock.
 package filestore

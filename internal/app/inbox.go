@@ -106,7 +106,8 @@ func (s *inboxStore) artData(card, panel, art string) ([]byte, bool) {
 // add stores one card per recipient, or none: full names the first recipient whose Inbox is full.
 // art is keyed "<panel>/<art>" and goes with every card. live is read after the write: a user removed
 // before it loses the card here, one removed after it is caught by usersRemoved.
-// The art is written outside the store lock (filestore.YAMLDir), since pushInboxMu takes that lock under App.mu; full is asked again after it.
+// The art is written outside the store lock (filestore.YAMLDir), since pushInboxMu takes that lock
+// under App.mu; full is asked again after it.
 func (s *inboxStore) add(cards []inboxCard, art map[string][]byte, live func(user string) bool) (stored []inboxCard, full string, err error) {
 	ids, full := s.reserve(cards)
 	if full != "" {
