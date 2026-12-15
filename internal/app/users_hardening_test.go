@@ -44,15 +44,23 @@ func tokenAlive(a *App, tok string) bool {
 
 func TestRevocationIsDurable(t *testing.T) {
 	t.Run("untick then re-tick Persistent", func(t *testing.T) {
-		a, _, tok := persistentApp(t)
+		a, c, tok := persistentApp(t)
 		setFlags(t, a, "Ana", false, false)
 		setFlags(t, a, "Ana", false, true)
 		if tokenAlive(a, tok) {
 			t.Fatal("token revived")
 		}
 		// The re-tick gives the open connection a new token (session catch-up); the old record must be gone.
-		if _, ok := a.tokens.toks[tokenKey(tok)]; ok {
-			t.Fatal("record kept")
+		a.mu.Lock()
+		cur := c.u.tokenMu()
+		a.mu.Unlock()
+		a.tokens.mu.Lock()
+		n := len(a.tokens.toks)
+		_, ok := a.tokens.toks[tokenKey(cur)]
+		a.tokens.mu.Unlock()
+		if cur == "" || cur == tok || n != 1 || !ok {
+			t.Fatalf("token records %d, connection token new %v and in the file %v; want one record, the connection's new token",
+				n, cur != "" && cur != tok, ok)
 		}
 	})
 	t.Run("removed and added again under the same name and PIN", func(t *testing.T) {

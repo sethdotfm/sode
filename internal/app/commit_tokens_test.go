@@ -114,3 +114,66 @@ func TestNeverSignOutKeepsSessionThroughSwap(t *testing.T) {
 		}
 	})
 }
+
+// issueWithCommit gives d a tab token with a commit of mutate between the first config read of the issue and the
+// token write.
+func issueWithCommit(t *testing.T, a *App, d *client, mutate func(*config.Config) error) string {
+	t.Helper()
+	a.issueHook = func() {
+		a.issueHook = nil
+		a.cfgMu.Lock()
+		err := a.commit(mutate, commitOpts{})
+		a.cfgMu.Unlock()
+		if err != nil {
+			t.Error(err)
+		}
+	}
+	return a.issueSessionTab(d, true)
+}
+
+// A token write that read the config before a commit uses the live config. Thus it deletes no token that the
+// commit promoted, and it keeps no token for the old user record after the prune.
+func TestTokenIssueUsesLiveConfig(t *testing.T) {
+	persist := func(cfg *config.Config) error {
+		for i := range cfg.Users {
+			if cfg.Users[i].Name == "Ana" {
+				cfg.Users[i].Persistent = true
+			}
+		}
+		return nil
+	}
+	open := func(t *testing.T, a *App, ip string) *client {
+		c := &client{ip: ip}
+		register(a, c)
+		if err := a.UserUnlock(c, "1234"); err != nil {
+			t.Fatal(err)
+		}
+		return c
+	}
+	t.Run("Never sign out ticked", func(t *testing.T) {
+		a := userApp(t, false)
+		tok := a.issueSessionTab(open(t, a, "10.0.0.1"), true)
+		if tok == "" {
+			t.Fatal("no tab token")
+		}
+		issueWithCommit(t, a, open(t, a, "10.0.0.2"), persist)
+		if !tokenAlive(a, tok) {
+			t.Fatal("a token write that read the old config deleted the promoted token")
+		}
+		for _, r := range a.tokens.toks {
+			if _, ok := valid(r, a.r().cfg); !ok {
+				t.Fatalf("a token that is not valid stayed after the commit: %+v", r)
+			}
+		}
+	})
+	t.Run("PIN changed", func(t *testing.T) {
+		a := userApp(t, false)
+		was, _ := a.r().cfg.FindUserByName("Ana")
+		issueWithCommit(t, a, open(t, a, "10.0.0.2"), setPin("Ana", mkUser(t, "Ana", "9999").Pin))
+		for _, r := range a.tokens.toks {
+			if r.User == was.ID && r.Pin == was.Pin {
+				t.Fatal("a token for the old PIN stayed after the commit")
+			}
+		}
+	})
+}

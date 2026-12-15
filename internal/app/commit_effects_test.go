@@ -44,6 +44,13 @@ func settingsPart(a *App) string {
 	return string(a.helloSettings(a.r()))
 }
 
+// helloPart is what commit compares to decide on a hello: the settings part and the users part.
+func helloPart(a *App) string {
+	a.cfgMu.Lock()
+	defer a.cfgMu.Unlock()
+	return string(a.helloSettings(a.r())) + string(usersPart(a.r().cfg))
+}
+
 // liveRouterKeys are the keys of a hello router that the settings do not make.
 var liveRouterKeys = []string{"srcs", "dsts", "at", "savedAt", "tally", "status", "via", "protected", "protectBy", "protectAt"}
 
@@ -234,8 +241,8 @@ func TestProfileSaveLeavesHelloAlone(t *testing.T) {
 	}
 }
 
-// API clients are not in the hello, so an own client save or delete sends none.
-func TestOwnClientSaveSendsNoHello(t *testing.T) {
+// API clients are in the users part, so an own client save or delete sends a hello. The settings part stays the same.
+func TestOwnClientSaveSendsHello(t *testing.T) {
 	a, _, c, _ := ownClientApp(t)
 	w := watcher(a, "10.0.0.2")
 	before := settingsPart(a)
@@ -247,8 +254,8 @@ func TestOwnClientSaveSendsNoHello(t *testing.T) {
 		t.Fatal("no client saved")
 	}
 	got := w()
-	if n := countKind(got, "hello"); n != 0 {
-		t.Fatalf("own client save sent %d hellos", n)
+	if n := countKind(got, "hello"); n != 1 {
+		t.Fatalf("own client save sent %d hellos, want 1", n)
 	}
 	if n := countKind(got, "lockState"); n != 1 {
 		t.Fatalf("own client save sent %d lockState messages, want 1", n)
@@ -256,8 +263,8 @@ func TestOwnClientSaveSendsNoHello(t *testing.T) {
 	if err := a.DeleteOwnClient(c, "Ana desk"); err != nil {
 		t.Fatal(err)
 	}
-	if n := countKind(w(), "hello"); n != 0 {
-		t.Fatalf("own client delete sent %d hellos", n)
+	if n := countKind(w(), "hello"); n != 1 {
+		t.Fatalf("own client delete sent %d hellos, want 1", n)
 	}
 	if settingsPart(a) != before {
 		t.Fatal("the settings part changed with an API client save")
@@ -344,13 +351,13 @@ type callerRow struct {
 }
 
 // Each caller of commit and the hello, list and lockState messages that a watching page gets. A hello goes exactly
-// when the settings part changed.
+// when the settings part or the users part changed.
 func TestCommitCallers(t *testing.T) {
 	var w func() []map[string]any
 	var before string
 	watch := func(a *App) {
 		w = watcher(a, "10.0.0.50")
-		before = settingsPart(a)
+		before = helloPart(a)
 		w()
 	}
 	ada := func(t *testing.T, a *App) *client {
@@ -430,7 +437,7 @@ func TestCommitCallers(t *testing.T) {
 			watch(a)
 			must(t, a.SaveOwnClient(c, myClientReq{Name: "Ana desk", Scopes: []string{config.ScopeTake}}))
 			return a
-		}, 0, 0, 1},
+		}, 1, 0, 1},
 		{"Everyone's presets from a Broken check", func(t *testing.T) *App {
 			a := brokenApp(t)
 			watch(a)
@@ -451,6 +458,98 @@ func TestCommitCallers(t *testing.T) {
 			}
 			return a
 		}, 1, 0, 1},
+		{"setup drop puts the address back", func(t *testing.T) *App {
+			a := setupApp(t)
+			c := &client{ip: "10.0.0.1"}
+			registerAll(a, c)
+			must(t, a.setupClaim(c, false, ""))
+			must(t, a.setupRouter(c, "127.0.0.1:2"))
+			watch(a)
+			a.cfgMu.Lock()
+			a.setupDropLocked()
+			a.cfgMu.Unlock()
+			if got := a.r().cfg.DefaultRouter().Address; got != "127.0.0.1:1" {
+				t.Fatalf("the router address is %q after the drop", got)
+			}
+			return a
+		}, 1, 0, 1},
+		{"setup Finish", func(t *testing.T) *App {
+			a := setupApp(t)
+			c := &client{ip: "10.0.0.1"}
+			registerAll(a, c)
+			must(t, a.setupClaim(c, false, ""))
+			watch(a)
+			_, err := a.setupFinish(c, setupReq{BrandText: "Studio B", Name: "Ada", Pin: "2468", Title: "Studio Ultrix",
+				Router: "127.0.0.1:2", Levels: 4, LevelNumbering: "0", FireMode: "native", SalvoGroup: 120, Preset: "secured"})
+			must(t, err)
+			return a
+		}, 1, 0, 1},
+		{"panel client", func(t *testing.T) *App {
+			a := userApp(t, false)
+			p, err := a.panels.create(Panel{Name: "Desk", Owner: idOf(a, "Ada"), Acts: panelActsAPI, Slug: "desk", Rows: 1, Cols: 1})
+			must(t, err)
+			watch(a)
+			must(t, a.putPanelClient(sodeActor, p.ID, &config.Rights{}, nil))
+			return a
+		}, 1, 0, 1},
+		{"panel networks", func(t *testing.T) *App {
+			a, _, cy, id := keyedPanel(t)
+			watch(a)
+			if rec := putNetworks(a, cy, id, `["10.1.0.0/16"]`); rec.Code != 200 {
+				t.Fatalf("networks: %d %s", rec.Code, rec.Body)
+			}
+			return a
+		}, 1, 0, 1},
+		{"own import of own presets", func(t *testing.T) *App {
+			a, tok := ownApp(t)
+			ownSetup(t, a)
+			file := ownExported(t, a, tok, exportReq{Categories: []string{catPresets}})
+			setProfile(t, a, "Ana", config.Profile{})
+			watch(a)
+			ownApplied(t, a, tok, file, importReq{Mode: importAdd})
+			if len(profileOf(t, a, "Ana").Presets) == 0 {
+				t.Fatal("the own import added no preset")
+			}
+			return a
+		}, 0, 0, 1},
+		{"inbox accept", func(t *testing.T) *App {
+			a, ana, bo := inboxApp(t)
+			show := mePreset("Show", 1, 2)
+			setProfile(t, a, "Ana", config.Profile{Presets: []config.Preset{show}})
+			k := sendOne(t, a, ana, inboxReq{To: []string{"Bo"}, Presets: []cardPresetReq{{Scope: scopeMe, ID: show.ID}}})
+			watch(a)
+			_, failed, _, err := a.AcceptCard(bo, k.ID, importReq{})
+			if err != nil || failed != nil {
+				t.Fatalf("accept: %v %v", err, failed)
+			}
+			return a
+		}, 0, 0, 1},
+		{"own swap", func(t *testing.T) *App {
+			a := userApp(t, false)
+			c, _ := signedIn(t, a, "10.0.0.1", "1234")
+			setProfile(t, a, "Ana", config.Profile{Presets: []config.Preset{mePreset("Show", 1, 2)}})
+			req := swapReq{Router: a.firstUnit().uid(), Side: config.MissingDestination, From: 2, To: 3, Mine: true}
+			items, err := a.swapList(c, req)
+			must(t, err)
+			for _, it := range items {
+				req.Items = append(req.Items, it.ID)
+			}
+			watch(a)
+			if n, err := a.swapMine(c, req); err != nil || n != 1 {
+				t.Fatalf("swapMine: %d %v", n, err)
+			}
+			return a
+		}, 0, 0, 1},
+		{"import of Everyone's presets", func(t *testing.T) *App {
+			a, c, tok := importApp(t)
+			lifeCommit(t, a, func(cfg *config.Config) { cfg.Presets = []config.Preset{showPreset(*cfg, "Show", "MON 4")} })
+			file := exported(t, a, tok, exportReq{Categories: []string{catPresets}})
+			lifeCommit(t, a, func(cfg *config.Config) { cfg.Presets[0].Name = "Show live" })
+			grantRecheck(a, c)
+			watch(a)
+			applied(t, postApply(t, a, tok, file, importReq{Mode: importAdd}))
+			return a
+		}, 0, 1, 1},
 	}
 	for _, r := range rows {
 		t.Run(r.name, func(t *testing.T) {
@@ -459,8 +558,8 @@ func TestCommitCallers(t *testing.T) {
 			if h, l, k := countKind(got, "hello"), countLists(got), countKind(got, "lockState"); h != r.hello || l != r.lists || k != r.lockStat {
 				t.Fatalf("hello %d, lists %d, lockState %d; want %d, %d, %d", h, l, k, r.hello, r.lists, r.lockStat)
 			}
-			if changed := settingsPart(a) != before; changed != (r.hello == 1) {
-				t.Fatalf("settings part changed %v, hello %d", changed, r.hello)
+			if changed := helloPart(a) != before; changed != (r.hello == 1) {
+				t.Fatalf("settings or users part changed %v, hello %d", changed, r.hello)
 			}
 		})
 	}
@@ -470,5 +569,64 @@ func must(t *testing.T, err error) {
 	t.Helper()
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+// A one Save that changes only the users part sends a hello. The Users editor of each other Administrator reads
+// usersList again on a hello, so it does not keep old values. The hello still carries no user record.
+func TestUsersPartSaveSendsHello(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		kv   func(a *App) map[string]any
+	}{
+		{"user role", func(a *App) map[string]any {
+			return map[string]any{"user/" + idOf(a, "Ana") + "/role": config.RoleTrusted}
+		}},
+		{"user persistent", func(a *App) map[string]any {
+			return map[string]any{"user/" + idOf(a, "Ana") + "/persistent": true}
+		}},
+		{"API client scopes", func(*App) map[string]any {
+			return map[string]any{"client/Desk/scopes": []string{config.ScopeNames}}
+		}},
+		{"Guest rights", func(*App) map[string]any {
+			return map[string]any{"guestRights": config.Rights{Dsts: &[]config.Ref{}}}
+		}},
+		{"Guest API scopes", func(*App) map[string]any {
+			return map[string]any{"guestApiScopes": []string{config.ScopeNames}}
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			a := userApp(t, false)
+			lifeCommit(t, a, func(cfg *config.Config) {
+				cfg.APIClients = append(cfg.APIClients, config.APIClient{Name: "Desk", Scopes: []string{config.ScopeTake}})
+			})
+			c := adminClient(t, a)
+			_, other := signedIn(t, a, "10.0.0.8", "2468")
+			before := settingsPart(a)
+			other()
+			mustSave(t, a, c, tc.kv(a))
+			if settingsPart(a) != before {
+				t.Fatal("the settings part of the hello changed")
+			}
+			var hellos [][]byte
+			for _, m := range other() {
+				if m["t"] == "hello" {
+					b, _ := json.Marshal(m)
+					hellos = append(hellos, b)
+				}
+			}
+			if len(hellos) != 1 {
+				t.Fatalf("the other Administrator got %d hellos, want 1", len(hellos))
+			}
+			var h struct {
+				Cfg map[string]any `json:"cfg"`
+			}
+			if err := json.Unmarshal(hellos[0], &h); err != nil {
+				t.Fatal(err)
+			}
+			if h.Cfg["users"] != nil {
+				t.Fatalf("the hello carries users: %v", h.Cfg["users"])
+			}
+		})
 	}
 }

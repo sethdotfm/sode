@@ -98,7 +98,7 @@ func (a *App) commit(mutate func(*config.Config) error, o commitOpts) error {
 	}
 	// The History read stays outside mu, so the hello is decided before mu.
 	var page *helloPage
-	if !bytes.Equal(a.helloSettings(old), a.helloSettings(nr)) {
+	if a.helloDue(old, nr) {
 		p := a.readHello()
 		page = &p
 	}

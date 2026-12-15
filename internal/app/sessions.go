@@ -91,7 +91,8 @@ func (a *App) issueTokenFor(c *client, wantTab, forKey bool) string {
 	who := c.u.user.Load()
 	s := c.sessMu()
 	locked, page, had := s.locked, c.u.page, s.token != ""
-	cfg := a.r().cfg
+	rt := a.r()
+	cfg := rt.cfg
 	a.mu.Unlock()
 	if who == nil {
 		return ""
@@ -114,10 +115,17 @@ func (a *App) issueTokenFor(c *client, wantTab, forKey bool) string {
 		}
 		tab = true
 	}
-	t := a.tokens.issue(u, cfg, tab, locked)
+	if a.issueHook != nil {
+		a.issueHook()
+	}
 	a.mu.Lock()
-	// Signed in again, locked or unlocked meanwhile, or a racing call already issued one:
-	// forgotten after mu goes (that writes the file).
+	// A commit in between: decide again on the live config. The token write reads the config under mu, as the
+	// swap does, so it cannot delete a token that the swap promoted. The prune after the swap then sees it.
+	if a.r() != rt {
+		a.mu.Unlock()
+		return a.issueTokenFor(c, wantTab, forKey)
+	}
+	// Signed in again, locked or unlocked meanwhile, or a racing call already issued one.
 	stale := c.u.user.Load() != who || c.u.sess != s || s.locked != locked
 	if !stale {
 		if locked {
@@ -126,19 +134,19 @@ func (a *App) issueTokenFor(c *client, wantTab, forKey bool) string {
 			stale = a.sessionGoodMu(c)
 		}
 	}
-	if !stale {
-		at := s.seen
-		if at.IsZero() {
-			at = a.now()
-		}
-		c.u.sess = &session{token: t, locked: locked, seen: at}
-		a.tokens.seenAt(t, at)
-	}
-	a.mu.Unlock()
 	if stale {
-		a.tokens.forget(t)
+		a.mu.Unlock()
 		return ""
 	}
+	t := a.tokens.issue(u, cfg, tab, locked)
+	at := s.seen
+	if at.IsZero() {
+		at = a.now()
+	}
+	c.u.sess = &session{token: t, locked: locked, seen: at}
+	a.tokens.seenAt(t, at)
+	a.mu.Unlock()
+	a.tokens.save()
 	return t
 }
 

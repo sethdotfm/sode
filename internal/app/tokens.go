@@ -204,7 +204,8 @@ func (s *tokenStore) live(hash, owner string, cfg config.Config) bool {
 	return ok
 }
 
-// issue: locked is the session's Lock now, so the one write carries it.
+// issue: locked is the session's Lock now, so the one write carries it. Memory only: the caller holds App.mu, so
+// cfg is the live config, and calls save after mu goes.
 func (s *tokenStore) issue(u config.User, cfg config.Config, tab, locked bool) string {
 	b := make([]byte, 32)
 	rand.Read(b)
@@ -233,7 +234,6 @@ func (s *tokenStore) issue(u config.User, cfg config.Config, tab, locked bool) s
 	}
 	s.toks[tokenKey(t)] = tokenRec{User: u.ID, Pin: u.Pin, At: time.Now(), Tab: tab, Locked: locked}
 	s.mu.Unlock()
-	s.save()
 	return t
 }
 

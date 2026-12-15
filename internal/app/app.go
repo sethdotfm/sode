@@ -2,6 +2,7 @@
 package app
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -188,6 +189,8 @@ type App struct {
 
 	gapHook  func() // test seam: runs between a take's finish and unregister
 	swapHook func() // test seam: runs in a commit after the file write and before the runtime swap
+	// issueHook: test seam, runs in issueTokenFor between its first config read and the token write.
+	issueHook func()
 
 	xffWarn sync.Once // X-Forwarded-For seen with no trustedProxies
 
@@ -834,6 +837,38 @@ func (a *App) helloSettings(r *runtime) []byte {
 	b, err := json.Marshal(m)
 	if err != nil {
 		log.Printf("marshal hello: %v", err)
+	}
+	return b
+}
+
+// helloDue: a commit from old to nr sends a hello. That is when the settings part of the hello changed, or when
+// the users part changed. Caller holds cfgMu.
+func (a *App) helloDue(old, nr *runtime) bool {
+	return !bytes.Equal(a.helloSettings(old), a.helloSettings(nr)) || !bytes.Equal(usersPart(old.cfg), usersPart(nr.cfg))
+}
+
+// usersPart is what the Users editor shows from the config. It has each user with no PIN and no profile, the API
+// clients with their owners, and the Guest rights and API scopes. The hello does not carry it, since a hello reaches locked
+// pages. But the Users editor of each Administrator reads usersList again on each hello (web/users.js). Thus a
+// change here sends a hello, and other open editors do not keep old values. A PIN change of the same length and a
+// profile save change nothing here.
+func usersPart(cfg config.Config) []byte {
+	type clientPart struct {
+		config.APIClient
+		Owner string `json:"owner"`
+	}
+	clients := make([]clientPart, 0, len(cfg.APIClients))
+	for _, c := range cfg.APIClients {
+		clients = append(clients, clientPart{c, c.Owner})
+	}
+	b, err := json.Marshal(struct {
+		Users       []config.User `json:"users"`
+		APIClients  []clientPart  `json:"apiClients"`
+		GuestRights config.Rights `json:"guestRights"`
+		GuestScopes []string      `json:"guestScopes"`
+	}{cfg.Users, clients, cfg.GuestRights, cfg.GuestAPIScopes})
+	if err != nil {
+		log.Printf("marshal users part: %v", err)
 	}
 	return b
 }
