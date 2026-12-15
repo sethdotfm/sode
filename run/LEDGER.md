@@ -5,8 +5,8 @@
 | #890 | 1 config | merged | work/890 | f0614f2 (test port) + 4ac8f61 (delete); ~20 test files moved to the one Save; 8 tests deleted with named twins; new TestConfigMessageSavesNothing builds the type from a variable (review: acceptance grep) |
 | #898 | 1 config | running | work/898 | failing test first, then the fix; before #893 |
 | #893 | 1 config | todo | | spec in body; after #898 and #890 |
-| #895 | 2 takes | running | work/895 | bug fix; spec in #891 body |
-| #896 | 2 takes | todo | | step 1; after #895 |
+| #895 | 2 takes | merged | work/895 | de44511; way 1 (recommended; #891 q2 unanswered): unexported step mark routeReq->routeResult, stepTaps.take checks mark; proof tests renamed in takeids_test.go |
+| #896 | 2 takes | running | work/896 | step 1; after #895 |
 | #897 | 2 takes | todo | | step 2; blocked by #896 |
 | #900 | 3 routers | merged | work/900 | d99688a; page guard on 4 cases; server hello order already safe (applyConfigWith holds mu), no server test added |
 | #899 | 3 routers | merged | work/899 | 263a298; ran after #901; blank set with number terms listed+marked Broken only when the removed router is the first (ticket criteria); owner to confirm this fits the no-router meaning |
