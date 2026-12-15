@@ -17,7 +17,7 @@
 | #905 | 3 routers | todo | | blocked by #901, #904; blank never maps to default router (revised decision) |
 | #922 | 4 filestore | merged | work/922 | 287f4ba; internal/filestore YAMLDir[T]+BlobDir, Lock/Unlock + *Locked API, ErrBlobName; no fragment (not user-visible) |
 | #846 | 5 misc | merged | work/846 | 6e53118; Grid editor tab reads Artwork, Buttons keeps Cell (same control, label by panel type); no screenshot |
-| #915 | 5 misc | running | work/915 | REVISED owner decision (2nd comment 2026-12-14): faster shared walk, keep in -short, <5s; picked up before start |
+| #915 | 5 misc | merged | work/915 | 53d91c0; revised decision: shared read + per-regexp literal prefilter, six scans ~30 s -> ~3 s, all under 1 s so no slowTest/ci.yml/AGENTS.md change; TestScansFailOnPlantedWords added |
 | #921 | phase3 | todo | | move-only split of app.go, after all streams merge green |
 | #923 | phase3 | todo | | after #921; owner decision on #894 comment |
 | #606 | - | deferred | | owner holds rc.1 for critical bugs (2026-12-14) |
