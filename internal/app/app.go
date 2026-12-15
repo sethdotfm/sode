@@ -147,7 +147,6 @@ type App struct {
 	checkMu    sync.Mutex  // one Broken check at a time
 	tieLocks   tieLocks    // tielock.go
 	oneOffs    oneOffStore // tieoneoff.go
-	stepTaps   stepTaps    // tieretry.go
 	drainLimit time.Duration
 
 	// idle.go; tests change both (lock_idle_test.go).
@@ -852,10 +851,6 @@ func (a *App) broadcast(v any) {
 
 // Drops b if the browser cannot keep up. Caller holds mu.
 func (a *App) deliver(c *client, b []byte) {
-	if c.api != nil && c.api.sink != nil {
-		c.api.sink(b)
-		return
-	}
 	if _, ok := a.clients[c]; !ok {
 		return
 	}
@@ -869,9 +864,6 @@ func (a *App) deliver(c *client, b []byte) {
 }
 
 func (a *App) reply(c *client, v any) {
-	if rr, ok := v.(*routeResult); ok && a.stepTaps.take(c, rr) {
-		return
-	}
 	b, _ := json.Marshal(v)
 	a.mu.Lock()
 	a.deliver(c, b)

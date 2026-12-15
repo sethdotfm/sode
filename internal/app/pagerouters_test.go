@@ -117,7 +117,7 @@ func TestPageTakeNamesItsRouter(t *testing.T) {
 	if err := json.Unmarshal([]byte(body), &m); err != nil {
 		t.Fatal(err)
 	}
-	a.takeAllowed(&client{ip: "10.0.0.1"}, m.Items)
+	a.takeAllowed(a.pageCaller(&client{ip: "10.0.0.1"}), m.Items)
 	wire := a.r().levelsOf("").byUI[1].Wire
 	first.mu.Lock()
 	onFirst := first.tally[[2]int{3, wire}]

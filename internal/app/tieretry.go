@@ -5,8 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
-	"sync"
-	"sync/atomic"
 
 	"github.com/sethdotfm/sode/internal/config"
 	"github.com/sethdotfm/sode/internal/tieplan"
@@ -141,34 +139,6 @@ func (a *App) planTieRetry(rt *runtime, cl *apiCtx, rights config.Rights, v apiV
 	return &takePlan{Ties: t}, nil
 }
 
-// stepTaps sends the results of the steps of a tie take that a page started to that take, not to the page
-// (pageTieRetry). The steps have IDs below zero, so they never meet the IDs of a page.
-type stepTaps struct {
-	seq atomic.Int64
-	m   sync.Map // stepTap → *sinkResults
-}
-
-type stepTap struct {
-	c  *client
-	id int
-}
-
-// take gives rr to its tie take, if it is the result of a step that a page started.
-func (s *stepTaps) take(c *client, rr *routeResult) bool {
-	if rr.ID >= 0 {
-		return false
-	}
-	v, ok := s.m.Load(stepTap{c, rr.ID})
-	if !ok {
-		return false
-	}
-	sink := v.(*sinkResults)
-	sink.mu.Lock()
-	sink.by[rr.ID] = *rr
-	sink.mu.Unlock()
-	return true
-}
-
 // tieRetries takes out of items each Retry of an entry of a tie take: a hop entry or the entry of the destination.
 func (a *App) tieRetries(items []routeReq) (rest, ties []routeReq) {
 	for _, it := range items {
@@ -184,12 +154,13 @@ func (a *App) tieRetries(items []routeReq) (rest, ties []routeReq) {
 }
 
 // pageTieRetry is a Retry from a page of the entry of a tie take. It plans, locks and sends as the API Retry does.
-// The page gets one result for its item: the result of the route.
-func (a *App) pageTieRetry(c *client, it routeReq) {
-	act, rights := a.callerOf(c)
+// The page gets one result for its item: the result of the route. The results of the steps go to the take, not to
+// the page.
+func (a *App) pageTieRetry(c *caller, it routeReq) {
+	act, rights := a.rightsOf(c)
 	fail := func(code, msg string) {
 		a.apiEvent(act, "retry", "refused", code, errors.New(msg))
-		a.reply(c, &routeResult{T: "takeResult", ID: it.ID, Err: msg})
+		c.result(routeResult{T: "takeResult", ID: it.ID, Err: msg})
 	}
 	rt, v := a.r(), a.viewOf(rights)
 	e, ok := a.hist.Get(*it.Retry)
@@ -204,7 +175,7 @@ func (a *App) pageTieRetry(c *client, it routeReq) {
 		fail("conflict", fmt.Sprintf("not sent: entry %d is a hop of a tie take. Retry its destination entry", e.ID))
 		return
 	}
-	plan, p := a.planTieRetry(rt, c.api, rights, v, e)
+	plan, p := a.planTieRetry(rt, nil, rights, v, e)
 	var t *tieTake
 	var unlock func()
 	if p == nil {
@@ -219,16 +190,9 @@ func (a *App) pageTieRetry(c *client, it routeReq) {
 		return
 	}
 	defer unlock()
-	sink := &sinkResults{by: map[int]routeResult{}}
-	for _, s := range t.steps {
-		s.req.ID = -int(a.stepTaps.seq.Add(1))
-		a.stepTaps.m.Store(stepTap{c, s.req.ID}, sink)
-	}
-	defer func() {
-		for _, s := range t.steps {
-			a.stepTaps.m.Delete(stepTap{c, s.req.ID})
-		}
-	}()
-	r := t.out(a.runTieTake(c, t, sink.get)).Results[0]
-	a.reply(c, &routeResult{T: "takeResult", ID: it.ID, OK: r.OK, Err: r.Error, Already: r.Already, Entry: r.Entry})
+	// The steps run for the same page, and their results go to a store of this take by step ID.
+	steps := &resultStore{by: map[int]routeResult{}}
+	sc := &caller{page: c.page, result: steps.add}
+	r := t.out(a.runTieTake(sc, t, steps.get)).Results[0]
+	c.result(routeResult{T: "takeResult", ID: it.ID, OK: r.OK, Err: r.Error, Already: r.Already, Entry: r.Entry})
 }

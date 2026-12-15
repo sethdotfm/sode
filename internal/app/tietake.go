@@ -300,7 +300,7 @@ func (t *tieTake) deadline(a *App) time.Duration {
 
 // runTieTake sends the steps wave by wave. got gives the answer of a step by its ID. unread: the check before take
 // did not finish for some step.
-func (a *App) runTieTake(c *client, t *tieTake, got func(id int) (routeResult, bool)) (unread bool) {
+func (a *App) runTieTake(c *caller, t *tieTake, got func(id int) (routeResult, bool)) (unread bool) {
 	r := a.r()
 	// The Protects of the take are entries of its Group too.
 	var g protGroup
@@ -428,18 +428,18 @@ func (h *TieHop) lateFrom(e Entry) {
 }
 
 // notSent records a failed entry for a step that Sode did not send.
-func (a *App) notSent(r *runtime, c *client, req routeReq, why string) {
+func (a *App) notSent(r *runtime, c *caller, req routeReq, why string) {
 	res := &routeResult{T: "takeResult", ID: req.ID}
 	u, ok := a.unit(req.Router)
 	if !ok {
 		res.Err = "unknown router"
-		a.reply(c, res)
+		c.result(*res)
 		return
 	}
 	w, e, err := a.planPhase(r, u, c, req)
 	if err != nil {
 		res.Err = err.Error()
-		a.reply(c, res)
+		c.result(*res)
 		return
 	}
 	e.Failed = slices.Sorted(slices.Values(e.Levels))

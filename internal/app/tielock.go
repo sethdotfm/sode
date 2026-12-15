@@ -93,7 +93,7 @@ func (a *App) tieEnd(e apiEnd) (tieplan.End, *apiProblem) {
 // compares each tie line with what the caller saw. Sode planned t before the locks, so tieTakeBegin plans the take
 // again and gives the new plan. The old plan can leave out a hop whose tie line carried the source. If the tie line
 // changed during the wait, that hop must go. The new plan names the same tie lines, so the locks cover it. On a refusal it holds no lock and nothing went to a router.
-func (a *App) tieTakeBegin(rt *runtime, v apiView, c *client, t *tieTake) (_ *tieTake, unlock func(), _ *apiProblem) {
+func (a *App) tieTakeBegin(rt *runtime, v apiView, c *caller, t *tieTake) (_ *tieTake, unlock func(), _ *apiProblem) {
 	var ids []string
 	reqs := make([]routeReq, 0, len(t.steps))
 	for _, s := range t.steps {
@@ -143,7 +143,7 @@ func (a *App) tieTakeBegin(rt *runtime, v apiView, c *client, t *tieTake) (_ *ti
 
 // readTieLines is the check before take on the upstream destination of each tie line of t, on all levels, before
 // the stale check. The first wave then finds them fresh and does not read them again.
-func (a *App) readTieLines(rt *runtime, c *client, t *tieTake) {
+func (a *App) readTieLines(rt *runtime, c *caller, t *tieTake) {
 	type at struct {
 		router string
 		dst    int

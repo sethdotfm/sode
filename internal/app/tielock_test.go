@@ -267,7 +267,7 @@ func TestTieLocksUnderLoad(t *testing.T) {
 		}()
 		go func() {
 			defer wg.Done()
-			a.takeAllowed(&client{ip: "10.0.0.1"}, []routeReq{{ID: 1, Src: i, Dst: 10 + i%2, Levels: []int{1}}, {ID: 2, Src: i, Dst: 11 - i%2, Levels: []int{1}}})
+			a.takeAllowed(a.pageCaller(&client{ip: "10.0.0.1"}), []routeReq{{ID: 1, Src: i, Dst: 10 + i%2, Levels: []int{1}}, {ID: 2, Src: i, Dst: 11 - i%2, Levels: []int{1}}})
 		}()
 	}
 	done := make(chan struct{})

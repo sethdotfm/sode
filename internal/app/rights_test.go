@@ -32,6 +32,11 @@ func rightsApp(t *testing.T, r config.Rights) (*App, *fakeRouter, *client) {
 func takeResults(t *testing.T, a *App, c *client, items []routeReq) []routeResult {
 	t.Helper()
 	a.take(c, items)
+	return sentResults(c)
+}
+
+// sentResults reads the takeResults that c got until none comes for a short time.
+func sentResults(c *client) []routeResult {
 	var out []routeResult
 	for {
 		select {
@@ -209,10 +214,24 @@ func TestRightsAPICaller(t *testing.T) {
 	f := newFakeRouter(t, a)
 	f.seed(5, 1, 0)
 	act := Actor{Kind: actorClient, Name: "PanelsBot", Key: "Panel 43"}
-	c := &client{ip: "10.0.0.3", send: make(chan []byte, 8), api: &apiCtx{Actor: act, Rights: config.Rights{Dsts: nums(5)}}}
-	register(a, c)
-	allFailed(t, takeResults(t, a, c, []routeReq{{ID: 1, Src: 7, Dst: 6, Levels: []int{1}}}), 1, "destination 7")
-	rs := takeResults(t, a, c, []routeReq{{ID: 2, Src: 7, Dst: 5, Levels: []int{1}}})
+	cl := &apiCtx{Actor: act, Rights: config.Rights{Dsts: nums(5)}, IP: "10.0.0.3"}
+	// As the API path runs a take: the rights check, then the take. Each result goes to a store by ID.
+	take := func(items []routeReq) []routeResult {
+		store := &resultStore{by: map[int]routeResult{}}
+		k := apiTakeCaller(cl, store.add)
+		if a.rightsPass(a.r(), k, items) == "" {
+			a.takeAllowed(k, items)
+		}
+		var out []routeResult
+		for _, it := range items {
+			if rr, ok := store.get(it.ID); ok {
+				out = append(out, rr)
+			}
+		}
+		return out
+	}
+	allFailed(t, take([]routeReq{{ID: 1, Src: 7, Dst: 6, Levels: []int{1}}}), 1, "destination 7")
+	rs := take([]routeReq{{ID: 2, Src: 7, Dst: 5, Levels: []int{1}}})
 	if len(rs) != 1 || !rs[0].OK {
 		t.Fatalf("results %+v", rs)
 	}

@@ -238,7 +238,7 @@ func (r *approvalRequest) left() int64 { return max(time.Until(r.until).Millisec
 func (a *App) qualifiesMu(q *client, r *approvalRequest) bool {
 	cfg := a.r().cfg
 	switch {
-	case q == r.from, q.api != nil, !q.u.cards:
+	case q == r.from, !q.u.cards:
 		return false
 	case r.from.u.sess != nil && q.u.sess == r.from.u.sess: // the same sign-in in another tab
 		return false
@@ -329,9 +329,6 @@ func (a *App) cardsSyncMu() {
 		}
 	}
 	for c := range a.clients {
-		if c.api != nil {
-			continue
-		}
 		m := approversMsg{T: "approvers",
 			Trusted:       a.anyApproverMu(&approvalRequest{from: c, need: config.RoleTrusted}),
 			Administrator: a.anyApproverMu(&approvalRequest{from: c, need: config.RoleAdministrator})}

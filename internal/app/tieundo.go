@@ -236,14 +236,14 @@ func (a *App) tieUndoProblem(rt *runtime, e Entry) *apiProblem {
 // tieUndo before its confirm opened, but a tie line can move while the confirm is open. A verdict of changed sends
 // nothing for that item and says why (docs/tielines-design.md, Undo rule 4). putBack still goes: the confirm offered
 // the put-back, which the person can leave off.
-func (a *App) tieUndoesHold(c *client, items []routeReq) []routeReq {
+func (a *App) tieUndoesHold(c *caller, items []routeReq) []routeReq {
 	rt := a.r()
 	out := items[:0:0]
 	for _, it := range items {
 		if it.Undo != nil && !it.PutBack {
 			if e, ok := a.hist.Get(*it.Undo); ok && e.Origin != nil {
 				if v := a.tieUndoVerdict(rt, e); v.Verdict == "changed" {
-					a.reply(c, &routeResult{T: "takeResult", ID: it.ID, Err: "not sent: " + v.Text})
+					c.result(routeResult{T: "takeResult", ID: it.ID, Err: "not sent: " + v.Text})
 					continue
 				}
 			}
@@ -257,8 +257,8 @@ func (a *App) tieUndoesHold(c *client, items []routeReq) []routeReq {
 // see. Not a write: it changes nothing.
 func (a *App) serveTieUndo(c *client, m *inMsg) {
 	rt := a.r()
-	act := a.caller(c)
-	v := a.view(&apiCtx{Actor: act.Actor, Rights: act.rights, IP: c.ip, page: c})
+	act := a.actingPage(c)
+	v := a.view(&apiCtx{Actor: act.Actor, Rights: act.rights, IP: c.ip})
 	checks := []tieUndoCheck{}
 	for _, id := range m.Entries {
 		e, ok := a.hist.Get(id)

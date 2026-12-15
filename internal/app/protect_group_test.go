@@ -25,7 +25,7 @@ func TestProtectManySharesOneGroup(t *testing.T) {
 	a, f := protectApp(t)
 	ana := signedClient(t, a, "Ana", "1234")
 	a.onUnitMsg(a.firstUnit(), swp08.ExtProtectChange(swp08.CmdExtProtectTally, 0, 1, 2, 6, 9))
-	outs := a.protectMany(ana, []protectDst{{Dst: 1}, {Dst: 2}, {Dst: 6}, {Dst: 3}}, true, nil)
+	outs := a.protectMany(a.pageCaller(ana), []protectDst{{Dst: 1}, {Dst: 2}, {Dst: 6}, {Dst: 3}}, true, nil)
 	protRefused(t, outs[2], "protected", "Router lock")
 	set := []*Entry{protEntry(t, outs[0]), protEntry(t, outs[1]), protEntry(t, outs[3])}
 	g, n := groupOf(t, set...)
@@ -42,7 +42,7 @@ func TestProtectManySharesOneGroup(t *testing.T) {
 	for _, e := range set {
 		undo = append(undo, protectDst{Dst: e.Dst, Undo: &e.ID})
 	}
-	outs = a.protectMany(ana, undo, false, nil)
+	outs = a.protectMany(a.pageCaller(ana), undo, false, nil)
 	free := []*Entry{protEntry(t, outs[0]), protEntry(t, outs[1]), protEntry(t, outs[2])}
 	if g2, n2 := groupOf(t, free...); g2 == g || n2 != 3 {
 		t.Fatalf("Free Protect Group %q of %d, want a new Group of 3", g2, n2)
@@ -64,7 +64,7 @@ func TestClearSodeProtectsIsOneGroup(t *testing.T) {
 	protEntry(t, a.protectSet(ana, 4, nil))
 	protEntry(t, a.protectSet(ana, 5, nil))
 	before := a.hist.Len()
-	if n, still, _, err := a.clearSodeProtects(adminClient(t, a), nil); n != 2 || still != nil || err != nil {
+	if n, still, _, err := a.clearSodeProtects(a.pageCaller(adminClient(t, a)), nil); n != 2 || still != nil || err != nil {
 		t.Fatalf("freed %d, still %v, %v", n, still, err)
 	}
 	es, _ := a.hist.Page(-1, a.hist.Len()-before)

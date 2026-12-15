@@ -230,7 +230,7 @@ func (a *App) serveProtect(c *client, m *inMsg, set bool) {
 		if !set {
 			why = "protectClear"
 		}
-		outs := a.protectMany(c, reqs, set, m.approver)
+		outs := a.protectMany(a.pageCaller(c), reqs, set, m.approver)
 		for i, o := range outs {
 			if o.Err != nil {
 				a.command(c, why, outcome(o.Err), approvedNote(m.approver, "destination "+a.dstLabelsOn(reqs[i].Router, reqs[i].Dst)[0]), o.Err)
@@ -261,7 +261,7 @@ func refuseProtect(a *App, c *client, m *inMsg, err error) {
 func (a *App) serveProtectClearAll(c *client, m *inMsg) {
 	go func() {
 		defer m.finish()
-		n, still, per, err := a.clearSodeProtects(c, m.Routers)
+		n, still, per, err := a.clearSodeProtects(a.pageCaller(c), m.Routers)
 		res := protectClearAllResultMsg{T: "protectClearAllResult", ID: m.ID, OK: err == nil && len(still) == 0, Cleared: n, Routers: per}
 		note := fmt.Sprintf("%d freed", n)
 		if err == nil && len(still) > 0 {

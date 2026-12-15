@@ -130,7 +130,7 @@ func (a *App) putBackHeld(r *runtime, w *waiter, e *Entry, req routeReq) string 
 // putBackLevels keeps, in each put-back item of a page, only the levels that its hop changed, as planPutBack does
 // for the API. putBackHeld guards only those levels, and putBackMatches skips the Rights for the item. An item with
 // no such level gets its refusal here and is not sent.
-func (a *App) putBackLevels(c *client, items []routeReq) []routeReq {
+func (a *App) putBackLevels(c *caller, items []routeReq) []routeReq {
 	out := items[:0:0]
 	for _, it := range items {
 		if it.PutBack && it.Undo != nil {
@@ -138,7 +138,7 @@ func (a *App) putBackLevels(c *client, items []routeReq) []routeReq {
 				changed := hopChanged(hop)
 				it.Levels = slices.DeleteFunc(slices.Clone(it.Levels), func(l int) bool { return !slices.Contains(changed, l) })
 				if len(it.Levels) == 0 {
-					a.reply(c, &routeResult{T: "takeResult", ID: it.ID, Err: fmt.Sprintf("not sent: entry %d changed none of these levels of %s", hop.ID, tieNameOf(a.r(), hop.Tie))})
+					c.result(routeResult{T: "takeResult", ID: it.ID, Err: fmt.Sprintf("not sent: entry %d changed none of these levels of %s", hop.ID, tieNameOf(a.r(), hop.Tie))})
 					continue
 				}
 			}

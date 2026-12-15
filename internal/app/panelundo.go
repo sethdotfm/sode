@@ -161,8 +161,7 @@ func (a *App) apiPanelUndoNext(w http.ResponseWriter, r *http.Request, cl *apiCt
 	for i, it := range u.Plan.Items {
 		routes[i] = undoRoute{it.Src, it.Dst, it.Levels, a.rightsUID(rt, it.Router)}
 	}
-	_, rights := a.callerOf(cl.client())
-	reason := a.outsideRights(rt, rights, u.Plan.Items)
+	reason := a.outsideRights(rt, cl.Rights, u.Plan.Items)
 	if u.Tie != nil {
 		reason = u.Tie.Msg
 	}

@@ -239,7 +239,7 @@ func (a *App) protectReady(r *runtime, u *routerUnit, dst int) error {
 	return nil
 }
 
-func (a *App) protectEntry(u *routerUnit, c *client, set bool, dst int, levels []int, undo *int) *Entry {
+func (a *App) protectEntry(u *routerUnit, c *caller, set bool, dst int, levels []int, undo *int) *Entry {
 	e := &Entry{Time: time.Now(), Client: c.who(), Src: -1, Dst: dst, Levels: levels, Prev: [][2]int{}, Undo: undo,
 		Protect: "clear", Router: u.uid()}
 	if set {
@@ -254,12 +254,12 @@ func (a *App) protectEntry(u *routerUnit, c *client, set bool, dst int, levels [
 		}
 	}
 	a.mu.Unlock()
-	e.BrowserOf = a.browserOf(c)
+	e.BrowserOf = a.stepInOf(c)
 	// The Protect of a page's tie take (tiepage.go) is the page's, as its take is.
 	if c.apiCaller() {
-		e.setActor(c.api.Actor)
+		e.setActor(c.apiCl.Actor)
 		// No PanelID: a panel's Undo cell undoes takes only (panelundo.go).
-		e.Panel, e.Instance = a.panelNames(c.api.Actor)
+		e.Panel, e.Instance = a.panelNames(c.apiCl.Actor)
 	}
 	return e
 }
@@ -297,13 +297,13 @@ func (g protGroup) mark(e *Entry) { e.Group, e.GroupN = g.id, g.n }
 // protectSet sets a Protect on every level of dst. A level the router does not confirm rolls back the levels that
 // were set. What the rollback cannot free stays in Sode's record and in the entry's Still.
 func (a *App) protectSet(c *client, dst int, undo *int) protectOutcome {
-	return a.protectMany(c, []protectDst{{Dst: dst, Undo: undo}}, true, nil)[0]
+	return a.protectMany(a.pageCaller(c), []protectDst{{Dst: dst, Undo: undo}}, true, nil)[0]
 }
 
 // protectClear frees Sode's Protect on dst. Another Sode user's Protect, or one with no record, needs an
 // Administrator: the caller's Role or the approver's.
 func (a *App) protectClear(c *client, dst int, undo *int, approver *config.User) protectOutcome {
-	return a.protectMany(c, []protectDst{{Dst: dst, Undo: undo}}, false, approver)[0]
+	return a.protectMany(a.pageCaller(c), []protectDst{{Dst: dst, Undo: undo}}, false, approver)[0]
 }
 
 // protRun is one destination of protectMany that passed every check, with its router and what the checks read.
@@ -317,7 +317,7 @@ type protRun struct {
 // protectMany sets (set) or frees each destination of reqs, one outcome for each in order. Each destination is on
 // the router that its Router names. It checks them all under protMu before it sends anything, so the ones that run
 // share one Group of the right size.
-func (a *App) protectMany(c *client, reqs []protectDst, set bool, approver *config.User) []protectOutcome {
+func (a *App) protectMany(c *caller, reqs []protectDst, set bool, approver *config.User) []protectOutcome {
 	return a.protectManyIn(c, reqs, set, approver, protOpts{})
 }
 
@@ -329,11 +329,11 @@ type protOpts struct {
 	hop   bool
 }
 
-func (a *App) protectManyIn(c *client, reqs []protectDst, set bool, approver *config.User, o protOpts) []protectOutcome {
+func (a *App) protectManyIn(c *caller, reqs []protectDst, set bool, approver *config.User, o protOpts) []protectOutcome {
 	r := a.r()
 	outs := make([]protectOutcome, len(reqs))
 	units := make([]*routerUnit, len(reqs))
-	act := a.caller(c)
+	act := a.actingOf(c)
 	admin := !set && protectAdmin(r.cfg, act, approver)
 	want := "set" // the kind an Undo names
 	if set {
@@ -437,7 +437,7 @@ func clearCheck(r *runtime, act Actor, rec *protectRec, own []int, admin bool) e
 }
 
 // setOne sets the todo levels of dst on router u after setCheck. Caller holds protMu.
-func (a *App) setOne(r *runtime, u *routerUnit, c *client, act Actor, dst int, rec *protectRec, own, todo []int, undo *int, g protGroup) *Entry {
+func (a *App) setOne(r *runtime, u *routerUnit, c *caller, act Actor, dst int, rec *protectRec, own, todo []int, undo *int, g protGroup) *Entry {
 	reason := swp08.Reason("protect")
 	if undo != nil {
 		reason = "protectUndo"
@@ -479,7 +479,7 @@ func protectAdmin(cfg config.Config, act acting, approver *config.User) bool {
 }
 
 // clearOne frees the levels Sode holds on dst of router u, each with the device that holds it. Caller holds protMu.
-func (a *App) clearOne(r *runtime, u *routerUnit, c *client, dst int, rec *protectRec, own []int, undo *int, approver *config.User, g protGroup) *Entry {
+func (a *App) clearOne(r *runtime, u *routerUnit, c *caller, dst int, rec *protectRec, own []int, undo *int, approver *config.User, g protGroup) *Entry {
 	devs := map[int]int{}
 	a.mu.Lock()
 	for _, ui := range own {
@@ -532,7 +532,7 @@ type protectClearRouter struct {
 // every router). It frees every Protect that the router reports with its Sode device number, and every one in Sode's
 // record, with or without the other. One History entry for each destination, all in one Group. It refuses only when
 // no router that it can act on is up. per has one row for each router it was to act on, in router order.
-func (a *App) clearSodeProtects(c *client, only []string) (cleared int, still []int, per []protectClearRouter, err error) {
+func (a *App) clearSodeProtects(c *caller, only []string) (cleared int, still []int, per []protectClearRouter, err error) {
 	r := a.r()
 	want := map[string]bool{}
 	for _, uid := range only {
