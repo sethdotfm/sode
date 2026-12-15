@@ -301,15 +301,18 @@ func (a *App) apiTemplateCreate(w http.ResponseWriter, r *http.Request, cl *apiC
 		return
 	}
 	t.ID, t.Owner = "", cl.Actor.User
-	err := t.clean()
+	err := a.blankLayoutRouter(panelLayout{Pages: t.Pages, LegacyCells: t.LegacyCells, Settings: t.Settings})
 	if err == nil {
-		t.Settings, err = levelsByRouter(t.Settings, a.r().cfg.DefaultRouter().UID)
+		err = t.clean()
+	}
+	if err == nil {
+		t.Settings, err = levelsByRouter(t.Settings, a.blankRouter())
 	}
 	if err == nil {
 		err = a.nameFixed(t.Settings)
 	}
 	if err != nil {
-		apiFail(w, http.StatusBadRequest, "bad_request", err.Error())
+		failWith(w, err)
 		return
 	}
 	t.Pages = a.refPages(t.Pages, cl.Actor.User)

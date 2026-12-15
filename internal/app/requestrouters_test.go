@@ -91,3 +91,47 @@ func TestAPIBodyRouterNeeded(t *testing.T) {
 		t.Errorf("%d %s", rec.Code, rec.Body)
 	}
 }
+
+// Sode has two or more routers. A panel or template body is 400 router_needed when a cell, a Grid item, a fixed
+// destination or a level list has no router. The same body that names the router saves.
+func TestPanelBodyBlankRouterWithTwoRouters(t *testing.T) {
+	a := panelsApp(t)
+	uid := a.r().cfg.Routers[0].UID
+	addRouter(t, a, reqRouterB, "B", map[int]string{}, map[int]string{})
+	ana := userKey(t, a, "Ana")
+	for _, c := range []struct{ blank, named string }{
+		{`{"name":"W","cells":[{"kind":"source","n":1}]}`,
+			`{"name":"W","cells":[{"kind":"source","router":"` + uid + `","n":1}]}`},
+		{`{"name":"W","settings":{"fixedDests":[{"n":2}]}}`,
+			`{"name":"W","settings":{"fixedDests":[{"router":"` + uid + `","n":2}]}}`},
+		{`{"name":"W","settings":{"levels":[1]}}`,
+			`{"name":"W","settings":{"levels":{"` + uid + `":[1]}}}`},
+		{`{"name":"G","type":"grid","settings":{"mode":"take"},"sources":{"members":[{"n":1}]},"destinations":{"members":[]}}`,
+			`{"name":"G","type":"grid","settings":{"mode":"take"},"sources":{"members":[{"router":"` + reqRouterB + `","n":1}]},"destinations":{"members":[]}}`},
+	} {
+		wantErr(t, apiSend(a, "POST", "/api/v1/panels", ana, c.blank), 400, "router_needed")
+		if rec := apiSend(a, "POST", "/api/v1/panels", ana, c.named); rec.Code != 201 {
+			t.Errorf("%s: %d %s", c.named, rec.Code, rec.Body)
+		}
+	}
+	wantErr(t, apiSend(a, "POST", "/api/v1/panel-templates", ana,
+		`{"name":"T","scope":"me","dests":true,"settings":{"fixedDests":[{"n":3}]},"cells":[]}`), 400, "router_needed")
+	// A fixed destination on a router Sode does not have is refused.
+	wantErr(t, apiSend(a, "POST", "/api/v1/panels", ana, `{"name":"W","settings":{"fixedDests":[{"router":"nosuchrouter","n":2}]}}`), 400, "bad_request")
+}
+
+// With one router the same blank bodies name that router.
+func TestPanelBodyBlankRouterWithOneRouter(t *testing.T) {
+	a := panelsApp(t)
+	uid := a.r().cfg.Routers[0].UID
+	ana := userKey(t, a, "Ana")
+	id := makePanel(t, a, ana, `{"name":"W","cells":[{"kind":"source","n":1,"levels":[1]}],"settings":{"levels":[1]}}`)
+	p := readPanel(t, a, ana, id)
+	if lv, _ := p["settings"].(map[string]any)["levels"].(map[string]any); lv[uid] == nil {
+		t.Errorf("levels %v", p["settings"])
+	}
+	g := makePanel(t, a, ana, `{"name":"G","type":"grid","settings":{"mode":"take"},"sources":{"members":[{"n":1}]},"destinations":{"members":[]}}`)
+	if m := readPanel(t, a, ana, g)["sources"].(map[string]any)["members"].([]any)[0].(map[string]any); m["router"] != uid {
+		t.Errorf("grid member %v", m)
+	}
+}
