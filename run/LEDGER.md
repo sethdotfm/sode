@@ -14,7 +14,7 @@
 | #904 | 3 routers | merged | work/904 | 3c7031f; unknown UID -> nil unit; callers refuse 404 unknown_router; used ticket's recommendation (refuse old UID after restore; no owner answer on #904/#892); blank still -> default in unitOrFirst, for #905 |
 | #902 | 3 routers | merged | work/902 | e1053ca; one routerMap by UID, S.prot/S.protBy/FIRST gone, isDefaultRouter helper, protectedOther dropped; firstLinked kept (no owner OK in #892) |
 | #903 | 3 routers | merged | work/903 | acca35b; every item has router, home gone, takes/Protects send default router's UID; used #892 q7 recommendation (no explicit owner answer); 8 browser checks by name pass |
-| #905 | 3 routers | merged | work/905 -> work/905b | blocked by #901, #904; blank never maps to default router (revised decision) ; orchestrator reading: blank = the one router with 1 router, refused with 2+; never the default router ; round 1 (280b412..5565959): resolver + WS, API, History load, inner rules; round 2 on work/905b: Normalize request bodies, apiplan, record(); owner Qs: old uptime file with no router, blank set exact terms vs default router ; round 2 79f40a9..d56f002: request bodies via requestRouters, panel/template bodies, planPreset; record() callers already name router; config load unchanged; left by design: preset item on unknown router accepted (Broken), inbox card blank refused at save |
+| #905 | 3 routers | merged | work/905 -> work/905b | blocked by #901, #904; blank never maps to default router (revised decision) ; orchestrator reading: blank = the one router with 1 router, refused with 2+; never the default router ; round 1 (280b412..5565959): resolver + WS, API, History load, inner rules; round 2 on work/905b: Normalize request bodies, apiplan, record(); owner Qs: old uptime file with no router, blank set exact terms vs default router ; round 2 79f40a9..d56f002: request bodies via requestRouters, panel/template bodies, planPreset; record() callers already name router; config load unchanged; left by design: preset item on unknown router accepted (Broken), inbox card blank refused at save; review fixes a2e8945..431ad42 (log uptime UID, Rights UIDs, blank exact terms on every router) |
 | #922 | 4 filestore | merged | work/922 | 287f4ba; internal/filestore YAMLDir[T]+BlobDir, Lock/Unlock + *Locked API, ErrBlobName; no fragment (not user-visible) |
 | #846 | 5 misc | merged | work/846 | 6e53118; Grid editor tab reads Artwork, Buttons keeps Cell (same control, label by panel type); no screenshot |
 | #915 | 5 misc | merged | work/915 | 53d91c0; revised decision: shared read + per-regexp literal prefilter, six scans ~30 s -> ~3 s, all under 1 s so no slowTest/ci.yml/AGENTS.md change; TestScansFailOnPlantedWords added |
@@ -22,3 +22,10 @@
 | #923 | phase3 | todo | | after #921; owner decision on #894 comment |
 | #606 | - | deferred | | owner holds rc.1 for critical bugs (2026-12-14) |
 | #824 | - | deferred | | parent tracker; its only open work is #846 (owner, 2026-12-14) |
+
+## Phase 2 conflicts
+
+| step | conflict | resolution |
+|---|---|---|
+| merge misc, filestore, takes, config | no textual conflicts | - |
+| vet after config | takecaller_test.go `setUserRights` (takes) called `a.update`, deleted by #893 (config) | ported to `a.nextRuntime(mutate, true)` + runtime store, same silent swap as before |
