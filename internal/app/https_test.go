@@ -87,47 +87,36 @@ func TestRequireHTTPSOffChangesNothing(t *testing.T) {
 
 func TestRequireHTTPSSaveNeedsSecureRequest(t *testing.T) {
 	a := httpsApp(t, false)
-	cfg := a.r().cfg
-	cfg.RequireHTTPS = true
-	if err := a.SaveSettings(&client{}, cfg); err != errInsecureSave {
-		t.Fatalf("insecure save: %v", err)
+	on := map[string]any{"requireHttps": true}
+	if r := mustRefuse(t, a, &client{}, on); r.Reason != reasonPrereq || r.Err != errInsecureSave.Error() {
+		t.Fatalf("insecure save: %+v", r)
 	}
 	if a.r().cfg.RequireHTTPS {
 		t.Fatal("turned on")
 	}
-	if err := a.SaveSettings(&client{secure: true}, cfg); err != nil {
-		t.Fatal(err)
-	}
+	mustSave(t, a, &client{secure: true}, on)
 	if !a.r().cfg.RequireHTTPS {
 		t.Fatal("not turned on")
 	}
 	// Staying on from an insecure connection is not a toggle.
-	if err := a.SaveSettings(&client{}, cfg); err != nil {
-		t.Fatalf("resave while on: %v", err)
+	mustSave(t, a, &client{}, map[string]any{"requireHttps": true, "brandText": "Studio X"})
+	if a.r().cfg.BrandText != "Studio X" {
+		t.Fatal("resave while on did not save")
 	}
 }
 
 func TestRequireHTTPSSaveRefusesEmptyProxies(t *testing.T) {
 	a := newTestApp(t)
-	cfg := a.r().cfg
-	cfg.RequireHTTPS = true
-	if err := a.SaveSettings(&client{secure: true}, cfg); err == nil {
-		t.Fatal("saved with no trusted proxies")
+	if r := mustRefuse(t, a, &client{secure: true}, map[string]any{"requireHttps": true}); r.Reason != reasonInvalid {
+		t.Fatalf("saved with no trusted proxies: %+v", r)
 	}
 }
 
 func TestRequireHTTPSToggleIsLogged(t *testing.T) {
 	a := httpsApp(t, false)
 	defer startLog(t, a)()
-	cfg := a.r().cfg
-	cfg.RequireHTTPS = true
-	if err := a.SaveSettings(&client{ip: "10.1.1.1", secure: true}, cfg); err != nil {
-		t.Fatal(err)
-	}
-	cfg.RequireHTTPS = false
-	if err := a.SaveSettings(&client{ip: "10.1.1.1", secure: true}, cfg); err != nil {
-		t.Fatal(err)
-	}
+	mustSave(t, a, &client{ip: "10.1.1.1", secure: true}, map[string]any{"requireHttps": true})
+	mustSave(t, a, &client{ip: "10.1.1.1", secure: true}, map[string]any{"requireHttps": false})
 	var rows []string
 	for _, e := range waitLogged(t, a, 2) {
 		if e.Kind == kindAPI {

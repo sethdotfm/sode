@@ -158,10 +158,12 @@ func TestNoRecheckWithoutUsers(t *testing.T) {
 	a := newTestApp(t)
 	p := dialPeer(t, a)
 	passed(t, "Revoke all keys with no users", p.ask("keyRevokeAll", 1, map[string]any{"owner": map[string]any{"user": "x"}}))
-	cfg := a.r().cfg.Clone()
-	cfg.Routers[0].Address = "127.0.0.1:9"
-	p.send(map[string]any{"t": "config", "config": cfg})
-	passed(t, "router address with no users", p.until("configResult"))
+	r := p.saveLive(a, 2, map[string]any{aKey(a, "address"): "127.0.0.1:9"})
+	passed(t, "router address with no users", r)
+	wantSaved(t, r, aKey(a, "address"))
+	if got := a.r().cfg.Routers[0].Address; got != "127.0.0.1:9" {
+		t.Fatalf("router address not saved: %q", got)
+	}
 }
 
 // Each save path refuses a Critical field without a recheck and saves it after one. A field
@@ -175,17 +177,11 @@ func TestSavePathsAskRecheckForCriticalFields(t *testing.T) {
 		edit(&s)
 		return map[string]any{"api": s}
 	}
-	saveForm := func(edit func(*config.Config)) map[string]any {
-		cfg := a.r().cfg.Clone()
-		edit(&cfg)
-		p.send(map[string]any{"t": "config", "config": cfg})
-		return p.until("configResult")
-	}
-	passed(t, "brand text", saveForm(func(c *config.Config) { c.BrandText = "Studio" }))
-	wantRefused(t, p.saveLive(a, 9, map[string]any{aKey(a, "address"): "127.0.0.1:9"}), aKey(a, "address"), "needs PIN recheck")
-	needsRecheck(t, "a page lock", saveForm(func(c *config.Config) { c.Locks.Log = true }))
-	needsRecheck(t, "Wait after wrong PINs", saveForm(func(c *config.Config) { c.PinWaits = !c.PinWaits }))
-	needsRecheck(t, "Guest role", saveForm(func(c *config.Config) { c.GuestRole = config.RoleTrusted }))
+	wantSaved(t, p.saveLive(a, 10, map[string]any{"brandText": "Studio"}), "brandText")
+	wantRefused(t, p.saveLive(a, 9, map[string]any{aKey(a, "address"): "127.0.0.1:9"}), aKey(a, "address"), reasonRecheck)
+	wantRefused(t, p.saveLive(a, 11, map[string]any{"locks": config.Locks{Log: true}}), "locks", reasonRecheck)
+	wantRefused(t, p.saveLive(a, 12, map[string]any{"pinWaits": !a.r().cfg.PinWaits}), "pinWaits", reasonRecheck)
+	wantRefused(t, p.saveLive(a, 13, map[string]any{"guestRole": config.RoleTrusted}), "guestRole", reasonRecheck)
 
 	wantSaved(t, p.saveLive(a, 1, api(func(s *config.APISettings) { s.RateLimit = 7 })), "api")
 	keyless := func(s *config.APISettings) { s.GuestEnabled = !s.GuestEnabled }
@@ -196,7 +192,7 @@ func TestSavePathsAskRecheckForCriticalFields(t *testing.T) {
 	wantRefused(t, p.saveLive(a, 4, addBob), "user/new:0/add", reasonRecheck)
 
 	passed(t, "recheck", p.recheck("2468"))
-	passed(t, "router address after a recheck", saveForm(func(c *config.Config) { c.Routers[0].Address = "127.0.0.1:9" }))
+	wantSaved(t, p.saveLive(a, 5, map[string]any{aKey(a, "address"): "127.0.0.1:9"}), aKey(a, "address"))
 	wantSaved(t, p.saveLive(a, 6, api(keyless)), "api")
 	wantSaved(t, p.saveLive(a, 7, addBob), "user/new:0/add")
 	if _, ok := a.r().cfg.FindUserByName("Bob"); !ok {

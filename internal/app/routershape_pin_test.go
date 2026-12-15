@@ -134,9 +134,7 @@ func TestPinRouterShapes(t *testing.T) {
 
 			c := &client{ip: "10.0.0.1"}
 			next := registerAll(a, c)
-			if err := a.saveSettings(c, json.RawMessage(`{"routerName":"Studio One","levels":4,"brandText":"Desk","routerShow":"name"}`)); err != nil {
-				t.Fatal(err)
-			}
+			mustSave(t, a, c, map[string]any{"brandText": "Desk", "routerShow": "name"})
 			pinJSON(t, pinName(n, "config-hello"), jsonOf(lastHello(t, next())))
 
 			// The flat key routerName is gone: the first router's title is router/<uid>/title.

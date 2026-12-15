@@ -91,8 +91,13 @@ func TestEverySettingsSectionSaves(t *testing.T) {
 				continue
 			}
 			a := userApp(t, false)
-			if err := pageSave(t, a, adminClient(t, a), map[string]any{k: want}); err != nil {
+			res, err := a.saveKeys(adminClient(t, a), map[string]any{k: want})
+			if err != nil {
 				t.Errorf("%s: saving %s: %v", sec, k, err)
+				continue
+			}
+			if r := res[k]; r.Status == "refused" {
+				t.Errorf("%s: saving %s: %s: %s", sec, k, r.Reason, r.Err)
 				continue
 			}
 			loaded, _, err := config.Load(a.cfgPath)

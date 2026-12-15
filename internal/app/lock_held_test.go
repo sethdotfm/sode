@@ -45,7 +45,7 @@ func TestLockKeepsSessionAndRefusesActions(t *testing.T) {
 				t.Errorf("enforced=%v: %s from a locked session: %v", enforced, m.T, err)
 			}
 		}
-		if err := admitMsg(a, c, inMsg{T: "config"}); err == nil {
+		if err := admitMsg(a, c, inMsg{T: "settingsSave"}); err == nil {
 			t.Errorf("enforced=%v: a locked session saved settings as a trusted user", enforced)
 		}
 		st := lastLockState(t, read)
@@ -222,7 +222,7 @@ func TestHeldLockBlocksTrustedSavesEvenForAnAdministrator(t *testing.T) {
 			t.Fatal(err)
 		}
 		a.UserLock(c)
-		for _, m := range []inMsg{{T: "config"}, {T: "filterSets"}, {T: "presets"}, {T: "profileGet", Name: "Ana"}, {T: "profileSave", Name: "Ana"}} {
+		for _, m := range []inMsg{{T: "settingsSave"}, {T: "filterSets"}, {T: "presets"}, {T: "profileGet", Name: "Ana"}, {T: "profileSave", Name: "Ana"}} {
 			if err := admitMsg(a, c, m); err == nil {
 				t.Errorf("enforced=%v: %s admitted from a locked Administrator session", enforced, m.T)
 			}

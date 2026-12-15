@@ -48,9 +48,7 @@ func savedUnknownKeys(t *testing.T, a *App) []string {
 
 func TestSettingsSaveKeepsUnknownKeys(t *testing.T) {
 	a := futureApp(t, "futureKey: 1\nlocks:\n  futureLock: true\n")
-	if err := decodeAndSave(a, adminClient(t, a), []byte(`{"brandText":"Studio X"}`)); err != nil {
-		t.Fatal(err)
-	}
+	mustSave(t, a, adminClient(t, a), map[string]any{"brandText": "Studio X"})
 	c, _, err := config.Load(a.cfgPath)
 	if err != nil || c.BrandText != "Studio X" {
 		t.Fatalf("save not written: %v %q", err, c.BrandText)

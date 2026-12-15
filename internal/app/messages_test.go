@@ -51,8 +51,6 @@ func TestMessageKeys(t *testing.T) {
 		{"history", historyMsg{T: "history"}, []string{"before", "entries", "more", "t"}},
 		{"filterSetsResult ok", opResult{T: "filterSetsResult", OK: true, ID: &zero}, []string{"id", "ok", "t"}},
 		{"filterSetsResult fail", opResult{T: "filterSetsResult", Err: "x", ID: &zero}, []string{"err", "id", "ok", "t"}},
-		{"configResult ok", opResult{T: "configResult", OK: true}, []string{"ok", "t"}},
-		{"configResult fail", opResult{T: "configResult", Err: "x"}, []string{"err", "ok", "t"}},
 		{"logAdd", sentAddMsg{T: "logAdd"}, []string{"entries", "lost", "t", "total"}},
 		{"logPage", sentPageMsg{T: "logPage"}, []string{"before", "entries", "lost", "more", "t", "total"}},
 	}
