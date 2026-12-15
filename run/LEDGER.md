@@ -8,8 +8,8 @@
 | #895 | 2 takes | todo | | bug fix; spec in #891 body |
 | #896 | 2 takes | todo | | step 1; after #895 |
 | #897 | 2 takes | todo | | step 2; blocked by #896 |
-| #900 | 3 routers | running | work/900 | bug; spec in #892 body |
-| #899 | 3 routers | todo | | bug; read with revised owner decision on #901 (blank = no router) |
+| #900 | 3 routers | merged | work/900 | d99688a; page guard on 4 cases; server hello order already safe (applyConfigWith holds mu), no server test added |
+| #899 | 3 routers | running | work/899 | bug; read with revised owner decision on #901 (blank = no router) |
 | #901 | 3 routers | todo | | REVISED owner decision (2nd comment 2026-12-14, plan 93753ab): blank = no router; picked up before any implementer started |
 | #904 | 3 routers | todo | | server unitOrFirst |
 | #902 | 3 routers | todo | | blocked by #900 |
