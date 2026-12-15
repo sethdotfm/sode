@@ -135,3 +135,22 @@ func TestPanelBodyBlankRouterWithOneRouter(t *testing.T) {
 		t.Errorf("grid member %v", m)
 	}
 }
+
+// planPreset reads a blank router as routerUIDOf does: with one router it fires there. With two or more routers, or a
+// router Sode does not have, the route is left out.
+func TestPlanPresetBlankRouter(t *testing.T) {
+	a, _ := apiTestApp(t, nil)
+	p := blankPreset()[0]
+	plan, perr := planPreset(a, a.r(), p)
+	if perr != nil || len(plan.Items) != 1 || plan.Items[0].Router != a.r().cfg.Routers[0].UID {
+		t.Fatalf("one router: %+v %v", plan, perr)
+	}
+	addRouter(t, a, reqRouterB, "B", map[int]string{1: "B CAM"}, map[int]string{2: "B MON"})
+	if plan, _ := planPreset(a, a.r(), p); plan != nil && len(plan.Items) != 0 {
+		t.Errorf("two routers, blank router: %+v", plan)
+	}
+	p.Items[0].Src.Router, p.Items[0].Dsts[0].Router = "nosuchrouter", "nosuchrouter"
+	if plan, _ := planPreset(a, a.r(), p); plan != nil && len(plan.Items) != 0 {
+		t.Errorf("unknown router: %+v", plan)
+	}
+}
