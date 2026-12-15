@@ -29,3 +29,5 @@
 |---|---|---|
 | merge misc, filestore, takes, config | no textual conflicts | - |
 | vet after config | takecaller_test.go `setUserRights` (takes) called `a.update`, deleted by #893 (config) | ported to `a.nextRuntime(mutate, true)` + runtime store, same silent swap as before |
+| merge routers (7b03656) | 15 files: take.go, server.md, 13 tests (takes caller engine vs routers resolver; config `update`/`applyConfig` removal vs routers tests) | both kept: `routersOfTake` takes `*caller`; `takeResolved`/`ApplyConfig` test helpers wrap `pageCaller`/`a.commit`; `requestRouters` runs in `nextRuntime`; 3 semantic test fixes; build/vet/staticcheck/-short/node green |
+| review fixes (b5beba1) | TestTakeResultWithoutMu items had no router after merge (asserted less); stale blank-router docs | items name router, sends>0 asserted; docs reworded |
