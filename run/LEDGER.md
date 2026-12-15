@@ -12,8 +12,8 @@
 | #899 | 3 routers | merged | work/899 | 263a298; ran after #901; blank set with number terms listed+marked Broken only when the removed router is the first (ticket criteria); owner to confirm this fits the no-router meaning |
 | #901 | 3 routers | merged | work/901 | 7645c8f; blank = no router (revised decision); Settings router select + refuse; Broken/swap skip blank number terms with 2+ routers; left for #905: blank set's exact terms still checked on default router only |
 | #904 | 3 routers | merged | work/904 | 3c7031f; unknown UID -> nil unit; callers refuse 404 unknown_router; used ticket's recommendation (refuse old UID after restore; no owner answer on #904/#892); blank still -> default in unitOrFirst, for #905 |
-| #902 | 3 routers | running | work/902 | blocked by #900 |
-| #903 | 3 routers | todo | | blocked by #902 |
+| #902 | 3 routers | merged | work/902 | e1053ca; one routerMap by UID, S.prot/S.protBy/FIRST gone, isDefaultRouter helper, protectedOther dropped; firstLinked kept (no owner OK in #892) |
+| #903 | 3 routers | running | work/903 | blocked by #902 |
 | #905 | 3 routers | todo | | blocked by #901, #904; blank never maps to default router (revised decision) |
 | #922 | 4 filestore | merged | work/922 | 287f4ba; internal/filestore YAMLDir[T]+BlobDir, Lock/Unlock + *Locked API, ErrBlobName; no fragment (not user-visible) |
 | #846 | 5 misc | merged | work/846 | 6e53118; Grid editor tab reads Artwork, Buttons keeps Cell (same control, label by panel type); no screenshot |
