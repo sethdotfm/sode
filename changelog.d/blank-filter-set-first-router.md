@@ -1,0 +1,1 @@
+- Fixed: An Administrator can remove the first router. A filter set with no router and a number or range term was made for that router. It now shows in the Remove router note and gets a Broken mark. A set with only name terms stays as it is.
