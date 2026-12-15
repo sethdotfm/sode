@@ -6,8 +6,8 @@
 | #898 | 1 config | merged | work/898 | red c2bab74, fix 38e726d; both windows shown failing (swapHook seam); promote moved INTO the swap (spec said after; after reopens the window), settleTokens after mu; open: issueTokenFor and panel replaceInstance read config before the lock |
 | #893 | 1 config | running | work/893 | spec in body; after #898 and #890 |
 | #895 | 2 takes | merged | work/895 | de44511; way 1 (recommended; #891 q2 unanswered): unexported step mark routeReq->routeResult, stepTaps.take checks mark; proof tests renamed in takeids_test.go |
-| #896 | 2 takes | running | work/896 | step 1; after #895 |
-| #897 | 2 takes | todo | | step 2; blocked by #896 |
+| #896 | 2 takes | merged | work/896 | tests c2d5f18, engine 9474eb0; caller.go, pageCaller, sinkResults; stepTaps and #895's step mark deleted; temp inProcessCaller; #891 q1 assumed: page identity live (TestPageRightsLiveDuringTake); deviation: TestRightsAPICaller edited (criterion said no API test changes) |
+| #897 | 2 takes | running | work/897 | step 2; blocked by #896 |
 | #900 | 3 routers | merged | work/900 | d99688a; page guard on 4 cases; server hello order already safe (applyConfigWith holds mu), no server test added |
 | #899 | 3 routers | merged | work/899 | 263a298; ran after #901; blank set with number terms listed+marked Broken only when the removed router is the first (ticket criteria); owner to confirm this fits the no-router meaning |
 | #901 | 3 routers | merged | work/901 | 7645c8f; blank = no router (revised decision); Settings router select + refuse; Broken/swap skip blank number terms with 2+ routers; left for #905: blank set's exact terms still checked on default router only |
