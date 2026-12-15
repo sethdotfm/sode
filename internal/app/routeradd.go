@@ -174,7 +174,9 @@ func dropRouter(c *config.Config, uid string) {
 		}
 	}
 	c.TieLines = slices.DeleteFunc(config.CloneTieLines(c.TieLines), func(t config.TieLine) bool { return tieNamesRouter(t, uid) })
-	if c.HiddenDstsRouter == uid {
+	// Hidden destinations with no router and number terms were made for the first router, as a filter set with no
+	// router (filterSetUsesRouter).
+	if c.HiddenDstsRouter == uid || c.HiddenDstsRouter == "" && first {
 		c.HiddenDsts, c.HiddenDstsRouter = withoutNumberTerms(c.HiddenDsts), ""
 	}
 }

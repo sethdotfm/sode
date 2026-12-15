@@ -247,6 +247,29 @@ func TestDropRouterNarrowsHiddenDestinations(t *testing.T) {
 	}
 }
 
+// Hidden destinations with no router were made for the first router when Sode had one. Removal of the first router
+// drops their number terms, as for a filter set with no router: else they would mean the router that is left, which
+// the user never chose. Removal of another router keeps them.
+func TestDropFirstRouterNarrowsBlankHiddenDestinations(t *testing.T) {
+	two := func() config.Config {
+		cfg := config.Defaults()
+		cfg.Routers = append(cfg.Routers[:1:1], []config.Router{moreRouter("B", "B", "10.0.0.8:8910", 1)}...)
+		cfg.Normalize()
+		cfg.HiddenDsts, cfg.HiddenDstsRouter = "9, MON", ""
+		return cfg
+	}
+	cfg := two()
+	dropRouter(&cfg, cfg.Routers[0].UID)
+	if cfg.HiddenDsts != "MON" || cfg.HiddenDstsRouter != "" {
+		t.Errorf("first router removed: hidden %q on %q, want MON on no router", cfg.HiddenDsts, cfg.HiddenDstsRouter)
+	}
+	cfg = two()
+	dropRouter(&cfg, cfg.Routers[1].UID)
+	if cfg.HiddenDsts != "9, MON" {
+		t.Errorf("second router removed: hidden %q, want them kept", cfg.HiddenDsts)
+	}
+}
+
 // With two routers, a name read of one router keeps the marks of references on the other router. A reference on a
 // router that Sode does not have is Broken.
 func TestBrokenCheckKeepsOtherRouterMarks(t *testing.T) {
