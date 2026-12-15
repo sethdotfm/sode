@@ -148,7 +148,7 @@ func TestNamesOfTheNewFirstUIDBeforeTheRename(t *testing.T) {
 	cfg.Routers = append([]config.Router(nil), cfg.Routers...)
 	cfg.Routers[0].UID = "newfirst"
 	preset := func() []config.Preset {
-		return []config.Preset{{ID: "p", Name: "P", Items: []config.PresetItem{{Src: config.Ref{N: 1}, Dsts: []config.Ref{{N: 4}}}}}}
+		return []config.Preset{{ID: "p", Name: "P", Items: []config.PresetItem{{Src: config.Ref{Router: "newfirst", N: 1}, Dsts: []config.Ref{{Router: "newfirst", N: 4}}}}}}
 	}
 	if got := a.namePresets(cfg, "newfirst", preset())[0].Items[0].Dsts[0].Name; got != "VTR 4" {
 		t.Errorf("preset of the new first UID: destination name %q, want VTR 4", got)

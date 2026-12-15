@@ -136,6 +136,9 @@ var (
 	errNoSuchRouter = errors.New("no such router: reload the page")
 )
 
+// bodyRouterNeeded is the API's router_needed message for a request body with no router (fillBlankRouters).
+const bodyRouterNeeded = "Sode has two or more routers. Give each item its router, with a uid from GET " + apiBase + "/routers"
+
 // routerUIDOf is the one resolver of a router UID from a request or a stored record. A UID of cfg gives itself. A
 // blank UID gives the one router when Sode has exactly one router, else errRouterNeeded. A blank UID is never the
 // default router of two or more routers. An unknown UID gives errNoSuchRouter, never another router. Each entry point (the
@@ -153,6 +156,60 @@ func routerUIDOf(cfg config.Config, uid string) (string, error) {
 		}
 	}
 	return "", errNoSuchRouter
+}
+
+// requestRouters names the router of each source, destination and Rights level list of c that has none. Only a
+// request leaves it out, since a file must name it (config's noRouterProblem), so a blank here came from the request
+// that changed c. routerUIDOf resolves it: the one router, or errRouterNeeded with two or more. updateWith and
+// setField call it before Normalize, so Normalize never fills a request's blank.
+func requestRouters(c *config.Config) error {
+	lists := []*[]config.Preset{&c.Presets}
+	for i := range c.Users {
+		lists = append(lists, &c.Users[i].Profile.Presets)
+	}
+	return fillBlankRouters(*c, everyRights(c), lists)
+}
+
+// fillBlankRouters is requestRouters for these Rights and preset lists of a request, against the routers of cfg. It
+// changes nothing when none is blank, so a request that names each router works with any count of routers.
+func fillBlankRouters(cfg config.Config, rights []*config.Rights, lists []*[]config.Preset) error {
+	blank := false
+	seen := config.RefWalk{Fn: func(_ string, r config.Ref) []config.Ref { blank = blank || r.Router == ""; return nil }}
+	for _, r := range rights {
+		x := r.Clone()
+		seen.Rights(&x)
+		_, lv := r.Levels[""]
+		blank = blank || lv
+	}
+	for _, l := range lists {
+		for _, p := range *l {
+			seen.Preset(&p)
+		}
+	}
+	if !blank {
+		return nil
+	}
+	uid, err := routerUIDOf(cfg, "")
+	if err != nil {
+		return err
+	}
+	for _, r := range rights {
+		*r = r.WithRouter(uid)
+	}
+	fill := config.RefWalk{Fn: func(_ string, r config.Ref) []config.Ref {
+		if r.Router != "" {
+			return nil
+		}
+		r.Router = uid
+		return []config.Ref{r}
+	}}
+	for _, l := range lists {
+		*l = config.ClonePresets(*l)
+		for i := range *l {
+			fill.Preset(&(*l)[i])
+		}
+	}
+	return nil
 }
 
 // routerOf gives the settings of the router with this UID. A UID that the settings do not have, blank too, gives a

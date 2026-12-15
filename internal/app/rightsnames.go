@@ -19,11 +19,12 @@ func everyRights(c *config.Config) []*config.Rights {
 }
 
 // Browsers and API callers send {n} with no name. With no router name the stored name stays, so a save while the router is
-// away keeps it. Keep in step with namePresets.
+// away keeps it. Only names of the first router are filled, since the first unit holds them. updateWith runs
+// requestRouters first, so no reference of c is blank. Keep in step with namePresets.
 func (a *App) nameRights(c *config.Config, old config.Config) {
 	was := map[string]string{}
 	note := config.RefWalk{Fn: func(kind string, f config.Ref) []config.Ref {
-		if f.Name != "" && (f.Router == "" || f.Router == old.DefaultRouter().UID) {
+		if f.Name != "" && f.Router == old.DefaultRouter().UID {
 			was[kind+strconv.Itoa(f.N)] = f.Name
 		}
 		return nil
@@ -35,7 +36,7 @@ func (a *App) nameRights(c *config.Config, old config.Config) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	fill := config.RefWalk{Fn: func(kind string, f config.Ref) []config.Ref {
-		if f.Name != "" || f.Router != "" && f.Router != c.DefaultRouter().UID {
+		if f.Name != "" || f.Router != c.DefaultRouter().UID {
 			return nil
 		}
 		if f.Name = sideNames(kind, first.router.srcNames, first.router.dstNames)[f.N]; strings.TrimSpace(f.Name) == "" {

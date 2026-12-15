@@ -71,6 +71,10 @@ func failWith(w http.ResponseWriter, err error) {
 		apiFail(w, f.status, f.code, f.msg)
 		return
 	}
+	if errors.Is(err, errRouterNeeded) {
+		apiFail(w, http.StatusBadRequest, "router_needed", bodyRouterNeeded)
+		return
+	}
 	apiFail(w, http.StatusBadRequest, "bad_request", err.Error())
 }
 
@@ -79,8 +83,15 @@ func failWith(w http.ResponseWriter, err error) {
 // save never fails over Rights an Administrator widened. Anything else needs the key of a user
 // who can edit the panel (any Role, ADR 0006) and must be within the caller's own Rights.
 func (a *App) clientRightsFor(cl *apiCtx, want *config.Rights, cur *config.Rights) (config.Rights, bool, error) {
-	uid := a.r().cfg.DefaultRouter().UID
-	if cur != nil && (want == nil || reflect.DeepEqual(clean(*want, uid), *cur)) {
+	cfg := a.r().cfg
+	var wantRights config.Rights
+	if want != nil {
+		var err error
+		if wantRights, err = clean(*want, cfg); err != nil {
+			return config.Rights{}, false, err
+		}
+	}
+	if cur != nil && (want == nil || reflect.DeepEqual(wantRights, *cur)) {
 		return *cur, false, nil
 	}
 	if cl.Actor.Kind != actorUser {
@@ -91,7 +102,7 @@ func (a *App) clientRightsFor(cl *apiCtx, want *config.Rights, cur *config.Right
 	}
 	r := cl.Rights.Clone()
 	if want != nil {
-		r = clean(*want, uid)
+		r = wantRights
 	}
 	if !r.Within(cl.Rights) {
 		return config.Rights{}, false, apiAdminOnly("rights wider than your own")
@@ -120,7 +131,7 @@ func (a *App) lastingKeyFail(cl *apiCtx, c config.APIClient) error {
 			return &panelClientFail{http.StatusForbidden, "recheck", recheckErr{}.Error()}
 		}
 	}
-	if !clean(c.Rights, a.r().cfg.DefaultRouter().UID).Within(cl.Rights) {
+	if r, err := clean(c.Rights, a.r().cfg); err != nil || !r.Within(cl.Rights) {
 		return apiAdminOnly("a key for a client with rights wider than your own")
 	}
 	return nil
@@ -144,11 +155,15 @@ func apiAdminOnly(what string) error {
 		what + " need an Administrator, and a key never acts as one: an Administrator makes this change in Settings"}
 }
 
-// uid: the router that references and levels with no router name, as Normalize fills them, so Within compares them.
-func clean(r config.Rights, uid string) config.Rights {
-	r = r.WithRouter(uid)
+// clean fills the router of references and levels with no router (fillBlankRouters), so Within compares them. With two
+// or more routers a blank is errRouterNeeded.
+func clean(r config.Rights, cfg config.Config) (config.Rights, error) {
+	r = r.Clone()
+	if err := fillBlankRouters(cfg, []*config.Rights{&r}, nil); err != nil {
+		return config.Rights{}, err
+	}
 	r.Visibility = strings.ToLower(strings.TrimSpace(r.Visibility))
-	return r
+	return r, nil
 }
 
 // putPanelClient adds, replaces the rights of, or (rights nil) removes the client of panel id. Removing it ends its

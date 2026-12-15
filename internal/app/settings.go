@@ -90,6 +90,9 @@ func (a *App) updateWith(mutate func(*config.Config) error, save bool) (old, nw 
 	if err := mutate(&cfg); err != nil {
 		return nil, nil, err
 	}
+	if err := requestRouters(&cfg); err != nil {
+		return nil, nil, err
+	}
 	dropOwnerless(&cfg)
 	a.nameRights(&cfg, old.cfg)
 	cfg.Normalize()
