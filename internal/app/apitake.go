@@ -393,12 +393,14 @@ type apiTakeOut struct {
 	Untouched []int              `json:"untouchedLevels,omitempty"`
 }
 
-type sinkResults struct {
+// resultStore keeps the result of each route of one take by its ID. An API call, a page's tieTake and the steps of a
+// page's Retry of a tie take use it, as they answer after the take.
+type resultStore struct {
 	mu sync.Mutex
 	by map[int]routeResult
 }
 
-func (s *sinkResults) get(id int) (routeResult, bool) {
+func (s *resultStore) get(id int) (routeResult, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	rr, ok := s.by[id]
@@ -407,18 +409,8 @@ func (s *sinkResults) get(id int) (routeResult, bool) {
 
 // add keeps rr by its ID. Already is copied: the result of a route has the same slice as its entry, which a late
 // answer can still change. It does not lock mu, so the engine can call it from anywhere.
-func (s *sinkResults) add(rr routeResult) {
+func (s *resultStore) add(rr routeResult) {
 	rr.Already = slices.Clone(rr.Already)
-	s.mu.Lock()
-	s.by[rr.ID] = rr
-	s.mu.Unlock()
-}
-
-func (s *sinkResults) put(b []byte) {
-	var rr routeResult
-	if json.Unmarshal(b, &rr) != nil || rr.T != "takeResult" {
-		return
-	}
 	s.mu.Lock()
 	s.by[rr.ID] = rr
 	s.mu.Unlock()
@@ -498,9 +490,8 @@ func (a *App) apiTakeExec(w http.ResponseWriter, cl *apiCtx, body []byte, build 
 	if plan.Ties != nil {
 		n, why = len(plan.Ties.routes), takeWhy(plan.Ties.reqs())
 	}
-	sink := &sinkResults{by: map[int]routeResult{}}
-	cl.sink = sink.put
-	c := a.inProcessCaller(cl.client())
+	store := &resultStore{by: map[int]routeResult{}}
+	c := apiTakeCaller(cl, store.add)
 	// Rights first, so a refused take holds no slot and logs no `sent` row.
 	if msg := a.rightsPass(rt, c, plan.Items); msg != "" {
 		return problem(http.StatusForbidden, "outside_rights", "%s", msg).answer(), true
@@ -534,7 +525,7 @@ func (a *App) apiTakeExec(w http.ResponseWriter, cl *apiCtx, body []byte, build 
 	a.takeEvent(cl, why, "sent", note, nil)
 	if t := plan.Ties; t != nil {
 		_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(t.deadline(a)))
-		out := t.out(a.runTieTake(c, t, sink.get))
+		out := t.out(a.runTieTake(c, t, store.get))
 		for i := range out.Results {
 			out.Results[i].Hops = a.view(cl).hops(out.Results[i].Hops)
 		}
@@ -546,10 +537,10 @@ func (a *App) apiTakeExec(w http.ResponseWriter, cl *apiCtx, body []byte, build 
 	unread := a.takeAllowed(c, plan.Items)
 
 	out := apiTakeOut{OK: true, CheckSkipped: unread, LeftOut: plan.LeftOut, Skipped: plan.Skipped, Untouched: plan.Untouched, Results: make([]apiRouteOut, n)}
-	sink.mu.Lock()
-	defer sink.mu.Unlock()
+	store.mu.Lock()
+	defer store.mu.Unlock()
 	for i, it := range plan.Items {
-		rr, ok := sink.by[it.ID]
+		rr, ok := store.by[it.ID]
 		o := apiRouteOut{ID: it.ID, Src: it.Src, Dst: it.Dst, Levels: it.Levels, OK: rr.OK, Already: rr.Already, Error: rr.Err, Entry: rr.Entry,
 			Result: resultWord(rr, ok, it.Levels)}
 		if !ok {

@@ -11,22 +11,15 @@ import (
 
 const actorGuest = "guest" // a browser with nobody signed in
 
-// callerOf is who a take, a Protect or a panel's Undo acts as, all behind the main page lock. An API caller brings its
-// own (client.api). A browser gets what actingMu gives, with Rights read live from the config, so an edit applies at
-// once.
+// callerOf is who page c acts as for a take or a Protect, behind the main page lock. It is what actingMu gives. The
+// Rights come live from the config, so an edit applies at once. An API caller brings its own Actor and Rights (apiCtx).
 func (a *App) callerOf(c *client) (Actor, config.Rights) {
 	act := a.caller(c)
 	return act.Actor, act.rights
 }
 
-// caller: callerOf with the Role; an API caller has none.
+// caller: callerOf with the Role.
 func (a *App) caller(c *client) acting {
-	if c.forPage != nil {
-		return a.caller(c.forPage)
-	}
-	if c.api != nil {
-		return acting{Actor: c.api.Actor, rights: c.api.Rights}
-	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	return a.actingMu(c, needMain)

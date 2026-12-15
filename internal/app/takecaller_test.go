@@ -170,11 +170,35 @@ func TestTakeResultWithoutMu(t *testing.T) {
 
 // A stored result has its own Already: the result of a route has the same slice as its entry.
 func TestStoredResultOwnsAlready(t *testing.T) {
-	s := &sinkResults{by: map[int]routeResult{}}
+	s := &resultStore{by: map[int]routeResult{}}
 	already := []int{1, 2}
 	s.add(routeResult{ID: 3, Already: already})
 	already[0] = 9
 	if rr, ok := s.get(3); !ok || !slices.Equal(rr.Already, []int{1, 2}) {
 		t.Fatalf("stored %+v %v, want Already [1 2]", rr, ok)
+	}
+}
+
+// A page's tieTake is a take of the page. It runs when the API take cap is full, and it holds no slot of the cap.
+func TestPageTieTakeSkipsTakeCap(t *testing.T) {
+	a, _, _, _ := tieApp(t, func(c *config.Config) { c.API.TakeCap = 1 })
+	uidA := a.r().cfg.Routers[0].UID
+	if !a.apiS.takeStart(1) {
+		t.Fatal("the cap is full before the test")
+	}
+	defer a.apiS.takeEnd()
+	c := tiePageClient(a)
+	route := fmt.Sprintf(`[{"src":{"router":%q,"n":4},"dst":{"router":"b2b2b2b2","n":2},"levels":[1],"ties":[{"id":"t1","expect":{"router":%q,"n":3}}]}]`, uidA, uidA)
+	if got := pageTieTake(t, a, c, 5, route); got.Status != http.StatusOK {
+		t.Fatalf("%d %s, want the take to run with the cap full", got.Status, got.Body)
+	}
+	a.apiS.mu.Lock()
+	in := a.apiS.inflight
+	a.apiS.mu.Unlock()
+	if in != 1 {
+		t.Fatalf("%d API takes in flight, want only the one of the test", in)
+	}
+	if es, _ := a.hist.Page(-1, 5); len(es) != 2 {
+		t.Fatalf("entries %+v, want the hop and the destination", es)
 	}
 }

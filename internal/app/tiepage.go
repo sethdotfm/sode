@@ -12,9 +12,11 @@ import (
 // and body as tieTakeResult. Thus the page gets the plan (409 tie_line_needed or no_path) of an API client. It also
 // gets the same refusals, the same stale check and the same take. The page never computes paths.
 //
-// The take is a take of the page, not of an API caller. apiCtx.page names the connection, so the in-process caller
-// (client.forPage) has its who, its Rights and its step-in. Its entries carry no API actor, and its Communication Log rows
-// are command rows (takeEvent), as for a plain take from the page.
+// The take is a take of the page, not of an API caller. apiCtx.page names the connection, and the caller of the take is
+// the page (apiTakeCaller). It reads the who, the Rights and the step-in of the page at each use. Its entries carry no
+// API actor, and its Communication Log rows are command rows (takeEvent), as for a plain take from the page. The plan,
+// the Rights of the tie routes and the preset check use the copy of the Rights in apiCtx, made when the message
+// arrives. Each result of a route goes to a store by ID, and the page gets one tieTakeResult.
 //
 // The message tiePlan asks for the plan only: the same 409 body, with no take and no Communication Log row. Some changes can change the plan: a tally, a
 // Protect, a router status or the tie lines. The open picker asks again each time the page hears one (web/tiepicker.js). Thus the server pushes each change, and an open picker holds nothing on the

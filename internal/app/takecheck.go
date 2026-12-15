@@ -64,7 +64,7 @@ type levelRead struct {
 func (a *App) checkRoutes(r *runtime, u *routerUnit, c *caller, items []routeReq) (ext *extTracker, read bool) {
 	why := swp08.Why{Reason: swp08.ReasonCheck, By: c.who()}
 	if c.apiCaller() {
-		why.Note = a.panelNote(c.api.Actor)
+		why.Note = a.panelNote(c.apiCl.Actor)
 	}
 	a.mu.Lock()
 	ext = u.ext

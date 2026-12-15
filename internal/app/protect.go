@@ -257,9 +257,9 @@ func (a *App) protectEntry(u *routerUnit, c *caller, set bool, dst int, levels [
 	e.BrowserOf = a.stepInOf(c)
 	// The Protect of a page's tie take (tiepage.go) is the page's, as its take is.
 	if c.apiCaller() {
-		e.setActor(c.api.Actor)
+		e.setActor(c.apiCl.Actor)
 		// No PanelID: a panel's Undo cell undoes takes only (panelundo.go).
-		e.Panel, e.Instance = a.panelNames(c.api.Actor)
+		e.Panel, e.Instance = a.panelNames(c.apiCl.Actor)
 	}
 	return e
 }

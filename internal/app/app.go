@@ -851,10 +851,6 @@ func (a *App) broadcast(v any) {
 
 // Drops b if the browser cannot keep up. Caller holds mu.
 func (a *App) deliver(c *client, b []byte) {
-	if c.api != nil && c.api.sink != nil {
-		c.api.sink(b)
-		return
-	}
 	if _, ok := a.clients[c]; !ok {
 		return
 	}

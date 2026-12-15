@@ -175,7 +175,7 @@ func (a *App) pageTieRetry(c *caller, it routeReq) {
 		fail("conflict", fmt.Sprintf("not sent: entry %d is a hop of a tie take. Retry its destination entry", e.ID))
 		return
 	}
-	plan, p := a.planTieRetry(rt, c.api, rights, v, e)
+	plan, p := a.planTieRetry(rt, nil, rights, v, e)
 	var t *tieTake
 	var unlock func()
 	if p == nil {
@@ -191,8 +191,8 @@ func (a *App) pageTieRetry(c *caller, it routeReq) {
 	}
 	defer unlock()
 	// The steps run for the same page, and their results go to a store of this take by step ID.
-	steps := &sinkResults{by: map[int]routeResult{}}
-	sc := &caller{page: c.page, api: c.api, result: steps.add}
+	steps := &resultStore{by: map[int]routeResult{}}
+	sc := &caller{page: c.page, result: steps.add}
 	r := t.out(a.runTieTake(sc, t, steps.get)).Results[0]
 	c.result(routeResult{T: "takeResult", ID: it.ID, OK: r.OK, Err: r.Error, Already: r.Already, Entry: r.Entry})
 }

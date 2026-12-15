@@ -206,7 +206,7 @@ func (a *App) planPhase(r *runtime, u *routerUnit, c *caller, req routeReq) (*wa
 	}
 	w.why = swp08.Why{Reason: swp08.ReasonTake, By: c.who()}
 	if c.apiCaller() {
-		w.why.Note = a.panelNote(c.api.Actor)
+		w.why.Note = a.panelNote(c.apiCl.Actor)
 	}
 	// The undo tag comes from the caller. Only a route that restores its entry is an Undo, so a tag on another
 	// route cannot mark that entry undone.
@@ -226,9 +226,9 @@ func (a *App) planPhase(r *runtime, u *routerUnit, c *caller, req routeReq) (*wa
 	}
 	e.BrowserOf = a.stepInOf(c)
 	if c.apiCaller() {
-		e.setActor(c.api.Actor)
-		e.Panel, e.Instance = a.panelNames(c.api.Actor)
-		e.PanelID = c.api.Actor.panel
+		e.setActor(c.apiCl.Actor)
+		e.Panel, e.Instance = a.panelNames(c.apiCl.Actor)
+		e.PanelID = c.apiCl.Actor.panel
 	}
 	return w, e, nil
 }

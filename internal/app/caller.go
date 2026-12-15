@@ -10,8 +10,8 @@ import "github.com/sethdotfm/sode/internal/config"
 type caller struct {
 	// page: the page connection that the take runs for. nil for an API caller.
 	page *client
-	// api: an API caller. nil for a page.
-	api *apiCtx
+	// apiCl: an API caller. nil for a page, also for a page's tieTake.
+	apiCl *apiCtx
 	// result gets one result for each route that the engine runs. The engine does not hold mu when it calls it.
 	result func(routeResult)
 }
@@ -21,16 +21,13 @@ func (a *App) pageCaller(c *client) *caller {
 	return &caller{page: c, result: func(rr routeResult) { a.reply(c, rr) }}
 }
 
-// inProcessCaller is the caller of the API path and of a page's tieTake, made from the in-process client of
-// apiCtx.client(). A page's tieTake is the page's own caller (client.forPage). Each result goes through reply to the
-// sink of the request.
-//
-// Temporary: the next step gives these paths a caller of their own and removes the in-process client.
-func (a *App) inProcessCaller(c *client) *caller {
-	if c.forPage != nil {
-		return &caller{page: c.forPage, result: func(rr routeResult) { a.reply(c, rr) }}
+// apiTakeCaller is the caller of an API take, or of a page's tieTake (apiCtx.page). A page's tieTake is the page's
+// own caller, so its entries carry no API actor. Each result goes to result, never to a socket.
+func apiTakeCaller(cl *apiCtx, result func(routeResult)) *caller {
+	if cl.page != nil {
+		return &caller{page: cl.page, result: result}
 	}
-	return &caller{api: c.api, result: func(rr routeResult) { a.reply(c, rr) }}
+	return &caller{apiCl: cl, result: result}
 }
 
 // who is the name for History and the Communication Log.
@@ -38,18 +35,18 @@ func (c *caller) who() string {
 	if c.page != nil {
 		return c.page.who()
 	}
-	return c.api.Actor.String()
+	return c.apiCl.Actor.String()
 }
 
 // apiCaller: an API caller, whose Actor goes on its entries.
-func (c *caller) apiCaller() bool { return c.api != nil }
+func (c *caller) apiCaller() bool { return c.apiCl != nil }
 
 // actingOf is who c acts as: for a page what callerOf gives now, for an API caller its own Actor and Rights.
 func (a *App) actingOf(c *caller) acting {
 	if c.page != nil {
 		return a.caller(c.page)
 	}
-	return acting{Actor: c.api.Actor, rights: c.api.Rights}
+	return acting{Actor: c.apiCl.Actor, rights: c.apiCl.Rights}
 }
 
 // rightsOf is actingOf with no Role.
