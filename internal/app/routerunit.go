@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"slices"
@@ -125,6 +126,33 @@ func (a *App) link(u *routerUnit, r *runtime, debug bool) {
 		}
 		return err
 	}
+}
+
+// The refusals of routerUIDOf.
+var (
+	// errRouterNeeded: no router UID while Sode has two or more routers.
+	errRouterNeeded = errors.New("no router given, and Sode has two or more routers: reload the page")
+	// errNoSuchRouter: a UID that the settings do not have.
+	errNoSuchRouter = errors.New("no such router: reload the page")
+)
+
+// routerUIDOf is the one resolver of a router UID from a request or a stored record. A UID of cfg gives itself. A
+// blank UID gives the one router when Sode has exactly one router, else errRouterNeeded. A blank UID is never the
+// default router of two or more routers. An unknown UID gives errNoSuchRouter, never another router. Each entry point (the
+// WebSocket and API decode, the load of a store) calls it one time; the code after it takes an explicit UID.
+func routerUIDOf(cfg config.Config, uid string) (string, error) {
+	if uid == "" {
+		if len(cfg.Routers) == 1 {
+			return cfg.Routers[0].UID, nil
+		}
+		return "", errRouterNeeded
+	}
+	for _, r := range cfg.Routers {
+		if r.UID == uid {
+			return uid, nil
+		}
+	}
+	return "", errNoSuchRouter
 }
 
 // routerOf gives the settings of the router with this UID. Blank gives the first router. A UID that the settings do
