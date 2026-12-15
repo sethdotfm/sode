@@ -58,5 +58,9 @@ export function makeTabs(items, onChange) {
     select(next, true);
   });
   select(cur);
-  return { node: bar, select, current: () => cur };
+  // A tab's name can change with the page's state (the panel editor's Cell tab is Artwork on a Grid panel).
+  const rename = (id, text) => {
+    tabs.get(id).textContent = text;
+  };
+  return { node: bar, select, current: () => cur, rename };
 }

@@ -1,0 +1,1 @@
+- The Grid panel editor names its first sidebar tab Artwork, since a Grid panel has crosspoints, not cells. A Buttons panel keeps the Cell tab.
