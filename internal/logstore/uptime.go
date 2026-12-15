@@ -60,7 +60,7 @@ type uptimeLine struct {
 
 // Uptime: router link history for /log: state changes and per-minute bad-message counts.
 // JSONL at path plus path.alive, a stamp rewritten each minute so time Sode was not running
-// shows as down. No path = memory only. Nothing waits on disk except Run, Stop, Clear and SetRouter, so the other
+// shows as down. No path = memory only. Nothing waits on disk except Run, Stop, Clear, Router and SetRouter, so the other
 // methods are safe under App.mu.
 type Uptime struct {
 	mu    sync.Mutex
