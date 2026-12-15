@@ -55,18 +55,18 @@ Phase 2 merge order into `integration/overnight`: 5 misc, 4 filestore, 2 takes, 
 - **#893:** Spec in the body. The six allowed behavior changes are listed there; stop and skip on any other.
 - **#895, #896, #897:** Spec in #891's body. #896 then #897 in order.
 - **#900, #899, #904, #902, #903, #905:** Spec in #892's body and each child.
-- **#901:** Owner decision (comment 2026-12-14) beats the ticket's recommendation: a blank router means the default router (the first at that moment). The page stops matching a blank set's number terms on every router. #899 and #905 follow this meaning.
+- **#901:** Owner decision, revised (second comment, 2026-12-14): a blank router means **no router**, the ticket's recommended decision. It replaces the first comment. Number terms need a router when Sode has two or more routers; Settings gets a router select beside Hidden destinations. #899 and #905 follow this meaning; #905 never maps a blank router to the default router.
 - **#922:** Owner decision on #894 (comment 2026-12-14): go ahead. Spec in #894 and #922.
 - **#846:** Only C2-33's Cell to Artwork tab rename is open (docs/research/design-review/findings-C2.md). Rename the Grid editor's tab; check whether the Buttons editor's Cell tab is the same control before changing it there. Grep TestChrome* and web/test for the string first. The ticket's branch rules (`integration/design-review`, `alpha-notes-2`) are out of date: work on the stream branch.
-- **#915:** Owner decision (comment 2026-12-14): `slowTest(t)` on the six scans and run them in CI's `lint` job. Update AGENTS.md's test-group lines.
+- **#915:** Owner decision, revised (second comment, 2026-12-14): make the six scans faster and keep them in `-short` (one shared file walk, target under 5 s together). Only a scan still over a second afterwards gets `slowTest(t)` and runs in CI's `lint` job. It replaces the first comment.
 - **#921 (phase 3):** Move-only. Redo the line ranges against the merged tree; the ticket's ranges are from ae34d826.
 - **#923 (phase 3):** After #921. History gets its own actor record type (spec in #894 and #923).
 
 ## Seam probes (phase 2)
 
 1. A take during a Settings save still gets its result, and pages still get the hello (streams 1 and 2).
-2. After #890 deletes the `config` message, a WebSocket message with a blank router UID resolves to the default router through #905's resolver (streams 1 and 3).
-3. The six scans moved by #915 pass by name on `integration/overnight`, with all streams' new docs and UI text in (stream 5 against all).
+2. After #890 deletes the `config` message, a WebSocket message with a blank router UID goes through #905's resolver and is never read as the default router (streams 1 and 3).
+3. The six scans sped up by #915 pass in `-short` on `integration/overnight`, with all streams' new docs and UI text in (stream 5 against all).
 4. Panel save and load still work after #922, with any panel fields the routers stream added (streams 3 and 4).
 
 ## Phase 3
