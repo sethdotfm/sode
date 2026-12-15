@@ -155,24 +155,17 @@ func routerUIDOf(cfg config.Config, uid string) (string, error) {
 	return "", errNoSuchRouter
 }
 
-// routerOf gives the settings of the router with this UID. Blank gives the first router. A UID that the settings do
-// not have gives a router with that UID only, never the first router's settings.
+// routerOf gives the settings of the router with this UID. A UID that the settings do not have, blank too, gives a
+// router with that UID only, never the default router's settings.
 func (r *runtime) routerOf(uid string) config.Router {
 	if rc, ok := r.cfg.RouterByUID(uid); ok {
 		return rc
 	}
-	if uid == "" {
-		return r.cfg.DefaultRouter()
-	}
 	return config.Router{UID: uid}
 }
 
-// unit gives the router unit for a router UID; blank is the first router.
+// unit gives the router unit for a router UID.
 func (a *App) unit(uid string) (*routerUnit, bool) {
-	if uid == "" {
-		f := a.firstUnit()
-		return f, f != nil
-	}
 	u, ok := a.units()[uid]
 	return u, ok
 }
@@ -272,36 +265,29 @@ func (a *App) gone(u *routerUnit) bool {
 // units gives every router unit by router UID. The map is never changed: syncUnitsMu swaps in a new one.
 func (a *App) units() map[string]*routerUnit { return *a.routers.Load() }
 
-// firstUnit gives the unit of the first router of the settings, the default router. It is the router of a blank UID.
-// A reorder or a removal of the first router changes it (syncUnitsMu).
+// firstUnit gives the unit of the first router of the settings, the default router. A reorder or a removal of the
+// first router changes it (syncUnitsMu).
 func (a *App) firstUnit() *routerUnit { return a.first.Load() }
 
-// unitOrFirst gives the unit for a router UID, or nil. Blank is the first router. The first router's UID in the
-// settings is the first unit, also before renameFirstMu. A UID with no unit gives nil, never the first router: a page
-// that sent a UID before a restore changed it gets "no such router: reload the page". A take to the wrong router is
-// worse than a refused take.
-func (a *App) unitOrFirst(uid string) *routerUnit {
+// unitOf gives the unit for a router UID, or nil. The default router's UID in the settings is the first unit, also
+// before renameFirstMu. A UID with no unit gives nil, never the first router: a page that sent a UID before a restore
+// changed it gets "no such router: reload the page". A take to the wrong router is worse than a refused take.
+func (a *App) unitOf(uid string) *routerUnit {
 	u, _ := a.unitOfRouter(a.r().cfg, uid)
 	return u
 }
 
-// unitOfRouter gives the unit of a router in cfg. A commit can give the first router a UID that no unit has yet
-// (renameFirstMu). Until then, that first router of cfg is the first unit.
+// unitOfRouter gives the unit of a router in cfg. A commit can give the default router a UID that no unit has yet
+// (renameFirstMu). Until then, that default router of cfg is the first unit. This is the one place that maps the
+// default router's UID to the first unit.
 func (a *App) unitOfRouter(cfg config.Config, uid string) (*routerUnit, bool) {
-	if u, ok := a.unit(uid); ok && uid != "" {
+	if u, ok := a.unit(uid); ok {
 		return u, true
 	}
-	if uid == cfg.DefaultRouter().UID {
-		f := a.firstUnit()
-		return f, f != nil
+	if f := a.firstUnit(); f != nil && len(cfg.Routers) > 0 && uid == cfg.Routers[0].UID {
+		return f, true
 	}
-	return a.unit(uid)
-}
-
-// knownRouter: uid is blank, the first router's UID in the settings, or the UID of a router unit.
-func (a *App) knownRouter(uid string) bool {
-	_, ok := a.unit(uid)
-	return ok || uid == a.r().cfg.DefaultRouter().UID
+	return nil, false
 }
 
 // apiUnit gives the unit of the router parameter of an API call, resolved by routerUIDOf, or nil. routerOK has
@@ -353,7 +339,7 @@ func (a *App) unitsInOrder(r *runtime) []*routerUnit {
 			out = append(out, u)
 		}
 	}
-	add(a.unit(""))
+	add(a.firstUnit(), a.firstUnit() != nil)
 	for _, rc := range r.cfg.Routers {
 		add(a.unit(rc.UID))
 	}

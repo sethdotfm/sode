@@ -52,14 +52,11 @@ func newRouterLevels(c config.Config, rc config.Router) (*routerLevels, error) {
 	return l, nil
 }
 
-// levelsOf gives the levels of the router with this UID. Blank is the first router. A UID that the settings do not
-// have gets no levels, so typed refuses every level and nothing reaches the first router in its place.
+// levelsOf gives the levels of the router with this UID. A UID that the settings do not have, blank too, gets no
+// levels. Then typed refuses every level, and nothing goes to the default router in its place.
 func (r *runtime) levelsOf(uid string) *routerLevels {
 	if l, ok := r.lv[uid]; ok {
 		return l
-	}
-	if uid == "" {
-		return r.lv[r.cfg.DefaultRouter().UID]
 	}
 	return &routerLevels{rc: r.routerOf(uid), byWire: map[int]config.Level{}, byUI: map[int]config.Level{}}
 }

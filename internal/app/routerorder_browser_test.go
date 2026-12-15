@@ -115,7 +115,7 @@ func TestChromeSettingsRemoveFirstRouter(t *testing.T) {
 			t.Fatalf("routers %v", a.r().cfg.RouterUIDs())
 		}
 	}
-	if a.r().cfg.Routers[0].UID != uid || a.firstUnit().uid() != uid || a.unitOrFirst("").uid() != uid {
+	if a.r().cfg.Routers[0].UID != uid || a.firstUnit().uid() != uid || a.unitOf(uid).uid() != uid {
 		t.Fatalf("first router %s, first unit %s", a.r().cfg.Routers[0].UID, a.firstUnit().uid())
 	}
 	b.waitFor("one router left: B, with no list", `!document.getElementById('routers-list-wrap').offsetParent && document.getElementById('router-detail-name').textContent === 'Stage 2'`)

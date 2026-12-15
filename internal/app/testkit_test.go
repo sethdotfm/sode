@@ -393,3 +393,8 @@ func setUsers(t *testing.T, a *App, fn func(*config.Config)) {
 
 // aKey is the one Save key of attribute attr of the first router: router/<uid>/<attr>.
 func aKey(a *App, attr string) string { return "router/" + a.r().cfg.DefaultRouter().UID + "/" + attr }
+
+// takeResolved is takeAllowed behind the router resolve of a page's take (routersOfTake), as the entry points give it.
+func (a *App) takeResolved(c *client, items []routeReq) bool {
+	return a.takeAllowed(c, a.routersOfTake(c, items))
+}

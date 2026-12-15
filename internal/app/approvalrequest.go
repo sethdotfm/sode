@@ -76,11 +76,11 @@ var approvalWhat = map[string]string{"settingsSave": "Saving these changes", "cl
 func (a *App) askWhat(act *inMsg) string {
 	if act.T == "protectClear" {
 		reqs, _ := act.Protect.reqs()
-		dsts := make([]int, len(reqs))
+		labels := make([]string, len(reqs))
 		for i, q := range reqs {
-			dsts[i] = q.Dst
+			labels[i] = a.dstLabelsOn(q.Router, q.Dst)[0]
 		}
-		return freeWhat(a.dstLabels(dsts...))
+		return freeWhat(labels)
 	}
 	return approvalWhat[act.T]
 }
@@ -100,17 +100,19 @@ func freeWhat(labels []string) string {
 
 const freeShown = 5
 
-// dstLabels: "4 DSM2" for each destination of the first router, the number as the page shows it and the router's
-// name.
-func (a *App) dstLabels(dsts ...int) []string { return a.dstLabelsOn("", dsts...) }
-
-// dstLabelsOn is dstLabels for the router with this UID. A router after the first puts its prefix on the number
-// ("B.4 DSM2").
+// dstLabelsOn: "4 DSM2" for each destination of the router with this UID (routerUIDOf), the number as the page shows
+// it and the router's name. A router after the first puts its prefix on the number ("B.4 DSM2"). A router that
+// routerUIDOf refuses gives the bare numbers, never the default router's names.
 func (a *App) dstLabelsOn(uid string, dsts ...int) []string {
 	r := a.r()
+	uid, err := routerUIDOf(r.cfg, uid)
 	u, _ := a.unitOfRouter(r.cfg, uid)
-	if u == nil {
-		u = a.firstUnit()
+	if err != nil || u == nil {
+		out := make([]string, len(dsts))
+		for i, d := range dsts {
+			out[i] = strconv.Itoa(d)
+		}
+		return out
 	}
 	rc := r.routerOf(u.uid())
 	pre := ""

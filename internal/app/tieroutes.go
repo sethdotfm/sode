@@ -40,11 +40,8 @@ type tieRoute struct {
 
 // unitUID gives the UID of the router unit that a router UID from the settings names.
 func (a *App) unitUID(rt *runtime, uid string) (string, bool) {
-	if u, ok := a.unit(uid); ok && uid != "" {
+	if u, ok := a.unitOfRouter(rt.cfg, uid); ok {
 		return u.uid(), true
-	}
-	if uid == rt.cfg.DefaultRouter().UID && a.firstUnit() != nil {
-		return a.firstUnit().uid(), true
 	}
 	return "", false
 }

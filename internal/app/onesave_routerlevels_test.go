@@ -119,7 +119,7 @@ func TestOneSaveBlankDefaultLevels(t *testing.T) {
 		t.Fatalf("the hello has no router B: %v", routers)
 	}
 	a.mu.Lock()
-	tally := a.tallySnapshot(a.unitOrFirst(uid), apiView{})
+	tally := a.tallySnapshot(a.unitOf(uid), apiView{})
 	a.mu.Unlock()
 	if tally["defaultLevels"] != "" {
 		t.Errorf("GET /tally default levels %v", tally["defaultLevels"])

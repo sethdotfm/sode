@@ -372,12 +372,13 @@ func TestMarkStages(t *testing.T) {
 	cfg := config.Defaults()
 	cfg.Normalize()
 	r, _ := newRuntime(cfg)
+	uid := cfg.Routers[0].UID
 	items := []routeReq{
-		{Src: 1, Dst: 5, Levels: []int{1, 17}},
-		{Src: 1, Dst: 6, Levels: []int{1}},
-		{Src: 2, Dst: 6, Levels: []int{1, 2}}, // dst 6 level 1 twice: neither staged
-		{Src: 1024, Dst: 7, Levels: []int{1}},
-		{Src: 1, Dst: 1023, Levels: []int{16}},
+		{Src: 1, Dst: 5, Levels: []int{1, 17}, Router: uid},
+		{Src: 1, Dst: 6, Levels: []int{1}, Router: uid},
+		{Src: 2, Dst: 6, Levels: []int{1, 2}, Router: uid}, // dst 6 level 1 twice: neither staged
+		{Src: 1024, Dst: 7, Levels: []int{1}, Router: uid},
+		{Src: 1, Dst: 1023, Levels: []int{16}, Router: uid},
 	}
 	if n := markStages(r, items); n != 4 {
 		t.Fatalf("%d items staged", n)

@@ -238,13 +238,16 @@ func TestRoutersListsTheFirstRouterFirst(t *testing.T) {
 	if rs[1].UID == "" || rs[1].UID == c.Routers[0].UID || rs[1].DefaultLevels != "" || rs[1].FireMode != "sequential" {
 		t.Errorf("second router not normalized: %+v", rs[1])
 	}
-	for uid, want := range map[string]string{"": c.Routers[0].UID, c.Routers[0].UID: c.Routers[0].UID, rs[1].UID: rs[1].UID} {
+	for uid, want := range map[string]string{c.Routers[0].UID: c.Routers[0].UID, rs[1].UID: rs[1].UID} {
 		if r, ok := c.RouterByUID(uid); !ok || r.UID != want {
 			t.Errorf("RouterByUID(%q) = %q %v", uid, r.UID, ok)
 		}
 	}
 	if _, ok := c.RouterByUID("b0b0"); ok {
 		t.Error("RouterByUID of an unknown UID")
+	}
+	if _, ok := c.RouterByUID(""); ok {
+		t.Error("RouterByUID of a blank UID: it is no router")
 	}
 	d := c.Clone()
 	d.Routers[1].Title = "X"

@@ -203,7 +203,7 @@ func recName(cfg config.Config, rec protectRec) string {
 // follows at once. Caller holds mu.
 // uid names the router (blank: the first). A router that left the settings sends nothing.
 func (a *App) broadcastProtectsMu(uid string) {
-	u := a.unitOrFirst(uid)
+	u := a.unitOf(uid)
 	if u == nil {
 		return
 	}

@@ -28,17 +28,9 @@ type PanelTies struct {
 // reserving: the panel's setting is Reserved.
 func (t *PanelTies) reserving() bool { return t != nil && t.Mode == panelTiesReserved }
 
-// linkKey is one one-way link: the router of the upstream end, then the router of the downstream end. A blank
-// router is the first router.
-func linkKey(cfg config.Config, t config.TieLine) [2]string {
-	uid := func(r string) string {
-		if r == "" {
-			return cfg.DefaultRouter().UID
-		}
-		return r
-	}
-	return [2]string{uid(t.From.Router), uid(t.To.Router)}
-}
+// linkKey is one one-way link: the router of the upstream end, then the router of the downstream end. The settings
+// refuse a tie line end with no router.
+func linkKey(t config.TieLine) [2]string { return [2]string{t.From.Router, t.To.Router} }
 
 // cleanPanelTies checks the setting against the tie lines that Sode has. Off becomes no setting, and Reserved keeps
 // its list in the order sent. An id that is no tie line goes. One link gets one tie line.
@@ -61,7 +53,7 @@ func cleanPanelTies(cfg config.Config, t *PanelTies) (*PanelTies, error) {
 		if i < 0 || slices.Contains(out.Reserved, id) {
 			continue
 		}
-		k := linkKey(cfg, cfg.TieLines[i])
+		k := linkKey(cfg.TieLines[i])
 		if other, ok := links[k]; ok {
 			return nil, fmt.Errorf("tieLines.reserved: %s and %s join the same two routers in the same direction; Reserve one tie line for each link", tieLineName(cfg, other), cfg.TieLines[i].Name)
 		}

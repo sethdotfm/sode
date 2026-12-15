@@ -83,7 +83,7 @@ func (a *App) tieEnd(e apiEnd) (tieplan.End, *apiProblem) {
 	if e.Router == "" {
 		return tieplan.End{}, problem(http.StatusBadRequest, "router_needed", `give expect and affected as {"router": uid, "n": number}`)
 	}
-	u := a.unitOrFirst(e.Router)
+	u := a.unitOf(e.Router)
 	if u == nil {
 		return tieplan.End{}, problem(http.StatusNotFound, "unknown_router", "no router with UID %q; GET %s/routers lists them", e.Router, apiBase)
 	}

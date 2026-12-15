@@ -11,7 +11,8 @@ import (
 // of levels only refuses commands. A number is visible on its own router only (on), as a Rights check matches it.
 type apiView struct {
 	rights config.Rights
-	// first is the settings UID of the first router, for a blank router and for firstUnit (rightsUID).
+	// first is the settings UID of the default router, for firstUnit before renameFirstMu (rightsUID). A blank router
+	// is no router, so a hidden caller sees none of its numbers.
 	first, firstUnit string
 }
 
@@ -29,7 +30,7 @@ func (a *App) viewOf(rt config.Rights) apiView {
 func (v apiView) Hidden() bool { return v.rights.Hidden() }
 
 func (v apiView) ref(f config.Ref) config.Ref {
-	if f.Router == "" || f.Router == v.firstUnit {
+	if f.Router == v.firstUnit {
 		f.Router = v.first
 	}
 	return config.Ref{Router: f.Router, N: f.N}
@@ -45,7 +46,7 @@ type routerView struct {
 	uid string
 }
 
-// on gives the view of router uid; blank is the first router.
+// on gives the view of router uid.
 func (v apiView) on(uid string) routerView { return routerView{v, uid} }
 
 func (rv routerView) Source(n int) bool { return rv.v.source(config.Ref{Router: rv.uid, N: n}) }

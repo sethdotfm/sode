@@ -16,10 +16,12 @@ func TestAppHoldsOneRouterUnitByUID(t *testing.T) {
 	if len(a.units()) != 1 || a.units()[uid] != a.firstUnit() || a.firstUnit().uid() != uid {
 		t.Fatalf("routers %v, first %p, uid %q", a.units(), a.firstUnit(), uid)
 	}
-	for _, k := range []string{"", uid} {
-		if u, ok := a.unit(k); !ok || u != a.firstUnit() {
-			t.Errorf("unit(%q) = %p %v", k, u, ok)
-		}
+	if u, ok := a.unit(uid); !ok || u != a.firstUnit() {
+		t.Errorf("unit(%q) = %p %v", uid, u, ok)
+	}
+	// A blank UID is no unit: the entry points resolve it (routerUIDOf).
+	if _, ok := a.unit(""); ok {
+		t.Error(`unit("") has a unit`)
 	}
 	if _, ok := a.unit("b0b0b0b0"); ok {
 		t.Error("unit of an unknown UID")

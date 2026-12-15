@@ -8,34 +8,35 @@ import (
 
 // The first router on the server (routerunit.go): what a blank router UID and an unknown router UID give.
 
-// unit, unitOrFirst and knownRouter read a blank UID as the first router. unitOrFirst gives no unit for a UID that no
-// unit has, so a request with such a UID never goes to the first router.
+// A blank UID is no unit (the owner's decision: a blank router is never the default router). unitOf gives no unit for
+// a UID that no unit has, so a request with such a UID never goes to the first router.
 func TestBlankRouterUIDIsTheFirstUnit(t *testing.T) {
 	a, fs := threeRouters(t)
 	first, b := fs[0].u, fs[1].u
 	if a.firstUnit() != first {
 		t.Fatalf("firstUnit is %s", a.firstUnit().uid())
 	}
-	if u, ok := a.unit(""); !ok || u != first {
-		t.Errorf(`unit("") = %v %v, want the first unit`, u, ok)
+	if u, ok := a.unit(""); ok {
+		t.Errorf(`unit("") = %v, want no unit`, u.uid())
 	}
 	if _, ok := a.unit("gone"); ok {
 		t.Error(`unit("gone") has a unit`)
 	}
-	for _, uid := range []string{"", first.uid()} {
-		if a.unitOrFirst(uid) != first {
-			t.Errorf("unitOrFirst(%q) is %s, want the first unit", uid, a.unitOrFirst(uid).uid())
+	if a.unitOf(first.uid()) != first {
+		t.Errorf("unitOf(%q) is not the first unit", first.uid())
+	}
+	for _, uid := range []string{"", "gone"} {
+		if u := a.unitOf(uid); u != nil {
+			t.Errorf("unitOf(%q) is %s, want no unit", uid, u.uid())
 		}
 	}
-	if u := a.unitOrFirst("gone"); u != nil {
-		t.Errorf(`unitOrFirst("gone") is %s, want no unit`, u.uid())
+	if a.unitOf(b.uid()) != b {
+		t.Error("unitOf of router B")
 	}
-	if a.unitOrFirst(b.uid()) != b {
-		t.Error("unitOrFirst of router B")
-	}
-	for uid, want := range map[string]bool{"": true, first.uid(): true, b.uid(): true, "gone": false} {
-		if got := a.knownRouter(uid); got != want {
-			t.Errorf("knownRouter(%q) = %v, want %v", uid, got, want)
+	cfg := a.r().cfg
+	for uid, want := range map[string]bool{"": false, first.uid(): true, b.uid(): true, "gone": false} {
+		if _, err := routerUIDOf(cfg, uid); (err == nil) != want {
+			t.Errorf("routerUIDOf(%q) err %v, want known %v", uid, err, want)
 		}
 	}
 }
@@ -53,8 +54,8 @@ func TestUnitOfRouterTakesTheNewFirstUIDBeforeTheRename(t *testing.T) {
 	if u, ok := a.unitOfRouter(cfg, "newfirst"); !ok || u != fs[0].u {
 		t.Errorf("unitOfRouter of the new first UID = %v %v, want the first unit", u, ok)
 	}
-	if u, ok := a.unitOfRouter(cfg, ""); !ok || u != fs[0].u {
-		t.Errorf("unitOfRouter of a blank UID = %v %v, want the first unit", u, ok)
+	if _, ok := a.unitOfRouter(cfg, ""); ok {
+		t.Error("unitOfRouter of a blank UID has a unit")
 	}
 	if _, ok := a.unitOfRouter(cfg, "gone"); ok {
 		t.Error("unitOfRouter of an unknown UID has a unit")
@@ -84,8 +85,8 @@ func TestSyncRenamesTheFirstUnit(t *testing.T) {
 	}
 }
 
-// A blank UID follows the default router: after a reorder it names the new first router, not the router it named
-// before. So a stored blank UID is not a stable reference to one router.
+// A blank UID never follows the default router: after a reorder it still names no router, and the new default
+// router's UID gives router B.
 func TestBlankRouterUIDFollowsTheReorder(t *testing.T) {
 	a, fs := threeRouters(t)
 	r := *a.r()
@@ -94,8 +95,14 @@ func TestBlankRouterUIDFollowsTheReorder(t *testing.T) {
 	a.mu.Lock()
 	a.syncUnitsMu(&r)
 	a.mu.Unlock()
-	if a.unitOrFirst("") != fs[1].u {
-		t.Errorf(`after the reorder unitOrFirst("") is %s, want router B`, a.unitOrFirst("").uid())
+	if u := a.unitOf(""); u != nil {
+		t.Errorf(`after the reorder unitOf("") is %s, want no unit`, u.uid())
+	}
+	if _, err := routerUIDOf(r.cfg, ""); err == nil {
+		t.Error("after the reorder a blank UID resolves")
+	}
+	if a.unitOf(r.cfg.Routers[0].UID) != fs[1].u || a.firstUnit() != fs[1].u {
+		t.Error("after the reorder the default router is not router B")
 	}
 }
 
