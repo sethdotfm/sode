@@ -6,9 +6,9 @@ import { levelColor } from './levelview.js';
 import { resolve, toGlobal } from './prefs.js';
 import { iconURL, setBrand } from './brandicon.js';
 import { brandCaution, pickerColors, CAUTION_NOTE } from './accent.js';
-import { parseFilter, compileFilter, routerTermsProblem } from './filter.js';
+import { parseFilter, compileFilter } from './filter.js';
 import { routerName } from './routerlinkrules.js';
-import { intProblem, positionTip } from './settingsrules.js';
+import { intProblem, positionTip, hiddenRouterChoice, hiddenProblem } from './settingsrules.js';
 
 const root = document.documentElement;
 export const form = $('settings-view');
@@ -58,15 +58,10 @@ $('cfg-brandcustom-wrap').append(icon('paintbrush', false));
 $('cfg-brandcustom').addEventListener('input', renderBrandPreview);
 $('brand-caution').append(icon('triangle-alert'), el('span', null, CAUTION_NOTE));
 
-// The router of Hidden destinations' number and range terms. Blank is no router (filter.js), so with two or more routers
-// the field shows and number terms need a router. With one router it stays hidden and keeps its value.
 function fillHiddenRouters() {
-  const v = S.cfg.hiddenDstsRouter || '';
-  const opt = (value, text) => Object.assign(el('option', null, text), { value });
-  const opts = S.routers.map((r) => opt(r.uid, routerName(r)));
-  if (v && !S.routers.some((r) => r.uid === v)) opts.push(opt(v, v));
-  $('cfg-hidden-router').replaceChildren(opt('', 'No router'), ...opts);
-  $('cfg-hidden-router-wrap').hidden = S.routers.length < 2;
+  const { opts, hidden } = hiddenRouterChoice(S.cfg.hiddenDstsRouter || '', S.routers, routerName);
+  $('cfg-hidden-router').replaceChildren(...opts.map((o) => Object.assign(el('option', null, o.text), { value: o.value })));
+  $('cfg-hidden-router-wrap').hidden = hidden;
 }
 
 export function fillForm() {
@@ -120,10 +115,8 @@ export function readSettings() {
 export function formProblem(c) {
   const badColor = [...$('cfg-colors').querySelectorAll('input.pb-input')].find((f) => f.value.trim() && !HEX.test(f.value.trim()));
   if (badColor) return { text: `${badColor.getAttribute('aria-label')} must be hex, like #3a7bd5.`, node: badColor };
-  const hidden = parseFilter(c.hiddenDsts);
-  if (hidden.error) return { text: `Hidden destinations in History: ${hidden.error}.`, node: $('cfg-hidden') };
-  const noRouter = routerTermsProblem(c.hiddenDsts, c.hiddenDstsRouter, S.routers.length);
-  if (noRouter) return { text: `Hidden destinations in History: ${noRouter}`, node: $('cfg-hidden-router') };
+  const hidden = hiddenProblem(c.hiddenDsts, c.hiddenDstsRouter, S.routers.length);
+  if (hidden) return { text: `Hidden destinations in History: ${hidden.text}`, node: $(hidden.router ? 'cfg-hidden-router' : 'cfg-hidden') };
   const bad = [...fields()].find((f) => intProblem([{ key: f.dataset.key, type: f.dataset.type, value: f.value }]));
   if (bad) return { text: `${labelText(form.querySelector(`label[for="${bad.id}"]`)) || 'A number field'} must be a whole number.`, node: bad };
   return null;
@@ -214,10 +207,9 @@ export function renderHiddenNote() {
   const p = parseFilter(f.value);
   f.classList.toggle('pb-input--invalid', !!p.error);
   const router = $('cfg-hidden-router').value;
-  const noRouter = routerTermsProblem(f.value, router, S.routers.length);
+  const problem = hiddenProblem(f.value, router, S.routers.length);
   let text = '';
-  if (p.error) text = `${p.error}.`;
-  else if (noRouter) text = noRouter;
+  if (problem) text = problem.text;
   else if (p.rules.length) {
     // The count is of one router's destinations: the router of the number terms, else the default router.
     const r = routerData(router);
