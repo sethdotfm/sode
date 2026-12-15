@@ -304,19 +304,29 @@ func (a *App) knownRouter(uid string) bool {
 	return ok || uid == a.r().cfg.DefaultRouter().UID
 }
 
-// apiUnit gives the unit of the router parameter of an API read, or nil. Blank, or the UID of the first router in the
-// settings, is the first router. routerOK has refused an unknown one, but a removal can come between the two.
-func (a *App) apiUnit(r *http.Request) *routerUnit { return a.unitOrFirst(r.URL.Query().Get("router")) }
+// apiUnit gives the unit of the router parameter of an API call, resolved by routerUIDOf, or nil. routerOK has
+// refused an unknown one, but a removal can come between the two.
+func (a *App) apiUnit(r *http.Request) *routerUnit {
+	cfg := a.r().cfg
+	uid, err := routerUIDOf(cfg, r.URL.Query().Get("router"))
+	if err != nil {
+		return nil
+	}
+	u, _ := a.unitOfRouter(cfg, uid)
+	return u
+}
 
 // apiReadUnit is apiUnit for a read about one router. With two or more routers, a read with no router parameter
 // gets 400 router_needed. Thus a client made for one router never reads the wrong one.
 func (a *App) apiReadUnit(w http.ResponseWriter, r *http.Request) (*routerUnit, bool) {
-	if r.URL.Query().Get("router") == "" && len(a.units()) > 1 {
-		apiFail(w, http.StatusBadRequest, "router_needed", routerNeeded(len(a.units())))
+	cfg := a.r().cfg
+	uid, err := routerUIDOf(cfg, r.URL.Query().Get("router"))
+	if errors.Is(err, errRouterNeeded) {
+		apiFail(w, http.StatusBadRequest, "router_needed", routerNeeded(len(cfg.Routers)))
 		return nil, false
 	}
-	u := a.apiUnit(r)
-	if u == nil {
+	u, _ := a.unitOfRouter(cfg, uid)
+	if err != nil || u == nil {
 		apiUnknownRouter(w, r.URL.Query().Get("router"))
 		return nil, false
 	}
