@@ -142,7 +142,7 @@ func (a *App) planTieRetry(rt *runtime, cl *apiCtx, rights config.Rights, v apiV
 }
 
 // stepTaps sends the results of the steps of a tie take that a page started to that take, not to the page
-// (pageTieRetry). The steps have IDs below zero, so they never meet the IDs of a page.
+// (pageTieRetry). The steps have IDs below zero and a mark that a page cannot send (routeReq.step), so a page's item ID never matches a tap.
 type stepTaps struct {
 	seq atomic.Int64
 	m   sync.Map // stepTap → *sinkResults
@@ -155,7 +155,7 @@ type stepTap struct {
 
 // take gives rr to its tie take, if it is the result of a step that a page started.
 func (s *stepTaps) take(c *client, rr *routeResult) bool {
-	if rr.ID >= 0 {
+	if !rr.step {
 		return false
 	}
 	v, ok := s.m.Load(stepTap{c, rr.ID})
@@ -222,6 +222,7 @@ func (a *App) pageTieRetry(c *client, it routeReq) {
 	sink := &sinkResults{by: map[int]routeResult{}}
 	for _, s := range t.steps {
 		s.req.ID = -int(a.stepTaps.seq.Add(1))
+		s.req.step = true
 		a.stepTaps.m.Store(stepTap{c, s.req.ID}, sink)
 	}
 	defer func() {

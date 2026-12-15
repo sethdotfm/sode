@@ -429,7 +429,7 @@ func (h *TieHop) lateFrom(e Entry) {
 
 // notSent records a failed entry for a step that Sode did not send.
 func (a *App) notSent(r *runtime, c *client, req routeReq, why string) {
-	res := &routeResult{T: "takeResult", ID: req.ID}
+	res := &routeResult{T: "takeResult", ID: req.ID, step: req.step}
 	u, ok := a.unit(req.Router)
 	if !ok {
 		res.Err = "unknown router"

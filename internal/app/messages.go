@@ -165,6 +165,7 @@ type routeResult struct {
 	Err     string `json:"err,omitempty"`
 	Already []int  `json:"already,omitempty"`
 	Entry   *int   `json:"entry,omitempty"`
+	step    bool   // from a marked routeReq (routeReq.step); never sent
 }
 
 type recentMsg struct {

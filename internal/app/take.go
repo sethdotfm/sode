@@ -36,6 +36,9 @@ type routeReq struct {
 	Stage map[int]bool `json:"-"`
 	// Tie: this route is a hop of a tie take (tietake.go), with what its entry keeps.
 	Tie *tieMark `json:"-"`
+	// step marks a step of a page's tie Retry (pageTieRetry). Only Sode sets it, so a page cannot send it, and reply
+	// gives only a marked result to the Retry (stepTaps.take). Its ID is not a page's item ID.
+	step bool
 }
 
 // routeLimit: one take runs this many routes at one time; the link sends one message per ACK, so more would time out.
@@ -306,7 +309,7 @@ type routeRun struct {
 // prepare returns nil when the route is over (bad request or protected dst), already
 // answered and recorded. ext is the tracker of router u that the take's check started on (checkRoutes).
 func (a *App) prepare(r *runtime, u *routerUnit, c *client, req routeReq, ext *extTracker) *routeRun {
-	res := &routeResult{T: "takeResult", ID: req.ID}
+	res := &routeResult{T: "takeResult", ID: req.ID, step: req.step}
 	w, e, err := a.planPhase(r, u, c, req)
 	if err != nil {
 		res.Err = err.Error()
