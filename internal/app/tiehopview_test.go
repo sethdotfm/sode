@@ -90,3 +90,22 @@ func TestHopViewHidesOneOffEnds(t *testing.T) {
 		t.Errorf("plain hop %s", b)
 	}
 }
+
+// The JSON of a hop for a caller with hidden visibility, byte for byte.
+func TestHopViewHiddenBytes(t *testing.T) {
+	v := apiView{rights: config.Rights{Visibility: config.VisHidden,
+		Sources: &[]config.Ref{{Router: "a", N: 1}, {Router: "b", N: 7}},
+		Dsts:    &[]config.Ref{{Router: "b", N: 2}}}, first: "a"}
+	n := 6
+	h := TieHop{Router: "a", Src: 1, Dst: 5, Levels: []int{1, 2}, Tie: "x", TieName: "A.6 to B.8", Entry: &n, Result: "connected",
+		Prev: [][2]int{{1, -1}, {2, 1}, {3, 4}}, Late: true,
+		OneOff: &TieOneOff{From: TieEnd{Router: "a", N: 5, Name: "OUT 6"}, To: TieEnd{Router: "b", N: 7}, By: "Ana"}}
+	b, err := json.Marshal(v.hop(h))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `{"router":"a","levels":[1,2],"tie":"x","tieName":"A.6 to B.8","entry":6,"result":"connected","late":true,"src":1,"dst":null,"prev":[[1,-1],[2,1]],"oneOff":{"from":null,"to":{"router":"b","n":7},"by":"Ana"}}`
+	if string(b) != want {
+		t.Fatalf("hidden hop\n got %s\nwant %s", b, want)
+	}
+}
