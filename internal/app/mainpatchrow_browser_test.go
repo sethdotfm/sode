@@ -118,12 +118,12 @@ func TestChromeMainPatchRow(t *testing.T) {
 	// takes the rule before the status with it.
 	size(1920, 1080)
 	b.waitFor("1920 px", `innerWidth === 1920`)
-	if err := a.applyConfig(func(c *config.Config) error {
+	if err := a.commit(func(c *config.Config) error {
 		rc := c.DefaultRouter()
 		rc.UID, rc.Prefix, rc.Title, rc.Address = "", "B", "Router B", "127.0.0.1:1"
 		c.Routers = append(c.Routers, rc)
 		return nil
-	}); err != nil {
+	}, commitOpts{}); err != nil {
 		t.Fatal(err)
 	}
 	b.waitFor("no address with two routers", `document.getElementById('conn-addr').textContent === ''`)

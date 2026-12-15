@@ -415,10 +415,10 @@ func TestChromeGridPanelProtected(t *testing.T) {
 	b.eval(gridXp(7, 7) + `.click()`)
 	b.eval(gridXp(8, 8) + `.click()`)
 	b.waitFor("two more routes staged", gridXp(8, 8)+`.dataset.s === 'staged'`)
-	if err := a.applyConfig(func(c *config.Config) error {
+	if err := a.commit(func(c *config.Config) error {
 		c.Users[0].Rights = config.Rights{Sources: span(20), Dsts: span(8)}
 		return nil
-	}); err != nil {
+	}, commitOpts{}); err != nil {
 		t.Fatal(err)
 	}
 	b.waitFor("the destination outside the Rights goes", axes(20, 8))

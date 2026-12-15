@@ -102,7 +102,7 @@ func TestRemovedRouterNeverFallsToFirst(t *testing.T) {
 		t.Fatalf("entry %+v", es)
 	}
 	id := es[0].ID
-	if err := a.applyConfig(func(c *config.Config) error { c.Routers = c.Routers[:1]; return nil }); err != nil {
+	if err := a.commit(func(c *config.Config) error { c.Routers = c.Routers[:1]; return nil }, commitOpts{}); err != nil {
 		t.Fatal(err)
 	}
 	r := a.r()

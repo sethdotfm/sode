@@ -18,7 +18,7 @@ func (a *App) liveNames() (src, dst map[int]string) {
 func (a *App) ApplyConfig(c config.Config) error {
 	a.cfgMu.Lock()
 	defer a.cfgMu.Unlock()
-	return a.applyConfig(func(cur *config.Config) error { *cur = c.Clone(); return nil })
+	return a.commit(func(cur *config.Config) error { *cur = c.Clone(); return nil }, commitOpts{})
 }
 
 func (a *App) UserLock(c *client) { a.setHeld(c, true) }

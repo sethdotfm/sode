@@ -204,7 +204,7 @@ func TestStepInRefusals(t *testing.T) {
 func TestStepInWrongPinsWaitAtThatAddress(t *testing.T) {
 	a, c, read, _ := stepApp(t)
 	a.cfgMu.Lock()
-	err := a.update(func(cfg *config.Config) error { cfg.PinWaits = true; return nil })
+	err := a.commit(func(cfg *config.Config) error { cfg.PinWaits = true; return nil }, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)
@@ -438,14 +438,14 @@ func TestStepInFromAGuestBrowser(t *testing.T) {
 func TestStepInFromAUserWithoutAPin(t *testing.T) {
 	a := userApp(t, false)
 	a.cfgMu.Lock()
-	err := a.update(func(cfg *config.Config) error {
+	err := a.commit(func(cfg *config.Config) error {
 		for i := range cfg.Users {
 			if cfg.Users[i].Name == "Ana" {
 				cfg.Users[i].Pin, cfg.Users[i].Len, cfg.Users[i].Role = "", 0, config.RoleStandard
 			}
 		}
 		return nil
-	})
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)

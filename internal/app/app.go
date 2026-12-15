@@ -107,9 +107,9 @@ func probe(rc config.Router) []byte {
 	return swp08.ExtInterrogate(rc.Matrix, 1+rc.LevelWireOffset, 0)
 }
 
-// App is all server state. A router change (applyConfig with reconnect) starts that router's unit again
+// App is all server state. A router change (a commit with reconnect) starts that router's unit again
 // (reconnectMu): new router and ext, waiters and checks fail (cutRoutes), status "connecting". All other state
-// stays; clients get a new hello.
+// stays; clients get a new hello, since the address is in it.
 // Fields from mu down to sessionsAt are guarded by mu, as are the fields of each router unit.
 type App struct {
 	// first: the unit of the first router of the settings, the default router (routerunit.go firstUnit). A reorder, or a
@@ -789,6 +789,18 @@ func (a *App) readHello() helloPage {
 // holds mu.
 func (a *App) hello(p helloPage) []byte {
 	r := a.r()
+	m := a.helloOf(r)
+	m.Recent, m.More, m.Routers = p.recent, p.more, a.helloRouters(r)
+	b, err := json.Marshal(m)
+	if err != nil {
+		log.Printf("marshal hello: %v", err)
+	}
+	return b
+}
+
+// helloOf is the hello of r with no History page and no routers. It reads only r, the config path, the build label
+// and the setup hold, so it needs cfgMu and not mu.
+func (a *App) helloOf(r *runtime) helloMsg {
 	// A hello reaches pages under a lock: no users in it (AGENTS.md).
 	cfg := r.cfg
 	users := make([]helloUser, 0, len(cfg.Users))
@@ -796,13 +808,28 @@ func (a *App) hello(p helloPage) []byte {
 		users = append(users, helloUser{u.Name, u.Len})
 	}
 	cfg.Users = nil
-	m := helloMsg{
-		T:      "hello",
-		Recent: p.recent, More: p.more,
+	return helloMsg{
+		T:             "hello",
 		LevelDefaults: config.DefaultLevelColors, Cfg: cfg, Versions: fieldVersions(r.cfg), Users: users,
 		ConfigPath: a.cfgPath, Version: BuildLabel(), BrandColors: config.BrandColors,
 		InstallUID: r.cfg.InstallUID, NoAdministrator: noAdministrator(r.cfg),
-		NotSaved: a.cfgPath == "", Setup: a.setupHelloFor(r.cfg), Routers: a.helloRouters(r),
+		NotSaved: a.cfgPath == "", Setup: a.setupHelloFor(r.cfg),
+	}
+}
+
+// helloSettings is the part of the hello that only the settings make. It is helloOf without the four lists saved
+// apart. Each router has no names, tally, link, Via or Protects. A commit sends a hello only when this part changed.
+// The lists have their own messages (commitLists), so a list save does not reset History. Keep it in step with
+// helloRouters: a live field that is not taken out here sends a hello on each commit. Caller holds cfgMu.
+func (a *App) helloSettings(r *runtime) []byte {
+	m := a.helloOf(r)
+	m.Cfg.FilterSets, m.Cfg.Presets, m.Cfg.Bookmarks, m.Cfg.TieLines = nil, nil, nil, nil
+	seen := map[string]bool{}
+	for _, rc := range append([]config.Router{r.cfg.DefaultRouter()}, r.cfg.Routers...) {
+		if !seen[rc.UID] {
+			seen[rc.UID] = true
+			m.Routers = append(m.Routers, helloRouterSettings(rc.UID, r.levelsOf(rc.UID)))
+		}
 	}
 	b, err := json.Marshal(m)
 	if err != nil {
@@ -811,29 +838,36 @@ func (a *App) hello(p helloPage) []byte {
 	return b
 }
 
+// helloRouterSettings is the part of a hello router that only the settings make.
+func helloRouterSettings(uid string, lv *routerLevels) helloRouter {
+	rc := lv.rc
+	return helloRouter{
+		UID: uid, Prefix: rc.Prefix, Title: rc.Title, Address: rc.Address, Matrix: rc.Matrix,
+		NumberOffset: rc.NumberOffset, Levels: lv.levels, LevelWireOffset: rc.LevelWireOffset,
+		LevelNumbering: rc.LevelNumbering, DefaultLevels: rc.DefaultLevels,
+		NameRereadSeconds: rc.NameRefreshSeconds, NameLength: rc.NameLength, NameRequests: rc.NameRequests,
+		TallyResyncSeconds: rc.TallyResyncSeconds, FireMode: rc.FireMode, SalvoGroup: rc.SalvoGroup,
+		ProtectDevice: rc.ProtectDevice,
+	}
+}
+
 // helloRouters gives each router of the hello, in the order of the settings. Caller holds mu.
 func (a *App) helloRouters(r *runtime) []helloRouter {
 	var out []helloRouter
 	x := a.newViaTrace(r)
 	for _, u := range a.unitsInOrder(r) {
 		lv := r.levelsOf(u.uid())
-		rc := lv.rc
 		n := u.namesMsg()
-		out = append(out, helloRouter{
-			UID: u.uid(), Prefix: rc.Prefix, Title: rc.Title, Address: rc.Address, Matrix: rc.Matrix,
-			NumberOffset: rc.NumberOffset, Levels: lv.levels, LevelWireOffset: rc.LevelWireOffset,
-			LevelNumbering: rc.LevelNumbering, DefaultLevels: rc.DefaultLevels,
-			NameRereadSeconds: rc.NameRefreshSeconds, NameLength: rc.NameLength, NameRequests: rc.NameRequests,
-			TallyResyncSeconds: rc.TallyResyncSeconds, FireMode: rc.FireMode, SalvoGroup: rc.SalvoGroup,
-			Srcs: n.Srcs, Dsts: n.Dsts, At: n.At, SavedAt: u.router.savedAt, Tally: routeTriples(u.router.tally),
-			Status: u.statusOut(),
-			Via:    a.pageViaRows(u, x), ProtectDevice: rc.ProtectDevice,
-		})
+		h := helloRouterSettings(u.uid(), lv)
+		h.Srcs, h.Dsts, h.At, h.SavedAt, h.Tally = n.Srcs, n.Dsts, n.At, u.router.savedAt, routeTriples(u.router.tally)
+		h.Status = u.statusOut()
+		h.Via = a.pageViaRows(u, x)
 		if u.status.Router != string(swp08.StateUp) {
-			out[len(out)-1].ProtectAt = u.protAt
+			h.ProtectAt = u.protAt
 		}
-		out[len(out)-1].Protected = protectRows(u.router.protect)
-		out[len(out)-1].ProtectBy = a.protectByListOf(r, rc.UID)
+		h.Protected = protectRows(u.router.protect)
+		h.ProtectBy = a.protectByListOf(r, lv.rc.UID)
+		out = append(out, h)
 	}
 	return out
 }

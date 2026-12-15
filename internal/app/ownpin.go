@@ -77,8 +77,9 @@ func (a *App) setOwnPin(c *client, oldPin, newPin string, remove bool) error {
 	if live, ok := a.r().cfg.FindUserByID(who.ID); !ok || live.Pin != u.Pin || live.Role != u.Role {
 		return errors.New("your user changed meanwhile; try again")
 	}
-	page := a.readHello() // the hello's PIN length changes; history read stays outside mu
-	err := a.commit(func(cfg *config.Config) error {
+	// actor: c stays signed in with the new hash. The commit sends a hello only when the PIN length changed, and its
+	// access sync locks the user's other connections again.
+	return a.commit(func(cfg *config.Config) error {
 		for i := range cfg.Users {
 			if cfg.Users[i].ID != who.ID {
 				continue
@@ -90,21 +91,5 @@ func (a *App) setOwnPin(c *client, oldPin, newPin string, remove bool) error {
 			return config.NoPinRefusal(cfg.Users[i])
 		}
 		return errors.New("unlock with your PIN first")
-	}, func(_, nr *runtime) {
-		if nu, ok := nr.cfg.FindUserByID(who.ID); ok && c.userID() == who.ID {
-			c.u.user.Store(&nu)
-		}
-		if u.Len != len(newPin) { // the hello carries each user's PIN length
-			hello := a.hello(page)
-			for cl := range a.clients {
-				a.deliver(cl, hello)
-			}
-		}
-		a.syncAccessAllMu() // the user's other connections relock
-	})
-	if err != nil {
-		return err
-	}
-	a.catchUpSessions() // c's old tokens died with the old hash
-	return nil
+	}, commitOpts{actor: c})
 }

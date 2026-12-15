@@ -239,10 +239,10 @@ func TestLockRaisedDuringPinCheckBlocksOtherUsersPin(t *testing.T) {
 	a := userApp(t, true)
 	// TestMain's cheap PIN cost would finish the check before the Lock, so Bo keeps a full-cost hash of 567890.
 	a.cfgMu.Lock()
-	err := a.update(func(cfg *config.Config) error {
+	err := a.commit(func(cfg *config.Config) error {
 		cfg.Users[1].Pin = "pbkdf2-sha256$600000$XDVArAic7Ii80zNbxRuiBw$mlHHU7BANjLUuCIdC7QRJ3I1c2u0uKE118a81SkoeAc"
 		return nil
-	})
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)

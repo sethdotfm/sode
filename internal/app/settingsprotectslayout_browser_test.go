@@ -60,7 +60,7 @@ func TestChromeSettingsProtectsLayout(t *testing.T) {
 
 	// B1-25: Protect off: the note and the link on one line, the link a normal outline button.
 	a.cfgMu.Lock()
-	err := a.applyConfig(func(c *config.Config) error { c.Routers[1].ProtectDevice = 0; return nil })
+	err := a.commit(func(c *config.Config) error { c.Routers[1].ProtectDevice = 0; return nil }, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)

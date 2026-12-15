@@ -106,10 +106,10 @@ func TestUntrustedAndLockedNeedPin(t *testing.T) {
 	}
 	setFlags(t, a, "Ana", true, false)
 	a.cfgMu.Lock()
-	a.update(func(cfg *config.Config) error {
+	a.commit(func(cfg *config.Config) error {
 		cfg.Users[0].Pin = mkUser(t, "", "4321").Pin
 		return nil
-	})
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	if err := admitMsg(a, c, inMsg{T: "presets"}); !errors.Is(err, errPageLocked) {
 		t.Errorf("after the user's PIN changed: %v", err)
@@ -199,10 +199,10 @@ func TestSessionTokenDies(t *testing.T) {
 	for name, kill := range map[string]func(*testing.T, *App){
 		"PIN changed": func(t *testing.T, a *App) {
 			a.cfgMu.Lock()
-			a.update(func(cfg *config.Config) error {
+			a.commit(func(cfg *config.Config) error {
 				cfg.Users[0].Pin = mkUser(t, "", "4321").Pin
 				return nil
-			})
+			}, commitOpts{})
 			a.cfgMu.Unlock()
 		},
 		"user removed": func(t *testing.T, a *App) {

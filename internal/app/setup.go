@@ -157,10 +157,10 @@ func (a *App) setupDropLocked() {
 	}
 	addr := a.setup.addr
 	a.setup.moved = false
-	if err := a.applyConfigWith(func(cfg *config.Config) error {
+	if err := a.commit(func(cfg *config.Config) error {
 		cfg.EditDefaultRouter().Address = addr
 		return nil
-	}, false); err != nil {
+	}, commitOpts{noWrite: true}); err != nil {
 		log.Printf("setup: put back the router address: %v", err)
 	}
 }
@@ -227,10 +227,10 @@ func (a *App) setupRouter(c *client, addr string) error {
 		return errors.New("enter the router's address")
 	}
 	was := a.r().cfg.DefaultRouter().Address
-	err := a.applyConfigWith(func(c *config.Config) error {
+	err := a.commit(func(c *config.Config) error {
 		c.EditDefaultRouter().Address = addr
 		return nil
-	}, false)
+	}, commitOpts{noWrite: true})
 	if err == nil && !a.setup.moved {
 		a.setup.addr, a.setup.moved = was, true
 	}
@@ -269,7 +269,7 @@ func (a *App) setupFinish(c *client, s setupReq) (config.User, error) {
 		return config.User{}, err
 	}
 	u := config.User{ID: config.NewUserID(), Name: name, Role: config.RoleAdministrator, Pin: hash, Len: len(s.Pin)}
-	err = a.applyConfig(func(cfg *config.Config) error {
+	err = a.commit(func(cfg *config.Config) error {
 		cfg.BrandText, cfg.BrandBorder = s.BrandText, s.BrandBorder
 		// The wizard sets up the default router, the only one while setup is pending.
 		r := cfg.EditDefaultRouter()
@@ -283,7 +283,7 @@ func (a *App) setupFinish(c *client, s setupReq) (config.User, error) {
 		u.Persistent, u.NoAutoLock = cfg.NewUserDefaults.Persistent, cfg.NewUserDefaults.NoAutoLock
 		cfg.Users = []config.User{u}
 		return nil
-	})
+	}, commitOpts{})
 	if err != nil {
 		return config.User{}, err
 	}

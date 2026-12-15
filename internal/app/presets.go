@@ -14,8 +14,6 @@ func (a *App) SavePresets(c *client, presets []config.Preset) error {
 		cur.Presets = a.namePresets(cur.DefaultRouter().UID, config.WithPresetExtras(presets, cur.Presets))
 		cur.Bookmarks = config.RenamedPresetBookmarks(cur.Bookmarks, "global", was, cur.Presets)
 		return nil
-	}, func(cfg config.Config) any {
-		return presetsMsg{T: "presets", Presets: cfg.Presets, Bookmarks: cfg.Bookmarks}
 	})
 }
 

@@ -100,19 +100,17 @@ func (a *App) ProfileSave(c *client, req profileReq) (int, error) {
 	if err := a.guardProfile(c, req.Name); err != nil {
 		return n, err
 	}
-	var owner string
 	err := a.commit(func(cfg *config.Config) error {
 		for i := range cfg.Users {
 			u := &cfg.Users[i]
 			if !strings.EqualFold(u.Name, strings.TrimSpace(req.Name)) {
 				continue
 			}
-			owner = u.Name
 			a.applyProfileReq(cfg, u, req)
 			return nil
 		}
 		return errNoSuchUser
-	}, func(_, _ *runtime) { a.pushProfileOfMu(owner) })
+	}, commitOpts{})
 	return n, err
 }
 
@@ -139,14 +137,6 @@ func (a *App) applyProfileReq(cfg *config.Config, u *config.User, req profileReq
 	}
 	if req.PalettePins != nil {
 		u.Profile.PalettePins = slices.Clone(req.PalettePins)
-	}
-}
-
-func (a *App) pushProfileOfMu(owner string) {
-	for cl := range a.clients {
-		if a.signedInAsMu(cl, owner) {
-			a.pushProfileMu(cl)
-		}
 	}
 }
 

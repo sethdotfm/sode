@@ -23,14 +23,14 @@ import (
 func setPinHash(t *testing.T, a *App, name, hash string) {
 	t.Helper()
 	a.cfgMu.Lock()
-	err := a.update(func(cfg *config.Config) error {
+	err := a.commit(func(cfg *config.Config) error {
 		for i := range cfg.Users {
 			if cfg.Users[i].Name == name {
 				cfg.Users[i].Pin = hash
 			}
 		}
 		return nil
-	})
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)
@@ -50,7 +50,8 @@ func TestRevocationIsDurable(t *testing.T) {
 		if tokenAlive(a, tok) {
 			t.Fatal("token revived")
 		}
-		if len(a.tokens.toks) != 0 {
+		// The re-tick gives the open connection a new token (session catch-up); the old record must be gone.
+		if _, ok := a.tokens.toks[tokenKey(tok)]; ok {
 			t.Fatal("record kept")
 		}
 	})

@@ -137,8 +137,7 @@ func (a *App) heldMu(c *client, cfg config.Config) bool {
 
 // endDeadHeldMu: a Lock with nobody left to resume it (the user was removed or changed
 // their PIN) ends, so the connection signs out. Run where a config change applies. Caller
-// holds mu. It sends nothing: the callers that change users or PINs (applyConfig,
-// UserSetPin) sync every connection after, and other commits cannot change either.
+// holds mu. It sends nothing: commit syncs every connection after.
 func (a *App) endDeadHeldMu() {
 	cfg := a.r().cfg
 	for cl := range a.clients {

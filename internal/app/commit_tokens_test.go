@@ -15,7 +15,7 @@ func applyHeld(t *testing.T, a *App, mutate func(*config.Config) error, during f
 		during()
 	}
 	a.cfgMu.Lock()
-	err := a.applyConfig(mutate)
+	err := a.commit(mutate, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)

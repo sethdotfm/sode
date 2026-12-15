@@ -490,7 +490,7 @@ func (a *App) sendRoute(r *runtime, w *waiter) error {
 	return sendErr
 }
 
-// sendTracked sends on router u. It refuses after the router changed: applyConfig swaps u.ext under mu before
+// sendTracked sends on router u. It refuses after the router changed: a commit swaps u.ext under mu before
 // retargeting, so an earlier send would land in the old session's queue. Holding mu across Send is fine (Send and
 // onTx never block or lock it).
 func (a *App) sendTracked(u *routerUnit, ext *extTracker, m []byte, why swp08.Why) (<-chan struct{}, error) {

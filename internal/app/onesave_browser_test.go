@@ -54,7 +54,7 @@ func TestChromeOneSaveReview(t *testing.T) {
 
 	set("cfg-rt-address", `f.value = '`+sim+`'`)
 	a.cfgMu.Lock()
-	err := a.applyConfig(func(c *config.Config) error { c.ConfirmLockoutMs = 700; return nil })
+	err := a.commit(func(c *config.Config) error { c.ConfirmLockoutMs = 700; return nil }, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)

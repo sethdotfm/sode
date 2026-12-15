@@ -123,7 +123,7 @@ func TestOneSaveRefusesOnlyTheFieldsThatFailTogether(t *testing.T) {
 	err := a.commit(func(c *config.Config) error {
 		c.Users[1].Role = config.RoleAdministrator
 		return nil
-	}, nil)
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)

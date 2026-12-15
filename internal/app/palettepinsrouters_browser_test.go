@@ -50,24 +50,24 @@ func TestChromePalettePinsSecondRouter(t *testing.T) {
 	shut()
 
 	// Add router B as a save does, then a preset on it.
-	if err := a.applyConfig(func(c *config.Config) error {
+	if err := a.commit(func(c *config.Config) error {
 		rc := c.DefaultRouter()
 		rc.UID, rc.Prefix, rc.Title, rc.Address = "", "B", "Router B", simB
 		c.Routers = append(c.Routers, rc)
 		return nil
-	}); err != nil {
+	}, commitOpts{}); err != nil {
 		t.Fatal(err)
 	}
 	uids := routerUIDs(a)
 	if len(uids) != 2 {
 		t.Fatalf("routers: %v", uids)
 	}
-	if err := a.applyConfig(func(c *config.Config) error {
+	if err := a.commit(func(c *config.Config) error {
 		c.Presets = append(c.Presets, config.Preset{ID: "p-b", Name: "Stage Feed", Items: []config.PresetItem{{
 			Src: config.Ref{Router: uids[1], N: 11}, Dsts: []config.Ref{{Router: uids[1], N: 3}}, Levels: []int{1},
 		}}})
 		return nil
-	}); err != nil {
+	}, commitOpts{}); err != nil {
 		t.Fatal(err)
 	}
 	waitRouterRead(t, a, ana, uids[1], "Stage Mon")

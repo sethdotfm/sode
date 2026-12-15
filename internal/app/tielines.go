@@ -33,7 +33,7 @@ func (a *App) SaveTieLines(c *client, list []config.TieLine) error {
 	return a.commit(func(cur *config.Config) error {
 		cur.TieLines = a.nameTieLines(config.WithTieLineExtras(list, cur.TieLines), cur.TieLines)
 		return nil
-	}, func(_, nr *runtime) { a.broadcast(tieLinesMsg{T: "tieLines", TieLines: nr.cfg.TieLines}) })
+	}, commitOpts{})
 }
 
 // nameTieLines gives each end the name stored for the Name moved check (docs/tielines-design.md, Tie lines rule 8).

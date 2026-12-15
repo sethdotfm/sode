@@ -26,13 +26,13 @@ func TestChromeSettingsTieLinesTable(t *testing.T) {
 	u := routerUIDs(a)
 	waitRouterRead(t, a, ana, u[1], "Stage Mon")
 	a.cfgMu.Lock()
-	err := a.applyConfig(func(c *config.Config) error {
+	err := a.commit(func(c *config.Config) error {
 		tie := func(id, name string, fr, fn, tr, tn int) config.TieLine {
 			return config.TieLine{ID: id, Name: name, From: config.Ref{Router: u[fr], N: fn}, To: config.Ref{Router: u[tr], N: tn}}
 		}
 		c.TieLines = []config.TieLine{tie("t1", "TIE BA 1", 1, 40, 0, 150), tie("t2", "TIE AB 2", 0, 21, 1, 31), tie("t3", "TIE AB 1", 0, 20, 1, 30), tie("t4", "TIE AC 1", 0, 60, 2, 10)}
 		return nil
-	})
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)

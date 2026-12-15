@@ -101,7 +101,7 @@ func (a *App) SaveOwnClient(c *client, req myClientReq) error {
 	if err != nil {
 		return err
 	}
-	return a.applyConfig(func(cur *config.Config) error {
+	return a.commit(func(cur *config.Config) error {
 		cur.APIClients = slices.Clone(cur.APIClients)
 		i := slices.IndexFunc(cur.APIClients, func(o config.APIClient) bool { return strings.EqualFold(o.Name, name) })
 		if i >= 0 && cur.APIClients[i].Owner != u.ID {
@@ -125,7 +125,7 @@ func (a *App) SaveOwnClient(c *client, req myClientReq) error {
 		}
 		cur.APIClients = append(cur.APIClients, config.APIClient{Name: name, Scopes: scopes, Rights: rights, Owner: u.ID})
 		return nil
-	})
+	}, commitOpts{})
 }
 
 // ownClientRights is clientRightsFor for a user's own client. Unchanged Rights stay, so a save
@@ -158,12 +158,12 @@ func (a *App) DeleteOwnClient(c *client, name string) error {
 	if _, ok := ownedBy(a.r().cfg, u.ID, name); !ok {
 		return errors.New("you have no API client of that name")
 	}
-	return a.applyConfig(func(cur *config.Config) error {
+	return a.commit(func(cur *config.Config) error {
 		cur.APIClients = slices.DeleteFunc(slices.Clone(cur.APIClients), func(o config.APIClient) bool {
 			return o.Owner == u.ID && strings.EqualFold(o.Name, name)
 		})
 		return nil
-	})
+	}, commitOpts{})
 }
 
 // CreateOwnClientKey makes a key for one of c's user's clients. It asks the user's PIN, as

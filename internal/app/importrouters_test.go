@@ -14,12 +14,12 @@ import (
 func addRouter(t *testing.T, a *App, uid, prefix string, src, dst map[int]string) {
 	t.Helper()
 	a.cfgMu.Lock()
-	err := a.applyConfig(func(c *config.Config) error {
+	err := a.commit(func(c *config.Config) error {
 		rc := c.DefaultRouter()
 		rc.UID, rc.Prefix, rc.Title, rc.Address = uid, prefix, "Router "+prefix, "127.0.0.2:"+itoa(int64(len(c.Routers)+1))
 		c.Routers = append(c.Routers, rc)
 		return nil
-	})
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)

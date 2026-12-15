@@ -221,7 +221,7 @@ func setFlags(t *testing.T, a *App, name string, trusted, persistent bool) {
 	t.Helper()
 	a.cfgMu.Lock()
 	defer a.cfgMu.Unlock()
-	err := a.update(func(cfg *config.Config) error {
+	err := a.commit(func(cfg *config.Config) error {
 		for i := range cfg.Users {
 			if cfg.Users[i].Name == name {
 				cfg.Users[i].Role, cfg.Users[i].Persistent = config.RoleStandard, persistent
@@ -231,7 +231,7 @@ func setFlags(t *testing.T, a *App, name string, trusted, persistent bool) {
 			}
 		}
 		return nil
-	})
+	}, commitOpts{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -383,7 +383,7 @@ func setUsers(t *testing.T, a *App, fn func(*config.Config)) {
 	t.Helper()
 	a.cfgMu.Lock()
 	defer a.cfgMu.Unlock()
-	if err := a.applyConfig(func(c *config.Config) error { fn(c); return nil }); err != nil {
+	if err := a.commit(func(c *config.Config) error { fn(c); return nil }, commitOpts{}); err != nil {
 		t.Fatal(err)
 	}
 }

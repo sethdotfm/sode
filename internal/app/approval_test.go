@@ -86,14 +86,14 @@ func TestApprovalPinCountsTowardApproverWait(t *testing.T) {
 func TestApprovalNeedsApproverWithPin(t *testing.T) {
 	a := userApp(t, false)
 	a.cfgMu.Lock()
-	err := a.update(func(cfg *config.Config) error {
+	err := a.commit(func(cfg *config.Config) error {
 		for i := range cfg.Users {
 			if cfg.Users[i].Name == "Bo" {
 				cfg.Users[i].Pin, cfg.Users[i].Len = "", 0
 			}
 		}
 		return nil
-	})
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)

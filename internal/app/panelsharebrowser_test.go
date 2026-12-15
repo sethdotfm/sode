@@ -15,10 +15,10 @@ func TestChromeShareModalPeople(t *testing.T) {
 
 	a := simApp(t, sim)
 	a.cfgMu.Lock()
-	err := a.applyConfig(func(cur *config.Config) error {
+	err := a.commit(func(cur *config.Config) error {
 		cur.Users = append(cur.Users, mkUser(t, "Bo", "5678"))
 		return nil
-	})
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)

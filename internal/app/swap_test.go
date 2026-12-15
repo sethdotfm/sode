@@ -46,7 +46,7 @@ func swapApp(t *testing.T) (*App, string) {
 			}
 		}
 		return nil
-	}, nil)
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)
@@ -345,7 +345,7 @@ func TestSwapMineRefusedPastProfileCap(t *testing.T) {
 			pr.Prefs["pad"] = strings.Repeat("x", config.MaxProfileBytes-len(b)-200)
 		}
 		return nil
-	}, nil)
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)
@@ -432,7 +432,7 @@ func TestSwapOnSecondRouter(t *testing.T) {
 		}
 		c.FilterSets = []config.FilterSet{{Name: "A desk", Dst: "23", Sode: true}, {Name: "B desk", Router: ub, Dst: "22", Sode: true}}
 		return nil
-	}, nil)
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)
