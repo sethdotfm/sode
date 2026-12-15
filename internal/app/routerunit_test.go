@@ -117,17 +117,33 @@ func TestKitDropsAndRestoresOneLink(t *testing.T) {
 	}
 }
 
-// A filter set with no router is the first router's: a read on another router does not check it.
-func TestBlankFilterSetIsFirstRouters(t *testing.T) {
+// A filter set with no router is no router: its exact terms match on every router. With two or more routers, the
+// read of any router checks it, and an exact term is gone only when no router has the name. Its mark names no router,
+// so the reads of two routers give the same mark.
+func TestBlankFilterSetExactTermsMatchOnEveryRouter(t *testing.T) {
 	gone := namePoll{map[int]string{}, map[int]string{}}
 	set := func() config.FilterSet { return config.FilterSet{Name: "Cams", Src: `"CAM 9"`} }
-	other := &pollCheck{uid: "b0b0b0b0", first: "a0a0a0a0", prev: gone, cur: gone}
-	if s := set(); other.filterSet(&s, "Ana") || len(s.Broken) != 0 {
-		t.Errorf("another router's read checked a set with no router: %+v", s.Broken)
+	two := []string{"a0a0a0a0", "b0b0b0b0"}
+	onB := [2]map[string]bool{{"cam 9": true}, {}}
+	a := &pollCheck{uid: "a0a0a0a0", routers: two, prev: gone, cur: gone, elsewhere: onB}
+	if s := set(); a.filterSet(&s, "Ana") || len(s.Broken) != 0 {
+		t.Errorf("router B has CAM 9, but the set is Broken: %+v", s.Broken)
 	}
-	first := &pollCheck{uid: "a0a0a0a0", first: "a0a0a0a0", prev: gone, cur: gone}
-	if s := set(); !first.filterSet(&s, "Ana") || len(s.Broken) != 1 {
-		t.Errorf("the first router's read did not check it: %+v", s.Broken)
+	b := &pollCheck{uid: "b0b0b0b0", routers: two, prev: gone, cur: gone}
+	s := set()
+	if !b.filterSet(&s, "Ana") || len(s.Broken) != 1 || s.Broken[0].Ref.Router != "" {
+		t.Fatalf("no router has CAM 9: Broken = %+v, want one mark with no router", s.Broken)
+	}
+	again := &pollCheck{uid: "a0a0a0a0", routers: two, prev: gone, cur: gone}
+	if again.filterSet(&s, "Ana") {
+		t.Errorf("the read of router A changed the mark of router B's read: %+v", s.Broken)
+	}
+	one := &pollCheck{uid: "a0a0a0a0", routers: two[:1], prev: gone, cur: gone}
+	if s := set(); !one.filterSet(&s, "Ana") || len(s.Broken) != 1 || s.Broken[0].Ref.Router != "a0a0a0a0" {
+		t.Errorf("one router: Broken = %+v, want the mark of that router", s.Broken)
+	}
+	if s := (config.FilterSet{Name: "Cams", Router: "a0a0a0a0", Src: `"CAM 9"`}); b.filterSet(&s, "Ana") || len(s.Broken) != 0 {
+		t.Errorf("router B's read checked a set of router A: %+v", s.Broken)
 	}
 }
 
@@ -140,7 +156,7 @@ func TestFilterSetNumberUsesItsRoutersOffset(t *testing.T) {
 	c.Routers = append(c.Routers, b)
 	c.FilterSets = []config.FilterSet{{Name: "Five", Router: "b0b0b0b0", Src: "5"}}
 	names := namePoll{map[int]string{5: "CAM 5"}, map[int]string{}}
-	k := &pollCheck{uid: "b0b0b0b0", first: "a0a0a0a0", off: 0, prev: names, cur: names}
+	k := &pollCheck{uid: "b0b0b0b0", off: 0, prev: names, cur: names}
 	k.config(&c)
 	if br := c.FilterSets[0].Broken; len(br) != 0 {
 		t.Errorf("B 5 is named, but the set is Broken: %+v", br)
@@ -169,13 +185,13 @@ func TestRouterMessageStaysInItsUnit(t *testing.T) {
 func TestBlankFilterSetNumberTermsNeedARouter(t *testing.T) {
 	gone := namePoll{map[int]string{}, map[int]string{}}
 	set := func() config.FilterSet { return config.FilterSet{Name: "Cams", Src: `9, "CAM 9"`} }
-	two := &pollCheck{uid: "a0a0a0a0", first: "a0a0a0a0", routers: []string{"a0a0a0a0", "b0b0b0b0"}, prev: gone, cur: gone}
+	two := &pollCheck{uid: "a0a0a0a0", routers: []string{"a0a0a0a0", "b0b0b0b0"}, prev: gone, cur: gone}
 	s := set()
 	two.filterSet(&s, "Ana")
 	if len(s.Broken) != 1 || s.Broken[0].Ref.N != -1 {
 		t.Errorf("two routers: Broken = %+v, want the exact term's mark only", s.Broken)
 	}
-	one := &pollCheck{uid: "a0a0a0a0", first: "a0a0a0a0", routers: []string{"a0a0a0a0"}, prev: gone, cur: gone}
+	one := &pollCheck{uid: "a0a0a0a0", routers: []string{"a0a0a0a0"}, prev: gone, cur: gone}
 	s = set()
 	one.filterSet(&s, "Ana")
 	if len(s.Broken) != 2 {

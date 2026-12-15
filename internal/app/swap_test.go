@@ -249,7 +249,7 @@ func TestSwapMineTouchesOnlyOwnItems(t *testing.T) {
 }
 
 func TestSwapSourceFilterNumberTermsUseShownNumbers(t *testing.T) {
-	sw := swapper{uid: "r", first: true, from: 2, to: 11, off: 1, toName: `CAM "12"`, fromNames: []string{"CAM 3"}}
+	sw := swapper{uid: "r", from: 2, to: 11, off: 1, toName: `CAM "12"`, fromNames: []string{"CAM 3"}}
 	s := config.FilterSet{Src: `3,  "cam 3" , 'CAM 3', /CAM 3/, 2-4, !3`}
 	if !sw.filterSet(&s) {
 		t.Fatal("not changed")
@@ -261,7 +261,7 @@ func TestSwapSourceFilterNumberTermsUseShownNumbers(t *testing.T) {
 
 // A filter set with no router is no router: with two or more routers the Swap changes none of its number terms.
 func TestSwapSkipsNumberTermsOfABlankSetWithTwoRouters(t *testing.T) {
-	sw := swapper{uid: "r", first: true, many: true, from: 2, to: 11, off: 1, toName: "CAM 12", fromNames: []string{"CAM 3"}}
+	sw := swapper{uid: "r", many: true, from: 2, to: 11, off: 1, toName: "CAM 12", fromNames: []string{"CAM 3"}}
 	s := config.FilterSet{Src: `3, "CAM 3", !3`}
 	if !sw.filterSet(&s) || s.Src != `3, "CAM 12", !3` {
 		t.Errorf("blank set: %q", s.Src)
@@ -273,6 +273,40 @@ func TestSwapSkipsNumberTermsOfABlankSetWithTwoRouters(t *testing.T) {
 	s = config.FilterSet{Src: "3"}
 	if sw.filterSet(&s) || s.Src != "3" {
 		t.Errorf("blank set of number terms only: %q", s.Src)
+	}
+}
+
+// The exact terms of a filter set with no router match on every router. With two or more routers, the Swap on any
+// router renames such a term only when that changes nothing on the other routers. So no other router has the old name
+// or the new one, and To has a name. A number term would mean no number.
+func TestSwapRenamesExactTermsOfABlankSetOnlyWhenNoOtherRouterHasThem(t *testing.T) {
+	sw := func(elsewhere ...string) swapper {
+		o := map[string]bool{}
+		for _, n := range elsewhere {
+			o[normName(n)] = true
+		}
+		return swapper{uid: "b", many: true, from: 2, to: 11, off: 1, toName: "CAM 12", fromNames: []string{"CAM 3"}, elsewhere: o}
+	}
+	marked := []config.Missing{{Kind: config.MissingSource, Ref: config.Ref{N: -1, Name: "CAM 3"}}}
+	s := config.FilterSet{Src: `"CAM 3"`, Broken: marked}
+	if b := sw(); !b.filterSet(&s) || s.Src != `"CAM 12"` || len(s.Broken) != 0 {
+		t.Errorf("not the default router, no other router has the names: %q %+v", s.Src, s.Broken)
+	}
+	for _, other := range []string{"CAM 3", "cam 12"} {
+		s = config.FilterSet{Src: `"CAM 3"`}
+		if b := sw(other); b.filterSet(&s) || s.Src != `"CAM 3"` {
+			t.Errorf("another router has %q: %q", other, s.Src)
+		}
+	}
+	s = config.FilterSet{Src: `"CAM 3"`}
+	noName := sw()
+	noName.toName = ""
+	if noName.filterSet(&s) || s.Src != `"CAM 3"` {
+		t.Errorf("To has no name: %q", s.Src)
+	}
+	s = config.FilterSet{Router: "a", Src: `"CAM 3"`}
+	if b := sw(); b.filterSet(&s) {
+		t.Errorf("a set of router A: %q", s.Src)
 	}
 }
 

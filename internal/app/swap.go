@@ -42,13 +42,13 @@ type swapItem struct {
 
 const swapEveryone = "Everyone"
 
-// swapper rewrites one reference on the router uid. first: uid is the first router, so a blank router (a filter set
-// with no router) is ours too. many: Sode has two or more routers. A filter set with no router is then no router, so
-// its number terms mean no number and the Swap leaves them (web/filter.js). name: the router's shown name with two or more routers, else "". fromNames: names that
-// From went by (router, stored refs, marks), so an exact filter term for it matches.
+// swapper rewrites one reference on the router uid. many: Sode has two or more routers. A filter set with no router is
+// then no router (web/filter.js). Its number terms mean no number, so the Swap leaves them. Its exact terms match on
+// every router. elsewhere: normName of each name on this side of the other routers. name: the router's shown name
+// with two or more routers, else "". fromNames: names that From went by (router, stored refs, marks), so an exact
+// filter term for it matches.
 type swapper struct {
 	uid       string
-	first     bool
 	many      bool
 	name      string
 	dst       bool
@@ -56,9 +56,10 @@ type swapper struct {
 	off       int
 	toName    string
 	fromNames []string
+	elsewhere map[string]bool
 }
 
-func (sw *swapper) ours(router string) bool { return router == sw.uid || router == "" && sw.first }
+func (sw *swapper) ours(router string) bool { return router == sw.uid }
 
 func (sw *swapper) kind() string { return refKind(sw.dst) }
 
@@ -75,9 +76,13 @@ func (sw *swapper) named(name string) bool {
 	return name != "" && slices.ContainsFunc(sw.fromNames, func(n string) bool { return sameName(n, name) })
 }
 
-// A name term's mark has N -1.
+// A name term's mark has N -1. The name mark of a filter set with no router names no router (pollCheck.filterSet).
 func (sw *swapper) marked(m config.Missing) bool {
-	return m.Kind == sw.kind() && sw.ours(m.Ref.Router) && (m.Ref.N == sw.from || m.Ref.N == -1 && sw.named(m.Ref.Name))
+	if m.Kind != sw.kind() {
+		return false
+	}
+	name := m.Ref.N == -1 && sw.named(m.Ref.Name)
+	return sw.ours(m.Ref.Router) && (m.Ref.N == sw.from || name) || m.Ref.Router == "" && name
 }
 
 func (sw *swapper) brokenIn(l []config.Missing) bool { return slices.ContainsFunc(l, sw.marked) }
@@ -110,8 +115,9 @@ func (sw *swapper) preset(p *config.Preset) bool {
 	return changed
 }
 
-// The number as shown, else its exact name. Negated terms swap too. numbers false leaves the number terms.
-func (sw *swapper) filterText(text string, numbers bool) (string, bool) {
+// The number as shown, else its exact name. Negated terms swap too. numbers false leaves the number terms; exact tells
+// which exact terms can change.
+func (sw *swapper) filterText(text string, numbers bool, exact func(text string) bool) (string, bool) {
 	terms, ok := filterTerms(text)
 	if !ok {
 		return text, false
@@ -123,7 +129,7 @@ func (sw *swapper) filterText(text string, numbers bool) (string, bool) {
 		switch {
 		case numbers && t.Kind == "num" && t.A-sw.off == sw.from:
 			put = strconv.Itoa(sw.to + sw.off)
-		case t.Kind == "exact" && sw.named(t.Text) && !sameName(t.Text, sw.toName):
+		case t.Kind == "exact" && sw.named(t.Text) && !sameName(t.Text, sw.toName) && exact(t.Text):
 			put = strconv.Itoa(sw.to + sw.off)
 			if strings.TrimSpace(sw.toName) != "" {
 				put = `"` + strings.ReplaceAll(strings.TrimSpace(sw.toName), `"`, `""`) + `"`
@@ -137,15 +143,26 @@ func (sw *swapper) filterText(text string, numbers bool) (string, bool) {
 	return string(r), string(r) != text
 }
 
+// With one router, a set with no router is that router's. With two or more, the Swap on any router renames an exact
+// term of such a set only when that changes nothing on other routers. So no other router has the old name or the new
+// one, and To has a name. A number term would mean no number there.
 func (sw *swapper) filterSet(s *config.FilterSet) bool {
-	if !sw.ours(s.Router) {
+	if s.Router != "" && !sw.ours(s.Router) {
 		return false
+	}
+	blank := s.Router == "" && sw.many
+	exact := func(string) bool { return true }
+	if blank {
+		exact = func(text string) bool {
+			to := normName(sw.toName)
+			return to != "" && !sw.elsewhere[to] && !sw.elsewhere[normName(text)]
+		}
 	}
 	text := &s.Src
 	if sw.dst {
 		text = &s.Dst
 	}
-	next, changed := sw.filterText(*text, s.Router != "" || !sw.many)
+	next, changed := sw.filterText(*text, !blank, exact)
 	if changed {
 		*text, s.Broken = next, sw.unmark(s.Broken)
 	}
@@ -261,7 +278,7 @@ func (a *App) newSwapper(cfg config.Config, req swapReq) (*swapper, error) {
 	if req.From < 0 || req.To < 0 || req.From > dstNumberMax || req.To > dstNumberMax {
 		return nil, fmt.Errorf("swap: numbers run from %d to %d", rc.NumberOffset, dstNumberMax+rc.NumberOffset)
 	}
-	sw := &swapper{uid: rc.UID, first: rc.UID == cfg.DefaultRouter().UID, many: len(cfg.Routers) > 1, dst: req.Side == config.MissingDestination, from: req.From, to: req.To, off: rc.NumberOffset}
+	sw := &swapper{uid: rc.UID, many: len(cfg.Routers) > 1, dst: req.Side == config.MissingDestination, from: req.From, to: req.To, off: rc.NumberOffset}
 	if len(cfg.Routers) > 1 {
 		sw.name = rc.Display()
 	}
@@ -269,6 +286,7 @@ func (a *App) newSwapper(cfg config.Config, req swapReq) (*swapper, error) {
 	names := sideNames(req.Side, u.router.srcNames, u.router.dstNames)
 	sw.toName = strings.TrimSpace(names[req.To])
 	sw.fromNames = []string{names[req.From]}
+	sw.elsewhere = a.namesElsewhereMu(u)[sideIndex(sw.dst)]
 	a.mu.Unlock()
 	if req.To == req.From {
 		return nil, errors.New("swap: choose a different number to swap to")

@@ -248,8 +248,8 @@ func TestDropRouterNarrowsHiddenDestinations(t *testing.T) {
 }
 
 // Hidden destinations with no router were made for the first router when Sode had one. Removal of the first router
-// drops their number terms, as for a filter set with no router: else they would mean the router that is left, which
-// the user never chose. Removal of another router keeps them.
+// drops their number terms, as for a filter set with no router. Else they would mean the router that is left. The
+// user never chose that router. Removal of another router keeps them.
 func TestDropFirstRouterNarrowsBlankHiddenDestinations(t *testing.T) {
 	two := func() config.Config {
 		cfg := config.Defaults()

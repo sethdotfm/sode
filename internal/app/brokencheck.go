@@ -110,11 +110,13 @@ type pollCheck struct {
 	uid       string
 	name      string   // the router in log lines (App.routerName)
 	routers   []string // every router UID of the settings: a mark of another router stays as it is
-	first     string   // the first router's UID: a filter set with no router is that router's
 	levels    int
 	off       int // numberOffset, for the row
 	prev, cur namePoll
 	hints     [2]map[string]string // routerState.renamedTo when the read was counted
+	// normName of each source (0) and destination (1) name on the other routers. An exact term of a filter set with no
+	// router matches on every router, so it is gone only when no router has the name.
+	elsewhere [2]map[string]bool
 	renames   []string
 	broke     []string
 	moved     []string
@@ -323,11 +325,17 @@ func (k *pollCheck) preset(p *config.Preset, who string) bool {
 
 // filterSet: only a positive exact term (`"CAM 1"`) or number term that matches nothing in both polls breaks a
 // set. Contains, regex and range terms are searches and never break. Text that does not parse is left alone. A set
-// with no router is no router: with two or more routers its number terms mean no number, so they are skipped
-// (web/filter.js).
+// with no router is no router (web/filter.js). With one router it is that router's. With two or more, the read of
+// each router checks it. Its number terms mean no number, so they are skipped. An exact term is gone only when no
+// router has the name. That mark names no router, so the reads of all routers give the same mark.
 func (k *pollCheck) filterSet(s *config.FilterSet, who string) bool {
-	if owner := cmp.Or(s.Router, k.first); owner != k.uid {
+	if s.Router != "" && s.Router != k.uid {
 		return false
+	}
+	many := s.Router == "" && len(k.routers) > 1
+	markRouter := k.uid
+	if many {
+		markRouter = ""
 	}
 	var b brokenList
 	for _, m := range s.Broken {
@@ -349,7 +357,7 @@ func (k *pollCheck) filterSet(s *config.FilterSet, who string) bool {
 			}
 			switch t.Kind {
 			case "num":
-				if s.Router == "" && len(k.routers) > 1 {
+				if many {
 					continue
 				}
 				n := t.A - k.off
@@ -365,8 +373,11 @@ func (k *pollCheck) filterSet(s *config.FilterSet, who string) bool {
 					return false
 				}
 				gone := !named(k.prev.side(side.dst)) && !named(k.cur.side(side.dst))
+				if many && k.elsewhere[sideIndex(side.dst)][normName(t.Text)] {
+					gone = false
+				}
 				// N -1: a name term, which names no number.
-				m := config.Missing{Kind: refKind(side.dst), Ref: config.Ref{Router: k.uid, N: -1, Name: t.Text}}
+				m := config.Missing{Kind: refKind(side.dst), Ref: config.Ref{Router: markRouter, N: -1, Name: t.Text}}
 				m.Now = k.hints[sideIndex(side.dst)][normName(t.Text)]
 				if i := slices.IndexFunc(s.Broken, func(o config.Missing) bool {
 					return o.Kind == m.Kind && o.Ref.N == -1 && sameName(o.Ref.Name, t.Text)
@@ -544,7 +555,10 @@ func itemScopes(c *config.Config, mine string) []itemScope {
 // No Settings saves row: the Router names row says what changed.
 func (a *App) recheckRefs(u *routerUnit, prev, cur namePoll, hints [2]map[string]string) {
 	rc := a.r().routerOf(u.uid())
-	k := &pollCheck{uid: rc.UID, name: a.routerName(u), routers: a.r().cfg.RouterUIDs(), first: a.r().cfg.DefaultRouter().UID, levels: rc.Levels, off: rc.NumberOffset, prev: prev, cur: cur, hints: hints}
+	k := &pollCheck{uid: rc.UID, name: a.routerName(u), routers: a.r().cfg.RouterUIDs(), levels: rc.Levels, off: rc.NumberOffset, prev: prev, cur: cur, hints: hints}
+	a.mu.Lock()
+	k.elsewhere = a.namesElsewhereMu(u)
+	a.mu.Unlock()
 	a.cfgMu.Lock()
 	if !a.setupPending() {
 		err := a.applyConfigWith(func(c *config.Config) error {
@@ -566,6 +580,24 @@ func (a *App) recheckRefs(u *routerUnit, prev, cur namePoll, hints [2]map[string
 		log.Printf("names: %s: Default artwork not updated: %v", k.name, err)
 	}
 	k.logRow(a)
+}
+
+// namesElsewhereMu gives normName of each source and destination name on the routers other than u. Caller holds mu.
+func (a *App) namesElsewhereMu(u *routerUnit) [2]map[string]bool {
+	out := [2]map[string]bool{{}, {}}
+	for _, o := range a.units() {
+		if o == u {
+			continue
+		}
+		for i, names := range []map[int]string{o.router.srcNames, o.router.dstNames} {
+			for _, name := range names {
+				if n := normName(name); n != "" {
+					out[i][n] = true
+				}
+			}
+		}
+	}
+	return out
 }
 
 func (k *pollCheck) logRow(a *App) {
