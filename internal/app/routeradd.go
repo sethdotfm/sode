@@ -178,9 +178,11 @@ func dropRouter(c *config.Config, uid string) {
 	}
 }
 
-// withoutNumberTerms drops the number and range terms of a filter text whose router is gone. With a blank router,
-// web/filter.js matches those terms on every router, so the text would match more. Name terms stay. A text that
-// had a term that matches but keeps none, or that does not parse, becomes blank: it then matches nothing.
+// withoutNumberTerms drops the number and range terms of a filter text whose router is gone. The router becomes
+// blank, which is no router, never the default router. With one router, web/filter.js reads the terms as that
+// router's. With two or more, they match on no router. So the terms go. Name terms stay, since they match on every
+// router. A text that had a term that matches but keeps none, or that does not parse, becomes blank: it then matches
+// nothing.
 func withoutNumberTerms(text string) string {
 	terms, ok := filterTerms(text)
 	if !ok {

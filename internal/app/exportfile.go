@@ -469,7 +469,8 @@ func exportYAML(v any, prefix map[string]string, one bool, used map[string]bool)
 var exportRouterKeys = map[string]bool{"router": true, "hiddenDstsRouter": true}
 
 // With one router a reference (a mapping with n) leaves its router out. A filter set's router and
-// hiddenDstsRouter keep the prefix, since blank means "no router" there. A UID not in prefix stays raw.
+// hiddenDstsRouter keep the prefix, since blank means no router there, never the default router (config.FilterSet).
+// A UID not in prefix stays raw.
 func toPrefixes(n *yaml.Node, prefix map[string]string, one bool, used map[string]bool) {
 	if n.Kind != yaml.MappingNode {
 		for _, c := range n.Content {

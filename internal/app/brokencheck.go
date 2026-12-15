@@ -322,7 +322,9 @@ func (k *pollCheck) preset(p *config.Preset, who string) bool {
 }
 
 // filterSet: only a positive exact term (`"CAM 1"`) or number term that matches nothing in both polls breaks a
-// set. Contains, regex and range terms are searches and never break. Text that does not parse is left alone.
+// set. Contains, regex and range terms are searches and never break. Text that does not parse is left alone. A set
+// with no router is no router: with two or more routers its number terms mean no number, so they are skipped
+// (web/filter.js).
 func (k *pollCheck) filterSet(s *config.FilterSet, who string) bool {
 	if owner := cmp.Or(s.Router, k.first); owner != k.uid {
 		return false
@@ -347,6 +349,9 @@ func (k *pollCheck) filterSet(s *config.FilterSet, who string) bool {
 			}
 			switch t.Kind {
 			case "num":
+				if s.Router == "" && len(k.routers) > 1 {
+					continue
+				}
 				n := t.A - k.off
 				gone := strings.TrimSpace(k.prev.side(side.dst)[n]) == "" && strings.TrimSpace(k.cur.side(side.dst)[n]) == ""
 				b.add(config.Missing{Kind: refKind(side.dst), Ref: config.Ref{Router: k.uid, N: n}}, gone)

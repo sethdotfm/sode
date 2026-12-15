@@ -259,6 +259,23 @@ func TestSwapSourceFilterNumberTermsUseShownNumbers(t *testing.T) {
 	}
 }
 
+// A filter set with no router is no router: with two or more routers the Swap changes none of its number terms.
+func TestSwapSkipsNumberTermsOfABlankSetWithTwoRouters(t *testing.T) {
+	sw := swapper{uid: "r", first: true, many: true, from: 2, to: 11, off: 1, toName: "CAM 12", fromNames: []string{"CAM 3"}}
+	s := config.FilterSet{Src: `3, "CAM 3", !3`}
+	if !sw.filterSet(&s) || s.Src != `3, "CAM 12", !3` {
+		t.Errorf("blank set: %q", s.Src)
+	}
+	s = config.FilterSet{Router: "r", Src: `3, !3`}
+	if !sw.filterSet(&s) || s.Src != `12, !12` {
+		t.Errorf("set on the router: %q", s.Src)
+	}
+	s = config.FilterSet{Src: "3"}
+	if sw.filterSet(&s) || s.Src != "3" {
+		t.Errorf("blank set of number terms only: %q", s.Src)
+	}
+}
+
 // The stored panel keeps its list; only the edge and fixed destinations change.
 func TestSwapGridEdgeAndFixedDestinations(t *testing.T) {
 	a, uid := swapApp(t)

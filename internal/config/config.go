@@ -34,7 +34,9 @@ type Config struct {
 	// HiddenDsts is a History filter expression (web/filter.js) that hides Externals on these destinations; Sode
 	// records them anyway.
 	HiddenDsts string `yaml:"hiddenDsts,omitempty" json:"hiddenDsts"`
-	// HiddenDstsRouter: the router UID whose numbers HiddenDsts's number and range terms mean; blank is the one router.
+	// HiddenDstsRouter: the router UID whose numbers HiddenDsts's number and range terms mean. Blank is no router, never
+	// the default router. With one router, the terms mean that router. With two or more, they match on no router, and
+	// Settings refuses them (web/filter.js). Name, exact and regex terms match on every router.
 	HiddenDstsRouter string      `yaml:"hiddenDstsRouter,omitempty" json:"hiddenDstsRouter,omitempty"`
 	FilterSets       []FilterSet `yaml:"filterSets,omitempty" json:"filterSets"`
 	Presets          []Preset    `yaml:"presets,omitempty" json:"presets"`
@@ -171,7 +173,8 @@ var deviceEnums = []struct {
 	{"paletteChar", "default Palette character must be one of " + PaletteChars + " or off", func(d *DeviceDefaults) *string { return &d.PaletteChar }},
 }
 
-// Router: blank is the one router. ID is hidden and stays through a rename, as a preset's does. Bookmarks and the
+// Router: as HiddenDstsRouter, blank is no router, never the default router. With one router its number and range
+// terms mean that router; with two or more they match on no router. ID is hidden and stays through a rename, as a preset's does. Bookmarks and the
 // active set name a set by it.
 type FilterSet struct {
 	ID     string         `yaml:"id" json:"id"`

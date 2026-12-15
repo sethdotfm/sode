@@ -43,11 +43,13 @@ type swapItem struct {
 const swapEveryone = "Everyone"
 
 // swapper rewrites one reference on the router uid. first: uid is the first router, so a blank router (a filter set
-// with no router) is ours too. name: the router's shown name with two or more routers, else "". fromNames: names that
+// with no router) is ours too. many: Sode has two or more routers. A filter set with no router is then no router, so
+// its number terms mean no number and the Swap leaves them (web/filter.js). name: the router's shown name with two or more routers, else "". fromNames: names that
 // From went by (router, stored refs, marks), so an exact filter term for it matches.
 type swapper struct {
 	uid       string
 	first     bool
+	many      bool
 	name      string
 	dst       bool
 	from, to  int
@@ -108,8 +110,8 @@ func (sw *swapper) preset(p *config.Preset) bool {
 	return changed
 }
 
-// The number as shown, else its exact name. Negated terms swap too.
-func (sw *swapper) filterText(text string) (string, bool) {
+// The number as shown, else its exact name. Negated terms swap too. numbers false leaves the number terms.
+func (sw *swapper) filterText(text string, numbers bool) (string, bool) {
 	terms, ok := filterTerms(text)
 	if !ok {
 		return text, false
@@ -119,7 +121,7 @@ func (sw *swapper) filterText(text string) (string, bool) {
 		t := terms[i]
 		var put string
 		switch {
-		case t.Kind == "num" && t.A-sw.off == sw.from:
+		case numbers && t.Kind == "num" && t.A-sw.off == sw.from:
 			put = strconv.Itoa(sw.to + sw.off)
 		case t.Kind == "exact" && sw.named(t.Text) && !sameName(t.Text, sw.toName):
 			put = strconv.Itoa(sw.to + sw.off)
@@ -143,7 +145,7 @@ func (sw *swapper) filterSet(s *config.FilterSet) bool {
 	if sw.dst {
 		text = &s.Dst
 	}
-	next, changed := sw.filterText(*text)
+	next, changed := sw.filterText(*text, s.Router != "" || !sw.many)
 	if changed {
 		*text, s.Broken = next, sw.unmark(s.Broken)
 	}
@@ -255,7 +257,7 @@ func (a *App) newSwapper(cfg config.Config, req swapReq) (*swapper, error) {
 	if req.From < 0 || req.To < 0 || req.From > dstNumberMax || req.To > dstNumberMax {
 		return nil, fmt.Errorf("swap: numbers run from %d to %d", rc.NumberOffset, dstNumberMax+rc.NumberOffset)
 	}
-	sw := &swapper{uid: rc.UID, first: rc.UID == cfg.DefaultRouter().UID, dst: req.Side == config.MissingDestination, from: req.From, to: req.To, off: rc.NumberOffset}
+	sw := &swapper{uid: rc.UID, first: rc.UID == cfg.DefaultRouter().UID, many: len(cfg.Routers) > 1, dst: req.Side == config.MissingDestination, from: req.From, to: req.To, off: rc.NumberOffset}
 	if len(cfg.Routers) > 1 {
 		sw.name = rc.Display()
 	}

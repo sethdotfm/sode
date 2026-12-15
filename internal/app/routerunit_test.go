@@ -161,3 +161,22 @@ func TestRouterMessageStaysInItsUnit(t *testing.T) {
 		t.Errorf("status: other %q, first %q", other.status.Router, a.firstUnit().status.Router)
 	}
 }
+
+// A filter set with no router is no router. With two or more routers its number terms mean no number, so the Broken
+// check skips them; its exact terms are still checked. With one router they mean that router.
+func TestBlankFilterSetNumberTermsNeedARouter(t *testing.T) {
+	gone := namePoll{map[int]string{}, map[int]string{}}
+	set := func() config.FilterSet { return config.FilterSet{Name: "Cams", Src: `9, "CAM 9"`} }
+	two := &pollCheck{uid: "a0a0a0a0", first: "a0a0a0a0", routers: []string{"a0a0a0a0", "b0b0b0b0"}, prev: gone, cur: gone}
+	s := set()
+	two.filterSet(&s, "Ana")
+	if len(s.Broken) != 1 || s.Broken[0].Ref.N != -1 {
+		t.Errorf("two routers: Broken = %+v, want the exact term's mark only", s.Broken)
+	}
+	one := &pollCheck{uid: "a0a0a0a0", first: "a0a0a0a0", routers: []string{"a0a0a0a0"}, prev: gone, cur: gone}
+	s = set()
+	one.filterSet(&s, "Ana")
+	if len(s.Broken) != 2 {
+		t.Errorf("one router: Broken = %+v, want the number and the exact term", s.Broken)
+	}
+}
