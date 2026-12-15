@@ -1,0 +1,1 @@
+- Changed: With two or more routers, a request with no router never goes to the default router. The API refuses it with 400 `router_needed`. The page gets a refusal for a take, a Protect, a Swap or an uptime read with no router. A History entry from an older release with no router can then not be undone. With one router, no router still means that router.
