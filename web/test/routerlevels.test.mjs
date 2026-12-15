@@ -77,3 +77,29 @@ test('the editor stores the level subset by router, sorted, and drops empty list
   assert.deepEqual(setSetting({}, 'levels', [2, 1]).levels, [1, 2]);
   assert.equal('levels' in setSetting({ levels: [1] }, 'levels', null), false);
 });
+
+test('the Rights editor names its router on each source and destination and keeps the others', () => {
+  const d = draftOf(
+    {
+      sources: [
+        { n: 0, router: 'a' },
+        { n: 3, router: 'b' },
+      ],
+      dsts: [],
+    },
+    1,
+    [],
+    'a',
+  );
+  assert.equal(d.sources.text, '1');
+  d.sources.text = '1-2';
+  d.dsts.text = '5';
+  const r = rightsOf(d, 1, 4).rights;
+  assert.deepEqual(r.sources, [
+    { n: 0, router: 'a' },
+    { n: 1, router: 'a' },
+    { n: 3, router: 'b' },
+  ]);
+  assert.deepEqual(r.dsts, [{ n: 4, router: 'a' }]);
+  assert.deepEqual(rightsOf(draftOf({ dsts: [4] }, 1, [], 'a'), 1, 4).rights.dsts, [{ n: 4, router: 'a' }], 'one router too');
+});
