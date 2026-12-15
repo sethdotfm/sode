@@ -11,8 +11,8 @@
 | #900 | 3 routers | merged | work/900 | d99688a; page guard on 4 cases; server hello order already safe (applyConfigWith holds mu), no server test added |
 | #899 | 3 routers | merged | work/899 | 263a298; ran after #901; blank set with number terms listed+marked Broken only when the removed router is the first (ticket criteria); owner to confirm this fits the no-router meaning |
 | #901 | 3 routers | merged | work/901 | 7645c8f; blank = no router (revised decision); Settings router select + refuse; Broken/swap skip blank number terms with 2+ routers; left for #905: blank set's exact terms still checked on default router only |
-| #904 | 3 routers | running | work/904 | server unitOrFirst |
-| #902 | 3 routers | todo | | blocked by #900 |
+| #904 | 3 routers | merged | work/904 | 3c7031f; unknown UID -> nil unit; callers refuse 404 unknown_router; used ticket's recommendation (refuse old UID after restore; no owner answer on #904/#892); blank still -> default in unitOrFirst, for #905 |
+| #902 | 3 routers | running | work/902 | blocked by #900 |
 | #903 | 3 routers | todo | | blocked by #902 |
 | #905 | 3 routers | todo | | blocked by #901, #904; blank never maps to default router (revised decision) |
 | #922 | 4 filestore | merged | work/922 | 287f4ba; internal/filestore YAMLDir[T]+BlobDir, Lock/Unlock + *Locked API, ErrBlobName; no fragment (not user-visible) |
