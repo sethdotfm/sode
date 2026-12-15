@@ -5,7 +5,7 @@
 | #890 | 1 config | running | work/890 | spec in body; proof branch proof/890-config |
 | #898 | 1 config | todo | | failing test first, then the fix; before #893 |
 | #893 | 1 config | todo | | spec in body; after #898 and #890 |
-| #895 | 2 takes | todo | | bug fix; spec in #891 body |
+| #895 | 2 takes | running | work/895 | bug fix; spec in #891 body |
 | #896 | 2 takes | todo | | step 1; after #895 |
 | #897 | 2 takes | todo | | step 2; blocked by #896 |
 | #900 | 3 routers | merged | work/900 | d99688a; page guard on 4 cases; server hello order already safe (applyConfigWith holds mu), no server test added |
@@ -15,7 +15,7 @@
 | #902 | 3 routers | todo | | blocked by #900 |
 | #903 | 3 routers | todo | | blocked by #902 |
 | #905 | 3 routers | todo | | blocked by #901, #904; blank never maps to default router (revised decision) |
-| #922 | 4 filestore | running | work/922 | owner decision on #894 comment 2026-12-14 |
+| #922 | 4 filestore | merged | work/922 | 287f4ba; internal/filestore YAMLDir[T]+BlobDir, Lock/Unlock + *Locked API, ErrBlobName; no fragment (not user-visible) |
 | #846 | 5 misc | merged | work/846 | 6e53118; Grid editor tab reads Artwork, Buttons keeps Cell (same control, label by panel type); no screenshot |
 | #915 | 5 misc | running | work/915 | REVISED owner decision (2nd comment 2026-12-14): faster shared walk, keep in -short, <5s; picked up before start |
 | #921 | phase3 | todo | | move-only split of app.go, after all streams merge green |
