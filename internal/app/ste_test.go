@@ -475,7 +475,11 @@ func steAllowed(rule string, u steUnit, raw string) bool {
 func steCheck(scope string, u steUnit, limit int) []steHit {
 	var hits []steHit
 	clean := steClean(u.Text)
+	folded := scanFold(clean)
 	for _, w := range steWords {
+		if !mayMatch(w.Re, folded) {
+			continue
+		}
 		if m := w.Re.FindString(clean); m != "" && !steAllowed(w.ID, u, u.Text) {
 			hits = append(hits, steHit{scope, u.File, w.ID, strings.TrimSpace(m), u.Line})
 		}

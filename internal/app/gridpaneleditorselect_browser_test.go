@@ -38,7 +38,7 @@ func TestChromeGridPanelEditorSelect(t *testing.T) {
 		const s = `+box("ed-sources-col")+`, d = `+box("ed-destinations-col")+`, side = `+box("ed-side")+`;
 		return s.width > 0 && s.right <= d.left && d.right <= side.left && Math.abs(s.top - d.top) < 4 && side.width <= innerWidth / 3 + 1;
 	})()`)
-	b.waitFor("the sidebar keeps Cell, Panel and Access", `[...document.querySelectorAll('#ed-side .pb-tab')].map((x) => x.textContent).join() === 'Cell,Panel,Access'`)
+	b.waitFor("the sidebar keeps Artwork, Panel and Access", `[...document.querySelectorAll('#ed-side .pb-tab')].map((x) => x.textContent).join() === 'Artwork,Panel,Access'`)
 	b.waitFor("the sidebar ends inside the window and scrolls inside itself, and the page does not scroll", `(() => {
 		const s = document.getElementById('ed-side');
 		return s.getBoundingClientRect().bottom <= innerHeight + 1 && s.scrollHeight > s.clientHeight && getComputedStyle(s).overflowY === 'auto'

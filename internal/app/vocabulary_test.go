@@ -148,15 +148,6 @@ type vocabHit struct {
 
 func repoRoot() string { return filepath.Join("..", "..") }
 
-func readRepo(t *testing.T, rel string) string {
-	t.Helper()
-	b, err := os.ReadFile(filepath.Join(repoRoot(), rel))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return string(b)
-}
-
 // vocabTerms reads the _Avoid_ terms: split on commas outside parentheses, drop the
 // parenthetical note and a leading "or".
 func vocabTerms(glossary string) []string {
@@ -206,7 +197,11 @@ func termRe(term string) *regexp.Regexp {
 }
 
 func masked(line string) string {
+	folded := scanFold(line)
 	for _, m := range vocabMask {
+		if !mayMatch(m, folded) {
+			continue
+		}
 		line = m.ReplaceAllStringFunc(line, func(s string) string { return strings.Repeat(" ", len(s)) })
 	}
 	return line
@@ -230,7 +225,7 @@ func allowKey(kind string, a allowEntry) string {
 func matchAllow(kind string, list []allowEntry, exactTerm bool, term, file, line string) bool {
 	found := false
 	for _, a := range list {
-		if (a.Term == "" && !exactTerm || a.Term == term) && strings.HasSuffix(file, a.File) && regexp.MustCompile(a.Line).MatchString(line) {
+		if (a.Term == "" && !exactTerm || a.Term == term) && strings.HasSuffix(file, a.File) && allowLineRe(a.Line).MatchString(line) {
 			allowMu.Lock()
 			allowUsed[allowKey(kind, a)] = true
 			allowMu.Unlock()
@@ -238,6 +233,16 @@ func matchAllow(kind string, list []allowEntry, exactTerm bool, term, file, line
 		}
 	}
 	return found
+}
+
+var allowRes sync.Map // pattern -> *regexp.Regexp
+
+func allowLineRe(expr string) *regexp.Regexp {
+	if v, ok := allowRes.Load(expr); ok {
+		return v.(*regexp.Regexp)
+	}
+	v, _ := allowRes.LoadOrStore(expr, regexp.MustCompile(expr))
+	return v.(*regexp.Regexp)
 }
 
 func allowed(term, file, line string) bool {
@@ -251,13 +256,39 @@ func identAllowed(term, file, line string) bool {
 }
 
 func scanLines(term, file, text string, re *regexp.Regexp, skip func(string) bool) []vocabHit {
+	return scanPrepared(term, prepareText(file, text), re, skip)
+}
+
+// preparedText is a file split into lines. Each line is masked and folded once for mayMatch,
+// so a scan of many words does that work once per file.
+type preparedText struct {
+	file                  string
+	lines, masked, folded []string
+	foldedAll             string
+}
+
+func prepareText(file, text string) *preparedText {
+	p := &preparedText{file: file, lines: strings.Split(text, "\n")}
+	for _, line := range p.lines {
+		m := masked(line)
+		p.masked = append(p.masked, m)
+		p.folded = append(p.folded, scanFold(m))
+	}
+	p.foldedAll = strings.Join(p.folded, "\n")
+	return p
+}
+
+func scanPrepared(term string, p *preparedText, re *regexp.Regexp, skip func(string) bool) []vocabHit {
+	if !mayMatch(re, p.foldedAll) {
+		return nil
+	}
 	var hits []vocabHit
-	for i, line := range strings.Split(text, "\n") {
+	for i, line := range p.lines {
 		if skip != nil && skip(line) {
 			continue
 		}
-		if re.MatchString(masked(line)) && !allowed(term, file, line) {
-			hits = append(hits, vocabHit{file, i + 1, strings.TrimSpace(line)})
+		if mayMatch(re, p.folded[i]) && re.MatchString(p.masked[i]) && !allowed(term, p.file, line) {
+			hits = append(hits, vocabHit{p.file, i + 1, strings.TrimSpace(line)})
 		}
 	}
 	return hits
@@ -270,6 +301,14 @@ func isAvoidLine(line string) bool { return strings.HasPrefix(line, "_Avoid_:") 
 // current strings word for word.
 func docFiles(t *testing.T) []string {
 	t.Helper()
+	files, err := listDocFiles()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return files
+}
+
+func listDocFiles() ([]string, error) {
 	files := []string{"AGENTS.md", "GLOSSARY.md", "README.md", "RELEASING.md"}
 	err := filepath.WalkDir(filepath.Join(repoRoot(), "docs"), func(p string, d fs.DirEntry, err error) error {
 		if err == nil && d.IsDir() && d.Name() == "research" {
@@ -281,10 +320,7 @@ func docFiles(t *testing.T) []string {
 		}
 		return err
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	return files
+	return files, err
 }
 
 var (
@@ -340,14 +376,13 @@ func jsStrings(src string) []string {
 	return out
 }
 
-func uiTexts(t *testing.T) map[string]string {
-	t.Helper()
+func loadUITexts() (map[string]string, error) {
 	texts := map[string]string{}
 	pages, _ := filepath.Glob(filepath.Join(repoRoot(), "web", "*.html"))
 	for _, p := range pages {
 		b, err := os.ReadFile(p)
 		if err != nil {
-			t.Fatal(err)
+			return nil, err
 		}
 		texts["web/"+filepath.Base(p)] = htmlText(string(b))
 	}
@@ -355,11 +390,11 @@ func uiTexts(t *testing.T) map[string]string {
 	for _, p := range scripts {
 		b, err := os.ReadFile(p)
 		if err != nil {
-			t.Fatal(err)
+			return nil, err
 		}
 		texts["web/"+filepath.Base(p)] = strings.Join(jsStrings(string(b)), "\n")
 	}
-	return texts
+	return texts, nil
 }
 
 func hitReport(hits []vocabHit) string {
@@ -455,46 +490,95 @@ func TestGlossaryAvoidsItsOwnTerms(t *testing.T) {
 	}
 }
 
-// checkScope fails on a hit in an enforced scope, and on a pending scope with no hits left.
+// scopeProblems lists a hit in an enforced scope, and a pending scope with no hits left.
 // So a finished sweep has to clear its ticket, and the pending list only shrinks.
-func checkScope(t *testing.T, scope string, ticket func(retiredWord) string, texts map[string]string) {
-	t.Helper()
-	files := make([]string, 0, len(texts))
-	for f := range texts {
-		files = append(files, f)
-	}
-	sort.Strings(files)
+func scopeProblems(scope string, ticket func(retiredWord) string, files []*preparedText) []string {
+	var problems []string
 	for _, w := range retiredWords {
 		if w.Re == nil {
 			continue
 		}
 		var hits []vocabHit
-		for _, f := range files {
+		for _, p := range files {
 			var skip func(string) bool
-			if f == "GLOSSARY.md" {
+			if p.file == "GLOSSARY.md" {
 				skip = isAvoidLine
 			}
-			hits = append(hits, scanLines(w.Terms[0], f, texts[f], w.Re, skip)...)
+			hits = append(hits, scanPrepared(w.Terms[0], p, w.Re, skip)...)
 		}
 		switch pending := ticket(w); {
 		case pending == "" && len(hits) > 0:
-			t.Errorf("retired word %q in %s (sweep it, or list it as pending with its ticket):%s", w.Terms[0], scope, hitReport(hits))
+			problems = append(problems, fmt.Sprintf("retired word %q in %s (sweep it, or list it as pending with its ticket):%s", w.Terms[0], scope, hitReport(hits)))
 		case pending != "" && len(hits) == 0:
-			t.Errorf("%q is clean in %s: clear its pending ticket %s so it stays enforced", w.Terms[0], scope, pending)
+			problems = append(problems, fmt.Sprintf("%q is clean in %s: clear its pending ticket %s so it stays enforced", w.Terms[0], scope, pending))
 		}
+	}
+	return problems
+}
+
+// prepareAll prepares texts in file order.
+func prepareAll(texts map[string]string) []*preparedText {
+	files := make([]string, 0, len(texts))
+	for f := range texts {
+		files = append(files, f)
+	}
+	sort.Strings(files)
+	out := make([]*preparedText, 0, len(files))
+	for _, f := range files {
+		out = append(out, prepareText(f, texts[f]))
+	}
+	return out
+}
+
+// onceValue runs load once per test binary and gives each caller its value, or fails the caller
+// on its error.
+func onceValue[T any](load func() (T, error)) func(t *testing.T) T {
+	f := sync.OnceValues(load)
+	return func(t *testing.T) T {
+		t.Helper()
+		v, err := f()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+}
+
+var (
+	docsPrepared = onceValue(func() ([]*preparedText, error) {
+		files, err := listDocFiles()
+		if err != nil {
+			return nil, err
+		}
+		texts := map[string]string{}
+		for _, f := range files {
+			b, err := os.ReadFile(filepath.Join(repoRoot(), f))
+			if err != nil {
+				return nil, err
+			}
+			texts[f] = string(b)
+		}
+		return prepareAll(texts), nil
+	})
+	uiPrepared = onceValue(func() ([]*preparedText, error) {
+		texts, err := loadUITexts()
+		return prepareAll(texts), err
+	})
+)
+
+func reportProblems(t *testing.T, problems []string) {
+	t.Helper()
+	for _, p := range problems {
+		t.Error(p)
 	}
 }
 
 func TestDocsUseGlossaryWords(t *testing.T) {
-	texts := map[string]string{}
-	for _, f := range docFiles(t) {
-		texts[f] = readRepo(t, f)
-	}
-	checkScope(t, "the docs", func(w retiredWord) string { return w.Docs }, texts)
+	reportProblems(t, scopeProblems("the docs", func(w retiredWord) string { return w.Docs }, docsPrepared(t)))
 }
 
 func TestUIStringsUseGlossaryWords(t *testing.T) {
-	checkScope(t, "the UI strings", func(w retiredWord) string { return w.UI }, uiTexts(t))
+	reportProblems(t, scopeProblems("the UI strings", func(w retiredWord) string { return w.UI }, uiPrepared(t)))
 }
 
 var (
@@ -567,8 +651,7 @@ func identRe(w retiredWord) *regexp.Regexp {
 	return regexp.MustCompile("(?i)" + w.Re.String())
 }
 
-func identFiles(t *testing.T) (code map[string]string, names []string) {
-	t.Helper()
+func identFiles() (code map[string]string, names []string, err error) {
 	code = map[string]string{}
 	for _, pat := range []string{"web/*", "web/test/*"} {
 		paths, _ := filepath.Glob(filepath.Join(repoRoot(), pat))
@@ -582,15 +665,48 @@ func identFiles(t *testing.T) (code map[string]string, names []string) {
 			if strings.HasSuffix(p, ".js") || strings.HasSuffix(p, ".mjs") {
 				b, err := os.ReadFile(p)
 				if err != nil {
-					t.Fatal(err)
+					return nil, nil, err
 				}
 				code[rel] = jsCode(string(b))
 			}
 		}
 	}
 	sort.Strings(names)
-	return code, names
+	return code, names, nil
 }
+
+// identCorpus is the web code split for the identifier scan: per file its lines and their
+// identifier words, masked, with the folded words for mayMatch.
+type identCorpus struct {
+	files                     []string
+	lines, words, foldedWords map[string][]string
+	foldedAll                 map[string]string
+	names                     []string
+}
+
+func prepareIdents(code map[string]string, names []string) *identCorpus {
+	c := &identCorpus{names: names, lines: map[string][]string{}, words: map[string][]string{},
+		foldedWords: map[string][]string{}, foldedAll: map[string]string{}}
+	for f := range code {
+		c.files = append(c.files, f)
+	}
+	sort.Strings(c.files)
+	for _, f := range c.files {
+		c.lines[f] = strings.Split(code[f], "\n")
+		for _, line := range c.lines[f] {
+			w := masked(identWords(line))
+			c.words[f] = append(c.words[f], w)
+			c.foldedWords[f] = append(c.foldedWords[f], scanFold(w))
+		}
+		c.foldedAll[f] = strings.Join(c.foldedWords[f], "\n")
+	}
+	return c
+}
+
+var identsPrepared = onceValue(func() (*identCorpus, error) {
+	code, names, err := identFiles()
+	return prepareIdents(code, names), err
+})
 
 func TestIdentifierScanMechanics(t *testing.T) {
 	src := "const recentRow = 'Recent'; // folder here\nfunction sendBatch() {}\n/* salvo */ let m__recent;"
@@ -616,35 +732,29 @@ func TestIdentifierScanMechanics(t *testing.T) {
 
 // Scans names, not text: variables, functions, properties and file names.
 func TestIdentifiersUseGlossaryWords(t *testing.T) {
-	code, names := identFiles(t)
-	files := make([]string, 0, len(code))
-	for f := range code {
-		files = append(files, f)
-	}
-	sort.Strings(files)
+	reportProblems(t, identProblems(identsPrepared(t)))
+}
+
+func identProblems(c *identCorpus) []string {
+	var problems []string
 	baseWords := strings.NewReplacer("_", " ", "-", " ", ".", " ")
-	lines := map[string][]string{}
-	words := map[string][]string{}
-	for _, f := range files {
-		lines[f] = strings.Split(code[f], "\n")
-		for _, line := range lines[f] {
-			words[f] = append(words[f], masked(identWords(line)))
-		}
-	}
 	for _, w := range append(append([]retiredWord{}, retiredWords...), identOnly...) {
 		if w.Re == nil {
 			continue
 		}
 		re := identRe(w)
 		var hits []vocabHit
-		for _, f := range files {
-			for i, line := range lines[f] {
-				if re.MatchString(words[f][i]) && !identAllowed(w.Terms[0], f, line) {
+		for _, f := range c.files {
+			if !mayMatch(re, c.foldedAll[f]) {
+				continue
+			}
+			for i, line := range c.lines[f] {
+				if mayMatch(re, c.foldedWords[f][i]) && re.MatchString(c.words[f][i]) && !identAllowed(w.Terms[0], f, line) {
 					hits = append(hits, vocabHit{f, i + 1, strings.TrimSpace(line)})
 				}
 			}
 		}
-		for _, n := range names {
+		for _, n := range c.names {
 			base := strings.TrimSuffix(strings.TrimSuffix(filepath.Base(n), ".mjs"), ".js")
 			if re.MatchString(baseWords.Replace(base)) && !identAllowed(w.Terms[0], n, base) {
 				hits = append(hits, vocabHit{n, 0, "file name"})
@@ -652,11 +762,12 @@ func TestIdentifiersUseGlossaryWords(t *testing.T) {
 		}
 		switch pending := w.Ident; {
 		case pending == "" && len(hits) > 0:
-			t.Errorf("retired word %q in web identifiers (rename it, or list it as pending with its ticket):%s", w.Terms[0], hitReport(hits))
+			problems = append(problems, fmt.Sprintf("retired word %q in web identifiers (rename it, or list it as pending with its ticket):%s", w.Terms[0], hitReport(hits)))
 		case pending != "" && len(hits) == 0:
-			t.Errorf("%q is clean in web identifiers: clear its pending ticket %s so it stays enforced", w.Terms[0], pending)
+			problems = append(problems, fmt.Sprintf("%q is clean in web identifiers: clear its pending ticket %s so it stays enforced", w.Terms[0], pending))
 		}
 	}
+	return problems
 }
 
 // An allowlist entry that exempts no real hit names something renamed or removed, and would
@@ -665,16 +776,18 @@ func TestAllowlistsMatchSomething(t *testing.T) {
 	t.Run("docs", TestDocsUseGlossaryWords)
 	t.Run("ui", TestUIStringsUseGlossaryWords)
 	t.Run("identifiers", TestIdentifiersUseGlossaryWords)
+	reportProblems(t, unusedAllows("vocab", vocabAllow))
+	reportProblems(t, unusedAllows("ident", identAllow))
+}
+
+func unusedAllows(kind string, list []allowEntry) []string {
 	allowMu.Lock()
 	defer allowMu.Unlock()
-	for _, a := range vocabAllow {
-		if !allowUsed[allowKey("vocab", a)] {
-			t.Errorf("vocabAllow entry exempts nothing: %q in %q matching %q (%s)", a.Term, a.File, a.Line, a.Why)
+	var problems []string
+	for _, a := range list {
+		if !allowUsed[allowKey(kind, a)] {
+			problems = append(problems, fmt.Sprintf("%sAllow entry exempts nothing: %q in %q matching %q (%s)", kind, a.Term, a.File, a.Line, a.Why))
 		}
 	}
-	for _, a := range identAllow {
-		if !allowUsed[allowKey("ident", a)] {
-			t.Errorf("identAllow entry exempts nothing: %q in %q matching %q (%s)", a.Term, a.File, a.Line, a.Why)
-		}
-	}
+	return problems
 }
