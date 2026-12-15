@@ -15,8 +15,9 @@ const panelLevelsKey = "levels"
 
 var errPanelLevels = errors.New("settings.levels is a list of levels, or lists of levels by router UID")
 
-// levelsByRouter puts a plain list, or the list of the blank UID, under uid and drops empty lists. It clones the map
-// before a change, since a stored panel's settings are shared and never mutated.
+// levelsByRouter puts a plain list, or the list of the blank UID, under uid and drops empty lists. uid is routerUIDOf's
+// answer for a blank router: "" with two or more routers, and then a list with no router is errRouterNeeded. It clones
+// the map before a change, since a stored panel's settings are shared and never mutated.
 func levelsByRouter(settings map[string]any, uid string) (map[string]any, error) {
 	v, ok := settings[panelLevelsKey]
 	if !ok {
@@ -29,7 +30,9 @@ func levelsByRouter(settings map[string]any, uid string) (map[string]any, error)
 			return errPanelLevels
 		}
 		if router == "" {
-			router = uid
+			if router = uid; uid == "" {
+				return errRouterNeeded
+			}
 		}
 		if had, _ := by[router].([]any); len(had) > 0 {
 			list = append(slices.Clone(had), list...)

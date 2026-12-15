@@ -2,7 +2,7 @@
 // or which did not answer. The server ends a read when the names stop or after its 10 s timeout. Then it sends names
 // for a change, else namesChecked, for each router. With namesChecked, namesAt stays the same when the router did not
 // answer.
-import { S, on, wsSend, routerData } from './core.js';
+import { S, on, wsSend, routerData, isDefaultRouter } from './core.js';
 import { showResult } from './banner.js';
 import { namesChange, changeText } from './rereadrules.js';
 
@@ -54,7 +54,7 @@ function timedOut() {
 // Each answer names its router. A reply of the first router can name it by its UID or blank.
 on('namesFrom', (uid) => {
   if (!pending) return;
-  const key = pending.wait.has(uid) ? uid : routerData(uid).first && pending.wait.has('') ? '' : uid;
+  const key = pending.wait.has(uid) ? uid : isDefaultRouter(routerData(uid)) && pending.wait.has('') ? '' : uid;
   const was = pending.wait.get(key);
   if (!was) return;
   pending.wait.delete(key);

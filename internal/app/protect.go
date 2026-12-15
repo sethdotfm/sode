@@ -264,13 +264,22 @@ func (a *App) protectEntry(u *routerUnit, c *caller, set bool, dst int, levels [
 	return e
 }
 
+// routerRefusal is the Protect refusal of a routerUIDOf error: 400 router_needed, as the API reads with no router
+// get, or 404 not_found.
+func routerRefusal(err error) protectErr {
+	if errors.Is(err, errRouterNeeded) {
+		return refusal(400, "router_needed", "%s", err)
+	}
+	return refusal(404, "not_found", "no such router")
+}
+
 // undoOf checks that an undo names an entry of the other kind on the same destination of router uid.
 func (a *App) undoOf(undo *int, uid string, dst int, want string) error {
 	if undo == nil {
 		return nil
 	}
 	e, ok := a.hist.Get(*undo)
-	if !ok || e.Ext || e.Protect != want || e.Dst != dst || (e.Router != "" && e.Router != uid) {
+	if !ok || e.Ext || e.Protect != want || e.Dst != dst || e.Router != uid {
 		return refusal(400, "bad_request", "that History entry is not a Protect to undo on this destination")
 	}
 	return nil
@@ -340,7 +349,12 @@ func (a *App) protectManyIn(c *caller, reqs []protectDst, set bool, approver *co
 		want = "clear"
 	}
 	for i, q := range reqs {
-		u, ok := a.unitOfRouter(r.cfg, q.Router)
+		uid, err := routerUIDOf(r.cfg, q.Router)
+		if err != nil {
+			outs[i].Err = routerRefusal(err)
+			continue
+		}
+		u, ok := a.unitOfRouter(r.cfg, uid)
 		if !ok {
 			outs[i].Err = refusal(404, "not_found", "no such router")
 			continue

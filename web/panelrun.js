@@ -232,8 +232,8 @@ function lookApplier(ui, embedded) {
 }
 
 // The tally, protected list, names and router link, kept current by the poll and the WebSocket's frames (the feed
-// rules are paneltally.js). onFail(e) handles a failed poll; it returns true when the page stops. The frames carry the
-// first router only, so the feed keeps the first router's tally. With two or more routers, each poll also reads the
+// rules are paneltally.js). onFail(e) handles a failed poll; it returns true when the page stops. The feed applies the
+// frames of the default router only, so it keeps the default router's tally. With two or more routers, each poll also reads the
 // other routers the panel uses (used(), places). The body gets one answer of each kind on item numbers.
 function tallyFeed({ door, body, ui, rights, used, showOffline, onFail }) {
   let feed = F.newFeed(S.wsState === 'up' && !!S.cfg, rights);
@@ -346,8 +346,9 @@ function tallyFeed({ door, body, ui, rights, used, showOffline, onFail }) {
   };
   let router = routerData('').link;
   const offs = [
-    on('tallyRows', (u) => {
-      if (door.ended) return;
+    // tallyRows comes for every router; the feed keeps the default router's tally only.
+    on('tallyRows', (u, uid) => {
+      if (door.ended || uid !== routerData('').uid) return;
       const r = F.framesCame(feed, u);
       feed = r.feed;
       if (r.act === 'poll') poll();

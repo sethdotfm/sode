@@ -34,7 +34,7 @@ func runTake(a *App, req routeReq) <-chan struct{} {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		a.takeAllowed(a.pageCaller(&client{ip: "10.0.0.1"}), []routeReq{req})
+		a.takeResolved(&client{ip: "10.0.0.1"}, []routeReq{req})
 	}()
 	return done
 }

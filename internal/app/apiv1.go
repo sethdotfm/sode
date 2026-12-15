@@ -187,14 +187,19 @@ func (a *App) mountAPI(mux *http.ServeMux) {
 	})
 }
 
-// The router parameter is the router UID, never a prefix, since a prefix can change.
+// The router parameter is the router UID, never a prefix, since a prefix can change. An unknown UID is refused here.
+// No router passes: a call about every router needs none, and a call about one router refuses it (apiReadUnit).
 func (a *App) routerOK(w http.ResponseWriter, r *http.Request) bool {
 	uid := r.URL.Query().Get("router")
-	if a.knownRouter(uid) {
+	if _, err := routerUIDOf(a.r().cfg, uid); !errors.Is(err, errNoSuchRouter) {
 		return true
 	}
-	apiFail(w, http.StatusNotFound, "unknown_router", fmt.Sprintf("no router with UID %q; GET %s/routers lists them", uid, apiBase))
+	apiUnknownRouter(w, uid)
 	return false
+}
+
+func apiUnknownRouter(w http.ResponseWriter, uid string) {
+	apiFail(w, http.StatusNotFound, "unknown_router", fmt.Sprintf("no router with UID %q; GET %s/routers lists them", uid, apiBase))
 }
 
 // A {name} segment matches any one segment.

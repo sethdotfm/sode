@@ -154,7 +154,7 @@ func TestChromeRedoOfRemovedRouter(t *testing.T) {
 	waitRouterRead(t, a, ana, uids[1], "DSM1")
 	b.open(srv.URL + "/")
 	b.waitFor("Source box", `!!document.getElementById('src')`)
-	a.takeAllowed(a.pageCaller(&client{ip: "10.0.0.1"}), []routeReq{{ID: 1, Src: simSrc, Dst: 3, Levels: []int{1}, Router: uids[1]}})
+	a.takeResolved(&client{ip: "10.0.0.1"}, []routeReq{{ID: 1, Src: simSrc, Dst: 3, Levels: []int{1}, Router: uids[1]}})
 	routerTallyHas(t, a, ana, uids[1], 3, simSrc)
 	redo := `[...document.querySelectorAll('.sode__hist-row button')].filter((x) => x.textContent.trim() === 'Redo' && !x.classList.contains('sode__placeholder')).length`
 	b.waitFor("the row of router B offers Redo", redo+` === 1`)

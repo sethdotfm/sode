@@ -124,7 +124,7 @@ function newest(uid) {
   return maps.get(uid);
 }
 
-// The routerData UID of an entry's router: blank for the first.
+// The UID of an entry's router. An entry with no router is on the default router.
 const entryRouter = (e) => routerOfItem({ router: e.router });
 const entryDst = (e) => dstItem(e.dst, e.dstName, e.router || '');
 
@@ -293,11 +293,13 @@ export function protectKey(dst, set, confirm) {
   return true;
 }
 
-// Each destination names its router (blank for the first), so the server acts on the router of the destination.
+// Each destination names its router by UID, the default router's too. So after a reorder of the routers, the server
+// still acts on the router of the destination.
 const wireDsts = (dsts) =>
   dsts.map(({ dst, undo }) => {
     const w = { dst: dst.n };
-    if (routerOfItem(dst)) w.router = routerOfItem(dst);
+    const uid = routerOfItem(dst);
+    if (uid) w.router = uid;
     if (undo) w.undo = undo.id;
     return w;
   });

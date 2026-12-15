@@ -53,6 +53,7 @@ func TestEverySettingsSectionSaves(t *testing.T) {
 		"brandText":            "Stage B",
 		"brandBorder":          config.BrandColors[1].Name,
 		"hiddenDsts":           "65",
+		"hiddenDstsRouter":     "", // the app's router, set below
 		"levelColors":          []string{"#abcdef"},
 		"confirmLockoutMs":     900,
 		"resultDismissSeconds": 9,
@@ -91,6 +92,9 @@ func TestEverySettingsSectionSaves(t *testing.T) {
 				continue
 			}
 			a := userApp(t, false)
+			if k == "hiddenDstsRouter" {
+				want = a.r().cfg.Routers[0].UID
+			}
 			res, err := a.saveKeys(adminClient(t, a), map[string]any{k: want})
 			if err != nil {
 				t.Errorf("%s: saving %s: %v", sec, k, err)

@@ -110,8 +110,9 @@ func TestAPIReadsUseTheirRouter(t *testing.T) {
 	if got := a.apiUnit(httptest.NewRequest("GET", apiBase+"/names?router="+u.uid(), nil)); got != u {
 		t.Fatalf("router parameter gave the wrong unit")
 	}
-	if got := a.apiUnit(httptest.NewRequest("GET", apiBase+"/names", nil)); got != a.firstUnit() {
-		t.Fatalf("no router parameter is not the first router")
+	// With two routers, no router parameter is no router: never the default router.
+	if got := a.apiUnit(httptest.NewRequest("GET", apiBase+"/names", nil)); got != nil {
+		t.Fatalf("no router parameter gave router %s", got.uid())
 	}
 	a.mu.Lock()
 	fromB := a.namesSnapshot(u, apiView{})

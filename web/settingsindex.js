@@ -357,6 +357,7 @@ export const DICT = {
 
   // ---- History
   'cfg-hidden': ['hidden', 'hide', 'destinations', 'dst', 'filter', 'global filter', 'panel', 'external', 'external follow', 'mv', 'multiviewer', 'recent'],
+  'cfg-hidden-router': ['router', 'hidden', 'destinations', 'number terms', 'numbers', 'filter', 'routers'],
   'clear-history': ['clear', 'delete', 'erase', 'wipe', 'reset', 'undo', 'history', 'recent', 'remove all'],
   'open-log': ['log', 'communication log', 'audit', 'uptime', 'messages', 'sent', 'wire', 'router log', 'events', 'tx', 'ack', 'diagnostics', 'debug', 'graph'],
 };

@@ -113,3 +113,11 @@ export function rangeFor(preset, rangeFrom, rangeTo, now) {
   const from = rangeFrom ?? to - 7 * DAY;
   return from < to ? { custom: true, from, to } : null;
 }
+
+// One uptime ask for one router. It always names the router UID, the first router's too: with two or more routers
+// the server refuses an ask with no router.
+export const uptimeAsk = (id, uid, r, slot) => ({ t: 'uptime', id, router: uid, from: r.from, to: r.to, slot });
+
+// The key of each uptime line on /log is the router UID that its ask sends, in router order. Before the hello names
+// the routers, the one line of the page has the key ''.
+export const uptimeLineKeys = (list) => (list.length ? list.map((r) => r.uid) : ['']);

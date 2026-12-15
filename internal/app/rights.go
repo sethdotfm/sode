@@ -73,7 +73,7 @@ func (a *App) undoMatches(it routeReq) bool {
 		return false
 	}
 	e, ok := a.hist.Get(*it.Undo)
-	if !ok || e.Dst != it.Dst || it.Router != "" && it.Router != e.Router || len(it.Levels) == 0 {
+	if !ok || e.Dst != it.Dst || a.itemRouter(it) != e.Router || len(it.Levels) == 0 {
 		return false
 	}
 	for _, ui := range it.Levels {
@@ -135,7 +135,7 @@ func (a *App) outsideRights(r *runtime, rt config.Rights, items []routeReq) stri
 }
 
 // itemRouter is the UID of the router a route is on: its own, else for an Undo or a Retry the router of its entry.
-// Blank is the first router.
+// routerUIDOf resolves a blank answer.
 func (a *App) itemRouter(it routeReq) string {
 	if id := cmp.Or(it.Undo, it.Retry); it.Router == "" && id != nil {
 		if e, ok := a.hist.Get(*id); ok {
@@ -145,10 +145,10 @@ func (a *App) itemRouter(it routeReq) string {
 	return it.Router
 }
 
-// rightsUID is the router UID that a Rights check asks about. Rights store the settings UID. So blank and the first
-// router's unit are the first router of the settings, also after a settings change gave it another UID.
+// rightsUID is the router UID that a Rights check asks about. Rights store the settings UID. So the first router's
+// unit is the default router of the settings, also after a settings change gave it another UID (renameFirstMu).
 func (a *App) rightsUID(r *runtime, uid string) string {
-	if uid == "" || a.firstUnit() != nil && uid == a.firstUnit().uid() {
+	if a.firstUnit() != nil && uid == a.firstUnit().uid() {
 		return r.cfg.DefaultRouter().UID
 	}
 	return uid

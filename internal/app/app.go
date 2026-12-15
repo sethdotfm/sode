@@ -53,14 +53,11 @@ func newRouterLevels(c config.Config, rc config.Router) (*routerLevels, error) {
 	return l, nil
 }
 
-// levelsOf gives the levels of the router with this UID. Blank is the first router. A UID that the settings do not
-// have gets no levels, so typed refuses every level and nothing reaches the first router in its place.
+// levelsOf gives the levels of the router with this UID. A UID that the settings do not have, blank too, gets no
+// levels. Then typed refuses every level, and nothing goes to the default router in its place.
 func (r *runtime) levelsOf(uid string) *routerLevels {
 	if l, ok := r.lv[uid]; ok {
 		return l
-	}
-	if uid == "" {
-		return r.lv[r.cfg.DefaultRouter().UID]
 	}
 	return &routerLevels{rc: r.routerOf(uid), byWire: map[int]config.Level{}, byUI: map[int]config.Level{}}
 }
@@ -354,6 +351,8 @@ func New(cfg config.Config, cfgPath string, hist *History, sent *SentLog, debug 
 	a.saves, _ = OpenSaveLog("")
 	a.rt.Store(r)
 	a.debug = debug
+	// An entry from before entries named their router: the one resolver gives its router at each read.
+	a.hist.setOldRouter(func() string { uid, _ := routerUIDOf(a.r().cfg, ""); return uid })
 	for _, u := range a.units() {
 		a.link(u, r, debug)
 	}
@@ -940,8 +939,9 @@ func (a *App) reply(c *client, v any) {
 	a.mu.Unlock()
 }
 
-// record writes e. A take's entry names its router in Router; any other entry gets the first router. An entry of a
-// router that a save removed keeps its UID, so a Redo of it cannot go to the first router.
+// record writes e. Every caller names the router of e in Router, from the unit of the entry. This is so for a take, a
+// Protect, an External change and a found change. record never gives a blank Router the default router. An entry
+// of a router that a save removed keeps its UID, so a Redo of it cannot go to the first router.
 func (a *App) record(e *Entry) {
 	r := a.r()
 	rc := r.routerOf(e.Router)

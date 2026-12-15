@@ -227,7 +227,7 @@ function push() {
   body.data({
     tally: mergeTally(tally, others),
     prot: mergeProtected(
-      protectedReplyOf(S.prot),
+      protectedReplyOf(protectsOf('').prot),
       more.map(({ place, rt }) => ({ place, reply: protectedReplyOf(protectsOf(rt.uid).prot) })),
     ),
     nm,

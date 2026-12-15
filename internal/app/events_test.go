@@ -160,7 +160,7 @@ func TestShutdownWritesStopAndOff(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() { a.Run(ctx); close(done) }()
-	a.onTx(swp08.TxEvent{Msg: []byte{0x7F}, Why: swp08.Why{Reason: swp08.ReasonTake}, At: time.Now(), Tries: 3, Result: "noack"})
+	a.onTx(swp08.TxEvent{Msg: []byte{0x7F}, Why: swp08.Why{Reason: swp08.ReasonTake, Router: a.firstUnit().uid()}, At: time.Now(), Tries: 3, Result: "noack"})
 	cancel()
 	select {
 	case <-done:
@@ -192,7 +192,7 @@ func TestShutdownWritesStopAndOff(t *testing.T) {
 func TestUptimeCountsEvenIfNotSaved(t *testing.T) {
 	a := newTestApp(t)
 	stop := startLog(t, a)
-	a.onTx(swp08.TxEvent{Msg: []byte{0x81}, At: time.Now(), Tries: 1, Result: "ack", Ack: 400 * time.Millisecond})
+	a.onTx(swp08.TxEvent{Msg: []byte{0x81}, Why: swp08.Why{Router: a.firstUnit().uid()}, At: time.Now(), Tries: 1, Result: "ack", Ack: 400 * time.Millisecond})
 	waitLogged(t, a, 1)
 	stop()
 	a.firstUnit().up.mu.Lock()

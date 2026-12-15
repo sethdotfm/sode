@@ -80,13 +80,14 @@ func (a *App) upstreamTies(rt *runtime, items []routeReq) []string {
 // tieEnd gives the router unit end of a reference in a tie take: the expected source of a tie line, or an Affected
 // destination. A bare number is not enough, as a tie take has two routers or more.
 func (a *App) tieEnd(e apiEnd) (tieplan.End, *apiProblem) {
-	switch {
-	case e.Router == "":
+	if e.Router == "" {
 		return tieplan.End{}, problem(http.StatusBadRequest, "router_needed", `give expect and affected as {"router": uid, "n": number}`)
-	case !a.knownRouter(e.Router):
+	}
+	u := a.unitOf(e.Router)
+	if u == nil {
 		return tieplan.End{}, problem(http.StatusNotFound, "unknown_router", "no router with UID %q; GET %s/routers lists them", e.Router, apiBase)
 	}
-	return tieplan.End{Router: a.unitOrFirst(e.Router).uid(), N: e.N}, nil
+	return tieplan.End{Router: u.uid(), N: e.N}, nil
 }
 
 // tieTakeBegin locks the tie lines of t and reads the upstream destination of each from its router. Then it

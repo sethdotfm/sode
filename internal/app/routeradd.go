@@ -136,6 +136,7 @@ func dropRouter(c *config.Config, uid string) {
 	if i < 0 {
 		return
 	}
+	first := i == 0
 	c.Routers = slices.Delete(slices.Clone(c.Routers), i, i+1)
 	c.APIClients = slices.Clone(c.APIClients)
 	for _, s := range itemScopes(c, "") {
@@ -146,7 +147,7 @@ func dropRouter(c *config.Config, uid string) {
 			}
 		}
 		for j := range fs {
-			if fs[j].Router == uid {
+			if filterSetUsesRouter(fs[j], uid, first) {
 				fs[j].Broken = withRouterMark(fs[j].Broken, uid)
 			}
 		}
@@ -173,14 +174,44 @@ func dropRouter(c *config.Config, uid string) {
 		}
 	}
 	c.TieLines = slices.DeleteFunc(config.CloneTieLines(c.TieLines), func(t config.TieLine) bool { return tieNamesRouter(t, uid) })
-	if c.HiddenDstsRouter == uid {
+	// Hidden destinations with no router and number terms were made for the first router, as a filter set with no
+	// router (filterSetUsesRouter).
+	if c.HiddenDstsRouter == uid || c.HiddenDstsRouter == "" && first {
 		c.HiddenDsts, c.HiddenDstsRouter = withoutNumberTerms(c.HiddenDsts), ""
 	}
 }
 
-// withoutNumberTerms drops the number and range terms of a filter text whose router is gone. With a blank router,
-// web/filter.js matches those terms on every router, so the text would match more. Name terms stay. A text that
-// had a term that matches but keeps none, or that does not parse, becomes blank: it then matches nothing.
+// filterSetUsesRouter: removal of router uid breaks filter set f. A set names its router by UID. A set with no
+// router and a number or range term was made when Sode had one router. Its numbers are those of the first router.
+// When that router goes, they would mean a router that the owner never chose, or none. first says that uid is the
+// first router before the removal. A set with no router and only name, exact and regex terms names no number, so it
+// belongs to no router. A text that does not parse counts as a match.
+func filterSetUsesRouter(f config.FilterSet, uid string, first bool) bool {
+	if f.Router != "" {
+		return f.Router == uid
+	}
+	if !first {
+		return false
+	}
+	for _, text := range []string{f.Src, f.Dst} {
+		terms, ok := filterTerms(text)
+		if !ok {
+			return true
+		}
+		for _, t := range terms {
+			if t.Kind == "num" || t.Kind == "range" {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// withoutNumberTerms drops the number and range terms of a filter text whose router is gone. The router becomes
+// blank, which is no router, never the default router. With one router, web/filter.js reads the terms as that
+// router's. With two or more, they match on no router. So the terms go. Name terms stay, since they match on every
+// router. A text that had a term that matches but keeps none, or that does not parse, becomes blank: it then matches
+// nothing.
 func withoutNumberTerms(text string) string {
 	terms, ok := filterTerms(text)
 	if !ok {
@@ -319,8 +350,9 @@ func routerUses(cfg config.Config, panels []Panel, uid string) []routerUse {
 				out = append(out, routerUse{"preset/" + s.ID + "/" + p.ID, "preset", p.Name, s.Name})
 			}
 		}
+		first := len(cfg.Routers) > 0 && cfg.Routers[0].UID == uid
 		for _, f := range *s.FilterSets {
-			if f.Router == uid {
+			if filterSetUsesRouter(f, uid, first) {
 				out = append(out, routerUse{"filterSet/" + s.ID + "/" + f.ID, "filterSet", f.Name, s.Name})
 			}
 		}

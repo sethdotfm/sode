@@ -104,11 +104,8 @@ func (c Config) RouterUIDs() []string {
 	return out
 }
 
-// RouterByUID gives the router with this UID. Blank is the default router.
+// RouterByUID gives the router with this UID. Blank is no router.
 func (c Config) RouterByUID(uid string) (Router, bool) {
-	if uid == "" {
-		return c.DefaultRouter(), true
-	}
 	for _, r := range c.Routers {
 		if r.UID == uid {
 			return r, true

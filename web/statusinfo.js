@@ -12,7 +12,7 @@
 //   'routerListOpen'.
 import { el, S, on, emit, wsSend, linkList } from './core.js';
 import { layout, onLayout } from './layout.js';
-import { slotFor, summary } from './uptime.js';
+import { slotFor, summary, uptimeAsk } from './uptime.js';
 import { uptimeBars } from './uptimebars.js';
 import { logReadable, spanText, routerUpSince, hoverRows, moreText, errText } from './statusinforules.js';
 import { listRows, FIND_FROM } from './routerlinkrules.js';
@@ -119,7 +119,7 @@ function askUptime(wants, uid) {
   const now = Date.now();
   const id = ++nextId;
   wants.set(id, uid);
-  wsSend({ t: 'uptime', id, router: uid, from: now - DAY, to: now, slot: slotFor(now - DAY, now) });
+  wsSend(uptimeAsk(id, uid, { from: now - DAY, to: now }, slotFor(now - DAY, now)));
 }
 
 function makeBox(root) {

@@ -33,7 +33,7 @@ import {
   numChars,
 } from './editorgridrules.js';
 
-const FIRST = 30; // rows drawn before the list has a height
+const ROWS_AT_START = 30; // rows drawn before the list has a height
 const NONE = () => ({ selected: new Set(), anchor: null });
 export const MOVE_KEYS = { top: keyLabel('alt+home'), up: keyLabel('alt+up'), down: keyLabel('alt+down'), end: keyLabel('alt+end') };
 
@@ -339,7 +339,8 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
       pitch = list.firstElementChild.offsetHeight + (parseFloat(getComputedStyle(list).rowGap) || 0);
     }
     const view = list.clientHeight;
-    const next = pitch && view ? axisSpan({ n, pins: 0, size: pitch, head: 0, offset: list.scrollTop, view, over: OVER }) : { lo: 0, hi: Math.min(n, FIRST) };
+    const next =
+      pitch && view ? axisSpan({ n, pins: 0, size: pitch, head: 0, offset: list.scrollTop, view, over: OVER }) : { lo: 0, hi: Math.min(n, ROWS_AT_START) };
     if (next.lo === span.lo && next.hi === span.hi && made.size) return;
     span = next;
     // A redraw replaces the buttons of a row it makes again, so focus goes back to the same act on the same item.

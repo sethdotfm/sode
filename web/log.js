@@ -11,7 +11,7 @@ import { initDownloads } from './logdownload.js';
 import { routerName } from './routerlinkrules.js';
 import { fieldText, saveSummary } from './logsaves.js';
 import { statusText } from './statustext.js';
-import { PRESETS, DEFAULT_PRESET, MAX_SLOTS, slotLabel, rangeFor, slotFor, summary } from './uptime.js';
+import { PRESETS, DEFAULT_PRESET, MAX_SLOTS, slotLabel, rangeFor, slotFor, summary, uptimeAsk, uptimeLineKeys } from './uptime.js';
 import { uptimeBars, roveBars } from './uptimebars.js';
 import './brand.js';
 import { lockState } from './lock.js';
@@ -509,20 +509,23 @@ const BAR_MIN_PX = 8;
 const maxBars = () => Math.min(MAX_SLOTS, Math.floor(upBars.clientWidth / BAR_MIN_PX)) || MAX_SLOTS;
 roveBars(upBars);
 
-// One uptime line for each router: { head, bars, sum, name }. The key is the router UID that the request sends, blank
-// for the first router. The first router uses #log-uptime-bars. With one router it has no head, and its summary is
-// #log-uptime-sum. With two or more, each line has a head with the router's name and its own summary.
-const upLines = new Map([['', { head: $('log-uptime-first'), bars: upBars, sum: el('span', 'sode-log__up-sum'), name: 'Router' }]]);
+// One uptime line for each router: { head, bars, sum, name }, keyed by uptimeLineKeys. The first router's line
+// uses #log-uptime-bars. With one router it has no head, and its summary is #log-uptime-sum. With two or more, each
+// line has a head with the router's name and its own summary.
+const firstLine = { head: $('log-uptime-first'), bars: upBars, sum: el('span', 'sode-log__up-sum'), name: 'Router' };
+let upLines = new Map([['', firstLine]]);
 function syncUpLines() {
   const list = linkList();
   const many = list.length > 1;
-  const keys = list.map((r, i) => (i ? r.uid : ''));
+  const keys = uptimeLineKeys(list);
+  // After a reorder, the line of the router that is now first goes; the first line takes its key.
   for (const [key, l] of upLines) {
-    if (!key || keys.includes(key)) continue;
+    if (l === firstLine || keys.slice(1).includes(key)) continue;
     l.head.remove();
     l.bars.remove();
     upLines.delete(key);
   }
+  upLines = new Map([[keys[0], firstLine], ...[...upLines].filter(([, l]) => l !== firstLine)]);
   list.forEach((r, i) => {
     let l = upLines.get(keys[i]);
     if (!l) {
@@ -595,7 +598,7 @@ function refreshUptime() {
   for (const [key, l] of upLines) {
     const id = ++upId;
     upWant.set(id, key);
-    if (!wsSend({ t: 'uptime', id, router: key, from: r.from, to: r.to, slot: slotFor(r.from, r.to, maxBars()) })) return;
+    if (!wsSend(uptimeAsk(id, key, r, slotFor(r.from, r.to, maxBars())))) return;
     if (!l.bars.childElementCount) (upSum.hidden ? l.sum : upSum).textContent = 'Loading…';
   }
 }

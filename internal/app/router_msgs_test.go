@@ -16,7 +16,7 @@ func namePages(a *App, dest bool, names []string) {
 	r := a.r()
 	for first := 0; first < len(names); first += 2 {
 		end := min(first+2, len(names))
-		a.onUnitMsg(a.firstUnit(), swp08.NamesResp(dest, r.cfg.Routers[0].NameRequests == "ext", r.cfg.Routers[0].Matrix, 0, r.levelsOf("").lenCode, first, names[first:end]))
+		a.onUnitMsg(a.firstUnit(), swp08.NamesResp(dest, r.cfg.Routers[0].NameRequests == "ext", r.cfg.Routers[0].Matrix, 0, r.levelsOf(r.cfg.Routers[0].UID).lenCode, first, names[first:end]))
 	}
 }
 
@@ -232,7 +232,7 @@ func TestRouterUpRequestsNamesAndDumps(t *testing.T) {
 	rec := newRecorder(a)
 	a.onUnitUp(a.firstUnit())
 	srcReq, dstReq := nameReqCmds(a)
-	n := len(a.r().levelsOf("").levels)
+	n := len(a.r().levelsOf(a.r().cfg.Routers[0].UID).levels)
 	for cmd, want := range map[byte]int{srcReq: 1, dstReq: 1, swp08.CmdExtTallyDumpReq: n, swp08.CmdExtProtectDumpReq: n} {
 		if got := rec.count(cmd); got != want {
 			t.Errorf("cmd 0x%02X sent %d times, want %d", cmd, got, want)
@@ -254,7 +254,7 @@ func TestRouterUpRequestsNamesAndDumps(t *testing.T) {
 func TestPeriodicRepollsWhenDue(t *testing.T) {
 	a := newTestApp(t)
 	rec := newRecorder(a)
-	n := len(a.r().levelsOf("").levels)
+	n := len(a.r().levelsOf(a.r().cfg.Routers[0].UID).levels)
 
 	a.mu.Lock()
 	a.firstUnit().status.Router = string(swp08.StateDown)
@@ -290,7 +290,7 @@ func TestNamesOfOtherMatrixDropped(t *testing.T) {
 	a := newTestApp(t)
 	newFakeRouter(t, a)
 	namePages(a, false, []string{"CAM 0", "CAM 1"})
-	lv := a.r().levelsOf("")
+	lv := a.r().levelsOf(a.r().cfg.Routers[0].UID)
 	a.onUnitMsg(a.firstUnit(), swp08.NamesResp(false, false, lv.rc.Matrix+1, 0, lv.lenCode, 0, []string{"OTHER 0"}))
 	a.onUnitMsg(a.firstUnit(), swp08.NamesResp(false, true, lv.rc.Matrix+16, 0, lv.lenCode, 1, []string{"OTHER 1"}))
 	a.mu.Lock()
@@ -304,7 +304,7 @@ func TestNamesOfOtherMatrixDropped(t *testing.T) {
 func TestTallyDumpPast16BitsChangesNothing(t *testing.T) {
 	a := newTestApp(t)
 	newFakeRouter(t, a)
-	wire := a.r().levelsOf("").byUI[1].Wire
+	wire := a.r().levelsOf(a.r().cfg.Routers[0].UID).byUI[1].Wire
 	a.onUnitMsg(a.firstUnit(), swp08.ExtTallyDump(0, wire, 65535, []int{1, 2, 3}))
 	a.mu.Lock()
 	defer a.mu.Unlock()

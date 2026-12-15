@@ -101,9 +101,9 @@ test('rowActions: a Group of Protect entries offers Undo all of what it can, and
   S.myRights = { protect: true };
   routerData('').levels = [{ ui: 1 }];
   routerData('').dstBy = new Map([1, 2, 3].map((n) => [n, { n, num: n + 1, name: `MON ${n + 1}`, label: `MON ${n + 1}` }]));
-  S.protBy = new Map();
+  routerData('').protBy = new Map();
   // 1 and 2 still hold Sode's Protect; 3 was freed since.
-  S.prot = new Map([1, 2].map((d) => [d, new Map([[1, { dev: 126, kind: 1 }]])]));
+  routerData('').prot = new Map([1, 2].map((d) => [d, new Map([[1, { dev: 126, kind: 1 }]])]));
   const es = [1, 2, 3].map((d) => prot(10 - d, d, 0, { group: 'pA', groupN: 3 }));
   S.hist = [prot(20, 3, 5, { protect: 'clear' }), ...es];
   const a = rowActions({ f: { group: 'pA', n: 3, entries: es, shown: es } });

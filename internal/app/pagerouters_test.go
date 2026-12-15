@@ -78,7 +78,7 @@ func TestPageMessagesNameTheirRouter(t *testing.T) {
 	a.clients[c] = struct{}{}
 	a.mu.Unlock()
 
-	wire := a.r().levelsOf("").byUI[1].Wire
+	wire := a.r().levelsOf(a.r().cfg.Routers[0].UID).byUI[1].Wire
 	first.msg(swp08.ExtConnected(0, wire, 2, 4))
 	second.msg(swp08.ExtConnected(0, wire, 3, 5))
 	readUnitNames(a, u, []string{"B CAM 1"}, []string{"B MON 1"})
@@ -109,7 +109,8 @@ func mustJSON(t *testing.T, v any) []byte {
 	return b
 }
 
-// A take from the page names the router of each route; with no router it is the first router.
+// A take from the page names the router of each route. With two routers, a route with no router is refused: it is
+// never the default router's.
 func TestPageTakeNamesItsRouter(t *testing.T) {
 	a, first, second, u := twoRouterFiles(t)
 	var m inMsg
@@ -117,16 +118,12 @@ func TestPageTakeNamesItsRouter(t *testing.T) {
 	if err := json.Unmarshal([]byte(body), &m); err != nil {
 		t.Fatal(err)
 	}
-	a.takeAllowed(a.pageCaller(&client{ip: "10.0.0.1"}), m.Items)
-	wire := a.r().levelsOf("").byUI[1].Wire
-	first.mu.Lock()
-	onFirst := first.tally[[2]int{3, wire}]
-	_, wrong := first.tally[[2]int{2, wire}]
-	first.mu.Unlock()
+	a.takeResolved(&client{ip: "10.0.0.1"}, m.Items)
+	wire := a.r().levelsOf(a.r().cfg.Routers[0].UID).byUI[1].Wire
 	second.mu.Lock()
 	onSecond := second.tally[[2]int{2, wire}]
 	second.mu.Unlock()
-	if onFirst != 5 || onSecond != 4 || wrong {
-		t.Errorf("first router dst 3 = %d (dst 2 set: %v), second router dst 2 = %d", onFirst, wrong, onSecond)
+	if n := first.sends(); onSecond != 4 || n != 0 {
+		t.Errorf("first router got %d messages, second router dst 2 = %d", n, onSecond)
 	}
 }

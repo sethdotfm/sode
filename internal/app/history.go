@@ -137,6 +137,10 @@ type History struct {
 	offs []int64 // start of each entry's line, by index: id - base
 	size int64
 	mem  []Entry
+	// oldRouter gives the router of an entry with no router (an older release wrote it). It is routerUIDOf's answer for a
+	// blank UID: the one router, or blank with two or more routers, so the entry is on no router. The file keeps the
+	// blank.
+	oldRouter func() string
 	// base is the id of the first entry. Clear moves it past the last id, so an id from before the Clear never names
 	// a new entry. OpenHistory reads it from the first line; a restart with an empty file starts at 0 again.
 	base int
@@ -348,7 +352,7 @@ func (h *History) Page(before, n int) ([]Entry, error) {
 	}
 	out := []Entry{}
 	for id := before - 1; id >= h.base; id-- {
-		e, err := h.at(id - h.base)
+		e, err := h.read(id - h.base)
 		if err != nil { // one bad line must not hide all older entries
 			log.Printf("history: entry %d skipped: %v", id, err)
 			continue
@@ -359,6 +363,24 @@ func (h *History) Page(before, n int) ([]Entry, error) {
 		out = append(out, e)
 	}
 	return out, nil
+}
+
+func (h *History) setOldRouter(fn func() string) {
+	if h == nil {
+		return
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.oldRouter = fn
+}
+
+// read is at with the router of an older entry filled (oldRouter). Caller holds mu.
+func (h *History) read(i int) (Entry, error) {
+	e, err := h.at(i)
+	if e.Router == "" && h.oldRouter != nil {
+		e.Router = h.oldRouter()
+	}
+	return e, err
 }
 
 // i is the line index (index). Caller holds mu.

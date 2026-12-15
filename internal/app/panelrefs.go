@@ -12,10 +12,14 @@ import (
 type refNames struct {
 	cfg      config.Config
 	src, dst map[int]string
+	// blank is routerUIDOf's answer for a reference with no router: "" with two or more routers, and then the
+	// reference stays blank. checkPanel refuses such a request first (blankLayoutRouter).
+	blank string
 }
 
 func (a *App) refNames() refNames {
 	n := refNames{cfg: a.r().cfg}
+	n.blank, _ = routerUIDOf(n.cfg, "")
 	first := a.firstUnit()
 	a.mu.Lock()
 	n.src, n.dst = maps.Clone(first.router.srcNames), maps.Clone(first.router.dstNames)
@@ -65,7 +69,7 @@ func (n refNames) pages(pages []PanelPage, userID string) []PanelPage {
 		pages = []PanelPage{}
 	}
 	out := panelLayout{Pages: pages}.walkRefs(func(_ refSlot, kind string, r config.Ref) []config.Ref {
-		r = withRouter(r, n.cfg.DefaultRouter().UID)
+		r = withRouter(r, n.blank)
 		if name := strings.TrimSpace(sideNames(kind, n.src, n.dst)[r.N]); r.Router == n.cfg.DefaultRouter().UID && name != "" {
 			r.Name = name
 		}
@@ -76,8 +80,8 @@ func (n refNames) pages(pages []PanelPage, userID string) []PanelPage {
 			g.Cells[j] = maps.Clone(c)
 			// A cell's levels are levels of its router. A request can leave it out on a cell with no source or
 			// destination, which names the one router.
-			if r, _ := c["router"].(string); r == "" && c[panelLevelsKey] != nil {
-				g.Cells[j]["router"] = n.cfg.DefaultRouter().UID
+			if r, _ := c["router"].(string); r == "" && c[panelLevelsKey] != nil && n.blank != "" {
+				g.Cells[j]["router"] = n.blank
 			}
 			if c["kind"] != "preset" {
 				continue
@@ -92,20 +96,21 @@ func (n refNames) pages(pages []PanelPage, userID string) []PanelPage {
 	return out
 }
 
-// edge is a copy, since a stored panel can share its slices. A reference to another router stays.
+// edge is a copy, since a stored panel can share its slices. A reference to another router stays. live holds the names
+// of the first router, uid.
 func (n refNames) edge(e, old *GridEdge, live map[int]string) *GridEdge {
 	uid := n.cfg.DefaultRouter().UID
 	known := map[refKey]string{}
 	for _, edge := range []*GridEdge{old, e} {
 		edge.walkRefs("", func(_ refSlot, _ string, r config.Ref) []config.Ref {
 			if r.Name != "" {
-				known[keyOf(withRouter(r, uid))] = r.Name
+				known[keyOf(withRouter(r, n.blank))] = r.Name
 			}
 			return nil
 		}, false)
 	}
 	return e.walkRefs("", func(_ refSlot, _ string, r config.Ref) []config.Ref {
-		r = withRouter(r, uid)
+		r = withRouter(r, n.blank)
 		r.Shown = ""
 		if name := strings.TrimSpace(live[r.N]); r.Router == uid && name != "" {
 			r.Name = name

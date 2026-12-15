@@ -1,7 +1,6 @@
 package app
 
 import (
-	"cmp"
 	"fmt"
 	"net/http"
 	"slices"
@@ -56,7 +55,7 @@ func (h *History) Get(id int) (Entry, bool) {
 	if !ok {
 		return Entry{}, false
 	}
-	e, err := h.at(i)
+	e, err := h.read(i)
 	if err != nil {
 		return Entry{}, false
 	}
@@ -184,10 +183,15 @@ func planPreset(a *App, r *runtime, p config.Preset) (*takePlan, *apiProblem) {
 	a.mu.Lock()
 	_, tieName := a.tieLinesNow(r)
 	// A reference to a router that Sode does not have, or one the Broken check marked, is left out like a gone number.
+	// So is a blank router that routerUIDOf refuses (two or more routers).
 	has := func(f config.Ref, kind string) (end, bool) {
-		uid := cmp.Or(f.Router, r.cfg.DefaultRouter().UID)
+		uid, err := routerUIDOf(r.cfg, f.Router)
+		if err != nil {
+			return end{}, false
+		}
+		f.Router = uid
 		u, ok := a.unitOfRouter(r.cfg, uid)
-		if !ok || hasMissing(p.Broken, kind, f) || f.Router != "" && hasMissing(p.Broken, config.MissingRouter, config.Ref{Router: f.Router}) {
+		if !ok || hasMissing(p.Broken, kind, f) || hasMissing(p.Broken, config.MissingRouter, config.Ref{Router: uid}) {
 			return end{}, false
 		}
 		_, named := sideNames(kind, u.router.srcNames, u.router.dstNames)[f.N]

@@ -7,7 +7,8 @@ import { resolve, toGlobal } from './prefs.js';
 import { iconURL, setBrand } from './brandicon.js';
 import { brandCaution, pickerColors, CAUTION_NOTE } from './accent.js';
 import { parseFilter, compileFilter } from './filter.js';
-import { intProblem, positionTip } from './settingsrules.js';
+import { routerName } from './routerlinkrules.js';
+import { intProblem, positionTip, hiddenRouterChoice, hiddenProblem } from './settingsrules.js';
 
 const root = document.documentElement;
 export const form = $('settings-view');
@@ -57,7 +58,14 @@ $('cfg-brandcustom-wrap').append(icon('paintbrush', false));
 $('cfg-brandcustom').addEventListener('input', renderBrandPreview);
 $('brand-caution').append(icon('triangle-alert'), el('span', null, CAUTION_NOTE));
 
+function fillHiddenRouters() {
+  const { opts, hidden } = hiddenRouterChoice(S.cfg.hiddenDstsRouter || '', S.routers, routerName);
+  $('cfg-hidden-router').replaceChildren(...opts.map((o) => Object.assign(el('option', null, o.text), { value: o.value })));
+  $('cfg-hidden-router-wrap').hidden = hidden;
+}
+
 export function fillForm() {
+  fillHiddenRouters();
   for (const f of fields()) {
     const v = S.cfg[f.dataset.key];
     if (f.dataset.type === 'bool') f.checked = !!v;
@@ -107,8 +115,8 @@ export function readSettings() {
 export function formProblem(c) {
   const badColor = [...$('cfg-colors').querySelectorAll('input.pb-input')].find((f) => f.value.trim() && !HEX.test(f.value.trim()));
   if (badColor) return { text: `${badColor.getAttribute('aria-label')} must be hex, like #3a7bd5.`, node: badColor };
-  const hidden = parseFilter(c.hiddenDsts);
-  if (hidden.error) return { text: `Hidden destinations in History: ${hidden.error}.`, node: $('cfg-hidden') };
+  const hidden = hiddenProblem(c.hiddenDsts, c.hiddenDstsRouter, S.routers.length);
+  if (hidden) return { text: `Hidden destinations in History: ${hidden.text}`, node: $(hidden.router ? 'cfg-hidden-router' : 'cfg-hidden') };
   const bad = [...fields()].find((f) => intProblem([{ key: f.dataset.key, type: f.dataset.type, value: f.value }]));
   if (bad) return { text: `${labelText(form.querySelector(`label[for="${bad.id}"]`)) || 'A number field'} must be a whole number.`, node: bad };
   return null;
@@ -198,17 +206,22 @@ export function renderHiddenNote() {
   const f = $('cfg-hidden');
   const p = parseFilter(f.value);
   f.classList.toggle('pb-input--invalid', !!p.error);
+  const router = $('cfg-hidden-router').value;
+  const problem = hiddenProblem(f.value, router, S.routers.length);
   let text = '';
-  if (p.error) text = `${p.error}.`;
+  if (problem) text = problem.text;
   else if (p.rules.length) {
-    const fn = compileFilter(p.rules);
-    const n = routerData('').dsts.filter((d) => fn(d.n + routerData('').off, d.name)).length;
-    text = `${n} of ${routerData('').dsts.length} destinations`;
+    // The count is of one router's destinations: the router of the number terms, else the default router.
+    const r = routerData(router);
+    const fn = compileFilter(p.rules, { router, routers: S.routers.length });
+    const n = r.dsts.filter((d) => fn(d.n + r.off, d.name, r.uid)).length;
+    text = `${n} of ${r.dsts.length} destinations`;
   }
   $('cfg-hidden-note').textContent = text;
 }
 
 $('cfg-hidden').addEventListener('input', renderHiddenNote);
+$('cfg-hidden-router').addEventListener('change', renderHiddenNote);
 $('cfg-colors-reset').addEventListener('click', () => {
   for (const f of $('cfg-colors').querySelectorAll('input.pb-input')) {
     f.value = '';

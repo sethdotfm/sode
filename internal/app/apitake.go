@@ -158,18 +158,19 @@ func (e *apiEnd) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
-// routeUnits gives the router units of the two ends of a route. A bare end is the one router; with two or more
-// routers it is 400 router_needed. Ends on two routers give two units: the route needs tie lines (tieroutes.go).
+// routeUnits gives the router units of the two ends of a route, resolved by routerUIDOf. A bare end is the one
+// router; with two or more routers it is 400 router_needed. Ends on two routers give two units: the route needs tie lines (tieroutes.go).
 func (a *App) routeUnits(ro apiRouteIn) (src, dst *routerUnit, _ *apiProblem) {
 	var us [2]*routerUnit
+	cfg := a.r().cfg
 	for i, e := range []apiEnd{ro.Src, ro.Dst} {
-		switch {
-		case e.Router == "" && len(a.units()) > 1:
-			return nil, nil, problem(http.StatusBadRequest, "router_needed", `Sode has %d routers: give each end as {"router": uid, "n": number}, with a uid from GET %s/routers`, len(a.units()), apiBase)
-		case !a.knownRouter(e.Router):
+		uid, err := routerUIDOf(cfg, e.Router)
+		if errors.Is(err, errRouterNeeded) {
+			return nil, nil, problem(http.StatusBadRequest, "router_needed", `Sode has %d routers: give each end as {"router": uid, "n": number}, with a uid from GET %s/routers`, len(cfg.Routers), apiBase)
+		}
+		if us[i], _ = a.unitOfRouter(cfg, uid); err != nil || us[i] == nil {
 			return nil, nil, problem(http.StatusNotFound, "unknown_router", "no router with UID %q; GET %s/routers lists them", e.Router, apiBase)
 		}
-		us[i] = a.unitOrFirst(e.Router)
 	}
 	return us[0], us[1], nil
 }

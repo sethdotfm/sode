@@ -29,7 +29,7 @@ func takeReplies(t *testing.T, a *App, items []routeReq) []string {
 	a.mu.Lock()
 	a.clients[c] = struct{}{}
 	a.mu.Unlock()
-	a.takeAllowed(a.pageCaller(c), items)
+	a.takeResolved(c, items)
 	a.mu.Lock()
 	delete(a.clients, c)
 	a.mu.Unlock()
@@ -53,7 +53,7 @@ func TestOneLevelRouterTakesAnyTypedLevels(t *testing.T) {
 	if lv := a.r().levelsOf(u.uid()); len(lv.levels) != 1 || lv.levels[0].Wire != 5 || lv.levels[0].Label != "V" {
 		t.Fatalf("router B levels %+v", lv.levels)
 	}
-	if n := len(a.r().levelsOf("").levels); n != 17 {
+	if n := len(a.r().levelsOf(a.r().cfg.Routers[0].UID).levels); n != 17 {
 		t.Fatalf("first router has %d levels", n)
 	}
 	typed := make([]int, 17)
@@ -88,7 +88,7 @@ func TestOneLevelRouterTakesAnyTypedLevels(t *testing.T) {
 // A router with more than one level still refuses a level past its count, and sends nothing.
 func TestManyLevelRouterRefusesLevelPastCount(t *testing.T) {
 	a, first, second, _ := levelRouters(t)
-	errs := takeReplies(t, a, []routeReq{{ID: 1, Src: 4, Dst: 2, Levels: []int{1, 18}}})
+	errs := takeReplies(t, a, []routeReq{{ID: 1, Src: 4, Dst: 2, Levels: []int{1, 18}, Router: a.r().cfg.Routers[0].UID}})
 	if len(errs) != 1 || !strings.Contains(errs[0], "unknown level 18") {
 		t.Fatalf("take results %q", errs)
 	}

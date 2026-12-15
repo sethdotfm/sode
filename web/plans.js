@@ -13,6 +13,7 @@ import {
   labelNode,
   tallyText,
   routerData,
+  isDefaultRouter,
   routerOfItem,
   routerKnown,
   itemsKnown,
@@ -145,7 +146,7 @@ export function presetPlan(preset, defaults) {
       level: (u, router) => !routerGone(router) && routerData(router).levelBy.has(u),
       tie: (id) => tieIds.has(id) && !marked('tie', id),
     },
-    (router) => (routerData(router).first ? defaults : parseLevels('', false, router) || []),
+    (router) => (isDefaultRouter(routerData(router)) ? defaults : parseLevels('', false, router) || []),
   );
   // The Broken banner (brokenbanner.js) names a marked part.
   const what = (m) => {
@@ -328,7 +329,7 @@ export function planBlocked(plan) {
   const down = notLinked(plan);
   if (down != null) {
     // With two or more routers the text names the router, the first one too.
-    const named = down || (S.routers.length > 1 && S.ws && S.wsState === 'up');
+    const named = S.routers.length > 1 && S.ws && S.wsState === 'up';
     const text = named ? `Sode is not connected to Router ${routerData(down).prefix}.` : 'Sode is not connected to the router.';
     return { block: { kind: 'error', title: 'Not connected', text }, prot };
   }
@@ -375,7 +376,7 @@ export function planBlocked(plan) {
   };
 }
 
-// notLinked gives the router of the plan that has no link ('' for the first router), or null when every one has.
+// notLinked gives the router of the plan that has no link ('' when the page has no socket), or null when every one has.
 function notLinked(plan) {
   if (!S.ws || S.wsState !== 'up') return '';
   const uids = plan.items.length ? new Set(plan.items.map((i) => routerOfItem(i.dst))) : new Set(['']);
@@ -580,8 +581,8 @@ export function lastFromPlan(p) {
   const last = { src: [src.n, src.name], dsts: gs.map(({ dst }) => [dst.n, dst.name]), levels: lv };
   // Last names its router, the first router too, so a reorder of the routers cannot move it. A route across routers
   // (Tie line picker) also names the router of its destinations; Last keeps the typed ends, not the hops.
-  const uid = routerOfItem(src) || routerData('').uid;
-  const dstUid = routerOfItem(gs[0].dst) || routerData('').uid;
+  const uid = routerOfItem(src);
+  const dstUid = routerOfItem(gs[0].dst);
   return { ...last, ...(uid ? { router: uid } : {}), ...(dstUid !== uid ? { dstRouter: dstUid } : {}) };
 }
 
@@ -705,7 +706,9 @@ export function sendTakes(p) {
     for (const g of it.groups) {
       const id = ++takeSeq;
       const msg = { id, src: g.src.n, dst: it.dst.n, levels: g.levels };
-      if (routerOfItem(it.dst)) msg.router = routerOfItem(it.dst);
+      // The default router's UID too, so a reorder of the routers cannot move the route (blank only before a hello).
+      const uid = routerOfItem(it.dst);
+      if (uid) msg.router = uid;
       if (it.undo) msg.undo = it.undo.id;
       if (it.putBack) msg.putBack = true;
       if (it.retry) msg.retry = it.retry.id;
@@ -741,7 +744,7 @@ export const applyMyRights = (r) => {
   emit('myRights');
 };
 // rightsRouter: the UID that a Rights check compares for a route end; Rights store the first router's UID too.
-export const rightsRouter = (end) => routerOfItem(end) || routerData('').uid;
+export const rightsRouter = routerOfItem;
 export const rightsOff = (kind, end) => !allowed(S.myRights, kind, end.n, rightsRouter(end));
 // editorrights.js owns the message on every page, so the Palette reads the same Rights.
 onMyRights(applyMyRights);

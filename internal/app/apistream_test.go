@@ -294,3 +294,11 @@ func TestStreamConnectAndDisconnectAreLogged(t *testing.T) {
 		t.Fatalf("disconnect row %+v", e)
 	}
 }
+
+// A stream about every router whose router parameter names no router (a removal after the route checked it) has no
+// unit. Its hello must not read one.
+func TestStreamWithNoUnitSendsHello(t *testing.T) {
+	a := newTestApp(t)
+	r := httptest.NewRequest("GET", apiBase+"/stream?topics=status&router=gone", nil)
+	a.apiStreamServe(httptest.NewRecorder(), r, &apiCtx{Scopes: []string{config.ScopeStatus}})
+}

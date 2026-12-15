@@ -19,6 +19,7 @@ import {
   srcItem,
   labelNode,
   routerOfItem,
+  routerData,
   linkList,
 } from './core.js';
 import { defaultLevelsWord, allLevels, levelText, levelSource, oneLevel } from './levelview.js';
@@ -78,7 +79,7 @@ const feedList = (src) => {
     ...fedThroughTies(src).map((f) => ({ ...dstItem(f.dst, '', f.router), via: f.row })),
   ];
 };
-const lvlRouter = () => levelRouterOf({ dsts: M.dsts, src: M.sel.src }, routerOfItem);
+const lvlRouter = () => levelRouterOf({ dsts: M.dsts, src: M.sel.src }, routerOfItem) || routerData('').uid;
 let lvlAt = '';
 const lvl = levelBox(inputs.lvl, $('m-picks'), $('m-all'), () => levelSource(lvlRouter()), {
   hold: 'pointerdown',

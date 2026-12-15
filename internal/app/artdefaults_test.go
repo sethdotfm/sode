@@ -292,3 +292,22 @@ func TestArtDefaultKeyNamesTheRouter(t *testing.T) {
 		t.Error("an export pick by the old key takes only the first router's default")
 	}
 }
+
+// With two routers, a Source default with no router is 400 router_needed: it is never the default router's. With one
+// router it is that router's.
+func TestArtDefaultWithNoRouter(t *testing.T) {
+	a := panelsApp(t)
+	cy := userKey(t, a, "Cy")
+	if rec := apiSend(a, "PUT", "/api/v1/default-artwork", cy, `{"kind":"source","n":1,"art":"icon:camera"}`); rec.Code != 200 {
+		t.Fatalf("one router: %d %s", rec.Code, rec.Body)
+	}
+	if got := a.artDefaults.list(); len(got) != 1 || got[0].Router != a.r().cfg.Routers[0].UID {
+		t.Fatalf("one router: defaults %+v", got)
+	}
+	cfg := a.r().cfg.Clone()
+	cfg.Routers = append(cfg.Routers, moreRouter("B", "Second", "10.0.0.8:8910", 3))
+	if err := a.ApplyConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
+	wantErr(t, apiSend(a, "PUT", "/api/v1/default-artwork", cy, `{"kind":"source","n":2,"art":"icon:camera"}`), 400, "router_needed")
+}

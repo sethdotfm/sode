@@ -153,7 +153,7 @@ func TestPageNameLiveDuringPlainTake(t *testing.T) {
 	// Destinations 11 and up: the tie line of the app has dst 10, whose route would end at once and free its slot.
 	for i := 1; i <= routeLimit+1; i++ {
 		fa.seed(10+i, 1, 0)
-		items = append(items, routeReq{ID: i, Src: 4, Dst: 10 + i, Levels: []int{1}})
+		items = append(items, routeReq{ID: i, Src: 4, Dst: 10 + i, Levels: []int{1}, Router: fa.u.uid()})
 	}
 	// Hold every connect and signal when routeLimit of them wait: all those routes have their entries by then.
 	gate, full := make(chan struct{}), make(chan struct{})

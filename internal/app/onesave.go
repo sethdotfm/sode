@@ -124,7 +124,10 @@ func setField(cfg *config.Config, key string, v json.RawMessage, x *saveCtx) err
 	if !ok {
 		return fmt.Errorf("%s is not saved here", key)
 	}
-	return f.set(cfg, v, x)
+	if err := f.set(cfg, v, x); err != nil {
+		return err
+	}
+	return requestRouters(cfg)
 }
 
 // fieldRefusal: the reason role cannot save a field of section sec; "" when it can.
@@ -196,7 +199,7 @@ func (p *savePlan) screen(key, role string, ap *config.User) bool {
 		return false
 	}
 	one := live.Clone()
-	if err := f.set(&one, e.Value, p.x); err != nil {
+	if err := setField(&one, key, e.Value, p.x); err != nil {
 		// Another field of this save can make it fit, for example a higher Longest PIN.
 		one = live.Clone()
 		for _, k := range slices.Sorted(maps.Keys(p.edits)) {
@@ -204,7 +207,7 @@ func (p *savePlan) screen(key, role string, ap *config.User) bool {
 				_ = setField(&one, k, p.edits[k].Value, p.x)
 			}
 		}
-		if f.set(&one, e.Value, p.x) != nil {
+		if setField(&one, key, e.Value, p.x) != nil {
 			reason := reasonInvalid
 			if errors.Is(err, errOwnPinHere) {
 				reason = reasonOwnPin

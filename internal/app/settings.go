@@ -33,6 +33,9 @@ func (a *App) nextRuntime(mutate func(*config.Config) error, write bool) (old, n
 	if err := mutate(&cfg); err != nil {
 		return nil, nil, err
 	}
+	if err := requestRouters(&cfg); err != nil {
+		return nil, nil, err
+	}
 	dropOwnerless(&cfg)
 	a.nameRights(&cfg, old.cfg)
 	cfg.Normalize()

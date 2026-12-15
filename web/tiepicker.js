@@ -332,7 +332,7 @@ function replan() {
   }, REPLAN_MS);
 }
 
-for (const ev of ['tally', 'protectedRows', 'protectedOther', 'conn', 'tieLines']) on(ev, replan);
+for (const ev of ['tally', 'protectedRows', 'conn', 'tieLines']) on(ev, replan);
 
 // startLock starts the lockout of the open picker again: its button waits until it ends.
 function startLock() {

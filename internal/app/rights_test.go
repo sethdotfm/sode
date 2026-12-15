@@ -215,10 +215,12 @@ func TestRightsAPICaller(t *testing.T) {
 	f.seed(5, 1, 0)
 	act := Actor{Kind: actorClient, Name: "PanelsBot", Key: "Panel 43"}
 	cl := &apiCtx{Actor: act, Rights: config.Rights{Dsts: nums(5)}, IP: "10.0.0.3"}
-	// As the API path runs a take: the rights check, then the take. Each result goes to a store by ID.
+	// As the API path runs a take: the routers resolved (routeUnits), the rights check, then the take. Each result
+	// goes to a store by ID.
 	take := func(items []routeReq) []routeResult {
 		store := &resultStore{by: map[int]routeResult{}}
 		k := apiTakeCaller(cl, store.add)
+		items = a.routersOfTake(k, items)
 		if a.rightsPass(a.r(), k, items) == "" {
 			a.takeAllowed(k, items)
 		}
@@ -281,11 +283,12 @@ func TestRightsBrowserBatchParity(t *testing.T) {
 func TestRightsRefusalHidesNumbersFromHiddenCaller(t *testing.T) {
 	a, _, _ := rightsApp(t, config.Rights{})
 	rt := a.r()
+	uid := rt.cfg.Routers[0].UID
 	hidden := config.Rights{Sources: nums(1), Dsts: nums(5), Presets: &[]string{"id-Show"}, Visibility: config.VisHidden}
 	for name, it := range map[string]routeReq{
-		"source":      {Src: 42, Dst: 5, Levels: []int{1}},
-		"destination": {Src: 1, Dst: 41, Levels: []int{1}},
-		"preset":      {Src: 1, Dst: 5, Levels: []int{1}, Preset: "Secret mix"},
+		"source":      {Src: 42, Dst: 5, Levels: []int{1}, Router: uid},
+		"destination": {Src: 1, Dst: 41, Levels: []int{1}, Router: uid},
+		"preset":      {Src: 1, Dst: 5, Levels: []int{1}, Preset: "Secret mix", Router: uid},
 	} {
 		msg := a.outsideRights(rt, hidden, []routeReq{it})
 		if msg == "" || strings.ContainsAny(msg, "0123456789") || strings.Contains(msg, "Secret") {
@@ -294,7 +297,7 @@ func TestRightsRefusalHidesNumbersFromHiddenCaller(t *testing.T) {
 	}
 	readOnly := hidden
 	readOnly.Visibility = ""
-	if msg := a.outsideRights(rt, readOnly, []routeReq{{Src: 42, Dst: 5, Levels: []int{1}}}); !strings.Contains(msg, "source 43") {
+	if msg := a.outsideRights(rt, readOnly, []routeReq{{Src: 42, Dst: 5, Levels: []int{1}, Router: uid}}); !strings.Contains(msg, "source 43") {
 		t.Errorf("read-only caller: %q", msg)
 	}
 }
@@ -303,7 +306,7 @@ func TestRightsRefusalHidesNumbersFromHiddenCaller(t *testing.T) {
 // entry stays not undone.
 func TestUndoTagRecordedOnlyWhenItRestores(t *testing.T) {
 	a, f, c := rightsApp(t, config.Rights{})
-	f.seed(5, 3, a.r().levelsOf("").byUI[1].Wire)
+	f.seed(5, 3, a.r().levelsOf(a.r().cfg.Routers[0].UID).byUI[1].Wire)
 	rs := takeResults(t, a, c, []routeReq{{ID: 1, Src: 1, Dst: 5, Levels: []int{1}}})
 	if len(rs) != 1 || rs[0].Entry == nil {
 		t.Fatalf("take %+v", rs)
