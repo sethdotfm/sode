@@ -1,4 +1,4 @@
-package app
+package logstore
 
 import (
 	"encoding/json"
@@ -23,7 +23,7 @@ func readFile(t *testing.T, path string) string {
 func fullEntry() Entry {
 	n := func(i int) *int { return &i }
 	return Entry{Time: time.Date(2026, 3, 4, 5, 6, 7, 8000000, time.UTC), Client: "Ana (Panel 21)",
-		Actor:     &Actor{Kind: "user", Name: "Ana", User: "u1", Key: "Panel 21", Owner: "Bo", Via: "desk"},
+		Actor:     &Actor{Kind: "user", Name: "Ana", Key: "Panel 21", Owner: "Bo", Via: "desk"},
 		BrowserOf: "10.0.0.9", Src: 3, SrcName: "CAM 4", Dst: 7, DstName: "MON 8", Levels: []int{1, 2},
 		Prev: [][2]int{{1, -1}, {2, 5}}, OK: false, Err: "nak", Undo: n(4), Retry: n(5), Failed: []int{2},
 		Now: [][2]int{{2, -1}}, Already: []int{1}, Group: "g1", GroupN: 2, Preset: "Show", PresetID: "p1", Ext: true,
@@ -35,7 +35,7 @@ func fullEntry() Entry {
 			Result: "connected", Prev: [][2]int{{1, 4}}, Late: true,
 			OneOff: &TieOneOff{From: TieEnd{Router: "r0", N: 10}, To: TieEnd{Router: "r1", N: 3, Name: "IN 4"}, By: "Ana"}}},
 		ViaPrev:    []ViaLevel{{Level: 1}},
-		Also:       []TieAlso{{Router: "r2", N: 1, Name: "OUT 2", Via: []apiTieRef{{ID: "t1", Name: "TIE 3", OneOff: true}}}},
+		Also:       []TieAlso{{Router: "r2", N: 1, Name: "OUT 2", Via: []TieRef{{ID: "t1", Name: "TIE 3", OneOff: true}}}},
 		AlsoOthers: 2}
 }
 
@@ -85,7 +85,7 @@ func TestSaveLogFileBytes(t *testing.T) {
 		Save: &SettingsSave{Fields: []SavedField{{Topic: "t", Section: "s", SectionID: "si", Key: "k", Label: "l",
 			Old: []byte(`"a"`), New: []byte(`"b"`), Added: []json.RawMessage{json.RawMessage(`1`)}, Removed: []json.RawMessage{json.RawMessage(`2`)}, Changed: true, Note: "n"}},
 			Approver: "Bo", Preset: "Ops", Critical: true, Interruptions: []string{"i"}, HiddenInterruptions: 1,
-			Import: &ImportSave{Mode: "add", Categories: []importCount{{Category: "presets", Added: 1, Updated: 2, Kept: 3,
+			Import: &ImportSave{Mode: "add", Categories: []ImportCount{{Category: "presets", Added: 1, Updated: 2, Kept: 3,
 				Removed: 4, Broken: 5, Refused: true}}}}}
 	if err := l.Append(&e); err != nil {
 		t.Fatal(err)

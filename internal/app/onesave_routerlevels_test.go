@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // routerLevelsApp is userApp with a second router, B, that has 17 levels.
@@ -15,8 +16,8 @@ func routerLevelsApp(t *testing.T) (*App, string) {
 	cfg.Normalize()
 	cfg.Users = []config.User{mkUser(t, "Ana", "1234")}
 	withAdministrator(&cfg)
-	hist, _ := OpenHistory("")
-	sl, err := OpenSentLog(filepath.Join(t.TempDir(), "sent.jsonl"), 200_000)
+	hist, _ := logstore.OpenHistory("")
+	sl, err := logstore.OpenSentLog(filepath.Join(t.TempDir(), "sent.jsonl"), 200_000)
 	if err != nil {
 		t.Fatal(err)
 	}

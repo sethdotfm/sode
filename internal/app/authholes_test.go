@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 func pinHashesIn(t *testing.T, zipBody []byte) int {
@@ -76,7 +77,7 @@ func v1upgradedApp(t *testing.T, code string) *App {
 	if err != nil || exists {
 		t.Fatalf("load after the move: exists %v, %v", exists, err)
 	}
-	hist, _ := OpenHistory("")
+	hist, _ := logstore.OpenHistory("")
 	a, err := New(cfg, path, hist, nil, false)
 	if err != nil {
 		t.Fatal(err)

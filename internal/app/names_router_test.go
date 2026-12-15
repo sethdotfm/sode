@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
@@ -24,7 +25,7 @@ func twoRouterFiles(t *testing.T) (a *App, first, second *fakeRouter, u *routerU
 	cfg.Routers = append(cfg.Routers[:1:1], []config.Router{b}...)
 	withAdministrator(&cfg)
 	cfg.Normalize()
-	h, _ := OpenHistory("")
+	h, _ := logstore.OpenHistory("")
 	a, err := New(cfg, filepath.Join(settledTempDir(t), "config.yaml"), h, nil, false)
 	if err != nil {
 		t.Fatal(err)
@@ -140,7 +141,7 @@ func TestLinkUsesItsRouter(t *testing.T) {
 	if bState != string(swp08.StateDown) || aState == string(swp08.StateDown) || bAddr != "10.0.0.9:8910" {
 		t.Fatalf("status: second %q at %q, first %q", bState, bAddr, aState)
 	}
-	var row *Sent
+	var row *logstore.Sent
 	for _, e := range events(a) {
 		if e.Kind == kindLink {
 			row = &e

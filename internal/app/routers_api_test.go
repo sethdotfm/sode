@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
@@ -82,7 +83,7 @@ func TestAPITakeOnEachRouter(t *testing.T) {
 
 	// Undo of the take on B goes to B, though the request names no router.
 	es, _ := a.hist.Page(-1, 2)
-	var onB Entry
+	var onB logstore.Entry
 	for _, e := range es {
 		if e.Router == b.uid() {
 			onB = e

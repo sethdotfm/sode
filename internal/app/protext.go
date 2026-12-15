@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
@@ -76,7 +77,7 @@ func (a *App) sodesProtChange(r *runtime, u *routerUnit, dst int, h protHold, se
 
 // flushProtExt writes the burst of each router when it is quiet for extQuiet or has gone on for extMax.
 func (a *App) flushProtExt() {
-	var es []*Entry
+	var es []*logstore.Entry
 	a.mu.Lock()
 	now := time.Now()
 	for _, u := range a.units() {
@@ -89,14 +90,14 @@ func (a *App) flushProtExt() {
 }
 
 // The entries name router u. Caller holds mu.
-func protExtEntriesMu(u *routerUnit, now time.Time) []*Entry {
+func protExtEntriesMu(u *routerUnit, now time.Time) []*logstore.Entry {
 	rs := u.router
 	if len(rs.protExt) == 0 || (now.Sub(rs.protAt[1]) < extQuiet && now.Sub(rs.protAt[0]) < extMax) {
 		return nil
 	}
-	var es []*Entry
+	var es []*logstore.Entry
 	for k, b := range rs.protExt {
-		e := &Entry{Src: -1, Dst: k.dst, DstName: rs.dstNames[k.dst], Prev: [][2]int{}, OK: true, Ext: true, Found: k.found,
+		e := &logstore.Entry{Src: -1, Dst: k.dst, DstName: rs.dstNames[k.dst], Prev: [][2]int{}, OK: true, Ext: true, Found: k.found,
 			Protect: "clear", HoldKind: holdKindWord(k.kind), Device: k.dev, Time: b.first, Router: u.uid()}
 		if k.set {
 			e.Protect = "set"
@@ -128,7 +129,7 @@ func protExtEntriesMu(u *routerUnit, now time.Time) []*Entry {
 	})
 	// One Group for each kind, direction and found in the burst, so each Group has one chip, as ext routes have
 	// (ext_burst.go). The "p" keeps them apart from those.
-	groups := map[[3]string][]*Entry{}
+	groups := map[[3]string][]*logstore.Entry{}
 	for _, e := range es {
 		k := [3]string{e.HoldKind, e.Protect, strconv.FormatBool(e.Found)}
 		groups[k] = append(groups[k], e)

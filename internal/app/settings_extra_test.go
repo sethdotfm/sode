@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // futureApp starts from a file a newer release wrote, with keys this release does not know.
@@ -29,7 +30,7 @@ func futureApp(t *testing.T, yamlText string) *App {
 	if err := config.Save(cfgPath, cfg); err != nil {
 		t.Fatal(err)
 	}
-	hist, _ := OpenHistory("")
+	hist, _ := logstore.OpenHistory("")
 	a, err := New(cfg, cfgPath, hist, nil, false)
 	if err != nil {
 		t.Fatal(err)

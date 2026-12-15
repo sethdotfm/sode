@@ -1,4 +1,4 @@
-package app
+package logstore
 
 import (
 	"bufio"
@@ -18,7 +18,7 @@ import (
 type Sent struct {
 	Seq     int64     `json:"seq"`
 	Time    time.Time `json:"time"`
-	Kind    string    `json:"kind"` // swp08.Request kinds, plus keepalive and the event kinds (kindBrowser…)
+	Kind    string    `json:"kind"` // swp08.Request kinds, plus keepalive and the event kinds (internal/app, kindBrowser…)
 	Cmd     int       `json:"cmd"`
 	Level   int       `json:"level"` // UI level; 0 = none or not one of ours
 	Wire    int       `json:"wire"`  // level on the wire; -1 = none
@@ -29,7 +29,7 @@ type Sent struct {
 	By      string    `json:"by,omitempty"`  // the browser's address, for take traffic
 	Why     string    `json:"why,omitempty"` // take, check, confirm, resync, names, keepalive; for events, what happened
 	Tries   int       `json:"tries"`
-	Result  string    `json:"result"` // ack, nak, noack, write, dropped, unsent; for events, see event()
+	Result  string    `json:"result"` // ack, nak, noack, write, dropped, unsent; for events, see internal/app event()
 	Err     string    `json:"err,omitempty"`
 	Hex     string    `json:"hex"`
 	Note    string    `json:"note,omitempty"`  // events: the detail (a count, an address)
@@ -40,20 +40,6 @@ type Sent struct {
 	// Settings saves rows only (savelog.go).
 	ID   int64         `json:"id,omitempty"`
 	Save *SettingsSave `json:"save,omitempty"`
-}
-
-// Event kinds: link events share the log (seqs, paging, live view). Cmd, Wire, Dst and Src
-// are -1 and hex is empty.
-const (
-	kindBrowser = "browser" // a browser's WebSocket connected or dropped
-	kindCommand = "command" // something a browser asked for that acts
-	kindLink    = "link"    // the router link came up, went down or was changed
-	kindServer  = "server"  // Sode started or stopped
-	// kindAPI is declared in apiaudit.go.
-)
-
-func event(kind, why, by, result string) Sent {
-	return Sent{Kind: kind, Why: why, By: by, Result: result, Cmd: -1, Wire: -1, Dst: -1, Src: -1}
 }
 
 // sentMem: entries kept in memory when there is no file.
@@ -70,7 +56,8 @@ type segment struct {
 func (s *segment) end() int64 { return s.first + int64(len(s.offs)) }
 
 // SentLog: JSONL in path and path.1, together under a size cap; when path passes half the
-// cap it replaces .1. With no path, the newest sentMem entries live in memory.
+// cap it replaces .1. With no path, the newest sentMem entries live in memory. mu guards all of it. Append writes the
+// file under mu, so never call it with App.mu held.
 type SentLog struct {
 	mu       sync.Mutex
 	path     string

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
@@ -25,7 +26,7 @@ type routerUnit struct {
 
 	sw      *swp08.Client
 	sendMsg func([]byte, swp08.Why) error // sw.Send; tests answer as the router would
-	up      *Uptime
+	up      *logstore.Uptime
 
 	router   *routerState // replaced as a whole on a router change (a commit with reconnect)
 	ext      *extTracker
@@ -60,7 +61,7 @@ type routerUnit struct {
 
 // The uptime is in memory until SetUptime gives the file.
 func newRouterUnit(r config.Router) *routerUnit {
-	up, _ := openUptime("", time.Now)
+	up, _ := logstore.OpenUptime("")
 	u := &routerUnit{
 		up:           up,
 		router:       newRouterState(),
@@ -298,8 +299,8 @@ func (a *App) renameFirstMu(old map[string]*routerUnit, uid string) map[string]*
 	first.id.Store(&uid)
 	m[uid] = first
 	// The uptime file goes on with the router that it was about.
-	if first.up != nil && first.up.path != "" {
-		writeUptimeRouter(first.up.path, uid)
+	if first.up != nil {
+		first.up.SetRouter(uid)
 	}
 	a.routers.Store(&m)
 	return m

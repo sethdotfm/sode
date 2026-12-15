@@ -11,6 +11,8 @@ import (
 	"testing"
 	"testing/fstest"
 	"time"
+
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 func logDownload(t *testing.T, a *App, tok string, req any) *httptest.ResponseRecorder {
@@ -27,8 +29,8 @@ func logDownload(t *testing.T, a *App, tok string, req any) *httptest.ResponseRe
 
 // logReply: the parts of a download reply.
 type logReply struct {
-	Log           []Sent        `json:"log"`
-	UptimeStates  []UptimeTrans `json:"uptimeStates"`
+	Log           []logstore.Sent        `json:"log"`
+	UptimeStates  []logstore.UptimeTrans `json:"uptimeStates"`
 	UptimeMinutes []struct {
 		M    int64 `json:"m"`
 		Bad  int64 `json:"bad"`
@@ -49,7 +51,7 @@ func readReply(t *testing.T, rec *httptest.ResponseRecorder) logReply {
 }
 
 // downloadRow: the command row the download queued (no log writer runs in these tests).
-func downloadRow(t *testing.T, a *App) Sent {
+func downloadRow(t *testing.T, a *App) logstore.Sent {
 	t.Helper()
 	select {
 	case e := <-a.evq:
@@ -60,7 +62,7 @@ func downloadRow(t *testing.T, a *App) Sent {
 	case <-time.After(2 * time.Second):
 		t.Fatal("no download row")
 	}
-	return Sent{}
+	return logstore.Sent{}
 }
 
 // tokenFor signs name in on a connection and gives it a session token, as exportSession does.
@@ -85,14 +87,14 @@ func tokenFor(t *testing.T, a *App, name, pin string) string {
 func TestLogDownloadFullHasBothFilesAndUptime(t *testing.T) {
 	a := newTestApp(t)
 	dir := t.TempDir()
-	sl, err := OpenSentLog(filepath.Join(dir, "sent.jsonl"), 4000)
+	sl, err := logstore.OpenSentLog(filepath.Join(dir, "sent.jsonl"), 4000)
 	if err != nil {
 		t.Fatal(err)
 	}
 	a.sent = sl
 	base := time.Date(2026, 11, 19, 10, 0, 0, 0, time.UTC)
 	for i := range 15 {
-		e := Sent{Time: base.Add(time.Duration(i) * time.Second), Kind: "connect", Cmd: 2, Level: 1, Wire: 0, Dst: 3, Src: 4,
+		e := logstore.Sent{Time: base.Add(time.Duration(i) * time.Second), Kind: "connect", Cmd: 2, Level: 1, Wire: 0, Dst: 3, Src: 4,
 			SrcName: "CAM 5", DstName: "MON 4", Tries: 1, Result: "ack", Hex: "02 00", AckMs: 1.5}
 		if err := a.sent.Append(&e); err != nil {
 			t.Fatal(err)
@@ -101,15 +103,15 @@ func TestLogDownloadFullHasBothFilesAndUptime(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, "sent.1.jsonl")); err != nil {
 		t.Fatalf("the log did not rotate: %v", err)
 	}
-	if err := a.saves.Append(&Sent{Seq: 5, Time: base.Add(4500 * time.Millisecond), Kind: kindSettings, Why: "save", By: "Ada",
-		Result: "ok", Cmd: -1, Wire: -1, Dst: -1, Src: -1, Save: &SettingsSave{Fields: []SavedField{
+	if err := a.saves.Append(&logstore.Sent{Seq: 5, Time: base.Add(4500 * time.Millisecond), Kind: logstore.KindSettings, Why: "save", By: "Ada",
+		Result: "ok", Cmd: -1, Wire: -1, Dst: -1, Src: -1, Save: &logstore.SettingsSave{Fields: []logstore.SavedField{
 			{Topic: "Look and feel", Section: "Branding", SectionID: "branding", Key: "brandText", Label: "Logo text and page title", Old: json.RawMessage(`""`), New: json.RawMessage(`"Studio B"`)},
 		}}}); err != nil {
 		t.Fatal(err)
 	}
 	a.firstUnit().up.State(true)
 	a.firstUnit().up.State(false)
-	a.firstUnit().up.Note(Sent{Result: "nak", Tries: 3})
+	a.firstUnit().up.Note(logstore.Sent{Result: "nak", Tries: 3})
 
 	got := readReply(t, logDownload(t, a, "", logDownloadReq{Parts: []string{partLog, partUptimeStates, partUptimeMinutes}, For: "full"}))
 	if n, want := len(got.Log), int(a.sent.Total())+1; n != want {

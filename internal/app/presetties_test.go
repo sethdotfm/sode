@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // presetTieApp: tieApp with Everyone's preset Show. It sends A.4 to B.2 through TIE 3 (t1) and A.4 to A.1.
@@ -66,7 +67,7 @@ func TestAPIPresetTieConfirm(t *testing.T) {
 		t.Fatalf("answer %s", rec.Body)
 	}
 	es, _ := a.hist.Page(-1, 5)
-	if len(es) != 3 || slices.ContainsFunc(es, func(e Entry) bool { return e.Preset != "Show" }) {
+	if len(es) != 3 || slices.ContainsFunc(es, func(e logstore.Entry) bool { return e.Preset != "Show" }) {
 		t.Fatalf("entries %+v", es)
 	}
 }

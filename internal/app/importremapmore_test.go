@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // The check answers each filter set on a file router and the file's names, and the apply uses the page's text.
@@ -84,7 +85,7 @@ func TestImportOfflineUsesSavedNamesAndRechecks(t *testing.T) {
 	file := exported(t, a, tok, exportReq{Categories: []string{catPresets}})
 	lifeCommit(t, a, func(cfg *config.Config) { cfg.Presets = nil })
 
-	hist, _ := OpenHistory("")
+	hist, _ := logstore.OpenHistory("")
 	b, err := New(a.r().cfg, a.cfgPath, hist, nil, false)
 	if err != nil {
 		t.Fatal(err)

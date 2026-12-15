@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 func setupApp(t *testing.T, edit ...func(*config.Config)) *App {
@@ -20,7 +21,7 @@ func setupApp(t *testing.T, edit ...func(*config.Config)) *App {
 		fn(&cfg)
 	}
 	cfg.Normalize()
-	hist, _ := OpenHistory("")
+	hist, _ := logstore.OpenHistory("")
 	a, err := New(cfg, filepath.Join(settledTempDir(t), "config.yaml"), hist, nil, false)
 	if err != nil {
 		t.Fatal(err)
@@ -170,7 +171,7 @@ func TestSetupWizardFinishRecordsOneSavesRow(t *testing.T) {
 	if len(rows) != 1 || rows[0].Why != "setup" || rows[0].By != "Ada" {
 		t.Fatalf("saves rows: %+v", rows)
 	}
-	by := map[string]SavedField{}
+	by := map[string]logstore.SavedField{}
 	for _, f := range rows[0].Save.Fields {
 		if f.Old != nil || f.Removed != nil {
 			t.Errorf("%s has an old value: %s", f.Key, f.Old)

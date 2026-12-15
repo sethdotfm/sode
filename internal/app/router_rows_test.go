@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
@@ -77,7 +78,7 @@ func TestHistoryLineWithoutRouterLoads(t *testing.T) {
 	if err := os.WriteFile(path, []byte(line), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	h, err := OpenHistory(path)
+	h, err := logstore.OpenHistory(path)
 	if err != nil {
 		t.Fatal(err)
 	}

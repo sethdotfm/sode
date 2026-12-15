@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 var (
@@ -131,9 +132,9 @@ func TestRenameUpdatesStoredNameAndLogs(t *testing.T) {
 	if p.Items[0].Src.Name != "CAM C" || len(p.Broken) != 0 || len(p.Moved) != 0 {
 		t.Fatalf("after two polls: %+v", p)
 	}
-	var row Sent
+	var row logstore.Sent
 	for _, e := range events(a) {
-		if e.Kind == kindSettings {
+		if e.Kind == logstore.KindSettings {
 			t.Errorf("a rename wrote a Settings saves row: %+v", e)
 		}
 		if e.Why == "routerNames" {
@@ -197,8 +198,8 @@ func drainEvents(a *App) {
 	}
 }
 
-func events(a *App) []Sent {
-	var out []Sent
+func events(a *App) []logstore.Sent {
+	var out []logstore.Sent
 	for {
 		select {
 		case e := <-a.evq:
@@ -359,7 +360,7 @@ func TestRenameKeepsListUnderByteCap(t *testing.T) {
 
 func TestBootComparesSavedNamesTable(t *testing.T) {
 	a := brokenApp(t)
-	hist, _ := OpenHistory("")
+	hist, _ := logstore.OpenHistory("")
 	// The router renamed source 2 while Sode was off. The saved names table counts as the poll before the first read.
 	b, err := New(a.r().cfg, a.cfgPath, hist, nil, false)
 	if err != nil {

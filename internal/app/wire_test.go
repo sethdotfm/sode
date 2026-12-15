@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // asMap decodes JSON to a generic map, so shapes compare regardless of
@@ -53,7 +54,7 @@ func firstHelloRouter(t *testing.T, h map[string]any) map[string]any {
 func TestHelloMatchesLegacy(t *testing.T) {
 	a := newTestApp(t)
 	fillRouterDerived(a)
-	for _, p := range []helloPage{{}, {recent: []Entry{{ID: 3, Prev: [][2]int{{1, 5}}, Now: [][2]int{{1, -1}}}}, more: true}} {
+	for _, p := range []helloPage{{}, {recent: []logstore.Entry{{ID: 3, Prev: [][2]int{{1, 5}}, Now: [][2]int{{1, -1}}}}, more: true}} {
 		a.mu.Lock()
 		got, want := a.hello(p), legacyHello(a, p)
 		a.mu.Unlock()
@@ -99,7 +100,7 @@ func TestRouteChangeWire(t *testing.T) {
 
 // Open pages read this shape of recent; omitempty keys stay absent.
 func TestRecentWire(t *testing.T) {
-	e := &Entry{ID: 4, Src: 7, Dst: 2, Levels: []int{1}, Prev: [][2]int{{1, 5}}, OK: true}
+	e := &logstore.Entry{ID: 4, Src: 7, Dst: 2, Levels: []int{1}, Prev: [][2]int{{1, 5}}, OK: true}
 	got, err := json.Marshal(recentMsg{T: "entry", E: e})
 	if err != nil {
 		t.Fatal(err)
@@ -122,7 +123,7 @@ func TestRecentWire(t *testing.T) {
 // History files hold lines in this shape: a line must read and write back unchanged (as JSON values).
 func TestHistoryLineRoundTrip(t *testing.T) {
 	line := `{"id":12,"time":"2026-10-23T18:01:40.123456789Z","client":"10.0.0.7","src":50,"srcName":"CAM 51","dst":3,"dstName":"KiPro 4","levels":[1,2,3],"prev":[[1,4],[2,4],[3,-1]],"ok":false,"err":"level 3 no answer","failed":[3],"now":[[3,9]],"already":[1],"late":[2]}`
-	var e Entry
+	var e logstore.Entry
 	if err := json.Unmarshal([]byte(line), &e); err != nil {
 		t.Fatal(err)
 	}
@@ -141,21 +142,30 @@ func TestHistoryLineRoundTrip(t *testing.T) {
 func TestEntryLogLine(t *testing.T) {
 	undo, follow := 3, 4
 	cases := []struct {
-		e    Entry
+		e    logstore.Entry
 		want string
 	}{
-		{Entry{Client: "10.0.0.7", Src: 1, SrcName: "CAM 2", Dst: 4, DstName: "MON 5", Levels: []int{1, 2}, OK: true},
+		{logstore.Entry{Client: "10.0.0.7", Src: 1, SrcName: "CAM 2", Dst: 4, DstName: "MON 5", Levels: []int{1, 2}, OK: true},
 			`TAKE client=10.0.0.7 src=2 "CAM 2" dst=5 "MON 5" levels=[1 2] undo=- retry=- group=- result="ok"`},
-		{Entry{Client: "10.0.0.7", Src: 1, SrcName: "CAM 2", Dst: 4, DstName: "MON 5", Levels: []int{1}, Undo: &undo, Group: "g1", GroupN: 2, Err: "no answer"},
+		{logstore.Entry{Client: "10.0.0.7", Src: 1, SrcName: "CAM 2", Dst: 4, DstName: "MON 5", Levels: []int{1}, Undo: &undo, Group: "g1", GroupN: 2, Err: "no answer"},
 			`TAKE client=10.0.0.7 src=2 "CAM 2" dst=5 "MON 5" levels=[1] undo=3 retry=- group=g1/2 result="no answer"`},
-		{Entry{Ext: true, Found: true, Src: 1, SrcName: "CAM 2", Dst: 4, DstName: "MON 5", Levels: []int{1}, Follow: &follow, FollowGroup: "g9"},
+		{logstore.Entry{Ext: true, Found: true, Src: 1, SrcName: "CAM 2", Dst: 4, DstName: "MON 5", Levels: []int{1}, Follow: &follow, FollowGroup: "g9"},
 			`EXT src=2 "CAM 2" dst=5 "MON 5" levels=[1] group=- follow=4 followGroup=g9 found=true`},
-		{Entry{Client: "Ana", Src: -1, Dst: 4, DstName: "MON 5", Levels: []int{1, 2}, Protect: "set", Still: []int{2}, Group: "p1", GroupN: 2, Err: "no answer"},
+		{logstore.Entry{Client: "Ana", Src: -1, Dst: 4, DstName: "MON 5", Levels: []int{1, 2}, Protect: "set", Still: []int{2}, Group: "p1", GroupN: 2, Err: "no answer"},
 			`PROTECT client=Ana protect=set dst=5 "MON 5" levels=[1 2] still=[2] undo=- group=p1/2 result="no answer"`},
 	}
 	for _, c := range cases {
-		if got := c.e.logLine(1); got != c.want {
+		if got := c.e.LogLine(1); got != c.want {
 			t.Errorf("got  %s\nwant %s", got, c.want)
 		}
+	}
+}
+
+// Pins the keys of a take item, so a Go rename cannot change what browsers send. TestOldHistoryKeysStillLoad in
+// internal/logstore pins the History keys.
+func TestOldWireKeysStillLoad(t *testing.T) {
+	var req routeReq
+	if err := json.Unmarshal([]byte(`{"id":1,"src":2,"dst":3,"levels":[1],"undo":4,"retry":5}`), &req); err != nil || req.ID != 1 || req.Src != 2 || req.Dst != 3 || *req.Undo != 4 || *req.Retry != 5 {
+		t.Fatalf("take item keys changed: %+v err %v", req, err)
 	}
 }

@@ -5,9 +5,11 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
-func serverRows(t *testing.T, a *App) []Sent {
+func serverRows(t *testing.T, a *App) []logstore.Sent {
 	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
@@ -18,7 +20,7 @@ func serverRows(t *testing.T, a *App) []Sent {
 	case <-time.After(5 * time.Second):
 		t.Fatal("Run didn't return")
 	}
-	var out []Sent
+	var out []logstore.Sent
 	for _, e := range logged(t, a) {
 		if e.Kind == kindServer {
 			out = append(out, e)

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/tieplan"
 )
 
@@ -48,7 +49,7 @@ func TestAPIOneOffTieLineTake(t *testing.T) {
 	if !isOneOff(h.Tie) || h.TieName != "Other route A.12" || h.OneOff == nil {
 		t.Fatalf("hop %+v", h)
 	}
-	if h.OneOff.From.Router != uidA || h.OneOff.From.N != 11 || h.OneOff.To != (TieEnd{Router: "b2b2b2b2", N: 6}) || h.OneOff.By == "" {
+	if h.OneOff.From.Router != uidA || h.OneOff.From.N != 11 || h.OneOff.To != (logstore.TieEnd{Router: "b2b2b2b2", N: 6}) || h.OneOff.By == "" {
 		t.Errorf("other route %+v", *h.OneOff)
 	}
 	es, _ := a.hist.Page(-1, 5)

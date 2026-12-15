@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // Values come from the config before and after, never from what the page sent, which can hold a PIN
@@ -88,8 +89,8 @@ func itemLabel(key string, was, now config.Config) string {
 	return "API client " + rest[:i] + ": " + attrLabels[rest[i+1:]]
 }
 
-func newSavedField(key, section, label string) SavedField {
-	return SavedField{Key: key, Label: label, SectionID: section, Section: sectionNames[section], Topic: topicOf(section)}
+func newSavedField(key, section, label string) logstore.SavedField {
+	return logstore.SavedField{Key: key, Label: label, SectionID: section, Section: sectionNames[section], Topic: topicOf(section)}
 }
 
 // rightsField: nil lists in Rights mean everything.
@@ -99,10 +100,10 @@ func rightsField(key string) bool {
 
 var allJSON = json.RawMessage(`"everything"`)
 
-func diffValue(base SavedField, was, now json.RawMessage, rights bool) []SavedField {
+func diffValue(base logstore.SavedField, was, now json.RawMessage, rights bool) []logstore.SavedField {
 	var wo, no map[string]json.RawMessage
 	if json.Unmarshal(was, &wo) == nil && json.Unmarshal(now, &no) == nil && wo != nil && no != nil {
-		var out []SavedField
+		var out []logstore.SavedField
 		subs := maps.Clone(wo)
 		maps.Copy(subs, no)
 		for _, k := range slices.Sorted(maps.Keys(subs)) {
@@ -118,7 +119,7 @@ func diffValue(base SavedField, was, now json.RawMessage, rights bool) []SavedFi
 	return diffList(base, was, now, rights)
 }
 
-func diffList(f SavedField, was, now json.RawMessage, rights bool) []SavedField {
+func diffList(f logstore.SavedField, was, now json.RawMessage, rights bool) []logstore.SavedField {
 	isNull := func(v json.RawMessage) bool { return len(v) == 0 || string(v) == "null" }
 	var wl, nl []json.RawMessage
 	// A null list is empty, except in Rights, where it is everything.
@@ -137,7 +138,7 @@ func diffList(f SavedField, was, now json.RawMessage, rights bool) []SavedField 
 		if f.Added == nil && f.Removed == nil { // only the order changed
 			f.Old, f.New = was, now
 		}
-		return []SavedField{f}
+		return []logstore.SavedField{f}
 	}
 	if rights && isNull(was) && nl != nil {
 		was = allJSON
@@ -146,7 +147,7 @@ func diffList(f SavedField, was, now json.RawMessage, rights bool) []SavedField 
 		now = allJSON
 	}
 	f.Old, f.New = was, now
-	return []SavedField{f}
+	return []logstore.SavedField{f}
 }
 
 // recordJSON is the value of key in cfg as the Settings saves record shows it. Default levels show in the Level
@@ -171,8 +172,8 @@ func recordJSON(cfg config.Config, key string) json.RawMessage {
 }
 
 // savedFields: what each key in keys wrote between was and now. x names the ids that adds made.
-func (a *App) savedFields(was, now config.Config, keys []string, x *saveCtx) []SavedField {
-	var out []SavedField
+func (a *App) savedFields(was, now config.Config, keys []string, x *saveCtx) []logstore.SavedField {
+	var out []logstore.SavedField
 	for _, key := range slices.Sorted(slices.Values(keys)) {
 		spec, ok := lookupField(key)
 		if !ok || spec.action {
@@ -208,14 +209,14 @@ func (a *App) savedFields(was, now config.Config, keys []string, x *saveCtx) []S
 }
 
 // A new user's PIN is its own field.
-func (a *App) addedFields(base SavedField, key string, now config.Config, x *saveCtx) []SavedField {
+func (a *App) addedFields(base logstore.SavedField, key string, now config.Config, x *saveCtx) []logstore.SavedField {
 	if id, ok := x.made[key]; ok && strings.HasPrefix(key, "router/") {
 		r, _ := now.RouterByUID(id)
 		base.Key = "router/" + id + "/add"
 		base.Label = "New router " + r.Prefix
 		base.New, _ = json.Marshal(map[string]any{"prefix": r.Prefix, "title": r.Title, "address": r.Address,
 			"matrix": r.Matrix, "levels": r.Levels})
-		return []SavedField{base}
+		return []logstore.SavedField{base}
 	}
 	if id, ok := x.made[key]; ok {
 		u, _ := now.FindUserByID(id)
@@ -223,7 +224,7 @@ func (a *App) addedFields(base SavedField, key string, now config.Config, x *sav
 		base.Label = "New user " + u.Name
 		base.New, _ = json.Marshal(map[string]any{"name": u.Name, "role": u.Role, "persistent": u.Persistent,
 			"noAutoLock": u.NoAutoLock, "rights": u.Rights})
-		out := []SavedField{base}
+		out := []logstore.SavedField{base}
 		if u.Pin != "" {
 			pin := newSavedField("user/"+id+"/pin", base.SectionID, "User "+u.Name+": PIN")
 			pin.Changed = true
@@ -235,29 +236,29 @@ func (a *App) addedFields(base SavedField, key string, now config.Config, x *sav
 	cl, _ := now.FindAPIClient(rest[:strings.LastIndex(rest, "/")])
 	base.Label = "New API client " + cl.Name
 	base.New, _ = json.Marshal(map[string]any{"name": cl.Name, "scopes": cl.Scopes, "rights": cl.Rights})
-	return []SavedField{base}
+	return []logstore.SavedField{base}
 }
 
 // clientChanges: what a write outside the one Save did to the API client name (a panel's own).
-func clientChanges(was, now config.Config, name string) []SavedField {
+func clientChanges(was, now config.Config, name string) []logstore.SavedField {
 	o, had := was.FindAPIClient(name)
 	n, has := now.FindAPIClient(name)
-	field := func(attr, label string) SavedField {
+	field := func(attr, label string) logstore.SavedField {
 		return newSavedField("client/"+name+"/"+attr, usersSection, "API client "+name+": "+label)
 	}
 	switch {
 	case !had && has:
 		f := field("add", "Add")
 		f.New, _ = json.Marshal(map[string]any{"name": n.Name, "scopes": n.Scopes, "rights": n.Rights, "networks": n.Networks})
-		return []SavedField{f}
+		return []logstore.SavedField{f}
 	case had && !has:
 		f := field("remove", "Remove")
 		f.Old, f.New = json.RawMessage("false"), json.RawMessage("true")
-		return []SavedField{f}
+		return []logstore.SavedField{f}
 	case !had:
 		return nil
 	}
-	var out []SavedField
+	var out []logstore.SavedField
 	ro, _ := json.Marshal(o.Rights)
 	rn, _ := json.Marshal(n.Rights)
 	if !bytes.Equal(ro, rn) {
@@ -272,19 +273,19 @@ func clientChanges(was, now config.Config, name string) []SavedField {
 }
 
 // recordSave writes one Settings saves row. why is how it came: "save" (Settings) or "api".
-func (a *App) recordSave(by Actor, why string, fields []SavedField, critical bool) {
+func (a *App) recordSave(by Actor, why string, fields []logstore.SavedField, critical bool) {
 	a.recordSaveApproved(by, why, fields, critical, nil, nil, "")
 }
 
 // recordSaveApproved: ap is the approver of an Approval, nil without one. stops: the Interruptions
 // at save time. preset: the Access preset's full name, or "".
-func (a *App) recordSaveApproved(by Actor, why string, fields []SavedField, critical bool, ap *config.User, stops []string, preset string) {
+func (a *App) recordSaveApproved(by Actor, why string, fields []logstore.SavedField, critical bool, ap *config.User, stops []string, preset string) {
 	if len(fields) == 0 {
 		return
 	}
-	e := event(kindSettings, why, redactKeys(by.String()), "ok")
+	e := event(logstore.KindSettings, why, redactKeys(by.String()), "ok")
 	e.Note = a.panelNote(by)
-	e.Save = &SettingsSave{Fields: fields, Critical: critical, Interruptions: stops, Preset: preset}
+	e.Save = &logstore.SettingsSave{Fields: fields, Critical: critical, Interruptions: stops, Preset: preset}
 	if ap != nil {
 		e.Save.Approver = ap.Name
 	}
@@ -299,7 +300,7 @@ func hiddenSection(id string) bool {
 
 // forReader: es with the values of Hidden sections taken out unless the reader is an
 // Administrator. Rows that need no change are shared.
-func forReader(es []Sent, admin bool) []Sent {
+func forReader(es []logstore.Sent, admin bool) []logstore.Sent {
 	if admin {
 		return es
 	}
@@ -315,7 +316,7 @@ func forReader(es []Sent, admin bool) []Sent {
 		s.Fields = slices.Clone(s.Fields)
 		for j, f := range s.Fields {
 			if hiddenSection(f.SectionID) {
-				s.Fields[j] = SavedField{Topic: f.Topic, Section: f.Section, SectionID: f.SectionID, Key: f.Key, Label: f.Label, Changed: true}
+				s.Fields[j] = logstore.SavedField{Topic: f.Topic, Section: f.Section, SectionID: f.SectionID, Key: f.Key, Label: f.Label, Changed: true}
 			}
 		}
 		s.HiddenInterruptions, s.Interruptions = len(s.Interruptions), nil
@@ -327,7 +328,7 @@ func forReader(es []Sent, admin bool) []Sent {
 // mergeSaves adds to a Communication Log page (newest first, seqs from before-1 down) the
 // Settings saves rows anchored in it. A row anchored at k sits between seq k and k-1. With no
 // more entries, every older row comes too.
-func (a *App) mergeSaves(page []Sent, before int64, more bool) []Sent {
+func (a *App) mergeSaves(page []logstore.Sent, before int64, more bool) []logstore.Sent {
 	hi := before
 	if hi < 0 {
 		hi = 1 << 62
@@ -340,7 +341,7 @@ func (a *App) mergeSaves(page []Sent, before int64, more bool) []Sent {
 	if len(saves) == 0 {
 		return page
 	}
-	out := make([]Sent, 0, len(page)+len(saves))
+	out := make([]logstore.Sent, 0, len(page)+len(saves))
 	i := 0
 	for _, e := range page {
 		for i < len(saves) && saves[i].Seq > e.Seq {

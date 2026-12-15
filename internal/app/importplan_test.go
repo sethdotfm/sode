@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // foreign makes a file look like another install's.
@@ -94,7 +95,7 @@ func TestAddImportWritesOneSavesRow(t *testing.T) {
 		t.Fatalf("one import wrote %d rows", len(rows))
 	}
 	e := rows[0]
-	if e.Kind != kindSettings || e.Why != "import" || e.By != "Ada" || e.Save.Import == nil || e.Save.Import.Mode != importAdd {
+	if e.Kind != logstore.KindSettings || e.Why != "import" || e.By != "Ada" || e.Save.Import == nil || e.Save.Import.Mode != importAdd {
 		t.Fatalf("row: %+v", e)
 	}
 	got := map[string]int{}

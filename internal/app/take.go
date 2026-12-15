@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
@@ -207,7 +208,7 @@ func uis(ls []*routeLevel) []int {
 
 // cachePrev fills e.Prev (what undo restores) from the cache and sets each level's same
 // (already on src: no own key, tally-confirmed). Caller holds mu.
-func cachePrev(w *waiter, e *Entry) {
+func cachePrev(w *waiter, e *logstore.Entry) {
 	e.Prev = e.Prev[:0]
 	for _, l := range w.levels {
 		if p, ok := w.u.router.tally[w.dst][l.ui]; ok {
@@ -217,7 +218,7 @@ func cachePrev(w *waiter, e *Entry) {
 	}
 }
 
-func (a *App) planPhase(r *runtime, u *routerUnit, c *caller, req routeReq) (*waiter, *Entry, error) {
+func (a *App) planPhase(r *runtime, u *routerUnit, c *caller, req routeReq) (*waiter, *logstore.Entry, error) {
 	w, err := planRoute(r, u, req)
 	if err != nil {
 		return nil, nil, err
@@ -237,14 +238,14 @@ func (a *App) planPhase(r *runtime, u *routerUnit, c *caller, req routeReq) (*wa
 	} else if req.Retry != nil {
 		w.why.Reason = swp08.ReasonRetry
 	}
-	e := &Entry{Time: time.Now(), Client: c.who(), Src: req.Src, Dst: req.Dst, Levels: uis(w.levels), Undo: undo, Retry: req.Retry, Group: req.Group, GroupN: req.GroupN, Preset: req.Preset, PresetID: req.PresetID, Prev: [][2]int{}}
+	e := &logstore.Entry{Time: time.Now(), Client: c.who(), Src: req.Src, Dst: req.Dst, Levels: uis(w.levels), Undo: undo, Retry: req.Retry, Group: req.Group, GroupN: req.GroupN, Preset: req.Preset, PresetID: req.PresetID, Prev: [][2]int{}}
 	e.Router = u.uid()
 	if m := req.Tie; m != nil {
 		e.Tie, e.Origin, e.Hops, e.ViaPrev = m.tie, m.origin, m.hops, m.viaPrev
 	}
 	e.BrowserOf = a.stepInOf(c)
 	if c.apiCaller() {
-		e.setActor(c.apiCl.Actor)
+		setActor(e, c.apiCl.Actor)
 		e.Panel, e.Instance = a.panelNames(c.apiCl.Actor)
 		e.PanelID = c.apiCl.Actor.panel
 	}
@@ -252,7 +253,7 @@ func (a *App) planPhase(r *runtime, u *routerUnit, c *caller, req routeReq) (*wa
 }
 
 // guardPhase returns the levels dst is protected on; if any, e.Prev comes from the cache.
-func (a *App) guardPhase(w *waiter, e *Entry) (protected []int) {
+func (a *App) guardPhase(w *waiter, e *logstore.Entry) (protected []int) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	rs := w.u.router
@@ -270,7 +271,7 @@ func (a *App) guardPhase(w *waiter, e *Entry) (protected []int) {
 
 // registerPhase takes Prev from the cache, which the check before take (takeAllowed) read from the router.
 // The check's answers that differ from the cache are logged as found first.
-func (a *App) registerPhase(w *waiter, e *Entry) {
+func (a *App) registerPhase(w *waiter, e *logstore.Entry) {
 	a.flushFound(w.u, w.dst)
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -279,7 +280,7 @@ func (a *App) registerPhase(w *waiter, e *Entry) {
 	w.register()
 }
 
-func (a *App) outcomePhase(r *runtime, w *waiter, e *Entry, missing []*routeLevel, sendErr error) error {
+func (a *App) outcomePhase(r *runtime, w *waiter, e *logstore.Entry, missing []*routeLevel, sendErr error) error {
 	a.mu.Lock()
 	e.Cut = w.cut
 	if len(missing) > 0 {
@@ -319,7 +320,7 @@ type routeRun struct {
 	c   *caller
 	res *routeResult
 	w   *waiter
-	e   *Entry
+	e   *logstore.Entry
 }
 
 // prepare returns nil when the route is over (bad request or protected dst), already
@@ -370,7 +371,7 @@ func (a *App) complete(r *runtime, t *routeRun, sendErr error) {
 	a.gapPhase(w, e)
 }
 
-func (a *App) gapPhase(w *waiter, e *Entry) {
+func (a *App) gapPhase(w *waiter, e *logstore.Entry) {
 	a.mu.Lock()
 	gap := w.filter(func(l *routeLevel) bool { return l.confirmed() && slices.Contains(e.Failed, l.ui) })
 	a.mu.Unlock()
@@ -381,7 +382,7 @@ func (a *App) gapPhase(w *waiter, e *Entry) {
 
 // whyMissing fills Failed and Now for unconfirmed levels. On its previous src = ignored;
 // on another src = someone else's route; no answer = unknown. Caller holds mu.
-func (a *App) whyMissing(e *Entry, missing []*routeLevel) {
+func (a *App) whyMissing(e *logstore.Entry, missing []*routeLevel) {
 	slices.SortFunc(missing, func(x, y *routeLevel) int { return x.ui - y.ui })
 	for _, l := range missing {
 		e.Failed = append(e.Failed, l.ui)
@@ -393,7 +394,7 @@ func (a *App) whyMissing(e *Entry, missing []*routeLevel) {
 
 // nowNames copies only the names entryErr can read: the sources in e.Now. A whole copy of a large
 // router's names on every take makes too much garbage. Caller holds mu.
-func nowNames(u *routerUnit, e *Entry) map[int]string {
+func nowNames(u *routerUnit, e *logstore.Entry) map[int]string {
 	if len(e.Now) == 0 {
 		return nil
 	}
@@ -407,7 +408,7 @@ func nowNames(u *routerUnit, e *Entry) map[int]string {
 }
 
 // entryErr renders the level part of the error from e's fields; "" when nothing fails.
-func entryErr(r *runtime, names map[int]string, e *Entry) string {
+func entryErr(r *runtime, names map[int]string, e *logstore.Entry) string {
 	src := func(n int) string {
 		switch {
 		case n < 0:
@@ -580,7 +581,7 @@ func (a *App) awaitRoute(r *runtime, w *waiter) []*routeLevel {
 }
 
 // finish records e and sends res. Caller does not hold mu.
-func (a *App) finish(c *caller, res *routeResult, e *Entry, err error) {
+func (a *App) finish(c *caller, res *routeResult, e *logstore.Entry, err error) {
 	e.OK = err == nil
 	res.OK = e.OK
 	if err != nil {

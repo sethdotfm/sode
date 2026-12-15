@@ -7,13 +7,14 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
 const slugPanel = `{"name":"Wall","acts":"api","slug":"wall","clientRights":{"sources":[{"n":1},{"n":2},{"n":3}],"dsts":[{"n":2},{"n":4}]}}`
 
 // The writer is a goroutine, so lastRow waits for row n (from 1) with that why.
-func lastRow(t *testing.T, a *App, why string, n ...int) Sent {
+func lastRow(t *testing.T, a *App, why string, n ...int) logstore.Sent {
 	t.Helper()
 	want := 1
 	if len(n) > 0 {
@@ -21,7 +22,7 @@ func lastRow(t *testing.T, a *App, why string, n ...int) Sent {
 	}
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
-		var seen []Sent
+		var seen []logstore.Sent
 		for _, r := range logged(t, a) {
 			if r.Why == why {
 				seen = append(seen, r)
@@ -33,7 +34,7 @@ func lastRow(t *testing.T, a *App, why string, n ...int) Sent {
 		time.Sleep(10 * time.Millisecond)
 	}
 	t.Fatalf("fewer than %d %s rows in %+v", want, why, logged(t, a))
-	return Sent{}
+	return logstore.Sent{}
 }
 
 func TestPanelClientTakeRowNamesPanelAndInstance(t *testing.T) {
@@ -107,7 +108,7 @@ func TestPanelTakeWireRowsAndHistoryNameInstance(t *testing.T) {
 	if len(es) != 1 || es[0].Panel != "Wall" || es[0].Instance != "Front desk" {
 		t.Fatalf("history %+v", es)
 	}
-	var back Entry
+	var back logstore.Entry
 	if b, err := json.Marshal(es[0]); err != nil || json.Unmarshal(b, &back) != nil || back.Panel != "Wall" || back.Instance != "Front desk" {
 		t.Fatalf("round trip %+v (%v)", back, err)
 	}

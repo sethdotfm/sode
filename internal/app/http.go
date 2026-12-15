@@ -18,6 +18,7 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 type client struct {
@@ -483,10 +484,10 @@ func (a *App) uptimeReply(id int, router string, from, to, slot int64) uptimeMsg
 		from = to - 7*24*3600_000
 	}
 	// Cut here too so slots count from the start the reply says.
-	if oldest := time.UnixMilli(now).Add(-uptimeKeep).UnixMilli(); from < oldest {
+	if oldest := time.UnixMilli(now).Add(-logstore.KeepAge).UnixMilli(); from < oldest {
 		from = oldest
 	}
-	var r UptimeRange
+	var r logstore.UptimeRange
 	cfg := a.r().cfg
 	uid, err := routerUIDOf(cfg, router)
 	u, ok := a.unitOfRouter(cfg, uid)
@@ -496,10 +497,10 @@ func (a *App) uptimeReply(id int, router string, from, to, slot int64) uptimeMsg
 	}
 	m := uptimeMsg{T: "uptimeResult", ID: id, Router: router, From: from, To: to, Slot: max(slot, 60_000), Now: now, Start: r.Start, Trans: r.Trans, Counts: r.Counts}
 	if m.Trans == nil {
-		m.Trans = []UptimeTrans{}
+		m.Trans = []logstore.UptimeTrans{}
 	}
 	if m.Counts == nil {
-		m.Counts = []UptimeSlot{}
+		m.Counts = []logstore.UptimeSlot{}
 	}
 	return m
 }

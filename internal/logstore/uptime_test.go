@@ -1,4 +1,4 @@
-package app
+package logstore
 
 import (
 	"os"
@@ -37,10 +37,10 @@ func TestUptimeRangeSlotsAndCurrentMinute(t *testing.T) {
 	u.State(false)
 
 	r := u.Range(ms(start), ms(start.Add(time.Hour)), 15*60_000)
-	if r.Start != upDown {
+	if r.Start != StateDown {
 		t.Fatalf("start = %q", r.Start)
 	}
-	if len(r.Trans) != 2 || r.Trans[0].S != upUp || r.Trans[1].S != upDown {
+	if len(r.Trans) != 2 || r.Trans[0].S != StateUp || r.Trans[1].S != StateDown {
 		t.Fatalf("trans = %+v", r.Trans)
 	}
 	if len(r.Counts) != 1 || r.Counts[0] != (UptimeSlot{I: 0, Bad: 1, Slow: 1}) {
@@ -86,11 +86,11 @@ func TestUptimeCleanStopIsNotCutShort(t *testing.T) {
 	c := &clock{time.Date(2026, 10, 29, 12, 0, 0, 0, time.UTC)}
 	u := openAt(t, path, c)
 	c.add(time.Minute)
-	u.setState(upOff, c.t)
+	u.setState(StateOff, c.t)
 	u.flush()
 	c.add(time.Hour)
 	v := openAt(t, path, c)
-	if n := len(v.trans); n != 3 || v.trans[1].S != upOff || v.trans[1].T != ms(c.t.Add(-time.Hour)) {
+	if n := len(v.trans); n != 3 || v.trans[1].S != StateOff || v.trans[1].T != ms(c.t.Add(-time.Hour)) {
 		t.Fatalf("trans = %+v", v.trans)
 	}
 }
@@ -110,7 +110,7 @@ func TestUptimePrunesOldLinesKeepingTheStateBefore(t *testing.T) {
 	if len(u.mins) != 0 {
 		t.Fatalf("old minute kept: %+v", u.mins)
 	}
-	if len(u.trans) != 3 || u.trans[0].S != upUp {
+	if len(u.trans) != 3 || u.trans[0].S != StateUp {
 		t.Fatalf("trans = %+v", u.trans)
 	}
 	b, _ := os.ReadFile(path)

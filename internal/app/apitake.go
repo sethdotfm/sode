@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/tieplan"
 )
 
@@ -378,7 +379,7 @@ type apiRouteOut struct {
 	Error   string `json:"error,omitempty"`
 	Entry   *int   `json:"entry,omitempty"`
 	// Hops: a route across routers, each hop before the last, upstream first.
-	Hops []TieHop `json:"hops,omitempty"`
+	Hops []logstore.TieHop `json:"hops,omitempty"`
 }
 
 type apiTakeOut struct {

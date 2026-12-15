@@ -1,4 +1,4 @@
-package app
+package logstore
 
 import (
 	"bufio"
@@ -16,16 +16,17 @@ import (
 )
 
 // uptimeKeep: prune drops older lines, so older ranges show no data. The byte cap is in savelog.go.
-const uptimeKeep = keepAge
+const uptimeKeep = KeepAge
 
 // slowAckMs: ACK time above which a message is slow (yellow in the graph); under the
 // client's 1 s ACK timeout.
 const slowAckMs = 300
 
+// The link states of an UptimeTrans. StateOff is the time Sode was not running.
 const (
-	upUp   = "up"
-	upDown = "down"
-	upOff  = "off"
+	StateUp   = "up"
+	StateDown = "down"
+	StateOff  = "off"
 )
 
 type UptimeTrans struct {
@@ -46,7 +47,8 @@ type UptimeRange struct {
 	Counts []UptimeSlot
 }
 
-type minute struct{ M, Bad, Slow int64 }
+// UptimeMinute is a minute with its count of bad and slow messages. M is in minutes since 1970.
+type UptimeMinute struct{ M, Bad, Slow int64 }
 
 type uptimeLine struct {
 	T    int64  `json:"t,omitempty"`
@@ -58,15 +60,15 @@ type uptimeLine struct {
 
 // Uptime: router link history for /log: state changes and per-minute bad-message counts.
 // JSONL at path plus path.alive, a stamp rewritten each minute so time Sode was not running
-// shows as down. No path = memory only. Nothing waits on disk except Run and Close, so it
-// is safe under App.mu.
+// shows as down. No path = memory only. Nothing waits on disk except Run, Stop, Clear and SetRouter, so the other
+// methods are safe under App.mu.
 type Uptime struct {
 	mu    sync.Mutex
 	path  string
 	now   func() time.Time
 	trans []UptimeTrans
-	mins  []minute // completed minutes with problems, oldest first
-	cur   minute
+	mins  []UptimeMinute // completed minutes with problems, oldest first
+	cur   UptimeMinute
 	pend  []byte // lines not yet in the file
 	size  int    // bytes
 	cap   int
@@ -101,7 +103,7 @@ func openUptimeCap(path string, now func() time.Time, capBytes int) (*Uptime, er
 				if l.S != "" {
 					u.trans = append(u.trans, UptimeTrans{l.T, l.S})
 				} else {
-					u.mins = append(u.mins, minute{l.M, l.Bad, l.Slow})
+					u.mins = append(u.mins, UptimeMinute{l.M, l.Bad, l.Slow})
 				}
 			}
 			f.Close()
@@ -113,18 +115,18 @@ func openUptimeCap(path string, now func() time.Time, capBytes int) (*Uptime, er
 	sort.SliceStable(u.trans, func(i, j int) bool { return u.trans[i].T < u.trans[j].T })
 	sort.SliceStable(u.mins, func(i, j int) bool { return u.mins[i].M < u.mins[j].M })
 
-	if n := len(u.trans); n > 0 && u.trans[n-1].S != upOff {
+	if n := len(u.trans); n > 0 && u.trans[n-1].S != StateOff {
 		at := u.trans[n-1].T
 		if b, err := os.ReadFile(alivePath(path)); path != "" && err == nil {
 			if s, err := time.Parse(time.RFC3339Nano, strings.TrimSpace(string(b))); err == nil && s.UnixMilli() > at {
 				at = s.UnixMilli()
 			}
 		}
-		u.trans = append(u.trans, UptimeTrans{min(at, t.UnixMilli()), upOff})
+		u.trans = append(u.trans, UptimeTrans{min(at, t.UnixMilli()), StateOff})
 	}
 	u.prune(t)
-	u.trans = append(u.trans, UptimeTrans{t.UnixMilli(), upDown})
-	u.cur = minute{M: t.Unix() / 60}
+	u.trans = append(u.trans, UptimeTrans{t.UnixMilli(), StateDown})
+	u.cur = UptimeMinute{M: t.Unix() / 60}
 	if path != "" {
 		if err := u.rewrite(); err != nil {
 			return nil, err
@@ -136,22 +138,45 @@ func openUptimeCap(path string, now func() time.Time, capBytes int) (*Uptime, er
 
 func alivePath(path string) string { return path + ".alive" }
 
-// uptimeRouterPath: the UID of the router that the uptime file is about (App.SetUptime).
-func uptimeRouterPath(path string) string { return path + ".router" }
+// routerPath: the UID of the router that the uptime file is about (App.SetUptime).
+func routerPath(path string) string { return path + ".router" }
 
-func writeUptimeRouter(path, uid string) {
-	if err := config.AtomicWrite(uptimeRouterPath(path), []byte(uid+"\n")); err != nil {
+// Router is the UID of the router that the file is about, from SetRouter. It is "" with no file, or with a file that
+// an older release wrote.
+func (u *Uptime) Router() string {
+	if u.path == "" {
+		return ""
+	}
+	b, _ := os.ReadFile(routerPath(u.path))
+	return strings.TrimSpace(string(b))
+}
+
+// SetRouter records uid as the router that the file is about. It writes a small file, and does nothing with no file.
+// The one call with App.mu held is App.renameFirstMu, when a restore gives the first router a new UID.
+func (u *Uptime) SetRouter(uid string) {
+	if u.path == "" {
+		return
+	}
+	if err := config.AtomicWrite(routerPath(u.path), []byte(uid+"\n")); err != nil {
 		log.Printf("uptime: %v", err)
 	}
 }
 
-// clear drops the history: the file was about a router that Sode no longer has.
-func (u *Uptime) clear() {
+// Snapshot is a copy of what u holds: every state change, the completed minutes with a count, and the minute in
+// progress.
+func (u *Uptime) Snapshot() (trans []UptimeTrans, mins []UptimeMinute, cur UptimeMinute) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
-	u.trans = []UptimeTrans{{u.now().UnixMilli(), upDown}}
+	return slices.Clone(u.trans), slices.Clone(u.mins), u.cur
+}
+
+// Clear drops the history: the file was about a router that Sode no longer has. It writes the file.
+func (u *Uptime) Clear() {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	u.trans = []UptimeTrans{{u.now().UnixMilli(), StateDown}}
 	u.mins, u.pend = nil, nil
-	u.cur = minute{M: u.now().Unix() / 60}
+	u.cur = UptimeMinute{M: u.now().Unix() / 60}
 	if u.path != "" {
 		if err := u.rewrite(); err != nil {
 			log.Printf("uptime: %v", err)
@@ -228,9 +253,9 @@ func (u *Uptime) writeAlive() {
 }
 
 func (u *Uptime) State(up bool) {
-	s := upDown
+	s := StateDown
 	if up {
-		s = upUp
+		s = StateUp
 	}
 	u.setState(s, u.now())
 }
@@ -278,7 +303,7 @@ func (u *Uptime) roll(force bool) {
 			u.pend = append(append(u.pend, l...), '\n')
 		}
 	}
-	u.cur = minute{M: m}
+	u.cur = UptimeMinute{M: m}
 }
 
 func (u *Uptime) flush(final ...bool) {
@@ -307,7 +332,7 @@ func (u *Uptime) flush(final ...bool) {
 }
 
 func (u *Uptime) Stop() {
-	u.setState(upOff, u.now())
+	u.setState(StateOff, u.now())
 	u.flush(true)
 }
 
@@ -331,7 +356,7 @@ func (u *Uptime) Run(ctx context.Context) {
 
 // Record: every state change and every minute with bad or slow messages, oldest first. The
 // minute in progress is in it when it has a count.
-func (u *Uptime) Record() ([]UptimeTrans, []minute) {
+func (u *Uptime) Record() ([]UptimeTrans, []UptimeMinute) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	mins := slices.Clone(u.mins)
@@ -363,7 +388,7 @@ func (u *Uptime) Range(from, to, slot int64) UptimeRange {
 		r.Trans = append(r.Trans, u.trans[i])
 	}
 	add := map[int]*UptimeSlot{}
-	put := func(m minute) {
+	put := func(m UptimeMinute) {
 		at := m.M * 60_000
 		if (m.Bad == 0 && m.Slow == 0) || at < from || at >= to {
 			return

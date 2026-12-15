@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
@@ -64,7 +65,7 @@ func TestRouterChangeClearsRouterState(t *testing.T) {
 	a.mu.Lock()
 	a.clients[cl] = struct{}{}
 	a.mu.Unlock()
-	a.record(&Entry{Src: 1, Dst: 5, OK: true})
+	a.record(&logstore.Entry{Src: 1, Dst: 5, OK: true})
 	nameReq, nameRx, dump := time.Now().Add(-time.Hour), time.Now().Add(-2*time.Hour), time.Now().Add(-3*time.Hour)
 	a.mu.Lock()
 	a.firstUnit().nameReqAt, a.firstUnit().nameRxAt, a.firstUnit().dumpAt, a.firstUnit().namesDirt = nameReq, nameRx, dump, true
@@ -75,7 +76,7 @@ func TestRouterChangeClearsRouterState(t *testing.T) {
 	noZeroFields(t, a.firstUnit().ext)
 	w, ck := &waiter{done: make(chan struct{})}, &tallyCheck{done: make(chan struct{})}
 	a.firstUnit().waiters[w], a.firstUnit().checks[ck] = struct{}{}, struct{}{}
-	a.pendSent = []Sent{{}}
+	a.pendSent = []logstore.Sent{{}}
 	a.mu.Unlock()
 
 	cur := a.r().cfg.Clone()

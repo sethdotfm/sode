@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/tieplan"
 )
 
@@ -24,7 +25,7 @@ type tieProtect struct {
 	router string // the unit of the upstream router
 	dst    int
 	routes []*tieTakeRoute
-	entry  *Entry // after the take
+	entry  *logstore.Entry // after the take
 }
 
 // apiTieProtectOut is one Protect of a tie take in the answer of POST /takes.
@@ -84,7 +85,7 @@ func (t *tieTake) protectHops(a *App, rt *runtime, c *caller, g protGroup) {
 
 // protectNotSet records a failed Protect entry for a Protect that Sode did not send. Still names the levels that
 // Sode holds on the destination all the same.
-func (a *App) protectNotSet(rt *runtime, c *caller, router string, dst int, why string, g protGroup) *Entry {
+func (a *App) protectNotSet(rt *runtime, c *caller, router string, dst int, why string, g protGroup) *logstore.Entry {
 	u, ok := a.unit(router)
 	if !ok {
 		return nil

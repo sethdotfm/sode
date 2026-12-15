@@ -2,8 +2,10 @@ package app
 
 import (
 	"maps"
+	"strconv"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // liveNames gives the first router's names.
@@ -50,11 +52,10 @@ func (a *App) pageAllowed(c *client, g gate) bool {
 	return a.pageAllowedMu(c, g)
 }
 
-func (h *History) Len() int {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	if h.f == nil {
-		return len(h.mem)
-	}
-	return len(h.offs)
+func itoa(n int64) string { return strconv.FormatInt(n, 10) }
+
+func saveRow(by string) logstore.Sent {
+	e := event(logstore.KindSettings, "save", by, "ok")
+	e.Save = &logstore.SettingsSave{Fields: []logstore.SavedField{{Key: "brandText", Old: []byte(`"a"`), New: []byte(`"b"`)}}}
+	return e
 }

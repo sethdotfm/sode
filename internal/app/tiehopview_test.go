@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // A caller with hidden visibility gets null for a hop end that it cannot see, as in GET /tielines. This applies to the
@@ -71,8 +72,8 @@ func TestHopViewHidesOneOffEnds(t *testing.T) {
 	v := apiView{rights: config.Rights{Visibility: config.VisHidden,
 		Sources: &[]config.Ref{{Router: "a", N: 1}},
 		Dsts:    &[]config.Ref{{Router: "b", N: 2}}}, first: "a"}
-	h := TieHop{Router: "a", Src: 1, Dst: 5, Levels: []int{1}, Tie: "x", TieName: "A.6 to B.8", Result: "connected", Prev: [][2]int{{1, -1}},
-		OneOff: &TieOneOff{From: TieEnd{Router: "a", N: 5}, To: TieEnd{Router: "b", N: 7}, By: "Ana"}}
+	h := logstore.TieHop{Router: "a", Src: 1, Dst: 5, Levels: []int{1}, Tie: "x", TieName: "A.6 to B.8", Result: "connected", Prev: [][2]int{{1, -1}},
+		OneOff: &logstore.TieOneOff{From: logstore.TieEnd{Router: "a", N: 5}, To: logstore.TieEnd{Router: "b", N: 7}, By: "Ana"}}
 	b, err := json.Marshal(v.hop(h))
 	if err != nil {
 		t.Fatal(err)
@@ -97,9 +98,9 @@ func TestHopViewHiddenBytes(t *testing.T) {
 		Sources: &[]config.Ref{{Router: "a", N: 1}, {Router: "b", N: 7}},
 		Dsts:    &[]config.Ref{{Router: "b", N: 2}}}, first: "a"}
 	n := 6
-	h := TieHop{Router: "a", Src: 1, Dst: 5, Levels: []int{1, 2}, Tie: "x", TieName: "A.6 to B.8", Entry: &n, Result: "connected",
+	h := logstore.TieHop{Router: "a", Src: 1, Dst: 5, Levels: []int{1, 2}, Tie: "x", TieName: "A.6 to B.8", Entry: &n, Result: "connected",
 		Prev: [][2]int{{1, -1}, {2, 1}, {3, 4}}, Late: true,
-		OneOff: &TieOneOff{From: TieEnd{Router: "a", N: 5, Name: "OUT 6"}, To: TieEnd{Router: "b", N: 7}, By: "Ana"}}
+		OneOff: &logstore.TieOneOff{From: logstore.TieEnd{Router: "a", N: 5, Name: "OUT 6"}, To: logstore.TieEnd{Router: "b", N: 7}, By: "Ana"}}
 	b, err := json.Marshal(v.hop(h))
 	if err != nil {
 		t.Fatal(err)

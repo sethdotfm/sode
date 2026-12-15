@@ -5,6 +5,8 @@ import (
 	"slices"
 	"testing"
 	"time"
+
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // Against swp08sim, the Communication Log shows a big take's reads before its connects.
@@ -38,18 +40,18 @@ func TestTakeBigWithSimulator(t *testing.T) {
 	if a.takeResolved(&client{ip: "10.0.0.1"}, items) {
 		t.Fatal("check did not finish")
 	}
-	var rows []Sent
+	var rows []logstore.Sent
 	for end := time.Now().Add(5 * time.Second); ; time.Sleep(20 * time.Millisecond) {
 		rows, _, _ = a.sent.Page(-1, 500)
-		if slices.ContainsFunc(rows, func(s Sent) bool { return s.Why == "take" && s.Kind == "connect" }) {
+		if slices.ContainsFunc(rows, func(s logstore.Sent) bool { return s.Why == "take" && s.Kind == "connect" }) {
 			break
 		}
 		if time.Now().After(end) {
 			t.Fatalf("no connect rows in %+v", rows)
 		}
 	}
-	slices.SortFunc(rows, func(x, y Sent) int { return int(x.Seq - y.Seq) })
-	first := slices.IndexFunc(rows, func(s Sent) bool { return s.Why == "take" && s.Kind == "connect" })
+	slices.SortFunc(rows, func(x, y logstore.Sent) int { return int(x.Seq - y.Seq) })
+	first := slices.IndexFunc(rows, func(s logstore.Sent) bool { return s.Why == "take" && s.Kind == "connect" })
 	var checks []string
 	for _, s := range rows {
 		if s.Why == "check" {

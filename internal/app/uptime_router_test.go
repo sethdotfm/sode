@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // uptimeRouters: the first router and router B, each with its own uptime: A came up, B came up and went down.
@@ -18,7 +19,7 @@ func uptimeRouters(t *testing.T) (*App, *routerUnit) {
 	a.firstUnit().up.State(true)
 	b.up.State(true)
 	b.up.State(false)
-	b.up.Note(Sent{Result: "nak", Tries: 3})
+	b.up.Note(logstore.Sent{Result: "nak", Tries: 3})
 	return a, b
 }
 

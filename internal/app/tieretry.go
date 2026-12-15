@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/tieplan"
 )
 
@@ -30,7 +31,7 @@ const lateHopScan = 256
 
 // lateTieHop marks the late hop entry hop in each later entry of its Group that keeps it as a hop. Caller does not
 // hold mu.
-func (a *App) lateTieHop(hop Entry) {
+func (a *App) lateTieHop(hop logstore.Entry) {
 	if hop.Group == "" {
 		return
 	}
@@ -39,13 +40,13 @@ func (a *App) lateTieHop(hop Entry) {
 		if !ok {
 			return
 		}
-		if d.Group != hop.Group || !slices.ContainsFunc(d.Hops, func(h TieHop) bool { return h.Entry != nil && *h.Entry == hop.ID }) {
+		if d.Group != hop.Group || !slices.ContainsFunc(d.Hops, func(h logstore.TieHop) bool { return h.Entry != nil && *h.Entry == hop.ID }) {
 			continue
 		}
-		e, ok := a.hist.Update(id, func(e *Entry) {
+		e, ok := a.hist.Update(id, func(e *logstore.Entry) {
 			for i := range e.Hops {
 				if h := &e.Hops[i]; h.Entry != nil && *h.Entry == hop.ID {
-					h.lateFrom(hop)
+					h.LateFrom(hop)
 				}
 			}
 		})
@@ -61,7 +62,7 @@ func (a *App) lateTieHop(hop Entry) {
 // picker (docs/tielines-design.md, "Redo and Retry"). Thus Sode sends nothing. The answer is 409 with the paths as
 // they are now, as for a route with no ties. The hops of e name the tie lines that it used last time. cl is nil for a
 // page; for a panel, its tie line setting applies.
-func (a *App) tieRedoProblem(rt *runtime, cl *apiCtx, rights config.Rights, v apiView, e Entry) *apiProblem {
+func (a *App) tieRedoProblem(rt *runtime, cl *apiCtx, rights config.Rights, v apiView, e logstore.Entry) *apiProblem {
 	r := tieRoute{src: tieplan.End{Router: e.Origin.Router, N: e.Origin.N}, dst: tieplan.End{Router: e.Router, N: e.Dst}, levels: distinct(e.Levels)}
 	for _, h := range e.Hops {
 		a.hopOneOffAgain(rt, h, &r)
@@ -84,7 +85,7 @@ func (a *App) tieRedoProblem(rt *runtime, cl *apiCtx, rights config.Rights, v ap
 }
 
 // planTieRetry is the Retry of e, the entry of the destination asked for in a tie take. cl is nil for a page.
-func (a *App) planTieRetry(rt *runtime, cl *apiCtx, rights config.Rights, v apiView, e Entry) (*takePlan, *apiProblem) {
+func (a *App) planTieRetry(rt *runtime, cl *apiCtx, rights config.Rights, v apiView, e logstore.Entry) (*takePlan, *apiProblem) {
 	if e.OK {
 		return nil, problem(http.StatusConflict, "conflict", "entry %d succeeded; redo repeats it, retry is for failed takes", e.ID)
 	}

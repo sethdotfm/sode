@@ -3,6 +3,8 @@ package app
 import (
 	"slices"
 	"time"
+
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 type ownKey struct{ dst, wire, src int }
@@ -30,7 +32,7 @@ func (o *ownership) ownAnswer(k ownKey, now time.Time) bool {
 // burst, own keys and causes, so an External follow never crosses routers.
 func (a *App) flushExt() {
 	a.flushLate()
-	var es []*Entry
+	var es []*logstore.Entry
 	a.mu.Lock()
 	now := time.Now()
 	for _, u := range a.units() {

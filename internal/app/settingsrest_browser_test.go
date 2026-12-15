@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/web"
 )
 
@@ -220,8 +221,8 @@ func TestChromeSettingsEnvOnlyMyUser(t *testing.T) {
 	cfg := config.Defaults()
 	cfg.Routers[0].Address = sim
 	cfg.Normalize()
-	hist, _ := OpenHistory("")
-	sl, err := OpenSentLog(filepath.Join(t.TempDir(), "sent.jsonl"), 200_000)
+	hist, _ := logstore.OpenHistory("")
+	sl, err := logstore.OpenSentLog(filepath.Join(t.TempDir(), "sent.jsonl"), 200_000)
 	if err != nil {
 		t.Fatal(err)
 	}

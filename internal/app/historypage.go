@@ -4,12 +4,14 @@ import (
 	"log"
 	"sync/atomic"
 	"time"
+
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // record writes e. Every caller names the router of e in Router, from the unit of the entry. This is so for a take, a
 // Protect, an External change and a found change. record never gives a blank Router the default router. An entry
 // of a router that a save removed keeps its UID, so a Redo of it cannot go to the first router.
-func (a *App) record(e *Entry) {
+func (a *App) record(e *logstore.Entry) {
 	r := a.r()
 	rc := r.routerOf(e.Router)
 	e.Router, e.RouterTitle = rc.UID, rc.Title
@@ -20,7 +22,7 @@ func (a *App) record(e *Entry) {
 	if _, ok := r.cfg.RouterByUID(rc.UID); !ok && rc.UID != "" {
 		name = "removed router"
 	}
-	log.Printf("%s: %s", name, e.logLine(rc.NumberOffset))
+	log.Printf("%s: %s", name, e.LogLine(rc.NumberOffset))
 	a.mu.Lock()
 	a.broadcast(recentMsg{T: "entry", E: e})
 	a.mu.Unlock()
@@ -93,4 +95,4 @@ func (a *App) history(c *client, before, n int) {
 	a.reply(c, historyMsg{T: "history", Before: before, Entries: entries, More: morePages(entries)})
 }
 
-func morePages(page []Entry) bool { return len(page) > 0 && page[len(page)-1].ID > 0 }
+func morePages(page []logstore.Entry) bool { return len(page) > 0 && page[len(page)-1].ID > 0 }

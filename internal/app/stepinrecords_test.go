@@ -6,13 +6,14 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // Step in records (GLOSSARY.md): History, the Communication Log, the Settings saves record,
 // Request approval and Interruptions. Seam: the App driven like the read loop, and over the
 // WebSocket for Approval cards.
 
-func takeAs(t *testing.T, a *App, c *client) Entry {
+func takeAs(t *testing.T, a *App, c *client) logstore.Entry {
 	t.Helper()
 	a.takeResolved(c, []routeReq{{ID: 1, Src: 7, Dst: 5, Levels: []int{1}}})
 	es, _ := a.hist.Page(-1, 1)
@@ -36,7 +37,7 @@ func TestStepInHistoryNamesBrowserOf(t *testing.T) {
 	if strings.Contains(e.Client, "Ana") {
 		t.Fatalf("the actor names the original: %q", e.Client)
 	}
-	if line := e.logLine(1); !strings.Contains(line, "Bo (browser of Ana)") {
+	if line := e.LogLine(1); !strings.Contains(line, "Bo (browser of Ana)") {
 		t.Fatalf("log line %q", line)
 	}
 
@@ -81,9 +82,9 @@ func TestStepInHistoryBrowserOfAddress(t *testing.T) {
 	}
 }
 
-func stepRows(t *testing.T, a *App, n int) []Sent {
+func stepRows(t *testing.T, a *App, n int) []logstore.Sent {
 	t.Helper()
-	var out []Sent
+	var out []logstore.Sent
 	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
 		out = out[:0]
 		for _, e := range logged(t, a) {

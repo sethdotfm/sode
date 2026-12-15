@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // With a config path and no users, Sode admits only the setup messages until Finish, and writes nothing to disk
@@ -308,7 +309,7 @@ func (a *App) setupFinish(c *client, s setupReq) (config.User, error) {
 }
 
 func (a *App) recordSetup(c *client, was, now config.Config, id string) {
-	var fields []SavedField
+	var fields []logstore.SavedField
 	keys := slices.Clone(setupKeys)
 	for _, at := range setupRouterAttrs {
 		keys = append(keys, "router/"+now.DefaultRouter().UID+"/"+at)

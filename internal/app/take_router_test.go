@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
@@ -117,7 +118,7 @@ func TestRemovedRouterNeverFallsToFirst(t *testing.T) {
 	if n := first.sends(); n != 0 {
 		t.Errorf("the first router got %d messages for routes of B", n)
 	}
-	a.record(&Entry{Router: ub, Src: 4, Dst: 2, Levels: []int{1}, OK: true})
+	a.record(&logstore.Entry{Router: ub, Src: 4, Dst: 2, Levels: []int{1}, OK: true})
 	if es, _ := a.hist.Page(-1, 1); len(es) != 1 || es[0].Router != ub {
 		t.Errorf("late entry of B: %+v", es)
 	}

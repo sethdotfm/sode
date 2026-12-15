@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
@@ -138,7 +139,7 @@ func fireLeftovers(t *testing.T, a *App) {
 
 func nativeApp(t *testing.T, n int) (*App, *fakeRouter) {
 	t.Helper()
-	h, _ := OpenHistory("")
+	h, _ := logstore.OpenHistory("")
 	cfg := config.Defaults()
 	cfg.Routers[0].Levels = n
 	cfg.Routers[0].FireMode = "native"
@@ -151,7 +152,7 @@ func nativeApp(t *testing.T, n int) (*App, *fakeRouter) {
 	return a, newFakeRouter(t, a)
 }
 
-func takeOf(t *testing.T, a *App, src int, dsts []int, levels ...int) []Entry {
+func takeOf(t *testing.T, a *App, src int, dsts []int, levels ...int) []logstore.Entry {
 	t.Helper()
 	var items []routeReq
 	for i, d := range dsts {
@@ -621,7 +622,7 @@ func TestNativeFireRowsWithSimulator(t *testing.T) {
 	var seq []string
 	for end := time.Now().Add(5 * time.Second); ; time.Sleep(20 * time.Millisecond) {
 		rows, _, _ := a.sent.Page(-1, 500)
-		slices.SortFunc(rows, func(x, y Sent) int { return cmp.Compare(x.Seq, y.Seq) })
+		slices.SortFunc(rows, func(x, y logstore.Sent) int { return cmp.Compare(x.Seq, y.Seq) })
 		seq = seq[:0]
 		for _, s := range rows {
 			switch {
@@ -646,7 +647,7 @@ func TestNativeFireRowsWithSimulator(t *testing.T) {
 }
 
 // kindWords: what the page's kindLabel tells apart for a router salvo row.
-func kindWords(s Sent) string {
+func kindWords(s logstore.Sent) string {
 	switch {
 	case s.Kind == "salvoGo" && strings.Contains(s.Note, ": clear"):
 		return "clear"

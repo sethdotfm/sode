@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 const (
@@ -97,9 +98,10 @@ func (a Actor) String() string {
 	return a.Name + " (" + a.Key + ")"
 }
 
-// Client carries the actor's text, so nothing that reads it shows an address.
-func (e *Entry) setActor(a Actor) {
-	e.Actor = &a
+// setActor puts a on e as History keeps it: the fields with a JSON name, and no request state. Client carries the
+// actor's text, so nothing that reads it shows an address.
+func setActor(e *logstore.Entry, a Actor) {
+	e.Actor = &logstore.Actor{Kind: a.Kind, Name: a.Name, Key: a.Key, Owner: a.Owner, Via: a.Via}
 	e.Client = a.String()
 }
 

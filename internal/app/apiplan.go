@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/tieplan"
 )
 
@@ -48,24 +49,9 @@ func (p *apiProblem) answer() apiAnswer {
 
 func (p *apiProblem) write(w http.ResponseWriter) { p.answer().write(w, false) }
 
-func (h *History) Get(id int) (Entry, bool) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	i, ok := h.index(id)
-	if !ok {
-		return Entry{}, false
-	}
-	e, err := h.read(i)
-	if err != nil {
-		return Entry{}, false
-	}
-	e.ID = id
-	return e, true
-}
-
 // Levels the take did not change stay: a failed take the router answered for, unless the answer came late.
 // So do levels with nothing routed or no answer before. Rights skip the Before source (rights.go).
-func planUndo(r *runtime, v apiView, e Entry) *takePlan {
+func planUndo(r *runtime, v apiView, e logstore.Entry) *takePlan {
 	untouched := map[int]bool{}
 	if !e.OK {
 		for _, p := range e.Now {
@@ -121,7 +107,7 @@ func planUndo(r *runtime, v apiView, e Entry) *takePlan {
 
 // A Retry is linked to the failed entry; a Redo is a plain new take. Both need a real source and a level that still
 // exists, and both go to the router of the entry.
-func planAgain(r *runtime, v apiView, e Entry, retry bool) (*takePlan, *apiProblem) {
+func planAgain(r *runtime, v apiView, e logstore.Entry, retry bool) (*takePlan, *apiProblem) {
 	switch {
 	case retry && e.OK:
 		return nil, problem(http.StatusConflict, "conflict", "entry %d succeeded; redo repeats it, retry is for failed takes", e.ID)

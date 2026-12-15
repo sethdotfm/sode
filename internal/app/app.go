@@ -6,13 +6,12 @@ import (
 	"fmt"
 	"log"
 	"maps"
-	"os"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/swp08"
 	"github.com/sethdotfm/sode/internal/tieplan"
 )
@@ -38,19 +37,19 @@ type App struct {
 	profMemoRT *runtime
 	profMemo   map[string]string
 
-	hist    *History
-	sent    *SentLog
+	hist    *logstore.History
+	sent    *logstore.SentLog
 	txq     chan swp08.TxEvent
-	evq     chan Sent
+	evq     chan logstore.Sent
 	txLost  atomic.Int64 // events dropped because txq or evq was full, or not saved
-	saves   *SaveLog
+	saves   *logstore.SaveLog
 	cfgPath string
 	rt      atomic.Pointer[runtime]
 
 	mu       sync.Mutex
 	started  time.Time
 	clients  map[*client]struct{}
-	pendSent []Sent
+	pendSent []logstore.Sent
 
 	// Run waits up to drainLimit for them (shutdown.go).
 	writes     inflight
@@ -196,7 +195,7 @@ type statusMsg struct {
 	from      *routerUnit // as on deltaMsg; statusOut sets it
 }
 
-func New(cfg config.Config, cfgPath string, hist *History, sent *SentLog, debug bool) (*App, error) {
+func New(cfg config.Config, cfgPath string, hist *logstore.History, sent *logstore.SentLog, debug bool) (*App, error) {
 	cfg = cfg.Clone()
 	cfg.Normalize() // every user has an id from here on; the caller saved any it filled
 	panels := loadPanels(cfgPath)
@@ -207,14 +206,14 @@ func New(cfg config.Config, cfgPath string, hist *History, sent *SentLog, debug 
 		return nil, err
 	}
 	if sent == nil {
-		sent, _ = OpenSentLog("", 0)
+		sent, _ = logstore.OpenSentLog("", 0)
 	}
 	first := newRouterUnit(cfg.DefaultRouter())
 	a := &App{
 		hist:       hist,
 		sent:       sent,
 		txq:        make(chan swp08.TxEvent, 1024),
-		evq:        make(chan Sent, 256),
+		evq:        make(chan logstore.Sent, 256),
 		cfgPath:    cfgPath,
 		clients:    map[*client]struct{}{},
 		started:    time.Now(),
@@ -260,11 +259,11 @@ func New(cfg config.Config, cfgPath string, hist *History, sent *SentLog, debug 
 	for _, k := range a.keys.reconcile(cfg) {
 		a.apiEvent(sodeActor, "keyEnded", "ok", fmt.Sprintf("key %q of %s ended at startup: its owner was removed or its user's PIN changed while Sode was down", k.Name, k.Owner.Name), nil)
 	}
-	a.saves, _ = OpenSaveLog("")
+	a.saves, _ = logstore.OpenSaveLog("")
 	a.rt.Store(r)
 	a.debug = debug
 	// An entry from before entries named their router: the one resolver gives its router at each read.
-	a.hist.setOldRouter(func() string { uid, _ := routerUIDOf(a.r().cfg, ""); return uid })
+	a.hist.SetOldRouter(func() string { uid, _ := routerUIDOf(a.r().cfg, ""); return uid })
 	for _, u := range a.units() {
 		a.link(u, r, debug)
 	}
@@ -382,23 +381,20 @@ func (a *App) periodic() {
 // with no UID (an older release) is the first router's. A file of a router that Sode no longer has starts empty. It
 // goes to the first router, so no router shows the history of another. A reorder does not move the file while Sode
 // runs: it stays with its router. The uptime of a new first router is in memory until the next start. Call it before Run.
-func (a *App) SetUptime(up *Uptime) {
+func (a *App) SetUptime(up *logstore.Uptime) {
 	u := a.firstUnit()
-	if up.path != "" {
-		b, _ := os.ReadFile(uptimeRouterPath(up.path))
-		if uid := strings.TrimSpace(string(b)); uid != "" {
-			if v, ok := a.units()[uid]; ok {
-				u = v
-			} else {
-				up.clear()
-			}
+	if uid := up.Router(); uid != "" {
+		if v, ok := a.units()[uid]; ok {
+			u = v
+		} else {
+			up.Clear()
 		}
-		writeUptimeRouter(up.path, u.uid())
 	}
+	up.SetRouter(u.uid())
 	u.up = up
 }
 
-func (a *App) SetSettingsSaves(l *SaveLog) {
+func (a *App) SetSettingsSaves(l *logstore.SaveLog) {
 	l.Reanchor(a.sent.Next(), a.sent.Oldest())
 	a.saves = l
 }

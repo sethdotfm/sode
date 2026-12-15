@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // GLOSSARY.md, Swap; docs/agents/settings-saves.md, Swap. A user's own Swap (swapMine) saves at once, outside the one
@@ -342,7 +343,7 @@ type swapCounts map[string]int
 func (n swapCounts) add(it swapItem) { n[cmp.Or(it.Owner, swapEveryone)]++ }
 
 // Counts per owner are the new value.
-func (sw *swapper) field(n swapCounts) SavedField {
+func (sw *swapper) field(n swapCounts) logstore.SavedField {
 	f := newSavedField(swapKey, "routers", sw.label())
 	f.New, _ = json.Marshal(n)
 	// A Broken number has no name on the router now, so the first stored one names it.
@@ -387,7 +388,7 @@ func (a *App) swapCtx(live config.Config, edits map[string]fieldEdit) (*saveCtx,
 }
 
 // The Swap already ran on config. write false only counts, for a Request approval card.
-func (a *App) swapPanelsField(x *saveCtx, edits map[string]fieldEdit, now config.Config, write bool) SavedField {
+func (a *App) swapPanelsField(x *saveCtx, edits map[string]fieldEdit, now config.Config, write bool) logstore.SavedField {
 	req, _ := decodeJSON[swapReq](edits[swapKey].Value)
 	pick := pickOf(req.Items)
 	n := swapCounts{}

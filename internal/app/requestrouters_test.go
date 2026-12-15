@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 const reqRouterB = "b9b9b9b9b9b9b9b9"
@@ -159,8 +160,8 @@ func TestPlanPresetBlankRouter(t *testing.T) {
 func TestRecordKeepsTheCallersRouter(t *testing.T) {
 	a := userApp(t, false)
 	addRouter(t, a, reqRouterB, "B", map[int]string{}, map[int]string{})
-	a.record(&Entry{Src: 1, Dst: 2, Prev: [][2]int{}, OK: true, Ext: true, Router: reqRouterB})
-	a.record(&Entry{Src: 1, Dst: 3, Prev: [][2]int{}, OK: true, Ext: true})
+	a.record(&logstore.Entry{Src: 1, Dst: 2, Prev: [][2]int{}, OK: true, Ext: true, Router: reqRouterB})
+	a.record(&logstore.Entry{Src: 1, Dst: 3, Prev: [][2]int{}, OK: true, Ext: true})
 	es, _ := a.hist.Page(-1, 5)
 	got := map[int]string{}
 	for _, e := range es {

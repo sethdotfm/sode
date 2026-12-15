@@ -6,11 +6,12 @@ import (
 	"log"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
 type helloPage struct {
-	recent []Entry
+	recent []logstore.Entry
 	more   bool
 }
 

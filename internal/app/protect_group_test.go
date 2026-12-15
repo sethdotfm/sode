@@ -4,11 +4,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
 // groupOf: the one Group of es and its size, or a fatal error when they do not share one.
-func groupOf(t *testing.T, es ...*Entry) (string, int) {
+func groupOf(t *testing.T, es ...*logstore.Entry) (string, int) {
 	t.Helper()
 	g, n := es[0].Group, es[0].GroupN
 	for _, e := range es {
@@ -27,7 +28,7 @@ func TestProtectManySharesOneGroup(t *testing.T) {
 	a.onUnitMsg(a.firstUnit(), swp08.ExtProtectChange(swp08.CmdExtProtectTally, 0, 1, 2, 6, 9))
 	outs := a.protectMany(a.pageCaller(ana), []protectDst{{Dst: 1}, {Dst: 2}, {Dst: 6}, {Dst: 3}}, true, nil)
 	protRefused(t, outs[2], "protected", "Router lock")
-	set := []*Entry{protEntry(t, outs[0]), protEntry(t, outs[1]), protEntry(t, outs[3])}
+	set := []*logstore.Entry{protEntry(t, outs[0]), protEntry(t, outs[1]), protEntry(t, outs[3])}
 	g, n := groupOf(t, set...)
 	if n != 3 || !strings.HasPrefix(g, "p") {
 		t.Fatalf("Group %q of %d, want a p Group of 3", g, n)
@@ -43,7 +44,7 @@ func TestProtectManySharesOneGroup(t *testing.T) {
 		undo = append(undo, protectDst{Dst: e.Dst, Undo: &e.ID})
 	}
 	outs = a.protectMany(a.pageCaller(ana), undo, false, nil)
-	free := []*Entry{protEntry(t, outs[0]), protEntry(t, outs[1]), protEntry(t, outs[2])}
+	free := []*logstore.Entry{protEntry(t, outs[0]), protEntry(t, outs[1]), protEntry(t, outs[2])}
 	if g2, n2 := groupOf(t, free...); g2 == g || n2 != 3 {
 		t.Fatalf("Free Protect Group %q of %d, want a new Group of 3", g2, n2)
 	}
@@ -146,7 +147,7 @@ func TestProtExtBurstGroups(t *testing.T) {
 	if len(es) != 4 {
 		t.Fatalf("entries %+v", es)
 	}
-	var sets []*Entry
+	var sets []*logstore.Entry
 	for i := range es {
 		e := &es[i]
 		if e.HoldKind == "routerLock" {

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // Request approval (GLOSSARY.md, docs/agents/users-locks.md). Cards follow state: cardsSyncMu runs after every access
@@ -28,7 +29,7 @@ type approvalRequest struct {
 	what   string
 	msg    inMsg // frozen; the result goes back with its ID
 	// card content, worked out one time when sent
-	changes []SavedField
+	changes []logstore.SavedField
 	stops   []string
 	until   time.Time
 	timer   *time.Timer
@@ -36,14 +37,14 @@ type approvalRequest struct {
 }
 
 type approvalCardMsg struct {
-	T             string       `json:"t"`
-	Request       string       `json:"request"`
-	What          string       `json:"what"`
-	From          string       `json:"from"`
-	Browser       string       `json:"browser"`
-	Changes       []SavedField `json:"changes,omitempty"`
-	Interruptions []string     `json:"interruptions,omitempty"`
-	Left          int64        `json:"left"` // ms
+	T             string                `json:"t"`
+	Request       string                `json:"request"`
+	What          string                `json:"what"`
+	From          string                `json:"from"`
+	Browser       string                `json:"browser"`
+	Changes       []logstore.SavedField `json:"changes,omitempty"`
+	Interruptions []string              `json:"interruptions,omitempty"`
+	Left          int64                 `json:"left"` // ms
 }
 
 type approvalWaitingMsg struct {
@@ -155,7 +156,7 @@ func askNeed(act *inMsg, rl rule, role string) string {
 }
 
 // Fields outside role's view are left out: the save refuses them, and the approver must not see their values.
-func (a *App) askChanges(fields map[string]fieldEdit, role string) ([]SavedField, []string) {
+func (a *App) askChanges(fields map[string]fieldEdit, role string) ([]logstore.SavedField, []string) {
 	a.cfgMu.Lock()
 	defer a.cfgMu.Unlock()
 	live := a.r().cfg
@@ -196,7 +197,7 @@ func (a *App) approvalAsk(c *client, act *inMsg, id int) error {
 			return err
 		}
 	}
-	var changes []SavedField
+	var changes []logstore.SavedField
 	var stops []string
 	if act.T == "settingsSave" {
 		changes, stops = a.askChanges(act.Fields, a.role(c))

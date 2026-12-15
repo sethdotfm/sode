@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
@@ -46,7 +47,7 @@ func refusal(status int, code, format string, args ...any) protectErr {
 
 // protectOutcome: a refusal (Err with no Entry), or the History entry of what Sode did.
 type protectOutcome struct {
-	Entry *Entry
+	Entry *logstore.Entry
 	Err   error
 }
 
@@ -239,8 +240,8 @@ func (a *App) protectReady(r *runtime, u *routerUnit, dst int) error {
 	return nil
 }
 
-func (a *App) protectEntry(u *routerUnit, c *caller, set bool, dst int, levels []int, undo *int) *Entry {
-	e := &Entry{Time: time.Now(), Client: c.who(), Src: -1, Dst: dst, Levels: levels, Prev: [][2]int{}, Undo: undo,
+func (a *App) protectEntry(u *routerUnit, c *caller, set bool, dst int, levels []int, undo *int) *logstore.Entry {
+	e := &logstore.Entry{Time: time.Now(), Client: c.who(), Src: -1, Dst: dst, Levels: levels, Prev: [][2]int{}, Undo: undo,
 		Protect: "clear", Router: u.uid()}
 	if set {
 		e.Protect = "set"
@@ -257,7 +258,7 @@ func (a *App) protectEntry(u *routerUnit, c *caller, set bool, dst int, levels [
 	e.BrowserOf = a.stepInOf(c)
 	// The Protect of a page's tie take (tiepage.go) is the page's, as its take is.
 	if c.apiCaller() {
-		e.setActor(c.apiCl.Actor)
+		setActor(e, c.apiCl.Actor)
 		// No PanelID: a panel's Undo cell undoes takes only (panelundo.go).
 		e.Panel, e.Instance = a.panelNames(c.apiCl.Actor)
 	}
@@ -301,7 +302,7 @@ func newProtGroup(n int) protGroup {
 	return protGroup{id: "p" + strconv.FormatInt(time.Now().UnixNano(), 36), n: n}
 }
 
-func (g protGroup) mark(e *Entry) { e.Group, e.GroupN = g.id, g.n }
+func (g protGroup) mark(e *logstore.Entry) { e.Group, e.GroupN = g.id, g.n }
 
 // protectSet sets a Protect on every level of dst. A level the router does not confirm rolls back the levels that
 // were set. What the rollback cannot free stays in Sode's record and in the entry's Still.
@@ -451,7 +452,7 @@ func clearCheck(r *runtime, act Actor, rec *protectRec, own []int, admin bool) e
 }
 
 // setOne sets the todo levels of dst on router u after setCheck. Caller holds protMu.
-func (a *App) setOne(r *runtime, u *routerUnit, c *caller, act Actor, dst int, rec *protectRec, own, todo []int, undo *int, g protGroup) *Entry {
+func (a *App) setOne(r *runtime, u *routerUnit, c *caller, act Actor, dst int, rec *protectRec, own, todo []int, undo *int, g protGroup) *logstore.Entry {
 	reason := swp08.Reason("protect")
 	if undo != nil {
 		reason = "protectUndo"
@@ -493,7 +494,7 @@ func protectAdmin(cfg config.Config, act acting, approver *config.User) bool {
 }
 
 // clearOne frees the levels Sode holds on dst of router u, each with the device that holds it. Caller holds protMu.
-func (a *App) clearOne(r *runtime, u *routerUnit, c *caller, dst int, rec *protectRec, own []int, undo *int, approver *config.User, g protGroup) *Entry {
+func (a *App) clearOne(r *runtime, u *routerUnit, c *caller, dst int, rec *protectRec, own []int, undo *int, approver *config.User, g protGroup) *logstore.Entry {
 	devs := map[int]int{}
 	a.mu.Lock()
 	for _, ui := range own {
@@ -635,7 +636,7 @@ func (a *App) clearSodeProtects(c *caller, only []string) (cleared int, still []
 
 // protectDone writes Sode's record, tells the pages, then writes the History entry. The pages get the new state
 // first, so the entry's row draws with its Undo right.
-func (a *App) protectDone(rec protectRec, e *Entry) {
+func (a *App) protectDone(rec protectRec, e *logstore.Entry) {
 	if err := a.protects.put(rec); err != nil {
 		r := a.r()
 		log.Printf("protects: %s: %v", r.cfg.RouterName(r.routerOf(rec.Router)), err)

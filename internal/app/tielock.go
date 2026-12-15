@@ -6,6 +6,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/tieplan"
 )
 
@@ -177,8 +178,8 @@ func (a *App) readTieLines(rt *runtime, c *caller, t *tieTake) {
 // Changed names each tie line that moved. NewAffected holds each Affected destination that the caller did not see.
 type apiTieChangedRoute struct {
 	apiTieRouteOut
-	Changed     []apiTieRef    `json:"changed"`
-	NewAffected []apiTieEndOut `json:"newAffected"`
+	Changed     []logstore.TieRef `json:"changed"`
+	NewAffected []apiTieEndOut    `json:"newAffected"`
 }
 
 type apiTieChangedBody struct {
@@ -272,7 +273,7 @@ func (a *App) tieChanged(rt *runtime, v apiView, t *tieTake) *apiProblem {
 			ids[i] = h.Tie
 		}
 		res := tieplan.Result{Paths: []tieplan.Path{}, Reasons: []tieplan.Reason{}}
-		out := apiTieChangedRoute{Changed: []apiTieRef{}, NewAffected: []apiTieEndOut{}}
+		out := apiTieChangedRoute{Changed: []logstore.TieRef{}, NewAffected: []apiTieEndOut{}}
 		path, why := tieplan.Through(in, tieplan.Route{Src: r.in.src, Dst: r.in.dst, Levels: r.in.levels}, ids)
 		if why != nil {
 			// A router of the path went down after the plan.

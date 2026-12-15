@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
@@ -247,7 +248,7 @@ func (f *fakeRouter) sends() int {
 	return f.n
 }
 
-func routeOne(t *testing.T, a *App, src, dst int, levels ...int) Entry {
+func routeOne(t *testing.T, a *App, src, dst int, levels ...int) logstore.Entry {
 	t.Helper()
 	a.takeResolved(&client{ip: "10.0.0.1"}, []routeReq{{ID: 1, Src: src, Dst: dst, Levels: levels}})
 	es, _ := a.hist.Page(-1, 1)
@@ -359,7 +360,7 @@ func TestTakeNoConfirmation(t *testing.T) {
 		t.Fatalf("failed %v, now %v", e.Failed, e.Now)
 	}
 	leftovers(t, a)
-	last := func() Entry {
+	last := func() logstore.Entry {
 		es, _ := a.hist.Page(-1, 1)
 		return es[0]
 	}
@@ -447,7 +448,7 @@ func TestLateConfirmNames(t *testing.T) {
 	a.firstUnit().router.srcNames[5] = "CAM; level 3 no answer"
 	a.firstUnit().router.srcNames[6] = "level 1 B"
 	a.mu.Unlock()
-	e := &Entry{Src: 7, Dst: 2, Levels: []int{1, 2, 3}, Prev: [][2]int{{1, 5}, {2, 6}, {3, 4}},
+	e := &logstore.Entry{Src: 7, Dst: 2, Levels: []int{1, 2, 3}, Prev: [][2]int{{1, 5}, {2, 6}, {3, 4}},
 		Failed: []int{1, 2, 3, 4}, Unsent: []int{4}, SendErr: "busy; level 1 no", Now: [][2]int{{1, 5}, {2, 6}}}
 	a.record(e)
 	a.lateConfirm(a.firstUnit(), e.ID, []int{3})
@@ -461,7 +462,7 @@ func TestLateConfirmNames(t *testing.T) {
 func TestLateConfirmUnsent(t *testing.T) {
 	t.Parallel()
 	a := newTestApp(t)
-	e := &Entry{Src: 7, Dst: 2, Levels: []int{1}, Prev: [][2]int{{1, 4}}, Failed: []int{1}, Unsent: []int{1}, SendErr: "busy"}
+	e := &logstore.Entry{Src: 7, Dst: 2, Levels: []int{1}, Prev: [][2]int{{1, 4}}, Failed: []int{1}, Unsent: []int{1}, SendErr: "busy"}
 	a.record(e)
 	a.lateConfirm(a.firstUnit(), e.ID, []int{1})
 	got, _ := a.hist.Page(-1, 1)
@@ -718,7 +719,7 @@ func TestTakeFollowGroup(t *testing.T) {
 	endBurst(a)
 	es, _ := a.hist.Page(-1, 5)
 	group := ""
-	var follower *Entry
+	var follower *logstore.Entry
 	for i, e := range es {
 		if e.Ext {
 			follower = &es[i]
@@ -792,7 +793,7 @@ func (f *fakeRouter) at(cmd byte, reason swp08.Reason, last bool) int {
 }
 
 // takeEntry: the newest take entry for dst.
-func takeEntry(t *testing.T, a *App, dst int) Entry {
+func takeEntry(t *testing.T, a *App, dst int) logstore.Entry {
 	t.Helper()
 	es, _ := a.hist.Page(-1, 200)
 	for _, e := range es {
@@ -801,7 +802,7 @@ func takeEntry(t *testing.T, a *App, dst int) Entry {
 		}
 	}
 	t.Fatalf("no take for dst %d in %+v", dst, es)
-	return Entry{}
+	return logstore.Entry{}
 }
 
 // A big take reads every route before its first connect. So Prev is the router's route, not the cache's, and Undo
@@ -923,7 +924,7 @@ func TestTakeBigCheckUnanswered(t *testing.T) {
 		t.Fatal("a check with no answer for dst 2 reported every route read")
 	}
 	es, _ := a.hist.Page(-1, 20)
-	if len(es) != len(dsts) || slices.ContainsFunc(es, func(e Entry) bool { return !e.OK || !equalPrev(e.Prev, [][2]int{{1, 1}, {2, 1}, {3, 1}}) }) {
+	if len(es) != len(dsts) || slices.ContainsFunc(es, func(e logstore.Entry) bool { return !e.OK || !equalPrev(e.Prev, [][2]int{{1, 1}, {2, 1}, {3, 1}}) }) {
 		t.Fatalf("takes %+v", es)
 	}
 }
@@ -946,7 +947,7 @@ func TestTakeSmallCheckUnanswered(t *testing.T) {
 		t.Fatalf("took %v, under checkTimeout", d)
 	}
 	es, _ := a.hist.Page(-1, 20)
-	if len(es) != 2 || slices.ContainsFunc(es, func(e Entry) bool { return !e.OK || !equalPrev(e.Prev, [][2]int{{1, 1}, {2, 1}, {3, 1}}) }) {
+	if len(es) != 2 || slices.ContainsFunc(es, func(e logstore.Entry) bool { return !e.OK || !equalPrev(e.Prev, [][2]int{{1, 1}, {2, 1}, {3, 1}}) }) {
 		t.Fatalf("takes %+v", es)
 	}
 	leftovers(t, a)

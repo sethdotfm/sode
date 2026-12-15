@@ -6,6 +6,8 @@ import (
 	"sort"
 	"testing"
 	"time"
+
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 func keys(t *testing.T, v any) []string {
@@ -29,7 +31,7 @@ func keys(t *testing.T, v any) []string {
 // The browser reads these keys by name, and in places it treats a missing key and a zero key differently.
 func TestMessageKeys(t *testing.T) {
 	zero, one := 0, 1
-	e := &Entry{}
+	e := &logstore.Entry{}
 	cases := []struct {
 		name string
 		v    any

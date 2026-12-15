@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
@@ -95,7 +96,7 @@ func signedClient(t *testing.T, a *App, name, pin string) *client {
 	return c
 }
 
-func protEntry(t *testing.T, o protectOutcome) *Entry {
+func protEntry(t *testing.T, o protectOutcome) *logstore.Entry {
 	t.Helper()
 	if o.Err != nil || o.Entry == nil {
 		t.Fatalf("refused: %v", o.Err)

@@ -4,6 +4,8 @@ import (
 	"net/url"
 	"testing"
 	"time"
+
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 func hide(t *testing.T, a *App, method, id, key, device string, want int) {
@@ -62,21 +64,21 @@ func TestInstanceUptimeRecordsLostAndBack(t *testing.T) {
 func TestInstanceUptimeKeepsTheStateTheWindowStartsIn(t *testing.T) {
 	in := &monInst{}
 	t0 := time.Date(2026, 11, 8, 0, 0, 0, 0, time.UTC)
-	in.mark(upUp, t0)
-	in.mark(upUp, t0.Add(time.Minute)) // no change, not recorded
-	in.mark(upDown, t0.Add(time.Hour))
-	in.mark(upUp, t0.Add(2*time.Hour))
+	in.mark(logstore.StateUp, t0)
+	in.mark(logstore.StateUp, t0.Add(time.Minute)) // no change, not recorded
+	in.mark(logstore.StateDown, t0.Add(time.Hour))
+	in.mark(logstore.StateUp, t0.Add(2*time.Hour))
 	now := t0.Add(monHistory + 90*time.Minute)
-	in.mark(upDown, now)
-	if len(in.trans) != 3 || in.trans[0].S != upDown {
+	in.mark(logstore.StateDown, now)
+	if len(in.trans) != 3 || in.trans[0].S != logstore.StateDown {
 		t.Fatalf("pruned %v", in.trans)
 	}
 	got := in.uptime(now)
-	if got.Start != upDown || len(got.Trans) != 2 || got.Trans[0].S != upUp {
+	if got.Start != logstore.StateDown || len(got.Trans) != 2 || got.Trans[0].S != logstore.StateUp {
 		t.Fatalf("uptime %+v", got)
 	}
 	for i := range monTransMax + 10 {
-		in.mark([]string{upUp, upDown}[i%2], now.Add(time.Duration(i+1)*time.Second))
+		in.mark([]string{logstore.StateUp, logstore.StateDown}[i%2], now.Add(time.Duration(i+1)*time.Second))
 	}
 	if len(in.trans) != monTransMax {
 		t.Fatalf("kept %d changes", len(in.trans))

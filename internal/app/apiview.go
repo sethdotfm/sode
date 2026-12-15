@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // The one place a caller's visibility applies (ADR 0004). Read-only rights show everything. Hidden rights drop
@@ -74,7 +75,7 @@ func (v apiView) WholePreset(p config.Preset) bool {
 
 // false drops the entry. A level whose Before source (Prev) is hidden goes, so no Undo built from the result names it.
 // A Group's size would count hidden routes, so it is cleared for a hidden caller.
-func (v apiView) Entry(e Entry) (Entry, bool) {
+func (v apiView) Entry(e logstore.Entry) (logstore.Entry, bool) {
 	if !v.Hidden() {
 		return e, true
 	}
@@ -87,7 +88,7 @@ func (v apiView) Entry(e Entry) (Entry, bool) {
 	if !rv.Destination(e.Dst) || (src >= 0 && !srcRV.Source(src)) {
 		return e, false
 	}
-	e = cloneEntry(e)
+	e = e.Clone()
 	e.Hops = v.hops(e.Hops)
 	for i := range e.ViaPrev {
 		if o := e.ViaPrev[i].Origin; o != nil && !v.on(o.Router).Source(o.N) {
@@ -96,7 +97,7 @@ func (v apiView) Entry(e Entry) (Entry, bool) {
 	}
 	// As the Affected destinations of a 409 body: a destination that the caller cannot see goes, with its number,
 	// and AlsoOthers counts it.
-	e.Also = slices.DeleteFunc(e.Also, func(al TieAlso) bool {
+	e.Also = slices.DeleteFunc(e.Also, func(al logstore.TieAlso) bool {
 		if v.on(al.Router).Destination(al.N) {
 			return false
 		}

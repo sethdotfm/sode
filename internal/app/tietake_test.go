@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
@@ -100,7 +101,7 @@ func TestAPITieTakeSendsUpstreamFirst(t *testing.T) {
 	if dst.ID != *r.Entry || dst.Router != "b2b2b2b2" || dst.Src != 5 || dst.Dst != 2 || dst.SrcName != "FROM A" || !dst.OK || dst.Tie != "" {
 		t.Errorf("destination entry %+v", dst)
 	}
-	if dst.Origin == nil || *dst.Origin != (TieEnd{Router: uidA, N: 4, Name: "CAM 4"}) {
+	if dst.Origin == nil || *dst.Origin != (logstore.TieEnd{Router: uidA, N: 4, Name: "CAM 4"}) {
 		t.Errorf("origin %+v", dst.Origin)
 	}
 	if len(dst.Hops) != 1 || dst.Hops[0].Entry == nil || *dst.Hops[0].Entry != hop.ID || !slices.Equal(dst.Hops[0].Prev, hop.Prev) {

@@ -4,6 +4,7 @@ import (
 	"log"
 	"time"
 
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
@@ -71,10 +72,10 @@ func (a *App) logLink(u *routerUnit, s swp08.State, err error) {
 		why = err.Error()
 	}
 	switch {
-	case s == swp08.StateUp && u.linkSeen != upUp:
-		u.linkSeen, u.linkErr = upUp, ""
-	case s == swp08.StateDown && (u.linkSeen != upDown || u.linkErr != why):
-		u.linkSeen, u.linkErr = upDown, why
+	case s == swp08.StateUp && u.linkSeen != logstore.StateUp:
+		u.linkSeen, u.linkErr = logstore.StateUp, ""
+	case s == swp08.StateDown && (u.linkSeen != logstore.StateDown || u.linkErr != why):
+		u.linkSeen, u.linkErr = logstore.StateDown, why
 	default:
 		return
 	}

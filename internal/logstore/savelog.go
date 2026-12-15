@@ -1,4 +1,4 @@
-package app
+package logstore
 
 import (
 	"bufio"
@@ -12,13 +12,15 @@ import (
 	"github.com/sethdotfm/sode/internal/config"
 )
 
-// Retention of the Settings saves record and the uptime graph: whichever limit comes first.
+// Retention of the Settings saves record and the uptime graph: whichever limit comes first. KeepAge is also how far
+// back an uptime range goes.
 const (
-	keepAge   = 365 * 24 * time.Hour
+	KeepAge   = 365 * 24 * time.Hour
 	keepBytes = 5 << 20
 )
 
-const kindSettings = "settings" // a Settings save; Seq is its anchor, ID its own number
+// KindSettings is the Kind of a Settings save row; Seq is its anchor, ID its own number.
+const KindSettings = "settings"
 
 // Preset: the Access preset staged into the save. Interruptions: the review's lines at save time.
 type SettingsSave struct {
@@ -49,8 +51,25 @@ type SavedField struct {
 	Note      string            `json:"note,omitempty"`
 }
 
-// Its own JSONL file, so keepAge applies apart from the Communication Log's size cap. Seq is the next Communication Log
-// seq at write time; the Log merges rows by it (docs/agents/comm-log.md).
+// ImportCount is one category of an import: no values, only counts.
+type ImportCount struct {
+	Category string `json:"category"`
+	Added    int    `json:"added,omitempty"`
+	Updated  int    `json:"updated,omitempty"`
+	Kept     int    `json:"kept,omitempty"` // Use current, Skip or equal: nothing written
+	Removed  int    `json:"removed,omitempty"`
+	Broken   int    `json:"broken,omitempty"`
+	Refused  bool   `json:"refused,omitempty"`
+}
+
+type ImportSave struct {
+	Mode       string        `json:"mode"`
+	Categories []ImportCount `json:"categories"`
+}
+
+// Its own JSONL file, so KeepAge applies apart from the Communication Log's size cap. Seq is the next Communication Log
+// seq at write time; the Log merges rows by it (docs/agents/comm-log.md). mu guards all of it. Append and Reanchor
+// write the file under mu, so never call them with App.mu held.
 type SaveLog struct {
 	mu       sync.Mutex
 	path     string
@@ -79,7 +98,7 @@ func openSaveLog(path string, now func() time.Time, capBytes int) (*SaveLog, err
 		sc.Buffer(make([]byte, 0, 1<<16), 1<<22)
 		for sc.Scan() {
 			var e Sent
-			if json.Unmarshal(sc.Bytes(), &e) != nil || e.Kind != kindSettings {
+			if json.Unmarshal(sc.Bytes(), &e) != nil || e.Kind != KindSettings {
 				bad++
 				continue
 			}
@@ -111,7 +130,7 @@ func lowWater(capBytes int) int { return capBytes * 4 / 5 }
 
 // Caller holds mu or owns l.
 func (l *SaveLog) prune() bool {
-	cut := l.now().Add(-keepAge)
+	cut := l.now().Add(-KeepAge)
 	i := sort.Search(len(l.rows), func(i int) bool { return l.rows[i].Time.After(cut) })
 	size := l.size
 	for _, n := range l.sizes[:i] {
@@ -142,7 +161,7 @@ func (l *SaveLog) rewrite() error {
 	return config.AtomicWrite(l.path, b)
 }
 
-// Over the cap or past keepAge, the file is written again without the oldest rows.
+// Over the cap or past KeepAge, the file is written again without the oldest rows.
 func (l *SaveLog) Append(e *Sent) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 func wIDs(t *testing.T, body map[string]any) []int {
@@ -57,7 +58,7 @@ func TestAPIWRefusedWholeBeforeSending(t *testing.T) {
 		t.Fatalf("sent %d, history %d for a refused take", f.sends()-n, a.hist.Len())
 	}
 	rows := waitLogged(t, a, 1)
-	var refused *Sent
+	var refused *logstore.Sent
 	for i := range rows {
 		if rows[i].Kind == kindAPI && rows[i].Result == "refused" {
 			refused = &rows[i]
@@ -328,7 +329,7 @@ func TestAPIWCommandRows(t *testing.T) {
 	defer startLog(t, a)()
 	f.seed(2, 1, 0)
 	apiPost(a, "/api/v1/takes", key, `{"routes":[{"src":4,"dst":2,"levels":[1]}]}`, map[string]string{"X-Sode-Via": "wall 3"})
-	var row *Sent
+	var row *logstore.Sent
 	for _, r := range waitLogged(t, a, 1) {
 		if r.Kind == kindAPI && r.Result == "sent" {
 			row = &r

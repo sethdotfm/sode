@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // Allowed networks: an optional CIDR list on a panel's API client. A key from an address outside
@@ -113,7 +114,7 @@ func (a *App) apiPanelNetworks(w http.ResponseWriter, r *http.Request, cl *apiCt
 		return
 	}
 	a.apiEvent(cl.Actor, "panelNetworks", "ok", "panel "+p.ID+" "+p.Name, nil)
-	var fields []SavedField
+	var fields []logstore.SavedField
 	for _, old := range was.APIClients {
 		if old.Panel == p.ID {
 			fields = append(fields, clientChanges(was, a.r().cfg, old.Name)...)

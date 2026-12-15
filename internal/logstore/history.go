@@ -1,4 +1,4 @@
-package app
+package logstore
 
 import (
 	"bufio"
@@ -15,6 +15,17 @@ import (
 	"github.com/sethdotfm/sode/internal/config"
 )
 
+// Actor is the part of an API actor that History keeps: internal/app's Actor less its request state. The fields and
+// their JSON names are the same as there, so an entry reads the same as before.
+type Actor struct {
+	Kind  string `json:"kind"`
+	Name  string `json:"name"`
+	Key   string `json:"key,omitempty"`
+	Owner string `json:"owner,omitempty"`
+	Via   string `json:"via,omitempty"`
+}
+
+// Entry is one History entry: a take, an External or a Protect.
 type Entry struct {
 	ID     int       `json:"id"`
 	Time   time.Time `json:"time"`
@@ -82,8 +93,8 @@ type Entry struct {
 	AlsoOthers int `json:"alsoOthers,omitempty"`
 }
 
-// logLine: off turns 0-based numbers into the router's display numbers.
-func (e *Entry) logLine(off int) string {
+// LogLine is the entry as one line of Sode's own log. off turns 0-based numbers into the router's display numbers.
+func (e *Entry) LogLine(off int) string {
 	undo := "-"
 	if e.Undo != nil {
 		undo = fmt.Sprint(*e.Undo)
@@ -129,7 +140,7 @@ func (e *Entry) logLine(off int) string {
 }
 
 // History: append-only JSONL; only line offsets are kept in memory. With no path, entries
-// live in memory.
+// live in memory. mu guards all of it. Append, Update and Clear write the file, so never call them with App.mu held.
 type History struct {
 	mu   sync.Mutex
 	path string
@@ -137,9 +148,9 @@ type History struct {
 	offs []int64 // start of each entry's line, by index: id - base
 	size int64
 	mem  []Entry
-	// oldRouter gives the router of an entry with no router (an older release wrote it). It is routerUIDOf's answer for a
-	// blank UID: the one router, or blank with two or more routers, so the entry is on no router. The file keeps the
-	// blank.
+	// oldRouter gives the router of an entry with no router (an older release wrote it). In Sode it is routerUIDOf's
+	// answer for a blank UID. That is the one router, or blank with two or more routers, so the entry is on no router.
+	// The file keeps the blank.
 	oldRouter func() string
 	// base is the id of the first entry. Clear moves it past the last id, so an id from before the Clear never names
 	// a new entry. OpenHistory reads it from the first line; a restart with an empty file starts at 0 again.
@@ -243,7 +254,7 @@ func (h *History) Update(id int, fn func(*Entry)) (Entry, bool) {
 	}
 	if h.f == nil {
 		// Copy: entries already handed out share the slices.
-		e := cloneEntry(h.mem[i])
+		e := h.mem[i].Clone()
 		fn(&e)
 		e.ID = id
 		h.mem[i] = e
@@ -313,7 +324,8 @@ func (h *History) rewrite(i int, line []byte) error {
 	return nil
 }
 
-func cloneEntry(e Entry) Entry {
+// Clone gives e with slices of its own, so a change to one does not change the other.
+func (e Entry) Clone() Entry {
 	e.Levels = slices.Clone(e.Levels)
 	e.Prev = slices.Clone(e.Prev)
 	e.Failed = slices.Clone(e.Failed)
@@ -365,13 +377,40 @@ func (h *History) Page(before, n int) ([]Entry, error) {
 	return out, nil
 }
 
-func (h *History) setOldRouter(fn func() string) {
+// SetOldRouter sets the function that gives the router of an entry with no router. Page and Get call it under the
+// lock of h, so fn must not call h.
+func (h *History) SetOldRouter(fn func() string) {
 	if h == nil {
 		return
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	h.oldRouter = fn
+}
+
+func (h *History) Get(id int) (Entry, bool) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	i, ok := h.index(id)
+	if !ok {
+		return Entry{}, false
+	}
+	e, err := h.read(i)
+	if err != nil {
+		return Entry{}, false
+	}
+	e.ID = id
+	return e, true
+}
+
+// Len is the number of entries since the last Clear.
+func (h *History) Len() int {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.f == nil {
+		return len(h.mem)
+	}
+	return len(h.offs)
 }
 
 // read is at with the router of an older entry filled (oldRouter). Caller holds mu.

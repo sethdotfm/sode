@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // ints: Rights levels of the one router; Normalize fills the router.
@@ -133,7 +134,7 @@ func TestRightsPreset(t *testing.T) {
 func TestRightsUndoSkipsBeforeSource(t *testing.T) {
 	a, f, c := rightsApp(t, config.Rights{Sources: nums(7), Dsts: nums(5)})
 	f.seed(5, 1, 0)
-	a.record(&Entry{Src: 7, Dst: 5, Levels: []int{1}, Prev: [][2]int{{1, 1}}, OK: true})
+	a.record(&logstore.Entry{Src: 7, Dst: 5, Levels: []int{1}, Prev: [][2]int{{1, 1}}, OK: true})
 	undo := 0
 	// Undo restores source 1, which is outside the rights.
 	if rs := takeResults(t, a, c, []routeReq{{ID: 1, Src: 1, Dst: 5, Levels: []int{1}, Undo: &undo}}); len(rs) != 1 || !rs[0].OK {
@@ -151,7 +152,7 @@ func TestRightsUndoSkipsBeforeSource(t *testing.T) {
 func TestRightsForgedUndoTagStillChecksSource(t *testing.T) {
 	a, f, c := rightsApp(t, config.Rights{Sources: nums(7), Dsts: nums(5)})
 	f.seed(5, 1, 0)
-	a.record(&Entry{Src: 7, Dst: 5, Levels: []int{1}, Prev: [][2]int{{1, 1}}, OK: true})
+	a.record(&logstore.Entry{Src: 7, Dst: 5, Levels: []int{1}, Prev: [][2]int{{1, 1}}, OK: true})
 	id, missing := 0, 12345
 	for name, it := range map[string]routeReq{
 		"other source":  {Src: 3, Dst: 5, Levels: []int{1}, Undo: &id},
@@ -268,7 +269,7 @@ func TestRightsBrowserBatchParity(t *testing.T) {
 	if f.sends() != n {
 		t.Fatal("sent")
 	}
-	var api *Sent
+	var api *logstore.Sent
 	for _, e := range waitLogged(t, a, 2) {
 		if e.Kind == kindAPI {
 			api = &e

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/swp08"
 	"github.com/sethdotfm/sode/internal/tieplan"
 )
@@ -230,20 +231,13 @@ type apiTieEndOut struct {
 	Name   string `json:"name"`
 }
 
-type apiTieRef struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
-	// OneOff: an Other route (tieoneoff.go), which Sode keeps only while it is in use.
-	OneOff bool `json:"oneOff,omitempty"`
-}
-
 type apiTieChain struct {
-	Origin  *apiTieEndOut `json:"origin"`
-	Via     []apiTieRef   `json:"via"`
-	Mixed   bool          `json:"mixed"`
-	Nothing bool          `json:"nothing"`
-	Unknown string        `json:"unknown,omitempty"`
-	Loop    bool          `json:"loop"`
+	Origin  *apiTieEndOut     `json:"origin"`
+	Via     []logstore.TieRef `json:"via"`
+	Mixed   bool              `json:"mixed"`
+	Nothing bool              `json:"nothing"`
+	Unknown string            `json:"unknown,omitempty"`
+	Loop    bool              `json:"loop"`
 	// Levels: a mixed tie line, the origin of each level of its upstream router from level 1 (null: nothing or
 	// unknown). A caller sends it back as expect.
 	Levels []*apiTieEndOut `json:"levels,omitempty"`
@@ -252,14 +246,14 @@ type apiTieChain struct {
 type apiTieHop struct {
 	Router string `json:"router"`
 	// Src and Dst are null for a caller with hidden visibility that cannot see that end, as in GET /tielines.
-	Src     *apiTieEndOut `json:"src"`
-	Dst     *apiTieEndOut `json:"dst"`
-	Levels  []int         `json:"levels"`
-	Tie     *apiTieRef    `json:"tie"`
-	Sends   bool          `json:"sends"`
-	Now     *apiTieChain  `json:"now,omitempty"`
-	Protect string        `json:"protect,omitempty"`
-	Reserve string        `json:"reserve,omitempty"`
+	Src     *apiTieEndOut    `json:"src"`
+	Dst     *apiTieEndOut    `json:"dst"`
+	Levels  []int            `json:"levels"`
+	Tie     *logstore.TieRef `json:"tie"`
+	Sends   bool             `json:"sends"`
+	Now     *apiTieChain     `json:"now,omitempty"`
+	Protect string           `json:"protect,omitempty"`
+	Reserve string           `json:"reserve,omitempty"`
 	// Changed, Before and ProtectSince are left out when the caller cannot see Dst, the upstream destination of the
 	// tie line. ProtectSince is when Sode set the Protect.
 	ProtectSince *time.Time `json:"protectSince,omitempty"`
@@ -313,7 +307,7 @@ func (a *App) apiTieRoute(rt *runtime, v apiView, r tieRoute, res tieplan.Result
 	}
 	_, tieName := a.tieLinesNow(rt)
 	withOneOffs(tieplan.Input{}, tieName, []tieRoute{r})
-	ref := func(id string) apiTieRef { return tieRef(id, tieName) }
+	ref := func(id string) logstore.TieRef { return tieRef(id, tieName) }
 	var in *tieplan.Input // read when a tie line is mixed
 	out := apiTieRouteOut{Route: r.index, Src: end(r.src, false), Dst: end(r.dst, true), Levels: r.levels, Paths: []apiTiePath{}, Reasons: []apiTieReason{}}
 	for _, o := range r.oneOffs {
@@ -344,7 +338,7 @@ func (a *App) apiTieRoute(rt *runtime, v apiView, r tieRoute, res tieplan.Result
 				ah.Tie = &t
 			}
 			if c := h.Now; c != nil {
-				ac := &apiTieChain{Via: []apiTieRef{}, Mixed: c.Mixed, Nothing: c.Nothing, Unknown: c.Unknown, Loop: c.Loop}
+				ac := &apiTieChain{Via: []logstore.TieRef{}, Mixed: c.Mixed, Nothing: c.Nothing, Unknown: c.Unknown, Loop: c.Loop}
 				if c.Origin != nil {
 					o := end(*c.Origin, false)
 					ac.Origin = &o

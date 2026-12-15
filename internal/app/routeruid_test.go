@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // routerUIDOf: a known UID gives itself. Blank gives the one router only when Sode has one router. With two or more
@@ -86,7 +87,7 @@ func TestWebSocketBlankRouterWithOneRouter(t *testing.T) {
 // routers it is on no router, so an Undo of it is refused and never goes to the default router.
 func TestOldHistoryEntryRouter(t *testing.T) {
 	old := func(a *App) int {
-		e := &Entry{Dst: 4, Levels: []int{1}, Protect: "set", OK: true}
+		e := &logstore.Entry{Dst: 4, Levels: []int{1}, Protect: "set", OK: true}
 		if err := a.hist.Append(e); err != nil {
 			t.Fatal(err)
 		}

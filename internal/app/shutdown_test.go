@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
@@ -116,9 +117,9 @@ func (r *shutdownRig) stop(t *testing.T, within time.Duration) {
 	}
 }
 
-func takeEntries(a *App) []Entry {
+func takeEntries(a *App) []logstore.Entry {
 	es, _ := a.hist.Page(-1, 50)
-	var out []Entry
+	var out []logstore.Entry
 	for _, e := range es {
 		if !e.Ext {
 			out = append(out, e)

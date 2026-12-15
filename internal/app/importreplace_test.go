@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // signInToken signs name in on a new connection and answers its session token.
@@ -34,7 +35,7 @@ func postApplyWith(t *testing.T, a *App, tok string, zipBytes []byte, req import
 	return postMultipart(t, a, "/api/import/apply", req, zipBytes, map[string]string{sessionHeader: tok, "X-Forwarded-Proto": proto})
 }
 
-func lastSavesRow(t *testing.T, a *App) Sent {
+func lastSavesRow(t *testing.T, a *App) logstore.Sent {
 	t.Helper()
 	waitSaves(t, a, 1)
 	time.Sleep(50 * time.Millisecond)

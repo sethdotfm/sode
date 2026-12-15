@@ -1,4 +1,4 @@
-package app
+package logstore
 
 import (
 	"os"
@@ -8,7 +8,7 @@ import (
 )
 
 func saveRow(by string) Sent {
-	e := event(kindSettings, "save", by, "ok")
+	e := Sent{Kind: KindSettings, Why: "save", By: by, Result: "ok", Cmd: -1, Wire: -1, Dst: -1, Src: -1}
 	e.Save = &SettingsSave{Fields: []SavedField{{Key: "brandText", Old: []byte(`"a"`), New: []byte(`"b"`)}}}
 	return e
 }
@@ -94,7 +94,7 @@ func TestUptimeDropsOldestOverSizeCap(t *testing.T) {
 	if fi.Size() > 600 {
 		t.Fatalf("uptime file %d bytes, over the cap", fi.Size())
 	}
-	if n := len(v.trans); n < 3 || v.trans[n-1].S != upDown {
+	if n := len(v.trans); n < 3 || v.trans[n-1].S != StateDown {
 		t.Fatalf("kept %d changes", n)
 	}
 }

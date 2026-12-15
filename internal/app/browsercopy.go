@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // Copy this browser to My user (docs/agents/profiles.md): a profileSave of the connection's own
@@ -72,8 +73,8 @@ func (a *App) serveBrowserCopy(c *client, m *inMsg) {
 
 // copyFields: one field per changed pref with old and new, and one per list naming what was
 // added, with replaced names in the note. Item values stay out: a preset is too long to read.
-func copyFields(was, now config.Profile) []SavedField {
-	var out []SavedField
+func copyFields(was, now config.Profile) []logstore.SavedField {
+	var out []logstore.SavedField
 	for _, k := range slices.Sorted(maps.Keys(config.PrefValues)) {
 		o, n := was.Prefs[k], now.Prefs[k]
 		if o == n {
@@ -122,7 +123,7 @@ func copyFields(was, now config.Profile) []SavedField {
 }
 
 // Maps are lowercase name to item JSON; names keep now's order.
-func listField(key, label string, was, now map[string][]byte, names []string) []SavedField {
+func listField(key, label string, was, now map[string][]byte, names []string) []logstore.SavedField {
 	f := newSavedField(key, "my-user", label)
 	var replaced []string
 	for _, n := range names {
@@ -142,5 +143,5 @@ func listField(key, label string, was, now map[string][]byte, names []string) []
 		f.Note = "replaced: " + strings.Join(replaced, ", ")
 		f.Changed = len(f.Added) == 0
 	}
-	return []SavedField{f}
+	return []logstore.SavedField{f}
 }

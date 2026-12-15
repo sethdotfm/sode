@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 const (
@@ -94,7 +95,7 @@ func TestRightsMatchRouterAndNumber(t *testing.T) {
 // An Undo with no router goes to the router of its entry, so the Rights check uses that router.
 func TestRightsUndoUsesTheRouterOfItsEntry(t *testing.T) {
 	a, _, _, _, _ := rightsTwoRouters(t, "")
-	e := Entry{Src: 6, Dst: 5, Levels: []int{1}, Prev: [][2]int{{1, 5}}, OK: true, Router: rightsUIDB}
+	e := logstore.Entry{Src: 6, Dst: 5, Levels: []int{1}, Prev: [][2]int{{1, 5}}, OK: true, Router: rightsUIDB}
 	a.record(&e)
 	rt := a.r().cfg.APIClients[0].Rights
 	if msg := a.outsideRights(a.r(), rt, []routeReq{{Src: 5, Dst: 5, Levels: []int{1}, Undo: &e.ID}}); !strings.Contains(msg, "destination") {
@@ -129,7 +130,7 @@ func TestHiddenRightsMatchRouterAndNumber(t *testing.T) {
 		t.Errorf("presets %v, want only On A", ids)
 	}
 
-	for _, e := range []Entry{
+	for _, e := range []logstore.Entry{
 		{Src: 5, Dst: 5, Levels: []int{1}, OK: true, Router: rightsUIDA},
 		{Src: 5, Dst: 5, Levels: []int{1}, OK: true, Router: b.uid()},
 	} {
@@ -186,7 +187,7 @@ func TestRightsUndoTagOutsideItsEntryChecksSource(t *testing.T) {
 		Dsts: &[]config.Ref{{Router: rightsUIDA, N: 5}, {Router: rightsUIDB, N: 5}}}
 	cl := &apiCtx{Actor: Actor{Kind: actorClient, Name: "PanelsBot"}, Rights: rt}
 	// Level 2 was source 6 before too, but the entry took level 1 only.
-	e := Entry{Src: 5, Dst: 5, Levels: []int{1}, Prev: [][2]int{{1, 6}, {2, 6}}, OK: true, Router: rightsUIDA}
+	e := logstore.Entry{Src: 5, Dst: 5, Levels: []int{1}, Prev: [][2]int{{1, 6}, {2, 6}}, OK: true, Router: rightsUIDA}
 	a.record(&e)
 	for name, it := range map[string]routeReq{
 		"other router": {ID: 1, Src: 6, Dst: 5, Levels: []int{1}, Router: rightsUIDB, Undo: &e.ID},

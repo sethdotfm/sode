@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 func jsonOf(v any) json.RawMessage {
@@ -98,7 +99,7 @@ func allSaved(t *testing.T, what string, r map[string]any) {
 // for an app where Roles apply.
 func newTestApp(t *testing.T, opts ...func(*config.Config)) *App {
 	t.Helper()
-	h, _ := OpenHistory("")
+	h, _ := logstore.OpenHistory("")
 	cfg := config.Defaults()
 	cfg.Routers[0].Levels = 3
 	for _, o := range opts {
@@ -184,8 +185,8 @@ func userApp(t *testing.T, locks bool) *App {
 	cfg.Users = []config.User{mkUser(t, "Ana", "1234"), mkUser(t, "Bo", "567890")}
 	withAdministrator(&cfg)
 	cfg.Locks = config.Locks{Main: locks, Log: locks}
-	hist, _ := OpenHistory("")
-	sl, err := OpenSentLog(filepath.Join(t.TempDir(), "sent.jsonl"), 200_000)
+	hist, _ := logstore.OpenHistory("")
+	sl, err := logstore.OpenSentLog(filepath.Join(t.TempDir(), "sent.jsonl"), 200_000)
 	if err != nil {
 		t.Fatal(err)
 	}
