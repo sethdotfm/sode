@@ -391,7 +391,7 @@ func TestPanelUpdateRefusedClientKeepsPanel(t *testing.T) {
 	if rec.Code != 400 {
 		t.Fatalf("%d %s", rec.Code, rec.Body.String())
 	}
-	if p, _ := a.panels.get(id); p.Name != "Wall" || p.Acts != panelActsSession || p.Client != "" {
+	if p, _ := a.panels.Get(id); p.Name != "Wall" || p.Acts != panelActsSession || p.Client != "" {
 		t.Fatalf("panel not put back: %+v", p)
 	}
 }

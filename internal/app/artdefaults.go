@@ -19,6 +19,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/filestore"
 )
 
 // Default artwork (docs/panels-design.md): one shared set, artdefaults.yaml beside the config, images in
@@ -126,7 +127,7 @@ type artDefaultStore struct {
 	mu     sync.Mutex
 	path   string // "" = memory only
 	data   artDefaultsFileData
-	images blobDir // named by image id
+	images filestore.BlobDir // named by image id
 }
 
 func loadArtDefaults(cfgPath string) *artDefaultStore {
@@ -135,7 +136,7 @@ func loadArtDefaults(cfgPath string) *artDefaultStore {
 		return s
 	}
 	s.path = filepath.Join(filepath.Dir(cfgPath), artDefaultsFile)
-	s.images.dir = filepath.Join(filepath.Dir(cfgPath), artDefaultsDir)
+	s.images.SetDir(filepath.Join(filepath.Dir(cfgPath), artDefaultsDir))
 	b, err := os.ReadFile(s.path)
 	if err != nil {
 		if !os.IsNotExist(err) {
@@ -200,7 +201,7 @@ func (s *artDefaultStore) writeLocked(next artDefaultsFileData) error {
 	}
 	s.data = next
 	for _, id := range gone {
-		s.images.del(id)
+		s.images.Del(id)
 	}
 	return nil
 }
@@ -217,14 +218,14 @@ func (s *artDefaultStore) putImageLocked(next *artDefaultsFileData, data []byte,
 		if !slices.ContainsFunc(next.Images, func(im PanelArt) bool { return im.ID == id }) {
 			break
 		}
-		if b, ok := s.images.get(id); ok && bytes.Equal(b, data) {
+		if b, ok := s.images.Get(id); ok && bytes.Equal(b, data) {
 			return id, false, nil
 		}
 	}
 	if artBytes(Panel{Art: next.Images})+len(data) > panelArtTotal {
 		return "", false, errArtDefaultsCap
 	}
-	if err := s.images.put(id, data); err != nil {
+	if err := s.images.Put(id, data); err != nil {
 		return "", false, err
 	}
 	next.Images = append(next.Images, PanelArt{ID: id, Type: typ, Size: len(data)})
@@ -264,7 +265,7 @@ func (s *artDefaultStore) set(d ArtDefault, img *artImage) (ArtDefault, error) {
 	}
 	err := s.writeLocked(next)
 	if err != nil && added {
-		s.images.del(d.Art)
+		s.images.Del(d.Art)
 	}
 	return d, err
 }
@@ -294,7 +295,7 @@ func (s *artDefaultStore) image(id string) ([]byte, PanelArt, bool) {
 	if i < 0 || !artDefaultIDRe.MatchString(id) {
 		return nil, PanelArt{}, false
 	}
-	b, ok := s.images.get(id)
+	b, ok := s.images.Get(id)
 	return b, s.data.Images[i], ok
 }
 
@@ -331,4 +332,16 @@ func (s *artDefaultStore) dropRouter(uid string) error {
 	next := s.data
 	next.Defaults = kept
 	return s.writeLocked(next)
+}
+
+// "" is memory only and writes nothing.
+func writeYAML(path string, v any) error {
+	if path == "" {
+		return nil
+	}
+	b, err := yaml.Marshal(v)
+	if err != nil {
+		return err
+	}
+	return config.AtomicWrite(path, b)
 }

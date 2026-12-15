@@ -277,7 +277,7 @@ func (a *App) buildExport(req exportReq) ([]byte, error) {
 				out.Templates = append(out.Templates, t)
 			}
 		}
-		for _, s := range a.panels.sets.sorted(nil) {
+		for _, s := range a.panels.sets.Sorted(nil) {
 			if picked(req.Pick, catPanels, s.ID) {
 				out.CheckpointSets = append(out.CheckpointSets, s)
 			}

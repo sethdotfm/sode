@@ -119,7 +119,7 @@ func TestSeamArtworkLimitsHoldAcrossPushCopyTemplateAndDefaults(t *testing.T) {
 	if got := fmt.Sprint(body["pushed"].([]any)[0].(map[string]any)["artSkipped"]); got != "["+img+"]" {
 		t.Errorf("skipped %s", got)
 	}
-	got, _ := a.panels.get(dst)
+	got, _ := a.panels.Get(dst)
 	if artBytes(got) > panelArtTotal {
 		t.Errorf("the target holds %d bytes", artBytes(got))
 	}

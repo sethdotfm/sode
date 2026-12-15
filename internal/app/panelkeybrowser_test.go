@@ -36,7 +36,7 @@ func TestChromePanelSetupLink(t *testing.T) {
 
 	b.open(srv.URL + "/panels/" + id)
 	b.waitFor("a reload opens it again", `document.getElementById('panel-title')?.textContent === 'Wall' && document.getElementById('panels-note')?.hidden`)
-	p, _ := a.panels.get(id)
+	p, _ := a.panels.Get(id)
 	if rows := a.mon.keylessOf(p); len(rows) != 0 {
 		t.Fatalf("a page with a working key is listed as keyless: %v", rows)
 	}

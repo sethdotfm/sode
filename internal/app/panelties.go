@@ -85,7 +85,7 @@ func (s *panelStore) tieClashLocked(p Panel) (string, Panel, bool) {
 		return "", Panel{}, false
 	}
 	for _, id := range p.TieLines.Reserved {
-		for _, q := range s.by {
+		for _, q := range s.AllLocked() {
 			if q.ID != p.ID && q.TieLines.reserving() && slices.Contains(q.TieLines.Reserved, id) {
 				return id, q, true
 			}
@@ -110,9 +110,9 @@ func (a *App) checkPanelTies(p *Panel) error {
 		return err
 	}
 	p.TieLines = t
-	a.panels.mu.Lock()
+	a.panels.Lock()
 	id, q, clash := a.panels.tieClashLocked(*p)
-	a.panels.mu.Unlock()
+	a.panels.Unlock()
 	if clash {
 		return errTieReserved(tieLineName(cfg, id), q.Name)
 	}
@@ -124,8 +124,8 @@ func (a *App) dropTieClash(p *Panel) {
 	if !p.TieLines.reserving() {
 		return
 	}
-	a.panels.mu.Lock()
-	defer a.panels.mu.Unlock()
+	a.panels.Lock()
+	defer a.panels.Unlock()
 	keep := &PanelTies{Mode: panelTiesReserved, Reserved: []string{}}
 	for _, id := range p.TieLines.Reserved {
 		one := Panel{ID: p.ID, TieLines: &PanelTies{Mode: panelTiesReserved, Reserved: []string{id}}}
@@ -183,7 +183,7 @@ func (a *App) panelTieRule(rt *runtime, cl *apiCtx, routes []tieRoute) (*panelTi
 	if cl == nil || cl.Actor.panel == "" {
 		return nil, nil
 	}
-	p, ok := a.panels.get(cl.Actor.panel)
+	p, ok := a.panels.Get(cl.Actor.panel)
 	if !ok || !p.TieLines.reserving() {
 		name := cl.Actor.panel
 		if ok {

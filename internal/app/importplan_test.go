@@ -329,7 +329,7 @@ func TestAddImportRefusesPanelWithBadArt(t *testing.T) {
 		if it := res.Plan.Categories[catPanels].Items[0]; it.Refused == "" {
 			t.Errorf("%s: not refused: %+v", name, it)
 		}
-		if lp, _ := a.panels.get(p.ID); len(lp.Art) != 1 || lp.Cols != 2 {
+		if lp, _ := a.panels.Get(p.ID); len(lp.Art) != 1 || lp.Cols != 2 {
 			t.Errorf("%s: live panel: %+v", name, lp)
 		}
 	}
@@ -356,7 +356,7 @@ func TestAddImportUseNewPanelSlugTaken(t *testing.T) {
 	}
 	grantRecheck(a, c)
 	res := applied(t, postApply(t, a, tok, file, importReq{Mode: importAdd}))
-	if got, _ := a.panels.get(desk.ID); len(res.Failed) != 0 || got.Cols != 1 || got.Slug != "front" {
+	if got, _ := a.panels.Get(desk.ID); len(res.Failed) != 0 || got.Cols != 1 || got.Slug != "front" {
 		t.Fatalf("failed %v, desk %+v", res.Failed, got)
 	}
 }

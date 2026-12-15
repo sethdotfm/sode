@@ -44,7 +44,7 @@ func TestPublicPanelsOffEndsEveryPublicKey(t *testing.T) {
 	}
 	wantNotPublic(t, askPublic(a, apiPeer, one))
 	// The panel keeps its mode, so it opens again by itself when the switch is back on.
-	if p, _ := a.panels.get(one); p.Acts != panelActsPublic {
+	if p, _ := a.panels.Get(one); p.Acts != panelActsPublic {
 		t.Fatalf("acts %q after the switch", p.Acts)
 	}
 	setPublicPanels(t, a, true)

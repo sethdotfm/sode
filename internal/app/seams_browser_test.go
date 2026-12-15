@@ -70,7 +70,7 @@ func TestChromeSeamKeylessAssignRunsFixedDestsThenKeyEnds(t *testing.T) {
 
 	b.open(srv.URL + "/panels/studio-a?instance=Lobby#key=" + strings.TrimPrefix(secret, keyPrefix) + "&kiosk=1")
 	b.waitFor("the ended-key note", `document.getElementById('panels-note')?.textContent.includes("Key rotated or revoked")`)
-	fromPanel, _ := a.panels.get(from)
+	fromPanel, _ := a.panels.Get(from)
 	var kid string
 	until("the page announces itself keyless", func() bool {
 		rows := a.mon.keylessOf(fromPanel)
@@ -112,7 +112,7 @@ func TestChromeSeamKeylessAssignRunsFixedDestsThenKeyEnds(t *testing.T) {
 		t.Fatalf("revoke the assigned key: %d %s", rec.Code, rec.Body.String())
 	}
 	b.waitFor("the ended-key note on the target", `document.getElementById('panels-note')?.textContent.includes("Key rotated or revoked")`)
-	toPanel, _ := a.panels.get(to)
+	toPanel, _ := a.panels.Get(to)
 	until("the target's page announces itself keyless", func() bool {
 		rows := a.mon.keylessOf(toPanel)
 		return len(rows) == 1 && rows[0].Device == "Lobby" && rows[0].SignIn == "ended" && rows[0].Stream

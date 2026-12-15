@@ -36,7 +36,7 @@ func TestChromeArtDefaultEditorAndLiveUpdate(t *testing.T) {
 	b.waitFor("Set as default is offered", `!document.getElementById('ed-default-set').disabled && document.getElementById('ed-default-warn').hidden`)
 	b.eval(`document.getElementById('ed-default-set').click(); true`)
 	b.waitFor("the other cell of the source draws the default", sq(2)+`.querySelector('.sode-panel__art use')?.getAttribute('href') === '#pb-i-camera'`)
-	if p, _ := a.panels.get(id); p.Pages[0].Cells[1]["art"] != nil {
+	if p, _ := a.panels.Get(id); p.Pages[0].Cells[1]["art"] != nil {
 		t.Fatalf("the default was stored in the cell: %v", p.Pages[0].Cells[1])
 	}
 

@@ -19,7 +19,7 @@ func TestInboxStoreReloads(t *testing.T) {
 		t.Fatalf("add: %v %q %+v", err, full, cards)
 	}
 	again := loadInbox(path)
-	k, ok := again.get(cards[0].ID)
+	k, ok := again.Get(cards[0].ID)
 	if !ok || k.State != cardWaiting || len(k.Items.Panels) != 1 || k.Items.Panels[0].Name != "Desk" {
 		t.Fatalf("reloaded %+v %v", k, ok)
 	}
@@ -127,7 +127,7 @@ func TestInboxExpires(t *testing.T) {
 	inboxRows(a, "")
 	now = now.Add(59 * time.Minute)
 	a.inboxSweep()
-	if got, _ := a.inbox.get(k.ID); got.State != cardWaiting {
+	if got, _ := a.inbox.Get(k.ID); got.State != cardWaiting {
 		t.Fatalf("expired early: %s", got.State)
 	}
 	now = now.Add(time.Minute)
@@ -146,7 +146,7 @@ func TestInboxExpires(t *testing.T) {
 	}
 	now = now.Add(inboxKeep)
 	a.inboxSweep()
-	if _, ok := a.inbox.get(k.ID); ok {
+	if _, ok := a.inbox.Get(k.ID); ok {
 		t.Fatal("an answered card outlived inboxKeep")
 	}
 }
@@ -274,7 +274,7 @@ func TestInboxUserRemoved(t *testing.T) {
 		cfg.Users = keep
 	})
 	a.panelsFollowUsers(before, a.r().cfg.Users)
-	if got, _ := a.inbox.get(toBo.ID); got.State != cardExpired {
+	if got, _ := a.inbox.Get(toBo.ID); got.State != cardExpired {
 		t.Fatalf("card to Bo: %s", got.State)
 	}
 	m, _ := lastInbox(t, ana)
@@ -302,7 +302,7 @@ func TestInboxAcceptOfOnlyRefusedItemsKeepsCard(t *testing.T) {
 	if _, _, _, err := a.AcceptCard(bo, k.ID, importReq{}); err == nil {
 		t.Fatal("an Accept that wrote nothing succeeded")
 	}
-	if got, _ := a.inbox.get(k.ID); got.State != cardWaiting {
+	if got, _ := a.inbox.Get(k.ID); got.State != cardWaiting {
 		t.Fatalf("card state %q", got.State)
 	}
 }
@@ -336,7 +336,7 @@ func TestInboxSendsPanel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	src, _ = a.panels.get(src.ID)
+	src, _ = a.panels.Get(src.ID)
 	if _, _, err := a.panels.pushLayout(src.ID, layoutOf(src), anaID, "push", nil); err != nil {
 		t.Fatal(err)
 	}

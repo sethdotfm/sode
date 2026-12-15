@@ -274,7 +274,7 @@ func TestNoPinUserGetsNoLastingPanelKey(t *testing.T) {
 	// A panel an Administrator gave Cy: Cy still makes no key for it.
 	ada := userKey(t, a, "Ada")
 	id := makePanel(t, a, ada, apiPanel+`}`)
-	p, _ := a.panels.get(id)
+	p, _ := a.panels.Get(id)
 	p.Owner = idOf(a, "Cy")
 	if _, err := a.panels.replace(p); err != nil {
 		t.Fatal(err)

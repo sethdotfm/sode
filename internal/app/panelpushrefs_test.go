@@ -18,7 +18,7 @@ func cellNum(v any) int {
 // bareCells stores cells as a panel saved before router references held them, past the API's save.
 func bareCells(t *testing.T, a *App, id string, cells ...map[string]any) {
 	t.Helper()
-	p, _ := a.panels.get(id)
+	p, _ := a.panels.Get(id)
 	p.Pages[0].Cells = cells
 	if _, err := a.panels.replace(p); err != nil {
 		t.Fatal(err)
@@ -49,14 +49,14 @@ func TestPushCheckpointsAndSetsStoreRouterReferences(t *testing.T) {
 		t.Fatalf("set: %d %s", rec.Code, rec.Body.String())
 	}
 	sid := apiBody(t, rec)["id"].(string)
-	set, _ := a.panels.sets.get(sid)
+	set, _ := a.panels.sets.Get(sid)
 	wantRef(t, "set entry", set.Entries[0].Pages[0].Cells[0], uid, 1, "CAM 1")
 	wantRef(t, "set entry", set.Entries[1].Pages[0].Cells[0], uid, 3, "CAM 3")
 
 	if rec := apiSend(a, "POST", "/api/v1/panels/"+from+"/push", ana, `{"targets":["`+to+`"]}`); rec.Code != 200 {
 		t.Fatalf("push: %d %s", rec.Code, rec.Body.String())
 	}
-	got, _ := a.panels.get(to)
+	got, _ := a.panels.Get(to)
 	wantRef(t, "pushed", got.Pages[0].Cells[0], uid, 1, "CAM 1")
 	cps, _ := a.panels.checkpoints(to)
 	if len(cps) != 1 {
@@ -66,7 +66,7 @@ func TestPushCheckpointsAndSetsStoreRouterReferences(t *testing.T) {
 	wantRef(t, "checkpoint", cps[0].Layout.Pages[0].Cells[1], uid, 2, "MON 2")
 
 	again := loadPanels(a.cfgPath)
-	again.by = map[string]Panel{to: got}
+	again.SetLocked(to, got)
 	if c := again.cpsLocked(to); len(c) != 1 {
 		t.Fatalf("reread %v", c)
 	} else {
@@ -88,7 +88,7 @@ func TestPushCheckpointsAndSetsStoreRouterReferences(t *testing.T) {
 	if rec.Code != 200 {
 		t.Fatalf("restore: %d %s", rec.Code, rec.Body.String())
 	}
-	got, _ = a.panels.get(to)
+	got, _ = a.panels.Get(to)
 	if r := fire(got); r["src"] != float64(3) || r["dst"] != float64(2) || r["ok"] != true {
 		t.Fatalf("restored cells fired %v", r)
 	}
@@ -96,7 +96,7 @@ func TestPushCheckpointsAndSetsStoreRouterReferences(t *testing.T) {
 	if rec := apiSend(a, "POST", "/api/v1/panel-sets/"+sid+"/push", ana, `{"targets":["`+from+`"]}`); rec.Code != 200 {
 		t.Fatalf("set push: %d %s", rec.Code, rec.Body.String())
 	}
-	got, _ = a.panels.get(from)
+	got, _ = a.panels.Get(from)
 	wantRef(t, "set pushed", got.Pages[0].Cells[0], uid, 1, "CAM 1")
 	if r := fire(got); r["src"] != float64(1) || r["dst"] != float64(2) || r["ok"] != true {
 		t.Fatalf("set cells fired %v", r)

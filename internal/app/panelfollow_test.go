@@ -21,17 +21,17 @@ func followFixture(t *testing.T) (a *App, admin *client, mine, shared, other str
 func TestPanelsFollowUserRename(t *testing.T) {
 	a, admin, mine, shared, other := followFixture(t)
 	mustSave(t, a, admin, map[string]any{ukey(a, "Ana", "name"): "Anna"})
-	p, _ := a.panels.get(mine)
+	p, _ := a.panels.Get(mine)
 	if p.Owner != idOf(a, "Anna") || strings.Join(p.Share.Users, ",") != "Bo,Cy" {
 		t.Fatalf("owned panel: owner %q share %v", p.Owner, p.Share.Users)
 	}
 	if p.Extra["future"] == nil || p.Settings["mode"] != "instant" {
 		t.Fatalf("unknown fields lost: %+v", p)
 	}
-	if p, _ = a.panels.get(shared); strings.Join(p.Share.Users, ",") != "Anna,Bo" || p.Owner != idOf(a, "Bo") {
+	if p, _ = a.panels.Get(shared); strings.Join(p.Share.Users, ",") != "Anna,Bo" || p.Owner != idOf(a, "Bo") {
 		t.Fatalf("share did not follow: %+v", p)
 	}
-	if p, _ = a.panels.get(other); strings.Join(p.Share.Users, ",") != "Bo" || p.Owner != idOf(a, "Bo") {
+	if p, _ = a.panels.Get(other); strings.Join(p.Share.Users, ",") != "Bo" || p.Owner != idOf(a, "Bo") {
 		t.Fatalf("untouched panel changed: %+v", p)
 	}
 }
@@ -40,11 +40,11 @@ func TestPanelsFollowUserRemoval(t *testing.T) {
 	a, admin, mine, shared, _ := followFixture(t)
 	anaID, boID := idOf(a, "Ana"), idOf(a, "Bo")
 	mustSave(t, a, admin, map[string]any{"user/" + anaID + "/remove": map[string]string{"owner": boID}})
-	p, _ := a.panels.get(mine)
+	p, _ := a.panels.Get(mine)
 	if p.Owner != boID || strings.Join(p.Share.Users, ",") != "Bo,Cy" {
 		t.Fatalf("owned panel must go to the new owner: %+v", p)
 	}
-	if p, _ = a.panels.get(shared); strings.Join(p.Share.Users, ",") != "Bo" {
+	if p, _ = a.panels.Get(shared); strings.Join(p.Share.Users, ",") != "Bo" {
 		t.Fatalf("removed user still shared: %v", p.Share.Users)
 	}
 	cy := userKey(t, a, "Cy")

@@ -220,7 +220,7 @@ func dropOrphanPanelClients(cfg *config.Config, panels *panelStore) {
 		if c.Panel == "" {
 			return false
 		}
-		if p, ok := panels.get(c.Panel); ok {
+		if p, ok := panels.Get(c.Panel); ok {
 			return !strings.EqualFold(p.Client, c.Name)
 		}
 		return !panels.skipped[c.Panel]

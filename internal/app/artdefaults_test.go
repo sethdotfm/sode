@@ -234,7 +234,7 @@ func TestArtDefaultRidesPanelRead(t *testing.T) {
 	if rec := apiSend(a, "PUT", "/api/v1/panels/"+id, ana, string(back)); rec.Code != 200 {
 		t.Fatalf("save the read back: %d %s", rec.Code, rec.Body.String())
 	}
-	got, _ := a.panels.get(id)
+	got, _ := a.panels.Get(id)
 	if _, ok := got.Extra["artDefaults"]; ok || got.Pages[0].Cells[0]["art"] != nil {
 		t.Fatalf("stored %+v", got)
 	}
@@ -251,7 +251,7 @@ func TestArtDefaultNotFrozenByPushOrTemplate(t *testing.T) {
 	if rec := apiSend(a, "POST", "/api/v1/panels/"+src+"/push", ana, `{"targets":["`+dst+`"]}`); rec.Code != 200 {
 		t.Fatalf("push: %d %s", rec.Code, rec.Body.String())
 	}
-	got, _ := a.panels.get(dst)
+	got, _ := a.panels.Get(dst)
 	if len(got.Pages[0].Cells) != 2 || got.Pages[0].Cells[0]["art"] != nil || got.Pages[0].Cells[0]["hideText"] != nil || got.Pages[0].Cells[1]["art"] != "icon:mic" {
 		t.Fatalf("pushed cells %v", got.Pages[0].Cells)
 	}

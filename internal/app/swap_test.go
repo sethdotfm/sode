@@ -279,7 +279,7 @@ func TestSwapGridEdgeAndFixedDestinations(t *testing.T) {
 	if list["Grid"] == nil {
 		t.Fatalf("Grid not listed: %v", list)
 	}
-	if got, _ := a.panels.get(grid.ID); got.Rev != grid.Rev || got.Destinations.Members.List[0].N != 22 || dstCellN(panelNamed(t, a, "Bo desk")) != 22 {
+	if got, _ := a.panels.Get(grid.ID); got.Rev != grid.Rev || got.Destinations.Members.List[0].N != 22 || dstCellN(panelNamed(t, a, "Bo desk")) != 22 {
 		t.Fatalf("the list changed a stored panel: %+v", got.Destinations)
 	}
 	r := p.ask("swapMine", 2, map[string]any{"swap": map[string]any{"router": uid, "side": "destination", "from": 22, "to": 39,
@@ -287,7 +287,7 @@ func TestSwapGridEdgeAndFixedDestinations(t *testing.T) {
 	if r["ok"] != true {
 		t.Fatalf("swapMine: %v", r)
 	}
-	got, _ := a.panels.get(grid.ID)
+	got, _ := a.panels.Get(grid.ID)
 	var ns []int
 	for _, m := range got.Destinations.Members.List {
 		ns = append(ns, m.N)

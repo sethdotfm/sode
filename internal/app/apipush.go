@@ -205,7 +205,7 @@ func (a *App) refuseSet(w http.ResponseWriter, cl *apiCtx, id string, set PanelS
 
 func (a *App) setFor(w http.ResponseWriter, r *http.Request, cl *apiCtx, needChange bool) (PanelSet, bool) {
 	id := r.PathValue("sid")
-	set, _ := a.panels.sets.get(id)
+	set, _ := a.panels.sets.Get(id)
 	return set, !a.refuseSet(w, cl, id, set, needChange)
 }
 
@@ -361,7 +361,7 @@ func (a *App) apiSetPush(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 	var ids []string
 	var skipped []skippedOne
 	for _, e := range entries {
-		if _, ok := a.panels.get(e.Panel); ok {
+		if _, ok := a.panels.Get(e.Panel); ok {
 			live = append(live, e)
 			ids = append(ids, e.Panel)
 		} else {
@@ -374,7 +374,7 @@ func (a *App) apiSetPush(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 	// Check every entry first, so a refused one leaves all panels as they were.
 	for _, e := range live {
 		// A panel deleted since the check above is applyLayout's to refuse, as not found.
-		if cur, ok := a.panels.get(e.Panel); ok && layoutType(e.Type) != layoutType(cur.Type) {
+		if cur, ok := a.panels.Get(e.Panel); ok && layoutType(e.Type) != layoutType(cur.Type) {
 			failStore(w, errLayoutType, panelSaveFail)
 			return
 		}

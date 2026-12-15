@@ -170,14 +170,14 @@ func TestRemoveRouterInSettings(t *testing.T) {
 	if l := *ua.Rights.Sources; len(l) != 1 || l[0].Router != first || len(ua.Rights.Levels) != 1 || ua.Rights.Levels[uid] != nil {
 		t.Errorf("Ana's Rights %+v", ua.Rights)
 	}
-	got, _ := a.panels.get(desk.ID)
+	got, _ := a.panels.Get(desk.ID)
 	if !routerMark(got.Broken) {
 		t.Errorf("panel Desk broken %+v", got.Broken)
 	}
 	if by, _ := got.Settings[panelLevelsKey].(map[string]any); len(by) != 1 || by[uid] != nil {
 		t.Errorf("panel Desk levels %v", got.Settings[panelLevelsKey])
 	}
-	if h, _ := a.panels.get(home.ID); len(h.Broken) != 0 || h.Rev != home.Rev {
+	if h, _ := a.panels.Get(home.ID); len(h.Broken) != 0 || h.Rev != home.Rev {
 		t.Errorf("panel Home changed: %+v", h)
 	}
 	if l := a.artDefaults.list(); len(l) != 0 {
