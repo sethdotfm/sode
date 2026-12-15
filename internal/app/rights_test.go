@@ -215,7 +215,7 @@ func TestRightsAPICaller(t *testing.T) {
 	f.seed(5, 1, 0)
 	act := Actor{Kind: actorClient, Name: "PanelsBot", Key: "Panel 43"}
 	cl := &apiCtx{Actor: act, Rights: config.Rights{Dsts: nums(5)}, IP: "10.0.0.3"}
-	// As the API path runs a take: the routers resolved (routeUnits), the rights check, then the take. Each result
+	// As the page path runs a take (routersOfTake; the API resolves with routeUnits): the routers resolved, the rights check, then the take. Each result
 	// goes to a store by ID.
 	take := func(items []routeReq) []routeResult {
 		store := &resultStore{by: map[int]routeResult{}}

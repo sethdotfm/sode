@@ -205,22 +205,25 @@ func TestTakeResultWithoutMu(t *testing.T) {
 	a := newTestApp(t)
 	f := newFakeRouter(t, a)
 	f.seed(5, 1, 0)
+	uid := a.r().cfg.Routers[0].UID
 	var mu sync.Mutex
 	var ids []int
+	var results []routeResult
 	k := &caller{page: &client{ip: "10.0.0.1"}, result: func(rr routeResult) {
 		a.mu.Lock()
 		_ = len(a.clients)
 		a.mu.Unlock()
 		mu.Lock()
 		ids = append(ids, rr.ID)
+		results = append(results, rr)
 		mu.Unlock()
 	}}
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
 		a.takeAllowed(k, []routeReq{
-			{ID: 1, Src: 7, Dst: 5, Levels: []int{1}},
-			{ID: 2, Src: -1, Dst: 5, Levels: []int{1}},
+			{ID: 1, Src: 7, Dst: 5, Levels: []int{1}, Router: uid},
+			{ID: 2, Src: -1, Dst: 5, Levels: []int{1}, Router: uid},
 			{ID: 3, Src: 1, Dst: 1, Levels: []int{1}, Router: "nope"},
 		})
 	}()
@@ -228,6 +231,16 @@ func TestTakeResultWithoutMu(t *testing.T) {
 	slices.Sort(ids)
 	if !slices.Equal(ids, []int{1, 2, 3}) {
 		t.Fatalf("results for items %v, want one each for 1, 2 and 3", ids)
+	}
+	mu.Lock()
+	for _, rr := range results {
+		if rr.ID == 1 && !rr.OK {
+			t.Fatalf("item 1 %+v, want OK", rr)
+		}
+	}
+	mu.Unlock()
+	if f.sends() == 0 {
+		t.Fatal("no message reached the router, want the real take path")
 	}
 }
 
