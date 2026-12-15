@@ -2735,7 +2735,7 @@ components:
                 GIF or SVG). 404 not_found (no such path, entry, visible preset, or a panel or
                 artwork the caller is not allowed to use). 404 unknown_router (the `router` parameter,
                 or the router of a route end, names no router UID). 400 router_needed (Sode has two or
-                more routers, and a read about one router or a route end names none). 409 tie_line_needed
+                more routers, and a read about one router, a route end or a body item names none). 409 tie_line_needed
                 (a route across routers and no tie lines given; `routes` has the paths). 409
                 tie_confirm_needed (a preset fire with stored tie lines that the request does not name;
                 `routes` has the state of each). 409 no_path
