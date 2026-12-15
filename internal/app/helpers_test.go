@@ -1,7 +1,6 @@
 package app
 
 import (
-	"encoding/json"
 	"maps"
 
 	"github.com/sethdotfm/sode/internal/config"
@@ -13,22 +12,6 @@ func (a *App) liveNames() (src, dst map[int]string) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	return maps.Clone(first.router.srcNames), maps.Clone(first.router.dstNames)
-}
-
-func decodeAndSave(a *App, c *client, b []byte) error {
-	return a.saveSettings(c, b)
-}
-
-// Wrappers the tests call; the server itself goes through serveConfig and
-// saveSettings.
-
-// SaveSettings applies cfg from c as a message that carried every key.
-func (a *App) SaveSettings(c *client, cfg config.Config) error {
-	b, err := json.Marshal(cfg)
-	if err != nil {
-		return err
-	}
-	return a.saveSettings(c, b)
 }
 
 // ApplyConfig saves and applies new settings without the connection's checks.

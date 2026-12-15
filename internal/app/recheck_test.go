@@ -30,7 +30,7 @@ func TestPolicyClassifiesEveryMessageCritical(t *testing.T) {
 	if want := []string{"clearHistory", "keyCreateFor", "keyRevokeAll", "protectClearAll", "userSignOutAll"}; !slices.Equal(always, want) {
 		t.Errorf("always Critical: %v, want %v", always, want)
 	}
-	if want := []string{"config", "settingsSave"}; !slices.Equal(byFields, want) {
+	if want := []string{"settingsSave"}; !slices.Equal(byFields, want) {
 		t.Errorf("Critical by fields: %v, want %v", byFields, want)
 	}
 }

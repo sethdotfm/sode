@@ -400,20 +400,6 @@ func (a *App) serveTake(c *client, m *inMsg) {
 	}()
 }
 
-func (a *App) serveConfig(c *client, m *inMsg) {
-	if !present(m.Config) {
-		m.finish()
-		return
-	}
-	// Who saved, not what (settings hold the PIN hash).
-	go func(cfg json.RawMessage) {
-		defer m.finish()
-		a.replyOp(c, "config", -1, 0, "", a.saveSettings(c, cfg))
-	}(m.Config)
-}
-
-func present(r json.RawMessage) bool { return r != nil && string(r) != "null" }
-
 func outcome(err error) string {
 	switch {
 	case err == nil:
@@ -433,7 +419,6 @@ type inMsg struct {
 	From   int64                `json:"from"` // uptime range, unix ms
 	To     int64                `json:"to"`
 	Slot   int64                `json:"slot"`   // ...and its slot length, ms
-	Config json.RawMessage      `json:"config"` // decoded in saveSettings, over the live config
 	Fields map[string]fieldEdit `json:"fields"` // settingsSave, settingsReview: changed fields only
 	// AccessPreset: settingsSave, the Access preset staged into it, for the Settings saves row.
 	AccessPreset string             `json:"accessPreset"`

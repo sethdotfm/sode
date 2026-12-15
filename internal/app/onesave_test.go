@@ -66,6 +66,24 @@ func TestOneSaveTrustedSavesBrandingNotLevelColors(t *testing.T) {
 	}
 }
 
+// The old config message is not a message type any more: a Trusted user who sends it changes nothing.
+func TestConfigMessageSavesNothing(t *testing.T) {
+	a := userApp(t, false)
+	setFlags(t, a, "Ana", true, false)
+	p := dialPeer(t, a)
+	p.signIn("Ana", "1234")
+	before := a.r().cfg.BrandText
+	retired := "config"
+	p.send(map[string]any{"t": retired, retired: map[string]any{"brandText": "Studio B"}})
+	// The read loop handles messages in order, so this answer comes after the config message.
+	if r := p.ask("presets", 2, map[string]any{"presets": []any{}}); r["ok"] != true {
+		t.Fatalf("presets: %v", r)
+	}
+	if got := a.r().cfg.BrandText; got != before {
+		t.Fatalf("a config message saved brandText %q", got)
+	}
+}
+
 func TestOneSaveStandardUserGetsRoleForAccess(t *testing.T) {
 	a := userApp(t, false)
 	p := dialPeer(t, a)

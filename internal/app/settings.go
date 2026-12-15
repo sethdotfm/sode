@@ -12,62 +12,6 @@ import (
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
-// One save at a time. msg decodes over a copy of the live config, so a key an old page lacks keeps its live value.
-// Lists replace; null clears a list.
-func (a *App) saveSettings(c *client, msg json.RawMessage) error {
-	a.cfgMu.Lock()
-	defer a.cfgMu.Unlock()
-	if err := a.guardSave(c, config.RoleTrusted); err != nil {
-		return err
-	}
-	// A Trusted user must not change the fields an Administrator guards.
-	admin := a.role(c) == config.RoleAdministrator
-	toggled, now := false, false
-	was := a.r().cfg
-	err := a.applyConfig(a.critical(c, func(cur *config.Config) error {
-		// cur is a copy of live. Only the form's fields come from msg (configKeys), so a
-		// stale browser copy cannot undo users, lists or anything else saved apart.
-		live := *cur
-		sent := live.Clone()
-		if err := json.Unmarshal(msg, &sent); err != nil {
-			return err
-		}
-		cfg := live.Clone()
-		x := &saveCtx{}
-		for _, key := range configKeys() {
-			if err := setField(&cfg, key, fieldJSON(sent, key), x); err != nil {
-				return err
-			}
-		}
-		if !admin {
-			if err := trustedMayNotChange(live, cfg); err != nil {
-				return err
-			}
-		}
-		// A connection that is not secure must not turn it on: that locks this page out (ADR 0005).
-		if toggled, now = cfg.RequireHTTPS != live.RequireHTTPS, cfg.RequireHTTPS; toggled && now && !c.secure {
-			return errInsecureSave
-		}
-		*cur = cfg
-		return nil
-	}))
-	if err != nil {
-		return err
-	}
-	if toggled {
-		a.auditRequireHTTPS(connActor(c), !now, now)
-	}
-	after := a.r().cfg
-	var keys []string
-	for _, k := range configKeys() {
-		if string(fieldJSON(was, k)) != string(fieldJSON(after, k)) {
-			keys = append(keys, k)
-		}
-	}
-	a.recordSave(connActor(c), "save", a.savedFields(was, after, keys, &saveCtx{}), len(criticalEdits(was, after, config.User{})) > 0)
-	return nil
-}
-
 var errInsecureSave = errors.New("to turn on Require HTTPS, save from a request that came over HTTPS through a trusted proxy. This stops a lock-out. Open Sode through your HTTPS address and save again")
 
 // A set keeps its id through a rename, so bookmarks keep their key and only the stored label follows.
@@ -261,32 +205,6 @@ func (a *App) applyConfigWith(mutate func(*config.Config) error, save bool) erro
 		log.Printf("config: applied")
 	} else {
 		log.Printf("config: applied; connecting again to %s", strings.Join(again, ", "))
-	}
-	return nil
-}
-
-// guardedErr is a roleErr, so the page shows it and asks for no PIN.
-type guardedErr struct{}
-
-func (guardedErr) Error() string {
-	return "a change to these settings needs an Administrator signed in on this browser: Level colors, Confirm and results, the Routers topic, Access and Server"
-}
-func (guardedErr) As(target any) bool {
-	if r, ok := target.(*roleErr); ok {
-		*r = roleErr{need: config.RoleAdministrator}
-		return true
-	}
-	return false
-}
-
-// The config message keeps the one Save's section rule (onesave.go). next is compared normalized.
-func trustedMayNotChange(live, next config.Config) error {
-	n := next.Clone()
-	n.Normalize()
-	for key, sec := range saveFields {
-		if fieldRefusal(config.RoleTrusted, sec) != "" && string(fieldJSON(live, key)) != string(fieldJSON(n, key)) {
-			return guardedErr{}
-		}
 	}
 	return nil
 }
