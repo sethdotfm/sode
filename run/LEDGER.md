@@ -7,14 +7,14 @@
 | #893 | 1 config | running | work/893 | spec in body; after #898 and #890 |
 | #895 | 2 takes | merged | work/895 | de44511; way 1 (recommended; #891 q2 unanswered): unexported step mark routeReq->routeResult, stepTaps.take checks mark; proof tests renamed in takeids_test.go |
 | #896 | 2 takes | merged | work/896 | tests c2d5f18, engine 9474eb0; caller.go, pageCaller, sinkResults; stepTaps and #895's step mark deleted; temp inProcessCaller; #891 q1 assumed: page identity live (TestPageRightsLiveDuringTake); deviation: TestRightsAPICaller edited (criterion said no API test changes) |
-| #897 | 2 takes | running | work/897 | step 2; blocked by #896 |
+| #897 | 2 takes | merged | work/897 | b9215fb; apiTakeCaller + resultStore, apiCtx.client/sink, client.api/forPage, inProcessCaller deleted; caller field api renamed apiCl (review: acceptance grep) |
 | #900 | 3 routers | merged | work/900 | d99688a; page guard on 4 cases; server hello order already safe (applyConfigWith holds mu), no server test added |
 | #899 | 3 routers | merged | work/899 | 263a298; ran after #901; blank set with number terms listed+marked Broken only when the removed router is the first (ticket criteria); owner to confirm this fits the no-router meaning |
 | #901 | 3 routers | merged | work/901 | 7645c8f; blank = no router (revised decision); Settings router select + refuse; Broken/swap skip blank number terms with 2+ routers; left for #905: blank set's exact terms still checked on default router only |
 | #904 | 3 routers | merged | work/904 | 3c7031f; unknown UID -> nil unit; callers refuse 404 unknown_router; used ticket's recommendation (refuse old UID after restore; no owner answer on #904/#892); blank still -> default in unitOrFirst, for #905 |
 | #902 | 3 routers | merged | work/902 | e1053ca; one routerMap by UID, S.prot/S.protBy/FIRST gone, isDefaultRouter helper, protectedOther dropped; firstLinked kept (no owner OK in #892) |
 | #903 | 3 routers | merged | work/903 | acca35b; every item has router, home gone, takes/Protects send default router's UID; used #892 q7 recommendation (no explicit owner answer); 8 browser checks by name pass |
-| #905 | 3 routers | running | work/905 | blocked by #901, #904; blank never maps to default router (revised decision) |
+| #905 | 3 routers | running | work/905 | blocked by #901, #904; blank never maps to default router (revised decision) ; orchestrator reading: blank = the one router with 1 router, refused with 2+; never the default router |
 | #922 | 4 filestore | merged | work/922 | 287f4ba; internal/filestore YAMLDir[T]+BlobDir, Lock/Unlock + *Locked API, ErrBlobName; no fragment (not user-visible) |
 | #846 | 5 misc | merged | work/846 | 6e53118; Grid editor tab reads Artwork, Buttons keeps Cell (same control, label by panel type); no screenshot |
 | #915 | 5 misc | merged | work/915 | 53d91c0; revised decision: shared read + per-regexp literal prefilter, six scans ~30 s -> ~3 s, all under 1 s so no slowTest/ci.yml/AGENTS.md change; TestScansFailOnPlantedWords added |
