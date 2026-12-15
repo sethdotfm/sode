@@ -27,7 +27,7 @@ func (a *App) SaveFilterSets(c *client, sets []config.FilterSet) error {
 }
 
 // updateWith: mutate edits a copy, then Normalize, Validate, build a runtime and, if save, write it.
-// Stores nothing; the caller swaps the runtime under mu. Caller holds cfgMu.
+// Stores nothing; the caller swaps the runtime under mu (swapMu), then runs settleTokens. Caller holds cfgMu.
 func (a *App) updateWith(mutate func(*config.Config) error, save bool) (old, nw *runtime, err error) {
 	old = a.r()
 	cfg := old.cfg.Clone()
@@ -52,15 +52,32 @@ func (a *App) updateWith(mutate func(*config.Config) error, save bool) (old, nw 
 			return nil, nil, fmt.Errorf("saving %s: %w", a.cfgPath, err)
 		}
 	}
-	promoted := a.tokens.promoteTabs(old.cfg, cfg, a.openTokens())
-	a.mu.Lock()
-	a.promoted = promoted
-	a.mu.Unlock()
-	// Revocation is durable: prune deletes the tokens that are not valid, so an undo of the
-	// change cannot revive them.
-	a.tokens.prune(cfg)
+	// Key creates check and insert under cfgMu, so no ask that read the old config can add a key after this.
 	a.pruneKeys(old.cfg, cfg)
 	return old, nw, nil
+}
+
+// swapMu stores nr. When the change ticks Never sign out, the tab tokens that open pages hold
+// become ordinary tokens in the same step. Thus no request reads the new config while such a
+// token is still a tab token. Memory only: settleTokens writes the file. True when a token changed.
+// Caller holds mu.
+func (a *App) swapMu(old, nr *runtime) bool {
+	a.rt.Store(nr)
+	a.promoted = a.tokens.promoteTabs(old.cfg, nr.cfg, a.openTokensMu())
+	return len(a.promoted) > 0
+}
+
+// settleTokens runs after swapMu. A sign-in that read the old config before the swap can
+// write a token for the old user record. Thus the prune comes after the swap. Revocation is
+// durable: prune deletes the tokens that are not valid, so an undo of the change cannot
+// revive them. Session keys are judged after the promote, so a promoted token keeps its keys.
+// Never with mu held (writes the files).
+func (a *App) settleTokens(now config.Config, promoted bool) {
+	if promoted {
+		a.tokens.save()
+	}
+	a.tokens.prune(now)
+	a.endSessionKeysAt(now)
 }
 
 // commit: update, then swap the runtime under mu and run after (nil: nothing) while still
@@ -79,7 +96,7 @@ func (a *App) commitWith(mutate func(*config.Config) error, after func(old, nr *
 		a.swapHook()
 	}
 	a.mu.Lock()
-	a.rt.Store(nr)
+	promoted := a.swapMu(old, nr)
 	a.stepOutsOnSaveMu(old.cfg, nr.cfg)
 	a.endDeadHeldMu()
 	a.renameSignedInMu()
@@ -96,6 +113,7 @@ func (a *App) commitWith(mutate func(*config.Config) error, after func(old, nr *
 		}
 	}
 	a.mu.Unlock()
+	a.settleTokens(nr.cfg, promoted)
 	// After the swap, so an ask that read the old config cannot leave a key behind (endStreams locks mu).
 	if old.cfg.PublicPanels && !nr.cfg.PublicPanels {
 		a.endEveryPublicKey()

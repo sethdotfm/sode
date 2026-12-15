@@ -204,12 +204,11 @@ func TestStepInRefusals(t *testing.T) {
 func TestStepInWrongPinsWaitAtThatAddress(t *testing.T) {
 	a, c, read, _ := stepApp(t)
 	a.cfgMu.Lock()
-	_, nr, err := a.update(func(cfg *config.Config) error { cfg.PinWaits = true; return nil })
+	err := a.update(func(cfg *config.Config) error { cfg.PinWaits = true; return nil })
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)
 	}
-	a.rt.Store(nr)
 	for range pinFreeTries + 1 {
 		if r := askStepIn(t, a, c, read, "Bo", "000000"); r["ok"] == true {
 			t.Fatal("a wrong PIN stepped in")
@@ -439,7 +438,7 @@ func TestStepInFromAGuestBrowser(t *testing.T) {
 func TestStepInFromAUserWithoutAPin(t *testing.T) {
 	a := userApp(t, false)
 	a.cfgMu.Lock()
-	_, nr, err := a.update(func(cfg *config.Config) error {
+	err := a.update(func(cfg *config.Config) error {
 		for i := range cfg.Users {
 			if cfg.Users[i].Name == "Ana" {
 				cfg.Users[i].Pin, cfg.Users[i].Len, cfg.Users[i].Role = "", 0, config.RoleStandard
@@ -451,7 +450,6 @@ func TestStepInFromAUserWithoutAPin(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a.rt.Store(nr)
 	c := &client{ip: "10.0.0.1"}
 	read := peerOf(a, c)
 	a.Hi(c, "main", "")

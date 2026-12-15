@@ -86,7 +86,7 @@ func TestApprovalPinCountsTowardApproverWait(t *testing.T) {
 func TestApprovalNeedsApproverWithPin(t *testing.T) {
 	a := userApp(t, false)
 	a.cfgMu.Lock()
-	_, nr, err := a.update(func(cfg *config.Config) error {
+	err := a.update(func(cfg *config.Config) error {
 		for i := range cfg.Users {
 			if cfg.Users[i].Name == "Bo" {
 				cfg.Users[i].Pin, cfg.Users[i].Len = "", 0
@@ -98,9 +98,6 @@ func TestApprovalNeedsApproverWithPin(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a.mu.Lock()
-	a.rt.Store(nr)
-	a.mu.Unlock()
 	p := dialPeer(t, a)
 	p.signIn("Ana", "1234")
 	approvalRefused(t, "approver without a PIN", p.saveApproved(1, map[string]any{"brandText": "X"}, "Bo", ""), "no PIN")

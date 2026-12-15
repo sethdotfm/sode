@@ -23,7 +23,7 @@ import (
 func setPinHash(t *testing.T, a *App, name, hash string) {
 	t.Helper()
 	a.cfgMu.Lock()
-	_, nr, err := a.update(func(cfg *config.Config) error {
+	err := a.update(func(cfg *config.Config) error {
 		for i := range cfg.Users {
 			if cfg.Users[i].Name == name {
 				cfg.Users[i].Pin = hash
@@ -35,9 +35,6 @@ func setPinHash(t *testing.T, a *App, name, hash string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a.mu.Lock()
-	a.rt.Store(nr)
-	a.mu.Unlock()
 }
 
 func tokenAlive(a *App, tok string) bool {

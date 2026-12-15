@@ -71,7 +71,7 @@ func setAutoLock(t *testing.T, a *App, minutes int, noAuto string) {
 	t.Helper()
 	a.cfgMu.Lock()
 	defer a.cfgMu.Unlock()
-	_, nr, err := a.update(func(cfg *config.Config) error {
+	err := a.update(func(cfg *config.Config) error {
 		cfg.AutoLockMinutes = minutes
 		for i := range cfg.Users {
 			cfg.Users[i].NoAutoLock = cfg.Users[i].Name == noAuto
@@ -81,9 +81,6 @@ func setAutoLock(t *testing.T, a *App, minutes int, noAuto string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a.mu.Lock()
-	a.rt.Store(nr)
-	a.mu.Unlock()
 }
 
 func ping(t *testing.T, a *App, c *client) {
