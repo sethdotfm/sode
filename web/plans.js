@@ -13,6 +13,7 @@ import {
   labelNode,
   tallyText,
   routerData,
+  isDefaultRouter,
   routerOfItem,
   routerKnown,
   itemsKnown,
@@ -145,7 +146,7 @@ export function presetPlan(preset, defaults) {
       level: (u, router) => !routerGone(router) && routerData(router).levelBy.has(u),
       tie: (id) => tieIds.has(id) && !marked('tie', id),
     },
-    (router) => (routerData(router).first ? defaults : parseLevels('', false, router) || []),
+    (router) => (isDefaultRouter(routerData(router)) ? defaults : parseLevels('', false, router) || []),
   );
   // The Broken banner (brokenbanner.js) names a marked part.
   const what = (m) => {

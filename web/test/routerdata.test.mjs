@@ -18,7 +18,7 @@ globalThis.WebSocket = class {
 };
 globalThis.setInterval = () => 0;
 
-const { S, connect, routerData, routerOfText, routerOfItem, srcItem, dstItem, sameEnd } = await import('../core.js');
+const { S, connect, routerData, isDefaultRouter, routerOfText, routerOfItem, srcItem, dstItem, sameEnd } = await import('../core.js');
 const { bySource, fedBy } = await import('../routes.js');
 const { planBlocked, patchPlan, applyMyRights, rightsOff, lastFromPlan, noteLast, lastTake } = await import('../plans.js');
 
@@ -65,7 +65,7 @@ test('the hello gives each router its own names, tally, levels and link through 
   const a = routerData(''),
     b = routerData('bbb');
   assert.equal(routerData('aaa'), a, 'the first router by its UID');
-  assert.equal(a.first, true);
+  assert.equal(isDefaultRouter(a), true);
   assert.deepEqual([a.uid, a.prefix, a.title, a.levels.length, a.link], ['aaa', 'A', 'Main', 2, 'up'], 'the first router comes from the list');
   assert.deepEqual([a.dstBy.get(2).label, b.dstBy.get(2).label], ['A.3 MON 3', 'B.2 B MON'], 'with two routers, the first router shows its prefix too');
   assert.deepEqual([a.tally.get(2).get(1), b.tally.get(2).get(1)], [0, 4]);
