@@ -19,7 +19,7 @@
 | #846 | 5 misc | merged | work/846 | 6e53118; Grid editor tab reads Artwork, Buttons keeps Cell (same control, label by panel type); no screenshot |
 | #915 | 5 misc | merged | work/915 | 53d91c0; revised decision: shared read + per-regexp literal prefilter, six scans ~30 s -> ~3 s, all under 1 s so no slowTest/ci.yml/AGENTS.md change; TestScansFailOnPlantedWords added |
 | #921 | phase3 | merged | work/921 | 8da79f4 into integration/overnight; move-only, 935 non-blank lines out = 935 in; app.go 404 lines; hello helpers added by config stream moved to hello.go too; phase 2 checks green |
-| #923 | phase3 | merged | work/923 | 7ae8578 byte pins (before move), 88e8f82 move, 496d359 docs into integration/overnight; internal/logstore with own Actor record + JSON equality test; History-load resolver injected via SetOldRouter; review clean; one unnamed -race failure seen by reviewer (1 of 5), 6 reruns green, stress run pending |
+| #923 | phase3 | merged | work/923 | 7ae8578 byte pins (before move), 88e8f82 move, 496d359 docs into integration/overnight; internal/logstore with own Actor record + JSON equality test; History-load resolver injected via SetOldRouter; review clean; one unnamed -race failure seen by reviewer (1 of 5 runs, name not captured); 6 internal/app + 3 all-package -race reruns green, not reproduced; uptime doc nit fixed 26f6430 |
 | #606 | - | deferred | | owner holds rc.1 for critical bugs (2026-12-14) |
 | #824 | - | deferred | | parent tracker; its only open work is #846 (owner, 2026-12-14) |
 
