@@ -257,7 +257,7 @@ func (a *App) tieUndoesHold(c *caller, items []routeReq) []routeReq {
 // see. Not a write: it changes nothing.
 func (a *App) serveTieUndo(c *client, m *inMsg) {
 	rt := a.r()
-	act := a.caller(c)
+	act := a.actingPage(c)
 	v := a.view(&apiCtx{Actor: act.Actor, Rights: act.rights, IP: c.ip})
 	checks := []tieUndoCheck{}
 	for _, id := range m.Entries {

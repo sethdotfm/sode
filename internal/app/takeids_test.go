@@ -1,6 +1,7 @@
 package app
 
 import (
+	"slices"
 	"testing"
 )
 
@@ -61,6 +62,10 @@ func TestPlainItemIDBelowZeroNotTakenByOtherRetry(t *testing.T) {
 	}
 	if !gotMinus1 {
 		t.Errorf("the page got results for items %v, want 7 and -1.", ids)
+	}
+	slices.Sort(ids)
+	if !slices.Equal(ids, []int{-1, 7}) {
+		t.Errorf("the page got results for items %v, want one each for -1 and 7.", ids)
 	}
 }
 

@@ -44,7 +44,7 @@ func (c *caller) apiCaller() bool { return c.apiCl != nil }
 // actingOf is who c acts as: for a page what callerOf gives now, for an API caller its own Actor and Rights.
 func (a *App) actingOf(c *caller) acting {
 	if c.page != nil {
-		return a.caller(c.page)
+		return a.actingPage(c.page)
 	}
 	return acting{Actor: c.apiCl.Actor, rights: c.apiCl.Rights}
 }

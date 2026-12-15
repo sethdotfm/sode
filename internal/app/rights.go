@@ -14,12 +14,12 @@ const actorGuest = "guest" // a browser with nobody signed in
 // callerOf is who page c acts as for a take or a Protect, behind the main page lock. It is what actingMu gives. The
 // Rights come live from the config, so an edit applies at once. An API caller brings its own Actor and Rights (apiCtx).
 func (a *App) callerOf(c *client) (Actor, config.Rights) {
-	act := a.caller(c)
+	act := a.actingPage(c)
 	return act.Actor, act.rights
 }
 
-// caller: callerOf with the Role.
-func (a *App) caller(c *client) acting {
+// actingPage: callerOf with the Role.
+func (a *App) actingPage(c *client) acting {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	return a.actingMu(c, needMain)

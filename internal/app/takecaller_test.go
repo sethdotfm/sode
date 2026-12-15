@@ -7,10 +7,12 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/swp08"
 )
 
 // The take engine reads who a page is at each use: its name, its Rights and its step-in. These tests hold that for
@@ -133,6 +135,67 @@ func TestPageRightsLiveDuringTake(t *testing.T) {
 	}
 	if hs := fa.holdsOn(10); len(hs) != 0 {
 		t.Fatalf("holds %+v", hs)
+	}
+}
+
+// A plain take of a page reads the sign-in of the page at each route, as a page's tieTake does. Routes beyond
+// routeLimit start after the first ones end. The sign-in changes while the first routes wait. The entries of the
+// first routes name Ana. The entry of the last route names Bo.
+func TestPageNameLiveDuringPlainTake(t *testing.T) {
+	a, fa, _, _ := tieProtectApp(t)
+	setFlags(t, a, "Ana", true, false)
+	setFlags(t, a, "Bo", true, false)
+	c := tiePageClient(a)
+	if err := a.UserUnlockAs(c, "Ana", "1234"); err != nil {
+		t.Fatal(err)
+	}
+	var items []routeReq
+	// Destinations 11 and up: the tie line of the app has dst 10, whose route would end at once and free its slot.
+	for i := 1; i <= routeLimit+1; i++ {
+		fa.seed(10+i, 1, 0)
+		items = append(items, routeReq{ID: i, Src: 4, Dst: 10 + i, Levels: []int{1}})
+	}
+	// Hold every connect and signal when routeLimit of them wait: all those routes have their entries by then.
+	gate, full := make(chan struct{}), make(chan struct{})
+	var held atomic.Int32
+	var opened sync.Once
+	open := func() { opened.Do(func() { close(gate) }) }
+	t.Cleanup(open)
+	send := fa.u.sendMsg
+	fa.u.sendMsg = func(m []byte, why swp08.Why) error {
+		if m[0] != swp08.CmdExtConnect {
+			return send(m, why)
+		}
+		if held.Add(1) == routeLimit {
+			close(full)
+		}
+		go func() {
+			<-gate
+			send(m, why)
+		}()
+		return nil
+	}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		a.take(c, items)
+	}()
+	wait(t, "the connects of the first routes", full)
+	if err := a.UserUnlockAs(c, "Bo", "567890"); err != nil {
+		t.Fatal(err)
+	}
+	open()
+	wait(t, "the take", done)
+	es, _ := a.hist.Page(-1, 20)
+	if len(es) != len(items) {
+		t.Fatalf("%d entries, want %d: %+v", len(es), len(items), es)
+	}
+	names := map[string]int{}
+	for _, e := range es {
+		names[e.Client]++
+	}
+	if names["Ana"] != routeLimit || names["Bo"] != 1 {
+		t.Fatalf("entries by name %v, want %d by Ana and 1 by Bo", names, routeLimit)
 	}
 }
 
