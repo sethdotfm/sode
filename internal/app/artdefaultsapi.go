@@ -2,6 +2,7 @@ package app
 
 import (
 	"cmp"
+	"errors"
 	"net/http"
 	"slices"
 	"strings"
@@ -169,8 +170,12 @@ func (a *App) readArtDefault(w http.ResponseWriter, r *http.Request, cl *apiCtx)
 			apiFail(w, http.StatusNotFound, "not_found", "no Everyone preset "+cmp.Or(in.ID, in.Name))
 			return in, false
 		}
-	} else if in.Router == "" {
-		in.Router = a.r().cfg.DefaultRouter().UID
+	} else if uid, err := routerUIDOf(a.r().cfg, in.Router); errors.Is(err, errRouterNeeded) {
+		apiFail(w, http.StatusBadRequest, "router_needed", routerNeeded(len(a.r().cfg.Routers)))
+		return in, false
+	} else if err == nil {
+		// A UID that the settings do not have stays: a default of a removed router can still go.
+		in.Router = uid
 	}
 	if err := a.mayEveryone(cl, "only a Trusted user can change Default artwork"); err != nil {
 		failWith(w, err)
