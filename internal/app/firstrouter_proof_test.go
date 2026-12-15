@@ -10,7 +10,7 @@ import (
 
 // A blank UID is no unit (the owner's decision: a blank router is never the default router). unitOf gives no unit for
 // a UID that no unit has, so a request with such a UID never goes to the first router.
-func TestBlankRouterUIDIsTheFirstUnit(t *testing.T) {
+func TestBlankRouterUIDHasNoUnit(t *testing.T) {
 	a, fs := threeRouters(t)
 	first, b := fs[0].u, fs[1].u
 	if a.firstUnit() != first {
@@ -87,7 +87,7 @@ func TestSyncRenamesTheFirstUnit(t *testing.T) {
 
 // A blank UID never follows the default router: after a reorder it still names no router, and the new default
 // router's UID gives router B.
-func TestBlankRouterUIDFollowsTheReorder(t *testing.T) {
+func TestBlankRouterUIDNamesNoRouterAfterAReorder(t *testing.T) {
 	a, fs := threeRouters(t)
 	r := *a.r()
 	rs := r.cfg.Routers
