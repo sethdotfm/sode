@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -20,7 +21,7 @@ func TestChromeAccentDownRouter(t *testing.T) {
 	uids := routerUIDs(a)
 	waitRouterRead(t, a, ana, uids[0], "DSM1")
 	waitRouterRead(t, a, ana, uids[1], "DSM1")
-	id := makePanel(t, a, ana, `{"name":"Desk grid","type":"grid","settings":{"mode":"take","levels":[1]}}`)
+	id := makePanel(t, a, ana, fmt.Sprintf(`{"name":"Desk grid","type":"grid","settings":{"mode":"take","levels":{%q:[1]}}}`, uids[0]))
 	stopB()
 	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 1440, "height": 900, "deviceScaleFactor": 1, "mobile": false})
 
