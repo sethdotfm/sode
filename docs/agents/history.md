@@ -1,6 +1,6 @@
 # History, ext and External follow
 
-JSONL history plus a shared server recent/undo list. Routes made elsewhere are ext entries (ext*.go).
+JSONL history plus a shared server recent/undo list. Routes made elsewhere are ext entries (ext*.go). The History store and its records are in internal/logstore (history.go, tie.go). internal/app writes and reads them (`record`, historypage.go).
 - Router: `App.record` gives every entry `router` (the router UID) and `routerTitle` (the title at that time). Thus an entry still names its router after a rename or delete. Without SODE_CONFIG the UID is new on each start, so do not match an entry's `router` against the running router's UID.
 - Step in: a take made while stepped in has `browserOf` (the original user, or the address) beside `client` (the stepped-in user). Filters and `actorUser` read `client` only; `byText` shows "by Bo (browser of Ana)". docs/agents/users-locks.md.
 - Ext: Connected messages that none of our takes sent, plus found entries (#57). A found entry is a tally that differs from a known cached value. It is not a take in flight or one that recently gave up (awaited, late keys for 5s). Found entries are never an External follow and are grouped apart.
