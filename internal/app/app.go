@@ -186,7 +186,8 @@ type App struct {
 	setupCode  string
 	setupCodes *pinPool
 
-	gapHook func() // test seam: runs between a take's finish and unregister
+	gapHook  func() // test seam: runs between a take's finish and unregister
+	swapHook func() // test seam: runs in a commit after the file write, just before the runtime swap
 
 	xffWarn sync.Once // X-Forwarded-For seen with no trustedProxies
 

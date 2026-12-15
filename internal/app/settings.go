@@ -75,6 +75,9 @@ func (a *App) commitWith(mutate func(*config.Config) error, after func(old, nr *
 	if err != nil {
 		return err
 	}
+	if a.swapHook != nil {
+		a.swapHook()
+	}
 	a.mu.Lock()
 	a.rt.Store(nr)
 	a.stepOutsOnSaveMu(old.cfg, nr.cfg)
