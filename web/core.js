@@ -467,6 +467,8 @@ function handle(m) {
     // tally, names and status name their router; one with no routerUid is from a server with one router.
     // namesFrom names the router that answered (rereadnames.js), apart from 'names', whose listeners take no argument.
     case 'names': {
+      // A late message of a removed router must not land on the first router.
+      if (!routerKnown(m.routerUid)) break;
       const rt = routerData(m.routerUid);
       setNames(m.srcs, m.dsts, rt);
       rt.namesAt = m.at;
@@ -475,6 +477,8 @@ function handle(m) {
       break;
     }
     case 'namesChecked': {
+      // A late message of a removed router must not land on the first router.
+      if (!routerKnown(m.routerUid)) break;
       const rt = routerData(m.routerUid);
       rt.namesAt = m.at;
       emit('namesChecked');
@@ -492,6 +496,8 @@ function handle(m) {
       break;
     }
     case 'viaRows': {
+      // A late message of a removed router must not land on the first router.
+      if (!routerKnown(m.routerUid)) break;
       // The whole set of one router (internal/app/pagevia.go).
       routerData(m.routerUid).via = viaMap(m.rows);
       emit('viaRows');
@@ -517,6 +523,8 @@ function handle(m) {
       break;
     }
     case 'status': {
+      // A late message of a removed router must not land on the first router.
+      if (!routerKnown(m.routerUid)) break;
       setRouterStatus(routerData(m.routerUid), m);
       emit('conn');
       break;
