@@ -34,6 +34,9 @@ function say(text, kind = '') {
   n.textContent = text;
   n.classList.toggle('is-hint', kind === 'hint');
   n.classList.toggle('is-busy', kind === 'busy');
+  n.classList.toggle('bl-hint', kind !== '');
+  n.classList.toggle('bl-note', kind === '');
+  n.classList.toggle('bl-note--error', kind === '');
 }
 
 async function send(file, pin = '') {
@@ -91,9 +94,9 @@ function showPage(title, body, next, back = null) {
 // run again, so say so before opening Sode.
 function showFailed(n, refused) {
   const body = [];
-  if (n) body.push(el('p', 'sode-setup__lead', restoreFailedText(n)));
+  if (n) body.push(el('p', 'bl-text-muted sode-setup__lead', restoreFailedText(n)));
   if (refused.length) {
-    body.push(el('p', 'sode-setup__lead', 'The restore is complete, but Sode did not restore these items:'));
+    body.push(el('p', 'bl-text-muted sode-setup__lead', 'The restore is complete, but Sode did not restore these items:'));
     const list = el('ul', '');
     for (const line of refused) list.append(el('li', '', line));
     body.push(list);
@@ -133,7 +136,7 @@ function askPin(file, text) {
   }
   showPage(
     'Restore from a backup',
-    [el('p', 'sode-setup__lead', text), el('div', 'sode-setup__section', el('div', 'sode-setup__row', pinBox, pin2Box))],
+    [el('p', 'bl-text-muted sode-setup__lead', text), el('div', 'sode-setup__section', el('div', 'sode-setup__row', pinBox, pin2Box))],
     { label: 'Restore', go, check },
     back,
   );

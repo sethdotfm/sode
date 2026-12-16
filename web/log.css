@@ -13,9 +13,6 @@
   padding-top: calc(var(--bl-space-4) + var(--sode-down-h, 0px));
 }
 .sode-log__title {
-  color: var(--bl-text-strong);
-  font-size: var(--bl-text-xl);
-  font-weight: var(--bl-weight-bold);
   margin: 0 var(--bl-space-4) 0 0;
 }
 .sode-log__spacer {
@@ -41,6 +38,12 @@
   margin: 0;
   padding: 0;
 }
+/* The time range is the kit's segmented group; the fieldset only drops its own box. */
+.sode-log__range {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
 .sode-log__kinds > legend {
   float: left;
   margin: 0;
@@ -62,10 +65,8 @@
 }
 /* The filter chips are latching buttons (bl-btn with aria-pressed): the kit's pressed chip takes the accent, which is
    for focus and the cursor, not for a filter that is on (KIT-FEEDBACK.md). */
-/* The line before Problems only, as high as the chips (log.js). */
+/* The kit's line before Problems only, as high as the chips (log.js). */
 .sode-log__sep {
-  align-self: stretch;
-  border-inline-start: var(--bl-border-w) solid var(--bl-edge-soft);
   margin: 0 var(--bl-space-2);
 }
 .sode-log__expr {
@@ -98,32 +99,17 @@
 .sode-log__table th[data-sort="why"] {
   width: 100%;
 }
-.sode-log__time {
-  font-family: var(--bl-font-num);
-  font-size: var(--bl-text-xs);
-  font-variant-numeric: tabular-nums;
-}
-.sode-log__hex {
-  font-family: var(--bl-font-mono);
-  font-size: var(--bl-text-xs);
-}
-#log-count {
-  font-family: var(--bl-font-num);
-}
-.sode-log__hex {
-  color: var(--bl-text-muted);
-}
 .sode-log__name {
   max-width: 16rem;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Every row starts its time a cell padding after the problem stripe. */
+/* Every row starts its time a cell padding after the problem bar (bl-rolebar--error, log.js). */
 .sode-log__table :is(th, td):first-child {
-  padding-inline-start: calc(var(--bl-accent-bar-w) + var(--bl-space-3));
+  padding-inline-start: calc(var(--bl-rolebar-w) + var(--bl-space-3));
 }
 .sode-log__row--problem > td:first-child {
-  box-shadow: inset var(--bl-accent-bar-w) 0 0 0 var(--bl-status-error);
+  padding-inline-start: var(--bl-space-3);
 }
 .sode-log__lvl {
   height: var(--bl-space-7);
@@ -146,11 +132,6 @@
 .sode-log__uptime > .sode-log__line > h2 {
   margin: 0;
 }
-.sode-log__up-sum {
-  color: var(--bl-text-strong);
-  font-family: var(--bl-font-num);
-  font-size: var(--bl-text-sm);
-}
 /* With two or more routers: one line for each router, its name and its summary, over its bars (log.js). */
 .sode-log__up-router {
   align-items: baseline;
@@ -165,10 +146,9 @@
 .sode-log__up-more {
   display: contents;
 }
-/* A box, so the One bar note does not read as loose text between the filters and the table. */
+/* The kit's banner, so the One bar note does not read as loose text between the filters and the table. */
 .sode-log__slot {
   align-items: center;
-  border: var(--bl-border-w) solid var(--bl-edge-soft);
   display: flex;
   flex-wrap: wrap;
   gap: var(--bl-space-4);

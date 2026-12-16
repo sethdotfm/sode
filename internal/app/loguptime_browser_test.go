@@ -159,10 +159,10 @@ func TestChromeLogUptimeStrip(t *testing.T) {
 	if got := b.eval(`(() => { const n = document.getElementById('log-slot'); return n.querySelector('strong').textContent + '|' + n.querySelector('button').textContent; })()`).(string); got != "One bar|Show all bars" {
 		t.Errorf("bar note %q", got)
 	}
-	// The note is a box like the other notes, not loose text.
+	// The note is the kit's banner (no color: info shows none), not loose text.
 	pad := b.tokenPx("#log-slot", "--bl-space-3")
-	if got := b.eval(`(() => { const s = getComputedStyle(document.getElementById('log-slot')); return [parseFloat(s.paddingTop), parseFloat(s.paddingLeft), parseFloat(s.borderTopWidth)]; })()`).([]any); math.Abs(got[0].(float64)-pad) > layoutTol || got[1].(float64) < pad || got[2].(float64) <= 0 {
-		t.Errorf("bar note padding and border %v, want %.1f px padding and a border", got, pad)
+	if got := b.eval(`(() => { const n = document.getElementById('log-slot'), s = getComputedStyle(n); return [parseFloat(s.paddingTop), parseFloat(s.paddingLeft), n.matches('.bl-banner')]; })()`).([]any); math.Abs(got[0].(float64)-pad) > layoutTol || got[1].(float64) < pad || got[2] != true {
+		t.Errorf("bar note padding and banner %v, want %.1f px padding and the kit's banner", got, pad)
 	}
 	b.check()
 }

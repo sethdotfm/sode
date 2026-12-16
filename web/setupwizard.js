@@ -66,12 +66,16 @@ function readKept() {
     return null;
   }
 }
-// The footer's note: kind 'hint' (why Next is off, no mistake yet) and 'busy' (Saving…) are muted; '' is an error.
+// The footer's note. Kind 'hint' (why Next is off, no mistake yet) and 'busy' (Saving…) are the kit's hint. Kind ''
+// is an error: the kit's error note.
 function footNote(text, kind = '') {
   const n = $('setup-err');
   n.textContent = text;
   n.classList.toggle('is-hint', kind === 'hint');
   n.classList.toggle('is-busy', kind === 'busy');
+  n.classList.toggle('bl-hint', kind !== '');
+  n.classList.toggle('bl-note', kind === '');
+  n.classList.toggle('bl-note--error', kind === '');
 }
 const showProblem = () => {
   const text = stepProblem(d, at, max());
@@ -85,7 +89,7 @@ function field(id, label, value, attrs = {}, hint = '', tip = '') {
   input.value = value;
   return el(
     'div',
-    { class: 'sode__field' },
+    { class: 'bl-field sode__field' },
     el('label', { for: id, tip: tip || null }, label),
     attrs.type === 'password' ? pinShow(input) : input,
     hint ? el('span', { class: 'bl-hint sode__hint' }, hint) : null,
@@ -114,9 +118,9 @@ const section = (title, sub, ...inner) => sectionAs(null, title, sub, ...inner);
 // title is the heading text, or [text, a node after the heading] such as a help button.
 function sectionAs(id, title, sub, ...inner) {
   const [text, after] = Array.isArray(title) ? title : [title, null];
-  const h = el('h3', { class: 'sode-setup__h', id }, text);
+  const h = el('h3', { class: 'bl-text-strong sode-setup__h', id }, text);
   const head = after ? el('div', { class: 'sode-setup__head' }, h, after) : h;
-  return el('div', { class: 'sode-setup__section' }, head, sub ? el('p', { class: 'sode-setup__sub' }, sub) : null, ...inner);
+  return el('section', { class: 'bl-section sode-setup__section' }, head, sub ? el('p', { class: 'bl-hint sode-setup__sub' }, sub) : null, ...inner);
 }
 
 // A help button: it takes focus, so its tip shows from the keyboard too. It sits after a heading, so its tip opens
@@ -163,7 +167,7 @@ const presetName = () => presets().find((p) => p.key === d.preset)?.name || d.pr
 
 function sheet() {
   const picked = (p) => (d.preset === p.key ? 'is-picked' : '');
-  const head = el('tr', null, el('th', { class: 'sode-setup__corner' }, SHEET_CORNER));
+  const head = el('tr', null, el('th', { class: 'bl-text-strong sode-setup__corner' }, el('span', { class: 'bl-check' }, SHEET_CORNER)));
   for (const p of presets()) {
     const input = el('input', { type: 'radio', class: 'bl-check__input', name: 'preset', value: p.key });
     input.checked = d.preset === p.key;
@@ -177,14 +181,16 @@ function sheet() {
   }
   const body = el('tbody');
   for (const [key, text] of PRESET_ROWS) {
-    const row = el('tr', null, el('th', { scope: 'row' }, text));
+    const row = el('tr', null, el('th', { scope: 'row' }, el('span', { class: 'sode-setup__cell' }, text)));
     for (const p of presets()) {
-      const mark = p.rows[key] ? el('span', { class: 'sode-setup__yes' }, icon('check'), 'Yes') : el('span', { class: 'sode-setup__no' }, icon('x'), 'No');
+      const mark = p.rows[key]
+        ? el('span', { class: 'sode-setup__cell sode-setup__yes' }, icon('check'), 'Yes')
+        : el('span', { class: 'bl-text-muted sode-setup__cell sode-setup__no' }, icon('x'), 'No');
       row.append(el('td', { 'data-preset': p.key, class: picked(p) }, mark));
     }
     body.append(row);
   }
-  return el('table', { class: 'sode-setup__sheet' }, el('thead', null, head), body);
+  return el('table', { class: 'bl-table bl-table--compact sode-setup__sheet' }, el('thead', null, head), body);
 }
 
 function doneText() {
@@ -292,7 +298,7 @@ const VIEW = {
       el(
         'nav',
         { class: 'sode-setup__next', 'aria-label': 'Next steps' },
-        el('h3', null, 'Next steps'),
+        el('h3', { class: 'bl-label' }, 'Next steps'),
         el(
           'ul',
           null,
@@ -318,14 +324,20 @@ function renderSteps() {
     const now = i === at;
     const done = chipDone(i, at, reached);
     const go = chipGoes(i, at, reached, finished);
+    // The kit's tabs: the step you are on is the current tab (location), a done step's number is a check.
     const chip = el(
       'button',
-      { type: 'button', class: 'sode-setup__chip', 'data-go': go ? String(i) : null, tabindex: go ? null : '-1', 'aria-current': now ? 'step' : null },
-      el('span', { class: 'sode-setup__dot' }, done ? icon('check') : String(i + 1 - first())),
+      {
+        type: 'button',
+        class: `bl-tab sode-setup__chip${now ? ' active' : ''}`,
+        'data-go': go ? String(i) : null,
+        tabindex: go ? null : '-1',
+        'aria-current': now ? 'step' : null,
+      },
+      el('span', { class: 'bl-num sode-setup__dot' }, done ? icon('check') : String(i + 1 - first())),
       el('span', { class: 'sode-setup__label' }, name),
     );
     list.push(el('li', { class: now ? 'is-now' : done ? 'is-done' : '' }, chip));
-    if (i < last()) list.push(el('span', { class: `sode-setup__line ${i < Math.max(at, reached) ? 'is-done' : ''}` }));
   });
   $('setup-steps').replaceChildren(...list);
 }
