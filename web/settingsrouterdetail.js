@@ -5,7 +5,7 @@
 // router/<uid>/<attribute>, Add router (router/new:<n>/add) and Remove router (router/<uid>/remove). Rules in
 // routerdetailrules.js.
 
-import { $, S, el, emit, on, icon, request, linkList, routerData } from './core.js';
+import { $, S, el, emit, on, icon, request, linkList, routerData, setTip } from './core.js';
 import { fmtTime } from './device.js';
 import { addSaveSource } from './savesources.js';
 import { diffRows } from './savereviewrules.js';
@@ -208,7 +208,7 @@ function paintLevels(x) {
     const ui = i + 1;
     const label = levelLabel(ui, v.levelNumbering);
     const chip = el('span', `sode__slot${on.has(ui) ? ' sode__slot--on' : ''}`, label);
-    chip.dataset.blTip = `Level ${label}: color ${ui}`;
+    setTip(chip, `Level ${label}: color ${ui}`);
     const c = /^#[0-9a-f]{6}$/i.test(colors[i] || '') ? colors[i] : S.levelDefaults?.[i] || '';
     return levelColor(chip, { swatch: ui === 1 ? 'video' : String(((ui - 2) % 16) + 1).padStart(2, '0'), color: c });
   });

@@ -268,7 +268,7 @@
 .sode-lock__who[hidden] {
   display: none;
 }
-[data-layout="phone"] .sode-lock__who-slot > .bl-btn {
+[data-layout="phone"] .sode-lock__who-slot > .sode-tip {
   display: none;
 }
 /* The phone's chip shows only under a Lock (is-hand). At other times the name is in Settings, My user. */
@@ -307,7 +307,7 @@
   transition-duration: var(--sode-lock-motion);
 }
 .sode-lock__who:not(.is-hand) .sode-lock__who-ico,
-.sode-lock__who.is-hand .sode-lock__who-slot > .bl-btn {
+.sode-lock__who.is-hand .sode-lock__who-slot > .sode-tip {
   opacity: 0;
   pointer-events: none;
 }
@@ -350,7 +350,7 @@
   flex: none;
   position: relative;
 }
-.sode-lock__who-slot > .sode-lock__more {
+.sode-lock__who-slot .sode-lock__more {
   gap: 0;
   height: var(--bl-control-h-sm);
   justify-content: start;

@@ -19,18 +19,38 @@ test('el() leaves out a blank tip', () => {
     }),
   };
   try {
-    assert.ok(!('data-bl-tip' in el('label', { 'data-bl-tip': '' }).attrs));
-    assert.ok(!('data-bl-tip' in el('label', { 'data-bl-tip': '  ' }).attrs));
-    assert.equal(el('label', { 'data-bl-tip': 'Must be unused' }).attrs['data-bl-tip'], 'Must be unused');
+    // A tip with words waits for a parent (tiphost.js marks it); a blank tip leaves no mark.
+    assert.ok(!('data-sode-tip-wait' in el('label', { tip: '' }).attrs));
+    assert.ok(!('data-sode-tip-wait' in el('label', { tip: '  ' }).attrs));
+    assert.ok('data-sode-tip-wait' in el('label', { tip: 'Must be unused' }).attrs);
+    assert.ok(!('tip' in el('label', { tip: 'Must be unused' }).attrs));
   } finally {
     globalThis.document = real;
   }
 });
 
+// The kit puts data-bl-tip on a bl-tip-host wrapper, never on the control (seam probe 5). Only tiphost.js and tooltip.js
+// name the attribute in a script. The panel page files wait for their own change (stream 3); drop PANEL then.
+test('no data-bl-tip on an element that is not a bl-tip-host', () => {
+  const dir = new URL('../', import.meta.url);
+  const PANEL = /^(panel|panels|gridpanel|editor|paneleditor)/;
+  const hits = [];
+  for (const f of readdirSync(dir).filter((f) => /\.(js|html)$/.test(f) && !PANEL.test(f))) {
+    const src = readFileSync(new URL(f, dir), 'utf8');
+    if (f.endsWith('.html')) {
+      for (const [tag] of src.matchAll(/<[a-z][^>]*\sdata-bl-tip=[^>]*>/g))
+        if (!/\bclass="[^"]*\bbl-tip-host\b/.test(tag)) hits.push(`${f}: ${tag.slice(0, 80)}`);
+    } else if (!['tiphost.js', 'tooltip.js'].includes(f)) {
+      src.split('\n').forEach((line, i) => /data-bl-tip|blTip/.test(line) && hits.push(`${f}:${i + 1}: ${line.trim()}`));
+    }
+  }
+  assert.deepEqual(hits, []);
+});
+
 test('no page or module sets an empty tip or title', () => {
   const dir = new URL('../', import.meta.url);
   const files = readdirSync(dir).filter((f) => /\.(js|html)$/.test(f));
-  const blank = /data-bl-tip=(""|'')|\btitle=(""|'')|blTip\s*=\s*(''|""|``)|'data-bl-tip':\s*(''|""|``)/;
+  const blank = /data-bl-tip=(""|'')|\btitle=(""|'')|blTip\s*=\s*(''|""|``)/;
   const hits = files.flatMap((f) =>
     readFileSync(new URL(f, dir), 'utf8')
       .split('\n')

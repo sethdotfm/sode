@@ -235,7 +235,7 @@ export function unwarn() {
 
 function renderSaveState() {
   // The bdi keeps the path in its own order inside the code's right-to-left cut (base.css #settings-path).
-  const path = S.configPath ? el('code', { 'data-bl-tip': S.configPath }, el('bdi', { dir: 'ltr' }, S.configPath)) : null;
+  const path = S.configPath ? el('code', { tip: S.configPath }, el('bdi', { dir: 'ltr' }, S.configPath)) : null;
   // The hint stays while the Exit warning shows, so the bar keeps its shape.
   $('settings-path').classList.toggle('sode__path-shown', !dirty() && !!path);
   $('settings-path').replaceChildren(

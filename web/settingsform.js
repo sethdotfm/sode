@@ -1,7 +1,7 @@
 // Settings form fields: fill from S.cfg, read back for the one Save, check before save, and the live notes and
 // previews beside the fields. settingssave.js wraps the form as formSource, a save source of the one Save.
 
-import { $, el, S, icon, routerData, labelText } from './core.js';
+import { $, el, S, icon, routerData, labelText, setTip } from './core.js';
 import { levelColor } from './levelview.js';
 import { resolve, toGlobal } from './prefs.js';
 import { iconURL, setBrand } from './brandicon.js';
@@ -149,7 +149,7 @@ function colorPick(f) {
   const pick = el('input', { type: 'color', class: 'sode__colorpick-under', tabIndex: -1, 'aria-hidden': 'true' });
   const b = el('button', 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm', icon('palette'));
   b.type = 'button';
-  b.dataset.blTip = 'Pick a color';
+  setTip(b, 'Pick a color');
   b.setAttribute('aria-label', `Pick ${f.getAttribute('aria-label').toLowerCase()}`);
   b.addEventListener('click', () => {
     const v = f.value.trim() || f.placeholder;
@@ -175,7 +175,7 @@ function renderColors(vals) {
     const slot = el('span', 'sode__slot sode__slot--on', String(ui));
     slot.setAttribute('aria-hidden', 'true');
     const tip = positionTip(ui, S.routers);
-    if (tip) slot.dataset.blTip = tip;
+    if (tip) setTip(slot, tip);
     const f = el('input', 'bl-input');
     f.id = `cfg-color-${ui}`;
     f.value = vals[ui - 1] || '';

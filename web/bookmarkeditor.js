@@ -116,7 +116,7 @@ function rowNode(b, i) {
   const tool = (ic, label, fn, dis) => {
     const x = el(
       'button',
-      { type: 'button', class: 'bl-btn bl-btn--ghost bl-btn--sm bl-btn--icon', 'aria-label': label, 'data-bl-tip': label, disabled: ro || dis },
+      { type: 'button', class: 'bl-btn bl-btn--ghost bl-btn--sm bl-btn--icon', 'aria-label': label, tip: label, disabled: ro || dis },
       icon(ic),
     );
     x.addEventListener('click', fn);

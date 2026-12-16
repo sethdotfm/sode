@@ -254,7 +254,7 @@ test('Done before the router answers says Sode keeps trying', () => {
 
 test('Settings > Routers has the same Multi destination help tip as the wizard', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const m = html.match(/id="cfg-rt-fireMode-help"[^>]*data-bl-tip="([^"]*)"/);
+  const m = html.match(/data-bl-tip="([^"]*)"><button[^>]*id="cfg-rt-fireMode-help"/);
   assert.ok(m, 'no help button by Multi destination');
   assert.equal(m[1], FIRE_MODE_TIP);
   assert.ok(FIRE_MODE_TIP.includes('One after another'));

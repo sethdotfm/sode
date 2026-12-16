@@ -1,7 +1,7 @@
 // The Lock bar: the lock button with its drop-down (Lock, Sign out, Step in… or Step out) and "Signed in as <name>" as plain
 // text. On Home, a guest gets Sign in. Settings > My user has the same actions (changepin.js); lock.js owns the state.
 
-import { el, icon, on } from './core.js';
+import { el, icon, on, setTip } from './core.js';
 import { keyLabel } from './keys.js';
 import { buildChangePin } from './changepin.js';
 import { hideTip } from './tooltip.js';
@@ -21,10 +21,10 @@ export function buildChip(api) {
   // locked on its own click looked like the drop-down's button. So a person did not see that Lock is a separate action.
   // Ctrl+L stays the fast way to lock.
   const lockIco = el('span', 'sode-lock__more-ico', icon('lock-open'));
-  const lockBtn = el('button', 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm bl-tip--start sode-lock__more', lockIco, icon('chevron-down'));
+  const lockBtn = el('button', 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm sode-lock__more', lockIco, icon('chevron-down'));
   lockBtn.type = 'button';
   lockBtn.id = 'lock-chip-more';
-  lockBtn.dataset.blTip = 'Lock menu';
+  setTip(lockBtn, 'Lock menu', 'start');
   lockBtn.setAttribute('aria-label', 'Lock menu');
   lockBtn.setAttribute('aria-haspopup', 'menu');
   lockBtn.setAttribute('aria-expanded', 'false');

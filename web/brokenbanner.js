@@ -1,5 +1,5 @@
 // Each layout draws its own copy ([data-broken]).
-import { el, emit, icon, off, on } from './core.js';
+import { el, emit, icon, off, on, setTip } from './core.js';
 import { btn } from './formbits.js';
 import { profileName } from './profile.js';
 import { layout } from './layout.js';
@@ -32,7 +32,7 @@ function itemNode(it) {
   const x = el('button', 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm', icon('x'));
   x.type = 'button';
   x.setAttribute('aria-label', `Dismiss ${it.name}`);
-  x.dataset.blTip = 'Dismiss';
+  setTip(x, 'Dismiss');
   x.addEventListener('click', () => {
     dismissItem(state, it.key);
     render();

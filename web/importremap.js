@@ -1,6 +1,6 @@
 // The server applies the numbers (importReq.names).
 
-import { el, icon } from './core.js';
+import { el, icon, setTip } from './core.js';
 import { btn } from './formbits.js';
 import * as M from './remaprules.js';
 import * as T from './remaptermrules.js';
@@ -149,10 +149,10 @@ function bulkBar(st, onChange) {
   const b = (id, text, action) => Object.assign(btn('bl-btn--outline bl-btn--sm', text, run(action)), { id });
   const count = el('span', 'sode__hint sode__xi-count');
   count.id = 'xi-selected';
-  const help = el('span', 'sode__xi-help bl-tip--end', icon('circle-help'));
+  const help = el('span', 'sode__xi-help', icon('circle-help'));
   help.tabIndex = 0;
   help.setAttribute('aria-label', 'Keys for the list');
-  help.setAttribute('data-bl-tip', `${LIST_HELP} Buttons act on selected rows.`);
+  setTip(help, `${LIST_HELP} Buttons act on selected rows.`, 'end');
   return el(
     'div',
     'sode__xi-bulk',

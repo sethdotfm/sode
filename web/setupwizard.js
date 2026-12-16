@@ -89,7 +89,7 @@ function field(id, label, value, attrs = {}, hint = '', tip = '') {
   return el(
     'div',
     { class: 'sode__field' },
-    el('label', { for: id, 'data-bl-tip': tip || null }, label),
+    el('label', { for: id, tip: tip || null }, label),
     attrs.type === 'password' ? pinShow(input) : input,
     hint ? el('span', { class: 'sode__hint' }, hint) : null,
   );
@@ -127,7 +127,7 @@ function sectionAs(id, title, sub, ...inner) {
 const helpButton = (id, label, tip) =>
   el(
     'button',
-    { type: 'button', class: 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm bl-tip--start sode__help', id, 'aria-label': label, 'data-bl-tip': tip },
+    { type: 'button', class: 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm sode__help', id, 'aria-label': label, tip, tipPos: 'start' },
     icon('circle-help'),
   );
 const row = (...kids) => el('div', { class: 'sode-setup__row' }, ...kids);
@@ -607,7 +607,7 @@ function waitPage() {
     kids.push(
       el(
         'button',
-        { type: 'button', class: 'bl-btn bl-btn--outline bl-tip--start', id: 'setup-take', 'data-bl-tip': 'The other browser keeps its answers' },
+        { type: 'button', class: 'bl-btn bl-btn--outline', id: 'setup-take', tip: 'The other browser keeps its answers', tipPos: 'start' },
         'Take control',
       ),
     );

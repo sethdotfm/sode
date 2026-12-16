@@ -1,7 +1,7 @@
 // Presets popup (Ctrl+G / Cmd+G): every preset with search; Enter fires through presets.js. The Bookmarks strip and
 // the Palette hold the presets a person uses most.
 
-import { el, on, icon } from './core.js';
+import { el, on, icon, setTip } from './core.js';
 import { chord, listStep, keyLabel } from './keys.js';
 import { modal } from './modal.js';
 import { btn } from './formbits.js';
@@ -60,7 +60,7 @@ const scopeText = (s) => scopeLabel(s.scope);
 function rowBtn(text, ic, tip, fn) {
   const b = el('button', 'bl-btn bl-btn--ghost bl-btn--sm', icon(ic), text);
   b.type = 'button';
-  if (tip) b.dataset.blTip = tip;
+  if (tip) setTip(b, tip);
   b.addEventListener('click', (e) => {
     e.stopPropagation();
     fn();
@@ -87,7 +87,7 @@ function draw() {
         statusBadge(presetStatus(s).status) || '',
       );
       main.type = 'button';
-      main.dataset.blTip = `${keyLabel('shift')}: fill the patch boxes`;
+      setTip(main, `${keyLabel('shift')}: fill the patch boxes`);
       main.tabIndex = -1;
       main.addEventListener('click', (e) => pressPreset(s, e.shiftKey));
       const tools = inboxUser() ? [rowBtn('Send a copy', 'send', '', () => sendCopy({ presets: [s] }, s.name))] : [];

@@ -4,7 +4,7 @@
 // (shieldTargets). A protected name always shows its owner mark (gridpanelnodes.js). protects.js decides what is
 // offered and makes the plan; confirm(plan) opens the main page's Confirm. off() is true while the popup's press policy
 // sends nothing (gridpopup.js), so the shield never shows then.
-import { el, icon, on, dstItem } from './core.js';
+import { el, icon, on, dstItem, setTip } from './core.js';
 import { protectOfferOf, protectManyPlan } from './protects.js';
 import { shieldTargets } from './protectrules.js';
 
@@ -47,7 +47,8 @@ export function gridShield(box, grid, confirm, off) {
     targets = t.dsts;
     const tip = shieldTip(set, targets);
     if (b.dataset.protect !== t.offer) b.replaceChildren(icon(set ? 'shield' : 'shield-off'));
-    Object.assign(b.dataset, { dst: String(n), protect: t.offer, count: String(targets.length), blTip: tip });
+    Object.assign(b.dataset, { dst: String(n), protect: t.offer, count: String(targets.length) });
+    setTip(b, tip);
     b.setAttribute('aria-label', tip);
     const r = node.getBoundingClientRect();
     const o = box.getBoundingClientRect();

@@ -1,6 +1,6 @@
 // Routing views: who feeds a destination and what a source feeds.
 
-import { el, routerData, routerOfItem, tallyText, endSrcLabel, viaByRouter } from './core.js';
+import { el, routerData, routerOfItem, tallyText, endSrcLabel, viaByRouter, setTip } from './core.js';
 import { protectNodes } from './protects.js';
 import { levelBar, allLevels } from './levelview.js';
 import { viaGroups, originText, fedThrough } from './viarules.js';
@@ -61,7 +61,7 @@ export function pickEnd(side, text, title, onPick) {
   const b = el('button', `sode__end sode__end--${side} sode__end--pick`, text);
   b.type = 'button';
   b.tabIndex = -1;
-  b.dataset.blTip = title;
+  setTip(b, title);
   b.addEventListener('mousedown', (e) => e.preventDefault());
   b.addEventListener('click', onPick);
   return b;

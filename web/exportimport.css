@@ -151,7 +151,7 @@
   cursor: help;
   display: inline-flex;
 }
-.sode__xi-help[data-bl-tip]::after {
+.sode-tip:has(> .sode__xi-help)::after {
   white-space: normal;
   width: 20rem;
 }

@@ -54,7 +54,7 @@
   grid-auto-flow: column;
   justify-content: end;
 }
-.sode__hist-actions > .bl-btn {
+.sode__hist-actions .bl-btn {
   justify-content: center;
   width: 100%;
 }
@@ -97,7 +97,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.sode-m__changes .sode__step > .bl-btn {
+.sode-m__changes .sode__step > :is(.bl-btn, .sode-tip) {
   grid-area: btn;
 }
 .sode__hist-folder {
@@ -174,7 +174,7 @@
 .sode__hist-before > .sode__route > .sode__follows {
   grid-column: 4 / -1;
 }
-.sode__hist-before .sode__step > .bl-btn {
+.sode__hist-before .sode__step > :is(.bl-btn, .sode-tip) {
   grid-column: -2;
   justify-self: end;
 }
@@ -208,7 +208,8 @@
   display: flex;
   gap: var(--bl-space-3);
 }
-.sode__hist-route--boxes > .sode__end {
+.sode__hist-route--boxes > :is(.sode__end, .sode-tip),
+.sode__hist-route--boxes > .sode-tip > .sode__end {
   flex: none;
   max-width: 45%;
   overflow: hidden;
@@ -603,7 +604,7 @@
   gap: var(--bl-space-1) var(--bl-space-3);
   padding-top: var(--bl-space-3);
 }
-.sode__search > [data-search-clear] {
+.sode__search > :is([data-search-clear], .sode-tip:has(> [data-search-clear])) {
   flex: none;
 }
 .sode__search > .sode__hint {

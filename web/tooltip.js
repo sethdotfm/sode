@@ -1,11 +1,10 @@
 // Hover tooltips: every data-bl-tip, and the full text of ellipsis-cut text. core.js and /log load it for its side
 // effects.
 
-// The kit draws a data-bl-tip as a CSS ::after under its element. A box that clips (a modal, a scroller) cuts that
+// The kit draws a data-bl-tip as a CSS ::after under its bl-tip-host wrapper (tiphost.js makes the wrapper). A box that clips (a modal, a scroller) cuts that
 // tip off, and in a scroller it makes the box scroll. So base.css removes the ::after (content: none). This module shows
-// the tip in a fixed element on document.body, where only the window can cut it. placeTip keeps it inside the window and off its control's field. The ::after rules still give the tip's look and place: tipLook reads them from the computed style of the
-// ::after. Thus bl-tip--top, bl-tip--start and bl-tip--end keep working. So do a page's own rules (a wrapped tip, a
-// tip that opens below) and rules that hide a tip (display: none).
+// the tip in a fixed element on document.body, where only the window can cut it. placeTip keeps it inside the window and off its control's field. The wrapper's bl-tip--top, bl-tip--start and bl-tip--end give the tip's side and edge. The ::after rules give its
+// wrap and width, and a rule that hides a tip (display: none) hides it.
 const tip = document.createElement('div');
 tip.className = 'bl-tip sode__tip';
 tip.hidden = true;
@@ -50,13 +49,15 @@ function fieldBox(t) {
   };
 }
 
-// What the ::after rules say for this tip: null when a rule hides it, else its side, edge and wrap.
+// What a tip asks for: null when a rule hides it. Else its side and edge (the wrapper's bl-tip--* classes) and its
+// wrap and width (the ::after rules). The kit places the ::after with anchor positioning, which computed style
+// does not show, so the side and the edge come from the classes.
 function tipLook(t) {
   const cs = getComputedStyle(t, '::after');
   if (cs.display === 'none') return null;
   return {
-    up: cs.bottom !== 'auto' && cs.top === 'auto',
-    align: cs.right !== 'auto' ? 'end' : cs.left.endsWith('%') ? 'center' : 'start',
+    up: t.classList.contains('bl-tip--top'),
+    align: t.classList.contains('bl-tip--end') ? 'end' : t.classList.contains('bl-tip--start') ? 'start' : 'center',
     whiteSpace: cs.whiteSpace,
     width: cs.width,
   };
@@ -99,7 +100,7 @@ export function hideTip() {
 // while the tip shows, each frame checks those, the text (a data-bl-tip that changes) and the element's place.
 function follow() {
   if (!tipFor) return;
-  if (!tipFor.isConnected || touchOnly.matches || !tipFor.matches(':hover, :focus-visible')) return hideTip();
+  if (!tipFor.isConnected || touchOnly.matches || !tipFor.matches(':hover, :focus-visible, :has(:focus-visible)')) return hideTip();
   const r = tipFor.getBoundingClientRect();
   const now = `${tipFor.dataset.blTip}|${r.left}|${r.top}|${r.width}|${r.height}|${innerWidth}|${innerHeight}`;
   if (now !== last) {
@@ -180,7 +181,8 @@ document.addEventListener('mouseout', (e) => {
   if (!e.relatedTarget) hideCutTip();
 });
 document.addEventListener('focusin', (e) => {
-  if (!touchOnly.matches && e.target instanceof Element && e.target.matches('[data-bl-tip]:focus-visible')) showTip(e.target);
+  const t = !touchOnly.matches && e.target instanceof Element && e.target.matches(':focus-visible') && e.target.closest('[data-bl-tip]');
+  if (t) showTip(t);
 });
 document.addEventListener('focusout', hideCutTip);
 for (const t of ['scroll', 'pointerdown', 'keydown']) document.addEventListener(t, hideCutTip, true);

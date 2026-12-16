@@ -24,7 +24,7 @@
 // destination. The plan then has a path through that Other route, and the picker chooses it. Its form stays out
 // of the painted plan, so a live update keeps what the person typed.
 
-import { el, on, icon, request, srcItem, dstItem, labelNode, routerData, tallyText } from './core.js';
+import { el, on, icon, request, srcItem, dstItem, labelNode, routerData, tallyText, setTip } from './core.js';
 import { chord, keyLabel } from './keys.js';
 import { trapDialog } from './dialogkeys.js';
 import { lockout } from './lockout.js';
@@ -112,7 +112,7 @@ function build() {
   split.type = 'button';
   split.id = 'tiepick-split';
   split.textContent = 'Choose per destination';
-  split.dataset.blTip = `Give each destination of this hop its own choice (${keyLabel('d')})`;
+  setTip(split, `Give each destination of this hop its own choice (${keyLabel('d')})`);
   const pKey = el('span', null, ', ', el('kbd', null, keyLabel('p')), ' protect');
   const dKey = el('span', null, ', ', el('kbd', null, keyLabel('d')), ' per destination');
   const take = el('button', 'bl-btn sode-btn--primary sode-tiepick__take');
@@ -149,7 +149,7 @@ function otherRouteForm() {
   toggle.type = 'button';
   toggle.id = 'tiepick-oneoff';
   toggle.textContent = 'Other route';
-  toggle.dataset.blTip = 'Use a cable that is not a tie line in Sode, for this take only';
+  setTip(toggle, 'Use a cable that is not a tie line in Sode, for this take only');
   const field = (id) => {
     const label = el('label');
     label.htmlFor = id;
@@ -559,8 +559,7 @@ function shieldNode(s, hop, pressed) {
   b.dataset.tie = id;
   b.disabled = !protectable(hop);
   b.setAttribute('aria-pressed', pressed ? 'true' : 'false');
-  b.dataset.blTip = `Protect the upstream destination of ${name} after the take (${keyLabel('p')})`;
-  b.classList.add('bl-tip--end');
+  setTip(b, `Protect the upstream destination of ${name} after the take (${keyLabel('p')})`, 'end');
   b.tabIndex = -1;
   b.addEventListener('pointerdown', (e) => e.pointerType === 'mouse' && e.preventDefault());
   b.addEventListener('click', () => {
@@ -603,7 +602,7 @@ function choiceNode(s, c, on, look, prot) {
   }
   // The dot has no words of its own, so its tip says what a lit one means.
   const wire = el('span', 'sode-tiepick__wire');
-  wire.dataset.blTip = on ? 'Chosen tie line' : 'Choose this tie line';
+  setTip(wire, on ? 'Chosen tie line' : 'Choose this tie line');
   // The Best badge always holds its room, so no row changes size when the best one moves.
   const best = el('span', 'sode-tiepick__best', icon('star'), 'Best');
   if (!look.best) {

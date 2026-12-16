@@ -25,7 +25,6 @@ test('el() still sets the keys Sode uses', () => {
     ['href', 'https://example.com/a?javascript:x'],
     ['textContent', '<b>shown as text</b>'],
     ['type', 'button'],
-    ['data-bl-tip', 'Tip'],
   ])
     assert.equal(propRefusal(k, v), '', `${k}=${v}`);
 });

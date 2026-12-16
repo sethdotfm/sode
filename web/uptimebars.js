@@ -1,5 +1,5 @@
 // The uptime strip's bars, shared by the router graph on /log and each instance on /panels. CSS is in base.css.
-import { el } from './core.js';
+import { el, setTip } from './core.js';
 import { slots, slotText } from './uptime.js';
 
 // data is what slots() reads. With pick, the bars are buttons (the /log strip opens a slot). Without it they are plain
@@ -9,14 +9,13 @@ import { slots, slotText } from './uptime.js';
 export function uptimeBars(data, { fmt, words, pick, sel } = {}) {
   const ss = slots(data);
   const bars = ss.map((s, i) => {
-    const bar = el(pick ? 'button' : 'span', `sode-up__bar sode-up__bar--${s.color} bl-tip--top`);
-    if (i < ss.length / 3) bar.classList.add('bl-tip--start');
-    else if (i >= ss.length - ss.length / 3) bar.classList.add('bl-tip--end');
-    bar.dataset.blTip = slotText(s, fmt, words);
+    const bar = el(pick ? 'button' : 'span', `sode-up__bar sode-up__bar--${s.color}`);
+    const text = slotText(s, fmt, words);
+    setTip(bar, text, i < ss.length / 3 ? 'top start' : i >= ss.length - ss.length / 3 ? 'top end' : 'top');
     if (!pick) return bar;
     bar.type = 'button';
     bar.tabIndex = -1;
-    bar.setAttribute('aria-label', bar.dataset.blTip);
+    bar.setAttribute('aria-label', text);
     bar.disabled = s.color === 'future';
     const on = sel != null && s.from === sel;
     if (on) bar.classList.add('sode-up__bar--sel');

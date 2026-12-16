@@ -41,8 +41,8 @@
     <div class="sode-log__up-more" id="log-uptime-more"></div>
     <p class="sode__hint sode-log__legend">
       <span><i class="sode-up__key sode-up__bar--ok"></i>Up</span>
-      <span data-bl-tip="Down for part of the bar's time, or messages failed or were slow"><i class="sode-up__key sode-up__bar--warn"></i>Partial</span>
-      <span data-bl-tip="Router down, or Sode not running"><i class="sode-up__key sode-up__bar--error"></i>Down</span>
+      <span class="bl-tip-host sode-tip" data-bl-tip="Down for part of the bar's time, or messages failed or were slow"><span><i class="sode-up__key sode-up__bar--warn"></i>Partial</span></span>
+      <span class="bl-tip-host sode-tip" data-bl-tip="Router down, or Sode not running"><span><i class="sode-up__key sode-up__bar--error"></i>Down</span></span>
       <span><i class="sode-up__key sode-up__bar--none"></i>No data</span>
     </p>
   </section>
@@ -68,8 +68,8 @@
       <input class="bl-input sode-log__expr" id="log-dst" placeholder="Filter by Destination" aria-label="Filter by destination" spellcheck="false">
       <span class="sode__hint" id="log-count" aria-live="polite"></span>
       <span class="sode-log__spacer"></span>
-      <button type="button" class="bl-btn bl-btn--outline bl-btn--sm" id="log-download-rows" data-bl-tip="One CSV file: the rows that match these filters in the whole log, in this order">Download filtered rows</button>
-      <button type="button" class="bl-btn bl-btn--outline bl-btn--sm" id="log-download-full" data-bl-tip="One zip file: all Log rows, oldest first, and the uptime record">Download full log</button>
+      <span class="bl-tip-host sode-tip" data-bl-tip="One CSV file: the rows that match these filters in the whole log, in this order"><button type="button" class="bl-btn bl-btn--outline bl-btn--sm" id="log-download-rows">Download filtered rows</button></span>
+      <span class="bl-tip-host sode-tip" data-bl-tip="One zip file: all Log rows, oldest first, and the uptime record"><button type="button" class="bl-btn bl-btn--outline bl-btn--sm" id="log-download-full">Download full log</button></span>
     </div>
   </form>
   <div class="bl-note bl-note--error" id="log-download-err" role="alert" hidden></div>

@@ -2,7 +2,7 @@
 // send returns false when it could not send; the caller then calls answer.fail or answer.done.
 // req: req.action() is the message the server holds for Request approval (approvalcards.js); req.onEnd hears the end.
 
-import { el, on } from './core.js';
+import { el, on, setTip } from './core.js';
 import { btn } from './formbits.js';
 import { pinPrompt } from './pinprompt.js';
 import { requestApproval, canApprove } from './approvalcards.js';
@@ -28,8 +28,7 @@ function paintRequest() {
   if (!ask?.req) return;
   const ok = canApprove(approverKey(ask.who));
   request.disabled = !ok;
-  if (ok) delete request.dataset.blTip;
-  else request.dataset.blTip = 'No approver signed in';
+  setTip(request, ok ? '' : 'No approver signed in');
 }
 
 async function sendRequest() {

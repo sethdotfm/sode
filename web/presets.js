@@ -1,7 +1,7 @@
 // Presets in the page: firing, filling the boxes and the editor dialog. The strip above History is the Bookmarks
 // strip (bookmarks.js). Storage and pure parts are presetstore.js, the plan is plans.js.
 
-import { el, S, on, emit, search, srcItem, dstItem, nameProblem, routerData, routerOfItem, numText } from './core.js';
+import { el, S, on, emit, search, srcItem, dstItem, nameProblem, routerData, routerOfItem, numText, setTip } from './core.js';
 import { btn } from './formbits.js';
 import { levelInput, parseLevels } from './levelview.js';
 import { showResult, presetPlan, canRedo } from './plans.js';
@@ -413,7 +413,7 @@ function renderRows() {
           () => ties.isConnected && ties.focus(),
         );
       });
-      ties.dataset.blTip = 'Choose the tie lines of this route across routers';
+      setTip(ties, 'Choose the tie lines of this route across routers');
       upd();
       return el(
         'div',

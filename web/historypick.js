@@ -1,7 +1,7 @@
 // Pick mode for History (the preset editor's "Add from History..."): rows get check boxes, and a bar says what Add does.
 // Mode 'boxes' is the same bar for the Add from Patch Boxes session (presetadd.js); the patch boxes stay live.
 // Each layout asks picking()/pickBox() while it builds rows, redraws on 'pick' and calls bindPick(list) one time.
-import { el, on, emit, S, icon } from './core.js';
+import { el, on, emit, S, icon, setTip } from './core.js';
 import { histRows } from './history.js';
 import { presetAdd } from './presetadd.js';
 
@@ -124,7 +124,7 @@ count.setAttribute('role', 'status');
 const followsIn = el('input', 'bl-check__input');
 followsIn.type = 'checkbox';
 const followsBox = el('label', 'bl-check', followsIn, el('span', 'bl-check__label', 'Include External follow entries'));
-followsBox.setAttribute('data-bl-tip', "Adds each chosen entry's External follow entries");
+setTip(followsBox, "Adds each chosen entry's External follow entries");
 const addBtn = el('button', 'bl-btn sode-btn--primary bl-btn--sm', 'Add');
 addBtn.type = 'button';
 const cancelBtn = el('button', 'bl-btn bl-btn--outline bl-btn--sm', 'Cancel');

@@ -35,7 +35,7 @@ on('brand', ({ text }) => {
     return;
   }
   barTitle(title, text, title.dataset.page);
-  document.title = title.dataset.blTip;
+  document.title = title.textContent.trim();
 });
 
 // The run page leaves the grid's scrolling to the grid's own code.

@@ -15,8 +15,8 @@ import (
 func tipShows(sel string) string {
 	return `(() => {
 		const n = document.querySelector('` + sel + `'), t = document.querySelector('body > .sode__tip');
-		if (!n || !t || t.hidden || t.textContent !== n.dataset.blTip) return false;
-		if (getComputedStyle(n, '::after').content !== 'none' || getComputedStyle(t).position !== 'fixed') return false;
+		if (!n || !t || t.hidden || t.textContent !== n.parentElement.dataset.blTip) return false;
+		if (getComputedStyle(n.parentElement, '::after').content !== 'none' || getComputedStyle(t).position !== 'fixed') return false;
 		const r = t.getBoundingClientRect();
 		return r.width > 0 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
 	})()`
@@ -78,7 +78,7 @@ func TestChromeTipsOverModalEdge(t *testing.T) {
 	b.eval(`(() => {
 		const row = document.createElement('div');
 		row.style.cssText = 'display: flex; justify-content: flex-end';
-		row.innerHTML = '<button type="button" class="bl-btn bl-btn--outline bl-tip--end" id="tip-last" data-bl-tip="Tip in the last row">Last row</button>';
+		row.innerHTML = '<span class="bl-tip-host sode-tip bl-tip--end" data-bl-tip="Tip in the last row"><button type="button" class="bl-btn bl-btn--outline" id="tip-last">Last row</button></span>';
 		document.getElementById('setup-body').append(row);
 		row.scrollIntoView({ block: 'end' });
 		return true;
@@ -87,7 +87,7 @@ func TestChromeTipsOverModalEdge(t *testing.T) {
 	end := `Math.abs(` + tipBox + `.right - document.getElementById('tip-last').getBoundingClientRect().right) < 1`
 	past := tipBox + `.bottom > document.getElementById('setup-body').getBoundingClientRect().bottom`
 	b.waitFor("the last row's tip, whole, at the button's right edge, past the modal's body", tipShows("#tip-last")+` && `+end+` && `+past)
-	b.eval(`document.getElementById('tip-last').dataset.blTip = 'Tip in the last row, now with more words, so it is wider than before'; true`)
+	b.eval(`document.getElementById('tip-last').parentElement.dataset.blTip = 'Tip in the last row, now with more words, so it is wider than before'; true`)
 	b.waitFor("the changed text, whole", tipShows("#tip-last")+` && `+end+` && `+past)
 	b.shot("tip-last-row")
 
@@ -163,7 +163,7 @@ func TestChromeTipsClearOfTheirControl(t *testing.T) {
 	label := `label[for="cfg-proxies"]`
 	b.waitFor("the Trusted proxies label in the window", `(() => {
 		const l = document.querySelector('`+label+`');
-		if (!l?.offsetParent || !l.dataset.blTip) return false;
+		if (!l?.offsetParent || !l.parentElement.dataset.blTip) return false;
 		l.scrollIntoView({ block: 'center', behavior: 'instant' });
 		const r = l.getBoundingClientRect();
 		return r.top >= 0 && r.bottom <= innerHeight;

@@ -234,7 +234,7 @@
 }
 /* Every chip of the row has the width of its widest label (--sode-rchip-ch, its characters), so the columns line up. Its
    least size and its height are the slot's of Look and feel > Level colors. */
-.sode__rchips > .sode__slot {
+.sode__rchips .sode__slot {
   justify-content: center;
   min-width: 0;
   padding: 0;

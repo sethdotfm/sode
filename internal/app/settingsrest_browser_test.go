@@ -151,7 +151,7 @@ func TestChromeSettingsRest(t *testing.T) {
 	// B2-24: the my-default buttons are outline buttons with short words, and Clear mine shows once a default is mine.
 	view(`[data-section="this-browser"]`)
 	b.waitFor("my-default buttons", `!!document.getElementById('my-default-theme')?.offsetParent`)
-	if got := text(`(() => { const s = document.getElementById('my-default-theme'); return [s.textContent, s.classList.contains('bl-btn--outline'), s.classList.contains('bl-btn--sm'), s.dataset.blTip].join('|'); })()`); got != "Save for me|true|false|Save as my default in every browser" {
+	if got := text(`(() => { const s = document.getElementById('my-default-theme'); return [s.textContent, s.classList.contains('bl-btn--outline'), s.classList.contains('bl-btn--sm'), s.parentElement.dataset.blTip].join('|'); })()`); got != "Save for me|true|false|Save as my default in every browser" {
 		t.Errorf("Save button %q", got)
 	}
 	b.eval(`document.getElementById('my-default-theme').click(); true`)
@@ -166,8 +166,8 @@ func TestChromeSettingsRest(t *testing.T) {
 	b.eval(`document.getElementById('clear-history').click(); true`)
 	b.waitFor("confirm step", `!document.getElementById('clear-step2').hidden`)
 	b.shot("clear-history")
-	b.gapX("Clear History confirm", "--bl-space-5", "#clear-step2 > .bl-btn")
-	b.sameMiddle("Clear History confirm", "#clear-step2 > .bl-btn")
+	b.gapX("Clear History confirm", "--bl-space-5", "#clear-step2 .bl-btn")
+	b.sameMiddle("Clear History confirm", "#clear-step2 .bl-btn")
 	b.eval(`document.getElementById('clear-cancel').click(); true`)
 
 	// B2-01: an Access preset badge sits in its label: the Locks grid keeps two columns and the check group its checks.

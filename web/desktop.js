@@ -16,6 +16,7 @@ import {
   queryRest,
   routerHints,
   sameEnd,
+  setTip,
 } from './core.js';
 import { keyLabel } from './keys.js';
 import { boxRouter, setBoxRouter, wireBoxRouter } from './boxrouter.js';
@@ -296,7 +297,7 @@ function renderLast() {
     const chips = [];
     if (last[k]) {
       const b = el('button', 'bl-chip sode__last', el('span', 'sode__tag', 'Last'), el('span', 'sode__last-text', ...last[k]));
-      b.dataset.blTip = `Last ${what} (${keyLabel(`ctrl+${key}`)})`;
+      setTip(b, `Last ${what} (${keyLabel(`ctrl+${key}`)})`);
       b.addEventListener('click', () => useLast(k));
       chips.push(b);
     }
@@ -307,7 +308,7 @@ function renderLast() {
         el('span', 'sode__tag', 'Next'),
         el('span', 'sode__next-open', el('span', 'sode__next-in', el('span', 'sode__last-text', ...next[k]))),
       );
-      b.dataset.blTip = `Next ${what} (${keyLabel(`ctrl+shift+${key}`)})`;
+      setTip(b, `Next ${what} (${keyLabel(`ctrl+shift+${key}`)})`);
       b.addEventListener('click', () => useLast(k, true));
       // The closed chip's room stays in the slot so nothing in the row moves.
       chips.push(el('span', 'sode__next-slot', el('span', 'bl-chip sode__last sode__next-size', el('span', 'sode__tag', 'Next')), b));
@@ -458,7 +459,7 @@ const { renderHistory, enterKeys, keyMode, histList, histArea, pager, useEnd } =
 function showFlip() {
   const on = flipped();
   $('flip').setAttribute('aria-pressed', String(on));
-  $('flip').dataset.blTip = on ? 'Show Source first' : 'Show Destination first';
+  setTip($('flip'), on ? 'Show Source first' : 'Show Destination first');
 }
 $('flip').addEventListener('mousedown', (e) => e.preventDefault());
 $('flip').addEventListener('click', () => setFlip(!flipped()));
@@ -687,7 +688,7 @@ desktopKeys({
 
 $('dst-add').addEventListener('mousedown', (e) => e.preventDefault());
 $('dst-add').addEventListener('click', () => addDst());
-$('dst-add').dataset.blTip = `Add destination (+, ${keyLabel('mod+enter')})`;
+setTip($('dst-add'), `Add destination (+, ${keyLabel('mod+enter')})`);
 $('patch').addEventListener('mousedown', (e) => e.preventDefault()); // keep focus where it was
 $('patch').addEventListener('click', () => patchNow());
 $('clear-all').addEventListener('mousedown', (e) => e.preventDefault());

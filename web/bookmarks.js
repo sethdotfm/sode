@@ -6,7 +6,7 @@
 // asks for its Confirm, Clear History still confirms and Step in still asks for the PIN. A grey one shows its why in
 // the Palette (explainRow), with Step in or Approval.
 
-import { el, on, emit, icon, srcItem, dstItem } from './core.js';
+import { el, on, emit, icon, srcItem, dstItem, setTip } from './core.js';
 import { keyLabel, ariaKeys } from './keys.js';
 import { showResult } from './plans.js';
 import { paletteRows, paletteRowsReady, runRow, explainRow, openUrl } from './palette.js';
@@ -87,7 +87,7 @@ function chip(b, i, rows) {
   }
   // Names change (re-read, late load): the tip is worked out when the pointer or focus arrives.
   const tip = () => {
-    c.dataset.blTip = tipOf(b, bookmarkView(b, rowsNow()));
+    setTip(c, tipOf(b, bookmarkView(b, rowsNow())));
   };
   tip();
   c.addEventListener('pointerenter', tip);
@@ -110,7 +110,7 @@ export function renderStrips() {
       icon('list'),
       'All presets',
     );
-    if (document.documentElement.dataset.blLayout !== 'phone') more.dataset.blTip = `All presets (${keyLabel('mod+g')})`;
+    if (document.documentElement.dataset.blLayout !== 'phone') setTip(more, `All presets (${keyLabel('mod+g')})`);
     more.addEventListener('click', () => emit('presetPopup'));
     const sep = el('span', { class: 'sode__sets-sep', 'aria-hidden': 'true' }, '|');
     const chips = list.map((b, i) => chip(b, i, rows));

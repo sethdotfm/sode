@@ -1,11 +1,12 @@
 // The Show PIN eye inside every PIN box. Imports only core.js.
-import { el, icon } from './core.js';
+import { el, icon, setTip } from './core.js';
 
 function paint(input, b) {
   const shown = input.type === 'text';
   b.replaceChildren(icon(shown ? 'eye-off' : 'eye'));
-  b.dataset.blTip = shown ? 'Hide PIN' : 'Show PIN';
-  b.setAttribute('aria-label', b.dataset.blTip);
+  const label = shown ? 'Hide PIN' : 'Show PIN';
+  setTip(b, label, 'end');
+  b.setAttribute('aria-label', label);
   b.setAttribute('aria-pressed', String(shown));
 }
 
@@ -13,7 +14,6 @@ function paint(input, b) {
 export function pinShow(input) {
   const b = el('button', 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm sode__pinshow-btn');
   b.type = 'button'; // in a form, a plain button submits it
-  b.classList.add('bl-tip--end');
   paint(input, b);
   // mousedown keeps the focus in the box, so typing goes on.
   b.addEventListener('mousedown', (e) => e.preventDefault());

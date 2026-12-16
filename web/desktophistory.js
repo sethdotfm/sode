@@ -1,6 +1,6 @@
 // Desktop History list: rows, Groups, External follows, the pager and keyboard mode (single keys on the list).
 
-import { $, el, S, on, emit, tallyText, labelNode, toggle, srcItem, routerData } from './core.js';
+import { $, el, S, on, emit, tallyText, labelNode, toggle, srcItem, routerData, setTip } from './core.js';
 import { listStep, pickOrAdd } from './keys.js';
 import { levelBar, levelsShown } from './levelview.js';
 import { srcRow } from './routes.js';
@@ -119,7 +119,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
       const b = el('button', `${cls} sode__end--pick`, it);
       b.type = 'button';
       b.tabIndex = -1;
-      b.dataset.blTip = 'Add all as destinations';
+      setTip(b, 'Add all as destinations');
       b.addEventListener('mousedown', (e) => e.preventDefault());
       pickOrAdd(
         b,
@@ -132,7 +132,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     const b = el('button', `${cls} sode__end--pick`, labelNode(it));
     b.type = 'button';
     b.tabIndex = -1;
-    b.dataset.blTip = `Use as ${k === 'src' ? 'source' : 'destination'}`;
+    setTip(b, `Use as ${k === 'src' ? 'source' : 'destination'}`);
     b.addEventListener('mousedown', (e) => e.preventDefault());
     pickOrAdd(b, () => useEnd(k, it), k === 'dst' && (() => addEnd(it)));
     return b;

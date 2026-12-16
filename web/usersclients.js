@@ -1,6 +1,6 @@
 // Names and scopes save with Settings' one Save; keys act at once. A factory with hooks, so nothing imports users.js back.
 
-import { el, on, onMsg, wsSend, sentence, LINK_DOWN } from './core.js';
+import { el, on, onMsg, wsSend, sentence, LINK_DOWN, setTip } from './core.js';
 import { SCOPES } from './apirules.js';
 import { expiryFrom, keyNameProblem, keysByOwner, ownerText } from './keyrules.js';
 import { keyRow, secretNode } from './keyview.js';
@@ -41,7 +41,7 @@ export function makeClientsTab({ users, touched, adopt }) {
     // A user's own client keeps its name, or the save would make a new client beside it.
     if (c.ownerName) {
       name.readOnly = true;
-      name.dataset.blTip = `Made by ${c.ownerName} from My user`;
+      setTip(name, `Made by ${c.ownerName} from My user`);
     }
     const scopes = el('div', 'sode__scopes');
     for (const s of SCOPES) {

@@ -25,16 +25,16 @@ func TestChromeLogUptimeStrip(t *testing.T) {
 	b.waitFor("both strips", `document.querySelectorAll('.sode-up__bars[data-router]').length === 2 && [...document.querySelectorAll('.sode-up__bars[data-router]')].every((s) => s.childElementCount > 0)`)
 
 	// Every bar has a name: its tip text.
-	if bad := b.eval(`[...document.querySelectorAll('.sode-up__bars button')].filter((x) => !x.getAttribute('aria-label') || x.getAttribute('aria-label') !== x.dataset.blTip).length`).(float64); bad != 0 {
+	if bad := b.eval(`[...document.querySelectorAll('.sode-up__bars button')].filter((x) => !x.getAttribute('aria-label') || x.getAttribute('aria-label') !== x.parentElement.dataset.blTip).length`).(float64); bad != 0 {
 		t.Errorf("%v bars with no name", bad)
 	}
 
 	// Tab from the last range chip to the first Show chip: one stop for each strip.
-	b.eval(`document.querySelector('#log-uptime-presets > :last-child').focus(); true`)
+	b.eval(`[...document.querySelectorAll('#log-uptime-presets button')].at(-1).focus(); true`)
 	stops, strips := 0, map[string]bool{}
 	for i := 0; i < 600; i++ {
 		realKey(b, "Tab", "Tab", 9)
-		at := b.eval(`(() => { const a = document.activeElement; return a.closest('#log-kinds') ? 'show' : a.classList.contains('sode-up__bar') ? 'bar ' + a.parentElement.dataset.router : 'other ' + a.outerHTML.slice(0, 60); })()`).(string)
+		at := b.eval(`(() => { const a = document.activeElement; return a.closest('#log-kinds') ? 'show' : a.classList.contains('sode-up__bar') ? 'bar ' + a.closest('.sode-up__bars').dataset.router : 'other ' + a.outerHTML.slice(0, 60); })()`).(string)
 		if at == "show" {
 			break
 		}
@@ -49,7 +49,7 @@ func TestChromeLogUptimeStrip(t *testing.T) {
 	}
 
 	// The stop is the newest bar; the arrows, Home and End move in the strip and take the Tab stop with them.
-	b.eval(`document.querySelector('#log-uptime-presets > :last-child').focus(); true`)
+	b.eval(`[...document.querySelectorAll('#log-uptime-presets button')].at(-1).focus(); true`)
 	realKey(b, "Tab", "Tab", 9)
 	n := int(b.eval(stripBars + `.length`).(float64))
 	if got := int(b.eval(focusedBar).(float64)); got != n-1 {
@@ -72,7 +72,7 @@ func TestChromeLogUptimeStrip(t *testing.T) {
 	// A bar's tip opens over the strip and stays inside its edges at both ends.
 	if bad := b.eval(`(() => {
 		const bs = ` + stripBars + `, n = bs.length;
-		return bs.filter((x, i) => !x.classList.contains('bl-tip--top') || x.classList.contains('bl-tip--start') !== (i < n / 3) || x.classList.contains('bl-tip--end') !== (i >= n - n / 3)).length;
+		return bs.map((x) => x.parentElement).filter((x, i) => !x.classList.contains('bl-tip--top') || x.classList.contains('bl-tip--start') !== (i < n / 3) || x.classList.contains('bl-tip--end') !== (i >= n - n / 3)).length;
 	})()`).(float64); bad != 0 {
 		t.Errorf("%v bars with the wrong tip side", bad)
 	}
@@ -94,19 +94,19 @@ func TestChromeLogUptimeStrip(t *testing.T) {
 			b.shot("tip")
 		}
 	}
-	if tip := b.eval(stripBars + `.at(-1).dataset.blTip`).(string); !regexpMatch(`^\d{4}-\d\d-\d\d \d\d:\d\d to \d\d:\d\d: `, tip) {
+	if tip := b.eval(stripBars + `.at(-1).parentElement.dataset.blTip`).(string); !regexpMatch(`^\d{4}-\d\d-\d\d \d\d:\d\d to \d\d:\d\d: `, tip) {
 		t.Errorf("newest bar tip %q, want the date once and to", tip)
 	}
 	b.call("Input.dispatchMouseEvent", map[string]any{"type": "mouseMoved", "x": 5, "y": 1070})
 
 	// The words: the chips name the range only, the chip tip says how long a bar is, the count says what it counts.
-	if got := b.eval(`[...document.querySelectorAll('#log-uptime-presets > button')].map((x) => x.textContent + '|' + x.dataset.blTip).join(', ')`).(string); got != "1 hour|Each bar is 1 min, 24 hours|Each bar is 15 min, 7 days|Each bar is 1 hour, 30 days|Each bar is 6 hours" {
+	if got := b.eval(`[...document.querySelectorAll('#log-uptime-presets button')].map((x) => x.textContent + '|' + x.parentElement.dataset.blTip).join(', ')`).(string); got != "1 hour|Each bar is 1 min, 24 hours|Each bar is 15 min, 7 days|Each bar is 1 hour, 30 days|Each bar is 6 hours" {
 		t.Errorf("range chips %q", got)
 	}
 	if got := b.eval(`document.getElementById('log-count').textContent`).(string); !regexpMatch(`^\d+ rows shown, [\d,]+ in the log$`, got) {
 		t.Errorf("count %q", got)
 	}
-	if got := b.eval(`document.querySelector('.sode-log__legend .sode-up__bar--warn').parentElement.dataset.blTip`).(string); got != "Down for part of the bar's time, or messages failed or were slow" {
+	if got := b.eval(`document.querySelector('.sode-log__legend .sode-up__bar--warn').closest('.bl-tip-host').dataset.blTip`).(string); got != "Down for part of the bar's time, or messages failed or were slow" {
 		t.Errorf("Partial tip %q", got)
 	}
 
@@ -132,13 +132,13 @@ func TestChromeLogUptimeStrip(t *testing.T) {
 	b.shot("picked")
 	if bad := b.eval(`(() => {
 		const sel = document.querySelector('#log-uptime-bars .sode-up__bar--sel'), s = getComputedStyle(sel);
-		const twin = [...sel.parentElement.children].find((x) => x !== sel && x.className === sel.className.replace(' sode-up__bar--sel', ''));
+		const twin = [...document.querySelectorAll('#log-uptime-bars .sode-up__bar')].find((x) => x !== sel && x.className === sel.className.replace(' sode-up__bar--sel', ''));
 		const want = twin ? getComputedStyle(twin).boxShadow : 'no unpicked bar of its color';
 		return s.boxShadow === want && s.outlineStyle === 'solid' && parseFloat(s.outlineWidth) > 0 ? '' : 'shadow ' + s.boxShadow + ' (unpicked ' + want + '), outline ' + s.outlineStyle + ' ' + s.outlineWidth;
 	})()`).(string); bad != "" {
 		t.Errorf("picked bar: %s", bad)
 	}
-	if got := b.eval(`[...document.querySelectorAll('#log-uptime-presets > [aria-pressed="true"]')].map((x) => x.textContent).join()`).(string); got != "24 hours" {
+	if got := b.eval(`[...document.querySelectorAll('#log-uptime-presets [aria-pressed="true"]')].map((x) => x.textContent).join()`).(string); got != "24 hours" {
 		t.Errorf("pressed range chips in a bar's view %q, want 24 hours", got)
 	}
 	if got := b.eval(`(() => { const n = document.getElementById('log-slot'); return n.querySelector('strong').textContent + '|' + n.querySelector('button').textContent; })()`).(string); got != "One bar|Show all bars" {

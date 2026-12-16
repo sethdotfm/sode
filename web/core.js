@@ -1,13 +1,16 @@
-// Imports only tooltip.js, sprite.js, fuzzy.js, buildrules.js, routerprefix.js and routerlinkrules.js, so no import
+// Imports only tooltip.js, tiphost.js, sprite.js, fuzzy.js, buildrules.js, routerprefix.js and routerlinkrules.js, so no import
 // cycle occurs.
 
 import './tooltip.js';
+import { setTip } from './tiphost.js';
 import { iconHref, adoptIcons } from './sprite.js';
 import { fuzzyScore } from './fuzzy.js';
 import { searchText, prefixOf, typedPrefix, labelPrefix, routerQuery, routerSuggest } from './routerprefix.js';
 import { buildChanged } from './buildrules.js';
 import { propRefusal, tagRefusal } from './elrules.js';
 import { routerLinks, wholeState, lost, routerName, LINK_WORDS, lostTitle } from './routerlinkrules.js';
+
+export { setTip, tipText } from './tiphost.js';
 
 // A send or a pending answer with no Server link.
 export const LINK_DOWN = LINK_WORDS.server;
@@ -31,16 +34,22 @@ export function labelText(node) {
 }
 
 // props is a class string or an object; a key the element has as a property is set as one, any other as an attribute.
+// The key tip is a tip: tiphost.js puts it on a bl-tip-host around the element, and tipPos ('top', 'start' or 'end')
+// sets the side.
 // Kids are appended, so text stays text. elrules.js refuses a bad tag and HTML, handler and javascript: keys.
 export function el(tag, props, ...kids) {
   // The pattern sits here, not only in elrules.js, so CodeQL sees the guard in front of createElement.
   if (typeof tag !== 'string' || !/^[a-z][a-z0-9-]*$/.test(tag)) throw new TypeError(tagRefusal(tag));
   const e = document.createElement(tag);
+  const tipping = {};
   if (typeof props === 'string') e.className = props;
   else if (props)
     for (const [k, v] of Object.entries(props)) {
       if (v == null) continue;
-      if (k === 'data-bl-tip' && !String(v).trim()) continue; // a blank tip still draws an empty bubble
+      if (k === 'tip' || k === 'tipPos') {
+        tipping[k] = v;
+        continue;
+      }
       const no = propRefusal(k, v);
       if (no) throw new TypeError(no);
       if (k === 'class') e.className = v;
@@ -48,6 +57,7 @@ export function el(tag, props, ...kids) {
       else if (v !== false) e.setAttribute(k, v === true ? '' : v);
     }
   for (const k of kids) if (k != null) e.append(k);
+  if (tipping.tip != null) setTip(e, tipping.tip, tipping.tipPos);
   return e;
 }
 

@@ -1,7 +1,7 @@
 // Widgets both layouts build the same way; each layout passes its own elements.
 
 import { byText } from './lockrules.js';
-import { el, S, needsLink, numText, srcItem, dstItem, tallyText, chevron, icon, routerData } from './core.js';
+import { el, S, needsLink, numText, srcItem, dstItem, tallyText, chevron, icon, routerData, setTip } from './core.js';
 import { viaMark } from './viaview.js';
 import { listStep, addClick, pickOrAdd, keyLabel } from './keys.js';
 import { levelBar, levelText } from './levelview.js';
@@ -60,7 +60,7 @@ export function combobox(
     const b = el('button', 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm sode__menu-add', icon('plus', false));
     b.type = 'button';
     b.tabIndex = -1;
-    b.dataset.blTip = addTip;
+    setTip(b, addTip);
     b.setAttribute('aria-label', `Add ${it.name}`);
     // pointerdown too: the phone's rows pick on click and keep the keyboard up.
     for (const t of ['mousedown', 'pointerdown'])
@@ -314,13 +314,13 @@ export function clickToToggle(row, toggle, skip) {
 const UNDO_TIP = 'Restore the Before source';
 export const UNDO_TIP_ALL = 'Restore the Before sources';
 export function undoButton(plan, label, onClick, { text = 'Undo', cls = 'bl-btn bl-btn--outline bl-btn--sm', tip = UNDO_TIP } = {}) {
-  const b = el('button', `${cls} bl-tip--end`, icon('undo-2'), text);
+  const b = el('button', cls, icon('undo-2'), text);
   b.type = 'button';
   if (planEmpty(plan)) {
     b.disabled = true;
-    b.dataset.blTip = 'Nothing to undo';
+    setTip(b, 'Nothing to undo', 'end');
   } else {
-    b.dataset.blTip = tip;
+    setTip(b, tip, 'end');
     needsLink(b);
   }
   b.setAttribute('aria-label', label);
@@ -343,9 +343,9 @@ export const hopRows = (e) =>
 // Put back (historyrows.js putBacks): one button for each tie line that a failed tie take changed.
 export function putBackButtons(list, onClick, cls = 'bl-btn bl-btn--outline bl-btn--sm') {
   return (list || []).map((p) => {
-    const b = el('button', `${cls} bl-tip--end`, icon('undo-2'), p.text);
+    const b = el('button', cls, icon('undo-2'), p.text);
     b.type = 'button';
-    b.dataset.blTip = 'Send what the tie line carried before, if it still carries what the take set';
+    setTip(b, 'Send what the tie line carried before, if it still carries what the take set', 'end');
     b.setAttribute('aria-label', p.label);
     needsLink(b);
     b.addEventListener('click', () => onClick(p.plan));
@@ -366,9 +366,8 @@ export function againButton(plan, label, onClick, { placeholder = true, cls = 'b
     b.setAttribute('aria-hidden', 'true');
     return b;
   }
-  b.classList.add('bl-tip--end');
   const many = plan.items.length > 1;
-  b.dataset.blTip = redo ? `Send ${many ? 'these changes' : 'this change'} again` : `Send the Failed ${many ? 'routes' : 'route'} again`;
+  setTip(b, redo ? `Send ${many ? 'these changes' : 'this change'} again` : `Send the Failed ${many ? 'routes' : 'route'} again`, 'end');
   needsLink(b);
   b.setAttribute('aria-label', label);
   b.addEventListener('click', () => onClick(plan));
@@ -479,7 +478,7 @@ export function followBoxes(follows, levels, onPickDst, onAddDst, uid = '') {
       const b = el('button', 'sode__end sode__end--dst sode__end--follow sode__end--pick', it.label, note);
       b.type = 'button';
       b.tabIndex = -1;
-      b.dataset.blTip = 'Use as destination';
+      setTip(b, 'Use as destination');
       b.addEventListener('mousedown', (e) => e.preventDefault());
       pickOrAdd(b, () => onPickDst(it), onAddDst && (() => onAddDst(it)));
       return b;
@@ -574,7 +573,7 @@ export function feeding(fed, { open, onToggle, onPick, hold = 'mousedown', empty
   const chip = (d) => {
     const c = el('button', 'bl-chip', d.label, ...(d.via ? [' ', viaMark(d.via)] : []));
     c.type = 'button';
-    c.dataset.blTip = 'Use as destination';
+    setTip(c, 'Use as destination');
     c.addEventListener(hold, (e) => e.preventDefault());
     c.addEventListener('click', () => onPick(d));
     return c;

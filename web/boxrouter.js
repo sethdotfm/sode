@@ -2,7 +2,7 @@
 // browser by router UID, since an administrator can change a prefix. A new browser, or a router that is gone, gives
 // the first router. With one router the button hides. The button shows the router the box's text names while it names
 // one (routerNamed), but typed text never changes the default.
-import { S, el, icon, on, routerData } from './core.js';
+import { S, el, icon, on, routerData, setTip } from './core.js';
 import { readJSON, writeJSON } from './store.js';
 
 const KEY = 'sode-box-routers';
@@ -40,9 +40,12 @@ export function paintBoxRouter(k, b, uid = boxRouter(k), typed = false) {
   const what = k === 'src' ? 'source' : 'destination';
   const title = rt.title ? ` (${rt.title})` : '';
   b.replaceChildren(`Router ${rt.prefix}`, ...(S.routers.length > 2 ? [icon('chevron-down')] : []));
-  b.dataset.blTip = typed
-    ? `The text names router ${rt.prefix}${title}. Select to change the router.`
-    : `A ${what} number with no prefix is on router ${rt.prefix}${title}. Select to change the router.`;
+  setTip(
+    b,
+    typed
+      ? `The text names router ${rt.prefix}${title}. Select to change the router.`
+      : `A ${what} number with no prefix is on router ${rt.prefix}${title}. Select to change the router.`,
+  );
 }
 
 // wireBoxRouter keeps button b of box k in step with the routers. shown() is the router the button shows (a routerData

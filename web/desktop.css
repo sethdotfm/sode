@@ -309,7 +309,7 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
   z-index: 1;
 }
 .sode__box--levels > .sode__box-head > [data-last],
-.sode__box--levels > .sode__box-head > [data-last] > .bl-chip.sode__last:not(.sode__next) {
+.sode__box--levels > .sode__box-head > [data-last] .bl-chip.sode__last:not(.sode__next) {
   min-width: 5.5rem;
 }
 .sode__box--levels > .sode__keyed {

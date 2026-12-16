@@ -63,7 +63,7 @@ func TestChromeTieViaAfterExternal(t *testing.T) {
 	pick("dst", "B12", "B.12FarMon")
 	b.waitFor("the Destination box shows the origin Via TIE 1", `(() => { const r = `+viaRow+`;
 		return !!r && r.querySelector('.sode__end--src').textContent.startsWith('A.6') && r.querySelector('.sode-via').textContent === 'Via TIE 1'
-			&& r.querySelector('.sode-via').dataset.blTip.endsWith('Via TIE 1'); })()`)
+			&& r.querySelector('.sode-via').parentElement.dataset.blTip.endsWith('Via TIE 1'); })()`)
 
 	// An External on the upstream simulator: A.6 now routes A.11 Zoom 1 on every level.
 	simConnect(t, simA, 5, simSrc, levels...)

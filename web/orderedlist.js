@@ -1,6 +1,6 @@
 // An ordered list's rows: drag to reorder, Move up, Move down, Remove, and the caller's own actions before them. Rules
 // are orderedlistrules.js. The caller draws each row's body and holds the list; the editor's Pages bar is one user.
-import { el, icon } from './core.js';
+import { el, icon, setTip } from './core.js';
 import { btn } from './formbits.js';
 import { dropTo, canMove, edgeStep } from './orderedlistrules.js';
 
@@ -36,7 +36,7 @@ export function createOrderedList(opts) {
     const b = btn('bl-btn--ghost bl-btn--icon bl-btn--sm', '', fn);
     b.append(icon(name));
     b.setAttribute('aria-label', tip);
-    b.dataset.blTip = tip;
+    setTip(b, tip);
     b.dataset.act = act;
     return b;
   };
@@ -64,7 +64,7 @@ export function createOrderedList(opts) {
         }
         b.dataset.i = String(i);
         b.disabled = !!(readOnly || off || (ours && fixed));
-        if (ours && fixed) b.dataset.blTip = fixed;
+        if (ours && fixed) setTip(b, fixed);
         return b;
       }),
     );
@@ -72,8 +72,7 @@ export function createOrderedList(opts) {
     if (grip) {
       grip.setAttribute('aria-hidden', 'true');
       // From the start, since the grip sits at the list's left edge and a centred tip would leave the window.
-      grip.classList.add('bl-tip--start');
-      grip.dataset.blTip = fixed || 'Drag to move';
+      setTip(grip, fixed || 'Drag to move', 'start');
     }
     const li = el('li', opts.rowClass, ...(grip ? [grip] : []), ...(r.body || []), tools);
     li.dataset.id = r.id;

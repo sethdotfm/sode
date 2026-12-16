@@ -116,25 +116,25 @@
   color: var(--bl-text);
 }
 /* Then the badge, Clear, Take and Close. */
-.sode-gridpop__band > :is(.sode-gridpanel__count, .sode-gridpop__act) {
+.sode-gridpop__band > :is(.sode-gridpanel__count, .sode-gridpop__act, .sode-tip:has(> .sode-gridpop__act)) {
   flex: none;
   order: 1;
 }
-.sode-gridpop__band > .sode-gridpop__close {
+.sode-gridpop__band > .sode-tip:has(> .sode-gridpop__close) {
   order: 2;
 }
 /* The badge is read from a distance, so it is near a button's height, with no status square: its text says it. The
    preset's row count while adding is the same. */
-.sode-gridpop__band > :is(.sode-gridpanel__count, .sode-gridpop__rows) {
+.sode-gridpop__band :is(.sode-gridpanel__count, .sode-gridpop__rows) {
   font-size: var(--bl-text-md);
   font-weight: var(--bl-weight-bold);
   height: var(--sode-h-action);
   padding: 0 var(--bl-space-5);
 }
-.sode-gridpop__band > :is(.sode-gridpanel__count, .sode-gridpop__rows)::before {
+.sode-gridpop__band :is(.sode-gridpanel__count, .sode-gridpop__rows)::before {
   display: none;
 }
-.sode-gridpop__band > .sode-gridpop__act {
+.sode-gridpop__band .sode-gridpop__act {
   height: var(--sode-h-action);
 }
 /* Adding to a preset (gridpopup.js paintMode): the page's accent bar over the band, and an accent edge round the box,
@@ -157,10 +157,15 @@
   font-size: var(--bl-text-sm);
 }
 /* The phone has the popup's own Take and Clear under the grid. While it adds to a preset, Done still shows. */
-:root[data-layout="phone"] .sode-gridpop__band > .sode-gridpop__act {
+:root[data-layout="phone"] .sode-gridpop__band > :is(.sode-gridpop__act, .sode-tip:has(> .sode-gridpop__act)) {
   display: none;
 }
-:root[data-layout="phone"] .sode-gridpop__band > .sode-gridpop__act:is(.sode-gridpop__done, .sode-gridpop__rows):not([hidden]) {
+:root[data-layout="phone"]
+  .sode-gridpop__band
+  > :is(
+    .sode-gridpop__act:is(.sode-gridpop__done, .sode-gridpop__rows):not([hidden]),
+    .sode-tip:has(> .sode-gridpop__act:is(.sode-gridpop__done, .sode-gridpop__rows):not([hidden]))
+  ) {
   display: inline-flex;
 }
 /* Routes already in the preset (the press policy's data-mark, gridpanelnodes.js): a square accent box with a wash,

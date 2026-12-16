@@ -146,7 +146,7 @@ export function tieEditor(t, { defRouter = '', onSave, onClose }) {
   const name = el(
     'div',
     'sode__field sode__tedit-name',
-    Object.assign(el('label', { 'data-bl-tip': 'Sode fills it from the source name. You can change it' }, 'Tie line name'), { htmlFor: 'tieline-name' }),
+    Object.assign(el('label', { tip: 'Sode fills it from the source name. You can change it' }, 'Tie line name'), { htmlFor: 'tieline-name' }),
     nameBox,
   );
   const save = btn('sode-btn--primary', editing ? 'Save tie line' : 'Add tie line', go, 'tieline-add');

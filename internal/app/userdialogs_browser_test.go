@@ -102,21 +102,21 @@ func TestChromeManageUsersDialog(t *testing.T) {
 		t.Errorf("role select cuts its text: %s", got)
 	}
 	b.sameLeft("Remove in one column, also on a new row", dlg+" .sode__users-row > .bl-btn:last-child")
-	before := evalNum(b, `document.querySelector('.sode__users-dlg .sode__users-row:nth-child(2) > .bl-btn:last-child').getBoundingClientRect().width`)
+	before := evalNum(b, `[...document.querySelectorAll('.sode__users-dlg .sode__users-row:nth-child(2) .bl-btn')].at(-1).getBoundingClientRect().width`)
 	b.eval(`document.querySelector('.sode__users-dlg .sode__users-row:nth-child(2) > .bl-btn:last-child').click(); true`)
 	b.shot("users-remove")
 	b.noClip("armed Remove", dlg+" .sode__users-row .bl-btn")
-	if after := evalNum(b, `document.querySelector('.sode__users-dlg .sode__users-row:nth-child(2) > .bl-btn:last-child').getBoundingClientRect().width`); math.Abs(after-before) > layoutTol {
+	if after := evalNum(b, `[...document.querySelectorAll('.sode__users-dlg .sode__users-row:nth-child(2) .bl-btn')].at(-1).getBoundingClientRect().width`); math.Abs(after-before) > layoutTol {
 		b.layoutFail(fmt.Sprintf("Remove grows from %.2f to %.2f when armed", before, after))
 	}
 	// B2-30: dialog texts.
 	if got := evalText(b, `document.querySelector('.sode__users-dlg .bl-modal__footer .sode__hint').textContent`); got != `Save removes "Bo", their PIN and their Profile.` {
 		t.Errorf("remove note %q", got)
 	}
-	if got := evalText(b, `[...document.querySelectorAll('.sode__users-dlg .sode__users-row:first-child > .bl-btn')].map((x) => x.textContent).join(',')`); got != "Edit profile,Edit rights,Sign out all,Remove" {
+	if got := evalText(b, `[...document.querySelectorAll('.sode__users-dlg .sode__users-row:first-child .bl-btn:not(.sode__pinshow-btn)')].map((x) => x.textContent).join(',')`); got != "Edit profile,Edit rights,Sign out all,Remove" {
 		t.Errorf("row buttons %q", got)
 	}
-	if got := evalText(b, `document.querySelector('.sode__users-dlg .sode__users-row:first-child > .bl-btn:nth-last-child(2)').dataset.blTip || ''`); got != "Signs this user out of every browser" {
+	if got := evalText(b, `[...document.querySelectorAll('.sode__users-dlg .sode__users-row:first-child .bl-btn:not(.sode__pinshow-btn)')].at(-2).parentElement.dataset.blTip || ''`); got != "Signs this user out of every browser" {
 		t.Errorf("Sign out all tip %q", got)
 	}
 	b.eval(`document.querySelector('.sode__users-dlg .sode__users-row:nth-child(2) input[data-field="name"]').focus(); true`)

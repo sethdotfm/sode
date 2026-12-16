@@ -2,7 +2,7 @@
 // it closes and save with Settings' one Save (usersstage.js).
 // Each saved user has a Profile... button (bus 'openProfile'), also in a Settings list for a Trusted user. The server holds every rule.
 
-import { $, el, S, on, onMsg, emit, wsSend, sentence, LINK_DOWN, routerData } from './core.js';
+import { $, el, S, on, onMsg, emit, wsSend, sentence, LINK_DOWN, routerData, setTip } from './core.js';
 import { diffRows } from './savereviewrules.js';
 import { makeUsersSource } from './usersstage.js';
 import { trusted } from './trusted.js';
@@ -204,13 +204,12 @@ function addRow(u = { name: '', len: 0 }) {
         signing.set(id, { out, name: u.name });
       })
     : el('span'); // a new row has none; the span keeps the columns in line
-  if (saved) out.dataset.blTip = 'Signs this user out of every browser';
+  if (saved) setTip(out, 'Signs this user out of every browser');
   const prof = btn('bl-btn--outline bl-btn--sm', 'Edit profile', () => emit('openProfile', { name: row.dataset.was }));
   prof.setAttribute('aria-haspopup', 'dialog');
   const paintProf = () => {
     prof.disabled = profileButtonOff(row.dataset.was, name.value);
-    if (prof.disabled) prof.dataset.blTip = 'Save the user first';
-    else delete prof.dataset.blTip;
+    setTip(prof, prof.disabled ? 'Save the user first' : '');
   };
   const rights = btn('bl-btn--outline bl-btn--sm', 'Edit rights', () => {
     const t = rightsTab(rid);
@@ -221,7 +220,7 @@ function addRow(u = { name: '', len: 0 }) {
     'div',
     'sode__users-row',
     el('div', 'sode__users-in', name),
-    el('div', { class: 'sode__users-in', ...(own ? { 'data-bl-tip': 'Change your own PIN in My user' } : {}) }, pinShow(pin)),
+    el('div', { class: 'sode__users-in', ...(own ? { tip: 'Change your own PIN in My user' } : {}) }, pinShow(pin)),
     el('span', 'bl-select-wrap', role),
     noPin.label,
     never.label,

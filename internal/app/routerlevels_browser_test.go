@@ -144,7 +144,7 @@ func TestChromeSaveReviewLevelsNumbering(t *testing.T) {
 	b.open(srv.URL + "/#settings")
 	b.waitFor("Settings open", `document.documentElement.dataset.view === 'settings'`)
 	signInSettings(b)
-	b.waitFor("the tip of color position 1 names each router's level", `document.querySelector('#cfg-colors .sode__slot')?.dataset.blTip === 'Position 1. A: 1, B: 0.'
+	b.waitFor("the tip of color position 1 names each router's level", `document.querySelector('#cfg-colors .sode__slot')?.parentElement.dataset.blTip === 'Position 1. A: 1, B: 0.'
 		&& document.getElementById('cfg-color-1').getAttribute('aria-label') === 'Position 1 color'`)
 	b.eval(`document.querySelector('#routers-list [data-router="` + uid + `"]').click(); true`)
 	d := `document.getElementById('cfg-rt-defaultLevels')`

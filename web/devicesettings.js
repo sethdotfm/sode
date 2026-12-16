@@ -1,7 +1,7 @@
 // The This browser selects and the Everyone default selects offer the same choices (prefs.js). A This browser select
 // applies immediately; a default saves with the form.
 
-import { $, el, on, emit, S } from './core.js';
+import { $, el, on, emit, S, setTip } from './core.js';
 import { listedUser } from './namepickrules.js';
 import { ownPref, globalPref, defaultPref, myPref, setPref, pref } from './device.js';
 import { myDefaultButtons } from './mydefaults.js';
@@ -37,7 +37,7 @@ export function initDeviceSettings({ form, reindex }) {
     const mk = (id, label, tip, findLabel) => {
       const b = el('button', 'bl-btn bl-btn--outline sode__my-default', label);
       b.type = 'button';
-      b.dataset.blTip = tip;
+      setTip(b, tip);
       // The id lets a Palette row press it.
       b.id = id;
       b.dataset.find = id;

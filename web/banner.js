@@ -1,6 +1,6 @@
 // Result banner. Each layout draws its own copy (data-rid); one timer per result, and dismissing collapses every copy.
 
-import { el, S, icon, emit } from './core.js';
+import { el, S, icon, emit, setTip } from './core.js';
 
 let seq = 0;
 
@@ -42,7 +42,7 @@ export function resultNode(r) {
   const close = el('button', 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm sode__banner-x', icon('x'));
   close.type = 'button';
   close.setAttribute('aria-label', 'Dismiss');
-  close.dataset.blTip = 'Dismiss';
+  setTip(close, 'Dismiss');
   close.addEventListener('click', () => dismissResult(r));
   const inner = el(
     'div',

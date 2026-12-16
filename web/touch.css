@@ -4,7 +4,7 @@ The kit gives bl- fields a 16px floor here (--bl-field-text-min); mobile.css cov
   .sode__search {
     --sode-search-h: var(--bl-control-h);
   }
-  .sode__search > [data-search-clear] {
+  .sode__search [data-search-clear] {
     height: var(--sode-search-h);
     width: var(--sode-search-h);
   }
@@ -14,7 +14,7 @@ The kit gives bl- fields a 16px floor here (--bl-field-text-min); mobile.css cov
 @media (hover: none) {
   :root [data-bl-tip]::after,
   :root [data-bl-tip]:hover::after,
-  :root [data-bl-tip]:focus-visible::after {
+  :root [data-bl-tip]:has(:focus-visible)::after {
     display: none;
   }
 }

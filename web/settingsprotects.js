@@ -4,7 +4,7 @@
 // not move. The row and the status line under the list then show the result; the banner of Home is out of sight
 // here. Free Sode's Protects asks which routers (settingsprotectsfree.js). Rules in protectlistrules.js.
 
-import { $, el, S, on, emit, icon, dstItem, numText, routerData, protectsOf } from './core.js';
+import { $, el, S, on, emit, icon, dstItem, numText, routerData, protectsOf, setTip } from './core.js';
 import { levelText, allLevels } from './levelview.js';
 import { holdLabel, holdShort, holdLook } from './protectrules.js';
 import { protectPlan, sendProtect, clearSodeProtects, everyHold } from './protects.js';
@@ -97,7 +97,7 @@ function byCell(r) {
   const other = !r.hold.sode;
   const i = icon(holdLook(r.hold).icon);
   if (other) i.classList.add('sode__prow-shield');
-  const cell = el('span', { class: 'sode__prow-by', 'data-bl-tip': holdLabel(r.hold) }, i, el('span', null, holdShort(r.hold)));
+  const cell = el('span', { class: 'sode__prow-by', tip: holdLabel(r.hold) }, i, el('span', null, holdShort(r.hold)));
   cell.dataset.owner = r.hold.owner;
   return cell;
 }
@@ -142,7 +142,7 @@ function rowNode(r, rt) {
     b.setAttribute('aria-label', `Free the Protect on ${r.label}`);
     if (why) {
       b.disabled = true;
-      b.dataset.blTip = why;
+      setTip(b, why);
     }
     act.append(b);
   }
@@ -174,7 +174,7 @@ function groupNode(g, many) {
     const why = freeBlock(rt, linked()) || (g.sode ? '' : 'Sode has no Protect on this router.');
     if (why) {
       b.disabled = true;
-      b.dataset.blTip = why;
+      setTip(b, why);
     }
     head.append(b);
   }

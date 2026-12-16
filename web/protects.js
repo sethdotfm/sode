@@ -3,7 +3,7 @@
 // only offers what it would allow. The Approval and PIN recheck popups load when a refusal needs them, so plans.js
 // stays free of their page setup.
 
-import { el, S, on, emit, onMsg, wsSend, icon, dstItem, labelNode, routerOfItem, routerData, protectsOf, itemsKnown, LINK_DOWN } from './core.js';
+import { el, S, on, emit, onMsg, wsSend, icon, dstItem, labelNode, routerOfItem, routerData, protectsOf, itemsKnown, LINK_DOWN, setTip } from './core.js';
 import { keyLabel } from './keys.js';
 import { levelBar, levelText, allLevels } from './levelview.js';
 import { showResult } from './banner.js';
@@ -267,7 +267,7 @@ function protectButton(dst, confirm) {
   b.type = 'button';
   b.dataset.protect = offer;
   const tip = set ? `Protect ${dst.label} on every level` : `Free the Protect on ${dst.label}`;
-  b.dataset.blTip = `${tip} (x${set ? '' : `, ${keyLabel('shift+x')}`} in Keyboard mode)`;
+  setTip(b, `${tip} (x${set ? '' : `, ${keyLabel('shift+x')}`} in Keyboard mode)`);
   b.setAttribute('aria-label', tip);
   b.addEventListener('mousedown', (e) => e.preventDefault());
   b.addEventListener('click', () => confirm(protectPlan(dst, set)));

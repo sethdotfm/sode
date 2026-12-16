@@ -63,7 +63,7 @@ func TestChromeSettingsRoutersLayout(t *testing.T) {
 		return new Set([...r.getClientRects()].filter((q) => q.width > 0).map((q) => Math.round(q.top))).size; })()`); n != 1.0 {
 		t.Errorf("the long title is %v lines", n)
 	}
-	want("chip title tip", `document.querySelector('#routers-list [data-router="`+u[0]+`"] .sode__rrow-title').dataset.blTip`, "Studio A Core Main Production XY")
+	want("chip title tip", `document.querySelector('#routers-list [data-router="`+u[0]+`"] .sode__rrow-title').parentElement.dataset.blTip`, "Studio A Core Main Production XY")
 	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 1920, "height": 1080, "deviceScaleFactor": 1, "mobile": false})
 	typeField(b, "cfg-rt-title", "Studio A")
 	b.waitFor("the title back", `document.getElementById('router-detail-name').textContent === 'A Studio A'`)
@@ -94,7 +94,7 @@ func TestChromeSettingsRoutersLayout(t *testing.T) {
 	// B1-20: a level chip has the slot size of Level colors.
 	routersShot(b, "B1-20", "#router-chips", "")
 	slot := b.tokenPx("#router-chips", "calc(var(--bl-space-8) + var(--bl-space-1))")
-	for _, c := range b.boxes("#router-chips > .sode__slot") {
+	for _, c := range b.boxes("#router-chips .sode__slot") {
 		if h := c.Bottom - c.Top; h < slot-layoutTol || h > slot+layoutTol || c.Right-c.Left < slot-layoutTol {
 			b.layoutFail(fmt.Sprintf("level chip %s is %.2f by %.2f, want %.2f high", c.Name, c.Right-c.Left, h, slot))
 			break

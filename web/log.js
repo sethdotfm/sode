@@ -1,5 +1,5 @@
 // The /log page: Communication Log rows, newest first and live, with this browser's filters and the uptime graph.
-import { $, el, S, on, connect, wsSend, item, labelNode, linkList, routerData } from './core.js';
+import { $, el, S, on, connect, wsSend, item, labelNode, linkList, routerData, setTip } from './core.js';
 import { levelColor } from './levelview.js';
 import { clockPref } from './device.js';
 import { filterFn } from './filter.js';
@@ -30,7 +30,7 @@ panelsBar(document.querySelector('.sode-log__head'));
 on('brand', ({ text }) => {
   const title = document.querySelector('.sode-log__title');
   barTitle(title, text, title.dataset.page);
-  document.title = title.dataset.blTip;
+  document.title = title.textContent.trim();
 });
 
 // Entries are kept in finish order but stamped with when first sent (or queued), so the log
@@ -310,7 +310,7 @@ function outcome(e) {
   if (isEvent(e)) {
     const [tone, text] = e.kind === 'server' && e.err ? ['warn', 'Started with a problem'] : EVENT_RESULT[e.result] || ['idle', e.result];
     const s = statusText(tone, linkResult(text, e, S.routers));
-    if (e.err) s.dataset.blTip = e.err;
+    if (e.err) setTip(s, e.err);
     return s;
   }
   const tries = `${e.tries} ${e.tries === 1 ? 'try' : 'tries'}`;
@@ -323,7 +323,7 @@ function outcome(e) {
     unsent: ['error', 'Not sent'],
   }[e.result] || ['idle', e.result];
   const s = statusText(tone, text);
-  if (e.err) s.dataset.blTip = e.err;
+  if (e.err) setTip(s, e.err);
   return s;
 }
 
@@ -573,7 +573,7 @@ function initUptime() {
     const max = maxBars();
     for (const c of chips) {
       c.b.setAttribute('aria-pressed', String(c.id === on));
-      c.b.dataset.blTip = `Each bar is ${slotLabel(slotFor(0, PRESETS.find((p) => p.id === c.id).span, max))}`;
+      setTip(c.b, `Each bar is ${slotLabel(slotFor(0, PRESETS.find((p) => p.id === c.id).span, max))}`);
     }
   };
   syncPresets();

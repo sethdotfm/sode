@@ -2,7 +2,7 @@
 // Live Editor too) and /log. The Lock bar floats at its left (lock.css). Then come the site name, a rule, the icon
 // links, a gap, Inbox, a rule and the status. Off Home the title goes to the bar's middle and the rule stays only
 // after the Lock bar. bar.css lays it out. Panel pages keep their own.
-import { $, el, icon, on, emit, connState, renderDown } from './core.js';
+import { $, el, icon, on, emit, connState, renderDown, setTip } from './core.js';
 import { connBox, paintConn } from './connview.js';
 import { keyLabel, ariaKeys } from './keys.js';
 import { HOME_CHORD } from './homekeyrules.js';
@@ -26,10 +26,12 @@ function paintDown() {
 
 // A ghost icon link with its tip, as on the Grid head row.
 export function iconLink(cls, name, label, href) {
-  const n = el('a', `bl-btn bl-btn--ghost bl-btn--icon ${cls}`, icon(name, false));
+  // A bl-tip--* class in cls is the tip's side, which belongs on the wrapper.
+  const side = [...cls.matchAll(/\bbl-tip--(top|start|end)\b/g)].map((m) => m[1]).join(' ');
+  const n = el('a', `bl-btn bl-btn--ghost bl-btn--icon ${cls.replace(/\bbl-tip--(top|start|end)\b/g, '').trim()}`, icon(name, false));
   n.href = href;
   n.setAttribute('aria-label', label);
-  n.dataset.blTip = label;
+  setTip(n, label, side);
   return n;
 }
 
@@ -40,7 +42,7 @@ function panelsLink() {
   const n = el('a', 'bl-btn bl-btn--ghost bl-btn--icon sode-bar__panels', logo);
   n.href = 'panels';
   n.setAttribute('aria-label', 'Panels');
-  n.dataset.blTip = 'Panels';
+  setTip(n, 'Panels');
   return n;
 }
 
@@ -56,7 +58,7 @@ function guard(a, leave) {
 // Home, with the Home key that presses it from any focus (homekey.js).
 function homeLink() {
   const n = iconLink('sode-bar__home', 'house', 'Sode', './');
-  n.dataset.blTip = `Sode (${keyLabel(HOME_CHORD)})`;
+  setTip(n, `Sode (${keyLabel(HOME_CHORD)})`);
   n.setAttribute('aria-keyshortcuts', ariaKeys(HOME_CHORD));
   return n;
 }
@@ -68,7 +70,7 @@ function paletteButton() {
   n.type = 'button';
   n.setAttribute('aria-label', 'Palette');
   n.setAttribute('aria-keyshortcuts', ariaKeys(PALETTE_CHORD));
-  n.dataset.blTip = `Palette (${keyLabel(PALETTE_CHORD)})`;
+  setTip(n, `Palette (${keyLabel(PALETTE_CHORD)})`);
   n.addEventListener('click', () => emit('paletteButton'));
   return n;
 }
@@ -95,7 +97,7 @@ export function barTitle(title, site, page = '') {
   const name = el('span', 'sode-bar__name', el('span', 'sode-bar__site', site));
   if (page) name.append(' ', el('span', 'sode-bar__page', page));
   title.replaceChildren(name);
-  title.dataset.blTip = page ? `${site} ${page}` : site;
+  setTip(name, page ? `${site} ${page}` : site);
 }
 
 // The least room for a centred title, in rem; with less the title goes back to the bar's left.

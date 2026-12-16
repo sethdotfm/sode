@@ -28,14 +28,14 @@ func TestChromeHistoryActionsColumn(t *testing.T) {
 	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 1920, "height": 1080, "deviceScaleFactor": 1, "mobile": false})
 	b.open(srv.URL + "/")
 	acts := `#history > .sode__hist-row > .sode__hist-actions`
-	b.waitFor("three rows: Undo, Undo 3 and Undo all", `[...document.querySelectorAll('`+acts+` > .bl-btn:last-child')].map((n) => n.textContent).join('|') === 'Undo|Undo 3|Undo all'`)
+	b.waitFor("three rows: Undo, Undo 3 and Undo all", `[...document.querySelectorAll('`+acts+` > :last-child')].map((n) => n.textContent).join('|') === 'Undo|Undo 3|Undo all'`)
 	b.waitFor("fonts loaded", `document.fonts.status === 'loaded'`)
 	b.eval(`[...document.querySelectorAll('#history > .sode__hist-row')].at(-1).querySelector('[aria-controls^="hist-folder-"]').click(); true`)
 	b.waitFor("the Group is open", `document.querySelectorAll('#history .sode__hist-folder > .sode__hist-row').length === 2`)
 	b.eval(`document.getElementById('history').scrollIntoView({ block: 'start' }); true`)
 	b.shot("history")
-	b.sameLeft("Redo down the list", acts+` > .bl-btn:nth-last-child(2)`)
-	undo := []string{acts + ` > .bl-btn:last-child`, `#history .sode__hist-folder > .sode__hist-row > .sode__hist-actions > .bl-btn:last-child`}
+	b.sameLeft("Redo down the list", acts+` > :nth-last-child(2)`)
+	undo := []string{acts + ` > :last-child`, `#history .sode__hist-folder > .sode__hist-row > .sode__hist-actions > :last-child`}
 	xs := b.boxes(undo...)
 	if len(xs) != 5 {
 		t.Fatalf("%d Undo buttons, want 5", len(xs))
@@ -50,7 +50,7 @@ func TestChromeHistoryActionsColumn(t *testing.T) {
 	}
 	// The widest labels a row can have: "Undo all 12" of a partial Group and "Put TIE 1 back" of a hop row. The
 	// column grows with its label, so neither is cut by the button's overflow.
-	b.eval(`(() => { const u = [...document.querySelectorAll('` + undo[0] + `')]; u[0].textContent = 'Undo all 12'; u[1].textContent = 'Put TIE 1 back'; return true; })()`)
+	b.eval(`(() => { const u = [...document.querySelectorAll('` + undo[0] + `')].map((n) => n.querySelector('.bl-btn') || n); u[0].textContent = 'Undo all 12'; u[1].textContent = 'Put TIE 1 back'; return true; })()`)
 	b.noClip("longest action labels", undo[0])
 	b.check()
 }

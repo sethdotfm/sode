@@ -1,6 +1,6 @@
 // History's Filters dialog, for both layouts. The filter applies while you type. filterstore.js keeps it per browser.
 
-import { $, el, S, on, nameProblem } from './core.js';
+import { $, el, S, on, nameProblem, setTip } from './core.js';
 import { readStr, writeStr } from './store.js';
 import {
   filterState,
@@ -112,8 +112,7 @@ function renderButtons() {
     b.type = 'button';
     b.setAttribute('aria-pressed', String(on));
     if (edited) b.setAttribute('aria-label', `${s.name} (edited)`);
-    b.dataset.blTip = filterSummary(s.f) + (edited ? ' (edited)' : '');
-    b.classList.add('bl-tip--end');
+    setTip(b, filterSummary(s.f) + (edited ? ' (edited)' : ''), 'end');
     b.addEventListener('click', () => {
       toggleSet(s.scope, s.id);
       if (filtersOpen()) reload();

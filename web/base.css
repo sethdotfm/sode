@@ -453,7 +453,7 @@ html {
 }
 /* The custom picker, the border swatch and the app icon are one size. */
 .sode__brand-swatch,
-.sode__brand-preview > .sode__colorpick {
+.sode__brand-preview .sode__colorpick {
   block-size: 3rem;
   inline-size: 3rem;
 }
@@ -486,6 +486,11 @@ html {
   font-weight: var(--bl-weight-normal);
   letter-spacing: normal;
   text-transform: none;
+}
+/* tiphost.js and the pages put every tip on a .bl-tip-host with this class. A wrapper around a hidden control is
+   hidden too, so it takes no room or gap in a flex or grid parent. */
+.sode-tip:has(> [hidden]) {
+  display: none;
 }
 /* A tip set from a value that came out blank draws no empty bubble (web/test/tips.test.mjs keeps blank literals out). */
 [data-bl-tip=""]::after {
@@ -1587,7 +1592,7 @@ html {
   width: 1.5em;
 }
 /* A help button's tip is a few sentences: it wraps in a column, as Export & Import's help does. */
-.sode__help[data-bl-tip]::after {
+.sode-tip:has(> .sode__help)::after {
   white-space: normal;
   width: 22rem;
 }
@@ -1598,7 +1603,7 @@ html {
   width: 100%;
 }
 /* A column field stretches its children. A button keeps its text width. */
-.sode__field > .bl-btn {
+.sode__field > :is(.bl-btn, .sode-tip:has(> .bl-btn)) {
   align-self: flex-start;
 }
 /* Short values: the control ends on the first column edge of a .sode__fields grid (its column gap is --bl-space-5). */
@@ -2031,7 +2036,8 @@ html {
   gap: 0;
   max-width: 18rem;
 }
-.sode__next {
+/* The closed chip is over its ghost, in the tip wrapper, which takes the slot's place. */
+.sode__next-slot > .sode-tip {
   bottom: 0;
   flex: none;
   position: absolute;
@@ -2040,24 +2046,35 @@ html {
   width: max-content;
   z-index: 1;
 }
+.sode__next {
+  flex: none;
+  width: max-content;
+}
+/* A Last chip is cut with an ellipsis when the row is full, so its wrapper may shrink. */
+[data-last] > .sode-tip {
+  min-width: 0;
+}
+[data-last] > .sode-tip > .sode__last {
+  min-width: 0;
+}
 .sode__tag {
   color: var(--bl-text-muted);
   font-weight: var(--bl-weight-bold);
 }
-.sode__next-slot:hover > .bl-chip.sode__next,
+.sode__next-slot:hover .bl-chip.sode__next,
 .bl-chip.sode__next:focus-visible,
 html[data-shift] .bl-chip.sode__next {
   border-color: var(--bl-accent);
 }
-:is(.sode__next-slot:hover > .sode__next, .sode__next:focus-visible) > .sode__tag,
+:is(.sode__next-slot:hover .sode__next, .sode__next:focus-visible) > .sode__tag,
 html[data-shift] .sode__next > .sode__tag {
   color: var(--bl-accent);
 }
-[data-last] > .sode__last:not(.sode__next) {
+[data-last] .sode__last:not(.sode__next) {
   transition: opacity var(--bl-motion-normal) var(--bl-ease);
 }
-[data-last]:has(.sode__next-slot:hover, .sode__next:focus-visible) > .sode__last:not(.sode__next),
-html[data-shift] [data-last]:has(.sode__next) > .sode__last:not(.sode__next) {
+[data-last]:has(.sode__next-slot:hover, .sode__next:focus-visible) .sode__last:not(.sode__next),
+html[data-shift] [data-last]:has(.sode__next) .sode__last:not(.sode__next) {
   opacity: 0;
 }
 .sode__next-open {
@@ -2080,12 +2097,12 @@ html[data-shift] [data-last]:has(.sode__next) > .sode__last:not(.sode__next) {
 .sode__next-in > .sode__last-text {
   padding-left: var(--bl-space-2);
 }
-:is(.sode__next-slot:hover > .sode__next, .sode__next:focus-visible) > .sode__next-open,
+:is(.sode__next-slot:hover .sode__next, .sode__next:focus-visible) > .sode__next-open,
 html[data-shift] .sode__next > .sode__next-open {
   grid-template-columns: 1fr;
   opacity: 1;
 }
-:is(.sode__next-slot:hover > .sode__next, .sode__next:focus-visible) > .sode__next-open {
+:is(.sode__next-slot:hover .sode__next, .sode__next:focus-visible) > .sode__next-open {
   transition-delay: var(--bl-motion-fast);
 }
 
@@ -2365,6 +2382,10 @@ html:has(.sode__scrim:not([hidden])) > body {
   gap: calc(var(--bl-border-w) / 2);
   height: var(--bl-space-8);
 }
+.sode-up__bars > .sode-tip {
+  flex: 1 1 0;
+  min-width: 1px;
+}
 .sode-up__bar {
   background: var(--bl-surface-control);
   border: 0;
@@ -2607,7 +2628,7 @@ button.sode-up__bar:not(:disabled):hover,
   padding-right: calc(var(--bl-icon-btn-w) + var(--bl-space-2));
   width: 100%;
 }
-.sode__pinshow > .sode__pinshow-btn {
+.sode__pinshow > .sode-tip {
   position: absolute;
   right: var(--bl-space-1);
   top: 50%;
