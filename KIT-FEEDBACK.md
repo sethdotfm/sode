@@ -30,6 +30,26 @@ Types:
 
 <!-- Add the newest entry below this line. -->
 
+### 2026-12-16 · gap · Window state on the outermost element goes under a scrim and the page's scroll bar
+
+- **Kit version:** 0.2.1
+- **Where:** web/base.css:330 (`.sode__frame`), web/windowstate.js
+- **What happened:** `bl-state-offline`, `bl-state-commit` and `bl-state-busy` draw an inset outline on the element that has them. On `<html>` the outline goes under a modal's scrim (`bl-modal-backdrop`) and under the page's big scroll bar, so a lost link does not show while a dialog is open.
+- **What was expected:** A window state that shows over dialogs and scroll bars, for example a fixed layer that the kit draws, or a rule for where the class goes in a page with a scrim.
+- **Workaround:** A fixed `.sode__frame` layer the size of the window, over dialogs (`--bl-z-tooltip`), carries the state classes. The kit still draws the outline, its color and its order.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · No routed (green) alert, and no class for a staged destination or a routed mark
+
+- **Kit version:** 0.2.1
+- **Where:** web/base.css:712 (`.sode-alert--routed`), web/banner.js, web/gridpopup.css:242, web/tiepicker.css:271
+- **What happened:** The kit's `bl-alert--ok` is grey, so a Take that just succeeded has no green alert. No kit class reads `--bl-confirm`, `--bl-view` or `--bl-view-idle` (GUIDE.md), so a staged destination and a "has it" mark need app CSS.
+- **What was expected:** A routed alert (for example `bl-alert--confirm`) and classes for a viewed or staged destination and for the current source.
+- **Workaround:** `sode-alert--routed` mixes `--bl-confirm` as `bl-alert` mixes its status. The Staged list's destination chip reads `--bl-view-idle`, and the Tie line picker's "Has it" bar reads `--bl-confirm`.
+- **Found by:** agent
+- **Reported:** no
+
 ### 2026-12-16 · gap · No neutral alert or toast
 
 - **Kit version:** 0.2.1

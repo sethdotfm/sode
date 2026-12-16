@@ -10,6 +10,7 @@ import { initToc } from './settingstoc.js';
 import { fillAbout } from './about.js';
 import { askRecheck } from './recheck.js';
 import { askApproval } from './approval.js';
+import { setWindowState } from './windowstate.js';
 import { form, isOpen, fillForm, fillGlobalDefaults, renderHiddenNote } from './settingsform.js';
 import { initSave, markClean, warnUnsaved, unwarn, showSaveErr } from './settingssave.js';
 import { initFind } from './settingsfind.js';
@@ -78,6 +79,9 @@ function openSettings() {
 function closeSettings() {
   if (location.hash === '#settings') history.replaceState(null, '', location.pathname + location.search);
   delete root.dataset.view;
+  // Closed Settings has no unsaved edits to frame; a Save in flight goes on at the server.
+  setWindowState('commit', false);
+  setWindowState('busy', false);
   if (layout() === 'desktop') $('src').focus();
 }
 

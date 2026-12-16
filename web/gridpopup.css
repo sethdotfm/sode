@@ -238,6 +238,10 @@
 .sode__staged-row .sode__end {
   font-size: var(--bl-text-md);
 }
+/* A staged destination: the kit's view tint (docs/color-roles.md), under the list's "Staged" head. Take stays amber. */
+.sode__staged-row .sode__end--dst {
+  background: var(--bl-view-idle);
+}
 .sode__staged-row .sode__arrow {
   color: var(--bl-text);
 }

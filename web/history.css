@@ -332,21 +332,14 @@
   display: none;
 }
 /* These are buttons, so they have a button's fill (base.css, outline buttons). */
-:root:not([data-layout="phone"]) .sode__chipbtn {
+/* Not on a latched one (filters.js, bl-btn--selected): the kit draws its value. */
+:root:not([data-layout="phone"]) .sode__chipbtn:not(.bl-btn--selected) {
   background-color: var(--bl-surface-hover);
   border-color: transparent;
 }
-:root:not([data-layout="phone"]) .sode__chipbtn:hover {
+:root:not([data-layout="phone"]) .sode__chipbtn:not(.bl-btn--selected):hover {
   background-color: var(--bl-surface-hover);
   border-color: var(--bl-text-muted);
-}
-.sode__filters-btn--on,
-:root:not([data-layout="phone"]) .sode__filters-btn--on,
-:root:not([data-layout="phone"]) .sode__filters-btn--on:hover {
-  background-color: var(--bl-accent-wash);
-  border-color: var(--bl-accent);
-  color: var(--bl-accent);
-  font-weight: var(--bl-weight-medium);
 }
 .sode__code {
   font-family: var(--bl-font-mono);
@@ -686,10 +679,10 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note 
 /* While Option is held (html[data-alt]), the Option+number shows over the name. Only the key's own box is clipped, so its tooltip is not. */
 .sode__chip-key {
   align-items: center;
-  background: var(--bl-accent);
+  background: var(--bl-latch);
   bottom: 0;
   clip-path: inset(0 0 0 100%);
-  color: var(--bl-text-on-accent);
+  color: var(--bl-text-on-latch);
   display: flex;
   padding: 0 var(--bl-space-3);
   pointer-events: none;

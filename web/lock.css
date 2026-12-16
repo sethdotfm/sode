@@ -337,7 +337,7 @@
 /* The name in the accent: the kit's one accent sits apart from every status hue, so it reads as "who", not as a state.
    On the pick bar (history.css) the chip's text is on the accent, so the name takes that colour. */
 .sode-lock__who-user {
-  color: var(--bl-accent);
+  color: var(--bl-current);
   font-weight: var(--bl-weight-bold);
 }
 [data-sode-pick] .sode-lock__who-user {

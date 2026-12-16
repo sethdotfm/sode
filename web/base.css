@@ -324,17 +324,14 @@
 [data-conn="down"] .sode__conn {
   display: none;
 }
-/* Still, like the lost wire: the banner names the break, so the outline needs no motion to draw the eye. */
+/* The window frame: a layer the size of the window that carries the kit's window state (bl-state-offline,
+   bl-state-commit, bl-state-busy; windowstate.js). An outline on <html> goes under a dialog's scrim and the page's big
+   scroll bar, so the state goes on this layer, over both (KIT-FEEDBACK.md). The kit draws the outline and its order. */
 .sode__frame {
-  border: var(--bl-space-3) solid var(--bl-status-error);
-  display: none;
   inset: 0;
   pointer-events: none;
   position: fixed;
   z-index: var(--bl-z-tooltip);
-}
-[data-conn="down"] .sode__frame {
-  display: block;
 }
 /* Separate and lower than the red lost-link outline, so that always shows over it. */
 .sode__brandframe {
@@ -356,8 +353,8 @@
   position: fixed;
   z-index: var(--bl-z-tooltip);
 }
-[data-conn="down"] .sode__stepframe {
-  inset: var(--bl-space-3);
+.sode__frame[class*="bl-state-"] ~ .sode__stepframe {
+  inset: var(--bl-state-border-w);
 }
 .sode__stepbar {
   align-items: center;
@@ -710,6 +707,12 @@
 .sode-toast--plain {
   border-color: var(--bl-edge);
 }
+/* A Take that just succeeded is routed green, and the kit's ok alert is grey (docs/color-roles.md, KIT-FEEDBACK.md).
+   The fill and edge mix as bl-alert's own do. */
+.sode-alert--routed {
+  background: color-mix(in srgb, var(--bl-confirm) 14%, var(--bl-surface-raised));
+  border-color: color-mix(in srgb, var(--bl-confirm) 60%, var(--bl-surface-raised));
+}
 .sode-toast--plain .bl-toast__icon {
   color: var(--bl-text-muted);
 }
@@ -1037,7 +1040,7 @@
 }
 .sode__topic {
   background: var(--bl-surface-raised);
-  border-top: calc(var(--bl-accent-bar-w) * 2) solid var(--bl-accent);
+  border-top: calc(var(--bl-accent-bar-w) * 2) solid var(--bl-edge-hard);
   color: var(--bl-text-strong);
   font-size: var(--bl-text-xl);
   font-weight: var(--bl-weight-bold);
@@ -1047,7 +1050,7 @@
 /* The topic and section rows and the blocks under the table start on the text edge of the table's cells
    (.bl-table--compact). */
 .sode__review-topic {
-  border-top: var(--bl-accent-bar-w) solid var(--bl-accent);
+  border-top: var(--bl-accent-bar-w) solid var(--bl-edge-hard);
   color: var(--bl-text-strong);
   font-weight: var(--bl-weight-bold);
 }
@@ -1657,12 +1660,10 @@
   gap: var(--bl-space-4);
 }
 .sode__links > a {
-  color: var(--bl-accent);
   font-weight: var(--bl-weight-bold);
   text-decoration: none;
 }
 .sode__links > a:hover {
-  color: var(--bl-accent-hover);
   text-decoration: none;
 }
 .sode__acct {
@@ -1672,7 +1673,7 @@
   font-weight: var(--bl-weight-bold);
 }
 .sode__acct strong {
-  color: var(--bl-accent);
+  color: var(--bl-current);
 }
 .sode__lock-btn {
   margin-left: auto;
@@ -1692,25 +1693,9 @@
 .sode__names--start {
   justify-content: flex-start;
 }
-.sode__savebar {
-  background: var(--bl-surface-base);
-  border-top: var(--bl-border-w) solid var(--bl-edge);
-  bottom: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--bl-space-3);
-  /* Down over the page's bottom padding so no gap shows under the bar; the safe area clears the iOS home bar. */
+/* The one Save's bar is the kit's bl-savebar; it goes down over the page's bottom padding so no gap shows under it. */
+.bl-savebar.sode__savebar {
   margin-bottom: calc(-1 * var(--sode-pad-bottom));
-  padding: var(--bl-space-5) 0 calc(var(--bl-space-5) + env(safe-area-inset-bottom));
-  position: sticky;
-  /* In front of the fields scrolling under it (number boxes are positioned). */
-  z-index: var(--bl-z-sticky);
-}
-.sode__savebar-row {
-  align-items: center;
-  display: flex;
-  gap: var(--bl-space-5);
-  justify-content: space-between;
 }
 .sode__slide {
   --slide: 0px;
@@ -1725,7 +1710,7 @@
   user-select: none;
 }
 .sode__slide::before {
-  background: color-mix(in srgb, var(--bl-commit) 30%, transparent);
+  background: color-mix(in srgb, var(--bl-commit-fill) 30%, transparent);
   bottom: 0;
   content: "";
   left: 0;
@@ -1743,9 +1728,9 @@
 }
 .sode__slide-handle {
   align-items: center;
-  background: var(--bl-commit);
+  background: var(--bl-commit-fill);
   bottom: 0;
-  color: var(--bl-text-on-accent);
+  color: var(--bl-text-on-commit);
   cursor: grab;
   display: flex;
   font-size: var(--bl-text-xl);

@@ -35,6 +35,10 @@ export function paintRouters(box, mark) {
   const s = open.firstElementChild;
   setDot(s.firstElementChild, s.lastElementChild, [mark.state, mark.word], { base: routerIcon(), label: mark.aria });
   open.classList.toggle('sode__conn-open--down', mark.down > 0);
+  // One router of several lost: the kit's conn chip in its error state, with the words. Every router lost is the
+  // window's bl-state-offline (desktop.js), not this.
+  open.classList.toggle('bl-conn', mark.down > 0);
+  open.classList.toggle('bl-conn--error', mark.down > 0);
   open.setAttribute('aria-label', `${mark.aria}. Router list`);
   return open;
 }

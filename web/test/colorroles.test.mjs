@@ -11,6 +11,13 @@ const files = readdirSync(dir).filter((f) => /\.(js|css|html)$/.test(f));
 const src = new Map(files.map((f) => [f, readFileSync(join(dir, f), 'utf8')]));
 const doc = readFileSync(join(dir, '..', 'docs', 'color-roles.md'), 'utf8');
 const using = (re) => files.filter((f) => re.test(src.get(f)));
+// The panel page files, which keep their own colors (docs/color-roles.md, Panels).
+const PANEL_FILE = /^(panel|panels|gridpanel|editor|paneleditor)/;
+// Each CSS rule with its file, outside the panel page files.
+const sodeRules = () =>
+  files
+    .filter((f) => f.endsWith('.css') && !PANEL_FILE.test(f))
+    .flatMap((f) => (src.get(f).match(/[^{}]+\{[^}]*\}/g) || []).map((r) => [f, r.replace(/\/\*[\s\S]*?\*\//g, '').trim()]));
 
 test('no bl-btn--ok: the main action is sode-btn--primary', () => {
   assert.deepEqual(using(/bl-btn--ok/), []);
@@ -25,6 +32,8 @@ test('every Take control is amber, never the red button', () => {
   const takes = [
     [/class="bl-btn bl-btn--commit sode__patch"/, 'index.html'],
     [/class="bl-btn bl-btn--commit sode__confirm-ok" id="confirm-ok">Take/, 'index.html'],
+    // A Take is caution, never failure: its Confirm's head is amber.
+    [/bl-modal__header--warn"><span class="bl-modal__title" id="confirm-title">Confirm take/, 'index.html'],
     [/class="bl-btn bl-btn--commit sode__confirm-ok" id="confirm-ok">Take/, 'panel.html'],
     [/btn\('bl-btn--commit', 'Take'/, 'panelmount.js'],
     [/'bl-btn bl-btn--commit sode-panel__take sode-gridpanel__take'/, 'gridpaneltake.js'],
@@ -42,10 +51,13 @@ test('every Take control is amber, never the red button', () => {
 
 test('info and healthy states show no color', () => {
   assert.deepEqual(using(/bl-badge--info|bl-banner--info|bl-toast--info|bl-badge--ok|--bl-status-info/), []);
-  // Green is routed only: the panel pages' current source and connected ring. In the Tie line picker, it is the bar
-  // of a tie line that carries the source already.
-  assert.deepEqual(using(/--bl-status-ok/), ['panels.css', 'tiepicker.css']);
-  assert.match(src.get('tiepicker.css'), /\.sode-tiepick__choice--has \{\s*box-shadow: inset var\(--bl-accent-bar-w\) 0 0 var\(--bl-status-ok\);\s*\}/);
+  // The kit's ok is grey, so routed green is --bl-confirm. In the Tie line picker, it is the bar of a tie line that
+  // carries the source already. The panel page files are their own stream's (docs/color-roles.md, Panels).
+  assert.deepEqual(
+    using(/--bl-status-ok/).filter((f) => !PANEL_FILE.test(f)),
+    [],
+  );
+  assert.match(src.get('tiepicker.css'), /\.sode-tiepick__choice--has \{\s*box-shadow: inset var\(--bl-accent-bar-w\) 0 0 var\(--bl-confirm\);\s*\}/);
   assert.doesNotMatch(src.get('panels.css'), /\.sode-panel__status--ok \{[^}]*--bl-status-ok/);
 });
 
@@ -67,8 +79,10 @@ test('status modifier classes are literals, never built from a template', () => 
 test('green is routed only: no green or blue status modifier outside a Take result', () => {
   assert.deepEqual(using(/bl-(icon|badge|toast|note)--ok\b|bl-progress__bar--ok\b|bl-(icon|alert|note)--info\b/), []);
   // The green result banner is for a Take (plans.js, and a take with tie routes, tieflow.js). Other results are neutral
-  // ('done' or 'info').
-  assert.deepEqual(using(/bl-alert--ok\b/), ['banner.js']);
+  // ('done' or 'info'). The kit's ok alert is grey, so the green is sode-alert--routed, which reads --bl-confirm.
+  assert.deepEqual(using(/bl-alert--ok\b/), []);
+  assert.match(src.get('banner.js'), /ok: 'bl-alert sode-alert--routed'/);
+  assert.match(src.get('base.css'), /\.sode-alert--routed \{[^}]*--bl-confirm[^}]*\}/);
   assert.deepEqual(using(/(showResult|setResult)\(\s*\{?\s*(kind:\s*)?'ok'|kind: 'ok', title/), ['plans.js', 'tieflow.js']);
 });
 
@@ -89,6 +103,41 @@ test('unsaved work is amber, never red, and a clean Save has no state color', ()
   assert.match(src.get('index.html'), /class="bl-note bl-note--warn" id="settings-unsaved"/);
   assert.match(src.get('bookmarkeditor.js'), /toggle\('bl-btn--commit', dirty && !ro\)/);
   assert.match(src.get('presets.js'), /toggle\('bl-btn--commit', dirty\)/);
+  // Settings: the kit's commit frame and an amber Save while edits are unsaved, busy while a Save waits.
+  assert.match(src.get('settingssave.js'), /setWindowState\('commit', edits && !pending\)/);
+  assert.match(src.get('settingssave.js'), /setWindowState\('busy', !!pending\)/);
+  assert.match(src.get('settingssave.js'), /\$\('settings-save'\)\.classList\.toggle\('bl-btn--commit', edits\)/);
+  assert.match(src.get('index.html'), /<div class="bl-savebar sode__savebar">/);
+});
+
+test("window states are the kit's, with literal classes", () => {
+  const ws = src.get('windowstate.js');
+  for (const c of ['bl-state-offline', 'bl-state-commit', 'bl-state-busy']) assert.ok(ws.includes(`'${c}'`), c);
+  assert.match(src.get('desktop.js'), /setWindowState\('offline', !!c\.down\)/);
+  // One router of several lost is the conn chip's error, not the window's offline.
+  assert.match(src.get('connview.js'), /toggle\('bl-conn--error', mark\.down > 0\)/);
+  // Sode's own red outline is gone.
+  assert.doesNotMatch(src.get('base.css'), /\.sode__frame \{[^}]*--bl-status-error/);
+});
+
+// The kit: location and values are neutral (--bl-current, --bl-latch), and the accent is focus, selection and the
+// main action only.
+test('location and values never read the accent', () => {
+  const located =
+    /is-now|is-done|is-picked|sode__filters-btn|sum-row--on|sode__chip-key|sode__topic|sode__review-topic|sode__acct|sode-lock__who-user|sode__links/;
+  const hits = sodeRules()
+    .filter(([, r]) => located.test(r.split('{')[0]) && /--bl-accent(-hover|-wash|-muted)?\)/.test(r.split('{')[1]))
+    .map(([f, r]) => `${f} ${r.split('{')[0].trim()}`);
+  assert.deepEqual(hits, []);
+  assert.match(src.get('filters.js'), /toggle\('bl-btn--selected', lit\)/);
+});
+
+// --bl-commit is the text-safe amber; a surface is --bl-commit-fill with --bl-text-on-commit (llms.txt).
+test('an amber surface is the commit fill', () => {
+  const hits = sodeRules()
+    .filter(([, r]) => /background(-color)?:[^;]*var\(--bl-commit\)/.test(r))
+    .map(([f, r]) => `${f} ${r.split('{')[0].trim()}`);
+  assert.deepEqual(hits, []);
 });
 
 test('no modifier class whose CSS is gone', () => {

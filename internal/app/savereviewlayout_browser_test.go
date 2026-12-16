@@ -101,7 +101,7 @@ func TestChromeSettingsPathKeepsFileName(t *testing.T) {
 	b.waitFor("Settings open", `document.documentElement.dataset.view === 'settings'`)
 	signInSettings(b)
 	b.waitFor("the path", `!!document.querySelector('#settings-path code')`)
-	routersShot(b, "B1-31", ".sode__savebar-row", "")
+	routersShot(b, "B1-31", ".bl-savebar__row", "")
 	ends := b.eval(`(() => {
 		const code = document.querySelector('#settings-path code');
 		const w = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
@@ -122,7 +122,7 @@ func TestChromeSettingsPathKeepsFileName(t *testing.T) {
 
 	typeField(b, "cfg-brandtext", "Truck 4")
 	b.waitFor("unsaved", `document.getElementById('settings-path').textContent === 'Unsaved changes'`)
-	h := b.eval(`document.querySelector('.sode__savebar-row').getBoundingClientRect().height`).(float64)
+	h := b.eval(`document.querySelector('.bl-savebar__row').getBoundingClientRect().height`).(float64)
 	b.eval(`document.getElementById('settings-exit').click(); true`)
 	b.waitFor("the Exit warning", `!document.getElementById('settings-unsaved').hidden`)
 	if got := b.eval(`document.getElementById('settings-unsaved').textContent`); got != "Branding has unsaved changes. Save, or press Discard and exit." {
@@ -131,7 +131,7 @@ func TestChromeSettingsPathKeepsFileName(t *testing.T) {
 	if got := b.eval(`document.getElementById('settings-path').textContent`); got != "Unsaved changes" {
 		t.Errorf("the hint went while the warning shows: %q", got)
 	}
-	if h2 := b.eval(`document.querySelector('.sode__savebar-row').getBoundingClientRect().height`).(float64); h2 != h {
+	if h2 := b.eval(`document.querySelector('.bl-savebar__row').getBoundingClientRect().height`).(float64); h2 != h {
 		t.Errorf("the bar's row went from %.1fpx to %.1fpx high", h, h2)
 	}
 	b.check()
@@ -161,7 +161,7 @@ func TestChromeSettingsPhoneFoot(t *testing.T) {
 	}
 	edge := b.eval(`(() => {
 		const icon = document.querySelector('#settings-back .bl-icon').getBoundingClientRect().left;
-		const page = document.querySelector('.sode__savebar-row').getBoundingClientRect().left;
+		const page = document.querySelector('.bl-savebar__row').getBoundingClientRect().left;
 		return icon - page;
 	})()`).(float64)
 	// The chevron's glyph has its own side bearing in the 24px box; the box starts on the page edge.

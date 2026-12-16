@@ -154,7 +154,7 @@
   border-top: var(--bl-border-w) solid var(--bl-edge-soft);
 }
 .sode-m__sum-row--on {
-  background: var(--bl-accent-wash);
+  box-shadow: inset var(--bl-accent-bar-w) 0 0 var(--bl-current);
 }
 .sode-m__sum-key {
   justify-self: start;
@@ -239,7 +239,8 @@
   width: 6rem;
 }
 .sode-m__undo {
-  background: var(--bl-commit);
+  background: var(--bl-commit-fill);
+  color: var(--bl-text-on-commit);
   right: 0;
 }
 .sode-m__redo {

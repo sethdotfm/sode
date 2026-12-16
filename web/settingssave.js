@@ -5,6 +5,7 @@
 import { $, el, S, on, onMsg, wsSend, sentence, labelText, LINK_DOWN } from './core.js';
 import { fmtTime } from './device.js';
 import { layout } from './layout.js';
+import { setWindowState } from './windowstate.js';
 import { askRecheck } from './recheck.js';
 import { askApproval } from './approval.js';
 import { requesting, cancelRequest } from './approvalcards.js';
@@ -236,16 +237,25 @@ export function unwarn() {
 function renderSaveState() {
   // The bdi keeps the path in its own order inside the code's right-to-left cut (base.css #settings-path).
   const path = S.configPath ? el('code', { tip: S.configPath }, el('bdi', { dir: 'ltr' }, S.configPath)) : null;
+  const edits = dirty();
+  // The kit's window state: unsaved edits are the commit frame, and a Save takes it off and shows busy until the
+  // server answers (GUIDE.md). The hint says each one in words.
+  setWindowState('commit', edits && !pending);
+  setWindowState('busy', !!pending);
+  $('settings-save').classList.toggle('bl-btn--commit', edits);
+  $('settings-save').classList.toggle('sode-btn--primary', !edits);
   // The hint stays while the Exit warning shows, so the bar keeps its shape.
-  $('settings-path').classList.toggle('sode__path-shown', !dirty() && !!path);
+  $('settings-path').classList.toggle('sode__path-shown', !edits && !pending && !!path);
   $('settings-path').replaceChildren(
-    ...(dirty()
-      ? ['Unsaved changes']
-      : !path
-        ? [savedAt ? `Applied ${fmtTime(savedAt)}. Not saved to the file: ` : 'Not saved: ', el('code', null, 'SODE_CONFIG'), ' unset']
-        : savedAt
-          ? [`Saved ${fmtTime(savedAt)} to `, path]
-          : ['Saved to ', path]),
+    ...(pending
+      ? ['Saving…']
+      : edits
+        ? ['Unsaved changes']
+        : !path
+          ? [savedAt ? `Applied ${fmtTime(savedAt)}. Not saved to the file: ` : 'Not saved: ', el('code', null, 'SODE_CONFIG'), ' unset']
+          : savedAt
+            ? [`Saved ${fmtTime(savedAt)} to `, path]
+            : ['Saved to ', path]),
   );
 }
 
@@ -278,6 +288,7 @@ function sendFields(keys, sent, retried, approval = null, answer = null) {
   }
   pending = { id, sent, retried, answer };
   $('settings-save').disabled = true;
+  renderSaveState();
   return true;
 }
 
@@ -311,6 +322,7 @@ function settingsSaveResult(m) {
   const p = pending;
   pending = null;
   $('settings-save').disabled = false;
+  renderSaveState();
   settled(m, p);
 }
 
@@ -463,6 +475,7 @@ export function initSave(toc) {
   });
   on('wsclose', () => {
     pending = null;
+    renderSaveState();
   });
   // Manage users is a dialog outside the form, so its edits come as this bus event.
   on('saveSourceChanged', () => isOpen() && edited());

@@ -163,16 +163,20 @@
    items; its hover, pointer and focus ring show that it is a button. */
 .sode__conn-open {
   align-items: center;
+  cursor: pointer;
+  display: inline-flex;
+}
+/* A lost router of several is the kit's bl-conn--error chip with its words (connview.js), so these are for the
+   others only. */
+.sode__conn-open:not(.bl-conn) {
   background: none;
   border: 0;
   color: inherit;
-  cursor: pointer;
-  display: inline-flex;
   font: inherit;
   margin: calc(var(--bl-space-1) * -1);
   padding: var(--bl-space-1);
 }
-.sode__conn-open:hover {
+.sode__conn-open:not(.bl-conn):hover {
   background: var(--bl-overlay-hover);
 }
 /* The router list (statusinfo.js): under the status, at its right edge, since a status mostly sits at a right end.

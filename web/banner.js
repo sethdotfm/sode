@@ -4,8 +4,8 @@ import { el, S, icon, emit, setTip } from './core.js';
 
 let seq = 0;
 
-// r: { kind, title, text, track }; text is a string or a function building nodes. Kind 'ok' is green, so it is for a Take
-// that succeeded only (docs/color-roles.md). 'done' is any other success: neutral, and it goes away like 'ok'. 'info' is neutral.
+// r: { kind, title, text, track }; text is a string or a function building nodes. Kind 'ok' is routed green, so it is for
+// a Take that succeeded only (docs/color-roles.md). The kit's ok is grey, so it is a sode- class that reads --bl-confirm. 'done' is any other success: neutral, and it goes away like 'ok'. 'info' is neutral.
 export function setResult(r) {
   const res = (S.result = { ...r, id: ++seq });
   const ms = dismissMs(res.kind, S.cfg?.resultDismissSeconds || 0);
@@ -17,7 +17,7 @@ export const showResult = (kind, title, text, track = null) => setResult({ kind,
 
 export const dismissMs = (kind, secs) => ((kind === 'ok' || kind === 'done') && secs > 0 ? secs * 1000 : 0);
 
-const ALERT = { ok: 'bl-alert bl-alert--ok', warn: 'bl-alert bl-alert--warn', error: 'bl-alert bl-alert--error' };
+const ALERT = { ok: 'bl-alert sode-alert--routed', warn: 'bl-alert bl-alert--warn', error: 'bl-alert bl-alert--error' };
 
 // Also the Grid panel page's banner (gridpanelheadview.js), for a result whose cause has cleared.
 export function dismissResult(r) {

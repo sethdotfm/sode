@@ -31,13 +31,14 @@ The Communication Log (`/log`) and later monitoring pages show no identity fills
 
 | Role | Token or class | Where it can show | Non-color cue |
 |---|---|---|---|
-| Failure (red) | `--bl-status-error`, `bl-badge--error`, `bl-note--error`, `bl-alert--error`, `bl-toast--error` | A lost link (banner and page outline), a failed or refused Take, invalid input, an offline panel page, a Degraded or Down router's icon. Nothing else is red | The banner's words and the wire glyphs, the failure text, the `circle-x` state glyph, "Offline", the invalid field's note |
-| Caution (amber, the kit's yellow) | `--bl-status-warn`, `--bl-commit`, `--bl-commit-fill`, `bl-btn--commit`, `bl-badge--warn`, `bl-note--warn` | A warning, unsaved work, and every Take control (armed or not) on every page: the main page's Take and Confirm, the phone's Go, sheet and slider, the Grid popup's Take, the Buttons and Grid panels' Take, the staged label under a Grid panel destination. Also an Undo swipe and Save and reconnect. In the Tie line picker, the left bar and the count badge of a tie line whose take changes Affected destinations | The word Take with its key ("Take (T)"), the armed pulse, "Unsaved changes", "staged", the warning text, the `loader-circle` state glyph, the count badge ("3 change") |
-| Routed (green) | `--bl-confirm`, `--bl-current-idle`, read by a `sode-` class. The kit has no class for the current source | The current source on a destination (panel pages), and a Take that just succeeded (a Take resolved banner, a panel cell's connected ring). In the Tie line picker, the left bar of a tie line that carries the source already: the source is the current source on its upstream destination. Nothing else is green | The source name in the cell, the banner's words ("Take resolved"), the History row's "ok", the picker's "Has it" with its check |
+| Failure (red) | `--bl-status-error`, `bl-badge--error`, `bl-note--error`, `bl-alert--error`, `bl-toast--error`, `bl-state-offline`, `bl-conn--error` | A lost link (banner and the window's `bl-state-offline`), a failed or refused Take, invalid input, an offline panel page, a Degraded or Down router's icon (with one router of several lost, also the `bl-conn--error` chip). Nothing else is red | The banner's words and the wire glyphs, the failure text, the `circle-x` state glyph, "Offline", the invalid field's note |
+| Caution (amber, the kit's yellow) | `--bl-status-warn`, `--bl-commit`, `--bl-commit-fill`, `bl-btn--commit`, `bl-badge--warn`, `bl-note--warn`, `bl-modal__header--warn`, `bl-state-commit` | A warning, unsaved work (unsaved Settings: the window's `bl-state-commit` and an amber Save), and every Take control (armed or not) on every page: the main page's Take and Confirm (and the Confirm's head, `bl-modal__header--warn`), the phone's Go, sheet and slider, the Grid popup's Take, the Buttons and Grid panels' Take, the staged label under a Grid panel destination. Also an Undo swipe and Save and reconnect. In the Tie line picker, the left bar and the count badge of a tie line whose take changes Affected destinations | The word Take with its key ("Take (T)"), the armed pulse, "Unsaved changes", "staged", the warning text, the `loader-circle` state glyph, the count badge ("3 change") |
+| Routed (green) | `--bl-confirm`, `--bl-current-idle`, read by a `sode-` class (`sode-alert--routed` for the banner). The kit has no class for the current source | The current source on a destination (panel pages), and a Take that just succeeded (a Take resolved banner, a panel cell's connected ring). In the Tie line picker, the left bar of a tie line that carries the source already: the source is the current source on its upstream destination. Nothing else is green | The source name in the cell, the banner's words ("Take resolved"), the History row's "ok", the picker's "Has it" with its check |
 | Selection, focus and the main action (accent) | `--bl-accent`, `sode-btn--primary` | The main action of a form or dialog, the selected item in a list (the panel on /panels and in the panel picker), focus rings, the Find result that was found | The button's words, `aria-current`, the focus ring's shape |
 | Protected (teal in the kit) | `--bl-protect` | Protected destinations (a Protect or a Router lock), as today | The shield icon and the word Protected or Router lock |
-| Viewed or staged destination (orange) | `--bl-view`, `--bl-view-idle` | A destination that is viewed or staged: the destination cells of the panel pages (see Panels), and a staged destination on the main page. The Take control stays amber | The destination name, the outline when viewed, "staged" |
+| Viewed or staged destination (orange) | `--bl-view`, `--bl-view-idle` | A destination that is viewed or staged: the destination cells of the panel pages (see Panels), and a staged destination on the main page (its chip in the Staged list has the `--bl-view-idle` tint). The Take control stays amber | The destination name, the outline when viewed, "staged" |
 | Override (blue, the kit's royal) | `--bl-status-override` (`.sode__stepframe`, `.sode__stepbar`) | Stepped in: the border and bar while a user is stepped in as another user. The kit's override is an override that is in force, and Step in puts aside the user who signed in. Nothing else has this blue | "Bo stepped in" with Step out in the bar |
+| Busy (the kit's info blue, dashed) | `bl-state-busy` | A Settings Save between the press and the server's answer. Nothing else | "Saving…" in the save bar |
 | No data (purple) | `--bl-status-idle`, `bl-badge--idle`, `bl-dot--idle` | A state that Sode does not know yet: a Router link before its first state comes, and router names before Sode reads them. Nothing else is purple | The words ("unknown"), the `circle-minus` state glyph |
 
 Healthy states are neutral:
@@ -55,8 +56,20 @@ The kit's `ok` status (`--bl-status-ok`, `bl-badge--ok`, `bl-alert--ok`, `bl-toa
 
 Location and values are neutral too, and never have the accent:
 
-- Location (`--bl-current`): the current tab, page or menu item, and a sort arrow.
-- Values (`--bl-latch`, `--bl-text-on-latch`): a pressed, checked or latched control, set from `aria-pressed` or `bl-btn--selected`.
+- Location (`--bl-current`): the current tab, page or menu item, and a sort arrow. Also the current step of the setup wizard and of the phone's patch summary, and the name of who is signed in.
+- Values (`--bl-latch`, `--bl-text-on-latch`): a pressed, checked or latched control, set from `aria-pressed` or `bl-btn--selected`. Examples are History's Filters while filters are on, a done step of the setup wizard and its picked preset.
+
+Section headings (the Settings topic bands, the save review's topics) are neutral lines (`--bl-edge-hard`). Links have the kit's own link color.
+
+## Window states
+
+The kit's window states go on the window frame (`.sode__frame` in index.html, set by `web/windowstate.js`). It is a layer the size of the window, over dialogs and the page's big scroll bar. An outline on `<html>` would go under both (KIT-FEEDBACK.md). The kit shows the state with the highest priority. Each state also has words.
+
+| State | When | Words |
+|---|---|---|
+| `bl-state-offline` | The Lost link banner shows: the Server link is lost, or every router link is lost. One router of several lost is the `bl-conn--error` chip, not this | The Lost link banner |
+| `bl-state-commit` | Settings has unsaved edits | "Unsaved changes" in the `bl-savebar` |
+| `bl-state-busy` | A Settings Save waits for the server. The Save takes off `bl-state-commit`; a refused field puts it back | "Saving…" in the `bl-savebar` |
 
 The kit's `override` status (blue, `--bl-status-override`) is Stepped in, in the State table above. Sode uses no `bl-*--override` class: the step-in border and bar are `sode-` classes that read the token.
 
@@ -97,6 +110,7 @@ These OKLCH hues are measured from Belay Lab UI 0.2.1 in both themes:
 | Protected (teal) | 182 to 186 |
 | Tie line (`--bl-tieline`) | 286 to 288 |
 | Override (Stepped in) | 264 to 267 |
+| Busy (the kit's info blue, dashed) | `bl-state-busy` | A Settings Save between the press and the server's answer. Nothing else | "Saving…" in the save bar |
 | No data (purple) | 300 to 302 |
 
 A hue in a range or 30 degrees from it is in the reserved zone. An accent there can look like a state, or a selected tie line can look like any other tie line. A grey (OKLCH chroma below 0.02) has no hue and is never in the zone.

@@ -6,9 +6,9 @@ import (
 )
 
 // Link state with two routers (docs/tielines-design.md, Link state on the page). Router B's simulator stops: Sode is
-// Degraded. The one Routers icon is amber and says "1 of 2 down", the note names router B's destinations, and the Lost
-// link banner does not show. Take stays on for router A. /log has an uptime line and link rows for each
-// router. Then router A's simulator stops too: Sode is Down, and the banner shows a node for each router.
+// Degraded. The one Routers icon is red and says "1 of 2 down" in the kit's bl-conn--error chip. The note names
+// router B's destinations, and the Lost link banner does not show. Take stays on for router A. /log has an uptime
+// line and link rows for each router. Then router A's simulator stops too: Sode is Down, and the banner shows a node for each router.
 func TestChromeDegradedRouter(t *testing.T) {
 	b := startBrowser(t)
 	simA, stopA := startSimStoppable(t)
@@ -26,7 +26,8 @@ func TestChromeDegradedRouter(t *testing.T) {
 	b.waitFor("one Routers icon, with no color", states+` === 'ok' && document.getElementById('conn-degraded').hidden`)
 
 	stopB()
-	b.waitFor("Degraded: the Routers icon is amber and counts router B", states+` === 'warn' && document.querySelector('#conn-routers .sode__conn-open').textContent === '1 of 2 down'`)
+	b.waitFor("Degraded: the Routers icon is red and counts router B in the kit's error chip", states+` === 'error' && document.querySelector('#conn-routers .sode__conn-open').textContent === '1 of 2 down' && document.querySelector('#conn-routers .sode__conn-open').matches('.bl-conn.bl-conn--error')`)
+	b.waitFor("one router lost is no window state", `document.querySelector('.sode__frame').className === 'sode__frame'`)
 	b.waitFor("the note names router B and its destinations", `(() => {
 		const n = document.getElementById('conn-degraded');
 		return !n.hidden && n.classList.contains('bl-alert--warn') && /Router B .*is down\. You cannot patch its \d+ destinations now: B\.1 /.test(n.textContent);

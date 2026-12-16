@@ -269,7 +269,7 @@
    the source and destination chips. It is routed when the tie line carries the source already, and caution when the
    take changes Affected destinations. A free choice has no bar and no color. Each state also has words. */
 .sode-tiepick__choice--has {
-  box-shadow: inset var(--bl-accent-bar-w) 0 0 var(--bl-status-ok);
+  box-shadow: inset var(--bl-accent-bar-w) 0 0 var(--bl-confirm);
 }
 .sode-tiepick__choice--change {
   box-shadow: inset var(--bl-accent-bar-w) 0 0 var(--bl-status-warn);

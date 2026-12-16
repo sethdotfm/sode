@@ -4,3 +4,7 @@
 - Added: Scale (100, 115, 130 or 150%) and Density (1, 2 or 3). They are in Settings > This browser, in profiles, in Everyone's defaults and in the Palette. Panel pages follow the Scale and Density of the person who looks at them.
 - Removed: Compact view and its key, Alt+Shift+c. Density 1 takes its place. An old Compact view setting is not read.
 - Removed: the page no longer grows by itself on a screen wider than 2400 px, and the Grid panel page no longer starts at 90%. Use Scale.
+- Changed: A lost link draws the kit's pulsing red window frame. Unsaved Settings draw the kit's amber frame, and Save is amber while edits wait. While a Save waits for the server, the frame is dashed blue and the save bar says "Saving…".
+- Changed: With one router of several down, the Routers status is red in a red chip, with its words ("1 of 2 down").
+- Changed: A Take that succeeded has a green result banner again. The head of the Take confirm is amber, not red.
+- Changed: The current place and chosen values (History's Filters while on, the setup steps and the picked preset) are grey, not the accent. A staged destination has the orange tint of the kit's view color.
