@@ -6,9 +6,11 @@ import { $, el, icon, on, emit, connState, renderDown, setTip } from './core.js'
 import { connBox, paintConn } from './connview.js';
 import { keyLabel, ariaKeys } from './keys.js';
 import { HOME_CHORD } from './homekeyrules.js';
+import { setWindowState } from './windowstate.js';
 
 // core.js's on() has no unsubscribe, so one subscription paints every bar's status. A page whose bar makes its own
-// status also gets the Lost link banner, #conn-down. Home draws its own banner (desktop.js, mobile.js).
+// status also gets the Lost link banner, #conn-down, and the offline window state. Home draws its own banner
+// (desktop.js, mobile.js).
 const conns = new Set();
 let banner = false;
 on('conn', () => {
@@ -22,6 +24,7 @@ function paintDown() {
   const c = connState();
   document.documentElement.dataset.conn = c.down ? 'down' : 'up';
   renderDown(box, c);
+  setWindowState('offline', !!c.down);
 }
 
 // A ghost icon link with its tip, as on the Grid head row.

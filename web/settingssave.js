@@ -233,29 +233,38 @@ export function unwarn() {
   renderSaveState();
 }
 
+// The one save state of Settings. Each row gives the hint words, the Save button's class and the kit's window state.
+// Unsaved edits are the commit frame. A Save takes it off and shows busy until the server answers (GUIDE.md). The hint
+// says each one in words.
+const SAVE_STATES = {
+  saving: { hint: () => ['Saving…'], button: 'bl-btn--commit', frame: 'busy' },
+  unsaved: { hint: () => ['Unsaved changes'], button: 'bl-btn--commit', frame: 'commit' },
+  saved: { hint: (path) => (savedAt ? [`Saved ${fmtTime(savedAt)} to `, path] : ['Saved to ', path]), button: 'sode-btn--primary', frame: '' },
+  unfiled: {
+    hint: () => [savedAt ? `Applied ${fmtTime(savedAt)}. Not saved to the file: ` : 'Not saved: ', el('code', null, 'SODE_CONFIG'), ' unset'],
+    button: 'sode-btn--primary',
+    frame: '',
+  },
+};
+const saveState = () => (pending ? 'saving' : dirty() ? 'unsaved' : S.configPath ? 'saved' : 'unfiled');
+
+// The only writer of Settings' window state. Closed Settings frames nothing; a Save in flight goes on at the server.
+export function frameSaveState(open) {
+  const frame = open ? SAVE_STATES[saveState()].frame : '';
+  setWindowState('commit', frame === 'commit');
+  setWindowState('busy', frame === 'busy');
+}
+
 function renderSaveState() {
+  const state = saveState();
+  const row = SAVE_STATES[state];
+  frameSaveState(isOpen());
+  for (const c of ['bl-btn--commit', 'sode-btn--primary']) $('settings-save').classList.toggle(c, row.button === c);
   // The bdi keeps the path in its own order inside the code's right-to-left cut (base.css #settings-path).
   const path = S.configPath ? el('code', { tip: S.configPath }, el('bdi', { dir: 'ltr' }, S.configPath)) : null;
-  const edits = dirty();
-  // The kit's window state: unsaved edits are the commit frame, and a Save takes it off and shows busy until the
-  // server answers (GUIDE.md). The hint says each one in words.
-  setWindowState('commit', edits && !pending);
-  setWindowState('busy', !!pending);
-  $('settings-save').classList.toggle('bl-btn--commit', edits);
-  $('settings-save').classList.toggle('sode-btn--primary', !edits);
   // The hint stays while the Exit warning shows, so the bar keeps its shape.
-  $('settings-path').classList.toggle('sode__path-shown', !edits && !pending && !!path);
-  $('settings-path').replaceChildren(
-    ...(pending
-      ? ['Saving…']
-      : edits
-        ? ['Unsaved changes']
-        : !path
-          ? [savedAt ? `Applied ${fmtTime(savedAt)}. Not saved to the file: ` : 'Not saved: ', el('code', null, 'SODE_CONFIG'), ' unset']
-          : savedAt
-            ? [`Saved ${fmtTime(savedAt)} to `, path]
-            : ['Saved to ', path]),
-  );
+  $('settings-path').classList.toggle('sode__path-shown', state === 'saved');
+  $('settings-path').replaceChildren(...row.hint(path));
 }
 
 export function showSaveErr(text) {

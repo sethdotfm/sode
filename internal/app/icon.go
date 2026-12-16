@@ -13,7 +13,7 @@ import (
 )
 
 // App icon: Lucide "route" glyph on a solid dark tile, in the kit's dark accent (--bl-accent of
-// web/vendor/belay-ui/css/bl.tokens.css).
+// web/vendor/belay-ui/css/bl.tokens.css). TestIconAccentIsTheKitAccent keeps the two in step.
 var (
 	iconDark   = color.NRGBA{0x08, 0x08, 0x08, 0xff}
 	iconAccent = color.NRGBA{0x45, 0xbd, 0xf0, 0xff}

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import vm from 'node:vm';
 
 const web = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -37,6 +38,10 @@ globalThis.blPrefs = {
     return true;
   },
 };
+// prepaint.js holds the bridge (sodeKit.apply) that device.js calls, as on every page.
+globalThis.sessionStorage = { getItem: () => null };
+globalThis.matchMedia = () => ({ matches: false });
+vm.runInThisContext(readFileSync(join(web, 'prepaint.js'), 'utf8'));
 
 test('scale and density resolve this browser, then Me, then Everyone, then the kit default', async () => {
   const { resolve } = await import('../prefs.js');
