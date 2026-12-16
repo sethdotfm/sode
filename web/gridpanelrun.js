@@ -723,8 +723,10 @@ export function gridBody(ctx, first) {
     if (confirm?.isOpen()) return confirm.key(e);
     if (ctx.asking?.()) return;
     if (keyList?.shown()) return listKey(e);
-    // A dialog over the run (the editor's Icon library) keeps its keys; dialogkeys.js stops them only at its root.
-    if (e.target.closest?.('.bl-modal-backdrop:not([hidden])')) return;
+    // A dialog over the run (the editor's Icon library) keeps its keys; dialogkeys.js stops them only at its root. The
+    // Grid popup is itself the kit's backdrop, so its own run is not under a dialog.
+    const over = e.target.closest?.('.bl-modal-backdrop:not([hidden])');
+    if (over && !over.contains(ui.grid)) return;
     // The page lock's sign-in and dialogs handle their keys first.
     if (e.defaultPrevented) return;
     // The Live Editor's own keys (editorlivemenu.js): editor undo, the rows clipboard and the Smart menu win over the run's.

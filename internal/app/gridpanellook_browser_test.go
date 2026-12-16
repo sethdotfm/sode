@@ -89,13 +89,18 @@ func TestChromeGridPanelLook(t *testing.T) {
 		const off = (s) => { const n = document.querySelector(s).getBoundingClientRect(); return n.top >= c.bottom || n.left >= c.right; };
 		return off('#panel-title') && off('#panel-lvl-pick') && off('#panel-levels .sode__box-head');
 	})()`)
-	b.waitFor("the Levels box is the main page's, large words that fit, with Select all as wide and as tall as it under it, both one pick high", `(() => {
+	b.waitFor("the Levels box is the main page's, a kit input at the kit's text size with words that fit, with Select all as wide and as tall as it under it, both one pick high", `(() => {
 		const i = document.getElementById('panel-lvl'), p = document.getElementById('panel-lvl-pick').getBoundingClientRect();
 		const r = i.getBoundingClientRect(), cs = getComputedStyle(i), a = document.getElementById('panel-lvl-all').getBoundingClientRect();
 		const c = document.createElement('canvas').getContext('2d');
 		c.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+		const k = document.createElement('input');
+		k.className = 'bl-input';
+		document.body.append(k);
+		const kitSize = getComputedStyle(k).fontSize;
+		k.remove();
 		const fits = c.measureText(i.placeholder).width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) <= i.clientWidth;
-		return i.classList.contains('sode__input') && r.width >= 120 && cs.fontSize === `+tokenSize("--bl-text-xl")+` && fits &&
+		return i.classList.contains('sode__input') && r.width >= 120 && cs.fontSize === kitSize && fits &&
 			Math.abs(r.top - p.top) < 1 && Math.abs(a.bottom - p.bottom) < 1 && a.top > r.bottom && Math.abs(a.height - r.height) < 1 &&
 			Math.abs(a.left - r.left) < 1 && Math.abs(a.width - r.width) < 1;
 	})()`)
@@ -110,9 +115,15 @@ func TestChromeGridPanelLook(t *testing.T) {
 		const name = document.querySelector('.sode-lock__who-name');
 		return !!document.querySelector('.sode-lock__who .bl-btn') && name.getClientRects().length > 0 && name.textContent === 'Signed in as Ana';
 	})()`)
-	b.waitFor("the search boxes have the border all the way round, with the role colour as a strip inside it, as on the main page", `document.querySelectorAll('.sode-gridpanel__find-input').length === 2 && [...document.querySelectorAll('.sode-gridpanel__find-input')].every((i) => {
+	b.waitFor("the search boxes have the kit's role strip at the left, as on the main page", `document.querySelectorAll('.sode-gridpanel__find-input').length === 2 && [...document.querySelectorAll('.sode-gridpanel__find-input')].every((i) => {
 		const c = getComputedStyle(i);
-		return c.borderLeftWidth === c.borderRightWidth && c.borderLeftColor === c.borderRightColor && c.backgroundImage.startsWith('linear-gradient');
+		const role = getComputedStyle(document.documentElement).getPropertyValue(i.closest('[data-kind]').dataset.kind === 'srcs' ? '--bl-source' : '--bl-dest').trim();
+		const probe = document.createElement('i');
+		probe.style.color = role;
+		document.body.append(probe);
+		const want = getComputedStyle(probe).color;
+		probe.remove();
+		return parseFloat(c.borderLeftWidth) > parseFloat(c.borderRightWidth) && c.borderLeftColor === want;
 	})`)
 	b.waitFor("the switch is one switch, off, with Find at its left in bold and Filter at its right, as tall as both search boxes; the boxes are at most 14 rem wide", `(() => {
 		const m = document.querySelector('.sode-gridpanel__find-mode');
@@ -149,12 +160,14 @@ func TestChromeGridPanelLook(t *testing.T) {
 		return names.length > 10 && offs.size === 1 && [0, 1].includes([...offs][0]) && src.firstChild.textContent === 'Black' &&
 			names.every((n) => { const k = n.querySelector('.sode-gridpanel__num'); return k.textContent === n.dataset.num && k.classList.contains('bl-num') && getComputedStyle(k).fontFamily === num && k.getAttribute('aria-hidden') === 'true'; });
 	})()`)
-	b.waitFor("the corner names both bars with the kit's role labels: Destinations along its bottom, Sources along its top at its right edge, each word and its arrow centred", `(() => {
+	b.waitFor("the corner names both bars with the kit's role labels: Destinations along its bottom, Sources along its top at its right edge, each word and its arrow centred inside the role strip", `(() => {
 		const head = document.querySelector('.sode-gridpanel__head'), h = head.getBoundingClientRect();
 		const src = head.querySelector(':scope > .sode-gridpanel__label--src'), dst = head.querySelector(':scope > .sode-gridpanel__label--dst');
 		const s = src.getBoundingClientRect(), d = dst.getBoundingClientRect();
 		const mid = (outer, inner, ax) => Math.abs((outer[ax] + outer[ax === 'left' ? 'right' : 'bottom']) / 2 - (inner[ax] + inner[ax === 'left' ? 'right' : 'bottom']) / 2) < 2;
-		const sw = src.getBoundingClientRect(), dw = dst.getBoundingClientRect();
+		// Inside the role strip: the kit's rolebar is a left border.
+		const inner = (n) => { const r = n.getBoundingClientRect(), b = parseFloat(getComputedStyle(n).borderLeftWidth); return { top: r.top, bottom: r.bottom, left: r.left + b, right: r.right }; };
+		const sw = inner(src), dw = inner(dst);
 		const words = (n) => { const r = [...n.children].map((k) => k.getBoundingClientRect()); return { top: Math.min(...r.map((x) => x.top)), bottom: Math.max(...r.map((x) => x.bottom)), left: Math.min(...r.map((x) => x.left)), right: Math.max(...r.map((x) => x.right)) }; };
 		const arrows = [src, dst].map((n) => n.querySelector('svg use')?.getAttribute('href')).join();
 		return src.textContent === 'Sources' && dst.textContent === 'Destinations' && head.lastChild === dst && !document.querySelector('.sode-gridpanel__bar') &&

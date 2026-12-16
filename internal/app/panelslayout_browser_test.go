@@ -109,9 +109,9 @@ func TestChromePanelsListLayout(t *testing.T) {
 	// The picture starts on the title's edge, with no frame.
 	b.sameLeft("picture on the title's edge", ".sode-ov__title", ".sode-ov__big .sode-ov__thumb > i:first-child")
 
-	// The key hint takes the button's colors.
-	if !b.eval(`[...document.querySelectorAll('.sode-ov__kbd')].every((k) => { const c = getComputedStyle(k), p = getComputedStyle(k.parentElement); return c.backgroundColor === 'rgba(0, 0, 0, 0)' && c.color === p.color && c.borderTopStyle === 'solid'; })`).(bool) {
-		t.Error("a key hint has its own background or color")
+	// The key hint is the kit's key cap: a sunken well with a solid rim.
+	if !b.eval(`(() => { const ks = [...document.querySelectorAll('.sode-ov__kbd')], w = document.createElement('kbd'); document.body.append(w); const want = getComputedStyle(w).backgroundColor; w.remove(); return ks.length > 0 && ks.every((k) => { const c = getComputedStyle(k); return k.localName === 'kbd' && c.backgroundColor === want && c.borderTopStyle === 'solid'; }); })()`).(bool) {
+		t.Error("a key hint is not the kit's key cap")
 	}
 
 	// The armed Delete says what the next press does, in the same place and size. It is the kit's danger button, as

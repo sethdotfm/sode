@@ -13,9 +13,11 @@ body {
   max-width: 100rem;
   padding: var(--bl-space-8);
 }
-/* /panels and the editor start their header (base.css .sode-bar) on the Lock bar's top, under the lost-link banner. */
+/* /panels and the editor start their header (bar.css .sode-bar) on the Lock bar's top, under the lost-link banner. The
+   kit toolbar's own block padding sits above its row, so the page pads that much less and the row stays on the Lock
+   bar's centre line. */
 .sode-panels:is(.sode-ov, .sode-ed) {
-  padding-top: calc(var(--bl-space-4) + var(--sode-down-h, 0px));
+  padding-top: calc(var(--bl-space-4) - var(--bl-space-2) + var(--sode-down-h, 0px));
 }
 /* A panel page's header. The page header of /panels and the editor is .sode-bar (base.css). */
 .sode-panels__head:not(.sode-bar) {
@@ -294,7 +296,9 @@ body {
 /* The cover is the kit's scrim with bl-state-offline, so its red pulses as the main page's window frame does. The
    grid under the scrim takes no press. A Public page that stopped (panelstopped.js) frames its grid as the kit's
    standby. */
+/* bl-state-offline makes its box relative for its frame; the cover stays fixed over the page as a backdrop is. */
 .sode-panel__offline {
+  position: fixed;
   z-index: 100;
 }
 .sode-panel__turn {
@@ -801,9 +805,9 @@ body {
 .sode-ed__menu li:focus-within > .bl-menu__sub {
   display: block;
 }
+/* The menu lets a drag pass through it. It stays in view, since a hidden menu would lose its focus. */
 [data-ed-drag] .sode-ed__menu {
   pointer-events: none;
-  visibility: hidden;
 }
 
 /* Find's flyout. data-open is set while its box has focus, since a hidden box cannot take focus to open itself. */
@@ -1033,13 +1037,13 @@ body {
 }
 /* A Grid panel runs as on /panels/<id> and fills the window. gridpanel.css lays out .sode-panels:has(.sode-gridpanel),
    which is the editor's main here. It has no padding, so the header gets the deck's edges (base.css --sode-head-x) and
-   the Lock bar's top. */
+   the Lock bar's top, less the kit toolbar's own block padding (as .sode-panels:is(.sode-ov, .sode-ed) above). */
 .sode-ed:has(> #ed-live-view .sode-gridpanel) {
   padding-bottom: 0;
 }
 .sode-ed:has(> #ed-live-view .sode-gridpanel) > .sode-bar {
   flex: none;
-  margin: calc(var(--bl-space-4) + var(--sode-down-h, 0px)) var(--sode-head-x) var(--bl-space-2);
+  margin: calc(var(--bl-space-4) - var(--bl-space-2) + var(--sode-down-h, 0px)) var(--sode-head-x) var(--bl-space-2);
 }
 :is(#ed-live-view, .sode-live):has(.sode-gridpanel) {
   display: flex;

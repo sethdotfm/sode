@@ -7,6 +7,8 @@ import { segmented } from './formbits.js';
 const NOUN = { srcs: 'sources', dsts: 'destinations' };
 const KEY = { srcs: 's', dsts: 'd' };
 const MODE = { find: 'Find', filter: 'Filter' };
+// The role's strip on the box, as on the main page's Source and Destination boxes.
+const ROLE = { srcs: 'source', dsts: 'dest' };
 
 // Each bar's step buttons point along it. Keep the key names in step with BOX in gridpanelkeys.js.
 const STEPS = {
@@ -24,7 +26,7 @@ const STEPS = {
 // next match. The step buttons show only while the box has text, which is when the placeholder is gone.
 export function findBoxes(host, { onText, onMode, onStep }) {
   const make = (kind) => {
-    const input = el('input', 'bl-input sode-gridpanel__find-input');
+    const input = el('input', `bl-input bl-rolebar--${ROLE[kind]} sode-gridpanel__find-input`);
     input.type = 'text';
     input.autocomplete = 'off';
     input.spellcheck = false;

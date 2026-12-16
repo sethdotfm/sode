@@ -19,6 +19,8 @@ func TestChromePanelsTopBar(t *testing.T) {
 		n.matches('.bl-divider--vertical') ? '|' : n.id === 'ed-live-screen' ? 'screen' : n.getAttribute('href') + ':' + (n.querySelector('use')?.getAttribute('href') || 'logo')).join(' ');
 		window.noBack = () => !document.body.textContent.includes('Back to Sode');
 		// box: the element whose content box is the page's edges; else the header's siblings set them.
+		// The kit toolbar's end padding: the status ends at the header's content edge.
+		window.inEnd = (head) => head.getBoundingClientRect().right - parseFloat(getComputedStyle(head).paddingRight);
 		window.lined = (head, box) => {
 			const r = (n) => n.getBoundingClientRect(), mid = (n) => r(n).top + r(n).height / 2;
 			const lock = document.querySelector('.sode-lock__who-slot'), title = head.querySelector('.sode-panels__title'), conn = head.querySelector(':scope > .sode__conn');
@@ -27,7 +29,7 @@ func TestChromePanelsTopBar(t *testing.T) {
 			const left = box ? r(box).left + parseFloat(cs.paddingLeft) : Math.min(...content.map((n) => r(n).left));
 			const right = box ? r(box).right - parseFloat(cs.paddingRight) : Math.max(...content.map((n) => r(n).right));
 			return [lock, title, conn].every((n) => Math.abs(mid(n) - mid(head)) < 2) && Math.abs(r(lock).left - r(head).left) < 1.5 && r(title).left >= r(document.querySelector('.sode-lock__who')).right
-				&& Math.abs(r(head).left - left) < 1.5 && Math.abs(r(head).right - right) < 1.5 && Math.abs(r(conn).right - r(head).right) < 1.5;
+				&& Math.abs(r(head).left - left) < 1.5 && Math.abs(r(head).right - right) < 1.5 && Math.abs(r(conn).right - inEnd(head)) < 1.5;
 		};
 		// The Lock bar scrolls with the header: after a scroll it keeps its offset to the bar's first button.
 		window.sticks = () => {
@@ -47,7 +49,7 @@ func TestChromePanelsTopBar(t *testing.T) {
 	b.eval(links)
 	b.waitFor("/panels has Home and Settings, and the status at the right", `(() => {
 		const head = document.querySelector('.sode-panels__head'), conn = head.querySelector(':scope > .sode__conn');
-		return links(head) === './:#bl-i-house ./#settings:#bl-i-settings' && noBack() && !!conn && conn.getBoundingClientRect().right > head.getBoundingClientRect().right - 2
+		return links(head) === './:#bl-i-house ./#settings:#bl-i-settings' && noBack() && !!conn && conn.getBoundingClientRect().right > inEnd(head) - 2
 			&& /^Sode \((Alt\+Shift\+|⌥⇧)h\)$/.test(document.querySelector('.sode-bar__home').dataset.sodeTip) && document.querySelector('.sode-bar__home').getAttribute('aria-keyshortcuts') === 'Alt+Shift+H';
 	})()`)
 	b.waitFor("the Lock bar, the site name and the status are on one line, inside the content's edges", `lined(document.querySelector('.sode-panels__head'))`)

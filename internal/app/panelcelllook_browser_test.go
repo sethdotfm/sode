@@ -28,7 +28,8 @@ func TestChromePanelCellLook(t *testing.T) {
 	b.waitFor("the lock screen goes", `!document.documentElement.dataset.sodeLock`)
 	b.waitFor("the grid is drawn", `document.querySelector('.sode-panel__cell--destination span')?.textContent === 'DSM1' && `+settledJS)
 	b.shot("idle")
-	b.waitFor("the idle Take has an inset line", `(() => { const t = document.querySelector('.sode-panel__take'); return t.disabled && getComputedStyle(t).boxShadow.includes('inset'); })()`)
+	// An idle Take is off, with the kit's faded look for a button that is off.
+	b.waitFor("the idle Take is off and faded", `(() => { const t = document.querySelector('.sode-panel__take'); return t.disabled && Number(getComputedStyle(t).opacity) < 1; })()`)
 	b.waitFor("Info and Page Name are not faded", `['info', 'pageName'].every((k) => getComputedStyle(document.querySelector('.sode-panel__cell--' + k)).opacity === '1')`)
 
 	b.eval(`document.querySelector('.sode-panel__cell--destination').click(); document.querySelector('.sode-panel__cell--source').click(); true`)

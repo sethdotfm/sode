@@ -63,7 +63,7 @@ func TestChromeMainGridPopup(t *testing.T) {
 	// DSM1 is destination 2 (router numbers from 0). Every item is in the Rights and none is pinned, so a display index
 	// is the router number.
 	b.waitFor("the cursor is on DSM1", cursor+`.startsWith('2,')`)
-	b.waitFor("and on CAM 1", `(() => { const j = `+cursor+`.split(',')[1]; return document.querySelector('#grid-pop .sode-gridpanel__src[data-src="' + j + '"]')?.textContent.trim() === 'CAM 1'; })()`)
+	b.waitFor("and on CAM 1", `(() => { const j = `+cursor+`.split(',')[1]; return document.querySelector('#grid-pop .sode-gridpanel__src[data-src="' + j + '"]')?.firstChild.textContent === 'CAM 1'; })()`)
 	b.waitFor("the popup fills the window but for a small margin", `(() => { const r = document.querySelector('.sode-gridpop__box').getBoundingClientRect(); return r.width > innerWidth * 0.9 && r.right < innerWidth && r.height > innerHeight * 0.9 && r.bottom < innerHeight; })()`)
 	b.waitFor("no title, and the dialog keeps its name", `!document.querySelector('#grid-pop .bl-modal__title') && document.querySelector('#grid-pop [role=dialog]').getAttribute('aria-label') === 'Grid'`)
 	b.waitFor("no Levels box, Take or Clear", `!document.getElementById('panel-levels').offsetParent && !document.getElementById('panel-take')?.offsetParent && !document.getElementById('panel-clear')?.offsetParent`)
@@ -127,9 +127,10 @@ func TestChromeMainGridPopup(t *testing.T) {
 		const [n, c, k, x] = ['#panel-staged', '.sode-gridpop__clear', '.sode-gridpop__take', '.sode-gridpop__close'].map((s) => q(s).getBoundingClientRect());
 		return n.right <= c.left && c.right <= k.left && k.right <= x.left && x.left - n.right < 300;
 	})()`)
-	b.waitFor("the badge is a button high, with no status square", `(() => {
-		const n = document.getElementById('panel-staged'), k = document.querySelector('#grid-pop .sode-gridpop__take');
-		return Math.abs(n.getBoundingClientRect().height - k.getBoundingClientRect().height) < 2 && getComputedStyle(n, '::before').display === 'none';
+	// The kit wins (KIT-FEEDBACK.md: Badge without its status square): the count is the kit's badge as it is.
+	b.waitFor("the badge is the kit's badge, on Take's centre line", `(() => {
+		const n = document.getElementById('panel-staged').getBoundingClientRect(), k = document.querySelector('#grid-pop .sode-gridpop__take').getBoundingClientRect();
+		return document.getElementById('panel-staged').classList.contains('bl-badge') && Math.abs((n.top + n.bottom) / 2 - (k.top + k.bottom) / 2) < 2;
 	})()`)
 
 	// One confirm sends one take: History shows one Group of 4 routes. The boxes hold one of them, so it goes once.
