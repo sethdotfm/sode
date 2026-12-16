@@ -5,7 +5,7 @@ import { listStep, pickOrAdd } from './keys.js';
 import { levelBar, levelsShown } from './levelview.js';
 import { srcRow } from './routes.js';
 import { viaWordMark } from './viaview.js';
-import { timeNodes } from './device.js';
+import { timeNodes, hideHistoryOn } from './device.js';
 import { historyPager, beforeGroups, attachFollows, entryNote, undoneBadge, statusNode, groupLevels, groupRouter, groupIds, routeNote } from './history.js';
 import { planEmpty, showResult } from './plans.js';
 import { backStep, forwardStep, ownTakes, redoSteps, keepRedo, entryKey } from './stepback.js';
@@ -260,6 +260,14 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
   }
   histList.addEventListener('blur', () => document.documentElement.removeAttribute('data-keys-on'));
   const keyMode = () => keysOn && document.activeElement === histList;
+  // Keep in step with the Hide History rule in desktop.css: a pick from History (data-sode-pick="") shows it.
+  const historyShown = () => !hideHistoryOn() || document.documentElement.dataset.sodePick === '';
+  // Hide History turned on in keyboard mode: History is gone, so the focus goes back to Source.
+  on('prefs', () => {
+    if (historyShown() || !histArea(document.activeElement)) return;
+    setKeys(false);
+    focusBox(boxes.src.input);
+  });
   document.addEventListener(
     'pointerdown',
     (e) => {
@@ -371,7 +379,9 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     if (plan.items.length) openConfirm(plan);
     else showResult('info', 'Nothing to redo', 'This row has no source or level to take again.');
   }
+  // Hide History has no keyboard mode, so no caller starts it while History is hidden.
   function enterKeys(key) {
+    if (!historyShown()) return;
     setKeys(true);
     histList.focus();
     const list = stops();
@@ -494,5 +504,5 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     return !!n && (histList.contains(n) || $('history-more').contains(n));
   }
 
-  return { renderHistory, enterKeys, keyMode, histList, histArea, onListKey, undoLast, redoLast, pager, useEnd };
+  return { renderHistory, enterKeys, keyMode, historyShown, histList, histArea, onListKey, undoLast, redoLast, pager, useEnd };
 }

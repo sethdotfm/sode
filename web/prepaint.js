@@ -1,5 +1,5 @@
 // Classic script in <head> (blocks) so there is no flash. Every page gets the theme, scale and density. The main page
-// also gets layout and flip; other pages pass data-only="theme".
+// also gets layout, flip and Hide History; other pages pass data-only="theme".
 // Repeats prefs.js resolve() and cachedProfile() inline; web/test/prepaint.test.mjs fails if they disagree.
 (() => {
   const root = document.documentElement;
@@ -100,4 +100,5 @@
   root.dataset.layout = layout;
   if (layout === 'phone') root.dataset.blLayout = 'phone';
   if (pick('sode-flip', 'flip', ['on', 'off'], 'off') === 'on') root.dataset.flip = '';
+  if (pick('sode-hide-history', 'hideHistory', ['on', 'off'], 'off') === 'on') root.dataset.sodeHideHistory = '';
 })();

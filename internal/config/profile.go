@@ -35,6 +35,7 @@ var PrefValues = map[string][]string{
 	"layout":        {"auto", "phone", "desktop"},
 	"clock":         {"24", "12", "locale"},
 	"flip":          {"on", "off"},
+	"hideHistory":   {"on", "off"},
 	"scrollTop":     {"on", "off"},
 	"setStack":      {"and", "or"},
 	"nextMode":      {"number", "fuzzy"},

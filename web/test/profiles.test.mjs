@@ -36,7 +36,7 @@ import { prefFields, prefsWith, withParts, upsertEntry, filterEntry, findByName 
 
 test('prefFields: one per pref, Not set first, saved value chosen', () => {
   const f = prefFields({ theme: 'dark', flip: true, clock: 'bogus' });
-  assert.equal(f.length, 12);
+  assert.equal(f.length, 13);
   assert.equal(f.find((x) => x.key === 'density').label, 'Density');
   assert.equal(f.find((x) => x.key === 'scale').label, 'Scale');
   assert.equal(f.find((x) => x.key === 'theme').value, 'dark');

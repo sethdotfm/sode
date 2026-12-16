@@ -8,8 +8,8 @@ import { PREFS, resolve, cachedProfile } from '../prefs.js';
 
 const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'prepaint.js'), 'utf8');
 
-// The page's dataset (layout, flip present when on), with the values given to the kit's prefs.js as kit.theme
-// (auto for system), kit.scale and kit.density.
+// The page's dataset (layout, and flip and sodeHideHistory when on). Its kit field holds the values given to the kit's
+// prefs.js: kit.theme (auto for system), kit.scale and kit.density.
 function run({ own = {}, profile, global, session, tab, phoneMedia = false, only, style = {}, blPrefs = fakeKit() }) {
   const store = new Map(Object.entries({ 'sode-format': '2', ...own }));
   if (profile !== undefined) store.set('sode-profile-prefs', JSON.stringify(profile));
@@ -30,7 +30,9 @@ function fakeKit() {
   return { got, set: (k, v) => (got[k] = v) };
 }
 
-const NAMES = ['theme', 'scale', 'density', 'layout', 'flip'];
+const NAMES = ['theme', 'scale', 'density', 'layout', 'flip', 'hideHistory'];
+// The on/off prefs that prepaint.js shows as a present attribute.
+const ATTR = { flip: 'flip', hideHistory: 'sodeHideHistory' };
 const junk = [undefined, 'nonsense', '', 7, null, {}, [], 'constructor'];
 const valuesOf = (name) => [...Object.keys(PREFS[name].values), ...(PREFS[name].bool ? [true, false] : []), ...junk];
 const sessions = [
@@ -56,7 +58,7 @@ for (const name of NAMES) {
               let want = resolve(name, stored, cachedProfile(profile, session || tab).prefs, global);
               if (name === 'layout' && want === 'auto') want = phoneMedia ? 'phone' : 'desktop';
               const fromKit = name === 'theme' ? (ds.kit.theme === 'auto' ? 'system' : ds.kit.theme) : ds.kit[name];
-              const got = name === 'flip' ? ('flip' in ds ? 'on' : 'off') : name === 'layout' ? ds.layout : fromKit;
+              const got = ATTR[name] ? (ATTR[name] in ds ? 'on' : 'off') : name === 'layout' ? ds.layout : fromKit;
               n++;
               if (got !== want) {
                 const at = JSON.stringify({ own, prof, glob, session, tab, phoneMedia });
@@ -80,7 +82,7 @@ test('prepaint ignores a cached profile with no user or no prefs object', () => 
 });
 
 test('prepaint with data-only=theme sets only the theme, scale and density', () => {
-  const ds = run({ global: { theme: 'dark', scale: '130', density: '3', layout: 'phone', flip: true }, only: 'theme' });
+  const ds = run({ global: { theme: 'dark', scale: '130', density: '3', layout: 'phone', flip: true, hideHistory: true }, only: 'theme' });
   assert.deepEqual({ ...ds }, { theme: 'dark' });
   assert.deepEqual(ds.kit, { theme: 'dark', scale: '130', density: '3' });
 });

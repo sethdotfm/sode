@@ -27,7 +27,7 @@ export function desktopKeys({
   nothingToClear,
   grid,
 }) {
-  const { histList, histArea, onListKey, enterKeys, keyMode, undoLast, redoLast } = historyView;
+  const { histList, histArea, onListKey, enterKeys, keyMode, undoLast, redoLast, historyShown } = historyView;
   // Ctrl+Z steps back, Ctrl+Shift+Z forward (stepback.js): { own, run } or null.
   const stepOf = (e) => {
     const undo = undoKey(e);
@@ -81,10 +81,11 @@ export function desktopKeys({
       return;
     }
     // Keyboard mode's own key works also from a box. Esc with nothing to clear starts it too (below). A second press goes
-    // back to Source. preventDefault keeps macOS Option+Shift+K from typing a character.
+    // back to Source. Hide History has no keyboard mode. preventDefault keeps macOS Option+Shift+K from typing a
+    // character.
     if (chord(e) === 'alt+shift+k') {
       e.preventDefault();
-      if (e.repeat) return;
+      if (e.repeat || !historyShown()) return;
       if (keyMode()) boxes.src.input.focus();
       else enterKeys();
       return;
@@ -152,7 +153,8 @@ export function desktopKeys({
       }
       return;
     }
-    if (e.target === histList || e.target === document.body) {
+    // Hide History has no keyboard mode: History is hidden.
+    if ((e.target === histList || e.target === document.body) && historyShown()) {
       if (onListKey(e)) e.preventDefault();
       return;
     }
@@ -175,7 +177,7 @@ export function desktopKeys({
         return;
       }
       if (!nothingToClear()) clearEverything();
-      else enterKeys();
+      else if (historyShown()) enterKeys();
     }
   });
 }

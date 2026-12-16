@@ -56,6 +56,7 @@ import { shortcutList } from './shortcuts.js';
 import { combobox } from './widgets.js';
 import { desktopHistory } from './desktophistory.js';
 import { desktopKeys } from './desktopkeys.js';
+import { hideHistoryCentre } from './hidehistory.js';
 import { gridShown, toggleGrid, stagedCount, takeStaged, dropStaged, takeRoutes, paintTake } from './gridpopup.js';
 import { takeWord } from './gridpanelphone.js';
 import { protectKey } from './protects.js';
@@ -769,3 +770,5 @@ presetHost({
     toLevels();
   },
 });
+
+hideHistoryCentre();

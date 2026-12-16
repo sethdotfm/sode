@@ -36,6 +36,7 @@ test('built-in defaults match the old behaviour', () => {
     layout: 'auto',
     clock: '24',
     flip: 'off',
+    hideHistory: 'off',
     scrollTop: 'on',
     searchFilters: 'off',
     setStack: 'and',

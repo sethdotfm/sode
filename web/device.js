@@ -69,6 +69,7 @@ function applyPrefs() {
     root.toggleAttribute('data-flip', applied.flip === 'on');
     emit('flip');
   }
+  if (changed('hideHistory')) root.toggleAttribute('data-sode-hide-history', applied.hideHistory === 'on');
   if (changed('clock')) {
     timeFmt = null;
     emit('namesChecked');
@@ -84,6 +85,11 @@ export const flipped = () => pref('flip') === 'on';
 export const setFlip = (on) => setPref('flip', on ? 'on' : 'off');
 
 export const scrollTopPref = () => pref('scrollTop') === 'on';
+
+// Desktop main page only: desktop.css hides History under html[data-layout="desktop"][data-sode-hide-history].
+export const hideHistoryOn = () => pref('hideHistory') === 'on';
+// Writes the opposite, never '': with Everyone on, '' would follow Everyone and change nothing.
+export const toggleHideHistory = () => setPref('hideHistory', hideHistoryOn() ? 'off' : 'on');
 
 // The next value of a pref with steps (Scale, Density), after the last the first. Writes a value, never '': '' would
 // follow the defaults and can change nothing.

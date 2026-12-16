@@ -126,7 +126,7 @@ func TestDeviceDefaults(t *testing.T) {
 		t.Fatalf("blank block: %+v %v", c.DeviceDefaults, err)
 	}
 	b, _ := json.Marshal(Defaults())
-	if !strings.Contains(string(b), `"browserDefaults":{"theme":"system","scale":"100","density":"2","layout":"auto","clock":"24","flip":false,"scrollTop":true,"searchFilters":false,"setStack":"and","nextMode":"number","stackGap":"30","paletteChar":"\u003e"}`) {
+	if !strings.Contains(string(b), `"browserDefaults":{"theme":"system","scale":"100","density":"2","layout":"auto","clock":"24","flip":false,"hideHistory":false,"scrollTop":true,"searchFilters":false,"setStack":"and","nextMode":"number","stackGap":"30","paletteChar":"\u003e"}`) {
 		t.Fatalf("json: %s", b)
 	}
 }

@@ -21,7 +21,7 @@ import { closeShown } from './dialogkeys.js';
 import { closeOpenConfirm } from './keyconfirm.js';
 import { lockState } from './lock.js';
 import { lockCovers } from './lockrules.js';
-import { pref, isDark, flipTheme, stepPref, themeHeld } from './device.js';
+import { pref, isDark, flipTheme, stepPref, themeHeld, toggleHideHistory, hideHistoryOn } from './device.js';
 import { PREFS, PREF_LABELS } from './prefs.js';
 import { profileName, profile, saveProfile } from './profile.js';
 import { readJSON, writeJSON, readTab, writeTab } from './store.js';
@@ -146,6 +146,7 @@ export function paletteRows() {
     panels,
     settings,
     who: who(),
+    hideHistory: pref('hideHistory'),
     keyList: hasKeyList(),
   });
 }
@@ -494,6 +495,10 @@ function runHere(row) {
     stepPref(id);
     const name = PREF_LABELS[id];
     showResult('done', `${name} changed`, `The ${name.toLowerCase()} is ${PREFS[id].values[pref(id)]} now.`);
+  } else if (id === 'hideHistory') {
+    toggleHideHistory();
+    const on = hideHistoryOn();
+    showResult('done', on ? 'History hidden' : 'History shown', on ? 'History is hidden on this browser now.' : 'History shows on this browser now.');
   }
 }
 

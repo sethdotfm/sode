@@ -67,6 +67,8 @@ The kit's `prefs.js` owns Theme, Scale and Density on `<html>` (ADR 0014). Sode'
 | (none) | `sode-scale` | `localStorage` |
 | `data-compact` on `<html>` | removed: the kit's `data-density` | page attribute |
 
+`hideHistory` (`sode-hide-history`, `data-sode-hide-history` on `<html>`) is a new pref, not a rename of `compact`. An old `compact` value does not turn it on.
+
 Sode does not write Scale or Density to `<html>` itself any more. It writes the theme only before the first frame (prepaint.js), and the kit then sets the same value. `belay-ui-prefs` is the kit's own `localStorage` key: a copy that the kit writes when Sode sets a value. A held theme (a panel that stores its own) does not go into the copy. Sode's prefs win at every load.
 
 ## Branding removed
