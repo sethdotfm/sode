@@ -19,7 +19,7 @@ Parent #932. Base `integration/overnight` (#931). Simulator only; no push to `ma
 - #942 (`integration/belay-prefs-roles` 2709f86): red, expected. PR run 49763706315 failed only Grid panel checks that still expect the old 90% root size; the panel stream updates them and the merged branch carries both:
   `--- FAIL: TestChromeGridPanelLook`, `--- FAIL: TestChromeGridPanelLiveUpdate`, `--- FAIL: TestChromeGridPanelScrollBars`, `--- FAIL: TestChromeGridPanelDesign`, `--- FAIL: TestChromeGridPanelFind`, `--- FAIL: TestChromeGridPanelScale`.
 - #941 (`integration/belay-panels` acdc090): red, expected. PR run 49762725530: `--- FAIL: TestChromeGridPanelLook (16.84s)`; fixed on the merged branch by the seam work.
-- #943 (`integration/belay-ui`): 9ecc01c: CI run pending at the time of writing (see the last line of this report). Earlier runs on this branch: 1ea4367 green (run 49770220810); 26340b0 red on two checks (fixed, below); 0cb2032 red on one check, `settingsprotectslayout_browser_test.go:74: the link is "bl-btn bl-btn--outline sode-btn--fill", want a normal outline button` / `--- FAIL: TestChromeSettingsProtectsLayout (4.03s)`, fixed in 9ecc01c (the check expected the old class list).
+- #943 (`integration/belay-ui`): 9ecc01c: green. Push run 49824172035 and PR run 49824188464 pass every job (lint, go, leak, browser shards 0 to 2, ci-ok); no flaky reruns. Earlier runs on this branch: 1ea4367 green (run 49770220810); 26340b0 red on two checks (fixed, below); 0cb2032 red on one check, `settingsprotectslayout_browser_test.go:74: the link is "bl-btn bl-btn--outline sode-btn--fill", want a normal outline button` / `--- FAIL: TestChromeSettingsProtectsLayout (4.03s)`, fixed in 9ecc01c (the check expected the old class list).
 
 ## Seams (phase 2)
 
@@ -76,4 +76,4 @@ Owner decisions taken in chat on 2026-12-16 (in the ledger): Branding removed en
 
 ## Final CI
 
-FINAL_CI
+`integration/belay-ui` 9ecc01c, the head of #943: CI green on push (run 49824172035) and on the PR (run 49824188464); vuln and Claude Code Review green.

@@ -65,3 +65,4 @@
 - CI fix merged 525b613 (ff): Free button width (0a38344); TestChromePanelsTopBar expectation changed to the two-row phone bar that fix B2 made on purpose; Levels min-width regression only partly fixed (525b613, not re-measured).
 - Fix C merged 0cb2032 (ff): kit overrides moved to sode- classes with scan tests (3 tokens allowlisted as app-set tokens; 146 kit-part-in-Sode-container rules counted and may only go down); Settings saving in one place; wrapper residue gone; setOffline in windowstate.js; data-fill. Not done: store rewrite check, tip setters/placers, panels.css formulas, lock.css keyframe copy.
 - CI 0cb2032 (run 49821634314): one failure, TestChromeSettingsProtectsLayout expected the old class list; orchestrator fixed the check in 9ecc01c (passes by name; -short passes). Final CI run on 9ecc01c pending. Deadline reached for new work: phase 4.
+- Final CI on 9ecc01c green (push 49824172035, PR 49824188464). Phase 4 done.
