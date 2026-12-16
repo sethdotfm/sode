@@ -4,7 +4,7 @@ import { $, el } from './core.js';
 import { btn } from './formbits.js';
 import { dialogAttrs } from './modal.js';
 import { initScreen } from './panelfull.js';
-import { hostOf } from './tiphost.js';
+import { hostOf, setTip } from './tiphost.js';
 
 export function pageUi() {
   return {
@@ -131,6 +131,8 @@ export function levelsBox() {
   const label = el('label', 'sode__label', 'Levels');
   label.htmlFor = 'panel-lvl';
   const box = el('div', 'sode__box sode__box--levels sode-gridpanel__levels', el('div', 'sode__box-head', label), input, el('div', 'sode__picker', pick, all));
+  // The wrapper joins when the box does (tiphost.js); the CSS lists it with .sode__all.
+  setTip(all, 'All levels, or none');
   box.id = 'panel-levels';
   box.hidden = true;
   return box;

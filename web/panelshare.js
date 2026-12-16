@@ -1,6 +1,7 @@
 // The Share modal on the panels page, with People first and Link with key (panelkeytab.js). Sharing is only the share
 // field of PUT /api/v1/panels/{id}.
-import { el } from './core.js';
+import { el, setTip } from './core.js';
+import { hostOf } from './tiphost.js';
 import { btn, check } from './formbits.js';
 import { linkRow } from './panellinkrow.js';
 import { question } from './modal.js';
@@ -24,17 +25,12 @@ export function openShare(panel, ctx) {
 
   const note = el('span', { class: 'sode__hint', role: 'status' });
   const saveBtn = btn('sode-btn--primary', 'Save');
-  // One tip on the group: a tip on a label would wrap it, and the kit's checked style needs the label next to its radio.
-  const modes = el('div', {
-    class: 'bl-btn-group',
-    role: 'radiogroup',
-    'aria-label': 'Who can use this panel',
-    tip: 'Others can use the panel, not change it',
-  });
+  const modes = el('div', { class: 'bl-btn-group', role: 'radiogroup', 'aria-label': 'Who can use this panel' });
   const picker = el('div', 'sode-ov__people');
   const peopleTab = el('div', 'sode-ov__sharebody', modes, picker, linkRow(panel));
 
   function paint() {
+    const pairs = [];
     modes.replaceChildren(
       ...MODES.flatMap(([mode, text]) => {
         const r = el('input', 'bl-btn-check');
@@ -45,9 +41,17 @@ export function openShare(panel, ctx) {
         r.checked = draft.mode === mode;
         const l = el('label', 'bl-btn bl-btn--outline', text);
         l.htmlFor = r.id;
+        pairs.push([mode, r, l]);
         return [r, l];
       }),
     );
+    // Only the choices that share the panel carry the tip. The wrapper takes the radio in with its label, since the
+    // kit's checked style needs the two side by side.
+    for (const [mode, r, l] of pairs) {
+      if (mode === 'me') continue;
+      setTip(l, 'Others can use the panel, not change it');
+      hostOf(l).prepend(r);
+    }
     picker.hidden = draft.mode !== 'named';
     picker.replaceChildren();
     if (draft.mode === 'named') {

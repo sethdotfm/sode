@@ -1,5 +1,6 @@
 // The Grid panel's nodes. Each is made one time and moves between crosspoints and names as the grid scrolls
-// (gridpanelview.js). So a paint changes attributes and Text data, never childList.
+// (gridpanelview.js). So a paint changes attributes and Text data, never childList. One node moves on a pointer move,
+// not in a paint. It is the Via tip area, which viaTipAt takes into the crosspoint under the pointer.
 import { el, icon, setTip } from './core.js';
 import { iconHref } from './sprite.js';
 import { pieFill } from './gridpanellevels.js';

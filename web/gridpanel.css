@@ -396,6 +396,8 @@ html:has(.sode-gridpanel) {
 .sode-gridpanel__tip.sode-tip {
   inset: 0;
   position: absolute;
+  /* Over the kit's dashed ::after on a protected name, which would take the pointer from the mark's tip. */
+  z-index: 1;
 }
 .sode-gridpanel__prot[hidden],
 .sode-gridpanel__held[hidden],
@@ -1028,7 +1030,7 @@ html:has(.sode-gridpanel) {
 .sode-gridpanel__levels > .sode__input {
   grid-row: 2;
 }
-.sode-gridpanel__levels :is(.sode__levels, .sode__all) {
+.sode-gridpanel__levels :is(.sode__levels, .sode__all, .sode-tip:has(> .sode__all)) {
   grid-row: 3;
 }
 .sode-gridpanel__levels:has(> .sode-gridpanel__take:not([hidden])) {
@@ -1394,12 +1396,16 @@ html:has(.sode-gridpanel) {
   width: auto;
 }
 /* A short, quiet button under the Levels box, as wide as it. Its words change, so its width is the column's. */
+:root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__levels .sode-tip:has(> .sode__all) {
+  align-self: end;
+  display: flex;
+  grid-area: input;
+}
 :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__levels .sode__all {
   align-self: end;
   flex-direction: row;
   font-size: var(--bl-text-sm);
   gap: var(--bl-space-2);
-  grid-area: input;
   height: var(--sode-all-h);
   min-width: 0;
   white-space: nowrap;

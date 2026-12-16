@@ -89,7 +89,7 @@
 }
 :root[data-layout="phone"]
   .sode-gridpanel__deck:not([data-open])
-  :is(.sode-gridpanel__tools, .sode__box-head, .sode__input, .sode__levels, .sode__all, .sode-gridpanel__finds) {
+  :is(.sode-gridpanel__tools, .sode__box-head, .sode__input, .sode__levels, .sode__all, .sode-tip:has(> .sode__all), .sode-gridpanel__finds) {
   display: none;
 }
 /* Open: the Levels box and the search boxes, each a row under the band. Wide parts scroll or cut off rather than
@@ -111,7 +111,7 @@
   grid-row: 5;
   overflow-x: auto;
 }
-:root[data-layout="phone"] .sode-gridpanel__deck[data-open] .sode__all {
+:root[data-layout="phone"] .sode-gridpanel__deck[data-open] :is(.sode__all, .sode-tip:has(> .sode__all)) {
   grid-column: 5;
   grid-row: 5;
 }

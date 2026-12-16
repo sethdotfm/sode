@@ -3,3 +3,4 @@
 - Changed: The Step in border and label use the blue of the kit's override status in place of a level color.
 - Changed: Panel pages follow your Scale and Density. A Grid panel has the prototype's sizes at Scale 100 and fits a 2500 by 750 window. A panel that stores its own theme keeps it when the theme of your system changes.
 - Fixed: On a Buttons panel, the current source and a connected route are green again, not grey. A Grid panel marks Find results in the accent color, not in the amber of Take.
+- Fixed: On a Grid panel, the tip of a protected destination shows again. Select All on a panel page has its tip, and the share tip is only on the choices that share the panel.
