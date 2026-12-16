@@ -126,7 +126,7 @@ Types:
 - **Where:** web/panellook.js:25
 - **What happened:** A Sode panel can store its own theme. `prefs.js` overwrites `data-theme` on `<html>`, so a page cannot keep a theme that is not the viewer's.
 - **What was expected:** A way to pin the theme for one page while `prefs.js` still applies scale and density.
-- **Workaround:** none yet. A panel that stores its own theme keeps it (ADR 0014, owner decision 5).
+- **Workaround:** `web/panelrun.js` holds the stored theme with `holdTheme` in `web/device.js`, which writes it through `window.blPrefs.set` in place of the viewer's theme while the panel shows. The viewer's Theme pref does not change. `TestChromePanelStoredThemeHolds` checks it across an OS theme change.
 - **Found by:** agent
 - **Reported:** no
 

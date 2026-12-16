@@ -1,5 +1,5 @@
 // Imported by the Sode page and the panels pages, so a watcher is told on either.
-import { el, icon, onMsg, wsSend } from './core.js';
+import { el, icon, onMsg, wsSend, setTip } from './core.js';
 import { noticeText, badgeText, bannerText, clearNote, shouldNotify, lostText } from './panelwatchrules.js';
 
 const TOAST_MS = 20000;
@@ -12,7 +12,7 @@ function host() {
   if (stack) return stack;
   stack = el('div', 'bl-toast-stack');
   stack.setAttribute('aria-live', 'polite');
-  badge = el('a', 'bl-badge bl-badge--error bl-tip--end');
+  badge = el('a', 'bl-badge bl-badge--error');
   badge.href = 'panels';
   badge.hidden = true;
   badge.dataset.panelBadge = '';
@@ -149,7 +149,7 @@ function setBadge(rows) {
   drawBanners();
   badge.hidden = rows.length === 0 || banners.length > 0;
   badge.textContent = rows.length ? badgeText(rows) : '';
-  badge.dataset.blTip = rows.map((r) => `${r.name}: ${r.device}`).join('\n');
+  setTip(badge, rows.map((r) => `${r.name}: ${r.device}`).join('\n'), 'end');
 }
 
 export const notifyPermission = () => (typeof Notification === 'undefined' ? 'unsupported' : Notification.permission);

@@ -24,7 +24,13 @@ export function openShare(panel, ctx) {
 
   const note = el('span', { class: 'sode__hint', role: 'status' });
   const saveBtn = btn('sode-btn--primary', 'Save');
-  const modes = el('div', { class: 'bl-btn-group', role: 'radiogroup', 'aria-label': 'Who can use this panel' });
+  // One tip on the group: a tip on a label would wrap it, and the kit's checked style needs the label next to its radio.
+  const modes = el('div', {
+    class: 'bl-btn-group',
+    role: 'radiogroup',
+    'aria-label': 'Who can use this panel',
+    tip: 'Others can use the panel, not change it',
+  });
   const picker = el('div', 'sode-ov__people');
   const peopleTab = el('div', 'sode-ov__sharebody', modes, picker, linkRow(panel));
 
@@ -39,7 +45,6 @@ export function openShare(panel, ctx) {
         r.checked = draft.mode === mode;
         const l = el('label', 'bl-btn bl-btn--outline', text);
         l.htmlFor = r.id;
-        if (mode !== 'me') l.dataset.blTip = 'Use, not change';
         return [r, l];
       }),
     );

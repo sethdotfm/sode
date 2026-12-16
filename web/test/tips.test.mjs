@@ -30,12 +30,11 @@ test('el() leaves out a blank tip', () => {
 });
 
 // The kit puts data-bl-tip on a bl-tip-host wrapper, never on the control (seam probe 5). Only tiphost.js and tooltip.js
-// name the attribute in a script. The panel page files wait for their own change (stream 3); drop PANEL then.
+// name the attribute in a script.
 test('no data-bl-tip on an element that is not a bl-tip-host', () => {
   const dir = new URL('../', import.meta.url);
-  const PANEL = /^(panel|panels|gridpanel|editor|paneleditor)/;
   const hits = [];
-  for (const f of readdirSync(dir).filter((f) => /\.(js|html)$/.test(f) && !PANEL.test(f))) {
+  for (const f of readdirSync(dir).filter((f) => /\.(js|html)$/.test(f))) {
     const src = readFileSync(new URL(f, dir), 'utf8');
     if (f.endsWith('.html')) {
       for (const [tag] of src.matchAll(/<[a-z][^>]*\sdata-bl-tip=[^>]*>/g))

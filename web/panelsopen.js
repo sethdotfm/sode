@@ -1,6 +1,6 @@
 // Reload on the panels page's Open now list (POST /api/v1/panels/{id}/instances/reload): per row and for every page
 // of the panel. A Trusted user only, as for an Assign; the server says so again.
-import { el, icon } from './core.js';
+import { el, icon, setTip } from './core.js';
 import { reloadAllState } from './panelbackrules.js';
 import { streamState } from './panelassignrules.js';
 
@@ -10,8 +10,7 @@ function button(label, tip, state, onClick) {
   const b = el('button', 'bl-btn bl-btn--outline bl-btn--sm', icon('rotate-cw'), ` ${label}`);
   b.type = 'button';
   b.disabled = state !== 'ready';
-  b.dataset.blTip = state === 'ready' ? tip : 'Offline: no open page';
-  b.classList.add('bl-tip--end');
+  setTip(b, state === 'ready' ? tip : 'Offline: no open page', 'end');
   b.addEventListener('click', onClick);
   return b;
 }

@@ -5,7 +5,8 @@
 .sode-panel__grid.sode-gridpanel {
   display: block;
   /* The Grid's sizes. These values are the spec: the owner accepted them after the design review, and no branch or
-     prototype overrides them. At the Grid page's 90% root (base.css): 64.8 px crosspoints, a 187 by 101 px corner.
+     prototype overrides them. They are the prototype's: at scale 100, 72 px crosspoints and a 208 by 112 px corner. The page
+     follows the viewer's scale and density, with no root size of its own.
      Scripts read them through the probe (gridpanelnodes.js gridFrame) and keep no copy. TestChromeGridPanelDesign
      pins them. The scroll bars are Sode's own big ones (bigscroll.js), the same on both axes; the phone scrolls by
      touch and keeps thin native ones. */
@@ -389,6 +390,12 @@ html:has(.sode-gridpanel) {
   display: flex;
   font-size: var(--bl-text-xs);
   gap: var(--bl-space-1);
+  position: relative;
+}
+/* A tip area (gridpanelnodes.js tipArea) covers its crosspoint or mark, so its tip shows over the whole node. */
+.sode-gridpanel__tip.sode-tip {
+  inset: 0;
+  position: absolute;
 }
 .sode-gridpanel__prot[hidden],
 .sode-gridpanel__held[hidden],
@@ -636,14 +643,15 @@ html:has(.sode-gridpanel) {
   background-color: var(--bl-dest);
   box-shadow: inset 0 0 0 calc(var(--bl-border-w) * 2) var(--bl-text-strong);
 }
-/* Find matches (gridpanelfind.js): an amber wash and bar, apart from a pick's accent. Picked wins where both apply. */
+/* Find matches (gridpanelfind.js): an accent wash and bar, since a found result is the accent's job
+   (docs/color-roles.md). Amber stays for Take and staged routes. Picked wins where both apply. */
 .sode-gridpanel__src[data-found]:not([data-picked]),
 .sode-gridpanel__dst[data-found]:not([data-picked]) {
-  background-color: color-mix(in oklab, var(--bl-status-warn-fill) 35%, var(--bl-surface-raised));
-  box-shadow: inset 0 calc(var(--bl-border-w) * -4) 0 var(--bl-status-warn-fill);
+  background-color: color-mix(in oklab, var(--bl-accent) 35%, var(--bl-surface-raised));
+  box-shadow: inset 0 calc(var(--bl-border-w) * -4) 0 var(--bl-accent);
 }
 .sode-gridpanel__dst[data-found]:not([data-picked]) {
-  box-shadow: inset calc(var(--bl-border-w) * 4) 0 0 var(--bl-status-warn-fill);
+  box-shadow: inset calc(var(--bl-border-w) * 4) 0 0 var(--bl-accent);
 }
 /* What Find or a jump went to pulses (gridpanelview.js goTo; HIT_MS there is 3 x 0.45s): a ring in the strong text
    color round each name and round the crosspoint, with no change to their own colors. Two equal animations, so a
@@ -735,7 +743,7 @@ html:has(.sode-gridpanel) {
   grid-row: 3;
 }
 /* The Destinations word gives way to the mode switch where the corner is narrow. */
-.sode-gridpanel__head:has(> .sode-gridpanel__find-mode) > .sode-gridpanel__label--dst {
+.sode-gridpanel__head:has(> .sode-tip > .sode-gridpanel__find-mode) > .sode-gridpanel__label--dst {
   grid-column: 1;
 }
 /* Read from the bottom up, as a spine label is. */
@@ -798,14 +806,17 @@ html:has(.sode-gridpanel) {
   --sode-step-w: 1.5rem;
   position: relative;
 }
-:root:not([data-layout="phone"]) .sode-gridpanel__find-step {
+:root:not([data-layout="phone"]) .sode-tip:has(> .sode-gridpanel__find-step) {
   inset-inline-end: var(--sode-steps-end);
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
   width: var(--sode-step-w);
 }
-:root:not([data-layout="phone"]) .sode-gridpanel__find-step[data-dir="-1"] {
+:root:not([data-layout="phone"]) .sode-gridpanel__find-step {
+  width: var(--sode-step-w);
+}
+:root:not([data-layout="phone"]) .sode-tip:has(> .sode-gridpanel__find-step[data-dir="-1"]) {
   inset-inline-end: calc(var(--sode-steps-end) + var(--sode-step-w));
 }
 :root:not([data-layout="phone"]) .sode-gridpanel__find[data-counted] .sode-gridpanel__find-count {
@@ -819,8 +830,13 @@ html:has(.sode-gridpanel) {
 .sode-gridpanel__find-mode {
   align-items: center;
   display: flex;
+  flex: 1 1 auto;
   font-size: var(--bl-text-xs);
   gap: var(--bl-space-2);
+  min-height: 0;
+}
+/* The switch's tip wrapper (gridpanelfindbox.js) is the cell. */
+.sode-tip:has(> .sode-gridpanel__find-mode) {
   grid-column: 2;
   grid-row: 3;
   min-height: 0;
@@ -1030,11 +1046,15 @@ html:has(.sode-gridpanel) {
   white-space: nowrap;
 }
 /* Clear and the note beside Take (gridpanelnote.js). Clear drops what Esc drops. */
-.sode-gridpanel__clear {
+/* Clear's tip wrapper (gridpanelnote.js) is the cell, and Clear fills it. */
+.sode-tip:has(> .sode-gridpanel__clear) {
   align-self: start;
   grid-column: 3;
   grid-row: 4;
   justify-self: end;
+}
+.sode-tip > .sode-gridpanel__clear {
+  flex: 1 1 auto;
 }
 .sode-gridpanel__note {
   display: flex;
@@ -1122,7 +1142,7 @@ html:has(.sode-gridpanel) {
 .sode-panels:has(.sode-gridpanel) {
   max-width: none;
 }
-.sode-panels:has(.sode-gridpanel) :is(#panel-full, #panel-kiosk) {
+.sode-panels:has(.sode-gridpanel) :is(#panel-full, #panel-kiosk, .sode-tip:has(> :is(#panel-full, #panel-kiosk))) {
   display: none;
 }
 /* The main page's status block, at the header row's right end here. Kiosk mode hides it with the header. */
@@ -1140,7 +1160,8 @@ html:has(.sode-gridpanel) {
 :root[data-layout="phone"] .sode-gridpanel__headrow {
   display: contents;
 }
-:root[data-layout="phone"] :is(.sode-gridpanel__headrow > .sode__conn, .sode-gridpanel__slot, .sode-gridpanel__settings) {
+:root[data-layout="phone"]
+  :is(.sode-gridpanel__headrow > .sode__conn, .sode-gridpanel__slot, .sode-gridpanel__settings, .sode-tip:has(> .sode-gridpanel__settings)) {
   display: none;
 }
 /* In the header buttons (panelfull.js), the Panels link is a header button, not the fixed footer, so the page needs no strip. */
@@ -1151,11 +1172,6 @@ html:has(.sode-gridpanel) {
 }
 :root:not([data-layout="phone"]) .sode-panels:has(.sode-gridpanel__deck .sode-panels__home) {
   padding-bottom: 0;
-}
-/* At the top of the deck the link's tip opens below it, not above the window. */
-.sode-gridpanel__tools .sode-panels__home .bl-tip--top[data-bl-tip]::after {
-  bottom: auto;
-  top: calc(100% + var(--bl-space-2));
 }
 
 .sode-gridpanel__label {
@@ -1217,7 +1233,7 @@ html:has(.sode-gridpanel) {
   grid-template-columns: minmax(0, 1fr) auto;
   margin-bottom: var(--bl-space-3);
 }
-.sode-gridpanel__finds > .sode-gridpanel__find-mode {
+.sode-gridpanel__finds > .sode-tip:has(> .sode-gridpanel__find-mode) {
   grid-column: 2;
   grid-row: 1 / 3;
 }
@@ -1402,11 +1418,13 @@ html:has(.sode-gridpanel) {
   min-width: 100%;
   width: 0;
 }
-:root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__clear {
+:root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-tip:has(> .sode-gridpanel__clear) {
   align-self: stretch;
   grid-area: clear;
-  height: auto;
   justify-self: stretch;
+}
+:root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__clear {
+  height: auto;
 }
 :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__take {
   align-self: stretch;
@@ -1427,7 +1445,9 @@ html:has(.sode-gridpanel) {
 :root:not([data-layout="phone"]) :is(.sode-gridpanel__deck, .sode-gridpop__band) .sode-gridpanel__find {
   align-items: stretch;
 }
-:root:not([data-layout="phone"]) :is(.sode-gridpanel__deck, .sode-gridpop__band) :is(.sode-gridpanel__find-input, .sode-gridpanel__find-step) {
+:root:not([data-layout="phone"])
+  :is(.sode-gridpanel__deck, .sode-gridpop__band)
+  :is(.sode-gridpanel__find-input, .sode-gridpanel__find-step, .sode-tip:has(> .sode-gridpanel__find-step)) {
   height: 100%;
 }
 /* In the band the switch has a box as tall as the two search boxes. Its column is auto: the words keep their width. */
@@ -1436,9 +1456,12 @@ html:has(.sode-gridpanel) {
   border: var(--bl-border-w) solid var(--bl-edge);
   font-size: var(--bl-text-sm);
   gap: var(--bl-space-3);
-  grid-area: mode;
   justify-content: center;
   padding: 0 var(--bl-space-3);
+}
+:root:not([data-layout="phone"]) :is(.sode-gridpanel__deck, .sode-gridpop__band) .sode-tip:has(> .sode-gridpanel__find-mode) {
+  grid-area: mode;
+  min-width: max-content;
 }
 /* On the panel page the switch has no box: a box read as a button. */
 :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__find-mode {
@@ -1550,6 +1573,9 @@ html:has(.sode-gridpanel) {
   grid-template-rows: auto auto var(--sode-pick) var(--sode-pick);
 }
 /* In the Live Editor the Filter switch sits beside the two search boxes at one box's height, with no box of its own. */
+:root:not([data-layout="phone"]) .sode-gridpanel__deck--live .sode-tip:has(> .sode-gridpanel__find-mode) {
+  align-self: center;
+}
 :root:not([data-layout="phone"]) .sode-gridpanel__deck--live .sode-gridpanel__find-mode {
   align-self: center;
   background: none;
@@ -1607,8 +1633,9 @@ html:has(.sode-gridpanel) {
 [data-sode-chip]:not([data-layout="phone"], [data-sode-kiosk]) .sode-gridpanel__whorule ~ .sode-panels__head {
   padding-inline-start: 0;
 }
-.sode-gridpanel__tools:has(> :is(#panel-screen, #ed-live-screen)[hidden]) > .sode-gridpanel__toolrule,
-:root[data-layout="phone"] :is(.sode-gridpanel__namerule, .sode-gridpanel__toolrule, .sode-gridpanel__edit, .sode-gridpanel__copy, .sode-gridpanel__msg) {
+.sode-gridpanel__tools:has(> .sode-tip > :is(#panel-screen, #ed-live-screen)[hidden]) > .sode-gridpanel__toolrule,
+:root[data-layout="phone"] :is(.sode-gridpanel__namerule, .sode-gridpanel__toolrule, .sode-gridpanel__msg),
+:root[data-layout="phone"] .sode-tip:has(> :is(.sode-gridpanel__edit, .sode-gridpanel__copy)) {
   display: none;
 }
 /* Below 1440 px Take is narrower than its 12rem, so the message box keeps room for the banner. */

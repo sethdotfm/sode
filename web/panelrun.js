@@ -19,7 +19,7 @@ import { panelIn, placesUsed } from './panelitems.js';
 import { makePlaces, mergeTally, mergeProtected, mergeNames, wireRoutes, undoIn, presetsIn } from './routerids.js';
 import { crossing, planOf as tiePlanOf, withTies, storedClash, bare } from './paneltierules.js';
 import { lookOf } from './panellook.js';
-import { pref } from './device.js';
+import * as device from './device.js';
 import { createArt } from './panelart.js';
 import { createWake, enterFullscreen, featureNotes, wantsFullscreen } from './panelfeel.js';
 import { watchPanel } from './panellive.js';
@@ -203,9 +203,16 @@ function makeDoor(seg, ui, embedded, given, run) {
 // Title, header, font scale and theme come from the stored panel, so a live update runs it again. Auto is the device
 // setting as it is now, which the theme key (themekey.js) changes. A stored theme marks the page, and the key then
 // does nothing.
+// A stored theme is held with device.js holdTheme, so the kit's prefs.js shows it and the viewer's Theme pref does not
+// change (KIT-FEEDBACK.md). Where device.js has no holdTheme yet, an observer puts the stored theme back. It does this
+// each time the kit writes data-theme, for example on an OS theme change.
 function lookApplier(ui, embedded) {
   const root = document.documentElement;
   const chrome = embedded ? null : initChrome(ui);
+  let pinned = '';
+  const keep = new MutationObserver(() => {
+    if (pinned && root.dataset.theme !== pinned) root.dataset.theme = pinned;
+  });
   const setTheme = (t) => {
     // Embedded, the panel's tokens switch with color-scheme and the editor around it keeps its own theme.
     if (embedded) {
@@ -213,7 +220,11 @@ function lookApplier(ui, embedded) {
       return;
     }
     root.toggleAttribute('data-sode-panel-theme', t !== 'auto');
-    const want = t === 'auto' ? pref('theme') : t;
+    if (device.holdTheme) return device.holdTheme(t === 'auto' ? '' : t);
+    pinned = t === 'auto' ? '' : t;
+    if (pinned) keep.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+    else keep.disconnect();
+    const want = t === 'auto' ? device.pref('theme') : t;
     if (want !== 'system') root.dataset.theme = want;
     else delete root.dataset.theme;
   };

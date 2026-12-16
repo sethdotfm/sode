@@ -203,7 +203,7 @@ body {
 }
 /* A Broken or Name moved cell (panelview.js statusIcon), and a cell on a down router (paintDown). */
 .sode-panel__status-mark {
-  color: var(--bl-status-warn-fill);
+  color: var(--bl-status-warn);
   inset-block-start: var(--bl-space-1);
   inset-inline-start: var(--bl-space-1);
   position: absolute;
@@ -236,7 +236,7 @@ body {
   color: var(--bl-text-on-accent);
 }
 .sode-panel__cell[data-s="current"] {
-  background-color: var(--bl-status-ok);
+  background-color: var(--bl-confirm);
   color: var(--bl-text-on-accent);
 }
 .sode-panel__cell[data-s="staged"] {
@@ -252,9 +252,9 @@ body {
   background-color: color-mix(
     in oklab,
     var(--bl-text-strong) calc(var(--pulse) * var(--panel-pulse-deep)),
-    color-mix(in oklab, var(--bl-status-ok) calc(var(--panel-pulse-floor) + var(--pulse) * (100% - var(--panel-pulse-floor))), var(--bl-current-idle))
+    color-mix(in oklab, var(--bl-confirm) calc(var(--panel-pulse-floor) + var(--pulse) * (100% - var(--panel-pulse-floor))), var(--bl-current-idle))
   );
-  box-shadow: inset 0 0 0 var(--bl-space-1) var(--bl-status-ok);
+  box-shadow: inset 0 0 0 var(--bl-space-1) var(--bl-confirm);
   color: var(--bl-text-on-accent);
 }
 /* Small text keeps the full on-accent color on a pulsing fill: at 85% it would drop under 4.5:1 at the floor. */
@@ -267,7 +267,7 @@ body {
   outline-offset: calc(var(--bl-space-1) * -1);
 }
 .sode-panel__cell[data-result="connected"] {
-  box-shadow: inset 0 0 0 var(--bl-space-2) var(--bl-status-ok);
+  box-shadow: inset 0 0 0 var(--bl-space-2) var(--bl-confirm);
 }
 .sode-panel__cell[data-result="already"] {
   box-shadow: inset 0 0 0 var(--bl-space-2) var(--bl-status-idle);
@@ -1502,7 +1502,8 @@ body {
   padding-inline-end: var(--sode-littlescroll-w);
 }
 /* Move and Remove while the list follows the router: hidden, in their place, so Pin stays over the rows' Pin. */
-.sode-edge__acts > .sode-edge__gone {
+.sode-edge__acts > .sode-edge__gone,
+.sode-edge__acts > .sode-tip > .sode-edge__gone {
   visibility: hidden;
 }
 .sode-edge__acts > [hidden] {

@@ -26,6 +26,8 @@ test('every Take control is amber, never the red button', () => {
     [/class="bl-btn bl-btn--commit sode__patch"/, 'index.html'],
     [/class="bl-btn bl-btn--commit sode__confirm-ok" id="confirm-ok">Take/, 'index.html'],
     [/class="bl-btn bl-btn--commit sode__confirm-ok" id="confirm-ok">Take/, 'panel.html'],
+    [/bl-modal__header--warn"><span class="bl-modal__title" id="confirm-title">Confirm take/, 'panel.html'],
+    [/'bl-modal__header bl-modal__header--warn', el\('span', \{ class: 'bl-modal__title', id: 'confirm-title' \}, 'Confirm take'\)/, 'panelmount.js'],
     [/btn\('bl-btn--commit', 'Take'/, 'panelmount.js'],
     [/'bl-btn bl-btn--commit sode-panel__take sode-gridpanel__take'/, 'gridpaneltake.js'],
     [/act\('bl-btn--commit sode-gridpop__take'/, 'gridpopup.js'],
@@ -44,7 +46,10 @@ test('info and healthy states show no color', () => {
   assert.deepEqual(using(/bl-badge--info|bl-banner--info|bl-toast--info|bl-badge--ok|--bl-status-info/), []);
   // Green is routed only: the panel pages' current source and connected ring. In the Tie line picker, it is the bar
   // of a tie line that carries the source already.
-  assert.deepEqual(using(/--bl-status-ok/), ['panels.css', 'tiepicker.css']);
+  assert.deepEqual(using(/--bl-status-ok/), ['tiepicker.css']);
+  // The kit's ok status is grey: the panels' current source, pending source and connected ring read --bl-confirm.
+  assert.match(src.get('panels.css'), /\[data-s="current"\] \{\s*background-color: var\(--bl-confirm\);/);
+  assert.match(src.get('panels.css'), /\[data-result="connected"\] \{\s*box-shadow: [^;]*var\(--bl-confirm\);/);
   assert.match(src.get('tiepicker.css'), /\.sode-tiepick__choice--has \{\s*box-shadow: inset var\(--bl-accent-bar-w\) 0 0 var\(--bl-status-ok\);\s*\}/);
   assert.doesNotMatch(src.get('panels.css'), /\.sode-panel__status--ok \{[^}]*--bl-status-ok/);
 });

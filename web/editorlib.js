@@ -1,5 +1,5 @@
 // Tiles draw through the panel's createArt, so their blob URLs go when the panel does.
-import { el, on, S } from './core.js';
+import { el, on, S, setTip } from './core.js';
 import { btn } from './formbits.js';
 import { modal } from './modal.js';
 import { sessionFetch, jsonCall } from './sessionkey.js';
@@ -66,7 +66,7 @@ export function createLibSection({ ed, set, gone = () => {} }) {
   let confirming = null; // {key, ready, lock, go}
   const rescan = btn('bl-btn--ghost bl-btn--sm', 'Rescan', () => doRescan());
   rescan.id = 'ed-lib-rescan';
-  rescan.dataset.blTip = 'Add the files in icons/drop-in beside the config';
+  setTip(rescan, 'Add the files in icons/drop-in beside the config');
   const rename = el('input', 'bl-input sode-side__find');
   rename.id = 'ed-lib-rename-name';
   rename.autocomplete = 'off';
@@ -91,8 +91,7 @@ export function createLibSection({ ed, set, gone = () => {} }) {
     e.stopPropagation();
   });
 
-  // At the picker's right edge, so its tip opens leftward.
-  const open = btn('bl-btn--ghost bl-btn--sm bl-tip--end', 'Icon library', () => openDialog());
+  const open = btn('bl-btn--ghost bl-btn--sm', 'Icon library', () => openDialog());
   open.id = 'ed-lib-open';
   open.setAttribute('aria-haspopup', 'dialog');
   const node = el('div', 'sode-side__lib-sec', el('div', 'sode-side__lib-head', el('span', 'sode-side__picker-h', 'Uploaded icons'), open), grid, empty);
@@ -136,7 +135,7 @@ export function createLibSection({ ed, set, gone = () => {} }) {
         paint();
       });
       b.dataset.lib = t.id;
-      b.dataset.blTip = t.name;
+      setTip(b, t.name);
       b.setAttribute('aria-label', t.name);
       b.setAttribute('aria-pressed', String(choose ? chosen === t.id : value === t.value));
       b.disabled = !choose && ed.readOnly();

@@ -1,6 +1,6 @@
 // The fill order picker in Find's flyout: one small icon button per order in gridmodel's FILL_ORDERS. Each icon
 // is The kit's arrow for the direction the fill starts in; the two snakes use the arrow that turns back.
-import { el, icon } from './core.js';
+import { el, icon, setTip } from './core.js';
 import { FILL_ORDERS } from './gridmodel.js';
 
 const ORDER_ICON = {
@@ -22,7 +22,7 @@ export function createOrderPicker(current, onPick) {
     b.type = 'button';
     b.dataset.order = o.id;
     b.setAttribute('aria-label', o.name);
-    b.dataset.blTip = o.name;
+    setTip(b, o.name);
     b.addEventListener('click', () => onPick(o.id));
     return b;
   });

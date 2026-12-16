@@ -1,6 +1,6 @@
 // The Grid panel's nodes. Each is made one time and moves between crosspoints and names as the grid scrolls
 // (gridpanelview.js). So a paint changes attributes and Text data, never childList.
-import { el, icon } from './core.js';
+import { el, icon, setTip } from './core.js';
 import { iconHref } from './sprite.js';
 import { pieFill } from './gridpanellevels.js';
 
@@ -38,6 +38,24 @@ export const pick = (n, on) => {
   const a = on ? 'true' : 'false';
   if (n.getAttribute('aria-selected') !== a) n.setAttribute('aria-selected', a);
 };
+// A tip area: an empty span in its own bl-tip-host (tiphost.js) that covers its node (gridpanel.css). A tip never
+// wraps a grid node, so the node keeps its place, and a paint sets the words with no childList change.
+export const tipArea = () => el('span', 'bl-tip-host sode-tip sode-gridpanel__tip', el('span'));
+const areaTip = (area, t) => {
+  if (area._tip !== t) {
+    area._tip = t;
+    setTip(area.firstChild, t);
+  }
+};
+// The Via words of a crosspoint (paintXp) go in one tip area, which moves into the crosspoint under the pointer
+// (viaTipAt). Thousands of crosspoints get no area of their own.
+const viaArea = tipArea();
+export function viaTipAt(xp) {
+  const t = xp?._via || '';
+  if (!t) return;
+  if (viaArea.parentNode !== xp) xp.append(viaArea);
+  areaTip(viaArea, t);
+}
 export const setVar = (n, k, v) => {
   const s = String(v);
   if (n.style.getPropertyValue(k) !== s) n.style.setProperty(k, s);
@@ -77,7 +95,8 @@ export function paintXp(xp, s, d, view) {
   const viaWords = via ? view.viaText(via) : '';
   const viaPart = viaWords && `, ${viaWords}`;
   setData(xp, 'tieVia', via ? '' : undefined);
-  setData(xp, 'blTip', via ? viaWords : undefined);
+  xp._via = viaWords;
+  if (viaArea.parentNode === xp) areaTip(viaArea, viaWords);
   const marked = !!view.marks?.xps.has(`${s},${d}`);
   setData(xp, 'mark', marked ? '' : undefined);
   if (xp.getAttribute('aria-disabled') !== String(prot)) xp.setAttribute('aria-disabled', String(prot));
@@ -127,9 +146,9 @@ export const makeSrc = () => {
 // sources the grid does not show, then the artwork.
 export const makeDst = () => {
   const n = makeName('bl-xpt--dest sode-gridpanel__dst')();
-  const prot = el('small', 'sode-gridpanel__prot', icon('shield'), document.createTextNode(''));
+  const prot = el('small', 'sode-gridpanel__prot', icon('shield'), tipArea(), document.createTextNode(''));
   const held = el('small', 'sode-gridpanel__held', document.createTextNode(''));
-  const other = el('small', 'sode-gridpanel__other', document.createTextNode(''));
+  const other = el('small', 'sode-gridpanel__other', document.createTextNode(''), tipArea());
   prot.hidden = held.hidden = other.hidden = true;
   n.append(prot, held, other, makeArt());
   return n;
@@ -177,7 +196,7 @@ export function paintDstMarks(n, d, view) {
   const use = prot.firstChild.firstChild;
   if (use.getAttribute('href') !== href) use.setAttribute('href', href);
   setData(prot, 'owner', hold?.owner);
-  setData(prot, 'blTip', hold?.tip);
+  areaTip(prot.children[1], hold?.tip || '');
   // Protected wins: a protected destination has nothing staged. Then a press policy's mark (gridpaneladd.js).
   const marked = !p && !view.held(d) && !!view.marks?.dsts.has(d);
   const heldText = p ? '' : marked ? view.marks.words.name : view.held(d) ? 'Staged' : '';
@@ -188,7 +207,7 @@ export function paintDstMarks(n, d, view) {
   const o = view.other(d);
   setText(other, o.text);
   if (other.hidden !== !o.text) other.hidden = !o.text;
-  setData(other, 'blTip', o.tip || undefined);
+  areaTip(other.lastChild, o.tip || '');
 }
 
 // A pool draws the cells of one layer: a key per cell, nodes reused for cells that come into view.

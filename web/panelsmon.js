@@ -1,5 +1,5 @@
 // /panels monitoring: row status, Watch and the Open now list.
-import { el, icon } from './core.js';
+import { el, icon, setTip } from './core.js';
 import { statusText } from './statustext.js';
 import { askNotifyPermission, notifyPermission } from './panelwatch.js';
 import { durationText, permissionText } from './panelwatchrules.js';
@@ -54,8 +54,7 @@ function hideButton(p, i, setHide) {
   const b = el('button', 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm', icon('eye-off'));
   b.type = 'button';
   b.dataset.hideInstance = i.device;
-  b.dataset.blTip = 'Hide. Keeps key and watch.';
-  b.classList.add('bl-tip--end');
+  setTip(b, 'Hide. Keeps key and watch.', 'end');
   b.setAttribute('aria-label', `Hide ${i.device}`);
   b.addEventListener('click', () => setHide?.(p.id, i.device, true));
   return b;
@@ -72,9 +71,9 @@ function nameSlot(p, i, rename) {
     b.dataset.renameInstance = i.device;
     b.disabled = state === 'offline';
     b.setAttribute('aria-label', state === 'offline' ? `Rename ${i.device}: offline` : `Rename ${i.device}`);
-    b.dataset.blTip = state === 'offline' ? 'Offline: no open page' : 'Rename';
     b.addEventListener('click', edit);
     slot.replaceChildren(el('strong', '', i.device), b);
+    setTip(b, state === 'offline' ? 'Offline: no open page' : 'Rename');
     if (focus) b.focus();
   };
   function edit() {
@@ -184,7 +183,7 @@ export function openNow(p, { setWatch, setHide, rename, reload, trusted } = {}, 
     input.addEventListener('change', () => setWatch?.(p.id, input.checked, i.device));
     const re = reloadButton(p, i, trustedReload);
     const watch = el('label', 'bl-check sode-ov__watchone', input, el('span', 'bl-check__label', 'Notify me'));
-    watch.dataset.blTip = 'Notify me when this instance is offline';
+    setTip(watch, 'Notify me when this instance is offline');
     ul.append(
       el(
         'li',

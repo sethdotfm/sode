@@ -162,8 +162,7 @@ func TestChromeGridPanelLook(t *testing.T) {
 			arrows === '#bl-i-arrow-left,#bl-i-arrow-down';
 	})()`)
 
-	b.waitFor("the Grid page's root is 90%: 65 px crosspoints (4.5rem) with names in the kit's small text", `getComputedStyle(document.documentElement).fontSize === '14.4px' && `+
-		`Math.round(document.querySelector('.sode-gridpanel__probe-xp').getBoundingClientRect().width) === 65 && `+
+	b.waitFor("4.5rem crosspoints at the viewer's scale, with names in the kit's small text", `Math.abs(document.querySelector('.sode-gridpanel__probe-xp').getBoundingClientRect().width - 4.5 * parseFloat(getComputedStyle(document.documentElement).fontSize)) < 0.5 && `+
 		`getComputedStyle(document.querySelector('.sode-gridpanel__src')).fontSize === `+tokenSize("--bl-text-sm"))
 
 	b.eval(bandRects)
