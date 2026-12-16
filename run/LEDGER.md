@@ -40,3 +40,4 @@
 - Stream 1 fix round merged 52f0c85 (review items A1-6, B7-11 done; CI 2367d0a failures fixed). Streams 2 and 3 branched from 52f0c85.
 - Stream 1 draft PR: https://github.com/sethdotfm/sode/pull/939 (into main, "Merge after #931").
 - Stream 3 review (9a669a8): Grid 11% larger at scale 100 after the 90% root went (owner question); fit check sets inline root font-size (fix in phase 2 seam probe 3); tip-area check, Select All tip, share tip: fixing on work/938-fix.
+- Owner 2026-12-16 in chat: "keep the larger grid size" (72 px crosspoints at scale 100 after the 90% root went). Fix the gridpanel.css comment that calls 72 px "the prototype's" to say this in phase 2.
