@@ -3,10 +3,11 @@
 | # | stream | status | branch | notes |
 |---|---|---|---|---|
 | #933 | 1 foundation | merged | integration/belay-foundation | brief body; merged 87a9e57 (ff); reviewer checks ADR vs #932 |
-| #934 | 1 foundation | todo | | brief body; after #933; push runs full CI; fix before #935 |
+| #934 | 1 foundation | running | integration/belay-foundation | brief body; after #933; push runs full CI; fix before #935 |
 | #935 | 1 foundation | todo | | brief body; after #934 |
 | #936 | 2 prefs-roles | todo | | brief body; branch from integration/belay-foundation after #935 |
 | #937 | 2 prefs-roles | todo | | brief body; after #936 |
+| brand | 2 prefs-roles | todo | | owner 2026-12-16 in chat: "Drop branding colors from Sode". Remove the server's brand color (`brandBorder`: page border, accent from it, tinted icon, Settings and wizard field); keep `brandText`. List the removal in persisted-names.md. After #937; panel page file bits in phase 2 |
 | #938 | 3 panels | todo | | brief body; branch from integration/belay-foundation after #935 |
 | #932 | - | deferred | | parent tracker for this run, no code of its own |
 | #890 | - | deferred | | done last night in #929 and #931, waiting for the owner's merge |
@@ -29,3 +30,8 @@
 | #923 | - | deferred | | done last night in #931, waiting for the owner's merge |
 | #824 | - | deferred | | parent tracker; its only open work was #846 (owner, 2026-12-14) |
 | #606 | - | deferred | | owner holds rc.1 for critical bugs and the v2 gates (2026-12-14) |
+
+## Stream 1 review findings to fix (after #935, one fix round)
+
+- #933 review: color-roles.md:61 says no Sode state uses `override`; brief item 2 asks to name one (blue). AGENTS.md:46 widens Density 3 beyond #932 (kit: touch panel). web-layout.md:50 and color-roles.md:63 describe base.css overriding kit `bl-` rules with no KIT-FEEDBACK entry. Compact text in web-layout.md goes with #936.
+- Owner question from #933 (Branding colors vs kit state hues): answered 2026-12-16, drop branding colors (row `brand`).
