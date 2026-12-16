@@ -488,7 +488,7 @@
   flex: none;
 }
 /* The page's sticky copy would sit over the fixed phone view's header; the phone view draws its own under it. */
-[data-layout="phone"]:not([data-view="settings"]) body > .sode__notsaved {
+[data-layout="phone"]:not([data-view="settings"]) .sode > .sode__notsaved {
   display: none;
 }
 [data-layout="phone"]:not([data-view="settings"]) .sode-m {
@@ -1289,8 +1289,8 @@
    Keep in step with the .sode-m__down rules there. */
 @media (max-width: 47.9rem) {
   .sode__down {
-    gap: var(--bl-space-3);
-    padding: var(--bl-space-3) var(--bl-space-4) var(--bl-space-4);
+    gap: var(--bl-space-2);
+    padding: var(--bl-space-2) var(--bl-space-4) var(--bl-space-3);
   }
   .sode__down .sode__down-map {
     gap: var(--bl-space-3) 0;
@@ -1457,7 +1457,6 @@ html[data-shift] .sode__next > .sode__next-open {
   cursor: pointer;
 }
 .sode--tap .sode__hist-before,
-.sode--tap .sode__hist-folder,
 .sode--tap .sode-m__changes {
   cursor: auto;
 }

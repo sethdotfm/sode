@@ -15,13 +15,17 @@ export function levelColor(node, l) {
   return node;
 }
 
-export function levelPicks(levels, onToggle) {
+// kit: the main page's and the phone's picks, a kit button that latches (aria-pressed) with the kit's swatch of the
+// level (bl-level) under its label. The kit's swatch is the level's color: a Level colors setting does not change it.
+// Without kit, the Sode pick in the level's own color (the Grid panel, the panel editor, the setup wizard).
+export function levelPicks(levels, onToggle, kit = false) {
   return levels.map((l) => {
-    const b = el('button', 'sode__pick', l.label);
+    const b = kit
+      ? el('button', 'bl-btn bl-btn--sm sode__lpick', el('span', 'bl-num', l.label), el('span', `bl-level bl-level--${l.swatch || 'video'}`))
+      : levelColor(el('button', 'sode__pick', l.label), l);
     b.type = 'button';
     b.tabIndex = -1;
     b.dataset.ui = uiOf(l);
-    levelColor(b, l);
     b.setAttribute('aria-label', `Level ${l.label}`);
     b.addEventListener('click', () => onToggle(uiOf(l)));
     return b;
@@ -32,7 +36,8 @@ export function levelPicks(levels, onToggle) {
 // { mode, max } of the numbering before the last change. offered, when set, is the subset of levels the picker
 // shows and All selects; typed text still parses against all levels. hold: the event whose default is stopped so the
 // picker and All do not get focus. It is 'mousedown' on desktop and 'pointerdown' on a phone, to keep the keyboard up.
-export function levelBox(input, picker, allBtn, source, { hold = 'mousedown', onChange = () => {} } = {}) {
+// kit: the kit's picks (levelPicks).
+export function levelBox(input, picker, allBtn, source, { hold = 'mousedown', onChange = () => {}, kit = false } = {}) {
   let none = false; // none: picker cleared to no levels (a blank box would mean default)
   // picking: the last change was a pick click. A click while every level is on and picking is false selects only that
   // level, as typing "2" does. So a set built up click by click to every level still loses a level on the next click.
@@ -98,7 +103,7 @@ export function levelBox(input, picker, allBtn, source, { hold = 'mousedown', on
     const src = source();
     if (!src) return;
     const picks = shown(src);
-    picker.replaceChildren(...levelPicks(picks, toggle));
+    picker.replaceChildren(...levelPicks(picks, toggle, kit));
     const odd = picks.length % 2;
     picker.classList.toggle('sode__levels--odd', !!odd);
     picker.style.setProperty('--sode-bar-cols', Math.floor(picks.length / 2) + odd);

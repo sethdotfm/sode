@@ -1,0 +1,6 @@
+- Changed: The main page has the kit's app toolbar at the top. The big Sode title is gone.
+- Changed: The level buttons of the main page and the phone are kit buttons with the kit's level color under the number. A Level colors setting does not change them.
+- Changed: History on the main page is the kit's table. The row under the keyboard cursor is the kit's selected row.
+- Changed: The Server and Router status shows a color only for Connecting and Down. A healthy link shows no color.
+- Changed: The router list rows are kit menu items, with a kit line under each router.
+- Changed: The phone has the kit's toolbar, fields, panels and Take confirm. A Source or Destination that has no match shows "No match" in red, and the box does not shake.

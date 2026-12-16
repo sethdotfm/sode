@@ -1,7 +1,8 @@
 // The one page header of every page but a panel page: the main page (homebar.js), /panels, the panel editor (its
-// Live Editor too) and /log. The Lock bar floats at its left (lock.css). Then come the site name, a rule, the icon
-// links, a gap, Inbox, a rule and the status. Off Home the title goes to the bar's middle and the rule stays only
-// after the Lock bar. bar.css lays it out. Panel pages keep their own.
+// Live Editor too) and /log. Its parts are the kit's toolbar parts: the title, a rule, a group of icon links, the
+// spacer, Inbox, a rule and the status. On Home the header is the kit's app toolbar (index.html). The Lock bar floats
+// at its left (lock.css). Off Home the title goes to the bar's middle and the rule stays only after the Lock bar.
+// bar.css lays it out. Panel pages keep their own.
 import { $, el, icon, on, emit, connState, renderDown, setTip } from './core.js';
 import { connBox, paintConn } from './connview.js';
 import { keyLabel, ariaKeys } from './keys.js';
@@ -121,8 +122,10 @@ function centreTitle(head, title) {
       }
       // Without the Lock bar the start rule hides while the title is centred (bar.css).
       if (n.matches('.sode-bar__rule--start') && !chip) continue;
+      // With its margins: the kit's toolbar rule has room on each side.
       const w = n.getBoundingClientRect().width;
-      if (w > 0) side += w + gap;
+      const m = getComputedStyle(n);
+      if (w > 0) side += w + parseFloat(m.marginLeft) + parseFloat(m.marginRight) + gap;
     }
     const right = side + parseFloat(cs.paddingRight);
     const room = head.getBoundingClientRect().width - 2 * Math.max(left, right);
@@ -141,7 +144,7 @@ function centreTitle(head, title) {
 }
 
 function rule(cls) {
-  const n = el('span', `sode-bar__rule ${cls}`);
+  const n = el('span', `bl-toolbar__sep sode-bar__rule ${cls}`);
   n.setAttribute('aria-hidden', 'true');
   return n;
 }
@@ -152,7 +155,9 @@ export function panelsBar(head, opts = {}) {
   const title = head.querySelector('.sode-panels__title');
   // The ellipsis goes on an inner span, since the title's own overflow would cut its tip.
   barTitle(title, 'Sode', title.dataset.page);
-  const tools = el('div', 'sode-bar__tools', ...barLinks(opts));
+  title.classList.add('bl-toolbar__title');
+  head.querySelector('.sode-panels__spacer, .sode-log__spacer')?.classList.add('bl-toolbar__spacer');
+  const tools = el('div', 'bl-toolbar__group sode-bar__tools', ...barLinks(opts));
   title.after(rule('sode-bar__rule--start'), tools);
   head.classList.add('sode-bar');
   // Home keeps its title at the left.

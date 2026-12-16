@@ -129,8 +129,8 @@ function rowNode(b, i) {
   const li = el(
     'li',
     { class: 'sode-bm__row', tabIndex: 0, 'data-i': i, draggable: !ro },
-    el('span', 'sode-bm__grip', icon('grip-vertical')),
-    el('span', 'sode__preset-key', i < 9 ? keyLabel(`alt+${i + 1}`) : ''),
+    el('span', 'bl-text-muted sode-bm__grip', icon('grip-vertical')),
+    el('span', 'bl-num bl-text-muted sode__preset-key', i < 9 ? keyLabel(`alt+${i + 1}`) : ''),
     el('span', 'sode-bm__main', name, state, what),
     el('span', 'sode-bm__opts', tick('Open in a new tab', 'newTab', canNewTab(b, v.row))),
     el(
@@ -147,9 +147,9 @@ function rowNode(b, i) {
   li.addEventListener('dragstart', (e) => {
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData('text/plain', String(i));
-    li.classList.add('is-dragging');
+    li.classList.add('is-dragging', 'bl-text-disabled');
   });
-  li.addEventListener('dragend', () => li.classList.remove('is-dragging'));
+  li.addEventListener('dragend', () => li.classList.remove('is-dragging', 'bl-text-disabled'));
   li.addEventListener('dragover', (e) => {
     if (!ro) e.preventDefault();
   });

@@ -317,7 +317,7 @@ function rowNode(r, i, choices) {
     });
     pickCell.append(as, prob);
   }
-  return el('div', `sode__rv-row${choice === 'skip' || choice === 'current' ? ' is-skip' : ''}`, inCell, curCell, pickCell);
+  return el('div', `sode__rv-row${choice === 'skip' || choice === 'current' ? ' bl-text-muted is-skip' : ''}`, inCell, curCell, pickCell);
 }
 
 function prefsNode() {
@@ -332,7 +332,7 @@ function prefsNode() {
     if (!p.ok) {
       return el(
         'div',
-        'sode__rv-row is-skip',
+        'sode__rv-row bl-text-muted is-skip',
         el('div', 'sode__rv-in', el('strong', null, label), status('warn', `“${p.value}”: unknown value, skipped`)),
         el('div', 'sode__rv-cur'),
         el('div', 'sode__rv-pick'),
@@ -357,7 +357,7 @@ function prefsNode() {
     const valText = (v) => PREFS[p.name].values[v];
     return el(
       'div',
-      `sode__rv-row${on ? '' : ' is-skip'}`,
+      `sode__rv-row${on ? '' : ' bl-text-muted is-skip'}`,
       el('div', 'sode__rv-in', el('strong', null, label), el('div', 'bl-hint sode__hint', valText(p.value)), same ? status('ok', 'Same as now') : ''),
       el('div', 'sode__rv-cur', now ? el('div', 'bl-hint sode__hint', valText(now)) : status('idle', 'Not set')),
       el('div', 'sode__rv-pick', pick),
@@ -368,7 +368,7 @@ function prefsNode() {
     rows.push(
       el(
         'div',
-        'sode__rv-row is-skip',
+        'sode__rv-row bl-text-muted is-skip',
         el('div', 'sode__rv-in', el('strong', null, label), status('idle', 'This browser only')),
         el('div', 'sode__rv-cur'),
         el('div', 'sode__rv-pick'),

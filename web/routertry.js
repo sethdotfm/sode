@@ -28,7 +28,7 @@ function show(line, err) {
   const note = err ? tryNote(err) : null;
   const why = !note
     ? []
-    : [el('span', { class: note.code ? 'bl-hint sode__hint sode__code' : 'bl-hint sode__hint', ...(note.tip && { tip: note.tip }) }, note.text)];
+    : [el('span', { class: note.code ? 'bl-hint bl-text-mono sode__hint sode__code' : 'bl-hint sode__hint', ...(note.tip && { tip: note.tip }) }, note.text)];
   b.replaceChildren(statusText(line.ok ? 'ok' : 'warn', el('span', null, line.text)), ...why);
 }
 

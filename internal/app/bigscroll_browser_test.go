@@ -92,7 +92,9 @@ func TestChromeBigScroll(t *testing.T) {
 	mouse("mousePressed", x, y)
 	mouse("mouseMoved", x, y+100)
 	mouse("mouseReleased", x, y+100)
-	b.waitFor("the drag scrolls the page", `scrollY > 100`)
+	// 100 px of thumb moves more than 100 px of page. A short page moves to its end. The kit's controls make the
+	// empty main page short.
+	b.waitFor("the drag scrolls the page", `scrollY > 0 && scrollY >= Math.min(100, document.scrollingElement.scrollHeight - innerHeight - 1)`)
 
 	// The bar shows only when the page is taller than the window, so a page that fits cannot pass with the bar broken.
 	for _, path := range []string{"/log", "/panels/editor"} {

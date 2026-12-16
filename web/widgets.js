@@ -408,8 +408,8 @@ export function failureRows(e) {
 export function stackFrom(e, onPickSrc) {
   const before = stackBefore(e);
   const chip = srcEnd(before.src, before.text, onPickSrc);
-  chip.classList.add('sode__end--before');
-  return [chip, el('span', 'sode__hist-note sode__stack-to', 'to')];
+  chip.classList.add('bl-text-muted', 'sode__end--before');
+  return [chip, el('span', 'bl-text-muted sode__hist-note sode__stack-to', 'to')];
 }
 
 // Stacked row timeline, newest first. Every change but the newest has Restore. restore(plan)
@@ -423,7 +423,7 @@ export function stackSteps(e, { restore: onRestore, pickSrc: onPickSrc, pickDst:
     el(
       'div',
       'sode__route sode__step',
-      el('span', 'sode__step-time', time),
+      el('span', 'bl-num bl-text-muted sode__step-time', time),
       levelBar(levels, uid),
       el('span', 'sode__step-what', srcEnd(src, text, onPickSrc), follows),
       btn,
@@ -470,10 +470,10 @@ export function followBoxes(follows, levels, onPickDst, onAddDst, uid = '') {
   return el(
     'span',
     'sode__follows',
-    el('span', 'sode__hist-note', 'External follow:'),
+    el('span', 'bl-text-muted sode__hist-note', 'External follow:'),
     ...follows.map((f) => {
       const it = dstItem(f.dst, f.dstName, uid);
-      const note = same(f.levels) ? null : el('span', 'sode__hist-note', ` (${levelText(lv(f.levels), uid)})`);
+      const note = same(f.levels) ? null : el('span', 'bl-text-muted sode__hist-note', ` (${levelText(lv(f.levels), uid)})`);
       if (!onPickDst) return el('span', 'bl-chip bl-chip--static bl-rolebar--dest sode__end sode__end--dst sode__end--follow', it.label, note);
       const b = el('button', 'bl-chip bl-chip--static bl-rolebar--dest sode__end sode__end--dst sode__end--follow sode__end--pick', it.label, note);
       b.type = 'button';
@@ -598,5 +598,5 @@ export { trapDialog } from './dialogkeys.js';
 // Who made a take: a configured user (never an address; ext and found entries have none) and the panel page.
 export function byLabel(x) {
   const text = byText(x, S.userNames);
-  return text ? el('span', 'sode__hist-by', text) : null;
+  return text ? el('span', 'bl-hint sode__hist-by', text) : null;
 }

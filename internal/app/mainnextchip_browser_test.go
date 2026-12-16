@@ -85,8 +85,8 @@ func TestChromeMainNextChipHoldsOpen(t *testing.T) {
 	move := func(x, y float64) {
 		b.call("Input.dispatchMouseEvent", map[string]any{"type": "mouseMoved", "x": x, "y": y})
 	}
-	// Open is what the person sees: the Next tag in the accent, not in Last's muted color. Neither has a transition.
-	state := `(() => { const c = (s) => getComputedStyle(document.querySelector('[data-last="dst"] ' + s + ' > .sode__tag')).color; return c('.sode__next') !== c('button.sode__last:not(.sode__next)') ? 'open' : 'shut'; })()`
+	// Open is what the person sees: the chip's value shows. The kit chip gives the Next and Last tags one color.
+	state := `(() => getComputedStyle(document.querySelector('[data-last="dst"] .sode__next > .sode__next-open')).visibility === 'visible' ? 'open' : 'shut')()`
 	for _, p := range []struct {
 		name string
 		x, y float64

@@ -189,7 +189,8 @@ test('only tie lines use --bl-tieline: the picker cable and the Via marks', () =
 });
 
 test('a Down router icon is red, and each router mark has its text', () => {
-  assert.match(src.get('bar.css'), /\.sode__state\[data-state="error"\] \{\s*color: var\(--bl-status-error\);/);
+  // The kit's error icon color; a healthy state has none (core.js setDot).
+  assert.match(src.get('core.js'), /const STATE_COLOR = \{ warn: 'bl-icon--warn', error: 'bl-icon--error' \};/);
   // Each router mark is a .bl-status with the icon and a word (connview.js and index.html).
   assert.match(src.get('connview.js'), /el\('span', 'bl-status', dot, text\)/);
   assert.match(src.get('index.html'), /id="conn-routers"><span class="bl-status"><span class="sode__state"><\/span><span>Router<\/span>/);

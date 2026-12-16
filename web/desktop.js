@@ -147,7 +147,7 @@ const lvlRouter = () =>
   levelRouterOf({ dsts: sel.dst ? [sel.dst, ...dsts] : dsts, dstText: boxes.dst.input.value, src: sel.src }, routerOfItem, typedRouter) || routerData('').uid;
 let lvlAt = '';
 const lvlInput = $('lvl');
-const lvl = levelBox(lvlInput, $('lvl-pick'), $('lvl-all'), () => levelSource(lvlRouter()), { onChange: () => renderTally() });
+const lvl = levelBox(lvlInput, $('lvl-pick'), $('lvl-all'), () => levelSource(lvlRouter()), { onChange: () => renderTally(), kit: true });
 function followLevels() {
   if (lvlRouter() === lvlAt) return;
   lvlAt = lvlRouter();
@@ -368,7 +368,9 @@ function useLast(k, next = false) {
 
 // Both lists show at the same time, on their own row (the flip swaps them).
 function underHead(text, up) {
-  return el('div', 'sode__under-head', el('span', up ? 'sode__down-arrow sode__down-arrow--up' : 'sode__down-arrow'), el('span', 'bl-label sode__label', text));
+  const arrow = icon(up ? 'arrow-up' : 'arrow-down', false);
+  arrow.classList.add('sode__down-arrow');
+  return el('div', 'sode__under-head', arrow, el('span', 'bl-label sode__label', text));
 }
 
 // on: the levels of d that have the source. `via`: the Via row of a destination that a tie line feeds.

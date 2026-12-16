@@ -30,8 +30,8 @@ func TestChromeMainStackedRow(t *testing.T) {
 	}
 
 	b.open(srv.URL + "/")
-	row := `document.querySelector('#history > .sode__hist-row')`
-	b.waitFor("one stacked row", `(() => { const r = `+row+`; return !!r && document.querySelectorAll('#history > .sode__hist-row').length === 1 && !!r.querySelector('.sode__end--before'); })()`)
+	row := `document.querySelector('#history > tbody > .sode__hist-row:first-child')`
+	b.waitFor("one stacked row", `(() => { const r = `+row+`; return !!r && document.querySelectorAll('#history > tbody > .sode__hist-row:first-child').length === 1 && !!r.querySelector('.sode__end--before'); })()`)
 	// Before is what DSM1 had before the first take (source 10), not that take's source.
 	if got := b.eval(`(() => { const t = [...` + row + `.querySelectorAll('.sode__hist-route > *')].map((n) => n.textContent.trim()); return (t[0] !== '' && !t[0].startsWith('11 ') && t[1] === 'to' && t[2].startsWith('13 ') && t[4].startsWith('3 ')) || t.join('|'); })()`); got != true {
 		t.Fatalf("stacked row reads %v, want the before source, to, source 13 and destination 3", got)
@@ -42,7 +42,7 @@ func TestChromeMainStackedRow(t *testing.T) {
 	// The status word has no dot beside it; the Server and Router status shows its state glyph. A badge keeps the
 	// kit's square (ADR 0014, Kit wins everywhere).
 	if got := b.eval(`(() => {
-		const s = ` + row + `.querySelector(':scope > .bl-status');
+		const s = ` + row + `.querySelector(':scope > td > .bl-status');
 		const shown = (n) => !!n && n.getClientRects().length > 0;
 		return (!shown(s.querySelector('.bl-dot')) && s.textContent.trim() === 'OK' && shown(document.getElementById('conn-srv-dot'))) || s.textContent;
 	})()`); got != true {
@@ -70,7 +70,7 @@ func TestChromeMainStackedRow(t *testing.T) {
 			added,
 			row: r.querySelector('.sode__hist-route .sode__end--dst'),
 			before: r.querySelector('.sode__hist-route .sode__end--before'),
-			step: r.querySelector('.sode__hist-before .sode__step .sode__end'),
+			step: document.querySelector('#history .sode__hist-before .sode__step .sode__end'),
 			receiving: document.querySelector('#dst-under .sode__end--pick'),
 		};
 		// The added chip has the remove button, so it matches on text size and height only.
@@ -109,7 +109,7 @@ func TestChromeMainStackGapSetting(t *testing.T) {
 		}
 	}
 	b.open(srv.URL + "/")
-	rows := `document.querySelectorAll('#history > .sode__hist-row').length`
+	rows := `document.querySelectorAll('#history > tbody > .sode__hist-row:first-child').length`
 	b.waitFor("one stacked row at the default gap", rows+` === 1`)
 	if got := b.eval(`document.querySelector('#cfg-stack-gap option').textContent`); got != "Everyone's default (30 seconds)" {
 		t.Fatalf("gap select offers %q, want a default of 30 seconds", got)

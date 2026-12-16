@@ -116,8 +116,8 @@ func TestChromeMainPatchRow(t *testing.T) {
 	}
 	b.gapX("Levels to Take at 3840 px", "--bl-space-6", "#lvl", "#patch")
 
-	// Two routers leave the address empty, and the status (in the kit's error chip, since router B is lost) still ends
-	// on the bar's edge. A lost link takes the rule before the status with it.
+	// Two routers leave the address empty. The status is in the kit's error chip, since router B is lost. It still ends
+	// at the end of the kit's app toolbar, which spans the window. A lost link takes the rule before the status with it.
 	size(1920, 1080)
 	b.waitFor("1920 px", `innerWidth === 1920`)
 	if err := a.commit(func(c *config.Config) error {
@@ -129,8 +129,9 @@ func TestChromeMainPatchRow(t *testing.T) {
 		t.Fatal(err)
 	}
 	b.waitFor("no address with two routers", `document.getElementById('conn-addr').textContent === ''`)
-	if x := b.boxes("#conn-routers > .sode__conn-open", "#clear-all"); len(x) != 2 || math.Abs(x[0].Right-x[1].Right) > layoutTol {
-		t.Errorf("the status ends at %v, want the page edge (Clear's right edge)", x)
+	end := b.eval(`(() => { const h = document.getElementById('home-bar'); return h.getBoundingClientRect().right - parseFloat(getComputedStyle(h).paddingRight); })()`).(float64)
+	if x := b.boxes("#conn-routers > .sode__conn-open"); len(x) != 1 || math.Abs(x[0].Right-end) > layoutTol {
+		t.Errorf("the status ends at %v, want the toolbar's end (%.1f px)", x, end)
 	}
 	b.waitFor("the rule before the status", `!!document.querySelector('#home-bar > .sode-bar__rule--end')?.getClientRects().length`)
 	stopSim()

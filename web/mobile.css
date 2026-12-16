@@ -7,7 +7,6 @@
 }
 /* Fills the visual viewport, so on iOS the composer sits on top of the keyboard (--vvh/--vvt from mobile.js). */
 .sode-m {
-  background: var(--bl-surface-base);
   flex-direction: column;
   height: var(--vvh, 100dvh);
   left: 0;
@@ -19,14 +18,12 @@
    screen (WCAG 1.4.10). */
 .sode-m__head {
   align-items: center;
-  border-bottom: var(--bl-border-w) solid var(--bl-edge);
+  height: auto;
+  padding-top: env(safe-area-inset-top);
   display: flex;
   flex: 0 0 auto;
   flex-wrap: wrap;
-  font-size: var(--bl-text-xs);
   gap: var(--bl-space-3);
-  padding: var(--bl-space-3) var(--bl-space-5);
-  padding-top: max(var(--bl-space-3), env(safe-area-inset-top));
   row-gap: var(--bl-space-2);
 }
 /* The kit's actions row, kept whole: the buttons go to the second row as one group. */
@@ -58,9 +55,8 @@
 }
 .sode-m__down {
   flex: 0 0 auto;
-  font-size: var(--bl-text-xs);
-  gap: var(--bl-space-3);
-  padding: var(--bl-space-3) var(--bl-space-4) var(--bl-space-4);
+  gap: var(--bl-space-2);
+  padding: var(--bl-space-2) var(--bl-space-4) var(--bl-space-3);
   position: static;
 }
 /* The Lock covers the page, so the banner leaves the flow to stay on top of it. */
@@ -69,10 +65,7 @@
   position: fixed;
   top: 0;
 }
-/* Smaller on a phone, so the banner does not take the screen. */
-.sode-m__down .sode__down-title {
-  font-size: var(--bl-text-sm);
-}
+/* Tighter on a phone, so the banner does not take the screen. */
 .sode-m__down .sode__down-map {
   gap: var(--bl-space-3) 0;
 }
@@ -96,16 +89,8 @@
 .sode-m__down .sode__down-link--error {
   gap: var(--bl-space-3);
 }
-.sode-m__down .sode__down-word,
-.sode-m__down .sode__down-link--error .sode__down-word {
-  font-size: var(--bl-text-2xs);
-}
 .sode-m__down .sode__down-why {
-  font-size: var(--bl-text-xs);
   gap: var(--bl-space-3);
-}
-.sode-m__down .sode__down-why > span {
-  font-size: var(--bl-text-2xs);
 }
 .sode-m__result {
   flex: 0 0 auto;
@@ -113,12 +98,6 @@
 }
 .sode-m__result:empty {
   display: none;
-}
-.sode-m__mark {
-  color: var(--bl-text-strong);
-  font-size: var(--bl-text-lg);
-  font-weight: var(--bl-weight-bold);
-  letter-spacing: var(--bl-tracking-label);
 }
 
 /* Basis 0: the thread gets only what the composer leaves, so it gives up space first when the keyboard is up. */
@@ -156,8 +135,6 @@
   gap: var(--bl-space-4);
 }
 .sode-m__sum {
-  background: var(--bl-surface-raised);
-  border: var(--bl-border-w) solid var(--bl-edge);
   display: flex;
   flex-direction: column;
 }
@@ -169,23 +146,8 @@
   min-height: var(--bl-control-h-lg);
   padding: var(--bl-space-2) var(--bl-space-4);
 }
-.sode-m__sum-row + .sode-m__sum-row {
-  border-top: var(--bl-border-w) solid var(--bl-edge-soft);
-}
-.sode-m__sum-row--on {
-  box-shadow: inset var(--bl-accent-bar-w) 0 0 var(--bl-current);
-}
 .sode-m__sum-key {
   justify-self: start;
-}
-.sode-m__sum-row--src .sode-m__sum-key {
-  background: var(--bl-source);
-}
-.sode-m__sum-row--dst .sode-m__sum-key {
-  background: var(--bl-dest);
-}
-.sode-m__sum-row--lvl .sode-m__sum-key {
-  background: var(--bl-text-muted);
 }
 .sode-m__sum-vals {
   align-items: center;
@@ -195,22 +157,10 @@
   min-width: 0;
 }
 .sode-m__sum-val {
-  background: var(--bl-surface-control);
-  border: var(--bl-border-w) solid var(--bl-edge);
-  color: var(--bl-text-strong);
-  font-family: inherit;
-  font-size: var(--bl-text-md);
   max-width: 100%;
   overflow: hidden;
-  padding: var(--bl-space-1) var(--bl-space-3);
-  text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.sode-m__sum-val--maybe {
-  background: transparent;
-  border-style: dashed;
-  color: var(--bl-text-muted);
 }
 .sode-m__card {
   display: flex;
@@ -239,67 +189,49 @@
   padding: 0;
 }
 .sode-m__recent-kids {
-  border-left: var(--bl-accent-bar-w) solid var(--bl-edge-soft);
   padding-left: var(--bl-space-4);
 }
 .sode-m__recent-row {
   overflow: hidden;
   position: relative;
 }
+/* Inset by the panel's corner, so the buttons under a face do not show at its round corners. */
 .sode-m__undo,
 .sode-m__redo {
-  border: 0;
-  bottom: 0;
-  color: var(--bl-text-on-accent);
-  font-family: inherit;
-  font-weight: var(--bl-weight-bold);
+  bottom: var(--bl-radius-panel);
+  height: auto;
   position: absolute;
-  top: 0;
+  top: var(--bl-radius-panel);
   width: 6rem;
 }
 .sode-m__undo {
-  background: var(--bl-commit-fill);
-  color: var(--bl-text-on-commit);
   right: 0;
 }
 .sode-m__redo {
-  background: var(--bl-accent);
   left: 0;
 }
 .sode-m__undo .bl-icon,
 .sode-m__redo .bl-icon {
   display: none;
 }
-.sode-m__undo:disabled,
-.sode-m__undo.disabled {
-  background: var(--bl-surface-high);
-  color: var(--bl-text-disabled);
-}
 .sode-m__recent-face {
-  background: var(--bl-surface-sunken);
-  border: var(--bl-border-w) solid var(--bl-edge);
   display: flex;
   flex-direction: column;
   gap: var(--bl-space-3);
   padding: var(--bl-space-4) var(--bl-space-5);
   position: relative;
   touch-action: pan-y;
-  transition: transform var(--bl-motion-normal) var(--bl-ease);
-}
-.sode-m__recent-face--drag {
-  transition: none;
 }
 .sode-m__recent-top {
   align-items: center;
   display: flex;
-  font-size: var(--bl-text-xs);
   justify-content: space-between;
 }
 
 /* The composer can shrink. The input bar cannot, so it stays above the keyboard. */
 .sode-m__composer {
-  background: var(--bl-surface-raised);
-  border-top: var(--bl-border-w) solid var(--bl-edge);
+  border-bottom: 0;
+  border-inline: 0;
   display: flex;
   flex: 0 1 auto;
   flex-direction: column;
@@ -310,9 +242,11 @@
   padding-bottom: 0;
 }
 .sode-m__matches {
-  background: var(--bl-surface-raised);
-  border-top: var(--bl-border-w) solid var(--bl-edge);
   bottom: 0;
+  max-width: none;
+  min-width: 0;
+  top: auto;
+  width: auto;
   display: flex;
   flex-direction: column-reverse;
   left: 0;
@@ -321,7 +255,6 @@
   max-height: min(calc(var(--bl-control-h-lg) * 1.4 * 5), 100%);
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0;
   position: absolute;
   right: 0;
   z-index: 2;
@@ -333,7 +266,6 @@
   align-items: center;
   cursor: pointer;
   display: flex;
-  font-size: var(--bl-text-lg);
   gap: var(--bl-space-5);
   min-height: calc(var(--bl-control-h-lg) * 1.4);
   padding: 0 var(--bl-space-5);
@@ -341,15 +273,9 @@
 .sode-m__match {
   flex: 0 0 auto;
 }
-.sode-m__match + .sode-m__match {
-  border-bottom: var(--bl-border-w) solid var(--bl-edge-soft);
-}
 .sode-m__match > .sode__menu-add {
   height: var(--bl-control-h-lg);
   width: var(--bl-control-h-lg);
-}
-.sode-m__match--hi {
-  background: var(--bl-accent-wash);
 }
 .sode-m__picker {
   align-items: center;
@@ -363,20 +289,18 @@
 .sode-m__picker[hidden] {
   display: none;
 }
-.sode-m__sum-lvls {
-  font-family: var(--bl-font-num);
-}
 .sode-m__picks {
   display: grid;
   flex: 1 1 auto;
   gap: var(--bl-space-1);
   grid-template-columns: repeat(var(--sode-bar-cols), 1fr);
 }
-.sode-m__picks .sode__pick {
+.sode-m__picks .sode__lpick {
   height: var(--bl-control-h);
   min-width: 0;
+  width: auto;
 }
-.sode-m__picks.sode__levels--odd > .sode__pick:first-child {
+.sode-m__picks.sode__levels--odd > .sode__lpick:first-child {
   grid-row: span 2;
   height: auto;
 }
@@ -387,25 +311,6 @@
   gap: var(--bl-space-2) var(--bl-space-3);
   grid-template-columns: 1fr auto;
   padding: var(--bl-space-3) var(--bl-space-5) var(--bl-space-4);
-}
-.sode-m__step,
-.sode-m__sum-key {
-  background: var(--bl-surface-high);
-  color: var(--bl-text-strong);
-  font-size: var(--bl-text-xs);
-  font-weight: var(--bl-weight-bold);
-  letter-spacing: var(--bl-tracking-label);
-  padding: var(--bl-space-1) var(--bl-space-3);
-  text-transform: uppercase;
-}
-.sode-m__bar[data-step="src"] .sode-m__step {
-  background: var(--bl-source);
-}
-.sode-m__bar[data-step="dst"] .sode-m__step {
-  background: var(--bl-dest);
-}
-.sode-m__bar[data-step="lvl"] .sode-m__step {
-  background: var(--bl-text-muted);
 }
 .sode-m__bar-head {
   align-items: center;
@@ -421,7 +326,6 @@
   min-height: var(--bl-control-h-sm);
 }
 .bl-btn.sode-m__cancel {
-  border-color: var(--bl-edge);
   margin-left: auto;
   min-width: calc(var(--bl-control-h-lg) * 2.2);
 }
@@ -435,24 +339,7 @@
   display: none;
 }
 .sode-m__key {
-  background: var(--bl-surface-control);
-  border: var(--bl-border-w) solid var(--bl-edge);
-  border-bottom-width: var(--bl-accent-bar-w);
-  color: var(--bl-text-strong);
-  cursor: pointer;
   flex: 1 1 0;
-  font-family: inherit;
-  font-size: max(16px, var(--bl-text-md));
-  height: var(--bl-control-h-lg);
-  touch-action: manipulation;
-}
-.sode-m__key:active {
-  background: var(--bl-surface-high);
-  border-bottom-width: var(--bl-border-w);
-}
-.bl-input.sode-m__input {
-  font-size: max(16px, var(--bl-text-lg));
-  height: calc(var(--bl-control-h-lg) * 1.4);
 }
 .bl-input.sode-m__input[hidden] {
   display: none;
@@ -461,44 +348,18 @@
   display: flex;
   gap: var(--bl-space-2);
 }
-.bl-btn.sode-m__add {
-  font-size: var(--bl-text-xl);
-  height: calc(var(--bl-control-h-lg) * 1.4);
-  min-width: calc(var(--bl-control-h-lg) * 1.4);
-}
 .bl-btn.sode-m__add[hidden] {
   display: none;
 }
 .bl-btn.sode-m__go {
-  font-size: var(--bl-text-md);
-  height: calc(var(--bl-control-h-lg) * 1.4);
-  min-width: calc(var(--bl-control-h-lg) * 2.2);
+  min-width: calc(var(--bl-control-h) * 2.2);
 }
-.bl-btn.sode-m__go:not(.bl-btn--commit) {
-  background: var(--bl-text-strong);
-  border-color: var(--bl-text-strong);
-  color: var(--bl-surface-base);
-}
-@keyframes sode-shake {
-  25% {
-    transform: translateX(calc(var(--bl-space-2) * -1));
-  }
-  75% {
-    transform: translateX(var(--bl-space-2));
-  }
-}
-.sode-m__shake {
-  animation: sode-shake var(--bl-motion-normal) var(--bl-ease) 2;
-}
-@media (prefers-reduced-motion: reduce) {
-  .sode-m__shake {
-    animation: none;
-  }
+.sode-m__nomatch[hidden] {
+  display: none;
 }
 
 .sode-m__scrim {
   align-items: flex-end;
-  background: var(--bl-overlay-scrim);
   display: flex;
   height: var(--vvh, 100dvh);
   left: 0;
@@ -510,22 +371,20 @@
 .sode-m__scrim[hidden] {
   display: none;
 }
-.sode-m__sheet {
-  background: var(--bl-surface-overlay);
-  border-top: var(--bl-accent-bar-w) solid var(--bl-commit);
-  box-shadow: var(--bl-shadow-overlay);
+.bl-modal.sode-m__sheet {
   display: flex;
   flex-direction: column;
-  gap: var(--bl-space-6);
   max-height: 90%;
-  padding: var(--bl-space-6) var(--bl-space-5);
-  padding-bottom: max(var(--bl-space-6), env(safe-area-inset-bottom));
+  max-width: none;
+  padding-bottom: env(safe-area-inset-bottom);
   width: 100%;
 }
-.sode-m__sheet-title {
-  color: var(--bl-status-warn);
-  font-size: var(--bl-text-lg);
-  font-weight: var(--bl-weight-bold);
+.sode-m__sheet-foot {
+  flex-direction: column;
+  gap: var(--bl-space-5);
+}
+.sode-m__sheet-foot > * {
+  align-self: stretch;
 }
 /* Only the body gives way when the sheet runs out of room; the slider keeps its size. */
 .sode-m__sheet > * {
@@ -569,10 +428,6 @@
   text-align: left;
   white-space: normal;
 }
-[data-layout="phone"] .sode__toc .bl-tab::after {
-  color: var(--bl-text-muted);
-  content: "\203A";
-}
 /* iOS zooms in when a field under 16px takes focus and does not zoom back out. */
 [data-layout="phone"]
   :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="button"], [type="submit"]), select, textarea) {
@@ -586,12 +441,6 @@
 [data-layout="phone"] .sode__device .sode__fields {
   gap: var(--bl-space-3);
 }
-[data-layout="phone"] .sode__device .sode__field > label,
-[data-layout="phone"] .sode__device .sode__field-label {
-  color: var(--bl-text-muted);
-  font-size: var(--bl-text-xs);
-  font-weight: var(--bl-weight-normal);
-}
 
 /* Pick mode: historypick.js exports the bar and mobilehistory.js places it. */
 [data-layout="phone"] .sode-m > .sode__pickbar {
@@ -599,9 +448,6 @@
   gap: var(--bl-space-2) var(--bl-space-4);
   padding: var(--bl-space-3) var(--bl-space-5);
   position: static;
-}
-[data-layout="phone"] .sode__pickbar-msg {
-  font-size: var(--bl-text-lg);
 }
 [data-layout="phone"] .sode__pickbar-controls {
   flex: 1 1 100%;

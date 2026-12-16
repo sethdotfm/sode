@@ -462,7 +462,7 @@ function itemSummary(item, boxed, prot, since) {
     ),
     alreadyThere(item) ? el('div', 'sode__route', el('span', 'bl-badge', 'Already there')) : null,
     prot ? el('div', 'sode__route', levelBar(prot.levels, uid), ...prot.holds.map(holdBadge), 'will be refused') : null,
-    ...undoNotes(item).map((t) => el('div', 'sode__hist-note', t)),
+    ...undoNotes(item).map((t) => el('div', 'bl-text-muted sode__hist-note', t)),
     ...(!before.length
       ? []
       : boxed

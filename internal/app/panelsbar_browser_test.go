@@ -118,7 +118,8 @@ func TestChromePanelsTopBar(t *testing.T) {
 	b.check()
 }
 
-// The bar's title off Home (panelsbar.js barTitle, bar.css): the site name in bold, a space and the page name. It is
+// The bar's title off Home (panelsbar.js barTitle, bar.css): the kit's toolbar title, the site name, a space and the
+// page name. It is
 // in the middle of the whole bar. A Lock bar that grows, Inbox that goes and a long name do not move it, and it never runs
 // under a button. A narrow window puts it back at the left. The Lock
 // flies its site name from the title's site name, and on /log it fades.
@@ -145,8 +146,8 @@ func TestChromeBarTitleCentred(t *testing.T) {
 			return parts.every((n) => r(n).right <= t.left || r(n).left >= t.right);
 		};
 		window.named = (site, page) => {
-			const t = title(), s = t.querySelector('.sode-bar__site'), p = t.querySelector('.sode-bar__page'), w = (n) => Number(getComputedStyle(n).fontWeight);
-			return t.textContent === site + ' ' + page && t.querySelector('[data-sode-tip]').dataset.sodeTip === site + ' ' + page && s.textContent === site && p.textContent === page && w(s) >= 600 && w(p) < 600;
+			const t = title(), s = t.querySelector('.sode-bar__site'), p = t.querySelector('.sode-bar__page');
+			return t.textContent === site + ' ' + page && t.querySelector('[data-sode-tip]').dataset.sodeTip === site + ' ' + page && s.textContent === site && p.textContent === page;
 		};
 		window.frames = null;
 		// from (a selector) is measured as the Lock measures it: the header can still move after the page shows.
@@ -186,7 +187,7 @@ func TestChromeBarTitleCentred(t *testing.T) {
 	signInOnPad(b)
 	b.waitFor("the lock goes", `!document.documentElement.dataset.sodeLock`)
 	b.eval(helpers)
-	b.waitFor("/panels: the site name in bold, a space and Panels, in the middle of the bar and clear of its buttons", `named('Sode', 'Panels') && document.title === 'Sode Panels' && centred() && clear()`)
+	b.waitFor("/panels: the site name, a space and Panels, in the middle of the bar and clear of its buttons", `named('Sode', 'Panels') && document.title === 'Sode Panels' && centred() && clear()`)
 	b.eval(`window.at = mid(title()); document.documentElement.style.setProperty('--sode-who-w', '420px'); document.querySelector('.sode-bar > .sode-inbox__slot').hidden = true; true`)
 	b.waitFor("a wider Lock bar and no Inbox do not move the title, and it stays clear", `Math.abs(mid(title()) - at) < 1 && clear()`)
 	b.eval(`document.documentElement.style.removeProperty('--sode-who-w'); document.querySelector('.sode-bar > .sode-inbox__slot').hidden = false; title().querySelector('.sode-bar__site').textContent = 'Sode Studio West Gallery'.repeat(4); true`)

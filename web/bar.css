@@ -1,7 +1,9 @@
 /* The one page header (panelsbar.js) of Home and Settings (homebar.js), /panels, the panel editor and its Live Editor,
-   /log and a Grid panel's status: one row on the Lock bar's line and inside the page's edges. The Lock bar floats at its
-   left (lock.css), then come the site name, the links, a gap, Inbox and the Server and Router status. Load after
-   base.css and before the page's own CSS, which can change these rules. */
+   /log and a Grid panel's status: one row on the Lock bar's line. Its parts are the kit's toolbar parts (title, group,
+   sep, spacer), so their looks are the kit's; this file only places them. Home's header is the kit's app toolbar across
+   the top of the window; the other pages keep it inside the page's edges. The Lock bar floats at its left (lock.css),
+   then come the site name, the links, a gap, Inbox and the Server and Router status. Load after base.css and before
+   the page's own CSS, which can change these rules. */
 .sode-bar {
   align-items: center;
   display: flex;
@@ -9,21 +11,6 @@
   gap: var(--bl-space-4);
   min-height: var(--sode-h-action);
   position: relative;
-}
-/* The line sits in the gap under the bar, as wide as the page's content. */
-.sode-bar::after {
-  border-bottom: var(--bl-border-w) solid var(--bl-edge-soft);
-  bottom: calc(-1 * var(--bl-space-2));
-  content: "";
-  left: 0;
-  position: absolute;
-  right: 0;
-}
-/* The site name's look, as panels.css and log.css give it: Home loads neither. */
-:where(.sode-bar) > .sode-panels__title {
-  color: var(--bl-text-strong);
-  font-size: var(--bl-text-xl);
-  font-weight: var(--bl-weight-bold);
 }
 /* A long site name is cut with an ellipsis (its tip gives it in full), so it never pushes the rest of the row. */
 .sode-bar > .sode-panels__title {
@@ -40,10 +27,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-/* The site name is bold and the page name after it is not (panelsbar.js barTitle). */
-.sode-bar__page {
-  font-weight: var(--bl-weight-normal);
 }
 /* Off Home the title is in the middle of the whole bar, so a button that shows or goes does not move it. panelsbar.js
    sets --sode-title-room, the width that keeps it clear of both sides, and data-sode-centre while that room is enough.
@@ -62,19 +45,10 @@
   }
 }
 .sode-bar__tools {
-  align-items: center;
-  display: flex;
   flex: none;
-  gap: var(--bl-space-2);
 }
-/* Rules after the site name and before the status. The end rule goes with Inbox, which shows only when signed in. */
-.sode-bar__rule {
-  align-self: center;
-  background: var(--bl-edge-soft);
-  flex: none;
-  height: 1.5rem;
-  width: var(--bl-border-w);
-}
+/* The kit's rules after the site name and before the status. The end rule goes with Inbox, which shows only when signed
+   in. */
 .sode-bar > .sode-inbox__slot[hidden] + .sode-bar__rule--end {
   display: none;
 }
@@ -92,8 +66,8 @@
 .sode-bar > .sode-inbox__slot {
   flex: none;
 }
-/* The Server and Router status (core.js setDot) in place of the kit's square: the link's icon takes the status colour,
-   and the state's glyph sits on its lower end corner, ringed in the surface colour so the two stay apart. */
+/* The Server and Router status (core.js setDot): the link's icon, then the state's glyph, both in the kit's icon
+   colour of the state, then the count. */
 .sode__state {
   align-items: center;
   display: inline-flex;
@@ -104,97 +78,48 @@
   width: var(--bl-icon-size);
 }
 .sode__state-badge {
-  background: var(--sode-state-ring, var(--bl-surface-base));
   display: inline-flex;
-  left: calc(var(--bl-icon-size) - 0.5rem);
-  padding: 0.0625rem;
-  position: absolute;
-  top: calc(var(--bl-icon-size) - 0.5rem);
 }
-.sode__state-badge > .bl-icon {
-  height: 0.6875rem;
-  width: 0.6875rem;
-}
-/* The badge reaches past the icon's end: the count, or its empty room, keeps the word clear of it. */
 .sode__state-count {
-  font-family: var(--bl-font-num);
-  margin-inline-start: var(--bl-space-2);
+  margin-inline-start: var(--bl-space-1);
 }
 .sode__state-count:empty {
-  margin-inline-start: var(--bl-space-1);
+  display: none;
 }
 .sode__conn-routers {
   display: contents;
 }
-.sode__state[data-state="ok"] {
-  color: var(--bl-text);
-}
-.sode__state[data-state="warn"] {
-  color: var(--bl-status-warn);
-}
-.sode__state[data-state="error"] {
-  color: var(--bl-status-error);
-}
-.sode__state[data-state="idle"] {
-  color: var(--bl-status-idle);
-}
-.sode__state[data-state="info"] {
-  color: var(--bl-text);
-}
-/* Connecting: the spinner turns. The kit keeps its own spinners under reduced motion; this one is still there. */
-@media (prefers-reduced-motion: no-preference) {
-  .sode__state[data-state="warn"] > .sode__state-badge > .bl-icon {
-    animation: bl-spin 1s linear infinite;
-  }
-}
 /* The start pad matches an icon button's room around its icon, so the rule has the same space on both sides. */
 .sode-bar > .sode__conn {
-  background: none;
   flex: none;
   inset: auto;
   padding: 0;
   padding-inline-start: calc((var(--bl-icon-btn-w) - var(--bl-icon-size)) / 2);
   position: relative;
 }
-/* The Routers icon is a button that opens the router list (connview.js paintRouters). It looks like the other status
-   items; its hover, pointer and focus ring show that it is a button. */
+/* The Routers icon is the kit's ghost button that opens the router list (connview.js paintRouters). A lost router of
+   several is the kit's bl-conn--error chip with its words. */
 .sode__conn-open {
   align-items: center;
-  cursor: pointer;
   display: inline-flex;
-}
-/* A lost router of several is the kit's bl-conn--error chip with its words (connview.js), so these are for the
-   others only. */
-.sode__conn-open:not(.bl-conn) {
-  background: none;
-  border: 0;
-  color: inherit;
-  font: inherit;
-  margin: calc(var(--bl-space-1) * -1);
-  padding: var(--bl-space-1);
-}
-.sode__conn-open:not(.bl-conn):hover {
-  background: var(--bl-overlay-hover);
 }
 /* The router list (statusinfo.js): under the status, at its right edge, since a status mostly sits at a right end.
    The status is positioned on every page, so this places against it. One fixed label column for the Server rows, the
    router names and an open router's rows, so names start on the labels' edge and states in the value column. Fixed,
    since a subgrid stops at the list (a scroll container), so the list cannot size the column. */
+/* The box is the kit's menu surface (statusinfo.js); these rules place and size it. */
 .sode-statusinfo {
-  background: var(--bl-surface-overlay);
-  box-shadow: var(--bl-shadow-overlay);
-  color: var(--bl-text);
   cursor: default;
   display: grid;
-  font-size: var(--bl-text-sm);
-  font-weight: var(--bl-weight-normal);
   gap: var(--bl-space-4) var(--bl-space-5);
   grid-template-columns: var(--sode-status-label-w) minmax(0, 1fr);
+  inset: calc(100% + var(--bl-space-2)) 0 auto auto;
+  max-height: none;
+  max-width: calc(100vw - 2 * var(--bl-space-3));
+  overflow: visible;
   padding: var(--bl-space-4) var(--bl-space-5);
-  position: absolute;
-  right: 0;
   text-align: start;
-  top: calc(100% + var(--bl-space-2));
+  white-space: normal;
   width: 26rem;
   z-index: var(--bl-z-tooltip);
   --sode-status-label-w: 7rem;
@@ -220,10 +145,7 @@
 /* The phone header: the list is as wide as the screen, under the header. The Lost link banner can make the phone view
    wider than the screen, so the width also has a limit. */
 .sode-m__head > .sode-statusinfo {
-  left: var(--bl-space-3);
-  max-width: calc(100vw - 2 * var(--bl-space-3));
-  right: var(--bl-space-3);
-  top: 100%;
+  inset: 100% var(--bl-space-3) auto;
   width: auto;
 }
 /* The phone's Lost link banner is a flex item under the header with its own z-index (base.css), so the open list goes
@@ -239,22 +161,12 @@
 .sode-statusinfo__row {
   display: contents;
 }
-.sode-statusinfo__label {
-  color: var(--bl-text-muted);
-}
 .sode-statusinfo__value {
-  color: var(--bl-text-strong);
   overflow-wrap: anywhere;
-}
-.sode-statusinfo__num {
-  font-family: var(--bl-font-num);
 }
 .sode-statusinfo__strip {
   display: grid;
   gap: var(--bl-space-2);
-}
-.sode-statusinfo__sum {
-  color: var(--bl-text-muted);
 }
 /* The hover box never scrolls (statusinfo.js makeHover): statusinforules.js caps its rows, an error takes one line
    (the router list has the full text) and a router's strip has no "link up for" line while there are more routers. */
@@ -289,13 +201,11 @@
   white-space: nowrap;
 }
 .sode-statusinfo__more {
-  color: var(--bl-text-muted);
   margin: 0;
 }
 /* A fixed height with its own big scroll bar (bigscroll.js SCROLLERS), so 24 routers never make the list taller. */
 .sode-routerlist {
   align-content: start;
-  border-top: var(--bl-border-w) solid var(--bl-edge-soft);
   column-gap: var(--bl-space-5);
   display: grid;
   grid-template-columns: var(--sode-status-label-w) minmax(0, 1fr);
@@ -305,38 +215,21 @@
   overflow-y: auto;
   padding: 0;
 }
-.sode-routerlist__item {
-  border-bottom: var(--bl-border-w) solid var(--bl-edge-soft);
-}
+/* Each router is the kit's menu item, as wide as the list, its name and state in the list's two columns. The gap is
+   the list's, so the subgrid's columns stay on the Server rows' columns. */
 .sode-routerlist__head {
-  align-items: baseline;
-  background: none;
-  border: 0;
-  color: var(--bl-text-strong);
-  cursor: pointer;
-  font: inherit;
-  min-height: var(--bl-control-h);
+  column-gap: var(--bl-space-5);
   padding: var(--bl-space-2) 0;
-  text-align: start;
-  width: 100%;
+  white-space: normal;
 }
-.sode-routerlist__head:hover {
-  background: var(--bl-overlay-hover);
+.sode-routerlist__rule {
+  margin: 0;
 }
 .sode-routerlist__name {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-/* Connected is plain text (dark cockpit); red is a lost link only, amber a link that connects. */
-.sode-routerlist__state[data-state="error"] {
-  color: var(--bl-status-error);
-}
-.sode-routerlist__state[data-state="warn"] {
-  color: var(--bl-status-warn);
-}
-.sode-routerlist__state[data-state="idle"] {
-  color: var(--bl-status-idle);
-}
+/* The state is the kit's status: a dot and the word. Connected is the grey dot (dark cockpit). */
 .sode-routerlist__body {
   display: grid;
   row-gap: var(--bl-space-3);
@@ -351,7 +244,6 @@
   gap: var(--bl-space-3);
 }
 .sode-routerlist__none {
-  color: var(--bl-text-muted);
   margin: 0;
 }
 /* The header's left edge is the page content's (.sode-panels and .sode-log: 100rem at most, padded by space-8).
@@ -407,23 +299,19 @@
   }
 }
 
-/* Home's bar: at the top and edges of /panels and /log (--sode-head-x and --sode-head-max), over both views. The phone
-   keeps its own header (mobile.css). */
+/* Home's bar is the kit's app toolbar across the top of the window, under the lost-link banner, over both views. The
+   Lock bar sits on the toolbar's start pad (--sode-head-x places it), and the toolbar's items start after it. desktop.js
+   publishes the bar's height as --sode-bar-h, so the page starts under it also when it wraps. The phone keeps its own
+   header (mobile.css). */
 .sode > .sode-home-bar {
-  --sode-head-edge: calc(max(0px, (100vw - var(--sode-page-bar) - var(--sode-head-max)) / 2) + var(--sode-head-x));
-  left: var(--sode-head-edge);
+  left: 0;
   position: absolute;
-  right: var(--sode-head-edge);
-  top: calc(var(--bl-space-4) + var(--sode-down-h, 0px));
+  right: var(--sode-page-bar);
+  top: var(--sode-down-h, 0px);
   z-index: var(--bl-z-sticky);
 }
-/* Home's big heading already shows the site name. */
-:root:not([data-view="settings"]) .sode-home-bar > .sode-panels__title {
-  display: none;
-}
-/* With no Lock bar and no site name on Home, nothing is left of the start rule. */
-:root:not([data-sode-chip], [data-view="settings"]) .sode-home-bar > .sode-bar__rule--start {
-  display: none;
+[data-sode-chip]:not([data-layout="phone"], [data-sode-kiosk]) .sode-home-bar {
+  padding-inline-start: calc(var(--sode-head-x) - var(--bl-space-3) + var(--sode-who-w, 0px) + var(--bl-space-4));
 }
 [data-layout="phone"] .sode-home-bar {
   display: none;
