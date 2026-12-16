@@ -260,7 +260,7 @@ func TestChromeGridPanelLook(t *testing.T) {
 	b.waitFor("then the staged routes, and has nothing left to drop", held+` === '' && document.getElementById('panel-take').disabled && document.getElementById('panel-clear').disabled && `+
 		note+` === ''`)
 
-	for _, size := range [][2]int{{1280, 800}, {1920, 1080}} {
+	for _, size := range [][2]int{{960, 700}, {1024, 768}, {1280, 800}, {1920, 1080}} {
 		b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": size[0], "height": size[1], "deviceScaleFactor": 1, "mobile": false})
 		b.waitFor(fmt.Sprintf("at %d by %d the band fits: nothing cut, nothing over another, no sideways scroll", size[0], size[1]), `innerWidth === `+fmt.Sprint(size[0])+` && `+bandFits)
 		b.shot(fmt.Sprintf("band-%d", size[0]))
