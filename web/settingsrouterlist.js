@@ -90,12 +90,15 @@ function draw() {
     list.replaceChildren(el('div', 'sode__rlist-empty', el('span', null, 'No router matches.'), clear));
   } else list.replaceChildren(...rows.map((x) => row(x, many)));
   if (had) list.querySelector(`[data-router="${CSS.escape(had)}"]`)?.focus({ preventScroll: true });
-  list.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
 }
 
+// A draw does not scroll the page. A draw also comes from link state changes, and a page scroll then stops the jump to
+// the Routers section (settings.js showRouter). Only the user's pick keeps the chip in view.
 function pick(uid, focus) {
   selectRouter(uid);
-  if (focus) list.querySelector(`[data-router="${CSS.escape(uid)}"]`)?.focus({ preventScroll: true });
+  const r = list.querySelector(`[data-router="${CSS.escape(uid)}"]`);
+  if (focus) r?.focus({ preventScroll: true });
+  r?.scrollIntoView({ block: 'nearest' });
 }
 
 list.addEventListener('click', (e) => {
