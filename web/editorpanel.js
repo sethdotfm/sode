@@ -19,7 +19,7 @@ import { followRouter, stopFollowing } from './editorgridrules.js';
 // The sidebar's choices are as high as its text boxes, so the form has one control height.
 const FULL = { full: true };
 
-const section = (title, ...kids) => el('section', 'sode-side__sec', el('h3', 'sode-side__h', title), ...kids);
+const section = (title, ...kids) => el('section', 'sode-side__sec', el('h3', 'bl-section__title sode-side__h', title), ...kids);
 const select = (id, options) => {
   const s = el('select', 'bl-select', ...options.map(([v, t]) => opt(v, t)));
   s.id = id;

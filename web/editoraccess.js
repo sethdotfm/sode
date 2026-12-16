@@ -78,7 +78,7 @@ export function createAccessTab(ed, ctx) {
   const actsField = el('div', 'sode__field', el('span', 'sode__field-label', 'Authentication mode'), acts.node, guard.node, actsNote, publicWarn);
 
   const clientBox = el('div', 'sode-side__sec');
-  const current = el('p', 'sode-side__rights');
+  const current = el('p', 'bl-hint sode-side__rights');
   const table = el('table', 'bl-table bl-table--compact sode-side__table');
   const limit = check('Limit the Rights of this panel', { id: 'ed-limit' });
   const note = el('p', 'bl-hint sode__hint');
@@ -108,7 +108,7 @@ export function createAccessTab(ed, ctx) {
   shareBtn.addEventListener('click', () => {
     openShare(ed.panel(), { api, onSaved: (p) => ed.replaceLoaded(p) });
   });
-  const share = el('section', 'sode-side__sec', el('h3', 'sode-side__h', 'Sharing'), shareLine, shareList);
+  const share = el('section', 'sode-side__sec', el('h3', 'bl-section__title sode-side__h', 'Sharing'), shareLine, shareList);
   node.append(el('section', 'sode-side__sec', actsField), clientBox, share);
 
   // Typing a list sends the Rights as written. A bad list keeps the last good Rights and says why.

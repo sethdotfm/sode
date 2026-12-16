@@ -35,7 +35,7 @@ export function createFixedField(ed) {
   input.setAttribute('role', 'combobox');
   input.setAttribute('aria-controls', 'ed-fixed-results');
   input.setAttribute('aria-expanded', 'false');
-  const found = el('ul', 'sode-find__list sode-fixed__results');
+  const found = el('ul', 'bl-panel sode-find__list sode-fixed__results');
   found.id = 'ed-fixed-results';
   found.setAttribute('role', 'listbox');
   found.setAttribute('aria-label', 'Destinations to add');
@@ -111,7 +111,13 @@ export function createFixedField(ed) {
         remove.disabled = ro;
         remove.setAttribute('aria-label', `Remove ${name}`);
         remove.addEventListener('click', () => set((s) => dropFixed(s, n)));
-        const li = el('li', 'sode-fixed__dst', el('span', 'sode__num', String(n + (names.off || 0))), el('span', 'sode-find__name', name), remove);
+        const li = el(
+          'li',
+          'bl-chip bl-chip--static bl-rolebar--dest sode-fixed__dst',
+          el('span', 'sode__num', String(n + (names.off || 0))),
+          el('span', 'sode-find__name', name),
+          remove,
+        );
         li.dataset.n = String(n);
         return li;
       }),

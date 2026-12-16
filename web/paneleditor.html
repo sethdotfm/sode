@@ -27,10 +27,10 @@
 <div class="bl-banner bl-banner--error sode__down" id="conn-down" role="alert" hidden></div>
 
 <main class="sode-panels sode-ed">
-  <header class="sode-panels__head">
+  <header class="bl-toolbar sode-panels__head">
     <!-- The links and the status join it (panelsbar.js). -->
-    <h1 class="sode-panels__title" data-page="Panel Editor">Sode Panel Editor</h1>
-    <span class="sode-panels__spacer"></span>
+    <h1 class="bl-toolbar__title sode-panels__title" data-page="Panel Editor">Sode Panel Editor</h1>
+    <span class="bl-toolbar__spacer sode-panels__spacer"></span>
     <span class="sode-inbox__slot" data-inbox></span>
   </header>
   <p class="bl-hint sode__hint" id="panels-note"></p>
@@ -43,10 +43,10 @@
 
   <div class="bl-toolbar sode-ed__bar" role="toolbar" aria-label="Panel editor">
     <div class="sode-ed__grp sode-ed__grp--pick">
-      <label class="sode-ed__field" for="ed-pick">Panel
+      <label class="bl-text-muted sode-ed__field" for="ed-pick">Panel
         <span class="bl-select-wrap"><select class="bl-select sode-ed__pick" id="ed-pick"></select></span>
       </label>
-      <label class="sode-ed__field" for="ed-name">Name
+      <label class="bl-text-muted sode-ed__field" for="ed-name">Name
         <input class="bl-input" id="ed-name" type="text" maxlength="64" autocomplete="off">
       </label>
     </div>
@@ -59,7 +59,8 @@
       <button data-sode-tip="Runs the saved panel here, without unassigned squares. Saves first." class="bl-btn bl-btn--sm" id="ed-live" type="button"><svg class="bl-icon bl-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-play"/></svg>Live Editor</button>
     </div>
     <div class="sode-ed__grp">
-      <span class="sode-ed__state" id="ed-state" role="status"></span>
+      <!-- The hidden copy of the longest state holds the slot's width, so the bar never wraps again when the state changes (editortoolbar.js paintToolbar). -->
+      <span class="bl-text-muted sode-ed__state"><span class="sode-ed__state-hold" aria-hidden="true">Unsaved changes</span><span id="ed-state" role="status"></span></span>
       <button class="bl-btn bl-btn--commit bl-btn--sm" id="ed-save" type="button">Save</button>
     </div>
   </div>
@@ -72,15 +73,15 @@
       <nav class="sode-pages" id="ed-pages" aria-label="Pages"></nav>
       <div class="sode-ed__open" id="ed-open-pages">
         <section class="sode-ed__frame" id="ed-frame">
-          <h2 class="sode-ed__frame-title" id="ed-frame-title"></h2>
+          <h2 class="bl-label sode-ed__frame-title" id="ed-frame-title"></h2>
           <!-- The grid's room: the grid fits it by width and height (panels.css .sode-ed__fit). -->
-          <div class="sode-ed__fit"><div class="sode-ed__grid" id="ed-grid" aria-label="Panel grid"></div></div>
+          <div class="sode-ed__fit"><div class="bl-panel sode-ed__grid" id="ed-grid" aria-label="Panel grid"></div></div>
         </section>
       </div>
     </div>
     <!-- A Grid panel's Sources and Destinations lists, in place of the Pages (editorside.js) -->
     <div class="sode-ed__lists" id="ed-lists"></div>
-    <aside class="sode-ed__side" id="ed-side" aria-label="Panel settings" data-bigscroll-room></aside>
+    <aside class="bl-panel sode-ed__side" id="ed-side" aria-label="Panel settings" data-bigscroll-room></aside>
   </div>
 </main>
 

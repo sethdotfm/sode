@@ -76,8 +76,8 @@ export function createLibSection({ ed, set, gone = () => {} }) {
   const del = btn('bl-btn--sm', 'Delete', () => askDelete());
   del.id = 'ed-lib-delete';
   const manageRow = el('div', 'sode-side__row', rename, renameBtn, del);
-  const manageSec = el('div', 'sode-side__lib-sec', el('span', 'sode-side__col-h', 'Rename or delete'), chooseGrid, manageRow);
-  const confirmBox = el('div', 'sode-side__lib-confirm');
+  const manageSec = el('div', 'sode-side__lib-sec', el('span', 'bl-label sode-side__col-h', 'Rename or delete'), chooseGrid, manageRow);
+  const confirmBox = el('div', 'bl-panel sode-side__lib-confirm');
   confirmBox.id = 'ed-lib-confirm';
   confirmBox.tabIndex = -1;
   confirmBox.hidden = true;
@@ -94,7 +94,13 @@ export function createLibSection({ ed, set, gone = () => {} }) {
   const open = btn('bl-btn--ghost bl-btn--sm', 'Icon library', () => openDialog());
   open.id = 'ed-lib-open';
   open.setAttribute('aria-haspopup', 'dialog');
-  const node = el('div', 'sode-side__lib-sec', el('div', 'sode-side__lib-head', el('span', 'sode-side__picker-h', 'Uploaded icons'), open), grid, empty);
+  const node = el(
+    'div',
+    'sode-side__lib-sec',
+    el('div', 'sode-side__lib-head', el('span', 'bl-label sode-side__picker-h', 'Uploaded icons'), open),
+    grid,
+    empty,
+  );
 
   const dlg = modal({
     titleId: 'ed-lib-title',
@@ -139,7 +145,7 @@ export function createLibSection({ ed, set, gone = () => {} }) {
       b.setAttribute('aria-label', t.name);
       b.setAttribute('aria-pressed', String(choose ? chosen === t.id : value === t.value));
       b.disabled = !choose && ed.readOnly();
-      b.append(art ? artImage('sode-side__lib-img', art, t.value, true) : el('span', 'sode-side__glyph', [...t.name][0]));
+      b.append(art ? artImage('sode-side__lib-img', art, t.value, true) : el('span', 'bl-num bl-text-strong sode-side__glyph', [...t.name][0]));
       return b;
     };
     grid.replaceChildren(...tiles.map((t) => tile(t, false)));

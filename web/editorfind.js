@@ -59,7 +59,7 @@ export function initFind(editor) {
   list.setAttribute('role', 'listbox');
   list.setAttribute('aria-label', 'Find results');
   list.setAttribute('aria-multiselectable', 'true');
-  const note = el('p', 'sode-find__note');
+  const note = el('p', 'bl-hint sode-find__note');
   note.setAttribute('role', 'status');
   const fill = el('button', 'bl-btn bl-btn--ok bl-btn--sm', 'Fill');
   fill.type = 'button';
@@ -147,9 +147,12 @@ export function initFind(editor) {
       const node = $('ed-grid')?.querySelector(`.sode-ed__sq[data-r="${s.r}"][data-c="${s.c}"]`);
       if (!node) continue;
       preview.push({ node, cls: node.className, kids: [...node.childNodes] });
-      node.classList.add('is-preview');
-      if (s.replace) node.classList.add('is-replaced');
-      node.replaceChildren(icon(CATEGORY_ICON[s.entry.category === 'page' ? 'goToPage' : s.entry.category]), el('span', 'sode-ed__text', s.entry.label));
+      node.classList.add('is-preview', 'bl-state-busy');
+      if (s.replace) node.classList.add('is-replaced', 'bl-state-warn');
+      node.replaceChildren(
+        icon(CATEGORY_ICON[s.entry.category === 'page' ? 'goToPage' : s.entry.category]),
+        el('span', 'bl-clamp-3 sode-ed__text', s.entry.label),
+      );
     }
   }
   function describe(plan) {
@@ -204,9 +207,9 @@ export function initFind(editor) {
       const all = el('button', 'bl-btn bl-btn--ghost bl-btn--sm', 'Search all instead');
       all.type = 'button';
       all.addEventListener('click', searchAll);
-      list.append(el('li', 'sode-find__none', `No ${CATEGORY_LABEL[chip]} match. `, all));
-    } else if (!results.length) list.append(el('li', 'sode-find__none', data.names ? 'Nothing matches.' : 'Find needs a signed-in user.'));
-    else if (results.length > SHOWN) list.append(el('li', 'sode-find__none', `${results.length - SHOWN} more`));
+      list.append(el('li', 'bl-text-muted sode-find__none', `No ${CATEGORY_LABEL[chip]} match. `, all));
+    } else if (!results.length) list.append(el('li', 'bl-text-muted sode-find__none', data.names ? 'Nothing matches.' : 'Find needs a signed-in user.'));
+    else if (results.length > SHOWN) list.append(el('li', 'bl-text-muted sode-find__none', `${results.length - SHOWN} more`));
     fill.hidden = picked.length < 2;
     list.querySelector('.is-hi')?.scrollIntoView({ block: 'nearest' });
     showPreview();

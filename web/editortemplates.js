@@ -47,7 +47,7 @@ export function initTemplates(editor) {
     const form = el(
       'div',
       'sode-tpl__form',
-      el('h3', 'sode-tpl__head', 'Save this layout'),
+      el('h3', 'bl-section__title sode-tpl__head', 'Save this layout'),
       el('label', 'sode-tpl__field', 'Name', name),
       scopes,
       withSettings.label,
@@ -87,7 +87,7 @@ export function initTemplates(editor) {
         ['Everyone', everyone],
       ]) {
         if (!group.length) continue;
-        listBox.append(el('h3', 'sode-tpl__head', label));
+        listBox.append(el('h3', 'bl-section__title sode-tpl__head', label));
         for (const t of group) listBox.append(row(t));
       }
     }
@@ -99,7 +99,7 @@ export function initTemplates(editor) {
       apply.setAttribute('aria-label', `Apply ${t.name}`);
       apply.disabled = busy || editor.readOnly();
       apply.addEventListener('click', () => applyTemplate(t));
-      const kids = [el('span', 'sode-tpl__name', t.name), el('span', 'bl-hint sode__hint', templateNote(t)), apply];
+      const kids = [el('strong', 'sode-tpl__name', t.name), el('span', 'bl-hint sode__hint', templateNote(t)), apply];
       if (t.canEdit) {
         const del = el('button', 'bl-btn bl-btn--ghost bl-btn--sm', 'Delete');
         del.type = 'button';

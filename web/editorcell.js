@@ -32,7 +32,7 @@ export function createCellTab(ed, { picked }) {
   const form = el('div', 'sode-side__form');
   let at = '';
 
-  const kindLine = el('h3', 'sode-side__h');
+  const kindLine = el('h3', 'bl-section__title sode-side__h');
   kindLine.id = 'ed-cell-kind';
   const caption = el('input', 'bl-input');
   caption.id = 'ed-cell-caption';

@@ -11,7 +11,7 @@ export function initGrip(editor) {
   const host = $('ed-grid');
   const grip = el('div', 'sode-ed__grip');
   grip.setAttribute('aria-hidden', 'true');
-  const tip = el('div', 'sode-ed__tip');
+  const tip = el('div', 'bl-panel sode-ed__tip');
   tip.setAttribute('role', 'status');
   let preview = [];
   let dragging = false;
@@ -53,8 +53,8 @@ export function initGrip(editor) {
       const node = host.querySelector(`.sode-ed__sq[data-r="${s.r}"][data-c="${s.c}"]`);
       if (!node) continue;
       preview.push({ node, cls: node.className, kids: [...node.childNodes] });
-      node.classList.add('is-preview');
-      node.replaceChildren(icon(KIND_ICON[s.kind] || 'square-dashed'), el('span', 'sode-ed__text', names.of({ kind: s.kind, n: s.n })));
+      node.classList.add('is-preview', 'bl-state-busy');
+      node.replaceChildren(icon(KIND_ICON[s.kind] || 'square-dashed'), el('span', 'bl-clamp-3 sode-ed__text', names.of({ kind: s.kind, n: s.n })));
     }
     tip.textContent = gripTip(plan, names.of);
     tip.hidden = false;
