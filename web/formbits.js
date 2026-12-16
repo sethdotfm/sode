@@ -24,8 +24,9 @@ export const check = (text, { id, checked = false, onChange } = {}) => {
   return { input, label: el('label', 'bl-check', input, el('span', 'bl-check__label', text)) };
 };
 
-// For two or three choices. set() never fires onChange.
-export const segmented = (id, text, options, onChange) => {
+// For two or three choices. set() never fires onChange. full gives the choices the full control height, for a form
+// whose text boxes stand beside them (the panel editor's sidebar).
+export const segmented = (id, text, options, onChange, { full = false } = {}) => {
   const group = el('div', 'bl-btn-group');
   group.id = id;
   group.setAttribute('role', 'radiogroup');
@@ -37,7 +38,7 @@ export const segmented = (id, text, options, onChange) => {
     r.id = `${id}-${value}`;
     r.value = value;
     r.addEventListener('change', () => r.checked && onChange?.(value));
-    group.append(r, Object.assign(el('label', 'bl-btn bl-btn--outline bl-btn--sm', label), { htmlFor: r.id }));
+    group.append(r, Object.assign(el('label', full ? 'bl-btn bl-btn--outline' : 'bl-btn bl-btn--outline bl-btn--sm', label), { htmlFor: r.id }));
     return r;
   });
   return {

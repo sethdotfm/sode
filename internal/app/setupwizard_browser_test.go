@@ -186,7 +186,7 @@ func TestChromeSetupWizard(t *testing.T) {
 	b.waitFor("Done", `document.getElementById('setup-title').textContent === 'Sode is set up'`)
 	b.waitFor("Congratulations, then a line that names user, router and preset", `(() => { const p = document.getElementById('setup-done-text');
 		return p.innerText === 'Congratulations!\nYou are signed in as Ada and connected to the router at `+sim+` with Standard access permissions.'
-			&& p.querySelector('.bl-text-strong')?.textContent === 'Ada' && p.querySelector('.bl-text-mono')?.textContent === '`+sim+`'; })()`)
+			&& p.querySelector('.bl-text-strong')?.textContent === 'Ada' && p.querySelector('.bl-text-num')?.textContent === '`+sim+`'; })()`)
 	b.waitFor("earlier steps lock", `!document.querySelector('#setup-steps [data-go]')`)
 	b.waitFor("Finish drops the kept answers", `sessionStorage.getItem('sode-setup-answers') === null`)
 	c := loadFile(t, a.cfgPath)

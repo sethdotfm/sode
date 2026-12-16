@@ -11,7 +11,7 @@ function stepper(ed, which, text, max) {
   input.max = String(max);
   input.inputMode = 'numeric';
   const step = (d, label, name) => {
-    const b = btn('bl-btn--ghost bl-btn--icon bl-btn--sm', '', () => ed.setSize(which, ed.grid()[which] + d));
+    const b = btn('bl-btn--ghost bl-btn--icon', '', () => ed.setSize(which, ed.grid()[which] + d));
     b.id = `ed-${which}-${d < 0 ? 'dec' : 'inc'}`;
     b.setAttribute('aria-label', label);
     b.append(icon(name));

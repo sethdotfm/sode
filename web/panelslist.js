@@ -116,7 +116,10 @@ function list(groups) {
     for (const p of g.panels) nav.append(row(p));
   }
   if (groups.length) return;
-  const empty = el('p', 'sode-ov__muted sode-ov__empty', emptyText(S.loaded, S.panels.length > 0, S.filter));
+  const text = emptyText(S.loaded, S.panels.length > 0, S.filter);
+  if (!text) return;
+  // The kit's empty state: its words, and Clear under them for a Find with no hits.
+  const empty = el('div', 'bl-empty sode-ov__empty', el('p', 'bl-empty__msg', text));
   if (S.loaded && S.panels.length) {
     const clear = el('button', 'bl-btn bl-btn--outline', 'Clear');
     clear.type = 'button';
@@ -128,7 +131,7 @@ function list(groups) {
       draw();
       find.focus();
     });
-    empty.append(clear);
+    empty.append(el('div', 'bl-empty__actions', clear));
   }
   nav.append(empty);
 }

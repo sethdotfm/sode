@@ -16,6 +16,9 @@ import { fixedDestsOf } from './panelrules.js';
 import { isGridPanel } from './gridpaneledges.js';
 import { followRouter, stopFollowing } from './editorgridrules.js';
 
+// The sidebar's choices are as high as its text boxes, so the form has one control height.
+const FULL = { full: true };
+
 const section = (title, ...kids) => el('section', 'sode-side__sec', el('h3', 'sode-side__h', title), ...kids);
 const select = (id, options) => {
   const s = el('select', 'bl-select', ...options.map(([v, t]) => opt(v, t)));
@@ -59,6 +62,7 @@ export function createPanelTab(ed) {
       ed.setFields(
         v === 'grid' ? { type: v, sources: { members: [] }, destinations: { members: [] } } : { type: v, sources: undefined, destinations: undefined },
       ),
+    FULL,
   );
   const typeLabel = el('span', 'sode__field-label', 'Panel type');
   const typeField = el('div', 'sode__field', typeLabel, type.node);
@@ -121,7 +125,7 @@ export function createPanelTab(ed) {
   const drawMode = (kind) => {
     if (kind === modeType) return;
     modeType = kind;
-    const next = segmented('ed-set-mode', 'Mode', modeOptions[kind], (v) => set('mode', v));
+    const next = segmented('ed-set-mode', 'Mode', modeOptions[kind], (v) => set('mode', v), FULL);
     if (mode) mode.node.replaceWith(next.node);
     else modeField.append(next.node);
     mode = next;
@@ -136,6 +140,7 @@ export function createPanelTab(ed) {
       ['double', 'Twice'],
     ],
     (v) => set('guard', v),
+    FULL,
   );
   // The boxes edit the first router's subset; the subsets of other routers stay.
   const levelBoxes = createLevelBoxes({ ed, onPatch: (v) => set('levels', putLevels(ed.fields().settings?.levels, routerData('').uid, v?.length ? v : null)) });

@@ -67,6 +67,7 @@ export function createAccessTab(ed, ctx) {
       // A switch with no Confirm still says what it kept.
       actsNote.textContent = refused || (sw.confirm ? actsSavedNote(want) : `Saved. ${sw.text}`);
     },
+    { full: true },
   );
   let asking = null; // the mode an open Confirm is for; update() shows it until the answer
   let askedFor; // the panel it was asked on: opening another panel cancels it

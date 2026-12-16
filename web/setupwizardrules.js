@@ -66,11 +66,11 @@ export function refillAnswers(d, kept) {
 // The Router step's Connection heading. Run setup again edits the router that is there, so it adds no first router.
 export const connectionTitle = (again) => (again ? 'Connection' : 'Connection: Add your first router');
 
-// The Done step's text, as parts for setupwizard.js to draw: a plain string, {strong} (the name), {mono} (the address)
+// The Done step's text, as parts for setupwizard.js to draw: a plain string, {strong} (the name), {num} (the address, in the number font)
 // or {br}. preset is the full preset name, as "Open access".
 export function doneParts(name, address, preset, linked) {
   const who = [{ strong: name }];
-  const addr = { mono: address };
+  const addr = { num: address };
   const rights = ` with ${preset} permissions.`;
   return [
     'Congratulations!',

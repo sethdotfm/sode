@@ -632,13 +632,6 @@ body {
 .sode-ov__muted {
   color: var(--bl-text-muted);
 }
-.sode-ov__empty {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--bl-space-3);
-  padding: var(--bl-space-3) 0;
-}
 .sode-ov__title {
   color: var(--bl-text-strong);
   font-size: var(--bl-text-lg);

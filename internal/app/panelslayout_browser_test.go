@@ -130,7 +130,10 @@ func TestChromePanelsListLayout(t *testing.T) {
 	b.eval(`(() => { const f = document.getElementById('panels-find'); f.value = 'zzz'; f.dispatchEvent(new Event('input', { bubbles: true })); })()`)
 	b.waitFor("no match", `document.querySelector('.sode-ov__empty')?.firstChild?.textContent === 'No panel has "zzz" in its name.' && !!document.querySelector('.sode-ov__empty [data-clear-find]')`)
 	b.shot("find-empty")
-	b.sameLeft("empty line on the Find box's edge", "#panels-find", ".sode-ov__empty")
+	b.waitFor("the kit's empty state, in the list's middle", `(() => {
+		const e = document.querySelector('.sode-ov__empty'), l = document.getElementById('panels-list').getBoundingClientRect(), r = e.getBoundingClientRect();
+		return e.classList.contains('bl-empty') && Math.abs((r.left + r.right) / 2 - (l.left + l.right) / 2) < 1;
+	})()`)
 	b.eval(`document.querySelector('.sode-ov__empty [data-clear-find]').click(); true`)
 	b.waitFor("Clear brings the rows back", `document.querySelectorAll('.sode-ov__item').length === 5 && document.getElementById('panels-find').value === '' && document.activeElement?.id === 'panels-find'`)
 

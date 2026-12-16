@@ -192,7 +192,7 @@ function doneText() {
   return doneParts(d.name.trim(), d.router.trim(), presetName(), linked).map((p) => {
     if (typeof p === 'string') return p;
     if (p.br) return el('br');
-    return p.mono != null ? el('span', { class: 'bl-text-mono' }, p.mono) : strong(p.strong);
+    return p.num != null ? el('span', { class: 'bl-text-num' }, p.num) : strong(p.strong);
   });
 }
 

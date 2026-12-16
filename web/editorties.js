@@ -19,6 +19,7 @@ export function createTieField(ed) {
       ['reserved', 'Reserved'],
     ],
     (v) => set(v === 'reserved' ? { mode: 'reserved', reserved: ed.fields().tieLines?.reserved || [] } : { mode: 'off' }),
+    { full: true },
   );
   const links = el('div', 'sode-side__ties');
   const hint = el('span', 'sode__hint');

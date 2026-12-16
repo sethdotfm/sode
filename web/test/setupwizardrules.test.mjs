@@ -227,14 +227,14 @@ test('the Connection heading names the first router on first run only', () => {
   assert.equal(connectionTitle(true), 'Connection');
 });
 
-const plain = (parts) => parts.map((p) => (typeof p === 'string' ? p : p.br ? '\n' : (p.strong ?? p.mono))).join('');
+const plain = (parts) => parts.map((p) => (typeof p === 'string' ? p : p.br ? '\n' : (p.strong ?? p.num))).join('');
 
 test('Done says Congratulations, then who, which router and which preset', () => {
   const parts = doneParts('Seth', '127.0.0.1:8910', 'Open access', true);
   assert.equal(plain(parts), 'Congratulations!\nYou are signed in as Seth and connected to the router at 127.0.0.1:8910 with Open access permissions.');
   assert.deepEqual(
     parts.filter((p) => typeof p !== 'string'),
-    [{ br: true }, { strong: 'Seth' }, { mono: '127.0.0.1:8910' }],
+    [{ br: true }, { strong: 'Seth' }, { num: '127.0.0.1:8910' }],
   );
 });
 
