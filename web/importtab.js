@@ -174,7 +174,7 @@ export function importTab({ setNote, setReview, backup, own = false }) {
         const here = (check.liveRouters || [check.router]).includes(r.UID);
         return el('li', null, here ? `${name}: a router here` : `${name}: another router. Items that use it arrive Broken.`);
       });
-      return lines.length ? [el('h3', 'sode__label sode__xi-h', 'Router names'), el('ul', 'sode__xi-list', ...lines)] : [];
+      return lines.length ? [el('h3', 'bl-label sode__label sode__xi-h', 'Router names'), el('ul', 'sode__xi-list', ...lines)] : [];
     }
     return remapView(remap, { off, fmt: fmtTime, onChange: () => render(), onRouter: () => load(file, true) });
   }
@@ -223,7 +223,7 @@ export function importTab({ setNote, setReview, backup, own = false }) {
         el('strong', null, file.name),
         el('span', 'sode__xi-size', sizeText(file.size)),
         btn('bl-btn--ghost bl-btn--sm', 'Change', () => fileInput.click()),
-        el('span', 'sode__hint sode__xi-sub', fileHint()),
+        el('span', 'bl-hint sode__hint sode__xi-sub', fileHint()),
       ),
       modeRow(),
       el('div', 'sode__xi-cats', ...rows),
@@ -262,7 +262,7 @@ export function importTab({ setNote, setReview, backup, own = false }) {
     e.preventDefault();
     apply();
   });
-  const pinErr = el('span', 'sode__hint sode__error-text');
+  const pinErr = el('span', 'bl-hint sode__hint sode__error-text');
   pinErr.id = `${ids}-pin-err`;
   pinErr.setAttribute('role', 'alert');
 
@@ -284,13 +284,13 @@ export function importTab({ setNote, setReview, backup, own = false }) {
     ];
     out.push(...remapReview(remap, goTo));
     if (broken.length)
-      out.push(el('h3', 'sode__label sode__xi-h', `Broken (${broken.length})`), el('ul', 'sode__xi-list sode__xi-broken', ...broken.map(brokenLine)));
+      out.push(el('h3', 'bl-label sode__label sode__xi-h', `Broken (${broken.length})`), el('ul', 'sode__xi-list sode__xi-broken', ...broken.map(brokenLine)));
     if (ends.length) out.push(el('ul', 'sode__xi-list', ...ends.map((t) => el('li', null, `${t}.`))));
-    if (check.unknown?.length) out.push(el('p', 'sode__hint', `Dropped, unknown to this Sode: ${check.unknown.join(', ')}.`));
+    if (check.unknown?.length) out.push(el('p', 'bl-hint sode__hint', `Dropped, unknown to this Sode: ${check.unknown.join(', ')}.`));
     if (planned.refused) out.push(el('div', 'bl-alert bl-alert--error', `Sode refuses this import: ${planned.refused}.`));
     else if (planned.critical) {
       const row = el('div', 'sode__xi-crit', btn('bl-btn--sm', 'Back up everything first', backup));
-      if (needsPin()) row.append(Object.assign(el('label', 'sode__label', 'PIN'), { htmlFor: pinInput.id }), pinBox);
+      if (needsPin()) row.append(Object.assign(el('label', 'bl-label sode__label', 'PIN'), { htmlFor: pinInput.id }), pinBox);
       const warn = replace ? 'Critical: removes what the file does not hold.' : 'Critical: Use new overwrites current items.';
       out.push(el('div', 'bl-note bl-note--warn', warn), row, pinErr);
     }
@@ -372,7 +372,8 @@ export function importTab({ setNote, setReview, backup, own = false }) {
 
   function render() {
     keepFocus(panel, () => {
-      if (step === 'file') panel.replaceChildren(el('p', 'sode__hint', 'Choose a Sode export file. You see what it holds before anything changes.'), fileInput);
+      if (step === 'file')
+        panel.replaceChildren(el('p', 'bl-hint sode__hint', 'Choose a Sode export file. You see what it holds before anything changes.'), fileInput);
       else if (step === 'list') panel.replaceChildren(...listView(), fileInput);
       else if (step === 'review') panel.replaceChildren(...reviewView());
       else panel.replaceChildren(...doneView());

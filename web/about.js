@@ -11,7 +11,7 @@ const link = (href, tip, cls, ...kids) => {
 
 // id: the Communication Log link's id; the save bar's copy is the one settings search finds (#open-log).
 export function fillAbout(host, { id } = {}) {
-  const version = el('span', 'sode__hint');
+  const version = el('span', 'bl-hint sode__hint');
   version.dataset.version = '';
   const github = link('https://github.com/sethdotfm/sode', 'GitHub', null, icon('github', false));
   github.setAttribute('aria-label', 'GitHub');

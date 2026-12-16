@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="touch.css">
 </head>
 <body>
-<div class="sode__down" id="conn-down" role="alert" hidden></div>
+<div class="bl-banner bl-banner--error sode__down" id="conn-down" role="alert" hidden></div>
 
 <main class="sode-log">
   <header class="sode-log__head">
@@ -30,7 +30,7 @@
 
   <section class="sode-log__uptime" aria-labelledby="log-uptime-title">
     <div class="sode-log__line">
-      <h2 class="sode__label" id="log-uptime-title">Router uptime</h2>
+      <h2 class="bl-label sode__label" id="log-uptime-title">Router uptime</h2>
       <fieldset class="sode-log__kinds" id="log-uptime-presets" aria-label="Time range"></fieldset>
       <span class="sode-log__up-sum" id="log-uptime-sum" aria-live="polite"></span>
     </div>
@@ -39,7 +39,7 @@
     <div class="sode-log__up-router" id="log-uptime-first" hidden></div>
     <div class="sode-up__bars" id="log-uptime-bars" role="group" aria-label="Router uptime: loading"></div>
     <div class="sode-log__up-more" id="log-uptime-more"></div>
-    <p class="sode__hint sode-log__legend">
+    <p class="bl-hint sode__hint sode-log__legend">
       <span><i class="sode-up__key sode-up__bar--ok"></i>Up</span>
       <span data-sode-tip="Down for part of the bar's time, or messages failed or were slow"><i class="sode-up__key sode-up__bar--warn"></i>Partial</span>
       <span data-sode-tip="Router down, or Sode not running"><i class="sode-up__key sode-up__bar--error"></i>Down</span>
@@ -50,23 +50,23 @@
   <form class="sode-log__filters" autocomplete="off" aria-label="Filters">
     <div class="sode-log__line">
       <fieldset class="sode-log__kinds" id="log-kinds">
-        <legend class="sode__label">Show</legend>
+        <legend class="bl-label sode__label">Show</legend>
       </fieldset>
     </div>
     <div class="sode-log__line" id="log-routers-line" hidden>
       <fieldset class="sode-log__kinds" id="log-routers">
-        <legend class="sode__label">Routers</legend>
+        <legend class="bl-label sode__label">Routers</legend>
       </fieldset>
     </div>
     <div class="sode-log__line">
-      <label class="sode-log__when"><span class="sode__label">From</span><input type="datetime-local" step="1" class="bl-input" id="log-from"></label>
-      <label class="sode-log__when"><span class="sode__label">To</span><input type="datetime-local" step="1" class="bl-input" id="log-to"></label>
+      <label class="sode-log__when"><span class="bl-label sode__label">From</span><input type="datetime-local" step="1" class="bl-input" id="log-from"></label>
+      <label class="sode-log__when"><span class="bl-label sode__label">To</span><input type="datetime-local" step="1" class="bl-input" id="log-to"></label>
       <button type="button" class="bl-btn bl-btn--ghost bl-btn--sm" id="log-range-clear" hidden>Clear times</button>
     </div>
     <div class="sode-log__line">
       <input class="bl-input sode-log__expr" id="log-src" placeholder="Filter by Source" aria-label="Filter by source" spellcheck="false">
       <input class="bl-input sode-log__expr" id="log-dst" placeholder="Filter by Destination" aria-label="Filter by destination" spellcheck="false">
-      <span class="sode__hint" id="log-count" aria-live="polite"></span>
+      <span class="bl-hint sode__hint" id="log-count" aria-live="polite"></span>
       <span class="sode-log__spacer"></span>
       <button data-sode-tip="One CSV file: the rows that match these filters in the whole log, in this order" type="button" class="bl-btn bl-btn--sm" id="log-download-rows">Download filtered rows</button>
       <button data-sode-tip="One zip file: all Log rows, oldest first, and the uptime record" type="button" class="bl-btn bl-btn--sm" id="log-download-full">Download full log</button>
@@ -94,7 +94,7 @@
     </table>
   </div>
   <div class="sode-log__more">
-    <span class="sode__hint" id="log-empty" hidden></span>
+    <span class="bl-hint sode__hint" id="log-empty" hidden></span>
     <button type="button" class="bl-btn bl-btn--sm" id="log-older" hidden>Load older</button>
   </div>
 </main>

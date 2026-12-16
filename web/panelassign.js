@@ -55,7 +55,7 @@ function askAnyway(panel, row) {
     back: document.activeElement,
     titleId: 'assign-anyway-title',
     title: `${panel.name} is not shared with ${row.user}`,
-    body: [el('p', 'sode__hint', `${row.device} is signed in as ${row.user}. It will show no panel.`)],
+    body: [el('p', 'bl-hint sode__hint', `${row.device} is signed in as ${row.user}. It will show no panel.`)],
     foot: [cancel, btn('', [icon('send'), ' Send anyway'], () => q.close(true), 'assign-anyway')],
   });
   cancel.focus();
@@ -66,7 +66,7 @@ function askAnyway(panel, row) {
 export function openAssign(panel, ctx) {
   const opener = document.activeElement;
   let busy = false;
-  const note = el('span', { class: 'sode__hint', role: 'status' });
+  const note = el('span', { class: 'bl-hint sode__hint', role: 'status' });
   const say = (t) => (note.textContent = t);
   const find = el('input', {
     class: 'bl-input',
@@ -81,7 +81,7 @@ export function openAssign(panel, ctx) {
 
   const ways = assignWays(panel);
   let way = ways[0];
-  const intro = el('p', 'sode__hint');
+  const intro = el('p', 'bl-hint sode__hint');
   const sayIntro = () =>
     (intro.textContent =
       way === 'user'
@@ -119,7 +119,7 @@ export function openAssign(panel, ctx) {
     if (!force && now === shown) return;
     shown = now;
     list.replaceChildren();
-    if (!rows.length) return list.append(el('p', 'sode__hint', all.length ? 'No instance matches.' : 'No panel page open in the last 24 hours.'));
+    if (!rows.length) return list.append(el('p', 'bl-hint sode__hint', all.length ? 'No instance matches.' : 'No panel page open in the last 24 hours.'));
     for (const r of rows) {
       const b = el('button', 'bl-btn bl-btn--sm', icon('send'), ' Assign');
       b.type = 'button';
@@ -132,8 +132,8 @@ export function openAssign(panel, ctx) {
       const who = el(
         'span',
         `sode-ov__who${r.assignable ? '' : ' sode-ov__muted'}`,
-        el('span', null, el('strong', null, r.device), el('span', 'sode__hint', ` on ${r.panelName}`)),
-        el('span', 'sode__hint', facts),
+        el('span', null, el('strong', null, r.device), el('span', 'bl-hint sode__hint', ` on ${r.panelName}`)),
+        el('span', 'bl-hint sode__hint', facts),
       );
       if (r.notShared) who.append(el('span', null, el('span', 'bl-badge bl-badge--warn', `Not shared with ${r.user}`)));
       const item = el('div', 'sode-ov__cp', who, b);

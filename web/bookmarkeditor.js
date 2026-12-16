@@ -29,23 +29,27 @@ import {
 
 const scopeIn = el('select', { class: 'bl-select', id: 'bm-scope', 'aria-label': 'List' });
 const COUNT_FROM = BOOKMARKS_MAX - 5;
-const countEl = el('span', { class: 'sode__hint sode-bm__count', id: 'bm-count', hidden: true });
+const countEl = el('span', { class: 'bl-hint sode__hint sode-bm__count', id: 'bm-count', hidden: true });
 const listEl = el('ol', { class: 'sode-bm__list', id: 'bm-list', 'aria-label': 'Bookmarks' });
-const noteEl = el('span', { class: 'sode__hint', 'aria-live': 'polite', id: 'bm-note' });
+const noteEl = el('span', { class: 'bl-hint sode__hint', 'aria-live': 'polite', id: 'bm-note' });
 const urlIn = el('input', { class: 'bl-input', id: 'bm-url', type: 'url', placeholder: 'https://', autocomplete: 'off', spellcheck: false });
 const urlName = el('input', { class: 'bl-input', id: 'bm-url-name', maxLength: LABEL_MAX, autocomplete: 'off' });
 const addRowBtn = btn('', [icon('bookmark-plus'), 'Add from the Palette…'], () => addFromPalette(), 'bm-add-row');
 const addUrlBtn = btn('', 'Add', () => addUrl(), 'bm-add-url');
 const saveBtn = btn('', 'Save', () => save(), 'bm-save');
 const cancelBtn = btn('bl-btn--outline', 'Cancel', () => close());
-const roNote = el('p', { class: 'sode__hint', id: 'bm-readonly', hidden: true }, 'Only a Trusted user or an Administrator can change Everyone’s bookmarks.');
-const fullNote = el('p', { class: 'sode__hint', id: 'bm-full', hidden: true }, 'This list is full. Remove a bookmark to add one.');
+const roNote = el(
+  'p',
+  { class: 'bl-hint sode__hint', id: 'bm-readonly', hidden: true },
+  'Only a Trusted user or an Administrator can change Everyone’s bookmarks.',
+);
+const fullNote = el('p', { class: 'bl-hint sode__hint', id: 'bm-full', hidden: true }, 'This list is full. Remove a bookmark to add one.');
 const addCtl = [addRowBtn, urlIn, urlName, addUrlBtn];
 for (const c of addCtl) c.setAttribute('aria-describedby', 'bm-full');
 const addBox = el(
   'div',
   'sode-bm__add',
-  el('div', 'sode-bm__add-row', el('div', 'sode__fld sode-bm__pick', el('span', 'sode__label', 'From the Palette'), addRowBtn)),
+  el('div', 'sode-bm__add-row', el('div', 'sode__fld sode-bm__pick', el('span', 'bl-label sode__label', 'From the Palette'), addRowBtn)),
   el('div', 'sode-bm__add-row', labeled('Web address', urlIn, 'sode-bm__url'), labeled('Name', urlName), addUrlBtn),
   fullNote,
 );
@@ -112,7 +116,7 @@ function rowNode(b, i) {
     return on ? el('label', 'bl-check', input, el('span', 'bl-check__label', text)) : el('span');
   };
   const state = v.state !== 'ok' ? el('span', 'bl-badge sode__status-badge', STATE_TEXT[v.state]) : null;
-  const what = el('span', 'sode__hint sode-bm__what', b.url || v.row?.hint || (v.row ? '' : 'Palette row'));
+  const what = el('span', 'bl-hint sode__hint sode-bm__what', b.url || v.row?.hint || (v.row ? '' : 'Palette row'));
   const tool = (ic, label, fn, dis) => {
     const x = el(
       'button',
@@ -169,7 +173,7 @@ function draw() {
   const f = document.activeElement;
   const at = listEl.contains(f) ? f.closest('[data-i]')?.dataset.i : null;
   listEl.replaceChildren(...draft.map(rowNode));
-  if (!draft.length) listEl.append(el('li', 'sode__hint sode-bm__empty', 'No bookmarks in this list.'));
+  if (!draft.length) listEl.append(el('li', 'bl-hint sode__hint sode-bm__empty', 'No bookmarks in this list.'));
   const full = draft.length >= BOOKMARKS_MAX;
   countEl.hidden = draft.length < COUNT_FROM;
   countEl.textContent = `${draft.length} of ${BOOKMARKS_MAX} bookmarks in this list`;

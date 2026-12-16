@@ -13,7 +13,7 @@ export const opt = (value, text) => Object.assign(el('option', null, text), { va
 export const labeled = (id, text, control) => el('div', 'sode__field', Object.assign(el('label', null, text), { htmlFor: id }), control);
 
 export const field = (id, text, control, hint) =>
-  el('div', 'sode__field', Object.assign(el('label', null, text), { htmlFor: id }), control, ...(hint ? [el('span', 'sode__hint', hint)] : []));
+  el('div', 'sode__field', Object.assign(el('label', null, text), { htmlFor: id }), control, ...(hint ? [el('span', 'bl-hint sode__hint', hint)] : []));
 
 export const check = (text, { id, checked = false, onChange } = {}) => {
   const input = el('input', 'bl-check__input');

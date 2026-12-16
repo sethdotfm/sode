@@ -28,7 +28,7 @@ const same = (xs, k) => (xs.every((x) => (x[k] ?? '') === (xs[0][k] ?? '')) ? (x
 // picked() gives the Grid panel's list with selected rows ({ list, rows }), or null.
 export function createCellTab(ed, { picked }) {
   const node = el('div', 'sode-side__tab');
-  const hint = el('p', 'sode__hint');
+  const hint = el('p', 'bl-hint sode__hint');
   const form = el('div', 'sode-side__form');
   let at = '';
 
@@ -39,10 +39,10 @@ export function createCellTab(ed, { picked }) {
   caption.maxLength = CAPTION_MAX;
   caption.autocomplete = 'off';
   const captionField = field('ed-cell-caption', 'Text on the cell', caption);
-  const captionHint = el('span', 'sode__hint');
+  const captionHint = el('span', 'bl-hint sode__hint');
   captionField.append(captionHint);
   const levelBoxes = createLevelBoxes({ ed, onPatch: (v) => patch({ levels: v }, null, LEVEL_KINDS) });
-  const levelNote = el('span', 'sode__hint');
+  const levelNote = el('span', 'bl-hint sode__hint');
   const levelField = el('div', 'sode__field', el('span', 'sode__field-label', 'Levels'), levelBoxes.node, levelNote);
   const size = el('input', 'bl-input sode-ed__num');
   size.id = 'ed-cell-size';
@@ -51,17 +51,17 @@ export function createCellTab(ed, { picked }) {
   size.max = '200';
   size.inputMode = 'numeric';
   size.placeholder = '100';
-  const sizeNote = el('span', 'sode__hint');
+  const sizeNote = el('span', 'bl-hint sode__hint');
   sizeNote.setAttribute('role', 'status');
   const sizeField = el(
     'div',
     'sode__field sode-side__inline',
     Object.assign(el('label', null, 'Font size'), { htmlFor: 'ed-cell-size' }),
     size,
-    el('span', 'sode__hint', '%'),
+    el('span', 'bl-hint sode__hint', '%'),
   );
   const sizeRow = el('div', 'sode-side__sizerow', sizeField, sizeNote);
-  const artNote = el('p', 'sode__hint');
+  const artNote = el('p', 'bl-hint sode__hint');
   artNote.id = 'ed-cell-art-note';
   artNote.setAttribute('role', 'status');
   const art = createArtControl({

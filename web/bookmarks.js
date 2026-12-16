@@ -115,7 +115,7 @@ export function renderStrips() {
     const sep = el('span', { class: 'sode__sets-sep', 'aria-hidden': 'true' }, '|');
     const chips = list.map((b, i) => chip(b, i, rows));
     box.replaceChildren(
-      el('span', 'sode__label', 'Bookmarks'),
+      el('span', 'bl-label sode__label', 'Bookmarks'),
       edit,
       more,
       el('div', 'sode__sets', ...(chips.length ? [sep] : []), el('div', 'sode__sets-run', ...chips)),

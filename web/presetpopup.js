@@ -24,7 +24,7 @@ const input = el('input', {
   'aria-expanded': 'true',
 });
 const list = el('div', { class: 'sode__preset-list', id: 'preset-pop-list', role: 'listbox', 'aria-label': 'Presets' });
-const noteEl = el('span', { class: 'sode__hint', 'aria-live': 'polite' });
+const noteEl = el('span', { class: 'bl-hint sode__hint', 'aria-live': 'polite' });
 const editorBtn = btn('bl-btn--sm sode__head-link', 'Edit Presets', () => {
   close();
   openPresets();
@@ -83,7 +83,7 @@ function draw() {
         'button',
         'sode__preset-main',
         el('strong', null, s.name),
-        el('span', 'sode__hint', ` ${scopeText(s)}`),
+        el('span', 'bl-hint sode__hint', ` ${scopeText(s)}`),
         statusBadge(presetStatus(s).status) || '',
       );
       main.type = 'button';
@@ -98,7 +98,7 @@ function draw() {
       return row;
     }),
   );
-  if (!shownList.length) list.append(el('span', 'sode__hint', allPresets().length ? 'No preset matches.' : 'No presets'));
+  if (!shownList.length) list.append(el('span', 'bl-hint sode__hint', allPresets().length ? 'No preset matches.' : 'No presets'));
   if (shownList.length) input.setAttribute('aria-activedescendant', `preset-pop-${hi}`);
   else input.removeAttribute('aria-activedescendant');
   list.querySelector('.is-hi')?.scrollIntoView({ block: 'nearest' });

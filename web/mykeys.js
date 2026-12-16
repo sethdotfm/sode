@@ -26,7 +26,7 @@ const dlg = modal({
   body: [
     el(
       'p',
-      'sode__hint',
+      'bl-hint sode__hint',
       'A key lets another app act as you, with your rights and your Me presets. It stops working when you change your PIN. If a wall panel must work after PIN changes, give it an API client key (Settings > Manage users, API clients).',
     ),
     list,
@@ -81,7 +81,7 @@ onMsg('keyListOwnResult', (m) => {
             if (!wsSend({ t: 'keyRevoke', keyId: k.id, id: ++listSeq })) say(LINK_DOWN);
           }),
         )
-      : [el('p', 'sode__hint', 'No API keys')]),
+      : [el('p', 'bl-hint sode__hint', 'No API keys')]),
   );
 });
 onMsg('keyRevokeResult', (m) => {

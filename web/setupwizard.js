@@ -88,7 +88,7 @@ function field(id, label, value, attrs = {}, hint = '', tip = '') {
     { class: 'sode__field' },
     el('label', { for: id, tip: tip || null }, label),
     attrs.type === 'password' ? pinShow(input) : input,
-    hint ? el('span', { class: 'sode__hint' }, hint) : null,
+    hint ? el('span', { class: 'bl-hint sode__hint' }, hint) : null,
   );
 }
 
@@ -106,7 +106,7 @@ function choice(name, label, opts, hint = '') {
     { class: 'sode__field' },
     label ? el('span', { class: 'sode__field-label', id: `setup-${name}-label` }, label) : null,
     group,
-    hint ? el('span', { class: 'sode__hint' }, hint) : null,
+    hint ? el('span', { class: 'bl-hint sode__hint' }, hint) : null,
   );
 }
 
@@ -277,7 +277,7 @@ const VIEW = {
         : []),
     ),
   ],
-  access: () => ['Access', ...(hint('preset') ? [el('p', { class: 'sode__hint', id: 'setup-preset-hint' }, hint('preset'))] : []), sheet()],
+  access: () => ['Access', ...(hint('preset') ? [el('p', { class: 'bl-hint sode__hint', id: 'setup-preset-hint' }, hint('preset'))] : []), sheet()],
   done: () => [
     'Sode is set up',
     el(

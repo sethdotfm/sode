@@ -32,7 +32,7 @@ const maxInput = number('usr-maxpin');
 maxInput.min = '4';
 maxInput.max = '12';
 const err = el('div', { class: 'bl-note bl-note--error', role: 'alert', hidden: true });
-const note = el('span', { class: 'sode__hint', role: 'status', 'aria-live': 'polite' });
+const note = el('span', { class: 'bl-hint sode__hint', role: 'status', 'aria-live': 'polite' });
 
 const roleSelect = (roles, value, label) => {
   const s = el('select', 'bl-select');

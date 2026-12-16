@@ -4,7 +4,7 @@
 // not move. The row and the status line under the list then show the result; the banner of Home is out of sight
 // here. Free Sode's Protects asks which routers (settingsprotectsfree.js). Rules in protectlistrules.js.
 
-import { $, el, S, on, emit, icon, dstItem, numText, routerData, protectsOf, setTip } from './core.js';
+import { $, el, S, on, emit, icon, errorIcon, dstItem, numText, routerData, protectsOf, setTip } from './core.js';
 import { levelText, allLevels } from './levelview.js';
 import { holdLabel, holdShort, holdLook } from './protectrules.js';
 import { protectPlan, sendProtect, clearSodeProtects, everyHold } from './protects.js';
@@ -123,7 +123,12 @@ function rowNode(r, rt) {
   }
   if (d) {
     node.dataset.done = d.busy ? 'busy' : d.ok ? 'ok' : 'error';
-    const words = el('span', 'sode__prow-result', icon(d.busy ? 'loader-circle' : d.ok ? 'circle-check' : 'circle-x'), el('span', null, d.text));
+    const words = el(
+      'span',
+      d.busy || d.ok ? 'sode__prow-result' : 'bl-note bl-note--error sode__prow-result',
+      icon(d.busy ? 'loader-circle' : d.ok ? 'circle-check' : 'circle-x'),
+      el('span', null, d.text),
+    );
     const act = el('span', 'sode__prow-act');
     if (!d.ok && !d.busy) {
       const again = btn('bl-btn--sm', 'Try again', () => openAsk(r));
@@ -163,10 +168,10 @@ function groupNode(g, many) {
   toggle.setAttribute('aria-label', `${shut ? 'Show' : 'Hide'} the rows of ${many ? `router ${rt.prefix}` : 'the router'}`);
   toggle.dataset.act = `toggle-${rt.uid}`;
   const head = el('div', 'sode__pgroup-head', toggle, el('strong', 'sode__pgroup-name', ...name));
-  if (g.stale) head.append(el('span', 'sode__pgroup-link', icon('circle-x'), el('span', null, rt.link === 'connecting' ? 'Connecting' : 'Not connected')));
-  head.append(el('span', 'sode__hint', groupCount(g)));
+  if (g.stale) head.append(el('span', 'sode__pgroup-link', errorIcon('circle-x'), el('span', null, rt.link === 'connecting' ? 'Connecting' : 'Not connected')));
+  head.append(el('span', 'bl-hint sode__hint', groupCount(g)));
   head.append(el('span', 'sode__pgroup-gap'));
-  if (rt.device) head.append(el('span', 'sode__hint', `Sode is device ${rt.device}`));
+  if (rt.device) head.append(el('span', 'bl-hint sode__hint', `Sode is device ${rt.device}`));
   if (many) {
     const b = btn('', `Free Sode's Protects on ${rt.prefix}…`, () => openFreeSode(rt.uid));
     b.dataset.act = `free-router-${rt.uid}`;
@@ -179,15 +184,15 @@ function groupNode(g, many) {
     head.append(b);
   }
   const notes = [];
-  if (g.stale) notes.push(el('span', 'sode__hint', `${staleNote(rt)} Sode cannot free a Protect while the router is not connected.`));
+  if (g.stale) notes.push(el('span', 'bl-hint sode__hint', `${staleNote(rt)} Sode cannot free a Protect while the router is not connected.`));
   if (!rt.device) {
     // The router's settings are in Settings > Routers (settingsrouterdetail.js shows the router on showRouter).
     const go = btn('', 'Open router settings', () => emit('showRouter', rt.id));
     go.dataset.act = `router-settings-${rt.uid}`;
-    notes.push(el('span', 'sode__hint', "Protect is off for this router, because Sode's device number is 0."), go);
+    notes.push(el('span', 'bl-hint sode__hint', "Protect is off for this router, because Sode's device number is 0."), go);
   }
   const res = results[rt.uid];
-  if (res) notes.push(el('span', `sode__hint sode__pgroup-result${res.ok ? '' : ' sode__pgroup-result--error'}`, res.text));
+  if (res) notes.push(el('span', res.ok ? 'bl-hint sode__hint sode__pgroup-result' : 'bl-note bl-note--error sode__pgroup-result', res.text));
   if (notes.length) head.append(el('div', 'sode__pgroup-notes', ...notes));
   const sec = el('section', { class: 'sode__pgroup', 'aria-label': many ? `Router ${rt.prefix} ${rt.title}` : rt.title || 'Router' }, head);
   sec.dataset.router = rt.uid;

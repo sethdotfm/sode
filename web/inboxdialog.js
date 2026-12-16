@@ -44,7 +44,7 @@ const inboxPanel = el('div', null, cardList);
 const sentPanel = el('div', null, sentList);
 const review = el('div', { class: 'sode-inbox__review', hidden: true });
 const phoneNote = el('div');
-const note = el('span', { class: 'sode__hint', id: 'inbox-note', role: 'status' });
+const note = el('span', { class: 'bl-hint sode__hint', id: 'inbox-note', role: 'status' });
 const acceptBtn = btn('bl-btn--commit', 'Accept', () => accept(), 'inbox-accept');
 const backBtn = btn('', 'Back', () => endReview());
 acceptBtn.hidden = backBtn.hidden = true;
@@ -96,12 +96,12 @@ function cardRow(c) {
       'div',
       'sode-inbox__what',
       el('strong', null, R.fromText(c)),
-      el('span', 'sode__hint', `${R.itemsText(c.items || [])} · sent ${when(c.at)} · expires ${when(c.expires)}`),
+      el('span', 'bl-hint sode__hint', `${R.itemsText(c.items || [])} · sent ${when(c.at)} · expires ${when(c.expires)}`),
     ),
     acts,
   );
   row.dataset.card = c.id;
-  if (c.items?.length) row.append(el('span', 'sode__hint sode-inbox__names', c.items.map((it) => it.name).join(', ')));
+  if (c.items?.length) row.append(el('span', 'bl-hint sode__hint sode-inbox__names', c.items.map((it) => it.name).join(', ')));
   return row;
 }
 
@@ -115,7 +115,7 @@ function sentRow(c) {
       'div',
       'sode-inbox__what',
       el('strong', null, `To ${c.to}`),
-      el('span', 'sode__hint', `${c.count} ${c.count === 1 ? 'item' : 'items'} · sent ${when(c.at)}`),
+      el('span', 'bl-hint sode__hint', `${c.count} ${c.count === 1 ? 'item' : 'items'} · sent ${when(c.at)}`),
     ),
     acts,
   );
@@ -126,10 +126,10 @@ function sentRow(c) {
 function drawLists() {
   if (!open || reviewing) return;
   const cards = inbox.cards.map(cardRow);
-  cardList.replaceChildren(...(cards.length ? cards : [el('p', 'sode__hint', 'Inbox is empty')]));
+  cardList.replaceChildren(...(cards.length ? cards : [el('p', 'bl-hint sode__hint', 'Inbox is empty')]));
   // Newest first, as the server sends them oldest first.
   const sent = [...inbox.sent].reverse().map(sentRow);
-  sentList.replaceChildren(...(sent.length ? sent : [el('p', 'sode__hint', 'None sent (30 days)')]));
+  sentList.replaceChildren(...(sent.length ? sent : [el('p', 'bl-hint sode__hint', 'None sent (30 days)')]));
   phoneNote.replaceChildren(phone() ? desktopOnly('accept a copy or withdraw one') : '');
 }
 
@@ -184,7 +184,9 @@ function drawReview() {
   for (const cat of R.CARD_CATS) {
     const c = plan.categories[cat];
     if (!c) continue;
-    rows.push(el('div', 'sode__xi-head', el('strong', null, CAT_TEXT[cat]), el('span', `sode__hint${c.refused ? ' sode__error-text' : ''}`, c.refused || '')));
+    rows.push(
+      el('div', 'sode__xi-head', el('strong', null, CAT_TEXT[cat]), el('span', `bl-hint sode__hint${c.refused ? ' sode__error-text' : ''}`, c.refused || '')),
+    );
     rows.push(el('div', 'sode__xi-items', ...c.items.map((it, i) => itemRow(cat, c, it, i))));
   }
   keepFocus(review, () => review.replaceChildren(el('p', null, R.fromText(card)), el('div', 'sode__xi-cats', ...rows)));

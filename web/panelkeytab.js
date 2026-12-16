@@ -38,7 +38,11 @@ export function keyTab({ panel, api }) {
     // Greyed, still readable: a Session panel has no key, and a Public panel's plain link needs none.
     tab.muted = true;
     const pub = isPublic(panel);
-    root.append(el('p', 'sode__hint', pub ? PUBLIC_KEY_NOTE : SESSION_WARNING), linkRow(panel), el('p', 'sode__hint', pub ? PUBLIC_NEXT : SESSION_NEXT));
+    root.append(
+      el('p', 'bl-hint sode__hint', pub ? PUBLIC_KEY_NOTE : SESSION_WARNING),
+      linkRow(panel),
+      el('p', 'bl-hint sode__hint', pub ? PUBLIC_NEXT : SESSION_NEXT),
+    );
     return tab;
   }
 
@@ -50,13 +54,13 @@ export function keyTab({ panel, api }) {
   let revealed = false;
   let busy = false;
 
-  const note = el('p', 'sode__hint');
+  const note = el('p', 'bl-hint sode__hint');
   note.setAttribute('role', 'status');
   const say = (text) => {
     note.textContent = text;
   };
 
-  const status = el('p', 'sode__hint');
+  const status = el('p', 'bl-hint sode__hint');
   const list = el('ul', 'sode-ov__keys');
   const modes = el('div', 'bl-btn-group');
   modes.setAttribute('role', 'radiogroup');
@@ -126,7 +130,7 @@ export function keyTab({ panel, api }) {
     );
     make.disabled = busy || !!c.error;
     actions.replaceChildren(make);
-    if (c.error && nameIn.value) actions.append(el('span', 'sode__hint', c.error));
+    if (c.error && nameIn.value) actions.append(el('span', 'bl-hint sode__hint', c.error));
     panel.hasKey = keys.some((k) => !k.setup);
   }
 
@@ -207,7 +211,7 @@ export function keyTab({ panel, api }) {
       title: `API key for ${name}`,
       cls: 'sode-ov__keyshow',
       body: [
-        el('p', 'sode__hint', 'The link already holds this key. Use the key on its own where an app asks for one, in an Authorization: Bearer header.'),
+        el('p', 'bl-hint sode__hint', 'The link already holds this key. Use the key on its own where an app asks for one, in an Authorization: Bearer header.'),
         secretNode(secret),
       ],
       foot: [closeBtn],
@@ -275,7 +279,7 @@ export function keyTab({ panel, api }) {
       paintLink();
     });
     linkBox.append(
-      el('p', 'sode__hint', `Link for ${made.name}. Shown one time.`),
+      el('p', 'bl-hint sode__hint', `Link for ${made.name}. Shown one time.`),
       el('div', 'sode__secret-row', input, reveal.label),
       view,
       el('div', 'sode-ov__keyrow', copy),
@@ -283,7 +287,7 @@ export function keyTab({ panel, api }) {
     );
     if (revealed) {
       const qr = qrNode(made.link);
-      linkBox.append(qr || el('p', 'sode__hint', 'Too long for a QR code.'));
+      linkBox.append(qr || el('p', 'bl-hint sode__hint', 'Too long for a QR code.'));
     }
   }
 
@@ -313,7 +317,7 @@ export function keyTab({ panel, api }) {
     'div',
     'sode-ov__keynets',
     Object.assign(el('label', null, 'Allowed networks'), { htmlFor: 'key-networks' }),
-    el('span', 'sode__hint', 'One on each line. Empty lets all addresses in.'),
+    el('span', 'bl-hint sode__hint', 'One on each line. Empty lets all addresses in.'),
     nets,
     netSave,
   );

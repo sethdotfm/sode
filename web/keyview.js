@@ -59,7 +59,7 @@ export function secretNode(secret) {
   field.spellcheck = false;
   field.setAttribute('aria-label', 'API key');
   field.addEventListener('focus', () => field.select());
-  const say = el('span', 'sode__hint');
+  const say = el('span', 'bl-hint sode__hint');
   say.setAttribute('role', 'status');
   const copy = el('button', 'bl-btn bl-btn--sm', icon('copy'), 'Copy');
   copy.type = 'button';
@@ -102,7 +102,7 @@ export function keyRow(k, now, onRevoke) {
   return el(
     'div',
     'sode__key-row',
-    el('div', 'sode__key-main', el('strong', null, f.name), el('span', f.expired ? 'sode__hint sode__error-text' : 'sode__hint', facts)),
+    el('div', 'sode__key-main', el('strong', null, f.name), el('span', f.expired ? 'bl-hint sode__hint sode__error-text' : 'bl-hint sode__hint', facts)),
     rm,
   );
 }

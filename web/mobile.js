@@ -330,7 +330,7 @@ function sumRow(k, ...vals) {
 }
 
 const sumVal = (it, cls = '') => el('span', 'sode-m__sum-val' + cls, labelNode(it));
-const sumNone = (text) => el('span', 'sode__hint', text);
+const sumNone = (text) => el('span', 'bl-hint sode__hint', text);
 
 function summary() {
   const src = M.sel.src
@@ -372,7 +372,7 @@ function renderThread() {
   if (last) {
     // With no source, the route view of one destination offers Protect and Free Protect.
     const protect = !M.sel.src && others <= 0 ? (p) => sheetFor(p) : null;
-    nodes.push(el('div', 'sode-m__card', ...currentlyNodes(last, null, protect), others > 0 ? el('div', 'sode__hint', `+${others} more`) : null));
+    nodes.push(el('div', 'sode-m__card', ...currentlyNodes(last, null, protect), others > 0 ? el('div', 'bl-hint sode__hint', `+${others} more`) : null));
   } else if (M.sel.src) {
     nodes.push(
       el(

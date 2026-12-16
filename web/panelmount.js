@@ -50,7 +50,7 @@ export function liveUi(host, onBack, edit, top) {
   else top.append(back);
   // A Buttons panel's title would repeat the panel picker over it, and the bar says what runs.
   head.hidden = !edit;
-  const note = el('p', 'sode__hint');
+  const note = el('p', 'bl-hint sode__hint');
   const status = el('p', 'sode-panel__status');
   status.setAttribute('role', 'status');
   const updateText = el('span');
@@ -132,7 +132,7 @@ export function levelsBox() {
   pick.setAttribute('aria-label', 'Pick levels');
   const all = el('button', 'bl-btn bl-btn--sm sode__all', el('span', null, 'Select'), el('span', null, 'All'));
   Object.assign(all, { type: 'button', id: 'panel-lvl-all', tabIndex: -1 });
-  const label = el('label', 'sode__label', 'Levels');
+  const label = el('label', 'bl-label sode__label', 'Levels');
   label.htmlFor = 'panel-lvl';
   const box = el('div', 'sode__box sode__box--levels sode-gridpanel__levels', el('div', 'sode__box-head', label), input, el('div', 'sode__picker', pick, all));
   setTip(all, 'All levels, or none');

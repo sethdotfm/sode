@@ -9,7 +9,7 @@ import { fetchProfile, saveProfile, profile, profileName } from './profile.js';
 import { prefFields, prefsWith, withParts, setSummary, presetSummary, without, canSeeProfiles, PROFILE_NOTICE } from './profilesrules.js';
 
 const err = el('div', { class: 'bl-note bl-note--error', role: 'alert', hidden: true });
-const note = el('span', { class: 'sode__hint', role: 'status', 'aria-live': 'polite' });
+const note = el('span', { class: 'bl-hint sode__hint', role: 'status', 'aria-live': 'polite' });
 const body = el('div', 'sode__profiles-body');
 // Own profile only. paint() keeps it in body, so #account-broken stays in the page for brokencount.js between opens.
 const brokenBox = el('div', { class: 'sode__broken-count', id: 'account-broken', hidden: true });
@@ -57,7 +57,7 @@ function fail(text) {
 
 function line(kind, i, name, summary) {
   const editEv = kind === 'filterSets' ? 'openFilterEditor' : 'openPresetEditor';
-  const text = el('span', 'sode__profiles-item', el('strong', null, name), el('span', 'sode__hint', summary));
+  const text = el('span', 'sode__profiles-item', el('strong', null, name), el('span', 'bl-hint sode__hint', summary));
   if (removing && removing.kind === kind && removing.i === i) {
     return el(
       'li',
@@ -103,7 +103,7 @@ function listSection(heading, rows, empty, addText, ev) {
     'section',
     'sode__profiles-sec',
     el('h3', 'sode__profiles-h', heading),
-    rows.length ? el('ul', 'sode__profiles-list', ...rows) : el('p', 'sode__hint', empty),
+    rows.length ? el('ul', 'sode__profiles-list', ...rows) : el('p', 'bl-hint sode__hint', empty),
     el('div', null, add),
   );
 }
@@ -112,7 +112,7 @@ function paint() {
   mineSec.hidden = !prof || !own();
   title.textContent = who ? `Profile: ${who}` : 'Profile';
   if (!prof) {
-    body.replaceChildren(el('p', 'sode__hint', `Reading ${who}'s profile…`), mineSec);
+    body.replaceChildren(el('p', 'bl-hint sode__hint', `Reading ${who}'s profile…`), mineSec);
     return;
   }
   body.replaceChildren(
@@ -121,7 +121,7 @@ function paint() {
       'section',
       'sode__profiles-sec sode__profiles-sec--prefs',
       el('h3', 'sode__profiles-h', 'User defaults'),
-      el('p', 'sode__hint', "Not set: Everyone's default applies."),
+      el('p', 'bl-hint sode__hint', "Not set: Everyone's default applies."),
       el('div', 'sode__fields', ...prefFields(prof.prefs).map(prefLine)),
     ),
     listSection(

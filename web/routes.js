@@ -33,7 +33,9 @@ export const fedThroughTies = (src) => fedThrough({ router: routerOfItem(src), n
 
 // Button when onPick is given and src is routed (>= 0; null unknown, -1 nothing), else plain text.
 export const srcEnd = (src, text, onPick) =>
-  onPick && src != null && src >= 0 ? pickEnd('src', text, 'Use as source', () => onPick(src)) : el('span', 'sode__end sode__end--src', text);
+  onPick && src != null && src >= 0
+    ? pickEnd('src', text, 'Use as source', () => onPick(src))
+    : el('span', 'bl-chip bl-chip--static bl-rolebar--source sode__end sode__end--src', text);
 
 // viaRow: a source that tie lines feed, as its origin and the Via mark: "A.1 CAM 1 Via TIE 3". onPick(n, uid) picks
 // the origin. A mixed chain adds its level pie under it.
@@ -51,14 +53,17 @@ export function routeRow(levels, srcText, dstText, uid = '') {
     'div',
     'sode__route',
     levelBar(levels, uid),
-    el('span', 'sode__end sode__end--src', srcText),
+    el('span', 'bl-chip bl-chip--static bl-rolebar--source sode__end sode__end--src', srcText),
     el('span', 'sode__arrow', '→'),
-    el('span', 'sode__end sode__end--dst', dstText),
+    el('span', 'bl-chip bl-chip--static bl-rolebar--dest sode__end sode__end--dst', dstText),
   );
 }
 
+// The kit's role bar for each end of a route.
+export const ROLEBAR = { src: 'bl-rolebar--source', dst: 'bl-rolebar--dest' };
+
 export function pickEnd(side, text, title, onPick) {
-  const b = el('button', `sode__end sode__end--${side} sode__end--pick`, text);
+  const b = el('button', `bl-chip ${ROLEBAR[side]} sode__end sode__end--${side} sode__end--pick`, text);
   b.type = 'button';
   b.tabIndex = -1;
   setTip(b, title);
@@ -76,5 +81,5 @@ export function currentlyNodes(dst, onPick, confirm = null) {
   const rows = bySource(dst.n, all, uid).flatMap((r) =>
     r.via ? viaRow(r.levels, r.via, onPick, uid) : [srcRow(r.levels, tallyText(r.src, uid), r.src, pick, uid)],
   );
-  return [el('div', 'sode__label', `Currently on ${dst.label}`), ...rows, ...protectNodes(dst, confirm)];
+  return [el('div', 'bl-label sode__label', `Currently on ${dst.label}`), ...rows, ...protectNodes(dst, confirm)];
 }

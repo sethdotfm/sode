@@ -27,7 +27,7 @@ export function caret(expanded, cat, text, redraw) {
 
 // lead: the caret, or null for a blank slot that keeps the columns.
 export function catHead(cat, lead, box, hint = '', size = null, hintCls = '') {
-  const head = el('div', 'sode__xi-head', lead || el('span'), box, el('span', `sode__hint ${hintCls}`.trim(), hint), sizeEl(size));
+  const head = el('div', 'sode__xi-head', lead || el('span'), box, el('span', `bl-hint sode__hint ${hintCls}`.trim(), hint), sizeEl(size));
   head.dataset.cat = cat;
   return head;
 }
@@ -41,7 +41,7 @@ export function planRow({ cat, it, ticked, disabled, onTick, broken, hint, size,
     'div',
     { class: 'sode__xi-item', 'data-item': it.key },
     tick(`item:${cat}:${it.key}`, it.name, { checked: ticked, disabled, onChange: onTick }),
-    el('span', 'sode__hint', ...(broken ? [el('span', 'bl-badge bl-badge--error', 'Broken'), ' '] : []), hint),
+    el('span', 'bl-hint sode__hint', ...(broken ? [el('span', 'bl-badge bl-badge--error', 'Broken'), ' '] : []), hint),
     ...(size == null ? [] : [sizeEl(size)]),
   );
   if (choice) {
@@ -49,9 +49,9 @@ export function planRow({ cat, it, ticked, disabled, onTick, broken, hint, size,
     seg.set(choice.value);
     for (const r of seg.node.querySelectorAll('input')) r.dataset.key = `choice:${cat}:${it.key}:${r.value}`;
     seg.node.classList.add('sode__xi-choice');
-    row.append(el('div', 'sode__xi-sub', ...(choice.lead ? [el('span', 'sode__hint', choice.lead)] : []), seg.node));
+    row.append(el('div', 'sode__xi-sub', ...(choice.lead ? [el('span', 'bl-hint sode__hint', choice.lead)] : []), seg.node));
   }
-  if (missing) row.append(el('span', 'sode__hint sode__xi-sub sode__error-text', `Missing ${missing}`));
+  if (missing) row.append(el('span', 'bl-hint sode__hint sode__xi-sub sode__error-text', `Missing ${missing}`));
   return row;
 }
 

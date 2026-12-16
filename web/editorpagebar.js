@@ -14,7 +14,7 @@ export function createPageBar(host, act) {
   const add = btn('bl-btn--sm sode-pages__add', '', () => act.add());
   add.id = 'ed-page-add';
   add.append(icon('plus'), el('span', null, 'Add Page'));
-  const full = el('p', 'sode__hint', `A panel holds at most ${PAGE_MAX} Pages.`);
+  const full = el('p', 'bl-hint sode__hint', `A panel holds at most ${PAGE_MAX} Pages.`);
   const ask = confirmBox(host);
   host.append(el('h2', 'sode-pages__title', 'Pages'), list, add, full, ask.node);
   let renaming = -1;

@@ -233,11 +233,11 @@ function paintHead(x) {
   $('router-detail-name').textContent = x.isNew ? `${nameOf(x)} (new)` : nameOf(x);
   const link = $('router-detail-link');
   if (x.isNew) {
-    link.replaceChildren(el('span', 'sode__hint', 'Sode connects to this router after you save.'));
+    link.replaceChildren(el('span', 'bl-hint sode__hint', 'Sode connects to this router after you save.'));
   } else {
     const s = linkOfRouter(x);
     const r = linkOf(x);
-    link.replaceChildren(...(s ? [stateNode(s)] : []), ...(s && s.key !== 'connected' && r?.err ? [el('span', 'sode__hint sode__code', r.err)] : []));
+    link.replaceChildren(...(s ? [stateNode(s)] : []), ...(s && s.key !== 'connected' && r?.err ? [el('span', 'bl-hint sode__hint sode__code', r.err)] : []));
   }
   $('router-swap').hidden = !admin || x.isNew || x.removed;
   $('router-log').hidden = x.isNew;
@@ -322,7 +322,7 @@ function paintNote(x) {
     );
     return;
   }
-  if (x.note === 'asking') return void box.replaceChildren(el('p', 'sode__hint', `Looking for items that use router ${prefix}…`));
+  if (x.note === 'asking') return void box.replaceChildren(el('p', 'bl-hint sode__hint', `Looking for items that use router ${prefix}…`));
   if (x.note === 'error') return void box.replaceChildren(el('div', 'bl-note bl-note--warn', x.err || 'The list did not load.'));
   if (x.note === 'list') {
     const { head, lines } = usesNote(prefix, x.uses || []);

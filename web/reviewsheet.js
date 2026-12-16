@@ -26,13 +26,13 @@ const select = (label, options, value, onChange) => {
   return el('span', 'bl-select-wrap', s);
 };
 
-const fromEl = el('span', 'sode__hint');
+const fromEl = el('span', 'bl-hint sode__hint');
 const targetBox = el('div', 'sode__filters-set');
-const noteTop = el('span', 'sode__hint');
+const noteTop = el('span', 'bl-hint sode__hint');
 const prefsBox = el('div', 'sode__rv-sec');
 const rowsBox = el('div', 'sode__rv-sec');
-const sumEl = el('span', { class: 'sode__hint', 'aria-live': 'polite' });
-const noteEl = el('span', { class: 'sode__hint', 'aria-live': 'polite' });
+const sumEl = el('span', { class: 'bl-hint sode__hint', 'aria-live': 'polite' });
+const noteEl = el('span', { class: 'bl-hint sode__hint', 'aria-live': 'polite' });
 const applyBtn = btn('bl-btn--commit', 'Apply', () => apply());
 const dlg = modal({
   titleId: 'rv-title',
@@ -257,7 +257,7 @@ function worstFirst(lines) {
     el(
       'details',
       'sode__rv-more',
-      el('summary', 'sode__hint', `${rest.length} more note${rest.length > 1 ? 's' : ''}`),
+      el('summary', 'bl-hint sode__hint', `${rest.length} more note${rest.length > 1 ? 's' : ''}`),
       ...rest.map((n) => el('div', null, n)),
     ),
   ];
@@ -275,15 +275,15 @@ function rowNode(r, i, choices) {
       'div',
       'sode__rv-line',
       el('strong', null, r.name),
-      el('span', 'sode__hint', r.kind === 'filter' ? 'Filter set' : 'Preset'),
-      el('span', 'sode__hint', summaryOf(r.kind, incoming)),
+      el('span', 'bl-hint sode__hint', r.kind === 'filter' ? 'Filter set' : 'Preset'),
+      el('span', 'bl-hint sode__hint', summaryOf(r.kind, incoming)),
     ),
     ...worstFirst(r.kind === 'filter' ? [status('info', 'Carried as written')] : matchLines(r)),
   );
   const curCell = el(
     'div',
     'sode__rv-cur',
-    cur ? el('div', 'sode__rv-line', el('strong', null, cur.name), el('span', 'sode__hint', summaryOf(r.kind, cur))) : status('idle', 'New'),
+    cur ? el('div', 'sode__rv-line', el('strong', null, cur.name), el('span', 'bl-hint sode__hint', summaryOf(r.kind, cur))) : status('idle', 'New'),
   );
   const choice = choices[i];
   const opts = cur
@@ -308,7 +308,7 @@ function rowNode(r, i, choices) {
     as.maxLength = 32;
     as.autocomplete = 'off';
     as.setAttribute('aria-label', `Save ${r.name} as`);
-    const prob = el('span', 'sode__hint sode__error-text');
+    const prob = el('span', 'bl-hint sode__hint sode__error-text');
     prob.textContent = r.asProblem || '';
     as.addEventListener('input', () => {
       r.as = as.value;
@@ -358,8 +358,8 @@ function prefsNode() {
     return el(
       'div',
       `sode__rv-row${on ? '' : ' is-skip'}`,
-      el('div', 'sode__rv-in', el('strong', null, label), el('div', 'sode__hint', valText(p.value)), same ? status('ok', 'Same as now') : ''),
-      el('div', 'sode__rv-cur', now ? el('div', 'sode__hint', valText(now)) : status('idle', 'Not set')),
+      el('div', 'sode__rv-in', el('strong', null, label), el('div', 'bl-hint sode__hint', valText(p.value)), same ? status('ok', 'Same as now') : ''),
+      el('div', 'sode__rv-cur', now ? el('div', 'bl-hint sode__hint', valText(now)) : status('idle', 'Not set')),
       el('div', 'sode__rv-pick', pick),
     );
   });
@@ -380,7 +380,12 @@ function prefsNode() {
     st.prefsTo = v;
     render();
   });
-  return el('div', 'sode__rv-sec', el('div', 'sode__filters-set', el('strong', null, 'This browser settings'), el('span', 'sode__hint', 'go to'), to), ...rows);
+  return el(
+    'div',
+    'sode__rv-sec',
+    el('div', 'sode__filters-set', el('strong', null, 'This browser settings'), el('span', 'bl-hint sode__hint', 'go to'), to),
+    ...rows,
+  );
 }
 
 // Each draw replaces every control, so the focused one is found again by its label.
@@ -404,11 +409,17 @@ function draw() {
   if (!opts.some((o) => o[0] === st.scope)) st.scope = opts[0][0];
   const choices = st.rows.map(choiceOf);
   if (st.copy) st.scope = 'user';
-  const head = el('div', 'sode__rv-head', el('span', 'sode__label', 'Importing'), el('span', 'sode__label', 'Current'), el('span', 'sode__label', 'Do'));
+  const head = el(
+    'div',
+    'sode__rv-head',
+    el('span', 'bl-label sode__label', 'Importing'),
+    el('span', 'bl-label sode__label', 'Current'),
+    el('span', 'bl-label sode__label', 'Do'),
+  );
   if (st.copy) targetBox.replaceChildren(keepSwitch());
   else
     targetBox.replaceChildren(
-      el('span', 'sode__label', 'Save to'),
+      el('span', 'bl-label sode__label', 'Save to'),
       select('Save to', opts, st.scope, (v) => {
         st.scope = v;
         gsave.cancel();
@@ -429,7 +440,7 @@ function draw() {
       : [
           el(
             'span',
-            'sode__hint',
+            'bl-hint sode__hint',
             empty ? 'This browser has no filter sets, presets or settings to copy.' : st.copy ? 'No filter sets or presets' : 'Nothing to import',
           ),
         ]),

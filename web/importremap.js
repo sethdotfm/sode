@@ -116,9 +116,9 @@ function nameRow(st, uid, row, off, onChange) {
   const r = el(
     'div',
     'sode__xi-name',
-    el('span', null, el('strong', null, M.rowLabel(row, off)), ' ', el('span', 'sode__hint', `${KIND[row.kind]}, ${status}`)),
+    el('span', null, el('strong', null, M.rowLabel(row, off)), ' ', el('span', 'bl-hint sode__hint', `${KIND[row.kind]}, ${status}`)),
     picker(st, uid, row, off, onChange),
-    hint ? el('span', 'sode__hint sode__xi-sub', hint) : '',
+    hint ? el('span', 'bl-hint sode__hint sode__xi-sub', hint) : '',
   );
   r.dataset.row = row.key;
   r.dataset.key = `row:${row.key}`;
@@ -147,7 +147,7 @@ function bulkBar(st, onChange) {
     onChange('');
   };
   const b = (id, text, action) => Object.assign(btn('bl-btn--sm', text, run(action)), { id });
-  const count = el('span', 'sode__hint sode__xi-count');
+  const count = el('span', 'bl-hint sode__hint sode__xi-count');
   count.id = 'xi-selected';
   // A screen reader does not read a tip, and this tip is the whole description, so a hidden copy describes the button.
   const helpText = `${LIST_HELP} Buttons act on selected rows.`;
@@ -219,7 +219,7 @@ export function remapView(st, { off, onChange, onRouter, fmt }) {
       box.append(caret);
       if (open) box.append(...moved.map((x) => nameRow(st, r.uid, x, o, onChange)));
     }
-    if (asIs) box.append(el('p', 'sode__hint', `${asIs} unchanged`));
+    if (asIs) box.append(el('p', 'bl-hint sode__hint', `${asIs} unchanged`));
     list.append(box, ...termView(r, st.termsBy[r.uid] || [], st.terms, () => onChange('')), ...datalists(st, r.uid, o));
   }
   const any = Object.values(st.rowsBy).some((rows) => rows.some((x) => x.state !== 'as-is'));
@@ -228,7 +228,7 @@ export function remapView(st, { off, onChange, onRouter, fmt }) {
   selectList(list, st.sel, (n) => {
     if (count) count.textContent = n ? `${n} selected` : '';
   });
-  return [el('h3', 'sode__label sode__xi-h', 'Router names'), bar, list];
+  return [el('h3', 'bl-label sode__label sode__xi-h', 'Router names'), bar, list];
 }
 
 const linkTo = (text, fn) => el('li', null, btn('bl-btn--ghost bl-btn--sm', text, fn));
@@ -251,13 +251,13 @@ export function remapReview(st, goTo) {
       links.push(
         linkTo(`${t.side === 'src' ? 'Sources' : 'Destinations'} ${t.label} in ${t.sets.join(', ')}: ${TERM_CHOICE[t.choice]}`, () => goTo(r.uid, t.key)),
       );
-    for (const name of ch.open) links.push(el('li', 'sode__hint', `${name}: one side now matches all.`));
+    for (const name of ch.open) links.push(el('li', 'bl-hint sode__hint', `${name}: one side now matches all.`));
     for (const x of rows.filter((x) => x.note && (st.choices[x.key] || []).length)) links.push(linkTo(`${x.name.trim()}: ${x.note}`, () => goTo(r.uid, x.key)));
     if (links.length) li.append(el('ul', 'sode__xi-list', ...links));
     out.push(li);
   }
   if (!out.length) return [];
-  return [el('h3', 'sode__label sode__xi-h', 'Router names'), el('ul', 'sode__xi-list sode__xi-pairs', ...out)];
+  return [el('h3', 'bl-label sode__label sode__xi-h', 'Router names'), el('ul', 'sode__xi-list sode__xi-pairs', ...out)];
 }
 
 export function rowOf(st, m) {

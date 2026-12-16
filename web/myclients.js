@@ -30,7 +30,7 @@ const pinIn = input('myclient-pin', 'password', 'current-password');
 pinIn.inputMode = 'numeric';
 const keyBtn = btn('bl-btn--ok', 'Make key');
 // A key needs a client: the key fields wait until there is one.
-const keyFirst = el('p', 'sode__hint sode__keys-first', 'Make an API client first.');
+const keyFirst = el('p', 'bl-hint sode__hint sode__keys-first', 'Make an API client first.');
 const keyBox = el(
   'div',
   { class: 'sode__keys-new', hidden: true },
@@ -119,14 +119,14 @@ onMsg('myClientsResult', (m) => {
             'div',
             'sode__keys-owner',
             el('strong', null, c.name),
-            el('span', 'sode__hint', scopeText(c.scopes)),
+            el('span', 'bl-hint sode__hint', scopeText(c.scopes)),
             btn('bl-btn--sm', 'Remove', () => send({ t: 'myClientDelete', id: ++listSeq, name: c.name })),
           ),
           ...m.keys
             .filter((k) => k.owner.name.toLowerCase() === c.name.toLowerCase())
             .map((k) => keyRow(k, now, () => send({ t: 'myClientKeyRevoke', keyId: k.id, id: ++listSeq }))),
         ])
-      : [el('p', 'sode__hint', 'No API clients')]),
+      : [el('p', 'bl-hint sode__hint', 'No API clients')]),
   );
 });
 for (const t of ['myClientDeleteResult', 'myClientKeyRevokeResult'])

@@ -49,7 +49,7 @@ function endBox(kind, id, text, end0, { def, onChange, onEnter, onEscape }) {
   input.value = boxText(end, kind);
   const menu = el('ul', { class: 'bl-menu sode__menu', role: 'listbox', id: `${id}-menu`, 'aria-label': text, hidden: true });
   input.setAttribute('aria-controls', menu.id);
-  const words = el('span', { class: 'sode__hint sode__tfind-end', id: `${id}-end` }, endWords(end));
+  const words = el('span', { class: 'bl-hint sode__hint sode__tfind-end', id: `${id}-end` }, endWords(end));
   const set = (next) => {
     end = next;
     words.textContent = endWords(end);
@@ -111,7 +111,7 @@ export function tieEditor(t, { defRouter = '', onSave, onClose }) {
   const editing = t?.id || '';
   let auto = t ? (itemOf(t.to, 'src')?.name || '').trim() : '';
   const fromDef = () => from.end?.router || defRouter || firstUid();
-  const err = el('p', { class: 'sode__presult sode__tedit-err', role: 'alert' });
+  const err = el('p', { class: 'bl-note bl-note--error sode__presult sode__tedit-err', role: 'alert' });
   const nameBox = el('input', { class: 'bl-input', id: 'tieline-name', maxLength: 32, spellcheck: false, autocomplete: 'off' });
   nameBox.value = t?.name || '';
   const go = () => submit();

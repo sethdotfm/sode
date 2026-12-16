@@ -53,7 +53,7 @@ function numberBox(id, label) {
   input.type = 'number';
   input.id = id;
   input.min = String(off());
-  const name = el('span', 'sode__hint');
+  const name = el('span', 'bl-hint sode__hint');
   const field = el('div', 'sode__field', Object.assign(el('label', null, label), { htmlFor: id }), el('span', 'bl-number-wrap sode-number', input), name);
   return { input, name, field };
 }
@@ -104,12 +104,12 @@ function paintList() {
       const label = el('label', 'bl-check', box, el('span', 'bl-check__label', `${KINDS[it.kind] || it.kind}: ${it.name}`));
       const li = el('li', null, label);
       if (it.broken) li.append(el('span', 'bl-badge bl-badge--warn', 'Broken'));
-      if (it.kind === 'tieLine') li.append(el('span', 'sode__hint', 'A tie line is a cable. Tick it only if the cable moved.'));
+      if (it.kind === 'tieLine') li.append(el('span', 'bl-hint sode__hint', 'A tie line is a cable. Tick it only if the cable moved.'));
       ul.append(li);
     }
     kids.push(ul);
   }
-  if (asked && !groups.length) kids.push(el('p', 'sode__hint', ui.broken.checked ? 'No Broken items' : 'No items'));
+  if (asked && !groups.length) kids.push(el('p', 'bl-hint sode__hint', ui.broken.checked ? 'No Broken items' : 'No items'));
   ui.list.replaceChildren(...kids);
   paintNames();
 }

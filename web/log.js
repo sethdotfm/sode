@@ -348,7 +348,7 @@ function row(e, fresh = false) {
   const why = WHY_LABEL[e.why] || e.why || '';
   const tr = el(
     'tr',
-    fresh ? 'sode--enter' : null,
+    fresh ? 'bl-enter' : null,
     el('td', 'sode-log__time', ...fmtStamp(e.time)),
     el('td', null, isEvent(e) ? '' : el('span', 'bl-text-muted', `0x${e.cmd.toString(16).toUpperCase().padStart(2, '0')} `), kindLabel(e)),
     el('td', null, levelCell(e)),
@@ -532,7 +532,7 @@ function syncUpLines() {
     l.bars.dataset.router = r.uid;
     l.name = many ? routerName(r) : 'Router';
     l.head.hidden = !many;
-    l.head.replaceChildren(el('span', 'sode__label', l.name), l.sum);
+    l.head.replaceChildren(el('span', 'bl-label sode__label', l.name), l.sum);
   });
   upSum.hidden = many;
 }

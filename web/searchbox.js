@@ -9,16 +9,20 @@ import { combobox } from './widgets.js';
 // An empty list in a search: Sode still reads older History, or found nothing.
 export function emptyNote(rows, fetching) {
   if (rows.length) return null;
-  if (!S.hist.length) return el('div', 'sode__filters-empty', el('span', 'sode__hint', 'History is empty'));
+  if (!S.hist.length) return el('div', 'sode__filters-empty', el('span', 'bl-hint sode__hint', 'History is empty'));
   const searching = searchActive();
-  if (searching && fetching) return el('div', 'sode__filters-empty', el('span', 'sode__hint', 'Searching…'));
+  if (searching && fetching) return el('div', 'sode__filters-empty', el('span', 'bl-hint sode__hint', 'Searching…'));
   // A search says it all in one sentence: the clear button beside the boxes clears it, and the note stays empty.
   if (searching)
-    return el('div', 'sode__filters-empty', el('span', 'sode__hint', searchRespectsFilters() ? 'No matches.' : 'No matches (filter sets not applied).'));
+    return el(
+      'div',
+      'sode__filters-empty',
+      el('span', 'bl-hint sode__hint', searchRespectsFilters() ? 'No matches.' : 'No matches (filter sets not applied).'),
+    );
   const clear = el('button', 'bl-btn', 'Clear filters');
   clear.type = 'button';
   clear.addEventListener('click', () => pickSet('all', 'All'));
-  return el('div', 'sode__filters-empty', el('span', 'sode__hint', activeStack().length ? 'No matches in the stacked sets.' : 'No matches.'), clear);
+  return el('div', 'sode__filters-empty', el('span', 'bl-hint sode__hint', activeStack().length ? 'No matches in the stacked sets.' : 'No matches.'), clear);
 }
 
 // Names in History count too, so a renamed source is still found. Text that is a filter expression applies as typed.

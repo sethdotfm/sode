@@ -6,7 +6,7 @@
 // come from the `oneOffTieLines` message (internal/app/tieoneoff.go). Save as tie line adds one to the list.
 // Entry point: showTieLinesFor(routerUid), or the bus event 'tieLinesFor', opens the section filtered to one router.
 
-import { $, el, S, on, onMsg, emit, request, routerData, icon, tallyText } from './core.js';
+import { $, el, S, on, onMsg, emit, request, routerData, errorIcon, tallyText } from './core.js';
 import { btn, opt } from './formbits.js';
 import { confirmBox } from './confirmbox.js';
 import { readJSON, writeJSON } from './store.js';
@@ -97,7 +97,7 @@ function stateCell(r) {
   const lost = [r.from.router, r.to.router].filter((u) => routerData(u).link !== 'up');
   if (lost.length) {
     const words = `${lost.map((u) => routerData(u).prefix).join(' and ')} not connected`;
-    parts.push(el('span', 'sode__tstate-lost', icon('circle-x'), el('span', null, words)));
+    parts.push(el('span', 'sode__tstate-lost', errorIcon('circle-x'), el('span', null, words)));
   } else {
     const c = carries(routerData(r.from.router).tally.get(r.from.n));
     // The carried number and name wrap as one unit below "Carries", never one character alone.
@@ -115,7 +115,7 @@ function stateCell(r) {
   const moved = movedLines(r.t, shownEnd);
   if (moved.length) {
     parts.push(el('span', 'bl-badge bl-badge--warn', 'Name moved'));
-    parts.push(el('span', 'sode__hint', `${moved.join('; ')}. Edit and save to keep the names now.`));
+    parts.push(el('span', 'bl-hint sode__hint', `${moved.join('; ')}. Edit and save to keep the names now.`));
   }
   return el('span', 'sode__tstate', ...parts);
 }
@@ -149,7 +149,7 @@ function rowNode(r) {
 
 function groupNode(g) {
   const titles = `${g.from.title || `Router ${g.from.prefix}`} to ${g.to.title || `Router ${g.to.prefix}`}`;
-  const head = el('div', 'sode__pgroup-head', el('strong', 'sode__pgroup-name', pairHeading(g)), el('span', 'sode__hint', titles));
+  const head = el('div', 'sode__pgroup-head', el('strong', 'sode__pgroup-name', pairHeading(g)), el('span', 'bl-hint sode__hint', titles));
   const sec = el('section', { class: 'sode__tgroup', 'aria-label': `${g.from.prefix} to ${g.to.prefix}` }, head);
   sec.dataset.pair = g.key;
   const body = [];
@@ -162,7 +162,7 @@ function groupNode(g) {
   return sec;
 }
 
-const removedNode = () => el('div', 'sode__hint sode__tielines-removed', removed.text);
+const removedNode = () => el('div', 'bl-hint sode__hint sode__tielines-removed', removed.text);
 
 async function askRemove(t) {
   removed = null;
@@ -212,7 +212,7 @@ function suggestRow(s) {
     'li',
     'sode__tielines-row',
     el('strong', null, s.name),
-    el('span', 'sode__hint', `${endText(s.from, 'dst')} feeds ${endText(s.to, 'src')}`),
+    el('span', 'bl-hint sode__hint', `${endText(s.from, 'dst')} feeds ${endText(s.to, 'src')}`),
     accept,
     dismiss,
   );
@@ -236,7 +236,7 @@ function otherRouteRow(o) {
     'li',
     'sode__tielines-row',
     el('strong', null, o.name),
-    el('span', 'sode__hint', `${endText(o.from, 'dst')} feeds ${endText(o.to, 'src')}${o.by ? `, stated by ${o.by}` : ''}`),
+    el('span', 'bl-hint sode__hint', `${endText(o.from, 'dst')} feeds ${endText(o.to, 'src')}${o.by ? `, stated by ${o.by}` : ''}`),
     save1,
   );
   li.dataset.otherRoute = o.id;

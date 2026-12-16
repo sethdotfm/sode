@@ -17,7 +17,7 @@ function itemRow(key, text, detail, size, checked, onChange, disabled = false) {
     'div',
     'sode__xi-item',
     tick(key, text, { checked, disabled, onChange }),
-    el('span', 'sode__hint', detail),
+    el('span', 'bl-hint sode__hint', detail),
     el('span', 'sode__xi-size', R.sizeText(size)),
   );
 }
@@ -53,7 +53,7 @@ function draw({ list, pick, expanded, render, changed }) {
         R.catSize(list, pick, cat, browserBytes()),
       ),
     );
-    if (forced && by) rows.push(el('div', 'sode__xi-items', el('span', 'sode__hint sode__xi-sub', `Brought by ${by.name}`)));
+    if (forced && by) rows.push(el('div', 'sode__xi-items', el('span', 'bl-hint sode__hint sode__xi-sub', `Brought by ${by.name}`)));
     if (!opens || !expanded.has(cat)) continue;
     const items = el('div', 'sode__xi-items');
     if (cat === 'settings') {
@@ -80,7 +80,7 @@ function draw({ list, pick, expanded, render, changed }) {
           },
           !!bringer,
         );
-        if (bringer) row.append(el('span', 'sode__hint sode__xi-sub', `Brought by ${bringer.name}`));
+        if (bringer) row.append(el('span', 'bl-hint sode__hint sode__xi-sub', `Brought by ${bringer.name}`));
         items.append(row);
       }
     }

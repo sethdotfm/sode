@@ -1,14 +1,10 @@
 :root {
-  /* Sode's control heights for the patch flow, over the kit's (which follow the Density pref). field: the big patch
-     boxes. action: anything used live (patching, panels, Take, list rows that take a press); nothing used live is
-     lower. confirm: the churning-letter Confirm button, between action and field. */
-  --sode-h-field: 4rem;
-  --sode-h-confirm: 3rem;
-  --sode-h-action: 2.5rem;
+  /* The kit's control heights, which the Density pref sets (docs/agents/web-layout.md). Other files still read these
+     names; a later wave reads the kit's tokens there and drops them. */
+  --sode-h-field: var(--bl-control-h-lg);
+  --sode-h-confirm: var(--bl-control-h-lg);
+  --sode-h-action: var(--bl-control-h);
   --sode-side-w: 0.3125rem;
-  /* The Levels box's edge. The kit has no level role color (KIT-FEEDBACK.md), so it is neutral: the Source and
-     Destination edges keep their role colors. */
-  --sode-level: var(--bl-text-muted);
   --sode-bigscroll-w: 1.4rem;
   --sode-littlescroll-w: 0.7rem;
   /* The page's big scroll bar width while it shows, so fixed items at the right edge keep clear of it. */
@@ -16,82 +12,14 @@
   /* The main page's width. Up to a 1920 px window it is 75rem, as before. On a wider window it grows with the window and
      keeps 69rem of side space, so a 3840 px window uses about 64% of its width. */
   --sode-main-w: max(75rem, 100vw - var(--sode-page-bar) - 69rem);
-  --sode-motion-enter: 400ms;
-  --sode-motion-found: 600ms;
-  --sode-motion-reveal: 250ms;
-  /* A popup that closes goes out over out (the Palette). */
-  --sode-motion-out: 100ms;
   --bl-font-num: var(--bl-font);
   --bl-accent-bar-w: 4px;
-}
-/* Pull to load (widgets.js pullToLoad): the Load more button fills as the pull goes on. A tint of the accent, since
-   Sode's outline button fill is the hover grey. Registered so the fill eases between wheel steps; one tile from the
-   border edge, or a repeat shows as a line at the right. */
-@property --sode-pull {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 0;
-}
-:is(.sode__hist-more, .sode-m__recent-more, .sode-log__more) > .bl-btn {
-  background-image: linear-gradient(
-    to right,
-    color-mix(in srgb, var(--bl-accent) 35%, transparent) calc(var(--sode-pull) * 100%),
-    transparent calc(var(--sode-pull) * 100%)
-  );
-  background-origin: border-box;
-  background-repeat: no-repeat;
-  transition:
-    --sode-pull var(--bl-motion-normal) var(--bl-ease),
-    background-color var(--bl-motion-fast) var(--bl-ease);
-}
-@media (prefers-reduced-motion: reduce) {
-  :is(.sode__hist-more, .sode-m__recent-more, .sode-log__more) > .bl-btn {
-    transition: none;
-  }
-}
-/* The patch page is used live, so its buttons (Edit, Filters, Clear, Select None and the others) are actions. :where()
-   keeps these at the kit's weight, so a button with its own size (Take, the field-high + and arrow) keeps it. A
-   History row is the press target and is an action high with the kit's buttons in it, so they keep the kit's size. */
-:where(:root:not([data-layout="phone"]) #patch-view) .bl-btn:where(:not(#history *)) {
-  height: var(--sode-h-action);
-}
-:where(:root:not([data-layout="phone"]) #patch-view) .bl-btn--icon:where(:not(#history *)) {
-  width: var(--sode-h-action);
 }
 /* The History filter boxes and their clear button are an action high, as Filters is. Not in :where(), so the touch
    screen height (touch.css) does not take them below the row's buttons. */
 :root:not([data-layout="phone"]) #patch-view .sode__search {
   --sode-search-h: var(--sode-h-action);
 }
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --sode-motion-enter: 0ms;
-    --sode-motion-found: 0ms;
-    --sode-motion-reveal: 0ms;
-    --sode-motion-out: 0ms;
-  }
-}
-
-@keyframes sode-enter {
-  from {
-    opacity: 0;
-    transform: translateY(calc(var(--bl-space-6) * -1));
-  }
-}
-.sode--enter {
-  animation: sode-enter var(--sode-motion-enter) var(--bl-ease);
-}
-/* A popup's close (palette.css; fadeOut in modal.js hides the node when the fade ends). */
-@keyframes sode-fade-out {
-  to {
-    opacity: 0;
-  }
-}
-.sode-fade-out {
-  animation: sode-fade-out var(--sode-motion-out) var(--bl-ease) forwards;
-  pointer-events: none;
-}
-
 .sode {
   align-items: center;
   display: flex;
@@ -105,11 +33,7 @@
 
 .sode__conn {
   align-items: center;
-  background: var(--bl-surface-base);
-  color: var(--bl-text);
   display: flex;
-  font-size: var(--bl-text-sm);
-  font-weight: var(--bl-weight-medium);
   gap: var(--bl-space-4);
   padding: var(--bl-space-2) var(--bl-space-3);
   position: absolute;
@@ -117,20 +41,10 @@
   top: var(--bl-space-4);
   z-index: var(--bl-z-sticky);
 }
-.sode__conn-addr {
-  font-family: var(--bl-font-num);
-}
-.sode__conn-addr--name {
-  color: var(--bl-text);
-  font-family: inherit;
-}
 /* Lost link banner and outline, out of the page's flow; the page starts below it by --sode-down-h (measured in core.js). */
 .sode__down {
-  background: var(--bl-status-error);
-  color: var(--bl-text-on-accent);
   display: flex;
   flex-direction: column;
-  font-size: var(--bl-text-md);
   gap: var(--bl-space-5);
   padding: var(--bl-space-5) var(--bl-space-8);
   position: fixed;
@@ -141,10 +55,7 @@
 .sode__down-title {
   align-items: center;
   display: flex;
-  font-size: var(--bl-text-lg);
-  font-weight: var(--bl-weight-bold);
   gap: var(--bl-space-3);
-  line-height: 1.2;
 }
 .sode__down-title > .bl-icon {
   height: 1.25em;
@@ -152,10 +63,7 @@
 }
 /* Addresses and errors are plain mono text: a box would read as a field. */
 .sode__down code {
-  background: transparent;
   border: 0;
-  color: inherit;
-  font-size: 0.9em;
   overflow-wrap: anywhere;
   padding: 0;
 }
@@ -164,7 +72,6 @@
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  font-weight: var(--bl-weight-medium);
   gap: var(--bl-space-4) 0;
 }
 .sode__down-hop {
@@ -176,23 +83,12 @@
 /* One shape for every node; only color tells them apart. Wraps inside itself for a long router name or address. */
 .sode__down-node {
   align-items: center;
-  border: var(--bl-border-w) solid currentColor;
   display: inline-flex;
   flex: 0 1 auto;
   flex-wrap: wrap;
   gap: var(--bl-space-3);
-  line-height: 1.5;
   min-width: 0;
   padding: var(--bl-space-2) var(--bl-space-4);
-}
-/* The node past the break: the banner's colors swap, so it reads first. */
-.sode__down-node--down {
-  background: var(--bl-text-on-accent);
-  border-color: var(--bl-text-on-accent);
-  color: var(--bl-status-error);
-}
-.sode__down-node--unknown {
-  opacity: 0.7;
 }
 /* A wire: line, status (glyph and word, as the top bar's status), line. The status sits on the wire. */
 .sode__down-link {
@@ -214,67 +110,25 @@
   align-items: center;
   display: inline-flex;
   flex: none;
-  font-size: var(--bl-text-xs);
-  font-weight: var(--bl-weight-bold);
   gap: var(--bl-space-2);
-  letter-spacing: 0.06em;
-  line-height: 1;
-  text-transform: uppercase;
 }
 .sode__down-word > .bl-icon {
   height: 1.5em;
   width: 1.5em;
 }
-/* Signal still moves along a good wire, toward the router. */
-.sode__down-link--ok::before,
-.sode__down-link--ok::after {
-  animation: sode-down-flow 0.9s linear infinite;
-  background: repeating-linear-gradient(90deg, currentColor 0 0.625rem, transparent 0.625rem 1rem);
-  background-size: 1rem 100%;
-}
-@keyframes sode-down-flow {
-  to {
-    background-position: 1rem 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sode__down-link--ok::before,
-  .sode__down-link--ok::after {
-    animation: none;
-  }
-}
-.sode__down-link--idle::before,
-.sode__down-link--idle::after {
-  background: repeating-linear-gradient(90deg, currentColor 0 0.125rem, transparent 0.125rem 0.375rem);
-  opacity: 0.6;
-}
 /* The lost wire: still, and broken; its status sits in a wider gap. */
 .sode__down-link--error {
   gap: var(--bl-space-5);
-}
-.sode__down-link--error::before,
-.sode__down-link--error::after {
-  background: currentColor;
-}
-.sode__down-link--error .sode__down-word {
-  font-size: var(--bl-text-sm);
 }
 .sode__down-why {
   align-items: baseline;
   display: flex;
   flex-wrap: wrap;
-  font-size: var(--bl-text-sm);
   gap: var(--bl-space-4);
 }
 .sode__down-why > code {
   /* Down with two or more routers: one reason for each router, one to a line. */
   white-space: pre-line;
-}
-.sode__down-why > span {
-  font-size: var(--bl-text-xs);
-  font-weight: var(--bl-weight-bold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 [data-conn="down"] .sode__conn {
   display: none;
@@ -301,21 +155,16 @@
 }
 .sode__stepbar {
   align-items: center;
-  background: var(--bl-status-override);
-  color: var(--bl-text-on-accent);
   display: flex;
-  font-size: var(--bl-text-sm);
-  font-weight: var(--bl-weight-bold);
   gap: var(--bl-space-4);
-  left: 50%;
+  /* Centred over the page by its own width. */
+  inset-inline: 0;
+  margin-inline: auto;
   padding: var(--bl-space-2) var(--bl-space-5);
   position: fixed;
   top: var(--sode-down-h, 0px);
-  transform: translateX(-50%);
+  width: max-content;
   z-index: var(--bl-z-tooltip);
-}
-.sode__stepbar .bl-btn {
-  background: var(--bl-surface-base);
 }
 [data-layout="phone"] .sode__stepbar {
   top: calc(var(--sode-head-h, 3rem) + var(--sode-down-h, 0px));
@@ -323,20 +172,10 @@
 :is(.sode__stepframe, .sode__stepbar)[hidden] {
   display: none;
 }
-/* tooltip.js draws every data-sode-tip in this fixed element on the body, so no modal or scroller cuts it off. It
-   copies the font of the kit's tip. A control's --sode-tip-w gives a wider tip that wraps; --sode-tip: off hides it. */
+/* tooltip.js draws every data-sode-tip in this fixed element on the body, so no modal or scroller cuts it off. A
+   control's --sode-tip-w gives a wider tip that wraps; --sode-tip: off hides it. */
 .bl-tip.sode__tip {
-  font-family: var(--bl-font);
-  font-weight: var(--bl-weight-normal);
-  letter-spacing: normal;
-  text-transform: none;
   width: max-content;
-}
-.sode__label {
-  color: var(--bl-text-muted);
-  font-size: var(--bl-text-xs);
-  letter-spacing: var(--bl-tracking-label);
-  text-transform: uppercase;
 }
 .sode__pick,
 .sode__slot {
@@ -369,16 +208,13 @@
 
 /* The main page's Source, Destination and Levels boxes; a Grid panel's Levels box is the same box (gridpanel.css). */
 .bl-input.sode__input {
-  font-size: var(--bl-text-xl);
   height: var(--sode-h-field);
 }
 /* The level picker: the main page and the panel editor use it. */
 .sode__levels {
   align-items: center;
-  color: var(--bl-text-muted);
   display: flex;
   flex-wrap: wrap;
-  font-size: var(--bl-text-xs);
   gap: var(--bl-space-1);
   min-height: var(--bl-space-8);
 }
@@ -398,7 +234,6 @@
   flex-direction: column;
   gap: 0;
   height: calc(2 * (var(--bl-space-8) + var(--bl-space-1)) + var(--bl-space-1));
-  line-height: 1.1;
   padding: 0 var(--bl-space-3);
 }
 .sode__picker .sode__levels--odd > .sode__pick:first-child {
@@ -417,7 +252,6 @@
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  font-size: var(--bl-text-md);
   gap: var(--bl-space-4);
 }
 /* A Protect or Router lock (protects.js): the badge stays beside its level strip and its words wrap, so every hold
@@ -443,80 +277,23 @@
 .sode__hold-what > .sode__hold-chip {
   white-space: normal;
 }
-/* Every text box with a role color edge: the main page's Source, Destination and Levels boxes, the phone's one box and a
-   Grid panel's search boxes. The edge is a background strip inside the border, so the border and the focus ring run
-   all the way round. Not the kit's bl-rolebar--source, whose edge replaces the left border. */
-.sode__box--src .sode__input,
-.sode__box--dst .sode__input,
-.sode__box--levels .sode__input,
-.sode-m__bar:is([data-step="src"], [data-step="dst"], [data-step="lvl"]) .sode-m__input,
-.sode-gridpanel__find-input {
-  background-repeat: no-repeat;
-  background-size: var(--sode-side-w) 100%;
-  padding-left: calc(var(--bl-space-3) + var(--sode-side-w) - var(--bl-border-w));
-}
-.sode__box--src .sode__input,
-.sode-m__bar[data-step="src"] .sode-m__input,
-.sode-gridpanel__find[data-kind="srcs"] .sode-gridpanel__find-input {
-  background-image: linear-gradient(var(--bl-source), var(--bl-source));
-}
-.sode__box--dst .sode__input,
-.sode-m__bar[data-step="dst"] .sode-m__input,
-.sode-gridpanel__find[data-kind="dsts"] .sode-gridpanel__find-input {
-  background-image: linear-gradient(var(--bl-dest), var(--bl-dest));
-}
-.sode__box--levels .sode__input,
-.sode-m__bar[data-step="lvl"] .sode-m__input {
-  background-image: linear-gradient(var(--sode-level), var(--sode-level));
-}
-/* One size for every source and destination chip, buttons (sode__end--pick) included: the height of
-   the kit's .bl-chip under the Destination box, whose edge is 2px as --bl-border-w is. The edge goes all the way round,
-   as a field's does, and the source or destination color is a bar inside it, as in the patch boxes. */
-.sode__end {
-  border: var(--bl-border-w) solid var(--bl-edge);
-  color: var(--bl-text-strong);
-  font-size: var(--bl-text-sm);
-  line-height: 0.875rem;
-  padding: var(--bl-space-1) var(--bl-space-4) var(--bl-space-1) calc(var(--bl-space-4) + var(--sode-side-w));
-}
-.sode__end--src {
-  box-shadow: inset var(--sode-side-w) 0 0 var(--bl-source);
-}
-.sode__end--dst {
-  box-shadow: inset var(--sode-side-w) 0 0 var(--bl-dest);
-}
-/* On the desktop every chip is a kit control high, which follows the Density pref (Home's History, staged list and
-   Confirm). The phone keeps the smaller chip. */
-/* Inline-block, not flex: a chip's text keeps its spaces and its ellipsis. */
+/* Source and destination chips are the kit's chip with its role bar. Inline-block, not flex: a chip's text keeps its
+   spaces and its ellipsis. */
 :root:not([data-layout="phone"]) .sode__end {
   display: inline-block;
-  line-height: calc(var(--bl-control-h) - 2 * var(--bl-border-w));
   padding-bottom: 0;
   padding-top: 0;
   vertical-align: middle;
 }
-/* The kit's remove button has padding all round, so with the chip's tall line it would make the chip taller. */
-:root:not([data-layout="phone"]) .sode__end > .bl-chip__remove {
-  line-height: 1;
-  vertical-align: middle;
-}
-/* The Via mark (viaview.js): the tie lines after a source that tie lines feed. Tie lines use --bl-tieline only
-   (docs/color-roles.md), and the word Via is the cue that is not color. */
+/* The Via mark (viaview.js) is a kit chip with the tie line role bar. The word Via is the cue that is not color. */
 .sode-via {
-  border: var(--bl-border-w) solid var(--bl-tieline);
-  color: var(--bl-text-strong);
   display: inline-block;
-  font-size: var(--bl-text-sm);
-  padding: 0 var(--bl-space-3);
   vertical-align: middle;
   white-space: nowrap;
 }
 /* The level pie of a mixed chain: one row for each origin upstream, set in under its Via row. */
 .sode-via__pie {
   padding-left: var(--bl-space-8);
-}
-.sode__arrow {
-  color: var(--bl-text-muted);
 }
 
 .sode__scrim {
@@ -587,14 +364,10 @@
 .sode__confirm {
   display: flex;
   flex-direction: column;
-  font-size: var(--bl-text-md);
   gap: var(--bl-space-5);
 }
 /* A plan item in the take confirm; a Grid panel's confirm uses them too. */
 .sode__plan-item {
-  background: var(--bl-surface-sunken);
-  border: var(--bl-border-w) solid var(--bl-edge);
-  border-left: var(--sode-side-w) solid var(--bl-dest);
   display: flex;
   flex-direction: column;
   gap: var(--bl-space-3);
@@ -606,19 +379,10 @@
   gap: var(--bl-space-4);
 }
 .sode__plan-before {
-  border-top: var(--bl-border-w) solid var(--bl-edge-soft);
   display: flex;
   flex-direction: column;
   gap: var(--bl-space-3);
   padding-top: var(--bl-space-3);
-}
-.sode__plan-item .sode__plan-before .sode__end {
-  color: var(--bl-text-muted);
-}
-.sode__plan-n {
-  color: var(--bl-text-muted);
-  font-family: var(--bl-font-num);
-  font-size: var(--bl-text-xs);
 }
 .sode__prompt {
   align-items: center;
@@ -673,7 +437,6 @@
 /* A router with one level: its routes are on all levels, so the row is words. */
 .sode__bar--all {
   align-items: center;
-  font-size: var(--bl-text-2xs);
   min-height: var(--bl-space-7);
   white-space: nowrap;
 }
@@ -738,15 +501,12 @@
   z-index: 1;
 }
 .sode__find {
-  background: var(--bl-surface-base);
   position: relative;
 }
 .sode__find .bl-input {
   width: 100%;
 }
 .sode__found {
-  background: var(--bl-surface-high);
-  border: var(--bl-border-w) solid var(--bl-edge);
   list-style: none;
   margin: 0;
   max-height: 60vh;
@@ -762,16 +522,8 @@
   flex-direction: column;
   padding: var(--bl-space-2) var(--bl-space-3);
 }
-/* An inset shadow, not a border, so the selected row's text stays on the others' edge. */
-.sode__found li[aria-selected="true"] {
-  background: var(--bl-surface-control);
-  box-shadow: inset var(--bl-accent-bar-w) 0 0 0 var(--bl-accent);
-  color: var(--bl-accent);
-}
 /* Drawn where the list draws, so it does not push the sidebar down. */
 #settings-find-none {
-  background: var(--bl-surface-high);
-  border: var(--bl-border-w) solid var(--bl-edge);
   inset-inline: 0;
   margin: 0;
   padding: var(--bl-space-2) var(--bl-space-3);
@@ -780,18 +532,6 @@
 }
 .sode__found .sode__hint {
   display: block;
-}
-.sode__is-found {
-  animation: sode-found var(--sode-motion-found) var(--bl-ease) 3;
-  background: color-mix(in srgb, var(--bl-accent) 14%, transparent);
-  outline: var(--bl-accent-bar-w) solid var(--bl-accent);
-  outline-offset: var(--bl-space-1);
-}
-@keyframes sode-found {
-  50% {
-    background: color-mix(in srgb, var(--bl-accent) 34%, transparent);
-    outline-offset: var(--bl-space-3);
-  }
 }
 .sode__settings > :is(.sode__group, .sode__topic) {
   scroll-margin-top: calc(var(--bl-space-10) * 2 + var(--sode-down-h, 0px));
@@ -812,7 +552,6 @@
   }
   .sode__toc .bl-tab {
     height: auto;
-    line-height: 1.25;
     overflow-wrap: anywhere;
     padding-block: var(--bl-space-3);
     text-align: left;
@@ -854,9 +593,6 @@
   justify-self: start;
 }
 .sode__settings-title {
-  color: var(--bl-text-strong);
-  font-size: var(--bl-text-xl);
-  font-weight: var(--bl-weight-bold);
   margin: 0;
 }
 .sode__group {
@@ -869,10 +605,6 @@
   padding: 0;
 }
 .sode__group > legend {
-  border-top: var(--bl-border-w) solid var(--bl-edge);
-  color: var(--bl-text-strong);
-  font-size: var(--bl-text-md);
-  font-weight: var(--bl-weight-bold);
   margin-bottom: var(--bl-space-3);
   padding: var(--bl-space-5) 0 0;
   width: 100%;
@@ -880,32 +612,18 @@
 /* Heading and one button on a single row. A floated legend is an ordinary grid item, not the fieldset's rendered legend. */
 .sode__group--row {
   align-items: center;
-  border-top: var(--bl-border-w) solid var(--bl-edge);
   display: grid;
   grid-template-columns: 1fr auto;
   padding-top: var(--bl-space-5);
 }
 .sode__group--row > legend {
   border-top: 0;
-  float: left;
   margin: 0;
   padding: 0;
 }
 .sode__topic {
-  background: var(--bl-surface-raised);
-  border-top: calc(var(--bl-accent-bar-w) * 2) solid var(--bl-edge-hard);
-  color: var(--bl-text-strong);
-  font-size: var(--bl-text-xl);
-  font-weight: var(--bl-weight-bold);
   margin: var(--bl-space-8) 0 0;
   padding: var(--bl-space-4) var(--bl-space-5);
-}
-/* The topic and section rows and the blocks under the table start on the text edge of the table's cells
-   (.bl-table--compact). */
-.sode__review-topic {
-  border-top: var(--bl-accent-bar-w) solid var(--bl-edge-hard);
-  color: var(--bl-text-strong);
-  font-weight: var(--bl-weight-bold);
 }
 #review tbody th {
   padding-inline: var(--bl-space-3);
@@ -915,11 +633,7 @@
   padding-inline: var(--bl-space-3);
 }
 .bl-modal__body > h3.sode__label {
-  line-height: var(--bl-leading-tight);
   margin: var(--bl-space-5) 0 var(--bl-space-2);
-}
-.sode__review-was {
-  color: var(--bl-text-muted);
 }
 .sode__review-backup {
   align-items: center;
@@ -979,15 +693,6 @@
   flex-wrap: wrap;
   gap: var(--bl-space-1);
 }
-.sode__pcount,
-.sode__pcount-line,
-.sode__prow-n,
-.sode__pgroup-prefix {
-  font-family: var(--bl-font-num);
-}
-.sode__pwrap {
-  border: var(--bl-border-w) solid var(--bl-edge);
-}
 .sode__plist {
   --sode-phead-h: 2rem;
   max-height: clamp(16rem, calc(100vh - 31rem), 44rem);
@@ -995,7 +700,6 @@
 }
 .sode__prow {
   align-items: center;
-  border-bottom: var(--bl-border-w) solid var(--bl-edge-soft);
   display: grid;
   gap: 0 var(--bl-space-4);
   /* A fixed last track, so a wider last cell (Try again after a failed Free) moves no column of its row. */
@@ -1005,20 +709,13 @@
 }
 .sode__prow--head {
   background: var(--bl-surface-raised);
-  color: var(--bl-text-muted);
-  font-size: var(--bl-text-sm);
   height: var(--sode-phead-h);
   min-height: 0;
   position: sticky;
   top: 0;
   z-index: 2;
 }
-.sode__prow-n,
-.sode__prow-lv {
-  color: var(--bl-text-muted);
-}
 .sode__prow-name {
-  font-weight: var(--bl-weight-bold);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1030,20 +727,12 @@
   gap: var(--bl-space-2);
   min-width: 0;
 }
-/* Another device's Protect or Router lock: plain words, a magenta shield (Protected in docs/color-roles.md). */
-.sode__prow-shield {
-  color: var(--bl-protect);
-}
 .sode__prow-act {
   display: flex;
   gap: var(--bl-space-2);
   justify-content: flex-end;
 }
-.sode__prow[data-stale] > :not(.sode__prow-act) {
-  color: var(--bl-text-disabled);
-}
 .sode__prow[data-confirm] {
-  background: var(--bl-surface-raised);
   grid-template-columns: 5rem minmax(7rem, 1fr) minmax(0, 3fr);
   min-height: calc(var(--sode-h-confirm) + var(--bl-space-4) * 2);
 }
@@ -1054,18 +743,9 @@
   gap: var(--bl-space-3);
   justify-content: flex-end;
 }
-.sode__prow[data-done] {
-  background: var(--bl-surface-raised);
-}
-.sode__prow[data-done="error"] .sode__prow-result,
-.sode__presult[data-state="error"],
-.sode__pgroup-result--error {
-  color: var(--bl-status-error);
-}
 .sode__pgroup-head {
   align-items: center;
   background: var(--bl-surface-high);
-  border-bottom: var(--bl-border-w) solid var(--bl-edge);
   display: flex;
   flex-wrap: wrap;
   gap: var(--bl-space-2) var(--bl-space-4);
@@ -1082,9 +762,6 @@
   display: inline-flex;
   gap: var(--bl-space-2);
 }
-.sode__pgroup-link .bl-icon {
-  color: var(--bl-status-error);
-}
 /* The note and its link on one line, the link after the words. */
 .sode__pgroup-notes {
   align-items: center;
@@ -1095,7 +772,6 @@
   padding-left: 2.5rem;
 }
 .sode__pempty {
-  color: var(--bl-text-muted);
   padding: var(--bl-space-4);
 }
 .sode__presult {
@@ -1134,7 +810,6 @@
 }
 .sode__pfree-row {
   align-items: center;
-  border-bottom: var(--bl-border-w) solid var(--bl-edge-soft);
   display: grid;
   gap: var(--bl-space-1) var(--bl-space-4);
   grid-template-columns: minmax(0, 1fr) auto;
@@ -1142,9 +817,6 @@
 }
 .sode__pfree-row > .sode__hint {
   grid-column: 1 / -1;
-}
-.sode__pfree-count {
-  font-family: var(--bl-font-num);
 }
 /* Settings > Routers > Tie lines (settingstielines.js). */
 .sode__tielines {
@@ -1175,20 +847,16 @@
 }
 .sode__trow {
   align-items: center;
-  border-bottom: var(--bl-border-w) solid var(--bl-edge-soft);
   display: grid;
   gap: var(--bl-space-1) var(--bl-space-4);
   /* A fixed last track: the head's empty cell and a row's Edit and Remove give every row the same columns. It holds
      the two small buttons (about 6.1 em of their text, each with its padding and border) at each density. */
-  --sode-tact-w: calc(6.5 * var(--bl-text-xs) + 4 * var(--bl-space-3) + 4 * var(--bl-border-w) + var(--bl-space-2));
   grid-template-columns: minmax(6rem, 0.9fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr) var(--sode-tact-w);
   min-height: 3rem;
   padding: var(--bl-space-2) var(--bl-space-3);
 }
 .sode__trow--head {
   background: var(--bl-surface-raised);
-  color: var(--bl-text-muted);
-  font-size: var(--bl-text-sm);
   height: var(--sode-phead-h);
   min-height: 0;
   padding-block: 0;
@@ -1197,7 +865,6 @@
   z-index: 2;
 }
 .sode__trow--edit {
-  background: var(--bl-surface-raised);
   display: block;
 }
 .sode__trow-name {
@@ -1213,14 +880,6 @@
   align-items: flex-start;
   gap: var(--bl-space-1);
 }
-.sode__tend-n {
-  color: var(--bl-text-muted);
-  font-family: var(--bl-font-num);
-}
-.sode__tend-title {
-  color: var(--bl-text-muted);
-  font-size: var(--bl-text-sm);
-}
 .sode__tstate-src {
   white-space: nowrap;
 }
@@ -1229,13 +888,9 @@
   display: inline-flex;
   gap: var(--bl-space-2);
 }
-.sode__tstate-lost .bl-icon {
-  color: var(--bl-status-error);
-}
 /* The editor: Add tie line above the table, or Edit in the row (tielineedit.js). Its match lists are in the flow, so
    the table's scroll box never cuts them. */
 .sode__tadd {
-  border: var(--bl-border-w) solid var(--bl-edge);
   margin-bottom: var(--bl-space-3);
   padding: var(--bl-space-3);
 }
@@ -1262,7 +917,6 @@
   display: none;
 }
 .sode__tedit-err {
-  color: var(--bl-status-error);
   margin: 0;
 }
 @media (max-width: 62rem) {
@@ -1296,7 +950,6 @@
 }
 /* The Remove Confirm under a tie line row (confirmbox.js), drawn as #protects-confirm draws it. */
 .sode__tielines-confirm > .sode-ov__keyconfirm {
-  border: var(--bl-border-w) solid var(--bl-edge);
   display: flex;
   flex-direction: column;
   gap: var(--bl-space-3);
@@ -1321,7 +974,6 @@
   margin-top: var(--bl-space-4);
 }
 .sode__swap-owner {
-  font-size: 1rem;
   margin: var(--bl-space-4) 0 var(--bl-space-2);
 }
 .sode__swap-items {
@@ -1334,18 +986,12 @@
   display: flex;
   gap: var(--bl-space-4);
 }
-/* settingstoc.js sets hidden. */
-.sode__toc .sode__toc-topic {
-  color: var(--bl-text-strong);
-  font-weight: var(--bl-weight-bold);
-}
 /* Each level indents 8px past the one above: topic 16px (.bl-tab), section 24px, router 32px. */
 .sode__toc .sode__toc-sec {
   padding-inline-start: var(--bl-space-9);
 }
 /* An entry for each router under Routers > Routers (settingstoc.js setRouters). */
 .sode__toc .sode__toc-router {
-  font-size: var(--bl-text-sm);
   padding-inline-start: var(--bl-space-10);
 }
 .sode__toc .bl-tab[hidden] {
@@ -1353,7 +999,6 @@
 }
 .sode__desktop-only {
   align-items: flex-start;
-  border: var(--bl-border-w) solid var(--bl-edge);
   display: flex;
   flex-direction: column;
   gap: var(--bl-space-3);
@@ -1364,10 +1009,6 @@
 }
 .sode__desktop-only p {
   margin: 0;
-}
-.sode__desktop-only-lead {
-  color: var(--bl-text-strong);
-  font-weight: var(--bl-weight-bold);
 }
 .sode__settings > :is(.sode__group, .sode__topic)[hidden] {
   display: none;
@@ -1391,11 +1032,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--bl-space-2);
-}
-.sode__field > label,
-.sode__field-label {
-  color: var(--bl-text);
-  font-weight: var(--bl-weight-medium);
 }
 /* A field label with a help button after it (Multi destination in Settings > Routers). */
 .sode__label-help {
@@ -1447,7 +1083,6 @@
 }
 .sode__color .bl-input {
   flex: 1 1 auto;
-  font-family: var(--bl-font-mono);
   min-width: 0;
 }
 .sode__colorpick-wrap {
@@ -1459,16 +1094,11 @@
   pointer-events: none;
   position: absolute;
 }
-.sode__hint {
-  color: var(--bl-text-muted);
-  font-size: var(--bl-text-xs);
-}
 /* settingssave.js puts a refused note after its field, so in a .sode__fields grid it takes a whole row. */
 .sode__fields > .sode__refused {
   grid-column: 1 / -1;
 }
 #cfg-colors-err {
-  color: var(--bl-status-error);
   margin: 0;
 }
 .sode__preset-mark {
@@ -1483,24 +1113,10 @@
 }
 .sode__links {
   display: flex;
-  font-size: var(--bl-text-xs);
   gap: var(--bl-space-4);
-}
-.sode__links > a {
-  font-weight: var(--bl-weight-bold);
-  text-decoration: none;
-}
-.sode__links > a:hover {
-  text-decoration: none;
 }
 .sode__acct {
   margin-bottom: var(--bl-space-3);
-  color: var(--bl-text-strong);
-  font-size: var(--bl-text-lg);
-  font-weight: var(--bl-weight-bold);
-}
-.sode__acct strong {
-  color: var(--bl-current);
 }
 .sode__lock-btn {
   margin-left: auto;
@@ -1594,9 +1210,7 @@
 /* Solid, unlike a result: it stays until SODE_CONFIG is set. */
 .sode__notsaved {
   align-self: stretch;
-  background: var(--bl-status-warn-fill);
   border: 0;
-  color: color-mix(in srgb, var(--bl-status-warn-fill) 12%, black);
 }
 .sode__notsaved[hidden] {
   display: none;
@@ -1668,12 +1282,8 @@
    Keep in step with the .sode-m__down rules there. */
 @media (max-width: 47.9rem) {
   .sode__down {
-    font-size: var(--bl-text-xs);
     gap: var(--bl-space-3);
     padding: var(--bl-space-3) var(--bl-space-4) var(--bl-space-4);
-  }
-  .sode__down .sode__down-title {
-    font-size: var(--bl-text-sm);
   }
   .sode__down .sode__down-map {
     gap: var(--bl-space-3) 0;
@@ -1698,23 +1308,11 @@
   .sode__down .sode__down-link--error {
     gap: var(--bl-space-3);
   }
-  .sode__down .sode__down-word,
-  .sode__down .sode__down-link--error .sode__down-word {
-    font-size: var(--bl-text-2xs);
-  }
   .sode__down .sode__down-why {
-    font-size: var(--bl-text-xs);
     gap: var(--bl-space-3);
   }
-  .sode__down .sode__down-why > span {
-    font-size: var(--bl-text-2xs);
-  }
 }
-/* The banner's own dark text on its warn fill, in both themes. */
 .sode__notsaved .bl-btn {
-  background: transparent;
-  border-color: currentColor;
-  color: inherit;
   white-space: nowrap;
 }
 .sode__lock-help > p {
@@ -1744,7 +1342,6 @@
 .bl-btn.sode__box-router {
   gap: var(--bl-space-1);
   touch-action: none;
-  font-size: var(--bl-text-xs);
   height: var(--bl-control-h);
   margin-top: calc(var(--bl-space-1) - var(--bl-space-2));
   min-height: 0;
@@ -1766,11 +1363,8 @@
   gap: var(--bl-space-5);
   min-width: 0;
 }
-/* The edge of the destination chips under the Destination box (bl-chip--static). On the desktop also their text size and
-   padding; the phone keeps the smaller chip, so Last and Next fit beside its box name. */
+/* The phone keeps the smaller chip, so Last and Next fit beside its box name. */
 .bl-chip.sode__last {
-  border-color: var(--bl-edge-light);
-  font-size: var(--bl-text-xs);
   gap: var(--bl-space-2);
   max-width: 100%;
   min-width: 0;
@@ -1781,23 +1375,13 @@
   gap: var(--bl-space-3);
   justify-content: flex-end;
 }
-/* On the desktop Last and Next are pressed live, so they are action chips with body text and the full edge of every
-   other chip: they take the free width of the row (a long name is cut only when the row is full), and both boxes end
-   them at the box's right edge. The box heads keep their height (desktop.css). */
+/* On the desktop Last and Next are pressed live, so they are an action high. They take the free width of the row (a
+   long name is cut only when the row is full), and both boxes end them at the box's right edge. */
 :root:not([data-layout="phone"]) .bl-chip.sode__last {
-  background: transparent;
-  border-color: var(--bl-edge);
-  font-size: var(--bl-text-md);
   height: var(--sode-h-action);
-  line-height: var(--bl-leading-tight);
   padding: 0 var(--bl-space-3);
 }
-:root:not([data-layout="phone"]) .bl-chip.sode__last:is(:hover, :focus-visible) {
-  background: var(--bl-overlay-hover);
-}
-/* The chip's line is lower than the kit font's glyphs, and the text clips, so the text keeps the font's own line. */
 .sode__last-text {
-  line-height: normal;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1830,34 +1414,15 @@
   flex: none;
   width: max-content;
 }
-.sode__tag {
-  color: var(--bl-text-muted);
-  font-weight: var(--bl-weight-bold);
-}
-.sode__next-slot:hover .bl-chip.sode__next,
-.bl-chip.sode__next:focus-visible,
-html[data-shift] .bl-chip.sode__next {
-  border-color: var(--bl-accent);
-}
-:is(.sode__next-slot:hover .sode__next, .sode__next:focus-visible) > .sode__tag,
-html[data-shift] .sode__next > .sode__tag {
-  color: var(--bl-accent);
-}
-[data-last] .sode__last:not(.sode__next) {
-  transition: opacity var(--bl-motion-normal) var(--bl-ease);
-}
 [data-last]:has(.sode__next-slot:hover, .sode__next:focus-visible) .sode__last:not(.sode__next),
 html[data-shift] [data-last]:has(.sode__next) .sode__last:not(.sode__next) {
-  opacity: 0;
+  visibility: hidden;
 }
 .sode__next-open {
   display: grid;
   grid-template-columns: 0fr;
   min-width: 0;
-  opacity: 0;
-  transition:
-    grid-template-columns var(--bl-motion-normal) var(--bl-ease),
-    opacity var(--bl-motion-normal) var(--bl-ease);
+  visibility: hidden;
 }
 .sode__next-in {
   align-items: center;
@@ -1873,16 +1438,7 @@ html[data-shift] [data-last]:has(.sode__next) .sode__last:not(.sode__next) {
 :is(.sode__next-slot:hover .sode__next, .sode__next:focus-visible) > .sode__next-open,
 html[data-shift] .sode__next > .sode__next-open {
   grid-template-columns: 1fr;
-  opacity: 1;
-}
-:is(.sode__next-slot:hover .sode__next, .sode__next:focus-visible) > .sode__next-open {
-  transition-delay: var(--bl-motion-fast);
-}
-
-.sode__lbl-n {
-  color: var(--bl-text-muted);
-  font-family: var(--bl-font-num);
-  font-weight: var(--bl-weight-normal);
+  visibility: visible;
 }
 
 /* Rows that toggle on a click anywhere (clickToToggle). Their open panels do not. */
@@ -1904,7 +1460,6 @@ html[data-shift] .sode__next > .sode__next-open {
 .sode__my-default {
   align-self: flex-start;
   flex: 1 1 0;
-  font-size: var(--bl-text-xs);
   max-width: max-content;
   min-width: 0;
   padding: 0 var(--bl-space-3);
@@ -1913,28 +1468,15 @@ html[data-shift] .sode__next > .sode__next-open {
   flex: 1 0 100%;
 }
 
-/* The countdown bar is scaled, not resized, so it runs on the compositor. Closing collapses the row (1fr to 0fr) so the page below slides up. */
+/* Closing collapses the row (1fr to 0fr) so the page below moves up. The countdown bar is scaled, not resized, so it
+   runs on the compositor. */
 .sode__banner {
   display: grid;
   grid-template-rows: 1fr;
-  opacity: 1;
-  transition:
-    grid-template-rows var(--bl-motion-normal) var(--bl-ease),
-    opacity var(--bl-motion-normal) var(--bl-ease);
   width: 100%;
-}
-.sode__banner {
-  animation: sode-banner-in var(--bl-motion-normal) var(--bl-ease);
-}
-@keyframes sode-banner-in {
-  from {
-    grid-template-rows: 0fr;
-    opacity: 0;
-  }
 }
 .sode__banner--out {
   grid-template-rows: 0fr;
-  opacity: 0;
 }
 .sode__banner-in {
   min-height: 0;
@@ -1948,7 +1490,6 @@ html[data-shift] .sode__next > .sode__next-open {
   flex: none;
 }
 .sode__banner-time {
-  background: transparent;
   border: 0;
   height: var(--bl-space-1);
 }
@@ -2018,7 +1559,6 @@ html[data-shift] .sode__next > .sode__next-open {
 }
 /* A long path is cut at its start, so the file name shows. The bdi inside keeps the path's own order. */
 #settings-path code {
-  direction: rtl;
   min-width: 0;
   overflow: hidden;
   text-align: left;
@@ -2048,7 +1588,6 @@ html[data-shift] .sode__next > .sode__next-open {
   grid-template-columns: subgrid;
 }
 :root:not([data-layout="phone"]) .sode__device + .sode__device > legend {
-  border-top: var(--bl-border-w) solid var(--bl-edge);
   padding-top: var(--bl-space-5);
 }
 
@@ -2065,15 +1604,9 @@ html:has(.sode__scrim:not([hidden])) > body {
   overscroll-behavior: contain;
 }
 
-/* Rows outside the signed-in rights: greyed but pickable, the plan says why it is refused. */
-.sode__menu-off,
-.sode__menu-off .sode__num {
-  color: var(--bl-text-disabled);
-}
 .sode__menu-tag {
   margin-inline-start: auto;
   padding-inline-start: var(--bl-space-4);
-  font-size: var(--bl-text-xs);
   white-space: nowrap;
 }
 
@@ -2098,14 +1631,8 @@ html:has(.sode__scrim:not([hidden])) > body {
 }
 
 .sode-toasts [data-panel-badge] {
-  font-size: calc(var(--bl-text-xs) * 2);
   padding: calc(var(--bl-space-2) * 2) calc(var(--bl-space-4) * 2);
   pointer-events: auto;
-  text-decoration: none;
-}
-.sode__toast-link {
-  color: inherit;
-  text-decoration: underline;
 }
 
 /* Dismiss countdown on a toast's close box (panelwatch.js sets --toast-ms to the dismiss time): a ring that sweeps away.
@@ -2226,9 +1753,6 @@ button.sode-up__bar:not(:disabled):hover,
 .sode__keys dl {
   display: contents;
 }
-.sode__keys dt {
-  font-weight: var(--bl-weight-normal);
-}
 .sode__keys dd {
   margin: 0;
 }
@@ -2328,9 +1852,6 @@ button.sode-up__bar:not(:disabled):hover,
 .sode-inbox__btn {
   gap: var(--bl-space-2);
 }
-.sode-inbox__count {
-  font-family: var(--bl-font-num);
-}
 /* The phone header has no room for the word; the button's aria-label keeps it. */
 [data-layout="phone"] .sode-inbox__word {
   display: none;
@@ -2345,7 +1866,6 @@ button.sode-up__bar:not(:disabled):hover,
 }
 .sode-inbox__row {
   align-items: center;
-  border-bottom: var(--bl-border-w) solid var(--bl-edge-soft);
   display: grid;
   gap: var(--bl-space-2) var(--bl-space-4);
   grid-template-columns: 1fr auto;
@@ -2367,7 +1887,6 @@ button.sode-up__bar:not(:disabled):hover,
 }
 /* exportimport.css holds the Import tab's rules and loads only on the main page; the review shows on every Inbox page. */
 .sode-inbox__review .sode__xi-head {
-  border-bottom: var(--bl-border-w) solid var(--bl-edge-soft);
   display: flex;
   gap: var(--bl-space-3);
   padding: var(--bl-space-2) 0;
@@ -2403,5 +1922,4 @@ button.sode-up__bar:not(:disabled):hover,
   position: absolute;
   right: var(--bl-space-1);
   top: 50%;
-  transform: translateY(-50%);
 }

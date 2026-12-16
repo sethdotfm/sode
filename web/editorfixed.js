@@ -40,7 +40,7 @@ export function createFixedField(ed) {
   found.setAttribute('role', 'listbox');
   found.setAttribute('aria-label', 'Destinations to add');
   found.hidden = true;
-  const note = el('span', 'sode__hint');
+  const note = el('span', 'bl-hint sode__hint');
   note.setAttribute('role', 'status');
   const node = el('div', 'sode__field sode-fixed', el('span', 'sode__field-label', 'Fixed destinations'), list, input, found, note);
 

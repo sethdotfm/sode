@@ -24,10 +24,10 @@ export function askPasteEdge(choices, outside, back) {
     body: el(
       'div',
       { class: 'bl-modal__body', id: 'ed-edge-body' },
-      el('p', 'sode__hint', `${outside === 1 ? '1 cell runs' : `${outside} cells run`} past the edge of the grid.`),
+      el('p', 'bl-hint sode__hint', `${outside === 1 ? '1 cell runs' : `${outside} cells run`} past the edge of the grid.`),
       el('p', null, choices.clip.text),
       el('p', null, choices.wrap.text),
-      el('p', 'sode__hint', `Fill order: ${choices.orderName}`),
+      el('p', 'bl-hint sode__hint', `Fill order: ${choices.orderName}`),
     ),
     foot: row,
   }));

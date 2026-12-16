@@ -63,10 +63,10 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
   clear.id = `ed-${key}-clear`;
   setTip(clear, `Removes every ${what} from the panel`);
   // Under the heading, so the heading keeps its place when the note shows.
-  const following = el('p', 'sode__hint sode-edge__note', 'The router sets this list, in router order. Pins and artwork still apply.');
+  const following = el('p', 'bl-hint sode__hint sode-edge__note', 'The router sets this list, in router order. Pins and artwork still apply.');
   following.id = `ed-${key}-following`;
   following.hidden = true;
-  const outside = el('p', 'sode__hint');
+  const outside = el('p', 'bl-hint sode__hint');
   outside.id = `ed-${key}-outside`;
   const list = el('ol', 'sode-pages__list sode-edge__list');
   list.id = `ed-${key}-list`;
@@ -302,7 +302,7 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
       ...(art ? [el('span', 'sode-edge__art', art)] : []),
       el('span', 'sode-pages__name', r.name || `${what} ${num(r.n)}`),
     ];
-    if (r.gone) body.push(el('span', 'sode__hint', 'Not on the router'));
+    if (r.gone) body.push(el('span', 'bl-hint sode__hint', 'Not on the router'));
     // A Move across the line between pinned and unpinned rows does nothing (moveRows), so it is off.
     const li = rows.row({
       i,

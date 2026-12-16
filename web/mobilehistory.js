@@ -82,7 +82,7 @@ export function mobileHistory({ sheetFor, pickSrc }) {
       ),
       changes,
       ...(picking() ? [] : putBackButtons(acts.putBack, sheetFor)),
-      e.follows && !open ? el('div', 'sode__hint', followNames(e)) : null,
+      e.follows && !open ? el('div', 'bl-hint sode__hint', followNames(e)) : null,
       levelBar(
         e.levels.filter((u) => routerData(e.router).levelBy.has(u)),
         e.router,
@@ -91,7 +91,7 @@ export function mobileHistory({ sheetFor, pickSrc }) {
     if (disc) clickToToggle(face, disc, '.sode-m__changes');
     const row = el(
       'li',
-      'sode-m__recent-row' + (arrived.entry(e) ? ' sode--enter' : '') + (isPicked(`e${e.id}`) ? ' sode-m__recent-row--picked' : ''),
+      'sode-m__recent-row' + (arrived.entry(e) ? ' bl-enter' : '') + (isPicked(`e${e.id}`) ? ' sode-m__recent-row--picked' : ''),
       undo,
       ...(retry ? [retry] : []),
       face,
@@ -132,7 +132,7 @@ export function mobileHistory({ sheetFor, pickSrc }) {
     clickToToggle(face, disc);
     const row = el(
       'li',
-      'sode-m__recent-row' + (arrived.group(f, open) ? ' sode--enter' : '') + (isPicked(`f${f.group}`) ? ' sode-m__recent-row--picked' : ''),
+      'sode-m__recent-row' + (arrived.group(f, open) ? ' bl-enter' : '') + (isPicked(`f${f.group}`) ? ' sode-m__recent-row--picked' : ''),
       undo,
       ...(retry ? [retry] : []),
       face,

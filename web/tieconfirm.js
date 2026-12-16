@@ -78,7 +78,7 @@ export function reviewTake(o) {
   const n = o.picks.reduce((a, p) => a + p.names.length, 0);
   ui.count.textContent = [o.head, `${n} ${n === 1 ? 'tie line' : 'tie lines'}`].filter(Boolean).join(': ');
   const hint = o.back ? 'Esc goes back to the tie lines and keeps your choices.' : 'Esc cancels.';
-  ui.body.replaceChildren(...o.picks.flatMap(routeNodes), el('div', 'sode__prompt', 'Press ', keyEl, ' to take.', el('span', 'sode__hint', hint)));
+  ui.body.replaceChildren(...o.picks.flatMap(routeNodes), el('div', 'sode__prompt', 'Press ', keyEl, ' to take.', el('span', 'bl-hint sode__hint', hint)));
   ui.back.hidden = !o.back;
   ui.take.textContent = `Take (${key.toUpperCase()})`;
   ui.take.disabled = true;

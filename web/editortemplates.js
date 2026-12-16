@@ -28,7 +28,7 @@ export function initTemplates(editor) {
     let scope = 'me';
     let busy = false;
 
-    const note = el('span', { class: 'sode__hint', role: 'status' });
+    const note = el('span', { class: 'bl-hint sode__hint', role: 'status' });
     const listBox = el('div', 'sode-tpl__list');
     const name = el('input', {
       class: 'bl-input',
@@ -79,9 +79,9 @@ export function initTemplates(editor) {
 
     function paintList() {
       listBox.replaceChildren();
-      if (templates === null) return void listBox.append(el('p', 'sode__hint', 'Loading templates.'));
+      if (templates === null) return void listBox.append(el('p', 'bl-hint sode__hint', 'Loading templates.'));
       const { me, everyone } = groupTemplates(templates);
-      if (!templates.length) listBox.append(el('p', 'sode__hint', 'No templates yet.'));
+      if (!templates.length) listBox.append(el('p', 'bl-hint sode__hint', 'No templates yet.'));
       for (const [label, group] of [
         ['Me', me],
         ['Everyone', everyone],
@@ -99,7 +99,7 @@ export function initTemplates(editor) {
       apply.setAttribute('aria-label', `Apply ${t.name}`);
       apply.disabled = busy || editor.readOnly();
       apply.addEventListener('click', () => applyTemplate(t));
-      const kids = [el('span', 'sode-tpl__name', t.name), el('span', 'sode__hint', templateNote(t)), apply];
+      const kids = [el('span', 'sode-tpl__name', t.name), el('span', 'bl-hint sode__hint', templateNote(t)), apply];
       if (t.canEdit) {
         const del = el('button', 'bl-btn bl-btn--ghost bl-btn--sm', 'Delete');
         del.type = 'button';

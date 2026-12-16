@@ -195,10 +195,10 @@ const input = el('input', {
 const where = el('div', 'sode-palette__where');
 const list = el('ul', { class: 'sode-palette__list', id: 'palette-list', role: 'listbox', 'aria-label': 'Palette' });
 const why = el('div', { class: 'sode-palette__why', role: 'status', hidden: true });
-const note = el('p', { class: 'sode__hint sode-palette__note', role: 'status' });
+const note = el('p', { class: 'bl-hint sode__hint sode-palette__note', role: 'status' });
 // The key hint: short words, each key in a kbd. It shows only the keys that do something on the item under the cursor
 // (footKeys in palettehints.js).
-const foot = el('p', 'sode__hint sode-palette__keys');
+const foot = el('p', 'bl-hint sode__hint sode-palette__keys');
 const footOf = (keys) => keys.flatMap(([k, what]) => [el('span', 'sode-palette__key', el('kbd', null, k), ' ', what)]);
 
 const dlg = modal({

@@ -121,7 +121,7 @@ export function editor(key, { read, write, mode }) {
               },
               true,
             ),
-            el('span', 'sode__hint', 'to'),
+            el('span', 'bl-hint sode__hint', 'to'),
             input(
               r.b,
               `Rule ${n} to`,
@@ -185,7 +185,7 @@ export function editor(key, { read, write, mode }) {
   }
 
   function render() {
-    const head = el('div', 'sode__filters-ed-head', el('span', 'sode__label', key === 'src' ? 'Sources' : 'Destinations'));
+    const head = el('div', 'sode__filters-ed-head', el('span', 'bl-label sode__label', key === 'src' ? 'Sources' : 'Destinations'));
     let body;
     if (mode() === 'code') {
       const f = el('input', 'bl-input sode__code sode__filters-code');
@@ -213,7 +213,7 @@ export function editor(key, { read, write, mode }) {
     const err = el('div', 'bl-note bl-note--error');
     err.setAttribute('role', 'alert');
     err.hidden = true;
-    box.replaceChildren(head, body, el('div', 'sode__hint sode__filters-preview'), err);
+    box.replaceChildren(head, body, el('div', 'bl-hint sode__hint sode__filters-preview'), err);
     preview();
   }
 

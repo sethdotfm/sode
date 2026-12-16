@@ -239,7 +239,9 @@ function paintArmed() {
   const slot = $('dst-armed');
   slot.hidden = !d;
   const key = keyLabel('mod+enter');
-  slot.replaceChildren(...(d ? [el('span', null, `${key} adds:`), el('span', 'sode__end sode__end--dst', labelNode(d))] : []));
+  slot.replaceChildren(
+    ...(d ? [el('span', null, `${key} adds:`), el('span', 'bl-chip bl-chip--static bl-rolebar--dest sode__end sode__end--dst', labelNode(d))] : []),
+  );
   if (d) boxes.dst.input.setAttribute('aria-description', `${key} adds ${d.label}`);
   else boxes.dst.input.removeAttribute('aria-description');
 }
@@ -274,7 +276,7 @@ function renderChips() {
         renderChips();
         renderTally();
       });
-      const chip = el('span', 'sode__end sode__end--dst sode__dst-chip', labelNode(d), x);
+      const chip = el('span', 'bl-chip bl-chip--static bl-rolebar--dest sode__end sode__end--dst sode__dst-chip', labelNode(d), x);
       chip.setAttribute('role', 'listitem');
       return chip;
     }),
@@ -365,7 +367,7 @@ function useLast(k, next = false) {
 
 // Both lists show at the same time, on their own row (the flip swaps them).
 function underHead(text, up) {
-  return el('div', 'sode__under-head', el('span', up ? 'sode__down-arrow sode__down-arrow--up' : 'sode__down-arrow'), el('span', 'sode__label', text));
+  return el('div', 'sode__under-head', el('span', up ? 'sode__down-arrow sode__down-arrow--up' : 'sode__down-arrow'), el('span', 'bl-label sode__label', text));
 }
 
 // on: the levels of d that have the source. `via`: the Via row of a destination that a tie line feeds.
@@ -419,7 +421,7 @@ function renderTally() {
     const n = fed.length + through.length;
     srcUnder.replaceChildren(
       underHead(n ? `Sending to ${n}` : 'Sending'),
-      n ? el('div', 'sode__scroll', ...fed, ...through) : el('div', 'sode__hint', 'Not sending to any destination on these levels'),
+      n ? el('div', 'sode__scroll', ...fed, ...through) : el('div', 'bl-hint sode__hint', 'Not sending to any destination on these levels'),
     );
   } else srcUnder.replaceChildren();
   const ds = allDsts();

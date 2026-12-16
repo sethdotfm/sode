@@ -61,6 +61,7 @@ import {
 import { withOtherRoutes, otherRouteEnds, addOtherRoute, chooseOtherRoute, storedText, chainWords, feedingHop, destsWord } from './tiepickrules.js';
 import { mayProtect } from './protects.js';
 import { reasonText } from './tietakerules.js';
+import { ROLEBAR } from './routes.js';
 
 let ui = null; // { root, dialog, head, body, top, map, sum, one, clear, split, take, trap, pKey, dKey }
 // { st, o, oneOffs, plans, hits, lock, unlocked, timer, wait, asking, again }. o: the options of pickRoute. oneOffs:
@@ -80,8 +81,8 @@ const prefix = (uid) => routerData(uid).prefix;
 export const chainText = (c) => chainWords(c, (o) => srcOf(o).label, prefix);
 
 // The standard chips of a source and a destination (base.css .sode__end), and the Via mark of a tie line.
-export const endChip = (it, kind) => el('span', `sode__end sode__end--${kind}`, labelNode(it));
-export const viaChip = (name) => el('span', 'sode-via', name);
+export const endChip = (it, kind) => el('span', `bl-chip bl-chip--static ${ROLEBAR[kind]} sode__end sode__end--${kind}`, labelNode(it));
+export const viaChip = (name) => el('span', 'bl-chip bl-chip--static bl-rolebar--tieline sode-via', name);
 // chainChips gives what a tie line carries as chips: the source, then each tie line it comes Via. Text when there is
 // no one source to show.
 export function chainChips(c) {
@@ -163,13 +164,13 @@ function otherRouteForm() {
   use.type = 'button';
   use.id = 'tiepick-oneoff-use';
   use.textContent = 'Use';
-  const why = el('p', 'sode__hint');
+  const why = el('p', 'bl-hint sode__hint');
   why.id = 'tiepick-oneoff-why';
   why.setAttribute('role', 'status');
   const form = el(
     'div',
     'sode-tiepick__oneoff-form',
-    el('p', 'sode__hint', 'Sode does not know what this cable feeds on the far router, so the Affected destinations there show as unknown.'),
+    el('p', 'bl-hint sode__hint', 'Sode does not know what this cable feeds on the far router, so the Affected destinations there show as unknown.'),
     el('div', 'sode__fields', from.node, to.node),
     use,
     why,
@@ -442,7 +443,7 @@ function reserveNode(st) {
 function storedNode(st) {
   const { text, warn } = storedText(st);
   if (!text) return [];
-  const n = warn ? el('div', 'bl-alert bl-alert--warn sode-tiepick__stored', text) : el('p', 'sode__hint sode-tiepick__stored', text);
+  const n = warn ? el('div', 'bl-alert bl-alert--warn sode-tiepick__stored', text) : el('p', 'bl-hint sode__hint sode-tiepick__stored', text);
   n.setAttribute('role', 'status');
   return [n];
 }

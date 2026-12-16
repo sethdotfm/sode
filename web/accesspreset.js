@@ -24,7 +24,7 @@ const userBox = el(
   'div',
   'sode__field',
   el('span', { class: 'sode__field-label', id: 'preset-users-label' }, 'Also change these users'),
-  el('span', 'sode__hint', 'The preset sets their Never sign out and No auto-lock.'),
+  el('span', 'bl-hint sode__hint', 'The preset sets their Never sign out and No auto-lock.'),
   el('div', null, tickAll),
   rows,
 );

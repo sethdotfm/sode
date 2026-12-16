@@ -26,7 +26,9 @@ function show(line, err) {
   const b = box();
   if (!line) return void b.replaceChildren();
   const note = err ? tryNote(err) : null;
-  const why = !note ? [] : [el('span', { class: note.code ? 'sode__hint sode__code' : 'sode__hint', ...(note.tip && { tip: note.tip }) }, note.text)];
+  const why = !note
+    ? []
+    : [el('span', { class: note.code ? 'bl-hint sode__hint sode__code' : 'bl-hint sode__hint', ...(note.tip && { tip: note.tip }) }, note.text)];
   b.replaceChildren(statusText(line.ok ? 'ok' : 'warn', el('span', null, line.text)), ...why);
 }
 

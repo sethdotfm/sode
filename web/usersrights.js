@@ -94,7 +94,7 @@ export function makeRightsTab({ users, clients, touched }) {
           'sode__rights-list',
           el('div', 'sode__rights-head', Object.assign(el('label', null, l.title), { htmlFor: mode.id }), el('span', 'bl-select-wrap', mode)),
           text,
-          ...(l.hint ? [el('span', 'sode__hint', l.hint)] : []),
+          ...(l.hint ? [el('span', 'bl-hint sode__hint', l.hint)] : []),
         ),
       );
     }

@@ -174,13 +174,14 @@ test('only tie lines use --bl-tieline: the picker cable and the Via marks', () =
       .trim();
   const users = rules.filter(([, r]) => /--bl-tieline/.test(r.split('{')[1])).map(([f, r]) => `${f} ${head(r)}`);
   assert.deepEqual(users.sort(), [
-    'base.css .sode-via',
     'gridpanel.css .sode-gridpanel__xp[data-tie-via]:not([data-n], [data-skip])::after',
     'tiepicker.css .sode-tieconfirm__wire',
     'tiepicker.css .sode-tiepick__cable',
     'tiepicker.css .sode-tiepick__choice--on',
     'tiepicker.css .sode-tiepick__choice--on .sode-tiepick__wire',
   ]);
+  // The Via marks are the kit's chip with its tie line role bar.
+  for (const f of ['viaview.js', 'tiepicker.js']) assert.match(src.get(f), /'bl-chip bl-chip--static bl-rolebar--tieline sode-via'/, f);
   // No script sets the color in code, and the tie line hue has no other name.
   const code = files.filter((f) => f.endsWith('.js') && /--bl-tieline/.test(src.get(f).replace(/\/\/.*$/gm, '')));
   assert.deepEqual(code, []);

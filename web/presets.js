@@ -137,7 +137,7 @@ scopeIn.setAttribute('aria-label', 'Save for');
 const scopeOpts = () => scopeOptions(!!profileName()).map(([id, label]) => new Option(label, id));
 scopeIn.append(...scopeOpts());
 const rowsBox = el('div', 'sode__preset-rows');
-const noteEl = el('span', 'sode__hint');
+const noteEl = el('span', 'bl-hint sode__hint');
 noteEl.setAttribute('aria-live', 'polite');
 const delBtn = btn('', 'Delete', () => deleteClick());
 const saveBtn = btn('', 'Save', () => save());
@@ -368,7 +368,7 @@ function chooseTies(item, done, onClose = () => {}) {
 function renderRows() {
   rowsBox.replaceChildren(
     ...cur.items.map((r, i) => {
-      const hint = el('span', 'sode__hint sode__preset-hint');
+      const hint = el('span', 'bl-hint sode__hint sode__preset-hint');
       let ties = null;
       const upd = () => {
         const p = parseRow(r);

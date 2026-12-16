@@ -114,7 +114,12 @@ export function initFind({ sections, toc, routers }) {
     cur = 0;
     foundList.replaceChildren(
       ...hits.map((h, i) => {
-        const li = el('li', null, el('span', null, h.label), el('span', 'sode__hint', (h.kind === 'section' ? 'Section in ' : 'in ') + hitWhere(h)));
+        const li = el(
+          'li',
+          'bl-menu__item',
+          el('span', null, h.label),
+          el('span', 'bl-hint sode__hint', (h.kind === 'section' ? 'Section in ' : 'in ') + hitWhere(h)),
+        );
         li.id = `settings-found-${i}`;
         li.setAttribute('role', 'option');
         li.addEventListener('mousedown', (e) => e.preventDefault());
@@ -128,7 +133,10 @@ export function initFind({ sections, toc, routers }) {
     markHit();
   }
   function markHit() {
-    [...foundList.children].forEach((li, i) => li.setAttribute('aria-selected', String(i === cur)));
+    [...foundList.children].forEach((li, i) => {
+      li.setAttribute('aria-selected', String(i === cur));
+      li.classList.toggle('active', i === cur);
+    });
     if (hits.length) findBox.setAttribute('aria-activedescendant', `settings-found-${cur}`);
     else findBox.removeAttribute('aria-activedescendant');
     foundList.children[cur]?.scrollIntoView({ block: 'nearest' });

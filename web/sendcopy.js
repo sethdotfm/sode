@@ -10,7 +10,7 @@ import { ask, inboxUser } from './inbox.js';
 import { sendBody } from './inboxrules.js';
 
 const people = el('div', { class: 'sode-send__people', role: 'group', 'aria-label': 'Send to' });
-const note = el('span', { class: 'sode__hint', id: 'send-note', role: 'status' });
+const note = el('span', { class: 'bl-hint sode__hint', id: 'send-note', role: 'status' });
 const sendBtn = btn('bl-btn--ok', 'Send', () => send(), 'send-go');
 let dlg = null;
 const ui = () =>
@@ -18,7 +18,7 @@ const ui = () =>
     titleId: 'send-title',
     title: 'Send a copy',
     cls: 'bl-modal--sm sode-send',
-    body: [el('span', 'sode__label', 'Send to'), people],
+    body: [el('span', 'bl-label sode__label', 'Send to'), people],
     // base.css .sode__foot-end: Send hides on the phone, and Close is then on the right alone.
     foot: [
       note,
@@ -74,7 +74,7 @@ export function sendCopy(list, name) {
         })
       : [desktopOnly('send a copy')]),
   );
-  if (desk && !names.length) people.append(el('p', 'sode__hint', 'No other users'));
+  if (desk && !names.length) people.append(el('p', 'bl-hint sode__hint', 'No other users'));
   sendBtn.disabled = true;
   dlg.show();
   (people.querySelector('input') || dlg.dialog).focus();

@@ -44,7 +44,7 @@ export function artPane(name, choices, draw, pick) {
 // opts: {ed, icons, set(value), setB(glyph), setHideText(on)}. A target with no text (text: false, a Grid panel's row) never shows Hide text.
 export function createArtControl({ ed, icons = false, set, setB, setHideText }) {
   const preview = el('div', 'sode-side__art');
-  const note = el('p', 'sode__hint');
+  const note = el('p', 'bl-hint sode__hint');
   note.setAttribute('role', 'status');
   const file = el('input');
   file.type = 'file';

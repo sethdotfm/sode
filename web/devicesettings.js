@@ -46,7 +46,7 @@ export function initDeviceSettings({ form, reindex }) {
     };
     const save = mk(`my-default-${name}`, 'Save for me', 'Save as my default in every browser', `Save ${what} as my default`);
     const clear = mk(`my-default-clear-${name}`, 'Clear mine', 'Clear my default in every browser', `Clear my default for ${what}`);
-    const note = el('span', 'sode__hint');
+    const note = el('span', 'bl-hint sode__hint');
     note.hidden = true;
     note.setAttribute('role', 'status');
     // btn: the button. Its done event says what changed, for the result banner of a Palette row (palettehome.js).

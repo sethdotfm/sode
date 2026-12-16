@@ -72,16 +72,16 @@ export function createAccessTab(ed, ctx) {
   let asking = null; // the mode an open Confirm is for; update() shows it until the answer
   let askedFor; // the panel it was asked on: opening another panel cancels it
   const guard = confirmBox(node);
-  const actsNote = el('p', 'sode__hint');
+  const actsNote = el('p', 'bl-hint sode__hint');
   actsNote.setAttribute('role', 'status');
-  const publicWarn = el('p', 'sode__hint', PUBLIC_WARNING);
+  const publicWarn = el('p', 'bl-hint sode__hint', PUBLIC_WARNING);
   const actsField = el('div', 'sode__field', el('span', 'sode__field-label', 'Authentication mode'), acts.node, guard.node, actsNote, publicWarn);
 
   const clientBox = el('div', 'sode-side__sec');
   const current = el('p', 'sode-side__rights');
   const table = el('table', 'bl-table bl-table--compact sode-side__table');
   const limit = check('Limit the Rights of this panel', { id: 'ed-limit' });
-  const note = el('p', 'sode__hint');
+  const note = el('p', 'bl-hint sode__hint');
   note.setAttribute('role', 'status');
   const lists = LISTS.map(([kind, name, hint]) => {
     const all = check(`Only some ${name}`, { id: `ed-rl-${kind}` });
@@ -102,7 +102,7 @@ export function createAccessTab(ed, ctx) {
   limits.hidden = true;
   clientBox.append(current, table, limit.label, limits, note);
 
-  const shareLine = el('p', 'sode__hint');
+  const shareLine = el('p', 'bl-hint sode__hint');
   const shareList = el('ul', 'sode-side__people');
   const shareBtn = $('ed-share'); // in the toolbar
   shareBtn.addEventListener('click', () => {

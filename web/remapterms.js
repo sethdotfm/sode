@@ -34,12 +34,12 @@ export function termView(router, rows, choices, onChange) {
     const r = el(
       'div',
       'sode__xi-name',
-      el('span', null, el('strong', null, row.label), ' ', el('span', 'sode__hint', `${SIDE[row.side]}, ${setsText(router, row.sets)}`)),
+      el('span', null, el('strong', null, row.label), ' ', el('span', 'bl-hint sode__hint', `${SIDE[row.side]}, ${setsText(router, row.sets)}`)),
       el('span', 'sode__xi-pick', el('span', 'bl-select-wrap', sel)),
-      el('span', 'sode__hint sode__xi-sub', hint),
+      el('span', 'bl-hint sode__hint sode__xi-sub', hint),
     );
     r.dataset.term = row.key;
     box.append(r);
   }
-  return [el('p', 'sode__label sode__xi-sub', 'Filter terms whose names differ here'), box];
+  return [el('p', 'bl-label sode__label sode__xi-sub', 'Filter terms whose names differ here'), box];
 }

@@ -12,10 +12,10 @@ const send = jsonCall(sessionFetch, {
 
 // patch(fields) changes the selected cell; done() repaints the Cell tab after the defaults are read again.
 export function createDefaultRow({ ed, patch, done }) {
-  const text = el('p', 'sode__hint');
+  const text = el('p', 'bl-hint sode__hint');
   const warn = el('div', 'bl-note bl-note--warn');
   warn.id = 'ed-default-warn';
-  const said = el('p', 'sode__hint');
+  const said = el('p', 'bl-hint sode__hint');
   said.setAttribute('role', 'status');
   let cell = null;
 

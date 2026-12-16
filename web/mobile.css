@@ -185,7 +185,7 @@
   background: var(--bl-dest);
 }
 .sode-m__sum-row--lvl .sode-m__sum-key {
-  background: var(--sode-level);
+  background: var(--bl-text-muted);
 }
 .sode-m__sum-vals {
   align-items: center;
@@ -405,7 +405,7 @@
   background: var(--bl-dest);
 }
 .sode-m__bar[data-step="lvl"] .sode-m__step {
-  background: var(--sode-level);
+  background: var(--bl-text-muted);
 }
 .sode-m__bar-head {
   align-items: center;

@@ -35,7 +35,7 @@ export function openPush(panel, ctx) {
   let cps = null;
   let busy = false;
 
-  const note = el('span', { class: 'sode__hint', role: 'status' });
+  const note = el('span', { class: 'bl-hint sode__hint', role: 'status' });
   const say = (t) => (note.textContent = t);
 
   const targets = el('div', 'sode-ov__people');
@@ -43,14 +43,14 @@ export function openPush(panel, ctx) {
   const pushTab = el(
     'div',
     'sode-ov__tabbody',
-    el('p', 'sode__hint', "Push copies this panel's layout to the panels you tick. Each panel keeps a checkpoint of what it had."),
+    el('p', 'bl-hint sode__hint', "Push copies this panel's layout to the panels you tick. Each panel keeps a checkpoint of what it had."),
     targets,
     el('div', 'sode-ov__acts', pushBtn),
   );
 
   function paintTargets() {
     targets.replaceChildren();
-    if (!cand.length) return targets.append(el('p', 'sode__hint', 'No other panels'));
+    if (!cand.length) return targets.append(el('p', 'bl-hint sode__hint', 'No other panels'));
     const row = (p) => {
       const c = check(p.name, {
         checked: selected.has(p.id),
@@ -89,7 +89,7 @@ export function openPush(panel, ctx) {
   setSel.setAttribute('aria-label', 'Checkpoint set');
   const setPush = btn('bl-btn--commit', [icon('send'), ' Push set']);
   const setDel = btn('bl-btn--ghost', [icon('trash-2'), ' Delete set']);
-  const setHint = el('p', 'sode__hint');
+  const setHint = el('p', 'bl-hint sode__hint');
   const nameIn = el('input', 'bl-input');
   nameIn.setAttribute('aria-label', 'Set name');
   nameIn.placeholder = 'Set name';
@@ -99,13 +99,13 @@ export function openPush(panel, ctx) {
   scopeSel.append(opt('me', 'Me'), ...(ctx.trusted ? [opt('everyone', 'Everyone')] : []));
   const incl = check(`Include ${panel.name}`, { checked: true });
   const saveSet = btn('', [icon('copy-plus'), ' Save as a set']);
-  const saveHint = el('p', 'sode__hint');
+  const saveHint = el('p', 'bl-hint sode__hint');
   const setsTab = el(
     'div',
     'sode-ov__tabbody',
     el(
       'p',
-      'sode__hint',
+      'bl-hint sode__hint',
       'A checkpoint set keeps one saved layout per panel, so one Push gives each panel its own. Tick panels on the Push tab to pick some, or leave them unticked to push all of a set.',
     ),
     el('div', 'sode-ov__acts', el('span', 'bl-select-wrap', setSel), setPush, setDel),
@@ -135,20 +135,24 @@ export function openPush(panel, ctx) {
   const restoreTab = el(
     'div',
     'sode-ov__tabbody',
-    el('p', 'sode__hint', 'Each Push and restore keeps what it replaced, up to 10 per panel. A restore puts a layout back and keeps the one it replaces.'),
+    el(
+      'p',
+      'bl-hint sode__hint',
+      'Each Push and restore keeps what it replaced, up to 10 per panel. A restore puts a layout back and keeps the one it replaces.',
+    ),
     el('div', 'sode-ov__acts', el('span', 'bl-select-wrap', restoreSel)),
     cpList,
   );
 
   function paintCps() {
     cpList.replaceChildren();
-    if (cps === null) return cpList.append(el('p', 'sode__hint', 'Loading…'));
-    if (!cps.length) return cpList.append(el('p', 'sode__hint', 'No checkpoints'));
+    if (cps === null) return cpList.append(el('p', 'bl-hint sode__hint', 'Loading…'));
+    if (!cps.length) return cpList.append(el('p', 'bl-hint sode__hint', 'No checkpoints'));
     for (const c of cps) {
       const b = btn('bl-btn--sm', [icon('rotate-ccw'), ' Restore']);
       b.dataset.cp = c.id;
       b.disabled = busy;
-      cpList.append(el('div', 'sode-ov__cp', el('span', null, checkpointLabel(c), c.why ? el('span', 'sode__hint', ` ${c.why}`) : ''), b));
+      cpList.append(el('div', 'sode-ov__cp', el('span', null, checkpointLabel(c), c.why ? el('span', 'bl-hint sode__hint', ` ${c.why}`) : ''), b));
     }
   }
   async function loadCps() {

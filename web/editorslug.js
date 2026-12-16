@@ -11,7 +11,7 @@ export function createSlugField(ed) {
   input.autocomplete = 'off';
   input.spellcheck = false;
   input.placeholder = 'studio-a';
-  const note = el('span', 'sode__hint');
+  const note = el('span', 'bl-hint sode__hint');
   note.setAttribute('role', 'status');
   const paintNote = () => {
     note.textContent = slugProblem(input.value);
@@ -24,7 +24,7 @@ export function createSlugField(ed) {
     if (!slugProblem(clean)) ed.setFields({ slug: clean });
   });
   const node = field('ed-side-slug', 'Short name for the link', input);
-  node.append(el('span', 'sode__hint', 'Letters, digits and hyphens. Empty uses the ID.'), note);
+  node.append(el('span', 'bl-hint sode__hint', 'Letters, digits and hyphens. Empty uses the ID.'), note);
   return {
     node,
     update() {

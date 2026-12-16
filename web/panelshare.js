@@ -22,7 +22,7 @@ export function openShare(panel, ctx) {
   let people = null; // null while loading, [] when the list failed
   let busy = false;
 
-  const note = el('span', { class: 'sode__hint', role: 'status' });
+  const note = el('span', { class: 'bl-hint sode__hint', role: 'status' });
   const saveBtn = btn('bl-btn--commit', 'Save');
   const modes = el('div', { class: 'bl-btn-group', role: 'radiogroup', 'aria-label': 'Who can use this panel' });
   const picker = el('div', 'sode-ov__people');
@@ -49,10 +49,10 @@ export function openShare(panel, ctx) {
     picker.hidden = draft.mode !== 'named';
     picker.replaceChildren();
     if (draft.mode === 'named') {
-      if (people === null) picker.append(el('p', 'sode__hint', 'Loading…'));
+      if (people === null) picker.append(el('p', 'bl-hint sode__hint', 'Loading…'));
       else {
         const list = pickList(people, panel.owner, draft.users);
-        if (!list.length) picker.append(el('p', 'sode__hint', 'No other users'));
+        if (!list.length) picker.append(el('p', 'bl-hint sode__hint', 'No other users'));
         for (const u of list) {
           const c = check(u.name, {
             checked: u.on,

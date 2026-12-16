@@ -194,7 +194,13 @@ export const PROTECT_GROUP = {
 // The Confirm's line for the entries an Undo all leaves.
 const skippedNote = (plan) =>
   plan.skipped
-    ? [el('div', 'sode__hint', `${plan.skipped} skipped: the Protect on ${plan.skipped === 1 ? 'that destination' : 'those destinations'} changed after this.`)]
+    ? [
+        el(
+          'div',
+          'bl-hint sode__hint',
+          `${plan.skipped} skipped: the Protect on ${plan.skipped === 1 ? 'that destination' : 'those destinations'} changed after this.`,
+        ),
+      ]
     : [];
 
 function manySummary(dsts, on) {

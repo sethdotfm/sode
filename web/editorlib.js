@@ -47,8 +47,8 @@ export function createLibSection({ ed, set, gone = () => {} }) {
   chooseGrid.id = 'ed-lib-manage-icons';
   chooseGrid.setAttribute('role', 'group');
   chooseGrid.setAttribute('aria-label', 'Icons to rename or delete');
-  const empty = el('p', 'sode__hint', 'No uploaded icons yet.');
-  const note = el('p', 'sode__hint');
+  const empty = el('p', 'bl-hint sode__hint', 'No uploaded icons yet.');
+  const note = el('p', 'bl-hint sode__hint');
   note.setAttribute('role', 'status');
   const name = el('input', 'bl-input sode-side__find');
   name.id = 'ed-lib-name';

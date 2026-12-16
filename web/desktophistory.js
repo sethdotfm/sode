@@ -3,7 +3,7 @@
 import { $, el, S, on, emit, tallyText, labelNode, toggle, srcItem, routerData, setTip } from './core.js';
 import { listStep, pickOrAdd } from './keys.js';
 import { levelBar, levelsShown } from './levelview.js';
-import { srcRow } from './routes.js';
+import { srcRow, ROLEBAR } from './routes.js';
 import { viaWordMark } from './viaview.js';
 import { timeNodes, hideHistoryOn } from './device.js';
 import { historyPager, beforeGroups, attachFollows, entryNote, undoneBadge, statusNode, groupLevels, groupRouter, groupIds, routeNote } from './history.js';
@@ -63,7 +63,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
 
     const row = el(
       'li',
-      'bl-input sode__hist-row' + (arrived.entry(e) ? ' sode--enter' : '') + curClass(`e${e.id}`),
+      'bl-input sode__hist-row' + (arrived.entry(e) ? ' bl-enter' : '') + curClass(`e${e.id}`),
       el('span', 'sode__hist-id', e.chain ? `#${e.chain[e.chain.length - 1].id}–#${e.id}` : `#${e.id}`),
       histTime(e.time),
       levelBar(known, e.router),
@@ -89,11 +89,11 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
         'sode__hist-before',
         ...(e.chain
           ? [
-              el('div', 'sode__label', `Changes on ${dst.label}`),
+              el('div', 'bl-label sode__label', `Changes on ${dst.label}`),
               ...stackSteps(e, { restore: openConfirm, pickSrc: useRowSrc, pickDst: useRowDst, addDst: addEnd }),
             ]
           : [
-              el('div', 'sode__label', view.detail(e, dst, groups)),
+              el('div', 'bl-label sode__label', view.detail(e, dst, groups)),
               ...groups.map((g) => srcRow(g.levels, tallyText(g.src, e.router), g.src, (n) => useEnd('src', srcItem(n, '', e.router)), e.router)),
               ...hopRows(e),
             ]),
@@ -101,7 +101,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
         ...(e.follows && !e.chain ? [el('div', 'sode__route', followBoxes(e.follows, e.levels, useRowDst, addEnd, e.router))] : []),
       );
       // Below 1000px the row's level bar moves in here (see history.css).
-      detail.prepend(el('div', 'sode__hist-levels', el('div', 'sode__label', 'Levels'), levelBar(known, e.router)));
+      detail.prepend(el('div', 'sode__hist-levels', el('div', 'bl-label sode__label', 'Levels'), levelBar(known, e.router)));
       detail.id = detailId;
       row.append(detail);
     }
@@ -117,7 +117,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
   ];
   // all: the Group's destinations; a chip that names several adds them all, with any click.
   function routeBox(k, it, all) {
-    const cls = `sode__end sode__end--${k}`;
+    const cls = `bl-chip ${ROLEBAR[k]} sode__end sode__end--${k}`;
     if (it instanceof Node && all?.length) {
       const b = el('button', `${cls} sode__end--pick`, it);
       b.type = 'button';
@@ -131,7 +131,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
       );
       return b;
     }
-    if (it instanceof Node) return el('span', cls, it);
+    if (it instanceof Node) return el('span', `${cls} bl-chip--static`, it);
     const b = el('button', `${cls} sode__end--pick`, labelNode(it));
     b.type = 'button';
     b.tabIndex = -1;
@@ -167,7 +167,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
 
     const row = el(
       'li',
-      'bl-input sode__hist-row' + (arrived.group(f, open) ? ' sode--enter' : '') + curClass(`f${f.group}`),
+      'bl-input sode__hist-row' + (arrived.group(f, open) ? ' bl-enter' : '') + curClass(`f${f.group}`),
       el('span', 'sode__hist-id', groupIds(f)),
       histTime(f.entries[0].time),
       levelBar(groupLevels(f), groupRouter(f)),

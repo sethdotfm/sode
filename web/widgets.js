@@ -292,7 +292,7 @@ export function disclosure(open, label, controls, onToggle) {
 }
 
 // The label wraps the control, so a click on the words focuses it.
-export const labeled = (text, control, cls = '') => el('label', `sode__fld ${cls}`.trim(), el('span', 'sode__label', text), control);
+export const labeled = (text, control, cls = '') => el('label', `sode__fld ${cls}`.trim(), el('span', 'bl-label sode__label', text), control);
 
 // A click on the row presses toggle. Not a click on a control, inside skip, on a nested row, or one that selected text.
 // data-no-tap (a swipe ended) skips one click.
@@ -333,9 +333,9 @@ export function undoButton(plan, label, onClick, { text = 'Undo', cls = 'bl-btn 
 export const hopRows = (e) =>
   hopsBefore(e).flatMap((h) =>
     h.entry == null
-      ? [el('div', 'sode__label', `${h.name} already carried the source`)]
+      ? [el('div', 'bl-label sode__label', `${h.name} already carried the source`)]
       : [
-          el('div', 'sode__label', `Before #${h.entry}, on ${h.name}`),
+          el('div', 'bl-label sode__label', `Before #${h.entry}, on ${h.name}`),
           ...h.groups.map((g) => srcRow(g.levels, tallyText(g.src, h.router), null, null, h.router)),
         ],
   );
@@ -400,7 +400,7 @@ export function arrivals() {
 export function failureRows(e) {
   const why = failureGroups(e);
   if (!why.length) return [];
-  return [el('div', 'sode__label', 'Not confirmed'), ...why.map((g) => srcRow(g.levels, g.text))];
+  return [el('div', 'bl-label sode__label', 'Not confirmed'), ...why.map((g) => srcRow(g.levels, g.text))];
 }
 
 // A stacked row's face: what the destination had before its first change, then "to" before the
@@ -474,8 +474,8 @@ export function followBoxes(follows, levels, onPickDst, onAddDst, uid = '') {
     ...follows.map((f) => {
       const it = dstItem(f.dst, f.dstName, uid);
       const note = same(f.levels) ? null : el('span', 'sode__hist-note', ` (${levelText(lv(f.levels), uid)})`);
-      if (!onPickDst) return el('span', 'sode__end sode__end--dst sode__end--follow', it.label, note);
-      const b = el('button', 'sode__end sode__end--dst sode__end--follow sode__end--pick', it.label, note);
+      if (!onPickDst) return el('span', 'bl-chip bl-chip--static bl-rolebar--dest sode__end sode__end--dst sode__end--follow', it.label, note);
+      const b = el('button', 'bl-chip bl-chip--static bl-rolebar--dest sode__end sode__end--dst sode__end--follow sode__end--pick', it.label, note);
       b.type = 'button';
       b.tabIndex = -1;
       setTip(b, 'Use as destination');
@@ -569,7 +569,7 @@ export function pullToLoad(scroller, box, pager, when) {
 // First two as chips, all when open, toggle for the rest. onPick(d) uses one as the destination.
 // fed: destination items. One that a tie line feeds has `via` (its Via row) and shows the Via mark.
 export function feeding(fed, { open, onToggle, onPick, hold = 'mousedown', empty = 'Not feeding any destination' }) {
-  if (!fed.length) return el('div', 'sode__hint', empty);
+  if (!fed.length) return el('div', 'bl-hint sode__hint', empty);
   const chip = (d) => {
     const c = el('button', 'bl-chip', d.label, ...(d.via ? [' ', viaMark(d.via)] : []));
     c.type = 'button';
@@ -579,7 +579,7 @@ export function feeding(fed, { open, onToggle, onPick, hold = 'mousedown', empty
     return c;
   };
   const shown = open ? fed : fed.slice(0, 2);
-  const out = el('div', 'sode__feed', el('span', 'sode__label', `Feeding ${fed.length}`), el('div', 'sode__chips', ...shown.map(chip)));
+  const out = el('div', 'sode__feed', el('span', 'bl-label sode__label', `Feeding ${fed.length}`), el('div', 'sode__chips', ...shown.map(chip)));
   if (fed.length > 2) {
     const more = el('button', 'bl-btn bl-btn--ghost bl-btn--sm', open ? 'Show less' : `and ${fed.length - 2} others`);
     more.type = 'button';

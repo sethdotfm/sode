@@ -10,9 +10,9 @@ export function desktopOnly(action, lead = '') {
   go.addEventListener('click', () => setPref('layout', 'desktop'));
   return el(
     'div',
-    'sode__desktop-only',
+    'bl-panel sode__desktop-only',
     lead ? el('p', 'sode__desktop-only-lead', lead) : null,
-    el('p', 'sode__hint', `Open Sode on a computer to ${action}.`),
+    el('p', 'bl-hint sode__hint', `Open Sode on a computer to ${action}.`),
     go,
   );
 }

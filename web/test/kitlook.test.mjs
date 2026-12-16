@@ -86,9 +86,9 @@ export function failing(d) {
 
 // The kept looks. Each entry is a family of Sode selectors that the kit has no part for. It gives its reason and the
 // KIT-FEEDBACK.md entry or owner decision. Keep the list short; a new entry needs the owner.
-const ALLOW = [
+export const ALLOW = [
   {
-    sel: /sode-bigscroll/,
+    sel: /bigscroll/,
     why: 'Big scroll bars that always show, drawn by bigscroll.js (owner accessibility rule)',
     ref: 'KIT-FEEDBACK.md: Big scroll bars in Firefox',
   },
@@ -103,17 +103,49 @@ const ALLOW = [
     ref: 'KIT-FEEDBACK.md: No routed (green) alert',
   },
   {
-    sel: /sode__stepframe|sode__stepbar/,
+    sel: /sode__stepframe/,
     why: 'Step in is an override in force over the whole window; the kit frame has no override state',
     ref: 'KIT-FEEDBACK.md: Window state on the outermost element',
   },
   {
-    sel: /\.sode__(pick|slot)\b/,
-    why: 'Level picks carry their level color until wave 2 moves them to bl-level',
+    sel: /\.sode__(pick|slot|swatch)\b|sode__colorpick-under/,
+    why: 'A level shows its own color (level picks, the level color setting) until a later wave moves them to bl-level',
     ref: 'KIT-FEEDBACK.md: Level role color',
   },
+  {
+    sel: /sode__banner-bar|sode__toast-timed|sode-countdown|sode-toast-ring/,
+    why: 'The time left before a result or toast closes itself; the kit has no countdown',
+    ref: 'KIT-FEEDBACK.md: No countdown for a timed close',
+  },
+  {
+    sel: /sode-up__bar/,
+    why: 'The uptime graph of a router link (/log, /panels); the kit has no bar graph',
+    ref: 'KIT-FEEDBACK.md: No bar graph for link uptime',
+  },
+  {
+    sel: /sode__slide/,
+    why: "The phone's slide to take; the kit has no slide control",
+    ref: 'KIT-FEEDBACK.md: No slide to confirm',
+  },
+  {
+    sel: /\.sode__(prow--head|trow--head|pgroup-head)\b/,
+    prop: /^background$/,
+    why: 'A sticky head over a scrolled list needs a fill, or the rows show through it. A later wave moves these Settings lists to bl-grid and bl-table, whose head is sticky',
+    ref: 'llms.txt: Table, fixed-height scroll',
+  },
+  {
+    sel: /sode-logo/,
+    why: "Sode's logo is a mask in the text color, as a kit icon is",
+    ref: 'AGENTS.md: Sode-owned icons (owner decision)',
+  },
+  {
+    sel: /^:root$/,
+    prop: /^--bl-font-num$/,
+    why: 'Sans digits: llms.txt names this one token for an app to set',
+    ref: 'llms.txt Rules: --bl-font-num',
+  },
 ];
-const allowOf = (d) => ALLOW.find((a) => a.sel.test(d.sel));
+export const allowOf = (d) => ALLOW.find((a) => a.sel.test(`${d.at} ${d.sel}`.trim()) && (!a.prop || a.prop.test(d.prop)));
 
 const css = readdirSync(web)
   .filter((f) => f.endsWith('.css'))
@@ -125,7 +157,7 @@ const css = readdirSync(web)
 const BASE = {
   'approvalcards.css': 1,
   'bar.css': 39,
-  'base.css': 285,
+  'base.css': 0,
   'desktop.css': 32,
   'exportimport.css': 11,
   'gridpanel.css': 228,
@@ -159,7 +191,7 @@ test('each ALLOW entry exempts something and names its reason', () => {
   for (const a of ALLOW) {
     assert.ok(a.why && a.ref, String(a.sel));
     assert.ok(
-      all.some((d) => a.sel.test(d.sel)),
+      all.some((d) => allowOf(d) === a),
       `${a.sel} exempts nothing: drop it`,
     );
   }

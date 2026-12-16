@@ -48,7 +48,7 @@ export function itemLinkBox() {
       // The main page has no <base>, so its base URI holds the address's own query and fragment.
       input.value = presetLink(new URL('./', linkBase()).href, id, S.installUid);
       const qr = qrNode(input.value, 'QR code of the Item link');
-      qrBox.replaceChildren(qr || el('p', 'sode__hint', 'Too long for a QR code.'));
+      qrBox.replaceChildren(qr || el('p', 'bl-hint sode__hint', 'Too long for a QR code.'));
       status.replaceChildren();
       copiedOff();
       box.hidden = false;

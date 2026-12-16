@@ -182,7 +182,7 @@ tName.maxLength = 32;
 tName.placeholder = 'Name';
 tName.autocomplete = 'off';
 tName.setAttribute('aria-label', 'Set name');
-const tNote = el('span', 'sode__hint');
+const tNote = el('span', 'bl-hint sode__hint');
 tNote.setAttribute('role', 'status');
 tNote.setAttribute('aria-live', 'polite');
 const tSave = el('button', 'bl-btn bl-btn--commit', 'Save');

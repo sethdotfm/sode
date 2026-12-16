@@ -38,7 +38,7 @@ function table(groups, { label, show, notes, by }) {
     for (const s of t.sections) {
       // A section with the topic's name (Routers in Routers) shows once.
       if (s.section.toLowerCase() !== t.topic.toLowerCase()) {
-        const sec = el('th', 'sode__label', s.section);
+        const sec = el('th', 'bl-label sode__label', s.section);
         sec.colSpan = cols;
         tbody.append(el('tr', null, sec));
       }
@@ -66,7 +66,7 @@ const badge = (kind, text) => el('span', BADGE[kind] || 'bl-badge', text);
 // list: the server's Interruptions, or null when it did not answer.
 function interruptionsBlock(list) {
   if (list && !list.length) return [];
-  const head = el('h3', 'sode__label', 'Interruptions');
+  const head = el('h3', 'bl-label sode__label', 'Interruptions');
   if (!list) return [head, el('div', 'bl-note bl-note--warn', 'Interruptions not loaded. Save checks them again.')];
   const out = [head, el('ul', 'sode__review-stops', ...list.map((x) => el('li', null, x.text)))];
   if (endsSomething(list)) out.push(el('div', 'bl-note bl-note--warn', NO_RETURN));
@@ -75,8 +75,8 @@ function interruptionsBlock(list) {
 
 // The backup offer (backuprules.js). toExport: ends the review, then opens Export & Import.
 function backupBlock(toExport) {
-  const last = el('span', 'sode__hint', lastBackupText(lastBackup(), Date.now()));
-  const status = el('span', 'sode__hint');
+  const last = el('span', 'bl-hint sode__hint', lastBackupText(lastBackup(), Date.now()));
+  const status = el('span', 'bl-hint sode__hint');
   status.id = 'review-backup-note';
   status.setAttribute('role', 'status');
   status.setAttribute('aria-live', 'polite');
@@ -102,7 +102,7 @@ function backupBlock(toExport) {
   link.type = 'button';
   link.id = 'review-export';
   link.onclick = toExport;
-  return [el('h3', 'sode__label', 'Backup'), el('div', 'sode__review-backup', get, link, last), status];
+  return [el('h3', 'bl-label sode__label', 'Backup'), el('div', 'sode__review-backup', get, link, last), status];
 }
 
 // unseen: counts the Role cannot see (stagedrules.js), not in rows. interruptions: null when the server did not

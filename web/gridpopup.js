@@ -14,6 +14,7 @@ import { boxHost } from './presets.js';
 import { confirmShown } from './keyconfirm.js';
 import { levelBar } from './levelview.js';
 import { routesOf } from './gridpanelstage.js';
+import { ROLEBAR } from './routes.js';
 import { gridShield } from './gridpopshield.js';
 import { gridHold } from './protects.js';
 import { tallyReplyOf, protectedReplyOf, namesReplyOf, aimOf, stagedRows, routesWord, withBoxRoute, takeCount } from './gridpoprules.js';
@@ -393,7 +394,7 @@ export function paintTake() {
 // As a History row's route chips: a press puts the end in its patch box, Ctrl+click adds a destination. A chip of
 // several destinations adds them all.
 function endChip(k, label, tip, use, add) {
-  const b = el('button', `sode__end sode__end--${k} sode__end--pick`, label);
+  const b = el('button', `bl-chip ${ROLEBAR[k]} sode__end sode__end--${k} sode__end--pick`, label);
   b.type = 'button';
   b.tabIndex = -1;
   setTip(b, tip);

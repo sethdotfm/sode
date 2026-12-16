@@ -30,13 +30,43 @@ Types:
 
 <!-- Add the newest entry below this line. -->
 
+### 2026-12-16 · gap · No countdown for a timed close
+
+- **Kit version:** 0.2.2
+- **Where:** web/base.css (`.sode__banner-bar`, `.sode__toast-timed`)
+- **What happened:** A result banner and a toast close themselves after a time. The kit has no way to show the time that is left.
+- **What was expected:** A countdown on `bl-alert`, `bl-toast` or `bl-progress__bar` that runs for a given time and stops under reduced motion.
+- **Workaround:** A scaled `bl-progress__bar` under a result banner, and a ring on the toast's close button, both in Sode CSS (web/test/kitlook.test.mjs ALLOW).
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · No bar graph for link uptime
+
+- **Kit version:** 0.2.2
+- **Where:** web/base.css (`.sode-up__bar`)
+- **What happened:** The Communication Log and /panels show a link's uptime as a row of bars, one for each time slice, in the status colors. The kit has no bar graph.
+- **What was expected:** A strip of status bars that reads the status tokens, with a selected bar and a "no data" bar.
+- **Workaround:** `sode-up__bar` in Sode CSS (web/test/kitlook.test.mjs ALLOW).
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · No slide to confirm
+
+- **Kit version:** 0.2.2
+- **Where:** web/base.css (`.sode__slide`)
+- **What happened:** The phone does a Take with a slide, so a touch in a pocket cannot fire it. The kit has no slide control.
+- **What was expected:** A slide-to-confirm control with a track, a handle and a locked state.
+- **Workaround:** `sode__slide` in Sode CSS (web/test/kitlook.test.mjs ALLOW).
+- **Found by:** agent
+- **Reported:** no
+
 ### 2026-12-16 · look · Control edge and outline button are too dim
 
 - **Kit version:** 0.2.1
 - **Where:** web/base.css (`.sode-well`, `.sode-btn--fill`)
 - **What happened:** `--bl-edge` on `bl-input`, `bl-select` and `bl-textarea` shows little against a dark page, and `bl-btn--outline` is an edge with no fill. Operators did not see a field or a button at a glance.
 - **What was expected:** A field edge with more contrast, and a filled secondary button whose off look is darker than its on look.
-- **Workaround:** `sode-well` beside each field sets the resting edge to `--bl-text-muted`. `sode-btn--fill` beside each `bl-btn--outline` fills it with `--bl-surface-hover`, shows the edge on hover, and uses `--bl-surface-control` when off.
+- **Workaround:** none since 2026-12-16. The owner chose "Kit wins everywhere" (ADR 0014 addendum), so Sode shows the kit's look as it is.
 - **Found by:** agent
 - **Reported:** no
 
@@ -46,7 +76,7 @@ Types:
 - **Where:** web/base.css (`.sode-chip`)
 - **What happened:** The resting `bl-chip` edge is a dark overlay, which shows nothing on a dark surface.
 - **What was expected:** A resting chip edge that shows in both themes.
-- **Workaround:** `sode-chip` beside each `bl-chip` gives it the field edge (`--bl-edge`) at `--bl-border-w`.
+- **Workaround:** none since 2026-12-16. The owner chose "Kit wins everywhere" (ADR 0014 addendum), so Sode shows the kit's look as it is.
 - **Found by:** agent
 - **Reported:** no
 
@@ -56,7 +86,7 @@ Types:
 - **Where:** web/base.css (`.sode-badge`)
 - **What happened:** `bl-badge::before` always draws a colored square. The owner wants the word, the text color, the edge and the fill to give the status.
 - **What was expected:** A badge modifier with no square.
-- **Workaround:** `sode-badge` beside each `bl-badge` sets `content: none` on `::before`.
+- **Workaround:** none since 2026-12-16. The owner chose "Kit wins everywhere" (ADR 0014 addendum), so Sode shows the kit's look as it is.
 - **Found by:** agent
 - **Reported:** no
 
@@ -66,7 +96,7 @@ Types:
 - **Where:** web/base.css (`.sode-switch`)
 - **What happened:** Sode sets `--bl-border-w: 2px` as llms.txt allows. The `bl-switch__input` knob offset is a fixed number that suits a 1px edge, so the knob touches the edge.
 - **What was expected:** A knob offset calculated from `--bl-border-w`.
-- **Workaround:** `sode-switch` beside each `bl-switch__input` calculates the knob gap from the track, the knob and `--bl-border-w`.
+- **Workaround:** none since 2026-12-16. The owner chose "Kit wins everywhere" (ADR 0014 addendum), so Sode shows the kit's look as it is.
 - **Found by:** agent
 - **Reported:** no
 
@@ -156,7 +186,7 @@ Types:
 - **Where:** web/base.css:741 (`.sode-alert--plain`, `.sode-toast--plain`), web/banner.js:52, web/inbox.js:41
 - **What happened:** A plain `bl-alert` or `bl-toast` has the info blue (`--bl-status-info`). Sode shows info and a healthy result with no color (dark cockpit), and an app must not change a `bl-` class.
 - **What was expected:** A neutral alert and toast, for example a `--neutral` modifier, or a plain one that is grey as `ok` is.
-- **Workaround:** A `sode-alert--plain` or `sode-toast--plain` class beside each plain one sets the fill and the edge from `--bl-surface-raised`, `--bl-edge` and `--bl-text-muted`.
+- **Workaround:** none since 2026-12-16. A neutral alert or toast is the kit's grey `bl-alert--ok` or `bl-toast--ok` (ADR 0014 addendum).
 - **Found by:** agent
 - **Reported:** no
 

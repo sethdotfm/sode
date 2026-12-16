@@ -466,8 +466,8 @@ function itemSummary(item, boxed, prot, since) {
     ...(!before.length
       ? []
       : boxed
-        ? [el('div', 'sode__plan-before', el('div', 'sode__label', 'Replacing'), ...before)]
-        : [el('div', 'sode__label', 'Replacing'), ...before]),
+        ? [el('div', 'sode__plan-before', el('div', 'bl-label sode__label', 'Replacing'), ...before)]
+        : [el('div', 'bl-label sode__label', 'Replacing'), ...before]),
   ].filter(Boolean);
 }
 
@@ -476,7 +476,7 @@ export function planSummary(plan, { prot = new Map(), spaceHint = false } = {}) 
   // Restore goes back past newer changes on purpose; other undos warn.
   const since = plan.verb === 'undo' && !plan.at;
   const head = [
-    plan.title ? el('div', 'sode__label', plan.title) : null,
+    plan.title ? el('div', 'bl-label sode__label', plan.title) : null,
     plan.warnings?.length
       ? el(
           'div',
@@ -497,7 +497,7 @@ export function planSummary(plan, { prot = new Map(), spaceHint = false } = {}) 
 }
 
 function planItemBox(item, count, prot, since, badge = null) {
-  return el('section', 'sode__plan-item', planItemHead(count, item.dst, badge), ...itemSummary(item, true, prot, since));
+  return el('section', 'bl-rolebar--dest sode__plan-item', planItemHead(count, item.dst, badge), ...itemSummary(item, true, prot, since));
 }
 
 // One Take with staged routes and the patch boxes' route (gridPlan, mixed). The boxes' route shows first, under its own
@@ -516,9 +516,9 @@ function mixedParts(plan, prot) {
     return planItemBox({ ...x.i, groups: x.groups }, `${n + 1}/${total}`, p, false, badge);
   };
   return [
-    box.length ? el('div', 'sode__label', 'Patch boxes') : null,
+    box.length ? el('div', 'bl-label sode__label', 'Patch boxes') : null,
     ...box.map((x, n) => itemBox(x, n)),
-    staged.length ? el('div', 'sode__label', staged.flatMap((x) => x.groups).length === 1 ? 'Staged route' : 'Staged routes') : null,
+    staged.length ? el('div', 'bl-label sode__label', staged.flatMap((x) => x.groups).length === 1 ? 'Staged route' : 'Staged routes') : null,
     ...staged.map((x, n) => itemBox(x, box.length + n)),
   ];
 }

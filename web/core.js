@@ -813,6 +813,13 @@ function everyRouter(listOf, q, def) {
   const home = routerData(def);
   return [...routerMap.values()].flatMap((rt) => scored(listOf(rt), q, rt === home ? 0 : 1));
 }
+// The kit's red icon, for a failure that the words next to it name.
+export function errorIcon(name) {
+  const svg = icon(name);
+  svg.classList.add('bl-icon--error');
+  return svg;
+}
+
 export function icon(name, sm = true) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('class', sm ? 'bl-icon bl-icon--sm' : 'bl-icon');

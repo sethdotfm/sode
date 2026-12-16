@@ -10,7 +10,7 @@ const out = el('button', 'bl-btn bl-btn--sm', 'Step out');
 out.type = 'button';
 out.id = 'stepbar-out';
 out.addEventListener('click', () => stepOut());
-const bar = el('div', 'sode__stepbar', name, out);
+const bar = el('div', 'bl-banner bl-banner--override sode__stepbar', name, out);
 bar.id = 'stepbar';
 bar.setAttribute('role', 'status');
 bar.hidden = true;

@@ -119,7 +119,7 @@ const add = () => st && MODES[st.mode].add(st);
 
 const msg = el('strong', 'sode__pickbar-msg');
 const sub = el('span', 'sode__pickbar-sub');
-const count = el('span', 'sode__hint');
+const count = el('span', 'bl-hint sode__hint');
 count.setAttribute('role', 'status');
 const followsIn = el('input', 'bl-check__input');
 followsIn.type = 'checkbox';
