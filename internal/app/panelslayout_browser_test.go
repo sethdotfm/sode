@@ -114,12 +114,12 @@ func TestChromePanelsListLayout(t *testing.T) {
 		t.Error("a key hint has its own background or color")
 	}
 
-	// The armed Delete says what the next press does, in the same place and size. It is outline, not danger:
-	// red is for a failure only (docs/color-roles.md).
+	// The armed Delete says what the next press does, in the same place and size. It is the kit's danger button, as
+	// the kit's GUIDE.md gives red to an action that cannot be undone (ADR 0014 addendum, docs/color-roles.md).
 	del := `document.querySelector('#panels-detail [data-act="delete"]')`
 	before := b.boxes("#panels-detail [data-act=\"delete\"]")
 	b.eval(del + `.click(); true`)
-	b.waitFor("armed Delete", del+`?.textContent.trim() === 'Press again to delete' && `+del+`.classList.contains('bl-btn--outline') && !`+del+`.classList.contains('bl-btn--ghost')`)
+	b.waitFor("armed Delete", del+`?.textContent.trim() === 'Press again to delete' && `+del+`.classList.contains('bl-btn--danger') && !`+del+`.classList.contains('bl-btn--ghost')`)
 	b.shot("delete-armed")
 	if after := b.boxes("#panels-detail [data-act=\"delete\"]"); len(before) != 1 || len(after) != 1 || before[0].Left-after[0].Left > 0.5 || after[0].Left-before[0].Left > 0.5 || before[0].Right-after[0].Right > 0.5 || after[0].Right-before[0].Right > 0.5 {
 		t.Errorf("armed Delete moved: %+v to %+v", before, after)

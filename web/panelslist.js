@@ -89,7 +89,7 @@ const mine = (p) => p.owner.toLowerCase() === S.me.toLowerCase();
 const owner = (p) => (mine(p) ? 'You' : p.owner);
 
 function row(p) {
-  const b = el('button', 'sode-ov__item');
+  const b = el('button', 'bl-menu__item sode-ov__item');
   b.type = 'button';
   b.dataset.id = p.id;
   b.setAttribute('aria-current', String(p.id === S.cur));
@@ -100,7 +100,7 @@ function row(p) {
     'span',
     'sode-ov__who',
     el('strong', { class: 'sode-ov__line', title: p.name }, p.name),
-    el('span', { class: 'sode-ov__muted sode-ov__line', title: sub }, sub),
+    el('span', { class: 'bl-text-muted sode-ov__muted sode-ov__line', title: sub }, sub),
   );
   const badge = statusBadge(panelStatus(p));
   if (badge) who.append(badge);
@@ -112,7 +112,7 @@ function list(groups) {
   const nav = $('panels-list');
   nav.replaceChildren();
   for (const g of groups) {
-    nav.append(el('h2', 'sode-ov__group', g.title));
+    nav.append(el('h2', 'bl-label sode-ov__group', g.title));
     for (const p of g.panels) nav.append(row(p));
   }
   if (groups.length) return;
@@ -164,7 +164,7 @@ function detail(p) {
   if (acts.includes('copy')) main.append(button('Save a copy', 'copy', '', 'copy', p.id));
   if (acts.includes('delete')) {
     const armed = S.armed === p.id;
-    main.append(button(armed ? 'Press again to delete' : 'Delete', 'trash-2', `${armed ? '' : 'bl-btn--ghost'} sode-ov__delete`, 'delete', p.id));
+    main.append(button(armed ? 'Press again to delete' : 'Delete', 'trash-2', `${armed ? 'bl-btn--danger' : 'bl-btn--ghost'} sode-ov__delete`, 'delete', p.id));
   }
   const more = el('div', 'sode-ov__acts-more');
   if (acts.includes('push')) more.append(button('Push to panels', 'send', '', 'push', p.id));
@@ -175,15 +175,15 @@ function detail(p) {
   const kv = el(
     'dl',
     'sode-ov__kv',
-    el('dt', '', 'Owner'),
+    el('dt', 'bl-text-muted', 'Owner'),
     el('dd', '', owner(p) + (p.canEdit ? '' : ' (you cannot edit this panel)')),
-    el('dt', '', 'Acts as'),
+    el('dt', 'bl-text-muted', 'Acts as'),
     el('dd', '', actsText(p)),
-    el('dt', '', 'Shared with'),
+    el('dt', 'bl-text-muted', 'Shared with'),
     el('dd', '', shareLabel(p.share, mine(p))),
   );
   box.append(
-    el('h1', 'sode-ov__title', p.name, statusBadge(panelStatus(p)) || ''),
+    el('h1', 'bl-text-strong sode-ov__title', p.name, statusBadge(panelStatus(p)) || ''),
     el(
       'div',
       'sode-ov__big',

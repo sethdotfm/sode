@@ -59,7 +59,6 @@ body {
   padding-top: var(--bl-space-6);
 }
 :root:not([data-layout="phone"]) .sode-panels__home {
-  background: var(--bl-surface-base);
   bottom: var(--bl-space-4);
   left: var(--bl-space-5);
   padding: var(--bl-space-2) var(--bl-space-3);
@@ -70,13 +69,7 @@ body {
   padding-bottom: calc(var(--bl-space-4) + var(--bl-control-h) + var(--bl-space-2) * 2);
 }
 .sode-panels__title {
-  color: var(--bl-text-strong);
-  font-size: var(--bl-text-xl);
-  font-weight: var(--bl-weight-bold);
   margin: 0 var(--bl-space-4) 0 0;
-}
-.sode-panels__device {
-  color: var(--bl-text-muted);
 }
 .sode-panels__device-input {
   width: 14rem;
@@ -102,7 +95,6 @@ body {
   }
 }
 :root {
-  --panel-pulse-s: 2s;
   /* A pulsing fill swells from the floor (this much of its state color over the idle color) to the state color with
      --panel-pulse-deep of --bl-text-strong mixed in. Both ends keep their text (--bl-text-on-accent, on the amber Take --bl-text-on-commit) at 4.5:1 or more in both
      themes; the weakest is a staged destination in light at the floor (TestChromePanelArmedContrastAndFailedTake).
@@ -111,10 +103,10 @@ body {
   --panel-pulse-deep: 15%;
 }
 .sode-panel__grid:has([data-s="staged"], [data-s="pending"], .sode-panel__take--armed) {
-  animation: sode-panel-pulse var(--panel-pulse-s) ease-in-out infinite;
+  animation: sode-panel-pulse 2s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .sode-panel__grid {
+  .sode-panel__grid:has([data-s="staged"], [data-s="pending"], .sode-panel__take--armed) {
     animation: none;
     --pulse: 0.6;
   }
@@ -132,7 +124,6 @@ body {
   display: none;
 }
 [data-sode-kiosk] .sode-panel__foot {
-  background: var(--bl-surface-base);
   bottom: 0;
   left: 0;
   padding: var(--bl-space-3) var(--bl-space-4);
@@ -141,12 +132,7 @@ body {
   z-index: var(--bl-z-sticky);
 }
 .sode-panel__status {
-  color: var(--bl-status-error);
-  font-weight: var(--bl-weight-bold);
   margin: 0;
-}
-.sode-panel__status--ok {
-  color: var(--bl-text);
 }
 .sode-panel__update[hidden],
 .sode-panel__update .sode__banner-time[hidden] {
@@ -177,7 +163,6 @@ body {
   flex-direction: column;
   gap: var(--bl-space-1);
   height: auto;
-  line-height: var(--bl-leading-tight);
   min-height: 0;
   min-width: 0;
   padding: var(--bl-space-2);
@@ -185,55 +170,36 @@ body {
   white-space: normal;
   width: 100%;
 }
-.sode-panel__cell small {
-  font-size: var(--bl-text-xs);
-  font-weight: var(--bl-weight-normal);
-  opacity: 0.85;
-}
-/* Hide text keeps the words for screen readers, on the panel page and in the editor's square alike. */
+/* Hide text keeps the words for screen readers, on the panel page and in the editor's square alike: a 1 px box out
+   past the square's start, which clips it (overflow hidden). */
 .sode-panel__cell[data-hide-text] .sode-panel__text,
 .sode-ed__sq[data-hide-text] .sode-ed__text {
   block-size: 1px;
-  clip-path: inset(50%);
   inline-size: 1px;
+  inset-inline-start: -100vw;
   overflow: hidden;
   position: absolute;
   white-space: nowrap;
 }
 .sode-panel__mark {
   inset-block-end: var(--bl-space-2);
-  inset-inline-start: 50%;
+  inset-inline: 0;
+  margin-inline: auto;
   position: absolute;
-  translate: -50% 0;
 }
 /* A Broken or Name moved cell (panelview.js statusIcon), and a cell on a down router (paintDown). */
 .sode-panel__status-mark {
-  color: var(--bl-status-warn);
   inset-block-start: var(--bl-space-1);
   inset-inline-start: var(--bl-space-1);
   position: absolute;
 }
-.sode-panel__status-mark--down {
-  color: var(--bl-status-error);
-}
 .sode-panel__cell[aria-disabled="true"] {
   cursor: not-allowed;
 }
-.sode-panel__staged {
-  font-size: var(--bl-text-xs);
-  font-weight: var(--bl-weight-bold);
-}
-.sode-panel__take {
-  font-size: var(--bl-text-xl);
-  letter-spacing: var(--bl-tracking-label);
-}
 
 /* Cell states. Viewed destination: solid orange. Current source: solid green. Staged destination and
-   pending source: a static ring plus a fill that swells between the idle color and the state color. An idle
-   destination is healthy, so it keeps the control's own fill (dark cockpit); --bl-view is for a viewed or staged one. */
-.sode-panel__cell--source[data-s="idle"] {
-  background-color: var(--bl-current-idle);
-}
+   pending source: a static ring plus a fill that swells between the idle color and the state color. An idle cell
+   keeps the kit's crosspoint fill for its role (bl-xpt--source or bl-xpt--dest, panelview.js). */
 .sode-panel__cell[data-s="view"] {
   background-color: var(--bl-view);
   color: var(--bl-text-on-accent);
@@ -281,25 +247,10 @@ body {
     inset 0 0 0 var(--bl-space-2) var(--bl-status-error),
     inset 0 0 0 calc(var(--bl-space-2) + var(--bl-border-w)) var(--bl-surface-base);
 }
-.sode-panel__cell .sode-panel__result--failed {
-  font-weight: var(--bl-weight-bold);
-  opacity: 1;
-}
-/* Label cells: disabled, since a press does nothing, but not faded as a disabled control is. */
-.sode-panel__cell--current:disabled,
-.sode-panel__cell--panelName:disabled,
-.sode-panel__cell--instanceName:disabled,
-.sode-panel__cell--pageName:disabled,
-.sode-panel__cell--info:disabled {
-  background-color: var(--bl-surface-control);
-  color: var(--bl-text-strong);
-  opacity: 1;
-}
-.sode-panel__cell--current span,
-.sode-panel__cell--panelName span,
-.sode-panel__cell--instanceName span {
-  font-size: var(--bl-text-lg);
-  font-weight: var(--bl-weight-bold);
+/* Label cells are kit panels, not buttons (panelview.js): they show text and a press does nothing. */
+.sode-panel__cell.bl-panel {
+  align-items: center;
+  justify-content: center;
 }
 .sode-panel__take[data-sode-guard="holding"],
 .sode-panel__take[data-sode-guard="waiting"] {
@@ -315,16 +266,9 @@ body {
   color: var(--bl-text-on-commit);
 }
 
-/* No staged route: the Take cell is solid, not faded like a disabled control, with the inset line of Clear and Undo. */
-.sode-panel__take:disabled {
-  background-color: color-mix(in oklab, var(--bl-commit-fill) 40%, var(--bl-surface-control));
-  box-shadow: inset 0 0 0 var(--bl-border-w) var(--bl-edge);
-  color: var(--bl-text-strong);
-  opacity: 1;
-}
-/* The wait of a hold or double-press guard fills across the Take cell.
-   A transition, since the shared --pulse must stay the only keyframes (panellook.test.mjs). */
-.sode-panel__take::after {
+/* The wait of a hold or double-press guard fills across the Take cell. A transition, since the shared --pulse must
+   stay the only keyframes (panellook.test.mjs). panelview.js sets data-sode-guard on every paint, empty when idle. */
+.sode-panel__take[data-sode-guard]::after {
   background-color: color-mix(in oklab, var(--bl-commit-fill) 45%, transparent);
   content: "";
   inset: 0;
@@ -344,25 +288,13 @@ body {
   padding: var(--bl-space-3);
 }
 .sode-panels--offline > :not(.sode-panel__offline) {
-  filter: blur(0.5rem);
   pointer-events: none;
   user-select: none;
 }
-/* A Public page that stopped (panelstopped.js): the grid stays, inert and greyed, under its status. */
-.sode-panels--stopped .sode-panel__grid,
-.sode-panels--stopped .sode-gridpanel__levels {
-  filter: grayscale(1);
-  opacity: 0.5;
-}
-/* The cover is the kit's bl-state-offline, so its red pulses as the main page's window frame does. */
+/* The cover is the kit's scrim with bl-state-offline, so its red pulses as the main page's window frame does. The
+   grid under the scrim takes no press. A Public page that stopped (panelstopped.js) frames its grid as the kit's
+   standby. */
 .sode-panel__offline {
-  align-items: center;
-  background-color: color-mix(in oklab, var(--bl-surface-base) 55%, transparent);
-  display: flex;
-  flex-direction: column;
-  inset: 0;
-  justify-content: center;
-  position: fixed;
   z-index: 100;
 }
 .sode-panel__turn {
@@ -370,36 +302,12 @@ body {
 }
 @media (orientation: portrait) {
   html[data-sode-landscape] .sode-panel__turn {
-    align-items: center;
-    background-color: var(--bl-surface-base);
     display: flex;
-    inset: 0;
-    justify-content: center;
-    padding: var(--bl-space-6);
-    position: fixed;
-    text-align: center;
     z-index: 110;
   }
 }
-.sode-panel__turn-text {
-  font-size: 1.5rem;
-  font-weight: var(--bl-weight-bold);
-}
 .sode-panel__offline[hidden] {
   display: none;
-}
-.sode-panel__offline-title {
-  color: var(--bl-status-error);
-  font-size: 6rem;
-  font-weight: var(--bl-weight-bold);
-  margin: 0;
-}
-.sode-panel__offline-detail {
-  color: var(--bl-text-strong);
-  font-size: var(--bl-text-xl);
-  margin: 0;
-  max-width: 40rem;
-  text-align: center;
 }
 
 /* Look: font size scales from the panel's --panel-fs and the cell's --cell-fs (both multipliers). Artwork sits
@@ -468,9 +376,6 @@ body {
 [data-layout="phone"] .sode-panel__cell {
   padding: var(--bl-space-1);
 }
-[data-layout="phone"] .sode-panel__take {
-  letter-spacing: normal;
-}
 .sode-panel__replaced {
   text-decoration: line-through;
 }
@@ -481,7 +386,6 @@ body {
 /* Icon A, then Icon B. The row is a size container, so a glyph follows the square's height (cqh). An image fills the row and Icon B is a badge over it. */
 .sode-panel__art {
   align-items: center;
-  color: var(--bl-text-strong);
   container-type: size;
   display: flex;
   gap: var(--bl-space-2);
@@ -508,10 +412,7 @@ body {
 }
 .sode-panel__art-b {
   flex: 0 0 auto;
-  font-family: var(--bl-font-num);
   font-size: 70cqh;
-  font-weight: var(--bl-weight-bold);
-  line-height: 1;
   text-align: center;
 }
 .sode-panel__art-b--wide {
@@ -540,7 +441,6 @@ body {
 /* Icon B over an image (artBBadge in panellook.js): sized from the row like the glyph, on a plate so it reads over
    any image. */
 .sode-panel__art > .sode-panel__art-b--badge {
-  background-color: var(--bl-surface-raised);
   font-size: min(30cqh, 30cqw);
   inset-block-start: var(--bl-space-1);
   inset-inline-end: var(--bl-space-1);
@@ -563,7 +463,6 @@ body {
   }
 }
 .sode-ov__list {
-  border-right: var(--bl-border-w) solid var(--bl-edge-soft);
   min-width: 0;
 }
 .sode-ov__find {
@@ -583,22 +482,13 @@ body {
   min-width: 0;
 }
 .sode-ov__group {
-  color: var(--bl-text-muted);
-  font-size: var(--bl-text-xs);
-  letter-spacing: var(--bl-tracking-label);
   margin: var(--bl-space-4) 0 var(--bl-space-2);
-  text-transform: uppercase;
 }
-/* One row height: the picture has a 6rem slot and is never higher than --sode-ov-thumb-h, the row less its padding and
-   line (panelslist.js thumb). */
+/* One row height: the picture has a 6rem slot and is never higher than --sode-ov-thumb-h, the row less its padding
+   (panelslist.js thumb). A row is the kit's menu item, whose aria-current bar marks the open panel. */
 .sode-ov__item {
-  --sode-ov-thumb-h: calc(4.5rem - 2 * var(--bl-space-3) - var(--bl-border-w));
+  --sode-ov-thumb-h: calc(4.5rem - 2 * var(--bl-space-3));
   align-items: center;
-  background: none;
-  border: 0;
-  border-bottom: var(--bl-border-w) solid var(--bl-edge-soft);
-  color: inherit;
-  cursor: pointer;
   display: grid;
   gap: var(--bl-space-3);
   grid-template-columns: 6rem 1fr auto;
@@ -610,10 +500,7 @@ body {
 .sode-ov__item > .sode-ov__thumb {
   justify-self: center;
 }
-.sode-ov__item[aria-current="true"] {
-  background: var(--bl-surface-control);
-  box-shadow: inset var(--bl-space-1) 0 var(--bl-accent);
-}
+
 .sode-ov__who {
   display: flex;
   flex-direction: column;
@@ -625,16 +512,9 @@ body {
   white-space: nowrap;
 }
 .sode-ov__status {
-  color: var(--bl-text-muted);
-  font-size: var(--bl-text-xs);
   gap: var(--bl-space-2);
 }
-.sode-ov__muted {
-  color: var(--bl-text-muted);
-}
 .sode-ov__title {
-  color: var(--bl-text-strong);
-  font-size: var(--bl-text-lg);
   margin: 0 0 var(--bl-space-4);
 }
 .sode-ov__big {
@@ -679,15 +559,8 @@ body {
   justify-self: end;
   min-width: 12.5rem;
 }
-/* The hint takes the button's own colors, so it is not the strongest mark on a filled button. */
 .sode-ov__kbd {
-  background: transparent;
-  border: var(--bl-border-w) solid currentColor;
-  color: inherit;
-  font-family: var(--bl-font-num);
-  font-size: var(--bl-text-xs);
   margin-inline-start: var(--bl-space-2);
-  opacity: 0.8;
 }
 .sode-ov__kv {
   display: grid;
@@ -695,9 +568,7 @@ body {
   grid-template-columns: max-content 1fr;
   margin: 0;
 }
-.sode-ov__kv dt {
-  color: var(--bl-text-muted);
-}
+
 .sode-ov__kv dd {
   margin: 0;
 }
@@ -720,7 +591,6 @@ body {
   padding-left: var(--bl-space-6);
 }
 .sode-ov__sub {
-  font-size: var(--bl-text-md);
   margin: var(--bl-space-5) 0 var(--bl-space-3);
 }
 .sode-ov__cp {
@@ -734,10 +604,7 @@ body {
 #assign-list {
   margin-top: var(--bl-space-3);
 }
-.sode-ov__cp[aria-current="true"] {
-  background: var(--bl-surface-control);
-  box-shadow: inset var(--bl-space-1) 0 var(--bl-accent);
-}
+
 .sode-ov__people {
   display: flex;
   flex-direction: column;
@@ -818,7 +685,6 @@ body {
   margin-inline-start: auto;
 }
 .sode-ed__pick {
-  font-size: var(--bl-text-md);
   min-width: 14rem;
   padding-block: var(--bl-space-2);
 }
@@ -833,12 +699,10 @@ body {
 }
 .sode-linkrow__text {
   flex: 1 1 14rem;
-  font-family: var(--bl-font-mono);
   min-width: 0;
 }
 .sode-linkrow__text--path {
   flex-basis: 8rem;
-  font-family: var(--bl-font);
 }
 .sode-linkrow__qr .sode__qr {
   display: block;
@@ -873,9 +737,7 @@ body {
 }
 .sode-ed__field {
   align-items: center;
-  color: var(--bl-text-muted);
   display: inline-flex;
-  font-size: var(--bl-text-sm);
   gap: var(--bl-space-2);
 }
 .sode-ed__num {
@@ -883,26 +745,23 @@ body {
   width: 4.5rem;
 }
 .sode-ed__state {
-  color: var(--bl-text-muted);
   display: inline-grid;
-  font-size: var(--bl-text-sm);
   justify-items: end;
   white-space: nowrap;
 }
+.sode-ed__state > * {
+  grid-area: 1 / 1;
+}
 /* A hidden copy of the longest state holds the slot's width, so the toolbar never re-wraps when the state changes.
    Keep in step with paintToolbar() in editortoolbar.js. */
-.sode-ed__state::before {
-  content: "Unsaved changes";
+.sode-ed__state-hold {
   height: 0;
   overflow: hidden;
   visibility: hidden;
 }
 .sode-ed__grid {
-  background: var(--bl-surface-sunken);
-  border: var(--bl-border-w) solid var(--bl-edge);
   display: grid;
   gap: var(--bl-space-2);
-  outline-offset: var(--bl-space-1);
   padding: var(--bl-space-2);
   touch-action: none;
   user-select: none;
@@ -911,52 +770,27 @@ body {
 .sode-ed__grid[data-readonly="1"] {
   cursor: default;
 }
+/* A square is a kit button of its cell's kind (editorview.js); the grid area sizes it. */
 .sode-ed__sq {
   align-items: center;
-  background: var(--bl-surface-raised);
-  border: var(--bl-border-w) solid var(--bl-edge);
-  color: var(--bl-text);
   cursor: pointer;
   display: flex;
   flex-direction: column;
   font-size: var(--bl-text-sm);
   gap: var(--bl-space-1);
+  height: auto;
   justify-content: center;
-  line-height: var(--bl-leading-tight);
   min-height: 0;
   min-width: 0;
   overflow: hidden;
   padding: var(--bl-space-2);
   text-align: center;
 }
-.sode-ed__sq.has-cell {
-  border-color: var(--bl-edge-hard);
-}
-.sode-ed__sq--source {
-  background: var(--bl-current-idle);
-}
-.sode-ed__sq--destination {
-  background: var(--bl-surface-control);
-}
-.sode-ed__sq--take {
-  background: color-mix(in oklab, var(--bl-commit-fill) 40%, var(--bl-surface-control));
-  font-weight: var(--bl-weight-bold);
-}
-.sode-ed__sq.is-unassigned {
-  border-style: dashed;
-}
-.sode-ed__sq.is-sel {
-  box-shadow: inset 0 0 0 var(--bl-state-border-w) var(--bl-accent);
-}
 .sode-ed__text {
   overflow-wrap: anywhere;
 }
-/* Long text stops at three lines, so it never pushes the icon out of the square. */
+/* Long text stops at three lines (bl-clamp-3), so it never pushes the icon out of the square. */
 .sode-ed__sq .sode-ed__text {
-  -webkit-box-orient: vertical;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  overflow: hidden;
   white-space: pre-line;
 }
 
@@ -968,11 +802,8 @@ body {
   display: block;
 }
 [data-ed-drag] .sode-ed__menu {
-  opacity: 0;
   pointer-events: none;
-}
-.sode-ed__menu:focus-within {
-  outline: var(--bl-state-border-w) solid var(--bl-accent);
+  visibility: hidden;
 }
 
 /* Find's flyout. data-open is set while its box has focus, since a hidden box cannot take focus to open itself. */
@@ -1032,8 +863,6 @@ body {
 }
 .sode-fixed__dst {
   align-items: center;
-  background: var(--bl-surface-control);
-  border: var(--bl-border-w) solid var(--bl-edge-hard);
   display: flex;
   gap: var(--bl-space-3);
   padding-inline-start: var(--bl-space-3);
@@ -1041,12 +870,7 @@ body {
 .sode-fixed__dst .bl-btn {
   margin-inline-start: auto;
 }
-.sode-fixed__results {
-  background: var(--bl-surface-raised);
-  border: var(--bl-border-w) solid var(--bl-edge);
-}
 .sode-find__none {
-  color: var(--bl-text-muted);
   padding: var(--bl-space-2) var(--bl-space-3);
 }
 .sode-find__foot {
@@ -1056,18 +880,8 @@ body {
   justify-content: space-between;
 }
 .sode-find__note {
-  color: var(--bl-text-muted);
-  font-size: var(--bl-text-sm);
   margin: 0;
   min-height: 1.2em;
-}
-.sode-ed__sq.is-preview {
-  border-style: dashed;
-  box-shadow: inset 0 0 0 var(--bl-state-border-w) var(--bl-accent);
-  opacity: 0.75;
-}
-.sode-ed__sq.is-replaced {
-  text-decoration: underline dotted;
 }
 
 .sode-tpl__list,
@@ -1082,7 +896,6 @@ body {
   margin-bottom: var(--bl-space-4);
 }
 .sode-tpl__head {
-  font-size: 1rem;
   margin: var(--bl-space-2) 0 0;
 }
 .sode-tpl__row {
@@ -1090,9 +903,7 @@ body {
   display: flex;
   gap: var(--bl-space-3);
 }
-.sode-tpl__name {
-  font-weight: var(--bl-weight-bold);
-}
+
 .sode-tpl__row > .bl-btn:first-of-type {
   margin-left: auto;
 }
@@ -1110,9 +921,7 @@ body {
   flex-direction: column;
   gap: var(--bl-space-4);
 }
-.sode-tab[aria-disabled="true"] {
-  color: var(--bl-text-disabled);
-}
+
 .sode-ov__keys {
   display: flex;
   flex-direction: column;
@@ -1125,8 +934,8 @@ body {
 }
 .sode-ov__keyitem {
   align-items: center;
-  border: var(--bl-border-w) solid var(--bl-edge);
   display: flex;
+  flex-direction: row;
   flex-wrap: wrap;
   gap: var(--bl-space-3) var(--bl-space-5);
   padding: var(--bl-space-3) var(--bl-space-4);
@@ -1143,7 +952,6 @@ body {
   gap: var(--bl-space-3);
 }
 .sode-ov__keyconfirm {
-  border: var(--bl-border-w) solid var(--bl-edge);
   display: flex;
   flex-direction: column;
   gap: var(--bl-space-3);
@@ -1171,7 +979,6 @@ body {
 .sode-ov__keylink .sode__secret-key,
 .sode-ov__keyshow .sode__secret-key {
   flex: 1 1 16rem;
-  font-family: var(--bl-font-mono);
   min-width: 0;
 }
 .sode-ov__keylink .sode__qr,
@@ -1191,9 +998,7 @@ body {
 .sode-live .sode-panel__offline {
   position: absolute;
 }
-.sode-live .sode-panel__offline-title {
-  font-size: 3rem;
-}
+
 /* While a panel runs, the editor's own bars hide, except the page header: the Live Editor's bar holds the way back
    (editorlive.js sets data-live). */
 .sode-ed[data-live] > :not(#ed-live-view, .sode-bar) {
@@ -1272,15 +1077,7 @@ body {
   padding-inline-start: 0;
 }
 .sode-live__title {
-  color: var(--bl-text-strong);
-  font-size: var(--bl-text-lg);
-  font-weight: var(--bl-weight-bold);
   margin: 0;
-}
-.sode-live__state {
-  color: var(--bl-text-muted);
-  font-size: var(--bl-text-sm);
-  font-weight: var(--bl-weight-normal);
 }
 .sode-live__drawer .bl-drawer__body {
   display: flex;
@@ -1294,14 +1091,12 @@ body {
   justify-content: space-between;
 }
 .sode-live__drawer-h {
-  font-size: var(--bl-text-lg);
-  font-weight: var(--bl-weight-bold);
   margin: 0;
+  padding: 0;
 }
 /* The Artwork panel (editorliveart.js) lies over the whole drawer and scrolls on its own. Its z-index is the big scroll
    bars' (base.css): it comes after the lists, so it covers their bars, and its own bar comes after it. */
 .sode-live__art {
-  background: var(--bl-surface-raised);
   display: flex;
   flex-direction: column;
   gap: var(--bl-space-4);
@@ -1475,20 +1270,7 @@ body {
   gap: var(--bl-space-3);
   margin: 0;
 }
-.sode-edge__h {
-  font-size: var(--bl-text-lg);
-  font-weight: var(--bl-weight-bold);
-}
-.sode-edge__h3 {
-  font-size: var(--bl-text-md);
-  font-weight: var(--bl-weight-bold);
-}
-.sode-edge__count {
-  color: var(--bl-text-muted);
-  font-family: var(--bl-font-num);
-  font-size: var(--bl-text-md);
-  font-weight: var(--bl-weight-normal);
-}
+
 .sode-edge__note {
   margin: 0;
 }
@@ -1502,7 +1284,6 @@ body {
   min-height: 0;
 }
 .sode-edge__add {
-  border-top: var(--bl-border-w) solid var(--bl-edge-soft);
   padding-top: var(--bl-space-4);
 }
 /* Pin, Move up, Move down and Remove end the bar and the row (editorgridlist.js), so the bar's end space is the row's
@@ -1526,19 +1307,7 @@ body {
 .sode-edge__acts > [hidden] {
   display: none;
 }
-.sode-edge__sel {
-  color: var(--bl-text-muted);
-  font-family: var(--bl-font-num);
-  font-size: var(--bl-text-sm);
-}
-.sode-edge__sep {
-  align-self: stretch;
-  border-left: var(--bl-border-w) solid var(--bl-edge-soft);
-  margin-inline: var(--bl-space-1);
-}
 .sode-edge__empty {
-  background: var(--bl-surface-raised);
-  border: var(--bl-border-w) solid var(--bl-edge-soft);
   flex: 1 1 auto;
   justify-content: center;
   text-align: center;
@@ -1568,8 +1337,7 @@ body {
   max-height: 24rem;
 }
 .sode-rlist {
-  background: var(--bl-surface-raised);
-  border: var(--bl-border-w) solid var(--bl-edge-soft);
+  display: block;
   height: 16rem;
 }
 .sode-rlist__field {
@@ -1635,9 +1403,7 @@ body {
 /* --sode-num-ch is the longest number label in the list (editorgridlist.js, editorrouterlist.js), so every name
    starts at one edge. */
 :is(.sode-edge__row, .sode-rlist__row) .sode-pages__num {
-  color: var(--bl-text-muted);
   flex: 0 0 auto;
-  font-variant-numeric: tabular-nums;
   min-width: calc(var(--sode-num-ch, 4) * 1ch + 0.5ch);
   text-align: end;
 }
@@ -1658,12 +1424,8 @@ body {
   opacity: 0.4;
 }
 .sode-grip {
-  color: var(--bl-text-muted);
   cursor: grab;
   display: inline-flex;
-}
-.sode-grip:hover {
-  color: var(--bl-text-strong);
 }
 .sode-grip.is-off {
   cursor: default;
@@ -1716,9 +1478,6 @@ body {
 }
 .sode-pages__title,
 .sode-ed__frame-title {
-  color: var(--bl-text-muted);
-  font-size: var(--bl-text-sm);
-  font-weight: var(--bl-weight-bold);
   margin: 0;
 }
 .sode-pages__list {
@@ -1730,8 +1489,6 @@ body {
   padding: 0;
 }
 .sode-pages__row {
-  background: var(--bl-surface-raised);
-  border: var(--bl-border-w) solid var(--bl-edge-soft);
   display: flex;
   flex-direction: column;
   gap: var(--bl-space-1);
@@ -1769,7 +1526,6 @@ body {
   text-align: left;
 }
 .sode-pages__num {
-  font-family: var(--bl-font-num);
   min-width: 1.25rem;
 }
 .sode-pages__name {
@@ -1792,13 +1548,7 @@ body {
   flex: 0 0 auto;
   margin-inline-start: var(--bl-space-4);
 }
-/* A disabled row icon keeps a clear background, so the row reads as one line of icons and not as grey boxes. */
-.sode-pages__tools .bl-btn--ghost:disabled {
-  background-color: transparent;
-}
-.sode-pages__tools .bl-btn--ghost:not(:disabled) {
-  color: var(--bl-text-strong);
-}
+
 .sode-pages__add {
   align-self: flex-start;
   gap: var(--bl-space-2);
@@ -1832,8 +1582,6 @@ body {
   position: relative;
 }
 .sode-ed__side {
-  background: var(--bl-surface-raised);
-  border: var(--bl-border-w) solid var(--bl-edge);
   display: flex;
   flex-direction: column;
   gap: var(--bl-space-7);
@@ -1865,8 +1613,6 @@ body {
 /* Bootstrap's legend is a large float; Show reads as the other labels of the form. */
 #ed-cell-show > legend {
   float: none;
-  font-size: inherit;
-  line-height: inherit;
   margin: 0 0 var(--bl-space-2);
   padding: 0;
   width: auto;
@@ -1893,21 +1639,14 @@ body {
 .sode-side__artbtns > [hidden] {
   display: none;
 }
-.sode-side__sec + .sode-side__sec {
-  border-top: var(--bl-border-w) solid var(--bl-edge);
-  padding-top: var(--bl-space-7);
-}
+
 .sode-side__sec > .bl-btn {
   align-self: flex-start;
 }
 .sode-side__h {
-  font-size: var(--bl-text-md);
-  font-weight: var(--bl-weight-bold);
   margin: 0;
 }
 .sode-side__rights {
-  color: var(--bl-text-muted);
-  font-size: var(--bl-text-sm);
   margin: 0;
 }
 .sode-side__row,
@@ -1951,18 +1690,15 @@ body {
 }
 .sode-side__art {
   align-items: center;
-  background: var(--bl-surface-control);
-  border: var(--bl-border-w) solid var(--bl-edge);
   display: flex;
+  flex-direction: row;
   height: 5rem;
   isolation: isolate;
   justify-content: center;
   overflow: hidden;
   position: relative;
 }
-.sode-side__art-text {
-  font-size: var(--bl-text-sm);
-}
+
 /* The icon picker. Icon A and Icon B each scroll on their own. */
 .sode-side__picker {
   display: flex;
@@ -1977,11 +1713,7 @@ body {
   gap: var(--bl-space-1);
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
-.sode-side__picker-h {
-  color: var(--bl-text-strong);
-  font-size: var(--bl-text-sm);
-  font-weight: var(--bl-weight-bold);
-}
+
 .sode-side__col {
   display: flex;
   flex-direction: column;
@@ -1995,19 +1727,13 @@ body {
 .sode-side__col:has(+ .sode-side__col[hidden]) {
   grid-column: 1 / -1;
 }
-.sode-side__col-h {
-  color: var(--bl-text-muted);
-  font-size: var(--bl-text-sm);
-}
+
 .sode-side__icons {
   align-content: flex-start;
   max-height: 14rem;
   overflow-y: auto;
 }
-.sode-side__glyph {
-  font-family: var(--bl-font-num);
-  font-weight: var(--bl-weight-bold);
-}
+
 .sode-side__lib-sec {
   display: flex;
   flex-direction: column;
@@ -2027,7 +1753,6 @@ body {
   justify-content: space-between;
 }
 .sode-side__lib-confirm {
-  border: var(--bl-border-w) solid var(--bl-edge);
   display: flex;
   flex-direction: column;
   gap: var(--bl-space-2);
@@ -2050,7 +1775,9 @@ body {
 .sode-arttool .sode-side__icons {
   max-height: 10rem;
 }
+/* The grid is a kit panel; the grip stands out past its corner, so it does not clip. */
 .sode-ed__grid {
+  overflow: visible;
   position: relative;
 }
 .sode-ed__grip {
@@ -2058,15 +1785,11 @@ body {
   border: var(--bl-border-w) solid var(--bl-surface-raised);
   cursor: crosshair;
   height: 1rem;
+  margin: -0.6rem 0 0 -0.6rem;
   position: absolute;
-  transform: translate(-60%, -60%);
   width: 1rem;
 }
 .sode-ed__tip {
-  background: var(--bl-surface-raised);
-  border: var(--bl-border-w) solid var(--bl-edge-hard);
-  color: var(--bl-text);
-  font-size: var(--bl-text-sm);
   padding: var(--bl-space-2) var(--bl-space-3);
   pointer-events: none;
   position: absolute;
@@ -2100,8 +1823,6 @@ body {
   width: max-content;
 }
 .sode-side__table tbody th {
-  color: var(--bl-text-muted);
-  font-weight: var(--bl-weight-normal);
   padding-inline: 0 var(--bl-space-5);
 }
 .sode-side__table tbody td {
@@ -2144,7 +1865,6 @@ body {
 }
 .sode-side__find {
   flex: 1 1 4rem;
-  font-size: var(--bl-text-sm);
   min-width: 0;
   padding-block: var(--bl-space-1);
 }
@@ -2210,6 +1930,6 @@ body {
 
 /* The Live Editor's Smart menu fades out of the way while a pointer is down on the grid (editorlivemenu.js). */
 .sode-ed__menu[data-away] {
-  opacity: 0;
   pointer-events: none;
+  visibility: hidden;
 }

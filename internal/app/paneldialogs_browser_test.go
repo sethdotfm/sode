@@ -77,7 +77,8 @@ func TestChromePanelDialogsLayout(t *testing.T) {
 		b.eval(`document.querySelector('#panels-detail [data-act="` + name + `"]').click(); true`)
 	}
 	closeModal := func() {
-		b.eval(`[...document.querySelectorAll('.sode-ov__share .bl-modal__footer .bl-btn--outline')].find((x) => /Cancel|Close/.test(x.textContent)).click(); true`)
+		// Cancel is the kit's outline button; a dialog with nothing to save closes with a plain Close.
+		b.eval(`[...document.querySelectorAll('.sode-ov__share .bl-modal__footer .bl-btn')].find((x) => /^(Cancel|Close)$/.test(x.textContent.trim()) && (x.textContent.trim() === 'Close' || x.classList.contains('bl-btn--outline'))).click(); true`)
 		b.waitFor("modal closed", `!document.querySelector('.sode-ov__share')`)
 	}
 	text := func(sel string) string {

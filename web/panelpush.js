@@ -60,7 +60,7 @@ export function openPush(panel, ctx) {
       return c.label;
     };
     for (const sec of ownerSections(cand, ctx.me)) {
-      if (sec.label) targets.append(el('h3', 'sode-ov__group', sec.label));
+      if (sec.label) targets.append(el('h3', 'bl-label sode-ov__group', sec.label));
       paintSection(sec.panels, row);
     }
   }

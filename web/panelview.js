@@ -32,7 +32,7 @@ export function artNode(cell, art) {
   const b = artBOf(cell);
   if (!a && !b) return null;
   const badge = artBBadge(cell);
-  const row = el('div', `sode-panel__art${a && !a.icon ? ' sode-panel__art--fill' : ''}`);
+  const row = el('div', `bl-text-strong sode-panel__art${a && !a.icon ? ' sode-panel__art--fill' : ''}`);
   row.setAttribute('aria-hidden', 'true');
   if (a?.icon) {
     const svg = icon(a.icon, false);
@@ -41,7 +41,8 @@ export function artNode(cell, art) {
   } else if (a) {
     row.append(artImage('sode-panel__art-a', art, a.id, a.lib));
   }
-  if (b) row.append(el('span', `sode-panel__art-b${b.length > 1 ? ' sode-panel__art-b--wide' : ''}${badge ? ' sode-panel__art-b--badge' : ''}`, b));
+  if (b)
+    row.append(el('span', `bl-num sode-panel__art-b${b.length > 1 ? ' sode-panel__art-b--wide' : ''}${badge ? ' bl-badge sode-panel__art-b--badge' : ''}`, b));
   return row;
 }
 
@@ -80,7 +81,7 @@ function fill(b, ...kids) {
 function statusIcon(status) {
   if (!status) return null;
   const i = icon(status === 'broken' ? 'unlink' : 'arrow-right-left');
-  i.classList.add('sode-panel__status-mark');
+  i.classList.add('bl-icon--warn', 'sode-panel__status-mark');
   i.setAttribute('role', 'img');
   i.setAttribute('aria-label', STATUS_TEXT[status]);
   i.dataset.status = status;
@@ -94,7 +95,7 @@ function paintDown(b, cell, down) {
   if (on === !!b._down) return;
   if (on) {
     b._down = icon('server-off');
-    b._down.classList.add('sode-panel__status-mark', 'sode-panel__status-mark--down');
+    b._down.classList.add('bl-icon--error', 'sode-panel__status-mark', 'sode-panel__status-mark--down');
     b._down.removeAttribute('aria-hidden');
     b._down.setAttribute('role', 'img');
     b._down.setAttribute('aria-label', 'Router down');
@@ -106,6 +107,14 @@ function paintDown(b, cell, down) {
     b.removeAttribute('aria-disabled');
   }
 }
+
+// The kit part of each kind; a kind not named is a plain bl-btn.
+const CELL_CLASS = {
+  source: 'bl-btn bl-xpt bl-xpt--source',
+  destination: 'bl-btn bl-xpt bl-xpt--dest',
+  take: 'bl-btn bl-btn--commit sode-panel__take',
+  ...Object.fromEntries(SHOW_KINDS.map((k) => [k, 'bl-panel'])),
+};
 
 // hold is { down(cell), cancel() } for a Take cell with a hold guard: pointer or Enter and Space start it, and a leave ends it.
 // art is createArt's answer, for cells with uploaded artwork.
@@ -119,10 +128,10 @@ export function buildGrid(host, panel, cells, onPress, hold, art) {
     n?.style.setProperty('--sode-rows', panel.rows);
   }
   const nodes = cells.map((cell) => {
-    const cls = cell.kind === 'take' ? 'bl-btn bl-btn--commit sode-panel__take' : 'bl-btn bl-xpt';
-    const b = el('button', `sode-panel__cell sode-panel__cell--${cell.kind} ${cls}`);
-    b.type = 'button';
-    b.disabled = SHOW_KINDS.includes(cell.kind);
+    // A label cell shows text and a press does nothing, so it is a kit panel, not a button.
+    const label = SHOW_KINDS.includes(cell.kind);
+    const b = el(label ? 'div' : 'button', `sode-panel__cell sode-panel__cell--${cell.kind} ${CELL_CLASS[cell.kind] || 'bl-btn'}`);
+    if (!label) b.type = 'button';
     if (cell.fontSize) b.style.setProperty('--cell-fs', cellScale(cell));
     b._art = artNode(cell, art);
     if (b._art) b.append(b._art);
@@ -130,7 +139,7 @@ export function buildGrid(host, panel, cells, onPress, hold, art) {
     if (b._status) b.append(b._status);
     if (textHidden(cell)) b.dataset.hideText = '1';
     b.style.gridArea = `${cell.r} / ${cell.c} / span ${cell.rs} / span ${cell.cs}`;
-    b.addEventListener('click', () => onPress(cell));
+    if (!label) b.addEventListener('click', () => onPress(cell));
     if (cell.kind === 'take' && hold) {
       b.addEventListener('pointerdown', () => hold.down(cell));
       for (const ev of ['pointerup', 'pointerleave', 'pointercancel', 'blur']) b.addEventListener(ev, hold.cancel);

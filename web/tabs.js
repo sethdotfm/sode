@@ -36,7 +36,10 @@ export function makeTabs(items, onChange) {
     t.type = 'button';
     t.id = `tab-${it.id}`;
     // Greyed but still selectable, so its page can say why it does nothing (panels.css).
-    if (it.muted) t.setAttribute('aria-disabled', 'true');
+    if (it.muted) {
+      t.setAttribute('aria-disabled', 'true');
+      t.classList.add('bl-text-disabled');
+    }
     t.setAttribute('role', 'tab');
     t.setAttribute('aria-controls', `panel-${it.id}`);
     it.panel.id = `panel-${it.id}`;
