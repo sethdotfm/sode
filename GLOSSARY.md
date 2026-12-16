@@ -22,7 +22,7 @@ _Avoid_: wire level, layer
 One SW-P-08 matrix that Sode drives, at one address. Two matrices at one address are two routers. A backup address for the same matrix does not make a second router.
 
 **Tie line**:
-A one-way cable from a destination on one router to a source on another. It carries all levels. Sode knows a tie line only because a person entered it, and it trusts that entry. Its color is `--pb-tieline`.
+A one-way cable from a destination on one router to a source on another. It carries all levels. Sode knows a tie line only because a person entered it, and it trusts that entry. Its color is `--bl-tieline`.
 
 **Tie line name**:
 The name a person gives a tie line in Sode, such as "TIE 3". Keep it apart from the router names of the two ends.

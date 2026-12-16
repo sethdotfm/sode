@@ -1,0 +1,101 @@
+# Kit feedback
+
+Feedback on Belay Lab UI from this application. Agents and people add entries. A person reads this file and reports the entries as issues on `belaylab/ui`. Agents do not open issues.
+
+Add the newest entry at the top. Copy the template for each entry. Keep each entry short. Give a file and a line.
+
+## Entry template
+
+```markdown
+### <date> · <type> · <component or rule>
+
+- **Kit version:** <from web/vendor/belay-ui/VERSION>
+- **Where:** <file:line in this repository>
+- **What happened:** <what the kit or its docs did, in one or two sentences>
+- **What was expected:** <what should happen>
+- **Workaround:** <the sode- CSS or code that you wrote, or "none">
+- **Found by:** <agent | person>
+- **Reported:** <no | issue link>
+```
+
+Types:
+
+- `doc`: a rule in `GUIDE.md` or `llms.txt` is wrong or not clear.
+- `gap`: the kit has no class, token or script for a need, and you wrote your own.
+- `data`: a component broke with real data, for example a long name or a long list.
+- `agent`: an agent did the wrong thing because of the kit, and a person corrected it.
+- `look`: the screen is hard to read or to operate, for example spacing, contrast or a small target.
+
+## Entries
+
+<!-- Add the newest entry below this line. -->
+
+### 2026-12-16 · doc · prefs.js stores one value for each browser
+
+- **Kit version:** 0.2.1
+- **Where:** web/prefs.js:64 (`resolve`)
+- **What happened:** `prefs.js` keeps theme, density and scale in one store for each browser. Sode has layered prefs: This browser, the user's profile and Everyone's default in Settings.
+- **What was expected:** The kit says how an application with its own prefs drives `prefs.js`, and that the `data-bl-prefs` control is then not mounted.
+- **Workaround:** Sode resolves its own prefs and writes the result with `window.blPrefs.set`. Sode does not mount `data-bl-prefs` (ADR 0014).
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · doc · Density 3 on a touch panel against panels that follow the viewer
+
+- **Kit version:** 0.2.1
+- **Where:** docs/adr/0014-belay-lab-ui.md (owner decision 5)
+- **What happened:** GUIDE.md section 9 says that a touch panel uses density 3, set on the main element of the page. Sode's panel pages follow the viewer's theme, scale and density, by the owner's decision.
+- **What was expected:** The rule says what to do when a person chooses the density, and a panel page is not always on a touch screen.
+- **Workaround:** none. Panel pages use the viewer's Density. The Grid panel must fit 2500x750 at scale 100 and density 2.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · Panel with its own stored theme against prefs.js
+
+- **Kit version:** 0.2.1
+- **Where:** web/panellook.js:25
+- **What happened:** A Sode panel can store its own theme. `prefs.js` overwrites `data-theme` on `<html>`, so a page cannot keep a theme that is not the viewer's.
+- **What was expected:** A way to pin the theme for one page while `prefs.js` still applies scale and density.
+- **Workaround:** none yet. A panel that stores its own theme keeps it (ADR 0014, owner decision 5).
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · Routed source class
+
+- **Kit version:** 0.2.1
+- **Where:** docs/color-roles.md (Routed)
+- **What happened:** `llms.txt` says that green (`--bl-confirm`) is for the current source, but the kit has no class for it.
+- **What was expected:** A kit class for the current source on a destination, next to the `bl-xpt` routing buttons.
+- **Workaround:** A `sode-` class that reads `--bl-confirm` and `--bl-current-idle`.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · Icon-only status on panel pages
+
+- **Kit version:** 0.2.1
+- **Where:** docs/panels-design.md:47
+- **What happened:** The kit wants a status with a word. A panel cell has no room for a word, so the panel pages show a status as an icon with optional text.
+- **What was expected:** A kit pattern for status in a small touch cell.
+- **Workaround:** `sode-` CSS for the icon status on panel pages only.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · Big scroll bars in Firefox
+
+- **Kit version:** 0.2.1
+- **Where:** web/bigscroll.js:57
+- **What happened:** `bl-scroll--lg` gives a large bar in Chrome and Safari, but Firefox uses the bars of the OS. macOS overlay bars also hide until a scroll. Sode's users work with trackpads, touch screens and trackballs, often under pressure.
+- **What was expected:** A large bar that always shows in each supported browser.
+- **Workaround:** `web/bigscroll.js` draws its own bar in a `sode-bigscroll` element.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · doc · Churning-letter confirm in place of guard.js for Takes
+
+- **Kit version:** 0.2.1
+- **Where:** web/lockrules.js:142 (`churnKey`)
+- **What happened:** `GUIDE.md` and `llms.txt` say to put `data-guard` on a Take and to load `js/guard.js`. Sode guards each Take with its own confirm: a churning random letter and a lockout.
+- **What was expected:** The kit accepts an application confirm that is as strong as the guard, and says how an application records that it does not load `guard.js`.
+- **Workaround:** Sode does not load `js/guard.js` and adds no `data-guard` (ADR 0014, owner decision 2).
+- **Found by:** person
+- **Reported:** no

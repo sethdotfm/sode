@@ -15,6 +15,6 @@ Before this, green had four jobs (ok status, the current source, the main action
 
 Take is amber, not red, because red is now only for failure. A Take is a change that needs care, not a failure. The armed pulse and the key text ("Take (T)") keep Take apart from a Save with unsaved work, which is also amber.
 
-The fourth rule is not optional. Patchbay's red and green differ in OKLCH lightness by only 0.04 (light) and 0.10 (dark), so for a color-blind user the text, icon or shape is the only difference.
+The fourth rule is not optional. In PatchBay, the kit that Sode used when this was decided, red and green differ in OKLCH lightness by only 0.04 (light) and 0.10 (dark). So for a color-blind user the text, icon or shape is the only difference. Sode moved from PatchBay to Belay Lab UI (ADR 0014). In Belay Lab UI, red and green differ by only 0.03 in both themes, so the rule still holds.
 
 Considered: a setting for a quieter or a louder mode. Rejected: two modes double what a person must learn and what a check must cover. Also considered: a red Take, kept apart from failure by its shape. Rejected: a failed Take next to a red Take button reads as one thing.
