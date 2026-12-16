@@ -1,3 +1,4 @@
 - Changed: The Lock is the kit's dialog on the kit's scrim. It shows no frame of its own; offline, it has the kit's offline frame. The pad and the lock chip do not fade or slide.
-- Changed: The setup wizard is the kit's large dialog, centred under the toolbar. Its steps are kit tabs, its Access table is the kit's compact table, and a mistake in its footer is the kit's error note.
-- Changed: The Communication Log uses kit parts: the time range is a segmented group, a problem row has the kit's red bar, and the One bar note is a kit banner.
+- Changed: The setup wizard is the kit's large dialog, centred under the toolbar. Its steps are kit tabs and its Access table is the kit's compact table. A mistake in its footer is the kit's error note.
+- Changed: The Communication Log uses kit parts. The time range is a segmented group, and a problem row has the kit's red bar. The One bar note is a kit banner.
+- Changed: In Settings > Routers, a router is a kit chip and the router on show is the selected chip. A router that is not connected shows the kit's status dot. A field with a mistake is the kit's error field.

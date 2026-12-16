@@ -174,13 +174,15 @@ function paintError(attr, text) {
   const f = fieldOf(attr);
   if (!f) return;
   let note = f.querySelector(':scope > .sode__field-err');
+  // The kit's error field: a red rim and red hints.
+  f.classList.toggle('bl-field--error', !!text);
   if (!text) {
     note?.remove();
     inputOf(attr)?.classList.remove('bl-input--invalid');
     return;
   }
   if (!note) {
-    note = el('p', { class: 'sode__field-err', role: 'alert' });
+    note = el('p', { class: 'bl-hint sode__field-err', role: 'alert' });
     f.append(note);
   }
   note.replaceChildren(icon('circle-x'), el('span', null, text));
@@ -258,7 +260,9 @@ function paintHead(x) {
 
 // The link state as an icon and words (linkState). Connected has no color.
 export function stateNode(s) {
-  const n = el('span', 'sode__rstate', icon(s.glyph), el('span', null, s.word));
+  // A state that is not healthy also gets the kit's dot; Connected has none (dark cockpit).
+  const dot = s.state ? [el('span', { class: `bl-dot bl-dot--${s.state}`, 'aria-hidden': 'true' })] : [];
+  const n = el('span', 'sode__rstate', ...dot, icon(s.glyph), el('span', null, s.word));
   if (s.state) n.dataset.state = s.state;
   return n;
 }

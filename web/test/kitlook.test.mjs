@@ -176,7 +176,7 @@ const BASE = {
   'palette.css': 0,
   'panelmon.css': 0,
   'panels.css': 291,
-  'routers.css': 34,
+  'routers.css': 0,
   'setup.css': 0,
   'tiepicker.css': 105,
   'touch.css': 0,

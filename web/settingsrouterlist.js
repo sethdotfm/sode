@@ -34,15 +34,15 @@ function row(x, many) {
   const marks = rowMarks({ first: x.first, many, isNew: x.isNew, removed: x.removed, edited: routerEdited(x) });
   // A long title is cut with an ellipsis; its tip shows it whole.
   const name = v.title || `Router ${v.prefix}`;
-  const title = el('span', { class: 'sode__rrow-title bl-truncate', tip: name }, name);
+  const title = el('span', { class: 'bl-text-strong sode__rrow-title bl-truncate', tip: name }, name);
   const line1 = el('span', 'sode__rrow-line', title, ...marks.map((m) => el('span', `${m.cls} sode__rrow-mark`, m.text)));
   const state = x.isNew ? el('span', 'bl-hint sode__hint', 'Not saved') : s ? stateNode(s) : el('span');
-  const line2 = el('span', 'sode__rrow-line sode__rrow-sub', el('span', 'sode__rrow-addr', v.address || 'No address'), state);
+  const line2 = el('span', 'bl-hint sode__rrow-line sode__rrow-sub', el('span', 'sode__rrow-addr', v.address || 'No address'), state);
   const on = x.uid === selectedRouter();
   const n = el(
     'div',
-    { class: 'sode__rrow', role: 'option', id: `router-row-${x.uid}`, tabIndex: on ? 0 : -1 },
-    el('span', 'sode__rrow-prefix', v.prefix),
+    { class: `bl-chip sode__rrow${on ? ' bl-chip--selected' : ''}`, role: 'option', id: `router-row-${x.uid}`, tabIndex: on ? 0 : -1 },
+    el('span', 'bl-text-strong bl-num sode__rrow-prefix', v.prefix),
     el('span', 'sode__rrow-text', line1, line2),
   );
   n.dataset.router = x.uid;
@@ -128,8 +128,11 @@ list.addEventListener('keydown', (e) => {
 
 // A drag of a router puts it before or after the router under the pointer.
 let dragUid = '';
+// The drop place: the kit's vertical line before or after the router under the pointer.
+const dropMark = el('span', { class: 'bl-divider bl-divider--vertical sode__rdrop', 'aria-hidden': 'true' });
 const clearDrop = () => {
   for (const x of list.querySelectorAll('[data-drop]')) delete x.dataset.drop;
+  dropMark.remove();
 };
 list.addEventListener('dragstart', (e) => {
   dragUid = e.target.closest?.('.sode__rrow')?.dataset.router || '';
@@ -144,6 +147,8 @@ list.addEventListener('dragover', (e) => {
   clearDrop();
   const box = r.getBoundingClientRect();
   r.dataset.drop = e.clientX < box.left + box.width / 2 ? 'before' : 'after';
+  if (r.dataset.drop === 'before') r.before(dropMark);
+  else r.after(dropMark);
 });
 list.addEventListener('drop', (e) => {
   const r = e.target.closest('.sode__rrow');
