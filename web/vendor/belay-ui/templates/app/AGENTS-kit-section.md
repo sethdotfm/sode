@@ -38,7 +38,7 @@ In `<head>`, in this sequence:
 <link href="vendor/belay-ui/css/bl.css" rel="stylesheet">
 ```
 
-At the end of `<body>`, load `vendor/belay-ui/js/guard.js` and `vendor/belay-ui/js/number.js`. Put `<span data-bl-prefs></span>` in the top toolbar. With `prefs.js`, do not set `data-theme`, `data-density`, `data-scrollbars` or a font size on `<html>`.
+At the end of `<body>`, load `vendor/belay-ui/js/guard.js` and `vendor/belay-ui/js/number.js`. Put `<span data-bl-prefs></span>` in the top toolbar. With `prefs.js`, do not set `data-theme`, `data-density`, `data-scale`, `data-scrollbars` or a font size on `<html>`. Put each row of actions, the top header too, in `bl-toolbar` or `bl-header__actions` so that it wraps at a large scale.
 
 Icon paths in `<use href>` are relative to the page: write `vendor/belay-ui/icons/lucide.svg#name`. Use only icon ids that are in the sprite.
 

@@ -26,7 +26,7 @@ func TestChromePhoneHeaderScale(t *testing.T) {
 	reachable := func(w int) string {
 		return fmt.Sprintf(`innerWidth === %d && `, w) + `(() => {
 		const head = document.querySelector('.sode-m__head');
-		const parts = [...head.querySelectorAll(':scope > :not(.sode-statusinfo), .sode-m__actions > *')]
+		const parts = [...head.querySelectorAll(':scope > :not(.sode-statusinfo), .sode-m__head-actions > *')]
 			.filter((n) => n.getClientRects().length && n.getBoundingClientRect().width > 0);
 		const inside = parts.every((n) => { const r = n.getBoundingClientRect(); return r.left >= -0.5 && r.right <= innerWidth + 0.5; });
 		const hit = ['m-grid', 'm-settings'].every((id) => {

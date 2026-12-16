@@ -129,7 +129,11 @@ Kit version 1.0 will give scripts that make menus, tabs, dialogs and grids respo
 
 - Support the dark and the light theme. Do not write rules for one theme.
 - Let the operator set density, scale and scrollbars. Load `js/prefs.js` and put `<span data-bl-prefs></span>` in a toolbar.
-- When you load `prefs.js`, do not set `data-theme`, `data-density` or `data-scrollbars` on `<html>`. Do not set a font size on `html` in your CSS. `prefs.js` sets these values.
+- When you load `prefs.js`, do not set `data-theme`, `data-density`, `data-scale` or `data-scrollbars` on `<html>`. Do not set a font size on `html` in your CSS. `prefs.js` sets these values.
+- Keep each action on the screen at scale 150 in a window that is 320 px wide.
+- Put each row of actions in a `bl-toolbar` or in `bl-header__actions`. These rows wrap to a second row. Do not make your own flex row that does not wrap. This also applies to the header of the application.
+- Do not make icon buttons narrower to fit a row. This makes the touch targets smaller.
+- To change a layout at a large scale, use `[data-scale]` on `<html>`. A media query in `rem` does not change with the scale.
 - Make each touch target at least 24 by 24 px.
 - On a touch panel, use density 3. Controls are then 44 px high. Without `prefs.js`, set `data-density="3"` on `<html>`. With `prefs.js`, set `data-density="3"` on the main element of the page.
 - Use `bl-loading` while a pane loads for the first time.

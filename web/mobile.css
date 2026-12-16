@@ -29,13 +29,9 @@
   padding-top: max(var(--bl-space-3), env(safe-area-inset-top));
   row-gap: var(--bl-space-2);
 }
-/* The buttons move as one group, at the right end of their row. */
-.sode-m__actions {
-  align-items: center;
-  display: flex;
+/* The kit's actions row, kept whole: the buttons go to the second row as one group. */
+.sode-m__head-actions {
   flex: none;
-  gap: var(--bl-space-3);
-  margin-inline-start: auto;
 }
 /* The status icons keep their size; the address gives way first. A healthy link shows only its icon, so the words
    "Server" and "Router" do not crowd the header; a link in any other state shows its word next to its glyph. */
