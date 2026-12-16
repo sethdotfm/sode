@@ -16,7 +16,7 @@ const LAYOUT = new RegExp(
     'top|right|bottom|left|(min-|max-)?(width|height|inline-size|block-size)|aspect-ratio|overflow(-[a-z-]+)?|z-index|' +
     'align-[a-z-]+|justify-[a-z-]+|place-[a-z-]+|order|container(-[a-z-]+)?|box-sizing|visibility|pointer-events|' +
     'content-visibility|contain|scrollbar-gutter|resize|' +
-    'white-space|text-overflow|text-align|vertical-align|overflow-wrap|word-break|list-style(-type)?|table-layout|' +
+    'white-space|text-overflow|text-align|vertical-align|overflow-wrap|word-break|list-style(-type)?|table-layout|direction|unicode-bidi|float|clear|' +
     'cursor|touch-action|user-select|overscroll-behavior(-[xy])?|isolation|scroll-(margin|padding|snap)[a-z-]*)$',
 );
 
@@ -165,11 +165,11 @@ const BASE = {
   'gridpopup.css': 33,
   'history.css': 99,
   'lock.css': 84,
-  'log.css': 17,
+  'log.css': 16,
   'mobile.css': 91,
   'palette.css': 26,
   'panelmon.css': 0,
-  'panels.css': 292,
+  'panels.css': 291,
   'routers.css': 34,
   'setup.css': 54,
   'tiepicker.css': 105,
@@ -214,9 +214,9 @@ test('the classifier: layout passes, a look fails', () => {
 });
 
 // Each button is a kit variant: bl-btn, --commit, --ok, --danger, --outline (Cancel), --ghost.
-test('no sode-btn-- class in the markup or the scripts', () => {
+test('no sode-btn-- class in the markup, the scripts or the CSS', () => {
   const hits = readdirSync(web)
-    .filter((f) => /\.(html|js)$/.test(f))
+    .filter((f) => /\.(html|js|css)$/.test(f))
     .flatMap((f) =>
       readFileSync(join(web, f), 'utf8')
         .split('\n')

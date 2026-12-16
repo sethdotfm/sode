@@ -309,8 +309,11 @@ export function keyTab({ panel, api }) {
     syncNets();
     say(res.networks.length ? 'Saved. Every key works only from these networks.' : 'Saved. Keys work from any address.');
   });
+  // Amber only while the list has edits to save (kit GUIDE.md: bl-btn--commit applies unsaved changes).
   const syncNets = () => {
-    netSave.disabled = busy || !networksChanged(panel.clientNetworks, nets.value);
+    const changed = networksChanged(panel.clientNetworks, nets.value);
+    netSave.disabled = busy || !changed;
+    netSave.classList.toggle('bl-btn--commit', changed);
   };
   nets.addEventListener('input', syncNets);
   const netBox = el(

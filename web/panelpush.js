@@ -98,7 +98,7 @@ export function openPush(panel, ctx) {
   scopeSel.setAttribute('aria-label', 'Who can use the set');
   scopeSel.append(opt('me', 'Me'), ...(ctx.trusted ? [opt('everyone', 'Everyone')] : []));
   const incl = check(`Include ${panel.name}`, { checked: true });
-  const saveSet = btn('', [icon('copy-plus'), ' Save as a set']);
+  const saveSet = btn('', [icon('copy-plus'), ' Save as a set'], null, 'panel-set-save');
   const saveHint = el('p', 'bl-hint sode__hint');
   const setsTab = el(
     'div',

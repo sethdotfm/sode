@@ -44,9 +44,9 @@ Considered: keep `sode-btn--primary` and use green and red only as ADR 0013 says
 ## What does not change
 
 - The dark cockpit: a normal, healthy state shows no color.
-- Red is failure only.
+- Red is failure only. The addendum "Kit wins everywhere" adds `bl-btn--danger`, for the owner to confirm.
 - Amber is caution and every Take.
-- Green is routed only.
+- Green is routed only. The addendum "Kit wins everywhere" adds `bl-btn--ok`, for the owner to confirm.
 - The churning-letter confirm with its lockout.
 - Big scroll bars, drawn by `web/bigscroll.js`.
 - Status always has text, outside the panel pages.

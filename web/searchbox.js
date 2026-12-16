@@ -1,6 +1,6 @@
 // History's quick search boxes (kept in step across layouts) and the note under an empty list.
 
-import { el, S, on, search, item, labelNode, routerData } from './core.js';
+import { el, S, on, search, item, labelNode, routerData, icon } from './core.js';
 import { histRows, setSearch, searchActive, searchRespectsFilters } from './history.js';
 import { parseFilter } from './filter.js';
 import { pickSet, activeStack } from './filterstore.js';
@@ -160,7 +160,7 @@ function renderSearch() {
       f.title = err || '';
       f.previousElementSibling.replaceChildren(
         ...st.picks.map((it, i) => {
-          const x = el('button', 'bl-chip__remove', '×');
+          const x = el('button', 'bl-chip__remove sode__chip-x', icon('x'));
           x.type = 'button';
           x.tabIndex = -1;
           x.setAttribute('aria-label', `Remove ${it.label}`);

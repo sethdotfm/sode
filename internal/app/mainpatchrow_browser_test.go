@@ -50,8 +50,9 @@ func TestChromeMainPatchRow(t *testing.T) {
 			t.Errorf("%s is %.2f px high, want --sode-h-action (%.2f px)", x.Name, h, want)
 		}
 	}
-	if got, want := b.eval(`parseFloat(getComputedStyle(document.querySelector('[data-last="src"] .sode__last')).fontSize)`).(float64), b.tokenPx(".sode__boxes", "--bl-text-md"); math.Abs(got-want) > layoutTol {
-		t.Errorf("the Last chip's text is %v px, want --bl-text-md (%v px)", got, want)
+	// The kit's chip text (Kit wins everywhere, ADR 0014).
+	if got, want := b.eval(`parseFloat(getComputedStyle(document.querySelector('[data-last="src"] .sode__last')).fontSize)`).(float64), b.tokenPx(".sode__boxes", "--bl-text-sm"); math.Abs(got-want) > layoutTol {
+		t.Errorf("the Last chip's text is %v px, want --bl-text-sm (%v px)", got, want)
 	}
 	b.sameHeight("every box head", ".sode__boxes .sode__box-head")
 	b.noClip("Last 0–10", `[data-last="lvl"] .sode__last-text`)

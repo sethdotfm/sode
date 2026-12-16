@@ -278,12 +278,17 @@
   white-space: normal;
 }
 /* Source and destination chips are the kit's chip with its role bar. Inline-block, not flex: a chip's text keeps its
-   spaces and its ellipsis. */
+   spaces and its ellipsis. On the desktop a chip is a kit control high (the Density pref): the padding puts the
+   kit's 0.875rem chip line in the middle of --bl-control-h, less the chip's 2px edge. */
 :root:not([data-layout="phone"]) .sode__end {
   display: inline-block;
-  padding-bottom: 0;
-  padding-top: 0;
+  padding-block: calc((var(--bl-control-h) - 4px - 0.875rem) / 2);
   vertical-align: middle;
+}
+/* A chip's remove button (the kit's bl-chip__remove) takes its padding back from the line, so a chip with one is as
+   high as a chip without (KIT-FEEDBACK.md: A chip's remove button makes it taller). */
+.sode__chip-x {
+  margin-block: calc(var(--bl-space-1) * -1);
 }
 /* The Via mark (viaview.js) is a kit chip with the tie line role bar. The word Via is the cue that is not color. */
 .sode-via {
@@ -517,6 +522,7 @@
   z-index: 2;
 }
 .sode__found li {
+  align-items: flex-start;
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -618,6 +624,7 @@
 }
 .sode__group--row > legend {
   border-top: 0;
+  float: left;
   margin: 0;
   padding: 0;
 }
@@ -1381,9 +1388,13 @@
   height: var(--sode-h-action);
   padding: 0 var(--bl-space-3);
 }
+/* The kit's chip line is as high as its text, so the cut for the ellipsis would cut the tops and tails of the letters.
+   Padding in the cut, taken back by the margin, keeps them whole. */
 .sode__last-text {
+  margin-block: calc(var(--bl-space-1) * -1);
   min-width: 0;
   overflow: hidden;
+  padding-block: var(--bl-space-1);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1559,6 +1570,7 @@ html[data-shift] .sode__next > .sode__next-open {
 }
 /* A long path is cut at its start, so the file name shows. The bdi inside keeps the path's own order. */
 #settings-path code {
+  direction: rtl;
   min-width: 0;
   overflow: hidden;
   text-align: left;

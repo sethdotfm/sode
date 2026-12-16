@@ -77,9 +77,12 @@ export function pinPrompt({ id, title, go: goText, name, pin: pinProps, extra = 
     });
 
   return {
-    // label: the button's words for this ask, else the go text.
-    open(text = '', label = goText) {
+    // label: the button's words for this ask, else the go text. applies: the button saves unsaved changes, so it is
+    // the kit's amber commit; else it finishes a task in green (kit GUIDE.md).
+    open(text = '', label = goText, applies = false) {
       go.textContent = label;
+      go.classList.toggle('bl-btn--ok', !applies);
+      go.classList.toggle('bl-btn--commit', applies);
       back ||= document.activeElement;
       open = true;
       why.textContent = text;

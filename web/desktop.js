@@ -17,6 +17,7 @@ import {
   routerHints,
   sameEnd,
   setTip,
+  icon,
 } from './core.js';
 import { keyLabel } from './keys.js';
 import { boxRouter, setBoxRouter, wireBoxRouter } from './boxrouter.js';
@@ -265,7 +266,7 @@ function renderChips() {
   box.hidden = !dsts.length;
   box.replaceChildren(
     ...dsts.map((d, i) => {
-      const x = el('button', 'bl-chip__remove', '×');
+      const x = el('button', 'bl-chip__remove sode__chip-x', icon('x'));
       x.type = 'button';
       x.tabIndex = -1;
       x.setAttribute('aria-label', `Remove ${d.label}`);

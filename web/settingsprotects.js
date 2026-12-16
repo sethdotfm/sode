@@ -92,7 +92,8 @@ function levelsCell(r) {
   return el('span', 'sode__prow-lv', full ? 'All' : levelText(r.hold.levels, r.uid));
 }
 
-// The Set by cell: plain words with the shield. Another device's shield is magenta (docs/color-roles.md, Protected).
+// The Set by cell: plain words with the shield. The shield has the text color: the kit has no protect class for a mark
+// (docs/color-roles.md, Protected).
 function byCell(r) {
   const other = !r.hold.sode;
   const i = icon(holdLook(r.hold).icon);

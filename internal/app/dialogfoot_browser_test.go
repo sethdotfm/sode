@@ -102,6 +102,6 @@ func TestChromeDialogFootPanels(t *testing.T) {
 	b.waitFor("Push button", `!!document.querySelector('[data-act="push"]')`)
 	b.eval(`document.querySelector('[data-act="push"]').click()`)
 	b.waitFor("Push open", `!!document.querySelector('[aria-labelledby="push-title"]')?.offsetParent`)
-	footAt(b, "Push", `[aria-labelledby="push-title"]`, ".bl-btn--outline", true)
+	footAt(b, "Push", `[aria-labelledby="push-title"]`, ".bl-btn", true)
 	b.check()
 }
