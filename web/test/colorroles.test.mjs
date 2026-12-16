@@ -104,9 +104,17 @@ test('unsaved work is amber, never red, and a clean Save has no state color', ()
   assert.match(src.get('bookmarkeditor.js'), /toggle\('bl-btn--commit', dirty && !ro\)/);
   assert.match(src.get('presets.js'), /toggle\('bl-btn--commit', dirty\)/);
   // Settings: the kit's commit frame and an amber Save while edits are unsaved, busy while a Save waits.
-  assert.match(src.get('settingssave.js'), /setWindowState\('commit', edits && !pending\)/);
-  assert.match(src.get('settingssave.js'), /setWindowState\('busy', !!pending\)/);
-  assert.match(src.get('settingssave.js'), /\$\('settings-save'\)\.classList\.toggle\('bl-btn--commit', edits\)/);
+  // One save state, with one table row each, and one writer of the frame (frameSaveState).
+  const save = src.get('settingssave.js');
+  assert.match(save, /unsaved: \{[^}]*button: 'bl-btn--commit'[^}]*frame: 'commit'/);
+  assert.match(save, /saving: \{[^}]*frame: 'busy'/);
+  assert.equal(save.match(/setWindowState\(/g).length, 2, 'only frameSaveState writes the frame');
+  assert.match(
+    save,
+    /export function frameSaveState\(open\) \{\n  const frame = [^\n]*\n  setWindowState\('commit', frame === 'commit'\);\n  setWindowState\('busy', frame === 'busy'\);/,
+  );
+  assert.doesNotMatch(src.get('settings.js'), /setWindowState/);
+  assert.match(src.get('settings.js'), /frameSaveState\(false\)/);
   assert.match(src.get('index.html'), /<div class="bl-savebar sode__savebar">/);
 });
 
