@@ -1,6 +1,5 @@
 // Entry for /panels, /panels/editor and /panels/<id>.
-import { on, once, connect, S } from './core.js';
-import './brand.js';
+import { once, connect, S } from './core.js';
 import './lock.js';
 import './inboxdialog.js';
 import { runPanel } from './panelrun.js';
@@ -22,21 +21,9 @@ import './palette.js';
 import './homekey.js';
 import './themekey.js';
 import { registerShell } from './swreg.js';
-import { panelsBar, barTitle } from './panelsbar.js';
+import { panelsBar } from './panelsbar.js';
 
 const id = panelIdFrom(location.pathname);
-
-on('brand', ({ text }) => {
-  const title = document.querySelector('.sode-panels__title');
-  // A panel page's title becomes the panel's name (panelrun.js); only its first text names the site.
-  if (id) {
-    const site = title.querySelector('.sode-bar__site');
-    if (site) site.textContent = text;
-    return;
-  }
-  barTitle(title, text, title.dataset.page);
-  document.title = title.textContent.trim();
-});
 
 // The run page leaves the grid's scrolling to the grid's own code.
 if (!id) bigScrollAll();

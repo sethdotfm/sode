@@ -11,12 +11,10 @@ const files = readdirSync(dir).filter((f) => /\.(js|css|html)$/.test(f));
 const src = new Map(files.map((f) => [f, readFileSync(join(dir, f), 'utf8')]));
 const doc = readFileSync(join(dir, '..', 'docs', 'color-roles.md'), 'utf8');
 const using = (re) => files.filter((f) => re.test(src.get(f)));
-// The panel page files, which keep their own colors (docs/color-roles.md, Panels).
-const PANEL_FILE = /^(panel|panels|gridpanel|editor|paneleditor)/;
-// Each CSS rule with its file, outside the panel page files.
+// Each CSS rule with its file.
 const sodeRules = () =>
   files
-    .filter((f) => f.endsWith('.css') && !PANEL_FILE.test(f))
+    .filter((f) => f.endsWith('.css'))
     .flatMap((f) => (src.get(f).match(/[^{}]+\{[^}]*\}/g) || []).map((r) => [f, r.replace(/\/\*[\s\S]*?\*\//g, '').trim()]));
 
 test('no bl-btn--ok: the main action is sode-btn--primary', () => {
@@ -53,9 +51,9 @@ test('every Take control is amber, never the red button', () => {
 
 test('info and healthy states show no color', () => {
   assert.deepEqual(using(/bl-badge--info|bl-banner--info|bl-toast--info|bl-badge--ok|--bl-status-info/), []);
-  // Green is routed only, and the kit's ok status is grey, so routed green is --bl-confirm: the panels' current
-  // source, pending source and connected ring, and in the Tie line picker the bar of a tie line that carries the
-  // source already.
+  // Green is routed only, and the kit's ok status is grey. So routed green is --bl-confirm. The panels use it for
+  // the current source, the pending source and the connected ring. The Tie line picker uses it for the bar of a tie
+  // line that carries the source already.
   assert.deepEqual(using(/--bl-status-ok/), []);
   assert.match(src.get('panels.css'), /\[data-s="current"\] \{\s*background-color: var\(--bl-confirm\);/);
   assert.match(src.get('panels.css'), /\[data-result="connected"\] \{\s*box-shadow: [^;]*var\(--bl-confirm\);/);

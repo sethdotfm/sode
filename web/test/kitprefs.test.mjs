@@ -96,8 +96,6 @@ test('no Sode JS sets data-theme, data-density, data-scrollbars or a font size o
     /(documentElement|\broot)\.(dataset\.(theme|density|scrollbars)\s*=|style\.fontSize\s*=)|(documentElement|\broot)\.setAttribute\('data-(theme|density|scrollbars)'/;
   const hits = [];
   for (const f of readdirSync(web).filter((f) => f.endsWith('.js'))) {
-    // Panel pages are moving to device.js holdTheme(); until then panelrun.js sets a stored panel theme itself.
-    if (f === 'panelrun.js') continue;
     readFileSync(join(web, f), 'utf8')
       .split('\n')
       .forEach((line, i) => bad.test(line) && !(f === 'prepaint.js' && /^\s*else root\.dataset\.theme = theme;$/.test(line)) && hits.push(`${f}:${i + 1}`));

@@ -77,12 +77,12 @@ func TestChromeGridPanelLook(t *testing.T) {
 		const c = mid('.sode-lock__who');
 		return ['#panel-title', '#panel-instance', '.sode-gridpanel__settings', '#panel-screen'].every((s) => Math.abs(mid(s) - c) < 0.5);
 	})()`)
-	b.waitFor("one deck at the top holds the header, the Levels box and the search boxes, under 176 px high (the banner's two lines took 4.5 px)", `(() => {
+	b.waitFor("one deck at the top holds the header, the Levels box and the search boxes, under 12rem high at the viewer's scale (the banner's two lines took 4.5 px)", `(() => {
 		const deck = document.querySelector('.sode-gridpanel__deck');
 		const r = deck.getBoundingClientRect();
 		const inside = ['#panel-title', '.sode-gridpanel__tools', '#panel-lvl', '#panel-lvl-all', '.sode-gridpanel__find[data-kind="srcs"] input', '.sode-gridpanel__find-mode', '#panel-take']
 			.every((s) => { const n = deck.querySelector(s); const b = n?.getBoundingClientRect(); return b && b.top >= r.top && b.bottom <= r.bottom; });
-		return r.top === 0 && r.height < 176 && inside && !document.querySelector('.sode-gridpanel__head .sode-gridpanel__find');
+		return r.top === 0 && r.height < 12 * parseFloat(getComputedStyle(document.documentElement).fontSize) && inside && !document.querySelector('.sode-gridpanel__head .sode-gridpanel__find');
 	})()`)
 	b.waitFor("the Lock chip does not cover the title or the Levels box", `(() => {
 		const c = document.querySelector('.sode-lock__who').getBoundingClientRect();
@@ -134,9 +134,10 @@ func TestChromeGridPanelLook(t *testing.T) {
 			document.querySelector('.sode-gridpanel__tools').contains(document.getElementById('panel-home')) &&
 			!!document.querySelector('#panel-home a[href="panels"]');
 	})()`)
-	b.waitFor("big scroll bars: 20 px on both axes", `(() => {
+	b.waitFor("big scroll bars: --sode-bigscroll-w on both axes", `(() => {
 		const x = document.querySelector('.sode-gridpanel__frame > .sode-bigscroll--x'), y = document.querySelector('.sode-gridpanel__frame > .sode-bigscroll--y');
-		return !!x && !!y && !x.hidden && !y.hidden && x.offsetHeight === 20 && y.offsetWidth === 20;
+		const w = 1.4 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+		return !!x && !!y && !x.hidden && !y.hidden && Math.abs(x.getBoundingClientRect().height - w) < 0.5 && Math.abs(y.getBoundingClientRect().width - w) < 0.5;
 	})()`)
 	b.waitFor("the grid reaches the window's bottom", `Math.abs(document.querySelector('.sode-gridpanel__scroll').getBoundingClientRect().bottom - innerHeight) < 2 && document.documentElement.scrollHeight === innerHeight`)
 	b.waitFor("each name shows its router number before it, in the number font, and its text is the name alone", `(() => {
@@ -194,14 +195,14 @@ func TestChromeGridPanelLook(t *testing.T) {
 		const r = v.getBoundingClientRect(), p = two.getBoundingClientRect();
 		return Math.abs(r.width - p.width) < 2 && r.height > 2 * p.height && v.getAttribute('aria-pressed') === 'true' && getComputedStyle(v).backgroundColor !== 'rgba(0, 0, 0, 0)';
 	})()`)
-	b.waitFor("an armed Take is the main page's amber Take, between --bl-commit and --bl-commit-hover, with its words", `(() => {
+	b.waitFor("an armed Take is the main page's amber Take, between --bl-commit-fill and --bl-commit-fill-hover, with its words", `(() => {
 		const t = document.getElementById('panel-take');
 		if (!t.classList.contains('bl-btn--commit') || t.classList.contains('bl-btn--danger')) return false;
 		// Canvas turns any colour form (oklab from color-mix) into RGB; a probe reads the tokens in this theme.
 		const rgb = (c) => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data]; };
 		const token = (v) => { const p = document.createElement('i'); p.style.color = 'var(' + v + ')'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return rgb(c); };
-		const bg = rgb(getComputedStyle(t).backgroundColor), lo = token('--bl-commit'), hi = token('--bl-commit-hover');
-		const ink = rgb(getComputedStyle(t).color), want = token('--bl-text-on-accent');
+		const bg = rgb(getComputedStyle(t).backgroundColor), lo = token('--bl-commit-fill'), hi = token('--bl-commit-fill-hover');
+		const ink = rgb(getComputedStyle(t).color), want = token('--bl-text-on-commit');
 		const near = (a, b) => a.slice(0, 3).every((v, k) => Math.abs(v - b[k]) <= 3);
 		return t.classList.contains('sode-panel__take--armed') && bg.slice(0, 3).every((v, k) => v >= Math.min(lo[k], hi[k]) - 3 && v <= Math.max(lo[k], hi[k]) + 3) && near(ink, want);
 	})()`)

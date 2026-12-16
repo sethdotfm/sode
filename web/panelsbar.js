@@ -150,8 +150,7 @@ function rule(cls) {
 // opts.conn is a status the head already holds (Home's #conn), which its page paints; without it the bar makes one.
 export function panelsBar(head, opts = {}) {
   const title = head.querySelector('.sode-panels__title');
-  // The ellipsis goes on an inner span, since the title's own overflow would cut its tip. data-page keeps the page
-  // name, so each brand event builds the title again from its two parts.
+  // The ellipsis goes on an inner span, since the title's own overflow would cut its tip.
   barTitle(title, 'Sode', title.dataset.page);
   const tools = el('div', 'sode-bar__tools', ...barLinks(opts));
   title.after(rule('sode-bar__rule--start'), tools);

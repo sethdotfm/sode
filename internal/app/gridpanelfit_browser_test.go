@@ -33,7 +33,7 @@ var gridOverlaps = `(() => {
 })()`
 
 // The Grid panel page follows the viewer's scale and density (owner, 2026-12-15). At scale 100 and density 2 it
-// keeps the prototype's sizes: 4.5rem crosspoints and a 13 by 7rem corner. It fits 2500 by 750 with no page scroll.
+// keeps the larger Grid the owner chose: 4.5rem crosspoints and a 13 by 7rem corner. It fits 2500 by 750 with no page scroll.
 // At scale 150 and density 3 it can scroll, but no part overlaps another or is cut.
 func TestChromeGridPanelFitsTheViewersScale(t *testing.T) {
 	b := startBrowser(t)
@@ -51,12 +51,13 @@ func TestChromeGridPanelFitsTheViewersScale(t *testing.T) {
 	signInOnPad(b)
 	b.waitFor("the grid", `!document.querySelector('.sode-lock.is-on') && !document.documentElement.dataset.sodeLock && !!`+gridXp(3, 3))
 	b.waitFor("settled", `document.getAnimations().every((a) => a.playState !== 'running' || a.animationName === 'sode-panel-pulse')`)
-	// The kit's prefs.js applies scale and density; 100% inline, so the check holds with or without an older page rule.
-	b.eval(`window.blPrefs.set('density', '2'); window.blPrefs.set('scale', '100'); document.documentElement.style.fontSize = '100%'; true`)
+	// Sode's prefs (device.js setPref) drive the kit's prefs.js, which sets the root size. Nothing else writes it, so
+	// the root px proves the Grid follows the viewer's scale.
+	b.eval(`import('./device.js').then((m) => { m.setPref('density', '2'); m.setPref('scale', '100'); return true; })`)
 	b.waitFor("scale 100 and density 2", `getComputedStyle(document.documentElement).fontSize === '16px' && document.documentElement.dataset.density === '2'`)
 	b.eval(gridXp(3, 3) + `.click(); true`)
 	b.waitFor("one route staged", `document.getElementById('panel-take').textContent === 'Take'`)
-	b.waitFor("the prototype's sizes: 4.5rem crosspoints, a 13 by 7rem corner", `(() => {
+	b.waitFor("the Grid's sizes: 4.5rem crosspoints, a 13 by 7rem corner", `(() => {
 		const xp = document.querySelector('.sode-gridpanel__probe-xp').getBoundingClientRect(), c = document.querySelector('.sode-gridpanel__probe').getBoundingClientRect();
 		return Math.abs(xp.width - 72) < 0.5 && Math.abs(c.width - 208) < 0.5 && Math.abs(c.height - 112) < 0.5;
 	})()`)
@@ -74,7 +75,7 @@ func TestChromeGridPanelFitsTheViewersScale(t *testing.T) {
 	}{{3840, 2160, "150", "2"}, {3840, 2160, "150", "3"}, {2500, 750, "150", "3"}, {1920, 1080, "100", "3"}} {
 		at := fmt.Sprintf("%dx%d at scale %s density %s", s.w, s.h, s.scale, s.density)
 		sizeTo(b, s.w, s.h)
-		b.eval(fmt.Sprintf(`document.documentElement.style.fontSize = ''; window.blPrefs.set('scale', '%s'); window.blPrefs.set('density', '%s'); document.documentElement.style.fontSize = '%s%%'; true`, s.scale, s.density, s.scale))
+		b.eval(fmt.Sprintf(`import('./device.js').then((m) => { m.setPref('scale', '%s'); m.setPref('density', '%s'); return true; })`, s.scale, s.density))
 		b.waitFor(at, fmt.Sprintf(`innerWidth === %d && document.documentElement.dataset.density === '%s' && Math.abs(parseFloat(getComputedStyle(document.documentElement).fontSize) - %s * 0.16) < 0.05`, s.w, s.density, s.scale))
 		b.eval(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))`)
 		if o := b.eval(overlaps); o != "" {
@@ -83,6 +84,6 @@ func TestChromeGridPanelFitsTheViewersScale(t *testing.T) {
 		b.noClip(at+": the deck's words are whole", wholeWords...)
 		b.shot(fmt.Sprintf("fit-%dx%d-%s-%s", s.w, s.h, s.scale, s.density))
 	}
-	b.eval(`window.blPrefs.set('scale', '100'); window.blPrefs.set('density', '2'); true`)
+	b.eval(`import('./device.js').then((m) => { m.setPref('scale', ''); m.setPref('density', ''); return true; })`)
 	b.check()
 }

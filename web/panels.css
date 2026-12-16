@@ -104,7 +104,7 @@ body {
 :root {
   --panel-pulse-s: 2s;
   /* A pulsing fill swells from the floor (this much of its state color over the idle color) to the state color with
-     --panel-pulse-deep of --bl-text-strong mixed in. Both ends keep --bl-text-on-accent at 4.5:1 or more in both
+     --panel-pulse-deep of --bl-text-strong mixed in. Both ends keep their text (--bl-text-on-accent, on the amber Take --bl-text-on-commit) at 4.5:1 or more in both
      themes; the weakest is a staged destination in light at the floor (TestChromePanelArmedContrastAndFailedTake).
      The deep peak gives back the swing that the high floor takes away. */
   --panel-pulse-floor: 90%;
@@ -306,15 +306,15 @@ body {
   background-color: color-mix(
     in oklab,
     var(--bl-text-strong) calc(var(--pulse) * var(--panel-pulse-deep)),
-    color-mix(in oklab, var(--bl-commit) calc(var(--panel-pulse-floor) + var(--pulse) * (100% - var(--panel-pulse-floor))), var(--bl-surface-control))
+    color-mix(in oklab, var(--bl-commit-fill) calc(var(--panel-pulse-floor) + var(--pulse) * (100% - var(--panel-pulse-floor))), var(--bl-surface-control))
   );
   box-shadow: inset 0 0 0 var(--bl-space-1) var(--bl-commit);
-  color: var(--bl-text-on-accent);
+  color: var(--bl-text-on-commit);
 }
 
 /* No staged route: the Take cell is solid, not faded like a disabled control, with the inset line of Clear and Undo. */
 .sode-panel__take:disabled {
-  background-color: color-mix(in oklab, var(--bl-commit) 40%, var(--bl-surface-control));
+  background-color: color-mix(in oklab, var(--bl-commit-fill) 40%, var(--bl-surface-control));
   box-shadow: inset 0 0 0 var(--bl-border-w) var(--bl-edge);
   color: var(--bl-text-strong);
   opacity: 1;
@@ -322,7 +322,7 @@ body {
 /* The wait of a hold or double-press guard fills across the Take cell.
    A transition, since the shared --pulse must stay the only keyframes (panellook.test.mjs). */
 .sode-panel__take::after {
-  background-color: color-mix(in oklab, var(--bl-commit) 45%, transparent);
+  background-color: color-mix(in oklab, var(--bl-commit-fill) 45%, transparent);
   content: "";
   inset: 0;
   position: absolute;
@@ -778,7 +778,7 @@ body {
   background: var(--bl-view-idle);
 }
 .sode-ov__thumb .sode-ov__k-take {
-  background: var(--bl-commit);
+  background: var(--bl-commit-fill);
 }
 
 /* The panel editor (/panels/editor): toolbar, grid and the smart menu. Selection is a ring, state is never color alone. */
@@ -921,7 +921,7 @@ body {
   background: var(--bl-view-idle);
 }
 .sode-ed__sq--take {
-  background: color-mix(in oklab, var(--bl-commit) 40%, var(--bl-surface-control));
+  background: color-mix(in oklab, var(--bl-commit-fill) 40%, var(--bl-surface-control));
   font-weight: var(--bl-weight-bold);
 }
 .sode-ed__sq.is-unassigned {

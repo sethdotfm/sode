@@ -5,8 +5,9 @@
 .sode-panel__grid.sode-gridpanel {
   display: block;
   /* The Grid's sizes. These values are the spec: the owner accepted them after the design review, and no branch or
-     prototype overrides them. They are the prototype's: at scale 100, 72 px crosspoints and a 208 by 112 px corner. The page
-     follows the viewer's scale and density, with no root size of its own.
+     prototype overrides them. At scale 100 they give 72 px crosspoints and a 208 by 112 px corner. The page had a
+     smaller root size before. When that rule went, the owner chose to keep this larger Grid. The page follows the
+     viewer's scale and density, with no root size of its own.
      Scripts read them through the probe (gridpanelnodes.js gridFrame) and keep no copy. TestChromeGridPanelDesign
      pins them. The scroll bars are Sode's own big ones (bigscroll.js), the same on both axes; the phone scrolls by
      touch and keeps thin native ones. */
@@ -1093,9 +1094,9 @@ html:has(.sode-gridpanel) {
 /* Outside the grid, so it runs the pulse itself, in step with the staged crosspoints (gridpaneltake.js). */
 .sode-gridpanel__take.sode-panel__take--armed {
   animation: sode-panel-pulse var(--panel-pulse-s) ease-in-out infinite;
-  background-color: color-mix(in oklab, var(--bl-commit-hover) calc(var(--pulse) * 100%), var(--bl-commit));
+  background-color: color-mix(in oklab, var(--bl-commit-fill-hover) calc(var(--pulse) * 100%), var(--bl-commit-fill));
   box-shadow: none;
-  color: var(--bl-text-on-accent);
+  color: var(--bl-text-on-commit);
 }
 @media (prefers-reduced-motion: reduce) {
   .sode-gridpanel__take.sode-panel__take--armed {
@@ -1403,6 +1404,8 @@ html:has(.sode-gridpanel) {
 }
 :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__levels .sode__all {
   align-self: end;
+  /* Fills its tip wrapper, which has the column's width. */
+  flex: 1 1 auto;
   flex-direction: row;
   font-size: var(--bl-text-sm);
   gap: var(--bl-space-2);
