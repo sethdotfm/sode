@@ -35,6 +35,8 @@ test('every Take control is amber, never the red button', () => {
     // A Take is caution, never failure: its Confirm's head is amber.
     [/bl-modal__header--warn"><span class="bl-modal__title" id="confirm-title">Confirm take/, 'index.html'],
     [/class="bl-btn bl-btn--commit sode__confirm-ok" id="confirm-ok">Take/, 'panel.html'],
+    [/bl-modal__header--warn"><span class="bl-modal__title" id="confirm-title">Confirm take/, 'panel.html'],
+    [/'bl-modal__header bl-modal__header--warn', el\('span', \{ class: 'bl-modal__title', id: 'confirm-title' \}, 'Confirm take'\)/, 'panelmount.js'],
     [/btn\('bl-btn--commit', 'Take'/, 'panelmount.js'],
     [/'bl-btn bl-btn--commit sode-panel__take sode-gridpanel__take'/, 'gridpaneltake.js'],
     [/act\('bl-btn--commit sode-gridpop__take'/, 'gridpopup.js'],
@@ -51,12 +53,12 @@ test('every Take control is amber, never the red button', () => {
 
 test('info and healthy states show no color', () => {
   assert.deepEqual(using(/bl-badge--info|bl-banner--info|bl-toast--info|bl-badge--ok|--bl-status-info/), []);
-  // The kit's ok is grey, so routed green is --bl-confirm. In the Tie line picker, it is the bar of a tie line that
-  // carries the source already. The panel page files are their own stream's (docs/color-roles.md, Panels).
-  assert.deepEqual(
-    using(/--bl-status-ok/).filter((f) => !PANEL_FILE.test(f)),
-    [],
-  );
+  // Green is routed only, and the kit's ok status is grey, so routed green is --bl-confirm: the panels' current
+  // source, pending source and connected ring, and in the Tie line picker the bar of a tie line that carries the
+  // source already.
+  assert.deepEqual(using(/--bl-status-ok/), []);
+  assert.match(src.get('panels.css'), /\[data-s="current"\] \{\s*background-color: var\(--bl-confirm\);/);
+  assert.match(src.get('panels.css'), /\[data-result="connected"\] \{\s*box-shadow: [^;]*var\(--bl-confirm\);/);
   assert.match(src.get('tiepicker.css'), /\.sode-tiepick__choice--has \{\s*box-shadow: inset var\(--bl-accent-bar-w\) 0 0 var\(--bl-confirm\);\s*\}/);
   assert.doesNotMatch(src.get('panels.css'), /\.sode-panel__status--ok \{[^}]*--bl-status-ok/);
 });

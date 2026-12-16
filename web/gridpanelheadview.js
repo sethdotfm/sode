@@ -1,6 +1,7 @@
 // A Grid panel's header, laid out as on the main page. On the panel page it shares one band, the deck, with the Levels
 // box and the search boxes (gridpanel.css). The run (gridpanelrun.js) makes it, and its stop puts the page back.
-import { el, icon, on, S } from './core.js';
+import { el, icon, on, S, setTip } from './core.js';
+import { hostOf } from './tiphost.js';
 import { connBox, paintConn } from './connview.js';
 import { layout, onLayout } from './layout.js';
 import { setResult, resultNode, dismissResult } from './banner.js';
@@ -16,9 +17,11 @@ on('conn', () => {
 const iconLink = (cls, name, label) => {
   const n = el('a', `bl-btn bl-btn--ghost bl-btn--icon ${cls}`, icon(name, false));
   n.setAttribute('aria-label', label);
-  n.dataset.blTip = label;
+  setTip(n, label);
   return n;
 };
+// A button with a tip sits in its bl-tip-host (tiphost.js), so a move takes the host.
+const outer = (n) => hostOf(n) || n;
 const rule = (cls) => {
   const r = el('div', `bl-divider bl-divider--vertical ${cls}`);
   r.setAttribute('aria-hidden', 'true');
@@ -51,18 +54,20 @@ export function gridHead(ui, count, { onCopy } = {}) {
   // Order on the panel page: Settings, Panels, Edit or Copy, a rule, Full screen. Edit and Copy use the rules of /panels (actionsFor, see access).
   // In the Live Editor: a rule and Full screen, after the page header's links.
   const btns = [ui.kiosk, ui.screen, ui.full].filter(Boolean);
-  const after = btns.at(-1)?.nextSibling ?? null;
+  const after = btns.length ? outer(btns.at(-1)).nextSibling : null;
   const home = page ? el('span', 'sode-gridpanel__home') : null;
   const edit = page ? iconLink('sode-gridpanel__edit', 'pencil', 'Edit panel') : null;
   const copy = page ? el('button', 'bl-btn bl-btn--ghost bl-btn--icon sode-gridpanel__copy', icon('copy', false)) : null;
   if (copy) {
     copy.type = 'button';
     copy.setAttribute('aria-label', 'Save a copy');
-    copy.dataset.blTip = 'Save a copy';
+    setTip(copy, 'Save a copy');
     copy.addEventListener('click', () => onCopy?.());
   }
   for (const n of [edit, copy]) if (n) n.hidden = true;
-  const parts = page ? [settings, home, edit, copy, rule('sode-gridpanel__toolrule'), ...btns] : [rule('sode-gridpanel__toolrule'), ...btns];
+  const parts = page
+    ? [settings, home, edit, copy, rule('sode-gridpanel__toolrule'), ...btns.map(outer)]
+    : [rule('sode-gridpanel__toolrule'), ...btns.map(outer)];
   const tools = el('div', 'sode-gridpanel__tools', ...parts);
   if (bar) bar.querySelector('.sode-bar__tools').after(tools);
   else ui.head.insertBefore(tools, after);
@@ -229,7 +234,7 @@ export function gridHead(ui, count, { onCopy } = {}) {
       if (bar) {
         tools.remove();
         slot.remove();
-      } else tools.replaceWith(...btns);
+      } else tools.replaceWith(...btns.map(outer));
       if (ui.home && (ui.home.parentNode === tools || ui.home.parentNode === home)) ui.head.append(ui.home);
       if (ui.liveBar) deck.before(ui.liveBar);
       deck.replaceWith(ui.head);

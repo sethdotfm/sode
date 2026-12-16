@@ -4,7 +4,7 @@
 // Follow the router is on (the Panel tab's switch), only Pin and artwork change it. Rules are editorgridrules.js; each
 // edit is one ed.editEdges of the edge, one editor undo step. Cmd or Ctrl+Z, X, C and V work in the list; clip() is
 // the rows clipboard (editorrowclip.js).
-import { el, icon } from './core.js';
+import { el, icon, setTip } from './core.js';
 import { axisSpan, OVER } from './gridpanelwindow.js';
 import { btn } from './formbits.js';
 import { createOrderedList } from './orderedlist.js';
@@ -61,7 +61,7 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
   const FOLLOWING = `Follow the router is on for ${what}s, so the router sets the order. Pin and artwork still apply. Switch it off in the Panel tab.`;
   const clear = btn('bl-btn--outline bl-btn--sm', 'Clear', () => set(clearEdge(edge(), myRights(), rights), 'clear'));
   clear.id = `ed-${key}-clear`;
-  clear.dataset.blTip = `Removes every ${what} from the panel`;
+  setTip(clear, `Removes every ${what} from the panel`);
   // Under the heading, so the heading keeps its place when the note shows.
   const following = el('p', 'sode__hint sode-edge__note', 'The router sets this list, in router order. Pins and artwork still apply.');
   following.id = `ed-${key}-following`;
@@ -111,7 +111,7 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
     b.append(icon(name));
     b.id = `ed-${key}-sel-${id}`;
     b.setAttribute('aria-label', tip.replace(/ \(.*\)$/, ''));
-    b.dataset.blTip = tip;
+    setTip(b, tip);
     return b;
   };
   const pinSel = (on) => set(pinItems(edge(), router(), myRights(), rights, many(), on), on ? 'pin' : 'unpin');
@@ -267,17 +267,17 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
     if (!at.has(cur)) cur = sel.anchor;
     const n = v.rows.length;
     count.textContent = String(n);
-    count.dataset.blTip = `${plural(n, what)}, ${v.pins} pinned`;
+    setTip(count, `${plural(n, what)}, ${v.pins} pinned`);
     pinsBtn.hidden = !pinned;
     pinsBtn.textContent = `${pinned} pinned`;
     pinsBtn.setAttribute('aria-pressed', String(pinOnly));
-    pinsBtn.dataset.blTip = pinOnly ? 'Show all' : 'Show pinned only';
+    setTip(pinsBtn, pinOnly ? 'Show all' : 'Show pinned only');
     outside.textContent = v.outside ? `${plural(v.outside, what)} outside your Rights, kept.` : '';
     outside.hidden = !v.outside;
     acts.hidden = list.hidden = !n;
     empty.hidden = !!n;
     clear.disabled = ro || fixed || !n;
-    clear.dataset.blTip = fixed ? FOLLOWING : `Removes every ${what} from the panel`;
+    setTip(clear, fixed ? FOLLOWING : `Removes every ${what} from the panel`);
     shownNum = num;
     shownRo = ro;
     made = new Map();

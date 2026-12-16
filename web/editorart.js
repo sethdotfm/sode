@@ -1,7 +1,7 @@
 // The artwork control of the Cell tab. Icon A is `art`: a vendored icon, an Icon library icon or an upload. Icon B is
 // `artB`: a digit or letter glyph beside an icon or a corner badge on an image (panellook.js ART_B_CHOICES). An upload is resized and
 // checked before sending (artcompress.js prepareArt); the server checks again by content.
-import { el, icon } from './core.js';
+import { el, icon, setTip } from './core.js';
 import { sessionFetch, jsonCall } from './sessionkey.js';
 import { btn } from './formbits.js';
 import { ART_ICONS } from './sidebarrules.js';
@@ -34,7 +34,7 @@ export function artPane(name, choices, draw, pick) {
   for (const c of choices) {
     const b = btn('bl-btn--ghost bl-btn--icon bl-btn--sm', '', () => pick(c));
     b.setAttribute('aria-label', c);
-    b.dataset.blTip = c;
+    setTip(b, c);
     b.append(draw(c));
     grid.append(b);
   }

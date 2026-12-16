@@ -29,6 +29,7 @@ import {
   pick,
   setVar,
   paintXp,
+  viaTipAt,
   makeXp,
   makeSrc,
   makeDst,
@@ -452,6 +453,7 @@ export function buildGridPanel(host, axes, { onPress, onName, onPoint, onJump })
     if (e.pointerType === 'touch') return;
     setData(field, 'touch', undefined);
     if (!head.contains(e.target)) onPoint(e.clientX, e.clientY);
+    viaTipAt(e.target.closest?.('.sode-gridpanel__xp'));
   };
   // A finger hides the cursor until the next mouse move or key move; it never follows a finger.
   scroll.addEventListener('pointerdown', (e) => e.pointerType === 'touch' && setData(field, 'touch', ''), { passive: true });

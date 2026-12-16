@@ -31,7 +31,7 @@
 /* Row 1 is the title, row 2 the band. Rows 3 on show only while More is open. */
 :root[data-layout="phone"]
   .sode-gridpanel__deck
-  :is(.sode-gridpanel__more, .sode-gridpanel__lv, .sode-gridpanel__note, .sode-gridpanel__clear, .sode-gridpanel__take) {
+  :is(.sode-gridpanel__more, .sode-gridpanel__lv, .sode-gridpanel__note, .sode-tip:has(> .sode-gridpanel__clear), .sode-gridpanel__take) {
   grid-row: 2;
 }
 :root[data-layout="phone"] .sode-gridpanel__more {
@@ -53,7 +53,7 @@
 :root[data-layout="phone"] .sode-gridpanel__deck .sode-gridpanel__note {
   grid-column: 3;
 }
-:root[data-layout="phone"] .sode-gridpanel__deck .sode-gridpanel__clear {
+:root[data-layout="phone"] .sode-gridpanel__deck .sode-tip:has(> .sode-gridpanel__clear) {
   align-self: center;
   grid-column: 4;
 }
@@ -89,7 +89,7 @@
 }
 :root[data-layout="phone"]
   .sode-gridpanel__deck:not([data-open])
-  :is(.sode-gridpanel__tools, .sode__box-head, .sode__input, .sode__levels, .sode__all, .sode-gridpanel__finds) {
+  :is(.sode-gridpanel__tools, .sode__box-head, .sode__input, .sode__levels, .sode__all, .sode-tip:has(> .sode__all), .sode-gridpanel__finds) {
   display: none;
 }
 /* Open: the Levels box and the search boxes, each a row under the band. Wide parts scroll or cut off rather than
@@ -111,7 +111,7 @@
   grid-row: 5;
   overflow-x: auto;
 }
-:root[data-layout="phone"] .sode-gridpanel__deck[data-open] .sode__all {
+:root[data-layout="phone"] .sode-gridpanel__deck[data-open] :is(.sode__all, .sode-tip:has(> .sode__all)) {
   grid-column: 5;
   grid-row: 5;
 }
@@ -205,7 +205,7 @@
 :root[data-layout="phone"] .sode-gridpanel__finds {
   grid-template-columns: minmax(0, 1fr);
 }
-:root[data-layout="phone"] .sode-gridpanel__finds > .sode-gridpanel__find-mode {
+:root[data-layout="phone"] .sode-gridpanel__finds > .sode-tip:has(> .sode-gridpanel__find-mode) {
   display: none;
 }
 :root[data-layout="phone"] .sode-gridpanel__finds > .sode-gridpanel__find-choice {

@@ -1,6 +1,7 @@
 // The chip and Clear button beside a Grid panel's Take button. The words come from pickNote
 // (gridpanelphone.js); Clear does what Esc does (gridpanelkeys.js clearAction).
-import { el } from './core.js';
+import { el, setTip } from './core.js';
+import { hostOf } from './tiphost.js';
 
 const setText = (n, t) => {
   if (n.firstChild.data !== t) n.firstChild.data = t;
@@ -16,8 +17,7 @@ export function clearNote(host, before, onClear) {
   clear.type = 'button';
   clear.id = 'panel-clear';
   clear.setAttribute('aria-keyshortcuts', 'Escape');
-  clear.classList.add('bl-tip--end');
-  clear.dataset.blTip = 'Esc. One route: right-click, Alt-click or Delete';
+  setTip(clear, 'Esc. One route: right-click, Alt-click or Delete', 'end');
   clear.addEventListener('click', onClear);
   // A press keeps focus where it was, so the grid keeps its keys.
   clear.addEventListener('mousedown', (e) => e.preventDefault());
@@ -31,7 +31,7 @@ export function clearNote(host, before, onClear) {
     },
     remove() {
       note.remove();
-      clear.remove();
+      (hostOf(clear) || clear).remove();
     },
   };
 }

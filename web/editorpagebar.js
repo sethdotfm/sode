@@ -1,7 +1,7 @@
 // The editor's Pages bar, left of the grid: a card per Page. Its title row holds the number, name and the On switch.
 // One row of icons below holds rename, Copy to, Move up, Move down and Delete Page. Cards are dragged to reorder, and Add
 // Page ends the list. Rules are editorpagerules.js; orderedlist.js draws the rows' order controls; paneleditor.js holds the list and does each act.
-import { el, icon } from './core.js';
+import { el, icon, setTip } from './core.js';
 import { btn } from './formbits.js';
 import { confirmBox } from './confirmbox.js';
 import { pageLabel, PAGE_MAX, PAGE_NAME_MAX } from './panelpages.js';
@@ -68,7 +68,7 @@ export function createPageBar(host, act) {
     open.dataset.act = 'open';
     open.setAttribute('aria-pressed', String(isOpen));
     if (p.id === s.focus) open.setAttribute('aria-current', 'page');
-    open.dataset.blTip = `Cmd- or Ctrl-click: open side by side (${OPEN_MAX} at most)`;
+    setTip(open, `Cmd- or Ctrl-click: open side by side (${OPEN_MAX} at most)`);
     open.addEventListener('click', (e) => act.open(p.id, e.metaKey || e.ctrlKey));
     // On a Mac, Ctrl-click is a right click and never fires click.
     open.addEventListener('contextmenu', (e) => {

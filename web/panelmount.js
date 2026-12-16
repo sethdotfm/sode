@@ -4,6 +4,7 @@ import { $, el } from './core.js';
 import { btn } from './formbits.js';
 import { dialogAttrs } from './modal.js';
 import { initScreen } from './panelfull.js';
+import { hostOf, setTip } from './tiphost.js';
 
 export function pageUi() {
   return {
@@ -46,7 +47,8 @@ export function liveUi(host, onBack, edit, top) {
   const name = el('span');
   name.hidden = true;
   const head = el('div', 'sode-panels__head', title, name, el('span', 'sode-panels__spacer'));
-  if (edit) edit.open.before(back);
+  // Edit lists sits in its tip's wrapper once it has a tip (tiphost.js), so Back goes before the wrapper.
+  if (edit) (hostOf(edit.open) || edit.open).before(back);
   else top.append(back);
   // A Buttons panel's title would repeat the panel picker over it, and the bar says what runs.
   head.hidden = !edit;
@@ -126,10 +128,11 @@ export function levelsBox() {
   pick.setAttribute('aria-label', 'Pick levels');
   const all = el('button', 'bl-btn bl-btn--outline bl-btn--sm sode__all', el('span', null, 'Select'), el('span', null, 'All'));
   Object.assign(all, { type: 'button', id: 'panel-lvl-all', tabIndex: -1 });
-  all.dataset.blTip = 'All levels, or none';
   const label = el('label', 'sode__label', 'Levels');
   label.htmlFor = 'panel-lvl';
   const box = el('div', 'sode__box sode__box--levels sode-gridpanel__levels', el('div', 'sode__box-head', label), input, el('div', 'sode__picker', pick, all));
+  // The wrapper joins when the box does (tiphost.js); the CSS lists it with .sode__all.
+  setTip(all, 'All levels, or none');
   box.id = 'panel-levels';
   box.hidden = true;
   return box;
@@ -140,7 +143,7 @@ function takeConfirm() {
   const dialog = el(
     'div',
     { class: 'bl-modal', id: 'confirm-dialog', ...dialogAttrs('confirm-title') },
-    el('div', 'bl-modal__header bl-modal__header--error', el('span', { class: 'bl-modal__title', id: 'confirm-title' }, 'Confirm take')),
+    el('div', 'bl-modal__header bl-modal__header--warn', el('span', { class: 'bl-modal__title', id: 'confirm-title' }, 'Confirm take')),
     el('div', { class: 'bl-modal__body sode__confirm', id: 'confirm-body' }),
     el('div', 'bl-modal__footer', btn('bl-btn--outline', 'Cancel', null, 'confirm-cancel'), btn('bl-btn--commit', 'Take', null, 'confirm-ok')),
   );

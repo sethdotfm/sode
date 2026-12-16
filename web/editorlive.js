@@ -3,7 +3,7 @@
 // there change the router and holds Back to the editor. The editor's toolbar hides while it runs (panels.css). A Grid panel's bar
 // also holds Save and Edit lists. A Grid panel also gets a drawer for the editor's own lists (editorgridlist.js), moved
 // in for the run.
-import { el, icon } from './core.js';
+import { el, icon, setTip } from './core.js';
 import { sessionFetch } from './sessionkey.js';
 import { runPanel } from './panelrun.js';
 import { liveUi } from './panelmount.js';
@@ -103,7 +103,7 @@ function gridParts(ed) {
   close.id = 'ed-live-close';
   close.append(icon('x'));
   close.setAttribute('aria-label', 'Close the lists');
-  close.dataset.blTip = 'Close the lists';
+  setTip(close, 'Close the lists');
   const holder = (col) => el('div', 'sode-live__tab', col);
   const tabs = makeTabs([
     { id: 'ed-live-srcs', text: 'Sources', panel: holder(srcs) },
@@ -145,7 +145,7 @@ function gridParts(ed) {
     const next = icon(on ? 'panel-right-close' : 'panel-right-open');
     openIcon.replaceWith(next);
     openIcon = next;
-    open.dataset.blTip = on ? 'Close the lists' : 'Order, pin, add, remove';
+    setTip(open, on ? 'Close the lists' : 'Order, pin, add, remove');
   }
 
   // Grid picks to list selection. The Cell tab edits one list at a time (editorside.js), so the kind picked last wins.

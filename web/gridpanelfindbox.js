@@ -1,6 +1,7 @@
 // The Source bar and Destination bar search boxes of a Grid panel. The rules are in gridpanelfind.js and
 // the keys in gridpanelkeys.js (findBoxAction); the run (gridpanelrun.js) joins them.
-import { el, icon } from './core.js';
+import { el, icon, setTip } from './core.js';
+import { hostOf } from './tiphost.js';
 import { keyLabel } from './keys.js';
 import { segmented } from './formbits.js';
 
@@ -42,7 +43,7 @@ export function findBoxes(host, { onText, onMode, onStep }) {
       b.tabIndex = -1;
       b.hidden = true;
       b.dataset.dir = String(dir);
-      b.dataset.blTip = tip;
+      setTip(b, tip);
       b.setAttribute('aria-label', tip.split('.')[0]);
       b.addEventListener('click', () => {
         onStep(kind, dir);
@@ -79,7 +80,7 @@ export function findBoxes(host, { onText, onMode, onStep }) {
   };
   const mode = el('div', 'sode-gridpanel__find-mode', side('find'), sw, side('filter'));
   mode.dataset.mode = now;
-  mode.dataset.blTip = `Find marks the matches. Filter shows only the matches. ${keyLabel('ctrl+/')}`;
+  setTip(mode, `Find marks the matches. Filter shows only the matches. ${keyLabel('ctrl+/')}`);
   // On a phone a focused box opens the keyboard, so a mode change leaves focus where it is.
   mode.addEventListener('click', () => document.documentElement.dataset.layout !== 'phone' && boxes[last].input.focus());
   // The phone shows the mode as two named choices in place of the switch (gridpanelphone.css).
@@ -94,7 +95,7 @@ export function findBoxes(host, { onText, onMode, onStep }) {
   );
   choice.set(now);
   const choiceRow = el('div', 'sode-gridpanel__find-choice', choice.node);
-  host.prepend(choiceRow, boxes.srcs.wrap, boxes.dsts.wrap, mode);
+  host.prepend(choiceRow, boxes.srcs.wrap, boxes.dsts.wrap, hostOf(mode) || mode);
   return {
     input: (kind) => boxes[kind].input,
     // 'srcs' or 'dsts' when node is in that box, else null.

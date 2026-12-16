@@ -2,7 +2,7 @@
 // narrowed by Find. A click selects (Shift-click a range, Cmd- or Ctrl-click one more) and + adds the selection. The
 // keyboard has one highlight, moved by the arrows; hover does not move it. Only the rows in view have nodes, since a
 // router can have thousands. Rules are editorgridrules.js.
-import { el, icon } from './core.js';
+import { el, icon, setTip } from './core.js';
 import { keyLabel } from './keys.js';
 import { btn } from './formbits.js';
 import { axisSpan, spanMax, OVER } from './gridpanelwindow.js';
@@ -28,12 +28,12 @@ export function createRouterList(o) {
   find.setAttribute('aria-controls', `ed-${key}-router`);
   find.setAttribute('aria-label', `Find ${what}s on the router`);
   const FIND_TIP = `Enter: add the highlighted. ${keyLabel('shift+enter')}: add all.`;
-  find.dataset.blTip = FIND_TIP;
+  setTip(find, FIND_TIP);
   const count = el('span', 'sode-edge__count');
   count.id = `ed-${key}-shown`;
   const addAll = btn('bl-btn--outline bl-btn--sm', '', () => addMatches());
   addAll.id = `ed-${key}-add`;
-  addAll.dataset.blTip = keyLabel('shift+enter');
+  setTip(addAll, keyLabel('shift+enter'));
   const box = el('div', 'sode-rlist');
   box.id = `ed-${key}-router`;
   box.setAttribute('role', 'listbox');
@@ -50,7 +50,7 @@ export function createRouterList(o) {
   addSel.append(icon('plus'));
   addSel.id = `ed-${key}-add-sel`;
   addSel.setAttribute('aria-label', 'Add the selected ones');
-  addSel.dataset.blTip = ADD_TIP;
+  setTip(addSel, ADD_TIP);
   const acts = el('div', 'sode-edge__acts', selNote, el('span', 'sode-panels__spacer'), addAll, addSel);
   acts.setAttribute('role', 'toolbar');
   acts.setAttribute('aria-label', `Selected ${what}s on the router`);
@@ -147,9 +147,9 @@ export function createRouterList(o) {
     const n = sel.selected.size;
     selNote.textContent = `${n} selected`;
     addSel.disabled = off || !n;
-    addSel.dataset.blTip = why || ADD_TIP;
+    setTip(addSel, why || ADD_TIP);
     find.disabled = !!why;
-    find.dataset.blTip = why || FIND_TIP;
+    setTip(find, why || FIND_TIP);
     node.toggleAttribute('data-off', !!why);
     // While Follow the router is on nothing can be added, so the part hides. An empty list folds away and leaves its
     // room to the panel's list; Find stays, and the list opens again for what it finds.

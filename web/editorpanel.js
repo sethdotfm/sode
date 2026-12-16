@@ -1,6 +1,6 @@
 // The sidebar's Panel tab: identity and size, appearance, behavior, device and feedback. Every control writes
 // one key of the panel's settings through setSetting (sidebarrules.js), so the stored file only holds choices.
-import { el, $, routerData } from './core.js';
+import { el, $, routerData, setTip } from './core.js';
 import { field, check, opt, segmented } from './formbits.js';
 import { THEMES } from './panellook.js';
 import { featureSupport, fullscreenNote, LANDSCAPE_HINT } from './panelfeel.js';
@@ -177,7 +177,7 @@ export function createPanelTab(ed) {
   fullscreenHint.id = 'ed-fullscreen-note';
   fullscreenField.append(fullscreenHint);
   const wake = toggle('wake', 'Keep the screen awake');
-  if (!feel.wake) wake.firstChild.dataset.blTip = 'This browser cannot keep the screen awake';
+  if (!feel.wake) setTip(wake.firstChild, 'This browser cannot keep the screen awake');
   const device = section(
     'Device and feedback',
     wake,
@@ -201,8 +201,8 @@ export function createPanelTab(ed) {
       const grid = isGridPanel(ed.fields());
       type.set(grid ? 'grid' : 'buttons');
       type.disable(ro || !!p);
-      if (p) typeLabel.dataset.blTip = 'Fixed after the first save';
-      else delete typeLabel.dataset.blTip;
+      if (p) setTip(typeLabel, 'Fixed after the first save');
+      else setTip(typeLabel, '');
       for (const n of buttonsOnly) n.hidden = grid;
       router.hidden = !grid;
       for (const f of followSwitches) {

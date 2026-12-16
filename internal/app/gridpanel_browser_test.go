@@ -224,7 +224,7 @@ func TestChromeGridPanelDiagonal(t *testing.T) {
 	b.waitFor("Cancel keeps the stage", `document.getElementById('confirm').hidden && `+staged(12, 5))
 	b.eval(gridXp(12, 5) + `.dispatchEvent(new MouseEvent('click', { bubbles: true, altKey: true }))`)
 	b.waitFor("Alt-click unstages only that route", `!(`+staged(12, 5)+`) && `+staged(11, 4)+` && `+staged(13, 6)+` && document.getElementById('panel-staged').textContent === '2 staged'`)
-	b.waitFor("Clear's tip names the way to unstage one route", `document.getElementById('panel-clear').dataset.blTip.includes('Alt-click')`)
+	b.waitFor("Clear's tip names the way to unstage one route", `document.getElementById('panel-clear').parentElement.dataset.blTip.includes('Alt-click')`)
 	gridKey(b, "Enter")
 	b.waitFor("the confirm lists the two", `document.getElementById('confirm-body').textContent.startsWith('Take 2 routes?')`)
 	gridConfirm(b)

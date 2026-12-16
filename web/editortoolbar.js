@@ -1,4 +1,4 @@
-import { $, el } from './core.js';
+import { $, el, setTip } from './core.js';
 import { groupPanels } from './editorrules.js';
 
 // list is GET /api/v1/panels; loaded is the open panel, or null for a new one.
@@ -48,6 +48,6 @@ export function paintToolbar(ro, saveState, dirty, loaded) {
   // plain link opens in Session mode, and a Public panel's opens for anyone.
   const copy = $('ed-copylink');
   copy.disabled = !loaded || loaded.acts === 'api';
-  if (loaded?.acts === 'api') copy.dataset.blTip = 'Share, Link with key gives the link of this panel.';
-  else delete copy.dataset.blTip;
+  if (loaded?.acts === 'api') setTip(copy, 'Share, Link with key gives the link of this panel.');
+  else setTip(copy, '');
 }

@@ -1,5 +1,5 @@
 // The toolbar's Rename opens the Panel tab with the Name field focused.
-import { $, el, icon } from './core.js';
+import { $, el, icon, setTip } from './core.js';
 
 // rename() is the sidebar's (editorside.js renameField).
 export function initNameEdit(rename) {
@@ -8,7 +8,7 @@ export function initNameEdit(rename) {
   btn.type = 'button';
   btn.id = 'ed-name-btn';
   btn.setAttribute('aria-label', 'Rename');
-  btn.dataset.blTip = 'Rename';
+  setTip(btn, 'Rename');
   btn.addEventListener('click', rename);
   $('ed-pick').closest('label').after(btn);
 }
