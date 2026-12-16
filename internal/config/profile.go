@@ -30,6 +30,8 @@ type Profile struct {
 // Go twin of PREFS in web/prefs.js; keep in step (TestPrefTable).
 var PrefValues = map[string][]string{
 	"theme":         {"system", "light", "dark"},
+	"scale":         {"100", "115", "130", "150"},
+	"density":       {"1", "2", "3"},
 	"layout":        {"auto", "phone", "desktop"},
 	"clock":         {"24", "12", "locale"},
 	"flip":          {"on", "off"},
@@ -38,7 +40,6 @@ var PrefValues = map[string][]string{
 	"nextMode":      {"number", "fuzzy"},
 	"stackGap":      {"0", "10", "30", "60", "120", "300"},
 	"searchFilters": {"on", "off"},
-	"compact":       {"on", "off"},
 	"paletteChar":   paletteValues(),
 }
 

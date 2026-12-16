@@ -49,7 +49,7 @@ func TestEverySettingsSectionSaves(t *testing.T) {
 	// the detail view (onesave_routerkeys_test.go); Protects is a list.
 	apart := map[string]bool{"this-browser": true, "my-user": true, "protects": true, "api": true, "export-import": true, "run-setup-again": true}
 	values := map[string]any{
-		"browserDefaults":      config.DeviceDefaults{Theme: "light", Layout: "desktop", Clock: "12", SetStack: "or", NextMode: "fuzzy", StackGap: "30", PaletteChar: "~"},
+		"browserDefaults":      config.DeviceDefaults{Theme: "light", Scale: "130", Density: "3", Layout: "desktop", Clock: "12", SetStack: "or", NextMode: "fuzzy", StackGap: "30", PaletteChar: "~"},
 		"brandText":            "Stage B",
 		"brandBorder":          config.BrandColors[1].Name,
 		"hiddenDsts":           "65",

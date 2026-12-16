@@ -608,8 +608,7 @@ export function connState() {
     const err = list.map((r) => (r.err ? `${routerName(r)}: ${r.err}` : '')).filter(Boolean);
     down = { title: lostTitle(LINK_WORDS.every), err: err.join('\n'), links: [true, false], routers: list };
   }
-  // ok: every link up, the only state that Compact view is allowed to hide the status for. degraded: the lost routers
-  // while Sode is Degraded, with no banner.
+  // ok: every link up. degraded: the lost routers while Sode is Degraded, with no banner.
   return {
     ws,
     rt: [dot, `Router ${word}`],

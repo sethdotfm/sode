@@ -1,34 +1,10 @@
-/* The root font size scales the whole UI (AGENTS.md, Frontend): 100%, and 90% on a Grid panel's page and its Live
-   Editor so more of the grid shows. The phone stays at 100% on every page. Only a grid in a panel page's main counts:
-   the Grid popup's grid on the main page must not resize the page behind it. The Live Editor of a Grid panel counts
-   from its start (data-live="grid", editorlive.js): its grid comes after a fetch, and the drawer must not move then. */
-html {
-  font-size: 100%;
-}
-:root:not([data-layout="phone"]):has(.sode-panels .sode-gridpanel, .sode-ed[data-live="grid"]) {
-  font-size: 90%;
-}
-/* A desktop window wider than 2400 px is a big screen with no OS scale. Above 2400 px the root grows by 1px for each 180
-   px, to 150% (24px) at 3840 by 2160. The Grid panel page grows the same way from its 90%, to 135% (/ 200). The size
-   follows the smaller of the width and 16/9 of the height (177.78vh), so an ultrawide grows as a 16:9 screen of its
-   height: 3440 by 1440 is 2560 by 1440. At 2400 px both stay as above, so the size has no step. Most 4K screens have an
-   OS scale and are not this wide. */
-@media (min-width: 2400px) {
-  html:not([data-layout="phone"]) {
-    font-size: clamp(100%, 100% + (min(100vw, 177.78vh) - 2400px) / 180, 150%);
-  }
-  :root:not([data-layout="phone"]):has(.sode-panels .sode-gridpanel, .sode-ed[data-live="grid"]) {
-    font-size: clamp(90%, 90% + (min(100vw, 177.78vh) - 2400px) / 200, 135%);
-  }
-}
 :root {
-  /* The three control heights. field: the big patch boxes. action: anything used live (patching, panels, Take, chips,
-     list rows that take a press); nothing used live is lower. compact: toolbars and forms away from the patch flow.
-     confirm: the churning-letter Confirm button, between action and field. */
+  /* Sode's control heights for the patch flow, over the kit's (which follow the Density pref). field: the big patch
+     boxes. action: anything used live (patching, panels, Take, list rows that take a press); nothing used live is
+     lower. confirm: the churning-letter Confirm button, between action and field. */
   --sode-h-field: 4rem;
   --sode-h-confirm: 3rem;
   --sode-h-action: 2.5rem;
-  --sode-h-compact: 2rem;
   --sode-side-w: 0.3125rem;
   /* The Levels box's edge. The kit has no level role color (KIT-FEEDBACK.md), so it is neutral: the Source and
      Destination edges keep their role colors. */
@@ -118,19 +94,9 @@ html {
     transition: none;
   }
 }
-/* The kit's control sizes on the desktop layout: plain and small controls are compact, large ones are actions, and an
-   icon button is square. A page part used live lifts its controls to the action height (below). The phone keeps
-   the kit's own sizes (mobile.css sets its touch sizes). A small button is full height with small text, so use
-   bl-btn--sm only in dense rows (table and list rows), never on a standalone button. */
-:root:not([data-layout="phone"]) {
-  --bl-control-h: var(--sode-h-compact);
-  --bl-control-h-sm: var(--sode-h-compact);
-  --bl-control-h-lg: var(--sode-h-action);
-  --bl-icon-btn-w: var(--sode-h-compact);
-}
 /* The patch page is used live, so its buttons (Edit, Filters, Clear, Select None and the others) are actions. :where()
    keeps these at the kit's weight, so a button with its own size (Take, the field-high + and arrow) keeps it. A
-   History row is the press target and is an action high with compact buttons in it, so they stay compact. */
+   History row is the press target and is an action high with the kit's buttons in it, so they keep the kit's size. */
 :where(:root:not([data-layout="phone"]) #patch-view) .bl-btn:where(:not(#history *)) {
   height: var(--sode-h-action);
 }
@@ -382,8 +348,7 @@ html {
 .sode__brandframe[hidden] {
   display: none;
 }
-/* Step in is the kit's override status: an override that is in force (docs/color-roles.md). Outside every Compact
-   view fade rule in desktop.css. */
+/* Step in is the kit's override status: an override that is in force (docs/color-roles.md). */
 .sode__stepframe {
   border: var(--bl-space-3) solid var(--bl-status-override);
   inset: 0;
@@ -643,12 +608,12 @@ html {
 .sode__end--dst {
   box-shadow: inset var(--sode-side-w) 0 0 var(--bl-dest);
 }
-/* On the desktop every chip is a compact control (Home's History, staged list and Confirm). The phone keeps the
-   smaller chip. */
+/* On the desktop every chip is a kit control high, which follows the Density pref (Home's History, staged list and
+   Confirm). The phone keeps the smaller chip. */
 /* Inline-block, not flex: a chip's text keeps its spaces and its ellipsis. */
 :root:not([data-layout="phone"]) .sode__end {
   display: inline-block;
-  line-height: calc(var(--sode-h-compact) - 2 * var(--bl-border-w));
+  line-height: calc(var(--bl-control-h) - 2 * var(--bl-border-w));
   padding-bottom: 0;
   padding-top: 0;
   vertical-align: middle;
@@ -1952,7 +1917,7 @@ html {
   min-width: 0;
 }
 /* The default router of a patch box (boxrouter.js), only with two or more routers. It is on a line under the left
-   side of its box, level with Show all at the right (compact, as Show all is). So the box head keeps its room for
+   side of its box, level with Show all at the right (a kit control high, as Show all is). So the box head keeps its room for
    the label and Last and Next, and the heads of the row keep one height. */
 .sode__box-router-at {
   align-self: flex-start;
@@ -1963,7 +1928,7 @@ html {
   gap: var(--bl-space-1);
   touch-action: none;
   font-size: var(--bl-text-xs);
-  height: var(--sode-h-compact);
+  height: var(--bl-control-h);
   margin-top: calc(var(--bl-space-1) - var(--bl-space-2));
   min-height: 0;
 }

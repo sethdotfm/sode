@@ -44,7 +44,7 @@ export const LINK_WORDS = { server: 'The Server link is down.', router: 'The Rou
 // The Lost link banner's title from a LINK_WORDS sentence: "Lost link: the Server link is down".
 export const lostTitle = (s) => `Lost link: ${s[0].toLowerCase()}${s.slice(1).replace(/\.$/, '')}`;
 
-// Compact view hides the status only while this is true.
+// Every Router link is up.
 export const allUp = (list) => list.length > 0 && list.every((r) => r.state === 'ok');
 
 // lost: the link of r is down, or connecting again after a failure. A router that connects for the first time is not

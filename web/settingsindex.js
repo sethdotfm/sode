@@ -197,6 +197,8 @@ export const DICT = {
 
   // ---- This browser / Defaults
   ...both('theme', ['dark', 'light', 'colour', 'color', 'mode', 'night', 'appearance', 'theme', 'dark mode', 'light mode']),
+  ...both('scale', ['scale', 'size', 'zoom', 'bigger', 'smaller', 'text size', 'large text', 'big screen', '4k', 'percent']),
+  ...both('density', ['density', 'compact', 'dense', 'spacing', 'control size', 'touch', 'small', 'large', 'roomy']),
   ...both('layout', ['desktop', 'phone', 'mobile', 'tablet', 'touch', 'size', 'narrow', 'responsive']),
   ...both('clock', ['time', '24h', '24 hour', '12 hour', '12h', 'am pm', 'hours', 'format', 'clock', 'timestamp']),
   ...both('flip', ['order', 'swap', 'reverse', 'destination first', 'source first', 'dst', 'src', 'boxes', 'flip']),
@@ -206,24 +208,10 @@ export const DICT = {
   ...both('stack-gap', ['stack', 'stacked', 'rows', 'gap', 'merge', 'quick changes', 'seconds', 'history', 'off', 'time']),
   ...both('next-mode', ['next', 'increment', 'plus one', 'number', 'fuzzy', 'chip', 'ctrl shift s', 'following']),
   ...both('palette-char', ['palette', 'palette character', 'command', 'search everything', 'greater than', 'ctrl shift p', 'off']),
-  ...both('compact', [
-    'compact',
-    'compact view',
-    'minimal',
-    'hide history',
-    'small',
-    'simple',
-    'alt shift c',
-    'centre',
-    'center',
-    'hide buttons',
-    'clean',
-    'focus',
-  ]),
 
   // ---- My defaults (per-row buttons shown while signed in)
   ...Object.fromEntries(
-    ['theme', 'layout', 'clock', 'flip', 'scrollTop', 'searchFilters', 'setStack', 'stackGap', 'nextMode', 'compact', 'paletteChar'].flatMap((n) => [
+    ['theme', 'scale', 'density', 'layout', 'clock', 'flip', 'scrollTop', 'searchFilters', 'setStack', 'stackGap', 'nextMode', 'paletteChar'].flatMap((n) => [
       ['my-default-' + n, ['my default', 'save as my default', 'set as my default', 'profile', 'personal', 'follow me', 'account']],
       ['my-default-clear-' + n, ['my default', 'clear my default', 'remove', 'profile', 'personal', 'account']],
     ]),

@@ -5,7 +5,7 @@ import { listStep, pickOrAdd } from './keys.js';
 import { levelBar, levelsShown } from './levelview.js';
 import { srcRow } from './routes.js';
 import { viaWordMark } from './viaview.js';
-import { timeNodes, compactOn } from './device.js';
+import { timeNodes } from './device.js';
 import { historyPager, beforeGroups, attachFollows, entryNote, undoneBadge, statusNode, groupLevels, groupRouter, groupIds, routeNote } from './history.js';
 import { planEmpty, showResult } from './plans.js';
 import { backStep, forwardStep, ownTakes, redoSteps, keepRedo, entryKey } from './stepback.js';
@@ -257,14 +257,6 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
   }
   histList.addEventListener('blur', () => document.documentElement.removeAttribute('data-keys-on'));
   const keyMode = () => keysOn && document.activeElement === histList;
-  // Keep in step with the Compact view rule in desktop.css.
-  const historyShown = () => !compactOn() || document.documentElement.dataset.sodePick === '';
-  // Compact view turned on mid keyboard mode: History is gone, so focus goes back to Source.
-  on('prefs', () => {
-    if (historyShown() || !histArea(document.activeElement)) return;
-    setKeys(false);
-    focusBox(boxes.src.input);
-  });
   document.addEventListener(
     'pointerdown',
     (e) => {
@@ -499,5 +491,5 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     return !!n && (histList.contains(n) || $('history-more').contains(n));
   }
 
-  return { renderHistory, enterKeys, keyMode, historyShown, histList, histArea, onListKey, undoLast, redoLast, pager, useEnd };
+  return { renderHistory, enterKeys, keyMode, histList, histArea, onListKey, undoLast, redoLast, pager, useEnd };
 }

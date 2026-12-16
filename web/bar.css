@@ -314,7 +314,7 @@
   color: var(--bl-text-strong);
   cursor: pointer;
   font: inherit;
-  min-height: var(--sode-h-compact);
+  min-height: var(--bl-control-h);
   padding: var(--bl-space-2) 0;
   text-align: start;
   width: 100%;

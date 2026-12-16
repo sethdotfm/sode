@@ -1,4 +1,4 @@
-// Step in (GLOSSARY.md): a fixed border color, never the Branding color, inside the lost-link border. Compact view never fades it.
+// Step in (GLOSSARY.md): a fixed border color, never the Branding color, inside the lost-link border.
 import { el, on } from './core.js';
 import { steppedIn, stepOut } from './stepin.js';
 

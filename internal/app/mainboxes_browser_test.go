@@ -318,16 +318,3 @@ func pickShape(b *tab) (string, float64) {
 	})()`).([]any)
 	return r[0].(string), r[1].(float64)
 }
-
-// levelPicksAt gives the rows of level picks, whether they scroll sideways, and whether the picks' scroller and Select
-// All are inside the Levels box.
-func levelPicksAt(b *tab) (rows int, scrolls, inside bool) {
-	r := b.eval(`(() => {
-		const p = document.getElementById('lvl-pick');
-		const rows = new Set([...p.children].map((n) => Math.round(n.getBoundingClientRect().top))).size;
-		const box = document.querySelector('.sode__box--levels').getBoundingClientRect();
-		const inside = [p, document.getElementById('lvl-all')].map((n) => n.getBoundingClientRect()).every((r) => r.left >= box.left - 0.5 && r.right <= box.right + 0.5);
-		return [rows, p.scrollWidth > p.clientWidth + 1, inside];
-	})()`).([]any)
-	return int(r[0].(float64)), r[1].(bool), r[2].(bool)
-}

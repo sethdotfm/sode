@@ -50,7 +50,7 @@ func TestChromeStepInWritesNoSessionKeys(t *testing.T) {
 	a := simApp(t, sim, func(c *config.Config) {
 		c.Users[0].Role, c.Users[0].Persistent = config.RoleAdministrator, true
 		bo := mkUser(t, "Bo", "567890")
-		bo.Profile.Prefs = map[string]string{"compact": "on"} // Bo's profile reaches the page, so a cache write would show
+		bo.Profile.Prefs = map[string]string{"density": "3"} // Bo's profile reaches the page, so a cache write would show
 		c.Users = append(c.Users, bo)
 	})
 	ctx, cancel := context.WithCancel(context.Background())
@@ -92,7 +92,7 @@ func TestChromeStepInWritesNoSessionKeys(t *testing.T) {
 }
 
 // While stepped in, the page border has the step-in colour, not the Branding one, and "Bo stepped in" shows with Step
-// out. Bo's Compact view never fades the label, and it still shows after the layout turns to phone. The typed source
+// out. Bo's profile Density applies, and the label still shows after the layout turns to phone. The typed source
 // stays across Step in and Step out.
 func TestChromeStepInBorderAndLabel(t *testing.T) {
 	b := startBrowser(t)
@@ -101,7 +101,7 @@ func TestChromeStepInBorderAndLabel(t *testing.T) {
 		c.Users[0].Role, c.Users[0].Persistent = config.RoleAdministrator, true
 		c.BrandBorder = "violet"
 		bo := mkUser(t, "Bo", "567890")
-		bo.Profile.Prefs = map[string]string{"compact": "on"}
+		bo.Profile.Prefs = map[string]string{"density": "3"}
 		c.Users = append(c.Users, bo)
 	})
 	ctx, cancel := context.WithCancel(context.Background())
@@ -124,14 +124,14 @@ func TestChromeStepInBorderAndLabel(t *testing.T) {
 	stepInAs(b, "Bo", "567890")
 	b.waitFor("stepped in as Bo", `!document.getElementById('account-stepout').hidden`)
 	b.eval(`document.getElementById('settings-exit').click(); true`)
-	b.waitFor("Settings closed in Compact view", `!document.documentElement.dataset.view && document.documentElement.hasAttribute('data-compact')`)
+	b.waitFor("Settings closed at Bo's Density", `!document.documentElement.dataset.view && document.documentElement.dataset.density === '3'`)
 
 	frame := `(() => {
 		const f = getComputedStyle(document.querySelector('.sode__stepframe'));
 		const brand = getComputedStyle(document.querySelector('.sode__brandframe')).borderTopColor;
 		return f.display === 'block' && f.position === 'fixed' && parseFloat(f.borderTopWidth) > 0 && f.borderTopColor !== brand && brand !== 'rgba(0, 0, 0, 0)';
 	})()`
-	// The label and everything round it are opaque, after Compact view's fade would have run.
+	// The label and everything round it are opaque.
 	label := `(() => {
 		const bar = document.getElementById('stepbar');
 		const r = bar.getBoundingClientRect();
@@ -140,11 +140,8 @@ func TestChromeStepInBorderAndLabel(t *testing.T) {
 		return true;
 	})()`
 	b.waitFor("step-in border, not the Branding colour", frame)
-	// A real pointer at rest away from the faded chrome, as in TestChromeMainCompact: the status fades, the label does not.
-	b.call("Input.dispatchMouseEvent", map[string]any{"type": "mouseMoved", "x": 640, "y": 400})
-	b.waitFor("Compact view faded the status", `document.getElementById('conn').classList.contains('sode__conn--ok') && getComputedStyle(document.getElementById('conn')).opacity === '0'`)
-	b.waitFor("label shows in Compact view", label)
-	b.shot("compact")
+	b.waitFor("label shows", label)
+	b.shot("stepped-in")
 	if got := b.eval(`document.getElementById('src').value`); got != "cam" {
 		t.Fatalf("typed source after Step in = %v, want cam", got)
 	}

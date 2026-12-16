@@ -55,6 +55,20 @@ v2 loads no v1 files, and a page whose build label differs from the hello's relo
 | `SIM_FOLLOWS` | `SIM_EXTERNAL_FOLLOW` | simulator env |
 | `sode-device-defaults` | `sode-browser-defaults` | `localStorage` |
 
+## Prefs for the Belay Lab UI kit
+
+The kit's `prefs.js` owns Theme, Scale and Density on `<html>` (ADR 0014). Sode's layered prefs give it the values. The owner approved the rename of `compact` to `density` (2026-12-15). v2 has no legacy read paths, so Sode reads no old `compact` value. A browser, profile or `config.yaml` with one gets Density 2. `config.yaml` keeps an old `browserDefaults.compact` key as an unknown key.
+
+| Old name | New name | Where |
+| --- | --- | --- |
+| `compact` (on or off) | `density` (`1`, `2` or `3`) | `browserDefaults` in `config.yaml` and the hello, profile prefs |
+| `sode-compact` | `sode-density` | `localStorage` |
+| (none) | `scale` (`100`, `115`, `130` or `150`) | `browserDefaults` in `config.yaml` and the hello, profile prefs |
+| (none) | `sode-scale` | `localStorage` |
+| `data-compact` on `<html>` | removed: the kit's `data-density` | page attribute |
+
+Sode does not write the theme, Scale or Density to `<html>` itself any more. `belay-ui-prefs` is the kit's own `localStorage` key: a copy that the kit writes when Sode sets a value. Sode's prefs win at every load.
+
 ## Hello fields v2 removed
 
 The hello's `routers` list carries the names, tally, levels and link of every router. So these fields of the first router left the hello (#812). The page reads them from the first element of `routers`.

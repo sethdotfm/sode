@@ -144,7 +144,10 @@ func BrandNames() []string {
 
 // DeviceDefaults mirrors the per-browser prefs in web/prefs.js.
 type DeviceDefaults struct {
-	Theme         string `yaml:"theme" json:"theme"`
+	Theme string `yaml:"theme" json:"theme"`
+	// Scale and Density are the kit's prefs.js steps (web/vendor/belay-ui/js/prefs.js), driven by web/device.js.
+	Scale         string `yaml:"scale" json:"scale"`
+	Density       string `yaml:"density" json:"density"`
 	Layout        string `yaml:"layout" json:"layout"`
 	Clock         string `yaml:"clock" json:"clock"`
 	Flip          bool   `yaml:"flip" json:"flip"`
@@ -153,7 +156,6 @@ type DeviceDefaults struct {
 	SetStack      string `yaml:"setStack" json:"setStack"`
 	NextMode      string `yaml:"nextMode" json:"nextMode"`
 	StackGap      string `yaml:"stackGap" json:"stackGap"`
-	Compact       bool   `yaml:"compact" json:"compact"`
 	// PaletteChar is one of PaletteChars, or "off" for no Palette character.
 	PaletteChar string         `yaml:"paletteChar" json:"paletteChar"`
 	Extra       map[string]any `yaml:",inline" json:"-"`
@@ -165,6 +167,8 @@ var deviceEnums = []struct {
 	get       func(*DeviceDefaults) *string
 }{
 	{"theme", "default theme must be system, light or dark", func(d *DeviceDefaults) *string { return &d.Theme }},
+	{"scale", "default scale must be 100, 115, 130 or 150", func(d *DeviceDefaults) *string { return &d.Scale }},
+	{"density", "default density must be 1, 2 or 3", func(d *DeviceDefaults) *string { return &d.Density }},
 	{"layout", "default layout must be auto, phone or desktop", func(d *DeviceDefaults) *string { return &d.Layout }},
 	{"clock", "default clock must be 24, 12 or locale", func(d *DeviceDefaults) *string { return &d.Clock }},
 	{"setStack", "default set stacking must be and or or", func(d *DeviceDefaults) *string { return &d.SetStack }},
@@ -218,7 +222,7 @@ func Defaults() Config {
 		MaxPinLen:            DefaultMaxPinLen,
 		API:                  DefaultAPISettings(),
 		GuestAPIScopes:       slices.Clone(DefaultGuestScopes),
-		DeviceDefaults:       DeviceDefaults{Theme: "system", Layout: "auto", Clock: "24", ScrollTop: true, SetStack: "and", NextMode: "number", StackGap: "30", PaletteChar: PaletteDefault},
+		DeviceDefaults:       DeviceDefaults{Theme: "system", Scale: "100", Density: "2", Layout: "auto", Clock: "24", ScrollTop: true, SetStack: "and", NextMode: "number", StackGap: "30", PaletteChar: PaletteDefault},
 	}
 }
 

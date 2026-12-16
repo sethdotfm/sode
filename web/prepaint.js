@@ -1,4 +1,5 @@
-// Classic script in <head> (blocks) so there is no flash: theme, plus layout, flip and compact on the main page (other pages: data-only="theme").
+// Classic script in <head> (blocks) so there is no flash. Every page gets the theme, scale and density. The main page
+// also gets layout and flip; other pages pass data-only="theme".
 // Repeats prefs.js resolve() and cachedProfile() inline; web/test/prepaint.test.mjs fails if they disagree.
 (() => {
   const root = document.documentElement;
@@ -42,10 +43,13 @@
     for (const v of [word(mine[name]), word(g[name])]) if (ok.includes(v)) return v;
     return def;
   };
+  // The kit's prefs.js (loaded before this file) puts them on <html>; its own stored copy is only a copy. As device.js
+  // applyKit().
   const theme = pick('sode-theme', 'theme', ['system', 'light', 'dark'], 'system');
-  if (theme !== 'system') root.dataset.theme = theme;
-  // The kit's prefs.js (loaded before this file) sets its own theme on <html> again when the page has loaded.
-  globalThis.blPrefs?.set('theme', theme === 'system' ? 'auto' : theme);
+  const kit = globalThis.blPrefs;
+  kit?.set('theme', theme === 'system' ? 'auto' : theme);
+  kit?.set('scale', pick('sode-scale', 'scale', ['100', '115', '130', '150'], '100'));
+  kit?.set('density', pick('sode-density', 'density', ['1', '2', '3'], '2'));
   // The accent from the last page border color, as brand.js left it (ACCENT_TOKENS in accent.js); the hello corrects it.
   try {
     const a = JSON.parse(get('sode-accent'));
@@ -60,5 +64,4 @@
   root.dataset.layout = layout;
   if (layout === 'phone') root.dataset.blLayout = 'phone';
   if (pick('sode-flip', 'flip', ['on', 'off'], 'off') === 'on') root.dataset.flip = '';
-  if (pick('sode-compact', 'compact', ['on', 'off'], 'off') === 'on') root.dataset.compact = '';
 })();

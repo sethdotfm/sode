@@ -1,3 +1,6 @@
 - Changed: The web UI uses the Belay Lab UI 0.2.1 kit in place of PatchBay 2.4.0. Pages use the kit's fonts (Atkinson Hyperlegible Next), colors and control sizes. The edge of the Levels box is grey, since the kit has no level color.
 - Changed: Every tooltip sits on a wrapper around its control, as the kit asks. A tip looks and works as before.
 - Changed: The Step in border and label use the blue of the kit's override status in place of a level color.
+- Added: Scale (100, 115, 130 or 150%) and Density (1, 2 or 3). They are in Settings > This browser, in profiles, in Everyone's defaults and in the Palette. Panel pages follow the Scale and Density of the person who looks at them.
+- Removed: Compact view and its key, Alt+Shift+c. Density 1 takes its place. An old Compact view setting is not read.
+- Removed: the page no longer grows by itself on a screen wider than 2400 px, and the Grid panel page no longer starts at 90%. Use Scale.

@@ -21,7 +21,8 @@ import { closeShown } from './dialogkeys.js';
 import { closeOpenConfirm } from './keyconfirm.js';
 import { lockState } from './lock.js';
 import { lockCovers } from './lockrules.js';
-import { pref, isDark, flipTheme } from './device.js';
+import { pref, isDark, flipTheme, stepPref } from './device.js';
+import { PREFS, PREF_LABELS } from './prefs.js';
 import { profileName, profile, saveProfile } from './profile.js';
 import { readJSON, writeJSON, readTab, writeTab } from './store.js';
 import { myRights } from './editorrights.js';
@@ -480,6 +481,10 @@ function runHere(row) {
     const dark = isDark();
     flipTheme();
     showResult('done', 'Theme changed', `The theme is ${dark ? 'light' : 'dark'} now.`);
+  } else if (id === 'scale' || id === 'density') {
+    stepPref(id);
+    const name = PREF_LABELS[id];
+    showResult('done', `${name} changed`, `The ${name.toLowerCase()} is ${PREFS[id].values[pref(id)]} now.`);
   }
 }
 

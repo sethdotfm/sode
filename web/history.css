@@ -759,8 +759,7 @@ html[data-alt] .sode__chip-key {
   min-height: var(--bl-control-h);
 }
 /* The bookmark chips and filter set chips are pressed live, so on the desktop patch page they are an action high, as
-   the buttons beside them are (base.css). One text size for the chips and those buttons. Compact mode (desktop.css)
-   keeps its own smaller size. */
+   the buttons beside them are (base.css). One text size for the chips and those buttons. */
 :where(:root:not([data-layout="phone"]) #patch-view) :is(.sode__presets, .sode__sets-bar) .sode__set {
   min-height: var(--sode-h-action);
 }

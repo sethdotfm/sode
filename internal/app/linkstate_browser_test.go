@@ -7,7 +7,7 @@ import (
 
 // Link state with two routers (docs/tielines-design.md, Link state on the page). Router B's simulator stops: Sode is
 // Degraded. The one Routers icon is amber and says "1 of 2 down", the note names router B's destinations, and the Lost
-// link banner does not show. Compact view shows only the Routers icon. Take stays on for router A. /log has an uptime line and link rows for each
+// link banner does not show. Take stays on for router A. /log has an uptime line and link rows for each
 // router. Then router A's simulator stops too: Sode is Down, and the banner shows a node for each router.
 func TestChromeDegradedRouter(t *testing.T) {
 	b := startBrowser(t)
@@ -22,9 +22,6 @@ func TestChromeDegradedRouter(t *testing.T) {
 
 	b.open(srv.URL + "/")
 	b.waitFor("Source box", `!!document.getElementById('src')`)
-	b.eval(`localStorage.setItem('sode-compact', 'on'); true`)
-	b.open(srv.URL + "/")
-	b.waitFor("Compact view", `document.documentElement.hasAttribute('data-compact')`)
 	const states = `[...document.querySelectorAll('#conn-routers .sode__state')].map((d) => d.dataset.state).join(',')`
 	b.waitFor("one Routers icon, with no color", states+` === 'ok' && document.getElementById('conn-degraded').hidden`)
 
@@ -37,12 +34,7 @@ func TestChromeDegradedRouter(t *testing.T) {
 	if b.eval(`!document.getElementById('conn-down').hidden || document.documentElement.dataset.conn !== 'up'`).(bool) {
 		t.Fatal("the Lost link banner shows while Sode is Degraded")
 	}
-	b.waitFor("Compact view shows only the Routers icon", `(() => {
-		const o = (n) => getComputedStyle(n).opacity;
-		const srv = document.getElementById('conn-srv-dot').parentElement;
-		const rt = document.querySelector('#conn-routers > .sode__conn-open');
-		return o(srv) === '0' && o(rt) === '1' && !document.getElementById('conn').classList.contains('sode__conn--ok');
-	})()`)
+	b.waitFor("the status is not marked ok", `!document.getElementById('conn').classList.contains('sode__conn--ok')`)
 	if b.eval(`document.getElementById('patch').getAttribute('aria-disabled')`) != "false" {
 		t.Fatal("Take is off while router A is up")
 	}
@@ -71,7 +63,6 @@ func TestChromeDegradedRouter(t *testing.T) {
 			nodes.length === 2 && nodes[0].startsWith('Router A') && nodes[1].startsWith('Router B') && !nodes.some((n) => /Router (.) Router \1/.test(n)) &&
 			getComputedStyle(box.querySelector('.sode__down-why code')).whiteSpace === 'pre-line' && document.getElementById('conn-degraded').hidden;
 	})()`)
-	b.waitFor("Down: the full status shows in Compact view", `getComputedStyle(document.getElementById('conn-srv-dot').parentElement).opacity === '1'`)
 
 	for _, e := range b.problems() {
 		if !strings.Contains(e, "net::ERR_CONNECTION_REFUSED") {

@@ -66,6 +66,8 @@ levelColors: []
 pinWaits: true
 browserDefaults:
     theme: system
+    scale: "100"
+    density: "2"
     layout: auto
     clock: "24"
     flip: false
@@ -74,7 +76,6 @@ browserDefaults:
     setStack: and
     nextMode: number
     stackGap: "30"
-    compact: false
     paletteChar: '>'
 newUserDefaults:
     persistent: false

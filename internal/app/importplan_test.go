@@ -410,14 +410,14 @@ func TestAddImportSettingsKeepNestedKeysTheFileLacks(t *testing.T) {
 	for name, b := range unzipAll(t, exported(t, a, tok, exportReq{Categories: []string{catSettings}, Sections: secs})) {
 		files[name] = string(b)
 	}
-	files["settings.yaml"] = regexp.MustCompile(`(?m)^\s+(panel|logReads|compact|noAutoLock): .*\n`).ReplaceAllString(files["settings.yaml"], "")
+	files["settings.yaml"] = regexp.MustCompile(`(?m)^\s+(panel|logReads|flip|noAutoLock): .*\n`).ReplaceAllString(files["settings.yaml"], "")
 	lifeCommit(t, a, func(cfg *config.Config) {
-		cfg.Locks.Panel, cfg.API.LogReads, cfg.DeviceDefaults.Compact, cfg.NewUserDefaults.NoAutoLock = true, true, true, true
+		cfg.Locks.Panel, cfg.API.LogReads, cfg.DeviceDefaults.Flip, cfg.NewUserDefaults.NoAutoLock = true, true, true, true
 	})
 	grantRecheck(a, c)
 	applied(t, postApply(t, a, tok, zipOf(t, files), importReq{Mode: importAdd}))
-	if cfg := a.r().cfg; !cfg.Locks.Panel || !cfg.API.LogReads || !cfg.DeviceDefaults.Compact || !cfg.NewUserDefaults.NoAutoLock {
-		t.Fatalf("locks %+v, api %+v, compact %v, new users %+v", cfg.Locks, cfg.API, cfg.DeviceDefaults.Compact, cfg.NewUserDefaults)
+	if cfg := a.r().cfg; !cfg.Locks.Panel || !cfg.API.LogReads || !cfg.DeviceDefaults.Flip || !cfg.NewUserDefaults.NoAutoLock {
+		t.Fatalf("locks %+v, api %+v, flip %v, new users %+v", cfg.Locks, cfg.API, cfg.DeviceDefaults.Flip, cfg.NewUserDefaults)
 	}
 }
 

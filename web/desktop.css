@@ -239,9 +239,9 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
 .sode__menu-count[hidden] {
   display: none;
 }
-/* Room for the Show all button: a compact control and the gap above it. */
+/* Room for the Show all button: a control and the gap above it. */
 .sode__box {
-  --sode-all-h: calc(var(--sode-h-compact) + var(--bl-space-1));
+  --sode-all-h: calc(var(--bl-control-h) + var(--bl-space-1));
 }
 .sode__menu-all {
   display: flex;
@@ -268,7 +268,7 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
 .sode__menu-all .bl-btn {
   color: var(--bl-text-muted);
   font-size: var(--bl-text-xs);
-  height: var(--sode-h-compact);
+  height: var(--bl-control-h);
   min-height: 0;
   padding: 0 var(--bl-space-3);
 }
@@ -427,108 +427,11 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
   gap: var(--bl-space-2);
 }
 
-/* Compact view (pref compact, html[data-compact]): desktop only, and the usual page again while a preset picks takes from
-   History (historypick.js sets data-sode-pick=""). Keep in step with historyShown() in desktophistory.js. */
-:root[data-layout="desktop"][data-compact]:not([data-sode-pick=""]) #patch-view > .sode__history {
-  display: none;
-}
-/* The block sits in the middle of the viewport. The match lists are already out of flow; #result hangs below Presets
-   out of flow too, so a failed take does not move the boxes. */
-:root[data-layout="desktop"][data-compact]:not([data-sode-pick=""]):not([data-view="settings"]) .sode {
-  display: grid;
-  /* The page's width, so the boxes keep the width they have outside Compact view. */
-  grid-template-columns: minmax(0, var(--sode-main-w));
-  max-width: var(--sode-main-w);
-  min-height: 100dvh;
-  padding: calc(var(--sode-pad-bottom) + var(--sode-down-h, 0px)) var(--bl-space-8) var(--sode-pad-bottom);
-  place-content: center;
-}
-:root[data-layout="desktop"][data-compact]:not([data-sode-pick=""]) #patch-view {
-  gap: var(--bl-space-6);
-  position: relative;
-}
-/* compactcentre.js sets the nudge that puts the boxes, not the whole block, at the viewport's centre. Relative offsets,
-   not a transform, so a fixed part inside keeps the viewport as its containing block. */
-:root[data-layout="desktop"][data-compact]:not([data-sode-pick=""]):not([data-view="settings"]) #patch-view {
-  left: var(--sode-centre-x, 0px);
-  top: var(--sode-centre-y, 0px);
-}
-:root[data-layout="desktop"][data-compact]:not([data-sode-pick=""]) #patch-view > .sode__result {
-  left: 0;
-  margin-top: var(--bl-space-4);
-  position: absolute;
-  top: 100%;
-}
-/* Label and pins sit together in the middle, under the centred boxes. */
-:root[data-layout="desktop"][data-compact]:not([data-sode-pick=""]) .sode__presets {
-  justify-content: center;
-  margin: 0;
-}
-:root[data-layout="desktop"][data-compact]:not([data-sode-pick=""]) #patch-view .sode__presets > .sode__label {
-  flex: none;
-  font-size: var(--bl-text-xs);
-}
-:root[data-layout="desktop"][data-compact]:not([data-sode-pick=""]) .sode__presets > .sode__sets {
-  flex: 0 1 auto;
-  gap: var(--bl-space-1);
-  justify-content: center;
-}
-/* With no pins the empty run would still take a gap and pull the group off centre. */
-:root[data-layout="desktop"][data-compact]:not([data-sode-pick=""]) .sode__presets > .sode__sets:not(:has(.sode__set)) {
-  display: none;
-}
-:root[data-layout="desktop"][data-compact]:not([data-sode-pick=""]) .sode__presets .sode__set {
-  font-size: var(--bl-text-xs);
-  min-height: var(--bl-control-h-sm);
-}
-/* The corner items fade out but keep their place, tab stop and name. Hover or focus shows them again. The status hides
-   only while both links are up (sode__conn--ok, desktop.js). The Lock bar fades on .sode-lock__who-bar, since
-   .sode-lock__who's own transition belongs to the Lock; an open drop-down (is-menu) keeps it shown. */
-:root[data-layout="desktop"][data-compact]:not([data-view="settings"]) .sode__conn--ok,
-:root[data-layout="desktop"][data-compact]:not([data-view="settings"], [data-sode-lock]) .sode-lock__who:not(.is-hand) .sode-lock__who-bar {
-  opacity: 0;
-  transition: opacity var(--sode-motion-reveal) var(--bl-ease);
-}
-:root[data-layout="desktop"][data-compact]:not([data-view="settings"]) .sode__conn--ok:is(:hover, :focus-within),
-:root[data-layout="desktop"][data-compact]:not([data-view="settings"], [data-sode-lock])
-  .sode-lock__who:not(.is-hand):is(:hover, :focus-within, .is-menu)
-  .sode-lock__who-bar {
-  opacity: 1;
-}
-/* Degraded (sode__conn--degraded, connview.js): only the Routers icon and its count of lost routers stay. The Server
-   status fades as it does while every link is up. The full status shows again with the Lost link banner. */
-:root[data-layout="desktop"][data-compact]:not([data-view="settings"]) .sode__conn--degraded:not(:hover, :focus-within) > :is(.bl-status, .sode__conn-addr) {
-  opacity: 0;
-}
-:root[data-layout="desktop"][data-compact]:not([data-view="settings"]) .sode__conn--degraded :is(.bl-status, .sode__conn-addr) {
-  transition: opacity var(--sode-motion-reveal) var(--bl-ease);
-}
-/* A transparent apron reaches from each faded corner item toward the middle and out to the viewport edges, so a pointer
-   anywhere near the corner brings it back. Kept short of the centred block at 1280x720; TestChromeMainCompact checks it. */
-:root[data-layout="desktop"][data-compact]:not([data-view="settings"]) .sode__conn--ok::before,
-:root[data-layout="desktop"][data-compact]:not([data-view="settings"], [data-sode-lock]) .sode-lock__who:not(.is-hand)::before {
-  --sode-apron: 6rem;
-  content: "";
-  inset: calc(var(--sode-apron) * -1);
-  position: absolute;
-  z-index: -1;
-}
-:root[data-layout="desktop"][data-compact]:not([data-view="settings"]) .sode__conn--ok::before {
-  left: calc(var(--sode-apron) * -2);
-  right: calc(var(--bl-space-5) * -1);
-  top: calc(var(--bl-space-4) * -1);
-}
-:root[data-layout="desktop"][data-compact]:not([data-view="settings"], [data-sode-lock]) .sode-lock__who:not(.is-hand)::before {
-  left: calc(var(--bl-space-5) * -1);
-  right: calc(var(--sode-apron) * -2);
-  top: calc(var(--bl-space-4) * -1 - var(--sode-down-h, 0px));
-}
-
 /* Home's bar (bar.css) has the page content's edges. */
 :root {
   --sode-head-max: var(--sode-main-w);
 }
-/* Positioned, so the Compact view's apron (above) stays on the status; inset drops .sode__conn's own corner offsets. */
+/* Positioned in the bar; inset drops .sode__conn's own corner offsets. */
 .sode-home-bar > .sode__conn {
   inset: auto;
   position: relative;

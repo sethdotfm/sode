@@ -20,6 +20,8 @@ var errCopyNoUser = errors.New("sign in to copy this browser to your user")
 // prefLabels: the This browser labels in index.html (TestPrefLabelsMatchPage).
 var prefLabels = map[string]string{
 	"theme":         "Theme",
+	"scale":         "Scale",
+	"density":       "Density",
 	"layout":        "Layout",
 	"clock":         "Clock",
 	"flip":          "Destination before source",
@@ -28,7 +30,6 @@ var prefLabels = map[string]string{
 	"setStack":      "Stacked filters behavior",
 	"stackGap":      "Stack quick changes in History",
 	"nextMode":      "Next match behavior",
-	"compact":       "Compact view",
 	"paletteChar":   "Palette character",
 }
 

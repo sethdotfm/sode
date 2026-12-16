@@ -17,7 +17,6 @@ export function paintConn(n) {
   n.addr.textContent = label;
   n.addr.classList.toggle('sode__conn-addr--name', isName);
   n.root.classList.toggle('sode__conn--ok', c.ok);
-  // Degraded: Compact view shows only the Routers icon and its count (desktop.css).
   n.root.classList.toggle('sode__conn--degraded', c.degraded.length > 0);
   statusInfo(n.root, open);
   return c;

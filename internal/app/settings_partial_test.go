@@ -11,13 +11,13 @@ import (
 func TestSaveWithDeviceDefaultsReplacesThem(t *testing.T) {
 	a := userApp(t, false)
 	admin := adminClient(t, a)
-	dd := config.DeviceDefaults{Theme: "light", Layout: "desktop", Clock: "locale", ScrollTop: true, SetStack: "or", NextMode: "fuzzy", StackGap: "30", PaletteChar: "~"}
+	dd := config.DeviceDefaults{Theme: "light", Scale: "115", Density: "1", Layout: "desktop", Clock: "locale", ScrollTop: true, SetStack: "or", NextMode: "fuzzy", StackGap: "30", PaletteChar: "~"}
 	mustSave(t, a, admin, map[string]any{"browserDefaults": dd})
 	if got := a.r().cfg.DeviceDefaults; !reflect.DeepEqual(got, dd) {
 		t.Fatalf("got %+v", got)
 	}
 	// Booleans in a full object turn off too.
-	off := config.DeviceDefaults{Theme: "dark", Layout: "auto", Clock: "24", SetStack: "and", NextMode: "number", StackGap: "30", PaletteChar: "off"}
+	off := config.DeviceDefaults{Theme: "dark", Scale: "100", Density: "2", Layout: "auto", Clock: "24", SetStack: "and", NextMode: "number", StackGap: "30", PaletteChar: "off"}
 	mustSave(t, a, admin, map[string]any{"browserDefaults": off})
 	if got := a.r().cfg.DeviceDefaults; !reflect.DeepEqual(got, off) {
 		t.Fatalf("got %+v", got)
@@ -27,7 +27,7 @@ func TestSaveWithDeviceDefaultsReplacesThem(t *testing.T) {
 func TestSavePartialDeviceDefaultsMerges(t *testing.T) {
 	a := userApp(t, false)
 	admin := adminClient(t, a)
-	live := config.DeviceDefaults{Theme: "dark", Layout: "phone", Clock: "12", Flip: true, ScrollTop: true, SetStack: "or", NextMode: "fuzzy", StackGap: "30", PaletteChar: "~"}
+	live := config.DeviceDefaults{Theme: "dark", Scale: "150", Density: "3", Layout: "phone", Clock: "12", Flip: true, ScrollTop: true, SetStack: "or", NextMode: "fuzzy", StackGap: "30", PaletteChar: "~"}
 	mustSave(t, a, admin, map[string]any{"browserDefaults": live})
 	mustSave(t, a, admin, map[string]any{"browserDefaults": map[string]any{"theme": "light"}})
 	want := live
