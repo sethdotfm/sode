@@ -51,10 +51,10 @@ func TestChromePushFlow(t *testing.T) {
 	}
 
 	b.eval(`document.querySelector('#tab-sets').click()`)
-	b.waitFor("Save needs a name", `document.querySelector('#panel-sets .bl-btn--outline').disabled === true`)
+	b.waitFor("Save needs a name", `document.querySelector('#panel-set-save').disabled === true`)
 	b.eval(`(() => { const i = document.querySelector('#panel-sets input.bl-input'); i.value = 'Show A'; i.dispatchEvent(new Event('input', {bubbles: true})); })()`)
-	b.waitFor("Save enabled", `document.querySelector('#panel-sets .bl-btn--outline').disabled === false`)
-	b.eval(`document.querySelector('#panel-sets .bl-btn--outline').click()`)
+	b.waitFor("Save enabled", `document.querySelector('#panel-set-save').disabled === false`)
+	b.eval(`document.querySelector('#panel-set-save').click()`)
 	b.waitFor("set saved", `document.querySelector('.sode-ov__share .bl-modal__footer .sode__hint').textContent === 'Saved set Show A.'`)
 	if n := len(apiBody(t, apiDo(a, "GET", "/api/v1/panel-sets", ana, nil))["sets"].([]any)); n != 1 {
 		t.Fatalf("sets %d", n)

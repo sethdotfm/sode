@@ -39,16 +39,14 @@ func TestChromeMainStackedRow(t *testing.T) {
 	if got := b.eval(`(() => { const r = ` + row + `; const ends = [...r.querySelectorAll('.sode__hist-route > .sode__end')]; return ends.length === 3 && ends[0].classList.contains('sode__end--before') && ends[1].classList.contains('sode__end--src') && ends[2].classList.contains('sode__end--dst') && r.querySelector('.sode__hist-id').textContent.includes('–'); })()`); got != true {
 		t.Fatalf("stacked row does not show before, after and destination: %v", got)
 	}
-	// The status word has no colored square beside it; the Server and Router status shows its state glyph.
+	// The status word has no dot beside it; the Server and Router status shows its state glyph. A badge keeps the
+	// kit's square (ADR 0014, Kit wins everywhere).
 	if got := b.eval(`(() => {
 		const s = ` + row + `.querySelector(':scope > .bl-status');
-		const badge = document.body.appendChild(Object.assign(document.createElement('span'), { className: 'bl-badge bl-badge--ok' }));
-		const sq = getComputedStyle(badge, '::before').content;
-		badge.remove();
 		const shown = (n) => !!n && n.getClientRects().length > 0;
-		return (!shown(s.querySelector('.bl-dot')) && s.textContent.trim() === 'OK' && sq === 'none' && shown(document.getElementById('conn-srv-dot'))) || [s.textContent, sq].join('|');
+		return (!shown(s.querySelector('.bl-dot')) && s.textContent.trim() === 'OK' && shown(document.getElementById('conn-srv-dot'))) || s.textContent;
 	})()`); got != true {
-		t.Fatalf("status squares: %v, want no square in the row's status or a badge and the Server glyph shown", got)
+		t.Fatalf("status: %v, want no dot in the row's status and the Server glyph shown", got)
 	}
 
 	b.eval(row + `.querySelector('[aria-controls]').click(); true`)

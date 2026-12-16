@@ -3,7 +3,7 @@
      names; a later wave reads the kit's tokens there and drops them. */
   --sode-h-field: var(--bl-control-h-lg);
   --sode-h-confirm: var(--bl-control-h-lg);
-  --sode-h-action: var(--bl-control-h);
+  --sode-h-action: var(--bl-control-h-lg);
   --sode-side-w: 0.3125rem;
   --sode-bigscroll-w: 1.4rem;
   --sode-littlescroll-w: 0.7rem;
@@ -517,6 +517,7 @@
   z-index: 2;
 }
 .sode__found li {
+  align-items: flex-start;
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -618,6 +619,7 @@
 }
 .sode__group--row > legend {
   border-top: 0;
+  float: left;
   margin: 0;
   padding: 0;
 }
@@ -1559,6 +1561,7 @@ html[data-shift] .sode__next > .sode__next-open {
 }
 /* A long path is cut at its start, so the file name shows. The bdi inside keeps the path's own order. */
 #settings-path code {
+  direction: rtl;
   min-width: 0;
   overflow: hidden;
   text-align: left;

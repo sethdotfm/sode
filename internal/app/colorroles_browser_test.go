@@ -80,7 +80,7 @@ func TestChromeColorRoles(t *testing.T) {
 	b.waitFor("a lost link is red, with its words and a glyph", `(() => {
 		`+kit+`
 		const box = document.getElementById('conn-down');
-		return !box.hidden && rgb(getComputedStyle(box).backgroundColor) === token('--bl-status-error') && box.querySelector('.sode__down-title').textContent.trim() !== '' && !!box.querySelector('.sode__down-word use');
+		return !box.hidden && box.classList.contains('bl-banner--error') && rgb(getComputedStyle(box).borderBottomColor) === token('--bl-status-error') && box.querySelector('.sode__down-title').textContent.trim() !== '' && !!box.querySelector('.sode__down-word use');
 	})()`)
 	b.check()
 }

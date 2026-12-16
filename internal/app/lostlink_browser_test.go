@@ -80,8 +80,9 @@ func TestChromeLostLinkBanner(t *testing.T) {
 	}
 
 	stopSim()
-	want("Router link down: the router node is past the break, the good wire moves",
-		"Lost link: the Router link is down | ok,ok,sode__down-node--down | ok:#bl-i-circle-check:sode-down-flow,lost:#bl-i-circle-x:none | frame:bl-state-offline:bl-offline")
+	// The banner is the kit's bl-banner--error: the wires have no motion of their own (ADR 0014, Kit wins everywhere).
+	want("Router link down: the router node is past the break",
+		"Lost link: the Router link is down | ok,ok,sode__down-node--down | ok:#bl-i-circle-check:none,lost:#bl-i-circle-x:none | frame:bl-state-offline:bl-offline")
 	why("the router's own error shows", "connection refused")
 	if txt := b.eval(`document.getElementById('conn-down').textContent`).(string); strings.Contains(txt, "Reconnecting") || strings.Contains(txt, "tries again") {
 		t.Fatalf("the banner still names the next try: %q", txt)
@@ -90,7 +91,7 @@ func TestChromeLostLinkBanner(t *testing.T) {
 		t.Fatal("the router node uses Lucide's Wi-Fi router icon")
 	}
 	media(map[string]string{"name": "prefers-reduced-motion", "value": "reduce"})
-	want("reduced motion stops the good wire",
+	want("reduced motion stops the frame's pulse",
 		"Lost link: the Router link is down | ok,ok,sode__down-node--down | ok:#bl-i-circle-check:none,lost:#bl-i-circle-x:none | frame:bl-state-offline:none")
 	media()
 	views("router")
