@@ -271,7 +271,7 @@ func TestChromeRouterListManyRouters(t *testing.T) {
 		if (document.documentElement.dataset.layout !== 'phone') return false;
 		const st = document.querySelectorAll('#m-routers .sode__state');
 		const s = document.getElementById('m-settings').getBoundingClientRect();
-		const row = [...document.querySelectorAll('.sode-m__head > *')].filter((n) => n.getClientRects().length && n.getBoundingClientRect().width > 0 && !n.classList.contains('sode-statusinfo'));
+		const row = [...document.querySelectorAll('.sode-m__head > :not(.sode-m__head-actions), .sode-m__head-actions > *')].filter((n) => n.getClientRects().length && n.getBoundingClientRect().width > 0 && !n.classList.contains('sode-statusinfo'));
 		const apart = row.length >= 4 && row.every((n, i) => i === 0 || row[i - 1].getBoundingClientRect().right <= n.getBoundingClientRect().left + 0.5);
 		return apart && st.length === 1 && st[0].dataset.state === 'error' && s.right <= innerWidth && s.width > 0
 			&& document.querySelector('#m-routers .sode__conn-open').textContent === '7 of 9 down';
