@@ -8,7 +8,7 @@ const notes = new Map();
 function note(sel) {
   let n = notes.get(sel);
   if (n) return n;
-  n = el('p', { class: 'bl-hint sode__hint sode-palette__warn', role: 'status', hidden: true });
+  n = el('p', { class: 'bl-note bl-note--warn sode-palette__warn', role: 'status', hidden: true });
   sel.closest('.sode__field')?.append(n);
   notes.set(sel, n);
   return n;

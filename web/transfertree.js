@@ -10,7 +10,7 @@ export function tick(key, text, { checked = false, mixed = false, disabled = fal
   return el('label', 'bl-check', box, el('span', 'bl-check__label', text));
 }
 
-export const sizeEl = (n) => el('span', 'sode__xi-size', n == null ? '' : sizeText(n));
+export const sizeEl = (n) => el('span', 'bl-text-muted bl-num sode__xi-size', n == null ? '' : sizeText(n));
 
 export function caret(expanded, cat, text, redraw) {
   const open = expanded.has(cat);

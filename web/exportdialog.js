@@ -18,7 +18,7 @@ function itemRow(key, text, detail, size, checked, onChange, disabled = false) {
     'sode__xi-item',
     tick(key, text, { checked, disabled, onChange }),
     el('span', 'bl-hint sode__hint', detail),
-    el('span', 'sode__xi-size', R.sizeText(size)),
+    el('span', 'bl-text-muted bl-num sode__xi-size', R.sizeText(size)),
   );
 }
 

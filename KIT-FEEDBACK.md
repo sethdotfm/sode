@@ -30,6 +30,33 @@ Types:
 
 <!-- Add the newest entry below this line. -->
 
+### 2026-12-16 · gap · No protect color for a mark
+
+- **Kit version:** 0.2.2
+- **Where:** web/settingsprotects.js (`byCell`)
+- **What happened:** Only `bl-xpt--protected` and `bl-state-protect` read `--bl-protect`. A shield icon beside a Protect in a list cannot have the protect color, because Sode CSS keeps only layout.
+- **What was expected:** A protect modifier for an icon or a text mark, for example `bl-icon--protect`.
+- **Workaround:** none. The shield and the words show the Protect in the text color.
+- **Found by:** agent
+
+### 2026-12-16 · gap · No cursor row and no selected row outside bl-table
+
+- **Kit version:** 0.2.2
+- **Where:** web/palette.js (`mark`), web/protectpick.js (`row`), web/importremap.js (`nameRow`)
+- **What happened:** A list box (`role=listbox`) with a cursor row and selected rows has no kit look. Only `.bl-table tbody tr` shows `aria-selected`, and `bl-menu__item` shows only the current item (`.active`).
+- **What was expected:** A list box row with a cursor look and a selected look (the accent, as a table row).
+- **Workaround:** The rows are `bl-menu__item`, and the cursor row has `.active`. A row of a multiselect list shows its selection with a `bl-check__input`.
+- **Found by:** agent
+
+### 2026-12-16 · look · A chip's remove button makes the chip taller
+
+- **Kit version:** 0.2.2
+- **Where:** web/base.css (`.sode__chip-x`), web/desktop.js
+- **What happened:** `bl-chip__remove` has padding on all sides around a 1em icon. A chip with a remove button is 4px higher than a chip without one (26px and 22px at Density 2), so a row of chips is not level.
+- **What was expected:** A chip has one height, with a remove button or without one.
+- **Workaround:** A negative block margin on the remove button (`.sode__chip-x`), which is layout only.
+- **Found by:** agent
+
 ### 2026-12-16 · gap · No countdown for a timed close
 
 - **Kit version:** 0.2.2

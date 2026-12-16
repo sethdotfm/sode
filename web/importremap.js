@@ -113,9 +113,11 @@ function nameRow(st, uid, row, off, onChange) {
         : row.state === 'blank'
           ? 'No name in the file'
           : 'Same name';
+  // The check box shows the row's selection (remaplist.js); the row takes the pointer, so the box takes none.
   const r = el(
     'div',
-    'sode__xi-name',
+    'sode__xi-name sode__xi-name--pick',
+    el('input', { class: 'bl-check__input sode__xi-tick', type: 'checkbox', tabIndex: -1, 'aria-hidden': 'true' }),
     el('span', null, el('strong', null, M.rowLabel(row, off)), ' ', el('span', 'bl-hint sode__hint', `${KIND[row.kind]}, ${status}`)),
     picker(st, uid, row, off, onChange),
     hint ? el('span', 'bl-hint sode__hint sode__xi-sub', hint) : '',

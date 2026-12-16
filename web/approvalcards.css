@@ -8,7 +8,6 @@
   width: 100%;
 }
 .sode-approvals__left {
-  font-family: var(--bl-font-num);
   white-space: nowrap;
 }
 .sode-approvals__list {

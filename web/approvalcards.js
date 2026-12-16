@@ -57,7 +57,7 @@ function ending(card, kind, text, ...extra) {
   else setTimeout(() => card.node.remove(), END_SHOWN_MS);
 }
 
-const leftNode = () => el('span', 'sode-approvals__left');
+const leftNode = () => el('span', 'bl-num sode-approvals__left');
 
 // One timer for every countdown, only while one shows.
 function ticking() {

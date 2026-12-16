@@ -20,19 +20,16 @@
   gap: var(--bl-space-3);
 }
 .sode__xi-cats {
-  border-top: var(--bl-border-w) solid var(--bl-edge-soft);
   margin-top: var(--bl-space-3);
 }
 .sode__xi-head {
   align-items: center;
-  border-bottom: var(--bl-border-w) solid var(--bl-edge-soft);
   display: grid;
   gap: var(--bl-space-3);
   grid-template-columns: 2rem minmax(0, 1fr) auto auto;
   padding: var(--bl-space-2) 0;
 }
 .sode__xi-items {
-  border-bottom: var(--bl-border-w) solid var(--bl-edge-soft);
   padding: 0 0 var(--bl-space-2) calc(2rem + var(--bl-space-3));
 }
 .sode__xi-item {
@@ -46,9 +43,6 @@
   grid-column: 1 / -1;
 }
 .sode__xi-size {
-  color: var(--bl-text-muted);
-  font-family: var(--bl-font-num);
-  font-size: var(--bl-text-sm);
   white-space: nowrap;
 }
 .sode__xi-file {
@@ -96,16 +90,24 @@
   margin-bottom: var(--bl-space-2);
 }
 .sode__xi-names {
-  border-top: var(--bl-border-w) solid var(--bl-edge-soft);
   margin-bottom: var(--bl-space-3);
 }
 .sode__xi-name {
   align-items: center;
-  border-bottom: var(--bl-border-w) solid var(--bl-edge-soft);
   display: grid;
   gap: var(--bl-space-1) var(--bl-space-3);
   grid-template-columns: minmax(0, 1fr) auto;
   padding: var(--bl-space-1) 0;
+}
+/* A remap row: its check box (the selection), the name, the pick. The hint goes under the name. */
+.sode__xi-name--pick {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.sode__xi-tick {
+  pointer-events: none;
+}
+.sode__xi-name--pick > .sode__xi-sub {
+  grid-column: 2 / -1;
 }
 .sode__xi-pick {
   display: flex;
@@ -124,20 +126,12 @@
 .sode__xi-moved {
   margin: var(--bl-space-1) 0;
 }
-/* The remap rows are one selectable list (remaplist.js). */
+/* The remap rows are one selectable list (remaplist.js). A check box shows a selected row, and the kit's focus ring
+   the cursor. */
 .sode__xi-remap [data-row] {
   cursor: default;
   padding-inline: var(--bl-space-2);
   user-select: none;
-}
-.sode__xi-name[aria-selected="true"] {
-  background: color-mix(in oklab, var(--bl-accent) 35%, var(--bl-surface-raised));
-}
-.sode__xi-remap:focus-within .sode__xi-name--cur {
-  box-shadow: inset var(--bl-accent-bar-w) 0 0 var(--bl-accent);
-}
-.sode__xi-name:focus-visible {
-  outline: none;
 }
 .sode__xi-bulk {
   align-items: center;
@@ -147,7 +141,6 @@
   margin-bottom: var(--bl-space-3);
 }
 .sode__xi-help {
-  color: var(--bl-text-muted);
   cursor: help;
   display: inline-flex;
 }

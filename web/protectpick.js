@@ -72,7 +72,7 @@ export function openProtectPick() {
   const cancel = el('button', { class: 'bl-btn bl-btn--outline', type: 'button' }, 'Cancel');
   const hint = el(
     'div',
-    'sode-protpick__hint',
+    'bl-note sode-protpick__hint',
     el('kbd', null, keyLabel('ctrl+space')),
     ' picks. ',
     el('kbd', null, keyLabel('shift+click')),
@@ -129,16 +129,20 @@ export function openProtectPick() {
     const p = protectState(d.n);
     const r = el(
       'div',
-      { class: 'sode-protpick__row', id: `protpick-opt-${i}`, role: 'option', 'aria-selected': String(box.checked), 'data-dst': String(d.n) },
+      { class: 'bl-menu__item sode-protpick__row', id: `protpick-opt-${i}`, role: 'option', 'aria-selected': String(box.checked), 'data-dst': String(d.n) },
       box,
       labelNode(d),
       ...p.holds.map(holdBadge),
     );
     if (!can) {
       r.setAttribute('aria-disabled', 'true');
-      r.classList.add('sode-protpick__row--off');
+      r.classList.add('bl-text-muted', 'sode-protpick__row--off');
     }
-    if (i === cur) r.dataset.cue = '';
+    // The cursor row has the kit menu's active mark.
+    if (i === cur) {
+      r.dataset.cue = '';
+      r.classList.add('active');
+    }
     r.addEventListener('mousedown', (e) => e.preventDefault()); // the find box keeps focus
     r.addEventListener('click', (e) => {
       if (e.shiftKey && anchor >= 0) {

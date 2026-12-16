@@ -221,7 +221,7 @@ export function importTab({ setNote, setReview, backup, own = false }) {
         'div',
         'sode__xi-file',
         el('strong', null, file.name),
-        el('span', 'sode__xi-size', sizeText(file.size)),
+        el('span', 'bl-text-muted bl-num sode__xi-size', sizeText(file.size)),
         btn('bl-btn--ghost bl-btn--sm', 'Change', () => fileInput.click()),
         el('span', 'bl-hint sode__hint sode__xi-sub', fileHint()),
       ),

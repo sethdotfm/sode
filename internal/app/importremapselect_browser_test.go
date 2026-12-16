@@ -124,7 +124,7 @@ func TestChromeImportRemapSelect(t *testing.T) {
 
 	sel := row(2) + `.querySelector('select')`
 	b.eval(sel + `.value = 'other'; ` + sel + `.dispatchEvent(new Event('change')); true`)
-	b.eval(fmt.Sprintf(`(() => { const i = %s.querySelector('input'); i.value = '%d'; i.dispatchEvent(new Event('change')); return true; })()`, row(2), simSrc+3+off))
+	b.eval(fmt.Sprintf(`(() => { const i = %s.querySelector('input:not([type=checkbox])'); i.value = '%d'; i.dispatchEvent(new Event('change')); return true; })()`, row(2), simSrc+3+off))
 	for _, n := range []int{2, 4, 5} {
 		b.waitFor(fmt.Sprintf("row %d takes the choice", n), row(n)+fmt.Sprintf(`?.querySelector('select').value === 'n:%d'`, simSrc+3))
 	}

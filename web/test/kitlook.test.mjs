@@ -155,11 +155,11 @@ const css = readdirSync(web)
 // Declarations that are not layout, by file. A wave that strips a file lowers its number; a number never goes up.
 // Waves 2 and 3 take every file to 0.
 const BASE = {
-  'approvalcards.css': 1,
+  'approvalcards.css': 0,
   'bar.css': 39,
   'base.css': 0,
   'desktop.css': 32,
-  'exportimport.css': 11,
+  'exportimport.css': 0,
   'gridpanel.css': 228,
   'gridpanelphone.css': 19,
   'gridpopup.css': 33,
@@ -167,7 +167,7 @@ const BASE = {
   'lock.css': 84,
   'log.css': 16,
   'mobile.css': 91,
-  'palette.css': 26,
+  'palette.css': 0,
   'panelmon.css': 0,
   'panels.css': 291,
   'routers.css': 34,

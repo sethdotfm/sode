@@ -2,3 +2,5 @@
 - Changed: Fields and buttons have the kit's heights, which follow the Density pref. The Source, Destination and Levels boxes are no longer 4rem high.
 - Changed: The lost link bar and the Step in bar are the kit's banners. A result that is not a Take, and the Inbox and panel toasts, are the kit's grey alert and toast.
 - Changed: Source and destination chips, the items of the Take confirm and the Via marks show their role as the kit's bar at the left.
+- Changed: The Palette and the Protect picker show the row under the cursor with the kit's menu mark. When a patch box opens the Palette, the Palette comes in with the kit's motion. It does not grow from the box. In the Router names list of an import, a check box shows each selected row.
+- Changed: A shield beside another device's Protect in Settings has the text color. The shield and the words show the Protect.
