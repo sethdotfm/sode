@@ -19,7 +19,7 @@ Parent #932. Base `integration/overnight` (#931). Simulator only; no push to `ma
 - #942 (`integration/belay-prefs-roles` 2709f86): red, expected. PR run 49763706315 failed only Grid panel checks that still expect the old 90% root size; the panel stream updates them and the merged branch carries both:
   `--- FAIL: TestChromeGridPanelLook`, `--- FAIL: TestChromeGridPanelLiveUpdate`, `--- FAIL: TestChromeGridPanelScrollBars`, `--- FAIL: TestChromeGridPanelDesign`, `--- FAIL: TestChromeGridPanelFind`, `--- FAIL: TestChromeGridPanelScale`.
 - #941 (`integration/belay-panels` acdc090): red, expected. PR run 49762725530: `--- FAIL: TestChromeGridPanelLook (16.84s)`; fixed on the merged branch by the seam work.
-- #943 (`integration/belay-ui`): CI_943
+- #943 (`integration/belay-ui`): 9ecc01c: CI run pending at the time of writing (see the last line of this report). Earlier runs on this branch: 1ea4367 green (run 49770220810); 26340b0 red on two checks (fixed, below); 0cb2032 red on one check, `settingsprotectslayout_browser_test.go:74: the link is "bl-btn bl-btn--outline sode-btn--fill", want a normal outline button` / `--- FAIL: TestChromeSettingsProtectsLayout (4.03s)`, fixed in 9ecc01c (the check expected the old class list).
 
 ## Seams (phase 2)
 
@@ -37,20 +37,22 @@ Parent #932. Base `integration/overnight` (#931). Simulator only; no push to `ma
 - Fix B1: one kit-prefs bridge in `prepaint.js`; one Settings save-state table; Palette Theme refuses on a panel with its own theme; offline frame on /panels, editor, /log; icon accent tied to the kit by a test.
 - Fix B2: 14 visual and UX items (Grid Take in narrow windows, phone header, /log chips latched grey, control sizes follow Density, idle destinations no color, lock frame neutral, Grid light outlines, phone panel text, offline pulse from the kit everywhere, Compact wording).
 - Round 2 (Fable): UI 9 of 11 first-round findings fixed, 2 partly; UX all fixed or changed as decided; thermo-nuclear "do not approve, narrowly" (round-one structure fixed; three small blockers).
-- FIXC_LINE
+- Fix C (after round 2): kit class and token overrides moved to `sode-` classes, with scan tests in `web/test/kitseams.test.mjs` (three app-set tokens allowlisted: `--bl-font-num`, `--bl-border-w`, `--bl-accent-bar-w`; 146 rules that style a kit part inside a Sode container are counted per file and may only go down); Settings "saving" kept in one place; wrapper residue removed; one `setOffline` in `windowstate.js`; `data-fill` in place of expandos.
+- CI fix: Free button width; `TestChromePanelsTopBar` now expects the two-row phone bar that fix B2 made on purpose (title on its own row so it is not cut); the Levels group narrows to 4 columns in narrow windows (partial fix for Source and Destination collapsing at Density 3 or Scale 130/150).
 
 ## Red or flaky checks
 
 - CI on `integration/belay-ui` 26340b0 (push run 49788575519, PR run 49788700172):
   `protectlayout_browser_test.go:59: Free: button.bl-btn.bl-btn--ghost "Free": content 70x36 in 64x36; cut with an ellipsis` / `--- FAIL: TestChromeProtectUnderDestination (4.12s)`;
-  `panelsbar_browser_test.go:109: timed out waiting for the phone bar is one row: the title, the icons and the status dots, with no words and no side scroll` / `--- FAIL: TestChromePanelsTopBar (21.64s)`. CIFIX_LINE
+  `panelsbar_browser_test.go:109: timed out waiting for the phone bar is one row: the title, the icons and the status dots, with no words and no side scroll` / `--- FAIL: TestChromePanelsTopBar (21.64s)`. Both fixed in 0a38344 (see above); the merged tip's CI is in the #943 line.
 - No check was reported as flaky by CI's rerun step tonight.
 - Interruption: the org's usage limit stopped every agent from 11:50 to 14:20 UTC.
 
 ## Open follow-ups (not fixed before the deadline)
 
 From round 2 reviews (all Sode's, none the kit's):
-- Thermo-nuclear round 2 (if not done by fix C): Sode CSS still overrides kit tokens and classes (`web/base.css:23-69`, `:598`, `:641`, `:1502`, `panels.css:1113`) with no scan test; Settings "saving" kept in two places; offline state set in four places; three tip setters and two tip placers; formula copies in `panels.css`.
+- Thermo-nuclear round 2, not done by fix C: the kit-prefs bridge still rewrites the kit's stored `belay-ui-prefs` (check whether it can go); three tip setters and two tip placers (`core.js`, `gridpanelnodes.js:43`, `tooltip.js:148-159`); formula copies in `panels.css`; size-class plumbing in `widgets.js`; `lock.css` copies the kit's offline keyframes; the 146 kit-part-in-container rules still need `sode-` classes.
+- Main page after a Take at Density 3 or Scale 130/150 (and 1024x768): Source and Destination boxes collapse and the Last chips overlap their labels (`web/desktop.css:65-69`); only partly fixed.
 - 1024x768: Settings tab strip overflows with no bar; /log title and BYTES column cut; Grid Find/Filter loses labels.
 - Phone at Scale 150: header runs off screen (Settings unreachable), panel pages cut.
 - Phone Buttons panel, 8 columns: names break inside words.
@@ -71,3 +73,7 @@ Owner decisions taken in chat on 2026-12-16 (in the ledger): Branding removed en
 
 1. #931 (`integration/overnight`, last night).
 2. Then either #943 alone (all of tonight, recommended), or #939, then #942, then #941 (each red only where the next fixes it; #943 holds the seam and review fixes the stream PRs lack).
+
+## Final CI
+
+FINAL_CI
