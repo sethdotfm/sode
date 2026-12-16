@@ -147,6 +147,15 @@ func TestChromeLogUptimeStrip(t *testing.T) {
 	if got := b.eval(`[...document.querySelectorAll('#log-uptime-presets [aria-pressed="true"]')].map((x) => x.textContent).join()`).(string); got != "24 hours" {
 		t.Errorf("pressed range chips in a bar's view %q, want 24 hours", got)
 	}
+	// A chip that is on is latched, as a pressed button: the accent is for focus, not for a filter that is on.
+	if bad := b.eval(`(() => {
+		const tone = (v) => { const d = document.createElement('i'); d.style.color = v; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; };
+		const on = [...document.querySelectorAll('.sode-log__chip[aria-pressed="true"]')];
+		const bad = on.filter((x) => getComputedStyle(x).backgroundColor !== tone('var(--bl-latch)')).map((x) => x.textContent);
+		return on.length ? bad.join() : 'no chip is on';
+	})()`).(string); bad != "" {
+		t.Errorf("chips that are on without the latch fill: %s", bad)
+	}
 	if got := b.eval(`(() => { const n = document.getElementById('log-slot'); return n.querySelector('strong').textContent + '|' + n.querySelector('button').textContent; })()`).(string); got != "One bar|Show all bars" {
 		t.Errorf("bar note %q", got)
 	}

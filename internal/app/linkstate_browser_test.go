@@ -48,8 +48,8 @@ func TestChromeDegradedRouter(t *testing.T) {
 		return bars.length === 2 && bars.every((x) => x.querySelector('.sode-up__bar')) && heads.length === 2 && heads[1].startsWith('Router B');
 	})()`)
 	b.waitFor("router B's link row names it", `[...document.querySelectorAll('#log-rows tr')].some((r) => r.textContent.includes('Router B down'))`)
-	b.waitFor("a Routers chip for each router", `!document.getElementById('log-routers-line').hidden && document.querySelectorAll('#log-routers .bl-chip').length === 3`)
-	b.eval(`[...document.querySelectorAll('#log-routers .bl-chip')].find((c) => c.textContent.startsWith('Router A')).click(); true`)
+	b.waitFor("a Routers chip for each router", `!document.getElementById('log-routers-line').hidden && document.querySelectorAll('#log-routers .sode-log__chip').length === 3`)
+	b.eval(`[...document.querySelectorAll('#log-routers .sode-log__chip')].find((c) => c.textContent.startsWith('Router A')).click(); true`)
 	b.waitFor("the Routers filter hides router B's link rows", `(() => {
 		const rows = [...document.querySelectorAll('#log-rows tr')].map((r) => r.textContent);
 		return rows.length > 0 && !rows.some((t) => t.includes('Router B down'));

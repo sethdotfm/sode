@@ -60,10 +60,8 @@
 .sode-log__when:first-child {
   gap: var(--bl-space-6);
 }
-.sode-log__chip {
-  font-size: var(--bl-text-xs);
-  padding: var(--bl-space-1) var(--bl-space-3);
-}
+/* The filter chips are latching buttons (bl-btn with aria-pressed): the kit's pressed chip takes the accent, which is
+   for focus and the cursor, not for a filter that is on (KIT-FEEDBACK.md). */
 /* The line before Problems only, as high as the chips (log.js). */
 .sode-log__sep {
   align-self: stretch;

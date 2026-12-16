@@ -189,3 +189,13 @@ Types:
 - **Workaround:** A `sode__banner-title` class on the title, with a three-line clamp in Sode CSS.
 - **Found by:** agent
 - **Reported:** no
+
+### 2026-12-16 · conflict · Pressed chip takes the accent
+
+- **Kit version:** 0.2.1
+- **Where:** web/log.js (`initFilters`, `routerChips`, `initUptime`)
+- **What happened:** `.bl-chip[aria-pressed="true"]` fills the chip with `--bl-accent`. `GUIDE.md` section 4 keeps the accent for focus and the cursor, and a filter that is on is a latched state, which is `--bl-latch`.
+- **What was expected:** A pressed chip that uses the latch tokens, as `.bl-btn[aria-pressed="true"]` does.
+- **Workaround:** The Communication Log's filter and time chips are `bl-btn bl-btn--sm` with `aria-pressed`.
+- **Found by:** agent
+- **Reported:** no
