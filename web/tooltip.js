@@ -116,7 +116,7 @@ function showTip(t) {
   follow();
 }
 
-// Cut-off text shows in full on hover; so does data-hint where CSS sets --sode-hint: on. Elements with their own title
+// Cut-off text shows in full on hover; so does data-hint where CSS sets --sode-hint: visible. Elements with their own title
 // keep it. A data-sode-tip that holds the whole text already says it, so that text does not show two times.
 const cutTip = document.createElement('div');
 cutTip.className = 'bl-tip';
@@ -132,7 +132,7 @@ const hideCutTip = () => {
 function cutOff(n) {
   for (; n instanceof HTMLElement; n = n.parentElement) {
     const cs = getComputedStyle(n);
-    if (n.dataset.hint && cs.getPropertyValue('--sode-hint').trim() === 'on') return { n, text: n.dataset.hint };
+    if (n.dataset.hint && cs.getPropertyValue('--sode-hint').trim() === 'visible') return { n, text: n.dataset.hint };
     if (cs.textOverflow !== 'ellipsis' || cs.overflowX === 'visible') continue;
     // A pixel's slack: Chrome rounds an input's scrollWidth up past text that fits.
     if (n.title || n.scrollWidth <= n.clientWidth + 1) return null;
