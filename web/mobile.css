@@ -21,12 +21,24 @@
   display: flex;
   flex: 0 0 auto;
   font-size: var(--bl-text-xs);
-  gap: var(--bl-space-4);
+  gap: var(--bl-space-3);
   padding: var(--bl-space-3) var(--bl-space-5);
   padding-top: max(var(--bl-space-3), env(safe-area-inset-top));
 }
 .sode-m__spacer {
   flex: 1 1 auto;
+}
+/* The status icons keep their size; the address gives way first. A healthy link shows only its icon, so the words
+   "Server" and "Router" do not crowd the header; a link in any other state shows its word next to its glyph. */
+.sode-m__head :is(.bl-status, .sode__conn-routers) {
+  flex: none;
+}
+.sode-m__head .bl-status:has(> .sode__state[data-state="ok"]) > :not(.sode__state) {
+  display: none;
+}
+/* With a word shown, the address has no room left; the Lost link banner and the Router list name it. */
+.sode-m__head:has(.sode__state:not([data-state="ok"])) > .sode-m__addr {
+  display: none;
 }
 .sode-m__addr {
   min-width: 0;

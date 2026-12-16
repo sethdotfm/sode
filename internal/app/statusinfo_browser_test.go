@@ -267,11 +267,13 @@ func TestChromeRouterListManyRouters(t *testing.T) {
 	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 390, "height": 844, "deviceScaleFactor": 1, "mobile": true})
 	b.call("Emulation.setTouchEmulationEnabled", map[string]any{"enabled": true, "maxTouchPoints": 5})
 	b.open(srv.URL + "/")
-	b.waitFor("the phone header fits, with one Routers icon", `(() => {
+	b.waitFor("the phone header fits, with one Routers icon and nothing over another", `(() => {
 		if (document.documentElement.dataset.layout !== 'phone') return false;
 		const st = document.querySelectorAll('#m-routers .sode__state');
 		const s = document.getElementById('m-settings').getBoundingClientRect();
-		return st.length === 1 && st[0].dataset.state === 'error' && s.right <= innerWidth && s.width > 0
+		const row = [...document.querySelectorAll('.sode-m__head > *')].filter((n) => n.getClientRects().length && n.getBoundingClientRect().width > 0 && !n.classList.contains('sode-statusinfo'));
+		const apart = row.length >= 4 && row.every((n, i) => i === 0 || row[i - 1].getBoundingClientRect().right <= n.getBoundingClientRect().left + 0.5);
+		return apart && st.length === 1 && st[0].dataset.state === 'error' && s.right <= innerWidth && s.width > 0
 			&& document.querySelector('#m-routers .sode__conn-open').textContent === '7 of 9 down';
 	})()`)
 	b.eval(`document.querySelector('#m-routers .sode__conn-open').click(); true`)
