@@ -2241,8 +2241,12 @@ html[data-shift] .sode__next > .sode__next-open {
   overflow: hidden;
   white-space: nowrap;
 }
-/* A long path is cut at its start, so the file name shows. The bdi inside keeps the path's own order. */
-#settings-path > code {
+/* A long path is cut at its start, so the file name shows. The bdi inside keeps the path's own order. The path's code
+   is in its tip wrapper, which must shrink too. */
+#settings-path > .sode-tip {
+  min-width: 0;
+}
+#settings-path code {
   direction: rtl;
   min-width: 0;
   overflow: hidden;

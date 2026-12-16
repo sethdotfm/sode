@@ -50,7 +50,7 @@ func startSignInPage(t *testing.T) *tab {
 func TestChromeChipSignInForGuest(t *testing.T) {
 	b := startSignInPage(t)
 	b.waitFor("Sign in beside the lock button", `(() => {
-		const s = document.getElementById('lock-chip-signin'), l = document.querySelector('.sode-lock__who-slot > .bl-btn');
+		const s = document.getElementById('lock-chip-signin'), l = document.getElementById('lock-chip-more');
 		if (!s?.offsetParent || s.textContent !== 'Sign in') return false;
 		const a = s.getBoundingClientRect(), c = l.getBoundingClientRect();
 		return a.left >= c.right && Math.abs((a.top + a.bottom) / 2 - (c.top + c.bottom) / 2) < 2;
