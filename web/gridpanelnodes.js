@@ -46,22 +46,22 @@ export const setVar = (n, k, v) => {
   if (n.style.getPropertyValue(k) !== s) n.style.setProperty(k, s);
 };
 
+// The browser rewrites a style it reads back, so the last fill set is kept in data-fill.
+const paintFill = (n, fill) => {
+  if ((n.dataset.fill ?? '') === fill) return;
+  setData(n, 'fill', fill || undefined);
+  n.style.background = fill;
+};
+
 export function paintXp(xp, s, d, view) {
   const on = view.pie(s, d);
   const fill = pieFill(view.levels, on);
   const [pie, ring] = xp.children;
-  // The browser rewrites a style it reads back, so the last value set is kept on the node.
-  if (pie._fill !== fill) {
-    pie._fill = fill;
-    pie.style.background = fill;
-  }
+  paintFill(pie, fill);
   // data-s staged is the attribute the panel pulse watches (panels.css). A route left out does not pulse.
   const staged = view.staged(s, d);
   const ringFill = staged.length ? pieFill(view.levels, staged) : '';
-  if (ring._fill !== ringFill) {
-    ring._fill = ringFill;
-    ring.style.background = ringFill;
-  }
+  paintFill(ring, ringFill);
   // A picked row or column is washed in its role color (gridpanel.css).
   setData(xp, 'row', view.picked('dsts', d) ? '' : undefined);
   setData(xp, 'col', view.picked('srcs', s) ? '' : undefined);
