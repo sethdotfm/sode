@@ -67,7 +67,7 @@ export const ACTIONS = Object.freeze([
   },
   { id: 'theme', label: 'Dark or light theme', icon: 'moon', words: ['theme', 'dark', 'light', 'colour', 'color'] },
   { id: 'scale', label: 'Next scale step', icon: 'zoom-in', words: ['scale', 'size', 'bigger', 'smaller', 'zoom', 'text size'] },
-  { id: 'density', label: 'Next density step', icon: 'rows-3', words: ['density', 'compact', 'spacing', 'control size'] },
+  { id: 'density', label: 'Next density step', icon: 'rows-3', words: ['density', 'spacing', 'control size', 'smaller controls'] },
   { id: 'shortcuts', label: 'Keyboard shortcuts', icon: 'keyboard', home: true, desktop: true, words: ['keys', 'help', 'shortcut list'] },
   { id: 'lock', label: 'Lock', icon: 'lock', words: ['lock screen', 'away'] },
   { id: 'signIn', label: 'Sign in', icon: 'key-round', signedOut: true, words: ['pin', 'user', 'log in', 'login'] },

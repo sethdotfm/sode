@@ -197,7 +197,7 @@ export const DICT = {
   // ---- This browser / Defaults
   ...both('theme', ['dark', 'light', 'colour', 'color', 'mode', 'night', 'appearance', 'theme', 'dark mode', 'light mode']),
   ...both('scale', ['scale', 'size', 'zoom', 'bigger', 'smaller', 'text size', 'large text', 'big screen', '4k', 'percent']),
-  ...both('density', ['density', 'compact', 'dense', 'spacing', 'control size', 'touch', 'small', 'large', 'roomy']),
+  ...both('density', ['density', 'dense', 'spacing', 'control size', 'touch', 'small', 'large', 'roomy']),
   ...both('layout', ['desktop', 'phone', 'mobile', 'tablet', 'touch', 'size', 'narrow', 'responsive']),
   ...both('clock', ['time', '24h', '24 hour', '12 hour', '12h', 'am pm', 'hours', 'format', 'clock', 'timestamp']),
   ...both('flip', ['order', 'swap', 'reverse', 'destination first', 'source first', 'dst', 'src', 'boxes', 'flip']),
