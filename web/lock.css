@@ -58,9 +58,21 @@
 }
 
 /* Offline wins over the Lock's colors, in either order (html[data-conn="down"], set by desktop.js, panelrun.js and panelsbar.js).
-   The border is the offline red and stays still, as the main page's outline does. lock.js shows "Offline, locked". */
+   The border is the offline red and pulses with the kit's bl-state-offline timing and depth, as the window frame under
+   it does; under reduced motion it stays still, as the kit's does. lock.js shows "Offline, locked". */
 [data-conn="down"] .sode-lock {
+  animation: sode-lock-offline 1.6s ease-in-out infinite;
   border-color: var(--bl-status-error);
+}
+@keyframes sode-lock-offline {
+  50% {
+    border-color: color-mix(in srgb, var(--bl-status-error) 35%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-conn="down"] .sode-lock {
+    animation: none;
+  }
 }
 .sode-lock__offline {
   color: var(--bl-status-error);

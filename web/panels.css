@@ -351,10 +351,9 @@ body {
   filter: grayscale(1);
   opacity: 0.5;
 }
-/* No bl-state-offline pulse: the offline red stays still on every page, as the Lost link banner's break does. */
+/* The cover is the kit's bl-state-offline, so its red pulses as the main page's window frame does. */
 .sode-panel__offline {
   align-items: center;
-  animation-name: none;
   background-color: color-mix(in oklab, var(--bl-surface-base) 55%, transparent);
   display: flex;
   flex-direction: column;
