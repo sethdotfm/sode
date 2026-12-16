@@ -203,9 +203,6 @@ export function keyTab({ panel, api }) {
     say(`Revoked ${name}.`);
   }
 
-  // The key in the kit's code font, so 0 and O differ.
-  const mono = (n) => (n.querySelector('.sode__secret-key')?.classList.add('bl-text-mono'), n);
-
   // Removed on close, so the secret lives no longer than the modal; a Lock closes it too.
   function showKey(name, secret) {
     const closeBtn = btn('', 'Close', () => q.close(null));
@@ -216,7 +213,7 @@ export function keyTab({ panel, api }) {
       cls: 'sode-ov__keyshow',
       body: [
         el('p', 'bl-hint sode__hint', 'The link already holds this key. Use the key on its own where an app asks for one, in an Authorization: Bearer header.'),
-        mono(secretNode(secret)),
+        secretNode(secret),
       ],
       foot: [closeBtn],
     });
