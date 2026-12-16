@@ -40,7 +40,6 @@ func TestChromeMainPatchRow(t *testing.T) {
 	// Last and Next chips.
 	for _, k := range []string{"src", "dst"} {
 		slot := `[data-last="` + k + `"]`
-		// The Last chip sits in its tip wrapper.
 		b.gapX(k+": Last to Next", "--bl-space-3", slot+" > .sode__last", slot+" .sode__next")
 		// The ghost that sizes the slot is visibility: hidden by design.
 		b.layoutFail(sameLeftErr(k+": the closed Next chip fills its slot", append(b.boxesAny(slot+" .sode__next-size"), b.boxes(slot+" .sode__next")...)))

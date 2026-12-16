@@ -177,7 +177,7 @@ func TestChromeSettingsRest(t *testing.T) {
 			const p = m.parentElement;
 			if (p.matches('.sode__fields, .sode__field, [role="group"]')) out.push(m.textContent + ' in ' + (p.className || p.getAttribute('role')));
 		}
-		// Guest role's label is in a tip wrapper; its badge still goes in the label.
+		// The Guest role's label has a tip; its badge still goes in the label.
 		if (!document.querySelector('label[for="cfg-guest-role"] .sode__preset-mark')) out.push('no badge in the Guest role label');
 		const g = document.querySelector('[data-section="locks"] .sode__fields');
 		// auto-fit gives an empty track 0px.

@@ -50,7 +50,7 @@ func TestChromeGridPanelTipAreas(t *testing.T) {
 	hoverAt(b, gridXp(itemSpan+12, bDst))
 	b.waitFor("the Via tip shows the chain", `(() => { const t = document.querySelector('body > .sode__tip'); return !t.hidden && t.textContent.includes('Via TIE 2'); })()`)
 	b.waitFor("the tip is the crosspoint's own", gridXp(itemSpan+12, bDst)+`.dataset.sodeTip.includes('Via TIE 2') && `+gridXp(itemSpan+12, bDst)+`.childElementCount === 2`)
-	b.waitFor("Select All has its tip", `document.getElementById('panel-lvl-all')?.closest('[data-sode-tip]')?.dataset.sodeTip === 'All levels, or none'`)
+	b.waitFor("Select All has its tip", `document.getElementById('panel-lvl-all')?.dataset.sodeTip === 'All levels, or none'`)
 
 	// The main page's Grid popup: Rec B (12) is protected in the simulator, and its mark carries the holder's tip.
 	sim := startSim(t)
