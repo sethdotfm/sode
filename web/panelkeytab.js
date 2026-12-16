@@ -64,7 +64,7 @@ export function keyTab({ panel, api }) {
   const actions = el('div', 'sode-ov__keyrow');
   const guard = confirmBox(root);
   const linkBox = el('div', 'sode-ov__keylink');
-  const nameIn = el('input', 'bl-input sode-well');
+  const nameIn = el('input', 'bl-input');
   nameIn.id = 'key-instance';
   nameIn.autocomplete = 'off';
   nameIn.placeholder = 'Lobby tablet';
@@ -81,7 +81,7 @@ export function keyTab({ panel, api }) {
     list.replaceChildren(
       ...keys.map((k) => {
         const row = keyRow(k, now);
-        const rotate = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Rotate', () => {
+        const rotate = btn('bl-btn--sm', 'Rotate', () => {
           nameIn.value = k.name;
           mode = 'key';
           paintTop();
@@ -89,7 +89,7 @@ export function keyTab({ panel, api }) {
         });
         rotate.hidden = !!k.setup;
         rotate.disabled = busy;
-        const revoke = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Revoke', () => ask('revoke', () => revokeKey(k.name)));
+        const revoke = btn('bl-btn--sm', 'Revoke', () => ask('revoke', () => revokeKey(k.name)));
         revoke.disabled = busy;
         rotate.setAttribute('aria-label', `Rotate ${k.name}`);
         revoke.setAttribute('aria-label', `Revoke ${k.name}`);
@@ -114,14 +114,14 @@ export function keyTab({ panel, api }) {
         r.id = `key-mode-${m}`;
         r.dataset.mode = m;
         r.checked = mode === m;
-        const l = el('label', 'bl-btn bl-btn--outline sode-btn--fill', text);
+        const l = el('label', 'bl-btn', text);
         l.htmlFor = r.id;
         return [r, l];
       }),
     );
     const c = check1();
     const act = makeAction(mode, c.held);
-    const make = btn(c.held && mode === 'key' ? 'bl-btn--outline sode-btn--fill' : 'sode-btn--primary', act.label, () =>
+    const make = btn(c.held && mode === 'key' ? '' : 'bl-btn--ok', act.label, () =>
       act.confirm ? ask(confirmKind(mode, 'make'), () => makeLink(c.name, mode === 'setup')) : makeLink(c.name, mode === 'setup'),
     );
     make.disabled = busy || !!c.error;
@@ -140,7 +140,8 @@ export function keyTab({ panel, api }) {
 
   function ask(kind, run) {
     const verb = kind === 'revoke' ? 'Revoke' : kind === 'setup' ? 'Replace the key' : 'Rotate';
-    guard.ask(CONFIRM_TEXT, verb).then((ok) => (ok ? run() : paintTop()));
+    // Each one stops the old key for good, so it is the kit's cannot-undo button.
+    guard.ask(CONFIRM_TEXT, verb, 'bl-btn--danger').then((ok) => (ok ? run() : paintTop()));
   }
 
   async function call(path, init) {
@@ -199,7 +200,7 @@ export function keyTab({ panel, api }) {
 
   // Removed on close, so the secret lives no longer than the modal; a Lock closes it too.
   function showKey(name, secret) {
-    const closeBtn = btn('bl-btn--outline sode-btn--fill', 'Close', () => q.close(null));
+    const closeBtn = btn('', 'Close', () => q.close(null));
     const q = question({
       back: document.activeElement,
       titleId: 'key-show-title',
@@ -217,7 +218,7 @@ export function keyTab({ panel, api }) {
   function paintLink() {
     linkBox.replaceChildren();
     if (!made) return;
-    const input = el('input', 'bl-input sode-well sode__secret-key');
+    const input = el('input', 'bl-input sode__secret-key');
     input.readOnly = true;
     input.spellcheck = false;
     input.value = revealed ? made.link : maskLink(made.link);
@@ -230,7 +231,7 @@ export function keyTab({ panel, api }) {
         paintLink();
       },
     });
-    const copy = el('button', 'bl-btn bl-btn--outline sode-btn--fill', icon('copy'), 'Copy link');
+    const copy = el('button', 'bl-btn', icon('copy'), 'Copy link');
     copy.type = 'button';
     copy.addEventListener('click', async () => {
       try {
@@ -258,7 +259,7 @@ export function keyTab({ panel, api }) {
         r.id = `key-view-${v}`;
         r.dataset.view = v;
         r.checked = (v === 'kiosk') === kioskLink;
-        const l = el('label', 'bl-btn bl-btn--outline sode-btn--fill', text);
+        const l = el('label', 'bl-btn', text);
         l.htmlFor = r.id;
         return [r, l];
       }),
@@ -286,13 +287,13 @@ export function keyTab({ panel, api }) {
     }
   }
 
-  const nets = el('textarea', 'bl-textarea sode-well');
+  const nets = el('textarea', 'bl-textarea');
   nets.id = 'key-networks';
   nets.rows = 2;
   nets.spellcheck = false;
   nets.placeholder = '192.168.1.0/24';
   nets.value = networksText(panel.clientNetworks);
-  const netSave = btn('bl-btn--outline sode-btn--fill', 'Save networks', async () => {
+  const netSave = btn('', 'Save networks', async () => {
     const res = await call(`api/v1/panels/${panel.id}/networks`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },

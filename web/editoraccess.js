@@ -85,7 +85,7 @@ export function createAccessTab(ed, ctx) {
   note.setAttribute('role', 'status');
   const lists = LISTS.map(([kind, name, hint]) => {
     const all = check(`Only some ${name}`, { id: `ed-rl-${kind}` });
-    const text = el(kind === 'presets' ? 'textarea' : 'input', 'bl-input sode-well');
+    const text = el(kind === 'presets' ? 'textarea' : 'input', 'bl-input');
     text.setAttribute('aria-label', `${name} allowed`);
     text.placeholder = hint;
     if (kind === 'presets') text.rows = 3;

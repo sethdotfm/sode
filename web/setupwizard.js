@@ -81,7 +81,7 @@ const hint = (key, ...more) => [...more, envHint(filled, key)].filter(Boolean).j
 
 // h: el with attributes; a false or null attribute is left out.
 function field(id, label, value, attrs = {}, hint = '', tip = '') {
-  const input = el('input', { id, class: 'bl-input sode-well', autocomplete: 'off', ...attrs });
+  const input = el('input', { id, class: 'bl-input', autocomplete: 'off', ...attrs });
   input.value = value;
   return el(
     'div',
@@ -99,7 +99,7 @@ function choice(name, label, opts, hint = '') {
     const id = `setup-${name}-${v}`;
     const input = el('input', { type: 'radio', class: 'bl-btn-check', name, id, value: v });
     input.checked = d[name] === v;
-    group.append(input, el('label', { class: 'bl-btn bl-btn--outline sode-btn--fill', for: id }, t));
+    group.append(input, el('label', { class: 'bl-btn', for: id }, t));
   }
   return el(
     'div',
@@ -287,7 +287,7 @@ const VIEW = {
         'div',
         null,
         el('p', { id: 'setup-done-text' }, ...doneText()),
-        el('button', { type: 'button', class: 'bl-btn sode-btn--primary bl-btn--lg', id: 'setup-open' }, 'Open Sode'),
+        el('button', { type: 'button', class: 'bl-btn bl-btn--ok bl-btn--lg', id: 'setup-open' }, 'Open Sode'),
       ),
       el(
         'nav',
@@ -512,7 +512,7 @@ function codePage() {
   $('setup-wait-title').textContent = 'Enter the setup code';
   const input = el('input', {
     type: 'password',
-    class: 'bl-input sode-well',
+    class: 'bl-input',
     id: 'setup-code',
     autocomplete: 'off',
     spellcheck: 'false',
@@ -522,7 +522,7 @@ function codePage() {
     'form',
     { class: 'sode-setup__code', id: 'setup-code-form' },
     input,
-    el('button', { type: 'submit', class: 'bl-btn sode-btn--primary', id: 'setup-code-go' }, 'Continue'),
+    el('button', { type: 'submit', class: 'bl-btn', id: 'setup-code-go' }, 'Continue'),
   );
   form.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -566,13 +566,7 @@ function waitPage() {
   else if (free && !phone) kids.push(el('p', { class: 'bl-text-strong', id: 'setup-free' }, 'The other browser closed or lost its connection.'));
   if (phone) kids.push(desktopOnly('set it up'));
   else {
-    kids.push(
-      el(
-        'button',
-        { type: 'button', class: 'bl-btn bl-btn--outline sode-btn--fill', id: 'setup-take', tip: 'The other browser keeps its answers', tipPos: 'start' },
-        'Take control',
-      ),
-    );
+    kids.push(el('button', { type: 'button', class: 'bl-btn', id: 'setup-take', tip: 'The other browser keeps its answers', tipPos: 'start' }, 'Take control'));
   }
   $('setup-wait-body').replaceChildren(...kids);
 }

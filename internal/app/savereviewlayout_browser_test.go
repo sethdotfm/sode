@@ -79,7 +79,7 @@ func TestChromeSaveReviewRemovedRouter(t *testing.T) {
 	if w := "Saving these changes needs your PIN again. Enter your PIN.|sode__pinprompt-why"; why != w {
 		t.Errorf("the recheck words: %q, want %q", why, w)
 	}
-	if got := b.eval(`(() => { const g = document.getElementById('recheck-go'); return g.textContent + '|' + g.className; })()`); got != "Save|bl-btn sode-btn--primary" {
+	if got := b.eval(`(() => { const g = document.getElementById('recheck-go'); return g.textContent + '|' + g.className; })()`); got != "Save|bl-btn bl-btn--commit" {
 		t.Errorf("the recheck button: %q", got)
 	}
 	b.eval(`document.getElementById('recheck-cancel').click(); true`)

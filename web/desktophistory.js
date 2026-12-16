@@ -31,7 +31,7 @@ import {
 } from './widgets.js';
 
 // Undo, Redo and Put back are at the full control height, so they follow Density as the other controls do.
-const ACT = 'bl-btn bl-btn--outline sode-btn--fill';
+const ACT = 'bl-btn';
 
 // From desktop.js: select(k, item), focusBox(input), openConfirm(plan), focusSearch(k), openKeys() (built after this),
 // boxes, active() and protect(set), the route view's Protect key (false when it offers none). The module owns the list state: expanded rows, open Groups and External follows, the arrival
@@ -63,7 +63,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
 
     const row = el(
       'li',
-      'bl-input sode-well sode__hist-row' + (arrived.entry(e) ? ' sode--enter' : '') + curClass(`e${e.id}`),
+      'bl-input sode__hist-row' + (arrived.entry(e) ? ' sode--enter' : '') + curClass(`e${e.id}`),
       el('span', 'sode__hist-id', e.chain ? `#${e.chain[e.chain.length - 1].id}–#${e.id}` : `#${e.id}`),
       histTime(e.time),
       levelBar(known, e.router),
@@ -167,7 +167,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
 
     const row = el(
       'li',
-      'bl-input sode-well sode__hist-row' + (arrived.group(f, open) ? ' sode--enter' : '') + curClass(`f${f.group}`),
+      'bl-input sode__hist-row' + (arrived.group(f, open) ? ' sode--enter' : '') + curClass(`f${f.group}`),
       el('span', 'sode__hist-id', groupIds(f)),
       histTime(f.entries[0].time),
       levelBar(groupLevels(f), groupRouter(f)),
@@ -200,7 +200,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     disc.setAttribute('aria-label', aria);
     const head = el(
       'li',
-      'bl-input sode-well sode__hist-row' + curClass(key),
+      'bl-input sode__hist-row' + curClass(key),
       el('span', 'sode__hist-id'),
       el('span', 'sode__hist-time'),
       el('span'),

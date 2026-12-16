@@ -59,7 +59,7 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
   pinsBtn.id = `ed-${key}-pins`;
   // The tip of what Follow the router turns off. The note under the heading says it in short.
   const FOLLOWING = `Follow the router is on for ${what}s, so the router sets the order. Pin and artwork still apply. Switch it off in the Panel tab.`;
-  const clear = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Clear', () => set(clearEdge(edge(), myRights(), rights), 'clear'));
+  const clear = btn('bl-btn--sm', 'Clear', () => set(clearEdge(edge(), myRights(), rights), 'clear'));
   clear.id = `ed-${key}-clear`;
   setTip(clear, `Removes every ${what} from the panel`);
   // Under the heading, so the heading keeps its place when the note shows.

@@ -53,7 +53,7 @@ async function copyText(text, field) {
 
 // The key, shown one time. Nothing keeps it: drop the node and it is gone.
 export function secretNode(secret) {
-  const field = el('input', 'bl-input sode-well sode__secret-key');
+  const field = el('input', 'bl-input sode__secret-key');
   field.readOnly = true;
   field.value = secret;
   field.spellcheck = false;
@@ -61,7 +61,7 @@ export function secretNode(secret) {
   field.addEventListener('focus', () => field.select());
   const say = el('span', 'sode__hint');
   say.setAttribute('role', 'status');
-  const copy = el('button', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', icon('copy'), 'Copy');
+  const copy = el('button', 'bl-btn bl-btn--sm', icon('copy'), 'Copy');
   copy.type = 'button';
   copy.addEventListener('click', async () => {
     say.textContent = (await copyText(secret, field)) ? 'Copied.' : 'Copy failed: key selected.';
@@ -84,15 +84,14 @@ export function keyRow(k, now, onRevoke) {
   const disarm = () => {
     rm.dataset.armed = '';
     rm.textContent = 'Revoke';
-    rm.classList.remove('bl-btn--outline', 'sode-btn--fill');
+    rm.classList.remove('bl-btn--danger');
     rm.classList.add('bl-btn--ghost');
   };
   rm.addEventListener('click', () => {
     if (!rm.dataset.armed) {
       rm.dataset.armed = '1';
       rm.textContent = 'Confirm revoke';
-      rm.classList.replace('bl-btn--ghost', 'bl-btn--outline');
-      rm.classList.add('sode-btn--fill');
+      rm.classList.replace('bl-btn--ghost', 'bl-btn--danger');
       return;
     }
     rm.disabled = true;

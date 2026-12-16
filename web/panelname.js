@@ -14,7 +14,7 @@ export function initName(box, rename) {
     setTip(b, 'Rename');
   };
   function edit(name) {
-    const input = el('input', 'bl-input sode-well sode-panels__device-input');
+    const input = el('input', 'bl-input sode-panels__device-input');
     input.type = 'text';
     input.maxLength = 40;
     input.value = name;

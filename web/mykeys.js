@@ -7,7 +7,7 @@ import { keyRow, secretNode } from './keyview.js';
 import { btn, field } from './formbits.js';
 import { pinShow, hidePin } from './pinshow.js';
 
-const make = (id, type, auto) => el('input', { class: 'bl-input sode-well', id, type, autocomplete: auto, spellcheck: false });
+const make = (id, type, auto) => el('input', { class: 'bl-input', id, type, autocomplete: auto, spellcheck: false });
 
 const nameIn = make('mykey-name', 'text', 'off');
 nameIn.placeholder = 'Panel 21';
@@ -17,7 +17,7 @@ pinIn.inputMode = 'numeric';
 const list = el('div', 'sode__key-list');
 const shown = el('div');
 const note = el('div', { class: 'bl-note bl-note--error', role: 'alert', hidden: true });
-const makeBtn = btn('sode-btn--primary', 'Make key');
+const makeBtn = btn('bl-btn--ok', 'Make key');
 
 const dlg = modal({
   titleId: 'mykeys-title',
@@ -41,7 +41,7 @@ const dlg = modal({
     note,
     ,
   ],
-  foot: [btn('bl-btn--outline sode-btn--fill', 'Close', () => closeKeys()), makeBtn],
+  foot: [btn('', 'Close', () => closeKeys()), makeBtn],
   onEsc: () => closeKeys(),
 });
 

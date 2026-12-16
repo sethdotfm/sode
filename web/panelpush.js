@@ -39,7 +39,7 @@ export function openPush(panel, ctx) {
   const say = (t) => (note.textContent = t);
 
   const targets = el('div', 'sode-ov__people');
-  const pushBtn = btn('sode-btn--primary', [icon('send'), ' Push']);
+  const pushBtn = btn('bl-btn--commit', [icon('send'), ' Push']);
   const pushTab = el(
     'div',
     'sode-ov__tabbody',
@@ -85,20 +85,20 @@ export function openPush(panel, ctx) {
     for (const p of single) targets.append(row(p));
   }
 
-  const setSel = el('select', 'bl-select sode-well');
+  const setSel = el('select', 'bl-select');
   setSel.setAttribute('aria-label', 'Checkpoint set');
-  const setPush = btn('sode-btn--primary', [icon('send'), ' Push set']);
+  const setPush = btn('bl-btn--commit', [icon('send'), ' Push set']);
   const setDel = btn('bl-btn--ghost', [icon('trash-2'), ' Delete set']);
   const setHint = el('p', 'sode__hint');
-  const nameIn = el('input', 'bl-input sode-well');
+  const nameIn = el('input', 'bl-input');
   nameIn.setAttribute('aria-label', 'Set name');
   nameIn.placeholder = 'Set name';
   nameIn.autocomplete = 'off';
-  const scopeSel = el('select', 'bl-select sode-well');
+  const scopeSel = el('select', 'bl-select');
   scopeSel.setAttribute('aria-label', 'Who can use the set');
   scopeSel.append(opt('me', 'Me'), ...(ctx.trusted ? [opt('everyone', 'Everyone')] : []));
   const incl = check(`Include ${panel.name}`, { checked: true });
-  const saveSet = btn('bl-btn--outline sode-btn--fill', [icon('copy-plus'), ' Save as a set']);
+  const saveSet = btn('', [icon('copy-plus'), ' Save as a set']);
   const saveHint = el('p', 'sode__hint');
   const setsTab = el(
     'div',
@@ -128,7 +128,7 @@ export function openPush(panel, ctx) {
     sync();
   }
 
-  const restoreSel = el('select', 'bl-select sode-well');
+  const restoreSel = el('select', 'bl-select');
   restoreSel.setAttribute('aria-label', 'Panel to restore');
   restoreSel.append(...everyone.map((p) => opt(p.id, p.name + ownerNote(p, ctx.me))));
   const cpList = el('div', 'sode-ov__people');
@@ -145,7 +145,7 @@ export function openPush(panel, ctx) {
     if (cps === null) return cpList.append(el('p', 'sode__hint', 'Loading…'));
     if (!cps.length) return cpList.append(el('p', 'sode__hint', 'No checkpoints'));
     for (const c of cps) {
-      const b = btn('bl-btn--outline sode-btn--fill bl-btn--sm', [icon('rotate-ccw'), ' Restore']);
+      const b = btn('bl-btn--sm', [icon('rotate-ccw'), ' Restore']);
       b.dataset.cp = c.id;
       b.disabled = busy;
       cpList.append(el('div', 'sode-ov__cp', el('span', null, checkpointLabel(c), c.why ? el('span', 'sode__hint', ` ${c.why}`) : ''), b));
@@ -208,7 +208,7 @@ export function openPush(panel, ctx) {
     title: `Push ${panel.name}`,
     cls: 'sode-ov__share',
     body: [tabs.node, ...items.map((i) => i.panel)],
-    foot: [note, btn('bl-btn--outline sode-btn--fill', 'Close', () => q.close(null))],
+    foot: [note, btn('', 'Close', () => q.close(null))],
   });
   const { root } = q;
   // A push reloads the list behind the modal, which replaces the opener.

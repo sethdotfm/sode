@@ -15,7 +15,7 @@ export function emptyNote(rows, fetching) {
   // A search says it all in one sentence: the clear button beside the boxes clears it, and the note stays empty.
   if (searching)
     return el('div', 'sode__filters-empty', el('span', 'sode__hint', searchRespectsFilters() ? 'No matches.' : 'No matches (filter sets not applied).'));
-  const clear = el('button', 'bl-btn bl-btn--outline sode-btn--fill', 'Clear filters');
+  const clear = el('button', 'bl-btn', 'Clear filters');
   clear.type = 'button';
   clear.addEventListener('click', () => pickSet('all', 'All'));
   return el('div', 'sode__filters-empty', el('span', 'sode__hint', activeStack().length ? 'No matches in the stacked sets.' : 'No matches.'), clear);
@@ -162,7 +162,7 @@ function renderSearch() {
           x.setAttribute('aria-label', `Remove ${it.label}`);
           x.addEventListener('mousedown', (e) => e.preventDefault());
           x.addEventListener('click', () => unpick(k, i));
-          return el('span', 'bl-chip sode-chip bl-chip--static sode__search-chip', labelNode(it), x);
+          return el('span', 'bl-chip bl-chip--static sode__search-chip', labelNode(it), x);
         }),
       );
     }

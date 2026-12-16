@@ -10,7 +10,7 @@ import { approverKey } from './approvalcardrules.js';
 
 let ask = null; // { what, who, sendFn, req } of the open popup
 
-const request = btn('bl-btn--outline sode-btn--fill', 'Request approval', sendRequest, 'approval-request');
+const request = btn('', 'Request approval', sendRequest, 'approval-request');
 const requestRow = el('div', '', request);
 const prompt = pinPrompt({
   id: 'approval',

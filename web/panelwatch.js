@@ -12,7 +12,7 @@ function host() {
   if (stack) return stack;
   stack = el('div', 'bl-toast-stack sode-toasts');
   stack.setAttribute('aria-live', 'polite');
-  badge = el('a', 'bl-badge sode-badge bl-badge--error');
+  badge = el('a', 'bl-badge bl-badge--error');
   badge.href = 'panels';
   badge.hidden = true;
   badge.dataset.panelBadge = '';
@@ -36,7 +36,7 @@ function toast(n) {
   close.setAttribute('aria-label', 'Dismiss');
   const node = el(
     'div',
-    TOAST[t.kind] || 'bl-toast sode-toast--plain',
+    TOAST[t.kind] || 'bl-toast bl-toast--ok',
     el('span', 'bl-toast__icon', icon(t.kind === 'ok' ? 'wifi' : 'wifi-off')),
     el('div', 'bl-toast__body', el('div', 'bl-toast__title', title), msg),
     close,
@@ -105,13 +105,13 @@ function alarm(action) {
 function bannerNode() {
   const t = bannerText(offline);
   const act = (label, action) => {
-    const b = el('button', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', label);
+    const b = el('button', 'bl-btn bl-btn--sm', label);
     b.type = 'button';
     b.dataset.panelAlarm = action;
     b.addEventListener('click', () => alarm(action));
     return b;
   };
-  const toggle = el('button', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', 'Clear', icon(menuOpen ? 'chevron-left' : 'chevron-right'));
+  const toggle = el('button', 'bl-btn bl-btn--sm', 'Clear', icon(menuOpen ? 'chevron-left' : 'chevron-right'));
   toggle.type = 'button';
   toggle.dataset.panelAlarm = 'menu';
   toggle.setAttribute('aria-expanded', String(menuOpen));

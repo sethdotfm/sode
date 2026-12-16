@@ -22,54 +22,7 @@
   /* A popup that closes goes out over out (the Palette). */
   --sode-motion-out: 100ms;
   --bl-font-num: var(--bl-font);
-  /* Edges are twice the kit's, so a field, a button and a box show at a glance in both themes. The grid canvas keeps
-     the kit's thin lines (gridpanel.css). */
-  --bl-border-w: 2px;
   --bl-accent-bar-w: 4px;
-}
-/* The kit's switch knob offset suits a 1px edge, so the knob sits off centre on Sode's wider edge. These numbers keep
-   in step with the kit's track (1.125rem high) and knob (0.75rem). A wider track sets only --sode-switch-w. */
-.sode-switch {
-  --sode-knob-gap: calc((1.125rem - 2 * var(--bl-border-w) - 0.75rem) / 2);
-  width: var(--sode-switch-w, 2rem);
-}
-.sode-switch::after {
-  left: var(--sode-knob-gap);
-  top: var(--sode-knob-gap);
-}
-.sode-switch:checked::after {
-  transform: translateX(calc(var(--sode-switch-w, 2rem) - 2 * var(--bl-border-w) - 0.75rem - 2 * var(--sode-knob-gap)));
-}
-/* A field is a sunken well with a bright edge. A button is a filled control (an outline button too) whose edge shows
-   on hover. Text has no edge and no fill. Only the resting edge changes: focus, off, read-only and invalid keep the
-   kit's (their weight is two classes), and an off button has the kit's disabled look (below). The kit's control edge
-   and outline button are too dim for this (KIT-FEEDBACK.md), so these sode- classes go beside the kit's: sode-well
-   beside bl-input, bl-select and bl-textarea, sode-btn--fill beside bl-btn--outline. */
-.sode-well:where(:not(.bl-input--invalid, .bl-input--valid)) {
-  border-color: var(--bl-text-muted);
-}
-.sode-btn--fill {
-  background-color: var(--bl-surface-hover);
-  border-color: transparent;
-}
-.sode-btn--fill:hover {
-  background-color: var(--bl-surface-hover);
-  border-color: var(--bl-text-muted);
-}
-/* Sode's outline button is filled, so off it takes the kit's disabled look for a filled button, as Take does.
-   The kit's own outline look (an edge and no fill) drew an off button brighter than an on one. */
-.sode-btn--fill:is(:disabled, .disabled) {
-  background-color: var(--bl-surface-control);
-  border-color: transparent;
-}
-/* The kit's chip edge is a dark overlay, which shows nothing on a dark page: a chip gets the full edge of a field. */
-.sode-chip:not(.bl-chip--selected, [aria-pressed="true"]) {
-  border: var(--bl-border-w) solid var(--bl-edge);
-}
-/* The owner wants no colored square in a badge or a status. The word gives the status, with a badge's text, edge and
-   fill color. The Server and Router status shows a state glyph (.sode__state, bar.css). */
-.sode-badge::before {
-  content: none;
 }
 /* Pull to load (widgets.js pullToLoad): the Load more button fills as the pull goes on. A tint of the accent, since
    Sode's outline button fill is the hover grey. Registered so the fill eases between wheel steps; one tile from the
@@ -610,38 +563,11 @@
   display: flex;
   gap: var(--bl-space-3);
 }
-/* The main action of a form or dialog: a bl-btn filled with the accent, as the kit's selected button, so its text
-   passes contrast. Green is for routed only (docs/color-roles.md). Meant to move into the kit. */
-.bl-btn.sode-btn--primary {
-  background-color: var(--bl-accent);
-  color: var(--bl-text-on-accent);
-}
-.bl-btn.sode-btn--primary:hover {
-  background-color: var(--bl-accent-hover);
-}
-.bl-btn.sode-btn--primary:disabled,
-.bl-btn.sode-btn--primary.disabled {
-  background-color: var(--bl-surface-control);
-  color: var(--bl-text-disabled);
-}
-/* Info and a healthy result are neutral: the kit's plain alert and toast are blue (its info status), and info has no
-   color in Sode (docs/color-roles.md). The kit has no neutral alert or toast, so these sode- classes go beside a plain
-   bl-alert or bl-toast (KIT-FEEDBACK.md). Keep in step with bl.css .bl-alert and .bl-toast. */
-.sode-alert--plain {
-  background: var(--bl-surface-raised);
-  border-color: var(--bl-edge);
-}
-.sode-toast--plain {
-  border-color: var(--bl-edge);
-}
 /* A Take that just succeeded is routed green, and the kit's ok alert is grey (docs/color-roles.md, KIT-FEEDBACK.md).
    The fill and edge mix as bl-alert's own do. */
 .sode-alert--routed {
   background: color-mix(in srgb, var(--bl-confirm) 14%, var(--bl-surface-raised));
   border-color: color-mix(in srgb, var(--bl-confirm) 60%, var(--bl-surface-raised));
-}
-.sode-toast--plain .bl-toast__icon {
-  color: var(--bl-text-muted);
 }
 /* Cards keep off the page's big scroll bar, as the status in the corner does (.sode__conn). */
 .sode-toasts {

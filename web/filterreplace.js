@@ -17,11 +17,11 @@ export function replaceBox(io) {
     box.replaceChildren(
       ...(rows.length ? [el('div', 'bl-alert__title', 'Broken terms')] : []),
       ...rows.map((r) => {
-        const input = el('input', 'bl-input sode-well');
+        const input = el('input', 'bl-input');
         input.value = r.now;
         input.placeholder = 'New name or number';
         input.setAttribute('aria-label', `New term for ${r.term}`);
-        const go = el('button', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', 'Replace term');
+        const go = el('button', 'bl-btn bl-btn--sm', 'Replace term');
         go.type = 'button';
         go.addEventListener('click', () => {
           const f = io.read();

@@ -17,7 +17,7 @@ let pick = '';
 
 const pickBox = el('div', 'sode__field');
 const rows = el('div', { class: 'sode__preset-users', role: 'group', 'aria-labelledby': 'preset-users-label' });
-const tickAll = btn('bl-btn--outline sode-btn--fill', 'Tick all', () => {
+const tickAll = btn('', 'Tick all', () => {
   for (const b of rows.querySelectorAll('input')) b.checked = true;
 });
 const userBox = el(
@@ -28,13 +28,13 @@ const userBox = el(
   el('div', null, tickAll),
   rows,
 );
-const applyBtn = btn('sode-btn--primary', 'Stage changes', apply);
+const applyBtn = btn('bl-btn--commit', 'Stage changes', apply);
 const dlg = modal({
   titleId: 'preset-apply-title',
   title: 'Apply an Access preset',
   cls: 'bl-modal--md',
   body: [el('div', 'sode__preset-body', pickBox, userBox)],
-  foot: [btn('bl-btn--outline sode-btn--fill', 'Cancel', close), applyBtn],
+  foot: [btn('bl-btn--outline', 'Cancel', close), applyBtn],
   onEsc: close,
 });
 let back = null;
@@ -58,7 +58,7 @@ function fillUsers() {
     ...users.map((u) => {
       const c = check(u.name);
       c.input.dataset.uid = u.id;
-      if (u.id === me) c.label.append(el('span', 'bl-badge sode-badge', 'You'));
+      if (u.id === me) c.label.append(el('span', 'bl-badge', 'You'));
       return c.label;
     }),
   );

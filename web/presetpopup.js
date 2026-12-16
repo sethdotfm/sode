@@ -13,7 +13,7 @@ import { inboxUser } from './inbox.js';
 import { sendCopy } from './sendcopy.js';
 
 const input = el('input', {
-  class: 'bl-input sode-well',
+  class: 'bl-input',
   type: 'search',
   placeholder: 'Search presets',
   autocomplete: 'off',
@@ -25,7 +25,7 @@ const input = el('input', {
 });
 const list = el('div', { class: 'sode__preset-list', id: 'preset-pop-list', role: 'listbox', 'aria-label': 'Presets' });
 const noteEl = el('span', { class: 'sode__hint', 'aria-live': 'polite' });
-const editorBtn = btn('bl-btn--outline sode-btn--fill bl-btn--sm sode__head-link', 'Edit Presets', () => {
+const editorBtn = btn('bl-btn--sm sode__head-link', 'Edit Presets', () => {
   close();
   openPresets();
 });
@@ -35,7 +35,7 @@ const dlg = modal({
   cls: 'sode__presets-dlg sode__preset-pop',
   head: [editorBtn],
   body: el('div', 'bl-modal__body sode__filters-body', input, list, noteEl),
-  foot: [btn('bl-btn--outline sode-btn--fill', 'Close', () => close())],
+  foot: [btn('', 'Close', () => close())],
   onEsc() {
     if (input.value) {
       input.value = '';

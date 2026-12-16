@@ -18,7 +18,7 @@ let signedIn = false;
 const buttons = [];
 
 function headButton(slot) {
-  const count = el('span', 'bl-badge sode-badge sode-inbox__count');
+  const count = el('span', 'bl-badge sode-inbox__count');
   const b = el('button', 'bl-btn bl-btn--ghost sode-inbox__btn', icon('inbox', false), el('span', 'sode-inbox__word', 'Inbox'), count);
   b.type = 'button';
   b.dataset.inboxButton = '';
@@ -45,14 +45,14 @@ const sentPanel = el('div', null, sentList);
 const review = el('div', { class: 'sode-inbox__review', hidden: true });
 const phoneNote = el('div');
 const note = el('span', { class: 'sode__hint', id: 'inbox-note', role: 'status' });
-const acceptBtn = btn('sode-btn--primary', 'Accept', () => accept(), 'inbox-accept');
-const backBtn = btn('bl-btn--outline sode-btn--fill', 'Back', () => endReview());
+const acceptBtn = btn('bl-btn--commit', 'Accept', () => accept(), 'inbox-accept');
+const backBtn = btn('', 'Back', () => endReview());
 acceptBtn.hidden = backBtn.hidden = true;
 // base.css .sode__foot-end: Close is on the right alone and left of Back and Accept in a review.
 const footActs = el(
   'span',
   'sode__foot-end',
-  btn('bl-btn--outline sode-btn--fill', 'Close', () => close()),
+  btn('', 'Close', () => close()),
   backBtn,
   acceptBtn,
 );
@@ -85,8 +85,8 @@ async function answer(m, ok) {
 
 function cardRow(c) {
   const acts = el('span', 'sode-inbox__acts');
-  if (!phone()) acts.append(btn('sode-btn--primary bl-btn--sm', 'Accept…', () => startReview(c)));
-  const decline = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Decline', () => answer({ t: 'inboxDecline', inbox: { card: c.id } }, 'Declined.'));
+  if (!phone()) acts.append(btn('bl-btn--sm', 'Accept…', () => startReview(c)));
+  const decline = btn('bl-btn--sm', 'Decline', () => answer({ t: 'inboxDecline', inbox: { card: c.id } }, 'Declined.'));
   decline.dataset.decline = c.id;
   acts.append(decline);
   const row = el(
@@ -106,9 +106,8 @@ function cardRow(c) {
 }
 
 function sentRow(c) {
-  const acts = el('span', 'sode-inbox__acts', el('span', 'bl-badge sode-badge sode-inbox__state', R.stateText(c)));
-  if (c.state === 'waiting' && !phone())
-    acts.append(btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Withdraw', () => answer({ t: 'inboxWithdraw', inbox: { card: c.id } }, 'Withdrawn.')));
+  const acts = el('span', 'sode-inbox__acts', el('span', 'bl-badge sode-inbox__state', R.stateText(c)));
+  if (c.state === 'waiting' && !phone()) acts.append(btn('bl-btn--sm', 'Withdraw', () => answer({ t: 'inboxWithdraw', inbox: { card: c.id } }, 'Withdrawn.')));
   const row = el(
     'div',
     'sode-inbox__row',

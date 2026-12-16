@@ -186,7 +186,7 @@ function paintPresetMarks() {
     const at = name && (src.node ? src.node(r.key)?.closest('.sode__field, .bl-check') : fieldset(r.key));
     if (!at || done.has(at)) continue;
     done.add(at);
-    const mark = el('span', 'bl-badge sode-badge sode__preset-mark', name);
+    const mark = el('span', 'bl-badge sode__preset-mark', name);
     // In the label: next to a field or a check, the badge would be one more grid or flex item and break the row.
     const label = ':scope > :is(label, .sode__label, .sode__field-label), :scope > .sode__label-help > .sode__field-label';
     const host = src.node ? (at.matches('.bl-check') ? at.querySelector('.bl-check__label') : at.querySelector(label)) || at : at;
@@ -237,10 +237,10 @@ export function unwarn() {
 const SAVE_STATES = {
   saving: { hint: () => ['Saving…'], button: 'bl-btn--commit', frame: 'busy' },
   unsaved: { hint: () => ['Unsaved changes'], button: 'bl-btn--commit', frame: 'commit' },
-  saved: { hint: (path) => (savedAt ? [`Saved ${fmtTime(savedAt)} to `, path] : ['Saved to ', path]), button: 'sode-btn--primary', frame: '' },
+  saved: { hint: (path) => (savedAt ? [`Saved ${fmtTime(savedAt)} to `, path] : ['Saved to ', path]), button: '', frame: '' },
   unfiled: {
     hint: () => [savedAt ? `Applied ${fmtTime(savedAt)}. Not saved to the file: ` : 'Not saved: ', el('code', null, 'SODE_CONFIG'), ' unset'],
-    button: 'sode-btn--primary',
+    button: '',
     frame: '',
   },
 };
@@ -258,7 +258,7 @@ function renderSaveState() {
   const row = SAVE_STATES[state];
   frameSaveState();
   $('settings-save').disabled = state === 'saving';
-  for (const c of ['bl-btn--commit', 'sode-btn--primary']) $('settings-save').classList.toggle(c, row.button === c);
+  $('settings-save').classList.toggle('bl-btn--commit', row.button === 'bl-btn--commit');
   // The bdi keeps the path in its own order inside the code's right-to-left cut (base.css #settings-path).
   const path = S.configPath ? el('code', { tip: S.configPath }, el('bdi', { dir: 'ltr' }, S.configPath)) : null;
   // The hint stays while the Exit warning shows, so the bar keeps its shape.

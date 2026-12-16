@@ -16,7 +16,7 @@ export function termView(router, rows, choices, onChange) {
   if (!rows.length) return [];
   const box = el('div', 'sode__xi-names sode__xi-terms');
   for (const row of rows) {
-    const sel = el('select', 'bl-select sode-well');
+    const sel = el('select', 'bl-select');
     for (const [v, t] of Object.entries(TERM_CHOICE)) {
       if (v === 'names' && !row.canConvert) continue;
       const o = el('option', null, t);

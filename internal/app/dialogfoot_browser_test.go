@@ -94,7 +94,7 @@ func TestChromeDialogFootPanels(t *testing.T) {
 	b.waitFor("Share open", `!!document.querySelector('.sode-ov__share #tab-people')`)
 	share := `[aria-labelledby="share-title"]`
 	footAt(b, "Share", share, ".bl-btn--outline", false)
-	footAt(b, "Share", share, ".sode-btn--primary", true)
+	footAt(b, "Share", share, ".bl-btn--commit", true)
 	b.shot("share")
 	b.eval(`document.querySelector('[aria-labelledby="share-title"] .bl-modal__footer .bl-btn--outline').click(); true`)
 	b.waitFor("Share closed", `!document.querySelector('[aria-labelledby="share-title"]')`)

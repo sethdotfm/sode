@@ -47,7 +47,7 @@ export function initFind(editor) {
   let preview = [];
   let quiet = false; // the last group fill landed, so no preview of filling it again until the user moves
 
-  const input = el('input', 'bl-input sode-well');
+  const input = el('input', 'bl-input');
   input.type = 'search';
   input.placeholder = 'Find';
   input.setAttribute('aria-label', 'Find');
@@ -61,7 +61,7 @@ export function initFind(editor) {
   list.setAttribute('aria-multiselectable', 'true');
   const note = el('p', 'sode-find__note');
   note.setAttribute('role', 'status');
-  const fill = el('button', 'bl-btn sode-btn--primary bl-btn--sm', 'Fill');
+  const fill = el('button', 'bl-btn bl-btn--ok bl-btn--sm', 'Fill');
   fill.type = 'button';
   const foot = el('div', 'sode-find__foot', note, fill);
   const orders = createOrderPicker(order, (id) => api.setOrder(id));
@@ -168,7 +168,7 @@ export function initFind(editor) {
     picked = picked.filter((k) => results.some((e) => e.key === k));
     chips.replaceChildren(
       ...['', ...CHIP_CATEGORIES].map((c) => {
-        const b = el('button', 'bl-chip sode-chip', c ? icon(findIcon(c)) : null, c ? CATEGORY_LABEL[c] : 'All');
+        const b = el('button', 'bl-chip', c ? icon(findIcon(c)) : null, c ? CATEGORY_LABEL[c] : 'All');
         b.type = 'button';
         b.setAttribute('aria-pressed', String(chip === c));
         b.addEventListener('click', () => {

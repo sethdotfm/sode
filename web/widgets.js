@@ -313,7 +313,7 @@ export function clickToToggle(row, toggle, skip) {
 
 const UNDO_TIP = 'Restore the Before source';
 export const UNDO_TIP_ALL = 'Restore the Before sources';
-export function undoButton(plan, label, onClick, { text = 'Undo', cls = 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', tip = UNDO_TIP } = {}) {
+export function undoButton(plan, label, onClick, { text = 'Undo', cls = 'bl-btn bl-btn--sm', tip = UNDO_TIP } = {}) {
   const b = el('button', cls, icon('undo-2'), text);
   b.type = 'button';
   if (planEmpty(plan)) {
@@ -341,7 +341,7 @@ export const hopRows = (e) =>
   );
 
 // Put back (historyrows.js putBacks): one button for each tie line that a failed tie take changed.
-export function putBackButtons(list, onClick, cls = 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm') {
+export function putBackButtons(list, onClick, cls = 'bl-btn bl-btn--sm') {
   return (list || []).map((p) => {
     const b = el('button', cls, icon('undo-2'), p.text);
     b.type = 'button';
@@ -355,7 +355,7 @@ export function putBackButtons(list, onClick, cls = 'bl-btn bl-btn--outline sode
 
 // Retry (failed) or Redo (other) by plan.verb: one button, one slot. With nothing to offer an
 // invisible placeholder keeps columns lined up (null with placeholder false).
-export function againButton(plan, label, onClick, { placeholder = true, cls = 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm' } = {}) {
+export function againButton(plan, label, onClick, { placeholder = true, cls = 'bl-btn bl-btn--sm' } = {}) {
   const none = !plan.items.length;
   if (none && !placeholder) return null;
   const redo = plan.verb !== 'retry';
@@ -431,7 +431,7 @@ export function stackSteps(e, { restore: onRestore, pickSrc: onPickSrc, pickDst:
   const restore = (then, at) => {
     const label = srcItem(at.src, at.srcName, uid).label;
     const plan = restorePlan(then, at);
-    const b = el('button', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', 'Restore');
+    const b = el('button', 'bl-btn bl-btn--sm', 'Restore');
     b.type = 'button';
     if (planEmpty(plan)) b.disabled = true;
     else needsLink(b);
@@ -571,7 +571,7 @@ export function pullToLoad(scroller, box, pager, when) {
 export function feeding(fed, { open, onToggle, onPick, hold = 'mousedown', empty = 'Not feeding any destination' }) {
   if (!fed.length) return el('div', 'sode__hint', empty);
   const chip = (d) => {
-    const c = el('button', 'bl-chip sode-chip', d.label, ...(d.via ? [' ', viaMark(d.via)] : []));
+    const c = el('button', 'bl-chip', d.label, ...(d.via ? [' ', viaMark(d.via)] : []));
     c.type = 'button';
     setTip(c, 'Use as destination');
     c.addEventListener(hold, (e) => e.preventDefault());

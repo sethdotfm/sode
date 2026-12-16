@@ -21,7 +21,7 @@ const manage = $('users-manage');
 const people = $('users-people');
 
 const number = (id) => {
-  const i = el('input', 'bl-input sode-well');
+  const i = el('input', 'bl-input');
   i.type = 'number';
   i.id = id;
   return i;
@@ -35,7 +35,7 @@ const err = el('div', { class: 'bl-note bl-note--error', role: 'alert', hidden: 
 const note = el('span', { class: 'sode__hint', role: 'status', 'aria-live': 'polite' });
 
 const roleSelect = (roles, value, label) => {
-  const s = el('select', 'bl-select sode-well');
+  const s = el('select', 'bl-select');
   for (const r of roles) s.append(Object.assign(el('option', null, r.label), { value: r.value }));
   s.value = value;
   s.setAttribute('aria-label', label);
@@ -46,7 +46,7 @@ const table = el('div', 'sode__users-table', el('div', 'sode__users-head', el('s
 const owners = el('div', 'sode__users-opts');
 owners.hidden = true;
 
-const addBtn = btn('bl-btn--outline sode-btn--fill', 'Add user', () => {
+const addBtn = btn('', 'Add user', () => {
   addRow().focus();
   touched();
 });
@@ -87,7 +87,7 @@ const dlg = modal({
   title: 'Manage users',
   cls: 'sode__filters sode__users-dlg',
   body: [tabs.node, usersPanel, clientsTab.node, rightsPanel.node, err],
-  foot: [note, btn('bl-btn--outline sode-btn--fill', 'Close', () => closeUsers())],
+  foot: [note, btn('', 'Close', () => closeUsers())],
   onEsc: () => closeUsers(),
 });
 
@@ -126,7 +126,7 @@ function paintOwners(r = readRows()) {
   owners.hidden = !asks.length;
   owners.replaceChildren(
     ...asks.map((a) => {
-      const s = el('select', 'bl-select sode-well');
+      const s = el('select', 'bl-select');
       s.id = `usr-owner-${a.id}`;
       s.dataset.owner = a.id;
       for (const k of a.kept) s.append(Object.assign(el('option', null, k.name), { value: k.id }));
@@ -145,13 +145,13 @@ function fail(text) {
 
 function addRow(u = { name: '', len: 0 }) {
   const rid = ++ridSeq;
-  const name = el('input', 'bl-input sode-well');
+  const name = el('input', 'bl-input');
   name.value = u.name;
   name.spellcheck = false;
   name.autocomplete = 'off';
   name.setAttribute('aria-label', 'Name');
   name.dataset.field = 'name';
-  const pin = el('input', 'bl-input sode-well');
+  const pin = el('input', 'bl-input');
   pin.type = 'password';
   pin.inputMode = 'numeric';
   pin.autocomplete = 'new-password';
@@ -174,7 +174,6 @@ function addRow(u = { name: '', len: 0 }) {
   const disarm = () => {
     rm.dataset.armed = '';
     rm.textContent = 'Remove';
-    rm.classList.remove('bl-btn--outline', 'sode-btn--fill');
     rm.classList.add('bl-btn--ghost');
   };
   const rm = btn('bl-btn--ghost bl-btn--sm sode__users-rm', 'Remove', () => {
@@ -186,8 +185,7 @@ function addRow(u = { name: '', len: 0 }) {
     if (!rm.dataset.armed) {
       rm.dataset.armed = '1';
       rm.textContent = 'Confirm remove';
-      rm.classList.replace('bl-btn--ghost', 'bl-btn--outline');
-      rm.classList.add('sode-btn--fill');
+      rm.classList.remove('bl-btn--ghost');
       setNote(`Save removes "${row.dataset.was}", their PIN and their Profile.`);
       return;
     }
@@ -197,7 +195,7 @@ function addRow(u = { name: '', len: 0 }) {
   });
   rm.addEventListener('blur', disarm);
   const out = saved
-    ? btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Sign out all', () => {
+    ? btn('bl-btn--sm', 'Sign out all', () => {
         err.hidden = true;
         setNote('');
         const id = ++outSeq;
@@ -207,13 +205,13 @@ function addRow(u = { name: '', len: 0 }) {
       })
     : el('span'); // a new row has none; the span keeps the columns in line
   if (saved) setTip(out, 'Signs this user out of every browser');
-  const prof = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Edit profile', () => emit('openProfile', { name: row.dataset.was }));
+  const prof = btn('bl-btn--sm', 'Edit profile', () => emit('openProfile', { name: row.dataset.was }));
   prof.setAttribute('aria-haspopup', 'dialog');
   const paintProf = () => {
     prof.disabled = profileButtonOff(row.dataset.was, name.value);
     setTip(prof, prof.disabled ? 'Save the user first' : '');
   };
-  const rights = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Edit rights', () => {
+  const rights = btn('bl-btn--sm', 'Edit rights', () => {
     const t = rightsTab(rid);
     tabs.select(t.tab);
     rightsPanel.show(t.pick);
@@ -285,7 +283,7 @@ function paintPeople() {
   if (!show) return people.replaceChildren();
   people.replaceChildren(
     ...names.map((n) => {
-      const b = btn('bl-btn--outline sode-btn--fill', 'Edit profile', () => emit('openProfile', { name: n }));
+      const b = btn('', 'Edit profile', () => emit('openProfile', { name: n }));
       b.setAttribute('aria-haspopup', 'dialog');
       b.setAttribute('aria-label', `Edit profile of ${n}`);
       return el('div', 'sode__names', el('span', null, n), b);

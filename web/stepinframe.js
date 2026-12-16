@@ -6,7 +6,7 @@ const frame = el('div', 'sode__stepframe');
 frame.setAttribute('aria-hidden', 'true');
 frame.hidden = true;
 const name = el('span', 'sode__stepbar-name');
-const out = el('button', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', 'Step out');
+const out = el('button', 'bl-btn bl-btn--sm', 'Step out');
 out.type = 'button';
 out.id = 'stepbar-out';
 out.addEventListener('click', () => stepOut());

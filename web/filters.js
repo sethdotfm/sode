@@ -107,7 +107,7 @@ function renderButtons() {
   const chip = (s) => {
     const on = s.scope === 'all' ? !!a && a.scope === 'all' : isActive(s.scope, s.id);
     const edited = on && !!a && a.scope !== 'all' && a.edited;
-    const b = el('button', 'bl-chip sode-chip sode__set', s.name + (edited ? '*' : ''));
+    const b = el('button', 'bl-chip sode__set', s.name + (edited ? '*' : ''));
     const badge = s.scope === 'all' ? null : statusBadge(setStatus(s).status);
     if (badge) b.append(badge);
     b.type = 'button';
@@ -177,7 +177,7 @@ function closeFilters(flush = true) {
   if (back?.isConnected) back.focus();
 }
 
-const tName = el('input', 'bl-input sode-well');
+const tName = el('input', 'bl-input');
 tName.maxLength = 32;
 tName.placeholder = 'Name';
 tName.autocomplete = 'off';
@@ -185,7 +185,7 @@ tName.setAttribute('aria-label', 'Set name');
 const tNote = el('span', 'sode__hint');
 tNote.setAttribute('role', 'status');
 tNote.setAttribute('aria-live', 'polite');
-const tSave = el('button', 'bl-btn sode-btn--primary', 'Save');
+const tSave = el('button', 'bl-btn bl-btn--commit', 'Save');
 tSave.type = 'button';
 const tBar = el('div', 'sode__filters-set', labeled('Name', tName), tNote);
 tBar.hidden = true;

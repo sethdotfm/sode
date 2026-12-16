@@ -635,7 +635,7 @@ function showSlot() {
   const note = $('log-slot');
   note.hidden = !slotMode;
   if (!slotMode) return;
-  const back = el('button', 'bl-btn bl-btn--outline sode-btn--fill', 'Show all bars');
+  const back = el('button', 'bl-btn', 'Show all bars');
   back.type = 'button';
   back.addEventListener('click', leaveSlotBack);
   note.replaceChildren(el('strong', null, 'One bar'), `${fmtDay(slotMode.from)} to ${fmtDay(slotMode.to)}`, back);

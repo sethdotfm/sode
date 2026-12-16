@@ -81,7 +81,7 @@ function draw() {
   const rows = shown(all);
   canDrag = rows.length === all.length;
   if (!rows.length) {
-    const clear = el('button', { class: 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', type: 'button' }, 'Show all routers');
+    const clear = el('button', { class: 'bl-btn bl-btn--sm', type: 'button' }, 'Show all routers');
     clear.addEventListener('click', () => {
       find.value = '';
       problems.checked = false;

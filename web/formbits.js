@@ -2,7 +2,7 @@ import { el } from './core.js';
 
 // text is a string, a node or a list of them (an icon and its label).
 export const btn = (cls, text, fn, id) => {
-  const b = el('button', { class: `bl-btn ${cls}`, type: 'button', id }, ...[text].flat());
+  const b = el('button', { class: `bl-btn ${cls}`.trim(), type: 'button', id }, ...[text].flat());
   if (fn) b.addEventListener('click', fn);
   return b;
 };
@@ -38,10 +38,7 @@ export const segmented = (id, text, options, onChange, { full = false } = {}) =>
     r.id = `${id}-${value}`;
     r.value = value;
     r.addEventListener('change', () => r.checked && onChange?.(value));
-    group.append(
-      r,
-      Object.assign(el('label', full ? 'bl-btn bl-btn--outline sode-btn--fill' : 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', label), { htmlFor: r.id }),
-    );
+    group.append(r, Object.assign(el('label', full ? 'bl-btn' : 'bl-btn bl-btn--sm', label), { htmlFor: r.id }));
     return r;
   });
   return {

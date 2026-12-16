@@ -29,8 +29,6 @@ export function paintToolbar(ro, saveState, dirty, loaded) {
   const failed = !ro && !!saveState.failed;
   saveBtn.disabled = ro || saveState.busy || (!dirty() && !failed);
   saveBtn.textContent = failed ? 'Retry save' : 'Save';
-  saveBtn.classList.toggle('sode-btn--primary', !failed);
-  saveBtn.classList.toggle('bl-btn--danger', failed);
   $('ed-banner').hidden = !ro;
   // Not say(): the slot keeps its size whatever it holds, so the toolbar never re-wraps (panels.css).
   $('ed-state').textContent = ro ? '' : saveState.busy ? 'Saving' : failed ? 'Not saved' : dirty() ? 'Unsaved changes' : loaded ? 'Saved' : '';

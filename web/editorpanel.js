@@ -21,7 +21,7 @@ const FULL = { full: true };
 
 const section = (title, ...kids) => el('section', 'sode-side__sec', el('h3', 'sode-side__h', title), ...kids);
 const select = (id, options) => {
-  const s = el('select', 'bl-select sode-well', ...options.map(([v, t]) => opt(v, t)));
+  const s = el('select', 'bl-select', ...options.map(([v, t]) => opt(v, t)));
   s.id = id;
   return { node: el('span', 'bl-select-wrap', s), select: s };
 };
@@ -36,7 +36,7 @@ export function createPanelTab(ed) {
     return el('div', 'sode__field', c.label, ...(hint ? [el('span', 'sode__hint', hint)] : []));
   };
 
-  const name = el('input', 'bl-input sode-well');
+  const name = el('input', 'bl-input');
   name.id = 'ed-side-name';
   name.maxLength = 64;
   name.autocomplete = 'off';
@@ -69,7 +69,7 @@ export function createPanelTab(ed) {
   const identity = section('Identity', field('ed-side-name', 'Name', name), typeField, slug.node, sizes.node, linkBox);
   identity.firstChild.replaceWith(el('div', 'sode-side__head', el('h3', 'sode-side__h', 'Identity'), ident));
 
-  const size = el('input', 'bl-input sode-well sode-ed__num');
+  const size = el('input', 'bl-input sode-ed__num');
   size.id = 'ed-set-font';
   size.type = 'number';
   size.min = String(FONT_MIN);
@@ -162,7 +162,7 @@ export function createPanelTab(ed) {
   // A Grid panel's edges: each one is the router's list, or holds its own.
   const followSwitches = ['sources', 'destinations'].map((key) => {
     const what = key === 'sources' ? 'source' : 'destination';
-    const input = el('input', 'bl-switch__input sode-switch');
+    const input = el('input', 'bl-switch__input');
     input.type = 'checkbox';
     input.id = `ed-${key}-all`;
     input.setAttribute('role', 'switch');

@@ -112,10 +112,10 @@ function rowNode(r, rt) {
   if (ask?.key === r.key) {
     node.dataset.confirm = '';
     const keyEl = el('kbd', `sode__key${ask.ready ? '' : ' sode__key--locked'}`, ask.letter.toUpperCase());
-    const ok = btn('sode-btn--primary sode__confirm-ok', `Free (${ask.letter.toUpperCase()})`, () => goFree());
+    const ok = btn('bl-btn--commit sode__confirm-ok', `Free (${ask.letter.toUpperCase()})`, () => goFree());
     ok.disabled = !ask.ready;
     ok.dataset.act = 'confirm';
-    const no = btn('bl-btn--outline sode-btn--fill', 'Cancel', () => endAsk(true));
+    const no = btn('bl-btn--outline', 'Cancel', () => endAsk(true));
     no.dataset.act = 'cancel';
     const text = el('span', null, `Free the Protect on ${r.label}, every level? ${holdLabel(r.hold)}.`);
     node.append(el('span', 'sode__prow-confirm', text, el('span', 'sode__prompt', 'Press', keyEl, 'to confirm', ok, no)));
@@ -126,7 +126,7 @@ function rowNode(r, rt) {
     const words = el('span', 'sode__prow-result', icon(d.busy ? 'loader-circle' : d.ok ? 'circle-check' : 'circle-x'), el('span', null, d.text));
     const act = el('span', 'sode__prow-act');
     if (!d.ok && !d.busy) {
-      const again = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Try again', () => openAsk(r));
+      const again = btn('bl-btn--sm', 'Try again', () => openAsk(r));
       again.dataset.act = 'again';
       act.append(again);
     }
@@ -137,7 +137,7 @@ function rowNode(r, rt) {
   const act = el('span', 'sode__prow-act');
   if (r.hold.sode) {
     const why = freeBlock(rt.router, linked());
-    const b = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Free', () => openAsk(r));
+    const b = btn('bl-btn--sm', 'Free', () => openAsk(r));
     b.dataset.act = 'free';
     b.setAttribute('aria-label', `Free the Protect on ${r.label}`);
     if (why) {
@@ -168,7 +168,7 @@ function groupNode(g, many) {
   head.append(el('span', 'sode__pgroup-gap'));
   if (rt.device) head.append(el('span', 'sode__hint', `Sode is device ${rt.device}`));
   if (many) {
-    const b = btn('bl-btn--outline sode-btn--fill', `Free Sode's Protects on ${rt.prefix}…`, () => openFreeSode(rt.uid));
+    const b = btn('', `Free Sode's Protects on ${rt.prefix}…`, () => openFreeSode(rt.uid));
     b.dataset.act = `free-router-${rt.uid}`;
     b.dataset.freeRouter = rt.uid;
     const why = freeBlock(rt, linked()) || (g.sode ? '' : 'Sode has no Protect on this router.');
@@ -182,7 +182,7 @@ function groupNode(g, many) {
   if (g.stale) notes.push(el('span', 'sode__hint', `${staleNote(rt)} Sode cannot free a Protect while the router is not connected.`));
   if (!rt.device) {
     // The router's settings are in Settings > Routers (settingsrouterdetail.js shows the router on showRouter).
-    const go = btn('bl-btn--outline sode-btn--fill', 'Open router settings', () => emit('showRouter', rt.id));
+    const go = btn('', 'Open router settings', () => emit('showRouter', rt.id));
     go.dataset.act = `router-settings-${rt.uid}`;
     notes.push(el('span', 'sode__hint', "Protect is off for this router, because Sode's device number is 0."), go);
   }
@@ -235,7 +235,7 @@ function drawTools(all, rts) {
         ),
       );
     } else {
-      const sel = el('select', { class: 'bl-select sode-well', id: 'protects-router', 'aria-label': 'Router' });
+      const sel = el('select', { class: 'bl-select', id: 'protects-router', 'aria-label': 'Router' });
       sel.append(opt(ALL_ROUTERS, `All routers (${rc[ALL_ROUTERS]})`), ...rts.map((rt) => opt(rt.uid, `${rt.prefix} ${rt.title} (${rc[rt.uid]})`)));
       sel.value = F.router;
       sel.addEventListener('change', () => pick(sel.value)());
@@ -246,7 +246,7 @@ function drawTools(all, rts) {
 }
 
 const find = el('input', {
-  class: 'bl-input sode-well sode__pfind',
+  class: 'bl-input sode__pfind',
   type: 'search',
   id: 'protects-find',
   placeholder: 'Find a destination by name or number',

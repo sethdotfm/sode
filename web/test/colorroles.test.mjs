@@ -17,12 +17,19 @@ const sodeRules = () =>
     .filter((f) => f.endsWith('.css'))
     .flatMap((f) => (src.get(f).match(/[^{}]+\{[^}]*\}/g) || []).map((r) => [f, r.replace(/\/\*[\s\S]*?\*\//g, '').trim()]));
 
-test('no bl-btn--ok: the main action is sode-btn--primary', () => {
-  assert.deepEqual(using(/bl-btn--ok/), []);
-  assert.match(src.get('base.css'), /\.bl-btn\.sode-btn--primary \{[^}]*--bl-accent/);
+// Buttons are the kit's variants as they are (ADR 0014, "Kit wins everywhere"). --commit applies unsaved changes and
+// is every Take. --ok completes a task. --danger cannot be undone. One button never has two of them.
+test('a button has one kit variant: commit, ok or danger', () => {
+  const both = [...src]
+    .filter(([f]) => !f.endsWith('.css'))
+    .flatMap(([f, s]) =>
+      s.split('\n').flatMap((l, i) => ((l.match(/bl-btn--(commit|ok|danger)\b/g) || []).length > 1 && !/toggle/.test(l) ? [`${f}:${i + 1}`] : [])),
+    );
+  assert.deepEqual(both, []);
+  assert.ok(using(/bl-btn--ok\b/).length > 5, 'the kit finish button is in use');
 });
 
-test('each bl-btn--danger left is a failure named in docs/color-roles.md', () => {
+test('each bl-btn--danger is an action that cannot be undone, named in docs/color-roles.md', () => {
   for (const f of using(/bl-btn--danger/)) assert.ok(doc.includes(f), `${f} uses bl-btn--danger but docs/color-roles.md does not name it`);
 });
 
@@ -77,22 +84,19 @@ test('status modifier classes are literals, never built from a template', () => 
 });
 
 test('green is routed only: no green or blue status modifier outside a Take result', () => {
-  assert.deepEqual(using(/bl-(icon|badge|toast|note)--ok\b|bl-progress__bar--ok\b|bl-(icon|alert|note)--info\b/), []);
+  assert.deepEqual(using(/bl-(icon|badge|note)--ok\b|bl-progress__bar--ok\b|bl-(icon|alert|note)--info\b/), []);
   // The green result banner is for a Take (plans.js, and a take with tie routes, tieflow.js). Other results are neutral
   // ('done' or 'info'). The kit's ok alert is grey, so the green is sode-alert--routed, which reads --bl-confirm.
-  assert.deepEqual(using(/bl-alert--ok\b/), []);
   assert.match(src.get('banner.js'), /ok: 'bl-alert sode-alert--routed'/);
   assert.match(src.get('base.css'), /\.sode-alert--routed \{[^}]*--bl-confirm[^}]*\}/);
   assert.deepEqual(using(/(showResult|setResult)\(\s*\{?\s*(kind:\s*)?'ok'|kind: 'ok', title/), ['plans.js', 'tieflow.js']);
 });
 
-// The kit's plain alert and toast are its info blue. Sode never changes a bl- class, so a plain one also has its sode-
-// class, which reads tokens only.
-test('a neutral alert and toast have no blue: a sode- class beside each plain one', () => {
-  const css = src.get('base.css');
-  assert.match(css, /\.sode-alert--plain \{[^}]*border-color: var\(--bl-[a-z-]+\)/);
-  assert.match(css, /\.sode-toast--plain \{[^}]*border-color: var\(--bl-[a-z-]+\)/);
-  assert.doesNotMatch(css, /\.bl-(alert|toast):not\(/);
+// The kit's plain alert and toast are its info blue, and its ok status is grey. So a neutral alert or toast is the
+// kit's ok one, as it is.
+test('a neutral alert and toast have no blue: the kit ok class on each one', () => {
+  assert.ok(using(/bl-toast bl-toast--ok/).length >= 3);
+  assert.match(src.get('banner.js'), /'bl-alert bl-alert--ok'/);
   const plain = [...src].flatMap(([f, s]) =>
     [...s.matchAll(/['"`](bl-(alert|toast))( [^'"`]*)?['"`]/g)].filter((m) => !/--/.test(m[3] || '')).map((m) => `${f}: ${m[0]}`),
   );
@@ -217,17 +221,17 @@ const buttonWords = (s, words) => {
 };
 
 test('buttonWords finds a button over several lines and one named in a later statement', () => {
-  const s = `x = btn(\n  'sode-btn--primary',\n  'Done',\n  () => close(),\n);
+  const s = `x = btn(\n  'bl-btn--ok',\n  'Done',\n  () => close(),\n);
   const cancel = el('button', 'bl-btn bl-btn--commit');\n  cancel.type = 'button';\n  cancel.textContent = 'Cancel';
   h = \x60<button type="button"\n  class="bl-btn bl-btn--ghost">\n  Close\n</button>\x60;`;
   assert.deepEqual(buttonWords(s, ['Save', 'Close', 'Cancel', 'Done']), [
-    { cls: 'sode-btn--primary', word: 'Done' },
+    { cls: 'bl-btn--ok', word: 'Done' },
     { cls: 'bl-btn bl-btn--ghost', word: 'Close' },
     { cls: ' bl-btn bl-btn--commit', word: 'Cancel' },
   ]);
 });
 
-test('dialog buttons have one look: Save is sode-btn--primary, Close, Cancel and Done are plain, commit is for the router', () => {
+test('dialog buttons are kit variants: Save applies changes, Close and Cancel are plain, Done finishes', () => {
   let n = 0;
   for (const [f, s] of src) {
     if (f.endsWith('.css')) continue;
@@ -235,7 +239,11 @@ test('dialog buttons have one look: Save is sode-btn--primary, Close, Cancel and
       n++;
       // An icon-only ghost button (bl-btn--icon) names itself only in aria-label.
       if (cls.includes('bl-btn--icon')) continue;
-      const bad = word === 'Save' ? /bl-btn--commit|bl-btn--ghost/ : /sode-btn--primary|bl-btn--commit|bl-btn--ghost/;
+      const bad =
+        {
+          Save: /bl-btn--(ok|danger|ghost)/,
+          Done: /bl-btn--(commit|danger|ghost)/,
+        }[word] || /bl-btn--(ok|commit|danger|ghost)/;
       assert.doesNotMatch(cls, bad, `${f}: ${word} is "${cls.trim()}"`);
     }
   }
@@ -245,7 +253,7 @@ test('dialog buttons have one look: Save is sode-btn--primary, Close, Cancel and
   assert.match(src.get('tiepicker.css'), /\.sode-tiepick__cancel[^{]*\{[^}]*height: var\(--sode-h-action\)/);
 });
 
-test('Make key is one primary button in all three places', () => {
+test('Make key is one finish button in all three places', () => {
   for (const f of ['mykeys.js', 'myclients.js', 'usersclients.js'])
-    assert.match(src.get(f), /btn\('sode-btn--primary', 'Make key'/, `${f} draws Make key another way`);
+    assert.match(src.get(f), /btn\('bl-btn--ok', 'Make key'/, `${f} draws Make key another way`);
 });

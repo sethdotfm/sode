@@ -41,7 +41,7 @@ export function planRow({ cat, it, ticked, disabled, onTick, broken, hint, size,
     'div',
     { class: 'sode__xi-item', 'data-item': it.key },
     tick(`item:${cat}:${it.key}`, it.name, { checked: ticked, disabled, onChange: onTick }),
-    el('span', 'sode__hint', ...(broken ? [el('span', 'bl-badge sode-badge bl-badge--error', 'Broken'), ' '] : []), hint),
+    el('span', 'sode__hint', ...(broken ? [el('span', 'bl-badge bl-badge--error', 'Broken'), ' '] : []), hint),
     ...(size == null ? [] : [sizeEl(size)]),
   );
   if (choice) {

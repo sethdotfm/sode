@@ -70,9 +70,9 @@ func TestChromeSettingsProtectsLayout(t *testing.T) {
 	routersShot(b, "B1-25", `.sode__pgroup[data-router="`+uids[1]+`"] .sode__pgroup-head`, "")
 	want("the link", `document.querySelector('`+link+`').textContent`, "Open router settings")
 	want("the note", `document.querySelector('`+link+`').previousElementSibling.textContent`, "Protect is off for this router, because Sode's device number is 0.")
-	// Every Sode outline button carries sode-btn--fill beside the kit's class (web/base.css).
-	if cls := text(`document.querySelector('` + link + `').className`); cls != "bl-btn bl-btn--outline sode-btn--fill" {
-		t.Errorf("the link is %q, want a normal outline button", cls)
+	// Every button is the kit's as it is (ADR 0014): a link that opens something is the plain bl-btn.
+	if cls := text(`document.querySelector('` + link + `').className`); cls != "bl-btn" {
+		t.Errorf("the link is %q, want the kit's plain button", cls)
 	}
 	b.sameMiddle("the note and its link", `.sode__pgroup[data-router="`+uids[1]+`"] .sode__pgroup-notes > *`)
 	b.check()

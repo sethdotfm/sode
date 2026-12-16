@@ -38,7 +38,7 @@ function toast(c) {
   close.style.setProperty('--toast-ms', `${TOAST_MS}ms`);
   const node = el(
     'div',
-    'bl-toast sode-toast--plain',
+    'bl-toast bl-toast--ok',
     el('span', 'bl-toast__icon', icon('inbox')),
     el('div', 'bl-toast__body', el('div', 'bl-toast__title', 'New copy in your Inbox'), el('div', 'bl-toast__msg', toastText(c)), title),
     close,

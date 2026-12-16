@@ -139,7 +139,7 @@ function renderColors(vals) {
     slot.setAttribute('aria-hidden', 'true');
     const tip = positionTip(ui, S.routers);
     if (tip) setTip(slot, tip);
-    const f = el('input', 'bl-input sode-well');
+    const f = el('input', 'bl-input');
     f.id = `cfg-color-${ui}`;
     f.value = vals[ui - 1] || '';
     f.placeholder = defaultHex(ui);

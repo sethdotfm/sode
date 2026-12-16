@@ -125,12 +125,12 @@ const followsIn = el('input', 'bl-check__input');
 followsIn.type = 'checkbox';
 const followsBox = el('label', 'bl-check', followsIn, el('span', 'bl-check__label', 'Include External follow entries'));
 setTip(followsBox, "Adds each chosen entry's External follow entries");
-const addBtn = el('button', 'bl-btn sode-btn--primary bl-btn--sm', 'Add');
+const addBtn = el('button', 'bl-btn bl-btn--ok bl-btn--sm', 'Add');
 addBtn.type = 'button';
-const cancelBtn = el('button', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', 'Cancel');
+const cancelBtn = el('button', 'bl-btn bl-btn--outline bl-btn--sm', 'Cancel');
 cancelBtn.type = 'button';
 // The bar covers the page's top bar and its Grid button, so it has its own (gridpopup.js opens on 'gridOpen').
-const gridBtn = el('button', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm sode__pickbar-grid', icon('sode-grid'), 'Switch to grid view');
+const gridBtn = el('button', 'bl-btn bl-btn--sm sode__pickbar-grid', icon('sode-grid'), 'Switch to grid view');
 gridBtn.type = 'button';
 gridBtn.addEventListener('mousedown', (e) => e.preventDefault());
 gridBtn.addEventListener('click', () => emit('gridOpen'));

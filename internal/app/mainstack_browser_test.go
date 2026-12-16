@@ -42,7 +42,7 @@ func TestChromeMainStackedRow(t *testing.T) {
 	// The status word has no colored square beside it; the Server and Router status shows its state glyph.
 	if got := b.eval(`(() => {
 		const s = ` + row + `.querySelector(':scope > .bl-status');
-		const badge = document.body.appendChild(Object.assign(document.createElement('span'), { className: 'bl-badge sode-badge bl-badge--ok' }));
+		const badge = document.body.appendChild(Object.assign(document.createElement('span'), { className: 'bl-badge bl-badge--ok' }));
 		const sq = getComputedStyle(badge, '::before').content;
 		badge.remove();
 		const shown = (n) => !!n && n.getClientRects().length > 0;

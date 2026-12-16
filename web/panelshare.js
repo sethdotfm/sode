@@ -23,7 +23,7 @@ export function openShare(panel, ctx) {
   let busy = false;
 
   const note = el('span', { class: 'sode__hint', role: 'status' });
-  const saveBtn = btn('sode-btn--primary', 'Save');
+  const saveBtn = btn('bl-btn--commit', 'Save');
   const modes = el('div', { class: 'bl-btn-group', role: 'radiogroup', 'aria-label': 'Who can use this panel' });
   const picker = el('div', 'sode-ov__people');
   const peopleTab = el('div', 'sode-ov__sharebody', modes, picker, linkRow(panel));
@@ -38,7 +38,7 @@ export function openShare(panel, ctx) {
         r.id = `share-mode-${mode}`;
         r.dataset.mode = mode;
         r.checked = draft.mode === mode;
-        const l = el('label', 'bl-btn bl-btn--outline sode-btn--fill', text);
+        const l = el('label', 'bl-btn', text);
         l.htmlFor = r.id;
         pairs.push([mode, r, l]);
         return [r, l];
@@ -87,7 +87,7 @@ export function openShare(panel, ctx) {
     title: `Share ${panel.name}`,
     cls: 'sode-ov__share',
     body: [tabs.node, ...items.map((i) => i.panel)],
-    foot: [btn('bl-btn--outline sode-btn--fill', 'Cancel', () => close()), note, saveBtn],
+    foot: [btn('bl-btn--outline', 'Cancel', () => close()), note, saveBtn],
   });
   const { root } = q;
   const close = () => q.close(null);

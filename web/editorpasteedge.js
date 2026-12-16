@@ -11,9 +11,9 @@ export function askPasteEdge(choices, outside, back) {
   shown?.close(null);
   const answer = (v) => () => q.close(v);
   const row = [
-    btn('bl-btn--outline sode-btn--fill', 'Clip', answer('clip'), 'ed-edge-clip'),
-    btn('bl-btn--outline sode-btn--fill', 'Wrap', answer('wrap'), 'ed-edge-wrap'),
-    btn('bl-btn--outline sode-btn--fill', 'Cancel', answer(null), 'ed-edge-cancel'),
+    btn('', 'Clip', answer('clip'), 'ed-edge-clip'),
+    btn('', 'Wrap', answer('wrap'), 'ed-edge-wrap'),
+    btn('bl-btn--outline', 'Cancel', answer(null), 'ed-edge-cancel'),
   ];
   const q = (shown = question({
     back,

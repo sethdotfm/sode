@@ -121,7 +121,7 @@ function list(groups) {
   // The kit's empty state: its words, and Clear under them for a Find with no hits.
   const empty = el('div', 'bl-empty sode-ov__empty', el('p', 'bl-empty__msg', text));
   if (S.loaded && S.panels.length) {
-    const clear = el('button', 'bl-btn bl-btn--outline sode-btn--fill', 'Clear');
+    const clear = el('button', 'bl-btn', 'Clear');
     clear.type = 'button';
     clear.dataset.clearFind = '';
     clear.addEventListener('click', () => {
@@ -145,7 +145,7 @@ function button(label, ico, cls, act, id) {
 }
 
 function link(label, ico, cls, href, key) {
-  const a = el('a', `bl-btn ${cls}`, icon(ico), ` ${label}`);
+  const a = el('a', `bl-btn ${cls}`.trim(), icon(ico), ` ${label}`);
   a.href = href;
   if (key) a.append(el('kbd', 'sode-ov__kbd', key));
   return a;
@@ -159,20 +159,12 @@ function detail(p) {
   const phone = layout() === 'phone';
   const acts = phone ? [] : actionsFor(p);
   const main = el('div', 'sode-ov__acts-main');
-  main.append(link('Launch', 'play', 'sode-btn--primary', launchHref(p.id), keyLabel('mod+enter')));
+  main.append(link('Launch', 'play', '', launchHref(p.id), keyLabel('mod+enter')));
   if (acts.includes('edit')) main.append(link('Edit', 'pencil', '', editHref(p.id), keyLabel('mod+e')));
   if (acts.includes('copy')) main.append(button('Save a copy', 'copy', '', 'copy', p.id));
   if (acts.includes('delete')) {
     const armed = S.armed === p.id;
-    main.append(
-      button(
-        armed ? 'Press again to delete' : 'Delete',
-        'trash-2',
-        `${armed ? 'bl-btn--outline sode-btn--fill' : 'bl-btn--ghost'} sode-ov__delete`,
-        'delete',
-        p.id,
-      ),
-    );
+    main.append(button(armed ? 'Press again to delete' : 'Delete', 'trash-2', `${armed ? '' : 'bl-btn--ghost'} sode-ov__delete`, 'delete', p.id));
   }
   const more = el('div', 'sode-ov__acts-more');
   if (acts.includes('push')) more.append(button('Push to panels', 'send', '', 'push', p.id));
