@@ -101,6 +101,7 @@ Every button is a Belay Lab UI button as it is (ADR 0014, "Kit wins everywhere",
   - `web/editorlib.js`: Delete an icon from the library.
   - `web/editorpagebar.js`: Delete a page and its cells.
   - `web/panelkeytab.js`: Rotate, Revoke or Replace a panel's key.
+  - `web/panelslist.js`: the armed Delete of a panel (Press again to delete).
   - `web/keyview.js`: Confirm revoke of an API key.
 - `bl-btn--ghost`: a quiet button with no plate, such as an icon in a toolbar.
 - `bl-btn--selected` or `aria-pressed`: a toggle.
@@ -111,12 +112,12 @@ Panel pages (`/panels/<id>`, the Grid panel and the panel editor) keep their col
 
 | Role | Token | Cue |
 |---|---|---|
-| Source cell, idle | `--bl-current-idle` (green wash) | The source name |
-| Destination cell, idle | None: the control's own fill. An idle destination is healthy | The destination name |
+| Source cell, idle | The kit's source crosspoint, `bl-xpt--source` (`--bl-source`) | The source name |
+| Destination cell, idle | The kit's destination crosspoint, `bl-xpt--dest` (`--bl-dest`) | The destination name |
 | Current source | `--bl-confirm`, solid | The source name; "current" for a screen reader |
 | Viewed destination | `--bl-view`, solid | The destination name, the outline when viewed |
 | Staged destination, pending source | The pulse between the idle color (`--bl-view-idle`, `--bl-current-idle`) and the state color, with a ring | The ring, "staged" |
-| Grid panel source and destination bars | `--bl-source`, `--bl-dest` | The bar's words, "Sources" and "Destinations" |
+| Grid panel crosspoints, source and destination bars | `bl-xpt--source`, `bl-xpt--tieline` (a Via), `bl-xpt--dest`; the bar words have `bl-rolebar--source` and `bl-rolebar--dest` | The bar's words, "Sources" and "Destinations" |
 | Take cell and Take button | `--bl-commit` (amber), with the armed pulse | The word Take |
 | Grid panel level pie | The level colors | The level picks' labels |
 

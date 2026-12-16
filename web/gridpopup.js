@@ -72,14 +72,14 @@ function build() {
   // next to Clear, Take and Close. The take result shows only on the main page. A refusal shows in the band's spacer, so
   // the grid never moves.
   const finds = el('div', 'sode-gridpanel__finds');
-  const status = el('p', { class: 'sode-panel__status', role: 'status', hidden: true });
+  const status = el('p', { class: 'bl-note bl-note--error sode-panel__status', role: 'status', hidden: true });
   const note = el('div', 'sode-panels__spacer sode-gridpop__note', status);
   const acts = actions();
   const head = el('div', 'sode-gridpop__band', finds, note, acts.rows, acts.clear, acts.take, acts.done, close);
   // While a preset adds patches (presetadd.js): a click adds to the preset, Take is Add.
   const adding = el(
     'div',
-    { class: 'sode-gridpop__adding', hidden: true },
+    { class: 'bl-banner sode-gridpop__adding', hidden: true },
     el('strong', 'sode-gridpop__adding-msg'),
     el('span', 'sode-gridpop__adding-sub', 'Click a crosspoint to add that route, or a name to add the routes it has now. Nothing goes to the router.'),
   );
@@ -99,7 +99,7 @@ function build() {
     levels,
     grid,
   );
-  const root = el('div', { class: 'sode__scrim sode-gridpop', id: 'grid-pop', hidden: true }, box);
+  const root = el('div', { class: 'bl-modal-backdrop sode__scrim sode-gridpop', id: 'grid-pop', hidden: true }, box);
   root.addEventListener('keydown', popKey);
   // A press on the margin closes, as on a modal's backdrop. Not trapDialog: its keys would come before the grid's own.
   onBackdropPress(root, () => hideGrid());
@@ -404,11 +404,7 @@ function endChip(k, label, tip, use, add) {
 }
 
 function stagedRow(row) {
-  const find = el(
-    'button',
-    { class: 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm sode__staged-find', type: 'button', 'aria-label': 'Fill the patch boxes' },
-    icon('crosshair'),
-  );
+  const find = el('button', { class: 'bl-btn bl-btn--icon sode__staged-find', type: 'button', 'aria-label': 'Fill the patch boxes' }, icon('crosshair'));
   setTip(find, `Fill the patch boxes with this route. ${keyLabel('ctrl+e')} finds it on the grid`);
   find.addEventListener('mousedown', (e) => e.preventDefault());
   find.addEventListener('click', () => fillRow(row));

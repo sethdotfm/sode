@@ -91,7 +91,7 @@ func TestChromeGridPanelTake(t *testing.T) {
 		const f = document.querySelector('.sode-gridpanel__field');
 		return f?.style.getPropertyValue('--sode-cols') === '200' && f.style.getPropertyValue('--sode-rows') === '120';
 	})()`)
-	b.waitFor("names are the current Router names", `document.querySelector('.sode-gridpanel__dst[data-dst="2"]').textContent === 'DSM1' && document.querySelector('.sode-gridpanel__src[data-src="10"]').textContent === '`+simSrcName+`'`)
+	b.waitFor("names are the current Router names", `document.querySelector('.sode-gridpanel__dst[data-dst="2"]').firstChild.textContent === 'DSM1' && document.querySelector('.sode-gridpanel__src[data-src="10"]').firstChild.textContent === '`+simSrcName+`'`)
 	b.waitFor("the pie shows what the router has", gridXp(2, 2)+`.dataset.on?.startsWith('1,2')`)
 	b.shot("grid")
 
@@ -179,7 +179,7 @@ func TestChromeGridPanelDiagonal(t *testing.T) {
 
 	b.open(srv.URL + "/panels/" + id + "?instance=Desk")
 	signInOnPad(b)
-	b.waitFor("the grid", gridXp(13, 6)+` !== null && document.querySelector('.sode-gridpanel__src[data-src="13"]').textContent !== ''`)
+	b.waitFor("the grid", gridXp(13, 6)+` !== null && document.querySelector('.sode-gridpanel__src[data-src="13"]').firstChild.textContent !== ''`)
 	b.waitFor("the lock screen goes", `!document.querySelector('.sode-lock.is-on')`)
 
 	src := func(n int) string {

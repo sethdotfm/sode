@@ -24,9 +24,9 @@ import { pinBars } from './gridpanelpins.js';
 import {
   joinPulse,
   pairNumbers,
-  setText,
+  setName,
   setData,
-  pick,
+  pickName,
   setVar,
   paintXp,
   makeXp,
@@ -141,9 +141,8 @@ export function buildGridPanel(host, axes, { onPress, onName, onPoint, onJump })
   };
   const paintSrc = (n, s) => {
     if (view) {
-      setText(n, view.names.source(s));
-      setData(n, 'num', view.names.num(s));
-      pick(n, view.picked('srcs', s));
+      setName(n, view.names.source(s), view.names.num(s));
+      pickName(n, view.picked('srcs', s));
       setData(n, 'found', view.found('srcs', s) ? '' : undefined);
       setData(n, 'mark', view.marks?.srcs.has(s) ? '' : undefined);
       paintArt(n.lastChild, view.art('srcs', s));
@@ -154,9 +153,8 @@ export function buildGridPanel(host, axes, { onPress, onName, onPoint, onJump })
   };
   const paintDst = (n, d) => {
     if (view) {
-      setText(n, view.names.destination(d));
-      setData(n, 'num', view.names.num(d));
-      pick(n, view.picked('dsts', d));
+      setName(n, view.names.destination(d), view.names.num(d));
+      pickName(n, view.picked('dsts', d));
       setData(n, 'found', view.found('dsts', d) ? '' : undefined);
       setData(n, 'mark', view.marks?.dsts.has(d) ? '' : undefined);
       paintDstMarks(n, d, view);
@@ -377,8 +375,21 @@ export function buildGridPanel(host, axes, { onPress, onName, onPoint, onJump })
     move(bands.side, x ? `translateX(${x}px)` : '');
     move(bands.srcs, x ? `translateX(${x}px)` : '');
     move(bands.corner, x || y ? `translate(${x}px, ${y}px)` : '');
-    setData(field, 'bandX', band.srcs.pins > band.srcs.slots ? '' : undefined);
-    setData(field, 'bandY', band.dsts.pins > band.dsts.slots ? '' : undefined);
+    const bx = band.srcs.pins > band.srcs.slots;
+    const by = band.dsts.pins > band.dsts.slots;
+    setData(field, 'bandX', bx ? '' : undefined);
+    setData(field, 'bandY', by ? '' : undefined);
+    // A band that scrolls gets its own layer, so a band scroll repaints nothing under it.
+    for (const [n, on] of [
+      [bands.side, bx],
+      [bands.srcs, bx],
+      [bands.top, by],
+      [bands.dsts, by],
+      [bands.corner, bx || by],
+    ]) {
+      const w = on ? 'transform' : '';
+      if (n.style.willChange !== w) n.style.willChange = w;
+    }
   }
 
   const onScroll = () => draw();

@@ -47,7 +47,7 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
   const set = (next, step) => next !== edge() && ed.editEdges({ [key]: next }, step);
   const Whats = `${what[0].toUpperCase()}${what.slice(1)}s`;
 
-  const count = el('span', 'sode-edge__count');
+  const count = el('span', 'bl-num bl-text-muted sode-edge__count');
   count.id = `ed-${key}-state`;
   // The pinned count is also the switch that shows only the pinned rows.
   let pinOnly = false;
@@ -80,7 +80,7 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
   list.setAttribute('aria-multiselectable', 'true');
   const empty = el(
     'div',
-    'bl-empty sode-edge__empty',
+    'bl-panel bl-empty sode-edge__empty',
     el('p', 'bl-empty__title', `No ${what}s yet`),
     el('p', 'bl-empty__msg', `Add names from the list below, or turn on "${Whats} follow the router" in the Panel tab.`),
   );
@@ -103,7 +103,7 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
   let cur = null;
   const many = () => sel.selected;
 
-  const selNote = el('span', 'sode-edge__sel');
+  const selNote = el('span', 'bl-hint bl-num sode-edge__sel');
   selNote.id = `ed-${key}-sel`;
   selNote.setAttribute('role', 'status');
   const barBtn = (id, name, tip, fn) => {
@@ -128,7 +128,7 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
     barBtn('down', 'arrow-down', `Move down (${MOVE_KEYS.down})`, () => moveSel('down')),
     barBtn('end', 'arrow-down-to-line', `Move to the end (${MOVE_KEYS.end})`, () => moveSel('end')),
   ];
-  const moveSep = el('span', 'sode-edge__sep');
+  const moveSep = el('span', 'bl-toolbar__sep sode-edge__sep');
   const selRemove = barBtn('remove', 'trash-2', 'Remove from the panel', removeSel);
   const acts = el(
     'div',
@@ -136,7 +136,7 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
     selNote,
     el('span', 'sode-panels__spacer'),
     selArt,
-    el('span', 'sode-edge__sep'),
+    el('span', 'bl-toolbar__sep sode-edge__sep'),
     moves[0],
     moves[3],
     moveSep,
@@ -298,7 +298,7 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
     const own = edge()?.items?.[r.n];
     const art = own?.art || own?.artB ? artNode({ art: own.art, artB: own.artB }, ed.art()) : null;
     const body = [
-      el('span', 'sode-pages__num', num(r.n)),
+      el('span', 'bl-num bl-text-muted sode-pages__num', num(r.n)),
       ...(art ? [el('span', 'sode-edge__art', art)] : []),
       el('span', 'sode-pages__name', r.name || `${what} ${num(r.n)}`),
     ];

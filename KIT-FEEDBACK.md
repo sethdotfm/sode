@@ -357,6 +357,76 @@ Types:
 - **Found by:** agent
 - **Reported:** no
 
+### 2026-12-16 · gap · No cursor row and no selected row outside bl-table
+
+- **Kit version:** 0.2.2
+- **Where:** web/gridpanel.css (`[data-found]`), web/panels.css (`.sode-find__row`, `.sode-rlist__row`, `.sode-edge__row`, `.sode-pages__row`)
+- **What happened:** The Grid's Find matches, and the panel editor's Find results, router list, Sources and Destinations lists and Pages, are lists of rows that are not tables. Each has a highlighted row (what Enter acts on) and selected rows. The kit marks a selected row only in `bl-table` (`aria-selected`, `bl-selected`), and `bl-menu__item[aria-current]` only in a menu.
+- **What was expected:** A list row part with a cursor (highlight) state and a selected state, usable outside a table and a menu.
+- **Workaround:** Sode CSS draws the highlight, selected and open rows with the kit's accent tokens (kitlook.test.mjs ALLOW).
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · No drag and drop marks
+
+- **Kit version:** 0.2.2
+- **Where:** web/panels.css (`.sode-pages__row.is-drop*`, `.sode-edge__row[data-dragged]`, `.sode-ed__grip`)
+- **What happened:** The panel editor moves Pages and list rows by drag, and fills cells with a grip at the selection's corner. The kit has no dragged row, drop line or drag handle.
+- **What was expected:** Kit classes for a dragged item, a drop line before or after a row, and a drag handle.
+- **Workaround:** Sode CSS draws them with the kit's accent tokens (kitlook.test.mjs ALLOW).
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · Uploaded artwork in the text color
+
+- **Kit version:** 0.2.2
+- **Where:** web/panelview.js (`artImage`), web/panels.css, web/gridpanel.css (`.sode-*__art*`)
+- **What happened:** A panel cell or a Grid name can show an uploaded icon. An uploaded SVG is drawn as a mask in the text color, as a kit icon is, so it follows the theme. An image fits its box. Art behind a caption is dimmed, so the cell's state color still reads. The kit's icons come only from its sprite.
+- **What was expected:** A kit part for an icon from a URL in the text color (a mask), and for artwork behind a label.
+- **Workaround:** Sode CSS sets the mask, `object-fit` and the dimmed opacity (kitlook.test.mjs ALLOW).
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · Text that grows with its cell
+
+- **Kit version:** 0.2.2
+- **Where:** web/panels.css (`.sode-panel__cell`, `.sode-panel__take`, `.sode-ed__sq`)
+- **What happened:** A Buttons panel is read from across a room. Its text follows the panel's and the cell's Font size settings, and grows with the cell (`cqi` units), so a big cell has big text. The kit's type scale is a fixed set of sizes.
+- **What was expected:** A kit way to scale a control's text with its container, or a multiplier on the type scale for a region.
+- **Workaround:** Sode CSS sets `font-size` on the cells from `--panel-fs`, `--cell-fs` and `cqi` (kitlook.test.mjs ALLOW).
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · No small picture of a panel
+
+- **Kit version:** 0.2.2
+- **Where:** web/panelslist.js (`thumb`), web/panels.css (`.sode-ov__thumb`)
+- **What happened:** The /panels list and a panel's page show a small drawing of each panel: its cells by kind, or a Grid with its source and destination counts. The kit has no small drawing of a layout.
+- **What was expected:** A thumbnail part that draws a grid of cells by role (`--bl-source`, `--bl-dest`, `--bl-commit`).
+- **Workaround:** Sode CSS draws the picture with the kit's role tokens (kitlook.test.mjs ALLOW).
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · A drawer in the flow
+
+- **Kit version:** 0.2.2
+- **Where:** web/panels.css (`.sode-live__row > .sode-live__drawer`)
+- **What happened:** The Live Editor's list drawer opens beside a running Grid panel, in the flow, so the Grid narrows and Take stays in reach. The kit's drawer is absolute and eases its width. Each frame of that transition lays the Grid out again, which is slow at 2500 by 750.
+- **What was expected:** A drawer modifier that sits in the flow and opens with no transition.
+- **Workaround:** Sode CSS sets the drawer `position: relative` and `transition: none` (kitlook.test.mjs ALLOW).
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · Alert in a box of fixed height needs a tight line
+
+- **Kit version:** 0.2.2
+- **Where:** web/gridpanel.css (`.bl-alert` in `.sode-gridpanel__msg`)
+- **What happened:** The Grid panel's message box is two band lines high. The "This panel was changed" alert takes three lines and a row of two small buttons. At the body's line height (`--bl-leading-normal`) the buttons go below the box.
+- **What was expected:** A compact alert modifier with `--bl-leading-tight`, for an alert in a box of fixed height.
+- **Workaround:** Sode CSS sets `line-height: var(--bl-leading-tight)` on that alert (kitlook.test.mjs ALLOW).
+- **Found by:** agent
+- **Reported:** no
+
 ### 2026-12-16 · gap · No route map for tie lines
 
 - **Kit version:** 0.2.2

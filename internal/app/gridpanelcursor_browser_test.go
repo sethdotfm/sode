@@ -60,10 +60,12 @@ func TestChromeGridPanelCursor(t *testing.T) {
 	realKey(b, "ArrowRight", "ArrowRight", 39)
 	realKey(b, "h", "KeyH", 72)
 	gridCursorOn(b, "l, the right arrow and h move along the row", 2, 3)
+	// The cursor covers the crosspoint's cell: the kit's crosspoint plus the gap round it, on one centre.
 	b.waitFor("the cursor sits on its crosspoint", `(() => {
 		const c = document.querySelector('.sode-gridpanel__cursor').getBoundingClientRect();
 		const x = `+gridXp(3, 2)+`.getBoundingClientRect();
-		return Math.abs(c.left - x.left) < 1 && Math.abs(c.top - x.top) < 1 && Math.abs(c.width - x.width) < 1;
+		const gap = parseFloat(getComputedStyle(`+gridXp(3, 2)+`).marginLeft) * 2;
+		return Math.abs(c.left + c.width / 2 - x.left - x.width / 2) < 1 && Math.abs(c.top + c.height / 2 - x.top - x.height / 2) < 1 && Math.abs(c.width - x.width - gap) < 1;
 	})()`)
 	b.waitFor("the cursor's source and destination names are outlined in the strong text colour", gridCued+` === '3,2' && (() => {
 		const n = document.querySelector('.sode-gridpanel__src[data-cue]');
@@ -86,13 +88,13 @@ func TestChromeGridPanelCursor(t *testing.T) {
 	b.waitFor("Cancel and Clear drop it", `document.getElementById('confirm').hidden && !(`+staged+`)`)
 
 	// One screen is the Destination rows the scroller shows whole above its big scroll bar; the deck's height sets how
-	// many.
+	// many. A row is its name and the gap round it (its margin).
 	screen := b.eval(`(() => {
 		const sc = document.querySelector('.sode-gridpanel__scroll');
 		const top = sc.getBoundingClientRect().top + sc.clientTop;
 		const bar = sc.parentElement.querySelector('.sode-bigscroll--x');
 		const end = bar && bar.offsetParent ? bar.getBoundingClientRect().top : top + sc.clientHeight;
-		return [...document.querySelectorAll('.sode-gridpanel__dst:not([hidden])')].filter((n) => { const d = n.getBoundingClientRect(); return d.height > 0 && d.top >= top && d.bottom <= end + 0.5; }).length;
+		return [...document.querySelectorAll('.sode-gridpanel__dst:not([hidden])')].filter((n) => { const d = n.getBoundingClientRect(), m = parseFloat(getComputedStyle(n).marginTop); return d.height > 0 && d.top - m >= top && d.bottom + m <= end + 0.5; }).length;
 	})()`).(float64)
 	if screen < 2 {
 		t.Fatalf("the scroller shows %v whole Destination rows, want 2 or more", screen)
@@ -139,9 +141,8 @@ func TestChromeGridPanelCursor(t *testing.T) {
 	}
 	gridCursorOn(b, "the cursor follows the pointer", 3, 4)
 	b.waitFor("its names are outlined", gridCued+` === '4,3'`)
-	if same := b.eval(`getComputedStyle(` + gridXp(4, 3) + `).backgroundColor === getComputedStyle(` + gridXp(5, 3) + `).backgroundColor`); same != true {
-		t.Errorf("the crosspoint under the pointer has a hover background")
-	}
+	// The crosspoint under the pointer has the kit's crosspoint hover (bl-xpt--source:hover).
+	b.waitFor("the crosspoint under the pointer has the kit's hover", `(() => { const p = document.createElement('i'); p.style.color = 'var(--bl-source-hover)'; document.body.append(p); const want = getComputedStyle(p).color; p.remove(); return getComputedStyle(`+gridXp(4, 3)+`).backgroundColor === want; })()`)
 	if n := b.eval(`(() => { window.__mo.disconnect(); return window.__muts; })()`); n != float64(0) {
 		t.Errorf("a pointer move changed %v nodes other than the cursor: %v", n, b.eval(`window.__what.slice(0, 6)`))
 	}

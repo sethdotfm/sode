@@ -47,7 +47,7 @@ func TestChromeGridPanelOtherRouterTallyComesByPoll(t *testing.T) {
 	b.open(srv.URL + "/panels/" + id + "?instance=Desk")
 	signInOnPad(b)
 	b.waitFor("the lock screen goes", `!document.querySelector('.sode-lock.is-on')`)
-	b.waitFor("router B's tally names its own source", fmt.Sprintf(`document.querySelector('.sode-gridpanel__dst[data-dst="%d"]')?.textContent === 'Stage MonCG1 Key'`, bDst))
+	b.waitFor("router B's tally names its own source", fmt.Sprintf(`((n) => n && [...n.querySelectorAll(':scope > :not(.sode-gridpanel__num)')].map((c) => c.textContent).join(''))(document.querySelector('.sode-gridpanel__dst[data-dst="%d"]')) === 'Stage MonCG1 Key'`, bDst))
 	if on := b.eval(fmt.Sprintf(`!!%s?.dataset.on?.startsWith('1') || !!%s?.dataset.on?.startsWith('1')`, gridXp(10, 2), gridXp(bSrc, bDst))); on != false {
 		t.Fatal("a crosspoint shows as routed before the External")
 	}

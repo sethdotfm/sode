@@ -17,7 +17,7 @@ func TestChromeGridPanelInstant(t *testing.T) {
 	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 1280, "height": 900, "deviceScaleFactor": 1, "mobile": false})
 	b.open(srv.URL + "/panels/" + id + "?instance=Desk")
 	signInOnPad(b)
-	b.waitFor("the grid", gridXp(9, 2)+` !== null && !!document.querySelector('.sode-gridpanel__src[data-src="5"]')?.textContent`)
+	b.waitFor("the grid", gridXp(9, 2)+` !== null && !!document.querySelector('.sode-gridpanel__src[data-src="5"]')?.firstChild.textContent`)
 	b.waitFor("the lock screen goes", `document.querySelector('.sode-lock').hidden`)
 	b.eval(`(() => {
 		const c = document.getElementById('confirm');

@@ -49,8 +49,9 @@ func TestChromeGridPanelHeader(t *testing.T) {
 			r3.height > 0 && r3.left >= mode.right && r3.right <= msg.left &&
 			Math.abs(msg.top - mode.top) < 0.5 && Math.abs(msg.bottom - mode.bottom) < 0.5;
 	})()`)
-	// The reload ends the page's script, so the sizes before kiosk mode go in the check's words.
-	was := b.eval(`document.querySelector('.sode-gridpanel__deck').getBoundingClientRect().height + ',' + document.querySelector('.sode-gridpanel__headrow').getBoundingClientRect().height`).(string)
+	// The reload ends the page's script, so the sizes before kiosk mode go in the check's words. The row's room is its
+	// box and its margins (the kit toolbar reaches out to the deck's edges).
+	was := b.eval(`document.querySelector('.sode-gridpanel__deck').getBoundingClientRect().height + ',' + (() => { const h = document.querySelector('.sode-gridpanel__headrow'), c = getComputedStyle(h); return h.getBoundingClientRect().height + parseFloat(c.marginTop) + parseFloat(c.marginBottom); })()`).(string)
 	b.eval(`location.hash = 'kiosk=1'; location.reload(); true`)
 	b.waitFor("kiosk mode", `document.documentElement.hasAttribute('data-sode-kiosk') && !!`+gridXp(3, 3))
 	b.waitFor("in kiosk mode the header row, Settings and the Panels link go, and the grid moves up by the row", `(() => {

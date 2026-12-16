@@ -131,12 +131,12 @@ export function openAssign(panel, ctx) {
       const facts = assignFacts(r);
       const who = el(
         'span',
-        `sode-ov__who${r.assignable ? '' : ' sode-ov__muted'}`,
+        `sode-ov__who${r.assignable ? '' : ' bl-text-muted sode-ov__muted'}`,
         el('span', null, el('strong', null, r.device), el('span', 'bl-hint sode__hint', ` on ${r.panelName}`)),
         el('span', 'bl-hint sode__hint', facts),
       );
       if (r.notShared) who.append(el('span', null, el('span', 'bl-badge bl-badge--warn', `Not shared with ${r.user}`)));
-      const item = el('div', 'sode-ov__cp', who, b);
+      const item = el('div', 'bl-menu__item sode-ov__cp', who, b);
       item.dataset.key = r.key;
       if (r.key === cur) item.setAttribute('aria-current', 'true');
       list.append(item);

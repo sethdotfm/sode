@@ -31,7 +31,7 @@ export function linkRow(panel, { withHost = true } = {}) {
     return box;
   }
   let link = itemLink(panel);
-  const input = el('input', `bl-input sode-linkrow__text${withHost ? '' : ' sode-linkrow__text--path'}`);
+  const input = el('input', `bl-input sode-linkrow__text${withHost ? ' bl-text-mono' : ' sode-linkrow__text--path'}`);
   input.readOnly = true;
   input.spellcheck = false;
   input.setAttribute('aria-label', 'Item link');

@@ -16,12 +16,12 @@ export function createPageBar(host, act) {
   add.append(icon('plus'), el('span', null, 'Add Page'));
   const full = el('p', 'bl-hint sode__hint', `A panel holds at most ${PAGE_MAX} Pages.`);
   const ask = confirmBox(host);
-  host.append(el('h2', 'sode-pages__title', 'Pages'), list, add, full, ask.node);
+  host.append(el('h2', 'bl-label sode-pages__title', 'Pages'), list, add, full, ask.node);
   let renaming = -1;
   let drawn = '';
   let last = null;
   const rows = createOrderedList({
-    rowClass: 'sode-pages__row',
+    rowClass: 'bl-panel sode-pages__row',
     toolsClass: 'sode-pages__tools',
     move: (from, to) => act.move(from, to),
     remove: (i) => remove(last.pages, i),
@@ -61,7 +61,7 @@ export function createPageBar(host, act) {
     const open = el(
       'button',
       'bl-btn bl-btn--ghost bl-btn--sm sode-pages__open',
-      el('span', 'sode-pages__num', String(i + 1)),
+      el('span', 'bl-num bl-text-muted sode-pages__num', String(i + 1)),
       el('span', 'sode-pages__name', pageLabel(p, i)),
     );
     open.type = 'button';

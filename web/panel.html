@@ -32,10 +32,11 @@
 <body>
 
 <main class="sode-panels">
-  <header class="sode-panels__head">
-    <h1 class="sode-panels__title" id="panel-title"><span class="sode-bar__site">Sode</span> Panel</h1>
+  <header class="bl-toolbar sode-panels__head">
+    <!-- A heading in the kit toolbar's own text size, so the header row keeps the Lock chip's height. -->
+    <div class="bl-toolbar__title sode-panels__title" id="panel-title" role="heading" aria-level="1"><span class="sode-bar__site">Sode</span> Panel</div>
     <span id="panel-instance" hidden></span>
-    <span class="sode-panels__spacer"></span>
+    <span class="bl-toolbar__spacer sode-panels__spacer"></span>
     <button class="bl-btn bl-btn--sm bl-btn--icon" id="panel-kiosk" type="button" aria-pressed="false" aria-label="Kiosk mode"></button>
     <button class="bl-btn bl-btn--sm bl-btn--icon" id="panel-screen" type="button" aria-pressed="false" aria-label="Full screen"></button>
     <button class="bl-btn bl-btn--sm bl-btn--icon" id="panel-full" type="button" aria-pressed="false" aria-label="Full width"></button>
@@ -48,7 +49,7 @@
     <button class="bl-btn bl-btn--commit" type="button">Save</button>
   </div>
   <div class="sode-panel__foot" id="panel-foot">
-    <p class="sode-panel__status" id="panel-status" role="status" hidden></p>
+    <p class="bl-note bl-note--error sode-panel__status" id="panel-status" role="status" hidden></p>
     <div class="sode-panel__update" id="panel-update" role="status" hidden>
       <div class="bl-alert bl-alert--warn">
         <div class="sode__banner-body"><div class="bl-alert__title">This panel was changed</div><span id="panel-update-text"></span></div>
@@ -69,13 +70,15 @@
   </div>
   <div class="sode-panel__grid" id="panel-grid"></div>
   <button class="bl-btn bl-btn--sm" id="panels-signin" type="button" hidden>Sign in</button>
-  <div class="sode-panel__offline bl-state-offline" id="panel-offline" role="alert" hidden>
-    <p class="sode-panel__offline-title">Offline</p>
-    <p class="sode-panel__offline-detail" id="panel-offline-detail"></p>
+  <div class="bl-modal-backdrop bl-state-offline sode-panel__offline" id="panel-offline" role="alert" hidden>
+    <div class="bl-panel bl-empty">
+      <p class="bl-empty__title sode-panel__offline-title"><span class="bl-badge bl-badge--error">Offline</span></p>
+      <p class="bl-empty__msg sode-panel__offline-detail" id="panel-offline-detail"></p>
+    </div>
   </div>
   <!-- Landscape setting: iOS cannot lock the turn, so portrait gets this cover (panels.css). -->
-  <div class="sode-panel__turn" id="panel-turn" role="alert">
-    <p class="sode-panel__turn-text">Turn to landscape</p>
+  <div class="bl-modal-backdrop sode-panel__turn" id="panel-turn" role="alert">
+    <div class="bl-panel bl-empty"><p class="bl-empty__title sode-panel__turn-text">Turn to landscape</p></div>
   </div>
   <footer class="sode-panels__home" id="panel-home">
     <a data-sode-tip="Panels" data-sode-tip-pos="top" class="bl-btn bl-btn--ghost bl-btn--icon" href="panels" aria-label="Panels"><span class="sode-logo" aria-hidden="true"></span></a>

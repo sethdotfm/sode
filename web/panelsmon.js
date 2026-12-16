@@ -19,7 +19,7 @@ const badge = (online) => el('span', 'bl-badge', online ? 'Online' : 'Offline');
 const rowBadge = (p) => {
   const s = panelStatus(p);
   const node = statusText(s.tone || 'idle', s.text);
-  node.classList.add('sode-ov__status');
+  node.classList.add('bl-text-muted', 'sode-ov__status');
   return node;
 };
 
@@ -47,7 +47,7 @@ function uptimeStrip(i) {
   const bars = el('div', 'sode-up__bars sode-up__bars--sm', ...uptimeBars(data, { fmt: fmtTime, words: INSTANCE_WORDS }));
   bars.setAttribute('role', 'img');
   bars.setAttribute('aria-label', `${i.device}, last 24 hours: ${text}`);
-  return el('div', 'sode-ov__uptime', bars, el('span', 'sode-ov__muted', `Last 24 hours: ${text}`));
+  return el('div', 'sode-ov__uptime', bars, el('span', 'bl-text-muted sode-ov__muted', `Last 24 hours: ${text}`));
 }
 
 function hideButton(p, i, setHide) {
@@ -130,7 +130,7 @@ function hiddenLine(p, setHide) {
   show.dataset.showHidden = '';
   show.addEventListener('click', () => names.forEach((d) => setHide?.(p.id, d, false)));
   const shown = names.map((d) => (p.instances || []).find((i) => i.device.toLowerCase() === d)?.device || d);
-  return el('p', 'sode-ov__muted sode-ov__hidden', `Hidden: ${shown.join(', ')}`, show);
+  return el('p', 'bl-text-muted sode-ov__muted sode-ov__hidden', `Hidden: ${shown.join(', ')}`, show);
 }
 
 const offlineAfter = (i, shown) => (shown && streamState(i) === 'offline' ? offlineNote() : null);
@@ -150,7 +150,7 @@ function keylessItem(p, k, rename, reload) {
       el('span', 'bl-badge', 'No key'),
       nameSlot(p, k, rename),
       re,
-      instNote(k.device === k.addr ? null : el('span', 'sode-ov__muted', fromAddr(k.addr)), offlineAfter(k, rename || re)),
+      instNote(k.device === k.addr ? null : el('span', 'bl-text-muted sode-ov__muted', fromAddr(k.addr)), offlineAfter(k, rename || re)),
     ),
   );
 }
@@ -161,12 +161,12 @@ export function openNow(p, { setWatch, setHide, rename, reload, trusted } = {}, 
   box.dataset.for = p.id;
   if (!p.instances) return box;
   const trustedReload = trusted ? reload : null;
-  box.append(el('div', 'sode-ov__openhead', el('h2', 'sode-ov__group', 'Open now'), reloadAllButton(p, trustedReload)));
+  box.append(el('div', 'sode-ov__openhead', el('h2', 'bl-label sode-ov__group', 'Open now'), reloadAllButton(p, trustedReload)));
   const rows = shownInstances(p);
   const hidden = hiddenLine(p, setHide);
   const keyless = (p.keyless || []).map((k) => keylessItem(p, k, trusted ? rename : null, trustedReload));
   if (!rows.length) {
-    box.append(el('p', 'sode-ov__muted', hidden ? 'All hidden' : 'No instances since Sode started'));
+    box.append(el('p', 'bl-text-muted sode-ov__muted', hidden ? 'All hidden' : 'No instances since Sode started'));
     if (keyless.length) box.append(el('ul', 'sode-ov__open', ...keyless));
     if (hidden) box.append(hidden);
     return box;
@@ -196,7 +196,7 @@ export function openNow(p, { setWatch, setHide, rename, reload, trusted } = {}, 
           hideButton(p, i, setHide),
           re,
           watch,
-          instNote(ago && el('span', 'sode-ov__muted', ago), offlineAfter(i, rename || re)),
+          instNote(ago && el('span', 'bl-text-muted sode-ov__muted', ago), offlineAfter(i, rename || re)),
         ),
         uptimeStrip(i),
       ),

@@ -67,6 +67,7 @@ export function keyTab({ panel, api }) {
   modes.setAttribute('aria-label', 'Kind of link');
   const actions = el('div', 'sode-ov__keyrow');
   const guard = confirmBox(root);
+  guard.node.classList.add('bl-panel');
   const linkBox = el('div', 'sode-ov__keylink');
   const nameIn = el('input', 'bl-input');
   nameIn.id = 'key-instance';
@@ -99,9 +100,9 @@ export function keyTab({ panel, api }) {
         revoke.setAttribute('aria-label', `Revoke ${k.name}`);
         return el(
           'li',
-          'sode-ov__keyitem',
-          el('span', 'sode-ov__keyname', el('strong', null, k.name), el('span', 'sode-ov__muted', ` ${row.state.text}`)),
-          el('span', 'sode-ov__muted', `${row.created}. ${row.used}.`),
+          'bl-panel sode-ov__keyitem',
+          el('span', 'sode-ov__keyname', el('strong', null, k.name), el('span', 'bl-text-muted sode-ov__muted', ` ${row.state.text}`)),
+          el('span', 'bl-text-muted sode-ov__muted', `${row.created}. ${row.used}.`),
           el('span', 'sode-ov__keyrow', rotate, revoke),
         );
       }),
@@ -202,6 +203,9 @@ export function keyTab({ panel, api }) {
     say(`Revoked ${name}.`);
   }
 
+  // The key in the kit's code font, so 0 and O differ.
+  const mono = (n) => (n.querySelector('.sode__secret-key')?.classList.add('bl-text-mono'), n);
+
   // Removed on close, so the secret lives no longer than the modal; a Lock closes it too.
   function showKey(name, secret) {
     const closeBtn = btn('', 'Close', () => q.close(null));
@@ -212,7 +216,7 @@ export function keyTab({ panel, api }) {
       cls: 'sode-ov__keyshow',
       body: [
         el('p', 'bl-hint sode__hint', 'The link already holds this key. Use the key on its own where an app asks for one, in an Authorization: Bearer header.'),
-        secretNode(secret),
+        mono(secretNode(secret)),
       ],
       foot: [closeBtn],
     });
@@ -222,7 +226,7 @@ export function keyTab({ panel, api }) {
   function paintLink() {
     linkBox.replaceChildren();
     if (!made) return;
-    const input = el('input', 'bl-input sode__secret-key');
+    const input = el('input', 'bl-input bl-text-mono sode__secret-key');
     input.readOnly = true;
     input.spellcheck = false;
     input.value = revealed ? made.link : maskLink(made.link);

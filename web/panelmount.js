@@ -51,7 +51,7 @@ export function liveUi(host, onBack, edit, top) {
   // A Buttons panel's title would repeat the panel picker over it, and the bar says what runs.
   head.hidden = !edit;
   const note = el('p', 'bl-hint sode__hint');
-  const status = el('p', 'sode-panel__status');
+  const status = el('p', 'bl-note bl-note--error sode-panel__status');
   status.setAttribute('role', 'status');
   const updateText = el('span');
   const snooze = el('button', 'bl-btn bl-btn--sm', 'Snooze 60 s');

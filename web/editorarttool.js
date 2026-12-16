@@ -41,7 +41,7 @@ export function initArtTool(editor, find) {
   let hovered = false;
   let rebuilding = false;
 
-  const note = el('p', 'sode-find__note');
+  const note = el('p', 'bl-hint sode-find__note');
   note.setAttribute('role', 'status');
 
   const keyOf = (choice) => (choice.clear ? 'clear' : 'b' in choice ? `b:${choice.b}` : `a:${choice.a}`);
@@ -54,7 +54,7 @@ export function initArtTool(editor, find) {
   const b = artPane(
     'Icon B',
     ART_B_CHOICES,
-    (g) => el('span', 'sode-side__glyph', g),
+    (g) => el('span', 'bl-num bl-text-strong sode-side__glyph', g),
     (v) => apply({ b: v }),
   );
   for (const x of a.grid.querySelectorAll('button')) x.dataset.choice = `a:icon:${x.getAttribute('aria-label')}`;
@@ -79,7 +79,8 @@ export function initArtTool(editor, find) {
   const clear = btn('bl-btn--sm', 'Clear artwork', () => apply({ clear: true }));
   clear.dataset.choice = 'clear';
 
-  const column = (head, p, ...extra) => el('div', 'sode-side__col', el('div', 'sode-side__col-top', el('span', 'sode-side__col-h', head), ...extra), p.grid);
+  const column = (head, p, ...extra) =>
+    el('div', 'sode-side__col', el('div', 'sode-side__col-top', el('span', 'bl-label sode-side__col-h', head), ...extra), p.grid);
   const picker = el('div', 'sode-side__cols', column('Icon A', a, search), column('Icon B', b));
   const orders = createOrderPicker(find.order(), (id) => find.setOrder(id, { focus: false }));
   find.onOrder((id) => {
@@ -132,7 +133,7 @@ export function initArtTool(editor, find) {
       const cell = { ...cellAt(g, s.r, s.c), ...s.patch };
       for (const k of Object.keys(s.patch)) if (cell[k] === undefined) delete cell[k];
       const drawn = withDefault(cell, editor.defaults());
-      node.classList.add('is-preview', 'is-replaced');
+      node.classList.add('is-preview', 'is-replaced', 'bl-state-busy', 'bl-state-warn');
       node.querySelector(':scope > .sode-panel__art')?.remove();
       const row = artNode(drawn, editor.art());
       if (row) node.prepend(row);

@@ -13,8 +13,6 @@
 }
 :root[data-layout="phone"] .sode-gridpanel__deck {
   align-items: center;
-  background: var(--bl-surface-raised);
-  border-bottom: var(--bl-border-w) solid var(--bl-edge-light);
   column-gap: var(--bl-space-2);
   display: grid;
   grid-template-columns: auto auto minmax(0, 1fr) auto auto;
@@ -38,17 +36,11 @@
   grid-column: 1;
 }
 :root[data-layout="phone"] .sode-gridpanel__lv {
-  font-family: var(--bl-font-num);
   gap: var(--bl-space-1);
   grid-column: 2;
   max-width: 7rem;
   overflow: hidden;
   white-space: nowrap;
-}
-:root[data-layout="phone"] .sode-gridpanel__lv-word {
-  font-family: inherit;
-  font-size: var(--bl-text-xs);
-  text-transform: uppercase;
 }
 :root[data-layout="phone"] .sode-gridpanel__deck .sode-gridpanel__note {
   grid-column: 3;
@@ -81,8 +73,6 @@
   min-width: 0;
 }
 :root[data-layout="phone"] .sode-gridpanel__deck .sode-panels__title {
-  font-size: var(--bl-text-lg);
-  line-height: 1.2;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -118,10 +108,8 @@
 :root[data-layout="phone"] .sode-gridpanel__deck[data-open] .sode-gridpanel__finds {
   grid-row: 6;
 }
-/* iOS zooms in when a field under 16 px takes focus and does not zoom back out. This page has no mobile.css, which
-   holds the same rule for the main page. */
+/* iOS zooms in when a field under 16 px takes focus; the kit's touch field size (--bl-field-text-min) keeps it out. */
 :root[data-layout="phone"] .sode-gridpanel__deck :is(.sode__input, .sode-gridpanel__find-input) {
-  font-size: max(16px, 1rem);
   height: var(--bl-control-h);
 }
 /* The position strips and the corner ranges (gridpanelpos.js): the phone layout only. */
@@ -139,16 +127,16 @@
   position: absolute;
   z-index: 6;
 }
+/* A strip is the kit's progress track with its bar as the thumb (gridpanelpos.js), inside the body's edge. */
 :root[data-layout="phone"] .sode-gridpanel__pos--x {
   height: var(--sode-pos-w);
-  translate: 0 -100%;
+  margin-top: calc(-1 * var(--sode-pos-w));
 }
 :root[data-layout="phone"] .sode-gridpanel__pos--y {
-  translate: -100% 0;
+  margin-left: calc(-1 * var(--sode-pos-w));
   width: var(--sode-pos-w);
 }
 .sode-gridpanel__pos-thumb {
-  background: color-mix(in oklab, var(--bl-text-strong) 55%, transparent);
   height: 100%;
   width: 100%;
 }
@@ -166,10 +154,9 @@
   grid-template-rows: repeat(4, auto);
 }
 :root[data-layout="phone"] .sode-gridpanel__head > .sode-gridpanel__label {
-  font-size: var(--bl-text-2xs); /* "DESTINATIONS" is whole in the corner */
-  line-height: var(--bl-leading-tight);
   justify-content: start;
-  letter-spacing: normal;
+  justify-self: start;
+  max-width: 100%;
   padding-inline: var(--bl-space-1);
 }
 :root[data-layout="phone"] .sode-gridpanel__head > .sode-gridpanel__label > .bl-icon {
@@ -178,8 +165,6 @@
 :root[data-layout="phone"] .sode-gridpanel__head > .sode-gridpanel__label--src {
   grid-column: 1;
   grid-row: 1;
-  rotate: none;
-  writing-mode: horizontal-tb;
 }
 :root[data-layout="phone"] .sode-gridpanel__head > .sode-gridpanel__label--dst {
   grid-column: 1;
@@ -188,8 +173,6 @@
 :root[data-layout="phone"] .sode-gridpanel__range {
   align-items: center;
   display: inline-flex;
-  font-family: var(--bl-font-num);
-  font-size: var(--bl-text-2xs);
   gap: var(--bl-space-1);
   padding-inline: var(--bl-space-1);
   white-space: nowrap;

@@ -30,8 +30,9 @@ func TestChromePanelNameCellsAndTextFit(t *testing.T) {
 
 	b.open(srv.URL + "/panels/" + id + "?instance=Front%20desk#key=" + secret)
 	b.waitFor("the panel opened", `document.getElementById('panel-title')?.textContent === 'Lobby Wall'`)
-	b.waitFor("Panel Name shows the panel's name and is not pressable", `(() => { const c = document.querySelector('.sode-panel__cell--panelName'); return c?.disabled && c.textContent === 'Lobby Wall'; })()`)
-	b.waitFor("Instance Name shows the instance under its caption", `(() => { const c = document.querySelector('.sode-panel__cell--instanceName'); return c?.disabled && c.querySelector('small')?.textContent === 'Showing on' && c.textContent.endsWith('Front desk'); })()`)
+	// A label cell is a kit panel (a div), not a button, so it takes no press.
+	b.waitFor("Panel Name shows the panel's name and is not pressable", `(() => { const c = document.querySelector('.sode-panel__cell--panelName'); return c?.localName === 'div' && c.textContent === 'Lobby Wall'; })()`)
+	b.waitFor("Instance Name shows the instance under its caption", `(() => { const c = document.querySelector('.sode-panel__cell--instanceName'); return c?.localName === 'div' && c.querySelector('small')?.textContent === 'Showing on' && c.textContent.endsWith('Front desk'); })()`)
 	b.waitFor("a long caption stays inside its square", `(() => { const c = document.querySelector('.sode-panel__cell--clear'); const t = c.querySelector('.sode-panel__text'); const rc = c.getBoundingClientRect(); const rt = t.getBoundingClientRect(); return rt.width > 0 && rt.left >= rc.left - 1 && rt.right <= rc.right + 1 && t.scrollWidth <= Math.ceil(rt.width) + 1; })()`)
 	// The page holds its instance stream open, and the server's Close waits for it.
 	b.open("about:blank")

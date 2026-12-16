@@ -11,8 +11,8 @@ export function createLiveArt(tab, onClose = () => {}) {
   done.id = 'ed-live-art-done';
   const node = el(
     'section',
-    'sode-live__art',
-    el('div', 'sode-live__drawer-head', Object.assign(el('h3', 'sode-live__drawer-h', 'Artwork'), { id: 'ed-live-art-h' }), done),
+    'bl-panel sode-live__art',
+    el('div', 'bl-header sode-live__drawer-head', Object.assign(el('h3', 'sode-live__drawer-h', 'Artwork'), { id: 'ed-live-art-h' }), done),
     body,
   );
   node.id = 'ed-live-art';
