@@ -62,7 +62,7 @@ Section headings (the Settings topic bands, the save review's topics) are neutra
 
 ## Window states
 
-The kit's window states go on the window frame (`.sode__frame` in index.html, set by `web/windowstate.js`). It is a layer the size of the window, over dialogs and the page's big scroll bar. An outline on `<html>` would go under both (KIT-FEEDBACK.md). The kit shows the state with the highest priority. Each state also has words.
+The kit's window states go on the window frame (`.sode__frame` in index.html, panels.html, paneleditor.html and log.html, set by `web/windowstate.js`). It is a layer the size of the window, over dialogs and the page's big scroll bar. An outline on `<html>` would go under both (KIT-FEEDBACK.md). The kit shows the state with the highest priority. Each state also has words.
 
 | State | When | Words |
 |---|---|---|

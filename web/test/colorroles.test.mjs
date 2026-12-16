@@ -122,6 +122,10 @@ test("window states are the kit's, with literal classes", () => {
   const ws = src.get('windowstate.js');
   for (const c of ['bl-state-offline', 'bl-state-commit', 'bl-state-busy']) assert.ok(ws.includes(`'${c}'`), c);
   assert.match(src.get('desktop.js'), /setWindowState\('offline', !!c\.down\)/);
+  // The pages with the shared page header (/panels, the panel editor, /log) show it too.
+  assert.match(src.get('panelsbar.js'), /setWindowState\('offline', !!c\.down\)/);
+  for (const f of ['index.html', 'panels.html', 'paneleditor.html', 'log.html'])
+    assert.match(src.get(f), /<div class="sode__frame" aria-hidden="true"><\/div>/, f);
   // One router of several lost is the conn chip's error, not the window's offline.
   assert.match(src.get('connview.js'), /toggle\('bl-conn--error', mark\.down > 0\)/);
   // Sode's own red outline is gone.
