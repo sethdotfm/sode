@@ -1,0 +1,4 @@
+- Changed: Every button, field, chip, badge, alert and banner has the look of the Belay Lab UI kit, with no Sode look over it. A button is the kit's grey button, and Cancel is an outline button. A button that applies unsaved changes is amber. A button that finishes a task is green. A button for an action that you cannot undo is red.
+- Changed: Fields and buttons have the kit's heights, which follow the Density pref. The Source, Destination and Levels boxes are no longer 4rem high.
+- Changed: The lost link bar and the Step in bar are the kit's banners. A result that is not a Take, and the Inbox and panel toasts, are the kit's grey alert and toast.
+- Changed: Source and destination chips, the items of the Take confirm and the Via marks show their role as the kit's bar at the left.
