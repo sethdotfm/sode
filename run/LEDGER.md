@@ -3,7 +3,7 @@
 | # | stream | status | branch | notes |
 |---|---|---|---|---|
 | #933 | 1 foundation | merged | integration/belay-foundation | brief body; merged 87a9e57 (ff); reviewer checks ADR vs #932 |
-| #934 | 1 foundation | running | integration/belay-foundation | brief body; after #933; push runs full CI; fix before #935 |
+| #934 | 1 foundation | merged | integration/belay-foundation | brief body; merged 36f400c (ff); CI full run on push; known red: TipsOverModalEdge (#935), GridPanelLook, LockPadLayout, SetupWizard; sode-server-nas icon needs owner sign-off; base.css control-h tokens cancel Density (#936/#937); --bl-commit vs --bl-commit-fill (#937) |
 | #935 | 1 foundation | todo | | brief body; after #934 |
 | #936 | 2 prefs-roles | todo | | brief body; branch from integration/belay-foundation after #935 |
 | #937 | 2 prefs-roles | todo | | brief body; after #936 |
