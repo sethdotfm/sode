@@ -45,3 +45,4 @@
 - Stream 2 fix round merged 2709f86. Stream 2 draft PR: https://github.com/sethdotfm/sode/pull/942.
 - Phase 2 started: integration/belay-ui off integration/overnight; merges foundation, prefs-roles, panels.
 - Phase 2 merge: foundation and prefs-roles merged clean; panels conflicted in changelog.d/belay-lab-ui.md (kept both) and web/test/colorroles.test.mjs (kept both: no --bl-status-ok anywhere, panels.css and tiepicker.css read --bl-confirm). Pushed integration/belay-ui.
+- Phase 2 seams merged 1ea4367: part A merge items done; probes 1-5 pass (3 and 4 failed first, fixed: Grid controls row container queries at scale 150; Buttons panel Take `data-guard` renamed `data-sode-guard`); probe 6 screenshots at screens/belay-ui/merged; CI e5341bb failures (TestSTE, GridPanelLook/Find/LiveUpdate/Design) fixed.
