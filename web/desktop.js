@@ -22,7 +22,7 @@ import { keyLabel } from './keys.js';
 import { boxRouter, setBoxRouter, wireBoxRouter } from './boxrouter.js';
 import { parseList, namedAs, listMatches, missingNote, LIST_MAX } from './boxlist.js';
 import { paintConn } from './connview.js';
-import { setWindowState } from './windowstate.js';
+import { setOffline } from './windowstate.js';
 import { renderDegraded } from './degradedview.js';
 import { levelBar, allLevels, levelSource, levelsShown } from './levelview.js';
 import { levelBox } from './levelbox.js';
@@ -167,9 +167,8 @@ function renderConn() {
     routers: $('conn-routers'),
     addr: $('conn-addr'),
   });
-  document.documentElement.dataset.conn = c.down ? 'down' : 'up';
   // The banner (renderDown) says it in words.
-  setWindowState('offline', !!c.down);
+  setOffline(!!c.down);
   renderDown($('conn-down'), c);
   renderDegraded($('conn-degraded'), c);
 }

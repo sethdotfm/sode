@@ -8,3 +8,10 @@ const CLASS = { offline: 'bl-state-offline', commit: 'bl-state-commit', busy: 'b
 export function setWindowState(state, on) {
   document.querySelector('.sode__frame')?.classList.toggle(CLASS[state], !!on);
 }
+
+// The lost link on every page: data-conn on <html>, and the frame where the page has one. The Lock reads data-conn:
+// offline wins over its colors (lock.css). The caller says it in words.
+export function setOffline(down) {
+  document.documentElement.dataset.conn = down ? 'down' : 'up';
+  setWindowState('offline', down);
+}

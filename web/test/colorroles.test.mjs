@@ -121,9 +121,12 @@ test('unsaved work is amber, never red, and a clean Save has no state color', ()
 test("window states are the kit's, with literal classes", () => {
   const ws = src.get('windowstate.js');
   for (const c of ['bl-state-offline', 'bl-state-commit', 'bl-state-busy']) assert.ok(ws.includes(`'${c}'`), c);
-  assert.match(src.get('desktop.js'), /setWindowState\('offline', !!c\.down\)/);
-  // The pages with the shared page header (/panels, the panel editor, /log) show it too.
-  assert.match(src.get('panelsbar.js'), /setWindowState\('offline', !!c\.down\)/);
+  // setOffline puts the lost link on <html> and on the frame. The pages with the shared page header show it too
+  // (/panels, the panel editor, /log). A panel page sets data-conn.
+  assert.match(ws, /export function setOffline\(down\) \{\n  document\.documentElement\.dataset\.conn = [^\n]*\n  setWindowState\('offline', down\);/);
+  for (const f of ['desktop.js', 'panelsbar.js']) assert.match(src.get(f), /setOffline\(!!c\.down\)/, f);
+  assert.match(src.get('panelwait.js'), /setOffline\(!!o\)/);
+  for (const f of ['desktop.js', 'panelsbar.js', 'panelwait.js']) assert.doesNotMatch(src.get(f), /dataset\.conn =/, f);
   for (const f of ['index.html', 'panels.html', 'paneleditor.html', 'log.html'])
     assert.match(src.get(f), /<div class="sode__frame" aria-hidden="true"><\/div>/, f);
   // One router of several lost is the conn chip's error, not the window's offline.
