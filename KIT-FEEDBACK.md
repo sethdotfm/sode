@@ -33,7 +33,7 @@ Types:
 ### 2026-12-16 · gap · prefs.js drops the view transition of a theme change
 
 - **Kit version:** 0.2.1
-- **Where:** web/device.js:58 (`kitSet`), web/vendor/belay-ui/js/prefs.js:64
+- **Where:** web/prepaint.js (`kitSet`), web/vendor/belay-ui/js/prefs.js:64
 - **What happened:** `set("theme", …)` calls `document.startViewTransition` and drops the result. When the transition is skipped (a hidden tab, or a second change before the first ran), its promises reject with nobody to catch them, and the page logs "Uncaught (in promise) AbortError".
 - **What was expected:** `set` catches the rejection, or returns the transition so the caller can.
 - **Workaround:** Sode wraps `document.startViewTransition` for the time of each `set` call and marks the promises handled.
@@ -43,10 +43,10 @@ Types:
 ### 2026-12-16 · gap · prefs.js cannot apply a theme without a view transition or without storing it
 
 - **Kit version:** 0.2.1
-- **Where:** web/prepaint.js:50, web/device.js:80
+- **Where:** web/prepaint.js (`sodeKit.apply` and the first paint)
 - **What happened:** `set` always writes the value to `belay-ui-prefs` and always changes the theme inside a view transition, which runs after the first frame. When the stored copy or a `?theme=` is not the application's theme, the first frame shows the wrong theme and then crossfades. A theme that one page holds (a panel with its own theme) goes into the viewer's stored copy, so the next page paints it first.
 - **What was expected:** An option to apply a value at once (no transition, for the first paint) and an option to apply it for this page only (not stored).
-- **Workaround:** prepaint.js puts `data-theme` on `<html>` before it calls `set`. device.js writes the viewer's theme back into `belay-ui-prefs` after it gives the kit a held theme.
+- **Workaround:** prepaint.js puts `data-theme` on `<html>` before it calls `set`. Its `sodeKit.apply`, the one bridge that device.js calls, writes the viewer's theme back into `belay-ui-prefs` after it gives the kit a held theme.
 - **Found by:** agent
 - **Reported:** no
 

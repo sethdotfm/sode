@@ -43,17 +43,12 @@
     for (const v of [word(mine[name]), word(g[name])]) if (ok.includes(v)) return v;
     return def;
   };
-  // The kit's prefs.js (loaded before this file) puts them on <html>; its own stored copy is only a copy. As device.js
-  // applyKit(). The kit changes the theme inside a view transition, which runs after the first frame. If its stored
-  // copy (or a ?theme= in the URL) is not Sode's theme, the first frame shows the wrong theme. So the theme goes on
-  // <html> here first, and the transition then changes nothing.
-  const theme = pick('sode-theme', 'theme', ['system', 'light', 'dark'], 'system');
-  if (theme === 'system') delete root.dataset.theme;
-  else root.dataset.theme = theme;
-  const kit = globalThis.blPrefs;
-  // The kit drops the transition it starts. A skipped one (hidden tab, a change before the last one ran) then rejects
-  // with nobody to catch it. So mark its promises handled. Keep in step with kitSet() in device.js.
-  const kitSet = (k, v) => {
+  // The one bridge to the kit's prefs.js (loaded before this file), which puts Theme, Scale and Density on <html>.
+  // Sode's prefs win: the kit's own stored copy is only a copy. device.js calls sodeKit.apply after each change.
+  const KIT_THEME = { system: 'auto', light: 'light', dark: 'dark' };
+  // The kit drops the view transition it starts for a theme change. A skipped one (hidden tab, a change before the last
+  // one ran) then rejects with nobody to catch it. So mark its promises handled, only for the time of the set call.
+  const kitSet = (kit, k, v) => {
     const start = document.startViewTransition;
     if (start)
       document.startViewTransition = (cb) => {
@@ -62,14 +57,39 @@
         return t;
       };
     try {
-      kit?.set(k, v);
+      kit.set(k, v);
     } finally {
       if (start) delete document.startViewTransition;
     }
   };
-  kitSet('theme', theme === 'system' ? 'auto' : theme);
-  kitSet('scale', pick('sode-scale', 'scale', ['100', '115', '130', '150'], '100'));
-  kitSet('density', pick('sode-density', 'density', ['1', '2', '3'], '2'));
+  // theme is the Sode theme pref; held is 'light' or 'dark' while a page holds its own theme (a panel that stores one).
+  const apply = ({ theme, scale, density, held }) => {
+    const kit = globalThis.blPrefs;
+    if (!kit) return;
+    kitSet(kit, 'theme', KIT_THEME[held || theme]);
+    kitSet(kit, 'scale', scale);
+    kitSet(kit, 'density', density);
+    // The kit stores each value it is given, and has no way to apply one without that. A held theme belongs to this
+    // page, not to the viewer. So the stored copy keeps the viewer's theme, and the next page paints it first.
+    if (!held) return;
+    try {
+      const copy = JSON.parse(localStorage.getItem('belay-ui-prefs'));
+      if (copy && typeof copy === 'object') localStorage.setItem('belay-ui-prefs', JSON.stringify({ ...copy, theme: KIT_THEME[theme] }));
+    } catch {}
+  };
+  globalThis.sodeKit = { apply };
+  // The kit changes the theme inside a view transition, which runs after the first frame. If its stored copy (or a
+  // ?theme= in the URL) is not Sode's theme, the first frame shows the wrong theme. So the theme goes on <html> here
+  // first, and the transition then changes nothing. This is the one place Sode sets data-theme.
+  const theme = pick('sode-theme', 'theme', ['system', 'light', 'dark'], 'system');
+  if (theme === 'system') delete root.dataset.theme;
+  else root.dataset.theme = theme;
+  apply({
+    theme,
+    scale: pick('sode-scale', 'scale', ['100', '115', '130', '150'], '100'),
+    density: pick('sode-density', 'density', ['1', '2', '3'], '2'),
+    held: '',
+  });
   // The accent is always the kit's. A browser can still keep the accent of the removed page border color.
   try {
     localStorage.removeItem('sode-accent');

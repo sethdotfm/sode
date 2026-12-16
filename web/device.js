@@ -46,42 +46,10 @@ function setGlobals(d) {
 }
 on('helloCfg', (cfg) => setGlobals(cfg.browserDefaults));
 
-// Theme, Scale and Density go to the kit's prefs.js (loaded before the modules), which puts them on <html> and
-// crossfades a theme change. Sode's prefs win: the kit's own stored copy is only a copy. A held theme (holdTheme) wins
-// over the theme pref.
-const KIT_THEME = { system: 'auto', light: 'light', dark: 'dark' };
-// The kit's own localStorage key (web/vendor/belay-ui/js/prefs.js).
-const KIT_KEY = 'belay-ui-prefs';
+// Theme, Scale and Density go to the kit through prepaint.js (sodeKit.apply), the one bridge to its prefs.js. A held
+// theme (holdTheme) wins over the theme pref.
 let heldTheme = '';
-// The kit drops the view transition it starts for a theme change. A skipped one (hidden tab, a change before the last
-// one ran) then rejects with nobody to catch it. So mark its promises handled. Keep in step with kitSet() in prepaint.js.
-function kitSet(kit, k, v) {
-  const start = document.startViewTransition;
-  if (start)
-    document.startViewTransition = (cb) => {
-      const t = start.call(document, cb);
-      for (const p of [t.ready, t.finished, t.updateCallbackDone]) p?.catch(() => {});
-      return t;
-    };
-  try {
-    kit.set(k, v);
-  } finally {
-    if (start) delete document.startViewTransition;
-  }
-}
-function applyKit() {
-  const kit = globalThis.blPrefs;
-  if (!kit) return;
-  kitSet(kit, 'theme', KIT_THEME[heldTheme || applied.theme]);
-  kitSet(kit, 'scale', applied.scale);
-  kitSet(kit, 'density', applied.density);
-  // The kit stores each value it is given, and has no way to apply one without that. A held theme belongs to this
-  // page, not to the viewer. So the stored copy keeps the viewer's theme, and the next page paints it first.
-  if (heldTheme) {
-    const copy = readJSON(KIT_KEY);
-    if (copy && typeof copy === 'object') writeJSON(KIT_KEY, { ...copy, theme: KIT_THEME[applied.theme] });
-  }
-}
+const applyKit = () => globalThis.sodeKit?.apply({ theme: applied.theme, scale: applied.scale, density: applied.density, held: heldTheme });
 
 // A page that shows something with its own theme (a panel that stores one) holds it: 'light' or 'dark'. Anything else
 // lets go, and the theme pref applies again.
@@ -90,8 +58,6 @@ export function holdTheme(t) {
   applyKit();
 }
 export const themeHeld = () => heldTheme !== '';
-// prepaint.js wrote them before first paint; this covers a page without it.
-applyKit();
 
 function applyPrefs() {
   const was = applied;

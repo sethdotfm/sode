@@ -116,3 +116,37 @@ test('prepaint gives the kit the theme, scale and density, on every page', () =>
   }
   assert.doesNotThrow(() => run({ own: { 'sode-theme': 'dark' }, blPrefs: null }), 'a page with no prefs.js');
 });
+
+// prepaint.js owns the one bridge to the kit's prefs.js; device.js calls it and has no copy of it.
+test('prepaint keeps the one kit bridge, and device.js calls it', () => {
+  const store = new Map([['sode-format', '2']]);
+  const calls = [];
+  const kit = {
+    set: (k, v) => (calls.push([k, v]), store.set('belay-ui-prefs', JSON.stringify({ ...JSON.parse(store.get('belay-ui-prefs') || '{}'), [k]: v }))),
+  };
+  const ctx = {
+    document: { documentElement: { dataset: {}, style: {} }, currentScript: { dataset: { only: 'theme' } } },
+    localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) },
+    sessionStorage: { getItem: () => null },
+    matchMedia: () => ({ matches: false }),
+    blPrefs: kit,
+  };
+  ctx.globalThis = ctx;
+  vm.runInNewContext(src, ctx);
+  assert.equal(typeof ctx.sodeKit?.apply, 'function');
+  calls.length = 0;
+  ctx.sodeKit.apply({ theme: 'system', scale: '130', density: '1', held: 'dark' });
+  assert.deepEqual(calls, [
+    ['theme', 'dark'],
+    ['scale', '130'],
+    ['density', '1'],
+  ]);
+  // A held theme belongs to the page: the kit's stored copy keeps the viewer's theme.
+  assert.equal(JSON.parse(store.get('belay-ui-prefs')).theme, 'auto');
+  ctx.sodeKit.apply({ theme: 'light', scale: '100', density: '2', held: '' });
+  assert.equal(JSON.parse(store.get('belay-ui-prefs')).theme, 'light');
+  assert.doesNotThrow(() => ctx.sodeKit.apply({ theme: 'dark', scale: '100', density: '2', held: '' }));
+  const device = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'device.js'), 'utf8');
+  assert.doesNotMatch(device, /startViewTransition|belay-ui-prefs|blPrefs/);
+  assert.match(device, /sodeKit\??\.apply\(/);
+});
