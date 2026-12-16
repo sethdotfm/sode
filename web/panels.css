@@ -168,6 +168,11 @@ body {
   margin-inline: auto;
   max-width: calc((100dvh - var(--sode-panel-chrome, 6rem)) * var(--sode-cols) / var(--sode-rows));
 }
+/* The header's buttons end where that grid ends: the header keeps the room the centred grid leaves at the right.
+   panelview.js puts --sode-cols and --sode-rows on the page as well. */
+:root:not([data-layout="phone"]) .sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) > .sode-panels__head:not(.sode-bar) {
+  padding-inline-end: max(0px, (100% - min(100%, (100dvh - var(--sode-panel-chrome, 6rem)) * var(--sode-cols, 1) / var(--sode-rows, 1))) / 2);
+}
 .sode-panel__cell {
   flex-direction: column;
   gap: var(--bl-space-1);

@@ -113,8 +113,11 @@ export function buildGrid(host, panel, cells, onPress, hold, art) {
   host.replaceChildren();
   host.style.gridTemplate = `repeat(${panel.rows}, 1fr) / repeat(${panel.cols}, 1fr)`;
   host.style.aspectRatio = `${panel.cols} / ${panel.rows}`;
-  host.style.setProperty('--sode-cols', panel.cols);
-  host.style.setProperty('--sode-rows', panel.rows);
+  // On the page too, so the header can end where the grid ends (panels.css).
+  for (const n of [host, host.parentElement]) {
+    n?.style.setProperty('--sode-cols', panel.cols);
+    n?.style.setProperty('--sode-rows', panel.rows);
+  }
   const nodes = cells.map((cell) => {
     const cls = cell.kind === 'take' ? 'bl-btn bl-btn--commit sode-panel__take' : 'bl-btn bl-xpt';
     const b = el('button', `sode-panel__cell sode-panel__cell--${cell.kind} ${cls}`);

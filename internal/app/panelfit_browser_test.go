@@ -67,6 +67,7 @@ func TestChromePanelFullWidthFits(t *testing.T) {
 		b.shot(fmt.Sprintf("square-%dx%d", s[0], s[1]))
 		b.waitFor(at+": no page scroll", noScroll)
 		b.waitFor(at+": the grid is centred and narrower than the page", `(() => { const f = `+frame+`; return f.g.right - f.g.left < f.r - f.l - 10 && Math.abs((f.g.left - f.l) - (f.r - f.g.right)) < 1; })()`)
+		b.waitFor(at+": the header's last button ends where the grid ends", `(() => { const f = `+frame+`; const n = [...document.querySelectorAll('.sode-panels__head button')].filter((x) => x.offsetParent).at(-1); return !!n && Math.abs(n.getBoundingClientRect().right - f.g.right) < 1; })()`)
 	}
 
 	sizeTo(b, 1920, 1080)
