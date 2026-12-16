@@ -208,7 +208,8 @@ function track(scroller, axis, little, page) {
   const view = () => (y ? scroller.clientHeight : scroller.clientWidth);
   const content = () => (y ? scroller.scrollHeight : scroller.scrollWidth);
   const pos = () => (y ? scroller.scrollTop : scroller.scrollLeft);
-  const setPos = (v) => (y ? (scroller.scrollTop = v) : (scroller.scrollLeft = v));
+  // Instant: the kit makes the root scroll smoothly, and a drag must follow the pointer.
+  const setPos = (v) => scroller.scrollTo({ [y ? 'top' : 'left']: v, behavior: 'instant' });
 
   // thick is the bar's own px across, read at each draw; want is true while it shows.
   const part = { axis, bar, want: false, thick: 0, decide, draw, move, stop };

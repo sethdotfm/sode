@@ -44,12 +44,13 @@
   justify-self: start;
 }
 /* Each button has a track of one width, so Redo and Undo each make one column down the list whatever the Undo words
-   ("Undo", "Undo 3", "Undo all"). 5.25rem holds "Undo all"; a longer label ("Undo all 12", "Put TIE 1 back") widens
-   its column instead of being cut. */
+   ("Undo", "Undo 3", "Undo all"). The least width holds "Undo all" (about 4.2 em of button text) at each density; a
+   longer label ("Undo all 12", "Put TIE 1 back") widens its column instead of being cut. */
 .sode__hist-actions {
+  --sode-act-min: calc(4.5 * var(--bl-text-sm) + 2 * var(--bl-space-5) + 2 * var(--bl-border-w));
   display: grid;
   gap: var(--bl-space-3);
-  grid-auto-columns: minmax(5.25rem, max-content);
+  grid-auto-columns: minmax(var(--sode-act-min), max-content);
   grid-auto-flow: column;
   justify-content: end;
 }

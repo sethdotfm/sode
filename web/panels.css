@@ -641,14 +641,14 @@ body {
   gap: var(--bl-space-3);
   margin-bottom: var(--bl-space-3);
 }
-/* Both rows have one set of columns, each at least 12rem, so the buttons line up and a narrow window wraps them
+/* Both rows have one set of columns, each at least 12.5rem (the armed Delete's words), so the buttons line up and a narrow window wraps them
    before a label is cut. Delete stays apart in the last column of the first row. */
 .sode-ov__acts-main,
 .sode-ov__acts-more {
   align-items: center;
   display: grid;
   gap: var(--bl-space-3);
-  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
 }
 .sode-ov__acts .bl-btn {
   height: var(--sode-h-action);
@@ -659,7 +659,7 @@ body {
   grid-column: -2 / -1;
   justify-content: flex-end;
   justify-self: end;
-  min-width: 12rem;
+  min-width: 12.5rem;
 }
 /* The hint takes the button's own colors, so it is not the strongest mark on a filled button. */
 .sode-ov__kbd {

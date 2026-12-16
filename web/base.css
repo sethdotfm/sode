@@ -645,6 +645,11 @@ html {
   padding-top: 0;
   vertical-align: middle;
 }
+/* The kit's remove button has padding all round, so with the chip's tall line it would make the chip taller. */
+:root:not([data-layout="phone"]) .sode__end > .bl-chip__remove {
+  line-height: 1;
+  vertical-align: middle;
+}
 /* The Via mark (viaview.js): the tie lines after a source that tie lines feed. Tie lines use --bl-tieline only
    (docs/color-roles.md), and the word Via is the cue that is not color. */
 .sode-via {
@@ -1341,8 +1346,10 @@ html {
   border-bottom: var(--bl-border-w) solid var(--bl-edge-soft);
   display: grid;
   gap: var(--bl-space-1) var(--bl-space-4);
-  /* A fixed last track: the head's empty cell and a row's Edit and Remove give every row the same columns. */
-  grid-template-columns: minmax(6rem, 0.9fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr) 7rem;
+  /* A fixed last track: the head's empty cell and a row's Edit and Remove give every row the same columns. It holds
+     the two small buttons (about 6.1 em of their text, each with its padding and border) at each density. */
+  --sode-tact-w: calc(6.5 * var(--bl-text-xs) + 4 * var(--bl-space-3) + 4 * var(--bl-border-w) + var(--bl-space-2));
+  grid-template-columns: minmax(6rem, 0.9fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr) var(--sode-tact-w);
   min-height: 3rem;
   padding: var(--bl-space-2) var(--bl-space-3);
 }

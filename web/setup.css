@@ -172,6 +172,8 @@
   align-self: center;
   color: var(--bl-status-error);
   font-size: var(--bl-text-sm);
+  /* The line box of the bl-btn label beside it, so the text sits on the label's centre line. */
+  line-height: 1;
 }
 /* Why Next is off before any mistake, and Saving… or Restoring…: not errors. */
 .sode-setup__err.is-hint,

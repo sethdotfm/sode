@@ -162,8 +162,12 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
 .sode__menu-pop:has(> .sode__menu:not([hidden])) {
   box-shadow: var(--bl-shadow-overlay);
 }
+/* In the flow of the pop, not the kit's own popup place, so the count is under the list and the list's big scroll bar
+   (a sibling) is over it. */
 .sode__menu-pop > .sode__menu {
   box-shadow: none;
+  position: static;
+  z-index: auto;
 }
 .sode__menu {
   max-height: calc(var(--bl-control-h) * 9 + var(--bl-space-2) * 2);

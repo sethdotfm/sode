@@ -168,7 +168,8 @@
 /* On the Lock the list drops over the pad, as in a dialog, so no key moves between the pick and the first digit.
    A pick closes it, so it never covers a key the user needs. */
 .sode-lock__namefield .sode-namepick__list {
-  max-height: min(calc(var(--sode-h-action) * 6.5), 40vh); /* the half row says the list scrolls */
+  /* Six and a half rows of the item below: the half row says the list scrolls. */
+  max-height: min(calc((var(--bl-text-lg) * var(--bl-leading-normal) + 2 * var(--bl-space-3)) * 6.5), 40vh);
 }
 .sode-lock .sode-namepick__list .bl-menu__item {
   font-size: var(--bl-text-lg);
