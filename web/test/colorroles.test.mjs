@@ -43,7 +43,7 @@ test('every Take control is amber, never the red button', () => {
     [/bl-modal__header--warn"><span class="bl-modal__title" id="confirm-title">Confirm take/, 'panel.html'],
     [/'bl-modal__header bl-modal__header--warn', el\('span', \{ class: 'bl-modal__title', id: 'confirm-title' \}, 'Confirm take'\)/, 'panelmount.js'],
     [/btn\('bl-btn--commit', 'Take'/, 'panelmount.js'],
-    [/'bl-btn bl-btn--commit sode-panel__take sode-gridpanel__take'/, 'gridpaneltake.js'],
+    [/'bl-btn bl-btn--commit bl-btn--lg bl-num sode-panel__take sode-gridpanel__take'/, 'gridpaneltake.js'],
     [/act\('bl-btn--commit sode-gridpop__take'/, 'gridpopup.js'],
     [/toggle\('bl-btn--commit', !t\.ok\)/, 'desktop.js'],
     [/toggle\('bl-btn--commit', last && !t\.ok\)/, 'mobile.js'],

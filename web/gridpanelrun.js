@@ -231,6 +231,7 @@ export function gridBody(ctx, first) {
     const banner = head?.say({ text, kind: ok ? 'ok' : 'error', key: held || `${note.at}`, held: !!held, behind });
     showNote(ui.status, banner ? '' : text);
     ui.status.classList.toggle('sode-panel__status--ok', ok);
+    ui.status.classList.toggle('bl-note--error', !ok);
   };
   // The page's Copy: the same copy as /panels and the editor's Save a copy, then the editor opens on it.
   async function copyPanel() {

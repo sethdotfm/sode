@@ -33,10 +33,11 @@ const gridSweep = `(async () => {
 		await frame();
 		times.push(performance.now() - t0);
 		most = Math.max(most, count());
-		// The crosspoint in the middle of the view is drawn at every step.
-		const r = sc.getBoundingClientRect();
-		const hit = document.elementsFromPoint(r.left + r.width * 0.6, r.top + r.height * 0.6);
-		if (!hit.some((n) => n.classList?.contains('sode-gridpanel__xp'))) missing++;
+		// The crosspoint in the middle of the view is drawn at every step. Crosspoints have a 2 px gap between them, so
+		// a point in a gap tries 3 px each way too.
+		const r = sc.getBoundingClientRect(), x = r.left + r.width * 0.6, y = r.top + r.height * 0.6;
+		const xpAt = (dx) => document.elementsFromPoint(x + dx, y + dx).some((n) => n.classList?.contains('sode-gridpanel__xp'));
+		if (![0, 3, -3].some(xpAt)) missing++;
 	}
 	mo.takeRecords().forEach((r) => { added += els(r.addedNodes); removed += els(r.removedNodes); });
 	mo.disconnect();
@@ -105,7 +106,7 @@ func TestChromeGridPanelScale(t *testing.T) {
 	start := time.Now()
 	b.open(srv.URL + "/panels/" + id + "?instance=Desk")
 	signInOnPad(b)
-	b.waitFor("the grid", `document.querySelector('.sode-gridpanel__src[data-src="0"]')?.textContent === 'Black'`)
+	b.waitFor("the grid", `document.querySelector('.sode-gridpanel__src[data-src="0"]')?.firstChild.textContent === 'Black'`)
 	b.waitFor("the lock screen goes", `!document.querySelector('.sode-lock.is-on')`)
 	t.Logf("open to first grid: %v (includes the sign-in)", time.Since(start).Round(time.Millisecond))
 	b.shot("scale")
@@ -118,8 +119,8 @@ func TestChromeGridPanelScale(t *testing.T) {
 		return s && d && s.getBoundingClientRect().left < c.getBoundingClientRect().left;
 	})()`)
 	b.waitFor("a line marks the end of each pinned band", `(() => {
-		const after = (n) => getComputedStyle(document.querySelector(n), '::after');
-		return parseFloat(after('.sode-gridpanel__top').height) > 2 && parseFloat(after('.sode-gridpanel__side').width) > 2;
+		const rule = (n) => document.querySelector(n).getBoundingClientRect();
+		return rule('.sode-gridpanel__top > .sode-gridpanel__pinrule--y').height >= 2 && rule('.sode-gridpanel__side > .sode-gridpanel__pinrule--x').width >= 2;
 	})()`)
 	b.waitFor("the scroller spans the whole grid", `(() => {
 		const sc = document.querySelector('.sode-gridpanel__scroll');
@@ -142,7 +143,7 @@ func TestChromeGridPanelScale(t *testing.T) {
 		t.Errorf("%v scroll steps showed no crosspoint mid-view", sweep["missing"])
 	}
 
-	b.waitFor("the last crosspoint", gridXp(2499, 749)+` !== null && document.querySelector('.sode-gridpanel__src[data-src="2499"]').textContent === 'SRC 2500' && document.querySelector('.sode-gridpanel__dst[data-dst="749"]').textContent === 'MV 737'`)
+	b.waitFor("the last crosspoint", gridXp(2499, 749)+` !== null && document.querySelector('.sode-gridpanel__src[data-src="2499"]').firstChild.textContent === 'SRC 2500' && document.querySelector('.sode-gridpanel__dst[data-dst="749"]').firstChild.textContent === 'MV 737'`)
 	b.waitFor("pinned names stay at the edges", `(() => {
 		const sc = document.querySelector('.sode-gridpanel__scroll').getBoundingClientRect();
 		const s = document.querySelector('.sode-gridpanel__src[data-src="`+fmt.Sprint(pinSrc)+`"]').getBoundingClientRect();
@@ -244,7 +245,7 @@ func TestChromeGridPanelScale(t *testing.T) {
 	many := makePanel(t, a, ana, gridBody(t, `{"name":"Many pins","type":"grid","settings":{"mode":"take","levels":[1]},`+
 		`"sources":{"members":"all","items":{`+pins(100)+`}},"destinations":{"members":"all","items":{`+pins(100)+`}}}`))
 	b.open(srv.URL + "/panels/" + many + "?instance=Desk")
-	b.waitFor("the 50 pinned lead", `document.querySelector('.sode-gridpanel__src[data-src="100"]')?.textContent === 'SRC 101'`)
+	b.waitFor("the 50 pinned lead", `document.querySelector('.sode-gridpanel__src[data-src="100"]')?.firstChild.textContent === 'SRC 101'`)
 	b.waitFor("each pinned band holds fewer than half the view", `(() => {
 		const f = document.querySelector('.sode-gridpanel__field'), sc = document.querySelector('.sode-gridpanel__scroll');
 		const v = (k) => Number(getComputedStyle(f).getPropertyValue(k).trim());

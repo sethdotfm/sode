@@ -96,7 +96,7 @@ func TestChromeGridPanelLiveLists(t *testing.T) {
 	b.eval(`[...document.querySelectorAll('#ed-live-art .bl-btn')].find((x) => x.textContent === 'Hide text').click(); true`)
 	b.waitFor("Hide text hides the names on the live grid and keeps their words", `(() => {
 		const n = document.querySelector('#ed-live-view .sode-gridpanel__src[data-src="0"]:not([hidden])');
-		return n?.hasAttribute('data-hide-text') && getComputedStyle(n).fontSize === '0px' && n.textContent.includes('Black') && !document.querySelector('#ed-live-view .sode-gridpanel__src[data-src="3"][data-hide-text]');
+		return n?.hasAttribute('data-hide-text') && n.firstChild.classList.contains('bl-sr-only') && n.firstChild.textContent === 'Black' && !document.querySelector('#ed-live-view .sode-gridpanel__src[data-src="3"][data-hide-text]');
 	})()`)
 	b.shot("hidden")
 	b.eval(`key(document.querySelector('#ed-live-art .sode-side__find'), 'Escape'); true`)
