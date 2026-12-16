@@ -7,7 +7,7 @@ import { presetLink } from './itemlink.js';
 const COPIED_MS = 2000;
 
 export function itemLinkBox() {
-  const input = el('input', 'bl-input sode__code');
+  const input = el('input', 'bl-input bl-text-mono sode__code');
   input.readOnly = true;
   input.spellcheck = false;
   input.setAttribute('aria-label', 'Item link');

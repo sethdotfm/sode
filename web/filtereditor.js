@@ -188,7 +188,7 @@ export function editor(key, { read, write, mode }) {
     const head = el('div', 'sode__filters-ed-head', el('span', 'bl-label sode__label', key === 'src' ? 'Sources' : 'Destinations'));
     let body;
     if (mode() === 'code') {
-      const f = el('input', 'bl-input sode__code sode__filters-code');
+      const f = el('input', 'bl-input bl-text-mono sode__code sode__filters-code');
       f.value = ed.text;
       f.placeholder = key === 'src' ? 'CAM, 1-12, !Black' : 'DSM, /^MV\\d+ PIP/, !65';
       f.spellcheck = false;

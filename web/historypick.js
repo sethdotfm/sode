@@ -135,7 +135,7 @@ gridBtn.type = 'button';
 gridBtn.addEventListener('mousedown', (e) => e.preventDefault());
 gridBtn.addEventListener('click', () => emit('gridOpen'));
 const controls = el('div', 'sode__pickbar-controls', followsBox, count, addBtn, gridBtn, cancelBtn);
-const bar = el('div', 'sode__pickbar', el('div', 'sode__pickbar-title', msg, sub), controls);
+const bar = el('div', 'bl-banner sode__pickbar', el('div', 'sode__pickbar-title', msg, sub), controls);
 bar.setAttribute('role', 'region');
 bar.setAttribute('aria-label', 'Choose entries from History');
 bar.hidden = true;

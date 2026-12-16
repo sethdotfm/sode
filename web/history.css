@@ -6,32 +6,37 @@
   gap: var(--bl-space-3);
   width: 100%;
 }
-/* One grid for the whole list. Each row, and each take in a Group, is a subgrid of it, so a column grows when one row needs it. */
-/* Columns: id, time, levels, route, status, Before, actions. */
+/* The desktop list is the kit's table (desktophistory.js): a <tbody> for each row of the list, so a Group and its open
+   takes stay together. Its columns: id, time, levels, route, status, Before, actions. The kit draws the rows; this
+   places what is in them. */
 .sode__hist {
-  display: grid;
-  gap: var(--bl-space-2) var(--bl-space-6);
-  /* Fits its widest bar up to 14 columns (28 levels); a wider bar scrolls inside instead of widening every row. */
-  grid-template-columns: auto auto fit-content(calc(14 * (var(--bl-space-7) + var(--bl-space-1)))) minmax(0, 1fr) auto auto auto;
-  list-style: none;
-  margin: 0;
-  padding: 0;
+  width: 100%;
 }
-.bl-input.sode__hist-row {
-  align-items: center;
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  height: auto;
-  min-height: var(--bl-control-h-lg);
-  overflow: visible;
-  row-gap: var(--bl-space-3);
-}
-.sode__hist-time {
-  color: var(--bl-text-muted);
-  font-family: var(--bl-font-num);
-  justify-self: end;
+.bl-table.sode__hist td {
   white-space: nowrap;
+}
+/* The route takes the room that is left and may wrap; the other cells are as wide as they need. It keeps room for
+   two names, and the date goes over the time first. */
+.bl-table.sode__hist td:has(> .sode__hist-route) {
+  min-width: 14rem;
+  white-space: normal;
+  width: 100%;
+}
+.bl-table.sode__hist td.sode__hist-time {
+  white-space: normal;
+}
+.sode__hist-time > .sode__date {
+  display: inline-block;
+  white-space: nowrap;
+}
+/* A take in an open Group, and the External follow entries, sit in from the Group's row. */
+.sode__hist-row--kid > td:first-child {
+  padding-inline-start: calc(var(--bl-space-5) + var(--bl-space-7));
+}
+/* Up to 14 columns (28 levels) of a bar; a wider bar scrolls inside its cell instead of widening every row. */
+.sode__hist-bar > .sode__bar {
+  max-width: calc(14 * (var(--bl-space-7) + var(--bl-space-1)));
+  overflow-x: auto;
 }
 .sode__hist-toggle {
   gap: var(--bl-space-2);
@@ -40,19 +45,17 @@
 .sode__placeholder {
   visibility: hidden;
 }
-.sode__hist-row > .bl-status {
-  justify-self: start;
-}
-/* Each button has a track of one width, so Redo and Undo each make one column down the list whatever the Undo words
-   ("Undo", "Undo 3", "Undo all"). The least width holds the icon and "Undo all" (about 4.2 em of button text) at each
-   density; a longer label ("Undo all 12", "Put TIE 1 back") widens its column instead of being cut. */
+/* Each button has a track of one least width, so Redo and Undo each make one column down the list whatever the Undo
+   words ("Undo", "Undo 3", "Undo all"). A longer label ("Undo all 12", "Put TIE 1 back") widens its column instead of
+   being cut: the least width is the whole width, as the route cell takes all the table's free room. */
 .sode__hist-actions {
-  --sode-act-min: calc(4.5 * var(--bl-text-sm) + var(--bl-icon-size) + var(--bl-space-2) + 2 * var(--bl-space-5) + 2 * var(--bl-border-w));
+  --sode-act-min: calc(3.2 * var(--bl-control-h));
   display: grid;
   gap: var(--bl-space-3);
   grid-auto-columns: minmax(var(--sode-act-min), max-content);
   grid-auto-flow: column;
   justify-content: end;
+  min-width: max-content;
 }
 .sode__hist-actions .bl-btn {
   justify-content: center;
@@ -81,7 +84,6 @@
   margin-top: var(--bl-space-2);
 }
 .sode-m__changes .sode__step-time {
-  font-size: var(--bl-text-xs);
   grid-area: time;
 }
 .sode-m__changes .sode__bar {
@@ -100,64 +102,37 @@
 .sode-m__changes .sode__step > .bl-btn {
   grid-area: btn;
 }
-.sode__hist-folder {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  list-style: none;
-  margin: 0;
-  padding: 0 0 var(--bl-space-2);
-  row-gap: var(--bl-space-2);
-}
-/* Keyboard mode (--keys, set only from the keyboard): the cursor row gets the input focus treatment instead of a ring round the list. */
-.sode__hist:focus-visible {
-  outline: none;
-}
-.sode__hist--keys:focus .sode__hist-row--cur {
-  border-color: var(--bl-accent);
-  box-shadow: 0 0 0 var(--bl-border-w) var(--bl-accent);
-}
-.sode__hist--keys:focus .sode__hist-folder > .sode__hist-row--cur {
-  box-shadow:
-    inset var(--bl-accent-bar-w) 0 0 var(--bl-edge),
-    0 0 0 var(--bl-border-w) var(--bl-accent);
-}
-/* A take in an open Group reaches into the Group row's right padding and border, so its buttons end on the Group's
-   button column. */
-.sode__hist-folder > .sode__hist-row {
-  box-shadow: inset var(--bl-accent-bar-w) 0 0 var(--bl-edge);
-  margin-right: calc(-1 * (var(--bl-space-3) + var(--bl-border-w)));
-  min-height: var(--bl-control-h-lg);
+/* An open row's details: one cell across the table. Its own grid: time, levels, what, button. */
+.bl-table.sode__hist td.sode__hist-detail {
+  height: auto;
+  white-space: normal;
 }
 .sode__hist-before {
-  border-top: var(--bl-border-w) solid var(--bl-edge-soft);
+  align-items: center;
   display: grid;
   gap: var(--bl-space-3) var(--bl-space-6);
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  padding: var(--bl-space-4) 0 var(--bl-space-3);
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  padding: var(--bl-space-2) 0 var(--bl-space-3) calc(var(--bl-space-7) + var(--bl-space-7));
 }
 .sode__hist-before > .sode__label {
-  grid-column: 3 / -1;
+  grid-column: 2 / -1;
 }
 .sode__hist-before > .sode__route {
   display: contents;
 }
 .sode__hist-before .sode__bar {
-  grid-column: 3;
+  grid-column: 2;
 }
 .sode__hist-before .sode__end {
-  grid-column: 4 / -1;
+  grid-column: 3 / -1;
   justify-self: start;
 }
 .sode__step-time {
-  color: var(--bl-text-muted);
-  font-family: var(--bl-font-num);
   white-space: nowrap;
 }
 .sode__hist-before .sode__step-time {
   align-self: center;
-  grid-column: 2;
+  grid-column: 1;
   justify-self: end;
 }
 .sode__step-what,
@@ -169,31 +144,17 @@
   min-width: 0;
 }
 .sode__hist-before .sode__step-what {
-  grid-column: 4 / -2;
+  grid-column: 3;
 }
 .sode__hist-before > .sode__route > .sode__follows {
-  grid-column: 4 / -1;
+  grid-column: 3 / -1;
 }
 .sode__hist-before .sode__step > .bl-btn {
   grid-column: -2;
   justify-self: end;
 }
-.sode__hist-id {
-  color: var(--bl-text-muted);
-  font-family: var(--bl-font-num);
-  min-width: 5ch;
-  text-align: right;
-  white-space: nowrap;
-}
-.bl-btn.sode__patch {
-  font-size: var(--bl-text-lg);
-  height: var(--sode-h-field);
-  padding: 0 var(--bl-space-8);
-}
 /* Room for "Take 128" (One Take, desktop.js), so Take and Clear do not move as the count changes. */
 .bl-btn.sode__patch {
-  font-family: var(--bl-font-num);
-  font-variant-numeric: tabular-nums;
   min-width: 8rem;
   white-space: nowrap;
 }
@@ -217,18 +178,8 @@
   text-overflow: ellipsis;
 }
 .sode__end--pick {
-  background: none;
-  cursor: pointer;
-  font-family: inherit;
-  font-weight: inherit;
   text-align: left;
   white-space: nowrap;
-}
-.sode__end--pick:hover {
-  background: var(--bl-surface-hover);
-}
-.sode__end--before {
-  color: var(--bl-text-muted);
 }
 .sode__hist-route--boxes > .sode__stack-to {
   flex: none;
@@ -236,9 +187,6 @@
 .sode__hist-route--boxes > .sode__hist-note {
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.sode__hist-note {
-  color: var(--bl-text-muted);
 }
 .sode__hist-route--boxes > .bl-badge {
   flex: none;
@@ -250,64 +198,39 @@
   flex: 1;
   text-align: right;
 }
-.sode__presets-dlg .bl-modal__footer > .sode__hint.sode__error-text {
-  color: var(--bl-status-error);
-}
 .sode__hist-by {
-  color: var(--bl-text-muted);
   flex: none;
-  font-size: var(--bl-text-xs);
   white-space: nowrap;
 }
 .sode-m__recent-route > .sode__hist-by {
   display: block;
 }
-/* Below 1000px a row's level bar moves into the Before panel. */
-.sode__hist-levels {
-  display: none;
-}
+/* Below 1000px a row's level bar is small squares with no words (the hint gives the level), and the time has no date.
+   The details stack, so the bars of an open row do not widen the levels column for every row. */
 @media (max-width: 999.98px) {
-  .sode__hist-row > .sode__bar {
-    display: none;
-  }
   .sode__hist-time > .sode__date {
     display: none;
   }
-  .sode__hist-time {
-    --sode-hint: on;
+  .sode__hist-time,
+  .sode__hist-row .bl-status {
+    --sode-hint: visible;
   }
-  .sode__hist-row > .bl-status {
-    --sode-hint: on;
-  }
-  /* Stacked, so the bars of an open panel do not widen the levels column for every row. */
   .sode__hist-before {
     display: flex;
     flex-direction: column;
+    align-items: flex-start;
   }
   .sode__hist-before > .sode__route {
     display: flex;
   }
-  .sode__hist-levels {
-    display: flex;
-    flex-direction: column;
-    gap: var(--bl-space-3);
-  }
-}
-@media (max-width: 999.98px) {
-  .sode__hist-row > .sode__bar {
-    display: grid;
-  }
-  .sode__hist-row > .sode__bar > .sode__slot {
-    --sode-hint: on;
+  .sode__hist-bar > .sode__bar > .sode__slot {
+    --sode-hint: visible;
     font-size: 0;
     height: var(--bl-space-4);
     width: var(--bl-space-4);
   }
-  .sode__hist-row > .sode__bar--odd > .sode__slot:first-child {
+  .sode__hist-bar > .sode__bar--odd > .sode__slot:first-child {
     height: auto;
-  }
-  .sode__hist-levels {
-    display: none;
   }
 }
 .sode__hist-more {
@@ -331,19 +254,6 @@
 }
 .sode__recent-head[hidden] {
   display: none;
-}
-/* These are buttons, so they have a button's fill (base.css, outline buttons). */
-/* Not on a latched one (filters.js, bl-btn--selected): the kit draws its value. */
-:root:not([data-layout="phone"]) .sode__chipbtn:not(.bl-btn--selected) {
-  background-color: var(--bl-surface-hover);
-  border-color: transparent;
-}
-:root:not([data-layout="phone"]) .sode__chipbtn:not(.bl-btn--selected):hover {
-  background-color: var(--bl-surface-hover);
-  border-color: var(--bl-text-muted);
-}
-.sode__code {
-  font-family: var(--bl-font-mono);
 }
 .sode__scrim > .sode__filters {
   width: 40rem;
@@ -374,7 +284,6 @@
 }
 .sode__filters-mode {
   align-items: center;
-  border-top: var(--bl-border-w) solid var(--bl-edge-soft);
   display: flex;
   flex-wrap: wrap;
   gap: var(--bl-space-3);
@@ -470,7 +379,6 @@
 }
 #patch-view .sode__recent-head > .sode__label {
   flex: 1 0 100%;
-  font-size: var(--bl-text-lg);
 }
 /* Centred, so the run's room for its scroll bar does not stretch the All chip beside it. */
 .sode__sets {
@@ -514,11 +422,9 @@
   padding-top: var(--bl-space-3);
 }
 .sode__set {
-  font-size: var(--bl-text-xs);
   padding: var(--bl-space-1) var(--bl-space-3);
 }
 .sode__filters-sets {
-  border-bottom: var(--bl-border-w) solid var(--bl-edge-soft);
   display: flex;
   flex-direction: column;
   gap: var(--bl-space-2);
@@ -567,18 +473,12 @@
     justify-content: flex-start;
     order: 3;
   }
-  .sode-m__recent .sode__sets-run {
-    scrollbar-width: none;
-  }
 }
 .sode__sets-group {
   display: contents;
 }
 .sode__sets-sep {
   align-self: center;
-  border: var(--bl-border-w) solid transparent;
-  color: var(--bl-text-muted);
-  font-size: var(--bl-text-xs);
   padding: var(--bl-space-1) var(--bl-space-1);
 }
 .sode__filters-set > .sode__filters-scope {
@@ -586,9 +486,6 @@
 }
 .sode__filters-set > .sode__filters-scope[hidden] {
   display: none;
-}
-.sode__filters-sets .sode__error-text {
-  color: var(--bl-status-error);
 }
 
 .sode__search {
@@ -623,21 +520,9 @@
   position: relative;
 }
 .sode__search-box > .bl-input {
-  background: transparent;
-  border-color: transparent transparent var(--bl-edge-soft);
   flex: 1;
-  font-size: var(--bl-text-sm);
   height: var(--sode-search-h, var(--bl-control-h-sm));
   min-width: 0;
-}
-.sode__search-box > .bl-input:hover,
-.sode__search-box > .bl-input:focus,
-.sode__search-box > .bl-input:not(:placeholder-shown) {
-  background: var(--bl-surface-control);
-  border-color: var(--bl-edge);
-}
-.sode__search-box > .bl-input.bl-input--invalid {
-  border-color: var(--bl-status-error);
 }
 .sode__search-box > .sode__menu {
   top: var(--sode-search-h, var(--bl-control-h-sm));
@@ -657,50 +542,31 @@
   flex: 1;
   min-width: 0;
 }
+/* The key of a box in keyboard mode: the kit's kbd, at the box's end. */
 .sode__key-note {
-  background: none;
-  border: 0;
-  color: var(--bl-text-muted);
-  font-family: var(--bl-font-num);
-  font-size: var(--bl-text-2xs);
-  padding: 0;
+  align-items: center;
+  bottom: 0;
+  display: flex;
+  margin: auto 0;
   pointer-events: none;
   position: absolute;
-  right: var(--bl-space-2);
-  top: 50%;
-  transform: translateY(-50%);
-}
-.sode__keyed > .sode__key-note {
-  font-size: var(--bl-text-xs);
   right: var(--bl-space-3);
+  top: 0;
 }
 html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note {
   display: none !important;
 }
-/* While Option is held (html[data-alt]), the Option+number shows over the name. Only the key's own box is clipped, so its tooltip is not. */
+/* The Option+number of a Bookmark: it shows after the name while Option is held (html[data-alt]). The chip keeps its
+   room, so it does not change size. */
 .sode__chip-key {
-  align-items: center;
-  background: var(--bl-latch);
-  bottom: 0;
-  clip-path: inset(0 0 0 100%);
-  color: var(--bl-text-on-latch);
-  display: flex;
-  padding: 0 var(--bl-space-3);
+  margin-inline-start: var(--bl-space-2);
   pointer-events: none;
-  position: absolute;
-  right: 0;
-  top: 0;
-  transition: clip-path var(--bl-motion-normal) var(--bl-ease);
-}
-.sode__chip-key > .sode__key-note {
-  color: inherit;
-  font-size: var(--bl-text-xs);
-  position: static;
-  transform: none;
+  visibility: hidden;
 }
 html[data-alt] .sode__chip-key {
-  clip-path: inset(0);
+  visibility: visible;
 }
+
 :is(.sode__keyed, .sode__search-box):has(> .sode__key-note) > .bl-input {
   padding-right: 3em;
 }
@@ -709,7 +575,7 @@ html[data-alt] .sode__chip-key {
   display: none;
 }
 .sode__keyed.sode__keyed--default > .bl-input:not(:focus) ~ .sode__key-note {
-  display: inline;
+  display: flex;
 }
 .sode__search-box {
   flex-wrap: wrap;
@@ -727,7 +593,6 @@ html[data-alt] .sode__chip-key {
   top: calc(var(--sode-search-h, var(--bl-control-h-sm)) / 2);
 }
 .bl-chip.sode__search-chip {
-  font-size: var(--bl-text-xs);
   gap: var(--bl-space-1);
   margin: var(--bl-space-1) var(--bl-space-1) var(--bl-space-1) 0;
   padding: 0 var(--bl-space-1) 0 var(--bl-space-2);
@@ -749,7 +614,6 @@ html[data-alt] .sode__chip-key {
   justify-content: flex-start;
 }
 .sode__presets .sode__set {
-  font-size: var(--bl-text-sm);
   min-height: var(--bl-control-h);
 }
 /* The bookmark chips and filter set chips are pressed live, so on the desktop patch page they are an action high, as
@@ -761,9 +625,7 @@ html[data-alt] .sode__chip-key {
 :where(:root:not([data-layout="phone"]) #patch-view) .sode__sets-bar {
   align-items: flex-start;
 }
-:where(:root:not([data-layout="phone"]) #patch-view) :is(.sode__presets, .sode__sets-bar) :is(.sode__set, .sode__chipbtn) {
-  font-size: var(--bl-text-sm);
-}
+
 .sode__scrim > .sode__presets-dlg {
   width: 44rem;
 }
@@ -808,9 +670,6 @@ html[data-alt] .sode__chip-key {
     flex: 1 0 100%;
     order: 3;
   }
-  .sode__presets .sode__sets-run {
-    scrollbar-width: none;
-  }
 }
 .sode__preset-pop {
   display: flex;
@@ -825,46 +684,31 @@ html[data-alt] .sode__chip-key {
 }
 .sode__preset-item {
   align-items: center;
-  border-left: var(--sode-side-w) solid transparent;
   display: flex;
   flex-wrap: wrap;
   gap: var(--bl-space-2);
   justify-content: space-between;
   padding: var(--bl-space-2);
 }
-.sode__preset-item.is-hi {
-  background: var(--bl-surface-sunken);
-  border-left-color: var(--bl-accent);
-}
+
 .sode__preset-item[draggable="true"] {
   cursor: grab;
 }
-.sode__preset-item.is-dragging {
-  opacity: 0.4;
-}
-.sode__preset-item.is-over {
-  box-shadow: inset 0 var(--bl-border-w) 0 var(--bl-accent);
-}
+
 .sode__preset-grip {
-  color: var(--bl-text-muted);
   display: inline-flex;
 }
 .sode__preset-grip svg {
   pointer-events: none;
 }
 .sode__preset-key {
-  color: var(--bl-text-muted);
   flex: none;
-  font-family: var(--bl-font-num);
   min-width: 3ch;
 }
 .sode__preset-main {
-  background: none;
   border: 0;
-  color: inherit;
   cursor: pointer;
   flex: 1;
-  font: inherit;
   min-width: 0;
   overflow-wrap: anywhere;
   padding: 0;
@@ -898,16 +742,12 @@ html[data-alt] .sode__chip-key {
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 15rem);
 }
 .sode__rv-head {
-  border-bottom: var(--bl-border-w) solid var(--bl-edge-soft);
   padding-bottom: var(--bl-space-1);
 }
 .sode__rv-row {
-  border-bottom: var(--bl-border-w) solid var(--bl-edge-soft);
   padding-bottom: var(--bl-space-2);
 }
-.sode__rv-row.is-skip {
-  opacity: 0.7;
-}
+
 .sode__rv-in,
 .sode__rv-cur {
   display: flex;
@@ -963,7 +803,6 @@ html[data-alt] .sode__chip-key {
 }
 
 #patch-view > .sode__history {
-  border-top: var(--bl-border-w) solid var(--bl-edge);
   margin-top: var(--bl-space-6);
   padding-top: var(--bl-space-6);
 }
@@ -971,8 +810,6 @@ html[data-alt] .sode__chip-key {
 /* Pick mode (historypick.js): the bar says what the next click does; patch boxes and presets wait. */
 .sode__pickbar {
   align-items: center;
-  background: var(--bl-accent);
-  color: var(--bl-text-on-accent);
   display: flex;
   flex-wrap: wrap;
   gap: var(--bl-space-3) var(--bl-space-7);
@@ -990,12 +827,7 @@ html[data-alt] .sode__chip-key {
   display: flex;
   flex-direction: column;
 }
-.sode__pickbar-msg {
-  font-size: var(--bl-text-xl);
-}
-.sode__pickbar-sub {
-  font-size: var(--bl-text-sm);
-}
+
 .sode__pickbar-controls {
   align-items: center;
   display: flex;
@@ -1003,59 +835,24 @@ html[data-alt] .sode__chip-key {
   gap: var(--bl-space-3) var(--bl-space-5);
   margin-left: auto;
 }
-/* The controls sit on the accent itself: text and the outline button take the on-accent colour. */
-.sode__pickbar-controls :is(.sode__hint, .bl-check__label) {
-  color: var(--bl-text-on-accent);
-}
-.sode__pickbar-controls .bl-btn--outline {
-  background-color: transparent;
-  border-color: var(--bl-text-on-accent);
-  color: var(--bl-text-on-accent);
-}
-.sode__pickbar-controls .bl-btn--outline:hover {
-  background-color: var(--bl-overlay-hover);
-  border-color: var(--bl-text-on-accent);
-}
+
 [data-sode-pick=""] .sode-m__composer {
-  opacity: 0.35;
   pointer-events: none;
 }
 [data-sode-pick=""] .sode__box,
 [data-sode-pick=""] .sode__under,
 [data-sode-pick] [data-presets] {
-  opacity: 0.35;
   pointer-events: none;
 }
 [data-sode-pick=""] .sode__hist-row,
 [data-sode-pick=""] .sode-m__recent-face {
   cursor: pointer;
 }
-[data-sode-pick=""] .sode__hist-row:hover,
-[data-sode-pick=""] .sode-m__recent-face:active {
-  background-image: linear-gradient(var(--bl-accent-wash), var(--bl-accent-wash));
-}
-.sode__hist-row--picked {
-  background: var(--bl-accent-wash);
-  box-shadow: inset calc(var(--sode-side-w) * 2) 0 0 var(--bl-accent);
-}
-.sode-m__recent-row--picked .sode-m__recent-face {
-  background-image: linear-gradient(var(--bl-accent-wash), var(--bl-accent-wash));
-  box-shadow: inset calc(var(--sode-side-w) * 2) 0 0 var(--bl-accent);
-}
 .sode__pickbox {
   margin: 0;
 }
-[data-sode-pick] .sode-lock__who {
-  background: transparent;
-  color: var(--bl-text-on-accent);
-}
-[data-sode-pick] .sode-lock__who .bl-btn,
-[data-sode-pick] .sode-lock__who :is(.sode-lock__who-ico, .sode-lock__who-name) {
-  color: inherit;
-}
 
 .sode__pop-help {
-  font-size: var(--bl-text-xs);
   text-align: center;
 }
 
@@ -1070,10 +867,6 @@ html[data-alt] .sode__chip-key {
 }
 .sode__filters-count {
   margin-inline-start: var(--bl-space-2);
-}
-/* The Bookmarks editor (bookmarkeditor.js) and the strip's grey bookmarks (bookmarks.js). */
-.sode__set--off {
-  color: var(--bl-text-disabled);
 }
 .sode__set .sode__status-badge {
   margin-inline-start: var(--bl-space-1);
@@ -1118,7 +911,6 @@ html[data-alt] .sode__chip-key {
 }
 /* One grid for all rows (subgrid), so the ticks and buttons line up from row to row. */
 .sode-bm__list {
-  border-top: var(--bl-border-w) solid var(--bl-edge-soft);
   column-gap: var(--bl-space-3);
   display: grid;
   grid-template-columns: auto auto minmax(0, 1fr) max-content auto auto auto;
@@ -1128,16 +920,13 @@ html[data-alt] .sode__chip-key {
 }
 .sode-bm__row {
   align-items: center;
-  border-left: var(--sode-side-w) solid transparent;
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
   min-height: var(--bl-control-h);
   padding: var(--bl-space-1) var(--bl-space-2);
 }
-.sode-bm__row + .sode-bm__row {
-  border-top: var(--bl-border-w) solid var(--bl-edge-soft);
-}
+
 .sode-bm__empty {
   grid-column: 1 / -1;
   padding: var(--bl-space-2);
@@ -1146,18 +935,11 @@ html[data-alt] .sode__chip-key {
 .sode-bm__tools {
   display: contents;
 }
-.sode-bm__row:focus-visible {
-  border-left-color: var(--bl-accent);
-  outline: none;
-}
 .sode-bm__row[draggable="true"] {
   cursor: grab;
 }
-.sode-bm__row.is-dragging {
-  opacity: 0.4;
-}
+
 .sode-bm__grip {
-  color: var(--bl-text-muted);
   display: inline-flex;
 }
 .sode-bm__grip svg {

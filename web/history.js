@@ -266,7 +266,7 @@ export function statusNode(row) {
 }
 
 // The words in brackets after a row's route (rowView's route notes); null for none.
-export const routeNote = (notes) => (notes.length ? el('span', 'sode__hist-note', ` (${notes.join('; ')})`) : null);
+export const routeNote = (notes) => (notes.length ? el('span', 'bl-text-muted sode__hist-note', ` (${notes.join('; ')})`) : null);
 
 // The entries a Group can show as rows: hop entries go in the row of their destination entry.
 export const groupRowEntries = (f) => {
@@ -440,7 +440,7 @@ export function entryNote(e) {
   const why = failureGroups(e);
   if (why.length) parts.push(why.map((g) => `${levelsPhrase(g.levels, e.router)} ${g.text}`).join('; '));
   else if (!e.ok && !e.ext && e.err) parts.push(e.err);
-  return parts.length ? el('span', 'sode__hist-note', ` (${parts.join('; ')})`) : null;
+  return parts.length ? el('span', 'bl-text-muted sode__hist-note', ` (${parts.join('; ')})`) : null;
 }
 
 export function liveEntry(m) {

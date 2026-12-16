@@ -33,6 +33,19 @@ import {
 // Undo, Redo and Put back are at the full control height, so they follow Density as the other controls do.
 const ACT = 'bl-btn';
 
+// History is the kit's table (index.html #history). Each item of the list is a <tbody>. It holds the row of a take or
+// a Group, then its open details and the takes of an open Group. The columns: id, time, levels, route, status, Before,
+// actions.
+const COLS = 7;
+// cells: a <td>, or [class, ...children], for each column; the class goes on the cell.
+const tableRow = (cls, cells) => el('tr', cls, ...cells.map((c) => (c instanceof Node ? c : el('td', c[0], ...c.slice(1)))));
+// An open row's details: a row of its own, one cell across the table.
+function detailRow(node) {
+  const td = el('td', 'sode__hist-detail', node);
+  td.colSpan = COLS;
+  return el('tr', 'sode__hist-open', td);
+}
+
 // From desktop.js: select(k, item), focusBox(input), openConfirm(plan), focusSearch(k), openKeys() (built after this),
 // boxes, active() and protect(set), the route view's Protect key (false when it offers none). The module owns the list state: expanded rows, open Groups and External follows, the arrival
 // marks, the keyboard cursor.
@@ -42,7 +55,8 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
   const openFollowers = new Set();
   const arrived = arrivals();
 
-  function histRow(e) {
+  // kid: a take inside an open Group. Returns its rows: the take, then its open details.
+  function histRow(e, kid = false) {
     const view = rowView({ e });
     const r = view.route(e);
     const dst = r.dst;
@@ -61,28 +75,30 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     });
     if (e.chain) disc.setAttribute('aria-label', disclosureAria(open, e.chain.length, 'changes'));
 
-    const row = el(
-      'li',
-      'bl-input sode__hist-row' + (arrived.entry(e) ? ' bl-enter' : '') + curClass(`e${e.id}`),
-      el('span', 'sode__hist-id', e.chain ? `#${e.chain[e.chain.length - 1].id}–#${e.id}` : `#${e.id}`),
+    const row = tableRow('sode__hist-row' + (kid ? ' sode__hist-row--kid' : '') + (arrived.entry(e) ? ' bl-enter' : '') + curClass(`e${e.id}`), [
+      ['bl-num bl-text-muted sode__hist-id', e.chain ? `#${e.chain[e.chain.length - 1].id}–#${e.id}` : `#${e.id}`],
       histTime(e.time),
-      levelBar(known, e.router),
-      el(
-        'span',
-        'sode__hist-route sode__hist-route--boxes',
-        ...(e.chain ? stackFrom(e, useRowSrc) : []),
-        ...routeNodes(r),
-        entryNote(e),
-        undoneBadge(e.undone),
-        byLabel(e),
-      ),
-      statusNode({ e }),
-      disc,
-      el('span', 'sode__hist-actions', ...(picking() ? [pickBox(`e${e.id}`)] : [...putBackButtons(acts.putBack, openConfirm, ACT), retry, btn])),
-    );
+      ['sode__hist-bar', levelBar(known, e.router)],
+      [
+        null,
+        el(
+          'span',
+          'sode__hist-route sode__hist-route--boxes',
+          ...(e.chain ? stackFrom(e, useRowSrc) : []),
+          ...routeNodes(r),
+          entryNote(e),
+          undoneBadge(e.undone),
+          byLabel(e),
+        ),
+      ],
+      [null, statusNode({ e })],
+      [null, disc],
+      [null, el('span', 'sode__hist-actions', ...(picking() ? [pickBox(`e${e.id}`)] : [...putBackButtons(acts.putBack, openConfirm, ACT), retry, btn]))],
+    ]);
     row.dataset.key = `e${e.id}`;
-    row.classList.toggle('sode__hist-row--picked', isPicked(`e${e.id}`));
-    clickToToggle(row, disc, '.sode__hist-before');
+    picked(row, `e${e.id}`);
+    clickToToggle(row, disc);
+    const rows = [row];
     if (open) {
       const detail = el(
         'div',
@@ -103,9 +119,17 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
       // Below 1000px the row's level bar moves in here (see history.css).
       detail.prepend(el('div', 'sode__hist-levels', el('div', 'bl-label sode__label', 'Levels'), levelBar(known, e.router)));
       detail.id = detailId;
-      row.append(detail);
+      rows.push(detailRow(detail));
     }
-    return row;
+    return rows;
+  }
+
+  // A preset's pick of a row: the kit's selected row, and its Add box ticked.
+  function picked(row, key) {
+    const on = isPicked(key);
+    row.classList.toggle('sode__hist-row--picked', on);
+    if (on) row.setAttribute('aria-selected', 'true');
+    else row.removeAttribute('aria-selected');
   }
 
   // r: rowView's route. A lead (a Protect chip) stands where the source box is, with no arrow.
@@ -165,26 +189,23 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     });
     disc.setAttribute('aria-label', disclosureAria(open, f.shown.length, view.noun));
 
-    const row = el(
-      'li',
-      'bl-input sode__hist-row' + (arrived.group(f, open) ? ' bl-enter' : '') + curClass(`f${f.group}`),
-      el('span', 'sode__hist-id', groupIds(f)),
+    const row = tableRow('sode__hist-row' + (arrived.group(f, open) ? ' bl-enter' : '') + curClass(`f${f.group}`), [
+      ['bl-num bl-text-muted sode__hist-id', groupIds(f)],
       histTime(f.entries[0].time),
-      levelBar(groupLevels(f), groupRouter(f)),
-      el('span', 'sode__hist-route sode__hist-route--boxes', ...routeNodes(view.route(f)), undoneBadge(f.undone), byLabel(f)),
-      statusNode({ f }),
-      disc,
-      el('span', 'sode__hist-actions', ...(picking() ? [pickBox(`f${f.group}`)] : [...putBackButtons(acts.putBack, openConfirm, ACT), retry, undo])),
-    );
+      ['sode__hist-bar', levelBar(groupLevels(f), groupRouter(f))],
+      [null, el('span', 'sode__hist-route sode__hist-route--boxes', ...routeNodes(view.route(f)), undoneBadge(f.undone), byLabel(f))],
+      [null, statusNode({ f })],
+      [null, disc],
+      [null, el('span', 'sode__hist-actions', ...(picking() ? [pickBox(`f${f.group}`)] : [...putBackButtons(acts.putBack, openConfirm, ACT), retry, undo]))],
+    ]);
     row.dataset.key = `f${f.group}`;
-    row.classList.toggle('sode__hist-row--picked', isPicked(`f${f.group}`));
-    clickToToggle(row, disc, '.sode__hist-folder');
-    if (open) {
-      const kids = el('ul', 'sode__hist-folder', ...f.shown.map(histRow), ...followerRows(f));
-      kids.id = kidsId;
-      row.append(kids);
-    }
-    return row;
+    picked(row, `f${f.group}`);
+    clickToToggle(row, disc);
+    // The Group's tbody is the element its disclosure opens and closes.
+    const body = el('tbody', 'sode__hist-group', row);
+    body.id = kidsId;
+    if (open) body.append(...f.shown.flatMap((e) => histRow(e, true)), ...followerRows(f));
+    return body;
   }
 
   // External follows: Externals that seem to follow the confirm. A keyboard cursor stop, as a Group is (key w<group>).
@@ -198,34 +219,34 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
       renderHistory();
     });
     disc.setAttribute('aria-label', aria);
-    const head = el(
-      'li',
-      'bl-input sode__hist-row' + curClass(key),
-      el('span', 'sode__hist-id'),
-      el('span', 'sode__hist-time'),
-      el('span'),
-      el('span', 'sode__hist-route', 'External follow entries'),
-      el('span'),
-      disc,
-      el('span', 'sode__hist-actions'),
-    );
+    const head = tableRow('sode__hist-row sode__hist-row--kid' + curClass(key), [
+      ['sode__hist-id'],
+      ['sode__hist-time'],
+      [null],
+      ['sode__hist-route', 'External follow entries'],
+      [null],
+      [null, disc],
+      [null, el('span', 'sode__hist-actions')],
+    ]);
     head.dataset.key = key;
-    clickToToggle(head, disc, '.sode__hist-folder');
-    if (open) {
-      const kids = el('ul', 'sode__hist-folder', ...f.followers.map(histRow));
-      kids.id = kidsId;
-      head.append(kids);
-    }
-    return [head];
+    head.id = kidsId;
+    clickToToggle(head, disc);
+    // Its disclosure controls the head row, as the follower rows come after it in the Group's tbody.
+    return [head, ...(open ? f.followers.flatMap((e) => histRow(e, true)) : [])];
   }
 
   function histTime(iso) {
-    const t = el('span', 'sode__hist-time', ...timeNodes(iso));
+    const t = el('td', 'bl-num bl-text-muted sode__hist-time', ...timeNodes(iso));
     t.dataset.hint = t.textContent;
     return t;
   }
 
-  const curClass = (key) => (key === cursor ? ' sode__hist-row--cur' : '');
+  // The keyboard cursor's row: the kit's selected row while the list has the keys (paintCur).
+  const curClass = (key) => (key === cursor ? ' sode__hist-row--cur' + (keyMode() ? ' bl-selected' : '') : '');
+  function paintCur() {
+    for (const n of histList.querySelectorAll('.sode__hist-row.bl-selected')) n.classList.remove('bl-selected');
+    if (keyMode()) histList.querySelector('.sode__hist-row--cur')?.classList.add('bl-selected');
+  }
 
   const pager = historyPager(10, () => layout() === 'desktop');
   pullToLoad(window, $('history-more'), pager, () => active() && !document.querySelector('dialog[open]'));
@@ -239,7 +260,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
       for (const g of autoOpen) openGroups.delete(g);
       autoOpen.clear();
     }
-    histList.replaceChildren(...list.map((r) => (r.f ? groupRow(r.f) : histRow(r.e))));
+    histList.replaceChildren(...list.map((r) => (r.f ? groupRow(r.f) : el('tbody', null, ...histRow(r.e)))));
     $('history-more').replaceChildren(...[emptyNote(list, pager.fetching()), pager.button()].filter(Boolean));
     if (scroll === true && keyMode()) histList.querySelector('.sode__hist-row--cur')?.scrollIntoView({ block: 'nearest' });
   }
@@ -257,8 +278,13 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     keysOn = on;
     histList.classList.toggle('sode__hist--keys', on);
     document.documentElement.toggleAttribute('data-keys-on', on);
+    paintCur();
   }
-  histList.addEventListener('blur', () => document.documentElement.removeAttribute('data-keys-on'));
+  histList.addEventListener('blur', () => {
+    document.documentElement.removeAttribute('data-keys-on');
+    paintCur();
+  });
+  histList.addEventListener('focus', paintCur);
   const keyMode = () => keysOn && document.activeElement === histList;
   // Keep in step with the Hide History rule in desktop.css: a pick from History (data-sode-pick="") shows it.
   const historyShown = () => !hideHistoryOn() || document.documentElement.dataset.sodePick === '';
@@ -317,6 +343,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     if (redraw || !to) return renderHistory(true);
     from?.classList.remove('sode__hist-row--cur');
     to.classList.add('sode__hist-row--cur');
+    paintCur();
     if (keyMode()) to.scrollIntoView({ block: 'nearest' });
   }
 

@@ -105,7 +105,9 @@ export function openProtectPick() {
     shown = filterRows(live, find.value, fuzzyScore);
     cur = Math.min(cur, Math.max(0, shown.length - 1));
     list.replaceChildren(
-      ...(shown.length ? shown.map((d, i) => row(d, i)) : [el('div', 'sode__hist-note', live.length ? 'No destination matches.' : EMPTY[filter])]),
+      ...(shown.length
+        ? shown.map((d, i) => row(d, i))
+        : [el('div', 'bl-text-muted sode__hist-note', live.length ? 'No destination matches.' : EMPTY[filter])]),
     );
     if (shown.length) find.setAttribute('aria-activedescendant', `protpick-opt-${cur}`);
     else find.removeAttribute('aria-activedescendant');
