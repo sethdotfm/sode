@@ -7,7 +7,7 @@
 | #935 | 1 foundation | todo | | brief body; after #934 |
 | #936 | 2 prefs-roles | todo | | brief body; branch from integration/belay-foundation after #935 |
 | #937 | 2 prefs-roles | todo | | brief body; after #936 |
-| brand | 2 prefs-roles | todo | | owner 2026-12-16 in chat: "Drop branding colors from Sode". Remove the server's brand color (`brandBorder`: page border, accent from it, tinted icon, Settings and wizard field); keep `brandText`. List the removal in persisted-names.md. After #937; panel page file bits in phase 2 |
+| brand | 2 prefs-roles | todo | | owner 2026-12-16 in chat: "Drop branding colors from Sode", then "drop brandText too. Embrace Dark Cockpit and BL fully". Remove the whole Branding topic: `brandBorder` (page border, accent from it, tinted icon) and `brandText` (logo text, page title, manifest name become plain Sode), the Settings topic and wizard fields, GLOSSARY rows. Accent is the kit default. List both removals in persisted-names.md; old config.yaml with the keys must still load. After #937; panel page file bits in phase 2 |
 | #938 | 3 panels | todo | | brief body; branch from integration/belay-foundation after #935 |
 | #932 | - | deferred | | parent tracker for this run, no code of its own |
 | #890 | - | deferred | | done last night in #929 and #931, waiting for the owner's merge |
@@ -35,3 +35,4 @@
 
 - #933 review: color-roles.md:61 says no Sode state uses `override`; brief item 2 asks to name one (blue). AGENTS.md:46 widens Density 3 beyond #932 (kit: touch panel). web-layout.md:50 and color-roles.md:63 describe base.css overriding kit `bl-` rules with no KIT-FEEDBACK entry. Compact text in web-layout.md goes with #936.
 - Owner question from #933 (Branding colors vs kit state hues): answered 2026-12-16, drop branding colors (row `brand`).
+- Owner 2026-12-16 in chat: "Embrace Dark Cockpit and BL fully". Applies to #936, #937, #938 and `brand`: where the kit has a class, token or pattern for a job, use it and delete the Sode one; no Sode color that the kit or ADR 0013 does not give a job.
