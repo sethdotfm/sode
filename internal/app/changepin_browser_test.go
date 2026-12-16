@@ -93,7 +93,7 @@ func TestChromeChangeMyPinAsksCurrentPin(t *testing.T) {
 			return true;
 		})()`, old))
 	}
-	note := `(document.querySelector('.sode-lock__pin-dlg .pb-note--error')?.textContent || '')`
+	note := `(document.querySelector('.sode-lock__pin-dlg .bl-note--error')?.textContent || '')`
 	submit("")
 	b.waitFor("no current PIN is refused", note+` === 'Enter your current PIN.'`)
 	submit("0000")

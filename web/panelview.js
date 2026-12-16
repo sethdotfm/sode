@@ -36,7 +36,7 @@ export function artNode(cell, art) {
   row.setAttribute('aria-hidden', 'true');
   if (a?.icon) {
     const svg = icon(a.icon, false);
-    svg.setAttribute('class', 'pb-icon sode-panel__art-a');
+    svg.setAttribute('class', 'bl-icon sode-panel__art-a');
     row.append(svg);
   } else if (a) {
     row.append(artImage('sode-panel__art-a', art, a.id, a.lib));
@@ -116,7 +116,7 @@ export function buildGrid(host, panel, cells, onPress, hold, art) {
   host.style.setProperty('--sode-cols', panel.cols);
   host.style.setProperty('--sode-rows', panel.rows);
   const nodes = cells.map((cell) => {
-    const cls = cell.kind === 'take' ? 'pb-btn pb-btn--commit sode-panel__take' : 'pb-btn pb-xpt';
+    const cls = cell.kind === 'take' ? 'bl-btn bl-btn--commit sode-panel__take' : 'bl-btn bl-xpt';
     const b = el('button', `sode-panel__cell sode-panel__cell--${cell.kind} ${cls}`);
     b.type = 'button';
     b.disabled = SHOW_KINDS.includes(cell.kind);
@@ -155,7 +155,7 @@ function paintSource(b, cell, { st, env, names }) {
 function paintDestination(b, cell, { st, env, names, now }) {
   b.dataset.s = destinationState(st, cell.n);
   b.dataset.v = st.view?.dst === cell.n ? '1' : '';
-  b.classList.toggle('pb-xpt--protected', env.protectedDsts.has(cell.n));
+  b.classList.toggle('bl-xpt--protected', env.protectedDsts.has(cell.n));
   const name = el('span', '', el('span', 'sode-panel__text', names.of(cell)));
   const shown = resultShown(st, cell.n, now);
   const mark = shown && icon(RESULT_ICON[shown.result]);

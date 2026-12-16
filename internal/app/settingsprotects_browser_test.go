@@ -65,11 +65,11 @@ func TestChromeSettingsProtectsFreeInRow(t *testing.T) {
 	b.waitFor("another device's Protect: plain words and a magenta shield", `(() => {
 		const by = document.querySelector('#protects-list .sode__prow[data-dst="4"]:not([data-router]) .sode__prow-by');
 		const shield = by?.querySelector('.sode__prow-shield');
-		const probe = document.body.appendChild(Object.assign(document.createElement('span'), { style: 'color: var(--pb-protect)' }));
+		const probe = document.body.appendChild(Object.assign(document.createElement('span'), { style: 'color: var(--bl-protect)' }));
 		const magenta = getComputedStyle(probe).color;
 		probe.remove();
 		return by?.dataset.owner === 'other' && by.textContent === 'Protected by device 300' && !!shield &&
-			getComputedStyle(shield).color === magenta && !document.querySelector('#protects-list .pb-badge');
+			getComputedStyle(shield).color === magenta && !document.querySelector('#protects-list .bl-badge');
 	})()`)
 
 	// The find box and the filters narrow the list, and the count line says so.

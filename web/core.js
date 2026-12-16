@@ -40,7 +40,7 @@ export function el(tag, props, ...kids) {
   else if (props)
     for (const [k, v] of Object.entries(props)) {
       if (v == null) continue;
-      if (k === 'data-pb-tip' && !String(v).trim()) continue; // a blank tip still draws an empty bubble
+      if (k === 'data-bl-tip' && !String(v).trim()) continue; // a blank tip still draws an empty bubble
       const no = propRefusal(k, v);
       if (no) throw new TypeError(no);
       if (k === 'class') e.className = v;
@@ -621,8 +621,9 @@ export function routerTitle() {
 }
 
 // The video router's icon in the status and the Lost link banner. Lucide's `router` is a Wi-Fi router, which the
-// SW-P-08 matrix is not. `server-nas` is copied from lucide-static 1.56.0 into the vendored sprite (owner's pick).
-export const routerIcon = () => 'server-nas';
+// SW-P-08 matrix is not. The owner picked Lucide's `server-nas` (lucide-static 1.56.0). The kit's sprite is an older
+// Lucide without it, so sodeicons.svg holds a copy.
+export const routerIcon = () => 'sode-server-nas';
 
 // The page starts below a fixed banner (the desktop one; the phone's has its own column):
 // publish the fixed, showing banner's height as --sode-down-h.
@@ -716,7 +717,7 @@ on('conn', () => {
   for (const b of document.querySelectorAll('[data-needs-link]')) setLinkDisabled(b, !linked());
 });
 
-// The Server and Router status (.sode__state, bar.css), not patchbay's square. The link's icon (base) has the state's
+// The Server and Router status (.sode__state, bar.css), not the kit's square. The link's icon (base) has the state's
 // colour. A corner badge tells the state apart by its shape, also in greyscale. data-state is one of STATE_GLYPH's keys;
 // the HTML leaves it out until the first paint. label is the spoken name with the state; count shows inside the icon,
 // so it stays where the words hide. The icons are made only on a change: panel pages repaint often.
@@ -802,7 +803,7 @@ function everyRouter(listOf, q, def) {
 }
 export function icon(name, sm = true) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('class', sm ? 'pb-icon pb-icon--sm' : 'pb-icon');
+  svg.setAttribute('class', sm ? 'bl-icon bl-icon--sm' : 'bl-icon');
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('aria-hidden', 'true');
   const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');

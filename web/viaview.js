@@ -7,7 +7,7 @@ import { levelBar } from './levelview.js';
 // viaMark: "Via TIE 3, TIE 9" in the tie line color, "(mixed)" added for a mixed chain. The tip has the full chain.
 export function viaMark(row) {
   const m = el('span', 'sode-via', `${viaWord(row)}${row.mixed ? ' (mixed)' : ''}`);
-  m.dataset.pbTip = viaText(row, endSrcLabel);
+  m.dataset.blTip = viaText(row, endSrcLabel);
   return m;
 }
 

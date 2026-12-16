@@ -39,16 +39,16 @@ func TestChromeCopyThisBrowserToMyUser(t *testing.T) {
 	b.waitFor("the review copies by default", `(() => {
 		const d = document.querySelector('.sode__rv');
 		return !!d?.offsetParent && document.getElementById('rv-keep')?.checked
-			&& [...d.querySelectorAll('.pb-modal__footer button')].some((x) => x.textContent === 'Copy');
+			&& [...d.querySelectorAll('.bl-modal__footer button')].some((x) => x.textContent === 'Copy');
 	})()`)
 	b.eval(`(() => { const k = document.getElementById('rv-keep'); k.checked = false; k.dispatchEvent(new Event('change')); return true; })()`)
 	b.waitFor("the review with Me only and Move", `(() => {
 		const d = document.querySelector('.sode__rv');
-		const go = [...d.querySelectorAll('.pb-modal__footer button')].find((x) => x.textContent === 'Move');
+		const go = [...d.querySelectorAll('.bl-modal__footer button')].find((x) => x.textContent === 'Move');
 		return !!d.offsetParent && !!go && !go.disabled && !!document.getElementById('rv-keep') && !document.getElementById('rv-keep').checked
 			&& d.querySelectorAll('.sode__rv-row').length === 3;
 	})()`)
-	b.eval(`[...document.querySelectorAll('.sode__rv .pb-modal__footer button')].find((x) => x.textContent === 'Move').click()`)
+	b.eval(`[...document.querySelectorAll('.sode__rv .bl-modal__footer button')].find((x) => x.textContent === 'Move').click()`)
 	b.waitFor("the review closes", `!document.querySelector('.sode__rv')?.offsetParent`)
 	b.waitFor("this browser let go", `localStorage.getItem('sode-theme') === null
 		&& JSON.parse(localStorage.getItem('sode-filter-sets') || '[]').length === 0

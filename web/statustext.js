@@ -3,7 +3,7 @@
 import { el } from './core.js';
 
 export function statusText(tone, ...kids) {
-  const s = el('span', 'pb-status', ...kids);
+  const s = el('span', 'bl-status', ...kids);
   s.dataset.tone = tone;
   return s;
 }

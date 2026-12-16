@@ -179,7 +179,7 @@ export function unsavedEdits() {
 }
 
 const input = el('input', {
-  class: 'pb-input sode-palette__q',
+  class: 'bl-input sode-palette__q',
   type: 'text',
   role: 'combobox',
   'aria-expanded': 'true',
@@ -203,12 +203,12 @@ const dlg = modal({
   titleId: 'palette-title',
   title: 'Palette',
   // The search box says what this is, so the title is for screen readers only.
-  headCls: 'pb-sr-only',
+  headCls: 'bl-sr-only',
   cls: 'sode-palette',
   rootCls: 'sode-palette__scrim',
   rootId: 'palette',
   dialogId: 'palette-dialog',
-  body: el('div', 'pb-modal__body sode-palette__body', input, where, list, why, note, foot),
+  body: el('div', 'bl-modal__body sode-palette__body', input, where, list, why, note, foot),
   onEsc: () => back1(),
 });
 // A panel page draws no bars of its own (bigScrollAll), so the list gets one here.
@@ -243,11 +243,11 @@ function rowNode(row, i, pinned) {
         {
           type: 'button',
           tabindex: -1,
-          class: 'pb-btn pb-btn--ghost pb-btn--sm pb-btn--icon pb-tip--end sode-palette__mark',
+          class: 'bl-btn bl-btn--ghost bl-btn--sm bl-btn--icon bl-tip--end sode-palette__mark',
           'aria-label': `More for ${row.label}`,
           'aria-haspopup': 'menu',
           'aria-expanded': 'false',
-          'data-pb-tip': 'Pin and Bookmark',
+          'data-bl-tip': 'Pin and Bookmark',
           'data-mark': '',
         },
         icon('ellipsis'),
@@ -327,14 +327,14 @@ function mark() {
 function showWhy(row) {
   picked = row;
   const button = (cls, text, go) => {
-    const b = el('button', { type: 'button', class: `pb-btn ${cls} pb-btn--sm` }, text);
+    const b = el('button', { type: 'button', class: `bl-btn ${cls} bl-btn--sm` }, text);
     b.addEventListener('click', go);
     return b;
   };
   const offers = row.access.offer.map((o) =>
     o === 'stepIn'
-      ? button('pb-btn--outline', 'Step in…', () => runRow(row, { offer: 'stepIn' }))
-      : button('pb-btn--outline', 'Open and ask for Approval on Save', () => runRow(row, { offer: 'approval' })),
+      ? button('bl-btn--outline', 'Step in…', () => runRow(row, { offer: 'stepIn' }))
+      : button('bl-btn--outline', 'Open and ask for Approval on Save', () => runRow(row, { offer: 'approval' })),
   );
   why.replaceChildren(
     el('p', null, el('strong', null, row.label), `: ${row.access.why}`),
@@ -342,7 +342,7 @@ function showWhy(row) {
       'div',
       'sode-palette__offers',
       ...offers,
-      button('pb-btn--ghost', 'Back', () => hideWhy()),
+      button('bl-btn--ghost', 'Back', () => hideWhy()),
     ),
   );
   why.hidden = false;
@@ -650,7 +650,7 @@ async function readPanels() {
   return true;
 }
 
-// The box grows into the Palette. --pb-motion-normal is 0 under reduced motion, so it opens at once there.
+// The box grows into the Palette. --bl-motion-normal is 0 under reduced motion, so it opens at once there.
 function grow(from) {
   const d = dlg.dialog;
   const a = from.getBoundingClientRect();

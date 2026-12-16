@@ -62,7 +62,7 @@ func TestChromeBoxRouterPrefixAndList(t *testing.T) {
 		&& m.querySelector('[aria-checked="true"]').textContent.includes('Studio'); })()`)
 	cx, cy := touchAt(b, `document.querySelectorAll('.sode__router-menu [role="menuitemradio"]')[2]`)
 	b.call("Input.dispatchMouseEvent", map[string]any{"type": "mouseMoved", "x": cx, "y": cy, "button": "left", "buttons": 1})
-	b.waitFor("the slide marks router C", `document.querySelectorAll('.sode__router-menu .pb-menu__item')[2].classList.contains('active')`)
+	b.waitFor("the slide marks router C", `document.querySelectorAll('.sode__router-menu .bl-menu__item')[2].classList.contains('active')`)
 	b.shot("box-router-list")
 	b.call("Input.dispatchMouseEvent", map[string]any{"type": "mouseReleased", "x": cx, "y": cy, "button": "left", "buttons": 0, "clickCount": 1})
 	b.waitFor("router C is the default router", `document.querySelector('.sode__router-menu').hidden && `+button+` === 'Router C'

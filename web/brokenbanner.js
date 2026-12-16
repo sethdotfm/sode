@@ -27,12 +27,12 @@ function itemNode(it) {
   const acts = [];
   // Routers, where a Swap is saved, is not on the phone.
   const sw = role === 'administrator' && layout() !== 'phone' && swapOf(it);
-  if (sw) acts.push(btn('pb-btn--sm pb-btn--outline', 'Swap…', () => emit('swapAt', sw)));
-  if (canEdit(it)) acts.push(btn('pb-btn--sm pb-btn--outline', 'Edit', () => emit(it.kind === 'preset' ? 'editPresetAt' : 'editFilterSetAt', it)));
-  const x = el('button', 'pb-btn pb-btn--ghost pb-btn--icon pb-btn--sm', icon('x'));
+  if (sw) acts.push(btn('bl-btn--sm bl-btn--outline', 'Swap…', () => emit('swapAt', sw)));
+  if (canEdit(it)) acts.push(btn('bl-btn--sm bl-btn--outline', 'Edit', () => emit(it.kind === 'preset' ? 'editPresetAt' : 'editFilterSetAt', it)));
+  const x = el('button', 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm', icon('x'));
   x.type = 'button';
   x.setAttribute('aria-label', `Dismiss ${it.name}`);
-  x.dataset.pbTip = 'Dismiss';
+  x.dataset.blTip = 'Dismiss';
   x.addEventListener('click', () => {
     dismissItem(state, it.key);
     render();
@@ -44,7 +44,7 @@ function itemNode(it) {
     el(
       'div',
       'sode__banner-body',
-      el('div', 'pb-alert__title', icon('unlink'), ` Broken: ${KIND[it.kind]} ${it.name}`),
+      el('div', 'bl-alert__title', icon('unlink'), ` Broken: ${KIND[it.kind]} ${it.name}`),
       el('div', null, `${what}:`),
       el('ul', 'sode__broken-lines', ...leftOutLines(it.broken, off()).map((l) => el('li', null, l))),
       acts.length ? el('div', 'sode__broken-acts', ...acts) : null,

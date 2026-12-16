@@ -11,7 +11,7 @@ import (
 // action high with body text, and have the flex gap between them. "Last 0–10" fits even on a narrow window. Every box
 // head has one height. The space from Source to Destination is the space from + to Levels, and Levels has the row's
 // gap to Take. Select All ends under Clear on one line. The boxes keep no key note room out of keyboard mode. A
-// disabled Clear has patchbay's disabled look, as a disabled Take has. The routes under Source and under Destination
+// disabled Clear has the kit's disabled look, as a disabled Take has. The routes under Source and under Destination
 // start on one line. In the top bar, Inbox has the text and icon size of the status. The status ends on the bar's right
 // edge. When the link is lost, the rule before the status goes too. At 3840x2160 the Levels text box stops at 14rem.
 func TestChromeMainPatchRow(t *testing.T) {
@@ -40,26 +40,26 @@ func TestChromeMainPatchRow(t *testing.T) {
 	// Last and Next chips.
 	for _, k := range []string{"src", "dst"} {
 		slot := `[data-last="` + k + `"]`
-		b.gapX(k+": Last to Next", "--pb-space-3", slot+" > .sode__last", slot+" .sode__next")
+		b.gapX(k+": Last to Next", "--bl-space-3", slot+" > .sode__last", slot+" .sode__next")
 		// The ghost that sizes the slot is visibility: hidden by design.
 		b.layoutFail(sameLeftErr(k+": the closed Next chip fills its slot", append(b.boxesAny(slot+" .sode__next-size"), b.boxes(slot+" .sode__next")...)))
 	}
-	chips := `[data-last] .pb-chip.sode__last:not(.sode__next-size)`
+	chips := `[data-last] .bl-chip.sode__last:not(.sode__next-size)`
 	for _, x := range b.boxes(chips) {
 		if h, want := x.height(), b.tokenPx(".sode__boxes", "--sode-h-action"); math.Abs(h-want) > layoutTol {
 			t.Errorf("%s is %.2f px high, want --sode-h-action (%.2f px)", x.Name, h, want)
 		}
 	}
-	if got, want := b.eval(`parseFloat(getComputedStyle(document.querySelector('[data-last="src"] .sode__last')).fontSize)`).(float64), b.tokenPx(".sode__boxes", "--pb-text-md"); math.Abs(got-want) > layoutTol {
-		t.Errorf("the Last chip's text is %v px, want --pb-text-md (%v px)", got, want)
+	if got, want := b.eval(`parseFloat(getComputedStyle(document.querySelector('[data-last="src"] .sode__last')).fontSize)`).(float64), b.tokenPx(".sode__boxes", "--bl-text-md"); math.Abs(got-want) > layoutTol {
+		t.Errorf("the Last chip's text is %v px, want --bl-text-md (%v px)", got, want)
 	}
 	b.sameHeight("every box head", ".sode__boxes .sode__box-head")
 	b.noClip("Last 0–10", `[data-last="lvl"] .sode__last-text`)
 
 	// The gaps of the row.
-	b.gapX("Levels to Take", "--pb-space-6", "#lvl", "#patch")
-	b.gapX("Source to Destination", "calc(2 * var(--pb-space-6) + var(--sode-h-action))", "#src", "#dst")
-	b.gapX("+ to Levels", "calc(2 * var(--pb-space-6) + var(--sode-h-action))", "#dst-add", "#lvl")
+	b.gapX("Levels to Take", "--bl-space-6", "#lvl", "#patch")
+	b.gapX("Source to Destination", "calc(2 * var(--bl-space-6) + var(--sode-h-action))", "#src", "#dst")
+	b.gapX("+ to Levels", "calc(2 * var(--bl-space-6) + var(--sode-h-action))", "#dst-add", "#lvl")
 
 	// Select All ends under Clear, its words on one line.
 	if x := b.boxes("#lvl-all", "#clear-all"); len(x) != 2 || math.Abs(x[0].Right-x[1].Right) > layoutTol {
@@ -70,25 +70,26 @@ func TestChromeMainPatchRow(t *testing.T) {
 
 	// Out of keyboard mode the boxes keep no room for the hidden key note.
 	for _, id := range []string{"src", "dst", "lvl"} {
-		if got, want := b.eval(`parseFloat(getComputedStyle(document.getElementById('`+id+`')).paddingRight)`).(float64), b.tokenPx(".sode__boxes", "--pb-space-3"); math.Abs(got-want) > layoutTol {
-			t.Errorf("#%s has a right pad of %v px, want --pb-space-3 (%v px)", id, got, want)
+		if got, want := b.eval(`parseFloat(getComputedStyle(document.getElementById('`+id+`')).paddingRight)`).(float64), b.tokenPx(".sode__boxes", "--bl-space-3"); math.Abs(got-want) > layoutTol {
+			t.Errorf("#%s has a right pad of %v px, want --bl-space-3 (%v px)", id, got, want)
 		}
 	}
 
-	// A disabled Clear and a disabled Take have patchbay's disabled look.
+	// A disabled Clear and a disabled Take have the kit's disabled look.
 	look := `((n) => { const c = getComputedStyle(n); return [c.backgroundColor, c.borderTopColor, c.color, c.opacity].join(' '); })`
-	b.eval(`(() => { const p = Object.assign(document.createElement('button'), { className: 'pb-btn', disabled: true, id: 'probe-off' }); document.getElementById('patch').after(p); document.getElementById('patch').disabled = true; return true; })()`)
+	b.eval(`(() => { const p = Object.assign(document.createElement('button'), { className: 'bl-btn', disabled: true, id: 'probe-off' }); const q = Object.assign(document.createElement('button'), { className: 'bl-btn bl-btn--commit', disabled: true, id: 'probe-commit-off' }); document.getElementById('patch').after(p, q); document.getElementById('patch').disabled = true; return true; })()`)
 	b.waitFor("Take's color change ends", `document.getElementById('patch').getAnimations().length === 0`)
-	if probe, clear, take := b.eval(look+`(document.getElementById('probe-off'))`), b.eval(look+`(document.getElementById('clear-all'))`), b.eval(look+`(document.getElementById('patch'))`); clear != probe || take != probe {
-		t.Errorf("disabled looks: Clear %v, Take %v, want patchbay's %v", clear, take, probe)
+	// The kit keeps a commit button's amber edge while it is off, so Take is held to an off commit button.
+	if probe, commit, clear, take := b.eval(look+`(document.getElementById('probe-off'))`), b.eval(look+`(document.getElementById('probe-commit-off'))`), b.eval(look+`(document.getElementById('clear-all'))`), b.eval(look+`(document.getElementById('patch'))`); clear != probe || take != commit {
+		t.Errorf("disabled looks: Clear %v, Take %v, want the kit's %v and %v", clear, take, probe, commit)
 	}
-	b.eval(`document.getElementById('probe-off').remove(); document.getElementById('patch').disabled = false; true`)
+	b.eval(`document.getElementById('probe-off').remove(); document.getElementById('probe-commit-off').remove(); document.getElementById('patch').disabled = false; true`)
 
 	// The top bar.
 	if got, want := b.eval(`getComputedStyle(document.querySelector('.sode-inbox__word')).fontSize`), b.eval(`getComputedStyle(document.getElementById('conn-srv-text')).fontSize`); got != want {
 		t.Errorf("Inbox text is %v, the status text %v", got, want)
 	}
-	b.sameHeight("Inbox icon and status icons", "[data-inbox-button] .pb-icon", "#conn .sode__state > .pb-icon")
+	b.sameHeight("Inbox icon and status icons", "[data-inbox-button] .bl-icon", "#conn .sode__state > .bl-icon")
 
 	// The routes under Source and Destination start on one line.
 	pick := func(id, text string) {
@@ -112,7 +113,7 @@ func TestChromeMainPatchRow(t *testing.T) {
 	if w, max := b.boxes("#lvl")[0], b.tokenPx(".sode__boxes", "14rem"); w.Right-w.Left > max+layoutTol {
 		t.Errorf("at 3840 px the Levels text box is %.1f px wide, want at most 14rem (%.1f px)", w.Right-w.Left, max)
 	}
-	b.gapX("Levels to Take at 3840 px", "--pb-space-6", "#lvl", "#patch")
+	b.gapX("Levels to Take at 3840 px", "--bl-space-6", "#lvl", "#patch")
 
 	// Two routers leave the address empty, and the status still ends on the bar's edge. A lost link
 	// takes the rule before the status with it.
@@ -127,7 +128,7 @@ func TestChromeMainPatchRow(t *testing.T) {
 		t.Fatal(err)
 	}
 	b.waitFor("no address with two routers", `document.getElementById('conn-addr').textContent === ''`)
-	if x := b.boxes("#conn-routers .pb-status", "#clear-all"); len(x) != 2 || math.Abs(x[0].Right-x[1].Right) > layoutTol {
+	if x := b.boxes("#conn-routers .bl-status", "#clear-all"); len(x) != 2 || math.Abs(x[0].Right-x[1].Right) > layoutTol {
 		t.Errorf("the status ends at %v, want the page edge (Clear's right edge)", x)
 	}
 	b.waitFor("the rule before the status", `!!document.querySelector('#home-bar > .sode-bar__rule--end')?.getClientRects().length`)

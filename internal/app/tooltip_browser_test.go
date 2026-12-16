@@ -9,13 +9,13 @@ import (
 	"github.com/sethdotfm/sode/web"
 )
 
-// tipShows is true when the fixed tip on document.body shows the data-pb-tip of the element that sel finds. The tip
-// must be all inside the window, and patchbay's ::after must make no box. Only the window can cut a fixed element that
+// tipShows is true when the fixed tip on document.body shows the data-bl-tip of the element that sel finds. The tip
+// must be all inside the window, and the kit's ::after must make no box. Only the window can cut a fixed element that
 // is a child of the body, so no ancestor cuts this tip.
 func tipShows(sel string) string {
 	return `(() => {
 		const n = document.querySelector('` + sel + `'), t = document.querySelector('body > .sode__tip');
-		if (!n || !t || t.hidden || t.textContent !== n.dataset.pbTip) return false;
+		if (!n || !t || t.hidden || t.textContent !== n.dataset.blTip) return false;
 		if (getComputedStyle(n, '::after').content !== 'none' || getComputedStyle(t).position !== 'fixed') return false;
 		const r = t.getBoundingClientRect();
 		return r.width > 0 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
@@ -40,8 +40,8 @@ func tipClearOf(els string) string {
 	})()`
 }
 
-// Every data-pb-tip draws in one fixed tip on the body, so a modal's edge does not cut it off. The check hovers Take
-// control on the setup wait page, whose tip reaches past the modal's body and starts inside it (A1-14). Then it hovers a pb-tip--end tip in the
+// Every data-bl-tip draws in one fixed tip on the body, so a modal's edge does not cut it off. The check hovers Take
+// control on the setup wait page, whose tip reaches past the modal's body and starts inside it (A1-14). Then it hovers a bl-tip--end tip in the
 // last row of the wizard's modal, and changes its text while it shows.
 func TestChromeTipsOverModalEdge(t *testing.T) {
 	b := startBrowser(t, mouseFlags...)
@@ -78,7 +78,7 @@ func TestChromeTipsOverModalEdge(t *testing.T) {
 	b.eval(`(() => {
 		const row = document.createElement('div');
 		row.style.cssText = 'display: flex; justify-content: flex-end';
-		row.innerHTML = '<button type="button" class="pb-btn pb-btn--outline pb-tip--end" id="tip-last" data-pb-tip="Tip in the last row">Last row</button>';
+		row.innerHTML = '<button type="button" class="bl-btn bl-btn--outline bl-tip--end" id="tip-last" data-bl-tip="Tip in the last row">Last row</button>';
 		document.getElementById('setup-body').append(row);
 		row.scrollIntoView({ block: 'end' });
 		return true;
@@ -87,7 +87,7 @@ func TestChromeTipsOverModalEdge(t *testing.T) {
 	end := `Math.abs(` + tipBox + `.right - document.getElementById('tip-last').getBoundingClientRect().right) < 1`
 	past := tipBox + `.bottom > document.getElementById('setup-body').getBoundingClientRect().bottom`
 	b.waitFor("the last row's tip, whole, at the button's right edge, past the modal's body", tipShows("#tip-last")+` && `+end+` && `+past)
-	b.eval(`document.getElementById('tip-last').dataset.pbTip = 'Tip in the last row, now with more words, so it is wider than before'; true`)
+	b.eval(`document.getElementById('tip-last').dataset.blTip = 'Tip in the last row, now with more words, so it is wider than before'; true`)
 	b.waitFor("the changed text, whole", tipShows("#tip-last")+` && `+end+` && `+past)
 	b.shot("tip-last-row")
 
@@ -123,7 +123,7 @@ func TestChromeTipsClearOfTheirControl(t *testing.T) {
 	b.waitFor("the drop-down open on hover, after its tip showed", chipOpen+` && window.sawLockTip`)
 	b.waitFor("no tip on the drop-down", `document.querySelector('body > .sode__tip').hidden`)
 	// A move over the button's icon does not bring the tip back while the drop-down is open.
-	x, y := touchAt(b, `document.querySelector('#lock-chip-more .pb-icon')`)
+	x, y := touchAt(b, `document.querySelector('#lock-chip-more .bl-icon')`)
 	b.call("Input.dispatchMouseEvent", map[string]any{"type": "mouseMoved", "x": x + 1, "y": y})
 	b.waitFor("still no tip, the drop-down open", chipOpen+` && document.querySelector('body > .sode__tip').hidden`)
 	b.shot("tip-lock-menu")
@@ -163,7 +163,7 @@ func TestChromeTipsClearOfTheirControl(t *testing.T) {
 	label := `label[for="cfg-proxies"]`
 	b.waitFor("the Trusted proxies label in the window", `(() => {
 		const l = document.querySelector('`+label+`');
-		if (!l?.offsetParent || !l.dataset.pbTip) return false;
+		if (!l?.offsetParent || !l.dataset.blTip) return false;
 		l.scrollIntoView({ block: 'center', behavior: 'instant' });
 		const r = l.getBoundingClientRect();
 		return r.top >= 0 && r.bottom <= innerHeight;

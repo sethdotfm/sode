@@ -62,7 +62,7 @@ func TestChromeTiePickerChoiceStates(t *testing.T) {
 	b.waitFor("TIE 1 has the source, and it is the best choice", has(tie1, "sode-tiepick__choice--has", "Has it")+` && `+has(tie1, "sode-tiepick__choice--best", "Best")+
 		` && getComputedStyle(`+row(tie1)+`).boxShadow !== 'none'`)
 	b.waitFor("TIE 2 changes two destinations, with a caution badge", has(tie2, "sode-tiepick__choice--change", "2 change")+
-		` && !!`+row(tie2)+`.querySelector('.pb-badge--warn.sode-tiepick__changes') && !`+row(tie2)+`.classList.contains('sode-tiepick__choice--best')`)
+		` && !!`+row(tie2)+`.querySelector('.bl-badge--warn.sode-tiepick__changes') && !`+row(tie2)+`.classList.contains('sode-tiepick__choice--best')`)
 	b.waitFor("TIE 3 is free, with no bar", has(tie3, "sode-tiepick__choice--free", "Free")+` && getComputedStyle(`+row(tie3)+`).boxShadow === 'none'`)
 	b.waitFor("TIE 4 is grey, with who set the Protect", has(tie4, "sode-tiepick__choice--grey", "Protected by")+` && `+row(tie4)+`.classList.contains('sode-tiepick__choice--held')`)
 	b.waitFor("only one choice is best", `document.querySelectorAll('.sode-tiepick__choice--best').length === 1`)

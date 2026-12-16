@@ -32,7 +32,7 @@ export function transferDialog({ id, cls, own = false, api, newPick, bodyOf, dra
   };
   const body = () => bodyOf(x.list, x.pick);
   const exportBtn = btn('sode-btn--primary', 'Export', () => download(() => downloadZip(body(), api, around)), `${id}-export`);
-  const backupBtn = backupFile && btn('pb-btn--outline', 'Back up everything', () => download(() => backupFile(around)), `${id}-backup`);
+  const backupBtn = backupFile && btn('bl-btn--outline', 'Back up everything', () => download(() => backupFile(around)), `${id}-backup`);
   const exportActs = el('span', 'sode__xi-acts', ...(backupBtn ? [backupBtn] : []), exportBtn);
   const importer = importTab({
     own,
@@ -57,10 +57,10 @@ export function transferDialog({ id, cls, own = false, api, newPick, bodyOf, dra
   const dlg = modal({
     titleId: `${id}-title`,
     title: TITLE,
-    cls: `pb-modal--md ${cls}`,
+    cls: `bl-modal--md ${cls}`,
     body: [tabs.node, exportPanel, importer.panel, phone],
     // The note holds the left, so a lone Close is on the right, and Close stays left of the confirm.
-    foot: [note, btn('pb-btn--outline', 'Close', close, `${id}-close`), exportActs, importer.acts],
+    foot: [note, btn('bl-btn--outline', 'Close', close, `${id}-close`), exportActs, importer.acts],
     onEsc: close,
   });
   const around = { hide: () => dlg.hide(), show: () => dlg.show() };

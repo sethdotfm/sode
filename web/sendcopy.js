@@ -17,7 +17,7 @@ const ui = () =>
   (dlg ||= modal({
     titleId: 'send-title',
     title: 'Send a copy',
-    cls: 'pb-modal--sm sode-send',
+    cls: 'bl-modal--sm sode-send',
     body: [el('span', 'sode__label', 'Send to'), people],
     // base.css .sode__foot-end: Send hides on the phone, and Close is then on the right alone.
     foot: [
@@ -25,7 +25,7 @@ const ui = () =>
       el(
         'span',
         'sode__foot-end',
-        btn('pb-btn--outline', 'Close', () => close()),
+        btn('bl-btn--outline', 'Close', () => close()),
         sendBtn,
       ),
     ],
@@ -68,9 +68,9 @@ export function sendCopy(list, name) {
   people.replaceChildren(
     ...(desk
       ? names.map((n) => {
-          const b = el('input', { class: 'pb-check__input', type: 'checkbox', value: n });
+          const b = el('input', { class: 'bl-check__input', type: 'checkbox', value: n });
           b.addEventListener('change', () => (sendBtn.disabled = busy || !picked().length));
-          return el('label', 'pb-check', b, el('span', 'pb-check__label', n));
+          return el('label', 'bl-check', b, el('span', 'bl-check__label', n));
         })
       : [desktopOnly('send a copy')]),
   );

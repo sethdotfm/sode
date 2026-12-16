@@ -65,7 +65,7 @@ func TestChromeMainGridPopup(t *testing.T) {
 	b.waitFor("the cursor is on DSM1", cursor+`.startsWith('2,')`)
 	b.waitFor("and on CAM 1", `(() => { const j = `+cursor+`.split(',')[1]; return document.querySelector('#grid-pop .sode-gridpanel__src[data-src="' + j + '"]')?.textContent.trim() === 'CAM 1'; })()`)
 	b.waitFor("the popup fills the window but for a small margin", `(() => { const r = document.querySelector('.sode-gridpop__box').getBoundingClientRect(); return r.width > innerWidth * 0.9 && r.right < innerWidth && r.height > innerHeight * 0.9 && r.bottom < innerHeight; })()`)
-	b.waitFor("no title, and the dialog keeps its name", `!document.querySelector('#grid-pop .pb-modal__title') && document.querySelector('#grid-pop [role=dialog]').getAttribute('aria-label') === 'Grid'`)
+	b.waitFor("no title, and the dialog keeps its name", `!document.querySelector('#grid-pop .bl-modal__title') && document.querySelector('#grid-pop [role=dialog]').getAttribute('aria-label') === 'Grid'`)
 	b.waitFor("no Levels box, Take or Clear", `!document.getElementById('panel-levels').offsetParent && !document.getElementById('panel-take')?.offsetParent && !document.getElementById('panel-clear')?.offsetParent`)
 	b.waitFor("the search boxes are side by side in the band, out of the corner", `(() => {
 		const f = (k) => document.querySelector('#grid-pop .sode-gridpop__band .sode-gridpanel__find[data-kind="' + k + '"]')?.getBoundingClientRect();
@@ -221,7 +221,7 @@ func TestChromeMainGridPopup(t *testing.T) {
 	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 390, "height": 844, "deviceScaleFactor": 1, "mobile": true})
 	b.call("Emulation.setTouchEmulationEnabled", map[string]any{"enabled": true, "maxTouchPoints": 5})
 	b.open(srv.URL + "/")
-	b.waitFor("the phone layout", `document.documentElement.dataset.pbLayout === 'phone' && !!document.getElementById('m-grid').offsetParent`)
+	b.waitFor("the phone layout", `document.documentElement.dataset.blLayout === 'phone' && !!document.getElementById('m-grid').offsetParent`)
 	b.waitFor("names", `document.getElementById('m-ws-dot').dataset.state === 'ok'`)
 	b.eval(`document.getElementById('m-grid').click(); true`)
 	b.waitFor("the button opens the popup full screen", shown+` && (() => { const r = document.querySelector('.sode-gridpop__box').getBoundingClientRect(), v = visualViewport; return r.left <= 0 && r.top <= 0 && r.width >= v.width && r.height >= v.height; })()`)
@@ -270,7 +270,7 @@ func TestChromeMainGridPopupShield(t *testing.T) {
 			t.Fatalf("Sode's Protect on %d levels, want 17", sodeRows())
 		}
 	}
-	b.waitFor("the name shows Protected", name+`.classList.contains('pb-xpt--protected')`)
+	b.waitFor("the name shows Protected", name+`.classList.contains('bl-xpt--protected')`)
 	b.waitFor("the mark names the owner", `(() => { const m = `+name+`.querySelector('.sode-gridpanel__prot'); return m.textContent.trim() === 'Protected by you' && m.dataset.owner === 'you'; })()`)
 	hover()
 	b.waitFor("the shield sits small and bare on the name's outer edge", `(() => { const s = document.querySelector('.sode-gridpop__shield'), n = `+name+`; const r = s.getBoundingClientRect(), q = n.getBoundingClientRect(); return !s.hidden && Math.abs(r.left - q.left) < 1 && r.height < q.height && getComputedStyle(s).backgroundColor === 'rgba(0, 0, 0, 0)'; })()`)
@@ -318,7 +318,7 @@ func TestChromeMainGridPopupShield(t *testing.T) {
 			t.Fatalf("Sode's Protects on %d levels, want 3 x 17", sodeRows())
 		}
 	}
-	b.waitFor("three names protected", `[1, 2, 3].every((d) => document.querySelector('#grid-pop .sode-gridpanel__dst[data-dst="' + d + '"]:not([hidden])')?.classList.contains('pb-xpt--protected'))`)
+	b.waitFor("three names protected", `[1, 2, 3].every((d) => document.querySelector('#grid-pop .sode-gridpanel__dst[data-dst="' + d + '"]:not([hidden])')?.classList.contains('bl-xpt--protected'))`)
 	many("clear")
 	for deadline := time.Now().Add(10 * time.Second); sodeRows() != 0; time.Sleep(50 * time.Millisecond) {
 		if time.Now().After(deadline) {

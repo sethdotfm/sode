@@ -110,7 +110,7 @@ export function gridBody(ctx, first) {
   let gest = null;
   let pos = null; // the phone's position strips (gridpanelpos.js)
   // "N staged" in the header: staged routes can be scrolled out of view.
-  const count = el('span', 'pb-badge sode-gridpanel__count');
+  const count = el('span', 'bl-badge sode-gridpanel__count');
   count.id = 'panel-staged';
   count.hidden = true;
   // The panel page's header has its own boxes (gridpanelheadview.js); the Live Editor keeps its own.
@@ -723,7 +723,7 @@ export function gridBody(ctx, first) {
     if (ctx.asking?.()) return;
     if (keyList?.shown()) return listKey(e);
     // A dialog over the run (the editor's Icon library) keeps its keys; dialogkeys.js stops them only at its root.
-    if (e.target.closest?.('.pb-modal-backdrop:not([hidden])')) return;
+    if (e.target.closest?.('.bl-modal-backdrop:not([hidden])')) return;
     // The page lock's sign-in and dialogs handle their keys first.
     if (e.defaultPrevented) return;
     // The Live Editor's own keys (editorlivemenu.js): editor undo, the rows clipboard and the Smart menu win over the run's.

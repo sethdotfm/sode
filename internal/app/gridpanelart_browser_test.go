@@ -48,11 +48,11 @@ func TestChromeGridPanelArt(t *testing.T) {
 
 	b.waitFor("source 1 shows its own icon and Icon B", `(() => {
 		const r = `+art("src", 1)+`;
-		return !!r && r.querySelector('use')?.getAttribute('href') === '#pb-i-camera' && getComputedStyle(r.firstChild).display !== 'none' && r.lastChild.textContent === '2';
+		return !!r && r.querySelector('use')?.getAttribute('href') === '#bl-i-camera' && getComputedStyle(r.firstChild).display !== 'none' && r.lastChild.textContent === '2';
 	})()`)
 	b.waitFor("source 2 shows its Default artwork", `(() => {
 		const r = `+art("src", 2)+`;
-		return !!r && r.querySelector('use')?.getAttribute('href') === '#pb-i-mic' && r.lastChild.textContent === 'B';
+		return !!r && r.querySelector('use')?.getAttribute('href') === '#bl-i-mic' && r.lastChild.textContent === 'B';
 	})()`)
 	b.waitFor("destination 1 shows its uploaded image", `(() => {
 		const i = `+art("dst", 1)+`?.querySelector('img:not([hidden])');
@@ -72,7 +72,7 @@ func TestChromeGridPanelArt(t *testing.T) {
 	b.eval(row + `.querySelector('.sode-pages__name').click(); true`)
 	cell := `document.getElementById('panel-ed-cell')`
 	b.waitFor("the Cell tab opens on that row", `document.getElementById('tab-ed-cell').getAttribute('aria-selected') === 'true' && document.getElementById('ed-cell-kind').textContent.startsWith('Source 4')`)
-	b.eval(`[...` + cell + `.querySelectorAll('.pb-btn')].find((x) => x.textContent === 'Choose icon').click(); true`)
+	b.eval(`[...` + cell + `.querySelectorAll('.bl-btn')].find((x) => x.textContent === 'Choose icon').click(); true`)
 	b.waitFor("Icon A choices", `!!`+cell+`.querySelector('button[aria-label="camera"]')`)
 	b.eval(cell + `.querySelector('button[aria-label="camera"]').click(); true`)
 	b.eval(cell + `.querySelector('[role="group"][aria-label="Icon B"] button[aria-label="7"]').click(); true`)
@@ -88,7 +88,7 @@ func TestChromeGridPanelArt(t *testing.T) {
 	b.waitFor("the lock screen goes", `!document.querySelector('.sode-lock.is-on')`)
 	b.waitFor("source 3 shows what the editor set", `(() => {
 		const r = `+art("src", 3)+`;
-		return !!r && r.querySelector('use')?.getAttribute('href') === '#pb-i-camera' && r.lastChild.textContent === '7';
+		return !!r && r.querySelector('use')?.getAttribute('href') === '#bl-i-camera' && r.lastChild.textContent === '7';
 	})()`)
 	// A scroll moves nodes to other items; none keeps artwork it was not given.
 	gridShow(b, 15, 15)

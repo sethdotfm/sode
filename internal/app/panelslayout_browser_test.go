@@ -86,15 +86,15 @@ func TestChromePanelsListLayout(t *testing.T) {
 
 	// The Open now rows share columns, and each watch box follows its Reload.
 	b.sameLeft("instance names", "#panels-open .sode-ov__inst > .sode-ov__name")
-	b.sameLeft("instance badges", "#panels-open .sode-ov__inst > .pb-badge")
+	b.sameLeft("instance badges", "#panels-open .sode-ov__inst > .bl-badge")
 	b.sameLeft("Reload buttons", "#panels-open [data-reload-instance]")
 	b.sameLeft("instance watch boxes", "#panels-open .sode-ov__watchone")
-	b.gapX("the watch box follows Reload", "--pb-space-3", "#panels-open li:first-child [data-reload-instance]", "#panels-open li:first-child .sode-ov__watchone")
+	b.gapX("the watch box follows Reload", "--bl-space-3", "#panels-open li:first-child [data-reload-instance]", "#panels-open li:first-child .sode-ov__watchone")
 	b.sameMiddle("Open now heading and Reload all", "#panels-open .sode-ov__openhead > .sode-ov__group", "#panels-open [data-reload-all]")
 	if got := text(`#panels-open .sode-ov__watchone`); got != "Notify me" {
 		t.Errorf("instance watch box %q", got)
 	}
-	if got, _ := b.eval(`document.querySelector('#panels-open .sode-ov__watchone').dataset.pbTip`).(string); got != "Notify me when this instance is offline" {
+	if got, _ := b.eval(`document.querySelector('#panels-open .sode-ov__watchone').dataset.blTip`).(string); got != "Notify me when this instance is offline" {
 		t.Errorf("instance watch tip %q", got)
 	}
 	if got := text(`.sode-ov__watch`); got != "Notify me when this panel is offline" {
@@ -119,7 +119,7 @@ func TestChromePanelsListLayout(t *testing.T) {
 	del := `document.querySelector('#panels-detail [data-act="delete"]')`
 	before := b.boxes("#panels-detail [data-act=\"delete\"]")
 	b.eval(del + `.click(); true`)
-	b.waitFor("armed Delete", del+`?.textContent.trim() === 'Press again to delete' && `+del+`.classList.contains('pb-btn--outline') && !`+del+`.classList.contains('pb-btn--ghost')`)
+	b.waitFor("armed Delete", del+`?.textContent.trim() === 'Press again to delete' && `+del+`.classList.contains('bl-btn--outline') && !`+del+`.classList.contains('bl-btn--ghost')`)
 	b.shot("delete-armed")
 	if after := b.boxes("#panels-detail [data-act=\"delete\"]"); len(before) != 1 || len(after) != 1 || before[0].Left-after[0].Left > 0.5 || after[0].Left-before[0].Left > 0.5 || before[0].Right-after[0].Right > 0.5 || after[0].Right-before[0].Right > 0.5 {
 		t.Errorf("armed Delete moved: %+v to %+v", before, after)
@@ -139,9 +139,9 @@ func TestChromePanelsListLayout(t *testing.T) {
 	b.eval(row(studio) + `.click(); true`)
 	b.waitFor("Delete disarmed", del+`?.textContent.trim() === 'Delete'`)
 	b.shot("narrow")
-	b.noClip("action buttons at 960 px", ".sode-ov__acts .pb-btn")
+	b.noClip("action buttons at 960 px", ".sode-ov__acts .bl-btn")
 	if !b.eval(`(() => {
-		const r = [...document.querySelectorAll('.sode-ov__acts .pb-btn')].map((x) => x.getBoundingClientRect());
+		const r = [...document.querySelectorAll('.sode-ov__acts .bl-btn')].map((x) => x.getBoundingClientRect());
 		const over = (p, q) => p.left < q.right - 0.5 && q.left < p.right - 0.5 && p.top < q.bottom - 0.5 && q.top < p.bottom - 0.5;
 		const pane = document.querySelector('.sode-ov__pane').getBoundingClientRect();
 		return r.length >= 6 && r.every((p, i) => p.right <= pane.right + 0.5 && r.every((q, j) => i === j || !over(p, q)));

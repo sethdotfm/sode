@@ -21,10 +21,10 @@ export function buildChip(api) {
   // locked on its own click looked like the drop-down's button. So a person did not see that Lock is a separate action.
   // Ctrl+L stays the fast way to lock.
   const lockIco = el('span', 'sode-lock__more-ico', icon('lock-open'));
-  const lockBtn = el('button', 'pb-btn pb-btn--ghost pb-btn--icon pb-btn--sm pb-tip--start sode-lock__more', lockIco, icon('chevron-down'));
+  const lockBtn = el('button', 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm bl-tip--start sode-lock__more', lockIco, icon('chevron-down'));
   lockBtn.type = 'button';
   lockBtn.id = 'lock-chip-more';
-  lockBtn.dataset.pbTip = 'Lock menu';
+  lockBtn.dataset.blTip = 'Lock menu';
   lockBtn.setAttribute('aria-label', 'Lock menu');
   lockBtn.setAttribute('aria-haspopup', 'menu');
   lockBtn.setAttribute('aria-expanded', 'false');
@@ -32,18 +32,18 @@ export function buildChip(api) {
   // Status with words, cross-faded with the button (is-hand) so the icon does not snap against the lock screen's border.
   const ico = el('span', 'sode-lock__who-ico', icon('lock'));
   const slot = el('div', 'sode-lock__who-slot', lockBtn, ico);
-  const signInBtn = el('button', 'pb-btn pb-btn--outline pb-btn--sm sode-lock__who-signin', 'Sign in');
+  const signInBtn = el('button', 'bl-btn bl-btn--outline bl-btn--sm sode-lock__who-signin', 'Sign in');
   signInBtn.type = 'button';
   signInBtn.id = 'lock-chip-signin';
   signInBtn.hidden = true;
   signInBtn.addEventListener('click', () => api.signIn());
 
-  const menu = el('ul', { class: 'pb-menu sode-lock__menu', id: 'lock-chip-menu', role: 'menu', 'aria-label': 'Lock menu', hidden: true });
+  const menu = el('ul', { class: 'bl-menu sode-lock__menu', id: 'lock-chip-menu', role: 'menu', 'aria-label': 'Lock menu', hidden: true });
   const item = (id, run) => {
     const ico2 = el('span', 'sode-lock__menu-ico');
     const label = el('span', 'sode-lock__menu-label');
-    const hint = el('span', 'pb-menu__hint');
-    const b = el('button', { class: 'pb-menu__item', type: 'button', role: 'menuitem', id, tabIndex: -1 }, ico2, label, hint);
+    const hint = el('span', 'bl-menu__hint');
+    const b = el('button', { class: 'bl-menu__item', type: 'button', role: 'menuitem', id, tabIndex: -1 }, ico2, label, hint);
     b.addEventListener('click', () => {
       close(true);
       run();
@@ -73,7 +73,7 @@ export function buildChip(api) {
     document.documentElement.style.setProperty('--sode-who-w', `${Math.ceil(root.getBoundingClientRect().width)}px`);
   }).observe(root);
 
-  const items = () => [...menu.querySelectorAll('.pb-menu__item')].filter((b) => !b.closest('li').hidden);
+  const items = () => [...menu.querySelectorAll('.bl-menu__item')].filter((b) => !b.closest('li').hidden);
   const isOpen = () => !menu.hidden;
   let timer = 0;
   // Set when Esc, a pick or our own refocus closed the drop-down: the focus that follows must not open it again.

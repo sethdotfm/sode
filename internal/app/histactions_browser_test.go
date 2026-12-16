@@ -28,14 +28,14 @@ func TestChromeHistoryActionsColumn(t *testing.T) {
 	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 1920, "height": 1080, "deviceScaleFactor": 1, "mobile": false})
 	b.open(srv.URL + "/")
 	acts := `#history > .sode__hist-row > .sode__hist-actions`
-	b.waitFor("three rows: Undo, Undo 3 and Undo all", `[...document.querySelectorAll('`+acts+` > .pb-btn:last-child')].map((n) => n.textContent).join('|') === 'Undo|Undo 3|Undo all'`)
+	b.waitFor("three rows: Undo, Undo 3 and Undo all", `[...document.querySelectorAll('`+acts+` > .bl-btn:last-child')].map((n) => n.textContent).join('|') === 'Undo|Undo 3|Undo all'`)
 	b.waitFor("fonts loaded", `document.fonts.status === 'loaded'`)
 	b.eval(`[...document.querySelectorAll('#history > .sode__hist-row')].at(-1).querySelector('[aria-controls^="hist-folder-"]').click(); true`)
 	b.waitFor("the Group is open", `document.querySelectorAll('#history .sode__hist-folder > .sode__hist-row').length === 2`)
 	b.eval(`document.getElementById('history').scrollIntoView({ block: 'start' }); true`)
 	b.shot("history")
-	b.sameLeft("Redo down the list", acts+` > .pb-btn:nth-last-child(2)`)
-	undo := []string{acts + ` > .pb-btn:last-child`, `#history .sode__hist-folder > .sode__hist-row > .sode__hist-actions > .pb-btn:last-child`}
+	b.sameLeft("Redo down the list", acts+` > .bl-btn:nth-last-child(2)`)
+	undo := []string{acts + ` > .bl-btn:last-child`, `#history .sode__hist-folder > .sode__hist-row > .sode__hist-actions > .bl-btn:last-child`}
 	xs := b.boxes(undo...)
 	if len(xs) != 5 {
 		t.Fatalf("%d Undo buttons, want 5", len(xs))

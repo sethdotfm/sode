@@ -10,7 +10,7 @@ import (
 )
 
 // A dialog opened low in Settings keeps the page where it was. A real wheel over its scrim does
-// not scroll the page behind it. With overflow:hidden on html, body (patchbay's height:100%,
+// not scroll the page behind it. With overflow:hidden on html, body (the kit's height:100%,
 // overflow-x:auto) scrolled on its own, so the scroll range shrank and Settings jumped up.
 func TestChromeSettingsDialogKeepsScroll(t *testing.T) {
 	b := startBrowser(t)

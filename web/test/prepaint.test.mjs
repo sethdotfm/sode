@@ -10,7 +10,7 @@ import { accentFor, accentTokens, ACCENT_TOKENS } from '../accent.js';
 const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'prepaint.js'), 'utf8');
 
 // The page's dataset: theme (not set for system), layout, flip and compact (present when on).
-function run({ own = {}, profile, global, session, tab, phoneMedia = false, only, style = {} }) {
+function run({ own = {}, profile, global, session, tab, phoneMedia = false, only, style = {}, blPrefs }) {
   const store = new Map(Object.entries({ 'sode-format': '2', ...own }));
   if (profile !== undefined) store.set('sode-profile-prefs', JSON.stringify(profile));
   if (global !== undefined) store.set('sode-browser-defaults', JSON.stringify(global));
@@ -19,7 +19,7 @@ function run({ own = {}, profile, global, session, tab, phoneMedia = false, only
   const document = { documentElement: { dataset, style: { setProperty: (k, v) => (style[k] = v) } }, currentScript: { dataset: only ? { only } : {} } };
   const localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null) };
   const sessionStorage = { getItem: (k) => (k === 'sode-tab-session' && tab ? 'tok' : null) };
-  vm.runInNewContext(src, { document, localStorage, sessionStorage, matchMedia: () => ({ matches: phoneMedia }) });
+  vm.runInNewContext(src, { document, localStorage, sessionStorage, matchMedia: () => ({ matches: phoneMedia }), blPrefs });
   return dataset;
 }
 
@@ -88,10 +88,26 @@ test('prepaint sets the accent tokens brand.js keeps, on every page', () => {
 });
 
 test('prepaint sets no accent with no key or a bad one', () => {
-  const bad = [undefined, 'junk', '{}', JSON.stringify({ '--pb-accent': 'red;x' }), JSON.stringify({ '--pb-bg': 'light-dark(#000000, #ffffff)' })];
+  const bad = [undefined, 'junk', '{}', JSON.stringify({ '--bl-accent': 'red;x' }), JSON.stringify({ '--bl-bg': 'light-dark(#000000, #ffffff)' })];
   for (const v of bad) {
     const style = {};
     run({ own: v === undefined ? {} : { 'sode-accent': v }, style });
     assert.deepEqual(style, {}, v);
   }
+});
+
+// The kit's prefs.js puts its own theme on <html> again when the page has loaded, so prepaint tells it Sode's theme.
+test('prepaint gives the kit the theme it sets, on every page', () => {
+  for (const only of [undefined, 'theme']) {
+    for (const [theme, kit] of [
+      ['dark', 'dark'],
+      ['light', 'light'],
+      ['system', 'auto'],
+    ]) {
+      const calls = [];
+      run({ own: { 'sode-theme': theme }, only, blPrefs: { set: (...a) => calls.push(a) } });
+      assert.deepEqual(calls, [['theme', kit]], `${only} ${theme}`);
+    }
+  }
+  assert.doesNotThrow(() => run({ own: { 'sode-theme': 'dark' } }), 'a page with no prefs.js');
 });

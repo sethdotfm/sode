@@ -11,7 +11,7 @@ const blocked = () =>
   document.documentElement.dataset.view === 'settings' ||
   document.documentElement.hasAttribute('data-sode-setup') ||
   'sodePick' in document.documentElement.dataset ||
-  !!document.querySelector('.pb-modal-backdrop:not([hidden]), .sode-lock.is-on, #m-sheet:not([hidden])');
+  !!document.querySelector('.bl-modal-backdrop:not([hidden]), .sode-lock.is-on, #m-sheet:not([hidden])');
 
 const usable = () => S.cfg && presetShown();
 

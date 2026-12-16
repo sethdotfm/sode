@@ -19,7 +19,7 @@ function shieldTip(set, dsts) {
 }
 
 export function gridShield(box, grid, confirm, off) {
-  const b = el('button', { class: 'pb-btn pb-btn--ghost pb-btn--icon pb-btn--sm sode-gridpop__shield', type: 'button', hidden: true });
+  const b = el('button', { class: 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm sode-gridpop__shield', type: 'button', hidden: true });
   b.addEventListener('mousedown', (e) => e.preventDefault());
   let targets = []; // the destination numbers the button acts on
   b.addEventListener('click', () =>
@@ -47,7 +47,7 @@ export function gridShield(box, grid, confirm, off) {
     targets = t.dsts;
     const tip = shieldTip(set, targets);
     if (b.dataset.protect !== t.offer) b.replaceChildren(icon(set ? 'shield' : 'shield-off'));
-    Object.assign(b.dataset, { dst: String(n), protect: t.offer, count: String(targets.length), pbTip: tip });
+    Object.assign(b.dataset, { dst: String(n), protect: t.offer, count: String(targets.length), blTip: tip });
     b.setAttribute('aria-label', tip);
     const r = node.getBoundingClientRect();
     const o = box.getBoundingClientRect();

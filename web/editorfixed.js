@@ -26,7 +26,7 @@ export function createFixedField(ed) {
   const list = el('ul', 'sode-fixed__chosen');
   list.id = 'ed-fixed-list';
   list.setAttribute('aria-label', 'Fixed destinations');
-  const input = el('input', 'pb-input');
+  const input = el('input', 'bl-input');
   input.id = 'ed-fixed-find';
   input.type = 'search';
   input.setAttribute('aria-label', 'Fixed destination');
@@ -106,7 +106,7 @@ export function createFixedField(ed) {
     list.replaceChildren(
       ...now.map((n) => {
         const name = names.destination(n);
-        const remove = el('button', 'pb-btn pb-btn--ghost pb-btn--icon pb-btn--sm', icon('x'));
+        const remove = el('button', 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm', icon('x'));
         remove.type = 'button';
         remove.disabled = ro;
         remove.setAttribute('aria-label', `Remove ${name}`);

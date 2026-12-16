@@ -146,7 +146,7 @@ export function desktopKeys({
       const got = b && wantsMatch(k) ? b.cb.accept() : true;
       if (got !== true) {
         e.preventDefault();
-        if (!got) b.input.classList.add('pb-input--invalid');
+        if (!got) b.input.classList.add('bl-input--invalid');
         return;
       }
       if (inBox) {

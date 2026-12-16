@@ -4,14 +4,14 @@ import { btn } from './formbits.js';
 import { ROWS_MAX, COLS_MAX } from './gridmodel.js';
 
 function stepper(ed, which, text, max) {
-  const input = el('input', 'pb-input sode-ed__num');
+  const input = el('input', 'bl-input sode-ed__num');
   input.id = `ed-${which}`;
   input.type = 'number';
   input.min = '1';
   input.max = String(max);
   input.inputMode = 'numeric';
   const step = (d, label, name) => {
-    const b = btn('pb-btn--ghost pb-btn--icon pb-btn--sm', '', () => ed.setSize(which, ed.grid()[which] + d));
+    const b = btn('bl-btn--ghost bl-btn--icon bl-btn--sm', '', () => ed.setSize(which, ed.grid()[which] + d));
     b.id = `ed-${which}-${d < 0 ? 'dec' : 'inc'}`;
     b.setAttribute('aria-label', label);
     b.append(icon(name));

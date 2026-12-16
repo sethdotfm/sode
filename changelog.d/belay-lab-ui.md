@@ -1,0 +1,1 @@
+- Changed: The web UI uses the Belay Lab UI 0.2.1 kit in place of PatchBay 2.4.0. Pages use the kit's fonts (Atkinson Hyperlegible Next), colors and control sizes. The edge of the Levels box is grey, since the kit has no level color.

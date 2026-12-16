@@ -11,7 +11,7 @@ import { placeMenu, subSide, flyoutShift, menuChord, chordText, EDGE_GAP as GAP 
 const viewport = () => ({ left: 0, top: 0, right: document.documentElement.clientWidth, bottom: document.documentElement.clientHeight });
 
 export function createSmartMenu(host, { onEscape, area = viewport, place = placeMenu }) {
-  const root = el('ul', 'pb-menu sode-ed__menu');
+  const root = el('ul', 'bl-menu sode-ed__menu');
   root.setAttribute('role', 'menu');
   root.hidden = true;
   document.body.append(root);
@@ -26,7 +26,7 @@ export function createSmartMenu(host, { onEscape, area = viewport, place = place
     return !!it;
   };
 
-  const buttons = () => [...root.querySelectorAll(':scope > li > .pb-menu__item')];
+  const buttons = () => [...root.querySelectorAll(':scope > li > .bl-menu__item')];
 
   root.addEventListener('keydown', (e) => {
     const list = buttons();
@@ -36,7 +36,7 @@ export function createSmartMenu(host, { onEscape, area = viewport, place = place
       onEscape();
     } else if (i >= 0 && e.key === (list[i].parentElement.dataset.subSide === 'left' ? 'ArrowLeft' : 'ArrowRight')) {
       // The arrow toward the flyout goes into it.
-      const into = list[i].parentElement.querySelector(':scope > .pb-menu__sub input, :scope > .pb-menu__sub button');
+      const into = list[i].parentElement.querySelector(':scope > .bl-menu__sub input, :scope > .bl-menu__sub button');
       if (into) {
         e.preventDefault();
         into.focus();
@@ -62,39 +62,39 @@ export function createSmartMenu(host, { onEscape, area = viewport, place = place
   // Opens right; placeSubs turns a flyout left once the menu is placed and measured.
   function item(it) {
     if (it.divider) {
-      const hr = el('li', 'pb-menu__divider');
+      const hr = el('li', 'bl-menu__divider');
       hr.setAttribute('role', 'separator');
       return hr;
     }
     const li = el('li');
-    const b = el('button', 'pb-menu__item');
+    const b = el('button', 'bl-menu__item');
     b.type = 'button';
     b.setAttribute('role', 'menuitem');
     b.disabled = !!it.disabled;
     b.append(icon(it.icon), el('span', '', it.label));
-    if (it.chord) b.append(el('span', 'pb-menu__hint sode-ed__keys', chordText(it.chord, mac)));
-    else if (it.keys) b.append(el('span', 'pb-menu__hint sode-ed__keys', it.keys));
+    if (it.chord) b.append(el('span', 'bl-menu__hint sode-ed__keys', chordText(it.chord, mac)));
+    else if (it.keys) b.append(el('span', 'bl-menu__hint sode-ed__keys', it.keys));
     if (it.panel) {
       // A flyout the page owns and keeps between rebuilds (Find's box and list), so it carries its own classes.
       b.setAttribute('aria-haspopup', 'true');
-      li._chevron = el('span', 'pb-menu__hint', icon('chevron-right'));
+      li._chevron = el('span', 'bl-menu__hint', icon('chevron-right'));
       b.append(li._chevron);
       li._sub = it.panel;
       b.addEventListener('click', it.run);
       li.append(b, it.panel);
     } else if (it.sub) {
       b.setAttribute('aria-haspopup', 'true');
-      li._chevron = el('span', 'pb-menu__hint', icon('chevron-right'));
+      li._chevron = el('span', 'bl-menu__hint', icon('chevron-right'));
       b.append(li._chevron);
-      const sub = el('ul', 'pb-menu pb-menu__sub');
+      const sub = el('ul', 'bl-menu bl-menu__sub');
       sub.setAttribute('role', 'menu');
       for (const s of it.sub) {
-        const sb = el('button', 'pb-menu__item', s.icon ? icon(s.icon) : null, el('span', '', s.label));
+        const sb = el('button', 'bl-menu__item', s.icon ? icon(s.icon) : null, el('span', '', s.label));
         sb.type = 'button';
         sb.setAttribute('role', 'menuitem');
         sb.disabled = !!s.disabled;
         // A disabled button gets no pointer events, so a tip would never show: the reason is text beside it.
-        if (s.hint) sb.append(el('span', 'pb-menu__hint', s.hint));
+        if (s.hint) sb.append(el('span', 'bl-menu__hint', s.hint));
         if (s.current) sb.setAttribute('aria-current', 'true');
         sb.addEventListener('click', s.run);
         sub.append(el('li', '', sb));
@@ -129,7 +129,7 @@ export function createSmartMenu(host, { onEscape, area = viewport, place = place
     const side = subSide(at, root.offsetWidth, w, bounds, GAP);
     for (const li of lis) {
       li.dataset.subSide = side;
-      li._sub.classList.toggle('pb-menu__sub--left', side === 'left');
+      li._sub.classList.toggle('bl-menu__sub--left', side === 'left');
       li._chevron.replaceChildren(icon(side === 'left' ? 'chevron-left' : 'chevron-right'));
     }
   }
@@ -140,7 +140,7 @@ export function createSmartMenu(host, { onEscape, area = viewport, place = place
     // box is the selection's screen box from the grid view; null hides the menu.
     show(box, items) {
       if (!box || !items.length) return void this.hide();
-      const focused = root.contains(document.activeElement) ? [...root.querySelectorAll('.pb-menu__item')].findIndex((n) => n === document.activeElement) : -1;
+      const focused = root.contains(document.activeElement) ? [...root.querySelectorAll('.bl-menu__item')].findIndex((n) => n === document.activeElement) : -1;
       current = items;
       root.hidden = false;
       root.style.visibility = '';
@@ -151,7 +151,7 @@ export function createSmartMenu(host, { onEscape, area = viewport, place = place
       root.style.left = `${at.left}px`;
       root.style.top = `${at.top}px`;
       placeSubs(at);
-      if (focused >= 0) root.querySelectorAll('.pb-menu__item')[focused]?.focus();
+      if (focused >= 0) root.querySelectorAll('.bl-menu__item')[focused]?.focus();
     },
     hide() {
       current = [];

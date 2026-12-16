@@ -28,8 +28,8 @@ func TestChromeSaveReviewRemovedRouter(t *testing.T) {
 	}
 	pickRouter(b, uid)
 	b.eval(`document.getElementById('router-remove').click(); true`)
-	b.waitFor("the note", `[...document.querySelectorAll('#router-remove-note .pb-btn')].some((x) => x.textContent === 'Remove router B')`)
-	b.eval(`[...document.querySelectorAll('#router-remove-note .pb-btn')].find((x) => x.textContent === 'Remove router B').click(); true`)
+	b.waitFor("the note", `[...document.querySelectorAll('#router-remove-note .bl-btn')].some((x) => x.textContent === 'Remove router B')`)
+	b.eval(`[...document.querySelectorAll('#router-remove-note .bl-btn')].find((x) => x.textContent === 'Remove router B').click(); true`)
 	b.eval(`document.getElementById('settings-save').click(); true`)
 	b.waitFor("the review with the Backup offer", `!!document.getElementById('review')?.offsetParent && !!document.getElementById('review-backup')`)
 	routersShot(b, "B1-28", "#review-title", "#review-save")
@@ -47,7 +47,7 @@ func TestChromeSaveReviewRemovedRouter(t *testing.T) {
 		t.Errorf("topic and section rows: %q, want Routers once", heads)
 	}
 	// B1-29: space between the table and the heading under it.
-	b.gapY("table to the heading under it", "--pb-space-5", "#review .pb-modal__body > table", "#review .pb-modal__body > table + h3")
+	b.gapY("table to the heading under it", "--bl-space-5", "#review .bl-modal__body > table", "#review .bl-modal__body > table + h3")
 	// B2-29: one left edge for the cell text, the topic and the Backup block.
 	edges := b.eval(`(() => {
 		const textLeft = (n) => {
@@ -61,7 +61,7 @@ func TestChromeSaveReviewRemovedRouter(t *testing.T) {
 		const d = document.getElementById('review');
 		const cell = [...d.querySelectorAll('tbody td')][0];
 		return [textLeft(cell), textLeft(d.querySelector('.sode__review-topic')), textLeft(d.querySelector('thead th')),
-			textLeft([...d.querySelectorAll('.pb-modal__body > h3')].at(-1)), document.getElementById('review-backup').getBoundingClientRect().left];
+			textLeft([...d.querySelectorAll('.bl-modal__body > h3')].at(-1)), document.getElementById('review-backup').getBoundingClientRect().left];
 	})()`).([]any)
 	for i, name := range []string{"topic", "column head", "Backup heading", "Download a backup"} {
 		if d := edges[i+1].(float64) - edges[0].(float64); d < -layoutTol || d > layoutTol {
@@ -75,11 +75,11 @@ func TestChromeSaveReviewRemovedRouter(t *testing.T) {
 		return !!document.getElementById('recheck-pin')?.offsetParent;
 	})()`)
 	routersShot(b, "B1-30", "#recheck-title", "#recheck-go")
-	why := b.eval(`(() => { const p = document.getElementById('recheck-pin').closest('.pb-modal__body').querySelector('p'); return [p.textContent, p.className].join('|'); })()`)
+	why := b.eval(`(() => { const p = document.getElementById('recheck-pin').closest('.bl-modal__body').querySelector('p'); return [p.textContent, p.className].join('|'); })()`)
 	if w := "Saving these changes needs your PIN again. Enter your PIN.|sode__pinprompt-why"; why != w {
 		t.Errorf("the recheck words: %q, want %q", why, w)
 	}
-	if got := b.eval(`(() => { const g = document.getElementById('recheck-go'); return g.textContent + '|' + g.className; })()`); got != "Save|pb-btn sode-btn--primary" {
+	if got := b.eval(`(() => { const g = document.getElementById('recheck-go'); return g.textContent + '|' + g.className; })()`); got != "Save|bl-btn sode-btn--primary" {
 		t.Errorf("the recheck button: %q", got)
 	}
 	b.eval(`document.getElementById('recheck-cancel').click(); true`)
@@ -148,7 +148,7 @@ func TestChromeSettingsPhoneFoot(t *testing.T) {
 	srv := seamServer(t, a)
 	b.open(srv.URL + "/#settings")
 	b.waitFor("the phone layout", `document.documentElement.dataset.layout === 'phone' && document.documentElement.dataset.view === 'settings'`)
-	b.eval(`document.querySelector('.sode__toc .pb-tab')?.click(); true`)
+	b.eval(`document.querySelector('.sode__toc .bl-tab')?.click(); true`)
 	b.waitFor("a section page with Back", `!!document.getElementById('settings-back')?.offsetParent`)
 	routersShot(b, "C1-24", ".sode__settings-head", ".sode__savebar")
 	if shown := b.eval(`!!document.getElementById('settings-path').offsetParent`); shown != false {
@@ -160,7 +160,7 @@ func TestChromeSettingsPhoneFoot(t *testing.T) {
 		t.Error("the phone hides Unsaved changes after an edit")
 	}
 	edge := b.eval(`(() => {
-		const icon = document.querySelector('#settings-back .pb-icon').getBoundingClientRect().left;
+		const icon = document.querySelector('#settings-back .bl-icon').getBoundingClientRect().left;
 		const page = document.querySelector('.sode__savebar-row').getBoundingClientRect().left;
 		return icon - page;
 	})()`).(float64)

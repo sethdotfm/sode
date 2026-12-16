@@ -65,7 +65,7 @@ func TestChromeSettingsTieLines(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	b.waitFor("the row shows Name moved", `(() => { const r = document.querySelector('#tielines-list [data-id] .sode__tstate'); return r.querySelector('.pb-badge')?.textContent === 'Name moved'
+	b.waitFor("the row shows Name moved", `(() => { const r = document.querySelector('#tielines-list [data-id] .sode__tstate'); return r.querySelector('.bl-badge')?.textContent === 'Name moved'
 		&& r.textContent.includes('B.5 was Old Stage 1, now From Stage 1'); })()`)
 
 	b.eval(`document.querySelector('#tielines-list [data-id] [data-act="edit"]').click(); true`)
@@ -78,7 +78,7 @@ func TestChromeSettingsTieLines(t *testing.T) {
 		t.Fatalf("after an edit %+v", got)
 	}
 
-	b.waitFor("the row shows the new name", `document.querySelector('#tielines-list [data-id] .sode__trow-name')?.textContent === 'TIE 4' && !document.querySelector('#tielines-list [data-id] .pb-badge')
+	b.waitFor("the row shows the new name", `document.querySelector('#tielines-list [data-id] .sode__trow-name')?.textContent === 'TIE 4' && !document.querySelector('#tielines-list [data-id] .bl-badge')
 		&& document.activeElement?.dataset.act === 'edit'`)
 	// Remove asks the churning-letter Confirm under the row first. Cancel keeps the tie line.
 	remove := `document.querySelector('#tielines-list [data-id] [data-act="remove"]').click(); true`

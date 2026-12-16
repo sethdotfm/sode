@@ -36,7 +36,7 @@ func TestChromeApplyAccessPreset(t *testing.T) {
 	b.waitFor("dialog lists users, unticked, Ana marked", `(() => {
 		const d = document.querySelector('[aria-labelledby="preset-apply-title"]');
 		if (!d?.offsetParent) return false;
-		const rows = [...d.querySelectorAll('.sode__preset-users .pb-check')];
+		const rows = [...d.querySelectorAll('.sode__preset-users .bl-check')];
 		return rows.length === 2 && rows.every((r) => !r.querySelector('input').checked) && rows[0].textContent.includes('You');
 	})()`)
 	b.eval(`(() => {
@@ -53,7 +53,7 @@ func TestChromeApplyAccessPreset(t *testing.T) {
 	b.eval(`document.getElementById('settings-save').click(); true`)
 	b.waitFor("review marks rows with the preset", `(() => {
 		const d = document.getElementById('review');
-		return !!d?.offsetParent && [...d.querySelectorAll('.pb-badge')].filter((x) => x.textContent === 'Secured access').length >= 5;
+		return !!d?.offsetParent && [...d.querySelectorAll('.bl-badge')].filter((x) => x.textContent === 'Secured access').length >= 5;
 	})()`)
 	b.eval(`document.getElementById('review-save').click(); true`)
 	b.waitFor("PIN recheck asked", `!!document.getElementById('recheck-pin')?.offsetParent`)

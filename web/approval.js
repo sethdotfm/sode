@@ -10,7 +10,7 @@ import { approverKey } from './approvalcardrules.js';
 
 let ask = null; // { what, who, sendFn, req } of the open popup
 
-const request = btn('pb-btn--outline', 'Request approval', sendRequest, 'approval-request');
+const request = btn('bl-btn--outline', 'Request approval', sendRequest, 'approval-request');
 const requestRow = el('div', '', request);
 const prompt = pinPrompt({
   id: 'approval',
@@ -28,8 +28,8 @@ function paintRequest() {
   if (!ask?.req) return;
   const ok = canApprove(approverKey(ask.who));
   request.disabled = !ok;
-  if (ok) delete request.dataset.pbTip;
-  else request.dataset.pbTip = 'No approver signed in';
+  if (ok) delete request.dataset.blTip;
+  else request.dataset.blTip = 'No approver signed in';
 }
 
 async function sendRequest() {

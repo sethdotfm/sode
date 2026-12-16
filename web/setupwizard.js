@@ -84,12 +84,12 @@ const hint = (key, ...more) => [...more, envHint(filled, key)].filter(Boolean).j
 
 // h: el with attributes; a false or null attribute is left out.
 function field(id, label, value, attrs = {}, hint = '', tip = '') {
-  const input = el('input', { id, class: 'pb-input', autocomplete: 'off', ...attrs });
+  const input = el('input', { id, class: 'bl-input', autocomplete: 'off', ...attrs });
   input.value = value;
   return el(
     'div',
     { class: 'sode__field' },
-    el('label', { for: id, 'data-pb-tip': tip || null }, label),
+    el('label', { for: id, 'data-bl-tip': tip || null }, label),
     attrs.type === 'password' ? pinShow(input) : input,
     hint ? el('span', { class: 'sode__hint' }, hint) : null,
   );
@@ -97,12 +97,12 @@ function field(id, label, value, attrs = {}, hint = '', tip = '') {
 
 // label null: the section heading with id setup-<name>-label names the group.
 function choice(name, label, opts, hint = '') {
-  const group = el('span', { class: 'pb-btn-group', role: 'radiogroup', 'aria-labelledby': `setup-${name}-label` });
+  const group = el('span', { class: 'bl-btn-group', role: 'radiogroup', 'aria-labelledby': `setup-${name}-label` });
   for (const [v, t] of opts) {
     const id = `setup-${name}-${v}`;
-    const input = el('input', { type: 'radio', class: 'pb-btn-check', name, id, value: v });
+    const input = el('input', { type: 'radio', class: 'bl-btn-check', name, id, value: v });
     input.checked = d[name] === v;
-    group.append(input, el('label', { class: 'pb-btn pb-btn--outline', for: id }, t));
+    group.append(input, el('label', { class: 'bl-btn bl-btn--outline', for: id }, t));
   }
   return el(
     'div',
@@ -127,12 +127,12 @@ function sectionAs(id, title, sub, ...inner) {
 const helpButton = (id, label, tip) =>
   el(
     'button',
-    { type: 'button', class: 'pb-btn pb-btn--ghost pb-btn--icon pb-btn--sm pb-tip--start sode__help', id, 'aria-label': label, 'data-pb-tip': tip },
+    { type: 'button', class: 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm bl-tip--start sode__help', id, 'aria-label': label, 'data-bl-tip': tip },
     icon('circle-help'),
   );
 const row = (...kids) => el('div', { class: 'sode-setup__row' }, ...kids);
 const row3 = (...kids) => el('div', { class: 'sode-setup__row sode-setup__row--3' }, ...kids);
-const strong = (text) => el('span', { class: 'pb-text-strong' }, text);
+const strong = (text) => el('span', { class: 'bl-text-strong' }, text);
 
 function statusLine() {
   // Run setup again moves no link before the save, so only the live address has a state.
@@ -178,7 +178,7 @@ function swatches() {
   }
   const note = el(
     'p',
-    { class: 'pb-note pb-note--warn sode__brand-caution', id: 'setup-brand-caution', role: 'status' },
+    { class: 'bl-note bl-note--warn sode__brand-caution', id: 'setup-brand-caution', role: 'status' },
     icon('triangle-alert'),
     el('span', null, CAUTION_NOTE),
   );
@@ -190,13 +190,13 @@ function sheet() {
   const picked = (p) => (d.preset === p.key ? 'is-picked' : '');
   const head = el('tr', null, el('th', { class: 'sode-setup__corner' }, SHEET_CORNER));
   for (const p of presets()) {
-    const input = el('input', { type: 'radio', class: 'pb-check__input', name: 'preset', value: p.key });
+    const input = el('input', { type: 'radio', class: 'bl-check__input', name: 'preset', value: p.key });
     input.checked = d.preset === p.key;
     head.append(
       el(
         'th',
         { 'data-preset': p.key, class: picked(p) },
-        el('label', { class: 'pb-check' }, input, el('span', { class: 'pb-check__label pb-text-strong' }, p.name)),
+        el('label', { class: 'bl-check' }, input, el('span', { class: 'bl-check__label bl-text-strong' }, p.name)),
       ),
     );
   }
@@ -217,7 +217,7 @@ function doneText() {
   return doneParts(d.name.trim(), d.router.trim(), presetName(), linked).map((p) => {
     if (typeof p === 'string') return p;
     if (p.br) return el('br');
-    return p.mono != null ? el('span', { class: 'pb-text-mono' }, p.mono) : strong(p.strong);
+    return p.mono != null ? el('span', { class: 'bl-text-mono' }, p.mono) : strong(p.strong);
   });
 }
 
@@ -252,7 +252,7 @@ const VIEW = {
     ...(d.again
       ? []
       : [
-          el('hr', { class: 'pb-divider pb-divider--hard sode-setup__hr' }),
+          el('hr', { class: 'bl-divider bl-divider--hard sode-setup__hr' }),
           section(
             'Add a first user',
             'This user will be the administrator.',
@@ -323,7 +323,7 @@ const VIEW = {
         'div',
         null,
         el('p', { id: 'setup-done-text' }, ...doneText()),
-        el('button', { type: 'button', class: 'pb-btn sode-btn--primary pb-btn--lg', id: 'setup-open' }, 'Open Sode'),
+        el('button', { type: 'button', class: 'bl-btn sode-btn--primary bl-btn--lg', id: 'setup-open' }, 'Open Sode'),
       ),
       el(
         'nav',
@@ -554,12 +554,12 @@ function toCode(err) {
 
 function codePage() {
   $('setup-wait-title').textContent = 'Enter the setup code';
-  const input = el('input', { type: 'password', class: 'pb-input', id: 'setup-code', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Setup code' });
+  const input = el('input', { type: 'password', class: 'bl-input', id: 'setup-code', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Setup code' });
   const form = el(
     'form',
     { class: 'sode-setup__code', id: 'setup-code-form' },
     input,
-    el('button', { type: 'submit', class: 'pb-btn sode-btn--primary', id: 'setup-code-go' }, 'Continue'),
+    el('button', { type: 'submit', class: 'bl-btn sode-btn--primary', id: 'setup-code-go' }, 'Continue'),
   );
   form.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -600,14 +600,14 @@ function waitPage() {
   if (mode === 'code' && !phone) return codePage();
   $('setup-wait-title').textContent = phone ? 'Sode is not set up yet' : 'Setup is running in another browser';
   const kids = [];
-  if (taken && !phone) kids.push(el('p', { class: 'pb-text-strong', id: 'setup-taken' }, 'Another browser took control. This browser keeps your answers.'));
-  else if (free && !phone) kids.push(el('p', { class: 'pb-text-strong', id: 'setup-free' }, 'The other browser closed or lost its connection.'));
+  if (taken && !phone) kids.push(el('p', { class: 'bl-text-strong', id: 'setup-taken' }, 'Another browser took control. This browser keeps your answers.'));
+  else if (free && !phone) kids.push(el('p', { class: 'bl-text-strong', id: 'setup-free' }, 'The other browser closed or lost its connection.'));
   if (phone) kids.push(desktopOnly('set it up'));
   else {
     kids.push(
       el(
         'button',
-        { type: 'button', class: 'pb-btn pb-btn--outline pb-tip--start', id: 'setup-take', 'data-pb-tip': 'The other browser keeps its answers' },
+        { type: 'button', class: 'bl-btn bl-btn--outline bl-tip--start', id: 'setup-take', 'data-bl-tip': 'The other browser keeps its answers' },
         'Take control',
       ),
     );

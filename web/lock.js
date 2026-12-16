@@ -151,7 +151,7 @@ function build() {
 
   const digits = el('div', 'sode-lock__pad');
   const key = (label, k, cls = '') => {
-    const b = el('button', `pb-btn pb-btn--outline sode-lock__key ${cls}`, label);
+    const b = el('button', `bl-btn bl-btn--outline sode-lock__key ${cls}`, label);
     b.type = 'button';
     b.dataset.key = k;
     b.addEventListener('click', () => press(k));
@@ -163,7 +163,7 @@ function build() {
   checkKey.append(icon('check'), goWord);
   checkKey.disabled = true;
   // Cancel shares the last row with the Sign in key, so a sign-in adds no row to the Lock.
-  cancelBtn = el('button', 'pb-btn pb-btn--outline sode-lock__key sode-lock__key--word sode-lock__cancel', 'Cancel');
+  cancelBtn = el('button', 'bl-btn bl-btn--outline sode-lock__key sode-lock__key--word sode-lock__cancel', 'Cancel');
   cancelBtn.type = 'button';
   cancelBtn.hidden = true;
   cancelBtn.addEventListener('click', cancelSignIn);
@@ -202,17 +202,17 @@ function build() {
   padBody = el('div', 'sode-lock__body', nameField, dotsEl, state, msg, digits);
 
   letterKey = el('kbd', 'sode__key sode__key--locked');
-  letterBtn = el('button', 'pb-btn sode-btn--primary', 'Dismiss');
+  letterBtn = el('button', 'bl-btn sode-btn--primary', 'Dismiss');
   letterBtn.type = 'button';
   letterBtn.addEventListener('click', dismissLocalLock);
   letterNote = el('p', 'sode-lock__msg');
   letterNote.setAttribute('role', 'status');
   letterNote.setAttribute('aria-live', 'polite');
-  signInAsBtn = el('button', 'pb-btn pb-btn--ghost pb-btn--sm', 'Sign in as…');
+  signInAsBtn = el('button', 'bl-btn bl-btn--ghost bl-btn--sm', 'Sign in as…');
   signInAsBtn.type = 'button';
   signInAsBtn.hidden = true;
   signInAsBtn.addEventListener('click', signInFromLock);
-  signOutBtn = el('button', 'pb-btn pb-btn--ghost pb-btn--sm', 'Sign out');
+  signOutBtn = el('button', 'bl-btn bl-btn--ghost bl-btn--sm', 'Sign out');
   signOutBtn.type = 'button';
   signOutBtn.hidden = true;
   signOutBtn.addEventListener('click', signOutFromFoot);
@@ -247,7 +247,7 @@ function build() {
 function say(text, bad = false) {
   if (!root) return;
   msg.textContent = text;
-  msg.className = `sode-lock__msg${bad ? ' pb-note pb-note--error' : ''}`;
+  msg.className = `sode-lock__msg${bad ? ' bl-note bl-note--error' : ''}`;
 }
 
 function render() {

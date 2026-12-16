@@ -1,13 +1,13 @@
-// Hover tooltips: every data-pb-tip, and the full text of ellipsis-cut text. core.js and /log load it for its side
+// Hover tooltips: every data-bl-tip, and the full text of ellipsis-cut text. core.js and /log load it for its side
 // effects.
 
-// Patchbay draws a data-pb-tip as a CSS ::after under its element. A box that clips (a modal, a scroller) cuts that
+// The kit draws a data-bl-tip as a CSS ::after under its element. A box that clips (a modal, a scroller) cuts that
 // tip off, and in a scroller it makes the box scroll. So base.css removes the ::after (content: none). This module shows
 // the tip in a fixed element on document.body, where only the window can cut it. placeTip keeps it inside the window and off its control's field. The ::after rules still give the tip's look and place: tipLook reads them from the computed style of the
-// ::after. Thus pb-tip--top, pb-tip--start and pb-tip--end keep working. So do a page's own rules (a wrapped tip, a
+// ::after. Thus bl-tip--top, bl-tip--start and bl-tip--end keep working. So do a page's own rules (a wrapped tip, a
 // tip that opens below) and rules that hide a tip (display: none).
 const tip = document.createElement('div');
-tip.className = 'pb-tip sode__tip';
+tip.className = 'bl-tip sode__tip';
 tip.hidden = true;
 tip.setAttribute('aria-hidden', 'true');
 document.body.append(tip);
@@ -62,7 +62,7 @@ function tipLook(t) {
   };
 }
 
-const gapPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize) / 4; // --pb-space-2
+const gapPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize) / 4; // --bl-space-2
 
 function paintTip(text) {
   const look = tipLook(tipFor);
@@ -72,7 +72,7 @@ function paintTip(text) {
   tip.style.whiteSpace = look.whiteSpace;
   tip.hidden = false;
   const gap = gapPx();
-  // A one-line tip wider than its max-width (about the window, .pb-tip) wraps, so it stays whole.
+  // A one-line tip wider than its max-width (about the window, .bl-tip) wraps, so it stays whole.
   if (tip.scrollWidth > tip.clientWidth) tip.style.whiteSpace = 'normal';
   const { left, top } = placeTip({
     r: tipFor.getBoundingClientRect(),
@@ -96,15 +96,15 @@ export function hideTip() {
 }
 
 // The CSS tip showed while its element was under the pointer or had keyboard focus, and moved and changed with it. So
-// while the tip shows, each frame checks those, the text (a data-pb-tip that changes) and the element's place.
+// while the tip shows, each frame checks those, the text (a data-bl-tip that changes) and the element's place.
 function follow() {
   if (!tipFor) return;
   if (!tipFor.isConnected || touchOnly.matches || !tipFor.matches(':hover, :focus-visible')) return hideTip();
   const r = tipFor.getBoundingClientRect();
-  const now = `${tipFor.dataset.pbTip}|${r.left}|${r.top}|${r.width}|${r.height}|${innerWidth}|${innerHeight}`;
+  const now = `${tipFor.dataset.blTip}|${r.left}|${r.top}|${r.width}|${r.height}|${innerWidth}|${innerHeight}`;
   if (now !== last) {
     last = now;
-    paintTip(tipFor.dataset.pbTip ?? '');
+    paintTip(tipFor.dataset.blTip ?? '');
   }
   frame = requestAnimationFrame(follow);
 }
@@ -118,9 +118,9 @@ function showTip(t) {
 }
 
 // Cut-off text shows in full on hover; so does data-hint where CSS sets --sode-hint: on. Elements with their own title
-// keep it. A data-pb-tip that holds the whole text already says it, so that text does not show two times.
+// keep it. A data-bl-tip that holds the whole text already says it, so that text does not show two times.
 const cutTip = document.createElement('div');
-cutTip.className = 'pb-tip';
+cutTip.className = 'bl-tip';
 cutTip.hidden = true;
 cutTip.setAttribute('aria-hidden', 'true');
 document.body.append(cutTip);
@@ -138,13 +138,13 @@ function cutOff(n) {
     // A pixel's slack: Chrome rounds an input's scrollWidth up past text that fits.
     if (n.title || n.scrollWidth <= n.clientWidth + 1) return null;
     const text = (n instanceof HTMLInputElement ? n.value : n.textContent).replace(/\s+/g, ' ').trim();
-    if (!text || n.closest('[data-pb-tip]')?.dataset.pbTip.includes(text)) return null;
+    if (!text || n.closest('[data-bl-tip]')?.dataset.blTip.includes(text)) return null;
     return { n, text };
   }
   return null;
 }
 
-// Under its text, or over it without room there. When the data-pb-tip tip shows on that side, it goes past that tip.
+// Under its text, or over it without room there. When the data-bl-tip tip shows on that side, it goes past that tip.
 function placeCutTip(n) {
   const gap = 4,
     w = cutTip.offsetWidth,
@@ -159,13 +159,13 @@ function placeCutTip(n) {
   cutTip.style.top = `${Math.max(gap, below + h <= innerHeight ? below : above)}px`;
 }
 
-// The gates of patchbay's CSS tip stay. A touch screen gets no tip, since a tap leaves :hover on the button. A focus
+// The gates of the kit's CSS tip stay. A touch screen gets no tip, since a tap leaves :hover on the button. A focus
 // tip shows only for keyboard focus.
 const touchOnly = globalThis.matchMedia?.('(hover: none)') ?? { matches: false }; // (no matchMedia in the Node tests)
 
 document.addEventListener('mouseover', (e) => {
   if (touchOnly.matches) return;
-  const t = e.target instanceof Element && e.target.closest('[data-pb-tip]');
+  const t = e.target instanceof Element && e.target.closest('[data-bl-tip]');
   if (t) showTip(t);
   else if (tipFor && !tipFor.matches(':focus-visible')) hideTip();
   const c = cutOff(e.target);
@@ -180,7 +180,7 @@ document.addEventListener('mouseout', (e) => {
   if (!e.relatedTarget) hideCutTip();
 });
 document.addEventListener('focusin', (e) => {
-  if (!touchOnly.matches && e.target instanceof Element && e.target.matches('[data-pb-tip]:focus-visible')) showTip(e.target);
+  if (!touchOnly.matches && e.target instanceof Element && e.target.matches('[data-bl-tip]:focus-visible')) showTip(e.target);
 });
 document.addEventListener('focusout', hideCutTip);
 for (const t of ['scroll', 'pointerdown', 'keydown']) document.addEventListener(t, hideCutTip, true);

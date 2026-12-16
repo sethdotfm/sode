@@ -36,7 +36,7 @@ func TestChromeHistoryToolsOneHeight(t *testing.T) {
 	b.waitFor("fonts loaded", `document.fonts.status === 'loaded'`)
 	b.shot("desktop")
 	// One height in each row, an action high.
-	search := []string{"#history-search .sode__search-box > .pb-input", "#history-search [data-search-clear]"}
+	search := []string{"#history-search .sode__search-box > .bl-input", "#history-search [data-search-clear]"}
 	row := append(append([]string{}, search...), "#patch-view [data-filters]")
 	b.sameMiddle("filter boxes, their clear button and Filters", row...)
 	live := append(append([]string{}, row...), "#patch-view [data-sets] .sode__set", "#patch-view [data-presets] .sode__set", "#patch-view [data-presets] .sode__chipbtn")
@@ -49,12 +49,12 @@ func TestChromeHistoryToolsOneHeight(t *testing.T) {
 	}
 	// One text size on the chips and the buttons of both rows.
 	if got := b.eval(`(() => {
-		const want = getComputedStyle(Object.assign(document.getElementById('history-search').appendChild(document.createElement('span')), { style: 'font-size: var(--pb-text-sm)' })).fontSize;
+		const want = getComputedStyle(Object.assign(document.getElementById('history-search').appendChild(document.createElement('span')), { style: 'font-size: var(--bl-text-sm)' })).fontSize;
 		document.querySelector('#history-search > span:last-child').remove();
 		const bad = [...document.querySelectorAll('#patch-view :is([data-sets], [data-presets]) .sode__set, #patch-view .sode__chipbtn')].filter((n) => getComputedStyle(n).fontSize !== want).map((n) => n.textContent.trim() + ' ' + getComputedStyle(n).fontSize);
 		return bad.length ? bad.join(', ') : true;
 	})()`); got != true {
-		t.Errorf("text not at --pb-text-sm: %v", got)
+		t.Errorf("text not at --bl-text-sm: %v", got)
 	}
 
 	// The phone.
@@ -64,10 +64,10 @@ func TestChromeHistoryToolsOneHeight(t *testing.T) {
 	b.waitFor("phone bookmarks", `document.querySelectorAll('#m-thread > [data-presets] .sode__set').length === 2`)
 	b.eval(`document.querySelector('#m-recent .sode__search').scrollIntoView({ block: 'center' }); true`)
 	b.shot("phone")
-	phone := []string{"#m-recent .sode__search-box > .pb-input", "#m-recent [data-search-clear]"}
+	phone := []string{"#m-recent .sode__search-box > .bl-input", "#m-recent [data-search-clear]"}
 	b.sameHeight("phone filter boxes and their clear button", phone...)
 	b.sameMiddle("phone filter boxes and their clear button", phone...)
 	head := `#m-thread > [data-presets]`
-	b.gapX("phone Edit beside All presets", "--pb-space-3", head+` > .sode__chipbtn:not(.sode__presets-all)`, head+` > .sode__presets-all`)
+	b.gapX("phone Edit beside All presets", "--bl-space-3", head+` > .sode__chipbtn:not(.sode__presets-all)`, head+` > .sode__presets-all`)
 	b.check()
 }

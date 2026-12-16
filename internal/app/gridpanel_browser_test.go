@@ -63,7 +63,7 @@ func tallyHas(t *testing.T, a *App, key string, dst, src int) {
 
 // gridMessage is the Grid page's message as a JS expression, or an empty string when none shows. On the desktop layout it is the
 // banner in the gap before Clear.
-const gridMessage = `(document.querySelector('.sode-gridpanel__msg .sode__banner:not(.sode__banner--out) .pb-alert__title')?.textContent ?? '')`
+const gridMessage = `(document.querySelector('.sode-gridpanel__msg .sode__banner:not(.sode__banner--out) .bl-alert__title')?.textContent ?? '')`
 
 func signInOnPad(b *tab) {
 	b.waitFor("PIN pad", `!!document.querySelector('.sode-lock__key[data-key="1"]')?.offsetParent`)
@@ -224,7 +224,7 @@ func TestChromeGridPanelDiagonal(t *testing.T) {
 	b.waitFor("Cancel keeps the stage", `document.getElementById('confirm').hidden && `+staged(12, 5))
 	b.eval(gridXp(12, 5) + `.dispatchEvent(new MouseEvent('click', { bubbles: true, altKey: true }))`)
 	b.waitFor("Alt-click unstages only that route", `!(`+staged(12, 5)+`) && `+staged(11, 4)+` && `+staged(13, 6)+` && document.getElementById('panel-staged').textContent === '2 staged'`)
-	b.waitFor("Clear's tip names the way to unstage one route", `document.getElementById('panel-clear').dataset.pbTip.includes('Alt-click')`)
+	b.waitFor("Clear's tip names the way to unstage one route", `document.getElementById('panel-clear').dataset.blTip.includes('Alt-click')`)
 	gridKey(b, "Enter")
 	b.waitFor("the confirm lists the two", `document.getElementById('confirm-body').textContent.startsWith('Take 2 routes?')`)
 	gridConfirm(b)
@@ -368,7 +368,7 @@ func TestChromeGridPanelProtected(t *testing.T) {
 		return fmt.Sprintf(`document.querySelector('.sode-gridpanel__dst[data-dst="%d"]:not([hidden])')`, n)
 	}
 	protShown := func(n int) string {
-		return dst(n) + `.classList.contains('pb-xpt--protected') && !` + dst(n) + `.querySelector('.sode-gridpanel__prot').hidden && ` + dst(n) + `.textContent.includes('Protected')`
+		return dst(n) + `.classList.contains('bl-xpt--protected') && !` + dst(n) + `.querySelector('.sode-gridpanel__prot').hidden && ` + dst(n) + `.textContent.includes('Protected')`
 	}
 	gridShow(b, 1, 12)
 	b.waitFor("Rec B shows the shield and Protected", protShown(12)+` && !!`+dst(12)+`.querySelector('use[href$="shield"]')`)
@@ -384,7 +384,7 @@ func TestChromeGridPanelProtected(t *testing.T) {
 		const r = document.querySelector('.sode-gridpanel__msg .sode__banner').getBoundingClientRect();
 		const f = document.querySelector('.sode-gridpanel__deck .sode-gridpanel__find-mode').getBoundingClientRect(), c = document.querySelector('.sode-gridpanel__clear').getBoundingClientRect();
 		return r.height > 0 && r.left > f.right && r.right < c.left && r.top >= f.top - 30 && r.bottom <= c.bottom + 1 &&
-			document.querySelector('.sode-gridpanel__msg .pb-alert--error') !== null && document.getElementById('panel-status').hidden && window.__top() === window.__was;
+			document.querySelector('.sode-gridpanel__msg .bl-alert--error') !== null && document.getElementById('panel-status').hidden && window.__top() === window.__was;
 	})()`)
 	b.shot("rights")
 	if s := b.eval(gridXp(1, 12) + `.dataset.s || ''`); s != "" {

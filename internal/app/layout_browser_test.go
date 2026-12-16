@@ -179,7 +179,7 @@ func (b *tab) boxesAny(sels ...string) []box {
 	return out
 }
 
-// tokenPx resolves a length in the page: a custom property name ("--pb-space-3") or any CSS length ("2rem"). It
+// tokenPx resolves a length in the page: a custom property name ("--bl-space-3") or any CSS length ("2rem"). It
 // measures a probe in the parent of the first element sel finds, so em and a token set on a subtree resolve there.
 // It stops the test when sel finds nothing or the property is not set there. An unset property gives a width of 0,
 // and then a gap check passes on elements that touch.
@@ -338,7 +338,7 @@ func (b *tab) sameHeight(what string, sels ...string) bool {
 }
 
 // gapX fails the test unless the space from each element to the next, left to right in match order, is token.
-// The token is a custom property name such as "--pb-space-3", or a CSS length.
+// The token is a custom property name such as "--bl-space-3", or a CSS length.
 func (b *tab) gapX(what, token string, sels ...string) bool {
 	b.t.Helper()
 	return b.boxCheck(what, sels, func(xs []box) string { return gapErr(what, xs, 'x', b.tokenPx(sels[0], token)) })

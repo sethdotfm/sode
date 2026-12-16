@@ -78,8 +78,8 @@ const stateOf = (dst) => protectState(dst.n, routerOfItem(dst));
 
 // The one chip of a Protect or Router lock, in every view and in History: icon and words, with no status square.
 // An 'info' status (your own hold) is neutral: blue has no state job (docs/color-roles.md).
-const CHIP = { warn: 'pb-badge pb-badge--warn', error: 'pb-badge pb-badge--error' };
-export const protectChip = (look, text) => el('span', `${CHIP[look.status] || 'pb-badge'} sode__status-badge sode__hold-chip`, icon(look.icon), text);
+const CHIP = { warn: 'bl-badge bl-badge--warn', error: 'bl-badge bl-badge--error' };
+export const protectChip = (look, text) => el('span', `${CHIP[look.status] || 'bl-badge'} sode__status-badge sode__hold-chip`, icon(look.icon), text);
 
 // The chip of one hold: its icon and color (holdLook), and the words (holdLabel).
 export function holdBadge(h) {
@@ -263,11 +263,11 @@ function protectButton(dst, confirm) {
   const offer = protectOfferOf(dst.n, routerOfItem(dst));
   if (!offer) return null;
   const set = offer === 'set';
-  const b = el('button', 'pb-btn pb-btn--ghost', icon(set ? 'shield' : 'shield-off'), set ? 'Protect' : 'Free');
+  const b = el('button', 'bl-btn bl-btn--ghost', icon(set ? 'shield' : 'shield-off'), set ? 'Protect' : 'Free');
   b.type = 'button';
   b.dataset.protect = offer;
   const tip = set ? `Protect ${dst.label} on every level` : `Free the Protect on ${dst.label}`;
-  b.dataset.pbTip = `${tip} (x${set ? '' : `, ${keyLabel('shift+x')}`} in Keyboard mode)`;
+  b.dataset.blTip = `${tip} (x${set ? '' : `, ${keyLabel('shift+x')}`} in Keyboard mode)`;
   b.setAttribute('aria-label', tip);
   b.addEventListener('mousedown', (e) => e.preventDefault());
   b.addEventListener('click', () => confirm(protectPlan(dst, set)));

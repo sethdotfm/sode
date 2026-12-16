@@ -1,61 +1,61 @@
 /* Export & Import (exportdialog.js, ownexport.js): Sode's default dialog size. */
 .sode__scrim > :is(.sode__xi, .sode__xi-own) {
-  width: min(37.5rem, calc(100vw - var(--pb-space-8) * 2));
+  width: min(37.5rem, calc(100vw - var(--bl-space-8) * 2));
 }
 /* A fixed top, as Manage users (lock.css), so the tab strip stays under the pointer when the tab changes. */
 .sode__scrim > .sode__xi {
   align-self: flex-start;
   margin-top: 8vh;
-  max-height: calc(100vh - 8vh - var(--pb-space-8) * 2 - var(--sode-down-h, 0px));
+  max-height: calc(100vh - 8vh - var(--bl-space-8) * 2 - var(--sode-down-h, 0px));
 }
-:is(.sode__xi, .sode__xi-own) .pb-modal__footer {
-  gap: var(--pb-space-3);
+:is(.sode__xi, .sode__xi-own) .bl-modal__footer {
+  gap: var(--bl-space-3);
 }
-:is(.sode__xi, .sode__xi-own) .pb-modal__footer > .sode__hint {
+:is(.sode__xi, .sode__xi-own) .bl-modal__footer > .sode__hint {
   flex: 1;
   min-width: 0;
 }
 .sode__xi-acts {
   display: flex;
-  gap: var(--pb-space-3);
+  gap: var(--bl-space-3);
 }
 .sode__xi-cats {
-  border-top: var(--pb-border-w) solid var(--pb-edge-soft);
-  margin-top: var(--pb-space-3);
+  border-top: var(--bl-border-w) solid var(--bl-edge-soft);
+  margin-top: var(--bl-space-3);
 }
 .sode__xi-head {
   align-items: center;
-  border-bottom: var(--pb-border-w) solid var(--pb-edge-soft);
+  border-bottom: var(--bl-border-w) solid var(--bl-edge-soft);
   display: grid;
-  gap: var(--pb-space-3);
+  gap: var(--bl-space-3);
   grid-template-columns: 2rem minmax(0, 1fr) auto auto;
-  padding: var(--pb-space-2) 0;
+  padding: var(--bl-space-2) 0;
 }
 .sode__xi-items {
-  border-bottom: var(--pb-border-w) solid var(--pb-edge-soft);
-  padding: 0 0 var(--pb-space-2) calc(2rem + var(--pb-space-3));
+  border-bottom: var(--bl-border-w) solid var(--bl-edge-soft);
+  padding: 0 0 var(--bl-space-2) calc(2rem + var(--bl-space-3));
 }
 .sode__xi-item {
   align-items: center;
   display: grid;
-  gap: var(--pb-space-1) var(--pb-space-3);
+  gap: var(--bl-space-1) var(--bl-space-3);
   grid-template-columns: minmax(0, 1fr) auto auto;
-  padding: var(--pb-space-1) 0;
+  padding: var(--bl-space-1) 0;
 }
 .sode__xi-sub {
   grid-column: 1 / -1;
 }
 .sode__xi-size {
-  color: var(--pb-text-muted);
-  font-family: var(--pb-font-num);
-  font-size: var(--pb-text-sm);
+  color: var(--bl-text-muted);
+  font-family: var(--bl-font-num);
+  font-size: var(--bl-text-sm);
   white-space: nowrap;
 }
 .sode__xi-file {
   align-items: baseline;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-1) var(--pb-space-3);
+  gap: var(--bl-space-1) var(--bl-space-3);
 }
 .sode__xi-file > .sode__xi-sub {
   flex-basis: 100%;
@@ -63,15 +63,15 @@
 .sode__xi-mode {
   align-items: baseline;
   display: flex;
-  gap: var(--pb-space-3);
-  margin-top: var(--pb-space-3);
+  gap: var(--bl-space-3);
+  margin-top: var(--bl-space-3);
 }
 .sode__xi-h {
-  margin: var(--pb-space-4) 0 var(--pb-space-2);
+  margin: var(--bl-space-4) 0 var(--bl-space-2);
 }
 .sode__xi-list {
   margin: 0;
-  padding-left: var(--pb-space-5);
+  padding-left: var(--bl-space-5);
 }
 .sode__xi-choice {
   flex-wrap: wrap;
@@ -79,8 +79,8 @@
 .sode__xi-crit {
   align-items: center;
   display: flex;
-  gap: var(--pb-space-3);
-  margin-top: var(--pb-space-3);
+  gap: var(--bl-space-3);
+  margin-top: var(--bl-space-3);
 }
 .sode__xi-crit > .sode__label {
   margin-left: auto;
@@ -92,49 +92,49 @@
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-2) var(--pb-space-3);
-  margin-bottom: var(--pb-space-2);
+  gap: var(--bl-space-2) var(--bl-space-3);
+  margin-bottom: var(--bl-space-2);
 }
 .sode__xi-names {
-  border-top: var(--pb-border-w) solid var(--pb-edge-soft);
-  margin-bottom: var(--pb-space-3);
+  border-top: var(--bl-border-w) solid var(--bl-edge-soft);
+  margin-bottom: var(--bl-space-3);
 }
 .sode__xi-name {
   align-items: center;
-  border-bottom: var(--pb-border-w) solid var(--pb-edge-soft);
+  border-bottom: var(--bl-border-w) solid var(--bl-edge-soft);
   display: grid;
-  gap: var(--pb-space-1) var(--pb-space-3);
+  gap: var(--bl-space-1) var(--bl-space-3);
   grid-template-columns: minmax(0, 1fr) auto;
-  padding: var(--pb-space-1) 0;
+  padding: var(--bl-space-1) 0;
 }
 .sode__xi-pick {
   display: flex;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
 }
-.sode__xi-router > .pb-select-wrap,
-.sode__xi-pick > .pb-select-wrap {
+.sode__xi-router > .bl-select-wrap,
+.sode__xi-pick > .bl-select-wrap {
   width: auto;
 }
-.sode__xi-pick .pb-select {
+.sode__xi-pick .bl-select {
   max-width: 16rem;
 }
 .sode__xi-other {
   width: 12rem;
 }
 .sode__xi-moved {
-  margin: var(--pb-space-1) 0;
+  margin: var(--bl-space-1) 0;
 }
 /* The remap rows are one selectable list (remaplist.js). */
 .sode__xi-remap [data-row] {
   cursor: default;
-  padding-inline: var(--pb-space-2);
+  padding-inline: var(--bl-space-2);
   user-select: none;
 }
 .sode__xi-name[aria-selected="true"] {
-  background: color-mix(in oklab, var(--pb-accent) 35%, var(--pb-surface-raised));
+  background: color-mix(in oklab, var(--bl-accent) 35%, var(--bl-surface-raised));
 }
 .sode__xi-remap:focus-within .sode__xi-name--cur {
-  box-shadow: inset var(--pb-accent-bar-w) 0 0 var(--pb-accent);
+  box-shadow: inset var(--bl-accent-bar-w) 0 0 var(--bl-accent);
 }
 .sode__xi-name:focus-visible {
   outline: none;
@@ -143,18 +143,18 @@
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-2);
-  margin-bottom: var(--pb-space-3);
+  gap: var(--bl-space-2);
+  margin-bottom: var(--bl-space-3);
 }
 .sode__xi-help {
-  color: var(--pb-text-muted);
+  color: var(--bl-text-muted);
   cursor: help;
   display: inline-flex;
 }
-.sode__xi-help[data-pb-tip]::after {
+.sode__xi-help[data-bl-tip]::after {
   white-space: normal;
   width: 20rem;
 }
 .sode__xi-offline {
-  margin-bottom: var(--pb-space-2);
+  margin-bottom: var(--bl-space-2);
 }

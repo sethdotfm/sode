@@ -13,7 +13,7 @@ import { reloadButton, reloadAllButton, offlineNote } from './panelsopen.js';
 // No push channel to /panels, so this is how fast the online mark follows.
 export const MON_POLL_MS = 2000;
 
-const badge = (online) => el('span', 'pb-badge', online ? 'Online' : 'Offline');
+const badge = (online) => el('span', 'bl-badge', online ? 'Online' : 'Offline');
 
 // A list row's status is plain words, not a badge, so it does not read as a button. It has no colored square.
 const rowBadge = (p) => {
@@ -51,11 +51,11 @@ function uptimeStrip(i) {
 }
 
 function hideButton(p, i, setHide) {
-  const b = el('button', 'pb-btn pb-btn--ghost pb-btn--icon pb-btn--sm', icon('eye-off'));
+  const b = el('button', 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm', icon('eye-off'));
   b.type = 'button';
   b.dataset.hideInstance = i.device;
-  b.dataset.pbTip = 'Hide. Keeps key and watch.';
-  b.classList.add('pb-tip--end');
+  b.dataset.blTip = 'Hide. Keeps key and watch.';
+  b.classList.add('bl-tip--end');
   b.setAttribute('aria-label', `Hide ${i.device}`);
   b.addEventListener('click', () => setHide?.(p.id, i.device, true));
   return b;
@@ -67,25 +67,25 @@ function nameSlot(p, i, rename) {
   const state = rename ? streamState(i) : '';
   const show = (focus) => {
     if (!state) return slot.replaceChildren(el('strong', '', i.device));
-    const b = el('button', 'pb-btn pb-btn--ghost pb-btn--icon pb-btn--sm', icon('text-cursor-input'));
+    const b = el('button', 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm', icon('text-cursor-input'));
     b.type = 'button';
     b.dataset.renameInstance = i.device;
     b.disabled = state === 'offline';
     b.setAttribute('aria-label', state === 'offline' ? `Rename ${i.device}: offline` : `Rename ${i.device}`);
-    b.dataset.pbTip = state === 'offline' ? 'Offline: no open page' : 'Rename';
+    b.dataset.blTip = state === 'offline' ? 'Offline: no open page' : 'Rename';
     b.addEventListener('click', edit);
     slot.replaceChildren(el('strong', '', i.device), b);
     if (focus) b.focus();
   };
   function edit() {
-    const input = el('input', 'pb-input sode-panels__device-input');
+    const input = el('input', 'bl-input sode-panels__device-input');
     input.type = 'text';
     input.maxLength = INSTANCE_MAX;
     input.value = i.device;
     input.autocomplete = 'off';
     input.dataset.renameField = i.device;
     input.setAttribute('aria-label', `New name for ${i.device}`);
-    const err = el('span', 'pb-note pb-note--error');
+    const err = el('span', 'bl-note bl-note--error');
     err.setAttribute('role', 'alert');
     err.hidden = true;
     let busy = false;
@@ -126,7 +126,7 @@ function nameSlot(p, i, rename) {
 function hiddenLine(p, setHide) {
   const names = hiddenShown(p);
   if (!names.length) return null;
-  const show = el('button', 'pb-btn pb-btn--outline pb-btn--sm', 'Show all');
+  const show = el('button', 'bl-btn bl-btn--outline bl-btn--sm', 'Show all');
   show.type = 'button';
   show.dataset.showHidden = '';
   show.addEventListener('click', () => names.forEach((d) => setHide?.(p.id, d, false)));
@@ -148,7 +148,7 @@ function keylessItem(p, k, rename, reload) {
     el(
       'div',
       'sode-ov__inst',
-      el('span', 'pb-badge', 'No key'),
+      el('span', 'bl-badge', 'No key'),
       nameSlot(p, k, rename),
       re,
       instNote(k.device === k.addr ? null : el('span', 'sode-ov__muted', fromAddr(k.addr)), offlineAfter(k, rename || re)),
@@ -176,15 +176,15 @@ export function openNow(p, { setWatch, setHide, rename, reload, trusted } = {}, 
   const ul = el('ul', 'sode-ov__open');
   for (const i of rows) {
     const ago = i.seen ? (i.online ? '' : `last seen ${durationText((now - Date.parse(i.seen)) / 1000)} ago`) : 'not seen since Sode started';
-    const input = el('input', 'pb-check__input');
+    const input = el('input', 'bl-check__input');
     input.type = 'checkbox';
     input.checked = watched.has(i.device.toLowerCase());
     input.dataset.watchInstance = i.device;
     input.setAttribute('aria-label', `Notify me when ${i.device} is offline`);
     input.addEventListener('change', () => setWatch?.(p.id, input.checked, i.device));
     const re = reloadButton(p, i, trustedReload);
-    const watch = el('label', 'pb-check sode-ov__watchone', input, el('span', 'pb-check__label', 'Notify me'));
-    watch.dataset.pbTip = 'Notify me when this instance is offline';
+    const watch = el('label', 'bl-check sode-ov__watchone', input, el('span', 'bl-check__label', 'Notify me'));
+    watch.dataset.blTip = 'Notify me when this instance is offline';
     ul.append(
       el(
         'li',
@@ -212,14 +212,14 @@ export function openNow(p, { setWatch, setHide, rename, reload, trusted } = {}, 
 
 export function watchBox(p, setWatch) {
   if (!p.canEdit) return el('span');
-  const input = el('input', 'pb-check__input');
+  const input = el('input', 'bl-check__input');
   input.type = 'checkbox';
   input.id = 'panels-watch';
   input.checked = !!p.watching;
   // Browsers ask for notification permission only on a click.
-  const note = el('p', 'pb-hint sode-ov__notify');
+  const note = el('p', 'bl-hint sode-ov__notify');
   note.dataset.notify = '';
-  const allow = el('button', 'pb-btn pb-btn--outline pb-btn--sm', 'Allow notifications');
+  const allow = el('button', 'bl-btn bl-btn--outline bl-btn--sm', 'Allow notifications');
   allow.type = 'button';
   const paint = () => {
     const t = permissionText(notifyPermission());
@@ -236,7 +236,7 @@ export function watchBox(p, setWatch) {
   return el(
     'div',
     'sode-ov__watchbox',
-    el('label', 'pb-check sode-ov__watch', input, el('span', 'pb-check__label', 'Notify me when this panel is offline')),
+    el('label', 'bl-check sode-ov__watch', input, el('span', 'bl-check__label', 'Notify me when this panel is offline')),
     note,
     allow,
   );

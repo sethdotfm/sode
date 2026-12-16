@@ -20,7 +20,7 @@ export function askFreeSode(rows, routers, only, linked, back) {
   let ready = false;
   const go = btn('sode-btn--primary sode__confirm-ok', '', () => ready && !go.disabled && q.close([...ticked]));
   go.id = 'protects-free-go';
-  const cancel = btn('pb-btn--outline', 'Cancel', () => q.close(null));
+  const cancel = btn('bl-btn--outline', 'Cancel', () => q.close(null));
   const many = routers.length > 1;
   const list = el(
     'div',

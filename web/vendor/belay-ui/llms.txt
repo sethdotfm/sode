@@ -1,0 +1,86 @@
+# Belay Lab UI CSS — rules for LLMs
+Light/dark CSS for broadcast device-control UIs, in the Belay Lab style. Prefix bl-, BEM (block__el--mod). [x] = optional modifier.
+Reference with live examples: https://belaylab.github.io/ui/ · Source: https://github.com/belaylab/ui (Unlicense; fonts OFL 1.1, icons ISC).
+Load: <meta name="color-scheme" content="light dark"> → js/prefs.js (optional, classic script, in <head>) → fonts/belay.css (Belay Lab fonts; bl.tokens.css does not load them, and without this link the page falls back to system-ui with no error) → css/bl.tokens.css → css/bl.css → page CSS. Optional js/guard.js and js/number.js at the end of <body>. Vendor the release folder belay-ui/ (css/ fonts/ icons/ js/ templates/ llms.txt GUIDE.md VERSION LICENSE NOTICE.md README.md CHANGELOG.md) as is; never edit the copied files; fonts/belay.css loads faces from its own folder. prefs.js owns theme/density/scale/scrollbars: it overwrites data-theme, data-density and data-scrollbars on <html> and sets the html font size. Pin them or load it, not both.
+Browsers: Chrome 123, Safari 17.5, Firefox 121 or later (light-dark(), :has()).
+
+Read GUIDE.md too: it gives the UX rules (error-proofing, controls that tell the truth, stale data, dark cockpit, one meaning per word) and the gaps the kit has not filled yet.
+In an app: never add a bl- class or edit kit files. A gap → app CSS under the app's own prefix, reading only --bl-* tokens, and an entry in the app's KIT-FEEDBACK.md (GUIDE.md, Report problems).
+
+## Rules
+- Never hard-code colour/size/radius/shadow; use var(--bl-*). Override a token in app CSS, never in the kit files.
+- Page CSS = layout, plus app-prefixed classes for kit gaps (tokens only).
+- Corners come from --bl-radius-* tokens (8px controls, 10px panels, pill chips). Overlays get a 1px rim and a soft shadow. Never remove focus outlines.
+- Density: data-density="1|2|3" on <html> or a region (2 default; 1 grids/logs, 3 reading and touch panels: 44px controls). Scale: html font-size 100/115/130/150%. <span data-bl-prefs></span> in a toolbar mounts saved theme/density/scale/scrollbars controls.
+- Guarded action: data-guard="<what it does>" (shield mark). Load js/guard.js for arm-then-fire: 2nd press after --bl-guard-delay (400ms) and within --bl-guard-window. Held key, double-click, disabled and aria-disabled never fire. <a data-guard> arms on click 1, follows href on click 2. Without guard.js the first press fires. data-agent-confirm is an alias. data-agent-secret and data-agent-hidden are labels only; the kit does nothing with them.
+- One accent (--bl-accent) = focus, and items selected to act on (table rows, chips). Location (current tab/page/menu item, sort arrow) and values (pressed, checked, switch on) are normal, so neutral: --bl-current, --bl-latch. Never give them the accent.
+- Status = ok|warn|error|info|override|idle only, always with text or an icon, never colour alone. Dark cockpit: ok (good) grey, warn yellow, error (fault) red, override blue, idle (no data) purple. Info uses the accent blue. Green is --bl-confirm (bl-btn--ok, bl-field--ok, bl-input--valid; no kit class for the current source yet), not a status.
+- --bl-commit and --bl-status-warn share a colour but not a meaning (both are text-safe dark values in light; surfaces use --bl-commit-fill and --bl-status-warn-wash, yellow with dark ink): commit = unsaved user edits (bl-btn--commit for Apply/Save); warn = device/system state.
+- bl-btn--danger = irreversible only. Switch = instant effect, and it shows device state: keep the old position, aria-busy=true until the device confirms (app JS). Needs Apply → checkbox.
+- Theme follows OS; force with <html data-theme="dark|light">. Never style per theme (tokens use light-dark()).
+- Scrollbars: every scroller shows a full bar by default, so no overlay bar covers text. <html data-scrollbars="auto"> (prefs.js choice "Auto") gives scrollers other than bl-scroll, bl-pane, bl-grid-body and textarea back to the OS. Firefox follows the OS.
+- Sizes are rem. Scale the whole UI with html{font-size:130%} (prefs.js steps: 100/115/130/150; with prefs.js, set no html font size); never use zoom, never both. Hairlines (border-w, rims, bars, default scrollbar) stay px; bl-scroll--lg is rem. @media rem follows the browser's initial size, not html's.
+- Read --bl-* semantic tokens only; --bl-hue-* are primitives the semantic ones point at. Numbers use --bl-font-num (default mono; an app wanting Sans digits sets only --bl-font-num: var(--bl-font)).
+- bl-btn--commit (yellow, same hue as warn) = unsaved edits exist and this applies them. bl-btn--ok (green) = a positive finish: Done, Unlock. Not both for one action.
+- bl-w-* widths go on the wrapper (select-wrap, number-wrap, input-group); on a bare input, textarea or range, on the control. Inside bl-field a control always fills its column and bl-w-* does nothing: set --bl-field-min-w on bl-fields to change the column width.
+- Tooltip text is decoration: a focusable trigger needs its own name. To give the tip to screen readers, repeat it in <span class=bl-sr-only id=x> and set aria-describedby=x. Toast stack aria-live=polite; error toast role=alert.
+
+## A11y markup
+- label for↔id on each bl-form__label; label for a group of controls → <span id> + role=group aria-labelledby.
+- Latched buttons: aria-pressed, set from device state. bl-btn--selected is a non-ARIA fallback and shows on every variant.
+- Tabs: role=tablist; tab role=tab id aria-selected aria-controls=panelId; panel role=tabpanel aria-labelledby=tabId.
+- Menu role=menu, li role=none, item role=menuitem. Modal role=dialog aria-labelledby. Switch input role=switch.
+- Progress role=progressbar aria-valuenow/min/max aria-label. Spinner role=status aria-label.
+- Dots aria-hidden=true. Icon-only buttons aria-label. Swatch rows role=img aria-label.
+- Keyboard handling (arrows, focus trap) is app JS until 1.0; follow WAI-ARIA Authoring Practices.
+
+## Components
+Layout: bl-page > bl-split[--vertical] > bl-pane[--divided] (+bl-split-handle: role=separator tabindex=0 aria-valuenow, drag and arrow-key JS yours). bl-panel[--flush] > bl-header[--sm] (+bl-header__actions) + bl-body[--flush]. bl-divider[--hard|--vertical], bl-note[--error|--warn], bl-scroll[ bl-scroll--lg] (large bar on a visible track; <html class=bl-scroll> styles the page bar; never set scrollbar-color/-width on an ancestor, it turns the Chrome/Safari rules off).
+Toolbar: bl-toolbar > bl-toolbar__title|__group|__sep|__spacer (spacer pushes rest right).
+Button: bl-btn + --outline (cancel) --ghost (no plate) --icon (square; ghost+icon for toolbar icons) --icon-lg --commit --ok --danger --sm --lg --block --loading (spinner before the label, label stays readable on every variant; icon-only buttons show the spinner alone; add aria-busy=true) --async (keeps the spinner's room at rest, so the button never changes size; put it on every button that can load, and keep the label the same while it loads). bl-btn-group. Latching look: <input type=radio|checkbox name=grp class="bl-btn-check" id=x><label class="bl-btn" for=x>Text</label> (shows the press at once: view choices only, never device state).
+Chip: bl-chip[--selected|--static] + bl-chip__remove (holds an svg bl-icon #x, not a × character); bl-chip-input = contenteditable container.
+Inputs: bl-input[--invalid] (native invalid shows after editing, via :user-invalid), bl-textarea[--fixed], bl-range. Widths bl-w-xs|sm|md|lg|xl|auto. Required wrappers:
+  <span class="bl-select-wrap"><select class="bl-select"></span>
+  <span class="bl-number-wrap"><input type=number class="bl-input"></span>  (js/number.js makes the drawn stepper clickable)
+  bl-input-group > bl-input + bl-input-group__addon
+Check/radio: <label class="bl-check"><input type=checkbox|radio class="bl-check__input"><span class="bl-check__label">Text</span></label>
+Switch: identical but <input type=checkbox role=switch class="bl-switch__input">.
+Put a row of checks, radios or switches in bl-check-group: it spaces the items wider than a box and its label.
+Form: bl-form[--label-sm|--label-lg] > pairs of bl-form__label + bl-form__field; bl-form__full spans both; bl-form__gap spacer; bl-form__label--indent dependent row. bl-fieldset + legend.
+Tabs: bl-tabs[--sub|--vertical] > bl-tab (aria-selected=true or .active styles the tab); bl-tabpanel shows only with .active, so move .active with the selection. hidden and aria-selected never show a panel.
+Menu: bl-menu-wrap (position:relative, holds trigger + menu) > bl-menu[--end] (absolute under the trigger; --end opens towards the start for a trigger near the end; scrolls past 20rem, no scroll if it holds a submenu; always shows, so set hidden to close it; a menu inside bl-modal is clipped by the modal) > bl-menu__item (.active/aria-current) + __hint __divider __section __label; submenu bl-menu__sub[--left] inside li (opens on hover or keyboard focus).
+Modal: bl-modal-backdrop (fixed scrim, centres; always shows, so set hidden on it to close) > bl-modal[--xs|sm|md|lg|fit|resize] > bl-modal__header[--info|warn|error|ok|override] (>bl-modal__title) + bl-modal__body[--flush] + bl-modal__footer. Footer: cancel left, confirm right; [--end] all right, single-action. bl-modal-demo = docs only.
+Drawer: bl-drawer[--right|--wide] + --open; > bl-drawer__body. Content keeps the open width (--bl-drawer-w, --bl-drawer-w-wide) while the drawer moves, so it slides in whole.
+Progress: bl-progress[--indeterminate] > bl-progress__bar[--ok|warn|error], width inline. bl-spinner[--sm|--lg].
+Empty-pane loader: <div class="bl-loading"><span class="bl-spinner bl-spinner--lg" role=status aria-label="Loading"></span>Loading sources…</div>
+Table: bl-table[--compact|--numeric]; selected tr aria-selected=true or .bl-selected; sortable th[aria-sort]; .bl-num; bl-cell-select editable. Fixed-height scroll: bl-grid > bl-grid-body (tabindex=0 role=region aria-label when nothing inside it can take focus) > table.bl-table (thead sticky).
+Fields (stacked form): bl-fields > bl-field (label | bl-field__label, control, bl-hint); bl-field--error|ok colours rim + hint (hint words carry meaning); bl-input--valid. bl-section > bl-section__title (or fieldset > legend). bl-label = muted uppercase caption. Labels dim when their control is :disabled (needs :has(), Firefox 121+). Use bl-form for dense one-line rows, bl-fields for settings pages/narrow panes (--bl-field-min-w).
+Savebar: bl-savebar > bl-savebar__row (sticky bottom, status text left, buttons right).
+Tooltip: <span class="bl-tip-host" data-bl-tip="text"> around the control (never data-bl-tip on the control itself: it would clash with guard, spinner and arrows), shows on hover+focus (not after a tap on touch screens); bl-tip--top|start|end on the wrapper. bl-tip = script-placed tip for truncated text (position:fixed, you set left/top).
+Toast: bl-toast-stack[aria-live=polite] > bl-toast[--ok|warn|error|info|override] > __icon __body(__title __msg) __close(bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm). bl-enter = arrival animation (zero under reduced motion).
+Toast close: add bl-toast--leaving, then remove the element on its animationend (the animation lasts --bl-motion-exit, 0 under reduced motion; animationend still fires).
+Banner: bl-banner[--ok|warn|error|info|override] full-width strip. Conn chip: bl-conn[--ok|warn|error] with a bl-dot + words. Offline: bl-state-offline on the outermost element only when the link that all screen data comes from is lost (pulses; steady under reduced motion). One device lost → bl-conn--error + data age on its values, not bl-state-offline.
+Role bar: bl-rolebar--source|dest|tieline|error (left bar, --bl-rolebar-w).
+KV: dl.bl-kv[--inline] > div.bl-kv__item > dt.bl-kv__key + dd.bl-kv__val. Empty: bl-empty > __title __msg __actions (+icon). Skeleton: bl-skeleton--text|heading|row, region aria-busy=true.
+Breadcrumbs: nav > ol.bl-breadcrumbs, last li aria-current=page. Pagination: nav > ul.bl-pagination of bl-btn bl-btn--sm; aria-current=page; bl-pagination__gap.
+Phone: <html data-bl-layout="phone"> drops the page min-width and reflows split/form/modal. Touch (pointer:coarse) fields are >=16px via --bl-field-text-min (= --bl-touch-text, px on purpose).
+Status: <span class="bl-status"><span class="bl-dot bl-dot--ok" aria-hidden=true></span>Text</span>. bl-dot--pulse = unacked alarm (halo pulses, the dot never dims). Dots are bright lamps (--bl-lamp-*) with a rim in the status colour. bl-dot--ok|warn|error|info|override|idle. bl-badge--ok|warn|error|info|override|idle (plain bl-badge is neutral). Alert: <div class="bl-alert bl-alert--warn" role=status><div><div class="bl-alert__title">Title</div>Text</div></div>. The inner <div> is required: bl-alert is a flex row, so without it the title and text sit side by side (an optional bl-icon goes before it). bl-alert--ok|warn|error|override; plain bl-alert is info.
+Reduced motion: pulse stops; spinners keep turning. Text must carry meaning.
+Routing: bl-btn bl-xpt bl-xpt--source|dest|tieline [+--locked|--protected]. bl-level bl-level--video|01…16 swatch.
+Summary: bl-summary > bl-summary__item > __key + __val; clickable child needs data-interactive.
+Window state, on the outermost element, in priority order (several may be on; the highest shows): bl-state-offline (link all data depends on lost; pulses) > bl-state-fault (device fault) > bl-state-protect (locked DB) > bl-state-commit (unsaved edits) > bl-state-warn (device warning) > bl-state-busy (applying/syncing; on Apply remove bl-state-commit, or busy never shows) > bl-state-standby (standby/maintenance). Solid = this session, dashed = device state. Inset outline: no layout shift. Always say it in words too.
+Icons: Lucide sprite at icons/lucide.svg. Never write path data. Use only ids that exist (check: grep 'id="name"' icons/lucide.svg):
+  <svg class="bl-icon" viewBox="0 0 24 24" aria-hidden=true><use href="icons/lucide.svg#name"/></svg>
+  The href is relative to the page, not to the CSS: write the path to the vendored sprite, e.g. vendor/belay-ui/icons/lucide.svg#name. viewBox is required (symbols have none). CSS sets 18px, 1.6 stroke, currentColor. [--sm|--lg|--filled|--ok|--warn|--error|--info|--override]. External <use> needs http(s), not file://.
+Utils: bl-row[--tight|--wrap] bl-col bl-grow bl-push bl-text-strong|muted|disabled|num|mono bl-num bl-truncate bl-clamp-2|3 bl-sr-only bl-code (also bare code, kbd).
+Long text: button, chip, badge, status and tab cap at 100% of their container. Wrap the label text of a button, chip, badge or status in <span class="bl-truncate"> to get an ellipsis; a bare tab label truncates by itself. A cut label needs title, or a bl-tip-host wrapper with data-bl-tip, holding the full text. Never truncate a status word in a table: the grid scrolls sideways (phone layout too). Inline code never wraps.
+Theme crossfade: wrap the data-theme change in document.startViewTransition(); fallback: add bl-theme-transition to <html>, set data-theme, remove after --bl-motion-theme.
+
+## Tokens (--bl-*)
+hue-* (primitives; don't read directly) · surface-sunken|base|raised|overlay|high|control|hover · edge[-hard|-soft|-light] · accent[-hover|-muted|-wash] · current (location mark) · latch[-hover|-muted] · text-on-latch · commit · commit-fill[-hover] · text-on-commit · confirm[-hover] · protect · view[-idle] · current-idle (routing state for app CSS; no kit class reads them: view = viewed/staged destination, current-idle = muted tint of the current source, a --bl-confirm green; -idle = muted tints) · status-ok|warn|error|info|override|idle · status-warn-fill|wash · status-error-wash · lamp-ok|warn|error|info|override|idle (dot fills only; text uses status-*) · source|dest|tieline[-hover] · signal-video|01–16 · text[-strong|-muted|-disabled|-on-accent] · font-num · text-2xs|xs|sm|md|lg|xl (rem; sm = 13/14/16px at density 1/2/3) · weight-normal|medium|bold · space-1…10 (density 2: 2,4,7,9,14,16,18,22,28,38px) · control-h[-sm|-lg] (30/36/44px at density 1/2/3) · rolebar-w · page-min-w · touch-text(16px) · target-min(24px, least button width) · field-text-min · scroll-w|inset|thumb|thumb-hover|thumb-min|track|w-lg|inset-lg · row-h · toolbar-h · shadow-overlay (rim + 6px block; block is lifted grey in dark) · radius-control|input(8px) · radius-panel|overlay(10px) · radius-chip|pill(99px) · radius-mark(4px) · motion-fast|normal|drawer|theme|enter|exit · guard-window|delay|mark|glyph · menu-max-h · menu-max-w · overlay-margin · tip-max-w · z-sticky|summary|drawer|dropdown|scrim|modal|tooltip|toast
+
+## Example
+<div class="bl-panel"><div class="bl-header">Output</div><div class="bl-body"><div class="bl-form">
+<label class="bl-form__label" for="fmt">Format</label>
+<div class="bl-form__field"><span class="bl-select-wrap bl-w-md"><select id="fmt" class="bl-select"><option>1080p59.94</option></select></span></div>
+</div></div></div>

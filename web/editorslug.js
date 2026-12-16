@@ -5,7 +5,7 @@ import { field } from './formbits.js';
 import { cleanSlug, slugProblem } from './slugrules.js';
 
 export function createSlugField(ed) {
-  const input = el('input', 'pb-input');
+  const input = el('input', 'bl-input');
   input.id = 'ed-side-slug';
   input.maxLength = 32;
   input.autocomplete = 'off';

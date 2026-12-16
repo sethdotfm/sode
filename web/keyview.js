@@ -53,7 +53,7 @@ async function copyText(text, field) {
 
 // The key, shown one time. Nothing keeps it: drop the node and it is gone.
 export function secretNode(secret) {
-  const field = el('input', 'pb-input sode__secret-key');
+  const field = el('input', 'bl-input sode__secret-key');
   field.readOnly = true;
   field.value = secret;
   field.spellcheck = false;
@@ -61,7 +61,7 @@ export function secretNode(secret) {
   field.addEventListener('focus', () => field.select());
   const say = el('span', 'sode__hint');
   say.setAttribute('role', 'status');
-  const copy = el('button', 'pb-btn pb-btn--outline pb-btn--sm', icon('copy'), 'Copy');
+  const copy = el('button', 'bl-btn bl-btn--outline bl-btn--sm', icon('copy'), 'Copy');
   copy.type = 'button';
   copy.addEventListener('click', async () => {
     say.textContent = (await copyText(secret, field)) ? 'Copied.' : 'Copy failed: key selected.';
@@ -70,7 +70,7 @@ export function secretNode(secret) {
   return el(
     'div',
     'sode__secret',
-    el('p', 'pb-note pb-note--warn', 'Copy this key now. Sode does not show it again.'),
+    el('p', 'bl-note bl-note--warn', 'Copy this key now. Sode does not show it again.'),
     el('div', 'sode__secret-row', field, copy, say),
     ...(qr ? [qr] : []),
   );
@@ -79,18 +79,18 @@ export function secretNode(secret) {
 // One key. onRevoke is armed by a first press, as the Remove button of a user is.
 export function keyRow(k, now, onRevoke) {
   const f = keyFacts(k, now);
-  const rm = el('button', 'pb-btn pb-btn--ghost pb-btn--sm', 'Revoke');
+  const rm = el('button', 'bl-btn bl-btn--ghost bl-btn--sm', 'Revoke');
   rm.type = 'button';
   const disarm = () => {
     rm.dataset.armed = '';
     rm.textContent = 'Revoke';
-    rm.classList.replace('pb-btn--outline', 'pb-btn--ghost');
+    rm.classList.replace('bl-btn--outline', 'bl-btn--ghost');
   };
   rm.addEventListener('click', () => {
     if (!rm.dataset.armed) {
       rm.dataset.armed = '1';
       rm.textContent = 'Confirm revoke';
-      rm.classList.replace('pb-btn--ghost', 'pb-btn--outline');
+      rm.classList.replace('bl-btn--ghost', 'bl-btn--outline');
       return;
     }
     rm.disabled = true;

@@ -31,7 +31,7 @@ func (b *tab) shotOf(name, sel string) {
 }
 
 // The panels page's dialogs at 1920x1080: Share (People, Link with key), Push (its three tabs) and Assign to, then
-// the editor's side tabs. A tab panel is patchbay's .pb-tabpanel, whose display: block hid the flex gaps.
+// the editor's side tabs. A tab panel is the kit's .bl-tabpanel, whose display: block hid the flex gaps.
 func TestChromePanelDialogsLayout(t *testing.T) {
 	b := startBrowser(t)
 	a := simApp(t, startSim(t), func(c *config.Config) {
@@ -77,14 +77,14 @@ func TestChromePanelDialogsLayout(t *testing.T) {
 		b.eval(`document.querySelector('#panels-detail [data-act="` + name + `"]').click(); true`)
 	}
 	closeModal := func() {
-		b.eval(`[...document.querySelectorAll('.sode-ov__share .pb-modal__footer .pb-btn--outline')].find((x) => /Cancel|Close/.test(x.textContent)).click(); true`)
+		b.eval(`[...document.querySelectorAll('.sode-ov__share .bl-modal__footer .bl-btn--outline')].find((x) => /Cancel|Close/.test(x.textContent)).click(); true`)
 		b.waitFor("modal closed", `!document.querySelector('.sode-ov__share')`)
 	}
 	text := func(sel string) string {
 		v, _ := b.eval(`document.querySelector('` + sel + `')?.textContent ?? ''`).(string)
 		return v
 	}
-	tabGap := "--pb-space-4"
+	tabGap := "--bl-space-4"
 
 	// Share > Link with key.
 	act("share")
@@ -92,7 +92,7 @@ func TestChromePanelDialogsLayout(t *testing.T) {
 	b.eval(`document.activeElement.blur(); true`)
 	b.shotOf("key", ".sode-ov__share")
 	b.gapY("Link with key parts", tabGap, "#panel-key > *")
-	b.gapY("Allowed networks parts", "--pb-space-3", ".sode-ov__keynets > *")
+	b.gapY("Allowed networks parts", "--bl-space-3", ".sode-ov__keynets > *")
 	b.sameLeft("key row middles", "#panel-key .sode-ov__keyitem > .sode-ov__muted")
 	if got := text("#panel-key .sode-ov__keyitem > .sode-ov__muted"); !strings.HasSuffix(got, "Never used.") {
 		t.Errorf("an unused key reads %q", got)
@@ -138,7 +138,7 @@ func TestChromePanelDialogsLayout(t *testing.T) {
 	if got, _ := b.eval(`[...document.querySelectorAll('#panel-push .sode-ov__group')].map((x) => x.textContent).join('|')`).(string); got != "Owner: You|Owner: Bo" {
 		t.Errorf("owner headings %q", got)
 	}
-	if got, _ := b.eval(`[...document.querySelectorAll('#panel-push .pb-check__label')].map((x) => x.textContent).join('|')`).(string); strings.Contains(got, "(Bo)") || !strings.Contains(got, "Bo desk") {
+	if got, _ := b.eval(`[...document.querySelectorAll('#panel-push .bl-check__label')].map((x) => x.textContent).join('|')`).(string); strings.Contains(got, "(Bo)") || !strings.Contains(got, "Bo desk") {
 		t.Errorf("Push rows %q", got)
 	}
 	tabTo := func(id string) {
@@ -157,28 +157,28 @@ func TestChromePanelDialogsLayout(t *testing.T) {
 	b.waitFor("two instances", `document.querySelectorAll('#assign-list .sode-ov__cp').length === 2`)
 	b.eval(`document.activeElement.blur(); true`)
 	b.shotOf("assign", ".sode-ov__share")
-	b.gapY("Find and the list", "--pb-space-3", "#assign-find", "#assign-list")
+	b.gapY("Find and the list", "--bl-space-3", "#assign-find", "#assign-list")
 	if !b.eval(`(() => {
 		const f = document.getElementById('assign-find'), row = document.querySelector('#assign-list .sode-ov__cp strong');
 		return Math.abs(f.getBoundingClientRect().left + parseFloat(getComputedStyle(f).paddingLeft) + parseFloat(getComputedStyle(f).borderLeftWidth) - row.getBoundingClientRect().left) < 0.5;
 	})()`).(bool) {
 		t.Error("the row names do not start on the Find box's text")
 	}
-	if got := text(".sode-ov__share .pb-modal__body > .sode__hint"); got != "This instance opens Studio A immediately and gets a new key for it. Its key for the panel it shows now stays valid." {
+	if got := text(".sode-ov__share .bl-modal__body > .sode__hint"); got != "This instance opens Studio A immediately and gets a new key for it. Its key for the panel it shows now stays valid." {
 		t.Errorf("Assign hint %q", got)
 	}
 	closeModal()
 
 	// The editor's side tabs.
 	b.open(srv.URL + "/panels/editor?panel=" + studio)
-	b.waitFor("the sidebar", `!!document.querySelector('#ed-side .pb-tab') && document.getElementById('ed-name').value === 'Studio A'`)
+	b.waitFor("the sidebar", `!!document.querySelector('#ed-side .bl-tab') && document.getElementById('ed-name').value === 'Studio A'`)
 	for _, id := range []string{"ed-panel", "ed-access"} {
 		b.eval(`document.getElementById('tab-` + id + `').click(); true`)
 		b.waitFor(id, `document.getElementById('tab-`+id+`').getAttribute('aria-selected') === 'true'`)
 		if id == "ed-panel" {
 			b.shotOf("side", "#ed-side")
 		}
-		b.gapY(id+" sections", "--pb-space-7", "#panel-"+id+" > *")
+		b.gapY(id+" sections", "--bl-space-7", "#panel-"+id+" > *")
 	}
 	b.check()
 }

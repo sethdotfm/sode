@@ -8,9 +8,9 @@ import { desktopOnly } from './desktoponly.js';
 function badges(s) {
   const edit = SECTION_ROLES[s.dataset.section]?.edit;
   if (!ROLE_BADGE[edit]) return null;
-  const approval = el('span', 'pb-badge pb-badge--warn', 'Approval');
-  approval.dataset.pbTip = `Save needs Approval from ${ROLE_WHO[edit]}`;
-  s.querySelector(':scope > legend').append(' ', el('span', 'pb-badge', ROLE_BADGE[edit]), ' ', approval);
+  const approval = el('span', 'bl-badge bl-badge--warn', 'Approval');
+  approval.dataset.blTip = `Save needs Approval from ${ROLE_WHO[edit]}`;
+  s.querySelector(':scope > legend').append(' ', el('span', 'bl-badge', ROLE_BADGE[edit]), ' ', approval);
   return approval;
 }
 

@@ -21,16 +21,16 @@ export function pinPrompt({ id, title, go: goText, name, pin: pinProps, extra = 
       e.stopPropagation();
     });
   }
-  const pin = el('input', { class: 'pb-input', type: 'password', inputMode: 'numeric', id: `${id}-pin`, autocomplete: 'off', ...pinProps });
+  const pin = el('input', { class: 'bl-input', type: 'password', inputMode: 'numeric', id: `${id}-pin`, autocomplete: 'off', ...pinProps });
   const why = el('p', { class: 'sode__pinprompt-why', hidden: true });
-  const err = el('div', { class: 'pb-note pb-note--error', role: 'alert', hidden: true });
+  const err = el('div', { class: 'bl-note bl-note--error', role: 'alert', hidden: true });
   const go = btn('sode-btn--primary', goText, submit, `${id}-go`);
   const m = modal({
     titleId: `${id}-title`,
     title,
     cls: 'sode__filters sode__pinprompt',
     body: [why, ...(picker ? [picker.root] : []), pinShow(pin), err, ...extra],
-    foot: [btn('pb-btn--outline', 'Cancel', () => close(false), `${id}-cancel`), go],
+    foot: [btn('bl-btn--outline', 'Cancel', () => close(false), `${id}-cancel`), go],
     onEsc: () => close(false),
   });
   pin.addEventListener('keydown', (e) => {

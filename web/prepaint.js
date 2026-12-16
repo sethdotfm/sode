@@ -44,10 +44,12 @@
   };
   const theme = pick('sode-theme', 'theme', ['system', 'light', 'dark'], 'system');
   if (theme !== 'system') root.dataset.theme = theme;
+  // The kit's prefs.js (loaded before this file) sets its own theme on <html> again when the page has loaded.
+  globalThis.blPrefs?.set('theme', theme === 'system' ? 'auto' : theme);
   // The accent from the last page border color, as brand.js left it (ACCENT_TOKENS in accent.js); the hello corrects it.
   try {
     const a = JSON.parse(get('sode-accent'));
-    for (const k of ['--pb-accent', '--pb-accent-hover', '--pb-accent-wash']) {
+    for (const k of ['--bl-accent', '--bl-accent-hover', '--bl-accent-wash']) {
       const v = a?.[k];
       if (typeof v === 'string' && /^light-dark\([#0-9a-f(),. rgba]+\)$/.test(v)) root.style.setProperty(k, v);
     }
@@ -56,7 +58,7 @@
   let layout = pick('sode-layout', 'layout', ['auto', 'phone', 'desktop'], 'auto');
   if (layout === 'auto') layout = matchMedia('(max-width: 700px) and (pointer: coarse)').matches ? 'phone' : 'desktop';
   root.dataset.layout = layout;
-  if (layout === 'phone') root.dataset.pbLayout = 'phone';
+  if (layout === 'phone') root.dataset.blLayout = 'phone';
   if (pick('sode-flip', 'flip', ['on', 'off'], 'off') === 'on') root.dataset.flip = '';
   if (pick('sode-compact', 'compact', ['on', 'off'], 'off') === 'on') root.dataset.compact = '';
 })();

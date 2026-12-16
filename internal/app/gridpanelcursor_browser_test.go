@@ -67,7 +67,7 @@ func TestChromeGridPanelCursor(t *testing.T) {
 	})()`)
 	b.waitFor("the cursor's source and destination names are outlined in the strong text colour", gridCued+` === '3,2' && (() => {
 		const n = document.querySelector('.sode-gridpanel__src[data-cue]');
-		const p = document.createElement('i'); p.style.color = 'var(--pb-text-strong)'; document.body.append(p);
+		const p = document.createElement('i'); p.style.color = 'var(--bl-text-strong)'; document.body.append(p);
 		const want = getComputedStyle(p).color; p.remove();
 		const s = getComputedStyle(n);
 		return s.outlineStyle === 'solid' && s.outlineColor === want && parseFloat(s.outlineWidth) >= 2;

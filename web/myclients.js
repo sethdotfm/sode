@@ -8,20 +8,20 @@ import { btn, field, opt } from './formbits.js';
 import { pinShow, hidePin } from './pinshow.js';
 import { OWN_SCOPES, clientNameProblem, saveReq, keyReq } from './myclientrules.js';
 
-const input = (id, type, auto) => el('input', { class: 'pb-input', id, type, autocomplete: auto, spellcheck: false });
+const input = (id, type, auto) => el('input', { class: 'bl-input', id, type, autocomplete: auto, spellcheck: false });
 
 const nameIn = input('myclient-name', 'text', 'off');
 nameIn.placeholder = 'Desk app';
 const scopeBox = el('div', { class: 'sode__scopes', role: 'group', 'aria-labelledby': 'myclient-scopes-label' });
 for (const s of OWN_SCOPES) {
-  const box = el('input', 'pb-check__input');
+  const box = el('input', 'bl-check__input');
   box.type = 'checkbox';
   box.dataset.scope = s.id;
-  scopeBox.append(el('label', 'pb-check', box, el('span', 'pb-check__label', s.text)));
+  scopeBox.append(el('label', 'bl-check', box, el('span', 'bl-check__label', s.text)));
 }
 const addBtn = btn('sode-btn--primary', 'Make API client');
 
-const who = el('select', 'pb-select');
+const who = el('select', 'bl-select');
 who.id = 'myclient-key-for';
 const keyName = input('myclient-key-name', 'text', 'off');
 keyName.placeholder = 'Wall';
@@ -34,7 +34,7 @@ const keyFirst = el('p', 'sode__hint sode__keys-first', 'Make an API client firs
 const keyBox = el(
   'div',
   { class: 'sode__keys-new', hidden: true },
-  field('myclient-key-for', 'For', el('span', 'pb-select-wrap', who)),
+  field('myclient-key-for', 'For', el('span', 'bl-select-wrap', who)),
   field('myclient-key-name', 'Key name', keyName),
   field('myclient-key-expires', 'Expires (optional)', keyExp),
   field('myclient-pin', 'Your PIN', pinShow(pinIn)),
@@ -43,7 +43,7 @@ const keyBox = el(
 
 const list = el('div', 'sode__key-list');
 const shown = el('div');
-const note = el('div', { class: 'pb-note pb-note--error', role: 'alert', hidden: true });
+const note = el('div', { class: 'bl-note bl-note--error', role: 'alert', hidden: true });
 
 const dlg = modal({
   titleId: 'myclients-title',
@@ -66,7 +66,7 @@ const dlg = modal({
     note,
     ,
   ],
-  foot: [btn('pb-btn--outline', 'Close', () => closeClients())],
+  foot: [btn('bl-btn--outline', 'Close', () => closeClients())],
   onEsc: () => closeClients(),
 });
 
@@ -120,7 +120,7 @@ onMsg('myClientsResult', (m) => {
             'sode__keys-owner',
             el('strong', null, c.name),
             el('span', 'sode__hint', scopeText(c.scopes)),
-            btn('pb-btn--outline pb-btn--sm', 'Remove', () => send({ t: 'myClientDelete', id: ++listSeq, name: c.name })),
+            btn('bl-btn--outline bl-btn--sm', 'Remove', () => send({ t: 'myClientDelete', id: ++listSeq, name: c.name })),
           ),
           ...m.keys
             .filter((k) => k.owner.name.toLowerCase() === c.name.toLowerCase())

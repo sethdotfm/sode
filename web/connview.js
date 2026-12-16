@@ -43,7 +43,7 @@ export function paintRouters(box, mark) {
 function status(word) {
   const dot = el('span', 'sode__state');
   const text = el('span', null, word);
-  return { box: el('span', 'pb-status', dot, text), dot, text };
+  return { box: el('span', 'bl-status', dot, text), dot, text };
 }
 
 // The block made in code, with index.html's markup and classes, for a page whose HTML has none.

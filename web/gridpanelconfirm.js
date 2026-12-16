@@ -106,8 +106,8 @@ export function gridSummary(plan, tally) {
     ? [
         el(
           'div',
-          'pb-alert pb-alert--warn',
-          el('div', null, el('div', 'pb-alert__title', `${plan.warnings.length} left out`), ...plan.warnings.map((l) => el('div', null, l))),
+          'bl-alert bl-alert--warn',
+          el('div', null, el('div', 'bl-alert__title', `${plan.warnings.length} left out`), ...plan.warnings.map((l) => el('div', null, l))),
         ),
       ]
     : [];

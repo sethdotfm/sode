@@ -64,7 +64,7 @@ func TestChromeSetupWizard(t *testing.T) {
 			const nextBtn = document.getElementById('setup-next');
 			if (err.textContent !== '`+text+`' || err.classList.contains('is-hint') !== `+strconv.FormatBool(hint)+` || err.getAttribute('role') !== 'status') return false;
 			const probe = document.createElement('span');
-			probe.style.color = 'var(' + (`+strconv.FormatBool(hint)+` ? '--pb-text-muted' : '--pb-status-error') + ')';
+			probe.style.color = 'var(' + (`+strconv.FormatBool(hint)+` ? '--bl-text-muted' : '--bl-status-error') + ')';
 			err.parentElement.append(probe);
 			const want = getComputedStyle(probe).color;
 			probe.remove();
@@ -153,13 +153,13 @@ func TestChromeSetupWizard(t *testing.T) {
 			&& [...sheet.querySelectorAll('tbody th')].map((h) => h.textContent).join(' | ') === 'Change routes | Change routes across routers | Change shared presets and filter sets | Open public panels | Read names and tally from another app, without a key | Take from another app, without a key';
 	})()`)
 	for _, p := range []string{"open", "standard", "secured"} {
-		b.sameLeft("the "+p+" heading over its Yes and No", `.sode-setup__sheet th[data-preset="`+p+`"] .pb-check`, `.sode-setup__sheet td[data-preset="`+p+`"] > span`)
+		b.sameLeft("the "+p+" heading over its Yes and No", `.sode-setup__sheet th[data-preset="`+p+`"] .bl-check`, `.sode-setup__sheet td[data-preset="`+p+`"] > span`)
 	}
 	// Text middles, since a cell's box is as tall as its row whatever the text does in it.
 	b.waitFor("the corner and the preset names: one size, one centre line", `(() => {
 		const sheet = document.querySelector('.sode-setup__sheet');
 		const corner = sheet.querySelector('.sode-setup__corner');
-		const names = [...sheet.querySelectorAll('thead .pb-check__label')];
+		const names = [...sheet.querySelectorAll('thead .bl-check__label')];
 		const r = document.createRange();
 		r.selectNodeContents(corner);
 		const mid = (q) => (q.top + q.bottom) / 2;
@@ -184,10 +184,10 @@ func TestChromeSetupWizard(t *testing.T) {
 	b.waitFor("Access is visited, not finished: it keeps its number", `(() => {
 		const lis = [...document.querySelectorAll('#setup-steps li')];
 		return lis.map((li) => li.className || '-').join(' ') === 'is-now is-done - -'
-			&& lis[2].querySelector('.sode-setup__dot').textContent === '3' && !!lis[1].querySelector('.sode-setup__dot .pb-icon');
+			&& lis[2].querySelector('.sode-setup__dot').textContent === '3' && !!lis[1].querySelector('.sode-setup__dot .bl-icon');
 	})()`)
 	b.waitFor("a done chip's check is 1rem, the weight of a digit", `(() => {
-		const r = document.querySelector('#setup-steps .is-done .sode-setup__dot .pb-icon').getBoundingClientRect();
+		const r = document.querySelector('#setup-steps .is-done .sode-setup__dot .bl-icon').getBoundingClientRect();
 		const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
 		return Math.abs(r.width - rem) <= 0.5 && Math.abs(r.height - rem) <= 0.5;
 	})()`)
@@ -198,7 +198,7 @@ func TestChromeSetupWizard(t *testing.T) {
 	b.waitFor("Done", `document.getElementById('setup-title').textContent === 'Sode is set up'`)
 	b.waitFor("Congratulations, then a line that names user, router and preset", `(() => { const p = document.getElementById('setup-done-text');
 		return p.innerText === 'Congratulations!\nYou are signed in as Ada and connected to the router at `+sim+` with Standard access permissions.'
-			&& p.querySelector('.pb-text-strong')?.textContent === 'Ada' && p.querySelector('.pb-text-mono')?.textContent === '`+sim+`'; })()`)
+			&& p.querySelector('.bl-text-strong')?.textContent === 'Ada' && p.querySelector('.bl-text-mono')?.textContent === '`+sim+`'; })()`)
 	b.waitFor("earlier steps lock", `!document.querySelector('#setup-steps [data-go]')`)
 	b.waitFor("Finish drops the kept answers", `sessionStorage.getItem('sode-setup-answers') === null`)
 	c := loadFile(t, a.cfgPath)
@@ -215,11 +215,11 @@ func TestChromeSetupWizard(t *testing.T) {
 		const mid = (n) => { r.selectNodeContents(n); const q = r.getClientRects()[0]; return (q.top + q.bottom) / 2; };
 		return Math.abs(mid(document.querySelector('.sode-setup__next h3')) - mid(document.getElementById('setup-done-text'))) <= 0.5;
 	})()`)
-	b.gapX("the Next steps column beside the text", "--pb-space-8", ".sode-setup__done > div:first-child", ".sode-setup__next")
+	b.gapX("the Next steps column beside the text", "--bl-space-8", ".sode-setup__done > div:first-child", ".sode-setup__next")
 	b.waitFor("the next steps in text color, not muted", `(() => {
 		const a = document.querySelector('.sode-setup__next a');
 		const probe = document.createElement('span');
-		probe.style.color = 'var(--pb-text)';
+		probe.style.color = 'var(--bl-text)';
 		a.parentElement.append(probe);
 		const want = getComputedStyle(probe).color;
 		probe.remove();
@@ -307,8 +307,8 @@ func TestChromeSetupFireModeHelp(t *testing.T) {
 	helpOK := func(where, id, field string) {
 		b.waitFor(where+": a focusable help button with the tip", `(() => {
 			const h = document.getElementById('`+id+`');
-			if (!h || h.tagName !== 'BUTTON' || h.tabIndex < 0 || !h.classList.contains('pb-btn--ghost') || !h.classList.contains('pb-btn--icon')) return false;
-			if (!h.querySelector('use[href$="circle-help"]') || !/One after another/.test(h.dataset.pbTip) || !/Router salvo/.test(h.dataset.pbTip)) return false;
+			if (!h || h.tagName !== 'BUTTON' || h.tabIndex < 0 || !h.classList.contains('bl-btn--ghost') || !h.classList.contains('bl-btn--icon')) return false;
+			if (!h.querySelector('use[href$="circle-help"]') || !/One after another/.test(h.dataset.blTip) || !/Router salvo/.test(h.dataset.blTip)) return false;
 			h.focus();
 			return document.activeElement === h;
 		})()`)
@@ -378,7 +378,7 @@ func TestChromeSetupKeepsBrand(t *testing.T) {
 	b.waitFor("Router", `!!document.getElementById('setup-router')`)
 	brand := `(() => {
 		const title = document.querySelector('#home-bar .sode-panels__title').textContent.trim();
-		const accent = getComputedStyle(document.documentElement).getPropertyValue('--pb-accent').trim();
+		const accent = getComputedStyle(document.documentElement).getPropertyValue('--bl-accent').trim();
 		return title + ' ' + accent + ' ' + document.querySelector('.sode__brandframe').dataset.brand;
 	})()`
 	want := b.eval(brand).(string)

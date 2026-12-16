@@ -9,14 +9,14 @@ import { slots, slotText } from './uptime.js';
 export function uptimeBars(data, { fmt, words, pick, sel } = {}) {
   const ss = slots(data);
   const bars = ss.map((s, i) => {
-    const bar = el(pick ? 'button' : 'span', `sode-up__bar sode-up__bar--${s.color} pb-tip--top`);
-    if (i < ss.length / 3) bar.classList.add('pb-tip--start');
-    else if (i >= ss.length - ss.length / 3) bar.classList.add('pb-tip--end');
-    bar.dataset.pbTip = slotText(s, fmt, words);
+    const bar = el(pick ? 'button' : 'span', `sode-up__bar sode-up__bar--${s.color} bl-tip--top`);
+    if (i < ss.length / 3) bar.classList.add('bl-tip--start');
+    else if (i >= ss.length - ss.length / 3) bar.classList.add('bl-tip--end');
+    bar.dataset.blTip = slotText(s, fmt, words);
     if (!pick) return bar;
     bar.type = 'button';
     bar.tabIndex = -1;
-    bar.setAttribute('aria-label', bar.dataset.pbTip);
+    bar.setAttribute('aria-label', bar.dataset.blTip);
     bar.disabled = s.color === 'future';
     const on = sel != null && s.from === sel;
     if (on) bar.classList.add('sode-up__bar--sel');

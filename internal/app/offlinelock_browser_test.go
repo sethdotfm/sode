@@ -31,7 +31,7 @@ func TestChromeOfflineLocked(t *testing.T) {
 
 	// Reduced motion stops the Lock's transitions, so a color reads the same at any time.
 	b.call("Emulation.setEmulatedMedia", map[string]any{"features": []map[string]string{{"name": "prefers-reduced-motion", "value": "reduce"}}})
-	const red = `(() => { const d = document.createElement('div'); d.style.color = 'var(--pb-status-error)'; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; })()`
+	const red = `(() => { const d = document.createElement('div'); d.style.color = 'var(--bl-status-error)'; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; })()`
 	const lockColor = `(() => { const s = getComputedStyle(document.querySelector('.sode-lock')); return s.borderTopWidth !== '0px' && s.borderTopColor; })()`
 	const offlineText = `(() => { const n = document.querySelector('.sode-lock__offline'); return !!n && !!n.offsetParent && n.textContent === 'Offline, locked' && document.querySelector('.sode-lock').getAttribute('aria-label') === 'Offline, locked'; })()`
 	const onlineText = `(() => { const n = document.querySelector('.sode-lock__offline'); return (!n || !n.offsetParent) && document.querySelector('.sode-lock').getAttribute('aria-label') === 'Locked'; })()`

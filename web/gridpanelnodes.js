@@ -77,7 +77,7 @@ export function paintXp(xp, s, d, view) {
   const viaWords = via ? view.viaText(via) : '';
   const viaPart = viaWords && `, ${viaWords}`;
   setData(xp, 'tieVia', via ? '' : undefined);
-  setData(xp, 'pbTip', via ? viaWords : undefined);
+  setData(xp, 'blTip', via ? viaWords : undefined);
   const marked = !!view.marks?.xps.has(`${s},${d}`);
   setData(xp, 'mark', marked ? '' : undefined);
   if (xp.getAttribute('aria-disabled') !== String(prot)) xp.setAttribute('aria-disabled', String(prot));
@@ -94,7 +94,7 @@ export const makeXp = () => {
 };
 // No header role: the grid is not an ARIA grid, so a columnheader or rowheader here has no valid parent.
 const makeName = (cls) => () => {
-  const n = el('div', `pb-xpt ${cls}`);
+  const n = el('div', `bl-xpt ${cls}`);
   n.append(document.createTextNode(''));
   return n;
 };
@@ -112,21 +112,21 @@ const makeArt = () => {
   row.setAttribute('aria-hidden', 'true');
   row.hidden = true;
   const [svg, img, mask] = row.children;
-  svg.setAttribute('class', 'pb-icon sode-gridpanel__art-a');
+  svg.setAttribute('class', 'bl-icon sode-gridpanel__art-a');
   img.hidden = mask.hidden = true;
   svg.setAttribute('hidden', '');
   img.alt = '';
   return row;
 };
 export const makeSrc = () => {
-  const n = makeName('pb-xpt--source sode-gridpanel__src')();
+  const n = makeName('bl-xpt--source sode-gridpanel__src')();
   n.append(makeArt());
   return n;
 };
 // After the name's Text: the protected mark (its icon never stands alone) and the staged word. Then the current
 // sources the grid does not show, then the artwork.
 export const makeDst = () => {
-  const n = makeName('pb-xpt--dest sode-gridpanel__dst')();
+  const n = makeName('bl-xpt--dest sode-gridpanel__dst')();
   const prot = el('small', 'sode-gridpanel__prot', icon('shield'), document.createTextNode(''));
   const held = el('small', 'sode-gridpanel__held', document.createTextNode(''));
   const other = el('small', 'sode-gridpanel__other', document.createTextNode(''));
@@ -167,7 +167,7 @@ export function paintArt(row, art) {
 export function paintDstMarks(n, d, view) {
   const [, prot, held, other] = n.childNodes;
   const p = view.protected(d);
-  n.classList.toggle('pb-xpt--protected', p);
+  n.classList.toggle('bl-xpt--protected', p);
   if (prot.hidden === p) prot.hidden = !p;
   // With a hold from the host, the mark names the owner, and its icon and tip say the rest; else a shield and Protected.
   const hold = p ? view.hold?.(d) : null;
@@ -177,7 +177,7 @@ export function paintDstMarks(n, d, view) {
   const use = prot.firstChild.firstChild;
   if (use.getAttribute('href') !== href) use.setAttribute('href', href);
   setData(prot, 'owner', hold?.owner);
-  setData(prot, 'pbTip', hold?.tip);
+  setData(prot, 'blTip', hold?.tip);
   // Protected wins: a protected destination has nothing staged. Then a press policy's mark (gridpaneladd.js).
   const marked = !p && !view.held(d) && !!view.marks?.dsts.has(d);
   const heldText = p ? '' : marked ? view.marks.words.name : view.held(d) ? 'Staged' : '';
@@ -188,7 +188,7 @@ export function paintDstMarks(n, d, view) {
   const o = view.other(d);
   setText(other, o.text);
   if (other.hidden !== !o.text) other.hidden = !o.text;
-  setData(other, 'pbTip', o.tip || undefined);
+  setData(other, 'blTip', o.tip || undefined);
 }
 
 // A pool draws the cells of one layer: a key per cell, nodes reused for cells that come into view.
@@ -282,10 +282,10 @@ export function gridFrame(host) {
   // sizes in rem, and the window maths needs px.
   const probeXp = el('div', 'sode-gridpanel__probe-xp');
   const probe = el('div', 'sode-gridpanel__probe', probeXp);
-  const scroll = el('div', 'pb-grid-body sode-gridpanel__scroll', field, probe);
+  const scroll = el('div', 'bl-grid-body sode-gridpanel__scroll', field, probe);
   // Focus goes back here from a search box, so an embedded run (which needs focus in the grid) gets its keys.
   scroll.tabIndex = -1;
-  const frameNode = el('div', 'pb-grid sode-gridpanel__frame', scroll);
+  const frameNode = el('div', 'bl-grid sode-gridpanel__frame', scroll);
   host.append(frameNode);
   return { body, overlay, top, side, corner, head, bands, cursor, svg, lineNode, field, probeXp, probe, scroll, frameNode };
 }

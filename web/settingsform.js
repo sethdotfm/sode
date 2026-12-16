@@ -104,7 +104,7 @@ export function readSettings() {
   c.brandBorder = brandValue();
   c.locks = { main: $('cfg-lock-main').checked, log: $('cfg-lock-log').checked, panel: $('cfg-lock-panel').checked };
   c.newUserDefaults = { persistent: $('cfg-new-persistent').checked, noAutoLock: $('cfg-new-no-auto-lock').checked };
-  c.levelColors = [...$('cfg-colors').querySelectorAll('input.pb-input')].map((f) => f.value.trim());
+  c.levelColors = [...$('cfg-colors').querySelectorAll('input.bl-input')].map((f) => f.value.trim());
   c.browserDefaults = Object.fromEntries([...form.querySelectorAll('select[data-gpref]')].map((s) => [s.dataset.gpref, toGlobal(s.dataset.gpref, s.value)]));
   return c;
 }
@@ -113,7 +113,7 @@ export function readSettings() {
 // The router settings check themselves (settingsrouterdetail.js).
 
 export function formProblem(c) {
-  const badColor = [...$('cfg-colors').querySelectorAll('input.pb-input')].find((f) => f.value.trim() && !HEX.test(f.value.trim()));
+  const badColor = [...$('cfg-colors').querySelectorAll('input.bl-input')].find((f) => f.value.trim() && !HEX.test(f.value.trim()));
   if (badColor) return { text: `${badColor.getAttribute('aria-label')} must be hex, like #3a7bd5.`, node: badColor };
   const hidden = hiddenProblem(c.hiddenDsts, c.hiddenDstsRouter, S.routers.length);
   if (hidden) return { text: `Hidden destinations in History: ${hidden.text}`, node: $(hidden.router ? 'cfg-hidden-router' : 'cfg-hidden') };
@@ -133,7 +133,7 @@ const swatchOf = (ui) => (ui === 1 ? 'video' : String(((ui - 2) % 16) + 1).padSt
 function defaultHex(ui) {
   if (S.levelDefaults[ui - 1]) return S.levelDefaults[ui - 1];
   const probe = el('span');
-  probe.style.color = `var(--pb-signal-${swatchOf(ui)})`;
+  probe.style.color = `var(--bl-signal-${swatchOf(ui)})`;
   document.body.append(probe);
   const hex = rgbHex(getComputedStyle(probe).color);
   probe.remove();
@@ -147,9 +147,9 @@ function preview(slot, ui, v) {
 // The native picker for a hex box. The color input stays in layout (invisible) so the picker opens at the button.
 function colorPick(f) {
   const pick = el('input', { type: 'color', class: 'sode__colorpick-under', tabIndex: -1, 'aria-hidden': 'true' });
-  const b = el('button', 'pb-btn pb-btn--ghost pb-btn--icon pb-btn--sm', icon('palette'));
+  const b = el('button', 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm', icon('palette'));
   b.type = 'button';
-  b.dataset.pbTip = 'Pick a color';
+  b.dataset.blTip = 'Pick a color';
   b.setAttribute('aria-label', `Pick ${f.getAttribute('aria-label').toLowerCase()}`);
   b.addEventListener('click', () => {
     const v = f.value.trim() || f.placeholder;
@@ -175,8 +175,8 @@ function renderColors(vals) {
     const slot = el('span', 'sode__slot sode__slot--on', String(ui));
     slot.setAttribute('aria-hidden', 'true');
     const tip = positionTip(ui, S.routers);
-    if (tip) slot.dataset.pbTip = tip;
-    const f = el('input', 'pb-input');
+    if (tip) slot.dataset.blTip = tip;
+    const f = el('input', 'bl-input');
     f.id = `cfg-color-${ui}`;
     f.value = vals[ui - 1] || '';
     f.placeholder = defaultHex(ui);
@@ -185,7 +185,7 @@ function renderColors(vals) {
     if (tip) f.setAttribute('aria-description', tip);
     f.addEventListener('input', () => {
       preview(slot, ui, f.value);
-      f.classList.toggle('pb-input--invalid', f.value.trim() !== '' && !HEX.test(f.value.trim()));
+      f.classList.toggle('bl-input--invalid', f.value.trim() !== '' && !HEX.test(f.value.trim()));
       renderColorsError();
     });
     preview(slot, ui, f.value);
@@ -197,7 +197,7 @@ function renderColors(vals) {
 
 // The focus ring hides the invalid outline and the swatch falls back to the default, so a bad color says so at once.
 function renderColorsError() {
-  const bad = $('cfg-colors').querySelector('input.pb-input--invalid');
+  const bad = $('cfg-colors').querySelector('input.bl-input--invalid');
   $('cfg-colors-err').hidden = !bad;
   $('cfg-colors-err').textContent = bad ? `${bad.getAttribute('aria-label')} must be hex, like #3a7bd5.` : '';
 }
@@ -205,7 +205,7 @@ function renderColorsError() {
 export function renderHiddenNote() {
   const f = $('cfg-hidden');
   const p = parseFilter(f.value);
-  f.classList.toggle('pb-input--invalid', !!p.error);
+  f.classList.toggle('bl-input--invalid', !!p.error);
   const router = $('cfg-hidden-router').value;
   const problem = hiddenProblem(f.value, router, S.routers.length);
   let text = '';
@@ -223,7 +223,7 @@ export function renderHiddenNote() {
 $('cfg-hidden').addEventListener('input', renderHiddenNote);
 $('cfg-hidden-router').addEventListener('change', renderHiddenNote);
 $('cfg-colors-reset').addEventListener('click', () => {
-  for (const f of $('cfg-colors').querySelectorAll('input.pb-input')) {
+  for (const f of $('cfg-colors').querySelectorAll('input.bl-input')) {
     f.value = '';
     f.dispatchEvent(new Event('input'));
   }

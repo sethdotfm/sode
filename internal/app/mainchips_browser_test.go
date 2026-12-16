@@ -85,7 +85,7 @@ func TestChromeMainChips(t *testing.T) {
 	// The group's own chip, not an earlier row: History redraws one time per frame, so the chip can come a frame late.
 	folderChip := `[...document.querySelectorAll('#history .sode__hist-route button.sode__end--dst')].find((n) => /destinations/.test(n.textContent))`
 	b.waitFor("History has the folder", `!!`+folderChip)
-	b.eval(`document.querySelectorAll('#dst-chips .pb-chip__remove').forEach((x) => x.click()); true`)
+	b.eval(`document.querySelectorAll('#dst-chips .bl-chip__remove').forEach((x) => x.click()); true`)
 	b.waitFor("chips empty", chips+` === ''`)
 	b.eval(folderChip + `.click(); true`)
 	b.waitFor("the folder chip adds all three", chips+`.includes('DSM1') && `+chips+`.includes('DSM2') && `+chips+`.includes('DSM3')`)

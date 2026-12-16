@@ -97,7 +97,7 @@ function byCell(r) {
   const other = !r.hold.sode;
   const i = icon(holdLook(r.hold).icon);
   if (other) i.classList.add('sode__prow-shield');
-  const cell = el('span', { class: 'sode__prow-by', 'data-pb-tip': holdLabel(r.hold) }, i, el('span', null, holdShort(r.hold)));
+  const cell = el('span', { class: 'sode__prow-by', 'data-bl-tip': holdLabel(r.hold) }, i, el('span', null, holdShort(r.hold)));
   cell.dataset.owner = r.hold.owner;
   return cell;
 }
@@ -115,7 +115,7 @@ function rowNode(r, rt) {
     const ok = btn('sode-btn--primary sode__confirm-ok', `Free (${ask.letter.toUpperCase()})`, () => goFree());
     ok.disabled = !ask.ready;
     ok.dataset.act = 'confirm';
-    const no = btn('pb-btn--outline', 'Cancel', () => endAsk(true));
+    const no = btn('bl-btn--outline', 'Cancel', () => endAsk(true));
     no.dataset.act = 'cancel';
     const text = el('span', null, `Free the Protect on ${r.label}, every level? ${holdLabel(r.hold)}.`);
     node.append(el('span', 'sode__prow-confirm', text, el('span', 'sode__prompt', 'Press', keyEl, 'to confirm', ok, no)));
@@ -126,7 +126,7 @@ function rowNode(r, rt) {
     const words = el('span', 'sode__prow-result', icon(d.busy ? 'loader-circle' : d.ok ? 'circle-check' : 'circle-x'), el('span', null, d.text));
     const act = el('span', 'sode__prow-act');
     if (!d.ok && !d.busy) {
-      const again = btn('pb-btn--outline pb-btn--sm', 'Try again', () => openAsk(r));
+      const again = btn('bl-btn--outline bl-btn--sm', 'Try again', () => openAsk(r));
       again.dataset.act = 'again';
       act.append(again);
     }
@@ -137,12 +137,12 @@ function rowNode(r, rt) {
   const act = el('span', 'sode__prow-act');
   if (r.hold.sode) {
     const why = freeBlock(rt.router, linked());
-    const b = btn('pb-btn--outline pb-btn--sm', 'Free', () => openAsk(r));
+    const b = btn('bl-btn--outline bl-btn--sm', 'Free', () => openAsk(r));
     b.dataset.act = 'free';
     b.setAttribute('aria-label', `Free the Protect on ${r.label}`);
     if (why) {
       b.disabled = true;
-      b.dataset.pbTip = why;
+      b.dataset.blTip = why;
     }
     act.append(b);
   }
@@ -154,7 +154,7 @@ function groupNode(g, many) {
   const rt = g.router;
   const shut = closed.has(rt.uid);
   const name = many ? [el('span', 'sode__pgroup-prefix', rt.prefix), ' ', rt.title] : [rt.title || 'Router'];
-  const toggle = btn('pb-btn--ghost pb-btn--icon pb-btn--sm', icon(shut ? 'chevron-right' : 'chevron-down'), () => {
+  const toggle = btn('bl-btn--ghost bl-btn--icon bl-btn--sm', icon(shut ? 'chevron-right' : 'chevron-down'), () => {
     if (closed.has(rt.uid)) closed.delete(rt.uid);
     else closed.add(rt.uid);
     draw();
@@ -168,13 +168,13 @@ function groupNode(g, many) {
   head.append(el('span', 'sode__pgroup-gap'));
   if (rt.device) head.append(el('span', 'sode__hint', `Sode is device ${rt.device}`));
   if (many) {
-    const b = btn('pb-btn--outline', `Free Sode's Protects on ${rt.prefix}…`, () => openFreeSode(rt.uid));
+    const b = btn('bl-btn--outline', `Free Sode's Protects on ${rt.prefix}…`, () => openFreeSode(rt.uid));
     b.dataset.act = `free-router-${rt.uid}`;
     b.dataset.freeRouter = rt.uid;
     const why = freeBlock(rt, linked()) || (g.sode ? '' : 'Sode has no Protect on this router.');
     if (why) {
       b.disabled = true;
-      b.dataset.pbTip = why;
+      b.dataset.blTip = why;
     }
     head.append(b);
   }
@@ -182,7 +182,7 @@ function groupNode(g, many) {
   if (g.stale) notes.push(el('span', 'sode__hint', `${staleNote(rt)} Sode cannot free a Protect while the router is not connected.`));
   if (!rt.device) {
     // The router's settings are in Settings > Routers (settingsrouterdetail.js shows the router on showRouter).
-    const go = btn('pb-btn--outline', 'Open router settings', () => emit('showRouter', rt.id));
+    const go = btn('bl-btn--outline', 'Open router settings', () => emit('showRouter', rt.id));
     go.dataset.act = `router-settings-${rt.uid}`;
     notes.push(el('span', 'sode__hint', "Protect is off for this router, because Sode's device number is 0."), go);
   }
@@ -200,7 +200,7 @@ function groupNode(g, many) {
 }
 
 function filterButton(text, count, on, act, fn) {
-  const b = btn(`pb-btn--sm${on ? ' pb-btn--selected' : ''}`, [text, ' ', el('span', 'sode__pcount', String(count))], fn);
+  const b = btn(`bl-btn--sm${on ? ' bl-btn--selected' : ''}`, [text, ' ', el('span', 'sode__pcount', String(count))], fn);
   b.setAttribute('aria-pressed', String(on));
   b.dataset.act = act;
   return b;
@@ -235,18 +235,18 @@ function drawTools(all, rts) {
         ),
       );
     } else {
-      const sel = el('select', { class: 'pb-select', id: 'protects-router', 'aria-label': 'Router' });
+      const sel = el('select', { class: 'bl-select', id: 'protects-router', 'aria-label': 'Router' });
       sel.append(opt(ALL_ROUTERS, `All routers (${rc[ALL_ROUTERS]})`), ...rts.map((rt) => opt(rt.uid, `${rt.prefix} ${rt.title} (${rc[rt.uid]})`)));
       sel.value = F.router;
       sel.addEventListener('change', () => pick(sel.value)());
-      parts.push(el('span', 'pb-select-wrap', sel));
+      parts.push(el('span', 'bl-select-wrap', sel));
     }
   }
   tools.replaceChildren(find, ...parts);
 }
 
 const find = el('input', {
-  class: 'pb-input sode__pfind',
+  class: 'bl-input sode__pfind',
   type: 'search',
   id: 'protects-find',
   placeholder: 'Find a destination by name or number',
@@ -332,7 +332,7 @@ function updateCounts(all, rts) {
       c.textContent = String(rc[a.slice(7)]);
       on = F.router === a.slice(7);
     }
-    b.classList.toggle('pb-btn--selected', on);
+    b.classList.toggle('bl-btn--selected', on);
     b.setAttribute('aria-pressed', String(on));
   }
   const sel = tools.querySelector('#protects-router');

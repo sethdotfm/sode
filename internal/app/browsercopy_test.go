@@ -148,7 +148,7 @@ func TestPrefLabelsMatchPage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	re := regexp.MustCompile(`<label for="cfg-[\w-]+">([^<]+)</label>\s*<span class="pb-select-wrap"><select [^>]*data-pref="(\w+)"`)
+	re := regexp.MustCompile(`<label for="cfg-[\w-]+">([^<]+)</label>\s*<span class="bl-select-wrap"><select [^>]*data-pref="(\w+)"`)
 	found := map[string]string{}
 	for _, m := range re.FindAllStringSubmatch(string(b), -1) {
 		found[m[2]] = m[1]

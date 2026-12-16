@@ -42,7 +42,7 @@ export function openSlot(i, fill = false) {
 }
 
 const BADGE = {
-  missing: ['pb-badge--warn', 'triangle-alert'],
+  missing: ['bl-badge--warn', 'triangle-alert'],
   noAccess: ['', 'ban'],
   signIn: ['', 'lock'],
 };
@@ -69,11 +69,11 @@ function tipOf(b, v) {
 function chip(b, i, rows) {
   const v = bookmarkView(b, rows);
   const off = v.state === 'missing' || v.state === 'noAccess';
-  const c = el('button', { type: 'button', class: `pb-chip sode__set${off ? ' sode__set--off' : ''}`, 'data-bookmark': i, 'data-state': v.state }, v.label);
+  const c = el('button', { type: 'button', class: `bl-chip sode__set${off ? ' sode__set--off' : ''}`, 'data-bookmark': i, 'data-state': v.state }, v.label);
   if (b.url && b.newTab) c.append(icon('external-link'));
   if (BADGE[v.state]) {
     const [cls, ic] = BADGE[v.state];
-    c.append(el('span', `pb-badge ${cls} sode__status-badge`, icon(ic), STATE_TEXT[v.state]));
+    c.append(el('span', `bl-badge ${cls} sode__status-badge`, icon(ic), STATE_TEXT[v.state]));
   }
   // A preset's Broken or Name moved status, as its chip showed it before bookmarks.
   const p = v.row?.kind === 'preset' && presetOf(v.row);
@@ -87,7 +87,7 @@ function chip(b, i, rows) {
   }
   // Names change (re-read, late load): the tip is worked out when the pointer or focus arrives.
   const tip = () => {
-    c.dataset.pbTip = tipOf(b, bookmarkView(b, rowsNow()));
+    c.dataset.blTip = tipOf(b, bookmarkView(b, rowsNow()));
   };
   tip();
   c.addEventListener('pointerenter', tip);
@@ -100,17 +100,17 @@ export function renderStrips() {
   const { list } = shownBookmarks();
   const rows = rowsNow();
   for (const box of document.querySelectorAll('[data-presets]')) {
-    const edit = el('button', { type: 'button', class: 'pb-btn pb-btn--ghost sode__chipbtn', 'aria-haspopup': 'dialog' }, 'Edit');
+    const edit = el('button', { type: 'button', class: 'bl-btn bl-btn--ghost sode__chipbtn', 'aria-haspopup': 'dialog' }, 'Edit');
     edit.addEventListener('click', () => emit('bookmarkEditor'));
     // Edit and All presets are the same button, beside the heading, so the strip is one row with or without bookmarks.
     // All presets has the name of the Presets popup it opens: the popup lists presets, not bookmarks.
     const more = el(
       'button',
-      { type: 'button', class: 'pb-btn pb-btn--ghost sode__chipbtn sode__presets-all', 'aria-haspopup': 'dialog' },
+      { type: 'button', class: 'bl-btn bl-btn--ghost sode__chipbtn sode__presets-all', 'aria-haspopup': 'dialog' },
       icon('list'),
       'All presets',
     );
-    if (document.documentElement.dataset.pbLayout !== 'phone') more.dataset.pbTip = `All presets (${keyLabel('mod+g')})`;
+    if (document.documentElement.dataset.blLayout !== 'phone') more.dataset.blTip = `All presets (${keyLabel('mod+g')})`;
     more.addEventListener('click', () => emit('presetPopup'));
     const sep = el('span', { class: 'sode__sets-sep', 'aria-hidden': 'true' }, '|');
     const chips = list.map((b, i) => chip(b, i, rows));

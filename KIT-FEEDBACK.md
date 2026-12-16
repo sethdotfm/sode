@@ -30,6 +30,26 @@ Types:
 
 <!-- Add the newest entry below this line. -->
 
+### 2026-12-16 · gap · Lucide release in the sprite
+
+- **Kit version:** 0.2.1
+- **Where:** web/core.js:626 (`routerIcon`)
+- **What happened:** `icons/lucide.svg` is lucide-static 0.460.0. It has no `server-nas`, which Sode uses for a video router.
+- **What was expected:** A newer Lucide release in the sprite, or a documented way for an application to add one icon.
+- **Workaround:** web/sodeicons.svg holds a copy of `server-nas` as `sode-server-nas`.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · Level role color
+
+- **Kit version:** 0.2.1
+- **Where:** web/base.css:35 (`--sode-level`)
+- **What happened:** The kit has `--bl-source`, `--bl-dest` and `--bl-tieline` for the role edges, but no role color for a levels box. PatchBay had `--pb-level`, which Sode used for the edge of the Levels box.
+- **What was expected:** A role token for levels next to source, destination and tie line, or a rule that says a levels box has no role edge.
+- **Workaround:** `--sode-level` reads `--bl-text-muted`, so the Levels box has a neutral edge.
+- **Found by:** agent
+- **Reported:** no
+
 ### 2026-12-16 · doc · prefs.js stores one value for each browser
 
 - **Kit version:** 0.2.1

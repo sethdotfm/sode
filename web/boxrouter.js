@@ -40,7 +40,7 @@ export function paintBoxRouter(k, b, uid = boxRouter(k), typed = false) {
   const what = k === 'src' ? 'source' : 'destination';
   const title = rt.title ? ` (${rt.title})` : '';
   b.replaceChildren(`Router ${rt.prefix}`, ...(S.routers.length > 2 ? [icon('chevron-down')] : []));
-  b.dataset.pbTip = typed
+  b.dataset.blTip = typed
     ? `The text names router ${rt.prefix}${title}. Select to change the router.`
     : `A ${what} number with no prefix is on router ${rt.prefix}${title}. Select to change the router.`;
 }
@@ -50,7 +50,7 @@ export function paintBoxRouter(k, b, uid = boxRouter(k), typed = false) {
 // the other one. With more, a press opens a list: release on a router after a slide to pick it, or press it after.
 export function wireBoxRouter(k, b, { shown = () => boxRouter(k), typed = () => false, picked }) {
   const paint = () => paintBoxRouter(k, b, shown(), typed());
-  const menu = el('ul', 'pb-menu sode__menu sode__router-menu');
+  const menu = el('ul', 'bl-menu sode__menu sode__router-menu');
   menu.setAttribute('role', 'menu');
   menu.setAttribute('aria-label', 'Routers');
   menu.hidden = true;
@@ -62,7 +62,7 @@ export function wireBoxRouter(k, b, { shown = () => boxRouter(k), typed = () => 
   let hi = -1;
   let sliding = false;
 
-  const items = () => [...menu.querySelectorAll('.pb-menu__item')];
+  const items = () => [...menu.querySelectorAll('.bl-menu__item')];
   const mark = (i) => {
     hi = i;
     items().forEach((it, j) => it.classList.toggle('active', j === i));
@@ -82,13 +82,13 @@ export function wireBoxRouter(k, b, { shown = () => boxRouter(k), typed = () => 
     const now = routerData(shown()).uid;
     menu.replaceChildren(
       ...S.routers.map((r) => {
-        const it = el('button', 'pb-menu__item', el('span', 'sode__num', `${r.prefix}.`), r.title || `Router ${r.prefix}`);
+        const it = el('button', 'bl-menu__item', el('span', 'sode__num', `${r.prefix}.`), r.title || `Router ${r.prefix}`);
         it.type = 'button';
         it.tabIndex = -1;
         it.dataset.uid = r.uid;
         it.setAttribute('role', 'menuitemradio');
         it.setAttribute('aria-checked', String(r.uid === now));
-        if (r.uid === now) it.append(el('span', 'pb-menu__hint', icon('check')));
+        if (r.uid === now) it.append(el('span', 'bl-menu__hint', icon('check')));
         return el('li', null, it);
       }),
     );
@@ -96,7 +96,7 @@ export function wireBoxRouter(k, b, { shown = () => boxRouter(k), typed = () => 
     b.setAttribute('aria-expanded', 'true');
     mark(S.routers.findIndex((r) => r.uid === now));
   };
-  const itemAt = (e) => document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.sode__router-menu .pb-menu__item');
+  const itemAt = (e) => document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.sode__router-menu .bl-menu__item');
 
   // Focus stays in the box, so its text and its open match list stay.
   b.addEventListener('mousedown', (e) => e.preventDefault());
@@ -122,7 +122,7 @@ export function wireBoxRouter(k, b, { shown = () => boxRouter(k), typed = () => 
     else if (!b.contains(document.elementFromPoint(e.clientX, e.clientY))) close();
   });
   menu.addEventListener('click', (e) => {
-    const it = e.target.closest('.pb-menu__item');
+    const it = e.target.closest('.bl-menu__item');
     if (it) pick(it.dataset.uid);
   });
   document.addEventListener('pointerdown', (e) => {

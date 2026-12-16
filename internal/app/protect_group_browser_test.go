@@ -53,7 +53,7 @@ func TestChromeProtectGroupInHistory(t *testing.T) {
 		b.eval(`document.getElementById('confirm-ok').click(); true`)
 	}
 	top := `document.querySelectorAll('#history > .sode__hist-row')`
-	topRow := `(() => { const r = document.querySelector('#history > .sode__hist-row'); return r ? { chip: r.querySelector('.sode__hist-route > .pb-badge')?.textContent, dst: r.querySelector('.sode__end--dst')?.textContent, note: r.querySelector('.sode__hist-route .sode__hist-note')?.textContent || '', status: r.querySelector('.sode__status-text')?.textContent } : null; })()`
+	topRow := `(() => { const r = document.querySelector('#history > .sode__hist-row'); return r ? { chip: r.querySelector('.sode__hist-route > .bl-badge')?.textContent, dst: r.querySelector('.sode__end--dst')?.textContent, note: r.querySelector('.sode__hist-route .sode__hist-note')?.textContent || '', status: r.querySelector('.sode__status-text')?.textContent } : null; })()`
 
 	// A click, then a Shift+click 32 pickable rows on: the Router lock on 12 is left out.
 	pick()

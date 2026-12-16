@@ -17,7 +17,7 @@ const ROW_REM = 2; // keep in step with .sode-rlist__row in panels.css
 // the items go in (addItems), and onAdd gets the items added, in list order.
 export function createRouterList(o) {
   const { key, what } = o;
-  const find = el('input', 'pb-input');
+  const find = el('input', 'bl-input');
   find.id = `ed-${key}-find`;
   find.type = 'search';
   find.autocomplete = 'off';
@@ -28,12 +28,12 @@ export function createRouterList(o) {
   find.setAttribute('aria-controls', `ed-${key}-router`);
   find.setAttribute('aria-label', `Find ${what}s on the router`);
   const FIND_TIP = `Enter: add the highlighted. ${keyLabel('shift+enter')}: add all.`;
-  find.dataset.pbTip = FIND_TIP;
+  find.dataset.blTip = FIND_TIP;
   const count = el('span', 'sode-edge__count');
   count.id = `ed-${key}-shown`;
-  const addAll = btn('pb-btn--outline pb-btn--sm', '', () => addMatches());
+  const addAll = btn('bl-btn--outline bl-btn--sm', '', () => addMatches());
   addAll.id = `ed-${key}-add`;
-  addAll.dataset.pbTip = keyLabel('shift+enter');
+  addAll.dataset.blTip = keyLabel('shift+enter');
   const box = el('div', 'sode-rlist');
   box.id = `ed-${key}-router`;
   box.setAttribute('role', 'listbox');
@@ -41,16 +41,16 @@ export function createRouterList(o) {
   box.setAttribute('aria-label', `${what[0].toUpperCase()}${what.slice(1)}s on the router`);
   const field = el('div', 'sode-rlist__field');
   box.append(field);
-  const search = el('div', 'pb-input-group sode-rlist__find', find, el('span', 'pb-input-group__addon', icon('search')));
+  const search = el('div', 'bl-input-group sode-rlist__find', find, el('span', 'bl-input-group__addon', icon('search')));
   const selNote = el('span', 'sode-edge__sel');
   selNote.id = `ed-${key}-rsel`;
   selNote.setAttribute('role', 'status');
   const ADD_TIP = 'Add selected';
-  const addSel = btn('pb-btn--ghost pb-btn--icon pb-btn--sm', '', () => addPicked());
+  const addSel = btn('bl-btn--ghost bl-btn--icon bl-btn--sm', '', () => addPicked());
   addSel.append(icon('plus'));
   addSel.id = `ed-${key}-add-sel`;
   addSel.setAttribute('aria-label', 'Add the selected ones');
-  addSel.dataset.pbTip = ADD_TIP;
+  addSel.dataset.blTip = ADD_TIP;
   const acts = el('div', 'sode-edge__acts', selNote, el('span', 'sode-panels__spacer'), addAll, addSel);
   acts.setAttribute('role', 'toolbar');
   acts.setAttribute('aria-label', `Selected ${what}s on the router`);
@@ -147,9 +147,9 @@ export function createRouterList(o) {
     const n = sel.selected.size;
     selNote.textContent = `${n} selected`;
     addSel.disabled = off || !n;
-    addSel.dataset.pbTip = why || ADD_TIP;
+    addSel.dataset.blTip = why || ADD_TIP;
     find.disabled = !!why;
-    find.dataset.pbTip = why || FIND_TIP;
+    find.dataset.blTip = why || FIND_TIP;
     node.toggleAttribute('data-off', !!why);
     // While Follow the router is on nothing can be added, so the part hides. An empty list folds away and leaves its
     // room to the panel's list; Find stays, and the list opens again for what it finds.

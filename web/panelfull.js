@@ -8,7 +8,7 @@ const KEY = 'sode-panel-full';
 function setIcon(button, { icon: name, label }) {
   button.replaceChildren(icon(name));
   button.setAttribute('aria-label', label);
-  button.dataset.pbTip = label;
+  button.dataset.blTip = label;
 }
 
 // paint is apply() in initChrome, which forces Full width where the button cannot show. stored() is the choice.

@@ -450,17 +450,17 @@ function itemSummary(item, boxed, prot, since) {
   const before = bySource(item.dst.n, all, uid).map((r) => srcRow(r.levels, tallyText(r.src, uid), null, null, uid));
   return [
     ...item.groups.map((g) => routeRow(g.levels, labelNode(g.src), labelNode(item.dst), uid)),
-    item.via ? el('div', 'sode__route', el('span', 'pb-badge', `Via ${item.via}`)) : null,
+    item.via ? el('div', 'sode__route', el('span', 'bl-badge', `Via ${item.via}`)) : null,
     ...(since ? changedSince(item) : []).map((r) =>
       el(
         'div',
         'sode__route',
         levelBar(r.levels, uid),
-        el('span', 'pb-badge pb-badge--warn', 'Changed since'),
+        el('span', 'bl-badge bl-badge--warn', 'Changed since'),
         `now ${tallyText(r.src, uid)}; undo will replace it`,
       ),
     ),
-    alreadyThere(item) ? el('div', 'sode__route', el('span', 'pb-badge', 'Already there')) : null,
+    alreadyThere(item) ? el('div', 'sode__route', el('span', 'bl-badge', 'Already there')) : null,
     prot ? el('div', 'sode__route', levelBar(prot.levels, uid), ...prot.holds.map(holdBadge), 'will be refused') : null,
     ...undoNotes(item).map((t) => el('div', 'sode__hist-note', t)),
     ...(!before.length
@@ -480,8 +480,8 @@ export function planSummary(plan, { prot = new Map(), spaceHint = false } = {}) 
     plan.warnings?.length
       ? el(
           'div',
-          'pb-alert pb-alert--warn',
-          el('div', null, el('div', 'pb-alert__title', `${plan.warnings.length} left out`), ...plan.warnings.map((l) => el('div', null, l))),
+          'bl-alert bl-alert--warn',
+          el('div', null, el('div', 'bl-alert__title', `${plan.warnings.length} left out`), ...plan.warnings.map((l) => el('div', null, l))),
         )
       : null,
   ];
@@ -512,7 +512,7 @@ function mixedParts(plan, prot) {
   const itemBox = (x, n) => {
     const p = shown.has(x.i) ? null : prot.get(x.i);
     shown.add(x.i);
-    const badge = x.staged ? el('span', 'pb-badge sode__plan-staged', 'Staged') : null;
+    const badge = x.staged ? el('span', 'bl-badge sode__plan-staged', 'Staged') : null;
     return planItemBox({ ...x.i, groups: x.groups }, `${n + 1}/${total}`, p, false, badge);
   };
   return [
@@ -530,13 +530,13 @@ function extraBox(plan, spaceHint) {
   const names = x.items.map((i) => i.dst.label);
   // label: the put-back offer of a tie take's Undo (tieundorules.js), else the External follow entries.
   const text = x.label || `Also undo ${n} External follow ${n === 1 ? 'entry' : 'entries'}: ${names.slice(0, 3).join(', ')}${n > 3 ? ', …' : ''}`;
-  const c = el('input', 'pb-check__input');
+  const c = el('input', 'bl-check__input');
   c.type = 'checkbox';
   c.checked = x.on;
   c.addEventListener('change', () => {
     x.on = c.checked;
   });
-  return el('label', 'pb-check sode__plan-extra', c, el('span', 'pb-check__label', `${text}${spaceHint ? ' (Space)' : ''}`));
+  return el('label', 'bl-check sode__plan-extra', c, el('span', 'bl-check__label', `${text}${spaceHint ? ' (Space)' : ''}`));
 }
 
 // This browser's last patch as numbers, so names stay current. Null until it makes one: History

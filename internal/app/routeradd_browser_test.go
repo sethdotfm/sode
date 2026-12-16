@@ -76,7 +76,7 @@ func TestChromeSettingsAddRemoveRouter(t *testing.T) {
 	b.eval(`document.getElementById('router-remove').click(); true`)
 	b.waitFor("the note lists the preset", `(() => { const n = document.getElementById('router-remove-note'); return n.textContent.includes('1 preset') && n.textContent.includes('Preset Stage (Everyone)')
 		&& n.textContent.includes('removes 1 tie line') && n.textContent.includes('Tie line TIE 3'); })()`)
-	b.eval(`[...document.querySelectorAll('#router-remove-note .pb-btn')].find((x) => x.textContent === 'Remove router B').click(); true`)
+	b.eval(`[...document.querySelectorAll('#router-remove-note .bl-btn')].find((x) => x.textContent === 'Remove router B').click(); true`)
 	b.waitFor("router B staged", `document.querySelector('#routers-list [data-router="`+uid+`"]').textContent.includes('Remove on Save')`)
 	save("Removed. Makes 1 preset Broken and removes 1 tie line.")
 	for deadline := time.Now().Add(10 * time.Second); (len(a.r().cfg.Routers) - 1) > 0; time.Sleep(50 * time.Millisecond) {

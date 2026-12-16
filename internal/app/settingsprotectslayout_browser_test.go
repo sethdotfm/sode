@@ -70,7 +70,7 @@ func TestChromeSettingsProtectsLayout(t *testing.T) {
 	routersShot(b, "B1-25", `.sode__pgroup[data-router="`+uids[1]+`"] .sode__pgroup-head`, "")
 	want("the link", `document.querySelector('`+link+`').textContent`, "Open router settings")
 	want("the note", `document.querySelector('`+link+`').previousElementSibling.textContent`, "Protect is off for this router, because Sode's device number is 0.")
-	if cls := text(`document.querySelector('` + link + `').className`); cls != "pb-btn pb-btn--outline" {
+	if cls := text(`document.querySelector('` + link + `').className`); cls != "bl-btn bl-btn--outline" {
 		t.Errorf("the link is %q, want a normal outline button", cls)
 	}
 	b.sameMiddle("the note and its link", `.sode__pgroup[data-router="`+uids[1]+`"] .sode__pgroup-notes > *`)
@@ -95,7 +95,7 @@ func TestChromeSettingsRouterFilterWidth(t *testing.T) {
 	routersShot(b, "B1-27", "#protects-tools", "")
 	max := b.tokenPx("#protects-tools", "20rem")
 	for _, id := range []string{"protects-router", "tielines-router"} {
-		if w := b.eval(`document.getElementById('` + id + `').closest('.pb-select-wrap').getBoundingClientRect().width`).(float64); w > max+layoutTol {
+		if w := b.eval(`document.getElementById('` + id + `').closest('.bl-select-wrap').getBoundingClientRect().width`).(float64); w > max+layoutTol {
 			t.Errorf("#%s is %.1fpx wide, want at most %.1fpx", id, w, max)
 		}
 	}

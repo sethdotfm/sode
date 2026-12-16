@@ -157,7 +157,7 @@ func TestChromePaletteMain(t *testing.T) {
 	b.waitFor("the Palette opens for Bo", paletteShown)
 	paletteFind(b, "change my pin", "setting:my-user/account-pin")
 	paletteKey(b, "Enter", false)
-	pinDlg := `document.getElementById('sode-pin-title')?.closest('.pb-modal-root, [role="dialog"]')`
+	pinDlg := `document.getElementById('sode-pin-title')?.closest('[role="dialog"]')`
 	b.waitFor("Change my PIN opens its dialog without Settings", `!!`+pinDlg+`?.offsetParent && document.documentElement.dataset.view !== 'settings'`)
 	b.eval(`document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); true`)
 	b.waitFor("the PIN dialog closes", `!`+pinDlg+`?.offsetParent`)

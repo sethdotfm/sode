@@ -1,17 +1,17 @@
 /* Desktop layout: the patch composer (Source, Destination, Levels) and its pieces. Load after base.css. */
 
 .sode__mark {
-  color: var(--pb-text-strong);
-  font-size: calc(var(--pb-text-xl) * 2.5);
-  font-weight: var(--pb-weight-bold);
-  letter-spacing: var(--pb-tracking-label);
+  color: var(--bl-text-strong);
+  font-size: calc(var(--bl-text-xl) * 2.5);
+  font-weight: var(--bl-weight-bold);
+  letter-spacing: var(--bl-tracking-label);
   margin: 0;
 }
 
 .sode__boxes {
   /* Boxes keep their own height so a dropdown hangs right off its input. */
   align-items: start;
-  column-gap: var(--pb-space-6);
+  column-gap: var(--bl-space-6);
   display: grid;
   /* Three groups of one width: Source, Destination with +, and Levels with Take and Clear. The arrow is between the
      first two. An empty track as wide as the arrow makes the space between the last two the same; a margin would make
@@ -38,7 +38,7 @@
 /* Destination and + share a group. The routes under Destination are in row 2 of the page's grid (subgrid), under the
    box only and level with the routes under Source. */
 .sode__group--dst {
-  column-gap: var(--pb-space-2);
+  column-gap: var(--bl-space-2);
   display: grid;
   grid-column: 3;
   grid-row: 1 / span 2;
@@ -55,7 +55,7 @@
    (subgrid), so 17 levels show with no scroll. */
 .sode__group--levels {
   align-items: start;
-  column-gap: var(--pb-space-6);
+  column-gap: var(--bl-space-6);
   display: grid;
   grid-column: -2;
   grid-row: 1;
@@ -67,7 +67,7 @@
 /* The box's own gap is the group's: a subgrid with a smaller gap grows its tracks by half the difference, and the text
    box ran into the space before Take. */
 .sode__group--levels > .sode__box--levels {
-  column-gap: var(--pb-space-6);
+  column-gap: var(--bl-space-6);
   grid-column: 1 / -1;
   grid-row: 1;
   grid-template-columns: subgrid;
@@ -82,8 +82,8 @@
 }
 /* The key note shows only in keyboard mode (history.css), so out of it a box keeps no room for it: a long name, or
    levels such as "1-17 (All)", runs to the box's edge. */
-html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .pb-input {
-  padding-right: var(--pb-space-3);
+html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
+  padding-right: var(--bl-space-3);
 }
 .sode__group--levels > .sode__box--take {
   grid-column: 2;
@@ -98,7 +98,7 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .pb-input {
 .sode__box {
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
   position: relative;
 }
 /* As high as the Last and Next chips, also when a head has none (the blank heads over the arrow, + and Take), so the
@@ -108,32 +108,32 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .pb-input {
 }
 .sode__entry {
   display: flex;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
   position: relative;
 }
 .sode__entry > .sode__keyed {
   flex: 1 1 auto;
 }
-.pb-btn.sode__add {
-  border-color: var(--pb-edge);
-  font-size: var(--pb-text-xl);
+.bl-btn.sode__add {
+  border-color: var(--bl-edge);
+  font-size: var(--bl-text-xl);
   height: var(--sode-h-field);
-  padding: 0 var(--pb-space-5);
+  padding: 0 var(--bl-space-5);
 }
 /* The one Clear sits next to Take, as high as Take. */
 .sode__takes {
   display: flex;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
 }
-.pb-btn.sode__clear-all {
+.bl-btn.sode__clear-all {
   height: var(--sode-h-field);
-  padding: 0 var(--pb-space-4);
+  padding: 0 var(--bl-space-4);
 }
 /* A click flips the boxes. prepaint.js sets the order before first paint. */
-.pb-btn.sode__to {
-  font-size: var(--pb-text-xl);
+.bl-btn.sode__to {
+  font-size: var(--bl-text-xl);
   height: var(--sode-h-field);
-  padding: 0 var(--pb-space-5);
+  padding: 0 var(--bl-space-5);
 }
 .sode__to::before {
   content: "→";
@@ -157,16 +157,16 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .pb-input {
   position: absolute;
   right: 0;
   top: 100%;
-  z-index: var(--pb-z-dropdown, 10);
+  z-index: var(--bl-z-dropdown, 10);
 }
 .sode__menu-pop:has(> .sode__menu:not([hidden])) {
-  box-shadow: var(--pb-shadow-overlay);
+  box-shadow: var(--bl-shadow-overlay);
 }
 .sode__menu-pop > .sode__menu {
   box-shadow: none;
 }
 .sode__menu {
-  max-height: calc(var(--pb-control-h) * 9 + var(--pb-space-2) * 2);
+  max-height: calc(var(--bl-control-h) * 9 + var(--bl-space-2) * 2);
   overflow-y: scroll;
   overscroll-behavior: contain;
   width: auto;
@@ -184,11 +184,11 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .pb-input {
    where the placeholder text goes. It shows only while the box has focus, and goes away with the first typed character. */
 .sode__armed {
   align-items: center;
-  color: var(--pb-text-muted);
+  color: var(--bl-text-muted);
   display: flex;
-  font-size: var(--pb-text-md);
-  gap: var(--pb-space-2);
-  left: calc(var(--pb-space-3) + var(--sode-side-w));
+  font-size: var(--bl-text-md);
+  gap: var(--bl-space-2);
+  left: calc(var(--bl-space-3) + var(--sode-side-w));
   overflow: hidden;
   pointer-events: none;
   position: absolute;
@@ -198,8 +198,8 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .pb-input {
   white-space: nowrap;
 }
 .sode__armed[hidden],
-.sode__keyed > .pb-input:not(:focus) ~ .sode__armed,
-.sode__keyed > .pb-input:not(:placeholder-shown) ~ .sode__armed {
+.sode__keyed > .bl-input:not(:focus) ~ .sode__armed,
+.sode__keyed > .bl-input:not(:placeholder-shown) ~ .sode__armed {
   display: none;
 }
 .sode__armed > .sode__end {
@@ -208,40 +208,40 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .pb-input {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* The chosen destinations under the box: the same destination chip as History's, with patchbay's remove button. */
+/* The chosen destinations under the box: the same destination chip as History's, with the kit's remove button. */
 :root:not([data-layout="phone"]) .sode__end.sode__dst-chip {
   align-items: center;
   display: inline-flex;
-  gap: var(--pb-space-2);
-  padding-right: var(--pb-space-2);
+  gap: var(--bl-space-2);
+  padding-right: var(--bl-space-2);
 }
 /* One line over the match rows: what a typed list skips, or why the Source box lists nothing (boxlist.js). */
 .sode__menu-note {
-  color: var(--pb-text-muted);
-  font-size: var(--pb-text-xs);
+  color: var(--bl-text-muted);
+  font-size: var(--bl-text-xs);
   list-style: none;
-  padding: var(--pb-space-2) var(--pb-space-4);
+  padding: var(--bl-space-2) var(--bl-space-4);
 }
 .sode__menu-count {
-  background: var(--pb-surface-overlay);
-  border: var(--pb-border-w) solid var(--pb-edge);
+  background: var(--bl-surface-overlay);
+  border: var(--bl-border-w) solid var(--bl-edge);
   border-top: 0;
-  color: var(--pb-text-muted);
-  font-size: var(--pb-text-xs);
+  color: var(--bl-text-muted);
+  font-size: var(--bl-text-xs);
   display: flex;
   justify-content: space-between;
-  padding: var(--pb-space-2) var(--pb-space-4);
+  padding: var(--bl-space-2) var(--bl-space-4);
 }
 .sode__menu-count[hidden] {
   display: none;
 }
 /* Room for the Show all button: a compact control and the gap above it. */
 .sode__box {
-  --sode-all-h: calc(var(--sode-h-compact) + var(--pb-space-1));
+  --sode-all-h: calc(var(--sode-h-compact) + var(--bl-space-1));
 }
 .sode__menu-all {
   display: flex;
-  padding-top: var(--pb-space-1);
+  padding-top: var(--bl-space-1);
 }
 .sode__menu-all[hidden] {
   display: none;
@@ -259,21 +259,21 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .pb-input {
 .sode__entry ~ .sode__chips:not([hidden]) {
   min-width: 100%;
   width: 0;
-  margin-top: calc(var(--sode-all-h) - var(--pb-space-2));
+  margin-top: calc(var(--sode-all-h) - var(--bl-space-2));
 }
-.sode__menu-all .pb-btn {
-  color: var(--pb-text-muted);
-  font-size: var(--pb-text-xs);
+.sode__menu-all .bl-btn {
+  color: var(--bl-text-muted);
+  font-size: var(--bl-text-xs);
   height: var(--sode-h-compact);
   min-height: 0;
-  padding: 0 var(--pb-space-3);
+  padding: 0 var(--bl-space-3);
 }
-.sode__menu-all .pb-btn:hover {
-  color: var(--pb-text-strong);
+.sode__menu-all .bl-btn:hover {
+  color: var(--bl-text-strong);
 }
 .sode__num {
-  color: var(--pb-text-muted);
-  font-family: var(--pb-font-num);
+  color: var(--bl-text-muted);
+  font-family: var(--bl-font-num);
   min-width: 4ch;
   text-align: right;
 }
@@ -281,12 +281,12 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .pb-input {
 .sode__box--levels {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  margin-left: var(--pb-space-8);
+  margin-left: var(--bl-space-8);
   /* The picks are small squares in two rows. 9 columns (17 levels) and Select All fit under the Levels group; more
      columns scroll sideways inside the picks, so the box never grows a tall stack of picks. */
   --sode-picker-cols: 9;
-  --sode-pick-w: calc(var(--pb-space-8) + var(--pb-space-1));
-  --sode-pick-gap: var(--pb-space-1);
+  --sode-pick-w: calc(var(--bl-space-8) + var(--bl-space-1));
+  --sode-pick-gap: var(--bl-space-1);
 }
 .sode__box--levels[hidden] {
   display: none;
@@ -296,7 +296,7 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .pb-input {
   min-width: 100%;
   width: 0;
 }
-/* The Levels box's Last chip is never narrower than "Last 0–10" (about 5.05rem at --pb-text-md). A longer list is cut
+/* The Levels box's Last chip is never narrower than "Last 0–10" (about 5.05rem at --bl-text-md). A longer list is cut
    with an ellipsis, and its tip shows all of it (cutOff, tooltip.js). On a narrow window the chip runs on past the text
    box, over the blank head of Take and Clear. The head stacks over the Take box, so a press there still reaches the
    chip. */
@@ -305,7 +305,7 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .pb-input {
   z-index: 1;
 }
 .sode__box--levels > .sode__box-head > [data-last],
-.sode__box--levels > .sode__box-head > [data-last] > .pb-chip.sode__last:not(.sode__next) {
+.sode__box--levels > .sode__box-head > [data-last] > .bl-chip.sode__last:not(.sode__next) {
   min-width: 5.5rem;
 }
 .sode__box--levels > .sode__keyed {
@@ -319,7 +319,7 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .pb-input {
    nothing to the column's width. Only an odd number of levels makes the first pick two rows high (base.css). */
 .sode__box--levels > .sode__picker {
   --sode-all-w: 3.25rem;
-  column-gap: var(--pb-space-3);
+  column-gap: var(--bl-space-3);
   container-type: inline-size;
   flex-wrap: nowrap;
   min-width: 0;
@@ -327,7 +327,7 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .pb-input {
 .sode__box--levels .sode__levels {
   --sode-step: calc(var(--sode-pick-w) + var(--sode-pick-gap));
   --sode-cols: min(var(--sode-bar-cols, 1), var(--sode-picker-cols));
-  --sode-fit: round(down, 100cqw - var(--sode-all-w) - var(--pb-space-3) + var(--sode-pick-gap), var(--sode-step));
+  --sode-fit: round(down, 100cqw - var(--sode-all-w) - var(--bl-space-3) + var(--sode-pick-gap), var(--sode-step));
   flex: none;
   gap: var(--sode-pick-gap);
   grid-template-columns: repeat(var(--sode-bar-cols, 1), var(--sode-pick-w));
@@ -338,7 +338,7 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .pb-input {
   width: max(var(--sode-pick-w), min(var(--sode-cols) * var(--sode-step), var(--sode-fit)) - var(--sode-pick-gap));
 }
 .sode__box--levels .sode__pick {
-  font-size: var(--pb-text-xs);
+  font-size: var(--bl-text-xs);
   height: var(--sode-pick-w);
   line-height: 1;
   min-height: 0;
@@ -350,9 +350,9 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .pb-input {
 }
 /* Select All takes the rest of the row, so it ends under Clear and its two words fit on one line. In a narrow box it
    keeps --sode-all-w and its words go on two lines. */
-.sode__box--levels .pb-btn.sode__all {
+.sode__box--levels .bl-btn.sode__all {
   align-content: center;
-  column-gap: var(--pb-space-2);
+  column-gap: var(--bl-space-2);
   flex: 1 1 var(--sode-all-w);
   flex-direction: row;
   flex-wrap: wrap;
@@ -364,8 +364,8 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .pb-input {
 .sode__under {
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-3);
-  margin-top: var(--pb-space-6);
+  gap: var(--bl-space-3);
+  margin-top: var(--bl-space-6);
 }
 .sode__under:empty {
   display: none;
@@ -381,11 +381,11 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .pb-input {
 .sode__under-head {
   align-items: center;
   display: flex;
-  gap: var(--pb-space-3);
+  gap: var(--bl-space-3);
 }
 .sode__down-arrow {
-  color: var(--pb-text-strong);
-  font-size: var(--pb-text-xl);
+  color: var(--bl-text-strong);
+  font-size: var(--bl-text-xl);
 }
 .sode__down-arrow::before {
   content: "↓";
@@ -396,31 +396,31 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .pb-input {
 .sode__scroll {
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-3);
-  max-height: calc(var(--pb-control-h) * 6);
+  gap: var(--bl-space-3);
+  max-height: calc(var(--bl-control-h) * 6);
   overflow-y: scroll;
-  padding-right: var(--pb-space-2);
+  padding-right: var(--bl-space-2);
 }
 /* The levels bar keeps a styled native bar; the other scrollers here get big ones (bigscroll.js). */
 .sode__bar::-webkit-scrollbar {
-  height: var(--pb-space-2);
-  width: var(--pb-space-2);
+  height: var(--bl-space-2);
+  width: var(--bl-space-2);
 }
 .sode__bar::-webkit-scrollbar-track {
-  background: var(--pb-edge-soft);
+  background: var(--bl-edge-soft);
 }
 .sode__bar::-webkit-scrollbar-thumb {
-  background: var(--pb-text-muted);
+  background: var(--bl-text-muted);
 }
 .sode__feed {
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-3);
+  gap: var(--bl-space-3);
 }
 .sode__chips {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
 }
 
 /* Compact view (pref compact, html[data-compact]): desktop only, and the usual page again while a preset picks takes from
@@ -436,11 +436,11 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .pb-input {
   grid-template-columns: minmax(0, var(--sode-main-w));
   max-width: var(--sode-main-w);
   min-height: 100dvh;
-  padding: calc(var(--sode-pad-bottom) + var(--sode-down-h, 0px)) var(--pb-space-8) var(--sode-pad-bottom);
+  padding: calc(var(--sode-pad-bottom) + var(--sode-down-h, 0px)) var(--bl-space-8) var(--sode-pad-bottom);
   place-content: center;
 }
 :root[data-layout="desktop"][data-compact]:not([data-sode-pick=""]) #patch-view {
-  gap: var(--pb-space-6);
+  gap: var(--bl-space-6);
   position: relative;
 }
 /* compactcentre.js sets the nudge that puts the boxes, not the whole block, at the viewport's centre. Relative offsets,
@@ -451,7 +451,7 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .pb-input {
 }
 :root[data-layout="desktop"][data-compact]:not([data-sode-pick=""]) #patch-view > .sode__result {
   left: 0;
-  margin-top: var(--pb-space-4);
+  margin-top: var(--bl-space-4);
   position: absolute;
   top: 100%;
 }
@@ -462,11 +462,11 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .pb-input {
 }
 :root[data-layout="desktop"][data-compact]:not([data-sode-pick=""]) #patch-view .sode__presets > .sode__label {
   flex: none;
-  font-size: var(--pb-text-xs);
+  font-size: var(--bl-text-xs);
 }
 :root[data-layout="desktop"][data-compact]:not([data-sode-pick=""]) .sode__presets > .sode__sets {
   flex: 0 1 auto;
-  gap: var(--pb-space-1);
+  gap: var(--bl-space-1);
   justify-content: center;
 }
 /* With no pins the empty run would still take a gap and pull the group off centre. */
@@ -474,8 +474,8 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .pb-input {
   display: none;
 }
 :root[data-layout="desktop"][data-compact]:not([data-sode-pick=""]) .sode__presets .sode__set {
-  font-size: var(--pb-text-xs);
-  min-height: var(--pb-control-h-sm);
+  font-size: var(--bl-text-xs);
+  min-height: var(--bl-control-h-sm);
 }
 /* The corner items fade out but keep their place, tab stop and name. Hover or focus shows them again. The status hides
    only while both links are up (sode__conn--ok, desktop.js). The Lock bar fades on .sode-lock__who-bar, since
@@ -483,7 +483,7 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .pb-input {
 :root[data-layout="desktop"][data-compact]:not([data-view="settings"]) .sode__conn--ok,
 :root[data-layout="desktop"][data-compact]:not([data-view="settings"], [data-sode-lock]) .sode-lock__who:not(.is-hand) .sode-lock__who-bar {
   opacity: 0;
-  transition: opacity var(--sode-motion-reveal) var(--pb-ease);
+  transition: opacity var(--sode-motion-reveal) var(--bl-ease);
 }
 :root[data-layout="desktop"][data-compact]:not([data-view="settings"]) .sode__conn--ok:is(:hover, :focus-within),
 :root[data-layout="desktop"][data-compact]:not([data-view="settings"], [data-sode-lock])
@@ -493,11 +493,11 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .pb-input {
 }
 /* Degraded (sode__conn--degraded, connview.js): only the Routers icon and its count of lost routers stay. The Server
    status fades as it does while every link is up. The full status shows again with the Lost link banner. */
-:root[data-layout="desktop"][data-compact]:not([data-view="settings"]) .sode__conn--degraded:not(:hover, :focus-within) > :is(.pb-status, .sode__conn-addr) {
+:root[data-layout="desktop"][data-compact]:not([data-view="settings"]) .sode__conn--degraded:not(:hover, :focus-within) > :is(.bl-status, .sode__conn-addr) {
   opacity: 0;
 }
-:root[data-layout="desktop"][data-compact]:not([data-view="settings"]) .sode__conn--degraded :is(.pb-status, .sode__conn-addr) {
-  transition: opacity var(--sode-motion-reveal) var(--pb-ease);
+:root[data-layout="desktop"][data-compact]:not([data-view="settings"]) .sode__conn--degraded :is(.bl-status, .sode__conn-addr) {
+  transition: opacity var(--sode-motion-reveal) var(--bl-ease);
 }
 /* A transparent apron reaches from each faded corner item toward the middle and out to the viewport edges, so a pointer
    anywhere near the corner brings it back. Kept short of the centred block at 1280x720; TestChromeMainCompact checks it. */
@@ -511,13 +511,13 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .pb-input {
 }
 :root[data-layout="desktop"][data-compact]:not([data-view="settings"]) .sode__conn--ok::before {
   left: calc(var(--sode-apron) * -2);
-  right: calc(var(--pb-space-5) * -1);
-  top: calc(var(--pb-space-4) * -1);
+  right: calc(var(--bl-space-5) * -1);
+  top: calc(var(--bl-space-4) * -1);
 }
 :root[data-layout="desktop"][data-compact]:not([data-view="settings"], [data-sode-lock]) .sode-lock__who:not(.is-hand)::before {
-  left: calc(var(--pb-space-5) * -1);
+  left: calc(var(--bl-space-5) * -1);
   right: calc(var(--sode-apron) * -2);
-  top: calc(var(--pb-space-4) * -1 - var(--sode-down-h, 0px));
+  top: calc(var(--bl-space-4) * -1 - var(--sode-down-h, 0px));
 }
 
 /* Home's bar (bar.css) has the page content's edges. */
@@ -531,5 +531,5 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .pb-input {
 }
 /* The page starts below the bar and its line. */
 :root[data-layout="desktop"] .sode {
-  padding-top: calc(max(10vh, var(--pb-space-4) + var(--sode-h-action) + var(--pb-space-8)) + var(--sode-down-h, 0px));
+  padding-top: calc(max(10vh, var(--bl-space-4) + var(--sode-h-action) + var(--bl-space-8)) + var(--sode-down-h, 0px));
 }

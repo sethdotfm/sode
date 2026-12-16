@@ -64,7 +64,7 @@ func TestChromeBookmarks(t *testing.T) {
 	b.waitFor("outside Bo's Rights: grey with No access", bookmarkChips+`[1].dataset.state === 'noAccess' && `+bookmarkChips+`[1].textContent.includes('No access')`)
 	b.eval(bookmarkChips + `[4].click(); true`)
 	b.waitFor("a Settings button bookmark presses the button", `!!document.getElementById('profiles-title')?.offsetParent`)
-	b.eval(`document.querySelector('#profiles-title').closest('.pb-modal').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); true`)
+	b.eval(`document.querySelector('#profiles-title').closest('.bl-modal').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); true`)
 	b.waitFor("the profile dialog closed", `!document.getElementById('profiles-title')?.offsetParent`)
 	b.eval(`document.getElementById('settings-back').click(); true`)
 	b.eval(bookmarkChips + `[1].click(); true`)

@@ -24,7 +24,7 @@ const STEPS = {
 // next match. The step buttons show only while the box has text, which is when the placeholder is gone.
 export function findBoxes(host, { onText, onMode, onStep }) {
   const make = (kind) => {
-    const input = el('input', 'pb-input sode-gridpanel__find-input');
+    const input = el('input', 'bl-input sode-gridpanel__find-input');
     input.type = 'text';
     input.autocomplete = 'off';
     input.spellcheck = false;
@@ -37,12 +37,12 @@ export function findBoxes(host, { onText, onMode, onStep }) {
     key.setAttribute('aria-hidden', 'true');
     // Tab goes between the boxes, so the buttons are out of the Tab order, as the mode button is.
     const steps = STEPS[kind].map(([dir, name, tip]) => {
-      const b = el('button', 'pb-btn pb-btn--ghost pb-btn--icon pb-btn--sm sode-gridpanel__find-step', icon(name));
+      const b = el('button', 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm sode-gridpanel__find-step', icon(name));
       b.type = 'button';
       b.tabIndex = -1;
       b.hidden = true;
       b.dataset.dir = String(dir);
-      b.dataset.pbTip = tip;
+      b.dataset.blTip = tip;
       b.setAttribute('aria-label', tip.split('.')[0]);
       b.addEventListener('click', () => {
         onStep(kind, dir);
@@ -61,7 +61,7 @@ export function findBoxes(host, { onText, onMode, onStep }) {
   let now = 'find';
   // One switch is the mode of both boxes: on is Filter, off is Find. A switch, not a button, so it reads as a mode
   // and not as an action. A click goes back to the box, so Tab still goes between the boxes.
-  const sw = el('input', 'pb-switch__input');
+  const sw = el('input', 'bl-switch__input');
   sw.type = 'checkbox';
   sw.setAttribute('role', 'switch');
   sw.setAttribute('aria-label', MODE.filter);
@@ -79,7 +79,7 @@ export function findBoxes(host, { onText, onMode, onStep }) {
   };
   const mode = el('div', 'sode-gridpanel__find-mode', side('find'), sw, side('filter'));
   mode.dataset.mode = now;
-  mode.dataset.pbTip = `Find marks the matches. Filter shows only the matches. ${keyLabel('ctrl+/')}`;
+  mode.dataset.blTip = `Find marks the matches. Filter shows only the matches. ${keyLabel('ctrl+/')}`;
   // On a phone a focused box opens the keyboard, so a mode change leaves focus where it is.
   mode.addEventListener('click', () => document.documentElement.dataset.layout !== 'phone' && boxes[last].input.focus());
   // The phone shows the mode as two named choices in place of the switch (gridpanelphone.css).

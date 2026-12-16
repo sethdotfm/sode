@@ -32,7 +32,7 @@ func TestChromeGridPanelLiveLists(t *testing.T) {
 		window.key = (n, key) => n.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
 		document.getElementById('ed-live').click(); true`)
 	b.waitFor("the live grid shows the saved order", `firstSrc() === '0' && firstDst() === '0'`)
-	b.waitFor("the drawer starts closed, and its lists cannot take focus", `!document.getElementById('ed-live-drawer').classList.contains('pb-drawer--open') && document.getElementById('ed-live-drawer').inert && document.getElementById('ed-live-lists').getAttribute('aria-expanded') === 'false'`)
+	b.waitFor("the drawer starts closed, and its lists cannot take focus", `!document.getElementById('ed-live-drawer').classList.contains('bl-drawer--open') && document.getElementById('ed-live-drawer').inert && document.getElementById('ed-live-lists').getAttribute('aria-expanded') === 'false'`)
 
 	b.eval(`window.liveBand = () => ['#panel-take', '#panel-clear', '.sode-gridpanel__deck'].map((s) => { const r = document.querySelector('#ed-live-view ' + s).getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(','); }).join('|');
 		window.bandWas = liveBand(); window.gridW = document.querySelector('#ed-live-view .sode-gridpanel__scroll').getBoundingClientRect().width;
@@ -45,7 +45,7 @@ func TestChromeGridPanelLiveLists(t *testing.T) {
 	})()`)
 	b.waitFor("Edit lists opens the drawer with the editor's own Sources list, which has height, and Add from the router folds away with nothing to add", `(() => {
 		const d = document.getElementById('ed-live-drawer');
-		return d.classList.contains('pb-drawer--open') && !d.inert && document.getElementById('ed-live-lists').getAttribute('aria-pressed') === 'true' && d.contains(document.getElementById('ed-sources-col'))
+		return d.classList.contains('bl-drawer--open') && !d.inert && document.getElementById('ed-live-lists').getAttribute('aria-pressed') === 'true' && d.contains(document.getElementById('ed-sources-col'))
 			&& document.getElementById('ed-sources-list').clientHeight > 0 && document.querySelector('#ed-sources-col .sode-rlist').hidden
 			&& !!document.getElementById('ed-sources-list').offsetParent && !document.getElementById('ed-destinations-list').offsetParent;
 	})()`)
@@ -59,7 +59,7 @@ func TestChromeGridPanelLiveLists(t *testing.T) {
 		const l = document.getElementById('ed-sources-list'); l.focus(); key(l, 'ArrowDown'); key(l, 'Escape'); true`)
 	b.waitFor("keys in the drawer move the list's highlight", `document.querySelector('#ed-sources-list li.is-cur')?.dataset.id === '0'`)
 	b.waitFor("keys in the drawer never move the grid's cursor", `cursorAt() === cursorWas`)
-	b.waitFor("Esc in a list drops its selection and keeps the drawer open", `document.getElementById('ed-sources-sel').textContent === '0 selected' && document.getElementById('ed-live-drawer').classList.contains('pb-drawer--open')`)
+	b.waitFor("Esc in a list drops its selection and keeps the drawer open", `document.getElementById('ed-sources-sel').textContent === '0 selected' && document.getElementById('ed-live-drawer').classList.contains('bl-drawer--open')`)
 
 	b.eval(`window.shift = (n) => n.dispatchEvent(new MouseEvent('click', { shiftKey: true, bubbles: true, cancelable: true }));
 		row('sources', 0).querySelector('.sode-pages__name').click(); shift(row('sources', 9).querySelector('.sode-pages__name')); true`)
@@ -93,14 +93,14 @@ func TestChromeGridPanelLiveLists(t *testing.T) {
 	b.waitFor("Esc closes only the Icon library dialog, and the staged route stays", `document.getElementById('ed-lib-dialog').hidden && !document.getElementById('ed-live-art').hidden && !!document.querySelector('#ed-live-view .sode-gridpanel__xp[data-s="staged"]')`)
 	b.eval(`document.getElementById('panel-clear').click(); true`)
 	b.waitFor("Clear drops it", `!document.querySelector('#ed-live-view .sode-gridpanel__xp[data-s="staged"]')`)
-	b.eval(`[...document.querySelectorAll('#ed-live-art .pb-btn')].find((x) => x.textContent === 'Hide text').click(); true`)
+	b.eval(`[...document.querySelectorAll('#ed-live-art .bl-btn')].find((x) => x.textContent === 'Hide text').click(); true`)
 	b.waitFor("Hide text hides the names on the live grid and keeps their words", `(() => {
 		const n = document.querySelector('#ed-live-view .sode-gridpanel__src[data-src="0"]:not([hidden])');
 		return n?.hasAttribute('data-hide-text') && getComputedStyle(n).fontSize === '0px' && n.textContent.includes('Black') && !document.querySelector('#ed-live-view .sode-gridpanel__src[data-src="3"][data-hide-text]');
 	})()`)
 	b.shot("hidden")
 	b.eval(`key(document.querySelector('#ed-live-art .sode-side__find'), 'Escape'); true`)
-	b.waitFor("Esc closes only the Artwork panel and puts the Cell tab back", `document.getElementById('ed-live-art').hidden && document.getElementById('ed-live-drawer').classList.contains('pb-drawer--open') && document.getElementById('panel-ed-cell').contains(document.getElementById('ed-cell-kind'))`)
+	b.waitFor("Esc closes only the Artwork panel and puts the Cell tab back", `document.getElementById('ed-live-art').hidden && document.getElementById('ed-live-drawer').classList.contains('bl-drawer--open') && document.getElementById('panel-ed-cell').contains(document.getElementById('ed-cell-kind'))`)
 	b.eval(`{ const l = document.getElementById('ed-sources-list'); l.focus(); key(l, 'Escape'); } true`)
 	b.waitFor("the selection goes", `document.getElementById('ed-sources-sel').textContent === '0 selected'`)
 
@@ -156,7 +156,7 @@ func TestChromeGridPanelLiveLists(t *testing.T) {
 	}
 
 	b.eval(`key(document.getElementById('ed-live-close'), 'Escape'); true`)
-	b.waitFor("Esc in the drawer, out of a list, closes it", `!document.getElementById('ed-live-drawer').classList.contains('pb-drawer--open') && document.getElementById('ed-live-lists').getAttribute('aria-pressed') === 'false' && document.activeElement === document.getElementById('ed-live-lists')`)
+	b.waitFor("Esc in the drawer, out of a list, closes it", `!document.getElementById('ed-live-drawer').classList.contains('bl-drawer--open') && document.getElementById('ed-live-lists').getAttribute('aria-pressed') === 'false' && document.activeElement === document.getElementById('ed-live-lists')`)
 	b.waitFor("closed, the grid has its width back and draws crosspoints to its right edge", `(() => {
 		const sc = document.querySelector('#ed-live-view .sode-gridpanel__scroll'), r = sc.getBoundingClientRect();
 		const hit = document.elementsFromPoint(r.right - 40, r.top + r.height * 0.6);

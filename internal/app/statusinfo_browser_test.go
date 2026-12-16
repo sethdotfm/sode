@@ -63,14 +63,14 @@ func TestChromeStatusInfoWithLogRights(t *testing.T) {
 		const st = [...document.querySelectorAll('#conn .sode__state')];
 		const use = (n, sel) => n.querySelector(sel)?.getAttribute('href');
 		const open = document.querySelector('#conn-routers > button.sode__conn-open');
-		return st.length === 2 && st.every((d) => d.dataset.state === 'ok' && d.getAttribute('role') === 'img' && use(d, '.sode__state-badge use') === '#pb-i-circle-check')
-			&& use(st[0], ':scope > svg use') === '#pb-i-server' && use(st[1], ':scope > svg use') === '#pb-i-server-nas'
+		return st.length === 2 && st.every((d) => d.dataset.state === 'ok' && d.getAttribute('role') === 'img' && use(d, '.sode__state-badge use') === '#bl-i-circle-check')
+			&& use(st[0], ':scope > svg use') === '#bl-i-server' && use(st[1], ':scope > svg use') === '#bl-i-sode-server-nas'
 			&& st.map((d) => d.getAttribute('aria-label')).join('|') === 'Server connected|Router connected'
-			&& [...document.querySelectorAll('#conn .pb-status')].map((s) => s.textContent).join('|') === 'Server|Router'
+			&& [...document.querySelectorAll('#conn .bl-status')].map((s) => s.textContent).join('|') === 'Server|Router'
 			&& !!open && open.contains(st[1]) && open.getAttribute('aria-expanded') === 'false' && !document.getElementById('conn').hasAttribute('title');
 	})()`)
 	b.waitFor("the hover box is shut", `!(`+hoverBoxOpen+`)`)
-	pointAt(b, "#conn > .pb-status")
+	pointAt(b, "#conn > .bl-status")
 	b.waitFor("a hover on the Server status shows the hover box", hoverBoxOpen+` && !(`+routerListOpen+`)`)
 	b.waitFor("Server run time from api/health", `/Server run time\s*\d+ (second|minute)/.test(`+hoverBoxText+`)`)
 	b.waitFor("Router link and address", `/Router link\s*Connected/.test(`+hoverBoxText+`) && /Address\s*127\.0\.0\.1:/.test(`+hoverBoxText+`)`)
@@ -135,7 +135,7 @@ func TestChromeStatusInfoWithLogRights(t *testing.T) {
 // uptime, since a refused ask writes a locked row to the Communication Log.
 func TestChromeStatusInfoWithoutLogRights(t *testing.T) {
 	b := statusInfoPage(t, config.Locks{Log: true})
-	pointAt(b, "#conn > .pb-status")
+	pointAt(b, "#conn > .bl-status")
 	b.waitFor("hover box open", hoverBoxOpen)
 	b.waitFor("Server run time and Router link in the hover box", `/Server run time\s*\d+ (second|minute)/.test(`+hoverBoxText+`) && /Router link\s*Connected/.test(`+hoverBoxText+`)`)
 	b.eval(`new Promise((r) => setTimeout(r, 500))`)

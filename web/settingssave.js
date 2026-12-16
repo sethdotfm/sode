@@ -100,7 +100,7 @@ const fieldset = (key) =>
   topFieldset(srcOf(key).node?.(key)) || topFieldset(keyNode(key)) || form.querySelector(`:scope > fieldset[data-section="${sectionOfKey(key)}"]`);
 const sections = () => [...form.querySelectorAll(':scope > fieldset[data-section]')];
 const sectionName = (fs) => fs.querySelector(':scope > legend').firstChild.textContent.trim();
-const checkText = (node) => labelText(node?.closest('.pb-check')?.querySelector('.pb-check__label'));
+const checkText = (node) => labelText(node?.closest('.bl-check')?.querySelector('.bl-check__label'));
 const forText = (node) => node && labelText(form.querySelector(`label[for="${node.id}"]`));
 
 function place(r) {
@@ -171,9 +171,9 @@ function paintMarks() {
     const row = { key, sub: null };
     const note = refusalNote(r, (v) => show(row, v));
     const node = srcOf(key).node?.(key);
-    const mark = el('div', 'pb-note pb-note--warn sode__refused', node ? note : `${label(row)}: ${note}`);
+    const mark = el('div', 'bl-note bl-note--warn sode__refused', node ? note : `${label(row)}: ${note}`);
     mark.dataset.refused = key;
-    if (node) (node.closest('.sode__field') || node.closest('.pb-check') || node).after(mark);
+    if (node) (node.closest('.sode__field') || node.closest('.bl-check') || node).after(mark);
     else fieldset(key).append(mark);
   }
 }
@@ -184,13 +184,13 @@ function paintPresetMarks() {
   for (const r of changes()) {
     const name = markOf(r);
     const src = srcOf(r.key);
-    const at = name && (src.node ? src.node(r.key)?.closest('.sode__field, .pb-check') : fieldset(r.key));
+    const at = name && (src.node ? src.node(r.key)?.closest('.sode__field, .bl-check') : fieldset(r.key));
     if (!at || done.has(at)) continue;
     done.add(at);
-    const mark = el('span', 'pb-badge sode__preset-mark', name);
+    const mark = el('span', 'bl-badge sode__preset-mark', name);
     // In the label: next to a field or a check, the badge would be one more grid or flex item and break the row.
     const host = src.node
-      ? (at.matches('.pb-check') ? at.querySelector('.pb-check__label') : at.querySelector(':scope > label, :scope > .sode__label')) || at
+      ? (at.matches('.bl-check') ? at.querySelector('.bl-check__label') : at.querySelector(':scope > label, :scope > .sode__label')) || at
       : at;
     host.append(mark);
   }
@@ -235,7 +235,7 @@ export function unwarn() {
 
 function renderSaveState() {
   // The bdi keeps the path in its own order inside the code's right-to-left cut (base.css #settings-path).
-  const path = S.configPath ? el('code', { 'data-pb-tip': S.configPath }, el('bdi', { dir: 'ltr' }, S.configPath)) : null;
+  const path = S.configPath ? el('code', { 'data-bl-tip': S.configPath }, el('bdi', { dir: 'ltr' }, S.configPath)) : null;
   // The hint stays while the Exit warning shows, so the bar keeps its shape.
   $('settings-path').classList.toggle('sode__path-shown', !dirty() && !!path);
   $('settings-path').replaceChildren(

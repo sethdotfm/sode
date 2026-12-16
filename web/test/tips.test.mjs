@@ -5,7 +5,7 @@ import './domstub.mjs';
 import { el } from '../core.js';
 import { placeTip } from '../tooltip.js';
 
-// A blank data-pb-tip draws an empty bubble on hover (patchbay's ::after), so a tip is either words or no attribute.
+// A blank data-bl-tip draws an empty bubble on hover (the kit's ::after), so a tip is either words or no attribute.
 test('el() leaves out a blank tip', () => {
   const real = globalThis.document;
   globalThis.document = {
@@ -19,9 +19,9 @@ test('el() leaves out a blank tip', () => {
     }),
   };
   try {
-    assert.ok(!('data-pb-tip' in el('label', { 'data-pb-tip': '' }).attrs));
-    assert.ok(!('data-pb-tip' in el('label', { 'data-pb-tip': '  ' }).attrs));
-    assert.equal(el('label', { 'data-pb-tip': 'Must be unused' }).attrs['data-pb-tip'], 'Must be unused');
+    assert.ok(!('data-bl-tip' in el('label', { 'data-bl-tip': '' }).attrs));
+    assert.ok(!('data-bl-tip' in el('label', { 'data-bl-tip': '  ' }).attrs));
+    assert.equal(el('label', { 'data-bl-tip': 'Must be unused' }).attrs['data-bl-tip'], 'Must be unused');
   } finally {
     globalThis.document = real;
   }
@@ -30,7 +30,7 @@ test('el() leaves out a blank tip', () => {
 test('no page or module sets an empty tip or title', () => {
   const dir = new URL('../', import.meta.url);
   const files = readdirSync(dir).filter((f) => /\.(js|html)$/.test(f));
-  const blank = /data-pb-tip=(""|'')|\btitle=(""|'')|pbTip\s*=\s*(''|""|``)|'data-pb-tip':\s*(''|""|``)/;
+  const blank = /data-bl-tip=(""|'')|\btitle=(""|'')|blTip\s*=\s*(''|""|``)|'data-bl-tip':\s*(''|""|``)/;
   const hits = files.flatMap((f) =>
     readFileSync(new URL(f, dir), 'utf8')
       .split('\n')
@@ -39,14 +39,14 @@ test('no page or module sets an empty tip or title', () => {
   assert.deepEqual(hits, []);
 });
 
-// Every data-pb-tip draws in tooltip.js's fixed tip on the body, so no modal or scroller cuts it off (AB-09).
+// Every data-bl-tip draws in tooltip.js's fixed tip on the body, so no modal or scroller cuts it off (AB-09).
 test('the CSS tip makes no box, and no page draws one of its own', () => {
   const dir = new URL('../', import.meta.url);
-  assert.match(readFileSync(new URL('base.css', dir), 'utf8'), /\[data-pb-tip\]::after \{\n {2}content: none;\n\}/);
+  assert.match(readFileSync(new URL('base.css', dir), 'utf8'), /\[data-bl-tip\]::after \{\n {2}content: none;\n\}/);
   const files = readdirSync(dir).filter((f) => f.endsWith('.css'));
   const draws = files.flatMap((f) =>
-    [...readFileSync(new URL(f, dir), 'utf8').matchAll(/([^{}]*\[data-pb-tip[^{}]*::after[^{}]*)\{([^}]*)\}/g)]
-      .filter(([, sel, body]) => /\bcontent:/.test(body) && !/^\s*\[data-pb-tip\]::after\s*$/.test(sel.replace(/\/\*[\s\S]*?\*\//g, '')))
+    [...readFileSync(new URL(f, dir), 'utf8').matchAll(/([^{}]*\[data-bl-tip[^{}]*::after[^{}]*)\{([^}]*)\}/g)]
+      .filter(([, sel, body]) => /\bcontent:/.test(body) && !/^\s*\[data-bl-tip\]::after\s*$/.test(sel.replace(/\/\*[\s\S]*?\*\//g, '')))
       .map(([, sel]) => `${f}: ${sel.trim()}`),
   );
   assert.deepEqual(draws, []);
@@ -60,10 +60,10 @@ test('placeTip keeps the tip inside the window', () => {
   const box = (left, top, width = 100, height = 40) => ({ left, top, width, height, right: left + width, bottom: top + height });
   // Under the element, centred.
   assert.deepEqual(placeTip({ r: box(400, 100), w, h, vw, vh }), { left: 350, top: 144 });
-  // pb-tip--start and pb-tip--end line it up with an edge.
+  // bl-tip--start and bl-tip--end line it up with an edge.
   assert.equal(placeTip({ r: box(400, 100), w, h, vw, vh, align: 'start' }).left, 400);
   assert.equal(placeTip({ r: box(400, 100), w, h, vw, vh, align: 'end' }).left, 300);
-  // pb-tip--top puts it over the element.
+  // bl-tip--top puts it over the element.
   assert.equal(placeTip({ r: box(400, 100), w, h, vw, vh, up: true }).top, 66);
   // No room under it: over it. No room over it: under it.
   assert.equal(placeTip({ r: box(400, 550), w, h, vw, vh }).top, 516);
@@ -88,7 +88,7 @@ test('placeTip keeps the tip off the field', () => {
   const label = box(400, 100, 100, 20),
     field = box(400, 124, 300, 32);
   assert.equal(placeTip({ r: label, w, h, vw, vh, avoid: field }).top, 66);
-  // pb-tip--top over a field that is over the control: the tip goes under the control.
+  // bl-tip--top over a field that is over the control: the tip goes under the control.
   assert.equal(placeTip({ r: box(400, 200, 100, 20), w, h, vw, vh, up: true, avoid: box(400, 160, 300, 36) }).top, 224);
   // A field to the side, clear of the tip: the tip keeps its own side.
   assert.equal(placeTip({ r: label, w, h, vw, vh, avoid: box(800, 124, 100, 32) }).top, 124);

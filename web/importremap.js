@@ -68,7 +68,7 @@ function picker(st, uid, row, off, onChange) {
     else if (!opts.some(([v]) => v === value)) opts.push([value, shown(cur[0], nameOf(cur[0]), off)]);
   }
   opts.push(['other', 'Other…']);
-  const sel = el('select', 'pb-select');
+  const sel = el('select', 'bl-select');
   for (const [v, t] of opts) {
     const o = el('option', null, t);
     o.value = v;
@@ -81,7 +81,7 @@ function picker(st, uid, row, off, onChange) {
     M.applyChoice(Object.values(st.rowsBy).flat(), st.choices, row.key, v, st.sel.sel);
     onChange(row.key);
   };
-  const other = el('input', 'pb-input sode__xi-other');
+  const other = el('input', 'bl-input sode__xi-other');
   other.setAttribute('list', `xi-names-${uid}-${row.kind}`);
   other.placeholder = 'Name or number';
   other.setAttribute('aria-label', `Target for ${M.rowLabel(row, off)}`);
@@ -100,7 +100,7 @@ function picker(st, uid, row, off, onChange) {
     }
     choose(sel.value);
   });
-  return el('span', 'sode__xi-pick', el('span', 'pb-select-wrap', sel), other);
+  return el('span', 'sode__xi-pick', el('span', 'bl-select-wrap', sel), other);
 }
 
 function nameRow(st, uid, row, off, onChange) {
@@ -146,13 +146,13 @@ function bulkBar(st, onChange) {
     for (const rows of Object.values(st.rowsBy)) M.bulk(rows, st.choices, action, keys);
     onChange('');
   };
-  const b = (id, text, action) => Object.assign(btn('pb-btn--outline pb-btn--sm', text, run(action)), { id });
+  const b = (id, text, action) => Object.assign(btn('bl-btn--outline bl-btn--sm', text, run(action)), { id });
   const count = el('span', 'sode__hint sode__xi-count');
   count.id = 'xi-selected';
-  const help = el('span', 'sode__xi-help pb-tip--end', icon('circle-help'));
+  const help = el('span', 'sode__xi-help bl-tip--end', icon('circle-help'));
   help.tabIndex = 0;
   help.setAttribute('aria-label', 'Keys for the list');
-  help.setAttribute('data-pb-tip', `${LIST_HELP} Buttons act on selected rows.`);
+  help.setAttribute('data-bl-tip', `${LIST_HELP} Buttons act on selected rows.`);
   return el(
     'div',
     'sode__xi-bulk',
@@ -171,7 +171,7 @@ export function remapView(st, { off, onChange, onRouter, fmt }) {
   const o = off();
   const list = el('div', 'sode__xi-remap');
   for (const r of rm.routers) {
-    const sel = el('select', 'pb-select');
+    const sel = el('select', 'bl-select');
     sel.id = `xi-router-${r.uid}`;
     sel.dataset.key = `router:${r.uid}`;
     for (const x of M.routerOptions(r, st.targets)) {
@@ -186,12 +186,12 @@ export function remapView(st, { off, onChange, onRouter, fmt }) {
       onRouter();
     });
     const label = Object.assign(el('label', null, el('strong', null, r.title || r.uid)), { htmlFor: sel.id });
-    list.append(el('div', 'sode__xi-router', label, el('span', 'pb-select-wrap', sel)));
+    list.append(el('div', 'sode__xi-router', label, el('span', 'bl-select-wrap', sel)));
     const rows = st.rowsBy[r.uid] || [];
     const target = rm.targets.find((x) => x.uid === st.targets[r.uid]);
     if (!target) continue;
     const note = M.namesNote(target, fmt);
-    if (note) list.append(el('p', `pb-note${target.noNames ? ' pb-note--warn' : ''} sode__xi-offline`, note));
+    if (note) list.append(el('p', `bl-note${target.noNames ? ' bl-note--warn' : ''} sode__xi-offline`, note));
     const need = rows.filter(M.needsChoice);
     const moved = rows.filter((x) => x.state === 'moved');
     const asIs = rows.length - need.length - moved.length;
@@ -199,7 +199,7 @@ export function remapView(st, { off, onChange, onRouter, fmt }) {
     box.append(...need.map((x) => nameRow(st, r.uid, x, o, onChange)));
     if (moved.length) {
       const open = st.open.has(r.uid);
-      const caret = btn('pb-btn--ghost pb-btn--sm sode__xi-moved', `${open ? '▾' : '▸'} Moved automatically (${moved.length})`, () => {
+      const caret = btn('bl-btn--ghost bl-btn--sm sode__xi-moved', `${open ? '▾' : '▸'} Moved automatically (${moved.length})`, () => {
         if (open) st.open.delete(r.uid);
         else st.open.add(r.uid);
         onChange('');
@@ -221,7 +221,7 @@ export function remapView(st, { off, onChange, onRouter, fmt }) {
   return [el('h3', 'sode__label sode__xi-h', 'Router names'), bar, list];
 }
 
-const linkTo = (text, fn) => el('li', null, btn('pb-btn--ghost pb-btn--sm', text, fn));
+const linkTo = (text, fn) => el('li', null, btn('bl-btn--ghost bl-btn--sm', text, fn));
 
 export function remapReview(st, goTo) {
   const out = [];

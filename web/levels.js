@@ -122,7 +122,7 @@ function inkFor(hex) {
 // ink null: the swatch token carries its own ink.
 export function levelStyle(l) {
   if (l.color) return { color: l.color, ink: inkFor(l.color) };
-  return { color: `var(--pb-signal-${l.swatch})`, ink: null };
+  return { color: `var(--bl-signal-${l.swatch})`, ink: null };
 }
 
 // The router of a route's typed levels. That is the router of its first destination, else the router that the

@@ -13,14 +13,14 @@
 }
 :root[data-layout="phone"] .sode-gridpanel__deck {
   align-items: center;
-  background: var(--pb-surface-raised);
-  border-bottom: var(--pb-border-w) solid var(--pb-edge-light);
-  column-gap: var(--pb-space-2);
+  background: var(--bl-surface-raised);
+  border-bottom: var(--bl-border-w) solid var(--bl-edge-light);
+  column-gap: var(--bl-space-2);
   display: grid;
   grid-template-columns: auto auto minmax(0, 1fr) auto auto;
   /* viewport-fit=cover (panel.html): a Home Screen copy draws under the status bar. */
-  padding: max(var(--pb-space-2), env(safe-area-inset-top)) var(--pb-space-2) var(--pb-space-2);
-  row-gap: var(--pb-space-2);
+  padding: max(var(--bl-space-2), env(safe-area-inset-top)) var(--bl-space-2) var(--bl-space-2);
+  row-gap: var(--bl-space-2);
 }
 :root[data-layout="phone"] .sode-gridpanel__deck > .sode-gridpanel__levels:not([hidden]) {
   display: contents;
@@ -38,8 +38,8 @@
   grid-column: 1;
 }
 :root[data-layout="phone"] .sode-gridpanel__lv {
-  font-family: var(--pb-font-num);
-  gap: var(--pb-space-1);
+  font-family: var(--bl-font-num);
+  gap: var(--bl-space-1);
   grid-column: 2;
   max-width: 7rem;
   overflow: hidden;
@@ -47,7 +47,7 @@
 }
 :root[data-layout="phone"] .sode-gridpanel__lv-word {
   font-family: inherit;
-  font-size: var(--pb-text-xs);
+  font-size: var(--bl-text-xs);
   text-transform: uppercase;
 }
 :root[data-layout="phone"] .sode-gridpanel__deck .sode-gridpanel__note {
@@ -60,13 +60,13 @@
 :root[data-layout="phone"] .sode-gridpanel__deck .sode-gridpanel__take {
   align-self: center;
   grid-column: 5;
-  min-height: var(--pb-control-h);
+  min-height: var(--bl-control-h);
   min-width: 5.5rem;
 }
 /* The title row: one line, cut off with an ellipsis. Its buttons wait for More. */
 :root[data-layout="phone"] .sode-gridpanel__deck .sode-panels__head {
   flex-wrap: nowrap;
-  gap: var(--pb-space-3);
+  gap: var(--bl-space-3);
   grid-column: 1 / -1;
   grid-row: 1;
   margin: 0;
@@ -77,11 +77,11 @@
 }
 :root[data-layout="phone"] .sode-gridpanel__deck .sode-gridpanel__name {
   align-items: baseline;
-  gap: var(--pb-space-3);
+  gap: var(--bl-space-3);
   min-width: 0;
 }
 :root[data-layout="phone"] .sode-gridpanel__deck .sode-panels__title {
-  font-size: var(--pb-text-lg);
+  font-size: var(--bl-text-lg);
   line-height: 1.2;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -122,7 +122,7 @@
    holds the same rule for the main page. */
 :root[data-layout="phone"] .sode-gridpanel__deck :is(.sode__input, .sode-gridpanel__find-input) {
   font-size: max(16px, 1rem);
-  height: var(--pb-control-h);
+  height: var(--bl-control-h);
 }
 /* The position strips and the corner ranges (gridpanelpos.js): the phone layout only. */
 .sode-gridpanel__pos,
@@ -148,7 +148,7 @@
   width: var(--sode-pos-w);
 }
 .sode-gridpanel__pos-thumb {
-  background: color-mix(in oklab, var(--pb-text-strong) 55%, transparent);
+  background: color-mix(in oklab, var(--bl-text-strong) 55%, transparent);
   height: 100%;
   width: 100%;
 }
@@ -168,9 +168,9 @@
 :root[data-layout="phone"] .sode-gridpanel__head > .sode-gridpanel__label {
   justify-content: start;
   letter-spacing: normal;
-  padding-inline: var(--pb-space-1);
+  padding-inline: var(--bl-space-1);
 }
-:root[data-layout="phone"] .sode-gridpanel__head > .sode-gridpanel__label > .pb-icon {
+:root[data-layout="phone"] .sode-gridpanel__head > .sode-gridpanel__label > .bl-icon {
   display: none;
 }
 :root[data-layout="phone"] .sode-gridpanel__head > .sode-gridpanel__label--src {
@@ -186,10 +186,10 @@
 :root[data-layout="phone"] .sode-gridpanel__range {
   align-items: center;
   display: inline-flex;
-  font-family: var(--pb-font-num);
-  font-size: var(--pb-text-2xs);
-  gap: var(--pb-space-1);
-  padding-inline: var(--pb-space-1);
+  font-family: var(--bl-font-num);
+  font-size: var(--bl-text-2xs);
+  gap: var(--bl-space-1);
+  padding-inline: var(--bl-space-1);
   white-space: nowrap;
 }
 :root[data-layout="phone"] .sode-gridpanel__range--src {
@@ -211,9 +211,9 @@
 :root[data-layout="phone"] .sode-gridpanel__finds > .sode-gridpanel__find-choice {
   align-items: center;
   display: flex;
-  gap: var(--pb-space-3);
-  margin-bottom: var(--pb-space-1);
+  gap: var(--bl-space-3);
+  margin-bottom: var(--bl-space-1);
 }
-:root[data-layout="phone"] .sode-gridpanel__find-choice > .pb-btn-group {
+:root[data-layout="phone"] .sode-gridpanel__find-choice > .bl-btn-group {
   flex: none;
 }

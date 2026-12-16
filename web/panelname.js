@@ -6,15 +6,15 @@ export function initName(box, rename) {
   const draw = (name, editable) => {
     box.hidden = false;
     if (!editable) return box.replaceChildren(el('span', 'sode-panels__device', name));
-    const b = el('button', 'pb-btn pb-btn--ghost pb-btn--sm sode-panels__device', name, icon('text-cursor-input'));
+    const b = el('button', 'bl-btn bl-btn--ghost bl-btn--sm sode-panels__device', name, icon('text-cursor-input'));
     b.type = 'button';
-    b.dataset.pbTip = 'Rename';
+    b.dataset.blTip = 'Rename';
     b.setAttribute('aria-label', `Instance name ${name}. Rename`);
     b.addEventListener('click', () => edit(name));
     box.replaceChildren(b);
   };
   function edit(name) {
-    const input = el('input', 'pb-input sode-panels__device-input');
+    const input = el('input', 'bl-input sode-panels__device-input');
     input.type = 'text';
     input.maxLength = 40;
     input.value = name;

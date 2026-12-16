@@ -6,7 +6,7 @@ const SIDE_TEXT = { src: 'Sources', dst: 'Destinations' };
 
 // io: { set() the active set entry or null, read() the filter shown, put(f), reload() }.
 export function replaceBox(io) {
-  const box = el('div', 'pb-alert pb-alert--warn sode__filters-replace');
+  const box = el('div', 'bl-alert bl-alert--warn sode__filters-replace');
   box.setAttribute('role', 'group');
   box.setAttribute('aria-label', 'Broken terms');
   box.hidden = true;
@@ -15,13 +15,13 @@ export function replaceBox(io) {
     const rows = s ? replaceRows({ f: io.read(), broken: s.broken }, off()) : [];
     box.hidden = !rows.length;
     box.replaceChildren(
-      ...(rows.length ? [el('div', 'pb-alert__title', 'Broken terms')] : []),
+      ...(rows.length ? [el('div', 'bl-alert__title', 'Broken terms')] : []),
       ...rows.map((r) => {
-        const input = el('input', 'pb-input');
+        const input = el('input', 'bl-input');
         input.value = r.now;
         input.placeholder = 'New name or number';
         input.setAttribute('aria-label', `New term for ${r.term}`);
-        const go = el('button', 'pb-btn pb-btn--outline pb-btn--sm', 'Replace term');
+        const go = el('button', 'bl-btn bl-btn--outline bl-btn--sm', 'Replace term');
         go.type = 'button';
         go.addEventListener('click', () => {
           const f = io.read();

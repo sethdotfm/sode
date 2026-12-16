@@ -35,12 +35,12 @@ on('brand', ({ text }) => {
     return;
   }
   barTitle(title, text, title.dataset.page);
-  document.title = title.dataset.pbTip;
+  document.title = title.dataset.blTip;
 });
 
 // The run page leaves the grid's scrolling to the grid's own code.
 if (!id) bigScrollAll();
-else for (const n of document.querySelectorAll('#confirm-body, #keys .pb-modal__body')) bigScroll(n);
+else for (const n of document.querySelectorAll('#confirm-body, #keys .bl-modal__body')) bigScroll(n);
 
 // An Item link names its install, so the panel waits for the hello to say which install this is.
 function runLinked() {

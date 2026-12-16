@@ -38,7 +38,7 @@ func TestChromeGridPanelEditorSelect(t *testing.T) {
 		const s = `+box("ed-sources-col")+`, d = `+box("ed-destinations-col")+`, side = `+box("ed-side")+`;
 		return s.width > 0 && s.right <= d.left && d.right <= side.left && Math.abs(s.top - d.top) < 4 && side.width <= innerWidth / 3 + 1;
 	})()`)
-	b.waitFor("the sidebar keeps Artwork, Panel and Access", `[...document.querySelectorAll('#ed-side .pb-tab')].map((x) => x.textContent).join() === 'Artwork,Panel,Access'`)
+	b.waitFor("the sidebar keeps Artwork, Panel and Access", `[...document.querySelectorAll('#ed-side .bl-tab')].map((x) => x.textContent).join() === 'Artwork,Panel,Access'`)
 	b.waitFor("the sidebar ends inside the window and scrolls inside itself, and the page does not scroll", `(() => {
 		const s = document.getElementById('ed-side');
 		return s.getBoundingClientRect().bottom <= innerHeight + 1 && s.scrollHeight > s.clientHeight && getComputedStyle(s).overflowY === 'auto'
@@ -63,8 +63,8 @@ func TestChromeGridPanelEditorSelect(t *testing.T) {
 	b.waitFor("Artwork selects the Cell tab with Icon A choices open", `document.getElementById('tab-ed-cell').getAttribute('aria-selected') === 'true' && !!cellTab().querySelector('button[aria-label="camera"]')?.offsetParent`)
 	b.eval(`cellTab().querySelector('button[aria-label="camera"]').click(); cellTab().querySelector('[role="group"][aria-label="Icon B"] button[aria-label="7"]').click(); true`)
 	b.waitFor("every selected row shows its artwork, and only those", `[2, 3, 4, 5, 8].every((n) => !!li(n).querySelector('.sode-edge__art')) && !li(6).querySelector('.sode-edge__art')`)
-	b.eval(`[...cellTab().querySelectorAll('.pb-btn')].find((x) => x.textContent === 'Hide text' && !x.hidden).click(); true`)
-	b.waitFor("Hide text on the rows sets it on all five, and the button turns to Show text", `[...cellTab().querySelectorAll('.pb-btn')].some((x) => x.textContent === 'Show text' && !x.hidden)`)
+	b.eval(`[...cellTab().querySelectorAll('.bl-btn')].find((x) => x.textContent === 'Hide text' && !x.hidden).click(); true`)
+	b.waitFor("Hide text on the rows sets it on all five, and the button turns to Show text", `[...cellTab().querySelectorAll('.bl-btn')].some((x) => x.textContent === 'Show text' && !x.hidden)`)
 	b.shot("selected")
 
 	b.eval(`document.querySelector('#ed-destinations-list li[data-id="1"] .sode-pages__name').click(); true`)

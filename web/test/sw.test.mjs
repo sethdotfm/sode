@@ -26,7 +26,7 @@ test('pages and app shell files are kept; the API, the socket, healthz and the w
   const { ctx } = worker();
   const kind = (path, method = 'GET') => ctx.kindOf(`http://sode.test/${path}`, method, 'http://sode.test/');
   for (const p of ['', 'panels', 'panels/', 'panels/editor', 'panels/abc123', 'panels/hall-grid']) assert.equal(kind(p), 'page', p);
-  for (const f of ['main.js', 'base.css', 'panels-logo.svg', 'icon.png', 'vendor/patchbay/css/patchbay.css', 'vendor/fonts/IBMPlexSans-Regular.woff2']) {
+  for (const f of ['main.js', 'base.css', 'panels-logo.svg', 'icon.png', 'vendor/belay-ui/css/bl.css', 'vendor/belay-ui/fonts/AtkinsonHyperlegibleNext.ttf']) {
     assert.equal(kind(f), 'file', f);
   }
   for (const n of [

@@ -60,7 +60,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
 
     const row = el(
       'li',
-      'pb-input sode__hist-row' + (arrived.entry(e) ? ' sode--enter' : '') + curClass(`e${e.id}`),
+      'bl-input sode__hist-row' + (arrived.entry(e) ? ' sode--enter' : '') + curClass(`e${e.id}`),
       el('span', 'sode__hist-id', e.chain ? `#${e.chain[e.chain.length - 1].id}–#${e.id}` : `#${e.id}`),
       histTime(e.time),
       levelBar(known, e.router),
@@ -119,7 +119,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
       const b = el('button', `${cls} sode__end--pick`, it);
       b.type = 'button';
       b.tabIndex = -1;
-      b.dataset.pbTip = 'Add all as destinations';
+      b.dataset.blTip = 'Add all as destinations';
       b.addEventListener('mousedown', (e) => e.preventDefault());
       pickOrAdd(
         b,
@@ -132,7 +132,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     const b = el('button', `${cls} sode__end--pick`, labelNode(it));
     b.type = 'button';
     b.tabIndex = -1;
-    b.dataset.pbTip = `Use as ${k === 'src' ? 'source' : 'destination'}`;
+    b.dataset.blTip = `Use as ${k === 'src' ? 'source' : 'destination'}`;
     b.addEventListener('mousedown', (e) => e.preventDefault());
     pickOrAdd(b, () => useEnd(k, it), k === 'dst' && (() => addEnd(it)));
     return b;
@@ -164,7 +164,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
 
     const row = el(
       'li',
-      'pb-input sode__hist-row' + (arrived.group(f, open) ? ' sode--enter' : '') + curClass(`f${f.group}`),
+      'bl-input sode__hist-row' + (arrived.group(f, open) ? ' sode--enter' : '') + curClass(`f${f.group}`),
       el('span', 'sode__hist-id', groupIds(f)),
       histTime(f.entries[0].time),
       levelBar(groupLevels(f), groupRouter(f)),
@@ -197,7 +197,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     disc.setAttribute('aria-label', aria);
     const head = el(
       'li',
-      'pb-input sode__hist-row' + curClass(key),
+      'bl-input sode__hist-row' + curClass(key),
       el('span', 'sode__hist-id'),
       el('span', 'sode__hist-time'),
       el('span'),

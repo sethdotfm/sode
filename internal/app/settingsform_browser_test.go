@@ -38,28 +38,28 @@ func TestChromeSettingsFormRules(t *testing.T) {
 	// B2-05: My user's buttons are packed from the start with one gap, on every row.
 	view(`[data-section="my-user"]`)
 	b.shot("my-user")
-	myUser := b.boxes("#account .sode__names > .pb-btn:not(.sode__lock-btn)")
+	myUser := b.boxes("#account .sode__names > .bl-btn:not(.sode__lock-btn)")
 	var row []box
 	for _, x := range myUser {
 		if len(row) > 0 && math.Abs(x.Top-row[0].Top) > layoutTol {
-			b.layoutFail(gapErr("My user buttons, one row", row, 'x', b.tokenPx("#account .sode__names", "--pb-space-5")))
+			b.layoutFail(gapErr("My user buttons, one row", row, 'x', b.tokenPx("#account .sode__names", "--bl-space-5")))
 			row = nil
 		}
 		row = append(row, x)
 	}
 	if len(row) > 1 {
-		b.layoutFail(gapErr("My user buttons, last row", row, 'x', b.tokenPx("#account .sode__names", "--pb-space-5")))
+		b.layoutFail(gapErr("My user buttons, last row", row, 'x', b.tokenPx("#account .sode__names", "--bl-space-5")))
 	}
 
 	// B2-08: the This browser grid keeps its column gap between the label, the select and the third column.
 	view(`[data-section="this-browser"]`)
 	b.shot("this-browser")
-	b.gapX("label to select", "--pb-space-5", "label[for=cfg-search-filters]", ".sode__field:has(#cfg-search-filters) > .pb-select-wrap")
+	b.gapX("label to select", "--bl-space-5", "label[for=cfg-search-filters]", ".sode__field:has(#cfg-search-filters) > .bl-select-wrap")
 	gridGap := b.eval(`(() => {
 		const f = document.querySelector('.sode__prefgrid > .sode__field');
 		return getComputedStyle(f).columnGap;
 	})()`)
-	if want := fmt.Sprintf("%gpx", b.tokenPx(".sode__prefgrid > .sode__field", "--pb-space-5")); gridGap != want {
+	if want := fmt.Sprintf("%gpx", b.tokenPx(".sode__prefgrid > .sode__field", "--bl-space-5")); gridGap != want {
 		t.Errorf("This browser rows have a column gap of %v, want %s", gridGap, want)
 	}
 
@@ -69,7 +69,7 @@ func TestChromeSettingsFormRules(t *testing.T) {
 	checkLines := func(what, group string) {
 		t.Helper()
 		g := b.boxes(group)
-		checks := b.boxes(group + " > .pb-check")
+		checks := b.boxes(group + " > .bl-check")
 		if len(g) != 1 || len(checks) < 2 {
 			t.Errorf("%s: %d groups and %d checks shown", what, len(g), len(checks))
 			return
@@ -80,7 +80,7 @@ func TestChromeSettingsFormRules(t *testing.T) {
 			lines++
 			b.layoutFail(sameLeftErr(what+": a line starts on the group's edge", []box{g[0], line[0]}))
 			if len(line) > 1 {
-				b.layoutFail(gapErr(what+": checks on one line", line, 'x', b.tokenPx(group, "--pb-space-5")))
+				b.layoutFail(gapErr(what+": checks on one line", line, 'x', b.tokenPx(group, "--bl-space-5")))
 			}
 		}
 		for _, x := range checks {
@@ -141,7 +141,7 @@ func TestChromeSettingsFormRules(t *testing.T) {
 	ind := b.eval(`(() => {
 		const toc = document.getElementById('settings-toc');
 		const r = document.createElement('button');
-		r.className = 'pb-tab sode__toc-router';
+		r.className = 'bl-tab sode__toc-router';
 		r.textContent = 'Router B';
 		toc.querySelector('.sode__toc-sec').after(r);
 		const pad = (e) => parseFloat(getComputedStyle(e).paddingInlineStart);
@@ -149,7 +149,7 @@ func TestChromeSettingsFormRules(t *testing.T) {
 		r.remove();
 		return out.join();
 	})()`).(string)
-	want := fmt.Sprintf("%g,%g,%g", b.tokenPx("#settings-toc .pb-tab", "--pb-space-7"), b.tokenPx("#settings-toc .pb-tab", "--pb-space-9"), b.tokenPx("#settings-toc .pb-tab", "--pb-space-10"))
+	want := fmt.Sprintf("%g,%g,%g", b.tokenPx("#settings-toc .bl-tab", "--bl-space-7"), b.tokenPx("#settings-toc .bl-tab", "--bl-space-9"), b.tokenPx("#settings-toc .bl-tab", "--bl-space-10"))
 	if ind != want {
 		t.Errorf("sidebar topic, section and router padding %s px, want %s", ind, want)
 	}

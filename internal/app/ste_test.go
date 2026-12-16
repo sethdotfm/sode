@@ -248,7 +248,7 @@ func groupLineComments(file string, cs []steUnit) []steUnit {
 	return out
 }
 
-var htmlAttrAt = regexp.MustCompile(`\b(?:title|placeholder|aria-label|alt|data-label|data-pb-tip)="([^"]*)"`)
+var htmlAttrAt = regexp.MustCompile(`\b(?:title|placeholder|aria-label|alt|data-label|data-bl-tip)="([^"]*)"`)
 
 // uiUnits are the strings a person reads: HTML text and display attributes, and JS string
 // literals split at tags, template holes and newlines. Keys and classes come through too,

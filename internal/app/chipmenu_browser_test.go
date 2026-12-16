@@ -36,7 +36,7 @@ const (
 	chipLock  = `#lock-chip-more`
 	chipOpen  = `(!document.getElementById('lock-chip-menu').hidden && document.getElementById('lock-chip-more').getAttribute('aria-expanded') === 'true')`
 	chipShut  = `document.getElementById('lock-chip-menu').hidden`
-	chipItems = `[...document.querySelectorAll('#lock-chip-menu .pb-menu__item')].filter((b) => !!b.offsetParent).map((b) => b.querySelector('.sode-lock__menu-label').firstChild.textContent).join(',')`
+	chipItems = `[...document.querySelectorAll('#lock-chip-menu .bl-menu__item')].filter((b) => !!b.offsetParent).map((b) => b.querySelector('.sode-lock__menu-label').firstChild.textContent).join(',')`
 )
 
 // mouseTo moves the mouse to the middle of the element that sel finds, with no press.
@@ -96,7 +96,7 @@ func startChipPage(t *testing.T, edit func(*config.Config)) *tab {
 func TestChromeChipMenu(t *testing.T) {
 	b := startChipPage(t, nil)
 	b.waitFor("Sign in on the chip", `!!document.getElementById('lock-chip-signin')?.offsetParent`)
-	b.waitFor("one menu button, no lock button apart", `!!document.getElementById('lock-chip-more')?.offsetParent && document.querySelectorAll('.sode-lock__who button:not(.pb-menu__item):not(#lock-chip-signin)').length === 1 && document.getElementById('lock-chip-more').getAttribute('aria-haspopup') === 'menu'`)
+	b.waitFor("one menu button, no lock button apart", `!!document.getElementById('lock-chip-more')?.offsetParent && document.querySelectorAll('.sode-lock__who button:not(.bl-menu__item):not(#lock-chip-signin)').length === 1 && document.getElementById('lock-chip-more').getAttribute('aria-haspopup') === 'menu'`)
 	realClick(b, "#lock-chip-more")
 	b.waitFor("a guest's drop-down has Lock only, and the click did not lock", chipOpen+` && `+chipItems+` === 'Lock' && !document.documentElement.hasAttribute('data-sode-lock')`)
 	realKey(b, "Escape", "Escape", 27)
@@ -108,7 +108,7 @@ func TestChromeChipMenu(t *testing.T) {
 	b.waitFor("Signed in as Ana in text", chipName+` === 'Signed in as Ana' && !document.documentElement.hasAttribute('data-sode-lock') && !document.querySelector('.sode-lock__who button.sode-lock__who-name, #lock-chip-name, #lock-chip-pin')`)
 	style := b.eval(`(() => {
 		const u = document.querySelector('.sode-lock__who-name > strong'), p = document.createElement('span');
-		p.style.color = 'var(--pb-accent)';
+		p.style.color = 'var(--bl-accent)';
 		document.body.append(p);
 		const accent = getComputedStyle(p).color;
 		p.remove();
@@ -131,7 +131,7 @@ func TestChromeChipMenu(t *testing.T) {
 	realKey(b, "Tab", "Tab", 9)
 	b.waitFor("open on Tab focus, the focus kept on the button", chipOpen+` && document.activeElement === document.querySelector('`+chipLock+`')`)
 	b.waitFor("Lock, Sign out and Step in…", chipItems+` === 'Lock,Sign out,Step in…'`)
-	hint := b.eval(`(() => { const l = document.getElementById('lock-chip-lock'); return [l.querySelector('.pb-menu__hint').textContent, l.getAttribute('aria-keyshortcuts')].join(','); })()`)
+	hint := b.eval(`(() => { const l = document.getElementById('lock-chip-lock'); return [l.querySelector('.bl-menu__hint').textContent, l.getAttribute('aria-keyshortcuts')].join(','); })()`)
 	if hint != "Ctrl+l,Control+L" {
 		t.Fatalf("Lock item hint, aria-keyshortcuts = %v; want Ctrl+l,Control+L", hint)
 	}

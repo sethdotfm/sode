@@ -39,9 +39,9 @@ func TestChromeGridPanelLivePicks(t *testing.T) {
 		return bar.lastElementChild === open && open.previousElementSibling === back && open.getAttribute('aria-pressed') === 'false' && back.getBoundingClientRect().right <= open.getBoundingClientRect().left;
 	})()`)
 	b.eval(`document.getElementById('ed-live-lists').click(); true`)
-	b.waitFor("Edit lists shows it is on while the drawer is open", `document.getElementById('ed-live-lists').getAttribute('aria-pressed') === 'true' && document.getElementById('ed-live-drawer').classList.contains('pb-drawer--open')`)
+	b.waitFor("Edit lists shows it is on while the drawer is open", `document.getElementById('ed-live-lists').getAttribute('aria-pressed') === 'true' && document.getElementById('ed-live-drawer').classList.contains('bl-drawer--open')`)
 	b.eval(`document.getElementById('ed-live-lists').click(); true`)
-	b.waitFor("a second press closes it", `document.getElementById('ed-live-lists').getAttribute('aria-pressed') === 'false' && !document.getElementById('ed-live-drawer').classList.contains('pb-drawer--open')`)
+	b.waitFor("a second press closes it", `document.getElementById('ed-live-lists').getAttribute('aria-pressed') === 'false' && !document.getElementById('ed-live-drawer').classList.contains('bl-drawer--open')`)
 
 	b.waitFor("the bar says Live Editor, the page header keeps its Settings link, and the run has no take note", `document.getElementById('ed-live-title').textContent === 'Live Editor' && document.getElementById('ed-live-bar').getAttribute('aria-labelledby') === 'ed-live-title'
 		&& !!document.querySelector('.sode-ed > .sode-bar .sode-bar__settings')?.offsetParent && !document.querySelector('.sode-live__what')`)
@@ -67,7 +67,7 @@ func TestChromeGridPanelLivePicks(t *testing.T) {
 	b.eval(`{ const x = document.getElementById('ed-destinations-sel-art'); x.focus(); x.click(); } true`)
 	b.waitFor("Artwork opens the Cell tab's artwork over the drawer for that destination", `(() => {
 		const p = document.getElementById('ed-live-art');
-		return !p.hidden && document.getElementById('ed-live-drawer').classList.contains('pb-drawer--open') && p.contains(document.getElementById('ed-cell-kind'))
+		return !p.hidden && document.getElementById('ed-live-drawer').classList.contains('bl-drawer--open') && p.contains(document.getElementById('ed-cell-kind'))
 			&& document.getElementById('ed-cell-kind').textContent.startsWith('Destination 3');
 	})()`)
 	b.eval(`document.querySelector('#ed-live-art .sode-side__icons[aria-label="Icon A"] [aria-label="camera"]').click(); true`)

@@ -2,7 +2,7 @@
 // - The hover box: hover or focus on the Server and Router status shows it. It gives the Server link and run time.
 //   Then it gives one line per router with its 24-hour strip (Log rights), lost routers first (statusinforules.js
 //   hoverRows). It never scrolls, since it closes when the pointer leaves it: past HOVER_ROWS routers, its last line
-//   points to the router list. Patchbay tips hold text only, so this is its own element. It sits inside the status, so
+//   points to the router list. Kit tips hold text only, so this is its own element. It sits inside the status, so
 //   the pointer can move onto it. The phone has no hover box.
 // - The router list: a click or a press on the Routers icon (connview.js paintRouters) opens it. It stays open until
 //   Escape, a click outside it or a second click on the icon. It gives the Server link and its run time, then one line
@@ -127,7 +127,7 @@ function makeBox(root) {
   pop.hidden = true;
   const server = el('div', 'sode-statusinfo__rows');
   const find = el('input', {
-    class: 'pb-input sode-routerlist__find',
+    class: 'bl-input sode-routerlist__find',
     type: 'search',
     'aria-label': 'Find a router',
     placeholder: 'Find a router',
@@ -183,14 +183,14 @@ function makeBox(root) {
     const links = [];
     // Settings > Routers needs an Administrator and a computer (the phone has no Routers topic).
     if (admin() && layout() !== 'phone') {
-      const a = el('a', { class: 'pb-btn pb-btn--outline pb-btn--sm', href: './#settings' }, 'Router settings');
+      const a = el('a', { class: 'bl-btn bl-btn--outline bl-btn--sm', href: './#settings' }, 'Router settings');
       a.addEventListener('click', (e) => {
         close(false);
         routerSettings(x.r.uid, e);
       });
       links.push(a);
     }
-    links.push(el('a', { class: 'pb-btn pb-btn--outline pb-btn--sm', href: 'log' }, 'Communication Log'));
+    links.push(el('a', { class: 'bl-btn bl-btn--outline bl-btn--sm', href: 'log' }, 'Communication Log'));
     kids.push(el('div', 'sode-routerlist__links', ...links));
     r.body.replaceChildren(...kids);
   }

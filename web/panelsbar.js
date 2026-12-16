@@ -26,10 +26,10 @@ function paintDown() {
 
 // A ghost icon link with its tip, as on the Grid head row.
 export function iconLink(cls, name, label, href) {
-  const n = el('a', `pb-btn pb-btn--ghost pb-btn--icon ${cls}`, icon(name, false));
+  const n = el('a', `bl-btn bl-btn--ghost bl-btn--icon ${cls}`, icon(name, false));
   n.href = href;
   n.setAttribute('aria-label', label);
-  n.dataset.pbTip = label;
+  n.dataset.blTip = label;
   return n;
 }
 
@@ -37,10 +37,10 @@ export function iconLink(cls, name, label, href) {
 function panelsLink() {
   const logo = el('span', 'sode-logo sode-panels__logo');
   logo.setAttribute('aria-hidden', 'true');
-  const n = el('a', 'pb-btn pb-btn--ghost pb-btn--icon sode-bar__panels', logo);
+  const n = el('a', 'bl-btn bl-btn--ghost bl-btn--icon sode-bar__panels', logo);
   n.href = 'panels';
   n.setAttribute('aria-label', 'Panels');
-  n.dataset.pbTip = 'Panels';
+  n.dataset.blTip = 'Panels';
   return n;
 }
 
@@ -56,7 +56,7 @@ function guard(a, leave) {
 // Home, with the Home key that presses it from any focus (homekey.js).
 function homeLink() {
   const n = iconLink('sode-bar__home', 'house', 'Sode', './');
-  n.dataset.pbTip = `Sode (${keyLabel(HOME_CHORD)})`;
+  n.dataset.blTip = `Sode (${keyLabel(HOME_CHORD)})`;
   n.setAttribute('aria-keyshortcuts', ariaKeys(HOME_CHORD));
   return n;
 }
@@ -64,11 +64,11 @@ function homeLink() {
 // The Palette, as Ctrl+Shift+P (palette.js).
 const PALETTE_CHORD = 'ctrl+shift+p';
 function paletteButton() {
-  const n = el('button', 'pb-btn pb-btn--ghost pb-btn--icon sode-bar__palette', icon('terminal', false));
+  const n = el('button', 'bl-btn bl-btn--ghost bl-btn--icon sode-bar__palette', icon('terminal', false));
   n.type = 'button';
   n.setAttribute('aria-label', 'Palette');
   n.setAttribute('aria-keyshortcuts', ariaKeys(PALETTE_CHORD));
-  n.dataset.pbTip = `Palette (${keyLabel(PALETTE_CHORD)})`;
+  n.dataset.blTip = `Palette (${keyLabel(PALETTE_CHORD)})`;
   n.addEventListener('click', () => emit('paletteButton'));
   return n;
 }
@@ -95,7 +95,7 @@ export function barTitle(title, site, page = '') {
   const name = el('span', 'sode-bar__name', el('span', 'sode-bar__site', site));
   if (page) name.append(' ', el('span', 'sode-bar__page', page));
   title.replaceChildren(name);
-  title.dataset.pbTip = page ? `${site} ${page}` : site;
+  title.dataset.blTip = page ? `${site} ${page}` : site;
 }
 
 // The least room for a centred title, in rem; with less the title goes back to the bar's left.

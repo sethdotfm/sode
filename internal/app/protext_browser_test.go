@@ -65,7 +65,7 @@ func TestChromeExternalProtectInHistory(t *testing.T) {
 	// The startup dump is in before the second client acts. DSM1 is dst 2 (0-based) on the simulator; 17 levels.
 	simProtect(t, sim, true, 2, 112, 17)
 	// row(word): the History row whose chip says word, as [icon, square, note, status, undo].
-	row := `((word) => { const c = [...document.querySelectorAll('#history .sode__hold-chip')].find((n) => n.textContent === word); if (!c) return null; const r = c.closest('.sode__hist-row'); const u = [...r.querySelectorAll('.sode__hist-actions button')].find((b) => b.textContent.includes('Undo')); return [c.querySelector('use')?.getAttribute('href').split('#')[1].replace(/^pb-i-/, ''), getComputedStyle(c, '::before').content, r.querySelector('.sode__hist-note')?.textContent.trim(), r.querySelector('.sode__status-text')?.textContent, !u || u.disabled]; })`
+	row := `((word) => { const c = [...document.querySelectorAll('#history .sode__hold-chip')].find((n) => n.textContent === word); if (!c) return null; const r = c.closest('.sode__hist-row'); const u = [...r.querySelectorAll('.sode__hist-actions button')].find((b) => b.textContent.includes('Undo')); return [c.querySelector('use')?.getAttribute('href').split('#')[1].replace(/^bl-i-/, ''), getComputedStyle(c, '::before').content, r.querySelector('.sode__hist-note')?.textContent.trim(), r.querySelector('.sode__status-text')?.textContent, !u || u.disabled]; })`
 	b.waitFor("External Protect row", `JSON.stringify(`+row+`('Protect')) === JSON.stringify(['shield', 'none', '(device 112)', 'External', true])`)
 	simProtect(t, sim, false, 2, 112, 17)
 	b.waitFor("External Free Protect row", `JSON.stringify(`+row+`('Free Protect')) === JSON.stringify(['shield-off', 'none', '(device 112)', 'External', true])`)

@@ -139,7 +139,7 @@ func TestChromeImportRemapSelect(t *testing.T) {
 	b.waitFor("the review names the changed term", `/Convert to names/.test(document.querySelector('.sode__xi-pairs')?.textContent || '')`)
 	b.shot("review")
 	b.eval(`document.getElementById('xi-import').click(); true`)
-	b.waitFor("imported", `/^Imported/.test(document.querySelector('.sode__xi .pb-alert')?.textContent || '')`)
+	b.waitFor("imported", `/^Imported/.test(document.querySelector('.sode__xi .bl-alert')?.textContent || '')`)
 	fs := a.r().cfg.FilterSets
 	if len(fs) != 1 || fs[0].Src != `"FILE CAM 0", "FILE CAM 1"` || fs[0].Router != uid {
 		t.Fatalf("filter sets: %+v", fs)

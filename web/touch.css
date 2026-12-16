@@ -1,8 +1,8 @@
 /* Touch screens (pointer: coarse). Last in the cascade on every page, overriding base.css and history.css.
-Patchbay gives pb- fields a 16px floor here (--pb-field-text-min); mobile.css covers the phone's other fields. */
+The kit gives bl- fields a 16px floor here (--bl-field-text-min); mobile.css covers the phone's other fields. */
 @media (pointer: coarse) {
   .sode__search {
-    --sode-search-h: var(--pb-control-h);
+    --sode-search-h: var(--bl-control-h);
   }
   .sode__search > [data-search-clear] {
     height: var(--sode-search-h);
@@ -12,9 +12,9 @@ Patchbay gives pb- fields a 16px floor here (--pb-field-text-min); mobile.css co
 
 /* No hover on touch: a tap would leave a tooltip over the pressed button (and iOS spends the first tap on hover). */
 @media (hover: none) {
-  :root [data-pb-tip]::after,
-  :root [data-pb-tip]:hover::after,
-  :root [data-pb-tip]:focus-visible::after {
+  :root [data-bl-tip]::after,
+  :root [data-bl-tip]:hover::after,
+  :root [data-bl-tip]:focus-visible::after {
     display: none;
   }
 }

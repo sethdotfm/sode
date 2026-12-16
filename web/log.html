@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sode Communication Log</title>
 <link rel="icon" type="image/png" href="icon.png?s=192">
+<meta name="color-scheme" content="light dark">
+<script src="vendor/belay-ui/js/prefs.js"></script>
 <script src="prepaint.js" data-only="theme"></script>
-<link rel="stylesheet" href="vendor/fonts/plex.css">
-<link rel="stylesheet" href="vendor/patchbay/css/bootstrap.min.css">
-<link rel="stylesheet" href="vendor/patchbay/css/patchbay.tokens.css">
-<link rel="stylesheet" href="vendor/patchbay/css/patchbay.css">
+<link rel="stylesheet" href="vendor/belay-ui/fonts/belay.css">
+<link rel="stylesheet" href="vendor/belay-ui/css/bl.tokens.css">
+<link rel="stylesheet" href="vendor/belay-ui/css/bl.css">
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="bar.css">
 <link rel="stylesheet" href="palette.css">
@@ -40,8 +41,8 @@
     <div class="sode-log__up-more" id="log-uptime-more"></div>
     <p class="sode__hint sode-log__legend">
       <span><i class="sode-up__key sode-up__bar--ok"></i>Up</span>
-      <span data-pb-tip="Down for part of the bar's time, or messages failed or were slow"><i class="sode-up__key sode-up__bar--warn"></i>Partial</span>
-      <span data-pb-tip="Router down, or Sode not running"><i class="sode-up__key sode-up__bar--error"></i>Down</span>
+      <span data-bl-tip="Down for part of the bar's time, or messages failed or were slow"><i class="sode-up__key sode-up__bar--warn"></i>Partial</span>
+      <span data-bl-tip="Router down, or Sode not running"><i class="sode-up__key sode-up__bar--error"></i>Down</span>
       <span><i class="sode-up__key sode-up__bar--none"></i>No data</span>
     </p>
   </section>
@@ -58,25 +59,25 @@
       </fieldset>
     </div>
     <div class="sode-log__line">
-      <label class="sode-log__when"><span class="sode__label">From</span><input type="datetime-local" step="1" class="pb-input" id="log-from"></label>
-      <label class="sode-log__when"><span class="sode__label">To</span><input type="datetime-local" step="1" class="pb-input" id="log-to"></label>
-      <button type="button" class="pb-btn pb-btn--ghost pb-btn--sm" id="log-range-clear" hidden>Clear times</button>
+      <label class="sode-log__when"><span class="sode__label">From</span><input type="datetime-local" step="1" class="bl-input" id="log-from"></label>
+      <label class="sode-log__when"><span class="sode__label">To</span><input type="datetime-local" step="1" class="bl-input" id="log-to"></label>
+      <button type="button" class="bl-btn bl-btn--ghost bl-btn--sm" id="log-range-clear" hidden>Clear times</button>
     </div>
     <div class="sode-log__line">
-      <input class="pb-input sode-log__expr" id="log-src" placeholder="Filter by Source" aria-label="Filter by source" spellcheck="false">
-      <input class="pb-input sode-log__expr" id="log-dst" placeholder="Filter by Destination" aria-label="Filter by destination" spellcheck="false">
+      <input class="bl-input sode-log__expr" id="log-src" placeholder="Filter by Source" aria-label="Filter by source" spellcheck="false">
+      <input class="bl-input sode-log__expr" id="log-dst" placeholder="Filter by Destination" aria-label="Filter by destination" spellcheck="false">
       <span class="sode__hint" id="log-count" aria-live="polite"></span>
       <span class="sode-log__spacer"></span>
-      <button type="button" class="pb-btn pb-btn--outline pb-btn--sm" id="log-download-rows" data-pb-tip="One CSV file: the rows that match these filters in the whole log, in this order">Download filtered rows</button>
-      <button type="button" class="pb-btn pb-btn--outline pb-btn--sm" id="log-download-full" data-pb-tip="One zip file: all Log rows, oldest first, and the uptime record">Download full log</button>
+      <button type="button" class="bl-btn bl-btn--outline bl-btn--sm" id="log-download-rows" data-bl-tip="One CSV file: the rows that match these filters in the whole log, in this order">Download filtered rows</button>
+      <button type="button" class="bl-btn bl-btn--outline bl-btn--sm" id="log-download-full" data-bl-tip="One zip file: all Log rows, oldest first, and the uptime record">Download full log</button>
     </div>
   </form>
-  <div class="pb-note pb-note--error" id="log-download-err" role="alert" hidden></div>
-  <div class="pb-note pb-note--warn" id="log-lost" role="status" hidden></div>
-  <div class="pb-note sode-log__slot" id="log-slot" role="status" hidden></div>
+  <div class="bl-note bl-note--error" id="log-download-err" role="alert" hidden></div>
+  <div class="bl-note bl-note--warn" id="log-lost" role="status" hidden></div>
+  <div class="bl-note sode-log__slot" id="log-slot" role="status" hidden></div>
 
   <div class="sode-log__scroll">
-    <table class="pb-table pb-table--compact sode-log__table">
+    <table class="bl-table bl-table--compact sode-log__table">
       <thead>
         <tr>
           <th scope="col" data-sort="time">Time</th>
@@ -94,10 +95,11 @@
   </div>
   <div class="sode-log__more">
     <span class="sode__hint" id="log-empty" hidden></span>
-    <button type="button" class="pb-btn pb-btn--outline pb-btn--sm" id="log-older" hidden>Load older</button>
+    <button type="button" class="bl-btn bl-btn--outline bl-btn--sm" id="log-older" hidden>Load older</button>
   </div>
 </main>
 
 <script type="module" src="log.js"></script>
+<script src="vendor/belay-ui/js/number.js"></script>
 </body>
 </html>

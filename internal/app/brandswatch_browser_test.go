@@ -37,7 +37,7 @@ func TestChromeBrandBorderSwatchPicker(t *testing.T) {
 	b.waitFor("the swatch shows with its brush", `(() => {
 		const w = document.getElementById('cfg-brandcustom-wrap');
 		const i = document.getElementById('cfg-brandcustom');
-		if (!w?.offsetParent || !w.querySelector('svg.pb-icon')) return false;
+		if (!w?.offsetParent || !w.querySelector('svg.bl-icon')) return false;
 		w.scrollIntoView({ block: 'center' });
 		const r = i.getBoundingClientRect(), q = w.getBoundingClientRect();
 		const c = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);

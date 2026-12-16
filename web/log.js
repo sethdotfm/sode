@@ -30,7 +30,7 @@ panelsBar(document.querySelector('.sode-log__head'));
 on('brand', ({ text }) => {
   const title = document.querySelector('.sode-log__title');
   barTitle(title, text, title.dataset.page);
-  document.title = title.dataset.pbTip;
+  document.title = title.dataset.blTip;
 });
 
 // Entries are kept in finish order but stamped with when first sent (or queued), so the log
@@ -74,7 +74,7 @@ function initFilters() {
   const box = $('log-kinds');
   const legend = box.querySelector('legend');
   const chip = (label, press) => {
-    const b = el('button', 'pb-chip sode-log__chip', label);
+    const b = el('button', 'bl-chip sode-log__chip', label);
     b.type = 'button';
     b.addEventListener('click', () => {
       press();
@@ -121,8 +121,8 @@ function initFilters() {
     const f = parse(from, false),
       t = parse(to, true);
     const bad = f === undefined || t === undefined || (f != null && t != null && f > t);
-    from.classList.toggle('pb-input--invalid', bad);
-    to.classList.toggle('pb-input--invalid', bad);
+    from.classList.toggle('bl-input--invalid', bad);
+    to.classList.toggle('bl-input--invalid', bad);
     if (bad) return;
     range.from = f;
     range.to = t;
@@ -152,7 +152,7 @@ function initFilters() {
     input.value = filter[side];
     input.addEventListener('input', () => {
       const fn = filterFn(input.value);
-      input.classList.toggle('pb-input--invalid', !fn);
+      input.classList.toggle('bl-input--invalid', !fn);
       if (!fn) return;
       filter[side] = input.value;
       if (side === 'src') srcOk = fn;
@@ -172,7 +172,7 @@ function routerChips() {
   if (line.hidden) return box.replaceChildren(legend);
   const uids = S.routers.map((r) => r.uid);
   const chip = (label, press, on) => {
-    const b = el('button', 'pb-chip sode-log__chip', label);
+    const b = el('button', 'bl-chip sode-log__chip', label);
     b.type = 'button';
     b.setAttribute('aria-pressed', String(on));
     b.addEventListener('click', () => {
@@ -310,7 +310,7 @@ function outcome(e) {
   if (isEvent(e)) {
     const [tone, text] = e.kind === 'server' && e.err ? ['warn', 'Started with a problem'] : EVENT_RESULT[e.result] || ['idle', e.result];
     const s = statusText(tone, linkResult(text, e, S.routers));
-    if (e.err) s.dataset.pbTip = e.err;
+    if (e.err) s.dataset.blTip = e.err;
     return s;
   }
   const tries = `${e.tries} ${e.tries === 1 ? 'try' : 'tries'}`;
@@ -323,7 +323,7 @@ function outcome(e) {
     unsent: ['error', 'Not sent'],
   }[e.result] || ['idle', e.result];
   const s = statusText(tone, text);
-  if (e.err) s.dataset.pbTip = e.err;
+  if (e.err) s.dataset.blTip = e.err;
   return s;
 }
 
@@ -332,7 +332,7 @@ const fmtMs = (ms) => (ms < 10 ? ms.toFixed(1) : String(Math.round(ms))) + ' ms'
 function levelCell(e) {
   const l = routerData(e.router).levelBy.get(e.level);
   if (l) return levelColor(el('span', 'sode__slot sode__slot--on sode-log__lvl', l.label), l);
-  return e.wire >= 0 ? el('span', 'pb-text-muted', `router level ${e.wire}`) : '';
+  return e.wire >= 0 ? el('span', 'bl-text-muted', `router level ${e.wire}`) : '';
 }
 
 // A router message's ends show its router prefix with two or more routers (B.12).
@@ -357,7 +357,7 @@ function row(e, fresh = false) {
     'tr',
     fresh ? 'sode--enter' : null,
     el('td', 'sode-log__time', ...fmtStamp(e.time)),
-    el('td', null, isEvent(e) ? '' : el('span', 'pb-text-muted', `0x${e.cmd.toString(16).toUpperCase().padStart(2, '0')} `), kindLabel(e)),
+    el('td', null, isEvent(e) ? '' : el('span', 'bl-text-muted', `0x${e.cmd.toString(16).toUpperCase().padStart(2, '0')} `), kindLabel(e)),
     el('td', null, levelCell(e)),
     el('td', 'sode-log__name', side(e.dst, e.dstName, e.router)),
     el('td', 'sode-log__name', side(e.src, e.srcName, e.router)),
@@ -365,9 +365,9 @@ function row(e, fresh = false) {
       'td',
       'sode-log__why',
       why ? el('span', 'sode-log__why-text', why) : '',
-      e.by ? el('span', 'pb-text-muted sode-log__why-part', e.by) : '',
-      e.note ? el('span', 'pb-text-muted sode-log__why-part', e.note) : '',
-      e.kind === 'server' && e.err ? el('span', 'pb-text-muted sode-log__why-part', e.err) : '',
+      e.by ? el('span', 'bl-text-muted sode-log__why-part', e.by) : '',
+      e.note ? el('span', 'bl-text-muted sode-log__why-part', e.note) : '',
+      e.kind === 'server' && e.err ? el('span', 'bl-text-muted sode-log__why-part', e.err) : '',
       e.save ? saveFields(e.save) : '',
     ),
     el('td', null, outcome(e)),
@@ -553,7 +553,7 @@ function localStamp(t) {
 function initUptime() {
   const box = $('log-uptime-presets');
   const chips = PRESETS.map((p) => {
-    const b = el('button', 'pb-chip sode-log__chip', p.label);
+    const b = el('button', 'bl-chip sode-log__chip', p.label);
     b.type = 'button';
     b.addEventListener('click', () => {
       const from = $('log-from');
@@ -573,7 +573,7 @@ function initUptime() {
     const max = maxBars();
     for (const c of chips) {
       c.b.setAttribute('aria-pressed', String(c.id === on));
-      c.b.dataset.pbTip = `Each bar is ${slotLabel(slotFor(0, PRESETS.find((p) => p.id === c.id).span, max))}`;
+      c.b.dataset.blTip = `Each bar is ${slotLabel(slotFor(0, PRESETS.find((p) => p.id === c.id).span, max))}`;
     }
   };
   syncPresets();
@@ -642,7 +642,7 @@ function showSlot() {
   const note = $('log-slot');
   note.hidden = !slotMode;
   if (!slotMode) return;
-  const back = el('button', 'pb-btn pb-btn--outline', 'Show all bars');
+  const back = el('button', 'bl-btn bl-btn--outline', 'Show all bars');
   back.type = 'button';
   back.addEventListener('click', leaveSlotBack);
   note.replaceChildren(el('strong', null, 'One bar'), `${fmtDay(slotMode.from)} to ${fmtDay(slotMode.to)}`, back);

@@ -7,11 +7,11 @@ import { streamState } from './panelassignrules.js';
 export const offlineNote = () => el('span', 'sode-ov__muted', 'Offline');
 
 function button(label, tip, state, onClick) {
-  const b = el('button', 'pb-btn pb-btn--outline pb-btn--sm', icon('rotate-cw'), ` ${label}`);
+  const b = el('button', 'bl-btn bl-btn--outline bl-btn--sm', icon('rotate-cw'), ` ${label}`);
   b.type = 'button';
   b.disabled = state !== 'ready';
-  b.dataset.pbTip = state === 'ready' ? tip : 'Offline: no open page';
-  b.classList.add('pb-tip--end');
+  b.dataset.blTip = state === 'ready' ? tip : 'Offline: no open page';
+  b.classList.add('bl-tip--end');
   b.addEventListener('click', onClick);
   return b;
 }

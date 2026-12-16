@@ -33,7 +33,7 @@ func TestChromeAccentDownRouter(t *testing.T) {
 		const want = rgb(m.accentFor('#5ccfc9')[dark ? 'dark' : 'light']);`
 	usesTeal := `(async () => {
 		` + kit + `
-		const got = { accent: probe('', 'color', 'var(--pb-accent)'), primary: probe('pb-btn sode-btn--primary', 'backgroundColor') };
+		const got = { accent: probe('', 'color', 'var(--bl-accent)'), primary: probe('bl-btn sode-btn--primary', 'backgroundColor') };
 		const bad = Object.entries(got).filter(([, v]) => v !== want).map(([k, v]) => k + ' ' + v + ' not ' + want);
 		return bad.join(' | ');
 	})()`
@@ -54,7 +54,7 @@ func TestChromeAccentDownRouter(t *testing.T) {
 	b.waitFor("router B is Down: an amber Routers icon with its word", `(() => {
 		const open = document.querySelector('#conn-routers > .sode__conn-open');
 		if (!open) return false;
-		const amber = getComputedStyle(document.documentElement).getPropertyValue('--pb-status-warn').trim();
+		const amber = getComputedStyle(document.documentElement).getPropertyValue('--bl-status-warn').trim();
 		const probe = document.createElement('i'); probe.style.color = amber; document.body.append(probe);
 		const want = getComputedStyle(probe).color; probe.remove();
 		const dot = open.querySelector('.sode__state');

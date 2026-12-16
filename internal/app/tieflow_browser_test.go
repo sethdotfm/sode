@@ -61,7 +61,7 @@ func TestChromeTiePickerMixedTake(t *testing.T) {
 	pick("dst", "DSM1", "A.3 DSM1")
 	press()
 	b.waitFor("the picker names the reason", `!document.getElementById('tiepick').hidden && (() => {
-		const t = document.querySelector('#tiepick .pb-alert--error')?.textContent || '';
+		const t = document.querySelector('#tiepick .bl-alert--error')?.textContent || '';
 		return t.includes('No usable path') && t.includes('No tie line from router B to router A'); })()`)
 	b.waitFor("Take stays off, and a take of one route has no Clear this route",
 		`document.getElementById('tiepick-take').disabled && document.getElementById('tiepick-clear').hidden`)

@@ -107,9 +107,9 @@ func TestChromeSettingsRest(t *testing.T) {
 		got := text(`(() => {
 			const c = document.getElementById('` + id + `');
 			const f = c.closest('.sode__field');
-			const tip = f.querySelector('[data-pb-tip]');
+			const tip = f.querySelector('[data-bl-tip]');
 			const h = f.querySelector(':scope > .sode__hint');
-			return (tip ? 'tip: ' + tip.dataset.pbTip + '; ' : '') + (h ? h.textContent : '');
+			return (tip ? 'tip: ' + tip.dataset.blTip + '; ' : '') + (h ? h.textContent : '');
 		})()`)
 		if got != want {
 			t.Errorf("%s: %q, want the hint %q", id, got, want)
@@ -151,13 +151,13 @@ func TestChromeSettingsRest(t *testing.T) {
 	// B2-24: the my-default buttons are outline buttons with short words, and Clear mine shows once a default is mine.
 	view(`[data-section="this-browser"]`)
 	b.waitFor("my-default buttons", `!!document.getElementById('my-default-theme')?.offsetParent`)
-	if got := text(`(() => { const s = document.getElementById('my-default-theme'); return [s.textContent, s.classList.contains('pb-btn--outline'), s.classList.contains('pb-btn--sm'), s.dataset.pbTip].join('|'); })()`); got != "Save for me|true|false|Save as my default in every browser" {
+	if got := text(`(() => { const s = document.getElementById('my-default-theme'); return [s.textContent, s.classList.contains('bl-btn--outline'), s.classList.contains('bl-btn--sm'), s.dataset.blTip].join('|'); })()`); got != "Save for me|true|false|Save as my default in every browser" {
 		t.Errorf("Save button %q", got)
 	}
 	b.eval(`document.getElementById('my-default-theme').click(); true`)
 	b.waitFor("Clear mine shown", `!!document.getElementById('my-default-clear-theme')?.offsetParent`)
 	b.shot("this-browser")
-	if got := text(`(() => { const s = document.getElementById('my-default-clear-theme'); return [s.textContent, s.classList.contains('pb-btn--outline')].join('|'); })()`); got != "Clear mine|true" {
+	if got := text(`(() => { const s = document.getElementById('my-default-clear-theme'); return [s.textContent, s.classList.contains('bl-btn--outline')].join('|'); })()`); got != "Clear mine|true" {
 		t.Errorf("Clear button %q", got)
 	}
 
@@ -166,8 +166,8 @@ func TestChromeSettingsRest(t *testing.T) {
 	b.eval(`document.getElementById('clear-history').click(); true`)
 	b.waitFor("confirm step", `!document.getElementById('clear-step2').hidden`)
 	b.shot("clear-history")
-	b.gapX("Clear History confirm", "--pb-space-5", "#clear-step2 > .pb-btn")
-	b.sameMiddle("Clear History confirm", "#clear-step2 > .pb-btn")
+	b.gapX("Clear History confirm", "--bl-space-5", "#clear-step2 > .bl-btn")
+	b.sameMiddle("Clear History confirm", "#clear-step2 > .bl-btn")
 	b.eval(`document.getElementById('clear-cancel').click(); true`)
 
 	// B2-01: an Access preset badge sits in its label: the Locks grid keeps two columns and the check group its checks.
@@ -196,8 +196,8 @@ func TestChromeSettingsRest(t *testing.T) {
 	})()`); got != "" {
 		t.Errorf("preset badges: %s", got)
 	}
-	b.gapX("Locks grid columns", "--pb-space-5", `[data-section="locks"] .sode__fields > .sode__field`)
-	b.sameMiddle("Main page badge on its check", "#cfg-lock-main + .pb-check__label", "#cfg-lock-main + .pb-check__label .sode__preset-mark")
+	b.gapX("Locks grid columns", "--bl-space-5", `[data-section="locks"] .sode__fields > .sode__field`)
+	b.sameMiddle("Main page badge on its check", "#cfg-lock-main + .bl-check__label", "#cfg-lock-main + .bl-check__label .sode__preset-mark")
 
 	// The badge is not part of the setting's name: the Save review's Setting column and the search index leave it out.
 	b.eval(`document.getElementById('settings-save').click(); true`)

@@ -117,7 +117,7 @@ func TestChromeMainCompact(t *testing.T) {
 	b.eval(`document.getElementById('lvl').focus(); document.getElementById('lvl').dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', code: 'Enter', bubbles: true, cancelable: true})); true`)
 	b.waitFor("confirm unlocks", `!document.getElementById('confirm').hidden && !document.getElementById('confirm-ok').disabled`)
 	b.eval(`document.getElementById('confirm-ok').click(); true`)
-	b.waitFor("failed take shows in Compact view", `[...document.querySelectorAll('#result .pb-alert--error')].some((n) => n.textContent.includes('Take failed'))`)
+	b.waitFor("failed take shows in Compact view", `[...document.querySelectorAll('#result .bl-alert--error')].some((n) => n.textContent.includes('Take failed'))`)
 	b.waitFor("result shown", shown("#result"))
 	if got := b.eval(boxesTop); got != top {
 		t.Fatalf("the failed take moved the boxes: top %v, was %v", got, top)
@@ -174,7 +174,7 @@ func TestChromeMainCompact(t *testing.T) {
 	b.waitFor("Lock bar back with the pointer near it", opacity(bar, "1"))
 	rest()
 	b.waitFor("Lock bar faded once the pointer leaves", opacity(bar, "0"))
-	b.eval(`document.querySelector('.sode-lock__who .pb-btn').focus(); true`)
+	b.eval(`document.querySelector('.sode-lock__who .bl-btn').focus(); true`)
 	b.waitFor("Lock bar back on focus", opacity(bar, "1"))
 	b.eval(`document.activeElement.blur(); true`)
 

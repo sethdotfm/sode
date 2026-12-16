@@ -18,12 +18,12 @@ import { toClear, moveText } from './browsercopyrules.js';
 import { statusText as status } from './statustext.js';
 
 const select = (label, options, value, onChange) => {
-  const s = el('select', 'pb-select');
+  const s = el('select', 'bl-select');
   s.setAttribute('aria-label', label);
   for (const [v, t] of options) s.append(new Option(t, v));
   s.value = value;
   s.addEventListener('change', () => onChange(s.value));
-  return el('span', 'pb-select-wrap', s);
+  return el('span', 'bl-select-wrap', s);
 };
 
 const fromEl = el('span', 'sode__hint');
@@ -38,8 +38,8 @@ const dlg = modal({
   titleId: 'rv-title',
   title: 'Review import',
   cls: 'sode__filters sode__rv',
-  body: el('div', 'pb-modal__body sode__filters-body', fromEl, targetBox, noteTop, prefsBox, rowsBox, sumEl, noteEl),
-  foot: [btn('pb-btn--outline', 'Cancel', () => close()), applyBtn],
+  body: el('div', 'bl-modal__body sode__filters-body', fromEl, targetBox, noteTop, prefsBox, rowsBox, sumEl, noteEl),
+  foot: [btn('bl-btn--outline', 'Cancel', () => close()), applyBtn],
   onEsc: () => close(),
 });
 const { dialog, title: titleEl } = dlg;
@@ -303,7 +303,7 @@ function rowNode(r, i, choices) {
   });
   const pickCell = el('div', 'sode__rv-pick', pick);
   if (choice === 'both' && cur) {
-    const as = el('input', 'pb-input');
+    const as = el('input', 'bl-input');
     as.value = r.as || r.autoAs || '';
     as.maxLength = 32;
     as.autocomplete = 'off';
@@ -549,7 +549,7 @@ const cleared = (keep) => Object.values(toClear(moved(), keep)).some((l) => l.le
 
 let keepBox = null;
 function keepSwitch() {
-  keepBox = el('input', 'pb-switch__input');
+  keepBox = el('input', 'bl-switch__input');
   keepBox.type = 'checkbox';
   keepBox.id = 'rv-keep';
   keepBox.setAttribute('role', 'switch');
@@ -559,7 +559,7 @@ function keepSwitch() {
     applyBtn.textContent = st.copy.keep ? 'Copy' : 'Move';
     refresh();
   });
-  return el('label', 'pb-check', keepBox, el('span', 'pb-check__label', 'Keep in This browser'));
+  return el('label', 'bl-check', keepBox, el('span', 'bl-check__label', 'Keep in This browser'));
 }
 
 // The server writes the profile and one Settings saves row; the browser lets go only after that.

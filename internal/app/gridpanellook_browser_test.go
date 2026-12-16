@@ -52,18 +52,18 @@ func TestChromeGridPanelLook(t *testing.T) {
 		const conn = document.querySelector('.sode-gridpanel__headrow > .sode__conn');
 		const dots = [...conn.querySelectorAll('.sode__state')];
 		const row = conn.parentNode.getBoundingClientRect(), c = conn.getBoundingClientRect();
-		return t('.sode-gridpanel__headrow > .sode__conn .pb-status') === 'Server|Router' && dots.length === 2 && dots.every((d) => d.dataset.state === 'ok') &&
+		return t('.sode-gridpanel__headrow > .sode__conn .bl-status') === 'Server|Router' && dots.length === 2 && dots.every((d) => d.dataset.state === 'ok') &&
 			!document.querySelector('.sode-gridpanel__meta, .sode-gridpanel__stat') && t('#panel-instance') === 'Desk' &&
 			getComputedStyle(conn).position === 'relative' && conn.parentNode.lastElementChild === conn && row.right - c.right < 2;
 	})()`)
 	b.waitFor("Settings, the Panels link, Edit, a rule and Full screen follow the title and instance name at the left", `(() => {
 		const tools = document.querySelector('.sode-gridpanel__tools'), title = document.getElementById('panel-title').getBoundingClientRect();
 		const s = tools.querySelector('a.sode-gridpanel__settings'), r = tools.getBoundingClientRect();
-		const shown = [...tools.querySelectorAll('a, button, .pb-divider')].filter((n) => n.getClientRects().length);
-		const ids = shown.map((n) => (n.classList.contains('pb-divider') ? '|' : n.id || n.getAttribute('aria-label')));
+		const shown = [...tools.querySelectorAll('a, button, .bl-divider')].filter((n) => n.getClientRects().length);
+		const ids = shown.map((n) => (n.classList.contains('bl-divider') ? '|' : n.id || n.getAttribute('aria-label')));
 		const edit = tools.querySelector('.sode-gridpanel__edit');
-		const name = [...document.querySelector('.sode-gridpanel__name').children].filter((n) => n.getClientRects().length).map((n) => n.id || (n.classList.contains('pb-divider') ? '|' : '?'));
-		return !!s && new URL(s.href).hash === '#settings' && new URL(s.href).pathname === '/' && s.classList.contains('pb-btn--ghost') &&
+		const name = [...document.querySelector('.sode-gridpanel__name').children].filter((n) => n.getClientRects().length).map((n) => n.id || (n.classList.contains('bl-divider') ? '|' : '?'));
+		return !!s && new URL(s.href).hash === '#settings' && new URL(s.href).pathname === '/' && s.classList.contains('bl-btn--ghost') &&
 			ids.join() === 'Settings,Panels,Edit panel,|,panel-screen' && new URL(edit.href).pathname === '/panels/editor' &&
 			name.join() === 'panel-title,panel-instance,|' && r.left > title.right && r.right < innerWidth / 2;
 	})()`)
@@ -103,7 +103,7 @@ func TestChromeGridPanelLook(t *testing.T) {
 	})()`)
 	b.waitFor("the Lock chip names the user, as on the main page", `(() => {
 		const name = document.querySelector('.sode-lock__who-name');
-		return !!document.querySelector('.sode-lock__who .pb-btn') && name.getClientRects().length > 0 && name.textContent === 'Signed in as Ana';
+		return !!document.querySelector('.sode-lock__who .bl-btn') && name.getClientRects().length > 0 && name.textContent === 'Signed in as Ana';
 	})()`)
 	b.waitFor("the search boxes have the border all the way round, with the role colour as a strip inside it, as on the main page", `document.querySelectorAll('.sode-gridpanel__find-input').length === 2 && [...document.querySelectorAll('.sode-gridpanel__find-input')].every((i) => {
 		const c = getComputedStyle(i);
@@ -123,7 +123,7 @@ func TestChromeGridPanelLook(t *testing.T) {
 	b.waitFor("Full screen is a ghost icon, Full width and Kiosk mode are gone and the Panels link is with the header buttons", `(() => {
 		const s = document.getElementById('panel-screen');
 		return getComputedStyle(s, '::before').content === 'none' && s.getBoundingClientRect().width < 48 &&
-			s.classList.contains('pb-btn--ghost') && !s.classList.contains('pb-btn--outline') &&
+			s.classList.contains('bl-btn--ghost') && !s.classList.contains('bl-btn--outline') &&
 			document.getElementById('panel-kiosk').getClientRects().length === 0 &&
 			document.getElementById('panel-full').getClientRects().length === 0 &&
 			document.querySelector('.sode-gridpanel__tools').contains(document.getElementById('panel-home')) &&
@@ -135,7 +135,7 @@ func TestChromeGridPanelLook(t *testing.T) {
 	})()`)
 	b.waitFor("the grid reaches the window's bottom", `Math.abs(document.querySelector('.sode-gridpanel__scroll').getBoundingClientRect().bottom - innerHeight) < 2 && document.documentElement.scrollHeight === innerHeight`)
 	b.waitFor("each name shows its router number before it, in the number font, and its text is the name alone", `(() => {
-		const probe = document.createElement('i'); probe.style.fontFamily = 'var(--pb-font-num)'; document.body.append(probe);
+		const probe = document.createElement('i'); probe.style.fontFamily = 'var(--bl-font-num)'; document.body.append(probe);
 		const num = getComputedStyle(probe).fontFamily; probe.remove();
 		const names = [...document.querySelectorAll('.sode-gridpanel__src:not([hidden]), .sode-gridpanel__dst:not([hidden])')];
 		const offs = new Set(names.map((n) => Number(n.dataset.num) - Number(n.dataset.src ?? n.dataset.dst)));
@@ -154,7 +154,7 @@ func TestChromeGridPanelLook(t *testing.T) {
 		return src.textContent === 'Sources' && dst.textContent === 'Destinations' && head.lastChild === dst && !document.querySelector('.sode-gridpanel__bar') &&
 			getComputedStyle(src).writingMode === 'vertical-rl' && s.height > s.width && s.right <= h.right && s.right > h.right - 12 &&
 			d.bottom <= h.bottom && d.bottom > h.bottom - 12 && d.right <= s.left && mid(sw, words(src), 'top') && mid(dw, words(dst), 'left') &&
-			arrows === '#pb-i-arrow-left,#pb-i-arrow-down';
+			arrows === '#bl-i-arrow-left,#bl-i-arrow-down';
 	})()`)
 
 	b.waitFor("the Grid page's root is 90%: 65 px crosspoints (4.5rem) with 12 px names", `getComputedStyle(document.documentElement).fontSize === '14.4px' && `+
@@ -190,14 +190,14 @@ func TestChromeGridPanelLook(t *testing.T) {
 		const r = v.getBoundingClientRect(), p = two.getBoundingClientRect();
 		return Math.abs(r.width - p.width) < 2 && r.height > 2 * p.height && v.getAttribute('aria-pressed') === 'true' && getComputedStyle(v).backgroundColor !== 'rgba(0, 0, 0, 0)';
 	})()`)
-	b.waitFor("an armed Take is the main page's amber Take, between --pb-commit and --pb-commit-hover, with its words", `(() => {
+	b.waitFor("an armed Take is the main page's amber Take, between --bl-commit and --bl-commit-hover, with its words", `(() => {
 		const t = document.getElementById('panel-take');
-		if (!t.classList.contains('pb-btn--commit') || t.classList.contains('pb-btn--danger')) return false;
+		if (!t.classList.contains('bl-btn--commit') || t.classList.contains('bl-btn--danger')) return false;
 		// Canvas turns any colour form (oklab from color-mix) into RGB; a probe reads the tokens in this theme.
 		const rgb = (c) => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data]; };
 		const token = (v) => { const p = document.createElement('i'); p.style.color = 'var(' + v + ')'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return rgb(c); };
-		const bg = rgb(getComputedStyle(t).backgroundColor), lo = token('--pb-commit'), hi = token('--pb-commit-hover');
-		const ink = rgb(getComputedStyle(t).color), want = token('--pb-text-on-accent');
+		const bg = rgb(getComputedStyle(t).backgroundColor), lo = token('--bl-commit'), hi = token('--bl-commit-hover');
+		const ink = rgb(getComputedStyle(t).color), want = token('--bl-text-on-accent');
 		const near = (a, b) => a.slice(0, 3).every((v, k) => Math.abs(v - b[k]) <= 3);
 		return t.classList.contains('sode-panel__take--armed') && bg.slice(0, 3).every((v, k) => v >= Math.min(lo[k], hi[k]) - 3 && v <= Math.max(lo[k], hi[k]) + 3) && near(ink, want);
 	})()`)
@@ -205,7 +205,7 @@ func TestChromeGridPanelLook(t *testing.T) {
 	note := `[...document.querySelectorAll('.sode-gridpanel__note > :not([hidden])')].map((n) => n.textContent).join('|')`
 	b.waitFor("the staged destination says so, and the note counts it with no help words", held+` === '3:Staged' && `+note+` === '1 staged'`)
 	// The row word is not the banner's held count: it keeps no corner placement and is bold at text-sm.
-	sm := b.tokenPx(".sode-gridpanel__dst", "--pb-text-sm")
+	sm := b.tokenPx(".sode-gridpanel__dst", "--bl-text-sm")
 	b.waitFor("the Staged word is bold text-sm in the name's flow", fmt.Sprintf(`(() => {
 		const s = getComputedStyle(document.querySelector('.sode-gridpanel__dst[data-dst="3"] > .sode-gridpanel__held'));
 		return Math.abs(parseFloat(s.fontSize) - %f) < 0.5 && Number(s.fontWeight) >= 600 && s.justifySelf !== 'end' && s.zIndex === 'auto';
@@ -300,7 +300,7 @@ func TestChromeGridPanelLook(t *testing.T) {
 	b.eval(`document.querySelector('.sode-ov__item[data-id="` + id + `"]').click(); true`)
 	b.waitFor("its picture and words", `(() => {
 		const big = document.querySelector('.sode-ov__big');
-		return big?.querySelector('.pb-hint')?.textContent === 'Grid, all sources by all destinations' && !!big.querySelector('.sode-ov__thumb--grid .sode-ov__k-on') &&
+		return big?.querySelector('.bl-hint')?.textContent === 'Grid, all sources by all destinations' && !!big.querySelector('.sode-ov__thumb--grid .sode-ov__k-on') &&
 			big.querySelector('.sode-ov__thumb--grid').dataset.size === 'large' && !big.querySelector('.sode-ov__count') && [...big.querySelectorAll('.sode-ov__thumb--grid .sode-ov__tile')].map((x) => x.textContent).join() === 'A,L,L,A,L,L' &&
 			!!document.querySelector('.sode-ov__item[data-id="`+id+`"] .sode-ov__thumb--grid');
 	})()`)

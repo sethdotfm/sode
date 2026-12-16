@@ -19,8 +19,8 @@ func TestChromePanelsTopBar(t *testing.T) {
 	id := makePanel(t, a, ana, `{"name":"Studio grid","type":"grid","sources":{"members":"all"},"destinations":{"members":"all"}}`)
 	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 1440, "height": 900, "deviceScaleFactor": 1, "mobile": false})
 
-	links := `window.links = (root) => [...root.querySelectorAll('a.pb-btn--icon, .pb-divider--vertical, #ed-live-screen')].filter((n) => !n.classList.contains('sode-gridpanel__whorule')).map((n) =>
-		n.matches('.pb-divider--vertical') ? '|' : n.id === 'ed-live-screen' ? 'screen' : n.getAttribute('href') + ':' + (n.querySelector('use')?.getAttribute('href') || 'logo')).join(' ');
+	links := `window.links = (root) => [...root.querySelectorAll('a.bl-btn--icon, .bl-divider--vertical, #ed-live-screen')].filter((n) => !n.classList.contains('sode-gridpanel__whorule')).map((n) =>
+		n.matches('.bl-divider--vertical') ? '|' : n.id === 'ed-live-screen' ? 'screen' : n.getAttribute('href') + ':' + (n.querySelector('use')?.getAttribute('href') || 'logo')).join(' ');
 		window.noBack = () => !document.body.textContent.includes('Back to Sode');
 		// box: the element whose content box is the page's edges; else the header's siblings set them.
 		window.lined = (head, box) => {
@@ -51,8 +51,8 @@ func TestChromePanelsTopBar(t *testing.T) {
 	b.eval(links)
 	b.waitFor("/panels has Home and Settings, and the status at the right", `(() => {
 		const head = document.querySelector('.sode-panels__head'), conn = head.querySelector(':scope > .sode__conn');
-		return links(head) === './:#pb-i-house ./#settings:#pb-i-settings' && noBack() && !!conn && conn.getBoundingClientRect().right > head.getBoundingClientRect().right - 2
-			&& /^Sode \((Alt\+Shift\+|⌥⇧)h\)$/.test(document.querySelector('.sode-bar__home').dataset.pbTip) && document.querySelector('.sode-bar__home').getAttribute('aria-keyshortcuts') === 'Alt+Shift+H';
+		return links(head) === './:#bl-i-house ./#settings:#bl-i-settings' && noBack() && !!conn && conn.getBoundingClientRect().right > head.getBoundingClientRect().right - 2
+			&& /^Sode \((Alt\+Shift\+|⌥⇧)h\)$/.test(document.querySelector('.sode-bar__home').dataset.blTip) && document.querySelector('.sode-bar__home').getAttribute('aria-keyshortcuts') === 'Alt+Shift+H';
 	})()`)
 	b.waitFor("the Lock bar, the site name and the status are on one line, inside the content's edges", `lined(document.querySelector('.sode-panels__head'))`)
 	b.waitFor("on /panels the Lock bar scrolls with the header", `sticks()`)
@@ -70,7 +70,7 @@ func TestChromePanelsTopBar(t *testing.T) {
 	b.open(srv.URL + "/panels/editor?panel=" + id)
 	b.waitFor("the lists show", `!!document.getElementById('ed-sources-col')?.offsetParent`)
 	b.eval(links)
-	b.waitFor("the editor has Home, Panels and Settings", `links(document.querySelector('.sode-ed > .sode-panels__head')) === './:#pb-i-house panels:logo ./#settings:#pb-i-settings' && noBack()`)
+	b.waitFor("the editor has Home, Panels and Settings", `links(document.querySelector('.sode-ed > .sode-panels__head')) === './:#bl-i-house panels:logo ./#settings:#bl-i-settings' && noBack()`)
 	b.shot("editor")
 	b.eval(`{ const n = document.getElementById('ed-name'); n.value = 'Studio grid 2'; n.dispatchEvent(new Event('input', { bubbles: true })); } true`)
 	b.waitFor("an unsaved edit", `!document.getElementById('ed-save').disabled`)
@@ -86,7 +86,7 @@ func TestChromePanelsTopBar(t *testing.T) {
 		const head = document.querySelector('.sode-ed > .sode-panels__head'), bar = document.getElementById('ed-live-bar');
 		if (!head?.getClientRects().length || !bar) return false;
 		const r = head.getBoundingClientRect(), b = bar.getBoundingClientRect();
-		return links(head) === './:#pb-i-house panels:logo ./#settings:#pb-i-settings | screen' && b.top >= r.bottom && r.top < 40 && lined(head, document.querySelector('#ed-live-view .sode-gridpanel__deck'))
+		return links(head) === './:#bl-i-house panels:logo ./#settings:#bl-i-settings | screen' && b.top >= r.bottom && r.top < 40 && lined(head, document.querySelector('#ed-live-view .sode-gridpanel__deck'))
 			&& !document.querySelector('#ed-live-view .sode-gridpanel__headrow') && !document.querySelector('#ed-live-view .sode__conn') && !!head.querySelector(':scope > .sode-gridpanel__slot');
 	})()`)
 	b.shot("live")
@@ -101,7 +101,7 @@ func TestChromePanelsTopBar(t *testing.T) {
 	b.eval(links)
 	b.waitFor("/log has the same header: Home and Settings, Inbox and the status at the right, on the Lock bar's line", `(() => {
 		const head = document.querySelector('.sode-log__head');
-		return head.classList.contains('sode-bar') && links(head) === './:#pb-i-house ./#settings:#pb-i-settings' && noBack() && !!head.querySelector('[data-inbox-button]') && lined(head);
+		return head.classList.contains('sode-bar') && links(head) === './:#bl-i-house ./#settings:#bl-i-settings' && noBack() && !!head.querySelector('[data-inbox-button]') && lined(head);
 	})()`)
 	b.waitFor("on /log the Lock bar scrolls with the header", `sticks()`)
 	b.shot("log")
@@ -114,7 +114,7 @@ func TestChromePanelsTopBar(t *testing.T) {
 		const head = document.querySelector('.sode-panels__head'), parts = [head.querySelector('.sode-panels__title'), ...head.querySelectorAll('.sode-bar__tools > a'), head.querySelector('.sode__conn')];
 		const mid = (n) => { const r = n.getBoundingClientRect(); return r.top + r.height / 2; };
 		const dots = [...head.querySelectorAll('.sode__conn .sode__state')].filter((d) => d.getClientRects().length);
-		const words = [...head.querySelectorAll('.sode__conn .pb-status > :not(.sode__state), .sode__conn-addr')].filter((n) => n.getClientRects().length);
+		const words = [...head.querySelectorAll('.sode__conn .bl-status > :not(.sode__state), .sode__conn-addr')].filter((n) => n.getClientRects().length);
 		return parts.every((n) => n && n.getClientRects().length && Math.abs(mid(n) - mid(parts[0])) < 12) && dots.length === 2 && !words.length
 			&& document.documentElement.scrollWidth <= innerWidth && head.getBoundingClientRect().right <= innerWidth;
 	})()`)
@@ -150,7 +150,7 @@ func TestChromeBarTitleCentred(t *testing.T) {
 		};
 		window.named = (site, page) => {
 			const t = title(), s = t.querySelector('.sode-bar__site'), p = t.querySelector('.sode-bar__page'), w = (n) => Number(getComputedStyle(n).fontWeight);
-			return t.textContent === site + ' ' + page && t.dataset.pbTip === site + ' ' + page && s.textContent === site && p.textContent === page && w(s) >= 600 && w(p) < 600;
+			return t.textContent === site + ' ' + page && t.dataset.blTip === site + ' ' + page && s.textContent === site && p.textContent === page && w(s) >= 600 && w(p) < 600;
 		};
 		window.frames = null;
 		// from (a selector) is measured as the Lock measures it: the header can still move after the page shows.

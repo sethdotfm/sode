@@ -96,7 +96,7 @@ func TestChromeImportRemap(t *testing.T) {
 	b.waitFor("review counts the pair", `/1 moved automatically, 1 chosen by hand, 0 skipped/.test(document.querySelector('.sode__xi-pairs')?.textContent || '')`)
 	b.shot("review")
 	b.eval(`document.getElementById('xi-import').click(); true`)
-	b.waitFor("imported", `/^Imported/.test(document.querySelector('.sode__xi .pb-alert')?.textContent || '')`)
+	b.waitFor("imported", `/^Imported/.test(document.querySelector('.sode__xi .bl-alert')?.textContent || '')`)
 	show, _ := presetNamed(t, a, "Show")
 	open, _ := presetNamed(t, a, "Open")
 	if len(show.Items) == 0 || show.Items[0].Src.N != moved || len(open.Items) == 0 || open.Items[0].Src.N != simSrc+3 || len(show.Broken)+len(open.Broken) != 0 {

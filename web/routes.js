@@ -61,7 +61,7 @@ export function pickEnd(side, text, title, onPick) {
   const b = el('button', `sode__end sode__end--${side} sode__end--pick`, text);
   b.type = 'button';
   b.tabIndex = -1;
-  b.dataset.pbTip = title;
+  b.dataset.blTip = title;
   b.addEventListener('mousedown', (e) => e.preventDefault());
   b.addEventListener('click', onPick);
   return b;

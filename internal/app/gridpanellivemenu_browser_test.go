@@ -21,8 +21,8 @@ func TestChromeGridPanelLiveMenu(t *testing.T) {
 		window.press = (k, n, mods = {}) => nameOf(k, n).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ...mods }));
 		window.menu = () => document.getElementById('ed-live-menu');
 		window.shown = () => !!menu() && !menu().hidden && menu().style.visibility !== 'hidden';
-		window.labels = () => [...menu().querySelectorAll(':scope > li')].map((x) => x.classList.contains('pb-menu__divider') ? '|' : x.querySelector('.pb-menu__item > span').textContent).join();
-		window.item = (label) => [...menu().querySelectorAll('.pb-menu__item')].find((x) => x.querySelector('span')?.textContent === label);
+		window.labels = () => [...menu().querySelectorAll(':scope > li')].map((x) => x.classList.contains('bl-menu__divider') ? '|' : x.querySelector('.bl-menu__item > span').textContent).join();
+		window.item = (label) => [...menu().querySelectorAll('.bl-menu__item')].find((x) => x.querySelector('span')?.textContent === label);
 		window.toGrid = () => document.querySelector('#ed-live-view .sode-gridpanel__scroll').focus();
 		window.picked = (k) => [...new Set([...document.querySelectorAll('#ed-live-view .sode-gridpanel__' + k + '[data-picked]:not([hidden])')].map((x) => x.dataset[k]))].sort((x, y) => x - y).join();
 		document.getElementById('ed-live').click(); true`)
@@ -40,7 +40,7 @@ func TestChromeGridPanelLiveMenu(t *testing.T) {
 	b.waitFor("Pin pins every picked name, and the item turns to Unpin", `names('src').startsWith('2,3,4') && labels().startsWith('Artwork,Unpin')`)
 	b.eval(`item('Unpin').click(); true`)
 	b.waitFor("Unpin leaves them at the top of the rest", `names('src') === '2,3,4,0,1,5' && labels().startsWith('Artwork,Pin')`)
-	b.eval(`[...item('Move').parentElement.querySelectorAll('.pb-menu__sub .pb-menu__item')].find((x) => x.textContent.startsWith('Down')).click(); true`)
+	b.eval(`[...item('Move').parentElement.querySelectorAll('.bl-menu__sub .bl-menu__item')].find((x) => x.textContent.startsWith('Down')).click(); true`)
 	b.waitFor("Move Down moves the picked block, and the picks follow", `names('src') === '0,2,3,4,1,5' && picked('src') === '2,3,4'`)
 	b.eval(`item('Artwork').click(); true`)
 	b.waitFor("Artwork opens the Artwork panel for the picks", `!document.getElementById('ed-live-art').hidden && document.getElementById('ed-cell-kind').textContent === '3 sources selected'`)

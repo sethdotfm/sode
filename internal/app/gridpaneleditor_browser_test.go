@@ -18,7 +18,7 @@ func TestChromeGridPanelEditor(t *testing.T) {
 	signInOnPad(b)
 	b.waitFor("the lock goes", `!document.documentElement.dataset.sodeLock`)
 	b.waitFor("the sidebar is built", `!!document.getElementById('ed-set-type') && !!document.getElementById('ed-templates')`)
-	tabs := `[...document.querySelectorAll('#ed-side .pb-tab')].map((x) => x.textContent).join()`
+	tabs := `[...document.querySelectorAll('#ed-side .bl-tab')].map((x) => x.textContent).join()`
 	b.waitFor("a new panel is a Buttons panel", tabs+` === 'Cell,Panel,Access' && document.getElementById('ed-set-type-buttons').checked && !document.getElementById('ed-set-type-grid').disabled`)
 
 	b.eval(`document.getElementById('ed-set-type-grid').click(); true`)

@@ -42,7 +42,7 @@ export function openProtectPick() {
   let browsing = false;
 
   const find = el('input', {
-    class: 'pb-input sode-protpick__find',
+    class: 'bl-input sode-protpick__find',
     id: 'protpick-find',
     type: 'text',
     placeholder: 'Find a destination',
@@ -54,7 +54,7 @@ export function openProtectPick() {
     'aria-label': 'Find a destination',
   });
   const chips = PICK_FILTERS.map((f) => {
-    const b = el('button', { class: 'pb-chip', type: 'button', 'data-filter': f.id }, f.label);
+    const b = el('button', { class: 'bl-chip', type: 'button', 'data-filter': f.id }, f.label);
     b.addEventListener('mousedown', (e) => e.preventDefault()); // the find box keeps focus
     b.addEventListener('click', () => {
       filter = f.id;
@@ -66,10 +66,10 @@ export function openProtectPick() {
   });
   const filters = el('div', { class: 'sode-protpick__filters', role: 'group', 'aria-label': 'Show' }, ...chips);
   const list = el('div', { class: 'sode-protpick__list', id: 'protpick-list', role: 'listbox', 'aria-multiselectable': 'true', 'aria-label': 'Destinations' });
-  const count = el('span', { class: 'pb-badge sode-protpick__count', id: 'protpick-count', 'aria-live': 'polite' });
-  const alt = el('button', { class: 'pb-btn pb-btn--outline', type: 'button', id: 'protpick-alt' });
-  const go = el('button', { class: 'pb-btn', type: 'button', id: 'protpick-go' });
-  const cancel = el('button', { class: 'pb-btn pb-btn--outline', type: 'button' }, 'Cancel');
+  const count = el('span', { class: 'bl-badge sode-protpick__count', id: 'protpick-count', 'aria-live': 'polite' });
+  const alt = el('button', { class: 'bl-btn bl-btn--outline', type: 'button', id: 'protpick-alt' });
+  const go = el('button', { class: 'bl-btn', type: 'button', id: 'protpick-go' });
+  const cancel = el('button', { class: 'bl-btn bl-btn--outline', type: 'button' }, 'Cancel');
   const hint = el(
     'div',
     'sode-protpick__hint',
@@ -114,7 +114,7 @@ export function openProtectPick() {
     count.hidden = !picked.size;
     const s = pickSplit([...picked], protectOfferOf);
     const main = s.first === 'clear' ? 'clear' : 'set';
-    go.className = 'pb-btn sode-btn--primary';
+    go.className = 'bl-btn sode-btn--primary';
     go.textContent = main === 'set' ? (s.protect.length ? `Protect ${s.protect.length}` : 'Protect') : `Free ${s.clear.length}`;
     go.disabled = !s.first;
     // With a mix, Free is the second button: Enter and the main button protect.
@@ -124,7 +124,7 @@ export function openProtectPick() {
 
   function row(d, i) {
     const can = !!d.offer;
-    const box = el('input', { class: 'pb-check__input', type: 'checkbox', tabIndex: -1, disabled: !can });
+    const box = el('input', { class: 'bl-check__input', type: 'checkbox', tabIndex: -1, disabled: !can });
     box.checked = picked.has(d.n);
     const p = protectState(d.n);
     const r = el(

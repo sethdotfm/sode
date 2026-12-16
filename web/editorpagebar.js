@@ -11,7 +11,7 @@ import { createOrderedList } from './orderedlist.js';
 // act: open(id, multi), rename(i, text), enable(i, on), move(i, to), copyTo(i), remove(i), add().
 export function createPageBar(host, act) {
   const list = el('ol', 'sode-pages__list');
-  const add = btn('pb-btn--outline pb-btn--sm sode-pages__add', '', () => act.add());
+  const add = btn('bl-btn--outline bl-btn--sm sode-pages__add', '', () => act.add());
   add.id = 'ed-page-add';
   add.append(icon('plus'), el('span', null, 'Add Page'));
   const full = el('p', 'sode__hint', `A panel holds at most ${PAGE_MAX} Pages.`);
@@ -29,7 +29,7 @@ export function createPageBar(host, act) {
   });
 
   function nameField(p, i) {
-    const input = el('input', 'pb-input sode-pages__rename');
+    const input = el('input', 'bl-input sode-pages__rename');
     input.maxLength = PAGE_NAME_MAX;
     input.value = p.name || '';
     input.placeholder = `Page ${i + 1}`;
@@ -60,7 +60,7 @@ export function createPageBar(host, act) {
     const isOpen = s.open.includes(p.id);
     const open = el(
       'button',
-      'pb-btn pb-btn--ghost pb-btn--sm sode-pages__open',
+      'bl-btn bl-btn--ghost bl-btn--sm sode-pages__open',
       el('span', 'sode-pages__num', String(i + 1)),
       el('span', 'sode-pages__name', pageLabel(p, i)),
     );
@@ -68,7 +68,7 @@ export function createPageBar(host, act) {
     open.dataset.act = 'open';
     open.setAttribute('aria-pressed', String(isOpen));
     if (p.id === s.focus) open.setAttribute('aria-current', 'page');
-    open.dataset.pbTip = `Cmd- or Ctrl-click: open side by side (${OPEN_MAX} at most)`;
+    open.dataset.blTip = `Cmd- or Ctrl-click: open side by side (${OPEN_MAX} at most)`;
     open.addEventListener('click', (e) => act.open(p.id, e.metaKey || e.ctrlKey));
     // On a Mac, Ctrl-click is a right click and never fires click.
     open.addEventListener('contextmenu', (e) => {
@@ -76,7 +76,7 @@ export function createPageBar(host, act) {
       e.preventDefault();
       act.open(p.id, true);
     });
-    const on = el('input', 'pb-switch__input');
+    const on = el('input', 'bl-switch__input');
     on.type = 'checkbox';
     on.setAttribute('role', 'switch');
     on.checked = p.enabled !== false;
@@ -87,7 +87,7 @@ export function createPageBar(host, act) {
     on.addEventListener('change', () => {
       if (act.enable(i, on.checked) === false) on.checked = true;
     });
-    const head = el('div', 'sode-pages__head', open, el('label', 'pb-check sode-pages__on', on, el('span', 'pb-check__label', 'On')));
+    const head = el('div', 'sode-pages__head', open, el('label', 'bl-check sode-pages__on', on, el('span', 'bl-check__label', 'On')));
     const li = rows.row({
       i,
       n,

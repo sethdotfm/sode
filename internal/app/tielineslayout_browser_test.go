@@ -123,7 +123,7 @@ func TestChromeSettingsTieLinesLayout(t *testing.T) {
 	b.waitFor("Swap dialog open", `!!document.getElementById('swap-from')?.offsetParent`)
 	b.shot("swap")
 	b.sameMiddle("Swap fields", ".sode__swap .sode__fields > .sode__field")
-	b.sameMiddle("Find items and Only Broken", "#swap-find", `label.pb-check:has(#swap-broken)`)
-	b.gapX("Find items to Only Broken", "--pb-space-4", "#swap-find", `label.pb-check:has(#swap-broken)`)
+	b.sameMiddle("Find items and Only Broken", "#swap-find", `label.bl-check:has(#swap-broken)`)
+	b.gapX("Find items to Only Broken", "--bl-space-4", "#swap-find", `label.bl-check:has(#swap-broken)`)
 	b.check()
 }

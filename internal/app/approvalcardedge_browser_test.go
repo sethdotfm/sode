@@ -7,7 +7,7 @@ import (
 )
 
 // An approver's card on the main page at 1920x1080 keeps off the page's big scroll bar. The card stack ends
-// --pb-space-5 left of the bar's room.
+// --bl-space-5 left of the bar's room.
 func TestChromeApprovalCardClearsPageBar(t *testing.T) {
 	b := startBrowser(t)
 	sim := startSim(t)
@@ -35,7 +35,7 @@ func TestChromeApprovalCardClearsPageBar(t *testing.T) {
 	if bar <= 0 {
 		t.Fatalf("the page bar has no room (%v px)", bar)
 	}
-	if want := b.eval(`innerWidth`).(float64) - bar - b.tokenPx("body", "--pb-space-5"); got > want+layoutTol {
+	if want := b.eval(`innerWidth`).(float64) - bar - b.tokenPx("body", "--bl-space-5"); got > want+layoutTol {
 		t.Errorf("the card stack ends at %.1f px, over the page bar; want at most %.1f px", got, want)
 	}
 	b.check()

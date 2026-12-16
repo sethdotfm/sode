@@ -1,9 +1,9 @@
 /* The Tie line picker (tiepicker.js, tiepickmap.js) and the tie confirm page (tieconfirm.js). Tie lines use
-   --pb-tieline only (docs/color-roles.md): the chosen choice, its dot, the cable and the wire of the confirm page.
+   --bl-tieline only (docs/color-roles.md): the chosen choice, its dot, the cable and the wire of the confirm page.
    A Protected choice is grey. The state bar of a choice is routed or caution. */
 /* One size for the picker and its confirm page, so the box does not change size when the person moves or goes Back. */
-#tiepick > .pb-modal,
-#tieconfirm > .pb-modal {
+#tiepick > .bl-modal,
+#tieconfirm > .bl-modal {
   height: min(88vh, 56rem);
   max-height: none;
   width: min(94vw, 92rem);
@@ -12,8 +12,8 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  font-size: var(--pb-text-md);
-  gap: var(--pb-space-4);
+  font-size: var(--bl-text-md);
+  gap: var(--bl-space-4);
   min-height: 0;
   overflow: hidden;
 }
@@ -21,14 +21,14 @@
   display: flex;
   flex: none;
   flex-direction: column;
-  gap: var(--pb-space-3);
+  gap: var(--bl-space-3);
 }
 .sode-tiepick__top:empty {
   display: none;
 }
 .sode-tiepick__word {
-  color: var(--pb-text-muted);
-  font-size: var(--pb-text-sm);
+  color: var(--bl-text-muted);
+  font-size: var(--bl-text-sm);
 }
 
 /* The map scrolls sideways (big bar, its room kept). Each step's list scrolls on its own and holds its chosen row in
@@ -49,7 +49,7 @@
   gap: 3rem;
   height: 100%;
   min-width: 100%;
-  padding: 0 var(--pb-space-3);
+  padding: 0 var(--bl-space-3);
   position: relative;
   width: max-content;
 }
@@ -73,7 +73,7 @@
   align-items: flex-start;
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
   max-width: 16rem;
 }
 /* The layers, low to high: a step's scroll bar, the wires, then the rows and the end chips. So a wire goes over a
@@ -88,13 +88,13 @@
 }
 /* The two ends are larger chips than the rows', so the eye finds where the route starts and ends. */
 .sode-tiepick__end .sode__end {
-  background: var(--pb-surface-control);
-  font-size: var(--pb-text-lg);
-  font-weight: var(--pb-weight-bold);
+  background: var(--bl-surface-control);
+  font-size: var(--bl-text-lg);
+  font-weight: var(--bl-weight-bold);
   line-height: 1.3;
   max-width: 100%;
   overflow: hidden;
-  padding-block: var(--pb-space-3);
+  padding-block: var(--bl-space-3);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -102,22 +102,22 @@
 .sode-tiepick__dsts {
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
   max-width: 100%;
 }
 .sode-tiepick__dsts--many {
-  background: var(--pb-surface-sunken);
-  border: var(--pb-border-w) solid var(--pb-edge);
-  padding: var(--pb-space-3);
+  background: var(--bl-surface-sunken);
+  border: var(--bl-border-w) solid var(--bl-edge);
+  padding: var(--bl-space-3);
 }
 .sode-tiepick__via {
   align-items: center;
   display: inline-flex;
-  gap: var(--pb-space-1);
+  gap: var(--bl-space-1);
   white-space: nowrap;
 }
 .sode-tiepick__end > .sode-tiepick__word {
-  font-size: var(--pb-text-xs);
+  font-size: var(--bl-text-xs);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -125,7 +125,7 @@
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
 }
 .sode-tiepick__step {
   display: flex;
@@ -155,14 +155,14 @@
 /* The head of a step: its words, and the shield of a person with the Protect right. */
 .sode-tiepick__stephead {
   align-items: center;
-  border-bottom: var(--pb-border-w) solid var(--pb-edge);
+  border-bottom: var(--bl-border-w) solid var(--bl-edge);
   box-sizing: border-box;
   display: flex;
   flex: none;
-  gap: var(--pb-space-3);
+  gap: var(--bl-space-3);
   height: var(--sode-tiepick-head-h);
   justify-content: space-between;
-  padding: 0 var(--pb-space-2) 0 var(--pb-space-4);
+  padding: 0 var(--bl-space-2) 0 var(--bl-space-4);
 }
 .sode-tiepick__stephead > .sode-tiepick__word {
   letter-spacing: 0.06em;
@@ -175,16 +175,16 @@
   min-width: 0;
 }
 .sode-tiepick__stepno {
-  font-weight: var(--pb-weight-bold);
+  font-weight: var(--bl-weight-bold);
 }
 .sode-tiepick__hop {
   text-wrap: balance;
 }
 .sode-tiepick__step--focus .sode-tiepick__stephead {
-  box-shadow: inset 0 calc(var(--pb-border-w) * -2) 0 var(--pb-accent);
+  box-shadow: inset 0 calc(var(--bl-border-w) * -2) 0 var(--bl-accent);
 }
 .sode-tiepick__step--focus .sode-tiepick__stephead > .sode-tiepick__word {
-  color: var(--pb-text-strong);
+  color: var(--bl-text-strong);
 }
 /* The list pads its ends (tiepickmap.js pad) so the first and the last row can come to the middle too. The bar's room
    is kept, so a row keeps its width when the bar shows. */
@@ -192,90 +192,90 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--pb-space-3);
+  gap: var(--bl-space-3);
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding-inline: var(--pb-space-2) calc(var(--pb-space-2) + var(--sode-bigscroll-w));
+  padding-inline: var(--bl-space-2) calc(var(--bl-space-2) + var(--sode-bigscroll-w));
   position: relative;
   touch-action: pan-y;
 }
 /* The phone: a step is a little narrower than the screen, so the next one shows at the edge, and a swipe stops on a
    step. The phone keeps native bars, so a list keeps no room for a big bar. */
-:root[data-pb-layout="phone"] .sode-tiepick__choices {
-  padding-inline-end: var(--pb-space-2);
+:root[data-bl-layout="phone"] .sode-tiepick__choices {
+  padding-inline-end: var(--bl-space-2);
 }
-:root[data-pb-layout="phone"] .sode-tiepick__scroll {
+:root[data-bl-layout="phone"] .sode-tiepick__scroll {
   scroll-snap-type: x mandatory;
 }
-:root[data-pb-layout="phone"] .sode-tiepick__map {
-  gap: var(--pb-space-6);
+:root[data-bl-layout="phone"] .sode-tiepick__map {
+  gap: var(--bl-space-6);
 }
-:root[data-pb-layout="phone"] .sode-tiepick__step {
+:root[data-bl-layout="phone"] .sode-tiepick__step {
   scroll-snap-align: center;
   width: min(22rem, 72vw);
 }
-:root[data-pb-layout="phone"] .sode-tiepick__end {
+:root[data-bl-layout="phone"] .sode-tiepick__end {
   max-width: 7rem;
 }
-:root[data-pb-layout="phone"] .sode-tiepick__keys {
+:root[data-bl-layout="phone"] .sode-tiepick__keys {
   display: none;
 }
 .sode-tiepick__choice {
-  background: var(--pb-surface-control);
-  border: var(--pb-border-w) solid var(--pb-edge-soft);
-  color: var(--pb-text);
+  background: var(--bl-surface-control);
+  border: var(--bl-border-w) solid var(--bl-edge-soft);
+  color: var(--bl-text);
   cursor: pointer;
   display: grid;
   flex: none;
-  gap: var(--pb-space-1) var(--pb-space-3);
+  gap: var(--bl-space-1) var(--bl-space-3);
   grid-template-columns: 1.25rem minmax(0, 1fr) auto;
   min-height: 3.25rem;
-  padding: var(--pb-space-3);
+  padding: var(--bl-space-3);
   text-align: start;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 @media (hover: hover) {
   .sode-tiepick__choice:not(.sode-tiepick__choice--on, .sode-tiepick__choice--held):hover {
-    background: var(--pb-surface-hover);
+    background: var(--bl-surface-hover);
   }
 }
-/* The dot (square, as patchbay has no round corners): a tap on it chooses the tie line, as a tap anywhere on the choice does. */
+/* The dot (square, as Sode draws no round corners): a tap on it chooses the tie line, as a tap anywhere on the choice does. */
 .sode-tiepick__wire {
   align-self: center;
-  border: var(--pb-border-w) solid var(--pb-edge);
+  border: var(--bl-border-w) solid var(--bl-edge);
   box-sizing: border-box;
   grid-row: 1 / span 2;
   height: 1.25rem;
   width: 1.25rem;
 }
 .sode-tiepick__choice--on {
-  background: var(--pb-tieline);
-  border-color: var(--pb-text-strong);
-  color: var(--pb-text-strong);
+  background: var(--bl-tieline);
+  border-color: var(--bl-text-strong);
+  color: var(--bl-text-strong);
 }
 .sode-tiepick__choice--on .sode-tiepick__wire {
-  background: var(--pb-text-strong);
-  border-color: var(--pb-text-strong);
-  box-shadow: inset 0 0 0 0.1875rem var(--pb-tieline);
+  background: var(--bl-text-strong);
+  border-color: var(--bl-text-strong);
+  box-shadow: inset 0 0 0 0.1875rem var(--bl-tieline);
 }
 /* The cursor: the ring of the Grid's Find (gridpanel.css), held still on the chosen row of the step with the keys. */
 .sode-tiepick__step--focus .sode-tiepick__choice--on {
-  outline: calc(var(--pb-border-w) * 3) solid var(--pb-text-strong);
-  outline-offset: calc(var(--pb-border-w) * -1 - 1px);
+  outline: calc(var(--bl-border-w) * 3) solid var(--bl-text-strong);
+  outline-offset: calc(var(--bl-border-w) * -1 - 1px);
 }
 /* The state of a choice (tiepickrules.js choiceLook, docs/color-roles.md). The left bar has the width of the bars of
    the source and destination chips. It is routed when the tie line carries the source already, and caution when the
    take changes Affected destinations. A free choice has no bar and no color. Each state also has words. */
 .sode-tiepick__choice--has {
-  box-shadow: inset var(--pb-accent-bar-w) 0 0 var(--pb-status-ok);
+  box-shadow: inset var(--bl-accent-bar-w) 0 0 var(--bl-status-ok);
 }
 .sode-tiepick__choice--change {
-  box-shadow: inset var(--pb-accent-bar-w) 0 0 var(--pb-status-warn);
+  box-shadow: inset var(--bl-accent-bar-w) 0 0 var(--bl-status-warn);
 }
 .sode-tiepick__choice--held {
-  background: var(--pb-surface-base);
+  background: var(--bl-surface-base);
   border-style: dashed;
   cursor: not-allowed;
 }
@@ -286,7 +286,7 @@
 .sode-tiepick__choice--held .sode-tiepick__ago,
 .sode-tiepick__choice--grey,
 .sode-tiepick__choice--grey .sode-tiepick__ago {
-  color: var(--pb-text-disabled);
+  color: var(--bl-text-disabled);
 }
 .sode-tiepick__id {
   display: flex;
@@ -294,16 +294,16 @@
   min-width: 0;
 }
 .sode-tiepick__tie {
-  font-size: var(--pb-text-lg);
-  font-weight: var(--pb-weight-bold);
+  font-size: var(--bl-text-lg);
+  font-weight: var(--bl-weight-bold);
 }
 .sode-tiepick__now {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  font-size: var(--pb-text-sm);
-  gap: var(--pb-space-1) var(--pb-space-2);
-  margin-top: var(--pb-space-1);
+  font-size: var(--bl-text-sm);
+  gap: var(--bl-space-1) var(--bl-space-2);
+  margin-top: var(--bl-space-1);
   min-width: 0;
 }
 .sode-tiepick__now > .sode__end {
@@ -313,7 +313,7 @@
   white-space: nowrap;
 }
 .sode-tiepick__currently {
-  color: var(--pb-text-muted);
+  color: var(--bl-text-muted);
 }
 .sode-tiepick__choice--on .sode-tiepick__currently {
   color: inherit;
@@ -323,23 +323,23 @@
   align-items: flex-end;
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
 }
 /* Best: filled in the strong text color, with a star, so it reads first in the row. */
 .sode-tiepick__best {
   align-items: center;
-  background: var(--pb-text-strong);
-  color: var(--pb-surface-base);
+  background: var(--bl-text-strong);
+  color: var(--bl-surface-base);
   display: inline-flex;
-  font-size: var(--pb-text-sm);
-  font-weight: var(--pb-weight-bold);
-  gap: var(--pb-space-2);
+  font-size: var(--bl-text-sm);
+  font-weight: var(--bl-weight-bold);
+  gap: var(--bl-space-2);
   letter-spacing: 0.06em;
-  padding: 0.1rem var(--pb-space-3);
+  padding: 0.1rem var(--bl-space-3);
   text-transform: uppercase;
   white-space: nowrap;
 }
-.sode-tiepick__best .pb-icon {
+.sode-tiepick__best .bl-icon {
   fill: currentColor;
 }
 .sode-tiepick__best[data-off] {
@@ -352,29 +352,29 @@
 .sode-tiepick__protect {
   align-items: center;
   display: inline-flex;
-  font-size: var(--pb-text-sm);
-  gap: var(--pb-space-1);
+  font-size: var(--bl-text-sm);
+  gap: var(--bl-space-1);
   white-space: nowrap;
 }
 .sode-tiepick__changes,
 .sode-tiepick__reserved {
   align-items: center;
   display: inline-flex;
-  gap: var(--pb-space-1);
+  gap: var(--bl-space-1);
   white-space: nowrap;
 }
 .sode-tiepick__detail {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  font-size: var(--pb-text-sm);
-  gap: var(--pb-space-1) var(--pb-space-3);
+  font-size: var(--bl-text-sm);
+  gap: var(--bl-space-1) var(--bl-space-3);
   grid-column: 2 / span 2;
 }
 /* The timer ticks each second: one line, so a row does not change height as it counts. */
 .sode-tiepick__ago {
-  color: var(--pb-text-muted);
-  font-family: var(--pb-font-num);
+  color: var(--bl-text-muted);
+  font-family: var(--bl-font-num);
   white-space: nowrap;
 }
 .sode-tiepick__choice--on .sode-tiepick__ago {
@@ -392,7 +392,7 @@
 }
 .sode-tiepick__branch {
   fill: none;
-  stroke: var(--pb-edge);
+  stroke: var(--bl-edge);
   stroke-width: 2;
 }
 .sode-tiepick__fade {
@@ -408,20 +408,20 @@
 }
 .sode-tiepick__under {
   fill: none;
-  stroke: var(--pb-text-strong);
+  stroke: var(--bl-text-strong);
   stroke-linecap: round;
   stroke-width: 14;
 }
 .sode-tiepick__cable {
   fill: none;
-  stroke: var(--pb-tieline);
+  stroke: var(--bl-tieline);
   stroke-linecap: round;
   stroke-width: 9;
 }
 .sode-tiepick__signal {
   animation: sode-tiepick-flow 0.9s linear infinite;
   fill: none;
-  stroke: var(--pb-text-strong);
+  stroke: var(--bl-text-strong);
   stroke-dasharray: 3 13;
   stroke-linecap: round;
   stroke-width: 3.5;
@@ -457,37 +457,37 @@
 
 /* The path under the map. Its list keeps the room of the most Affected destinations that any path gives. */
 .sode-tiepick__sum {
-  background: var(--pb-surface-sunken);
-  border: var(--pb-border-w) solid var(--pb-edge);
+  background: var(--bl-surface-sunken);
+  border: var(--bl-border-w) solid var(--bl-edge);
   display: flex;
   flex: none;
   flex-direction: column;
-  gap: var(--pb-space-2);
-  padding: var(--pb-space-3) var(--pb-space-5);
+  gap: var(--bl-space-2);
+  padding: var(--bl-space-3) var(--bl-space-5);
 }
 .sode-tiepick__path {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-2) var(--pb-space-3);
+  gap: var(--bl-space-2) var(--bl-space-3);
 }
 .sode-tiepick__head {
   align-items: center;
   display: flex;
-  gap: var(--pb-space-3);
+  gap: var(--bl-space-3);
   margin-inline-start: auto;
 }
 .sode-tiepick__state--warn {
-  color: var(--pb-status-warn);
+  color: var(--bl-status-warn);
 }
 .sode-tiepick__state--off {
-  color: var(--pb-text-disabled);
+  color: var(--bl-text-disabled);
 }
 .sode-tiepick__hits {
   display: flex;
   flex-wrap: wrap;
-  font-size: var(--pb-text-sm);
-  gap: 0 var(--pb-space-5);
+  font-size: var(--bl-text-sm);
+  gap: 0 var(--bl-space-5);
   line-height: 1.5;
   list-style: none;
   margin: 0;
@@ -507,9 +507,9 @@
   justify-self: start;
 }
 .sode-tiepick__keys {
-  color: var(--pb-text-muted);
+  color: var(--bl-text-muted);
   flex: 1 1 10rem;
-  font-size: var(--pb-text-sm);
+  font-size: var(--bl-text-sm);
   min-width: 0;
 }
 /* A touch screen has no keys to hint. */
@@ -518,40 +518,40 @@
     visibility: hidden;
   }
 }
-#tiepick .pb-modal__footer,
-#tieconfirm .pb-modal__footer {
+#tiepick .bl-modal__footer,
+#tieconfirm .bl-modal__footer {
   align-items: center;
   flex-wrap: wrap;
 }
-.pb-btn.sode-tiepick__take {
+.bl-btn.sode-tiepick__take {
   height: var(--sode-h-action);
   min-width: 9rem;
 }
 /* Cancel has the height of the main button beside it, so the footer has one button height. */
-.pb-btn.sode-tiepick__cancel {
+.bl-btn.sode-tiepick__cancel {
   height: var(--sode-h-action);
 }
 /* The place of the route in a take with more than one route across routers (tieflow.js). */
 .sode-tiepick__count {
-  color: var(--pb-text-muted);
-  font-size: var(--pb-text-sm);
+  color: var(--bl-text-muted);
+  font-size: var(--bl-text-sm);
   margin-inline-start: auto;
 }
 .sode-tiepick__why {
-  margin: var(--pb-space-2) 0 0;
-  padding-inline-start: var(--pb-space-6);
+  margin: var(--bl-space-2) 0 0;
+  padding-inline-start: var(--bl-space-6);
 }
 .sode-tiepick__oneoff {
   align-items: flex-start;
   display: flex;
   flex: none;
   flex-direction: column;
-  gap: var(--pb-space-3);
+  gap: var(--bl-space-3);
 }
 .sode-tiepick__oneoff-form {
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-3);
+  gap: var(--bl-space-3);
 }
 .sode-tiepick__oneoff-form[hidden] {
   display: none;
@@ -561,21 +561,21 @@
 .sode-tieconfirm__body {
   display: flex;
   flex-direction: column;
-  font-size: var(--pb-text-md);
-  gap: var(--pb-space-6);
+  font-size: var(--bl-text-md);
+  gap: var(--bl-space-6);
 }
-.pb-btn.sode-tieconfirm__back {
+.bl-btn.sode-tieconfirm__back {
   margin-inline-end: auto;
 }
 .sode-tieconfirm__route {
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-4);
+  gap: var(--bl-space-4);
 }
 .sode-tieconfirm__sec {
-  color: var(--pb-text-muted);
-  font-size: var(--pb-text-sm);
-  font-weight: var(--pb-weight-normal);
+  color: var(--bl-text-muted);
+  font-size: var(--bl-text-sm);
+  font-weight: var(--bl-weight-normal);
   letter-spacing: 0.06em;
   margin: 0;
   text-transform: uppercase;
@@ -584,11 +584,11 @@
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  row-gap: var(--pb-space-3);
+  row-gap: var(--bl-space-3);
 }
 .sode-tieconfirm__wire {
-  background: var(--pb-tieline);
-  border-block: var(--pb-border-w) solid var(--pb-text-strong);
+  background: var(--bl-tieline);
+  border-block: var(--bl-border-w) solid var(--bl-text-strong);
   height: 0.75rem;
   overflow: hidden;
   position: relative;
@@ -596,7 +596,7 @@
 }
 .sode-tieconfirm__wire::after {
   animation: sode-tieconfirm-flow 0.8s linear infinite;
-  background: repeating-linear-gradient(90deg, var(--pb-text-strong) 0 3px, transparent 3px 14px);
+  background: repeating-linear-gradient(90deg, var(--bl-text-strong) 0 3px, transparent 3px 14px);
   content: "";
   inset: 0;
   opacity: 0.6;
@@ -610,7 +610,7 @@
 .sode-tieconfirm__list {
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-3);
+  gap: var(--bl-space-3);
   list-style: none;
   margin: 0;
   padding: 0;
@@ -619,14 +619,14 @@
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-3);
+  gap: var(--bl-space-3);
 }
 .sode-tieconfirm__hits {
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
 }
 .sode-tieconfirm .sode__prompt {
-  font-size: var(--pb-text-lg);
-  gap: var(--pb-space-4);
+  font-size: var(--bl-text-lg);
+  gap: var(--bl-space-4);
 }

@@ -51,7 +51,7 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
   count.id = `ed-${key}-state`;
   // The pinned count is also the switch that shows only the pinned rows.
   let pinOnly = false;
-  const pinsBtn = btn('pb-btn--ghost pb-btn--sm sode-edge__pins', '', () => {
+  const pinsBtn = btn('bl-btn--ghost bl-btn--sm sode-edge__pins', '', () => {
     pinOnly = !pinOnly;
     list.scrollTop = 0;
     paint(true);
@@ -59,9 +59,9 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
   pinsBtn.id = `ed-${key}-pins`;
   // The tip of what Follow the router turns off. The note under the heading says it in short.
   const FOLLOWING = `Follow the router is on for ${what}s, so the router sets the order. Pin and artwork still apply. Switch it off in the Panel tab.`;
-  const clear = btn('pb-btn--outline pb-btn--sm', 'Clear', () => set(clearEdge(edge(), myRights(), rights), 'clear'));
+  const clear = btn('bl-btn--outline bl-btn--sm', 'Clear', () => set(clearEdge(edge(), myRights(), rights), 'clear'));
   clear.id = `ed-${key}-clear`;
-  clear.dataset.pbTip = `Removes every ${what} from the panel`;
+  clear.dataset.blTip = `Removes every ${what} from the panel`;
   // Under the heading, so the heading keeps its place when the note shows.
   const following = el('p', 'sode__hint sode-edge__note', 'The router sets this list, in router order. Pins and artwork still apply.');
   following.id = `ed-${key}-following`;
@@ -80,9 +80,9 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
   list.setAttribute('aria-multiselectable', 'true');
   const empty = el(
     'div',
-    'pb-empty sode-edge__empty',
-    el('p', 'pb-empty__title', `No ${what}s yet`),
-    el('p', 'pb-empty__msg', `Add names from the list below, or turn on "${Whats} follow the router" in the Panel tab.`),
+    'bl-empty sode-edge__empty',
+    el('p', 'bl-empty__title', `No ${what}s yet`),
+    el('p', 'bl-empty__msg', `Add names from the list below, or turn on "${Whats} follow the router" in the Panel tab.`),
   );
   empty.id = `ed-${key}-empty`;
   const routerList = createRouterList({
@@ -107,11 +107,11 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
   selNote.id = `ed-${key}-sel`;
   selNote.setAttribute('role', 'status');
   const barBtn = (id, name, tip, fn) => {
-    const b = btn('pb-btn--ghost pb-btn--icon pb-btn--sm', '', fn);
+    const b = btn('bl-btn--ghost bl-btn--icon bl-btn--sm', '', fn);
     b.append(icon(name));
     b.id = `ed-${key}-sel-${id}`;
     b.setAttribute('aria-label', tip.replace(/ \(.*\)$/, ''));
-    b.dataset.pbTip = tip;
+    b.dataset.blTip = tip;
     return b;
   };
   const pinSel = (on) => set(pinItems(edge(), router(), myRights(), rights, many(), on), on ? 'pin' : 'unpin');
@@ -267,17 +267,17 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
     if (!at.has(cur)) cur = sel.anchor;
     const n = v.rows.length;
     count.textContent = String(n);
-    count.dataset.pbTip = `${plural(n, what)}, ${v.pins} pinned`;
+    count.dataset.blTip = `${plural(n, what)}, ${v.pins} pinned`;
     pinsBtn.hidden = !pinned;
     pinsBtn.textContent = `${pinned} pinned`;
     pinsBtn.setAttribute('aria-pressed', String(pinOnly));
-    pinsBtn.dataset.pbTip = pinOnly ? 'Show all' : 'Show pinned only';
+    pinsBtn.dataset.blTip = pinOnly ? 'Show all' : 'Show pinned only';
     outside.textContent = v.outside ? `${plural(v.outside, what)} outside your Rights, kept.` : '';
     outside.hidden = !v.outside;
     acts.hidden = list.hidden = !n;
     empty.hidden = !!n;
     clear.disabled = ro || fixed || !n;
-    clear.dataset.pbTip = fixed ? FOLLOWING : `Removes every ${what} from the panel`;
+    clear.dataset.blTip = fixed ? FOLLOWING : `Removes every ${what} from the panel`;
     shownNum = num;
     shownRo = ro;
     made = new Map();

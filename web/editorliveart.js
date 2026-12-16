@@ -7,7 +7,7 @@ import { btn } from './formbits.js';
 // each close.
 export function createLiveArt(tab, onClose = () => {}) {
   const body = el('div', 'sode-live__art-body');
-  const done = btn('pb-btn--outline pb-btn--sm', 'Done', () => api.close());
+  const done = btn('bl-btn--outline bl-btn--sm', 'Done', () => api.close());
   done.id = 'ed-live-art-done';
   const node = el(
     'section',

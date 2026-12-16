@@ -6,12 +6,12 @@ import { targetChoices, targetWarning } from './panelnav.js';
 
 // patch(fields) changes the selected cell.
 export function createPageTarget({ ed, patch }) {
-  const select = el('select', 'pb-select');
+  const select = el('select', 'bl-select');
   select.id = 'ed-cell-page';
   const label = Object.assign(el('label', null, 'Page'), { htmlFor: 'ed-cell-page' });
-  const warn = el('div', 'pb-note pb-note--warn');
+  const warn = el('div', 'bl-note bl-note--warn');
   warn.id = 'ed-cell-page-warn';
-  const node = el('div', 'sode__field', label, el('span', 'pb-select-wrap', select), warn);
+  const node = el('div', 'sode__field', label, el('span', 'bl-select-wrap', select), warn);
   select.addEventListener('change', () => patch({ page: select.value || undefined }));
 
   return {

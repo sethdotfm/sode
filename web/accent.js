@@ -1,17 +1,18 @@
 // The accent from the page border color: the rule in docs/color-roles.md ("Accent"). Pure, no imports or DOM, so Node
 // tests run it (web/test/accent.test.mjs). brand.js applies the tokens and keeps them in sode-accent for prepaint.js.
 
-// The surfaces accent text can sit on, and the text on an accent fill (--pb-text-on-accent), from patchbay 2.2.1's
-// tokens. Accent text must pass 4.5:1 on the worst surface of each theme; text on a fill must pass too.
+// The surfaces accent text can sit on, and the text on an accent fill (--bl-text-on-accent), from the kit's tokens
+// (web/vendor/belay-ui/css/bl.tokens.css). Accent text must pass 4.5:1 on the worst surface of each theme; text on a fill must pass too.
 export const THEMES = {
-  light: { surfaces: ['#ffffff', '#f5f5f5', '#ebebeb', '#e4e4e4', '#dcdcdc'], onAccent: '#ffffff', hover: -0.07 },
-  dark: { surfaces: ['#000000', '#080808', '#0f0f0f', '#121212', '#141414', '#1e1e1e'], onAccent: '#14131f', hover: 0.07 },
+  light: { surfaces: ['#ffffff', '#f3f4f5', '#e9ebee'], onAccent: '#ffffff', hover: -0.07 },
+  dark: { surfaces: ['#0f1012', '#17191c', '#24272c'], onAccent: '#17191c', hover: 0.07 },
 };
 export const MIN_CONTRAST = 4.5;
 
-// OKLCH hues of the state colors (patchbay 2.2.1, both themes measured). A hue within RESERVED_MARGIN of a range is in
+// OKLCH hues of the state colors (PatchBay 2.2.1, both themes measured; not checked against the kit yet,
+// docs/color-roles.md). A hue within RESERVED_MARGIN of a range is in
 // the reserved zone: an accent there can look like a state. The free band is about 189 to 317. Step in
-// (--pb-signal-10, about 320) is inside protected's zone.
+// (--bl-signal-10, about 320) is inside protected's zone.
 export const RESERVED = [
   { state: 'failure', from: 24, to: 26 },
   { state: 'caution', from: 59, to: 81 },
@@ -145,15 +146,15 @@ export function accentFor(hex) {
 
 const rgba = (hex, a) => `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')}, ${a})`;
 
-// The --pb-accent* tokens to set on the root. The others (muted, tab, subtab) mix --pb-accent in patchbay itself.
+// The --bl-accent* tokens to set on the root. The kit mixes the others (muted) from --bl-accent.
 // prepaint.js sets the same names from sode-accent: keep ACCENT_TOKENS in step with it.
-export const ACCENT_TOKENS = ['--pb-accent', '--pb-accent-hover', '--pb-accent-wash'];
+export const ACCENT_TOKENS = ['--bl-accent', '--bl-accent-hover', '--bl-accent-wash'];
 export function accentTokens(a) {
   return {
-    '--pb-accent': `light-dark(${a.light}, ${a.dark})`,
-    '--pb-accent-hover': `light-dark(${a.lightHover}, ${a.darkHover})`,
-    // patchbay's wash alphas.
-    '--pb-accent-wash': `light-dark(${rgba(a.light, 0.12)}, ${rgba(a.dark, 0.14)})`,
+    '--bl-accent': `light-dark(${a.light}, ${a.dark})`,
+    '--bl-accent-hover': `light-dark(${a.lightHover}, ${a.darkHover})`,
+    // The kit's wash alphas.
+    '--bl-accent-wash': `light-dark(${rgba(a.light, 0.1)}, ${rgba(a.dark, 0.14)})`,
   };
 }
 

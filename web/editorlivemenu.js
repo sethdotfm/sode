@@ -76,7 +76,7 @@ export function createLiveMenu(ed, lists, { kind, openArt, drawer }) {
   const flyouts = { srcs: null, dsts: null };
   function insertPanel(k) {
     if (!flyouts[k]) {
-      flyouts[k] = el('div', 'pb-menu pb-menu__sub sode-find sode-live__insert', insertList(k).node);
+      flyouts[k] = el('div', 'bl-menu bl-menu__sub sode-find sode-live__insert', insertList(k).node);
       flyouts[k].id = `ed-live-insert-${KEY[k]}`;
     }
     insertList(k).paint();

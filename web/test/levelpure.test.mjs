@@ -21,7 +21,7 @@ test('levelLabelOf: the level own label, a mode preview, or the numbering', () =
 test('levelStyle: a hex color gets black or white ink, a swatch gets a token', () => {
   assert.deepEqual(levelStyle({ color: '#ffffff', swatch: '01' }), { color: '#ffffff', ink: '#000' });
   assert.deepEqual(levelStyle({ color: '#000000', swatch: '01' }), { color: '#000000', ink: '#fff' });
-  assert.deepEqual(levelStyle({ swatch: '03' }), { color: 'var(--pb-signal-03)', ink: null });
+  assert.deepEqual(levelStyle({ swatch: '03' }), { color: 'var(--bl-signal-03)', ink: null });
 });
 
 test('parseLevelsIn: blank means the default levels, typed in 1 numbering', () => {

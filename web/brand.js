@@ -1,5 +1,5 @@
 // Brand: logo text and optional border color. Display only; the red lost-link outline (.sode__frame) stays on top.
-// The accent is made from the border color (web/accent.js, docs/color-roles.md); with no border color it is patchbay's.
+// The accent is made from the border color (web/accent.js, docs/color-roles.md); with no border color it is the kit's.
 import { on, emit, S } from './core.js';
 import { iconURL, setBrand } from './brandicon.js';
 import { accentFor, accentTokens, brandHex, ACCENT_TOKENS } from './accent.js';
@@ -21,7 +21,7 @@ on('helloCfg', (cfg) => {
   } catch {}
 });
 
-// Sets the --pb-accent* tokens on the root from the border color, or removes them. Returns the tokens set, or null.
+// Sets the --bl-accent* tokens on the root from the border color, or removes them. Returns the tokens set, or null.
 function showAccent(color) {
   const root = document.documentElement.style;
   const hex = brandHex(color, S.brandColors);

@@ -13,7 +13,7 @@ const send = jsonCall(sessionFetch, {
 // patch(fields) changes the selected cell; done() repaints the Cell tab after the defaults are read again.
 export function createDefaultRow({ ed, patch, done }) {
   const text = el('p', 'sode__hint');
-  const warn = el('div', 'pb-note pb-note--warn');
+  const warn = el('div', 'bl-note bl-note--warn');
   warn.id = 'ed-default-warn';
   const said = el('p', 'sode__hint');
   said.setAttribute('role', 'status');
@@ -32,12 +32,12 @@ export function createDefaultRow({ ed, patch, done }) {
     }
   }
 
-  const setBtn = btn('pb-btn--outline pb-btn--sm', 'Set as default', () => change(true));
+  const setBtn = btn('bl-btn--outline bl-btn--sm', 'Set as default', () => change(true));
   setBtn.id = 'ed-default-set';
-  const clearBtn = btn('pb-btn--outline pb-btn--sm', 'Clear default', () => change(false));
+  const clearBtn = btn('bl-btn--outline bl-btn--sm', 'Clear default', () => change(false));
   clearBtn.id = 'ed-default-clear';
   // Drops what the cell sets itself, so it shows the default again, Hide text included.
-  const follow = btn('pb-btn--outline pb-btn--sm', 'Use default', () => patch({ art: undefined, artB: undefined, hideText: undefined }));
+  const follow = btn('bl-btn--outline bl-btn--sm', 'Use default', () => patch({ art: undefined, artB: undefined, hideText: undefined }));
   follow.id = 'ed-default-use';
   const node = el(
     'div',

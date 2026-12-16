@@ -34,7 +34,7 @@ export function createCellTab(ed, { picked }) {
 
   const kindLine = el('h3', 'sode-side__h');
   kindLine.id = 'ed-cell-kind';
-  const caption = el('input', 'pb-input');
+  const caption = el('input', 'bl-input');
   caption.id = 'ed-cell-caption';
   caption.maxLength = CAPTION_MAX;
   caption.autocomplete = 'off';
@@ -44,7 +44,7 @@ export function createCellTab(ed, { picked }) {
   const levelBoxes = createLevelBoxes({ ed, onPatch: (v) => patch({ levels: v }, null, LEVEL_KINDS) });
   const levelNote = el('span', 'sode__hint');
   const levelField = el('div', 'sode__field', el('span', 'sode__field-label', 'Levels'), levelBoxes.node, levelNote);
-  const size = el('input', 'pb-input sode-ed__num');
+  const size = el('input', 'bl-input sode-ed__num');
   size.id = 'ed-cell-size';
   size.type = 'number';
   size.min = '50';

@@ -46,7 +46,7 @@ function setGlobals(d) {
 }
 on('helloCfg', (cfg) => setGlobals(cfg.browserDefaults));
 
-// View Transition where available, else patchbay's fade class.
+// View Transition where available, else the kit's fade class.
 function setTheme(next) {
   const root = document.documentElement;
   const apply = () => {
@@ -58,10 +58,10 @@ function setTheme(next) {
     document.startViewTransition(apply).ready.catch(() => {});
     return;
   }
-  const ms = parseFloat(getComputedStyle(root).getPropertyValue('--pb-motion-theme')) || 0;
-  root.classList.add('pb-theme-transition');
+  const ms = parseFloat(getComputedStyle(root).getPropertyValue('--bl-motion-theme')) || 0;
+  root.classList.add('bl-theme-transition');
   apply();
-  setTimeout(() => root.classList.remove('pb-theme-transition'), ms + 50);
+  setTimeout(() => root.classList.remove('bl-theme-transition'), ms + 50);
 }
 
 function applyPrefs() {

@@ -21,10 +21,10 @@ func TestChromeEditorChrome(t *testing.T) {
 	b.waitFor("only Merge shows a shortcut, Ctrl+m (the Control sign on a Mac)", `/^(Ctrl\+|⌃)m$/.test([...document.querySelectorAll('.sode-ed__menu .sode-ed__keys')].map(n => n.textContent).join()) && document.querySelector('.sode-ed__menu').textContent.includes('Type: Source')`)
 	// Cmd+M is left to macOS, which minimises the window with it.
 	b.eval(`window.menuKey = (key, mods = {}) => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...mods }));
-		document.querySelector('.sode-ed__menu .pb-menu__item').focus(); menuKey('m')`)
+		document.querySelector('.sode-ed__menu .bl-menu__item').focus(); menuKey('m')`)
 	b.waitFor("bare M did nothing", `document.querySelectorAll('.sode-ed__sq').length === 32`)
 	b.eval(`menuKey('m', { ctrlKey: true })`)
-	b.waitFor("merged by Ctrl+M", `document.querySelectorAll('.sode-ed__sq').length < 32 && document.querySelector('.sode-ed__menu .pb-menu__item').textContent.includes('Unmerge')`)
+	b.waitFor("merged by Ctrl+M", `document.querySelectorAll('.sode-ed__sq').length < 32 && document.querySelector('.sode-ed__menu .bl-menu__item').textContent.includes('Unmerge')`)
 	b.eval(`press({ key: 'm', metaKey: true })`)
 	if n := b.eval(`document.querySelectorAll('.sode-ed__sq').length`); n == float64(32) {
 		t.Errorf("Cmd+M on the grid unmerged; it belongs to macOS")
@@ -33,7 +33,7 @@ func TestChromeEditorChrome(t *testing.T) {
 	b.waitFor("unmerged by Ctrl+M on the grid", `document.querySelectorAll('.sode-ed__sq').length === 32`)
 	b.eval(`document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))`)
 	b.waitFor("a click outside closed the menu", `document.querySelector('.sode-ed__menu').hidden`)
-	b.eval(`press({ key: 'ArrowDown' }); press({ key: 'ArrowRight', shiftKey: true }); document.querySelector('.sode-ed__menu .pb-menu__item').focus(); menuKey('f'); true`)
+	b.eval(`press({ key: 'ArrowDown' }); press({ key: 'ArrowRight', shiftKey: true }); document.querySelector('.sode-ed__menu .bl-menu__item').focus(); menuKey('f'); true`)
 	b.waitFor("bare F in the menu did not open Find", `document.activeElement !== document.querySelector('.sode-find input')`)
 	b.eval(`grid.focus(); press({ key: 'f' })`)
 	b.waitFor("bare typing on the grid still opens Find", `document.activeElement === document.querySelector('.sode-find input')`)
@@ -49,15 +49,15 @@ func TestChromeEditorChrome(t *testing.T) {
 // the menu no longer sits over the fields. The next grid click brings the menu back.
 func TestChromeEditorMenuLeavesSidebar(t *testing.T) {
 	b, _, _, _ := editorTab(t, `{"name":"Wall","rows":2,"cols":2,"cells":[{"r":1,"c":1,"kind":"take"}]}`)
-	b.waitFor("sidebar built", `!!document.querySelector('#ed-side .pb-tab')`)
+	b.waitFor("sidebar built", `!!document.querySelector('#ed-side .bl-tab')`)
 	b.eval(`window.down = (el) => { const r = el.getBoundingClientRect(); el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.x + 4, clientY: r.y + 4 })); };
 		window.sq = () => document.querySelector('.sode-ed__sq[data-r="1"][data-c="1"]');
 		down(sq()); true`)
 	b.waitFor("the menu is beside the selection", `!document.querySelector('.sode-ed__menu').hidden && !!document.querySelector('.sode-ed__sq.is-sel')`)
-	b.waitFor("the Cell tab opened", `document.querySelector('#ed-side .pb-tab[aria-selected="true"]')?.textContent === 'Cell'`)
+	b.waitFor("the Cell tab opened", `document.querySelector('#ed-side .bl-tab[aria-selected="true"]')?.textContent === 'Cell'`)
 	b.eval(`down(document.getElementById('ed-cell-caption')); document.getElementById('ed-cell-caption').focus(); true`)
 	b.waitFor("a click in the sidebar hid the menu", `document.querySelector('.sode-ed__menu').hidden`)
-	b.waitFor("and kept the selection", `!!document.querySelector('.sode-ed__sq.is-sel') && document.querySelector('#ed-side .pb-tab[aria-selected="true"]')?.textContent === 'Cell'`)
+	b.waitFor("and kept the selection", `!!document.querySelector('.sode-ed__sq.is-sel') && document.querySelector('#ed-side .bl-tab[aria-selected="true"]')?.textContent === 'Cell'`)
 	b.eval(`const c = document.getElementById('ed-cell-caption'); c.value = 'Go'; c.dispatchEvent(new Event('input', { bubbles: true })); true`)
 	b.waitFor("editing the cell kept the menu away", `document.querySelector('.sode-ed__sq[data-r="1"][data-c="1"] .sode-ed__text')?.textContent === 'Go' && document.querySelector('.sode-ed__menu').hidden`)
 	b.eval(`down(sq()); true`)
@@ -100,9 +100,9 @@ func TestChromeEditorMenuFlipsOffSidebar(t *testing.T) {
 		b.eval(`sel(` + col + `); true`)
 		b.waitFor("column "+col+" selected with the menu beside it", `!menu.hidden && !!document.querySelector('.sode-ed__sq.is-sel[data-c="`+col+`"]')`)
 		b.waitFor("column "+col+": the menu keeps off the sidebar", `fits(menu)`)
-		b.eval(`typeItem().querySelector('.pb-menu__item').focus(); true`)
-		b.waitFor("column "+col+": the Type flyout keeps off the sidebar too", `(() => { const sub = typeItem().querySelector('.pb-menu__sub'); return getComputedStyle(sub).display !== 'none' && fits(sub); })()`)
-		b.eval(`sides[` + col + `] = menu.dataset.side + (typeItem().querySelector('.pb-menu__sub').classList.contains('pb-menu__sub--left') ? '/sub-left' : '/sub-right'); true`)
+		b.eval(`typeItem().querySelector('.bl-menu__item').focus(); true`)
+		b.waitFor("column "+col+": the Type flyout keeps off the sidebar too", `(() => { const sub = typeItem().querySelector('.bl-menu__sub'); return getComputedStyle(sub).display !== 'none' && fits(sub); })()`)
+		b.eval(`sides[` + col + `] = menu.dataset.side + (typeItem().querySelector('.bl-menu__sub').classList.contains('bl-menu__sub--left') ? '/sub-left' : '/sub-right'); true`)
 	}
 	sides := fmt.Sprint(b.eval(`JSON.stringify(sides)`))
 	if !strings.Contains(sides, `"8":"left/sub-left"`) {
@@ -120,7 +120,7 @@ func TestChromeEditorMenuFlipsOffSidebar(t *testing.T) {
 		b.eval(`document.getElementById('ed-grid').focus(); document.getElementById('ed-grid').dispatchEvent(new KeyboardEvent('keydown', { key: 'z', bubbles: true, cancelable: true })); true`)
 		b.waitFor("Find open from column "+col, `document.activeElement === document.querySelector('.sode-find input')`)
 		b.waitFor("column "+col+": Find keeps off the sidebar", `(() => { const f = document.querySelector('.sode-find'); return f.getBoundingClientRect().height > 100 && fits(f); })()`)
-		b.eval(`document.querySelector('.sode-arttool').parentElement.querySelector(':scope > .pb-menu__item').click(); true`)
+		b.eval(`document.querySelector('.sode-arttool').parentElement.querySelector(':scope > .bl-menu__item').click(); true`)
 		b.waitFor("Artwork open from column "+col, `document.activeElement === document.querySelector('.sode-arttool input[type=search]')`)
 		b.waitFor("column "+col+": Artwork keeps off the sidebar", `(() => { const f = document.querySelector('.sode-arttool'); return f.getBoundingClientRect().height > 100 && fits(f); })()`)
 		b.shot("menu-flip-" + col)

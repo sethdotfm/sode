@@ -19,30 +19,30 @@ let lastKey = '';
 const prefix = (uid) => routerData(uid).prefix;
 
 function build() {
-  const title = el('span', 'pb-modal__title', 'Confirm take');
+  const title = el('span', 'bl-modal__title', 'Confirm take');
   title.id = 'tieconfirm-title';
   const count = el('span', 'sode-tiepick__count');
-  const body = el('div', 'pb-modal__body sode-tieconfirm__body');
+  const body = el('div', 'bl-modal__body sode-tieconfirm__body');
   const button = (id, cls, ...kids) => {
-    const b = el('button', `pb-btn ${cls}`, ...kids);
+    const b = el('button', `bl-btn ${cls}`, ...kids);
     Object.assign(b, { type: 'button', id });
     return b;
   };
-  const back = button('tieconfirm-back', 'pb-btn--outline sode-tiepick__cancel sode-tieconfirm__back', icon('arrow-left'), `Back (${keyLabel('escape')})`);
-  const cancel = button('tieconfirm-cancel', 'pb-btn--outline sode-tiepick__cancel', 'Cancel');
-  const take = button('tieconfirm-take', 'pb-btn--commit sode-tiepick__take');
+  const back = button('tieconfirm-back', 'bl-btn--outline sode-tiepick__cancel sode-tieconfirm__back', icon('arrow-left'), `Back (${keyLabel('escape')})`);
+  const cancel = button('tieconfirm-cancel', 'bl-btn--outline sode-tiepick__cancel', 'Cancel');
+  const take = button('tieconfirm-take', 'bl-btn--commit sode-tiepick__take');
   const dialog = el(
     'div',
-    'pb-modal sode-tiepick sode-tieconfirm',
-    el('div', 'pb-modal__header pb-modal__header--error', title, count),
+    'bl-modal sode-tiepick sode-tieconfirm',
+    el('div', 'bl-modal__header bl-modal__header--error', title, count),
     body,
-    el('div', 'pb-modal__footer', back, cancel, take),
+    el('div', 'bl-modal__footer', back, cancel, take),
   );
   Object.assign(dialog, { id: 'tieconfirm-dialog', tabIndex: -1 });
   dialog.setAttribute('role', 'dialog');
   dialog.setAttribute('aria-modal', 'true');
   dialog.setAttribute('aria-labelledby', 'tieconfirm-title');
-  const root = el('div', 'pb-modal-backdrop sode__scrim', dialog);
+  const root = el('div', 'bl-modal-backdrop sode__scrim', dialog);
   root.id = 'tieconfirm';
   root.hidden = true;
   document.body.append(root);
@@ -117,11 +117,11 @@ function routeNodes(pick) {
     ),
   ];
   const head = rows.length
-    ? el('span', 'pb-badge pb-badge--warn', icon('triangle-alert'), `Affected destinations: ${n || 'unknown'}`)
+    ? el('span', 'bl-badge bl-badge--warn', icon('triangle-alert'), `Affected destinations: ${n || 'unknown'}`)
     : el('span', 'sode-tiepick__state', icon('circle-check'), 'Affected destinations: none');
   const reserved = hops.flatMap((h, i) =>
     h.sends && h.reserve
-      ? [el('div', 'pb-alert pb-alert--warn sode-tieconfirm__reserve', `${names[i]} is Reserved by panel ${h.reserve}. The panel can change it at any time.`)]
+      ? [el('div', 'bl-alert bl-alert--warn sode-tieconfirm__reserve', `${names[i]} is Reserved by panel ${h.reserve}. The panel can change it at any time.`)]
       : [],
   );
   const where = `Router ${prefix(route.src.router)} to Router ${prefix(route.dst.router)}`;

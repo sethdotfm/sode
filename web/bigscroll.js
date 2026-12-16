@@ -23,7 +23,7 @@ export const SCROLLERS = [
   ['.sode-protpick__plan', 'y'],
   ['.sode-tiepick__choices', 'y'],
   ['.sode-tiepick__scroll', 'x'],
-  ['.pb-modal__body', 'y'],
+  ['.bl-modal__body', 'y'],
   ['.sode__preset-list', 'y'],
   ['.sode__key-list', 'y', 'little'],
   ['[data-sets] > .sode__sets-run', 'x', 'little'],

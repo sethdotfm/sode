@@ -32,10 +32,10 @@ func TestChromeEditorArtTool(t *testing.T) {
 	b.eval(`window.press = (r, c, shift) => { const sq = document.querySelector('.sode-ed__sq[data-r="' + r + '"][data-c="' + c + '"]'); const b = sq.getBoundingClientRect(); sq.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, shiftKey: shift, clientX: b.x + 4, clientY: b.y + 4 })); };
 		window.key = (n, k) => n.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
 		window.tool = () => document.querySelector('.sode-arttool');
-		window.toolItem = () => tool()?.parentElement.querySelector(':scope > .pb-menu__item');
+		window.toolItem = () => tool()?.parentElement.querySelector(':scope > .bl-menu__item');
 		press(1, 1); press(2, 3, true); true`)
 	b.waitFor("block selected with the menu", `document.querySelectorAll('.sode-ed__sq.is-sel').length === 6 && !document.querySelector('.sode-ed__menu').hidden`)
-	b.waitFor("Artwork sits below Find", `(() => { const items = [...document.querySelectorAll('.sode-ed__menu > li > .pb-menu__item')].map((n) => n.textContent); return items.indexOf('Artwork') === items.findIndex((t) => t.startsWith('Find')) + 1; })()`)
+	b.waitFor("Artwork sits below Find", `(() => { const items = [...document.querySelectorAll('.sode-ed__menu > li > .bl-menu__item')].map((n) => n.textContent); return items.indexOf('Artwork') === items.findIndex((t) => t.startsWith('Find')) + 1; })()`)
 
 	b.eval(`toolItem().focus(); key(toolItem(), toolItem().parentElement.dataset.subSide === 'left' ? 'ArrowLeft' : 'ArrowRight'); true`)
 	b.waitFor("the arrow enters the flyout at its search box", `document.activeElement === tool().querySelector('input[type=search]')`)
@@ -76,7 +76,7 @@ func TestChromeEditorArtToolFitsViewport(t *testing.T) {
 	b.waitFor("bottom right square in view", `(() => { const r = sq.getBoundingClientRect(); return r.top >= 0 && r.bottom <= document.documentElement.clientHeight + 1; })()`)
 	b.eval(`const r = sq.getBoundingClientRect(); sq.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.x + 4, clientY: r.y + 4 })); true`)
 	b.waitFor("bottom right square selected", `!!document.querySelector('.sode-ed__sq.is-sel[data-r="12"][data-c="8"]')`)
-	b.eval(`document.querySelector('.sode-arttool').parentElement.querySelector(':scope > .pb-menu__item').click(); true`)
+	b.eval(`document.querySelector('.sode-arttool').parentElement.querySelector(':scope > .bl-menu__item').click(); true`)
 	b.waitFor("Artwork open", `document.activeElement === document.querySelector('.sode-arttool input[type=search]')`)
 	b.waitFor("the flyout sits inside the viewport", `(() => { const r = document.querySelector('.sode-arttool').getBoundingClientRect(); return r.height > 100 && r.top >= 0 && r.left >= 0 && r.bottom <= document.documentElement.clientHeight && r.right <= document.documentElement.clientWidth; })()`)
 	b.shot("arttool-fit")

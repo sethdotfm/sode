@@ -46,14 +46,14 @@ func TestChromeEditorTemplates(t *testing.T) {
 	b.eval(`document.getElementById('ed-templates').click()`)
 	b.waitFor("dialog", `!!document.getElementById('tpl-save') && document.body.textContent.includes('No templates yet.')`)
 	b.eval(`document.getElementById('tpl-name').value = 'Show layout'; document.getElementById('tpl-save').click()`)
-	b.waitFor("saved to Me", `document.querySelector('.sode-tpl .pb-modal__footer')?.textContent.includes('Saved Show layout to Me.')`)
+	b.waitFor("saved to Me", `document.querySelector('.sode-tpl .bl-modal__footer')?.textContent.includes('Saved Show layout to Me.')`)
 	body := apiDo(a, "GET", "/api/v1/panel-templates", ana, nil).Body.String()
 	if !strings.Contains(body, `"name":"Show layout"`) || strings.Contains(body, `"n":`) || !strings.Contains(body, `"kind":"source"`) {
 		t.Fatalf("the template kept cell contents or lost its layout: %s", body)
 	}
 
 	b.eval(`document.getElementById('tpl-name').value = 'For all'; document.getElementById('tpl-scope-everyone').click(); document.getElementById('tpl-save').click()`)
-	b.waitFor("refused", `document.querySelector('.sode-tpl .pb-modal__footer').textContent.includes('Trusted user') && !document.querySelector('.sode-tpl input[type="password"]')`)
+	b.waitFor("refused", `document.querySelector('.sode-tpl .bl-modal__footer').textContent.includes('Trusted user') && !document.querySelector('.sode-tpl input[type="password"]')`)
 	b.shot("refused")
 
 	b.eval(`document.querySelector('[data-apply]').click()`)
@@ -88,9 +88,9 @@ func TestChromeEditorTemplateContentsAndTheme(t *testing.T) {
 		document.getElementById('tpl-save').click();
 	}; true`)
 	b.eval(`tplSave('Src only', ['tpl-sources'])`)
-	b.waitFor("first saved", `document.querySelector('.sode-tpl .pb-modal__footer').textContent.includes('Saved Src only to Me.')`)
+	b.waitFor("first saved", `document.querySelector('.sode-tpl .bl-modal__footer').textContent.includes('Saved Src only to Me.')`)
 	b.eval(`tplSave('Both', ['tpl-sources', 'tpl-dests', 'tpl-settings'])`)
-	b.waitFor("second saved", `document.querySelector('.sode-tpl .pb-modal__footer').textContent.includes('Saved Both to Me.')`)
+	b.waitFor("second saved", `document.querySelector('.sode-tpl .bl-modal__footer').textContent.includes('Saved Both to Me.')`)
 	if body := apiDo(a, "GET", "/api/v1/panel-templates", ana, nil).Body.String(); !strings.Contains(body, `"dests":false`) || !strings.Contains(body, `"dests":true`) {
 		t.Fatalf("flags not stored: %s", body)
 	}

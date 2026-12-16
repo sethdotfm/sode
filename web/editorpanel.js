@@ -18,9 +18,9 @@ import { followRouter, stopFollowing } from './editorgridrules.js';
 
 const section = (title, ...kids) => el('section', 'sode-side__sec', el('h3', 'sode-side__h', title), ...kids);
 const select = (id, options) => {
-  const s = el('select', 'pb-select', ...options.map(([v, t]) => opt(v, t)));
+  const s = el('select', 'bl-select', ...options.map(([v, t]) => opt(v, t)));
   s.id = id;
-  return { node: el('span', 'pb-select-wrap', s), select: s };
+  return { node: el('span', 'bl-select-wrap', s), select: s };
 };
 
 export function createPanelTab(ed) {
@@ -33,7 +33,7 @@ export function createPanelTab(ed) {
     return el('div', 'sode__field', c.label, ...(hint ? [el('span', 'sode__hint', hint)] : []));
   };
 
-  const name = el('input', 'pb-input');
+  const name = el('input', 'bl-input');
   name.id = 'ed-side-name';
   name.maxLength = 64;
   name.autocomplete = 'off';
@@ -65,7 +65,7 @@ export function createPanelTab(ed) {
   const identity = section('Identity', field('ed-side-name', 'Name', name), typeField, slug.node, sizes.node, linkBox);
   identity.firstChild.replaceWith(el('div', 'sode-side__head', el('h3', 'sode-side__h', 'Identity'), ident));
 
-  const size = el('input', 'pb-input sode-ed__num');
+  const size = el('input', 'bl-input sode-ed__num');
   size.id = 'ed-set-font';
   size.type = 'number';
   size.min = String(FONT_MIN);
@@ -157,7 +157,7 @@ export function createPanelTab(ed) {
   // A Grid panel's edges: each one is the router's list, or holds its own.
   const followSwitches = ['sources', 'destinations'].map((key) => {
     const what = key === 'sources' ? 'source' : 'destination';
-    const input = el('input', 'pb-switch__input');
+    const input = el('input', 'bl-switch__input');
     input.type = 'checkbox';
     input.id = `ed-${key}-all`;
     input.setAttribute('role', 'switch');
@@ -166,7 +166,7 @@ export function createPanelTab(ed) {
       const next = input.checked ? followRouter(edge) : stopFollowing(edge, ed.routerNames()?.[key] || []);
       if (next !== edge) ed.setFields({ [key]: next });
     });
-    const label = el('label', 'pb-check', input, el('span', 'pb-check__label', `${what[0].toUpperCase()}${what.slice(1)}s follow the router`));
+    const label = el('label', 'bl-check', input, el('span', 'bl-check__label', `${what[0].toUpperCase()}${what.slice(1)}s follow the router`));
     return { key, input, node: el('div', 'sode__field', label) };
   });
   const router = section('Router', ...followSwitches.map((f) => f.node));
@@ -177,7 +177,7 @@ export function createPanelTab(ed) {
   fullscreenHint.id = 'ed-fullscreen-note';
   fullscreenField.append(fullscreenHint);
   const wake = toggle('wake', 'Keep the screen awake');
-  if (!feel.wake) wake.firstChild.dataset.pbTip = 'This browser cannot keep the screen awake';
+  if (!feel.wake) wake.firstChild.dataset.blTip = 'This browser cannot keep the screen awake';
   const device = section(
     'Device and feedback',
     wake,
@@ -201,8 +201,8 @@ export function createPanelTab(ed) {
       const grid = isGridPanel(ed.fields());
       type.set(grid ? 'grid' : 'buttons');
       type.disable(ro || !!p);
-      if (p) typeLabel.dataset.pbTip = 'Fixed after the first save';
-      else delete typeLabel.dataset.pbTip;
+      if (p) typeLabel.dataset.blTip = 'Fixed after the first save';
+      else delete typeLabel.dataset.blTip;
       for (const n of buttonsOnly) n.hidden = grid;
       router.hidden = !grid;
       for (const f of followSwitches) {

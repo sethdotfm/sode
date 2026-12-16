@@ -313,7 +313,7 @@ func TestSettingFieldLabelsMatchForm(t *testing.T) {
 	page := string(b)
 	checked := 0
 	for _, f := range settingFields {
-		m := regexp.MustCompile(`id="([\w-]+)"[^>]*data-key="` + f.key + `"[^>]*>(?:<span class="pb-check__label">([^<]*)<)?`).FindStringSubmatch(page)
+		m := regexp.MustCompile(`id="([\w-]+)"[^>]*data-key="` + f.key + `"[^>]*>(?:<span class="bl-check__label">([^<]*)<)?`).FindStringSubmatch(page)
 		if m == nil {
 			continue
 		}

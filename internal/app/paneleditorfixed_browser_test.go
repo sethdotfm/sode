@@ -86,7 +86,7 @@ func TestChromeEditorFixedDests(t *testing.T) {
 	b.waitFor("unsaved", `document.getElementById('ed-state').textContent === 'Unsaved changes'`)
 	b.eval(`const sq = document.querySelector('.sode-ed__sq[data-r="2"][data-c="1"]'); const r = sq.getBoundingClientRect();
 		sq.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.x + 4, clientY: r.y + 4 })); true`)
-	b.waitFor("Type offers Destination greyed", `[...document.querySelectorAll('.sode-ed__menu .pb-menu__sub .pb-menu__item')].some((x) => x.querySelector('span')?.textContent === 'Destination' && x.disabled)`)
+	b.waitFor("Type offers Destination greyed", `[...document.querySelectorAll('.sode-ed__menu .bl-menu__sub .bl-menu__item')].some((x) => x.querySelector('span')?.textContent === 'Destination' && x.disabled)`)
 	b.eval(`document.getElementById('ed-grid').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); true`)
 
 	b.eval(`document.querySelector('#ed-fixed-list button').click(); true`)

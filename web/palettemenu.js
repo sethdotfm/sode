@@ -7,7 +7,7 @@ import { keyLabel } from './keys.js';
 
 // host: the element the menu sits in (position: relative). act(what, row): what is 'pin' or 'bookmark'.
 export function rowMenu(host, act) {
-  const menu = el('ul', { class: 'pb-menu sode-palette__menu', id: 'palette-menu', role: 'menu', 'aria-label': 'Row actions', hidden: true });
+  const menu = el('ul', { class: 'bl-menu sode-palette__menu', id: 'palette-menu', role: 'menu', 'aria-label': 'Row actions', hidden: true });
   host.append(menu);
   menu.addEventListener('mousedown', (e) => e.preventDefault());
   let row = null;
@@ -16,10 +16,10 @@ export function rowMenu(host, act) {
   const item = (what, ic, text, key) => {
     const b = el(
       'button',
-      { class: 'pb-menu__item', type: 'button', role: 'menuitem', tabIndex: -1, 'data-act': what },
+      { class: 'bl-menu__item', type: 'button', role: 'menuitem', tabIndex: -1, 'data-act': what },
       icon(ic),
       el('span', null, text),
-      el('span', 'pb-menu__hint', keyLabel(key)),
+      el('span', 'bl-menu__hint', keyLabel(key)),
     );
     b.addEventListener('click', () => {
       const r = row;

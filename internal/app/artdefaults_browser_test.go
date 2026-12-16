@@ -28,14 +28,14 @@ func TestChromeArtDefaultEditorAndLiveUpdate(t *testing.T) {
 	}
 	b.eval(`window.sel = (s) => { const r = s.getBoundingClientRect(); s.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.x + 4, clientY: r.y + 4 })); }; true`)
 	b.waitFor("grid drawn", sq(3)+` !== null`)
-	b.waitFor("the moved source draws its default", sq(3)+`.querySelector('.sode-panel__art use')?.getAttribute('href') === '#pb-i-mic'`)
+	b.waitFor("the moved source draws its default", sq(3)+`.querySelector('.sode-panel__art use')?.getAttribute('href') === '#bl-i-mic'`)
 	b.eval(`sel(` + sq(3) + `); true`)
 	b.waitFor("the Cell tab warns the default may be for another item", `(() => { const w = document.getElementById('ed-default-warn'); return !!w.offsetParent && w.textContent.includes('OLD NAME'); })()`)
 
 	b.eval(`sel(` + sq(1) + `); true`)
 	b.waitFor("Set as default is offered", `!document.getElementById('ed-default-set').disabled && document.getElementById('ed-default-warn').hidden`)
 	b.eval(`document.getElementById('ed-default-set').click(); true`)
-	b.waitFor("the other cell of the source draws the default", sq(2)+`.querySelector('.sode-panel__art use')?.getAttribute('href') === '#pb-i-camera'`)
+	b.waitFor("the other cell of the source draws the default", sq(2)+`.querySelector('.sode-panel__art use')?.getAttribute('href') === '#bl-i-camera'`)
 	if p, _ := a.panels.Get(id); p.Pages[0].Cells[1]["art"] != nil {
 		t.Fatalf("the default was stored in the cell: %v", p.Pages[0].Cells[1])
 	}
@@ -52,14 +52,14 @@ func TestChromeArtDefaultEditorAndLiveUpdate(t *testing.T) {
 	cell := `document.querySelectorAll('.sode-panel__cell--source')[1]`
 	// The page repaints its cells when its first poll brings the router's names; read after that, not across it.
 	b.waitFor("the page's first poll answered", cell+`?.querySelector('.sode-panel__text')?.textContent === 'Zoom 1'`)
-	b.waitFor("the page draws the default", cell+`?.querySelector('.sode-panel__art use')?.getAttribute('href') === '#pb-i-camera'`)
+	b.waitFor("the page draws the default", cell+`?.querySelector('.sode-panel__art use')?.getAttribute('href') === '#bl-i-camera'`)
 
 	if rec := apiSend(a, "PUT", "/api/v1/default-artwork", ana, fmt.Sprintf(`{"kind":"source","n":%d,"art":"icon:tv"}`, simSrc)); rec.Code != 200 {
 		t.Fatalf("change: %d %s", rec.Code, rec.Body.String())
 	}
 	b.waitFor("update banner for a changed default", `!document.getElementById('panel-update').hidden`)
 	b.eval(`document.getElementById('panel-apply').click(); true`)
-	b.waitFor("the changed default is drawn", cell+`?.querySelector('.sode-panel__art use')?.getAttribute('href') === '#pb-i-tv'`)
+	b.waitFor("the changed default is drawn", cell+`?.querySelector('.sode-panel__art use')?.getAttribute('href') === '#bl-i-tv'`)
 
 	if rec := apiSend(a, "DELETE", "/api/v1/default-artwork", ana, fmt.Sprintf(`{"kind":"source","n":%d}`, simSrc)); rec.Code != 204 {
 		t.Fatalf("clear: %d %s", rec.Code, rec.Body.String())

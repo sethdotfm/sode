@@ -38,7 +38,7 @@ func TestChromeOneSaveOfUsersAndAPI(t *testing.T) {
 	})()`); got != true {
 		t.Fatal("Ana's own PIN can be edited in Manage users")
 	}
-	if got := b.eval(`[...document.querySelectorAll('.sode__users-dlg .pb-modal__footer button')].map((x) => x.textContent).join(',')`); got != "Close" {
+	if got := b.eval(`[...document.querySelectorAll('.sode__users-dlg .bl-modal__footer button')].map((x) => x.textContent).join(',')`); got != "Close" {
 		t.Fatalf("dialog footer buttons %q, want only Close", got)
 	}
 	b.eval(`(() => {

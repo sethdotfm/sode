@@ -12,12 +12,12 @@
 }
 
 .sode-lock {
-  --sode-lock-w: min(100%, calc(var(--pb-control-h-lg) * 8.5)); /* the pad and the name box: a 24-character name fits */
+  --sode-lock-w: min(100%, calc(var(--bl-control-h-lg) * 8.5)); /* the pad and the name box: a 24-character name fits */
   align-items: center;
   -webkit-backdrop-filter: blur(0);
   backdrop-filter: blur(0);
   background: transparent;
-  border: 0 solid var(--brand-color, var(--pb-accent));
+  border: 0 solid var(--brand-color, var(--bl-accent));
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -26,30 +26,30 @@
   inset: 0 0 auto 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--pb-space-9);
-  padding-top: calc(var(--pb-space-9) + var(--sode-down-h, 0px));
-  padding-bottom: calc(var(--pb-space-4) + env(safe-area-inset-bottom, 0px));
+  padding: var(--bl-space-9);
+  padding-top: calc(var(--bl-space-9) + var(--sode-down-h, 0px));
+  padding-bottom: calc(var(--bl-space-4) + env(safe-area-inset-bottom, 0px));
   position: fixed;
   transition:
-    background var(--sode-lock-out) var(--pb-ease),
-    backdrop-filter var(--sode-lock-out) var(--pb-ease),
-    -webkit-backdrop-filter var(--sode-lock-out) var(--pb-ease),
-    border-width var(--sode-lock-out) var(--pb-ease);
-  z-index: var(--pb-z-toast);
+    background var(--sode-lock-out) var(--bl-ease),
+    backdrop-filter var(--sode-lock-out) var(--bl-ease),
+    -webkit-backdrop-filter var(--sode-lock-out) var(--bl-ease),
+    border-width var(--sode-lock-out) var(--bl-ease);
+  z-index: var(--bl-z-toast);
 }
 .sode-lock[hidden] {
   display: none;
 }
 .sode-lock.is-on {
-  -webkit-backdrop-filter: blur(var(--pb-space-5));
-  backdrop-filter: blur(var(--pb-space-5));
-  background: color-mix(in srgb, var(--pb-surface-base) 78%, transparent);
-  border-width: var(--pb-space-5);
+  -webkit-backdrop-filter: blur(var(--bl-space-5));
+  backdrop-filter: blur(var(--bl-space-5));
+  background: color-mix(in srgb, var(--bl-surface-base) 78%, transparent);
+  border-width: var(--bl-space-5);
   transition:
-    background var(--sode-lock-motion) var(--pb-ease),
-    backdrop-filter var(--sode-lock-motion) var(--pb-ease),
-    -webkit-backdrop-filter var(--sode-lock-motion) var(--pb-ease),
-    border-width var(--sode-lock-motion) var(--pb-ease);
+    background var(--sode-lock-motion) var(--bl-ease),
+    backdrop-filter var(--sode-lock-motion) var(--bl-ease),
+    -webkit-backdrop-filter var(--sode-lock-motion) var(--bl-ease),
+    border-width var(--sode-lock-motion) var(--bl-ease);
 }
 /* The lock's site name starts where the page's site name is, so the page's own copy hides while the overlay is on and
    does not show blurred through it. visibility keeps its box, which lockbrand.js measures for the way out. */
@@ -60,12 +60,12 @@
 /* Offline wins over the Lock's colors, in either order (html[data-conn="down"], set by desktop.js, panelrun.js and panelsbar.js).
    The border is the offline red and stays still, as the main page's outline does. lock.js shows "Offline, locked". */
 [data-conn="down"] .sode-lock {
-  border-color: var(--pb-status-error);
+  border-color: var(--bl-status-error);
 }
 .sode-lock__offline {
-  color: var(--pb-status-error);
-  font-size: var(--pb-text-lg);
-  font-weight: var(--pb-weight-bold);
+  color: var(--bl-status-error);
+  font-size: var(--bl-text-lg);
+  font-weight: var(--bl-weight-bold);
   margin: 0;
 }
 .sode-lock__offline[hidden] {
@@ -73,13 +73,13 @@
 }
 /* Step in mode: the pad acts for this tab only (lock.js). It sits outside .sode-lock__body, so it fades with it here. */
 .sode-lock__mode {
-  color: var(--pb-text-strong);
-  font-size: var(--pb-text-lg);
-  font-weight: var(--pb-weight-bold);
+  color: var(--bl-text-strong);
+  font-size: var(--bl-text-lg);
+  font-weight: var(--bl-weight-bold);
   margin: 0;
   opacity: 0;
   text-align: center;
-  transition: opacity calc(var(--sode-lock-motion) * 0.5) var(--pb-ease);
+  transition: opacity calc(var(--sode-lock-motion) * 0.5) var(--bl-ease);
 }
 .sode-lock.is-on .sode-lock__mode {
   opacity: 1;
@@ -95,7 +95,7 @@
   align-items: center;
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-7);
+  gap: var(--bl-space-7);
   margin-block: auto;
   min-height: 0;
 }
@@ -104,10 +104,10 @@
   align-items: center;
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-7);
+  gap: var(--bl-space-7);
   min-height: 0;
   opacity: 0;
-  transition: opacity calc(var(--sode-lock-motion) * 0.5) var(--pb-ease);
+  transition: opacity calc(var(--sode-lock-motion) * 0.5) var(--bl-ease);
 }
 .sode-lock.is-on .sode-lock__body {
   opacity: 1;
@@ -115,12 +115,12 @@
 }
 
 .sode-lock__brand {
-  color: var(--pb-text-strong);
-  font-size: calc(var(--pb-text-xl) * 3);
-  font-weight: var(--pb-weight-bold);
-  letter-spacing: var(--pb-tracking-label);
+  color: var(--bl-text-strong);
+  font-size: calc(var(--bl-text-xl) * 3);
+  font-weight: var(--bl-weight-bold);
+  letter-spacing: var(--bl-tracking-label);
   margin: 0;
-  padding-inline-start: var(--pb-tracking-label); /* letter-spacing also follows the last letter: this centres the text */
+  padding-inline-start: var(--bl-tracking-label); /* letter-spacing also follows the last letter: this centres the text */
   white-space: nowrap;
 }
 /* Phone: lock.js scales a long site name to one line (fitBrand); one too long even then wraps, centred. */
@@ -138,41 +138,41 @@
   text-align: center;
 }
 .sode-lock__dots.is-bad {
-  color: var(--pb-status-error);
+  color: var(--bl-status-error);
 }
 .sode-lock__dots.is-ok {
-  color: var(--pb-text-strong);
+  color: var(--bl-text-strong);
 }
 
 .sode-lock__namefield {
   display: flex;
   flex-direction: column;
   flex: none;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
   width: var(--sode-lock-w);
 }
 .sode-lock__namefield[hidden] {
   display: none;
 }
 .sode-lock__namelabel {
-  color: var(--pb-text-muted);
+  color: var(--bl-text-muted);
 }
 .sode-lock__name {
-  font-size: var(--pb-text-lg);
-  height: var(--pb-control-h-lg);
+  font-size: var(--bl-text-lg);
+  height: var(--bl-control-h-lg);
 }
 .sode-lock .sode-lock__name {
-  font-size: var(--pb-text-xl);
-  height: calc(var(--pb-control-h-lg) * 1.4);
+  font-size: var(--bl-text-xl);
+  height: calc(var(--bl-control-h-lg) * 1.4);
 }
 /* On the Lock the list drops over the pad, as in a dialog, so no key moves between the pick and the first digit.
    A pick closes it, so it never covers a key the user needs. */
 .sode-lock__namefield .sode-namepick__list {
   max-height: min(calc(var(--sode-h-action) * 6.5), 40vh); /* the half row says the list scrolls */
 }
-.sode-lock .sode-namepick__list .pb-menu__item {
-  font-size: var(--pb-text-lg);
-  padding-block: var(--pb-space-3);
+.sode-lock .sode-namepick__list .bl-menu__item {
+  font-size: var(--bl-text-lg);
+  padding-block: var(--bl-space-3);
 }
 /* In a dialog the user list drops over what is below it. */
 .sode-namepick {
@@ -181,34 +181,34 @@
 .sode-namepick__list {
   left: 0;
   list-style: none;
-  max-height: calc(var(--pb-control-h) * 6.5);
+  max-height: calc(var(--bl-control-h) * 6.5);
   min-width: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   position: absolute;
   right: 0;
-  top: calc(100% + var(--pb-space-1));
+  top: calc(100% + var(--bl-space-1));
   width: auto;
-  z-index: var(--pb-z-dropdown);
+  z-index: var(--bl-z-dropdown);
 }
 .sode-namepick__list[hidden] {
   display: none;
 }
 /* The list's own scroll bar (bigscroll.js, a sibling) sits on the list's layer, not under it. */
 .sode-namepick__list ~ .sode-bigscroll {
-  z-index: calc(var(--pb-z-dropdown) + 1);
+  z-index: calc(var(--bl-z-dropdown) + 1);
 }
 .sode-lock__state {
-  color: var(--pb-text-muted);
+  color: var(--bl-text-muted);
   margin: 0;
   min-height: 1.5em; /* the digit count appears without moving the pad */
 }
 .sode-lock__dots {
-  color: var(--pb-text-strong);
-  font-size: var(--pb-text-xl);
-  letter-spacing: var(--pb-space-4);
-  min-height: calc(var(--pb-text-xl) * 1.6);
-  padding-inline-start: var(--pb-space-4); /* as the site name's: the dots are centred */
+  color: var(--bl-text-strong);
+  font-size: var(--bl-text-xl);
+  letter-spacing: var(--bl-space-4);
+  min-height: calc(var(--bl-text-xl) * 1.6);
+  padding-inline-start: var(--bl-space-4); /* as the site name's: the dots are centred */
 }
 .sode-lock__msg {
   margin: 0;
@@ -218,28 +218,28 @@
   display: none;
 }
 .sode-lock__letter-line {
-  color: var(--pb-text-strong);
-  font-size: var(--pb-text-md);
+  color: var(--bl-text-strong);
+  font-size: var(--bl-text-md);
   margin: 0;
 }
 .sode-lock__pad {
   display: grid;
   flex: 0 1 auto;
-  gap: var(--pb-space-5);
+  gap: var(--bl-space-5);
   grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(5, minmax(var(--sode-h-action), calc(var(--pb-control-h-lg) * 1.6)));
-  min-height: calc(var(--sode-h-action) * 5 + var(--pb-space-5) * 4);
+  grid-template-rows: repeat(5, minmax(var(--sode-h-action), calc(var(--bl-control-h-lg) * 1.6)));
+  min-height: calc(var(--sode-h-action) * 5 + var(--bl-space-5) * 4);
   width: var(--sode-lock-w);
 }
-.pb-btn.sode-lock__key {
-  font-size: var(--pb-text-xl);
+.bl-btn.sode-lock__key {
+  font-size: var(--bl-text-xl);
   font-variant-numeric: tabular-nums;
   height: auto;
 }
-.pb-btn.sode-lock__key--word {
-  font-size: var(--pb-text-md);
+.bl-btn.sode-lock__key--word {
+  font-size: var(--bl-text-md);
 }
-.pb-btn.sode-lock__key--go {
+.bl-btn.sode-lock__key--go {
   grid-column: 1 / -1;
 }
 .sode-lock__cancel:not([hidden]) + .sode-lock__key--go {
@@ -253,21 +253,21 @@
 /* It floats and adds no height. A page header clears its width (--sode-who-w, set by lockchip.js) beside the header
    row: keep its top and the bar's height in step with .sode-bar in base.css and .sode-panels__head in panels.css. */
 .sode-lock__who {
-  background: var(--pb-surface-base);
-  color: var(--pb-text-muted);
-  left: var(--pb-space-5);
-  max-width: calc(100% - var(--pb-space-5) * 2);
+  background: var(--bl-surface-base);
+  color: var(--bl-text-muted);
+  left: var(--bl-space-5);
+  max-width: calc(100% - var(--bl-space-5) * 2);
   position: fixed;
-  top: calc(var(--pb-space-4) + var(--sode-down-h, 0px));
-  z-index: var(--pb-z-sticky);
+  top: calc(var(--bl-space-4) + var(--sode-down-h, 0px));
+  z-index: var(--bl-z-sticky);
 }
 [data-layout="phone"] .sode-lock__who {
-  top: calc(var(--sode-head-h, 3rem) + var(--pb-space-3) + var(--sode-down-h, 0px));
+  top: calc(var(--sode-head-h, 3rem) + var(--bl-space-3) + var(--sode-down-h, 0px));
 }
 .sode-lock__who[hidden] {
   display: none;
 }
-[data-layout="phone"] .sode-lock__who-slot > .pb-btn {
+[data-layout="phone"] .sode-lock__who-slot > .bl-btn {
   display: none;
 }
 /* The phone's chip shows only under a Lock (is-hand). At other times the name is in Settings, My user. */
@@ -278,21 +278,21 @@
 /* `top` also follows the lost-link banner (--sode-down-h), and that must jump, not float. */
 [data-sode-lock] .sode-lock__who {
   transition:
-    left var(--sode-lock-out) var(--pb-ease),
-    top var(--sode-lock-out) var(--pb-ease);
+    left var(--sode-lock-out) var(--bl-ease),
+    top var(--sode-lock-out) var(--bl-ease);
 }
 [data-sode-lock] .sode-lock__who {
   background: transparent;
 }
 .sode-lock__who-bar {
-  transition: padding var(--sode-lock-out) var(--pb-ease);
+  transition: padding var(--sode-lock-out) var(--bl-ease);
 }
 .sode-lock__who-bar {
   align-items: center;
   display: flex;
-  gap: var(--pb-space-3);
-  min-height: calc(var(--pb-control-h-sm) + var(--pb-space-2) * 2);
-  padding: var(--pb-space-2) var(--pb-space-3);
+  gap: var(--bl-space-3);
+  min-height: calc(var(--bl-control-h-sm) + var(--bl-space-2) * 2);
+  padding: var(--bl-space-2) var(--bl-space-3);
 }
 .sode-lock__who-slot {
   display: grid;
@@ -300,13 +300,13 @@
 }
 .sode-lock__who-slot > * {
   grid-area: 1 / 1;
-  transition: opacity var(--sode-lock-out) var(--pb-ease);
+  transition: opacity var(--sode-lock-out) var(--bl-ease);
 }
 [data-sode-lock-on] .sode-lock__who-slot > * {
   transition-duration: var(--sode-lock-motion);
 }
 .sode-lock__who:not(.is-hand) .sode-lock__who-ico,
-.sode-lock__who.is-hand .sode-lock__who-slot > .pb-btn {
+.sode-lock__who.is-hand .sode-lock__who-slot > .bl-btn {
   opacity: 0;
   pointer-events: none;
 }
@@ -317,9 +317,9 @@
   aspect-ratio: 1;
   display: inline-flex;
   flex: none;
-  height: var(--pb-control-h-sm);
+  height: var(--bl-control-h-sm);
   justify-content: center;
-  width: var(--pb-control-h-sm);
+  width: var(--bl-control-h-sm);
 }
 .sode-lock__who-ico {
   justify-self: start;
@@ -329,15 +329,15 @@
   display: none;
 }
 .sode-lock__who-name {
-  color: var(--pb-text);
-  font-size: var(--pb-text-sm);
+  color: var(--bl-text);
+  font-size: var(--bl-text-sm);
   white-space: nowrap;
 }
-/* The name in the accent: patchbay's one accent sits apart from every status hue, so it reads as "who", not as a state.
+/* The name in the accent: the kit's one accent sits apart from every status hue, so it reads as "who", not as a state.
    On the pick bar (history.css) the chip's text is on the accent, so the name takes that colour. */
 .sode-lock__who-user {
-  color: var(--pb-accent);
-  font-weight: var(--pb-weight-bold);
+  color: var(--bl-accent);
+  font-weight: var(--bl-weight-bold);
 }
 [data-sode-pick] .sode-lock__who-user {
   color: inherit;
@@ -351,39 +351,39 @@
 }
 .sode-lock__who-slot > .sode-lock__more {
   gap: 0;
-  height: var(--pb-control-h-sm);
+  height: var(--bl-control-h-sm);
   justify-content: start;
-  padding: 0 var(--pb-space-1) 0 0;
+  padding: 0 var(--bl-space-1) 0 0;
   width: auto;
 }
 .sode-lock__menu[hidden] {
   display: none;
 }
-.sode-lock__more > .pb-icon {
-  transition: transform var(--pb-motion-fast) var(--pb-ease);
+.sode-lock__more > .bl-icon {
+  transition: transform var(--bl-motion-fast) var(--bl-ease);
 }
-.sode-lock__who.is-menu .sode-lock__more > .pb-icon {
+.sode-lock__who.is-menu .sode-lock__more > .bl-icon {
   transform: rotate(180deg);
 }
 /* The tips would sit on the drop-down's first item. The Lock's key stays in its aria-keyshortcuts and the key list. */
-.sode-lock__who.is-menu .sode-lock__who-lock [data-pb-tip]::after {
+.sode-lock__who.is-menu .sode-lock__who-lock [data-bl-tip]::after {
   display: none;
 }
 .sode-lock__menu {
   left: 0;
   list-style: none;
   position: absolute;
-  top: calc(100% + var(--pb-space-2));
+  top: calc(100% + var(--bl-space-2));
 }
 /* A strip over the gap, so a pointer on its way from the button to the drop-down stays over the group. */
 .sode-lock__menu::before {
   content: "";
-  height: var(--pb-space-2);
+  height: var(--bl-space-2);
   inset: auto 0 100%;
   position: absolute;
 }
-.sode-lock__menu .pb-menu__item {
-  gap: var(--pb-space-3);
+.sode-lock__menu .bl-menu__item {
+  gap: var(--bl-space-3);
 }
 .sode-lock__menu-ico {
   display: inline-flex;
@@ -394,27 +394,27 @@
   flex-direction: column;
 }
 .sode-lock__menu-note {
-  color: var(--pb-text-muted);
-  font-size: var(--pb-text-xs);
+  color: var(--bl-text-muted);
+  font-size: var(--bl-text-xs);
 }
 .sode-lock__pin[hidden] {
   display: none;
 }
 .sode__scrim > .sode-lock__pin-dlg {
   min-width: 0;
-  width: min(24rem, calc(100vw - var(--pb-space-8) * 2));
+  width: min(24rem, calc(100vw - var(--bl-space-8) * 2));
 }
 [data-sode-lock] .sode-lock__who {
-  z-index: calc(var(--pb-z-toast) + 1);
+  z-index: calc(var(--bl-z-toast) + 1);
 }
 .sode-lock__foot {
   align-self: stretch;
   display: flex;
   flex: none;
-  gap: var(--pb-space-3);
+  gap: var(--bl-space-3);
   justify-content: center;
   opacity: 0;
-  transition: opacity calc(var(--sode-lock-motion) * 0.5) var(--pb-ease);
+  transition: opacity calc(var(--sode-lock-motion) * 0.5) var(--bl-ease);
 }
 .sode-lock__foot[hidden] {
   display: none;
@@ -426,10 +426,10 @@
 /* data-sode-lock-on is set and cleared with the overlay's is-on, so the slide starts and ends with the border; data-sode-lock stays until the overlay is hidden and keeps the chip above it. */
 [data-sode-lock-on] .sode-lock__who {
   transition:
-    left var(--sode-lock-motion) var(--pb-ease),
-    top var(--sode-lock-motion) var(--pb-ease);
-  left: calc(var(--pb-space-5) + var(--pb-space-4));
-  top: calc(var(--pb-space-5) + var(--pb-space-4) + var(--sode-down-h, 0px));
+    left var(--sode-lock-motion) var(--bl-ease),
+    top var(--sode-lock-motion) var(--bl-ease);
+  left: calc(var(--bl-space-5) + var(--bl-space-4));
+  top: calc(var(--bl-space-5) + var(--bl-space-4) + var(--sode-down-h, 0px));
 }
 /* The chip slides under a pointer that does not move. Its button takes no hover while it moves, or a grey box flickers. */
 [data-sode-lock-on] .sode-lock__who {
@@ -445,21 +445,21 @@
   }
 }
 [data-sode-lock-on][data-layout="phone"] .sode-lock__who {
-  top: calc(var(--sode-head-h, 3rem) + var(--pb-space-3) + var(--sode-down-h, 0px));
+  top: calc(var(--sode-head-h, 3rem) + var(--bl-space-3) + var(--sode-down-h, 0px));
 }
 [data-sode-lock-on] .sode-lock__who-bar {
-  padding: var(--pb-space-2) var(--pb-space-4);
-  transition: padding var(--sode-lock-motion) var(--pb-ease);
+  padding: var(--bl-space-2) var(--bl-space-4);
+  transition: padding var(--sode-lock-motion) var(--bl-ease);
 }
 .sode-lock__pin-form {
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-5);
+  gap: var(--bl-space-5);
 }
 .sode-lock__field {
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
 }
 .sode-lock__pin-note {
   margin: 0;
@@ -467,28 +467,28 @@
 }
 
 .sode__scrim > .sode__filters.sode__users-dlg {
-  width: min(68rem, calc(100vw - var(--pb-space-8) * 2));
+  width: min(68rem, calc(100vw - var(--bl-space-8) * 2));
 }
 /* A fixed top and a body of one least height, so the tab strip stays under the pointer when the tab changes. */
 /* The max height takes off the top margin, else a tall tab puts the footer under the screen's lower edge. */
 .sode__scrim > .sode__filters.sode__users-dlg {
   align-self: flex-start;
   margin-top: 8vh;
-  max-height: calc(100vh - 8vh - var(--pb-space-8) * 2 - var(--sode-down-h, 0px));
+  max-height: calc(100vh - 8vh - var(--bl-space-8) * 2 - var(--sode-down-h, 0px));
 }
-.sode__users-dlg .pb-modal__body {
+.sode__users-dlg .bl-modal__body {
   min-height: min(30rem, 50vh);
 }
 .sode__scrim > .sode__filters.sode__profiles-dlg {
-  width: min(64rem, calc(100vw - var(--pb-space-8) * 2));
+  width: min(64rem, calc(100vw - var(--bl-space-8) * 2));
 }
 .sode__scrim > .sode__filters.sode__pinprompt {
-  width: min(26rem, calc(100vw - var(--pb-space-8) * 2));
+  width: min(26rem, calc(100vw - var(--bl-space-8) * 2));
 }
-.sode__pinprompt .pb-modal__body {
+.sode__pinprompt .bl-modal__body {
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-4);
+  gap: var(--bl-space-4);
 }
 /* Why the prompt asks, in body text: it is the reason, not a hint. */
 .sode__pinprompt-why {
@@ -498,26 +498,26 @@
 /* The name list drops out of the popup whole, as it drops over the Lock's pad: while it is open, neither the body nor
    the popup clips it. */
 .sode__pinprompt:has(.sode-namepick__list:not([hidden])),
-.sode__pinprompt:has(.sode-namepick__list:not([hidden])) .pb-modal__body {
+.sode__pinprompt:has(.sode-namepick__list:not([hidden])) .bl-modal__body {
   overflow: visible;
 }
 .sode__users-list {
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-4);
+  gap: var(--bl-space-4);
 }
 .sode__users-row {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-3) var(--pb-space-5);
+  gap: var(--bl-space-3) var(--bl-space-5);
 }
 .sode__users-head {
   display: none;
 }
 @media (min-width: 50rem) {
   .sode__users-table {
-    column-gap: var(--pb-space-5);
+    column-gap: var(--bl-space-5);
     display: grid;
     grid-template-columns: minmax(8rem, 1fr) minmax(7rem, 1fr) max-content repeat(6, max-content);
   }
@@ -529,18 +529,18 @@
     grid-template-columns: subgrid;
   }
   .sode__users-head {
-    font-size: var(--pb-text-sm);
-    font-weight: var(--pb-weight-medium);
-    margin-bottom: var(--pb-space-2);
+    font-size: var(--bl-text-sm);
+    font-weight: var(--bl-weight-medium);
+    margin-bottom: var(--bl-space-2);
   }
   .sode__users-list {
-    row-gap: var(--pb-space-4);
+    row-gap: var(--bl-space-4);
   }
   .sode__users-row {
-    column-gap: var(--pb-space-5);
+    column-gap: var(--bl-space-5);
   }
 }
-.sode__users-row .pb-btn {
+.sode__users-row .bl-btn {
   white-space: nowrap;
 }
 /* Room for "Confirm remove", so the second click finds the button where the first one was. */
@@ -554,57 +554,57 @@
 .sode__users-acts {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-3);
-  margin-top: var(--pb-space-4);
+  gap: var(--bl-space-3);
+  margin-top: var(--bl-space-4);
 }
-.sode__users-acts .pb-btn[hidden] {
+.sode__users-acts .bl-btn[hidden] {
   display: none;
 }
 .sode__users-opts {
   align-items: end;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-4) var(--pb-space-6);
-  margin-top: var(--pb-space-5);
+  gap: var(--bl-space-4) var(--bl-space-6);
+  margin-top: var(--bl-space-5);
 }
 .sode__users-opts .sode__checks {
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
 }
 
 .sode__profiles-h {
-  font-size: var(--pb-text-md);
-  font-weight: var(--pb-weight-bold);
-  margin: var(--pb-space-4) 0 var(--pb-space-2);
+  font-size: var(--bl-text-md);
+  font-weight: var(--bl-weight-bold);
+  margin: var(--bl-space-4) 0 var(--bl-space-2);
 }
 .sode__profiles-list {
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
   list-style: none;
   margin: 0;
   padding: 0;
 }
 .sode__profiles-row {
   align-items: center;
-  background: var(--pb-surface-raised);
-  border: var(--pb-border-w) solid var(--pb-edge);
+  background: var(--bl-surface-raised);
+  border: var(--bl-border-w) solid var(--bl-edge);
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-2) var(--pb-space-4);
-  padding: var(--pb-space-3) var(--pb-space-4);
+  gap: var(--bl-space-2) var(--bl-space-4);
+  padding: var(--bl-space-3) var(--bl-space-4);
 }
 /* User defaults fill column 2. Presets, Filter sets and Broken stack in column 1 next to it, and the last row (1fr)
    takes the height that User defaults has over them, so they keep one gap between them. */
 .sode__profiles-body {
   align-items: start;
   display: grid;
-  gap: var(--pb-space-3) var(--pb-space-7);
+  gap: var(--bl-space-3) var(--bl-space-7);
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   grid-template-rows: auto auto auto auto 1fr;
 }
-.sode__profiles-body > :is(.sode__hint, .pb-note) {
+.sode__profiles-body > :is(.sode__hint, .bl-note) {
   grid-column: 1 / -1;
 }
 .sode__profiles-sec--prefs {
@@ -612,7 +612,7 @@
   grid-row: 2 / -1;
 }
 .sode__profiles-swap {
-  margin-top: var(--pb-space-3);
+  margin-top: var(--bl-space-3);
 }
 @media (max-width: 49.99rem) {
   .sode__profiles-body {
@@ -632,17 +632,17 @@
 }
 
 .sode-lock__who-ico {
-  color: var(--pb-text-muted);
+  color: var(--bl-text-muted);
 }
 
 .sode__scrim > .sode__filters.sode__keys-dlg {
-  width: min(40rem, calc(100vw - var(--pb-space-8) * 2));
+  width: min(40rem, calc(100vw - var(--bl-space-8) * 2));
 }
 .sode__keys-new {
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-4);
-  margin-top: var(--pb-space-5);
+  gap: var(--bl-space-4);
+  margin-top: var(--bl-space-5);
 }
 .sode__keys-new[hidden] {
   display: none;
@@ -651,7 +651,7 @@
 .sode__key-list {
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-3);
+  gap: var(--bl-space-3);
   max-height: 20rem;
   overflow-y: auto;
 }
@@ -659,7 +659,7 @@
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-3) var(--pb-space-5);
+  gap: var(--bl-space-3) var(--bl-space-5);
   justify-content: space-between;
 }
 .sode__key-main {
@@ -671,18 +671,18 @@
 .sode__secret {
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-3);
-  margin-top: var(--pb-space-4);
+  gap: var(--bl-space-3);
+  margin-top: var(--bl-space-4);
 }
 .sode__secret-row {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-3);
+  gap: var(--bl-space-3);
 }
 .sode__secret-key {
   flex: 1 1 16rem;
-  font-family: var(--pb-font-mono);
+  font-family: var(--bl-font-mono);
   min-width: 0;
 }
 .sode__qr {
@@ -694,63 +694,63 @@
   align-items: end;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-4) var(--pb-space-6);
-  margin-bottom: var(--pb-space-5);
+  gap: var(--bl-space-4) var(--bl-space-6);
+  margin-bottom: var(--bl-space-5);
 }
 /* One column with one gap for the list blocks and the plain fields under them. */
 .sode__rights-body {
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-4);
+  gap: var(--bl-space-4);
 }
 .sode__rights-list {
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
 }
 .sode__rights-list textarea,
-.sode__rights-list .pb-input {
+.sode__rights-list .bl-input {
   width: 100%;
 }
 .sode__rights-head {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-2) var(--pb-space-5);
+  gap: var(--bl-space-2) var(--bl-space-5);
 }
 .sode__preset-body {
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-4);
+  gap: var(--bl-space-4);
 }
-.sode__preset-users .pb-badge {
-  margin-inline-start: var(--pb-space-3);
+.sode__preset-users .bl-badge {
+  margin-inline-start: var(--bl-space-3);
 }
 .sode__tabs {
-  margin-bottom: var(--pb-space-5);
+  margin-bottom: var(--bl-space-5);
 }
 .sode__clients-row {
   align-items: start;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-3) var(--pb-space-5);
-  margin-bottom: var(--pb-space-4);
+  gap: var(--bl-space-3) var(--bl-space-5);
+  margin-bottom: var(--bl-space-4);
 }
 .sode__scopes {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-2) var(--pb-space-5);
+  gap: var(--bl-space-2) var(--bl-space-5);
 }
 .sode__keys-owner {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-3);
+  gap: var(--bl-space-3);
   justify-content: space-between;
-  margin: var(--pb-space-5) 0 var(--pb-space-2);
+  margin: var(--bl-space-5) 0 var(--bl-space-2);
 }
 /* The Lock's big scroll bar (bigscroll.js) sits after it in body, so it is fixed and on top too. */
 .sode-lock + .sode-bigscroll {
   position: fixed;
-  z-index: var(--pb-z-toast);
+  z-index: var(--bl-z-toast);
 }

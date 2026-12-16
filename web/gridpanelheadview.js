@@ -14,13 +14,13 @@ on('conn', () => {
 });
 
 const iconLink = (cls, name, label) => {
-  const n = el('a', `pb-btn pb-btn--ghost pb-btn--icon ${cls}`, icon(name, false));
+  const n = el('a', `bl-btn bl-btn--ghost bl-btn--icon ${cls}`, icon(name, false));
   n.setAttribute('aria-label', label);
-  n.dataset.pbTip = label;
+  n.dataset.blTip = label;
   return n;
 };
 const rule = (cls) => {
-  const r = el('div', `pb-divider pb-divider--vertical ${cls}`);
+  const r = el('div', `bl-divider bl-divider--vertical ${cls}`);
   r.setAttribute('aria-hidden', 'true');
   return r;
 };
@@ -41,9 +41,9 @@ export function gridHead(ui, count, { onCopy } = {}) {
     conns.add(conn);
     paintConn(conn);
   }
-  const screenCls = ['pb-btn--outline', 'pb-btn--sm'].filter((c) => ui.screen?.classList.contains(c));
+  const screenCls = ['bl-btn--outline', 'bl-btn--sm'].filter((c) => ui.screen?.classList.contains(c));
   ui.screen?.classList.remove(...screenCls);
-  ui.screen?.classList.add('pb-btn--ghost');
+  ui.screen?.classList.add('bl-btn--ghost');
   // Settings on Home, as a link: settings.js opens the view at #settings.
   const settings = iconLink('sode-gridpanel__settings', 'settings', 'Settings');
   settings.href = './#settings';
@@ -54,11 +54,11 @@ export function gridHead(ui, count, { onCopy } = {}) {
   const after = btns.at(-1)?.nextSibling ?? null;
   const home = page ? el('span', 'sode-gridpanel__home') : null;
   const edit = page ? iconLink('sode-gridpanel__edit', 'pencil', 'Edit panel') : null;
-  const copy = page ? el('button', 'pb-btn pb-btn--ghost pb-btn--icon sode-gridpanel__copy', icon('copy', false)) : null;
+  const copy = page ? el('button', 'bl-btn bl-btn--ghost bl-btn--icon sode-gridpanel__copy', icon('copy', false)) : null;
   if (copy) {
     copy.type = 'button';
     copy.setAttribute('aria-label', 'Save a copy');
-    copy.dataset.pbTip = 'Save a copy';
+    copy.dataset.blTip = 'Save a copy';
     copy.addEventListener('click', () => onCopy?.());
   }
   for (const n of [edit, copy]) if (n) n.hidden = true;
@@ -80,10 +80,10 @@ export function gridHead(ui, count, { onCopy } = {}) {
   // shows never moves the grid. A result (res) shows over the "This panel was changed" banner.
   const res = page ? el('div', 'sode-gridpanel__res') : null;
   // The count of messages that a higher one held back (bannerStep), in the box's corner.
-  const held = page ? el('span', 'pb-badge sode-gridpanel__msg-held') : null;
+  const held = page ? el('span', 'bl-badge sode-gridpanel__msg-held') : null;
   if (held) held.hidden = true;
   // One live region gets only each message's words, so a screen reader reads a result one time and never the buttons.
-  const said = page ? el('div', 'pb-sr-only sode-gridpanel__said') : null;
+  const said = page ? el('div', 'bl-sr-only sode-gridpanel__said') : null;
   said?.setAttribute('role', 'status');
   const msg = page ? el('div', 'sode-gridpanel__msg', res, held, said) : null;
   const top = bar ? null : el('div', 'sode-gridpanel__headrow');
@@ -107,13 +107,13 @@ export function gridHead(ui, count, { onCopy } = {}) {
   );
   if (msg) deck.append(rule('sode-gridpanel__rule sode-gridpanel__rule--3'), msg);
   // The phone's band (gridpanel.css): More and the levels in words open the rest of the deck under it.
-  const more = el('button', 'pb-btn pb-btn--ghost pb-btn--icon sode-gridpanel__more', icon('menu', false));
+  const more = el('button', 'bl-btn bl-btn--ghost bl-btn--icon sode-gridpanel__more', icon('menu', false));
   more.type = 'button';
   more.id = 'panel-more';
   more.setAttribute('aria-label', 'More');
   more.setAttribute('aria-expanded', 'false');
   const lvText = document.createTextNode('');
-  const lv = el('button', 'pb-btn pb-btn--outline pb-btn--sm sode-gridpanel__lv', el('span', 'sode-gridpanel__lv-word', 'Levels'), lvText);
+  const lv = el('button', 'bl-btn bl-btn--outline bl-btn--sm sode-gridpanel__lv', el('span', 'sode-gridpanel__lv-word', 'Levels'), lvText);
   lv.type = 'button';
   const open = (on) => {
     deck.toggleAttribute('data-open', on);
@@ -222,7 +222,7 @@ export function gridHead(ui, count, { onCopy } = {}) {
       delete ui.tools;
       delete ui.toolsShown;
       id.replaceWith(ui.title, ui.name);
-      ui.screen?.classList.remove('pb-btn--ghost');
+      ui.screen?.classList.remove('bl-btn--ghost');
       ui.screen?.classList.add(...screenCls);
       offLayout();
       place('phone');

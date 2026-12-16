@@ -58,7 +58,7 @@ export function initToc({ form, sections, toc, isOpen, pickRouter }) {
   }
 
   const entry = (cls, text, onClick) => {
-    const b = el('button', 'pb-tab ' + cls, text);
+    const b = el('button', 'bl-tab ' + cls, text);
     b.type = 'button';
     b.addEventListener('click', onClick);
     return b;
@@ -137,7 +137,7 @@ export function initToc({ form, sections, toc, isOpen, pickRouter }) {
   document.addEventListener('keydown', (e) => {
     if (!isOpen() || e.defaultPrevented) return;
     const step = listStep(e);
-    if (!step || e.target.closest?.('dialog, [role="dialog"], .pb-modal')) return;
+    if (!step || e.target.closest?.('dialog, [role="dialog"], .bl-modal')) return;
     e.preventDefault();
     let to = picked >= 0 ? picked : marked;
     do to += step;
