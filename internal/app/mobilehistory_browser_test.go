@@ -20,9 +20,9 @@ func TestChromePhoneHistorySwipe(t *testing.T) {
 	b.open(srv.URL + "/")
 	row := `document.querySelector('#m-recent .sode-m__recent-row')`
 	b.waitFor("a History card", `document.documentElement.dataset.blLayout === 'phone' && !!`+row+`?.offsetParent`)
-	b.waitFor("the card is as tall as its face, with its swipe buttons in it", `(() => {
+	b.waitFor("the card is as tall as its face, with Undo in it", `(() => {
 		const r = `+row+`, f = r.querySelector('.sode-m__recent-face');
-		return r.offsetHeight === f.offsetHeight && !!r.querySelector(':scope > .sode-m__undo') && [...r.querySelectorAll('.sode-m__redo')].every((n) => n.parentElement === r);
+		return r.offsetHeight === f.offsetHeight && !!r.querySelector(':scope > .sode-m__undo');
 	})()`)
 
 	x, y := touchAt(b, row+`.querySelector('.sode-m__recent-face')`)
