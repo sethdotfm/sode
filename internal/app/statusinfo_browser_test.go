@@ -157,7 +157,7 @@ func TestChromeStatusInfoWithoutLogRights(t *testing.T) {
 }
 
 // Nine routers: A and B up, C to I at an address where nothing listens, so they never connected. The bar has one
-// amber Routers icon with "7 of 9 down", and no prefixes. The Degraded note is one sentence with Show routers, which
+// red Routers icon with "7 of 9 down", and no prefixes. The Degraded note is one sentence with Show routers, which
 // opens the list. A hover on the Routers icon shows the hover box: the lost routers first, 7 of them, then "And 2
 // more", with no scroll bar. The list puts the lost routers first, has a find box, and an open row of a router that
 // never connected says "Check the address.". An Administrator's Router settings opens Settings at that router's row. On the
@@ -191,10 +191,10 @@ func TestChromeRouterListManyRouters(t *testing.T) {
 	b.waitFor("Home", `document.documentElement.dataset.view !== 'settings'`)
 	b.eval(`window.sent = []; const send = WebSocket.prototype.send; WebSocket.prototype.send = function (d) { sent.push(JSON.parse(d)); return send.call(this, d); }; true`)
 
-	b.waitFor("one amber Routers icon that counts the lost routers", `(() => {
+	b.waitFor("one red Routers icon in the kit's error chip that counts the lost routers", `(() => {
 		const st = [...document.querySelectorAll('#conn-routers .sode__state')];
 		const open = document.querySelector('#conn-routers > .sode__conn-open');
-		return st.length === 1 && st[0].dataset.state === 'warn' && open.textContent === '7 of 9 down'
+		return st.length === 1 && st[0].dataset.state === 'error' && open.classList.contains('bl-conn--error') && open.textContent === '7 of 9 down'
 			&& st[0].getAttribute('aria-label') === 'Routers: 7 of 9 down' && document.getElementById('conn-addr').textContent === '';
 	})()`)
 	b.waitFor("the Degraded note is one sentence with Show routers", `(() => {
@@ -271,7 +271,7 @@ func TestChromeRouterListManyRouters(t *testing.T) {
 		if (document.documentElement.dataset.layout !== 'phone') return false;
 		const st = document.querySelectorAll('#m-routers .sode__state');
 		const s = document.getElementById('m-settings').getBoundingClientRect();
-		return st.length === 1 && st[0].dataset.state === 'warn' && s.right <= innerWidth && s.width > 0
+		return st.length === 1 && st[0].dataset.state === 'error' && s.right <= innerWidth && s.width > 0
 			&& document.querySelector('#m-routers .sode__conn-open').textContent === '7 of 9 down';
 	})()`)
 	b.eval(`document.querySelector('#m-routers .sode__conn-open').click(); true`)

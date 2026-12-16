@@ -61,7 +61,7 @@ func TestChromeRunSetupAgain(t *testing.T) {
 	b.eval(`document.getElementById('review-save').click(); true`)
 	b.waitFor("PIN recheck asked", `!!document.getElementById('recheck-pin')?.offsetParent`)
 	b.eval(`document.getElementById('recheck-pin').value = '1234'; document.getElementById('recheck-go').click(); true`)
-	b.waitFor("saved after one recheck", `!document.getElementById('settings-path').textContent.includes('Unsaved') && document.getElementById('settings-err').hidden`)
+	b.waitFor("saved after one recheck", `!/Unsaved|Saving/.test(document.getElementById('settings-path').textContent) && document.getElementById('settings-err').hidden`)
 
 	// The page can clear its unsaved mark before the server applies the save.
 	waitFor(t, "the save applied", func() bool { return a.r().cfg.Routers[0].Title == "Studio C" })

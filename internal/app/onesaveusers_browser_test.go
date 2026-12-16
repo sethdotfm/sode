@@ -73,7 +73,7 @@ func TestChromeOneSaveOfUsersAndAPI(t *testing.T) {
 	b.eval(`document.getElementById('review-save').click(); true`)
 	b.waitFor("PIN recheck asked", `!!document.getElementById('recheck-pin')?.offsetParent`)
 	b.eval(`document.getElementById('recheck-pin').value = '1234'; document.getElementById('recheck-go').click(); true`)
-	b.waitFor("saved, nothing left unsaved", `!document.getElementById('settings-path').textContent.includes('Unsaved') && document.getElementById('settings-err').hidden`)
+	b.waitFor("saved, nothing left unsaved", `!/Unsaved|Saving/.test(document.getElementById('settings-path').textContent) && document.getElementById('settings-err').hidden`)
 	cfg = a.r().cfg
 	if cy, ok := cfg.FindUserByName("Cy"); !ok || !cy.HasPin() || cfg.API.RateLimit != 77 {
 		t.Fatalf("Cy %+v (found %v), rate limit %d", cy, ok, cfg.API.RateLimit)

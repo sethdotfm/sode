@@ -88,7 +88,7 @@ func startChipPage(t *testing.T, edit func(*config.Config)) *tab {
 	return b
 }
 
-// "Signed in as <name>" is plain text with the name bold in the accent. The lock icon and the chevron are one menu
+// "Signed in as <name>" is plain text with the name bold in the location colour. The lock icon and the chevron are one menu
 // button. A click, keyboard focus or hover opens the drop-down. Lock is its first item, with its Ctrl+L hint. A click
 // on the button does not lock. A guest gets Lock only. Esc closes it, and the focus that stays does not open it again.
 // Stepped in, it offers Lock and Step out. Under the Lock it does not open. Ctrl+L still locks. Ctrl+Shift+L still asks
@@ -108,7 +108,7 @@ func TestChromeChipMenu(t *testing.T) {
 	b.waitFor("Signed in as Ana in text", chipName+` === 'Signed in as Ana' && !document.documentElement.hasAttribute('data-sode-lock') && !document.querySelector('.sode-lock__who button.sode-lock__who-name, #lock-chip-name, #lock-chip-pin')`)
 	style := b.eval(`(() => {
 		const u = document.querySelector('.sode-lock__who-name > strong'), p = document.createElement('span');
-		p.style.color = 'var(--bl-accent)';
+		p.style.color = 'var(--bl-current)';
 		document.body.append(p);
 		const accent = getComputedStyle(p).color;
 		p.remove();
@@ -116,7 +116,7 @@ func TestChromeChipMenu(t *testing.T) {
 		return [u.textContent, s.color === accent, +s.fontWeight > +n.fontWeight].join(',');
 	})()`)
 	if style != "Ana,true,true" {
-		t.Fatalf("name, accent, bold = %v; want Ana,true,true", style)
+		t.Fatalf("name, location colour, bold = %v; want Ana,true,true", style)
 	}
 	darkShot(b, "chip")
 

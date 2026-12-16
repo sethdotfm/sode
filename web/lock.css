@@ -334,7 +334,7 @@
   font-size: var(--bl-text-sm);
   white-space: nowrap;
 }
-/* The name in the accent: the kit's one accent sits apart from every status hue, so it reads as "who", not as a state.
+/* The name in the location colour (docs/color-roles.md): it reads as "who", not as a state.
    On the pick bar (history.css) the chip's text is on the accent, so the name takes that colour. */
 .sode-lock__who-user {
   color: var(--bl-current);
