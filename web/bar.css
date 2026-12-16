@@ -378,7 +378,18 @@
 [data-sode-chip]:not([data-layout="phone"], [data-sode-kiosk]) .sode-bar {
   padding-inline-start: calc(var(--sode-who-w, 0px) - var(--bl-space-3) + var(--bl-space-4));
 }
-/* The phone keeps one row: the status shows its glyphs only. */
+/* The phone gives the site name its own row, so it is whole, and the buttons and status go on the row under it. The
+   status shows its glyphs only. */
+[data-layout="phone"] .sode-bar {
+  flex-wrap: wrap;
+  row-gap: var(--bl-space-2);
+}
+[data-layout="phone"] .sode-bar > .sode-panels__title {
+  flex-basis: 100%;
+}
+[data-layout="phone"] .sode-bar > .sode-bar__rule--start {
+  display: none;
+}
 [data-layout="phone"]:not([data-conn="down"]) .sode-bar > .sode__conn {
   display: flex;
 }

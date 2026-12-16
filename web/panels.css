@@ -443,6 +443,29 @@ body {
     20cqi
   );
 }
+/* On the phone a panel of 8 columns has cells about 40 px wide, where the 14cqi and 20cqi caps give text of 4 to 6 px.
+   The phone keeps the text at text-2xs or more; it breaks onto more lines in the cell's height instead. */
+[data-layout="phone"] .sode-panel__cell span.sode-panel__text {
+  font-size: max(var(--bl-text-2xs), min(max(1em, calc(var(--sode-grow) * 1cqi * var(--panel-fs, 1) * var(--cell-fs, 1))), 20cqi));
+}
+[data-layout="phone"] .sode-panel__cell small {
+  font-size: max(
+    var(--bl-text-2xs),
+    min(max(calc(var(--bl-text-xs) * var(--panel-fs, 1) * var(--cell-fs, 1)), calc(var(--sode-grow) * 0.8cqi * var(--panel-fs, 1) * var(--cell-fs, 1))), 14cqi)
+  );
+}
+[data-layout="phone"] .sode-panel__cell span.sode-panel__staged {
+  font-size: max(
+    var(--bl-text-2xs),
+    min(max(calc(var(--bl-text-sm) * var(--panel-fs, 1) * var(--cell-fs, 1)), calc(var(--sode-grow) * 0.93cqi * var(--panel-fs, 1) * var(--cell-fs, 1))), 20cqi)
+  );
+}
+[data-layout="phone"] .sode-panel__cell {
+  padding: var(--bl-space-1);
+}
+[data-layout="phone"] .sode-panel__take {
+  letter-spacing: normal;
+}
 .sode-panel__replaced {
   text-decoration: line-through;
 }

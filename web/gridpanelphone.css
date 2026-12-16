@@ -166,6 +166,8 @@
   grid-template-rows: repeat(4, auto);
 }
 :root[data-layout="phone"] .sode-gridpanel__head > .sode-gridpanel__label {
+  font-size: var(--bl-text-2xs); /* "DESTINATIONS" is whole in the corner */
+  line-height: var(--bl-leading-tight);
   justify-content: start;
   letter-spacing: normal;
   padding-inline: var(--bl-space-1);

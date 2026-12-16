@@ -31,12 +31,14 @@ func TestChromePhoneDesktopOnly(t *testing.T) {
 			&& !document.getElementById('panels-new').offsetParent;
 	})()`)
 	b.shot("phone-panels")
+	b.noClip("the phone's page name on /panels", ".sode-bar__name")
 
 	b.open(srv.URL + "/panels/editor?panel=" + id)
 	b.waitFor("the editor page says to use a computer", `(() => {
 		const m = document.querySelector('.sode-ed > .sode__desktop-only');
 		return !!m?.offsetParent && m.textContent.includes('Open Sode on a computer to edit panels.') && !document.getElementById('ed-grid').offsetParent;
 	})()`)
+	b.noClip("the phone's page name in the editor", ".sode-bar__name")
 
 	b.open(srv.URL + "/#settings")
 	b.waitFor("Settings open", `document.documentElement.dataset.view === 'settings'`)
