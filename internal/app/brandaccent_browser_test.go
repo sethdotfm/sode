@@ -55,7 +55,8 @@ func TestChromeBrandAccent(t *testing.T) {
 		const periwinkle = rgb(dark ? '#8b93ff' : '#3a44c4');`
 	usesTeal := `(async () => {
 		` + kit + `
-		const got = { accent: probe('', 'color', 'var(--bl-accent)'), primary: probe('bl-btn sode-btn--primary', 'backgroundColor'), selected: probe('bl-btn bl-btn--selected', 'backgroundColor') };
+		// Not bl-btn--selected: the kit draws a latched button in its neutral latch color, not the accent.
+		const got = { accent: probe('', 'color', 'var(--bl-accent)'), primary: probe('bl-btn sode-btn--primary', 'backgroundColor') };
 		const bad = Object.entries(got).filter(([, v]) => v !== want).map(([k, v]) => k + ' ' + v + ' not ' + want);
 		return want !== periwinkle && bad.length === 0 ? '' : bad.join(' | ') || 'teal is periwinkle';
 	})()`

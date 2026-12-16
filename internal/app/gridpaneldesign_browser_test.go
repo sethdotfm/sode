@@ -152,7 +152,14 @@ func TestChromeGridPanelDesign(t *testing.T) {
 	}
 	keyCol := b.boxes("#keys dt")
 	near("the key column", keyCol[0].Right-keyCol[0].Left, 12*rem)
-	b.noClip("the keys are whole", "#keys dt")
+	// The list can be taller than the dialog and scroll, so each key is checked once it is scrolled into view.
+	for i := range len(keyCol) {
+		b.eval(fmt.Sprintf(`(() => { document.querySelector('[data-probe]')?.removeAttribute('data-probe'); const d = document.querySelectorAll('#keys dt')[%d]; d.setAttribute('data-probe', ''); d.scrollIntoView({ block: 'nearest' }); return true; })()`, i))
+		if !b.noClip("the keys are whole", "#keys dt[data-probe]") {
+			break
+		}
+	}
+	b.eval(`document.querySelector('[data-probe]')?.removeAttribute('data-probe'); true`)
 	realKey(b, "Escape", "Escape", 27)
 	b.waitFor("Esc closes the key list", `document.getElementById('keys').hidden`)
 

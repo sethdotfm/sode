@@ -17,8 +17,13 @@ const bandRects = `(() => {
 
 const bandSame = `window.__bandAt() === window.__band`
 
+// tokenSize is a script for the px font size a kit size token gives on the page now, so a check follows the kit's sizes.
+func tokenSize(token string) string {
+	return `(() => { const n = document.createElement('span'); n.style.fontSize = 'var(` + token + `)'; document.body.append(n); const px = getComputedStyle(n).fontSize; n.remove(); return px; })()`
+}
+
 // modeWord is the bold word beside the Find or Filter switch, the mode now on.
-const modeWord = `[...document.querySelectorAll('.sode-gridpanel__find-mode > [data-side]')].filter((n) => getComputedStyle(n).fontWeight === '600').map((n) => n.textContent).join()`
+const modeWord = `[...document.querySelectorAll('.sode-gridpanel__find-mode > [data-side]')].filter((n) => getComputedStyle(n).fontWeight >= 600).map((n) => n.textContent).join()`
 
 // bandFits is true when the deck's controls are whole, inside the deck and apart from each other, and the page does
 // not scroll sideways.
@@ -90,7 +95,7 @@ func TestChromeGridPanelLook(t *testing.T) {
 		const c = document.createElement('canvas').getContext('2d');
 		c.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
 		const fits = c.measureText(i.placeholder).width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) <= i.clientWidth;
-		return i.classList.contains('sode__input') && r.width >= 120 && cs.fontSize === '19.8px' && fits &&
+		return i.classList.contains('sode__input') && r.width >= 120 && cs.fontSize === `+tokenSize("--bl-text-xl")+` && fits &&
 			Math.abs(r.top - p.top) < 1 && Math.abs(a.bottom - p.bottom) < 1 && a.top > r.bottom && Math.abs(a.height - r.height) < 1 &&
 			Math.abs(a.left - r.left) < 1 && Math.abs(a.width - r.width) < 1;
 	})()`)
@@ -157,9 +162,9 @@ func TestChromeGridPanelLook(t *testing.T) {
 			arrows === '#bl-i-arrow-left,#bl-i-arrow-down';
 	})()`)
 
-	b.waitFor("the Grid page's root is 90%: 65 px crosspoints (4.5rem) with 12 px names", `getComputedStyle(document.documentElement).fontSize === '14.4px' && `+
+	b.waitFor("the Grid page's root is 90%: 65 px crosspoints (4.5rem) with names in the kit's small text", `getComputedStyle(document.documentElement).fontSize === '14.4px' && `+
 		`Math.round(document.querySelector('.sode-gridpanel__probe-xp').getBoundingClientRect().width) === 65 && `+
-		`getComputedStyle(document.querySelector('.sode-gridpanel__src')).fontSize === '11.7px'`)
+		`getComputedStyle(document.querySelector('.sode-gridpanel__src')).fontSize === `+tokenSize("--bl-text-sm"))
 
 	b.eval(bandRects)
 	b.eval(`document.querySelector('.sode-gridpanel__dst[data-dst="2"]').click(); document.querySelector('.sode-gridpanel__src[data-src="4"]').click(); true`)

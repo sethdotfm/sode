@@ -126,7 +126,8 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 		size(w)
 		b.waitFor("the page is "+strconv.Itoa(w)+" px", `innerWidth === `+strconv.Itoa(w))
 	}
-	// fits checks n levels at the width: two rows of picks 1.375rem (22 px) high, all inside the box, no scroll.
+	// fits checks n levels at the width: two rows of picks space-8 + space-1 high (base.css), all inside the box, no
+	// scroll.
 	fits := func(w, n int) {
 		t.Helper()
 		at := strconv.Itoa(w) + " px with " + strconv.Itoa(n) + " levels"
@@ -134,8 +135,8 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 		if msg != "" {
 			t.Fatalf("at %s: %s", at, msg)
 		}
-		if math.Abs(side-22) > 0.5 {
-			t.Fatalf("at %s a pick is %v px, want the old 1.375rem (22 px)", at, side)
+		if want := b.tokenPx("#lvl-pick", "--bl-space-8") + b.tokenPx("#lvl-pick", "--bl-space-1"); math.Abs(side-want) > 0.5 {
+			t.Fatalf("at %s a pick is %v px, want space-8 + space-1 (%v px)", at, side, want)
 		}
 		if got := rows(); got != 2 {
 			t.Fatalf("at %s the picks are on %d rows, want 2", at, got)

@@ -114,9 +114,9 @@ func TestChromePanelTitleLine(t *testing.T) {
 	b.waitFor("normal width", `!document.querySelector('.sode-panels--full') && `+settled)
 	b.shot("normal")
 	b.sameMiddle("the title is on the chip's centre line in Normal width", ".sode-lock__who-bar", "#panel-title")
-	// At 1920 px the column starts 1 px right of the chip, so the title moves only by what space-4 from the chip needs.
+	// At 1920 px the chip reaches into the column, so the title moves only by what space-4 from the chip needs.
 	x = b.boxes(".sode-lock__who", "#panel-title", "#panel-grid")
-	if x[1].Left < x[0].Right+b.tokenPx("#panel-title", "--bl-space-4")-layoutTol || x[1].Left > x[2].Left+b.tokenPx("#panel-title", "--bl-space-4") {
+	if clear := x[0].Right + b.tokenPx("#panel-title", "--bl-space-4"); x[1].Left < clear-layoutTol || x[1].Left > max(x[2].Left, clear)+1 {
 		t.Errorf("Normal width at 1920: the title starts at %.2f, the chip ends at %.2f and the grid starts at %.2f", x[1].Left, x[0].Right, x[2].Left)
 	}
 	sizeTo(b, 2560, 1440)

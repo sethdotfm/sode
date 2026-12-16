@@ -52,7 +52,7 @@ func TestChromeSetupWizardWidths(t *testing.T) {
 	})()`)
 	b.noClip("each swatch name fits its item", ".sode-setup__swatch-name")
 
-	// Keyboard focus shows the kit's ring (2px accent, 1px out) on the step chip itself, and on a swatch's radio, which
+	// Keyboard focus shows the kit's ring (3px accent, 2px out) on the step chip itself, and on a swatch's radio, which
 	// fills the box.
 	ring := func(what, sel string) {
 		b.waitFor(what, `(() => {
@@ -62,7 +62,7 @@ func TestChromeSetupWizardWidths(t *testing.T) {
 			const box = n.closest('.sode-setup__swatch-box');
 			const r = n.getBoundingClientRect();
 			const fills = !box || (Math.abs(r.width - box.clientWidth) <= 0.5 && Math.abs(r.height - box.clientHeight) <= 0.5);
-			return n.matches(':focus-visible') && s.outlineStyle === 'solid' && s.outlineWidth === '2px' && s.outlineOffset === '1px'
+			return n.matches(':focus-visible') && s.outlineStyle === 'solid' && s.outlineWidth === '3px' && s.outlineOffset === '2px'
 				&& s.opacity === '1' && fills;
 		})()`)
 	}

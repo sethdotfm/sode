@@ -363,7 +363,8 @@ func TestChromeSeamLockWaitInWords(t *testing.T) {
 	if after, _ := b.eval(keys).(string); after != before {
 		t.Errorf("the pad keys moved with the wait shown: %s, before %s", after, before)
 	}
-	if d := b.eval(`document.documentElement.scrollHeight - innerHeight`).(float64); d > 0.5 {
+	// The Lock's own box, not the page: the main page under it can be taller than 768 px (the Admin note) and scroll.
+	if d := b.eval(`(() => { const l = document.querySelector('.sode-lock'); return l.scrollHeight - l.clientHeight; })()`).(float64); d > 0.5 {
 		t.Errorf("the Lock scrolls by %.1f px with the wait shown", d)
 	}
 	b.check()

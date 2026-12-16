@@ -6,7 +6,8 @@ import (
 	"testing"
 )
 
-// A narrow window with a mouse keeps the desktop layout, so the kit's page floor applies unless a page drops it.
+// A narrow window with a mouse keeps the desktop layout, and the panel pages still fit it. The kit puts its page floor
+// on a grid table, not on body, so the main page has no floor to compare with.
 func TestChromePanelPagesFitNarrowMouseWindow(t *testing.T) {
 	b, _, _, id := editorTabPrep(t, `{"name":"Narrow","rows":4,"cols":8,"cells":[]}`, func(b *tab, _ *App, _, _ string) {
 		b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 390, "height": 844, "deviceScaleFactor": 1, "mobile": false})
@@ -21,7 +22,5 @@ func TestChromePanelPagesFitNarrowMouseWindow(t *testing.T) {
 		b.waitFor(path+" fits a 390 px mouse window", fits)
 		b.shot("narrow" + strings.ReplaceAll(path, "/", "-"))
 	}
-	b.open(origin + "/")
-	b.waitFor("the main page keeps the kit's page floor", `getComputedStyle(document.body).minWidth !== '0px' && document.documentElement.scrollWidth > document.documentElement.clientWidth`)
 	b.check()
 }
