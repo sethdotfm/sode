@@ -54,7 +54,7 @@ func TestApprovalNeedsApproverRole(t *testing.T) {
 	if a.r().cfg.ConfirmLockoutMs == 900 {
 		t.Fatal("a refused Approval saved the field")
 	}
-	wantSaved(t, p.saveApproved(2, map[string]any{"brandText": "Studio B"}, "Bo", "567890"), "brandText")
+	wantSaved(t, p.saveApproved(2, map[string]any{"hiddenDsts": "Studio B"}, "Bo", "567890"), "hiddenDsts")
 }
 
 // A Hidden section needs an Administrator signed in on that browser.
@@ -62,23 +62,23 @@ func TestApprovalLeavesHiddenSectionsRefused(t *testing.T) {
 	a := userApp(t, false)
 	p := dialPeer(t, a)
 	p.signIn("Ana", "1234")
-	r := p.saveApproved(1, map[string]any{"autoLockMinutes": 5, "brandText": "X"}, "Ada", "2468")
+	r := p.saveApproved(1, map[string]any{"autoLockMinutes": 5, "hiddenDsts": "X"}, "Ada", "2468")
 	wantRefused(t, r, "autoLockMinutes", "Role")
-	wantSaved(t, r, "brandText")
+	wantSaved(t, r, "hiddenDsts")
 }
 
 func TestApprovalPinCountsTowardApproverWait(t *testing.T) {
 	a := userApp(t, false)
 	p := dialPeer(t, a)
 	p.signIn("Ana", "1234")
-	approvalRefused(t, "wrong PIN", p.saveApproved(1, map[string]any{"brandText": "X"}, "Ada", "1111"), "wrong PIN")
+	approvalRefused(t, "wrong PIN", p.saveApproved(1, map[string]any{"hiddenDsts": "X"}, "Ada", "1111"), "wrong PIN")
 	a.mu.Lock()
 	n := a.userPins[idOf(a, "Ada")].n
 	a.mu.Unlock()
 	if n != 1 {
 		t.Fatalf("Ada's wrong PINs = %d, want 1", n)
 	}
-	if a.r().cfg.BrandText == "X" {
+	if a.r().cfg.HiddenDsts == "X" {
 		t.Fatal("a wrong Approval PIN saved the field")
 	}
 }
@@ -86,24 +86,21 @@ func TestApprovalPinCountsTowardApproverWait(t *testing.T) {
 func TestApprovalNeedsApproverWithPin(t *testing.T) {
 	a := userApp(t, false)
 	a.cfgMu.Lock()
-	_, nr, err := a.update(func(cfg *config.Config) error {
+	err := a.commit(func(cfg *config.Config) error {
 		for i := range cfg.Users {
 			if cfg.Users[i].Name == "Bo" {
 				cfg.Users[i].Pin, cfg.Users[i].Len = "", 0
 			}
 		}
 		return nil
-	})
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)
 	}
-	a.mu.Lock()
-	a.rt.Store(nr)
-	a.mu.Unlock()
 	p := dialPeer(t, a)
 	p.signIn("Ana", "1234")
-	approvalRefused(t, "approver without a PIN", p.saveApproved(1, map[string]any{"brandText": "X"}, "Bo", ""), "no PIN")
+	approvalRefused(t, "approver without a PIN", p.saveApproved(1, map[string]any{"hiddenDsts": "X"}, "Bo", ""), "no PIN")
 }
 
 func TestApprovalRefusedUnderLock(t *testing.T) {
@@ -113,8 +110,8 @@ func TestApprovalRefusedUnderLock(t *testing.T) {
 	p.send(map[string]any{"t": "userLock"})
 	p.until("lockState")
 	// A wrong PIN: a right PIN sets the count back to 0, so it cannot show that no check ran.
-	approvalRefused(t, "Approval under the Lock", p.saveApproved(1, map[string]any{"brandText": "X"}, "Ada", "9999"), "Lock")
-	if a.r().cfg.BrandText == "X" {
+	approvalRefused(t, "Approval under the Lock", p.saveApproved(1, map[string]any{"hiddenDsts": "X"}, "Ada", "9999"), "Lock")
+	if a.r().cfg.HiddenDsts == "X" {
 		t.Fatal("an Approval under the Lock saved")
 	}
 	a.mu.Lock()

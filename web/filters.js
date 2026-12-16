@@ -1,6 +1,6 @@
 // History's Filters dialog, for both layouts. The filter applies while you type. filterstore.js keeps it per browser.
 
-import { $, el, S, on, nameProblem } from './core.js';
+import { $, el, S, on, nameProblem, setTip } from './core.js';
 import { readStr, writeStr } from './store.js';
 import {
   filterState,
@@ -97,7 +97,8 @@ function renderButtons() {
   const { text, count, on: lit, aria } = buttonState();
   for (const b of document.querySelectorAll('[data-filters]')) {
     b.replaceChildren(text, ...(count ? [el('span', 'sode__filters-count', count)] : []));
-    b.classList.toggle('sode__filters-btn--on', lit);
+    // Active filters are a value, so the kit's latched look (never the accent).
+    b.classList.toggle('bl-btn--selected', lit);
     b.setAttribute('aria-label', aria);
   }
   // * marks a single active set whose filter changed after it was picked.
@@ -106,14 +107,13 @@ function renderButtons() {
   const chip = (s) => {
     const on = s.scope === 'all' ? !!a && a.scope === 'all' : isActive(s.scope, s.id);
     const edited = on && !!a && a.scope !== 'all' && a.edited;
-    const b = el('button', 'pb-chip sode__set', s.name + (edited ? '*' : ''));
+    const b = el('button', 'bl-chip sode-chip sode__set', s.name + (edited ? '*' : ''));
     const badge = s.scope === 'all' ? null : statusBadge(setStatus(s).status);
     if (badge) b.append(badge);
     b.type = 'button';
     b.setAttribute('aria-pressed', String(on));
     if (edited) b.setAttribute('aria-label', `${s.name} (edited)`);
-    b.dataset.pbTip = filterSummary(s.f) + (edited ? ' (edited)' : '');
-    b.classList.add('pb-tip--end');
+    setTip(b, filterSummary(s.f) + (edited ? ' (edited)' : ''), 'end');
     b.addEventListener('click', () => {
       toggleSet(s.scope, s.id);
       if (filtersOpen()) reload();
@@ -177,7 +177,7 @@ function closeFilters(flush = true) {
   if (back?.isConnected) back.focus();
 }
 
-const tName = el('input', 'pb-input');
+const tName = el('input', 'bl-input sode-well');
 tName.maxLength = 32;
 tName.placeholder = 'Name';
 tName.autocomplete = 'off';
@@ -185,7 +185,7 @@ tName.setAttribute('aria-label', 'Set name');
 const tNote = el('span', 'sode__hint');
 tNote.setAttribute('role', 'status');
 tNote.setAttribute('aria-live', 'polite');
-const tSave = el('button', 'pb-btn sode-btn--primary', 'Save');
+const tSave = el('button', 'bl-btn sode-btn--primary', 'Save');
 tSave.type = 'button';
 const tBar = el('div', 'sode__filters-set', labeled('Name', tName), tNote);
 tBar.hidden = true;
@@ -207,7 +207,7 @@ function chrome() {
   $('filters-title').textContent = target.title;
   tName.value = target.name;
   tNoteSet('');
-  tName.classList.remove('pb-input--invalid');
+  tName.classList.remove('bl-input--invalid');
 }
 
 const tgtSaver = profileSaver({
@@ -224,12 +224,12 @@ function saveTarget() {
   flushEds();
   const { err, list } = target.build(tName.value.trim());
   if (err) {
-    tName.classList.add('pb-input--invalid');
+    tName.classList.add('bl-input--invalid');
     tNoteSet(err, true);
     tName.focus();
     return;
   }
-  tName.classList.remove('pb-input--invalid');
+  tName.classList.remove('bl-input--invalid');
   saveIn('user', list, closeFilters);
 }
 tSave.addEventListener('click', saveTarget);
@@ -401,7 +401,7 @@ $('flt-set').addEventListener('change', (e) => {
 $('flt-set-cur').addEventListener('input', () => {
   const a = activeSet();
   nameDirty = !!a && $('flt-set-cur').value.trim() !== a.name;
-  $('flt-set-cur').classList.remove('pb-input--invalid');
+  $('flt-set-cur').classList.remove('bl-input--invalid');
   renderSetBar();
 });
 $('flt-set-cur-scope').addEventListener('change', () => {
@@ -441,7 +441,7 @@ function saveSet(done = () => {}) {
       .map((x) => x.name);
     const err = nameProblem(name, taken, { noun: 'filter set', old: moving ? '' : a.name, reserved: 'all' });
     if (err) {
-      box.classList.add('pb-input--invalid');
+      box.classList.add('bl-input--invalid');
       setNote(err, true);
       return box.focus();
     }
@@ -515,7 +515,7 @@ function askName() {
   const f = $('flt-set-name');
   const named = a && a.scope !== 'all';
   f.value = !named ? '' : saveAsName(a.name, a.scope);
-  f.classList.remove('pb-input--invalid');
+  f.classList.remove('bl-input--invalid');
   const sel = $('flt-set-scope');
   sel.replaceChildren(...scopeOptions(!!profileName()).map(([id, label]) => new Option(label, id)));
   sel.value = 'local';
@@ -531,7 +531,7 @@ function saveName() {
   const name = f.value.trim().slice(0, 32);
   const scope = $('flt-set-scope').value;
   const bad = (msg) => {
-    f.classList.add('pb-input--invalid');
+    f.classList.add('bl-input--invalid');
     setNote(msg, true);
     f.focus();
   };

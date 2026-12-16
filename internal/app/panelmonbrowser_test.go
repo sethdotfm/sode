@@ -62,8 +62,8 @@ func TestChromePanelWatchToast(t *testing.T) {
 	b.waitFor("lost toast", `/Wall panel is offline/.test(document.querySelector('[data-panel-toast="lost"]')?.textContent || '') && /Lobby tablet/.test(document.querySelector('[data-panel-toast="lost"]').textContent)`)
 	b.waitFor("badge", `document.querySelector('[data-panel-badge]')?.textContent === '1 panel offline' && !document.querySelector('[data-panel-badge]').hidden`)
 	b.waitFor("toast title links to the panel", fmt.Sprintf(`document.querySelector('[data-panel-toast="lost"] a')?.getAttribute('href') === 'panels/%s'`, id))
-	first, _ := b.eval(`document.querySelector('[data-panel-toast="lost"] .pb-toast__msg').textContent`).(string)
-	b.waitFor("the silence counts up", fmt.Sprintf(`document.querySelector('[data-panel-toast="lost"] .pb-toast__msg').textContent !== %q`, first))
+	first, _ := b.eval(`document.querySelector('[data-panel-toast="lost"] .bl-toast__msg').textContent`).(string)
+	b.waitFor("the silence counts up", fmt.Sprintf(`document.querySelector('[data-panel-toast="lost"] .bl-toast__msg').textContent !== %q`, first))
 	b.waitFor("last seen wording", `/last seen/.test(document.getElementById('panels-open')?.textContent || '')`)
 	b.shot("lost")
 
@@ -76,7 +76,7 @@ func TestChromePanelWatchToast(t *testing.T) {
 	b.shot("back")
 
 	b.waitFor("uptime strip", `document.querySelectorAll('#panels-open .sode-up__bar').length === 96 && /1 drop/.test(document.getElementById('panels-open').textContent)`)
-	b.eval(`document.querySelectorAll('.pb-toast').forEach((t) => t.remove()); document.getElementById('panels-open').scrollIntoView()`)
+	b.eval(`document.querySelectorAll('.bl-toast').forEach((t) => t.remove()); document.getElementById('panels-open').scrollIntoView()`)
 	b.shot("uptime")
 	b.eval(`document.querySelector('[data-hide-instance="Lobby tablet"]').click()`)
 	b.waitFor("instance hidden", `!document.querySelector('[data-hide-instance]') && /Hidden: Lobby tablet/.test(document.getElementById('panels-open').textContent)`)

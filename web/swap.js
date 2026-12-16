@@ -49,12 +49,12 @@ addSaveSource({
 });
 
 function numberBox(id, label) {
-  const input = el('input', 'pb-input');
+  const input = el('input', 'bl-input sode-well');
   input.type = 'number';
   input.id = id;
   input.min = String(off());
   const name = el('span', 'sode__hint');
-  const field = el('div', 'sode__field', Object.assign(el('label', null, label), { htmlFor: id }), el('span', 'pb-number-wrap', input), name);
+  const field = el('div', 'sode__field', Object.assign(el('label', null, label), { htmlFor: id }), el('span', 'bl-number-wrap sode-number', input), name);
   return { input, name, field };
 }
 
@@ -93,7 +93,7 @@ function paintList() {
     kids.push(el('h4', 'sode__swap-owner', g.owner));
     const ul = el('ul', 'sode__swap-items');
     for (const it of g.items) {
-      const box = el('input', 'pb-check__input');
+      const box = el('input', 'bl-check__input');
       box.type = 'checkbox';
       box.checked = ticked.has(it.id);
       box.addEventListener('change', () => {
@@ -101,9 +101,9 @@ function paintList() {
         else ticked.delete(it.id);
         paintNames();
       });
-      const label = el('label', 'pb-check', box, el('span', 'pb-check__label', `${KINDS[it.kind] || it.kind}: ${it.name}`));
+      const label = el('label', 'bl-check', box, el('span', 'bl-check__label', `${KINDS[it.kind] || it.kind}: ${it.name}`));
       const li = el('li', null, label);
-      if (it.broken) li.append(el('span', 'pb-badge pb-badge--warn', 'Broken'));
+      if (it.broken) li.append(el('span', 'bl-badge sode-badge bl-badge--warn', 'Broken'));
       if (it.kind === 'tieLine') li.append(el('span', 'sode__hint', 'A tie line is a cable. Tick it only if the cable moved.'));
       ul.append(li);
     }
@@ -175,16 +175,16 @@ function close() {
 
 function build() {
   if (ui) return;
-  const router = el('select', { class: 'pb-select', id: 'swap-router' });
-  const routerField = el('div', 'sode__field', Object.assign(el('label', null, 'Router'), { htmlFor: 'swap-router' }), el('span', 'pb-select-wrap', router));
-  const side = el('select', { class: 'pb-select', id: 'swap-side' });
+  const router = el('select', { class: 'bl-select sode-well', id: 'swap-router' });
+  const routerField = el('div', 'sode__field', Object.assign(el('label', null, 'Router'), { htmlFor: 'swap-router' }), el('span', 'bl-select-wrap', router));
+  const side = el('select', { class: 'bl-select sode-well', id: 'swap-side' });
   side.append(Object.assign(el('option', null, 'Destination'), { value: 'destination' }), Object.assign(el('option', null, 'Source'), { value: 'source' }));
-  const sideField = el('div', 'sode__field', Object.assign(el('label', null, 'Swap'), { htmlFor: 'swap-side' }), el('span', 'pb-select-wrap', side));
+  const sideField = el('div', 'sode__field', Object.assign(el('label', null, 'Swap'), { htmlFor: 'swap-side' }), el('span', 'bl-select-wrap', side));
   const from = numberBox('swap-from', 'Old number');
   const to = numberBox('swap-to', 'New number');
-  const broken = el('input', { class: 'pb-check__input', type: 'checkbox', id: 'swap-broken' });
+  const broken = el('input', { class: 'bl-check__input', type: 'checkbox', id: 'swap-broken' });
   const list = el('div', { class: 'sode__swap-list', 'aria-label': 'Items that use the old number' });
-  const err = el('div', { class: 'pb-note pb-note--error', role: 'alert', hidden: true });
+  const err = el('div', { class: 'bl-note bl-note--error', role: 'alert', hidden: true });
   const go = btn('sode-btn--primary', '', done, 'swap-go');
   const dlg = modal({
     titleId: 'swap-title',
@@ -195,13 +195,13 @@ function build() {
       el(
         'div',
         'sode__ptools sode__swap-find',
-        btn('pb-btn--outline', 'Find items', find, 'swap-find'),
-        el('label', 'pb-check', broken, el('span', 'pb-check__label', 'Only Broken')),
+        btn('bl-btn--outline sode-btn--fill', 'Find items', find, 'swap-find'),
+        el('label', 'bl-check', broken, el('span', 'bl-check__label', 'Only Broken')),
       ),
       list,
       err,
     ],
-    foot: [btn('pb-btn--outline', 'Cancel', close, 'swap-cancel'), go],
+    foot: [btn('bl-btn--outline sode-btn--fill', 'Cancel', close, 'swap-cancel'), go],
     onEsc: close,
   });
   ui = { dlg, title: dlg.title, router, routerField, side, from, to, broken, list, err, go };

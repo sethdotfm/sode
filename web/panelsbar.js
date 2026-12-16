@@ -2,13 +2,15 @@
 // Live Editor too) and /log. The Lock bar floats at its left (lock.css). Then come the site name, a rule, the icon
 // links, a gap, Inbox, a rule and the status. Off Home the title goes to the bar's middle and the rule stays only
 // after the Lock bar. bar.css lays it out. Panel pages keep their own.
-import { $, el, icon, on, emit, connState, renderDown } from './core.js';
+import { $, el, icon, on, emit, connState, renderDown, setTip } from './core.js';
 import { connBox, paintConn } from './connview.js';
 import { keyLabel, ariaKeys } from './keys.js';
 import { HOME_CHORD } from './homekeyrules.js';
+import { setOffline } from './windowstate.js';
 
 // core.js's on() has no unsubscribe, so one subscription paints every bar's status. A page whose bar makes its own
-// status also gets the Lost link banner, #conn-down. Home draws its own banner (desktop.js, mobile.js).
+// status also gets the Lost link banner, #conn-down, and the offline window state. Home draws its own banner
+// (desktop.js, mobile.js).
 const conns = new Set();
 let banner = false;
 on('conn', () => {
@@ -20,16 +22,16 @@ function paintDown() {
   const box = $('conn-down');
   if (!box) return;
   const c = connState();
-  document.documentElement.dataset.conn = c.down ? 'down' : 'up';
   renderDown(box, c);
+  setOffline(!!c.down);
 }
 
 // A ghost icon link with its tip, as on the Grid head row.
 export function iconLink(cls, name, label, href) {
-  const n = el('a', `pb-btn pb-btn--ghost pb-btn--icon ${cls}`, icon(name, false));
+  const n = el('a', `bl-btn bl-btn--ghost bl-btn--icon ${cls}`, icon(name, false));
   n.href = href;
   n.setAttribute('aria-label', label);
-  n.dataset.pbTip = label;
+  setTip(n, label);
   return n;
 }
 
@@ -37,10 +39,10 @@ export function iconLink(cls, name, label, href) {
 function panelsLink() {
   const logo = el('span', 'sode-logo sode-panels__logo');
   logo.setAttribute('aria-hidden', 'true');
-  const n = el('a', 'pb-btn pb-btn--ghost pb-btn--icon sode-bar__panels', logo);
+  const n = el('a', 'bl-btn bl-btn--ghost bl-btn--icon sode-bar__panels', logo);
   n.href = 'panels';
   n.setAttribute('aria-label', 'Panels');
-  n.dataset.pbTip = 'Panels';
+  setTip(n, 'Panels');
   return n;
 }
 
@@ -56,7 +58,7 @@ function guard(a, leave) {
 // Home, with the Home key that presses it from any focus (homekey.js).
 function homeLink() {
   const n = iconLink('sode-bar__home', 'house', 'Sode', './');
-  n.dataset.pbTip = `Sode (${keyLabel(HOME_CHORD)})`;
+  setTip(n, `Sode (${keyLabel(HOME_CHORD)})`);
   n.setAttribute('aria-keyshortcuts', ariaKeys(HOME_CHORD));
   return n;
 }
@@ -64,11 +66,11 @@ function homeLink() {
 // The Palette, as Ctrl+Shift+P (palette.js).
 const PALETTE_CHORD = 'ctrl+shift+p';
 function paletteButton() {
-  const n = el('button', 'pb-btn pb-btn--ghost pb-btn--icon sode-bar__palette', icon('terminal', false));
+  const n = el('button', 'bl-btn bl-btn--ghost bl-btn--icon sode-bar__palette', icon('terminal', false));
   n.type = 'button';
   n.setAttribute('aria-label', 'Palette');
   n.setAttribute('aria-keyshortcuts', ariaKeys(PALETTE_CHORD));
-  n.dataset.pbTip = `Palette (${keyLabel(PALETTE_CHORD)})`;
+  setTip(n, `Palette (${keyLabel(PALETTE_CHORD)})`);
   n.addEventListener('click', () => emit('paletteButton'));
   return n;
 }
@@ -95,7 +97,7 @@ export function barTitle(title, site, page = '') {
   const name = el('span', 'sode-bar__name', el('span', 'sode-bar__site', site));
   if (page) name.append(' ', el('span', 'sode-bar__page', page));
   title.replaceChildren(name);
-  title.dataset.pbTip = page ? `${site} ${page}` : site;
+  setTip(name, page ? `${site} ${page}` : site);
 }
 
 // The least room for a centred title, in rem; with less the title goes back to the bar's left.
@@ -148,8 +150,7 @@ function rule(cls) {
 // opts.conn is a status the head already holds (Home's #conn), which its page paints; without it the bar makes one.
 export function panelsBar(head, opts = {}) {
   const title = head.querySelector('.sode-panels__title');
-  // The ellipsis goes on an inner span, since the title's own overflow would cut its tip. data-page keeps the page
-  // name, so each brand event builds the title again from its two parts.
+  // The ellipsis goes on an inner span, since the title's own overflow would cut its tip.
   barTitle(title, 'Sode', title.dataset.page);
   const tools = el('div', 'sode-bar__tools', ...barLinks(opts));
   title.after(rule('sode-bar__rule--start'), tools);

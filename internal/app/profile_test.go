@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // profiles drains c's queue and returns the profile messages in it.
@@ -385,7 +386,7 @@ func TestProfileSaveLogsCommand(t *testing.T) {
 	defer stop()
 	ana := watched(t, a, "10.0.0.1", "1234")
 	a.serveProfileSave(ana, &inMsg{T: "profileSave", Name: "Ana", ID: 3, Prefs: map[string]string{"theme": "dark", "clock": "12"}})
-	var row Sent
+	var row logstore.Sent
 	for _, e := range waitLogged(t, a, 1) {
 		if e.Kind == kindCommand && e.Why == "profileSave" {
 			row = e

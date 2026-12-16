@@ -94,11 +94,15 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 		})()`).([]any)
 		return [3]float64{r[0].(float64), r[1].(float64), r[2].(float64)}
 	}
+	// Source and Destination have one width. Levels has the same width, or more where its 9 columns of picks and
+	// Select All need it (desktop.css, .sode__group--levels).
 	sameGroups := func(w int) {
 		t.Helper()
 		// A 64th of a px apart is layout rounding.
-		if g := groups(); math.Abs(g[0]-g[1]) > 0.5 || math.Abs(g[0]-g[2]) > 0.5 {
-			t.Fatalf("at %d px the groups are %v px wide, want one width", w, g)
+		need := b.eval(`(() => { const g = document.querySelector('.sode__group--levels'); return parseFloat(getComputedStyle(g).minWidth); })()`).(float64)
+		g := groups()
+		if math.Abs(g[0]-g[1]) > 0.5 || g[2] < g[0]-0.5 || (g[2] > g[0]+0.5 && math.Abs(g[2]-need) > 0.5) {
+			t.Fatalf("at %d px the groups are %v px wide, want the first two the same and the last the same or %v px", w, g, need)
 		}
 	}
 	rows := func() int {
@@ -126,7 +130,8 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 		size(w)
 		b.waitFor("the page is "+strconv.Itoa(w)+" px", `innerWidth === `+strconv.Itoa(w))
 	}
-	// fits checks n levels at the width: two rows of picks 1.375rem (22 px) high, all inside the box, no scroll.
+	// fits checks n levels at the width: two rows of picks as high as a small control (desktop.css), all inside the
+	// box, no scroll.
 	fits := func(w, n int) {
 		t.Helper()
 		at := strconv.Itoa(w) + " px with " + strconv.Itoa(n) + " levels"
@@ -134,8 +139,8 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 		if msg != "" {
 			t.Fatalf("at %s: %s", at, msg)
 		}
-		if math.Abs(side-22) > 0.5 {
-			t.Fatalf("at %s a pick is %v px, want the old 1.375rem (22 px)", at, side)
+		if want := b.tokenPx("#lvl-pick", "--bl-control-h-sm"); math.Abs(side-want) > 0.5 {
+			t.Fatalf("at %s a pick is %v px, want control-h-sm (%v px)", at, side, want)
 		}
 		if got := rows(); got != 2 {
 			t.Fatalf("at %s the picks are on %d rows, want 2", at, got)
@@ -191,7 +196,7 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 
 	// One level on every router: no Levels box, Tab skips it, f in keyboard mode does nothing, and a take is level 1.
 	setLevels := func(n int, def string) {
-		if err := a.applyConfig(func(c *config.Config) error { c.Routers[0].Levels, c.Routers[0].DefaultLevels = n, def; return nil }); err != nil {
+		if err := a.commit(func(c *config.Config) error { c.Routers[0].Levels, c.Routers[0].DefaultLevels = n, def; return nil }, commitOpts{}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -257,12 +262,12 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 	lined("one router, Last showing")
 
 	// A second router shows the router button under the Source and Destination boxes.
-	if err := a.applyConfig(func(c *config.Config) error {
+	if err := a.commit(func(c *config.Config) error {
 		rc := c.DefaultRouter()
 		rc.UID, rc.Prefix, rc.Title, rc.Address = "", "B", "Router B", simB
 		c.Routers = append(c.Routers, rc)
 		return nil
-	}); err != nil {
+	}, commitOpts{}); err != nil {
 		t.Fatal(err)
 	}
 	b.waitFor("the router buttons show", `!document.getElementById('dst-router').hidden && !!document.getElementById('dst-router').offsetParent`)
@@ -316,17 +321,4 @@ func pickShape(b *tab) (string, float64) {
 		return ['', side];
 	})()`).([]any)
 	return r[0].(string), r[1].(float64)
-}
-
-// levelPicksAt gives the rows of level picks, whether they scroll sideways, and whether the picks' scroller and Select
-// All are inside the Levels box.
-func levelPicksAt(b *tab) (rows int, scrolls, inside bool) {
-	r := b.eval(`(() => {
-		const p = document.getElementById('lvl-pick');
-		const rows = new Set([...p.children].map((n) => Math.round(n.getBoundingClientRect().top))).size;
-		const box = document.querySelector('.sode__box--levels').getBoundingClientRect();
-		const inside = [p, document.getElementById('lvl-all')].map((n) => n.getBoundingClientRect()).every((r) => r.left >= box.left - 0.5 && r.right <= box.right + 0.5);
-		return [rows, p.scrollWidth > p.clientWidth + 1, inside];
-	})()`).([]any)
-	return int(r[0].(float64)), r[1].(bool), r[2].(bool)
 }

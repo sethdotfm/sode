@@ -22,11 +22,13 @@ function storage(entries) {
   };
 }
 
+// The theme that prepaint gives the kit's prefs.js.
 function load(localStorage, only = 'theme') {
   const document = { documentElement: { dataset: {} }, currentScript: { dataset: { only } } };
   const sessionStorage = { getItem: () => null };
-  vm.runInNewContext(src, { document, localStorage, sessionStorage, matchMedia: () => ({ matches: false }) });
-  return document.documentElement.dataset;
+  const kit = {};
+  vm.runInNewContext(src, { document, localStorage, sessionStorage, matchMedia: () => ({ matches: false }), blPrefs: { set: (k, v) => (kit[k] = v) } });
+  return kit;
 }
 
 test('a browser with v1 sode-* keys loses them on the first v2 load', () => {
@@ -37,10 +39,10 @@ test('a browser with v1 sode-* keys loses them on the first v2 load', () => {
     'sode-session': 'v1-token',
     'other-app': 'kept',
   });
-  const ds = load(ls);
+  const kit = load(ls);
   assert.deepEqual([...ls.m.keys()].sort(), ['other-app', 'sode-format']);
   assert.equal(ls.m.get('sode-format'), '2');
-  assert.equal(ds.theme, undefined, 'v1 theme painted');
+  assert.equal(kit.theme, 'auto', 'v1 theme painted');
 });
 
 test('v2 keys stay on later loads', () => {
@@ -48,9 +50,9 @@ test('v2 keys stay on later loads', () => {
   load(ls);
   ls.setItem('sode-theme', 'dark');
   ls.setItem('sode-presets', '[]');
-  const ds = load(ls);
+  const kit = load(ls);
   assert.deepEqual([...ls.m.keys()].sort(), ['sode-format', 'sode-presets', 'sode-theme']);
-  assert.equal(ds.theme, 'dark');
+  assert.equal(kit.theme, 'dark');
 });
 
 test('storage that throws does not stop the page', () => {

@@ -36,7 +36,7 @@ func TestChromePanelCellLook(t *testing.T) {
 	b.shot("staged")
 	b.waitFor("the present source is struck through", `getComputedStyle(document.querySelector('.sode-panel__cell--destination small.sode-panel__text')).textDecorationLine === 'line-through'`)
 	// The cell text grows with the cell, so the staged line is text-sm or more, and smaller than the name.
-	sm := b.tokenPx(".sode-panel__staged", "--pb-text-sm")
+	sm := b.tokenPx(".sode-panel__staged", "--bl-text-sm")
 	got, _ := b.eval(`parseFloat(getComputedStyle(document.querySelector('.sode-panel__staged')).fontSize)`).(float64)
 	name, _ := b.eval(`parseFloat(getComputedStyle(document.querySelector('.sode-panel__cell--destination span .sode-panel__text')).fontSize)`).(float64)
 	if got < sm-layoutTol || got >= name {

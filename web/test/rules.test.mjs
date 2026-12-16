@@ -40,7 +40,7 @@ test('no innerHTML in web sources', () => {
   scan(['.js', '.mjs'], 'inner' + 'HTML', allowInnerHTML, 'uses innerHTML; build DOM with el()');
 });
 
-// Patchbay has no rounded corners. Inline style strings in .js are covered by scanning the whole file.
+// Sode draws no rounded corners (a PatchBay rule; the kit's radius tokens are not used yet). Inline style strings in .js are covered by scanning the whole file.
 test('no border-radius in CSS or inline styles', () => {
-  scan(['.css', '.js', '.mjs'], 'border-' + 'radius', allowRadius, 'uses border-radius; patchbay allows none');
+  scan(['.css', '.js', '.mjs'], 'border-' + 'radius', allowRadius, 'uses border-radius; Sode CSS sets none');
 });

@@ -10,9 +10,9 @@ let shown = null;
 // Answers the target Page's index, or null (Cancel, Escape, the backdrop or the Lock). back gets focus on close.
 export function askCopyTo(pages, from, back) {
   shown?.close(null);
-  const pick = el('select', { class: 'pb-select', id: 'ed-copyto-page' });
+  const pick = el('select', { class: 'bl-select sode-well', id: 'ed-copyto-page' });
   pick.append(...pages.map((p, i) => (i === from ? null : opt(String(i), `Page ${i + 1}${p.name?.trim() ? `, ${pageLabel(p, i)}` : ''}`))).filter(Boolean));
-  const warn = el('p', { class: 'pb-note pb-note--warn', id: 'ed-copyto-warn', hidden: true });
+  const warn = el('p', { class: 'bl-note bl-note--warn', id: 'ed-copyto-warn', hidden: true });
   // The question about cells it replaces stands until the pick changes.
   let asked = -1;
   const go = btn(
@@ -40,8 +40,8 @@ export function askCopyTo(pages, from, back) {
     titleId: 'ed-copyto-title',
     title: `Copy Page ${from + 1} to`,
     rootId: 'ed-copyto',
-    body: [labeled('ed-copyto-page', 'Page', el('span', 'pb-select-wrap', pick)), warn],
-    foot: [btn('pb-btn--outline', 'Cancel', () => q.close(null), 'ed-copyto-cancel'), go],
+    body: [labeled('ed-copyto-page', 'Page', el('span', 'bl-select-wrap', pick)), warn],
+    foot: [btn('bl-btn--outline sode-btn--fill', 'Cancel', () => q.close(null), 'ed-copyto-cancel'), go],
   }));
   pick.focus();
   return q.answer;

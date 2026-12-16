@@ -27,17 +27,17 @@ import {
   STATE_TEXT,
 } from './bookmarkrules.js';
 
-const scopeIn = el('select', { class: 'pb-select', id: 'bm-scope', 'aria-label': 'List' });
+const scopeIn = el('select', { class: 'bl-select sode-well', id: 'bm-scope', 'aria-label': 'List' });
 const COUNT_FROM = BOOKMARKS_MAX - 5;
 const countEl = el('span', { class: 'sode__hint sode-bm__count', id: 'bm-count', hidden: true });
 const listEl = el('ol', { class: 'sode-bm__list', id: 'bm-list', 'aria-label': 'Bookmarks' });
 const noteEl = el('span', { class: 'sode__hint', 'aria-live': 'polite', id: 'bm-note' });
-const urlIn = el('input', { class: 'pb-input', id: 'bm-url', type: 'url', placeholder: 'https://', autocomplete: 'off', spellcheck: false });
-const urlName = el('input', { class: 'pb-input', id: 'bm-url-name', maxLength: LABEL_MAX, autocomplete: 'off' });
-const addRowBtn = btn('pb-btn--outline', [icon('bookmark-plus'), 'Add from the Palette…'], () => addFromPalette(), 'bm-add-row');
-const addUrlBtn = btn('pb-btn--outline', 'Add', () => addUrl(), 'bm-add-url');
+const urlIn = el('input', { class: 'bl-input sode-well', id: 'bm-url', type: 'url', placeholder: 'https://', autocomplete: 'off', spellcheck: false });
+const urlName = el('input', { class: 'bl-input sode-well', id: 'bm-url-name', maxLength: LABEL_MAX, autocomplete: 'off' });
+const addRowBtn = btn('bl-btn--outline sode-btn--fill', [icon('bookmark-plus'), 'Add from the Palette…'], () => addFromPalette(), 'bm-add-row');
+const addUrlBtn = btn('bl-btn--outline sode-btn--fill', 'Add', () => addUrl(), 'bm-add-url');
 const saveBtn = btn('sode-btn--primary', 'Save', () => save(), 'bm-save');
-const cancelBtn = btn('pb-btn--outline', 'Cancel', () => close());
+const cancelBtn = btn('bl-btn--outline sode-btn--fill', 'Cancel', () => close());
 const roNote = el('p', { class: 'sode__hint', id: 'bm-readonly', hidden: true }, 'Only a Trusted user or an Administrator can change Everyone’s bookmarks.');
 const fullNote = el('p', { class: 'sode__hint', id: 'bm-full', hidden: true }, 'This list is full. Remove a bookmark to add one.');
 const addCtl = [addRowBtn, urlIn, urlName, addUrlBtn];
@@ -57,8 +57,8 @@ const dlg = modal({
   dialogId: 'bm-dialog',
   body: el(
     'div',
-    'pb-modal__body sode__filters-body',
-    el('div', 'sode-bm__add-row', labeled('List', el('span', 'pb-select-wrap', scopeIn), 'sode-bm__scope'), countEl),
+    'bl-modal__body sode__filters-body',
+    el('div', 'sode-bm__add-row', labeled('List', el('span', 'bl-select-wrap', scopeIn), 'sode-bm__scope'), countEl),
     roNote,
     addBox,
     listEl,
@@ -93,7 +93,7 @@ function rowNode(b, i) {
   const v = bookmarkView(b, rows);
   const ro = !editable();
   const name = b.url
-    ? el('input', { class: 'pb-input sode-bm__name', value: b.label, maxLength: LABEL_MAX, 'aria-label': `Bookmark ${i + 1} name`, disabled: ro })
+    ? el('input', { class: 'bl-input sode-well sode-bm__name', value: b.label, maxLength: LABEL_MAX, 'aria-label': `Bookmark ${i + 1} name`, disabled: ro })
     : el('span', 'sode-bm__name', v.label);
   if (b.url)
     name.addEventListener('change', () => {
@@ -101,7 +101,7 @@ function rowNode(b, i) {
       touch();
     });
   const tick = (text, key, on) => {
-    const input = el('input', { class: 'pb-check__input', type: 'checkbox', disabled: ro });
+    const input = el('input', { class: 'bl-check__input', type: 'checkbox', disabled: ro });
     input.checked = !!b[key];
     input.dataset.opt = key;
     input.addEventListener('change', () => {
@@ -109,14 +109,14 @@ function rowNode(b, i) {
       touch();
     });
     // An empty cell keeps the columns lined up from row to row.
-    return on ? el('label', 'pb-check', input, el('span', 'pb-check__label', text)) : el('span');
+    return on ? el('label', 'bl-check', input, el('span', 'bl-check__label', text)) : el('span');
   };
-  const state = v.state !== 'ok' ? el('span', 'pb-badge sode__status-badge', STATE_TEXT[v.state]) : null;
+  const state = v.state !== 'ok' ? el('span', 'bl-badge sode-badge sode__status-badge', STATE_TEXT[v.state]) : null;
   const what = el('span', 'sode__hint sode-bm__what', b.url || v.row?.hint || (v.row ? '' : 'Palette row'));
   const tool = (ic, label, fn, dis) => {
     const x = el(
       'button',
-      { type: 'button', class: 'pb-btn pb-btn--ghost pb-btn--sm pb-btn--icon', 'aria-label': label, 'data-pb-tip': label, disabled: ro || dis },
+      { type: 'button', class: 'bl-btn bl-btn--ghost bl-btn--sm bl-btn--icon', 'aria-label': label, tip: label, disabled: ro || dis },
       icon(ic),
     );
     x.addEventListener('click', fn);
@@ -179,7 +179,7 @@ function draw() {
   for (const c of addCtl) c.disabled = full;
   fullNote.hidden = !full;
   saveBtn.disabled = ro || busy;
-  saveBtn.classList.toggle('pb-btn--commit', dirty && !ro);
+  saveBtn.classList.toggle('bl-btn--commit', dirty && !ro);
   saveBtn.classList.toggle('sode-btn--primary', !dirty && !ro);
   if (at != null) listEl.querySelector(`[data-i="${at}"]`)?.focus();
 }
@@ -220,11 +220,11 @@ function addUrl() {
   const b = fromUrl(urlIn.value, urlName.value);
   const why = urlProblem(b.url) || bookmarkProblem(b);
   if (why) {
-    urlIn.classList.add('pb-input--invalid');
+    urlIn.classList.add('bl-input--invalid');
     setNote(sentence(why), true);
     return urlIn.focus();
   }
-  urlIn.classList.remove('pb-input--invalid');
+  urlIn.classList.remove('bl-input--invalid');
   urlIn.value = '';
   urlName.value = '';
   add(b);

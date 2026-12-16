@@ -1,6 +1,6 @@
 // The Share modal on the panels page, with People first and Link with key (panelkeytab.js). Sharing is only the share
 // field of PUT /api/v1/panels/{id}.
-import { el } from './core.js';
+import { el, setTip } from './core.js';
 import { btn, check } from './formbits.js';
 import { linkRow } from './panellinkrow.js';
 import { question } from './modal.js';
@@ -24,25 +24,28 @@ export function openShare(panel, ctx) {
 
   const note = el('span', { class: 'sode__hint', role: 'status' });
   const saveBtn = btn('sode-btn--primary', 'Save');
-  const modes = el('div', { class: 'pb-btn-group', role: 'radiogroup', 'aria-label': 'Who can use this panel' });
+  const modes = el('div', { class: 'bl-btn-group', role: 'radiogroup', 'aria-label': 'Who can use this panel' });
   const picker = el('div', 'sode-ov__people');
   const peopleTab = el('div', 'sode-ov__sharebody', modes, picker, linkRow(panel));
 
   function paint() {
+    const pairs = [];
     modes.replaceChildren(
       ...MODES.flatMap(([mode, text]) => {
-        const r = el('input', 'pb-btn-check');
+        const r = el('input', 'bl-btn-check');
         r.type = 'radio';
         r.name = 'share-mode';
         r.id = `share-mode-${mode}`;
         r.dataset.mode = mode;
         r.checked = draft.mode === mode;
-        const l = el('label', 'pb-btn pb-btn--outline', text);
+        const l = el('label', 'bl-btn bl-btn--outline sode-btn--fill', text);
         l.htmlFor = r.id;
-        if (mode !== 'me') l.dataset.pbTip = 'Use, not change';
+        pairs.push([mode, r, l]);
         return [r, l];
       }),
     );
+    // Only the choices that share the panel carry the tip.
+    for (const [mode, , l] of pairs) if (mode !== 'me') setTip(l, 'Others can use the panel, not change it');
     picker.hidden = draft.mode !== 'named';
     picker.replaceChildren();
     if (draft.mode === 'named') {
@@ -84,7 +87,7 @@ export function openShare(panel, ctx) {
     title: `Share ${panel.name}`,
     cls: 'sode-ov__share',
     body: [tabs.node, ...items.map((i) => i.panel)],
-    foot: [btn('pb-btn--outline', 'Cancel', () => close()), note, saveBtn],
+    foot: [btn('bl-btn--outline sode-btn--fill', 'Cancel', () => close()), note, saveBtn],
   });
   const { root } = q;
   const close = () => q.close(null);

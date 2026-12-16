@@ -52,13 +52,13 @@ func TestChromeSettingsTieLinesLayout(t *testing.T) {
 	}
 
 	a.cfgMu.Lock()
-	err := a.applyConfig(func(c *config.Config) error {
+	err := a.commit(func(c *config.Config) error {
 		tie := func(id, name string, fr, fn, tr, tn int) config.TieLine {
 			return config.TieLine{ID: id, Name: name, From: config.Ref{Router: u[fr], N: fn}, To: config.Ref{Router: u[tr], N: tn}}
 		}
 		c.TieLines = []config.TieLine{tie("t1", "TIE BA 1", 1, 40, 0, 150), tie("t2", "TIE AB 2", 0, 21, 1, 31), tie("t3", "TIE AB 1", 0, 20, 1, 30), tie("t4", "TIE AC 1", 0, 60, 2, 10)}
 		return nil
-	})
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)
@@ -123,7 +123,7 @@ func TestChromeSettingsTieLinesLayout(t *testing.T) {
 	b.waitFor("Swap dialog open", `!!document.getElementById('swap-from')?.offsetParent`)
 	b.shot("swap")
 	b.sameMiddle("Swap fields", ".sode__swap .sode__fields > .sode__field")
-	b.sameMiddle("Find items and Only Broken", "#swap-find", `label.pb-check:has(#swap-broken)`)
-	b.gapX("Find items to Only Broken", "--pb-space-4", "#swap-find", `label.pb-check:has(#swap-broken)`)
+	b.sameMiddle("Find items and Only Broken", "#swap-find", `label.bl-check:has(#swap-broken)`)
+	b.gapX("Find items to Only Broken", "--bl-space-4", "#swap-find", `label.bl-check:has(#swap-broken)`)
 	b.check()
 }

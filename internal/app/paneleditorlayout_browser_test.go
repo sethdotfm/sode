@@ -12,7 +12,7 @@ func TestChromePanelEditorButtonsLayout(t *testing.T) {
 		{"r":1,"c":1,"rs":1,"cs":1,"kind":"info"},
 		{"r":1,"c":2,"rs":1,"cs":1,"kind":"source","n":1}]}]}`)
 	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 1920, "height": 1080, "deviceScaleFactor": 1, "mobile": false})
-	b.waitFor("the sidebar", `!!document.querySelector('#ed-side .pb-tab') && document.getElementById('ed-name').value === 'Studio A' && !!document.querySelector('#ed-pages .sode-pages__row')`)
+	b.waitFor("the sidebar", `!!document.querySelector('#ed-side .bl-tab') && document.getElementById('ed-name').value === 'Studio A' && !!document.querySelector('#ed-pages .sode-pages__row')`)
 	b.eval(`document.activeElement.blur(); true`)
 	text := func(js string) string {
 		v, _ := b.eval(js).(string)
@@ -104,7 +104,7 @@ func TestChromePanelEditorButtonsLayout(t *testing.T) {
 	// The values start one gap after the longest label's words.
 	if gap, want := px(`(() => { const t = document.querySelector('#panel-ed-access .sode-side__table'), r = document.createRange();
 		const ends = [...t.querySelectorAll('th')].map((th) => { r.selectNodeContents(th); return r.getBoundingClientRect().right; });
-		return t.querySelector('td').getBoundingClientRect().left - Math.max(...ends); })()`), b.tokenPx("#panel-ed-access .sode-side__table", "--pb-space-5"); !near(gap, want) {
+		return t.querySelector('td').getBoundingClientRect().left - Math.max(...ends); })()`), b.tokenPx("#panel-ed-access .sode-side__table", "--bl-space-5"); !near(gap, want) {
 		t.Errorf("the Rights values start %.1f px after the longest label, want %.1f", gap, want)
 	}
 	b.sameLeft("Rights values on one edge", "#panel-ed-access .sode-side__table td")
@@ -142,7 +142,7 @@ func TestChromePanelEditorButtonsLayout(t *testing.T) {
 	if got := text(`document.getElementById('ed-live-title').textContent`); got != "Live Editor" {
 		t.Errorf("Live Editor title %q", got)
 	}
-	if got := text(`[...document.querySelectorAll('#ed-live-bar .pb-badge--warn')].map((x) => x.textContent).join('|')`); got != "Live: takes change the router" {
+	if got := text(`[...document.querySelectorAll('#ed-live-bar .bl-badge--warn')].map((x) => x.textContent).join('|')`); got != "Live: takes change the router" {
 		t.Errorf("Live Editor badge %q", got)
 	}
 	if got := text(`document.getElementById('ed-live-back').textContent`); got != "Back to the editor" {

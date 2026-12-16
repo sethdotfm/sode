@@ -5,7 +5,7 @@
 // router/<uid>/<attribute>, Add router (router/new:<n>/add) and Remove router (router/<uid>/remove). Rules in
 // routerdetailrules.js.
 
-import { $, S, el, emit, on, icon, request, linkList, routerData } from './core.js';
+import { $, S, el, emit, on, icon, request, linkList, routerData, setTip } from './core.js';
 import { fmtTime } from './device.js';
 import { addSaveSource } from './savesources.js';
 import { diffRows } from './savereviewrules.js';
@@ -176,7 +176,7 @@ function paintError(attr, text) {
   let note = f.querySelector(':scope > .sode__field-err');
   if (!text) {
     note?.remove();
-    inputOf(attr)?.classList.remove('pb-input--invalid');
+    inputOf(attr)?.classList.remove('bl-input--invalid');
     return;
   }
   if (!note) {
@@ -184,7 +184,7 @@ function paintError(attr, text) {
     f.append(note);
   }
   note.replaceChildren(icon('circle-x'), el('span', null, text));
-  inputOf(attr)?.classList.add('pb-input--invalid');
+  inputOf(attr)?.classList.add('bl-input--invalid');
 }
 
 function paintErrors(x) {
@@ -208,7 +208,7 @@ function paintLevels(x) {
     const ui = i + 1;
     const label = levelLabel(ui, v.levelNumbering);
     const chip = el('span', `sode__slot${on.has(ui) ? ' sode__slot--on' : ''}`, label);
-    chip.dataset.pbTip = `Level ${label}: color ${ui}`;
+    setTip(chip, `Level ${label}: color ${ui}`);
     const c = /^#[0-9a-f]{6}$/i.test(colors[i] || '') ? colors[i] : S.levelDefaults?.[i] || '';
     return levelColor(chip, { swatch: ui === 1 ? 'video' : String(((ui - 2) % 16) + 1).padStart(2, '0'), color: c });
   });
@@ -308,12 +308,12 @@ function paintNote(x) {
   const box = $('router-remove-note');
   const prefix = valuesOf(x).prefix;
   if (x.removed) {
-    const keep = button(`Keep router ${prefix}`, 'pb-btn--outline', () => setRemoved(x, false));
+    const keep = button(`Keep router ${prefix}`, 'bl-btn--outline sode-btn--fill', () => setRemoved(x, false));
     const { head, lines } = usesNote(prefix, x.uses || []);
     box.replaceChildren(
       el(
         'div',
-        'pb-note pb-note--warn',
+        'bl-note bl-note--warn',
         el('p', null, `Router ${prefix} is removed when you save. Save asks for your PIN again.`),
         el('p', null, head),
         ...(lines.length ? [el('ul', 'sode__routers-uses', ...lines.map((t) => el('li', null, t)))] : []),
@@ -323,11 +323,11 @@ function paintNote(x) {
     return;
   }
   if (x.note === 'asking') return void box.replaceChildren(el('p', 'sode__hint', `Looking for items that use router ${prefix}…`));
-  if (x.note === 'error') return void box.replaceChildren(el('div', 'pb-note pb-note--warn', x.err || 'The list did not load.'));
+  if (x.note === 'error') return void box.replaceChildren(el('div', 'bl-note bl-note--warn', x.err || 'The list did not load.'));
   if (x.note === 'list') {
     const { head, lines } = usesNote(prefix, x.uses || []);
-    const go = button(`Remove router ${prefix}`, 'pb-btn--outline', () => setRemoved(x, true));
-    const keep = button(`Keep router ${prefix}`, 'pb-btn--outline', () => {
+    const go = button(`Remove router ${prefix}`, 'bl-btn--outline sode-btn--fill', () => setRemoved(x, true));
+    const keep = button(`Keep router ${prefix}`, 'bl-btn--outline sode-btn--fill', () => {
       const now = itemOf(x.uid);
       if (!now) return;
       now.note = '';
@@ -336,7 +336,7 @@ function paintNote(x) {
     box.replaceChildren(
       el(
         'div',
-        'pb-note pb-note--warn',
+        'bl-note bl-note--warn',
         el('p', null, head),
         ...(lines.length ? [el('ul', 'sode__routers-uses', ...lines.map((t) => el('li', null, t)))] : []),
         el('div', 'sode__racts', go, keep),
@@ -348,7 +348,7 @@ function paintNote(x) {
 }
 
 function button(text, cls, fn) {
-  const b = el('button', `pb-btn pb-btn--sm ${cls}`, text);
+  const b = el('button', `bl-btn bl-btn--sm ${cls}`, text);
   b.type = 'button';
   b.addEventListener('click', fn);
   return b;

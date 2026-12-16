@@ -124,7 +124,7 @@ func (a *App) exportList() (exportList, error) {
 	routerCat := cat(catRouters)
 	for _, r := range routers {
 		r.Extra = nil
-		names, e := yaml.Marshal(a.liveNamesTable(r.UID))
+		names, e := yaml.Marshal(a.liveNamesTable(cfg, r.UID))
 		if e != nil {
 			return out, e
 		}
@@ -179,7 +179,7 @@ func (a *App) exportList() (exportList, error) {
 	for _, t := range a.templates.list() {
 		item(panels, t.ID, t.Name, "template", &exportPanels{Templates: []Template{t}}).Icons = libIcons(t.Pages)
 	}
-	for _, s := range a.panels.sets.sorted(nil) {
+	for _, s := range a.panels.sets.Sorted(nil) {
 		item(panels, s.ID, s.Name, "checkpointSet", &exportPanels{CheckpointSets: []PanelSet{s}})
 	}
 

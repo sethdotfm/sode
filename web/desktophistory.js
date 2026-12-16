@@ -1,11 +1,11 @@
 // Desktop History list: rows, Groups, External follows, the pager and keyboard mode (single keys on the list).
 
-import { $, el, S, on, emit, tallyText, labelNode, toggle, srcItem, routerData } from './core.js';
+import { $, el, S, on, emit, tallyText, labelNode, toggle, srcItem, routerData, setTip } from './core.js';
 import { listStep, pickOrAdd } from './keys.js';
 import { levelBar, levelsShown } from './levelview.js';
 import { srcRow } from './routes.js';
 import { viaWordMark } from './viaview.js';
-import { timeNodes, compactOn } from './device.js';
+import { timeNodes, hideHistoryOn } from './device.js';
 import { historyPager, beforeGroups, attachFollows, entryNote, undoneBadge, statusNode, groupLevels, groupRouter, groupIds, routeNote } from './history.js';
 import { planEmpty, showResult } from './plans.js';
 import { backStep, forwardStep, ownTakes, redoSteps, keepRedo, entryKey } from './stepback.js';
@@ -30,6 +30,9 @@ import {
   arrivals,
 } from './widgets.js';
 
+// Undo, Redo and Put back are at the full control height, so they follow Density as the other controls do.
+const ACT = 'bl-btn bl-btn--outline sode-btn--fill';
+
 // From desktop.js: select(k, item), focusBox(input), openConfirm(plan), focusSearch(k), openKeys() (built after this),
 // boxes, active() and protect(set), the route view's Protect key (false when it offers none). The module owns the list state: expanded rows, open Groups and External follows, the arrival
 // marks, the keyboard cursor.
@@ -46,8 +49,8 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     const known = e.levels.filter((u) => routerData(e.router).levelBy.has(u));
 
     const acts = view.actions(e);
-    const btn = undoButton(acts.undo.plan, acts.undo.label, openConfirm, { text: acts.undo.text, tip: acts.undo.tip });
-    const retry = againButton(acts.again.plan, acts.again.label, openConfirm);
+    const btn = undoButton(acts.undo.plan, acts.undo.label, openConfirm, { text: acts.undo.text, tip: acts.undo.tip, cls: ACT });
+    const retry = againButton(acts.again.plan, acts.again.label, openConfirm, { cls: ACT });
 
     const open = expanded.has(e.id);
     const detailId = `hist-before-${e.id}`;
@@ -60,7 +63,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
 
     const row = el(
       'li',
-      'pb-input sode__hist-row' + (arrived.entry(e) ? ' sode--enter' : '') + curClass(`e${e.id}`),
+      'bl-input sode-well sode__hist-row' + (arrived.entry(e) ? ' sode--enter' : '') + curClass(`e${e.id}`),
       el('span', 'sode__hist-id', e.chain ? `#${e.chain[e.chain.length - 1].id}–#${e.id}` : `#${e.id}`),
       histTime(e.time),
       levelBar(known, e.router),
@@ -75,7 +78,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
       ),
       statusNode({ e }),
       disc,
-      el('span', 'sode__hist-actions', ...(picking() ? [pickBox(`e${e.id}`)] : [...putBackButtons(acts.putBack, openConfirm), retry, btn])),
+      el('span', 'sode__hist-actions', ...(picking() ? [pickBox(`e${e.id}`)] : [...putBackButtons(acts.putBack, openConfirm, ACT), retry, btn])),
     );
     row.dataset.key = `e${e.id}`;
     row.classList.toggle('sode__hist-row--picked', isPicked(`e${e.id}`));
@@ -119,7 +122,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
       const b = el('button', `${cls} sode__end--pick`, it);
       b.type = 'button';
       b.tabIndex = -1;
-      b.dataset.pbTip = 'Add all as destinations';
+      setTip(b, 'Add all as destinations');
       b.addEventListener('mousedown', (e) => e.preventDefault());
       pickOrAdd(
         b,
@@ -132,7 +135,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     const b = el('button', `${cls} sode__end--pick`, labelNode(it));
     b.type = 'button';
     b.tabIndex = -1;
-    b.dataset.pbTip = `Use as ${k === 'src' ? 'source' : 'destination'}`;
+    setTip(b, `Use as ${k === 'src' ? 'source' : 'destination'}`);
     b.addEventListener('mousedown', (e) => e.preventDefault());
     pickOrAdd(b, () => useEnd(k, it), k === 'dst' && (() => addEnd(it)));
     return b;
@@ -152,8 +155,8 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     const kidsId = `hist-folder-${f.group}`;
     const view = rowView({ f });
     const acts = view.actions(f);
-    const undo = undoButton(acts.undo.plan, acts.undo.label, openConfirm, { text: acts.undo.text, tip: acts.undo.tip });
-    const retry = againButton(acts.again.plan, acts.again.label, openConfirm);
+    const undo = undoButton(acts.undo.plan, acts.undo.label, openConfirm, { text: acts.undo.text, tip: acts.undo.tip, cls: ACT });
+    const retry = againButton(acts.again.plan, acts.again.label, openConfirm, { cls: ACT });
 
     const disc = disclosure(open, `${f.shown.length}`, kidsId, () => {
       toggle(openGroups, f.group);
@@ -164,14 +167,14 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
 
     const row = el(
       'li',
-      'pb-input sode__hist-row' + (arrived.group(f, open) ? ' sode--enter' : '') + curClass(`f${f.group}`),
+      'bl-input sode-well sode__hist-row' + (arrived.group(f, open) ? ' sode--enter' : '') + curClass(`f${f.group}`),
       el('span', 'sode__hist-id', groupIds(f)),
       histTime(f.entries[0].time),
       levelBar(groupLevels(f), groupRouter(f)),
       el('span', 'sode__hist-route sode__hist-route--boxes', ...routeNodes(view.route(f)), undoneBadge(f.undone), byLabel(f)),
       statusNode({ f }),
       disc,
-      el('span', 'sode__hist-actions', ...(picking() ? [pickBox(`f${f.group}`)] : [...putBackButtons(acts.putBack, openConfirm), retry, undo])),
+      el('span', 'sode__hist-actions', ...(picking() ? [pickBox(`f${f.group}`)] : [...putBackButtons(acts.putBack, openConfirm, ACT), retry, undo])),
     );
     row.dataset.key = `f${f.group}`;
     row.classList.toggle('sode__hist-row--picked', isPicked(`f${f.group}`));
@@ -197,7 +200,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     disc.setAttribute('aria-label', aria);
     const head = el(
       'li',
-      'pb-input sode__hist-row' + curClass(key),
+      'bl-input sode-well sode__hist-row' + curClass(key),
       el('span', 'sode__hist-id'),
       el('span', 'sode__hist-time'),
       el('span'),
@@ -257,9 +260,9 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
   }
   histList.addEventListener('blur', () => document.documentElement.removeAttribute('data-keys-on'));
   const keyMode = () => keysOn && document.activeElement === histList;
-  // Keep in step with the Compact view rule in desktop.css.
-  const historyShown = () => !compactOn() || document.documentElement.dataset.sodePick === '';
-  // Compact view turned on mid keyboard mode: History is gone, so focus goes back to Source.
+  // Keep in step with the Hide History rule in desktop.css: a pick from History (data-sode-pick="") shows it.
+  const historyShown = () => !hideHistoryOn() || document.documentElement.dataset.sodePick === '';
+  // Hide History turned on in keyboard mode: History is gone, so the focus goes back to Source.
   on('prefs', () => {
     if (historyShown() || !histArea(document.activeElement)) return;
     setKeys(false);
@@ -376,7 +379,9 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     if (plan.items.length) openConfirm(plan);
     else showResult('info', 'Nothing to redo', 'This row has no source or level to take again.');
   }
+  // Hide History has no keyboard mode, so no caller starts it while History is hidden.
   function enterKeys(key) {
+    if (!historyShown()) return;
     setKeys(true);
     histList.focus();
     const list = stops();

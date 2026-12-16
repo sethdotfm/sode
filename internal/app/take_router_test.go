@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
@@ -24,8 +25,8 @@ func secondRouter(t *testing.T) (a *App, first, second *fakeRouter, u *routerUni
 // A take names its router: the check, the connects, the waiter, the own keys and the timers are that router's.
 func TestTakeUsesItsRouter(t *testing.T) {
 	a, first, second, u := secondRouter(t)
-	wire := a.r().levelsOf("").byUI[1].Wire
-	a.takeAllowed(&client{ip: "10.0.0.1"}, []routeReq{{ID: 1, Src: 4, Dst: 2, Levels: []int{1}, Router: u.uid()}})
+	wire := a.r().levelsOf(a.r().cfg.Routers[0].UID).byUI[1].Wire
+	a.takeResolved(&client{ip: "10.0.0.1"}, []routeReq{{ID: 1, Src: 4, Dst: 2, Levels: []int{1}, Router: u.uid()}})
 	if n := first.sends(); n != 0 {
 		t.Fatalf("the first router got %d messages", n)
 	}
@@ -53,7 +54,7 @@ func TestTakeUsesItsRouter(t *testing.T) {
 	second.ignore[3] = true
 	second.mu.Unlock()
 	start := time.Now()
-	a.takeAllowed(&client{ip: "10.0.0.1"}, []routeReq{{ID: 2, Src: 4, Dst: 3, Levels: []int{1}, Router: u.uid()}})
+	a.takeResolved(&client{ip: "10.0.0.1"}, []routeReq{{ID: 2, Src: 4, Dst: 3, Levels: []int{1}, Router: u.uid()}})
 	if d := time.Since(start); d > time.Second {
 		t.Errorf("the take waited %v: not the second router's timers", d)
 	}
@@ -66,7 +67,7 @@ func TestTakeUsesItsRouter(t *testing.T) {
 func TestTakeOnUnknownRouterRefused(t *testing.T) {
 	a := newTestApp(t)
 	f := newFakeRouter(t, a)
-	if unread := a.takeAllowed(&client{ip: "10.0.0.1"}, []routeReq{{ID: 1, Src: 4, Dst: 2, Levels: []int{1}, Router: "b0b0b0b0"}}); unread {
+	if unread := a.takeResolved(&client{ip: "10.0.0.1"}, []routeReq{{ID: 1, Src: 4, Dst: 2, Levels: []int{1}, Router: "b0b0b0b0"}}); unread {
 		t.Error("unread with nothing read")
 	}
 	if n := f.sends(); n != 0 {
@@ -96,13 +97,13 @@ func TestRemovedRouterNeverFallsToFirst(t *testing.T) {
 	a, first, _, u := secondRouter(t)
 	ub := u.uid()
 	c := &client{ip: "10.0.0.1"}
-	a.takeAllowed(c, []routeReq{{ID: 1, Src: 4, Dst: 2, Levels: []int{1}, Router: ub}})
+	a.takeResolved(c, []routeReq{{ID: 1, Src: 4, Dst: 2, Levels: []int{1}, Router: ub}})
 	es, _ := a.hist.Page(-1, 1)
 	if len(es) != 1 || es[0].Router != ub {
 		t.Fatalf("entry %+v", es)
 	}
 	id := es[0].ID
-	if err := a.applyConfig(func(c *config.Config) error { c.Routers = c.Routers[:1]; return nil }); err != nil {
+	if err := a.commit(func(c *config.Config) error { c.Routers = c.Routers[:1]; return nil }, commitOpts{}); err != nil {
 		t.Fatal(err)
 	}
 	r := a.r()
@@ -112,12 +113,12 @@ func TestRemovedRouterNeverFallsToFirst(t *testing.T) {
 	if _, err := r.levelsOf(ub).typed([]int{1}); err == nil {
 		t.Error("levelsOf of removed B allows level 1")
 	}
-	a.takeAllowed(c, []routeReq{{ID: 2, Src: 4, Dst: 2, Levels: []int{1}, Router: ub}})
-	a.takeAllowed(c, []routeReq{{ID: 3, Src: 1, Dst: 2, Levels: []int{1}, Undo: &id}})
+	a.takeResolved(c, []routeReq{{ID: 2, Src: 4, Dst: 2, Levels: []int{1}, Router: ub}})
+	a.takeResolved(c, []routeReq{{ID: 3, Src: 1, Dst: 2, Levels: []int{1}, Undo: &id}})
 	if n := first.sends(); n != 0 {
 		t.Errorf("the first router got %d messages for routes of B", n)
 	}
-	a.record(&Entry{Router: ub, Src: 4, Dst: 2, Levels: []int{1}, OK: true})
+	a.record(&logstore.Entry{Router: ub, Src: 4, Dst: 2, Levels: []int{1}, OK: true})
 	if es, _ := a.hist.Page(-1, 1); len(es) != 1 || es[0].Router != ub {
 		t.Errorf("late entry of B: %+v", es)
 	}

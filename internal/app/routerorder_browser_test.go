@@ -91,8 +91,8 @@ func TestChromeSettingsRemoveFirstRouter(t *testing.T) {
 	pickRouter(b, first)
 	b.waitFor("Remove… on the first router", `!!document.getElementById('router-remove').offsetParent`)
 	b.eval(`document.getElementById('router-remove').click(); true`)
-	b.waitFor("the note", `[...document.querySelectorAll('#router-remove-note .pb-btn')].some((x) => x.textContent === 'Remove router A')`)
-	b.eval(`[...document.querySelectorAll('#router-remove-note .pb-btn')].find((x) => x.textContent === 'Remove router A').click(); true`)
+	b.waitFor("the note", `[...document.querySelectorAll('#router-remove-note .bl-btn')].some((x) => x.textContent === 'Remove router A')`)
+	b.eval(`[...document.querySelectorAll('#router-remove-note .bl-btn')].find((x) => x.textContent === 'Remove router A').click(); true`)
 	b.waitFor("A is Remove on Save, B is Default", `(() => {
 		const r = (u) => document.querySelector('#routers-list [data-router="' + u + '"]').textContent;
 		return r('`+first+`').includes('Remove on Save') && r('`+uid+`').includes('Default') && !r('`+first+`').includes('Default');
@@ -115,7 +115,7 @@ func TestChromeSettingsRemoveFirstRouter(t *testing.T) {
 			t.Fatalf("routers %v", a.r().cfg.RouterUIDs())
 		}
 	}
-	if a.r().cfg.Routers[0].UID != uid || a.firstUnit().uid() != uid || a.unitOrFirst("").uid() != uid {
+	if a.r().cfg.Routers[0].UID != uid || a.firstUnit().uid() != uid || a.unitOf(uid).uid() != uid {
 		t.Fatalf("first router %s, first unit %s", a.r().cfg.Routers[0].UID, a.firstUnit().uid())
 	}
 	b.waitFor("one router left: B, with no list", `!document.getElementById('routers-list-wrap').offsetParent && document.getElementById('router-detail-name').textContent === 'Stage 2'`)

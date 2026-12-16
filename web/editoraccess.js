@@ -67,6 +67,7 @@ export function createAccessTab(ed, ctx) {
       // A switch with no Confirm still says what it kept.
       actsNote.textContent = refused || (sw.confirm ? actsSavedNote(want) : `Saved. ${sw.text}`);
     },
+    { full: true },
   );
   let asking = null; // the mode an open Confirm is for; update() shows it until the answer
   let askedFor; // the panel it was asked on: opening another panel cancels it
@@ -78,13 +79,13 @@ export function createAccessTab(ed, ctx) {
 
   const clientBox = el('div', 'sode-side__sec');
   const current = el('p', 'sode-side__rights');
-  const table = el('table', 'pb-table pb-table--compact sode-side__table');
+  const table = el('table', 'bl-table bl-table--compact sode-side__table');
   const limit = check('Limit the Rights of this panel', { id: 'ed-limit' });
   const note = el('p', 'sode__hint');
   note.setAttribute('role', 'status');
   const lists = LISTS.map(([kind, name, hint]) => {
     const all = check(`Only some ${name}`, { id: `ed-rl-${kind}` });
-    const text = el(kind === 'presets' ? 'textarea' : 'input', 'pb-input');
+    const text = el(kind === 'presets' ? 'textarea' : 'input', 'bl-input sode-well');
     text.setAttribute('aria-label', `${name} allowed`);
     text.placeholder = hint;
     if (kind === 'presets') text.rows = 3;

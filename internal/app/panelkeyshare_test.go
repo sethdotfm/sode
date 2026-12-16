@@ -259,7 +259,7 @@ func TestNetworksSurviveAPanelSaveAndShowToEditors(t *testing.T) {
 	if rec := apiSend(a, "PUT", "/api/v1/panels/"+id, cy, echo); rec.Code != 200 {
 		t.Fatalf("echo: %d %s", rec.Code, rec.Body.String())
 	}
-	if p, _ := a.panels.get(id); p.Extra["hasKey"] != nil || p.Extra["clientNetworks"] != nil {
+	if p, _ := a.panels.Get(id); p.Extra["hasKey"] != nil || p.Extra["clientNetworks"] != nil {
 		t.Fatalf("extra %v", p.Extra)
 	}
 	// A setup link is not a key yet.
@@ -300,7 +300,7 @@ func TestRefusedSaveKeepsTheClientAndItsKeys(t *testing.T) {
 	if rec.Code < 400 {
 		t.Fatalf("a taken short name saved: %d %s", rec.Code, rec.Body.String())
 	}
-	if p, _ := a.panels.get(id); p.Acts != panelActsAPI || p.Client == "" {
+	if p, _ := a.panels.Get(id); p.Acts != panelActsAPI || p.Client == "" {
 		t.Fatalf("panel after a refused save: acts %q client %q", p.Acts, p.Client)
 	}
 	if rec := apiSend(a, "GET", "/api/v1/tally", secret, ""); rec.Code != 200 {

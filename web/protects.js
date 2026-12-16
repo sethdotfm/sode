@@ -3,7 +3,7 @@
 // only offers what it would allow. The Approval and PIN recheck popups load when a refusal needs them, so plans.js
 // stays free of their page setup.
 
-import { el, S, on, emit, onMsg, wsSend, icon, dstItem, labelNode, routerOfItem, routerData, protectsOf, itemsKnown, LINK_DOWN } from './core.js';
+import { el, S, on, emit, onMsg, wsSend, icon, dstItem, labelNode, routerOfItem, routerData, protectsOf, itemsKnown, LINK_DOWN, setTip } from './core.js';
 import { keyLabel } from './keys.js';
 import { levelBar, levelText, allLevels } from './levelview.js';
 import { showResult } from './banner.js';
@@ -78,8 +78,9 @@ const stateOf = (dst) => protectState(dst.n, routerOfItem(dst));
 
 // The one chip of a Protect or Router lock, in every view and in History: icon and words, with no status square.
 // An 'info' status (your own hold) is neutral: blue has no state job (docs/color-roles.md).
-const CHIP = { warn: 'pb-badge pb-badge--warn', error: 'pb-badge pb-badge--error' };
-export const protectChip = (look, text) => el('span', `${CHIP[look.status] || 'pb-badge'} sode__status-badge sode__hold-chip`, icon(look.icon), text);
+const CHIP = { warn: 'bl-badge sode-badge bl-badge--warn', error: 'bl-badge sode-badge bl-badge--error' };
+export const protectChip = (look, text) =>
+  el('span', `${CHIP[look.status] || 'bl-badge sode-badge'} sode__status-badge sode__hold-chip`, icon(look.icon), text);
 
 // The chip of one hold: its icon and color (holdLook), and the words (holdLabel).
 export function holdBadge(h) {
@@ -124,7 +125,7 @@ function newest(uid) {
   return maps.get(uid);
 }
 
-// The routerData UID of an entry's router: blank for the first.
+// The UID of an entry's router. An entry with no router is on the default router.
 const entryRouter = (e) => routerOfItem({ router: e.router });
 const entryDst = (e) => dstItem(e.dst, e.dstName, e.router || '');
 
@@ -263,11 +264,11 @@ function protectButton(dst, confirm) {
   const offer = protectOfferOf(dst.n, routerOfItem(dst));
   if (!offer) return null;
   const set = offer === 'set';
-  const b = el('button', 'pb-btn pb-btn--ghost', icon(set ? 'shield' : 'shield-off'), set ? 'Protect' : 'Free');
+  const b = el('button', 'bl-btn bl-btn--ghost', icon(set ? 'shield' : 'shield-off'), set ? 'Protect' : 'Free');
   b.type = 'button';
   b.dataset.protect = offer;
   const tip = set ? `Protect ${dst.label} on every level` : `Free the Protect on ${dst.label}`;
-  b.dataset.pbTip = `${tip} (x${set ? '' : `, ${keyLabel('shift+x')}`} in Keyboard mode)`;
+  setTip(b, `${tip} (x${set ? '' : `, ${keyLabel('shift+x')}`} in Keyboard mode)`);
   b.setAttribute('aria-label', tip);
   b.addEventListener('mousedown', (e) => e.preventDefault());
   b.addEventListener('click', () => confirm(protectPlan(dst, set)));
@@ -293,11 +294,13 @@ export function protectKey(dst, set, confirm) {
   return true;
 }
 
-// Each destination names its router (blank for the first), so the server acts on the router of the destination.
+// Each destination names its router by UID, the default router's too. So after a reorder of the routers, the server
+// still acts on the router of the destination.
 const wireDsts = (dsts) =>
   dsts.map(({ dst, undo }) => {
     const w = { dst: dst.n };
-    if (routerOfItem(dst)) w.router = routerOfItem(dst);
+    const uid = routerOfItem(dst);
+    if (uid) w.router = uid;
     if (undo) w.undo = undo.id;
     return w;
   });

@@ -1,6 +1,6 @@
 // The sidebar's Panel tab: identity and size, appearance, behavior, device and feedback. Every control writes
 // one key of the panel's settings through setSetting (sidebarrules.js), so the stored file only holds choices.
-import { el, $, routerData } from './core.js';
+import { el, $, routerData, setTip } from './core.js';
 import { field, check, opt, segmented } from './formbits.js';
 import { THEMES } from './panellook.js';
 import { featureSupport, fullscreenNote, LANDSCAPE_HINT } from './panelfeel.js';
@@ -16,11 +16,14 @@ import { fixedDestsOf } from './panelrules.js';
 import { isGridPanel } from './gridpaneledges.js';
 import { followRouter, stopFollowing } from './editorgridrules.js';
 
+// The sidebar's choices are as high as its text boxes, so the form has one control height.
+const FULL = { full: true };
+
 const section = (title, ...kids) => el('section', 'sode-side__sec', el('h3', 'sode-side__h', title), ...kids);
 const select = (id, options) => {
-  const s = el('select', 'pb-select', ...options.map(([v, t]) => opt(v, t)));
+  const s = el('select', 'bl-select sode-well', ...options.map(([v, t]) => opt(v, t)));
   s.id = id;
-  return { node: el('span', 'pb-select-wrap', s), select: s };
+  return { node: el('span', 'bl-select-wrap', s), select: s };
 };
 
 export function createPanelTab(ed) {
@@ -33,7 +36,7 @@ export function createPanelTab(ed) {
     return el('div', 'sode__field', c.label, ...(hint ? [el('span', 'sode__hint', hint)] : []));
   };
 
-  const name = el('input', 'pb-input');
+  const name = el('input', 'bl-input sode-well');
   name.id = 'ed-side-name';
   name.maxLength = 64;
   name.autocomplete = 'off';
@@ -59,13 +62,14 @@ export function createPanelTab(ed) {
       ed.setFields(
         v === 'grid' ? { type: v, sources: { members: [] }, destinations: { members: [] } } : { type: v, sources: undefined, destinations: undefined },
       ),
+    FULL,
   );
   const typeLabel = el('span', 'sode__field-label', 'Panel type');
   const typeField = el('div', 'sode__field', typeLabel, type.node);
   const identity = section('Identity', field('ed-side-name', 'Name', name), typeField, slug.node, sizes.node, linkBox);
   identity.firstChild.replaceWith(el('div', 'sode-side__head', el('h3', 'sode-side__h', 'Identity'), ident));
 
-  const size = el('input', 'pb-input sode-ed__num');
+  const size = el('input', 'bl-input sode-well sode-ed__num');
   size.id = 'ed-set-font';
   size.type = 'number';
   size.min = String(FONT_MIN);
@@ -121,7 +125,7 @@ export function createPanelTab(ed) {
   const drawMode = (kind) => {
     if (kind === modeType) return;
     modeType = kind;
-    const next = segmented('ed-set-mode', 'Mode', modeOptions[kind], (v) => set('mode', v));
+    const next = segmented('ed-set-mode', 'Mode', modeOptions[kind], (v) => set('mode', v), FULL);
     if (mode) mode.node.replaceWith(next.node);
     else modeField.append(next.node);
     mode = next;
@@ -136,6 +140,7 @@ export function createPanelTab(ed) {
       ['double', 'Twice'],
     ],
     (v) => set('guard', v),
+    FULL,
   );
   // The boxes edit the first router's subset; the subsets of other routers stay.
   const levelBoxes = createLevelBoxes({ ed, onPatch: (v) => set('levels', putLevels(ed.fields().settings?.levels, routerData('').uid, v?.length ? v : null)) });
@@ -157,7 +162,7 @@ export function createPanelTab(ed) {
   // A Grid panel's edges: each one is the router's list, or holds its own.
   const followSwitches = ['sources', 'destinations'].map((key) => {
     const what = key === 'sources' ? 'source' : 'destination';
-    const input = el('input', 'pb-switch__input');
+    const input = el('input', 'bl-switch__input sode-switch');
     input.type = 'checkbox';
     input.id = `ed-${key}-all`;
     input.setAttribute('role', 'switch');
@@ -166,7 +171,7 @@ export function createPanelTab(ed) {
       const next = input.checked ? followRouter(edge) : stopFollowing(edge, ed.routerNames()?.[key] || []);
       if (next !== edge) ed.setFields({ [key]: next });
     });
-    const label = el('label', 'pb-check', input, el('span', 'pb-check__label', `${what[0].toUpperCase()}${what.slice(1)}s follow the router`));
+    const label = el('label', 'bl-check', input, el('span', 'bl-check__label', `${what[0].toUpperCase()}${what.slice(1)}s follow the router`));
     return { key, input, node: el('div', 'sode__field', label) };
   });
   const router = section('Router', ...followSwitches.map((f) => f.node));
@@ -177,7 +182,7 @@ export function createPanelTab(ed) {
   fullscreenHint.id = 'ed-fullscreen-note';
   fullscreenField.append(fullscreenHint);
   const wake = toggle('wake', 'Keep the screen awake');
-  if (!feel.wake) wake.firstChild.dataset.pbTip = 'This browser cannot keep the screen awake';
+  if (!feel.wake) setTip(wake.firstChild, 'This browser cannot keep the screen awake');
   const device = section(
     'Device and feedback',
     wake,
@@ -201,8 +206,8 @@ export function createPanelTab(ed) {
       const grid = isGridPanel(ed.fields());
       type.set(grid ? 'grid' : 'buttons');
       type.disable(ro || !!p);
-      if (p) typeLabel.dataset.pbTip = 'Fixed after the first save';
-      else delete typeLabel.dataset.pbTip;
+      if (p) setTip(typeLabel, 'Fixed after the first save');
+      else setTip(typeLabel, '');
       for (const n of buttonsOnly) n.hidden = grid;
       router.hidden = !grid;
       for (const f of followSwitches) {

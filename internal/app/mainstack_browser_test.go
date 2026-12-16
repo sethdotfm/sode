@@ -41,12 +41,12 @@ func TestChromeMainStackedRow(t *testing.T) {
 	}
 	// The status word has no colored square beside it; the Server and Router status shows its state glyph.
 	if got := b.eval(`(() => {
-		const s = ` + row + `.querySelector(':scope > .pb-status');
-		const badge = document.body.appendChild(Object.assign(document.createElement('span'), { className: 'pb-badge pb-badge--ok' }));
+		const s = ` + row + `.querySelector(':scope > .bl-status');
+		const badge = document.body.appendChild(Object.assign(document.createElement('span'), { className: 'bl-badge sode-badge bl-badge--ok' }));
 		const sq = getComputedStyle(badge, '::before').content;
 		badge.remove();
 		const shown = (n) => !!n && n.getClientRects().length > 0;
-		return (!shown(s.querySelector('.pb-dot')) && s.textContent.trim() === 'OK' && sq === 'none' && shown(document.getElementById('conn-srv-dot'))) || [s.textContent, sq].join('|');
+		return (!shown(s.querySelector('.bl-dot')) && s.textContent.trim() === 'OK' && sq === 'none' && shown(document.getElementById('conn-srv-dot'))) || [s.textContent, sq].join('|');
 	})()`); got != true {
 		t.Fatalf("status squares: %v, want no square in the row's status or a badge and the Server glyph shown", got)
 	}
@@ -54,7 +54,7 @@ func TestChromeMainStackedRow(t *testing.T) {
 	b.eval(row + `.querySelector('[aria-controls]').click(); true`)
 	b.waitFor("three changes and the before step", `document.querySelectorAll('#history .sode__hist-before .sode__step').length === 4`)
 
-	b.eval(row + `.querySelector('.sode__hist-route > .sode__end--dst').click(); true`)
+	b.eval(row + `.querySelector('.sode__hist-route .sode__end--dst').click(); true`)
 	b.waitFor("Receiving from chips", `!!document.querySelector('#dst-under .sode__end--pick')`)
 	if got := b.eval(`(() => {
 		const st = (n) => { const c = getComputedStyle(n); return [c.fontSize, c.paddingTop, c.paddingLeft, c.borderTopWidth, n.getBoundingClientRect().height].join(' '); };
@@ -63,15 +63,15 @@ func TestChromeMainStackedRow(t *testing.T) {
 		const added = document.createElement('span');
 		added.className = 'sode__end sode__end--dst sode__dst-chip';
 		const x = document.createElement('button');
-		x.className = 'pb-chip__remove';
+		x.className = 'bl-chip__remove';
 		x.textContent = '×';
 		added.append('1 DSM1', x);
 		box.hidden = false;
 		box.append(added);
 		const chips = {
 			added,
-			row: r.querySelector('.sode__hist-route > .sode__end--dst'),
-			before: r.querySelector('.sode__hist-route > .sode__end--before'),
+			row: r.querySelector('.sode__hist-route .sode__end--dst'),
+			before: r.querySelector('.sode__hist-route .sode__end--before'),
 			step: r.querySelector('.sode__hist-before .sode__step .sode__end'),
 			receiving: document.querySelector('#dst-under .sode__end--pick'),
 		};
@@ -86,7 +86,7 @@ func TestChromeMainStackedRow(t *testing.T) {
 		t.Fatalf("source and destination chips differ in size: %v", got)
 	}
 
-	b.eval(row + `.querySelector('.sode__hist-route > .sode__end--before').click(); true`)
+	b.eval(row + `.querySelector('.sode__hist-route .sode__end--before').click(); true`)
 	b.waitFor("before chip fills Source", `document.getElementById('src').value !== ''`)
 
 	b.check()

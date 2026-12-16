@@ -1,7 +1,7 @@
 // The artwork control of the Cell tab. Icon A is `art`: a vendored icon, an Icon library icon or an upload. Icon B is
 // `artB`: a digit or letter glyph beside an icon or a corner badge on an image (panellook.js ART_B_CHOICES). An upload is resized and
 // checked before sending (artcompress.js prepareArt); the server checks again by content.
-import { el, icon } from './core.js';
+import { el, icon, setTip } from './core.js';
 import { sessionFetch, jsonCall } from './sessionkey.js';
 import { btn } from './formbits.js';
 import { ART_ICONS } from './sidebarrules.js';
@@ -30,11 +30,11 @@ export function artPane(name, choices, draw, pick) {
   const grid = el('div', 'sode-side__icons');
   grid.setAttribute('role', 'group');
   grid.setAttribute('aria-label', name);
-  const none = btn('pb-btn--ghost pb-btn--sm', 'None', () => pick(undefined));
+  const none = btn('bl-btn--ghost bl-btn--sm', 'None', () => pick(undefined));
   for (const c of choices) {
-    const b = btn('pb-btn--ghost pb-btn--icon pb-btn--sm', '', () => pick(c));
+    const b = btn('bl-btn--ghost bl-btn--icon bl-btn--sm', '', () => pick(c));
     b.setAttribute('aria-label', c);
-    b.dataset.pbTip = c;
+    setTip(b, c);
     b.append(draw(c));
     grid.append(b);
   }
@@ -50,9 +50,9 @@ export function createArtControl({ ed, icons = false, set, setB, setHideText }) 
   file.type = 'file';
   file.accept = 'image/jpeg,image/png,image/gif,image/svg+xml';
   file.hidden = true;
-  const up = btn('pb-btn--outline pb-btn--sm', 'Upload image', () => file.click());
-  const clearImage = btn('pb-btn--outline pb-btn--sm', 'Remove image', () => set(undefined));
-  const clearIcon = btn('pb-btn--outline pb-btn--sm', 'Remove icon', () => {
+  const up = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Upload image', () => file.click());
+  const clearImage = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Remove image', () => set(undefined));
+  const clearIcon = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Remove icon', () => {
     if (!panelImage(shownValue)) set(undefined);
     setB?.(undefined);
   });
@@ -60,7 +60,7 @@ export function createArtControl({ ed, icons = false, set, setB, setHideText }) 
   picker.hidden = true;
   // gone: a library icon was deleted, so the preview draws again even though the cell's value is the same.
   const lib = icons ? createLibSection({ ed, set, gone: () => ((shown = ''), last && control.update(last)) }) : null;
-  const choose = btn('pb-btn--outline pb-btn--sm', 'Choose icon', () => {
+  const choose = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Choose icon', () => {
     picker.hidden = !picker.hidden;
     if (!picker.hidden) lib?.load();
     choose.setAttribute('aria-expanded', String(!picker.hidden));
@@ -95,7 +95,7 @@ export function createArtControl({ ed, icons = false, set, setB, setHideText }) 
         ]
       : []),
   ];
-  const find = el('input', 'pb-input sode-side__find');
+  const find = el('input', 'bl-input sode-well sode-side__find');
   find.type = 'search';
   find.placeholder = 'Search icons';
   find.autocomplete = 'off';
@@ -112,7 +112,7 @@ export function createArtControl({ ed, icons = false, set, setB, setHideText }) 
   picker.append(el('span', 'sode-side__picker-h', 'Default icons'), defaults, ...(lib ? [lib.node] : []));
 
   let hidden = false;
-  const hide = btn('pb-btn--outline pb-btn--sm', 'Hide text', () => setHideText(!hidden));
+  const hide = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Hide text', () => setHideText(!hidden));
   hide.hidden = true;
   // Two even pairs: the image and its Remove, then the icon and its Remove (panels.css .sode-side__artbtns).
   const bar = el('div', 'sode-side__artbtns', up, clearImage, ...(icons ? [choose] : []), clearIcon, ...(setHideText ? [hide] : []));

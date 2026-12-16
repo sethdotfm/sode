@@ -234,7 +234,7 @@ func TestArtDefaultRidesPanelRead(t *testing.T) {
 	if rec := apiSend(a, "PUT", "/api/v1/panels/"+id, ana, string(back)); rec.Code != 200 {
 		t.Fatalf("save the read back: %d %s", rec.Code, rec.Body.String())
 	}
-	got, _ := a.panels.get(id)
+	got, _ := a.panels.Get(id)
 	if _, ok := got.Extra["artDefaults"]; ok || got.Pages[0].Cells[0]["art"] != nil {
 		t.Fatalf("stored %+v", got)
 	}
@@ -251,7 +251,7 @@ func TestArtDefaultNotFrozenByPushOrTemplate(t *testing.T) {
 	if rec := apiSend(a, "POST", "/api/v1/panels/"+src+"/push", ana, `{"targets":["`+dst+`"]}`); rec.Code != 200 {
 		t.Fatalf("push: %d %s", rec.Code, rec.Body.String())
 	}
-	got, _ := a.panels.get(dst)
+	got, _ := a.panels.Get(dst)
 	if len(got.Pages[0].Cells) != 2 || got.Pages[0].Cells[0]["art"] != nil || got.Pages[0].Cells[0]["hideText"] != nil || got.Pages[0].Cells[1]["art"] != "icon:mic" {
 		t.Fatalf("pushed cells %v", got.Pages[0].Cells)
 	}
@@ -291,4 +291,23 @@ func TestArtDefaultKeyNamesTheRouter(t *testing.T) {
 	if !pickedDefault(pick, a, "ra") || pickedDefault(pick, b, "ra") {
 		t.Error("an export pick by the old key takes only the first router's default")
 	}
+}
+
+// With two routers, a Source default with no router is 400 router_needed: it is never the default router's. With one
+// router it is that router's.
+func TestArtDefaultWithNoRouter(t *testing.T) {
+	a := panelsApp(t)
+	cy := userKey(t, a, "Cy")
+	if rec := apiSend(a, "PUT", "/api/v1/default-artwork", cy, `{"kind":"source","n":1,"art":"icon:camera"}`); rec.Code != 200 {
+		t.Fatalf("one router: %d %s", rec.Code, rec.Body)
+	}
+	if got := a.artDefaults.list(); len(got) != 1 || got[0].Router != a.r().cfg.Routers[0].UID {
+		t.Fatalf("one router: defaults %+v", got)
+	}
+	cfg := a.r().cfg.Clone()
+	cfg.Routers = append(cfg.Routers, moreRouter("B", "Second", "10.0.0.8:8910", 3))
+	if err := a.ApplyConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
+	wantErr(t, apiSend(a, "PUT", "/api/v1/default-artwork", cy, `{"kind":"source","n":2,"art":"icon:camera"}`), 400, "router_needed")
 }

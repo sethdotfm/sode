@@ -1,7 +1,7 @@
 // Pick mode for History (the preset editor's "Add from History..."): rows get check boxes, and a bar says what Add does.
 // Mode 'boxes' is the same bar for the Add from Patch Boxes session (presetadd.js); the patch boxes stay live.
 // Each layout asks picking()/pickBox() while it builds rows, redraws on 'pick' and calls bindPick(list) one time.
-import { el, on, emit, S, icon } from './core.js';
+import { el, on, emit, S, icon, setTip } from './core.js';
 import { histRows } from './history.js';
 import { presetAdd } from './presetadd.js';
 
@@ -121,16 +121,16 @@ const msg = el('strong', 'sode__pickbar-msg');
 const sub = el('span', 'sode__pickbar-sub');
 const count = el('span', 'sode__hint');
 count.setAttribute('role', 'status');
-const followsIn = el('input', 'pb-check__input');
+const followsIn = el('input', 'bl-check__input');
 followsIn.type = 'checkbox';
-const followsBox = el('label', 'pb-check', followsIn, el('span', 'pb-check__label', 'Include External follow entries'));
-followsBox.setAttribute('data-pb-tip', "Adds each chosen entry's External follow entries");
-const addBtn = el('button', 'pb-btn sode-btn--primary pb-btn--sm', 'Add');
+const followsBox = el('label', 'bl-check', followsIn, el('span', 'bl-check__label', 'Include External follow entries'));
+setTip(followsBox, "Adds each chosen entry's External follow entries");
+const addBtn = el('button', 'bl-btn sode-btn--primary bl-btn--sm', 'Add');
 addBtn.type = 'button';
-const cancelBtn = el('button', 'pb-btn pb-btn--outline pb-btn--sm', 'Cancel');
+const cancelBtn = el('button', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', 'Cancel');
 cancelBtn.type = 'button';
 // The bar covers the page's top bar and its Grid button, so it has its own (gridpopup.js opens on 'gridOpen').
-const gridBtn = el('button', 'pb-btn pb-btn--outline pb-btn--sm sode__pickbar-grid', icon('sode-grid'), 'Switch to grid view');
+const gridBtn = el('button', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm sode__pickbar-grid', icon('sode-grid'), 'Switch to grid view');
 gridBtn.type = 'button';
 gridBtn.addEventListener('mousedown', (e) => e.preventDefault());
 gridBtn.addEventListener('click', () => emit('gridOpen'));
@@ -181,10 +181,10 @@ function clearChip() {
   const r = chip && !chip.hidden ? chip.getBoundingClientRect() : null;
   const page = document.documentElement.dataset.layout === 'phone' ? null : document.getElementById('patch-view')?.getBoundingClientRect();
   const left = page?.width ? Math.floor(page.left) : 0;
-  const past = r && r.width ? `${Math.ceil(r.right)}px + var(--pb-space-7)` : '0px';
-  bar.style.paddingLeft = left || (r && r.width) ? `max(var(--pb-space-6), ${left}px, ${past})` : '';
+  const past = r && r.width ? `${Math.ceil(r.right)}px + var(--bl-space-7)` : '0px';
+  bar.style.paddingLeft = left || (r && r.width) ? `max(var(--bl-space-6), ${left}px, ${past})` : '';
   const right = page?.width ? Math.floor(bar.getBoundingClientRect().right - page.right) : 0;
-  bar.style.paddingRight = right > 0 ? `max(var(--pb-space-6), ${right}px)` : '';
+  bar.style.paddingRight = right > 0 ? `max(var(--bl-space-6), ${right}px)` : '';
 }
 globalThis.addEventListener?.('resize', () => {
   if (st) clearChip();
@@ -209,11 +209,11 @@ on('locking', () => cancel());
 on('wsclose', () => cancel());
 
 export function pickBox(key) {
-  const i = el('input', 'pb-check__input');
+  const i = el('input', 'bl-check__input');
   i.type = 'checkbox';
   i.checked = isPicked(key);
   i.tabIndex = -1;
-  return el('label', 'pb-check sode__pickbox', i, el('span', 'pb-check__label', 'Add'));
+  return el('label', 'bl-check sode__pickbox', i, el('span', 'bl-check__label', 'Add'));
 }
 
 // A click ticks an entry or a Group, whatever it hit. The exception is the "N takes" disclosure, which still opens the Group.

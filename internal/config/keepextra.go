@@ -125,8 +125,9 @@ func NameKeys(keys []string) string {
 	return fmt.Sprintf("%s and %d more", strings.Join(keys[:maxNamedKeys], ", "), len(keys)-maxNamedKeys)
 }
 
-// settingsPin: a v1 key; v2 gates on Roles (ADR 0010). Clone shares Extra, hence the copy.
-var retiredKeys = []string{"settingsPin"}
+// settingsPin: a v1 key; v2 gates on Roles (ADR 0010). brandText and brandBorder: the Branding settings, which v2
+// removed (docs/persisted-names.md). Clone shares Extra, hence the copy.
+var retiredKeys = []string{"settingsPin", "brandText", "brandBorder"}
 
 func (c *Config) dropRetiredKeys() {
 	if slices.ContainsFunc(retiredKeys, func(k string) bool { _, ok := c.Extra[k]; return ok }) {

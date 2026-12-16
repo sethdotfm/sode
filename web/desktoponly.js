@@ -4,7 +4,7 @@ import { setPref } from './device.js';
 
 // action reads after "to", for example 'edit panels'. lead: an optional first line.
 export function desktopOnly(action, lead = '') {
-  const go = el('button', 'pb-btn pb-btn--outline pb-btn--sm', 'Use desktop layout');
+  const go = el('button', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', 'Use desktop layout');
   go.type = 'button';
   go.dataset.desktopLayout = '';
   go.addEventListener('click', () => setPref('layout', 'desktop'));

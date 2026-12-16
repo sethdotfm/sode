@@ -23,8 +23,6 @@ type settingField struct {
 // Rows are in export order: group order, then key order in each group, as export files show.
 var settingFields = []settingField{
 	{"browserDefaults", "everyone-defaults", "Everyone's defaults", "everyone-defaults", false},
-	{"brandText", "branding", "Logo text and page title", "branding", false},
-	{"brandBorder", "branding", "Theme color", "branding", false},
 	{"hiddenDsts", "history", "Hidden destinations in History", "history", false},
 	{"hiddenDstsRouter", "history", "Hidden destinations router", "history", false},
 	{"levelColors", "level-colors", "Level colors", "level-colors", false},
@@ -90,17 +88,6 @@ func fileKeys() map[string]string {
 		y, _, _ := strings.Cut(f.Tag.Get("yaml"), ",")
 		if j != "" && j != "-" && y != "" && y != "-" {
 			out[j] = y
-		}
-	}
-	return out
-}
-
-// configKeys: the keys the form writes.
-func configKeys() []string {
-	var out []string
-	for _, f := range settingFields {
-		if !f.source {
-			out = append(out, f.key)
 		}
 	}
 	return out

@@ -49,8 +49,8 @@ func TestChromePresetAddFromGrid(t *testing.T) {
 
 	b.waitFor("the bar's controls have no box behind them, and Done is an outline on the accent", `(() => {
 		const clear = (n) => getComputedStyle(n).backgroundColor === 'rgba(0, 0, 0, 0)';
-		const done = [...document.querySelectorAll('.sode__pickbar .pb-btn')].find((x) => !x.hidden && x.textContent === 'Done');
-		const add = [...document.querySelectorAll('.sode__pickbar .pb-btn')].find((x) => x.textContent === 'Add');
+		const done = [...document.querySelectorAll('.sode__pickbar .bl-btn')].find((x) => !x.hidden && x.textContent === 'Done');
+		const add = [...document.querySelectorAll('.sode__pickbar .bl-btn')].find((x) => x.textContent === 'Add');
 		return clear(document.querySelector('.sode__pickbar-controls')) && !!done && clear(done) && !!add && !add.offsetParent;
 	})()`)
 	b.waitFor("the lock chip has no box on the bar, and the title clears it at the content's left edge", `(() => {
@@ -60,7 +60,7 @@ func TestChromePresetAddFromGrid(t *testing.T) {
 	})()`)
 	b.waitFor("Take reads Add at the same width, in the add colour", `(() => {
 		const p = document.getElementById('patch');
-		return p.textContent === 'Add' && p.classList.contains('sode-btn--primary') && !p.classList.contains('pb-btn--commit') && !!p.offsetParent && Math.abs(p.getBoundingClientRect().width - `+fmt.Sprint(takeW)+`) < 1;
+		return p.textContent === 'Add' && p.classList.contains('sode-btn--primary') && !p.classList.contains('bl-btn--commit') && !!p.offsetParent && Math.abs(p.getBoundingClientRect().width - `+fmt.Sprint(takeW)+`) < 1;
 	})()`)
 	settle(b)
 	b.shot("bar-light")
@@ -79,7 +79,7 @@ func TestChromePresetAddFromGrid(t *testing.T) {
 	// The bar covers the page's Grid button, so it has its own: Switch to grid view opens the popup. It says it adds to
 	// the preset; its Take is Add and Done ends the mode.
 	b.waitFor("Switch to grid view on the bar, before Done", `(() => {
-		const g = document.querySelector('.sode__pickbar .sode__pickbar-grid'), d = [...document.querySelectorAll('.sode__pickbar .pb-btn')].find((x) => x.textContent === 'Done');
+		const g = document.querySelector('.sode__pickbar .sode__pickbar-grid'), d = [...document.querySelectorAll('.sode__pickbar .bl-btn')].find((x) => x.textContent === 'Done');
 		return !!g?.offsetParent && g.textContent === 'Switch to grid view' && !!g.querySelector('use[href$="sode-grid"]') && g.getBoundingClientRect().right <= d.getBoundingClientRect().left;
 	})()`)
 	b.eval(`document.querySelector('.sode__pickbar .sode__pickbar-grid').click(); true`)

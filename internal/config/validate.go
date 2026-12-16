@@ -32,12 +32,6 @@ func (c Config) Validate() error {
 	if c.TieHopWeight < 0 || c.TieHopWeight > MaxTieHopWeight {
 		bad("the hop weight must be 0-%d", MaxTieHopWeight)
 	}
-	if n := len([]rune(c.BrandText)); n > 24 {
-		bad("logo text must be at most 24 characters")
-	}
-	if _, ok := BrandHex(c.BrandBorder); c.BrandBorder != "" && !ok {
-		bad("border colour must be one of %s, or #rrggbb", strings.Join(BrandNames(), ", "))
-	}
 	for _, e := range deviceEnums {
 		if !slices.Contains(PrefValues[e.pref], *e.get(&c.DeviceDefaults)) {
 			errs = append(errs, errors.New(e.msg))

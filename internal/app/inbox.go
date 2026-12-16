@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/filestore"
 	"gopkg.in/yaml.v3"
 )
 
@@ -60,24 +61,25 @@ type cardItems struct {
 func (it cardItems) count() int { return len(it.Presets) + len(it.FilterSets) + len(it.Panels) }
 
 type inboxStore struct {
-	yamlDir[inboxCard]
-	art     blobDir         // "<card>.art/<panel>/<art>" under the inbox folder
-	pending map[string]bool // card ids add has picked and is writing art for
+	filestore.YAMLDir[inboxCard]
+	art     filestore.BlobDir // "<card>.art/<panel>/<art>" under the inbox folder
+	pending map[string]bool   // card ids add has picked and is writing art for
 }
 
 func loadInbox(cfgPath string) *inboxStore {
 	s := &inboxStore{pending: map[string]bool{}}
-	s.by = map[string]inboxCard{}
-	s.prefix = "c-"
-	s.idOf = func(c *inboxCard) *string { return &c.ID }
-	s.nameOf = func(c inboxCard) string { return c.At.UTC().Format(time.RFC3339Nano) }
-	s.pathOf = func(dir string, c inboxCard) string { return filepath.Join(dir, c.ID+".yaml") }
+	s.Init(filestore.Spec[inboxCard]{
+		Prefix: "c-",
+		IDOf:   func(c *inboxCard) *string { return &c.ID },
+		NameOf: func(c inboxCard) string { return c.At.UTC().Format(time.RFC3339Nano) },
+		PathOf: func(dir string, c inboxCard) string { return filepath.Join(dir, c.ID+".yaml") },
+	})
 	if cfgPath == "" {
 		return s
 	}
-	s.dir = filepath.Join(filepath.Dir(cfgPath), inboxDir)
-	s.art.dir = s.dir
-	err := s.loadDir(s.dir, func(path, id string, b []byte, err error) (inboxCard, bool) {
+	s.SetDir(filepath.Join(filepath.Dir(cfgPath), inboxDir))
+	s.art.SetDir(s.Dir())
+	err := s.LoadDir(s.Dir(), func(path, id string, b []byte, err error) (inboxCard, bool) {
 		var c inboxCard
 		if err == nil {
 			err = yaml.Unmarshal(b, &c)
@@ -98,13 +100,14 @@ func loadInbox(cfgPath string) *inboxStore {
 }
 
 func (s *inboxStore) artData(card, panel, art string) ([]byte, bool) {
-	return s.art.get(card + ".art/" + panel + "/" + art)
+	return s.art.Get(card + ".art/" + panel + "/" + art)
 }
 
 // add stores one card per recipient, or none: full names the first recipient whose Inbox is full.
 // art is keyed "<panel>/<art>" and goes with every card. live is read after the write: a user removed
 // before it loses the card here, one removed after it is caught by usersRemoved.
-// The art is written outside mu, since pushInboxMu takes mu under App.mu; full is asked again after it.
+// The art is written outside the store lock (filestore.YAMLDir), since pushInboxMu takes that lock
+// under App.mu; full is asked again after it.
 func (s *inboxStore) add(cards []inboxCard, art map[string][]byte, live func(user string) bool) (stored []inboxCard, full string, err error) {
 	ids, full := s.reserve(cards)
 	if full != "" {
@@ -113,12 +116,12 @@ func (s *inboxStore) add(cards []inboxCard, art map[string][]byte, live func(use
 	for _, id := range ids {
 		for k, b := range art {
 			if err == nil {
-				err = s.art.put(id+".art/"+k, b)
+				err = s.art.Put(id+".art/"+k, b)
 			}
 		}
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	s.Lock()
+	defer s.Unlock()
 	for _, id := range ids {
 		delete(s.pending, id)
 	}
@@ -133,7 +136,7 @@ func (s *inboxStore) add(cards []inboxCard, art map[string][]byte, live func(use
 	}
 	for i, c := range cards {
 		c.ID = ids[i]
-		if err := s.writeLocked(c); err != nil {
+		if err := s.WriteLocked(c); err != nil {
 			for _, id := range ids[i:] {
 				s.dropArtLocked(id)
 			}
@@ -142,7 +145,7 @@ func (s *inboxStore) add(cards []inboxCard, art map[string][]byte, live func(use
 			}
 			return nil, "", err
 		}
-		s.by[c.ID] = c
+		s.SetLocked(c.ID, c)
 		stored = append(stored, c)
 	}
 	return slices.DeleteFunc(stored, func(c inboxCard) bool {
@@ -156,15 +159,15 @@ func (s *inboxStore) add(cards []inboxCard, art map[string][]byte, live func(use
 
 // reserve picks an id per card and keeps it from other adds until add has stored or dropped the card.
 func (s *inboxStore) reserve(cards []inboxCard) (ids []string, full string) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	s.Lock()
+	defer s.Unlock()
 	if full = s.fullLocked(cards); full != "" {
 		return nil, full
 	}
 	for range cards {
-		id := s.newIDLocked()
+		id := s.NewIDLocked()
 		for s.pending[id] {
-			id = s.newIDLocked()
+			id = s.NewIDLocked()
 		}
 		s.pending[id] = true
 		ids = append(ids, id)
@@ -175,7 +178,7 @@ func (s *inboxStore) reserve(cards []inboxCard) (ids []string, full string) {
 // fullLocked names the first recipient whose Inbox is full, or "".
 func (s *inboxStore) fullLocked(cards []inboxCard) string {
 	waiting := map[string]int{}
-	for _, c := range s.by {
+	for _, c := range s.AllLocked() {
 		if c.State == cardWaiting {
 			waiting[c.To]++
 		}
@@ -188,34 +191,34 @@ func (s *inboxStore) fullLocked(cards []inboxCard) string {
 	return ""
 }
 
-func (s *inboxStore) dropArtLocked(card string) { s.art.delPrefix(card + ".art") }
+func (s *inboxStore) dropArtLocked(card string) { s.art.DelPrefix(card + ".art") }
 
 func (s *inboxStore) end(id, state string, accepted int, now time.Time) (inboxCard, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	s.Lock()
+	defer s.Unlock()
 	return s.endLocked(id, state, accepted, now)
 }
 
 func (s *inboxStore) endLocked(id, state string, accepted int, now time.Time) (inboxCard, error) {
-	c, ok := s.by[id]
+	c, ok := s.GetLocked(id)
 	if !ok || c.State != cardWaiting {
 		return c, errCardGone
 	}
 	c.State, c.Ended, c.Accepted, c.Items = state, now, accepted, cardItems{}
-	if err := s.writeLocked(c); err != nil {
+	if err := s.WriteLocked(c); err != nil {
 		return c, err
 	}
-	s.by[id] = c
+	s.SetLocked(id, c)
 	s.dropArtLocked(id)
 	return c, nil
 }
 
 // sweep returns the cards it expired.
 func (s *inboxStore) sweep(now time.Time, ttl, keep time.Duration) []inboxCard {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	s.Lock()
+	defer s.Unlock()
 	var out []inboxCard
-	for id, c := range s.by {
+	for id, c := range s.AllLocked() {
 		switch {
 		case c.State == cardWaiting && !now.Before(c.At.Add(ttl)):
 			if e, err := s.endLocked(id, cardExpired, 0, now); err == nil {
@@ -229,20 +232,20 @@ func (s *inboxStore) sweep(now time.Time, ttl, keep time.Duration) []inboxCard {
 }
 
 func (s *inboxStore) forgetLocked(c inboxCard) {
-	if s.dir != "" {
-		os.Remove(s.pathOf(s.dir, c))
+	if p := s.Path(c); p != "" {
+		os.Remove(p)
 	}
 	s.dropArtLocked(c.ID)
-	delete(s.by, c.ID)
+	s.DeleteLocked(c.ID)
 }
 
 // usersRemoved: a removed recipient's waiting cards end as Expired for the sender. A card goes only when
 // its sender is removed too. It returns the cards it expired.
 func (s *inboxStore) usersRemoved(removed map[string]bool, now time.Time) []inboxCard {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	s.Lock()
+	defer s.Unlock()
 	var out []inboxCard
-	for id, c := range s.by {
+	for id, c := range s.AllLocked() {
 		if !removed[c.To] {
 			continue
 		}
@@ -252,14 +255,15 @@ func (s *inboxStore) usersRemoved(removed map[string]bool, now time.Time) []inbo
 			}
 		}
 		if removed[c.From] {
-			s.forgetLocked(s.by[id])
+			cur, _ := s.GetLocked(id)
+			s.forgetLocked(cur)
 		}
 	}
 	return out
 }
 
 func (s *inboxStore) cards(keep func(inboxCard) bool) []inboxCard {
-	out := s.sorted(keep)
+	out := s.Sorted(keep)
 	slices.SortStableFunc(out, func(a, b inboxCard) int { return a.At.Compare(b.At) })
 	return out
 }

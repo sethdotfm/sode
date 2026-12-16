@@ -9,7 +9,7 @@ export function createLevelBoxes({ ed, onPatch }) {
   const grid = el('div', 'sode__levels');
   grid.setAttribute('role', 'group');
   grid.setAttribute('aria-label', 'Pick levels');
-  const allBtn = el('button', 'pb-btn pb-btn--outline pb-btn--sm sode__all', el('span', null, 'Select'), el('span', null, 'All'));
+  const allBtn = el('button', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm sode__all', el('span', null, 'Select'), el('span', null, 'All'));
   allBtn.type = 'button';
   const node = el('div', 'sode__picker', grid, allBtn);
   let shown = '';

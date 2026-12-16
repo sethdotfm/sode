@@ -32,14 +32,14 @@ export function importTab({ setNote, setReview, backup, own = false }) {
   fileInput.hidden = true;
   const chooseBtn = btn('sode-btn--primary', 'Choose a file…', () => fileInput.click());
   chooseBtn.id = `${ids}-choose`;
-  const brokenBadge = el('span', 'pb-badge pb-badge--error');
+  const brokenBadge = el('span', 'bl-badge sode-badge bl-badge--error');
   const reviewBtn = btn('sode-btn--primary', 'Review…', () => review());
   reviewBtn.id = `${ids}-review`;
-  const backBtn = btn('pb-btn--outline', 'Back', () => back());
+  const backBtn = btn('bl-btn--outline sode-btn--fill', 'Back', () => back());
   backBtn.id = `${ids}-back`;
   const importBtn = btn('sode-btn--primary', 'Import', () => apply());
   importBtn.id = `${ids}-import`;
-  const anotherBtn = btn('pb-btn--outline', 'Import another', () => reset());
+  const anotherBtn = btn('bl-btn--outline sode-btn--fill', 'Import another', () => reset());
   const acts = el('span', 'sode__xi-acts', brokenBadge, chooseBtn, reviewBtn, backBtn, importBtn, anotherBtn);
 
   let file = null;
@@ -222,7 +222,7 @@ export function importTab({ setNote, setReview, backup, own = false }) {
         'sode__xi-file',
         el('strong', null, file.name),
         el('span', 'sode__xi-size', sizeText(file.size)),
-        btn('pb-btn--ghost pb-btn--sm', 'Change', () => fileInput.click()),
+        btn('bl-btn--ghost bl-btn--sm', 'Change', () => fileInput.click()),
         el('span', 'sode__hint sode__xi-sub', fileHint()),
       ),
       modeRow(),
@@ -250,7 +250,7 @@ export function importTab({ setNote, setReview, backup, own = false }) {
     }
   }
 
-  const pinInput = el('input', 'pb-input');
+  const pinInput = el('input', 'bl-input sode-well');
   pinInput.type = 'password';
   pinInput.inputMode = 'numeric';
   pinInput.id = `${ids}-pin`;
@@ -278,7 +278,7 @@ export function importTab({ setNote, setReview, backup, own = false }) {
       el('p', null, el('strong', null, replace ? 'Replace import' : 'Add import'), check.sameInstall ? ' from this install' : ' from another install'),
       el(
         'table',
-        'pb-table pb-table--compact sode__xi-counts',
+        'bl-table bl-table--compact sode__xi-counts',
         el('tbody', null, ...counts.map((c) => el('tr', null, el('th', null, label(c.cat)), el('td', null, c.text)))),
       ),
     ];
@@ -287,12 +287,12 @@ export function importTab({ setNote, setReview, backup, own = false }) {
       out.push(el('h3', 'sode__label sode__xi-h', `Broken (${broken.length})`), el('ul', 'sode__xi-list sode__xi-broken', ...broken.map(brokenLine)));
     if (ends.length) out.push(el('ul', 'sode__xi-list', ...ends.map((t) => el('li', null, `${t}.`))));
     if (check.unknown?.length) out.push(el('p', 'sode__hint', `Dropped, unknown to this Sode: ${check.unknown.join(', ')}.`));
-    if (planned.refused) out.push(el('div', 'pb-alert pb-alert--error', `Sode refuses this import: ${planned.refused}.`));
+    if (planned.refused) out.push(el('div', 'bl-alert bl-alert--error', `Sode refuses this import: ${planned.refused}.`));
     else if (planned.critical) {
-      const row = el('div', 'sode__xi-crit', btn('pb-btn--outline pb-btn--sm', 'Back up everything first', backup));
+      const row = el('div', 'sode__xi-crit', btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Back up everything first', backup));
       if (needsPin()) row.append(Object.assign(el('label', 'sode__label', 'PIN'), { htmlFor: pinInput.id }), pinBox);
       const warn = replace ? 'Critical: removes what the file does not hold.' : 'Critical: Use new overwrites current items.';
-      out.push(el('div', 'pb-note pb-note--warn', warn), row, pinErr);
+      out.push(el('div', 'bl-note bl-note--warn', warn), row, pinErr);
     }
     return out;
   }
@@ -303,7 +303,7 @@ export function importTab({ setNote, setReview, backup, own = false }) {
     if (at)
       li.append(
         ' ',
-        btn('pb-btn--ghost pb-btn--sm', 'Show', () => goTo(...at)),
+        btn('bl-btn--ghost bl-btn--sm', 'Show', () => goTo(...at)),
       );
     return li;
   }
@@ -361,10 +361,10 @@ export function importTab({ setNote, setReview, backup, own = false }) {
   function doneView() {
     const counts = R.reviewCounts(planned);
     return [
-      el('div', `pb-alert${failed ? ' pb-alert--warn' : ''}`, failed ? `Imported. ${failed} items were not written.` : 'Imported.'),
+      el('div', `bl-alert${failed ? ' bl-alert--warn' : ''}`, failed ? `Imported. ${failed} items were not written.` : 'Imported.'),
       el(
         'table',
-        'pb-table pb-table--compact sode__xi-counts',
+        'bl-table bl-table--compact sode__xi-counts',
         el('tbody', null, ...counts.map((c) => el('tr', null, el('th', null, label(c.cat)), el('td', null, c.text)))),
       ),
     ];

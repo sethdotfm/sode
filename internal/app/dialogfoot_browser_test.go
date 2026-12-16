@@ -11,16 +11,16 @@ import (
 )
 
 // footAt fails the test unless the button sel is on the inner edge of the footer of dialog dlg. With end false that
-// is the left edge, with end true the right edge. patchbay puts Cancel left and the confirm right. A lone Close goes
+// is the left edge, with end true the right edge. The kit puts Cancel left and the confirm right. A lone Close goes
 // right.
 func footAt(b *tab, what, dlg, sel string, end bool) {
 	b.t.Helper()
-	foot := b.boxes(dlg + " .pb-modal__footer")
-	btn := b.boxes(dlg + " .pb-modal__footer " + sel)
+	foot := b.boxes(dlg + " .bl-modal__footer")
+	btn := b.boxes(dlg + " .bl-modal__footer " + sel)
 	if len(foot) != 1 || len(btn) != 1 {
 		b.t.Fatalf("%s: %d footers and %d buttons, want one of each", what, len(foot), len(btn))
 	}
-	pad := b.tokenPx(dlg+" .pb-modal__footer > *", "--pb-space-5")
+	pad := b.tokenPx(dlg+" .bl-modal__footer > *", "--bl-space-5")
 	got, want := btn[0].Left-foot[0].Left, pad
 	if end {
 		got, want = foot[0].Right-btn[0].Right, pad
@@ -50,11 +50,11 @@ func TestChromeDialogFootSettings(t *testing.T) {
 	b.waitFor("Manage users shown", `!!document.getElementById('users-manage')?.offsetParent`)
 	b.eval(`document.getElementById('users-manage').click(); true`)
 	b.waitFor("Users dialog open", `!!document.querySelector('.sode__users-dlg')?.offsetParent`)
-	if got := b.eval(`[...document.querySelectorAll('.sode__users-dlg .pb-modal__footer button')].map((x) => x.textContent).join(',')`); got != "Close" {
+	if got := b.eval(`[...document.querySelectorAll('.sode__users-dlg .bl-modal__footer button')].map((x) => x.textContent).join(',')`); got != "Close" {
 		t.Errorf("Manage users footer buttons %q, want only Close", got)
 	}
 	footAt(b, "Manage users", ".sode__users-dlg", "button", true)
-	b.eval(`document.querySelector('.sode__users-dlg .pb-modal__footer button').click(); true`)
+	b.eval(`document.querySelector('.sode__users-dlg .bl-modal__footer button').click(); true`)
 	b.waitFor("Users dialog closed", `!document.querySelector('.sode__users-dlg')?.offsetParent`)
 
 	b.waitFor("My API clients shown", `!!document.getElementById('account-clients')?.offsetParent`)
@@ -93,15 +93,15 @@ func TestChromeDialogFootPanels(t *testing.T) {
 	b.eval(`document.querySelector('[data-act="share"]').click()`)
 	b.waitFor("Share open", `!!document.querySelector('.sode-ov__share #tab-people')`)
 	share := `[aria-labelledby="share-title"]`
-	footAt(b, "Share", share, ".pb-btn--outline", false)
+	footAt(b, "Share", share, ".bl-btn--outline", false)
 	footAt(b, "Share", share, ".sode-btn--primary", true)
 	b.shot("share")
-	b.eval(`document.querySelector('[aria-labelledby="share-title"] .pb-modal__footer .pb-btn--outline').click(); true`)
+	b.eval(`document.querySelector('[aria-labelledby="share-title"] .bl-modal__footer .bl-btn--outline').click(); true`)
 	b.waitFor("Share closed", `!document.querySelector('[aria-labelledby="share-title"]')`)
 
 	b.waitFor("Push button", `!!document.querySelector('[data-act="push"]')`)
 	b.eval(`document.querySelector('[data-act="push"]').click()`)
 	b.waitFor("Push open", `!!document.querySelector('[aria-labelledby="push-title"]')?.offsetParent`)
-	footAt(b, "Push", `[aria-labelledby="push-title"]`, ".pb-btn--outline", true)
+	footAt(b, "Push", `[aria-labelledby="push-title"]`, ".bl-btn--outline", true)
 	b.check()
 }

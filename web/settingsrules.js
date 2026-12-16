@@ -1,4 +1,5 @@
 // Pure rules for the Settings form (Node-tested).
+import { parseFilter, routerTermsProblem } from './filter.js';
 
 // entries come from the form's own inputs, not the built config. A blank Auto-lock time means 0 (never).
 export function intProblem(entries) {
@@ -29,4 +30,22 @@ export function positionTip(pos, routers) {
   const uses = routers.map((r) => [r.prefix, (r.levels || []).find((l) => l.ui === pos)?.label]).filter(([, label]) => label !== undefined);
   if (!uses.length) return `Position ${pos}. No router has this many levels.`;
   return `Position ${pos}. ${uses.map(([p, label]) => `${p}: ${label}`).join(', ')}.`;
+}
+
+// The router select beside Hidden destinations in History, as {opts, hidden}. Blank is no router (filter.js), so with
+// two or more routers the select shows and number terms need a router. With one router it stays hidden and keeps its
+// value. A stored router that Sode does not have stays an option, so a save keeps it. name gives a router's shown name.
+export function hiddenRouterChoice(value, routers, name) {
+  const opts = [{ value: '', text: 'No router' }, ...routers.map((r) => ({ value: r.uid, text: name(r) }))];
+  if (value && !routers.some((r) => r.uid === value)) opts.push({ value, text: value });
+  return { opts, hidden: routers.length < 2 };
+}
+
+// Why Hidden destinations in History cannot be saved, or null. router: the problem is the router select's, not the
+// text's. routers is the number of routers.
+export function hiddenProblem(text, router, routers) {
+  const p = parseFilter(text || '');
+  if (p.error) return { text: `${p.error}.`, router: false };
+  const noRouter = routerTermsProblem(text, router, routers);
+  return noRouter ? { text: noRouter, router: true } : null;
 }

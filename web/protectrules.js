@@ -1,5 +1,6 @@
-// Protects and Router locks on a destination (GLOSSARY.md). Pure, no imports, so Node tests them. prot is S.prot:
-// dst → Map(level → {dev, kind}); by is S.protBy: dst → {by, kind, device, levels}, Sode's own record.
+// Protects and Router locks on a destination (GLOSSARY.md). Pure, no imports, so Node tests them. prot and by are one
+// router's (protectsOf in core.js). prot: dst → Map(level → {dev, kind}); by: dst → {by, kind, device, levels}, Sode's
+// own record.
 
 // The router's kinds; keep in step with swp08.KindProtect and swp08.KindRouterLock.
 export const KIND_PROTECT = 1;

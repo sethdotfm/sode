@@ -1,4 +1,4 @@
-import { icon } from './core.js';
+import { icon, setTip } from './core.js';
 import { kioskNow, headHidden, leavesKiosk, fullscreenWords, kioskWords } from './panelchromerules.js';
 import { enterFullscreen, exitFullscreen } from './panelfeel.js';
 
@@ -8,7 +8,7 @@ const KEY = 'sode-panel-full';
 function setIcon(button, { icon: name, label }) {
   button.replaceChildren(icon(name));
   button.setAttribute('aria-label', label);
-  button.dataset.pbTip = label;
+  setTip(button, label, 'end');
 }
 
 // paint is apply() in initChrome, which forces Full width where the button cannot show. stored() is the choice.

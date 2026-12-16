@@ -15,6 +15,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/filestore"
 )
 
 // Push and checkpoints (docs/panels-design.md). A layout is what a Push copies: the grid with every
@@ -78,7 +79,7 @@ func newShortID(prefix string) string {
 }
 
 // Checkpoints sit in panels/<id>.checkpoints, a name loadPanels does not read as a panel.
-func (s *panelStore) cpPath(id string) string { return filepath.Join(s.dir, id+".checkpoints") }
+func (s *panelStore) cpPath(id string) string { return filepath.Join(s.Dir(), id+".checkpoints") }
 
 // cpsLocked reads a panel's checkpoints from the file one time, then serves them from memory.
 func (s *panelStore) cpsLocked(id string) []panelCheckpoint {
@@ -86,7 +87,7 @@ func (s *panelStore) cpsLocked(id string) []panelCheckpoint {
 		return c
 	}
 	var c []panelCheckpoint
-	if s.dir != "" {
+	if s.Dir() != "" {
 		if b, err := os.ReadFile(s.cpPath(id)); err == nil {
 			if yaml.Unmarshal(b, &c) != nil {
 				c = nil
@@ -109,9 +110,9 @@ func (s *panelStore) cpsLocked(id string) []panelCheckpoint {
 
 // Oldest first. The bool is false for an unknown panel.
 func (s *panelStore) checkpoints(id string) ([]panelCheckpoint, bool) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if _, ok := s.by[id]; !ok {
+	s.Lock()
+	defer s.Unlock()
+	if _, ok := s.GetLocked(id); !ok {
 		return nil, false
 	}
 	return slices.Clone(s.cpsLocked(id)), true
@@ -121,7 +122,7 @@ func (s *panelStore) checkpoints(id string) ([]panelCheckpoint, bool) {
 // that cannot be written stops the change, so a Push is never unrecoverable. refer, when given, makes the
 // checkpoint's cells router references with the names the router has now.
 func (s *panelStore) applyLocked(id string, lay panelLayout, by, why string, refer layoutRefer) (Panel, panelCheckpoint, error) {
-	p, ok := s.by[id]
+	p, ok := s.GetLocked(id)
 	if !ok {
 		return Panel{}, panelCheckpoint{}, errNoPanel
 	}
@@ -142,12 +143,12 @@ func (s *panelStore) applyLocked(id string, lay panelLayout, by, why string, ref
 	if len(cps) > panelCheckpointMax {
 		cps = cps[len(cps)-panelCheckpointMax:]
 	}
-	if s.dir != "" {
+	if s.Dir() != "" {
 		b, err := yaml.Marshal(cps)
 		if err != nil {
 			return Panel{}, panelCheckpoint{}, err
 		}
-		if err := os.MkdirAll(s.dir, 0o700); err != nil {
+		if err := os.MkdirAll(s.Dir(), 0o700); err != nil {
 			return Panel{}, panelCheckpoint{}, err
 		}
 		if err := config.AtomicWrite(s.cpPath(id), b); err != nil {
@@ -158,28 +159,29 @@ func (s *panelStore) applyLocked(id string, lay panelLayout, by, why string, ref
 		return Panel{}, panelCheckpoint{}, err
 	}
 	s.cps[id] = cps
-	s.by[id] = q
+	s.SetLocked(id, q)
 	return q, cp, nil
 }
 
 // The target keeps its own fixed destinations.
 func (s *panelStore) pushLayout(id string, lay panelLayout, by, why string, refer layoutRefer) (Panel, panelCheckpoint, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.applyLocked(id, keepFixedDests(lay, s.by[id]), by, why, refer)
+	s.Lock()
+	defer s.Unlock()
+	cur, _ := s.GetLocked(id)
+	return s.applyLocked(id, keepFixedDests(lay, cur), by, why, refer)
 }
 
 func (s *panelStore) applyLayout(id string, lay panelLayout, by, why string, refer layoutRefer) (Panel, panelCheckpoint, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	s.Lock()
+	defer s.Unlock()
 	return s.applyLocked(id, lay, by, why, refer)
 }
 
 // ok is false for an unknown checkpoint. The layout it replaces is kept as a checkpoint.
 func (s *panelStore) restoreCheckpoint(id, cp, by string, refer layoutRefer) (p Panel, ok bool, err error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if _, found := s.by[id]; !found {
+	s.Lock()
+	defer s.Unlock()
+	if _, found := s.GetLocked(id); !found {
 		return Panel{}, false, nil
 	}
 	i := slices.IndexFunc(s.cpsLocked(id), func(c panelCheckpoint) bool { return c.ID == cp })
@@ -192,7 +194,7 @@ func (s *panelStore) restoreCheckpoint(id, cp, by string, refer layoutRefer) (p 
 
 func (s *panelStore) dropCheckpoints(id string) {
 	delete(s.cps, id)
-	if s.dir != "" && panelIDRe.MatchString(id) { // the store's ids already match; CodeQL needs the check at the path
+	if s.Dir() != "" && panelIDRe.MatchString(id) { // the store's ids already match; CodeQL needs the check at the path
 		os.Remove(s.cpPath(id))
 	}
 }
@@ -227,27 +229,28 @@ type panelSetFile struct {
 	Sets []PanelSet `yaml:"sets"`
 }
 
-// Sets keep several records to a file, so only the shared plumbing of yamlDir applies.
+// Sets keep several records to a file, so only part of filestore.YAMLDir applies: no PathOf.
 type panelSetStore struct {
-	yamlDir[PanelSet]
+	filestore.YAMLDir[PanelSet]
 }
 
 func loadPanelSets(cfgPath string) *panelSetStore {
 	s := &panelSetStore{}
-	s.by = map[string]PanelSet{}
-	s.prefix = "s-"
-	s.idOf = func(p *PanelSet) *string { return &p.ID }
-	s.nameOf = func(p PanelSet) string { return p.Name }
+	s.Init(filestore.Spec[PanelSet]{
+		Prefix: "s-",
+		IDOf:   func(p *PanelSet) *string { return &p.ID },
+		NameOf: func(p PanelSet) string { return p.Name },
+	})
 	if cfgPath == "" {
 		return s
 	}
-	s.dir = filepath.Join(filepath.Dir(cfgPath), panelSetsDir)
-	ents, _ := os.ReadDir(s.dir)
+	s.SetDir(filepath.Join(filepath.Dir(cfgPath), panelSetsDir))
+	ents, _ := os.ReadDir(s.Dir())
 	for _, e := range ents {
 		if !strings.HasSuffix(e.Name(), ".yaml") {
 			continue
 		}
-		b, err := os.ReadFile(filepath.Join(s.dir, e.Name()))
+		b, err := os.ReadFile(filepath.Join(s.Dir(), e.Name()))
 		if err != nil {
 			continue
 		}
@@ -264,7 +267,7 @@ func loadPanelSets(cfgPath string) *panelSetStore {
 				}
 			}
 			if set.ID != "" {
-				s.by[set.ID] = set
+				s.SetLocked(set.ID, set)
 			}
 		}
 	}
@@ -279,17 +282,17 @@ func setFileName(set PanelSet) string {
 }
 
 func (s *panelSetStore) persistLocked(set PanelSet) error {
-	if s.dir == "" {
+	if s.Dir() == "" {
 		return nil
 	}
 	name := setFileName(set)
 	var f panelSetFile
-	for _, o := range s.by {
+	for _, o := range s.AllLocked() {
 		if setFileName(o) == name {
 			f.Sets = append(f.Sets, o)
 		}
 	}
-	path := filepath.Join(s.dir, name)
+	path := filepath.Join(s.Dir(), name)
 	if len(f.Sets) == 0 {
 		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
 			return err
@@ -301,7 +304,7 @@ func (s *panelSetStore) persistLocked(set PanelSet) error {
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(s.dir, 0o700); err != nil {
+	if err := os.MkdirAll(s.Dir(), 0o700); err != nil {
 		return err
 	}
 	return config.AtomicWrite(path, b)
@@ -309,13 +312,13 @@ func (s *panelSetStore) persistLocked(set PanelSet) error {
 
 // A failed write leaves memory as the file is.
 func (s *panelSetStore) putLocked(set PanelSet) error {
-	old, had := s.by[set.ID]
-	s.by[set.ID] = set
+	old, had := s.GetLocked(set.ID)
+	s.SetLocked(set.ID, set)
 	if err := s.persistLocked(set); err != nil {
 		if had {
-			s.by[set.ID] = old
+			s.SetLocked(set.ID, old)
 		} else {
-			delete(s.by, set.ID)
+			s.DeleteLocked(set.ID)
 		}
 		return err
 	}
@@ -323,19 +326,19 @@ func (s *panelSetStore) putLocked(set PanelSet) error {
 }
 
 func (s *panelSetStore) create(set PanelSet) (PanelSet, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if len(s.by) >= panelSetMax {
+	s.Lock()
+	defer s.Unlock()
+	if s.LenLocked() >= panelSetMax {
 		return PanelSet{}, errSetCap
 	}
-	set.ID = s.newIDLocked()
+	set.ID = s.NewIDLocked()
 	return set, s.putLocked(set)
 }
 
 func (s *panelSetStore) replace(set PanelSet) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if _, ok := s.by[set.ID]; !ok {
+	s.Lock()
+	defer s.Unlock()
+	if _, ok := s.GetLocked(set.ID); !ok {
 		return errors.New("no such panel") // not errNoPanel: a set lost to a race answers 500
 	}
 	return s.putLocked(set)
@@ -343,15 +346,15 @@ func (s *panelSetStore) replace(set PanelSet) error {
 
 // put stores an imported set: over the one of its id, else as a new one that keeps a free id.
 func (s *panelSetStore) put(set PanelSet) (PanelSet, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	old, had := s.by[set.ID]
+	s.Lock()
+	defer s.Unlock()
+	old, had := s.GetLocked(set.ID)
 	if !had {
-		if len(s.by) >= panelSetMax {
+		if s.LenLocked() >= panelSetMax {
 			return set, errSetCap
 		}
 		if set.ID == "" {
-			set.ID = s.newIDLocked()
+			set.ID = s.NewIDLocked()
 		}
 	}
 	if err := s.putLocked(set); err != nil {
@@ -366,9 +369,9 @@ func (s *panelSetStore) put(set PanelSet) (PanelSet, error) {
 
 // putCheckpoints adds imported checkpoints to panel id's, by id, keeping the newest panelCheckpointMax.
 func (s *panelStore) putCheckpoints(id string, add []panelCheckpoint) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if _, ok := s.by[id]; !ok {
+	s.Lock()
+	defer s.Unlock()
+	if _, ok := s.GetLocked(id); !ok {
 		return errNoPanel
 	}
 	cps := slices.Clone(s.cpsLocked(id))
@@ -381,12 +384,12 @@ func (s *panelStore) putCheckpoints(id string, add []panelCheckpoint) error {
 	if len(cps) > panelCheckpointMax {
 		cps = cps[len(cps)-panelCheckpointMax:]
 	}
-	if s.dir != "" {
+	if s.Dir() != "" {
 		b, err := yaml.Marshal(cps)
 		if err != nil {
 			return err
 		}
-		if err := os.MkdirAll(s.dir, 0o700); err != nil {
+		if err := os.MkdirAll(s.Dir(), 0o700); err != nil {
 			return err
 		}
 		if err := config.AtomicWrite(s.cpPath(id), b); err != nil {
@@ -398,15 +401,15 @@ func (s *panelStore) putCheckpoints(id string, add []panelCheckpoint) error {
 }
 
 func (s *panelSetStore) delete(id string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	set, ok := s.by[id]
+	s.Lock()
+	defer s.Unlock()
+	set, ok := s.GetLocked(id)
 	if !ok {
 		return nil
 	}
-	delete(s.by, id)
+	s.DeleteLocked(id)
 	if err := s.persistLocked(set); err != nil {
-		s.by[id] = set
+		s.SetLocked(id, set)
 		return err
 	}
 	return nil
@@ -414,5 +417,5 @@ func (s *panelSetStore) delete(id string) error {
 
 // visible is every Everyone set and user's (an id) own Me sets, by name.
 func (s *panelSetStore) visible(user string) []PanelSet {
-	return s.sorted(func(set PanelSet) bool { return set.Scope == panelShareAll || user != "" && set.Owner == user })
+	return s.Sorted(func(set PanelSet) bool { return set.Scope == panelShareAll || user != "" && set.Owner == user })
 }

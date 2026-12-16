@@ -116,9 +116,12 @@ function list(groups) {
     for (const p of g.panels) nav.append(row(p));
   }
   if (groups.length) return;
-  const empty = el('p', 'sode-ov__muted sode-ov__empty', emptyText(S.loaded, S.panels.length > 0, S.filter));
+  const text = emptyText(S.loaded, S.panels.length > 0, S.filter);
+  if (!text) return;
+  // The kit's empty state: its words, and Clear under them for a Find with no hits.
+  const empty = el('div', 'bl-empty sode-ov__empty', el('p', 'bl-empty__msg', text));
   if (S.loaded && S.panels.length) {
-    const clear = el('button', 'pb-btn pb-btn--outline', 'Clear');
+    const clear = el('button', 'bl-btn bl-btn--outline sode-btn--fill', 'Clear');
     clear.type = 'button';
     clear.dataset.clearFind = '';
     clear.addEventListener('click', () => {
@@ -128,13 +131,13 @@ function list(groups) {
       draw();
       find.focus();
     });
-    empty.append(clear);
+    empty.append(el('div', 'bl-empty__actions', clear));
   }
   nav.append(empty);
 }
 
 function button(label, ico, cls, act, id) {
-  const b = el('button', `pb-btn ${cls}`, icon(ico), ` ${label}`);
+  const b = el('button', `bl-btn ${cls}`, icon(ico), ` ${label}`);
   b.type = 'button';
   b.dataset.act = act;
   b.dataset.id = id;
@@ -142,7 +145,7 @@ function button(label, ico, cls, act, id) {
 }
 
 function link(label, ico, cls, href, key) {
-  const a = el('a', `pb-btn ${cls}`, icon(ico), ` ${label}`);
+  const a = el('a', `bl-btn ${cls}`, icon(ico), ` ${label}`);
   a.href = href;
   if (key) a.append(el('kbd', 'sode-ov__kbd', key));
   return a;
@@ -162,7 +165,13 @@ function detail(p) {
   if (acts.includes('delete')) {
     const armed = S.armed === p.id;
     main.append(
-      button(armed ? 'Press again to delete' : 'Delete', 'trash-2', `${armed ? 'pb-btn--outline' : 'pb-btn--ghost'} sode-ov__delete`, 'delete', p.id),
+      button(
+        armed ? 'Press again to delete' : 'Delete',
+        'trash-2',
+        `${armed ? 'bl-btn--outline sode-btn--fill' : 'bl-btn--ghost'} sode-ov__delete`,
+        'delete',
+        p.id,
+      ),
     );
   }
   const more = el('div', 'sode-ov__acts-more');
@@ -186,7 +195,7 @@ function detail(p) {
     el(
       'div',
       'sode-ov__big',
-      el('div', '', thumb(p), el('p', 'pb-hint', isGridPanel(p) ? gridSize(p) : sizeText(p.rows, p.cols))),
+      el('div', '', thumb(p), el('p', 'bl-hint', isGridPanel(p) ? gridSize(p) : sizeText(p.rows, p.cols))),
       el(
         'div',
         'sode-ov__pane',

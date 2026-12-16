@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // Panel monitoring (docs/panels-design.md). A panel is online while an instance holds a stream and was heard
@@ -37,11 +39,11 @@ var errMonCap = errors.New("too many devices on this panel")
 
 type monInst struct {
 	device      string
-	pubKey      string        // the Public key that named it; "" for any other caller
-	heldStreams               // seen is the last keepalive, stream open or stream close
-	lost        bool          // a lost notice went out
-	streamed    bool          // it held a stream and no keepalive has come since the last one closed
-	trans       []UptimeTrans // up and down changes for the uptime strip, see mark
+	pubKey      string                 // the Public key that named it; "" for any other caller
+	heldStreams                        // seen is the last keepalive, stream open or stream close
+	lost        bool                   // a lost notice went out
+	streamed    bool                   // it held a stream and no keepalive has come since the last one closed
+	trans       []logstore.UptimeTrans // up and down changes for the uptime strip, see mark
 
 	// Set by the last stream to open and kept after it closes, for the Assign to list. page is not
 	// streamed: a keepalive clears streamed, and a timed-out page must still be told from an API client.
@@ -367,7 +369,7 @@ func (m *panelMon) touchLocked(id, device, pubKey string) (*monInst, *monEvent, 
 	}
 	was, lost := in.seen, in.lost
 	in.device, in.seen, in.lost = device, now, false
-	in.mark(upUp, now)
+	in.mark(logstore.StateUp, now)
 	if !known || lost {
 		m.unhideLocked(id, device)
 	}
@@ -390,7 +392,7 @@ func (m *panelMon) sweep(now time.Time) []monEvent {
 				delete(set, k)
 			case !in.lost && age > in.limit():
 				in.lost = true
-				in.mark(upDown, in.seen.Add(in.limit()))
+				in.mark(logstore.StateDown, in.seen.Add(in.limit()))
 				out = append(out, monEvent{panel: id, device: in.device, state: "lost", secs: int(age.Seconds()), offline: !m.onlineLocked(id, now)})
 			}
 		}

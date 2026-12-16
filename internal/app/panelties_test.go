@@ -54,7 +54,7 @@ func TestPanelTiesSave(t *testing.T) {
 	a, _, _, _ := panelTieApp(t, nil)
 	ada := userKey(t, a, "Ada")
 	lobby := makePanel(t, a, ada, tiePanel("Lobby", `{"mode":"reserved","reserved":["t1","t9","gone"]}`))
-	p, _ := a.panels.get(lobby)
+	p, _ := a.panels.Get(lobby)
 	if p.TieLines == nil || p.TieLines.Mode != "reserved" || strings.Join(p.TieLines.Reserved, ",") != "t1,t9" {
 		t.Fatalf("stored %+v", p.TieLines)
 	}
@@ -77,7 +77,7 @@ func TestPanelTiesSave(t *testing.T) {
 	wantErr(t, apiSend(a, "POST", "/api/v1/panels", ada, tiePanel("Two", `{"mode":"reserved","reserved":["t1","t2"]}`)), http.StatusBadRequest, "bad_request")
 	wantErr(t, apiSend(a, "POST", "/api/v1/panels", ada, tiePanel("Bad", `{"mode":"sometimes"}`)), http.StatusBadRequest, "bad_request")
 	off := makePanel(t, a, ada, tiePanel("Off", `{"mode":"off","reserved":["t1"]}`))
-	if p, _ := a.panels.get(off); p.TieLines != nil {
+	if p, _ := a.panels.Get(off); p.TieLines != nil {
 		t.Errorf("off stored %+v", p.TieLines)
 	}
 
@@ -105,20 +105,20 @@ func TestPanelTiesStayWithThePanel(t *testing.T) {
 	if rec := apiSend(a, "POST", "/api/v1/panels/"+src+"/push", ada, `{"targets":["`+dst+`"]}`); rec.Code != http.StatusOK {
 		t.Fatalf("push: %d %s", rec.Code, rec.Body)
 	}
-	if p, _ := a.panels.get(dst); p.TieLines == nil || strings.Join(p.TieLines.Reserved, ",") != "t2" {
+	if p, _ := a.panels.Get(dst); p.TieLines == nil || strings.Join(p.TieLines.Reserved, ",") != "t2" {
 		t.Errorf("after the Push %+v", p.TieLines)
 	}
 	// A checkpoint holds the layout only: a restore keeps the setting of now.
-	a.panels.mu.Lock()
+	a.panels.Lock()
 	cps := a.panels.cpsLocked(dst)
-	a.panels.mu.Unlock()
+	a.panels.Unlock()
 	if len(cps) != 1 {
 		t.Fatalf("checkpoints %d", len(cps))
 	}
 	if _, ok, err := a.panels.restoreCheckpoint(dst, cps[0].ID, "Ada", nil); !ok || err != nil {
 		t.Fatal(ok, err)
 	}
-	if p, _ := a.panels.get(dst); p.TieLines == nil || strings.Join(p.TieLines.Reserved, ",") != "t2" {
+	if p, _ := a.panels.Get(dst); p.TieLines == nil || strings.Join(p.TieLines.Reserved, ",") != "t2" {
 		t.Errorf("after the restore %+v", p.TieLines)
 	}
 }

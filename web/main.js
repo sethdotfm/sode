@@ -1,10 +1,9 @@
 import './layout.js';
 import './keys.js';
-import { connect, on } from './core.js';
+import { connect } from './core.js';
 import './desktop.js';
 import './homebar.js';
 import './settings.js';
-import './brand.js';
 import './stepinframe.js';
 import './lock.js';
 import './profile.js';
@@ -32,10 +31,6 @@ import './setupwizard.js';
 import { bigScrollAll } from './bigscroll.js';
 import { showApprovalCards } from './approvalcards.js';
 import { registerShell } from './swreg.js';
-
-on('brand', ({ text }) => {
-  document.title = text;
-});
 
 openItemLinks();
 bigScrollAll();

@@ -5,6 +5,7 @@
 import { $, el, S, on, onMsg, wsSend, sentence, labelText, LINK_DOWN } from './core.js';
 import { fmtTime } from './device.js';
 import { layout } from './layout.js';
+import { setWindowState } from './windowstate.js';
 import { askRecheck } from './recheck.js';
 import { askApproval } from './approval.js';
 import { requesting, cancelRequest } from './approvalcards.js';
@@ -29,8 +30,6 @@ import { noteAuthors, rowId, splitSeen, sentKeys, unseenNotes, namesAuthors } fr
 import { sectionView, approvalWho } from './settingsrolerules.js';
 import { presetMarks, presetGaps, gapText } from './accesspresetrules.js';
 import { form, isOpen, readSettings, formProblem } from './settingsform.js';
-
-const saving = () => $('settings-save').disabled;
 
 let base = {}; // the fields as last opened or saved
 let versions = {}; // each field's version as loaded
@@ -100,7 +99,7 @@ const fieldset = (key) =>
   topFieldset(srcOf(key).node?.(key)) || topFieldset(keyNode(key)) || form.querySelector(`:scope > fieldset[data-section="${sectionOfKey(key)}"]`);
 const sections = () => [...form.querySelectorAll(':scope > fieldset[data-section]')];
 const sectionName = (fs) => fs.querySelector(':scope > legend').firstChild.textContent.trim();
-const checkText = (node) => labelText(node?.closest('.pb-check')?.querySelector('.pb-check__label'));
+const checkText = (node) => labelText(node?.closest('.bl-check')?.querySelector('.bl-check__label'));
 const forText = (node) => node && labelText(form.querySelector(`label[for="${node.id}"]`));
 
 function place(r) {
@@ -171,9 +170,9 @@ function paintMarks() {
     const row = { key, sub: null };
     const note = refusalNote(r, (v) => show(row, v));
     const node = srcOf(key).node?.(key);
-    const mark = el('div', 'pb-note pb-note--warn sode__refused', node ? note : `${label(row)}: ${note}`);
+    const mark = el('div', 'bl-note bl-note--warn sode__refused', node ? note : `${label(row)}: ${note}`);
     mark.dataset.refused = key;
-    if (node) (node.closest('.sode__field') || node.closest('.pb-check') || node).after(mark);
+    if (node) (node.closest('.sode__field') || node.closest('.bl-check') || node).after(mark);
     else fieldset(key).append(mark);
   }
 }
@@ -184,14 +183,13 @@ function paintPresetMarks() {
   for (const r of changes()) {
     const name = markOf(r);
     const src = srcOf(r.key);
-    const at = name && (src.node ? src.node(r.key)?.closest('.sode__field, .pb-check') : fieldset(r.key));
+    const at = name && (src.node ? src.node(r.key)?.closest('.sode__field, .bl-check') : fieldset(r.key));
     if (!at || done.has(at)) continue;
     done.add(at);
-    const mark = el('span', 'pb-badge sode__preset-mark', name);
+    const mark = el('span', 'bl-badge sode-badge sode__preset-mark', name);
     // In the label: next to a field or a check, the badge would be one more grid or flex item and break the row.
-    const host = src.node
-      ? (at.matches('.pb-check') ? at.querySelector('.pb-check__label') : at.querySelector(':scope > label, :scope > .sode__label')) || at
-      : at;
+    const label = ':scope > :is(label, .sode__label, .sode__field-label), :scope > .sode__label-help > .sode__field-label';
+    const host = src.node ? (at.matches('.bl-check') ? at.querySelector('.bl-check__label') : at.querySelector(label)) || at : at;
     host.append(mark);
   }
 }
@@ -233,20 +231,39 @@ export function unwarn() {
   renderSaveState();
 }
 
+// The one save state of Settings. Each row gives the hint words, the Save button's class and the kit's window state.
+// Unsaved edits are the commit frame. A Save takes it off and shows busy until the server answers (GUIDE.md). The hint
+// says each one in words.
+const SAVE_STATES = {
+  saving: { hint: () => ['Saving…'], button: 'bl-btn--commit', frame: 'busy' },
+  unsaved: { hint: () => ['Unsaved changes'], button: 'bl-btn--commit', frame: 'commit' },
+  saved: { hint: (path) => (savedAt ? [`Saved ${fmtTime(savedAt)} to `, path] : ['Saved to ', path]), button: 'sode-btn--primary', frame: '' },
+  unfiled: {
+    hint: () => [savedAt ? `Applied ${fmtTime(savedAt)}. Not saved to the file: ` : 'Not saved: ', el('code', null, 'SODE_CONFIG'), ' unset'],
+    button: 'sode-btn--primary',
+    frame: '',
+  },
+};
+const saveState = () => (pending ? 'saving' : dirty() ? 'unsaved' : S.configPath ? 'saved' : 'unfiled');
+
+// The only writer of Settings' window state. Closed Settings frames nothing; a Save in flight goes on at the server.
+export function frameSaveState() {
+  const frame = isOpen() ? SAVE_STATES[saveState()].frame : '';
+  setWindowState('commit', frame === 'commit');
+  setWindowState('busy', frame === 'busy');
+}
+
 function renderSaveState() {
+  const state = saveState();
+  const row = SAVE_STATES[state];
+  frameSaveState();
+  $('settings-save').disabled = state === 'saving';
+  for (const c of ['bl-btn--commit', 'sode-btn--primary']) $('settings-save').classList.toggle(c, row.button === c);
   // The bdi keeps the path in its own order inside the code's right-to-left cut (base.css #settings-path).
-  const path = S.configPath ? el('code', { 'data-pb-tip': S.configPath }, el('bdi', { dir: 'ltr' }, S.configPath)) : null;
+  const path = S.configPath ? el('code', { tip: S.configPath }, el('bdi', { dir: 'ltr' }, S.configPath)) : null;
   // The hint stays while the Exit warning shows, so the bar keeps its shape.
-  $('settings-path').classList.toggle('sode__path-shown', !dirty() && !!path);
-  $('settings-path').replaceChildren(
-    ...(dirty()
-      ? ['Unsaved changes']
-      : !path
-        ? [savedAt ? `Applied ${fmtTime(savedAt)}. Not saved to the file: ` : 'Not saved: ', el('code', null, 'SODE_CONFIG'), ' unset']
-        : savedAt
-          ? [`Saved ${fmtTime(savedAt)} to `, path]
-          : ['Saved to ', path]),
-  );
+  $('settings-path').classList.toggle('sode__path-shown', state === 'saved');
+  $('settings-path').replaceChildren(...row.hint(path));
 }
 
 export function showSaveErr(text) {
@@ -277,7 +294,7 @@ function sendFields(keys, sent, retried, approval = null, answer = null) {
     return false;
   }
   pending = { id, sent, retried, answer };
-  $('settings-save').disabled = true;
+  renderSaveState();
   return true;
 }
 
@@ -310,7 +327,7 @@ function settingsSaveResult(m) {
   if (!pending || m.id !== pending.id) return;
   const p = pending;
   pending = null;
-  $('settings-save').disabled = false;
+  renderSaveState();
   settled(m, p);
 }
 
@@ -454,7 +471,7 @@ export function initSave(toc) {
   });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    if (saving()) return;
+    if (pending) return;
     review(toc);
   });
   on('access', (a) => {
@@ -463,6 +480,7 @@ export function initSave(toc) {
   });
   on('wsclose', () => {
     pending = null;
+    renderSaveState();
   });
   // Manage users is a dialog outside the form, so its edits come as this bus event.
   on('saveSourceChanged', () => isOpen() && edited());

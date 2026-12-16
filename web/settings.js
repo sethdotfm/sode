@@ -11,7 +11,7 @@ import { fillAbout } from './about.js';
 import { askRecheck } from './recheck.js';
 import { askApproval } from './approval.js';
 import { form, isOpen, fillForm, fillGlobalDefaults, renderHiddenNote } from './settingsform.js';
-import { initSave, markClean, warnUnsaved, unwarn, showSaveErr } from './settingssave.js';
+import { initSave, markClean, warnUnsaved, unwarn, showSaveErr, frameSaveState } from './settingssave.js';
 import { initFind } from './settingsfind.js';
 import { selectRouter, selectedRouter, searchRouters } from './settingsrouterdetail.js';
 import './settingsrouterlist.js';
@@ -65,7 +65,6 @@ function openSettings() {
   fillGlobalDefaults();
   resetClear();
   $('settings-err').hidden = true;
-  $('settings-save').disabled = false;
   root.dataset.view = 'settings';
   roles.apply();
   renderHiddenNote();
@@ -78,6 +77,7 @@ function openSettings() {
 function closeSettings() {
   if (location.hash === '#settings') history.replaceState(null, '', location.pathname + location.search);
   delete root.dataset.view;
+  frameSaveState();
   if (layout() === 'desktop') $('src').focus();
 }
 
@@ -112,10 +112,6 @@ on('showRouter', (uid) => {
   toc.goSection('routers');
   requestAnimationFrame(() => document.querySelector('#routers-list [aria-selected="true"]')?.focus({ preventScroll: true }));
 });
-
-function syncSave() {
-  if (S.wsState !== 'up') $('settings-save').disabled = false;
-}
 
 function resetClear() {
   $('clear-step1').hidden = false;
@@ -212,8 +208,6 @@ on('swapAt', (m) => {
 on('hello', () => {
   if (isOpen()) showRouters();
   showView();
-  syncSave();
 });
-on('conn', syncSave);
 
 reindex = initFind({ sections, toc, routers: { list: searchRouters, select: selectRouter, selected: selectedRouter } });

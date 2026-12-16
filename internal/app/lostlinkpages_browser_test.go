@@ -10,7 +10,8 @@ import (
 	"github.com/sethdotfm/sode/web"
 )
 
-// /log and /panels show the same Lost link banner as the main page when the Sode server stops. On /log the Load older
+// /log, /panels and the panel editor show the main page's Lost link banner and offline window state (.sode__frame)
+// when the Sode server stops. On /log the Load older
 // and Download buttons stay off while the link is down, and the header starts below the banner. All comes back
 // when Sode answers again.
 func TestChromeLostLinkOnEveryPage(t *testing.T) {
@@ -46,8 +47,8 @@ func TestChromeLostLinkOnEveryPage(t *testing.T) {
 	base := "http://" + addr
 
 	const banner = `!document.getElementById('conn-down').hidden && document.querySelector('#conn-down .sode__down-title')?.textContent === 'Lost link: the Server link is down'
-		&& document.documentElement.dataset.conn === 'down'`
-	const noBanner = `document.getElementById('conn-down').hidden && document.documentElement.dataset.conn === 'up'`
+		&& document.documentElement.dataset.conn === 'down' && document.querySelector('.sode__frame')?.classList.contains('bl-state-offline')`
+	const noBanner = `document.getElementById('conn-down').hidden && document.documentElement.dataset.conn === 'up' && document.querySelector('.sode__frame')?.className === 'sode__frame'`
 	const buttons = `['log-older', 'log-download-rows', 'log-download-full'].map((id) => document.getElementById(id).disabled)`
 
 	b.open(base + "/log")
@@ -67,6 +68,13 @@ func TestChromeLostLinkOnEveryPage(t *testing.T) {
 	b.waitFor("the /panels header starts below the banner", `document.querySelector('.sode-panels__head').getBoundingClientRect().top >= document.getElementById('conn-down').getBoundingClientRect().bottom`)
 	up()
 	b.waitFor("/panels goes back with no banner", noBanner)
+
+	b.open(base + "/panels/editor")
+	b.waitFor("the panel editor runs with no banner", `!document.documentElement.dataset.sodeLock && !!document.getElementById('ed-save') && `+noBanner)
+	down()
+	b.waitFor("the panel editor shows the Lost link banner and the offline window state", banner)
+	up()
+	b.waitFor("the panel editor goes back with no banner", noBanner)
 
 	// A phone: the banner takes at most a quarter of the screen and the page does not scroll sideways. The phone keeps
 	// native scroll bars, so nothing here draws one.

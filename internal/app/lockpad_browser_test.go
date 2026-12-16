@@ -17,7 +17,7 @@ var lockPadNames = []string{"Bo", "Cleo", "Dana", "Eli", "Fay", "Gus", "Hal", "I
 // The lock screen is one column. The Name box and the pad share one width, and the page's own site name hides under
 // the overlay. The dots and the site name are centred on the pad. Name comes first, then the dots and the PIN lines,
 // then the keys. The name list drops over the pad and moves nothing, and shows six and a half rows. The last key says
-// Sign in with an icon, is as high as the digits and keeps patchbay's own disabled look. All of it fits 1366x768.
+// Sign in with an icon, is as high as the digits and keeps the kit's own disabled look. All of it fits 1366x768.
 // The Approval popup shows the same list whole.
 func TestChromeLockPadLayout(t *testing.T) {
 	b := startBrowser(t)
@@ -133,23 +133,23 @@ func TestChromeLockPadLayout(t *testing.T) {
 			t.Errorf("%s (top %.1f) is not under %s (bottom %.1f)", order[i], down.Top, order[i-1], up.Bottom)
 		}
 	}
-	b.gapY("the site name to the Name box is the column's gap", "--pb-space-7", ".sode-lock__brand", ".sode-lock__namefield")
-	// A1-12: Sign in in words with the check icon, as high as a digit, patchbay's own disabled look.
-	if got := b.eval(`(() => { const k = document.querySelector('.sode-lock__key[data-key="enter"]'); return [k.textContent.trim(), k.hasAttribute('aria-label'), !!k.querySelector('svg.pb-icon use[href="#pb-i-check"]'), k.disabled]; })()`).([]any); fmt.Sprint(got) != "[Sign in false true true]" {
+	b.gapY("the site name to the Name box is the column's gap", "--bl-space-7", ".sode-lock__brand", ".sode-lock__namefield")
+	// A1-12: Sign in in words with the check icon, as high as a digit, the kit's own disabled look.
+	if got := b.eval(`(() => { const k = document.querySelector('.sode-lock__key[data-key="enter"]'); return [k.textContent.trim(), k.hasAttribute('aria-label'), !!k.querySelector('svg.bl-icon use[href="#bl-i-check"]'), k.disabled]; })()`).([]any); fmt.Sprint(got) != "[Sign in false true true]" {
 		t.Errorf("the last key (text, its own aria-label, check icon, off) is %v", got)
 	}
 	b.sameHeight("the Sign in key is as high as a digit", `.sode-lock__key[data-key="1"]`, `.sode-lock__key[data-key="enter"]`)
 	look := `(k) => { const s = getComputedStyle(k); return [s.opacity, s.color, s.backgroundColor, s.borderTopColor].join(' '); }`
 	if got, want := b.eval(`(`+look+`)(document.querySelector('.sode-lock__key[data-key="enter"]'))`), b.eval(`(() => {
 		const k = document.createElement('button');
-		k.className = 'pb-btn pb-btn--outline';
+		k.className = 'bl-btn bl-btn--outline sode-btn--fill';
 		k.disabled = true;
 		document.querySelector('.sode-lock__pad').append(k);
 		const v = (`+look+`)(k);
 		k.remove();
 		return v;
 	})()`); got != want {
-		t.Errorf("the Sign in key off is %v, want patchbay's disabled outline button %v", got, want)
+		t.Errorf("the Sign in key off is %v, want the kit's disabled outline button %v", got, want)
 	}
 	// A1-18: words in full, and no key cuts its word.
 	if got := b.eval(`document.querySelector('.sode-lock__key[data-key="back"]').textContent`); got != "Delete" {
@@ -202,13 +202,13 @@ func TestChromeLockPadLayout(t *testing.T) {
 	b.eval(`import('/approval.js').then((m) => m.askApproval('Saving these changes', 'Administrator', () => true))`)
 	b.waitFor("the Approval list is open", `!document.getElementById('approval-name-list').hidden && !!document.getElementById('approval-name-list').offsetParent`)
 	nameRight := `document.getElementById('approval-name').getBoundingClientRect().right`
-	b.waitFor("the Approval body has no scroll gutter with the list open", `!document.getElementById('approval-name').closest('.pb-modal__body').style.paddingRight`)
+	b.waitFor("the Approval body has no scroll gutter with the list open", `!document.getElementById('approval-name').closest('.bl-modal__body').style.paddingRight`)
 	open := b.eval(nameRight).(float64)
 	b.eval(`document.getElementById('approval-name').blur()`)
 	b.waitFor("the Approval list closed", `document.getElementById('approval-name-list').hidden`)
 	// The big scroll bar decides on the next frames after the list closes; let it settle before measuring.
 	b.eval(`new Promise((r) => setTimeout(r, 400))`)
-	b.waitFor("the Approval body has no scroll gutter", `!document.getElementById('approval-name').closest('.pb-modal__body').style.paddingRight`)
+	b.waitFor("the Approval body has no scroll gutter", `!document.getElementById('approval-name').closest('.bl-modal__body').style.paddingRight`)
 	near("the Approval Name box's right edge, list open against closed", open, b.eval(nameRight).(float64))
 	b.eval(`document.getElementById('approval-name').focus()`)
 	b.waitFor("the Approval list open again", `!document.getElementById('approval-name-list').hidden`)
@@ -229,7 +229,7 @@ func TestChromeLockPadLayout(t *testing.T) {
 	}
 	barOnTop("Approval", "#approval-name-list")
 	// The body does not scroll for the list, so it shows no bar of its own.
-	if n := b.eval(`[...document.getElementById('approval-name').closest('.pb-modal').querySelectorAll(':scope > .sode-bigscroll')].filter((x) => x.getClientRects().length).length`); n != float64(0) {
+	if n := b.eval(`[...document.getElementById('approval-name').closest('.bl-modal').querySelectorAll(':scope > .sode-bigscroll')].filter((x) => x.getClientRects().length).length`); n != float64(0) {
 		t.Errorf("the Approval body shows %v scroll bars for the open list, want none", n)
 	}
 

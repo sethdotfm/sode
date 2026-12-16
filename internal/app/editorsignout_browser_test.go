@@ -25,7 +25,7 @@ func TestChromeEditorSignOutLeavesEditing(t *testing.T) {
 	b.eval(`document.getElementById('ed-save').click(); true`)
 	b.waitFor("saved", `document.getElementById('ed-state').textContent === 'Saved' && location.search.startsWith('?panel=')`)
 	id := regexp.MustCompile(`panel=([\w-]+)`).FindStringSubmatch(b.eval(`location.search`).(string))[1]
-	was, _ := a.panels.get(id)
+	was, _ := a.panels.Get(id)
 
 	b.eval(`window.before = 1; document.getElementById('ed-live').click(); true`)
 	b.waitFor("the Live Editor opens", `!document.getElementById('ed-live-view').hidden`)
@@ -63,7 +63,7 @@ func TestChromeEditorSignOutLeavesEditing(t *testing.T) {
 	signInOnPad(b)
 	b.waitFor("signed in again", `!document.documentElement.dataset.sodeLock && document.getElementById('ed-state').textContent === 'Saved'`)
 	b.waitFor("a moment passes", `new Promise((ok) => setTimeout(() => ok(true), 1000))`)
-	if now, _ := a.panels.get(id); now.Rev != was.Rev {
+	if now, _ := a.panels.Get(id); now.Rev != was.Rev {
 		t.Fatalf("the panel changed after the sign-out: rev %d, was %d", now.Rev, was.Rev)
 	}
 	b.check()
@@ -90,7 +90,7 @@ func TestChromeEditorLostEditRightLeavesEditing(t *testing.T) {
 	b.eval(`window.before = 1; document.getElementById('ed-live').click(); true`)
 	b.waitFor("the Live Editor opens", `!document.getElementById('ed-live-view').hidden`)
 
-	p, _ := a.panels.get(id)
+	p, _ := a.panels.Get(id)
 	p.Owner = "u-another"
 	if _, err := a.panels.replace(p); err != nil {
 		t.Fatal(err)

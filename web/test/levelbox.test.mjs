@@ -122,7 +122,7 @@ test('typed text that is not a level list marks the input invalid', () => {
   const { input } = make();
   input.value = '9';
   input.listeners.input[0]();
-  assert.ok(input.classList.contains('pb-input--invalid'));
+  assert.ok(input.classList.contains('bl-input--invalid'));
 });
 
 test('levelbox.js imports nothing from History, plans or routes', () => {

@@ -1,13 +1,13 @@
 // The Via nodes of the main page (docs/tielines-design.md, Via). The Via mark goes after a source that tie lines feed.
 // A mixed chain also shows its level pie. The words are viarules.js's.
-import { el, endSrcLabel, routerOfItem } from './core.js';
+import { el, endSrcLabel, routerOfItem, setTip } from './core.js';
 import { viaWord, viaText, pieGroups } from './viarules.js';
 import { levelBar } from './levelview.js';
 
 // viaMark: "Via TIE 3, TIE 9" in the tie line color, "(mixed)" added for a mixed chain. The tip has the full chain.
 export function viaMark(row) {
   const m = el('span', 'sode-via', `${viaWord(row)}${row.mixed ? ' (mixed)' : ''}`);
-  m.dataset.pbTip = viaText(row, endSrcLabel);
+  setTip(m, viaText(row, endSrcLabel));
   return m;
 }
 

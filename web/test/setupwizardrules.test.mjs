@@ -10,7 +10,6 @@ import {
   stopAt,
   chipGoes,
   chipDone,
-  chipName,
   numberingChoices,
   finishMessage,
   routerLine,
@@ -34,7 +33,7 @@ const filled = () => ({
 });
 
 test('the hello config fills the fields, and Standard access is the default', () => {
-  const d = startAnswers({ brandText: 'B', router: '10.0.0.5:8910', levels: 4, levelNumbering: 'va', numberOffset: 0 }, {});
+  const d = startAnswers({ router: '10.0.0.5:8910', levels: 4, levelNumbering: 'va', numberOffset: 0 }, {});
   assert.equal(d.router, '10.0.0.5:8910');
   assert.equal(d.levels, '4');
   assert.equal(d.levelNumbering, 'va');
@@ -121,7 +120,7 @@ test('chips move between visited steps until Finish', () => {
 });
 
 test('a chip is done only when a later step was reached: the furthest visited step keeps its number', () => {
-  // On Access, then back to Style & User: Router is done, Access is not, since Finish was not pressed.
+  // On Access, then back to User: Router is done, Access is not, since Finish was not pressed.
   assert.deepEqual(
     [0, 1, 2, 3].map((i) => chipDone(i, 0, 2)),
     [false, true, false, false],
@@ -134,12 +133,6 @@ test('a chip is done only when a later step was reached: the furthest visited st
     [0, 1, 2, 3].map((i) => chipDone(i, 3, 3)),
     [true, true, true, false],
   );
-});
-
-test('Run setup again has no Add a first user, so its first chip says Style', () => {
-  assert.equal(chipName('welcome', 'Style & User', false), 'Style & User');
-  assert.equal(chipName('welcome', 'Style & User', true), 'Style');
-  assert.equal(chipName('router', 'Router', true), 'Router');
 });
 
 test('level numbering reads from the level count', () => {
@@ -208,7 +201,7 @@ test('the Router step refuses a Router title longer than 32 characters', () => {
 });
 
 test('a tab keeps its answers but never the PINs, and gets them back after Take control', () => {
-  const d = { ...filled(), pin2: '2468', routerTitle: 'Studio Ultrix', brandText: 'Studio B' };
+  const d = { ...filled(), pin2: '2468', routerTitle: 'Studio Ultrix' };
   const kept = keptAnswers(d);
   assert.equal('pin' in kept, false);
   assert.equal('pin2' in kept, false);
@@ -234,14 +227,14 @@ test('the Connection heading names the first router on first run only', () => {
   assert.equal(connectionTitle(true), 'Connection');
 });
 
-const plain = (parts) => parts.map((p) => (typeof p === 'string' ? p : p.br ? '\n' : (p.strong ?? p.mono))).join('');
+const plain = (parts) => parts.map((p) => (typeof p === 'string' ? p : p.br ? '\n' : (p.strong ?? p.num))).join('');
 
 test('Done says Congratulations, then who, which router and which preset', () => {
   const parts = doneParts('Seth', '127.0.0.1:8910', 'Open access', true);
   assert.equal(plain(parts), 'Congratulations!\nYou are signed in as Seth and connected to the router at 127.0.0.1:8910 with Open access permissions.');
   assert.deepEqual(
     parts.filter((p) => typeof p !== 'string'),
-    [{ br: true }, { strong: 'Seth' }, { mono: '127.0.0.1:8910' }],
+    [{ br: true }, { strong: 'Seth' }, { num: '127.0.0.1:8910' }],
   );
 });
 
@@ -254,9 +247,12 @@ test('Done before the router answers says Sode keeps trying', () => {
 
 test('Settings > Routers has the same Multi destination help tip as the wizard', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const m = html.match(/id="cfg-rt-fireMode-help"[^>]*data-pb-tip="([^"]*)"/);
+  const m = html.match(/<button data-sode-tip="([^"]*)"[^>]*id="cfg-rt-fireMode-help"/);
   assert.ok(m, 'no help button by Multi destination');
   assert.equal(m[1], FIRE_MODE_TIP);
+  // A screen reader does not read the tip, so the button's description repeats it.
+  assert.match(html, /id="cfg-rt-fireMode-help"[^>]*aria-describedby="cfg-rt-fireMode-help-text"/);
+  assert.equal(html.match(/<span class="bl-sr-only" id="cfg-rt-fireMode-help-text">([^<]*)</)?.[1], FIRE_MODE_TIP);
   assert.ok(FIRE_MODE_TIP.includes('One after another'));
   assert.ok(FIRE_MODE_TIP.includes('Router salvo'));
 });

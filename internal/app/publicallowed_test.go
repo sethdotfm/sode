@@ -1,10 +1,6 @@
 package app
 
-import (
-	"testing"
-
-	"github.com/sethdotfm/sode/internal/config"
-)
+import "testing"
 
 // Public panels allowed (Settings > Access > Panels): off, no panel is Public on the floor.
 
@@ -44,7 +40,7 @@ func TestPublicPanelsOffEndsEveryPublicKey(t *testing.T) {
 	}
 	wantNotPublic(t, askPublic(a, apiPeer, one))
 	// The panel keeps its mode, so it opens again by itself when the switch is back on.
-	if p, _ := a.panels.get(one); p.Acts != panelActsPublic {
+	if p, _ := a.panels.Get(one); p.Acts != panelActsPublic {
 		t.Fatalf("acts %q after the switch", p.Acts)
 	}
 	setPublicPanels(t, a, true)
@@ -62,28 +58,6 @@ func TestPublicPanelsOffRefusesASwitchToPublic(t *testing.T) {
 	wantErr(t, apiSend(a, "PUT", "/api/v1/panels/"+id, cy, publicPanel+`}`), 403, "public_panels_off")
 	if rec := apiSend(a, "PUT", "/api/v1/panels/"+pub, cy, `{"name":"Lobby 2","acts":"public"}`); rec.Code != 200 {
 		t.Fatalf("an edit of a Public panel: %d %s", rec.Code, rec.Body.String())
-	}
-}
-
-func TestPanelsFieldsNeedRecheck(t *testing.T) {
-	a := newTestApp(t, withAdministrator)
-	p := dialPeer(t, a)
-	p.signIn("Ada", "2468")
-	saveForm := func(edit func(*config.Config)) map[string]any {
-		cfg := a.r().cfg.Clone()
-		edit(&cfg)
-		p.send(map[string]any{"t": "config", "config": cfg})
-		return p.until("configResult")
-	}
-	needsRecheck(t, "Public panels allowed", saveForm(func(c *config.Config) { c.PublicPanels = false }))
-	needsRecheck(t, "new-panel Authentication mode", saveForm(func(c *config.Config) { c.NewPanelActs = "session" }))
-	if c := a.r().cfg; !c.PublicPanels || c.NewPanelActs != "public" {
-		t.Fatalf("saved without a recheck: %v %q", c.PublicPanels, c.NewPanelActs)
-	}
-	passed(t, "recheck", p.recheck("2468"))
-	passed(t, "both after a recheck", saveForm(func(c *config.Config) { c.PublicPanels, c.NewPanelActs = false, "session" }))
-	if c := a.r().cfg; c.PublicPanels || c.NewPanelActs != "session" {
-		t.Fatalf("not saved: %v %q", c.PublicPanels, c.NewPanelActs)
 	}
 }
 

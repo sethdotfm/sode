@@ -72,8 +72,6 @@ test('common words reach their section', () => {
     undo: 'history',
     audit: 'proxy',
     proxy: 'proxy',
-    brand: 'branding',
-    border: 'branding',
     salvo: 'salvos',
   };
   for (const [q, sec] of Object.entries(cases)) {
@@ -213,7 +211,7 @@ test('every result names its topic', () => {
 
 test("a topic name finds that topic's sections", () => {
   const hits = find(buildIndex(sections()), 'look and feel');
-  assert.equal(hits.length, 5);
+  assert.equal(hits.length, 4);
   assert.ok(hits.every((h) => h.topic === 'Look and feel'));
 });
 

@@ -105,7 +105,7 @@ function showFailed(n, refused) {
 // The file holds no PINs, so the first Administrator gets a new one here.
 function askPin(file, text) {
   const field = (id, label) => {
-    const input = el('input', 'pb-input');
+    const input = el('input', 'bl-input sode-well');
     Object.assign(input, { id, type: 'password', inputMode: 'numeric', autocomplete: 'off' });
     const lab = el('label', '', label);
     lab.htmlFor = id;

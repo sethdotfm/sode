@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // Seam: the review's `settingsReview` and the one Save's `settingsSave` over the WebSocket. The
@@ -303,10 +304,10 @@ func TestInterruptionsLocksGuestRoleAndAutoLockEndNothing(t *testing.T) {
 
 // publicPanelsRow finds the save of publicPanels. The floor's panel instance also writes a Settings saves row (its
 // API client), at its own time, so the order of the two rows changes.
-func publicPanelsRow(t *testing.T, rows []Sent) Sent {
+func publicPanelsRow(t *testing.T, rows []logstore.Sent) logstore.Sent {
 	t.Helper()
 	for _, e := range rows {
-		if e.Kind != kindSettings {
+		if e.Kind != logstore.KindSettings {
 			continue
 		}
 		for k := range fieldsByKey(e) {
@@ -316,7 +317,7 @@ func publicPanelsRow(t *testing.T, rows []Sent) Sent {
 		}
 	}
 	t.Fatal("no Settings saves row for publicPanels")
-	return Sent{}
+	return logstore.Sent{}
 }
 
 func TestInterruptionsGoInTheSettingsSavesRow(t *testing.T) {
@@ -352,7 +353,7 @@ func TestInterruptionsInTheLogAreForAdministrators(t *testing.T) {
 	defer startLog(t, f.a)()
 	f.reviewAndSave(map[string]any{"publicPanels": false})
 	waitSaves(t, f.a, 2)
-	read := func(name, pin string) Sent {
+	read := func(name, pin string) logstore.Sent {
 		p := dialPeer(t, f.a)
 		p.signIn(name, pin)
 		p.send(map[string]any{"t": "log", "before": -1, "n": 100})

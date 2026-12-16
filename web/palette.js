@@ -21,7 +21,8 @@ import { closeShown } from './dialogkeys.js';
 import { closeOpenConfirm } from './keyconfirm.js';
 import { lockState } from './lock.js';
 import { lockCovers } from './lockrules.js';
-import { pref, isDark, flipTheme } from './device.js';
+import { pref, isDark, flipTheme, stepPref, themeHeld, toggleHideHistory, hideHistoryOn } from './device.js';
+import { PREFS, PREF_LABELS } from './prefs.js';
 import { profileName, profile, saveProfile } from './profile.js';
 import { readJSON, writeJSON, readTab, writeTab } from './store.js';
 import { myRights } from './editorrights.js';
@@ -145,6 +146,7 @@ export function paletteRows() {
     panels,
     settings,
     who: who(),
+    hideHistory: pref('hideHistory'),
     keyList: hasKeyList(),
   });
 }
@@ -179,7 +181,7 @@ export function unsavedEdits() {
 }
 
 const input = el('input', {
-  class: 'pb-input sode-palette__q',
+  class: 'bl-input sode-well sode-palette__q',
   type: 'text',
   role: 'combobox',
   'aria-expanded': 'true',
@@ -203,12 +205,12 @@ const dlg = modal({
   titleId: 'palette-title',
   title: 'Palette',
   // The search box says what this is, so the title is for screen readers only.
-  headCls: 'pb-sr-only',
+  headCls: 'bl-sr-only',
   cls: 'sode-palette',
   rootCls: 'sode-palette__scrim',
   rootId: 'palette',
   dialogId: 'palette-dialog',
-  body: el('div', 'pb-modal__body sode-palette__body', input, where, list, why, note, foot),
+  body: el('div', 'bl-modal__body sode-palette__body', input, where, list, why, note, foot),
   onEsc: () => back1(),
 });
 // A panel page draws no bars of its own (bigScrollAll), so the list gets one here.
@@ -243,11 +245,12 @@ function rowNode(row, i, pinned) {
         {
           type: 'button',
           tabindex: -1,
-          class: 'pb-btn pb-btn--ghost pb-btn--sm pb-btn--icon pb-tip--end sode-palette__mark',
+          class: 'bl-btn bl-btn--ghost bl-btn--sm bl-btn--icon sode-palette__mark',
           'aria-label': `More for ${row.label}`,
           'aria-haspopup': 'menu',
           'aria-expanded': 'false',
-          'data-pb-tip': 'Pin and Bookmark',
+          tip: 'Pin and Bookmark',
+          tipPos: 'end',
           'data-mark': '',
         },
         icon('ellipsis'),
@@ -327,14 +330,14 @@ function mark() {
 function showWhy(row) {
   picked = row;
   const button = (cls, text, go) => {
-    const b = el('button', { type: 'button', class: `pb-btn ${cls} pb-btn--sm` }, text);
+    const b = el('button', { type: 'button', class: `bl-btn ${cls} bl-btn--sm` }, text);
     b.addEventListener('click', go);
     return b;
   };
   const offers = row.access.offer.map((o) =>
     o === 'stepIn'
-      ? button('pb-btn--outline', 'Step in…', () => runRow(row, { offer: 'stepIn' }))
-      : button('pb-btn--outline', 'Open and ask for Approval on Save', () => runRow(row, { offer: 'approval' })),
+      ? button('bl-btn--outline sode-btn--fill', 'Step in…', () => runRow(row, { offer: 'stepIn' }))
+      : button('bl-btn--outline sode-btn--fill', 'Open and ask for Approval on Save', () => runRow(row, { offer: 'approval' })),
   );
   why.replaceChildren(
     el('p', null, el('strong', null, row.label), `: ${row.access.why}`),
@@ -342,7 +345,7 @@ function showWhy(row) {
       'div',
       'sode-palette__offers',
       ...offers,
-      button('pb-btn--ghost', 'Back', () => hideWhy()),
+      button('bl-btn--ghost', 'Back', () => hideWhy()),
     ),
   );
   why.hidden = false;
@@ -372,6 +375,12 @@ export function runRow(row, { fill = false, offer = '', newTab = false, press = 
     // The Palette stays open, so this pick is not one that the user left at once.
     lastFirst = null;
     return rereadInPalette();
+  }
+  // A page that holds its own theme (a panel that stores one) keeps it, as the theme key does. The Palette says why.
+  if (row.key === 'action:theme' && themeHeld() && dlg.shown()) {
+    notePick(row.key);
+    lastFirst = null;
+    return say(HELD_THEME);
   }
   close(false);
   if (row.kind === 'url') return openUrl(row.target.url, row.target.newTab);
@@ -432,6 +441,8 @@ function movePinned(key, where) {
   if (to >= 0) cur = to;
   mark();
 }
+const HELD_THEME = 'Not changed: this panel has its own theme. Change it in the panel editor.';
+
 function say(text) {
   note.textContent = text;
 }
@@ -476,9 +487,18 @@ function runHere(row) {
   else if (id === 'signOut') emit('logout');
   else if (id === 'stepOut') stepOut();
   else if (id === 'theme') {
+    if (themeHeld()) return showResult('warn', 'Theme not changed', HELD_THEME);
     const dark = isDark();
     flipTheme();
     showResult('done', 'Theme changed', `The theme is ${dark ? 'light' : 'dark'} now.`);
+  } else if (id === 'scale' || id === 'density') {
+    stepPref(id);
+    const name = PREF_LABELS[id];
+    showResult('done', `${name} changed`, `The ${name.toLowerCase()} is ${PREFS[id].values[pref(id)]} now.`);
+  } else if (id === 'hideHistory') {
+    toggleHideHistory();
+    const on = hideHistoryOn();
+    showResult('done', on ? 'History hidden' : 'History shown', on ? 'History is hidden on this browser now.' : 'History shows on this browser now.');
   }
 }
 
@@ -650,7 +670,7 @@ async function readPanels() {
   return true;
 }
 
-// The box grows into the Palette. --pb-motion-normal is 0 under reduced motion, so it opens at once there.
+// The box grows into the Palette. --bl-motion-normal is 0 under reduced motion, so it opens at once there.
 function grow(from) {
   const d = dlg.dialog;
   const a = from.getBoundingClientRect();

@@ -63,14 +63,14 @@ func TestChromeStatusInfoWithLogRights(t *testing.T) {
 		const st = [...document.querySelectorAll('#conn .sode__state')];
 		const use = (n, sel) => n.querySelector(sel)?.getAttribute('href');
 		const open = document.querySelector('#conn-routers > button.sode__conn-open');
-		return st.length === 2 && st.every((d) => d.dataset.state === 'ok' && d.getAttribute('role') === 'img' && use(d, '.sode__state-badge use') === '#pb-i-circle-check')
-			&& use(st[0], ':scope > svg use') === '#pb-i-server' && use(st[1], ':scope > svg use') === '#pb-i-server-nas'
+		return st.length === 2 && st.every((d) => d.dataset.state === 'ok' && d.getAttribute('role') === 'img' && use(d, '.sode__state-badge use') === '#bl-i-circle-check')
+			&& use(st[0], ':scope > svg use') === '#bl-i-server' && use(st[1], ':scope > svg use') === '#bl-i-sode-server-nas'
 			&& st.map((d) => d.getAttribute('aria-label')).join('|') === 'Server connected|Router connected'
-			&& [...document.querySelectorAll('#conn .pb-status')].map((s) => s.textContent).join('|') === 'Server|Router'
+			&& [...document.querySelectorAll('#conn .bl-status')].map((s) => s.textContent).join('|') === 'Server|Router'
 			&& !!open && open.contains(st[1]) && open.getAttribute('aria-expanded') === 'false' && !document.getElementById('conn').hasAttribute('title');
 	})()`)
 	b.waitFor("the hover box is shut", `!(`+hoverBoxOpen+`)`)
-	pointAt(b, "#conn > .pb-status")
+	pointAt(b, "#conn > .bl-status")
 	b.waitFor("a hover on the Server status shows the hover box", hoverBoxOpen+` && !(`+routerListOpen+`)`)
 	b.waitFor("Server run time from api/health", `/Server run time\s*\d+ (second|minute)/.test(`+hoverBoxText+`)`)
 	b.waitFor("Router link and address", `/Router link\s*Connected/.test(`+hoverBoxText+`) && /Address\s*127\.0\.0\.1:/.test(`+hoverBoxText+`)`)
@@ -135,7 +135,7 @@ func TestChromeStatusInfoWithLogRights(t *testing.T) {
 // uptime, since a refused ask writes a locked row to the Communication Log.
 func TestChromeStatusInfoWithoutLogRights(t *testing.T) {
 	b := statusInfoPage(t, config.Locks{Log: true})
-	pointAt(b, "#conn > .pb-status")
+	pointAt(b, "#conn > .bl-status")
 	b.waitFor("hover box open", hoverBoxOpen)
 	b.waitFor("Server run time and Router link in the hover box", `/Server run time\s*\d+ (second|minute)/.test(`+hoverBoxText+`) && /Router link\s*Connected/.test(`+hoverBoxText+`)`)
 	b.eval(`new Promise((r) => setTimeout(r, 500))`)
@@ -157,7 +157,7 @@ func TestChromeStatusInfoWithoutLogRights(t *testing.T) {
 }
 
 // Nine routers: A and B up, C to I at an address where nothing listens, so they never connected. The bar has one
-// amber Routers icon with "7 of 9 down", and no prefixes. The Degraded note is one sentence with Show routers, which
+// red Routers icon with "7 of 9 down", and no prefixes. The Degraded note is one sentence with Show routers, which
 // opens the list. A hover on the Routers icon shows the hover box: the lost routers first, 7 of them, then "And 2
 // more", with no scroll bar. The list puts the lost routers first, has a find box, and an open row of a router that
 // never connected says "Check the address.". An Administrator's Router settings opens Settings at that router's row. On the
@@ -191,10 +191,10 @@ func TestChromeRouterListManyRouters(t *testing.T) {
 	b.waitFor("Home", `document.documentElement.dataset.view !== 'settings'`)
 	b.eval(`window.sent = []; const send = WebSocket.prototype.send; WebSocket.prototype.send = function (d) { sent.push(JSON.parse(d)); return send.call(this, d); }; true`)
 
-	b.waitFor("one amber Routers icon that counts the lost routers", `(() => {
+	b.waitFor("one red Routers icon in the kit's error chip that counts the lost routers", `(() => {
 		const st = [...document.querySelectorAll('#conn-routers .sode__state')];
 		const open = document.querySelector('#conn-routers > .sode__conn-open');
-		return st.length === 1 && st[0].dataset.state === 'warn' && open.textContent === '7 of 9 down'
+		return st.length === 1 && st[0].dataset.state === 'error' && open.classList.contains('bl-conn--error') && open.textContent === '7 of 9 down'
 			&& st[0].getAttribute('aria-label') === 'Routers: 7 of 9 down' && document.getElementById('conn-addr').textContent === '';
 	})()`)
 	b.waitFor("the Degraded note is one sentence with Show routers", `(() => {
@@ -267,11 +267,13 @@ func TestChromeRouterListManyRouters(t *testing.T) {
 	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 390, "height": 844, "deviceScaleFactor": 1, "mobile": true})
 	b.call("Emulation.setTouchEmulationEnabled", map[string]any{"enabled": true, "maxTouchPoints": 5})
 	b.open(srv.URL + "/")
-	b.waitFor("the phone header fits, with one Routers icon", `(() => {
+	b.waitFor("the phone header fits, with one Routers icon and nothing over another", `(() => {
 		if (document.documentElement.dataset.layout !== 'phone') return false;
 		const st = document.querySelectorAll('#m-routers .sode__state');
 		const s = document.getElementById('m-settings').getBoundingClientRect();
-		return st.length === 1 && st[0].dataset.state === 'warn' && s.right <= innerWidth && s.width > 0
+		const row = [...document.querySelectorAll('.sode-m__head > :not(.sode-m__head-actions), .sode-m__head-actions > *')].filter((n) => n.getClientRects().length && n.getBoundingClientRect().width > 0 && !n.classList.contains('sode-statusinfo'));
+		const apart = row.length >= 4 && row.every((n, i) => i === 0 || row[i - 1].getBoundingClientRect().right <= n.getBoundingClientRect().left + 0.5);
+		return apart && st.length === 1 && st[0].dataset.state === 'error' && s.right <= innerWidth && s.width > 0
 			&& document.querySelector('#m-routers .sode__conn-open').textContent === '7 of 9 down';
 	})()`)
 	b.eval(`document.querySelector('#m-routers .sode__conn-open').click(); true`)

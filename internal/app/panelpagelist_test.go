@@ -48,12 +48,12 @@ func TestPagesOldFileLoadsAsOnePageAndSavesOnlyPages(t *testing.T) {
 	os.WriteFile(path, old, 0o644)
 
 	s := loadPanels(filepath.Join(dir, "config.yaml"))
-	p, ok := s.get("p-0000abcd")
+	p, ok := s.Get("p-0000abcd")
 	if !ok || len(p.Pages) != 1 || !p.Pages[0].Enabled || len(p.Pages[0].Cells) != 2 || p.Pages[0].ID == "" || p.LegacyCells != nil {
 		t.Fatalf("not one enabled Page: %+v", p)
 	}
 	// A restart before the first save names the Page the same, so nothing that saw its id goes stale.
-	if again, _ := loadPanels(filepath.Join(dir, "config.yaml")).get("p-0000abcd"); again.Pages[0].ID != p.Pages[0].ID {
+	if again, _ := loadPanels(filepath.Join(dir, "config.yaml")).Get("p-0000abcd"); again.Pages[0].ID != p.Pages[0].ID {
 		t.Fatalf("Page id moved across loads: %q then %q", p.Pages[0].ID, again.Pages[0].ID)
 	}
 	if _, err := s.replace(p); err != nil {
@@ -219,7 +219,7 @@ func TestPagesTravelWithPushCopyRestoreSetAndTemplate(t *testing.T) {
 		t.Fatalf("a template kept Page 2's contents: %v", c)
 	}
 	again := loadTemplates(a.cfgPath)
-	if t2, _ := again.get(tpl["id"].(string)); len(t2.Pages) != 2 || t2.Pages[0].ID != "cams" {
+	if t2, _ := again.Get(tpl["id"].(string)); len(t2.Pages) != 2 || t2.Pages[0].ID != "cams" {
 		t.Fatalf("template after reload %+v", t2)
 	}
 }
@@ -229,7 +229,7 @@ func TestPagesOldTemplateAndCheckpointLoadAsOnePage(t *testing.T) {
 	os.MkdirAll(filepath.Join(dir, "templates", "me"), 0o755)
 	os.WriteFile(filepath.Join(dir, "templates", "me", "t-0000abcd.yaml"), []byte("id: t-0000abcd\nname: Old\nscope: me\nowner: Ana\nrows: 1\ncols: 1\ncells:\n    - {r: 1, c: 1, kind: take}\n"), 0o644)
 	ts := loadTemplates(filepath.Join(dir, "config.yaml"))
-	if tp, ok := ts.get("t-0000abcd"); !ok || len(tp.Pages) != 1 || len(tp.Pages[0].Cells) != 1 || tp.LegacyCells != nil {
+	if tp, ok := ts.Get("t-0000abcd"); !ok || len(tp.Pages) != 1 || len(tp.Pages[0].Cells) != 1 || tp.LegacyCells != nil {
 		t.Fatalf("old template %+v", tp)
 	}
 

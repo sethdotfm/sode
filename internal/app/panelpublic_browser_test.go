@@ -123,7 +123,7 @@ func TestChromeEditorPublic(t *testing.T) {
 	}
 	b.eval(`document.querySelector('.sode-lock__key[data-key="enter"]').click()`)
 	b.waitFor("lock gone", `!document.documentElement.dataset.sodeLock`)
-	b.waitFor("panel loaded", `document.getElementById('ed-name').value === 'Foyer' && !!document.querySelector('#ed-side .pb-tab')`)
+	b.waitFor("panel loaded", `document.getElementById('ed-name').value === 'Foyer' && !!document.querySelector('#ed-side .bl-tab')`)
 
 	access := `document.getElementById('panel-ed-access').innerText`
 	b.eval(`document.getElementById('tab-ed-access').click(); true`)
@@ -143,7 +143,7 @@ func TestChromeEditorPublic(t *testing.T) {
 	}
 
 	b.eval(`document.getElementById('ed-share').click(); true`)
-	keyTab := `[...document.querySelectorAll('.sode-ov__share .pb-tab')].find((x) => x.textContent === 'Link with key')`
+	keyTab := `[...document.querySelectorAll('.sode-ov__share .bl-tab')].find((x) => x.textContent === 'Link with key')`
 	b.waitFor("Link with key is muted", keyTab+`?.getAttribute('aria-disabled') === 'true'`)
 	b.eval(keyTab + `.click(); true`)
 	b.waitFor("the tab shows the Item link", `/\/panels\/`+id+`#install=[0-9a-f]{16}$/.test(document.querySelector('.sode-ov__keytab .sode-linkrow__text')?.value)`)

@@ -1,6 +1,6 @@
 // An ordered list's rows: drag to reorder, Move up, Move down, Remove, and the caller's own actions before them. Rules
 // are orderedlistrules.js. The caller draws each row's body and holds the list; the editor's Pages bar is one user.
-import { el, icon } from './core.js';
+import { el, icon, setTip } from './core.js';
 import { btn } from './formbits.js';
 import { dropTo, canMove, edgeStep } from './orderedlistrules.js';
 
@@ -33,10 +33,10 @@ export function createOrderedList(opts) {
   };
 
   const iconBtn = (name, tip, act, fn) => {
-    const b = btn('pb-btn--ghost pb-btn--icon pb-btn--sm', '', fn);
+    const b = btn('bl-btn--ghost bl-btn--icon bl-btn--sm', '', fn);
     b.append(icon(name));
     b.setAttribute('aria-label', tip);
-    b.dataset.pbTip = tip;
+    setTip(b, tip);
     b.dataset.act = act;
     return b;
   };
@@ -64,7 +64,7 @@ export function createOrderedList(opts) {
         }
         b.dataset.i = String(i);
         b.disabled = !!(readOnly || off || (ours && fixed));
-        if (ours && fixed) b.dataset.pbTip = fixed;
+        if (ours && fixed) setTip(b, fixed);
         return b;
       }),
     );
@@ -72,8 +72,7 @@ export function createOrderedList(opts) {
     if (grip) {
       grip.setAttribute('aria-hidden', 'true');
       // From the start, since the grip sits at the list's left edge and a centred tip would leave the window.
-      grip.classList.add('pb-tip--start');
-      grip.dataset.pbTip = fixed || 'Drag to move';
+      setTip(grip, fixed || 'Drag to move', 'start');
     }
     const li = el('li', opts.rowClass, ...(grip ? [grip] : []), ...(r.body || []), tools);
     li.dataset.id = r.id;
@@ -131,7 +130,7 @@ export function createOrderedList(opts) {
   // Chrome cuts the image at the window's edge, so the chip is drawn in the window, under the pointer, where the
   // image goes anyway.
   function dragImage(e, text) {
-    const chip = el('span', 'pb-chip sode-drag-chip', icon('grip-vertical'), text);
+    const chip = el('span', 'bl-chip sode-chip sode-drag-chip', icon('grip-vertical'), text);
     const x = Math.max(0, e.clientX - DRAG_AT);
     const y = Math.max(0, e.clientY - DRAG_AT);
     chip.style.left = `${x}px`;

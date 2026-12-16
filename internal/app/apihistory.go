@@ -8,6 +8,7 @@ import (
 	"strconv"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // The Communication Log ignores visibility: it shows raw router messages, and the log scope is the gate.
@@ -59,7 +60,7 @@ func (a *App) apiHistory(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 		log.Printf("api history: %v", err)
 	}
 	v := a.view(cl)
-	out := make([]Entry, 0, len(page))
+	out := make([]logstore.Entry, 0, len(page))
 	for _, e := range page {
 		if e, ok := v.Entry(e); ok {
 			out = append(out, e)
@@ -79,7 +80,7 @@ func (a *App) apiLastGroup(w http.ResponseWriter, _ *http.Request, cl *apiCtx) {
 			log.Printf("api last group: %v", err)
 		}
 		var id string
-		var out []Entry
+		var out []logstore.Entry
 		for _, e := range page { // newest first
 			if e.Ext || e.Protect != "" || e.Group == "" || (id != "" && e.Group != id) {
 				continue
@@ -115,7 +116,7 @@ func (a *App) apiLog(w http.ResponseWriter, r *http.Request, _ *apiCtx) {
 	// A key never acts as an Administrator, so it never gets Hidden values.
 	page = forReader(a.mergeSaves(page, before, more), false)
 	if page == nil {
-		page = []Sent{}
+		page = []logstore.Sent{}
 	}
 	apiJSON(w, map[string]any{"before": before, "entries": page, "more": more, "total": a.sent.Total()})
 }

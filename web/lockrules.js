@@ -244,7 +244,7 @@ export const signInWon = (v, { enforced, unlocked, user }) => (v.mode === MODE.S
 // heldUser: whose held Lock this tab shows (the server's held state carries no name).
 export const chipShown = ({ covered, letter, user, heldUser = '' }) => (letter ? !!user : !covered || !!heldUser);
 
-// The chip's Sign in button: a guest on the page with nothing over it. Its words are the guest state on Home (patchbay: status
+// The chip's Sign in button: a guest on the page with nothing over it. Its words are the guest state on Home (the kit: status
 // always with text). It opens the same pad as Settings > My user > Sign in (bus `login`).
 export const chipSignInShown = (s, v, covered) => v.mode === MODE.PAGE && !covered && signInOffered(s);
 

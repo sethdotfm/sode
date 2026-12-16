@@ -10,8 +10,8 @@ func TestChromeIconLibraryUploadPickAndDraw(t *testing.T) {
 	b, a, _, id := editorTabPrep(t, `{"name":"Lib","rows":2,"cols":2,"cells":[{"r":1,"c":1,"kind":"source","n":1,"artB":"2"}]}`, nil)
 	sq := `document.querySelector('.sode-ed__sq[data-r="1"][data-c="1"]')`
 	b.eval(`(() => { const s = ` + sq + `; const r = s.getBoundingClientRect(); s.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.x + 4, clientY: r.y + 4 })); })()`)
-	b.waitFor("the Cell tab", `document.querySelector('#ed-side .pb-tab[aria-selected="true"]')?.textContent === 'Cell'`)
-	b.eval(`[...document.querySelectorAll('#panel-ed-cell .pb-btn')].find((x) => x.textContent === 'Choose icon').click(); true`)
+	b.waitFor("the Cell tab", `document.querySelector('#ed-side .bl-tab[aria-selected="true"]')?.textContent === 'Cell'`)
+	b.eval(`[...document.querySelectorAll('#panel-ed-cell .bl-btn')].find((x) => x.textContent === 'Choose icon').click(); true`)
 	b.waitFor("the Uploaded section, empty, with no upload in the sidebar", `!!document.getElementById('ed-lib-open')?.offsetParent && document.getElementById('ed-lib-icons').hidden && !document.getElementById('ed-lib-upload').offsetParent && !document.getElementById('ed-side').contains(document.getElementById('ed-lib-upload'))`)
 	b.eval(`document.getElementById('ed-lib-open').click(); true`)
 	b.waitFor("the Icon library dialog opens on the name", `!document.getElementById('ed-lib-dialog').hidden && !!document.getElementById('ed-lib-upload').offsetParent && document.activeElement === document.getElementById('ed-lib-name')`)
@@ -28,14 +28,14 @@ func TestChromeIconLibraryUploadPickAndDraw(t *testing.T) {
 	b.waitFor("the upload picked it for the cell", sq+`.querySelector('img.sode-panel__art-a') !== null`)
 	b.eval(`document.getElementById('ed-lib-close').click(); true`)
 	b.waitFor("Close shuts the dialog", `document.getElementById('ed-lib-dialog').hidden`)
-	b.eval(`[...document.querySelector('#panel-ed-cell .sode-side__col-top').querySelectorAll('.pb-btn')].find((x) => x.textContent === 'None').click(); true`)
+	b.eval(`[...document.querySelector('#panel-ed-cell .sode-side__col-top').querySelectorAll('.bl-btn')].find((x) => x.textContent === 'None').click(); true`)
 	b.waitFor("None cleared it", sq+`.querySelector('img.sode-panel__art-a') === null`)
 	b.eval(`document.querySelector('#ed-lib-icons [data-lib]').click(); true`)
 	b.waitFor("the tile picks it, pressed, with Icon B as a badge", sq+`.querySelector('img.sode-panel__art-a') !== null && !!`+sq+`.querySelector('.sode-panel__art-b--badge') && document.querySelector('#ed-lib-icons [data-lib]').getAttribute('aria-pressed') === 'true'`)
 
 	b.eval(`document.getElementById('ed-save').click()`)
 	b.waitSaved("saved")
-	if p, _ := a.panels.get(id); p.Pages[0].Cells[0]["art"] != lib {
+	if p, _ := a.panels.Get(id); p.Pages[0].Cells[0]["art"] != lib {
 		t.Fatalf("stored art %v, want %s", p.Pages[0].Cells[0]["art"], lib)
 	}
 
@@ -74,8 +74,8 @@ func TestChromeIconLibraryRenameAndDelete(t *testing.T) {
 	}
 	b.waitFor("the canvas draws the library icon", drawn(sq))
 	b.eval(`(() => { const s = ` + sq + `; const r = s.getBoundingClientRect(); s.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.x + 4, clientY: r.y + 4 })); })()`)
-	b.waitFor("the Cell tab", `document.querySelector('#ed-side .pb-tab[aria-selected="true"]')?.textContent === 'Cell'`)
-	b.eval(`[...document.querySelectorAll('#panel-ed-cell .pb-btn')].find((x) => x.textContent === 'Choose icon').click(); true`)
+	b.waitFor("the Cell tab", `document.querySelector('#ed-side .bl-tab[aria-selected="true"]')?.textContent === 'Cell'`)
+	b.eval(`[...document.querySelectorAll('#panel-ed-cell .bl-btn')].find((x) => x.textContent === 'Choose icon').click(); true`)
 	b.waitFor("the picker's tile", `!!document.querySelector('#ed-lib-icons [data-lib]')`)
 	b.eval(`document.getElementById('ed-lib-open').click(); true`)
 	b.waitFor("Rename or delete, for a Trusted user", `!!document.querySelector('#ed-lib-manage-icons [data-lib]')?.offsetParent`)
@@ -142,8 +142,8 @@ func TestChromeIconLibrarySVGTakesTheTextColour(t *testing.T) {
 	sq := `document.querySelector('.sode-ed__sq[data-r="1"][data-c="1"]')`
 	b.waitFor("the editor canvas draws the SVG as a tinted mask", tinted(sq)+` !== ''`)
 	b.eval(`(() => { const s = ` + sq + `; const r = s.getBoundingClientRect(); s.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.x + 4, clientY: r.y + 4 })); })()`)
-	b.waitFor("the Cell tab", `document.querySelector('#ed-side .pb-tab[aria-selected="true"]')?.textContent === 'Cell'`)
-	b.eval(`[...document.querySelectorAll('#panel-ed-cell .pb-btn')].find((x) => x.textContent === 'Choose icon').click(); true`)
+	b.waitFor("the Cell tab", `document.querySelector('#ed-side .bl-tab[aria-selected="true"]')?.textContent === 'Cell'`)
+	b.eval(`[...document.querySelectorAll('#panel-ed-cell .bl-btn')].find((x) => x.textContent === 'Choose icon').click(); true`)
 	b.waitFor("the picker tile is a mask too", `(() => { const m = document.querySelector('#ed-lib-icons [data-lib] .sode-side__lib-img'); return !!m && !m.hidden && m.tagName !== 'IMG' && m.offsetWidth > 0 && getComputedStyle(m).maskImage.startsWith('url("blob:'); })()`)
 
 	b.open(b.eval(`location.origin`).(string) + "/panels/" + id)

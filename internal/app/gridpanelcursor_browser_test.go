@@ -67,7 +67,7 @@ func TestChromeGridPanelCursor(t *testing.T) {
 	})()`)
 	b.waitFor("the cursor's source and destination names are outlined in the strong text colour", gridCued+` === '3,2' && (() => {
 		const n = document.querySelector('.sode-gridpanel__src[data-cue]');
-		const p = document.createElement('i'); p.style.color = 'var(--pb-text-strong)'; document.body.append(p);
+		const p = document.createElement('i'); p.style.color = 'var(--bl-text-strong)'; document.body.append(p);
 		const want = getComputedStyle(p).color; p.remove();
 		const s = getComputedStyle(n);
 		return s.outlineStyle === 'solid' && s.outlineColor === want && parseFloat(s.outlineWidth) >= 2;
@@ -85,14 +85,26 @@ func TestChromeGridPanelCursor(t *testing.T) {
 	b.eval(`document.getElementById('confirm-cancel').click(); document.getElementById('panel-clear').click(); true`)
 	b.waitFor("Cancel and Clear drop it", `document.getElementById('confirm').hidden && !(`+staged+`)`)
 
+	// One screen is the Destination rows the scroller shows whole above its big scroll bar; the deck's height sets how
+	// many.
+	screen := b.eval(`(() => {
+		const sc = document.querySelector('.sode-gridpanel__scroll');
+		const top = sc.getBoundingClientRect().top + sc.clientTop;
+		const bar = sc.parentElement.querySelector('.sode-bigscroll--x');
+		const end = bar && bar.offsetParent ? bar.getBoundingClientRect().top : top + sc.clientHeight;
+		return [...document.querySelectorAll('.sode-gridpanel__dst:not([hidden])')].filter((n) => { const d = n.getBoundingClientRect(); return d.height > 0 && d.top >= top && d.bottom <= end + 0.5; }).length;
+	})()`).(float64)
+	if screen < 2 {
+		t.Fatalf("the scroller shows %v whole Destination rows, want 2 or more", screen)
+	}
 	realKey(b, "PageDown", "PageDown", 34)
-	b.waitFor("PageDown moves one screen and scrolls to show it", `(() => {
+	b.waitFor("PageDown moves one screen and scrolls to show it", fmt.Sprintf(`(() => {
 		const [i] = `+gridCursor+`.split(',').map(Number);
 		const sc = document.querySelector('.sode-gridpanel__scroll');
 		const c = document.querySelector('.sode-gridpanel__cursor').getBoundingClientRect();
 		const r = sc.getBoundingClientRect();
-		return i >= 6 && sc.scrollTop > 0 && c.bottom <= r.bottom && c.top >= r.top;
-	})()`)
+		return i === 2 + %v && sc.scrollTop > 0 && c.bottom <= r.bottom && c.top >= r.top;
+	})()`, screen))
 	realKey(b, "Home", "Home", 36)
 	gridCursorOn(b, "Home goes to the corner", -1, -1)
 	b.waitFor("Home scrolls to the start", `document.querySelector('.sode-gridpanel__scroll').scrollTop === 0`)

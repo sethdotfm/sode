@@ -16,7 +16,7 @@ export function renderDegraded(box, c) {
   if (!lines.length) return box.replaceChildren();
   const kids = [icon('triangle-alert', false), el('div', 'sode__degraded-lines', ...lines.map((t) => el('div', null, t)))];
   if (more) {
-    const show = el('button', { class: 'pb-btn pb-btn--outline pb-btn--sm sode__degraded-show', type: 'button' }, 'Show routers');
+    const show = el('button', { class: 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm sode__degraded-show', type: 'button' }, 'Show routers');
     show.addEventListener('click', () => emit('routerListOpen'));
     kids.push(show);
   }

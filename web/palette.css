@@ -2,21 +2,21 @@
 .sode-palette__scrim > .sode-palette {
   align-self: flex-start;
   margin-top: 8vh;
-  max-width: calc(100vw - 2 * var(--pb-space-4));
+  max-width: calc(100vw - 2 * var(--bl-space-4));
   min-width: 0;
   transform-origin: top left;
   width: min(60vw, 60rem);
 }
 .sode-palette--grow {
-  transition: transform var(--pb-motion-normal) var(--pb-ease);
+  transition: transform var(--bl-motion-normal) var(--bl-ease);
 }
-.sode-palette > .pb-modal__footer:empty {
+.sode-palette > .bl-modal__footer:empty {
   display: none;
 }
 .sode-palette__body {
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
   position: relative;
 }
 /* A row's ⋯ menu (palettemenu.js), placed under its button. */
@@ -35,8 +35,8 @@
   opacity: 0.4;
 }
 .sode-palette__where {
-  color: var(--pb-text-muted);
-  font-size: var(--pb-text-sm);
+  color: var(--bl-text-muted);
+  font-size: var(--bl-text-sm);
 }
 .sode-palette__list {
   display: flex;
@@ -52,55 +52,55 @@
   align-items: center;
   cursor: pointer;
   display: flex;
-  gap: var(--pb-space-2);
-  min-height: var(--pb-control-h);
-  padding: var(--pb-space-1) var(--pb-space-2);
+  gap: var(--bl-space-2);
+  min-height: var(--bl-control-h);
+  padding: var(--bl-space-1) var(--bl-space-2);
 }
 /* On the desktop the right-hand parts sit in fixed columns: icon, name, where it is, status, the ⋯ menu. */
-:root:not([data-pb-layout="phone"]) .sode-palette__row {
+:root:not([data-bl-layout="phone"]) .sode-palette__row {
   display: grid;
-  grid-template-columns: 1.25rem minmax(0, 1fr) minmax(0, 18rem) 8.5rem var(--pb-control-h-sm);
+  grid-template-columns: 1.25rem minmax(0, 1fr) minmax(0, 18rem) 8.5rem var(--bl-control-h-sm);
 }
-:root:not([data-pb-layout="phone"]) .sode-palette__row > .pb-icon {
+:root:not([data-bl-layout="phone"]) .sode-palette__row > .bl-icon {
   grid-column: 1;
 }
-:root:not([data-pb-layout="phone"]) .sode-palette__row > .sode-palette__label {
+:root:not([data-bl-layout="phone"]) .sode-palette__row > .sode-palette__label {
   grid-column: 2;
 }
-:root:not([data-pb-layout="phone"]) .sode-palette__row > .sode-palette__hint {
+:root:not([data-bl-layout="phone"]) .sode-palette__row > .sode-palette__hint {
   grid-column: 3;
   margin: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-:root:not([data-pb-layout="phone"]) .sode-palette__row > .sode-palette__tag {
+:root:not([data-bl-layout="phone"]) .sode-palette__row > .sode-palette__tag {
   grid-column: 4;
   margin: 0;
 }
-:root:not([data-pb-layout="phone"]) .sode-palette__row > .sode-palette__mark,
-:root:not([data-pb-layout="phone"]) .sode-palette__row--cat > .pb-icon {
+:root:not([data-bl-layout="phone"]) .sode-palette__row > .sode-palette__mark,
+:root:not([data-bl-layout="phone"]) .sode-palette__row--cat > .bl-icon {
   grid-column: 5;
   justify-self: center;
   margin: 0;
 }
 .sode-palette__row[aria-selected="true"] {
-  background: var(--pb-surface-hover);
-  box-shadow: inset var(--pb-accent-bar-w) 0 0 var(--pb-accent);
+  background: var(--bl-surface-hover);
+  box-shadow: inset var(--bl-accent-bar-w) 0 0 var(--bl-accent);
 }
 .sode-palette__row:hover {
-  background: var(--pb-surface-hover);
+  background: var(--bl-surface-hover);
 }
 .sode-palette__row--off {
-  color: var(--pb-text-disabled);
+  color: var(--bl-text-disabled);
 }
 .sode-palette__label {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 .sode-palette__hint {
-  color: var(--pb-text-muted);
-  font-size: var(--pb-text-sm);
+  color: var(--bl-text-muted);
+  font-size: var(--bl-text-sm);
   margin-inline-start: auto;
 }
 .sode-palette__row--off .sode-palette__hint {
@@ -109,57 +109,57 @@
 .sode-palette__tag {
   align-items: center;
   display: inline-flex;
-  font-size: var(--pb-text-xs);
-  gap: var(--pb-space-1);
+  font-size: var(--bl-text-xs);
+  gap: var(--bl-space-1);
   white-space: nowrap;
 }
 .sode-palette__hint + .sode-palette__tag {
-  margin-inline-start: var(--pb-space-2);
+  margin-inline-start: var(--bl-space-2);
 }
 .sode-palette__label + .sode-palette__tag {
   margin-inline-start: auto;
 }
 .sode-palette__head {
-  color: var(--pb-text-muted);
-  font-size: var(--pb-text-xs);
-  padding: var(--pb-space-2) var(--pb-space-2) 0;
+  color: var(--bl-text-muted);
+  font-size: var(--bl-text-xs);
+  padding: var(--bl-space-2) var(--bl-space-2) 0;
   text-transform: uppercase;
 }
 .sode-palette__none {
-  color: var(--pb-text-muted);
-  padding: var(--pb-space-2);
+  color: var(--bl-text-muted);
+  padding: var(--bl-space-2);
 }
 .sode-palette__why p {
-  margin: 0 0 var(--pb-space-2);
+  margin: 0 0 var(--bl-space-2);
 }
 .sode-palette__offers {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
 }
 .sode-palette__keys {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-2) var(--pb-space-6);
+  gap: var(--bl-space-2) var(--bl-space-6);
   margin: 0;
 }
 .sode-palette__key {
   white-space: nowrap;
 }
 .sode-palette__warn {
-  color: var(--pb-status-warn);
+  color: var(--bl-status-warn);
 }
-[data-pb-layout="phone"] .sode-palette__scrim > .sode-palette {
-  margin-top: var(--pb-space-4);
+[data-bl-layout="phone"] .sode-palette__scrim > .sode-palette {
+  margin-top: var(--bl-space-4);
 }
-[data-pb-layout="phone"] .sode-palette__keys {
+[data-bl-layout="phone"] .sode-palette__keys {
   display: none;
 }
 .sode-palette__label + .sode-palette__mark {
   margin-inline-start: auto;
 }
 .sode-palette__mark {
-  color: var(--pb-text-muted);
+  color: var(--bl-text-muted);
   flex: none;
 }
 .sode-palette__note {
@@ -171,44 +171,44 @@
 
 /* The Protect picker (protectpick.js), opened from the Palette's Protect row. */
 #protpick > .sode-protpick {
-  max-width: calc(100vw - 2 * var(--pb-space-4));
+  max-width: calc(100vw - 2 * var(--bl-space-4));
   width: min(50vw, 44rem);
 }
-.sode-protpick .pb-modal__body {
+.sode-protpick .bl-modal__body {
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
 }
-/* A whole number of rows (each row is --pb-control-h), so the last one is never cut in half over the key hint. */
+/* A whole number of rows (each row is --bl-control-h), so the last one is never cut in half over the key hint. */
 .sode-protpick__list {
   display: flex;
   flex-direction: column;
-  max-height: round(down, min(55vh, calc(100dvh - 18rem)), var(--pb-control-h));
+  max-height: round(down, min(55vh, calc(100dvh - 18rem)), var(--bl-control-h));
   overflow-y: auto;
 }
 .sode-protpick__row {
   align-items: center;
   cursor: pointer;
   display: flex;
-  gap: var(--pb-space-2);
-  min-height: var(--pb-control-h);
-  padding: var(--pb-space-1) var(--pb-space-2);
+  gap: var(--bl-space-2);
+  min-height: var(--bl-control-h);
+  padding: var(--bl-space-1) var(--bl-space-2);
 }
 .sode-protpick__row:hover {
-  background: var(--pb-surface-hover);
+  background: var(--bl-surface-hover);
 }
 .sode-protpick__row[data-cue] {
-  background: var(--pb-surface-hover);
-  box-shadow: inset var(--pb-accent-bar-w) 0 0 var(--pb-accent);
+  background: var(--bl-surface-hover);
+  box-shadow: inset var(--bl-accent-bar-w) 0 0 var(--bl-accent);
 }
-.sode-protpick__row > .pb-check__input {
+.sode-protpick__row > .bl-check__input {
   pointer-events: none;
 }
 .sode-protpick__hint {
-  color: var(--pb-text-muted);
-  font-size: var(--pb-text-sm);
+  color: var(--bl-text-muted);
+  font-size: var(--bl-text-sm);
 }
-/* The "N picked" chip: the Home grid's staged count chip (a plain pb-badge), at the foot's start. */
+/* The "N picked" chip: the Home grid's staged count chip (a plain bl-badge), at the foot's start. */
 .sode-protpick__count {
   margin-right: auto;
 }
@@ -218,11 +218,11 @@
 .sode-protpick__filters {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
 }
 /* A row that cannot be picked shows who holds it, and does nothing on a click. */
 .sode-protpick__row--off {
-  color: var(--pb-text-muted);
+  color: var(--bl-text-muted);
   cursor: default;
 }
 .sode-protpick__row--off:hover {

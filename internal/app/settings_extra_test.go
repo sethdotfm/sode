@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // futureApp starts from a file a newer release wrote, with keys this release does not know.
@@ -29,7 +30,7 @@ func futureApp(t *testing.T, yamlText string) *App {
 	if err := config.Save(cfgPath, cfg); err != nil {
 		t.Fatal(err)
 	}
-	hist, _ := OpenHistory("")
+	hist, _ := logstore.OpenHistory("")
 	a, err := New(cfg, cfgPath, hist, nil, false)
 	if err != nil {
 		t.Fatal(err)
@@ -48,12 +49,10 @@ func savedUnknownKeys(t *testing.T, a *App) []string {
 
 func TestSettingsSaveKeepsUnknownKeys(t *testing.T) {
 	a := futureApp(t, "futureKey: 1\nlocks:\n  futureLock: true\n")
-	if err := decodeAndSave(a, adminClient(t, a), []byte(`{"brandText":"Studio X"}`)); err != nil {
-		t.Fatal(err)
-	}
+	mustSave(t, a, adminClient(t, a), map[string]any{"hiddenDsts": "Studio X"})
 	c, _, err := config.Load(a.cfgPath)
-	if err != nil || c.BrandText != "Studio X" {
-		t.Fatalf("save not written: %v %q", err, c.BrandText)
+	if err != nil || c.HiddenDsts != "Studio X" {
+		t.Fatalf("save not written: %v %q", err, c.HiddenDsts)
 	}
 	if k, want := c.UnknownKeys(), []string{"futureKey", "locks.futureLock"}; !slices.Equal(k, want) {
 		t.Fatalf("UnknownKeys = %q, want %q", k, want)

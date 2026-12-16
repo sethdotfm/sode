@@ -16,11 +16,13 @@ import {
   queryRest,
   routerHints,
   sameEnd,
+  setTip,
 } from './core.js';
 import { keyLabel } from './keys.js';
 import { boxRouter, setBoxRouter, wireBoxRouter } from './boxrouter.js';
 import { parseList, namedAs, listMatches, missingNote, LIST_MAX } from './boxlist.js';
 import { paintConn } from './connview.js';
+import { setOffline } from './windowstate.js';
 import { renderDegraded } from './degradedview.js';
 import { levelBar, allLevels, levelSource, levelsShown } from './levelview.js';
 import { levelBox } from './levelbox.js';
@@ -54,7 +56,7 @@ import { shortcutList } from './shortcuts.js';
 import { combobox } from './widgets.js';
 import { desktopHistory } from './desktophistory.js';
 import { desktopKeys } from './desktopkeys.js';
-import { compactCentre } from './compactcentre.js';
+import { hideHistoryCentre } from './hidehistory.js';
 import { gridShown, toggleGrid, stagedCount, takeStaged, dropStaged, takeRoutes, paintTake } from './gridpopup.js';
 import { takeWord } from './gridpanelphone.js';
 import { protectKey } from './protects.js';
@@ -102,7 +104,7 @@ function typeRouter(k, p, text = '') {
   const b = boxes[k];
   sel[k] = null;
   b.input.value = `${p}.${text}`;
-  b.input.classList.remove('pb-input--invalid');
+  b.input.classList.remove('bl-input--invalid');
   if (document.activeElement === b.input) b.cb.refresh();
   else b.cb.close();
   b.router.paint();
@@ -139,7 +141,9 @@ function matchesOf(k, text) {
 // Typed levels are levels of the router of the route's destination. That is the router of a chosen destination, else
 // the router that the Destination box's text names, else the router of the source. The picker follows it (followLevels).
 const typedRouter = (t) => (t.trim() ? routerOfBox('dst', t) : '');
-const lvlRouter = () => levelRouterOf({ dsts: sel.dst ? [sel.dst, ...dsts] : dsts, dstText: boxes.dst.input.value, src: sel.src }, routerOfItem, typedRouter);
+// Always a UID, so typed text and a pick on the same router compare equal.
+const lvlRouter = () =>
+  levelRouterOf({ dsts: sel.dst ? [sel.dst, ...dsts] : dsts, dstText: boxes.dst.input.value, src: sel.src }, routerOfItem, typedRouter) || routerData('').uid;
 let lvlAt = '';
 const lvlInput = $('lvl');
 const lvl = levelBox(lvlInput, $('lvl-pick'), $('lvl-all'), () => levelSource(lvlRouter()), { onChange: () => renderTally() });
@@ -164,7 +168,8 @@ function renderConn() {
     routers: $('conn-routers'),
     addr: $('conn-addr'),
   });
-  document.documentElement.dataset.conn = c.down ? 'down' : 'up';
+  // The banner (renderDown) says it in words.
+  setOffline(!!c.down);
   renderDown($('conn-down'), c);
   renderDegraded($('conn-degraded'), c);
 }
@@ -175,7 +180,7 @@ function select(k, it) {
   if (k === 'dst') lastAdd = null;
   const b = boxes[k];
   b.input.value = it ? it.label : '';
-  b.input.classList.remove('pb-input--invalid');
+  b.input.classList.remove('bl-input--invalid');
   b.cb.close();
   b.router.paint();
   if (k === 'dst') renderChips();
@@ -208,7 +213,7 @@ function addDst(pick) {
   if (sel.dst) return addAll([sel.dst]);
   if (!b.cb.open) b.cb.refresh();
   // A typed list adds all its destinations through onPickAll; a match comes back as sel.dst.
-  if (!b.cb.accept()) b.input.classList.add('pb-input--invalid');
+  if (!b.cb.accept()) b.input.classList.add('bl-input--invalid');
   else if (sel.dst) addAll([sel.dst]);
 }
 
@@ -217,7 +222,7 @@ function addAll(items) {
   for (const d of items) if (!chosen(d)) dsts.push(d);
   sel.dst = null;
   b.input.value = '';
-  b.input.classList.remove('pb-input--invalid');
+  b.input.classList.remove('bl-input--invalid');
   b.cb.close();
   lastAdd = items.reduce((a, d) => (!a || d.n > a.n ? d : a), null);
   renderChips();
@@ -258,7 +263,7 @@ function renderChips() {
   box.hidden = !dsts.length;
   box.replaceChildren(
     ...dsts.map((d, i) => {
-      const x = el('button', 'pb-chip__remove', '×');
+      const x = el('button', 'bl-chip__remove', '×');
       x.type = 'button';
       x.tabIndex = -1;
       x.setAttribute('aria-label', `Remove ${d.label}`);
@@ -293,22 +298,22 @@ function renderLast() {
     const what = { src: 'source', dst: 'destination', lvl: 'levels' }[k];
     const chips = [];
     if (last[k]) {
-      const b = el('button', 'pb-chip sode__last', el('span', 'sode__tag', 'Last'), el('span', 'sode__last-text', ...last[k]));
-      b.dataset.pbTip = `Last ${what} (${keyLabel(`ctrl+${key}`)})`;
+      const b = el('button', 'bl-chip sode-chip sode__last', el('span', 'sode__tag', 'Last'), el('span', 'sode__last-text', ...last[k]));
+      setTip(b, `Last ${what} (${keyLabel(`ctrl+${key}`)})`);
       b.addEventListener('click', () => useLast(k));
       chips.push(b);
     }
     if (k !== 'lvl' && next[k]) {
       const b = el(
         'button',
-        'pb-chip sode__last sode__next',
+        'bl-chip sode-chip sode__last sode__next',
         el('span', 'sode__tag', 'Next'),
         el('span', 'sode__next-open', el('span', 'sode__next-in', el('span', 'sode__last-text', ...next[k]))),
       );
-      b.dataset.pbTip = `Next ${what} (${keyLabel(`ctrl+shift+${key}`)})`;
+      setTip(b, `Next ${what} (${keyLabel(`ctrl+shift+${key}`)})`);
       b.addEventListener('click', () => useLast(k, true));
       // The closed chip's room stays in the slot so nothing in the row moves.
-      chips.push(el('span', 'sode__next-slot', el('span', 'pb-chip sode__last sode__next-size', el('span', 'sode__tag', 'Next')), b));
+      chips.push(el('span', 'sode__next-slot', el('span', 'bl-chip sode-chip sode__last sode__next-size', el('span', 'sode__tag', 'Next')), b));
     }
     for (const b of chips.flatMap((c) => (c.matches('button') ? [c] : [...c.querySelectorAll('button')]))) {
       b.type = 'button';
@@ -399,7 +404,7 @@ function renderTally() {
   }
   const scrolled = [srcUnder, dstUnder].map((u) => u.querySelector('.sode__scroll')?.scrollTop || 0);
   if (sel.src) {
-    const uid = sel.src.router || '';
+    const uid = routerOfItem(sel.src);
     const levels = lvl.levels() || allLevels(uid);
     const t = routerData(uid).tally;
     const fed = fedBy(sel.src.n, levels, uid).map((d) =>
@@ -424,7 +429,7 @@ function renderTally() {
       ds.flatMap((d) =>
         bySource(d.n, allLevels(), d.router)
           .filter((r) => (r.via ? r.via.origin : r.src != null && r.src >= 0))
-          .map((r) => (r.via ? `${routerOfItem(r.via.origin)}.${r.via.origin.n}` : `${d.router || ''}.${r.src}`)),
+          .map((r) => (r.via ? `${routerOfItem(r.via.origin)}.${r.via.origin.n}` : `${routerOfItem(d)}.${r.src}`)),
       ),
     );
     dstUnder.replaceChildren(
@@ -456,7 +461,7 @@ const { renderHistory, enterKeys, keyMode, histList, histArea, pager, useEnd } =
 function showFlip() {
   const on = flipped();
   $('flip').setAttribute('aria-pressed', String(on));
-  $('flip').dataset.pbTip = on ? 'Show Source first' : 'Show Destination first';
+  setTip($('flip'), on ? 'Show Source first' : 'Show Destination first');
 }
 $('flip').addEventListener('mousedown', (e) => e.preventDefault());
 $('flip').addEventListener('click', () => setFlip(!flipped()));
@@ -560,7 +565,7 @@ function paintTakes() {
   $('clear-all').disabled = nothingToClear();
   const t = takeState();
   if ($('patch').textContent !== t.word) $('patch').textContent = t.word;
-  $('patch').classList.toggle('pb-btn--commit', !t.ok);
+  $('patch').classList.toggle('bl-btn--commit', !t.ok);
   $('patch').classList.toggle('sode-btn--primary', t.ok);
   paintTake();
 }
@@ -571,14 +576,14 @@ function tryConfirm() {
     // Chips alone are fine, but text that matched nothing still stops the patch.
     const b = boxes[k];
     if (!sel[k] && (k === 'src' || !dsts.length || b.input.value.trim())) {
-      b.input.classList.add('pb-input--invalid');
+      b.input.classList.add('bl-input--invalid');
       b.input.focus();
       return;
     }
   }
   const levels = lvl.levels();
   if (!levels) {
-    lvlInput.classList.add('pb-input--invalid');
+    lvlInput.classList.add('bl-input--invalid');
     toLevels();
     return;
   }
@@ -631,7 +636,7 @@ for (const k of ['src', 'dst']) {
   b.input.addEventListener('input', () => {
     sel[k] = null;
     if (k === 'dst') lastAdd = null;
-    b.input.classList.remove('pb-input--invalid');
+    b.input.classList.remove('bl-input--invalid');
     b.cb.refresh();
     b.router.paint();
     renderTally();
@@ -685,7 +690,7 @@ desktopKeys({
 
 $('dst-add').addEventListener('mousedown', (e) => e.preventDefault());
 $('dst-add').addEventListener('click', () => addDst());
-$('dst-add').dataset.pbTip = `Add destination (+, ${keyLabel('mod+enter')})`;
+setTip($('dst-add'), `Add destination (+, ${keyLabel('mod+enter')})`);
 $('patch').addEventListener('mousedown', (e) => e.preventDefault()); // keep focus where it was
 $('patch').addEventListener('click', () => patchNow());
 $('clear-all').addEventListener('mousedown', (e) => e.preventDefault());
@@ -766,4 +771,4 @@ presetHost({
   },
 });
 
-compactCentre();
+hideHistoryCentre();

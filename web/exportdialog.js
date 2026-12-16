@@ -6,7 +6,7 @@ import { browserValues, downloadBackup } from './exportcalls.js';
 import { transferDialog } from './transferdialog.js';
 import { tick, caret, catHead } from './transfertree.js';
 
-const pinsBox = el('input', { class: 'pb-switch__input', type: 'checkbox', id: 'xi-pins', role: 'switch' });
+const pinsBox = el('input', { class: 'bl-switch__input sode-switch', type: 'checkbox', id: 'xi-pins', role: 'switch' });
 // The legend's own text: its badges (Role, Approval) are not part of the name.
 const sectionLabel = (id) => document.querySelector(`fieldset[data-section="${id}"] > legend`)?.firstChild.textContent.trim() || id;
 const roleLabel = (v) => ROLES.find((r) => r.value === v)?.label || v;
@@ -96,7 +96,7 @@ const xi = transferDialog({
   newPick: R.newPick,
   bodyOf: (list, pick) => (R.nothingPicked(list, pick) ? null : R.exportBody(list, pick, browserValues())),
   draw,
-  top: [el('div', 'sode__field', el('label', 'pb-check', pinsBox, el('span', 'pb-check__label', 'Include PINs')))],
+  top: [el('div', 'sode__field', el('label', 'bl-check', pinsBox, el('span', 'bl-check__label', 'Include PINs')))],
   busyNote: 'Making the file…',
   backupFile: downloadBackup,
 });

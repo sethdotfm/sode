@@ -61,7 +61,7 @@ func (a *App) serveSessionKey(c *client, m *inMsg) {
 func (a *App) endSessionKeys() { a.endSessionKeysAt(a.r().cfg) }
 
 // endSessionKeysAt: cfg is the config the tokens are judged by. A commit passes its new one
-// before the swap.
+// after the token promote (settleTokens).
 func (a *App) endSessionKeysAt(cfg config.Config) {
 	gone := a.keys.dropWhere(func(r keyRec) bool {
 		return r.Sess != "" && !a.tokens.live(r.Sess, r.Owner.User, cfg)

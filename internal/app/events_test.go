@@ -13,6 +13,7 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
@@ -51,7 +52,7 @@ func TestLockWithNobodySignedInWritesNoRow(t *testing.T) {
 }
 
 // logged is the Communication Log, oldest first.
-func logged(t *testing.T, a *App) []Sent {
+func logged(t *testing.T, a *App) []logstore.Sent {
 	t.Helper()
 	page, _, err := a.sent.Page(-1, 500)
 	if err != nil {
@@ -63,7 +64,7 @@ func logged(t *testing.T, a *App) []Sent {
 	return page
 }
 
-func waitLogged(t *testing.T, a *App, n int) []Sent {
+func waitLogged(t *testing.T, a *App, n int) []logstore.Sent {
 	t.Helper()
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
@@ -77,7 +78,7 @@ func waitLogged(t *testing.T, a *App, n int) []Sent {
 }
 
 // waitLoggedWhy waits for a row with this Why. A count can pass before the row under test is written.
-func waitLoggedWhy(t *testing.T, a *App, why string) Sent {
+func waitLoggedWhy(t *testing.T, a *App, why string) logstore.Sent {
 	t.Helper()
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
@@ -89,10 +90,10 @@ func waitLoggedWhy(t *testing.T, a *App, why string) Sent {
 		time.Sleep(10 * time.Millisecond)
 	}
 	t.Fatalf("no %s row in %+v", why, logged(t, a))
-	return Sent{}
+	return logstore.Sent{}
 }
 
-func results(rows []Sent, kind string) string {
+func results(rows []logstore.Sent, kind string) string {
 	var out []string
 	for _, e := range rows {
 		if e.Kind == kind {
@@ -141,7 +142,8 @@ func TestLinkLoggedOncePerOutage(t *testing.T) {
 		t.Fatalf("changed row = %+v", rows[3])
 	}
 	var s []string
-	for _, tr := range a.firstUnit().up.trans {
+	trans, _, _ := a.firstUnit().up.Snapshot()
+	for _, tr := range trans {
 		s = append(s, tr.S)
 	}
 	if got := strings.Join(s, ","); got != "down,up,down,up" {
@@ -152,7 +154,7 @@ func TestLinkLoggedOncePerOutage(t *testing.T) {
 func TestShutdownWritesStopAndOff(t *testing.T) {
 	a := newTestApp(t)
 	dir := t.TempDir()
-	u, err := OpenUptime(dir + "/uptime.jsonl")
+	u, err := logstore.OpenUptime(dir + "/uptime.jsonl")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,7 +162,7 @@ func TestShutdownWritesStopAndOff(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() { a.Run(ctx); close(done) }()
-	a.onTx(swp08.TxEvent{Msg: []byte{0x7F}, Why: swp08.Why{Reason: swp08.ReasonTake}, At: time.Now(), Tries: 3, Result: "noack"})
+	a.onTx(swp08.TxEvent{Msg: []byte{0x7F}, Why: swp08.Why{Reason: swp08.ReasonTake, Router: a.firstUnit().uid()}, At: time.Now(), Tries: 3, Result: "noack"})
 	cancel()
 	select {
 	case <-done:
@@ -174,17 +176,17 @@ func TestShutdownWritesStopAndOff(t *testing.T) {
 	if got := results(rows, kindServer); got != "start,stop" {
 		t.Fatalf("server rows = %s", got)
 	}
-	v, err := OpenUptime(dir + "/uptime.jsonl")
+	v, err := logstore.OpenUptime(dir + "/uptime.jsonl")
 	if err != nil {
 		t.Fatal(err)
 	}
 	// down (first run's start), off (the stop), down (this start): off is there
 	// because the stop wrote it, not because the reopen guessed.
-	if n := len(v.trans); n != 3 || v.trans[1].S != upOff {
-		t.Fatalf("trans = %+v", v.trans)
+	if trans, _, _ := v.Snapshot(); len(trans) != 3 || trans[1].S != logstore.StateOff {
+		t.Fatalf("trans = %+v", trans)
 	}
-	if len(u.mins) != 1 || u.mins[0].Bad != 1 {
-		t.Fatalf("the unacked take wasn't counted: %+v", u.mins)
+	if _, mins, _ := u.Snapshot(); len(mins) != 1 || mins[0].Bad != 1 {
+		t.Fatalf("the unacked take wasn't counted: %+v", mins)
 	}
 }
 
@@ -192,13 +194,12 @@ func TestShutdownWritesStopAndOff(t *testing.T) {
 func TestUptimeCountsEvenIfNotSaved(t *testing.T) {
 	a := newTestApp(t)
 	stop := startLog(t, a)
-	a.onTx(swp08.TxEvent{Msg: []byte{0x81}, At: time.Now(), Tries: 1, Result: "ack", Ack: 400 * time.Millisecond})
+	a.onTx(swp08.TxEvent{Msg: []byte{0x81}, Why: swp08.Why{Router: a.firstUnit().uid()}, At: time.Now(), Tries: 1, Result: "ack", Ack: 400 * time.Millisecond})
 	waitLogged(t, a, 1)
 	stop()
-	a.firstUnit().up.mu.Lock()
-	defer a.firstUnit().up.mu.Unlock()
-	if a.firstUnit().up.cur.Slow != 1 && (len(a.firstUnit().up.mins) == 0 || a.firstUnit().up.mins[0].Slow != 1) {
-		t.Fatalf("slow ACK not counted: cur=%+v mins=%+v", a.firstUnit().up.cur, a.firstUnit().up.mins)
+	_, mins, cur := a.firstUnit().up.Snapshot()
+	if cur.Slow != 1 && (len(mins) == 0 || mins[0].Slow != 1) {
+		t.Fatalf("slow ACK not counted: cur=%+v mins=%+v", cur, mins)
 	}
 }
 
@@ -209,11 +210,9 @@ func TestUptimeSkipsRemovedRouter(t *testing.T) {
 	a.onTx(swp08.TxEvent{Msg: []byte{0x81}, Why: swp08.Why{Router: "0dd0dd0dd0dd0dd0"}, At: time.Now(), Tries: 3, Result: "noack"})
 	waitLogged(t, a, 1)
 	stop()
-	up := a.firstUnit().up
-	up.mu.Lock()
-	defer up.mu.Unlock()
-	if up.cur.Bad != 0 || len(up.mins) != 0 {
-		t.Fatalf("the first router counted it: cur=%+v mins=%+v", up.cur, up.mins)
+	_, mins, cur := a.firstUnit().up.Snapshot()
+	if cur.Bad != 0 || len(mins) != 0 {
+		t.Fatalf("the first router counted it: cur=%+v mins=%+v", cur, mins)
 	}
 }
 
@@ -221,7 +220,7 @@ func TestUptimeSkipsRemovedRouter(t *testing.T) {
 func TestBrowserAndCommandRows(t *testing.T) {
 	cfg := config.Defaults()
 	cfg.Normalize()
-	hist, _ := OpenHistory("")
+	hist, _ := logstore.OpenHistory("")
 	a, err := New(cfg, "", hist, nil, false)
 	if err != nil {
 		t.Fatal(err)
@@ -271,7 +270,7 @@ func TestBrowserAndCommandRows(t *testing.T) {
 	if got := strings.Join(res, ","); got != "ok,sent,sent" {
 		t.Fatalf("results = %s", got)
 	}
-	var take Sent
+	var take logstore.Sent
 	for _, e := range rows {
 		if e.Kind == kindCommand && e.Why == "take" {
 			take = e

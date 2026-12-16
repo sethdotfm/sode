@@ -47,7 +47,7 @@ export function initFind(editor) {
   let preview = [];
   let quiet = false; // the last group fill landed, so no preview of filling it again until the user moves
 
-  const input = el('input', 'pb-input');
+  const input = el('input', 'bl-input sode-well');
   input.type = 'search';
   input.placeholder = 'Find';
   input.setAttribute('aria-label', 'Find');
@@ -61,11 +61,11 @@ export function initFind(editor) {
   list.setAttribute('aria-multiselectable', 'true');
   const note = el('p', 'sode-find__note');
   note.setAttribute('role', 'status');
-  const fill = el('button', 'pb-btn sode-btn--primary pb-btn--sm', 'Fill');
+  const fill = el('button', 'bl-btn sode-btn--primary bl-btn--sm', 'Fill');
   fill.type = 'button';
   const foot = el('div', 'sode-find__foot', note, fill);
   const orders = createOrderPicker(order, (id) => api.setOrder(id));
-  const panel = el('div', 'pb-menu pb-menu__sub sode-find', input, chips, list, orders, foot);
+  const panel = el('div', 'bl-menu bl-menu__sub sode-find', input, chips, list, orders, foot);
 
   onMyRights((r) => {
     rights = r;
@@ -80,7 +80,7 @@ export function initFind(editor) {
     rebuild();
   });
 
-  // The flyout sits beside its menu item (patchbay's pb-menu__sub). The flyout can hang off the bottom or the right
+  // The flyout sits beside its menu item (the kit's bl-menu__sub). The flyout can hang off the bottom or the right
   // when the selection is low or far right. Measured where CSS put it, then pulled back inside the viewport.
   function fit() {
     if (!panel.isConnected) return;
@@ -168,7 +168,7 @@ export function initFind(editor) {
     picked = picked.filter((k) => results.some((e) => e.key === k));
     chips.replaceChildren(
       ...['', ...CHIP_CATEGORIES].map((c) => {
-        const b = el('button', 'pb-chip', c ? icon(findIcon(c)) : null, c ? CATEGORY_LABEL[c] : 'All');
+        const b = el('button', 'bl-chip sode-chip', c ? icon(findIcon(c)) : null, c ? CATEGORY_LABEL[c] : 'All');
         b.type = 'button';
         b.setAttribute('aria-pressed', String(chip === c));
         b.addEventListener('click', () => {
@@ -201,7 +201,7 @@ export function initFind(editor) {
       }),
     );
     if (!results.length && chip) {
-      const all = el('button', 'pb-btn pb-btn--ghost pb-btn--sm', 'Search all instead');
+      const all = el('button', 'bl-btn bl-btn--ghost bl-btn--sm', 'Search all instead');
       all.type = 'button';
       all.addEventListener('click', searchAll);
       list.append(el('li', 'sode-find__none', `No ${CATEGORY_LABEL[chip]} match. `, all));

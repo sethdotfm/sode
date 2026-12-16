@@ -1,14 +1,11 @@
 package app
 
 import (
-	"image/color"
 	"image/png"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 
-	"github.com/sethdotfm/sode/internal/config"
 	"github.com/sethdotfm/sode/web"
 )
 
@@ -27,9 +24,10 @@ func TestIconColours(t *testing.T) {
 		cornerBG [3]uint8 // top-left pixel is always the tile
 	}{
 		{"/icon.png?s=180", 180, [3]uint8{0x08, 0x08, 0x08}},
-		{"/icon.png?s=512&c=teal", 512, [3]uint8{0x5c, 0xcf, 0xc9}},
-		{"/icon.png?s=180&c=%23a1b2c3", 180, [3]uint8{0xa1, 0xb2, 0xc3}},
-		{"/icon.png?s=999&c=red", 192, [3]uint8{0x08, 0x08, 0x08}}, // unknown size and colour fall back
+		{"/icon.png?s=512", 512, [3]uint8{0x08, 0x08, 0x08}},
+		{"/icon.png?s=999", 192, [3]uint8{0x08, 0x08, 0x08}}, // an unknown size falls back
+		// v2 has no Branding: an old page's color parameter changes nothing.
+		{"/icon.png?s=180&c=teal", 180, [3]uint8{0x08, 0x08, 0x08}},
 	} {
 		rec := get(t, a, tc.path)
 		if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != "image/png" {
@@ -54,27 +52,7 @@ func TestIconColours(t *testing.T) {
 }
 
 func TestIconURL(t *testing.T) {
-	if iconURL(180, "") != "icon.png?s=180" || iconURL(512, "teal") != "icon.png?s=512&c=teal" {
-		t.Fatal(iconURL(180, ""), iconURL(512, "teal"))
-	}
-}
-
-func TestBrandColorsMatchCSS(t *testing.T) {
-	css, err := web.FS.ReadFile("base.css")
-	if err != nil {
-		t.Fatal(err)
-	}
-	seen := map[string]bool{}
-	for _, c := range config.BrandColors {
-		if c.Name == "" || c.Name != strings.ToLower(c.Name) || seen[c.Name] || c.Label == "" {
-			t.Errorf("bad or duplicate colour %+v", c)
-		}
-		seen[c.Name] = true
-		if !strings.Contains(string(css), `[data-brand="`+c.Name+`"]`) {
-			t.Errorf("base.css has no rule for %q", c.Name)
-		}
-		if got := hexColor(c.Hex); got == (color.NRGBA{0, 0, 0, 0xff}) {
-			t.Errorf("%s: hex %q", c.Name, c.Hex)
-		}
+	if iconURL(180) != "icon.png?s=180" {
+		t.Fatal(iconURL(180))
 	}
 }

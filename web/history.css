@@ -3,70 +3,71 @@
 .sode__history {
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-3);
+  gap: var(--bl-space-3);
   width: 100%;
 }
 /* One grid for the whole list. Each row, and each take in a Group, is a subgrid of it, so a column grows when one row needs it. */
 /* Columns: id, time, levels, route, status, Before, actions. */
 .sode__hist {
   display: grid;
-  gap: var(--pb-space-2) var(--pb-space-6);
+  gap: var(--bl-space-2) var(--bl-space-6);
   /* Fits its widest bar up to 14 columns (28 levels); a wider bar scrolls inside instead of widening every row. */
-  grid-template-columns: auto auto fit-content(calc(14 * (var(--pb-space-7) + var(--pb-space-1)))) minmax(0, 1fr) auto auto auto;
+  grid-template-columns: auto auto fit-content(calc(14 * (var(--bl-space-7) + var(--bl-space-1)))) minmax(0, 1fr) auto auto auto;
   list-style: none;
   margin: 0;
   padding: 0;
 }
-.pb-input.sode__hist-row {
+.bl-input.sode__hist-row {
   align-items: center;
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
   height: auto;
-  min-height: var(--pb-control-h-lg);
+  min-height: var(--bl-control-h-lg);
   overflow: visible;
-  row-gap: var(--pb-space-3);
+  row-gap: var(--bl-space-3);
 }
 .sode__hist-time {
-  color: var(--pb-text-muted);
-  font-family: var(--pb-font-num);
+  color: var(--bl-text-muted);
+  font-family: var(--bl-font-num);
   justify-self: end;
   white-space: nowrap;
 }
 .sode__hist-toggle {
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
   justify-self: start;
 }
 .sode__placeholder {
   visibility: hidden;
 }
-.sode__hist-row > .pb-status {
+.sode__hist-row > .bl-status {
   justify-self: start;
 }
 /* Each button has a track of one width, so Redo and Undo each make one column down the list whatever the Undo words
-   ("Undo", "Undo 3", "Undo all"). 5.25rem holds "Undo all"; a longer label ("Undo all 12", "Put TIE 1 back") widens
-   its column instead of being cut. */
+   ("Undo", "Undo 3", "Undo all"). The least width holds the icon and "Undo all" (about 4.2 em of button text) at each
+   density; a longer label ("Undo all 12", "Put TIE 1 back") widens its column instead of being cut. */
 .sode__hist-actions {
+  --sode-act-min: calc(4.5 * var(--bl-text-sm) + var(--bl-icon-size) + var(--bl-space-2) + 2 * var(--bl-space-5) + 2 * var(--bl-border-w));
   display: grid;
-  gap: var(--pb-space-3);
-  grid-auto-columns: minmax(5.25rem, max-content);
+  gap: var(--bl-space-3);
+  grid-auto-columns: minmax(var(--sode-act-min), max-content);
   grid-auto-flow: column;
   justify-content: end;
 }
-.sode__hist-actions > .pb-btn {
+.sode__hist-actions .bl-btn {
   justify-content: center;
   width: 100%;
 }
 .sode-m__recent-status {
   align-items: center;
   display: flex;
-  gap: var(--pb-space-4);
+  gap: var(--bl-space-4);
 }
 /* The steps share the list's columns (subgrid), so every time takes the same width; a long name is cut, not wrapped. */
 .sode-m__changes {
   align-items: center;
   display: grid;
-  gap: var(--pb-space-1) var(--pb-space-3);
+  gap: var(--bl-space-1) var(--bl-space-3);
   grid-template-columns: auto minmax(0, 1fr) auto;
 }
 .sode-m__changes > .sode__step {
@@ -77,10 +78,10 @@
   grid-template-columns: subgrid;
 }
 .sode-m__changes > .sode__step + .sode__step {
-  margin-top: var(--pb-space-2);
+  margin-top: var(--bl-space-2);
 }
 .sode-m__changes .sode__step-time {
-  font-size: var(--pb-text-xs);
+  font-size: var(--bl-text-xs);
   grid-area: time;
 }
 .sode-m__changes .sode__bar {
@@ -96,7 +97,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.sode-m__changes .sode__step > .pb-btn {
+.sode-m__changes .sode__step > .bl-btn {
   grid-area: btn;
 }
 .sode__hist-folder {
@@ -105,36 +106,36 @@
   grid-template-columns: subgrid;
   list-style: none;
   margin: 0;
-  padding: 0 0 var(--pb-space-2);
-  row-gap: var(--pb-space-2);
+  padding: 0 0 var(--bl-space-2);
+  row-gap: var(--bl-space-2);
 }
 /* Keyboard mode (--keys, set only from the keyboard): the cursor row gets the input focus treatment instead of a ring round the list. */
 .sode__hist:focus-visible {
   outline: none;
 }
 .sode__hist--keys:focus .sode__hist-row--cur {
-  border-color: var(--pb-accent);
-  box-shadow: 0 0 0 var(--pb-border-w) var(--pb-accent);
+  border-color: var(--bl-accent);
+  box-shadow: 0 0 0 var(--bl-border-w) var(--bl-accent);
 }
 .sode__hist--keys:focus .sode__hist-folder > .sode__hist-row--cur {
   box-shadow:
-    inset var(--pb-accent-bar-w) 0 0 var(--pb-edge),
-    0 0 0 var(--pb-border-w) var(--pb-accent);
+    inset var(--bl-accent-bar-w) 0 0 var(--bl-edge),
+    0 0 0 var(--bl-border-w) var(--bl-accent);
 }
 /* A take in an open Group reaches into the Group row's right padding and border, so its buttons end on the Group's
    button column. */
 .sode__hist-folder > .sode__hist-row {
-  box-shadow: inset var(--pb-accent-bar-w) 0 0 var(--pb-edge);
-  margin-right: calc(-1 * (var(--pb-space-3) + var(--pb-border-w)));
-  min-height: var(--pb-control-h-lg);
+  box-shadow: inset var(--bl-accent-bar-w) 0 0 var(--bl-edge);
+  margin-right: calc(-1 * (var(--bl-space-3) + var(--bl-border-w)));
+  min-height: var(--bl-control-h-lg);
 }
 .sode__hist-before {
-  border-top: var(--pb-border-w) solid var(--pb-edge-soft);
+  border-top: var(--bl-border-w) solid var(--bl-edge-soft);
   display: grid;
-  gap: var(--pb-space-3) var(--pb-space-6);
+  gap: var(--bl-space-3) var(--bl-space-6);
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
-  padding: var(--pb-space-4) 0 var(--pb-space-3);
+  padding: var(--bl-space-4) 0 var(--bl-space-3);
 }
 .sode__hist-before > .sode__label {
   grid-column: 3 / -1;
@@ -150,8 +151,8 @@
   justify-self: start;
 }
 .sode__step-time {
-  color: var(--pb-text-muted);
-  font-family: var(--pb-font-num);
+  color: var(--bl-text-muted);
+  font-family: var(--bl-font-num);
   white-space: nowrap;
 }
 .sode__hist-before .sode__step-time {
@@ -164,7 +165,7 @@
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-2) var(--pb-space-3);
+  gap: var(--bl-space-2) var(--bl-space-3);
   min-width: 0;
 }
 .sode__hist-before .sode__step-what {
@@ -173,25 +174,25 @@
 .sode__hist-before > .sode__route > .sode__follows {
   grid-column: 4 / -1;
 }
-.sode__hist-before .sode__step > .pb-btn {
+.sode__hist-before .sode__step > .bl-btn {
   grid-column: -2;
   justify-self: end;
 }
 .sode__hist-id {
-  color: var(--pb-text-muted);
-  font-family: var(--pb-font-num);
+  color: var(--bl-text-muted);
+  font-family: var(--bl-font-num);
   min-width: 5ch;
   text-align: right;
   white-space: nowrap;
 }
-.pb-btn.sode__patch {
-  font-size: var(--pb-text-lg);
+.bl-btn.sode__patch {
+  font-size: var(--bl-text-lg);
   height: var(--sode-h-field);
-  padding: 0 var(--pb-space-8);
+  padding: 0 var(--bl-space-8);
 }
 /* Room for "Take 128" (One Take, desktop.js), so Take and Clear do not move as the count changes. */
-.pb-btn.sode__patch {
-  font-family: var(--pb-font-num);
+.bl-btn.sode__patch {
+  font-family: var(--bl-font-num);
   font-variant-numeric: tabular-nums;
   min-width: 8rem;
   white-space: nowrap;
@@ -202,10 +203,12 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* When the column is narrow (a large Density or scale), the note and "by" go to a second line, not under an ellipsis. */
 .sode__hist-route--boxes {
   align-items: center;
   display: flex;
-  gap: var(--pb-space-3);
+  flex-wrap: wrap;
+  gap: var(--bl-space-1) var(--bl-space-3);
 }
 .sode__hist-route--boxes > .sode__end {
   flex: none;
@@ -222,10 +225,10 @@
   white-space: nowrap;
 }
 .sode__end--pick:hover {
-  background: var(--pb-surface-hover);
+  background: var(--bl-surface-hover);
 }
 .sode__end--before {
-  color: var(--pb-text-muted);
+  color: var(--bl-text-muted);
 }
 .sode__hist-route--boxes > .sode__stack-to {
   flex: none;
@@ -235,25 +238,25 @@
   text-overflow: ellipsis;
 }
 .sode__hist-note {
-  color: var(--pb-text-muted);
+  color: var(--bl-text-muted);
 }
-.sode__hist-route--boxes > .pb-badge {
+.sode__hist-route--boxes > .bl-badge {
   flex: none;
 }
-.sode-m__recent-route > .pb-badge {
-  margin-inline-start: var(--pb-space-2);
+.sode-m__recent-route > .bl-badge {
+  margin-inline-start: var(--bl-space-2);
 }
-.sode__presets-dlg .pb-modal__footer > .sode__hint {
+.sode__presets-dlg .bl-modal__footer > .sode__hint {
   flex: 1;
   text-align: right;
 }
-.sode__presets-dlg .pb-modal__footer > .sode__hint.sode__error-text {
-  color: var(--pb-status-error);
+.sode__presets-dlg .bl-modal__footer > .sode__hint.sode__error-text {
+  color: var(--bl-status-error);
 }
 .sode__hist-by {
-  color: var(--pb-text-muted);
+  color: var(--bl-text-muted);
   flex: none;
-  font-size: var(--pb-text-xs);
+  font-size: var(--bl-text-xs);
   white-space: nowrap;
 }
 .sode-m__recent-route > .sode__hist-by {
@@ -273,7 +276,7 @@
   .sode__hist-time {
     --sode-hint: on;
   }
-  .sode__hist-row > .pb-status {
+  .sode__hist-row > .bl-status {
     --sode-hint: on;
   }
   /* Stacked, so the bars of an open panel do not widen the levels column for every row. */
@@ -287,7 +290,7 @@
   .sode__hist-levels {
     display: flex;
     flex-direction: column;
-    gap: var(--pb-space-3);
+    gap: var(--bl-space-3);
   }
 }
 @media (max-width: 999.98px) {
@@ -297,8 +300,8 @@
   .sode__hist-row > .sode__bar > .sode__slot {
     --sode-hint: on;
     font-size: 0;
-    height: var(--pb-space-4);
-    width: var(--pb-space-4);
+    height: var(--bl-space-4);
+    width: var(--bl-space-4);
   }
   .sode__hist-row > .sode__bar--odd > .sode__slot:first-child {
     height: auto;
@@ -310,7 +313,7 @@
 .sode__hist-more {
   display: flex;
   justify-content: center;
-  padding-top: var(--pb-space-3);
+  padding-top: var(--bl-space-3);
 }
 .sode-m__recent-more {
   display: flex;
@@ -323,90 +326,83 @@
 .sode__recent-head {
   align-items: center;
   display: flex;
-  gap: var(--pb-space-3);
+  gap: var(--bl-space-3);
   justify-content: space-between;
 }
 .sode__recent-head[hidden] {
   display: none;
 }
 /* These are buttons, so they have a button's fill (base.css, outline buttons). */
-:root:not([data-layout="phone"]) .sode__chipbtn {
-  background-color: var(--pb-surface-hover);
+/* Not on a latched one (filters.js, bl-btn--selected): the kit draws its value. */
+:root:not([data-layout="phone"]) .sode__chipbtn:not(.bl-btn--selected) {
+  background-color: var(--bl-surface-hover);
   border-color: transparent;
 }
-:root:not([data-layout="phone"]) .sode__chipbtn:hover {
-  background-color: var(--pb-surface-hover);
-  border-color: var(--pb-text-muted);
-}
-.sode__filters-btn--on,
-:root:not([data-layout="phone"]) .sode__filters-btn--on,
-:root:not([data-layout="phone"]) .sode__filters-btn--on:hover {
-  background-color: var(--pb-accent-wash);
-  border-color: var(--pb-accent);
-  color: var(--pb-accent);
-  font-weight: var(--pb-weight-medium);
+:root:not([data-layout="phone"]) .sode__chipbtn:not(.bl-btn--selected):hover {
+  background-color: var(--bl-surface-hover);
+  border-color: var(--bl-text-muted);
 }
 .sode__code {
-  font-family: var(--pb-font-mono);
+  font-family: var(--bl-font-mono);
 }
 .sode__scrim > .sode__filters {
   width: 40rem;
 }
-.sode__filters .pb-modal__header {
-  gap: var(--pb-space-3);
+.sode__filters .bl-modal__header {
+  gap: var(--bl-space-3);
   flex-wrap: wrap;
 }
 .sode__filters-body {
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-5);
+  gap: var(--bl-space-5);
 }
 .sode__filters-show {
   border: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
   margin: 0;
   padding: 0;
 }
 .sode__filters-show > legend {
-  margin-bottom: var(--pb-space-2);
+  margin-bottom: var(--bl-space-2);
   padding: 0;
 }
 .sode__filters-indent {
-  margin-left: var(--pb-space-6);
+  margin-left: var(--bl-space-6);
 }
 .sode__filters-mode {
   align-items: center;
-  border-top: var(--pb-border-w) solid var(--pb-edge-soft);
+  border-top: var(--bl-border-w) solid var(--bl-edge-soft);
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-3);
-  padding-top: var(--pb-space-4);
+  gap: var(--bl-space-3);
+  padding-top: var(--bl-space-4);
 }
 .sode__filters-ed {
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
 }
 .sode__filters-rules {
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
 }
 .sode__filters-rule {
   align-items: center;
   display: grid;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
   grid-template-columns: 7.5em 12em 1fr auto;
 }
 .sode__filters-vals {
   align-items: center;
   display: flex;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
   min-width: 0;
 }
-.sode__filters-vals > .pb-input {
+.sode__filters-vals > .bl-input {
   flex: 1 1 0;
   min-width: 0;
 }
@@ -416,7 +412,7 @@
 .sode__itemlink {
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-3);
+  gap: var(--bl-space-3);
 }
 .sode__itemlink[hidden] {
   display: none;
@@ -424,7 +420,7 @@
 .sode__itemlink-row {
   align-items: flex-end;
   display: flex;
-  gap: var(--pb-space-3);
+  gap: var(--bl-space-3);
 }
 .sode__itemlink-row > .sode__fld {
   flex: 1;
@@ -439,11 +435,11 @@
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-3);
+  gap: var(--bl-space-3);
 }
 @media (max-width: 599.98px) {
   .sode__scrim:has(> .sode__filters) {
-    padding: var(--pb-space-3);
+    padding: var(--bl-space-3);
   }
   .sode__scrim > .sode__filters {
     min-width: 0;
@@ -457,11 +453,11 @@
     grid-row: 2;
   }
 }
-.sode__filters .pb-modal__footer {
-  gap: var(--pb-space-3);
+.sode__filters .bl-modal__footer {
+  gap: var(--bl-space-3);
   justify-content: flex-end;
 }
-.sode__filters .pb-modal__footer > :first-child:not(:only-child) {
+.sode__filters .bl-modal__footer > :first-child:not(:only-child) {
   margin-right: auto;
 }
 
@@ -470,28 +466,28 @@
 }
 #patch-view .sode__recent-head {
   flex-wrap: wrap;
-  row-gap: var(--pb-space-2);
+  row-gap: var(--bl-space-2);
 }
 #patch-view .sode__recent-head > .sode__label {
   flex: 1 0 100%;
-  font-size: var(--pb-text-lg);
+  font-size: var(--bl-text-lg);
 }
 /* Centred, so the run's room for its scroll bar does not stretch the All chip beside it. */
 .sode__sets {
   align-items: center;
   display: flex;
   flex: 1;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
   justify-content: flex-end;
   min-width: 0;
 }
 .sode__sets-run {
   display: flex;
   flex: 0 1 auto;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
   min-width: 0;
   overflow-x: auto;
-  padding-bottom: var(--pb-space-1);
+  padding-bottom: var(--bl-space-1);
 }
 .sode__sets > :not(.sode__sets-run),
 .sode__sets .sode__set {
@@ -502,7 +498,7 @@
   align-items: flex-start;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-1) var(--pb-space-3);
+  gap: var(--bl-space-1) var(--bl-space-3);
 }
 .sode__recent-tools > .sode__search {
   flex: 0 1 auto;
@@ -513,37 +509,37 @@
   align-items: center;
   display: flex;
   flex: 1 1 16rem;
-  gap: var(--pb-space-3);
+  gap: var(--bl-space-3);
   min-width: 0;
-  padding-top: var(--pb-space-3);
+  padding-top: var(--bl-space-3);
 }
 .sode__set {
-  font-size: var(--pb-text-xs);
-  padding: var(--pb-space-1) var(--pb-space-3);
+  font-size: var(--bl-text-xs);
+  padding: var(--bl-space-1) var(--bl-space-3);
 }
 .sode__filters-sets {
-  border-bottom: var(--pb-border-w) solid var(--pb-edge-soft);
+  border-bottom: var(--bl-border-w) solid var(--bl-edge-soft);
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-2);
-  padding-bottom: var(--pb-space-4);
+  gap: var(--bl-space-2);
+  padding-bottom: var(--bl-space-4);
 }
 .sode__filters-set {
   align-items: flex-end;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
 }
 .sode__filters-set[hidden] {
   display: none;
 }
-.sode__filters-set > .pb-select-wrap {
+.sode__filters-set > .bl-select-wrap {
   flex: 1 1 12em;
 }
-.sode__filters-set > .pb-select-wrap > .pb-select {
+.sode__filters-set > .bl-select-wrap > .bl-select {
   width: 100%;
 }
-.sode__filters-set > .pb-input {
+.sode__filters-set > .bl-input {
   flex: 1 1 12em;
   min-width: 0;
 }
@@ -551,15 +547,15 @@
   display: flex;
   flex: 1 1 12em;
   flex-direction: column;
-  gap: var(--pb-space-1);
+  gap: var(--bl-space-1);
   min-width: 0;
 }
 .sode__fld[hidden] {
   display: none;
 }
-.sode__fld > .pb-input,
-.sode__fld > .pb-select-wrap,
-.sode__fld > .pb-select-wrap > .pb-select {
+.sode__fld > .bl-input,
+.sode__fld > .bl-select-wrap,
+.sode__fld > .bl-select-wrap > .bl-select {
   width: 100%;
 }
 @media (max-width: 599.98px) {
@@ -580,10 +576,10 @@
 }
 .sode__sets-sep {
   align-self: center;
-  border: var(--pb-border-w) solid transparent;
-  color: var(--pb-text-muted);
-  font-size: var(--pb-text-xs);
-  padding: var(--pb-space-1) var(--pb-space-1);
+  border: var(--bl-border-w) solid transparent;
+  color: var(--bl-text-muted);
+  font-size: var(--bl-text-xs);
+  padding: var(--bl-space-1) var(--bl-space-1);
 }
 .sode__filters-set > .sode__filters-scope {
   flex: 0 0 12em;
@@ -592,15 +588,15 @@
   display: none;
 }
 .sode__filters-sets .sode__error-text {
-  color: var(--pb-status-error);
+  color: var(--bl-status-error);
 }
 
 .sode__search {
   align-items: flex-start;
   display: flex;
   flex-wrap: nowrap;
-  gap: var(--pb-space-1) var(--pb-space-3);
-  padding-top: var(--pb-space-3);
+  gap: var(--bl-space-1) var(--bl-space-3);
+  padding-top: var(--bl-space-3);
 }
 .sode__search > [data-search-clear] {
   flex: none;
@@ -618,7 +614,7 @@
   display: none;
 }
 /* --sode-search-h is the height of the filter boxes and their clear button. It is set on .sode__search, so the clear
-   button gets it too: an action on the desktop patch page (base.css), patchbay's control height on a touch screen
+   button gets it too: an action on the desktop patch page (base.css), the kit's control height on a touch screen
    (touch.css). With no value the boxes are small. */
 .sode__search-box {
   display: flex;
@@ -626,26 +622,26 @@
   min-width: 0;
   position: relative;
 }
-.sode__search-box > .pb-input {
+.sode__search-box > .bl-input {
   background: transparent;
-  border-color: transparent transparent var(--pb-edge-soft);
+  border-color: transparent transparent var(--bl-edge-soft);
   flex: 1;
-  font-size: var(--pb-text-sm);
-  height: var(--sode-search-h, var(--pb-control-h-sm));
+  font-size: var(--bl-text-sm);
+  height: var(--sode-search-h, var(--bl-control-h-sm));
   min-width: 0;
 }
-.sode__search-box > .pb-input:hover,
-.sode__search-box > .pb-input:focus,
-.sode__search-box > .pb-input:not(:placeholder-shown) {
-  background: var(--pb-surface-control);
-  border-color: var(--pb-edge);
+.sode__search-box > .bl-input:hover,
+.sode__search-box > .bl-input:focus,
+.sode__search-box > .bl-input:not(:placeholder-shown) {
+  background: var(--bl-surface-control);
+  border-color: var(--bl-edge);
 }
-.sode__search-box > .pb-input.pb-input--invalid {
-  border-color: var(--pb-status-error);
+.sode__search-box > .bl-input.bl-input--invalid {
+  border-color: var(--bl-status-error);
 }
 .sode__search-box > .sode__menu {
-  top: var(--sode-search-h, var(--pb-control-h-sm));
-  z-index: var(--pb-z-dropdown);
+  top: var(--sode-search-h, var(--bl-control-h-sm));
+  z-index: var(--bl-z-dropdown);
 }
 @media (max-width: 599.98px) {
   .sode__search-box {
@@ -657,26 +653,26 @@
   min-width: 0;
   position: relative;
 }
-.sode__keyed > .pb-input {
+.sode__keyed > .bl-input {
   flex: 1;
   min-width: 0;
 }
 .sode__key-note {
   background: none;
   border: 0;
-  color: var(--pb-text-muted);
-  font-family: var(--pb-font-num);
-  font-size: var(--pb-text-2xs);
+  color: var(--bl-text-muted);
+  font-family: var(--bl-font-num);
+  font-size: var(--bl-text-2xs);
   padding: 0;
   pointer-events: none;
   position: absolute;
-  right: var(--pb-space-2);
+  right: var(--bl-space-2);
   top: 50%;
   transform: translateY(-50%);
 }
 .sode__keyed > .sode__key-note {
-  font-size: var(--pb-text-xs);
-  right: var(--pb-space-3);
+  font-size: var(--bl-text-xs);
+  right: var(--bl-space-3);
 }
 html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note {
   display: none !important;
@@ -684,35 +680,35 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note 
 /* While Option is held (html[data-alt]), the Option+number shows over the name. Only the key's own box is clipped, so its tooltip is not. */
 .sode__chip-key {
   align-items: center;
-  background: var(--pb-accent);
+  background: var(--bl-latch);
   bottom: 0;
   clip-path: inset(0 0 0 100%);
-  color: var(--pb-text-on-accent);
+  color: var(--bl-text-on-latch);
   display: flex;
-  padding: 0 var(--pb-space-3);
+  padding: 0 var(--bl-space-3);
   pointer-events: none;
   position: absolute;
   right: 0;
   top: 0;
-  transition: clip-path var(--pb-motion-normal) var(--pb-ease);
+  transition: clip-path var(--bl-motion-normal) var(--bl-ease);
 }
 .sode__chip-key > .sode__key-note {
   color: inherit;
-  font-size: var(--pb-text-xs);
+  font-size: var(--bl-text-xs);
   position: static;
   transform: none;
 }
 html[data-alt] .sode__chip-key {
   clip-path: inset(0);
 }
-:is(.sode__keyed, .sode__search-box):has(> .sode__key-note) > .pb-input {
+:is(.sode__keyed, .sode__search-box):has(> .sode__key-note) > .bl-input {
   padding-right: 3em;
 }
-:is(.sode__keyed, .sode__search-box) > .pb-input:focus ~ .sode__key-note,
-:is(.sode__keyed, .sode__search-box) > .pb-input:not(:placeholder-shown) ~ .sode__key-note {
+:is(.sode__keyed, .sode__search-box) > .bl-input:focus ~ .sode__key-note,
+:is(.sode__keyed, .sode__search-box) > .bl-input:not(:placeholder-shown) ~ .sode__key-note {
   display: none;
 }
-.sode__keyed.sode__keyed--default > .pb-input:not(:focus) ~ .sode__key-note {
+.sode__keyed.sode__keyed--default > .bl-input:not(:focus) ~ .sode__key-note {
   display: inline;
 }
 .sode__search-box {
@@ -728,17 +724,17 @@ html[data-alt] .sode__chip-key {
   display: none;
 }
 .sode__search-box > .sode__key-note {
-  top: calc(var(--sode-search-h, var(--pb-control-h-sm)) / 2);
+  top: calc(var(--sode-search-h, var(--bl-control-h-sm)) / 2);
 }
-.pb-chip.sode__search-chip {
-  font-size: var(--pb-text-xs);
-  gap: var(--pb-space-1);
-  margin: var(--pb-space-1) var(--pb-space-1) var(--pb-space-1) 0;
-  padding: 0 var(--pb-space-1) 0 var(--pb-space-2);
+.bl-chip.sode__search-chip {
+  font-size: var(--bl-text-xs);
+  gap: var(--bl-space-1);
+  margin: var(--bl-space-1) var(--bl-space-1) var(--bl-space-1) 0;
+  padding: 0 var(--bl-space-1) 0 var(--bl-space-2);
 }
 
 .sode__presets {
-  margin: var(--pb-space-3) 0;
+  margin: var(--bl-space-3) 0;
   width: 100%;
 }
 /* One row: the heading, Edit, Show all, then the bookmark chips, which take the rest of the row. */
@@ -753,12 +749,11 @@ html[data-alt] .sode__chip-key {
   justify-content: flex-start;
 }
 .sode__presets .sode__set {
-  font-size: var(--pb-text-sm);
-  min-height: var(--pb-control-h);
+  font-size: var(--bl-text-sm);
+  min-height: var(--bl-control-h);
 }
 /* The bookmark chips and filter set chips are pressed live, so on the desktop patch page they are an action high, as
-   the buttons beside them are (base.css). One text size for the chips and those buttons. Compact mode (desktop.css)
-   keeps its own smaller size. */
+   the buttons beside them are (base.css). One text size for the chips and those buttons. */
 :where(:root:not([data-layout="phone"]) #patch-view) :is(.sode__presets, .sode__sets-bar) .sode__set {
   min-height: var(--sode-h-action);
 }
@@ -767,7 +762,7 @@ html[data-alt] .sode__chip-key {
   align-items: flex-start;
 }
 :where(:root:not([data-layout="phone"]) #patch-view) :is(.sode__presets, .sode__sets-bar) :is(.sode__set, .sode__chipbtn) {
-  font-size: var(--pb-text-sm);
+  font-size: var(--bl-text-sm);
 }
 .sode__scrim > .sode__presets-dlg {
   width: 44rem;
@@ -775,15 +770,15 @@ html[data-alt] .sode__chip-key {
 .sode__preset-rows {
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-3);
+  gap: var(--bl-space-3);
 }
 .sode__preset-row {
   align-items: end;
   display: grid;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
   grid-template-columns: 1fr 1.4fr 0.6fr auto;
 }
-.sode__preset-row > .pb-input {
+.sode__preset-row > .bl-input {
   min-width: 0;
 }
 .sode__preset-hint {
@@ -796,7 +791,7 @@ html[data-alt] .sode__chip-key {
 .sode__presets-all {
   align-items: center;
   display: inline-flex;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
 }
 @media (max-width: 599.98px) {
   .sode__scrim > .sode__presets-dlg {
@@ -824,7 +819,7 @@ html[data-alt] .sode__chip-key {
 .sode__preset-list {
   display: flex;
   flex-direction: column;
-  margin-top: var(--pb-space-3);
+  margin-top: var(--bl-space-3);
   max-height: 50vh;
   overflow-y: auto;
 }
@@ -833,13 +828,13 @@ html[data-alt] .sode__chip-key {
   border-left: var(--sode-side-w) solid transparent;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
   justify-content: space-between;
-  padding: var(--pb-space-2);
+  padding: var(--bl-space-2);
 }
 .sode__preset-item.is-hi {
-  background: var(--pb-surface-sunken);
-  border-left-color: var(--pb-accent);
+  background: var(--bl-surface-sunken);
+  border-left-color: var(--bl-accent);
 }
 .sode__preset-item[draggable="true"] {
   cursor: grab;
@@ -848,19 +843,19 @@ html[data-alt] .sode__chip-key {
   opacity: 0.4;
 }
 .sode__preset-item.is-over {
-  box-shadow: inset 0 var(--pb-border-w) 0 var(--pb-accent);
+  box-shadow: inset 0 var(--bl-border-w) 0 var(--bl-accent);
 }
 .sode__preset-grip {
-  color: var(--pb-text-muted);
+  color: var(--bl-text-muted);
   display: inline-flex;
 }
 .sode__preset-grip svg {
   pointer-events: none;
 }
 .sode__preset-key {
-  color: var(--pb-text-muted);
+  color: var(--bl-text-muted);
   flex: none;
-  font-family: var(--pb-font-num);
+  font-family: var(--bl-font-num);
   min-width: 3ch;
 }
 .sode__preset-main {
@@ -878,13 +873,13 @@ html[data-alt] .sode__chip-key {
 .sode__preset-tools {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
 }
-[data-pb-layout="phone"] .sode__scrim > .sode__preset-pop {
+[data-bl-layout="phone"] .sode__scrim > .sode__preset-pop {
   height: 100%;
   max-height: none;
 }
-[data-pb-layout="phone"] .sode__preset-list {
+[data-bl-layout="phone"] .sode__preset-list {
   max-height: none;
 }
 .sode__scrim > .sode__rv {
@@ -893,22 +888,22 @@ html[data-alt] .sode__chip-key {
 .sode__rv-sec {
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
 }
 .sode__rv-head,
 .sode__rv-row {
   align-items: center;
   display: grid;
-  gap: var(--pb-space-2) var(--pb-space-4);
+  gap: var(--bl-space-2) var(--bl-space-4);
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 15rem);
 }
 .sode__rv-head {
-  border-bottom: var(--pb-border-w) solid var(--pb-edge-soft);
-  padding-bottom: var(--pb-space-1);
+  border-bottom: var(--bl-border-w) solid var(--bl-edge-soft);
+  padding-bottom: var(--bl-space-1);
 }
 .sode__rv-row {
-  border-bottom: var(--pb-border-w) solid var(--pb-edge-soft);
-  padding-bottom: var(--pb-space-2);
+  border-bottom: var(--bl-border-w) solid var(--bl-edge-soft);
+  padding-bottom: var(--bl-space-2);
 }
 .sode__rv-row.is-skip {
   opacity: 0.7;
@@ -925,35 +920,35 @@ html[data-alt] .sode__chip-key {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
   min-width: 0;
 }
 .sode__rv-line {
   align-items: baseline;
   display: flex;
   flex-wrap: wrap;
-  gap: 0 var(--pb-space-2);
+  gap: 0 var(--bl-space-2);
 }
 .sode__rv-more > summary {
   cursor: pointer;
 }
-.sode__rv-pick .pb-select-wrap {
+.sode__rv-pick .bl-select-wrap {
   flex: 0 1 7rem;
 }
-.sode__rv-pick .pb-input {
+.sode__rv-pick .bl-input {
   flex: 1 1 6rem;
   min-width: 0;
 }
-.sode__rv-pick .pb-select,
-.sode__rv-pick .pb-input {
-  min-height: var(--pb-control-h-sm);
+.sode__rv-pick .bl-select,
+.sode__rv-pick .bl-input {
+  min-height: var(--bl-control-h-sm);
 }
 .sode__rv-pick .sode__error-text {
   flex-basis: 100%;
 }
 @media (max-width: 599.98px) {
   .sode__scrim:has(> .sode__rv) {
-    padding: var(--pb-space-3);
+    padding: var(--bl-space-3);
   }
   .sode__scrim > .sode__rv {
     min-width: 0;
@@ -968,25 +963,25 @@ html[data-alt] .sode__chip-key {
 }
 
 #patch-view > .sode__history {
-  border-top: var(--pb-border-w) solid var(--pb-edge);
-  margin-top: var(--pb-space-6);
-  padding-top: var(--pb-space-6);
+  border-top: var(--bl-border-w) solid var(--bl-edge);
+  margin-top: var(--bl-space-6);
+  padding-top: var(--bl-space-6);
 }
 
 /* Pick mode (historypick.js): the bar says what the next click does; patch boxes and presets wait. */
 .sode__pickbar {
   align-items: center;
-  background: var(--pb-accent);
-  color: var(--pb-text-on-accent);
+  background: var(--bl-accent);
+  color: var(--bl-text-on-accent);
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-3) var(--pb-space-7);
+  gap: var(--bl-space-3) var(--bl-space-7);
   left: 0;
-  padding: var(--pb-space-4) var(--pb-space-6);
+  padding: var(--bl-space-4) var(--bl-space-6);
   position: fixed;
   right: var(--sode-page-bar);
   top: var(--sode-down-h, 0px);
-  z-index: var(--pb-z-sticky);
+  z-index: var(--bl-z-sticky);
 }
 .sode__pickbar[hidden] {
   display: none;
@@ -996,30 +991,30 @@ html[data-alt] .sode__chip-key {
   flex-direction: column;
 }
 .sode__pickbar-msg {
-  font-size: var(--pb-text-xl);
+  font-size: var(--bl-text-xl);
 }
 .sode__pickbar-sub {
-  font-size: var(--pb-text-sm);
+  font-size: var(--bl-text-sm);
 }
 .sode__pickbar-controls {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-3) var(--pb-space-5);
+  gap: var(--bl-space-3) var(--bl-space-5);
   margin-left: auto;
 }
 /* The controls sit on the accent itself: text and the outline button take the on-accent colour. */
-.sode__pickbar-controls :is(.sode__hint, .pb-check__label) {
-  color: var(--pb-text-on-accent);
+.sode__pickbar-controls :is(.sode__hint, .bl-check__label) {
+  color: var(--bl-text-on-accent);
 }
-.sode__pickbar-controls .pb-btn--outline {
+.sode__pickbar-controls .bl-btn--outline {
   background-color: transparent;
-  border-color: var(--pb-text-on-accent);
-  color: var(--pb-text-on-accent);
+  border-color: var(--bl-text-on-accent);
+  color: var(--bl-text-on-accent);
 }
-.sode__pickbar-controls .pb-btn--outline:hover {
-  background-color: var(--pb-overlay-hover);
-  border-color: var(--pb-text-on-accent);
+.sode__pickbar-controls .bl-btn--outline:hover {
+  background-color: var(--bl-overlay-hover);
+  border-color: var(--bl-text-on-accent);
 }
 [data-sode-pick=""] .sode-m__composer {
   opacity: 0.35;
@@ -1037,30 +1032,30 @@ html[data-alt] .sode__chip-key {
 }
 [data-sode-pick=""] .sode__hist-row:hover,
 [data-sode-pick=""] .sode-m__recent-face:active {
-  background-image: linear-gradient(var(--pb-accent-wash), var(--pb-accent-wash));
+  background-image: linear-gradient(var(--bl-accent-wash), var(--bl-accent-wash));
 }
 .sode__hist-row--picked {
-  background: var(--pb-accent-wash);
-  box-shadow: inset calc(var(--sode-side-w) * 2) 0 0 var(--pb-accent);
+  background: var(--bl-accent-wash);
+  box-shadow: inset calc(var(--sode-side-w) * 2) 0 0 var(--bl-accent);
 }
 .sode-m__recent-row--picked .sode-m__recent-face {
-  background-image: linear-gradient(var(--pb-accent-wash), var(--pb-accent-wash));
-  box-shadow: inset calc(var(--sode-side-w) * 2) 0 0 var(--pb-accent);
+  background-image: linear-gradient(var(--bl-accent-wash), var(--bl-accent-wash));
+  box-shadow: inset calc(var(--sode-side-w) * 2) 0 0 var(--bl-accent);
 }
 .sode__pickbox {
   margin: 0;
 }
 [data-sode-pick] .sode-lock__who {
   background: transparent;
-  color: var(--pb-text-on-accent);
+  color: var(--bl-text-on-accent);
 }
-[data-sode-pick] .sode-lock__who .pb-btn,
+[data-sode-pick] .sode-lock__who .bl-btn,
 [data-sode-pick] .sode-lock__who :is(.sode-lock__who-ico, .sode-lock__who-name) {
   color: inherit;
 }
 
 .sode__pop-help {
-  font-size: var(--pb-text-xs);
+  font-size: var(--bl-text-xs);
   text-align: center;
 }
 
@@ -1071,17 +1066,17 @@ html[data-alt] .sode__chip-key {
   display: none;
 }
 .sode__preset-flag {
-  margin-inline-start: var(--pb-space-2);
+  margin-inline-start: var(--bl-space-2);
 }
 .sode__filters-count {
-  margin-inline-start: var(--pb-space-2);
+  margin-inline-start: var(--bl-space-2);
 }
 /* The Bookmarks editor (bookmarkeditor.js) and the strip's grey bookmarks (bookmarks.js). */
 .sode__set--off {
-  color: var(--pb-text-disabled);
+  color: var(--bl-text-disabled);
 }
 .sode__set .sode__status-badge {
-  margin-inline-start: var(--pb-space-1);
+  margin-inline-start: var(--bl-space-1);
 }
 /* Wide enough that no add row or bookmark row wraps at 1280 px. Only .sode-bm: the Filters dialog keeps 40rem. */
 @media (min-width: 600px) {
@@ -1092,12 +1087,12 @@ html[data-alt] .sode__chip-key {
 .sode-bm__add {
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-3);
+  gap: var(--bl-space-3);
 }
 .sode-bm__add-row {
   align-items: flex-end;
   display: flex;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
 }
 .sode-bm__add[hidden],
 .sode-bm__add-row[hidden],
@@ -1123,13 +1118,13 @@ html[data-alt] .sode__chip-key {
 }
 /* One grid for all rows (subgrid), so the ticks and buttons line up from row to row. */
 .sode-bm__list {
-  border-top: var(--pb-border-w) solid var(--pb-edge-soft);
-  column-gap: var(--pb-space-3);
+  border-top: var(--bl-border-w) solid var(--bl-edge-soft);
+  column-gap: var(--bl-space-3);
   display: grid;
   grid-template-columns: auto auto minmax(0, 1fr) max-content auto auto auto;
   list-style: none;
   margin: 0;
-  padding: var(--pb-space-2) 0 0;
+  padding: var(--bl-space-2) 0 0;
 }
 .sode-bm__row {
   align-items: center;
@@ -1137,22 +1132,22 @@ html[data-alt] .sode__chip-key {
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
-  min-height: var(--pb-control-h);
-  padding: var(--pb-space-1) var(--pb-space-2);
+  min-height: var(--bl-control-h);
+  padding: var(--bl-space-1) var(--bl-space-2);
 }
 .sode-bm__row + .sode-bm__row {
-  border-top: var(--pb-border-w) solid var(--pb-edge-soft);
+  border-top: var(--bl-border-w) solid var(--bl-edge-soft);
 }
 .sode-bm__empty {
   grid-column: 1 / -1;
-  padding: var(--pb-space-2);
+  padding: var(--bl-space-2);
 }
 .sode-bm__opts,
 .sode-bm__tools {
   display: contents;
 }
 .sode-bm__row:focus-visible {
-  border-left-color: var(--pb-accent);
+  border-left-color: var(--bl-accent);
   outline: none;
 }
 .sode-bm__row[draggable="true"] {
@@ -1162,7 +1157,7 @@ html[data-alt] .sode__chip-key {
   opacity: 0.4;
 }
 .sode-bm__grip {
-  color: var(--pb-text-muted);
+  color: var(--bl-text-muted);
   display: inline-flex;
 }
 .sode-bm__grip svg {
@@ -1172,13 +1167,13 @@ html[data-alt] .sode__chip-key {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-1) var(--pb-space-2);
+  gap: var(--bl-space-1) var(--bl-space-2);
   min-width: 0;
 }
 .sode-bm__name {
   overflow-wrap: anywhere;
 }
-.sode-bm__name.pb-input {
+.sode-bm__name.bl-input {
   flex: 1 1 12em;
   min-width: 0;
 }
@@ -1195,10 +1190,10 @@ html[data-alt] .sode__chip-key {
     flex-direction: column;
   }
   .sode-bm__row {
-    column-gap: var(--pb-space-2);
+    column-gap: var(--bl-space-2);
     grid-template-areas: "grip key main tools" ". . opts opts";
     grid-template-columns: auto auto minmax(0, 1fr) auto;
-    row-gap: var(--pb-space-1);
+    row-gap: var(--bl-space-1);
   }
   .sode-bm__grip {
     grid-area: grip;
@@ -1212,7 +1207,7 @@ html[data-alt] .sode__chip-key {
   .sode-bm__opts {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--pb-space-2) var(--pb-space-4);
+    gap: var(--bl-space-2) var(--bl-space-4);
     grid-area: opts;
   }
   .sode-bm__opts > :empty {

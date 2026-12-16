@@ -4,7 +4,7 @@
 // until they are sent or cleared. The popup state and the list are page memory only: a reload or the Lock drops them.
 // One Take: a confirm of the staged routes also holds the route in the patch boxes, when they hold one. The rules are in
 // gridpoprules.js.
-import { $, el, icon, S, on, emit, off, linked, needsLink, srcItem, dstItem, labelNode, routerData, protectsOf, endSrcLabel } from './core.js';
+import { $, el, icon, S, on, emit, off, linked, needsLink, srcItem, dstItem, labelNode, routerData, protectsOf, endSrcLabel, setTip } from './core.js';
 import { pagePlaces, itemRights } from './routerplaces.js';
 import { placeOf, routerN, mergeTally, mergeProtected, mergeNames } from './routerids.js';
 import { pickOrAdd, keyLabel } from './keys.js';
@@ -60,8 +60,12 @@ const scroller = () => pop?.ui.grid.querySelector('.sode-gridpanel__scroll');
 // boxes. A press stages at the main page's levels, and the main page's Take sends it. The phone has no staged list, so
 // there the Levels box, Take and Clear show (gridpopup.css).
 function build() {
-  const close = el('button', { class: 'pb-btn pb-btn--ghost pb-btn--icon', type: 'button', 'aria-label': 'Close', 'data-pb-tip': 'Close (Esc)' }, icon('x'));
-  close.classList.add('pb-tip--end', 'sode-gridpop__close');
+  const close = el(
+    'button',
+    { class: 'bl-btn bl-btn--ghost bl-btn--icon', type: 'button', 'aria-label': 'Close', tip: 'Close (Esc)', tipPos: 'end' },
+    icon('x'),
+  );
+  close.classList.add('sode-gridpop__close');
   close.addEventListener('click', () => hideGrid());
   // The body puts the search boxes in finds and its "N staged" badge before the spacer; gridpopup.css moves the badge
   // next to Clear, Take and Close. The take result shows only on the main page. A refusal shows in the band's spacer, so
@@ -83,7 +87,7 @@ function build() {
   const box = el(
     'div',
     {
-      class: 'pb-modal sode-gridpop__box',
+      class: 'bl-modal sode-gridpop__box',
       role: 'dialog',
       'aria-modal': 'true',
       'aria-label': 'Grid',
@@ -114,23 +118,23 @@ function build() {
 // presetHost). So Take is the One Take with the boxes' route, or Add, and Clear also clears the boxes.
 function actions() {
   const act = (cls, text, tip, fn) => {
-    const b = el('button', { class: `pb-btn ${cls} sode-gridpop__act`, type: 'button', 'data-pb-tip': tip, disabled: true }, text);
+    const b = el('button', { class: `bl-btn ${cls} sode-gridpop__act`, type: 'button', tip, disabled: true }, text);
     b.addEventListener('mousedown', (e) => e.preventDefault());
     b.addEventListener('click', fn);
     return b;
   };
   // The rows of the preset while adding, read from a distance as the staged badge is.
-  const rows = el('span', { class: 'pb-badge sode-gridpop__act sode-gridpop__rows', role: 'status', hidden: true });
-  const done = act('pb-btn--outline sode-gridpop__done', 'Done', 'Stop adding and go back to the preset', () => {
+  const rows = el('span', { class: 'bl-badge sode-badge sode-gridpop__act sode-gridpop__rows', role: 'status', hidden: true });
+  const done = act('bl-btn--outline sode-btn--fill sode-gridpop__done', 'Done', 'Stop adding and go back to the preset', () => {
     hideGrid(false);
     presetAdd.done();
   });
   done.disabled = false;
   done.hidden = true;
-  const clear = act('pb-btn--outline sode-gridpop__clear', 'Clear', 'Clear the staged routes and the patch boxes', () => boxHost()?.clearAll());
+  const clear = act('bl-btn--outline sode-btn--fill sode-gridpop__clear', 'Clear', 'Clear the staged routes and the patch boxes', () => boxHost()?.clearAll());
   // The page's Add answers in the bar under the popup, so the popup says it too.
   const take = needsLink(
-    act('pb-btn--commit sode-gridpop__take', 'Take', 'Take the staged routes', () => {
+    act('bl-btn--commit sode-gridpop__take', 'Take', 'Take the staged routes', () => {
       const r = boxHost()?.take();
       if (r?.text) body?.say(r);
     }),
@@ -227,7 +231,7 @@ function push() {
   body.data({
     tally: mergeTally(tally, others),
     prot: mergeProtected(
-      protectedReplyOf(S.prot),
+      protectedReplyOf(protectsOf('').prot),
       more.map(({ place, rt }) => ({ place, reply: protectedReplyOf(protectsOf(rt.uid).prot) })),
     ),
     nm,
@@ -380,9 +384,9 @@ export function paintTake() {
   const t = boxHost()?.takeState() || { word: 'Take', ok: false, disabled: true };
   if (take.textContent !== t.word) take.textContent = t.word;
   take.disabled = t.disabled;
-  take.classList.toggle('pb-btn--commit', !t.ok);
+  take.classList.toggle('bl-btn--commit', !t.ok);
   take.classList.toggle('sode-btn--primary', t.ok);
-  take.dataset.pbTip = t.ok ? "Add the patch boxes' route to the preset" : 'Take the staged routes';
+  setTip(take, t.ok ? "Add the patch boxes' route to the preset" : 'Take the staged routes');
   clear.disabled = !stagedCount();
 }
 
@@ -392,7 +396,7 @@ function endChip(k, label, tip, use, add) {
   const b = el('button', `sode__end sode__end--${k} sode__end--pick`, label);
   b.type = 'button';
   b.tabIndex = -1;
-  b.dataset.pbTip = tip;
+  setTip(b, tip);
   b.addEventListener('mousedown', (e) => e.preventDefault());
   pickOrAdd(b, use, add);
   return b;
@@ -401,10 +405,10 @@ function endChip(k, label, tip, use, add) {
 function stagedRow(row) {
   const find = el(
     'button',
-    { class: 'pb-btn pb-btn--ghost pb-btn--icon pb-btn--sm sode__staged-find', type: 'button', 'aria-label': 'Fill the patch boxes' },
+    { class: 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm sode__staged-find', type: 'button', 'aria-label': 'Fill the patch boxes' },
     icon('crosshair'),
   );
-  find.dataset.pbTip = `Fill the patch boxes with this route. ${keyLabel('ctrl+e')} finds it on the grid`;
+  setTip(find, `Fill the patch boxes with this route. ${keyLabel('ctrl+e')} finds it on the grid`);
   find.addEventListener('mousedown', (e) => e.preventDefault());
   find.addEventListener('click', () => fillRow(row));
   const host = () => boxHost();

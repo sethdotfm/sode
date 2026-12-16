@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http/httptest"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
@@ -31,7 +32,7 @@ func TestChromeOfflineLocked(t *testing.T) {
 
 	// Reduced motion stops the Lock's transitions, so a color reads the same at any time.
 	b.call("Emulation.setEmulatedMedia", map[string]any{"features": []map[string]string{{"name": "prefers-reduced-motion", "value": "reduce"}}})
-	const red = `(() => { const d = document.createElement('div'); d.style.color = 'var(--pb-status-error)'; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; })()`
+	const red = `(() => { const d = document.createElement('div'); d.style.color = 'var(--bl-status-error)'; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; })()`
 	const lockColor = `(() => { const s = getComputedStyle(document.querySelector('.sode-lock')); return s.borderTopWidth !== '0px' && s.borderTopColor; })()`
 	const offlineText = `(() => { const n = document.querySelector('.sode-lock__offline'); return !!n && !!n.offsetParent && n.textContent === 'Offline, locked' && document.querySelector('.sode-lock').getAttribute('aria-label') === 'Offline, locked'; })()`
 	const onlineText = `(() => { const n = document.querySelector('.sode-lock__offline'); return (!n || !n.offsetParent) && document.querySelector('.sode-lock').getAttribute('aria-label') === 'Locked'; })()`
@@ -52,10 +53,14 @@ func TestChromeOfflineLocked(t *testing.T) {
 	if locked == false || locked == b.eval(red) {
 		t.Fatalf("the Lock's own border is %v, want a color that is not the offline red", locked)
 	}
+	// The Lock has no color job (docs/color-roles.md), so its own border is the neutral edge, not the accent.
+	if edge := b.eval(strings.Replace(red, "--bl-status-error", "--bl-edge", 1)); locked != edge {
+		t.Errorf("the Lock's own border is %v, want the neutral edge %v", locked, edge)
+	}
 	stop1()
 	b.waitFor("offline", `document.documentElement.dataset.conn === 'down'`)
 	offlineLook("main page, Lock then offline")
-	if err := a.applyConfig(func(c *config.Config) error { c.Routers[0].Address = sim2; return nil }); err != nil {
+	if err := a.commit(func(c *config.Config) error { c.Routers[0].Address = sim2; return nil }, commitOpts{}); err != nil {
 		t.Fatal(err)
 	}
 	b.waitFor("online again", `document.documentElement.dataset.conn === 'up'`)
@@ -75,7 +80,7 @@ func TestChromeOfflineLocked(t *testing.T) {
 	b.call("Emulation.setTouchEmulationEnabled", map[string]any{"enabled": false})
 
 	// A panel page, signed in: offline, then the Lock.
-	if err := a.applyConfig(func(c *config.Config) error { c.Routers[0].Address = sim3; return nil }); err != nil {
+	if err := a.commit(func(c *config.Config) error { c.Routers[0].Address = sim3; return nil }, commitOpts{}); err != nil {
 		t.Fatal(err)
 	}
 	waitNamesAndTally(t, a, ana)

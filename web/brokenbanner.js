@@ -1,5 +1,5 @@
 // Each layout draws its own copy ([data-broken]).
-import { el, emit, icon, off, on } from './core.js';
+import { el, emit, icon, off, on, setTip } from './core.js';
 import { btn } from './formbits.js';
 import { profileName } from './profile.js';
 import { layout } from './layout.js';
@@ -27,12 +27,13 @@ function itemNode(it) {
   const acts = [];
   // Routers, where a Swap is saved, is not on the phone.
   const sw = role === 'administrator' && layout() !== 'phone' && swapOf(it);
-  if (sw) acts.push(btn('pb-btn--sm pb-btn--outline', 'Swap…', () => emit('swapAt', sw)));
-  if (canEdit(it)) acts.push(btn('pb-btn--sm pb-btn--outline', 'Edit', () => emit(it.kind === 'preset' ? 'editPresetAt' : 'editFilterSetAt', it)));
-  const x = el('button', 'pb-btn pb-btn--ghost pb-btn--icon pb-btn--sm', icon('x'));
+  if (sw) acts.push(btn('bl-btn--sm bl-btn--outline sode-btn--fill', 'Swap…', () => emit('swapAt', sw)));
+  if (canEdit(it))
+    acts.push(btn('bl-btn--sm bl-btn--outline sode-btn--fill', 'Edit', () => emit(it.kind === 'preset' ? 'editPresetAt' : 'editFilterSetAt', it)));
+  const x = el('button', 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm', icon('x'));
   x.type = 'button';
   x.setAttribute('aria-label', `Dismiss ${it.name}`);
-  x.dataset.pbTip = 'Dismiss';
+  setTip(x, 'Dismiss');
   x.addEventListener('click', () => {
     dismissItem(state, it.key);
     render();
@@ -44,7 +45,7 @@ function itemNode(it) {
     el(
       'div',
       'sode__banner-body',
-      el('div', 'pb-alert__title', icon('unlink'), ` Broken: ${KIND[it.kind]} ${it.name}`),
+      el('div', 'bl-alert__title', icon('unlink'), ` Broken: ${KIND[it.kind]} ${it.name}`),
       el('div', null, `${what}:`),
       el('ul', 'sode__broken-lines', ...leftOutLines(it.broken, off()).map((l) => el('li', null, l))),
       acts.length ? el('div', 'sode__broken-acts', ...acts) : null,

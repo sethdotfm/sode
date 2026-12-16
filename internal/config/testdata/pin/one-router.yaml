@@ -20,6 +20,5 @@ routers:
     salvoGroup: 9
     protectDevice: 42
     futureRouterKey: kept
-brandText: Desk
 levelColors: ["#ff0000"]
 hiddenDsts: "1-4"

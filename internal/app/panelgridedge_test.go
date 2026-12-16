@@ -187,7 +187,7 @@ func TestGridPanelEmptyListSurvivesARestart(t *testing.T) {
 		t.Fatalf("PUT: %d %s", rec.Code, rec.Body.String())
 	}
 	b := fixRestart(t, a, func(*config.Config) {})
-	p, ok := b.panels.get(id)
+	p, ok := b.panels.Get(id)
 	if !ok {
 		t.Fatal("the panel did not load")
 	}

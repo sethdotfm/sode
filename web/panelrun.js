@@ -19,7 +19,7 @@ import { panelIn, placesUsed } from './panelitems.js';
 import { makePlaces, mergeTally, mergeProtected, mergeNames, wireRoutes, undoIn, presetsIn } from './routerids.js';
 import { crossing, planOf as tiePlanOf, withTies, storedClash, bare } from './paneltierules.js';
 import { lookOf } from './panellook.js';
-import { pref } from './device.js';
+import { holdTheme } from './device.js';
 import { createArt } from './panelart.js';
 import { createWake, enterFullscreen, featureNotes, wantsFullscreen } from './panelfeel.js';
 import { watchPanel } from './panellive.js';
@@ -203,6 +203,8 @@ function makeDoor(seg, ui, embedded, given, run) {
 // Title, header, font scale and theme come from the stored panel, so a live update runs it again. Auto is the device
 // setting as it is now, which the theme key (themekey.js) changes. A stored theme marks the page, and the key then
 // does nothing.
+// A stored theme is held with device.js holdTheme, so the kit's prefs.js shows it and the viewer's Theme pref does not
+// change (KIT-FEEDBACK.md).
 function lookApplier(ui, embedded) {
   const root = document.documentElement;
   const chrome = embedded ? null : initChrome(ui);
@@ -213,9 +215,7 @@ function lookApplier(ui, embedded) {
       return;
     }
     root.toggleAttribute('data-sode-panel-theme', t !== 'auto');
-    const want = t === 'auto' ? pref('theme') : t;
-    if (want !== 'system') root.dataset.theme = want;
-    else delete root.dataset.theme;
+    holdTheme(t === 'auto' ? '' : t);
   };
   return (p) => {
     const look = lookOf(p.settings || {});
@@ -232,8 +232,8 @@ function lookApplier(ui, embedded) {
 }
 
 // The tally, protected list, names and router link, kept current by the poll and the WebSocket's frames (the feed
-// rules are paneltally.js). onFail(e) handles a failed poll; it returns true when the page stops. The frames carry the
-// first router only, so the feed keeps the first router's tally. With two or more routers, each poll also reads the
+// rules are paneltally.js). onFail(e) handles a failed poll; it returns true when the page stops. The feed applies the
+// frames of the default router only, so it keeps the default router's tally. With two or more routers, each poll also reads the
 // other routers the panel uses (used(), places). The body gets one answer of each kind on item numbers.
 function tallyFeed({ door, body, ui, rights, used, showOffline, onFail }) {
   let feed = F.newFeed(S.wsState === 'up' && !!S.cfg, rights);
@@ -346,8 +346,9 @@ function tallyFeed({ door, body, ui, rights, used, showOffline, onFail }) {
   };
   let router = routerData('').link;
   const offs = [
-    on('tallyRows', (u) => {
-      if (door.ended) return;
+    // tallyRows comes for every router; the feed keeps the default router's tally only.
+    on('tallyRows', (u, uid) => {
+      if (door.ended || uid !== routerData('').uid) return;
       const r = F.framesCame(feed, u);
       feed = r.feed;
       if (r.act === 'poll') poll();

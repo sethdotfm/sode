@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 func setupApp(t *testing.T, edit ...func(*config.Config)) *App {
@@ -20,7 +21,7 @@ func setupApp(t *testing.T, edit ...func(*config.Config)) *App {
 		fn(&cfg)
 	}
 	cfg.Normalize()
-	hist, _ := OpenHistory("")
+	hist, _ := logstore.OpenHistory("")
 	a, err := New(cfg, filepath.Join(settledTempDir(t), "config.yaml"), hist, nil, false)
 	if err != nil {
 		t.Fatal(err)
@@ -31,7 +32,7 @@ func setupApp(t *testing.T, edit ...func(*config.Config)) *App {
 
 func wizardAnswers() map[string]any {
 	return map[string]any{
-		"brandText": "Studio B", "brandBorder": "teal", "name": "Ada", "pin": "2468", "title": "Studio Ultrix",
+		"name": "Ada", "pin": "2468", "title": "Studio Ultrix",
 		"router": "127.0.0.1:2", "levels": 4, "levelNumbering": "0", "numberOffset": 0,
 		"fireMode": "native", "group": 120, "preset": "secured",
 	}
@@ -74,7 +75,7 @@ func TestSetupWizardRefusesTakesAndSavesBeforeFinish(t *testing.T) {
 	if r := p.until("takeResult"); !strings.Contains(r["err"].(string), "not set up yet") {
 		t.Fatalf("take before Finish: %v", r)
 	}
-	r := p.saveFields(3, map[string]any{"brandText": "X"})
+	r := p.saveFields(3, map[string]any{"hiddenDsts": "X"})
 	if r["ok"] == true || !strings.Contains(r["err"].(string), "not set up yet") || r["locked"] == true {
 		t.Fatalf("settings save before Finish: %v", r)
 	}
@@ -101,7 +102,7 @@ func TestSetupWizardNotInEnvOnlyMode(t *testing.T) {
 	if p.hello["setup"] != nil {
 		t.Fatalf("env-only mode opens the wizard: %v", p.hello["setup"])
 	}
-	if r := p.saveFields(3, map[string]any{"brandText": "X"}); r["ok"] != true {
+	if r := p.saveFields(3, map[string]any{"hiddenDsts": "X"}); r["ok"] != true {
 		t.Fatalf("env-only save: %v", r)
 	}
 }
@@ -133,7 +134,7 @@ func TestSetupWizardFinishMakesASignedInAdministrator(t *testing.T) {
 	if !ok || ada.Role != config.RoleAdministrator || !config.CheckPin(ada.Pin, "2468") || ada.Len != 4 {
 		t.Fatalf("first user: %+v", ada)
 	}
-	if c.BrandText != "Studio B" || c.BrandBorder != "teal" || c.Routers[0].Title != "Studio Ultrix" || c.Routers[0].Address != "127.0.0.1:2" || c.Routers[0].Levels != 4 ||
+	if c.Routers[0].Title != "Studio Ultrix" || c.Routers[0].Address != "127.0.0.1:2" || c.Routers[0].Levels != 4 ||
 		c.Routers[0].LevelNumbering != "0" || c.Routers[0].NumberOffset != 0 || c.Routers[0].FireMode != "native" || c.Routers[0].SalvoGroup != 120 {
 		t.Fatalf("wizard values not saved: %+v", c.DefaultRouter())
 	}
@@ -170,14 +171,14 @@ func TestSetupWizardFinishRecordsOneSavesRow(t *testing.T) {
 	if len(rows) != 1 || rows[0].Why != "setup" || rows[0].By != "Ada" {
 		t.Fatalf("saves rows: %+v", rows)
 	}
-	by := map[string]SavedField{}
+	by := map[string]logstore.SavedField{}
 	for _, f := range rows[0].Save.Fields {
 		if f.Old != nil || f.Removed != nil {
 			t.Errorf("%s has an old value: %s", f.Key, f.Old)
 		}
 		by[f.Key] = f
 	}
-	for key, want := range map[string]string{"brandText": `"Studio B"`, aKey(a, "address"): `"127.0.0.1:2"`, aKey(a, "title"): `"Studio Ultrix"`, aKey(a, "levels"): "4", aKey(a, "fireMode"): `"native"`, "pinWaits": "true"} {
+	for key, want := range map[string]string{aKey(a, "address"): `"127.0.0.1:2"`, aKey(a, "title"): `"Studio Ultrix"`, aKey(a, "levels"): "4", aKey(a, "fireMode"): `"native"`, "pinWaits": "true"} {
 		if got := string(by[key].New); got != want {
 			t.Errorf("%s: new %s, want %s", key, got, want)
 		}

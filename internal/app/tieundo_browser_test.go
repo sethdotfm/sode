@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // Ctrl+Z and Ctrl+Shift+Z over a tie take, with two simulators (docs/tielines-design.md, Undo; Redo and Retry). A tie
@@ -70,7 +71,7 @@ func TestChromeTieUndoRedoKeys(t *testing.T) {
 	routerTallyHas(t, a, ana, uids[1], 3, 11)
 	// The take straight from the picker is this tab's take: its destination entry is in the list.
 	es, _ := a.hist.Page(-1, 5)
-	var dest Entry
+	var dest logstore.Entry
 	for _, e := range es {
 		if e.Origin != nil {
 			dest = e

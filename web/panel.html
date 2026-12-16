@@ -14,11 +14,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Sode Panel">
+<meta name="color-scheme" content="light dark">
+<script src="vendor/belay-ui/js/prefs.js"></script>
 <script src="prepaint.js" data-only="theme"></script>
-<link rel="stylesheet" href="vendor/fonts/plex.css">
-<link rel="stylesheet" href="vendor/patchbay/css/bootstrap.min.css">
-<link rel="stylesheet" href="vendor/patchbay/css/patchbay.tokens.css">
-<link rel="stylesheet" href="vendor/patchbay/css/patchbay.css">
+<link rel="stylesheet" href="vendor/belay-ui/fonts/belay.css">
+<link rel="stylesheet" href="vendor/belay-ui/css/bl.tokens.css">
+<link rel="stylesheet" href="vendor/belay-ui/css/bl.css">
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="bar.css">
 <link rel="stylesheet" href="palette.css">
@@ -35,40 +36,40 @@
     <h1 class="sode-panels__title" id="panel-title"><span class="sode-bar__site">Sode</span> Panel</h1>
     <span id="panel-instance" hidden></span>
     <span class="sode-panels__spacer"></span>
-    <button class="pb-btn pb-btn--outline pb-btn--sm pb-btn--icon pb-tip--end" id="panel-kiosk" type="button" aria-pressed="false" aria-label="Kiosk mode" data-pb-tip="Kiosk mode"></button>
-    <button class="pb-btn pb-btn--outline pb-btn--sm pb-btn--icon pb-tip--end" id="panel-screen" type="button" aria-pressed="false" aria-label="Full screen" data-pb-tip="Full screen"></button>
-    <button class="pb-btn pb-btn--outline pb-btn--sm pb-btn--icon pb-tip--end" id="panel-full" type="button" aria-pressed="false" aria-label="Full width" data-pb-tip="Full width"></button>
+    <button class="bl-btn bl-btn--outline sode-btn--fill bl-btn--sm bl-btn--icon" id="panel-kiosk" type="button" aria-pressed="false" aria-label="Kiosk mode"></button>
+    <button class="bl-btn bl-btn--outline sode-btn--fill bl-btn--sm bl-btn--icon" id="panel-screen" type="button" aria-pressed="false" aria-label="Full screen"></button>
+    <button class="bl-btn bl-btn--outline sode-btn--fill bl-btn--sm bl-btn--icon" id="panel-full" type="button" aria-pressed="false" aria-label="Full width"></button>
   </header>
   <p class="sode__hint" id="panels-note"></p>
   <div class="sode-panel__device" id="panel-device" hidden>
     <label for="panel-device-name">Instance name
-      <input class="pb-input" id="panel-device-name" type="text" maxlength="40" autocomplete="off" placeholder="Lobby tablet">
+      <input class="bl-input sode-well" id="panel-device-name" type="text" maxlength="40" autocomplete="off" placeholder="Lobby tablet">
     </label>
-    <button class="pb-btn sode-btn--primary" type="button">Save</button>
+    <button class="bl-btn sode-btn--primary" type="button">Save</button>
   </div>
   <div class="sode-panel__foot" id="panel-foot">
     <p class="sode-panel__status" id="panel-status" role="status" hidden></p>
     <div class="sode-panel__update" id="panel-update" role="status" hidden>
-      <div class="pb-alert pb-alert--warn">
-        <div class="sode__banner-body"><div class="pb-alert__title">This panel was changed</div><span id="panel-update-text"></span></div>
-        <button class="pb-btn pb-btn--outline pb-btn--sm" id="panel-snooze" type="button">Snooze 60 s</button>
-        <button class="pb-btn sode-btn--primary pb-btn--sm" id="panel-apply" type="button">Apply now</button>
+      <div class="bl-alert bl-alert--warn">
+        <div class="sode__banner-body"><div class="bl-alert__title">This panel was changed</div><span id="panel-update-text"></span></div>
+        <button class="bl-btn bl-btn--outline sode-btn--fill bl-btn--sm" id="panel-snooze" type="button">Snooze 60 s</button>
+        <button class="bl-btn sode-btn--primary bl-btn--sm" id="panel-apply" type="button">Apply now</button>
       </div>
-      <div class="pb-progress sode__banner-time" id="panel-update-bar" hidden></div>
+      <div class="bl-progress sode__banner-time" id="panel-update-bar" hidden></div>
     </div>
   </div>
   <!-- The main page's Levels box (levelbox.js); only a Grid panel shows it. -->
   <div class="sode__box sode__box--levels sode-gridpanel__levels" id="panel-levels" hidden>
     <div class="sode__box-head"><label class="sode__label" for="panel-lvl">Levels</label></div>
-    <input id="panel-lvl" class="pb-input sode__input" spellcheck="false" autocomplete="off" aria-keyshortcuts="f">
+    <input id="panel-lvl" class="bl-input sode-well sode__input" spellcheck="false" autocomplete="off" aria-keyshortcuts="f">
     <div class="sode__picker">
       <div class="sode__levels" id="panel-lvl-pick" role="group" aria-label="Pick levels"></div>
-      <button type="button" class="pb-btn pb-btn--outline pb-btn--sm sode__all" id="panel-lvl-all" tabindex="-1" data-pb-tip="All levels, or none"><span>Select</span><span>All</span></button>
+      <button data-sode-tip="All levels, or none" type="button" class="bl-btn bl-btn--outline sode-btn--fill bl-btn--sm sode__all" id="panel-lvl-all" tabindex="-1"><span>Select</span><span>All</span></button>
     </div>
   </div>
   <div class="sode-panel__grid" id="panel-grid"></div>
-  <button class="pb-btn pb-btn--outline pb-btn--sm" id="panels-signin" type="button" hidden>Sign in</button>
-  <div class="sode-panel__offline pb-state-offline" id="panel-offline" role="alert" hidden>
+  <button class="bl-btn bl-btn--outline sode-btn--fill bl-btn--sm" id="panels-signin" type="button" hidden>Sign in</button>
+  <div class="sode-panel__offline bl-state-offline" id="panel-offline" role="alert" hidden>
     <p class="sode-panel__offline-title">Offline</p>
     <p class="sode-panel__offline-detail" id="panel-offline-detail"></p>
   </div>
@@ -77,27 +78,27 @@
     <p class="sode-panel__turn-text">Turn to landscape</p>
   </div>
   <footer class="sode-panels__home" id="panel-home">
-    <a class="pb-btn pb-btn--ghost pb-btn--icon pb-tip--top" href="panels" aria-label="Panels" data-pb-tip="Panels"><span class="sode-logo" aria-hidden="true"></span></a>
+    <a data-sode-tip="Panels" data-sode-tip-pos="top" class="bl-btn bl-btn--ghost bl-btn--icon" href="panels" aria-label="Panels"><span class="sode-logo" aria-hidden="true"></span></a>
   </footer>
 </main>
 
 <!-- A Grid panel's take confirm (gridpanelconfirm.js); the ids are keyconfirm.js's, as in index.html. -->
-<div class="pb-modal-backdrop sode__scrim" id="confirm" hidden>
-  <div class="pb-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title" tabindex="-1" id="confirm-dialog">
-    <div class="pb-modal__header pb-modal__header--error"><span class="pb-modal__title" id="confirm-title">Confirm take</span></div>
-    <div class="pb-modal__body sode__confirm" id="confirm-body"></div>
-    <div class="pb-modal__footer">
-      <button type="button" class="pb-btn pb-btn--outline" id="confirm-cancel">Cancel</button>
-      <button type="button" class="pb-btn pb-btn--commit sode__confirm-ok" id="confirm-ok">Take</button>
+<div class="bl-modal-backdrop sode__scrim" id="confirm" hidden>
+  <div class="bl-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title" tabindex="-1" id="confirm-dialog">
+    <div class="bl-modal__header bl-modal__header--warn"><span class="bl-modal__title" id="confirm-title">Confirm take</span></div>
+    <div class="bl-modal__body sode__confirm" id="confirm-body"></div>
+    <div class="bl-modal__footer sode-foot">
+      <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="confirm-cancel">Cancel</button>
+      <button type="button" class="bl-btn bl-btn--commit sode__confirm-ok" id="confirm-ok">Take</button>
     </div>
   </div>
 </div>
 
 <!-- A Grid panel's key list (? and Ctrl+?); the ids and markup are shortcuts.js's, as in index.html. -->
-<div class="pb-modal-backdrop sode__scrim" id="keys" hidden>
-  <div class="pb-modal" role="dialog" aria-modal="true" aria-labelledby="keys-title" tabindex="-1" id="keys-dialog">
-    <div class="pb-modal__header"><span class="pb-modal__title" id="keys-title">Keyboard shortcuts</span></div>
-    <div class="pb-modal__body sode__keys">
+<div class="bl-modal-backdrop sode__scrim" id="keys" hidden>
+  <div class="bl-modal" role="dialog" aria-modal="true" aria-labelledby="keys-title" tabindex="-1" id="keys-dialog">
+    <div class="bl-modal__header"><span class="bl-modal__title" id="keys-title">Keyboard shortcuts</span></div>
+    <div class="bl-modal__body sode__keys">
       <div class="sode__label">Cursor</div>
       <dl>
         <dt><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> <kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd></dt><dd>Move the cursor</dd>
@@ -143,12 +144,13 @@
         <dt><kbd data-key="ctrl+shift+l">Ctrl+Shift+l</kbd></dt><dd>Sign out, after a Confirm. While you are stepped in: Step out. Not on a Kiosk panel</dd>
       </dl>
     </div>
-    <div class="pb-modal__footer">
-      <button type="button" class="pb-btn pb-btn--outline" id="keys-close">Close</button>
+    <div class="bl-modal__footer sode-foot">
+      <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="keys-close">Close</button>
     </div>
   </div>
 </div>
 
 <script type="module" src="panelpage.js"></script>
+<script src="vendor/belay-ui/js/number.js"></script>
 </body>
 </html>

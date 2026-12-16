@@ -4,17 +4,17 @@
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-3) var(--pb-space-4);
+  gap: var(--bl-space-3) var(--bl-space-4);
   justify-content: space-between;
 }
 .sode__rbar-tools {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-3) var(--pb-space-4);
+  gap: var(--bl-space-3) var(--bl-space-4);
   margin-left: auto;
 }
-.sode__rbar-tools .pb-input {
+.sode__rbar-tools .bl-input {
   width: 12rem;
 }
 .sode__rbar-tools > [hidden] {
@@ -23,7 +23,7 @@
 .sode__rt {
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-5);
+  gap: var(--bl-space-5);
 }
 .sode__rt > [hidden] {
   display: none;
@@ -36,7 +36,7 @@
   align-items: flex-start;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-3) var(--pb-space-4);
+  gap: var(--bl-space-3) var(--bl-space-4);
 }
 .sode__rwrap[hidden] {
   display: none;
@@ -45,72 +45,69 @@
   display: flex;
   flex: 1 1 24rem;
   flex-wrap: wrap;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
   min-width: 0;
 }
 .sode__rrow {
   align-items: center;
-  border: var(--pb-border-w) solid var(--pb-edge);
+  border: var(--bl-border-w) solid var(--bl-edge);
   cursor: pointer;
   display: inline-flex;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
   height: 2.25rem;
   max-width: 100%;
-  padding: 0 var(--pb-space-3);
+  padding: 0 var(--bl-space-3);
 }
 .sode__rrow[draggable="true"] {
   cursor: grab;
 }
 .sode__rrow:hover {
-  background: var(--pb-overlay-hover);
+  background: var(--bl-overlay-hover);
 }
 .sode__rrow[aria-selected="true"] {
-  background: var(--pb-accent-wash);
-  border-color: var(--pb-accent);
-  box-shadow: inset 0 0 0 var(--pb-border-w) var(--pb-accent);
+  background: var(--bl-accent-wash);
+  border-color: var(--bl-accent);
+  box-shadow: inset 0 0 0 var(--bl-border-w) var(--bl-accent);
 }
 .sode__rrow[data-removed] .sode__rrow-title {
   text-decoration: line-through;
 }
-/* A drop place is an accent bar on the chip's side. The chip has no focus rule: patchbay's ring for [tabindex] is the
+/* A drop place is an accent bar on the chip's side. The chip has no focus rule: the kit's ring for [tabindex] is the
    one every other control has. */
 .sode__rrow[data-drop="before"] {
-  box-shadow: inset var(--pb-accent-bar-w) 0 0 var(--pb-accent);
+  box-shadow: inset var(--bl-accent-bar-w) 0 0 var(--bl-accent);
 }
 .sode__rrow[data-drop="after"] {
-  box-shadow: inset calc(-1 * var(--pb-accent-bar-w)) 0 0 var(--pb-accent);
+  box-shadow: inset calc(-1 * var(--bl-accent-bar-w)) 0 0 var(--bl-accent);
 }
 .sode__rrow-prefix {
-  color: var(--pb-text-strong);
-  font-family: var(--pb-font-num);
-  font-weight: var(--pb-weight-bold);
+  color: var(--bl-text-strong);
+  font-family: var(--bl-font-num);
+  font-weight: var(--bl-weight-bold);
 }
 .sode__rrow-text {
   align-items: center;
   display: flex;
-  gap: var(--pb-space-3);
+  gap: var(--bl-space-3);
   min-width: 0;
 }
 .sode__rrow-line {
   align-items: center;
   display: flex;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
   min-width: 0;
   white-space: nowrap;
 }
 .sode__rrow-title {
-  color: var(--pb-text-strong);
-  font-weight: var(--pb-weight-medium);
+  color: var(--bl-text-strong);
+  font-weight: var(--bl-weight-medium);
   max-width: 14rem;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .sode__rrow-mark {
   flex: none;
 }
 .sode__rrow-sub {
-  font-size: var(--pb-text-xs);
+  font-size: var(--bl-text-xs);
 }
 .sode__rrow-addr,
 .sode__rrow[data-link="connected"] .sode__rrow-sub,
@@ -119,28 +116,28 @@
 }
 .sode__rlist-empty {
   align-items: center;
-  color: var(--pb-text-muted);
+  color: var(--bl-text-muted);
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-3);
-  padding: var(--pb-space-2) 0;
+  gap: var(--bl-space-3);
+  padding: var(--bl-space-2) 0;
 }
 /* The link state: an icon and words. Connected has no color (docs/color-roles.md). */
 .sode__rstate {
   align-items: center;
   display: inline-flex;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
 }
 .sode__rstate[data-state="warn"] {
-  color: var(--pb-status-warn);
+  color: var(--bl-status-warn);
 }
 .sode__rstate[data-state="error"] {
-  color: var(--pb-status-error);
+  color: var(--bl-status-error);
 }
 .sode__rdetail {
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-5);
+  gap: var(--bl-space-5);
   min-width: 0;
 }
 .sode__rdetail[hidden] {
@@ -150,7 +147,7 @@
   align-items: flex-start;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-3) var(--pb-space-5);
+  gap: var(--bl-space-3) var(--bl-space-5);
 }
 /* The name takes the width of its words, so a long Router title moves the buttons to the next line and does not wrap
    beside them. */
@@ -158,30 +155,30 @@
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
   min-width: 0;
 }
 /* The name line is a control high, so the name and the buttons share a centre line. */
 .sode__rname {
   align-items: center;
-  color: var(--pb-text-strong);
+  color: var(--bl-text-strong);
   display: flex;
-  font-size: var(--pb-text-lg);
-  font-weight: var(--pb-weight-bold);
-  min-height: var(--pb-control-h);
+  font-size: var(--bl-text-lg);
+  font-weight: var(--bl-weight-bold);
+  min-height: var(--bl-control-h);
   overflow-wrap: anywhere;
 }
 .sode__rlink {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-2) var(--pb-space-4);
+  gap: var(--bl-space-2) var(--bl-space-4);
 }
 .sode__racts {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-3);
+  gap: var(--bl-space-3);
 }
 .sode__racts > [hidden] {
   display: none;
@@ -190,11 +187,11 @@
   display: none;
 }
 .sode__rgroup {
-  border-top: var(--pb-border-w) solid var(--pb-edge-soft);
+  border-top: var(--bl-border-w) solid var(--bl-edge-soft);
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-4);
-  padding-top: var(--pb-space-4);
+  gap: var(--bl-space-4);
+  padding-top: var(--bl-space-4);
 }
 .sode__rgroup[hidden],
 .sode__rgroup .sode__field[hidden],
@@ -202,18 +199,18 @@
   display: none;
 }
 .sode__rgroup-head {
-  color: var(--pb-text-muted);
+  color: var(--bl-text-muted);
   display: flex;
   flex-wrap: wrap;
-  font-size: var(--pb-text-xs);
-  font-weight: var(--pb-weight-bold);
-  gap: var(--pb-space-3);
-  letter-spacing: var(--pb-tracking-label);
+  font-size: var(--bl-text-xs);
+  font-weight: var(--bl-weight-bold);
+  gap: var(--bl-space-3);
+  letter-spacing: var(--bl-tracking-label);
   margin: 0;
   text-transform: uppercase;
 }
 .sode__rgroup-head > .sode__hint {
-  font-weight: var(--pb-weight-normal);
+  font-weight: var(--bl-weight-normal);
   letter-spacing: normal;
   text-transform: none;
 }
@@ -224,50 +221,50 @@
   max-width: 6rem;
   text-transform: uppercase;
 }
-.sode__rgroup .pb-btn-group .pb-btn {
-  font-family: var(--pb-font-num);
+.sode__rgroup .bl-btn-group .bl-btn {
+  font-family: var(--bl-font-num);
 }
 .sode__rchips {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-1);
+  gap: var(--bl-space-1);
 }
 /* Every chip of the row has the width of its widest label (--sode-rchip-ch, its characters), so the columns line up. Its
    least size and its height are the slot's of Look and feel > Level colors. */
-.sode__rchips > .sode__slot {
+.sode__rchips .sode__slot {
   justify-content: center;
   min-width: 0;
   padding: 0;
-  width: max(calc(var(--pb-space-8) + var(--pb-space-1)), calc(var(--sode-rchip-ch, 1) * 1ch + var(--pb-space-2)));
+  width: max(calc(var(--bl-space-8) + var(--bl-space-1)), calc(var(--sode-rchip-ch, 1) * 1ch + var(--bl-space-2)));
 }
 .sode__rfacts {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-3) var(--pb-space-4);
+  gap: var(--bl-space-3) var(--bl-space-4);
 }
 .sode__rfacts > span:first-child {
   align-items: center;
   display: inline-flex;
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
 }
 .sode__field-err {
   align-items: center;
-  color: var(--pb-status-error);
+  color: var(--bl-status-error);
   display: flex;
-  font-size: var(--pb-text-xs);
-  gap: var(--pb-space-2);
+  font-size: var(--bl-text-xs);
+  gap: var(--bl-space-2);
   margin: 0;
 }
 /* The fields of a group line up by row: label, control, hint and error. A label of two lines does not push its control
    below the control beside it. */
 .sode__rgroup .sode__fields {
-  column-gap: var(--pb-space-5);
+  column-gap: var(--bl-space-5);
   grid-template-columns: repeat(auto-fill, minmax(11.25rem, 1fr));
   grid-auto-rows: auto;
   /* Each field's bottom margin parts the rows; the last row's margin is taken back, so the next block of the group is
      one group gap away, as after a field outside the grid. */
-  margin-bottom: calc(-1 * var(--pb-space-4));
+  margin-bottom: calc(-1 * var(--bl-space-4));
   row-gap: 0;
 }
 .sode__rgroup .sode__fields > .sode__field {
@@ -275,15 +272,15 @@
   gap: 0;
   grid-row: span 4;
   grid-template-rows: subgrid;
-  margin-bottom: var(--pb-space-4);
+  margin-bottom: var(--bl-space-4);
 }
-.sode__rgroup .sode__fields > .sode__field > :is(label, .sode__label-help) {
+.sode__rgroup .sode__fields > .sode__field > :is(label, .sode__label-help, .sode__field-label) {
   align-self: end;
-  margin-bottom: var(--pb-space-2);
+  margin-bottom: var(--bl-space-2);
 }
 .sode__rgroup .sode__fields > .sode__field > :is(.sode__hint, .sode__field-err) {
   /* The gap of a .sode__field outside the grid. */
-  margin-top: var(--pb-space-2);
+  margin-top: var(--bl-space-2);
 }
 .sode__rlink .sode__code,
 .sode__rtry .sode__code {
@@ -294,11 +291,11 @@
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pb-space-1) var(--pb-space-3);
+  gap: var(--bl-space-1) var(--bl-space-3);
   min-width: 0;
 }
 /* The words wrap in the column of the field, so a long line does not widen the Address field. */
-.sode__rtry > .pb-status {
+.sode__rtry > .bl-status {
   min-width: 0;
   white-space: normal;
 }

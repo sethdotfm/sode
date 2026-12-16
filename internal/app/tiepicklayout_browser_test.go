@@ -87,7 +87,7 @@ func TestChromeTiePickerLayout(t *testing.T) {
 	if got := b.eval(`!!document.querySelector('.sode-tiepick__end--src .sode__end.sode__end--src') && !!document.querySelector('.sode-tiepick__end--dst .sode__end.sode__end--dst')`); got != true {
 		t.Error("the ends are not the standard source and destination chips")
 	}
-	if got := b.eval(`document.querySelector('.sode-tiepick__choice .sode-tiepick__wire').dataset.pbTip || ''`); got == "" {
+	if got := b.eval(`document.querySelector('.sode-tiepick__choice .sode-tiepick__wire').dataset.sodeTip || ''`); got == "" {
 		t.Error("the dot has no tip")
 	}
 	b.waitFor("routers named as on the buttons, and the button says Review", `(() => { const t = document.getElementById('tiepick').textContent;
@@ -100,7 +100,7 @@ func TestChromeTiePickerLayout(t *testing.T) {
 func TestChromeTiePickerConfirmBack(t *testing.T) {
 	b := tiePickerPage(t, true)
 	shield := `document.querySelector('.sode-tiepick__shield[data-tie="` + layoutTie2 + `"]')`
-	size := `(() => { const r = document.querySelector('#tiepick:not([hidden]) > .pb-modal, #tieconfirm:not([hidden]) > .pb-modal').getBoundingClientRect(); return Math.round(r.width) + 'x' + Math.round(r.height); })()`
+	size := `(() => { const r = document.querySelector('#tiepick:not([hidden]) > .bl-modal, #tieconfirm:not([hidden]) > .bl-modal').getBoundingClientRect(); return Math.round(r.width) + 'x' + Math.round(r.height); })()`
 	b.eval(`document.querySelector('.sode-tiepick__choice[data-tie="` + layoutTie2 + `"] .sode-tiepick__wire').click(); true`)
 	b.waitFor("TIE 2 is chosen and Review unlocks", `document.querySelector('.sode-tiepick__choice[data-tie="`+layoutTie2+`"]').getAttribute('aria-selected') === 'true' && !document.getElementById('tiepick-take').disabled`)
 	b.eval(`document.getElementById('tiepick-dialog').dispatchEvent(new KeyboardEvent('keydown', {key: 'p', code: 'KeyP', bubbles: true, cancelable: true})); true`)

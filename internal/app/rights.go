@@ -11,22 +11,15 @@ import (
 
 const actorGuest = "guest" // a browser with nobody signed in
 
-// callerOf is who a take, a Protect or a panel's Undo acts as, all behind the main page lock. An API caller brings its
-// own (client.api). A browser gets what actingMu gives, with Rights read live from the config, so an edit applies at
-// once.
+// callerOf is who page c acts as for a take or a Protect, behind the main page lock. It is what actingMu gives. The
+// Rights come live from the config, so an edit applies at once. An API caller brings its own Actor and Rights (apiCtx).
 func (a *App) callerOf(c *client) (Actor, config.Rights) {
-	act := a.caller(c)
+	act := a.actingPage(c)
 	return act.Actor, act.rights
 }
 
-// caller: callerOf with the Role; an API caller has none.
-func (a *App) caller(c *client) acting {
-	if c.forPage != nil {
-		return a.caller(c.forPage)
-	}
-	if c.api != nil {
-		return acting{Actor: c.api.Actor, rights: c.api.Rights}
-	}
+// actingPage: callerOf with the Role.
+func (a *App) actingPage(c *client) acting {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	return a.actingMu(c, needMain)
@@ -80,7 +73,7 @@ func (a *App) undoMatches(it routeReq) bool {
 		return false
 	}
 	e, ok := a.hist.Get(*it.Undo)
-	if !ok || e.Dst != it.Dst || it.Router != "" && it.Router != e.Router || len(it.Levels) == 0 {
+	if !ok || e.Dst != it.Dst || a.itemRouter(it) != e.Router || len(it.Levels) == 0 {
 		return false
 	}
 	for _, ui := range it.Levels {
@@ -142,7 +135,7 @@ func (a *App) outsideRights(r *runtime, rt config.Rights, items []routeReq) stri
 }
 
 // itemRouter is the UID of the router a route is on: its own, else for an Undo or a Retry the router of its entry.
-// Blank is the first router.
+// routerUIDOf resolves a blank answer.
 func (a *App) itemRouter(it routeReq) string {
 	if id := cmp.Or(it.Undo, it.Retry); it.Router == "" && id != nil {
 		if e, ok := a.hist.Get(*id); ok {
@@ -152,28 +145,28 @@ func (a *App) itemRouter(it routeReq) string {
 	return it.Router
 }
 
-// rightsUID is the router UID that a Rights check asks about. Rights store the settings UID. So blank and the first
-// router's unit are the first router of the settings, also after a settings change gave it another UID.
+// rightsUID is the router UID that a Rights check asks about. Rights store the settings UID. So the first router's
+// unit is the default router of the settings, also after a settings change gave it another UID (renameFirstMu).
 func (a *App) rightsUID(r *runtime, uid string) string {
-	if uid == "" || a.firstUnit() != nil && uid == a.firstUnit().uid() {
+	if a.firstUnit() != nil && uid == a.firstUnit().uid() {
 		return r.cfg.DefaultRouter().UID
 	}
 	return uid
 }
 
 // rightsPass refuses the whole take before anything is sent. Each item gets a failed result with no History
-// entry, and one
-func (a *App) rightsPass(r *runtime, c *client, items []routeReq) string {
+// entry, and the take gets one api row in the Communication Log.
+func (a *App) rightsPass(r *runtime, c *caller, items []routeReq) string {
 	if len(items) == 0 {
 		return ""
 	}
-	act, rt := a.callerOf(c)
+	act, rt := a.rightsOf(c)
 	msg := a.outsideRights(r, rt, items)
 	if msg == "" {
 		return ""
 	}
 	for _, it := range items {
-		a.reply(c, &routeResult{T: "takeResult", ID: it.ID, Err: msg})
+		c.result(routeResult{T: "takeResult", ID: it.ID, Err: msg})
 	}
 	n := len(items)
 	a.apiEvent(act, takeWhy(items), "refused", fmt.Sprintf("%d %s", n, plural(n, "route", "routes")), fmt.Errorf("%s", msg))

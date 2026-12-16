@@ -15,7 +15,7 @@ export function emptyNote(rows, fetching) {
   // A search says it all in one sentence: the clear button beside the boxes clears it, and the note stays empty.
   if (searching)
     return el('div', 'sode__filters-empty', el('span', 'sode__hint', searchRespectsFilters() ? 'No matches.' : 'No matches (filter sets not applied).'));
-  const clear = el('button', 'pb-btn pb-btn--outline', 'Clear filters');
+  const clear = el('button', 'bl-btn bl-btn--outline sode-btn--fill', 'Clear filters');
   clear.type = 'button';
   clear.addEventListener('click', () => pickSet('all', 'All'));
   return el('div', 'sode__filters-empty', el('span', 'sode__hint', activeStack().length ? 'No matches in the stacked sets.' : 'No matches.'), clear);
@@ -152,17 +152,17 @@ function renderSearch() {
       const f = b.querySelector(`[data-search-${k}]`);
       if (document.activeElement !== f && f.value !== st.text) f.value = st.text;
       const err = looksLikeExpr(st.text) ? parseFilter(st.text).error : null;
-      f.classList.toggle('pb-input--invalid', !!err);
+      f.classList.toggle('bl-input--invalid', !!err);
       f.title = err || '';
       f.previousElementSibling.replaceChildren(
         ...st.picks.map((it, i) => {
-          const x = el('button', 'pb-chip__remove', '×');
+          const x = el('button', 'bl-chip__remove', '×');
           x.type = 'button';
           x.tabIndex = -1;
           x.setAttribute('aria-label', `Remove ${it.label}`);
           x.addEventListener('mousedown', (e) => e.preventDefault());
           x.addEventListener('click', () => unpick(k, i));
-          return el('span', 'pb-chip pb-chip--static sode__search-chip', labelNode(it), x);
+          return el('span', 'bl-chip sode-chip bl-chip--static sode__search-chip', labelNode(it), x);
         }),
       );
     }

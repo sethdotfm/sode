@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"slices"
 
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/tieplan"
 )
 
@@ -23,27 +24,27 @@ import (
 // tieUndoPut is one tie line that the Undo confirm offers to put back. It has the hop entry and its Affected
 // destinations now. To is the source that the tie line carried before, nil when the levels had different sources.
 type tieUndoPut struct {
-	Entry    int      `json:"entry"`
-	Tie      string   `json:"tie"`
-	TieName  string   `json:"tieName"`
-	To       *TieEnd  `json:"to,omitempty"`
-	Affected []TieEnd `json:"affected"`
+	Entry    int               `json:"entry"`
+	Tie      string            `json:"tie"`
+	TieName  string            `json:"tieName"`
+	To       *logstore.TieEnd  `json:"to,omitempty"`
+	Affected []logstore.TieEnd `json:"affected"`
 }
 
 // tieUndoCheck is the verdict on the Undo of one entry. Want (changed only) is the source that the destination had
 // before, for the picker. Levels are the typed levels of the take.
 type tieUndoCheck struct {
-	Entry   int          `json:"entry"`
-	Verdict string       `json:"verdict"` // same, putBack or changed
-	Text    string       `json:"text,omitempty"`
-	PutBack []tieUndoPut `json:"putBack,omitempty"`
-	Want    *TieEnd      `json:"want,omitempty"`
-	Levels  []int        `json:"levels,omitempty"`
+	Entry   int              `json:"entry"`
+	Verdict string           `json:"verdict"` // same, putBack or changed
+	Text    string           `json:"text,omitempty"`
+	PutBack []tieUndoPut     `json:"putBack,omitempty"`
+	Want    *logstore.TieEnd `json:"want,omitempty"`
+	Levels  []int            `json:"levels,omitempty"`
 }
 
 // viaDiff is one typed level whose chain after the Undo would differ from the chain before the take.
 type viaDiff struct {
-	was ViaLevel
+	was logstore.ViaLevel
 	now tieplan.Chain
 }
 
@@ -70,7 +71,7 @@ func withTally(in tieplan.Input, at tieplan.End, prev [][2]int) tieplan.Input {
 	return out
 }
 
-func viaDiffs(in tieplan.Input, dst tieplan.End, was []ViaLevel) []viaDiff {
+func viaDiffs(in tieplan.Input, dst tieplan.End, was []logstore.ViaLevel) []viaDiff {
 	var out []viaDiff
 	for _, w := range was {
 		if now := tieplan.Via(in, dst, w.Level); !now.Same(w.Chain) {
@@ -81,7 +82,7 @@ func viaDiffs(in tieplan.Input, dst tieplan.End, was []ViaLevel) []viaDiff {
 }
 
 // hopHolds: the tie line of hop h still carries what the take set, on every level of the hop.
-func hopHolds(in tieplan.Input, h TieHop) bool {
+func hopHolds(in tieplan.Input, h logstore.TieHop) bool {
 	for _, r := range in.Routers {
 		if r.UID != h.Router {
 			continue
@@ -98,7 +99,7 @@ func hopHolds(in tieplan.Input, h TieHop) bool {
 
 // tieUndoVerdict judges the Undo of entry e. An entry that is not the destination of a tie take that succeeded is
 // always same. Caller does not hold mu.
-func (a *App) tieUndoVerdict(rt *runtime, e Entry) tieUndoCheck {
+func (a *App) tieUndoVerdict(rt *runtime, e logstore.Entry) tieUndoCheck {
 	out := tieUndoCheck{Entry: e.ID, Verdict: "same", Levels: distinct(e.Levels)}
 	if e.Origin == nil || !e.OK || len(e.ViaPrev) == 0 {
 		return out
@@ -114,7 +115,7 @@ func (a *App) tieUndoVerdict(rt *runtime, e Entry) tieUndoCheck {
 		return out
 	}
 	// The hops of this take whose tie line an old chain went through, and that still carry what the take set.
-	var puts []TieHop
+	var puts []logstore.TieHop
 	for _, h := range e.Hops {
 		if h.Entry == nil || h.Result != "connected" && !h.Late || !hopHolds(in, h) {
 			continue
@@ -140,14 +141,14 @@ func (a *App) tieUndoVerdict(rt *runtime, e Entry) tieUndoCheck {
 	out.Verdict = "changed"
 	out.Text = a.viaChangedText(rt, names, e, d)
 	if o := d.was.Origin; o != nil {
-		out.Want = &TieEnd{Router: o.Router, N: o.N, Name: a.srcNameOf(rt, *o)}
+		out.Want = &logstore.TieEnd{Router: o.Router, N: o.N, Name: a.srcNameOf(rt, *o)}
 	}
 	return out
 }
 
 // tieUndoPutOf names the put-back of hop h and its Affected destinations now. Caller holds mu.
-func (a *App) tieUndoPutOf(in tieplan.Input, names map[string]string, h TieHop) tieUndoPut {
-	p := tieUndoPut{Entry: *h.Entry, Tie: h.Tie, TieName: h.TieName, Affected: []TieEnd{}}
+func (a *App) tieUndoPutOf(in tieplan.Input, names map[string]string, h logstore.TieHop) tieUndoPut {
+	p := tieUndoPut{Entry: *h.Entry, Tie: h.Tie, TieName: h.TieName, Affected: []logstore.TieEnd{}}
 	if n := names[h.Tie]; n != "" {
 		p.TieName = n
 	}
@@ -158,12 +159,12 @@ func (a *App) tieUndoPutOf(in tieplan.Input, names map[string]string, h TieHop) 
 	if len(srcs) == 1 {
 		for s := range srcs {
 			if s >= 0 {
-				p.To = &TieEnd{Router: h.Router, N: s, Name: a.srcNameLocked(h.Router, s)}
+				p.To = &logstore.TieEnd{Router: h.Router, N: s, Name: a.srcNameLocked(h.Router, s)}
 			}
 		}
 	}
 	for _, r := range tieplan.Downstream(in, tieplan.End{Router: h.Router, N: h.Dst}) {
-		end := TieEnd{Router: r.At.Router, N: r.At.N}
+		end := logstore.TieEnd{Router: r.At.Router, N: r.At.N}
 		if u, ok := a.unit(r.At.Router); ok {
 			end.Name = u.router.dstNames[r.At.N]
 		}
@@ -174,7 +175,7 @@ func (a *App) tieUndoPutOf(in tieplan.Input, names map[string]string, h TieHop) 
 
 // viaChangedText says why Undo sends nothing: "TIE 5 now carries CAM 2, not CAM 9". Without a tie line on the chain
 // now, it names the destination. Caller holds mu.
-func (a *App) viaChangedText(rt *runtime, names map[string]string, e Entry, d viaDiff) string {
+func (a *App) viaChangedText(rt *runtime, names map[string]string, e logstore.Entry, d viaDiff) string {
 	word := func(c tieplan.Chain) string {
 		switch {
 		case c.Loop:
@@ -218,7 +219,7 @@ func (a *App) srcNameLocked(uid string, n int) string {
 
 // tieUndoProblem is the refusal of an Undo with no confirm, as from the API and the panel Undo cell. It is nil when
 // the Undo of e can go.
-func (a *App) tieUndoProblem(rt *runtime, e Entry) *apiProblem {
+func (a *App) tieUndoProblem(rt *runtime, e logstore.Entry) *apiProblem {
 	c := a.tieUndoVerdict(rt, e)
 	switch c.Verdict {
 	case "putBack":
@@ -236,14 +237,14 @@ func (a *App) tieUndoProblem(rt *runtime, e Entry) *apiProblem {
 // tieUndo before its confirm opened, but a tie line can move while the confirm is open. A verdict of changed sends
 // nothing for that item and says why (docs/tielines-design.md, Undo rule 4). putBack still goes: the confirm offered
 // the put-back, which the person can leave off.
-func (a *App) tieUndoesHold(c *client, items []routeReq) []routeReq {
+func (a *App) tieUndoesHold(c *caller, items []routeReq) []routeReq {
 	rt := a.r()
 	out := items[:0:0]
 	for _, it := range items {
 		if it.Undo != nil && !it.PutBack {
 			if e, ok := a.hist.Get(*it.Undo); ok && e.Origin != nil {
 				if v := a.tieUndoVerdict(rt, e); v.Verdict == "changed" {
-					a.reply(c, &routeResult{T: "takeResult", ID: it.ID, Err: "not sent: " + v.Text})
+					c.result(routeResult{T: "takeResult", ID: it.ID, Err: "not sent: " + v.Text})
 					continue
 				}
 			}
@@ -257,8 +258,8 @@ func (a *App) tieUndoesHold(c *client, items []routeReq) []routeReq {
 // see. Not a write: it changes nothing.
 func (a *App) serveTieUndo(c *client, m *inMsg) {
 	rt := a.r()
-	act := a.caller(c)
-	v := a.view(&apiCtx{Actor: act.Actor, Rights: act.rights, IP: c.ip, page: c})
+	act := a.actingPage(c)
+	v := a.view(&apiCtx{Actor: act.Actor, Rights: act.rights, IP: c.ip})
 	checks := []tieUndoCheck{}
 	for _, id := range m.Entries {
 		e, ok := a.hist.Get(id)

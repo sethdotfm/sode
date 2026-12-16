@@ -19,6 +19,7 @@ import {
   srcItem,
   labelNode,
   routerOfItem,
+  routerData,
   linkList,
 } from './core.js';
 import { defaultLevelsWord, allLevels, levelText, levelSource, oneLevel } from './levelview.js';
@@ -78,7 +79,7 @@ const feedList = (src) => {
     ...fedThroughTies(src).map((f) => ({ ...dstItem(f.dst, '', f.router), via: f.row })),
   ];
 };
-const lvlRouter = () => levelRouterOf({ dsts: M.dsts, src: M.sel.src }, routerOfItem);
+const lvlRouter = () => levelRouterOf({ dsts: M.dsts, src: M.sel.src }, routerOfItem) || routerData('').uid;
 let lvlAt = '';
 const lvl = levelBox(inputs.lvl, $('m-picks'), $('m-all'), () => levelSource(lvlRouter()), {
   hold: 'pointerdown',
@@ -119,7 +120,7 @@ function paintGo() {
   const last = M.step === 'lvl';
   const t = takeState();
   $('m-go').textContent = last ? t.word : 'Next';
-  $('m-go').classList.toggle('pb-btn--commit', last && !t.ok);
+  $('m-go').classList.toggle('bl-btn--commit', last && !t.ok);
   $('m-go').classList.toggle('sode-btn--primary', last && t.ok);
   syncGo();
 }
@@ -259,7 +260,7 @@ function renderLast() {
       .map((n) => {
         const v = lastChip(n ? nextTake(state) : lastTake(), state)[k];
         if (!v) return null;
-        const b = el('button', 'pb-chip sode__last', el('span', 'sode__tag', n || 'Last'), el('span', 'sode__last-text', ...v));
+        const b = el('button', 'bl-chip sode-chip sode__last', el('span', 'sode__tag', n || 'Last'), el('span', 'sode__last-text', ...v));
         b.type = 'button';
         b.setAttribute('aria-label', n ? `Next: use the ${what} after the last take's` : `Use the last take's ${what}`);
         b.addEventListener('pointerdown', (e) => e.preventDefault());
@@ -350,7 +351,7 @@ function summary() {
         'lvl',
         levels
           ? el('span', 'sode-m__sum-lvls', oneLevel(lvlRouter()) ? 'All levels' : levelText(levels, lvlRouter()))
-          : el('span', 'pb-badge pb-badge--error', 'Not valid'),
+          : el('span', 'bl-badge sode-badge bl-badge--error', 'Not valid'),
         levels && lvl.empty() && !oneLevel(lvlRouter()) ? sumNone(`(${defaultLevelsWord(lvlRouter())})`) : null,
       ),
   };

@@ -15,7 +15,7 @@ const call = jsonCall(sessionFetch, { down: 'Sode did not answer.', failed: (s) 
 export function initTemplates(editor) {
   const open = el(
     'button',
-    { class: 'pb-btn pb-btn--outline pb-btn--sm', type: 'button', id: 'ed-templates', 'aria-haspopup': 'dialog' },
+    { class: 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', type: 'button', id: 'ed-templates', 'aria-haspopup': 'dialog' },
     icon('layout-template'),
     'Templates',
   );
@@ -30,8 +30,15 @@ export function initTemplates(editor) {
 
     const note = el('span', { class: 'sode__hint', role: 'status' });
     const listBox = el('div', 'sode-tpl__list');
-    const name = el('input', { class: 'pb-input', type: 'text', maxLength: 64, autocomplete: 'off', id: 'tpl-name', value: editor.panel()?.name || '' });
-    const scopes = el('div', { class: 'pb-btn-group', role: 'radiogroup', 'aria-label': 'Who sees this template' });
+    const name = el('input', {
+      class: 'bl-input sode-well',
+      type: 'text',
+      maxLength: 64,
+      autocomplete: 'off',
+      id: 'tpl-name',
+      value: editor.panel()?.name || '',
+    });
+    const scopes = el('div', { class: 'bl-btn-group', role: 'radiogroup', 'aria-label': 'Who sees this template' });
     const withSettings = check('Include the panel settings', { id: 'tpl-settings' });
     const withSources = check('Store with Sources and Presets', { id: 'tpl-sources' });
     const withDests = check('Store with Destinations', { id: 'tpl-dests' });
@@ -55,7 +62,7 @@ export function initTemplates(editor) {
           ['me', 'Me'],
           ['everyone', 'Everyone'],
         ].flatMap(([id, text]) => {
-          const r = el('input', 'pb-btn-check');
+          const r = el('input', 'bl-btn-check');
           r.type = 'radio';
           r.name = 'tpl-scope';
           r.id = `tpl-scope-${id}`;
@@ -63,7 +70,7 @@ export function initTemplates(editor) {
           r.addEventListener('change', () => {
             scope = id;
           });
-          const l = el('label', 'pb-btn pb-btn--outline', text);
+          const l = el('label', 'bl-btn bl-btn--outline sode-btn--fill', text);
           l.htmlFor = r.id;
           return [r, l];
         }),
@@ -86,7 +93,7 @@ export function initTemplates(editor) {
     }
 
     function row(t) {
-      const apply = el('button', 'pb-btn pb-btn--outline pb-btn--sm', 'Apply');
+      const apply = el('button', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', 'Apply');
       apply.type = 'button';
       apply.dataset.apply = t.id;
       apply.setAttribute('aria-label', `Apply ${t.name}`);
@@ -94,7 +101,7 @@ export function initTemplates(editor) {
       apply.addEventListener('click', () => applyTemplate(t));
       const kids = [el('span', 'sode-tpl__name', t.name), el('span', 'sode__hint', templateNote(t)), apply];
       if (t.canEdit) {
-        const del = el('button', 'pb-btn pb-btn--ghost pb-btn--sm', 'Delete');
+        const del = el('button', 'bl-btn bl-btn--ghost bl-btn--sm', 'Delete');
         del.type = 'button';
         del.setAttribute('aria-label', `Delete ${t.name}`);
         del.disabled = busy;
@@ -164,7 +171,7 @@ export function initTemplates(editor) {
       title: 'Templates',
       cls: 'sode-tpl',
       body: [listBox, form],
-      foot: [note, btn('pb-btn--outline', 'Close', () => close())],
+      foot: [note, btn('bl-btn--outline sode-btn--fill', 'Close', () => close())],
     });
     const close = () => q.close(null);
 

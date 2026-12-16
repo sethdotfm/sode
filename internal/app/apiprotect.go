@@ -58,7 +58,8 @@ func (a *App) apiProtect(w http.ResponseWriter, r *http.Request, cl *apiCtx, set
 		return
 	}
 	defer done()
-	c := cl.client()
+	// Nothing waits for the result of a Protect: protectMany gives back each outcome.
+	c := &caller{apiCl: cl, result: func(routeResult) {}}
 	why := "protect"
 	if !set {
 		why = "protectClear"

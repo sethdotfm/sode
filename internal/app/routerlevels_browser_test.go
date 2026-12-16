@@ -37,7 +37,7 @@ func TestChromeMainOneLevelRouter(t *testing.T) {
 	b.waitFor("the picks follow router B: one level", picks+` === 1`)
 
 	b.eval(`(() => { const t = document.getElementById('lvl'); t.focus(); t.value = '1-17'; t.dispatchEvent(new Event('input', {bubbles: true})); return true; })()`)
-	b.waitFor("1-17 is valid on router B", `!document.getElementById('lvl').classList.contains('pb-input--invalid')`)
+	b.waitFor("1-17 is valid on router B", `!document.getElementById('lvl').classList.contains('bl-input--invalid')`)
 	b.eval(`document.getElementById('lvl').dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', code: 'Enter', bubbles: true, cancelable: true})); true`)
 	b.waitFor("confirm unlocks", `!document.getElementById('confirm').hidden && !document.getElementById('confirm-ok').disabled`)
 	b.eval(`document.getElementById('confirm-ok').click(); true`)
@@ -112,7 +112,7 @@ func TestChromePhoneOneLevelRouter(t *testing.T) {
 	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 390, "height": 844, "deviceScaleFactor": 1, "mobile": true})
 	b.call("Emulation.setTouchEmulationEnabled", map[string]any{"enabled": true, "maxTouchPoints": 5})
 	b.open(srv.URL + "/")
-	b.waitFor("the phone layout", `document.documentElement.dataset.pbLayout === 'phone' && !!document.getElementById('m-src').offsetParent`)
+	b.waitFor("the phone layout", `document.documentElement.dataset.blLayout === 'phone' && !!document.getElementById('m-src').offsetParent`)
 	step := func(id, text string) {
 		b.waitFor(id+" match for "+text, `(() => { const t = document.getElementById('`+id+`'); t.focus(); t.value = '`+text+`'; t.dispatchEvent(new Event('input', {bubbles: true}));
 			return document.querySelectorAll('#m-matches li').length > 0; })()`)
@@ -122,7 +122,7 @@ func TestChromePhoneOneLevelRouter(t *testing.T) {
 	step("m-dst", "DSM1")
 	b.waitFor("the Levels step", `document.getElementById('m-bar').dataset.step === 'lvl'`)
 	b.eval(`(() => { const t = document.getElementById('m-lvl'); t.value = '1-17'; t.dispatchEvent(new Event('input', {bubbles: true})); return true; })()`)
-	b.waitFor("1-17 is the one level", `!document.getElementById('m-lvl').classList.contains('pb-input--invalid')
+	b.waitFor("1-17 is the one level", `!document.getElementById('m-lvl').classList.contains('bl-input--invalid')
 		&& document.querySelector('.sode-m__sum-lvls')?.textContent === 'All levels'
 		&& document.querySelectorAll('#m-picks .sode__pick').length === 1`)
 	b.check()
@@ -144,7 +144,7 @@ func TestChromeSaveReviewLevelsNumbering(t *testing.T) {
 	b.open(srv.URL + "/#settings")
 	b.waitFor("Settings open", `document.documentElement.dataset.view === 'settings'`)
 	signInSettings(b)
-	b.waitFor("the tip of color position 1 names each router's level", `document.querySelector('#cfg-colors .sode__slot')?.dataset.pbTip === 'Position 1. A: 1, B: 0.'
+	b.waitFor("the tip of color position 1 names each router's level", `document.querySelector('#cfg-colors .sode__slot')?.dataset.sodeTip === 'Position 1. A: 1, B: 0.'
 		&& document.getElementById('cfg-color-1').getAttribute('aria-label') === 'Position 1 color'`)
 	b.eval(`document.querySelector('#routers-list [data-router="` + uid + `"]').click(); true`)
 	d := `document.getElementById('cfg-rt-defaultLevels')`

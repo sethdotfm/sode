@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/tieplan"
 )
 
@@ -27,46 +28,12 @@ import (
 // route comes from all its hops (routeWord). Put back is in tieputback.go, a Late hop and Retry in tieretry.go,
 // Other routes in tieoneoff.go. The Protect that a take sets after its hops is in tieprotect.go.
 
-// TieEnd is a router reference with the name that Sode had for it.
-type TieEnd struct {
-	Router string `json:"router"`
-	N      int    `json:"n"`
-	Name   string `json:"name,omitempty"`
-}
-
-// TieHop is a hop before the last, as the entry of the destination asked for keeps it. Entry is the hop's own
-// entry; there is none when the tie line already carried the source. Result is connected, already or failed. Prev is
-// the Prev of the hop's entry: what the tie line carried before. Late: the router confirmed a level of the hop after
-// the take gave up (lateConfirm). The hops after it were not sent.
-type TieHop struct {
-	Router  string   `json:"router"`
-	Src     int      `json:"src"`
-	Dst     int      `json:"dst"`
-	Levels  []int    `json:"levels"`
-	Tie     string   `json:"tie"`
-	TieName string   `json:"tieName"`
-	Entry   *int     `json:"entry,omitempty"`
-	Result  string   `json:"result"`
-	Prev    [][2]int `json:"prev"`
-	Late    bool     `json:"late,omitempty"`
-	// OneOff: the tie line is an Other route. It keeps the two stated ends and who stated them.
-	OneOff *TieOneOff `json:"oneOff,omitempty"`
-	// hide: what a caller with hidden visibility cannot see (tiehopview.go). Set only on a copy for that caller.
-	hide *hopHide
-}
-
-// ViaLevel is the Via chain of one typed level of the destination asked for.
-type ViaLevel struct {
-	Level int `json:"level"`
-	tieplan.Chain
-}
-
 // tieMark is what a step adds to its entry (planPhase). A hop before the last has tie only.
 type tieMark struct {
 	tie     string
-	origin  *TieEnd
-	hops    []TieHop
-	viaPrev []ViaLevel
+	origin  *logstore.TieEnd
+	hops    []logstore.TieHop
+	viaPrev []logstore.ViaLevel
 }
 
 type tieStep struct {
@@ -170,9 +137,9 @@ func (a *App) planTieTake(rt *runtime, v apiView, routes []tieRoute, ties map[in
 				return problem(http.StatusBadRequest, "bad_request", "route %d: %s", r.index, t.whyText(why))
 			}
 			u, _ := a.unit(r.src.Router)
-			m := &tieMark{origin: &TieEnd{Router: r.src.Router, N: r.src.N, Name: u.router.srcNames[r.src.N]}}
+			m := &tieMark{origin: &logstore.TieEnd{Router: r.src.Router, N: r.src.N, Name: u.router.srcNames[r.src.N]}}
 			for _, l := range r.levels {
-				m.viaPrev = append(m.viaPrev, ViaLevel{l, tieplan.Via(in, r.dst, l)})
+				m.viaPrev = append(m.viaPrev, logstore.ViaLevel{Level: l, Chain: tieplan.Via(in, r.dst, l)})
 			}
 			last := len(path.Hops) - 1
 			for _, h := range path.Hops[:last] {
@@ -192,7 +159,7 @@ func (a *App) planTieTake(rt *runtime, v apiView, routes []tieRoute, ties map[in
 				if slices.Contains(r.protect, h.Tie) {
 					t.protectHop(h, tr)
 				}
-				m.hops = append(m.hops, TieHop{Router: h.Router, Src: h.Src, Dst: h.Dst, Levels: h.Levels, Tie: h.Tie, TieName: t.tieName[h.Tie], Result: "already", Prev: [][2]int{},
+				m.hops = append(m.hops, logstore.TieHop{Router: h.Router, Src: h.Src, Dst: h.Dst, Levels: h.Levels, Tie: h.Tie, TieName: t.tieName[h.Tie], Result: "already", Prev: [][2]int{},
 					OneOff: a.hopOneOff(r, h.Tie)})
 				var s *tieStep
 				if h.Sends {
@@ -300,7 +267,7 @@ func (t *tieTake) deadline(a *App) time.Duration {
 
 // runTieTake sends the steps wave by wave. got gives the answer of a step by its ID. unread: the check before take
 // did not finish for some step.
-func (a *App) runTieTake(c *client, t *tieTake, got func(id int) (routeResult, bool)) (unread bool) {
+func (a *App) runTieTake(c *caller, t *tieTake, got func(id int) (routeResult, bool)) (unread bool) {
 	r := a.r()
 	// The Protects of the take are entries of its Group too.
 	var g protGroup
@@ -408,38 +375,26 @@ func (t *tieTake) fillHops(a *App, s *tieStep) {
 				h.Prev = e.Prev
 				if len(e.Late) > 0 {
 					// The router answered after the step gave up and before this step ran.
-					h.lateFrom(e)
+					h.LateFrom(e)
 				}
 			}
 		}
 	}
 }
 
-// lateFrom marks h with the late answer of its hop entry e. The Result follows the amended entry.
-func (h *TieHop) lateFrom(e Entry) {
-	h.Late = true
-	h.Result = "failed"
-	if e.OK {
-		h.Result = "connected"
-		if len(e.Already) >= len(distinct(e.Levels)) {
-			h.Result = "already"
-		}
-	}
-}
-
 // notSent records a failed entry for a step that Sode did not send.
-func (a *App) notSent(r *runtime, c *client, req routeReq, why string) {
+func (a *App) notSent(r *runtime, c *caller, req routeReq, why string) {
 	res := &routeResult{T: "takeResult", ID: req.ID}
 	u, ok := a.unit(req.Router)
 	if !ok {
 		res.Err = "unknown router"
-		a.reply(c, res)
+		c.result(*res)
 		return
 	}
 	w, e, err := a.planPhase(r, u, c, req)
 	if err != nil {
 		res.Err = err.Error()
-		a.reply(c, res)
+		c.result(*res)
 		return
 	}
 	e.Failed = slices.Sorted(slices.Values(e.Levels))
@@ -487,8 +442,8 @@ func resultWord(rr routeResult, got bool, levels []int) string {
 
 // routeWord is the Result of a route across routers, from the Result of its last hop and of each hop before it. A
 // last hop that is already after a hop that changed is a normal success: connected.
-func routeWord(last string, hops []TieHop) string {
-	if last == "already" && slices.ContainsFunc(hops, func(h TieHop) bool { return h.Result == "connected" }) {
+func routeWord(last string, hops []logstore.TieHop) string {
+	if last == "already" && slices.ContainsFunc(hops, func(h logstore.TieHop) bool { return h.Result == "connected" }) {
 		return "connected"
 	}
 	return last

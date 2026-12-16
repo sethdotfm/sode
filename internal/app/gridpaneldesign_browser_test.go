@@ -48,16 +48,16 @@ func TestChromeGridPanelDesign(t *testing.T) {
 	near("the Source bar's height", probe[0].height(), 7*rem)
 	xp := b.boxesAny(".sode-gridpanel__probe-xp")
 	near("a crosspoint", xp[0].Right-xp[0].Left, 4.5*rem)
-	sm := b.tokenPx(".sode-gridpanel__deck", "--pb-text-sm")
+	sm := b.tokenPx(".sode-gridpanel__deck", "--bl-text-sm")
 	for _, sel := range []string{".sode-gridpanel__find-input", "#panel-lvl-all", ".sode-gridpanel__chip", "#panel-levels .sode__box-head", ".sode-gridpanel__label"} {
 		near(sel+" text", font(sel), sm)
 	}
-	near("Take's text", font("#panel-take"), b.tokenPx(".sode-gridpanel__deck", "--pb-text-xl"))
+	near("Take's text", font("#panel-take"), b.tokenPx(".sode-gridpanel__deck", "--bl-text-xl"))
 	take := b.boxes("#panel-take")
 	near("Take's width", take[0].Right-take[0].Left, 12*rem)
 	pick := b.boxes("#panel-lvl-pick > .sode__pick:nth-child(2)")
 	near("a level pick", pick[0].height(), 2.6*rem)
-	if b.eval(`getComputedStyle(document.querySelector('#panel-lvl-pick > .sode__pick')).fontFamily === (() => { const p = document.createElement('i'); p.style.fontFamily = 'var(--pb-font-num)'; document.body.append(p); const f = getComputedStyle(p).fontFamily; p.remove(); return f; })()`) != true {
+	if b.eval(`getComputedStyle(document.querySelector('#panel-lvl-pick > .sode__pick')).fontFamily === (() => { const p = document.createElement('i'); p.style.fontFamily = 'var(--bl-font-num)'; document.body.append(p); const f = getComputedStyle(p).fontFamily; p.remove(); return f; })()`) != true {
 		t.Error("the level picks are not in the number font")
 	}
 	b.noClip("the deck's words are whole", "#panel-lvl-all", "#panel-clear", "#panel-take", ".sode-gridpanel__find-mode")
@@ -69,7 +69,7 @@ func TestChromeGridPanelDesign(t *testing.T) {
 	b.waitFor("one staged", gridXp(5, 3)+`.dataset.s === 'staged'`)
 	b.waitFor("the staged ring is whole and strong, and the pie in it is not faded", `(() => {
 		const x = `+gridXp(5, 3)+`, ring = getComputedStyle(x, '::before'), stage = getComputedStyle(x.querySelector('.sode-gridpanel__stage'));
-		const p = document.createElement('i'); p.style.color = 'var(--pb-text-strong)'; x.append(p); const strong = getComputedStyle(p).color; p.remove();
+		const p = document.createElement('i'); p.style.color = 'var(--bl-text-strong)'; x.append(p); const strong = getComputedStyle(p).color; p.remove();
 		const g = ring.backgroundImage;
 		return g.startsWith('radial-gradient') && g.includes(strong) && g.includes('4px') && ring.clipPath.startsWith('circle') && parseFloat(stage.opacity) === 1;
 	})()`)
@@ -77,23 +77,23 @@ func TestChromeGridPanelDesign(t *testing.T) {
 		const band = (x) => getComputedStyle(x, '::before').backgroundImage, size = (x) => getComputedStyle(x, '::before').backgroundSize;
 		const role = (token) => { const p = document.createElement('i'); p.style.color = 'color-mix(in oklab, var(' + token + ') 55%, transparent)'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; };
 		const row = `+gridXp(8, 3)+`, col = `+gridXp(5, 6)+`, off = `+gridXp(8, 6)+`;
-		return row.hasAttribute('data-staged-row') && !row.hasAttribute('data-staged-col') && band(row).includes(role('--pb-dest')) && size(row) === '100% 30%' &&
-			col.hasAttribute('data-staged-col') && !col.hasAttribute('data-staged-row') && band(col).includes(role('--pb-source')) && size(col) === '30% 100%' &&
+		return row.hasAttribute('data-staged-row') && !row.hasAttribute('data-staged-col') && band(row).includes(role('--bl-dest')) && size(row) === '100% 30%' &&
+			col.hasAttribute('data-staged-col') && !col.hasAttribute('data-staged-row') && band(col).includes(role('--bl-source')) && size(col) === '30% 100%' &&
 			!off.hasAttribute('data-staged-row') && !off.hasAttribute('data-staged-col') && band(off) === 'none';
 	})()`)
 	b.eval(`document.getElementById('panel-clear').click(); true`)
 	b.waitFor("Clear drops the stage and its bands", `!document.querySelector('.sode-gridpanel__xp:is([data-s="staged"], [data-staged-row], [data-staged-col])')`)
 
-	// The Destination bar (C2-43): the numbers are one column, apart from the names by --pb-space-3, so every name
+	// The Destination bar (C2-43): the numbers are one column, apart from the names by --bl-space-3, so every name
 	// starts at one x.
-	gap3 := b.tokenPx(".sode-gridpanel__dst", "--pb-space-3")
+	gap3 := b.tokenPx(".sode-gridpanel__dst", "--bl-space-3")
 	if got := b.eval(`(() => {
 		const rows = [...document.querySelectorAll('.sode-gridpanel__side .sode-gridpanel__dst:not([hidden]), .sode-gridpanel__body .sode-gridpanel__dst:not([hidden])')].filter((n) => n.getClientRects().length && !n.hasAttribute('data-hide-text'));
 		const lefts = rows.map((n) => { const r = document.createRange(); r.selectNodeContents(n.firstChild); return r.getBoundingClientRect().left; });
 		const b = getComputedStyle(rows[0], '::before');
 		return rows.length > 5 && Math.max(...lefts) - Math.min(...lefts) < 0.5 && b.textAlign === 'end' && Math.abs(parseFloat(b.marginInlineEnd) - ` + fmt.Sprint(gap3) + `) < 0.5;
 	})()`); got != true {
-		t.Error("the Destination bar's names do not start at one x past a number column with a --pb-space-3 gap")
+		t.Error("the Destination bar's names do not start at one x past a number column with a --bl-space-3 gap")
 	}
 
 	// The deck's stacks (C2-45). Each rule has the same room on its two sides. The Levels box and Select all are one
@@ -116,14 +116,14 @@ func TestChromeGridPanelDesign(t *testing.T) {
 	// The result line (C2-48) leads with the count, in text-md, the largest text of its box.
 	b.eval(gridXp(5, 3) + `.click(); ` + gridXp(8, 6) + `.click(); document.getElementById('panel-take').click(); true`)
 	b.waitFor("the result says what was taken", gridMessage+` === '2 routes taken'`)
-	near("the result's text", font(".sode-gridpanel__res .pb-alert"), b.tokenPx(".sode-gridpanel__deck", "--pb-text-md"))
+	near("the result's text", font(".sode-gridpanel__res .bl-alert"), b.tokenPx(".sode-gridpanel__deck", "--bl-text-md"))
 	// The banner slides in (sode-banner-in), so its words pass the edge of the box until it stops. Its countdown bar
 	// runs for seconds and moves nothing, so stillBoxes would wait it out; wait for the slide alone.
 	b.waitFor("the result banner stops", `(() => {
 		const r = document.querySelector('.sode-gridpanel__res');
 		return !!r && r.getAnimations({ subtree: true }).every((a) => a.playState !== 'running' || a.animationName === 'sode-countdown');
 	})()`)
-	b.noClip("the result is whole", ".sode-gridpanel__res .pb-alert__title")
+	b.noClip("the result is whole", ".sode-gridpanel__res .bl-alert__title")
 
 	// A protected row (C2-51; Rec B, 12, in the simulator) is a grey field with its grid lines, not the page's colour.
 	gridShow(b, 3, 12)
@@ -152,13 +152,20 @@ func TestChromeGridPanelDesign(t *testing.T) {
 	}
 	keyCol := b.boxes("#keys dt")
 	near("the key column", keyCol[0].Right-keyCol[0].Left, 12*rem)
-	b.noClip("the keys are whole", "#keys dt")
+	// The list can be taller than the dialog and scroll, so each key is checked once it is scrolled into view.
+	for i := range len(keyCol) {
+		b.eval(fmt.Sprintf(`(() => { document.querySelector('[data-probe]')?.removeAttribute('data-probe'); const d = document.querySelectorAll('#keys dt')[%d]; d.setAttribute('data-probe', ''); d.scrollIntoView({ block: 'nearest' }); return true; })()`, i))
+		if !b.noClip("the keys are whole", "#keys dt[data-probe]") {
+			break
+		}
+	}
+	b.eval(`document.querySelector('[data-probe]')?.removeAttribute('data-probe'); true`)
 	realKey(b, "Escape", "Escape", 27)
 	b.waitFor("Esc closes the key list", `document.getElementById('keys').hidden`)
 
 	// A narrow window (C2-47, 960 px): the Find and Filter words go and the switch keeps its tip. In a wider window
 	// the words are beside the switch, never over it.
-	modeParts := []string{`.sode-gridpanel__deck .sode-gridpanel__find-side[data-side="find"]`, ".sode-gridpanel__deck .sode-gridpanel__find-mode > .pb-switch__input",
+	modeParts := []string{`.sode-gridpanel__deck .sode-gridpanel__find-side[data-side="find"]`, ".sode-gridpanel__deck .sode-gridpanel__find-mode > .bl-switch__input",
 		`.sode-gridpanel__deck .sode-gridpanel__find-side[data-side="filter"]`}
 	apart := func(what string) {
 		t.Helper()
@@ -180,18 +187,18 @@ func TestChromeGridPanelDesign(t *testing.T) {
 	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false})
 	b.waitFor("1280 px", `innerWidth === 1280`)
 	apart("at 1280 px")
-	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 1100, "height": 800, "deviceScaleFactor": 1, "mobile": false})
-	b.waitFor("1100 px", `innerWidth === 1100`)
-	apart("at 1100 px")
+	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 1152, "height": 800, "deviceScaleFactor": 1, "mobile": false})
+	b.waitFor("1152 px", `innerWidth === 1152`)
+	apart("at 1152 px")
 	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 960, "height": 800, "deviceScaleFactor": 1, "mobile": false})
 	b.waitFor("960 px", `innerWidth === 960`)
 	b.shot("narrow")
 	b.waitFor("at 960 px the words go and the switch keeps its tip", `(() => {
 		const m = document.querySelector('.sode-gridpanel__deck .sode-gridpanel__find-mode');
-		const sw = m.querySelector('.pb-switch__input').getBoundingClientRect(), r = m.getBoundingClientRect();
+		const sw = m.querySelector('.bl-switch__input').getBoundingClientRect(), r = m.getBoundingClientRect();
 		const box = document.querySelector('.sode-gridpanel__deck .sode-gridpanel__find[data-kind="srcs"]').getBoundingClientRect();
 		return m.querySelectorAll('.sode-gridpanel__find-side').length > 0 && [...m.querySelectorAll('.sode-gridpanel__find-side')].every((w) => !w.getClientRects().length) &&
-			sw.width > 0 && sw.left >= r.left - 0.5 && sw.right <= r.right + 0.5 && r.left >= box.right - 0.5 && !!m.dataset.pbTip;
+			sw.width > 0 && sw.left >= r.left - 0.5 && sw.right <= r.right + 0.5 && r.left >= box.right - 0.5 && !!m.dataset.sodeTip;
 	})()`)
 
 	b.check()

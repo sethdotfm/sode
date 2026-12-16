@@ -57,7 +57,7 @@ func TestChromeMainNextChipNoKeys(t *testing.T) {
 	if got := b.eval(`document.querySelectorAll('[data-last] kbd').length`); got != float64(0) {
 		t.Fatalf("Last and Next chips hold %v kbd, want none", got)
 	}
-	if got := b.eval(`[...document.querySelectorAll('[data-last] button')].every((n) => /\((Ctrl|⌃)/.test(n.dataset.pbTip || ''))`); got != true {
+	if got := b.eval(`[...document.querySelectorAll('[data-last] button')].every((n) => /\((Ctrl|⌃)/.test(n.dataset.sodeTip || ''))`); got != true {
 		t.Fatal("a Last or Next chip has no key in its tooltip")
 	}
 	if got := b.eval(`(() => {
@@ -158,7 +158,7 @@ func TestChromeMainLevelsLastFits(t *testing.T) {
 		b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": w, "height": 1080, "deviceScaleFactor": 1, "mobile": false})
 		b.eval(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))`)
 		if got := b.eval(`(() => {
-			const chip = document.querySelector('[data-last="lvl"] > .sode__last:not(.sode__next)');
+			const chip = document.querySelector('[data-last="lvl"] .sode__last:not(.sode__next)');
 			const text = chip.querySelector('.sode__last-text');
 			const c = chip.getBoundingClientRect();
 			const label = document.querySelector('.sode__box--levels .sode__label').getBoundingClientRect();

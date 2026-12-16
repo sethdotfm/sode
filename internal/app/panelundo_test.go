@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 func undoNext(t *testing.T, a *App, id, key string, hdr map[string]string) map[string]any {
@@ -136,7 +137,7 @@ func TestPanelUndoNeedsTheTakeScope(t *testing.T) {
 	if rec := apiPost(a, "/api/v1/takes", secret, `{"routes":[{"src":2,"dst":2,"levels":[1]}]}`, nil); rec.Code != 200 {
 		t.Fatalf("take: %d %s", rec.Code, rec.Body.String())
 	}
-	p, _ := a.panels.get(id)
+	p, _ := a.panels.Get(id)
 	lifeCommit(t, a, func(c *config.Config) {
 		for i := range c.APIClients {
 			if c.APIClients[i].Name == p.Client {
@@ -163,7 +164,7 @@ func TestPanelUndoOutsideRights(t *testing.T) {
 	if rec := apiPost(a, "/api/v1/takes", secret, `{"routes":[{"src":2,"dst":2,"levels":[1]}]}`, nil); rec.Code != 200 {
 		t.Fatalf("take: %d %s", rec.Code, rec.Body.String())
 	}
-	p, _ := a.panels.get(id)
+	p, _ := a.panels.Get(id)
 	lifeCommit(t, a, func(c *config.Config) {
 		for i := range c.APIClients {
 			if c.APIClients[i].Name == p.Client {
@@ -264,7 +265,7 @@ func TestPanelUndoNamesTheTake(t *testing.T) {
 // undoEntry writes a take of src to dst on level 1 by instance Lobby straight to History.
 func undoEntry(t *testing.T, a *App, panel string, src, dst int, group string, n int) {
 	t.Helper()
-	e := &Entry{Src: src, Dst: dst, Levels: []int{1}, Prev: [][2]int{{1, 1}}, OK: true, PanelID: panel, Instance: "Lobby", Group: group, GroupN: n}
+	e := &logstore.Entry{Src: src, Dst: dst, Levels: []int{1}, Prev: [][2]int{{1, 1}}, OK: true, PanelID: panel, Instance: "Lobby", Group: group, GroupN: n}
 	if err := a.hist.Append(e); err != nil {
 		t.Fatal(err)
 	}

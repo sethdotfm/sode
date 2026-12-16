@@ -1,0 +1,291 @@
+# Kit feedback
+
+Feedback on Belay Lab UI from this application. Agents and people add entries. A person reads this file and reports the entries as issues on `belaylab/ui`. Agents do not open issues.
+
+Add the newest entry at the top. Copy the template for each entry. Keep each entry short. Give a file and a line.
+
+## Entry template
+
+```markdown
+### <date> · <type> · <component or rule>
+
+- **Kit version:** <from web/vendor/belay-ui/VERSION>
+- **Where:** <file:line in this repository>
+- **What happened:** <what the kit or its docs did, in one or two sentences>
+- **What was expected:** <what should happen>
+- **Workaround:** <the sode- CSS or code that you wrote, or "none">
+- **Found by:** <agent | person>
+- **Reported:** <no | issue link>
+```
+
+Types:
+
+- `doc`: a rule in `GUIDE.md` or `llms.txt` is wrong or not clear.
+- `gap`: the kit has no class, token or script for a need, and you wrote your own.
+- `data`: a component broke with real data, for example a long name or a long list.
+- `agent`: an agent did the wrong thing because of the kit, and a person corrected it.
+- `look`: the screen is hard to read or to operate, for example spacing, contrast or a small target.
+
+## Entries
+
+<!-- Add the newest entry below this line. -->
+
+### 2026-12-16 · look · Control edge and outline button are too dim
+
+- **Kit version:** 0.2.1
+- **Where:** web/base.css (`.sode-well`, `.sode-btn--fill`)
+- **What happened:** `--bl-edge` on `bl-input`, `bl-select` and `bl-textarea` shows little against a dark page, and `bl-btn--outline` is an edge with no fill. Operators did not see a field or a button at a glance.
+- **What was expected:** A field edge with more contrast, and a filled secondary button whose off look is darker than its on look.
+- **Workaround:** `sode-well` beside each field sets the resting edge to `--bl-text-muted`. `sode-btn--fill` beside each `bl-btn--outline` fills it with `--bl-surface-hover`, shows the edge on hover, and uses `--bl-surface-control` when off.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · look · Chip edge does not show on a dark page
+
+- **Kit version:** 0.2.1
+- **Where:** web/base.css (`.sode-chip`)
+- **What happened:** The resting `bl-chip` edge is a dark overlay, which shows nothing on a dark surface.
+- **What was expected:** A resting chip edge that shows in both themes.
+- **Workaround:** `sode-chip` beside each `bl-chip` gives it the field edge (`--bl-edge`) at `--bl-border-w`.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · Badge without its status square
+
+- **Kit version:** 0.2.1
+- **Where:** web/base.css (`.sode-badge`)
+- **What happened:** `bl-badge::before` always draws a colored square. The owner wants the word, the text color, the edge and the fill to give the status.
+- **What was expected:** A badge modifier with no square.
+- **Workaround:** `sode-badge` beside each `bl-badge` sets `content: none` on `::before`.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · Switch knob is off centre when --bl-border-w is not 1px
+
+- **Kit version:** 0.2.1
+- **Where:** web/base.css (`.sode-switch`)
+- **What happened:** Sode sets `--bl-border-w: 2px` as llms.txt allows. The `bl-switch__input` knob offset is a fixed number that suits a 1px edge, so the knob touches the edge.
+- **What was expected:** A knob offset calculated from `--bl-border-w`.
+- **Workaround:** `sode-switch` beside each `bl-switch__input` calculates the knob gap from the track, the knob and `--bl-border-w`.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · Footer with buttons that show by state
+
+- **Kit version:** 0.2.1
+- **Where:** web/base.css (`.sode-foot`), web/modal.js
+- **What happened:** `bl-modal__footer--end` puts a single action on the right, but a footer whose buttons show and hide by state can hold one button or several. With one, space-between puts it on the left.
+- **What was expected:** A footer that puts a lone shown button on the right.
+- **Workaround:** `sode-foot` beside each `bl-modal__footer` gives an only child `margin-inline-start: auto`.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · Toast stack goes under the page's scroll bar
+
+- **Kit version:** 0.2.1
+- **Where:** web/base.css (`.sode-toasts`)
+- **What happened:** `bl-toast-stack` sits a fixed space from the right edge of the window, under Sode's big scroll bar when the page scrolls.
+- **What was expected:** A token or a variable for the space at the right edge.
+- **Workaround:** `sode-toasts` beside the stack adds `--sode-page-bar` to its right offset.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · look · Number field arrows paint under the input
+
+- **Kit version:** 0.2.1
+- **Where:** web/base.css (`.sode-number`)
+- **What happened:** In `bl-number-wrap`, the positioned input paints over the `::before` down arrow, so only the up arrow shows.
+- **What was expected:** Both arrows over the input.
+- **Workaround:** `sode-number` beside each `bl-number-wrap` lifts `::before` and `::after` (`z-index: 1`).
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · Tab marked aria-disabled has no off look
+
+- **Kit version:** 0.2.1
+- **Where:** web/panels.css (`.sode-tab`), web/tabs.js
+- **What happened:** Only `.bl-tab:disabled` gets the off text color. A tab that must stay focusable (`aria-disabled="true"`, WAI-ARIA tabs) looks on.
+- **What was expected:** `.bl-tab[aria-disabled="true"]` styled as `:disabled`.
+- **Workaround:** `sode-tab` beside `bl-tab` gives the off text color for `aria-disabled="true"`.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · prefs.js drops the view transition of a theme change
+
+- **Kit version:** 0.2.1
+- **Where:** web/prepaint.js (`kitSet`), web/vendor/belay-ui/js/prefs.js:64
+- **What happened:** `set("theme", …)` calls `document.startViewTransition` and drops the result. When the transition is skipped (a hidden tab, or a second change before the first ran), its promises reject with nobody to catch them, and the page logs "Uncaught (in promise) AbortError".
+- **What was expected:** `set` catches the rejection, or returns the transition so the caller can.
+- **Workaround:** Sode wraps `document.startViewTransition` for the time of each `set` call and marks the promises handled.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · prefs.js cannot apply a theme without a view transition or without storing it
+
+- **Kit version:** 0.2.1
+- **Where:** web/prepaint.js (`sodeKit.apply` and the first paint)
+- **What happened:** `set` always writes the value to `belay-ui-prefs` and always changes the theme inside a view transition, which runs after the first frame. When the stored copy or a `?theme=` is not the application's theme, the first frame shows the wrong theme and then crossfades. A theme that one page holds (a panel with its own theme) goes into the viewer's stored copy, so the next page paints it first.
+- **What was expected:** An option to apply a value at once (no transition, for the first paint) and an option to apply it for this page only (not stored).
+- **Workaround:** prepaint.js puts `data-theme` on `<html>` before it calls `set`. Its `sodeKit.apply`, the one bridge that device.js calls, writes the viewer's theme back into `belay-ui-prefs` after it gives the kit a held theme.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · Window state on the outermost element goes under a scrim and the page's scroll bar
+
+- **Kit version:** 0.2.1
+- **Where:** web/base.css:330 (`.sode__frame`), web/windowstate.js
+- **What happened:** `bl-state-offline`, `bl-state-commit` and `bl-state-busy` draw an inset outline on the element that has them. On `<html>` the outline goes under a modal's scrim (`bl-modal-backdrop`) and under the page's big scroll bar, so a lost link does not show while a dialog is open.
+- **What was expected:** A window state that shows over dialogs and scroll bars, for example a fixed layer that the kit draws, or a rule for where the class goes in a page with a scrim.
+- **Workaround:** A fixed `.sode__frame` layer the size of the window, over dialogs (`--bl-z-tooltip`), carries the state classes. The kit still draws the outline, its color and its order.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · No routed (green) alert, and no class for a staged destination or a routed mark
+
+- **Kit version:** 0.2.1
+- **Where:** web/base.css:712 (`.sode-alert--routed`), web/banner.js, web/gridpopup.css:242, web/tiepicker.css:271
+- **What happened:** The kit's `bl-alert--ok` is grey, so a Take that just succeeded has no green alert. No kit class reads `--bl-confirm`, `--bl-view` or `--bl-view-idle` (GUIDE.md), so a staged destination and a "has it" mark need app CSS.
+- **What was expected:** A routed alert (for example `bl-alert--confirm`) and classes for a viewed or staged destination and for the current source.
+- **Workaround:** `sode-alert--routed` mixes `--bl-confirm` as `bl-alert` mixes its status. The Staged list's destination chip reads `--bl-view-idle`, and the Tie line picker's "Has it" bar reads `--bl-confirm`.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · No neutral alert or toast
+
+- **Kit version:** 0.2.1
+- **Where:** web/base.css:741 (`.sode-alert--plain`, `.sode-toast--plain`), web/banner.js:52, web/inbox.js:41
+- **What happened:** A plain `bl-alert` or `bl-toast` has the info blue (`--bl-status-info`). Sode shows info and a healthy result with no color (dark cockpit), and an app must not change a `bl-` class.
+- **What was expected:** A neutral alert and toast, for example a `--neutral` modifier, or a plain one that is grey as `ok` is.
+- **Workaround:** A `sode-alert--plain` or `sode-toast--plain` class beside each plain one sets the fill and the edge from `--bl-surface-raised`, `--bl-edge` and `--bl-text-muted`.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · The kit's tip needs a wrapper, so Sode uses its own tip
+
+- **Kit version:** 0.2.1
+- **Where:** web/tooltip.js, web/core.js (`setTip`)
+- **What happened:** The kit's tip is a CSS `::after` on a `bl-tip-host` wrapper around the control. A modal or a scroller cuts that tip in a browser with no anchor positioning. The wrapper is the flex or grid item in place of its control, so a control that is absolute, has `flex: 1`, has a `grid-area` or is the target of a `>` selector loses that rule. A script cannot read the tip's side from the computed style. A tip on a bar in a strip of thin bars also needs a wrapper.
+- **What was expected:** A tip that a modal or a scroller does not cut, with no wrapper, for example an attribute on the control that a kit script draws in a fixed element.
+- **Workaround:** Sode does not use the kit's tip. A control has its tip in `data-sode-tip` and its side in `data-sode-tip-pos`. tooltip.js draws the tip in one fixed `bl-tip` element on the body.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · Lucide release in the sprite
+
+- **Kit version:** 0.2.1
+- **Where:** web/core.js:626 (`routerIcon`)
+- **What happened:** `icons/lucide.svg` is lucide-static 0.460.0. It has no `server-nas`, which Sode uses for a video router.
+- **What was expected:** A newer Lucide release in the sprite, or a documented way for an application to add one icon.
+- **Workaround:** web/sodeicons.svg holds a copy of `server-nas` as `sode-server-nas`.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · Level role color
+
+- **Kit version:** 0.2.1
+- **Where:** web/base.css:35 (`--sode-level`)
+- **What happened:** The kit has `--bl-source`, `--bl-dest` and `--bl-tieline` for the role edges, but no role color for a levels box. PatchBay had `--pb-level`, which Sode used for the edge of the Levels box.
+- **What was expected:** A role token for levels next to source, destination and tie line, or a rule that says a levels box has no role edge.
+- **Workaround:** `--sode-level` reads `--bl-text-muted`, so the Levels box has a neutral edge.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · doc · prefs.js stores one value for each browser
+
+- **Kit version:** 0.2.1
+- **Where:** web/prefs.js:64 (`resolve`)
+- **What happened:** `prefs.js` keeps theme, density and scale in one store for each browser. Sode has layered prefs: This browser, the user's profile and Everyone's default in Settings.
+- **What was expected:** The kit says how an application with its own prefs drives `prefs.js`, and that the `data-bl-prefs` control is then not mounted.
+- **Workaround:** Sode resolves its own prefs and writes the result with `window.blPrefs.set`. Sode does not mount `data-bl-prefs` (ADR 0014).
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · doc · Density 3 on a touch panel against panels that follow the viewer
+
+- **Kit version:** 0.2.1
+- **Where:** docs/adr/0014-belay-lab-ui.md (owner decision 5)
+- **What happened:** GUIDE.md section 9 says that a touch panel uses density 3, set on the main element of the page. Sode's panel pages follow the viewer's theme, scale and density, by the owner's decision.
+- **What was expected:** The rule says what to do when a person chooses the density, and a panel page is not always on a touch screen.
+- **Workaround:** none. Panel pages use the viewer's Density. The Grid panel must fit 2500x750 at scale 100 and density 2.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · Panel with its own stored theme against prefs.js
+
+- **Kit version:** 0.2.1
+- **Where:** web/panellook.js:25
+- **What happened:** A Sode panel can store its own theme. `prefs.js` overwrites `data-theme` on `<html>`, so a page cannot keep a theme that is not the viewer's.
+- **What was expected:** A way to pin the theme for one page while `prefs.js` still applies scale and density.
+- **Workaround:** `web/panelrun.js` holds the stored theme with `holdTheme` in `web/device.js`, which writes it through `window.blPrefs.set` in place of the viewer's theme while the panel shows. The viewer's Theme pref does not change. `TestChromePanelStoredThemeHolds` checks it across an OS theme change.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · Routed source class
+
+- **Kit version:** 0.2.1
+- **Where:** docs/color-roles.md (Routed)
+- **What happened:** `llms.txt` says that green (`--bl-confirm`) is for the current source, but the kit has no class for it.
+- **What was expected:** A kit class for the current source on a destination, next to the `bl-xpt` routing buttons.
+- **Workaround:** A `sode-` class that reads `--bl-confirm` and `--bl-current-idle`.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · Icon-only status on panel pages
+
+- **Kit version:** 0.2.1
+- **Where:** docs/panels-design.md:47
+- **What happened:** The kit wants a status with a word. A panel cell has no room for a word, so the panel pages show a status as an icon with optional text.
+- **What was expected:** A kit pattern for status in a small touch cell.
+- **Workaround:** `sode-` CSS for the icon status on panel pages only.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · Big scroll bars in Firefox
+
+- **Kit version:** 0.2.1
+- **Where:** web/bigscroll.js:57
+- **What happened:** `bl-scroll--lg` gives a large bar in Chrome and Safari, but Firefox uses the bars of the OS. macOS overlay bars also hide until a scroll. Sode's users work with trackpads, touch screens and trackballs, often under pressure.
+- **What was expected:** A large bar that always shows in each supported browser.
+- **Workaround:** `web/bigscroll.js` draws its own bar in a `sode-bigscroll` element.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · doc · Churning-letter confirm in place of guard.js for Takes
+
+- **Kit version:** 0.2.1
+- **Where:** web/lockrules.js:142 (`churnKey`)
+- **What happened:** `GUIDE.md` and `llms.txt` say to put `data-guard` on a Take and to load `js/guard.js`. Sode guards each Take with its own confirm: a churning random letter and a lockout.
+- **What was expected:** The kit accepts an application confirm that is as strong as the guard, and says how an application records that it does not load `guard.js`.
+- **Workaround:** Sode does not load `js/guard.js` and adds no `data-guard` (ADR 0014, owner decision 2).
+- **Found by:** person
+- **Reported:** no
+
+### 2026-12-16 · gap · Alert title in a box of fixed height
+
+- **Kit version:** 0.2.1
+- **Where:** web/gridpanel.css (`.sode__banner-title` in `.sode-gridpanel__msg`)
+- **What happened:** The Grid panel's result banner sits in a message box of fixed height in the band. A long `bl-alert__title` pushes Dismiss and the countdown bar out of the box.
+- **What was expected:** A kit modifier that stops an alert title after a set number of lines.
+- **Workaround:** A `sode__banner-title` class on the title, with a three-line clamp in Sode CSS.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · conflict · Pressed chip takes the accent
+
+- **Kit version:** 0.2.1
+- **Where:** web/log.js (`initFilters`, `routerChips`, `initUptime`)
+- **What happened:** `.bl-chip[aria-pressed="true"]` fills the chip with `--bl-accent`. `GUIDE.md` section 4 keeps the accent for focus and the cursor, and a filter that is on is a latched state, which is `--bl-latch`.
+- **What was expected:** A pressed chip that uses the latch tokens, as `.bl-btn[aria-pressed="true"]` does.
+- **Workaround:** The Communication Log's filter and time chips are `bl-btn bl-btn--sm` with `aria-pressed`.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · token · The muted view tint reads as red
+
+- **Kit version:** 0.2.1
+- **Where:** web/panels.css (`.sode-panel__cell--destination`)
+- **What happened:** `--bl-view-idle` is `--bl-view` muted into `--bl-surface-control`. On a panel it reads red-brown in the dark theme and pink in the light theme, so an idle destination looked like a fault. An idle destination is healthy, so in a dark cockpit it shows no color.
+- **What was expected:** A muted view tint that keeps the orange hue in both themes, or a note that `--bl-view-idle` is only for a staged item.
+- **Workaround:** An idle destination cell keeps the control's own fill. `--bl-view-idle` is used only where a destination is staged.
+- **Found by:** agent
+- **Reported:** no

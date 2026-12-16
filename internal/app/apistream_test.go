@@ -13,6 +13,7 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // The stream seam is a real test server, since a recorder cannot upgrade.
@@ -204,14 +205,14 @@ func TestStreamHistoryEntriesAndLateResults(t *testing.T) {
 	hist.next()
 	results.next()
 
-	secret := Entry{Src: 5, Dst: 7, Levels: []int{1}, OK: true}
-	mine := Entry{Src: 1, SrcName: "CAM 1", Dst: 2, Levels: []int{1}, Prev: [][2]int{{1, 1}}, OK: false, Failed: []int{1}}
+	secret := logstore.Entry{Src: 5, Dst: 7, Levels: []int{1}, OK: true}
+	mine := logstore.Entry{Src: 1, SrcName: "CAM 1", Dst: 2, Levels: []int{1}, Prev: [][2]int{{1, 1}}, OK: false, Failed: []int{1}}
 	a.record(&secret)
 	a.record(&mine)
 
 	m := hist.next()
 	strmWantType(t, m, "entry", "history")
-	var e Entry
+	var e logstore.Entry
 	json.Unmarshal(m.Data, &e)
 	if e.ID != mine.ID || e.Dst != 2 {
 		t.Errorf("entry %s: the hidden entry came first or ids differ", m.Data)
@@ -223,13 +224,13 @@ func TestStreamHistoryEntriesAndLateResults(t *testing.T) {
 	late.Failed, late.Late, late.OK = nil, []int{1}, true
 	a.mu.Lock()
 	a.broadcast(recentMsg{T: "entry", E: &late, Update: true})
-	a.broadcast(recentMsg{T: "entry", E: &Entry{ID: secret.ID, Src: 5, Dst: 7, Levels: []int{1}}, Update: true})
+	a.broadcast(recentMsg{T: "entry", E: &logstore.Entry{ID: secret.ID, Src: 5, Dst: 7, Levels: []int{1}}, Update: true})
 	a.mu.Unlock()
 	// A client with both topics gets the update on history only.
 	for name, s := range map[string]*strmConn{"history": hist, "results": results} {
 		m := s.next()
 		strmWantType(t, m, "entryUpdate", name)
-		var u Entry
+		var u logstore.Entry
 		json.Unmarshal(m.Data, &u)
 		if u.ID != mine.ID || !u.OK || len(u.Late) != 1 {
 			t.Errorf("%s update %s", name, m.Data)
@@ -293,4 +294,12 @@ func TestStreamConnectAndDisconnectAreLogged(t *testing.T) {
 	if e.Why != "streamDisconnect" || e.By != "PanelsBot (Panel 43)" || strings.Contains(e.Note+e.By, key) {
 		t.Fatalf("disconnect row %+v", e)
 	}
+}
+
+// A stream about every router whose router parameter names no router (a removal after the route checked it) has no
+// unit. Its hello must not read one.
+func TestStreamWithNoUnitSendsHello(t *testing.T) {
+	a := newTestApp(t)
+	r := httptest.NewRequest("GET", apiBase+"/stream?topics=status&router=gone", nil)
+	a.apiStreamServe(httptest.NewRecorder(), r, &apiCtx{Scopes: []string{config.ScopeStatus}})
 }

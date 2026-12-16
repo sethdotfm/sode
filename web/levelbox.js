@@ -56,7 +56,7 @@ export function levelBox(input, picker, allBtn, source, { hold = 'mousedown', on
     if (!src) return;
     const list = parse(src, input.value);
     const on = new Set(list || []);
-    input.classList.toggle('pb-input--invalid', !list);
+    input.classList.toggle('bl-input--invalid', !list);
     input.placeholder = none ? 'none' : placeholder(src);
     for (const b of picker.children) b.setAttribute('aria-pressed', String(on.has(+b.dataset.ui)));
     const full = shown(src).every((l) => on.has(uiOf(l)));

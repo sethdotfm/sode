@@ -4,8 +4,6 @@ import (
 	"encoding/json"
 	"net/http"
 	"strconv"
-
-	"github.com/sethdotfm/sode/internal/config"
 )
 
 type manifestIcon struct {
@@ -29,23 +27,14 @@ type manifest struct {
 }
 
 func (a *App) serveManifest(w http.ResponseWriter, r *http.Request) {
-	cfg := a.r().cfg
-	name := cfg.BrandText
-	if name == "" {
-		name = "Sode"
-	}
-	brand := cfg.BrandBorder
-	if _, ok := config.BrandHex(brand); !ok {
-		brand = ""
-	}
 	icon := func(size int, purpose string) manifestIcon {
 		s := strconv.Itoa(size)
-		return manifestIcon{Src: iconURL(size, brand), Type: "image/png", Sizes: s + "x" + s, Purpose: purpose}
+		return manifestIcon{Src: iconURL(size), Type: "image/png", Sizes: s + "x" + s, Purpose: purpose}
 	}
 	w.Header().Set("Content-Type", "application/manifest+json")
 	w.Header().Set("Cache-Control", "no-cache")
 	json.NewEncoder(w).Encode(manifest{
-		Name: name, ShortName: name,
+		Name: "Sode", ShortName: "Sode",
 		Description: "Keyboard-first web patching for SW-P-08 routers",
 		ID:          "./", StartURL: "./", Scope: "./", Display: "standalone",
 		BackgroundColor: "#080808", ThemeColor: "#080808",

@@ -1,5 +1,5 @@
 // Tiles draw through the panel's createArt, so their blob URLs go when the panel does.
-import { el, on, S } from './core.js';
+import { el, on, S, setTip } from './core.js';
 import { btn } from './formbits.js';
 import { modal } from './modal.js';
 import { sessionFetch, jsonCall } from './sessionkey.js';
@@ -50,7 +50,7 @@ export function createLibSection({ ed, set, gone = () => {} }) {
   const empty = el('p', 'sode__hint', 'No uploaded icons yet.');
   const note = el('p', 'sode__hint');
   note.setAttribute('role', 'status');
-  const name = el('input', 'pb-input sode-side__find');
+  const name = el('input', 'bl-input sode-well sode-side__find');
   name.id = 'ed-lib-name';
   name.autocomplete = 'off';
   name.placeholder = 'Icon name';
@@ -59,21 +59,21 @@ export function createLibSection({ ed, set, gone = () => {} }) {
   file.type = 'file';
   file.accept = LIB_TYPES.join(',');
   file.hidden = true;
-  const up = btn('pb-btn--outline pb-btn--sm', 'Upload', () => file.click());
+  const up = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Upload', () => file.click());
   up.id = 'ed-lib-upload';
 
   let chosen = ''; // the icon id Rename and Delete act on
   let confirming = null; // {key, ready, lock, go}
-  const rescan = btn('pb-btn--ghost pb-btn--sm', 'Rescan', () => doRescan());
+  const rescan = btn('bl-btn--ghost bl-btn--sm', 'Rescan', () => doRescan());
   rescan.id = 'ed-lib-rescan';
-  rescan.dataset.pbTip = 'Add the files in icons/drop-in beside the config';
-  const rename = el('input', 'pb-input sode-side__find');
+  setTip(rescan, 'Add the files in icons/drop-in beside the config');
+  const rename = el('input', 'bl-input sode-well sode-side__find');
   rename.id = 'ed-lib-rename-name';
   rename.autocomplete = 'off';
   rename.setAttribute('aria-label', 'New name for the icon');
-  const renameBtn = btn('pb-btn--outline pb-btn--sm', 'Rename', () => doRename());
+  const renameBtn = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Rename', () => doRename());
   renameBtn.id = 'ed-lib-rename';
-  const del = btn('pb-btn--outline pb-btn--sm', 'Delete', () => askDelete());
+  const del = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Delete', () => askDelete());
   del.id = 'ed-lib-delete';
   const manageRow = el('div', 'sode-side__row', rename, renameBtn, del);
   const manageSec = el('div', 'sode-side__lib-sec', el('span', 'sode-side__col-h', 'Rename or delete'), chooseGrid, manageRow);
@@ -91,8 +91,7 @@ export function createLibSection({ ed, set, gone = () => {} }) {
     e.stopPropagation();
   });
 
-  // At the picker's right edge, so its tip opens leftward.
-  const open = btn('pb-btn--ghost pb-btn--sm pb-tip--end', 'Icon library', () => openDialog());
+  const open = btn('bl-btn--ghost bl-btn--sm', 'Icon library', () => openDialog());
   open.id = 'ed-lib-open';
   open.setAttribute('aria-haspopup', 'dialog');
   const node = el('div', 'sode-side__lib-sec', el('div', 'sode-side__lib-head', el('span', 'sode-side__picker-h', 'Uploaded icons'), open), grid, empty);
@@ -102,8 +101,8 @@ export function createLibSection({ ed, set, gone = () => {} }) {
     title: 'Icon library',
     rootId: 'ed-lib-dialog',
     head: [rescan],
-    body: el('div', 'pb-modal__body sode-side__lib-sec', el('div', 'sode-side__row', name, up), manageSec, confirmBox, note, file),
-    foot: [btn('pb-btn--outline', 'Close', () => closeDialog(), 'ed-lib-close')],
+    body: el('div', 'bl-modal__body sode-side__lib-sec', el('div', 'sode-side__row', name, up), manageSec, confirmBox, note, file),
+    foot: [btn('bl-btn--outline sode-btn--fill', 'Close', () => closeDialog(), 'ed-lib-close')],
     onEsc: () => closeDialog(),
   });
   let back = null; // focus goes back here on close
@@ -128,7 +127,7 @@ export function createLibSection({ ed, set, gone = () => {} }) {
     if (!icons.some((ic) => ic.id === chosen)) chosen = '';
     const tiles = pickerSections(icons, [], text)[0].tiles;
     const tile = (t, choose) => {
-      const b = btn('pb-btn--ghost pb-btn--icon pb-btn--sm', '', () => {
+      const b = btn('bl-btn--ghost bl-btn--icon bl-btn--sm', '', () => {
         if (!choose) return set(t.value);
         chosen = t.id;
         rename.value = t.name;
@@ -136,7 +135,7 @@ export function createLibSection({ ed, set, gone = () => {} }) {
         paint();
       });
       b.dataset.lib = t.id;
-      b.dataset.pbTip = t.name;
+      setTip(b, t.name);
       b.setAttribute('aria-label', t.name);
       b.setAttribute('aria-pressed', String(choose ? chosen === t.id : value === t.value));
       b.disabled = !choose && ed.readOnly();
@@ -202,10 +201,10 @@ export function createLibSection({ ed, set, gone = () => {} }) {
     if (chosen !== ic.id || !dlg.shown()) return;
     const key = churnKey();
     const keyEl = el('kbd', 'sode__key sode__key--locked', key.toUpperCase());
-    const ok = btn('pb-btn--outline sode__confirm-ok', `Delete (${key.toUpperCase()})`, () => c.go());
+    const ok = btn('bl-btn--outline sode-btn--fill sode__confirm-ok', `Delete (${key.toUpperCase()})`, () => c.go());
     ok.id = 'ed-lib-delete-ok';
     ok.disabled = true;
-    const cancel = btn('pb-btn--outline pb-btn--sm', 'Cancel', () => cancelAsk());
+    const cancel = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Cancel', () => cancelAsk());
     const c = { key, ready: false, lock: 0 };
     c.lock = setTimeout(() => {
       c.ready = true;

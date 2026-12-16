@@ -66,7 +66,7 @@ func TestChromeGridPanelHeader(t *testing.T) {
 	b.waitFor("in kiosk mode the take's banner shows and the grid did not move", gridMessage+`.includes(' taken') && window.__top() === window.__was`)
 	b.waitFor("the banner fills the message box, top to bottom", `(() => {
 		const m = document.querySelector('.sode-gridpanel__msg').getBoundingClientRect();
-		const al = document.querySelector('.sode-gridpanel__msg .sode__banner:not(.sode__banner--out) .pb-alert').getBoundingClientRect();
+		const al = document.querySelector('.sode-gridpanel__msg .sode__banner:not(.sode__banner--out) .bl-alert').getBoundingClientRect();
 		return al.top - m.top < 1 && m.bottom - al.bottom < 8;
 	})()`)
 	b.shot("header-kiosk")

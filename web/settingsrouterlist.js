@@ -34,7 +34,7 @@ function row(x, many) {
   const marks = rowMarks({ first: x.first, many, isNew: x.isNew, removed: x.removed, edited: routerEdited(x) });
   // A long title is cut with an ellipsis; its tip shows it whole.
   const name = v.title || `Router ${v.prefix}`;
-  const title = el('span', { class: 'sode__rrow-title', 'data-pb-tip': name }, name);
+  const title = el('span', { class: 'sode__rrow-title bl-truncate', tip: name }, name);
   const line1 = el('span', 'sode__rrow-line', title, ...marks.map((m) => el('span', `${m.cls} sode__rrow-mark`, m.text)));
   const state = x.isNew ? el('span', 'sode__hint', 'Not saved') : s ? stateNode(s) : el('span');
   const line2 = el('span', 'sode__rrow-line sode__rrow-sub', el('span', 'sode__rrow-addr', v.address || 'No address'), state);
@@ -81,7 +81,7 @@ function draw() {
   const rows = shown(all);
   canDrag = rows.length === all.length;
   if (!rows.length) {
-    const clear = el('button', { class: 'pb-btn pb-btn--outline pb-btn--sm', type: 'button' }, 'Show all routers');
+    const clear = el('button', { class: 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', type: 'button' }, 'Show all routers');
     clear.addEventListener('click', () => {
       find.value = '';
       problems.checked = false;

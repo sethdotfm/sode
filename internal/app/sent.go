@@ -9,11 +9,26 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
 const sentPage = 500
+
+// Event kinds: link events share the Communication Log (seqs, paging, live view). Cmd, Wire, Dst and Src
+// are -1 and hex is empty.
+const (
+	kindBrowser = "browser" // a browser's WebSocket connected or dropped
+	kindCommand = "command" // something a browser asked for that acts
+	kindLink    = "link"    // the router link came up, went down or was changed
+	kindServer  = "server"  // Sode started or stopped
+	// kindAPI is declared in apiaudit.go, and logstore.KindSettings in internal/logstore.
+)
+
+func event(kind, why, by, result string) logstore.Sent {
+	return logstore.Sent{Kind: kind, Why: why, By: by, Result: result, Cmd: -1, Wire: -1, Dst: -1, Src: -1}
+}
 
 // onTx runs on the router writer goroutine (waits for ACKs): it only hands the event on; a
 // full queue loses it, counted.
@@ -28,7 +43,7 @@ func (a *App) onTx(e swp08.TxEvent) {
 }
 
 // Only pushes, so safe under mu; a full queue loses it, counted.
-func (a *App) logEvent(e Sent) {
+func (a *App) logEvent(e logstore.Sent) {
 	e.Time = time.Now()
 	select {
 	case a.evq <- e:
@@ -55,13 +70,13 @@ func (a *App) commandBy(by, why, result, note string, err error) {
 // writes what is queued and a stop row.
 func (a *App) logSent(ctx context.Context) {
 	failing := false // logged once per run of failed writes
-	write := func(e Sent) {
+	write := func(e logstore.Sent) {
 		if e.Cmd >= 0 || e.Kind == kindLink {
 			rc := a.r().routerOf(e.Router)
 			e.Router, e.RouterTitle = rc.UID, rc.Title
 		}
 		var err error
-		if e.Kind == kindSettings {
+		if e.Kind == logstore.KindSettings {
 			e.Seq = a.sent.Next()
 			err = a.saves.Append(&e)
 		} else {
@@ -118,10 +133,10 @@ func (a *App) logSent(ctx context.Context) {
 	}
 }
 
-func (a *App) describe(ev swp08.TxEvent) Sent {
+func (a *App) describe(ev swp08.TxEvent) logstore.Sent {
 	r := a.r()
 	q := swp08.DescribeTx(ev.Msg)
-	e := Sent{Time: ev.At, Kind: q.Kind, Wire: q.Level, Dst: q.Dst, Src: q.Src, Router: ev.Why.Router,
+	e := logstore.Sent{Time: ev.At, Kind: q.Kind, Wire: q.Level, Dst: q.Dst, Src: q.Src, Router: ev.Why.Router,
 		By: ev.Why.By, Why: string(ev.Why.Reason), Tries: ev.Tries, Result: ev.Result, Err: ev.Err,
 		Hex: fmt.Sprintf("% X", ev.Msg), AckMs: float64(ev.Ack.Microseconds()) / 1000}
 	if len(ev.Msg) > 0 {
@@ -166,8 +181,8 @@ func (a *App) describe(ev swp08.TxEvent) Sent {
 }
 
 // Caller holds mu. Settings saves rows go out in two forms, by the reader's Role.
-func (a *App) broadcastSent(es []Sent) {
-	hasSaves := slices.ContainsFunc(es, func(e Sent) bool { return e.Save != nil })
+func (a *App) broadcastSent(es []logstore.Sent) {
+	hasSaves := slices.ContainsFunc(es, func(e logstore.Sent) bool { return e.Save != nil })
 	var forms [2][]byte // by admin: 1 for an Administrator reader
 	for c := range a.clients {
 		if !c.sent {

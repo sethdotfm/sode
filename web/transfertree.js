@@ -5,16 +5,16 @@ import { btn, segmented } from './formbits.js';
 import { sizeText } from './exportrules.js';
 
 export function tick(key, text, { checked = false, mixed = false, disabled = false, onChange }) {
-  const box = el('input', { class: 'pb-check__input', type: 'checkbox', checked, indeterminate: mixed, disabled, 'data-key': key });
+  const box = el('input', { class: 'bl-check__input', type: 'checkbox', checked, indeterminate: mixed, disabled, 'data-key': key });
   box.addEventListener('change', () => onChange(box.checked));
-  return el('label', 'pb-check', box, el('span', 'pb-check__label', text));
+  return el('label', 'bl-check', box, el('span', 'bl-check__label', text));
 }
 
 export const sizeEl = (n) => el('span', 'sode__xi-size', n == null ? '' : sizeText(n));
 
 export function caret(expanded, cat, text, redraw) {
   const open = expanded.has(cat);
-  const b = btn('pb-btn--ghost pb-btn--icon pb-btn--sm sode__xi-caret', icon(open ? 'chevron-down' : 'chevron-right'), () => {
+  const b = btn('bl-btn--ghost bl-btn--icon bl-btn--sm sode__xi-caret', icon(open ? 'chevron-down' : 'chevron-right'), () => {
     if (open) expanded.delete(cat);
     else expanded.add(cat);
     redraw();
@@ -41,7 +41,7 @@ export function planRow({ cat, it, ticked, disabled, onTick, broken, hint, size,
     'div',
     { class: 'sode__xi-item', 'data-item': it.key },
     tick(`item:${cat}:${it.key}`, it.name, { checked: ticked, disabled, onChange: onTick }),
-    el('span', 'sode__hint', ...(broken ? [el('span', 'pb-badge pb-badge--error', 'Broken'), ' '] : []), hint),
+    el('span', 'sode__hint', ...(broken ? [el('span', 'bl-badge sode-badge bl-badge--error', 'Broken'), ' '] : []), hint),
     ...(size == null ? [] : [sizeEl(size)]),
   );
   if (choice) {

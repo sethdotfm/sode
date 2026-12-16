@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
@@ -94,7 +95,7 @@ func TestExtFollows(t *testing.T) {
 			a.onUnitMsg(a.firstUnit(), swp08.ExtTally(0, l, d, 1))
 		}
 	}
-	last := func() Entry {
+	last := func() logstore.Entry {
 		es, _ := a.hist.Page(-1, 1)
 		return es[0]
 	}
@@ -268,7 +269,7 @@ func TestExtFound(t *testing.T) {
 	if len(es) != 3 {
 		t.Fatalf("entries %+v", es)
 	}
-	var found []Entry
+	var found []logstore.Entry
 	for _, e := range es {
 		if e.Dst == 7 {
 			if e.Found || e.Group != "" || e.Follow == nil {
@@ -311,7 +312,7 @@ func TestExtTallyOnOtherLevelOfAwaitedRoute(t *testing.T) {
 	<-done
 	endBurst(a)
 	es, _ := a.hist.Page(-1, 10)
-	var ext []Entry
+	var ext []logstore.Entry
 	for _, e := range es {
 		if e.Ext {
 			ext = append(ext, e)

@@ -25,16 +25,16 @@ func TestChromeLogUptimeStrip(t *testing.T) {
 	b.waitFor("both strips", `document.querySelectorAll('.sode-up__bars[data-router]').length === 2 && [...document.querySelectorAll('.sode-up__bars[data-router]')].every((s) => s.childElementCount > 0)`)
 
 	// Every bar has a name: its tip text.
-	if bad := b.eval(`[...document.querySelectorAll('.sode-up__bars button')].filter((x) => !x.getAttribute('aria-label') || x.getAttribute('aria-label') !== x.dataset.pbTip).length`).(float64); bad != 0 {
+	if bad := b.eval(`[...document.querySelectorAll('.sode-up__bars button')].filter((x) => !x.getAttribute('aria-label') || x.getAttribute('aria-label') !== x.dataset.sodeTip).length`).(float64); bad != 0 {
 		t.Errorf("%v bars with no name", bad)
 	}
 
 	// Tab from the last range chip to the first Show chip: one stop for each strip.
-	b.eval(`document.querySelector('#log-uptime-presets > :last-child').focus(); true`)
+	b.eval(`[...document.querySelectorAll('#log-uptime-presets button')].at(-1).focus(); true`)
 	stops, strips := 0, map[string]bool{}
 	for i := 0; i < 600; i++ {
 		realKey(b, "Tab", "Tab", 9)
-		at := b.eval(`(() => { const a = document.activeElement; return a.closest('#log-kinds') ? 'show' : a.classList.contains('sode-up__bar') ? 'bar ' + a.parentElement.dataset.router : 'other ' + a.outerHTML.slice(0, 60); })()`).(string)
+		at := b.eval(`(() => { const a = document.activeElement; return a.closest('#log-kinds') ? 'show' : a.classList.contains('sode-up__bar') ? 'bar ' + a.closest('.sode-up__bars').dataset.router : 'other ' + a.outerHTML.slice(0, 60); })()`).(string)
 		if at == "show" {
 			break
 		}
@@ -49,7 +49,7 @@ func TestChromeLogUptimeStrip(t *testing.T) {
 	}
 
 	// The stop is the newest bar; the arrows, Home and End move in the strip and take the Tab stop with them.
-	b.eval(`document.querySelector('#log-uptime-presets > :last-child').focus(); true`)
+	b.eval(`[...document.querySelectorAll('#log-uptime-presets button')].at(-1).focus(); true`)
 	realKey(b, "Tab", "Tab", 9)
 	n := int(b.eval(stripBars + `.length`).(float64))
 	if got := int(b.eval(focusedBar).(float64)); got != n-1 {
@@ -69,10 +69,16 @@ func TestChromeLogUptimeStrip(t *testing.T) {
 		}
 	}
 
-	// A bar's tip opens over the strip and stays inside its edges at both ends.
+	// A refresh replaces the bars, and the focus and the Tab stop stay on the bar in the same place.
+	realKey(b, "Home", "Home", 36)
+	realKey(b, "ArrowRight", "ArrowRight", 39)
+	b.eval(`window.oldBar = document.activeElement; document.getElementById('log-from').dispatchEvent(new Event('change')); true`)
+	b.waitFor("the bars replaced, the focus on bar 1 of the new bars", `!window.oldBar.isConnected && `+focusedBar+` === 1 && `+stripBars+`.filter((x) => x.tabIndex === 0).length === 1 && `+stripBars+`[1].tabIndex === 0`)
+	realKey(b, "End", "End", 35)
+
 	if bad := b.eval(`(() => {
 		const bs = ` + stripBars + `, n = bs.length;
-		return bs.filter((x, i) => !x.classList.contains('pb-tip--top') || x.classList.contains('pb-tip--start') !== (i < n / 3) || x.classList.contains('pb-tip--end') !== (i >= n - n / 3)).length;
+		return bs.map((x) => (x.dataset.sodeTipPos || '').split(' ')).filter((p, i) => !p.includes('top') || p.includes('start') !== (i < n / 3) || p.includes('end') !== (i >= n - n / 3)).length;
 	})()`).(float64); bad != 0 {
 		t.Errorf("%v bars with the wrong tip side", bad)
 	}
@@ -94,19 +100,19 @@ func TestChromeLogUptimeStrip(t *testing.T) {
 			b.shot("tip")
 		}
 	}
-	if tip := b.eval(stripBars + `.at(-1).dataset.pbTip`).(string); !regexpMatch(`^\d{4}-\d\d-\d\d \d\d:\d\d to \d\d:\d\d: `, tip) {
+	if tip := b.eval(stripBars + `.at(-1).dataset.sodeTip`).(string); !regexpMatch(`^\d{4}-\d\d-\d\d \d\d:\d\d to \d\d:\d\d: `, tip) {
 		t.Errorf("newest bar tip %q, want the date once and to", tip)
 	}
 	b.call("Input.dispatchMouseEvent", map[string]any{"type": "mouseMoved", "x": 5, "y": 1070})
 
 	// The words: the chips name the range only, the chip tip says how long a bar is, the count says what it counts.
-	if got := b.eval(`[...document.querySelectorAll('#log-uptime-presets > button')].map((x) => x.textContent + '|' + x.dataset.pbTip).join(', ')`).(string); got != "1 hour|Each bar is 1 min, 24 hours|Each bar is 15 min, 7 days|Each bar is 1 hour, 30 days|Each bar is 6 hours" {
+	if got := b.eval(`[...document.querySelectorAll('#log-uptime-presets button')].map((x) => x.textContent + '|' + x.dataset.sodeTip).join(', ')`).(string); got != "1 hour|Each bar is 1 min, 24 hours|Each bar is 15 min, 7 days|Each bar is 1 hour, 30 days|Each bar is 6 hours" {
 		t.Errorf("range chips %q", got)
 	}
 	if got := b.eval(`document.getElementById('log-count').textContent`).(string); !regexpMatch(`^\d+ rows shown, [\d,]+ in the log$`, got) {
 		t.Errorf("count %q", got)
 	}
-	if got := b.eval(`document.querySelector('.sode-log__legend .sode-up__bar--warn').parentElement.dataset.pbTip`).(string); got != "Down for part of the bar's time, or messages failed or were slow" {
+	if got := b.eval(`document.querySelector('.sode-log__legend .sode-up__bar--warn').closest('[data-sode-tip]').dataset.sodeTip`).(string); got != "Down for part of the bar's time, or messages failed or were slow" {
 		t.Errorf("Partial tip %q", got)
 	}
 
@@ -132,20 +138,29 @@ func TestChromeLogUptimeStrip(t *testing.T) {
 	b.shot("picked")
 	if bad := b.eval(`(() => {
 		const sel = document.querySelector('#log-uptime-bars .sode-up__bar--sel'), s = getComputedStyle(sel);
-		const twin = [...sel.parentElement.children].find((x) => x !== sel && x.className === sel.className.replace(' sode-up__bar--sel', ''));
+		const twin = [...document.querySelectorAll('#log-uptime-bars .sode-up__bar')].find((x) => x !== sel && x.className === sel.className.replace(' sode-up__bar--sel', ''));
 		const want = twin ? getComputedStyle(twin).boxShadow : 'no unpicked bar of its color';
 		return s.boxShadow === want && s.outlineStyle === 'solid' && parseFloat(s.outlineWidth) > 0 ? '' : 'shadow ' + s.boxShadow + ' (unpicked ' + want + '), outline ' + s.outlineStyle + ' ' + s.outlineWidth;
 	})()`).(string); bad != "" {
 		t.Errorf("picked bar: %s", bad)
 	}
-	if got := b.eval(`[...document.querySelectorAll('#log-uptime-presets > [aria-pressed="true"]')].map((x) => x.textContent).join()`).(string); got != "24 hours" {
+	if got := b.eval(`[...document.querySelectorAll('#log-uptime-presets [aria-pressed="true"]')].map((x) => x.textContent).join()`).(string); got != "24 hours" {
 		t.Errorf("pressed range chips in a bar's view %q, want 24 hours", got)
+	}
+	// A chip that is on is latched, as a pressed button: the accent is for focus, not for a filter that is on.
+	if bad := b.eval(`(() => {
+		const tone = (v) => { const d = document.createElement('i'); d.style.color = v; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; };
+		const on = [...document.querySelectorAll('.sode-log__chip[aria-pressed="true"]')];
+		const bad = on.filter((x) => getComputedStyle(x).backgroundColor !== tone('var(--bl-latch)')).map((x) => x.textContent);
+		return on.length ? bad.join() : 'no chip is on';
+	})()`).(string); bad != "" {
+		t.Errorf("chips that are on without the latch fill: %s", bad)
 	}
 	if got := b.eval(`(() => { const n = document.getElementById('log-slot'); return n.querySelector('strong').textContent + '|' + n.querySelector('button').textContent; })()`).(string); got != "One bar|Show all bars" {
 		t.Errorf("bar note %q", got)
 	}
 	// The note is a box like the other notes, not loose text.
-	pad := b.tokenPx("#log-slot", "--pb-space-3")
+	pad := b.tokenPx("#log-slot", "--bl-space-3")
 	if got := b.eval(`(() => { const s = getComputedStyle(document.getElementById('log-slot')); return [parseFloat(s.paddingTop), parseFloat(s.paddingLeft), parseFloat(s.borderTopWidth)]; })()`).([]any); math.Abs(got[0].(float64)-pad) > layoutTol || got[1].(float64) < pad || got[2].(float64) <= 0 {
 		t.Errorf("bar note padding and border %v, want %.1f px padding and a border", got, pad)
 	}
@@ -178,8 +193,8 @@ func TestChromeLogPhoneLayout(t *testing.T) {
 	}
 	b.sameLeft("time fields", "#log-from", "#log-to")
 	b.sameMiddle("download buttons", "#log-download-rows", "#log-download-full")
-	h := b.tokenPx(".sode-log__filters", "--pb-control-h")
-	if bad := b.eval(`[...document.querySelectorAll('.sode-log__chip, .sode-log__filters .pb-btn')].filter((x) => x.getClientRects().length && x.getBoundingClientRect().height < ` + fmt.Sprint(h) + ` - 0.5).map((x) => x.textContent + ' ' + x.getBoundingClientRect().height.toFixed(1)).join(', ')`).(string); bad != "" {
+	h := b.tokenPx(".sode-log__filters", "--bl-control-h")
+	if bad := b.eval(`[...document.querySelectorAll('.sode-log__chip, .sode-log__filters .bl-btn')].filter((x) => x.getClientRects().length && x.getBoundingClientRect().height < ` + fmt.Sprint(h) + ` - 0.5).map((x) => x.textContent + ' ' + x.getBoundingClientRect().height.toFixed(1)).join(', ')`).(string); bad != "" {
 		t.Errorf("controls under %.1f px high: %s", h, bad)
 	}
 	if b.eval(`!!document.querySelector('#log-kinds .sode-log__sep').getClientRects().length`).(bool) {

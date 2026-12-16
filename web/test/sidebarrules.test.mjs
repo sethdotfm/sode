@@ -57,7 +57,7 @@ test('a cell uses every level unless some are chosen, and none chosen means ever
 });
 
 test('every icon on offer is in the vendored sprite and reads back as cell artwork', () => {
-  const sprite = readFileSync(fileURLToPath(new URL('../vendor/patchbay/icons/lucide.svg', import.meta.url)), 'utf8');
+  const sprite = readFileSync(fileURLToPath(new URL('../vendor/belay-ui/icons/lucide.svg', import.meta.url)), 'utf8');
   assert.ok(ART_ICONS.length >= 20);
   for (const name of ART_ICONS) {
     assert.ok(sprite.includes(`id="${name}"`), name);

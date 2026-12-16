@@ -9,11 +9,12 @@
 <link rel="apple-touch-icon" href="icon.png?s=180">
 <meta name="theme-color" content="#080808">
 <meta name="apple-mobile-web-app-title" content="Sode">
+<meta name="color-scheme" content="light dark">
+<script src="vendor/belay-ui/js/prefs.js"></script>
 <script src="prepaint.js"></script>
-<link rel="stylesheet" href="vendor/fonts/plex.css">
-<link rel="stylesheet" href="vendor/patchbay/css/bootstrap.min.css">
-<link rel="stylesheet" href="vendor/patchbay/css/patchbay.tokens.css">
-<link rel="stylesheet" href="vendor/patchbay/css/patchbay.css">
+<link rel="stylesheet" href="vendor/belay-ui/fonts/belay.css">
+<link rel="stylesheet" href="vendor/belay-ui/css/bl.tokens.css">
+<link rel="stylesheet" href="vendor/belay-ui/css/bl.css">
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="bar.css">
 <link rel="stylesheet" href="palette.css">
@@ -38,18 +39,18 @@
     <span class="sode-panels__spacer"></span>
     <span class="sode-inbox__slot" data-inbox></span>
     <div class="sode__conn" id="conn">
-      <span class="pb-status"><span class="sode__state" id="conn-srv-dot"></span><span id="conn-srv-text">Server</span></span>
-      <span class="sode__conn-routers" id="conn-routers"><span class="pb-status"><span class="sode__state"></span><span>Router</span></span></span>
+      <span class="bl-status"><span class="sode__state" id="conn-srv-dot"></span><span id="conn-srv-text">Server</span></span>
+      <span class="sode__conn-routers" id="conn-routers"><span class="bl-status"><span class="sode__state"></span><span>Router</span></span></span>
       <span class="sode__conn-addr" id="conn-addr"></span>
     </div>
   </header>
   <div class="sode__down" id="conn-down" role="alert" hidden></div>
   <!-- Degraded: the routers that are down and their destinations (degradedview.js). The phone view has its own copy. -->
-  <div class="pb-alert pb-alert--warn sode__degraded" id="conn-degraded" role="status" hidden></div>
+  <div class="bl-alert bl-alert--warn sode__degraded" id="conn-degraded" role="status" hidden></div>
   <!-- The command keeps in step with recoverCommand in internal/app/roles.go. -->
-  <div class="pb-alert pb-alert--error sode__noadmin" id="no-admin" role="alert" hidden>
+  <div class="bl-alert bl-alert--error sode__noadmin" id="no-admin" role="alert" hidden>
     <div class="sode__lock-help">
-      <div class="pb-alert__title">No Administrator</div>
+      <div class="bl-alert__title">No Administrator</div>
       <p>Sode refuses every Administrator action. On the Sode host, in the <code>docker-compose.yml</code> directory, run:</p>
       <pre><code>docker compose exec sode /sode -make-administrator "NAME" &amp;&amp; docker compose restart sode</code></pre>
       <p>NAME: an existing user, or a new one (12 users at most).</p>
@@ -57,29 +58,29 @@
   </div>
 
   <!-- Env-only mode (notsaved.js). The phone view has its own copy. -->
-  <div class="pb-banner sode__notsaved" data-notsaved role="alert" hidden>
-    <svg class="pb-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#pb-i-triangle-alert"/></svg>
-    <span class="pb-grow">Not saved: SODE_CONFIG is not set. A restart loses settings and users.</span>
-    <a class="pb-btn pb-btn--outline" data-notsaved-fix target="_blank" rel="noopener">How to fix this</a>
+  <div class="bl-banner sode__notsaved" data-notsaved role="alert" hidden>
+    <svg class="bl-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-triangle-alert"/></svg>
+    <span class="bl-grow">Not saved: SODE_CONFIG is not set. A restart loses settings and users.</span>
+    <a class="bl-btn bl-btn--outline sode-btn--fill" data-notsaved-fix target="_blank" rel="noopener">How to fix this</a>
   </div>
 
   <!-- The setup wizard (setupwizard.js): a config file with no users. html[data-sode-setup] hides the rest. -->
   <div class="sode-setup" id="setup" hidden>
     <ol class="sode-setup__steps" id="setup-steps" aria-label="Setup steps"></ol>
     <!-- The wait page: another browser runs setup, or this is a phone, which never runs it. -->
-    <div class="pb-modal sode-setup__dialog" id="setup-wait" role="region" aria-labelledby="setup-wait-title" hidden>
-      <div class="pb-modal__header"><h2 class="pb-modal__title" id="setup-wait-title"></h2></div>
-      <div class="pb-modal__body sode-setup__wait" id="setup-wait-body"></div>
+    <div class="bl-modal sode-setup__dialog" id="setup-wait" role="region" aria-labelledby="setup-wait-title" hidden>
+      <div class="bl-modal__header"><h2 class="bl-modal__title" id="setup-wait-title"></h2></div>
+      <div class="bl-modal__body sode-setup__wait" id="setup-wait-body"></div>
     </div>
-    <div class="pb-modal sode-setup__dialog" id="setup-dialog" role="dialog" aria-labelledby="setup-title">
-      <div class="pb-modal__header"><h2 class="pb-modal__title" id="setup-title"></h2></div>
-      <div class="pb-modal__body" id="setup-body"></div>
-      <div class="pb-modal__footer" id="setup-foot">
-        <button type="button" class="pb-btn pb-btn--outline" id="setup-back">Back</button>
-        <button type="button" class="pb-btn pb-btn--outline" id="setup-restore">Restore from a backup</button>
-        <span class="pb-grow"></span>
+    <div class="bl-modal sode-setup__dialog" id="setup-dialog" role="dialog" aria-labelledby="setup-title">
+      <div class="bl-modal__header"><h2 class="bl-modal__title" id="setup-title"></h2></div>
+      <div class="bl-modal__body" id="setup-body"></div>
+      <div class="bl-modal__footer sode-foot" id="setup-foot">
+        <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="setup-back">Back</button>
+        <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="setup-restore">Restore from a backup</button>
+        <span class="bl-grow"></span>
         <span class="sode-setup__err" id="setup-err" role="status"></span>
-        <button type="button" class="pb-btn sode-btn--primary" id="setup-next">Next</button>
+        <button type="button" class="bl-btn sode-btn--primary" id="setup-next">Next</button>
       </div>
     </div>
   </div>
@@ -92,17 +93,17 @@
         <div class="sode__box-head"><label class="sode__label" for="src">Source</label><span data-last="src"></span></div>
         <div class="sode__entry">
           <span class="sode__keyed">
-            <input id="src" class="pb-input sode__input" placeholder=" " role="combobox" aria-expanded="false" aria-controls="src-menu" aria-autocomplete="list" spellcheck="false" autofocus>
+            <input id="src" class="bl-input sode-well sode__input" placeholder=" " role="combobox" aria-expanded="false" aria-controls="src-menu" aria-autocomplete="list" spellcheck="false" autofocus>
             <kbd class="sode__key-note" aria-hidden="true">s</kbd>
           </span>
-          <div class="sode__menu-pop"><ul id="src-menu" class="pb-menu sode__menu" role="listbox" aria-label="Sources" hidden></ul><div class="sode__menu-count" id="src-count" aria-hidden="true" hidden></div></div>
-          <div class="sode__menu-all" id="src-all"><button type="button" class="pb-btn pb-btn--ghost" tabindex="-1">Show all sources</button></div>
+          <div class="sode__menu-pop"><ul id="src-menu" class="bl-menu sode__menu" role="listbox" aria-label="Sources" hidden></ul><div class="sode__menu-count" id="src-count" aria-hidden="true" hidden></div></div>
+          <div class="sode__menu-all" id="src-all"><button type="button" class="bl-btn bl-btn--ghost" tabindex="-1">Show all sources</button></div>
         </div>
-        <button type="button" class="pb-btn pb-btn--ghost sode__box-router" id="src-router" tabindex="-1" hidden></button>
+        <button type="button" class="bl-btn bl-btn--ghost sode__box-router" id="src-router" tabindex="-1" hidden></button>
       </div>
       <div class="sode__box sode__box--to">
         <div class="sode__box-head" aria-hidden="true"><span class="sode__label">&nbsp;</span></div>
-        <button type="button" class="pb-btn pb-btn--ghost pb-btn--icon pb-tip--end sode__to" id="flip" tabindex="-1" aria-label="Show Destination before Source" aria-pressed="false"></button>
+        <button type="button" class="bl-btn bl-btn--ghost bl-btn--icon sode__to" data-sode-tip-pos="end" id="flip" tabindex="-1" aria-label="Show Destination before Source" aria-pressed="false"></button>
       </div>
       <!-- The three groups (Source, Destination with +, Levels with Take and Clear) share one width (desktop.css). -->
       <div class="sode__group sode__group--dst">
@@ -110,19 +111,19 @@
           <div class="sode__box-head"><label class="sode__label" for="dst" id="dst-label">Destination</label><span data-last="dst"></span></div>
           <div class="sode__entry">
             <span class="sode__keyed">
-              <input id="dst" class="pb-input sode__input" placeholder=" " role="combobox" aria-expanded="false" aria-controls="dst-menu" aria-autocomplete="list" spellcheck="false">
+              <input id="dst" class="bl-input sode-well sode__input" placeholder=" " role="combobox" aria-expanded="false" aria-controls="dst-menu" aria-autocomplete="list" spellcheck="false">
               <span class="sode__armed" id="dst-armed" aria-hidden="true" hidden></span>
               <kbd class="sode__key-note" aria-hidden="true">d</kbd>
             </span>
-            <div class="sode__menu-pop"><ul id="dst-menu" class="pb-menu sode__menu" role="listbox" aria-label="Destinations" hidden></ul><div class="sode__menu-count" id="dst-count" aria-hidden="true" hidden></div></div>
-            <div class="sode__menu-all" id="dst-all"><button type="button" class="pb-btn pb-btn--ghost" tabindex="-1">Show all destinations</button></div>
+            <div class="sode__menu-pop"><ul id="dst-menu" class="bl-menu sode__menu" role="listbox" aria-label="Destinations" hidden></ul><div class="sode__menu-count" id="dst-count" aria-hidden="true" hidden></div></div>
+            <div class="sode__menu-all" id="dst-all"><button type="button" class="bl-btn bl-btn--ghost" tabindex="-1">Show all destinations</button></div>
           </div>
-          <button type="button" class="pb-btn pb-btn--ghost sode__box-router" id="dst-router" tabindex="-1" hidden></button>
+          <button type="button" class="bl-btn bl-btn--ghost sode__box-router" id="dst-router" tabindex="-1" hidden></button>
           <div class="sode__chips" id="dst-chips" role="list" aria-label="Destinations of this plan" hidden></div>
         </div>
         <div class="sode__box sode__box--add">
           <div class="sode__box-head" aria-hidden="true"><span class="sode__label">&nbsp;</span></div>
-          <button type="button" class="pb-btn pb-btn--outline pb-tip--end sode__add" id="dst-add" tabindex="-1" aria-label="Add destination">+</button>
+          <button type="button" class="bl-btn bl-btn--outline sode-btn--fill sode__add" data-sode-tip-pos="end" id="dst-add" tabindex="-1" aria-label="Add destination">+</button>
         </div>
         <div class="sode__under sode__under--dst" id="dst-under" aria-live="polite"></div>
       </div>
@@ -130,20 +131,20 @@
         <div class="sode__box sode__box--levels">
           <div class="sode__box-head"><label class="sode__label" for="lvl">Levels</label><span data-last="lvl"></span></div>
           <span class="sode__keyed">
-            <input id="lvl" class="pb-input sode__input" spellcheck="false">
+            <input id="lvl" class="bl-input sode-well sode__input" spellcheck="false">
             <kbd class="sode__key-note" aria-hidden="true">f</kbd>
           </span>
           <div class="sode__picker">
             <div class="sode__levels" id="lvl-pick" role="group" aria-label="Pick levels"></div>
-            <button type="button" class="pb-btn pb-btn--outline sode__all" id="lvl-all" tabindex="-1"><span>Select</span><span>All</span></button>
+            <button type="button" class="bl-btn bl-btn--outline sode-btn--fill sode__all" id="lvl-all" tabindex="-1"><span>Select</span><span>All</span></button>
           </div>
         </div>
         <div class="sode__box sode__box--take">
           <div class="sode__box-head" aria-hidden="true"><span class="sode__label">&nbsp;</span></div>
           <!-- The one Take and the one Clear: both act on the boxes and the staged routes (desktop.js). -->
           <div class="sode__takes">
-            <button type="button" class="pb-btn pb-btn--commit sode__patch" id="patch" tabindex="-1">Take</button>
-            <button type="button" class="pb-btn pb-btn--outline pb-tip--end sode__clear-all" id="clear-all" tabindex="-1" data-pb-tip="Clear the boxes and the staged routes (Esc)" disabled>Clear</button>
+            <button type="button" class="bl-btn bl-btn--commit sode__patch" id="patch" tabindex="-1">Take</button>
+            <button data-sode-tip="Clear the boxes and the staged routes (Esc)" data-sode-tip-pos="end" type="button" class="bl-btn bl-btn--outline sode-btn--fill sode__clear-all" id="clear-all" tabindex="-1" disabled>Clear</button>
           </div>
         </div>
       </div>
@@ -160,7 +161,7 @@
     </section>
     <div class="sode__result" id="result" aria-live="polite"></div>
     <!-- The Broken banner (brokenbanner.js). The phone view has its own copy. -->
-    <div class="pb-alert pb-alert--warn sode__broken" data-broken role="status" hidden></div>
+    <div class="bl-alert bl-alert--warn sode__broken" data-broken role="status" hidden></div>
 
     <div class="sode__recent-head sode__presets" data-presets role="group" aria-label="Bookmarks"></div>
 
@@ -171,21 +172,21 @@
       <div class="sode__recent-tools">
         <div class="sode__search" data-search id="history-search">
           <span class="sode__search-box">
-            <input class="pb-input" data-search-src role="combobox" aria-expanded="false" aria-autocomplete="list" placeholder="Filter by Source" aria-label="Filter History by Source" spellcheck="false" autocomplete="off">
-            <ul class="pb-menu sode__menu" role="listbox" aria-label="Sources" hidden></ul>
+            <input class="bl-input sode-well" data-search-src role="combobox" aria-expanded="false" aria-autocomplete="list" placeholder="Filter by Source" aria-label="Filter History by Source" spellcheck="false" autocomplete="off">
+            <ul class="bl-menu sode__menu" role="listbox" aria-label="Sources" hidden></ul>
             <kbd class="sode__key-note" aria-hidden="true">⇧s</kbd>
           </span>
           <span class="sode__search-box">
-            <input class="pb-input" data-search-dst role="combobox" aria-expanded="false" aria-autocomplete="list" placeholder="Filter by Destination" aria-label="Filter History by Destination" spellcheck="false" autocomplete="off">
-            <ul class="pb-menu sode__menu" role="listbox" aria-label="Destinations" hidden></ul>
+            <input class="bl-input sode-well" data-search-dst role="combobox" aria-expanded="false" aria-autocomplete="list" placeholder="Filter by Destination" aria-label="Filter History by Destination" spellcheck="false" autocomplete="off">
+            <ul class="bl-menu sode__menu" role="listbox" aria-label="Destinations" hidden></ul>
             <kbd class="sode__key-note" aria-hidden="true">⇧d</kbd>
           </span>
-          <button type="button" class="pb-btn pb-btn--ghost pb-btn--sm pb-btn--icon" data-search-clear aria-label="Clear the search" data-pb-tip="Clear the search" disabled><svg class="pb-icon pb-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#pb-i-x"/></svg></button>
+          <button data-sode-tip="Clear the search" type="button" class="bl-btn bl-btn--ghost bl-btn--sm bl-btn--icon" data-search-clear aria-label="Clear the search" disabled><svg class="bl-icon bl-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-x"/></svg></button>
           <span class="sode__hint" data-search-note aria-live="polite"></span>
         </div>
         <div class="sode__sets-bar">
           <div class="sode__sets" data-sets role="group" aria-label="Filter sets"></div>
-          <button type="button" class="pb-btn pb-btn--ghost sode__filters-btn sode__chipbtn" data-filters aria-haspopup="dialog">Filters</button>
+          <button type="button" class="bl-btn bl-btn--ghost sode__filters-btn sode__chipbtn" data-filters aria-haspopup="dialog">Filters</button>
         </div>
       </div>
       <ul class="sode__hist" id="history" tabindex="-1" aria-label="History"></ul>
@@ -195,19 +196,19 @@
 
   <form class="sode__view sode__settings" id="settings-view" novalidate aria-labelledby="settings-title">
     <div class="sode__settings-head">
-      <button type="button" class="pb-btn pb-btn--ghost sode__back" id="settings-back"><svg class="pb-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#pb-i-chevron-left"/></svg>Back</button>
+      <button type="button" class="bl-btn bl-btn--ghost sode__back" id="settings-back"><svg class="bl-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-chevron-left"/></svg>Back</button>
       <h2 class="sode__settings-title" id="settings-title">Settings</h2>
       <span class="sode-inbox__slot" data-inbox></span>
     </div>
 
     <div class="sode__toc">
       <div class="sode__find">
-        <label class="pb-sr-only" for="settings-find">Search settings</label>
-        <input type="search" id="settings-find" class="pb-input pb-input--sm" placeholder="Search settings" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="settings-found" aria-autocomplete="list">
+        <label class="bl-sr-only" for="settings-find">Search settings</label>
+        <input type="search" id="settings-find" class="bl-input sode-well" placeholder="Search settings" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="settings-found" aria-autocomplete="list">
         <ul class="sode__found" id="settings-found" role="listbox" aria-label="Matching settings" hidden></ul>
         <p class="sode__hint" id="settings-find-none" role="status" hidden>No match</p>
       </div>
-      <nav class="pb-tabs" id="settings-toc" aria-label="Settings sections"></nav>
+      <nav class="bl-tabs" id="settings-toc" aria-label="Settings sections"></nav>
     </div>
 
     <h3 class="sode__topic" data-topic="preferences" id="topic-preferences">Preferences</h3>
@@ -216,47 +217,55 @@
       <div class="sode__fields sode__prefgrid">
         <div class="sode__field">
           <label for="cfg-theme">Theme</label>
-          <span class="pb-select-wrap"><select id="cfg-theme" class="pb-select" data-pref="theme"></select></span>
+          <span class="bl-select-wrap"><select id="cfg-theme" class="bl-select sode-well" data-pref="theme"></select></span>
+        </div>
+        <div class="sode__field">
+          <label for="cfg-scale">Scale</label>
+          <span class="bl-select-wrap"><select id="cfg-scale" class="bl-select sode-well" data-pref="scale"></select></span>
+        </div>
+        <div class="sode__field">
+          <label for="cfg-density">Density</label>
+          <span class="bl-select-wrap"><select id="cfg-density" class="bl-select sode-well" data-pref="density"></select></span>
         </div>
         <div class="sode__field">
           <label for="cfg-layout">Layout</label>
-          <span class="pb-select-wrap"><select id="cfg-layout" class="pb-select" data-pref="layout"></select></span>
+          <span class="bl-select-wrap"><select id="cfg-layout" class="bl-select sode-well" data-pref="layout"></select></span>
         </div>
         <div class="sode__field">
           <label for="cfg-clock">Clock</label>
-          <span class="pb-select-wrap"><select id="cfg-clock" class="pb-select" data-pref="clock"></select></span>
+          <span class="bl-select-wrap"><select id="cfg-clock" class="bl-select sode-well" data-pref="clock"></select></span>
         </div>
         <div class="sode__field">
           <label for="cfg-flip">Destination before source</label>
-          <span class="pb-select-wrap"><select id="cfg-flip" class="pb-select" data-pref="flip"></select></span>
+          <span class="bl-select-wrap"><select id="cfg-flip" class="bl-select sode-well" data-pref="flip"></select></span>
+        </div>
+        <div class="sode__field">
+          <label for="cfg-hide-history">Hide History</label>
+          <span class="bl-select-wrap"><select id="cfg-hide-history" class="bl-select sode-well" data-pref="hideHistory"></select></span>
         </div>
         <div class="sode__field">
           <label for="cfg-scrolltop">Scroll to top on focus</label>
-          <span class="pb-select-wrap"><select id="cfg-scrolltop" class="pb-select" data-pref="scrollTop"></select></span>
+          <span class="bl-select-wrap"><select id="cfg-scrolltop" class="bl-select sode-well" data-pref="scrollTop"></select></span>
         </div>
         <div class="sode__field">
           <label for="cfg-search-filters">Search in History uses filters</label>
-          <span class="pb-select-wrap"><select id="cfg-search-filters" class="pb-select" data-pref="searchFilters"></select></span>
+          <span class="bl-select-wrap"><select id="cfg-search-filters" class="bl-select sode-well" data-pref="searchFilters"></select></span>
         </div>
         <div class="sode__field">
           <label for="cfg-set-stack">Stacked filters behavior</label>
-          <span class="pb-select-wrap"><select id="cfg-set-stack" class="pb-select" data-pref="setStack"></select></span>
+          <span class="bl-select-wrap"><select id="cfg-set-stack" class="bl-select sode-well" data-pref="setStack"></select></span>
         </div>
         <div class="sode__field">
           <label for="cfg-stack-gap">Stack quick changes in History</label>
-          <span class="pb-select-wrap"><select id="cfg-stack-gap" class="pb-select" data-pref="stackGap"></select></span>
+          <span class="bl-select-wrap"><select id="cfg-stack-gap" class="bl-select sode-well" data-pref="stackGap"></select></span>
         </div>
         <div class="sode__field">
           <label for="cfg-next-mode">Next match behavior</label>
-          <span class="pb-select-wrap"><select id="cfg-next-mode" class="pb-select" data-pref="nextMode"></select></span>
-        </div>
-        <div class="sode__field">
-          <label for="cfg-compact">Compact view</label>
-          <span class="pb-select-wrap"><select id="cfg-compact" class="pb-select" data-pref="compact"></select></span>
+          <span class="bl-select-wrap"><select id="cfg-next-mode" class="bl-select sode-well" data-pref="nextMode"></select></span>
         </div>
         <div class="sode__field">
           <label for="cfg-palette-char">Palette character</label>
-          <span class="pb-select-wrap"><select id="cfg-palette-char" class="pb-select" data-pref="paletteChar"></select></span>
+          <span class="bl-select-wrap"><select id="cfg-palette-char" class="bl-select sode-well" data-pref="paletteChar"></select></span>
         </div>
       </div>
     </fieldset>
@@ -267,17 +276,17 @@
         <span class="sode__acct" id="account-name"></span>
         <p class="sode__hint" id="account-guest-note" hidden>You act as a guest, with Guest Rights.</p>
         <div class="sode__names sode__names--start">
-          <button type="button" class="pb-btn pb-btn--outline" id="account-login" data-find="account-login" data-label="Sign in" hidden>Sign in</button>
-          <button type="button" class="pb-btn pb-btn--outline" id="account-stepin" data-find="account-stepin" data-label="Step in" aria-haspopup="dialog" hidden>Step in</button>
-          <button type="button" class="pb-btn pb-btn--outline" id="account-stepout" data-find="account-stepout" data-label="Step out" hidden>Step out</button>
-          <button type="button" class="pb-btn pb-btn--outline" id="account-pin" data-find="account-pin" data-label="Change my PIN">Change my PIN</button>
-          <button type="button" class="pb-btn pb-btn--outline" id="account-keys" data-find="account-keys" data-label="My API keys" aria-haspopup="dialog" hidden>My API keys</button>
-          <button type="button" class="pb-btn pb-btn--outline" id="account-clients" data-find="account-clients" data-label="My API clients" aria-haspopup="dialog" hidden>My API clients</button>
-          <button type="button" class="pb-btn pb-btn--outline" id="account-profile" data-find="account-profile" data-label="My profile" aria-haspopup="dialog">My profile</button>
-          <button type="button" class="pb-btn pb-btn--outline" id="account-copy" data-find="account-copy" data-label="Copy this browser to My user" aria-haspopup="dialog">Copy this browser to My user</button>
-          <button type="button" class="pb-btn pb-btn--outline" id="account-transfer" data-find="account-transfer" data-label="Export &amp; Import" aria-haspopup="dialog">Export &amp; Import…</button>
-          <button type="button" class="pb-btn pb-btn--outline" id="account-logout" data-find="account-logout" data-label="Sign out">Sign out</button>
-          <button type="button" class="pb-btn pb-btn--outline sode__lock-btn" id="lock-btn" data-find="lock-btn" data-label="Lock"><svg class="pb-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#pb-i-lock"/></svg>Lock</button>
+          <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="account-login" data-find="account-login" data-label="Sign in" hidden>Sign in</button>
+          <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="account-stepin" data-find="account-stepin" data-label="Step in" aria-haspopup="dialog" hidden>Step in</button>
+          <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="account-stepout" data-find="account-stepout" data-label="Step out" hidden>Step out</button>
+          <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="account-pin" data-find="account-pin" data-label="Change my PIN">Change my PIN</button>
+          <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="account-keys" data-find="account-keys" data-label="My API keys" aria-haspopup="dialog" hidden>My API keys</button>
+          <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="account-clients" data-find="account-clients" data-label="My API clients" aria-haspopup="dialog" hidden>My API clients</button>
+          <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="account-profile" data-find="account-profile" data-label="My profile" aria-haspopup="dialog">My profile</button>
+          <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="account-copy" data-find="account-copy" data-label="Copy this browser to My user" aria-haspopup="dialog">Copy this browser to My user</button>
+          <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="account-transfer" data-find="account-transfer" data-label="Export &amp; Import" aria-haspopup="dialog">Export &amp; Import…</button>
+          <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="account-logout" data-find="account-logout" data-label="Sign out">Sign out</button>
+          <button type="button" class="bl-btn bl-btn--outline sode-btn--fill sode__lock-btn" id="lock-btn" data-find="lock-btn" data-label="Lock"><svg class="bl-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-lock"/></svg>Lock</button>
         </div>
         <p class="sode__hint" id="account-step-note" role="status" hidden></p>
       </div>
@@ -289,70 +298,55 @@
       <div class="sode__fields">
         <div class="sode__field">
           <label for="gcfg-theme">Theme</label>
-          <span class="pb-select-wrap"><select id="gcfg-theme" class="pb-select" data-gpref="theme"></select></span>
+          <span class="bl-select-wrap"><select id="gcfg-theme" class="bl-select sode-well" data-gpref="theme"></select></span>
+        </div>
+        <div class="sode__field">
+          <label for="gcfg-scale">Scale</label>
+          <span class="bl-select-wrap"><select id="gcfg-scale" class="bl-select sode-well" data-gpref="scale"></select></span>
+        </div>
+        <div class="sode__field">
+          <label for="gcfg-density">Density</label>
+          <span class="bl-select-wrap"><select id="gcfg-density" class="bl-select sode-well" data-gpref="density"></select></span>
         </div>
         <div class="sode__field">
           <label for="gcfg-layout">Layout</label>
-          <span class="pb-select-wrap"><select id="gcfg-layout" class="pb-select" data-gpref="layout"></select></span>
+          <span class="bl-select-wrap"><select id="gcfg-layout" class="bl-select sode-well" data-gpref="layout"></select></span>
         </div>
         <div class="sode__field">
           <label for="gcfg-clock">Clock</label>
-          <span class="pb-select-wrap"><select id="gcfg-clock" class="pb-select" data-gpref="clock"></select></span>
+          <span class="bl-select-wrap"><select id="gcfg-clock" class="bl-select sode-well" data-gpref="clock"></select></span>
         </div>
         <div class="sode__field">
           <label for="gcfg-flip">Destination before source</label>
-          <span class="pb-select-wrap"><select id="gcfg-flip" class="pb-select" data-gpref="flip"></select></span>
+          <span class="bl-select-wrap"><select id="gcfg-flip" class="bl-select sode-well" data-gpref="flip"></select></span>
+        </div>
+        <div class="sode__field">
+          <label for="gcfg-hide-history">Hide History</label>
+          <span class="bl-select-wrap"><select id="gcfg-hide-history" class="bl-select sode-well" data-gpref="hideHistory"></select></span>
         </div>
         <div class="sode__field">
           <label for="gcfg-scrolltop">Scroll to top on focus</label>
-          <span class="pb-select-wrap"><select id="gcfg-scrolltop" class="pb-select" data-gpref="scrollTop"></select></span>
+          <span class="bl-select-wrap"><select id="gcfg-scrolltop" class="bl-select sode-well" data-gpref="scrollTop"></select></span>
         </div>
         <div class="sode__field">
           <label for="gcfg-search-filters">Search in History uses filters</label>
-          <span class="pb-select-wrap"><select id="gcfg-search-filters" class="pb-select" data-gpref="searchFilters"></select></span>
+          <span class="bl-select-wrap"><select id="gcfg-search-filters" class="bl-select sode-well" data-gpref="searchFilters"></select></span>
         </div>
         <div class="sode__field">
           <label for="gcfg-set-stack">Stacked filters behavior</label>
-          <span class="pb-select-wrap"><select id="gcfg-set-stack" class="pb-select" data-gpref="setStack"></select></span>
+          <span class="bl-select-wrap"><select id="gcfg-set-stack" class="bl-select sode-well" data-gpref="setStack"></select></span>
         </div>
         <div class="sode__field">
           <label for="gcfg-stack-gap">Stack quick changes in History</label>
-          <span class="pb-select-wrap"><select id="gcfg-stack-gap" class="pb-select" data-gpref="stackGap"></select></span>
+          <span class="bl-select-wrap"><select id="gcfg-stack-gap" class="bl-select sode-well" data-gpref="stackGap"></select></span>
         </div>
         <div class="sode__field">
           <label for="gcfg-next-mode">Next match behavior</label>
-          <span class="pb-select-wrap"><select id="gcfg-next-mode" class="pb-select" data-gpref="nextMode"></select></span>
-        </div>
-        <div class="sode__field">
-          <label for="gcfg-compact">Compact view</label>
-          <span class="pb-select-wrap"><select id="gcfg-compact" class="pb-select" data-gpref="compact"></select></span>
+          <span class="bl-select-wrap"><select id="gcfg-next-mode" class="bl-select sode-well" data-gpref="nextMode"></select></span>
         </div>
         <div class="sode__field">
           <label for="gcfg-palette-char">Palette character</label>
-          <span class="pb-select-wrap"><select id="gcfg-palette-char" class="pb-select" data-gpref="paletteChar"></select></span>
-        </div>
-      </div>
-    </fieldset>
-
-    <fieldset class="sode__group" data-section="branding" data-topic="look-and-feel">
-      <legend>Branding</legend>
-      <div class="sode__fields">
-        <div class="sode__field">
-          <label for="cfg-brandtext">Logo text and page title</label>
-          <input id="cfg-brandtext" class="pb-input" data-key="brandText" placeholder="Sode" maxlength="24" spellcheck="false">
-        </div>
-        <div class="sode__field">
-          <label for="cfg-brandborder">Theme color</label>
-          <span class="pb-select-wrap"><select id="cfg-brandborder" class="pb-select" data-key="brandBorder"></select></span>
-          <span class="sode__brand-preview" id="brand-preview">
-            <label class="sode__colorpick" id="cfg-brandcustom-wrap" data-pb-tip="Pick a custom color" hidden>
-              <input type="color" id="cfg-brandcustom" aria-label="Custom theme color">
-            </label>
-            <span class="sode__brand-swatch" id="brand-swatch" aria-hidden="true"></span>
-            <img class="sode__brand-icon" id="brand-icon" width="48" height="48" alt="App icon preview">
-          </span>
-          <span class="sode__hint">Page border and app icon</span>
-          <p class="pb-note pb-note--warn sode__brand-caution" id="brand-caution" role="status" hidden></p>
+          <span class="bl-select-wrap"><select id="gcfg-palette-char" class="bl-select sode-well" data-gpref="paletteChar"></select></span>
         </div>
       </div>
     </fieldset>
@@ -361,16 +355,21 @@
       <legend>History</legend>
       <div class="sode__field sode__field--half">
         <label for="cfg-hidden">Hidden destinations in History</label>
-        <input id="cfg-hidden" class="pb-input sode__code" data-key="hiddenDsts" placeholder="65, MV, !MV 1" spellcheck="false" autocomplete="off">
+        <input id="cfg-hidden" class="bl-input sode-well sode__code" data-key="hiddenDsts" placeholder="65, MV, !MV 1" spellcheck="false" autocomplete="off">
         <span class="sode__hint" id="cfg-hidden-note"></span>
+      </div>
+      <div class="sode__field sode__field--half" id="cfg-hidden-router-wrap" hidden>
+        <label for="cfg-hidden-router">Hidden destinations router</label>
+        <span class="bl-select-wrap"><select id="cfg-hidden-router" class="bl-select sode-well" data-key="hiddenDstsRouter"></select></span>
+        <span class="sode__hint">Name terms match on every router</span>
       </div>
       <div class="sode__field" data-find="clear-history" data-label="Clear History">
         <div class="sode__names" id="clear-step1">
-          <button type="button" class="pb-btn pb-btn--outline" id="clear-history">Clear History</button>
+          <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="clear-history">Clear History</button>
         </div>
         <div class="sode__names sode__names--start" id="clear-step2" hidden>
-          <button type="button" class="pb-btn pb-btn--outline" id="clear-cancel">Cancel</button>
-          <button type="button" class="pb-btn pb-btn--outline" id="clear-confirm" data-pb-tip="Cannot be undone">Clear History for everyone</button>
+          <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="clear-cancel">Cancel</button>
+          <button data-sode-tip="Cannot be undone" type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="clear-confirm">Clear History for everyone</button>
         </div>
       </div>
     </fieldset>
@@ -381,7 +380,7 @@
       <div class="sode__colors" id="cfg-colors"></div>
       <p class="sode__hint sode__error-text" id="cfg-colors-err" role="status" hidden></p>
       <div class="sode__names">
-        <button type="button" class="pb-btn pb-btn--outline" id="cfg-colors-reset">Reset to default</button>
+        <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="cfg-colors-reset">Reset to default</button>
       </div>
     </fieldset>
 
@@ -390,16 +389,16 @@
       <div class="sode__fields">
         <div class="sode__field">
           <label for="cfg-lockout">Confirm lockout (ms)</label>
-          <span class="pb-number-wrap"><input type="number" id="cfg-lockout" class="pb-input" data-key="confirmLockoutMs" data-type="int" min="0" max="10000"></span>
+          <span class="bl-number-wrap sode-number"><input type="number" id="cfg-lockout" class="bl-input sode-well" data-key="confirmLockoutMs" data-type="int" min="0" max="10000"></span>
           <span class="sode__hint">Delay before the Confirm letter and OK work.</span>
         </div>
         <div class="sode__field">
           <label for="cfg-dismiss">Close a success banner after (s)</label>
-          <span class="pb-number-wrap"><input type="number" id="cfg-dismiss" class="pb-input" data-key="resultDismissSeconds" data-type="int" min="0" max="3600"></span>
+          <span class="bl-number-wrap sode-number"><input type="number" id="cfg-dismiss" class="bl-input sode-well" data-key="resultDismissSeconds" data-type="int" min="0" max="3600"></span>
           <span class="sode__hint">0 keeps it open. A failure banner always stays.</span>
         </div>
       </div>
-      <label class="pb-check"><input type="checkbox" class="pb-check__input" id="cfg-enter" data-key="confirmEnter" data-type="bool"><span class="pb-check__label">Enter confirms takes</span></label>
+      <label class="bl-check"><input type="checkbox" class="bl-check__input" id="cfg-enter" data-key="confirmEnter" data-type="bool"><span class="bl-check__label">Enter confirms takes</span></label>
     </fieldset>
 
     <h3 class="sode__topic" data-topic="routers" id="topic-routers">Routers</h3>
@@ -407,22 +406,22 @@
       <legend>Routers</legend>
       <div class="sode__field sode__field--half">
         <label for="cfg-routershow">Status label</label>
-        <span class="pb-select-wrap"><select id="cfg-routershow" class="pb-select" data-key="routerShow"><option value="address">Address</option><option value="name">Router title</option><option value="none">Nothing</option></select></span>
+        <span class="bl-select-wrap"><select id="cfg-routershow" class="bl-select sode-well" data-key="routerShow"><option value="address">Address</option><option value="name">Router title</option><option value="none">Nothing</option></select></span>
         <span class="sode__hint">The text next to the Routers icon in the status bar, for every router.</span>
       </div>
       <div class="sode__broken-count" id="routers-broken" hidden></div>
       <div class="sode__rbar">
         <span class="sode__pcount-line" id="routers-count" role="status"></span>
         <span class="sode__rbar-tools">
-          <button type="button" class="pb-btn pb-btn--outline" id="router-add" data-find="router-add" data-label="Add router" hidden>Add router</button>
+          <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="router-add" data-find="router-add" data-label="Add router" hidden>Add router</button>
         </span>
       </div>
       <div class="sode__rt" id="routers-panes">
         <div class="sode__rwrap" id="routers-list-wrap">
           <div class="sode__rlist" id="routers-list" role="listbox" aria-label="Routers" aria-orientation="horizontal"></div>
           <span class="sode__rbar-tools sode__rfind">
-            <input type="search" class="pb-input sode__pfind" id="routers-find" placeholder="Find a router" aria-label="Find a router" spellcheck="false" hidden>
-            <label class="pb-check" id="routers-problems-wrap" hidden><input type="checkbox" class="pb-check__input" id="routers-problems"><span class="pb-check__label">Only routers with a problem</span></label>
+            <input type="search" class="bl-input sode-well sode__pfind" id="routers-find" placeholder="Find a router" aria-label="Find a router" spellcheck="false" hidden>
+            <label class="bl-check" id="routers-problems-wrap" hidden><input type="checkbox" class="bl-check__input" id="routers-problems"><span class="bl-check__label">Only routers with a problem</span></label>
           </span>
         </div>
         <div class="sode__rdetail" id="router-detail" aria-label="Router settings">
@@ -432,11 +431,11 @@
               <div class="sode__rlink" id="router-detail-link"></div>
             </div>
             <div class="sode__racts">
-              <button type="button" class="pb-btn pb-btn--outline" id="router-up" data-pb-tip="The first router is the default router" hidden>Move up</button>
-              <button type="button" class="pb-btn pb-btn--outline" id="router-down" hidden>Move down</button>
-              <button type="button" class="pb-btn pb-btn--outline" id="router-swap" aria-haspopup="dialog" hidden>Swap…</button>
-              <a class="pb-btn pb-btn--outline" id="router-log" href="log">Communication Log</a>
-              <button type="button" class="pb-btn pb-btn--outline" id="router-remove" hidden>Remove…</button>
+              <button data-sode-tip="The first router is the default router" type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="router-up" hidden>Move up</button>
+              <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="router-down" hidden>Move down</button>
+              <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="router-swap" aria-haspopup="dialog" hidden>Swap…</button>
+              <a class="bl-btn bl-btn--outline sode-btn--fill" id="router-log" href="log">Communication Log</a>
+              <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="router-remove" hidden>Remove…</button>
             </div>
           </div>
           <div class="sode__rnote" id="router-remove-note"></div>
@@ -445,12 +444,12 @@
             <div class="sode__fields">
               <div class="sode__field" id="cfg-rt-prefix-field">
                 <label for="cfg-rt-prefix">Prefix</label>
-                <input id="cfg-rt-prefix" class="pb-input sode__rprefix" maxlength="2" spellcheck="false" autocomplete="off">
+                <input id="cfg-rt-prefix" class="bl-input sode-well sode__rprefix" maxlength="2" spellcheck="false" autocomplete="off">
                 <span class="sode__hint">One or two letters. For example, B.69 is number 69 on router B.</span>
               </div>
               <div class="sode__field">
                 <label for="cfg-rt-title">Router title</label>
-                <input id="cfg-rt-title" class="pb-input" maxlength="32" placeholder="Router title" spellcheck="false" autocomplete="off">
+                <input id="cfg-rt-title" class="bl-input sode-well" maxlength="32" placeholder="Router title" spellcheck="false" autocomplete="off">
               </div>
             </div>
           </div>
@@ -459,20 +458,20 @@
             <div class="sode__fields">
               <div class="sode__field">
                 <label for="cfg-rt-address">Address</label>
-                <input id="cfg-rt-address" class="pb-input" placeholder="10.0.0.50:8910" spellcheck="false" autocomplete="off">
+                <input id="cfg-rt-address" class="bl-input sode-well" placeholder="10.0.0.50:8910" spellcheck="false" autocomplete="off">
                 <span class="sode__hint sode__rtry" id="cfg-rt-address-try" role="status"></span>
               </div>
               <div class="sode__field">
                 <label for="cfg-rt-matrix">Matrix</label>
-                <span class="pb-number-wrap"><input type="number" id="cfg-rt-matrix" class="pb-input" min="0" max="255"></span>
+                <span class="bl-number-wrap sode-number"><input type="number" id="cfg-rt-matrix" class="bl-input sode-well" min="0" max="255"></span>
               </div>
               <div class="sode__field">
                 <label for="cfg-rt-nameRequests">Name requests</label>
-                <span class="pb-select-wrap"><select id="cfg-rt-nameRequests" class="pb-select"><option value="std">Standard</option><option value="ext">Extended</option></select></span>
+                <span class="bl-select-wrap"><select id="cfg-rt-nameRequests" class="bl-select sode-well"><option value="std">Standard</option><option value="ext">Extended</option></select></span>
               </div>
               <div class="sode__field">
                 <label for="cfg-rt-nameLength">Name character limit</label>
-                <span class="pb-select-wrap"><select id="cfg-rt-nameLength" class="pb-select"><option>4</option><option>8</option><option>12</option><option>16</option></select></span>
+                <span class="bl-select-wrap"><select id="cfg-rt-nameLength" class="bl-select sode-well"><option>4</option><option>8</option><option>12</option><option>16</option></select></span>
               </div>
             </div>
           </div>
@@ -481,26 +480,26 @@
             <div class="sode__fields">
               <div class="sode__field">
                 <label for="cfg-rt-levels">Levels</label>
-                <span class="pb-number-wrap"><input type="number" id="cfg-rt-levels" class="pb-input" min="1" max="256"></span>
+                <span class="bl-number-wrap sode-number"><input type="number" id="cfg-rt-levels" class="bl-input sode-well" min="1" max="256"></span>
               </div>
               <div class="sode__field">
                 <label for="cfg-rt-levelWireOffset">Level offset</label>
-                <span class="pb-number-wrap"><input type="number" id="cfg-rt-levelWireOffset" class="pb-input"></span>
+                <span class="bl-number-wrap sode-number"><input type="number" id="cfg-rt-levelWireOffset" class="bl-input sode-well"></span>
                 <span class="sode__hint" id="cfg-rt-offset-note"></span>
               </div>
             </div>
             <div class="sode__field">
               <span class="sode__field-label" id="cfg-rt-lvlnum-label">Level numbering</span>
-              <span class="pb-btn-group" id="cfg-rt-lvlnum" role="radiogroup" aria-labelledby="cfg-rt-lvlnum-label">
-                <input type="radio" class="pb-btn-check" name="rt-lvlnum" id="cfg-rt-lvlnum-1" value="1"><label class="pb-btn pb-btn--outline sode__num" for="cfg-rt-lvlnum-1"></label>
-                <input type="radio" class="pb-btn-check" name="rt-lvlnum" id="cfg-rt-lvlnum-0" value="0"><label class="pb-btn pb-btn--outline sode__num" for="cfg-rt-lvlnum-0"></label>
-                <input type="radio" class="pb-btn-check" name="rt-lvlnum" id="cfg-rt-lvlnum-va" value="va"><label class="pb-btn pb-btn--outline sode__num" for="cfg-rt-lvlnum-va"></label>
+              <span class="bl-btn-group" id="cfg-rt-lvlnum" role="radiogroup" aria-labelledby="cfg-rt-lvlnum-label">
+                <input type="radio" class="bl-btn-check" name="rt-lvlnum" id="cfg-rt-lvlnum-1" value="1"><label class="bl-btn bl-btn--outline sode-btn--fill sode__num" for="cfg-rt-lvlnum-1"></label>
+                <input type="radio" class="bl-btn-check" name="rt-lvlnum" id="cfg-rt-lvlnum-0" value="0"><label class="bl-btn bl-btn--outline sode-btn--fill sode__num" for="cfg-rt-lvlnum-0"></label>
+                <input type="radio" class="bl-btn-check" name="rt-lvlnum" id="cfg-rt-lvlnum-va" value="va"><label class="bl-btn bl-btn--outline sode-btn--fill sode__num" for="cfg-rt-lvlnum-va"></label>
               </span>
               <span class="sode__hint">This changes only how Sode shows and reads level numbers. V is the first level, for video.</span>
             </div>
             <div class="sode__field">
               <label for="cfg-rt-defaultLevels">Default levels</label>
-              <input id="cfg-rt-defaultLevels" class="pb-input" placeholder="Every level" spellcheck="false" autocomplete="off">
+              <input id="cfg-rt-defaultLevels" class="bl-input sode-well" placeholder="Every level" spellcheck="false" autocomplete="off">
               <span class="sode__hint" id="cfg-rt-default-note"></span>
             </div>
             <div class="sode__rchips" id="router-chips" role="img" aria-label="Levels of this router"></div>
@@ -511,17 +510,17 @@
             <div class="sode__fields">
               <div class="sode__field">
                 <label for="cfg-rt-numberOffset">Source and destination numbers</label>
-                <span class="pb-select-wrap"><select id="cfg-rt-numberOffset" class="pb-select"><option value="1">Start at 1 (router 0 = 1)</option><option value="0">Start at 0 (as the router)</option></select></span>
+                <span class="bl-select-wrap"><select id="cfg-rt-numberOffset" class="bl-select sode-well"><option value="1">Start at 1 (router 0 = 1)</option><option value="0">Start at 0 (as the router)</option></select></span>
               </div>
               <div class="sode__field">
                 <label for="cfg-rt-nameRereadSeconds">Re-read names every (s)</label>
-                <span class="pb-number-wrap"><input type="number" id="cfg-rt-nameRereadSeconds" class="pb-input" min="0"></span>
+                <span class="bl-number-wrap sode-number"><input type="number" id="cfg-rt-nameRereadSeconds" class="bl-input sode-well" min="0"></span>
                 <span class="sode__hint">0 is off.</span>
               </div>
             </div>
             <div class="sode__rfacts">
               <span id="router-names-count"></span>
-              <button type="button" class="pb-btn" id="router-names-reread" data-find="router-names-reread" data-label="Re-read names now">Re-read now</button>
+              <button type="button" class="bl-btn" id="router-names-reread" data-find="router-names-reread" data-label="Re-read names now">Re-read now</button>
               <span class="sode__hint" id="router-names-at"></span>
               <span class="sode__hint" id="router-names-why"></span>
             </div>
@@ -530,17 +529,17 @@
             <p class="sode__rgroup-head">Takes</p>
             <div class="sode__fields">
               <div class="sode__field">
-                <span class="sode__label-help"><label class="sode__field-label" for="cfg-rt-fireMode">Multi destination</label><button type="button" class="pb-btn pb-btn--ghost pb-btn--icon pb-btn--sm sode__help" id="cfg-rt-fireMode-help" aria-label="About Multi destination" data-pb-tip="One after another: Sode sends each route alone, about 16 ms apart. Router salvo: the router holds all the routes and switches them together. The router must have router salvos, and the router salvo group must be free."><svg class="pb-icon pb-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#pb-i-circle-help"/></svg></button></span>
-                <span class="pb-select-wrap"><select id="cfg-rt-fireMode" class="pb-select"><option value="sequential">One after another</option><option value="native">Router salvo (stage, then Take all)</option></select></span>
+                <span class="sode__label-help"><label class="sode__field-label" for="cfg-rt-fireMode">Multi destination</label><button data-sode-tip="One after another: Sode sends each route alone, about 16 ms apart. Router salvo: the router holds all the routes and switches them together. The router must have router salvos, and the router salvo group must be free." type="button" class="bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm sode__help" id="cfg-rt-fireMode-help" aria-label="About Multi destination" aria-describedby="cfg-rt-fireMode-help-text"><svg class="bl-icon bl-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-circle-help"/></svg><span class="bl-sr-only" id="cfg-rt-fireMode-help-text">One after another: Sode sends each route alone, about 16 ms apart. Router salvo: the router holds all the routes and switches them together. The router must have router salvos, and the router salvo group must be free.</span></button></span>
+                <span class="bl-select-wrap"><select id="cfg-rt-fireMode" class="bl-select sode-well"><option value="sequential">One after another</option><option value="native">Router salvo (stage, then Take all)</option></select></span>
               </div>
               <div class="sode__field">
                 <label for="cfg-rt-salvoGroup">Router salvo group</label>
-                <span class="pb-number-wrap"><input type="number" id="cfg-rt-salvoGroup" class="pb-input" min="0" max="127"></span>
+                <span class="bl-number-wrap sode-number"><input type="number" id="cfg-rt-salvoGroup" class="bl-input sode-well" min="0" max="127"></span>
                 <span class="sode__hint" id="cfg-rt-salvo-note"></span>
               </div>
               <div class="sode__field">
                 <label for="cfg-rt-tallyResyncSeconds">Re-read routes every (s)</label>
-                <span class="pb-number-wrap"><input type="number" id="cfg-rt-tallyResyncSeconds" class="pb-input" min="0"></span>
+                <span class="bl-number-wrap sode-number"><input type="number" id="cfg-rt-tallyResyncSeconds" class="bl-input sode-well" min="0"></span>
                 <span class="sode__hint">0 is off.</span>
               </div>
             </div>
@@ -550,20 +549,20 @@
             <div class="sode__fields">
               <div class="sode__field">
                 <label for="cfg-rt-protectDevice">Sode's device number</label>
-                <span class="pb-number-wrap"><input type="number" id="cfg-rt-protectDevice" class="pb-input" min="0" max="4095"></span>
+                <span class="bl-number-wrap sode-number"><input type="number" id="cfg-rt-protectDevice" class="bl-input sode-well" min="0" max="4095"></span>
                 <span class="sode__hint">0 is off. Panels use the same numbers, so pick a number that no panel uses.</span>
               </div>
             </div>
             <div class="sode__rfacts">
               <span id="router-protects-count"></span>
-              <button type="button" class="pb-btn pb-btn--outline" id="router-protects-show">Show in Protects</button>
+              <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="router-protects-show">Show in Protects</button>
             </div>
           </div>
           <div class="sode__rgroup" data-group="tie-lines" id="router-ties-group">
             <p class="sode__rgroup-head">Tie lines</p>
             <div class="sode__rfacts">
               <span id="router-ties-count"></span>
-              <button type="button" class="pb-btn pb-btn--outline" id="router-ties-show">Show in Tie lines</button>
+              <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="router-ties-show">Show in Tie lines</button>
             </div>
           </div>
         </div>
@@ -575,12 +574,12 @@
       <p class="sode__hint" id="tielines-note">A tie line is a one-way cable from a destination on one router to a source on another router. It carries all levels.</p>
       <p class="sode__hint" id="tielines-one" hidden>Tie lines need two or more routers. To add a router, use Add router in Routers.</p>
       <div class="sode__field sode__field--half" id="tielines-weight">
-        <label for="cfg-tie-hop-weight" data-pb-tip="The cost of each hop that changes a tie line, added to the number of Affected destinations. Sode offers the path with the lowest cost first">Hop weight</label>
-        <span class="pb-number-wrap"><input type="number" id="cfg-tie-hop-weight" class="pb-input" data-key="tieHopWeight" data-type="int" min="0" max="100"></span>
+        <label data-sode-tip="The cost of each hop that changes a tie line, added to the number of Affected destinations. Sode offers the path with the lowest cost first" class="sode__field-label" for="cfg-tie-hop-weight">Hop weight</label>
+        <span class="bl-number-wrap sode-number"><input type="number" id="cfg-tie-hop-weight" class="bl-input sode-well" data-key="tieHopWeight" data-type="int" min="0" max="100"></span>
       </div>
       <div id="tielines-app" data-apart>
         <div class="sode__ptools sode__ptools--top">
-          <button type="button" class="pb-btn pb-btn--outline" id="tieline-new">Add tie line</button>
+          <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="tieline-new">Add tie line</button>
         </div>
         <div class="sode__pbar">
           <span class="sode__ptools" id="tielines-tools"></span>
@@ -609,7 +608,7 @@
         <div class="sode__ptools" id="protects-tools"></div>
         <div class="sode__pbar">
           <span class="sode__pcount-line" id="protects-count"></span>
-          <button type="button" class="pb-btn pb-btn--outline" id="protects-clear-all" data-find="protects-clear-all" data-label="Free Sode's Protects" data-pb-tip="Frees every Protect with Sode's device number, also with no record, on the routers you pick. Asks for your PIN again">Free Sode's Protects…</button>
+          <button data-sode-tip="Frees every Protect with Sode's device number, also with no record, on the routers you pick. Asks for your PIN again" type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="protects-clear-all" data-find="protects-clear-all" data-label="Free Sode's Protects">Free Sode's Protects…</button>
         </div>
         <div class="sode__pwrap"><div class="sode__plist" id="protects-list"></div></div>
         <p class="sode__presult" id="protects-status" role="status" aria-live="polite"></p>
@@ -621,43 +620,43 @@
     <fieldset class="sode__group" data-section="locks" data-topic="access">
       <legend>Locks</legend>
       <div class="sode__field">
-        <label class="pb-check" data-pb-tip="From the 4th wrong PIN: wait doubles, up to 5 min. Administrator names always wait."><input type="checkbox" class="pb-check__input" id="cfg-pin-waits" data-key="pinWaits" data-type="bool"><span class="pb-check__label">Wait after wrong PINs</span></label>
+        <label data-sode-tip="From the 4th wrong PIN: wait doubles, up to 5 min. Administrator names always wait." class="bl-check"><input type="checkbox" class="bl-check__input" id="cfg-pin-waits" data-key="pinWaits" data-type="bool"><span class="bl-check__label">Wait after wrong PINs</span></label>
       </div>
       <div class="sode__fields">
         <div class="sode__field" data-find="lock-pages" data-label="Page locks">
           <span class="sode__label" id="cfg-locks-label">Page locks</span>
           <div role="group" aria-labelledby="cfg-locks-label">
-            <label class="pb-check"><input type="checkbox" class="pb-check__input" id="cfg-lock-main"><span class="pb-check__label">Main page</span></label>
-            <label class="pb-check"><input type="checkbox" class="pb-check__input" id="cfg-lock-log"><span class="pb-check__label">Communication Log</span></label>
-            <label class="pb-check"><input type="checkbox" class="pb-check__input" id="cfg-lock-panel"><span class="pb-check__label">Panels</span></label>
+            <label class="bl-check"><input type="checkbox" class="bl-check__input" id="cfg-lock-main"><span class="bl-check__label">Main page</span></label>
+            <label class="bl-check"><input type="checkbox" class="bl-check__input" id="cfg-lock-log"><span class="bl-check__label">Communication Log</span></label>
+            <label class="bl-check"><input type="checkbox" class="bl-check__input" id="cfg-lock-panel"><span class="bl-check__label">Panels</span></label>
           </div>
           <span class="sode__hint">Needs a user with a PIN.</span>
         </div>
         <div class="sode__field">
           <label for="cfg-auto-lock">Auto-lock after (min)</label>
-          <span class="pb-number-wrap"><input type="number" id="cfg-auto-lock" class="pb-input" data-key="autoLockMinutes" data-type="int" min="0" max="1440"></span>
+          <span class="bl-number-wrap sode-number"><input type="number" id="cfg-auto-lock" class="bl-input sode-well" data-key="autoLockMinutes" data-type="int" min="0" max="1440"></span>
           <span class="sode__hint">0 is off.</span>
         </div>
       </div>
       <div class="sode__field sode__field--half">
-        <label for="cfg-guest-role" data-pb-tip="Limited by Guest Rights">Guest role</label>
-        <span class="pb-select-wrap"><select id="cfg-guest-role" class="pb-select" data-key="guestRole"><option value="standard">Standard user</option><option value="trusted">Trusted user</option></select></span>
+        <label data-sode-tip="Limited by Guest Rights" class="sode__field-label" for="cfg-guest-role">Guest role</label>
+        <span class="bl-select-wrap"><select id="cfg-guest-role" class="bl-select sode-well" data-key="guestRole"><option value="standard">Standard user</option><option value="trusted">Trusted user</option></select></span>
       </div>
       <div class="sode__field">
-        <button type="button" class="pb-btn pb-btn--outline" id="cfg-apply-preset" data-find="apply-preset" data-label="Apply an Access preset" aria-haspopup="dialog" hidden>Apply an Access preset…</button>
+        <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="cfg-apply-preset" data-find="apply-preset" data-label="Apply an Access preset" aria-haspopup="dialog" hidden>Apply an Access preset…</button>
       </div>
     </fieldset>
 
     <fieldset class="sode__group" id="users-group" data-section="users" data-topic="access">
       <legend>Users</legend>
       <div class="sode__field">
-        <button type="button" class="pb-btn pb-btn--outline" id="users-manage" data-find="users-manage" data-label="Manage users" aria-haspopup="dialog">Manage users</button>
+        <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="users-manage" data-find="users-manage" data-label="Manage users" aria-haspopup="dialog">Manage users</button>
       </div>
       <div class="sode__field" data-find="new-user-defaults" data-label="New user defaults">
         <span class="sode__label" id="cfg-new-user-label">New user defaults</span>
         <div role="group" aria-labelledby="cfg-new-user-label">
-          <label class="pb-check"><input type="checkbox" class="pb-check__input" id="cfg-new-persistent"><span class="pb-check__label">Never sign out</span></label>
-          <label class="pb-check"><input type="checkbox" class="pb-check__input" id="cfg-new-no-auto-lock"><span class="pb-check__label">No auto-lock</span></label>
+          <label class="bl-check"><input type="checkbox" class="bl-check__input" id="cfg-new-persistent"><span class="bl-check__label">Never sign out</span></label>
+          <label class="bl-check"><input type="checkbox" class="bl-check__input" id="cfg-new-no-auto-lock"><span class="bl-check__label">No auto-lock</span></label>
         </div>
       </div>
       <div class="sode__field" id="users-people" role="group" aria-label="Profiles" hidden></div>
@@ -666,34 +665,34 @@
     <fieldset class="sode__group" id="api-group" data-section="api" data-topic="access">
       <legend>API</legend>
       <div class="sode__field">
-        <label class="pb-check" data-pb-tip="No key: Keyless scopes within Guest Rights. Guest role does not apply."><input type="checkbox" class="pb-check__input" id="api-guest"><span class="pb-check__label">Keyless API</span></label>
+        <label data-sode-tip="No key: Keyless scopes within Guest Rights. Guest role does not apply." class="bl-check"><input type="checkbox" class="bl-check__input" id="api-guest"><span class="bl-check__label">Keyless API</span></label>
       </div>
       <div class="sode__field" data-find="api-scopes" data-label="Keyless scopes">
         <span class="sode__label" id="api-scopes-label">Keyless scopes</span>
         <div class="sode__scopes" id="api-scopes" role="group" aria-labelledby="api-scopes-label"></div>
       </div>
       <div class="sode__field">
-        <label class="pb-check" data-pb-tip="Off: commands, refusals and key events only"><input type="checkbox" class="pb-check__input" id="api-log-reads"><span class="pb-check__label">Log API reads</span></label>
+        <label data-sode-tip="Off: commands, refusals and key events only" class="bl-check"><input type="checkbox" class="bl-check__input" id="api-log-reads"><span class="bl-check__label">Log API reads</span></label>
       </div>
       <div class="sode__field sode__field--half">
         <label for="api-rate">Rate limit (requests/min per key)</label>
-        <span class="pb-number-wrap"><input type="number" id="api-rate" class="pb-input" min="0" max="100000"></span>
+        <span class="bl-number-wrap sode-number"><input type="number" id="api-rate" class="bl-input sode-well" min="0" max="100000"></span>
         <span class="sode__hint">0 is off.</span>
       </div>
       <div class="sode__field sode__field--half">
         <label for="api-cap">API takes in flight (max)</label>
-        <span class="pb-number-wrap"><input type="number" id="api-cap" class="pb-input" min="1" max="64"></span>
+        <span class="bl-number-wrap sode-number"><input type="number" id="api-cap" class="bl-input sode-well" min="1" max="64"></span>
       </div>
     </fieldset>
 
     <fieldset class="sode__group" data-section="panels" data-topic="access">
       <legend>Panels</legend>
       <div class="sode__field">
-        <label class="pb-check"><input type="checkbox" class="pb-check__input" id="cfg-public-panels" data-key="publicPanels" data-type="bool"><span class="pb-check__label">Public panels allowed</span></label>
+        <label class="bl-check"><input type="checkbox" class="bl-check__input" id="cfg-public-panels" data-key="publicPanels" data-type="bool"><span class="bl-check__label">Public panels allowed</span></label>
       </div>
       <div class="sode__field sode__field--half">
         <label for="cfg-new-panel-acts">Authentication mode for new panels</label>
-        <span class="pb-select-wrap"><select id="cfg-new-panel-acts" class="pb-select" data-key="newPanelActs"><option value="public">Public</option><option value="session">User</option><option value="both">Both</option><option value="api">API</option></select></span>
+        <span class="bl-select-wrap"><select id="cfg-new-panel-acts" class="bl-select sode-well" data-key="newPanelActs"><option value="public">Public</option><option value="session">User</option><option value="both">Both</option><option value="api">API</option></select></span>
       </div>
     </fieldset>
 
@@ -701,11 +700,11 @@
     <fieldset class="sode__group" data-section="proxy" data-topic="server">
       <legend>Proxy</legend>
       <div class="sode__field">
-        <label for="cfg-proxies" data-pb-tip="X-Forwarded-For counts only from these">Trusted proxies</label>
-        <input id="cfg-proxies" class="pb-input" data-key="trustedProxies" data-type="list" spellcheck="false">
+        <label data-sode-tip="X-Forwarded-For counts only from these" class="sode__field-label" for="cfg-proxies">Trusted proxies</label>
+        <input id="cfg-proxies" class="bl-input sode-well" data-key="trustedProxies" data-type="list" spellcheck="false">
       </div>
       <div class="sode__field">
-        <label class="pb-check"><input type="checkbox" class="pb-check__input" id="cfg-require-https" data-key="requireHttps" data-type="bool"><span class="pb-check__label">Require HTTPS</span></label>
+        <label class="bl-check"><input type="checkbox" class="bl-check__input" id="cfg-require-https" data-key="requireHttps" data-type="bool"><span class="bl-check__label">Require HTTPS</span></label>
         <span class="sode__hint">Sode refuses a request that a trusted proxy did not mark <code>X-Forwarded-Proto: https</code>. The health endpoints stay open. Add a trusted proxy first, and save from an HTTPS address. To turn it off from the console: <code>sode -reset-https</code>.</span>
       </div>
     </fieldset>
@@ -714,7 +713,7 @@
       <legend>Export & Import</legend>
       <div class="sode__field" data-find="xi-open" data-label="Export & Import">
         <div class="sode__names">
-          <button type="button" class="pb-btn pb-btn--outline" id="xi-open">Export & Import…</button>
+          <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="xi-open">Export & Import…</button>
         </div>
       </div>
     </fieldset>
@@ -723,18 +722,18 @@
       <legend>Run setup again</legend>
       <div class="sode__field" data-find="setup-again-open" data-label="Run setup again">
         <div class="sode__names">
-          <button type="button" class="pb-btn pb-btn--outline" id="setup-again-open" aria-haspopup="dialog" disabled>Run setup again…</button>
+          <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="setup-again-open" aria-haspopup="dialog" disabled>Run setup again…</button>
         </div>
       </div>
     </fieldset>
 
-    <div class="sode__savebar">
-      <div class="pb-note pb-note--error" id="settings-err" role="alert" hidden></div>
-      <div class="pb-note pb-note--warn" id="settings-unsaved" role="alert" hidden>Unsaved changes</div>
-      <div class="sode__savebar-row">
-        <button type="button" class="pb-btn pb-btn--outline" id="settings-exit">Exit</button>
+    <div class="bl-savebar sode__savebar">
+      <div class="bl-note bl-note--error" id="settings-err" role="alert" hidden></div>
+      <div class="bl-note bl-note--warn" id="settings-unsaved" role="alert" hidden>Unsaved changes</div>
+      <div class="bl-savebar__row">
+        <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="settings-exit">Exit</button>
         <span class="sode__hint" id="settings-path"></span>
-        <button type="submit" class="pb-btn sode-btn--primary" id="settings-save">Save</button>
+        <button type="submit" class="bl-btn sode-btn--primary" id="settings-save">Save</button>
       </div>
       <div class="sode__foot" id="settings-foot"><span aria-hidden="true"></span></div>
     </div>
@@ -743,24 +742,25 @@
   <div class="sode-m" id="mobile-view">
     <header class="sode-m__head">
       <span class="sode-m__mark">Sode</span>
-      <span class="pb-status"><span class="sode__state" id="m-ws-dot"></span><span id="m-ws-text">Server</span></span>
-      <span class="sode__conn-routers" id="m-routers"><span class="pb-status"><span class="sode__state"></span><span>Router</span></span></span>
+      <span class="bl-status"><span class="sode__state" id="m-ws-dot"></span><span id="m-ws-text">Server</span></span>
+      <span class="sode__conn-routers" id="m-routers"><span class="bl-status"><span class="sode__state"></span><span>Router</span></span></span>
       <span class="sode__conn-addr sode-m__addr" id="m-rt-addr"></span>
-      <span class="sode-m__spacer"></span>
-      <span class="sode-inbox__slot" data-inbox></span>
-      <button type="button" class="pb-btn pb-btn--ghost pb-btn--icon" id="m-grid" aria-label="Grid popup"><svg class="pb-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#pb-i-grid-3x3"/></svg></button>
-      <button type="button" class="pb-btn pb-btn--ghost pb-btn--icon" id="m-settings" aria-label="Settings"><svg class="pb-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#pb-i-settings"/></svg></button>
+      <span class="bl-header__actions sode-m__head-actions">
+        <span class="sode-inbox__slot" data-inbox></span>
+        <button type="button" class="bl-btn bl-btn--ghost bl-btn--icon" id="m-grid" aria-label="Grid popup"><svg class="bl-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-grid-3x3"/></svg></button>
+        <button type="button" class="bl-btn bl-btn--ghost bl-btn--icon" id="m-settings" aria-label="Settings"><svg class="bl-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-settings"/></svg></button>
+      </span>
     </header>
 
     <div class="sode__down sode-m__down" id="m-down" role="alert" hidden></div>
-    <div class="pb-alert pb-alert--warn sode__degraded" id="m-degraded" role="status" hidden></div>
-    <div class="pb-banner sode__notsaved" data-notsaved role="alert" hidden>
-      <svg class="pb-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#pb-i-triangle-alert"/></svg>
-      <span class="pb-grow">Not saved: SODE_CONFIG is not set. A restart loses settings and users.</span>
-      <a class="pb-btn pb-btn--outline" data-notsaved-fix target="_blank" rel="noopener">How to fix this</a>
+    <div class="bl-alert bl-alert--warn sode__degraded" id="m-degraded" role="status" hidden></div>
+    <div class="bl-banner sode__notsaved" data-notsaved role="alert" hidden>
+      <svg class="bl-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-triangle-alert"/></svg>
+      <span class="bl-grow">Not saved: SODE_CONFIG is not set. A restart loses settings and users.</span>
+      <a class="bl-btn bl-btn--outline sode-btn--fill" data-notsaved-fix target="_blank" rel="noopener">How to fix this</a>
     </div>
     <div class="sode-m__result" id="m-result" aria-live="polite"></div>
-    <div class="pb-alert pb-alert--warn sode__broken" data-broken role="status" hidden></div>
+    <div class="bl-alert bl-alert--warn sode__broken" data-broken role="status" hidden></div>
 
     <div class="sode-m__stage">
     <div class="sode-m__thread" id="m-thread">
@@ -770,18 +770,18 @@
         <div class="sode__recent-head">
           <span class="sode__label" id="m-recent-head">History</span>
           <div class="sode__sets" data-sets role="group" aria-label="Filter sets"></div>
-          <button type="button" class="pb-btn pb-btn--ghost sode__filters-btn sode__chipbtn" data-filters aria-haspopup="dialog">Filters</button>
+          <button type="button" class="bl-btn bl-btn--ghost sode__filters-btn sode__chipbtn" data-filters aria-haspopup="dialog">Filters</button>
         </div>
         <div class="sode__search" data-search>
           <span class="sode__search-box">
-            <input class="pb-input" data-search-src role="combobox" aria-expanded="false" aria-autocomplete="list" placeholder="Filter by Source" aria-label="Filter History by Source" spellcheck="false" autocomplete="off">
-            <ul class="pb-menu sode__menu" role="listbox" aria-label="Sources" hidden></ul>
+            <input class="bl-input sode-well" data-search-src role="combobox" aria-expanded="false" aria-autocomplete="list" placeholder="Filter by Source" aria-label="Filter History by Source" spellcheck="false" autocomplete="off">
+            <ul class="bl-menu sode__menu" role="listbox" aria-label="Sources" hidden></ul>
           </span>
           <span class="sode__search-box">
-            <input class="pb-input" data-search-dst role="combobox" aria-expanded="false" aria-autocomplete="list" placeholder="Filter by Destination" aria-label="Filter History by Destination" spellcheck="false" autocomplete="off">
-            <ul class="pb-menu sode__menu" role="listbox" aria-label="Destinations" hidden></ul>
+            <input class="bl-input sode-well" data-search-dst role="combobox" aria-expanded="false" aria-autocomplete="list" placeholder="Filter by Destination" aria-label="Filter History by Destination" spellcheck="false" autocomplete="off">
+            <ul class="bl-menu sode__menu" role="listbox" aria-label="Destinations" hidden></ul>
           </span>
-          <button type="button" class="pb-btn pb-btn--ghost pb-btn--sm pb-btn--icon" data-search-clear aria-label="Clear the search" data-pb-tip="Clear the search" disabled><svg class="pb-icon pb-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#pb-i-x"/></svg></button>
+          <button data-sode-tip="Clear the search" type="button" class="bl-btn bl-btn--ghost bl-btn--sm bl-btn--icon" data-search-clear aria-label="Clear the search" disabled><svg class="bl-icon bl-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-x"/></svg></button>
           <span class="sode__hint" data-search-note aria-live="polite"></span>
         </div>
         <ul class="sode-m__recent-list" id="m-recent-list"></ul>
@@ -795,20 +795,20 @@
     <div class="sode-m__composer">
       <div class="sode-m__picker" id="m-picker" hidden>
         <div class="sode-m__picks" id="m-picks" role="group" aria-label="Pick levels"></div>
-        <button type="button" class="pb-btn pb-btn--outline pb-btn--sm" id="m-all" tabindex="-1"><span>Select</span><span>All</span></button>
+        <button type="button" class="bl-btn bl-btn--outline sode-btn--fill bl-btn--sm" id="m-all" tabindex="-1"><span>Select</span><span>All</span></button>
       </div>
       <div class="sode-m__bar" id="m-bar" data-step="src">
         <div class="sode-m__bar-head">
           <label class="sode-m__step" id="m-step" for="m-src">Source</label>
           <span class="sode-m__last" id="m-last"></span>
-          <button type="button" class="pb-btn pb-btn--outline pb-btn--sm sode-m__cancel" id="m-cancel">Cancel</button>
+          <button type="button" class="bl-btn bl-btn--outline sode-btn--fill bl-btn--sm sode-m__cancel" id="m-cancel">Cancel</button>
         </div>
-        <input id="m-src" class="pb-input sode-m__input" placeholder="Source" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-        <input id="m-dst" class="pb-input sode-m__input" placeholder="Destination" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" hidden>
-        <input id="m-lvl" class="pb-input sode-m__input" enterkeyhint="go" inputmode="decimal" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" hidden>
+        <input id="m-src" class="bl-input sode-well sode-m__input" placeholder="Source" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <input id="m-dst" class="bl-input sode-well sode-m__input" placeholder="Destination" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" hidden>
+        <input id="m-lvl" class="bl-input sode-well sode-m__input" enterkeyhint="go" inputmode="decimal" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" hidden>
         <span class="sode-m__actions">
-          <button type="button" class="pb-btn pb-btn--outline sode-m__add" id="m-add" aria-label="Add destination" hidden>+</button>
-          <button type="button" class="pb-btn sode-m__go" id="m-go">Next</button>
+          <button type="button" class="bl-btn bl-btn--outline sode-btn--fill sode-m__add" id="m-add" aria-label="Add destination" hidden>+</button>
+          <button type="button" class="bl-btn sode-m__go" id="m-go">Next</button>
         </span>
         <div class="sode-m__ops" id="m-ops" role="group" aria-label="Level words" hidden>
           <button type="button" class="sode-m__key" data-op="not" tabindex="-1">not</button>
@@ -820,67 +820,67 @@
   </div>
 </main>
 
-<div class="pb-modal-backdrop sode__scrim" id="confirm" hidden>
-  <div class="pb-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title" tabindex="-1" id="confirm-dialog">
-    <div class="pb-modal__header pb-modal__header--error"><span class="pb-modal__title" id="confirm-title">Confirm take</span></div>
-    <div class="pb-modal__body sode__confirm" id="confirm-body"></div>
-    <div class="pb-modal__footer">
-      <button type="button" class="pb-btn pb-btn--outline" id="confirm-cancel">Cancel</button>
-      <button type="button" class="pb-btn pb-btn--commit sode__confirm-ok" id="confirm-ok">Take</button>
+<div class="bl-modal-backdrop sode__scrim" id="confirm" hidden>
+  <div class="bl-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title" tabindex="-1" id="confirm-dialog">
+    <div class="bl-modal__header bl-modal__header--warn"><span class="bl-modal__title" id="confirm-title">Confirm take</span></div>
+    <div class="bl-modal__body sode__confirm" id="confirm-body"></div>
+    <div class="bl-modal__footer sode-foot">
+      <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="confirm-cancel">Cancel</button>
+      <button type="button" class="bl-btn bl-btn--commit sode__confirm-ok" id="confirm-ok">Take</button>
     </div>
   </div>
 </div>
-<div class="pb-modal-backdrop sode__scrim" id="filters" hidden>
-  <div class="pb-modal sode__filters" role="dialog" aria-modal="true" aria-labelledby="filters-title" tabindex="-1" id="filters-dialog">
-    <div class="pb-modal__header"><span class="pb-modal__title" id="filters-title">Filters</span></div>
-    <div class="pb-modal__body sode__filters-body">
+<div class="bl-modal-backdrop sode__scrim" id="filters" hidden>
+  <div class="bl-modal sode__filters" role="dialog" aria-modal="true" aria-labelledby="filters-title" tabindex="-1" id="filters-dialog">
+    <div class="bl-modal__header"><span class="bl-modal__title" id="filters-title">Filters</span></div>
+    <div class="bl-modal__body sode__filters-body">
       <div class="sode__filters-sets">
         <div class="sode__filters-set">
-          <label class="sode__fld"><span class="sode__label">Filter set</span><span class="pb-select-wrap"><select id="flt-set" class="pb-select" aria-label="Filter set"></select></span></label>
+          <label class="sode__fld"><span class="sode__label">Filter set</span><span class="bl-select-wrap"><select id="flt-set" class="bl-select sode-well" aria-label="Filter set"></select></span></label>
         </div>
         <div class="sode__filters-set">
-          <label class="sode__fld"><span class="sode__label">Name</span><input class="pb-input" id="flt-set-cur" maxlength="32" placeholder="Name" aria-label="Filter set name" autocomplete="off"></label>
-          <label class="sode__fld sode__filters-scope"><span class="sode__label">Save for</span><span class="pb-select-wrap"><select class="pb-select" id="flt-set-cur-scope" aria-label="Save for"></select></span></label>
-          <button type="button" class="pb-btn pb-btn--outline" id="flt-set-saveas">Save as…</button>
-          <button type="button" class="pb-btn pb-btn--outline" id="flt-set-del">Delete</button>
-          <button type="button" class="pb-btn pb-btn--outline" id="flt-set-send" hidden>Send a copy…</button>
+          <label class="sode__fld"><span class="sode__label">Name</span><input class="bl-input sode-well" id="flt-set-cur" maxlength="32" placeholder="Name" aria-label="Filter set name" autocomplete="off"></label>
+          <label class="sode__fld sode__filters-scope"><span class="sode__label">Save for</span><span class="bl-select-wrap"><select class="bl-select sode-well" id="flt-set-cur-scope" aria-label="Save for"></select></span></label>
+          <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="flt-set-saveas">Save as…</button>
+          <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="flt-set-del">Delete</button>
+          <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="flt-set-send" hidden>Send a copy…</button>
         </div>
         <div class="sode__filters-set" id="flt-set-name-row" hidden>
-          <label class="sode__fld"><span class="sode__label">Name of the copy</span><input class="pb-input" id="flt-set-name" maxlength="32" placeholder="Name" aria-label="Filter set name" autocomplete="off"></label>
-          <label class="sode__fld sode__filters-scope" id="flt-set-scope-wrap"><span class="sode__label">Save the copy for</span><span class="pb-select-wrap"><select class="pb-select" id="flt-set-scope" aria-label="Save for"><option value="local">This browser</option><option value="global">Everyone</option></select></span></label>
-          <button type="button" class="pb-btn sode-btn--primary" id="flt-set-name-ok">Save</button>
-          <button type="button" class="pb-btn pb-btn--outline" id="flt-set-name-cancel">Cancel</button>
+          <label class="sode__fld"><span class="sode__label">Name of the copy</span><input class="bl-input sode-well" id="flt-set-name" maxlength="32" placeholder="Name" aria-label="Filter set name" autocomplete="off"></label>
+          <label class="sode__fld sode__filters-scope" id="flt-set-scope-wrap"><span class="sode__label">Save the copy for</span><span class="bl-select-wrap"><select class="bl-select sode-well" id="flt-set-scope" aria-label="Save for"><option value="local">This browser</option><option value="global">Everyone</option></select></span></label>
+          <button type="button" class="bl-btn sode-btn--primary" id="flt-set-name-ok">Save</button>
+          <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="flt-set-name-cancel">Cancel</button>
         </div>
         <span class="sode__hint" id="flt-set-note" aria-live="polite"></span>
       </div>
       <fieldset class="sode__filters-show">
         <legend class="sode__label">Show</legend>
-        <label class="pb-check"><input type="checkbox" class="pb-check__input" id="flt-sode"><span class="pb-check__label">Sode takes</span></label>
-        <label class="pb-check"><input type="checkbox" class="pb-check__input" id="flt-ext"><span class="pb-check__label">External</span></label>
-        <label class="pb-check sode__filters-indent"><input type="checkbox" class="pb-check__input" id="flt-hidden"><span class="pb-check__label">Hidden destinations</span></label>
+        <label class="bl-check"><input type="checkbox" class="bl-check__input" id="flt-sode"><span class="bl-check__label">Sode takes</span></label>
+        <label class="bl-check"><input type="checkbox" class="bl-check__input" id="flt-ext"><span class="bl-check__label">External</span></label>
+        <label class="bl-check sode__filters-indent"><input type="checkbox" class="bl-check__input" id="flt-hidden"><span class="bl-check__label">Hidden destinations</span></label>
         <span class="sode__hint sode__filters-indent" id="flt-hidden-note"></span>
       </fieldset>
       <div class="sode__filters-mode">
-        <span class="pb-btn-group" role="group" aria-label="Editor">
-          <button type="button" class="pb-btn pb-btn--outline pb-btn--sm" id="flt-visual" aria-pressed="true">Visual</button>
-          <button type="button" class="pb-btn pb-btn--outline pb-btn--sm" id="flt-code" aria-pressed="false">Code</button>
+        <span class="bl-btn-group" role="group" aria-label="Editor">
+          <button type="button" class="bl-btn bl-btn--outline sode-btn--fill bl-btn--sm" id="flt-visual" aria-pressed="true">Visual</button>
+          <button type="button" class="bl-btn bl-btn--outline sode-btn--fill bl-btn--sm" id="flt-code" aria-pressed="false">Code</button>
         </span>
         <span class="sode__hint" id="flt-syntax" hidden><code>65</code> <code>1-50</code> <code>name</code> <code>'literal'</code> <code>"exact"</code> <code>/regex/</code> <code>!exclude</code></span>
       </div>
       <div class="sode__filters-ed" id="flt-src"></div>
       <div class="sode__filters-ed" id="flt-dst"></div>
     </div>
-    <div class="pb-modal__footer">
-      <button type="button" class="pb-btn pb-btn--outline" id="flt-clear">Clear all</button>
-      <button type="button" class="pb-btn pb-btn--outline" id="flt-done">Cancel</button>
-      <button type="button" class="pb-btn sode-btn--primary" id="flt-save">Save</button>
+    <div class="bl-modal__footer sode-foot">
+      <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="flt-clear">Clear all</button>
+      <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="flt-done">Cancel</button>
+      <button type="button" class="bl-btn sode-btn--primary" id="flt-save">Save</button>
     </div>
   </div>
 </div>
-<div class="pb-modal-backdrop sode__scrim" id="keys" hidden>
-  <div class="pb-modal" role="dialog" aria-modal="true" aria-labelledby="keys-title" tabindex="-1" id="keys-dialog">
-    <div class="pb-modal__header"><span class="pb-modal__title" id="keys-title">Keyboard shortcuts</span></div>
-    <div class="pb-modal__body sode__keys">
+<div class="bl-modal-backdrop sode__scrim" id="keys" hidden>
+  <div class="bl-modal" role="dialog" aria-modal="true" aria-labelledby="keys-title" tabindex="-1" id="keys-dialog">
+    <div class="bl-modal__header"><span class="bl-modal__title" id="keys-title">Keyboard shortcuts</span></div>
+    <div class="bl-modal__body sode__keys">
       <div class="sode__label">Patch boxes</div>
       <dl>
         <dt><kbd>Tab</kbd></dt><dd>Next box</dd>
@@ -963,7 +963,6 @@
         <dt><kbd data-key="ctrl+,">Ctrl+,</kbd></dt><dd>Settings</dd>
         <dt><kbd data-key="ctrl+l">Ctrl+l</kbd></dt><dd>Lock</dd>
         <dt><kbd data-key="ctrl+shift+l">Ctrl+Shift+l</kbd></dt><dd>Sign out, after a Confirm. While you are stepped in: Step out</dd>
-        <dt><kbd data-key="alt+shift+c">Alt+Shift+c</kbd></dt><dd>Compact view on or off</dd>
         <dt><kbd data-key="alt+shift+t">Alt+Shift+t</kbd></dt><dd>Theme: light or dark. Works on every page</dd>
         <dt><kbd data-key="ctrl+?">Ctrl+?</kbd></dt><dd>This list</dd>
         <dt><kbd data-key="ctrl+shift+p">Ctrl+Shift+p</kbd></dt><dd>Palette. Firefox on Windows and Linux keeps this key for a private window, so there type the Palette character (default <kbd>&gt;</kbd>) first in an empty Source or Destination box</dd>
@@ -979,8 +978,8 @@
         <dt><kbd>Esc</kbd> <kbd>Backspace</kbd></dt><dd>Back one step, then close</dd>
       </dl>
     </div>
-    <div class="pb-modal__footer">
-      <button type="button" class="pb-btn pb-btn--outline" id="keys-close">Close</button>
+    <div class="bl-modal__footer sode-foot">
+      <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="keys-close">Close</button>
     </div>
   </div>
 </div>
@@ -992,10 +991,11 @@
       <span class="sode__slide-label" id="m-slide-label">Slide to take</span>
       <div class="sode__slide-handle" id="m-slide-handle" role="slider" tabindex="0" aria-label="Slide to take" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">→</div>
     </div>
-    <button type="button" class="pb-btn pb-btn--outline pb-btn--block" id="m-sheet-cancel">Cancel</button>
+    <button type="button" class="bl-btn bl-btn--outline sode-btn--fill bl-btn--block" id="m-sheet-cancel">Cancel</button>
   </div>
 </div>
 <div class="sode__frame" aria-hidden="true"></div>
 <script type="module" src="main.js"></script>
+<script src="vendor/belay-ui/js/number.js"></script>
 </body>
 </html>

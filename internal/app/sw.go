@@ -25,7 +25,7 @@ type shellWorker struct {
 }
 
 // shellExts: the files a page loads. HTML is kept only for the pages a device opens (sw.js).
-var shellExts = map[string]bool{".js": true, ".css": true, ".svg": true, ".png": true, ".woff2": true}
+var shellExts = map[string]bool{".js": true, ".css": true, ".svg": true, ".png": true, ".ttf": true}
 
 func (s *shellWorker) make() {
 	src, err := fs.ReadFile(s.fsys, "sw.js")

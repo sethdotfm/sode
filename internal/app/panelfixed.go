@@ -87,22 +87,28 @@ func fixedRef(x any) (config.Ref, bool) {
 	return config.Ref{}, false
 }
 
-// nameFixed fills each reference's router and, from the router, a blank name, as namePresets does.
-// settings must hold a new list from fixedList, since it is changed in place.
+// nameFixed fills each reference's router and, from the router, a blank name, as namePresets does. A blank router is
+// routerUIDOf's answer: with two or more routers it is errRouterNeeded. settings must hold a new list from fixedList,
+// since it is changed in place.
 func (a *App) nameFixed(settings map[string]any) error {
 	l, _ := settings[panelFixedKey].([]config.Ref)
 	if len(l) == 0 {
 		return nil
 	}
-	uid, first := a.r().cfg.DefaultRouter().UID, a.firstUnit()
+	cfg := a.r().cfg
+	uid, first := cfg.DefaultRouter().UID, a.firstUnit()
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	for i := range l {
 		f := &l[i]
-		switch {
-		case f.Router == "":
-			f.Router = uid
-		case f.Router != uid:
+		if f.Router == "" {
+			blank, err := routerUIDOf(cfg, "")
+			if err != nil {
+				return err
+			}
+			f.Router = blank
+		}
+		if f.Router != uid {
 			return errFixedDests
 		}
 		if n := first.router.dstNames[f.N]; f.Name == "" && strings.TrimSpace(n) != "" {

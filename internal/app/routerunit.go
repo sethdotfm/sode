@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"slices"
@@ -10,6 +11,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
@@ -24,9 +26,9 @@ type routerUnit struct {
 
 	sw      *swp08.Client
 	sendMsg func([]byte, swp08.Why) error // sw.Send; tests answer as the router would
-	up      *Uptime
+	up      *logstore.Uptime
 
-	router   *routerState // replaced as a whole on a router change (applyConfig with reconnect)
+	router   *routerState // replaced as a whole on a router change (a commit with reconnect)
 	ext      *extTracker
 	status   statusMsg
 	waiters  map[*waiter]struct{}
@@ -59,7 +61,7 @@ type routerUnit struct {
 
 // The uptime is in memory until SetUptime gives the file.
 func newRouterUnit(r config.Router) *routerUnit {
-	up, _ := openUptime("", time.Now)
+	up, _ := logstore.OpenUptime("")
 	u := &routerUnit{
 		up:           up,
 		router:       newRouterState(),
@@ -127,24 +129,101 @@ func (a *App) link(u *routerUnit, r *runtime, debug bool) {
 	}
 }
 
-// routerOf gives the settings of the router with this UID. Blank gives the first router. A UID that the settings do
-// not have gives a router with that UID only, never the first router's settings.
+// The refusals of routerUIDOf.
+var (
+	// errRouterNeeded: no router UID while Sode has two or more routers.
+	errRouterNeeded = errors.New("no router given, and Sode has two or more routers: reload the page")
+	// errNoSuchRouter: a UID that the settings do not have.
+	errNoSuchRouter = errors.New("no such router: reload the page")
+)
+
+// bodyRouterNeeded is the API's router_needed message for a request body with no router (fillBlankRouters).
+const bodyRouterNeeded = "Sode has two or more routers. Give each item its router, with a uid from GET " + apiBase + "/routers"
+
+// routerUIDOf is the one resolver of a router UID from a request or a stored record. A UID of cfg gives itself. A
+// blank UID gives the one router when Sode has exactly one router, else errRouterNeeded. A blank UID is never the
+// default router of two or more routers. An unknown UID gives errNoSuchRouter, never another router. Each entry point (the
+// WebSocket and API decode, the load of a store) calls it one time; the code after it takes an explicit UID.
+func routerUIDOf(cfg config.Config, uid string) (string, error) {
+	if uid == "" {
+		if len(cfg.Routers) == 1 {
+			return cfg.Routers[0].UID, nil
+		}
+		return "", errRouterNeeded
+	}
+	for _, r := range cfg.Routers {
+		if r.UID == uid {
+			return uid, nil
+		}
+	}
+	return "", errNoSuchRouter
+}
+
+// requestRouters names the router of each source, destination and Rights level list of c that has none. Only a
+// request leaves it out, since a file must name it (config's noRouterProblem), so a blank here came from the request
+// that changed c. routerUIDOf resolves it: the one router, or errRouterNeeded with two or more. nextRuntime and
+// setField call it before Normalize, so Normalize never fills a request's blank.
+func requestRouters(c *config.Config) error {
+	lists := []*[]config.Preset{&c.Presets}
+	for i := range c.Users {
+		lists = append(lists, &c.Users[i].Profile.Presets)
+	}
+	return fillBlankRouters(*c, everyRights(c), lists)
+}
+
+// fillBlankRouters is requestRouters for these Rights and preset lists of a request, against the routers of cfg. It
+// changes nothing when none is blank, so a request that names each router works with any count of routers.
+func fillBlankRouters(cfg config.Config, rights []*config.Rights, lists []*[]config.Preset) error {
+	blank := false
+	seen := config.RefWalk{Fn: func(_ string, r config.Ref) []config.Ref { blank = blank || r.Router == ""; return nil }}
+	for _, r := range rights {
+		x := r.Clone()
+		seen.Rights(&x)
+		_, lv := r.Levels[""]
+		blank = blank || lv
+	}
+	for _, l := range lists {
+		for _, p := range *l {
+			seen.Preset(&p)
+		}
+	}
+	if !blank {
+		return nil
+	}
+	uid, err := routerUIDOf(cfg, "")
+	if err != nil {
+		return err
+	}
+	for _, r := range rights {
+		*r = r.WithRouter(uid)
+	}
+	fill := config.RefWalk{Fn: func(_ string, r config.Ref) []config.Ref {
+		if r.Router != "" {
+			return nil
+		}
+		r.Router = uid
+		return []config.Ref{r}
+	}}
+	for _, l := range lists {
+		*l = config.ClonePresets(*l)
+		for i := range *l {
+			fill.Preset(&(*l)[i])
+		}
+	}
+	return nil
+}
+
+// routerOf gives the settings of the router with this UID. A UID that the settings do not have, blank too, gives a
+// router with that UID only, never the default router's settings.
 func (r *runtime) routerOf(uid string) config.Router {
 	if rc, ok := r.cfg.RouterByUID(uid); ok {
 		return rc
 	}
-	if uid == "" {
-		return r.cfg.DefaultRouter()
-	}
 	return config.Router{UID: uid}
 }
 
-// unit gives the router unit for a router UID; blank is the first router.
+// unit gives the router unit for a router UID.
 func (a *App) unit(uid string) (*routerUnit, bool) {
-	if uid == "" {
-		f := a.firstUnit()
-		return f, f != nil
-	}
 	u, ok := a.units()[uid]
 	return u, ok
 }
@@ -220,8 +299,8 @@ func (a *App) renameFirstMu(old map[string]*routerUnit, uid string) map[string]*
 	first.id.Store(&uid)
 	m[uid] = first
 	// The uptime file goes on with the router that it was about.
-	if first.up != nil && first.up.path != "" {
-		writeUptimeRouter(first.up.path, uid)
+	if first.up != nil {
+		first.up.SetRouter(uid)
 	}
 	a.routers.Store(&m)
 	return m
@@ -244,50 +323,58 @@ func (a *App) gone(u *routerUnit) bool {
 // units gives every router unit by router UID. The map is never changed: syncUnitsMu swaps in a new one.
 func (a *App) units() map[string]*routerUnit { return *a.routers.Load() }
 
-// firstUnit gives the unit of the first router of the settings, the default router. It is the router of a blank UID.
-// A reorder or a removal of the first router changes it (syncUnitsMu).
+// firstUnit gives the unit of the first router of the settings, the default router. A reorder or a removal of the
+// first router changes it (syncUnitsMu).
 func (a *App) firstUnit() *routerUnit { return a.first.Load() }
 
-// unitOrFirst gives the unit for a router UID. Blank, or a UID with no unit (one that a page sent before a restore
-// changed the UID), gives the first router.
-func (a *App) unitOrFirst(uid string) *routerUnit {
-	if u, ok := a.unit(uid); ok {
-		return u
-	}
-	return a.firstUnit()
+// unitOf gives the unit for a router UID, or nil. The default router's UID in the settings is the first unit, also
+// before renameFirstMu. A UID with no unit gives nil, never the first router: a page that sent a UID before a restore
+// changed it gets "no such router: reload the page". A take to the wrong router is worse than a refused take.
+func (a *App) unitOf(uid string) *routerUnit {
+	u, _ := a.unitOfRouter(a.r().cfg, uid)
+	return u
 }
 
-// unitOfRouter gives the unit of a router in cfg. A commit can give the first router a UID that no unit has yet
-// (renameFirstMu). Until then, that first router of cfg is the first unit.
+// unitOfRouter gives the unit of a router in cfg. A commit can give the default router a UID that no unit has yet
+// (renameFirstMu). Until then, that default router of cfg is the first unit. This is the one place that maps the
+// default router's UID to the first unit.
 func (a *App) unitOfRouter(cfg config.Config, uid string) (*routerUnit, bool) {
-	if u, ok := a.unit(uid); ok && uid != "" {
+	if u, ok := a.unit(uid); ok {
 		return u, true
 	}
-	if uid == cfg.DefaultRouter().UID {
-		f := a.firstUnit()
-		return f, f != nil
+	if f := a.firstUnit(); f != nil && len(cfg.Routers) > 0 && uid == cfg.Routers[0].UID {
+		return f, true
 	}
-	return a.unit(uid)
+	return nil, false
 }
 
-// knownRouter: uid is blank, the first router's UID in the settings, or the UID of a router unit.
-func (a *App) knownRouter(uid string) bool {
-	_, ok := a.unit(uid)
-	return ok || uid == a.r().cfg.DefaultRouter().UID
+// apiUnit gives the unit of the router parameter of an API call, resolved by routerUIDOf, or nil. routerOK has
+// refused an unknown one, but a removal can come between the two.
+func (a *App) apiUnit(r *http.Request) *routerUnit {
+	cfg := a.r().cfg
+	uid, err := routerUIDOf(cfg, r.URL.Query().Get("router"))
+	if err != nil {
+		return nil
+	}
+	u, _ := a.unitOfRouter(cfg, uid)
+	return u
 }
-
-// apiUnit gives the unit of the router parameter of an API read; routerOK has refused an unknown one. Blank, or the
-// UID of the first router in the settings, is the first router.
-func (a *App) apiUnit(r *http.Request) *routerUnit { return a.unitOrFirst(r.URL.Query().Get("router")) }
 
 // apiReadUnit is apiUnit for a read about one router. With two or more routers, a read with no router parameter
 // gets 400 router_needed. Thus a client made for one router never reads the wrong one.
 func (a *App) apiReadUnit(w http.ResponseWriter, r *http.Request) (*routerUnit, bool) {
-	if r.URL.Query().Get("router") == "" && len(a.units()) > 1 {
-		apiFail(w, http.StatusBadRequest, "router_needed", routerNeeded(len(a.units())))
+	cfg := a.r().cfg
+	uid, err := routerUIDOf(cfg, r.URL.Query().Get("router"))
+	if errors.Is(err, errRouterNeeded) {
+		apiFail(w, http.StatusBadRequest, "router_needed", routerNeeded(len(cfg.Routers)))
 		return nil, false
 	}
-	return a.apiUnit(r), true
+	u, _ := a.unitOfRouter(cfg, uid)
+	if err != nil || u == nil {
+		apiUnknownRouter(w, r.URL.Query().Get("router"))
+		return nil, false
+	}
+	return u, true
 }
 
 func routerNeeded(n int) string {
@@ -310,7 +397,7 @@ func (a *App) unitsInOrder(r *runtime) []*routerUnit {
 			out = append(out, u)
 		}
 	}
-	add(a.unit(""))
+	add(a.firstUnit(), a.firstUnit() != nil)
 	for _, rc := range r.cfg.Routers {
 		add(a.unit(rc.UID))
 	}

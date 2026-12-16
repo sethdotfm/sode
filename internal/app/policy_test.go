@@ -72,9 +72,7 @@ func TestPolicyCoversEveryMessage(t *testing.T) {
 }
 
 // Rules no page sends any more, with why the rule stays.
-var noPageSends = map[string]string{
-	"config": "the one Save took the form; server tests still save settings through it",
-}
+var noPageSends = map[string]string{}
 
 // Literals that look like a message type in web/*.js but never reach the socket.
 var webNotMessage = map[string]string{

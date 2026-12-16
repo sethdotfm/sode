@@ -7,13 +7,14 @@ import (
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 func pinApp(t *testing.T) *App {
 	t.Helper()
 	cfg := config.Defaults()
 	cfg.Normalize()
-	hist, _ := OpenHistory("")
+	hist, _ := logstore.OpenHistory("")
 	a, err := New(cfg, "", hist, nil, false)
 	if err != nil {
 		t.Fatal(err)

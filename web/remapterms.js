@@ -16,7 +16,7 @@ export function termView(router, rows, choices, onChange) {
   if (!rows.length) return [];
   const box = el('div', 'sode__xi-names sode__xi-terms');
   for (const row of rows) {
-    const sel = el('select', 'pb-select');
+    const sel = el('select', 'bl-select sode-well');
     for (const [v, t] of Object.entries(TERM_CHOICE)) {
       if (v === 'names' && !row.canConvert) continue;
       const o = el('option', null, t);
@@ -35,7 +35,7 @@ export function termView(router, rows, choices, onChange) {
       'div',
       'sode__xi-name',
       el('span', null, el('strong', null, row.label), ' ', el('span', 'sode__hint', `${SIDE[row.side]}, ${setsText(router, row.sets)}`)),
-      el('span', 'sode__xi-pick', el('span', 'pb-select-wrap', sel)),
+      el('span', 'sode__xi-pick', el('span', 'bl-select-wrap', sel)),
       el('span', 'sode__hint sode__xi-sub', hint),
     );
     r.dataset.term = row.key;

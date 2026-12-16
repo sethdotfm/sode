@@ -25,10 +25,8 @@ func TestSavePresets(t *testing.T) {
 	if err := a.SavePresets(c, []config.Preset{{Name: "x"}}); err == nil {
 		t.Fatal("preset with no takes accepted")
 	}
-	stale := a.r().cfg
-	stale.Presets = nil
-	if err := a.SaveSettings(c, stale); err != nil || len(a.r().cfg.Presets) != 1 {
-		t.Fatalf("settings save dropped the presets: %v %v", err, a.r().cfg.Presets)
+	if r := mustRefuse(t, a, c, map[string]any{"presets": nil}); r.Reason != reasonRole || len(a.r().cfg.Presets) != 1 {
+		t.Fatalf("settings save dropped the presets: %+v %v", r, a.r().cfg.Presets)
 	}
 	if err := a.SavePresets(c, nil); err != nil || len(a.r().cfg.Presets) != 0 {
 		t.Fatalf("clear: %v %v", err, a.r().cfg.Presets)

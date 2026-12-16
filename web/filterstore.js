@@ -34,9 +34,13 @@ function loadFilter() {
 }
 
 const anything = () => true;
+// A blank router is no router (filter.js). Its number terms depend on how many routers the hello lists. So the
+// matchers compile again when that count changes (freshMatchers).
+const opts = (f) => ({ router: f.router, routers: S.routers.length });
 let filter = loadFilter();
-let srcOk = filterFn(filter.src, { router: filter.router }) || anything;
-let dstOk = filterFn(filter.dst, { router: filter.router }) || anything;
+let srcOk = filterFn(filter.src, opts(filter)) || anything;
+let dstOk = filterFn(filter.dst, opts(filter)) || anything;
+let compiledFor = S.routers.length;
 
 export const filterState = () => ({ ...filter });
 
@@ -45,8 +49,8 @@ export const filterCount = () =>
 
 function applyFilter(next) {
   filter = normFilter(next);
-  srcOk = filterFn(filter.src, { router: filter.router }) || srcOk;
-  dstOk = filterFn(filter.dst, { router: filter.router }) || dstOk;
+  srcOk = filterFn(filter.src, opts(filter)) || srcOk;
+  dstOk = filterFn(filter.dst, opts(filter)) || dstOk;
   writeJSON(FILTER_KEY, filterCount() ? filter : null);
   emit('filters');
   emit('history');
@@ -188,8 +192,8 @@ function stackMatchers() {
   if (!stackM) {
     stackM = activeStack().map((s) => ({
       f: s.f,
-      srcOk: filterFn(s.f.src, { router: s.f.router }) || anything,
-      dstOk: filterFn(s.f.dst, { router: s.f.router }) || anything,
+      srcOk: filterFn(s.f.src, opts(s.f)) || anything,
+      dstOk: filterFn(s.f.dst, opts(s.f)) || anything,
     }));
   }
   return stackM.length > 1 ? stackM : null;
@@ -283,9 +287,9 @@ let hiddenText = null,
 function globallyHidden(num, name, at) {
   const t = (S.cfg?.hiddenDsts || '').trim();
   const router = S.cfg?.hiddenDstsRouter || '';
-  if (`${router} ${t}` !== hiddenText) {
-    hiddenText = `${router} ${t}`;
-    hiddenFn = t ? filterFn(t, { router }) : null;
+  if (`${S.routers.length} ${router} ${t}` !== hiddenText) {
+    hiddenText = `${S.routers.length} ${router} ${t}`;
+    hiddenFn = t ? filterFn(t, { router, routers: S.routers.length }) : null;
   }
   return !!hiddenFn && hiddenFn(num, name, at);
 }
@@ -293,7 +297,16 @@ function globallyHidden(num, name, at) {
 // Quick search is history.js's. With a stack, each set's saved filter judges it and pref
 // setStack says whether all must allow, or one is enough.
 // A tie take matches by its typed ends, each on its own router, and a hop entry never matches (tiehistoryrules.js).
+function freshMatchers() {
+  if (compiledFor === S.routers.length) return;
+  compiledFor = S.routers.length;
+  srcOk = filterFn(filter.src, opts(filter)) || anything;
+  dstOk = filterFn(filter.dst, opts(filter)) || anything;
+  stackM = null;
+}
+
 export function filterAllows(e) {
+  freshMatchers();
   const ends = typedEnds(e);
   if (!ends) return false;
   const s = srcItem(ends.src.n, ends.src.name, ends.src.router),

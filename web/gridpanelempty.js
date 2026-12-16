@@ -1,4 +1,4 @@
-// A Grid panel with no items on an axis has no crosspoints, so the grid says so (pb-empty) under the corner. With no
+// A Grid panel with no items on an axis has no crosspoints, so the grid says so (bl-empty) under the corner. With no
 // crosspoint to route, the deck's controls are disabled, and with no item at all the corner's words go too.
 import { el, icon } from './core.js';
 import { editHref } from './panelsrules.js';
@@ -33,11 +33,11 @@ export function gridEmpty(ctx, ui) {
       }
     }
     if (!empty) {
-      const title = el('p', 'pb-empty__title', document.createTextNode(''));
-      const msg = el('p', 'pb-empty__msg', document.createTextNode(''));
-      const edit = el('a', 'pb-btn pb-btn--outline pb-btn--sm', icon('pencil'), 'Edit panel');
+      const title = el('p', 'bl-empty__title', document.createTextNode(''));
+      const msg = el('p', 'bl-empty__msg', document.createTextNode(''));
+      const edit = el('a', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', icon('pencil'), 'Edit panel');
       edit.href = editHref(ctx.id);
-      const node = el('div', 'pb-empty sode-gridpanel__empty', title, msg, el('div', 'pb-empty__actions', edit));
+      const node = el('div', 'bl-empty sode-gridpanel__empty', title, msg, el('div', 'bl-empty__actions', edit));
       node.setAttribute('role', 'status');
       g.scroll.append(node);
       empty = { node, title, msg, edit };

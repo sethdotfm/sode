@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"testing"
-	"time"
 )
 
 // sessionToken drains c's queue and returns the token of a `session` message, if any.
@@ -118,13 +117,11 @@ func TestLockRacingTokenIssueReachesTheToken(t *testing.T) {
 	a.mu.Lock()
 	c.u.user.Store(&ana)
 	a.mu.Unlock()
-	a.tokens.mu.Lock() // holds issue() between its checks and the re-lock
-	done := make(chan string)
-	go func() { done <- a.issueSession(c) }()
-	time.Sleep(50 * time.Millisecond)
-	a.UserLock(c)
-	a.tokens.mu.Unlock()
-	tok := <-done
+	a.issueHook = func() { // between the first checks of the issue and the token write
+		a.issueHook = nil
+		a.UserLock(c)
+	}
+	tok := a.issueSession(c)
 	a.mu.Lock()
 	held := c.u.tokenMu()
 	a.mu.Unlock()

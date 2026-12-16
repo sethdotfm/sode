@@ -135,8 +135,7 @@ func TestTrustedUserIsRefusedAnAdministratorAction(t *testing.T) {
 	if f := wantRefused(t, p.saveLive(a, 5, map[string]any{bo: "Bob"}), bo, reasonRole); !strings.Contains(f["err"].(string), config.RoleLabel(config.RoleAdministrator)) {
 		t.Fatalf("users: refusal does not name the Administrator: %v", f)
 	}
-	p.send(map[string]any{"t": "config", "config": map[string]any{"routerShow": "none"}})
-	refusedForRole(t, "router change", p.until("configResult"), config.RoleAdministrator)
+	wantRefused(t, p.saveFields(7, map[string]any{"routerShow": "none"}), "routerShow", reasonApproval)
 
 	q := dialPeer(t, a)
 	q.signIn("Ada", "2468") // Ada, the Administrator

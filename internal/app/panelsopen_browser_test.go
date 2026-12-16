@@ -26,7 +26,7 @@ func TestChromeOpenNowReloadsAndRenamesAKeylessPage(t *testing.T) {
 
 	ana := userKey(t, a, "Ana")
 	id := makePanel(t, a, ana, `{"name":"Studio A"}`)
-	p, _ := a.panels.get(id)
+	p, _ := a.panels.Get(id)
 	held := func(what, name string) {
 		t.Helper()
 		for deadline := time.Now().Add(15 * time.Second); ; time.Sleep(50 * time.Millisecond) {

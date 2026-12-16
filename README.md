@@ -95,4 +95,4 @@ Sode is written with AI assistance. Claude (Anthropic), through Claude Code, pro
 
 ## License
 
-Public domain ([Unlicense](LICENSE)). The vendored Lucide icons keep their own license in `web/vendor/patchbay/icons/`.
+Public domain ([Unlicense](LICENSE)). The vendored Belay Lab UI kit is public domain too; its fonts and Lucide icons keep their own licenses in `web/vendor/belay-ui/fonts/` and `web/vendor/belay-ui/icons/`.

@@ -13,7 +13,7 @@ func lifeCommit(t *testing.T, a *App, mut func(*config.Config)) {
 	t.Helper()
 	a.cfgMu.Lock()
 	defer a.cfgMu.Unlock()
-	if err := a.commit(func(c *config.Config) error { mut(c); return nil }, nil); err != nil {
+	if err := a.commit(func(c *config.Config) error { mut(c); return nil }, commitOpts{}); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -148,7 +148,7 @@ func TestStreamEndsWhenItsRouterIsRemoved(t *testing.T) {
 	strmWantType(t, s.next(), "hello", "")
 	strmWantType(t, s.next(), "snapshot", "names")
 	a.cfgMu.Lock()
-	err := a.applyConfig(func(c *config.Config) error { c.Routers = c.Routers[:1]; return nil })
+	err := a.commit(func(c *config.Config) error { c.Routers = c.Routers[:1]; return nil }, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)

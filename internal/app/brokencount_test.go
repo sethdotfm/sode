@@ -22,7 +22,7 @@ func brokenCountApp(t *testing.T) *App {
 			}
 		}
 		return nil
-	}, nil)
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)

@@ -19,7 +19,7 @@ func TestChromeSettingsLevelChipsOneWidth(t *testing.T) {
 	signInSettings(b)
 	same := func(n, i, j int) string {
 		return `(() => {
-			const c = [...document.querySelectorAll('#router-chips > .sode__slot')];
+			const c = [...document.querySelectorAll('#router-chips .sode__slot')];
 			if (c.length !== ` + strconv.Itoa(n) + ` || !c[0].offsetParent) return false;
 			const w = (x) => x.getBoundingClientRect().width;
 			if (w(c[` + strconv.Itoa(i) + `]) !== w(c[` + strconv.Itoa(j) + `])) throw new Error('chip widths ' + w(c[` + strconv.Itoa(i) + `]) + ' and ' + w(c[` + strconv.Itoa(j) + `]));

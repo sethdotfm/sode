@@ -126,7 +126,7 @@ func TestChromeMainMultiAdd(t *testing.T) {
 	listed("dst")
 	realKey(b, "Enter", "Enter", 13)
 	b.waitFor("the same text opens the confirm", `!document.getElementById('confirm').hidden && `+confirmBody+`.includes('MV 1')`)
-	if b.eval(`document.getElementById('dst').classList.contains('pb-input--invalid')`).(bool) {
+	if b.eval(`document.getElementById('dst').classList.contains('bl-input--invalid')`).(bool) {
 		t.Fatal("the Destination box is red after the second route")
 	}
 	b.eval(`document.getElementById('confirm-cancel').click(); true`)
@@ -209,7 +209,7 @@ func TestChromeMainMultiAdd(t *testing.T) {
 	b.waitFor("the Source note", `/Grid \((Ctrl\+|⌃)e\)/.test(`+note("src")+`)`+` && document.querySelectorAll('#src-menu [role="option"]').length === 0`)
 	b.shot("source-note")
 	realKey(b, "Enter", "Enter", 13)
-	b.waitFor("Enter takes nothing", `document.getElementById('confirm').hidden && document.getElementById('src').classList.contains('pb-input--invalid')`)
+	b.waitFor("Enter takes nothing", `document.getElementById('confirm').hidden && document.getElementById('src').classList.contains('bl-input--invalid')`)
 	clear()
 
 	// Esc with nothing to clear starts Keyboard mode, and Alt+Shift+k goes back to Source. Alt+Shift+k also starts it.

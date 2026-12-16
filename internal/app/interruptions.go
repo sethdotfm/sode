@@ -217,7 +217,7 @@ func (s *tokenStore) countLive(cfg config.Config, match func(tokenRec) bool) int
 }
 
 // Ticking Never sign out must end nothing, so tab tokens that open pages hold become ordinary tokens. A tab token no page
-// holds still dies in prune. Never with App.mu held (writes the file).
+// holds still dies in prune. Memory only, safe under App.mu: the caller saves the file after mu.
 func (s *tokenStore) promoteTabs(was, now config.Config, open map[string]bool) map[string]bool {
 	ticked := map[string]bool{}
 	for _, nu := range now.Users {
@@ -238,16 +238,11 @@ func (s *tokenStore) promoteTabs(was, now config.Config, open map[string]bool) m
 		}
 	}
 	s.mu.Unlock()
-	if len(out) > 0 {
-		s.save()
-	}
 	return out
 }
 
-// Acquires mu.
-func (a *App) openTokens() map[string]bool {
-	a.mu.Lock()
-	defer a.mu.Unlock()
+// Caller holds mu.
+func (a *App) openTokensMu() map[string]bool {
 	out := map[string]bool{}
 	for cl := range a.clients {
 		if tok := cl.u.tokenMu(); tok != "" {

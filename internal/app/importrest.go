@@ -56,7 +56,7 @@ type importLive struct {
 }
 
 func (a *App) importLive() importLive {
-	return importLive{Panels: a.panels.list(), Templates: a.templates.list(), Sets: a.panels.sets.sorted(nil),
+	return importLive{Panels: a.panels.list(), Templates: a.templates.list(), Sets: a.panels.sets.Sorted(nil),
 		Icons: a.icons.list(), Defaults: a.artDefaults.list(), IconFile: a.icons.file}
 }
 

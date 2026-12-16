@@ -25,9 +25,9 @@ func artName(id, art string) string { return id + ".art/" + art }
 
 // data is already type-checked.
 func (s *panelStore) addArt(id string, data []byte, typ string) (PanelArt, bool, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	p, ok := s.by[id]
+	s.Lock()
+	defer s.Unlock()
+	p, ok := s.GetLocked(id)
 	if !ok {
 		return PanelArt{}, false, nil
 	}
@@ -37,21 +37,21 @@ func (s *panelStore) addArt(id string, data []byte, typ string) (PanelArt, bool,
 	b := make([]byte, 4)
 	rand.Read(b)
 	art := PanelArt{ID: "a-" + hex.EncodeToString(b), Type: typ, Size: len(data)}
-	if err := s.art.put(artName(id, art.ID), data); err != nil {
+	if err := s.art.Put(artName(id, art.ID), data); err != nil {
 		return PanelArt{}, true, err
 	}
 	p.Art = append(slices.Clone(p.Art), art)
 	if err := s.writeLocked(&p); err != nil {
 		return PanelArt{}, true, err
 	}
-	s.by[id] = p
+	s.SetLocked(id, p)
 	return art, true, nil
 }
 
 func (s *panelStore) artData(id, art string) ([]byte, PanelArt, bool) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	p, ok := s.by[id]
+	s.Lock()
+	defer s.Unlock()
+	p, ok := s.GetLocked(id)
 	if !ok {
 		return nil, PanelArt{}, false
 	}
@@ -59,14 +59,14 @@ func (s *panelStore) artData(id, art string) ([]byte, PanelArt, bool) {
 	if i < 0 {
 		return nil, PanelArt{}, false
 	}
-	b, ok := s.art.get(artName(id, art))
+	b, ok := s.art.Get(artName(id, art))
 	return b, p.Art[i], ok
 }
 
 func (s *panelStore) delArt(id, art string) (bool, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	p, ok := s.by[id]
+	s.Lock()
+	defer s.Unlock()
+	p, ok := s.GetLocked(id)
 	if !ok {
 		return false, nil
 	}
@@ -78,8 +78,8 @@ func (s *panelStore) delArt(id, art string) (bool, error) {
 	if err := s.writeLocked(&p); err != nil {
 		return true, err
 	}
-	s.by[id] = p
-	s.art.del(artName(id, art))
+	s.SetLocked(id, p)
+	s.art.Del(artName(id, art))
 	return true, nil
 }
 
@@ -87,7 +87,7 @@ func (s *panelStore) delArt(id, art string) (bool, error) {
 // id keep working in the copy. It copies what fits under panelArtTotal, in order, and returns
 // the ids that did not fit (or could not be read or written). Caller holds no lock.
 func (s *panelStore) copyArt(src Panel, dst string) []string {
-	t, ok := s.get(dst)
+	t, ok := s.Get(dst)
 	if !ok {
 		return nil
 	}
@@ -111,9 +111,9 @@ func (s *panelStore) copyArt(src Panel, dst string) []string {
 // putArtAs checks the total under the lock, since it is possible that an upload or another copy lands between
 // copyArt's reads. Only the total: older artwork past 2 MB or 1024 by 1024 still copies.
 func (s *panelStore) putArtAs(id string, art PanelArt, data []byte) bool {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	p, ok := s.by[id]
+	s.Lock()
+	defer s.Unlock()
+	p, ok := s.GetLocked(id)
 	if !ok {
 		return false
 	}
@@ -121,14 +121,14 @@ func (s *panelStore) putArtAs(id string, art PanelArt, data []byte) bool {
 	if artBytes(p)+art.Size > panelArtTotal {
 		return false
 	}
-	if s.art.put(artName(id, art.ID), data) != nil {
+	if s.art.Put(artName(id, art.ID), data) != nil {
 		return false
 	}
 	p.Art = append(slices.Clone(p.Art), art)
 	if s.writeLocked(&p) != nil {
 		return false
 	}
-	s.by[id] = p
+	s.SetLocked(id, p)
 	return true
 }
 

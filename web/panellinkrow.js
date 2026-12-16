@@ -31,7 +31,7 @@ export function linkRow(panel, { withHost = true } = {}) {
     return box;
   }
   let link = itemLink(panel);
-  const input = el('input', `pb-input sode-linkrow__text${withHost ? '' : ' sode-linkrow__text--path'}`);
+  const input = el('input', `bl-input sode-well sode-linkrow__text${withHost ? '' : ' sode-linkrow__text--path'}`);
   input.readOnly = true;
   input.spellcheck = false;
   input.setAttribute('aria-label', 'Item link');
@@ -40,7 +40,7 @@ export function linkRow(panel, { withHost = true } = {}) {
   note.setAttribute('role', 'status');
   if (panel.acts === 'both') note.textContent = 'Asks for a sign-in. Keyed links: Share.';
   if (isPublic(panel)) note.textContent = 'Opens for anyone. No sign-in.';
-  const copy = el('button', 'pb-btn pb-btn--outline pb-btn--sm', icon('copy'), 'Copy link');
+  const copy = el('button', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', icon('copy'), 'Copy link');
   copy.type = 'button';
   const rest = note.textContent;
   copy.addEventListener('click', async () => {

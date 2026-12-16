@@ -1,7 +1,7 @@
 // Presets popup (Ctrl+G / Cmd+G): every preset with search; Enter fires through presets.js. The Bookmarks strip and
 // the Palette hold the presets a person uses most.
 
-import { el, on, icon } from './core.js';
+import { el, on, icon, setTip } from './core.js';
 import { chord, listStep, keyLabel } from './keys.js';
 import { modal } from './modal.js';
 import { btn } from './formbits.js';
@@ -13,7 +13,7 @@ import { inboxUser } from './inbox.js';
 import { sendCopy } from './sendcopy.js';
 
 const input = el('input', {
-  class: 'pb-input',
+  class: 'bl-input sode-well',
   type: 'search',
   placeholder: 'Search presets',
   autocomplete: 'off',
@@ -25,7 +25,7 @@ const input = el('input', {
 });
 const list = el('div', { class: 'sode__preset-list', id: 'preset-pop-list', role: 'listbox', 'aria-label': 'Presets' });
 const noteEl = el('span', { class: 'sode__hint', 'aria-live': 'polite' });
-const editorBtn = btn('pb-btn--outline pb-btn--sm sode__head-link', 'Edit Presets', () => {
+const editorBtn = btn('bl-btn--outline sode-btn--fill bl-btn--sm sode__head-link', 'Edit Presets', () => {
   close();
   openPresets();
 });
@@ -34,8 +34,8 @@ const dlg = modal({
   title: 'All presets',
   cls: 'sode__presets-dlg sode__preset-pop',
   head: [editorBtn],
-  body: el('div', 'pb-modal__body sode__filters-body', input, list, noteEl),
-  foot: [btn('pb-btn--outline', 'Close', () => close())],
+  body: el('div', 'bl-modal__body sode__filters-body', input, list, noteEl),
+  foot: [btn('bl-btn--outline sode-btn--fill', 'Close', () => close())],
   onEsc() {
     if (input.value) {
       input.value = '';
@@ -58,9 +58,9 @@ const setNote = (t, error = false) => {
 const scopeText = (s) => scopeLabel(s.scope);
 
 function rowBtn(text, ic, tip, fn) {
-  const b = el('button', 'pb-btn pb-btn--ghost pb-btn--sm', icon(ic), text);
+  const b = el('button', 'bl-btn bl-btn--ghost bl-btn--sm', icon(ic), text);
   b.type = 'button';
-  if (tip) b.dataset.pbTip = tip;
+  if (tip) setTip(b, tip);
   b.addEventListener('click', (e) => {
     e.stopPropagation();
     fn();
@@ -87,7 +87,7 @@ function draw() {
         statusBadge(presetStatus(s).status) || '',
       );
       main.type = 'button';
-      main.dataset.pbTip = `${keyLabel('shift')}: fill the patch boxes`;
+      setTip(main, `${keyLabel('shift')}: fill the patch boxes`);
       main.tabIndex = -1;
       main.addEventListener('click', (e) => pressPreset(s, e.shiftKey));
       const tools = inboxUser() ? [rowBtn('Send a copy', 'send', '', () => sendCopy({ presets: [s] }, s.name))] : [];

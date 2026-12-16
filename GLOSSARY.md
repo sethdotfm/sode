@@ -22,7 +22,7 @@ _Avoid_: wire level, layer
 One SW-P-08 matrix that Sode drives, at one address. Two matrices at one address are two routers. A backup address for the same matrix does not make a second router.
 
 **Tie line**:
-A one-way cable from a destination on one router to a source on another. It carries all levels. Sode knows a tie line only because a person entered it, and it trusts that entry. Its color is `--pb-tieline`.
+A one-way cable from a destination on one router to a source on another. It carries all levels. Sode knows a tie line only because a person entered it, and it trusts that entry. Its color is `--bl-tieline`.
 
 **Tie line name**:
 The name a person gives a tie line in Sode, such as "TIE 3". Keep it apart from the router names of the two ends.
@@ -472,10 +472,10 @@ The chip in a patch box that fills it with that box's value from this browser's 
 The chip in a patch box that fills it with the value after Last. That value is the number plus one or the next router name match, as the browser's Next match behavior says. Pressing it again keeps stepping. It is per browser.
 
 **Keyboard mode**:
-The state where keys act on History entries instead of the patch boxes. Alt+Shift+k starts and ends it. Esc with empty boxes, or on a History button, also starts it. Any click ends it. Compact view has none.
+The state where keys act on History entries instead of the patch boxes. Alt+Shift+k starts and ends it. Esc with empty boxes, or on a History button, also starts it. Any click ends it. While Hide History is on, there is no keyboard mode.
 
-**Compact view**:
-The desktop main page with History hidden and the title, patch boxes and a smaller Presets row centred in the window. The Settings and Sode Panels buttons, the Lock bar and the Server and Router status fade out until pointed at or focused. The status shows again whenever a link is not up. While Sode is Degraded, only the Routers icon shows, with the number of Router links that are down, until the Lost link banner shows. Alt+Shift+C turns it on or off for This browser; it can also be set for Me or Everyone. History shows again while a preset adds entries from it. The phone layout ignores it.
+**Hide History**:
+A pref for the desktop main page. When it is on, History is hidden. The patch boxes and Presets are then in the middle of the window, below the page header and any banner. Results show under Presets. History shows again while a preset adds takes from it. This browser, Me and Everyone's defaults can set it; the Palette turns it on or off for This browser. The phone layout ignores it.
 
 **Home**:
 The main page, with the patch boxes, History and Presets. The Palette shows Home first on every other page. Alt+Shift+h opens Home from every page, and on Home it closes what is open and puts the focus in the Source box.
@@ -497,11 +497,7 @@ A top-level group of Settings sections, with a heading band on the page and a br
 The Settings topic for a person's own choices, saved to This browser or Me. It holds This browser and My user. Every role sees it.
 
 **Look and feel**:
-The Settings topic for how Sode looks and acts on every browser: Everyone's defaults, Branding, History, Level colors and Confirm and results.
-
-**Theme color**:
-The server's own color, set in Branding and in the setup wizard. Sode draws the border round the page in it and makes the accent from it, so each server looks different. It is not Theme, which is the light or dark setting of a browser.
-_Avoid_: page border color, border color
+The Settings topic for how Sode looks and acts on every browser: Everyone's defaults, History, Level colors and Confirm and results.
 
 **Routers** / **Access** / **Server**:
 The other three Settings topics. Routers holds the Routers list and one block of sections for each router. Access holds the locks, users, API and panel sign-in. Server holds the proxy, Export & Import and the setup wizard.

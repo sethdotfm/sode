@@ -1,4 +1,4 @@
-// Settings > Routers' own CSS: a router chip takes patchbay's focus ring, and sizes come from tokens, not px.
+// Settings > Routers' own CSS: a router chip takes the kit's focus ring, and sizes come from tokens, not px.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

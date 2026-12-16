@@ -1,5 +1,6 @@
 // The Grid panel's nodes. Each is made one time and moves between crosspoints and names as the grid scrolls
-// (gridpanelview.js). So a paint changes attributes and Text data, never childList.
+// (gridpanelview.js). So a paint changes attributes and Text data, never childList. A tip is the node's own
+// data-sode-tip (tooltip.js), so a paint sets it as an attribute.
 import { el, icon } from './core.js';
 import { iconHref } from './sprite.js';
 import { pieFill } from './gridpanellevels.js';
@@ -38,27 +39,29 @@ export const pick = (n, on) => {
   const a = on ? 'true' : 'false';
   if (n.getAttribute('aria-selected') !== a) n.setAttribute('aria-selected', a);
 };
+// A blank tip is no attribute, so no empty bubble shows.
+const tipOn = (n, t) => setData(n, 'sodeTip', t || undefined);
 export const setVar = (n, k, v) => {
   const s = String(v);
   if (n.style.getPropertyValue(k) !== s) n.style.setProperty(k, s);
+};
+
+// The browser rewrites a style it reads back, so the last fill set is kept in data-fill.
+const paintFill = (n, fill) => {
+  if ((n.dataset.fill ?? '') === fill) return;
+  setData(n, 'fill', fill || undefined);
+  n.style.background = fill;
 };
 
 export function paintXp(xp, s, d, view) {
   const on = view.pie(s, d);
   const fill = pieFill(view.levels, on);
   const [pie, ring] = xp.children;
-  // The browser rewrites a style it reads back, so the last value set is kept on the node.
-  if (pie._fill !== fill) {
-    pie._fill = fill;
-    pie.style.background = fill;
-  }
+  paintFill(pie, fill);
   // data-s staged is the attribute the panel pulse watches (panels.css). A route left out does not pulse.
   const staged = view.staged(s, d);
   const ringFill = staged.length ? pieFill(view.levels, staged) : '';
-  if (ring._fill !== ringFill) {
-    ring._fill = ringFill;
-    ring.style.background = ringFill;
-  }
+  paintFill(ring, ringFill);
   // A picked row or column is washed in its role color (gridpanel.css).
   setData(xp, 'row', view.picked('dsts', d) ? '' : undefined);
   setData(xp, 'col', view.picked('srcs', s) ? '' : undefined);
@@ -77,7 +80,7 @@ export function paintXp(xp, s, d, view) {
   const viaWords = via ? view.viaText(via) : '';
   const viaPart = viaWords && `, ${viaWords}`;
   setData(xp, 'tieVia', via ? '' : undefined);
-  setData(xp, 'pbTip', via ? viaWords : undefined);
+  tipOn(xp, viaWords);
   const marked = !!view.marks?.xps.has(`${s},${d}`);
   setData(xp, 'mark', marked ? '' : undefined);
   if (xp.getAttribute('aria-disabled') !== String(prot)) xp.setAttribute('aria-disabled', String(prot));
@@ -94,7 +97,7 @@ export const makeXp = () => {
 };
 // No header role: the grid is not an ARIA grid, so a columnheader or rowheader here has no valid parent.
 const makeName = (cls) => () => {
-  const n = el('div', `pb-xpt ${cls}`);
+  const n = el('div', `bl-xpt ${cls}`);
   n.append(document.createTextNode(''));
   return n;
 };
@@ -112,21 +115,21 @@ const makeArt = () => {
   row.setAttribute('aria-hidden', 'true');
   row.hidden = true;
   const [svg, img, mask] = row.children;
-  svg.setAttribute('class', 'pb-icon sode-gridpanel__art-a');
+  svg.setAttribute('class', 'bl-icon sode-gridpanel__art-a');
   img.hidden = mask.hidden = true;
   svg.setAttribute('hidden', '');
   img.alt = '';
   return row;
 };
 export const makeSrc = () => {
-  const n = makeName('pb-xpt--source sode-gridpanel__src')();
+  const n = makeName('bl-xpt--source sode-gridpanel__src')();
   n.append(makeArt());
   return n;
 };
 // After the name's Text: the protected mark (its icon never stands alone) and the staged word. Then the current
 // sources the grid does not show, then the artwork.
 export const makeDst = () => {
-  const n = makeName('pb-xpt--dest sode-gridpanel__dst')();
+  const n = makeName('bl-xpt--dest sode-gridpanel__dst')();
   const prot = el('small', 'sode-gridpanel__prot', icon('shield'), document.createTextNode(''));
   const held = el('small', 'sode-gridpanel__held', document.createTextNode(''));
   const other = el('small', 'sode-gridpanel__other', document.createTextNode(''));
@@ -167,7 +170,7 @@ export function paintArt(row, art) {
 export function paintDstMarks(n, d, view) {
   const [, prot, held, other] = n.childNodes;
   const p = view.protected(d);
-  n.classList.toggle('pb-xpt--protected', p);
+  n.classList.toggle('bl-xpt--protected', p);
   if (prot.hidden === p) prot.hidden = !p;
   // With a hold from the host, the mark names the owner, and its icon and tip say the rest; else a shield and Protected.
   const hold = p ? view.hold?.(d) : null;
@@ -177,7 +180,7 @@ export function paintDstMarks(n, d, view) {
   const use = prot.firstChild.firstChild;
   if (use.getAttribute('href') !== href) use.setAttribute('href', href);
   setData(prot, 'owner', hold?.owner);
-  setData(prot, 'pbTip', hold?.tip);
+  tipOn(prot, hold?.tip);
   // Protected wins: a protected destination has nothing staged. Then a press policy's mark (gridpaneladd.js).
   const marked = !p && !view.held(d) && !!view.marks?.dsts.has(d);
   const heldText = p ? '' : marked ? view.marks.words.name : view.held(d) ? 'Staged' : '';
@@ -188,7 +191,7 @@ export function paintDstMarks(n, d, view) {
   const o = view.other(d);
   setText(other, o.text);
   if (other.hidden !== !o.text) other.hidden = !o.text;
-  setData(other, 'pbTip', o.tip || undefined);
+  tipOn(other, o.tip);
 }
 
 // A pool draws the cells of one layer: a key per cell, nodes reused for cells that come into view.
@@ -282,10 +285,10 @@ export function gridFrame(host) {
   // sizes in rem, and the window maths needs px.
   const probeXp = el('div', 'sode-gridpanel__probe-xp');
   const probe = el('div', 'sode-gridpanel__probe', probeXp);
-  const scroll = el('div', 'pb-grid-body sode-gridpanel__scroll', field, probe);
+  const scroll = el('div', 'bl-grid-body sode-gridpanel__scroll', field, probe);
   // Focus goes back here from a search box, so an embedded run (which needs focus in the grid) gets its keys.
   scroll.tabIndex = -1;
-  const frameNode = el('div', 'pb-grid sode-gridpanel__frame', scroll);
+  const frameNode = el('div', 'bl-grid sode-gridpanel__frame', scroll);
   host.append(frameNode);
   return { body, overlay, top, side, corner, head, bands, cursor, svg, lineNode, field, probeXp, probe, scroll, frameNode };
 }

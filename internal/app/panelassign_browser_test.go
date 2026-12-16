@@ -63,7 +63,7 @@ func TestChromeAssignSwitchesARunningPanelPage(t *testing.T) {
 	b.waitFor("the key is the default", `document.getElementById('assign-way-client')?.checked && document.querySelector('.sode-ov__share .sode__hint').textContent.includes('gets a new key')`)
 	b.eval(`document.querySelector('label[for="assign-way-user"]').click()`)
 	b.waitFor("Sign in chosen", `document.getElementById('assign-way-user').checked && document.querySelector('.sode-ov__share .sode__hint').textContent.includes('shows the sign-in')`)
-	b.eval(`[...document.querySelectorAll('.sode-ov__share .pb-btn')].find(x => x.textContent === 'Close').click()`)
+	b.eval(`[...document.querySelectorAll('.sode-ov__share .bl-btn')].find(x => x.textContent === 'Close').click()`)
 	b.waitFor("the modal closed", `!document.querySelector('.sode-ov__share')`)
 
 	b.waitFor("row of the target", `!!document.querySelector('[data-id="`+to+`"].sode-ov__item')`)

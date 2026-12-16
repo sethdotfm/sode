@@ -1,10 +1,12 @@
 // The panel editor's sidebar: Cell, Panel and Access tabs beside the grid, or beside a Grid panel's Sources and
 // Destinations lists (#ed-lists). It opens on Panel and switches to Cell when the selection moves to new squares or
-// rows. On a Grid panel the Cell tab edits the rows selected in one list; a selection in the other list ends it.
+// rows. A Grid panel's Cell tab is named Artwork. It edits the rows selected in one list; a selection in the other
+// list ends it.
 // initSidebar(editor) takes what runEditor returns.
 import { $, on, routerData } from './core.js';
 import { makeTabs } from './tabs.js';
 import { rectOf } from './gridmodel.js';
+import { isGridPanel } from './gridpaneledges.js';
 import { createCellTab } from './editorcell.js';
 import { createPanelTab } from './editorpanel.js';
 import { createAccessTab } from './editoraccess.js';
@@ -70,6 +72,8 @@ export function initSidebar(ed) {
   }
 
   const paint = () => {
+    // A Grid panel has no cells, so its tab sets artwork and is named for it.
+    tabs.rename('ed-cell', isGridPanel(ed.fields()) ? 'Artwork' : 'Cell');
     cell.update();
     panel.update();
     access.update();

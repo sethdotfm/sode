@@ -20,7 +20,7 @@ func TestAskInstanceNameRoundTripsAndDefaultsOn(t *testing.T) {
 	if got := askOf(readPanel(t, a, ana, off)); got != false {
 		t.Fatalf("saved off, read %v", got)
 	}
-	if p, _ := loadPanels(a.cfgPath).get(off); p.Settings["askInstanceName"] != false {
+	if p, _ := loadPanels(a.cfgPath).Get(off); p.Settings["askInstanceName"] != false {
 		t.Fatalf("after reload %v", p.Settings)
 	}
 	if rec := apiSend(a, "PUT", "/api/v1/panels/"+off, ana, `{"name":"Wall","settings":{"askInstanceName":true}}`); rec.Code != 200 {

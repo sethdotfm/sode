@@ -97,7 +97,7 @@ func TestRemoveRouterInSettings(t *testing.T) {
 	onB := config.Ref{Router: uid, N: 4, Name: "B CAM"}
 	onA := config.Ref{Router: first, N: 1, Name: "CAM 2"}
 	a.cfgMu.Lock()
-	err := a.applyConfig(func(c *config.Config) error {
+	err := a.commit(func(c *config.Config) error {
 		c.Presets = []config.Preset{
 			{ID: "p1", Name: "Stage", Items: []config.PresetItem{{Src: onB, Dsts: []config.Ref{onB}}}},
 			{ID: "p2", Name: "Home", Items: []config.PresetItem{{Src: onA, Dsts: []config.Ref{onA}}}},
@@ -108,7 +108,7 @@ func TestRemoveRouterInSettings(t *testing.T) {
 		c.Users[i].Rights = config.Rights{Sources: &[]config.Ref{onA, onB}, Levels: config.RouterLevels{first: {1}, uid: {2}}}
 		c.Users[i].Profile.Presets = []config.Preset{{ID: "p3", Name: "Mine", Items: []config.PresetItem{{Src: onA, Dsts: []config.Ref{onA}}, {Src: onB, Dsts: []config.Ref{onB}}}}}
 		return nil
-	})
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)
@@ -170,14 +170,14 @@ func TestRemoveRouterInSettings(t *testing.T) {
 	if l := *ua.Rights.Sources; len(l) != 1 || l[0].Router != first || len(ua.Rights.Levels) != 1 || ua.Rights.Levels[uid] != nil {
 		t.Errorf("Ana's Rights %+v", ua.Rights)
 	}
-	got, _ := a.panels.get(desk.ID)
+	got, _ := a.panels.Get(desk.ID)
 	if !routerMark(got.Broken) {
 		t.Errorf("panel Desk broken %+v", got.Broken)
 	}
 	if by, _ := got.Settings[panelLevelsKey].(map[string]any); len(by) != 1 || by[uid] != nil {
 		t.Errorf("panel Desk levels %v", got.Settings[panelLevelsKey])
 	}
-	if h, _ := a.panels.get(home.ID); len(h.Broken) != 0 || h.Rev != home.Rev {
+	if h, _ := a.panels.Get(home.ID); len(h.Broken) != 0 || h.Rev != home.Rev {
 		t.Errorf("panel Home changed: %+v", h)
 	}
 	if l := a.artDefaults.list(); len(l) != 0 {
@@ -244,6 +244,29 @@ func TestDropRouterNarrowsHiddenDestinations(t *testing.T) {
 	dropRouter(&cfg, cfg.Routers[1].UID)
 	if cfg.HiddenDsts != "9, !3" || cfg.HiddenDstsRouter != cfg.Routers[0].UID {
 		t.Errorf("first router's: %q on %q", cfg.HiddenDsts, cfg.HiddenDstsRouter)
+	}
+}
+
+// Hidden destinations with no router were made for the first router when Sode had one. Removal of the first router
+// drops their number terms, as for a filter set with no router. Else they would mean the router that is left. The
+// user never chose that router. Removal of another router keeps them.
+func TestDropFirstRouterNarrowsBlankHiddenDestinations(t *testing.T) {
+	two := func() config.Config {
+		cfg := config.Defaults()
+		cfg.Routers = append(cfg.Routers[:1:1], []config.Router{moreRouter("B", "B", "10.0.0.8:8910", 1)}...)
+		cfg.Normalize()
+		cfg.HiddenDsts, cfg.HiddenDstsRouter = "9, MON", ""
+		return cfg
+	}
+	cfg := two()
+	dropRouter(&cfg, cfg.Routers[0].UID)
+	if cfg.HiddenDsts != "MON" || cfg.HiddenDstsRouter != "" {
+		t.Errorf("first router removed: hidden %q on %q, want MON on no router", cfg.HiddenDsts, cfg.HiddenDstsRouter)
+	}
+	cfg = two()
+	dropRouter(&cfg, cfg.Routers[1].UID)
+	if cfg.HiddenDsts != "9, MON" {
+		t.Errorf("second router removed: hidden %q, want them kept", cfg.HiddenDsts)
 	}
 }
 

@@ -1,5 +1,5 @@
 // The server still decides every save.
-import { $, el, on } from './core.js';
+import { $, el, on, setTip } from './core.js';
 import { layout, onLayout } from './layout.js';
 import { sectionView, SECTION_ROLES, ROLE_BADGE, ROLE_WHO } from './settingsrolerules.js';
 import { desktopOnly } from './desktoponly.js';
@@ -8,9 +8,9 @@ import { desktopOnly } from './desktoponly.js';
 function badges(s) {
   const edit = SECTION_ROLES[s.dataset.section]?.edit;
   if (!ROLE_BADGE[edit]) return null;
-  const approval = el('span', 'pb-badge pb-badge--warn', 'Approval');
-  approval.dataset.pbTip = `Save needs Approval from ${ROLE_WHO[edit]}`;
-  s.querySelector(':scope > legend').append(' ', el('span', 'pb-badge', ROLE_BADGE[edit]), ' ', approval);
+  const approval = el('span', 'bl-badge sode-badge bl-badge--warn', 'Approval');
+  setTip(approval, `Save needs Approval from ${ROLE_WHO[edit]}`);
+  s.querySelector(':scope > legend').append(' ', el('span', 'bl-badge sode-badge', ROLE_BADGE[edit]), ' ', approval);
   return approval;
 }
 

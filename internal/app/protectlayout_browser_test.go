@@ -34,7 +34,7 @@ func TestChromeProtectUnderDestination(t *testing.T) {
 	}
 	oneLine := func(what string) {
 		t.Helper()
-		xs := b.boxes(`#dst-under .sode__hold > .sode__bar`, `#dst-under .sode__hold .pb-badge[data-owner]`)
+		xs := b.boxes(`#dst-under .sode__hold > .sode__bar`, `#dst-under .sode__hold .bl-badge[data-owner]`)
 		if len(xs) != 2 || xs[1].Left <= xs[0].Right || math.Abs(xs[1].Top-xs[0].Top) > layoutTol {
 			t.Errorf("%s: strip and badge at %v, want the badge beside the strip, tops on one line", what, xs)
 		}
@@ -42,7 +42,7 @@ func TestChromeProtectUnderDestination(t *testing.T) {
 
 	// The simulator holds a Router lock on Rec B (0-based 12).
 	dst("Rec B")
-	b.waitFor("the Router lock", `[...document.querySelectorAll('#dst-under .pb-badge[data-owner]')].some((n) => n.textContent.startsWith('Router lock'))`)
+	b.waitFor("the Router lock", `[...document.querySelectorAll('#dst-under .bl-badge[data-owner]')].some((n) => n.textContent.startsWith('Router lock'))`)
 	b.shot("router-lock")
 	oneLine("Router lock")
 
@@ -54,8 +54,8 @@ func TestChromeProtectUnderDestination(t *testing.T) {
 	b.waitFor("Free offered as text", `document.querySelector('#dst-under [data-protect="clear"]')?.textContent.trim() === 'Free'`)
 	b.shot("sode-protect")
 	oneLine("Sode Protect")
-	b.sameLeft("Free under its badge", `#dst-under .pb-badge[data-owner="you"]`, `#dst-under [data-protect="clear"]`)
-	b.gapY("Free under its badge", "--pb-space-2", `#dst-under .pb-badge[data-owner="you"]`, `#dst-under [data-protect="clear"]`)
+	b.sameLeft("Free under its badge", `#dst-under .bl-badge[data-owner="you"]`, `#dst-under [data-protect="clear"]`)
+	b.gapY("Free under its badge", "--bl-space-2", `#dst-under .bl-badge[data-owner="you"]`, `#dst-under [data-protect="clear"]`)
 	b.noClip("Free", `#dst-under [data-protect="clear"]`)
 	b.check()
 }

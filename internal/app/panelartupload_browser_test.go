@@ -36,7 +36,7 @@ func TestChromeEditorArtUpload(t *testing.T) {
 	b, a, ana, id := editorTabPrep(t, `{"name":"Art","rows":2,"cols":2,"cells":[{"r":1,"c":1,"kind":"take"}]}`, nil)
 	sq := `document.querySelector('.sode-ed__sq[data-r="1"][data-c="1"]')`
 	b.eval(`(() => { const s = ` + sq + `; const r = s.getBoundingClientRect(); s.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.x + 4, clientY: r.y + 4 })); })()`)
-	b.waitFor("the Cell tab", `document.querySelector('#ed-side .pb-tab[aria-selected="true"]')?.textContent === 'Cell'`)
+	b.waitFor("the Cell tab", `document.querySelector('#ed-side .bl-tab[aria-selected="true"]')?.textContent === 'Cell'`)
 	b.eval(`window.choose = (blob, name) => { const dt = new DataTransfer(); dt.items.add(new File([blob], name, { type: blob.type })); const f = document.querySelector('#panel-ed-cell input[type=file]'); f.files = dt.files; f.dispatchEvent(new Event('change')); }; true`)
 	b.eval(`window.note = () => document.querySelector('#panel-ed-cell .sode__field:has(.sode-side__art) > .sode__hint'); true`)
 	b.eval(`window.fromB64 = (s, type) => new Blob([Uint8Array.from(atob(s), (c) => c.charCodeAt(0))], { type }); true`)

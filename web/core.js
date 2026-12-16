@@ -9,6 +9,16 @@ import { buildChanged } from './buildrules.js';
 import { propRefusal, tagRefusal } from './elrules.js';
 import { routerLinks, wholeState, lost, routerName, LINK_WORDS, lostTitle } from './routerlinkrules.js';
 
+// A tip is data-sode-tip on the control itself; tooltip.js draws it. pos is 'top', 'start' or 'end', or 'top start' or
+// 'top end' (data-sode-tip-pos); a call with no pos keeps the side the control has. A blank text clears the tip, so no
+// empty bubble shows.
+export function setTip(node, text, pos) {
+  const t = text == null ? '' : String(text).trim() ? String(text) : '';
+  if (!t) return void node.removeAttribute?.('data-sode-tip');
+  if (node.getAttribute?.('data-sode-tip') !== t) node.setAttribute('data-sode-tip', t);
+  if (pos) node.setAttribute('data-sode-tip-pos', pos);
+}
+
 // A send or a pending answer with no Server link.
 export const LINK_DOWN = LINK_WORDS.server;
 
@@ -31,16 +41,21 @@ export function labelText(node) {
 }
 
 // props is a class string or an object; a key the element has as a property is set as one, any other as an attribute.
+// The key tip sets the element's tip (setTip), and tipPos ('top', 'start' or 'end') sets its side.
 // Kids are appended, so text stays text. elrules.js refuses a bad tag and HTML, handler and javascript: keys.
 export function el(tag, props, ...kids) {
   // The pattern sits here, not only in elrules.js, so CodeQL sees the guard in front of createElement.
   if (typeof tag !== 'string' || !/^[a-z][a-z0-9-]*$/.test(tag)) throw new TypeError(tagRefusal(tag));
   const e = document.createElement(tag);
+  const tipping = {};
   if (typeof props === 'string') e.className = props;
   else if (props)
     for (const [k, v] of Object.entries(props)) {
       if (v == null) continue;
-      if (k === 'data-pb-tip' && !String(v).trim()) continue; // a blank tip still draws an empty bubble
+      if (k === 'tip' || k === 'tipPos') {
+        tipping[k] = v;
+        continue;
+      }
       const no = propRefusal(k, v);
       if (no) throw new TypeError(no);
       if (k === 'class') e.className = v;
@@ -48,6 +63,7 @@ export function el(tag, props, ...kids) {
       else if (v !== false) e.setAttribute(k, v === true ? '' : v);
     }
   for (const k of kids) if (k != null) e.append(k);
+  if (tipping.tip != null) setTip(e, tipping.tip, tipping.tipPos);
   return e;
 }
 
@@ -55,14 +71,10 @@ export const S = {
   cfg: null,
   configPath: '',
   version: '',
-  brandColors: [],
   installUid: '', // from the hello; Item links name it
   noAdministrator: false, // users and no Administrator: the page shows the recovery banner
   notSaved: false,
   setup: null, // setupwizard.js
-  // The first router's Protects. Each router after the first keeps its own in its routerData (protectsOf).
-  prot: new Map(), // dst → Map(level → {dev, kind}), from the router
-  protBy: new Map(), // dst → {by, device, levels}: the Protects in Sode's own record
   levelDefaults: [],
   wsState: 'connecting',
   wsLost: false,
@@ -82,43 +94,45 @@ export const S = {
   routers: [],
 };
 
-// The state of each router after the first, by the UID of the hello's routers list.
-const more = new Map();
-// otherRouter gives the state of a router after the first, or null for the first router. A UID that the hello did not
-// list reads as the first router, as a blank one does; routerKnown tells the two apart.
-const otherRouter = (uid) => (uid && more.get(uid)) || null;
+// The state of every router, by the UID of the hello's routers list, the default router first. Before the first hello
+// it holds one record under a blank UID. A hello fills the default router's record in place, so a reference to it stays
+// good. Tests set its fields (off, numbering, defaultLevels) through routerData('').
+const routerMap = new Map([['', newRouter({})]]);
 
-// The first router's state. A hello fills it in place, so a reference to it stays good. Tests set its fields (off,
-// numbering, defaultLevels) through routerData('').
-const FIRST = newRouter({}, true);
+// routerData is the one accessor for the names, tally, Via rows, Protects, levels (with numbering and default levels)
+// and link of one router. Blank, or a UID that the hello did not list, is the default router (the first of S.routers);
+// routerKnown tells the two apart. Tests set the fields of routerData('') to give the default router names.
+export const routerData = (uid) => (uid && routerMap.get(uid)) || routerMap.get(S.routers[0]?.uid || '');
 
-// routerData is the one accessor for the names, tally, Via rows, levels (with numbering and default levels) and link
-// of one router. Blank is the first router. Tests set the fields of routerData('') to give the first router names.
-export const routerData = (uid) => otherRouter(uid) || FIRST;
+// isDefaultRouter: rt (a routerData record) is the default router's.
+export const isDefaultRouter = (rt) => rt === routerData('');
+
+// otherRouter gives the record of a router after the default router, or null for the default router or an unknown UID.
+const otherRouter = (uid) => {
+  const rt = uid && routerMap.get(uid);
+  return rt && !isDefaultRouter(rt) ? rt : null;
+};
 
 // routerKnown: the hello lists this router. Blank is the first router. Before a hello, nothing can be sent, so every
 // UID counts.
 export const routerKnown = (uid) => !uid || !S.routers.length || S.routers.some((r) => r.uid === uid);
 
-// The UID that a take sends for an item's router: blank for the first router. A UID that the hello no longer lists
-// stays, so the server refuses it and nothing goes to another router. home is the first router when the item was made,
-// so a reorder of the routers cannot move the item.
-export const routerOfItem = (it) => {
-  const uid = it?.router || it?.home || '';
-  return uid === FIRST.uid ? '' : uid;
-};
+// The UID that a take sends for an item's router, the default router's too. So a reorder of the routers cannot move
+// the take to another router. A UID that the hello no longer lists stays, so the server refuses it and nothing goes to
+// another router. An item with no UID is on the default router: blank only before the first hello.
+export const routerOfItem = (it) => it?.router || routerData('').uid || '';
 // itemsKnown: every item is on a router that the hello lists.
 export const itemsKnown = (...its) => its.every((it) => routerKnown(routerOfItem(it)));
 
 // Each router's Via rows, the first router first, as `[[uid, via]]` (viarules.js fedThrough). uid is the router's own
 // UID.
-export const viaByRouter = () => [FIRST, ...more.values()].map((r) => [r.uid, r.via]);
+export const viaByRouter = () => [...routerMap.values()].map((r) => [r.uid, r.via]);
 
 // sameEnd: the same number on the same router.
 export const sameEnd = (a, b) => !!a && !!b && a.n === b.n && routerOfItem(a) === routerOfItem(b);
 
 // The prefixes of every router, the first one first.
-const prefixes = () => (S.routers.length ? S.routers.map((r) => r.prefix) : [FIRST.prefix]);
+const prefixes = () => (S.routers.length ? S.routers.map((r) => r.prefix) : [routerData('').prefix]);
 const many = () => S.routers.length > 1;
 
 // routerNamed is the router that the start of the text names, as a routerData UID. That is a prefix with digits (A.23,
@@ -127,8 +141,9 @@ const many = () => S.routers.length > 1;
 export function routerNamed(q) {
   const p = typedPrefix(q, prefixes()) || routerQuery(q, S.routers)?.prefix;
   if (!p) return null;
-  if (p === FIRST.prefix) return '';
-  return [...more.values()].find((r) => r.prefix === p)?.uid ?? null;
+  const rt = [...routerMap.values()].find((r) => r.prefix === p);
+  if (!rt) return null;
+  return isDefaultRouter(rt) ? '' : rt.uid;
 }
 // The router whose prefix the text starts with, as a routerData UID: blank for none or the first router.
 export const routerOfText = (q) => routerNamed(q) || '';
@@ -149,9 +164,8 @@ export const routerHints = (q) =>
     label: `${r.prefix}.`,
   }));
 
-function newRouter(r, first = false) {
+function newRouter(r) {
   return {
-    first,
     uid: r.uid || '',
     prefix: r.prefix || '',
     title: r.title || '',
@@ -168,9 +182,8 @@ function newRouter(r, first = false) {
     via: new Map(),
     namesAt: null,
     namesSavedAt: null, // the hello's savedAt: names from the saved names table, until a read.
-    // A router after the first keeps its Protects here (protectsOf).
-    prot: new Map(),
-    protBy: new Map(), // Sode's record of them.
+    prot: new Map(), // the Protects (protectsOf): dst → Map(level → {dev, kind}), from the router
+    protBy: new Map(), // Sode's record of them: dst → {by, device, levels}
     protectDevice: r.protectDevice || 0, // Sode's device number on the router.
     protectAt: r.protectAt || null, // while the link is not up: when it went down, the age of the Protect rows.
     link: null,
@@ -205,8 +218,8 @@ export const ROUTER_SETTINGS = Object.freeze([
 // The value of one setting of router r of S.routers, as its one Save key holds it.
 export const routerSetting = (r, attr) => (attr === 'levels' ? (r?.levels || []).length : r?.[attr]);
 
-// The hello's routers list: the first router goes to FIRST, each other one to more. S.routers comes first: with two
-// or more routers, the items of the first router show its prefix too.
+// The hello's routers list: one record for each router in routerMap. S.routers comes first: with two or more routers,
+// the items of the default router show its prefix too.
 function setRouters(list) {
   S.routers = list.map((r) => ({
     ...Object.fromEntries(ROUTER_SETTINGS.map((k) => [k, r[k]])),
@@ -216,15 +229,17 @@ function setRouters(list) {
     address: r.address || '',
     matrix: r.matrix || 0,
   }));
-  more.clear();
-  const { link, addr, err, never } = FIRST;
-  const fresh = newRouter(list[0] || {}, true);
-  // The link fields stay. So the hello's status keeps the last error of an unchanged address, as a status message does.
-  Object.assign(FIRST, fresh, { link, addr, err, never });
-  fillRouter(FIRST, list[0] || {});
+  const lead = [...routerMap.values()][0];
+  routerMap.clear();
+  const { link, addr, err, never } = lead;
+  // The default router's link fields stay. So the hello's status keeps the last error of an unchanged address, as a
+  // status message does.
+  Object.assign(lead, newRouter(list[0] || {}), { link, addr, err, never });
+  routerMap.set(lead.uid, lead);
+  fillRouter(lead, list[0] || {});
   for (const r of list.slice(1)) {
     const st = newRouter(r);
-    more.set(st.uid, st);
+    routerMap.set(st.uid, st);
     fillRouter(st, r);
   }
 }
@@ -236,17 +251,15 @@ function fillRouter(st, r) {
   applyTally(r.tally || [], st.tally);
   st.via = viaMap(r.via);
   setRouterStatus(st, r.status || {});
-  if (!st.first) {
-    applyProtect(r.protected || [], st.prot);
-    st.protBy = byDst(r.protectBy);
-  }
+  applyProtect(r.protected || [], st);
+  applyProtectBy(st, r.protectBy);
 }
 
-// protectsOf gives the Protects of one router (a routerData UID; blank is the first). prot is dst → Map(level →
-// {dev, kind}). by is Sode's record, dst → {by, device, levels}. device is Sode's device number on the router.
+// protectsOf gives the Protects of one router (a routerData UID; blank is the default router). prot is dst →
+// Map(level → {dev, kind}). by is Sode's record, dst → {by, device, levels}. device is Sode's device number on the
+// router.
 export function protectsOf(uid = '') {
-  const rt = otherRouter(uid);
-  if (!rt) return { prot: S.prot, by: S.protBy, device: FIRST.protectDevice };
+  const rt = routerData(uid);
   return { prot: rt.prot, by: rt.protBy, device: rt.protectDevice };
 }
 
@@ -297,12 +310,12 @@ export const onMsg = (t, fn) => {
   handlers.set(t, fn);
 };
 
-// The number offset of the first router.
-export const off = () => FIRST.off;
+// The number offset of the default router.
+export const off = () => routerData('').off;
 
-// An item of a router after the first has router (its UID) and prefix, and its label shows the prefix (B.23). num stays
-// the number alone, so a search of that router's list matches it.
-// With two or more routers, an item of the first router has prefix too (A.23), and no router.
+// Every item has router, the UID of its router (none before the first hello). An item of a router after the first has
+// prefix, and its label shows the prefix (B.23). num stays the number alone, so a search of that router's list matches
+// it. With two or more routers, an item of the first router has prefix too (A.23).
 // An item of a router that the hello does not list keeps that UID in router and shows no prefix.
 export function item(n, name, uid = '') {
   const rt = otherRouter(uid);
@@ -311,8 +324,8 @@ export function item(n, name, uid = '') {
   const prefix = rt ? rt.prefix : many() && !gone ? S.routers[0].prefix : '';
   const shown = prefix ? `${prefix}.${num}` : num;
   const it = { n, name, num, lname: name.toLowerCase(), label: name ? `${shown} ${name}` : shown };
-  if (rt || gone) it.router = uid;
-  else if (FIRST.uid) it.home = FIRST.uid;
+  const router = rt || gone ? uid : routerData('').uid;
+  if (router) it.router = router;
   if (prefix) it.prefix = prefix;
   return it;
 }
@@ -431,15 +444,13 @@ function handle(m) {
         return;
       }
       // The prefix changed while this socket was down, so the reload message never came.
-      if (FIRST.prefix && m.routers?.[0]?.prefix && FIRST.prefix !== m.routers[0].prefix) {
+      if (routerData('').prefix && m.routers?.[0]?.prefix && routerData('').prefix !== m.routers[0].prefix) {
         globalThis.location?.reload();
         return;
       }
-      S.prevNumbering = S.cfg && { mode: FIRST.numbering, max: FIRST.levels.length };
+      S.prevNumbering = S.cfg && { mode: routerData('').numbering, max: routerData('').levels.length };
       S.cfg = m.cfg;
       S.versions = m.versions || {};
-      // Before helloCfg: brand.js makes the accent from a named color's hex.
-      S.brandColors = m.brandColors || [];
       emit('helloCfg', m.cfg);
       S.configPath = m.configPath;
       S.version = m.version || '';
@@ -451,10 +462,6 @@ function handle(m) {
       S.setup = m.setup || null;
       S.levelDefaults = m.levelDefaults || [];
       setRouters(m.routers || []);
-      // The first router's Protects stay in S.prot; each other router keeps its own (fillRouter).
-      S.prot = new Map();
-      applyProtect(m.routers?.[0]?.protected || []);
-      applyProtectBy(m.routers?.[0]?.protectBy || []);
       S.hist = m.history || [];
       S.histMore = m.more;
       // A page asked for before this snapshot is for a replaced list and is ignored (takePage):
@@ -467,6 +474,8 @@ function handle(m) {
     // tally, names and status name their router; one with no routerUid is from a server with one router.
     // namesFrom names the router that answered (rereadnames.js), apart from 'names', whose listeners take no argument.
     case 'names': {
+      // A late message of a removed router must not land on the first router.
+      if (!routerKnown(m.routerUid)) break;
       const rt = routerData(m.routerUid);
       setNames(m.srcs, m.dsts, rt);
       rt.namesAt = m.at;
@@ -475,6 +484,8 @@ function handle(m) {
       break;
     }
     case 'namesChecked': {
+      // A late message of a removed router must not land on the first router.
+      if (!routerKnown(m.routerUid)) break;
       const rt = routerData(m.routerUid);
       rt.namesAt = m.at;
       emit('namesChecked');
@@ -484,14 +495,16 @@ function handle(m) {
     case 'tally': {
       // A late message of a removed router must not land on the first router.
       if (!routerKnown(m.routerUid)) break;
-      const rt = otherRouter(m.routerUid);
-      applyTally(m.u, (rt || FIRST).tally);
-      // tallyRows is for the first router: panel pages show only it.
-      if (!rt) emit('tallyRows', m.u);
+      const rt = routerData(m.routerUid);
+      applyTally(m.u, rt.tally);
+      // Panel pages apply the frames of the default router only (panelrun.js).
+      emit('tallyRows', m.u, rt.uid);
       emit('tally');
       break;
     }
     case 'viaRows': {
+      // A late message of a removed router must not land on the first router.
+      if (!routerKnown(m.routerUid)) break;
       // The whole set of one router (internal/app/pagevia.go).
       routerData(m.routerUid).via = viaMap(m.rows);
       emit('viaRows');
@@ -499,24 +512,18 @@ function handle(m) {
       break;
     }
     case 'protected': {
-      // A router after the first keeps its own. An open Tie line picker plans again (protectedOther).
+      // A late message of a removed router must not land on the first router.
       if (!routerKnown(m.routerUid)) break;
-      const rt = otherRouter(m.routerUid);
-      if (rt) {
-        applyProtect(m.u, rt.prot);
-        if (m.by) rt.protBy = byDst(m.by);
-        emit('protectedOther');
-        emit('protectedRows');
-        emit('tally');
-        break;
-      }
-      applyProtect(m.u);
-      if (m.by) applyProtectBy(m.by);
-      emit('protectedRows');
+      const rt = routerData(m.routerUid);
+      applyProtect(m.u, rt);
+      if (m.by) applyProtectBy(rt, m.by);
+      emit('protectedRows', rt.uid);
       emit('tally');
       break;
     }
     case 'status': {
+      // A late message of a removed router must not land on the first router.
+      if (!routerKnown(m.routerUid)) break;
       setRouterStatus(routerData(m.routerUid), m);
       emit('conn');
       break;
@@ -540,9 +547,8 @@ function handle(m) {
 
 // to: the state of one router (routerData).
 function setNames(srcs, dsts, to) {
-  const uid = to.first ? '' : to.uid;
-  to.srcs = srcs.map(([n, name]) => item(n, name, uid));
-  to.dsts = dsts.map(([n, name]) => item(n, name, uid));
+  to.srcs = srcs.map(([n, name]) => item(n, name, to.uid));
+  to.dsts = dsts.map(([n, name]) => item(n, name, to.uid));
   to.srcBy = new Map(to.srcs.map((i) => [i.n, i]));
   to.dstBy = new Map(to.dsts.map((i) => [i.n, i]));
 }
@@ -565,8 +571,9 @@ function applyTally(list, tally) {
   }
 }
 
-// [dst, level, device, kind]; device -1 clears. A row with no kind is a Protect. prot is the first router's when none.
-function applyProtect(list, prot = S.prot) {
+// [dst, level, device, kind]; device -1 clears. A row with no kind is a Protect. rt is a routerData record.
+function applyProtect(list, rt) {
+  const { prot } = rt;
   for (const [d, l, dev, kind = 1] of list) {
     let t = prot.get(d);
     if (dev < 0) {
@@ -581,8 +588,8 @@ function applyProtect(list, prot = S.prot) {
 
 const byDst = (list) => new Map((list || []).map((r) => [r.dst, r]));
 
-function applyProtectBy(list) {
-  S.protBy = byDst(list);
+function applyProtectBy(rt, list) {
+  rt.protBy = byDst(list);
 }
 
 export function connState() {
@@ -591,20 +598,20 @@ export function connState() {
   // rt: the first router's link.
   const { state: dot, word } = list[0];
   const whole = S.wsState === 'up' ? wholeState(list) : '';
+  const lead = routerData('');
   let down = null;
   if (S.wsLost) {
     down = { title: lostTitle(LINK_WORDS.server), err: S.wsErr, links: [false, null], routers: list.length > 1 ? list : undefined };
-  } else if (list.length === 1 && S.wsState === 'up' && FIRST.link === 'down' && !FIRST.addr) {
+  } else if (list.length === 1 && S.wsState === 'up' && lead.link === 'down' && !lead.addr) {
     down = { title: 'No router set', text: 'Set the router address in Settings.' };
   } else if (list.length === 1 && whole === 'down') {
-    down = { title: lostTitle(LINK_WORDS.router), err: FIRST.err, links: [true, false] };
+    down = { title: lostTitle(LINK_WORDS.router), err: lead.err, links: [true, false] };
   } else if (whole === 'down') {
     // Sode is Down: one hop for each router.
     const err = list.map((r) => (r.err ? `${routerName(r)}: ${r.err}` : '')).filter(Boolean);
     down = { title: lostTitle(LINK_WORDS.every), err: err.join('\n'), links: [true, false], routers: list };
   }
-  // ok: every link up, the only state that Compact view is allowed to hide the status for. degraded: the lost routers
-  // while Sode is Degraded, with no banner.
+  // ok: every link up. degraded: the lost routers while Sode is Degraded, with no banner.
   return {
     ws,
     rt: [dot, `Router ${word}`],
@@ -620,13 +627,15 @@ export const linkList = () => routerLinks(S, routerData);
 export function routerTitle() {
   const show = S.cfg?.routerShow || 'address';
   if (show === 'none') return ['', false];
-  if (show === 'name' && FIRST.title) return [FIRST.title, true];
-  return [FIRST.addr, false];
+  const { title, addr } = routerData('');
+  if (show === 'name' && title) return [title, true];
+  return [addr, false];
 }
 
 // The video router's icon in the status and the Lost link banner. Lucide's `router` is a Wi-Fi router, which the
-// SW-P-08 matrix is not. `server-nas` is copied from lucide-static 1.56.0 into the vendored sprite (owner's pick).
-export const routerIcon = () => 'server-nas';
+// SW-P-08 matrix is not. The owner picked Lucide's `server-nas` (lucide-static 1.56.0). The kit's sprite is an older
+// Lucide without it, so sodeicons.svg holds a copy.
+export const routerIcon = () => 'sode-server-nas';
 
 // The page starts below a fixed banner (the desktop one; the phone's has its own column):
 // publish the fixed, showing banner's height as --sode-down-h.
@@ -650,7 +659,7 @@ export function renderDown(box, c) {
     downObs.observe(box);
   }
   if (downObs) publishDownHeight();
-  const key = c.down ? JSON.stringify([c.down, FIRST.addr, FIRST.title]) : '';
+  const key = c.down ? JSON.stringify([c.down, routerData('').addr, routerData('').title]) : '';
   if (box.dataset.key === key) return;
   box.dataset.key = key;
   if (!c.down) return box.replaceChildren();
@@ -663,7 +672,7 @@ export function renderDown(box, c) {
   const node = (glyph, ok, ...label) =>
     el('span', 'sode__down-node' + (ok === false ? ' sode__down-node--down' : ok === null ? ' sode__down-node--unknown' : ''), icon(glyph, false), ...label);
   // With more than one router, the last wire leads to a node for each router.
-  const routerNodes = (routers || [FIRST]).map((r) => node(routerIcon(), links?.[1], `${routerName(r)} `, el('code', null, r.addr || '?')));
+  const routerNodes = (routers || [routerData('')]).map((r) => node(routerIcon(), links?.[1], `${routerName(r)} `, el('code', null, r.addr || '?')));
   box.replaceChildren(
     ...[
       el('div', 'sode__down-title', icon('unplug', false), title),
@@ -701,10 +710,9 @@ export function nameProblem(name, names, { noun = 'item', old = '', max = 32, re
 }
 
 // linked: the Server link and one or more Router links are up. While Sode is Degraded a take can still go to a router
-// that is up; planBlocked refuses a route to a router with no link. firstLinked is for the Protects, which the page
-// keeps on the first router only.
+// that is up; planBlocked refuses a route to a router with no link. firstLinked: the default router's link is up.
 export const linked = () => !!S.ws && S.wsState === 'up' && linkList().some((r) => r.link === 'up');
-export const firstLinked = () => !!S.ws && S.wsState === 'up' && FIRST.link === 'up';
+export const firstLinked = () => !!S.ws && S.wsState === 'up' && routerData('').link === 'up';
 
 // needsLink buttons look disabled through a class and aria-disabled, not the disabled attribute, so a
 // focused button keeps focus; a press still goes through planBlocked.
@@ -721,7 +729,7 @@ on('conn', () => {
   for (const b of document.querySelectorAll('[data-needs-link]')) setLinkDisabled(b, !linked());
 });
 
-// The Server and Router status (.sode__state, bar.css), not patchbay's square. The link's icon (base) has the state's
+// The Server and Router status (.sode__state, bar.css), not the kit's square. The link's icon (base) has the state's
 // colour. A corner badge tells the state apart by its shape, also in greyscale. data-state is one of STATE_GLYPH's keys;
 // the HTML leaves it out until the first paint. label is the spoken name with the state; count shows inside the icon,
 // so it stays where the words hide. The icons are made only on a change: panel pages repaint often.
@@ -761,7 +769,8 @@ function best(out, n) {
 
 // A.23 searches 23.
 export function search(list, q, n = 8) {
-  q = searchText(q, FIRST.prefix, [], [FIRST.prefix]);
+  const { prefix } = routerData('');
+  q = searchText(q, prefix, [], [prefix]);
   q = q?.trim().toLowerCase();
   if (!q) return [];
   return best(scored(list, q), n);
@@ -802,11 +811,11 @@ export function boxSearch(kind, text, { def = '', n = 8, keep = () => true } = {
 // The matches of q on every router; def ranks first on a tie.
 function everyRouter(listOf, q, def) {
   const home = routerData(def);
-  return [FIRST, ...more.values()].flatMap((rt) => scored(listOf(rt), q, rt === home ? 0 : 1));
+  return [...routerMap.values()].flatMap((rt) => scored(listOf(rt), q, rt === home ? 0 : 1));
 }
 export function icon(name, sm = true) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('class', sm ? 'pb-icon pb-icon--sm' : 'pb-icon');
+  svg.setAttribute('class', sm ? 'bl-icon bl-icon--sm' : 'bl-icon');
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('aria-hidden', 'true');
   const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');

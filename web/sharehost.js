@@ -26,7 +26,7 @@ export const linkBase = () => shareBase(document.baseURI, storedShareHost());
 // A field above a link for a page opened as localhost, or null elsewhere. onChange runs after a valid address or a clear.
 export function shareHostField(onChange) {
   if (!isLoopback(location.hostname)) return null;
-  const input = el('input', 'pb-input');
+  const input = el('input', 'bl-input sode-well');
   input.id = 'share-host';
   input.autocomplete = 'off';
   input.spellcheck = false;

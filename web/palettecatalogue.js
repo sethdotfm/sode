@@ -11,6 +11,7 @@
 // - who: { role, user, rights, locks, users, phone, stepped }. This is the browser's own sign-in, never a panel key.
 //   It holds lockState's role and user, myRights, and the hello's cfg.locks and users. protectDevice is Sode's device
 //   number for Protects (0 is off).
+// - hideHistory: 'on' or 'off', the resolved Hide History pref. It gives that row its label.
 // - keyList: true when this page has its own key list (Home and a Grid panel page). Keyboard shortcuts opens it here,
 //   else it opens Home and says so.
 //
@@ -65,8 +66,18 @@ export const ACTIONS = Object.freeze([
     protect: true,
     words: ['protect destinations', 'shield', 'free protect', 'free protects', 'clear protect', 'unprotect'],
   },
-  { id: 'compact', label: 'Compact view on or off', icon: 'minimize-2', home: true, desktop: true, words: ['compact', 'hide history'] },
   { id: 'theme', label: 'Dark or light theme', icon: 'moon', words: ['theme', 'dark', 'light', 'colour', 'color'] },
+  { id: 'scale', label: 'Next scale step', icon: 'zoom-in', words: ['scale', 'size', 'bigger', 'smaller', 'zoom', 'text size'] },
+  // labelOn: the label while src.hideHistory is 'on'. The key stays one, so a Bookmark keeps working.
+  {
+    id: 'hideHistory',
+    label: 'Hide History',
+    labelOn: 'Show History',
+    icon: 'history',
+    desktop: true,
+    words: ['hide history', 'show history', 'history', 'centre', 'center', 'middle'],
+  },
+  { id: 'density', label: 'Next density step', icon: 'rows-3', words: ['density', 'spacing', 'control size', 'smaller controls'] },
   { id: 'shortcuts', label: 'Keyboard shortcuts', icon: 'keyboard', home: true, desktop: true, words: ['keys', 'help', 'shortcut list'] },
   { id: 'lock', label: 'Lock', icon: 'lock', words: ['lock screen', 'away'] },
   { id: 'signIn', label: 'Sign in', icon: 'key-round', signedOut: true, words: ['pin', 'user', 'log in', 'login'] },
@@ -183,7 +194,7 @@ export function catalogue(src) {
       key: `action:${a.id}`,
       kind: 'action',
       cat: 'actions',
-      label: a.label,
+      label: a.labelOn && src[a.id] === 'on' ? a.labelOn : a.label,
       icon: a.icon,
       words: a.words,
       home: !!a.home && !own,

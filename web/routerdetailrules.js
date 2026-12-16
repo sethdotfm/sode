@@ -282,10 +282,10 @@ export const hasProblem = (key, errors) => (!!key && key !== 'connected') || err
 // are unsaved work, so caution.
 export function rowMarks({ first, many, isNew, removed, edited }) {
   const out = [];
-  if (first && many) out.push({ text: 'Default', cls: 'pb-badge' });
-  if (isNew) out.push({ text: 'New', cls: 'pb-badge pb-badge--warn' });
-  else if (removed) out.push({ text: 'Remove on Save', cls: 'pb-badge pb-badge--warn' });
-  else if (edited) out.push({ text: 'Edited', cls: 'pb-badge pb-badge--warn' });
+  if (first && many) out.push({ text: 'Default', cls: 'bl-badge sode-badge' });
+  if (isNew) out.push({ text: 'New', cls: 'bl-badge sode-badge bl-badge--warn' });
+  else if (removed) out.push({ text: 'Remove on Save', cls: 'bl-badge sode-badge bl-badge--warn' });
+  else if (edited) out.push({ text: 'Edited', cls: 'bl-badge sode-badge bl-badge--warn' });
   return out;
 }
 

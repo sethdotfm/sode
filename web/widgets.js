@@ -1,7 +1,7 @@
 // Widgets both layouts build the same way; each layout passes its own elements.
 
 import { byText } from './lockrules.js';
-import { el, S, needsLink, numText, srcItem, dstItem, tallyText, chevron, icon, routerData } from './core.js';
+import { el, S, needsLink, numText, srcItem, dstItem, tallyText, chevron, icon, routerData, setTip } from './core.js';
 import { viaMark } from './viaview.js';
 import { listStep, addClick, pickOrAdd, keyLabel } from './keys.js';
 import { levelBar, levelText } from './levelview.js';
@@ -30,7 +30,7 @@ export function combobox(
     add,
     canAdd = () => true,
     press = 'mousedown',
-    cls = 'pb-menu__item',
+    cls = 'bl-menu__item',
     hiCls = 'active',
     reverse = false,
     foot = null,
@@ -57,10 +57,10 @@ export function combobox(
   let all = false;
 
   function addButton(it) {
-    const b = el('button', 'pb-btn pb-btn--ghost pb-btn--icon pb-btn--sm sode__menu-add', icon('plus', false));
+    const b = el('button', 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm sode__menu-add', icon('plus', false));
     b.type = 'button';
     b.tabIndex = -1;
-    b.dataset.pbTip = addTip;
+    setTip(b, addTip);
     b.setAttribute('aria-label', `Add ${it.name}`);
     // pointerdown too: the phone's rows pick on click and keep the keyboard up.
     for (const t of ['mousedown', 'pointerdown'])
@@ -283,7 +283,7 @@ export function combobox(
 }
 
 export function disclosure(open, label, controls, onToggle) {
-  const b = el('button', 'pb-btn pb-btn--ghost pb-btn--sm sode__hist-toggle', chevron(open), label);
+  const b = el('button', 'bl-btn bl-btn--ghost bl-btn--sm sode__hist-toggle', chevron(open), label);
   b.type = 'button';
   b.setAttribute('aria-expanded', String(open));
   b.setAttribute('aria-controls', controls);
@@ -313,14 +313,14 @@ export function clickToToggle(row, toggle, skip) {
 
 const UNDO_TIP = 'Restore the Before source';
 export const UNDO_TIP_ALL = 'Restore the Before sources';
-export function undoButton(plan, label, onClick, { text = 'Undo', cls = 'pb-btn pb-btn--outline pb-btn--sm', tip = UNDO_TIP } = {}) {
-  const b = el('button', `${cls} pb-tip--end`, icon('undo-2'), text);
+export function undoButton(plan, label, onClick, { text = 'Undo', cls = 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', tip = UNDO_TIP } = {}) {
+  const b = el('button', cls, icon('undo-2'), text);
   b.type = 'button';
   if (planEmpty(plan)) {
     b.disabled = true;
-    b.dataset.pbTip = 'Nothing to undo';
+    setTip(b, 'Nothing to undo', 'end');
   } else {
-    b.dataset.pbTip = tip;
+    setTip(b, tip, 'end');
     needsLink(b);
   }
   b.setAttribute('aria-label', label);
@@ -341,11 +341,11 @@ export const hopRows = (e) =>
   );
 
 // Put back (historyrows.js putBacks): one button for each tie line that a failed tie take changed.
-export function putBackButtons(list, onClick, cls = 'pb-btn pb-btn--outline pb-btn--sm') {
+export function putBackButtons(list, onClick, cls = 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm') {
   return (list || []).map((p) => {
-    const b = el('button', `${cls} pb-tip--end`, icon('undo-2'), p.text);
+    const b = el('button', cls, icon('undo-2'), p.text);
     b.type = 'button';
-    b.dataset.pbTip = 'Send what the tie line carried before, if it still carries what the take set';
+    setTip(b, 'Send what the tie line carried before, if it still carries what the take set', 'end');
     b.setAttribute('aria-label', p.label);
     needsLink(b);
     b.addEventListener('click', () => onClick(p.plan));
@@ -355,7 +355,7 @@ export function putBackButtons(list, onClick, cls = 'pb-btn pb-btn--outline pb-b
 
 // Retry (failed) or Redo (other) by plan.verb: one button, one slot. With nothing to offer an
 // invisible placeholder keeps columns lined up (null with placeholder false).
-export function againButton(plan, label, onClick, { placeholder = true, cls = 'pb-btn pb-btn--outline pb-btn--sm' } = {}) {
+export function againButton(plan, label, onClick, { placeholder = true, cls = 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm' } = {}) {
   const none = !plan.items.length;
   if (none && !placeholder) return null;
   const redo = plan.verb !== 'retry';
@@ -366,9 +366,8 @@ export function againButton(plan, label, onClick, { placeholder = true, cls = 'p
     b.setAttribute('aria-hidden', 'true');
     return b;
   }
-  b.classList.add('pb-tip--end');
   const many = plan.items.length > 1;
-  b.dataset.pbTip = redo ? `Send ${many ? 'these changes' : 'this change'} again` : `Send the Failed ${many ? 'routes' : 'route'} again`;
+  setTip(b, redo ? `Send ${many ? 'these changes' : 'this change'} again` : `Send the Failed ${many ? 'routes' : 'route'} again`, 'end');
   needsLink(b);
   b.setAttribute('aria-label', label);
   b.addEventListener('click', () => onClick(plan));
@@ -432,7 +431,7 @@ export function stackSteps(e, { restore: onRestore, pickSrc: onPickSrc, pickDst:
   const restore = (then, at) => {
     const label = srcItem(at.src, at.srcName, uid).label;
     const plan = restorePlan(then, at);
-    const b = el('button', 'pb-btn pb-btn--outline pb-btn--sm', 'Restore');
+    const b = el('button', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', 'Restore');
     b.type = 'button';
     if (planEmpty(plan)) b.disabled = true;
     else needsLink(b);
@@ -479,7 +478,7 @@ export function followBoxes(follows, levels, onPickDst, onAddDst, uid = '') {
       const b = el('button', 'sode__end sode__end--dst sode__end--follow sode__end--pick', it.label, note);
       b.type = 'button';
       b.tabIndex = -1;
-      b.dataset.pbTip = 'Use as destination';
+      setTip(b, 'Use as destination');
       b.addEventListener('mousedown', (e) => e.preventDefault());
       pickOrAdd(b, () => onPickDst(it), onAddDst && (() => onAddDst(it)));
       return b;
@@ -572,9 +571,9 @@ export function pullToLoad(scroller, box, pager, when) {
 export function feeding(fed, { open, onToggle, onPick, hold = 'mousedown', empty = 'Not feeding any destination' }) {
   if (!fed.length) return el('div', 'sode__hint', empty);
   const chip = (d) => {
-    const c = el('button', 'pb-chip', d.label, ...(d.via ? [' ', viaMark(d.via)] : []));
+    const c = el('button', 'bl-chip sode-chip', d.label, ...(d.via ? [' ', viaMark(d.via)] : []));
     c.type = 'button';
-    c.dataset.pbTip = 'Use as destination';
+    setTip(c, 'Use as destination');
     c.addEventListener(hold, (e) => e.preventDefault());
     c.addEventListener('click', () => onPick(d));
     return c;
@@ -582,7 +581,7 @@ export function feeding(fed, { open, onToggle, onPick, hold = 'mousedown', empty
   const shown = open ? fed : fed.slice(0, 2);
   const out = el('div', 'sode__feed', el('span', 'sode__label', `Feeding ${fed.length}`), el('div', 'sode__chips', ...shown.map(chip)));
   if (fed.length > 2) {
-    const more = el('button', 'pb-btn pb-btn--ghost pb-btn--sm', open ? 'Show less' : `and ${fed.length - 2} others`);
+    const more = el('button', 'bl-btn bl-btn--ghost bl-btn--sm', open ? 'Show less' : `and ${fed.length - 2} others`);
     more.type = 'button';
     more.setAttribute('aria-expanded', String(open));
     more.addEventListener(hold, (e) => e.preventDefault());

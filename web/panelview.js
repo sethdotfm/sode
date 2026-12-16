@@ -36,7 +36,7 @@ export function artNode(cell, art) {
   row.setAttribute('aria-hidden', 'true');
   if (a?.icon) {
     const svg = icon(a.icon, false);
-    svg.setAttribute('class', 'pb-icon sode-panel__art-a');
+    svg.setAttribute('class', 'bl-icon sode-panel__art-a');
     row.append(svg);
   } else if (a) {
     row.append(artImage('sode-panel__art-a', art, a.id, a.lib));
@@ -113,10 +113,13 @@ export function buildGrid(host, panel, cells, onPress, hold, art) {
   host.replaceChildren();
   host.style.gridTemplate = `repeat(${panel.rows}, 1fr) / repeat(${panel.cols}, 1fr)`;
   host.style.aspectRatio = `${panel.cols} / ${panel.rows}`;
-  host.style.setProperty('--sode-cols', panel.cols);
-  host.style.setProperty('--sode-rows', panel.rows);
+  // On the page too, so the header can end where the grid ends (panels.css).
+  for (const n of [host, host.parentElement]) {
+    n?.style.setProperty('--sode-cols', panel.cols);
+    n?.style.setProperty('--sode-rows', panel.rows);
+  }
   const nodes = cells.map((cell) => {
-    const cls = cell.kind === 'take' ? 'pb-btn pb-btn--commit sode-panel__take' : 'pb-btn pb-xpt';
+    const cls = cell.kind === 'take' ? 'bl-btn bl-btn--commit sode-panel__take' : 'bl-btn bl-xpt';
     const b = el('button', `sode-panel__cell sode-panel__cell--${cell.kind} ${cls}`);
     b.type = 'button';
     b.disabled = SHOW_KINDS.includes(cell.kind);
@@ -155,7 +158,7 @@ function paintSource(b, cell, { st, env, names }) {
 function paintDestination(b, cell, { st, env, names, now }) {
   b.dataset.s = destinationState(st, cell.n);
   b.dataset.v = st.view?.dst === cell.n ? '1' : '';
-  b.classList.toggle('pb-xpt--protected', env.protectedDsts.has(cell.n));
+  b.classList.toggle('bl-xpt--protected', env.protectedDsts.has(cell.n));
   const name = el('span', '', el('span', 'sode-panel__text', names.of(cell)));
   const shown = resultShown(st, cell.n, now);
   const mark = shown && icon(RESULT_ICON[shown.result]);
@@ -239,7 +242,8 @@ export function paintGrid(grid, ctx) {
     else if (NAV_KINDS.includes(cell.kind)) paintNav(b, cell, ctx);
     else {
       fill(b, el('span', 'sode-panel__text', takeLabel(ctx.st, cell, ctx.now)));
-      b.dataset.guard = ctx.st.holdAt ? 'holding' : guardWaiting(ctx.st, ctx.now) ? 'waiting' : '';
+      // Sode's own hold and double-press guard, with its own name: the kit's guard script (ADR 0014) is not loaded.
+      b.dataset.sodeGuard = ctx.st.holdAt ? 'holding' : guardWaiting(ctx.st, ctx.now) ? 'waiting' : '';
       b.style.setProperty('--wait-ms', `${ctx.st.holdAt ? GUARD_HOLD_MS : GUARD_DOUBLE_MS}ms`);
       b.disabled = !on;
       b.classList.toggle('sode-panel__take--armed', on);

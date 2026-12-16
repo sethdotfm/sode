@@ -1,11 +1,11 @@
-import { el, S, icon, on } from './core.js';
+import { el, S, icon, on, setTip } from './core.js';
 
 const link = (href, tip, cls, ...kids) => {
   const a = el('a', cls, ...kids);
   a.href = href;
   a.target = '_blank';
   a.rel = 'noopener noreferrer';
-  a.dataset.pbTip = tip;
+  setTip(a, tip, 'top');
   return a;
 };
 
@@ -13,10 +13,10 @@ const link = (href, tip, cls, ...kids) => {
 export function fillAbout(host, { id } = {}) {
   const version = el('span', 'sode__hint');
   version.dataset.version = '';
-  const github = link('https://github.com/sethdotfm/sode', 'GitHub', 'pb-tip--top', icon('github', false));
+  const github = link('https://github.com/sethdotfm/sode', 'GitHub', null, icon('github', false));
   github.setAttribute('aria-label', 'GitHub');
-  const bug = link('https://github.com/sethdotfm/sode/issues/new', 'New GitHub issue', 'pb-tip--top', 'Report a bug');
-  const logs = el('a', 'pb-btn pb-btn--outline sode__logs', icon('external-link', false), 'Communication Log');
+  const bug = link('https://github.com/sethdotfm/sode/issues/new', 'New GitHub issue', null, 'Report a bug');
+  const logs = el('a', 'bl-btn bl-btn--outline sode-btn--fill sode__logs', icon('external-link', false), 'Communication Log');
   logs.href = 'log';
   if (id) {
     logs.id = id;

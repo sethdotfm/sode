@@ -65,7 +65,7 @@ func TestChromeInboxButton(t *testing.T) {
 	b.waitFor("the Log shows the count", count(1))
 	send()
 	b.waitFor("a second card, with its toast", count(2)+` && document.querySelectorAll('[data-inbox-toast]').length === 1`)
-	b.eval(`document.querySelector('[data-inbox-toast] .pb-toast__close').click(); true`)
+	b.eval(`document.querySelector('[data-inbox-toast] .bl-toast__close').click(); true`)
 	b.eval(btn + `.click(); true`)
 	b.waitFor("the Inbox lists both cards with Accept and Decline", `document.querySelectorAll('#inbox-cards [data-card]').length === 2 && [...document.querySelectorAll('#inbox-cards button')].some((x) => x.textContent === 'Accept…')`)
 	b.shot("inbox-log")
@@ -75,7 +75,7 @@ func TestChromeInboxButton(t *testing.T) {
 
 	b.eval(`[...document.querySelectorAll('#inbox-cards button')].find((x) => x.textContent === 'Accept…').click(); true`)
 	b.waitFor("the review, item ticked", `!!document.getElementById('inbox-accept').offsetParent && document.querySelector('.sode-inbox__review [data-key="item:presets:`+show.ID+`"]')?.checked === true`)
-	b.gapX("Close, Back and Accept in a row", "--pb-space-3", ".sode-inbox .pb-modal__footer button")
+	b.gapX("Close, Back and Accept in a row", "--bl-space-3", ".sode-inbox .bl-modal__footer button")
 	footAt(b, "Inbox review", ".sode-inbox", "#inbox-accept", true)
 	b.eval(`document.getElementById('inbox-accept').click(); true`)
 	b.waitFor("Accept clears the count", count(0)+` && document.getElementById('inbox-note').textContent === 'Accepted.'`)

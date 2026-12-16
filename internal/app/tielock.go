@@ -6,6 +6,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/tieplan"
 )
 
@@ -80,20 +81,21 @@ func (a *App) upstreamTies(rt *runtime, items []routeReq) []string {
 // tieEnd gives the router unit end of a reference in a tie take: the expected source of a tie line, or an Affected
 // destination. A bare number is not enough, as a tie take has two routers or more.
 func (a *App) tieEnd(e apiEnd) (tieplan.End, *apiProblem) {
-	switch {
-	case e.Router == "":
+	if e.Router == "" {
 		return tieplan.End{}, problem(http.StatusBadRequest, "router_needed", `give expect and affected as {"router": uid, "n": number}`)
-	case !a.knownRouter(e.Router):
+	}
+	u := a.unitOf(e.Router)
+	if u == nil {
 		return tieplan.End{}, problem(http.StatusNotFound, "unknown_router", "no router with UID %q; GET %s/routers lists them", e.Router, apiBase)
 	}
-	return tieplan.End{Router: a.unitOrFirst(e.Router).uid(), N: e.N}, nil
+	return tieplan.End{Router: u.uid(), N: e.N}, nil
 }
 
 // tieTakeBegin locks the tie lines of t and reads the upstream destination of each from its router. Then it
 // compares each tie line with what the caller saw. Sode planned t before the locks, so tieTakeBegin plans the take
 // again and gives the new plan. The old plan can leave out a hop whose tie line carried the source. If the tie line
 // changed during the wait, that hop must go. The new plan names the same tie lines, so the locks cover it. On a refusal it holds no lock and nothing went to a router.
-func (a *App) tieTakeBegin(rt *runtime, v apiView, c *client, t *tieTake) (_ *tieTake, unlock func(), _ *apiProblem) {
+func (a *App) tieTakeBegin(rt *runtime, v apiView, c *caller, t *tieTake) (_ *tieTake, unlock func(), _ *apiProblem) {
 	var ids []string
 	reqs := make([]routeReq, 0, len(t.steps))
 	for _, s := range t.steps {
@@ -143,7 +145,7 @@ func (a *App) tieTakeBegin(rt *runtime, v apiView, c *client, t *tieTake) (_ *ti
 
 // readTieLines is the check before take on the upstream destination of each tie line of t, on all levels, before
 // the stale check. The first wave then finds them fresh and does not read them again.
-func (a *App) readTieLines(rt *runtime, c *client, t *tieTake) {
+func (a *App) readTieLines(rt *runtime, c *caller, t *tieTake) {
 	type at struct {
 		router string
 		dst    int
@@ -176,8 +178,8 @@ func (a *App) readTieLines(rt *runtime, c *client, t *tieTake) {
 // Changed names each tie line that moved. NewAffected holds each Affected destination that the caller did not see.
 type apiTieChangedRoute struct {
 	apiTieRouteOut
-	Changed     []apiTieRef    `json:"changed"`
-	NewAffected []apiTieEndOut `json:"newAffected"`
+	Changed     []logstore.TieRef `json:"changed"`
+	NewAffected []apiTieEndOut    `json:"newAffected"`
 }
 
 type apiTieChangedBody struct {
@@ -271,7 +273,7 @@ func (a *App) tieChanged(rt *runtime, v apiView, t *tieTake) *apiProblem {
 			ids[i] = h.Tie
 		}
 		res := tieplan.Result{Paths: []tieplan.Path{}, Reasons: []tieplan.Reason{}}
-		out := apiTieChangedRoute{Changed: []apiTieRef{}, NewAffected: []apiTieEndOut{}}
+		out := apiTieChangedRoute{Changed: []logstore.TieRef{}, NewAffected: []apiTieEndOut{}}
 		path, why := tieplan.Through(in, tieplan.Route{Src: r.in.src, Dst: r.in.dst, Levels: r.in.levels}, ids)
 		if why != nil {
 			// A router of the path went down after the plan.

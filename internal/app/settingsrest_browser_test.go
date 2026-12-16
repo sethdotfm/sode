@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/web"
 )
 
@@ -18,7 +19,7 @@ func TestChromeSettingsRest(t *testing.T) {
 	b := startBrowser(t)
 	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 1920, "height": 1080, "deviceScaleFactor": 1, "mobile": false})
 	sim := startSim(t)
-	a := simApp(t, sim, func(c *config.Config) { c.Users[0].Role = config.RoleAdministrator })
+	a := simApp(t, sim, func(c *config.Config) { c.Users[0].Role, c.GuestRole = config.RoleAdministrator, config.RoleTrusted })
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() { a.Run(ctx); close(done) }()
@@ -84,17 +85,6 @@ func TestChromeSettingsRest(t *testing.T) {
 		t.Errorf("foot link search label %q", got)
 	}
 
-	// B2-14: the custom picker, the border and the app icon are one size on one line, with a hint that names them.
-	b.eval(`(() => { const s = document.getElementById('cfg-brandborder'); s.value = 'custom'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`)
-	b.waitFor("custom picker shown", `!document.getElementById('cfg-brandcustom-wrap').hidden`)
-	view(`[data-section="branding"]`)
-	b.shot("branding")
-	b.sameHeight("theme color preview", "#cfg-brandcustom-wrap", "#brand-swatch", "#brand-icon")
-	b.sameMiddle("theme color preview", "#cfg-brandcustom-wrap", "#brand-swatch", "#brand-icon")
-	if got := text(`document.querySelector('#brand-preview + .sode__hint')?.textContent || ''`); got != "Page border and app icon" {
-		t.Errorf("theme color hint %q", got)
-	}
-
 	// B2-22: key facts are hints under their control, not tips.
 	for id, want := range map[string]string{
 		"cfg-lockout":     "Delay before the Confirm letter and OK work.",
@@ -106,9 +96,9 @@ func TestChromeSettingsRest(t *testing.T) {
 		got := text(`(() => {
 			const c = document.getElementById('` + id + `');
 			const f = c.closest('.sode__field');
-			const tip = f.querySelector('[data-pb-tip]');
+			const tip = f.querySelector('[data-sode-tip]');
 			const h = f.querySelector(':scope > .sode__hint');
-			return (tip ? 'tip: ' + tip.dataset.pbTip + '; ' : '') + (h ? h.textContent : '');
+			return (tip ? 'tip: ' + tip.dataset.sodeTip + '; ' : '') + (h ? h.textContent : '');
 		})()`)
 		if got != want {
 			t.Errorf("%s: %q, want the hint %q", id, got, want)
@@ -150,13 +140,13 @@ func TestChromeSettingsRest(t *testing.T) {
 	// B2-24: the my-default buttons are outline buttons with short words, and Clear mine shows once a default is mine.
 	view(`[data-section="this-browser"]`)
 	b.waitFor("my-default buttons", `!!document.getElementById('my-default-theme')?.offsetParent`)
-	if got := text(`(() => { const s = document.getElementById('my-default-theme'); return [s.textContent, s.classList.contains('pb-btn--outline'), s.classList.contains('pb-btn--sm'), s.dataset.pbTip].join('|'); })()`); got != "Save for me|true|false|Save as my default in every browser" {
+	if got := text(`(() => { const s = document.getElementById('my-default-theme'); return [s.textContent, s.classList.contains('bl-btn--outline'), s.classList.contains('bl-btn--sm'), s.dataset.sodeTip].join('|'); })()`); got != "Save for me|true|false|Save as my default in every browser" {
 		t.Errorf("Save button %q", got)
 	}
 	b.eval(`document.getElementById('my-default-theme').click(); true`)
 	b.waitFor("Clear mine shown", `!!document.getElementById('my-default-clear-theme')?.offsetParent`)
 	b.shot("this-browser")
-	if got := text(`(() => { const s = document.getElementById('my-default-clear-theme'); return [s.textContent, s.classList.contains('pb-btn--outline')].join('|'); })()`); got != "Clear mine|true" {
+	if got := text(`(() => { const s = document.getElementById('my-default-clear-theme'); return [s.textContent, s.classList.contains('bl-btn--outline')].join('|'); })()`); got != "Clear mine|true" {
 		t.Errorf("Clear button %q", got)
 	}
 
@@ -165,8 +155,8 @@ func TestChromeSettingsRest(t *testing.T) {
 	b.eval(`document.getElementById('clear-history').click(); true`)
 	b.waitFor("confirm step", `!document.getElementById('clear-step2').hidden`)
 	b.shot("clear-history")
-	b.gapX("Clear History confirm", "--pb-space-5", "#clear-step2 > .pb-btn")
-	b.sameMiddle("Clear History confirm", "#clear-step2 > .pb-btn")
+	b.gapX("Clear History confirm", "--bl-space-5", "#clear-step2 .bl-btn")
+	b.sameMiddle("Clear History confirm", "#clear-step2 .bl-btn")
 	b.eval(`document.getElementById('clear-cancel').click(); true`)
 
 	// B2-01: an Access preset badge sits in its label: the Locks grid keeps two columns and the check group its checks.
@@ -185,8 +175,10 @@ func TestChromeSettingsRest(t *testing.T) {
 		const out = [];
 		for (const m of document.querySelectorAll('.sode__preset-mark')) {
 			const p = m.parentElement;
-			if (p.matches('.sode__fields, [role="group"]')) out.push(m.textContent + ' in ' + (p.className || p.getAttribute('role')));
+			if (p.matches('.sode__fields, .sode__field, [role="group"]')) out.push(m.textContent + ' in ' + (p.className || p.getAttribute('role')));
 		}
+		// The Guest role's label has a tip; its badge still goes in the label.
+		if (!document.querySelector('label[for="cfg-guest-role"] .sode__preset-mark')) out.push('no badge in the Guest role label');
 		const g = document.querySelector('[data-section="locks"] .sode__fields');
 		// auto-fit gives an empty track 0px.
 		const cols = getComputedStyle(g).gridTemplateColumns.split(' ').filter((w) => parseFloat(w) > 0).length;
@@ -195,8 +187,8 @@ func TestChromeSettingsRest(t *testing.T) {
 	})()`); got != "" {
 		t.Errorf("preset badges: %s", got)
 	}
-	b.gapX("Locks grid columns", "--pb-space-5", `[data-section="locks"] .sode__fields > .sode__field`)
-	b.sameMiddle("Main page badge on its check", "#cfg-lock-main + .pb-check__label", "#cfg-lock-main + .pb-check__label .sode__preset-mark")
+	b.gapX("Locks grid columns", "--bl-space-5", `[data-section="locks"] .sode__fields > .sode__field`)
+	b.sameMiddle("Main page badge on its check", "#cfg-lock-main + .bl-check__label", "#cfg-lock-main + .bl-check__label .sode__preset-mark")
 
 	// The badge is not part of the setting's name: the Save review's Setting column and the search index leave it out.
 	b.eval(`document.getElementById('settings-save').click(); true`)
@@ -220,8 +212,8 @@ func TestChromeSettingsEnvOnlyMyUser(t *testing.T) {
 	cfg := config.Defaults()
 	cfg.Routers[0].Address = sim
 	cfg.Normalize()
-	hist, _ := OpenHistory("")
-	sl, err := OpenSentLog(filepath.Join(t.TempDir(), "sent.jsonl"), 200_000)
+	hist, _ := logstore.OpenHistory("")
+	sl, err := logstore.OpenSentLog(filepath.Join(t.TempDir(), "sent.jsonl"), 200_000)
 	if err != nil {
 		t.Fatal(err)
 	}

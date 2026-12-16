@@ -19,5 +19,5 @@ func (a *App) SaveBookmarks(c *client, list []config.Bookmark) error {
 	return a.saveList(c, func(cur *config.Config) error {
 		cur.Bookmarks = config.CloneBookmarks(list)
 		return nil
-	}, func(cfg config.Config) any { return bookmarksMsg{T: "bookmarks", Bookmarks: cfg.Bookmarks} })
+	})
 }
