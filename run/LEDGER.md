@@ -2,7 +2,7 @@
 
 | # | stream | status | branch | notes |
 |---|---|---|---|---|
-| #933 | 1 foundation | todo | | brief body; docs only, first |
+| #933 | 1 foundation | merged | integration/belay-foundation | brief body; merged 87a9e57 (ff); reviewer checks ADR vs #932 |
 | #934 | 1 foundation | todo | | brief body; after #933; push runs full CI; fix before #935 |
 | #935 | 1 foundation | todo | | brief body; after #934 |
 | #936 | 2 prefs-roles | todo | | brief body; branch from integration/belay-foundation after #935 |
