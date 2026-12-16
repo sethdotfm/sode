@@ -3,7 +3,7 @@
 | # | stream | status | branch | notes |
 |---|---|---|---|---|
 | #933 | 1 foundation | merged | integration/belay-foundation | brief body; merged 87a9e57 (ff); reviewer checks ADR vs #932 |
-| #934 | 1 foundation | merged | integration/belay-foundation | brief body; merged 36f400c + fix 11a88cb (ff, 17 browser checks fixed); TipsOverModalEdge, LogUptimeStrip wait for #935; sode-server-nas icon needs owner sign-off; base.css control-h tokens cancel Density (#936/#937); --bl-commit vs --bl-commit-fill (#937); review: scoped .bl-chip__remove and .bl-btn sizing rules in Sode CSS |
+| #934 | 1 foundation | merged | integration/belay-foundation | brief body; merged 36f400c + fix 11a88cb (ff, 17 browser checks fixed); TipsOverModalEdge, LogUptimeStrip wait for #935; sode-server-nas approved by owner 2026-12-16; base.css control-h tokens cancel Density (#936/#937); --bl-commit vs --bl-commit-fill (#937); review: scoped .bl-chip__remove and .bl-btn sizing rules in Sode CSS |
 | #935 | 1 foundation | running | integration/belay-foundation | brief body; after #934 |
 | #936 | 2 prefs-roles | todo | | brief body; branch from integration/belay-foundation after #935 |
 | #937 | 2 prefs-roles | todo | | brief body; after #936 |
@@ -36,3 +36,4 @@
 - #933 review: color-roles.md:61 says no Sode state uses `override`; brief item 2 asks to name one (blue). AGENTS.md:46 widens Density 3 beyond #932 (kit: touch panel). web-layout.md:50 and color-roles.md:63 describe base.css overriding kit `bl-` rules with no KIT-FEEDBACK entry. Compact text in web-layout.md goes with #936.
 - Owner question from #933 (Branding colors vs kit state hues): answered 2026-12-16, drop branding colors (row `brand`).
 - Owner 2026-12-16 in chat: "Embrace Dark Cockpit and BL fully". Applies to #936, #937, #938 and `brand`: where the kit has a class, token or pattern for a job, use it and delete the Sode one; no Sode color that the kit or ADR 0013 does not give a job.
+- Owner 2026-12-16 in chat: `sode-server-nas` approved (option 1, keep Lucide server-nas in web/sodeicons.svg). Stream 1 fix round: AGENTS.md's Sode-owned icons line names it with `sode-grid`.
