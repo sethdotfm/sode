@@ -64,9 +64,13 @@
      still have the room of 9 picks and Select All. */
   grid-template-columns: minmax(6rem, max(14rem, 7 * var(--bl-control-h-sm))) auto;
   justify-content: start;
-  /* Never narrower than 9 columns of picks and Select All, so they show whole at each Density. The 1px keeps the
-     picker's round(down) from losing a column to a rounding error. */
-  min-width: calc(var(--sode-picker-cols) * (var(--sode-pick-w) + var(--sode-pick-gap)) - var(--sode-pick-gap) + var(--bl-space-3) + var(--sode-all-w) + 1px);
+  /* Never narrower than 9 columns of picks and Select All, but where that would leave Source and Destination under
+     about 10rem each (a large Density or Scale), as narrow as 4 columns. More columns scroll inside the picks. The 1px
+     keeps the picker's round(down) from losing a column to a rounding error. */
+  min-width: min(
+    calc(var(--sode-picker-cols) * var(--sode-step-w) - var(--sode-pick-gap) + var(--bl-space-3) + var(--sode-all-w) + 1px),
+    max(calc(var(--sode-min-cols) * var(--sode-step-w) - var(--sode-pick-gap) + var(--bl-space-3) + var(--sode-all-w) + 1px), calc(100vw - 28rem))
+  );
 }
 /* The box's own gap is the group's: a subgrid with a smaller gap grows its tracks by half the difference, and the text
    box ran into the space before Take. */
@@ -297,6 +301,8 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
 .sode__group--levels,
 .sode__box--levels {
   --sode-picker-cols: 9;
+  --sode-min-cols: 4;
+  --sode-step-w: calc(var(--sode-pick-w) + var(--sode-pick-gap));
   --sode-pick-w: var(--bl-control-h-sm);
   --sode-pick-gap: var(--bl-space-1);
   --sode-all-w: calc(7 * var(--bl-text-sm));

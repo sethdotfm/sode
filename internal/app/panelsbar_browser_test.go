@@ -106,12 +106,12 @@ func TestChromePanelsTopBar(t *testing.T) {
 	b.call("Emulation.setTouchEmulationEnabled", map[string]any{"enabled": true, "maxTouchPoints": 5})
 	b.open(srv.URL + "/panels")
 	b.waitFor("the phone layout", `document.documentElement.dataset.layout === 'phone'`)
-	b.waitFor("the phone bar is one row: the title, the icons and the status dots, with no words and no side scroll", `(() => {
-		const head = document.querySelector('.sode-panels__head'), parts = [head.querySelector('.sode-panels__title'), ...head.querySelectorAll('.sode-bar__tools > a'), head.querySelector('.sode__conn')];
+	b.waitFor("the phone bar is the title on its own row, then the icons and the status dots on one row, with no words and no side scroll", `(() => {
+		const head = document.querySelector('.sode-panels__head'), title = head.querySelector('.sode-panels__title'), tools = [...head.querySelectorAll('.sode-bar__tools > a')], parts = [...tools, head.querySelector('.sode__conn')];
 		const mid = (n) => { const r = n.getBoundingClientRect(); return r.top + r.height / 2; };
 		const dots = [...head.querySelectorAll('.sode__conn .sode__state')].filter((d) => d.getClientRects().length);
 		const words = [...head.querySelectorAll('.sode__conn .bl-status > :not(.sode__state), .sode__conn-addr')].filter((n) => n.getClientRects().length);
-		return parts.every((n) => n && n.getClientRects().length && Math.abs(mid(n) - mid(parts[0])) < 12) && dots.length === 2 && !words.length
+		return !!title && tools.length > 0 && title.getClientRects().length > 0 && mid(title) < mid(parts[0]) - 8 && parts.every((n) => n && n.getClientRects().length && Math.abs(mid(n) - mid(parts[0])) < 12) && dots.length === 2 && !words.length
 			&& document.documentElement.scrollWidth <= innerWidth && head.getBoundingClientRect().right <= innerWidth;
 	})()`)
 	b.shot("phone")
