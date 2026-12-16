@@ -13,8 +13,6 @@ export function againAnswers(now, presets) {
   return {
     again: true,
     was,
-    brandText: now.brandText || '',
-    brandBorder: now.brandBorder || '',
     name: '',
     pin: '',
     pin2: '',
@@ -32,8 +30,6 @@ export function againAnswers(now, presets) {
 // The fields Finish changes, as {key: value}: only those that differ from now. preset: the preset to apply, or null when the values already match the pick.
 export function againStage(d, now, presets = []) {
   const want = {
-    brandText: d.brandText.trim(),
-    brandBorder: d.brandBorder,
     routerTitle: (d.routerTitle || '').trim(),
     router: d.router.trim(),
     levels: +d.levels,

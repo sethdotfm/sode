@@ -78,7 +78,7 @@ func TestLocksOffByDefault(t *testing.T) {
 	if err := a.UserUnlock(c, "2468"); err != nil {
 		t.Fatal(err)
 	}
-	mustSave(t, a, c, map[string]any{"brandText": "Studio X"})
+	mustSave(t, a, c, map[string]any{"hiddenDsts": "Studio X"})
 }
 
 func TestUserUnlock(t *testing.T) {
@@ -93,7 +93,7 @@ func TestUserUnlock(t *testing.T) {
 	if err := a.UserUnlock(c, "2468"); err != nil {
 		t.Fatal(err)
 	}
-	mustSave(t, a, c, map[string]any{"brandText": "Studio X"})
+	mustSave(t, a, c, map[string]any{"hiddenDsts": "Studio X"})
 	if err := a.SaveFilterSets(c, nil); err != nil {
 		t.Fatalf("filter sets as the Administrator: %v", err)
 	}
@@ -247,12 +247,12 @@ func TestLockOverWebSocket(t *testing.T) {
 	if m := until("lockState"); m["locked"] != true {
 		t.Fatalf("batch not refused: %v", m)
 	}
-	brand := map[string]any{"value": "Studio X", "version": fieldVersion(a.r().cfg, "brandText")}
-	send(map[string]any{"t": "settingsSave", "id": 9, "fields": map[string]any{"brandText": brand}})
+	hidden := map[string]any{"value": "Studio X", "version": fieldVersion(a.r().cfg, "hiddenDsts")}
+	send(map[string]any{"t": "settingsSave", "id": 9, "fields": map[string]any{"hiddenDsts": hidden}})
 	if m := until("settingsSaveResult"); m["ok"] == true {
 		t.Fatalf("settingsSave not refused: %v", m)
 	}
-	if a.r().cfg.BrandText == "Studio X" {
+	if a.r().cfg.HiddenDsts == "Studio X" {
 		t.Fatal("a locked page saved settings")
 	}
 	send(map[string]any{"t": "clearHistory"})

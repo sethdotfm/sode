@@ -29,7 +29,7 @@ func TestChromeHomeShortcut(t *testing.T) {
 	b.open(srv.URL + "/#settings")
 	b.waitFor("Settings open", `document.documentElement.dataset.view === 'settings'`)
 	signInSettings(b)
-	b.eval(`{ const n = document.getElementById('cfg-brandtext'); n.focus(); n.value = 'Studio'; n.dispatchEvent(new Event('input', { bubbles: true })); } true`)
+	b.eval(`{ const n = document.getElementById('cfg-hidden'); n.focus(); n.value = 'Studio'; n.dispatchEvent(new Event('input', { bubbles: true })); } true`)
 	homeKey(b)
 	b.waitFor("an unsaved change warns and Settings stays", `!document.getElementById('settings-unsaved').hidden && document.documentElement.dataset.view === 'settings'`)
 	homeKey(b)

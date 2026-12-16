@@ -9,7 +9,7 @@ import (
 
 func saveRow(by string) Sent {
 	e := Sent{Kind: KindSettings, Why: "save", By: by, Result: "ok", Cmd: -1, Wire: -1, Dst: -1, Src: -1}
-	e.Save = &SettingsSave{Fields: []SavedField{{Key: "brandText", Old: []byte(`"a"`), New: []byte(`"b"`)}}}
+	e.Save = &SettingsSave{Fields: []SavedField{{Key: "hiddenDsts", Old: []byte(`"a"`), New: []byte(`"b"`)}}}
 	return e
 }
 

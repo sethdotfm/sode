@@ -333,18 +333,6 @@
   position: fixed;
   z-index: var(--bl-z-tooltip);
 }
-/* Separate and lower than the red lost-link outline, so that always shows over it. */
-.sode__brandframe {
-  border: var(--bl-space-2) solid var(--brand-color, transparent);
-  transition: border-color var(--bl-motion-drawer) var(--bl-ease); /* the motion tokens go to 0 under reduced motion */
-  inset: 0;
-  pointer-events: none;
-  position: fixed;
-  z-index: var(--bl-z-sticky);
-}
-.sode__brandframe[hidden] {
-  display: none;
-}
 /* Step in is the kit's override status: an override that is in force (docs/color-roles.md). */
 .sode__stepframe {
   border: var(--bl-space-3) solid var(--bl-status-override);
@@ -378,64 +366,6 @@
   top: calc(var(--sode-head-h, 3rem) + var(--sode-down-h, 0px));
 }
 :is(.sode__stepframe, .sode__stepbar)[hidden] {
-  display: none;
-}
-[data-brand="blue"] {
-  --brand-color: var(--bl-signal-07);
-}
-[data-brand="teal"] {
-  --brand-color: var(--bl-signal-06);
-}
-[data-brand="violet"] {
-  --brand-color: var(--bl-signal-09);
-}
-[data-brand="lilac"] {
-  --brand-color: var(--bl-signal-16);
-}
-/* Retired (config.BrandColors): not offered, but a saved config still draws them. Sky sits between teal and blue
-   (OKLCH hue 215); the kit has no signal token there. */
-[data-brand="sky"] {
-  --brand-color: light-dark(#008ca4, #4dc3dd);
-}
-[data-brand="slate"] {
-  --brand-color: var(--bl-signal-14);
-}
-[data-brand="green"] {
-  --brand-color: var(--bl-signal-05);
-}
-[data-brand="amber"] {
-  --brand-color: var(--bl-signal-02);
-}
-[data-brand="pink"] {
-  --brand-color: var(--bl-signal-11);
-}
-.sode__brand-preview {
-  align-items: center;
-  display: flex;
-  gap: var(--bl-space-4);
-}
-/* The custom picker, the border swatch and the app icon are one size. */
-.sode__brand-swatch,
-.sode__brand-preview .sode__colorpick {
-  block-size: 3rem;
-  inline-size: 3rem;
-}
-.sode__brand-swatch {
-  border: var(--bl-space-2) solid var(--brand-color, var(--bl-edge));
-}
-.sode__brand-icon {
-  display: block;
-  height: 3rem;
-  width: 3rem;
-}
-/* The caution under the page border picker, in Settings and the setup wizard (CAUTION_NOTE in accent.js). */
-.sode__brand-caution {
-  align-items: flex-start;
-  display: flex;
-  gap: var(--bl-space-2);
-  max-width: 32rem;
-}
-.sode__brand-caution[hidden] {
   display: none;
 }
 /* tooltip.js draws every data-bl-tip in a fixed element on the body (.sode__tip), so no modal or scroller cuts it off.
@@ -1606,31 +1536,6 @@
   opacity: 0;
   pointer-events: none;
   position: absolute;
-}
-.sode__colorpick {
-  block-size: calc(var(--bl-space-10) + var(--bl-space-5));
-  display: grid;
-  inline-size: calc(var(--bl-space-10) + var(--bl-space-5));
-  place-items: center;
-  position: relative;
-}
-.sode__colorpick[hidden] {
-  display: none;
-}
-.sode__colorpick > * {
-  grid-area: 1 / 1;
-}
-.sode__colorpick input {
-  block-size: 100%;
-  cursor: pointer;
-  inline-size: 100%;
-  padding: 0;
-}
-/* The swatch color is free, so the brush gets an outline in both directions. */
-.sode__colorpick .bl-icon {
-  color: #fff;
-  filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000);
-  pointer-events: none;
 }
 .sode__hint {
   color: var(--bl-text-muted);

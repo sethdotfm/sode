@@ -102,7 +102,7 @@ const src = (more = {}) => ({
   panels: [{ id: 'x1', name: 'Wall', type: 'grid' }],
   settings: [
     { section: 'this-browser', sectionTitle: 'This browser', topic: 'Preferences', id: 'cfg-theme', label: 'Theme' },
-    { section: 'branding', sectionTitle: 'Branding', topic: 'Look and feel', id: 'cfg-brand', label: 'Logo text' },
+    { section: 'history', sectionTitle: 'History', topic: 'Look and feel', id: 'cfg-hidden', label: 'Hidden destinations' },
     { section: 'users', sectionTitle: 'Users', topic: 'Access', id: 'users-manage', label: 'Manage users', button: 'users-manage' },
   ],
   who: who(),
@@ -160,9 +160,9 @@ test('catalogue: grey rows outside Rights or Role offer Step in or Approval', ()
   assert.equal(rowByKey(rows, 'preset:local:p2').access.ok, true);
 
   assert.equal(rowByKey(rows, 'setting:this-browser/cfg-theme').access.ok, true);
-  const brand = rowByKey(rows, 'setting:branding/cfg-brand');
-  assert.equal(brand.access.ok, false);
-  assert.deepEqual(brand.access.offer, ['approval', 'stepIn']);
+  const hidden = rowByKey(rows, 'setting:history/cfg-hidden');
+  assert.equal(hidden.access.ok, false);
+  assert.deepEqual(hidden.access.offer, ['approval', 'stepIn']);
   const users = rowByKey(rows, 'setting:users/users-manage');
   assert.equal(users.access.ok, false);
   assert.deepEqual(users.access.offer, ['stepIn']);
@@ -220,7 +220,7 @@ test('catalogue: the phone has no desktop-only rows and only its own Settings', 
   for (const a of desktop) assert.equal(rowByKey(rows, `action:${a.id}`), null, a.id);
   assert.equal(rowByKey(rows, 'page:editor'), null);
   assert.ok(rowByKey(rows, 'setting:this-browser/cfg-theme'));
-  assert.equal(rowByKey(rows, 'setting:branding/cfg-brand'), null);
+  assert.equal(rowByKey(rows, 'setting:history/cfg-hidden'), null);
 });
 
 test('paletteView: empty query lists last picks, then the categories', () => {
@@ -269,15 +269,15 @@ test('paletteView: a category, Settings sections, and a search inside a level', 
     secs.map((x) => [x.type, x.id, x.count]),
     [
       ['cat', 'this-browser', 1],
-      ['cat', 'branding', 1],
+      ['cat', 'history', 1],
       ['cat', 'users', 1],
     ],
   );
   assert.deepEqual(
-    paletteView(rows, { path: ['settings', 'branding'] }).map((x) => x.row.key),
-    ['setting:branding/cfg-brand'],
+    paletteView(rows, { path: ['settings', 'history'] }).map((x) => x.row.key),
+    ['setting:history/cfg-hidden'],
   );
-  assert.equal(pathText(['settings', 'branding'], rows), 'Settings › Branding');
+  assert.equal(pathText(['settings', 'history'], rows), 'Settings › History');
   assert.deepEqual(
     paletteView(rows, { path: ['settings'], query: 'theme' }).map((x) => x.row.key),
     ['setting:this-browser/cfg-theme'],

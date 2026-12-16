@@ -370,7 +370,7 @@ func TestCommitCallers(t *testing.T) {
 			a := userApp(t, false)
 			c := ada(t, a)
 			watch(a)
-			mustSave(t, a, c, map[string]any{"brandText": "Studio B"})
+			mustSave(t, a, c, map[string]any{"hiddenDsts": "Studio B"})
 			return a
 		}, 1, 0, 1},
 		{"filter sets", func(t *testing.T) *App {
@@ -479,7 +479,7 @@ func TestCommitCallers(t *testing.T) {
 			registerAll(a, c)
 			must(t, a.setupClaim(c, false, ""))
 			watch(a)
-			_, err := a.setupFinish(c, setupReq{BrandText: "Studio B", Name: "Ada", Pin: "2468", Title: "Studio Ultrix",
+			_, err := a.setupFinish(c, setupReq{Name: "Ada", Pin: "2468", Title: "Studio Ultrix",
 				Router: "127.0.0.1:2", Levels: 4, LevelNumbering: "0", FireMode: "native", SalvoGroup: 120, Preset: "secured"})
 			must(t, err)
 			return a

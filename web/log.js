@@ -13,7 +13,6 @@ import { fieldText, saveSummary } from './logsaves.js';
 import { statusText } from './statustext.js';
 import { PRESETS, DEFAULT_PRESET, MAX_SLOTS, slotLabel, rangeFor, slotFor, summary, uptimeAsk, uptimeLineKeys } from './uptime.js';
 import { uptimeBars, roveBars } from './uptimebars.js';
-import './brand.js';
 import { lockState } from './lock.js';
 import { lockCovers } from './lockrules.js';
 import './inboxdialog.js';
@@ -23,15 +22,9 @@ import './homekey.js';
 import './themekey.js';
 import { bigScrollAll } from './bigscroll.js';
 import { pullToLoad } from './widgets.js';
-import { panelsBar, barTitle } from './panelsbar.js';
+import { panelsBar } from './panelsbar.js';
 
 panelsBar(document.querySelector('.sode-log__head'));
-
-on('brand', ({ text }) => {
-  const title = document.querySelector('.sode-log__title');
-  barTitle(title, text, title.dataset.page);
-  document.title = title.textContent.trim();
-});
 
 // Entries are kept in finish order but stamped with when first sent (or queued), so the log
 // is not strictly in time order. A retried message can finish after later ones. Reading back

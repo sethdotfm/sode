@@ -105,7 +105,7 @@ func TestLogDownloadFullHasBothFilesAndUptime(t *testing.T) {
 	}
 	if err := a.saves.Append(&logstore.Sent{Seq: 5, Time: base.Add(4500 * time.Millisecond), Kind: logstore.KindSettings, Why: "save", By: "Ada",
 		Result: "ok", Cmd: -1, Wire: -1, Dst: -1, Src: -1, Save: &logstore.SettingsSave{Fields: []logstore.SavedField{
-			{Topic: "Look and feel", Section: "Branding", SectionID: "branding", Key: "brandText", Label: "Logo text and page title", Old: json.RawMessage(`""`), New: json.RawMessage(`"Studio B"`)},
+			{Topic: "Look and feel", Section: "History", SectionID: "history", Key: "hiddenDsts", Label: "Hidden destinations in History", Old: json.RawMessage(`""`), New: json.RawMessage(`"Studio B"`)},
 		}}}); err != nil {
 		t.Fatal(err)
 	}

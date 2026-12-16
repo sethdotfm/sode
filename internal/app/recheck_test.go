@@ -177,7 +177,7 @@ func TestSavePathsAskRecheckForCriticalFields(t *testing.T) {
 		edit(&s)
 		return map[string]any{"api": s}
 	}
-	wantSaved(t, p.saveLive(a, 10, map[string]any{"brandText": "Studio"}), "brandText")
+	wantSaved(t, p.saveLive(a, 10, map[string]any{"hiddenDsts": "Studio"}), "hiddenDsts")
 	wantRefused(t, p.saveLive(a, 9, map[string]any{aKey(a, "address"): "127.0.0.1:9"}), aKey(a, "address"), reasonRecheck)
 	wantRefused(t, p.saveLive(a, 11, map[string]any{"locks": config.Locks{Log: true}}), "locks", reasonRecheck)
 	wantRefused(t, p.saveLive(a, 12, map[string]any{"pinWaits": !a.r().cfg.PinWaits}), "pinWaits", reasonRecheck)

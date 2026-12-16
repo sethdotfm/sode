@@ -13,7 +13,7 @@ const check = () => ({
     categories: {
       settings: {
         items: [
-          { key: 'branding', name: 'Branding', clash: 'Branding', choice: 'new', size: 40 },
+          { key: 'history', name: 'History', clash: 'History', choice: 'new', size: 40 },
           { key: 'locks', name: 'Locks', same: true, size: 20 },
         ],
       },
@@ -83,9 +83,9 @@ test('the request names the ticked categories, items, sections and choices', () 
   assert.deepEqual(importReq(pick), {
     mode: 'add',
     categories: ['settings', 'presets'],
-    sections: ['branding'],
+    sections: ['history'],
     pick: { presets: ['p1'] },
-    choices: { settings: { branding: 'new' }, presets: { p1: 'rename' } },
+    choices: { settings: { history: 'new' }, presets: { p1: 'rename' } },
   });
   // A category with nothing ticked is not sent: an empty pick would mean everything to the server.
   setCat(c, pick, 'settings', false);
@@ -138,9 +138,9 @@ test('a Replace plan counts what it removes', () => {
 test('Use new on a clash makes the import Critical; other choices do not', () => {
   const c = check();
   const pick = newPick(c);
-  assert.deepEqual(criticalNames(c, pick), ['Branding', 'Bo', 'Show']);
+  assert.deepEqual(criticalNames(c, pick), ['History', 'Bo', 'Show']);
   pick.choices.presets.p1 = 'rename';
-  pick.choices.settings.branding = 'current';
+  pick.choices.settings.history = 'current';
   pick.choices.users.u1 = 'skip';
   assert.deepEqual(criticalNames(c, pick), []);
   pick.choices.presets.p1 = 'new';

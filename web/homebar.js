@@ -2,9 +2,9 @@
 // view. Home needs no Home link, so the Grid popup takes its place. Settings switches the view in this page, so
 // Settings' unsaved-edits rule still applies. The ids grid-open and settings-open are what other code and the browser
 // checks press.
-import { $, el, icon, emit, on, setTip } from './core.js';
+import { $, el, icon, emit, setTip } from './core.js';
 import { keyLabel } from './keys.js';
-import { panelsBar, barTitle } from './panelsbar.js';
+import { panelsBar } from './panelsbar.js';
 import { showGrid } from './gridpopup.js';
 
 function iconButton(cls, id, name, label) {
@@ -36,5 +36,3 @@ function settingsButton() {
 }
 
 panelsBar($('home-bar'), { panels: true, first: gridButton(), settings: settingsButton(), conn: $('conn') });
-
-on('brand', ({ text }) => barTitle($('home-bar').querySelector('.sode-panels__title'), text));

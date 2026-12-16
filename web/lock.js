@@ -65,7 +65,6 @@ import { askSignOut } from './signoutask.js';
 import { layout, onLayout } from './layout.js';
 import { namePicker } from './namepick.js';
 import { listedUser } from './namepickrules.js';
-import { setBrand } from './brandicon.js';
 import { motionMs, moveBrand, fitBrand } from './lockbrand.js';
 
 let heldUser = heldUserKept();
@@ -303,10 +302,6 @@ function showLock() {
   welcoming = false;
   clearFeedback();
   say('');
-  const text = S.cfg?.brandText?.trim() || 'Sode';
-  brand.textContent = text;
-  const frame = document.querySelector('.sode__brandframe');
-  setBrand(root, frame?.style.getPropertyValue('--brand-color').trim() || frame?.dataset.brand || '');
   // The page keeps its scroll; focus moves must not scroll it (desktop.js leaves its
   // focus-scroll alone while this is set).
   if (root.hidden) scrolled = { x: window.scrollX, y: window.scrollY };

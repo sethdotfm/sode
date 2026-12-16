@@ -18,7 +18,6 @@ import (
 var sectionNames = map[string]string{
 	"my-user":           "My user",
 	"everyone-defaults": "Everyone's defaults",
-	"branding":          "Branding",
 	"history":           "History",
 	"level-colors":      "Level colors",
 	"confirm":           "Confirm and results",

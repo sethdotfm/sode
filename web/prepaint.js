@@ -50,13 +50,9 @@
   kit?.set('theme', theme === 'system' ? 'auto' : theme);
   kit?.set('scale', pick('sode-scale', 'scale', ['100', '115', '130', '150'], '100'));
   kit?.set('density', pick('sode-density', 'density', ['1', '2', '3'], '2'));
-  // The accent from the last page border color, as brand.js left it (ACCENT_TOKENS in accent.js); the hello corrects it.
+  // The accent is always the kit's. A browser can still keep the accent of the removed page border color.
   try {
-    const a = JSON.parse(get('sode-accent'));
-    for (const k of ['--bl-accent', '--bl-accent-hover', '--bl-accent-wash']) {
-      const v = a?.[k];
-      if (typeof v === 'string' && /^light-dark\([#0-9a-f(),. rgba]+\)$/.test(v)) root.style.setProperty(k, v);
-    }
+    localStorage.removeItem('sode-accent');
   } catch {}
   if (themeOnly) return;
   let layout = pick('sode-layout', 'layout', ['auto', 'phone', 'desktop'], 'auto');

@@ -7,34 +7,20 @@ import (
 	"image/png"
 	"math"
 	"net/http"
-	"net/url"
 	"slices"
 	"strconv"
-	"strings"
 	"sync"
-	"sync/atomic"
-
-	"github.com/sethdotfm/sode/internal/config"
 )
 
-// App icon: Lucide "route" glyph on a solid tile. The default is the accent on dark. A brand colour fills the tile
-// and the glyph goes dark. Colours are config.BrandColors (dark signal tokens of web/base.css) or a custom #rrggbb.
+// App icon: Lucide "route" glyph on a solid dark tile, in the kit's dark accent (--bl-accent of
+// web/vendor/belay-ui/css/bl.tokens.css).
 var (
 	iconDark   = color.NRGBA{0x08, 0x08, 0x08, 0xff}
-	iconAccent = color.NRGBA{0x8b, 0x93, 0xff, 0xff}
+	iconAccent = color.NRGBA{0x45, 0xbd, 0xf0, 0xff}
 	iconSizes  = []int{180, 192, 512}
 )
 
-type iconKey struct {
-	size  int
-	brand string
-}
-
-var iconCache sync.Map // iconKey → []byte
-
-const maxCustomIcons = 64
-
-var customIcons atomic.Int64
+var iconCache sync.Map // size → []byte
 
 // Glyph in 24-unit space, stroke 2. It mirrors Lucide "route" (M9 19h8.5a3.5 3.5 0 0 0
 // 0-7h-11a3.5 3.5 0 0 1 0-7H15 plus circles at (6,19) and (18,5), r=3). Drawn at 56% of
@@ -73,25 +59,12 @@ func distArc(x, y, cx, cy, r float64, right bool) float64 {
 	return math.Min(math.Hypot(x-cx, y-(cy-r)), math.Hypot(x-cx, y-(cy+r)))
 }
 
-func hexColor(h string) color.NRGBA {
-	v, _ := strconv.ParseUint(strings.TrimPrefix(h, "#"), 16, 32)
-	return color.NRGBA{uint8(v >> 16), uint8(v >> 8), uint8(v), 0xff}
+func iconURL(size int) string {
+	return "icon.png?s=" + strconv.Itoa(size)
 }
 
-// iconURL: web/brandicon.js builds the same; brand "" = default look.
-func iconURL(size int, brand string) string {
-	u := "icon.png?s=" + strconv.Itoa(size)
-	if brand != "" {
-		u += "&c=" + url.QueryEscape(brand)
-	}
-	return u
-}
-
-func renderIcon(size int, brand string) []byte {
+func renderIcon(size int) []byte {
 	bg, fg := iconDark, iconAccent
-	if h, ok := config.BrandHex(brand); ok {
-		bg, fg = hexColor(h), iconDark
-	}
 	img := image.NewNRGBA(image.Rect(0, 0, size, size))
 	scale := float64(size) * 12 / 512 // pixels per glyph unit
 	off := (float64(size) - 24*scale) / 2
@@ -123,18 +96,9 @@ func serveIcon(w http.ResponseWriter, r *http.Request) {
 	if !slices.Contains(iconSizes, size) {
 		size = 192
 	}
-	brand := r.URL.Query().Get("c")
-	if _, ok := config.BrandHex(brand); !ok {
-		brand = ""
-	}
-	k := iconKey{size, brand}
-	b, ok := iconCache.Load(k)
+	b, ok := iconCache.Load(size)
 	if !ok {
-		b = renderIcon(size, brand)
-		// Any client can ask for any custom colour, so only a bounded number of them is kept.
-		if _, named := config.BrandColorByName(brand); named || brand == "" || customIcons.Add(1) <= maxCustomIcons {
-			b, _ = iconCache.LoadOrStore(k, b)
-		}
+		b, _ = iconCache.LoadOrStore(size, renderIcon(size))
 	}
 	w.Header().Set("Content-Type", "image/png")
 	w.Header().Set("Cache-Control", "public, max-age=3600")

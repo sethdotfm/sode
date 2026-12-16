@@ -5,7 +5,6 @@ import (
 	"net/http/httptest"
 	"os"
 	"strconv"
-	"strings"
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
@@ -32,7 +31,7 @@ func TestChromeSetupWizard(t *testing.T) {
 	}
 	next := `document.getElementById('setup-next')`
 	// Each step name shows on one line inside the steps row, and the dialog starts below the row.
-	// The administrator line shows once, on Style & User only.
+	// The administrator line shows once, on User only.
 	adminLine := func(step string, want int) {
 		b.waitFor(step+": the administrator line", `[...document.querySelectorAll('#setup-body *')].filter((n) => n.children.length === 0 && n.textContent === 'This user will be the administrator.').length === `+strconv.Itoa(want))
 	}
@@ -54,8 +53,8 @@ func TestChromeSetupWizard(t *testing.T) {
 	b.waitFor("the wizard", `!document.getElementById('setup').hidden && document.documentElement.hasAttribute('data-sode-setup')`)
 	b.waitFor("the patch page is hidden", `getComputedStyle(document.getElementById('patch-view')).display === 'none'`)
 	b.waitFor("Welcome", `document.getElementById('setup-title').textContent === 'Set up Sode'`)
-	stepsFit("Style & User")
-	adminLine("Style & User", 1)
+	stepsFit("User")
+	adminLine("User", 1)
 	// The footer gives the reason for a disabled Next as a muted hint, in red only for a real mistake. Its text is on
 	// the centre line of the Next label.
 	foot := func(what, text string, hint bool) {
@@ -74,9 +73,6 @@ func TestChromeSetupWizard(t *testing.T) {
 	}
 	foot("the first view says why Next is off, as a hint", "Enter your name.", true)
 
-	type_("setup-brandText", "Studio B")
-	foot("the optional site name brings no red", "Enter your name.", true)
-	b.waitFor("the name shows live in the bar", `(() => { const t = document.querySelector('#home-bar .sode-panels__title'); return !!t.offsetParent && t.textContent.trim() === 'Studio B'; })()`)
 	b.waitFor("the bar of Settings and /log: site name and status, no links, no Lock, no big name", `(() => {
 		const bar = document.getElementById('home-bar');
 		const shown = (n) => !!n && getComputedStyle(n).display !== 'none';
@@ -88,14 +84,6 @@ func TestChromeSetupWizard(t *testing.T) {
 		const dialog = document.getElementById('setup-dialog').getBoundingClientRect();
 		return Math.abs(bar.left - dialog.left) <= 1 && Math.abs(bar.right - dialog.right) <= 1;
 	})()`)
-	b.waitFor("each color has its name, and no retired color shows", `[...document.querySelectorAll('.sode-setup__swatch-name')].map((n) => n.offsetParent && n.textContent).join(' ') === 'Off Blue Teal Violet Lilac Custom'`)
-	b.waitFor("the heading and the label say Theme Color", `[...document.querySelectorAll('#setup-body .sode-setup__h')].some((h) => h.textContent === 'Sode Server Name and Theme Color')
-		&& document.getElementById('setup-brand-label').textContent === 'Theme color'`)
-	b.eval(`(() => { const c = document.querySelector('input[name="brandBorder"][type="color"]'); c.value = '#e05050'; c.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`)
-	b.waitFor("a custom color near a state color shows the caution note", `getComputedStyle(document.getElementById('setup-brand-caution')).visibility === 'visible'`)
-	b.eval(`document.querySelector('input[name="brandBorder"][value="teal"]').click(); true`)
-	b.waitFor("the border shows live", `document.querySelector('.sode__brandframe').dataset.brand === 'teal'`)
-	b.waitFor("Teal shows no note", `getComputedStyle(document.getElementById('setup-brand-caution')).visibility === 'hidden'`)
 	b.waitFor("Name, PIN and Repeat PIN are a third each, in one row", `(() => {
 		const r = ['setup-name', 'setup-pin', 'setup-pin2'].map((id) => document.getElementById(id).getBoundingClientRect());
 		const body = document.getElementById('setup-body').getBoundingClientRect();
@@ -202,7 +190,7 @@ func TestChromeSetupWizard(t *testing.T) {
 	b.waitFor("earlier steps lock", `!document.querySelector('#setup-steps [data-go]')`)
 	b.waitFor("Finish drops the kept answers", `sessionStorage.getItem('sode-setup-answers') === null`)
 	c := loadFile(t, a.cfgPath)
-	if ada, ok := c.FindUserByName("Ada"); !ok || ada.Role != config.RoleAdministrator || c.Routers[0].Address != sim || c.Routers[0].Title != "Studio Ultrix" || !c.PinWaits || c.BrandBorder != "teal" {
+	if ada, ok := c.FindUserByName("Ada"); !ok || ada.Role != config.RoleAdministrator || c.Routers[0].Address != sim || c.Routers[0].Title != "Studio Ultrix" || !c.PinWaits {
 		t.Fatalf("after Finish: %+v", c)
 	}
 	b.waitFor("signed in", `!!localStorage.getItem('sode-session')`)
@@ -232,8 +220,7 @@ func TestChromeSetupWizard(t *testing.T) {
 	b.eval(`location.hash = '#settings'; true`)
 	b.waitFor("Run setup again ready", `(() => { const x = document.getElementById('setup-again-open'); return !!x?.offsetParent && !x.disabled; })()`)
 	b.eval(`document.getElementById('setup-again-open').click(); true`)
-	b.waitFor("Run setup again", `!!document.getElementById('setup-brandText') && !`+next+`.disabled`)
-	b.eval(next + `.click(); true`)
+	b.waitFor("Run setup again starts at Router", `!!document.getElementById('setup-router') && !`+next+`.disabled`)
 	b.waitFor("its Address has no Filled from hint", `!!document.getElementById('setup-router') && !document.getElementById('setup-router').parentElement.querySelector('.sode__hint')`)
 	b.eval(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); true`)
 	b.waitFor("Escape closes it", `document.getElementById('setup').hidden`)
@@ -345,51 +332,5 @@ func TestChromeSetupFireModeHelp(t *testing.T) {
 	b.waitFor("Settings > Routers", `document.documentElement.dataset.view === 'settings' && !!document.getElementById('cfg-rt-fireMode')?.offsetParent`)
 	b.waitFor("the help button sits after the Multi destination label", `document.querySelector('label[for="cfg-rt-fireMode"]').nextElementSibling?.querySelector('#cfg-rt-fireMode-help')`)
 	helpOK("Settings", "cfg-rt-fireMode-help", `[document.getElementById('cfg-rt-fireMode')]`)
-	b.check()
-}
-
-// A new router address brings a hello with the saved config, which has no brand yet. The bar keeps the name and
-// Theme color of the answers through it.
-func TestChromeSetupKeepsBrand(t *testing.T) {
-	b := startBrowser(t)
-	sim := startSim(t)
-	a := setupApp(t, func(c *config.Config) { c.Routers[0].Address = sim })
-	ctx, cancel := context.WithCancel(context.Background())
-	done := make(chan struct{})
-	go func() { a.Run(ctx); close(done) }()
-	t.Cleanup(func() { cancel(); <-done })
-	srv := httptest.NewServer(a.Handler(web.FS))
-	t.Cleanup(func() { srv.CloseClientConnections(); srv.Close() })
-
-	type_ := func(id, text string) {
-		b.eval(`(() => { const i = document.getElementById('` + id + `'); i.focus(); i.value = '` + text + `'; i.dispatchEvent(new Event('input', {bubbles: true})); return true; })()`)
-	}
-	next := `document.getElementById('setup-next')`
-	b.open(srv.URL + "/")
-	b.waitFor("Welcome", `document.getElementById('setup-title')?.textContent === 'Set up Sode'`)
-	b.eval(`sessionStorage.clear(); true`)
-	b.eval(`document.querySelector('input[name="brandBorder"][value="teal"]').click(); true`)
-	type_("setup-brandText", "Studio B")
-	type_("setup-name", "Ada")
-	type_("setup-pin", "2468")
-	type_("setup-pin2", "2468")
-	b.waitFor("Next", `!`+next+`.disabled`)
-	b.eval(next + `.click(); true`)
-	b.waitFor("Router", `!!document.getElementById('setup-router')`)
-	brand := `(() => {
-		const title = document.querySelector('#home-bar .sode-panels__title').textContent.trim();
-		const accent = getComputedStyle(document.documentElement).getPropertyValue('--bl-accent').trim();
-		return title + ' ' + accent + ' ' + document.querySelector('.sode__brandframe').dataset.brand;
-	})()`
-	want := b.eval(brand).(string)
-	if !strings.HasPrefix(want, "Studio B ") || !strings.HasSuffix(want, " teal") {
-		t.Fatalf("before the new address the bar shows %q", want)
-	}
-	b.eval(`import('./core.js').then((m) => { window.hellos = 0; m.on('hello', () => window.hellos++); return true; })`)
-	type_("setup-router", "127.0.0.1:1")
-	b.waitFor("the hello after the new address", `window.hellos > 0`)
-	if got := b.eval(brand); got != want {
-		t.Fatalf("after the hello the bar shows %q, want %q", got, want)
-	}
 	b.check()
 }

@@ -136,7 +136,7 @@ func TestBrowserCopyWithNothingNewWritesNoRow(t *testing.T) {
 // onlySentinel writes a row and fails if another row came before it. The log writes in order.
 func onlySentinel(t *testing.T, a *App) {
 	t.Helper()
-	a.recordSave(Actor{Kind: actorUser, Name: "test"}, "sentinel", []logstore.SavedField{newSavedField("brandText", "branding", "x")}, false)
+	a.recordSave(Actor{Kind: actorUser, Name: "test"}, "sentinel", []logstore.SavedField{newSavedField("hiddenDsts", "history", "x")}, false)
 	rows := waitSaves(t, a, 1)
 	if len(rows) != 1 || rows[0].Why != "sentinel" {
 		t.Fatalf("rows %+v", rows)

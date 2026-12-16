@@ -5,7 +5,6 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import vm from 'node:vm';
 import { PREFS, resolve, cachedProfile } from '../prefs.js';
-import { accentFor, accentTokens, ACCENT_TOKENS } from '../accent.js';
 
 const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'prepaint.js'), 'utf8');
 
@@ -18,10 +17,11 @@ function run({ own = {}, profile, global, session, tab, phoneMedia = false, only
   if (session) store.set('sode-session', 'tok');
   const dataset = {};
   const document = { documentElement: { dataset, style: { setProperty: (k, v) => (style[k] = v) } }, currentScript: { dataset: only ? { only } : {} } };
-  const localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null) };
+  const localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), removeItem: (k) => store.delete(k) };
   const sessionStorage = { getItem: (k) => (k === 'sode-tab-session' && tab ? 'tok' : null) };
   vm.runInNewContext(src, { document, localStorage, sessionStorage, matchMedia: () => ({ matches: phoneMedia }), blPrefs });
   Object.defineProperty(dataset, 'kit', { value: blPrefs?.got });
+  Object.defineProperty(dataset, 'store', { value: store });
   return dataset;
 }
 
@@ -85,23 +85,13 @@ test('prepaint with data-only=theme sets only the theme, scale and density', () 
   assert.deepEqual(ds.kit, { theme: 'dark', scale: '130', density: '3' });
 });
 
-test('prepaint sets the accent tokens brand.js keeps, on every page', () => {
-  const tokens = accentTokens(accentFor('#5fb2e8'));
+test('prepaint sets no accent and drops the kept accent of the removed page border color', () => {
+  const kept = JSON.stringify({ '--bl-accent': 'light-dark(#0a6f9f, #5fb2e8)' });
   for (const only of [undefined, 'theme']) {
     const style = {};
-    run({ own: { 'sode-accent': JSON.stringify(tokens) }, only, style });
-    assert.deepEqual(style, tokens);
-  }
-  assert.deepEqual(Object.keys(tokens), ACCENT_TOKENS);
-  assert.ok(src.includes(ACCENT_TOKENS.map((k) => `'${k}'`).join(', ')), 'prepaint.js lists ACCENT_TOKENS');
-});
-
-test('prepaint sets no accent with no key or a bad one', () => {
-  const bad = [undefined, 'junk', '{}', JSON.stringify({ '--bl-accent': 'red;x' }), JSON.stringify({ '--bl-bg': 'light-dark(#000000, #ffffff)' })];
-  for (const v of bad) {
-    const style = {};
-    run({ own: v === undefined ? {} : { 'sode-accent': v }, style });
-    assert.deepEqual(style, {}, v);
+    const ds = run({ own: { 'sode-accent': kept }, only, style });
+    assert.deepEqual(style, {});
+    assert.equal(ds.store.has('sode-accent'), false);
   }
 });
 

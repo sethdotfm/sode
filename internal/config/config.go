@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -23,10 +22,7 @@ type Config struct {
 	Routers []Router `yaml:"-" json:"-"`
 	// RouterShow: what the status bar shows next to the Routers icon (address, name or none), the same for every
 	// router. Releases before it kept it on each router (`statusLabel` of the first router, read by UnmarshalYAML).
-	RouterShow string `yaml:"statusLabel" json:"routerShow"`
-	// Brand fields are display only.
-	BrandText            string   `yaml:"brandText,omitempty" json:"brandText"`
-	BrandBorder          string   `yaml:"brandBorder,omitempty" json:"brandBorder"`
+	RouterShow           string   `yaml:"statusLabel" json:"routerShow"`
 	ConfirmLockoutMs     int      `yaml:"confirmLockoutMs" json:"confirmLockoutMs"`
 	ResultDismissSeconds int      `yaml:"resultDismissSeconds" json:"resultDismissSeconds"`
 	ConfirmEnter         bool     `yaml:"confirmEnter" json:"confirmEnter"`
@@ -83,64 +79,6 @@ var PanelActs = []string{"session", "api", "both", "public"}
 
 // MaxFilterSetsBytes keeps a filterSets message under the 64 KiB read limit.
 const MaxFilterSetsBytes = 48 << 10
-
-// Hex is the dark-mode value web/base.css maps the name to. The server draws the app icon with it, and the page makes
-// the accent from it (web/accent.js). A Retired color is not offered, but a config that has it still loads and draws.
-type BrandColor struct {
-	Name    string `json:"name"`
-	Label   string `json:"label"`
-	Hex     string `json:"hex"`
-	Retired bool   `json:"retired,omitempty"`
-}
-
-// Never red: that is the lost-link outline. The offered hues stay clear of the state colors, and each offered color is
-// far enough from the others to tell apart (docs/color-roles.md, web/test/accent.test.mjs). Green, amber and pink are
-// retired: their hues are routed, caution and protected. Sky and Slate are retired: they looked too much like Blue and
-// Teal.
-var BrandColors = []BrandColor{
-	{"blue", "Blue", "#5fb2e8", false},
-	{"teal", "Teal", "#5ccfc9", false},
-	{"violet", "Violet", "#a67ef0", false},
-	{"lilac", "Lilac", "#c4a3d4", false},
-	{"sky", "Sky", "#4dc3dd", true},
-	{"slate", "Slate", "#a3b4d4", true},
-	{"green", "Green", "#5fd09a", true},
-	{"amber", "Amber", "#e8a35e", true},
-	{"pink", "Pink", "#e87bb3", true},
-}
-
-func BrandColorByName(name string) (BrandColor, bool) {
-	i := slices.IndexFunc(BrandColors, func(c BrandColor) bool { return c.Name == name })
-	if i < 0 {
-		return BrandColor{}, false
-	}
-	return BrandColors[i], true
-}
-
-var customHex = regexp.MustCompile(`^#[0-9a-f]{6}$`)
-
-// BrandHex is the tile and border colour of a brandBorder value: a BrandColors name, or a custom "#rrggbb"
-// (lowercase, as Normalize leaves it).
-func BrandHex(v string) (string, bool) {
-	if c, ok := BrandColorByName(v); ok {
-		return c.Hex, true
-	}
-	if customHex.MatchString(v) {
-		return v, true
-	}
-	return "", false
-}
-
-// BrandNames are the offered names, without the retired ones.
-func BrandNames() []string {
-	var out []string
-	for _, c := range BrandColors {
-		if !c.Retired {
-			out = append(out, c.Name)
-		}
-	}
-	return out
-}
 
 // DeviceDefaults mirrors the per-browser prefs in web/prefs.js.
 type DeviceDefaults struct {
@@ -334,7 +272,6 @@ func (c *Config) Normalize() {
 	if c.InstallUID == "" {
 		c.InstallUID = newRouterUID()
 	}
-	c.BrandText = strings.TrimSpace(c.BrandText)
 	if c.RouterShow = strings.ToLower(strings.TrimSpace(c.RouterShow)); c.RouterShow == "" {
 		c.RouterShow = "address"
 	}
@@ -344,7 +281,6 @@ func (c *Config) Normalize() {
 	c.normalizeUsers()
 	c.normalizeAPI()
 	c.dropRetiredKeys()
-	c.BrandBorder = strings.ToLower(strings.TrimSpace(c.BrandBorder))
 	if c.TrustedProxies == nil {
 		c.TrustedProxies = []string{}
 	}

@@ -107,7 +107,6 @@ export const DICT = {
     'wall tablet',
   ],
   'run-setup-again': ['setup', 'set up', 'wizard', 'first run', 'start again', 'fresh install'],
-  branding: ['brand', 'logo', 'name', 'title', 'border', 'colour', 'color', 'icon', 'identify', 'favicon', 'tab'],
   locks: [
     'password',
     'pin',
@@ -192,7 +191,7 @@ export const DICT = {
     'panels',
     'artwork',
   ],
-  'setup-again-open': ['setup', 'set up', 'wizard', 'run setup again', 'branding', 'router', 'access preset'],
+  'setup-again-open': ['setup', 'set up', 'wizard', 'run setup again', 'router', 'access preset'],
   'xi-open': ['export', 'import', 'backup', 'back up everything', 'restore', 'zip', 'file', 'download', 'include pins', 'transfer', 'copy to another site'],
 
   // ---- This browser / Defaults
@@ -299,10 +298,6 @@ export const DICT = {
   'cfg-lockout': ['confirm', 'lockout', 'letter', 'delay', 'ms', 'milliseconds', 'confirm dialog', 'wait', 'safety', 'accidental'],
   'cfg-rt-tallyResyncSeconds': ['resync', 'reread', 'poll', 'routes', 'tally', 'interval', 'seconds', 'refresh', 'dump'],
   'cfg-enter': ['enter', 'return', 'confirm', 'keyboard', 'key', 'submit', 'confirm dialog'],
-
-  // ---- Branding
-  'cfg-brandtext': ['brand', 'logo', 'name', 'title', 'text', 'page title', 'tab title', 'rename'],
-  'cfg-brandborder': ['theme color', 'border', 'colour', 'color', 'accent', 'frame', 'outline', 'identify', 'brand', 'multiple servers', 'edge'],
 
   // ---- Router
   'cfg-rt-address': ['router', 'ip', 'address', 'host', 'hostname', 'port', 'tcp', 'connect', 'ultrix', 'host:port'],

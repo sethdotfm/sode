@@ -21,7 +21,6 @@ routers:
       futureRouterKey: kept
 installUid: c0ffee0000000001
 statusLabel: name
-brandText: Desk
 confirmLockoutMs: 500
 resultDismissSeconds: 8
 confirmEnter: false

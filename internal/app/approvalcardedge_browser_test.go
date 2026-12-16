@@ -26,7 +26,7 @@ func TestChromeApprovalCardClearsPageBar(t *testing.T) {
 
 	bo := dialPeer(t, a)
 	bo.signIn("Bo", "567890")
-	asked(t, bo.askSave(7, map[string]any{"brandText": "Studio B"}))
+	asked(t, bo.askSave(7, map[string]any{"hiddenDsts": "Studio B"}))
 	b.waitFor("approver card", `!!document.querySelector('[data-approval-card]')?.offsetParent`)
 	b.waitFor("the card is in place", `document.querySelector('[data-approval-card]').getAnimations().length === 0`)
 	b.shot("card")

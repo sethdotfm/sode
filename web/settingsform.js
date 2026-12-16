@@ -4,8 +4,6 @@
 import { $, el, S, icon, routerData, labelText, setTip } from './core.js';
 import { levelColor } from './levelview.js';
 import { resolve, toGlobal } from './prefs.js';
-import { iconURL, setBrand } from './brandicon.js';
-import { brandCaution, pickerColors, CAUTION_NOTE } from './accent.js';
 import { parseFilter, compileFilter } from './filter.js';
 import { routerName } from './routerlinkrules.js';
 import { intProblem, positionTip, hiddenRouterChoice, hiddenProblem } from './settingsrules.js';
@@ -26,38 +24,6 @@ const rgbHex = (css) =>
     .map((c) => Number(c).toString(16).padStart(2, '0'))
     .join('');
 
-// brandBorder is a color name or a custom #rrggbb; the select shows "custom" for the second and the color input holds it.
-const brandValue = () => ($('cfg-brandborder').value === 'custom' ? $('cfg-brandcustom').value : $('cfg-brandborder').value);
-
-// Previewed before save: window border and the app icon the server draws (icon.go).
-function renderBrandPreview() {
-  const c = brandValue();
-  $('cfg-brandcustom-wrap').hidden = $('cfg-brandborder').value !== 'custom';
-  setBrand($('brand-swatch'), c);
-  $('brand-icon').src = iconURL(180, c);
-  $('brand-caution').hidden = !brandCaution(c, S.brandColors);
-}
-function fillBrandColors(v) {
-  const sel = $('cfg-brandborder');
-  const opt = (value, text) => Object.assign(el('option', null, text), { value });
-  sel.replaceChildren(opt('', 'Off'), ...pickerColors(S.brandColors, v).map((c) => opt(c.name, c.label)), opt('custom', 'Custom…'));
-  const custom = (v || '').startsWith('#');
-  sel.value = custom ? 'custom' : v || '';
-  if (custom) $('cfg-brandcustom').value = v;
-}
-$('cfg-brandborder').addEventListener('change', () => {
-  const custom = $('cfg-brandborder').value === 'custom';
-  // Custom starts from the color shown before, not the input's black.
-  const was = rgbHex(getComputedStyle($('brand-swatch')).borderTopColor);
-  if (custom && /^#[0-9a-f]{6}$/.test(was)) $('cfg-brandcustom').value = was;
-  renderBrandPreview();
-});
-// The swatch is a real color input under its label, so a click opens the picker at the swatch. showPicker() from the
-// select's change handler opens it at the select instead.
-$('cfg-brandcustom-wrap').append(icon('paintbrush', false));
-$('cfg-brandcustom').addEventListener('input', renderBrandPreview);
-$('brand-caution').append(icon('triangle-alert'), el('span', null, CAUTION_NOTE));
-
 function fillHiddenRouters() {
   const { opts, hidden } = hiddenRouterChoice(S.cfg.hiddenDstsRouter || '', S.routers, routerName);
   $('cfg-hidden-router').replaceChildren(...opts.map((o) => Object.assign(el('option', null, o.text), { value: o.value })));
@@ -72,8 +38,6 @@ export function fillForm() {
     else if (f.dataset.type === 'list') f.value = (v || []).join(', ');
     else f.value = v ?? '';
   }
-  fillBrandColors(S.cfg.brandBorder);
-  renderBrandPreview();
   renderColors(S.cfg.levelColors || []);
   for (const page of ['main', 'log', 'panel']) $(`cfg-lock-${page}`).checked = !!S.cfg.locks?.[page];
   $('cfg-new-persistent').checked = !!S.cfg.newUserDefaults?.persistent;
@@ -101,7 +65,6 @@ export function readSettings() {
     else c[k] = f.value.trim();
   }
   if (Number.isNaN(c.autoLockMinutes)) c.autoLockMinutes = 0;
-  c.brandBorder = brandValue();
   c.locks = { main: $('cfg-lock-main').checked, log: $('cfg-lock-log').checked, panel: $('cfg-lock-panel').checked };
   c.newUserDefaults = { persistent: $('cfg-new-persistent').checked, noAutoLock: $('cfg-new-no-auto-lock').checked };
   c.levelColors = [...$('cfg-colors').querySelectorAll('input.bl-input')].map((f) => f.value.trim());

@@ -55,7 +55,6 @@ routers:
       protectDevice: 7
 installUid: c0ffee0000000003
 statusLabel: address
-brandText: Desk
 confirmLockoutMs: 500
 resultDismissSeconds: 8
 confirmEnter: false

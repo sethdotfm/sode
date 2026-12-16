@@ -99,8 +99,8 @@ func TestRequireHTTPSSaveNeedsSecureRequest(t *testing.T) {
 		t.Fatal("not turned on")
 	}
 	// Staying on from an insecure connection is not a toggle.
-	mustSave(t, a, &client{}, map[string]any{"requireHttps": true, "brandText": "Studio X"})
-	if a.r().cfg.BrandText != "Studio X" {
+	mustSave(t, a, &client{}, map[string]any{"requireHttps": true, "hiddenDsts": "Studio X"})
+	if a.r().cfg.HiddenDsts != "Studio X" {
 		t.Fatal("resave while on did not save")
 	}
 }

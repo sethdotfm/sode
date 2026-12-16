@@ -8,3 +8,4 @@
 - Changed: With one router of several down, the Routers status is red in a red chip, with its words ("1 of 2 down").
 - Changed: A Take that succeeded has a green result banner again. The head of the Take confirm is amber, not red.
 - Changed: The current place and chosen values (History's Filters while on, the setup steps and the picked preset) are grey, not the accent. A staged destination has the orange tint of the kit's view color.
+- Removed: Branding in Settings and the server name and Theme color in the setup wizard. The header, the page title and the installed app's name are Sode. The accent and the app icon are the kit's. There is no border round the page. A `config.yaml` with `brandText` or `brandBorder` still loads, and Sode drops the two keys at its next write. Run setup again starts at the Router step.

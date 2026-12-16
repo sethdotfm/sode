@@ -31,7 +31,7 @@ function valuesNow() {
   return out;
 }
 
-// Each write fires the events its own field listens to (the brand preview, the level numbering labels).
+// Each write fires the events its own field listens to (the level numbering labels).
 function write(key, value) {
   if (key in STEP_KEYS) return stageFirstRouter(STEP_KEYS[key], value);
   const node = form.querySelector(`[data-key="${key}"]`);

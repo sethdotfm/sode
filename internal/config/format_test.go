@@ -11,12 +11,12 @@ import (
 
 func TestV2ConfigLoadsUnchanged(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "config.yaml")
-	os.WriteFile(p, []byte("format: 2\nrouters: [{address: 10.0.0.5:8910, levels: 4}]\nbrandText: Studio\n"), 0o600)
+	os.WriteFile(p, []byte("format: 2\nrouters: [{address: 10.0.0.5:8910, levels: 4}]\nconfirmLockoutMs: 700\n"), 0o600)
 	c, exists, err := Load(p)
 	if err != nil || !exists {
 		t.Fatalf("load: exists=%v err=%v", exists, err)
 	}
-	if c.Format != Format || c.Routers[0].Address != "10.0.0.5:8910" || c.Routers[0].Levels != 4 || c.BrandText != "Studio" {
+	if c.Format != Format || c.Routers[0].Address != "10.0.0.5:8910" || c.Routers[0].Levels != 4 || c.ConfirmLockoutMs != 700 {
 		t.Fatalf("got %+v", c)
 	}
 	if k := c.UnknownKeys(); len(k) != 0 {

@@ -33,7 +33,6 @@ func legacyHello(a *App, p helloPage) []byte {
 	m["configPath"] = a.cfgPath
 	m["notSaved"] = a.cfgPath == ""
 	m["version"] = VersionLabel()
-	m["brandColors"] = config.BrandColors
 	m["installUid"] = r.cfg.InstallUID
 	m["routers"] = a.helloRouters(r) // TestHelloListsEveryRouter checks it
 	b, _ := json.Marshal(m)

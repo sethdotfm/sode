@@ -49,17 +49,17 @@ func wantRefused(t *testing.T, r map[string]any, key, reason string) map[string]
 	return f
 }
 
-func TestOneSaveTrustedSavesBrandingNotLevelColors(t *testing.T) {
+func TestOneSaveTrustedSavesHistoryNotLevelColors(t *testing.T) {
 	a := userApp(t, false)
 	setFlags(t, a, "Ana", true, false)
 	p := dialPeer(t, a)
 	p.signIn("Ana", "1234")
-	r := p.saveFields(1, map[string]any{"brandText": "Studio B", "levelColors": []string{"#abcdef"}})
-	wantSaved(t, r, "brandText")
+	r := p.saveFields(1, map[string]any{"hiddenDsts": "Studio B", "levelColors": []string{"#abcdef"}})
+	wantSaved(t, r, "hiddenDsts")
 	wantRefused(t, r, "levelColors", "needs Approval")
 	got := a.r().cfg
-	if got.BrandText != "Studio B" {
-		t.Fatalf("brandText not saved: %q", got.BrandText)
+	if got.HiddenDsts != "Studio B" {
+		t.Fatalf("hiddenDsts not saved: %q", got.HiddenDsts)
 	}
 	if len(got.LevelColors) == 1 && got.LevelColors[0] == "#abcdef" {
 		t.Fatal("a refused field was written")
@@ -72,15 +72,15 @@ func TestConfigMessageSavesNothing(t *testing.T) {
 	setFlags(t, a, "Ana", true, false)
 	p := dialPeer(t, a)
 	p.signIn("Ana", "1234")
-	before := a.r().cfg.BrandText
+	before := a.r().cfg.HiddenDsts
 	retired := "config"
-	p.send(map[string]any{"t": retired, retired: map[string]any{"brandText": "Studio B"}})
+	p.send(map[string]any{"t": retired, retired: map[string]any{"hiddenDsts": "Studio B"}})
 	// The read loop handles messages in order, so this answer comes after the config message.
 	if r := p.ask("presets", 2, map[string]any{"presets": []any{}}); r["ok"] != true {
 		t.Fatalf("presets: %v", r)
 	}
-	if got := a.r().cfg.BrandText; got != before {
-		t.Fatalf("a config message saved brandText %q", got)
+	if got := a.r().cfg.HiddenDsts; got != before {
+		t.Fatalf("a config message saved hiddenDsts %q", got)
 	}
 }
 
@@ -88,12 +88,12 @@ func TestOneSaveStandardUserGetsRoleForAccess(t *testing.T) {
 	a := userApp(t, false)
 	p := dialPeer(t, a)
 	p.signIn("Ana", "1234")
-	r := p.saveFields(1, map[string]any{"autoLockMinutes": 5, "brandText": "X"})
+	r := p.saveFields(1, map[string]any{"autoLockMinutes": 5, "hiddenDsts": "X"})
 	if f := wantRefused(t, r, "autoLockMinutes", "Role"); f["value"] != nil {
 		t.Fatalf("a Hidden field's value went to a Standard user: %v", f)
 	}
-	wantRefused(t, r, "brandText", "needs Approval")
-	if got := a.r().cfg; got.AutoLockMinutes == 5 || got.BrandText == "X" {
+	wantRefused(t, r, "hiddenDsts", "needs Approval")
+	if got := a.r().cfg; got.AutoLockMinutes == 5 || got.HiddenDsts == "X" {
 		t.Fatalf("a refused field was written: %+v", got)
 	}
 }
@@ -103,18 +103,18 @@ func TestOneSaveConflictIsRefusedAlone(t *testing.T) {
 	p1, p2 := dialPeer(t, a), dialPeer(t, a)
 	p1.signIn("Ada", "2468")
 	p2.signIn("Ada", "2468")
-	wantSaved(t, p1.saveFields(1, map[string]any{"brandText": "First"}), "brandText")
-	r := p2.saveFields(2, map[string]any{"brandText": "Second", "resultDismissSeconds": 9})
-	f := wantRefused(t, r, "brandText", "conflict")
+	wantSaved(t, p1.saveFields(1, map[string]any{"hiddenDsts": "First"}), "hiddenDsts")
+	r := p2.saveFields(2, map[string]any{"hiddenDsts": "Second", "resultDismissSeconds": 9})
+	f := wantRefused(t, r, "hiddenDsts", "conflict")
 	if f["value"] != "First" {
 		t.Fatalf("conflict does not carry the saved value: %v", f)
 	}
 	wantSaved(t, r, "resultDismissSeconds")
-	if got := a.r().cfg; got.BrandText != "First" || got.ResultDismissSeconds != 9 {
-		t.Fatalf("got brandText %q, resultDismissSeconds %d", got.BrandText, got.ResultDismissSeconds)
+	if got := a.r().cfg; got.HiddenDsts != "First" || got.ResultDismissSeconds != 9 {
+		t.Fatalf("got hiddenDsts %q, resultDismissSeconds %d", got.HiddenDsts, got.ResultDismissSeconds)
 	}
-	p2.hello["versions"].(map[string]any)["brandText"] = f["version"]
-	wantSaved(t, p2.saveFields(3, map[string]any{"brandText": "Second"}), "brandText")
+	p2.hello["versions"].(map[string]any)["hiddenDsts"] = f["version"]
+	wantSaved(t, p2.saveFields(3, map[string]any{"hiddenDsts": "Second"}), "hiddenDsts")
 }
 
 func TestOneSaveRefusesOnlyTheFieldsThatFailTogether(t *testing.T) {
@@ -131,8 +131,8 @@ func TestOneSaveRefusesOnlyTheFieldsThatFailTogether(t *testing.T) {
 	p := dialPeer(t, a)
 	p.signInRechecked("Ada", "2468")
 	ada, bo := "user/"+userID(t, a, "Ada")+"/role", "user/"+userID(t, a, "Bo")+"/role"
-	r := saveLive(p, a, 1, map[string]any{ada: config.RoleStandard, bo: config.RoleStandard, "brandText": "X"}, nil)
-	wantSaved(t, r, "brandText")
+	r := saveLive(p, a, 1, map[string]any{ada: config.RoleStandard, bo: config.RoleStandard, "hiddenDsts": "X"}, nil)
+	wantSaved(t, r, "hiddenDsts")
 	wantRefused(t, r, ada, "invalid")
 	wantRefused(t, r, bo, "invalid")
 }
@@ -142,14 +142,14 @@ func TestOneSaveWritesOnlyChangedFields(t *testing.T) {
 	p1, p2 := dialPeer(t, a), dialPeer(t, a)
 	p1.signIn("Ada", "2468")
 	p2.signIn("Ada", "2468")
-	wantSaved(t, p1.saveFields(1, map[string]any{"brandText": "First"}), "brandText")
+	wantSaved(t, p1.saveFields(1, map[string]any{"hiddenDsts": "First"}), "hiddenDsts")
 	wantSaved(t, p2.saveFields(2, map[string]any{"resultDismissSeconds": 9}), "resultDismissSeconds")
-	if got := a.r().cfg.BrandText; got != "First" {
+	if got := a.r().cfg.HiddenDsts; got != "First" {
 		t.Fatalf("a field not sent was written: %q", got)
 	}
 	before := a.r()
-	r := p1.saveFields(3, map[string]any{"brandText": "First"})
-	if f := resultFor(t, r, "brandText"); f["status"] != "unchanged" {
+	r := p1.saveFields(3, map[string]any{"hiddenDsts": "First"})
+	if f := resultFor(t, r, "hiddenDsts"); f["status"] != "unchanged" {
 		t.Fatalf("want unchanged, got %v", f)
 	}
 	if a.r() != before {
@@ -177,11 +177,11 @@ func TestOneSaveUnderLockIsRefused(t *testing.T) {
 	p.signIn("Ada", "2468")
 	p.send(map[string]any{"t": "userLock"})
 	p.until("lockState")
-	r := p.saveFields(1, map[string]any{"brandText": "X"})
+	r := p.saveFields(1, map[string]any{"hiddenDsts": "X"})
 	if e, _ := r["err"].(string); r["ok"] == true || !strings.Contains(e, "locked") {
 		t.Fatalf("want a locked refusal: %v", r)
 	}
-	if a.r().cfg.BrandText == "X" {
+	if a.r().cfg.HiddenDsts == "X" {
 		t.Fatal("saved under the Lock")
 	}
 }

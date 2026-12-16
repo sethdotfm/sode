@@ -306,7 +306,7 @@ func TestRequestApprovalOnePerBrowser(t *testing.T) {
 	ana := dialPeer(t, a)
 	ana.signIn("Ana", "1234")
 	asked(t, ana.askSave(7, map[string]any{"confirmLockoutMs": 900}))
-	if r := ana.askSave(8, map[string]any{"brandText": "X"}); r["ok"] == true {
+	if r := ana.askSave(8, map[string]any{"hiddenDsts": "X"}); r["ok"] == true {
 		t.Fatalf("a second request was taken: %v", r)
 	}
 	ana.send(map[string]any{"t": "approvalCancel"})
@@ -325,9 +325,9 @@ func TestRequestApprovalCardLeavesOutHiddenFields(t *testing.T) {
 	bo := approver(t, a, "Bo", "567890")
 	ana := dialPeer(t, a)
 	ana.signIn("Ana", "1234")
-	asked(t, ana.askSave(7, map[string]any{"brandText": "X", "autoLockMinutes": 5}))
+	asked(t, ana.askSave(7, map[string]any{"hiddenDsts": "X", "autoLockMinutes": 5}))
 	ch, _ := bo.until("approvalCard")["changes"].([]any)
-	if len(ch) != 1 || ch[0].(map[string]any)["key"] != "brandText" {
+	if len(ch) != 1 || ch[0].(map[string]any)["key"] != "hiddenDsts" {
 		t.Fatalf("card changes: %v", ch)
 	}
 }

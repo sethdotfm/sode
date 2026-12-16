@@ -159,7 +159,7 @@ func TestStepInSavesRowNamesTheSteppedInUser(t *testing.T) {
 	p := dialPeer(t, a)
 	p.signIn("Ana", "1234")
 	p.stepIn("Ada", "2468") // the step-in PIN counts as the PIN recheck
-	wantSaved(t, saveLive(p, a, 1, map[string]any{"brandText": "Studio B"}, nil), "brandText")
+	wantSaved(t, saveLive(p, a, 1, map[string]any{"hiddenDsts": "Studio B"}, nil), "hiddenDsts")
 	if e := waitSaves(t, a, 1)[0]; e.By != "Ada" {
 		t.Fatalf("who saved = %q, want Ada", e.By)
 	}

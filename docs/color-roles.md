@@ -23,7 +23,6 @@ Colors are of two kinds. **Identity** colors say what a thing is. They can alway
 | Destination | `--bl-dest` (khaki) | Destination ends, patch boxes and chips, the plan items in a Confirm | The word Destination, the box label, the "to" side of a route |
 | Level | `--bl-signal-*`, or the level's own color (`levelStyle` in `web/levels.js`) | Only inside a level chip that shows the level's label. Never as a state, a fill or an outline anywhere else | The level's label in the chip |
 | Tie line | `--bl-tieline` (slate) | Tie lines only: the chosen tie line, its dot and the cable in the Tie line picker, the wire of the tie confirm page, and the Via marks | The word Via, the tie line's name |
-| Theme color | `--brand-color` from Branding (`[data-brand]` in `web/base.css`) | The border round the page: which server this is. Sode makes the accent from it (see Accent) | The site name in the title bar |
 
 The Communication Log (`/log`) and later monitoring pages show no identity fills, only state colors. A level chip with its label is the one exception.
 
@@ -88,36 +87,7 @@ Each choice of the Tie line picker shows its state at a glance (`choiceLook` in 
 
 ## Accent
 
-With a theme color, the accent (`--bl-accent`, `--bl-accent-hover`, `--bl-accent-wash`, and `--bl-accent-muted`, which the kit mixes from `--bl-accent`) is that color. This shows which server this is on every page that shows the brand: the main page, /log, /panels and the panel pages. With no theme color, the accent is the kit's periwinkle.
-
-The rule is in `web/accent.js` (tests in `web/test/accent.test.mjs`):
-
-- Sode keeps the OKLCH hue and chroma of the theme color, and moves only its lightness, for each theme. It moves it only as far as necessary for two checks. Accent text has at least 4.5:1 on every surface of that theme (`--bl-surface-*`). `--bl-text-on-accent` has at least 4.5:1 on an accent fill. Light makes it darker, dark makes it lighter. The sRGB gamut can lower the chroma.
-- The hover color is 0.07 darker (light) or lighter (dark), with the same check.
-- The page border itself keeps its own color. Only the accent changes.
-- The Step in frame and the red lost-link outline do not change.
-- `brand.js` sets the tokens on the root when the hello comes, and keeps them in the `localStorage` key `sode-accent`. `prepaint.js` sets them from that key before the first paint, so a reload shows no periwinkle first. No theme color removes the key.
-
-### Reserved hues
-
-These OKLCH hues are measured from Belay Lab UI 0.2.1 in both themes:
-
-| State | Hue |
-|---|---|
-| Failure (red) | 20 to 28 |
-| Caution (amber, Take) | 98 to 99 |
-| Routed (green) | 156 |
-| Protected (teal) | 182 to 186 |
-| Tie line (`--bl-tieline`) | 286 to 288 |
-| Override (Stepped in) | 264 to 267 |
-| Busy (the kit's info blue, dashed) | `bl-state-busy` | A Settings Save between the press and the server's answer. Nothing else | "Saving…" in the save bar |
-| No data (purple) | 300 to 302 |
-
-A hue in a range or 30 degrees from it is in the reserved zone. An accent there can look like a state, or a selected tie line can look like any other tie line. A grey (OKLCH chroma below 0.02) has no hue and is never in the zone.
-
-`RESERVED` in `web/accent.js` and the offered Branding colors were chosen against the hues of PatchBay 2.2.1, before Sode moved to Belay Lab UI. They are not checked against the hues above yet. Against them, Teal (hue about 191) is in protected's zone. Violet (about 298) and Lilac (about 315) are in the zones of the tie line and of no data. Blue (about 239) is in the zone of override, which Step in uses now.
-
-Branding offers Blue, Teal, Violet and Lilac (`--bl-signal-16`, hue about 315), and Custom. In both themes, each offered color is at least 0.1 from each other one in OKLab distance (`distance` and `MIN_APART` in `web/accent.js`). So no two look alike (web/test/accent.test.mjs). Green, amber and pink are retired (`Retired` in `config.BrandColors`), since they look like states. Sky and Slate are retired, since they looked too much like Blue and Teal. A config with a retired color still loads and draws, and the picker shows it while it is the saved value. Sode never refuses a custom color. For a color in the reserved zone, Settings and the setup wizard show an amber caution note with an icon under the picker. The accent still uses the color.
+The accent (`--bl-accent`, `--bl-accent-hover`, `--bl-accent-wash` and `--bl-accent-muted`) is always the kit's periwinkle. Sode sets no accent tokens and has no server color: the owner removed the Branding settings (2026-12-16). The app icon is the kit's dark accent on a dark tile (`internal/app/icon.go`).
 
 ### Buttons
 

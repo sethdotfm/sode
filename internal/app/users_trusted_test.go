@@ -34,7 +34,7 @@ func TestTrustedSavesWithoutPin(t *testing.T) {
 			t.Fatalf("%s refused a trusted user: %v", m.T, err)
 		}
 	}
-	mustSave(t, a, c, map[string]any{"brandText": "Studio B"})
+	mustSave(t, a, c, map[string]any{"hiddenDsts": "Studio B"})
 	if err := a.SaveFilterSets(c, []config.FilterSet{{Name: "X", Sode: true, Ext: true}}); err != nil {
 		t.Fatalf("filter sets: %v", err)
 	}
@@ -90,7 +90,7 @@ func TestUntrustedAndLockedNeedPin(t *testing.T) {
 			t.Errorf("%s: untrusted user admitted: %v", m.T, err)
 		}
 	}
-	if r := mustRefuse(t, a, c, map[string]any{"brandText": "Studio B"}); r.Reason != reasonApproval {
+	if r := mustRefuse(t, a, c, map[string]any{"hiddenDsts": "Studio B"}); r.Reason != reasonApproval {
 		t.Errorf("untrusted settings save: %+v", r)
 	}
 	if err := a.SaveFilterSets(c, nil); !isRoleErr(err) {

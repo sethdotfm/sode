@@ -31,8 +31,6 @@ func TestValidate(t *testing.T) {
 		"bad numbering":     func(c *Config) { c.Routers[0].LevelNumbering = "2" },
 		"bad router show":   func(c *Config) { c.RouterShow = "ip" },
 		"long router name":  func(c *Config) { c.Routers[0].Title = strings.Repeat("x", 33) },
-		"long brand text":   func(c *Config) { c.BrandText = strings.Repeat("x", 25) },
-		"bad brand border":  func(c *Config) { c.BrandBorder = "red" },
 		"long hidden dsts":  func(c *Config) { c.HiddenDsts = strings.Repeat("x", 501) },
 		"bad theme":         func(c *Config) { c.DeviceDefaults.Theme = "blue" },
 		"bad layout":        func(c *Config) { c.DeviceDefaults.Layout = "tablet" },
@@ -216,24 +214,26 @@ func TestNameRereadFromEnv(t *testing.T) {
 	}
 }
 
-// Retired page border colors still load and draw, but are not offered.
-func TestRetiredBrandColorsStillLoad(t *testing.T) {
-	for _, name := range []string{"green", "amber", "pink", "sky", "slate"} {
-		c := Defaults()
-		c.Routers[0].Address = "10.0.0.5:8910"
-		c.BrandBorder = name
-		c.Normalize()
+// v2 removed the Branding settings. A file that still has them loads, names no unknown key, and no later write
+// carries them.
+func TestBrandingKeysAreDropped(t *testing.T) {
+	for _, border := range []string{"teal", "green", "'#a1b2c3'", "red"} {
+		c, err := Parse([]byte("format: 2\nrouters: [{address: 10.0.0.5:8910}]\nbrandText: Studio B\nbrandBorder: " + border + "\n"))
+		if err != nil {
+			t.Fatalf("%s: %v", border, err)
+		}
 		if err := c.Validate(); err != nil {
-			t.Errorf("%s: %v", name, err)
+			t.Fatalf("%s: %v", border, err)
 		}
-		if _, ok := BrandHex(name); !ok {
-			t.Errorf("%s: no hex", name)
+		if k := c.UnknownKeys(); len(k) != 0 {
+			t.Fatalf("%s: unknown %q", border, k)
 		}
-		if slices.Contains(BrandNames(), name) {
-			t.Errorf("%s is offered", name)
+		p := filepath.Join(t.TempDir(), "config.yaml")
+		if err := Save(p, c); err != nil {
+			t.Fatal(err)
 		}
-	}
-	if got := strings.Join(BrandNames(), " "); got != "blue teal violet lilac" {
-		t.Errorf("offered %q", got)
+		if b, _ := os.ReadFile(p); strings.Contains(string(b), "brand") {
+			t.Fatalf("%s: a write carries a Branding key:\n%s", border, b)
+		}
 	}
 }

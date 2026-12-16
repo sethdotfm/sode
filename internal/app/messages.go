@@ -60,10 +60,9 @@ type helloMsg struct {
 	Versions map[string]string `json:"versions"`
 	// Users: the sign-in list. It reaches locked pages, so it holds each name and PIN length (0 for
 	// none) and never more; cfg.users stays empty.
-	Users       []helloUser         `json:"users"`
-	ConfigPath  string              `json:"configPath"`
-	Version     string              `json:"version"`
-	BrandColors []config.BrandColor `json:"brandColors"`
+	Users      []helloUser `json:"users"`
+	ConfigPath string      `json:"configPath"`
+	Version    string      `json:"version"`
 	// InstallUID: pages compare it with an Item link's install. Never shown.
 	InstallUID string `json:"installUid"`
 	// NoAdministrator: users and no Administrator (a hand-edited file). The page shows the

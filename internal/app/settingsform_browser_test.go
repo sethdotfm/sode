@@ -157,9 +157,9 @@ func TestChromeSettingsFormRules(t *testing.T) {
 	// B1-32: Routers, Tie lines and Protects take the wide measure; form sections keep 40rem. All start on one edge.
 	view(`[data-section="routers"]`)
 	b.shot("routers")
-	b.sameLeft("Settings sections", `[data-section="locks"]`, `[data-section="routers"]`, `[data-section="tie-lines"]`, `[data-section="protects"]`, `[data-section="branding"]`)
+	b.sameLeft("Settings sections", `[data-section="locks"]`, `[data-section="routers"]`, `[data-section="tie-lines"]`, `[data-section="protects"]`, `[data-section="history"]`)
 	widths := func() string {
-		return b.eval(`['locks', 'branding', 'routers', 'tie-lines', 'protects'].map((s) => document.querySelector('[data-section="' + s + '"]').getBoundingClientRect().width).join()`).(string)
+		return b.eval(`['locks', 'history', 'routers', 'tie-lines', 'protects'].map((s) => document.querySelector('[data-section="' + s + '"]').getBoundingClientRect().width).join()`).(string)
 	}
 	narrow, wide := b.tokenPx("#settings-view", "40rem"), b.tokenPx("#settings-view", "60rem")
 	if got, w := widths(), fmt.Sprintf("%g,%g,%g,%g,%g", narrow, narrow, wide, wide, wide); got != w {

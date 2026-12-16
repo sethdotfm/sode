@@ -2,23 +2,23 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fieldText, saveSummary } from '../logsaves.js';
 
-const base = { topic: 'Look and feel', section: 'Branding', label: 'Logo text and page title' };
+const base = { topic: 'Look and feel', section: 'History', label: 'Hidden destinations in History' };
 
 test('a field reads with its section, label, old and new value', () => {
-  assert.equal(fieldText({ ...base, old: 'Sode', new: 'Studio B' }), 'Branding: Logo text and page title: from "Sode" to "Studio B"');
-  assert.equal(fieldText({ ...base, old: false, new: true }), 'Branding: Logo text and page title: from Off to On');
-  assert.equal(fieldText({ ...base, new: 'x' }), 'Branding: Logo text and page title: from Blank to "x"');
+  assert.equal(fieldText({ ...base, old: 'Sode', new: 'Studio B' }), 'History: Hidden destinations in History: from "Sode" to "Studio B"');
+  assert.equal(fieldText({ ...base, old: false, new: true }), 'History: Hidden destinations in History: from Off to On');
+  assert.equal(fieldText({ ...base, new: 'x' }), 'History: Hidden destinations in History: from Blank to "x"');
 });
 
 test('a list reads as added and removed, a secret or hidden value as changed', () => {
   assert.equal(
     fieldText({ ...base, added: ['10.1.0.0/16'], removed: ['10.2.0.0/16', '10.3.0.0/16'] }),
-    'Branding: Logo text and page title: added 10.1.0.0/16; removed 10.2.0.0/16, 10.3.0.0/16',
+    'History: Hidden destinations in History: added 10.1.0.0/16; removed 10.2.0.0/16, 10.3.0.0/16',
   );
-  assert.equal(fieldText({ ...base, changed: true }), 'Branding: Logo text and page title: changed');
+  assert.equal(fieldText({ ...base, changed: true }), 'History: Hidden destinations in History: changed');
   assert.equal(
     fieldText({ ...base, changed: true, note: 'panel clients they created: P' }),
-    'Branding: Logo text and page title: changed (panel clients they created: P)',
+    'History: Hidden destinations in History: changed (panel clients they created: P)',
   );
 });
 

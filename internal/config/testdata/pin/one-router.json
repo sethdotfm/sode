@@ -1,7 +1,5 @@
 {
   "routerShow": "name",
-  "brandText": "Desk",
-  "brandBorder": "",
   "confirmLockoutMs": 500,
   "resultDismissSeconds": 8,
   "confirmEnter": false,

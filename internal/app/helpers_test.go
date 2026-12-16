@@ -56,6 +56,6 @@ func itoa(n int64) string { return strconv.FormatInt(n, 10) }
 
 func saveRow(by string) logstore.Sent {
 	e := event(logstore.KindSettings, "save", by, "ok")
-	e.Save = &logstore.SettingsSave{Fields: []logstore.SavedField{{Key: "brandText", Old: []byte(`"a"`), New: []byte(`"b"`)}}}
+	e.Save = &logstore.SettingsSave{Fields: []logstore.SavedField{{Key: "hiddenDsts", Old: []byte(`"a"`), New: []byte(`"b"`)}}}
 	return e
 }

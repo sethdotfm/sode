@@ -10,7 +10,6 @@ export const SECTION_ROLES = Object.freeze({
   'this-browser': PREF,
   'my-user': PREF,
   'everyone-defaults': TRUSTED,
-  branding: TRUSTED,
   history: TRUSTED,
   'level-colors': ADMIN_SHOWN,
   confirm: ADMIN_SHOWN,

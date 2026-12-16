@@ -253,7 +253,7 @@ func TestExportPicksItemsAndLeavesPinsOut(t *testing.T) {
 	seedEverything(t, a)
 	ana := userID(t, a, "Ana")
 	rec := postExport(t, a, tok, exportReq{Categories: []string{catUsers, catPresets, catSettings},
-		Pick: map[string][]string{catUsers: {ana}, catPresets: {"nope"}}, Sections: []string{"branding"}})
+		Pick: map[string][]string{catUsers: {ana}, catPresets: {"nope"}}, Sections: []string{"confirm"}})
 	if rec.Code != 200 {
 		t.Fatalf("export: %d %s", rec.Code, rec.Body)
 	}
@@ -268,7 +268,7 @@ func TestExportPicksItemsAndLeavesPinsOut(t *testing.T) {
 	}
 	var settings map[string]any
 	yaml.Unmarshal(files["settings.yaml"], &settings)
-	if len(settings) != 1 || settings["branding"] == nil {
+	if len(settings) != 1 || settings["confirm"] == nil {
 		t.Errorf("settings sections: %v", settings)
 	}
 	// Nothing here names the router, so it does not go.

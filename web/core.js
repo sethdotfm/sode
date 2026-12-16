@@ -65,7 +65,6 @@ export const S = {
   cfg: null,
   configPath: '',
   version: '',
-  brandColors: [],
   installUid: '', // from the hello; Item links name it
   noAdministrator: false, // users and no Administrator: the page shows the recovery banner
   notSaved: false,
@@ -446,8 +445,6 @@ function handle(m) {
       S.prevNumbering = S.cfg && { mode: routerData('').numbering, max: routerData('').levels.length };
       S.cfg = m.cfg;
       S.versions = m.versions || {};
-      // Before helloCfg: brand.js makes the accent from a named color's hex.
-      S.brandColors = m.brandColors || [];
       emit('helloCfg', m.cfg);
       S.configPath = m.configPath;
       S.version = m.version || '';

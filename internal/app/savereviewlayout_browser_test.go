@@ -120,12 +120,12 @@ func TestChromeSettingsPathKeepsFileName(t *testing.T) {
 		t.Errorf("the path: cut %v, file name shows %v, ends in config.yaml %v", ends[0], ends[1], ends[2])
 	}
 
-	typeField(b, "cfg-brandtext", "Truck 4")
+	typeField(b, "cfg-hidden", "Truck 4")
 	b.waitFor("unsaved", `document.getElementById('settings-path').textContent === 'Unsaved changes'`)
 	h := b.eval(`document.querySelector('.bl-savebar__row').getBoundingClientRect().height`).(float64)
 	b.eval(`document.getElementById('settings-exit').click(); true`)
 	b.waitFor("the Exit warning", `!document.getElementById('settings-unsaved').hidden`)
-	if got := b.eval(`document.getElementById('settings-unsaved').textContent`); got != "Branding has unsaved changes. Save, or press Discard and exit." {
+	if got := b.eval(`document.getElementById('settings-unsaved').textContent`); got != "History has unsaved changes. Save, or press Discard and exit." {
 		t.Errorf("the Exit warning: %q", got)
 	}
 	if got := b.eval(`document.getElementById('settings-path').textContent`); got != "Unsaved changes" {
@@ -154,7 +154,7 @@ func TestChromeSettingsPhoneFoot(t *testing.T) {
 	if shown := b.eval(`!!document.getElementById('settings-path').offsetParent`); shown != false {
 		t.Error("the phone shows the cut server path")
 	}
-	typeField(b, "cfg-brandtext", "Truck 4")
+	typeField(b, "cfg-hidden", "Truck 4")
 	b.waitFor("unsaved", `document.getElementById('settings-path').textContent === 'Unsaved changes'`)
 	if shown := b.eval(`!!document.getElementById('settings-path').offsetParent`); shown != true {
 		t.Error("the phone hides Unsaved changes after an edit")

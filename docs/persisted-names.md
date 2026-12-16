@@ -69,6 +69,19 @@ The kit's `prefs.js` owns Theme, Scale and Density on `<html>` (ADR 0014). Sode'
 
 Sode does not write the theme, Scale or Density to `<html>` itself any more. `belay-ui-prefs` is the kit's own `localStorage` key: a copy that the kit writes when Sode sets a value. Sode's prefs win at every load.
 
+## Branding removed
+
+The owner removed the Branding settings (2026-12-16, "Drop branding colors from Sode", "drop brandText too"). The header, the page title and the app name are Sode, and the accent and the app icon are the kit's. A page reloads when the build label changes, so no page reads the old names.
+
+| Removed name | Where | What happens to an old value |
+| --- | --- | --- |
+| `brandText` | `config.yaml`, the hello's `cfg`, the one Save, the setup wizard's `setupFinish` | `config.yaml` loads it as nothing and no later write carries it (`retiredKeys` in `internal/config/keepextra.go`) |
+| `brandBorder` | `config.yaml`, the hello's `cfg`, the one Save, the setup wizard's `setupFinish` | as `brandText` |
+| `branding` | the Settings section of an export file (settings.yaml) | an import names it as an unknown key and leaves it out |
+| `brandColors` | the hello | none |
+| `c` of `icon.png` | the app icon URL | ignored: every icon is the default one |
+| `sode-accent` | `localStorage` | `prepaint.js` removes it |
+
 ## Hello fields v2 removed
 
 The hello's `routers` list carries the names, tally, levels and link of every router. So these fields of the first router left the hello (#812). The page reads them from the first element of `routers`.

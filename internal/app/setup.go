@@ -72,8 +72,6 @@ func (a *App) setupHelloFor(cfg config.Config) *setupHello {
 
 // setupReq: the wizard's answers, sent one time at Finish.
 type setupReq struct {
-	BrandText      string `json:"brandText"`
-	BrandBorder    string `json:"brandBorder"`
 	Name           string `json:"name"`
 	Pin            string `json:"pin"`
 	Title          string `json:"title"` // the Router title
@@ -88,7 +86,7 @@ type setupReq struct {
 
 // setupKeys: the one Save keys Finish writes, for the Settings saves row. setupRouterAttrs are the default router's
 // (router/<uid>/<attribute>).
-var setupKeys = []string{"brandText", "brandBorder", "locks", "autoLockMinutes", "guestRole", "pinWaits", "publicPanels",
+var setupKeys = []string{"locks", "autoLockMinutes", "guestRole", "pinWaits", "publicPanels",
 	"api", "guestApiScopes", "newPanelActs", "newUserDefaults"}
 
 var setupRouterAttrs = []string{"title", "address", "levels", "levelNumbering", "numberOffset", "fireMode", "salvoGroup"}
@@ -271,7 +269,6 @@ func (a *App) setupFinish(c *client, s setupReq) (config.User, error) {
 	}
 	u := config.User{ID: config.NewUserID(), Name: name, Role: config.RoleAdministrator, Pin: hash, Len: len(s.Pin)}
 	err = a.commit(func(cfg *config.Config) error {
-		cfg.BrandText, cfg.BrandBorder = s.BrandText, s.BrandBorder
 		// The wizard sets up the default router, the only one while setup is pending.
 		r := cfg.EditDefaultRouter()
 		r.Title, r.Address = strings.TrimSpace(s.Title), strings.TrimSpace(s.Router)

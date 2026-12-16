@@ -9,7 +9,7 @@ The rules:
 3. Each color has one job.
 4. Every colored state also has text, an icon or a shape.
 
-Identity colors (source, destination, level, tie line, the page border) say what a thing is and can always show. State colors say what is happening and follow the rules on every page. Red is failure only. Amber is caution: a warning, unsaved work and every Take. Green is routed only: the current source on a destination and a Take that just succeeded. The accent is selection, focus and the main action (`sode-btn--primary`). Panel pages keep their colors, since a panel is an input device and its fills say what each cell is.
+Identity colors (source, destination, level, tie line) say what a thing is and can always show. State colors say what is happening and follow the rules on every page. Red is failure only. Amber is caution: a warning, unsaved work and every Take. Green is routed only: the current source on a destination and a Take that just succeeded. The accent is selection, focus and the main action (`sode-btn--primary`). Panel pages keep their colors, since a panel is an input device and its fills say what each cell is.
 
 Before this, green had four jobs (ok status, the current source, the main action of a form and steady healthy states) and red had three (failure, the armed Take and delete buttons). A person could not tell from a color alone what it meant, and a healthy page was full of green.
 

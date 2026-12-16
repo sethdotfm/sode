@@ -20,7 +20,7 @@ test('the tags are the agreed table', () => {
   for (const [slug, t] of Object.entries(SECTION_ROLES)) (by[`${t.edit} ${t.lower}`] ||= []).push(slug);
   assert.deepEqual(by, {
     'anyone shown': ['this-browser', 'my-user'],
-    'trusted shown': ['everyone-defaults', 'branding', 'history'],
+    'trusted shown': ['everyone-defaults', 'history'],
     'administrator shown': ['level-colors', 'confirm', 'routers'],
     'administrator hidden': ['tie-lines', 'protects', 'locks', 'users', 'api', 'panels', 'proxy', 'export-import', 'run-setup-again'],
   });
@@ -35,13 +35,13 @@ const pick = (v, want) =>
 test('a Standard user sees Shown sections read-only and does not see Access or Server', () => {
   const v = views('standard');
   assert.deepEqual(pick(v, 'edit'), ['this-browser', 'my-user']);
-  assert.deepEqual(pick(v, 'read'), ['everyone-defaults', 'branding', 'history', 'level-colors', 'confirm', 'routers']);
+  assert.deepEqual(pick(v, 'read'), ['everyone-defaults', 'history', 'level-colors', 'confirm', 'routers']);
   assert.deepEqual(pick(v, 'hidden'), ['tie-lines', 'protects', 'locks', 'users', 'api', 'panels', 'proxy', 'export-import', 'run-setup-again']);
 });
 
-test('a Trusted user edits Everyone’s defaults, Branding and History, and reads the Administrator Shown sections', () => {
+test('a Trusted user edits Everyone’s defaults and History, and reads the Administrator Shown sections', () => {
   const v = views('trusted');
-  assert.deepEqual(pick(v, 'edit'), ['this-browser', 'my-user', 'everyone-defaults', 'branding', 'history']);
+  assert.deepEqual(pick(v, 'edit'), ['this-browser', 'my-user', 'everyone-defaults', 'history']);
   assert.deepEqual(pick(v, 'read'), ['level-colors', 'confirm', 'routers']);
   assert.deepEqual(pick(v, 'hidden'), ['tie-lines', 'protects', 'locks', 'users', 'api', 'panels', 'proxy', 'export-import', 'run-setup-again']);
 });
@@ -68,6 +68,6 @@ test('an unknown section is hidden', () => {
 });
 
 test('the Approval names the highest Role its sections need', () => {
-  assert.equal(approvalWho(['branding', 'history']), 'a Trusted user or an Administrator');
-  assert.equal(approvalWho(['branding', 'confirm']), 'an Administrator');
+  assert.equal(approvalWho(['everyone-defaults', 'history']), 'a Trusted user or an Administrator');
+  assert.equal(approvalWho(['history', 'confirm']), 'an Administrator');
 });

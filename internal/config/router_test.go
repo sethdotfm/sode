@@ -31,7 +31,7 @@ routers:
     routeRereadSeconds: 600
     fireMode: native
     salvoGroup: 9
-brandText: Desk
+confirmLockoutMs: 700
 `
 
 func TestRoutersListLoads(t *testing.T) {
@@ -57,8 +57,8 @@ func TestRoutersListLoads(t *testing.T) {
 	if c.RouterShow != "name" {
 		t.Errorf("status label %q, want name", c.RouterShow)
 	}
-	if c.BrandText != "Desk" || len(c.UnknownKeys()) != 0 {
-		t.Errorf("brandText %q, unknown %q", c.BrandText, c.UnknownKeys())
+	if c.ConfirmLockoutMs != 700 || len(c.UnknownKeys()) != 0 {
+		t.Errorf("confirmLockoutMs %d, unknown %q", c.ConfirmLockoutMs, c.UnknownKeys())
 	}
 }
 

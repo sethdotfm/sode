@@ -143,7 +143,7 @@ func TestTrustedCannotWeakenGuards(t *testing.T) {
 	if a.r().cfg.Routers[0].Address != before.Routers[0].Address || a.r().cfg.PinWaits != before.PinWaits || len(a.r().cfg.TrustedProxies) != 0 {
 		t.Fatal("a refused save changed the config")
 	}
-	mustSave(t, a, c, map[string]any{"brandText": "Studio B"})
+	mustSave(t, a, c, map[string]any{"hiddenDsts": "Studio B"})
 	if err := a.UserUnlock(c, "2468"); err != nil {
 		t.Fatal(err)
 	}

@@ -127,8 +127,8 @@ func TestChromePaletteMain(t *testing.T) {
 		t.Error("a grey preset opened the Confirm")
 	}
 	b.eval(`document.querySelector('.sode-palette__q').focus(); document.querySelector('.sode-palette__q').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); true`)
-	b.eval(`import('./pinstore.js').then((m) => m.savePins(['setting:branding/cfg-brandtext'])).then((r) => r.ok)`)
-	paletteFind(b, "Logo text", "setting:branding/cfg-brandtext")
+	b.eval(`import('./pinstore.js').then((m) => m.savePins(['setting:history/cfg-hidden'])).then((r) => r.ok)`)
+	paletteFind(b, "Hidden destinations in", "setting:history/cfg-hidden")
 	paletteKey(b, "Enter", false)
 	b.waitFor("a bookmarked setting outside Bo's Role offers the Approval flow", `document.querySelector('.sode-palette__why').textContent.includes('Approval')`)
 	b.eval(`document.querySelector('.sode-palette__q').focus(); document.querySelector('.sode-palette__q').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); true`)

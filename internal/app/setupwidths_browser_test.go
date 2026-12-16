@@ -10,8 +10,8 @@ import (
 	"github.com/sethdotfm/sode/web"
 )
 
-// The wizard at 1920x1080. The fields keep a readable width and the swatches sit on one pitch. The sections have one
-// rhythm, and Router salvo moves no button. The controls show the kit's own focus ring.
+// The wizard at 1920x1080. The fields keep a readable width, the sections have one rhythm, and Router salvo moves no
+// button. The controls show the kit's own focus ring.
 func TestChromeSetupWizardWidths(t *testing.T) {
 	b := startBrowser(t)
 	sim := startSim(t)
@@ -35,56 +35,22 @@ func TestChromeSetupWizardWidths(t *testing.T) {
 	b.open(srv.URL + "/")
 	b.waitFor("Welcome", `document.getElementById('setup-title')?.textContent === 'Set up Sode'`)
 
-	// One field width: half of a 48rem column, for the server Name here and the Router step's fields.
+	// One field width: half of a 48rem column, for the Router step's fields.
 	half := (b.tokenPx("#setup-body", "48rem") - b.tokenPx("#setup-body", "--bl-space-6")) / 2
-	if w := width("setup-brandText"); !near(w, half) {
-		t.Errorf("server Name is %.1f px wide, want %.1f", w, half)
-	}
 	if w := b.boxes("#setup-body .sode-setup__row--3")[0]; w.Right-w.Left > b.tokenPx("#setup-body", "48rem")+layoutTol {
 		t.Errorf("the first user's row is %.1f px wide, want 48rem at most", w.Right-w.Left)
 	}
 
-	// Each swatch box is on one pitch, Custom too, whatever its name's length.
-	b.waitFor("the swatch boxes on one pitch", `(() => {
-		const xs = [...document.querySelectorAll('.sode-setup__swatch-box')].map((n) => n.getBoundingClientRect().left);
-		const step = xs[1] - xs[0];
-		return xs.length === 6 && xs.every((x, i) => Math.abs(x - xs[0] - i * step) <= 0.5);
-	})()`)
-	b.noClip("each swatch name fits its item", ".sode-setup__swatch-name")
-
-	// Keyboard focus shows the kit's ring (3px accent, 2px out) on the step chip itself, and on a swatch's radio, which
-	// fills the box.
+	// Keyboard focus shows the kit's ring (3px accent, 2px out) on the step chip itself.
 	ring := func(what, sel string) {
 		b.waitFor(what, `(() => {
 			const n = document.querySelector('`+sel+`');
 			n.focus();
 			const s = getComputedStyle(n);
-			const box = n.closest('.sode-setup__swatch-box');
-			const r = n.getBoundingClientRect();
-			const fills = !box || (Math.abs(r.width - box.clientWidth) <= 0.5 && Math.abs(r.height - box.clientHeight) <= 0.5);
 			return n.matches(':focus-visible') && s.outlineStyle === 'solid' && s.outlineWidth === '3px' && s.outlineOffset === '2px'
-				&& s.opacity === '1' && fills;
+				&& s.opacity === '1';
 		})()`)
 	}
-	ring("a swatch shows the kit's ring", `input[name="brandBorder"][value="blue"]`)
-
-	// The caution is one line, and its place is kept, so the fields under it do not move.
-	nameTop := b.boxes("#setup-name")[0].Top
-	b.eval(`(() => { const c = document.querySelector('input[name="brandBorder"][type="color"]'); c.value = '#e05050'; c.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`)
-	b.waitFor("the caution shows", `getComputedStyle(document.getElementById('setup-brand-caution')).visibility === 'visible'`)
-	b.waitFor("the caution is one line", `(() => {
-		const r = document.createRange();
-		r.selectNodeContents(document.querySelector('#setup-brand-caution span'));
-		return new Set([...r.getClientRects()].map((q) => Math.round(q.top))).size === 1;
-	})()`)
-	if top := b.boxes("#setup-name")[0].Top; !near(top, nameTop) {
-		t.Errorf("the caution moved the Name box from %.1f to %.1f", nameTop, top)
-	}
-	b.eval(`document.querySelector('input[name="brandBorder"][value="teal"]').click(); true`)
-	b.waitFor("Teal hides the caution", `getComputedStyle(document.getElementById('setup-brand-caution')).visibility === 'hidden'`)
-
-	// Step 1: section, rule, section on one rhythm.
-	b.gapY("Style & User: sections and the rule 24px apart", "--bl-space-9", "#setup-body > .sode-setup__section, #setup-body > hr")
 
 	type_("setup-name", "Ada")
 	type_("setup-pin", "2468")

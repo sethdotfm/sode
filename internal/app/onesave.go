@@ -29,7 +29,6 @@ var sectionRoles = map[string]sectionTag{
 	"this-browser":      {roleAnyone, true},
 	"my-user":           {roleAnyone, true},
 	"everyone-defaults": {config.RoleTrusted, true},
-	"branding":          {config.RoleTrusted, true},
 	"history":           {config.RoleTrusted, true},
 	"level-colors":      {config.RoleAdministrator, true},
 	"confirm":           {config.RoleAdministrator, true},

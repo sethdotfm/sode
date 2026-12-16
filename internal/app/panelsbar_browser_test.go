@@ -1,10 +1,6 @@
 package app
 
-import (
-	"testing"
-
-	"github.com/sethdotfm/sode/internal/config"
-)
+import "testing"
 
 // The one page header of /panels, the editor, the Live Editor and /log (panelsbar.js). It checks the links in order,
 // Home and the status. The Lock bar, the site name and the status share one line inside the content's edges. A long
@@ -124,12 +120,12 @@ func TestChromePanelsTopBar(t *testing.T) {
 
 // The bar's title off Home (panelsbar.js barTitle, bar.css): the site name in bold, a space and the page name. It is
 // in the middle of the whole bar. A Lock bar that grows, Inbox that goes and a long name do not move it, and it never runs
-// under a button. A narrow window puts it back at the left. More brand events do not repeat the site name. The Lock
+// under a button. A narrow window puts it back at the left. The Lock
 // flies its site name from the title's site name, and on /log it fades.
 func TestChromeBarTitleCentred(t *testing.T) {
 	b := startBrowser(t)
 	sim := startSim(t)
-	a := simApp(t, sim, func(c *config.Config) { c.BrandText = "Sode v2 Dev" })
+	a := simApp(t, sim)
 	srv := seamServer(t, a)
 	ana := userKey(t, a, "Ana")
 	waitNamesAndTally(t, a, ana)
@@ -175,6 +171,7 @@ func TestChromeBarTitleCentred(t *testing.T) {
 	// fonts move the title for a moment after its name shows. So the check reads from when the flight starts.
 	fliesFrom := func(what, from string) {
 		t.Helper()
+		b.waitFor(what+": the Lock is built", `!!document.querySelector('.sode-lock__brand')`)
 		b.eval(`watchBrand('` + from + `')`)
 		b.eval(`lockNow()`)
 		b.waitFor(what+": the Lock flies its site name from "+from, `(() => {
@@ -189,9 +186,7 @@ func TestChromeBarTitleCentred(t *testing.T) {
 	signInOnPad(b)
 	b.waitFor("the lock goes", `!document.documentElement.dataset.sodeLock`)
 	b.eval(helpers)
-	b.waitFor("/panels: the site name in bold, a space and Panels, in the middle of the bar and clear of its buttons", `named('Sode v2 Dev', 'Panels') && document.title === 'Sode v2 Dev Panels' && centred() && clear()`)
-	b.eval(`import('./brand.js').then((m) => { m.showBrand('Sode v2 Dev'); m.showBrand('Sode v2 Dev'); return true; })`)
-	b.waitFor("two more brand events do not repeat the site name", `named('Sode v2 Dev', 'Panels') && document.title === 'Sode v2 Dev Panels'`)
+	b.waitFor("/panels: the site name in bold, a space and Panels, in the middle of the bar and clear of its buttons", `named('Sode', 'Panels') && document.title === 'Sode Panels' && centred() && clear()`)
 	b.eval(`window.at = mid(title()); document.documentElement.style.setProperty('--sode-who-w', '420px'); document.querySelector('.sode-bar > .sode-inbox__slot').hidden = true; true`)
 	b.waitFor("a wider Lock bar and no Inbox do not move the title, and it stays clear", `Math.abs(mid(title()) - at) < 1 && clear()`)
 	b.eval(`document.documentElement.style.removeProperty('--sode-who-w'); document.querySelector('.sode-bar > .sode-inbox__slot').hidden = false; title().querySelector('.sode-bar__site').textContent = 'Sode Studio West Gallery'.repeat(4); true`)
@@ -204,17 +199,17 @@ func TestChromeBarTitleCentred(t *testing.T) {
 	size(1440)
 	b.open(srv.URL + "/panels")
 	b.eval(helpers)
-	b.waitFor("the title shows again", `centred() && named('Sode v2 Dev', 'Panels')`)
+	b.waitFor("the title shows again", `centred() && named('Sode', 'Panels')`)
 	fliesFrom("/panels", ".sode-bar__site")
 
 	b.open(srv.URL + "/panels/editor?panel=" + id)
 	b.waitFor("the lists show", `!!document.getElementById('ed-sources-col')?.offsetParent`)
 	b.eval(helpers)
-	b.waitFor("the editor: Panel Editor in the middle", `named('Sode v2 Dev', 'Panel Editor') && centred() && clear()`)
+	b.waitFor("the editor: Panel Editor in the middle", `named('Sode', 'Panel Editor') && centred() && clear()`)
 
 	b.open(srv.URL + "/log")
 	b.eval(helpers)
-	b.waitFor("/log: Communication Log in the middle", `named('Sode v2 Dev', 'Communication Log') && document.title === 'Sode v2 Dev Communication Log' && centred() && clear()`)
+	b.waitFor("/log: Communication Log in the middle", `named('Sode', 'Communication Log') && document.title === 'Sode Communication Log' && centred() && clear() && !!document.querySelector('.sode-lock__brand')`)
 	b.eval(`watchBrand()`)
 	b.eval(`lockNow()`)
 	b.waitFor("/log: the Lock's site name fades in, with no flight", `!!frames && frames.f.every((k) => !k.transform)`)
@@ -224,8 +219,6 @@ func TestChromeBarTitleCentred(t *testing.T) {
 	b.open(srv.URL + "/panels/" + id)
 	b.waitFor("the panel page shows the panel's name", `document.getElementById('panel-title')?.textContent === 'Studio grid'`)
 	b.eval(helpers)
-	b.eval(`import('./brand.js').then((m) => { m.showBrand('Sode v2 Dev'); return true; })`)
-	b.waitFor("a brand event leaves the panel's name", `document.getElementById('panel-title').textContent === 'Studio grid'`)
 	fliesFrom("/panels/<id>", "#panel-title")
 	b.check()
 }

@@ -37,7 +37,7 @@ func holdsPin(row, id, pin string) bool {
 	return strings.Contains(strings.ReplaceAll(row, id, ""), pin)
 }
 
-// adminSave: Ada (Administrator, rechecked) saves Branding, a user's PIN and Trusted proxies in one
+// adminSave: Ada (Administrator, rechecked) saves History, a user's PIN and Trusted proxies in one
 // Save. It returns Ana's user id.
 func adminSave(t *testing.T, a *App) string {
 	t.Helper()
@@ -45,11 +45,11 @@ func adminSave(t *testing.T, a *App) string {
 	p := dialPeer(t, a)
 	p.signInRechecked("Ada", "2468")
 	r := p.saveLive(a, 1, map[string]any{
-		"brandText":            "Studio B",
+		"hiddenDsts":           "Studio B",
 		"user/" + ana + "/pin": "9753",
 		"trustedProxies":       []string{"10.1.0.0/16"},
 	})
-	for _, k := range []string{"brandText", "user/" + ana + "/pin", "trustedProxies"} {
+	for _, k := range []string{"hiddenDsts", "user/" + ana + "/pin", "trustedProxies"} {
 		wantSaved(t, r, k)
 	}
 	return ana
@@ -69,8 +69,8 @@ func TestSettingsSaveRowHasOldAndNewAndHidesSecrets(t *testing.T) {
 		t.Fatalf("row = %+v", e)
 	}
 	f := fieldsByKey(e)
-	if b := f["brandText"]; string(b.New) != `"Studio B"` || b.Topic != "Look and feel" || b.Section != "Branding" || b.Label == "" {
-		t.Fatalf("brandText = %+v", b)
+	if b := f["hiddenDsts"]; string(b.New) != `"Studio B"` || b.Topic != "Look and feel" || b.Section != "History" || b.Label == "" {
+		t.Fatalf("hiddenDsts = %+v", b)
 	}
 	if p := f["user/"+ana+"/pin"]; !p.Changed || p.Old != nil || p.New != nil || !strings.Contains(p.Label, "Ana") {
 		t.Fatalf("PIN = %+v", p)
@@ -275,8 +275,8 @@ func TestStandardReaderSeesNoAccessOrServerValues(t *testing.T) {
 		t.Fatalf("no Settings saves row in %+v", page.Entries)
 	}
 	f := fieldsByKey(*row)
-	if string(f["brandText"].New) != `"Studio B"` {
-		t.Fatalf("Branding is Shown, so its value shows: %+v", f["brandText"])
+	if string(f["hiddenDsts"].New) != `"Studio B"` {
+		t.Fatalf("History is Shown, so its value shows: %+v", f["hiddenDsts"])
 	}
 	for _, k := range []string{"trustedProxies", "user/" + ana + "/pin"} {
 		if g := f[k]; !g.Changed || g.Old != nil || g.New != nil || g.Added != nil || g.Removed != nil || g.Label == "" {

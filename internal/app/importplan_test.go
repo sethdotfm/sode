@@ -132,11 +132,11 @@ func TestAddImportKeepsInstallUID(t *testing.T) {
 	a, c, tok := importApp(t)
 	uid := a.r().cfg.InstallUID
 	file := foreign(t, exported(t, a, tok, exportReq{Categories: []string{catSettings}}))
-	lifeCommit(t, a, func(cfg *config.Config) { cfg.BrandText = "Live" })
+	lifeCommit(t, a, func(cfg *config.Config) { cfg.HiddenDsts = "Live" })
 	grantRecheck(a, c)
 	applied(t, postApply(t, a, tok, file, importReq{Mode: importAdd}))
-	if cfg := a.r().cfg; cfg.InstallUID != uid || cfg.BrandText != "" {
-		t.Fatalf("install UID %q (was %q), brand %q", cfg.InstallUID, uid, cfg.BrandText)
+	if cfg := a.r().cfg; cfg.InstallUID != uid || cfg.HiddenDsts != "" {
+		t.Fatalf("install UID %q (was %q), hidden destinations %q", cfg.InstallUID, uid, cfg.HiddenDsts)
 	}
 }
 
@@ -387,18 +387,18 @@ func TestAddImportUsersWithoutIDsKeepApart(t *testing.T) {
 func TestAddImportSettingsKeepKeysTheFileLacks(t *testing.T) {
 	a, c, tok := importApp(t)
 	files := map[string]string{}
-	for name, b := range unzipAll(t, exported(t, a, tok, exportReq{Categories: []string{catSettings}, Sections: []string{"branding", "confirm"}})) {
+	for name, b := range unzipAll(t, exported(t, a, tok, exportReq{Categories: []string{catSettings}, Sections: []string{"history", "confirm"}})) {
 		files[name] = string(b)
 	}
 	files["settings.yaml"] = regexp.MustCompile(`(?m)^\s*confirmLockoutMs: .*\n`).ReplaceAllString(files["settings.yaml"], "")
 	lifeCommit(t, a, func(cfg *config.Config) {
-		cfg.ConfirmLockoutMs, cfg.ConfirmEnter, cfg.BrandText = 900, !cfg.ConfirmEnter, "X"
+		cfg.ConfirmLockoutMs, cfg.ConfirmEnter, cfg.HiddenDsts = 900, !cfg.ConfirmEnter, "X"
 	})
 	enter := a.r().cfg.ConfirmEnter
 	grantRecheck(a, c)
 	applied(t, postApply(t, a, tok, zipOf(t, files), importReq{Mode: importAdd}))
-	if cfg := a.r().cfg; cfg.ConfirmLockoutMs != 900 || cfg.ConfirmEnter == enter || cfg.BrandText != "" {
-		t.Fatalf("lockout %d, enter %v, brand %q", cfg.ConfirmLockoutMs, cfg.ConfirmEnter, cfg.BrandText)
+	if cfg := a.r().cfg; cfg.ConfirmLockoutMs != 900 || cfg.ConfirmEnter == enter || cfg.HiddenDsts != "" {
+		t.Fatalf("lockout %d, enter %v, hidden destinations %q", cfg.ConfirmLockoutMs, cfg.ConfirmEnter, cfg.HiddenDsts)
 	}
 }
 

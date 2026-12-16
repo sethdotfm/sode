@@ -49,7 +49,7 @@ func (a *App) helloOf(r *runtime) helloMsg {
 	return helloMsg{
 		T:             "hello",
 		LevelDefaults: config.DefaultLevelColors, Cfg: cfg, Versions: fieldVersions(r.cfg), Users: users,
-		ConfigPath: a.cfgPath, Version: BuildLabel(), BrandColors: config.BrandColors,
+		ConfigPath: a.cfgPath, Version: BuildLabel(),
 		InstallUID: r.cfg.InstallUID, NoAdministrator: noAdministrator(r.cfg),
 		NotSaved: a.cfgPath == "", Setup: a.setupHelloFor(r.cfg),
 	}

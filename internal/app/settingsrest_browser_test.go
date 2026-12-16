@@ -85,17 +85,6 @@ func TestChromeSettingsRest(t *testing.T) {
 		t.Errorf("foot link search label %q", got)
 	}
 
-	// B2-14: the custom picker, the border and the app icon are one size on one line, with a hint that names them.
-	b.eval(`(() => { const s = document.getElementById('cfg-brandborder'); s.value = 'custom'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`)
-	b.waitFor("custom picker shown", `!document.getElementById('cfg-brandcustom-wrap').hidden`)
-	view(`[data-section="branding"]`)
-	b.shot("branding")
-	b.sameHeight("theme color preview", "#cfg-brandcustom-wrap", "#brand-swatch", "#brand-icon")
-	b.sameMiddle("theme color preview", "#cfg-brandcustom-wrap", "#brand-swatch", "#brand-icon")
-	if got := text(`document.querySelector('#brand-preview + .sode__hint')?.textContent || ''`); got != "Page border and app icon" {
-		t.Errorf("theme color hint %q", got)
-	}
-
 	// B2-22: key facts are hints under their control, not tips.
 	for id, want := range map[string]string{
 		"cfg-lockout":     "Delay before the Confirm letter and OK work.",

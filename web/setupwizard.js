@@ -1,8 +1,6 @@
 // The setup wizard (docs/agents/server.md, setup.go): a config file with no users opens it in
 // place of the patch page. Nothing is sent but the Router step's address until Finish.
 import { $, S, el, on, emit, onMsg, wsSend, icon, LINK_DOWN, routerData, routerSetting } from './core.js';
-import { showBrand } from './brand.js';
-import { brandCaution, pickerColors, CAUTION_NOTE } from './accent.js';
 import { statusText } from './statustext.js';
 import { keepSignInToken } from './signin.js';
 import { desktopOnly } from './desktoponly.js';
@@ -22,7 +20,6 @@ import {
   stopAt,
   chipGoes,
   chipDone,
-  chipName,
   numberingChoices,
   finishMessage,
   routerLine,
@@ -164,38 +161,6 @@ function addressField() {
 const presets = () => sheetPresets;
 const presetName = () => presets().find((p) => p.key === d.preset)?.name || d.preset;
 
-// Hidden, the caution keeps its place, so the fields under it do not move while the native color picker is open.
-const showCaution = (note) => (note.style.visibility = brandCaution(d.brandBorder, S.brandColors) ? '' : 'hidden');
-
-// Each color has its name under the swatch, so the colors are told apart by name as well.
-function swatches() {
-  const box = el('span', { class: 'sode-setup__swatches', role: 'radiogroup', 'aria-labelledby': 'setup-brand-label' });
-  const item = (cls, chip, label) => el('label', { class: cls }, chip, el('span', { class: 'sode-setup__swatch-name', 'aria-hidden': 'true' }, label));
-  for (const c of [{ name: '', label: 'Off' }, ...pickerColors(S.brandColors, d.brandBorder)]) {
-    const input = el('input', { type: 'radio', name: 'brandBorder', value: c.name, 'aria-label': c.label });
-    input.checked = d.brandBorder === c.name;
-    box.append(
-      item('sode-setup__swatch', el('span', { class: 'sode-setup__swatch-box', 'data-brand': c.name || null }, input, c.name ? null : icon('ban')), c.label),
-    );
-  }
-  // A custom color is #rrggbb, the form the native picker gives. Run setup again leaves the swatch out: it writes
-  // one Settings field per answer, and a custom color there is two fields.
-  const own = d.brandBorder.startsWith('#');
-  if (!d.again) {
-    const pick = el('input', { type: 'color', name: 'brandBorder', 'aria-label': 'Custom color' });
-    pick.value = own ? d.brandBorder : '#5fb2e8';
-    box.append(item(`sode-setup__swatch sode-setup__swatch--own${own ? ' is-picked' : ''}`, el('span', { class: 'sode-setup__swatch-box' }, pick), 'Custom'));
-  }
-  const note = el(
-    'p',
-    { class: 'bl-note bl-note--warn sode__brand-caution', id: 'setup-brand-caution', role: 'status' },
-    icon('triangle-alert'),
-    el('span', null, CAUTION_NOTE),
-  );
-  showCaution(note);
-  return el('div', { class: 'sode__field' }, el('span', { class: 'sode__field-label', id: 'setup-brand-label' }, 'Theme color'), box, note);
-}
-
 function sheet() {
   const picked = (p) => (d.preset === p.key ? 'is-picked' : '');
   const head = el('tr', null, el('th', { class: 'sode-setup__corner' }, SHEET_CORNER));
@@ -250,29 +215,18 @@ function levelGuide() {
 const nextLink = (text, section, href = '#settings') => el('li', null, el('a', { href, 'data-section': section }, text));
 
 const VIEW = {
+  // Run setup again has no Add a first user, so it starts at the Router step.
   welcome: () => [
-    d.again ? 'Run setup again' : 'Set up Sode',
+    'Set up Sode',
     section(
-      'Sode Server Name and Theme Color',
-      '',
-      row(field('setup-brandText', 'Name', d.brandText, { placeholder: 'Sode', maxlength: '24' }), el('div')),
-      swatches(),
+      'Add a first user',
+      'This user will be the administrator.',
+      row3(
+        field('setup-name', 'Name', d.name, { maxlength: '24' }),
+        field('setup-pin', 'PIN', d.pin, { type: 'password', inputmode: 'numeric', placeholder: `4 to ${max()} digits` }),
+        field('setup-pin2', 'Repeat PIN', d.pin2, { type: 'password', inputmode: 'numeric' }),
+      ),
     ),
-    // replaceChildren draws a null as text, so Run setup again leaves the section out.
-    ...(d.again
-      ? []
-      : [
-          el('hr', { class: 'bl-divider bl-divider--hard sode-setup__hr' }),
-          section(
-            'Add a first user',
-            'This user will be the administrator.',
-            row3(
-              field('setup-name', 'Name', d.name, { maxlength: '24' }),
-              field('setup-pin', 'PIN', d.pin, { type: 'password', inputmode: 'numeric', placeholder: `4 to ${max()} digits` }),
-              field('setup-pin2', 'Repeat PIN', d.pin2, { type: 'password', inputmode: 'numeric' }),
-            ),
-          ),
-        ]),
   ],
   router: () => [
     'Router setup',
@@ -353,30 +307,30 @@ const VIEW = {
   ],
 };
 
-// Run setup again has no Done: Finish opens the Save review.
-const steps = () => (d?.again ? STEPS.slice(0, DONE) : STEPS);
+// Run setup again has no Add a first user and no Done: Finish opens the Save review. at counts in STEPS either way.
+const first = () => (d?.again ? 1 : 0);
+const last = () => (d?.again ? DONE - 1 : DONE);
 
 function renderSteps() {
   const list = [];
-  const all = steps();
-  all.forEach(([key, name], i) => {
+  STEPS.forEach(([, name], i) => {
+    if (i < first() || i > last()) return;
     const now = i === at;
     const done = chipDone(i, at, reached);
     const go = chipGoes(i, at, reached, finished);
     const chip = el(
       'button',
       { type: 'button', class: 'sode-setup__chip', 'data-go': go ? String(i) : null, tabindex: go ? null : '-1', 'aria-current': now ? 'step' : null },
-      el('span', { class: 'sode-setup__dot' }, done ? icon('check') : String(i + 1)),
-      el('span', { class: 'sode-setup__label' }, chipName(key, name, d.again)),
+      el('span', { class: 'sode-setup__dot' }, done ? icon('check') : String(i + 1 - first())),
+      el('span', { class: 'sode-setup__label' }, name),
     );
     list.push(el('li', { class: now ? 'is-now' : done ? 'is-done' : '' }, chip));
-    if (i < all.length - 1) list.push(el('span', { class: `sode-setup__line ${i < Math.max(at, reached) ? 'is-done' : ''}` }));
+    if (i < last()) list.push(el('span', { class: `sode-setup__line ${i < Math.max(at, reached) ? 'is-done' : ''}` }));
   });
   $('setup-steps').replaceChildren(...list);
 }
 
 const KEYS = {
-  'setup-brandText': 'brandText',
   'setup-name': 'name',
   'setup-pin': 'pin',
   'setup-pin2': 'pin2',
@@ -395,7 +349,7 @@ function render(focus) {
   $('setup-body').replaceChildren(...body);
   $('setup-foot').hidden = step === 'done';
   $('setup-back').hidden = at === 0 && !d.again;
-  $('setup-back').textContent = at === 0 ? 'Cancel' : 'Back';
+  $('setup-back').textContent = at === first() ? 'Cancel' : 'Back';
   $('setup-restore').hidden = step !== 'welcome' || !!d.again;
   $('setup-next').hidden = false;
   $('setup-next').textContent = { access: 'Finish' }[step] || 'Next';
@@ -446,14 +400,6 @@ $('setup-body').addEventListener('input', (e) => {
   if (t.type === 'radio' && !t.checked) return;
   d[k] = t.value;
   keep();
-  if (k === 'brandText' || k === 'brandBorder') showBrand(d.brandText, d.brandBorder);
-  // The color input keeps its picker open, so the note changes in place and not by a render.
-  if (k === 'brandBorder' && $('setup-brand-caution')) showCaution($('setup-brand-caution'));
-  // No render: it would close the open color picker.
-  if (t.type === 'color') {
-    for (const r of $('setup-body').querySelectorAll('input[name="brandBorder"][type="radio"]')) r.checked = false;
-    t.closest('label').classList.add('is-picked');
-  }
   if (k === 'router') {
     tryRouter();
     paintRouter();
@@ -495,8 +441,8 @@ $('setup-steps').addEventListener('click', (e) => {
 
 $('setup-back').addEventListener('click', () => {
   if (restorePage()) return restorePage().back();
-  if (d?.again && at === 0) closeAgain(false);
-  else go(Math.max(0, at - 1));
+  if (d?.again && at === first()) closeAgain(false);
+  else go(Math.max(first(), at - 1));
 });
 
 $('setup-next').addEventListener('click', () => {
@@ -599,7 +545,6 @@ function startWizard() {
   sentRouter = (r0.address || '').trim();
   // A kept address the server does not try now: move the link to it, as typing it would.
   if (d.router.trim() !== sentRouter) tryRouter();
-  showBrand(d.brandText, d.brandBorder);
   at = reached = 0;
   finished = finishing = false;
   render();
@@ -677,13 +622,9 @@ onMsg('setupFree', () => {
   show();
 });
 
-// brand.js paints the hello's saved brand on helloCfg, before this. The answers are not saved yet, so paint them again.
-const keepBrand = () => d && showBrand(d.brandText, d.brandBorder);
-
 on('hello', () => {
-  if (mode === 'again') return keepBrand();
+  if (mode === 'again') return;
   if (S.setup) {
-    keepBrand();
     if (!mode) {
       sheetPresets = S.setup.presets || [];
       // Desktop shows nothing until the claim answers, so the first browser never sees the wait page.
@@ -727,7 +668,7 @@ export function openAgain(answers, presets, hooks) {
   filled = {};
   again = hooks;
   sheetPresets = presets;
-  at = reached = 0;
+  at = reached = 1;
   finished = finishing = false;
   mode = 'again';
   root.setAttribute('data-sode-setup', '');
@@ -736,8 +677,7 @@ export function openAgain(answers, presets, hooks) {
   render();
 }
 
-// finish: true hands the answers to Finish, false is Cancel. The brand goes back to the saved one either way,
-// since the answers are not saved yet.
+// finish: true hands the answers to Finish, false is Cancel.
 export function closeAgain(finish) {
   if (mode !== 'again') return;
   const answers = d;
@@ -746,7 +686,6 @@ export function closeAgain(finish) {
   mode = '';
   root.removeAttribute('data-sode-setup');
   $('setup').hidden = true;
-  showBrand(S.cfg.brandText, S.cfg.brandBorder);
   if (finish) hooks.finish(answers);
   else hooks.cancel();
 }
