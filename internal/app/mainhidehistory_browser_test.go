@@ -85,6 +85,8 @@ func TestChromeMainHideHistory(t *testing.T) {
 	if got := b.eval(boxesTop); got != top {
 		t.Fatalf("the failed take moved the boxes: top %v, was %v", got, top)
 	}
+	b.waitFor("the result's entry motion ended", `document.getAnimations().every((a) => a.animationName !== 'sode-banner-in')`)
+	b.noClip("the failed take is whole", "#result .bl-alert")
 	b.shot("hide-history-failed")
 
 	// No keyboard mode: Esc with empty boxes only clears, and Alt+Shift+K does nothing.
