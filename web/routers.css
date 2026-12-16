@@ -102,9 +102,6 @@
   color: var(--bl-text-strong);
   font-weight: var(--bl-weight-medium);
   max-width: 14rem;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .sode__rrow-mark {
   flex: none;
@@ -277,7 +274,7 @@
   grid-template-rows: subgrid;
   margin-bottom: var(--bl-space-4);
 }
-.sode__rgroup .sode__fields > .sode__field > :is(label, .sode__label-help) {
+.sode__rgroup .sode__fields > .sode__field > :is(label, .sode__label-help, .sode-tip:has(> .sode__field-label)) {
   align-self: end;
   margin-bottom: var(--bl-space-2);
 }

@@ -257,6 +257,9 @@ test('Settings > Routers has the same Multi destination help tip as the wizard',
   const m = html.match(/data-bl-tip="([^"]*)"><button[^>]*id="cfg-rt-fireMode-help"/);
   assert.ok(m, 'no help button by Multi destination');
   assert.equal(m[1], FIRE_MODE_TIP);
+  // A screen reader does not read the tip, so the button's description repeats it.
+  assert.match(html, /id="cfg-rt-fireMode-help"[^>]*aria-describedby="cfg-rt-fireMode-help-text"/);
+  assert.equal(html.match(/<span class="bl-sr-only" id="cfg-rt-fireMode-help-text">([^<]*)</)?.[1], FIRE_MODE_TIP);
   assert.ok(FIRE_MODE_TIP.includes('One after another'));
   assert.ok(FIRE_MODE_TIP.includes('Router salvo'));
 });

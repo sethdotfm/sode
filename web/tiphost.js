@@ -19,8 +19,11 @@ function wrap(node, text, pos) {
   host.className = 'bl-tip-host sode-tip';
   host.dataset.blTip = text;
   addPos(host, pos);
+  // A move takes the focus away, and a late wrap comes after a caller that focused the control after a redraw.
+  const had = node.contains(document.activeElement) ? document.activeElement : null;
   node.replaceWith(host);
   host.append(node);
+  if (had && document.activeElement !== had) had.focus({ preventScroll: true });
 }
 
 export function setTip(node, text, pos) {

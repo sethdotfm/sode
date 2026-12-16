@@ -488,8 +488,9 @@ html {
   text-transform: none;
 }
 /* tiphost.js and the pages put every tip on a .bl-tip-host with this class. A wrapper around a hidden control is
-   hidden too, so it takes no room or gap in a flex or grid parent. */
-.sode-tip:has(> [hidden]) {
+   hidden too, so it takes no room or gap in a flex or grid parent. So is a wrapper whose control went. */
+.sode-tip:has(> [hidden]),
+.sode-tip:empty {
   display: none;
 }
 /* A tip set from a value that came out blank draws no empty bubble (web/test/tips.test.mjs keeps blank literals out). */
@@ -1393,12 +1394,6 @@ html {
 .sode__tend-title {
   color: var(--bl-text-muted);
   font-size: var(--bl-text-sm);
-}
-.sode__tend-line,
-.sode__tend-title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .sode__tstate-src {
   white-space: nowrap;

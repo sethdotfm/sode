@@ -123,12 +123,22 @@ function sectionAs(id, title, sub, ...inner) {
 }
 
 // A help button: it takes focus, so its tip shows from the keyboard too. It sits after a heading, so its tip opens
-// from the button's left edge over the heading (tooltip.js keeps it off the section).
+// from the button's left edge over the heading (tooltip.js keeps it off the section). The tip is the whole
+// description and a screen reader does not read a tip, so a hidden copy describes the button.
 const helpButton = (id, label, tip) =>
   el(
     'button',
-    { type: 'button', class: 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm sode__help', id, 'aria-label': label, tip, tipPos: 'start' },
+    {
+      type: 'button',
+      class: 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm sode__help',
+      id,
+      'aria-label': label,
+      'aria-describedby': `${id}-text`,
+      tip,
+      tipPos: 'start',
+    },
     icon('circle-help'),
+    el('span', { class: 'bl-sr-only', id: `${id}-text` }, tip),
   );
 const row = (...kids) => el('div', { class: 'sode-setup__row' }, ...kids);
 const row3 = (...kids) => el('div', { class: 'sode-setup__row sode-setup__row--3' }, ...kids);

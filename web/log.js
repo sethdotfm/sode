@@ -654,12 +654,15 @@ on('uptimeResult', (m) => {
   const data = { start: m.start, trans: m.trans, counts: m.counts, from: m.from, to: m.to, slot: m.slot, now: m.now };
   const text = summary(data);
   upLast = { from: m.from, to: m.to };
-  // A refresh replaces the bars; the focus stays on the bar in the same place.
-  const at = [...l.bars.children].indexOf(document.activeElement);
+  // A refresh replaces the bars; the focus stays on the bar in the same place. A bar with a tip sits in its tip
+  // wrapper, so the bars are not always children of the strip.
+  const barsOf = () => [...l.bars.querySelectorAll('.sode-up__bar')];
+  const at = barsOf().indexOf(document.activeElement);
   l.bars.replaceChildren(...uptimeBars(data, { fmt: fmtDay, pick: enterSlot, sel: slotMode?.from }));
-  const again = l.bars.children[at];
+  const now = barsOf();
+  const again = now[at];
   if (again && !again.disabled) {
-    for (const b of l.bars.children) b.tabIndex = b === again ? 0 : -1;
+    for (const b of now) b.tabIndex = b === again ? 0 : -1;
     again.focus();
   }
   const label =

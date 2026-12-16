@@ -81,8 +81,13 @@ function endCell(e) {
   return el(
     'span',
     'sode__tend',
-    el('span', { class: 'sode__tend-line', tip: `${e.num}${e.name ? ` ${e.name}` : ''}` }, el('span', 'sode__tend-n', e.num), e.name ? ` ${e.name}` : ''),
-    el('span', { class: 'sode__tend-title', tip: title }, title),
+    el(
+      'span',
+      { class: 'sode__tend-line bl-truncate', tip: `${e.num}${e.name ? ` ${e.name}` : ''}` },
+      el('span', 'sode__tend-n', e.num),
+      e.name ? ` ${e.name}` : '',
+    ),
+    el('span', { class: 'sode__tend-title bl-truncate', tip: title }, title),
   );
 }
 

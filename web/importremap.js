@@ -149,10 +149,20 @@ function bulkBar(st, onChange) {
   const b = (id, text, action) => Object.assign(btn('bl-btn--outline bl-btn--sm', text, run(action)), { id });
   const count = el('span', 'sode__hint sode__xi-count');
   count.id = 'xi-selected';
-  const help = el('span', 'sode__xi-help', icon('circle-help'));
-  help.tabIndex = 0;
-  help.setAttribute('aria-label', 'Keys for the list');
-  setTip(help, `${LIST_HELP} Buttons act on selected rows.`, 'end');
+  // A screen reader does not read a tip, and this tip is the whole description, so a hidden copy describes the button.
+  const helpText = `${LIST_HELP} Buttons act on selected rows.`;
+  const help = el(
+    'button',
+    {
+      type: 'button',
+      class: 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm sode__help sode__xi-help',
+      'aria-label': 'Keys for the list',
+      'aria-describedby': 'xi-help-text',
+    },
+    icon('circle-help'),
+    el('span', { class: 'bl-sr-only', id: 'xi-help-text' }, helpText),
+  );
+  setTip(help, helpText, 'end');
   return el(
     'div',
     'sode__xi-bulk',

@@ -168,7 +168,7 @@ document.addEventListener('mouseover', (e) => {
   if (touchOnly.matches) return;
   const t = e.target instanceof Element && e.target.closest('[data-bl-tip]');
   if (t) showTip(t);
-  else if (tipFor && !tipFor.matches(':focus-visible')) hideTip();
+  else if (tipFor && !tipFor.matches(':focus-visible, :has(:focus-visible)')) hideTip();
   const c = cutOff(e.target);
   if (!c) return hideCutTip();
   if (c.n === cutFor) return;

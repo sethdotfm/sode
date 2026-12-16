@@ -19,7 +19,7 @@ func TestChromeSettingsRest(t *testing.T) {
 	b := startBrowser(t)
 	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 1920, "height": 1080, "deviceScaleFactor": 1, "mobile": false})
 	sim := startSim(t)
-	a := simApp(t, sim, func(c *config.Config) { c.Users[0].Role = config.RoleAdministrator })
+	a := simApp(t, sim, func(c *config.Config) { c.Users[0].Role, c.GuestRole = config.RoleAdministrator, config.RoleTrusted })
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() { a.Run(ctx); close(done) }()
@@ -186,8 +186,10 @@ func TestChromeSettingsRest(t *testing.T) {
 		const out = [];
 		for (const m of document.querySelectorAll('.sode__preset-mark')) {
 			const p = m.parentElement;
-			if (p.matches('.sode__fields, [role="group"]')) out.push(m.textContent + ' in ' + (p.className || p.getAttribute('role')));
+			if (p.matches('.sode__fields, .sode__field, [role="group"]')) out.push(m.textContent + ' in ' + (p.className || p.getAttribute('role')));
 		}
+		// Guest role's label is in a tip wrapper; its badge still goes in the label.
+		if (!document.querySelector('label[for="cfg-guest-role"] .sode__preset-mark')) out.push('no badge in the Guest role label');
 		const g = document.querySelector('[data-section="locks"] .sode__fields');
 		// auto-fit gives an empty track 0px.
 		const cols = getComputedStyle(g).gridTemplateColumns.split(' ').filter((w) => parseFloat(w) > 0).length;

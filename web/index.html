@@ -536,7 +536,7 @@
             <p class="sode__rgroup-head">Takes</p>
             <div class="sode__fields">
               <div class="sode__field">
-                <span class="sode__label-help"><label class="sode__field-label" for="cfg-rt-fireMode">Multi destination</label><span class="bl-tip-host sode-tip" data-bl-tip="One after another: Sode sends each route alone, about 16 ms apart. Router salvo: the router holds all the routes and switches them together. The router must have router salvos, and the router salvo group must be free."><button type="button" class="bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm sode__help" id="cfg-rt-fireMode-help" aria-label="About Multi destination"><svg class="bl-icon bl-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-circle-help"/></svg></button></span></span>
+                <span class="sode__label-help"><label class="sode__field-label" for="cfg-rt-fireMode">Multi destination</label><span class="bl-tip-host sode-tip" data-bl-tip="One after another: Sode sends each route alone, about 16 ms apart. Router salvo: the router holds all the routes and switches them together. The router must have router salvos, and the router salvo group must be free."><button type="button" class="bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm sode__help" id="cfg-rt-fireMode-help" aria-label="About Multi destination" aria-describedby="cfg-rt-fireMode-help-text"><svg class="bl-icon bl-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-circle-help"/></svg><span class="bl-sr-only" id="cfg-rt-fireMode-help-text">One after another: Sode sends each route alone, about 16 ms apart. Router salvo: the router holds all the routes and switches them together. The router must have router salvos, and the router salvo group must be free.</span></button></span></span>
                 <span class="bl-select-wrap"><select id="cfg-rt-fireMode" class="bl-select"><option value="sequential">One after another</option><option value="native">Router salvo (stage, then Take all)</option></select></span>
               </div>
               <div class="sode__field">
@@ -581,7 +581,7 @@
       <p class="sode__hint" id="tielines-note">A tie line is a one-way cable from a destination on one router to a source on another router. It carries all levels.</p>
       <p class="sode__hint" id="tielines-one" hidden>Tie lines need two or more routers. To add a router, use Add router in Routers.</p>
       <div class="sode__field sode__field--half" id="tielines-weight">
-        <span class="bl-tip-host sode-tip" data-bl-tip="The cost of each hop that changes a tie line, added to the number of Affected destinations. Sode offers the path with the lowest cost first"><label for="cfg-tie-hop-weight">Hop weight</label></span>
+        <span class="bl-tip-host sode-tip" data-bl-tip="The cost of each hop that changes a tie line, added to the number of Affected destinations. Sode offers the path with the lowest cost first"><label class="sode__field-label" for="cfg-tie-hop-weight">Hop weight</label></span>
         <span class="bl-number-wrap"><input type="number" id="cfg-tie-hop-weight" class="bl-input" data-key="tieHopWeight" data-type="int" min="0" max="100"></span>
       </div>
       <div id="tielines-app" data-apart>
@@ -646,7 +646,7 @@
         </div>
       </div>
       <div class="sode__field sode__field--half">
-        <span class="bl-tip-host sode-tip" data-bl-tip="Limited by Guest Rights"><label for="cfg-guest-role">Guest role</label></span>
+        <span class="bl-tip-host sode-tip" data-bl-tip="Limited by Guest Rights"><label class="sode__field-label" for="cfg-guest-role">Guest role</label></span>
         <span class="bl-select-wrap"><select id="cfg-guest-role" class="bl-select" data-key="guestRole"><option value="standard">Standard user</option><option value="trusted">Trusted user</option></select></span>
       </div>
       <div class="sode__field">
@@ -707,7 +707,7 @@
     <fieldset class="sode__group" data-section="proxy" data-topic="server">
       <legend>Proxy</legend>
       <div class="sode__field">
-        <span class="bl-tip-host sode-tip" data-bl-tip="X-Forwarded-For counts only from these"><label for="cfg-proxies">Trusted proxies</label></span>
+        <span class="bl-tip-host sode-tip" data-bl-tip="X-Forwarded-For counts only from these"><label class="sode__field-label" for="cfg-proxies">Trusted proxies</label></span>
         <input id="cfg-proxies" class="bl-input" data-key="trustedProxies" data-type="list" spellcheck="false">
       </div>
       <div class="sode__field">

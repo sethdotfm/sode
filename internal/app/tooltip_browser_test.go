@@ -174,3 +174,42 @@ func TestChromeTipsClearOfTheirControl(t *testing.T) {
 	b.shot("tip-label")
 	b.check()
 }
+
+// The wrapper does not take the focus from its control. A control that gets its tip before it has a parent is wrapped
+// late. A caller can put it on the page and focus it before that (a redraw of the editor's lists). A control that has
+// the focus when it gets its first tip is wrapped at once.
+func TestChromeTipHostKeepsFocus(t *testing.T) {
+	b := startBrowser(t, mouseFlags...)
+	a := setupApp(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { a.Run(ctx); close(done) }()
+	t.Cleanup(func() { cancel(); <-done })
+	srv := httptest.NewServer(a.Handler(web.FS))
+	t.Cleanup(func() { srv.CloseClientConnections(); srv.Close() })
+
+	b.open(srv.URL + "/")
+	b.waitFor("the page", `document.readyState === 'complete'`)
+	got := b.eval(`(async () => {
+		const { setTip } = await import('./tiphost.js');
+		const wrapped = (n) => n.parentElement?.classList.contains('bl-tip-host') && n.parentElement.dataset.blTip;
+		const late = document.createElement('button');
+		setTip(late, 'Late tip');
+		document.body.append(late);
+		late.focus();
+		await new Promise((r) => setTimeout(r, 50));
+		if (wrapped(late) !== 'Late tip') return 'late: no wrapper';
+		if (document.activeElement !== late) return 'late: lost the focus';
+		const now = document.createElement('button');
+		document.body.append(now);
+		now.focus();
+		setTip(now, 'Tip now');
+		if (wrapped(now) !== 'Tip now') return 'now: no wrapper';
+		if (document.activeElement !== now) return 'now: lost the focus';
+		return '';
+	})()`)
+	if got != "" {
+		t.Fatal(got)
+	}
+	b.check()
+}

@@ -566,7 +566,8 @@
 [data-layout="phone"] .sode__device .sode__fields {
   gap: var(--bl-space-3);
 }
-[data-layout="phone"] .sode__device .sode__field > label {
+[data-layout="phone"] .sode__device .sode__field > label,
+[data-layout="phone"] .sode__device .sode__field-label {
   color: var(--bl-text-muted);
   font-size: var(--bl-text-xs);
   font-weight: var(--bl-weight-normal);

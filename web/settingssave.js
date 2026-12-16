@@ -188,10 +188,10 @@ function paintPresetMarks() {
     if (!at || done.has(at)) continue;
     done.add(at);
     const mark = el('span', 'bl-badge sode__preset-mark', name);
-    // In the label: next to a field or a check, the badge would be one more grid or flex item and break the row.
-    const host = src.node
-      ? (at.matches('.bl-check') ? at.querySelector('.bl-check__label') : at.querySelector(':scope > label, :scope > .sode__label')) || at
-      : at;
+    // In the label: next to a field or a check, the badge would be one more grid or flex item and break the row. A
+    // label with a tip sits in its tip wrapper.
+    const label = ':scope > :is(label, .sode__label, .sode__field-label), :scope > :is(.sode-tip, .sode__label-help) > .sode__field-label';
+    const host = src.node ? (at.matches('.bl-check') ? at.querySelector('.bl-check__label') : at.querySelector(label)) || at : at;
     host.append(mark);
   }
 }

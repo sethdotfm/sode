@@ -69,7 +69,13 @@ func TestChromeLogUptimeStrip(t *testing.T) {
 		}
 	}
 
-	// A bar's tip opens over the strip and stays inside its edges at both ends.
+	// A refresh replaces the bars, and the focus and the Tab stop stay on the bar in the same place.
+	realKey(b, "Home", "Home", 36)
+	realKey(b, "ArrowRight", "ArrowRight", 39)
+	b.eval(`window.oldBar = document.activeElement; document.getElementById('log-from').dispatchEvent(new Event('change')); true`)
+	b.waitFor("the bars replaced, the focus on bar 1 of the new bars", `!window.oldBar.isConnected && `+focusedBar+` === 1 && `+stripBars+`.filter((x) => x.tabIndex === 0).length === 1 && `+stripBars+`[1].tabIndex === 0`)
+	realKey(b, "End", "End", 35)
+
 	if bad := b.eval(`(() => {
 		const bs = ` + stripBars + `, n = bs.length;
 		return bs.map((x) => x.parentElement).filter((x, i) => !x.classList.contains('bl-tip--top') || x.classList.contains('bl-tip--start') !== (i < n / 3) || x.classList.contains('bl-tip--end') !== (i >= n - n / 3)).length;
