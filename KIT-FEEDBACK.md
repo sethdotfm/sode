@@ -199,3 +199,13 @@ Types:
 - **Workaround:** The Communication Log's filter and time chips are `bl-btn bl-btn--sm` with `aria-pressed`.
 - **Found by:** agent
 - **Reported:** no
+
+### 2026-12-16 · token · The muted view tint reads as red
+
+- **Kit version:** 0.2.1
+- **Where:** web/panels.css (`.sode-panel__cell--destination`)
+- **What happened:** `--bl-view-idle` is `--bl-view` muted into `--bl-surface-control`. On a panel it reads red-brown in the dark theme and pink in the light theme, so an idle destination looked like a fault. An idle destination is healthy, so in a dark cockpit it shows no color.
+- **What was expected:** A muted view tint that keeps the orange hue in both themes, or a note that `--bl-view-idle` is only for a staged item.
+- **Workaround:** An idle destination cell keeps the control's own fill. `--bl-view-idle` is used only where a destination is staged.
+- **Found by:** agent
+- **Reported:** no

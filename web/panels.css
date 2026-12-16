@@ -224,12 +224,10 @@ body {
 }
 
 /* Cell states. Viewed destination: solid orange. Current source: solid green. Staged destination and
-   pending source: a static ring plus a fill that swells between the idle color and the state color. */
+   pending source: a static ring plus a fill that swells between the idle color and the state color. An idle
+   destination is healthy, so it keeps the control's own fill (dark cockpit); --bl-view is for a viewed or staged one. */
 .sode-panel__cell--source[data-s="idle"] {
   background-color: var(--bl-current-idle);
-}
-.sode-panel__cell--destination[data-s="idle"] {
-  background-color: var(--bl-view-idle);
 }
 .sode-panel__cell[data-s="view"] {
   background-color: var(--bl-view);
@@ -774,7 +772,7 @@ body {
   background: var(--bl-current-idle);
 }
 .sode-ov__thumb .sode-ov__k-destination {
-  background: var(--bl-view-idle);
+  background: var(--bl-surface-control);
 }
 .sode-ov__thumb .sode-ov__k-take {
   background: var(--bl-commit-fill);
@@ -917,7 +915,7 @@ body {
   background: var(--bl-current-idle);
 }
 .sode-ed__sq--destination {
-  background: var(--bl-view-idle);
+  background: var(--bl-surface-control);
 }
 .sode-ed__sq--take {
   background: color-mix(in oklab, var(--bl-commit-fill) 40%, var(--bl-surface-control));
@@ -1013,7 +1011,7 @@ body {
 }
 .sode-fixed__dst {
   align-items: center;
-  background: var(--bl-view-idle);
+  background: var(--bl-surface-control);
   border: var(--bl-border-w) solid var(--bl-edge-hard);
   display: flex;
   gap: var(--bl-space-3);
