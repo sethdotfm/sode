@@ -401,6 +401,11 @@
 .sode__pick {
   cursor: pointer;
 }
+/* A pick that is off is only its level's color as a border; a pale one (yellow, cyan, mint) is near white, so a line of
+   the kit's control edge inside it keeps the square in view on a light surface. */
+.sode__pick:not([aria-pressed="true"]) {
+  box-shadow: inset 0 0 0 var(--bl-border-w) var(--bl-edge);
+}
 .sode__pick[aria-pressed="true"],
 .sode__slot--on {
   background: var(--sode-c);
