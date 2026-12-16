@@ -294,7 +294,7 @@ func TestChromeRouterListManyRouters(t *testing.T) {
 	}
 }
 
-// The router list at 1920x1080 with two routers. It has a line over the list and under each router. The router names
+// The router list at 1920x1080 with two routers. It has a kit divider over the list and under each router. The router names
 // start on the left edge of the Server labels, and each state is in their value column. An open router's rows use the
 // same two columns. No text is cut.
 func TestChromeRouterListLines(t *testing.T) {
@@ -309,8 +309,8 @@ func TestChromeRouterListLines(t *testing.T) {
 	b.waitFor("Server run time", `/Server run time\s*\d+ (second|minute)/.test(`+routerListText+`)`)
 	b.shot("list")
 	if !b.eval(`(() => {
-		const line = (e, side) => { const c = getComputedStyle(e); return c['border' + side + 'Style'] === 'solid' && parseFloat(c['border' + side + 'Width']) > 0; };
-		return line(document.querySelector('#conn .sode-routerlist'), 'Top') && [...document.querySelectorAll('#conn .sode-routerlist__item')].every((li) => line(li, 'Bottom'));
+		const line = (e) => !!e && e.matches('.bl-divider') && e.getBoundingClientRect().height > 0;
+		return line(document.querySelector('#conn .sode-routerlist').previousElementSibling) && [...document.querySelectorAll('#conn .sode-routerlist__item')].every((li) => line(li.lastElementChild));
 	})()`).(bool) {
 		t.Error("the list has no line over it or under each router")
 	}

@@ -729,22 +729,29 @@ on('conn', () => {
   for (const b of document.querySelectorAll('[data-needs-link]')) setLinkDisabled(b, !linked());
 });
 
-// The Server and Router status (.sode__state, bar.css), not the kit's square. The link's icon (base) has the state's
-// colour. A corner badge tells the state apart by its shape, also in greyscale. data-state is one of STATE_GLYPH's keys;
-// the HTML leaves it out until the first paint. label is the spoken name with the state; count shows inside the icon,
-// so it stays where the words hide. The icons are made only on a change: panel pages repaint often.
+// The Server and Router status (.sode__state, bar.css): the link's icon (base) and a state glyph after it. A healthy,
+// idle or info state has no color (dark cockpit); warn and error take the kit's icon color of the state. The glyph
+// tells the state apart by its shape, also in greyscale. data-state is one of STATE_GLYPH's keys; the HTML leaves it
+// out until the first paint. label is the spoken name with the state; count shows after the glyph, so it stays where
+// the words hide. The icons are made only on a change: panel pages repaint often.
 const STATE_GLYPH = { ok: 'circle-check', warn: 'loader-circle', error: 'circle-x', idle: 'circle-minus', info: 'circle-dot' };
+const STATE_COLOR = { warn: 'bl-icon--warn', error: 'bl-icon--error' };
 export function setDot(dotEl, textEl, [state, text], { base, label = text, count = '' } = {}) {
   if (dotEl.dataset.base !== base) {
     dotEl.dataset.base = base;
     delete dotEl.dataset.state;
-    dotEl.replaceChildren(icon(base, false), el('span', 'sode__state-badge'), el('span', 'sode__state-count'));
+    dotEl.replaceChildren(icon(base, false), el('span', 'sode__state-badge'), el('span', 'bl-num sode__state-count'));
     dotEl.removeAttribute('aria-hidden');
     dotEl.setAttribute('role', 'img');
   }
   if (dotEl.dataset.state !== state) {
     dotEl.dataset.state = state;
-    dotEl.children[1].replaceChildren(icon(STATE_GLYPH[state]));
+    const glyph = icon(STATE_GLYPH[state]);
+    dotEl.children[1].replaceChildren(glyph);
+    for (const n of [dotEl.firstElementChild, glyph]) {
+      n.classList.remove(...Object.values(STATE_COLOR));
+      if (STATE_COLOR[state]) n.classList.add(STATE_COLOR[state]);
+    }
   }
   if (dotEl.children[2].textContent !== count) dotEl.children[2].textContent = count;
   if (dotEl.getAttribute('aria-label') !== label) dotEl.setAttribute('aria-label', label);

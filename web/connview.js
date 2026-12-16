@@ -28,7 +28,7 @@ export function paintRouters(box, mark) {
   let open = box.querySelector(':scope > .sode__conn-open');
   if (!open) {
     const s = status('Router');
-    open = el('button', 'sode__conn-open', s.box);
+    open = el('button', 'bl-btn bl-btn--ghost bl-btn--sm sode__conn-open', s.box);
     open.type = 'button';
     box.replaceChildren(open);
   }

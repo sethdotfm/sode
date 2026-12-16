@@ -106,7 +106,7 @@ func TestChromeLockPadLayout(t *testing.T) {
 		t.Errorf("a 24-character name needs %vpx in a Name box of %vpx", w[0], w[1])
 	}
 	// A1-03: the page's own site name does not show through the overlay.
-	if v := b.eval(`getComputedStyle(document.querySelector('.sode__mark')).visibility`); v != "hidden" {
+	if v := b.eval(`getComputedStyle(document.querySelector('#home-bar .sode-bar__site')).visibility`); v != "hidden" {
 		t.Errorf("the page's site name under the Lock is %v, want hidden", v)
 	}
 	// A1-09: the dots and the site name are centred on the pad.

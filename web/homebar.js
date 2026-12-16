@@ -1,5 +1,5 @@
-// The main page's page header: the same bar as /panels and /log (panelsbar.js), over both the Home and the Settings
-// view. Home needs no Home link, so the Grid popup takes its place. Settings switches the view in this page, so
+// The main page's page header: the kit's app toolbar, the same bar as /panels and /log (panelsbar.js). It shows over
+// the Home and the Settings view. Home needs no Home link, so the Grid popup takes its place. Settings switches the view in this page, so
 // Settings' unsaved-edits rule still applies. The ids grid-open and settings-open are what other code and the browser
 // checks press.
 import { $, el, icon, emit, setTip } from './core.js';
@@ -35,4 +35,12 @@ function settingsButton() {
   return n;
 }
 
-panelsBar($('home-bar'), { panels: true, first: gridButton(), settings: settingsButton(), conn: $('conn') });
+const bar = $('home-bar');
+panelsBar(bar, { panels: true, first: gridButton(), settings: settingsButton(), conn: $('conn') });
+
+// The bar is out of the page's flow, across the window's top (bar.css). The page starts under it (desktop.css), also
+// when it wraps to more rows at a large Scale.
+new ResizeObserver(() => {
+  const h = bar.getBoundingClientRect().height;
+  if (h) document.documentElement.style.setProperty('--sode-bar-h', `${h}px`);
+}).observe(bar);
