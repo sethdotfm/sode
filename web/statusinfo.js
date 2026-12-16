@@ -127,7 +127,7 @@ function makeBox(root) {
   pop.hidden = true;
   const server = el('div', 'sode-statusinfo__rows');
   const find = el('input', {
-    class: 'bl-input sode-routerlist__find',
+    class: 'bl-input sode-well sode-routerlist__find',
     type: 'search',
     'aria-label': 'Find a router',
     placeholder: 'Find a router',
@@ -183,14 +183,14 @@ function makeBox(root) {
     const links = [];
     // Settings > Routers needs an Administrator and a computer (the phone has no Routers topic).
     if (admin() && layout() !== 'phone') {
-      const a = el('a', { class: 'bl-btn bl-btn--outline bl-btn--sm', href: './#settings' }, 'Router settings');
+      const a = el('a', { class: 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', href: './#settings' }, 'Router settings');
       a.addEventListener('click', (e) => {
         close(false);
         routerSettings(x.r.uid, e);
       });
       links.push(a);
     }
-    links.push(el('a', { class: 'bl-btn bl-btn--outline bl-btn--sm', href: 'log' }, 'Communication Log'));
+    links.push(el('a', { class: 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', href: 'log' }, 'Communication Log'));
     kids.push(el('div', 'sode-routerlist__links', ...links));
     r.body.replaceChildren(...kids);
   }

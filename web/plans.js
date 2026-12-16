@@ -450,17 +450,17 @@ function itemSummary(item, boxed, prot, since) {
   const before = bySource(item.dst.n, all, uid).map((r) => srcRow(r.levels, tallyText(r.src, uid), null, null, uid));
   return [
     ...item.groups.map((g) => routeRow(g.levels, labelNode(g.src), labelNode(item.dst), uid)),
-    item.via ? el('div', 'sode__route', el('span', 'bl-badge', `Via ${item.via}`)) : null,
+    item.via ? el('div', 'sode__route', el('span', 'bl-badge sode-badge', `Via ${item.via}`)) : null,
     ...(since ? changedSince(item) : []).map((r) =>
       el(
         'div',
         'sode__route',
         levelBar(r.levels, uid),
-        el('span', 'bl-badge bl-badge--warn', 'Changed since'),
+        el('span', 'bl-badge sode-badge bl-badge--warn', 'Changed since'),
         `now ${tallyText(r.src, uid)}; undo will replace it`,
       ),
     ),
-    alreadyThere(item) ? el('div', 'sode__route', el('span', 'bl-badge', 'Already there')) : null,
+    alreadyThere(item) ? el('div', 'sode__route', el('span', 'bl-badge sode-badge', 'Already there')) : null,
     prot ? el('div', 'sode__route', levelBar(prot.levels, uid), ...prot.holds.map(holdBadge), 'will be refused') : null,
     ...undoNotes(item).map((t) => el('div', 'sode__hist-note', t)),
     ...(!before.length
@@ -512,7 +512,7 @@ function mixedParts(plan, prot) {
   const itemBox = (x, n) => {
     const p = shown.has(x.i) ? null : prot.get(x.i);
     shown.add(x.i);
-    const badge = x.staged ? el('span', 'bl-badge sode__plan-staged', 'Staged') : null;
+    const badge = x.staged ? el('span', 'bl-badge sode-badge sode__plan-staged', 'Staged') : null;
     return planItemBox({ ...x.i, groups: x.groups }, `${n + 1}/${total}`, p, false, badge);
   };
   return [

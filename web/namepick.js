@@ -5,7 +5,7 @@ import { nameMatches, pickName } from './namepickrules.js';
 
 // users() is read live, so a hello that changes the list shows the next time the list paints.
 export function namePicker({ id, users, onInput, onPick }) {
-  const input = el('input', 'bl-input sode-lock__name');
+  const input = el('input', 'bl-input sode-well sode-lock__name');
   input.id = id;
   input.type = 'text';
   input.autocomplete = 'username';

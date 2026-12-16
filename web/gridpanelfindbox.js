@@ -24,7 +24,7 @@ const STEPS = {
 // next match. The step buttons show only while the box has text, which is when the placeholder is gone.
 export function findBoxes(host, { onText, onMode, onStep }) {
   const make = (kind) => {
-    const input = el('input', 'bl-input sode-gridpanel__find-input');
+    const input = el('input', 'bl-input sode-well sode-gridpanel__find-input');
     input.type = 'text';
     input.autocomplete = 'off';
     input.spellcheck = false;
@@ -61,7 +61,7 @@ export function findBoxes(host, { onText, onMode, onStep }) {
   let now = 'find';
   // One switch is the mode of both boxes: on is Filter, off is Find. A switch, not a button, so it reads as a mode
   // and not as an action. A click goes back to the box, so Tab still goes between the boxes.
-  const sw = el('input', 'bl-switch__input');
+  const sw = el('input', 'bl-switch__input sode-switch');
   sw.type = 'checkbox';
   sw.setAttribute('role', 'switch');
   sw.setAttribute('aria-label', MODE.filter);

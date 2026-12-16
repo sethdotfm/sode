@@ -13,7 +13,7 @@ import { reloadButton, reloadAllButton, offlineNote } from './panelsopen.js';
 // No push channel to /panels, so this is how fast the online mark follows.
 export const MON_POLL_MS = 2000;
 
-const badge = (online) => el('span', 'bl-badge', online ? 'Online' : 'Offline');
+const badge = (online) => el('span', 'bl-badge sode-badge', online ? 'Online' : 'Offline');
 
 // A list row's status is plain words, not a badge, so it does not read as a button. It has no colored square.
 const rowBadge = (p) => {
@@ -77,7 +77,7 @@ function nameSlot(p, i, rename) {
     if (focus) b.focus();
   };
   function edit() {
-    const input = el('input', 'bl-input sode-panels__device-input');
+    const input = el('input', 'bl-input sode-well sode-panels__device-input');
     input.type = 'text';
     input.maxLength = INSTANCE_MAX;
     input.value = i.device;
@@ -125,7 +125,7 @@ function nameSlot(p, i, rename) {
 function hiddenLine(p, setHide) {
   const names = hiddenShown(p);
   if (!names.length) return null;
-  const show = el('button', 'bl-btn bl-btn--outline bl-btn--sm', 'Show all');
+  const show = el('button', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', 'Show all');
   show.type = 'button';
   show.dataset.showHidden = '';
   show.addEventListener('click', () => names.forEach((d) => setHide?.(p.id, d, false)));
@@ -147,7 +147,7 @@ function keylessItem(p, k, rename, reload) {
     el(
       'div',
       'sode-ov__inst',
-      el('span', 'bl-badge', 'No key'),
+      el('span', 'bl-badge sode-badge', 'No key'),
       nameSlot(p, k, rename),
       re,
       instNote(k.device === k.addr ? null : el('span', 'sode-ov__muted', fromAddr(k.addr)), offlineAfter(k, rename || re)),
@@ -218,7 +218,7 @@ export function watchBox(p, setWatch) {
   // Browsers ask for notification permission only on a click.
   const note = el('p', 'bl-hint sode-ov__notify');
   note.dataset.notify = '';
-  const allow = el('button', 'bl-btn bl-btn--outline bl-btn--sm', 'Allow notifications');
+  const allow = el('button', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', 'Allow notifications');
   allow.type = 'button';
   const paint = () => {
     const t = permissionText(notifyPermission());

@@ -8,7 +8,7 @@ import { listedUser } from './namepickrules.js';
 import { pinForm, pinNeededAsk } from './lockrules.js';
 
 const field = (id, label, auto) => {
-  const input = el('input', { class: 'bl-input', type: 'password', id, inputMode: 'numeric', autocomplete: auto, spellcheck: false });
+  const input = el('input', { class: 'bl-input sode-well', type: 'password', id, inputMode: 'numeric', autocomplete: auto, spellcheck: false });
   return { input, row: el('div', 'sode-lock__field', Object.assign(el('label', null, label), { htmlFor: id }), pinShow(input)) };
 };
 
@@ -17,7 +17,7 @@ export function buildChangePin() {
   const newF = field('sode-pin-new', 'New PIN', 'new-password');
   const againF = field('sode-pin-again', 'New PIN again', 'new-password');
   const note = el('p', { class: 'sode-lock__pin-note', role: 'status' });
-  const cancel = btn('bl-btn--outline', 'Cancel', () => closePin());
+  const cancel = btn('bl-btn--outline sode-btn--fill', 'Cancel', () => closePin());
   // Remove reads the current PIN from the same field.
   const remove = btn('bl-btn--ghost', 'Remove my PIN');
   const lead = el('p', 'sode-lock__pin-note');

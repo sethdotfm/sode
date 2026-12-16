@@ -28,15 +28,20 @@ function build() {
     Object.assign(b, { type: 'button', id });
     return b;
   };
-  const back = button('tieconfirm-back', 'bl-btn--outline sode-tiepick__cancel sode-tieconfirm__back', icon('arrow-left'), `Back (${keyLabel('escape')})`);
-  const cancel = button('tieconfirm-cancel', 'bl-btn--outline sode-tiepick__cancel', 'Cancel');
+  const back = button(
+    'tieconfirm-back',
+    'bl-btn--outline sode-btn--fill sode-tiepick__cancel sode-tieconfirm__back',
+    icon('arrow-left'),
+    `Back (${keyLabel('escape')})`,
+  );
+  const cancel = button('tieconfirm-cancel', 'bl-btn--outline sode-btn--fill sode-tiepick__cancel', 'Cancel');
   const take = button('tieconfirm-take', 'bl-btn--commit sode-tiepick__take');
   const dialog = el(
     'div',
     'bl-modal sode-tiepick sode-tieconfirm',
     el('div', 'bl-modal__header bl-modal__header--warn', title, count),
     body,
-    el('div', 'bl-modal__footer', back, cancel, take),
+    el('div', 'bl-modal__footer sode-foot', back, cancel, take),
   );
   Object.assign(dialog, { id: 'tieconfirm-dialog', tabIndex: -1 });
   dialog.setAttribute('role', 'dialog');
@@ -117,7 +122,7 @@ function routeNodes(pick) {
     ),
   ];
   const head = rows.length
-    ? el('span', 'bl-badge bl-badge--warn', icon('triangle-alert'), `Affected destinations: ${n || 'unknown'}`)
+    ? el('span', 'bl-badge sode-badge bl-badge--warn', icon('triangle-alert'), `Affected destinations: ${n || 'unknown'}`)
     : el('span', 'sode-tiepick__state', icon('circle-check'), 'Affected destinations: none');
   const reserved = hops.flatMap((h, i) =>
     h.sends && h.reserve

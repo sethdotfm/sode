@@ -13,7 +13,7 @@ const note = el('span', { class: 'sode__hint', role: 'status', 'aria-live': 'pol
 const body = el('div', 'sode__profiles-body');
 // Own profile only. paint() keeps it in body, so #account-broken stays in the page for brokencount.js between opens.
 const brokenBox = el('div', { class: 'sode__broken-count', id: 'account-broken', hidden: true });
-const swapBtn = btn('bl-btn--outline', 'Swap…', () => emit('openSwap', { mine: true }));
+const swapBtn = btn('bl-btn--outline sode-btn--fill', 'Swap…', () => emit('openSwap', { mine: true }));
 swapBtn.setAttribute('aria-haspopup', 'dialog');
 const mineSec = el(
   'section',
@@ -28,7 +28,7 @@ const dlg = modal({
   title: 'Profile',
   cls: 'sode__filters sode__profiles-dlg',
   body: [body, err],
-  foot: [note, btn('bl-btn--outline', 'Close', () => closeDialog())],
+  foot: [note, btn('bl-btn--outline sode-btn--fill', 'Close', () => closeDialog())],
   onEsc() {
     if (removing) {
       removing = null;
@@ -64,8 +64,8 @@ function line(kind, i, name, summary) {
       'sode__profiles-row',
       text,
       el('span', 'bl-note bl-note--warn', `Remove “${name}”?`),
-      btn('bl-btn--outline bl-btn--sm', 'Remove', () => doRemove(kind, i)),
-      btn('bl-btn--outline bl-btn--sm', 'Cancel', () => {
+      btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Remove', () => doRemove(kind, i)),
+      btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Cancel', () => {
         removing = null;
         paint();
       }),
@@ -76,14 +76,14 @@ function line(kind, i, name, summary) {
     paint();
   });
   rm.setAttribute('aria-label', `Remove ${name}`);
-  const ed = btn('bl-btn--outline bl-btn--sm', 'Edit', () => emit(editEv, { user: who, name, profile: prof }));
+  const ed = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Edit', () => emit(editEv, { user: who, name, profile: prof }));
   ed.setAttribute('aria-label', `Edit ${name}`);
   return el('li', 'sode__profiles-row', text, ed, rm);
 }
 
 function prefLine(f) {
   const id = `profiles-pref-${f.key}`;
-  const sel = el('select', 'bl-select');
+  const sel = el('select', 'bl-select sode-well');
   sel.id = id;
   for (const [v, t] of f.options) {
     const o = el('option', null, t);
@@ -98,7 +98,7 @@ function prefLine(f) {
 }
 
 function listSection(heading, rows, empty, addText, ev) {
-  const add = btn('bl-btn--outline', addText, () => emit(ev, { user: who, profile: prof }));
+  const add = btn('bl-btn--outline sode-btn--fill', addText, () => emit(ev, { user: who, profile: prof }));
   return el(
     'section',
     'sode__profiles-sec',

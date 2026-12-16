@@ -17,7 +17,7 @@ const off = () => routerData('').off;
 const presets = () => S.cfg?.presets || [];
 
 const select = (id, options) => {
-  const s = el('select', 'bl-select');
+  const s = el('select', 'bl-select sode-well');
   s.id = id;
   s.append(...options);
   return s;
@@ -67,7 +67,7 @@ export function makeRightsTab({ users, clients, touched }) {
       const d = e.draft[l.kind];
       const mode = select(`rights-${l.kind}-mode`, [opt('all', 'All'), opt('only', 'Only these')]);
       mode.value = d.all ? 'all' : 'only';
-      const text = l.area ? el('textarea', 'bl-input') : el('input', 'bl-input');
+      const text = l.area ? el('textarea', 'bl-input sode-well') : el('input', 'bl-input sode-well');
       if (l.area) text.rows = 3;
       text.value = d.text;
       text.spellcheck = false;

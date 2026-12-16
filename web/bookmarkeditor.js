@@ -27,17 +27,17 @@ import {
   STATE_TEXT,
 } from './bookmarkrules.js';
 
-const scopeIn = el('select', { class: 'bl-select', id: 'bm-scope', 'aria-label': 'List' });
+const scopeIn = el('select', { class: 'bl-select sode-well', id: 'bm-scope', 'aria-label': 'List' });
 const COUNT_FROM = BOOKMARKS_MAX - 5;
 const countEl = el('span', { class: 'sode__hint sode-bm__count', id: 'bm-count', hidden: true });
 const listEl = el('ol', { class: 'sode-bm__list', id: 'bm-list', 'aria-label': 'Bookmarks' });
 const noteEl = el('span', { class: 'sode__hint', 'aria-live': 'polite', id: 'bm-note' });
-const urlIn = el('input', { class: 'bl-input', id: 'bm-url', type: 'url', placeholder: 'https://', autocomplete: 'off', spellcheck: false });
-const urlName = el('input', { class: 'bl-input', id: 'bm-url-name', maxLength: LABEL_MAX, autocomplete: 'off' });
-const addRowBtn = btn('bl-btn--outline', [icon('bookmark-plus'), 'Add from the Palette…'], () => addFromPalette(), 'bm-add-row');
-const addUrlBtn = btn('bl-btn--outline', 'Add', () => addUrl(), 'bm-add-url');
+const urlIn = el('input', { class: 'bl-input sode-well', id: 'bm-url', type: 'url', placeholder: 'https://', autocomplete: 'off', spellcheck: false });
+const urlName = el('input', { class: 'bl-input sode-well', id: 'bm-url-name', maxLength: LABEL_MAX, autocomplete: 'off' });
+const addRowBtn = btn('bl-btn--outline sode-btn--fill', [icon('bookmark-plus'), 'Add from the Palette…'], () => addFromPalette(), 'bm-add-row');
+const addUrlBtn = btn('bl-btn--outline sode-btn--fill', 'Add', () => addUrl(), 'bm-add-url');
 const saveBtn = btn('sode-btn--primary', 'Save', () => save(), 'bm-save');
-const cancelBtn = btn('bl-btn--outline', 'Cancel', () => close());
+const cancelBtn = btn('bl-btn--outline sode-btn--fill', 'Cancel', () => close());
 const roNote = el('p', { class: 'sode__hint', id: 'bm-readonly', hidden: true }, 'Only a Trusted user or an Administrator can change Everyone’s bookmarks.');
 const fullNote = el('p', { class: 'sode__hint', id: 'bm-full', hidden: true }, 'This list is full. Remove a bookmark to add one.');
 const addCtl = [addRowBtn, urlIn, urlName, addUrlBtn];
@@ -93,7 +93,7 @@ function rowNode(b, i) {
   const v = bookmarkView(b, rows);
   const ro = !editable();
   const name = b.url
-    ? el('input', { class: 'bl-input sode-bm__name', value: b.label, maxLength: LABEL_MAX, 'aria-label': `Bookmark ${i + 1} name`, disabled: ro })
+    ? el('input', { class: 'bl-input sode-well sode-bm__name', value: b.label, maxLength: LABEL_MAX, 'aria-label': `Bookmark ${i + 1} name`, disabled: ro })
     : el('span', 'sode-bm__name', v.label);
   if (b.url)
     name.addEventListener('change', () => {
@@ -111,7 +111,7 @@ function rowNode(b, i) {
     // An empty cell keeps the columns lined up from row to row.
     return on ? el('label', 'bl-check', input, el('span', 'bl-check__label', text)) : el('span');
   };
-  const state = v.state !== 'ok' ? el('span', 'bl-badge sode__status-badge', STATE_TEXT[v.state]) : null;
+  const state = v.state !== 'ok' ? el('span', 'bl-badge sode-badge sode__status-badge', STATE_TEXT[v.state]) : null;
   const what = el('span', 'sode__hint sode-bm__what', b.url || v.row?.hint || (v.row ? '' : 'Palette row'));
   const tool = (ic, label, fn, dis) => {
     const x = el(

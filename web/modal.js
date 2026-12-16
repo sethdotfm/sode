@@ -14,7 +14,7 @@ export function modal({ titleId, title, cls = '', rootCls = '', rootId, dialogId
     el('div', `bl-modal__header ${headCls}`.trim(), titleEl, ...head),
     ...(Array.isArray(body) ? (body.length ? [el('div', 'bl-modal__body', ...body)] : []) : [body]),
     // Cancel first, the confirm last; a lone button goes right (base.css .bl-modal__footer > :only-child).
-    el('div', 'bl-modal__footer', ...foot),
+    el('div', 'bl-modal__footer sode-foot', ...foot),
   );
   const root = el('div', { class: `bl-modal-backdrop sode__scrim ${rootCls}`.trim(), id: rootId, hidden: true }, dialog);
   document.body.append(root);

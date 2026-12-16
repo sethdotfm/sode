@@ -180,7 +180,7 @@ export function unsavedEdits() {
 }
 
 const input = el('input', {
-  class: 'bl-input sode-palette__q',
+  class: 'bl-input sode-well sode-palette__q',
   type: 'text',
   role: 'combobox',
   'aria-expanded': 'true',
@@ -335,8 +335,8 @@ function showWhy(row) {
   };
   const offers = row.access.offer.map((o) =>
     o === 'stepIn'
-      ? button('bl-btn--outline', 'Step in…', () => runRow(row, { offer: 'stepIn' }))
-      : button('bl-btn--outline', 'Open and ask for Approval on Save', () => runRow(row, { offer: 'approval' })),
+      ? button('bl-btn--outline sode-btn--fill', 'Step in…', () => runRow(row, { offer: 'stepIn' }))
+      : button('bl-btn--outline sode-btn--fill', 'Open and ask for Approval on Save', () => runRow(row, { offer: 'approval' })),
   );
   why.replaceChildren(
     el('p', null, el('strong', null, row.label), `: ${row.access.why}`),

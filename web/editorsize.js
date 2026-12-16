@@ -4,7 +4,7 @@ import { btn } from './formbits.js';
 import { ROWS_MAX, COLS_MAX } from './gridmodel.js';
 
 function stepper(ed, which, text, max) {
-  const input = el('input', 'bl-input sode-ed__num');
+  const input = el('input', 'bl-input sode-well sode-ed__num');
   input.id = `ed-${which}`;
   input.type = 'number';
   input.min = '1';

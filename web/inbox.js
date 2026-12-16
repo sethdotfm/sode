@@ -26,7 +26,7 @@ function toast(c) {
   // The toast goes in panelwatch.js's stack if this page has one.
   stack ||= document.querySelector('.bl-toast-stack');
   if (!stack) {
-    stack = el('div', 'bl-toast-stack');
+    stack = el('div', 'bl-toast-stack sode-toasts');
     stack.setAttribute('aria-live', 'polite');
     document.body.append(stack);
   }

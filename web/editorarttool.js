@@ -60,7 +60,7 @@ export function initArtTool(editor, find) {
   for (const x of a.grid.querySelectorAll('button')) x.dataset.choice = `a:icon:${x.getAttribute('aria-label')}`;
   for (const x of b.grid.querySelectorAll('button')) x.dataset.choice = `b:${x.getAttribute('aria-label')}`;
 
-  const search = el('input', 'bl-input sode-side__find');
+  const search = el('input', 'bl-input sode-well sode-side__find');
   search.type = 'search';
   search.placeholder = 'Search icons';
   search.autocomplete = 'off';
@@ -75,8 +75,8 @@ export function initArtTool(editor, find) {
   file.type = 'file';
   file.accept = 'image/jpeg,image/png,image/gif,image/svg+xml';
   file.hidden = true;
-  const up = btn('bl-btn--outline bl-btn--sm', 'Upload image', () => file.click());
-  const clear = btn('bl-btn--outline bl-btn--sm', 'Clear artwork', () => apply({ clear: true }));
+  const up = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Upload image', () => file.click());
+  const clear = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Clear artwork', () => apply({ clear: true }));
   clear.dataset.choice = 'clear';
 
   const column = (head, p, ...extra) => el('div', 'sode-side__col', el('div', 'sode-side__col-top', el('span', 'sode-side__col-h', head), ...extra), p.grid);

@@ -15,7 +15,7 @@ const call = jsonCall(sessionFetch, { down: 'Sode did not answer.', failed: (s) 
 export function initTemplates(editor) {
   const open = el(
     'button',
-    { class: 'bl-btn bl-btn--outline bl-btn--sm', type: 'button', id: 'ed-templates', 'aria-haspopup': 'dialog' },
+    { class: 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', type: 'button', id: 'ed-templates', 'aria-haspopup': 'dialog' },
     icon('layout-template'),
     'Templates',
   );
@@ -30,7 +30,14 @@ export function initTemplates(editor) {
 
     const note = el('span', { class: 'sode__hint', role: 'status' });
     const listBox = el('div', 'sode-tpl__list');
-    const name = el('input', { class: 'bl-input', type: 'text', maxLength: 64, autocomplete: 'off', id: 'tpl-name', value: editor.panel()?.name || '' });
+    const name = el('input', {
+      class: 'bl-input sode-well',
+      type: 'text',
+      maxLength: 64,
+      autocomplete: 'off',
+      id: 'tpl-name',
+      value: editor.panel()?.name || '',
+    });
     const scopes = el('div', { class: 'bl-btn-group', role: 'radiogroup', 'aria-label': 'Who sees this template' });
     const withSettings = check('Include the panel settings', { id: 'tpl-settings' });
     const withSources = check('Store with Sources and Presets', { id: 'tpl-sources' });
@@ -63,7 +70,7 @@ export function initTemplates(editor) {
           r.addEventListener('change', () => {
             scope = id;
           });
-          const l = el('label', 'bl-btn bl-btn--outline', text);
+          const l = el('label', 'bl-btn bl-btn--outline sode-btn--fill', text);
           l.htmlFor = r.id;
           return [r, l];
         }),
@@ -86,7 +93,7 @@ export function initTemplates(editor) {
     }
 
     function row(t) {
-      const apply = el('button', 'bl-btn bl-btn--outline bl-btn--sm', 'Apply');
+      const apply = el('button', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', 'Apply');
       apply.type = 'button';
       apply.dataset.apply = t.id;
       apply.setAttribute('aria-label', `Apply ${t.name}`);
@@ -164,7 +171,7 @@ export function initTemplates(editor) {
       title: 'Templates',
       cls: 'sode-tpl',
       body: [listBox, form],
-      foot: [note, btn('bl-btn--outline', 'Close', () => close())],
+      foot: [note, btn('bl-btn--outline sode-btn--fill', 'Close', () => close())],
     });
     const close = () => q.close(null);
 

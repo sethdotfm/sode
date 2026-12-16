@@ -124,14 +124,14 @@ function actions() {
     return b;
   };
   // The rows of the preset while adding, read from a distance as the staged badge is.
-  const rows = el('span', { class: 'bl-badge sode-gridpop__act sode-gridpop__rows', role: 'status', hidden: true });
-  const done = act('bl-btn--outline sode-gridpop__done', 'Done', 'Stop adding and go back to the preset', () => {
+  const rows = el('span', { class: 'bl-badge sode-badge sode-gridpop__act sode-gridpop__rows', role: 'status', hidden: true });
+  const done = act('bl-btn--outline sode-btn--fill sode-gridpop__done', 'Done', 'Stop adding and go back to the preset', () => {
     hideGrid(false);
     presetAdd.done();
   });
   done.disabled = false;
   done.hidden = true;
-  const clear = act('bl-btn--outline sode-gridpop__clear', 'Clear', 'Clear the staged routes and the patch boxes', () => boxHost()?.clearAll());
+  const clear = act('bl-btn--outline sode-btn--fill sode-gridpop__clear', 'Clear', 'Clear the staged routes and the patch boxes', () => boxHost()?.clearAll());
   // The page's Add answers in the bar under the popup, so the popup says it too.
   const take = needsLink(
     act('bl-btn--commit sode-gridpop__take', 'Take', 'Take the staged routes', () => {

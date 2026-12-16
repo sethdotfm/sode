@@ -32,7 +32,7 @@ export function buildChip(api) {
   // Status with words, cross-faded with the button (is-hand) so the icon does not snap against the lock screen's border.
   const ico = el('span', 'sode-lock__who-ico', icon('lock'));
   const slot = el('div', 'sode-lock__who-slot', lockBtn, ico);
-  const signInBtn = el('button', 'bl-btn bl-btn--outline bl-btn--sm sode-lock__who-signin', 'Sign in');
+  const signInBtn = el('button', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm sode-lock__who-signin', 'Sign in');
   signInBtn.type = 'button';
   signInBtn.id = 'lock-chip-signin';
   signInBtn.hidden = true;

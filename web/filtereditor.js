@@ -81,7 +81,7 @@ export function editor(key, { read, write, mode }) {
 
   function rowNode(r, i) {
     const sel = (opts, value, label, onChange) => {
-      const s = el('select', 'bl-select');
+      const s = el('select', 'bl-select sode-well');
       for (const [v, t] of opts) {
         const o = el('option', null, t);
         o.value = v;
@@ -93,7 +93,7 @@ export function editor(key, { read, write, mode }) {
       return el('span', 'bl-select-wrap', s);
     };
     const input = (value, label, onInput, numeric) => {
-      const f = el('input', 'bl-input');
+      const f = el('input', 'bl-input sode-well');
       f.value = value ?? '';
       f.spellcheck = false;
       f.autocomplete = 'off';
@@ -188,7 +188,7 @@ export function editor(key, { read, write, mode }) {
     const head = el('div', 'sode__filters-ed-head', el('span', 'sode__label', key === 'src' ? 'Sources' : 'Destinations'));
     let body;
     if (mode() === 'code') {
-      const f = el('input', 'bl-input sode__code sode__filters-code');
+      const f = el('input', 'bl-input sode-well sode__code sode__filters-code');
       f.value = ed.text;
       f.placeholder = key === 'src' ? 'CAM, 1-12, !Black' : 'DSM, /^MV\\d+ PIP/, !65';
       f.spellcheck = false;
@@ -200,7 +200,7 @@ export function editor(key, { read, write, mode }) {
       });
       body = f;
     } else {
-      const add = el('button', 'bl-btn bl-btn--outline bl-btn--sm sode__filters-add', '+ Add rule');
+      const add = el('button', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm sode__filters-add', '+ Add rule');
       add.type = 'button';
       add.addEventListener('click', () => {
         ed.rows.push({ not: false, kind: 'name', text: '' });

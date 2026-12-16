@@ -26,7 +26,7 @@ export function createFixedField(ed) {
   const list = el('ul', 'sode-fixed__chosen');
   list.id = 'ed-fixed-list';
   list.setAttribute('aria-label', 'Fixed destinations');
-  const input = el('input', 'bl-input');
+  const input = el('input', 'bl-input sode-well');
   input.id = 'ed-fixed-find';
   input.type = 'search';
   input.setAttribute('aria-label', 'Fixed destination');

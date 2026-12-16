@@ -114,7 +114,7 @@ function stateCell(r) {
   // Name moved: the tie line works on. Edit and Save tie line store the names now.
   const moved = movedLines(r.t, shownEnd);
   if (moved.length) {
-    parts.push(el('span', 'bl-badge bl-badge--warn', 'Name moved'));
+    parts.push(el('span', 'bl-badge sode-badge bl-badge--warn', 'Name moved'));
     parts.push(el('span', 'sode__hint', `${moved.join('; ')}. Edit and save to keep the names now.`));
   }
   return el('span', 'sode__tstate', ...parts);
@@ -128,10 +128,10 @@ function rowNode(r) {
     node.dataset.id = r.id; // not data-key: the Settings form reads each [data-key] as a field.
     return node;
   }
-  const edit = btn('bl-btn--outline bl-btn--sm', 'Edit', () => openEditor(now()));
+  const edit = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Edit', () => openEditor(now()));
   edit.setAttribute('aria-label', `Edit ${r.name}`);
   edit.dataset.act = 'edit';
-  const remove = btn('bl-btn--outline bl-btn--sm', 'Remove', () => askRemove(now()));
+  const remove = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Remove', () => askRemove(now()));
   remove.setAttribute('aria-label', `Remove ${r.name}`);
   remove.dataset.act = 'remove';
   const node = el(
@@ -203,7 +203,7 @@ function suggestRow(s) {
     await save(upsert(tieLines(), { id: '', name, from: s.from, to: s.to }), `Added ${name}.`);
   });
   accept.setAttribute('aria-label', `Accept ${s.name}`);
-  const dismiss = btn('bl-btn--outline bl-btn--sm', 'Dismiss', () => {
+  const dismiss = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Dismiss', () => {
     writeJSON(DISMISS_KEY, [...dismissed(), s.key]);
     draw();
   });
@@ -369,7 +369,7 @@ function drawTools(rows, rts) {
       ...rts.map((rt) => filterButton(rt.prefix, rc[rt.uid], F.router === rt.uid, `router-${rt.uid}`, pick(rt.uid))),
     );
   } else {
-    const sel = el('select', { class: 'bl-select', id: 'tielines-router', 'aria-label': 'Router' });
+    const sel = el('select', { class: 'bl-select sode-well', id: 'tielines-router', 'aria-label': 'Router' });
     sel.append(opt(ALL_ROUTERS, `All routers (${rc[ALL_ROUTERS]})`), ...rts.map((rt) => opt(rt.uid, `${rt.prefix} ${rt.title} (${rc[rt.uid]})`)));
     sel.value = F.router;
     sel.addEventListener('change', () => pick(sel.value)());
@@ -393,7 +393,7 @@ function updateCounts(rows, rts) {
 }
 
 const find = el('input', {
-  class: 'bl-input sode__pfind',
+  class: 'bl-input sode-well sode__pfind',
   type: 'search',
   id: 'tielines-find',
   placeholder: 'Find a tie line by name or number',

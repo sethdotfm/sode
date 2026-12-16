@@ -41,7 +41,7 @@ export function gridHead(ui, count, { onCopy } = {}) {
     conns.add(conn);
     paintConn(conn);
   }
-  const screenCls = ['bl-btn--outline', 'bl-btn--sm'].filter((c) => ui.screen?.classList.contains(c));
+  const screenCls = ['bl-btn--outline', 'sode-btn--fill', 'bl-btn--sm'].filter((c) => ui.screen?.classList.contains(c));
   ui.screen?.classList.remove(...screenCls);
   ui.screen?.classList.add('bl-btn--ghost');
   // Settings on Home, as a link: settings.js opens the view at #settings.
@@ -80,7 +80,7 @@ export function gridHead(ui, count, { onCopy } = {}) {
   // shows never moves the grid. A result (res) shows over the "This panel was changed" banner.
   const res = page ? el('div', 'sode-gridpanel__res') : null;
   // The count of messages that a higher one held back (bannerStep), in the box's corner.
-  const held = page ? el('span', 'bl-badge sode-gridpanel__msg-held') : null;
+  const held = page ? el('span', 'bl-badge sode-badge sode-gridpanel__msg-held') : null;
   if (held) held.hidden = true;
   // One live region gets only each message's words, so a screen reader reads a result one time and never the buttons.
   const said = page ? el('div', 'bl-sr-only sode-gridpanel__said') : null;
@@ -113,7 +113,7 @@ export function gridHead(ui, count, { onCopy } = {}) {
   more.setAttribute('aria-label', 'More');
   more.setAttribute('aria-expanded', 'false');
   const lvText = document.createTextNode('');
-  const lv = el('button', 'bl-btn bl-btn--outline bl-btn--sm sode-gridpanel__lv', el('span', 'sode-gridpanel__lv-word', 'Levels'), lvText);
+  const lv = el('button', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm sode-gridpanel__lv', el('span', 'sode-gridpanel__lv-word', 'Levels'), lvText);
   lv.type = 'button';
   const open = (on) => {
     deck.toggleAttribute('data-open', on);

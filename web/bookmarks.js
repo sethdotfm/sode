@@ -69,11 +69,15 @@ function tipOf(b, v) {
 function chip(b, i, rows) {
   const v = bookmarkView(b, rows);
   const off = v.state === 'missing' || v.state === 'noAccess';
-  const c = el('button', { type: 'button', class: `bl-chip sode__set${off ? ' sode__set--off' : ''}`, 'data-bookmark': i, 'data-state': v.state }, v.label);
+  const c = el(
+    'button',
+    { type: 'button', class: `bl-chip sode-chip sode__set${off ? ' sode__set--off' : ''}`, 'data-bookmark': i, 'data-state': v.state },
+    v.label,
+  );
   if (b.url && b.newTab) c.append(icon('external-link'));
   if (BADGE[v.state]) {
     const [cls, ic] = BADGE[v.state];
-    c.append(el('span', `bl-badge ${cls} sode__status-badge`, icon(ic), STATE_TEXT[v.state]));
+    c.append(el('span', `bl-badge sode-badge ${cls} sode__status-badge`, icon(ic), STATE_TEXT[v.state]));
   }
   // A preset's Broken or Name moved status, as its chip showed it before bookmarks.
   const p = v.row?.kind === 'preset' && presetOf(v.row);

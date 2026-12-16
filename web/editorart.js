@@ -50,9 +50,9 @@ export function createArtControl({ ed, icons = false, set, setB, setHideText }) 
   file.type = 'file';
   file.accept = 'image/jpeg,image/png,image/gif,image/svg+xml';
   file.hidden = true;
-  const up = btn('bl-btn--outline bl-btn--sm', 'Upload image', () => file.click());
-  const clearImage = btn('bl-btn--outline bl-btn--sm', 'Remove image', () => set(undefined));
-  const clearIcon = btn('bl-btn--outline bl-btn--sm', 'Remove icon', () => {
+  const up = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Upload image', () => file.click());
+  const clearImage = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Remove image', () => set(undefined));
+  const clearIcon = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Remove icon', () => {
     if (!panelImage(shownValue)) set(undefined);
     setB?.(undefined);
   });
@@ -60,7 +60,7 @@ export function createArtControl({ ed, icons = false, set, setB, setHideText }) 
   picker.hidden = true;
   // gone: a library icon was deleted, so the preview draws again even though the cell's value is the same.
   const lib = icons ? createLibSection({ ed, set, gone: () => ((shown = ''), last && control.update(last)) }) : null;
-  const choose = btn('bl-btn--outline bl-btn--sm', 'Choose icon', () => {
+  const choose = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Choose icon', () => {
     picker.hidden = !picker.hidden;
     if (!picker.hidden) lib?.load();
     choose.setAttribute('aria-expanded', String(!picker.hidden));
@@ -95,7 +95,7 @@ export function createArtControl({ ed, icons = false, set, setB, setHideText }) 
         ]
       : []),
   ];
-  const find = el('input', 'bl-input sode-side__find');
+  const find = el('input', 'bl-input sode-well sode-side__find');
   find.type = 'search';
   find.placeholder = 'Search icons';
   find.autocomplete = 'off';
@@ -112,7 +112,7 @@ export function createArtControl({ ed, icons = false, set, setB, setHideText }) 
   picker.append(el('span', 'sode-side__picker-h', 'Default icons'), defaults, ...(lib ? [lib.node] : []));
 
   let hidden = false;
-  const hide = btn('bl-btn--outline bl-btn--sm', 'Hide text', () => setHideText(!hidden));
+  const hide = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Hide text', () => setHideText(!hidden));
   hide.hidden = true;
   // Two even pairs: the image and its Remove, then the icon and its Remove (panels.css .sode-side__artbtns).
   const bar = el('div', 'sode-side__artbtns', up, clearImage, ...(icons ? [choose] : []), clearIcon, ...(setHideText ? [hide] : []));

@@ -42,7 +42,7 @@ export function openProtectPick() {
   let browsing = false;
 
   const find = el('input', {
-    class: 'bl-input sode-protpick__find',
+    class: 'bl-input sode-well sode-protpick__find',
     id: 'protpick-find',
     type: 'text',
     placeholder: 'Find a destination',
@@ -54,7 +54,7 @@ export function openProtectPick() {
     'aria-label': 'Find a destination',
   });
   const chips = PICK_FILTERS.map((f) => {
-    const b = el('button', { class: 'bl-chip', type: 'button', 'data-filter': f.id }, f.label);
+    const b = el('button', { class: 'bl-chip sode-chip', type: 'button', 'data-filter': f.id }, f.label);
     b.addEventListener('mousedown', (e) => e.preventDefault()); // the find box keeps focus
     b.addEventListener('click', () => {
       filter = f.id;
@@ -66,10 +66,10 @@ export function openProtectPick() {
   });
   const filters = el('div', { class: 'sode-protpick__filters', role: 'group', 'aria-label': 'Show' }, ...chips);
   const list = el('div', { class: 'sode-protpick__list', id: 'protpick-list', role: 'listbox', 'aria-multiselectable': 'true', 'aria-label': 'Destinations' });
-  const count = el('span', { class: 'bl-badge sode-protpick__count', id: 'protpick-count', 'aria-live': 'polite' });
-  const alt = el('button', { class: 'bl-btn bl-btn--outline', type: 'button', id: 'protpick-alt' });
+  const count = el('span', { class: 'bl-badge sode-badge sode-protpick__count', id: 'protpick-count', 'aria-live': 'polite' });
+  const alt = el('button', { class: 'bl-btn bl-btn--outline sode-btn--fill', type: 'button', id: 'protpick-alt' });
   const go = el('button', { class: 'bl-btn', type: 'button', id: 'protpick-go' });
-  const cancel = el('button', { class: 'bl-btn bl-btn--outline', type: 'button' }, 'Cancel');
+  const cancel = el('button', { class: 'bl-btn bl-btn--outline sode-btn--fill', type: 'button' }, 'Cancel');
   const hint = el(
     'div',
     'sode-protpick__hint',

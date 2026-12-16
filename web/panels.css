@@ -1110,7 +1110,7 @@ body {
   flex-direction: column;
   gap: var(--bl-space-4);
 }
-.bl-tab[aria-disabled="true"] {
+.sode-tab[aria-disabled="true"] {
   color: var(--bl-text-disabled);
 }
 .sode-ov__keys {

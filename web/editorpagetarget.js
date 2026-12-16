@@ -6,7 +6,7 @@ import { targetChoices, targetWarning } from './panelnav.js';
 
 // patch(fields) changes the selected cell.
 export function createPageTarget({ ed, patch }) {
-  const select = el('select', 'bl-select');
+  const select = el('select', 'bl-select sode-well');
   select.id = 'ed-cell-page';
   const label = Object.assign(el('label', null, 'Page'), { htmlFor: 'ed-cell-page' });
   const warn = el('div', 'bl-note bl-note--warn');

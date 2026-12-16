@@ -27,7 +27,7 @@ const cards = new Map(); // approver cards by request.
 
 function stackEl() {
   if (!stack) {
-    stack = el('div', 'bl-toast-stack sode-approvals');
+    stack = el('div', 'bl-toast-stack sode-toasts sode-approvals');
     stack.id = 'approval-cards';
     document.body.append(stack);
   }
@@ -101,7 +101,7 @@ onMsg('approvalWaiting', (m) => {
   mine.request = m.request;
   mine.until = Date.now() + m.left;
   mine.left = leftNode();
-  const cancel = btn('bl-btn--sm bl-btn--outline', 'Cancel', cancelRequest);
+  const cancel = btn('bl-btn--sm bl-btn--outline sode-btn--fill', 'Cancel', cancelRequest);
   cancel.id = 'approval-wait-cancel';
   mine.card = toast('info', 'Waiting for approval', el('div', 'bl-toast__msg', `${mine.what}. `, mine.left), el('div', 'sode-approvals__actions', cancel));
   mine.card.node.id = 'approval-waiting';
@@ -128,7 +128,7 @@ onMsg('approvalEnded', (m) => {
         'div',
         'sode-approvals__actions',
         here,
-        btn('bl-btn--sm bl-btn--outline', 'Close', () => card.node.remove()),
+        btn('bl-btn--sm bl-btn--outline sode-btn--fill', 'Close', () => card.node.remove()),
       ),
     );
   } else if (m.end === 'denied') {
@@ -139,7 +139,7 @@ onMsg('approvalEnded', (m) => {
       el(
         'div',
         'sode-approvals__actions',
-        btn('bl-btn--sm bl-btn--outline', 'Close', () => card.node.remove()),
+        btn('bl-btn--sm bl-btn--outline sode-btn--fill', 'Close', () => card.node.remove()),
       ),
     );
   } else ending(card, m.end === 'approved' ? 'ok' : 'info', text);
@@ -162,7 +162,7 @@ function answer(request, approve) {
 onMsg('approvalCard', (m) => {
   if (cards.has(m.request)) return;
   const left = leftNode();
-  const pin = el('input', 'bl-input');
+  const pin = el('input', 'bl-input sode-well');
   Object.assign(pin, { type: 'password', inputMode: 'numeric', autocomplete: 'off', placeholder: 'Your PIN' });
   pin.setAttribute('aria-label', 'Your PIN, to approve');
   pin.addEventListener('keydown', (e) => {
@@ -173,7 +173,7 @@ onMsg('approvalCard', (m) => {
   const err = el('div', 'bl-note bl-note--error');
   err.setAttribute('role', 'alert');
   err.hidden = true;
-  const deny = btn('bl-btn--sm bl-btn--outline', 'Deny', () => answer(m.request, false));
+  const deny = btn('bl-btn--sm bl-btn--outline sode-btn--fill', 'Deny', () => answer(m.request, false));
   const approve = btn('bl-btn--sm sode-btn--primary', 'Approve', () => answer(m.request, true));
   deny.dataset.approvalDeny = approve.dataset.approvalApprove = m.request;
   const list = el('ul', 'sode-approvals__list', ...(m.changes || []).map((f) => el('li', '', changeText(f))));

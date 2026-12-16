@@ -121,7 +121,7 @@ function list(groups) {
   // The kit's empty state: its words, and Clear under them for a Find with no hits.
   const empty = el('div', 'bl-empty sode-ov__empty', el('p', 'bl-empty__msg', text));
   if (S.loaded && S.panels.length) {
-    const clear = el('button', 'bl-btn bl-btn--outline', 'Clear');
+    const clear = el('button', 'bl-btn bl-btn--outline sode-btn--fill', 'Clear');
     clear.type = 'button';
     clear.dataset.clearFind = '';
     clear.addEventListener('click', () => {
@@ -165,7 +165,13 @@ function detail(p) {
   if (acts.includes('delete')) {
     const armed = S.armed === p.id;
     main.append(
-      button(armed ? 'Press again to delete' : 'Delete', 'trash-2', `${armed ? 'bl-btn--outline' : 'bl-btn--ghost'} sode-ov__delete`, 'delete', p.id),
+      button(
+        armed ? 'Press again to delete' : 'Delete',
+        'trash-2',
+        `${armed ? 'bl-btn--outline sode-btn--fill' : 'bl-btn--ghost'} sode-ov__delete`,
+        'delete',
+        p.id,
+      ),
     );
   }
   const more = el('div', 'sode-ov__acts-more');

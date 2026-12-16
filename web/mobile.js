@@ -260,7 +260,7 @@ function renderLast() {
       .map((n) => {
         const v = lastChip(n ? nextTake(state) : lastTake(), state)[k];
         if (!v) return null;
-        const b = el('button', 'bl-chip sode__last', el('span', 'sode__tag', n || 'Last'), el('span', 'sode__last-text', ...v));
+        const b = el('button', 'bl-chip sode-chip sode__last', el('span', 'sode__tag', n || 'Last'), el('span', 'sode__last-text', ...v));
         b.type = 'button';
         b.setAttribute('aria-label', n ? `Next: use the ${what} after the last take's` : `Use the last take's ${what}`);
         b.addEventListener('pointerdown', (e) => e.preventDefault());
@@ -351,7 +351,7 @@ function summary() {
         'lvl',
         levels
           ? el('span', 'sode-m__sum-lvls', oneLevel(lvlRouter()) ? 'All levels' : levelText(levels, lvlRouter()))
-          : el('span', 'bl-badge bl-badge--error', 'Not valid'),
+          : el('span', 'bl-badge sode-badge bl-badge--error', 'Not valid'),
         levels && lvl.empty() && !oneLevel(lvlRouter()) ? sumNone(`(${defaultLevelsWord(lvlRouter())})`) : null,
       ),
   };

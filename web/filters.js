@@ -107,7 +107,7 @@ function renderButtons() {
   const chip = (s) => {
     const on = s.scope === 'all' ? !!a && a.scope === 'all' : isActive(s.scope, s.id);
     const edited = on && !!a && a.scope !== 'all' && a.edited;
-    const b = el('button', 'bl-chip sode__set', s.name + (edited ? '*' : ''));
+    const b = el('button', 'bl-chip sode-chip sode__set', s.name + (edited ? '*' : ''));
     const badge = s.scope === 'all' ? null : statusBadge(setStatus(s).status);
     if (badge) b.append(badge);
     b.type = 'button';
@@ -177,7 +177,7 @@ function closeFilters(flush = true) {
   if (back?.isConnected) back.focus();
 }
 
-const tName = el('input', 'bl-input');
+const tName = el('input', 'bl-input sode-well');
 tName.maxLength = 32;
 tName.placeholder = 'Name';
 tName.autocomplete = 'off';

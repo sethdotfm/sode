@@ -32,7 +32,7 @@ export function makeTabs(items, onChange) {
     onChange?.(id);
   }
   for (const it of items) {
-    const t = el('button', 'bl-tab', it.text);
+    const t = el('button', 'bl-tab sode-tab', it.text);
     t.type = 'button';
     t.id = `tab-${it.id}`;
     // Greyed but still selectable, so its page can say why it does nothing (panels.css).

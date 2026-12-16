@@ -29,44 +29,46 @@
 }
 /* The kit's switch knob offset suits a 1px edge, so the knob sits off centre on Sode's wider edge. These numbers keep
    in step with the kit's track (1.125rem high) and knob (0.75rem). A wider track sets only --sode-switch-w. */
-.bl-switch__input {
+.sode-switch {
   --sode-knob-gap: calc((1.125rem - 2 * var(--bl-border-w) - 0.75rem) / 2);
   width: var(--sode-switch-w, 2rem);
 }
-.bl-switch__input::after {
+.sode-switch::after {
   left: var(--sode-knob-gap);
   top: var(--sode-knob-gap);
 }
-.bl-switch__input:checked::after {
+.sode-switch:checked::after {
   transform: translateX(calc(var(--sode-switch-w, 2rem) - 2 * var(--bl-border-w) - 0.75rem - 2 * var(--sode-knob-gap)));
 }
 /* A field is a sunken well with a bright edge. A button is a filled control (an outline button too) whose edge shows
-   on hover. Text has no edge and no fill. Only the resting edge changes: focus and invalid keep the kit's, and an off
-   button has the kit's disabled look (below). */
-:is(.bl-input, .bl-select, .bl-textarea, .bl-chip-input) {
-  --bl-edge: var(--bl-text-muted);
+   on hover. Text has no edge and no fill. Only the resting edge changes: focus, off, read-only and invalid keep the
+   kit's (their weight is two classes), and an off button has the kit's disabled look (below). The kit's control edge
+   and outline button are too dim for this (KIT-FEEDBACK.md), so these sode- classes go beside the kit's: sode-well
+   beside bl-input, bl-select and bl-textarea, sode-btn--fill beside bl-btn--outline. */
+.sode-well:where(:not(.bl-input--invalid, .bl-input--valid)) {
+  border-color: var(--bl-text-muted);
 }
-.bl-btn--outline {
+.sode-btn--fill {
   background-color: var(--bl-surface-hover);
   border-color: transparent;
 }
-.bl-btn--outline:hover {
+.sode-btn--fill:hover {
   background-color: var(--bl-surface-hover);
   border-color: var(--bl-text-muted);
 }
 /* Sode's outline button is filled, so off it takes the kit's disabled look for a filled button, as Take does.
    The kit's own outline look (an edge and no fill) drew an off button brighter than an on one. */
-.bl-btn--outline:is(:disabled, .disabled) {
+.sode-btn--fill:is(:disabled, .disabled) {
   background-color: var(--bl-surface-control);
   border-color: transparent;
 }
 /* The kit's chip edge is a dark overlay, which shows nothing on a dark page: a chip gets the full edge of a field. */
-.bl-chip:not(.bl-chip--selected, [aria-pressed="true"]) {
+.sode-chip:not(.bl-chip--selected, [aria-pressed="true"]) {
   border: var(--bl-border-w) solid var(--bl-edge);
 }
 /* The owner wants no colored square in a badge or a status. The word gives the status, with a badge's text, edge and
    fill color. The Server and Router status shows a state glyph (.sode__state, bar.css). */
-.bl-badge::before {
+.sode-badge::before {
   content: none;
 }
 /* Pull to load (widgets.js pullToLoad): the Load more button fills as the pull goes on. A tint of the accent, since
@@ -595,7 +597,7 @@
 }
 /* Dialog footers (modal.js) follow the kit: Cancel left, confirm right. The kit's space-between puts a lone button on
    the left, so a lone Close or confirm goes to the right here, in every dialog, with no empty span before it. */
-.bl-modal__footer > :only-child {
+.sode-foot > :only-child {
   margin-inline-start: auto;
 }
 /* :only-child counts hidden siblings. A footer whose buttons show by state puts its note first and Close with the
@@ -638,7 +640,7 @@
   color: var(--bl-text-muted);
 }
 /* Cards keep off the page's big scroll bar, as the status in the corner does (.sode__conn). */
-.bl-toast-stack {
+.sode-toasts {
   right: calc(var(--bl-space-5) + var(--sode-page-bar));
 }
 /* Every churning-letter Confirm button ("Take (X)", "Delete (X)", "Confirm (X)") has one size on every page, so the
@@ -1499,8 +1501,8 @@
   width: calc(50% - var(--bl-space-5) / 2);
 }
 /* The down arrow is ::before, so the positioned input paints over it. Lift both glyphs. */
-.bl-number-wrap::before,
-.bl-number-wrap::after {
+.sode-number::before,
+.sode-number::after {
   z-index: 1;
 }
 .sode__colors {
@@ -2160,7 +2162,7 @@ html:has(.sode__scrim:not([hidden])) > body {
   padding: var(--bl-space-3) var(--bl-space-5) 0;
 }
 
-.bl-toast-stack [data-panel-badge] {
+.sode-toasts [data-panel-badge] {
   font-size: calc(var(--bl-text-xs) * 2);
   padding: calc(var(--bl-space-2) * 2) calc(var(--bl-space-4) * 2);
   pointer-events: auto;

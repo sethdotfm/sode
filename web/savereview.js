@@ -16,7 +16,7 @@ let step = null; // the open run's handlers: { esc }
 function build() {
   if (ui) return;
   const body = el('div', 'bl-modal__body');
-  const back = btn('bl-btn--outline', '', null, 'review-back');
+  const back = btn('bl-btn--outline sode-btn--fill', '', null, 'review-back');
   const go = btn('sode-btn--primary', '', null, 'review-save');
   const dlg = modal({ titleId: 'review-title', title: '', cls: 'bl-modal--md', dialogId: 'review', body, foot: [back, go], onEsc: () => step?.esc() });
   ui = { title: dlg.title, body, back, go, dlg };
@@ -60,8 +60,8 @@ function table(groups, { label, show, notes, by }) {
   return el('table', 'bl-table bl-table--compact', el('thead', null, head), tbody);
 }
 
-const BADGE = { warn: 'bl-badge bl-badge--warn', error: 'bl-badge bl-badge--error' };
-const badge = (kind, text) => el('span', BADGE[kind] || 'bl-badge', text);
+const BADGE = { warn: 'bl-badge sode-badge bl-badge--warn', error: 'bl-badge sode-badge bl-badge--error' };
+const badge = (kind, text) => el('span', BADGE[kind] || 'bl-badge sode-badge', text);
 
 // list: the server's Interruptions, or null when it did not answer.
 function interruptionsBlock(list) {
@@ -80,7 +80,7 @@ function backupBlock(toExport) {
   status.id = 'review-backup-note';
   status.setAttribute('role', 'status');
   status.setAttribute('aria-live', 'polite');
-  const get = el('button', 'bl-btn bl-btn--outline bl-btn--sm', 'Download a backup');
+  const get = el('button', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', 'Download a backup');
   get.type = 'button';
   get.id = 'review-backup';
   get.onclick = async () => {

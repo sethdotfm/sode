@@ -25,7 +25,7 @@ const ui = () =>
       el(
         'span',
         'sode__foot-end',
-        btn('bl-btn--outline', 'Close', () => close()),
+        btn('bl-btn--outline sode-btn--fill', 'Close', () => close()),
         sendBtn,
       ),
     ],

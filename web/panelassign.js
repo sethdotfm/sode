@@ -11,7 +11,7 @@ import { resultStep } from './keys.js';
 export function askName(panel, clashed, suggest, go, kind = 'assign') {
   const renaming = kind === 'rename';
   const input = el('input', {
-    class: 'bl-input',
+    class: 'bl-input sode-well',
     id: 'assign-name',
     autocomplete: 'off',
     spellcheck: false,
@@ -34,7 +34,7 @@ export function askName(panel, clashed, suggest, go, kind = 'assign') {
     title: `Name taken on ${panel.name}`,
     body: [input, err],
     foot: [
-      btn('bl-btn--outline', 'Cancel', () => q.close(null)),
+      btn('bl-btn--outline sode-btn--fill', 'Cancel', () => q.close(null)),
       btn('sode-btn--primary', [icon(renaming ? 'text-cursor-input' : 'send'), renaming ? ' Rename' : ' Assign'], submit, 'assign-name-go'),
     ],
   });
@@ -50,7 +50,7 @@ export function askName(panel, clashed, suggest, go, kind = 'assign') {
 
 // Answers true for Send anyway; Cancel, Escape and the Lock answer null.
 function askAnyway(panel, row) {
-  const cancel = btn('bl-btn--outline', 'Cancel', () => q.close(null));
+  const cancel = btn('bl-btn--outline sode-btn--fill', 'Cancel', () => q.close(null));
   const q = question({
     back: document.activeElement,
     titleId: 'assign-anyway-title',
@@ -69,7 +69,7 @@ export function openAssign(panel, ctx) {
   const note = el('span', { class: 'sode__hint', role: 'status' });
   const say = (t) => (note.textContent = t);
   const find = el('input', {
-    class: 'bl-input',
+    class: 'bl-input sode-well',
     type: 'search',
     id: 'assign-find',
     placeholder: 'Find an instance',
@@ -121,7 +121,7 @@ export function openAssign(panel, ctx) {
     list.replaceChildren();
     if (!rows.length) return list.append(el('p', 'sode__hint', all.length ? 'No instance matches.' : 'No panel page open in the last 24 hours.'));
     for (const r of rows) {
-      const b = el('button', 'bl-btn bl-btn--outline bl-btn--sm', icon('send'), ' Assign');
+      const b = el('button', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', icon('send'), ' Assign');
       b.type = 'button';
       b.dataset.row = r.key;
       b.dataset.from = r.panel;
@@ -135,7 +135,7 @@ export function openAssign(panel, ctx) {
         el('span', null, el('strong', null, r.device), el('span', 'sode__hint', ` on ${r.panelName}`)),
         el('span', 'sode__hint', facts),
       );
-      if (r.notShared) who.append(el('span', null, el('span', 'bl-badge bl-badge--warn', `Not shared with ${r.user}`)));
+      if (r.notShared) who.append(el('span', null, el('span', 'bl-badge sode-badge bl-badge--warn', `Not shared with ${r.user}`)));
       const item = el('div', 'sode-ov__cp', who, b);
       item.dataset.key = r.key;
       if (r.key === cur) item.setAttribute('aria-current', 'true');
@@ -149,7 +149,7 @@ export function openAssign(panel, ctx) {
     title: `Assign to ${panel.name}`,
     cls: 'sode-ov__share',
     body: [intro, ...(choice ? [choice.node] : []), find, list],
-    foot: [note, btn('bl-btn--outline', 'Close', () => q.close(null))],
+    foot: [note, btn('bl-btn--outline sode-btn--fill', 'Close', () => q.close(null))],
   });
   const { root } = q;
   const timer = setInterval(() => paint(false), MON_POLL_MS);

@@ -27,8 +27,9 @@ function itemNode(it) {
   const acts = [];
   // Routers, where a Swap is saved, is not on the phone.
   const sw = role === 'administrator' && layout() !== 'phone' && swapOf(it);
-  if (sw) acts.push(btn('bl-btn--sm bl-btn--outline', 'Swap…', () => emit('swapAt', sw)));
-  if (canEdit(it)) acts.push(btn('bl-btn--sm bl-btn--outline', 'Edit', () => emit(it.kind === 'preset' ? 'editPresetAt' : 'editFilterSetAt', it)));
+  if (sw) acts.push(btn('bl-btn--sm bl-btn--outline sode-btn--fill', 'Swap…', () => emit('swapAt', sw)));
+  if (canEdit(it))
+    acts.push(btn('bl-btn--sm bl-btn--outline sode-btn--fill', 'Edit', () => emit(it.kind === 'preset' ? 'editPresetAt' : 'editFilterSetAt', it)));
   const x = el('button', 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm', icon('x'));
   x.type = 'button';
   x.setAttribute('aria-label', `Dismiss ${it.name}`);

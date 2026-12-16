@@ -8,7 +8,7 @@ import { btn, field, opt } from './formbits.js';
 import { pinShow, hidePin } from './pinshow.js';
 import { OWN_SCOPES, clientNameProblem, saveReq, keyReq } from './myclientrules.js';
 
-const input = (id, type, auto) => el('input', { class: 'bl-input', id, type, autocomplete: auto, spellcheck: false });
+const input = (id, type, auto) => el('input', { class: 'bl-input sode-well', id, type, autocomplete: auto, spellcheck: false });
 
 const nameIn = input('myclient-name', 'text', 'off');
 nameIn.placeholder = 'Desk app';
@@ -21,7 +21,7 @@ for (const s of OWN_SCOPES) {
 }
 const addBtn = btn('sode-btn--primary', 'Make API client');
 
-const who = el('select', 'bl-select');
+const who = el('select', 'bl-select sode-well');
 who.id = 'myclient-key-for';
 const keyName = input('myclient-key-name', 'text', 'off');
 keyName.placeholder = 'Wall';
@@ -66,7 +66,7 @@ const dlg = modal({
     note,
     ,
   ],
-  foot: [btn('bl-btn--outline', 'Close', () => closeClients())],
+  foot: [btn('bl-btn--outline sode-btn--fill', 'Close', () => closeClients())],
   onEsc: () => closeClients(),
 });
 
@@ -120,7 +120,7 @@ onMsg('myClientsResult', (m) => {
             'sode__keys-owner',
             el('strong', null, c.name),
             el('span', 'sode__hint', scopeText(c.scopes)),
-            btn('bl-btn--outline bl-btn--sm', 'Remove', () => send({ t: 'myClientDelete', id: ++listSeq, name: c.name })),
+            btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Remove', () => send({ t: 'myClientDelete', id: ++listSeq, name: c.name })),
           ),
           ...m.keys
             .filter((k) => k.owner.name.toLowerCase() === c.name.toLowerCase())

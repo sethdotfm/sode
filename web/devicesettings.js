@@ -35,7 +35,7 @@ export function initDeviceSettings({ form, reindex }) {
     const what = form.querySelector(`label[for="${select.id}"]`)?.textContent.trim() || name;
     // Outline, so the column reads as buttons and not as labels. The tip holds the long words.
     const mk = (id, label, tip, findLabel) => {
-      const b = el('button', 'bl-btn bl-btn--outline sode__my-default', label);
+      const b = el('button', 'bl-btn bl-btn--outline sode-btn--fill sode__my-default', label);
       b.type = 'button';
       setTip(b, tip);
       // The id lets a Palette row press it.

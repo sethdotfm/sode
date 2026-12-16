@@ -68,7 +68,7 @@ function picker(st, uid, row, off, onChange) {
     else if (!opts.some(([v]) => v === value)) opts.push([value, shown(cur[0], nameOf(cur[0]), off)]);
   }
   opts.push(['other', 'Other…']);
-  const sel = el('select', 'bl-select');
+  const sel = el('select', 'bl-select sode-well');
   for (const [v, t] of opts) {
     const o = el('option', null, t);
     o.value = v;
@@ -81,7 +81,7 @@ function picker(st, uid, row, off, onChange) {
     M.applyChoice(Object.values(st.rowsBy).flat(), st.choices, row.key, v, st.sel.sel);
     onChange(row.key);
   };
-  const other = el('input', 'bl-input sode__xi-other');
+  const other = el('input', 'bl-input sode-well sode__xi-other');
   other.setAttribute('list', `xi-names-${uid}-${row.kind}`);
   other.placeholder = 'Name or number';
   other.setAttribute('aria-label', `Target for ${M.rowLabel(row, off)}`);
@@ -146,7 +146,7 @@ function bulkBar(st, onChange) {
     for (const rows of Object.values(st.rowsBy)) M.bulk(rows, st.choices, action, keys);
     onChange('');
   };
-  const b = (id, text, action) => Object.assign(btn('bl-btn--outline bl-btn--sm', text, run(action)), { id });
+  const b = (id, text, action) => Object.assign(btn('bl-btn--outline sode-btn--fill bl-btn--sm', text, run(action)), { id });
   const count = el('span', 'sode__hint sode__xi-count');
   count.id = 'xi-selected';
   // A screen reader does not read a tip, and this tip is the whole description, so a hidden copy describes the button.
@@ -181,7 +181,7 @@ export function remapView(st, { off, onChange, onRouter, fmt }) {
   const o = off();
   const list = el('div', 'sode__xi-remap');
   for (const r of rm.routers) {
-    const sel = el('select', 'bl-select');
+    const sel = el('select', 'bl-select sode-well');
     sel.id = `xi-router-${r.uid}`;
     sel.dataset.key = `router:${r.uid}`;
     for (const x of M.routerOptions(r, st.targets)) {

@@ -30,6 +30,86 @@ Types:
 
 <!-- Add the newest entry below this line. -->
 
+### 2026-12-16 · look · Control edge and outline button are too dim
+
+- **Kit version:** 0.2.1
+- **Where:** web/base.css (`.sode-well`, `.sode-btn--fill`)
+- **What happened:** `--bl-edge` on `bl-input`, `bl-select` and `bl-textarea` shows little against a dark page, and `bl-btn--outline` is an edge with no fill. Operators did not see a field or a button at a glance.
+- **What was expected:** A field edge with more contrast, and a filled secondary button whose off look is darker than its on look.
+- **Workaround:** `sode-well` beside each field sets the resting edge to `--bl-text-muted`. `sode-btn--fill` beside each `bl-btn--outline` fills it with `--bl-surface-hover`, shows the edge on hover, and uses `--bl-surface-control` when off.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · look · Chip edge does not show on a dark page
+
+- **Kit version:** 0.2.1
+- **Where:** web/base.css (`.sode-chip`)
+- **What happened:** The resting `bl-chip` edge is a dark overlay, which shows nothing on a dark surface.
+- **What was expected:** A resting chip edge that shows in both themes.
+- **Workaround:** `sode-chip` beside each `bl-chip` gives it the field edge (`--bl-edge`) at `--bl-border-w`.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · Badge without its status square
+
+- **Kit version:** 0.2.1
+- **Where:** web/base.css (`.sode-badge`)
+- **What happened:** `bl-badge::before` always draws a colored square. The owner wants the word, the text color, the edge and the fill to give the status.
+- **What was expected:** A badge modifier with no square.
+- **Workaround:** `sode-badge` beside each `bl-badge` sets `content: none` on `::before`.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · Switch knob is off centre when --bl-border-w is not 1px
+
+- **Kit version:** 0.2.1
+- **Where:** web/base.css (`.sode-switch`)
+- **What happened:** Sode sets `--bl-border-w: 2px` as llms.txt allows. The `bl-switch__input` knob offset is a fixed number that suits a 1px edge, so the knob touches the edge.
+- **What was expected:** A knob offset calculated from `--bl-border-w`.
+- **Workaround:** `sode-switch` beside each `bl-switch__input` calculates the knob gap from the track, the knob and `--bl-border-w`.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · Footer with buttons that show by state
+
+- **Kit version:** 0.2.1
+- **Where:** web/base.css (`.sode-foot`), web/modal.js
+- **What happened:** `bl-modal__footer--end` puts a single action on the right, but a footer whose buttons show and hide by state can hold one button or several. With one, space-between puts it on the left.
+- **What was expected:** A footer that puts a lone shown button on the right.
+- **Workaround:** `sode-foot` beside each `bl-modal__footer` gives an only child `margin-inline-start: auto`.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · Toast stack goes under the page's scroll bar
+
+- **Kit version:** 0.2.1
+- **Where:** web/base.css (`.sode-toasts`)
+- **What happened:** `bl-toast-stack` sits a fixed space from the right edge of the window, under Sode's big scroll bar when the page scrolls.
+- **What was expected:** A token or a variable for the space at the right edge.
+- **Workaround:** `sode-toasts` beside the stack adds `--sode-page-bar` to its right offset.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · look · Number field arrows paint under the input
+
+- **Kit version:** 0.2.1
+- **Where:** web/base.css (`.sode-number`)
+- **What happened:** In `bl-number-wrap`, the positioned input paints over the `::before` down arrow, so only the up arrow shows.
+- **What was expected:** Both arrows over the input.
+- **Workaround:** `sode-number` beside each `bl-number-wrap` lifts `::before` and `::after` (`z-index: 1`).
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · Tab marked aria-disabled has no off look
+
+- **Kit version:** 0.2.1
+- **Where:** web/panels.css (`.sode-tab`), web/tabs.js
+- **What happened:** Only `.bl-tab:disabled` gets the off text color. A tab that must stay focusable (`aria-disabled="true"`, WAI-ARIA tabs) looks on.
+- **What was expected:** `.bl-tab[aria-disabled="true"]` styled as `:disabled`.
+- **Workaround:** `sode-tab` beside `bl-tab` gives the off text color for `aria-disabled="true"`.
+- **Found by:** agent
+- **Reported:** no
+
 ### 2026-12-16 · gap · prefs.js drops the view transition of a theme change
 
 - **Kit version:** 0.2.1

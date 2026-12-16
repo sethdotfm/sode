@@ -35,7 +35,7 @@ export function gridEmpty(ctx, ui) {
     if (!empty) {
       const title = el('p', 'bl-empty__title', document.createTextNode(''));
       const msg = el('p', 'bl-empty__msg', document.createTextNode(''));
-      const edit = el('a', 'bl-btn bl-btn--outline bl-btn--sm', icon('pencil'), 'Edit panel');
+      const edit = el('a', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', icon('pencil'), 'Edit panel');
       edit.href = editHref(ctx.id);
       const node = el('div', 'bl-empty sode-gridpanel__empty', title, msg, el('div', 'bl-empty__actions', edit));
       node.setAttribute('role', 'status');

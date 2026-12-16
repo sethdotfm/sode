@@ -32,12 +32,12 @@ export function createDefaultRow({ ed, patch, done }) {
     }
   }
 
-  const setBtn = btn('bl-btn--outline bl-btn--sm', 'Set as default', () => change(true));
+  const setBtn = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Set as default', () => change(true));
   setBtn.id = 'ed-default-set';
-  const clearBtn = btn('bl-btn--outline bl-btn--sm', 'Clear default', () => change(false));
+  const clearBtn = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Clear default', () => change(false));
   clearBtn.id = 'ed-default-clear';
   // Drops what the cell sets itself, so it shows the default again, Hide text included.
-  const follow = btn('bl-btn--outline bl-btn--sm', 'Use default', () => patch({ art: undefined, artB: undefined, hideText: undefined }));
+  const follow = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Use default', () => patch({ art: undefined, artB: undefined, hideText: undefined }));
   follow.id = 'ed-default-use';
   const node = el(
     'div',

@@ -11,7 +11,7 @@ import { createOrderedList } from './orderedlist.js';
 // act: open(id, multi), rename(i, text), enable(i, on), move(i, to), copyTo(i), remove(i), add().
 export function createPageBar(host, act) {
   const list = el('ol', 'sode-pages__list');
-  const add = btn('bl-btn--outline bl-btn--sm sode-pages__add', '', () => act.add());
+  const add = btn('bl-btn--outline sode-btn--fill bl-btn--sm sode-pages__add', '', () => act.add());
   add.id = 'ed-page-add';
   add.append(icon('plus'), el('span', null, 'Add Page'));
   const full = el('p', 'sode__hint', `A panel holds at most ${PAGE_MAX} Pages.`);
@@ -29,7 +29,7 @@ export function createPageBar(host, act) {
   });
 
   function nameField(p, i) {
-    const input = el('input', 'bl-input sode-pages__rename');
+    const input = el('input', 'bl-input sode-well sode-pages__rename');
     input.maxLength = PAGE_NAME_MAX;
     input.value = p.name || '';
     input.placeholder = `Page ${i + 1}`;
@@ -76,7 +76,7 @@ export function createPageBar(host, act) {
       e.preventDefault();
       act.open(p.id, true);
     });
-    const on = el('input', 'bl-switch__input');
+    const on = el('input', 'bl-switch__input sode-switch');
     on.type = 'checkbox';
     on.setAttribute('role', 'switch');
     on.checked = p.enabled !== false;

@@ -48,7 +48,7 @@ export function createTieField(ed) {
     const all = linksOf(list);
     if (!all.length) links.append(el('span', 'sode__hint', 'Sode has no tie lines.'));
     for (const link of all) {
-      const s = el('select', 'bl-select');
+      const s = el('select', 'bl-select sode-well');
       s.id = `ed-ties-${link.from}-${link.to}`;
       s.disabled = ro;
       s.append(Object.assign(el('option', null, 'None'), { value: '' }));

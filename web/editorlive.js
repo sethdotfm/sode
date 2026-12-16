@@ -65,7 +65,7 @@ export function createLive(host, body, button, ed) {
 function liveBar(...end) {
   const title = el('h2', 'sode-live__title', 'Live Editor');
   title.id = 'ed-live-title';
-  const bar = el('div', 'bl-banner sode-live__bar', title, el('span', 'bl-badge bl-badge--warn', 'Live: takes change the router'), ...end);
+  const bar = el('div', 'bl-banner sode-live__bar', title, el('span', 'bl-badge sode-badge bl-badge--warn', 'Live: takes change the router'), ...end);
   bar.id = 'ed-live-bar';
   bar.setAttribute('role', 'toolbar');
   bar.setAttribute('aria-labelledby', title.id);
@@ -88,7 +88,7 @@ function gridParts(ed) {
   });
   save.id = 'ed-live-save';
   // Back to the editor goes to its left (panelmount.js).
-  const open = btn('bl-btn--outline bl-btn--lg', '', () => setOpen(!opened));
+  const open = btn('bl-btn--outline sode-btn--fill bl-btn--lg', '', () => setOpen(!opened));
   open.id = 'ed-live-lists';
   let openIcon = icon('panel-right-open');
   open.append(openIcon, el('span', null, 'Edit lists'));

@@ -335,7 +335,7 @@ export function historyPager(step, visible = () => true) {
     },
     button() {
       if (!S.hist.length || !pg.hasMore()) return null;
-      const b = el('button', 'bl-btn bl-btn--outline', S.histLoading ? 'Loading…' : 'Load more');
+      const b = el('button', 'bl-btn bl-btn--outline sode-btn--fill', S.histLoading ? 'Loading…' : 'Load more');
       b.type = 'button';
       b.disabled = S.histLoading;
       b.addEventListener('click', pg.more);
@@ -411,7 +411,7 @@ export function putEntry(e, hist = S, update = false) {
 }
 
 // The Undone mark's badge (words, not color alone); null for no mark. m is a row's mark or a Group's.
-export const undoneBadge = (m) => (m ? el('span', 'bl-badge sode__status-badge', m.text) : null);
+export const undoneBadge = (m) => (m ? el('span', 'bl-badge sode-badge sode__status-badge', m.text) : null);
 
 // uid: the router of the entry, whose levels the mark names.
 export const undoneNote = (m, uid) => {

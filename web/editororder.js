@@ -18,7 +18,7 @@ export function createOrderPicker(current, onPick) {
   box.setAttribute('role', 'group');
   box.setAttribute('aria-label', 'Fill order');
   const buttons = FILL_ORDERS.map((o) => {
-    const b = el('button', 'bl-chip', icon(ORDER_ICON[o.id]));
+    const b = el('button', 'bl-chip sode-chip', icon(ORDER_ICON[o.id]));
     b.type = 'button';
     b.dataset.order = o.id;
     b.setAttribute('aria-label', o.name);

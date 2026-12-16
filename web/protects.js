@@ -78,8 +78,9 @@ const stateOf = (dst) => protectState(dst.n, routerOfItem(dst));
 
 // The one chip of a Protect or Router lock, in every view and in History: icon and words, with no status square.
 // An 'info' status (your own hold) is neutral: blue has no state job (docs/color-roles.md).
-const CHIP = { warn: 'bl-badge bl-badge--warn', error: 'bl-badge bl-badge--error' };
-export const protectChip = (look, text) => el('span', `${CHIP[look.status] || 'bl-badge'} sode__status-badge sode__hold-chip`, icon(look.icon), text);
+const CHIP = { warn: 'bl-badge sode-badge bl-badge--warn', error: 'bl-badge sode-badge bl-badge--error' };
+export const protectChip = (look, text) =>
+  el('span', `${CHIP[look.status] || 'bl-badge sode-badge'} sode__status-badge sode__hold-chip`, icon(look.icon), text);
 
 // The chip of one hold: its icon and color (holdLook), and the words (holdLabel).
 export function holdBadge(h) {

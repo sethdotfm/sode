@@ -47,7 +47,7 @@ export function initFind(editor) {
   let preview = [];
   let quiet = false; // the last group fill landed, so no preview of filling it again until the user moves
 
-  const input = el('input', 'bl-input');
+  const input = el('input', 'bl-input sode-well');
   input.type = 'search';
   input.placeholder = 'Find';
   input.setAttribute('aria-label', 'Find');
@@ -168,7 +168,7 @@ export function initFind(editor) {
     picked = picked.filter((k) => results.some((e) => e.key === k));
     chips.replaceChildren(
       ...['', ...CHIP_CATEGORIES].map((c) => {
-        const b = el('button', 'bl-chip', c ? icon(findIcon(c)) : null, c ? CATEGORY_LABEL[c] : 'All');
+        const b = el('button', 'bl-chip sode-chip', c ? icon(findIcon(c)) : null, c ? CATEGORY_LABEL[c] : 'All');
         b.type = 'button';
         b.setAttribute('aria-pressed', String(chip === c));
         b.addEventListener('click', () => {

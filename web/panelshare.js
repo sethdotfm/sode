@@ -38,7 +38,7 @@ export function openShare(panel, ctx) {
         r.id = `share-mode-${mode}`;
         r.dataset.mode = mode;
         r.checked = draft.mode === mode;
-        const l = el('label', 'bl-btn bl-btn--outline', text);
+        const l = el('label', 'bl-btn bl-btn--outline sode-btn--fill', text);
         l.htmlFor = r.id;
         pairs.push([mode, r, l]);
         return [r, l];
@@ -87,7 +87,7 @@ export function openShare(panel, ctx) {
     title: `Share ${panel.name}`,
     cls: 'sode-ov__share',
     body: [tabs.node, ...items.map((i) => i.panel)],
-    foot: [btn('bl-btn--outline', 'Cancel', () => close()), note, saveBtn],
+    foot: [btn('bl-btn--outline sode-btn--fill', 'Cancel', () => close()), note, saveBtn],
   });
   const { root } = q;
   const close = () => q.close(null);

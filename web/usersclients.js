@@ -30,7 +30,7 @@ export function makeClientsTab({ users, touched, adopt }) {
 
   function addRow(c = { name: '', scopes: [] }) {
     const id = ++rid;
-    const name = el('input', 'bl-input');
+    const name = el('input', 'bl-input sode-well');
     name.value = c.name;
     name.placeholder = 'Name';
     name.spellcheck = false;
@@ -89,7 +89,7 @@ export function makeClientsTab({ users, touched, adopt }) {
               'div',
               'sode__keys-owner',
               el('strong', null, ownerText(g.owner)),
-              btn('bl-btn--outline bl-btn--sm', 'Revoke all', () => revokeAll(g.owner)),
+              btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Revoke all', () => revokeAll(g.owner)),
             ),
             ...g.keys.map((k) =>
               keyRow(k, now, () => {
@@ -121,12 +121,12 @@ export function makeClientsTab({ users, touched, adopt }) {
     load();
   });
 
-  const who = el('select', 'bl-select');
+  const who = el('select', 'bl-select sode-well');
   who.id = 'clients-key-owner';
-  const kname = el('input', 'bl-input');
+  const kname = el('input', 'bl-input sode-well');
   kname.id = 'clients-key-name';
   kname.placeholder = 'Panel 21';
-  const kexp = el('input', 'bl-input');
+  const kexp = el('input', 'bl-input sode-well');
   kexp.id = 'clients-key-expires';
   kexp.type = 'date';
   const make = btn('sode-btn--primary', 'Make key', () => {
@@ -195,7 +195,7 @@ export function makeClientsTab({ users, touched, adopt }) {
     el(
       'div',
       'sode__users-acts',
-      btn('bl-btn--outline', 'Add API client', () => {
+      btn('bl-btn--outline sode-btn--fill', 'Add API client', () => {
         if (rows.querySelectorAll(':scope > :not([data-kept])').length >= MAX_CLIENTS) return say(`At most ${MAX_CLIENTS} API clients.`);
         addRow().focus();
         touched();

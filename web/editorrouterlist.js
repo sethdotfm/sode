@@ -17,7 +17,7 @@ const ROW_REM = 2; // keep in step with .sode-rlist__row in panels.css
 // the items go in (addItems), and onAdd gets the items added, in list order.
 export function createRouterList(o) {
   const { key, what } = o;
-  const find = el('input', 'bl-input');
+  const find = el('input', 'bl-input sode-well');
   find.id = `ed-${key}-find`;
   find.type = 'search';
   find.autocomplete = 'off';
@@ -31,7 +31,7 @@ export function createRouterList(o) {
   setTip(find, FIND_TIP);
   const count = el('span', 'sode-edge__count');
   count.id = `ed-${key}-shown`;
-  const addAll = btn('bl-btn--outline bl-btn--sm', '', () => addMatches());
+  const addAll = btn('bl-btn--outline sode-btn--fill bl-btn--sm', '', () => addMatches());
   addAll.id = `ed-${key}-add`;
   setTip(addAll, keyLabel('shift+enter'));
   const box = el('div', 'sode-rlist');

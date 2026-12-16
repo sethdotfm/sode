@@ -32,14 +32,14 @@ export function importTab({ setNote, setReview, backup, own = false }) {
   fileInput.hidden = true;
   const chooseBtn = btn('sode-btn--primary', 'Choose a file…', () => fileInput.click());
   chooseBtn.id = `${ids}-choose`;
-  const brokenBadge = el('span', 'bl-badge bl-badge--error');
+  const brokenBadge = el('span', 'bl-badge sode-badge bl-badge--error');
   const reviewBtn = btn('sode-btn--primary', 'Review…', () => review());
   reviewBtn.id = `${ids}-review`;
-  const backBtn = btn('bl-btn--outline', 'Back', () => back());
+  const backBtn = btn('bl-btn--outline sode-btn--fill', 'Back', () => back());
   backBtn.id = `${ids}-back`;
   const importBtn = btn('sode-btn--primary', 'Import', () => apply());
   importBtn.id = `${ids}-import`;
-  const anotherBtn = btn('bl-btn--outline', 'Import another', () => reset());
+  const anotherBtn = btn('bl-btn--outline sode-btn--fill', 'Import another', () => reset());
   const acts = el('span', 'sode__xi-acts', brokenBadge, chooseBtn, reviewBtn, backBtn, importBtn, anotherBtn);
 
   let file = null;
@@ -250,7 +250,7 @@ export function importTab({ setNote, setReview, backup, own = false }) {
     }
   }
 
-  const pinInput = el('input', 'bl-input');
+  const pinInput = el('input', 'bl-input sode-well');
   pinInput.type = 'password';
   pinInput.inputMode = 'numeric';
   pinInput.id = `${ids}-pin`;
@@ -289,7 +289,7 @@ export function importTab({ setNote, setReview, backup, own = false }) {
     if (check.unknown?.length) out.push(el('p', 'sode__hint', `Dropped, unknown to this Sode: ${check.unknown.join(', ')}.`));
     if (planned.refused) out.push(el('div', 'bl-alert bl-alert--error', `Sode refuses this import: ${planned.refused}.`));
     else if (planned.critical) {
-      const row = el('div', 'sode__xi-crit', btn('bl-btn--outline bl-btn--sm', 'Back up everything first', backup));
+      const row = el('div', 'sode__xi-crit', btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Back up everything first', backup));
       if (needsPin()) row.append(Object.assign(el('label', 'sode__label', 'PIN'), { htmlFor: pinInput.id }), pinBox);
       const warn = replace ? 'Critical: removes what the file does not hold.' : 'Critical: Use new overwrites current items.';
       out.push(el('div', 'bl-note bl-note--warn', warn), row, pinErr);

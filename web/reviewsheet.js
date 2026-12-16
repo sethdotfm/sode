@@ -18,7 +18,7 @@ import { toClear, moveText } from './browsercopyrules.js';
 import { statusText as status } from './statustext.js';
 
 const select = (label, options, value, onChange) => {
-  const s = el('select', 'bl-select');
+  const s = el('select', 'bl-select sode-well');
   s.setAttribute('aria-label', label);
   for (const [v, t] of options) s.append(new Option(t, v));
   s.value = value;
@@ -39,7 +39,7 @@ const dlg = modal({
   title: 'Review import',
   cls: 'sode__filters sode__rv',
   body: el('div', 'bl-modal__body sode__filters-body', fromEl, targetBox, noteTop, prefsBox, rowsBox, sumEl, noteEl),
-  foot: [btn('bl-btn--outline', 'Cancel', () => close()), applyBtn],
+  foot: [btn('bl-btn--outline sode-btn--fill', 'Cancel', () => close()), applyBtn],
   onEsc: () => close(),
 });
 const { dialog, title: titleEl } = dlg;
@@ -303,7 +303,7 @@ function rowNode(r, i, choices) {
   });
   const pickCell = el('div', 'sode__rv-pick', pick);
   if (choice === 'both' && cur) {
-    const as = el('input', 'bl-input');
+    const as = el('input', 'bl-input sode-well');
     as.value = r.as || r.autoAs || '';
     as.maxLength = 32;
     as.autocomplete = 'off';
@@ -549,7 +549,7 @@ const cleared = (keep) => Object.values(toClear(moved(), keep)).some((l) => l.le
 
 let keepBox = null;
 function keepSwitch() {
-  keepBox = el('input', 'bl-switch__input');
+  keepBox = el('input', 'bl-switch__input sode-switch');
   keepBox.type = 'checkbox';
   keepBox.id = 'rv-keep';
   keepBox.setAttribute('role', 'switch');

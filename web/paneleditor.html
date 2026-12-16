@@ -34,7 +34,7 @@
     <span class="sode-inbox__slot" data-inbox></span>
   </header>
   <p class="sode__hint" id="panels-note"></p>
-  <button class="bl-btn bl-btn--outline bl-btn--sm" id="panels-signin" type="button" hidden>Sign in</button>
+  <button class="bl-btn bl-btn--outline sode-btn--fill bl-btn--sm" id="panels-signin" type="button" hidden>Sign in</button>
 
   <div class="bl-banner" id="ed-banner" hidden>
     <span>Shared with you: read-only.</span>
@@ -44,19 +44,19 @@
   <div class="bl-toolbar sode-ed__bar" role="toolbar" aria-label="Panel editor">
     <div class="sode-ed__grp sode-ed__grp--pick">
       <label class="sode-ed__field" for="ed-pick">Panel
-        <span class="bl-select-wrap"><select class="bl-select sode-ed__pick" id="ed-pick"></select></span>
+        <span class="bl-select-wrap"><select class="bl-select sode-well sode-ed__pick" id="ed-pick"></select></span>
       </label>
       <label class="sode-ed__field" for="ed-name">Name
-        <input class="bl-input" id="ed-name" type="text" maxlength="64" autocomplete="off">
+        <input class="bl-input sode-well" id="ed-name" type="text" maxlength="64" autocomplete="off">
       </label>
     </div>
     <span class="sode-panels__spacer"></span>
     <!-- Copy link and Open panel keep their place before the first save, disabled, so nothing moves (editortoolbar.js). -->
     <div class="sode-ed__grp">
-      <button class="bl-btn bl-btn--outline bl-btn--sm" id="ed-share" type="button" disabled><svg class="bl-icon bl-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-share-2"/></svg>Share</button>
-      <button class="bl-btn bl-btn--outline bl-btn--sm" id="ed-copylink" type="button" disabled><svg class="bl-icon bl-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-copy"/></svg>Copy link</button>
-      <a class="bl-btn bl-btn--outline bl-btn--sm" id="ed-open" href="panels" aria-disabled="true"><svg class="bl-icon bl-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-external-link"/></svg>Open panel</a>
-      <button data-sode-tip="Runs the saved panel here, without unassigned squares. Saves first." class="bl-btn bl-btn--outline bl-btn--sm" id="ed-live" type="button"><svg class="bl-icon bl-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-play"/></svg>Live Editor</button>
+      <button class="bl-btn bl-btn--outline sode-btn--fill bl-btn--sm" id="ed-share" type="button" disabled><svg class="bl-icon bl-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-share-2"/></svg>Share</button>
+      <button class="bl-btn bl-btn--outline sode-btn--fill bl-btn--sm" id="ed-copylink" type="button" disabled><svg class="bl-icon bl-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-copy"/></svg>Copy link</button>
+      <a class="bl-btn bl-btn--outline sode-btn--fill bl-btn--sm" id="ed-open" href="panels" aria-disabled="true"><svg class="bl-icon bl-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-external-link"/></svg>Open panel</a>
+      <button data-sode-tip="Runs the saved panel here, without unassigned squares. Saves first." class="bl-btn bl-btn--outline sode-btn--fill bl-btn--sm" id="ed-live" type="button"><svg class="bl-icon bl-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-play"/></svg>Live Editor</button>
     </div>
     <div class="sode-ed__grp">
       <span class="sode-ed__state" id="ed-state" role="status"></span>

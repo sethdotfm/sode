@@ -142,7 +142,7 @@ func TestChromeLockPadLayout(t *testing.T) {
 	look := `(k) => { const s = getComputedStyle(k); return [s.opacity, s.color, s.backgroundColor, s.borderTopColor].join(' '); }`
 	if got, want := b.eval(`(`+look+`)(document.querySelector('.sode-lock__key[data-key="enter"]'))`), b.eval(`(() => {
 		const k = document.createElement('button');
-		k.className = 'bl-btn bl-btn--outline';
+		k.className = 'bl-btn bl-btn--outline sode-btn--fill';
 		k.disabled = true;
 		document.querySelector('.sode-lock__pad').append(k);
 		const v = (`+look+`)(k);

@@ -308,7 +308,7 @@ function paintNote(x) {
   const box = $('router-remove-note');
   const prefix = valuesOf(x).prefix;
   if (x.removed) {
-    const keep = button(`Keep router ${prefix}`, 'bl-btn--outline', () => setRemoved(x, false));
+    const keep = button(`Keep router ${prefix}`, 'bl-btn--outline sode-btn--fill', () => setRemoved(x, false));
     const { head, lines } = usesNote(prefix, x.uses || []);
     box.replaceChildren(
       el(
@@ -326,8 +326,8 @@ function paintNote(x) {
   if (x.note === 'error') return void box.replaceChildren(el('div', 'bl-note bl-note--warn', x.err || 'The list did not load.'));
   if (x.note === 'list') {
     const { head, lines } = usesNote(prefix, x.uses || []);
-    const go = button(`Remove router ${prefix}`, 'bl-btn--outline', () => setRemoved(x, true));
-    const keep = button(`Keep router ${prefix}`, 'bl-btn--outline', () => {
+    const go = button(`Remove router ${prefix}`, 'bl-btn--outline sode-btn--fill', () => setRemoved(x, true));
+    const keep = button(`Keep router ${prefix}`, 'bl-btn--outline sode-btn--fill', () => {
       const now = itemOf(x.uid);
       if (!now) return;
       now.note = '';

@@ -38,7 +38,10 @@ export const segmented = (id, text, options, onChange, { full = false } = {}) =>
     r.id = `${id}-${value}`;
     r.value = value;
     r.addEventListener('change', () => r.checked && onChange?.(value));
-    group.append(r, Object.assign(el('label', full ? 'bl-btn bl-btn--outline' : 'bl-btn bl-btn--outline bl-btn--sm', label), { htmlFor: r.id }));
+    group.append(
+      r,
+      Object.assign(el('label', full ? 'bl-btn bl-btn--outline sode-btn--fill' : 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', label), { htmlFor: r.id }),
+    );
     return r;
   });
   return {
