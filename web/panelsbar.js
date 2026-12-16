@@ -26,12 +26,10 @@ function paintDown() {
 
 // A ghost icon link with its tip, as on the Grid head row.
 export function iconLink(cls, name, label, href) {
-  // A bl-tip--* class in cls is the tip's side, which belongs on the wrapper.
-  const side = [...cls.matchAll(/\bbl-tip--(top|start|end)\b/g)].map((m) => m[1]).join(' ');
-  const n = el('a', `bl-btn bl-btn--ghost bl-btn--icon ${cls.replace(/\bbl-tip--(top|start|end)\b/g, '').trim()}`, icon(name, false));
+  const n = el('a', `bl-btn bl-btn--ghost bl-btn--icon ${cls}`, icon(name, false));
   n.href = href;
   n.setAttribute('aria-label', label);
-  setTip(n, label, side);
+  setTip(n, label);
   return n;
 }
 

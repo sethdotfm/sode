@@ -1,10 +1,9 @@
 // The elements runPanel (panelrun.js) draws into. The panel page has them as ids in panel.html; the editor's
 // live test builds the same shape inside #ed-live-view, so the one runtime serves both.
-import { $, el } from './core.js';
+import { $, el, setTip } from './core.js';
 import { btn } from './formbits.js';
 import { dialogAttrs } from './modal.js';
 import { initScreen } from './panelfull.js';
-import { hostOf, setTip } from './tiphost.js';
 
 export function pageUi() {
   return {
@@ -47,8 +46,7 @@ export function liveUi(host, onBack, edit, top) {
   const name = el('span');
   name.hidden = true;
   const head = el('div', 'sode-panels__head', title, name, el('span', 'sode-panels__spacer'));
-  // Edit lists sits in its tip's wrapper once it has a tip (tiphost.js), so Back goes before the wrapper.
-  if (edit) (hostOf(edit.open) || edit.open).before(back);
+  if (edit) edit.open.before(back);
   else top.append(back);
   // A Buttons panel's title would repeat the panel picker over it, and the bar says what runs.
   head.hidden = !edit;
@@ -131,7 +129,6 @@ export function levelsBox() {
   const label = el('label', 'sode__label', 'Levels');
   label.htmlFor = 'panel-lvl';
   const box = el('div', 'sode__box sode__box--levels sode-gridpanel__levels', el('div', 'sode__box-head', label), input, el('div', 'sode__picker', pick, all));
-  // The wrapper joins when the box does (tiphost.js); the CSS lists it with .sode__all.
   setTip(all, 'All levels, or none');
   box.id = 'panel-levels';
   box.hidden = true;

@@ -94,7 +94,7 @@ func TestChromePanelsListLayout(t *testing.T) {
 	if got := text(`#panels-open .sode-ov__watchone`); got != "Notify me" {
 		t.Errorf("instance watch box %q", got)
 	}
-	if got, _ := b.eval(`document.querySelector('#panels-open .sode-ov__watchone').parentElement.dataset.blTip`).(string); got != "Notify me when this instance is offline" {
+	if got, _ := b.eval(`document.querySelector('#panels-open .sode-ov__watchone').dataset.sodeTip`).(string); got != "Notify me when this instance is offline" {
 		t.Errorf("instance watch tip %q", got)
 	}
 	if got := text(`.sode-ov__watch`); got != "Notify me when this panel is offline" {

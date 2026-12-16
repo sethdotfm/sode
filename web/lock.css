@@ -268,7 +268,7 @@
 .sode-lock__who[hidden] {
   display: none;
 }
-[data-layout="phone"] .sode-lock__who-slot > .sode-tip {
+[data-layout="phone"] .sode-lock__who-slot > .sode-lock__more {
   display: none;
 }
 /* The phone's chip shows only under a Lock (is-hand). At other times the name is in Settings, My user. */
@@ -307,7 +307,7 @@
   transition-duration: var(--sode-lock-motion);
 }
 .sode-lock__who:not(.is-hand) .sode-lock__who-ico,
-.sode-lock__who.is-hand .sode-lock__who-slot > .sode-tip {
+.sode-lock__who.is-hand .sode-lock__who-slot > .sode-lock__more {
   opacity: 0;
   pointer-events: none;
 }
@@ -367,8 +367,8 @@
   transform: rotate(180deg);
 }
 /* The tips would sit on the drop-down's first item. The Lock's key stays in its aria-keyshortcuts and the key list. */
-.sode-lock__who.is-menu .sode-lock__who-lock .sode-tip::after {
-  display: none;
+.sode-lock__who.is-menu .sode-lock__more {
+  --sode-tip: off;
 }
 .sode-lock__menu {
   left: 0;

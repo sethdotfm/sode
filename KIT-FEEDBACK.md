@@ -80,43 +80,13 @@ Types:
 - **Found by:** agent
 - **Reported:** no
 
-### 2026-12-16 · gap · An app that draws its own tip cannot turn off the CSS tip
+### 2026-12-16 · gap · The kit's tip needs a wrapper, so Sode uses its own tip
 
 - **Kit version:** 0.2.1
-- **Where:** web/base.css:483 (`.sode-tip::after`), web/touch.css, web/lock.css
-- **What happened:** Sode draws every tip in one fixed element on the body, so that no modal or scroller cuts it in a browser with no anchor positioning. The wrapper's `::after` still draws the kit's tip, and the kit gives no attribute, class or token to turn it off.
-- **What was expected:** A way to keep `bl-tip-host` and `data-bl-tip` with no CSS tip, for example a token that sets its `content`, or a `bl-tip-host--script` modifier.
-- **Workaround:** Each wrapper also has `sode-tip`, and `.sode-tip::after { content: none }` turns the kit's tip off. Rules that hide a tip set `display: none` on `.sode-tip::after`, which tooltip.js reads.
-- **Found by:** agent
-- **Reported:** no
-
-### 2026-12-16 · gap · Tip wrapper changes the layout of its control
-
-- **Kit version:** 0.2.1
-- **Where:** web/base.css (`.sode-tip`, `.sode__next-slot > .sode-tip`, `.sode-up__bars > .sode-tip`), web/gridpopup.css, web/history.css, web/lock.css
-- **What happened:** `bl-tip-host` is an inline flex box. It becomes the flex or grid item in place of its control. A control that is absolute, a flex child with `flex: 1`, a grid item with a `grid-area` or a target of a `>` selector loses that rule. A host around a hidden control still takes room and a gap.
-- **What was expected:** A host that takes no box of its own (for example `display: contents` with an anchor on its child), and a host that hides with its control.
-- **Workaround:** Each host also has `sode-tip`. Sode CSS moves the layout rule to the host (`.sode-tip:has(> [hidden])` hides it). Selectors with `>` now use a descendant.
-- **Found by:** agent
-- **Reported:** no
-
-### 2026-12-16 · gap · Tip side and edge cannot be read from the computed style
-
-- **Kit version:** 0.2.1
-- **Where:** web/tooltip.js:54 (`tipLook`)
-- **What happened:** The kit places the tip with CSS anchor positioning. `getComputedStyle(host, '::after')` gives `auto` for `top`, `bottom`, `left` and `right` in each case. A script cannot read the side or the edge of the tip from it. Sode draws every tip in one fixed element, so that no modal or scroller cuts it.
-- **What was expected:** The kit does not clip a tip in a modal or a scroller, or it gives a way to place the tip with a script that reads the kit's `bl-tip--*` classes.
-- **Workaround:** `tipLook` reads the wrapper's `bl-tip--top`, `bl-tip--start` and `bl-tip--end` classes. It reads wrap and width from the `::after`.
-- **Found by:** agent
-- **Reported:** no
-
-### 2026-12-16 · gap · Tip on a table cell or a bar in a strip
-
-- **Kit version:** 0.2.1
-- **Where:** web/uptimebars.js:12, web/settingsprotects.js:100
-- **What happened:** A tip on a cell, a bar of the uptime strip or a text span needs a host around it. In a strip of many thin bars the host must take the width and the flex rule of the bar.
-- **What was expected:** A kit pattern for a tip on a part of a row or a strip, without a wrapper.
-- **Workaround:** `.sode-up__bars > .sode-tip` takes the flex rule of the bar.
+- **Where:** web/tooltip.js, web/core.js (`setTip`)
+- **What happened:** The kit's tip is a CSS `::after` on a `bl-tip-host` wrapper around the control. A modal or a scroller cuts that tip in a browser with no anchor positioning. The wrapper is the flex or grid item in place of its control, so a control that is absolute, has `flex: 1`, has a `grid-area` or is the target of a `>` selector loses that rule. A script cannot read the tip's side from the computed style. A tip on a bar in a strip of thin bars also needs a wrapper.
+- **What was expected:** A tip that a modal or a scroller does not cut, with no wrapper, for example an attribute on the control that a kit script draws in a fixed element.
+- **Workaround:** Sode does not use the kit's tip. A control has its tip in `data-sode-tip` and its side in `data-sode-tip-pos`. tooltip.js draws the tip in one fixed `bl-tip` element on the body.
 - **Found by:** agent
 - **Reported:** no
 

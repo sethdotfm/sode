@@ -63,13 +63,13 @@
 .sode-ov__inst > .sode-ov__name {
   grid-column: 2;
 }
-.sode-ov__inst > :is([data-hide-instance], .sode-tip:has(> [data-hide-instance])) {
+.sode-ov__inst > [data-hide-instance] {
   grid-column: 3;
 }
-.sode-ov__inst > :is([data-reload-instance], .sode-tip:has(> [data-reload-instance])) {
+.sode-ov__inst > [data-reload-instance] {
   grid-column: 4;
 }
-.sode-ov__inst > :is(.sode-ov__watchone, .sode-tip:has(> .sode-ov__watchone)) {
+.sode-ov__inst > .sode-ov__watchone {
   grid-column: 5;
 }
 .sode-ov__instnote {

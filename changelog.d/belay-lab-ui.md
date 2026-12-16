@@ -1,5 +1,4 @@
 - Changed: The web UI uses the Belay Lab UI 0.2.1 kit in place of PatchBay 2.4.0. Pages use the kit's fonts (Atkinson Hyperlegible Next), colors and control sizes. The edge of the Levels box is grey, since the kit has no level color.
-- Changed: Every tooltip sits on a wrapper around its control, as the kit asks. A tip looks and works as before.
 - Changed: The Step in border and label use the blue of the kit's override status in place of a level color.
 - Added: Scale (100, 115, 130 or 150%) and Density (1, 2 or 3). They are in Settings > This browser, in profiles, in Everyone's defaults and in the Palette. Panel pages follow the Scale and Density of the person who looks at them.
 - Removed: Compact view and its key, Alt+Shift+c. Density 1 takes its place. An old Compact view setting is not read.
@@ -11,4 +10,5 @@
 - Removed: Branding in Settings and the server name and Theme color in the setup wizard. The header, the page title and the installed app's name are Sode. The accent and the app icon are the kit's. There is no border round the page. A `config.yaml` with `brandText` or `brandBorder` still loads, and Sode drops the two keys at its next write. Run setup again starts at the Router step.
 - Changed: Panel pages follow your Scale and Density. A Grid panel keeps its larger size (72 px crosspoints at Scale 100) and fits a 2500 by 750 window. Its controls row makes room at a larger Scale as it does in a narrower window. A panel that stores its own theme keeps it when the theme of your system changes.
 - Fixed: On a Buttons panel, the current source and a connected route are green again, not grey. A Grid panel marks Find results in the accent color, not in the amber of Take.
+- Fixed: History rows show the whole names of their source and destination again, in place of "1…". On the phone, a swipe on a History card shows Undo or Redo again, and the cards have no blank strip or line.
 - Fixed: On a Grid panel, the tip of a protected destination shows again. Select All on a panel page has its tip, and the share tip is only on the choices that share the panel.

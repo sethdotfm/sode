@@ -151,9 +151,8 @@
   cursor: help;
   display: inline-flex;
 }
-.sode-tip:has(> .sode__xi-help)::after {
-  white-space: normal;
-  width: 20rem;
+.sode__xi-help {
+  --sode-tip-w: 20rem;
 }
 .sode__xi-offline {
   margin-bottom: var(--bl-space-2);

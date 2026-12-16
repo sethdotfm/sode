@@ -295,7 +295,7 @@ func TestChromeSetupFireModeHelp(t *testing.T) {
 		b.waitFor(where+": a focusable help button with the tip", `(() => {
 			const h = document.getElementById('`+id+`');
 			if (!h || h.tagName !== 'BUTTON' || h.tabIndex < 0 || !h.classList.contains('bl-btn--ghost') || !h.classList.contains('bl-btn--icon')) return false;
-			if (!h.querySelector('use[href$="circle-help"]') || !/One after another/.test(h.parentElement.dataset.blTip) || !/Router salvo/.test(h.parentElement.dataset.blTip)) return false;
+			if (!h.querySelector('use[href$="circle-help"]') || !/One after another/.test(h.dataset.sodeTip) || !/Router salvo/.test(h.dataset.sodeTip)) return false;
 			h.focus();
 			return document.activeElement === h;
 		})()`)
@@ -319,7 +319,7 @@ func TestChromeSetupFireModeHelp(t *testing.T) {
 	b.waitFor("Next", `!`+next+`.disabled`)
 	b.eval(next + `.click(); true`)
 	b.waitFor("Router", `!!document.getElementById('setup-router')`)
-	b.waitFor("the help button sits after the heading", `document.getElementById('setup-fireMode-label').nextElementSibling?.querySelector('#setup-fireMode-help')`)
+	b.waitFor("the help button sits after the heading", `document.getElementById('setup-fireMode-label').nextElementSibling?.id === 'setup-fireMode-help'`)
 	helpOK("wizard", "setup-fireMode-help", `(() => { const h = document.getElementById('setup-fireMode-help'); return [...h.closest('.sode-setup__section').children].filter((c) => !c.contains(h)); })()`)
 	b.shot("setup-firemode-help")
 
@@ -330,7 +330,7 @@ func TestChromeSetupFireModeHelp(t *testing.T) {
 	b.waitFor("Done", `!!document.getElementById('setup-open')?.offsetParent`)
 	b.eval(`document.querySelector('.sode-setup__next a[data-section="routers"]').click(); true`)
 	b.waitFor("Settings > Routers", `document.documentElement.dataset.view === 'settings' && !!document.getElementById('cfg-rt-fireMode')?.offsetParent`)
-	b.waitFor("the help button sits after the Multi destination label", `document.querySelector('label[for="cfg-rt-fireMode"]').nextElementSibling?.querySelector('#cfg-rt-fireMode-help')`)
+	b.waitFor("the help button sits after the Multi destination label", `document.querySelector('label[for="cfg-rt-fireMode"]').nextElementSibling?.id === 'cfg-rt-fireMode-help'`)
 	helpOK("Settings", "cfg-rt-fireMode-help", `[document.getElementById('cfg-rt-fireMode')]`)
 	b.check()
 }

@@ -85,7 +85,7 @@ func TestChromeSetupWizardWidths(t *testing.T) {
 		const c = document.querySelector('label[for="setup-fireMode-native"]').getBoundingClientRect();
 		const f = document.getElementById('setup-group').closest('.sode__field');
 		return g.top > c.bottom && f.querySelector('.sode__hint')?.textContent === 'Use a group that nothing else on the router uses.'
-			&& !f.querySelector('label').closest('[data-bl-tip]');
+			&& !f.querySelector('label').closest('[data-sode-tip]');
 	})()`)
 	b.eval(`document.getElementById('setup-fireMode-sequential').click(); true`)
 	b.eval(next + `.click(); true`)

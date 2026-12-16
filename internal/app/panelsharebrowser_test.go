@@ -46,7 +46,7 @@ func TestChromeShareModalPeople(t *testing.T) {
 	b.eval(`document.querySelector('[data-act="share"]').click()`)
 	b.waitFor("modal with a People tab", `document.querySelector('.sode-ov__share #tab-people')?.getAttribute('aria-selected') === 'true'`)
 	b.waitFor("the share tip is on Named users and Everyone, not on Only me", `(() => {
-		const tip = (m) => document.querySelector('.sode-ov__share [data-mode="' + m + '"]').closest('[data-bl-tip]')?.dataset.blTip;
+		const tip = (m) => document.querySelector('.sode-ov__share [for="share-mode-' + m + '"]').dataset.sodeTip;
 		return !tip('me') && tip('named') === 'Others can use the panel, not change it' && tip('everyone') === tip('named');
 	})()`)
 	b.waitFor("Save waits for a change", `document.querySelector('.sode-ov__share .bl-modal__footer .sode-btn--primary').disabled === true`)

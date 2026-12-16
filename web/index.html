@@ -103,7 +103,7 @@
       </div>
       <div class="sode__box sode__box--to">
         <div class="sode__box-head" aria-hidden="true"><span class="sode__label">&nbsp;</span></div>
-        <button type="button" class="bl-btn bl-btn--ghost bl-btn--icon bl-tip--end sode__to" id="flip" tabindex="-1" aria-label="Show Destination before Source" aria-pressed="false"></button>
+        <button type="button" class="bl-btn bl-btn--ghost bl-btn--icon sode__to" data-sode-tip-pos="end" id="flip" tabindex="-1" aria-label="Show Destination before Source" aria-pressed="false"></button>
       </div>
       <!-- The three groups (Source, Destination with +, Levels with Take and Clear) share one width (desktop.css). -->
       <div class="sode__group sode__group--dst">
@@ -123,7 +123,7 @@
         </div>
         <div class="sode__box sode__box--add">
           <div class="sode__box-head" aria-hidden="true"><span class="sode__label">&nbsp;</span></div>
-          <button type="button" class="bl-btn bl-btn--outline bl-tip--end sode__add" id="dst-add" tabindex="-1" aria-label="Add destination">+</button>
+          <button type="button" class="bl-btn bl-btn--outline sode__add" data-sode-tip-pos="end" id="dst-add" tabindex="-1" aria-label="Add destination">+</button>
         </div>
         <div class="sode__under sode__under--dst" id="dst-under" aria-live="polite"></div>
       </div>
@@ -144,7 +144,7 @@
           <!-- The one Take and the one Clear: both act on the boxes and the staged routes (desktop.js). -->
           <div class="sode__takes">
             <button type="button" class="bl-btn bl-btn--commit sode__patch" id="patch" tabindex="-1">Take</button>
-            <span class="bl-tip-host sode-tip bl-tip--end" data-bl-tip="Clear the boxes and the staged routes (Esc)"><button type="button" class="bl-btn bl-btn--outline sode__clear-all" id="clear-all" tabindex="-1" disabled>Clear</button></span>
+            <button data-sode-tip="Clear the boxes and the staged routes (Esc)" data-sode-tip-pos="end" type="button" class="bl-btn bl-btn--outline sode__clear-all" id="clear-all" tabindex="-1" disabled>Clear</button>
           </div>
         </div>
       </div>
@@ -181,7 +181,7 @@
             <ul class="bl-menu sode__menu" role="listbox" aria-label="Destinations" hidden></ul>
             <kbd class="sode__key-note" aria-hidden="true">⇧d</kbd>
           </span>
-          <span class="bl-tip-host sode-tip" data-bl-tip="Clear the search"><button type="button" class="bl-btn bl-btn--ghost bl-btn--sm bl-btn--icon" data-search-clear aria-label="Clear the search" disabled><svg class="bl-icon bl-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-x"/></svg></button></span>
+          <button data-sode-tip="Clear the search" type="button" class="bl-btn bl-btn--ghost bl-btn--sm bl-btn--icon" data-search-clear aria-label="Clear the search" disabled><svg class="bl-icon bl-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-x"/></svg></button>
           <span class="sode__hint" data-search-note aria-live="polite"></span>
         </div>
         <div class="sode__sets-bar">
@@ -361,7 +361,7 @@
         </div>
         <div class="sode__names sode__names--start" id="clear-step2" hidden>
           <button type="button" class="bl-btn bl-btn--outline" id="clear-cancel">Cancel</button>
-          <span class="bl-tip-host sode-tip" data-bl-tip="Cannot be undone"><button type="button" class="bl-btn bl-btn--outline" id="clear-confirm">Clear History for everyone</button></span>
+          <button data-sode-tip="Cannot be undone" type="button" class="bl-btn bl-btn--outline" id="clear-confirm">Clear History for everyone</button>
         </div>
       </div>
     </fieldset>
@@ -423,7 +423,7 @@
               <div class="sode__rlink" id="router-detail-link"></div>
             </div>
             <div class="sode__racts">
-              <span class="bl-tip-host sode-tip" data-bl-tip="The first router is the default router"><button type="button" class="bl-btn bl-btn--outline" id="router-up" hidden>Move up</button></span>
+              <button data-sode-tip="The first router is the default router" type="button" class="bl-btn bl-btn--outline" id="router-up" hidden>Move up</button>
               <button type="button" class="bl-btn bl-btn--outline" id="router-down" hidden>Move down</button>
               <button type="button" class="bl-btn bl-btn--outline" id="router-swap" aria-haspopup="dialog" hidden>Swap…</button>
               <a class="bl-btn bl-btn--outline" id="router-log" href="log">Communication Log</a>
@@ -521,7 +521,7 @@
             <p class="sode__rgroup-head">Takes</p>
             <div class="sode__fields">
               <div class="sode__field">
-                <span class="sode__label-help"><label class="sode__field-label" for="cfg-rt-fireMode">Multi destination</label><span class="bl-tip-host sode-tip" data-bl-tip="One after another: Sode sends each route alone, about 16 ms apart. Router salvo: the router holds all the routes and switches them together. The router must have router salvos, and the router salvo group must be free."><button type="button" class="bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm sode__help" id="cfg-rt-fireMode-help" aria-label="About Multi destination" aria-describedby="cfg-rt-fireMode-help-text"><svg class="bl-icon bl-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-circle-help"/></svg><span class="bl-sr-only" id="cfg-rt-fireMode-help-text">One after another: Sode sends each route alone, about 16 ms apart. Router salvo: the router holds all the routes and switches them together. The router must have router salvos, and the router salvo group must be free.</span></button></span></span>
+                <span class="sode__label-help"><label class="sode__field-label" for="cfg-rt-fireMode">Multi destination</label><button data-sode-tip="One after another: Sode sends each route alone, about 16 ms apart. Router salvo: the router holds all the routes and switches them together. The router must have router salvos, and the router salvo group must be free." type="button" class="bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm sode__help" id="cfg-rt-fireMode-help" aria-label="About Multi destination" aria-describedby="cfg-rt-fireMode-help-text"><svg class="bl-icon bl-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-circle-help"/></svg><span class="bl-sr-only" id="cfg-rt-fireMode-help-text">One after another: Sode sends each route alone, about 16 ms apart. Router salvo: the router holds all the routes and switches them together. The router must have router salvos, and the router salvo group must be free.</span></button></span>
                 <span class="bl-select-wrap"><select id="cfg-rt-fireMode" class="bl-select"><option value="sequential">One after another</option><option value="native">Router salvo (stage, then Take all)</option></select></span>
               </div>
               <div class="sode__field">
@@ -566,7 +566,7 @@
       <p class="sode__hint" id="tielines-note">A tie line is a one-way cable from a destination on one router to a source on another router. It carries all levels.</p>
       <p class="sode__hint" id="tielines-one" hidden>Tie lines need two or more routers. To add a router, use Add router in Routers.</p>
       <div class="sode__field sode__field--half" id="tielines-weight">
-        <span class="bl-tip-host sode-tip" data-bl-tip="The cost of each hop that changes a tie line, added to the number of Affected destinations. Sode offers the path with the lowest cost first"><label class="sode__field-label" for="cfg-tie-hop-weight">Hop weight</label></span>
+        <label data-sode-tip="The cost of each hop that changes a tie line, added to the number of Affected destinations. Sode offers the path with the lowest cost first" class="sode__field-label" for="cfg-tie-hop-weight">Hop weight</label>
         <span class="bl-number-wrap"><input type="number" id="cfg-tie-hop-weight" class="bl-input" data-key="tieHopWeight" data-type="int" min="0" max="100"></span>
       </div>
       <div id="tielines-app" data-apart>
@@ -600,7 +600,7 @@
         <div class="sode__ptools" id="protects-tools"></div>
         <div class="sode__pbar">
           <span class="sode__pcount-line" id="protects-count"></span>
-          <span class="bl-tip-host sode-tip" data-bl-tip="Frees every Protect with Sode's device number, also with no record, on the routers you pick. Asks for your PIN again"><button type="button" class="bl-btn bl-btn--outline" id="protects-clear-all" data-find="protects-clear-all" data-label="Free Sode's Protects">Free Sode's Protects…</button></span>
+          <button data-sode-tip="Frees every Protect with Sode's device number, also with no record, on the routers you pick. Asks for your PIN again" type="button" class="bl-btn bl-btn--outline" id="protects-clear-all" data-find="protects-clear-all" data-label="Free Sode's Protects">Free Sode's Protects…</button>
         </div>
         <div class="sode__pwrap"><div class="sode__plist" id="protects-list"></div></div>
         <p class="sode__presult" id="protects-status" role="status" aria-live="polite"></p>
@@ -612,7 +612,7 @@
     <fieldset class="sode__group" data-section="locks" data-topic="access">
       <legend>Locks</legend>
       <div class="sode__field">
-        <span class="bl-tip-host sode-tip" data-bl-tip="From the 4th wrong PIN: wait doubles, up to 5 min. Administrator names always wait."><label class="bl-check"><input type="checkbox" class="bl-check__input" id="cfg-pin-waits" data-key="pinWaits" data-type="bool"><span class="bl-check__label">Wait after wrong PINs</span></label></span>
+        <label data-sode-tip="From the 4th wrong PIN: wait doubles, up to 5 min. Administrator names always wait." class="bl-check"><input type="checkbox" class="bl-check__input" id="cfg-pin-waits" data-key="pinWaits" data-type="bool"><span class="bl-check__label">Wait after wrong PINs</span></label>
       </div>
       <div class="sode__fields">
         <div class="sode__field" data-find="lock-pages" data-label="Page locks">
@@ -631,7 +631,7 @@
         </div>
       </div>
       <div class="sode__field sode__field--half">
-        <span class="bl-tip-host sode-tip" data-bl-tip="Limited by Guest Rights"><label class="sode__field-label" for="cfg-guest-role">Guest role</label></span>
+        <label data-sode-tip="Limited by Guest Rights" class="sode__field-label" for="cfg-guest-role">Guest role</label>
         <span class="bl-select-wrap"><select id="cfg-guest-role" class="bl-select" data-key="guestRole"><option value="standard">Standard user</option><option value="trusted">Trusted user</option></select></span>
       </div>
       <div class="sode__field">
@@ -657,14 +657,14 @@
     <fieldset class="sode__group" id="api-group" data-section="api" data-topic="access">
       <legend>API</legend>
       <div class="sode__field">
-        <span class="bl-tip-host sode-tip" data-bl-tip="No key: Keyless scopes within Guest Rights. Guest role does not apply."><label class="bl-check"><input type="checkbox" class="bl-check__input" id="api-guest"><span class="bl-check__label">Keyless API</span></label></span>
+        <label data-sode-tip="No key: Keyless scopes within Guest Rights. Guest role does not apply." class="bl-check"><input type="checkbox" class="bl-check__input" id="api-guest"><span class="bl-check__label">Keyless API</span></label>
       </div>
       <div class="sode__field" data-find="api-scopes" data-label="Keyless scopes">
         <span class="sode__label" id="api-scopes-label">Keyless scopes</span>
         <div class="sode__scopes" id="api-scopes" role="group" aria-labelledby="api-scopes-label"></div>
       </div>
       <div class="sode__field">
-        <span class="bl-tip-host sode-tip" data-bl-tip="Off: commands, refusals and key events only"><label class="bl-check"><input type="checkbox" class="bl-check__input" id="api-log-reads"><span class="bl-check__label">Log API reads</span></label></span>
+        <label data-sode-tip="Off: commands, refusals and key events only" class="bl-check"><input type="checkbox" class="bl-check__input" id="api-log-reads"><span class="bl-check__label">Log API reads</span></label>
       </div>
       <div class="sode__field sode__field--half">
         <label for="api-rate">Rate limit (requests/min per key)</label>
@@ -692,7 +692,7 @@
     <fieldset class="sode__group" data-section="proxy" data-topic="server">
       <legend>Proxy</legend>
       <div class="sode__field">
-        <span class="bl-tip-host sode-tip" data-bl-tip="X-Forwarded-For counts only from these"><label class="sode__field-label" for="cfg-proxies">Trusted proxies</label></span>
+        <label data-sode-tip="X-Forwarded-For counts only from these" class="sode__field-label" for="cfg-proxies">Trusted proxies</label>
         <input id="cfg-proxies" class="bl-input" data-key="trustedProxies" data-type="list" spellcheck="false">
       </div>
       <div class="sode__field">
@@ -772,7 +772,7 @@
             <input class="bl-input" data-search-dst role="combobox" aria-expanded="false" aria-autocomplete="list" placeholder="Filter by Destination" aria-label="Filter History by Destination" spellcheck="false" autocomplete="off">
             <ul class="bl-menu sode__menu" role="listbox" aria-label="Destinations" hidden></ul>
           </span>
-          <span class="bl-tip-host sode-tip" data-bl-tip="Clear the search"><button type="button" class="bl-btn bl-btn--ghost bl-btn--sm bl-btn--icon" data-search-clear aria-label="Clear the search" disabled><svg class="bl-icon bl-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-x"/></svg></button></span>
+          <button data-sode-tip="Clear the search" type="button" class="bl-btn bl-btn--ghost bl-btn--sm bl-btn--icon" data-search-clear aria-label="Clear the search" disabled><svg class="bl-icon bl-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-x"/></svg></button>
           <span class="sode__hint" data-search-note aria-live="polite"></span>
         </div>
         <ul class="sode-m__recent-list" id="m-recent-list"></ul>

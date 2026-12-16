@@ -9,12 +9,3 @@ The kit gives bl- fields a 16px floor here (--bl-field-text-min); mobile.css cov
     width: var(--sode-search-h);
   }
 }
-
-/* No hover on touch: a tap would leave a tooltip over the pressed button (and iOS spends the first tap on hover). */
-@media (hover: none) {
-  :root .sode-tip::after,
-  :root .sode-tip:hover::after,
-  :root .sode-tip:has(:focus-visible)::after {
-    display: none;
-  }
-}

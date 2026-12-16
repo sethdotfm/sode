@@ -1,10 +1,11 @@
-// Hover tooltips: every data-bl-tip, and the full text of ellipsis-cut text. core.js and /log load it for its side
-// effects.
+// Hover tooltips: every data-sode-tip (setTip in core.js), and the full text of ellipsis-cut text. core.js and /log load
+// it for its side effects.
 
-// The kit draws a data-bl-tip as a CSS ::after under its bl-tip-host wrapper (tiphost.js makes the wrapper). A box that clips (a modal, a scroller) cuts that
-// tip off, and in a scroller it makes the box scroll. So base.css removes the ::after (content: none). This module shows
-// the tip in a fixed element on document.body, where only the window can cut it. placeTip keeps it inside the window and off its control's field. The wrapper's bl-tip--top, bl-tip--start and bl-tip--end give the tip's side and edge. The ::after rules give its
-// wrap and width, and a rule that hides a tip (display: none) hides it.
+// Sode draws each tip in one fixed element on document.body, where only the window can cut it. The kit's CSS tip sits
+// in a wrapper around the control, and a box that clips (a modal, a scroller) cuts it off (KIT-FEEDBACK.md). placeTip
+// keeps the tip inside the window and off its control's field. data-sode-tip-pos gives the tip's side and edge: 'top',
+// 'start', 'end', 'top start' or 'top end'. CSS gives a wider tip with --sode-tip-w, and hides a tip with
+// --sode-tip: off.
 const tip = document.createElement('div');
 tip.className = 'bl-tip sode__tip';
 tip.hidden = true;
@@ -49,17 +50,15 @@ function fieldBox(t) {
   };
 }
 
-// What a tip asks for: null when a rule hides it. Else its side and edge (the wrapper's bl-tip--* classes) and its
-// wrap and width (the ::after rules). The kit places the ::after with anchor positioning, which computed style
-// does not show, so the side and the edge come from the classes.
+// What a tip asks for: null when a rule hides it. Else its side and edge and its width.
 function tipLook(t) {
-  const cs = getComputedStyle(t, '::after');
-  if (cs.display === 'none') return null;
+  const cs = getComputedStyle(t);
+  if (cs.getPropertyValue('--sode-tip').trim() === 'off') return null;
+  const pos = (t.dataset.sodeTipPos || '').split(' ');
   return {
-    up: t.classList.contains('bl-tip--top'),
-    align: t.classList.contains('bl-tip--end') ? 'end' : t.classList.contains('bl-tip--start') ? 'start' : 'center',
-    whiteSpace: cs.whiteSpace,
-    width: cs.width,
+    up: pos.includes('top'),
+    align: pos.includes('end') ? 'end' : pos.includes('start') ? 'start' : 'center',
+    width: cs.getPropertyValue('--sode-tip-w').trim(),
   };
 }
 
@@ -69,12 +68,9 @@ function paintTip(text) {
   const look = tipLook(tipFor);
   if (!look || !text.trim()) return void (tip.hidden = true);
   tip.textContent = text;
-  tip.style.width = look.width === 'auto' ? '' : look.width;
-  tip.style.whiteSpace = look.whiteSpace;
+  tip.style.width = look.width;
   tip.hidden = false;
   const gap = gapPx();
-  // A one-line tip wider than its max-width (about the window, .bl-tip) wraps, so it stays whole.
-  if (tip.scrollWidth > tip.clientWidth) tip.style.whiteSpace = 'normal';
   const { left, top } = placeTip({
     r: tipFor.getBoundingClientRect(),
     w: tip.offsetWidth,
@@ -96,19 +92,21 @@ export function hideTip() {
   cancelAnimationFrame(frame);
 }
 
-// The CSS tip showed while its element was under the pointer or had keyboard focus, and moved and changed with it. So
-// while the tip shows, each frame checks those, the text (a data-bl-tip that changes) and the element's place.
+// A tip shows while its element is under the pointer or has keyboard focus, and moves and changes with it. So while
+// the tip shows, each frame checks those, the text (a data-sode-tip that changes) and the element's place.
 function follow() {
   if (!tipFor) return;
-  if (!tipFor.isConnected || touchOnly.matches || !tipFor.matches(':hover, :focus-visible, :has(:focus-visible)')) return hideTip();
+  if (!tipFor.isConnected || touchOnly.matches || !(tipFor.matches(focusOrHover) || tipFor.control?.matches(':focus-visible'))) return hideTip();
   const r = tipFor.getBoundingClientRect();
-  const now = `${tipFor.dataset.blTip}|${r.left}|${r.top}|${r.width}|${r.height}|${innerWidth}|${innerHeight}`;
+  const now = `${tipFor.dataset.sodeTip}|${r.left}|${r.top}|${r.width}|${r.height}|${innerWidth}|${innerHeight}`;
   if (now !== last) {
     last = now;
-    paintTip(tipFor.dataset.blTip ?? '');
+    paintTip(tipFor.dataset.sodeTip ?? '');
   }
   frame = requestAnimationFrame(follow);
 }
+
+const focusOrHover = ':hover, :focus-visible, :has(:focus-visible)';
 
 function showTip(t) {
   if (t === tipFor) return;
@@ -119,7 +117,7 @@ function showTip(t) {
 }
 
 // Cut-off text shows in full on hover; so does data-hint where CSS sets --sode-hint: on. Elements with their own title
-// keep it. A data-bl-tip that holds the whole text already says it, so that text does not show two times.
+// keep it. A data-sode-tip that holds the whole text already says it, so that text does not show two times.
 const cutTip = document.createElement('div');
 cutTip.className = 'bl-tip';
 cutTip.hidden = true;
@@ -139,13 +137,13 @@ function cutOff(n) {
     // A pixel's slack: Chrome rounds an input's scrollWidth up past text that fits.
     if (n.title || n.scrollWidth <= n.clientWidth + 1) return null;
     const text = (n instanceof HTMLInputElement ? n.value : n.textContent).replace(/\s+/g, ' ').trim();
-    if (!text || n.closest('[data-bl-tip]')?.dataset.blTip.includes(text)) return null;
+    if (!text || n.closest('[data-sode-tip]')?.dataset.sodeTip.includes(text)) return null;
     return { n, text };
   }
   return null;
 }
 
-// Under its text, or over it without room there. When the data-bl-tip tip shows on that side, it goes past that tip.
+// Under its text, or over it without room there. When the data-sode-tip tip shows on that side, it goes past that tip.
 function placeCutTip(n) {
   const gap = 4,
     w = cutTip.offsetWidth,
@@ -160,13 +158,12 @@ function placeCutTip(n) {
   cutTip.style.top = `${Math.max(gap, below + h <= innerHeight ? below : above)}px`;
 }
 
-// The gates of the kit's CSS tip stay. A touch screen gets no tip, since a tap leaves :hover on the button. A focus
-// tip shows only for keyboard focus.
+// A touch screen gets no tip, since a tap leaves :hover on the button. A focus tip shows only for keyboard focus.
 const touchOnly = globalThis.matchMedia?.('(hover: none)') ?? { matches: false }; // (no matchMedia in the Node tests)
 
 document.addEventListener('mouseover', (e) => {
   if (touchOnly.matches) return;
-  const t = e.target instanceof Element && e.target.closest('[data-bl-tip]');
+  const t = e.target instanceof Element && e.target.closest('[data-sode-tip]');
   if (t) showTip(t);
   else if (tipFor && !tipFor.matches(':focus-visible, :has(:focus-visible)')) hideTip();
   const c = cutOff(e.target);
@@ -181,7 +178,13 @@ document.addEventListener('mouseout', (e) => {
   if (!e.relatedTarget) hideCutTip();
 });
 document.addEventListener('focusin', (e) => {
-  const t = !touchOnly.matches && e.target instanceof Element && e.target.matches(':focus-visible') && e.target.closest('[data-bl-tip]');
+  // A control outside its label (a radio beside its button label, as the kit's checked style needs) shows the
+  // label's tip.
+  const t =
+    !touchOnly.matches &&
+    e.target instanceof Element &&
+    e.target.matches(':focus-visible') &&
+    (e.target.closest('[data-sode-tip]') || e.target.labels?.[0]?.closest('[data-sode-tip]'));
   if (t) showTip(t);
 });
 document.addEventListener('focusout', hideCutTip);

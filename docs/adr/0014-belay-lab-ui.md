@@ -18,6 +18,10 @@ Belay Lab UI comes from PatchBay. 262 of PatchBay's 303 class names and 160 of i
 2. **`web/bigscroll.js` stays.** The kit says that Firefox uses the scroll bars of the OS, and that is the reason bigscroll.js exists. It is an entry in KIT-FEEDBACK.md.
 3. **Panel pages keep their icon-status exception** (docs/panels-design.md). It becomes `sode-` CSS and an entry in KIT-FEEDBACK.md. A panel cell has no room for a status word.
 
+## Owner decision (2026-12-16): Sode's own tip
+
+Sode does not use the kit's tooltip. The kit's tip sits on a `bl-tip-host` wrapper around the control. A modal or a scroller can cut it off, so Sode already drew every tip itself. Thus the wrapper only held a string. It also took the place of its control in flex and grid rules, so about 60 CSS rules and a document-wide observer were necessary for it. Now a control has its tip in `data-sode-tip` (`setTip` in core.js), and tooltip.js draws it in one fixed element on the body. KIT-FEEDBACK.md has the gap.
+
 ## What does not change
 
 - The dark cockpit: a normal, healthy state shows no color.

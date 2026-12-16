@@ -1,8 +1,7 @@
-// Imports only tooltip.js, tiphost.js, sprite.js, fuzzy.js, buildrules.js, routerprefix.js and routerlinkrules.js, so no import
+// Imports only tooltip.js, sprite.js, fuzzy.js, buildrules.js, routerprefix.js and routerlinkrules.js, so no import
 // cycle occurs.
 
 import './tooltip.js';
-import { setTip } from './tiphost.js';
 import { iconHref, adoptIcons } from './sprite.js';
 import { fuzzyScore } from './fuzzy.js';
 import { searchText, prefixOf, typedPrefix, labelPrefix, routerQuery, routerSuggest } from './routerprefix.js';
@@ -10,7 +9,15 @@ import { buildChanged } from './buildrules.js';
 import { propRefusal, tagRefusal } from './elrules.js';
 import { routerLinks, wholeState, lost, routerName, LINK_WORDS, lostTitle } from './routerlinkrules.js';
 
-export { setTip, tipText } from './tiphost.js';
+// A tip is data-sode-tip on the control itself; tooltip.js draws it. pos is 'top', 'start' or 'end', or 'top start' or
+// 'top end' (data-sode-tip-pos); a call with no pos keeps the side the control has. A blank text clears the tip, so no
+// empty bubble shows.
+export function setTip(node, text, pos) {
+  const t = text == null ? '' : String(text).trim() ? String(text) : '';
+  if (!t) return void node.removeAttribute?.('data-sode-tip');
+  if (node.getAttribute?.('data-sode-tip') !== t) node.setAttribute('data-sode-tip', t);
+  if (pos) node.setAttribute('data-sode-tip-pos', pos);
+}
 
 // A send or a pending answer with no Server link.
 export const LINK_DOWN = LINK_WORDS.server;
@@ -34,8 +41,7 @@ export function labelText(node) {
 }
 
 // props is a class string or an object; a key the element has as a property is set as one, any other as an attribute.
-// The key tip is a tip: tiphost.js puts it on a bl-tip-host around the element, and tipPos ('top', 'start' or 'end')
-// sets the side.
+// The key tip sets the element's tip (setTip), and tipPos ('top', 'start' or 'end') sets its side.
 // Kids are appended, so text stays text. elrules.js refuses a bad tag and HTML, handler and javascript: keys.
 export function el(tag, props, ...kids) {
   // The pattern sits here, not only in elrules.js, so CodeQL sees the guard in front of createElement.

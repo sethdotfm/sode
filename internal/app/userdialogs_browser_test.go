@@ -116,7 +116,7 @@ func TestChromeManageUsersDialog(t *testing.T) {
 	if got := evalText(b, `[...document.querySelectorAll('.sode__users-dlg .sode__users-row:first-child .bl-btn:not(.sode__pinshow-btn)')].map((x) => x.textContent).join(',')`); got != "Edit profile,Edit rights,Sign out all,Remove" {
 		t.Errorf("row buttons %q", got)
 	}
-	if got := evalText(b, `[...document.querySelectorAll('.sode__users-dlg .sode__users-row:first-child .bl-btn:not(.sode__pinshow-btn)')].at(-2).parentElement.dataset.blTip || ''`); got != "Signs this user out of every browser" {
+	if got := evalText(b, `[...document.querySelectorAll('.sode__users-dlg .sode__users-row:first-child .bl-btn:not(.sode__pinshow-btn)')].at(-2).dataset.sodeTip || ''`); got != "Signs this user out of every browser" {
 		t.Errorf("Sign out all tip %q", got)
 	}
 	b.eval(`document.querySelector('.sode__users-dlg .sode__users-row:nth-child(2) input[data-field="name"]').focus(); true`)

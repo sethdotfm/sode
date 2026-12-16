@@ -61,7 +61,7 @@ func TestChromePanelHeaderChrome(t *testing.T) {
 		`(() => {
 			const home = document.querySelector('#panel-home a');
 			const r = home.getBoundingClientRect();
-			return !!home.querySelector('.sode-logo') && home.getAttribute('href') === 'panels' && home.parentElement.dataset.blTip === 'Panels' && getComputedStyle(document.getElementById('panel-home')).position === 'fixed' && r.left < 120 && innerHeight - r.bottom < 60;
+			return !!home.querySelector('.sode-logo') && home.getAttribute('href') === 'panels' && home.dataset.sodeTip === 'Panels' && getComputedStyle(document.getElementById('panel-home')).position === 'fixed' && r.left < 120 && innerHeight - r.bottom < 60;
 		})()`)
 	b.shot("chrome-buttons")
 

@@ -274,7 +274,7 @@
   grid-template-rows: subgrid;
   margin-bottom: var(--bl-space-4);
 }
-.sode__rgroup .sode__fields > .sode__field > :is(label, .sode__label-help, .sode-tip:has(> .sode__field-label)) {
+.sode__rgroup .sode__fields > .sode__field > :is(label, .sode__label-help, .sode__field-label) {
   align-self: end;
   margin-bottom: var(--bl-space-2);
 }

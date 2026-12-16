@@ -96,9 +96,9 @@ func TestChromeSettingsRest(t *testing.T) {
 		got := text(`(() => {
 			const c = document.getElementById('` + id + `');
 			const f = c.closest('.sode__field');
-			const tip = f.querySelector('[data-bl-tip]');
+			const tip = f.querySelector('[data-sode-tip]');
 			const h = f.querySelector(':scope > .sode__hint');
-			return (tip ? 'tip: ' + tip.dataset.blTip + '; ' : '') + (h ? h.textContent : '');
+			return (tip ? 'tip: ' + tip.dataset.sodeTip + '; ' : '') + (h ? h.textContent : '');
 		})()`)
 		if got != want {
 			t.Errorf("%s: %q, want the hint %q", id, got, want)
@@ -140,7 +140,7 @@ func TestChromeSettingsRest(t *testing.T) {
 	// B2-24: the my-default buttons are outline buttons with short words, and Clear mine shows once a default is mine.
 	view(`[data-section="this-browser"]`)
 	b.waitFor("my-default buttons", `!!document.getElementById('my-default-theme')?.offsetParent`)
-	if got := text(`(() => { const s = document.getElementById('my-default-theme'); return [s.textContent, s.classList.contains('bl-btn--outline'), s.classList.contains('bl-btn--sm'), s.parentElement.dataset.blTip].join('|'); })()`); got != "Save for me|true|false|Save as my default in every browser" {
+	if got := text(`(() => { const s = document.getElementById('my-default-theme'); return [s.textContent, s.classList.contains('bl-btn--outline'), s.classList.contains('bl-btn--sm'), s.dataset.sodeTip].join('|'); })()`); got != "Save for me|true|false|Save as my default in every browser" {
 		t.Errorf("Save button %q", got)
 	}
 	b.eval(`document.getElementById('my-default-theme').click(); true`)

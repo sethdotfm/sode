@@ -1,7 +1,6 @@
 // The Share modal on the panels page, with People first and Link with key (panelkeytab.js). Sharing is only the share
 // field of PUT /api/v1/panels/{id}.
 import { el, setTip } from './core.js';
-import { hostOf } from './tiphost.js';
 import { btn, check } from './formbits.js';
 import { linkRow } from './panellinkrow.js';
 import { question } from './modal.js';
@@ -45,13 +44,8 @@ export function openShare(panel, ctx) {
         return [r, l];
       }),
     );
-    // Only the choices that share the panel carry the tip. The wrapper takes the radio in with its label, since the
-    // kit's checked style needs the two side by side.
-    for (const [mode, r, l] of pairs) {
-      if (mode === 'me') continue;
-      setTip(l, 'Others can use the panel, not change it');
-      hostOf(l).prepend(r);
-    }
+    // Only the choices that share the panel carry the tip.
+    for (const [mode, , l] of pairs) if (mode !== 'me') setTip(l, 'Others can use the panel, not change it');
     picker.hidden = draft.mode !== 'named';
     picker.replaceChildren();
     if (draft.mode === 'named') {

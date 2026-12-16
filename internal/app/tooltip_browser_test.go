@@ -9,14 +9,14 @@ import (
 	"github.com/sethdotfm/sode/web"
 )
 
-// tipShows is true when the fixed tip on document.body shows the data-bl-tip of the element that sel finds. The tip
-// must be all inside the window, and the kit's ::after must make no box. Only the window can cut a fixed element that
-// is a child of the body, so no ancestor cuts this tip.
+// tipShows is true when the fixed tip on document.body shows the data-sode-tip of the element that sel finds. The tip
+// must be all inside the window. Only the window can cut a fixed element that is a child of the body, so no ancestor
+// cuts this tip.
 func tipShows(sel string) string {
 	return `(() => {
 		const n = document.querySelector('` + sel + `'), t = document.querySelector('body > .sode__tip');
-		if (!n || !t || t.hidden || t.textContent !== n.parentElement.dataset.blTip) return false;
-		if (getComputedStyle(n.parentElement, '::after').content !== 'none' || getComputedStyle(t).position !== 'fixed') return false;
+		if (!n || !t || t.hidden || t.textContent !== n.dataset.sodeTip) return false;
+		if (getComputedStyle(t).position !== 'fixed') return false;
 		const r = t.getBoundingClientRect();
 		return r.width > 0 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
 	})()`
@@ -40,9 +40,9 @@ func tipClearOf(els string) string {
 	})()`
 }
 
-// Every data-bl-tip draws in one fixed tip on the body, so a modal's edge does not cut it off. The check hovers Take
-// control on the setup wait page, whose tip reaches past the modal's body and starts inside it (A1-14). Then it hovers a bl-tip--end tip in the
-// last row of the wizard's modal, and changes its text while it shows.
+// Every data-sode-tip draws in one fixed tip on the body, so a modal's edge does not cut it off. The check hovers Take
+// control on the setup wait page, whose tip reaches past the modal's body and starts inside it (A1-14). Then it hovers
+// an end tip (data-sode-tip-pos="end") in the last row of the wizard's modal, and changes its text while it shows.
 func TestChromeTipsOverModalEdge(t *testing.T) {
 	b := startBrowser(t, mouseFlags...)
 	a := setupApp(t)
@@ -78,7 +78,7 @@ func TestChromeTipsOverModalEdge(t *testing.T) {
 	b.eval(`(() => {
 		const row = document.createElement('div');
 		row.style.cssText = 'display: flex; justify-content: flex-end';
-		row.innerHTML = '<span class="bl-tip-host sode-tip bl-tip--end" data-bl-tip="Tip in the last row"><button type="button" class="bl-btn bl-btn--outline" id="tip-last">Last row</button></span>';
+		row.innerHTML = '<button type="button" class="bl-btn bl-btn--outline" id="tip-last" data-sode-tip="Tip in the last row" data-sode-tip-pos="end">Last row</button>';
 		document.getElementById('setup-body').append(row);
 		row.scrollIntoView({ block: 'end' });
 		return true;
@@ -87,7 +87,7 @@ func TestChromeTipsOverModalEdge(t *testing.T) {
 	end := `Math.abs(` + tipBox + `.right - document.getElementById('tip-last').getBoundingClientRect().right) < 1`
 	past := tipBox + `.bottom > document.getElementById('setup-body').getBoundingClientRect().bottom`
 	b.waitFor("the last row's tip, whole, at the button's right edge, past the modal's body", tipShows("#tip-last")+` && `+end+` && `+past)
-	b.eval(`document.getElementById('tip-last').parentElement.dataset.blTip = 'Tip in the last row, now with more words, so it is wider than before'; true`)
+	b.eval(`document.getElementById('tip-last').dataset.sodeTip = 'Tip in the last row, now with more words, so it is wider than before'; true`)
 	b.waitFor("the changed text, whole", tipShows("#tip-last")+` && `+end+` && `+past)
 	b.shot("tip-last-row")
 
@@ -163,7 +163,7 @@ func TestChromeTipsClearOfTheirControl(t *testing.T) {
 	label := `label[for="cfg-proxies"]`
 	b.waitFor("the Trusted proxies label in the window", `(() => {
 		const l = document.querySelector('`+label+`');
-		if (!l?.offsetParent || !l.parentElement.dataset.blTip) return false;
+		if (!l?.offsetParent || !l.dataset.sodeTip) return false;
 		l.scrollIntoView({ block: 'center', behavior: 'instant' });
 		const r = l.getBoundingClientRect();
 		return r.top >= 0 && r.bottom <= innerHeight;
@@ -172,44 +172,5 @@ func TestChromeTipsClearOfTheirControl(t *testing.T) {
 	b.waitFor("the label's tip over the label, clear of its box", tipShows(label)+` && `+tipBox+`.bottom <= document.querySelector('`+label+`').getBoundingClientRect().top && `+
 		tipClearOf(`[document.getElementById('cfg-proxies')]`))
 	b.shot("tip-label")
-	b.check()
-}
-
-// The wrapper does not take the focus from its control. A control that gets its tip before it has a parent is wrapped
-// late. A caller can put it on the page and focus it before that (a redraw of the editor's lists). A control that has
-// the focus when it gets its first tip is wrapped at once.
-func TestChromeTipHostKeepsFocus(t *testing.T) {
-	b := startBrowser(t, mouseFlags...)
-	a := setupApp(t)
-	ctx, cancel := context.WithCancel(context.Background())
-	done := make(chan struct{})
-	go func() { a.Run(ctx); close(done) }()
-	t.Cleanup(func() { cancel(); <-done })
-	srv := httptest.NewServer(a.Handler(web.FS))
-	t.Cleanup(func() { srv.CloseClientConnections(); srv.Close() })
-
-	b.open(srv.URL + "/")
-	b.waitFor("the page", `document.readyState === 'complete'`)
-	got := b.eval(`(async () => {
-		const { setTip } = await import('./tiphost.js');
-		const wrapped = (n) => n.parentElement?.classList.contains('bl-tip-host') && n.parentElement.dataset.blTip;
-		const late = document.createElement('button');
-		setTip(late, 'Late tip');
-		document.body.append(late);
-		late.focus();
-		await new Promise((r) => setTimeout(r, 50));
-		if (wrapped(late) !== 'Late tip') return 'late: no wrapper';
-		if (document.activeElement !== late) return 'late: lost the focus';
-		const now = document.createElement('button');
-		document.body.append(now);
-		now.focus();
-		setTip(now, 'Tip now');
-		if (wrapped(now) !== 'Tip now') return 'now: no wrapper';
-		if (document.activeElement !== now) return 'now: lost the focus';
-		return '';
-	})()`)
-	if got != "" {
-		t.Fatal(got)
-	}
 	b.check()
 }

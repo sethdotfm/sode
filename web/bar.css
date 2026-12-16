@@ -35,9 +35,6 @@
 :where(.sode-bar) > .sode-panels__spacer {
   flex: 1 1 auto;
 }
-.sode-bar > .sode-panels__title > .sode-tip {
-  min-width: 0;
-}
 .sode-bar__name {
   min-width: 0;
   overflow: hidden;

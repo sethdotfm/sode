@@ -1502,8 +1502,7 @@ body {
   padding-inline-end: var(--sode-littlescroll-w);
 }
 /* Move and Remove while the list follows the router: hidden, in their place, so Pin stays over the rows' Pin. */
-.sode-edge__acts > .sode-edge__gone,
-.sode-edge__acts > .sode-tip > .sode-edge__gone {
+.sode-edge__acts > .sode-edge__gone {
   visibility: hidden;
 }
 .sode-edge__acts > [hidden] {

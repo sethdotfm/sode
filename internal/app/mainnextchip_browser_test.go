@@ -57,7 +57,7 @@ func TestChromeMainNextChipNoKeys(t *testing.T) {
 	if got := b.eval(`document.querySelectorAll('[data-last] kbd').length`); got != float64(0) {
 		t.Fatalf("Last and Next chips hold %v kbd, want none", got)
 	}
-	if got := b.eval(`[...document.querySelectorAll('[data-last] button')].every((n) => /\((Ctrl|⌃)/.test(n.parentElement.dataset.blTip || ''))`); got != true {
+	if got := b.eval(`[...document.querySelectorAll('[data-last] button')].every((n) => /\((Ctrl|⌃)/.test(n.dataset.sodeTip || ''))`); got != true {
 		t.Fatal("a Last or Next chip has no key in its tooltip")
 	}
 	if got := b.eval(`(() => {

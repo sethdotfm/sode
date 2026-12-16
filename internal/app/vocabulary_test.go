@@ -325,7 +325,7 @@ func listDocFiles() ([]string, error) {
 var (
 	htmlComment = regexp.MustCompile(`(?s)<!--.*?-->|<(script|style)\b.*?</(script|style)>`)
 	htmlTag     = regexp.MustCompile(`(?s)<[^>]*>`)
-	htmlAttr    = regexp.MustCompile(`\b(?:title|placeholder|aria-label|alt|data-label|data-bl-tip)="([^"]*)"`)
+	htmlAttr    = regexp.MustCompile(`\b(?:title|placeholder|aria-label|alt|data-label|data-sode-tip)="([^"]*)"`)
 )
 
 // htmlText returns the text a person reads in a page: text nodes and the display attributes.

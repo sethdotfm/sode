@@ -368,28 +368,14 @@
 :is(.sode__stepframe, .sode__stepbar)[hidden] {
   display: none;
 }
-/* tooltip.js draws every data-bl-tip in a fixed element on the body (.sode__tip), so no modal or scroller cuts it off.
-   So the wrapper's ::after makes no box: sode-tip turns it off, and no rule here changes the kit's own classes
-   (KIT-FEEDBACK.md). tooltip.js reads the tip's wrap and width from the ::after, and a rule with display: none on the
-   ::after hides the tip. The .sode__tip copies the font of the kit's tip. */
-.sode-tip::after {
-  content: none;
-}
+/* tooltip.js draws every data-sode-tip in this fixed element on the body, so no modal or scroller cuts it off. It
+   copies the font of the kit's tip. A control's --sode-tip-w gives a wider tip that wraps; --sode-tip: off hides it. */
 .bl-tip.sode__tip {
   font-family: var(--bl-font);
   font-weight: var(--bl-weight-normal);
   letter-spacing: normal;
   text-transform: none;
-}
-/* tiphost.js and the pages put every tip on a .bl-tip-host with this class. A wrapper around a hidden control is
-   hidden too, so it takes no room or gap in a flex or grid parent. So is a wrapper whose control went. */
-.sode-tip:has(> [hidden]),
-.sode-tip:empty {
-  display: none;
-}
-/* A tip set from a value that came out blank draws no empty bubble (web/test/tips.test.mjs keeps blank literals out). */
-.sode-tip[data-bl-tip=""]::after {
-  display: none;
+  width: max-content;
 }
 .sode__label {
   color: var(--bl-text-muted);
@@ -1490,9 +1476,8 @@
   width: 1.5em;
 }
 /* A help button's tip is a few sentences: it wraps in a column, as Export & Import's help does. */
-.sode-tip:has(> .sode__help)::after {
-  white-space: normal;
-  width: 22rem;
+.sode__help {
+  --sode-tip-w: 22rem;
 }
 .sode__field .bl-input,
 .sode__field .bl-select,
@@ -1501,7 +1486,7 @@
   width: 100%;
 }
 /* A column field stretches its children. A button keeps its text width. */
-.sode__field > :is(.bl-btn, .sode-tip:has(> .bl-btn)) {
+.sode__field > .bl-btn {
   align-self: flex-start;
 }
 /* Short values: the control ends on the first column edge of a .sode__fields grid (its column gap is --bl-space-5). */
@@ -1891,26 +1876,17 @@
   gap: 0;
   max-width: 18rem;
 }
-/* The closed chip is over its ghost, in the tip wrapper, which takes the slot's place. */
-.sode__next-slot > .sode-tip {
+/* The closed chip is over its ghost. */
+.sode__next-slot > .sode__next {
   bottom: 0;
-  flex: none;
   position: absolute;
   right: 0;
   top: 0;
-  width: max-content;
   z-index: 1;
 }
 .sode__next {
   flex: none;
   width: max-content;
-}
-/* A Last chip is cut with an ellipsis when the row is full, so its wrapper may shrink. */
-[data-last] > .sode-tip {
-  min-width: 0;
-}
-[data-last] > .sode-tip > .sode__last {
-  min-width: 0;
 }
 .sode__tag {
   color: var(--bl-text-muted);
@@ -2096,11 +2072,7 @@ html[data-shift] .sode__next > .sode__next-open {
   overflow: hidden;
   white-space: nowrap;
 }
-/* A long path is cut at its start, so the file name shows. The bdi inside keeps the path's own order. The path's code
-   is in its tip wrapper, which must shrink too. */
-#settings-path > .sode-tip {
-  min-width: 0;
-}
+/* A long path is cut at its start, so the file name shows. The bdi inside keeps the path's own order. */
 #settings-path code {
   direction: rtl;
   min-width: 0;
@@ -2240,10 +2212,6 @@ html:has(.sode__scrim:not([hidden])) > body {
   display: flex;
   gap: calc(var(--bl-border-w) / 2);
   height: var(--bl-space-8);
-}
-.sode-up__bars > .sode-tip {
-  flex: 1 1 0;
-  min-width: 1px;
 }
 .sode-up__bar {
   background: var(--bl-surface-control);
@@ -2487,7 +2455,7 @@ button.sode-up__bar:not(:disabled):hover,
   padding-right: calc(var(--bl-icon-btn-w) + var(--bl-space-2));
   width: 100%;
 }
-.sode__pinshow > .sode-tip {
+.sode__pinshow > .sode__pinshow-btn {
   position: absolute;
   right: var(--bl-space-1);
   top: 50%;

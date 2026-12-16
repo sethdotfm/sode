@@ -1,7 +1,6 @@
 // The Source bar and Destination bar search boxes of a Grid panel. The rules are in gridpanelfind.js and
 // the keys in gridpanelkeys.js (findBoxAction); the run (gridpanelrun.js) joins them.
 import { el, icon, setTip } from './core.js';
-import { hostOf } from './tiphost.js';
 import { keyLabel } from './keys.js';
 import { segmented } from './formbits.js';
 
@@ -95,7 +94,7 @@ export function findBoxes(host, { onText, onMode, onStep }) {
   );
   choice.set(now);
   const choiceRow = el('div', 'sode-gridpanel__find-choice', choice.node);
-  host.prepend(choiceRow, boxes.srcs.wrap, boxes.dsts.wrap, hostOf(mode) || mode);
+  host.prepend(choiceRow, boxes.srcs.wrap, boxes.dsts.wrap, mode);
   return {
     input: (kind) => boxes[kind].input,
     // 'srcs' or 'dsts' when node is in that box, else null.

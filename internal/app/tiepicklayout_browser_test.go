@@ -87,7 +87,7 @@ func TestChromeTiePickerLayout(t *testing.T) {
 	if got := b.eval(`!!document.querySelector('.sode-tiepick__end--src .sode__end.sode__end--src') && !!document.querySelector('.sode-tiepick__end--dst .sode__end.sode__end--dst')`); got != true {
 		t.Error("the ends are not the standard source and destination chips")
 	}
-	if got := b.eval(`document.querySelector('.sode-tiepick__choice .sode-tiepick__wire').parentElement.dataset.blTip || ''`); got == "" {
+	if got := b.eval(`document.querySelector('.sode-tiepick__choice .sode-tiepick__wire').dataset.sodeTip || ''`); got == "" {
 		t.Error("the dot has no tip")
 	}
 	b.waitFor("routers named as on the buttons, and the button says Review", `(() => { const t = document.getElementById('tiepick').textContent;

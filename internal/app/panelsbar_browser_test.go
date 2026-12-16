@@ -48,7 +48,7 @@ func TestChromePanelsTopBar(t *testing.T) {
 	b.waitFor("/panels has Home and Settings, and the status at the right", `(() => {
 		const head = document.querySelector('.sode-panels__head'), conn = head.querySelector(':scope > .sode__conn');
 		return links(head) === './:#bl-i-house ./#settings:#bl-i-settings' && noBack() && !!conn && conn.getBoundingClientRect().right > head.getBoundingClientRect().right - 2
-			&& /^Sode \((Alt\+Shift\+|⌥⇧)h\)$/.test(document.querySelector('.sode-bar__home').parentElement.dataset.blTip) && document.querySelector('.sode-bar__home').getAttribute('aria-keyshortcuts') === 'Alt+Shift+H';
+			&& /^Sode \((Alt\+Shift\+|⌥⇧)h\)$/.test(document.querySelector('.sode-bar__home').dataset.sodeTip) && document.querySelector('.sode-bar__home').getAttribute('aria-keyshortcuts') === 'Alt+Shift+H';
 	})()`)
 	b.waitFor("the Lock bar, the site name and the status are on one line, inside the content's edges", `lined(document.querySelector('.sode-panels__head'))`)
 	b.waitFor("on /panels the Lock bar scrolls with the header", `sticks()`)
@@ -146,7 +146,7 @@ func TestChromeBarTitleCentred(t *testing.T) {
 		};
 		window.named = (site, page) => {
 			const t = title(), s = t.querySelector('.sode-bar__site'), p = t.querySelector('.sode-bar__page'), w = (n) => Number(getComputedStyle(n).fontWeight);
-			return t.textContent === site + ' ' + page && t.querySelector('.bl-tip-host').dataset.blTip === site + ' ' + page && s.textContent === site && p.textContent === page && w(s) >= 600 && w(p) < 600;
+			return t.textContent === site + ' ' + page && t.querySelector('[data-sode-tip]').dataset.sodeTip === site + ' ' + page && s.textContent === site && p.textContent === page && w(s) >= 600 && w(p) < 600;
 		};
 		window.frames = null;
 		// from (a selector) is measured as the Lock measures it: the header can still move after the page shows.

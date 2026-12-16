@@ -25,7 +25,7 @@ func TestChromeLogUptimeStrip(t *testing.T) {
 	b.waitFor("both strips", `document.querySelectorAll('.sode-up__bars[data-router]').length === 2 && [...document.querySelectorAll('.sode-up__bars[data-router]')].every((s) => s.childElementCount > 0)`)
 
 	// Every bar has a name: its tip text.
-	if bad := b.eval(`[...document.querySelectorAll('.sode-up__bars button')].filter((x) => !x.getAttribute('aria-label') || x.getAttribute('aria-label') !== x.parentElement.dataset.blTip).length`).(float64); bad != 0 {
+	if bad := b.eval(`[...document.querySelectorAll('.sode-up__bars button')].filter((x) => !x.getAttribute('aria-label') || x.getAttribute('aria-label') !== x.dataset.sodeTip).length`).(float64); bad != 0 {
 		t.Errorf("%v bars with no name", bad)
 	}
 
@@ -78,7 +78,7 @@ func TestChromeLogUptimeStrip(t *testing.T) {
 
 	if bad := b.eval(`(() => {
 		const bs = ` + stripBars + `, n = bs.length;
-		return bs.map((x) => x.parentElement).filter((x, i) => !x.classList.contains('bl-tip--top') || x.classList.contains('bl-tip--start') !== (i < n / 3) || x.classList.contains('bl-tip--end') !== (i >= n - n / 3)).length;
+		return bs.map((x) => (x.dataset.sodeTipPos || '').split(' ')).filter((p, i) => !p.includes('top') || p.includes('start') !== (i < n / 3) || p.includes('end') !== (i >= n - n / 3)).length;
 	})()`).(float64); bad != 0 {
 		t.Errorf("%v bars with the wrong tip side", bad)
 	}
@@ -100,19 +100,19 @@ func TestChromeLogUptimeStrip(t *testing.T) {
 			b.shot("tip")
 		}
 	}
-	if tip := b.eval(stripBars + `.at(-1).parentElement.dataset.blTip`).(string); !regexpMatch(`^\d{4}-\d\d-\d\d \d\d:\d\d to \d\d:\d\d: `, tip) {
+	if tip := b.eval(stripBars + `.at(-1).dataset.sodeTip`).(string); !regexpMatch(`^\d{4}-\d\d-\d\d \d\d:\d\d to \d\d:\d\d: `, tip) {
 		t.Errorf("newest bar tip %q, want the date once and to", tip)
 	}
 	b.call("Input.dispatchMouseEvent", map[string]any{"type": "mouseMoved", "x": 5, "y": 1070})
 
 	// The words: the chips name the range only, the chip tip says how long a bar is, the count says what it counts.
-	if got := b.eval(`[...document.querySelectorAll('#log-uptime-presets button')].map((x) => x.textContent + '|' + x.parentElement.dataset.blTip).join(', ')`).(string); got != "1 hour|Each bar is 1 min, 24 hours|Each bar is 15 min, 7 days|Each bar is 1 hour, 30 days|Each bar is 6 hours" {
+	if got := b.eval(`[...document.querySelectorAll('#log-uptime-presets button')].map((x) => x.textContent + '|' + x.dataset.sodeTip).join(', ')`).(string); got != "1 hour|Each bar is 1 min, 24 hours|Each bar is 15 min, 7 days|Each bar is 1 hour, 30 days|Each bar is 6 hours" {
 		t.Errorf("range chips %q", got)
 	}
 	if got := b.eval(`document.getElementById('log-count').textContent`).(string); !regexpMatch(`^\d+ rows shown, [\d,]+ in the log$`, got) {
 		t.Errorf("count %q", got)
 	}
-	if got := b.eval(`document.querySelector('.sode-log__legend .sode-up__bar--warn').closest('.bl-tip-host').dataset.blTip`).(string); got != "Down for part of the bar's time, or messages failed or were slow" {
+	if got := b.eval(`document.querySelector('.sode-log__legend .sode-up__bar--warn').closest('[data-sode-tip]').dataset.sodeTip`).(string); got != "Down for part of the bar's time, or messages failed or were slow" {
 		t.Errorf("Partial tip %q", got)
 	}
 

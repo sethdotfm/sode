@@ -1,7 +1,6 @@
 // The chip and Clear button beside a Grid panel's Take button. The words come from pickNote
 // (gridpanelphone.js); Clear does what Esc does (gridpanelkeys.js clearAction).
 import { el, setTip } from './core.js';
-import { hostOf } from './tiphost.js';
 
 const setText = (n, t) => {
   if (n.firstChild.data !== t) n.firstChild.data = t;
@@ -31,7 +30,7 @@ export function clearNote(host, before, onClear) {
     },
     remove() {
       note.remove();
-      (hostOf(clear) || clear).remove();
+      clear.remove();
     },
   };
 }

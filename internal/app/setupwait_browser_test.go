@@ -84,7 +84,7 @@ func TestChromeSetupTakeControlKeepsAnswers(t *testing.T) {
 
 	b.open(srv.URL + "/")
 	b.waitFor("B waits", `document.getElementById('setup-wait-title').textContent === 'Setup is running in another browser' && !!document.getElementById('setup-take')?.offsetParent`)
-	b.waitFor("the Take control tip says nothing is lost", `document.getElementById('setup-take').parentElement.dataset.blTip === 'The other browser keeps its answers'`)
+	b.waitFor("the Take control tip says nothing is lost", `document.getElementById('setup-take').dataset.sodeTip === 'The other browser keeps its answers'`)
 	b.eval(`document.getElementById('setup-take').click(); true`)
 	b.waitFor("B runs setup with its own answers", wizard+` && document.getElementById('setup-name').value === ''`)
 

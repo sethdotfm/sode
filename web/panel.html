@@ -64,7 +64,7 @@
     <input id="panel-lvl" class="bl-input sode__input" spellcheck="false" autocomplete="off" aria-keyshortcuts="f">
     <div class="sode__picker">
       <div class="sode__levels" id="panel-lvl-pick" role="group" aria-label="Pick levels"></div>
-      <span class="bl-tip-host sode-tip" data-bl-tip="All levels, or none"><button type="button" class="bl-btn bl-btn--outline bl-btn--sm sode__all" id="panel-lvl-all" tabindex="-1"><span>Select</span><span>All</span></button></span>
+      <button data-sode-tip="All levels, or none" type="button" class="bl-btn bl-btn--outline bl-btn--sm sode__all" id="panel-lvl-all" tabindex="-1"><span>Select</span><span>All</span></button>
     </div>
   </div>
   <div class="sode-panel__grid" id="panel-grid"></div>
@@ -78,7 +78,7 @@
     <p class="sode-panel__turn-text">Turn to landscape</p>
   </div>
   <footer class="sode-panels__home" id="panel-home">
-    <span class="bl-tip-host sode-tip bl-tip--top" data-bl-tip="Panels"><a class="bl-btn bl-btn--ghost bl-btn--icon" href="panels" aria-label="Panels"><span class="sode-logo" aria-hidden="true"></span></a></span>
+    <a data-sode-tip="Panels" data-sode-tip-pos="top" class="bl-btn bl-btn--ghost bl-btn--icon" href="panels" aria-label="Panels"><span class="sode-logo" aria-hidden="true"></span></a>
   </footer>
 </main>
 

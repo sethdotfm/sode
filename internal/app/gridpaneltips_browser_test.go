@@ -7,8 +7,8 @@ import (
 	"github.com/sethdotfm/sode/internal/config"
 )
 
-// hoverAt moves the mouse to the middle of the element that the JS expression el gives, in two moves. The first move
-// makes the Grid set the Via tip area. The tip shows for the area under the second move.
+// hoverAt moves the mouse to the middle of the element that the JS expression el gives, in two moves. Thus a pointer
+// that is already there still sends a move.
 func hoverAt(b *tab, el string) {
 	r := b.eval(`(() => { const r = ` + el + `.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`).([]any)
 	for i := 0; i < 2; i++ {
@@ -16,8 +16,9 @@ func hoverAt(b *tab, el string) {
 	}
 }
 
-// The Grid's tip areas (gridpanelnodes.js) cover their node, so a tip is read from the shown .sode__tip. A crosspoint
-// that a tie line feeds shows its Via chain, and a destination that the router holds protected shows who holds it.
+// The Grid's tips are the nodes' own data-sode-tip (gridpanelnodes.js), so a tip is read from the shown .sode__tip. A
+// crosspoint that a tie line feeds shows its Via chain, and a destination that the router holds protected shows who
+// holds it.
 func TestChromeGridPanelTipAreas(t *testing.T) {
 	b := startBrowser(t, mouseFlags...)
 	simA := startSim(t)
@@ -48,9 +49,8 @@ func TestChromeGridPanelTipAreas(t *testing.T) {
 	b.waitFor("nothing covers the crosspoint", `(() => { const r = `+gridXp(itemSpan+12, bDst)+`.getBoundingClientRect(); return !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest(".sode-gridpanel__xp"); })()`)
 	hoverAt(b, gridXp(itemSpan+12, bDst))
 	b.waitFor("the Via tip shows the chain", `(() => { const t = document.querySelector('body > .sode__tip'); return !t.hidden && t.textContent.includes('Via TIE 2'); })()`)
-	// A paint that changes the Via words changes the tip text in place.
-	b.waitFor("the tip area sits in the crosspoint", gridXp(itemSpan+12, bDst)+`.querySelector('.sode-gridpanel__tip') !== null`)
-	b.waitFor("Select All has its tip", `document.getElementById('panel-lvl-all')?.closest('[data-bl-tip]')?.dataset.blTip === 'All levels, or none'`)
+	b.waitFor("the tip is the crosspoint's own", gridXp(itemSpan+12, bDst)+`.dataset.sodeTip.includes('Via TIE 2') && `+gridXp(itemSpan+12, bDst)+`.childElementCount === 2`)
+	b.waitFor("Select All has its tip", `document.getElementById('panel-lvl-all')?.closest('[data-sode-tip]')?.dataset.sodeTip === 'All levels, or none'`)
 
 	// The main page's Grid popup: Rec B (12) is protected in the simulator, and its mark carries the holder's tip.
 	sim := startSim(t)
