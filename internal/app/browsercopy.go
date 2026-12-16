@@ -25,6 +25,7 @@ var prefLabels = map[string]string{
 	"layout":        "Layout",
 	"clock":         "Clock",
 	"flip":          "Destination before source",
+	"hideHistory":   "Hide History",
 	"scrollTop":     "Scroll to top on focus",
 	"searchFilters": "Search in History uses filters",
 	"setStack":      "Stacked filters behavior",

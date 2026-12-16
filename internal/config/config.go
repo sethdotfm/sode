@@ -89,6 +89,7 @@ type DeviceDefaults struct {
 	Layout        string `yaml:"layout" json:"layout"`
 	Clock         string `yaml:"clock" json:"clock"`
 	Flip          bool   `yaml:"flip" json:"flip"`
+	HideHistory   bool   `yaml:"hideHistory" json:"hideHistory"`
 	ScrollTop     bool   `yaml:"scrollTop" json:"scrollTop"`
 	SearchFilters bool   `yaml:"searchFilters" json:"searchFilters"`
 	SetStack      string `yaml:"setStack" json:"setStack"`

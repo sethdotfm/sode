@@ -201,6 +201,7 @@ export const DICT = {
   ...both('layout', ['desktop', 'phone', 'mobile', 'tablet', 'touch', 'size', 'narrow', 'responsive']),
   ...both('clock', ['time', '24h', '24 hour', '12 hour', '12h', 'am pm', 'hours', 'format', 'clock', 'timestamp']),
   ...both('flip', ['order', 'swap', 'reverse', 'destination first', 'source first', 'dst', 'src', 'boxes', 'flip']),
+  ...both('hide-history', ['hide history', 'show history', 'history', 'hide', 'centre', 'center', 'middle', 'less']),
   ...both('scrolltop', ['scroll', 'top', 'jump', 'focus', 'page', 'scroll to top']),
   ...both('search-filters', ['quick search', 'search', 'filter', 'filters', 'hidden', 'respect', 'history search']),
   ...both('set-stack', ['stack', 'stacked', 'filter sets', 'sets', 'and', 'or', 'combine', 'all', 'any', 'filter']),
@@ -210,7 +211,21 @@ export const DICT = {
 
   // ---- My defaults (per-row buttons shown while signed in)
   ...Object.fromEntries(
-    ['theme', 'scale', 'density', 'layout', 'clock', 'flip', 'scrollTop', 'searchFilters', 'setStack', 'stackGap', 'nextMode', 'paletteChar'].flatMap((n) => [
+    [
+      'theme',
+      'scale',
+      'density',
+      'layout',
+      'clock',
+      'flip',
+      'hideHistory',
+      'scrollTop',
+      'searchFilters',
+      'setStack',
+      'stackGap',
+      'nextMode',
+      'paletteChar',
+    ].flatMap((n) => [
       ['my-default-' + n, ['my default', 'save as my default', 'set as my default', 'profile', 'personal', 'follow me', 'account']],
       ['my-default-clear-' + n, ['my default', 'clear my default', 'remove', 'profile', 'personal', 'account']],
     ]),

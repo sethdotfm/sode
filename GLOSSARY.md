@@ -472,7 +472,10 @@ The chip in a patch box that fills it with that box's value from this browser's 
 The chip in a patch box that fills it with the value after Last. That value is the number plus one or the next router name match, as the browser's Next match behavior says. Pressing it again keeps stepping. It is per browser.
 
 **Keyboard mode**:
-The state where keys act on History entries instead of the patch boxes. Alt+Shift+k starts and ends it. Esc with empty boxes, or on a History button, also starts it. Any click ends it.
+The state where keys act on History entries instead of the patch boxes. Alt+Shift+k starts and ends it. Esc with empty boxes, or on a History button, also starts it. Any click ends it. While Hide History is on, there is no keyboard mode.
+
+**Hide History**:
+A pref for the desktop main page. When it is on, History is hidden. The patch boxes and Presets are then in the middle of the window, below the page header and any banner. Results show under Presets. History shows again while a preset adds takes from it. This browser, Me and Everyone's defaults can set it; the Palette turns it on or off for This browser. The phone layout ignores it.
 
 **Home**:
 The main page, with the patch boxes, History and Presets. The Palette shows Home first on every other page. Alt+Shift+h opens Home from every page, and on Home it closes what is open and puts the focus in the Source box.

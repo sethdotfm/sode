@@ -12,6 +12,7 @@
       "clock": "24",
       "density": "2",
       "flip": false,
+      "hideHistory": false,
       "layout": "auto",
       "nextMode": "number",
       "paletteChar": "\u003e",
@@ -143,7 +144,7 @@
   "versions": {
     "api": "fc5cc2998fed3c75",
     "autoLockMinutes": "af63ad4c86019caf",
-    "browserDefaults": "283dd4a59b96578c",
+    "browserDefaults": "e9bf8c83b0adf251",
     "confirmEnter": "b5fae2c14238b978",
     "confirmLockoutMs": "22c30b18047d0590",
     "guestRole": "ed21bedaab14d05e",

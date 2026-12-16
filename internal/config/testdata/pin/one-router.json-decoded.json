@@ -21,6 +21,7 @@
     "layout": "auto",
     "clock": "24",
     "flip": false,
+    "hideHistory": false,
     "scrollTop": true,
     "searchFilters": false,
     "setStack": "and",
