@@ -44,3 +44,4 @@
 - Stream 3 fix round merged acdc090. Stream 3 draft PR: https://github.com/sethdotfm/sode/pull/941.
 - Stream 2 fix round merged 2709f86. Stream 2 draft PR: https://github.com/sethdotfm/sode/pull/942.
 - Phase 2 started: integration/belay-ui off integration/overnight; merges foundation, prefs-roles, panels.
+- Phase 2 merge: foundation and prefs-roles merged clean; panels conflicted in changelog.d/belay-lab-ui.md (kept both) and web/test/colorroles.test.mjs (kept both: no --bl-status-ok anywhere, panels.css and tiepicker.css read --bl-confirm). Pushed integration/belay-ui.
