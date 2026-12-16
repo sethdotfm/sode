@@ -21,7 +21,7 @@ import { closeShown } from './dialogkeys.js';
 import { closeOpenConfirm } from './keyconfirm.js';
 import { lockState } from './lock.js';
 import { lockCovers } from './lockrules.js';
-import { pref, isDark, flipTheme, stepPref } from './device.js';
+import { pref, isDark, flipTheme, stepPref, themeHeld } from './device.js';
 import { PREFS, PREF_LABELS } from './prefs.js';
 import { profileName, profile, saveProfile } from './profile.js';
 import { readJSON, writeJSON, readTab, writeTab } from './store.js';
@@ -375,6 +375,12 @@ export function runRow(row, { fill = false, offer = '', newTab = false, press = 
     lastFirst = null;
     return rereadInPalette();
   }
+  // A page that holds its own theme (a panel that stores one) keeps it, as the theme key does. The Palette says why.
+  if (row.key === 'action:theme' && themeHeld() && dlg.shown()) {
+    notePick(row.key);
+    lastFirst = null;
+    return say(HELD_THEME);
+  }
   close(false);
   if (row.kind === 'url') return openUrl(row.target.url, row.target.newTab);
   if (!offer) notePick(row.key);
@@ -434,6 +440,8 @@ function movePinned(key, where) {
   if (to >= 0) cur = to;
   mark();
 }
+const HELD_THEME = 'Not changed: this panel has its own theme. Change it in the panel editor.';
+
 function say(text) {
   note.textContent = text;
 }
@@ -478,6 +486,7 @@ function runHere(row) {
   else if (id === 'signOut') emit('logout');
   else if (id === 'stepOut') stepOut();
   else if (id === 'theme') {
+    if (themeHeld()) return showResult('warn', 'Theme not changed', HELD_THEME);
     const dark = isDark();
     flipTheme();
     showResult('done', 'Theme changed', `The theme is ${dark ? 'light' : 'dark'} now.`);
