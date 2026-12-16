@@ -15,18 +15,23 @@
   right: 0;
   top: var(--vvt, 0);
 }
+/* The header wraps, so at a large Scale on a narrow screen the buttons go to a second row and no action is off the
+   screen (WCAG 1.4.10). */
 .sode-m__head {
   align-items: center;
   border-bottom: var(--bl-border-w) solid var(--bl-edge);
   display: flex;
   flex: 0 0 auto;
+  flex-wrap: wrap;
   font-size: var(--bl-text-xs);
   gap: var(--bl-space-3);
   padding: var(--bl-space-3) var(--bl-space-5);
   padding-top: max(var(--bl-space-3), env(safe-area-inset-top));
+  row-gap: var(--bl-space-2);
 }
-.sode-m__spacer {
-  flex: 1 1 auto;
+/* The kit's actions row, kept whole: the buttons go to the second row as one group. */
+.sode-m__head-actions {
+  flex: none;
 }
 /* The status icons keep their size; the address gives way first. A healthy link shows only its icon, so the words
    "Server" and "Router" do not crowd the header; a link in any other state shows its word next to its glyph. */
@@ -40,7 +45,9 @@
 .sode-m__head:has(.sode__state:not([data-state="ok"])) > .sode-m__addr {
   display: none;
 }
+/* A zero basis, so a long address is cut with an ellipsis and never makes the header wrap. */
 .sode-m__addr {
+  flex: 1 1 0;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

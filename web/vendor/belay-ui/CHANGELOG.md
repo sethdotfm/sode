@@ -4,6 +4,12 @@ All changes that an application can see are in this file. The version numbers fo
 
 ## Unreleased
 
+## 0.2.2
+
+- `js/prefs.js` sets `data-scale` on `<html>` to the scale that the operator selects. A page can change its layout at a large scale with `[data-scale="150"]`.
+- `bl-header` and `bl-header__actions` wrap to a second row in a narrow pane. Status words and icon buttons stay on the screen at scale 150.
+- `GUIDE.md` rule 9: put each row of actions in a row that wraps, and keep each action on the screen at scale 150 in a 320 px window.
+
 ## 0.2.1
 
 - New class `bl-btn--async`. Put it on each button that can show `bl-btn--loading`: the button keeps room for the spinner at rest, so it does not change size and its label does not move. A guarded button keeps its size without it.

@@ -43,6 +43,8 @@
     else root.dataset.theme = prefs.theme;
     root.dataset.density = prefs.density;
     root.style.fontSize = prefs.scale === "100" ? "" : `${prefs.scale}%`;
+    // Media-query rem ignores the html font size, so a layout reads the scale here.
+    root.dataset.scale = prefs.scale;
     if (prefs.scrollbars === "always") delete root.dataset.scrollbars;
     else root.dataset.scrollbars = prefs.scrollbars;
     document.querySelectorAll("[data-bl-pref]").forEach((b) => {
