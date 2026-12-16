@@ -10,10 +10,16 @@ export const btn = (cls, text, fn, id) => {
 export const opt = (value, text) => Object.assign(el('option', null, text), { value });
 
 // A label tied to a control the caller already wrapped (bl-select-wrap, bl-number-wrap) or left bare.
-export const labeled = (id, text, control) => el('div', 'sode__field', Object.assign(el('label', null, text), { htmlFor: id }), control);
+export const labeled = (id, text, control) => el('div', 'bl-field sode__field', Object.assign(el('label', null, text), { htmlFor: id }), control);
 
 export const field = (id, text, control, hint) =>
-  el('div', 'sode__field', Object.assign(el('label', null, text), { htmlFor: id }), control, ...(hint ? [el('span', 'bl-hint sode__hint', hint)] : []));
+  el(
+    'div',
+    'bl-field sode__field',
+    Object.assign(el('label', null, text), { htmlFor: id }),
+    control,
+    ...(hint ? [el('span', 'bl-hint sode__hint', hint)] : []),
+  );
 
 export const check = (text, { id, checked = false, onChange } = {}) => {
   const input = el('input', 'bl-check__input');

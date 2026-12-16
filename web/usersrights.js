@@ -129,7 +129,7 @@ export function makeRightsTab({ users, clients, touched }) {
   const flagBox = (e, dirty) =>
     el(
       'div',
-      'sode__field',
+      'bl-field sode__field',
       check('No auto-lock', {
         checked: e.draft.noAutoLock,
         onChange: (v) => {

@@ -112,7 +112,7 @@ function askPin(file, text) {
     Object.assign(input, { id, type: 'password', inputMode: 'numeric', autocomplete: 'off' });
     const lab = el('label', '', label);
     lab.htmlFor = id;
-    return [el('div', 'sode__field', lab, pinShow(input)), input];
+    return [el('div', 'bl-field sode__field', lab, pinShow(input)), input];
   };
   const [pinBox, pin] = field('setup-restore-pin', 'New PIN');
   const [pin2Box, pin2] = field('setup-restore-pin2', 'Repeat PIN');

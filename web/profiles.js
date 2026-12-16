@@ -94,7 +94,7 @@ function prefLine(f) {
   sel.addEventListener('change', () => doSave({ prefs: prefsWith(prof.prefs, f.key, sel.value) }, 'Saved.'));
   const lab = el('label', null, f.label);
   lab.htmlFor = id;
-  return el('div', 'sode__field', lab, el('span', 'bl-select-wrap', sel));
+  return el('div', 'bl-field sode__field', lab, el('span', 'bl-select-wrap', sel));
 }
 
 function listSection(heading, rows, empty, addText, ev) {
@@ -122,7 +122,7 @@ function paint() {
       'sode__profiles-sec sode__profiles-sec--prefs',
       el('h3', 'bl-label sode__profiles-h', 'User defaults'),
       el('p', 'bl-hint sode__hint', "Not set: Everyone's default applies."),
-      el('div', 'sode__fields', ...prefFields(prof.prefs).map(prefLine)),
+      el('div', 'bl-fields sode__fields', ...prefFields(prof.prefs).map(prefLine)),
     ),
     listSection(
       'Presets',

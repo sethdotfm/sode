@@ -57,7 +57,7 @@ const dlg = modal({
       'div',
       'sode__keys-new',
       field('myclient-name', 'Name', nameIn),
-      el('div', 'sode__field', el('span', { class: 'sode__field-label', id: 'myclient-scopes-label' }, 'API scopes'), scopeBox),
+      el('div', 'bl-field sode__field', el('span', { class: 'bl-field__label sode__field-label', id: 'myclient-scopes-label' }, 'API scopes'), scopeBox),
       el('div', null, addBtn),
     ),
     el('h3', 'bl-label sode__profiles-h', 'Make a key'),

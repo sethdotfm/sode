@@ -22,8 +22,8 @@ const tickAll = btn('', 'Tick all', () => {
 });
 const userBox = el(
   'div',
-  'sode__field',
-  el('span', { class: 'sode__field-label', id: 'preset-users-label' }, 'Also change these users'),
+  'bl-field sode__field',
+  el('span', { class: 'bl-field__label sode__field-label', id: 'preset-users-label' }, 'Also change these users'),
   el('span', 'bl-hint sode__hint', 'The preset sets their Never sign out and No auto-lock.'),
   el('div', null, tickAll),
   rows,
@@ -49,7 +49,7 @@ function fillPick() {
       applyBtn.disabled = false;
     },
   );
-  pickBox.replaceChildren(el('span', 'sode__field-label', 'Access preset'), seg.node);
+  pickBox.replaceChildren(el('span', 'bl-field__label sode__field-label', 'Access preset'), seg.node);
   seg.set(pick);
 }
 

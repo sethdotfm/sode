@@ -87,7 +87,7 @@ function endBox(kind, id, text, end0, { def, onChange, onEnter, onEscape }) {
     else onEscape();
   });
   const label = Object.assign(el('label', null, text), { htmlFor: id });
-  const node = el('div', 'sode__field sode__tfind', label, input, menu, words);
+  const node = el('div', 'bl-field sode__field sode__tfind', label, input, menu, words);
   return {
     node,
     input,
@@ -145,7 +145,7 @@ export function tieEditor(t, { defRouter = '', onSave, onClose }) {
   });
   const name = el(
     'div',
-    'sode__field sode__tedit-name',
+    'bl-field sode__field sode__tedit-name',
     Object.assign(el('label', { tip: 'Sode fills it from the source name. You can change it' }, 'Tie line name'), { htmlFor: 'tieline-name' }),
     nameBox,
   );

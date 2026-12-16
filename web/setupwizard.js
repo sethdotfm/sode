@@ -107,8 +107,8 @@ function choice(name, label, opts, hint = '') {
   }
   return el(
     'div',
-    { class: 'sode__field' },
-    label ? el('span', { class: 'sode__field-label', id: `setup-${name}-label` }, label) : null,
+    { class: 'bl-field sode__field' },
+    label ? el('span', { class: 'bl-field__label sode__field-label', id: `setup-${name}-label` }, label) : null,
     group,
     hint ? el('span', { class: 'bl-hint sode__hint' }, hint) : null,
   );
