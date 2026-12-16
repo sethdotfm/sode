@@ -81,7 +81,7 @@ test('prepaint ignores a cached profile with no user or no prefs object', () => 
 
 test('prepaint with data-only=theme sets only the theme, scale and density', () => {
   const ds = run({ global: { theme: 'dark', scale: '130', density: '3', layout: 'phone', flip: true }, only: 'theme' });
-  assert.deepEqual({ ...ds }, {});
+  assert.deepEqual({ ...ds }, { theme: 'dark' });
   assert.deepEqual(ds.kit, { theme: 'dark', scale: '130', density: '3' });
 });
 
@@ -95,7 +95,8 @@ test('prepaint sets no accent and drops the kept accent of the removed page bord
   }
 });
 
-// Sode sets nothing on <html> itself: the kit's prefs.js does, also on a page with data-only="theme".
+// The kit's prefs.js sets them on <html>, also on a page with data-only="theme". Sode puts only the theme there first,
+// since the kit changes it after the first frame.
 test('prepaint gives the kit the theme, scale and density, on every page', () => {
   for (const only of [undefined, 'theme']) {
     for (const [theme, kit] of [
@@ -110,7 +111,7 @@ test('prepaint gives the kit the theme, scale and density, on every page', () =>
         ['scale', '115'],
         ['density', '1'],
       ]);
-      assert.equal(ds.theme, undefined, `${only} ${theme}`);
+      assert.equal(ds.theme, kit === 'auto' ? undefined : kit, `${only} ${theme}`);
     }
   }
   assert.doesNotThrow(() => run({ own: { 'sode-theme': 'dark' }, blPrefs: null }), 'a page with no prefs.js');

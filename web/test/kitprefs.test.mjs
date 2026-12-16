@@ -90,7 +90,7 @@ test('no Sode CSS sets a font size on html or :root', () => {
   assert.deepEqual(hits, []);
 });
 
-// Only the kit's prefs.js writes these on <html>.
+// Only the kit's prefs.js writes these on <html>, but for the theme that prepaint.js puts there before the first frame.
 test('no Sode JS sets data-theme, data-density, data-scrollbars or a font size on <html>', () => {
   const bad =
     /(documentElement|\broot)\.(dataset\.(theme|density|scrollbars)\s*=|style\.fontSize\s*=)|(documentElement|\broot)\.setAttribute\('data-(theme|density|scrollbars)'/;
@@ -100,7 +100,7 @@ test('no Sode JS sets data-theme, data-density, data-scrollbars or a font size o
     if (f === 'panelrun.js') continue;
     readFileSync(join(web, f), 'utf8')
       .split('\n')
-      .forEach((line, i) => bad.test(line) && hits.push(`${f}:${i + 1}`));
+      .forEach((line, i) => bad.test(line) && !(f === 'prepaint.js' && /^\s*else root\.dataset\.theme = theme;$/.test(line)) && hits.push(`${f}:${i + 1}`));
   }
   assert.deepEqual(hits, []);
 });

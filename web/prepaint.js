@@ -44,12 +44,32 @@
     return def;
   };
   // The kit's prefs.js (loaded before this file) puts them on <html>; its own stored copy is only a copy. As device.js
-  // applyKit().
+  // applyKit(). The kit changes the theme inside a view transition, which runs after the first frame. If its stored
+  // copy (or a ?theme= in the URL) is not Sode's theme, the first frame shows the wrong theme. So the theme goes on
+  // <html> here first, and the transition then changes nothing.
   const theme = pick('sode-theme', 'theme', ['system', 'light', 'dark'], 'system');
+  if (theme === 'system') delete root.dataset.theme;
+  else root.dataset.theme = theme;
   const kit = globalThis.blPrefs;
-  kit?.set('theme', theme === 'system' ? 'auto' : theme);
-  kit?.set('scale', pick('sode-scale', 'scale', ['100', '115', '130', '150'], '100'));
-  kit?.set('density', pick('sode-density', 'density', ['1', '2', '3'], '2'));
+  // The kit drops the transition it starts. A skipped one (hidden tab, a change before the last one ran) then rejects
+  // with nobody to catch it. So mark its promises handled. Keep in step with kitSet() in device.js.
+  const kitSet = (k, v) => {
+    const start = document.startViewTransition;
+    if (start)
+      document.startViewTransition = (cb) => {
+        const t = start.call(document, cb);
+        for (const p of [t.ready, t.finished, t.updateCallbackDone]) p?.catch(() => {});
+        return t;
+      };
+    try {
+      kit?.set(k, v);
+    } finally {
+      if (start) delete document.startViewTransition;
+    }
+  };
+  kitSet('theme', theme === 'system' ? 'auto' : theme);
+  kitSet('scale', pick('sode-scale', 'scale', ['100', '115', '130', '150'], '100'));
+  kitSet('density', pick('sode-density', 'density', ['1', '2', '3'], '2'));
   // The accent is always the kit's. A browser can still keep the accent of the removed page border color.
   try {
     localStorage.removeItem('sode-accent');
