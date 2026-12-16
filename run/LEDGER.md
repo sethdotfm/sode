@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | #933 | 1 foundation | merged | integration/belay-foundation | brief body; merged 87a9e57 (ff); reviewer checks ADR vs #932 |
 | #934 | 1 foundation | merged | integration/belay-foundation | brief body; merged 36f400c + fix 11a88cb (ff, 17 browser checks fixed); TipsOverModalEdge, LogUptimeStrip wait for #935; sode-server-nas approved by owner 2026-12-16; base.css control-h tokens cancel Density (#936/#937); --bl-commit vs --bl-commit-fill (#937); review: scoped .bl-chip__remove and .bl-btn sizing rules in Sode CSS |
-| #935 | 1 foundation | running | integration/belay-foundation | brief body; after #934 |
+| #935 | 1 foundation | merged | integration/belay-foundation | brief body; merged 2367d0a (ff); CI on 11a88cb only failed the two #935 checks; seam-5 test skips panel files until #938; screenshots not done |
 | #936 | 2 prefs-roles | todo | | brief body; branch from integration/belay-foundation after #935 |
 | #937 | 2 prefs-roles | todo | | brief body; after #936 |
 | brand | 2 prefs-roles | todo | | owner 2026-12-16 in chat: "Drop branding colors from Sode", then "drop brandText too. Embrace Dark Cockpit and BL fully". Remove the whole Branding topic: `brandBorder` (page border, accent from it, tinted icon) and `brandText` (logo text, page title, manifest name become plain Sode), the Settings topic and wizard fields, GLOSSARY rows. Accent is the kit default. List both removals in persisted-names.md; old config.yaml with the keys must still load. After #937; panel page file bits in phase 2 |
