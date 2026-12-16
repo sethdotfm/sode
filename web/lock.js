@@ -114,16 +114,19 @@ let inerted = [];
 let hideTimer = 0;
 let pinFree = false; // a Public panel's page, told by panelrun.js
 let lastState = null;
-let offlineLine;
+let offlineLine, offlineText;
+const DOTS = 'bl-text-strong bl-num sode-lock__dots';
 
-// Offline wins over the Lock: html[data-conn="down"] (desktop.js, panelrun.js) gives the Lock the offline colors
-// (lock.css), and the Lock names both states.
+// Offline wins over the Lock: html[data-conn="down"] (desktop.js, panelrun.js) gives the Lock the kit's offline frame,
+// and the Lock names both states.
 function sayOffline() {
   if (!root) return;
   const off = document.documentElement.dataset.conn === 'down';
   const p = pad();
   offlineLine.hidden = !off;
-  offlineLine.textContent = p.offline;
+  offlineText.textContent = p.offline;
+  // The kit's offline frame goes on the Lock while it is up: it covers the window and its frame.
+  root.classList.toggle('bl-state-offline', off);
   root.setAttribute('aria-label', off ? p.offLabel : p.label);
 }
 
@@ -138,19 +141,20 @@ const stepOpen = () => stepInOffered({ locked: L.locked, phone: layout() === 'ph
 function build() {
   if (root) return;
   brand = el('h1', 'sode-lock__brand', 'Sode');
-  offlineLine = el('p', 'sode-lock__offline', 'Offline, locked');
-  modeLine = el('p', 'sode-lock__mode');
+  offlineText = el('span', null, 'Offline, locked');
+  offlineLine = el('p', 'bl-status sode-lock__offline', el('span', { class: 'bl-dot bl-dot--error', 'aria-hidden': 'true' }), offlineText);
+  modeLine = el('p', 'bl-text-strong sode-lock__mode');
   modeLine.hidden = true;
-  state = el('p', 'sode-lock__state', 'Locked');
-  dotsEl = el('div', 'sode-lock__dots');
+  state = el('p', 'bl-text-muted sode-lock__state', 'Locked');
+  dotsEl = el('div', DOTS);
   dotsEl.setAttribute('aria-hidden', 'true');
-  msg = el('p', 'sode-lock__msg');
+  msg = el('p', 'bl-note sode-lock__msg');
   msg.setAttribute('role', 'status');
   msg.setAttribute('aria-live', 'polite');
 
   const digits = el('div', 'sode-lock__pad');
   const key = (label, k, cls = '') => {
-    const b = el('button', `bl-btn sode-lock__key ${cls}`, label);
+    const b = el('button', `bl-btn bl-btn--lg sode-lock__key ${cls}`, label);
     b.type = 'button';
     b.dataset.key = k;
     b.addEventListener('click', () => press(k));
@@ -162,7 +166,7 @@ function build() {
   checkKey.append(icon('check'), goWord);
   checkKey.disabled = true;
   // Cancel shares the last row with the Sign in key, so a sign-in adds no row to the Lock.
-  cancelBtn = el('button', 'bl-btn bl-btn--outline sode-lock__key sode-lock__key--word sode-lock__cancel', 'Cancel');
+  cancelBtn = el('button', 'bl-btn bl-btn--outline bl-btn--lg sode-lock__key sode-lock__key--word sode-lock__cancel', 'Cancel');
   cancelBtn.type = 'button';
   cancelBtn.hidden = true;
   cancelBtn.addEventListener('click', cancelSignIn);
@@ -194,7 +198,7 @@ function build() {
     },
   });
   nameInput = picker.input;
-  nameField = el('div', 'sode-lock__namefield', Object.assign(el('label', 'sode-lock__namelabel', 'Name'), { htmlFor: 'lock-name' }), picker.root);
+  nameField = el('div', 'bl-field sode-lock__namefield', Object.assign(el('label', null, 'Name'), { htmlFor: 'lock-name' }), picker.root);
   nameField.hidden = true;
   // Entry order: who, then the PIN (its dots, count and messages right above the keys), then the keys. The name sits
   // on the pad, so name and digits are typed in one place.
@@ -204,7 +208,7 @@ function build() {
   letterBtn = el('button', 'bl-btn sode__letter-go', 'Dismiss');
   letterBtn.type = 'button';
   letterBtn.addEventListener('click', dismissLocalLock);
-  letterNote = el('p', 'sode-lock__msg');
+  letterNote = el('p', 'bl-note sode-lock__msg');
   letterNote.setAttribute('role', 'status');
   letterNote.setAttribute('aria-live', 'polite');
   signInAsBtn = el('button', 'bl-btn bl-btn--ghost bl-btn--sm', 'Sign in as…');
@@ -215,16 +219,15 @@ function build() {
   signOutBtn.type = 'button';
   signOutBtn.hidden = true;
   signOutBtn.addEventListener('click', signOutFromFoot);
-  letterBody = el('div', 'sode-lock__body', el('p', 'sode-lock__letter-line', 'Press ', letterKey, ' to dismiss'), letterBtn, letterNote);
+  letterBody = el('div', 'sode-lock__body', el('p', 'bl-text-strong sode-lock__letter-line', 'Press ', letterKey, ' to dismiss'), letterBtn, letterNote);
   letterBody.hidden = true;
   letterFoot = el('div', 'sode-lock__foot', signOutBtn, signInAsBtn);
   letterFoot.hidden = true;
-  // The foot is the last row, in flow, so it cannot land on the pad.
+  // The kit's dialog box on the kit's scrim. The foot is its last row, in flow, so it cannot land on the pad.
   root = el(
     'div',
-    { class: 'sode-lock', ...dialogAttrs(), 'aria-label': 'Locked', hidden: true },
-    el('div', 'sode-lock__main', brand, modeLine, offlineLine, padBody, letterBody),
-    letterFoot,
+    { class: 'bl-modal-backdrop sode-lock', ...dialogAttrs(), 'aria-label': 'Locked', hidden: true },
+    el('div', 'bl-modal sode-lock__main', brand, modeLine, offlineLine, padBody, letterBody, letterFoot),
   );
   document.body.append(root);
   sayOffline();
@@ -246,7 +249,8 @@ function build() {
 function say(text, bad = false) {
   if (!root) return;
   msg.textContent = text;
-  msg.className = `sode-lock__msg${bad ? ' bl-note bl-note--error' : ''}`;
+  // Always a note, so its box keeps one height whether it says something or not.
+  msg.className = `bl-note sode-lock__msg${bad ? ' bl-note--error' : ''}`;
 }
 
 function render() {
@@ -382,8 +386,7 @@ function hideLock() {
   delete document.documentElement.dataset.sodeLockOn;
   chip?.setLocked(false);
   pin = '';
-  // The way out is slower (--sode-lock-out in lock.css = OUT_FACTOR); the root is hidden after
-  // the longest transition is over.
+  // The way out is slower (OUT_FACTOR); the root is hidden after the site name's flight is over.
   const ms = motionMs();
   const out = ms * OUT_FACTOR;
   if (wasOn) moveBrand(brand, 'out');
@@ -406,8 +409,9 @@ let settle = null;
 // Fade in; a wrong PIN also shakes (restarts each time). Reduced motion: only the text.
 function feedback(text, kind, ms = 0, shake = false) {
   clearTimeout(fbTimer);
-  dotsEl.textContent = text;
-  dotsEl.className = `sode-lock__dots is-text is-${kind}`;
+  // The words carry the status; a wrong PIN also gets the kit's error dot.
+  dotsEl.className = `${DOTS} bl-status is-text is-${kind}`;
+  dotsEl.replaceChildren(...(kind === 'bad' ? [el('span', { class: 'bl-dot bl-dot--error', 'aria-hidden': 'true' })] : []), text);
   dotsEl.removeAttribute('aria-hidden');
   dotsEl.setAttribute('role', 'status');
   if (motionMs() && dotsEl.animate) {
@@ -438,7 +442,7 @@ function clearFeedback() {
   clearTimeout(fbTimer);
   if (!dotsEl) return;
   for (const a of dotsEl.getAnimations()) a.cancel();
-  dotsEl.className = 'sode-lock__dots';
+  dotsEl.className = DOTS;
   dotsEl.removeAttribute('role');
   dotsEl.setAttribute('aria-hidden', 'true');
   paint();

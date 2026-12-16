@@ -170,7 +170,7 @@ const BASE = {
   'gridpanelphone.css': 19,
   'gridpopup.css': 33,
   'history.css': 0,
-  'lock.css': 84,
+  'lock.css': 0,
   'log.css': 16,
   'mobile.css': 0,
   'palette.css': 0,

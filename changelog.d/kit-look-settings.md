@@ -1,0 +1,1 @@
+- Changed: The Lock is the kit's dialog on the kit's scrim. It shows no frame of its own; offline, it has the kit's offline frame. The pad and the lock chip do not fade or slide.

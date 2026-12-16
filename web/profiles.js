@@ -18,7 +18,7 @@ swapBtn.setAttribute('aria-haspopup', 'dialog');
 const mineSec = el(
   'section',
   { class: 'sode__profiles-sec', hidden: true },
-  el('h3', 'sode__profiles-h', 'Broken and Name moved'),
+  el('h3', 'bl-label sode__profiles-h', 'Broken and Name moved'),
   brokenBox,
   el('div', 'sode__profiles-swap', swapBtn),
 );
@@ -61,7 +61,7 @@ function line(kind, i, name, summary) {
   if (removing && removing.kind === kind && removing.i === i) {
     return el(
       'li',
-      'sode__profiles-row',
+      'bl-panel sode__profiles-row',
       text,
       el('span', 'bl-note bl-note--warn', `Remove “${name}”?`),
       btn('bl-btn--sm', 'Remove', () => doRemove(kind, i)),
@@ -78,7 +78,7 @@ function line(kind, i, name, summary) {
   rm.setAttribute('aria-label', `Remove ${name}`);
   const ed = btn('bl-btn--sm', 'Edit', () => emit(editEv, { user: who, name, profile: prof }));
   ed.setAttribute('aria-label', `Edit ${name}`);
-  return el('li', 'sode__profiles-row', text, ed, rm);
+  return el('li', 'bl-panel sode__profiles-row', text, ed, rm);
 }
 
 function prefLine(f) {
@@ -102,7 +102,7 @@ function listSection(heading, rows, empty, addText, ev) {
   return el(
     'section',
     'sode__profiles-sec',
-    el('h3', 'sode__profiles-h', heading),
+    el('h3', 'bl-label sode__profiles-h', heading),
     rows.length ? el('ul', 'sode__profiles-list', ...rows) : el('p', 'bl-hint sode__hint', empty),
     el('div', null, add),
   );
@@ -120,7 +120,7 @@ function paint() {
     el(
       'section',
       'sode__profiles-sec sode__profiles-sec--prefs',
-      el('h3', 'sode__profiles-h', 'User defaults'),
+      el('h3', 'bl-label sode__profiles-h', 'User defaults'),
       el('p', 'bl-hint sode__hint', "Not set: Everyone's default applies."),
       el('div', 'sode__fields', ...prefFields(prof.prefs).map(prefLine)),
     ),

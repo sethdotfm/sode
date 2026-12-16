@@ -16,7 +16,7 @@ const CLOSE_MS = 250;
 export function buildChip(api) {
   // Its only caller: it registers the changePin bus that Settings > My user uses.
   buildChangePin();
-  const name = el('span', 'sode-lock__who-name');
+  const name = el('span', 'bl-text-muted sode-lock__who-name');
   // One menu button: the lock icon and the chevron open the drop-down, and Lock is its first item. A lock icon that
   // locked on its own click looked like the drop-down's button. So a person did not see that Lock is a separate action.
   // Ctrl+L stays the fast way to lock.
@@ -30,7 +30,7 @@ export function buildChip(api) {
   lockBtn.setAttribute('aria-expanded', 'false');
   lockBtn.setAttribute('aria-controls', 'lock-chip-menu');
   // Status with words, cross-faded with the button (is-hand) so the icon does not snap against the lock screen's border.
-  const ico = el('span', 'sode-lock__who-ico', icon('lock'));
+  const ico = el('span', 'bl-text-muted sode-lock__who-ico', icon('lock'));
   const slot = el('div', 'sode-lock__who-slot', lockBtn, ico);
   const signInBtn = el('button', 'bl-btn bl-btn--sm sode-lock__who-signin', 'Sign in');
   signInBtn.type = 'button';
@@ -60,7 +60,7 @@ export function buildChip(api) {
   // what Ctrl+Shift+L's Confirm says.
   const out = item('lock-chip-signout', () => api.signOut());
   out.ico.append(icon('log-out'));
-  out.label.append('Sign out', el('span', 'sode-lock__menu-note', 'Signs out every tab that shares this sign-in'));
+  out.label.append('Sign out', el('span', 'bl-hint sode-lock__menu-note', 'Signs out every tab that shares this sign-in'));
   out.hint.textContent = keyLabel('ctrl+shift+l');
   const step = item('lock-chip-stepin', () => (api.stepped() ? api.stepOut() : api.stepIn()));
   const group = el('div', 'sode-lock__who-lock', slot, menu);
@@ -104,7 +104,8 @@ export function buildChip(api) {
       menu.hidden = false;
       lockBtn.setAttribute('aria-expanded', 'true');
       root.classList.add('is-menu');
-      // The open tip would sit on the first item. lock.css hides it from now on, but a tip that shows is not read again.
+      // The open tip would sit on the first item: --sode-tip off (tooltip.js) hides it while the drop-down is open.
+      lockBtn.style.setProperty('--sode-tip', 'off');
       hideTip();
       document.addEventListener('pointerdown', outside, true);
     }
@@ -118,6 +119,7 @@ export function buildChip(api) {
     menu.hidden = true;
     lockBtn.setAttribute('aria-expanded', 'false');
     root.classList.remove('is-menu');
+    lockBtn.style.removeProperty('--sode-tip');
     document.removeEventListener('pointerdown', outside, true);
     if (refocus && inside && !lockBtn.inert) {
       quiet = true;
@@ -198,7 +200,7 @@ export function buildChip(api) {
     const text = whoName ? `Signed in as ${whoName}` : '';
     // A new user (Step in, Step out) makes the open drop-down's items stale.
     if (!chip || pageLocked || name.textContent !== text) close(false);
-    if (name.textContent !== text) name.replaceChildren(...(whoName ? ['Signed in as ', el('strong', 'sode-lock__who-user', whoName)] : []));
+    if (name.textContent !== text) name.replaceChildren(...(whoName ? ['Signed in as ', el('strong', 'bl-text-strong sode-lock__who-user', whoName)] : []));
     signInBtn.hidden = !api.home || !signIn;
   }
   // Swaps the icon when the overlay's border starts to move.

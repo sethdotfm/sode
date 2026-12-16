@@ -108,7 +108,7 @@ func TestChromeChipMenu(t *testing.T) {
 	b.waitFor("Signed in as Ana in text", chipName+` === 'Signed in as Ana' && !document.documentElement.hasAttribute('data-sode-lock') && !document.querySelector('.sode-lock__who button.sode-lock__who-name, #lock-chip-name, #lock-chip-pin')`)
 	style := b.eval(`(() => {
 		const u = document.querySelector('.sode-lock__who-name > strong'), p = document.createElement('span');
-		p.style.color = 'var(--bl-current)';
+		p.style.color = 'var(--bl-text-strong)';
 		document.body.append(p);
 		const accent = getComputedStyle(p).color;
 		p.remove();
@@ -116,7 +116,7 @@ func TestChromeChipMenu(t *testing.T) {
 		return [u.textContent, s.color === accent, +s.fontWeight > +n.fontWeight].join(',');
 	})()`)
 	if style != "Ana,true,true" {
-		t.Fatalf("name, location colour, bold = %v; want Ana,true,true", style)
+		t.Fatalf("name, strong text (bl-text-strong), bold = %v; want Ana,true,true", style)
 	}
 	darkShot(b, "chip")
 

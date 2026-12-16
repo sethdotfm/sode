@@ -53,7 +53,7 @@ async function copyText(text, field) {
 
 // The key, shown one time. Nothing keeps it: drop the node and it is gone.
 export function secretNode(secret) {
-  const field = el('input', 'bl-input sode__secret-key');
+  const field = el('input', 'bl-input bl-text-mono sode__secret-key');
   field.readOnly = true;
   field.value = secret;
   field.spellcheck = false;

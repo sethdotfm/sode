@@ -630,7 +630,6 @@
 }
 .sode__topic {
   margin: var(--bl-space-8) 0 0;
-  padding: var(--bl-space-4) var(--bl-space-5);
 }
 #review tbody th {
   padding-inline: var(--bl-space-3);

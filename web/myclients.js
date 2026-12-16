@@ -52,7 +52,7 @@ const dlg = modal({
   body: [
     list,
     shown,
-    el('h3', 'sode__profiles-h', 'Make an API client'),
+    el('h3', 'bl-label sode__profiles-h', 'Make an API client'),
     el(
       'div',
       'sode__keys-new',
@@ -60,7 +60,7 @@ const dlg = modal({
       el('div', 'sode__field', el('span', { class: 'sode__field-label', id: 'myclient-scopes-label' }, 'API scopes'), scopeBox),
       el('div', null, addBtn),
     ),
-    el('h3', 'sode__profiles-h', 'Make a key'),
+    el('h3', 'bl-label sode__profiles-h', 'Make a key'),
     keyFirst,
     keyBox,
     note,

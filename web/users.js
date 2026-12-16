@@ -41,7 +41,12 @@ const roleSelect = (roles, value, label) => {
   s.setAttribute('aria-label', label);
   return s;
 };
-const table = el('div', 'sode__users-table', el('div', 'sode__users-head', el('span', null, 'Name'), el('span', null, 'PIN'), el('span', null, 'Role')), rows);
+const table = el(
+  'div',
+  'sode__users-table',
+  el('div', 'bl-label sode__users-head', el('span', null, 'Name'), el('span', null, 'PIN'), el('span', null, 'Role')),
+  rows,
+);
 // A removed user's panels need a new owner in the same save (the server refuses it otherwise).
 const owners = el('div', 'sode__users-opts');
 owners.hidden = true;

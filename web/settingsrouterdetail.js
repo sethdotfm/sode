@@ -308,7 +308,7 @@ function paintNote(x) {
   const box = $('router-remove-note');
   const prefix = valuesOf(x).prefix;
   if (x.removed) {
-    const keep = button(`Keep router ${prefix}`, '', () => setRemoved(x, false));
+    const keep = button(`Keep router ${prefix}`, 'bl-btn--outline', () => setRemoved(x, false));
     const { head, lines } = usesNote(prefix, x.uses || []);
     box.replaceChildren(
       el(
@@ -327,7 +327,7 @@ function paintNote(x) {
   if (x.note === 'list') {
     const { head, lines } = usesNote(prefix, x.uses || []);
     const go = button(`Remove router ${prefix}`, '', () => setRemoved(x, true));
-    const keep = button(`Keep router ${prefix}`, '', () => {
+    const keep = button(`Keep router ${prefix}`, 'bl-btn--outline', () => {
       const now = itemOf(x.uid);
       if (!now) return;
       now.note = '';
@@ -339,7 +339,7 @@ function paintNote(x) {
         'bl-note bl-note--warn',
         el('p', null, head),
         ...(lines.length ? [el('ul', 'sode__routers-uses', ...lines.map((t) => el('li', null, t)))] : []),
-        el('div', 'sode__racts', go, keep),
+        el('div', 'sode__racts', keep, go),
       ),
     );
     return;
@@ -348,7 +348,7 @@ function paintNote(x) {
 }
 
 function button(text, cls, fn) {
-  const b = el('button', `bl-btn bl-btn--sm ${cls}`, text);
+  const b = el('button', `bl-btn ${cls}`.trim(), text);
   b.type = 'button';
   b.addEventListener('click', fn);
   return b;

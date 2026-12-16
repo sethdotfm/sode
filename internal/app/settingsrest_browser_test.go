@@ -137,16 +137,16 @@ func TestChromeSettingsRest(t *testing.T) {
 		t.Error("level color error stays after the color is cleared")
 	}
 
-	// B2-24: the my-default buttons are outline buttons with short words, and Clear mine shows once a default is mine.
+	// B2-24: the my-default buttons are plain kit buttons (outline is for Cancel only) with short words, and Clear mine shows once a default is mine.
 	view(`[data-section="this-browser"]`)
 	b.waitFor("my-default buttons", `!!document.getElementById('my-default-theme')?.offsetParent`)
-	if got := text(`(() => { const s = document.getElementById('my-default-theme'); return [s.textContent, s.classList.contains('bl-btn--outline'), s.classList.contains('bl-btn--sm'), s.dataset.sodeTip].join('|'); })()`); got != "Save for me|true|false|Save as my default in every browser" {
+	if got := text(`(() => { const s = document.getElementById('my-default-theme'); return [s.textContent, s.classList.contains('bl-btn--outline'), s.classList.contains('bl-btn--sm'), s.dataset.sodeTip].join('|'); })()`); got != "Save for me|false|false|Save as my default in every browser" {
 		t.Errorf("Save button %q", got)
 	}
 	b.eval(`document.getElementById('my-default-theme').click(); true`)
 	b.waitFor("Clear mine shown", `!!document.getElementById('my-default-clear-theme')?.offsetParent`)
 	b.shot("this-browser")
-	if got := text(`(() => { const s = document.getElementById('my-default-clear-theme'); return [s.textContent, s.classList.contains('bl-btn--outline')].join('|'); })()`); got != "Clear mine|true" {
+	if got := text(`(() => { const s = document.getElementById('my-default-clear-theme'); return [s.textContent, s.classList.contains('bl-btn--outline')].join('|'); })()`); got != "Clear mine|false" {
 		t.Errorf("Clear button %q", got)
 	}
 
