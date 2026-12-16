@@ -4,7 +4,7 @@ Details that the README leaves out. The README has the quickstart.
 
 ## Deployment
 
-The page uses [Belay Lab UI](https://github.com/belaylab/ui) 0.2.1 (ADR 0014). Its files and fonts (`web/vendor/belay-ui`, fonts under the SIL Open Font License) are vendored and embedded. So the page fetches nothing from outside and draws with no internet connection.
+The page uses [Belay Lab UI](https://github.com/belaylab/ui) 0.2.2 (ADR 0014). Its files and fonts (`web/vendor/belay-ui`, fonts under the SIL Open Font License) are vendored and embedded. So the page fetches nothing from outside and draws with no internet connection.
 
 Each web file has an `ETag` and `Cache-Control: no-cache`. A browser keeps its copy and asks again on each load: an unchanged file costs one `304`, and a new build shows at once. Text files (HTML, JS, CSS, SVG) go gzip-compressed to a browser that accepts gzip. Sode compresses each file once, at its first request.
 

@@ -267,9 +267,13 @@ function placeChip() {
   const b = head?.getBoundingClientRect();
   if (b?.width) document.documentElement.style.setProperty('--sode-head-h', `${b.bottom}px`);
 }
-addEventListener('resize', () => {
-  if (chip && !chip.root.hidden) placeChip();
-});
+// Not a window resize: the header also changes height when it wraps, as a status word shows at a large Scale.
+const mHead = document.querySelector('.sode-m__head');
+if (mHead) {
+  new ResizeObserver(() => {
+    if (chip && !chip.root.hidden) placeChip();
+  }).observe(mHead);
+}
 
 let scrolled = null;
 let keptOpen = false;

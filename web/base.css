@@ -1656,6 +1656,11 @@
 .sode__lock-help {
   max-width: 60ch;
 }
+/* The command wraps, so on a phone it does not make the page wider than the screen (WCAG 1.4.10). */
+.sode__lock-help pre {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
 /* .bl-alert sets display, which beats the hidden attribute. */
 .sode__noadmin[hidden] {
   display: none;
