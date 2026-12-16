@@ -13,7 +13,7 @@ test('pages with scrollers call bigScrollAll', () => {
 test('SCROLLERS entries have an axis and a known size', () => {
   for (const [sel, axis, size] of SCROLLERS) {
     assert.ok(sel);
-    assert.ok(axis === 'x' || axis === 'y', sel);
+    assert.ok(axis === 'x' || axis === 'y' || axis === 'xy', sel);
     assert.ok(size === undefined || size === 'little', sel);
   }
 });

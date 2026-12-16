@@ -1,5 +1,5 @@
-// Settings > Routers > Protects (Administrator): every Protect and Router lock that each router reports, in one list
-// of fixed height with a big scroll bar. A group for each router has a heading that stays in view. A find box, the
+// Settings > Routers > Protects (Administrator): every Protect and Router lock that each router reports, in one kit
+// table of fixed height with a big scroll bar. A group for each router is a tbody with a heading row. A find box, the
 // kind and router filters and a count line narrow it. Free on a row turns the row into the Confirm, so the list does
 // not move. The row and the status line under the list then show the result; the banner of Home is out of sight
 // here. Free Sode's Protects asks which routers (settingsprotectsfree.js). Rules in protectlistrules.js.
@@ -86,10 +86,12 @@ const sayStatus = (text, bad = false) => {
   status.dataset.state = bad ? 'error' : '';
 };
 
+const COLS = 5; // Number, Destination, Levels, Set by, and the buttons.
+
 function levelsCell(r) {
   const all = allLevels(r.uid);
   const full = all.length === r.hold.levels.length;
-  return el('span', 'sode__prow-lv', full ? 'All' : levelText(r.hold.levels, r.uid));
+  return el('td', 'sode__prow-lv', full ? 'All' : levelText(r.hold.levels, r.uid));
 }
 
 // The Set by cell: plain words with the shield. The shield has the text color: the kit has no protect class for a mark
@@ -100,12 +102,12 @@ function byCell(r) {
   if (other) i.classList.add('sode__prow-shield');
   const cell = el('span', { class: 'sode__prow-by', tip: holdLabel(r.hold) }, i, el('span', null, holdShort(r.hold)));
   cell.dataset.owner = r.hold.owner;
-  return cell;
+  return el('td', null, cell);
 }
 
 function rowNode(r, rt) {
-  const lead = [el('span', 'sode__prow-n', r.num), el('span', 'sode__prow-name', r.name || '')];
-  const node = el('div', { class: 'sode__prow', role: 'listitem' }, ...lead);
+  const lead = [el('td', 'sode__prow-n', r.num), el('td', 'sode__prow-name bl-truncate', r.name || '')];
+  const node = el('tr', 'sode__prow', ...lead);
   node.dataset.hold = r.key; // not data-key: the Settings form reads each [data-key] as a field.
   node.dataset.dst = String(r.n);
   if (r.uid) node.dataset.router = r.uid;
@@ -119,7 +121,7 @@ function rowNode(r, rt) {
     const no = btn('bl-btn--outline', 'Cancel', () => endAsk(true));
     no.dataset.act = 'cancel';
     const text = el('span', null, `Free the Protect on ${r.label}, every level? ${holdLabel(r.hold)}.`);
-    node.append(el('span', 'sode__prow-confirm', text, el('span', 'sode__prompt', 'Press', keyEl, 'to confirm', ok, no)));
+    node.append(el('td', { colSpan: COLS - 2 }, el('div', 'sode__prow-confirm', text, el('span', 'sode__prompt', 'Press', keyEl, 'to confirm', ok, no))));
     return node;
   }
   if (d) {
@@ -130,17 +132,17 @@ function rowNode(r, rt) {
       icon(d.busy ? 'loader-circle' : d.ok ? 'circle-check' : 'circle-x'),
       el('span', null, d.text),
     );
-    const act = el('span', 'sode__prow-act');
+    const act = el('td', 'sode__prow-act');
     if (!d.ok && !d.busy) {
       const again = btn('bl-btn--sm', 'Try again', () => openAsk(r));
       again.dataset.act = 'again';
       act.append(again);
     }
-    node.append(levelsCell(r), words, act);
+    node.append(levelsCell(r), el('td', null, words), act);
     return node;
   }
   if (rt.stale) node.dataset.stale = '';
-  const act = el('span', 'sode__prow-act');
+  const act = el('td', 'sode__prow-act');
   if (r.hold.sode) {
     const why = freeBlock(rt.router, linked());
     const b = btn('bl-btn--sm', 'Free', () => openAsk(r));
@@ -195,15 +197,21 @@ function groupNode(g, many) {
   const res = results[rt.uid];
   if (res) notes.push(el('span', res.ok ? 'bl-hint sode__hint sode__pgroup-result' : 'bl-note bl-note--error sode__pgroup-result', res.text));
   if (notes.length) head.append(el('div', 'sode__pgroup-notes', ...notes));
-  const sec = el('section', { class: 'sode__pgroup', 'aria-label': many ? `Router ${rt.prefix} ${rt.title}` : rt.title || 'Router' }, head);
+  const sec = el(
+    'tbody',
+    { class: 'sode__pgroup', 'aria-label': many ? `Router ${rt.prefix} ${rt.title}` : rt.title || 'Router' },
+    el('tr', null, el('td', { colSpan: COLS }, head)),
+  );
   sec.dataset.router = rt.uid;
   if (g.stale) sec.dataset.stale = '';
   if (shut) return sec;
   const body = g.rows.map((r) => rowNode(r, g));
-  if (!body.length) body.push(el('div', 'sode__pempty', g.total ? 'No row of this router matches.' : 'No Protects or Router locks.'));
-  sec.append(el('div', { role: 'list' }, ...body));
+  if (!body.length) body.push(emptyRow(g.total ? 'No row of this router matches.' : 'No Protects or Router locks.'));
+  sec.append(...body);
   return sec;
 }
+
+const emptyRow = (text) => el('tr', null, el('td', { class: 'sode__pempty', colSpan: COLS }, text));
 
 function filterButton(text, count, on, act, fn) {
   const b = btn(`bl-btn--sm${on ? ' bl-btn--selected' : ''}`, [text, ' ', el('span', 'sode__pcount', String(count))], fn);
@@ -292,19 +300,10 @@ function draw() {
   const focusKey = focusAct ? focus.closest('[data-hold]')?.dataset.hold : null;
   const groups = groupsOf(list, rts, F, results);
   const nodes = groups.map((g) => groupNode(g, many));
-  if (!nodes.length) nodes.push(el('div', 'sode__pempty', list.length ? 'No Protect or Router lock matches.' : 'No Protects or Router locks.'));
-  host.replaceChildren(
-    el(
-      'div',
-      { class: 'sode__prow sode__prow--head', 'aria-hidden': 'true' },
-      el('span', null, 'Number'),
-      el('span', null, 'Destination'),
-      el('span', null, 'Levels'),
-      el('span', null, 'Set by'),
-      el('span'),
-    ),
-    ...nodes,
-  );
+  if (!nodes.length) nodes.push(el('tbody', null, emptyRow(list.length ? 'No Protect or Router lock matches.' : 'No Protects or Router locks.')));
+  const head = ['Number', 'Destination', 'Levels', 'Set by'].map((t) => el('th', { scope: 'col' }, t));
+  head.push(el('th', { scope: 'col' }, el('span', 'bl-sr-only', 'Free')));
+  host.replaceChildren(el('table', 'bl-table bl-table--compact sode__ptable', el('thead', null, el('tr', null, ...head)), ...nodes));
   scroller.scrollTop = top;
   if (document.activeElement !== find) drawTools(all, rts);
   else updateCounts(all, rts);

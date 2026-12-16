@@ -668,8 +668,8 @@
 .sode__swap-list {
   margin-top: var(--bl-space-4);
 }
-/* Settings > Routers > Protects (settingsprotects.js): one list, as tall as its rows up to a limit, with a big scroll bar. The column
-   heads and each router's heading stay in view while the rows scroll. */
+/* Settings > Routers > Protects (settingsprotects.js) and Tie lines (settingstielines.js): a kit table in a bl-grid,
+   as tall as its rows up to a limit, with a big scroll bar. The column heads stay in view while the rows scroll. */
 .sode__ptools,
 .sode__pbar {
   align-items: center;
@@ -699,32 +699,23 @@
   flex-wrap: wrap;
   gap: var(--bl-space-1);
 }
-.sode__plist {
-  --sode-phead-h: 2rem;
+.sode__plist,
+.sode__tlist {
   max-height: clamp(16rem, calc(100vh - 31rem), 44rem);
-  overflow-y: auto;
 }
-.sode__prow {
-  align-items: center;
-  display: grid;
-  gap: 0 var(--bl-space-4);
-  /* A fixed last track, so a wider last cell (Try again after a failed Free) moves no column of its row. */
-  grid-template-columns: 5rem minmax(7rem, 1.2fr) 6rem minmax(10rem, 1.6fr) 6rem;
-  min-height: 2.5rem;
-  padding: var(--bl-space-1) var(--bl-space-3);
+/* Fixed columns, so a wider cell (Try again after a failed Free, a long name) moves no column. The phone layout keeps
+   the kit's own width: the table is as wide as its cells, and the grid scrolls sideways. */
+:root:not([data-layout="phone"]) :is(.sode__ptable, .sode__ttable) {
+  table-layout: fixed;
 }
-.sode__prow--head {
-  background: var(--bl-surface-raised);
-  height: var(--sode-phead-h);
-  min-height: 0;
-  position: sticky;
-  top: 0;
-  z-index: 2;
+.sode__ptable > thead th:nth-child(1) {
+  width: 5rem;
 }
-.sode__prow-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.sode__ptable > thead th:nth-child(3) {
+  width: 6rem;
+}
+.sode__ptable > thead th:nth-child(5) {
+  width: 7rem;
 }
 .sode__prow-by,
 .sode__prow-result {
@@ -734,13 +725,8 @@
   min-width: 0;
 }
 .sode__prow-act {
-  display: flex;
-  gap: var(--bl-space-2);
-  justify-content: flex-end;
-}
-.sode__prow[data-confirm] {
-  grid-template-columns: 5rem minmax(7rem, 1fr) minmax(0, 3fr);
-  min-height: calc(var(--sode-h-confirm) + var(--bl-space-4) * 2);
+  text-align: right;
+  white-space: nowrap;
 }
 .sode__prow-confirm {
   align-items: center;
@@ -748,17 +734,15 @@
   flex-wrap: wrap;
   gap: var(--bl-space-3);
   justify-content: flex-end;
+  padding-block: var(--bl-space-2);
 }
+/* A router's or a router pair's heading row: the name, the counts and the buttons on one line that wraps. */
 .sode__pgroup-head {
   align-items: center;
-  background: var(--bl-surface-high);
   display: flex;
   flex-wrap: wrap;
   gap: var(--bl-space-2) var(--bl-space-4);
-  padding: var(--bl-space-2) var(--bl-space-3);
-  position: sticky;
-  top: var(--sode-phead-h);
-  z-index: 1;
+  padding-block: var(--bl-space-2);
 }
 .sode__pgroup-gap {
   flex: 1;
@@ -777,36 +761,12 @@
   gap: var(--bl-space-3);
   padding-left: 2.5rem;
 }
-.sode__pempty {
-  padding: var(--bl-space-4);
-}
 .sode__presult {
   align-items: center;
   display: flex;
   gap: var(--bl-space-2);
   margin: var(--bl-space-3) 0 0;
   min-height: 1.75rem;
-}
-@media (max-width: 62rem) {
-  .sode__prow {
-    grid-template-columns: 4rem minmax(0, 1fr) auto;
-  }
-  .sode__prow--head,
-  .sode__prow-lv {
-    display: none;
-  }
-  .sode__prow-by,
-  .sode__prow-result {
-    grid-column: 2;
-    grid-row: 2;
-  }
-  .sode__prow-act {
-    grid-column: 3;
-    grid-row: 1 / span 2;
-  }
-  .sode__pgroup-head {
-    top: 0;
-  }
 }
 /* Free Sode's Protects, by router (settingsprotectsfree.js). */
 .sode__pfree-list {
@@ -844,47 +804,31 @@
 .sode__tielines-row > .bl-btn:last-child {
   grid-column: -2;
 }
-/* The table of tie lines: grouped by router pair, of bounded height with a big scroll bar (bigscroll.js SCROLLERS).
-   The column heads and each pair's heading stay in view while the rows scroll, as in the Protects list. */
-.sode__tlist {
-  --sode-phead-h: 2rem;
-  max-height: clamp(16rem, calc(100vh - 31rem), 44rem);
-  overflow-y: auto;
+/* The table of tie lines (a bl-grid with a sticky head), grouped by router pair: each pair is a tbody with a heading
+   row. Its height is bounded, with a big scroll bar (bigscroll.js SCROLLERS), as in the Protects list. */
+.sode__ttable > thead th:nth-child(1) {
+  width: 20%;
 }
-.sode__trow {
-  align-items: center;
-  display: grid;
-  gap: var(--bl-space-1) var(--bl-space-4);
-  /* A fixed last track: the head's empty cell and a row's Edit and Remove give every row the same columns. It holds
-     the two small buttons (about 6.1 em of their text, each with its padding and border) at each density. */
-  grid-template-columns: minmax(6rem, 0.9fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr) var(--sode-tact-w);
-  min-height: 3rem;
-  padding: var(--bl-space-2) var(--bl-space-3);
+.sode__ttable > thead th:nth-child(4) {
+  width: 26%;
 }
-.sode__trow--head {
-  background: var(--bl-surface-raised);
-  height: var(--sode-phead-h);
-  min-height: 0;
-  padding-block: 0;
-  position: sticky;
-  top: 0;
-  z-index: 2;
-}
-.sode__trow--edit {
-  display: block;
+/* The two small buttons, Edit and Remove, at each density. */
+.sode__ttable > thead th:nth-child(5) {
+  width: 10rem;
 }
 .sode__trow-name {
   overflow-wrap: anywhere;
 }
-.sode__tend,
-.sode__tstate {
+.sode__tend-line,
+.sode__tend-title {
+  display: block;
+}
+.sode__tstate-in {
+  align-items: flex-start;
   display: flex;
   flex-direction: column;
-  min-width: 0;
-}
-.sode__tstate {
-  align-items: flex-start;
   gap: var(--bl-space-1);
+  padding-block: var(--bl-space-1);
 }
 .sode__tstate-src {
   white-space: nowrap;
@@ -893,6 +837,9 @@
   align-items: center;
   display: inline-flex;
   gap: var(--bl-space-2);
+}
+.sode__tact-btns {
+  justify-content: flex-end;
 }
 /* The editor: Add tie line above the table, or Edit in the row (tielineedit.js). Its match lists are in the flow, so
    the table's scroll box never cuts them. */
@@ -926,23 +873,6 @@
   margin: 0;
 }
 @media (max-width: 62rem) {
-  .sode__trow {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .sode__trow--head {
-    display: none;
-  }
-  .sode__trow > .sode__tend,
-  .sode__trow > .sode__tstate {
-    grid-column: 1 / -1;
-  }
-  .sode__trow > .sode__prow-act {
-    grid-column: 2;
-    grid-row: 1;
-  }
-  .sode__tlist .sode__pgroup-head {
-    top: 0;
-  }
   .sode__tielines-row {
     grid-template-columns: minmax(0, 1fr) auto auto;
   }

@@ -1,5 +1,5 @@
-// Settings > Routers > Tie lines (Administrator): a table of the tie lines, grouped by router pair. A find box and a
-// router filter are above it. The list has a bounded height and a big scroll bar. Add tie line opens the editor at the
+// Settings > Routers > Tie lines (Administrator): a kit table of the tie lines, grouped by router pair (a tbody each,
+// with a heading row). A find box and a router filter are above it. The list has a bounded height and a big scroll bar. Add tie line opens the editor at the
 // top; Edit opens it in the row (tielineedit.js). The list is cfg.tieLines and saves whole with the `tieLines`
 // message, apart from the one Save. Rules are in tielinerules.js; the server checks them again. Remove asks the
 // churning-letter Confirm (confirmbox.js) under the row; the result shows where the row was. Other routes in use
@@ -48,8 +48,9 @@ const F = { q: '', router: ALL_ROUTERS };
 let editor = null;
 // The Remove Confirm. asking: the id of the tie line it asks about. removed: {after, text}, the result of the last
 // Remove. It shows where its row was, over the row with id after (else last), until the next Remove.
+const COLS = 5; // Tie line name, From, To, State, and the buttons.
 const confirm = confirmBox(section);
-const confirmRow = el('div', 'sode__tielines-confirm', confirm.node);
+const confirmRow = el('tr', null, el('td', { class: 'sode__tielines-confirm', colSpan: COLS }, confirm.node));
 let asking = '';
 let removed = null;
 
@@ -79,7 +80,7 @@ function endCell(e) {
   const rd = routerData(e.router);
   const title = rd.title || `Router ${rd.prefix}`;
   return el(
-    'span',
+    'td',
     'sode__tend',
     el(
       'span',
@@ -117,14 +118,14 @@ function stateCell(r) {
     parts.push(el('span', 'bl-badge bl-badge--warn', 'Name moved'));
     parts.push(el('span', 'bl-hint sode__hint', `${moved.join('; ')}. Edit and save to keep the names now.`));
   }
-  return el('span', 'sode__tstate', ...parts);
+  return el('td', 'sode__tstate', el('div', 'sode__tstate-in', ...parts));
 }
 
 function rowNode(r) {
   // A row can be older than the list, so Edit and Remove read the tie line as it is now.
   const now = () => tieLines().find((x) => x.id === r.id) || r.t;
   if (editor && editor.id === r.id) {
-    const node = el('div', { class: 'sode__trow sode__trow--edit', role: 'listitem' }, editor.ed.node);
+    const node = el('tr', 'sode__trow sode__trow--edit', el('td', { colSpan: COLS }, editor.ed.node));
     node.dataset.id = r.id; // not data-key: the Settings form reads each [data-key] as a field.
     return node;
   }
@@ -135,13 +136,13 @@ function rowNode(r) {
   remove.setAttribute('aria-label', `Remove ${r.name}`);
   remove.dataset.act = 'remove';
   const node = el(
-    'div',
-    { class: 'sode__trow', role: 'listitem' },
-    el('strong', 'sode__trow-name', r.name),
+    'tr',
+    'sode__trow',
+    el('td', null, el('strong', 'sode__trow-name', r.name)),
     endCell(r.from),
     endCell(r.to),
     stateCell(r),
-    el('span', 'sode__prow-act', edit, remove),
+    el('td', 'sode__tact', el('div', 'bl-row sode__tact-btns', edit, remove)),
   );
   node.dataset.id = r.id;
   return node;
@@ -150,19 +151,18 @@ function rowNode(r) {
 function groupNode(g) {
   const titles = `${g.from.title || `Router ${g.from.prefix}`} to ${g.to.title || `Router ${g.to.prefix}`}`;
   const head = el('div', 'sode__pgroup-head', el('strong', 'sode__pgroup-name', pairHeading(g)), el('span', 'bl-hint sode__hint', titles));
-  const sec = el('section', { class: 'sode__tgroup', 'aria-label': `${g.from.prefix} to ${g.to.prefix}` }, head);
+  const sec = el('tbody', { class: 'sode__tgroup', 'aria-label': `${g.from.prefix} to ${g.to.prefix}` }, el('tr', null, el('td', { colSpan: COLS }, head)));
   sec.dataset.pair = g.key;
-  const body = [];
   for (const r of g.rows) {
-    if (removed && removed.after === r.id) body.push(removedNode());
-    body.push(rowNode(r));
-    if (asking === r.id) body.push(confirmRow);
+    if (removed && removed.after === r.id) sec.append(removedNode());
+    sec.append(rowNode(r));
+    if (asking === r.id) sec.append(confirmRow);
   }
-  sec.append(el('div', { role: 'list' }, ...body));
   return sec;
 }
 
-const removedNode = () => el('div', 'bl-hint sode__hint sode__tielines-removed', removed.text);
+const wideRow = (cls, text) => el('tr', null, el('td', { class: cls, colSpan: COLS }, text));
+const removedNode = () => wideRow('bl-hint sode__hint sode__tielines-removed', removed.text);
 
 async function askRemove(t) {
   removed = null;
@@ -458,25 +458,18 @@ function draw() {
   const focusId = focusAct ? focus.closest('[data-id]')?.dataset.id : null;
   const top = list.scrollTop;
   const nodes = groups.map(groupNode);
-  if (!nodes.length) nodes.push(el('div', 'sode__pempty', rows.length ? 'No tie line matches.' : 'No tie lines. To add one, use Add tie line.'));
+  const loose = [];
+  if (!nodes.length) loose.push(wideRow('sode__pempty', rows.length ? 'No tie line matches.' : 'No tie lines. To add one, use Add tie line.'));
   // The result of a Remove whose next row is not drawn goes last.
-  if (removed && !groups.some((g) => g.rows.some((r) => r.id === removed.after))) nodes.push(removedNode());
+  if (removed && !groups.some((g) => g.rows.some((r) => r.id === removed.after))) loose.push(removedNode());
+  if (loose.length) nodes.push(el('tbody', null, ...loose));
   if (asking && !rows.some((r) => r.id === asking)) {
     asking = '';
     confirm.cancel();
   }
-  list.replaceChildren(
-    el(
-      'div',
-      { class: 'sode__trow sode__trow--head', 'aria-hidden': 'true' },
-      el('span', null, 'Tie line name'),
-      el('span', null, 'From (destination)'),
-      el('span', null, 'To (source)'),
-      el('span', null, 'State'),
-      el('span'),
-    ),
-    ...nodes,
-  );
+  const head = ['Tie line name', 'From (destination)', 'To (source)', 'State'].map((t) => el('th', { scope: 'col' }, t));
+  head.push(el('th', { scope: 'col' }, el('span', 'bl-sr-only', 'Edit or remove')));
+  list.replaceChildren(el('table', 'bl-table bl-table--compact sode__ttable', el('thead', null, el('tr', null, ...head)), ...nodes));
   list.scrollTop = top;
   if (document.activeElement !== find) drawTools(rows, rts);
   else updateCounts(rows, rts);

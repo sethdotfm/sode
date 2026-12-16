@@ -133,12 +133,6 @@ export const ALLOW = [
     ref: 'KIT-FEEDBACK.md: No slide to confirm',
   },
   {
-    sel: /\.sode__(prow--head|trow--head|pgroup-head)\b/,
-    prop: /^background$/,
-    why: 'A sticky head over a scrolled list needs a fill, or the rows show through it. A later wave moves these Settings lists to bl-grid and bl-table, whose head is sticky',
-    ref: 'llms.txt: Table, fixed-height scroll',
-  },
-  {
     sel: /^\[data-layout="phone"\] :is\(input/,
     prop: /^font-size$/,
     why: 'iOS zooms in when a field under 16px takes focus and does not zoom back out; kit fields on a phone are smaller',
