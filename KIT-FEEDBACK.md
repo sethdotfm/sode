@@ -356,3 +356,13 @@ Types:
 - **Workaround:** One Sode rule sets `font-size: max(16px, 1rem)` on the fields in the phone layout (an ALLOW entry in web/test/kitlook.test.mjs).
 - **Found by:** agent
 - **Reported:** no
+
+### 2026-12-16 · gap · No route map for tie lines
+
+- **Kit version:** 0.2.2
+- **Where:** web/tiepicker.css, web/tiepickmap.js (the Tie line picker and its confirm page)
+- **What happened:** The Tie line picker draws a map. A cable in the tie line color runs from the source through the chosen row of each step to the destinations. Each row has a dot where the cable meets it. A ring marks the row that has the keys. A bar at the left of a row says if the tie line carries the source already (routed) or changes other destinations (caution). The kit has the tie line crosspoint fill and the role bar, but no cable, no row dot, no cursor ring, and no routed or caution role bar.
+- **What was expected:** A kit part for a route path across routers, or role bars for routed and caution.
+- **Workaround:** Sode keeps these looks in tiepicker.css (an ALLOW entry in web/test/kitlook.test.mjs). The rows, words, badges and boxes are kit parts.
+- **Found by:** agent
+- **Reported:** no

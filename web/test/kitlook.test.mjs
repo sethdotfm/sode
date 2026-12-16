@@ -123,6 +123,11 @@ export const ALLOW = [
     ref: 'KIT-FEEDBACK.md: No bar graph for link uptime',
   },
   {
+    sel: /sode-tiepick__(wire|branch|under|cable|signal|draw|fade)\b|sode-tiepick-(fade|flow|draw)\b|sode-tieconfirm(__wire|-flow)\b|sode-tiepick__choice--(has|change)\b|sode-tiepick__step--focus \.sode-tiepick__choice--on\b/,
+    why: 'The Tie line map: the cable through the chosen rows, the dot of each row, the keyboard cursor and the routed or caution bar of a row; the kit has no route map',
+    ref: 'KIT-FEEDBACK.md: No route map for tie lines',
+  },
+  {
     sel: /sode__slide/,
     why: "The phone's slide to take; the kit has no slide control",
     ref: 'KIT-FEEDBACK.md: No slide to confirm',
@@ -178,7 +183,7 @@ const BASE = {
   'panels.css': 291,
   'routers.css': 0,
   'setup.css': 0,
-  'tiepicker.css': 105,
+  'tiepicker.css': 0,
   'touch.css': 0,
 };
 

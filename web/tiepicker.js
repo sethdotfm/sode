@@ -95,10 +95,10 @@ function build() {
   const title = el('span', 'bl-modal__title');
   title.id = 'tiepick-title';
   title.textContent = 'Tie line picker';
-  const head = el('span', 'sode-tiepick__count');
+  const head = el('span', 'bl-hint sode-tiepick__count');
   const top = el('div', 'sode-tiepick__top');
   const map = tieMap();
-  const sum = el('div', 'sode-tiepick__sum');
+  const sum = el('div', 'bl-panel sode-tiepick__sum');
   const one = otherRouteForm();
   const body = el('div', 'bl-modal__body sode-tiepick__body', top, map.node, sum, one.node);
   const clear = el('button', 'bl-btn');
@@ -156,7 +156,7 @@ function otherRouteForm() {
     label.htmlFor = id;
     const input = el('input', 'bl-input');
     Object.assign(input, { id, type: 'number', min: '0' });
-    return { label, input, node: el('div', 'sode__field', label, el('span', 'bl-number-wrap sode-number', input)) };
+    return { label, input, node: el('div', 'bl-field sode__field', label, el('span', 'bl-number-wrap sode-number', input)) };
   };
   const from = field('tiepick-oneoff-from');
   const to = field('tiepick-oneoff-to');
@@ -171,7 +171,7 @@ function otherRouteForm() {
     'div',
     'sode-tiepick__oneoff-form',
     el('p', 'bl-hint sode__hint', 'Sode does not know what this cable feeds on the far router, so the Affected destinations there show as unknown.'),
-    el('div', 'sode__fields', from.node, to.node),
+    el('div', 'bl-fields sode__fields', from.node, to.node),
     use,
     why,
   );
@@ -234,7 +234,7 @@ async function useOtherRoute() {
 // with more than one destination.
 function keyHints(pKey, dKey) {
   const k = (spec) => el('kbd', null, keyLabel(spec));
-  return el('span', 'sode-tiepick__keys', k('j'), ' ', k('k'), ' choose, ', k('h'), ' ', k('l'), ' step', pKey, dKey, ', ', k('escape'), ' cancel');
+  return el('span', 'bl-hint sode-tiepick__keys', k('j'), ' ', k('k'), ' choose, ', k('h'), ' ', k('l'), ' step', pKey, dKey, ', ', k('escape'), ' cancel');
 }
 
 // mayShield: the person has the Protect right, and the picker can send a Protect (not the preset editor's).
@@ -471,7 +471,7 @@ function reasonsNode(route) {
 }
 
 // The wire meets the pin of each end (tiepickmap.js): the source chip, and the box that holds the destination chips.
-const srcEnd = (src) => [el('span', 'sode-tiepick__word', `Source on Router ${prefix(src.router || '')}`), pin(endChip(src, 'src'))];
+const srcEnd = (src) => [el('span', 'bl-label sode-tiepick__word', `Source on Router ${prefix(src.router || '')}`), pin(endChip(src, 'src'))];
 const pin = (n) => (n.classList.add('sode-tiepick__pin'), n);
 
 // dstsEnd shows the destinations of the question. The destination of the route that the picker shows is marked from
@@ -480,13 +480,14 @@ function dstsEnd(st) {
   const { o } = cur;
   const members = o.members?.length ? o.members : [{ dst: dstOf(st.route.dst) }];
   const routers = [...new Set(members.map((x) => prefix(x.dst.router || '')))];
-  const word = el('span', 'sode-tiepick__word', destsWord(members.length, routers));
+  const word = el('span', 'bl-label sode-tiepick__word', destsWord(members.length, routers));
   const rows = members.map((x, i) => {
     const marked = i === 0 ? st.marks?.end : cur.hits.includes(x.at);
     return el('div', 'sode-tiepick__dst', endChip(x.dst, 'dst'), ...(marked ? [changedMark()] : []));
   });
   const group = pin(el('div', 'sode-tiepick__dsts', ...rows));
   group.classList.toggle('sode-tiepick__dsts--many', rows.length > 1);
+  group.classList.toggle('bl-panel', rows.length > 1);
   return [word, group];
 }
 
@@ -534,8 +535,8 @@ function stepModel(s) {
       make: () => [
         el(
           'span',
-          'sode-tiepick__word sode-tiepick__steptext',
-          el('span', 'sode-tiepick__stepno', `Step ${s + 1}: `),
+          'bl-label sode-tiepick__word sode-tiepick__steptext',
+          el('span', 'bl-text-strong sode-tiepick__stepno', `Step ${s + 1}: `),
           el('span', 'sode-tiepick__hop', hopWords),
         ),
         ...(shield ? [shieldNode(s, hop, pressed)] : []),
@@ -585,18 +586,25 @@ const LOOKS = {
 // "Reserved" a caution badge, and a held choice says why it is grey.
 function stateNode(look, c) {
   const h = c.hop;
-  if (look.state === 'has') return el('span', 'sode-tiepick__has', icon('circle-check'), look.text);
+  if (look.state === 'has') return el('span', 'bl-hint sode-tiepick__has', icon('circle-check'), look.text);
   if (look.state === 'change') return el('span', 'bl-badge bl-badge--warn sode-tiepick__changes', icon('triangle-alert'), look.text);
-  if (look.state === 'free') return el('span', 'sode-tiepick__free', look.text);
-  if (c.gone) return el('span', 'sode-tiepick__off', 'Gone');
+  if (look.state === 'free') return el('span', 'bl-hint sode-tiepick__free', look.text);
+  if (c.gone) return el('span', 'bl-hint sode-tiepick__off', 'Gone');
   if (!c.held && h.reserve) return el('span', 'bl-badge bl-badge--warn sode-tiepick__reserved', icon('hand'), 'Reserved');
-  return el('span', 'sode-tiepick__off', icon('lock'), h.protect ? 'Protected' : 'No path');
+  return el('span', 'bl-hint sode-tiepick__off', icon('lock'), h.protect ? 'Protected' : 'No path');
+}
+
+// The star of Best is the kit's filled icon.
+function starIcon() {
+  const i = icon('star');
+  i.classList.add('bl-icon--filled');
+  return i;
 }
 
 function choiceNode(s, c, on, look, prot) {
   const h = c.hop;
   const held = heldText(h, fmtClock);
-  const changed = el('span', 'sode-tiepick__ago', changedText(h, Date.now(), fmtTime));
+  const changed = el('span', 'bl-num sode-tiepick__ago', changedText(h, Date.now(), fmtTime));
   if (h.changed) {
     changed.dataset.changed = h.changed;
     changed.dataset.before = h.before ? '1' : '0';
@@ -605,25 +613,25 @@ function choiceNode(s, c, on, look, prot) {
   const wire = el('span', 'sode-tiepick__wire');
   setTip(wire, on ? 'Chosen tie line' : 'Choose this tie line');
   // The Best badge always holds its room, so no row changes size when the best one moves.
-  const best = el('span', 'sode-tiepick__best', icon('star'), 'Best');
+  const best = el('span', 'bl-badge sode-tiepick__best', starIcon(), 'Best');
   if (!look.best) {
     best.dataset.off = '';
     best.setAttribute('aria-hidden', 'true');
   }
   const b = el(
     'button',
-    'sode-tiepick__choice',
+    'bl-panel sode-tiepick__choice',
     wire,
     el(
       'span',
       'sode-tiepick__id',
-      el('span', 'sode-tiepick__tie', c.name),
-      el('span', 'sode-tiepick__now', el('span', 'sode-tiepick__currently', 'Currently'), ' ', ...chainChips(h.now)),
+      el('span', 'bl-text-strong sode-tiepick__tie', c.name),
+      el('span', 'bl-hint sode-tiepick__now', el('span', 'sode-tiepick__currently', 'Currently'), ' ', ...chainChips(h.now)),
     ),
     el('span', 'sode-tiepick__slot', best, stateNode(look, c)),
     el(
       'span',
-      'sode-tiepick__detail',
+      'bl-hint sode-tiepick__detail',
       ...(held ? [el('span', 'sode-tiepick__held', `${held}.`)] : []),
       ...(c.gone ? [el('span', 'sode-tiepick__held', 'Not in the plan now.')] : []),
       changed,
@@ -638,6 +646,9 @@ function choiceNode(s, c, on, look, prot) {
   b.setAttribute('aria-selected', on ? 'true' : 'false');
   b.classList.toggle('sode-tiepick__choice--on', on);
   b.classList.toggle('sode-tiepick__choice--held', c.held);
+  // The kit's tie line crosspoint fill marks the chosen row, and its locked look marks a held one.
+  b.classList.toggle('bl-xpt--tieline', on);
+  b.classList.toggle('bl-xpt--locked', c.held);
   b.classList.add(LOOKS[look.state]);
   b.classList.toggle('sode-tiepick__choice--best', look.best);
   // The selection is the focus of the list: a mouse press keeps the focus on the dialog, so the keys stay with the
@@ -693,11 +704,17 @@ function sumNodes(st, p, src, dsts) {
   const chips = [endChip(src, 'src'), ...ties.flatMap((t) => [arrow(), viaChip(t)]), arrow(), ...dsts.map((d) => endChip(d, 'dst'))];
   const { rows, n } = p ? hitsOf(p, src, (e) => hitMarked(st, e)) : { rows: [], n: 0 };
   let state;
-  if (!ready(st)) state = el('span', 'sode-tiepick__state sode-tiepick__state--off', icon('lock'), 'No usable path');
-  else if (rows.length) state = el('span', 'sode-tiepick__state sode-tiepick__state--warn', icon('triangle-alert'), `Affected destinations: ${n || 'unknown'}`);
+  if (!ready(st)) state = el('span', 'bl-text-disabled sode-tiepick__state sode-tiepick__state--off', icon('lock'), 'No usable path');
+  else if (rows.length)
+    state = el(
+      'span',
+      'bl-badge bl-badge--warn sode-tiepick__state sode-tiepick__state--warn',
+      icon('triangle-alert'),
+      `Affected destinations: ${n || 'unknown'}`,
+    );
   else state = el('span', 'sode-tiepick__state', icon('circle-check'), 'Affected destinations: none');
   const mark = st.marks?.affected ? [changedMark()] : [];
-  const list = el('ul', 'sode-tiepick__hits', ...rows);
+  const list = el('ul', 'bl-hint sode-tiepick__hits', ...rows);
   list.style.setProperty('--sode-tiepick-hit-lines', hitLines(st.route));
   list.hidden = !hitLines(st.route);
   return [el('div', 'sode-tiepick__path', el('b', null, 'Path:'), ...chips, el('span', 'sode-tiepick__head', state, ...mark)), list];

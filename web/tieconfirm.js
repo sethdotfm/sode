@@ -21,7 +21,7 @@ const prefix = (uid) => routerData(uid).prefix;
 function build() {
   const title = el('span', 'bl-modal__title', 'Confirm take');
   title.id = 'tieconfirm-title';
-  const count = el('span', 'sode-tiepick__count');
+  const count = el('span', 'bl-hint sode-tiepick__count');
   const body = el('div', 'bl-modal__body sode-tieconfirm__body');
   const button = (id, cls, ...kids) => {
     const b = el('button', `bl-btn ${cls}`, ...kids);
@@ -129,10 +129,10 @@ function routeNodes(pick) {
     el(
       'section',
       'sode-tieconfirm__route',
-      el('h3', 'sode-tieconfirm__sec', where),
+      el('h3', 'bl-label sode-tieconfirm__sec', where),
       chain,
       el('ul', 'sode-tieconfirm__list', ...lines),
-      el('div', 'sode-tieconfirm__hits', head, ...(rows.length ? [el('ul', 'sode-tiepick__hits', ...rows)] : [])),
+      el('div', 'sode-tieconfirm__hits', head, ...(rows.length ? [el('ul', 'bl-hint sode-tiepick__hits', ...rows)] : [])),
       ...reserved,
     ),
   ];

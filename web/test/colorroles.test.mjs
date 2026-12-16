@@ -164,7 +164,8 @@ test('no modifier class whose CSS is gone', () => {
 });
 
 // Seam of the color roles and the tie line UI: tie lines use --bl-tieline, and only tie lines use it. The users: the
-// picker's chosen choice, its dot and its cable. Also the wire of the tie confirm page and the Via marks.
+// dot of the picker's chosen choice and its cable. Also the wire of the tie confirm page and the Via marks. The chosen
+// choice is the kit's tie line crosspoint (bl-xpt--tieline), so no Sode rule names the color for it.
 test('only tie lines use --bl-tieline: the picker cable and the Via marks', () => {
   const rules = files.filter((f) => f.endsWith('.css')).flatMap((f) => (src.get(f).match(/[^{}]+\{[^}]*\}/g) || []).map((r) => [f, r]));
   const head = (r) =>
@@ -177,11 +178,11 @@ test('only tie lines use --bl-tieline: the picker cable and the Via marks', () =
     'gridpanel.css .sode-gridpanel__xp[data-tie-via]:not([data-n], [data-skip])::after',
     'tiepicker.css .sode-tieconfirm__wire',
     'tiepicker.css .sode-tiepick__cable',
-    'tiepicker.css .sode-tiepick__choice--on',
     'tiepicker.css .sode-tiepick__choice--on .sode-tiepick__wire',
   ]);
   // The Via marks are the kit's chip with its tie line role bar.
   for (const f of ['viaview.js', 'tiepicker.js']) assert.match(src.get(f), /'bl-chip bl-chip--static bl-rolebar--tieline sode-via'/, f);
+  assert.match(src.get('tiepicker.js'), /b\.classList\.toggle\('bl-xpt--tieline', on\)/);
   // No script sets the color in code, and the tie line hue has no other name.
   const code = files.filter((f) => f.endsWith('.js') && /--bl-tieline/.test(src.get(f).replace(/\/\/.*$/gm, '')));
   assert.deepEqual(code, []);
