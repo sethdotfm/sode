@@ -239,7 +239,8 @@ export function paintGrid(grid, ctx) {
     else if (NAV_KINDS.includes(cell.kind)) paintNav(b, cell, ctx);
     else {
       fill(b, el('span', 'sode-panel__text', takeLabel(ctx.st, cell, ctx.now)));
-      b.dataset.guard = ctx.st.holdAt ? 'holding' : guardWaiting(ctx.st, ctx.now) ? 'waiting' : '';
+      // Sode's own hold and double-press guard, with its own name: the kit's guard script (ADR 0014) is not loaded.
+      b.dataset.sodeGuard = ctx.st.holdAt ? 'holding' : guardWaiting(ctx.st, ctx.now) ? 'waiting' : '';
       b.style.setProperty('--wait-ms', `${ctx.st.holdAt ? GUARD_HOLD_MS : GUARD_DOUBLE_MS}ms`);
       b.disabled = !on;
       b.classList.toggle('sode-panel__take--armed', on);
