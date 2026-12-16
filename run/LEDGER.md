@@ -56,3 +56,4 @@
 - Fix B1 merged f1c4f42 (ff): one kit bridge in prepaint.js, saveState table + frameSaveState, Palette Theme refuses when held, offline frame on /panels, editor, /log, TestIconAccentIsTheKitAccent.
 - Fix A merged a1b391e (ff): tip wrapper removed (data-sode-tip on the control; tiphost.js deleted; -486/+291 lines); History names whole, phone swipe Undo back, phone Grid Clear back. TestChromeGridPanelCursor PageDown fails locally (also on f1c4f42): B2.
 - Fix B2 merged 813f924 (ff): all 14 visual/UX items; TestChromeGridPanelCursor fixed (PageDown counts rows not under the big scroll bar); MainBoxesLayout relaxed (Levels group may be wider). Orchestrator 26340b0: last Compact sentences out of users-locks.md and web-layout.md. CI running on 26340b0. Second review batch next.
+- Final draft PR: https://github.com/sethdotfm/sode/pull/943 (integration/belay-ui into main, "Merge after #931"). Second review batch (UI, UX, thermo-nuclear) running on 26340b0.
