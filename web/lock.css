@@ -367,7 +367,7 @@
   transform: rotate(180deg);
 }
 /* The tips would sit on the drop-down's first item. The Lock's key stays in its aria-keyshortcuts and the key list. */
-.sode-lock__who.is-menu .sode-lock__who-lock [data-bl-tip]::after {
+.sode-lock__who.is-menu .sode-lock__who-lock .sode-tip::after {
   display: none;
 }
 .sode-lock__menu {

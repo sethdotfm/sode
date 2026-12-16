@@ -62,11 +62,11 @@ test('no page or module sets an empty tip or title', () => {
 // Every data-bl-tip draws in tooltip.js's fixed tip on the body, so no modal or scroller cuts it off (AB-09).
 test('the CSS tip makes no box, and no page draws one of its own', () => {
   const dir = new URL('../', import.meta.url);
-  assert.match(readFileSync(new URL('base.css', dir), 'utf8'), /\[data-bl-tip\]::after \{\n {2}content: none;\n\}/);
+  assert.match(readFileSync(new URL('base.css', dir), 'utf8'), /\n\.sode-tip::after \{\n {2}content: none;\n\}/);
   const files = readdirSync(dir).filter((f) => f.endsWith('.css'));
   const draws = files.flatMap((f) =>
-    [...readFileSync(new URL(f, dir), 'utf8').matchAll(/([^{}]*\[data-bl-tip[^{}]*::after[^{}]*)\{([^}]*)\}/g)]
-      .filter(([, sel, body]) => /\bcontent:/.test(body) && !/^\s*\[data-bl-tip\]::after\s*$/.test(sel.replace(/\/\*[\s\S]*?\*\//g, '')))
+    [...readFileSync(new URL(f, dir), 'utf8').matchAll(/([^{}]*(\[data-bl-tip|sode-tip|bl-tip-host)[^{}]*::after[^{}]*)\{([^}]*)\}/g)]
+      .filter(([, sel, , body]) => /\bcontent:/.test(body) && !/^\s*\.sode-tip::after\s*$/.test(sel.replace(/\/\*[\s\S]*?\*\//g, '')))
       .map(([, sel]) => `${f}: ${sel.trim()}`),
   );
   assert.deepEqual(draws, []);

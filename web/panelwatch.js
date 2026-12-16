@@ -36,7 +36,7 @@ function toast(n) {
   close.setAttribute('aria-label', 'Dismiss');
   const node = el(
     'div',
-    TOAST[t.kind] || 'bl-toast',
+    TOAST[t.kind] || 'bl-toast sode-toast--plain',
     el('span', 'bl-toast__icon', icon(t.kind === 'ok' ? 'wifi' : 'wifi-off')),
     el('div', 'bl-toast__body', el('div', 'bl-toast__title', title), msg),
     close,

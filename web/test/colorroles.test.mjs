@@ -72,10 +72,17 @@ test('green is routed only: no green or blue status modifier outside a Take resu
   assert.deepEqual(using(/(showResult|setResult)\(\s*\{?\s*(kind:\s*)?'ok'|kind: 'ok', title/), ['plans.js', 'tieflow.js']);
 });
 
-test('a neutral alert and toast have no blue: base.css overrides the kit with tokens', () => {
+// The kit's plain alert and toast are its info blue. Sode never changes a bl- class, so a plain one also has its sode-
+// class, which reads tokens only.
+test('a neutral alert and toast have no blue: a sode- class beside each plain one', () => {
   const css = src.get('base.css');
-  assert.match(css, /\.bl-alert:not\(\[class\*="bl-alert--"\]\) \{[^}]*border-left-color: var\(--bl-[a-z-]+\)/);
-  assert.match(css, /\.bl-toast:not\(\[class\*="bl-toast--"\]\) \{[^}]*--bl-toast-role: var\(--bl-[a-z-]+\)/);
+  assert.match(css, /\.sode-alert--plain \{[^}]*border-color: var\(--bl-[a-z-]+\)/);
+  assert.match(css, /\.sode-toast--plain \{[^}]*border-color: var\(--bl-[a-z-]+\)/);
+  assert.doesNotMatch(css, /\.bl-(alert|toast):not\(/);
+  const plain = [...src].flatMap(([f, s]) =>
+    [...s.matchAll(/['"`](bl-(alert|toast))( [^'"`]*)?['"`]/g)].filter((m) => !/--/.test(m[3] || '')).map((m) => `${f}: ${m[0]}`),
+  );
+  assert.deepEqual(plain, []);
 });
 
 test('unsaved work is amber, never red, and a clean Save has no state color', () => {

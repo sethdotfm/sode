@@ -36,7 +36,7 @@ function stackEl() {
 
 // Waiting, approved and cancelled are not attention states, so their card has no color (docs/color-roles.md).
 const TOAST = { warn: 'bl-toast bl-toast--warn', error: 'bl-toast bl-toast--error' };
-const toastClass = (kind) => `${TOAST[kind] || 'bl-toast'} sode-approvals__card`;
+const toastClass = (kind) => `${TOAST[kind] || 'bl-toast sode-toast--plain'} sode-approvals__card`;
 
 function toast(kind, title, ...body) {
   const head = el('div', 'bl-toast__title', title);

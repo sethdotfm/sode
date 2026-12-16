@@ -24,7 +24,6 @@ Colors are of two kinds. **Identity** colors say what a thing is. They can alway
 | Level | `--bl-signal-*`, or the level's own color (`levelStyle` in `web/levels.js`) | Only inside a level chip that shows the level's label. Never as a state, a fill or an outline anywhere else | The level's label in the chip |
 | Tie line | `--bl-tieline` (slate) | Tie lines only: the chosen tie line, its dot and the cable in the Tie line picker, the wire of the tie confirm page, and the Via marks | The word Via, the tie line's name |
 | Theme color | `--brand-color` from Branding (`[data-brand]` in `web/base.css`) | The border round the page: which server this is. Sode makes the accent from it (see Accent) | The site name in the title bar |
-| Stepped in | `--bl-signal-10` (`.sode__stepframe`, `.sode__stepbar`) | The border and bar while a user is stepped in. No offered Branding color uses this hue | "Bo stepped in" with Step out in the bar |
 
 The Communication Log (`/log`) and later monitoring pages show no identity fills, only state colors. A level chip with its label is the one exception.
 
@@ -38,6 +37,7 @@ The Communication Log (`/log`) and later monitoring pages show no identity fills
 | Selection, focus and the main action (accent) | `--bl-accent`, `sode-btn--primary` | The main action of a form or dialog, the selected item in a list (the panel on /panels and in the panel picker), focus rings, the Find result that was found | The button's words, `aria-current`, the focus ring's shape |
 | Protected (teal in the kit) | `--bl-protect` | Protected destinations (a Protect or a Router lock), as today | The shield icon and the word Protected or Router lock |
 | Viewed or staged destination (orange) | `--bl-view`, `--bl-view-idle` | A destination that is viewed or staged: the destination cells of the panel pages (see Panels), and a staged destination on the main page. The Take control stays amber | The destination name, the outline when viewed, "staged" |
+| Override (blue, the kit's royal) | `--bl-status-override` (`.sode__stepframe`, `.sode__stepbar`) | Stepped in: the border and bar while a user is stepped in as another user. The kit's override is an override that is in force, and Step in puts aside the user who signed in. Nothing else has this blue | "Bo stepped in" with Step out in the bar |
 | No data (purple) | `--bl-status-idle`, `bl-badge--idle`, `bl-dot--idle` | A state that Sode does not know yet: a Router link before its first state comes, and router names before Sode reads them. Nothing else is purple | The words ("unknown"), the `circle-minus` state glyph |
 
 Healthy states are neutral:
@@ -58,9 +58,9 @@ Location and values are neutral too, and never have the accent:
 - Location (`--bl-current`): the current tab, page or menu item, and a sort arrow.
 - Values (`--bl-latch`, `--bl-text-on-latch`): a pressed, checked or latched control, set from `aria-pressed` or `bl-btn--selected`.
 
-The kit's `override` status (blue, `--bl-status-override`) has no Sode state. Sode does not use it, and blue has no state job.
+The kit's `override` status (blue, `--bl-status-override`) is Stepped in, in the State table above. Sode uses no `bl-*--override` class: the step-in border and bar are `sode-` classes that read the token.
 
-Info is neutral: info badges and notes are a plain `bl-badge` or text, with the badge's square. Your own Protect's chip is a plain `bl-badge` with its shield. A plain `bl-alert` or `bl-toast` is neutral too. Examples are a result banner of kind `info`, "Imported.", the Inbox toast and a panel back online. The kit makes them blue (`--bl-status-info`), so `web/base.css` sets `--bl-text-muted` and `--bl-surface-raised` for them. Blue has no state job.
+Info is neutral: info badges and notes are a plain `bl-badge` or text, with the badge's square. Your own Protect's chip is a plain `bl-badge` with its shield. A plain `bl-alert` or `bl-toast` is neutral too. Examples are a result banner of kind `info`, "Imported.", the Inbox toast, an approval card that waits and a panel back online. The kit makes them blue (`--bl-status-info`) and has no neutral alert or toast. Sode never changes a `bl-` class, so each plain one also has `sode-alert--plain` or `sode-toast--plain` (`web/base.css`, tokens only, a KIT-FEEDBACK.md entry). The info blue has no state job.
 
 Write each status class (`bl-btn--commit`, `bl-alert--warn`, `bl-badge--error`) in full, never from a template such as `` `bl-alert--${kind}` ``. Map a kind to a class with a table, so `web/test/colorroles.test.mjs` sees every color.
 
@@ -96,11 +96,12 @@ These OKLCH hues are measured from Belay Lab UI 0.2.1 in both themes:
 | Routed (green) | 156 |
 | Protected (teal) | 182 to 186 |
 | Tie line (`--bl-tieline`) | 286 to 288 |
+| Override (Stepped in) | 264 to 267 |
 | No data (purple) | 300 to 302 |
 
 A hue in a range or 30 degrees from it is in the reserved zone. An accent there can look like a state, or a selected tie line can look like any other tie line. A grey (OKLCH chroma below 0.02) has no hue and is never in the zone.
 
-`RESERVED` in `web/accent.js` and the offered Branding colors were chosen against the hues of PatchBay 2.2.1, before Sode moved to Belay Lab UI. They are not checked against the hues above yet. Against them, Teal (hue about 191) is in protected's zone. Violet (about 298) and Lilac (about 315) are in the zones of the tie line and of no data. Step in (`--bl-signal-10`, about 320) is in the zone of no data. Blue (about 239) is free.
+`RESERVED` in `web/accent.js` and the offered Branding colors were chosen against the hues of PatchBay 2.2.1, before Sode moved to Belay Lab UI. They are not checked against the hues above yet. Against them, Teal (hue about 191) is in protected's zone. Violet (about 298) and Lilac (about 315) are in the zones of the tie line and of no data. Blue (about 239) is in the zone of override, which Step in uses now.
 
 Branding offers Blue, Teal, Violet and Lilac (`--bl-signal-16`, hue about 315), and Custom. In both themes, each offered color is at least 0.1 from each other one in OKLab distance (`distance` and `MIN_APART` in `web/accent.js`). So no two look alike (web/test/accent.test.mjs). Green, amber and pink are retired (`Retired` in `config.BrandColors`), since they look like states. Sky and Slate are retired, since they looked too much like Blue and Teal. A config with a retired color still loads and draws, and the picker shows it while it is the saved value. Sode never refuses a custom color. For a color in the reserved zone, Settings and the setup wizard show an amber caution note with an icon under the picker. The accent still uses the color.
 

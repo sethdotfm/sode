@@ -30,6 +30,26 @@ Types:
 
 <!-- Add the newest entry below this line. -->
 
+### 2026-12-16 · gap · No neutral alert or toast
+
+- **Kit version:** 0.2.1
+- **Where:** web/base.css:741 (`.sode-alert--plain`, `.sode-toast--plain`), web/banner.js:52, web/inbox.js:41
+- **What happened:** A plain `bl-alert` or `bl-toast` has the info blue (`--bl-status-info`). Sode shows info and a healthy result with no color (dark cockpit), and an app must not change a `bl-` class.
+- **What was expected:** A neutral alert and toast, for example a `--neutral` modifier, or a plain one that is grey as `ok` is.
+- **Workaround:** A `sode-alert--plain` or `sode-toast--plain` class beside each plain one sets the fill and the edge from `--bl-surface-raised`, `--bl-edge` and `--bl-text-muted`.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · An app that draws its own tip cannot turn off the CSS tip
+
+- **Kit version:** 0.2.1
+- **Where:** web/base.css:483 (`.sode-tip::after`), web/touch.css, web/lock.css
+- **What happened:** Sode draws every tip in one fixed element on the body, so that no modal or scroller cuts it in a browser with no anchor positioning. The wrapper's `::after` still draws the kit's tip, and the kit gives no attribute, class or token to turn it off.
+- **What was expected:** A way to keep `bl-tip-host` and `data-bl-tip` with no CSS tip, for example a token that sets its `content`, or a `bl-tip-host--script` modifier.
+- **Workaround:** Each wrapper also has `sode-tip`, and `.sode-tip::after { content: none }` turns the kit's tip off. Rules that hide a tip set `display: none` on `.sode-tip::after`, which tooltip.js reads.
+- **Found by:** agent
+- **Reported:** no
+
 ### 2026-12-16 · gap · Tip wrapper changes the layout of its control
 
 - **Kit version:** 0.2.1

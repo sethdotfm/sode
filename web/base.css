@@ -382,9 +382,10 @@ html {
 .sode__brandframe[hidden] {
   display: none;
 }
-/* Step in: one fixed color that no Branding color uses. Outside every Compact view fade rule in desktop.css. */
+/* Step in is the kit's override status: an override that is in force (docs/color-roles.md). Outside every Compact
+   view fade rule in desktop.css. */
 .sode__stepframe {
-  border: var(--bl-space-3) solid var(--bl-signal-10);
+  border: var(--bl-space-3) solid var(--bl-status-override);
   inset: 0;
   pointer-events: none;
   position: fixed;
@@ -395,7 +396,7 @@ html {
 }
 .sode__stepbar {
   align-items: center;
-  background: var(--bl-signal-10);
+  background: var(--bl-status-override);
   color: var(--bl-text-on-accent);
   display: flex;
   font-size: var(--bl-text-sm);
@@ -476,9 +477,10 @@ html {
   display: none;
 }
 /* tooltip.js draws every data-bl-tip in a fixed element on the body (.sode__tip), so no modal or scroller cuts it off.
-   So the kit's ::after makes no box. Its rules stay, since tooltip.js reads the tip's side, edge and wrap from them,
-   and a rule with display: none on the ::after hides the tip. The .sode__tip copies the font of the kit's tip. */
-[data-bl-tip]::after {
+   So the wrapper's ::after makes no box: sode-tip turns it off, and no rule here changes the kit's own classes
+   (KIT-FEEDBACK.md). tooltip.js reads the tip's wrap and width from the ::after, and a rule with display: none on the
+   ::after hides the tip. The .sode__tip copies the font of the kit's tip. */
+.sode-tip::after {
   content: none;
 }
 .bl-tip.sode__tip {
@@ -494,7 +496,7 @@ html {
   display: none;
 }
 /* A tip set from a value that came out blank draws no empty bubble (web/test/tips.test.mjs keeps blank literals out). */
-[data-bl-tip=""]::after {
+.sode-tip[data-bl-tip=""]::after {
   display: none;
 }
 .sode__label {
@@ -733,15 +735,18 @@ html {
   background-color: var(--bl-surface-control);
   color: var(--bl-text-disabled);
 }
-/* Info and a healthy result are neutral: the kit's plain alert and toast are blue (its info status), and blue has no
-   state job (docs/color-roles.md). A status modifier keeps its color. Keep in step with bl.css .bl-alert and
-   .bl-toast. */
-.bl-alert:not([class*="bl-alert--"]) {
+/* Info and a healthy result are neutral: the kit's plain alert and toast are blue (its info status), and info has no
+   color in Sode (docs/color-roles.md). The kit has no neutral alert or toast, so these sode- classes go beside a plain
+   bl-alert or bl-toast (KIT-FEEDBACK.md). Keep in step with bl.css .bl-alert and .bl-toast. */
+.sode-alert--plain {
   background: var(--bl-surface-raised);
-  border-left-color: var(--bl-text-muted);
+  border-color: var(--bl-edge);
 }
-.bl-toast:not([class*="bl-toast--"]) {
-  --bl-toast-role: var(--bl-text-muted);
+.sode-toast--plain {
+  border-color: var(--bl-edge);
+}
+.sode-toast--plain .bl-toast__icon {
+  color: var(--bl-text-muted);
 }
 /* Cards keep off the page's big scroll bar, as the status in the corner does (.sode__conn). */
 .bl-toast-stack {
