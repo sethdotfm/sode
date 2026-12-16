@@ -38,3 +38,4 @@
 - Owner 2026-12-16 in chat: "Embrace Dark Cockpit and BL fully". Applies to #936, #937, #938 and `brand`: where the kit has a class, token or pattern for a job, use it and delete the Sode one; no Sode color that the kit or ADR 0013 does not give a job.
 - Owner 2026-12-16 in chat: `sode-server-nas` approved (option 1, keep Lucide server-nas in web/sodeicons.svg). Stream 1 fix round: AGENTS.md's Sode-owned icons line names it with `sode-grid`.
 - Stream 1 fix round merged 52f0c85 (review items A1-6, B7-11 done; CI 2367d0a failures fixed). Streams 2 and 3 branched from 52f0c85.
+- Stream 1 draft PR: https://github.com/sethdotfm/sode/pull/939 (into main, "Merge after #931").
