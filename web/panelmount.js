@@ -62,7 +62,13 @@ export function liveUi(host, onBack, edit, top) {
   const update = el(
     'div',
     'sode-panel__update',
-    el('div', 'bl-alert bl-alert--warn', el('div', 'sode__banner-body', el('div', 'bl-alert__title', 'This panel was changed'), updateText), snooze, applyNow),
+    el(
+      'div',
+      'bl-alert bl-alert--warn',
+      el('div', 'sode__banner-body', el('div', 'bl-alert__title sode__banner-title', 'This panel was changed'), updateText),
+      snooze,
+      applyNow,
+    ),
     bar,
   );
   update.setAttribute('role', 'status');

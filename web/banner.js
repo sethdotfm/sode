@@ -50,7 +50,7 @@ export function resultNode(r) {
     el(
       'div',
       ALERT[r.kind] || 'bl-alert sode-alert--plain',
-      el('div', 'sode__banner-body', el('div', 'bl-alert__title', r.title), typeof r.text === 'function' ? r.text() : r.text),
+      el('div', 'sode__banner-body', el('div', 'bl-alert__title sode__banner-title', r.title), typeof r.text === 'function' ? r.text() : r.text),
       close,
     ),
   );

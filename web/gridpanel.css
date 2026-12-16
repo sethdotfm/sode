@@ -1328,7 +1328,7 @@ html:has(.sode-gridpanel) {
   line-height: var(--bl-leading-tight);
   white-space: nowrap;
 }
-:root:not([data-layout="phone"]) .sode-gridpanel__slot .sode__banner-body > .bl-alert__title {
+:root:not([data-layout="phone"]) .sode-gridpanel__slot .sode__banner-body > .sode__banner-title {
   margin: 0;
 }
 /* As tall as the Lock chip's bar (lock.css), so the title is level with its button. */
@@ -1513,7 +1513,7 @@ html:has(.sode-gridpanel) {
 }
 /* The kit's font draws a little past a tight line, and the title's line clamp cuts what is past its lines. A line a
    tenth taller keeps the whole of each glyph. */
-:root:not([data-layout="phone"]) .sode-gridpanel__msg .sode-gridpanel__res .bl-alert__title {
+:root:not([data-layout="phone"]) .sode-gridpanel__msg .sode-gridpanel__res .sode__banner-title {
   line-height: calc(var(--bl-leading-tight) + 0.1);
 }
 /* The count of messages held back (bannerStep), in the box's bottom corner, over the result. */
@@ -1540,7 +1540,9 @@ html:has(.sode-gridpanel) {
 :root:not([data-layout="phone"]) .sode-gridpanel__msg .bl-btn {
   padding-inline: var(--bl-space-2);
 }
-:root:not([data-layout="phone"]) .sode-gridpanel__msg .bl-alert__title {
+/* The message box is two lines of band high, so a long title stops at three lines (KIT-FEEDBACK.md: the kit's alert
+   title has no clamp). */
+:root:not([data-layout="phone"]) .sode-gridpanel__msg .sode__banner-title {
   -webkit-box-orient: vertical;
   display: -webkit-box;
   -webkit-line-clamp: 3;

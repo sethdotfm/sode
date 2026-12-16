@@ -179,3 +179,13 @@ Types:
 - **Workaround:** Sode does not load `js/guard.js` and adds no `data-guard` (ADR 0014, owner decision 2).
 - **Found by:** person
 - **Reported:** no
+
+### 2026-12-16 · gap · Alert title in a box of fixed height
+
+- **Kit version:** 0.2.1
+- **Where:** web/gridpanel.css (`.sode__banner-title` in `.sode-gridpanel__msg`)
+- **What happened:** The Grid panel's result banner sits in a message box of fixed height in the band. A long `bl-alert__title` pushes Dismiss and the countdown bar out of the box.
+- **What was expected:** A kit modifier that stops an alert title after a set number of lines.
+- **Workaround:** A `sode__banner-title` class on the title, with a three-line clamp in Sode CSS.
+- **Found by:** agent
+- **Reported:** no
