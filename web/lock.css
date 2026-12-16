@@ -1,4 +1,6 @@
-/* The Lock (lock.js). One class (is-on) grows the accent border, so the same transitions run backwards on the way out. The way out is 1.5 times as long (OUT_FACTOR in lockrules.js). */
+/* The Lock (lock.js). One class (is-on) grows the border, so the same transitions run backwards on the way out. The
+   way out is 1.5 times as long (OUT_FACTOR in lockrules.js). The border is a neutral edge: the Lock has no color job
+   in docs/color-roles.md, and the accent is for focus. */
 
 :root {
   --sode-lock-motion: 700ms;
@@ -17,7 +19,7 @@
   -webkit-backdrop-filter: blur(0);
   backdrop-filter: blur(0);
   background: transparent;
-  border: 0 solid var(--bl-accent);
+  border: 0 solid var(--bl-edge);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;

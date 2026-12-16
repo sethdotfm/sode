@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http/httptest"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
@@ -51,6 +52,10 @@ func TestChromeOfflineLocked(t *testing.T) {
 	locked := b.eval(lockColor)
 	if locked == false || locked == b.eval(red) {
 		t.Fatalf("the Lock's own border is %v, want a color that is not the offline red", locked)
+	}
+	// The Lock has no color job (docs/color-roles.md), so its own border is the neutral edge, not the accent.
+	if edge := b.eval(strings.Replace(red, "--bl-status-error", "--bl-edge", 1)); locked != edge {
+		t.Errorf("the Lock's own border is %v, want the neutral edge %v", locked, edge)
 	}
 	stop1()
 	b.waitFor("offline", `document.documentElement.dataset.conn === 'down'`)
