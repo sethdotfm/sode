@@ -94,11 +94,15 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 		})()`).([]any)
 		return [3]float64{r[0].(float64), r[1].(float64), r[2].(float64)}
 	}
+	// Source and Destination have one width. Levels has the same width, or more where its 9 columns of picks and
+	// Select All need it (desktop.css, .sode__group--levels).
 	sameGroups := func(w int) {
 		t.Helper()
 		// A 64th of a px apart is layout rounding.
-		if g := groups(); math.Abs(g[0]-g[1]) > 0.5 || math.Abs(g[0]-g[2]) > 0.5 {
-			t.Fatalf("at %d px the groups are %v px wide, want one width", w, g)
+		need := b.eval(`(() => { const g = document.querySelector('.sode__group--levels'); return parseFloat(getComputedStyle(g).minWidth); })()`).(float64)
+		g := groups()
+		if math.Abs(g[0]-g[1]) > 0.5 || g[2] < g[0]-0.5 || (g[2] > g[0]+0.5 && math.Abs(g[2]-need) > 0.5) {
+			t.Fatalf("at %d px the groups are %v px wide, want the first two the same and the last the same or %v px", w, g, need)
 		}
 	}
 	rows := func() int {
@@ -126,8 +130,8 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 		size(w)
 		b.waitFor("the page is "+strconv.Itoa(w)+" px", `innerWidth === `+strconv.Itoa(w))
 	}
-	// fits checks n levels at the width: two rows of picks space-8 + space-1 high (base.css), all inside the box, no
-	// scroll.
+	// fits checks n levels at the width: two rows of picks as high as a small control (desktop.css), all inside the
+	// box, no scroll.
 	fits := func(w, n int) {
 		t.Helper()
 		at := strconv.Itoa(w) + " px with " + strconv.Itoa(n) + " levels"
@@ -135,8 +139,8 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 		if msg != "" {
 			t.Fatalf("at %s: %s", at, msg)
 		}
-		if want := b.tokenPx("#lvl-pick", "--bl-space-8") + b.tokenPx("#lvl-pick", "--bl-space-1"); math.Abs(side-want) > 0.5 {
-			t.Fatalf("at %s a pick is %v px, want space-8 + space-1 (%v px)", at, side, want)
+		if want := b.tokenPx("#lvl-pick", "--bl-control-h-sm"); math.Abs(side-want) > 0.5 {
+			t.Fatalf("at %s a pick is %v px, want control-h-sm (%v px)", at, side, want)
 		}
 		if got := rows(); got != 2 {
 			t.Fatalf("at %s the picks are on %d rows, want 2", at, got)

@@ -2032,11 +2032,13 @@ html[data-shift] .sode__next > .sode__next-open {
   vertical-align: baseline;
   width: 0.75em;
 }
+/* The links are in the middle; the Communication Log button keeps its whole words, so at a large Density it may push
+   them a little off the middle. */
 .sode__foot {
   align-items: center;
   display: grid;
   gap: var(--bl-space-5);
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
 }
 .sode__foot .sode__about {
   justify-content: center;

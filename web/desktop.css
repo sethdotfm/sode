@@ -60,9 +60,13 @@
   grid-column: -2;
   grid-row: 1;
   /* The text box keeps room for a short list of levels, and stops at 14rem: on a wide window it would grow far past
-     its text, such as "1-17 (All)". */
-  grid-template-columns: minmax(6rem, 14rem) auto;
+     its text, such as "1-17 (All)". At a large Density it may need 7 small controls, so the picks under it and Take
+     still have the room of 9 picks and Select All. */
+  grid-template-columns: minmax(6rem, max(14rem, 7 * var(--bl-control-h-sm))) auto;
   justify-content: start;
+  /* Never narrower than 9 columns of picks and Select All, so they show whole at each Density. The 1px keeps the
+     picker's round(down) from losing a column to a rounding error. */
+  min-width: calc(var(--sode-picker-cols) * (var(--sode-pick-w) + var(--sode-pick-gap)) - var(--sode-pick-gap) + var(--bl-space-3) + var(--sode-all-w) + 1px);
 }
 /* The box's own gap is the group's: a subgrid with a smaller gap grows its tracks by half the difference, and the text
    box ran into the space before Take. */
@@ -286,11 +290,16 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   margin-left: var(--bl-space-8);
-  /* The picks are small squares in two rows. 9 columns (17 levels) and Select All fit under the Levels group; more
-     columns scroll sideways inside the picks, so the box never grows a tall stack of picks. */
+}
+/* The picks are squares in two rows, as high as a small control, so they follow Density as the other controls do. 9
+   columns (17 levels) and Select All fit under the Levels group; more columns scroll sideways inside the picks, so the
+   box never grows a tall stack of picks. Select All keeps "Select None" on one line. */
+.sode__group--levels,
+.sode__box--levels {
   --sode-picker-cols: 9;
-  --sode-pick-w: calc(var(--bl-space-8) + var(--bl-space-1));
+  --sode-pick-w: var(--bl-control-h-sm);
   --sode-pick-gap: var(--bl-space-1);
+  --sode-all-w: calc(7 * var(--bl-text-sm));
 }
 .sode__box--levels[hidden] {
   display: none;
@@ -322,7 +331,6 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
    others scroll (big scroll bar, SCROLLERS in bigscroll.js). The picker is a size container for that sum, so it adds
    nothing to the column's width. Only an odd number of levels makes the first pick two rows high (base.css). */
 .sode__box--levels > .sode__picker {
-  --sode-all-w: 3.25rem;
   column-gap: var(--bl-space-3);
   container-type: inline-size;
   flex-wrap: nowrap;
@@ -352,8 +360,7 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
 .sode__box--levels .sode__levels--odd > .sode__pick:first-child {
   height: auto;
 }
-/* Select All takes the rest of the row, so it ends under Clear and its two words fit on one line. In a narrow box it
-   keeps --sode-all-w and its words go on two lines. */
+/* Select All takes the rest of the row, so it ends under Clear; --sode-all-w keeps its two words on one line. */
 .sode__box--levels .bl-btn.sode__all {
   align-content: center;
   column-gap: var(--bl-space-2);

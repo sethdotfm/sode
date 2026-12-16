@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"math"
 	"strings"
 	"testing"
 	"time"
@@ -115,6 +116,26 @@ func TestChromeSeamScaleDensityAndHeldTheme(t *testing.T) {
 	signInSettings(b)
 	b.eval(`location.hash = ''; true`)
 	b.waitFor("the main page at Everyone's Scale 150 and Ana's Density 3", root+`.dataset.view !== 'settings' && `+layered)
+	// The level picks and History's Undo follow Density as the other controls do, and nothing in the patch row is cut.
+	if rec := apiPost(a, "/api/v1/takes", ana, `{"routes":[{"src":5,"dst":2,"levels":[1]}]}`, nil); rec.Code != 200 {
+		t.Fatalf("take: %d %s", rec.Code, rec.Body)
+	}
+	b.waitFor("a History row with Undo", `!!document.querySelector('#history .sode__hist-actions > :last-child.bl-btn')`)
+	pick, small := b.boxes("#lvl-pick > button:nth-child(2)")[0], b.tokenPx("#lvl-pick", "--bl-control-h-sm")
+	if h := pick.Bottom - pick.Top; math.Abs(h-small) > 0.5 {
+		t.Errorf("at Density 3 a level pick is %.1f px high, want control-h-sm (%.1f px)", h, small)
+	}
+	undo, ctl := b.boxes("#history .sode__hist-actions > :last-child")[0], b.tokenPx("#history", "--bl-control-h")
+	if h := undo.Bottom - undo.Top; math.Abs(h-ctl) > 0.5 {
+		t.Errorf("at Density 3 Undo is %.1f px high, want control-h (%.1f px)", h, ctl)
+	}
+	b.noClip("the patch row's words at Density 3", "#lvl-all", "#patch", "#clear-all")
+	if one := b.eval(`(() => { const a = document.getElementById('lvl-all'); return a.getClientRects().length > 0 && [...a.childNodes].every((n) => n.nodeType !== 1 || n.getBoundingClientRect().top === a.firstElementChild.getBoundingClientRect().top); })()`); one != true {
+		t.Error("at Density 3 Select All's words are on two lines")
+	}
+	if fits := b.eval(`(() => { const i = document.getElementById('lvl'), cs = getComputedStyle(i), c = document.createElement('canvas').getContext('2d'); c.font = cs.font; return i.placeholder !== '' && c.measureText(i.placeholder).width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) <= i.clientWidth; })()`); fits != true {
+		t.Error("at Density 3 the Levels placeholder is cut")
+	}
 
 	overlaps := strings.Replace(gridOverlaps, "SELS", strings.Join(gridDeckParts, "|"), 1)
 	b.open(srv.URL + "/panels/" + grid + "?instance=Desk")

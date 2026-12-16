@@ -30,6 +30,9 @@ import {
   arrivals,
 } from './widgets.js';
 
+// Undo, Redo and Put back are at the full control height, so they follow Density as the other controls do.
+const ACT = 'bl-btn bl-btn--outline';
+
 // From desktop.js: select(k, item), focusBox(input), openConfirm(plan), focusSearch(k), openKeys() (built after this),
 // boxes, active() and protect(set), the route view's Protect key (false when it offers none). The module owns the list state: expanded rows, open Groups and External follows, the arrival
 // marks, the keyboard cursor.
@@ -46,8 +49,8 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     const known = e.levels.filter((u) => routerData(e.router).levelBy.has(u));
 
     const acts = view.actions(e);
-    const btn = undoButton(acts.undo.plan, acts.undo.label, openConfirm, { text: acts.undo.text, tip: acts.undo.tip });
-    const retry = againButton(acts.again.plan, acts.again.label, openConfirm);
+    const btn = undoButton(acts.undo.plan, acts.undo.label, openConfirm, { text: acts.undo.text, tip: acts.undo.tip, cls: ACT });
+    const retry = againButton(acts.again.plan, acts.again.label, openConfirm, { cls: ACT });
 
     const open = expanded.has(e.id);
     const detailId = `hist-before-${e.id}`;
@@ -75,7 +78,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
       ),
       statusNode({ e }),
       disc,
-      el('span', 'sode__hist-actions', ...(picking() ? [pickBox(`e${e.id}`)] : [...putBackButtons(acts.putBack, openConfirm), retry, btn])),
+      el('span', 'sode__hist-actions', ...(picking() ? [pickBox(`e${e.id}`)] : [...putBackButtons(acts.putBack, openConfirm, ACT), retry, btn])),
     );
     row.dataset.key = `e${e.id}`;
     row.classList.toggle('sode__hist-row--picked', isPicked(`e${e.id}`));
@@ -152,8 +155,8 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     const kidsId = `hist-folder-${f.group}`;
     const view = rowView({ f });
     const acts = view.actions(f);
-    const undo = undoButton(acts.undo.plan, acts.undo.label, openConfirm, { text: acts.undo.text, tip: acts.undo.tip });
-    const retry = againButton(acts.again.plan, acts.again.label, openConfirm);
+    const undo = undoButton(acts.undo.plan, acts.undo.label, openConfirm, { text: acts.undo.text, tip: acts.undo.tip, cls: ACT });
+    const retry = againButton(acts.again.plan, acts.again.label, openConfirm, { cls: ACT });
 
     const disc = disclosure(open, `${f.shown.length}`, kidsId, () => {
       toggle(openGroups, f.group);
@@ -171,7 +174,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
       el('span', 'sode__hist-route sode__hist-route--boxes', ...routeNodes(view.route(f)), undoneBadge(f.undone), byLabel(f)),
       statusNode({ f }),
       disc,
-      el('span', 'sode__hist-actions', ...(picking() ? [pickBox(`f${f.group}`)] : [...putBackButtons(acts.putBack, openConfirm), retry, undo])),
+      el('span', 'sode__hist-actions', ...(picking() ? [pickBox(`f${f.group}`)] : [...putBackButtons(acts.putBack, openConfirm, ACT), retry, undo])),
     );
     row.dataset.key = `f${f.group}`;
     row.classList.toggle('sode__hist-row--picked', isPicked(`f${f.group}`));

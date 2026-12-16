@@ -44,10 +44,10 @@
   justify-self: start;
 }
 /* Each button has a track of one width, so Redo and Undo each make one column down the list whatever the Undo words
-   ("Undo", "Undo 3", "Undo all"). The least width holds "Undo all" (about 4.2 em of button text) at each density; a
-   longer label ("Undo all 12", "Put TIE 1 back") widens its column instead of being cut. */
+   ("Undo", "Undo 3", "Undo all"). The least width holds the icon and "Undo all" (about 4.2 em of button text) at each
+   density; a longer label ("Undo all 12", "Put TIE 1 back") widens its column instead of being cut. */
 .sode__hist-actions {
-  --sode-act-min: calc(4.5 * var(--bl-text-sm) + 2 * var(--bl-space-5) + 2 * var(--bl-border-w));
+  --sode-act-min: calc(4.5 * var(--bl-text-sm) + var(--bl-icon-size) + var(--bl-space-2) + 2 * var(--bl-space-5) + 2 * var(--bl-border-w));
   display: grid;
   gap: var(--bl-space-3);
   grid-auto-columns: minmax(var(--sode-act-min), max-content);
@@ -203,10 +203,12 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* When the column is narrow (a large Density or scale), the note and "by" go to a second line, not under an ellipsis. */
 .sode__hist-route--boxes {
   align-items: center;
   display: flex;
-  gap: var(--bl-space-3);
+  flex-wrap: wrap;
+  gap: var(--bl-space-1) var(--bl-space-3);
 }
 .sode__hist-route--boxes > .sode__end {
   flex: none;
