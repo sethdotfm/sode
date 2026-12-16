@@ -31,8 +31,6 @@ import { sectionView, approvalWho } from './settingsrolerules.js';
 import { presetMarks, presetGaps, gapText } from './accesspresetrules.js';
 import { form, isOpen, readSettings, formProblem } from './settingsform.js';
 
-const saving = () => $('settings-save').disabled;
-
 let base = {}; // the fields as last opened or saved
 let versions = {}; // each field's version as loaded
 const refused = new Map(); // key -> refused result; marked until it saves or goes back
@@ -249,8 +247,8 @@ const SAVE_STATES = {
 const saveState = () => (pending ? 'saving' : dirty() ? 'unsaved' : S.configPath ? 'saved' : 'unfiled');
 
 // The only writer of Settings' window state. Closed Settings frames nothing; a Save in flight goes on at the server.
-export function frameSaveState(open) {
-  const frame = open ? SAVE_STATES[saveState()].frame : '';
+export function frameSaveState() {
+  const frame = isOpen() ? SAVE_STATES[saveState()].frame : '';
   setWindowState('commit', frame === 'commit');
   setWindowState('busy', frame === 'busy');
 }
@@ -258,7 +256,8 @@ export function frameSaveState(open) {
 function renderSaveState() {
   const state = saveState();
   const row = SAVE_STATES[state];
-  frameSaveState(isOpen());
+  frameSaveState();
+  $('settings-save').disabled = state === 'saving';
   for (const c of ['bl-btn--commit', 'sode-btn--primary']) $('settings-save').classList.toggle(c, row.button === c);
   // The bdi keeps the path in its own order inside the code's right-to-left cut (base.css #settings-path).
   const path = S.configPath ? el('code', { tip: S.configPath }, el('bdi', { dir: 'ltr' }, S.configPath)) : null;
@@ -295,7 +294,6 @@ function sendFields(keys, sent, retried, approval = null, answer = null) {
     return false;
   }
   pending = { id, sent, retried, answer };
-  $('settings-save').disabled = true;
   renderSaveState();
   return true;
 }
@@ -329,7 +327,6 @@ function settingsSaveResult(m) {
   if (!pending || m.id !== pending.id) return;
   const p = pending;
   pending = null;
-  $('settings-save').disabled = false;
   renderSaveState();
   settled(m, p);
 }
@@ -474,7 +471,7 @@ export function initSave(toc) {
   });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    if (saving()) return;
+    if (pending) return;
     review(toc);
   });
   on('access', (a) => {

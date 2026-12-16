@@ -111,10 +111,10 @@ test('unsaved work is amber, never red, and a clean Save has no state color', ()
   assert.equal(save.match(/setWindowState\(/g).length, 2, 'only frameSaveState writes the frame');
   assert.match(
     save,
-    /export function frameSaveState\(open\) \{\n  const frame = [^\n]*\n  setWindowState\('commit', frame === 'commit'\);\n  setWindowState\('busy', frame === 'busy'\);/,
+    /export function frameSaveState\(\) \{\n  const frame = [^\n]*\n  setWindowState\('commit', frame === 'commit'\);\n  setWindowState\('busy', frame === 'busy'\);/,
   );
   assert.doesNotMatch(src.get('settings.js'), /setWindowState/);
-  assert.match(src.get('settings.js'), /frameSaveState\(false\)/);
+  assert.match(src.get('settings.js'), /frameSaveState\(\)/);
   assert.match(src.get('index.html'), /<div class="bl-savebar sode__savebar">/);
 });
 
