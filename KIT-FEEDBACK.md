@@ -346,3 +346,13 @@ Types:
 - **Workaround:** An idle destination cell keeps the control's own fill. `--bl-view-idle` is used only where a destination is staged.
 - **Found by:** agent
 - **Reported:** no
+
+### 2026-12-16 · gap · Phone fields under 16px make iOS zoom
+
+- **Kit version:** 0.2.2
+- **Where:** web/mobile.css (the `[data-layout="phone"]` field rule)
+- **What happened:** On a phone, `bl-input`, `bl-select` and `bl-textarea` use `--bl-text-md`, which is under 16px at every Density. iOS Safari zooms in when such a field takes focus and does not zoom back out, so the composer goes off the screen.
+- **What was expected:** Under `data-bl-layout="phone"`, the kit fields use a text size of at least 16px.
+- **Workaround:** One Sode rule sets `font-size: max(16px, 1rem)` on the fields in the phone layout (an ALLOW entry in web/test/kitlook.test.mjs).
+- **Found by:** agent
+- **Reported:** no
