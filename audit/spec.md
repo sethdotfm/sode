@@ -52,11 +52,11 @@ Each phase is one PR into `integration/style-repair` (off integration/overnight)
 
 ### Phase 0: rules and baselines (one PR, first)
 
+- AGENTS.md on integration/overnight already names Belay Lab and `bl-`; it only gains the ADR 0015 exception and G3.
 - ADR: chip and level swatch are Sode-owned parts (`sode-chip`, `sode-level`), reading `--bl-*` tokens only. The kitlook guard allows exactly their rules.
 - docs/color-roles.md: G4, G7, G8, O3 wording (identity is a role bar outside panel pages), the button role table (see phase 1.5).
-- AGENTS.md: patchbay and `pb-` become Belay Lab and `bl-`; drop `sode-btn--primary` as main action; G3 replaces the 4K paragraph.
 - Make TestChromeAuditCapture repeatable: fixed clock, fixed port names in shown text, churning letter seeded. Write the accessibility tree and tab order per state into `.audit-NNN.json`.
-- Commit about 20 baseline shots (one per page family, light and dark) made in CI.
+- Baselines for this run are the a11y and tab-order files (text, the same on every machine). Pixel baselines (about 20, made in CI) come with the phase 3 guards.
 
 ### Phase 1: shared parts (parallel after phase 0; one agent owns base.css and index.html)
 
