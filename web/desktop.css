@@ -235,10 +235,15 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
 .sode__entry > .sode__menu-all {
   justify-content: flex-end;
   left: 0;
+  pointer-events: none;
   position: absolute;
   right: 0;
   top: 100%;
   z-index: 1;
+}
+/* The row runs the full width of the box, so the default router button at its left gets the presses outside Show all. */
+.sode__entry > .sode__menu-all > .bl-btn {
+  pointer-events: auto;
 }
 /* Chips add nothing to the box's width (width 0, then fill), so the button's right edge stays put. */
 .sode__entry ~ .sode__chips:not([hidden]) {
