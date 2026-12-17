@@ -4,16 +4,15 @@
    corner holds what is pinned on both axes. */
 .sode-panel__grid.sode-gridpanel {
   display: block;
-  /* The Grid's sizes. These values are the spec: the owner accepted them after the design review, and no branch or
-     prototype overrides them. At scale 100 they give 72 px crosspoints and a 208 by 112 px corner. The page had a
-     smaller root size before. When that rule went, the owner chose to keep this larger Grid. The page follows the
-     viewer's scale and density, with no root size of its own.
+  /* The Grid's sizes, the old patch field's (O5): 26 source columns at 1920 px. At scale 100 they give 64.8 px
+     crosspoints and a 187.2 by 100.8 px corner, as the old page's 90% root gave. The page follows the viewer's scale
+     and density, with no root size of its own (G3).
      Scripts read them through the probe (gridpanelnodes.js gridFrame) and keep no copy. TestChromeGridPanelDesign
      pins them. The scroll bars are Sode's own big ones (bigscroll.js), the same on both axes; the phone scrolls by
      touch and keeps thin native ones. */
-  --sode-xp: 4.5rem;
-  --sode-name-w: 13rem;
-  --sode-name-h: 7rem;
+  --sode-xp: 4.05rem;
+  --sode-name-w: 11.7rem;
+  --sode-name-h: 6.3rem;
   /* A drag across names or crosspoints never selects text (Safari's prefix: gridpanelnodes.js gridFrame). */
   user-select: none;
 }
@@ -687,6 +686,11 @@ html:has(.sode-gridpanel) {
 .sode-gridpanel__head > .sode-gridpanel__label--dst {
   grid-column: 1 / 3;
   grid-row: 3;
+}
+/* The two words share the corner's width, so their sides are tight: "Destinations" and its arrow fit beside the
+   Sources word at Scale 100. */
+:root:not([data-layout="phone"]) .sode-gridpanel__head > .sode-gridpanel__label {
+  padding-inline: var(--bl-space-1);
 }
 /* The Destinations word gives way to the mode switch where the corner is narrow. */
 .sode-gridpanel__head:has(> .sode-gridpanel__find-mode) > .sode-gridpanel__label--dst {

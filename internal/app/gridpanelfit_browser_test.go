@@ -33,7 +33,7 @@ var gridOverlaps = `(() => {
 })()`
 
 // The Grid panel page follows the viewer's scale and density (owner, 2026-12-15). At scale 100 and density 2 it
-// keeps the larger Grid the owner chose: 4.5rem crosspoints and a 13 by 7rem corner. It fits 2500 by 750 with no page scroll.
+// has the old patch field's sizes (O5): 4.05rem crosspoints and an 11.7 by 6.3rem corner. It fits 2500 by 750 with no page scroll.
 // At scale 150 and density 3 it can scroll, but no part overlaps another or is cut.
 func TestChromeGridPanelFitsTheViewersScale(t *testing.T) {
 	b := startBrowser(t)
@@ -57,12 +57,12 @@ func TestChromeGridPanelFitsTheViewersScale(t *testing.T) {
 	b.waitFor("scale 100 and density 2", `getComputedStyle(document.documentElement).fontSize === '16px' && document.documentElement.dataset.density === '2'`)
 	b.eval(gridXp(3, 3) + `.click(); true`)
 	b.waitFor("one route staged", `document.getElementById('panel-take').textContent === 'Take'`)
-	b.waitFor("the Grid's sizes: 4.5rem crosspoints, a 13 by 7rem corner", `(() => {
+	b.waitFor("the Grid's sizes: 4.05rem crosspoints, an 11.7 by 6.3rem corner", `(() => {
 		const xp = document.querySelector('.sode-gridpanel__probe-xp').getBoundingClientRect(), c = document.querySelector('.sode-gridpanel__probe').getBoundingClientRect();
-		return Math.abs(xp.width - 72) < 0.5 && Math.abs(c.width - 208) < 0.5 && Math.abs(c.height - 112) < 0.5;
+		return Math.abs(xp.width - 64.8) < 0.5 && Math.abs(c.width - 187.2) < 0.5 && Math.abs(c.height - 100.8) < 0.5;
 	})()`)
 	b.waitFor("2500x750: no page scroll, and the grid shows rows", `document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth &&
-		document.querySelector('.sode-gridpanel__scroll').getBoundingClientRect().height >= 112 + 3 * 72 && document.querySelector('.sode-gridpanel__scroll').getBoundingClientRect().bottom <= innerHeight + 0.5`)
+		document.querySelector('.sode-gridpanel__scroll').getBoundingClientRect().height >= 100.8 + 3 * 64.8 && document.querySelector('.sode-gridpanel__scroll').getBoundingClientRect().bottom <= innerHeight + 0.5`)
 	if o := b.eval(overlaps); o != "" {
 		t.Errorf("2500x750 at scale 100: %v", o)
 	}

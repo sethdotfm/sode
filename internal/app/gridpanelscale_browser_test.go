@@ -357,10 +357,10 @@ func TestChromeGridPanelScale(t *testing.T) {
 	})()`)
 	b.shot("scale-pins")
 	// The Grid page has no root size of its own: it follows the viewer's scale (TestChromeGridPanelFitsTheViewersScale),
-	// and a crosspoint stays 4.5rem at every window size. It comes last, since the grid keeps the nodes a big window needed.
+	// and a crosspoint stays 4.05rem at every window size. It comes last, since the grid keeps the nodes a big window needed.
 	for _, s := range [][2]int{{1280, 800}, {2500, 750}, {2560, 1440}, {3440, 1440}, {3840, 2160}} {
 		sizeTo(b, s[0], s[1])
-		b.waitFor(fmt.Sprintf("the Grid page at %dx%d: 4.5rem crosspoints", s[0], s[1]), fmt.Sprintf(`innerWidth === %d && Math.abs(document.querySelector('.sode-gridpanel__probe-xp').getBoundingClientRect().width - 4.5 * parseFloat(getComputedStyle(document.documentElement).fontSize)) < 0.5`, s[0]))
+		b.waitFor(fmt.Sprintf("the Grid page at %dx%d: 4.05rem crosspoints", s[0], s[1]), fmt.Sprintf(`innerWidth === %d && Math.abs(document.querySelector('.sode-gridpanel__probe-xp').getBoundingClientRect().width - 4.05 * parseFloat(getComputedStyle(document.documentElement).fontSize)) < 0.5`, s[0]))
 	}
 	b.shot("scale-3840x2160")
 	b.check()
