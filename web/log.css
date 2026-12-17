@@ -131,6 +131,9 @@
 }
 .sode-log__uptime > .sode-log__line > h2 {
   margin: 0;
+  min-width: var(--sode-log-label-w);
+  white-space: nowrap;
+  width: auto;
 }
 /* With two or more routers: one line for each router, its name and its summary, over its bars (log.js). */
 .sode-log__up-router {

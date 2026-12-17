@@ -12,3 +12,5 @@
 - Fixed: At Scale 150 in a 1280 px window, Settings and History fit the window. A History row that is still too wide scrolls sideways in its own big scroll bar, and Redo and Undo stack. In a narrow window Source, Destination and Levels stack, and a phone's History level bar wraps.
 - Changed: The setup wizard is a kit panel with the steps as the kit's breadcrumbs. Cancel is the outline button and Finish is the green finish button.
 - Changed: The Take confirm's head is the kit's plain head, and the dialog shows no focus ring round all of it.
+- Changed: The Lock's Sign in key is the kit's green finish button.
+- Fixed: The "Router uptime" heading on the Log page stays on one line.

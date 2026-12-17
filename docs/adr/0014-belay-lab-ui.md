@@ -1,6 +1,6 @@
-# Sode uses Belay Lab UI 0.2.1 in place of PatchBay
+# Sode uses Belay Lab UI 0.2.2 in place of PatchBay
 
-Sode's web UI moves from PatchBay 2.4.0 (`web/vendor/patchbay`, `pb-` classes) to Belay Lab UI 0.2.1 (`web/vendor/belay-ui`, `bl-` classes). The owner chose Belay Lab UI over PatchBay on 2026-12-15. This closes the v2 gate #888. The kit's rules are its `llms.txt` and `GUIDE.md`. AGENTS.md gives the rules for Sode, and docs/color-roles.md gives the color roles.
+Sode's web UI moves from PatchBay 2.4.0 (`web/vendor/patchbay`, `pb-` classes) to Belay Lab UI 0.2.2 (`web/vendor/belay-ui`, `bl-` classes). The owner chose Belay Lab UI over PatchBay on 2026-12-15. This closes the v2 gate #888. The kit's rules are its `llms.txt` and `GUIDE.md`. AGENTS.md gives the rules for Sode, and docs/color-roles.md gives the color roles.
 
 Belay Lab UI comes from PatchBay. 262 of PatchBay's 303 class names and 160 of its 171 token names have a `bl-` twin, so most of the rename is mechanical. The real work is where a meaning or the markup changes: the status colors, the accent, tooltips and the prefs.
 

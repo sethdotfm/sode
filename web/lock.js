@@ -162,7 +162,7 @@ function build() {
   };
   // The word follows the pad (Sign in or Step in, set in showLock).
   goWord = el('span', null, padOf(PAGE_VIEW).go);
-  checkKey = key('', 'enter', 'sode-lock__key--word sode-lock__key--go');
+  checkKey = key('', 'enter', 'bl-btn--ok sode-lock__key--word sode-lock__key--go');
   checkKey.append(icon('check'), goWord);
   checkKey.disabled = true;
   // Cancel shares the last row with the Sign in key, so a sign-in adds no row to the Lock.
