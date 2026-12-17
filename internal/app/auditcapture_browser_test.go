@@ -3,10 +3,16 @@ package app
 import (
 	"encoding/json"
 	"fmt"
+	"image"
+	"image/color"
+	"image/draw"
+	"image/png"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -14,11 +20,16 @@ import (
 	"github.com/sethdotfm/sode/internal/config"
 )
 
-// Audit capture: PNGs of every page and state for a UI design review (audit/rubric.md). It runs only with
-// SODE_AUDIT_DIR set, so CI skips it. Each group has its own browser, simulators and number block. A group that
-// stops early renumbers nothing, and the index still lists what it reached.
+// Audit capture: PNGs of every page and state for a UI design review (audit/rubric.md). Each state also gets its
+// accessibility tree and Tab order in .a11y/NNN.json. It runs only with SODE_AUDIT_DIR set, so CI skips it. Each
+// group has its own browser, simulators and number block. A group that stops early renumbers nothing, and the index
+// still lists what it reached. TestChromeAuditCompare (below) compares two such directories.
+//
+// Two runs on the same code must give the same files. auditInit seeds Math.random (the churning letter) and stops
+// animations, transitions and the caret. Its norm puts fixed clock times, dates, ages, ports and keys in the shown
+// text during each capture.
 
-type auditRow struct{ File, Page, State, View, Theme, How, Errs string }
+type auditRow struct{ File, Page, State, View, Theme, How, Errs, A11y string }
 
 type auditFrag struct {
 	Block  int
@@ -26,6 +37,23 @@ type auditFrag struct {
 	Rows   []auditRow
 	Misses []string
 	Done   bool
+}
+
+// auditState is one .a11y/NNN.json: the tree and Tab order of one state, shared by its light and dark shots.
+type auditState struct {
+	Key        string   `json:"key"` // page|state|viewport, the same across runs
+	Shots      []string `json:"shots"`
+	Tree       *axNode  `json:"tree"`
+	Tab        []string `json:"tab"`
+	TabSkipped string   `json:"tabSkipped,omitempty"`
+}
+
+type axNode struct {
+	Role   string    `json:"role"`
+	Name   string    `json:"name,omitempty"`
+	Value  string    `json:"value,omitempty"`
+	States []string  `json:"states,omitempty"`
+	Kids   []*axNode `json:"kids,omitempty"`
 }
 
 type audit struct {
@@ -38,6 +66,12 @@ type audit struct {
 	errs   int
 	lockOK bool
 	last   string
+	// keep names why this state gets no Tab walk; snap clears it.
+	keep  string
+	ports map[string]string
+	ids   map[string]string
+	nSim  int
+	nSrv  int
 }
 
 func auditDir(t *testing.T) string {
@@ -45,7 +79,7 @@ func auditDir(t *testing.T) string {
 	if dir == "" {
 		t.Skip("audit capture runs only with SODE_AUDIT_DIR set")
 	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(dir, ".a11y"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	return dir
@@ -53,9 +87,10 @@ func auditDir(t *testing.T) string {
 
 func runAudit(t *testing.T, dir string, block int, group string, fn func(au *audit)) {
 	t.Run(group, func(st *testing.T) {
-		au := &audit{t: st, dir: dir, frag: auditFrag{Block: block, Group: group}}
+		au := &audit{t: st, dir: dir, frag: auditFrag{Block: block, Group: group}, ports: map[string]string{"1": "1"}, ids: map[string]string{}}
 		old, _ := filepath.Glob(filepath.Join(dir, fmt.Sprintf("%d??-*.png", block/100)))
-		for _, f := range old {
+		a11y, _ := filepath.Glob(filepath.Join(dir, ".a11y", fmt.Sprintf("%d??.json", block/100)))
+		for _, f := range append(old, a11y...) {
 			_ = os.Remove(f)
 		}
 		defer au.save()
@@ -72,6 +107,221 @@ func (au *audit) save() {
 	_ = os.WriteFile(filepath.Join(au.dir, fmt.Sprintf(".audit-%d.json", au.frag.Block)), data, 0o644)
 }
 
+// The ports change on each run, so the shown text gets fixed ones in start order. Simulators get 8910 and up, and
+// Sode's servers get 8080 and up.
+func (au *audit) port(addr string, base int, n *int) {
+	p := addr[strings.LastIndexByte(addr, ':')+1:]
+	if au.ports[p] == "" {
+		au.ports[p] = strconv.Itoa(base + *n)
+		*n++
+	}
+}
+
+func (au *audit) sim(env ...string) string {
+	a := startSim(au.t, env...)
+	au.port(a, 8910, &au.nSim)
+	return a
+}
+
+func (au *audit) simStoppable(env ...string) (string, func()) {
+	a, stop := startSimStoppable(au.t, env...)
+	au.port(a, 8910, &au.nSim)
+	return a, stop
+}
+
+func (au *audit) serve(a *App) *httptest.Server {
+	s := seamServer(au.t, a)
+	au.port(s.URL, 8080, &au.nSrv)
+	return s
+}
+
+// auditInit runs in each new document. The seed makes the churning letter and every other Math.random the same
+// on each run. The style sheet is adopted, so it is not in the DOM or the accessibility tree.
+const auditInit = `(() => {
+	let seed = 0x2545f491;
+	Math.random = () => {
+		seed = (seed + 0x6d2b79f5) | 0;
+		let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+	};
+	const css = new CSSStyleSheet();
+	css.replaceSync('*, *::before, *::after { transition-duration: 0s !important; transition-delay: 0s !important; animation-duration: 0s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; caret-color: transparent !important; scroll-behavior: auto !important; }');
+	document.adoptedStyleSheets = [...document.adoptedStyleSheets, css];
+	const A = { map: { ports: {}, ids: {} }, undo: [] };
+	// A time is followed by no digit and by no ":" with a digit, so "22:54: no record" is a time.
+	const rules = [
+		[/(?<![\d.])(127\.0\.0\.1|localhost|\[::1\]):(\d{1,5})(?!\d)/g, (m, h, p) => h + ':' + (A.map.ports[p] || 'PORT')],
+		[/\bp-[0-9a-f]{8}\b/g, (m) => A.map.ids[m] || 'p-00000000'],
+		[/\b(sode_|key=|setup=)[A-Za-z0-9_-]{8,}/g, '$1KEY'],
+		[/\b(install=)[0-9a-f]{8,}/g, '$1UID'],
+		[/\/(?:private\/)?(?:var\/folders|tmp)\/[^\s"]*\/([^/\s"]+)/g, '/data/$1'],
+		[/\b\d{4}-\d{2}-\d{2}/g, '2026-01-01'],
+		[/\b\d{1,2}:\d{2}(?= left\b)/g, '2:00'],
+		[/(?<![\d.:])\d{1,2}:\d{2}:\d{2}(?!\d|:\d)/g, '12:00:00'],
+		[/(?<![\d.:])\d{1,2}:\d{2}(?!\d|:\d)/g, '12:00'],
+		[/(12:00:00)\.\d+/g, '$1.000'],
+		[/(12:00(?::00)?)\s?[AP]M\b/g, '$1 PM'],
+		[/(?<![\d-])\d{2}-\d{2}(?= 12:00)/g, '01-01'],
+		[/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2}\b/g, 'Jan 1'],
+		[/\b(up|seen|Changed|in|more than) \d+ (h|min|s)( \d+ (min|s))?\b/g, '$1 1 min'],
+		[/(?<![\w.])\d+ (h|min|s)( \d+ (min|s))?(?= ago\b)/g, '1 min'],
+		[/\b(in|last|held) \d+(?:\.\d+)? ms\b/g, '$1 1 ms'],
+		[/\b\d+(?:\.\d+)?%(?= up| of the time)/g, '99.9%'],
+	];
+	const fix = (s) => rules.reduce((x, [re, to]) => x.replace(re, to), s);
+	A.text = (s) => fix(String(s || '').replace(/\s+/g, ' ').trim());
+	// The page can draw again between norm and a read of the tree, so the reader fixes the tree's strings too.
+	A.fixAll = (list) => list.map(fix);
+	A.norm = (map) => {
+		A.restore();
+		A.map = map;
+		const set = (node, key, v) => {
+			const nv = fix(v);
+			if (nv === v) return null;
+			A.undo.push([node, key, v]);
+			return nv;
+		};
+		const texts = (root) => {
+			if (root.nodeType === Node.TEXT_NODE) {
+				const v = set(root, 'data', root.data);
+				if (v !== null) root.data = v;
+				return;
+			}
+			const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+			for (let n = w.nextNode(); n; n = w.nextNode()) {
+				const v = set(n, 'data', n.data);
+				if (v !== null) n.data = v;
+			}
+		};
+		texts(document.documentElement);
+		// A countdown or clock can draw again before the capture. The observer runs before the next paint.
+		A.obs = new MutationObserver((recs) => {
+			for (const r of recs) {
+				if (r.type === 'characterData') texts(r.target);
+				else for (const n of r.addedNodes) texts(n);
+			}
+		});
+		A.obs.observe(document.documentElement, { subtree: true, childList: true, characterData: true });
+		const attrs = ['aria-label', 'title', 'data-sode-tip', 'placeholder'];
+		for (const e of document.querySelectorAll(attrs.map((a) => '[' + a + ']').join(',')))
+			for (const a of attrs) {
+				if (!e.hasAttribute(a)) continue;
+				const v = set(e, '@' + a, e.getAttribute(a));
+				if (v !== null) e.setAttribute(a, v);
+			}
+		for (const i of document.querySelectorAll('input:not([type=password]):not([type=file]), textarea')) {
+			const v = set(i, 'value', i.value);
+			if (v !== null) i.value = v;
+		}
+		// A QR code holds a random key and install UID.
+		for (const q of document.querySelectorAll('.sode__qr')) {
+			A.undo.push([q, '@style', q.getAttribute('style')]);
+			q.style.visibility = 'hidden';
+		}
+		return true;
+	};
+	A.restore = () => {
+		A.obs?.disconnect();
+		A.obs = null;
+		// The newest entry of a node holds the page's own latest text.
+		const done = new Map();
+		for (const [n, k, v] of A.undo.reverse()) {
+			if (done.get(n)?.has(k)) continue;
+			done.set(n, (done.get(n) || new Set()).add(k));
+			if (k[0] !== '@') n[k] = v;
+			else if (v === null) n.removeAttribute(k.slice(1));
+			else n.setAttribute(k.slice(1), v);
+		}
+		A.undo = [];
+		return true;
+	};
+	const shown = (m) => !m.hidden && m.getClientRects().length > 0 && m.getBoundingClientRect().height > 0 && getComputedStyle(m).visibility !== 'hidden';
+	A.tabRisk = () => {
+		const a = document.activeElement;
+		const box = a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'submit', 'range', 'color'].includes(a.type)));
+		if (box && a.value) return 'text in the focused box, where Tab takes a match';
+		const open = [...document.querySelectorAll('[role="menu"], [id$="-menu"], #m-matches, body > .sode__tip, .sode-ed__menu')].find(shown);
+		if (open) return 'an open menu, match list or tip (' + (open.id || open.className) + '), which Tab closes or moves';
+		return '';
+	};
+	const ROLE = { A: 'link', BUTTON: 'button', SELECT: 'combobox', TEXTAREA: 'textbox', SUMMARY: 'button' };
+	const INPUT = { checkbox: 'checkbox', radio: 'radio', range: 'slider', number: 'spinbutton', search: 'searchbox', button: 'button', submit: 'button', color: 'color' };
+	const describe = (e) => {
+		const role = e.getAttribute('role') || ROLE[e.tagName] || (e.tagName === 'INPUT' ? INPUT[e.type] || 'textbox' : e.tagName.toLowerCase());
+		const by = (e.getAttribute('aria-labelledby') || '').split(/\s+/).map((id) => document.getElementById(id)?.textContent || '').join(' ');
+		const own = ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.tagName) ? '' : e.textContent;
+		const name = A.text(e.getAttribute('aria-label') || by.trim() || e.labels?.[0]?.textContent || own || e.title || e.placeholder || '');
+		return role + ' "' + name.slice(0, 80) + '"';
+	};
+	// The shield is a box that a real mouse press focuses after the walk. Then the next script focus is not
+	// :focus-visible, as before the walk, and shows no focus tip. Its events stop here, before the page's own
+	// listeners (this script runs first).
+	for (const ty of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'focus', 'blur', 'focusin', 'focusout', 'pointerover', 'pointerout', 'pointerenter', 'pointerleave', 'mouseover', 'mouseout', 'pointermove', 'mousemove'])
+		window.addEventListener(ty, (e) => A.shield && e.target === A.shield && e.stopImmediatePropagation(), true);
+	const scrollers = () => [...document.querySelectorAll('*')].filter((e) => e.scrollHeight > e.clientHeight || e.scrollWidth > e.clientWidth);
+	const host = () => document.querySelector('dialog:modal') || document.body;
+	A.tabStart = () => {
+		const f = document.activeElement;
+		A.saved = { sc: scrollers().map((e) => [e, e.scrollTop, e.scrollLeft]), x: scrollX, y: scrollY, focus: f, visible: !!f?.matches(':focus-visible') };
+		A.seen = new WeakSet();
+		A.skips = [];
+		const s = document.createElement('span');
+		s.tabIndex = -1;
+		host().prepend(s);
+		s.focus({ preventScroll: true });
+		A.starter = s;
+		return document.activeElement === s;
+	};
+	A.tabStep = () => {
+		const e = document.activeElement;
+		if (!e || e === document.body || e === A.starter) return '';
+		if (A.seen.has(e)) return null;
+		A.seen.add(e);
+		if (A.skips.includes(e)) return 'skip';
+		// A windowed list draws rows as the focus moves, so the count of its stops changes from run to run. Its rows
+		// are one stop, and Tab goes on after the list.
+		const row = e.closest('li[data-id]');
+		if (row) {
+			const list = row.parentElement;
+			const s = document.createElement('span');
+			s.tabIndex = 0;
+			list.after(s);
+			A.skips.push(s);
+			s.focus({ preventScroll: true });
+			return 'list "' + A.text(list.getAttribute('aria-label') || list.id) + '" rows';
+		}
+		return describe(e);
+	};
+	// tabEnd gives true when the caller must press the shield at (2, 2) and then call tabBack.
+	A.tabEnd = () => {
+		A.starter?.remove();
+		for (const x of A.skips) x.remove();
+		document.activeElement?.blur?.();
+		if (A.saved.visible) return A.tabBack() && false;
+		const b = document.createElement('div');
+		b.tabIndex = -1;
+		b.style.cssText = 'position: fixed; left: 0; top: 0; width: 4px; height: 4px; opacity: 0; z-index: 2147483647; margin: 0; padding: 0; border: 0';
+		A.shield = b;
+		host().append(b);
+		return true;
+	};
+	A.tabBack = () => {
+		A.shield?.remove();
+		A.shield = null;
+		const s = A.saved;
+		if (s.focus && s.focus !== document.body && s.focus.isConnected) s.focus.focus({ preventScroll: true });
+		else document.activeElement?.blur?.();
+		scrollTo(s.x, s.y);
+		for (const [e, t, l] of s.sc) {
+			e.scrollTop = t;
+			e.scrollLeft = l;
+		}
+		return true;
+	};
+	window.__audit = A;
+})()`
+
 // start opens the group's browser. mouse gives Chrome a mouse (hover: hover), as a desktop user has.
 func (au *audit) start(mouse bool) {
 	if mouse {
@@ -81,6 +331,11 @@ func (au *audit) start(mouse bool) {
 	}
 	// Reduced motion: section jumps scroll at once and dialogs open without a half-drawn frame.
 	au.b.call("Emulation.setEmulatedMedia", map[string]any{"features": []map[string]string{{"name": "prefers-reduced-motion", "value": "reduce"}}})
+	// The time zone and language of the machine must not show in the shots.
+	au.b.call("Emulation.setTimezoneOverride", map[string]any{"timezoneId": "UTC"})
+	au.b.call("Emulation.setLocaleOverride", map[string]any{"locale": "en-US"})
+	au.b.call("Page.addScriptToEvaluateOnNewDocument", map[string]any{"source": auditInit})
+	au.b.call("Accessibility.enable", nil)
 	au.size(1920, 1080, false)
 }
 
@@ -145,10 +400,12 @@ func (au *audit) pref(name, v string) {
 
 const auditLocked = `(document.documentElement.hasAttribute('data-sode-lock') || !!document.querySelector('.sode-lock__key[data-key="1"]')?.offsetParent)`
 
-// settle waits for the fonts, two frames and the end of every finite animation (at most 1.5 s).
+// settle waits for the fonts, two frames and the end of every finite animation. Each wait has a cap. A frame
+// never comes while Chrome does not draw the page, and an evaluate with no answer stops the group.
 const auditSettle = `(async () => {
-	await document.fonts.ready;
-	const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+	const cap = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r, ms))]);
+	await cap(document.fonts.ready, 3000);
+	const frame = () => cap(new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))), 500);
 	await frame();
 	const end = performance.now() + 1500;
 	const busy = () => document.getAnimations().some((a) => a.playState === 'running' && a.effect?.getComputedTiming().iterations !== Infinity);
@@ -161,12 +418,20 @@ func (au *audit) snap(page, state, how string, themes ...string) {
 	au.shoot(page, state, how, false, themes)
 }
 
-// snapFull shoots the whole page when it scrolls.
+// snapFull shoots the whole page. A page that does not scroll gets no shot, since its plain shot is the same.
 func (au *audit) snapFull(page, state, how string, themes ...string) {
 	au.shoot(page, state, how, true, themes)
 }
 
+// noTab is snap for a state that a Tab walk would change (a hover tip, a drag); why goes into the a11y file.
+func (au *audit) noTab(why, page, state, how string, themes ...string) {
+	au.keep = why
+	au.shoot(page, state, how, false, themes)
+}
+
 func (au *audit) shoot(page, state, how string, full bool, themes []string) {
+	keep := au.keep
+	au.keep = ""
 	au.last = page + " " + state
 	if len(themes) == 0 {
 		themes = []string{"light", "dark"}
@@ -177,16 +442,62 @@ func (au *audit) shoot(page, state, how string, full bool, themes []string) {
 			return
 		}
 	}
-	for _, th := range themes {
+	var clip map[string]any
+	if full {
+		if clip = au.fullClip(); clip == nil {
+			au.t.Logf("%s %s: the page does not scroll, so no full-page shot", page, state)
+			return
+		}
+		how += " (full page)"
+	}
+	norm, _ := json.Marshal(map[string]any{"ports": au.ports, "ids": au.ids})
+	view := fmt.Sprintf("%dx%d", au.w, au.h)
+	st := &auditState{Key: page + "|" + state + "|" + view}
+	first := len(au.frag.Rows)
+	for i, th := range themes {
 		au.js(`import('./device.js').then((m) => { m.setPref('theme', '` + th + `'); return true; })`)
 		au.wait("theme "+th, `document.documentElement.dataset.theme === '`+th+`'`)
 		au.js(auditSettle)
-		au.capture(page, state, how, th, full)
+		au.js(`window.__audit?.norm(` + string(norm) + `)`)
+		if f := au.capture(page, state, how, th, clip); f != "" {
+			st.Shots = append(st.Shots, f)
+		}
+		if i == 0 {
+			st.Tree = au.axTree()
+			au.fixTree(st.Tree)
+		}
+		au.js(`window.__audit?.restore()`)
 	}
 	if themes[len(themes)-1] != "light" {
 		au.js(`import('./device.js').then((m) => { m.setPref('theme', 'light'); return true; })`)
 		au.wait("theme light", `document.documentElement.dataset.theme === 'light'`)
+		au.js(auditSettle)
 	}
+	if len(st.Shots) == 0 {
+		return
+	}
+	st.Tab, st.TabSkipped = au.tabOrder(keep)
+	num := st.Shots[0][:strings.IndexByte(st.Shots[0], '-')]
+	data, _ := json.MarshalIndent(st, "", " ")
+	if err := os.WriteFile(filepath.Join(au.dir, ".a11y", num+".json"), data, 0o644); err != nil {
+		au.miss("write a11y: " + err.Error())
+		return
+	}
+	for i := first; i < len(au.frag.Rows); i++ {
+		au.frag.Rows[i].A11y = ".a11y/" + num + ".json"
+	}
+}
+
+func (au *audit) fullClip() map[string]any {
+	d, ok := au.js(`[innerWidth, innerHeight, Math.ceil(Math.max(document.documentElement.scrollHeight, document.body?.scrollHeight || 0))]`).([]any)
+	if !ok || len(d) != 3 {
+		return nil
+	}
+	w, h, sh := d[0].(float64), d[1].(float64), d[2].(float64)
+	if sh <= h+2 {
+		return nil
+	}
+	return map[string]any{"x": 0, "y": 0, "width": w, "height": min(sh, 16000), "scale": 1}
 }
 
 var auditSlugRe = regexp.MustCompile(`[^a-z0-9]+`)
@@ -199,21 +510,16 @@ func auditSlug(s string) string {
 	return s
 }
 
-func (au *audit) capture(page, state, how, theme string, full bool) {
+func (au *audit) capture(page, state, how, theme string, clip map[string]any) string {
 	params := map[string]any{"format": "png"}
-	if full {
-		if d, ok := au.js(`[innerWidth, innerHeight, Math.ceil(Math.max(document.documentElement.scrollHeight, document.body?.scrollHeight || 0))]`).([]any); ok && len(d) == 3 {
-			w, h, sh := d[0].(float64), d[1].(float64), d[2].(float64)
-			if sh > h+2 {
-				params["captureBeyondViewport"] = true
-				params["clip"] = map[string]any{"x": 0, "y": 0, "width": w, "height": min(sh, 16000), "scale": 1}
-			}
-		}
+	if clip != nil {
+		params["captureBeyondViewport"] = true
+		params["clip"] = clip
 	}
 	raw, err := au.b.send("Page.captureScreenshot", params)
 	if err != "" {
 		au.miss("screenshot failed: " + err)
-		return
+		return ""
 	}
 	var r struct{ Data []byte }
 	_ = json.Unmarshal(raw, &r)
@@ -225,7 +531,7 @@ func (au *audit) capture(page, state, how, theme string, full bool) {
 	au.n++
 	if e := os.WriteFile(filepath.Join(au.dir, name), r.Data, 0o644); e != nil {
 		au.miss("write " + name + ": " + e.Error())
-		return
+		return ""
 	}
 	p := au.b.problems()
 	var errs string
@@ -233,10 +539,140 @@ func (au *audit) capture(page, state, how, theme string, full bool) {
 		errs = strings.Join(p[au.errs:], " | ")
 		au.errs = len(p)
 	}
-	if full && params["clip"] != nil {
-		how += " (full page)"
-	}
 	au.frag.Rows = append(au.frag.Rows, auditRow{File: name, Page: page, State: state, View: view, Theme: theme, How: how, Errs: errs})
+	return name
+}
+
+// axKeep are the CDP properties that say what a control does or is; the rest are layout facts.
+var axKeep = map[string]bool{"disabled": true, "pressed": true, "checked": true, "expanded": true, "focused": true,
+	"selected": true, "required": true, "invalid": true, "readonly": true, "modal": true, "focusable": true,
+	"level": true, "multiselectable": true, "haspopup": true}
+
+// axTree reads the accessibility tree. Ignored nodes and nameless generic boxes give their children to their parent.
+func (au *audit) axTree() *axNode {
+	raw, err := au.b.send("Accessibility.getFullAXTree", map[string]any{})
+	if err != "" {
+		au.miss("accessibility tree: " + err)
+		return nil
+	}
+	type val struct{ Value any }
+	var r struct {
+		Nodes []struct {
+			NodeID     string `json:"nodeId"`
+			Ignored    bool
+			Role       *val
+			Name       *val
+			Value      *val
+			Properties []struct {
+				Name  string
+				Value val
+			}
+			ChildIDs []string `json:"childIds"`
+		}
+	}
+	if e := json.Unmarshal(raw, &r); e != nil || len(r.Nodes) == 0 {
+		au.miss("accessibility tree: no nodes")
+		return nil
+	}
+	idx := map[string]int{}
+	for i, n := range r.Nodes {
+		idx[n.NodeID] = i
+	}
+	str := func(v *val) string {
+		if v == nil || v.Value == nil {
+			return ""
+		}
+		return strings.Join(strings.Fields(fmt.Sprint(v.Value)), " ")
+	}
+	var walk func(i int) []*axNode
+	walk = func(i int) []*axNode {
+		n := r.Nodes[i]
+		var kids []*axNode
+		for _, c := range n.ChildIDs {
+			if j, ok := idx[c]; ok {
+				kids = append(kids, walk(j)...)
+			}
+		}
+		role := str(n.Role)
+		if n.Ignored || role == "InlineTextBox" {
+			return kids
+		}
+		x := &axNode{Role: role, Name: str(n.Name), Value: str(n.Value), Kids: kids}
+		for _, p := range n.Properties {
+			if !axKeep[p.Name] {
+				continue
+			}
+			switch v := p.Value.Value.(type) {
+			case bool:
+				if v {
+					x.States = append(x.States, p.Name)
+				}
+			case nil:
+			default:
+				if s := fmt.Sprint(v); s != "false" && s != "" {
+					x.States = append(x.States, p.Name+"="+s)
+				}
+			}
+		}
+		sort.Strings(x.States)
+		if (role == "generic" || role == "none" || role == "presentation") && x.Name == "" && len(x.States) == 0 {
+			return kids
+		}
+		return []*axNode{x}
+	}
+	top := walk(0)
+	if len(top) == 1 {
+		return top[0]
+	}
+	return &axNode{Role: "RootWebArea", Kids: top}
+}
+
+// tabOrder presses Tab from the start of the page (or of a modal dialog). It stops when the focus comes back round,
+// leaves the page or makes 200 stops. Then it puts the focus and the scroll back.
+func (au *audit) tabOrder(keep string) ([]string, string) {
+	if keep != "" {
+		return nil, keep
+	}
+	if v, _ := au.b.evalTry(`window.__audit?.tabRisk()`); v != "" {
+		s, _ := v.(string)
+		if v == nil {
+			s = "the page has no audit script"
+		}
+		return nil, s
+	}
+	if v, _ := au.b.evalTry(`window.__audit.tabStart()`); v != true {
+		au.js(`window.__audit.tabEnd()`)
+		return nil, "no start point for Tab"
+	}
+	out := []string{}
+	for i := 0; i < 200; i++ {
+		realKey(au.b, "Tab", "Tab", 9)
+		v, _ := au.b.evalTry(`window.__audit.tabStep()`)
+		s, ok := v.(string)
+		if !ok || s == "" {
+			break
+		}
+		if s != "skip" {
+			out = append(out, s)
+		}
+	}
+	if au.js(`window.__audit.tabEnd()`) == true {
+		for _, ty := range []string{"mousePressed", "mouseReleased"} {
+			au.b.call("Input.dispatchMouseEvent", map[string]any{"type": ty, "x": 2, "y": 2, "button": "left", "buttons": 1, "clickCount": 1})
+		}
+		au.js(`window.__audit.tabBack()`)
+		au.park()
+	}
+	var left any
+	for deadline := time.Now().Add(time.Second); time.Now().Before(deadline); time.Sleep(60 * time.Millisecond) {
+		if left, _ = au.b.evalTry(`window.__audit.tabRisk()`); left == "" {
+			break
+		}
+	}
+	if left != "" && left != nil {
+		au.miss(fmt.Sprintf("the Tab walk left the page changed: %v", left))
+	}
+	return out, ""
 }
 
 // pad signs in on the shown PIN pad. A held Lock hides the name box, and padName skips it.
@@ -276,6 +712,32 @@ func (au *audit) click(sel string) bool {
 	return true
 }
 
+// mouseClick is a real press and release at the middle of the element that expr gives.
+func (au *audit) mouseClick(expr string) bool {
+	r, ok := au.js(`(() => { const r = (` + expr + `).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`).([]any)
+	if !ok || len(r) != 2 {
+		return false
+	}
+	for _, ty := range []string{"mousePressed", "mouseReleased"} {
+		au.b.call("Input.dispatchMouseEvent", map[string]any{"type": ty, "x": r[0], "y": r[1], "button": "left", "buttons": map[bool]int{true: 1}[ty == "mousePressed"], "clickCount": 1})
+	}
+	return true
+}
+
+// tip moves the mouse over the element that expr gives and shoots its tip.
+func (au *audit) tip(expr, page, state, how string) {
+	au.last = page + " " + state
+	if !au.wait("the control with a tip", `!!(`+expr+`)?.getClientRects().length`) {
+		return
+	}
+	au.js(`(` + expr + `).scrollIntoView({block: 'center'}); true`)
+	hoverAt(au.b, `(`+expr+`)`)
+	if au.wait("a tip", `(() => { const t = document.querySelector('body > .sode__tip'); return !!t && !t.hidden && t.getBoundingClientRect().width > 0; })()`) {
+		au.noTab("a hover tip, which the Tab walk would replace", page, state, how, "light")
+	}
+	au.park()
+}
+
 // answerConfirm answers the churning-letter confirm after its lockout.
 func (au *audit) answerConfirm() bool {
 	if !au.wait("the confirm unlocks", `!document.getElementById('confirm').hidden && !document.getElementById('confirm-ok').disabled`) {
@@ -301,15 +763,18 @@ func (au *audit) gridAt(scope string, src, dst int) string {
 	return x
 }
 
-// tabsIn shoots each tab of the tab bar in the element that the JS expression box gives, in order.
+// tabsIn shoots each tab of the tab bar in the element that the JS expression box gives, in order. The tab that is
+// open at the start is skipped: the shot before this one shows it.
 func (au *audit) tabsIn(box, page, prefix, how string) {
 	list := `[...((` + box + `)?.querySelectorAll('[role="tab"]') || [])].filter((x) => x.getClientRects().length && !x.disabled)`
-	n, _ := au.js(list + `.length`).(float64)
-	if n == 0 {
+	labels, _ := au.js(list + `.filter((x) => x.getAttribute('aria-selected') !== 'true').map((x) => x.textContent.trim())`).([]any)
+	if n, _ := au.js(list + `.length`).(float64); n == 0 {
 		au.miss("no tabs in " + box)
 	}
-	for i := 0; i < int(n); i++ {
-		label, _ := au.js(fmt.Sprintf(`(() => { const x = %s[%d]; x.click(); return x.textContent.trim(); })()`, list, i)).(string)
+	for _, l := range labels {
+		label, _ := l.(string)
+		q, _ := json.Marshal(label)
+		au.js(`(() => { const x = ` + list + `.find((x) => x.textContent.trim() === ` + string(q) + `); x?.click(); return true; })()`)
 		au.sleep(250)
 		au.snap(page, prefix+"-tab-"+label, how+", "+label+" tab")
 	}
@@ -342,7 +807,7 @@ const auditMainReady = `document.documentElement.dataset.conn === 'up' && docume
 
 func auditMain(au *audit) {
 	t := au.t
-	sim := startSim(t)
+	sim := au.sim()
 	a := simApp(t, sim, func(c *config.Config) {
 		c.Users[0].Role = config.RoleAdministrator
 		c.Presets = []config.Preset{
@@ -356,7 +821,7 @@ func auditMain(au *audit) {
 			{URL: "https://example.com/rundown", Label: "Rundown", NewTab: true},
 		}
 	})
-	srv := seamServer(t, a)
+	srv := au.serve(a)
 	ana := userKey(t, a, "Ana")
 	waitNamesAndTally(t, a, ana)
 	au.start(true)
@@ -390,6 +855,22 @@ func auditMain(au *audit) {
 		}
 		au.js(`document.getElementById('clear-all').click(); true`)
 		au.wait("Clear empties the staged list", `document.querySelectorAll('#grid-staged-list li').length === 0`)
+	}
+
+	au.last = "multi destination"
+	if au.pick("src", simSrcName) {
+		add := func(n string) bool {
+			return au.wait("Destination lists "+n, `(() => { const t = document.getElementById('dst'); t.focus(); t.value = '`+n+`'; t.dispatchEvent(new Event('input', {bubbles: true})); return !!document.getElementById('dst-opt-0'); })()`) &&
+				au.click("#dst-add")
+		}
+		if add("4") && au.wait("one chip", `document.querySelectorAll('#dst-chips .sode__dst-chip').length === 1`) &&
+			add("5") && au.wait("two chips", `document.querySelectorAll('#dst-chips .sode__dst-chip').length === 2`) {
+			au.js(`document.activeElement?.blur(); true`)
+			au.park()
+			au.snap("main", "multi-destination-chips", "Source Zoom 1, then 4 and 5 added with the + button")
+		}
+		au.js(`document.getElementById('clear-all').click(); document.activeElement?.blur(); true`)
+		au.wait("Clear empties the boxes", `!document.getElementById('src').value && !document.querySelector('#dst-chips .sode__dst-chip')`)
 	}
 
 	au.last = "typed route"
@@ -468,10 +949,11 @@ func auditMain(au *audit) {
 	if au.wait("Clear is on", `!!document.querySelector('#flip[data-sode-tip]') || !!document.querySelector('#patch-view [data-sode-tip]:not([disabled])')`) {
 		hoverAt(au.b, `(document.querySelector('#flip[data-sode-tip]') || document.querySelector('#patch-view [data-sode-tip]:not([disabled])'))`)
 		if au.wait("a tip", `(() => { const t = document.querySelector('body > .sode__tip'); return !!t && !t.hidden && t.getBoundingClientRect().width > 0; })()`) {
-			au.snap("main", "tooltip", "mouse over a control with a tip")
+			au.noTab("a hover tip, which the Tab walk would replace", "main", "tooltip", "mouse over a control with a tip")
 		}
 		au.park()
 	}
+	au.tip(`document.getElementById('grid-open')`, "main", "tooltip-grid-button", "mouse over the Grid button")
 
 	au.last = "sign in"
 	if au.wait("Sign in on the chip", `!!document.getElementById('lock-chip-signin')?.offsetParent`) {
@@ -528,15 +1010,37 @@ func auditMain(au *audit) {
 		au.snap("main", "idle-density-3", "This browser's Density 3", "light")
 	}
 	au.pref("density", "")
+
+	// Last, since the new preset and its chip change the Bookmarks strip of every shot after it.
+	au.last = "broken preset"
+	uid := a.r().cfg.Routers[0].UID
+	gone := config.Ref{Router: uid, N: 2, Name: "GONE 3"}
+	lifeCommit(t, a, func(c *config.Config) {
+		c.Presets = append(config.ClonePresets(c.Presets), config.Preset{ID: "p-broken", Name: "Broken show", Items: []config.PresetItem{{
+			Src: config.Ref{Router: uid, N: 0}, Dsts: []config.Ref{{Router: uid, N: 1}, gone}}},
+			Broken: []config.Missing{{Kind: config.MissingDestination, Ref: gone}}})
+		c.Bookmarks = append(append([]config.Bookmark(nil), c.Bookmarks...), config.Bookmark{Key: "preset:global:p-broken", Label: "Broken show"})
+	})
+	chip := `[...document.querySelectorAll('#patch-view [data-presets] .sode__set')].find((c) => c.textContent.startsWith('Broken show'))`
+	if au.wait("the Broken show chip", `!!`+chip) {
+		au.js(chip + `.click(); true`)
+		if au.wait("the confirm", `!document.getElementById('confirm').hidden`) {
+			au.js(`document.getElementById('confirm-cancel').click(); true`)
+			if au.wait("the Broken banner", `document.querySelector('#patch-view [data-broken]')?.hidden === false`) {
+				au.park()
+				au.snap("main", "broken-preset-banner", "a preset with a Broken destination fired from its Bookmarks chip, then Cancel")
+			}
+		}
+	}
 }
 
 // auditRouters has two routers and a tie line, then stops router B (Degraded) and router A (Lost link).
 func auditRouters(au *audit) {
 	t := au.t
-	simA, stopA := startSimStoppable(t)
-	simB, stopB := startSimStoppable(t, simNames(t, "src 11 From A", "dst 3 Stage Mon"))
+	simA, stopA := au.simStoppable()
+	simB, stopB := au.simStoppable(simNames(t, "src 11 From A", "dst 3 Stage Mon"))
 	a := simRoutersApp(t, []string{simA, simB}, func(c *config.Config) { c.Users[0].Role = config.RoleAdministrator })
-	srv := seamServer(t, a)
+	srv := au.serve(a)
 	ana := userKey(t, a, "Ana")
 	uids := routerUIDs(a)
 	waitRouterRead(t, a, ana, uids[0], "DSM1")
@@ -624,11 +1128,26 @@ func auditRouters(au *audit) {
 		au.park()
 		au.snap("main", "lost-link-routers-down", "both simulators stopped")
 	}
+
+	// The router list shows only with three or more routers; with two a press swaps the router.
+	au.last = "router list menu"
+	sims := []string{au.sim(), au.sim(), au.sim()}
+	a3 := simRoutersApp(t, sims, func(c *config.Config) { c.Users[0].Role = config.RoleAdministrator })
+	srv3 := au.serve(a3)
+	k3 := userKey(t, a3, "Ana")
+	for _, uid := range routerUIDs(a3) {
+		waitRouterRead(t, a3, k3, uid, "DSM1")
+	}
+	menu := `[...document.querySelectorAll('.sode__router-menu')].find((m) => !m.hidden)`
+	if au.open(srv3.URL+"/", `document.documentElement.dataset.conn === 'up' && document.getElementById('dst-router')?.textContent.startsWith('Router A')`) &&
+		au.mouseClick(`document.getElementById('dst-router')`) && au.wait("the list of the routers", menu+`?.querySelectorAll('[role="menuitemradio"]').length === 3`) {
+		au.snap("main", "destination-router-list", "three routers, a press and release on the Destination box's router button")
+	}
 }
 
 func auditSettings(au *audit) {
 	t := au.t
-	sim := startSim(t)
+	sim := au.sim()
 	a := simApp(t, sim, func(c *config.Config) {
 		c.Users[0].Role = config.RoleAdministrator
 		c.Users[0].Persistent = true
@@ -637,7 +1156,7 @@ func auditSettings(au *audit) {
 		c.Users = append(c.Users, bo, cy)
 		c.Presets = []config.Preset{{ID: "p-in", Name: "Studio In", Items: []config.PresetItem{presetItem(simSrc, []int{1}, simDst)}}}
 	})
-	srv := seamServer(t, a)
+	srv := au.serve(a)
 	waitNamesAndTally(t, a, userKey(t, a, "Ana"))
 	au.start(true)
 
@@ -653,12 +1172,34 @@ func auditSettings(au *audit) {
 	if len(secs) < 14 {
 		au.miss(fmt.Sprintf("only %d Settings sections shown: %v", len(secs), secs))
 	}
+	// The last sections cannot scroll to the top, so they share one view and one shot.
+	go2 := func(name string) float64 {
+		y, _ := au.js(`(() => { const s = document.querySelector('fieldset[data-section="` + name + `"]'); s.scrollIntoView({block: 'start'}); dispatchEvent(new Event('scroll')); return scrollY; })()`).(float64)
+		return y
+	}
+	var groups [][]string
+	lastY := -1.0
 	for _, s := range secs {
 		name := s.(string)
-		au.js(`(() => { const s = document.querySelector('fieldset[data-section="` + name + `"]'); s.scrollIntoView({block: 'start'}); dispatchEvent(new Event('scroll')); return true; })()`)
-		au.sleep(300)
-		au.snap("settings", "section-"+name, "Settings, scrolled to the section")
+		y := go2(name)
+		if len(groups) > 0 && y == lastY {
+			groups[len(groups)-1] = append(groups[len(groups)-1], name)
+		} else {
+			groups = append(groups, []string{name})
+		}
+		lastY = y
 	}
+	for _, g := range groups {
+		go2(g[0])
+		au.sleep(300)
+		if len(g) == 1 {
+			au.snap("settings", "section-"+g[0], "Settings, scrolled to the section")
+		} else {
+			au.snap("settings", "section-"+g[0]+"-to-end", "Settings, scrolled to the end: "+strings.Join(g, ", "))
+		}
+	}
+
+	au.tip(`document.querySelector('#settings-view [data-sode-tip]:not([disabled])')`, "settings", "tooltip", "mouse over the first control in Settings with a tip")
 
 	au.last = "search"
 	au.js(`scrollTo(0, 0); document.getElementById('settings-find').focus(); true`)
@@ -693,6 +1234,8 @@ func auditSettings(au *audit) {
 	au.last = "export import"
 	au.js(`document.getElementById('xi-open')?.scrollIntoView({block: 'center'}); true`)
 	if au.click("#xi-open") && au.wait("Export & Import", `!!document.querySelector('.sode__xi')?.offsetParent`) {
+		// The Export button gets its size from a later answer.
+		au.wait("export size", `/\d B|kB|MB/.test(document.querySelector('.sode__xi')?.textContent || '')`)
 		au.snap("settings", "export-import-dialog", "Export & Import")
 		if au.click("#tab-xi-import-tab") {
 			au.sleep(300)
@@ -736,11 +1279,22 @@ func auditSettings(au *audit) {
 
 func auditPages(au *audit) {
 	t := au.t
-	sim := startSim(t)
+	sim := au.sim()
 	au.start(true)
 
+	au.last = "setup wait"
+	sa := setupApp(t)
+	sw := au.serve(sa)
+	if r := dialPeer(t, sa).ask("setupClaim", 1, nil); r["ok"] != true {
+		au.miss(fmt.Sprintf("the other browser's setup claim: %v", r))
+	} else if au.open(sw.URL+"/", `!!document.getElementById('setup-take')?.offsetParent`) {
+		au.park()
+		au.snap("wizard", "setup-wait", "another browser runs setup (a socket peer's setupClaim)")
+		au.tip(`document.getElementById('setup-take')`, "wizard", "setup-wait-tooltip", "mouse over Take control")
+	}
+
 	au.last = "wizard"
-	w := seamServer(t, setupApp(t, func(c *config.Config) { c.Routers[0].Address = sim }))
+	w := au.serve(setupApp(t, func(c *config.Config) { c.Routers[0].Address = sim }))
 	if au.open(w.URL+"/", `!document.getElementById('setup').hidden && document.getElementById('setup-title').textContent === 'Set up Sode'`) {
 		au.snap("wizard", "step-1-user-empty", "fresh install, no users")
 		typeIn := func(id, v string) {
@@ -767,9 +1321,9 @@ func auditPages(au *audit) {
 		}
 	}
 
-	sim2 := startSim(t)
+	sim2 := au.sim()
 	a := simApp(t, sim2, func(c *config.Config) { c.Users[0].Role = config.RoleAdministrator })
-	srv := seamServer(t, a)
+	srv := au.serve(a)
 	ana := userKey(t, a, "Ana")
 	waitNamesAndTally(t, a, ana)
 	auditTakes(t, a, ana, [2]int{5, 8}, [2]int{6, 9})
@@ -807,9 +1361,9 @@ func auditPages(au *audit) {
 	// A fresh Sode whose server can stop and start on one address. Its first server closes before any page holds a
 	// stream on it, since Close waits for open streams.
 	au.last = "server lost link"
-	sim3 := startSim(t)
+	sim3 := au.sim()
 	a3 := simApp(t, sim3, func(c *config.Config) { c.Users[0].Role = config.RoleAdministrator })
-	srv3 := seamServer(t, a3)
+	srv3 := au.serve(a3)
 	waitNamesAndTally(t, a3, userKey(t, a3, "Ana"))
 	auditTakes(t, a3, userKey(t, a3, "Ana"), [2]int{5, 8})
 	addr := strings.TrimPrefix(srv3.URL, "http://")
@@ -833,33 +1387,59 @@ func auditPages(au *audit) {
 		}
 		up()
 	}
+
+	// Native fire mode: a take of two routes goes as one router salvo (docs/agents/salvos.md).
+	au.last = "native fire"
+	simN := au.sim()
+	an := simApp(t, simN, func(c *config.Config) {
+		c.Users[0].Role = config.RoleAdministrator
+		c.Routers[0].FireMode = "native"
+	})
+	srvN := au.serve(an)
+	kn := userKey(t, an, "Ana")
+	waitNamesAndTally(t, an, kn)
+	if rec := apiPost(an, "/api/v1/takes", kn, `{"routes":[{"src":5,"dst":8,"levels":[1]},{"src":6,"dst":9,"levels":[1]}]}`, nil); rec.Code != 200 {
+		au.miss(fmt.Sprintf("native take: %d %s", rec.Code, rec.Body))
+	}
+	if au.open(srvN.URL+"/log", `[...document.querySelectorAll('#log-rows tr')].some((r) => /salvo/i.test(r.textContent))`) {
+		au.park()
+		au.snap("log", "native-fire-salvo-rows", "/log after a take of two routes in native fire mode")
+	}
+	if au.open(srvN.URL+"/#settings", `document.documentElement.dataset.view === 'settings'`) {
+		signInSettings(au.b)
+		au.js(`(() => { const s = document.querySelector('fieldset[data-section="routers"]'); s.scrollIntoView({block: 'start'}); dispatchEvent(new Event('scroll')); return true; })()`)
+		au.sleep(300)
+		au.park()
+		au.snap("settings", "section-routers-native-fire", "Settings > Routers with Multi destination set to native fire mode")
+	}
 }
 
 // auditPanelSet makes the panels of the panel groups: a Buttons panel with every common cell, a Grid panel, and two
 // more for the list.
-func auditPanelSet(t *testing.T, a *App, key string) (buttons, grid string) {
-	buttons = makePanel(t, a, key, fmt.Sprintf(`{"name":"Studio A","rows":4,"cols":8,"cells":[
+func auditPanelSet(au *audit, a *App, key string) (buttons, grid string) {
+	t := au.t
+	buttons = au.panel(makePanel(t, a, key, fmt.Sprintf(`{"name":"Studio A","rows":4,"cols":8,"cells":[
 		{"r":1,"c":1,"kind":"destination","n":%d},{"r":1,"c":2,"kind":"destination","n":3},
 		{"r":2,"c":1,"kind":"source","n":%d},{"r":2,"c":2,"kind":"source","n":4},{"r":2,"c":3,"kind":"source","n":5},
-		{"r":1,"c":7,"kind":"clear"},{"r":1,"c":8,"kind":"take"}],"settings":{"mode":"take"}}`, simDst, simSrc))
-	grid = makePanel(t, a, key, `{"name":"Studio grid","type":"grid","settings":{"mode":"take","levels":[1,2]}}`)
-	makePanel(t, a, key, `{"name":"Two rows","rows":2,"cols":8}`)
-	makePanel(t, a, key, `{"name":"EVS 1"}`)
-	makePanel(t, a, key, `{"name":"EVS 2"}`)
+		{"r":1,"c":7,"kind":"clear"},{"r":1,"c":8,"kind":"take"}],"settings":{"mode":"take"}}`, simDst, simSrc)))
+	grid = au.panel(makePanel(t, a, key, `{"name":"Studio grid","type":"grid","settings":{"mode":"take","levels":[1,2]}}`))
+	au.panel(makePanel(t, a, key, `{"name":"Two rows","rows":2,"cols":8}`))
+	au.panel(makePanel(t, a, key, `{"name":"EVS 1"}`))
+	au.panel(makePanel(t, a, key, `{"name":"EVS 2"}`))
 	return buttons, grid
 }
 
 func auditPanels(au *audit) {
 	t := au.t
-	sim := startSim(t)
+	sim := au.sim()
 	a := simApp(t, sim, func(c *config.Config) {
 		c.Users[0].Role = config.RoleAdministrator
 		c.Users = append(c.Users, mkUser(t, "Bo", "5678"))
 	})
-	srv := seamServer(t, a)
+	srv := au.serve(a)
 	ana := userKey(t, a, "Ana")
 	waitNamesAndTally(t, a, ana)
-	studio, _ := auditPanelSet(t, a, ana)
+	studio, _ := auditPanelSet(au, a, ana)
 	for _, d := range []string{"Desk", "Lobby tablet"} {
 		drop, _, _, err := a.mon.openStream(studio, d, "", streamWho{addr: "127.0.0.1", signIn: "user", user: idOf(a, "Ana")}, func() {})
 		if err != nil {
@@ -882,6 +1462,7 @@ func auditPanels(au *audit) {
 		au.park()
 		au.snap("panels", "detail-open-now", "row Studio A, two pages open")
 	}
+	au.tip(`[...document.querySelectorAll('[data-sode-tip]')].find((x) => x.getClientRects().length && !x.disabled && !x.closest('header'))`, "panels", "tooltip", "mouse over the first control on /panels with a tip")
 
 	act := func(kind, state, shown, how string, tabs string) {
 		au.last = state
@@ -947,14 +1528,20 @@ func auditPanels(au *audit) {
 	au.pref("density", "")
 }
 
+// edMenuAway puts the editor's smart menu away with a press in the sidebar, which keeps the selection.
+func (au *audit) edMenuAway() bool {
+	au.js(`document.getElementById('ed-side').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); true`)
+	return au.wait("the cell menu goes", `document.querySelector('.sode-ed__menu')?.hidden !== false`)
+}
+
 func auditEditor(au *audit) {
 	t := au.t
-	sim := startSim(t)
+	sim := au.sim()
 	a := simApp(t, sim, func(c *config.Config) { c.Users[0].Role = config.RoleAdministrator })
-	srv := seamServer(t, a)
+	srv := au.serve(a)
 	ana := userKey(t, a, "Ana")
 	waitNamesAndTally(t, a, ana)
-	buttons, grid := auditPanelSet(t, a, ana)
+	buttons, grid := auditPanelSet(au, a, ana)
 	au.start(true)
 
 	ready := `!document.documentElement.hasAttribute('data-sode-lock') && !!document.getElementById('ed-save')`
@@ -966,13 +1553,14 @@ func auditEditor(au *audit) {
 		pressSquare(au.b, 1, 1, false)
 		au.sleep(300)
 		au.snap("editor", "buttons-cell-menu", "a Destination cell pressed, its menu open")
-		au.esc()
+		au.edMenuAway()
 		au.sleep(300)
-		au.snap("editor", "buttons-cell-selected", "then Esc")
+		au.snap("editor", "buttons-cell-selected", "then a press in the sidebar, which puts the menu away")
 		au.tabsIn(`document.getElementById('ed-side')`, "editor", "buttons", "Buttons panel, cell selected")
 		pressSquare(au.b, 3, 5, false)
 		au.sleep(300)
-		au.snap("editor", "buttons-empty-square-selected", "an empty square pressed")
+		au.edMenuAway()
+		au.snap("editor", "buttons-empty-square-selected", "an empty square pressed, then a press in the sidebar")
 		menus(au, "editor", "buttons")
 		au.last = "templates"
 		if au.wait("Templates", `[...document.querySelectorAll('button')].some((x) => x.offsetParent && x.textContent.trim() === 'Templates')`) {
@@ -982,6 +1570,40 @@ func auditEditor(au *audit) {
 			au.esc()
 			au.sleep(300)
 		}
+
+		au.last = "art tool"
+		au.js(`window.auditTool = () => document.querySelector('.sode-arttool');
+			window.auditToolItem = () => auditTool()?.parentElement.querySelector(':scope > .bl-menu__item');
+			true`)
+		pressSquare(au.b, 2, 1, false)
+		pressSquare(au.b, 2, 3, true)
+		if au.wait("three cells with the menu", `document.querySelectorAll('.sode-ed__sq.is-sel').length === 3 && !document.querySelector('.sode-ed__menu').hidden && !!auditToolItem()`) {
+			au.js(`(() => { const i = auditToolItem(); i.focus(); i.dispatchEvent(new KeyboardEvent('keydown', { key: i.parentElement.dataset.subSide === 'left' ? 'ArrowLeft' : 'ArrowRight', bubbles: true, cancelable: true })); return true; })()`)
+			if au.wait("the Artwork flyout", `getComputedStyle(auditTool()).display !== 'none' && document.activeElement === auditTool().querySelector('input[type=search]')`) {
+				au.snap("editor", "buttons-art-tool", "three Source cells selected, Artwork in the cell menu")
+			}
+			au.js(`document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); true`)
+			au.wait("the flyout closes", `document.activeElement === document.getElementById('ed-grid')`)
+		}
+
+		au.last = "icon library"
+		pressSquare(au.b, 2, 1, false)
+		au.edMenuAway()
+		if au.wait("the Cell tab", `document.querySelector('#ed-side .bl-tab[aria-selected="true"]')?.textContent === 'Cell'`) {
+			au.js(`[...document.querySelectorAll('#panel-ed-cell .bl-btn')].find((x) => x.textContent === 'Choose icon')?.click(); true`)
+			if au.wait("the icon picker", `!!document.getElementById('ed-lib-open')?.offsetParent`) {
+				au.sleep(300)
+				au.snap("editor", "buttons-choose-icon", "a Source cell, Choose icon in the Cell tab")
+				au.js(`document.getElementById('ed-lib-open').click(); true`)
+				if au.wait("the Icon library", `document.getElementById('ed-lib-dialog')?.hidden === false`) {
+					au.sleep(300)
+					au.snap("editor", "buttons-icon-library", "Choose icon, then the Icon library button")
+					au.js(`document.getElementById('ed-lib-close').click(); true`)
+					au.wait("the Icon library closes", `document.getElementById('ed-lib-dialog').hidden`)
+				}
+			}
+		}
+		au.wait("the art tool and icon library changed nothing", `document.getElementById('ed-state').textContent === 'Saved'`)
 	}
 
 	au.last = "live editor"
@@ -998,7 +1620,8 @@ func auditEditor(au *audit) {
 		au.sleep(500)
 		au.park()
 		au.snap("editor", "grid-open", "editor of a Grid panel")
-		au.js(`document.querySelector('#ed-sources-list li[data-id="7"]')?.click(); true`)
+		// data-id is the wire number, one less than the number shown.
+		au.js(`document.querySelector('#ed-sources-list li[data-id="6"]')?.click(); true`)
 		au.sleep(300)
 		au.snap("editor", "grid-source-selected", "source 7 pressed in the Sources list")
 		au.tabsIn(`document.getElementById('ed-side')`, "editor", "grid", "Grid panel, source 7 selected")
@@ -1036,12 +1659,13 @@ func menus(au *audit, page, prefix string) {
 
 func auditPanelRun(au *audit) {
 	t := au.t
-	sim := startSim(t)
-	a := simApp(t, sim)
-	srv := seamServer(t, a)
+	sim := au.sim()
+	// Trusted, since a Public or Both panel and a panel key need it.
+	a := simApp(t, sim, func(c *config.Config) { c.Users[0].Role = config.RoleTrusted })
+	srv := au.serve(a)
 	ana := userKey(t, a, "Ana")
 	waitNamesAndTally(t, a, ana)
-	buttons, grid := auditPanelSet(t, a, ana)
+	buttons, grid := auditPanelSet(au, a, ana)
 	au.start(true)
 
 	au.last = "buttons panel"
@@ -1103,17 +1727,48 @@ func auditPanelRun(au *audit) {
 			au.pref("density", "")
 		}
 	}
+
+	cells := fmt.Sprintf(`"cells":[{"r":1,"c":1,"kind":"destination","n":%d},{"r":1,"c":2,"kind":"source","n":%d},{"r":1,"c":3,"kind":"take"}],"settings":{"mode":"take"}`, simDst, simSrc)
+	named := `document.querySelector('.sode-panel__cell--destination span')?.textContent === 'DSM1'`
+
+	au.last = "public panel"
+	pub := au.panel(makePanel(t, a, ana, `{"name":"Lobby","acts":"public",`+cells+`}`))
+	if au.open(srv.URL+"/panels/"+pub+"?instance=Lobby", `document.getElementById('panel-title')?.textContent === 'Lobby' && `+named) {
+		au.park()
+		au.snap("panel-public", "idle", "a Public panel by its plain address: no sign-in")
+	}
+
+	au.last = "both panel"
+	both := au.panel(makePanel(t, a, ana, `{"name":"Wall","acts":"both",`+cells+`}`))
+	secret, _ := mintKey(t, a, ana, both)
+	if au.open(srv.URL+"/panels/"+both+"?instance=Lobby#key="+strings.TrimPrefix(secret, keyPrefix), `document.getElementById('panel-title')?.textContent === 'Wall' && `+named) {
+		au.park()
+		au.snap("panel-both", "keyed-link", "a Both panel by its keyed link")
+	}
+
+	au.last = "kiosk panel"
+	kiosk := au.panel(makePanel(t, a, ana, `{"name":"Wall kiosk","acts":"api",`+cells+`}`))
+	_, body := mintKey(t, a, ana, kiosk)
+	link, _ := body["link"].(string)
+	if au.open(srv.URL+"/"+link+"&kiosk=1", `document.getElementById('panel-title')?.textContent === 'Wall kiosk' && document.documentElement.hasAttribute('data-sode-kiosk') && `+named) {
+		au.park()
+		au.snap("panel-kiosk", "keyed-link-kiosk", "an API panel by its keyed link with kiosk=1")
+		mintKey(t, a, ana, kiosk)
+		if au.wait("the ended-key note", `!!document.getElementById('panels-note')?.textContent.includes('rotated or revoked')`) {
+			au.snap("panel-kiosk", "ended-key-note", "then a new key for the same instance over REST")
+		}
+	}
 }
 
 // auditPhone is the phone layout: a touch window of 390x844 with no mouse.
 func auditPhone(au *audit) {
 	t := au.t
-	sim := startSim(t)
+	sim := au.sim()
 	a := simApp(t, sim, func(c *config.Config) { c.Users[0].Role = config.RoleAdministrator })
-	srv := seamServer(t, a)
+	srv := au.serve(a)
 	ana := userKey(t, a, "Ana")
 	waitNamesAndTally(t, a, ana)
-	buttons, grid := auditPanelSet(t, a, ana)
+	buttons, grid := auditPanelSet(au, a, ana)
 	auditTakes(t, a, ana, [2]int{5, 8}, [2]int{6, 9})
 	au.start(false)
 	au.size(390, 844, true)
@@ -1127,9 +1782,16 @@ func auditPhone(au *audit) {
 	if au.wait("the phone layout", phone+` && !!document.querySelector('#m-recent .sode-m__recent-row')?.offsetParent`) {
 		au.snap("main", "phone-idle", "390x844 touch window", light...)
 		au.snapFull("main", "phone-idle-full", "390x844 touch window", light...)
-		au.js(`document.getElementById('m-src')?.click(); true`)
-		au.sleep(500)
-		au.snap("main", "phone-compose-source", "Source step pressed", light...)
+		au.last = "phone source step"
+		au.js(`(() => { const t = document.getElementById('m-src'); t.focus(); t.value = 'Zo'; t.dispatchEvent(new Event('input', {bubbles: true})); return true; })()`)
+		if au.wait("the phone's matches", `document.getElementById('m-matches')?.hidden === false && !!document.querySelector('#m-matches li')`) {
+			au.snap("main", "phone-source-matches", "typed Zo in the Source step", light...)
+			au.js(`document.querySelector('#m-matches li').click(); true`)
+			if au.wait("the Destination step", `document.getElementById('m-dst')?.hidden === false`) {
+				au.snap("main", "phone-destination-step", "then a press on the first match", light...)
+			}
+		}
+		au.js(`document.getElementById('m-cancel')?.click(); document.activeElement?.blur(); true`)
 	}
 
 	au.last = "phone settings"
@@ -1181,13 +1843,13 @@ func auditPhone(au *audit) {
 // auditApproval is a Trusted user's save that needs an Administrator's approval, and the approver's card.
 func auditApproval(au *audit) {
 	t := au.t
-	sim := startSim(t)
+	sim := au.sim()
 	a := simApp(t, sim, func(c *config.Config) {
 		c.Users[0].Role, c.Users[0].Persistent = config.RoleTrusted, true
 		c.Users = append(c.Users, mkUser(t, "Bo", "567890"))
 		withAdministrator(c)
 	})
-	srv := seamServer(t, a)
+	srv := au.serve(a)
 	approver(t, a, "Ada", "2468")
 	au.start(true)
 
@@ -1212,20 +1874,26 @@ func auditApproval(au *audit) {
 	asked(t, bo.askSave(7, map[string]any{"hiddenDsts": "Studio B"}))
 	if au.wait("approver card", `!!document.querySelector('[data-approval-card]')?.offsetParent`) {
 		au.snap("settings", "approval-approver-card", "another user (Bo) asks for a save")
-		au.js(`location.hash = ''; true`)
-		au.sleep(600)
-		if v, _ := au.b.evalTry(`!!document.querySelector('[data-approval-card]')?.offsetParent`); v == true {
+		// The unsaved edit makes the first Home key warn and the second discard it. A navigation would stop on
+		// the page's beforeunload prompt instead.
+		home := `document.documentElement.dataset.view !== 'settings'`
+		for i := 0; i < 3; i++ {
+			if v, _ := au.b.evalTry(home); v == true {
+				break
+			}
+			au.js(`document.activeElement?.blur(); true`)
+			realKeyMods(au.b, "H", "KeyH", 72, modAlt|modShift)
+			au.sleep(500)
+		}
+		if au.wait("the card on the main page", home+` && !!document.querySelector('[data-approval-card]')?.offsetParent`) {
+			au.park()
 			au.snap("main", "approval-approver-card", "the card on the main page")
 		}
 	}
 }
 
 const auditNotReached = `
-- Setup wait page ("Take control" while another browser runs the wizard): needs a second browser in the wizard; not captured.
-- Main page multi-destination chips and the Destination box's router list menu (a touch hold on the router chip): not captured.
-- Panel kiosk mode, Public and Both panels, keyed links and the ended-key note: not captured.
-- Native fire mode (router salvos) and Broken presets banner: not captured.
-- Panel editor art tool, icon library and template pickers: only reached where a tab shows them.
+- Panel editor template pickers: only reached where the editor bar shows them.
 `
 
 func writeAuditIndex(t *testing.T, dir string) {
@@ -1247,13 +1915,30 @@ func writeAuditIndex(t *testing.T, dir string) {
 	for _, fr := range frags {
 		n += len(fr.Rows)
 	}
-	fmt.Fprintf(&sb, "# Audit screenshots\n\nMade by `TestChromeAuditCapture` (internal/app/auditcapture_browser_test.go) against swp08sim. %d PNGs.\n\n", n)
-	sb.WriteString("| File | Page | State | Viewport | Theme | How reached | Page errors |\n|---|---|---|---|---|---|---|\n")
+	fmt.Fprintf(&sb, "# Audit screenshots\n\nMade by `TestChromeAuditCapture` (internal/app/auditcapture_browser_test.go) against swp08sim. %d PNGs. "+
+		"Clock times, dates, ages, ports and keys in the shown text are fixed values, so two runs match. "+
+		"Each state's accessibility tree and Tab order is in the A11y file; `TestChromeAuditCompare` compares two runs. "+
+		"Page errors are in [errors.md](errors.md), since they change from run to run.\n\n", n)
+	sb.WriteString("| File | Page | State | Viewport | Theme | How reached | A11y |\n|---|---|---|---|---|---|---|\n")
 	cell := func(s string) string { return strings.ReplaceAll(strings.ReplaceAll(s, "|", "\\|"), "\n", " ") }
+	var errs strings.Builder
+	errs.WriteString("# Page errors\n\nConsole errors and failed loads seen at each shot. Ports and panel IDs are replaced. Which ones show depends on timing.\n\n| File | Page errors |\n|---|---|\n")
+	port, id := regexp.MustCompile(`(127\.0\.0\.1|localhost):\d+`), regexp.MustCompile(`\bp-[0-9a-f]{8}\b`)
 	for _, fr := range frags {
 		for _, r := range fr.Rows {
-			fmt.Fprintf(&sb, "| [%s](%s) | %s | %s | %s | %s | %s | %s |\n", r.File, r.File, cell(r.Page), cell(r.State), r.View, r.Theme, cell(r.How), cell(r.Errs))
+			a11y := ""
+			if r.A11y != "" {
+				a11y = fmt.Sprintf("[%s](%s)", strings.TrimPrefix(r.A11y, ".a11y/"), r.A11y)
+			}
+			fmt.Fprintf(&sb, "| [%s](%s) | %s | %s | %s | %s | %s | %s |\n", r.File, r.File, cell(r.Page), cell(r.State), r.View, r.Theme, cell(r.How), a11y)
+			if r.Errs != "" {
+				e := id.ReplaceAllString(port.ReplaceAllString(r.Errs, "$1:PORT"), "p-ID")
+				fmt.Fprintf(&errs, "| [%s](%s) | %s |\n", r.File, r.File, cell(e))
+			}
 		}
+	}
+	if err := os.WriteFile(filepath.Join(dir, "errors.md"), []byte(errs.String()), 0o644); err != nil {
+		t.Error(err)
 	}
 	if refs, _ := filepath.Glob(filepath.Join(dir, "ref-main-grid-*.png")); len(refs) > 0 {
 		sb.WriteString("\n## Reference: Grid panel on origin/main (before the kit move)\n\nMade by a throwaway test in a scratch worktree of origin/main, same panel and presses as the panel-grid rows (idle, crosspoints 12/4 and 13/5 staged, then routed), 1920x1080.\n\n")
@@ -1275,5 +1960,376 @@ func writeAuditIndex(t *testing.T, dir string) {
 	sb.WriteString("\nStates the capture does not try:\n" + auditNotReached)
 	if err := os.WriteFile(filepath.Join(dir, "index.md"), []byte(sb.String()), 0o644); err != nil {
 		t.Error(err)
+	}
+}
+
+// TestChromeAuditCompare compares the capture in SODE_AUDIT_DIR with the one in SODE_AUDIT_BASE, state by state.
+// A changed role, state, nesting or Tab stop fails; added words are a warning (audit/spec.md section 4). Pixel
+// changes are facts for the reviewer, never a failure. It writes compare.md into SODE_AUDIT_DIR.
+func TestChromeAuditCompare(t *testing.T) {
+	base, dir := os.Getenv("SODE_AUDIT_BASE"), os.Getenv("SODE_AUDIT_DIR")
+	if base == "" || dir == "" {
+		t.Skip("audit compare runs only with SODE_AUDIT_BASE and SODE_AUDIT_DIR set")
+	}
+	was, now := loadAuditStates(t, base), loadAuditStates(t, dir)
+	keys := map[string]bool{}
+	for k := range was {
+		keys[k] = true
+	}
+	for k := range now {
+		keys[k] = true
+	}
+	order := make([]string, 0, len(keys))
+	for k := range keys {
+		order = append(order, k)
+	}
+	sort.Strings(order)
+	wasPNG, nowPNG := auditShotFiles(base), auditShotFiles(dir)
+	var sb strings.Builder
+	fmt.Fprintf(&sb, "# Audit compare\n\nBase %s, new %s.\n\n", base, dir)
+	fails, warns, same := 0, 0, 0
+	for _, k := range order {
+		x, y := was[k], now[k]
+		var bad, warn, px []string
+		switch {
+		case y == nil:
+			bad = append(bad, "state not captured in the new run")
+		case x == nil:
+			warn = append(warn, "new state, not in the base")
+		default:
+			bad, warn = compareAuditState(x, y)
+		}
+		for _, th := range []string{"light", "dark"} {
+			a, b := wasPNG[k+"|"+th], nowPNG[k+"|"+th]
+			if a == "" || b == "" {
+				continue
+			}
+			if d := pngDiff(filepath.Join(base, a), filepath.Join(dir, b)); d != "" {
+				px = append(px, th+": "+d)
+			}
+		}
+		if len(bad)+len(warn)+len(px) == 0 {
+			same++
+			continue
+		}
+		fmt.Fprintf(&sb, "## %s\n\n", k)
+		for _, s := range bad {
+			fmt.Fprintf(&sb, "- FAIL %s\n", s)
+		}
+		for _, s := range warn {
+			fmt.Fprintf(&sb, "- warn %s\n", s)
+		}
+		for _, s := range px {
+			fmt.Fprintf(&sb, "- pixels %s\n", s)
+		}
+		sb.WriteString("\n")
+		if len(bad) > 0 {
+			fails++
+			if len(bad) > 6 {
+				bad = append(bad[:6], fmt.Sprintf("and %d more", len(bad)-6))
+			}
+			t.Errorf("%s:\n  %s", k, strings.Join(bad, "\n  "))
+		}
+		if len(warn) > 0 {
+			warns++
+			t.Logf("%s (warning):\n  %s", k, strings.Join(warn, "\n  "))
+		}
+		for _, s := range px {
+			t.Logf("%s: pixels %s", k, s)
+		}
+	}
+	fmt.Fprintf(&sb, "%d states: %d unchanged, %d with failures, %d with warnings.\n", len(order), same, fails, warns)
+	t.Logf("%d states: %d unchanged, %d with failures, %d with warnings (compare.md)", len(order), same, fails, warns)
+	if err := os.WriteFile(filepath.Join(dir, "compare.md"), []byte(sb.String()), 0o644); err != nil {
+		t.Error(err)
+	}
+}
+
+func loadAuditStates(t *testing.T, dir string) map[string]*auditState {
+	files, _ := filepath.Glob(filepath.Join(dir, ".a11y", "*.json"))
+	if len(files) == 0 {
+		t.Fatalf("no .a11y/*.json in %s", dir)
+	}
+	out := map[string]*auditState{}
+	for _, f := range files {
+		data, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var st auditState
+		if err := json.Unmarshal(data, &st); err != nil {
+			t.Fatalf("%s: %v", f, err)
+		}
+		if out[st.Key] != nil {
+			t.Fatalf("%s: state %s is in two files", f, st.Key)
+		}
+		out[st.Key] = &st
+	}
+	return out
+}
+
+// auditShotFiles maps page|state|viewport|theme to its PNG, from the group files.
+func auditShotFiles(dir string) map[string]string {
+	out := map[string]string{}
+	files, _ := filepath.Glob(filepath.Join(dir, ".audit-*.json"))
+	for _, f := range files {
+		var fr auditFrag
+		if data, err := os.ReadFile(f); err == nil && json.Unmarshal(data, &fr) == nil {
+			for _, r := range fr.Rows {
+				out[r.Page+"|"+r.State+"|"+r.View+"|"+r.Theme] = r.File
+			}
+		}
+	}
+	return out
+}
+
+// colorFar is a change of more than 2 in a channel. Chrome's raster can change a channel by 1 from run to run on
+// curves and text edges.
+func colorFar(a, b color.RGBA) bool {
+	d := func(x, y uint8) bool { return int(x)-int(y) > 2 || int(y)-int(x) > 2 }
+	return d(a.R, b.R) || d(a.G, b.G) || d(a.B, b.B) || d(a.A, b.A)
+}
+
+// pngDiff gives the count and box of the pixels that differ, or "" when none do.
+func pngDiff(a, b string) string {
+	x, y := loadPNG(a), loadPNG(b)
+	if x == nil || y == nil {
+		return "cannot read"
+	}
+	if x.Bounds() != y.Bounds() {
+		return fmt.Sprintf("size %v, was %v", y.Bounds().Size(), x.Bounds().Size())
+	}
+	n, box := 0, image.Rectangle{}
+	bd := x.Bounds()
+	for j := bd.Min.Y; j < bd.Max.Y; j++ {
+		for i := bd.Min.X; i < bd.Max.X; i++ {
+			if colorFar(x.RGBAAt(i, j), y.RGBAAt(i, j)) {
+				n++
+				box = box.Union(image.Rect(i, j, i+1, j+1))
+			}
+		}
+	}
+	if n == 0 {
+		return ""
+	}
+	return fmt.Sprintf("%d differ in %v", n, box)
+}
+
+func loadPNG(p string) *image.RGBA {
+	f, err := os.Open(p)
+	if err != nil {
+		return nil
+	}
+	defer f.Close()
+	im, err := png.Decode(f)
+	if err != nil {
+		return nil
+	}
+	if r, ok := im.(*image.RGBA); ok {
+		return r
+	}
+	r := image.NewRGBA(im.Bounds())
+	draw.Draw(r, r.Bounds(), im, im.Bounds().Min, draw.Src)
+	return r
+}
+
+// axLine is one node of a flat tree: text nodes become the text of their parent.
+type axLine struct {
+	Key, Name, Value, Text, States string
+}
+
+func axFlat(n *axNode, parent string, out *[]axLine) {
+	if n == nil {
+		return
+	}
+	i := len(*out)
+	*out = append(*out, axLine{Key: parent + "> " + n.Role, Name: n.Name, Value: n.Value, States: strings.Join(n.States, " ")})
+	var text []string
+	for _, k := range n.Kids {
+		if k.Role == "StaticText" {
+			text = append(text, k.Name)
+			continue
+		}
+		axFlat(k, (*out)[i].Key+" ", out)
+	}
+	(*out)[i].Text = strings.Join(text, " ")
+}
+
+// addedWords is true when now holds every word of was, in order: words were only added.
+func addedWords(was, now string) bool {
+	// Case is style (text-transform shows in names), so it does not count.
+	w, n := strings.Fields(strings.ToLower(was)), strings.Fields(strings.ToLower(now))
+	j := 0
+	for _, x := range n {
+		if j < len(w) && x == w[j] {
+			j++
+		}
+	}
+	return j == len(w)
+}
+
+// lcs pairs the items of a and b that eq matches, in order. It gives the pairs as index pairs.
+func lcs(na, nb int, eq func(i, j int) bool) [][2]int {
+	tbl := make([][]int32, na+1)
+	for i := range tbl {
+		tbl[i] = make([]int32, nb+1)
+	}
+	for i := na - 1; i >= 0; i-- {
+		for j := nb - 1; j >= 0; j-- {
+			if eq(i, j) {
+				tbl[i][j] = tbl[i+1][j+1] + 1
+			} else {
+				tbl[i][j] = max(tbl[i+1][j], tbl[i][j+1])
+			}
+		}
+	}
+	var out [][2]int
+	for i, j := 0, 0; i < na && j < nb; {
+		switch {
+		case eq(i, j) && tbl[i][j] == tbl[i+1][j+1]+1:
+			out = append(out, [2]int{i, j})
+			i++
+			j++
+		case tbl[i+1][j] >= tbl[i][j+1]:
+			i++
+		default:
+			j++
+		}
+	}
+	return out
+}
+
+// textChange sorts one text change: added words warn, any other change fails.
+func textChange(what, was, now string, bad, warn *[]string) {
+	if was == now {
+		return
+	}
+	msg := fmt.Sprintf("%s %q, was %q", what, now, was)
+	if addedWords(was, now) {
+		*warn = append(*warn, msg)
+	} else {
+		*bad = append(*bad, msg)
+	}
+}
+
+// A textOnly node can come with added words and no control, so an extra one is a warning.
+var textOnly = map[string]bool{"paragraph": true, "StaticText": true, "LabelText": true, "note": true, "status": true, "strong": true, "emphasis": true}
+
+func compareAuditState(x, y *auditState) (bad, warn []string) {
+	if x.Tree == nil || y.Tree == nil {
+		return []string{"no accessibility tree in one of the runs"}, nil
+	}
+	var a, b []axLine
+	axFlat(x.Tree, "", &a)
+	axFlat(y.Tree, "", &b)
+	pairs := lcs(len(a), len(b), func(i, j int) bool { return a[i].Key == b[j].Key })
+	ai, bi := 0, 0
+	gone := func(l axLine, sign string) {
+		role := l.Key[strings.LastIndex(l.Key, "> ")+2:]
+		label := l.Name
+		if label == "" {
+			label = l.Text
+		}
+		msg := fmt.Sprintf("%s %s %q %s", sign, short(l.Key), label, l.States)
+		if textOnly[role] && !strings.Contains(l.States, "focusable") && sign == "extra" {
+			warn = append(warn, msg)
+		} else {
+			bad = append(bad, msg)
+		}
+	}
+	for _, p := range append(pairs, [2]int{len(a), len(b)}) {
+		for ; ai < p[0]; ai++ {
+			gone(a[ai], "missing")
+		}
+		for ; bi < p[1]; bi++ {
+			gone(b[bi], "extra")
+		}
+		if p[0] == len(a) {
+			break
+		}
+		o, n := a[p[0]], b[p[1]]
+		if o.States != n.States {
+			bad = append(bad, fmt.Sprintf("%s %q states [%s], was [%s]", short(n.Key), n.Name, n.States, o.States))
+		}
+		textChange(short(n.Key)+" name", o.Name, n.Name, &bad, &warn)
+		textChange(short(n.Key)+" value", o.Value, n.Value, &bad, &warn)
+		textChange(short(n.Key)+" text", o.Text, n.Text, &bad, &warn)
+		ai, bi = p[0]+1, p[1]+1
+	}
+
+	switch {
+	case x.TabSkipped != "" || y.TabSkipped != "":
+		if x.TabSkipped != y.TabSkipped {
+			bad = append(bad, fmt.Sprintf("Tab walk skipped %q, was %q", y.TabSkipped, x.TabSkipped))
+		}
+	default:
+		role := func(s string) string { return s[:strings.IndexByte(s+" ", ' ')] }
+		name := func(s string) string { return strings.Trim(s[strings.IndexByte(s+" ", ' ')+1:], `"`) }
+		tp := lcs(len(x.Tab), len(y.Tab), func(i, j int) bool {
+			return role(x.Tab[i]) == role(y.Tab[j]) && addedWords(name(x.Tab[i]), name(y.Tab[j]))
+		})
+		ti, tj := 0, 0
+		for _, p := range append(tp, [2]int{len(x.Tab), len(y.Tab)}) {
+			for ; ti < p[0]; ti++ {
+				bad = append(bad, fmt.Sprintf("Tab stop %d missing: %s", ti+1, x.Tab[ti]))
+			}
+			for ; tj < p[1]; tj++ {
+				bad = append(bad, fmt.Sprintf("Tab stop %d extra: %s", tj+1, y.Tab[tj]))
+			}
+			if p[0] == len(x.Tab) {
+				break
+			}
+			if x.Tab[p[0]] != y.Tab[p[1]] {
+				warn = append(warn, fmt.Sprintf("Tab stop %d %s, was %s", p[1]+1, y.Tab[p[1]], x.Tab[p[0]]))
+			}
+			ti, tj = p[0]+1, p[1]+1
+		}
+	}
+	return bad, warn
+}
+
+// short is the end of a role path, enough to find the node in a report.
+func short(key string) string {
+	p := strings.Split(key, " > ")
+	if len(p) > 3 {
+		p = p[len(p)-3:]
+	}
+	return strings.Join(p, " > ")
+}
+
+// panel gives a fixed shown name to a panel ID, in the order the group makes them.
+func (au *audit) panel(id string) string {
+	if au.ids[id] == "" {
+		au.ids[id] = fmt.Sprintf("p-%08d", len(au.ids)+1)
+	}
+	return id
+}
+
+// fixTree puts the tree's names and values through the page's norm rules.
+func (au *audit) fixTree(root *axNode) {
+	var all []*string
+	var walk func(n *axNode)
+	walk = func(n *axNode) {
+		all = append(all, &n.Name, &n.Value)
+		for _, k := range n.Kids {
+			walk(k)
+		}
+	}
+	if root == nil {
+		return
+	}
+	walk(root)
+	list := make([]string, len(all))
+	for i, p := range all {
+		list[i] = *p
+	}
+	q, _ := json.Marshal(list)
+	got, ok := au.js(`window.__audit.fixAll(` + string(q) + `)`).([]any)
+	if !ok || len(got) != len(all) {
+		au.miss("could not fix the tree's text")
+		return
+	}
+	for i, p := range all {
+		*p, _ = got[i].(string)
 	}
 }
