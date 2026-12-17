@@ -37,10 +37,3 @@ function settingsButton() {
 
 const bar = $('home-bar');
 panelsBar(bar, { panels: true, first: gridButton(), settings: settingsButton(), conn: $('conn') });
-
-// The bar is out of the page's flow, across the window's top (bar.css). The page starts under it (desktop.css), also
-// when it wraps to more rows at a large Scale.
-new ResizeObserver(() => {
-  const h = bar.getBoundingClientRect().height;
-  if (h) document.documentElement.style.setProperty('--sode-bar-h', `${h}px`);
-}).observe(bar);

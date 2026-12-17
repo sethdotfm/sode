@@ -244,6 +244,19 @@ function build() {
     stepOffered: stepOpen,
   });
   document.body.append(chip.root);
+  on('barMade', dockChip);
+}
+
+// The Lock bar is a group of the page header (a kit toolbar, panelsbar.js), after the title, while no Lock covers the
+// page. Under a Lock it goes to the body, where lock.css puts it inside the overlay's border. A page with no such header
+// (a panel page) keeps it on the body, where it floats (lock.css).
+function dockChip() {
+  if (!chip) return;
+  const bar = document.documentElement.hasAttribute('data-sode-lock') ? null : document.querySelector('.sode-bar');
+  const title = bar?.querySelector(':scope > .sode-panels__title');
+  if (title) {
+    if (title.nextElementSibling !== chip.root) title.after(chip.root);
+  } else if (chip.root.parentElement !== document.body) document.body.append(chip.root);
 }
 
 function say(text, bad = false) {
@@ -263,6 +276,7 @@ function render() {
   build();
   chip.update(L, showChip, V.mode === MODE.LOCK || L.held, L.user || who, chipSignInShown(L, V, covered));
   document.documentElement.toggleAttribute('data-sode-chip', !!showChip);
+  dockChip();
   if (showChip) placeChip();
 }
 
@@ -395,6 +409,7 @@ function hideLock() {
     root.hidden = true;
     for (const a of brand.getAnimations()) a.cancel();
     delete document.documentElement.dataset.sodeLock;
+    dockChip();
     setHand(false);
   }, out + 100);
   if (before?.isConnected) before.focus?.({ preventScroll: true });

@@ -175,9 +175,9 @@ function update() {
 }
 
 // The title starts at the page content's left edge and Done ends at its right edge, as the boxes below them. The lock
-// chip at the left can push the title further in.
+// chip at the left can push the title further in, where it floats (lock.js dockChip: not in the page header).
 function clearChip() {
-  const chip = document.querySelector('.sode-lock__who');
+  const chip = document.querySelector('body > .sode-lock__who');
   const r = chip && !chip.hidden ? chip.getBoundingClientRect() : null;
   const page = document.documentElement.dataset.layout === 'phone' ? null : document.getElementById('patch-view')?.getBoundingClientRect();
   const left = page?.width ? Math.floor(page.left) : 0;

@@ -9,8 +9,8 @@
   margin: 0 auto;
   max-width: 100rem;
   padding: var(--bl-space-8);
-  /* The header (base.css .sode-bar) starts on the Lock bar's top, under the lost-link banner. */
-  padding-top: calc(var(--bl-space-4) + var(--sode-down-h, 0px));
+  /* The page starts under the header (bar.css .sode-bar), which is out of the flow. */
+  padding-top: calc(var(--sode-bar-h, var(--bl-toolbar-h)) + var(--bl-space-6) + var(--sode-down-h, 0px));
 }
 .sode-log__title {
   margin: 0 var(--bl-space-4) 0 0;

@@ -1,8 +1,7 @@
 // The one page header of every page but a panel page: the main page (homebar.js), /panels, the panel editor (its
-// Live Editor too) and /log. Its parts are the kit's toolbar parts: the title, a rule, a group of icon links, the
-// spacer, Inbox, a rule and the status. On Home the header is the kit's app toolbar (index.html). The Lock bar floats
-// at its left (lock.css). Off Home the title goes to the bar's middle and the rule stays only after the Lock bar.
-// bar.css lays it out. Panel pages keep their own.
+// Live Editor too) and /log. It is the kit's app toolbar across the window's top. Its parts are the kit's toolbar
+// parts. They are the title, the Lock bar (lock.js puts it there), a rule, the icon links, the spacer, Inbox, a rule
+// and the status. bar.css lays it out. Panel pages keep their own.
 import { $, el, icon, on, emit, connState, renderDown, setTip } from './core.js';
 import { connBox, paintConn } from './connview.js';
 import { keyLabel, ariaKeys } from './keys.js';
@@ -101,48 +100,6 @@ export function barTitle(title, site, page = '') {
   setTip(name, page ? `${site} ${page}` : site);
 }
 
-// The least room for a centred title, in rem; with less the title goes back to the bar's left.
-const CENTRE_MIN = 10;
-
-// A centred title (bar.css) gets the room that the wider side leaves on both sides of the bar's middle. Thus it
-// stays in the middle and never runs under a button. Sums of widths, not places, so the title's own place changes nothing.
-function centreTitle(head, title) {
-  const fit = () => {
-    const cs = getComputedStyle(head);
-    const gap = parseFloat(cs.columnGap) || 0;
-    const chip = document.documentElement.hasAttribute('data-sode-chip');
-    let side = parseFloat(cs.paddingLeft);
-    let left = 0;
-    for (const n of head.children) {
-      if (n === title) continue;
-      if (n.matches('.sode-panels__spacer, .sode-log__spacer')) {
-        left = side;
-        side = 0;
-        continue;
-      }
-      // Without the Lock bar the start rule hides while the title is centred (bar.css).
-      if (n.matches('.sode-bar__rule--start') && !chip) continue;
-      // With its margins: the kit's toolbar rule has room on each side.
-      const w = n.getBoundingClientRect().width;
-      const m = getComputedStyle(n);
-      if (w > 0) side += w + parseFloat(m.marginLeft) + parseFloat(m.marginRight) + gap;
-    }
-    const right = side + parseFloat(cs.paddingRight);
-    const room = head.getBoundingClientRect().width - 2 * Math.max(left, right);
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-    head.style.setProperty('--sode-title-room', `${Math.max(0, Math.floor(room))}px`);
-    head.toggleAttribute('data-sode-centre', room >= CENTRE_MIN * rem);
-  };
-  const sizes = new ResizeObserver(fit);
-  sizes.observe(head);
-  for (const n of head.children) sizes.observe(n);
-  // The Live Editor and Inbox add parts after the bar is made.
-  new MutationObserver((recs) => {
-    for (const r of recs) for (const n of r.addedNodes) if (n.nodeType === 1) sizes.observe(n);
-    fit();
-  }).observe(head, { childList: true });
-}
-
 function rule(cls) {
   const n = el('span', `bl-toolbar__sep sode-bar__rule ${cls}`);
   n.setAttribute('aria-hidden', 'true');
@@ -159,9 +116,7 @@ export function panelsBar(head, opts = {}) {
   head.querySelector('.sode-panels__spacer, .sode-log__spacer')?.classList.add('bl-toolbar__spacer');
   const tools = el('div', 'bl-toolbar__group sode-bar__tools', ...barLinks(opts));
   title.after(rule('sode-bar__rule--start'), tools);
-  head.classList.add('sode-bar');
-  // Home keeps its title at the left.
-  if (!head.classList.contains('sode-home-bar')) centreTitle(head, title);
+  head.classList.add('bl-toolbar', 'sode-bar');
   let conn = opts.conn;
   if (!conn) {
     const box = connBox();
@@ -173,5 +128,13 @@ export function panelsBar(head, opts = {}) {
     paintDown();
   }
   conn.before(rule('sode-bar__rule--end'));
+  // The bar is out of the page's flow, across the window's top (bar.css). The page starts under it, also when it
+  // wraps to more rows at a large Scale.
+  new ResizeObserver(() => {
+    const h = head.getBoundingClientRect().height;
+    if (h) document.documentElement.style.setProperty('--sode-bar-h', `${h}px`);
+  }).observe(head);
+  // The Lock bar joins the bar (lock.js).
+  emit('barMade');
   return tools;
 }

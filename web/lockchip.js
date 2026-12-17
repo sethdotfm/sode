@@ -65,10 +65,10 @@ export function buildChip(api) {
   const step = item('lock-chip-stepin', () => (api.stepped() ? api.stepOut() : api.stepIn()));
   const group = el('div', 'sode-lock__who-lock', slot, menu);
 
-  const root = el('div', 'sode-lock__who', el('div', 'sode-lock__who-bar', group, name, signInBtn));
+  const root = el('div', 'bl-toolbar__group sode-lock__who', el('div', 'sode-lock__who-bar', group, name, signInBtn));
   root.hidden = true;
-  // The bar floats and takes no room. A page header keeps clear of its width (bar.css .sode-bar, and panels.css on a
-  // panel page). px, not rem: a measured box, and the observer redoes it when the root font size changes the bar.
+  // On a panel page the bar floats and takes no room, so the panel's header keeps clear of its width (panels.css). px,
+  // not rem: a measured box, and the observer redoes it when the root font size changes the bar.
   new ResizeObserver(() => {
     document.documentElement.style.setProperty('--sode-who-w', `${Math.ceil(root.getBoundingClientRect().width)}px`);
   }).observe(root);

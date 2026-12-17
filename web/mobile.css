@@ -30,15 +30,11 @@
 .sode-m__head-actions {
   flex: none;
 }
-/* The status icons keep their size; the address gives way first. A healthy link shows only its icon, so the words
-   "Server" and "Router" do not crowd the header; a link in any other state shows its word next to its glyph. */
+/* The status keeps its size and its words (status always with text); the address gives way first. */
 .sode-m__head :is(.bl-status, .sode__conn-routers) {
   flex: none;
 }
-.sode-m__head .bl-status:has(> .sode__state[data-state="ok"]) > :not(.sode__state) {
-  display: none;
-}
-/* With a word shown, the address has no room left; the Lost link banner and the Router list name it. */
+/* A link that is not healthy leaves the address no room; the Lost link banner and the Router list name it. */
 .sode-m__head:has(.sode__state:not([data-state="ok"])) > .sode-m__addr {
   display: none;
 }
@@ -470,4 +466,11 @@
 /* Edit and All presets sit together at the right of the Bookmarks head, not Edit alone in the middle. */
 [data-layout="phone"] .sode__presets > .sode__label {
   margin-inline-end: auto;
+}
+/* A level bar wraps to more rows where its columns do not fit (a large Scale on a narrow phone), so no level is cut.
+   At most its own number of columns, so with room it keeps its two rows. */
+[data-layout="phone"] .sode__bar:not(.sode__bar--all) {
+  grid-template-columns: repeat(auto-fill, var(--bl-space-7));
+  max-width: min(100%, var(--sode-bar-cols) * var(--bl-space-7) + (var(--sode-bar-cols) - 1) * var(--bl-space-1));
+  width: 100%;
 }
