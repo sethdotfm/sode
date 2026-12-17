@@ -269,7 +269,7 @@ function renderLast() {
       .map((n) => {
         const v = lastChip(n ? nextTake(state) : lastTake(), state)[k];
         if (!v) return null;
-        const b = el('button', lastClass(k, ' bl-btn--sm'), el('span', 'sode__tag', n || 'Last'), el('span', 'sode__last-text', ...v));
+        const b = el('button', lastClass(k), el('span', 'sode__tag', n || 'Last'), el('span', 'sode__last-text', ...v));
         b.type = 'button';
         b.setAttribute('aria-label', n ? `Next: use the ${what} after the last take's` : `Use the last take's ${what}`);
         b.addEventListener('pointerdown', (e) => e.preventDefault());
@@ -341,19 +341,29 @@ function sumRow(k, ...vals) {
 
 // The kit role bars mark the Source and Destination rows.
 const ROLEBAR = { src: 'bl-rolebar--source', dst: 'bl-rolebar--dest' };
-const sumVal = (it, cls = '') => el('span', 'bl-chip bl-chip--static sode-m__sum-val' + cls, labelNode(it));
+const sumVal = (it, k, cls = '') => el('span', `sode-chip sode-chip--${k} sode-m__sum-val` + cls, el('span', 'bl-truncate', labelNode(it)));
 const sumNone = (text) => el('span', 'bl-hint sode__hint', text);
 
 function summary() {
   const src = M.sel.src
-    ? tap(el('button', 'bl-chip sode-m__sum-val', labelNode(M.sel.src)), `Source ${M.sel.src.label}, tap to change`, editSrc)
+    ? tap(
+        el('button', 'bl-btn sode-chip sode-chip--src sode-m__sum-val', el('span', 'bl-truncate', labelNode(M.sel.src))),
+        `Source ${M.sel.src.label}, tap to change`,
+        editSrc,
+      )
     : maybe('src')
-      ? sumVal(maybe('src'), ' bl-text-muted sode-m__sum-val--maybe')
+      ? sumVal(maybe('src'), 'src', ' bl-text-muted sode-m__sum-val--maybe')
       : sumNone(M.step === 'src' && !M.dsts.length && !inputs.src.value.trim() ? '— Press Next to select a destination first.' : '—');
   const blankDst = M.step === 'dst' && !M.sel.src && !M.dsts.length && !inputs.dst.value.trim();
-  const dsts = M.dsts.map((it, i) => tap(el('button', 'bl-chip sode-m__sum-val', labelNode(it)), `Destination ${it.label}, tap to change`, () => editDst(i)));
+  const dsts = M.dsts.map((it, i) =>
+    tap(
+      el('button', 'bl-btn sode-chip sode-chip--dst sode-m__sum-val', el('span', 'bl-truncate', labelNode(it))),
+      `Destination ${it.label}, tap to change`,
+      () => editDst(i),
+    ),
+  );
   const next = maybe('dst');
-  if (next) dsts.push(sumVal(next, ' bl-text-muted sode-m__sum-val--maybe'));
+  if (next) dsts.push(sumVal(next, 'dst', ' bl-text-muted sode-m__sum-val--maybe'));
   const levels = lvl.levels();
   const rows = {
     src: () => sumRow('src', src),

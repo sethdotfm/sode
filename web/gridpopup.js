@@ -124,8 +124,8 @@ function actions() {
     b.addEventListener('click', fn);
     return b;
   };
-  // The rows of the preset while adding, read from a distance as the staged badge is.
-  const rows = el('span', { class: 'bl-badge sode-gridpop__act sode-gridpop__rows', role: 'status', hidden: true });
+  // The rows of the preset while adding, a Sode chip as the staged count is.
+  const rows = el('span', { class: 'sode-chip sode-gridpop__act sode-gridpop__rows', role: 'status', hidden: true });
   const done = act('sode-gridpop__done', 'Done', 'Stop adding and go back to the preset', () => {
     hideGrid(false);
     presetAdd.done();

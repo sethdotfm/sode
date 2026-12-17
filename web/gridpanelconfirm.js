@@ -34,15 +34,17 @@ function levelBar(tally, on) {
 
 // An end as Home's Confirm shows it: number and name, or the plain name for an end with no label item.
 const endText = (label, name) => (label ? labelNode(label) : name);
+// The main page's route end (routes.js endShow): the Sode chip of its role.
+const end = (k, kid) => el('span', `sode-chip sode-chip--${k} sode__end sode__end--${k}`, el('span', 'bl-truncate', kid));
 
 function routeRow(tally, g, item) {
   return el(
     'div',
     'sode__route',
     levelBar(tally, g.levels),
-    el('span', 'bl-chip bl-chip--static sode__end sode__end--src', endText(g.srcLabel, g.srcName)),
+    end('src', endText(g.srcLabel, g.srcName)),
     el('span', 'sode__arrow', '→'),
-    el('span', 'bl-chip bl-chip--static sode__end sode__end--dst', endText(item.dstLabel, item.dstName)),
+    end('dst', endText(item.dstLabel, item.dstName)),
   );
 }
 
@@ -52,9 +54,7 @@ function nowRows(tally, item, boxed) {
   if (!item.now?.length) return [];
   const rows = [
     el('div', 'bl-label sode__label', 'Replacing'),
-    ...item.now.map((r) =>
-      el('div', 'sode__route', levelBar(tally, r.levels), el('span', 'bl-chip bl-chip--static sode__end sode__end--src', endText(r.srcLabel, r.srcName))),
-    ),
+    ...item.now.map((r) => el('div', 'sode__route', levelBar(tally, r.levels), end('src', endText(r.srcLabel, r.srcName)))),
   ];
   return boxed ? [el('div', 'sode__plan-before', ...rows)] : rows;
 }

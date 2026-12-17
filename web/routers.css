@@ -48,15 +48,9 @@
   gap: var(--bl-space-2);
   min-width: 0;
 }
-/* The kit's chip; the router on show is the kit's selected chip (settingsrouterlist.js). */
+/* The Sode chip; the router on show has the chip's selected mark (aria-selected, settingsrouterlist.js). */
 .sode__rrow {
-  align-items: center;
   cursor: pointer;
-  display: inline-flex;
-  gap: var(--bl-space-2);
-  height: 2.25rem;
-  max-width: 100%;
-  padding: 0 var(--bl-space-3);
 }
 .sode__rrow[draggable="true"] {
   cursor: grab;

@@ -571,7 +571,7 @@ export function pullToLoad(scroller, box, pager, when) {
 export function feeding(fed, { open, onToggle, onPick, hold = 'mousedown', empty = 'Not feeding any destination' }) {
   if (!fed.length) return el('div', 'bl-hint sode__hint', empty);
   const chip = (d) => {
-    const c = el('button', 'bl-chip', d.label, ...(d.via ? [' ', viaMark(d.via)] : []));
+    const c = el('button', 'bl-btn sode-chip sode-chip--dst', el('span', 'bl-truncate', d.label), ...(d.via ? [' ', viaMark(d.via)] : []));
     c.type = 'button';
     setTip(c, 'Use as destination');
     c.addEventListener(hold, (e) => e.preventDefault());

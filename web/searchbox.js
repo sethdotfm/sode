@@ -166,7 +166,7 @@ function renderSearch() {
           x.setAttribute('aria-label', `Remove ${it.label}`);
           x.addEventListener('mousedown', (e) => e.preventDefault());
           x.addEventListener('click', () => unpick(k, i));
-          return el('span', 'bl-chip bl-chip--static sode__search-chip', labelNode(it), x);
+          return el('span', `sode-chip sode-chip--${k} sode__search-chip`, el('span', 'bl-truncate', labelNode(it)), x);
         }),
       );
     }
