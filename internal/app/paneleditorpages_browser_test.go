@@ -107,7 +107,8 @@ func TestChromeEditorPages(t *testing.T) {
 	b.eval(`pressSq(3, 1, 4)`)
 	b.waitFor("Page 3 focused", `row(3).classList.contains('is-focus')`)
 	b.eval(`document.getElementById('ed-live').click()`)
-	b.waitFor("live on Page 3", `[...document.querySelectorAll('#ed-live-view button')].some((x) => x.textContent.includes('Paged') && x.textContent.includes('Page 3') && x.disabled)`)
+	// A label cell is a kit panel (a div), not a button, so it takes no press.
+	b.waitFor("live on Page 3", `[...document.querySelectorAll('#ed-live-view .sode-panel__cell')].some((x) => x.textContent.includes('Paged') && x.textContent.includes('Page 3') && x.localName === 'div')`)
 
 	b.eval(`window.order = () => [...document.querySelectorAll('#ed-pages .sode-pages__row')].map((r) => r.dataset.id);
 		window.first = order();

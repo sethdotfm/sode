@@ -34,6 +34,9 @@ function say(text, kind = '') {
   n.textContent = text;
   n.classList.toggle('is-hint', kind === 'hint');
   n.classList.toggle('is-busy', kind === 'busy');
+  n.classList.toggle('bl-hint', kind !== '');
+  n.classList.toggle('bl-note', kind === '');
+  n.classList.toggle('bl-note--error', kind === '');
 }
 
 async function send(file, pin = '') {
@@ -91,9 +94,9 @@ function showPage(title, body, next, back = null) {
 // run again, so say so before opening Sode.
 function showFailed(n, refused) {
   const body = [];
-  if (n) body.push(el('p', 'sode-setup__lead', restoreFailedText(n)));
+  if (n) body.push(el('p', 'bl-text-muted sode-setup__lead', restoreFailedText(n)));
   if (refused.length) {
-    body.push(el('p', 'sode-setup__lead', 'The restore is complete, but Sode did not restore these items:'));
+    body.push(el('p', 'bl-text-muted sode-setup__lead', 'The restore is complete, but Sode did not restore these items:'));
     const list = el('ul', '');
     for (const line of refused) list.append(el('li', '', line));
     body.push(list);
@@ -105,11 +108,11 @@ function showFailed(n, refused) {
 // The file holds no PINs, so the first Administrator gets a new one here.
 function askPin(file, text) {
   const field = (id, label) => {
-    const input = el('input', 'bl-input sode-well');
+    const input = el('input', 'bl-input');
     Object.assign(input, { id, type: 'password', inputMode: 'numeric', autocomplete: 'off' });
     const lab = el('label', '', label);
     lab.htmlFor = id;
-    return [el('div', 'sode__field', lab, pinShow(input)), input];
+    return [el('div', 'bl-field sode__field', lab, pinShow(input)), input];
   };
   const [pinBox, pin] = field('setup-restore-pin', 'New PIN');
   const [pin2Box, pin2] = field('setup-restore-pin2', 'Repeat PIN');
@@ -133,7 +136,7 @@ function askPin(file, text) {
   }
   showPage(
     'Restore from a backup',
-    [el('p', 'sode-setup__lead', text), el('div', 'sode-setup__section', el('div', 'sode-setup__row', pinBox, pin2Box))],
+    [el('p', 'bl-text-muted sode-setup__lead', text), el('div', 'sode-setup__section', el('div', 'sode-setup__row', pinBox, pin2Box))],
     { label: 'Restore', go, check },
     back,
   );

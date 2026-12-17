@@ -30,7 +30,7 @@ export function makeClientsTab({ users, touched, adopt }) {
 
   function addRow(c = { name: '', scopes: [] }) {
     const id = ++rid;
-    const name = el('input', 'bl-input sode-well');
+    const name = el('input', 'bl-input');
     name.value = c.name;
     name.placeholder = 'Name';
     name.spellcheck = false;
@@ -89,7 +89,7 @@ export function makeClientsTab({ users, touched, adopt }) {
               'div',
               'sode__keys-owner',
               el('strong', null, ownerText(g.owner)),
-              btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Revoke all', () => revokeAll(g.owner)),
+              btn('bl-btn--sm', 'Revoke all', () => revokeAll(g.owner)),
             ),
             ...g.keys.map((k) =>
               keyRow(k, now, () => {
@@ -97,7 +97,7 @@ export function makeClientsTab({ users, touched, adopt }) {
               }),
             ),
           ])
-        : [el('p', 'sode__hint', 'No keys yet.')]),
+        : [el('p', 'bl-hint sode__hint', 'No keys yet.')]),
     );
   }
   let revoking = null; // { id, owner } of the Revoke all in flight
@@ -121,15 +121,15 @@ export function makeClientsTab({ users, touched, adopt }) {
     load();
   });
 
-  const who = el('select', 'bl-select sode-well');
+  const who = el('select', 'bl-select');
   who.id = 'clients-key-owner';
-  const kname = el('input', 'bl-input sode-well');
+  const kname = el('input', 'bl-input');
   kname.id = 'clients-key-name';
   kname.placeholder = 'Panel 21';
-  const kexp = el('input', 'bl-input sode-well');
+  const kexp = el('input', 'bl-input');
   kexp.id = 'clients-key-expires';
   kexp.type = 'date';
-  const make = btn('sode-btn--primary', 'Make key', () => {
+  const make = btn('bl-btn--ok', 'Make key', () => {
     say('');
     syncOwners();
     const o = owners[who.selectedIndex];
@@ -188,14 +188,14 @@ export function makeClientsTab({ users, touched, adopt }) {
   const node = el(
     'div',
     null,
-    el('p', 'sode__hint', 'An API client is an app or panel with its own name in History.'),
-    el('p', 'sode__hint', 'It has its own API scopes (here) and Rights (Rights tab).'),
-    el('p', 'sode__hint', 'A rename ends its keys. A user key ends when that user changes their PIN, so give a wall panel a client key.'),
+    el('p', 'bl-hint sode__hint', 'An API client is an app or panel with its own name in History.'),
+    el('p', 'bl-hint sode__hint', 'It has its own API scopes (here) and Rights (Rights tab).'),
+    el('p', 'bl-hint sode__hint', 'A rename ends its keys. A user key ends when that user changes their PIN, so give a wall panel a client key.'),
     rows,
     el(
       'div',
       'sode__users-acts',
-      btn('bl-btn--outline sode-btn--fill', 'Add API client', () => {
+      btn('', 'Add API client', () => {
         if (rows.querySelectorAll(':scope > :not([data-kept])').length >= MAX_CLIENTS) return say(`At most ${MAX_CLIENTS} API clients.`);
         addRow().focus();
         touched();

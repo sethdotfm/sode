@@ -89,7 +89,7 @@ func TestChromeSettingsRoutersLayout(t *testing.T) {
 	if !strings.HasPrefix(text(`document.getElementById('router-names-at').textContent`), "Last re-read ") {
 		t.Errorf("re-read time %q", text(`document.getElementById('router-names-at').textContent`))
 	}
-	want("re-read time class", `document.getElementById('router-names-at').className`, "sode__hint")
+	want("re-read time class", `document.getElementById('router-names-at').className`, "bl-hint sode__hint")
 
 	// B1-20: a level chip has the slot size of Level colors.
 	routersShot(b, "B1-20", "#router-chips", "")
@@ -126,7 +126,7 @@ func TestChromeSettingsRoutersLayout(t *testing.T) {
 	routersShot(b, "B1-18", ".sode__rhead", "#router-remove-note")
 	want("note head", `document.querySelector('#router-remove-note p').textContent`, "If you remove router C, Sode removes 1 tie line:")
 	want("note buttons", `[...document.querySelectorAll('#router-remove-note .bl-btn')].map((x) => x.textContent + ' ' + x.classList.contains('bl-btn--outline')).join()`,
-		"Remove router C true,Keep router C true")
+		"Keep router C true,Remove router C false")
 	b.gapX("note buttons", "--bl-space-3", "#router-remove-note .bl-btn")
 	if l, p := b.boxes("#router-remove-note li"), b.boxes("#router-remove-note p"); len(l) == 1 && len(p) == 1 {
 		if in := b.tokenPx("#router-remove-note ul", "--bl-space-6"); l[0].Left-p[0].Left > in+layoutTol || l[0].Left-p[0].Left < in-layoutTol {

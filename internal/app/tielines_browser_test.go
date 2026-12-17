@@ -85,7 +85,7 @@ func TestChromeSettingsTieLines(t *testing.T) {
 	confirm := `document.querySelector('#tielines-list .sode__tielines-confirm .sode-ov__keyconfirm')`
 	b.eval(remove)
 	b.waitFor("the Confirm asks, locked out at first", `(() => { const c = `+confirm+`; return !!c && !c.hidden && c.textContent.startsWith('Remove tie line TIE 4? A.3 DSM1 feeds B.5 From Stage 1.')
-		&& c.parentElement.previousElementSibling?.dataset.id !== undefined && c.querySelector('.sode__confirm-ok').disabled; })()`)
+		&& c.closest('tr').previousElementSibling?.dataset.id !== undefined && c.querySelector('.sode__confirm-ok').disabled; })()`)
 	b.eval(`[...` + confirm + `.querySelectorAll('button')].find((x) => x.textContent === 'Cancel').click(); true`)
 	b.waitFor("Cancel keeps it", `!document.querySelector('#tielines-list .sode__tielines-confirm') && !!document.querySelector('#tielines-list [data-id]')`)
 	if n := len(a.r().cfg.TieLines); n != 1 {

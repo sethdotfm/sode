@@ -28,7 +28,7 @@ export function paintRouters(box, mark) {
   let open = box.querySelector(':scope > .sode__conn-open');
   if (!open) {
     const s = status('Router');
-    open = el('button', 'sode__conn-open', s.box);
+    open = el('button', 'bl-btn bl-btn--ghost bl-btn--sm sode__conn-open', s.box);
     open.type = 'button';
     box.replaceChildren(open);
   }
@@ -43,9 +43,10 @@ export function paintRouters(box, mark) {
   return open;
 }
 
+// The Server word is bold, as the Router word is in its button: the two links have one weight.
 function status(word) {
   const dot = el('span', 'sode__state');
-  const text = el('span', null, word);
+  const text = el(word === 'Server' ? 'b' : 'span', null, word);
   return { box: el('span', 'bl-status', dot, text), dot, text };
 }
 

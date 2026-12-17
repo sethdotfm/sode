@@ -87,7 +87,9 @@ export function buttonsBody(ctx, first) {
     const undone = err ? null : undoneOf(st, now);
     const ask = !err && !st.busy && tieAsk?.key === tieKey(st) ? tieAskText(tieAsk.plan) : '';
     showNote(ui.status, err ? errorText(err, names) : ask || undoneText(undone, names) || routersDownText(ctx.places(), down, cells));
-    ui.status.classList.toggle('sode-panel__status--ok', !!undone && !undone.failed.length);
+    const ok = !!undone && !undone.failed.length;
+    ui.status.classList.toggle('sode-panel__status--ok', ok);
+    ui.status.classList.toggle('bl-note--error', !ok);
   };
   const build = () => buildGrid(ui.grid, panel, cells, onPress, { down: holdDown, cancel: holdCancel }, art);
   let grid = build();

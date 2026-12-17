@@ -67,14 +67,18 @@ func TestChromeSettingsTieLinesLayout(t *testing.T) {
 	view(`[data-section="tie-lines"]`)
 	b.shot("table")
 
-	// B1-01: each head sits over its column.
+	// B1-01: the kit table (a sticky head in a bl-grid); each head sits over its column.
+	if got := b.eval(`(() => { const g = document.getElementById('tielines-list'); return g.classList.contains('bl-grid-body') && g.parentElement.classList.contains('bl-grid') && !!g.querySelector(':scope > table.bl-table > thead th') && getComputedStyle(g.querySelector('thead th')).position; })()`); got != "sticky" {
+		t.Errorf("the tie lines are not a kit table with a sticky head: %v", got)
+	}
 	for i, what := range []string{"Tie line name", "From (destination)", "To (source)", "State"} {
 		n := fmt.Sprintf(":nth-child(%d)", i+1)
-		b.sameLeft(what+" head and cells", "#tielines-list .sode__trow--head > "+n, "#tielines-list .sode__trow[data-id] > "+n)
+		b.sameLeft(what+" head and cells", "#tielines-list thead th"+n, "#tielines-list .sode__trow[data-id] > "+n)
 	}
 	b.sameLeft("Edit buttons", `#tielines-list [data-act="edit"]`)
-	if over := b.eval(`[...document.querySelectorAll('#tielines-list .sode__trow[data-id] > .sode__prow-act')]
-		.filter((e) => e.scrollWidth > e.clientWidth || e.firstElementChild.getBoundingClientRect().left < e.getBoundingClientRect().left - 0.5).length`); over != 0.0 {
+	b.sameLeft("Remove buttons", `#tielines-list [data-act="remove"]`)
+	if over := b.eval(`[...document.querySelectorAll('#tielines-list .sode__trow[data-id] > .sode__tact')]
+		.filter((e) => { const c = e.getBoundingClientRect(); return [...e.querySelectorAll('button')].some((x) => { const r = x.getBoundingClientRect(); return r.left < c.left - 0.5 || r.right > c.right + 0.5; }); }).length`); over != 0.0 {
 		b.layoutFail(fmt.Sprintf("Edit and Remove do not fit the last column in %v rows", over))
 	}
 

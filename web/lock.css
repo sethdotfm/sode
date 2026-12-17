@@ -1,106 +1,49 @@
-/* The Lock (lock.js). One class (is-on) grows the border, so the same transitions run backwards on the way out. The
-   way out is 1.5 times as long (OUT_FACTOR in lockrules.js). The border is a neutral edge: the Lock has no color job
-   in docs/color-roles.md, and the accent is for focus. */
-
-:root {
-  --sode-lock-motion: 700ms;
-  --sode-lock-out: calc(var(--sode-lock-motion) * 1.5);
-}
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --sode-lock-motion: 0ms;
-    --sode-lock-out: 0ms;
-  }
-}
+/* The Lock (lock.js): the kit's scrim (bl-modal-backdrop) over the whole window. The Lock has no color job in
+   docs/color-roles.md. Offline, lock.js puts the kit's bl-state-offline frame on it, and it says "Offline, locked". */
 
 .sode-lock {
   --sode-lock-w: min(100%, calc(var(--bl-control-h-lg) * 8.5)); /* the pad and the name box: a 24-character name fits */
   align-items: center;
-  -webkit-backdrop-filter: blur(0);
-  backdrop-filter: blur(0);
-  background: transparent;
-  border: 0 solid var(--bl-edge);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   height: 100vh;
   height: 100dvh; /* the visible height: a phone's address bar does not hide the foot */
   inset: 0 0 auto 0;
+  justify-content: flex-start; /* the scrim centres; a Lock taller than the window must scroll from its top */
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--bl-space-9);
   padding-top: calc(var(--bl-space-9) + var(--sode-down-h, 0px));
   padding-bottom: calc(var(--bl-space-4) + env(safe-area-inset-bottom, 0px));
   position: fixed;
-  transition:
-    background var(--sode-lock-out) var(--bl-ease),
-    backdrop-filter var(--sode-lock-out) var(--bl-ease),
-    -webkit-backdrop-filter var(--sode-lock-out) var(--bl-ease),
-    border-width var(--sode-lock-out) var(--bl-ease);
   z-index: var(--bl-z-toast);
 }
 .sode-lock[hidden] {
   display: none;
 }
-.sode-lock.is-on {
-  -webkit-backdrop-filter: blur(var(--bl-space-5));
-  backdrop-filter: blur(var(--bl-space-5));
-  background: color-mix(in srgb, var(--bl-surface-base) 78%, transparent);
-  border-width: var(--bl-space-5);
-  transition:
-    background var(--sode-lock-motion) var(--bl-ease),
-    backdrop-filter var(--sode-lock-motion) var(--bl-ease),
-    -webkit-backdrop-filter var(--sode-lock-motion) var(--bl-ease),
-    border-width var(--sode-lock-motion) var(--bl-ease);
-}
-/* The lock's site name starts where the page's site name is, so the page's own copy hides while the overlay is on and
-   does not show blurred through it. visibility keeps its box, which lockbrand.js measures for the way out. */
-[data-sode-lock-on] :is(.sode__mark, .sode-m__mark, .sode-bar__site) {
+/* The lock's site name starts where the page's site name is, so the page's own copy hides while the overlay is on.
+   visibility keeps its box, which lockbrand.js measures for the way out. */
+[data-sode-lock-on] :is(.sode-m__mark, .sode-bar__site) {
   visibility: hidden;
 }
-
-/* Offline wins over the Lock's colors, in either order (html[data-conn="down"], set by desktop.js, panelrun.js and panelsbar.js).
-   The border is the offline red and pulses with the kit's bl-state-offline timing and depth, as the window frame under
-   it does; under reduced motion it stays still, as the kit's does. lock.js shows "Offline, locked". */
-[data-conn="down"] .sode-lock {
-  animation: sode-lock-offline 1.6s ease-in-out infinite;
-  border-color: var(--bl-status-error);
-}
-@keyframes sode-lock-offline {
-  50% {
-    border-color: color-mix(in srgb, var(--bl-status-error) 35%, transparent);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  [data-conn="down"] .sode-lock {
-    animation: none;
-  }
-}
 .sode-lock__offline {
-  color: var(--bl-status-error);
-  font-size: var(--bl-text-lg);
-  font-weight: var(--bl-weight-bold);
   margin: 0;
 }
 .sode-lock__offline[hidden] {
   display: none;
 }
-/* Step in mode: the pad acts for this tab only (lock.js). It sits outside .sode-lock__body, so it fades with it here. */
+/* Step in mode: the pad acts for this tab only (lock.js). */
 .sode-lock__mode {
-  color: var(--bl-text-strong);
-  font-size: var(--bl-text-lg);
-  font-weight: var(--bl-weight-bold);
   margin: 0;
-  opacity: 0;
   text-align: center;
-  transition: opacity calc(var(--sode-lock-motion) * 0.5) var(--bl-ease);
-}
-.sode-lock.is-on .sode-lock__mode {
-  opacity: 1;
-  transition-delay: calc(var(--sode-lock-motion) * 0.5);
 }
 .sode-lock__mode[hidden] {
   display: none;
+}
+/* On the way out the site name flies back (lockbrand.js); the pad is gone at once. */
+.sode-lock:not(.is-on) :is(.sode-lock__mode, .sode-lock__body, .sode-lock__foot) {
+  visibility: hidden;
 }
 
 /* The pad shrinks (to keys of --sode-h-action) before the Lock scrolls, so a short window still shows it whole.
@@ -111,7 +54,12 @@
   flex-direction: column;
   gap: var(--bl-space-7);
   margin-block: auto;
+  max-height: none; /* the Lock scrolls, not its box: every key stays reachable at Scale 150 */
+  max-width: 100%;
   min-height: 0;
+  min-width: 0;
+  overflow: visible;
+  padding: var(--bl-space-7);
 }
 
 .sode-lock__body {
@@ -120,21 +68,10 @@
   flex-direction: column;
   gap: var(--bl-space-7);
   min-height: 0;
-  opacity: 0;
-  transition: opacity calc(var(--sode-lock-motion) * 0.5) var(--bl-ease);
-}
-.sode-lock.is-on .sode-lock__body {
-  opacity: 1;
-  transition-delay: calc(var(--sode-lock-motion) * 0.5);
 }
 
 .sode-lock__brand {
-  color: var(--bl-text-strong);
-  font-size: calc(var(--bl-text-xl) * 3);
-  font-weight: var(--bl-weight-bold);
-  letter-spacing: var(--bl-tracking-label);
   margin: 0;
-  padding-inline-start: var(--bl-tracking-label); /* letter-spacing also follows the last letter: this centres the text */
   white-space: nowrap;
 }
 /* Phone: lock.js scales a long site name to one line (fitBrand); one too long even then wraps, centred. */
@@ -144,18 +81,10 @@
   text-align: center;
   white-space: normal;
 }
-/* The words ("Incorrect", "Welcome, <name>") carry the status; the color only backs them. */
+/* The words ("Incorrect", "Welcome, <name>") carry the status. */
 .sode-lock__dots.is-text {
-  letter-spacing: normal;
-  padding-inline-start: 0;
   max-width: 100%;
   text-align: center;
-}
-.sode-lock__dots.is-bad {
-  color: var(--bl-status-error);
-}
-.sode-lock__dots.is-ok {
-  color: var(--bl-text-strong);
 }
 
 .sode-lock__namefield {
@@ -168,26 +97,14 @@
 .sode-lock__namefield[hidden] {
   display: none;
 }
-.sode-lock__namelabel {
-  color: var(--bl-text-muted);
-}
 .sode-lock__name {
-  font-size: var(--bl-text-lg);
   height: var(--bl-control-h-lg);
-}
-.sode-lock .sode-lock__name {
-  font-size: var(--bl-text-xl);
-  height: calc(var(--bl-control-h-lg) * 1.4);
 }
 /* On the Lock the list drops over the pad, as in a dialog, so no key moves between the pick and the first digit.
    A pick closes it, so it never covers a key the user needs. */
 .sode-lock__namefield .sode-namepick__list {
   /* Six and a half rows of the item below: the half row says the list scrolls. */
   max-height: min(calc((var(--bl-text-lg) * var(--bl-leading-normal) + 2 * var(--bl-space-3)) * 6.5), 40vh);
-}
-.sode-lock .sode-namepick__list .bl-menu__item {
-  font-size: var(--bl-text-lg);
-  padding-block: var(--bl-space-3);
 }
 /* In a dialog the user list drops over what is below it. */
 .sode-namepick {
@@ -214,27 +131,24 @@
   z-index: calc(var(--bl-z-dropdown) + 1);
 }
 .sode-lock__state {
-  color: var(--bl-text-muted);
   margin: 0;
   min-height: 1.5em; /* the digit count appears without moving the pad */
 }
+/* One height for the dots and for the words that take their place, so the pad never moves. */
 .sode-lock__dots {
-  color: var(--bl-text-strong);
-  font-size: var(--bl-text-xl);
-  letter-spacing: var(--bl-space-4);
-  min-height: calc(var(--bl-text-xl) * 1.6);
-  padding-inline-start: var(--bl-space-4); /* as the site name's: the dots are centred */
+  align-items: center;
+  display: flex;
+  height: calc(var(--bl-text-xl) * 1.6);
+  justify-content: center;
 }
 .sode-lock__msg {
   margin: 0;
-  min-height: 1.5em;
+  min-height: max(1.5em, 1lh); /* a line of text in it does not move the pad */
 }
 .sode-lock__body[hidden] {
   display: none;
 }
 .sode-lock__letter-line {
-  color: var(--bl-text-strong);
-  font-size: var(--bl-text-md);
   margin: 0;
 }
 .sode-lock__pad {
@@ -246,15 +160,10 @@
   min-height: calc(var(--sode-h-action) * 5 + var(--bl-space-5) * 4);
   width: var(--sode-lock-w);
 }
-.bl-btn.sode-lock__key {
-  font-size: var(--bl-text-xl);
-  font-variant-numeric: tabular-nums;
+.sode-lock__key {
   height: auto;
 }
-.bl-btn.sode-lock__key--word {
-  font-size: var(--bl-text-md);
-}
-.bl-btn.sode-lock__key--go {
+.sode-lock__key--go {
   grid-column: 1 / -1;
 }
 .sode-lock__cancel:not([hidden]) + .sode-lock__key--go {
@@ -265,11 +174,10 @@
 }
 
 /* Top left, below the lost-link banner (--sode-down-h); the bottom left belongs to the shortcut tip. On the phone: under the header at --sode-head-h (measured by lock.js from .sode-m__head). */
-/* It floats and adds no height. A page header clears its width (--sode-who-w, set by lockchip.js) beside the header
-   row: keep its top and the bar's height in step with .sode-bar in base.css and .sode-panels__head in panels.css. */
+/* It floats and adds no height where no page header holds it (lock.js dockChip; bar.css puts it in the flow there). A
+   panel page's header clears its width (--sode-who-w, set by lockchip.js) beside the header row: keep its top and
+   height in step with .sode-panels__head in panels.css. */
 .sode-lock__who {
-  background: var(--bl-surface-base);
-  color: var(--bl-text-muted);
   left: var(--bl-space-5);
   max-width: calc(100% - var(--bl-space-5) * 2);
   position: fixed;
@@ -289,19 +197,6 @@
 [data-layout="phone"] .sode-lock__who:not(.is-hand) {
   display: none;
 }
-/* The chip has no background while a lock overlay is up (data-sode-lock): a grey box under the fading overlay shows behind the lock button. */
-/* `top` also follows the lost-link banner (--sode-down-h), and that must jump, not float. */
-[data-sode-lock] .sode-lock__who {
-  transition:
-    left var(--sode-lock-out) var(--bl-ease),
-    top var(--sode-lock-out) var(--bl-ease);
-}
-[data-sode-lock] .sode-lock__who {
-  background: transparent;
-}
-.sode-lock__who-bar {
-  transition: padding var(--sode-lock-out) var(--bl-ease);
-}
 .sode-lock__who-bar {
   align-items: center;
   display: flex;
@@ -315,17 +210,14 @@
 }
 .sode-lock__who-slot > * {
   grid-area: 1 / 1;
-  transition: opacity var(--sode-lock-out) var(--bl-ease);
 }
-[data-sode-lock-on] .sode-lock__who-slot > * {
-  transition-duration: var(--sode-lock-motion);
-}
+/* Under the Lock (is-hand) the status icon takes the button's place; the button keeps its box, so the name holds still. */
 .sode-lock__who:not(.is-hand) .sode-lock__who-ico,
 .sode-lock__who.is-hand .sode-lock__who-slot > .sode-lock__more {
-  opacity: 0;
   pointer-events: none;
+  visibility: hidden;
 }
-/* The lock status icon sits where the button's lock icon is, so the cross-fade does not move it. */
+/* The lock status icon sits where the button's lock icon is, so the swap does not move it. */
 .sode-lock__who-ico,
 .sode-lock__more-ico {
   align-items: center;
@@ -344,21 +236,9 @@
   display: none;
 }
 .sode-lock__who-name {
-  color: var(--bl-text);
-  font-size: var(--bl-text-sm);
   white-space: nowrap;
 }
-/* The name in the location colour (docs/color-roles.md): it reads as "who", not as a state.
-   On the pick bar (history.css) the chip's text is on the accent, so the name takes that colour. */
-.sode-lock__who-user {
-  color: var(--bl-current);
-  font-weight: var(--bl-weight-bold);
-}
-[data-sode-pick] .sode-lock__who-user {
-  color: inherit;
-}
-/* The menu button (lock icon and chevron) and the drop-down under it. Under the Lock (is-hand) the button fades and
-   keeps its box, so the name holds still. */
+/* The menu button (lock icon and chevron) and the drop-down under it. */
 .sode-lock__who-lock {
   display: flex;
   flex: none;
@@ -373,16 +253,6 @@
 }
 .sode-lock__menu[hidden] {
   display: none;
-}
-.sode-lock__more > .bl-icon {
-  transition: transform var(--bl-motion-fast) var(--bl-ease);
-}
-.sode-lock__who.is-menu .sode-lock__more > .bl-icon {
-  transform: rotate(180deg);
-}
-/* The tips would sit on the drop-down's first item. The Lock's key stays in its aria-keyshortcuts and the key list. */
-.sode-lock__who.is-menu .sode-lock__more {
-  --sode-tip: off;
 }
 .sode-lock__menu {
   left: 0;
@@ -408,10 +278,6 @@
   display: flex;
   flex-direction: column;
 }
-.sode-lock__menu-note {
-  color: var(--bl-text-muted);
-  font-size: var(--bl-text-xs);
-}
 .sode-lock__pin[hidden] {
   display: none;
 }
@@ -428,43 +294,24 @@
   flex: none;
   gap: var(--bl-space-3);
   justify-content: center;
-  opacity: 0;
-  transition: opacity calc(var(--sode-lock-motion) * 0.5) var(--bl-ease);
 }
 .sode-lock__foot[hidden] {
   display: none;
 }
-.sode-lock.is-on .sode-lock__foot {
-  opacity: 1;
-  transition-delay: calc(var(--sode-lock-motion) * 0.5);
-}
-/* data-sode-lock-on is set and cleared with the overlay's is-on, so the slide starts and ends with the border; data-sode-lock stays until the overlay is hidden and keeps the chip above it. */
+/* data-sode-lock-on is set and cleared with the overlay's is-on; data-sode-lock stays until the overlay is hidden and
+   keeps the chip above it. */
 [data-sode-lock-on] .sode-lock__who {
-  transition:
-    left var(--sode-lock-motion) var(--bl-ease),
-    top var(--sode-lock-motion) var(--bl-ease);
   left: calc(var(--bl-space-5) + var(--bl-space-4));
   top: calc(var(--bl-space-5) + var(--bl-space-4) + var(--sode-down-h, 0px));
 }
-/* The chip slides under a pointer that does not move. Its button takes no hover while it moves, or a grey box flickers. */
-[data-sode-lock-on] .sode-lock__who {
-  animation: sode-chip-quiet var(--sode-lock-motion) linear;
-}
 [data-sode-lock]:not([data-sode-lock-on]) .sode-lock__who {
   pointer-events: none;
-}
-@keyframes sode-chip-quiet {
-  from,
-  to {
-    pointer-events: none;
-  }
 }
 [data-sode-lock-on][data-layout="phone"] .sode-lock__who {
   top: calc(var(--sode-head-h, 3rem) + var(--bl-space-3) + var(--sode-down-h, 0px));
 }
 [data-sode-lock-on] .sode-lock__who-bar {
   padding: var(--bl-space-2) var(--bl-space-4);
-  transition: padding var(--sode-lock-motion) var(--bl-ease);
 }
 .sode-lock__pin-form {
   display: flex;
@@ -544,8 +391,6 @@
     grid-template-columns: subgrid;
   }
   .sode__users-head {
-    font-size: var(--bl-text-sm);
-    font-weight: var(--bl-weight-medium);
     margin-bottom: var(--bl-space-2);
   }
   .sode__users-list {
@@ -589,8 +434,6 @@
 }
 
 .sode__profiles-h {
-  font-size: var(--bl-text-md);
-  font-weight: var(--bl-weight-bold);
   margin: var(--bl-space-4) 0 var(--bl-space-2);
 }
 .sode__profiles-list {
@@ -603,9 +446,8 @@
 }
 .sode__profiles-row {
   align-items: center;
-  background: var(--bl-surface-raised);
-  border: var(--bl-border-w) solid var(--bl-edge);
   display: flex;
+  flex-direction: row;
   flex-wrap: wrap;
   gap: var(--bl-space-2) var(--bl-space-4);
   padding: var(--bl-space-3) var(--bl-space-4);
@@ -644,10 +486,6 @@
   flex: 1 1 12rem;
   flex-direction: column;
   min-width: 0;
-}
-
-.sode-lock__who-ico {
-  color: var(--bl-text-muted);
 }
 
 .sode__scrim > .sode__filters.sode__keys-dlg {
@@ -697,7 +535,6 @@
 }
 .sode__secret-key {
   flex: 1 1 16rem;
-  font-family: var(--bl-font-mono);
   min-width: 0;
 }
 .sode__qr {

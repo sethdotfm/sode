@@ -15,7 +15,7 @@ const call = jsonCall(sessionFetch, { down: 'Sode did not answer.', failed: (s) 
 export function initTemplates(editor) {
   const open = el(
     'button',
-    { class: 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', type: 'button', id: 'ed-templates', 'aria-haspopup': 'dialog' },
+    { class: 'bl-btn bl-btn--sm', type: 'button', id: 'ed-templates', 'aria-haspopup': 'dialog' },
     icon('layout-template'),
     'Templates',
   );
@@ -28,10 +28,10 @@ export function initTemplates(editor) {
     let scope = 'me';
     let busy = false;
 
-    const note = el('span', { class: 'sode__hint', role: 'status' });
+    const note = el('span', { class: 'bl-hint sode__hint', role: 'status' });
     const listBox = el('div', 'sode-tpl__list');
     const name = el('input', {
-      class: 'bl-input sode-well',
+      class: 'bl-input',
       type: 'text',
       maxLength: 64,
       autocomplete: 'off',
@@ -42,12 +42,12 @@ export function initTemplates(editor) {
     const withSettings = check('Include the panel settings', { id: 'tpl-settings' });
     const withSources = check('Store with Sources and Presets', { id: 'tpl-sources' });
     const withDests = check('Store with Destinations', { id: 'tpl-dests' });
-    const saveBtn = btn('sode-btn--primary', 'Save template', null, 'tpl-save');
+    const saveBtn = btn('bl-btn--commit', 'Save template', null, 'tpl-save');
 
     const form = el(
       'div',
       'sode-tpl__form',
-      el('h3', 'sode-tpl__head', 'Save this layout'),
+      el('h3', 'bl-section__title sode-tpl__head', 'Save this layout'),
       el('label', 'sode-tpl__field', 'Name', name),
       scopes,
       withSettings.label,
@@ -70,7 +70,7 @@ export function initTemplates(editor) {
           r.addEventListener('change', () => {
             scope = id;
           });
-          const l = el('label', 'bl-btn bl-btn--outline sode-btn--fill', text);
+          const l = el('label', 'bl-btn', text);
           l.htmlFor = r.id;
           return [r, l];
         }),
@@ -79,27 +79,27 @@ export function initTemplates(editor) {
 
     function paintList() {
       listBox.replaceChildren();
-      if (templates === null) return void listBox.append(el('p', 'sode__hint', 'Loading templates.'));
+      if (templates === null) return void listBox.append(el('p', 'bl-hint sode__hint', 'Loading templates.'));
       const { me, everyone } = groupTemplates(templates);
-      if (!templates.length) listBox.append(el('p', 'sode__hint', 'No templates yet.'));
+      if (!templates.length) listBox.append(el('p', 'bl-hint sode__hint', 'No templates yet.'));
       for (const [label, group] of [
         ['Me', me],
         ['Everyone', everyone],
       ]) {
         if (!group.length) continue;
-        listBox.append(el('h3', 'sode-tpl__head', label));
+        listBox.append(el('h3', 'bl-section__title sode-tpl__head', label));
         for (const t of group) listBox.append(row(t));
       }
     }
 
     function row(t) {
-      const apply = el('button', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', 'Apply');
+      const apply = el('button', 'bl-btn bl-btn--sm', 'Apply');
       apply.type = 'button';
       apply.dataset.apply = t.id;
       apply.setAttribute('aria-label', `Apply ${t.name}`);
       apply.disabled = busy || editor.readOnly();
       apply.addEventListener('click', () => applyTemplate(t));
-      const kids = [el('span', 'sode-tpl__name', t.name), el('span', 'sode__hint', templateNote(t)), apply];
+      const kids = [el('strong', 'sode-tpl__name', t.name), el('span', 'bl-hint sode__hint', templateNote(t)), apply];
       if (t.canEdit) {
         const del = el('button', 'bl-btn bl-btn--ghost bl-btn--sm', 'Delete');
         del.type = 'button';
@@ -171,7 +171,7 @@ export function initTemplates(editor) {
       title: 'Templates',
       cls: 'sode-tpl',
       body: [listBox, form],
-      foot: [note, btn('bl-btn--outline sode-btn--fill', 'Close', () => close())],
+      foot: [note, btn('', 'Close', () => close())],
     });
     const close = () => q.close(null);
 

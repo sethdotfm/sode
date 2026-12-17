@@ -8,120 +8,63 @@
 :root[data-sode-setup] .sode-home-bar > .sode-panels__title {
   display: flex;
 }
-:root[data-sode-setup] .sode-home-bar {
-  padding-inline-start: 0;
-}
 [data-sode-setup] .sode {
   max-width: none;
   padding-inline: 0;
 }
-/* The steps and the dialog have the bar's edges. Keep the edge in step with .sode-home-bar in bar.css. .sode centres
-   its children, so the stretch keeps the dialog from shrinking to its title. */
+/* The steps and the panel, centred under the toolbar, which runs across the window (bar.css .sode-bar). The page
+   ends at the page bar's room, so the box reaches into that room by the same amount. The set width keeps the panel
+   from shrinking to its title. */
 .sode-setup {
-  align-self: stretch;
-  --sode-head-edge: calc(max(0px, (100vw - var(--sode-page-bar) - var(--sode-head-max)) / 2) + var(--sode-head-x));
-  margin: 0 var(--sode-head-edge) 4rem;
+  align-items: center;
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  margin: 0 calc(var(--bl-space-5) - var(--sode-page-bar, 0px)) 4rem var(--bl-space-5);
+  width: calc(100% + var(--sode-page-bar, 0px) - var(--bl-space-5) * 2);
 }
-.sode-setup .bl-modal {
-  position: static;
-  max-width: none;
+.sode-setup[hidden] {
+  display: none;
 }
-.sode-setup .bl-modal__title {
-  font-size: var(--bl-text-lg);
-  margin: 0;
+/* The width of the kit's large dialog, which the wizard was before it became a panel. */
+.sode-setup__dialog {
+  max-width: 100%;
+  width: 53.75rem;
 }
-.sode-setup .bl-modal__body {
+.sode-setup__foot {
+  flex: none;
+}
+.sode-setup__body {
   padding-top: var(--bl-space-5);
 }
 /* The Access step: a smaller gap above its table. */
-.sode-setup .bl-modal__body:has(> .sode-setup__sheet:first-child) {
+.sode-setup__body:has(> .sode-setup__sheet:first-child) {
   padding-top: var(--bl-space-3);
 }
 
+/* The steps are the kit's breadcrumbs over the panel, as wide as it. */
 .sode-setup__steps {
   display: flex;
   justify-content: center;
-  align-items: flex-start;
-  list-style: none;
-  margin: 0 auto var(--bl-space-7);
-  padding: 0;
-  max-width: 32rem;
+  margin: 0 0 var(--bl-space-7);
+  max-width: 100%;
+  width: 53.75rem; /* the panel's width (.sode-setup__dialog) */
 }
-.sode-setup__steps li {
-  display: flex;
-  align-items: flex-start;
-  flex: 1;
-}
-.sode-setup__steps li:last-child {
-  flex: none;
-}
-/* Plain resets, not all: unset, which also takes away the kit's focus ring. */
 .sode-setup__chip {
-  background: none;
-  border: 0;
-  padding: 0;
-  color: inherit;
-  font: inherit;
-  display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: var(--bl-space-2);
-  min-width: 5rem;
-  cursor: default;
+  display: inline-flex;
+  gap: var(--bl-space-3);
 }
-.sode-setup__chip[data-go] {
-  cursor: pointer;
-}
-.sode-setup__chip[data-go]:hover .sode-setup__dot {
-  border-color: var(--bl-current);
-}
-.sode-setup__dot {
-  display: grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border: var(--bl-border-w) solid var(--bl-edge);
-  color: var(--bl-text-muted);
-  font-family: var(--bl-font-num);
-  font-weight: var(--bl-weight-bold);
-  line-height: 1;
-}
-/* A done chip's check has the weight of the bold digits in the others. */
+/* A done chip's check has the size of a digit. */
 .sode-setup__dot .bl-icon {
-  width: 1rem;
   height: 1rem;
-}
-/* The step you are on is location (--bl-current), and a done step is a value: neither has the accent. */
-.sode-setup__steps .is-now .sode-setup__dot {
-  border-color: var(--bl-current);
-  box-shadow: inset 0 0 0 var(--bl-border-w) var(--bl-current);
-  color: var(--bl-current);
-}
-.sode-setup__steps .is-done .sode-setup__dot {
-  border-color: var(--bl-latch);
-  color: var(--bl-latch);
+  width: 1rem;
 }
 .sode-setup__label {
-  font-size: var(--bl-text-sm);
   white-space: nowrap;
-  color: var(--bl-text-muted);
-}
-.sode-setup__steps .is-now .sode-setup__label {
-  color: var(--bl-text-strong);
-  font-weight: var(--bl-weight-bold);
-}
-.sode-setup__line {
-  flex: 1;
-  height: var(--bl-border-w);
-  margin-top: 1rem;
-  background: var(--bl-edge);
-}
-.sode-setup__line.is-done {
-  background: var(--bl-latch);
 }
 
 .sode-setup__lead {
-  color: var(--bl-text-muted);
   margin: 0;
 }
 .sode-setup__section {
@@ -150,9 +93,6 @@
   grid-template-columns: repeat(3, 1fr);
 }
 .sode-setup__h {
-  font-size: var(--bl-text-md);
-  font-weight: var(--bl-weight-bold);
-  color: var(--bl-text-strong);
   margin: 0;
 }
 /* A heading with a help button after it. */
@@ -162,44 +102,29 @@
   gap: var(--bl-space-2);
 }
 .sode-setup__sub {
-  color: var(--bl-text-muted);
-  font-size: var(--bl-text-sm);
   margin: calc(-1 * var(--bl-space-3)) 0 0;
 }
+/* The kit's hint, or its error note for a mistake (setupwizard.js). */
 .sode-setup__err {
   align-self: center;
-  color: var(--bl-status-error);
-  font-size: var(--bl-text-sm);
-  /* The line box of the bl-btn label beside it, so the text sits on the label's centre line. */
-  line-height: 1;
+  margin: 0;
 }
-/* Why Next is off before any mistake, and Saving… or Restoring…: not errors. */
-.sode-setup__err.is-hint,
-.sode-setup__err.is-busy {
-  color: var(--bl-text-muted);
-}
+/* The kit's table. */
 .sode-setup__sheet {
   width: 100%;
   max-width: 64rem;
-  border-collapse: separate;
-  border-spacing: 0;
-  /* Whole-pixel rows, so a label and its Yes or No round to one centre line in every row. */
-  line-height: 1.25rem;
 }
 .sode-setup__sheet th,
 .sode-setup__sheet td {
-  padding: var(--bl-space-1) var(--bl-space-4);
-  border-bottom: var(--bl-border-w) solid var(--bl-edge);
   vertical-align: middle;
 }
+/* One line for each row label, so every row has the compact height. */
 .sode-setup__sheet tbody th {
-  font-weight: normal;
   text-align: left;
+  white-space: nowrap;
 }
 .sode-setup__sheet thead th {
-  vertical-align: middle;
   text-align: left;
-  border-bottom-width: var(--bl-border-w);
   cursor: pointer;
   width: 22%;
 }
@@ -207,37 +132,16 @@
   cursor: default;
   width: auto;
 }
-.sode-setup__sheet thead .sode-setup__corner {
-  color: var(--bl-text-strong);
-  font-size: var(--bl-text-sm);
-  font-weight: var(--bl-weight-bold);
-}
 /* Left, under the heading's radio: th and td have one padding. */
 .sode-setup__sheet td {
   text-align: left;
   cursor: pointer;
 }
-/* Stripes help the eye along a row. PatchBay 2.2.1 gave odd and even rows one color, so Sode draws them. Raised and
-   high are too near the modal's own surface in dark mode, so the stripe is the control surface. The picked column's
-   wash is on the cells, so it stays on top of the stripe. */
-.sode-setup__sheet tbody tr:nth-child(even) {
-  background: var(--bl-surface-control);
-}
-/* The picked preset is a value: the latch mark, never the accent. */
-.sode-setup__sheet .is-picked {
-  background: var(--bl-surface-hover);
-}
-.sode-setup__sheet thead .is-picked {
-  box-shadow: inset 0 var(--bl-accent-bar-w) 0 var(--bl-latch);
-}
-.sode-setup__yes,
-.sode-setup__no {
+/* A row label and its Yes and No: one centre line. */
+.sode-setup__cell {
   display: flex;
   align-items: center;
   gap: var(--bl-space-2);
-}
-.sode-setup__no {
-  color: var(--bl-text-muted);
 }
 
 /* The Next steps column sits beside the text, not at the far edge. */
@@ -254,22 +158,9 @@
   }
 }
 .sode-setup__done p {
-  font-size: var(--bl-text-md);
-  line-height: 1.6;
   margin-top: 0;
 }
-.sode-setup__next {
-  border-inline-start: var(--bl-border-w) solid var(--bl-edge);
-  padding-inline-start: var(--bl-space-6);
-  font-size: var(--bl-text-sm);
-}
 .sode-setup__next h3 {
-  font-size: var(--bl-text-xs);
-  text-transform: uppercase;
-  letter-spacing: var(--bl-tracking-label);
-  color: var(--bl-text-muted);
-  /* The paragraph's line box, so the heading's first line is level with the text's. */
-  line-height: calc(var(--bl-text-md) * 1.6);
   margin: 0 0 var(--bl-space-3);
 }
 .sode-setup__next ul {
@@ -278,10 +169,6 @@
   padding: 0;
   display: grid;
   gap: var(--bl-space-3);
-}
-/* Text color, not muted: muted links read as fine print or as turned off. */
-.sode-setup__next a {
-  color: var(--bl-text);
 }
 
 /* The wait page (setupwizard.js): another browser runs setup, or a phone. */
@@ -304,6 +191,5 @@
 }
 /* The modal is already the box. */
 .sode-setup__wait .sode__desktop-only {
-  border: 0;
   padding: 0;
 }

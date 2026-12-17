@@ -109,17 +109,17 @@ func TestChromePanelsListLayout(t *testing.T) {
 	// The picture starts on the title's edge, with no frame.
 	b.sameLeft("picture on the title's edge", ".sode-ov__title", ".sode-ov__big .sode-ov__thumb > i:first-child")
 
-	// The key hint takes the button's colors.
-	if !b.eval(`[...document.querySelectorAll('.sode-ov__kbd')].every((k) => { const c = getComputedStyle(k), p = getComputedStyle(k.parentElement); return c.backgroundColor === 'rgba(0, 0, 0, 0)' && c.color === p.color && c.borderTopStyle === 'solid'; })`).(bool) {
-		t.Error("a key hint has its own background or color")
+	// The key hint is the kit's key cap: a sunken well with a solid rim.
+	if !b.eval(`(() => { const ks = [...document.querySelectorAll('.sode-ov__kbd')], w = document.createElement('kbd'); document.body.append(w); const want = getComputedStyle(w).backgroundColor; w.remove(); return ks.length > 0 && ks.every((k) => { const c = getComputedStyle(k); return k.localName === 'kbd' && c.backgroundColor === want && c.borderTopStyle === 'solid'; }); })()`).(bool) {
+		t.Error("a key hint is not the kit's key cap")
 	}
 
-	// The armed Delete says what the next press does, in the same place and size. It is outline, not danger:
-	// red is for a failure only (docs/color-roles.md).
+	// The armed Delete says what the next press does, in the same place and size. It is the kit's danger button, as
+	// the kit's GUIDE.md gives red to an action that cannot be undone (ADR 0014 addendum, docs/color-roles.md).
 	del := `document.querySelector('#panels-detail [data-act="delete"]')`
 	before := b.boxes("#panels-detail [data-act=\"delete\"]")
 	b.eval(del + `.click(); true`)
-	b.waitFor("armed Delete", del+`?.textContent.trim() === 'Press again to delete' && `+del+`.classList.contains('bl-btn--outline') && !`+del+`.classList.contains('bl-btn--ghost')`)
+	b.waitFor("armed Delete", del+`?.textContent.trim() === 'Press again to delete' && `+del+`.classList.contains('bl-btn--danger') && !`+del+`.classList.contains('bl-btn--ghost')`)
 	b.shot("delete-armed")
 	if after := b.boxes("#panels-detail [data-act=\"delete\"]"); len(before) != 1 || len(after) != 1 || before[0].Left-after[0].Left > 0.5 || after[0].Left-before[0].Left > 0.5 || before[0].Right-after[0].Right > 0.5 || after[0].Right-before[0].Right > 0.5 {
 		t.Errorf("armed Delete moved: %+v to %+v", before, after)

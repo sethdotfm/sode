@@ -35,6 +35,12 @@ func TestChromeSettingsProtectsLayout(t *testing.T) {
 		t.Errorf("the Protects list has %.1fpx of blank space under its rows", blank)
 	}
 
+	// The kit table: a sticky head in a bl-grid, the Free buttons in one column.
+	if got := text(`(() => { const g = document.getElementById('protects-list'); return g.classList.contains('bl-grid-body') && g.parentElement.classList.contains('bl-grid') && !!g.querySelector(':scope > table.bl-table > thead th') ? getComputedStyle(g.querySelector('thead th')).position : 'no kit table'; })()`); got != "sticky" {
+		t.Errorf("the Protects list is not a kit table with a sticky head: %s", got)
+	}
+	b.sameLeft("Free buttons", `#protects-list [data-act="free"]`)
+
 	// B1-26: one heading, counts with nouns, Sode's device number said as a sentence, All for every level.
 	routersShot(b, "B1-26", "#protects-tools", ".sode__pgroup-head")
 	if n := b.eval(`document.querySelectorAll('fieldset[data-section="protects"] .sode__label').length`); n != 0.0 {
@@ -70,9 +76,9 @@ func TestChromeSettingsProtectsLayout(t *testing.T) {
 	routersShot(b, "B1-25", `.sode__pgroup[data-router="`+uids[1]+`"] .sode__pgroup-head`, "")
 	want("the link", `document.querySelector('`+link+`').textContent`, "Open router settings")
 	want("the note", `document.querySelector('`+link+`').previousElementSibling.textContent`, "Protect is off for this router, because Sode's device number is 0.")
-	// Every Sode outline button carries sode-btn--fill beside the kit's class (web/base.css).
-	if cls := text(`document.querySelector('` + link + `').className`); cls != "bl-btn bl-btn--outline sode-btn--fill" {
-		t.Errorf("the link is %q, want a normal outline button", cls)
+	// Every button is the kit's as it is (ADR 0014): a link that opens something is the plain bl-btn.
+	if cls := text(`document.querySelector('` + link + `').className`); cls != "bl-btn" {
+		t.Errorf("the link is %q, want the kit's plain button", cls)
 	}
 	b.sameMiddle("the note and its link", `.sode__pgroup[data-router="`+uids[1]+`"] .sode__pgroup-notes > *`)
 	b.check()

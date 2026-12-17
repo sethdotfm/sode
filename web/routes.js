@@ -33,7 +33,7 @@ export const fedThroughTies = (src) => fedThrough({ router: routerOfItem(src), n
 
 // Button when onPick is given and src is routed (>= 0; null unknown, -1 nothing), else plain text.
 export const srcEnd = (src, text, onPick) =>
-  onPick && src != null && src >= 0 ? pickEnd('src', text, 'Use as source', () => onPick(src)) : el('span', 'sode__end sode__end--src', text);
+  onPick && src != null && src >= 0 ? pickEnd('src', text, 'Use as source', () => onPick(src)) : endShow('src', text);
 
 // viaRow: a source that tie lines feed, as its origin and the Via mark: "A.1 CAM 1 Via TIE 3". onPick(n, uid) picks
 // the origin. A mixed chain adds its level pie under it.
@@ -47,18 +47,20 @@ export function viaRow(levels, via, onPick = null, uid = '') {
 export const srcRow = (levels, srcText, src = null, onPick = null, uid = '') => el('div', 'sode__route', levelBar(levels, uid), srcEnd(src, srcText, onPick));
 
 export function routeRow(levels, srcText, dstText, uid = '') {
-  return el(
-    'div',
-    'sode__route',
-    levelBar(levels, uid),
-    el('span', 'sode__end sode__end--src', srcText),
-    el('span', 'sode__arrow', '→'),
-    el('span', 'sode__end sode__end--dst', dstText),
-  );
+  return el('div', 'sode__route', levelBar(levels, uid), endShow('src', srcText), el('span', 'sode__arrow', '→'), endShow('dst', dstText));
 }
 
+// The ends of a route (base.css .sode__end), as the kit shows routing. An end that a press uses is the kit's crosspoint
+// button of its role (bl-xpt). An end that only shows is the kit's static chip with no role: the arrow and the order
+// tell source from destination. The kit puts its role bar only on a row, a panel or a field, never on a chip.
+const XPT = { src: 'bl-xpt--source', dst: 'bl-xpt--dest' };
+export const endShow = (side, ...kids) => el('span', `bl-chip bl-chip--static sode__end sode__end--${side}`, ...kids);
+// The label goes in the kit's bl-truncate, so a long name ends in an ellipsis inside the button.
+export const endButton = (side, ...kids) =>
+  el('button', `bl-btn bl-xpt ${XPT[side]} sode__end sode__end--${side} sode__end--pick`, el('span', 'bl-truncate', ...kids));
+
 export function pickEnd(side, text, title, onPick) {
-  const b = el('button', `sode__end sode__end--${side} sode__end--pick`, text);
+  const b = endButton(side, text);
   b.type = 'button';
   b.tabIndex = -1;
   setTip(b, title);
@@ -76,5 +78,5 @@ export function currentlyNodes(dst, onPick, confirm = null) {
   const rows = bySource(dst.n, all, uid).flatMap((r) =>
     r.via ? viaRow(r.levels, r.via, onPick, uid) : [srcRow(r.levels, tallyText(r.src, uid), r.src, pick, uid)],
   );
-  return [el('div', 'sode__label', `Currently on ${dst.label}`), ...rows, ...protectNodes(dst, confirm)];
+  return [el('div', 'bl-label sode__label', `Currently on ${dst.label}`), ...rows, ...protectNodes(dst, confirm)];
 }

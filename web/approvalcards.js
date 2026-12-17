@@ -36,7 +36,7 @@ function stackEl() {
 
 // Waiting, approved and cancelled are not attention states, so their card has no color (docs/color-roles.md).
 const TOAST = { warn: 'bl-toast bl-toast--warn', error: 'bl-toast bl-toast--error' };
-const toastClass = (kind) => `${TOAST[kind] || 'bl-toast sode-toast--plain'} sode-approvals__card`;
+const toastClass = (kind) => `${TOAST[kind] || 'bl-toast bl-toast--ok'} sode-approvals__card`;
 
 function toast(kind, title, ...body) {
   const head = el('div', 'bl-toast__title', title);
@@ -57,7 +57,7 @@ function ending(card, kind, text, ...extra) {
   else setTimeout(() => card.node.remove(), END_SHOWN_MS);
 }
 
-const leftNode = () => el('span', 'sode-approvals__left');
+const leftNode = () => el('span', 'bl-num sode-approvals__left');
 
 // One timer for every countdown, only while one shows.
 function ticking() {
@@ -101,7 +101,7 @@ onMsg('approvalWaiting', (m) => {
   mine.request = m.request;
   mine.until = Date.now() + m.left;
   mine.left = leftNode();
-  const cancel = btn('bl-btn--sm bl-btn--outline sode-btn--fill', 'Cancel', cancelRequest);
+  const cancel = btn('bl-btn--sm bl-btn--outline', 'Cancel', cancelRequest);
   cancel.id = 'approval-wait-cancel';
   mine.card = toast('info', 'Waiting for approval', el('div', 'bl-toast__msg', `${mine.what}. `, mine.left), el('div', 'sode-approvals__actions', cancel));
   mine.card.node.id = 'approval-waiting';
@@ -128,7 +128,7 @@ onMsg('approvalEnded', (m) => {
         'div',
         'sode-approvals__actions',
         here,
-        btn('bl-btn--sm bl-btn--outline sode-btn--fill', 'Close', () => card.node.remove()),
+        btn('bl-btn--sm', 'Close', () => card.node.remove()),
       ),
     );
   } else if (m.end === 'denied') {
@@ -139,7 +139,7 @@ onMsg('approvalEnded', (m) => {
       el(
         'div',
         'sode-approvals__actions',
-        btn('bl-btn--sm bl-btn--outline sode-btn--fill', 'Close', () => card.node.remove()),
+        btn('bl-btn--sm', 'Close', () => card.node.remove()),
       ),
     );
   } else ending(card, m.end === 'approved' ? 'ok' : 'info', text);
@@ -162,7 +162,7 @@ function answer(request, approve) {
 onMsg('approvalCard', (m) => {
   if (cards.has(m.request)) return;
   const left = leftNode();
-  const pin = el('input', 'bl-input sode-well');
+  const pin = el('input', 'bl-input');
   Object.assign(pin, { type: 'password', inputMode: 'numeric', autocomplete: 'off', placeholder: 'Your PIN' });
   pin.setAttribute('aria-label', 'Your PIN, to approve');
   pin.addEventListener('keydown', (e) => {
@@ -173,8 +173,8 @@ onMsg('approvalCard', (m) => {
   const err = el('div', 'bl-note bl-note--error');
   err.setAttribute('role', 'alert');
   err.hidden = true;
-  const deny = btn('bl-btn--sm bl-btn--outline sode-btn--fill', 'Deny', () => answer(m.request, false));
-  const approve = btn('bl-btn--sm sode-btn--primary', 'Approve', () => answer(m.request, true));
+  const deny = btn('bl-btn--sm', 'Deny', () => answer(m.request, false));
+  const approve = btn('bl-btn--sm bl-btn--ok', 'Approve', () => answer(m.request, true));
   deny.dataset.approvalDeny = approve.dataset.approvalApprove = m.request;
   const list = el('ul', 'sode-approvals__list', ...(m.changes || []).map((f) => el('li', '', changeText(f))));
   const stops = (m.interruptions || []).length

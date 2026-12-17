@@ -36,7 +36,7 @@ const endWords = (end) => {
 function endBox(kind, id, text, end0, { def, onChange, onEnter, onEscape }) {
   let end = end0;
   const input = el('input', {
-    class: 'bl-input sode-well',
+    class: 'bl-input',
     id,
     type: 'text',
     placeholder: 'Name or number, such as A.5',
@@ -49,7 +49,7 @@ function endBox(kind, id, text, end0, { def, onChange, onEnter, onEscape }) {
   input.value = boxText(end, kind);
   const menu = el('ul', { class: 'bl-menu sode__menu', role: 'listbox', id: `${id}-menu`, 'aria-label': text, hidden: true });
   input.setAttribute('aria-controls', menu.id);
-  const words = el('span', { class: 'sode__hint sode__tfind-end', id: `${id}-end` }, endWords(end));
+  const words = el('span', { class: 'bl-hint sode__hint sode__tfind-end', id: `${id}-end` }, endWords(end));
   const set = (next) => {
     end = next;
     words.textContent = endWords(end);
@@ -87,7 +87,7 @@ function endBox(kind, id, text, end0, { def, onChange, onEnter, onEscape }) {
     else onEscape();
   });
   const label = Object.assign(el('label', null, text), { htmlFor: id });
-  const node = el('div', 'sode__field sode__tfind', label, input, menu, words);
+  const node = el('div', 'bl-field sode__field sode__tfind', label, input, menu, words);
   return {
     node,
     input,
@@ -111,8 +111,8 @@ export function tieEditor(t, { defRouter = '', onSave, onClose }) {
   const editing = t?.id || '';
   let auto = t ? (itemOf(t.to, 'src')?.name || '').trim() : '';
   const fromDef = () => from.end?.router || defRouter || firstUid();
-  const err = el('p', { class: 'sode__presult sode__tedit-err', role: 'alert' });
-  const nameBox = el('input', { class: 'bl-input sode-well', id: 'tieline-name', maxLength: 32, spellcheck: false, autocomplete: 'off' });
+  const err = el('p', { class: 'bl-note bl-note--error sode__presult sode__tedit-err', role: 'alert' });
+  const nameBox = el('input', { class: 'bl-input', id: 'tieline-name', maxLength: 32, spellcheck: false, autocomplete: 'off' });
   nameBox.value = t?.name || '';
   const go = () => submit();
   const stop = () => onClose();
@@ -145,12 +145,12 @@ export function tieEditor(t, { defRouter = '', onSave, onClose }) {
   });
   const name = el(
     'div',
-    'sode__field sode__tedit-name',
+    'bl-field sode__field sode__tedit-name',
     Object.assign(el('label', { tip: 'Sode fills it from the source name. You can change it' }, 'Tie line name'), { htmlFor: 'tieline-name' }),
     nameBox,
   );
-  const save = btn('sode-btn--primary', editing ? 'Save tie line' : 'Add tie line', go, 'tieline-add');
-  const cancel = btn('bl-btn--outline sode-btn--fill', 'Cancel', stop, 'tieline-cancel');
+  const save = btn('bl-btn--commit', editing ? 'Save tie line' : 'Add tie line', go, 'tieline-add');
+  const cancel = btn('bl-btn--outline', 'Cancel', stop, 'tieline-cancel');
   const node = el(
     'div',
     { class: 'sode__tedit', role: 'group', 'aria-label': editing ? `Edit tie line ${t.name}` : 'Add tie line' },

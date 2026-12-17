@@ -137,7 +137,8 @@ func TestChromeSettingsFormRules(t *testing.T) {
 		t.Errorf("Manage users and Reset to default font sizes %s, want one size", sizes)
 	}
 
-	// B2-10, C1-19: a section entry starts right of its topic, and a router entry right of its section.
+	// B2-10, C1-19: a section entry starts right of its topic, and a router entry right of its section. A topic has the
+	// kit's own padding of a vertical tab (bl-tabs--vertical).
 	ind := b.eval(`(() => {
 		const toc = document.getElementById('settings-toc');
 		const r = document.createElement('button');
@@ -149,31 +150,30 @@ func TestChromeSettingsFormRules(t *testing.T) {
 		r.remove();
 		return out.join();
 	})()`).(string)
-	want := fmt.Sprintf("%g,%g,%g", b.tokenPx("#settings-toc .bl-tab", "--bl-space-7"), b.tokenPx("#settings-toc .bl-tab", "--bl-space-9"), b.tokenPx("#settings-toc .bl-tab", "--bl-space-10"))
+	want := fmt.Sprintf("%g,%g,%g", b.tokenPx("#settings-toc .bl-tab", "--bl-space-5"), b.tokenPx("#settings-toc .bl-tab", "--bl-space-9"), b.tokenPx("#settings-toc .bl-tab", "--bl-space-10"))
 	if ind != want {
 		t.Errorf("sidebar topic, section and router padding %s px, want %s", ind, want)
 	}
 
-	// B1-32: Routers, Tie lines and Protects take the wide measure; form sections keep 40rem. All start on one edge.
+	// Every section is one column, as the kit's settings page, and the Save bar spans that column. Routers, Tie lines
+	// and Protects too, so no table row shows past the bar's right end. The column holds a kit table's floor, the big
+	// scroll bar's room and the grid's edges (base.css .sode__settings).
 	view(`[data-section="routers"]`)
 	b.shot("routers")
-	b.sameLeft("Settings sections", `[data-section="locks"]`, `[data-section="routers"]`, `[data-section="tie-lines"]`, `[data-section="protects"]`, `[data-section="history"]`)
+	b.sameLeft("Settings sections", `[data-section="locks"]`, `[data-section="routers"]`, `[data-section="tie-lines"]`, `[data-section="protects"]`, `[data-section="history"]`, ".bl-savebar")
 	widths := func() string {
-		return b.eval(`['locks', 'history', 'routers', 'tie-lines', 'protects'].map((s) => document.querySelector('[data-section="' + s + '"]').getBoundingClientRect().width).join()`).(string)
+		return b.eval(`[...['locks', 'history', 'routers', 'tie-lines', 'protects'].map((s) => '[data-section="' + s + '"]'), '.bl-savebar'].map((s) => document.querySelector(s).getBoundingClientRect().width).join()`).(string)
 	}
-	narrow, wide := b.tokenPx("#settings-view", "40rem"), b.tokenPx("#settings-view", "60rem")
-	if got, w := widths(), fmt.Sprintf("%g,%g,%g,%g,%g", narrow, narrow, wide, wide, wide); got != w {
-		t.Errorf("section widths %s, want %s", got, w)
+	colW := b.tokenPx("#settings-view > .sode__group", "--sode-settings-w")
+	if got, w := widths(), strings.TrimSuffix(strings.Repeat(fmt.Sprintf("%g,", colW), 6), ","); got != w {
+		t.Errorf("section and Save bar widths %s, want %s", got, w)
 	}
-	// At 1280 the wide sections stop short of the window's right edge.
-	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false})
-	bar := b.tokenPx("#settings-view", "--sode-page-bar")
-	b.waitFor("wide sections inside the window", `(() => {
-		const bar = `+fmt.Sprint(bar)+`;
-		return ['routers', 'tie-lines', 'protects'].every((s) => {
-			const r = document.querySelector('[data-section="' + s + '"]').getBoundingClientRect();
-			return r.width > document.querySelector('[data-section="locks"]').getBoundingClientRect().width && r.right <= innerWidth - bar;
-		}) && document.documentElement.scrollWidth <= innerWidth;
-	})()`)
+	// Nothing in a section goes past the column's right end.
+	if over := evalText(b, `(() => {
+		const end = document.querySelector('.bl-savebar').getBoundingClientRect().right + 0.5;
+		return [...document.querySelectorAll('#settings-view > .sode__group *')].filter((n) => n.getClientRects().length && !n.closest('[aria-hidden="true"]') && n.getBoundingClientRect().right > end).slice(0, 3).map((n) => n.className || n.tagName).join('; ');
+	})()`); over != "" {
+		t.Errorf("past the Save bar's right end: %s", over)
+	}
 	b.check()
 }

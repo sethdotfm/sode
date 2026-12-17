@@ -1,11 +1,13 @@
 package app
 
 import (
+	"context"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/sethdotfm/sode/web"
 )
@@ -26,24 +28,7 @@ func TestChromeLostLinkOnEveryPage(t *testing.T) {
 	// The page's Sode: the same address each time it starts, as a restarted Sode has. seamServer runs the app.
 	addr := strings.TrimPrefix(srv.URL, "http://")
 	srv.Close()
-	var live *httptest.Server
-	up := func() {
-		l, err := net.Listen("tcp", addr)
-		if err != nil {
-			t.Fatal(err)
-		}
-		live = &httptest.Server{Listener: l, Config: &http.Server{Handler: a.Handler(web.FS)}}
-		live.Start()
-	}
-	// A hijacked socket outlives Close, so the page drops its own (keepSockets); its next try finds no Sode.
-	down := func() {
-		live.CloseClientConnections()
-		live.Close()
-		b.eval(`(window.sodeSockets || []).forEach((s) => s.close()); true`)
-	}
-	up()
-	t.Cleanup(func() { live.CloseClientConnections(); live.Close() })
-	b.call("Page.addScriptToEvaluateOnNewDocument", map[string]any{"source": keepSockets})
+	up, down := restartable(t, b, a, addr)
 	base := "http://" + addr
 
 	const banner = `!document.getElementById('conn-down').hidden && document.querySelector('#conn-down .sode__down-title')?.textContent === 'Lost link: the Server link is down'
@@ -104,4 +89,35 @@ func TestChromeLostLinkOnEveryPage(t *testing.T) {
 			t.Errorf("page error: %s", e)
 		}
 	}
+}
+
+// restartable gives up and down for a Sode at addr. up starts it. down stops it as cmd/sode stops on a stop signal:
+// Shutdown lets each reply that has started come to its end. An abrupt close cut the body of a reply that was on its
+// way, such as the panel editor's read of names. The page then logged ERR_INCOMPLETE_CHUNKED_ENCODING, which a Sode
+// that stops never gives. A hijacked socket outlives both, so the page drops its own (keepSockets); its next try finds
+// no Sode.
+func restartable(t *testing.T, b *tab, a *App, addr string) (up, down func()) {
+	t.Helper()
+	var live *httptest.Server
+	up = func() {
+		l, err := net.Listen("tcp", addr)
+		if err != nil {
+			t.Fatal(err)
+		}
+		live = &httptest.Server{Listener: l, Config: &http.Server{Handler: a.Handler(web.FS)}}
+		live.Start()
+	}
+	down = func() {
+		// The same time limit as cmd/sode. Nothing that these pages open holds a reply open.
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		_ = live.Config.Shutdown(ctx)
+		live.CloseClientConnections()
+		live.Close()
+		b.eval(`(window.sodeSockets || []).forEach((s) => s.close()); true`)
+	}
+	up()
+	t.Cleanup(func() { live.CloseClientConnections(); live.Close() })
+	b.call("Page.addScriptToEvaluateOnNewDocument", map[string]any{"source": keepSockets})
+	return up, down
 }

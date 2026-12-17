@@ -53,7 +53,9 @@ export function keyConfirm({ prompt, verb: verbOf, summary, enter = () => false,
       $('confirm-ok').disabled = true;
       $('confirm').hidden = false;
       shown = api;
-      $('confirm-dialog').focus();
+      // The dialog takes the keys (the letter, Enter, Esc). focusVisible false: no focus ring goes round the whole
+      // dialog, since the kit's accent ring would read as selected.
+      $('confirm-dialog').focus({ focusVisible: false });
       cur = {
         plan,
         prot,

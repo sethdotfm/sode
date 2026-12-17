@@ -33,11 +33,11 @@ func TestChromeSettingsWindowState(t *testing.T) {
 		const f = document.querySelector('.sode__frame');
 		const s = [...f.classList].filter((c) => c.startsWith('bl-state-')).join(',') || 'none';
 		const save = document.getElementById('settings-save');
-		const look = save.classList.contains('bl-btn--commit') ? 'commit' : save.classList.contains('sode-btn--primary') ? 'primary' : 'other';
+		const look = save.classList.contains('bl-btn--commit') ? 'commit' : save.className === 'bl-btn' ? 'plain' : 'other';
 		return s + ' | ' + look + ' | ' + document.getElementById('settings-path').textContent;
 	})()`
-	b.waitFor("clean Settings: no frame, the main action Save", state+`.startsWith('none | primary | ')`)
-	b.waitFor("the save bar is the kit's", `!!document.querySelector('.bl-savebar > .bl-savebar__row > #settings-save')`)
+	b.waitFor("clean Settings: no frame, the kit's plain Save", state+`.startsWith('none | plain | ')`)
+	b.waitFor("the save bar is the kit's", `!!document.querySelector('.bl-savebar > .bl-savebar__row > .bl-row > #settings-save')`)
 
 	b.eval(`(() => { const f = document.getElementById('cfg-lockout'); f.value = '900'; f.dispatchEvent(new Event('input', { bubbles: true })); f.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`)
 	b.waitFor("an edit: the commit frame, an amber Save and the words", state+` === 'bl-state-commit | commit | Unsaved changes'`)
@@ -59,7 +59,7 @@ func TestChromeSettingsWindowState(t *testing.T) {
 	b.eval(`document.getElementById('settings-save').click(); true`)
 	b.waitFor("review of one", `document.getElementById('review')?.offsetParent && document.getElementById('review-save').textContent === 'Save 1 change'`)
 	b.eval(`document.getElementById('review-save').click(); true`)
-	b.waitFor("saved: no frame", state+`.startsWith('none | primary | ') && !document.getElementById('settings-path').textContent.includes('Unsaved')`)
+	b.waitFor("saved: no frame", state+`.startsWith('none | plain | ') && !document.getElementById('settings-path').textContent.includes('Unsaved')`)
 	b.waitFor("the Save showed busy with its words, and no commit frame", `seen.includes('bl-state-busy | commit | Saving…')`)
 	if got := a.r().cfg.ConfirmLockoutMs; got != 900 {
 		t.Fatalf("lockout %d after the save, want 900", got)

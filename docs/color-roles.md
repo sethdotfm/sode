@@ -21,8 +21,8 @@ Colors are of two kinds. **Identity** colors say what a thing is. They can alway
 |---|---|---|---|
 | Source | `--bl-source` (sage) | Source ends, patch boxes and chips on the main page and every page that is not a panel page | The word Source, the box label, the "from" side of a route |
 | Destination | `--bl-dest` (khaki) | Destination ends, patch boxes and chips, the plan items in a Confirm | The word Destination, the box label, the "to" side of a route |
-| Level | `--bl-signal-*`, or the level's own color (`levelStyle` in `web/levels.js`) | Only inside a level chip that shows the level's label. Never as a state, a fill or an outline anywhere else | The level's label in the chip |
-| Tie line | `--bl-tieline` (slate) | Tie lines only: the chosen tie line, its dot and the cable in the Tie line picker, the wire of the tie confirm page, and the Via marks | The word Via, the tie line's name |
+| Level | The kit's `bl-level` swatch (`--video`, `--01` to `--16`) by position. The Grid panel's routed pie only: the level's own color (`levelStyle` in `web/levels.js`) | Only as the swatch of a level pick or slot that shows the level's label. Never as a state, a fill or an outline anywhere else | The level's label in the chip |
+| Tie line | `--bl-tieline` (slate) | Tie lines only: the chosen tie line, its dot and the cable in the Tie line picker, and the wire of the tie confirm page | The word Via, the tie line's name |
 
 The Communication Log (`/log`) and later monitoring pages show no identity fills, only state colors. A level chip with its label is the one exception.
 
@@ -30,15 +30,15 @@ The Communication Log (`/log`) and later monitoring pages show no identity fills
 
 | Role | Token or class | Where it can show | Non-color cue |
 |---|---|---|---|
-| Failure (red) | `--bl-status-error`, `bl-badge--error`, `bl-note--error`, `bl-alert--error`, `bl-toast--error`, `bl-state-offline`, `bl-conn--error` | A lost link (banner and the window's `bl-state-offline`), a failed or refused Take, invalid input, an offline panel page, a Degraded or Down router's icon (with one router of several lost, also the `bl-conn--error` chip). Nothing else is red | The banner's words and the wire glyphs, the failure text, the `circle-x` state glyph, "Offline", the invalid field's note |
-| Caution (amber, the kit's yellow) | `--bl-status-warn`, `--bl-commit`, `--bl-commit-fill`, `bl-btn--commit`, `bl-badge--warn`, `bl-note--warn`, `bl-modal__header--warn`, `bl-state-commit` | A warning, unsaved work (unsaved Settings: the window's `bl-state-commit` and an amber Save), and every Take control (armed or not) on every page: the main page's Take and Confirm (and the Confirm's head, `bl-modal__header--warn`), the phone's Go, sheet and slider, the Grid popup's Take, the Buttons and Grid panels' Take, the staged label under a Grid panel destination. Also an Undo swipe and Save and reconnect. In the Tie line picker, the left bar and the count badge of a tie line whose take changes Affected destinations | The word Take with its key ("Take (T)"), the armed pulse, "Unsaved changes", "staged", the warning text, the `loader-circle` state glyph, the count badge ("3 change") |
-| Routed (green) | `--bl-confirm`, `--bl-current-idle`, read by a `sode-` class (`sode-alert--routed` for the banner). The kit has no class for the current source | The current source on a destination (panel pages), and a Take that just succeeded (a Take resolved banner, a panel cell's connected ring). In the Tie line picker, the left bar of a tie line that carries the source already: the source is the current source on its upstream destination. Nothing else is green | The source name in the cell, the banner's words ("Take resolved"), the History row's "ok", the picker's "Has it" with its check |
-| Selection, focus and the main action (accent) | `--bl-accent`, `sode-btn--primary` | The main action of a form or dialog, the selected item in a list (the panel on /panels and in the panel picker), focus rings, the Find result that was found | The button's words, `aria-current`, the focus ring's shape |
-| Protected (teal in the kit) | `--bl-protect` | Protected destinations (a Protect or a Router lock), as today | The shield icon and the word Protected or Router lock |
+| Failure (red) | `--bl-status-error`, `bl-badge--error`, `bl-note--error`, `bl-alert--error`, `bl-toast--error`, `bl-state-offline`, `bl-conn--error` | A lost link (banner and the window's `bl-state-offline`), a failed or refused Take, invalid input, an offline panel page, a Degraded or Down router's icon (with one router of several lost, also the `bl-conn--error` chip). The kit's cannot-undo button, `bl-btn--danger`, is red too (see Buttons) | The banner's words and the wire glyphs, the failure text, the `circle-x` state glyph, "Offline", the invalid field's note |
+| Caution (amber, the kit's yellow) | `--bl-status-warn`, `--bl-commit`, `--bl-commit-fill`, `bl-btn--commit`, `bl-badge--warn`, `bl-note--warn`, `bl-state-commit` | A warning, unsaved work (unsaved Settings: the window's `bl-state-commit` and an amber Save), and every Take control (armed or not) on every page: the main page's Take and Confirm (the Confirm's head is the kit's plain head: the kit keeps `bl-modal__header--warn` for device state), the phone's Go, sheet and slider, the Grid popup's Take, the Buttons and Grid panels' Take, the staged label under a Grid panel destination. Also an Undo swipe and Save and reconnect. In the Tie line picker, the left bar and the count badge of a tie line whose take changes Affected destinations | The word Take with its key ("Take (T)"), the armed pulse, "Unsaved changes", "staged", the warning text, the `loader-circle` state glyph, the count badge ("3 change") |
+| Routed (green) | `--bl-confirm`, `--bl-current-idle`, read by a `sode-` class (`sode-alert--routed` for the banner). The kit has no class for the current source | The current source on a destination (panel pages), and a Take that just succeeded (a Take resolved banner, a panel cell's connected ring). In the Tie line picker, the left bar of a tie line that carries the source already: the source is the current source on its upstream destination. The kit's finish button, `bl-btn--ok`, is green too (see Buttons) | The source name in the cell, the banner's words ("Take resolved"), the History row's "ok", the picker's "Has it" with its check |
+| Selection and focus (accent) | `--bl-accent` | The selected item in a list (the panel on /panels and in the panel picker), focus rings, the Find result that was found | The button's words, `aria-current`, the focus ring's shape |
+| Protected (teal in the kit) | `--bl-protect`, read by the kit's `bl-xpt--protected` | A Protected destination cell on the Grid panel. Elsewhere a Protect or a Router lock shows its shield and words in the text color: the kit has no protect class for a mark (KIT-FEEDBACK.md) | The shield icon and the word Protected or Router lock |
 | Viewed or staged destination (orange) | `--bl-view`, `--bl-view-idle` | A destination that is viewed or staged: the destination cells of the panel pages (see Panels), and a staged destination on the main page (its chip in the Staged list has the `--bl-view-idle` tint). The Take control stays amber | The destination name, the outline when viewed, "staged" |
 | Override (blue, the kit's royal) | `--bl-status-override` (`.sode__stepframe`, `.sode__stepbar`) | Stepped in: the border and bar while a user is stepped in as another user. The kit's override is an override that is in force, and Step in puts aside the user who signed in. Nothing else has this blue | "Bo stepped in" with Step out in the bar |
 | Busy (the kit's info blue, dashed) | `bl-state-busy` | A Settings Save between the press and the server's answer. Nothing else | "Saving…" in the save bar |
-| No data (purple) | `--bl-status-idle`, `bl-badge--idle`, `bl-dot--idle` | A state that Sode does not know yet: a Router link before its first state comes, and router names before Sode reads them. Nothing else is purple | The words ("unknown"), the `circle-minus` state glyph |
+| No data (purple) | `--bl-status-idle`, `bl-badge--idle`, `bl-dot--idle` | A state that Sode does not know yet: a Router link before its first state comes, router names before Sode reads them, and a bar with no data in the uptime strip. Nothing else is purple | The words ("unknown"), the `circle-minus` state glyph |
 
 Healthy states are neutral:
 
@@ -72,7 +72,7 @@ The kit's window states go on the window frame (`.sode__frame` in index.html, pa
 
 The kit's `override` status (blue, `--bl-status-override`) is Stepped in, in the State table above. Sode uses no `bl-*--override` class: the step-in border and bar are `sode-` classes that read the token.
 
-Info is neutral: info badges and notes are a plain `bl-badge` or text, with the badge's square. Your own Protect's chip is a plain `bl-badge` with its shield. A plain `bl-alert` or `bl-toast` is neutral too. Examples are a result banner of kind `info`, "Imported.", the Inbox toast, an approval card that waits and a panel back online. The kit makes them blue (`--bl-status-info`) and has no neutral alert or toast. Sode never changes a `bl-` class, so each plain one also has `sode-alert--plain` or `sode-toast--plain` (`web/base.css`, tokens only, a KIT-FEEDBACK.md entry). The info blue has no state job.
+Info is neutral: info badges and notes are a plain `bl-badge` or text, with the badge's square. Your own Protect's chip is a plain `bl-badge` with its shield. A neutral alert or toast is the kit's grey `bl-alert--ok` or `bl-toast--ok`. Examples are a result banner of kind `info`, "Imported.", the Inbox toast, an approval card that waits and a panel back online. A plain `bl-alert` or `bl-toast` is the kit's info blue, so Sode does not use one. The info blue has no state job.
 
 Write each status class (`bl-btn--commit`, `bl-alert--warn`, `bl-badge--error`) in full, never from a template such as `` `bl-alert--${kind}` ``. Map a kind to a class with a table, so `web/test/colorroles.test.mjs` sees every color.
 
@@ -91,11 +91,23 @@ The accent (`--bl-accent`, `--bl-accent-hover`, `--bl-accent-wash` and `--bl-acc
 
 ### Buttons
 
-- The main action of a form or dialog is `sode-btn--primary` (`web/base.css`): a `bl-btn` filled with `--bl-accent`, with `--bl-text-on-accent` text. The kit has no class for it. `bl-btn--ok` is not used, since green is routed only.
-- A Save that switches to `bl-btn--commit` while changes are unsaved keeps doing that. With no unsaved changes it is `sode-btn--primary` (the Presets and Bookmarks editors). A failed or refused save shows in red in the note, not on the button.
-- A button that only deletes or discards is `bl-btn--outline`. The Confirm (churning letter and lockout) guards it.
-- A button that only opens something and saves nothing is a plain `bl-btn` (New panel on /panels).
-- `bl-btn--danger` is left in one place, since it shows a failure: the panel editor's **Retry save** (`web/editortoolbar.js`), after a save failed twice.
+Every button is a Belay Lab UI button as it is (ADR 0014, "Kit wins everywhere", 2026-12-16). Sode has no button classes of its own. The kit's `GUIDE.md` gives the variants:
+
+- `bl-btn` (raised grey): the default. A button that only opens something, steps through a flow or saves nothing.
+- `bl-btn--outline`: Cancel.
+- `bl-btn--commit` (amber): applies unsaved changes, and every Take. A Save is `bl-btn--commit` while changes are unsaved and a plain `bl-btn` when nothing is unsaved (Settings, Presets, Bookmarks, the Filters dialog). The panel editor's Save and Retry save are always `bl-btn--commit`. A failed save shows in red in the note, not on the button.
+- `bl-btn--ok` (green, `--bl-confirm`): completes a task. Examples are Approve, Add (a preset from History or the patch boxes), Make key, Send, Export, Copy, Copied, Assign and Open Sode. Finish in the setup wizard and the Lock's Sign in key are green too. The owner must confirm this second job for green (ADR 0014 addendum).
+- `bl-btn--danger` (red): an action that cannot be undone. The owner must confirm this second job for red (ADR 0014 addendum). The files that use it:
+  - `web/editorlib.js`: Delete an icon from the library.
+  - `web/editorpagebar.js`: Delete a page and its cells.
+  - `web/panelkeytab.js`: Rotate, Revoke or Replace a panel's key.
+  - `web/panelslist.js`: the armed Delete of a panel (Press again to delete).
+  - `web/keyview.js`: Confirm revoke of an API key.
+  - `web/myclients.js`: Confirm remove of one of My API clients (it deletes the client and its keys at once).
+  - `web/users.js`: Confirm remove of a user in Manage users (the armed Remove).
+  - `web/index.html`: Clear History for everyone (Settings > Look and feel > History).
+- `bl-btn--ghost`: a quiet button with no plate, such as an icon in a toolbar.
+- `bl-btn--selected` or `aria-pressed`: a toggle.
 
 ## Panels
 
@@ -103,12 +115,14 @@ Panel pages (`/panels/<id>`, the Grid panel and the panel editor) keep their col
 
 | Role | Token | Cue |
 |---|---|---|
-| Source cell, idle | `--bl-current-idle` (green wash) | The source name |
-| Destination cell, idle | None: the control's own fill. An idle destination is healthy | The destination name |
+| Source cell, idle | The kit's source crosspoint, `bl-xpt--source` (`--bl-source`) | The source name |
+| Destination cell, idle | The kit's destination crosspoint, `bl-xpt--dest` (`--bl-dest`) | The destination name |
 | Current source | `--bl-confirm`, solid | The source name; "current" for a screen reader |
 | Viewed destination | `--bl-view`, solid | The destination name, the outline when viewed |
 | Staged destination, pending source | The pulse between the idle color (`--bl-view-idle`, `--bl-current-idle`) and the state color, with a ring | The ring, "staged" |
-| Grid panel source and destination bars | `--bl-source`, `--bl-dest` | The bar's words, "Sources" and "Destinations" |
+| Grid panel crosspoints | A plain kit button (`bl-btn bl-xpt`) with no role color at rest; `bl-xpt--tieline` for a Via | The crosspoint's routing marks |
+| Grid panel source and destination bars | `bl-xpt--source`, `bl-xpt--dest`; the bar words have `bl-rolebar--source` and `bl-rolebar--dest` | The bar's words, "Sources" and "Destinations" |
+| Panel editor's selected squares | The accent ring (`--bl-accent`), inside the square | The Cell tab's heading, such as "3 Source cells selected" |
 | Take cell and Take button | `--bl-commit` (amber), with the armed pulse | The word Take |
 | Grid panel level pie | The level colors | The level picks' labels |
 

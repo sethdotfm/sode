@@ -63,9 +63,9 @@ export function createLive(host, body, button, ed) {
 // The bar over a run: "Live Editor", the badge that says takes change the router, then end, all from the left.
 // liveUi (panelmount.js) adds Back to the editor.
 function liveBar(...end) {
-  const title = el('h2', 'sode-live__title', 'Live Editor');
+  const title = el('h2', 'bl-toolbar__title sode-live__title', 'Live Editor');
   title.id = 'ed-live-title';
-  const bar = el('div', 'bl-banner sode-live__bar', title, el('span', 'bl-badge sode-badge bl-badge--warn', 'Live: takes change the router'), ...end);
+  const bar = el('div', 'bl-banner sode-live__bar', title, el('span', 'bl-badge bl-badge--warn', 'Live: takes change the router'), ...end);
   bar.id = 'ed-live-bar';
   bar.setAttribute('role', 'toolbar');
   bar.setAttribute('aria-labelledby', title.id);
@@ -77,10 +77,10 @@ function gridParts(ed) {
   const home = srcs.parentNode;
   const ro = ed.readOnly();
 
-  const state = el('span', 'sode-live__state');
+  const state = el('span', 'bl-text-muted sode-live__state');
   state.id = 'ed-live-state';
   state.setAttribute('role', 'status');
-  const save = btn('sode-btn--primary bl-btn--sm', 'Save', async () => {
+  const save = btn('bl-btn--commit bl-btn--sm', 'Save', async () => {
     save.disabled = true;
     const err = await ed.save();
     save.disabled = false;
@@ -88,7 +88,7 @@ function gridParts(ed) {
   });
   save.id = 'ed-live-save';
   // Back to the editor goes to its left (panelmount.js).
-  const open = btn('bl-btn--outline sode-btn--fill bl-btn--lg', '', () => setOpen(!opened));
+  const open = btn('bl-btn--lg', '', () => setOpen(!opened));
   open.id = 'ed-live-lists';
   let openIcon = icon('panel-right-open');
   open.append(openIcon, el('span', null, 'Edit lists'));
@@ -113,7 +113,7 @@ function gridParts(ed) {
   const aside = el(
     'aside',
     'bl-drawer bl-drawer--right bl-drawer--wide sode-live__drawer',
-    el('div', 'bl-drawer__body', el('div', 'sode-live__drawer-head', el('h2', 'sode-live__drawer-h', 'Edit lists'), close), tabs.node, ...panes),
+    el('div', 'bl-drawer__body', el('div', 'bl-header sode-live__drawer-head', el('h2', 'sode-live__drawer-h', 'Edit lists'), close), tabs.node, ...panes),
   );
   // Artwork from the bar opens the drawer for the Artwork panel alone, and its close closes the drawer again.
   let artOnly = false;

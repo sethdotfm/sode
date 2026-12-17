@@ -26,13 +26,13 @@ export const linkBase = () => shareBase(document.baseURI, storedShareHost());
 // A field above a link for a page opened as localhost, or null elsewhere. onChange runs after a valid address or a clear.
 export function shareHostField(onChange) {
   if (!isLoopback(location.hostname)) return null;
-  const input = el('input', 'bl-input sode-well');
+  const input = el('input', 'bl-input');
   input.id = 'share-host';
   input.autocomplete = 'off';
   input.spellcheck = false;
   input.placeholder = '192.168.1.20:8080';
   input.value = storedShareHost();
-  const note = el('span', 'sode__hint');
+  const note = el('span', 'bl-hint sode__hint');
   note.setAttribute('role', 'status');
   const show = () => {
     note.textContent = input.value && !parseShareHost(input.value, location.protocol) ? 'That is not an address another device can reach.' : '';
@@ -49,7 +49,7 @@ export function shareHostField(onChange) {
     'div',
     'sode__field',
     Object.assign(el('label', null, 'Address of Sode for other devices'), { htmlFor: 'share-host' }),
-    el('span', 'sode__hint', 'The link and the QR code use this address. Empty uses the address of this page.'),
+    el('span', 'bl-hint sode__hint', 'The link and the QR code use this address. Empty uses the address of this page.'),
     input,
     note,
   );

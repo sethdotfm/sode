@@ -113,13 +113,6 @@ test('Sode CSS sets no kit token but the three it owns', () => {
 
 // Each kit class whose look Sode changes goes with its sode- class, so a new field or button looks as the others do.
 const PAIRS = [
-  ['bl-input', 'sode-well'],
-  ['bl-select', 'sode-well'],
-  ['bl-textarea', 'sode-well'],
-  ['bl-btn--outline', 'sode-btn--fill'],
-  ['bl-chip', 'sode-chip'],
-  ['bl-badge', 'sode-badge'],
-  ['bl-switch__input', 'sode-switch'],
   ['bl-number-wrap', 'sode-number'],
   ['bl-modal__footer', 'sode-foot'],
   ['bl-toast-stack', 'sode-toasts'],

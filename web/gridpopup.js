@@ -14,6 +14,7 @@ import { boxHost } from './presets.js';
 import { confirmShown } from './keyconfirm.js';
 import { levelBar } from './levelview.js';
 import { routesOf } from './gridpanelstage.js';
+import { endButton } from './routes.js';
 import { gridShield } from './gridpopshield.js';
 import { gridHold } from './protects.js';
 import { tallyReplyOf, protectedReplyOf, namesReplyOf, aimOf, stagedRows, routesWord, withBoxRoute, takeCount } from './gridpoprules.js';
@@ -71,14 +72,14 @@ function build() {
   // next to Clear, Take and Close. The take result shows only on the main page. A refusal shows in the band's spacer, so
   // the grid never moves.
   const finds = el('div', 'sode-gridpanel__finds');
-  const status = el('p', { class: 'sode-panel__status', role: 'status', hidden: true });
+  const status = el('p', { class: 'bl-note bl-note--error sode-panel__status', role: 'status', hidden: true });
   const note = el('div', 'sode-panels__spacer sode-gridpop__note', status);
   const acts = actions();
   const head = el('div', 'sode-gridpop__band', finds, note, acts.rows, acts.clear, acts.take, acts.done, close);
   // While a preset adds patches (presetadd.js): a click adds to the preset, Take is Add.
   const adding = el(
     'div',
-    { class: 'sode-gridpop__adding', hidden: true },
+    { class: 'bl-banner sode-gridpop__adding', hidden: true },
     el('strong', 'sode-gridpop__adding-msg'),
     el('span', 'sode-gridpop__adding-sub', 'Click a crosspoint to add that route, or a name to add the routes it has now. Nothing goes to the router.'),
   );
@@ -98,7 +99,7 @@ function build() {
     levels,
     grid,
   );
-  const root = el('div', { class: 'sode__scrim sode-gridpop', id: 'grid-pop', hidden: true }, box);
+  const root = el('div', { class: 'bl-modal-backdrop sode__scrim sode-gridpop', id: 'grid-pop', hidden: true }, box);
   root.addEventListener('keydown', popKey);
   // A press on the margin closes, as on a modal's backdrop. Not trapDialog: its keys would come before the grid's own.
   onBackdropPress(root, () => hideGrid());
@@ -124,14 +125,14 @@ function actions() {
     return b;
   };
   // The rows of the preset while adding, read from a distance as the staged badge is.
-  const rows = el('span', { class: 'bl-badge sode-badge sode-gridpop__act sode-gridpop__rows', role: 'status', hidden: true });
-  const done = act('bl-btn--outline sode-btn--fill sode-gridpop__done', 'Done', 'Stop adding and go back to the preset', () => {
+  const rows = el('span', { class: 'bl-badge sode-gridpop__act sode-gridpop__rows', role: 'status', hidden: true });
+  const done = act('sode-gridpop__done', 'Done', 'Stop adding and go back to the preset', () => {
     hideGrid(false);
     presetAdd.done();
   });
   done.disabled = false;
   done.hidden = true;
-  const clear = act('bl-btn--outline sode-btn--fill sode-gridpop__clear', 'Clear', 'Clear the staged routes and the patch boxes', () => boxHost()?.clearAll());
+  const clear = act('sode-gridpop__clear', 'Clear', 'Clear the staged routes and the patch boxes', () => boxHost()?.clearAll());
   // The page's Add answers in the bar under the popup, so the popup says it too.
   const take = needsLink(
     act('bl-btn--commit sode-gridpop__take', 'Take', 'Take the staged routes', () => {
@@ -385,7 +386,7 @@ export function paintTake() {
   if (take.textContent !== t.word) take.textContent = t.word;
   take.disabled = t.disabled;
   take.classList.toggle('bl-btn--commit', !t.ok);
-  take.classList.toggle('sode-btn--primary', t.ok);
+  take.classList.toggle('bl-btn--ok', t.ok);
   setTip(take, t.ok ? "Add the patch boxes' route to the preset" : 'Take the staged routes');
   clear.disabled = !stagedCount();
 }
@@ -393,7 +394,7 @@ export function paintTake() {
 // As a History row's route chips: a press puts the end in its patch box, Ctrl+click adds a destination. A chip of
 // several destinations adds them all.
 function endChip(k, label, tip, use, add) {
-  const b = el('button', `sode__end sode__end--${k} sode__end--pick`, label);
+  const b = endButton(k, label);
   b.type = 'button';
   b.tabIndex = -1;
   setTip(b, tip);
@@ -403,11 +404,7 @@ function endChip(k, label, tip, use, add) {
 }
 
 function stagedRow(row) {
-  const find = el(
-    'button',
-    { class: 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm sode__staged-find', type: 'button', 'aria-label': 'Fill the patch boxes' },
-    icon('crosshair'),
-  );
+  const find = el('button', { class: 'bl-btn bl-btn--icon sode__staged-find', type: 'button', 'aria-label': 'Fill the patch boxes' }, icon('crosshair'));
   setTip(find, `Fill the patch boxes with this route. ${keyLabel('ctrl+e')} finds it on the grid`);
   find.addEventListener('mousedown', (e) => e.preventDefault());
   find.addEventListener('click', () => fillRow(row));

@@ -99,11 +99,22 @@ function strip(data, x, n, since = true) {
   bars.dataset.router = x.r.uid;
   bars.setAttribute('role', 'img');
   bars.setAttribute('aria-label', `${name} uptime, last 24 hours: ${text}`);
-  nodes.push(bars, el('div', 'sode-statusinfo__sum', `Last 24 hours: ${text}`));
+  nodes.push(bars, el('div', 'bl-hint sode-statusinfo__sum', `Last 24 hours: ${text}`));
   return el('div', 'sode-statusinfo__strip', ...nodes);
 }
 
-const row = (label, ...kids) => el('div', 'sode-statusinfo__row', el('span', 'sode-statusinfo__label', label), el('span', 'sode-statusinfo__value', ...kids));
+const row = (label, ...kids) =>
+  el('div', 'sode-statusinfo__row', el('span', 'bl-text-muted sode-statusinfo__label', label), el('span', 'sode-statusinfo__value', ...kids));
+
+// A router's link state: the kit's status, a dot and the word. Connected is the grey ok dot (dark cockpit).
+function paintState(node, word, state) {
+  const dot = el('span', `bl-dot bl-dot--${state || 'idle'}`);
+  dot.setAttribute('aria-hidden', 'true');
+  node.replaceChildren(dot, word);
+  if (state) node.dataset.state = state;
+  else delete node.dataset.state;
+  return node;
+}
 
 const serverRows = (health) => {
   const srv = S.wsState === 'up' ? 'Connected' : S.wsState === 'connecting' ? 'Connecting' : 'Disconnected';
@@ -123,11 +134,11 @@ function askUptime(wants, uid) {
 }
 
 function makeBox(root) {
-  const pop = el('div', { class: 'sode-statusinfo', id: `sode-statusinfo-${++seq}`, role: 'dialog', 'aria-label': 'Router list' });
+  const pop = el('div', { class: 'bl-menu sode-statusinfo', id: `sode-statusinfo-${++seq}`, role: 'dialog', 'aria-label': 'Router list' });
   pop.hidden = true;
   const server = el('div', 'sode-statusinfo__rows');
   const find = el('input', {
-    class: 'bl-input sode-well sode-routerlist__find',
+    class: 'bl-input sode-routerlist__find',
     type: 'search',
     'aria-label': 'Find a router',
     placeholder: 'Find a router',
@@ -135,8 +146,8 @@ function makeBox(root) {
     spellcheck: false,
   });
   const list = el('ul', 'sode-routerlist');
-  const none = el('p', 'sode-routerlist__none', 'No router matches.');
-  pop.append(server, find, list, none);
+  const none = el('p', 'bl-hint sode-routerlist__none', 'No router matches.');
+  pop.append(server, find, el('hr', 'bl-divider sode-routerlist__rule'), list, none);
   root.append(pop);
   let btn = null;
   const hover = makeHover(root, () => !pop.hidden);
@@ -153,8 +164,8 @@ function makeBox(root) {
 
   function makeRow(uid) {
     const name = el('span', 'sode-routerlist__name');
-    const state = el('span', 'sode-routerlist__state');
-    const head = el('button', { class: 'sode-routerlist__head', type: 'button' }, name, state);
+    const state = el('span', 'bl-status sode-routerlist__state');
+    const head = el('button', { class: 'bl-menu__item sode-routerlist__head', type: 'button' }, name, state);
     const body = el('div', { class: 'sode-routerlist__body', id: `${pop.id}-r${rows.size}` });
     head.setAttribute('aria-controls', body.id);
     head.addEventListener('click', () => {
@@ -165,7 +176,8 @@ function makeBox(root) {
       }
       paint();
     });
-    const r = { li: el('li', 'sode-routerlist__item', head, body), head, name, state, body };
+    // The kit's divider under each router, and one over the list.
+    const r = { li: el('li', 'sode-routerlist__item', head, body, el('hr', 'bl-divider sode-routerlist__rule')), head, name, state, body };
     r.li.dataset.router = uid;
     rows.set(uid, r);
     return r;
@@ -174,7 +186,7 @@ function makeBox(root) {
   function paintBody(r, x, n) {
     const kids = [];
     const facts = [];
-    if (x.r.addr) facts.push(row('Address', el('span', 'sode-statusinfo__num', x.r.addr)));
+    if (x.r.addr) facts.push(row('Address', el('span', 'bl-num', x.r.addr)));
     if (x.r.err) facts.push(row('Error', x.r.err));
     if (facts.length) kids.push(el('div', 'sode-statusinfo__rows', ...facts));
     if (x.note) kids.push(el('p', 'sode-routerlist__note', x.note));
@@ -183,14 +195,14 @@ function makeBox(root) {
     const links = [];
     // Settings > Routers needs an Administrator and a computer (the phone has no Routers topic).
     if (admin() && layout() !== 'phone') {
-      const a = el('a', { class: 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', href: './#settings' }, 'Router settings');
+      const a = el('a', { class: 'bl-btn bl-btn--sm', href: './#settings' }, 'Router settings');
       a.addEventListener('click', (e) => {
         close(false);
         routerSettings(x.r.uid, e);
       });
       links.push(a);
     }
-    links.push(el('a', { class: 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', href: 'log' }, 'Communication Log'));
+    links.push(el('a', { class: 'bl-btn bl-btn--sm', href: 'log' }, 'Communication Log'));
     kids.push(el('div', 'sode-routerlist__links', ...links));
     r.body.replaceChildren(...kids);
   }
@@ -203,9 +215,7 @@ function makeBox(root) {
     const want = shown.map((x) => {
       const r = rows.get(x.r.uid) || makeRow(x.r.uid);
       r.name.textContent = x.name;
-      r.state.textContent = x.word;
-      if (x.state) r.state.dataset.state = x.state;
-      else delete r.state.dataset.state;
+      paintState(r.state, x.word, x.state);
       const on = opened.has(x.r.uid);
       r.head.setAttribute('aria-expanded', String(on));
       r.body.hidden = !on;
@@ -311,7 +321,7 @@ function makeBox(root) {
 
 // The hover box of one status root. listOpen tells whether the router list is open: the two never show at one time.
 function makeHover(root, listOpen) {
-  const tip = el('div', { class: 'sode-statusinfo sode-statusinfo--hover', id: `sode-statushover-${seq}`, role: 'tooltip' });
+  const tip = el('div', { class: 'bl-menu sode-statusinfo sode-statusinfo--hover', id: `sode-statushover-${seq}`, role: 'tooltip' });
   tip.hidden = true;
   root.append(tip);
   let btn = null;
@@ -336,10 +346,9 @@ function makeHover(root, listOpen) {
     const { rows, more } = hoverRows(all);
     const parts = [serverRows(health)];
     for (const x of rows) {
-      const state = el('span', 'sode-routerlist__state', x.word);
-      if (x.state) state.dataset.state = x.state;
+      const state = paintState(el('span', 'bl-status sode-routerlist__state'), x.word, x.state);
       const own = [row(all.length === 1 ? 'Router link' : x.name, state)];
-      if (all.length === 1 && x.r.addr) own.push(row('Address', el('span', 'sode-statusinfo__num', x.r.addr)));
+      if (all.length === 1 && x.r.addr) own.push(row('Address', el('span', 'bl-num', x.r.addr)));
       if (x.r.err) own.push(row('Error', el('span', 'sode-statusinfo__err', errText(x.r.err))));
       const box = el('div', 'sode-statusinfo__router', el('div', 'sode-statusinfo__rows', ...own));
       box.dataset.router = x.r.uid;
@@ -352,7 +361,7 @@ function makeHover(root, listOpen) {
       if (data && S.wsState === 'up') box.append(strip(data, x, all.length, all.length === 1));
       parts.push(box);
     }
-    if (more) parts.push(el('p', 'sode-statusinfo__more', moreText(more)));
+    if (more) parts.push(el('p', 'bl-hint sode-statusinfo__more', moreText(more)));
     tip.replaceChildren(...parts);
   }
 

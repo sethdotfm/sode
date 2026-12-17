@@ -17,7 +17,7 @@ const ROW_REM = 2; // keep in step with .sode-rlist__row in panels.css
 // the items go in (addItems), and onAdd gets the items added, in list order.
 export function createRouterList(o) {
   const { key, what } = o;
-  const find = el('input', 'bl-input sode-well');
+  const find = el('input', 'bl-input');
   find.id = `ed-${key}-find`;
   find.type = 'search';
   find.autocomplete = 'off';
@@ -29,12 +29,12 @@ export function createRouterList(o) {
   find.setAttribute('aria-label', `Find ${what}s on the router`);
   const FIND_TIP = `Enter: add the highlighted. ${keyLabel('shift+enter')}: add all.`;
   setTip(find, FIND_TIP);
-  const count = el('span', 'sode-edge__count');
+  const count = el('span', 'bl-num bl-text-muted sode-edge__count');
   count.id = `ed-${key}-shown`;
-  const addAll = btn('bl-btn--outline sode-btn--fill bl-btn--sm', '', () => addMatches());
+  const addAll = btn('bl-btn--sm', '', () => addMatches());
   addAll.id = `ed-${key}-add`;
   setTip(addAll, keyLabel('shift+enter'));
-  const box = el('div', 'sode-rlist');
+  const box = el('div', 'bl-panel sode-rlist');
   box.id = `ed-${key}-router`;
   box.setAttribute('role', 'listbox');
   box.setAttribute('aria-multiselectable', 'true');
@@ -42,7 +42,7 @@ export function createRouterList(o) {
   const field = el('div', 'sode-rlist__field');
   box.append(field);
   const search = el('div', 'bl-input-group sode-rlist__find', find, el('span', 'bl-input-group__addon', icon('search')));
-  const selNote = el('span', 'sode-edge__sel');
+  const selNote = el('span', 'bl-hint bl-num sode-edge__sel');
   selNote.id = `ed-${key}-rsel`;
   selNote.setAttribute('role', 'status');
   const ADD_TIP = 'Add selected';
@@ -99,7 +99,7 @@ export function createRouterList(o) {
   function makeRow() {
     const num = document.createTextNode('');
     const name = document.createTextNode('');
-    const r = el('div', 'sode-rlist__row', el('span', 'sode-pages__num', num), el('span', 'sode-pages__name', name));
+    const r = el('div', 'sode-rlist__row', el('span', 'bl-num bl-text-muted sode-pages__num', num), el('span', 'sode-pages__name', name));
     r.setAttribute('role', 'option');
     r.hidden = true;
     texts.set(r, { num, name });

@@ -13,13 +13,13 @@ import { reloadButton, reloadAllButton, offlineNote } from './panelsopen.js';
 // No push channel to /panels, so this is how fast the online mark follows.
 export const MON_POLL_MS = 2000;
 
-const badge = (online) => el('span', 'bl-badge sode-badge', online ? 'Online' : 'Offline');
+const badge = (online) => el('span', 'bl-badge', online ? 'Online' : 'Offline');
 
 // A list row's status is plain words, not a badge, so it does not read as a button. It has no colored square.
 const rowBadge = (p) => {
   const s = panelStatus(p);
   const node = statusText(s.tone || 'idle', s.text);
-  node.classList.add('sode-ov__status');
+  node.classList.add('bl-text-muted', 'sode-ov__status');
   return node;
 };
 
@@ -47,7 +47,7 @@ function uptimeStrip(i) {
   const bars = el('div', 'sode-up__bars sode-up__bars--sm', ...uptimeBars(data, { fmt: fmtTime, words: INSTANCE_WORDS }));
   bars.setAttribute('role', 'img');
   bars.setAttribute('aria-label', `${i.device}, last 24 hours: ${text}`);
-  return el('div', 'sode-ov__uptime', bars, el('span', 'sode-ov__muted', `Last 24 hours: ${text}`));
+  return el('div', 'sode-ov__uptime', bars, el('span', 'bl-text-muted sode-ov__muted', `Last 24 hours: ${text}`));
 }
 
 function hideButton(p, i, setHide) {
@@ -77,7 +77,7 @@ function nameSlot(p, i, rename) {
     if (focus) b.focus();
   };
   function edit() {
-    const input = el('input', 'bl-input sode-well sode-panels__device-input');
+    const input = el('input', 'bl-input sode-panels__device-input');
     input.type = 'text';
     input.maxLength = INSTANCE_MAX;
     input.value = i.device;
@@ -125,12 +125,12 @@ function nameSlot(p, i, rename) {
 function hiddenLine(p, setHide) {
   const names = hiddenShown(p);
   if (!names.length) return null;
-  const show = el('button', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', 'Show all');
+  const show = el('button', 'bl-btn bl-btn--sm', 'Show all');
   show.type = 'button';
   show.dataset.showHidden = '';
   show.addEventListener('click', () => names.forEach((d) => setHide?.(p.id, d, false)));
   const shown = names.map((d) => (p.instances || []).find((i) => i.device.toLowerCase() === d)?.device || d);
-  return el('p', 'sode-ov__muted sode-ov__hidden', `Hidden: ${shown.join(', ')}`, show);
+  return el('p', 'bl-text-muted sode-ov__muted sode-ov__hidden', `Hidden: ${shown.join(', ')}`, show);
 }
 
 const offlineAfter = (i, shown) => (shown && streamState(i) === 'offline' ? offlineNote() : null);
@@ -147,10 +147,10 @@ function keylessItem(p, k, rename, reload) {
     el(
       'div',
       'sode-ov__inst',
-      el('span', 'bl-badge sode-badge', 'No key'),
+      el('span', 'bl-badge', 'No key'),
       nameSlot(p, k, rename),
       re,
-      instNote(k.device === k.addr ? null : el('span', 'sode-ov__muted', fromAddr(k.addr)), offlineAfter(k, rename || re)),
+      instNote(k.device === k.addr ? null : el('span', 'bl-text-muted sode-ov__muted', fromAddr(k.addr)), offlineAfter(k, rename || re)),
     ),
   );
 }
@@ -161,12 +161,12 @@ export function openNow(p, { setWatch, setHide, rename, reload, trusted } = {}, 
   box.dataset.for = p.id;
   if (!p.instances) return box;
   const trustedReload = trusted ? reload : null;
-  box.append(el('div', 'sode-ov__openhead', el('h2', 'sode-ov__group', 'Open now'), reloadAllButton(p, trustedReload)));
+  box.append(el('div', 'sode-ov__openhead', el('h2', 'bl-label sode-ov__group', 'Open now'), reloadAllButton(p, trustedReload)));
   const rows = shownInstances(p);
   const hidden = hiddenLine(p, setHide);
   const keyless = (p.keyless || []).map((k) => keylessItem(p, k, trusted ? rename : null, trustedReload));
   if (!rows.length) {
-    box.append(el('p', 'sode-ov__muted', hidden ? 'All hidden' : 'No instances since Sode started'));
+    box.append(el('p', 'bl-text-muted sode-ov__muted', hidden ? 'All hidden' : 'No instances since Sode started'));
     if (keyless.length) box.append(el('ul', 'sode-ov__open', ...keyless));
     if (hidden) box.append(hidden);
     return box;
@@ -196,7 +196,7 @@ export function openNow(p, { setWatch, setHide, rename, reload, trusted } = {}, 
           hideButton(p, i, setHide),
           re,
           watch,
-          instNote(ago && el('span', 'sode-ov__muted', ago), offlineAfter(i, rename || re)),
+          instNote(ago && el('span', 'bl-text-muted sode-ov__muted', ago), offlineAfter(i, rename || re)),
         ),
         uptimeStrip(i),
       ),
@@ -218,7 +218,7 @@ export function watchBox(p, setWatch) {
   // Browsers ask for notification permission only on a click.
   const note = el('p', 'bl-hint sode-ov__notify');
   note.dataset.notify = '';
-  const allow = el('button', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', 'Allow notifications');
+  const allow = el('button', 'bl-btn bl-btn--sm', 'Allow notifications');
   allow.type = 'button';
   const paint = () => {
     const t = permissionText(notifyPermission());

@@ -20,7 +20,7 @@ export function transferDialog({ id, cls, own = false, api, newPick, bodyOf, dra
   const cats = el('div', 'sode__xi-cats');
   const exportPanel = el('div', null, ...top, cats);
   const phone = el('div');
-  const note = el('span', { class: 'sode__hint', id: `${id}-note`, role: 'status', 'aria-live': 'polite' });
+  const note = el('span', { class: 'bl-hint sode__hint', id: `${id}-note`, role: 'status', 'aria-live': 'polite' });
   let back = null;
   let sizeTimer = 0;
   let sizeSeq = 0;
@@ -31,8 +31,8 @@ export function transferDialog({ id, cls, own = false, api, newPick, bodyOf, dra
     note.classList.toggle('sode__error-text', error);
   };
   const body = () => bodyOf(x.list, x.pick);
-  const exportBtn = btn('sode-btn--primary', 'Export', () => download(() => downloadZip(body(), api, around)), `${id}-export`);
-  const backupBtn = backupFile && btn('bl-btn--outline sode-btn--fill', 'Back up everything', () => download(() => backupFile(around)), `${id}-backup`);
+  const exportBtn = btn('bl-btn--ok', 'Export', () => download(() => downloadZip(body(), api, around)), `${id}-export`);
+  const backupBtn = backupFile && btn('', 'Back up everything', () => download(() => backupFile(around)), `${id}-backup`);
   const exportActs = el('span', 'sode__xi-acts', ...(backupBtn ? [backupBtn] : []), exportBtn);
   const importer = importTab({
     own,
@@ -60,7 +60,7 @@ export function transferDialog({ id, cls, own = false, api, newPick, bodyOf, dra
     cls: `bl-modal--md ${cls}`,
     body: [tabs.node, exportPanel, importer.panel, phone],
     // The note holds the left, so a lone Close is on the right, and Close stays left of the confirm.
-    foot: [note, btn('bl-btn--outline sode-btn--fill', 'Close', close, `${id}-close`), exportActs, importer.acts],
+    foot: [note, btn('', 'Close', close, `${id}-close`), exportActs, importer.acts],
     onEsc: close,
   });
   const around = { hide: () => dlg.hide(), show: () => dlg.show() };

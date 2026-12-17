@@ -1,6 +1,6 @@
-# Sode uses Belay Lab UI 0.2.1 in place of PatchBay
+# Sode uses Belay Lab UI 0.2.2 in place of PatchBay
 
-Sode's web UI moves from PatchBay 2.4.0 (`web/vendor/patchbay`, `pb-` classes) to Belay Lab UI 0.2.1 (`web/vendor/belay-ui`, `bl-` classes). The owner chose Belay Lab UI over PatchBay on 2026-12-15. This closes the v2 gate #888. The kit's rules are its `llms.txt` and `GUIDE.md`. AGENTS.md gives the rules for Sode, and docs/color-roles.md gives the color roles.
+Sode's web UI moves from PatchBay 2.4.0 (`web/vendor/patchbay`, `pb-` classes) to Belay Lab UI 0.2.2 (`web/vendor/belay-ui`, `bl-` classes). The owner chose Belay Lab UI over PatchBay on 2026-12-15. This closes the v2 gate #888. The kit's rules are its `llms.txt` and `GUIDE.md`. AGENTS.md gives the rules for Sode, and docs/color-roles.md gives the color roles.
 
 Belay Lab UI comes from PatchBay. 262 of PatchBay's 303 class names and 160 of its 171 token names have a `bl-` twin, so most of the rename is mechanical. The real work is where a meaning or the markup changes: the status colors, the accent, tooltips and the prefs.
 
@@ -22,12 +22,31 @@ Belay Lab UI comes from PatchBay. 262 of PatchBay's 303 class names and 160 of i
 
 Sode does not use the kit's tooltip. The kit's tip sits on a `bl-tip-host` wrapper around the control. A modal or a scroller can cut it off, so Sode already drew every tip itself. Thus the wrapper only held a string. It also took the place of its control in flex and grid rules, so about 60 CSS rules and a document-wide observer were necessary for it. Now a control has its tip in `data-sode-tip` (`setTip` in core.js), and tooltip.js draws it in one fixed element on the body. KIT-FEEDBACK.md has the gap.
 
+## Owner decision (2026-12-16): Kit wins everywhere
+
+Sode moved to the kit, but it still looked like Sode. The classes changed, but Sode CSS drew its own fields, buttons, chips and patch boxes beside the kit's (`sode-btn--fill` on 263 buttons, `sode-btn--primary` on 65, 4rem patch boxes). Sode had 12,460 lines of CSS against the kit's 3,418. The owner chose "Kit wins everywhere":
+
+1. Every control is the kit's part as it is. A button is `bl-btn` or one of its variants, a field is `bl-input`, a chip is `bl-chip`, a heading in Settings is `bl-section`. Sode has no button classes of its own.
+2. Sode CSS keeps only layout, as llms.txt says ("page CSS = layout"). `web/test/kitlook.test.mjs` reads each declaration in `web/*.css`. A property that is not layout fails, in every file and in a new file too, unless an `ALLOW` entry names it. The restyle waves took each file's count to zero, so the test has no per-file count now. AGENTS.md lists the properties.
+3. The few looks that the kit has no part for are in the test's `ALLOW` list. Each entry gives its reason and its KIT-FEEDBACK.md entry or owner decision: the big scroll bars, the churning-letter confirm, the routed (green) Take result, the step-in frame, the level colors, the countdown of a timed close, the uptime graph, the phone's slide to take, Sode's logo, the sticky heads of two Settings lists and Sans digits (`--bl-font-num`).
+4. Control heights are the kit's, which the Density pref sets. The 4rem patch boxes and the 2.5rem action height go.
+5. The main page gets the kit's app toolbar and kit inputs at the Density size. Later waves do the pages.
+
+The button variants follow the kit's GUIDE.md (docs/color-roles.md, Buttons): `bl-btn` is the default, `bl-btn--outline` is Cancel, `bl-btn--commit` applies unsaved changes and is every Take, `bl-btn--ok` completes a task and `bl-btn--danger` is an action that cannot be undone. A neutral alert or toast is the kit's grey `bl-alert--ok` or `bl-toast--ok`, not a Sode class.
+
+For the owner to confirm. These two follow the kit's GUIDE.md, and they change ADR 0013:
+
+- Green has a second job: `bl-btn--ok`, the finish of a task (Approve, Add, Make key, Send, Export). ADR 0013 and planner decision 1 above said that green is routed only, and that Sode does not use `bl-btn--ok`.
+- Red has a second job: `bl-btn--danger`, an action that cannot be undone (Delete a page or an icon, Rotate, Revoke or Replace a key). ADR 0013 said that red is failure only.
+
+Considered: keep `sode-btn--primary` and use green and red only as ADR 0013 says. Rejected: the owner chose the kit's look in all places, and a Sode button look is the thing that this decision removes.
+
 ## What does not change
 
 - The dark cockpit: a normal, healthy state shows no color.
-- Red is failure only.
+- Red is failure only. The addendum "Kit wins everywhere" adds `bl-btn--danger`, for the owner to confirm.
 - Amber is caution and every Take.
-- Green is routed only.
+- Green is routed only. The addendum "Kit wins everywhere" adds `bl-btn--ok`, for the owner to confirm.
 - The churning-letter confirm with its lockout.
 - Big scroll bars, drawn by `web/bigscroll.js`.
 - Status always has text, outside the panel pages.

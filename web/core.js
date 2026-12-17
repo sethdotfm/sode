@@ -644,7 +644,8 @@ let downObs;
 function publishDownHeight() {
   let h = 0;
   for (const b of banners) {
-    if (!b.hidden && getComputedStyle(b).position === 'fixed') h = Math.max(h, b.offsetHeight);
+    // The exact height: offsetHeight rounds, and a page placed by it could start a fraction of a pixel under the banner.
+    if (!b.hidden && getComputedStyle(b).position === 'fixed') h = Math.max(h, b.getBoundingClientRect().height);
   }
   document.documentElement.style.setProperty('--sode-down-h', `${h}px`);
 }
@@ -672,7 +673,7 @@ export function renderDown(box, c) {
   const node = (glyph, ok, ...label) =>
     el('span', 'sode__down-node' + (ok === false ? ' sode__down-node--down' : ok === null ? ' sode__down-node--unknown' : ''), icon(glyph, false), ...label);
   // With more than one router, the last wire leads to a node for each router.
-  const routerNodes = (routers || [routerData('')]).map((r) => node(routerIcon(), links?.[1], `${routerName(r)} `, el('code', null, r.addr || '?')));
+  const routerNodes = (routers || [routerData('')]).map((r) => node(routerIcon(), links?.[1], `${routerName(r)} `, el('span', 'bl-text-mono', r.addr || '?')));
   box.replaceChildren(
     ...[
       el('div', 'sode__down-title', icon('unplug', false), title),
@@ -686,7 +687,7 @@ export function renderDown(box, c) {
           el('span', 'sode__down-hop', wire(links[1]), ...routerNodes),
         ),
       text && el('div', null, text),
-      err && el('div', 'sode__down-why', el('span', null, 'Reason'), el('code', null, err)),
+      err && el('div', 'sode__down-why', el('span', null, 'Reason'), el('span', 'bl-text-mono', err)),
     ].filter(Boolean),
   );
 }
@@ -729,22 +730,29 @@ on('conn', () => {
   for (const b of document.querySelectorAll('[data-needs-link]')) setLinkDisabled(b, !linked());
 });
 
-// The Server and Router status (.sode__state, bar.css), not the kit's square. The link's icon (base) has the state's
-// colour. A corner badge tells the state apart by its shape, also in greyscale. data-state is one of STATE_GLYPH's keys;
-// the HTML leaves it out until the first paint. label is the spoken name with the state; count shows inside the icon,
-// so it stays where the words hide. The icons are made only on a change: panel pages repaint often.
+// The Server and Router status (.sode__state, bar.css): the link's icon (base) and a state glyph after it. A healthy,
+// idle or info state has no color (dark cockpit); warn and error take the kit's icon color of the state. The glyph
+// tells the state apart by its shape, also in greyscale. data-state is one of STATE_GLYPH's keys; the HTML leaves it
+// out until the first paint. label is the spoken name with the state; count shows after the glyph, so it stays where
+// the words hide. The icons are made only on a change: panel pages repaint often.
 const STATE_GLYPH = { ok: 'circle-check', warn: 'loader-circle', error: 'circle-x', idle: 'circle-minus', info: 'circle-dot' };
+const STATE_COLOR = { warn: 'bl-icon--warn', error: 'bl-icon--error' };
 export function setDot(dotEl, textEl, [state, text], { base, label = text, count = '' } = {}) {
   if (dotEl.dataset.base !== base) {
     dotEl.dataset.base = base;
     delete dotEl.dataset.state;
-    dotEl.replaceChildren(icon(base, false), el('span', 'sode__state-badge'), el('span', 'sode__state-count'));
+    dotEl.replaceChildren(icon(base, false), el('span', 'sode__state-badge'), el('span', 'bl-num sode__state-count'));
     dotEl.removeAttribute('aria-hidden');
     dotEl.setAttribute('role', 'img');
   }
   if (dotEl.dataset.state !== state) {
     dotEl.dataset.state = state;
-    dotEl.children[1].replaceChildren(icon(STATE_GLYPH[state]));
+    const glyph = icon(STATE_GLYPH[state]);
+    dotEl.children[1].replaceChildren(glyph);
+    for (const n of [dotEl.firstElementChild, glyph]) {
+      n.classList.remove(...Object.values(STATE_COLOR));
+      if (STATE_COLOR[state]) n.classList.add(STATE_COLOR[state]);
+    }
   }
   if (dotEl.children[2].textContent !== count) dotEl.children[2].textContent = count;
   if (dotEl.getAttribute('aria-label') !== label) dotEl.setAttribute('aria-label', label);
@@ -813,6 +821,13 @@ function everyRouter(listOf, q, def) {
   const home = routerData(def);
   return [...routerMap.values()].flatMap((rt) => scored(listOf(rt), q, rt === home ? 0 : 1));
 }
+// The kit's red icon, for a failure that the words next to it name.
+export function errorIcon(name) {
+  const svg = icon(name);
+  svg.classList.add('bl-icon--error');
+  return svg;
+}
+
 export function icon(name, sm = true) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('class', sm ? 'bl-icon bl-icon--sm' : 'bl-icon');

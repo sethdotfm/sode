@@ -5,7 +5,7 @@ import { setOffline } from './windowstate.js';
 
 const WAIT_MS = 2000;
 
-// o: offlineOf's words, or null for online. The grid is blurred so nobody mistakes a stale grid for a working one.
+// o: offlineOf's words, or null for online. The kit's scrim covers the grid so nobody mistakes a stale grid for a working one.
 export function paintOffline(ui, o) {
   ui.main.classList.toggle('sode-panels--offline', !!o);
   ui.offline.hidden = !o;

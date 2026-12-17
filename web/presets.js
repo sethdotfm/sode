@@ -127,39 +127,39 @@ on('presets', () => {
   if (open && target.own) renderEditor(true);
 });
 
-const pick = el('select', 'bl-select sode-well');
+const pick = el('select', 'bl-select');
 pick.setAttribute('aria-label', 'Preset');
-const nameIn = el('input', 'bl-input sode-well');
+const nameIn = el('input', 'bl-input');
 nameIn.maxLength = 32;
 nameIn.autocomplete = 'off';
-const scopeIn = el('select', 'bl-select sode-well');
+const scopeIn = el('select', 'bl-select');
 scopeIn.setAttribute('aria-label', 'Save for');
 const scopeOpts = () => scopeOptions(!!profileName()).map(([id, label]) => new Option(label, id));
 scopeIn.append(...scopeOpts());
 const rowsBox = el('div', 'sode__preset-rows');
-const noteEl = el('span', 'sode__hint');
+const noteEl = el('span', 'bl-hint sode__hint');
 noteEl.setAttribute('aria-live', 'polite');
-const delBtn = btn('bl-btn--outline sode-btn--fill', 'Delete', () => deleteClick());
-const saveBtn = btn('sode-btn--primary', 'Save', () => save());
+const delBtn = btn('', 'Delete', () => deleteClick());
+const saveBtn = btn('', 'Save', () => save());
 const linkUI = itemLinkBox();
-const saveAsBtn = btn('bl-btn--outline sode-btn--fill', 'Save as…', () => askSaveAs());
-const asName = el('input', 'bl-input sode-well');
+const saveAsBtn = btn('', 'Save as…', () => askSaveAs());
+const asName = el('input', 'bl-input');
 asName.maxLength = 32;
 asName.autocomplete = 'off';
-const asScope = el('select', 'bl-select sode-well');
+const asScope = el('select', 'bl-select');
 asScope.setAttribute('aria-label', 'Save the copy for');
 const asRow = el(
   'div',
   'sode__filters-set',
   labeled('Name of the copy', asName),
   labeled('Save the copy for', el('span', 'bl-select-wrap', asScope), 'sode__filters-scope'),
-  btn('sode-btn--primary', 'Save', () => saveAs()),
-  btn('bl-btn--outline sode-btn--fill', 'Cancel', () => closeSaveAs()),
+  btn('bl-btn--commit', 'Save', () => saveAs()),
+  btn('bl-btn--outline', 'Cancel', () => closeSaveAs()),
 );
 asRow.hidden = true;
 // Only presets on the server have an Item link: a This browser preset is in no other browser.
 const hasItemLink = () => !!cur?.old && (cur.from === 'global' || cur.from === 'user');
-const linkBtn = btn('bl-btn--outline sode-btn--fill', 'Item link', () => {
+const linkBtn = btn('', 'Item link', () => {
   const p = hasItemLink() && findPreset(cur.from, cur.old);
   if (p?.id) linkUI.showPreset(p.id);
 });
@@ -168,14 +168,14 @@ const pickRow = el(
   'div',
   'sode__filters-set',
   labeled('Preset', el('span', 'bl-select-wrap', pick)),
-  btn('bl-btn--outline sode-btn--fill', 'New', () => load(null)),
+  btn('', 'New', () => load(null)),
 );
 const scopeWrap = labeled('Save for', el('span', 'bl-select-wrap', scopeIn), 'sode__filters-scope');
-const organizerBtn = btn('bl-btn--outline sode-btn--fill bl-btn--sm sode__head-link', 'Preset Organizer', () => {
+const organizerBtn = btn('bl-btn--sm sode__head-link', 'Preset Organizer', () => {
   closePresets();
   if (!open) emit('presetPopup');
 });
-const cancelBtn = btn('bl-btn--outline sode-btn--fill', 'Cancel', () => closePresets());
+const cancelBtn = btn('bl-btn--outline', 'Cancel', () => closePresets());
 const dlg = modal({
   titleId: 'presets-title',
   title: 'Edit Presets',
@@ -188,13 +188,13 @@ const dlg = modal({
     el(
       'div',
       'sode__filters-set',
-      btn('bl-btn--outline sode-btn--fill', 'Add row', () => {
+      btn('', 'Add row', () => {
         cur.items.push(blankRow());
         renderRows();
         focusLast();
       }),
-      btn('bl-btn--outline sode-btn--fill', 'Add from Patch Boxes…', addFromBoxes),
-      btn('bl-btn--outline sode-btn--fill', 'Add from History…', fillFromHistory),
+      btn('', 'Add from Patch Boxes…', addFromBoxes),
+      btn('', 'Add from History…', fillFromHistory),
     ),
     rowsBox,
   ),
@@ -214,7 +214,6 @@ function setNote(text, error = false) {
 function paintSave() {
   if (!cur) return;
   saveBtn.classList.toggle('bl-btn--commit', dirty);
-  saveBtn.classList.toggle('sode-btn--primary', !dirty);
 }
 
 const saver = globalSaver({
@@ -369,7 +368,7 @@ function chooseTies(item, done, onClose = () => {}) {
 function renderRows() {
   rowsBox.replaceChildren(
     ...cur.items.map((r, i) => {
-      const hint = el('span', 'sode__hint sode__preset-hint');
+      const hint = el('span', 'bl-hint sode__hint sode__preset-hint');
       let ties = null;
       const upd = () => {
         const p = parseRow(r);
@@ -378,7 +377,7 @@ function renderRows() {
         if (ties) ties.hidden = !across(p.item);
       };
       const field = (key, ph, label, text) => {
-        const inp = el('input', 'bl-input sode-well');
+        const inp = el('input', 'bl-input');
         inp.value = r[key];
         inp.placeholder = ph;
         inp.autocomplete = 'off';
@@ -395,7 +394,7 @@ function renderRows() {
       upd();
       // A route across routers stores its tie lines: the button opens the picker on them (docs/tielines-design.md,
       // Presets). It shows only while the row crosses routers.
-      ties = btn('bl-btn--outline sode-btn--fill sode__preset-ties', 'Tie lines…', () => {
+      ties = btn('sode__preset-ties', 'Tie lines…', () => {
         const p = parseRow(r);
         if (p.error || p.item.src < 0 || !p.item.dsts.length) return setNote('Type the source and the destinations of the row first.', true);
         chooseTies(

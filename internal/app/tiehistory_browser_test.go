@@ -42,13 +42,13 @@ func TestChromeHistoryTieRows(t *testing.T) {
 	tieTake(1, 0)
 
 	b.open(srv.URL + "/")
-	row := `document.querySelector('#history > li')`
+	row := `document.querySelector('#history > tbody')`
 	b.waitFor("one row names the typed source, TIE 1 and B.3", `(() => { const r = `+row+`; if (!r) return false;
 		const t = r.querySelector('.sode__hist-route').textContent;
 		return t.includes('A.2') && t.includes('Via TIE 1') && t.includes('B.3') && !t.includes('From A')
-			&& document.querySelectorAll('#history > li').length === 2; })()`)
+			&& document.querySelectorAll('#history > tbody').length === 2; })()`)
 	// The second row is the plain take that moved TIE 1, not a hop of the tie take.
-	b.waitFor("no hop row", `!document.querySelector('#history > li:nth-child(2) .sode__hist-route').textContent.includes('Via')`)
+	b.waitFor("no hop row", `!document.querySelector('#history > tbody:nth-child(2) .sode__hist-route').textContent.includes('Via')`)
 	b.eval(row + `.querySelector('.sode__hist-toggle').click(); true`)
 	b.waitFor("the open row shows what TIE 1 carried before", `(() => { const d = `+row+`.querySelector('.sode__hist-before'); if (!d) return false;
 		const labels = [...d.querySelectorAll('.sode__label')].map((l) => l.textContent);
@@ -56,7 +56,7 @@ func TestChromeHistoryTieRows(t *testing.T) {
 
 	// A second tie take through TIE 1 stacks with the first.
 	tieTake(2, 1)
-	b.waitFor("the second tie take stacks", `(() => { const r = `+row+`; return !!r && document.querySelectorAll('#history > li').length === 2
+	b.waitFor("the second tie take stacks", `(() => { const r = `+row+`; return !!r && document.querySelectorAll('#history > tbody').length === 2
 		&& r.querySelector('.sode__hist-route').textContent.includes('A.3') && r.querySelector('.sode__hist-toggle').textContent.trim() === '2'; })()`)
 	b.check()
 }

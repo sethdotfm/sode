@@ -31,7 +31,7 @@ import { paintRouters } from './connview.js';
 import { barMark } from './routerlinkrules.js';
 import { statusInfo } from './statusinfo.js';
 import { renderDegraded } from './degradedview.js';
-import { resultNode, patchPlan, rightsOff, lastTake, nextTake, armedAdd, boxPatch, lastChip } from './plans.js';
+import { resultNode, patchPlan, rightsOff, lastTake, nextTake, armedAdd, boxPatch, lastChip, lastClass } from './plans.js';
 import { layout, onLayout } from './layout.js';
 import { kbdUp } from './keyboard.js';
 import { presetHost } from './presets.js';
@@ -65,8 +65,8 @@ const matches = combobox(() => inputs[M.step], $('m-matches'), {
   canAdd: () => M.step === 'dst',
   outside: (it) => rightsOff(M.step === 'src' ? 'sources' : 'dsts', it),
   press: 'click',
-  cls: 'sode-m__match',
-  hiCls: 'sode-m__match--hi',
+  cls: 'bl-menu__item sode-m__match',
+  hiCls: 'active sode-m__match--hi',
   reverse: true,
 });
 // Typed levels are levels of the router of the route's destination, as on the desktop. The picks follow it
@@ -84,6 +84,7 @@ let lvlAt = '';
 const lvl = levelBox(inputs.lvl, $('m-picks'), $('m-all'), () => levelSource(lvlRouter()), {
   hold: 'pointerdown',
   onChange: () => renderThread(),
+  main: true,
 });
 function followLevels() {
   if (lvlRouter() === lvlAt) return;
@@ -121,12 +122,13 @@ function paintGo() {
   const t = takeState();
   $('m-go').textContent = last ? t.word : 'Next';
   $('m-go').classList.toggle('bl-btn--commit', last && !t.ok);
-  $('m-go').classList.toggle('sode-btn--primary', last && t.ok);
+  $('m-go').classList.toggle('bl-btn--ok', last && t.ok);
   syncGo();
 }
 on('presetAdd', paintGo);
 
 function setStep(step, focus = true) {
+  unshake();
   M.step = step;
   $('m-bar').dataset.step = step;
   for (const k of STEPS) inputs[k].hidden = k !== step;
@@ -142,10 +144,17 @@ function setStep(step, focus = true) {
   renderThread();
 }
 
+// Nothing matches the typing: the kit error rim on the box, with words (a color alone tells nothing).
 function shake(node) {
-  node.classList.remove('sode-m__shake');
-  void node.offsetWidth;
-  node.classList.add('sode-m__shake');
+  $('m-bar').classList.add('bl-field--error');
+  $('m-nomatch').textContent = node === inputs.lvl ? 'Not levels' : 'No match';
+  $('m-nomatch').hidden = false;
+  node.setAttribute('aria-invalid', 'true');
+}
+function unshake() {
+  $('m-bar').classList.remove('bl-field--error');
+  $('m-nomatch').hidden = true;
+  for (const k of STEPS) inputs[k].removeAttribute('aria-invalid');
 }
 
 // Focus moves within the same handler so the phone keeps its keyboard open.
@@ -260,7 +269,7 @@ function renderLast() {
       .map((n) => {
         const v = lastChip(n ? nextTake(state) : lastTake(), state)[k];
         if (!v) return null;
-        const b = el('button', 'bl-chip sode-chip sode__last', el('span', 'sode__tag', n || 'Last'), el('span', 'sode__last-text', ...v));
+        const b = el('button', lastClass(k, ' bl-btn--sm'), el('span', 'sode__tag', n || 'Last'), el('span', 'sode__last-text', ...v));
         b.type = 'button';
         b.setAttribute('aria-label', n ? `Next: use the ${what} after the last take's` : `Use the last take's ${what}`);
         b.addEventListener('pointerdown', (e) => e.preventDefault());
@@ -320,8 +329,9 @@ const maybe = (k) => (M.step === k && inputs[k].value.trim() ? matches.current()
 function sumRow(k, ...vals) {
   const row = el(
     'div',
-    `sode-m__sum-row sode-m__sum-row--${k}` + (M.step === k ? ' sode-m__sum-row--on' : ''),
-    el('span', 'sode-m__sum-key', PROMPT[k]),
+    `${ROLEBAR[k] || ''} sode-m__sum-row sode-m__sum-row--${k}` + (M.step === k ? ' sode-m__sum-row--on' : ''),
+    // The row of the box that takes the typing now has its name in strong text.
+    el('span', `bl-label sode-m__sum-key${M.step === k ? ' bl-text-strong' : ''}`, PROMPT[k]),
     el('span', 'sode-m__sum-vals', ...vals),
   );
   return tap(row, null, () => {
@@ -329,19 +339,21 @@ function sumRow(k, ...vals) {
   });
 }
 
-const sumVal = (it, cls = '') => el('span', 'sode-m__sum-val' + cls, labelNode(it));
-const sumNone = (text) => el('span', 'sode__hint', text);
+// The kit role bars mark the Source and Destination rows.
+const ROLEBAR = { src: 'bl-rolebar--source', dst: 'bl-rolebar--dest' };
+const sumVal = (it, cls = '') => el('span', 'bl-chip bl-chip--static sode-m__sum-val' + cls, labelNode(it));
+const sumNone = (text) => el('span', 'bl-hint sode__hint', text);
 
 function summary() {
   const src = M.sel.src
-    ? tap(el('button', 'sode-m__sum-val', labelNode(M.sel.src)), `Source ${M.sel.src.label}, tap to change`, editSrc)
+    ? tap(el('button', 'bl-chip sode-m__sum-val', labelNode(M.sel.src)), `Source ${M.sel.src.label}, tap to change`, editSrc)
     : maybe('src')
-      ? sumVal(maybe('src'), ' sode-m__sum-val--maybe')
+      ? sumVal(maybe('src'), ' bl-text-muted sode-m__sum-val--maybe')
       : sumNone(M.step === 'src' && !M.dsts.length && !inputs.src.value.trim() ? '— Press Next to select a destination first.' : '—');
   const blankDst = M.step === 'dst' && !M.sel.src && !M.dsts.length && !inputs.dst.value.trim();
-  const dsts = M.dsts.map((it, i) => tap(el('button', 'sode-m__sum-val', labelNode(it)), `Destination ${it.label}, tap to change`, () => editDst(i)));
+  const dsts = M.dsts.map((it, i) => tap(el('button', 'bl-chip sode-m__sum-val', labelNode(it)), `Destination ${it.label}, tap to change`, () => editDst(i)));
   const next = maybe('dst');
-  if (next) dsts.push(sumVal(next, ' sode-m__sum-val--maybe'));
+  if (next) dsts.push(sumVal(next, ' bl-text-muted sode-m__sum-val--maybe'));
   const levels = lvl.levels();
   const rows = {
     src: () => sumRow('src', src),
@@ -350,12 +362,12 @@ function summary() {
       sumRow(
         'lvl',
         levels
-          ? el('span', 'sode-m__sum-lvls', oneLevel(lvlRouter()) ? 'All levels' : levelText(levels, lvlRouter()))
-          : el('span', 'bl-badge sode-badge bl-badge--error', 'Not valid'),
+          ? el('span', 'bl-num sode-m__sum-lvls', oneLevel(lvlRouter()) ? 'All levels' : levelText(levels, lvlRouter()))
+          : el('span', 'bl-badge bl-badge--error', 'Not valid'),
         levels && lvl.empty() && !oneLevel(lvlRouter()) ? sumNone(`(${defaultLevelsWord(lvlRouter())})`) : null,
       ),
   };
-  return el('div', 'sode-m__sum', ...order().map((k) => rows[k]()));
+  return el('div', 'bl-panel sode-m__sum', ...order().map((k) => rows[k]()));
 }
 
 function renderThread() {
@@ -372,7 +384,7 @@ function renderThread() {
   if (last) {
     // With no source, the route view of one destination offers Protect and Free Protect.
     const protect = !M.sel.src && others <= 0 ? (p) => sheetFor(p) : null;
-    nodes.push(el('div', 'sode-m__card', ...currentlyNodes(last, null, protect), others > 0 ? el('div', 'sode__hint', `+${others} more`) : null));
+    nodes.push(el('div', 'sode-m__card', ...currentlyNodes(last, null, protect), others > 0 ? el('div', 'bl-hint sode__hint', `+${others} more`) : null));
   } else if (M.sel.src) {
     nodes.push(
       el(
@@ -514,6 +526,7 @@ const syncFiltering = () => view.classList.toggle('sode-m--filtering', filterBox
 $('m-recent').addEventListener('focusin', syncFiltering);
 $('m-recent').addEventListener('focusout', () => setTimeout(syncFiltering, 0));
 for (const k of STEPS) {
+  inputs[k].addEventListener('input', unshake);
   inputs[k].addEventListener('focus', syncTyping);
   inputs[k].addEventListener('blur', () => setTimeout(syncTyping, 0));
 }

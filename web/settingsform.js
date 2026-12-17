@@ -2,7 +2,7 @@
 // previews beside the fields. settingssave.js wraps the form as formSource, a save source of the one Save.
 
 import { $, el, S, icon, routerData, labelText, setTip } from './core.js';
-import { levelColor } from './levelview.js';
+import { levelSlot } from './levelview.js';
 import { resolve, toGlobal } from './prefs.js';
 import { parseFilter, compileFilter } from './filter.js';
 import { routerName } from './routerlinkrules.js';
@@ -103,10 +103,6 @@ function defaultHex(ui) {
   return hex;
 }
 
-function preview(slot, ui, v) {
-  levelColor(slot, { swatch: swatchOf(ui), color: HEX.test(v.trim()) ? toHex(v) : S.levelDefaults[ui - 1] || '' });
-}
-
 // The native picker for a hex box. The color input stays in layout (invisible) so the picker opens at the button.
 function colorPick(f) {
   const pick = el('input', { type: 'color', class: 'sode__colorpick-under', tabIndex: -1, 'aria-hidden': 'true' });
@@ -135,11 +131,12 @@ function renderColors(vals) {
   const n = colorSlots();
   const rows = [];
   for (let ui = 1; ui <= Math.min(n, 256); ui++) {
-    const slot = el('span', 'sode__slot sode__slot--on', String(ui));
+    // The kit's swatch of the position: the kit draws a level only in its own colors.
+    const slot = levelSlot({ label: String(ui), swatch: swatchOf(ui) });
     slot.setAttribute('aria-hidden', 'true');
     const tip = positionTip(ui, S.routers);
     if (tip) setTip(slot, tip);
-    const f = el('input', 'bl-input sode-well');
+    const f = el('input', 'bl-input');
     f.id = `cfg-color-${ui}`;
     f.value = vals[ui - 1] || '';
     f.placeholder = defaultHex(ui);
@@ -147,18 +144,16 @@ function renderColors(vals) {
     f.setAttribute('aria-label', `Position ${ui} color`);
     if (tip) f.setAttribute('aria-description', tip);
     f.addEventListener('input', () => {
-      preview(slot, ui, f.value);
       f.classList.toggle('bl-input--invalid', f.value.trim() !== '' && !HEX.test(f.value.trim()));
       renderColorsError();
     });
-    preview(slot, ui, f.value);
     rows.push(el('div', 'sode__color', slot, f, colorPick(f)));
   }
   $('cfg-colors').replaceChildren(...rows);
   renderColorsError();
 }
 
-// The focus ring hides the invalid outline and the swatch falls back to the default, so a bad color says so at once.
+// The focus ring hides the invalid outline, so a bad color says so at once.
 function renderColorsError() {
   const bad = $('cfg-colors').querySelector('input.bl-input--invalid');
   $('cfg-colors-err').hidden = !bad;

@@ -4,11 +4,7 @@
   margin-top: 8vh;
   max-width: calc(100vw - 2 * var(--bl-space-4));
   min-width: 0;
-  transform-origin: top left;
   width: min(60vw, 60rem);
-}
-.sode-palette--grow {
-  transition: transform var(--bl-motion-normal) var(--bl-ease);
 }
 .sode-palette > .bl-modal__footer:empty {
   display: none;
@@ -27,16 +23,9 @@
 .sode-palette__menu[hidden] {
   display: none;
 }
-/* Pinned rows move by a drag (and Alt+arrows). */
+/* Pinned rows move by a drag (and Alt+arrows). A dragged row is bl-text-disabled (palette.js). */
 .sode-palette__row[data-pin] {
   cursor: grab;
-}
-.sode-palette__row.is-dragging {
-  opacity: 0.4;
-}
-.sode-palette__where {
-  color: var(--bl-text-muted);
-  font-size: var(--bl-text-sm);
 }
 .sode-palette__list {
   display: flex;
@@ -48,6 +37,7 @@
   overflow-y: auto;
   padding: 0;
 }
+/* Each row is a kit bl-menu__item; the row under the cursor has its active mark. A long label wraps. */
 .sode-palette__row {
   align-items: center;
   cursor: pointer;
@@ -55,6 +45,7 @@
   gap: var(--bl-space-2);
   min-height: var(--bl-control-h);
   padding: var(--bl-space-1) var(--bl-space-2);
+  white-space: normal;
 }
 /* On the desktop the right-hand parts sit in fixed columns: icon, name, where it is, status, the ⋯ menu. */
 :root:not([data-bl-layout="phone"]) .sode-palette__row {
@@ -71,6 +62,7 @@
   grid-column: 3;
   margin: 0;
   overflow: hidden;
+  padding: 0;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -84,32 +76,16 @@
   justify-self: center;
   margin: 0;
 }
-.sode-palette__row[aria-selected="true"] {
-  background: var(--bl-surface-hover);
-  box-shadow: inset var(--bl-accent-bar-w) 0 0 var(--bl-accent);
-}
-.sode-palette__row:hover {
-  background: var(--bl-surface-hover);
-}
-.sode-palette__row--off {
-  color: var(--bl-text-disabled);
-}
 .sode-palette__label {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 .sode-palette__hint {
-  color: var(--bl-text-muted);
-  font-size: var(--bl-text-sm);
   margin-inline-start: auto;
-}
-.sode-palette__row--off .sode-palette__hint {
-  color: inherit;
 }
 .sode-palette__tag {
   align-items: center;
   display: inline-flex;
-  font-size: var(--bl-text-xs);
   gap: var(--bl-space-1);
   white-space: nowrap;
 }
@@ -120,13 +96,9 @@
   margin-inline-start: auto;
 }
 .sode-palette__head {
-  color: var(--bl-text-muted);
-  font-size: var(--bl-text-xs);
   padding: var(--bl-space-2) var(--bl-space-2) 0;
-  text-transform: uppercase;
 }
 .sode-palette__none {
-  color: var(--bl-text-muted);
   padding: var(--bl-space-2);
 }
 .sode-palette__why p {
@@ -146,9 +118,6 @@
 .sode-palette__key {
   white-space: nowrap;
 }
-.sode-palette__warn {
-  color: var(--bl-status-warn);
-}
 [data-bl-layout="phone"] .sode-palette__scrim > .sode-palette {
   margin-top: var(--bl-space-4);
 }
@@ -159,7 +128,6 @@
   margin-inline-start: auto;
 }
 .sode-palette__mark {
-  color: var(--bl-text-muted);
   flex: none;
 }
 .sode-palette__note {
@@ -186,6 +154,7 @@
   max-height: round(down, min(55vh, calc(100dvh - 18rem)), var(--bl-control-h));
   overflow-y: auto;
 }
+/* Each row is a kit bl-menu__item; the cursor row has its active mark. */
 .sode-protpick__row {
   align-items: center;
   cursor: pointer;
@@ -194,19 +163,8 @@
   min-height: var(--bl-control-h);
   padding: var(--bl-space-1) var(--bl-space-2);
 }
-.sode-protpick__row:hover {
-  background: var(--bl-surface-hover);
-}
-.sode-protpick__row[data-cue] {
-  background: var(--bl-surface-hover);
-  box-shadow: inset var(--bl-accent-bar-w) 0 0 var(--bl-accent);
-}
 .sode-protpick__row > .bl-check__input {
   pointer-events: none;
-}
-.sode-protpick__hint {
-  color: var(--bl-text-muted);
-  font-size: var(--bl-text-sm);
 }
 /* The "N picked" chip: the Home grid's staged count chip (a plain bl-badge), at the foot's start. */
 .sode-protpick__count {
@@ -222,11 +180,7 @@
 }
 /* A row that cannot be picked shows who holds it, and does nothing on a click. */
 .sode-protpick__row--off {
-  color: var(--bl-text-muted);
   cursor: default;
-}
-.sode-protpick__row--off:hover {
-  background: none;
 }
 
 .sode-protpick__plan {

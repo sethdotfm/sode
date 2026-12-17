@@ -89,7 +89,7 @@ func TestChromePanelEditorButtonsLayout(t *testing.T) {
 
 	// The Access tab.
 	tabTo("ed-access")
-	b.waitFor("the client table", `!!document.querySelector('#panel-ed-access .sode-side__table th')`)
+	b.waitFor("the client Rights", `!!document.querySelector('#panel-ed-access .sode-side__kv dt')`)
 	b.eval(`document.activeElement.blur(); true`)
 	b.shotOf("access", "#ed-side")
 	accessText := text(`document.getElementById('panel-ed-access').textContent`)
@@ -102,14 +102,14 @@ func TestChromePanelEditorButtonsLayout(t *testing.T) {
 		t.Errorf("one sharing choice shows as a list of %v", n)
 	}
 	// The values start one gap after the longest label's words.
-	if gap, want := px(`(() => { const t = document.querySelector('#panel-ed-access .sode-side__table'), r = document.createRange();
-		const ends = [...t.querySelectorAll('th')].map((th) => { r.selectNodeContents(th); return r.getBoundingClientRect().right; });
-		return t.querySelector('td').getBoundingClientRect().left - Math.max(...ends); })()`), b.tokenPx("#panel-ed-access .sode-side__table", "--bl-space-5"); !near(gap, want) {
+	if gap, want := px(`(() => { const t = document.querySelector('#panel-ed-access .sode-side__kv'), r = document.createRange();
+		const ends = [...t.querySelectorAll('dt')].map((dt) => { r.selectNodeContents(dt); return r.getBoundingClientRect().right; });
+		return t.querySelector('dd').getBoundingClientRect().left - Math.max(...ends); })()`), b.tokenPx("#panel-ed-access .sode-side__kv", "--bl-space-5"); !near(gap, want) {
 		t.Errorf("the Rights values start %.1f px after the longest label, want %.1f", gap, want)
 	}
-	b.sameLeft("Rights values on one edge", "#panel-ed-access .sode-side__table td")
-	b.sameLeft("Rights labels on the text edge", "#panel-ed-access .sode-side__rights", "#panel-ed-access .sode-side__table th")
-	if w := px(`parseFloat(getComputedStyle(document.querySelector('#panel-ed-access .sode-side__table td')).borderBottomWidth)`); w != 0 {
+	b.sameLeft("Rights values on one edge", "#panel-ed-access .sode-side__kv dd")
+	b.sameLeft("Rights labels on the text edge", "#panel-ed-access .sode-side__rights", "#panel-ed-access .sode-side__kv dt")
+	if w := px(`parseFloat(getComputedStyle(document.querySelector('#panel-ed-access .sode-side__kv dd')).borderBottomWidth)`); w != 0 {
 		t.Errorf("a Rights value has a %v px rule under it", w)
 	}
 

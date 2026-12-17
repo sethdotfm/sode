@@ -5,7 +5,7 @@ import { el, icon, setTip } from './core.js';
 export function initName(box, rename) {
   const draw = (name, editable) => {
     box.hidden = false;
-    if (!editable) return box.replaceChildren(el('span', 'sode-panels__device', name));
+    if (!editable) return box.replaceChildren(el('span', 'bl-text-muted sode-panels__device', name));
     const b = el('button', 'bl-btn bl-btn--ghost bl-btn--sm sode-panels__device', name, icon('text-cursor-input'));
     b.type = 'button';
     b.setAttribute('aria-label', `Instance name ${name}. Rename`);
@@ -14,7 +14,7 @@ export function initName(box, rename) {
     setTip(b, 'Rename');
   };
   function edit(name) {
-    const input = el('input', 'bl-input sode-well sode-panels__device-input');
+    const input = el('input', 'bl-input sode-panels__device-input');
     input.type = 'text';
     input.maxLength = 40;
     input.value = name;

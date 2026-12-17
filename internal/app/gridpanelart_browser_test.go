@@ -62,8 +62,8 @@ func TestChromeGridPanelArt(t *testing.T) {
 		const r = `+art("dst", 2)+`;
 		return !!r && r.lastChild.textContent === 'A' && getComputedStyle(r.firstChild).display === 'none';
 	})()`)
-	b.waitFor("source 2's name and number are hidden under its default, its words kept", `(() => { const n = `+name("src", 2)+`; return n.hasAttribute('data-hide-text') && getComputedStyle(n).fontSize === '0px' && getComputedStyle(n, '::before').content === 'none' && n.firstChild.data.length > 0 && getComputedStyle(`+art("src", 2)+`.lastChild).fontSize !== '0px'; })()`)
-	b.waitFor("destination 2 sets false, so its name and number show", `(() => { const n = `+name("dst", 2)+`; return !n.hasAttribute('data-hide-text') && getComputedStyle(n).fontSize !== '0px' && getComputedStyle(n, '::before').content === '"' + n.dataset.num + '"' && n.firstChild.data.length > 0; })()`)
+	b.waitFor("source 2's name and number are hidden under its default, its words kept", `(() => { const n = `+name("src", 2)+`; const sr = (c) => n.querySelector(c).classList.contains('bl-sr-only'); return n.hasAttribute('data-hide-text') && sr('.sode-gridpanel__text') && sr('.sode-gridpanel__num') && n.firstChild.textContent.length > 0 && getComputedStyle(`+art("src", 2)+`.lastChild).fontSize !== '0px'; })()`)
+	b.waitFor("destination 2 sets false, so its name and number show", `(() => { const n = `+name("dst", 2)+`; const num = n.querySelector('.sode-gridpanel__num'); return !n.hasAttribute('data-hide-text') && !n.querySelector('.bl-sr-only') && num.textContent === n.dataset.num && getComputedStyle(num).display !== 'none' && n.firstChild.textContent.length > 0; })()`)
 	b.waitFor("source 1 has no Hide text", `!`+name("src", 1)+`.hasAttribute('data-hide-text')`)
 	b.open(srv.URL + "/panels/editor?panel=" + id)
 	b.waitFor("the lock goes", `!document.documentElement.dataset.sodeLock`)

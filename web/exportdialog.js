@@ -6,7 +6,7 @@ import { browserValues, downloadBackup } from './exportcalls.js';
 import { transferDialog } from './transferdialog.js';
 import { tick, caret, catHead } from './transfertree.js';
 
-const pinsBox = el('input', { class: 'bl-switch__input sode-switch', type: 'checkbox', id: 'xi-pins', role: 'switch' });
+const pinsBox = el('input', { class: 'bl-switch__input', type: 'checkbox', id: 'xi-pins', role: 'switch' });
 // The legend's own text: its badges (Role, Approval) are not part of the name.
 const sectionLabel = (id) => document.querySelector(`fieldset[data-section="${id}"] > legend`)?.firstChild.textContent.trim() || id;
 const roleLabel = (v) => ROLES.find((r) => r.value === v)?.label || v;
@@ -17,8 +17,8 @@ function itemRow(key, text, detail, size, checked, onChange, disabled = false) {
     'div',
     'sode__xi-item',
     tick(key, text, { checked, disabled, onChange }),
-    el('span', 'sode__hint', detail),
-    el('span', 'sode__xi-size', R.sizeText(size)),
+    el('span', 'bl-hint sode__hint', detail),
+    el('span', 'bl-text-muted bl-num sode__xi-size', R.sizeText(size)),
   );
 }
 
@@ -53,7 +53,7 @@ function draw({ list, pick, expanded, render, changed }) {
         R.catSize(list, pick, cat, browserBytes()),
       ),
     );
-    if (forced && by) rows.push(el('div', 'sode__xi-items', el('span', 'sode__hint sode__xi-sub', `Brought by ${by.name}`)));
+    if (forced && by) rows.push(el('div', 'sode__xi-items', el('span', 'bl-hint sode__hint sode__xi-sub', `Brought by ${by.name}`)));
     if (!opens || !expanded.has(cat)) continue;
     const items = el('div', 'sode__xi-items');
     if (cat === 'settings') {
@@ -80,7 +80,7 @@ function draw({ list, pick, expanded, render, changed }) {
           },
           !!bringer,
         );
-        if (bringer) row.append(el('span', 'sode__hint sode__xi-sub', `Brought by ${bringer.name}`));
+        if (bringer) row.append(el('span', 'bl-hint sode__hint sode__xi-sub', `Brought by ${bringer.name}`));
         items.append(row);
       }
     }

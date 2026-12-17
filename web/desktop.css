@@ -1,12 +1,5 @@
-/* Desktop layout: the patch composer (Source, Destination, Levels) and its pieces. Load after base.css. */
-
-.sode__mark {
-  color: var(--bl-text-strong);
-  font-size: calc(var(--bl-text-xl) * 2.5);
-  font-weight: var(--bl-weight-bold);
-  letter-spacing: var(--bl-tracking-label);
-  margin: 0;
-}
+/* Desktop layout: the patch composer (Source, Destination, Levels) and its pieces. Load after base.css. The boxes,
+   buttons and menus are the kit's parts at the height the Density pref sets; this file only places them. */
 
 .sode__boxes {
   /* Boxes keep their own height so a dropdown hangs right off its input. */
@@ -17,7 +10,7 @@
      first two. An empty track as wide as the arrow makes the space between the last two the same; a margin would make
      Levels narrower. The last group is never narrower than its controls, so on a narrow window (below about 1100 px)
      it is wider than the other two. */
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) var(--sode-h-action) minmax(min-content, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) var(--bl-control-h) minmax(min-content, 1fr);
   /* No row gap, so an empty row of routes under the boxes adds no height (.sode__under has the gap). */
   row-gap: 0;
   width: 100%;
@@ -112,7 +105,7 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
 /* As high as the Last and Next chips, also when a head has none (the blank heads over the arrow, + and Take), so the
    row keeps one head height. */
 .sode__boxes .sode__box-head {
-  min-height: var(--sode-h-action);
+  min-height: var(--bl-control-h);
 }
 .sode__entry {
   display: flex;
@@ -122,32 +115,17 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
 .sode__entry > .sode__keyed {
   flex: 1 1 auto;
 }
-.bl-btn.sode__add {
-  border-color: var(--bl-edge);
-  font-size: var(--bl-text-xl);
-  height: var(--sode-h-field);
-  padding: 0 var(--bl-space-5);
-}
-/* The one Clear sits next to Take, as high as Take. */
+/* The one Clear sits next to Take. */
 .sode__takes {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--bl-space-2);
 }
-.bl-btn.sode__clear-all {
-  height: var(--sode-h-field);
-  padding: 0 var(--bl-space-4);
-}
-/* A click flips the boxes. prepaint.js sets the order before first paint. */
-.bl-btn.sode__to {
-  font-size: var(--bl-text-xl);
-  height: var(--sode-h-field);
-  padding: 0 var(--bl-space-5);
-}
-.sode__to::before {
-  content: "→";
-}
-[data-flip] .sode__to::before {
-  content: "←";
+/* A click flips the boxes. prepaint.js sets the order before first paint; the arrow points from Source to
+   Destination. */
+[data-flip] .sode__to-right,
+:root:not([data-flip]) .sode__to-left {
+  display: none;
 }
 [data-flip] .sode__group--dst {
   grid-column: 1;
@@ -159,23 +137,25 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
 .sode__chips[hidden] {
   display: none;
 }
-/* The count sits under what scrolls, so a very long list still shows it. */
+/* The pop is the kit's menu surface under the box. It holds the list and, under what scrolls, the count, so a very
+   long list still shows it. It shows only while its list does. */
 .sode__menu-pop {
-  left: 0;
-  position: absolute;
-  right: 0;
-  top: 100%;
-  z-index: var(--bl-z-dropdown, 10);
+  inset: calc(100% + var(--bl-space-2)) 0 auto;
+  max-height: none;
+  max-width: none;
+  min-width: 0;
+  overflow: visible;
+  padding: 0;
+  width: auto;
 }
-.sode__menu-pop:has(> .sode__menu:not([hidden])) {
-  box-shadow: var(--bl-shadow-overlay);
+.sode__menu-pop:not(:has(> .sode__menu:not([hidden]))) {
+  display: none;
 }
-/* In the flow of the pop, not the kit's own popup place, so the count is under the list and the list's big scroll bar
-   (a sibling) is over it. */
+/* In the flow of the pop, so the count is under the list and the list's big scroll bar (a sibling) is over it. */
 .sode__menu-pop > .sode__menu {
-  box-shadow: none;
-  position: static;
-  z-index: auto;
+  list-style: none;
+  margin: 0;
+  padding: var(--bl-space-2);
 }
 .sode__menu {
   max-height: calc(var(--bl-control-h) * 9 + var(--bl-space-2) * 2);
@@ -196,17 +176,15 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
    where the placeholder text goes. It shows only while the box has focus, and goes away with the first typed character. */
 .sode__armed {
   align-items: center;
-  color: var(--bl-text-muted);
+  bottom: 0;
   display: flex;
-  font-size: var(--bl-text-md);
   gap: var(--bl-space-2);
-  left: calc(var(--bl-space-3) + var(--sode-side-w));
+  left: calc(var(--bl-space-3) + var(--bl-rolebar-w));
   overflow: hidden;
   pointer-events: none;
   position: absolute;
   right: 3em;
-  top: 50%;
-  transform: translateY(-50%);
+  top: 0;
   white-space: nowrap;
 }
 .sode__armed[hidden],
@@ -229,17 +207,9 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
 }
 /* One line over the match rows: what a typed list skips, or why the Source box lists nothing (boxlist.js). */
 .sode__menu-note {
-  color: var(--bl-text-muted);
-  font-size: var(--bl-text-xs);
   list-style: none;
-  padding: var(--bl-space-2) var(--bl-space-4);
 }
 .sode__menu-count {
-  background: var(--bl-surface-overlay);
-  border: var(--bl-border-w) solid var(--bl-edge);
-  border-top: 0;
-  color: var(--bl-text-muted);
-  font-size: var(--bl-text-xs);
   display: flex;
   justify-content: space-between;
   padding: var(--bl-space-2) var(--bl-space-4);
@@ -260,12 +230,20 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
 }
 /* Show all hangs off the input row at its right, the same in Source and Destination. So its place never depends on the
    chips, which start below its row. It is always on the page, so it stacks with the page, under every overlay: the
-   dropdown layer is over dialogs. */
+   dropdown layer is over dialogs. A narrow box (a large Scale) cuts its label with an ellipsis (the kit's bl-truncate),
+   so it never runs into the other box's button. */
 .sode__entry > .sode__menu-all {
+  justify-content: flex-end;
+  left: 0;
+  pointer-events: none;
   position: absolute;
   right: 0;
   top: 100%;
   z-index: 1;
+}
+/* The row runs the full width of the box, so the default router button at its left gets the presses outside Show all. */
+.sode__entry > .sode__menu-all > .bl-btn {
+  pointer-events: auto;
 }
 /* Chips add nothing to the box's width (width 0, then fill), so the button's right edge stays put. */
 .sode__entry ~ .sode__chips:not([hidden]) {
@@ -273,19 +251,7 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
   width: 0;
   margin-top: calc(var(--sode-all-h) - var(--bl-space-2));
 }
-.sode__menu-all .bl-btn {
-  color: var(--bl-text-muted);
-  font-size: var(--bl-text-xs);
-  height: var(--bl-control-h);
-  min-height: 0;
-  padding: 0 var(--bl-space-3);
-}
-.sode__menu-all .bl-btn:hover {
-  color: var(--bl-text-strong);
-}
 .sode__num {
-  color: var(--bl-text-muted);
-  font-family: var(--bl-font-num);
   min-width: 4ch;
   text-align: right;
 }
@@ -305,7 +271,7 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
   --sode-step-w: calc(var(--sode-pick-w) + var(--sode-pick-gap));
   --sode-pick-w: var(--bl-control-h-sm);
   --sode-pick-gap: var(--bl-space-1);
-  --sode-all-w: calc(7 * var(--bl-text-sm));
+  --sode-all-w: calc(3.5 * var(--bl-control-h-sm));
 }
 .sode__box--levels[hidden] {
   display: none;
@@ -324,7 +290,7 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
   z-index: 1;
 }
 .sode__box--levels > .sode__box-head > [data-last],
-.sode__box--levels > .sode__box-head > [data-last] .bl-chip.sode__last:not(.sode__next) {
+.sode__box--levels > .sode__box-head > [data-last] .sode__last:not(.sode__next) {
   min-width: 5.5rem;
 }
 .sode__box--levels > .sode__keyed {
@@ -355,15 +321,25 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
   overflow-y: hidden;
   width: max(var(--sode-pick-w), min(var(--sode-cols) * var(--sode-step), var(--sode-fit)) - var(--sode-pick-gap));
 }
-.sode__box--levels .sode__pick {
-  font-size: var(--bl-text-xs);
+/* A pick is the kit's small button, square, with the level's kit swatch as a stripe under its label. */
+.sode__box--levels .sode__lpick {
+  flex-direction: column;
+  gap: 0;
   height: var(--sode-pick-w);
-  line-height: 1;
+  justify-content: center;
   min-height: 0;
   min-width: 0;
+  padding: 0;
   width: var(--sode-pick-w);
 }
-.sode__box--levels .sode__levels--odd > .sode__pick:first-child {
+.sode__lpick > .bl-level {
+  height: var(--bl-space-1);
+  width: 60%;
+}
+/* An odd number of levels: the first pick (0 or V) is two rows high, at the left. */
+.sode__picker .sode__levels--odd > .sode__lpick:first-child {
+  align-self: stretch;
+  grid-row: span 2;
   height: auto;
 }
 /* Select All takes the rest of the row, so it ends under Clear; --sode-all-w keeps its two words on one line. */
@@ -400,16 +376,6 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
   display: flex;
   gap: var(--bl-space-3);
 }
-.sode__down-arrow {
-  color: var(--bl-text-strong);
-  font-size: var(--bl-text-xl);
-}
-.sode__down-arrow::before {
-  content: "↓";
-}
-.sode__down-arrow--up::before {
-  content: "↑";
-}
 .sode__scroll {
   display: flex;
   flex-direction: column;
@@ -417,17 +383,6 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
   max-height: calc(var(--bl-control-h) * 6);
   overflow-y: scroll;
   padding-right: var(--bl-space-2);
-}
-/* The levels bar keeps a styled native bar; the other scrollers here get big ones (bigscroll.js). */
-.sode__bar::-webkit-scrollbar {
-  height: var(--bl-space-2);
-  width: var(--bl-space-2);
-}
-.sode__bar::-webkit-scrollbar-track {
-  background: var(--bl-edge-soft);
-}
-.sode__bar::-webkit-scrollbar-thumb {
-  background: var(--bl-text-muted);
 }
 .sode__feed {
   display: flex;
@@ -483,16 +438,148 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
   display: none;
 }
 
-/* Home's bar (bar.css) has the page content's edges. */
-:root {
-  --sode-head-max: var(--sode-main-w);
-}
 /* Positioned in the bar; inset drops .sode__conn's own corner offsets. */
 .sode-home-bar > .sode__conn {
   inset: auto;
   position: relative;
 }
-/* The page starts below the bar and its line. */
+/* The page starts below the bar (panelsbar.js measures its height, which grows when it wraps). */
 :root[data-layout="desktop"] .sode {
-  padding-top: calc(max(10vh, var(--bl-space-4) + var(--sode-h-action) + var(--bl-space-8)) + var(--sode-down-h, 0px));
+  padding-top: calc(var(--sode-bar-h, var(--bl-toolbar-h)) + var(--bl-space-8) + var(--sode-down-h, 0px));
+}
+
+/* A narrow window, in the Scale's rem (under 45rem of the page's font size), stacks Source, Destination and Levels, so
+   each box keeps a useful width and every action stays on the screen (the kit's GUIDE, rule 9). Media queries read the
+   browser's rem, not the Scale's, so each Scale step has its own width. The arrow goes: the order says the same. */
+@media (max-width: 45rem) {
+  :root[data-layout="desktop"][data-scale="100"] .sode__boxes,
+  :root[data-layout="desktop"][data-scale="100"] .sode__boxes[data-levels="off"] {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--bl-space-5);
+  }
+  :root[data-layout="desktop"][data-scale="100"] .sode__boxes > .sode__box--to {
+    display: none;
+  }
+  :root[data-layout="desktop"][data-scale="100"] .sode__boxes > .sode__box--src,
+  :root[data-layout="desktop"][data-scale="100"] .sode__boxes > .sode__under--src {
+    grid-column: 1;
+  }
+  :root[data-layout="desktop"][data-scale="100"] .sode__boxes > .sode__under--src {
+    grid-row: 2;
+  }
+  :root[data-layout="desktop"][data-scale="100"] .sode__boxes > .sode__group--dst {
+    grid-column: 1;
+    grid-row: 3 / span 2;
+  }
+  :root[data-layout="desktop"][data-scale="100"] .sode__boxes > .sode__group--levels {
+    grid-column: 1;
+    grid-row: 5;
+    min-width: 0;
+  }
+  :root[data-layout="desktop"][data-scale="100"] .sode__group--levels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :root[data-layout="desktop"][data-scale="100"] .sode__group--levels > .sode__box--take {
+    grid-column: 1;
+    grid-row: 2;
+  }
+}
+@media (max-width: 51.75rem) {
+  :root[data-layout="desktop"][data-scale="115"] .sode__boxes,
+  :root[data-layout="desktop"][data-scale="115"] .sode__boxes[data-levels="off"] {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--bl-space-5);
+  }
+  :root[data-layout="desktop"][data-scale="115"] .sode__boxes > .sode__box--to {
+    display: none;
+  }
+  :root[data-layout="desktop"][data-scale="115"] .sode__boxes > .sode__box--src,
+  :root[data-layout="desktop"][data-scale="115"] .sode__boxes > .sode__under--src {
+    grid-column: 1;
+  }
+  :root[data-layout="desktop"][data-scale="115"] .sode__boxes > .sode__under--src {
+    grid-row: 2;
+  }
+  :root[data-layout="desktop"][data-scale="115"] .sode__boxes > .sode__group--dst {
+    grid-column: 1;
+    grid-row: 3 / span 2;
+  }
+  :root[data-layout="desktop"][data-scale="115"] .sode__boxes > .sode__group--levels {
+    grid-column: 1;
+    grid-row: 5;
+    min-width: 0;
+  }
+  :root[data-layout="desktop"][data-scale="115"] .sode__group--levels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :root[data-layout="desktop"][data-scale="115"] .sode__group--levels > .sode__box--take {
+    grid-column: 1;
+    grid-row: 2;
+  }
+}
+@media (max-width: 58.5rem) {
+  :root[data-layout="desktop"][data-scale="130"] .sode__boxes,
+  :root[data-layout="desktop"][data-scale="130"] .sode__boxes[data-levels="off"] {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--bl-space-5);
+  }
+  :root[data-layout="desktop"][data-scale="130"] .sode__boxes > .sode__box--to {
+    display: none;
+  }
+  :root[data-layout="desktop"][data-scale="130"] .sode__boxes > .sode__box--src,
+  :root[data-layout="desktop"][data-scale="130"] .sode__boxes > .sode__under--src {
+    grid-column: 1;
+  }
+  :root[data-layout="desktop"][data-scale="130"] .sode__boxes > .sode__under--src {
+    grid-row: 2;
+  }
+  :root[data-layout="desktop"][data-scale="130"] .sode__boxes > .sode__group--dst {
+    grid-column: 1;
+    grid-row: 3 / span 2;
+  }
+  :root[data-layout="desktop"][data-scale="130"] .sode__boxes > .sode__group--levels {
+    grid-column: 1;
+    grid-row: 5;
+    min-width: 0;
+  }
+  :root[data-layout="desktop"][data-scale="130"] .sode__group--levels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :root[data-layout="desktop"][data-scale="130"] .sode__group--levels > .sode__box--take {
+    grid-column: 1;
+    grid-row: 2;
+  }
+}
+@media (max-width: 67.5rem) {
+  :root[data-layout="desktop"][data-scale="150"] .sode__boxes,
+  :root[data-layout="desktop"][data-scale="150"] .sode__boxes[data-levels="off"] {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--bl-space-5);
+  }
+  :root[data-layout="desktop"][data-scale="150"] .sode__boxes > .sode__box--to {
+    display: none;
+  }
+  :root[data-layout="desktop"][data-scale="150"] .sode__boxes > .sode__box--src,
+  :root[data-layout="desktop"][data-scale="150"] .sode__boxes > .sode__under--src {
+    grid-column: 1;
+  }
+  :root[data-layout="desktop"][data-scale="150"] .sode__boxes > .sode__under--src {
+    grid-row: 2;
+  }
+  :root[data-layout="desktop"][data-scale="150"] .sode__boxes > .sode__group--dst {
+    grid-column: 1;
+    grid-row: 3 / span 2;
+  }
+  :root[data-layout="desktop"][data-scale="150"] .sode__boxes > .sode__group--levels {
+    grid-column: 1;
+    grid-row: 5;
+    min-width: 0;
+  }
+  :root[data-layout="desktop"][data-scale="150"] .sode__group--levels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :root[data-layout="desktop"][data-scale="150"] .sode__group--levels > .sode__box--take {
+    grid-column: 1;
+    grid-row: 2;
+  }
 }

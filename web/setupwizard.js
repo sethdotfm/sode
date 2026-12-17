@@ -66,12 +66,16 @@ function readKept() {
     return null;
   }
 }
-// The footer's note: kind 'hint' (why Next is off, no mistake yet) and 'busy' (Saving…) are muted; '' is an error.
+// The footer's note. Kind 'hint' (why Next is off, no mistake yet) and 'busy' (Saving…) are the kit's hint. Kind ''
+// is an error: the kit's error note.
 function footNote(text, kind = '') {
   const n = $('setup-err');
   n.textContent = text;
   n.classList.toggle('is-hint', kind === 'hint');
   n.classList.toggle('is-busy', kind === 'busy');
+  n.classList.toggle('bl-hint', kind !== '');
+  n.classList.toggle('bl-note', kind === '');
+  n.classList.toggle('bl-note--error', kind === '');
 }
 const showProblem = () => {
   const text = stepProblem(d, at, max());
@@ -81,14 +85,14 @@ const hint = (key, ...more) => [...more, envHint(filled, key)].filter(Boolean).j
 
 // h: el with attributes; a false or null attribute is left out.
 function field(id, label, value, attrs = {}, hint = '', tip = '') {
-  const input = el('input', { id, class: 'bl-input sode-well', autocomplete: 'off', ...attrs });
+  const input = el('input', { id, class: 'bl-input', autocomplete: 'off', ...attrs });
   input.value = value;
   return el(
     'div',
-    { class: 'sode__field' },
+    { class: 'bl-field sode__field' },
     el('label', { for: id, tip: tip || null }, label),
     attrs.type === 'password' ? pinShow(input) : input,
-    hint ? el('span', { class: 'sode__hint' }, hint) : null,
+    hint ? el('span', { class: 'bl-hint sode__hint' }, hint) : null,
   );
 }
 
@@ -99,14 +103,14 @@ function choice(name, label, opts, hint = '') {
     const id = `setup-${name}-${v}`;
     const input = el('input', { type: 'radio', class: 'bl-btn-check', name, id, value: v });
     input.checked = d[name] === v;
-    group.append(input, el('label', { class: 'bl-btn bl-btn--outline sode-btn--fill', for: id }, t));
+    group.append(input, el('label', { class: 'bl-btn', for: id }, t));
   }
   return el(
     'div',
-    { class: 'sode__field' },
-    label ? el('span', { class: 'sode__field-label', id: `setup-${name}-label` }, label) : null,
+    { class: 'bl-field sode__field' },
+    label ? el('span', { class: 'bl-field__label sode__field-label', id: `setup-${name}-label` }, label) : null,
     group,
-    hint ? el('span', { class: 'sode__hint' }, hint) : null,
+    hint ? el('span', { class: 'bl-hint sode__hint' }, hint) : null,
   );
 }
 
@@ -114,9 +118,9 @@ const section = (title, sub, ...inner) => sectionAs(null, title, sub, ...inner);
 // title is the heading text, or [text, a node after the heading] such as a help button.
 function sectionAs(id, title, sub, ...inner) {
   const [text, after] = Array.isArray(title) ? title : [title, null];
-  const h = el('h3', { class: 'sode-setup__h', id }, text);
+  const h = el('h3', { class: 'bl-text-strong sode-setup__h', id }, text);
   const head = after ? el('div', { class: 'sode-setup__head' }, h, after) : h;
-  return el('div', { class: 'sode-setup__section' }, head, sub ? el('p', { class: 'sode-setup__sub' }, sub) : null, ...inner);
+  return el('section', { class: 'bl-section sode-setup__section' }, head, sub ? el('p', { class: 'bl-hint sode-setup__sub' }, sub) : null, ...inner);
 }
 
 // A help button: it takes focus, so its tip shows from the keyboard too. It sits after a heading, so its tip opens
@@ -163,7 +167,7 @@ const presetName = () => presets().find((p) => p.key === d.preset)?.name || d.pr
 
 function sheet() {
   const picked = (p) => (d.preset === p.key ? 'is-picked' : '');
-  const head = el('tr', null, el('th', { class: 'sode-setup__corner' }, SHEET_CORNER));
+  const head = el('tr', null, el('th', { class: 'bl-text-strong sode-setup__corner' }, el('span', { class: 'bl-check' }, SHEET_CORNER)));
   for (const p of presets()) {
     const input = el('input', { type: 'radio', class: 'bl-check__input', name: 'preset', value: p.key });
     input.checked = d.preset === p.key;
@@ -177,14 +181,16 @@ function sheet() {
   }
   const body = el('tbody');
   for (const [key, text] of PRESET_ROWS) {
-    const row = el('tr', null, el('th', { scope: 'row' }, text));
+    const row = el('tr', null, el('th', { scope: 'row' }, el('span', { class: 'sode-setup__cell' }, text)));
     for (const p of presets()) {
-      const mark = p.rows[key] ? el('span', { class: 'sode-setup__yes' }, icon('check'), 'Yes') : el('span', { class: 'sode-setup__no' }, icon('x'), 'No');
+      const mark = p.rows[key]
+        ? el('span', { class: 'sode-setup__cell sode-setup__yes' }, icon('check'), 'Yes')
+        : el('span', { class: 'bl-text-muted sode-setup__cell sode-setup__no' }, icon('x'), 'No');
       row.append(el('td', { 'data-preset': p.key, class: picked(p) }, mark));
     }
     body.append(row);
   }
-  return el('table', { class: 'sode-setup__sheet' }, el('thead', null, head), body);
+  return el('table', { class: 'bl-table bl-table--compact sode-setup__sheet' }, el('thead', null, head), body);
 }
 
 function doneText() {
@@ -277,7 +283,7 @@ const VIEW = {
         : []),
     ),
   ],
-  access: () => ['Access', ...(hint('preset') ? [el('p', { class: 'sode__hint', id: 'setup-preset-hint' }, hint('preset'))] : []), sheet()],
+  access: () => ['Access', ...(hint('preset') ? [el('p', { class: 'bl-hint sode__hint', id: 'setup-preset-hint' }, hint('preset'))] : []), sheet()],
   done: () => [
     'Sode is set up',
     el(
@@ -287,12 +293,12 @@ const VIEW = {
         'div',
         null,
         el('p', { id: 'setup-done-text' }, ...doneText()),
-        el('button', { type: 'button', class: 'bl-btn sode-btn--primary bl-btn--lg', id: 'setup-open' }, 'Open Sode'),
+        el('button', { type: 'button', class: 'bl-btn bl-btn--ok bl-btn--lg', id: 'setup-open' }, 'Open Sode'),
       ),
       el(
         'nav',
         { class: 'sode-setup__next', 'aria-label': 'Next steps' },
-        el('h3', null, 'Next steps'),
+        el('h3', { class: 'bl-label' }, 'Next steps'),
         el(
           'ul',
           null,
@@ -318,14 +324,16 @@ function renderSteps() {
     const now = i === at;
     const done = chipDone(i, at, reached);
     const go = chipGoes(i, at, reached, finished);
-    const chip = el(
-      'button',
-      { type: 'button', class: 'sode-setup__chip', 'data-go': go ? String(i) : null, tabindex: go ? null : '-1', 'aria-current': now ? 'step' : null },
-      el('span', { class: 'sode-setup__dot' }, done ? icon('check') : String(i + 1 - first())),
+    // The kit's breadcrumbs show the steps in order. A step you can go back to is a ghost button. The step you are on
+    // is strong text with aria-current, and a later step is muted text. A done step's number is a check.
+    const kids = [
+      el('span', { class: 'bl-num sode-setup__dot' }, done ? icon('check') : String(i + 1 - first())),
       el('span', { class: 'sode-setup__label' }, name),
-    );
+    ];
+    const chip = go
+      ? el('button', { type: 'button', class: 'bl-btn bl-btn--ghost bl-btn--sm sode-setup__chip', 'data-go': String(i) }, ...kids)
+      : el('span', { class: `sode-setup__chip ${now ? 'bl-text-strong' : 'bl-text-muted'}`, 'aria-current': now ? 'step' : null }, ...kids);
     list.push(el('li', { class: now ? 'is-now' : done ? 'is-done' : '' }, chip));
-    if (i < last()) list.push(el('span', { class: `sode-setup__line ${i < Math.max(at, reached) ? 'is-done' : ''}` }));
   });
   $('setup-steps').replaceChildren(...list);
 }
@@ -349,10 +357,13 @@ function render(focus) {
   $('setup-body').replaceChildren(...body);
   $('setup-foot').hidden = step === 'done';
   $('setup-back').hidden = at === 0 && !d.again;
+  // Cancel is the kit's outline button; Finish, which ends the wizard, is the kit's finish (bl-btn--ok).
   $('setup-back').textContent = at === first() ? 'Cancel' : 'Back';
+  $('setup-back').classList.toggle('bl-btn--outline', at === first());
   $('setup-restore').hidden = step !== 'welcome' || !!d.again;
   $('setup-next').hidden = false;
   $('setup-next').textContent = { access: 'Finish' }[step] || 'Next';
+  $('setup-next').classList.toggle('bl-btn--ok', step === 'access');
   showProblem();
   check();
   const f = focus ? $(focus) : $('setup-body').querySelector('input:not([type="radio"])');
@@ -512,7 +523,7 @@ function codePage() {
   $('setup-wait-title').textContent = 'Enter the setup code';
   const input = el('input', {
     type: 'password',
-    class: 'bl-input sode-well',
+    class: 'bl-input',
     id: 'setup-code',
     autocomplete: 'off',
     spellcheck: 'false',
@@ -522,7 +533,7 @@ function codePage() {
     'form',
     { class: 'sode-setup__code', id: 'setup-code-form' },
     input,
-    el('button', { type: 'submit', class: 'bl-btn sode-btn--primary', id: 'setup-code-go' }, 'Continue'),
+    el('button', { type: 'submit', class: 'bl-btn', id: 'setup-code-go' }, 'Continue'),
   );
   form.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -564,15 +575,9 @@ function waitPage() {
   const kids = [];
   if (taken && !phone) kids.push(el('p', { class: 'bl-text-strong', id: 'setup-taken' }, 'Another browser took control. This browser keeps your answers.'));
   else if (free && !phone) kids.push(el('p', { class: 'bl-text-strong', id: 'setup-free' }, 'The other browser closed or lost its connection.'));
-  if (phone) kids.push(desktopOnly('set it up'));
+  if (phone) kids.push(desktopOnly('set it up', '', { flush: true }));
   else {
-    kids.push(
-      el(
-        'button',
-        { type: 'button', class: 'bl-btn bl-btn--outline sode-btn--fill', id: 'setup-take', tip: 'The other browser keeps its answers', tipPos: 'start' },
-        'Take control',
-      ),
-    );
+    kids.push(el('button', { type: 'button', class: 'bl-btn', id: 'setup-take', tip: 'The other browser keeps its answers', tipPos: 'start' }, 'Take control'));
   }
   $('setup-wait-body').replaceChildren(...kids);
 }

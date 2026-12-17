@@ -48,9 +48,9 @@
   gap: var(--bl-space-2);
   min-width: 0;
 }
+/* The kit's chip; the router on show is the kit's selected chip (settingsrouterlist.js). */
 .sode__rrow {
   align-items: center;
-  border: var(--bl-border-w) solid var(--bl-edge);
   cursor: pointer;
   display: inline-flex;
   gap: var(--bl-space-2);
@@ -61,29 +61,10 @@
 .sode__rrow[draggable="true"] {
   cursor: grab;
 }
-.sode__rrow:hover {
-  background: var(--bl-overlay-hover);
-}
-.sode__rrow[aria-selected="true"] {
-  background: var(--bl-accent-wash);
-  border-color: var(--bl-accent);
-  box-shadow: inset 0 0 0 var(--bl-border-w) var(--bl-accent);
-}
-.sode__rrow[data-removed] .sode__rrow-title {
-  text-decoration: line-through;
-}
-/* A drop place is an accent bar on the chip's side. The chip has no focus rule: the kit's ring for [tabindex] is the
-   one every other control has. */
-.sode__rrow[data-drop="before"] {
-  box-shadow: inset var(--bl-accent-bar-w) 0 0 var(--bl-accent);
-}
-.sode__rrow[data-drop="after"] {
-  box-shadow: inset calc(-1 * var(--bl-accent-bar-w)) 0 0 var(--bl-accent);
-}
-.sode__rrow-prefix {
-  color: var(--bl-text-strong);
-  font-family: var(--bl-font-num);
-  font-weight: var(--bl-weight-bold);
+/* The drop place is the kit's vertical line (settingsrouterlist.js). The chip has no focus rule: the kit's ring for
+   [tabindex] is the one every other control has. */
+.sode__rdrop {
+  margin: 0;
 }
 .sode__rrow-text {
   align-items: center;
@@ -99,15 +80,10 @@
   white-space: nowrap;
 }
 .sode__rrow-title {
-  color: var(--bl-text-strong);
-  font-weight: var(--bl-weight-medium);
   max-width: 14rem;
 }
 .sode__rrow-mark {
   flex: none;
-}
-.sode__rrow-sub {
-  font-size: var(--bl-text-xs);
 }
 .sode__rrow-addr,
 .sode__rrow[data-link="connected"] .sode__rrow-sub,
@@ -116,23 +92,17 @@
 }
 .sode__rlist-empty {
   align-items: center;
-  color: var(--bl-text-muted);
   display: flex;
   flex-wrap: wrap;
   gap: var(--bl-space-3);
   padding: var(--bl-space-2) 0;
 }
-/* The link state: an icon and words. Connected has no color (docs/color-roles.md). */
+/* The link state: the kit's dot when it is not healthy, an icon and words. Connected has no color
+   (docs/color-roles.md). */
 .sode__rstate {
   align-items: center;
   display: inline-flex;
   gap: var(--bl-space-2);
-}
-.sode__rstate[data-state="warn"] {
-  color: var(--bl-status-warn);
-}
-.sode__rstate[data-state="error"] {
-  color: var(--bl-status-error);
 }
 .sode__rdetail {
   display: flex;
@@ -161,10 +131,7 @@
 /* The name line is a control high, so the name and the buttons share a centre line. */
 .sode__rname {
   align-items: center;
-  color: var(--bl-text-strong);
   display: flex;
-  font-size: var(--bl-text-lg);
-  font-weight: var(--bl-weight-bold);
   min-height: var(--bl-control-h);
   overflow-wrap: anywhere;
 }
@@ -187,7 +154,6 @@
   display: none;
 }
 .sode__rgroup {
-  border-top: var(--bl-border-w) solid var(--bl-edge-soft);
   display: flex;
   flex-direction: column;
   gap: var(--bl-space-4);
@@ -198,31 +164,16 @@
 .sode__rfacts > [hidden] {
   display: none;
 }
+/* The kit's caption (bl-label), with a hint after it on the same line. */
 .sode__rgroup-head {
-  color: var(--bl-text-muted);
+  align-items: baseline;
   display: flex;
   flex-wrap: wrap;
-  font-size: var(--bl-text-xs);
-  font-weight: var(--bl-weight-bold);
   gap: var(--bl-space-3);
-  letter-spacing: var(--bl-tracking-label);
   margin: 0;
-  text-transform: uppercase;
-}
-.sode__rgroup-head > .sode__hint {
-  font-weight: var(--bl-weight-normal);
-  letter-spacing: normal;
-  text-transform: none;
-}
-.sode__rdetail--removed .sode__rgroup {
-  opacity: 0.6;
 }
 .sode__rprefix {
   max-width: 6rem;
-  text-transform: uppercase;
-}
-.sode__rgroup .bl-btn-group .bl-btn {
-  font-family: var(--bl-font-num);
 }
 .sode__rchips {
   display: flex;
@@ -248,11 +199,10 @@
   display: inline-flex;
   gap: var(--bl-space-2);
 }
+/* The kit's hint in an error field (bl-field--error, settingsrouterdetail.js). */
 .sode__field-err {
   align-items: center;
-  color: var(--bl-status-error);
   display: flex;
-  font-size: var(--bl-text-xs);
   gap: var(--bl-space-2);
   margin: 0;
 }

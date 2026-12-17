@@ -16,8 +16,8 @@ let step = null; // the open run's handlers: { esc }
 function build() {
   if (ui) return;
   const body = el('div', 'bl-modal__body');
-  const back = btn('bl-btn--outline sode-btn--fill', '', null, 'review-back');
-  const go = btn('sode-btn--primary', '', null, 'review-save');
+  const back = btn('', '', null, 'review-back');
+  const go = btn('bl-btn--commit', '', null, 'review-save');
   const dlg = modal({ titleId: 'review-title', title: '', cls: 'bl-modal--md', dialogId: 'review', body, foot: [back, go], onEsc: () => step?.esc() });
   ui = { title: dlg.title, body, back, go, dlg };
 }
@@ -38,7 +38,7 @@ function table(groups, { label, show, notes, by }) {
     for (const s of t.sections) {
       // A section with the topic's name (Routers in Routers) shows once.
       if (s.section.toLowerCase() !== t.topic.toLowerCase()) {
-        const sec = el('th', 'sode__label', s.section);
+        const sec = el('th', 'bl-label sode__label', s.section);
         sec.colSpan = cols;
         tbody.append(el('tr', null, sec));
       }
@@ -60,13 +60,13 @@ function table(groups, { label, show, notes, by }) {
   return el('table', 'bl-table bl-table--compact', el('thead', null, head), tbody);
 }
 
-const BADGE = { warn: 'bl-badge sode-badge bl-badge--warn', error: 'bl-badge sode-badge bl-badge--error' };
-const badge = (kind, text) => el('span', BADGE[kind] || 'bl-badge sode-badge', text);
+const BADGE = { warn: 'bl-badge bl-badge--warn', error: 'bl-badge bl-badge--error' };
+const badge = (kind, text) => el('span', BADGE[kind] || 'bl-badge', text);
 
 // list: the server's Interruptions, or null when it did not answer.
 function interruptionsBlock(list) {
   if (list && !list.length) return [];
-  const head = el('h3', 'sode__label', 'Interruptions');
+  const head = el('h3', 'bl-label sode__label', 'Interruptions');
   if (!list) return [head, el('div', 'bl-note bl-note--warn', 'Interruptions not loaded. Save checks them again.')];
   const out = [head, el('ul', 'sode__review-stops', ...list.map((x) => el('li', null, x.text)))];
   if (endsSomething(list)) out.push(el('div', 'bl-note bl-note--warn', NO_RETURN));
@@ -75,12 +75,12 @@ function interruptionsBlock(list) {
 
 // The backup offer (backuprules.js). toExport: ends the review, then opens Export & Import.
 function backupBlock(toExport) {
-  const last = el('span', 'sode__hint', lastBackupText(lastBackup(), Date.now()));
-  const status = el('span', 'sode__hint');
+  const last = el('span', 'bl-hint sode__hint', lastBackupText(lastBackup(), Date.now()));
+  const status = el('span', 'bl-hint sode__hint');
   status.id = 'review-backup-note';
   status.setAttribute('role', 'status');
   status.setAttribute('aria-live', 'polite');
-  const get = el('button', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', 'Download a backup');
+  const get = el('button', 'bl-btn bl-btn--sm', 'Download a backup');
   get.type = 'button';
   get.id = 'review-backup';
   get.onclick = async () => {
@@ -102,7 +102,7 @@ function backupBlock(toExport) {
   link.type = 'button';
   link.id = 'review-export';
   link.onclick = toExport;
-  return [el('h3', 'sode__label', 'Backup'), el('div', 'sode__review-backup', get, link, last), status];
+  return [el('h3', 'bl-label sode__label', 'Backup'), el('div', 'sode__review-backup', get, link, last), status];
 }
 
 // unseen: counts the Role cannot see (stagedrules.js), not in rows. interruptions: null when the server did not
@@ -164,7 +164,7 @@ export function reviewSave({
       relabel(ui.back, 'Keep editing', () => end(false));
       const keep = rows.length - saves.length;
       relabel(ui.go, saveStopsLabel(saves.length, keep, interruptions, saveLabel(saves.length, keep)), next);
-      ui.go.className = 'bl-btn sode-btn--primary';
+      ui.go.className = 'bl-btn bl-btn--commit';
       ui.go.disabled = !saves.length;
       ui.dlg.show();
       ui.go.focus();
@@ -174,7 +174,7 @@ export function reviewSave({
       if (!confirmed && saves.some(reconnects)) return confirmReconnect();
       if (recheckNeeded && saves.some(critical)) {
         ui.dlg.hide();
-        if (!(await askRecheck('Saving these changes', 'Save'))) return review();
+        if (!(await askRecheck('Saving these changes', 'Save', true))) return review();
       }
       end(true);
     }

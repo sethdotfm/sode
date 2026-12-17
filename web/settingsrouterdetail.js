@@ -12,7 +12,7 @@ import { diffRows } from './savereviewrules.js';
 import { namesTimeText } from './settingsrules.js';
 import { rereadNames } from './rereadnames.js';
 import { everyHold } from './protects.js';
-import { levelColor } from './levelbox.js';
+import { levelSlot } from './levelbox.js';
 import { tryRouterAddress } from './routertry.js';
 import {
   LIST_KEY,
@@ -174,13 +174,15 @@ function paintError(attr, text) {
   const f = fieldOf(attr);
   if (!f) return;
   let note = f.querySelector(':scope > .sode__field-err');
+  // The kit's error field: a red rim and red hints.
+  f.classList.toggle('bl-field--error', !!text);
   if (!text) {
     note?.remove();
     inputOf(attr)?.classList.remove('bl-input--invalid');
     return;
   }
   if (!note) {
-    note = el('p', { class: 'sode__field-err', role: 'alert' });
+    note = el('p', { class: 'bl-hint sode__field-err', role: 'alert' });
     f.append(note);
   }
   note.replaceChildren(icon('circle-x'), el('span', null, text));
@@ -203,14 +205,12 @@ function paintLevels(x) {
   $('cfg-rt-salvo-note').textContent = groupNote(v.fireMode);
   const count = Number.isInteger(v.levels) ? Math.min(Math.max(v.levels, 0), CHIPS_MAX) : 0;
   const on = new Set(v.defaultLevels === '' ? Array.from({ length: count }, (_, i) => i + 1) : levelsIn(v));
-  const colors = S.cfg?.levelColors || [];
   const chips = Array.from({ length: count }, (_, i) => {
     const ui = i + 1;
     const label = levelLabel(ui, v.levelNumbering);
-    const chip = el('span', `sode__slot${on.has(ui) ? ' sode__slot--on' : ''}`, label);
+    const chip = levelSlot({ label, swatch: ui === 1 ? 'video' : String(((ui - 2) % 16) + 1).padStart(2, '0') }, on.has(ui));
     setTip(chip, `Level ${label}: color ${ui}`);
-    const c = /^#[0-9a-f]{6}$/i.test(colors[i] || '') ? colors[i] : S.levelDefaults?.[i] || '';
-    return levelColor(chip, { swatch: ui === 1 ? 'video' : String(((ui - 2) % 16) + 1).padStart(2, '0'), color: c });
+    return chip;
   });
   const box = $('router-chips');
   // One chip width for the row, from its widest label (routers.css): levels go to 256.
@@ -233,11 +233,11 @@ function paintHead(x) {
   $('router-detail-name').textContent = x.isNew ? `${nameOf(x)} (new)` : nameOf(x);
   const link = $('router-detail-link');
   if (x.isNew) {
-    link.replaceChildren(el('span', 'sode__hint', 'Sode connects to this router after you save.'));
+    link.replaceChildren(el('span', 'bl-hint sode__hint', 'Sode connects to this router after you save.'));
   } else {
     const s = linkOfRouter(x);
     const r = linkOf(x);
-    link.replaceChildren(...(s ? [stateNode(s)] : []), ...(s && s.key !== 'connected' && r?.err ? [el('span', 'sode__hint sode__code', r.err)] : []));
+    link.replaceChildren(...(s ? [stateNode(s)] : []), ...(s && s.key !== 'connected' && r?.err ? [el('span', 'bl-hint sode__hint sode__code', r.err)] : []));
   }
   $('router-swap').hidden = !admin || x.isNew || x.removed;
   $('router-log').hidden = x.isNew;
@@ -258,7 +258,9 @@ function paintHead(x) {
 
 // The link state as an icon and words (linkState). Connected has no color.
 export function stateNode(s) {
-  const n = el('span', 'sode__rstate', icon(s.glyph), el('span', null, s.word));
+  // A state that is not healthy also gets the kit's dot; Connected has none (dark cockpit).
+  const dot = s.state ? [el('span', { class: `bl-dot bl-dot--${s.state}`, 'aria-hidden': 'true' })] : [];
+  const n = el('span', 'sode__rstate', ...dot, icon(s.glyph), el('span', null, s.word));
   if (s.state) n.dataset.state = s.state;
   return n;
 }
@@ -308,7 +310,7 @@ function paintNote(x) {
   const box = $('router-remove-note');
   const prefix = valuesOf(x).prefix;
   if (x.removed) {
-    const keep = button(`Keep router ${prefix}`, 'bl-btn--outline sode-btn--fill', () => setRemoved(x, false));
+    const keep = button(`Keep router ${prefix}`, 'bl-btn--outline', () => setRemoved(x, false));
     const { head, lines } = usesNote(prefix, x.uses || []);
     box.replaceChildren(
       el(
@@ -322,12 +324,12 @@ function paintNote(x) {
     );
     return;
   }
-  if (x.note === 'asking') return void box.replaceChildren(el('p', 'sode__hint', `Looking for items that use router ${prefix}…`));
+  if (x.note === 'asking') return void box.replaceChildren(el('p', 'bl-hint sode__hint', `Looking for items that use router ${prefix}…`));
   if (x.note === 'error') return void box.replaceChildren(el('div', 'bl-note bl-note--warn', x.err || 'The list did not load.'));
   if (x.note === 'list') {
     const { head, lines } = usesNote(prefix, x.uses || []);
-    const go = button(`Remove router ${prefix}`, 'bl-btn--outline sode-btn--fill', () => setRemoved(x, true));
-    const keep = button(`Keep router ${prefix}`, 'bl-btn--outline sode-btn--fill', () => {
+    const go = button(`Remove router ${prefix}`, '', () => setRemoved(x, true));
+    const keep = button(`Keep router ${prefix}`, 'bl-btn--outline', () => {
       const now = itemOf(x.uid);
       if (!now) return;
       now.note = '';
@@ -339,7 +341,7 @@ function paintNote(x) {
         'bl-note bl-note--warn',
         el('p', null, head),
         ...(lines.length ? [el('ul', 'sode__routers-uses', ...lines.map((t) => el('li', null, t)))] : []),
-        el('div', 'sode__racts', go, keep),
+        el('div', 'sode__racts', keep, go),
       ),
     );
     return;
@@ -348,7 +350,7 @@ function paintNote(x) {
 }
 
 function button(text, cls, fn) {
-  const b = el('button', `bl-btn bl-btn--sm ${cls}`, text);
+  const b = el('button', `bl-btn ${cls}`.trim(), text);
   b.type = 'button';
   b.addEventListener('click', fn);
   return b;

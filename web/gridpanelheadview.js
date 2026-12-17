@@ -41,7 +41,7 @@ export function gridHead(ui, count, { onCopy } = {}) {
     conns.add(conn);
     paintConn(conn);
   }
-  const screenCls = ['bl-btn--outline', 'sode-btn--fill', 'bl-btn--sm'].filter((c) => ui.screen?.classList.contains(c));
+  const screenCls = ['bl-btn--outline', 'bl-btn--sm'].filter((c) => ui.screen?.classList.contains(c));
   ui.screen?.classList.remove(...screenCls);
   ui.screen?.classList.add('bl-btn--ghost');
   // Settings on Home, as a link: settings.js opens the view at #settings.
@@ -63,7 +63,7 @@ export function gridHead(ui, count, { onCopy } = {}) {
   }
   for (const n of [edit, copy]) if (n) n.hidden = true;
   const parts = page ? [settings, home, edit, copy, rule('sode-gridpanel__toolrule'), ...btns] : [rule('sode-gridpanel__toolrule'), ...btns];
-  const tools = el('div', 'sode-gridpanel__tools', ...parts);
+  const tools = el('div', 'bl-toolbar__group sode-gridpanel__tools', ...parts);
   if (bar) bar.querySelector('.sode-bar__tools').after(tools);
   else ui.head.insertBefore(tools, after);
   // On the panel page the link joins the buttons even with the Title bar setting off; panelfull.js moves it out in kiosk mode.
@@ -72,7 +72,8 @@ export function gridHead(ui, count, { onCopy } = {}) {
   // The deck: the header and the Levels box are display: contents in it, so their parts are cells of one grid.
   const box = ui.levels;
   const finds = el('div', 'sode-gridpanel__finds');
-  const deck = el('div', 'sode-gridpanel__deck');
+  // A raised band over the grid (bl-panel); its top row is the kit's app toolbar.
+  const deck = el('div', 'bl-panel bl-panel--flush sode-gridpanel__deck');
   // The Live Editor's status slot is outside the header, since the Title bar setting hides the header. Its height is
   // fixed (gridpanel.css), so a line or the banner that shows or goes never moves the grid.
   const slot = page ? null : el('div', 'sode-gridpanel__slot');
@@ -80,13 +81,16 @@ export function gridHead(ui, count, { onCopy } = {}) {
   // shows never moves the grid. A result (res) shows over the "This panel was changed" banner.
   const res = page ? el('div', 'sode-gridpanel__res') : null;
   // The count of messages that a higher one held back (bannerStep), in the box's corner.
-  const held = page ? el('span', 'bl-badge sode-badge sode-gridpanel__msg-held') : null;
+  const held = page ? el('span', 'bl-badge sode-gridpanel__msg-held') : null;
   if (held) held.hidden = true;
   // One live region gets only each message's words, so a screen reader reads a result one time and never the buttons.
   const said = page ? el('div', 'bl-sr-only sode-gridpanel__said') : null;
   said?.setAttribute('role', 'status');
   const msg = page ? el('div', 'sode-gridpanel__msg', res, held, said) : null;
-  const top = bar ? null : el('div', 'sode-gridpanel__headrow');
+  const top = bar ? null : el('div', 'bl-toolbar sode-gridpanel__headrow');
+  // The header row is the toolbar, so the header in it is not one too.
+  const headBar = ui.head.classList.contains('bl-toolbar');
+  if (top) ui.head.classList.remove('bl-toolbar');
   ui.head.before(deck);
   // A rule follows the Lock chip's "Signed in as" (gridpanel.css shows it only beside the chip).
   if (top) top.append(rule('sode-gridpanel__whorule'), ui.head, ...[slot, conn?.root].filter(Boolean));
@@ -113,7 +117,7 @@ export function gridHead(ui, count, { onCopy } = {}) {
   more.setAttribute('aria-label', 'More');
   more.setAttribute('aria-expanded', 'false');
   const lvText = document.createTextNode('');
-  const lv = el('button', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm sode-gridpanel__lv', el('span', 'sode-gridpanel__lv-word', 'Levels'), lvText);
+  const lv = el('button', 'bl-btn bl-btn--sm bl-num sode-gridpanel__lv', el('span', 'bl-label sode-gridpanel__lv-word', 'Levels'), lvText);
   lv.type = 'button';
   const open = (on) => {
     deck.toggleAttribute('data-open', on);
@@ -192,6 +196,7 @@ export function gridHead(ui, count, { onCopy } = {}) {
         setResult({ kind: shown.kind, title: shown.title, text: shown.line });
         r = S.result;
         res.replaceChildren(resultNode(r));
+        res.querySelector('.sode__banner-title')?.classList.add('bl-clamp-3');
         said.textContent = shown.line ? `${shown.title}. ${shown.line}` : shown.title;
       } else back.clear();
     }
@@ -233,6 +238,7 @@ export function gridHead(ui, count, { onCopy } = {}) {
       if (ui.home && (ui.home.parentNode === tools || ui.home.parentNode === home)) ui.head.append(ui.home);
       if (ui.liveBar) deck.before(ui.liveBar);
       deck.replaceWith(ui.head);
+      if (headBar) ui.head.classList.add('bl-toolbar');
       if (box) ui.grid.before(box);
     },
   };

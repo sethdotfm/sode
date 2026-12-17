@@ -55,8 +55,8 @@ func TestChromeSetupWizard(t *testing.T) {
 	b.waitFor("Welcome", `document.getElementById('setup-title').textContent === 'Set up Sode'`)
 	stepsFit("User")
 	adminLine("User", 1)
-	// The footer gives the reason for a disabled Next as a muted hint, in red only for a real mistake. Its text is on
-	// the centre line of the Next label.
+	// The footer gives the reason for a disabled Next as a muted hint, in red only for a real mistake. Its box is centred
+	// on Next.
 	foot := func(what, text string, hint bool) {
 		b.waitFor(what, `(() => {
 			const err = document.getElementById('setup-err');
@@ -67,7 +67,8 @@ func TestChromeSetupWizard(t *testing.T) {
 			err.parentElement.append(probe);
 			const want = getComputedStyle(probe).color;
 			probe.remove();
-			const mid = (n) => { const r = document.createRange(); r.selectNodeContents(n); const q = r.getBoundingClientRect(); return (q.top + q.bottom) / 2; };
+			// The note's box is centred on Next, as the kit's save bar centres its status text (align-items: center).
+			const mid = (n) => { const q = n.getBoundingClientRect(); return (q.top + q.bottom) / 2; };
 			return getComputedStyle(err).color === want && Math.abs(mid(err) - mid(nextBtn)) <= 0.5;
 		})()`)
 	}
@@ -79,13 +80,16 @@ func TestChromeSetupWizard(t *testing.T) {
 		return shown(bar.querySelector('.sode__conn')) && !shown(bar.querySelector('.sode-bar__tools'))
 			&& ![...document.querySelectorAll('.sode-lock__who')].some(shown) && !document.querySelector('#setup .sode__mark');
 	})()`)
-	b.waitFor("the dialog has the bar's edges", `(() => {
+	// Setup is a page, so the kit's panel (not a dialog with no scrim), centred under the full-width toolbar and inside it.
+	b.waitFor("the panel is centred under the bar", `(() => {
 		const bar = document.getElementById('home-bar').getBoundingClientRect();
 		const dialog = document.getElementById('setup-dialog').getBoundingClientRect();
-		return Math.abs(bar.left - dialog.left) <= 1 && Math.abs(bar.right - dialog.right) <= 1;
+		return document.getElementById('setup-dialog').matches('.bl-panel') && dialog.left >= bar.left && dialog.right <= bar.right
+			&& Math.abs((dialog.left + dialog.right) / 2 - (bar.left + bar.right) / 2) <= 1;
 	})()`)
 	b.waitFor("Name, PIN and Repeat PIN are a third each, in one row", `(() => {
-		const r = ['setup-name', 'setup-pin', 'setup-pin2'].map((id) => document.getElementById(id).getBoundingClientRect());
+		// A PIN box is the kit's input group with the Show PIN eye in its addon (pinshow.js).
+		const r = ['setup-name', 'setup-pin', 'setup-pin2'].map((id) => { const n = document.getElementById(id); return (n.closest('.sode__pinshow') || n).getBoundingClientRect(); });
 		const body = document.getElementById('setup-body').getBoundingClientRect();
 		return r.every((x) => Math.abs(x.width - r[0].width) <= 1 && Math.abs(x.top - r[0].top) <= 1) && r[0].width < body.width / 3;
 	})()`)
@@ -128,12 +132,12 @@ func TestChromeSetupWizard(t *testing.T) {
 	b.waitFor("Access, Standard preselected", `document.querySelector('.sode-setup__sheet thead th.is-picked')?.dataset.preset === 'standard'`)
 	stepsFit("Access")
 	adminLine("Access", 0)
-	b.waitFor("Access rows are tight and striped", `(() => {
+	// The kit's compact table: tight rows with hairlines between them, no stripes.
+	b.waitFor("Access rows are tight, in the kit's compact table", `(() => {
 		const rows = [...document.querySelectorAll('.sode-setup__sheet tbody tr')];
 		const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-		const bg = (r) => getComputedStyle(r).backgroundColor;
-		return rows.length > 2 && rows.every((r) => r.getBoundingClientRect().height < 2 * rem)
-			&& bg(rows[0]) !== bg(rows[1]) && bg(rows[0]) === bg(rows[2]);
+		return rows.length > 2 && rows.every((r) => r.getBoundingClientRect().height <= 2 * rem + 1)
+			&& document.querySelector('.sode-setup__sheet').matches('.bl-table.bl-table--compact');
 	})()`)
 	b.waitFor("Access words: the corner says who, the rows say what", `(() => {
 		const sheet = document.querySelector('.sode-setup__sheet');
@@ -166,7 +170,7 @@ func TestChromeSetupWizard(t *testing.T) {
 			return spans.length > 0 && spans.every((s) => Math.abs(mid(s.getBoundingClientRect()) - m) <= 0.5);
 		});
 	})()`)
-	b.waitFor("Finish", next+`.textContent === 'Finish'`)
+	b.waitFor("Finish, the kit's finish button", next+`.textContent === 'Finish' && `+next+`.matches('.bl-btn--ok')`)
 	b.eval(`document.querySelector('[data-go="0"]').click(); true`)
 	b.waitFor("a chip goes back and keeps the answers", `document.getElementById('setup-name')?.value === 'Ada'`)
 	b.waitFor("Access is visited, not finished: it keeps its number", `(() => {
@@ -197,17 +201,17 @@ func TestChromeSetupWizard(t *testing.T) {
 	b.waitFor("the next steps, with no backup or tablet link", `[...document.querySelectorAll('.sode-setup__next a')].map((a) => a.textContent + '>' + (a.dataset.section || a.getAttribute('href'))).join(' | ')
 		=== 'Add another router>routers | Adjust level colors>level-colors | Add more users>users | Create your first panel>panels/editor'`)
 
-	// Next steps: a column beside the text, its heading level with the first line, links in text color.
+	// Next steps: a column beside the text, its heading level with the first line, links in the kit's link color.
 	b.waitFor("the Next steps heading on the centre line of the text's first line", `(() => {
 		const r = document.createRange();
 		const mid = (n) => { r.selectNodeContents(n); const q = r.getClientRects()[0]; return (q.top + q.bottom) / 2; };
 		return Math.abs(mid(document.querySelector('.sode-setup__next h3')) - mid(document.getElementById('setup-done-text'))) <= 0.5;
 	})()`)
 	b.gapX("the Next steps column beside the text", "--bl-space-8", ".sode-setup__done > div:first-child", ".sode-setup__next")
-	b.waitFor("the next steps in text color, not muted", `(() => {
+	b.waitFor("the next steps in the kit's link color, not muted", `(() => {
 		const a = document.querySelector('.sode-setup__next a');
 		const probe = document.createElement('span');
-		probe.style.color = 'var(--bl-text)';
+		probe.style.color = 'var(--bl-accent)';
 		a.parentElement.append(probe);
 		const want = getComputedStyle(probe).color;
 		probe.remove();

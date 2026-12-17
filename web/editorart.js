@@ -43,16 +43,16 @@ export function artPane(name, choices, draw, pick) {
 
 // opts: {ed, icons, set(value), setB(glyph), setHideText(on)}. A target with no text (text: false, a Grid panel's row) never shows Hide text.
 export function createArtControl({ ed, icons = false, set, setB, setHideText }) {
-  const preview = el('div', 'sode-side__art');
-  const note = el('p', 'sode__hint');
+  const preview = el('div', 'bl-panel sode-side__art');
+  const note = el('p', 'bl-hint sode__hint');
   note.setAttribute('role', 'status');
   const file = el('input');
   file.type = 'file';
   file.accept = 'image/jpeg,image/png,image/gif,image/svg+xml';
   file.hidden = true;
-  const up = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Upload image', () => file.click());
-  const clearImage = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Remove image', () => set(undefined));
-  const clearIcon = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Remove icon', () => {
+  const up = btn('bl-btn--sm', 'Upload image', () => file.click());
+  const clearImage = btn('bl-btn--sm', 'Remove image', () => set(undefined));
+  const clearIcon = btn('bl-btn--sm', 'Remove icon', () => {
     if (!panelImage(shownValue)) set(undefined);
     setB?.(undefined);
   });
@@ -60,7 +60,7 @@ export function createArtControl({ ed, icons = false, set, setB, setHideText }) 
   picker.hidden = true;
   // gone: a library icon was deleted, so the preview draws again even though the cell's value is the same.
   const lib = icons ? createLibSection({ ed, set, gone: () => ((shown = ''), last && control.update(last)) }) : null;
-  const choose = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Choose icon', () => {
+  const choose = btn('bl-btn--sm', 'Choose icon', () => {
     picker.hidden = !picker.hidden;
     if (!picker.hidden) lib?.load();
     choose.setAttribute('aria-expanded', String(!picker.hidden));
@@ -69,7 +69,7 @@ export function createArtControl({ ed, icons = false, set, setB, setHideText }) 
 
   // Choosing keeps the picker open, so "[camera] 2" is two clicks.
   const column = (text, p, extra) =>
-    el('div', 'sode-side__col', el('div', 'sode-side__col-top', el('span', 'sode-side__col-h', text), ...(extra ? [extra] : []), p.none), p.grid);
+    el('div', 'sode-side__col', el('div', 'sode-side__col-top', el('span', 'bl-label sode-side__col-h', text), ...(extra ? [extra] : []), p.none), p.grid);
   let shownValue = '';
   const panes = [
     {
@@ -88,14 +88,14 @@ export function createArtControl({ ed, icons = false, set, setB, setHideText }) 
             ...artPane(
               'Icon B',
               ART_B_CHOICES,
-              (g) => el('span', 'sode-side__glyph', g),
+              (g) => el('span', 'bl-num bl-text-strong sode-side__glyph', g),
               (v) => setB(v),
             ),
           },
         ]
       : []),
   ];
-  const find = el('input', 'bl-input sode-well sode-side__find');
+  const find = el('input', 'bl-input sode-side__find');
   find.type = 'search';
   find.placeholder = 'Search icons';
   find.autocomplete = 'off';
@@ -109,10 +109,10 @@ export function createArtControl({ ed, icons = false, set, setB, setHideText }) 
   // Default icons (the vendored set and the glyphs) come first, so the Icon A and Icon B lists start level. Uploaded
   // icons (the Icon library, Icon A only) go under both.
   const defaults = el('div', 'sode-side__cols', ...panes.map((p) => p.col));
-  picker.append(el('span', 'sode-side__picker-h', 'Default icons'), defaults, ...(lib ? [lib.node] : []));
+  picker.append(el('span', 'bl-label sode-side__picker-h', 'Default icons'), defaults, ...(lib ? [lib.node] : []));
 
   let hidden = false;
-  const hide = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Hide text', () => setHideText(!hidden));
+  const hide = btn('bl-btn--sm', 'Hide text', () => setHideText(!hidden));
   hide.hidden = true;
   // Two even pairs: the image and its Remove, then the icon and its Remove (panels.css .sode-side__artbtns).
   const bar = el('div', 'sode-side__artbtns', up, clearImage, ...(icons ? [choose] : []), clearIcon, ...(setHideText ? [hide] : []));

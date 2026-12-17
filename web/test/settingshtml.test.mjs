@@ -20,7 +20,7 @@ const groups = [...view.matchAll(/<fieldset class="sode__group[^"]*"([^>]*)>\s*<
 }));
 const group = (title) => groups.find((g) => g.title === title);
 // Topic bands and router sub-headings, in page order.
-const heads = [...view.matchAll(/<(h3|h4) class="(sode__topic|sode__router)"([^>]*)>([\s\S]*?)<\/h[34]>/g)].map((m) => ({
+const heads = [...view.matchAll(/<(h3|h4) class="(?:bl-label )?(sode__topic|sode__router)"([^>]*)>([\s\S]*?)<\/h[34]>/g)].map((m) => ({
   kind: m[2] === 'sode__topic' ? 'topic' : 'router',
   id: attr(m[3], m[2] === 'sode__topic' ? 'data-topic' : 'data-router'),
   title: m[4].replace(/<[^>]+>/g, '').trim(),

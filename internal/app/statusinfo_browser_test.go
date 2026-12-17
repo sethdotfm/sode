@@ -256,11 +256,12 @@ func TestChromeRouterListManyRouters(t *testing.T) {
 	})()`)
 	b.shot("list")
 	b.eval(`document.querySelector('#conn .sode-routerlist__body a').click(); true`)
-	b.waitFor("Settings opens at router C's row", `(() => {
+	// The Routers section starts near the top of the view: a list redraw while the page scrolls must not stop it.
+	b.waitFor("Settings opens at the Routers section with router C's row", `(() => {
 		const row = document.querySelector('#routers-list > [data-router="`+uids[2]+`"]');
 		if (document.documentElement.dataset.view !== 'settings' || !row) return false;
-		const r = row.getBoundingClientRect();
-		return r.top >= 0 && r.bottom <= innerHeight && row.contains(document.activeElement) && document.querySelector('#conn > .sode-statusinfo').hidden;
+		const r = row.getBoundingClientRect(), sec = document.querySelector('[data-section="routers"]').getBoundingClientRect();
+		return sec.top >= 0 && sec.top < innerHeight / 4 && r.top >= 0 && r.bottom <= innerHeight && row.contains(document.activeElement) && document.querySelector('#conn > .sode-statusinfo').hidden;
 	})()`)
 
 	b.eval(`document.getElementById('settings-exit').click(); true`)
@@ -294,7 +295,7 @@ func TestChromeRouterListManyRouters(t *testing.T) {
 	}
 }
 
-// The router list at 1920x1080 with two routers. It has a line over the list and under each router. The router names
+// The router list at 1920x1080 with two routers. It has a kit divider over the list and under each router. The router names
 // start on the left edge of the Server labels, and each state is in their value column. An open router's rows use the
 // same two columns. No text is cut.
 func TestChromeRouterListLines(t *testing.T) {
@@ -309,8 +310,8 @@ func TestChromeRouterListLines(t *testing.T) {
 	b.waitFor("Server run time", `/Server run time\s*\d+ (second|minute)/.test(`+routerListText+`)`)
 	b.shot("list")
 	if !b.eval(`(() => {
-		const line = (e, side) => { const c = getComputedStyle(e); return c['border' + side + 'Style'] === 'solid' && parseFloat(c['border' + side + 'Width']) > 0; };
-		return line(document.querySelector('#conn .sode-routerlist'), 'Top') && [...document.querySelectorAll('#conn .sode-routerlist__item')].every((li) => line(li, 'Bottom'));
+		const line = (e) => !!e && e.matches('.bl-divider') && e.getBoundingClientRect().height > 0;
+		return line(document.querySelector('#conn .sode-routerlist').previousElementSibling) && [...document.querySelectorAll('#conn .sode-routerlist__item')].every((li) => line(li.lastElementChild));
 	})()`).(bool) {
 		t.Error("the list has no line over it or under each router")
 	}

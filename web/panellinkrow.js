@@ -27,20 +27,20 @@ export const itemLink = (panel) => {
 export function linkRow(panel, { withHost = true } = {}) {
   const box = el('div', 'sode__field sode-linkrow');
   if (panel.acts === 'api') {
-    box.append(el('p', 'sode__hint', 'API panel: the link needs a key (Share > Link with key).'));
+    box.append(el('p', 'bl-hint sode__hint', 'API panel: the link needs a key (Share > Link with key).'));
     return box;
   }
   let link = itemLink(panel);
-  const input = el('input', `bl-input sode-well sode-linkrow__text${withHost ? '' : ' sode-linkrow__text--path'}`);
+  const input = el('input', `bl-input sode-linkrow__text${withHost ? ' bl-text-mono' : ' sode-linkrow__text--path'}`);
   input.readOnly = true;
   input.spellcheck = false;
   input.setAttribute('aria-label', 'Item link');
   input.addEventListener('focus', () => input.select());
-  const note = el('span', 'sode__hint');
+  const note = el('span', 'bl-hint sode__hint');
   note.setAttribute('role', 'status');
   if (panel.acts === 'both') note.textContent = 'Asks for a sign-in. Keyed links: Share.';
   if (isPublic(panel)) note.textContent = 'Opens for anyone. No sign-in.';
-  const copy = el('button', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', icon('copy'), 'Copy link');
+  const copy = el('button', 'bl-btn bl-btn--sm', icon('copy'), 'Copy link');
   copy.type = 'button';
   const rest = note.textContent;
   copy.addEventListener('click', async () => {
@@ -59,7 +59,9 @@ export function linkRow(panel, { withHost = true } = {}) {
     input.value = withHost ? link : pathFor(panel);
     if (!withHost) return;
     const qr = qrNode(link, 'QR code of the Item link');
-    qrBox.replaceChildren(...(qr ? [qr, el('p', 'sode__hint', 'QR code of the Item link')] : [el('p', 'sode__hint', 'Too long for a QR code.')]));
+    qrBox.replaceChildren(
+      ...(qr ? [qr, el('p', 'bl-hint sode__hint', 'QR code of the Item link')] : [el('p', 'bl-hint sode__hint', 'Too long for a QR code.')]),
+    );
   };
   redraw();
   if (!S.installUid) once('helloData', redraw);

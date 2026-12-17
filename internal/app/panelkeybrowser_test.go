@@ -94,11 +94,11 @@ func TestChromeShareModalKeyTab(t *testing.T) {
 		b.eval(`[...document.querySelectorAll('.sode-ov__share #panel-key button')].find(x => x.textContent.trim() === ` + strconv.Quote(label) + `).click()`)
 	}
 	confirm := func(viaKey bool) {
-		b.waitFor("Confirm ready", `!!document.querySelector('.sode-ov__keyconfirm:not([hidden]) .sode-btn--primary:not([disabled])')`)
+		b.waitFor("Confirm ready", `!!document.querySelector('.sode-ov__keyconfirm:not([hidden]) .sode__confirm-ok:not([disabled])')`)
 		if viaKey {
 			b.eval(`(() => { const k = document.querySelector('.sode-ov__keyconfirm kbd'); k.dispatchEvent(new KeyboardEvent('keydown', {key: k.textContent.toLowerCase(), bubbles: true})); })()`)
 		} else {
-			b.eval(`document.querySelector('.sode-ov__keyconfirm .sode-btn--primary').click()`)
+			b.eval(`document.querySelector('.sode-ov__keyconfirm .sode__confirm-ok').click()`)
 		}
 	}
 	input := `document.querySelector('.sode-ov__keylink input.bl-input')`
@@ -116,7 +116,7 @@ func TestChromeShareModalKeyTab(t *testing.T) {
 	shownKey := func() string {
 		b.waitFor("the key dialog", `document.querySelector('.sode-ov__keyshow .sode__secret-key')?.value.startsWith('`+keyPrefix+`') && !!document.querySelector('.sode-ov__keyshow .sode__qr')`)
 		k, _ := b.eval(`document.querySelector('.sode-ov__keyshow .sode__secret-key').value`).(string)
-		footAt(b, "API key", ".sode-ov__keyshow", ".bl-btn--outline", true)
+		footAt(b, "API key", ".sode-ov__keyshow", ".bl-btn", true)
 		b.eval(`[...document.querySelectorAll('.sode-ov__keyshow button')].find(x => x.textContent.trim() === 'Close').click()`)
 		b.waitFor("the key dialog is gone", `!document.querySelector('.sode-ov__keyshow')`)
 		return k

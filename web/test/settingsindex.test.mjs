@@ -12,7 +12,9 @@ const read = (f) => readFileSync(join(web, f), 'utf8');
 function sections() {
   const html = read('index.html');
   const view = html.slice(html.indexOf('id="settings-view"'));
-  const topics = Object.fromEntries([...view.matchAll(/<h3 class="sode__topic"[^>]*data-topic="([^"]+)"[^>]*>([^<]+)<\/h3>/g)].map((m) => [m[1], m[2].trim()]));
+  const topics = Object.fromEntries(
+    [...view.matchAll(/<h3 class="(?:bl-label )?sode__topic"[^>]*data-topic="([^"]+)"[^>]*>([^<]+)<\/h3>/g)].map((m) => [m[1], m[2].trim()]),
+  );
   return [...view.matchAll(/<fieldset class="sode__group[^"]*"([^>]*)>\s*<legend>([^<]+)<\/legend>/g)].map((m) => {
     const topicId = m[1].match(/data-topic="([^"]+)"/)?.[1];
     return { id: m[1].match(/data-section="([^"]+)"/)?.[1], title: m[2], topicId, topic: topics[topicId] };

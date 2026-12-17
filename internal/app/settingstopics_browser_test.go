@@ -26,13 +26,11 @@ func TestChromeSettingsTopics(t *testing.T) {
 	signInSettings(b)
 	b.waitFor("Users shown", `!!document.getElementById('users-manage')?.offsetParent`)
 
-	b.waitFor("five banded topics", `(() => {
+	// A topic is the kit's caption (bl-label) over its sections, not a band of its own.
+	b.waitFor("five topic captions", `(() => {
 		const bands = [...document.querySelectorAll('#settings-view > .sode__topic')];
 		const names = bands.map((h) => h.textContent.trim()).join('|');
-		return names === 'Preferences|Look and feel|Routers|Access|Server' && bands.length === 5 && bands.every((h) => {
-			const cs = getComputedStyle(h);
-			return h.offsetParent && parseFloat(cs.borderTopWidth) >= 4 && cs.backgroundColor !== 'rgba(0, 0, 0, 0)';
-		});
+		return names === 'Preferences|Look and feel|Routers|Access|Server' && bands.length === 5 && bands.every((h) => h.offsetParent && h.matches('.bl-label'));
 	})()`)
 	b.waitFor("one router: the detail view fills the Routers section, with no list and no Prefix", `(() => {
 		const d = document.getElementById('router-detail');

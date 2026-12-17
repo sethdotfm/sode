@@ -4,8 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"net"
-	"net/http"
 	"net/http/httptest"
 	"regexp"
 	"strings"
@@ -182,23 +180,7 @@ func TestChromeSeamLostLinkEveryPage(t *testing.T) {
 
 	addr := strings.TrimPrefix(srv.URL, "http://")
 	srv.Close()
-	var live *httptest.Server
-	up := func() {
-		l, err := net.Listen("tcp", addr)
-		if err != nil {
-			t.Fatal(err)
-		}
-		live = &httptest.Server{Listener: l, Config: &http.Server{Handler: a.Handler(web.FS)}}
-		live.Start()
-	}
-	down := func() {
-		live.CloseClientConnections()
-		live.Close()
-		b.eval(`(window.sodeSockets || []).forEach((s) => s.close()); true`)
-	}
-	up()
-	t.Cleanup(func() { live.CloseClientConnections(); live.Close() })
-	b.call("Page.addScriptToEvaluateOnNewDocument", map[string]any{"source": keepSockets})
+	up, down := restartable(t, b, a, addr)
 	base := "http://" + addr
 
 	const banner = `!document.getElementById('conn-down').hidden && document.querySelector('#conn-down .sode__down-title')?.textContent === 'Lost link: the Server link is down'

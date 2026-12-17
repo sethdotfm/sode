@@ -26,6 +26,8 @@ export function selectList(box, s, onPaint = () => {}) {
       r.classList.toggle('sode__xi-name--sel', on);
       r.classList.toggle('sode__xi-name--cur', s.keys[s.cursor] === r.dataset.row);
       r.setAttribute('aria-selected', String(on));
+      const tick = r.querySelector(':scope > .sode__xi-tick');
+      if (tick) tick.checked = on;
       r.tabIndex = r.dataset.row === cur ? 0 : -1;
     }
     onPaint(s.sel.size);

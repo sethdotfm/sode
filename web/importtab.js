@@ -30,16 +30,16 @@ export function importTab({ setNote, setReview, backup, own = false }) {
   fileInput.accept = '.zip,application/zip';
   fileInput.id = `${ids}-file`;
   fileInput.hidden = true;
-  const chooseBtn = btn('sode-btn--primary', 'Choose a file…', () => fileInput.click());
+  const chooseBtn = btn('', 'Choose a file…', () => fileInput.click());
   chooseBtn.id = `${ids}-choose`;
-  const brokenBadge = el('span', 'bl-badge sode-badge bl-badge--error');
-  const reviewBtn = btn('sode-btn--primary', 'Review…', () => review());
+  const brokenBadge = el('span', 'bl-badge bl-badge--error');
+  const reviewBtn = btn('', 'Review…', () => review());
   reviewBtn.id = `${ids}-review`;
-  const backBtn = btn('bl-btn--outline sode-btn--fill', 'Back', () => back());
+  const backBtn = btn('', 'Back', () => back());
   backBtn.id = `${ids}-back`;
-  const importBtn = btn('sode-btn--primary', 'Import', () => apply());
+  const importBtn = btn('bl-btn--commit', 'Import', () => apply());
   importBtn.id = `${ids}-import`;
-  const anotherBtn = btn('bl-btn--outline sode-btn--fill', 'Import another', () => reset());
+  const anotherBtn = btn('', 'Import another', () => reset());
   const acts = el('span', 'sode__xi-acts', brokenBadge, chooseBtn, reviewBtn, backBtn, importBtn, anotherBtn);
 
   let file = null;
@@ -174,7 +174,7 @@ export function importTab({ setNote, setReview, backup, own = false }) {
         const here = (check.liveRouters || [check.router]).includes(r.UID);
         return el('li', null, here ? `${name}: a router here` : `${name}: another router. Items that use it arrive Broken.`);
       });
-      return lines.length ? [el('h3', 'sode__label sode__xi-h', 'Router names'), el('ul', 'sode__xi-list', ...lines)] : [];
+      return lines.length ? [el('h3', 'bl-label sode__label sode__xi-h', 'Router names'), el('ul', 'sode__xi-list', ...lines)] : [];
     }
     return remapView(remap, { off, fmt: fmtTime, onChange: () => render(), onRouter: () => load(file, true) });
   }
@@ -221,9 +221,9 @@ export function importTab({ setNote, setReview, backup, own = false }) {
         'div',
         'sode__xi-file',
         el('strong', null, file.name),
-        el('span', 'sode__xi-size', sizeText(file.size)),
+        el('span', 'bl-text-muted bl-num sode__xi-size', sizeText(file.size)),
         btn('bl-btn--ghost bl-btn--sm', 'Change', () => fileInput.click()),
-        el('span', 'sode__hint sode__xi-sub', fileHint()),
+        el('span', 'bl-hint sode__hint sode__xi-sub', fileHint()),
       ),
       modeRow(),
       el('div', 'sode__xi-cats', ...rows),
@@ -250,7 +250,7 @@ export function importTab({ setNote, setReview, backup, own = false }) {
     }
   }
 
-  const pinInput = el('input', 'bl-input sode-well');
+  const pinInput = el('input', 'bl-input');
   pinInput.type = 'password';
   pinInput.inputMode = 'numeric';
   pinInput.id = `${ids}-pin`;
@@ -262,7 +262,7 @@ export function importTab({ setNote, setReview, backup, own = false }) {
     e.preventDefault();
     apply();
   });
-  const pinErr = el('span', 'sode__hint sode__error-text');
+  const pinErr = el('span', 'bl-hint sode__hint sode__error-text');
   pinErr.id = `${ids}-pin-err`;
   pinErr.setAttribute('role', 'alert');
 
@@ -284,13 +284,13 @@ export function importTab({ setNote, setReview, backup, own = false }) {
     ];
     out.push(...remapReview(remap, goTo));
     if (broken.length)
-      out.push(el('h3', 'sode__label sode__xi-h', `Broken (${broken.length})`), el('ul', 'sode__xi-list sode__xi-broken', ...broken.map(brokenLine)));
+      out.push(el('h3', 'bl-label sode__label sode__xi-h', `Broken (${broken.length})`), el('ul', 'sode__xi-list sode__xi-broken', ...broken.map(brokenLine)));
     if (ends.length) out.push(el('ul', 'sode__xi-list', ...ends.map((t) => el('li', null, `${t}.`))));
-    if (check.unknown?.length) out.push(el('p', 'sode__hint', `Dropped, unknown to this Sode: ${check.unknown.join(', ')}.`));
+    if (check.unknown?.length) out.push(el('p', 'bl-hint sode__hint', `Dropped, unknown to this Sode: ${check.unknown.join(', ')}.`));
     if (planned.refused) out.push(el('div', 'bl-alert bl-alert--error', `Sode refuses this import: ${planned.refused}.`));
     else if (planned.critical) {
-      const row = el('div', 'sode__xi-crit', btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Back up everything first', backup));
-      if (needsPin()) row.append(Object.assign(el('label', 'sode__label', 'PIN'), { htmlFor: pinInput.id }), pinBox);
+      const row = el('div', 'sode__xi-crit', btn('bl-btn--sm', 'Back up everything first', backup));
+      if (needsPin()) row.append(Object.assign(el('label', 'bl-label sode__label', 'PIN'), { htmlFor: pinInput.id }), pinBox);
       const warn = replace ? 'Critical: removes what the file does not hold.' : 'Critical: Use new overwrites current items.';
       out.push(el('div', 'bl-note bl-note--warn', warn), row, pinErr);
     }
@@ -361,7 +361,7 @@ export function importTab({ setNote, setReview, backup, own = false }) {
   function doneView() {
     const counts = R.reviewCounts(planned);
     return [
-      el('div', `bl-alert${failed ? ' bl-alert--warn' : ''}`, failed ? `Imported. ${failed} items were not written.` : 'Imported.'),
+      el('div', failed ? 'bl-alert bl-alert--warn' : 'bl-alert bl-alert--ok', failed ? `Imported. ${failed} items were not written.` : 'Imported.'),
       el(
         'table',
         'bl-table bl-table--compact sode__xi-counts',
@@ -372,7 +372,8 @@ export function importTab({ setNote, setReview, backup, own = false }) {
 
   function render() {
     keepFocus(panel, () => {
-      if (step === 'file') panel.replaceChildren(el('p', 'sode__hint', 'Choose a Sode export file. You see what it holds before anything changes.'), fileInput);
+      if (step === 'file')
+        panel.replaceChildren(el('p', 'bl-hint sode__hint', 'Choose a Sode export file. You see what it holds before anything changes.'), fileInput);
       else if (step === 'list') panel.replaceChildren(...listView(), fileInput);
       else if (step === 'review') panel.replaceChildren(...reviewView());
       else panel.replaceChildren(...doneView());

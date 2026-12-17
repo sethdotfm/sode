@@ -29,9 +29,17 @@ function cellText(cell, names, pages = [], page = '') {
 
 // host is the grid element. on.select(r, c, extend) and on.key(event) go to the page. Pointer handling is
 // delegated, so a repaint during a drag does not end it.
+// A square is the kit part its cell will be on the panel page (panelview.js), so the editor draws the panel as it shows.
+const SQ_CLASS = {
+  source: 'bl-btn bl-xpt bl-xpt--source',
+  destination: 'bl-btn bl-xpt bl-xpt--dest',
+  take: 'bl-btn bl-btn--commit',
+};
+
 export function createEditorGrid(host, on) {
   host.tabIndex = 0;
   host.setAttribute('role', 'grid');
+  host.setAttribute('aria-multiselectable', 'true');
   let dragging = false;
   let last = '';
 
@@ -82,22 +90,26 @@ export function createEditorGrid(host, on) {
           if (cell && (cell.r !== r || cell.c !== c)) continue;
           const rs = cell?.rs || 1;
           const cs = cell?.cs || 1;
-          const b = el('div', 'sode-ed__sq');
+          // An empty square is the kit's outline button: its edge shows where a cell can go.
+          const b = el('div', `sode-ed__sq ${cell ? SQ_CLASS[cell.kind] || 'bl-btn' : 'bl-btn bl-btn--outline'}`);
           b.dataset.r = String(r);
           b.dataset.c = String(c);
           b.style.gridArea = `${r} / ${c} / span ${rs} / span ${cs}`;
           b.setAttribute('role', 'gridcell');
-          if (inSel(r, c, rs, cs)) b.classList.add('is-sel');
+          // The selection is what the next edit acts on, so it has the accent (llms.txt: one accent), not the latch.
+          const sel = inSel(r, c, rs, cs);
+          b.setAttribute('aria-selected', String(sel));
+          if (sel) b.classList.add('is-sel');
           if (cell) {
             b.classList.add('has-cell', `sode-ed__sq--${cell.kind}`);
-            if (isUnassigned(cell) || (cell.kind === 'goToPage' && goToState(pages, cell) === 'missing')) b.classList.add('is-unassigned');
+            if (isUnassigned(cell) || (cell.kind === 'goToPage' && goToState(pages, cell) === 'missing')) b.classList.add('is-unassigned', 'bl-state-standby');
             if (rs * cs > 1) b.classList.add('is-merged');
             const drawn = withDefault(cell, defaults);
             const art = artNode(drawn, artSource);
             if (art) b.append(art);
             if (cell.fontSize) b.style.setProperty('--cell-fs', cellScale(cell));
             if (textHidden(drawn)) b.dataset.hideText = '1'; // the square hides its words as the panel page will (panels.css)
-            b.append(icon(CATEGORY_ICON[cell.kind] || 'square-dashed'), el('span', 'sode-ed__text', cellText(cell, names, pages, page)));
+            b.append(icon(CATEGORY_ICON[cell.kind] || 'square-dashed'), el('span', 'bl-clamp-3 sode-ed__text', cellText(cell, names, pages, page)));
           }
           host.append(b);
         }

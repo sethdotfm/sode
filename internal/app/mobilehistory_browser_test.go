@@ -32,9 +32,11 @@ func TestChromePhoneHistorySwipe(t *testing.T) {
 		b.call("Input.dispatchTouchEvent", map[string]any{"type": "touchMove", "touchPoints": []map[string]any{{"x": x - float64(i)*20, "y": y}}})
 	}
 	b.call("Input.dispatchTouchEvent", map[string]any{"type": "touchEnd", "touchPoints": []map[string]any{}})
-	b.waitFor("Undo at the card's right end, as tall as the card", `(() => {
+	// The kit panel of the card has round corners; Undo stops short of them, so it does not show at the corners.
+	b.waitFor("Undo at the card's right end, as tall as the card less its corners", `(() => {
 		const r = `+row+`, u = r.querySelector('.sode-m__undo'), rr = r.getBoundingClientRect(), ur = u.getBoundingClientRect();
-		return Math.abs(ur.right - rr.right) < 1 && Math.abs(ur.height - rr.height) < 1 && ur.width > 80 && ur.right <= innerWidth
+		const corner = parseFloat(getComputedStyle(r.querySelector('.sode-m__recent-face')).borderTopRightRadius);
+		return Math.abs(ur.right - rr.right) < 1 && Math.abs(ur.height - (rr.height - 2 * corner)) < 1 && ur.width > 80 && ur.right <= innerWidth
 			&& r.querySelector('.sode-m__recent-face').getBoundingClientRect().right <= ur.left + 1;
 	})()`)
 	b.shot("phone-history-swipe")

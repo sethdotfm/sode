@@ -1,4 +1,5 @@
-// The editor's Pages bar, left of the grid: a card per Page. Its title row holds the number, name and the On switch.
+// The editor's Pages bar, left of the grid: the kit's vertical tabs, a row per Page. The Page's tab (number and name)
+// opens it, and the focused Page is the kit's current tab (.active). The On switch is beside the tab.
 // One row of icons below holds rename, Copy to, Move up, Move down and Delete Page. Cards are dragged to reorder, and Add
 // Page ends the list. Rules are editorpagerules.js; orderedlist.js draws the rows' order controls; paneleditor.js holds the list and does each act.
 import { el, icon, setTip } from './core.js';
@@ -10,13 +11,13 @@ import { createOrderedList } from './orderedlist.js';
 
 // act: open(id, multi), rename(i, text), enable(i, on), move(i, to), copyTo(i), remove(i), add().
 export function createPageBar(host, act) {
-  const list = el('ol', 'sode-pages__list');
-  const add = btn('bl-btn--outline sode-btn--fill bl-btn--sm sode-pages__add', '', () => act.add());
+  const list = el('ol', 'bl-tabs bl-tabs--vertical sode-pages__list sode-pages__tabs');
+  const add = btn('bl-btn--sm sode-pages__add', '', () => act.add());
   add.id = 'ed-page-add';
   add.append(icon('plus'), el('span', null, 'Add Page'));
-  const full = el('p', 'sode__hint', `A panel holds at most ${PAGE_MAX} Pages.`);
+  const full = el('p', 'bl-hint sode__hint', `A panel holds at most ${PAGE_MAX} Pages.`);
   const ask = confirmBox(host);
-  host.append(el('h2', 'sode-pages__title', 'Pages'), list, add, full, ask.node);
+  host.append(el('h2', 'bl-label sode-pages__title', 'Pages'), list, add, full, ask.node);
   let renaming = -1;
   let drawn = '';
   let last = null;
@@ -29,7 +30,7 @@ export function createPageBar(host, act) {
   });
 
   function nameField(p, i) {
-    const input = el('input', 'bl-input sode-well sode-pages__rename');
+    const input = el('input', 'bl-input sode-pages__rename');
     input.maxLength = PAGE_NAME_MAX;
     input.value = p.name || '';
     input.placeholder = `Page ${i + 1}`;
@@ -60,14 +61,16 @@ export function createPageBar(host, act) {
     const isOpen = s.open.includes(p.id);
     const open = el(
       'button',
-      'bl-btn bl-btn--ghost bl-btn--sm sode-pages__open',
-      el('span', 'sode-pages__num', String(i + 1)),
-      el('span', 'sode-pages__name', pageLabel(p, i)),
+      'bl-tab sode-pages__open',
+      el('span', 'bl-num bl-text-muted sode-pages__num', String(i + 1)),
+      el('span', `sode-pages__name${p.enabled === false ? ' bl-text-disabled' : ''}`, pageLabel(p, i)),
     );
     open.type = 'button';
     open.dataset.act = 'open';
     open.setAttribute('aria-pressed', String(isOpen));
+    // The focused Page is where edits go: the kit's current tab. aria-pressed tells a screen reader which Pages are open.
     if (p.id === s.focus) open.setAttribute('aria-current', 'page');
+    open.classList.toggle('active', p.id === s.focus);
     setTip(open, `Cmd- or Ctrl-click: open side by side (${OPEN_MAX} at most)`);
     open.addEventListener('click', (e) => act.open(p.id, e.metaKey || e.ctrlKey));
     // On a Mac, Ctrl-click is a right click and never fires click.
@@ -76,7 +79,7 @@ export function createPageBar(host, act) {
       e.preventDefault();
       act.open(p.id, true);
     });
-    const on = el('input', 'bl-switch__input sode-switch');
+    const on = el('input', 'bl-switch__input');
     on.type = 'checkbox';
     on.setAttribute('role', 'switch');
     on.checked = p.enabled !== false;
@@ -117,7 +120,8 @@ export function createPageBar(host, act) {
   async function remove(pages, i) {
     const n = leadsTo(pages, pages[i].id);
     const cells = n ? ` ${n} Go to Page cell${n > 1 ? 's' : ''} lead${n > 1 ? '' : 's'} to it and will turn dashed.` : '';
-    if (await ask.ask(`Delete Page ${i + 1}, ${pageLabel(pages[i], i)}, and its cells? Undo cannot bring it back.${cells}`, 'Delete')) act.remove(i);
+    if (await ask.ask(`Delete Page ${i + 1}, ${pageLabel(pages[i], i)}, and its cells? Undo cannot bring it back.${cells}`, 'Delete', 'bl-btn--danger'))
+      act.remove(i);
   }
 
   // s: { pages, open, focus, readOnly }. Rows are redrawn only when what they show changed, and keyboard focus goes

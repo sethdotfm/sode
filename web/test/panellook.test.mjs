@@ -118,7 +118,7 @@ test('a missing wake lock API makes on() do nothing', async () => {
 
 test('one animated grid property drives every pulse, so no cell has an animation of its own', () => {
   assert.equal([...css.matchAll(/animation\s*:/g)].length, 2); // the grid, and none under reduced motion
-  assert.match(css, /--panel-pulse-s:\s*2s/);
+  assert.match(css, /animation:\s*sode-panel-pulse 2s /);
   assert.match(css, /--panel-pulse-floor:\s*90%/);
 });
 
@@ -179,7 +179,7 @@ test('landscape locks the turn once fullscreen starts, and a refused lock change
 test('hidden text stays readable by screen readers, on the panel page and in the editor square', () => {
   assert.match(
     css,
-    /\.sode-panel__cell\[data-hide-text\] \.sode-panel__text,\s*\.sode-ed__sq\[data-hide-text\] \.sode-ed__text \{[^}]*clip-path: inset\(50%\)/,
+    /\.sode-panel__cell\[data-hide-text\] \.sode-panel__text,\s*\.sode-ed__sq\[data-hide-text\] \.sode-ed__text \{[^}]*inline-size: 1px;[^}]*inset-inline-start: -100vw;[^}]*overflow: hidden;/,
   );
 });
 

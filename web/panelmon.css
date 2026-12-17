@@ -1,5 +1,9 @@
 /* Monitoring: the device name form on a panel page, the online mark and the Open now list on the panels page. */
+/* The form is a kit panel; in the Grid panel's column it keeps its height while the grid takes the rest. */
 .sode-panel__device {
+  flex: none;
+}
+.sode-panel__device-row {
   align-items: end;
   display: flex;
   flex-wrap: wrap;

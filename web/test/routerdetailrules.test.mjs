@@ -131,11 +131,11 @@ test('the count line, find and the problem filter of the list', () => {
 test('row marks: Default on the first row only with two or more, the others are caution', () => {
   assert.deepEqual(rowMarks({ first: true, many: false }), []);
   assert.deepEqual(rowMarks({ first: true, many: true, edited: true }), [
-    { text: 'Default', cls: 'bl-badge sode-badge' },
-    { text: 'Edited', cls: 'bl-badge sode-badge bl-badge--warn' },
+    { text: 'Default', cls: 'bl-badge' },
+    { text: 'Edited', cls: 'bl-badge bl-badge--warn' },
   ]);
-  assert.deepEqual(rowMarks({ many: true, isNew: true }), [{ text: 'New', cls: 'bl-badge sode-badge bl-badge--warn' }]);
-  assert.deepEqual(rowMarks({ many: true, removed: true, edited: true }), [{ text: 'Remove on Save', cls: 'bl-badge sode-badge bl-badge--warn' }]);
+  assert.deepEqual(rowMarks({ many: true, isNew: true }), [{ text: 'New', cls: 'bl-badge bl-badge--warn' }]);
+  assert.deepEqual(rowMarks({ many: true, removed: true, edited: true }), [{ text: 'Remove on Save', cls: 'bl-badge bl-badge--warn' }]);
 });
 
 test('facts of the Protects and Tie lines groups', () => {

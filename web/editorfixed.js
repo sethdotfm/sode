@@ -26,7 +26,7 @@ export function createFixedField(ed) {
   const list = el('ul', 'sode-fixed__chosen');
   list.id = 'ed-fixed-list';
   list.setAttribute('aria-label', 'Fixed destinations');
-  const input = el('input', 'bl-input sode-well');
+  const input = el('input', 'bl-input');
   input.id = 'ed-fixed-find';
   input.type = 'search';
   input.setAttribute('aria-label', 'Fixed destination');
@@ -35,12 +35,12 @@ export function createFixedField(ed) {
   input.setAttribute('role', 'combobox');
   input.setAttribute('aria-controls', 'ed-fixed-results');
   input.setAttribute('aria-expanded', 'false');
-  const found = el('ul', 'sode-find__list sode-fixed__results');
+  const found = el('ul', 'bl-panel sode-find__list sode-fixed__results');
   found.id = 'ed-fixed-results';
   found.setAttribute('role', 'listbox');
   found.setAttribute('aria-label', 'Destinations to add');
   found.hidden = true;
-  const note = el('span', 'sode__hint');
+  const note = el('span', 'bl-hint sode__hint');
   note.setAttribute('role', 'status');
   const node = el('div', 'sode__field sode-fixed', el('span', 'sode__field-label', 'Fixed destinations'), list, input, found, note);
 
@@ -106,12 +106,19 @@ export function createFixedField(ed) {
     list.replaceChildren(
       ...now.map((n) => {
         const name = names.destination(n);
-        const remove = el('button', 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm', icon('x'));
+        // The kit's removable chip: bl-chip__remove holds the x icon.
+        const remove = el('button', 'bl-chip__remove', icon('x'));
         remove.type = 'button';
         remove.disabled = ro;
         remove.setAttribute('aria-label', `Remove ${name}`);
         remove.addEventListener('click', () => set((s) => dropFixed(s, n)));
-        const li = el('li', 'sode-fixed__dst', el('span', 'sode__num', String(n + (names.off || 0))), el('span', 'sode-find__name', name), remove);
+        const li = el(
+          'li',
+          'bl-chip bl-chip--static sode-fixed__dst',
+          el('span', 'sode__num', String(n + (names.off || 0))),
+          el('span', 'sode-find__name', name),
+          remove,
+        );
         li.dataset.n = String(n);
         return li;
       }),

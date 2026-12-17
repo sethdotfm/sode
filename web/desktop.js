@@ -17,6 +17,7 @@ import {
   routerHints,
   sameEnd,
   setTip,
+  icon,
 } from './core.js';
 import { keyLabel } from './keys.js';
 import { boxRouter, setBoxRouter, wireBoxRouter } from './boxrouter.js';
@@ -42,6 +43,7 @@ import {
   armedAdd,
   boxPatch,
   lastChip,
+  lastClass,
   VERBS,
   planVerb,
   planSummary,
@@ -146,7 +148,7 @@ const lvlRouter = () =>
   levelRouterOf({ dsts: sel.dst ? [sel.dst, ...dsts] : dsts, dstText: boxes.dst.input.value, src: sel.src }, routerOfItem, typedRouter) || routerData('').uid;
 let lvlAt = '';
 const lvlInput = $('lvl');
-const lvl = levelBox(lvlInput, $('lvl-pick'), $('lvl-all'), () => levelSource(lvlRouter()), { onChange: () => renderTally() });
+const lvl = levelBox(lvlInput, $('lvl-pick'), $('lvl-all'), () => levelSource(lvlRouter()), { onChange: () => renderTally(), main: true });
 function followLevels() {
   if (lvlRouter() === lvlAt) return;
   lvlAt = lvlRouter();
@@ -239,7 +241,7 @@ function paintArmed() {
   const slot = $('dst-armed');
   slot.hidden = !d;
   const key = keyLabel('mod+enter');
-  slot.replaceChildren(...(d ? [el('span', null, `${key} adds:`), el('span', 'sode__end sode__end--dst', labelNode(d))] : []));
+  slot.replaceChildren(...(d ? [el('span', null, `${key} adds:`), el('span', 'bl-chip bl-chip--static sode__end sode__end--dst', labelNode(d))] : []));
   if (d) boxes.dst.input.setAttribute('aria-description', `${key} adds ${d.label}`);
   else boxes.dst.input.removeAttribute('aria-description');
 }
@@ -263,7 +265,7 @@ function renderChips() {
   box.hidden = !dsts.length;
   box.replaceChildren(
     ...dsts.map((d, i) => {
-      const x = el('button', 'bl-chip__remove', '×');
+      const x = el('button', 'bl-chip__remove sode__chip-x', icon('x'));
       x.type = 'button';
       x.tabIndex = -1;
       x.setAttribute('aria-label', `Remove ${d.label}`);
@@ -274,7 +276,7 @@ function renderChips() {
         renderChips();
         renderTally();
       });
-      const chip = el('span', 'sode__end sode__end--dst sode__dst-chip', labelNode(d), x);
+      const chip = el('span', 'bl-chip bl-chip--static sode__end sode__end--dst sode__dst-chip', labelNode(d), x);
       chip.setAttribute('role', 'listitem');
       return chip;
     }),
@@ -298,7 +300,7 @@ function renderLast() {
     const what = { src: 'source', dst: 'destination', lvl: 'levels' }[k];
     const chips = [];
     if (last[k]) {
-      const b = el('button', 'bl-chip sode-chip sode__last', el('span', 'sode__tag', 'Last'), el('span', 'sode__last-text', ...last[k]));
+      const b = el('button', lastClass(k), el('span', 'sode__tag', 'Last'), el('span', 'sode__last-text', ...last[k]));
       setTip(b, `Last ${what} (${keyLabel(`ctrl+${key}`)})`);
       b.addEventListener('click', () => useLast(k));
       chips.push(b);
@@ -306,20 +308,24 @@ function renderLast() {
     if (k !== 'lvl' && next[k]) {
       const b = el(
         'button',
-        'bl-chip sode-chip sode__last sode__next',
+        `${lastClass(k)} sode__next`,
         el('span', 'sode__tag', 'Next'),
         el('span', 'sode__next-open', el('span', 'sode__next-in', el('span', 'sode__last-text', ...next[k]))),
       );
       setTip(b, `Next ${what} (${keyLabel(`ctrl+shift+${key}`)})`);
       b.addEventListener('click', () => useLast(k, true));
       // The closed chip's room stays in the slot so nothing in the row moves.
-      chips.push(el('span', 'sode__next-slot', el('span', 'bl-chip sode-chip sode__last sode__next-size', el('span', 'sode__tag', 'Next')), b));
+      chips.push(el('span', 'sode__next-slot', el('span', `${lastClass(k)} sode__next-size`, el('span', 'sode__tag', 'Next')), b));
     }
     for (const b of chips.flatMap((c) => (c.matches('button') ? [c] : [...c.querySelectorAll('button')]))) {
       b.type = 'button';
       b.tabIndex = -1;
       b.addEventListener('mousedown', (e) => e.preventDefault());
     }
+    // Each new history entry or update draws the chips again. A new chip under a still pointer is not hovered until
+    // the next frame. Thus the open Next chip shut and grew open again. The same chips stay as they are.
+    // The handlers read the boxes when pressed, so the old ones are still correct.
+    if (chips.length === slot.children.length && chips.every((c, i) => c.isEqualNode(slot.children[i]))) continue;
     slot.replaceChildren(...chips);
   }
 }
@@ -365,7 +371,9 @@ function useLast(k, next = false) {
 
 // Both lists show at the same time, on their own row (the flip swaps them).
 function underHead(text, up) {
-  return el('div', 'sode__under-head', el('span', up ? 'sode__down-arrow sode__down-arrow--up' : 'sode__down-arrow'), el('span', 'sode__label', text));
+  const arrow = icon(up ? 'arrow-up' : 'arrow-down', false);
+  arrow.classList.add('sode__down-arrow');
+  return el('div', 'sode__under-head', arrow, el('span', 'bl-label sode__label', text));
 }
 
 // on: the levels of d that have the source. `via`: the Via row of a destination that a tie line feeds.
@@ -419,7 +427,7 @@ function renderTally() {
     const n = fed.length + through.length;
     srcUnder.replaceChildren(
       underHead(n ? `Sending to ${n}` : 'Sending'),
-      n ? el('div', 'sode__scroll', ...fed, ...through) : el('div', 'sode__hint', 'Not sending to any destination on these levels'),
+      n ? el('div', 'sode__scroll', ...fed, ...through) : el('div', 'bl-hint sode__hint', 'Not sending to any destination on these levels'),
     );
   } else srcUnder.replaceChildren();
   const ds = allDsts();
@@ -566,7 +574,7 @@ function paintTakes() {
   const t = takeState();
   if ($('patch').textContent !== t.word) $('patch').textContent = t.word;
   $('patch').classList.toggle('bl-btn--commit', !t.ok);
-  $('patch').classList.toggle('sode-btn--primary', t.ok);
+  $('patch').classList.toggle('bl-btn--ok', t.ok);
   paintTake();
 }
 

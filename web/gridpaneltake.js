@@ -6,7 +6,7 @@ import { clearNote } from './gridpanelnote.js';
 import { joinPulse } from './gridpanelnodes.js';
 
 export function gridTake(ctx, ui, { onTake, onClear }) {
-  const take = ctx.embedded ? null : el('button', 'bl-btn bl-btn--commit sode-panel__take sode-gridpanel__take', 'Take');
+  const take = ctx.embedded ? null : el('button', 'bl-btn bl-btn--commit bl-btn--lg bl-num sode-panel__take sode-gridpanel__take', 'Take');
   if (take) {
     take.type = 'button';
     take.id = 'panel-take';

@@ -53,15 +53,15 @@ async function copyText(text, field) {
 
 // The key, shown one time. Nothing keeps it: drop the node and it is gone.
 export function secretNode(secret) {
-  const field = el('input', 'bl-input sode-well sode__secret-key');
+  const field = el('input', 'bl-input bl-text-mono sode__secret-key');
   field.readOnly = true;
   field.value = secret;
   field.spellcheck = false;
   field.setAttribute('aria-label', 'API key');
   field.addEventListener('focus', () => field.select());
-  const say = el('span', 'sode__hint');
+  const say = el('span', 'bl-hint sode__hint');
   say.setAttribute('role', 'status');
-  const copy = el('button', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', icon('copy'), 'Copy');
+  const copy = el('button', 'bl-btn bl-btn--sm', icon('copy'), 'Copy');
   copy.type = 'button';
   copy.addEventListener('click', async () => {
     say.textContent = (await copyText(secret, field)) ? 'Copied.' : 'Copy failed: key selected.';
@@ -84,15 +84,14 @@ export function keyRow(k, now, onRevoke) {
   const disarm = () => {
     rm.dataset.armed = '';
     rm.textContent = 'Revoke';
-    rm.classList.remove('bl-btn--outline', 'sode-btn--fill');
+    rm.classList.remove('bl-btn--danger');
     rm.classList.add('bl-btn--ghost');
   };
   rm.addEventListener('click', () => {
     if (!rm.dataset.armed) {
       rm.dataset.armed = '1';
       rm.textContent = 'Confirm revoke';
-      rm.classList.replace('bl-btn--ghost', 'bl-btn--outline');
-      rm.classList.add('sode-btn--fill');
+      rm.classList.replace('bl-btn--ghost', 'bl-btn--danger');
       return;
     }
     rm.disabled = true;
@@ -103,7 +102,7 @@ export function keyRow(k, now, onRevoke) {
   return el(
     'div',
     'sode__key-row',
-    el('div', 'sode__key-main', el('strong', null, f.name), el('span', f.expired ? 'sode__hint sode__error-text' : 'sode__hint', facts)),
+    el('div', 'sode__key-main', el('strong', null, f.name), el('span', f.expired ? 'bl-hint sode__hint sode__error-text' : 'bl-hint sode__hint', facts)),
     rm,
   );
 }

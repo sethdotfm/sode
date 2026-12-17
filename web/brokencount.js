@@ -26,18 +26,18 @@ function editOf(it) {
 function row(it) {
   const acts = [];
   if (role === 'administrator' && it.swap) {
-    const b = el('button', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', 'Swap…');
+    const b = el('button', 'bl-btn bl-btn--sm', 'Swap…');
     b.type = 'button';
     b.addEventListener('click', () => emit('swapAt', it.swap));
     acts.push(b);
   }
   const ed = editOf(it);
   if (ed?.href) {
-    const a = el('a', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', 'Edit');
+    const a = el('a', 'bl-btn bl-btn--sm', 'Edit');
     a.href = ed.href;
     acts.push(a);
   } else if (ed) {
-    const b = el('button', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', 'Edit');
+    const b = el('button', 'bl-btn bl-btn--sm', 'Edit');
     b.type = 'button';
     b.addEventListener('click', () => emit(ed.ev, ed.at));
     acts.push(b);
@@ -48,7 +48,7 @@ function row(it) {
     'sode__broken-row',
     statusBadge(it.status),
     el('span', null, `${KIND[it.kind] || it.kind}: ${it.name}`),
-    el('span', 'sode__hint', who),
+    el('span', 'bl-hint sode__hint', who),
     ...acts,
   );
 }
@@ -56,7 +56,7 @@ function row(it) {
 function paint(box, r) {
   if (!box) return;
   if (!r || (!r.broken && !r.moved)) {
-    box.replaceChildren(el('span', 'sode__hint', 'No item is Broken or Name moved.'));
+    box.replaceChildren(el('span', 'bl-hint sode__hint', 'No item is Broken or Name moved.'));
     return;
   }
   const list = el('ul', 'sode__broken-list', ...r.items.map(row));

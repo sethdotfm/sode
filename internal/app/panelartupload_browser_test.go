@@ -92,8 +92,10 @@ func TestChromeEditorArtUpload(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		r, _, bl, _ := img.At(0, 0).RGBA()
-		seen[map[bool]string{true: "red", false: "blue"}[r > bl]] = true
+		// The art is dimmed over the cell's own fill, and a selected Take keeps its amber. So the two frames show as
+		// two colors, not as pure red and blue.
+		r, g, bl, _ := img.At(0, 0).RGBA()
+		seen[fmt.Sprintf("rgb(%d,%d,%d)", r>>8, g>>8, bl>>8)] = true
 	}
 	if len(seen) < 2 {
 		t.Errorf("the GIF did not animate in the square: only %v was drawn", seen)

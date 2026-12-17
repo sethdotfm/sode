@@ -34,15 +34,15 @@ function row(x, many) {
   const marks = rowMarks({ first: x.first, many, isNew: x.isNew, removed: x.removed, edited: routerEdited(x) });
   // A long title is cut with an ellipsis; its tip shows it whole.
   const name = v.title || `Router ${v.prefix}`;
-  const title = el('span', { class: 'sode__rrow-title bl-truncate', tip: name }, name);
+  const title = el('span', { class: 'bl-text-strong sode__rrow-title bl-truncate', tip: name }, name);
   const line1 = el('span', 'sode__rrow-line', title, ...marks.map((m) => el('span', `${m.cls} sode__rrow-mark`, m.text)));
-  const state = x.isNew ? el('span', 'sode__hint', 'Not saved') : s ? stateNode(s) : el('span');
-  const line2 = el('span', 'sode__rrow-line sode__rrow-sub', el('span', 'sode__rrow-addr', v.address || 'No address'), state);
+  const state = x.isNew ? el('span', 'bl-hint sode__hint', 'Not saved') : s ? stateNode(s) : el('span');
+  const line2 = el('span', 'bl-hint sode__rrow-line sode__rrow-sub', el('span', 'sode__rrow-addr', v.address || 'No address'), state);
   const on = x.uid === selectedRouter();
   const n = el(
     'div',
-    { class: 'sode__rrow', role: 'option', id: `router-row-${x.uid}`, tabIndex: on ? 0 : -1 },
-    el('span', 'sode__rrow-prefix', v.prefix),
+    { class: `bl-chip sode__rrow${on ? ' bl-chip--selected' : ''}`, role: 'option', id: `router-row-${x.uid}`, tabIndex: on ? 0 : -1 },
+    el('span', 'bl-text-strong bl-num sode__rrow-prefix', v.prefix),
     el('span', 'sode__rrow-text', line1, line2),
   );
   n.dataset.router = x.uid;
@@ -81,7 +81,7 @@ function draw() {
   const rows = shown(all);
   canDrag = rows.length === all.length;
   if (!rows.length) {
-    const clear = el('button', { class: 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', type: 'button' }, 'Show all routers');
+    const clear = el('button', { class: 'bl-btn bl-btn--sm', type: 'button' }, 'Show all routers');
     clear.addEventListener('click', () => {
       find.value = '';
       problems.checked = false;
@@ -90,12 +90,15 @@ function draw() {
     list.replaceChildren(el('div', 'sode__rlist-empty', el('span', null, 'No router matches.'), clear));
   } else list.replaceChildren(...rows.map((x) => row(x, many)));
   if (had) list.querySelector(`[data-router="${CSS.escape(had)}"]`)?.focus({ preventScroll: true });
-  list.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
 }
 
+// A draw does not scroll the page. A draw also comes from link state changes, and a page scroll then stops the jump to
+// the Routers section (settings.js showRouter). Only the user's pick keeps the chip in view.
 function pick(uid, focus) {
   selectRouter(uid);
-  if (focus) list.querySelector(`[data-router="${CSS.escape(uid)}"]`)?.focus({ preventScroll: true });
+  const r = list.querySelector(`[data-router="${CSS.escape(uid)}"]`);
+  if (focus) r?.focus({ preventScroll: true });
+  r?.scrollIntoView({ block: 'nearest' });
 }
 
 list.addEventListener('click', (e) => {
@@ -128,8 +131,11 @@ list.addEventListener('keydown', (e) => {
 
 // A drag of a router puts it before or after the router under the pointer.
 let dragUid = '';
+// The drop place: the kit's vertical line before or after the router under the pointer.
+const dropMark = el('span', { class: 'bl-divider bl-divider--vertical sode__rdrop', 'aria-hidden': 'true' });
 const clearDrop = () => {
   for (const x of list.querySelectorAll('[data-drop]')) delete x.dataset.drop;
+  dropMark.remove();
 };
 list.addEventListener('dragstart', (e) => {
   dragUid = e.target.closest?.('.sode__rrow')?.dataset.router || '';
@@ -144,6 +150,8 @@ list.addEventListener('dragover', (e) => {
   clearDrop();
   const box = r.getBoundingClientRect();
   r.dataset.drop = e.clientX < box.left + box.width / 2 ? 'before' : 'after';
+  if (r.dataset.drop === 'before') r.before(dropMark);
+  else r.after(dropMark);
 });
 list.addEventListener('drop', (e) => {
   const r = e.target.closest('.sode__rrow');

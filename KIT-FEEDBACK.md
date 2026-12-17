@@ -30,13 +30,73 @@ Types:
 
 <!-- Add the newest entry below this line. -->
 
+### 2026-12-16 · gap · No protect color for a mark
+
+- **Kit version:** 0.2.2
+- **Where:** web/settingsprotects.js (`byCell`)
+- **What happened:** Only `bl-xpt--protected` and `bl-state-protect` read `--bl-protect`. A shield icon beside a Protect in a list cannot have the protect color, because Sode CSS keeps only layout.
+- **What was expected:** A protect modifier for an icon or a text mark, for example `bl-icon--protect`.
+- **Workaround:** none. The shield and the words show the Protect in the text color.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · No cursor row and no selected row outside bl-table
+
+- **Kit version:** 0.2.2
+- **Where:** web/palette.js (`mark`), web/protectpick.js (`row`), web/importremap.js (`nameRow`)
+- **What happened:** A list box (`role=listbox`) with a cursor row and selected rows has no kit look. Only `.bl-table tbody tr` shows `aria-selected`, and `bl-menu__item` shows only the current item (`.active`).
+- **What was expected:** A list box row with a cursor look and a selected look (the accent, as a table row).
+- **Workaround:** The rows are `bl-menu__item`, and the cursor row has `.active`. A row of a multiselect list shows its selection with a `bl-check__input`.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · look · A chip's remove button makes the chip taller
+
+- **Kit version:** 0.2.2
+- **Where:** web/base.css (`.sode__chip-x`), web/desktop.js
+- **What happened:** `bl-chip__remove` has padding on all sides around a 1em icon. A chip with a remove button is 4px higher than a chip without one (26px and 22px at Density 2), so a row of chips is not level.
+- **What was expected:** A chip has one height, with a remove button or without one.
+- **Workaround:** A negative block margin on the remove button (`.sode__chip-x`), which is layout only.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · No countdown for a timed close
+
+- **Kit version:** 0.2.2
+- **Where:** web/base.css (`.sode__banner-bar`, `.sode__toast-timed`)
+- **What happened:** A result banner and a toast close themselves after a time. The kit has no way to show the time that is left.
+- **What was expected:** A countdown on `bl-alert`, `bl-toast` or `bl-progress__bar` that runs for a given time and stops under reduced motion.
+- **Workaround:** A scaled `bl-progress__bar` under a result banner, and a ring on the toast's close button, both in Sode CSS (web/test/kitlook.test.mjs ALLOW).
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · No bar graph for link uptime
+
+- **Kit version:** 0.2.2
+- **Where:** web/base.css (`.sode-up__bar`)
+- **What happened:** The Communication Log and /panels show a link's uptime as a row of bars, one for each time slice, in the status colors. The kit has no bar graph.
+- **What was expected:** A strip of status bars that reads the status tokens, with a selected bar and a "no data" bar.
+- **Workaround:** `sode-up__bar` in Sode CSS (web/test/kitlook.test.mjs ALLOW).
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · No slide to confirm
+
+- **Kit version:** 0.2.2
+- **Where:** web/base.css (`.sode__slide`)
+- **What happened:** The phone does a Take with a slide, so a touch in a pocket cannot fire it. The kit has no slide control.
+- **What was expected:** A slide-to-confirm control with a track, a handle and a locked state.
+- **Workaround:** `sode__slide` in Sode CSS (web/test/kitlook.test.mjs ALLOW).
+- **Found by:** agent
+- **Reported:** no
+
 ### 2026-12-16 · look · Control edge and outline button are too dim
 
 - **Kit version:** 0.2.1
 - **Where:** web/base.css (`.sode-well`, `.sode-btn--fill`)
 - **What happened:** `--bl-edge` on `bl-input`, `bl-select` and `bl-textarea` shows little against a dark page, and `bl-btn--outline` is an edge with no fill. Operators did not see a field or a button at a glance.
 - **What was expected:** A field edge with more contrast, and a filled secondary button whose off look is darker than its on look.
-- **Workaround:** `sode-well` beside each field sets the resting edge to `--bl-text-muted`. `sode-btn--fill` beside each `bl-btn--outline` fills it with `--bl-surface-hover`, shows the edge on hover, and uses `--bl-surface-control` when off.
+- **Workaround:** none since 2026-12-16. The owner chose "Kit wins everywhere" (ADR 0014 addendum), so Sode shows the kit's look as it is.
 - **Found by:** agent
 - **Reported:** no
 
@@ -46,7 +106,7 @@ Types:
 - **Where:** web/base.css (`.sode-chip`)
 - **What happened:** The resting `bl-chip` edge is a dark overlay, which shows nothing on a dark surface.
 - **What was expected:** A resting chip edge that shows in both themes.
-- **Workaround:** `sode-chip` beside each `bl-chip` gives it the field edge (`--bl-edge`) at `--bl-border-w`.
+- **Workaround:** none since 2026-12-16. The owner chose "Kit wins everywhere" (ADR 0014 addendum), so Sode shows the kit's look as it is.
 - **Found by:** agent
 - **Reported:** no
 
@@ -56,7 +116,7 @@ Types:
 - **Where:** web/base.css (`.sode-badge`)
 - **What happened:** `bl-badge::before` always draws a colored square. The owner wants the word, the text color, the edge and the fill to give the status.
 - **What was expected:** A badge modifier with no square.
-- **Workaround:** `sode-badge` beside each `bl-badge` sets `content: none` on `::before`.
+- **Workaround:** none since 2026-12-16. The owner chose "Kit wins everywhere" (ADR 0014 addendum), so Sode shows the kit's look as it is.
 - **Found by:** agent
 - **Reported:** no
 
@@ -66,7 +126,7 @@ Types:
 - **Where:** web/base.css (`.sode-switch`)
 - **What happened:** Sode sets `--bl-border-w: 2px` as llms.txt allows. The `bl-switch__input` knob offset is a fixed number that suits a 1px edge, so the knob touches the edge.
 - **What was expected:** A knob offset calculated from `--bl-border-w`.
-- **Workaround:** `sode-switch` beside each `bl-switch__input` calculates the knob gap from the track, the knob and `--bl-border-w`.
+- **Workaround:** none since 2026-12-16. The owner chose "Kit wins everywhere" (ADR 0014 addendum), so Sode shows the kit's look as it is.
 - **Found by:** agent
 - **Reported:** no
 
@@ -156,7 +216,7 @@ Types:
 - **Where:** web/base.css:741 (`.sode-alert--plain`, `.sode-toast--plain`), web/banner.js:52, web/inbox.js:41
 - **What happened:** A plain `bl-alert` or `bl-toast` has the info blue (`--bl-status-info`). Sode shows info and a healthy result with no color (dark cockpit), and an app must not change a `bl-` class.
 - **What was expected:** A neutral alert and toast, for example a `--neutral` modifier, or a plain one that is grey as `ok` is.
-- **Workaround:** A `sode-alert--plain` or `sode-toast--plain` class beside each plain one sets the fill and the edge from `--bl-surface-raised`, `--bl-edge` and `--bl-text-muted`.
+- **Workaround:** none since 2026-12-16. A neutral alert or toast is the kit's grey `bl-alert--ok` or `bl-toast--ok` (ADR 0014 addendum).
 - **Found by:** agent
 - **Reported:** no
 
@@ -287,5 +347,155 @@ Types:
 - **What happened:** `--bl-view-idle` is `--bl-view` muted into `--bl-surface-control`. On a panel it reads red-brown in the dark theme and pink in the light theme, so an idle destination looked like a fault. An idle destination is healthy, so in a dark cockpit it shows no color.
 - **What was expected:** A muted view tint that keeps the orange hue in both themes, or a note that `--bl-view-idle` is only for a staged item.
 - **Workaround:** An idle destination cell keeps the control's own fill. `--bl-view-idle` is used only where a destination is staged.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · Phone fields under 16px make iOS zoom
+
+- **Kit version:** 0.2.2
+- **Where:** web/mobile.css (the `[data-layout="phone"]` field rule)
+- **What happened:** On a phone, `bl-input`, `bl-select` and `bl-textarea` use `--bl-text-md`, which is under 16px at every Density. iOS Safari zooms in when such a field takes focus and does not zoom back out, so the composer goes off the screen.
+- **What was expected:** Under `data-bl-layout="phone"`, the kit fields use a text size of at least 16px.
+- **Workaround:** One Sode rule sets `font-size: max(16px, 1rem)` on the fields in the phone layout (an ALLOW entry in web/test/kitlook.test.mjs).
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · No cursor row and no selected row outside bl-table
+
+- **Kit version:** 0.2.2
+- **Where:** web/gridpanel.css (`[data-found]`), web/panels.css (`.sode-find__row`, `.sode-rlist__row`, `.sode-edge__row`, `.sode-pages__row`)
+- **What happened:** The Grid's Find matches, and the panel editor's Find results, router list, Sources and Destinations lists and Pages, are lists of rows that are not tables. Each has a highlighted row (what Enter acts on) and selected rows. The kit marks a selected row only in `bl-table` (`aria-selected`, `bl-selected`), and `bl-menu__item[aria-current]` only in a menu.
+- **What was expected:** A list row part with a cursor (highlight) state and a selected state, usable outside a table and a menu.
+- **Workaround:** Sode CSS draws the highlight, selected and open rows with the kit's accent tokens (kitlook.test.mjs ALLOW).
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · No drag and drop marks
+
+- **Kit version:** 0.2.2
+- **Where:** web/panels.css (`.sode-pages__row.is-drop*`, `.sode-edge__row[data-dragged]`, `.sode-ed__grip`)
+- **What happened:** The panel editor moves Pages and list rows by drag, and fills cells with a grip at the selection's corner. The kit has no dragged row, drop line or drag handle.
+- **What was expected:** Kit classes for a dragged item, a drop line before or after a row, and a drag handle.
+- **Workaround:** Sode CSS draws them with the kit's accent tokens (kitlook.test.mjs ALLOW).
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · Uploaded artwork in the text color
+
+- **Kit version:** 0.2.2
+- **Where:** web/panelview.js (`artImage`), web/panels.css, web/gridpanel.css (`.sode-*__art*`)
+- **What happened:** A panel cell or a Grid name can show an uploaded icon. An uploaded SVG is drawn as a mask in the text color, as a kit icon is, so it follows the theme. An image fits its box. Art behind a caption is dimmed, so the cell's state color still reads. The kit's icons come only from its sprite.
+- **What was expected:** A kit part for an icon from a URL in the text color (a mask), and for artwork behind a label.
+- **Workaround:** Sode CSS sets the mask, `object-fit` and the dimmed opacity (kitlook.test.mjs ALLOW).
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · Text that grows with its cell
+
+- **Kit version:** 0.2.2
+- **Where:** web/panels.css (`.sode-panel__cell`, `.sode-panel__take`, `.sode-ed__sq`)
+- **What happened:** A Buttons panel is read from across a room. Its text follows the panel's and the cell's Font size settings, and grows with the cell (`cqi` units), so a big cell has big text. The kit's type scale is a fixed set of sizes.
+- **What was expected:** A kit way to scale a control's text with its container, or a multiplier on the type scale for a region.
+- **Workaround:** Sode CSS sets `font-size` on the cells from `--panel-fs`, `--cell-fs` and `cqi` (kitlook.test.mjs ALLOW).
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · No small picture of a panel
+
+- **Kit version:** 0.2.2
+- **Where:** web/panelslist.js (`thumb`), web/panels.css (`.sode-ov__thumb`)
+- **What happened:** The /panels list and a panel's page show a small drawing of each panel: its cells by kind, or a Grid with its source and destination counts. The kit has no small drawing of a layout.
+- **What was expected:** A thumbnail part that draws a grid of cells by role (`--bl-source`, `--bl-dest`, `--bl-commit`).
+- **Workaround:** Sode CSS draws the picture with the kit's role tokens (kitlook.test.mjs ALLOW).
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · A drawer in the flow
+
+- **Kit version:** 0.2.2
+- **Where:** web/panels.css (`.sode-live__row > .sode-live__drawer`)
+- **What happened:** The Live Editor's list drawer opens beside a running Grid panel, in the flow, so the Grid narrows and Take stays in reach. The kit's drawer is absolute and eases its width. Each frame of that transition lays the Grid out again, which is slow at 2500 by 750.
+- **What was expected:** A drawer modifier that sits in the flow and opens with no transition.
+- **Workaround:** Sode CSS sets the drawer `position: relative` and `transition: none` (kitlook.test.mjs ALLOW).
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · Alert in a box of fixed height needs a tight line
+
+- **Kit version:** 0.2.2
+- **Where:** web/gridpanel.css (`.bl-alert` in `.sode-gridpanel__msg`)
+- **What happened:** The Grid panel's message box is two band lines high. The "This panel was changed" alert takes three lines and a row of two small buttons. At the body's line height (`--bl-leading-normal`) the buttons go below the box.
+- **What was expected:** A compact alert modifier with `--bl-leading-tight`, for an alert in a box of fixed height.
+- **Workaround:** Sode CSS sets `line-height: var(--bl-leading-tight)` on that alert (kitlook.test.mjs ALLOW).
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · No route map for tie lines
+
+- **Kit version:** 0.2.2
+- **Where:** web/tiepicker.css, web/tiepickmap.js (the Tie line picker and its confirm page)
+- **What happened:** The Tie line picker draws a map. A cable in the tie line color runs from the source through the chosen row of each step to the destinations. Each row has a dot where the cable meets it. A ring marks the row that has the keys. A bar at the left of a row says if the tie line carries the source already (routed) or changes other destinations (caution). The kit has the tie line crosspoint fill and the role bar, but no cable, no row dot, no cursor ring, and no routed or caution role bar.
+- **What was expected:** A kit part for a route path across routers, or role bars for routed and caution.
+- **Workaround:** Sode keeps these looks in tiepicker.css (an ALLOW entry in web/test/kitlook.test.mjs). The rows, words, badges and boxes are kit parts.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · No selected look for a button in a grid of buttons
+
+- **Kit version:** 0.2.2
+- **Where:** web/panels.css (`.sode-ed__sq[aria-selected="true"]`), web/editorview.js
+- **What happened:** The panel editor's grid is a grid of kit buttons, one for each cell kind (source and destination crosspoints, the commit Take, plain buttons). A person selects squares to act on them. llms.txt gives the accent to items selected to act on, but only `bl-table` rows and `bl-chip--selected` show it. `bl-btn--selected` and `aria-pressed` are the latched (value) look, which hides the cell's kind.
+- **What was expected:** A selected look for a button or grid cell (for example `[aria-selected="true"]` on `role=gridcell`) that keeps the button's own fill and adds the accent.
+- **Workaround:** Sode CSS draws an inset accent ring on a selected square (kitlook.test.mjs ALLOW, the panel editor's lists entry).
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · Number field inside an input group
+
+- **Kit version:** 0.2.2
+- **Where:** web/editorcell.js, web/editorpanel.js (Font size with its "%" unit)
+- **What happened:** llms.txt asks for `bl-number-wrap` around a number input and `bl-input-group > bl-input + bl-input-group__addon` for a unit. With both, the input is in the number wrap and not a child of the group, so `.bl-input-group > .bl-input:not(:last-child)` does not square its end corners. The field's rounded end meets the addon's square start.
+- **What was expected:** The input group squares the corners of a number field in a `bl-number-wrap`, or llms.txt names the markup for a number with a unit.
+- **Workaround:** None. The corners stay as the kit draws them.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · problem · A disabled commit button keeps its amber edge
+
+- **Kit version:** 0.2.2
+- **Where:** every `bl-btn--commit` that can be disabled: the panel editor's Save after a save, a panel's Take with nothing staged, the Grid panel and Grid popup Take, and the Take in the confirm during its lockout
+- **What happened:** `.bl-btn:disabled` sets the plate, the text and the opacity, but not `border-color`. `.bl-btn--commit` sets `border-color: var(--bl-commit)`, so a disabled commit button still shows an amber edge. On an idle screen that reads as "unsaved edits exist" (dark cockpit).
+- **What was expected:** A disabled button of each variant has the disabled look only, with no variant color on its edge.
+- **Workaround:** None. Sode keeps the kit's look and overrides no `bl-` class.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-17 · gap · A table in bl-grid is wider than the settings column
+
+- **Kit version:** 0.2.2
+- **Where:** web/base.css (`--sode-settings-w`), the Protects and Tie lines tables in Settings > Routers
+- **What happened:** A `bl-table` in `bl-grid` has a least width of `--bl-page-min-w` (42.5rem). The settings column of the kit's settings demo is 40rem wide. A table in that column makes the column scroll sideways.
+- **What was expected:** A table in a `bl-grid` fits the kit's own settings column, or llms.txt gives the settings column width that holds a table.
+- **Workaround:** The Settings column of Sode is 42.5rem plus the room of the big scroll bar and the two edges of the grid, about 725 px.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-17 · gap · No color field
+
+- **Kit version:** 0.2.2
+- **Where:** web/settingsform.js (`colorPick`), web/base.css (`.sode__colorpick-under`), Settings > Look and feel > Level colors
+- **What happened:** The kit has no color field. Level colors is a hex box with a palette button. The browser's color input opens its picker, so it stays in the page under the button with opacity 0, and the button calls `showPicker()`.
+- **What was expected:** A kit color field (`bl-input` with a swatch and a picker button), or a rule for a hidden native color input.
+- **Workaround:** `.sode__colorpick-under` sets opacity 0 on the native input. It is the one look of the old level color family left in the guard's ALLOW list.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-17 · gap · No static form of a source or destination name
+
+- **Kit version:** 0.2.2
+- **Where:** web/routes.js (`endShow`, `endButton`), web/viaview.js, web/tiepicker.js; the main page's Confirm, Replacing and the Tie line picker
+- **What happened:** The kit shows a source, destination or tie line name only as a crosspoint button (`bl-btn bl-xpt bl-xpt--source|dest|tieline`). A name that does nothing on a press (a Confirm's route, a Via mark) cannot be a button, and the kit's role bar goes only on a row, a panel or a field. So a name that only shows is a plain static chip, and it loses its role color.
+- **What was expected:** A static, non-interactive form of the crosspoint name (a chip or tag with the role fill), or a rule that says a role color is for pressable names only.
+- **Workaround:** `bl-chip bl-chip--static` with no role. The arrow, the order and the word Via tell the ends apart.
 - **Found by:** agent
 - **Reported:** no

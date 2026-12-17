@@ -44,14 +44,15 @@ func TestChromeMainPatchRow(t *testing.T) {
 		// The ghost that sizes the slot is visibility: hidden by design.
 		b.layoutFail(sameLeftErr(k+": the closed Next chip fills its slot", append(b.boxesAny(slot+" .sode__next-size"), b.boxes(slot+" .sode__next")...)))
 	}
-	chips := `[data-last] .bl-chip.sode__last:not(.sode__next-size)`
+	chips := `[data-last] .sode__last:not(.sode__next-size)`
 	for _, x := range b.boxes(chips) {
 		if h, want := x.height(), b.tokenPx(".sode__boxes", "--sode-h-action"); math.Abs(h-want) > layoutTol {
 			t.Errorf("%s is %.2f px high, want --sode-h-action (%.2f px)", x.Name, h, want)
 		}
 	}
-	if got, want := b.eval(`parseFloat(getComputedStyle(document.querySelector('[data-last="src"] .sode__last')).fontSize)`).(float64), b.tokenPx(".sode__boxes", "--bl-text-md"); math.Abs(got-want) > layoutTol {
-		t.Errorf("the Last chip's text is %v px, want --bl-text-md (%v px)", got, want)
+	// The kit's chip text (Kit wins everywhere, ADR 0014).
+	if got, want := b.eval(`parseFloat(getComputedStyle(document.querySelector('[data-last="src"] .sode__last')).fontSize)`).(float64), b.tokenPx(".sode__boxes", "--bl-text-sm"); math.Abs(got-want) > layoutTol {
+		t.Errorf("the Last chip's text is %v px, want --bl-text-sm (%v px)", got, want)
 	}
 	b.sameHeight("every box head", ".sode__boxes .sode__box-head")
 	b.noClip("Last 0–10", `[data-last="lvl"] .sode__last-text`)
@@ -115,8 +116,8 @@ func TestChromeMainPatchRow(t *testing.T) {
 	}
 	b.gapX("Levels to Take at 3840 px", "--bl-space-6", "#lvl", "#patch")
 
-	// Two routers leave the address empty, and the status (in the kit's error chip, since router B is lost) still ends
-	// on the bar's edge. A lost link takes the rule before the status with it.
+	// Two routers leave the address empty. The status is in the kit's error chip, since router B is lost. It still ends
+	// at the end of the kit's app toolbar, which spans the window. A lost link takes the rule before the status with it.
 	size(1920, 1080)
 	b.waitFor("1920 px", `innerWidth === 1920`)
 	if err := a.commit(func(c *config.Config) error {
@@ -128,8 +129,9 @@ func TestChromeMainPatchRow(t *testing.T) {
 		t.Fatal(err)
 	}
 	b.waitFor("no address with two routers", `document.getElementById('conn-addr').textContent === ''`)
-	if x := b.boxes("#conn-routers > .sode__conn-open", "#clear-all"); len(x) != 2 || math.Abs(x[0].Right-x[1].Right) > layoutTol {
-		t.Errorf("the status ends at %v, want the page edge (Clear's right edge)", x)
+	end := b.eval(`(() => { const h = document.getElementById('home-bar'); return h.getBoundingClientRect().right - parseFloat(getComputedStyle(h).paddingRight); })()`).(float64)
+	if x := b.boxes("#conn-routers > .sode__conn-open"); len(x) != 1 || math.Abs(x[0].Right-end) > layoutTol {
+		t.Errorf("the status ends at %v, want the toolbar's end (%.1f px)", x, end)
 	}
 	b.waitFor("the rule before the status", `!!document.querySelector('#home-bar > .sode-bar__rule--end')?.getClientRects().length`)
 	stopSim()

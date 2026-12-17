@@ -71,13 +71,13 @@ function chip(b, i, rows) {
   const off = v.state === 'missing' || v.state === 'noAccess';
   const c = el(
     'button',
-    { type: 'button', class: `bl-chip sode-chip sode__set${off ? ' sode__set--off' : ''}`, 'data-bookmark': i, 'data-state': v.state },
+    { type: 'button', class: `bl-chip sode__set${off ? ' bl-text-disabled sode__set--off' : ''}`, 'data-bookmark': i, 'data-state': v.state },
     v.label,
   );
   if (b.url && b.newTab) c.append(icon('external-link'));
   if (BADGE[v.state]) {
     const [cls, ic] = BADGE[v.state];
-    c.append(el('span', `bl-badge sode-badge ${cls} sode__status-badge`, icon(ic), STATE_TEXT[v.state]));
+    c.append(el('span', `bl-badge ${cls} sode__status-badge`, icon(ic), STATE_TEXT[v.state]));
   }
   // A preset's Broken or Name moved status, as its chip showed it before bookmarks.
   const p = v.row?.kind === 'preset' && presetOf(v.row);
@@ -85,7 +85,7 @@ function chip(b, i, rows) {
   if (broken) c.append(broken);
   // Alt+1-9 open the first nine: the key slides in over the chip while Option is held.
   if (i < 9) {
-    const hint = el('span', { class: 'sode__chip-key', 'aria-hidden': 'true' }, el('kbd', 'sode__key-note', keyLabel(`alt+${i + 1}`)));
+    const hint = el('span', { class: 'sode__chip-key', 'aria-hidden': 'true' }, el('kbd', null, keyLabel(`alt+${i + 1}`)));
     c.append(hint);
     c.setAttribute('aria-keyshortcuts', ariaKeys(`alt+${i + 1}`));
   }
@@ -104,22 +104,17 @@ export function renderStrips() {
   const { list } = shownBookmarks();
   const rows = rowsNow();
   for (const box of document.querySelectorAll('[data-presets]')) {
-    const edit = el('button', { type: 'button', class: 'bl-btn bl-btn--ghost sode__chipbtn', 'aria-haspopup': 'dialog' }, 'Edit');
+    const edit = el('button', { type: 'button', class: 'bl-btn sode__chipbtn', 'aria-haspopup': 'dialog' }, 'Edit');
     edit.addEventListener('click', () => emit('bookmarkEditor'));
     // Edit and All presets are the same button, beside the heading, so the strip is one row with or without bookmarks.
     // All presets has the name of the Presets popup it opens: the popup lists presets, not bookmarks.
-    const more = el(
-      'button',
-      { type: 'button', class: 'bl-btn bl-btn--ghost sode__chipbtn sode__presets-all', 'aria-haspopup': 'dialog' },
-      icon('list'),
-      'All presets',
-    );
+    const more = el('button', { type: 'button', class: 'bl-btn sode__chipbtn sode__presets-all', 'aria-haspopup': 'dialog' }, icon('list'), 'All presets');
     if (document.documentElement.dataset.blLayout !== 'phone') setTip(more, `All presets (${keyLabel('mod+g')})`);
     more.addEventListener('click', () => emit('presetPopup'));
-    const sep = el('span', { class: 'sode__sets-sep', 'aria-hidden': 'true' }, '|');
+    const sep = el('span', { class: 'bl-text-muted sode__sets-sep', 'aria-hidden': 'true' }, '|');
     const chips = list.map((b, i) => chip(b, i, rows));
     box.replaceChildren(
-      el('span', 'sode__label', 'Bookmarks'),
+      el('span', 'bl-label sode__label', 'Bookmarks'),
       edit,
       more,
       el('div', 'sode__sets', ...(chips.length ? [sep] : []), el('div', 'sode__sets-run', ...chips)),

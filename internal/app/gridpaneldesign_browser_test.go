@@ -49,8 +49,13 @@ func TestChromeGridPanelDesign(t *testing.T) {
 	xp := b.boxesAny(".sode-gridpanel__probe-xp")
 	near("a crosspoint", xp[0].Right-xp[0].Left, 4.5*rem)
 	sm := b.tokenPx(".sode-gridpanel__deck", "--bl-text-sm")
-	for _, sel := range []string{".sode-gridpanel__find-input", "#panel-lvl-all", ".sode-gridpanel__chip", "#panel-levels .sode__box-head", ".sode-gridpanel__label"} {
+	for _, sel := range []string{".sode-gridpanel__find-input", "#panel-levels .sode__box-head"} {
 		near(sel+" text", font(sel), sm)
+	}
+	// A small button, a badge and a label have the kit's own size.
+	xs := b.tokenPx(".sode-gridpanel__deck", "--bl-text-xs")
+	for _, sel := range []string{"#panel-lvl-all", ".sode-gridpanel__chip", ".sode-gridpanel__label"} {
+		near(sel+" text", font(sel), xs)
 	}
 	near("Take's text", font("#panel-take"), b.tokenPx(".sode-gridpanel__deck", "--bl-text-xl"))
 	take := b.boxes("#panel-take")
@@ -90,7 +95,7 @@ func TestChromeGridPanelDesign(t *testing.T) {
 	if got := b.eval(`(() => {
 		const rows = [...document.querySelectorAll('.sode-gridpanel__side .sode-gridpanel__dst:not([hidden]), .sode-gridpanel__body .sode-gridpanel__dst:not([hidden])')].filter((n) => n.getClientRects().length && !n.hasAttribute('data-hide-text'));
 		const lefts = rows.map((n) => { const r = document.createRange(); r.selectNodeContents(n.firstChild); return r.getBoundingClientRect().left; });
-		const b = getComputedStyle(rows[0], '::before');
+		const b = getComputedStyle(rows[0].querySelector('.sode-gridpanel__num'));
 		return rows.length > 5 && Math.max(...lefts) - Math.min(...lefts) < 0.5 && b.textAlign === 'end' && Math.abs(parseFloat(b.marginInlineEnd) - ` + fmt.Sprint(gap3) + `) < 0.5;
 	})()`); got != true {
 		t.Error("the Destination bar's names do not start at one x past a number column with a --bl-space-3 gap")
@@ -113,10 +118,10 @@ func TestChromeGridPanelDesign(t *testing.T) {
 		t.Error("the Filter switch still has a box")
 	}
 
-	// The result line (C2-48) leads with the count, in text-md, the largest text of its box.
+	// The result line (C2-48) leads with the count. It is the kit's alert at the kit's own size.
 	b.eval(gridXp(5, 3) + `.click(); ` + gridXp(8, 6) + `.click(); document.getElementById('panel-take').click(); true`)
 	b.waitFor("the result says what was taken", gridMessage+` === '2 routes taken'`)
-	near("the result's text", font(".sode-gridpanel__res .bl-alert"), b.tokenPx(".sode-gridpanel__deck", "--bl-text-md"))
+	near("the result's text", font(".sode-gridpanel__res .bl-alert"), b.tokenPx(".sode-gridpanel__deck", "--bl-text-sm"))
 	// The banner slides in (sode-banner-in), so its words pass the edge of the box until it stops. Its countdown bar
 	// runs for seconds and moves nothing, so stillBoxes would wait it out; wait for the slide alone.
 	b.waitFor("the result banner stops", `(() => {
@@ -125,13 +130,13 @@ func TestChromeGridPanelDesign(t *testing.T) {
 	})()`)
 	b.noClip("the result is whole", ".sode-gridpanel__res .bl-alert__title")
 
-	// A protected row (C2-51; Rec B, 12, in the simulator) is a grey field with its grid lines, not the page's colour.
+	// A protected row (C2-51; Rec B, 12, in the simulator) has the kit's protected crosspoints: the role's color, less
+	// strong, with a dashed mark.
 	gridShow(b, 3, 12)
-	b.waitFor("the protected row is a field of its own with the grid lines on it", `(() => {
-		const x = `+gridXp(3, 12)+`, c = getComputedStyle(x), page = getComputedStyle(document.body).backgroundColor;
-		const open = getComputedStyle(`+gridXp(3, 11)+`).backgroundColor;
-		return x.getAttribute('aria-disabled') === 'true' && c.backgroundColor !== page && c.backgroundColor !== open && c.backgroundColor !== 'rgba(0, 0, 0, 0)' &&
-			(c.backgroundImage.match(/linear-gradient/g) || []).length === 2;
+	b.waitFor("the protected row has the kit's protected crosspoints", `(() => {
+		const x = `+gridXp(3, 12)+`, c = getComputedStyle(x), mark = getComputedStyle(x, '::after');
+		return x.getAttribute('aria-disabled') === 'true' && x.classList.contains('bl-xpt--protected') && parseFloat(c.opacity) < 1 &&
+			mark.borderTopStyle === 'dashed' && !`+gridXp(3, 11)+`.classList.contains('bl-xpt--protected');
 	})()`)
 
 	// The key list (C2-53) reads as plain sentences. Its key column is at most 12rem, so a long key wraps and the

@@ -19,9 +19,9 @@ import { followRouter, stopFollowing } from './editorgridrules.js';
 // The sidebar's choices are as high as its text boxes, so the form has one control height.
 const FULL = { full: true };
 
-const section = (title, ...kids) => el('section', 'sode-side__sec', el('h3', 'sode-side__h', title), ...kids);
+const section = (title, ...kids) => el('section', 'sode-side__sec', el('h3', 'bl-section__title sode-side__h', title), ...kids);
 const select = (id, options) => {
-  const s = el('select', 'bl-select sode-well', ...options.map(([v, t]) => opt(v, t)));
+  const s = el('select', 'bl-select', ...options.map(([v, t]) => opt(v, t)));
   s.id = id;
   return { node: el('span', 'bl-select-wrap', s), select: s };
 };
@@ -33,10 +33,10 @@ export function createPanelTab(ed) {
   const toggle = (key, text, hint) => {
     const c = check(text, { id: `ed-set-${key}`, onChange: (on) => set(key, on) });
     toggles.push({ key, input: c.input });
-    return el('div', 'sode__field', c.label, ...(hint ? [el('span', 'sode__hint', hint)] : []));
+    return el('div', 'sode__field', c.label, ...(hint ? [el('span', 'bl-hint sode__hint', hint)] : []));
   };
 
-  const name = el('input', 'bl-input sode-well');
+  const name = el('input', 'bl-input');
   name.id = 'ed-side-name';
   name.maxLength = 64;
   name.autocomplete = 'off';
@@ -44,7 +44,7 @@ export function createPanelTab(ed) {
     $('ed-name').value = name.value;
     $('ed-name').dispatchEvent(new Event('input'));
   });
-  const ident = el('p', 'sode__hint sode-side__ident');
+  const ident = el('p', 'bl-hint sode__hint sode-side__ident');
   const slug = createSlugField(ed);
   const linkBox = el('div');
   let linkOf = ''; // id and mode the link row was built for, so a refresh does not rebuild it under a hand
@@ -69,14 +69,14 @@ export function createPanelTab(ed) {
   const identity = section('Identity', field('ed-side-name', 'Name', name), typeField, slug.node, sizes.node, linkBox);
   identity.firstChild.replaceWith(el('div', 'sode-side__head', el('h3', 'sode-side__h', 'Identity'), ident));
 
-  const size = el('input', 'bl-input sode-well sode-ed__num');
+  const size = el('input', 'bl-input');
   size.id = 'ed-set-font';
   size.type = 'number';
   size.min = String(FONT_MIN);
   size.max = String(FONT_MAX);
   size.inputMode = 'numeric';
   size.placeholder = '100';
-  const sizeNote = el('span', 'sode__hint');
+  const sizeNote = el('span', 'bl-hint sode__hint');
   sizeNote.setAttribute('role', 'status');
   size.addEventListener('input', () => {
     const t = size.value.trim();
@@ -88,8 +88,8 @@ export function createPanelTab(ed) {
     'div',
     'sode__field sode-side__inline',
     Object.assign(el('label', null, 'Font size'), { htmlFor: 'ed-set-font' }),
-    size,
-    el('span', 'sode__hint', '%'),
+    // The kit's number field with its unit in an input group addon.
+    el('div', 'bl-input-group bl-w-md', el('span', 'bl-number-wrap sode-number', size), el('span', 'bl-input-group__addon', '%')),
   );
   const titleBar = toggle('titleBar', 'Show the title bar');
   const sizeRow = el('div', 'sode-side__sizerow', sizeField, sizeNote);
@@ -147,7 +147,7 @@ export function createPanelTab(ed) {
   const levelField = el('div', 'sode__field', el('span', 'sode__field-label', 'Default levels'), levelBoxes.node);
   const fixed = createFixedField(ed);
   const multi = toggle('multi', 'Stage more than one destination');
-  const multiNote = el('span', 'sode__hint');
+  const multiNote = el('span', 'bl-hint sode__hint');
   multiNote.id = 'ed-multi-note';
   multi.append(multiNote);
   const guardField = el('div', 'sode__field', el('span', 'sode__field-label', 'Take button behavior'), guard.node);
@@ -162,7 +162,7 @@ export function createPanelTab(ed) {
   // A Grid panel's edges: each one is the router's list, or holds its own.
   const followSwitches = ['sources', 'destinations'].map((key) => {
     const what = key === 'sources' ? 'source' : 'destination';
-    const input = el('input', 'bl-switch__input sode-switch');
+    const input = el('input', 'bl-switch__input');
     input.type = 'checkbox';
     input.id = `ed-${key}-all`;
     input.setAttribute('role', 'switch');
@@ -178,7 +178,7 @@ export function createPanelTab(ed) {
 
   const feel = featureSupport(navigator);
   const fullscreenField = toggle('fullscreen', 'Go to full screen at the first press');
-  const fullscreenHint = el('span', 'sode__hint');
+  const fullscreenHint = el('span', 'bl-hint sode__hint');
   fullscreenHint.id = 'ed-fullscreen-note';
   fullscreenField.append(fullscreenHint);
   const wake = toggle('wake', 'Keep the screen awake');

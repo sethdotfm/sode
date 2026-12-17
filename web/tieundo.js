@@ -39,7 +39,7 @@ function notSent(plan, check, go) {
   if (!e || !check.want) return showResult('warn', 'Undo not sent', text);
   const src = srcItem(check.want.n, check.want.name || '', check.want.router);
   showResult('warn', 'Undo not sent', () => {
-    const b = el('button', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', `Choose tie lines for ${src.label}`);
+    const b = el('button', 'bl-btn bl-btn--sm', `Choose tie lines for ${src.label}`);
     b.type = 'button';
     // Each layout draws its own copy of the banner, so no id.
     b.dataset.tieUndoPick = '';

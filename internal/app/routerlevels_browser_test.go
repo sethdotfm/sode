@@ -30,7 +30,7 @@ func TestChromeMainOneLevelRouter(t *testing.T) {
 		b.eval(`document.getElementById('` + id + `').dispatchEvent(new KeyboardEvent('keydown', {key: 'Tab', code: 'Tab', bubbles: true, cancelable: true})); true`)
 		b.waitFor(id+" picked", `document.activeElement.id !== '`+id+`'`)
 	}
-	picks := `document.querySelectorAll('#lvl-pick .sode__pick').length`
+	picks := `document.querySelectorAll('#lvl-pick .sode__lpick').length`
 	b.waitFor("router A's 17 picks", picks+` === 17`)
 	pick("src", "B.12", "B.12StageCam")
 	pick("dst", "B.4", "B.4StageMon")
@@ -124,7 +124,7 @@ func TestChromePhoneOneLevelRouter(t *testing.T) {
 	b.eval(`(() => { const t = document.getElementById('m-lvl'); t.value = '1-17'; t.dispatchEvent(new Event('input', {bubbles: true})); return true; })()`)
 	b.waitFor("1-17 is the one level", `!document.getElementById('m-lvl').classList.contains('bl-input--invalid')
 		&& document.querySelector('.sode-m__sum-lvls')?.textContent === 'All levels'
-		&& document.querySelectorAll('#m-picks .sode__pick').length === 1`)
+		&& document.querySelectorAll('#m-picks .sode__lpick').length === 1`)
 	b.check()
 }
 
@@ -179,8 +179,8 @@ func TestChromeSaveReviewLevelsNumbering(t *testing.T) {
 		return document.documentElement.dataset.view !== 'settings' && !!document.getElementById('dst');
 	})()`)
 	b.waitFor("the Levels box has router A's levels and names no router", `!document.getElementById('lvl-router')
-		&& document.querySelectorAll('#lvl-pick .sode__pick').length === 17`)
+		&& document.querySelectorAll('#lvl-pick .sode__lpick').length === 17`)
 	b.eval(`(() => { const t = document.getElementById('dst'); t.focus(); t.value = 'B.4'; t.dispatchEvent(new Event('input', {bubbles: true})); return true; })()`)
-	b.waitFor("the Levels box follows the destination to router B", `document.querySelectorAll('#lvl-pick .sode__pick').length === 4`)
+	b.waitFor("the Levels box follows the destination to router B", `document.querySelectorAll('#lvl-pick .sode__lpick').length === 4`)
 	b.check()
 }

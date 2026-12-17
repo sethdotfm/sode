@@ -119,23 +119,23 @@ const add = () => st && MODES[st.mode].add(st);
 
 const msg = el('strong', 'sode__pickbar-msg');
 const sub = el('span', 'sode__pickbar-sub');
-const count = el('span', 'sode__hint');
+const count = el('span', 'bl-hint sode__hint');
 count.setAttribute('role', 'status');
 const followsIn = el('input', 'bl-check__input');
 followsIn.type = 'checkbox';
 const followsBox = el('label', 'bl-check', followsIn, el('span', 'bl-check__label', 'Include External follow entries'));
 setTip(followsBox, "Adds each chosen entry's External follow entries");
-const addBtn = el('button', 'bl-btn sode-btn--primary bl-btn--sm', 'Add');
+const addBtn = el('button', 'bl-btn bl-btn--ok bl-btn--sm', 'Add');
 addBtn.type = 'button';
-const cancelBtn = el('button', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', 'Cancel');
+const cancelBtn = el('button', 'bl-btn bl-btn--outline bl-btn--sm', 'Cancel');
 cancelBtn.type = 'button';
 // The bar covers the page's top bar and its Grid button, so it has its own (gridpopup.js opens on 'gridOpen').
-const gridBtn = el('button', 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm sode__pickbar-grid', icon('sode-grid'), 'Switch to grid view');
+const gridBtn = el('button', 'bl-btn bl-btn--sm sode__pickbar-grid', icon('sode-grid'), 'Switch to grid view');
 gridBtn.type = 'button';
 gridBtn.addEventListener('mousedown', (e) => e.preventDefault());
 gridBtn.addEventListener('click', () => emit('gridOpen'));
 const controls = el('div', 'sode__pickbar-controls', followsBox, count, addBtn, gridBtn, cancelBtn);
-const bar = el('div', 'sode__pickbar', el('div', 'sode__pickbar-title', msg, sub), controls);
+const bar = el('div', 'bl-banner sode__pickbar', el('div', 'sode__pickbar-title', msg, sub), controls);
 bar.setAttribute('role', 'region');
 bar.setAttribute('aria-label', 'Choose entries from History');
 bar.hidden = true;
@@ -175,9 +175,9 @@ function update() {
 }
 
 // The title starts at the page content's left edge and Done ends at its right edge, as the boxes below them. The lock
-// chip at the left can push the title further in.
+// chip at the left can push the title further in, where it floats (lock.js dockChip: not in the page header).
 function clearChip() {
-  const chip = document.querySelector('.sode-lock__who');
+  const chip = document.querySelector('body > .sode-lock__who');
   const r = chip && !chip.hidden ? chip.getBoundingClientRect() : null;
   const page = document.documentElement.dataset.layout === 'phone' ? null : document.getElementById('patch-view')?.getBoundingClientRect();
   const left = page?.width ? Math.floor(page.left) : 0;

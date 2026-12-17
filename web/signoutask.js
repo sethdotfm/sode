@@ -29,7 +29,7 @@ function build() {
     title: '',
     cls: 'sode__filters sode__pinprompt',
     body: [text, prompt],
-    foot: [btn('bl-btn--outline sode-btn--fill', 'Cancel', close, 'signout-ask-cancel'), ok],
+    foot: [btn('bl-btn--outline', 'Cancel', close, 'signout-ask-cancel'), ok],
     onEsc: close,
     describedBy: 'signout-ask-text',
   });

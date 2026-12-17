@@ -4,11 +4,12 @@ import { liftFrom, shouldFly, brandFrames, OUT_FACTOR } from './lockrules.js';
 
 // A page header's title flies from its site name (panelsbar.js barTitle), not from the whole title.
 const logo = () =>
-  [...document.querySelectorAll('.sode__mark, .sode-m__mark, .sode-bar__site, .sode-panels__title:not(:has(.sode-bar__site))')].find(
+  [...document.querySelectorAll('.sode-m__mark, .sode-bar__site, .sode-panels__title:not(:has(.sode-bar__site))')].find(
     (e) => e.getBoundingClientRect().width > 0,
   );
+// The kit's arrival time (0 under reduced motion) times the Lock's flight and its way out.
 const calmMotion = matchMedia('(prefers-reduced-motion: reduce)');
-export const motionMs = () => (calmMotion.matches ? 0 : parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sode-lock-motion')) || 0);
+export const motionMs = () => (calmMotion.matches ? 0 : parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bl-motion-enter')) || 0);
 
 // Every run starts from the brand at rest with its own keyframes, so it restarts reliably. A CSS transition
 // measured during the last run does not. Flies only when shouldFly, else the logo fades with the overlay.

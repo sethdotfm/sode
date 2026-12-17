@@ -91,7 +91,7 @@ func TestChromeTieUndoRedoKeys(t *testing.T) {
 	routerTallyHas(t, a, ana, uids[1], 3, dest.Prev[0][1])
 	// Undo never switches TIE 1 back: its upstream end keeps the source of the take.
 	routerTallyHas(t, a, ana, uids[0], 5, simSrc)
-	row := `[...document.querySelectorAll('#history > li')].find((r) => r.querySelector('.sode__hist-route')?.textContent.includes('Via TIE 1'))`
+	row := `[...document.querySelectorAll('#history > tbody')].find((r) => r.querySelector('.sode__hist-route')?.textContent.includes('Via TIE 1'))`
 	b.waitFor("the tie row says Undone and that the tie lines are left", `(() => { const r = `+row+`; if (!r) return false; const t = r.textContent;
 		return t.includes('Undone') && t.includes('tie lines left as they are'); })()`)
 

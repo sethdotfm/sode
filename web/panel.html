@@ -32,50 +32,56 @@
 <body>
 
 <main class="sode-panels">
-  <header class="sode-panels__head">
-    <h1 class="sode-panels__title" id="panel-title"><span class="sode-bar__site">Sode</span> Panel</h1>
+  <header class="bl-toolbar sode-panels__head">
+    <!-- A heading in the kit toolbar's own text size, so the header row keeps the Lock chip's height. -->
+    <div class="bl-toolbar__title sode-panels__title" id="panel-title" role="heading" aria-level="1"><span class="sode-bar__site">Sode</span> Panel</div>
     <span id="panel-instance" hidden></span>
-    <span class="sode-panels__spacer"></span>
-    <button class="bl-btn bl-btn--outline sode-btn--fill bl-btn--sm bl-btn--icon" id="panel-kiosk" type="button" aria-pressed="false" aria-label="Kiosk mode"></button>
-    <button class="bl-btn bl-btn--outline sode-btn--fill bl-btn--sm bl-btn--icon" id="panel-screen" type="button" aria-pressed="false" aria-label="Full screen"></button>
-    <button class="bl-btn bl-btn--outline sode-btn--fill bl-btn--sm bl-btn--icon" id="panel-full" type="button" aria-pressed="false" aria-label="Full width"></button>
+    <span class="bl-toolbar__spacer sode-panels__spacer"></span>
+    <button class="bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm" id="panel-kiosk" type="button" aria-pressed="false" aria-label="Kiosk mode"></button>
+    <button class="bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm" id="panel-screen" type="button" aria-pressed="false" aria-label="Full screen"></button>
+    <button class="bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm" id="panel-full" type="button" aria-pressed="false" aria-label="Full width"></button>
   </header>
-  <p class="sode__hint" id="panels-note"></p>
-  <div class="sode-panel__device" id="panel-device" hidden>
-    <label for="panel-device-name">Instance name
-      <input class="bl-input sode-well" id="panel-device-name" type="text" maxlength="40" autocomplete="off" placeholder="Lobby tablet">
-    </label>
-    <button class="bl-btn sode-btn--primary" type="button">Save</button>
+  <p class="bl-hint sode__hint" id="panels-note"></p>
+  <!-- A small kit panel. Save is plain until a name is typed, then commit (panelkeepalive.js). -->
+  <div class="bl-panel sode-panel__device" id="panel-device" hidden>
+    <div class="bl-body sode-panel__device-row">
+      <label for="panel-device-name">Instance name
+        <input class="bl-input" id="panel-device-name" type="text" maxlength="40" autocomplete="off" placeholder="Lobby tablet">
+      </label>
+      <button class="bl-btn" type="button">Save</button>
+    </div>
   </div>
   <div class="sode-panel__foot" id="panel-foot">
-    <p class="sode-panel__status" id="panel-status" role="status" hidden></p>
+    <p class="bl-note bl-note--error sode-panel__status" id="panel-status" role="status" hidden></p>
     <div class="sode-panel__update" id="panel-update" role="status" hidden>
       <div class="bl-alert bl-alert--warn">
         <div class="sode__banner-body"><div class="bl-alert__title">This panel was changed</div><span id="panel-update-text"></span></div>
-        <button class="bl-btn bl-btn--outline sode-btn--fill bl-btn--sm" id="panel-snooze" type="button">Snooze 60 s</button>
-        <button class="bl-btn sode-btn--primary bl-btn--sm" id="panel-apply" type="button">Apply now</button>
+        <button class="bl-btn bl-btn--sm" id="panel-snooze" type="button">Snooze 60 s</button>
+        <button class="bl-btn bl-btn--commit bl-btn--sm" id="panel-apply" type="button">Apply now</button>
       </div>
       <div class="bl-progress sode__banner-time" id="panel-update-bar" hidden></div>
     </div>
   </div>
   <!-- The main page's Levels box (levelbox.js); only a Grid panel shows it. -->
   <div class="sode__box sode__box--levels sode-gridpanel__levels" id="panel-levels" hidden>
-    <div class="sode__box-head"><label class="sode__label" for="panel-lvl">Levels</label></div>
-    <input id="panel-lvl" class="bl-input sode-well sode__input" spellcheck="false" autocomplete="off" aria-keyshortcuts="f">
+    <div class="sode__box-head"><label class="bl-label sode__label" for="panel-lvl">Levels</label></div>
+    <input id="panel-lvl" class="bl-input sode__input" spellcheck="false" autocomplete="off" aria-keyshortcuts="f">
     <div class="sode__picker">
       <div class="sode__levels" id="panel-lvl-pick" role="group" aria-label="Pick levels"></div>
-      <button data-sode-tip="All levels, or none" type="button" class="bl-btn bl-btn--outline sode-btn--fill bl-btn--sm sode__all" id="panel-lvl-all" tabindex="-1"><span>Select</span><span>All</span></button>
+      <button data-sode-tip="All levels, or none" type="button" class="bl-btn bl-btn--sm sode__all" id="panel-lvl-all" tabindex="-1"><span>Select</span><span>All</span></button>
     </div>
   </div>
   <div class="sode-panel__grid" id="panel-grid"></div>
-  <button class="bl-btn bl-btn--outline sode-btn--fill bl-btn--sm" id="panels-signin" type="button" hidden>Sign in</button>
-  <div class="sode-panel__offline bl-state-offline" id="panel-offline" role="alert" hidden>
-    <p class="sode-panel__offline-title">Offline</p>
-    <p class="sode-panel__offline-detail" id="panel-offline-detail"></p>
+  <button class="bl-btn bl-btn--sm" id="panels-signin" type="button" hidden>Sign in</button>
+  <div class="bl-modal-backdrop bl-state-offline sode-panel__offline" id="panel-offline" role="alert" hidden>
+    <div class="bl-panel bl-empty">
+      <p class="bl-empty__title sode-panel__offline-title"><span class="bl-badge bl-badge--error">Offline</span></p>
+      <p class="bl-empty__msg sode-panel__offline-detail" id="panel-offline-detail"></p>
+    </div>
   </div>
   <!-- Landscape setting: iOS cannot lock the turn, so portrait gets this cover (panels.css). -->
-  <div class="sode-panel__turn" id="panel-turn" role="alert">
-    <p class="sode-panel__turn-text">Turn to landscape</p>
+  <div class="bl-modal-backdrop sode-panel__turn" id="panel-turn" role="alert">
+    <div class="bl-panel bl-empty"><p class="bl-empty__title sode-panel__turn-text">Turn to landscape</p></div>
   </div>
   <footer class="sode-panels__home" id="panel-home">
     <a data-sode-tip="Panels" data-sode-tip-pos="top" class="bl-btn bl-btn--ghost bl-btn--icon" href="panels" aria-label="Panels"><span class="sode-logo" aria-hidden="true"></span></a>
@@ -85,10 +91,10 @@
 <!-- A Grid panel's take confirm (gridpanelconfirm.js); the ids are keyconfirm.js's, as in index.html. -->
 <div class="bl-modal-backdrop sode__scrim" id="confirm" hidden>
   <div class="bl-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title" tabindex="-1" id="confirm-dialog">
-    <div class="bl-modal__header bl-modal__header--warn"><span class="bl-modal__title" id="confirm-title">Confirm take</span></div>
+    <div class="bl-modal__header"><span class="bl-modal__title" id="confirm-title">Confirm take</span></div>
     <div class="bl-modal__body sode__confirm" id="confirm-body"></div>
     <div class="bl-modal__footer sode-foot">
-      <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="confirm-cancel">Cancel</button>
+      <button type="button" class="bl-btn bl-btn--outline" id="confirm-cancel">Cancel</button>
       <button type="button" class="bl-btn bl-btn--commit sode__confirm-ok" id="confirm-ok">Take</button>
     </div>
   </div>
@@ -99,7 +105,7 @@
   <div class="bl-modal" role="dialog" aria-modal="true" aria-labelledby="keys-title" tabindex="-1" id="keys-dialog">
     <div class="bl-modal__header"><span class="bl-modal__title" id="keys-title">Keyboard shortcuts</span></div>
     <div class="bl-modal__body sode__keys">
-      <div class="sode__label">Cursor</div>
+      <div class="bl-label sode__label">Cursor</div>
       <dl>
         <dt><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> <kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd></dt><dd>Move the cursor</dd>
         <dt><kbd>PgUp</kbd> <kbd>PgDn</kbd> <kbd data-key="alt">Alt</kbd>+<kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd></dt><dd>Move one window</dd>
@@ -107,13 +113,13 @@
         <dt><kbd>End</kbd></dt><dd>The last destination</dd>
         <dt><kbd data-key="mod+home">Ctrl+Home</kbd> <kbd data-key="mod+end">Ctrl+End</kbd></dt><dd>The first or last source</dd>
       </dl>
-      <div class="sode__label">Source bar and Destination bar</div>
+      <div class="bl-label sode__label">Source bar and Destination bar</div>
       <dl>
         <dt><kbd>Space</kbd></dt><dd>Pick the name; a second Space removes the pick</dd>
         <dt><kbd>x</kbd></dt><dd>Add the name to the picks, or remove it</dd>
         <dt><kbd>⇧</kbd>+move</dt><dd>Pick a range along the bar</dd>
       </dl>
-      <div class="sode__label">Crosspoints</div>
+      <div class="bl-label sode__label">Crosspoints</div>
       <dl>
         <dt><kbd>Space</kbd></dt><dd>Stage the route (or the Diagonal of the picks). Press again to take.</dd>
         <dt><kbd>⇧</kbd>+move</dt><dd>Pick the names the cursor crosses: sources for a move across, destinations for a move up or down</dd>
@@ -126,7 +132,7 @@
         <dt><kbd>⇧g</kbd></dt><dd>Go down the column to the next destination that has the source</dd>
         <dt><kbd>u</kbd></dt><dd>Stage this panel's Undo</dd>
       </dl>
-      <div class="sode__label">Find</div>
+      <div class="bl-label sode__label">Find</div>
       <dl>
         <dt><kbd>s</kbd> <kbd>d</kbd></dt><dd>Source bar or Destination bar search box</dd>
         <dt><kbd>Enter</kbd> <kbd>⇧Enter</kbd>, <kbd>n</kbd> <kbd>⇧n</kbd> on the grid</dt><dd>Next or previous match</dd>
@@ -135,7 +141,7 @@
         <dt><kbd>Tab</kbd></dt><dd>The other search box</dd>
         <dt><kbd>Esc</kbd></dt><dd>Clear the box and go back to the cursor</dd>
       </dl>
-      <div class="sode__label">Anywhere</div>
+      <div class="bl-label sode__label">Anywhere</div>
       <dl>
         <dt><kbd>?</kbd> <kbd data-key="ctrl+?">Ctrl+?</kbd></dt><dd>This list</dd>
         <dt><kbd data-key="alt+shift+h">Alt+Shift+h</kbd></dt><dd>Go to Home (not on a Kiosk panel)</dd>
@@ -145,7 +151,7 @@
       </dl>
     </div>
     <div class="bl-modal__footer sode-foot">
-      <button type="button" class="bl-btn bl-btn--outline sode-btn--fill" id="keys-close">Close</button>
+      <button type="button" class="bl-btn" id="keys-close">Close</button>
     </div>
   </div>
 </div>

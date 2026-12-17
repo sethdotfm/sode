@@ -22,8 +22,8 @@ export function openShare(panel, ctx) {
   let people = null; // null while loading, [] when the list failed
   let busy = false;
 
-  const note = el('span', { class: 'sode__hint', role: 'status' });
-  const saveBtn = btn('sode-btn--primary', 'Save');
+  const note = el('span', { class: 'bl-hint sode__hint', role: 'status' });
+  const saveBtn = btn('bl-btn--commit', 'Save');
   const modes = el('div', { class: 'bl-btn-group', role: 'radiogroup', 'aria-label': 'Who can use this panel' });
   const picker = el('div', 'sode-ov__people');
   const peopleTab = el('div', 'sode-ov__sharebody', modes, picker, linkRow(panel));
@@ -38,7 +38,7 @@ export function openShare(panel, ctx) {
         r.id = `share-mode-${mode}`;
         r.dataset.mode = mode;
         r.checked = draft.mode === mode;
-        const l = el('label', 'bl-btn bl-btn--outline sode-btn--fill', text);
+        const l = el('label', 'bl-btn', text);
         l.htmlFor = r.id;
         pairs.push([mode, r, l]);
         return [r, l];
@@ -49,10 +49,10 @@ export function openShare(panel, ctx) {
     picker.hidden = draft.mode !== 'named';
     picker.replaceChildren();
     if (draft.mode === 'named') {
-      if (people === null) picker.append(el('p', 'sode__hint', 'Loading…'));
+      if (people === null) picker.append(el('p', 'bl-hint sode__hint', 'Loading…'));
       else {
         const list = pickList(people, panel.owner, draft.users);
-        if (!list.length) picker.append(el('p', 'sode__hint', 'No other users'));
+        if (!list.length) picker.append(el('p', 'bl-hint sode__hint', 'No other users'));
         for (const u of list) {
           const c = check(u.name, {
             checked: u.on,
@@ -87,7 +87,7 @@ export function openShare(panel, ctx) {
     title: `Share ${panel.name}`,
     cls: 'sode-ov__share',
     body: [tabs.node, ...items.map((i) => i.panel)],
-    foot: [btn('bl-btn--outline sode-btn--fill', 'Cancel', () => close()), note, saveBtn],
+    foot: [btn('bl-btn--outline', 'Cancel', () => close()), note, saveBtn],
   });
   const { root } = q;
   const close = () => q.close(null);

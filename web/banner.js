@@ -49,7 +49,7 @@ export function resultNode(r) {
     'sode__banner-in',
     el(
       'div',
-      ALERT[r.kind] || 'bl-alert sode-alert--plain',
+      ALERT[r.kind] || 'bl-alert bl-alert--ok',
       el('div', 'sode__banner-body', el('div', 'bl-alert__title sode__banner-title', r.title), typeof r.text === 'function' ? r.text() : r.text),
       close,
     ),

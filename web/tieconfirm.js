@@ -21,25 +21,20 @@ const prefix = (uid) => routerData(uid).prefix;
 function build() {
   const title = el('span', 'bl-modal__title', 'Confirm take');
   title.id = 'tieconfirm-title';
-  const count = el('span', 'sode-tiepick__count');
+  const count = el('span', 'bl-hint sode-tiepick__count');
   const body = el('div', 'bl-modal__body sode-tieconfirm__body');
   const button = (id, cls, ...kids) => {
     const b = el('button', `bl-btn ${cls}`, ...kids);
     Object.assign(b, { type: 'button', id });
     return b;
   };
-  const back = button(
-    'tieconfirm-back',
-    'bl-btn--outline sode-btn--fill sode-tiepick__cancel sode-tieconfirm__back',
-    icon('arrow-left'),
-    `Back (${keyLabel('escape')})`,
-  );
-  const cancel = button('tieconfirm-cancel', 'bl-btn--outline sode-btn--fill sode-tiepick__cancel', 'Cancel');
+  const back = button('tieconfirm-back', 'bl-btn--outline sode-tiepick__cancel sode-tieconfirm__back', icon('arrow-left'), `Back (${keyLabel('escape')})`);
+  const cancel = button('tieconfirm-cancel', 'bl-btn--outline sode-tiepick__cancel', 'Cancel');
   const take = button('tieconfirm-take', 'bl-btn--commit sode-tiepick__take');
   const dialog = el(
     'div',
     'bl-modal sode-tiepick sode-tieconfirm',
-    el('div', 'bl-modal__header bl-modal__header--warn', title, count),
+    el('div', 'bl-modal__header', title, count),
     body,
     el('div', 'bl-modal__footer sode-foot', back, cancel, take),
   );
@@ -83,7 +78,7 @@ export function reviewTake(o) {
   const n = o.picks.reduce((a, p) => a + p.names.length, 0);
   ui.count.textContent = [o.head, `${n} ${n === 1 ? 'tie line' : 'tie lines'}`].filter(Boolean).join(': ');
   const hint = o.back ? 'Esc goes back to the tie lines and keeps your choices.' : 'Esc cancels.';
-  ui.body.replaceChildren(...o.picks.flatMap(routeNodes), el('div', 'sode__prompt', 'Press ', keyEl, ' to take.', el('span', 'sode__hint', hint)));
+  ui.body.replaceChildren(...o.picks.flatMap(routeNodes), el('div', 'sode__prompt', 'Press ', keyEl, ' to take.', el('span', 'bl-hint sode__hint', hint)));
   ui.back.hidden = !o.back;
   ui.take.textContent = `Take (${key.toUpperCase()})`;
   ui.take.disabled = true;
@@ -122,7 +117,7 @@ function routeNodes(pick) {
     ),
   ];
   const head = rows.length
-    ? el('span', 'bl-badge sode-badge bl-badge--warn', icon('triangle-alert'), `Affected destinations: ${n || 'unknown'}`)
+    ? el('span', 'bl-badge bl-badge--warn', icon('triangle-alert'), `Affected destinations: ${n || 'unknown'}`)
     : el('span', 'sode-tiepick__state', icon('circle-check'), 'Affected destinations: none');
   const reserved = hops.flatMap((h, i) =>
     h.sends && h.reserve
@@ -134,10 +129,10 @@ function routeNodes(pick) {
     el(
       'section',
       'sode-tieconfirm__route',
-      el('h3', 'sode-tieconfirm__sec', where),
+      el('h3', 'bl-label sode-tieconfirm__sec', where),
       chain,
       el('ul', 'sode-tieconfirm__list', ...lines),
-      el('div', 'sode-tieconfirm__hits', head, ...(rows.length ? [el('ul', 'sode-tiepick__hits', ...rows)] : [])),
+      el('div', 'sode-tieconfirm__hits', head, ...(rows.length ? [el('ul', 'bl-hint sode-tiepick__hits', ...rows)] : [])),
       ...reserved,
     ),
   ];

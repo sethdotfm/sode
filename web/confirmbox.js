@@ -21,15 +21,15 @@ export function confirmBox(root) {
     c.done(ok);
   }
 
-  function ask(text, verb) {
+  function ask(text, verb, cls = 'bl-btn--commit') {
     if (cur) close(cur, false);
     const key = churnKey();
     const keyEl = el('kbd', 'sode__key sode__key--locked', key.toUpperCase());
     const c = { key, ready: false, lock: 0, done: null };
     const answer = new Promise((res) => (c.done = res));
-    const ok = btn('sode-btn--primary sode__confirm-ok', `${verb} (${key.toUpperCase()})`, () => c.ready && close(c, true));
+    const ok = btn(`${cls} sode__confirm-ok`, `${verb} (${key.toUpperCase()})`, () => c.ready && close(c, true));
     ok.disabled = true;
-    const cancel = btn('bl-btn--outline sode-btn--fill', 'Cancel', () => close(c, false));
+    const cancel = btn('bl-btn--outline', 'Cancel', () => close(c, false));
     c.go = () => c.ready && close(c, true);
     c.lock = setTimeout(() => {
       c.ready = true;

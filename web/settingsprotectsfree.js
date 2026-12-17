@@ -18,9 +18,9 @@ export function askFreeSode(rows, routers, only, linked, back) {
   const key = churnKey();
   const keyEl = el('kbd', 'sode__key sode__key--locked', key.toUpperCase());
   let ready = false;
-  const go = btn('sode-btn--primary sode__confirm-ok', '', () => ready && !go.disabled && q.close([...ticked]));
+  const go = btn('bl-btn--commit sode__confirm-ok', '', () => ready && !go.disabled && q.close([...ticked]));
   go.id = 'protects-free-go';
-  const cancel = btn('bl-btn--outline sode-btn--fill', 'Cancel', () => q.close(null));
+  const cancel = btn('bl-btn--outline', 'Cancel', () => q.close(null));
   const many = routers.length > 1;
   const list = el(
     'div',
@@ -38,7 +38,7 @@ export function askFreeSode(rows, routers, only, linked, back) {
       c.input.disabled = !l.can;
       c.input.dataset.router = l.uid;
       const count = el('span', 'sode__pfree-count', l.count === 1 ? '1 Protect' : `${l.count} Protects`);
-      return el('div', 'sode__pfree-row', c.label, count, l.why ? el('span', 'sode__hint', l.why) : null);
+      return el('div', 'sode__pfree-row', c.label, count, l.why ? el('span', 'bl-hint sode__hint', l.why) : null);
     }),
   );
   function sync() {
@@ -55,7 +55,7 @@ export function askFreeSode(rows, routers, only, linked, back) {
       el('p', null, 'Sode frees each Protect that it set, for every user, API client and panel. The Protects of other devices and Router locks stay.'),
       list,
       el('div', 'sode__prompt', 'Press', keyEl, 'to confirm'),
-      el('p', 'sode__hint', 'Sode asks for your PIN again after this step.'),
+      el('p', 'bl-hint sode__hint', 'Sode asks for your PIN again after this step.'),
     ],
     foot: [cancel, go],
   });

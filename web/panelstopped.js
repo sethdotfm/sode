@@ -4,7 +4,11 @@ import { PUBLIC_STOPPED } from './panelkeyrules.js';
 
 export function showStopped(ui) {
   ui.main.classList.add('sode-panels--stopped');
-  for (const n of [ui.grid, ui.levels]) if (n) n.inert = true;
+  for (const n of [ui.grid, ui.levels]) {
+    if (!n) continue;
+    n.inert = true;
+    n.classList.add('bl-state-standby');
+  }
   ui.note.setAttribute('role', 'status');
   ui.note.dataset.stopped = '';
   ui.note.replaceChildren(icon('circle-pause'), ` ${PUBLIC_STOPPED}`);

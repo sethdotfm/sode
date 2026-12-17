@@ -107,7 +107,7 @@ function renderButtons() {
   const chip = (s) => {
     const on = s.scope === 'all' ? !!a && a.scope === 'all' : isActive(s.scope, s.id);
     const edited = on && !!a && a.scope !== 'all' && a.edited;
-    const b = el('button', 'bl-chip sode-chip sode__set', s.name + (edited ? '*' : ''));
+    const b = el('button', 'bl-chip sode__set', s.name + (edited ? '*' : ''));
     const badge = s.scope === 'all' ? null : statusBadge(setStatus(s).status);
     if (badge) b.append(badge);
     b.type = 'button';
@@ -126,7 +126,7 @@ function renderButtons() {
     if (sets.length > 1) {
       for (const [label, g] of groups) {
         if (kids.length) {
-          const bar = el('span', 'sode__sets-sep', '|');
+          const bar = el('span', 'bl-text-muted sode__sets-sep', '|');
           bar.setAttribute('aria-hidden', 'true');
           kids.push(bar);
         }
@@ -177,15 +177,15 @@ function closeFilters(flush = true) {
   if (back?.isConnected) back.focus();
 }
 
-const tName = el('input', 'bl-input sode-well');
+const tName = el('input', 'bl-input');
 tName.maxLength = 32;
 tName.placeholder = 'Name';
 tName.autocomplete = 'off';
 tName.setAttribute('aria-label', 'Set name');
-const tNote = el('span', 'sode__hint');
+const tNote = el('span', 'bl-hint sode__hint');
 tNote.setAttribute('role', 'status');
 tNote.setAttribute('aria-live', 'polite');
-const tSave = el('button', 'bl-btn sode-btn--primary', 'Save');
+const tSave = el('button', 'bl-btn', 'Save');
 tSave.type = 'button';
 const tBar = el('div', 'sode__filters-set', labeled('Name', tName), tNote);
 tBar.hidden = true;
@@ -208,6 +208,7 @@ function chrome() {
   tName.value = target.name;
   tNoteSet('');
   tName.classList.remove('bl-input--invalid');
+  paintSave();
 }
 
 const tgtSaver = profileSaver({
@@ -251,6 +252,7 @@ on('openFilterEditor', (m) => {
   if (!t) return;
   back = document.activeElement;
   target = profileFilters(t, { normalize: (f) => normFilter(f || FILTER_DEFAULT), saver: tgtSaver });
+  targetStart = JSON.stringify(curF());
   chrome();
   renderMode();
   loadDialog(target.filter());
@@ -303,7 +305,20 @@ let deleting = false;
 let nameDirty = false;
 let moveTo = null;
 
+// Save is the kit's commit only while it has an edit to save (saveSet's test). With none it is a plain button, so an
+// idle dialog shows no amber. A profile target's Save compares with the draft as it opened.
+let targetStart = '';
+function paintSave() {
+  const a = activeSet();
+  $('flt-save').classList.toggle('bl-btn--commit', !!a && a.scope !== 'all' && !!(a.edited || nameDirty || moveTo));
+  tSave.classList.toggle('bl-btn--commit', !target.own && (JSON.stringify(curF()) !== targetStart || tName.value.trim() !== target.name));
+}
+root.addEventListener('input', () => queueMicrotask(paintSave));
+root.addEventListener('change', () => queueMicrotask(paintSave));
+root.addEventListener('click', () => queueMicrotask(paintSave));
+
 function renderSetBar() {
+  queueMicrotask(paintSave);
   const a = activeSet();
   const stack = activeStack();
   const select = $('flt-set');

@@ -2,7 +2,7 @@ import { el } from './core.js';
 
 // text is a string, a node or a list of them (an icon and its label).
 export const btn = (cls, text, fn, id) => {
-  const b = el('button', { class: `bl-btn ${cls}`, type: 'button', id }, ...[text].flat());
+  const b = el('button', { class: `bl-btn ${cls}`.trim(), type: 'button', id }, ...[text].flat());
   if (fn) b.addEventListener('click', fn);
   return b;
 };
@@ -10,10 +10,16 @@ export const btn = (cls, text, fn, id) => {
 export const opt = (value, text) => Object.assign(el('option', null, text), { value });
 
 // A label tied to a control the caller already wrapped (bl-select-wrap, bl-number-wrap) or left bare.
-export const labeled = (id, text, control) => el('div', 'sode__field', Object.assign(el('label', null, text), { htmlFor: id }), control);
+export const labeled = (id, text, control) => el('div', 'bl-field sode__field', Object.assign(el('label', null, text), { htmlFor: id }), control);
 
 export const field = (id, text, control, hint) =>
-  el('div', 'sode__field', Object.assign(el('label', null, text), { htmlFor: id }), control, ...(hint ? [el('span', 'sode__hint', hint)] : []));
+  el(
+    'div',
+    'bl-field sode__field',
+    Object.assign(el('label', null, text), { htmlFor: id }),
+    control,
+    ...(hint ? [el('span', 'bl-hint sode__hint', hint)] : []),
+  );
 
 export const check = (text, { id, checked = false, onChange } = {}) => {
   const input = el('input', 'bl-check__input');
@@ -38,10 +44,7 @@ export const segmented = (id, text, options, onChange, { full = false } = {}) =>
     r.id = `${id}-${value}`;
     r.value = value;
     r.addEventListener('change', () => r.checked && onChange?.(value));
-    group.append(
-      r,
-      Object.assign(el('label', full ? 'bl-btn bl-btn--outline sode-btn--fill' : 'bl-btn bl-btn--outline sode-btn--fill bl-btn--sm', label), { htmlFor: r.id }),
-    );
+    group.append(r, Object.assign(el('label', full ? 'bl-btn' : 'bl-btn bl-btn--sm', label), { htmlFor: r.id }));
     return r;
   });
   return {

@@ -22,21 +22,21 @@
 <link rel="stylesheet" href="touch.css">
 </head>
 <body>
-<div class="sode__down" id="conn-down" role="alert" hidden></div>
+<div class="bl-banner bl-banner--error sode__down" id="conn-down" role="alert" hidden></div>
 
 <main class="sode-panels sode-ov">
-  <header class="sode-panels__head">
+  <header class="bl-toolbar sode-panels__head">
     <!-- The links and the status join it (panelsbar.js). -->
-    <h1 class="sode-panels__title" data-page="Panels">Sode Panels</h1>
-    <span class="sode-panels__spacer"></span>
+    <span class="bl-toolbar__title sode-panels__title" role="heading" aria-level="1" data-page="Panels">Sode Panels</span>
+    <span class="bl-toolbar__spacer sode-panels__spacer"></span>
     <span class="sode-inbox__slot" data-inbox></span>
   </header>
-  <p class="sode__hint" id="panels-note" role="status" hidden></p>
-  <button class="bl-btn bl-btn--outline sode-btn--fill bl-btn--sm" id="panels-signin" type="button" hidden>Sign in</button>
+  <p class="bl-hint sode__hint" id="panels-note" role="status" hidden></p>
+  <button class="bl-btn bl-btn--sm" id="panels-signin" type="button" hidden>Sign in</button>
   <div class="sode-ov__cols">
     <nav class="sode-ov__list" aria-label="Panels">
       <div class="sode-ov__find">
-        <input class="bl-input sode-well" id="panels-find" type="search" placeholder="Find a panel" aria-label="Find a panel" autocomplete="off">
+        <input class="bl-input" id="panels-find" type="search" placeholder="Find a panel" aria-label="Find a panel" autocomplete="off">
         <button class="bl-btn" id="panels-new" type="button">New panel</button>
       </div>
       <div id="panels-list"></div>

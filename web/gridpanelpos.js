@@ -7,8 +7,8 @@ import { thumbOf, rangeText } from './gridpanelposrules.js';
 
 export function gridPosition(g, frame, isPhone) {
   const bar = (axis) => {
-    const thumb = el('div', 'sode-gridpanel__pos-thumb');
-    const track = el('div', `sode-gridpanel__pos sode-gridpanel__pos--${axis}`, thumb);
+    const thumb = el('div', 'bl-progress__bar sode-gridpanel__pos-thumb');
+    const track = el('div', `bl-progress sode-gridpanel__pos sode-gridpanel__pos--${axis}`, thumb);
     track.setAttribute('aria-hidden', 'true');
     return { track, thumb, axis, len: 0, key: '', trackKey: '' };
   };
@@ -18,7 +18,7 @@ export function gridPosition(g, frame, isPhone) {
   const head = g.field.querySelector('.sode-gridpanel__head');
   const line = (k, name) => {
     const text = document.createTextNode('');
-    const n = el('span', `sode-gridpanel__range sode-gridpanel__range--${k}`, icon(name), text);
+    const n = el('span', `bl-hint bl-num sode-gridpanel__range sode-gridpanel__range--${k}`, icon(name), text);
     n.setAttribute('aria-hidden', 'true');
     // Before the words: the Destinations word stays the corner's last child.
     head?.querySelector('.sode-gridpanel__label--src')?.before(n);

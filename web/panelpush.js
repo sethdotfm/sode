@@ -35,22 +35,22 @@ export function openPush(panel, ctx) {
   let cps = null;
   let busy = false;
 
-  const note = el('span', { class: 'sode__hint', role: 'status' });
+  const note = el('span', { class: 'bl-hint sode__hint', role: 'status' });
   const say = (t) => (note.textContent = t);
 
   const targets = el('div', 'sode-ov__people');
-  const pushBtn = btn('sode-btn--primary', [icon('send'), ' Push']);
+  const pushBtn = btn('bl-btn--commit', [icon('send'), ' Push']);
   const pushTab = el(
     'div',
     'sode-ov__tabbody',
-    el('p', 'sode__hint', "Push copies this panel's layout to the panels you tick. Each panel keeps a checkpoint of what it had."),
+    el('p', 'bl-hint sode__hint', "Push copies this panel's layout to the panels you tick. Each panel keeps a checkpoint of what it had."),
     targets,
     el('div', 'sode-ov__acts', pushBtn),
   );
 
   function paintTargets() {
     targets.replaceChildren();
-    if (!cand.length) return targets.append(el('p', 'sode__hint', 'No other panels'));
+    if (!cand.length) return targets.append(el('p', 'bl-hint sode__hint', 'No other panels'));
     const row = (p) => {
       const c = check(p.name, {
         checked: selected.has(p.id),
@@ -60,7 +60,7 @@ export function openPush(panel, ctx) {
       return c.label;
     };
     for (const sec of ownerSections(cand, ctx.me)) {
-      if (sec.label) targets.append(el('h3', 'sode-ov__group', sec.label));
+      if (sec.label) targets.append(el('h3', 'bl-label sode-ov__group', sec.label));
       paintSection(sec.panels, row);
     }
   }
@@ -85,27 +85,27 @@ export function openPush(panel, ctx) {
     for (const p of single) targets.append(row(p));
   }
 
-  const setSel = el('select', 'bl-select sode-well');
+  const setSel = el('select', 'bl-select');
   setSel.setAttribute('aria-label', 'Checkpoint set');
-  const setPush = btn('sode-btn--primary', [icon('send'), ' Push set']);
+  const setPush = btn('bl-btn--commit', [icon('send'), ' Push set']);
   const setDel = btn('bl-btn--ghost', [icon('trash-2'), ' Delete set']);
-  const setHint = el('p', 'sode__hint');
-  const nameIn = el('input', 'bl-input sode-well');
+  const setHint = el('p', 'bl-hint sode__hint');
+  const nameIn = el('input', 'bl-input');
   nameIn.setAttribute('aria-label', 'Set name');
   nameIn.placeholder = 'Set name';
   nameIn.autocomplete = 'off';
-  const scopeSel = el('select', 'bl-select sode-well');
+  const scopeSel = el('select', 'bl-select');
   scopeSel.setAttribute('aria-label', 'Who can use the set');
   scopeSel.append(opt('me', 'Me'), ...(ctx.trusted ? [opt('everyone', 'Everyone')] : []));
   const incl = check(`Include ${panel.name}`, { checked: true });
-  const saveSet = btn('bl-btn--outline sode-btn--fill', [icon('copy-plus'), ' Save as a set']);
-  const saveHint = el('p', 'sode__hint');
+  const saveSet = btn('', [icon('copy-plus'), ' Save as a set'], null, 'panel-set-save');
+  const saveHint = el('p', 'bl-hint sode__hint');
   const setsTab = el(
     'div',
     'sode-ov__tabbody',
     el(
       'p',
-      'sode__hint',
+      'bl-hint sode__hint',
       'A checkpoint set keeps one saved layout per panel, so one Push gives each panel its own. Tick panels on the Push tab to pick some, or leave them unticked to push all of a set.',
     ),
     el('div', 'sode-ov__acts', el('span', 'bl-select-wrap', setSel), setPush, setDel),
@@ -128,27 +128,31 @@ export function openPush(panel, ctx) {
     sync();
   }
 
-  const restoreSel = el('select', 'bl-select sode-well');
+  const restoreSel = el('select', 'bl-select');
   restoreSel.setAttribute('aria-label', 'Panel to restore');
   restoreSel.append(...everyone.map((p) => opt(p.id, p.name + ownerNote(p, ctx.me))));
   const cpList = el('div', 'sode-ov__people');
   const restoreTab = el(
     'div',
     'sode-ov__tabbody',
-    el('p', 'sode__hint', 'Each Push and restore keeps what it replaced, up to 10 per panel. A restore puts a layout back and keeps the one it replaces.'),
+    el(
+      'p',
+      'bl-hint sode__hint',
+      'Each Push and restore keeps what it replaced, up to 10 per panel. A restore puts a layout back and keeps the one it replaces.',
+    ),
     el('div', 'sode-ov__acts', el('span', 'bl-select-wrap', restoreSel)),
     cpList,
   );
 
   function paintCps() {
     cpList.replaceChildren();
-    if (cps === null) return cpList.append(el('p', 'sode__hint', 'Loading…'));
-    if (!cps.length) return cpList.append(el('p', 'sode__hint', 'No checkpoints'));
+    if (cps === null) return cpList.append(el('p', 'bl-hint sode__hint', 'Loading…'));
+    if (!cps.length) return cpList.append(el('p', 'bl-hint sode__hint', 'No checkpoints'));
     for (const c of cps) {
-      const b = btn('bl-btn--outline sode-btn--fill bl-btn--sm', [icon('rotate-ccw'), ' Restore']);
+      const b = btn('bl-btn--sm', [icon('rotate-ccw'), ' Restore']);
       b.dataset.cp = c.id;
       b.disabled = busy;
-      cpList.append(el('div', 'sode-ov__cp', el('span', null, checkpointLabel(c), c.why ? el('span', 'sode__hint', ` ${c.why}`) : ''), b));
+      cpList.append(el('div', 'sode-ov__cp', el('span', null, checkpointLabel(c), c.why ? el('span', 'bl-hint sode__hint', ` ${c.why}`) : ''), b));
     }
   }
   async function loadCps() {
@@ -208,7 +212,7 @@ export function openPush(panel, ctx) {
     title: `Push ${panel.name}`,
     cls: 'sode-ov__share',
     body: [tabs.node, ...items.map((i) => i.panel)],
-    foot: [note, btn('bl-btn--outline sode-btn--fill', 'Close', () => q.close(null))],
+    foot: [note, btn('', 'Close', () => q.close(null))],
   });
   const { root } = q;
   // A push reloads the list behind the modal, which replaces the opener.

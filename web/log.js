@@ -1,6 +1,6 @@
 // The /log page: Communication Log rows, newest first and live, with this browser's filters and the uptime graph.
 import { $, el, S, on, connect, wsSend, item, labelNode, linkList, routerData, setTip } from './core.js';
-import { levelColor } from './levelview.js';
+import { levelSlot } from './levelview.js';
 import { clockPref } from './device.js';
 import { filterFn } from './filter.js';
 import { readJSON, writeJSON } from './store.js';
@@ -90,7 +90,7 @@ function initFilters() {
   const problemsChip = chip('Problems only', () => {
     filter.problems = !filter.problems;
   });
-  const bar = el('span', 'sode-log__sep');
+  const bar = el('span', 'bl-divider bl-divider--vertical sode-log__sep');
   bar.setAttribute('aria-hidden', 'true');
   const sync = () => {
     const all = allKinds(filter.kinds);
@@ -324,7 +324,11 @@ const fmtMs = (ms) => (ms < 10 ? ms.toFixed(1) : String(Math.round(ms))) + ' ms'
 
 function levelCell(e) {
   const l = routerData(e.router).levelBy.get(e.level);
-  if (l) return levelColor(el('span', 'sode__slot sode__slot--on sode-log__lvl', l.label), l);
+  if (l) {
+    const slot = levelSlot(l);
+    slot.classList.add('sode-log__lvl');
+    return slot;
+  }
   return e.wire >= 0 ? el('span', 'bl-text-muted', `router level ${e.wire}`) : '';
 }
 
@@ -348,8 +352,8 @@ function row(e, fresh = false) {
   const why = WHY_LABEL[e.why] || e.why || '';
   const tr = el(
     'tr',
-    fresh ? 'sode--enter' : null,
-    el('td', 'sode-log__time', ...fmtStamp(e.time)),
+    fresh ? 'bl-enter' : null,
+    el('td', 'bl-num sode-log__time', ...fmtStamp(e.time)),
     el('td', null, isEvent(e) ? '' : el('span', 'bl-text-muted', `0x${e.cmd.toString(16).toUpperCase().padStart(2, '0')} `), kindLabel(e)),
     el('td', null, levelCell(e)),
     el('td', 'sode-log__name', side(e.dst, e.dstName, e.router)),
@@ -364,9 +368,13 @@ function row(e, fresh = false) {
       e.save ? saveFields(e.save) : '',
     ),
     el('td', null, outcome(e)),
-    el('td', 'sode-log__hex', e.hex),
+    el('td', 'bl-text-mono bl-text-muted sode-log__hex', e.hex),
   );
-  if (problem(e)) tr.classList.add('sode-log__row--problem');
+  // A problem row: the kit's error bar down its first cell.
+  if (problem(e)) {
+    tr.classList.add('sode-log__row--problem');
+    tr.firstChild.classList.add('bl-rolebar--error');
+  }
   return tr;
 }
 
@@ -505,7 +513,7 @@ roveBars(upBars);
 // One uptime line for each router: { head, bars, sum, name }, keyed by uptimeLineKeys. The first router's line
 // uses #log-uptime-bars. With one router it has no head, and its summary is #log-uptime-sum. With two or more, each
 // line has a head with the router's name and its own summary.
-const firstLine = { head: $('log-uptime-first'), bars: upBars, sum: el('span', 'sode-log__up-sum'), name: 'Router' };
+const firstLine = { head: $('log-uptime-first'), bars: upBars, sum: el('span', 'bl-text-strong bl-num sode-log__up-sum'), name: 'Router' };
 let upLines = new Map([['', firstLine]]);
 function syncUpLines() {
   const list = linkList();
@@ -525,14 +533,14 @@ function syncUpLines() {
       const bars = el('div', 'sode-up__bars');
       bars.setAttribute('role', 'group');
       roveBars(bars);
-      l = { head: el('div', 'sode-log__up-router'), bars, sum: el('span', 'sode-log__up-sum') };
+      l = { head: el('div', 'sode-log__up-router'), bars, sum: el('span', 'bl-text-strong bl-num sode-log__up-sum') };
       $('log-uptime-more').append(l.head, l.bars);
       upLines.set(keys[i], l);
     }
     l.bars.dataset.router = r.uid;
     l.name = many ? routerName(r) : 'Router';
     l.head.hidden = !many;
-    l.head.replaceChildren(el('span', 'sode__label', l.name), l.sum);
+    l.head.replaceChildren(el('span', 'bl-label sode__label', l.name), l.sum);
   });
   upSum.hidden = many;
 }
@@ -635,7 +643,7 @@ function showSlot() {
   const note = $('log-slot');
   note.hidden = !slotMode;
   if (!slotMode) return;
-  const back = el('button', 'bl-btn bl-btn--outline sode-btn--fill', 'Show all bars');
+  const back = el('button', 'bl-btn', 'Show all bars');
   back.type = 'button';
   back.addEventListener('click', leaveSlotBack);
   note.replaceChildren(el('strong', null, 'One bar'), `${fmtDay(slotMode.from)} to ${fmtDay(slotMode.to)}`, back);

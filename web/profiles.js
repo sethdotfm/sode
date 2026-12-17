@@ -9,16 +9,16 @@ import { fetchProfile, saveProfile, profile, profileName } from './profile.js';
 import { prefFields, prefsWith, withParts, setSummary, presetSummary, without, canSeeProfiles, PROFILE_NOTICE } from './profilesrules.js';
 
 const err = el('div', { class: 'bl-note bl-note--error', role: 'alert', hidden: true });
-const note = el('span', { class: 'sode__hint', role: 'status', 'aria-live': 'polite' });
+const note = el('span', { class: 'bl-hint sode__hint', role: 'status', 'aria-live': 'polite' });
 const body = el('div', 'sode__profiles-body');
 // Own profile only. paint() keeps it in body, so #account-broken stays in the page for brokencount.js between opens.
 const brokenBox = el('div', { class: 'sode__broken-count', id: 'account-broken', hidden: true });
-const swapBtn = btn('bl-btn--outline sode-btn--fill', 'Swap…', () => emit('openSwap', { mine: true }));
+const swapBtn = btn('', 'Swap…', () => emit('openSwap', { mine: true }));
 swapBtn.setAttribute('aria-haspopup', 'dialog');
 const mineSec = el(
   'section',
   { class: 'sode__profiles-sec', hidden: true },
-  el('h3', 'sode__profiles-h', 'Broken and Name moved'),
+  el('h3', 'bl-label sode__profiles-h', 'Broken and Name moved'),
   brokenBox,
   el('div', 'sode__profiles-swap', swapBtn),
 );
@@ -28,7 +28,7 @@ const dlg = modal({
   title: 'Profile',
   cls: 'sode__filters sode__profiles-dlg',
   body: [body, err],
-  foot: [note, btn('bl-btn--outline sode-btn--fill', 'Close', () => closeDialog())],
+  foot: [note, btn('', 'Close', () => closeDialog())],
   onEsc() {
     if (removing) {
       removing = null;
@@ -57,15 +57,15 @@ function fail(text) {
 
 function line(kind, i, name, summary) {
   const editEv = kind === 'filterSets' ? 'openFilterEditor' : 'openPresetEditor';
-  const text = el('span', 'sode__profiles-item', el('strong', null, name), el('span', 'sode__hint', summary));
+  const text = el('span', 'sode__profiles-item', el('strong', null, name), el('span', 'bl-hint sode__hint', summary));
   if (removing && removing.kind === kind && removing.i === i) {
     return el(
       'li',
-      'sode__profiles-row',
+      'bl-panel sode__profiles-row',
       text,
       el('span', 'bl-note bl-note--warn', `Remove “${name}”?`),
-      btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Remove', () => doRemove(kind, i)),
-      btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Cancel', () => {
+      btn('bl-btn--sm', 'Remove', () => doRemove(kind, i)),
+      btn('bl-btn--outline bl-btn--sm', 'Cancel', () => {
         removing = null;
         paint();
       }),
@@ -76,14 +76,14 @@ function line(kind, i, name, summary) {
     paint();
   });
   rm.setAttribute('aria-label', `Remove ${name}`);
-  const ed = btn('bl-btn--outline sode-btn--fill bl-btn--sm', 'Edit', () => emit(editEv, { user: who, name, profile: prof }));
+  const ed = btn('bl-btn--sm', 'Edit', () => emit(editEv, { user: who, name, profile: prof }));
   ed.setAttribute('aria-label', `Edit ${name}`);
-  return el('li', 'sode__profiles-row', text, ed, rm);
+  return el('li', 'bl-panel sode__profiles-row', text, ed, rm);
 }
 
 function prefLine(f) {
   const id = `profiles-pref-${f.key}`;
-  const sel = el('select', 'bl-select sode-well');
+  const sel = el('select', 'bl-select');
   sel.id = id;
   for (const [v, t] of f.options) {
     const o = el('option', null, t);
@@ -94,16 +94,16 @@ function prefLine(f) {
   sel.addEventListener('change', () => doSave({ prefs: prefsWith(prof.prefs, f.key, sel.value) }, 'Saved.'));
   const lab = el('label', null, f.label);
   lab.htmlFor = id;
-  return el('div', 'sode__field', lab, el('span', 'bl-select-wrap', sel));
+  return el('div', 'bl-field sode__field', lab, el('span', 'bl-select-wrap', sel));
 }
 
 function listSection(heading, rows, empty, addText, ev) {
-  const add = btn('bl-btn--outline sode-btn--fill', addText, () => emit(ev, { user: who, profile: prof }));
+  const add = btn('', addText, () => emit(ev, { user: who, profile: prof }));
   return el(
     'section',
     'sode__profiles-sec',
-    el('h3', 'sode__profiles-h', heading),
-    rows.length ? el('ul', 'sode__profiles-list', ...rows) : el('p', 'sode__hint', empty),
+    el('h3', 'bl-label sode__profiles-h', heading),
+    rows.length ? el('ul', 'sode__profiles-list', ...rows) : el('p', 'bl-hint sode__hint', empty),
     el('div', null, add),
   );
 }
@@ -112,7 +112,7 @@ function paint() {
   mineSec.hidden = !prof || !own();
   title.textContent = who ? `Profile: ${who}` : 'Profile';
   if (!prof) {
-    body.replaceChildren(el('p', 'sode__hint', `Reading ${who}'s profile…`), mineSec);
+    body.replaceChildren(el('p', 'bl-hint sode__hint', `Reading ${who}'s profile…`), mineSec);
     return;
   }
   body.replaceChildren(
@@ -120,9 +120,9 @@ function paint() {
     el(
       'section',
       'sode__profiles-sec sode__profiles-sec--prefs',
-      el('h3', 'sode__profiles-h', 'User defaults'),
-      el('p', 'sode__hint', "Not set: Everyone's default applies."),
-      el('div', 'sode__fields', ...prefFields(prof.prefs).map(prefLine)),
+      el('h3', 'bl-label sode__profiles-h', 'User defaults'),
+      el('p', 'bl-hint sode__hint', "Not set: Everyone's default applies."),
+      el('div', 'bl-fields sode__fields', ...prefFields(prof.prefs).map(prefLine)),
     ),
     listSection(
       'Presets',

@@ -450,24 +450,24 @@ function itemSummary(item, boxed, prot, since) {
   const before = bySource(item.dst.n, all, uid).map((r) => srcRow(r.levels, tallyText(r.src, uid), null, null, uid));
   return [
     ...item.groups.map((g) => routeRow(g.levels, labelNode(g.src), labelNode(item.dst), uid)),
-    item.via ? el('div', 'sode__route', el('span', 'bl-badge sode-badge', `Via ${item.via}`)) : null,
+    item.via ? el('div', 'sode__route', el('span', 'bl-badge', `Via ${item.via}`)) : null,
     ...(since ? changedSince(item) : []).map((r) =>
       el(
         'div',
         'sode__route',
         levelBar(r.levels, uid),
-        el('span', 'bl-badge sode-badge bl-badge--warn', 'Changed since'),
+        el('span', 'bl-badge bl-badge--warn', 'Changed since'),
         `now ${tallyText(r.src, uid)}; undo will replace it`,
       ),
     ),
-    alreadyThere(item) ? el('div', 'sode__route', el('span', 'bl-badge sode-badge', 'Already there')) : null,
+    alreadyThere(item) ? el('div', 'sode__route', el('span', 'bl-badge', 'Already there')) : null,
     prot ? el('div', 'sode__route', levelBar(prot.levels, uid), ...prot.holds.map(holdBadge), 'will be refused') : null,
-    ...undoNotes(item).map((t) => el('div', 'sode__hist-note', t)),
+    ...undoNotes(item).map((t) => el('div', 'bl-text-muted sode__hist-note', t)),
     ...(!before.length
       ? []
       : boxed
-        ? [el('div', 'sode__plan-before', el('div', 'sode__label', 'Replacing'), ...before)]
-        : [el('div', 'sode__label', 'Replacing'), ...before]),
+        ? [el('div', 'sode__plan-before', el('div', 'bl-label sode__label', 'Replacing'), ...before)]
+        : [el('div', 'bl-label sode__label', 'Replacing'), ...before]),
   ].filter(Boolean);
 }
 
@@ -476,7 +476,7 @@ export function planSummary(plan, { prot = new Map(), spaceHint = false } = {}) 
   // Restore goes back past newer changes on purpose; other undos warn.
   const since = plan.verb === 'undo' && !plan.at;
   const head = [
-    plan.title ? el('div', 'sode__label', plan.title) : null,
+    plan.title ? el('div', 'bl-label sode__label', plan.title) : null,
     plan.warnings?.length
       ? el(
           'div',
@@ -497,7 +497,7 @@ export function planSummary(plan, { prot = new Map(), spaceHint = false } = {}) 
 }
 
 function planItemBox(item, count, prot, since, badge = null) {
-  return el('section', 'sode__plan-item', planItemHead(count, item.dst, badge), ...itemSummary(item, true, prot, since));
+  return el('section', 'bl-rolebar--dest sode__plan-item', planItemHead(count, item.dst, badge), ...itemSummary(item, true, prot, since));
 }
 
 // One Take with staged routes and the patch boxes' route (gridPlan, mixed). The boxes' route shows first, under its own
@@ -512,13 +512,13 @@ function mixedParts(plan, prot) {
   const itemBox = (x, n) => {
     const p = shown.has(x.i) ? null : prot.get(x.i);
     shown.add(x.i);
-    const badge = x.staged ? el('span', 'bl-badge sode-badge sode__plan-staged', 'Staged') : null;
+    const badge = x.staged ? el('span', 'bl-badge sode__plan-staged', 'Staged') : null;
     return planItemBox({ ...x.i, groups: x.groups }, `${n + 1}/${total}`, p, false, badge);
   };
   return [
-    box.length ? el('div', 'sode__label', 'Patch boxes') : null,
+    box.length ? el('div', 'bl-label sode__label', 'Patch boxes') : null,
     ...box.map((x, n) => itemBox(x, n)),
-    staged.length ? el('div', 'sode__label', staged.flatMap((x) => x.groups).length === 1 ? 'Staged route' : 'Staged routes') : null,
+    staged.length ? el('div', 'bl-label sode__label', staged.flatMap((x) => x.groups).length === 1 ? 'Staged route' : 'Staged routes') : null,
     ...staged.map((x, n) => itemBox(x, box.length + n)),
   ];
 }
@@ -663,6 +663,11 @@ function nextOf(it, by) {
 }
 
 const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+
+// The kit part of a Last or Next chip of box k. It fills the box from a press, so for an end it is the kit's
+// crosspoint button of its role (bl-xpt), as History's ends. Levels have no role: the kit's plain button.
+const LAST_XPT = { src: ' bl-xpt bl-xpt--source', dst: ' bl-xpt bl-xpt--dest', lvl: '' };
+export const lastClass = (k, size = '') => `bl-btn${size}${LAST_XPT[k]} sode__last`;
 
 // false when the box already has it. For levels, also false when they are the default.
 export function lastChip(t, state) {
