@@ -146,7 +146,7 @@ function takeConfirm() {
   const dialog = el(
     'div',
     { class: 'bl-modal', id: 'confirm-dialog', ...dialogAttrs('confirm-title') },
-    el('div', 'bl-modal__header bl-modal__header--warn', el('span', { class: 'bl-modal__title', id: 'confirm-title' }, 'Confirm take')),
+    el('div', 'bl-modal__header', el('span', { class: 'bl-modal__title', id: 'confirm-title' }, 'Confirm take')),
     el('div', { class: 'bl-modal__body sode__confirm', id: 'confirm-body' }),
     el('div', 'bl-modal__footer sode-foot', btn('bl-btn--outline', 'Cancel', null, 'confirm-cancel'), btn('bl-btn--commit', 'Take', null, 'confirm-ok')),
   );

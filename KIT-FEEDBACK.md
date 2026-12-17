@@ -436,3 +436,13 @@ Types:
 - **Workaround:** Sode keeps these looks in tiepicker.css (an ALLOW entry in web/test/kitlook.test.mjs). The rows, words, badges and boxes are kit parts.
 - **Found by:** agent
 - **Reported:** no
+
+### 2026-12-16 · problem · A disabled commit button keeps its amber edge
+
+- **Kit version:** 0.2.2
+- **Where:** every `bl-btn--commit` that can be disabled: the panel editor's Save after a save, a panel's Take with nothing staged, the Grid panel and Grid popup Take, and the Take in the confirm during its lockout
+- **What happened:** `.bl-btn:disabled` sets the plate, the text and the opacity, but not `border-color`. `.bl-btn--commit` sets `border-color: var(--bl-commit)`, so a disabled commit button still shows an amber edge. On an idle screen that reads as "unsaved edits exist" (dark cockpit).
+- **What was expected:** A disabled button of each variant has the disabled look only, with no variant color on its edge.
+- **Workaround:** None. Sode keeps the kit's look and overrides no `bl-` class.
+- **Found by:** agent
+- **Reported:** no

@@ -34,7 +34,7 @@ function build() {
   const dialog = el(
     'div',
     'bl-modal sode-tiepick sode-tieconfirm',
-    el('div', 'bl-modal__header bl-modal__header--warn', title, count),
+    el('div', 'bl-modal__header', title, count),
     body,
     el('div', 'bl-modal__footer sode-foot', back, cancel, take),
   );
