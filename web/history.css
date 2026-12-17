@@ -231,12 +231,11 @@
   .sode__hist-before > .sode__route {
     display: flex;
   }
-  .sode__hist-bar {
+  .sode__hist-bar > .sode__bar {
     --sode-level-size: var(--bl-space-4);
   }
   .sode__hist-bar > .sode__bar > .sode__slot {
     --sode-hint: visible;
-    padding: 0;
   }
   .sode__hist-bar .sode-level__num {
     display: none;

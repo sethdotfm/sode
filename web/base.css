@@ -385,8 +385,10 @@
   color: var(--bl-text-disabled);
 }
 
-/* The bar scrolls sideways past its container (scrollbar style in desktop.css). */
+/* The bar scrolls sideways past its container (scrollbar style in desktop.css). Its swatches are smaller than the
+   default, with no side padding, so nine columns fit a route column beside a Protect badge and Free. */
 .sode__bar {
+  --sode-level-size: var(--bl-space-7);
   display: grid;
   flex: 0 1 auto;
   /* Room between the labels, so two-digit levels stay apart and each swatch reads as its own. */
@@ -400,6 +402,9 @@
 .sode__bar--odd > .sode__slot:first-child {
   grid-row: span 2;
   height: auto;
+}
+.sode__bar > .sode__slot {
+  padding: 0;
 }
 /* A router with one level: its routes are on all levels, so the row is words. */
 .sode__bar--all {
