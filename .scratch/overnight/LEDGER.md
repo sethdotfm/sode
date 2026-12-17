@@ -2,7 +2,7 @@
 
 | # | stream | status | branch | notes |
 |---|---|---|---|---|
-| #948 | 1 kit | todo | | brief in body; docs and tests only |
+| #948 | 1 kit | running | work/948 | brief in body; docs and tests only |
 | #949 | 1 kit | todo | | brief in body; blocked by #948 |
 | #950 | 1 kit | todo | | brief in body; blocked by #948 |
 | #606 | - | merged | main | released as 2.0.0 by PR #608; stale, owner to close |
