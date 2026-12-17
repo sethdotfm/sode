@@ -87,6 +87,8 @@ export function failing(d) {
 
 // The kept looks. Each entry is a family of Sode selectors that the kit has no part for. It gives its reason and the
 // KIT-FEEDBACK.md entry or owner decision. Keep the list short; a new entry needs the owner.
+// The "main page composer" family (ADR 0014, "The main page composer is Sode's own size") lists its entries. Each one
+// comes in with the CSS that uses it, because an entry that exempts nothing fails below.
 export const ALLOW = [
   {
     sel: /bigscroll/,
@@ -146,8 +148,8 @@ export const ALLOW = [
     ref: 'AGENTS.md: Sode-owned icons (owner decision)',
   },
   {
-    sel: /sode-gridpanel__(pie|stage|ring|line|cursor)\b|^\.sode-gridpanel__scroll:focus, \.sode-gridpanel__field :focus-visible$|\[data-(s|staged-row|staged-col|n|skip|tie-via|hit|target|cue|over|mark|v|result)[\]=]|sode-panel__replaced|sode-gridpanel-hit|sode-panel-pulse|^\.sode-panel__grid\.sode-gridpanel$/,
-    why: "Routing marks on a panel's crosspoints, names and cells: the routed level pie, the staged ring and its row and column bands, a route left out, a press preview's numbers and Skip, Via, the Drawn line, the cursor ring, a Find hit (the cursor ring is the Grid's focus mark, so a clicked crosspoint gets no second ring), a route already in a preset, the viewed destination, a Result ring and a source that a staged route replaces. The kit has no state for a routed, staged or previewed crosspoint",
+    sel: /sode-gridpanel__(pie|stage|ring|line|cursor)\b|^\.sode-gridpanel__scroll:focus, \.sode-gridpanel__field :focus-visible$|\[data-(s|on|staged-row|staged-col|n|skip|tie-via|hit|target|cue|over|mark|v|result)[\]=]|sode-panel__replaced|sode-gridpanel-hit|sode-panel-pulse|^\.sode-panel__grid\.sode-gridpanel$/,
+    why: "Routing marks on a panel's crosspoints, names and cells: the routed level pie and the routed tint under it, the staged ring and its row and column bands, a route left out, a press preview's numbers and Skip, Via, the Drawn line, the cursor ring, a Find hit (the cursor ring is the Grid's focus mark, so a clicked crosspoint gets no second ring), a route already in a preset, the viewed destination, a Result ring and a source that a staged route replaces. The kit has no state for a routed, staged or previewed crosspoint",
     ref: 'KIT-FEEDBACK.md: Routed source class; No routed (green) alert, and no class for a staged destination or a routed mark',
   },
   {
@@ -199,6 +201,35 @@ export const ALLOW = [
     prop: /^background$/,
     why: 'The sticky name bars and corner of the Grid sit over the scrolled crosspoints, so they need the page fill',
     ref: 'llms.txt: Table, fixed-height scroll',
+  },
+  {
+    sel: /\.sode__boxes \.bl-input\.sode__input\b|\.bl-btn\.sode__patch\b/,
+    prop: /^font-size$/,
+    why: 'The main page composer: large text in the Source, Destination and Levels boxes and on Take, so the page shows where to start',
+    ref: "KIT-FEEDBACK.md: No large field for a main entry box; ADR 0014, The main page composer is Sode's own size",
+  },
+  {
+    sel: /\.sode__mark\b/,
+    why: 'The main page composer: the large "Sode" title over the boxes',
+    ref: "ADR 0014, The main page composer is Sode's own size",
+  },
+  {
+    sel: /\.sode__boxes \.bl-input\.sode__input\b/,
+    prop: /^border-color$/,
+    why: "The main page composer: the bright resting edge of the three boxes. Focus and the valid and invalid edges stay the kit's",
+    ref: 'KIT-FEEDBACK.md: Control edge and outline button are too dim',
+  },
+  {
+    sel: /\.sode__boxes \.sode__box--(src|dst|levels) \.bl-input\.sode__input\b/,
+    prop: /^background-(image|position|repeat|size)$/,
+    why: 'The main page composer: the role strip inside the border of the three boxes (its image, place and size), so the border and the focus ring go all the way round',
+    ref: 'KIT-FEEDBACK.md: The role bar squares the corners of an input',
+  },
+  {
+    sel: /sode__(pick|lpick|slot)\b/,
+    prop: /^(color|background)$/,
+    why: "Level picks and level slots: a level that is on is filled with its color from the Level colors setting, the color the Grid's routed pie reads, and its number takes black or white ink by contrast",
+    ref: "KIT-FEEDBACK.md: No level button, and no ink token for text on a signal color; ADR 0014, The main page composer is Sode's own size (Option 2)",
   },
   {
     sel: /^:root$/,

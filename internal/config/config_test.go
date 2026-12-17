@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -148,6 +149,28 @@ func TestLevelColors(t *testing.T) {
 	}
 	if want := []string{"#aabbcc", DefaultLevelColors[1], "#3a7bd5"}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("level colors %q, want %q", got, want)
+	}
+}
+
+// A level past the 17 defaults takes the 16 audio colors again, in step with its swatch. So every level has a hex
+// color, its number gets readable ink (levels.js inkFor), and only level 1 has the video color. levels.js
+// levelDefaultOf takes the hello's levelDefaults in the same way.
+func TestLevelColorsGoRoundPastTheDefaults(t *testing.T) {
+	c := Defaults()
+	c.Routers[0].Levels = 36
+	c.LevelColors = []string{}
+	c.Normalize()
+	ls := c.LevelMap()
+	for ui, want := range map[int]string{1: DefaultLevelColors[0], 2: DefaultLevelColors[1], 17: DefaultLevelColors[16],
+		18: DefaultLevelColors[1], 19: DefaultLevelColors[2], 33: DefaultLevelColors[16], 34: DefaultLevelColors[1]} {
+		if ls[ui-1].Color != want {
+			t.Errorf("level %d color %q, want %q", ui, ls[ui-1].Color, want)
+		}
+	}
+	for _, l := range ls {
+		if n, _ := strconv.Atoi(l.Swatch); l.UI > 1 && l.Color != DefaultLevelColors[n] {
+			t.Errorf("level %d color %q is not the default color of swatch %s", l.UI, l.Color, l.Swatch)
+		}
 	}
 }
 

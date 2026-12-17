@@ -119,6 +119,14 @@ function inkFor(hex) {
   return (y + 0.05) / 0.05 > 1.05 / (y + 0.05) ? '#000' : '#fff';
 }
 
+// The default color of a level: level 1 takes the video color (the first of the hello's levelDefaults). Past 17 it
+// starts the 16 audio colors again, in step with the swatches, as config.LevelMapOf does.
+export const levelDefaultOf = (defaults, ui) => {
+  if (!defaults.length) return '';
+  if (ui <= 1 || defaults.length === 1) return defaults[0];
+  return defaults[1 + ((ui - 2) % (defaults.length - 1))];
+};
+
 // ink null: the swatch token carries its own ink.
 export function levelStyle(l) {
   if (l.color) return { color: l.color, ink: inkFor(l.color) };

@@ -135,7 +135,7 @@ function actions() {
   const clear = act('sode-gridpop__clear', 'Clear', 'Clear the staged routes and the patch boxes', () => boxHost()?.clearAll());
   // The page's Add answers in the bar under the popup, so the popup says it too.
   const take = needsLink(
-    act('bl-btn--commit sode-gridpop__take', 'Take', 'Take the staged routes', () => {
+    act('bl-btn--commit bl-btn--lg sode-gridpop__take', 'Take', 'Take the staged routes', () => {
       const r = boxHost()?.take();
       if (r?.text) body?.say(r);
     }),

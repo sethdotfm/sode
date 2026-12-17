@@ -4,6 +4,9 @@
   --sode-h-field: var(--bl-control-h-lg);
   --sode-h-confirm: var(--bl-control-h-lg);
   --sode-h-action: var(--bl-control-h);
+  /* The main page composer's one tall height (ADR 0014, "The main page composer is Sode's own size"): the three boxes,
+     the arrow, +, Take and Clear. 64 px at Density 2; it follows Density and Scale. */
+  --sode-h-composer: calc(var(--bl-control-h) + var(--bl-space-9));
   --sode-side-w: 0.3125rem;
   --sode-bigscroll-w: 1.4rem;
   --sode-littlescroll-w: 0.7rem;
@@ -175,7 +178,8 @@
   width: max-content;
 }
 /* A level pick (levelbox.js levelPicks) is the kit's small button, and a level slot (levelSlot) a label: each has the
-   level's kit swatch (bl-level) as a stripe under its label. */
+   level's kit swatch (bl-level) as a stripe under its label. The main page's picks (sode__lpick) are sized in
+   desktop.css and mobile.css. */
 .sode__pick,
 .sode__slot {
   align-items: center;
@@ -191,6 +195,31 @@
 :is(.sode__pick, .sode__slot) > :is(.bl-level, .sode__slot-none) {
   height: var(--bl-space-1);
   width: 60%;
+}
+/* The swatch is in the level's color from Look and feel > Level colors (--sode-c, levelbox.js levelColor), the color the
+   Grid's routed pie reads too. A pick that is on and a slot that is on are filled: the swatch goes under the label and
+   fills the box, which clips it to the kit's corners. So on against off is a shape (fill against stripe), not only a
+   color. The number on the fill takes the ink of that color (--sode-ink, black or white by contrast), since the kit's
+   pressed ink is for its grey latch. A pressed pick shows no hover fill; its focus ring is an outline and still shows. */
+:is(.sode__pick, .sode__lpick, .sode__slot) > .bl-level {
+  background: var(--sode-c);
+}
+:is(.sode__pick, .sode__lpick, .sode__slot--on) {
+  isolation: isolate;
+  overflow: hidden;
+  position: relative;
+}
+:is(.sode__pick, .sode__lpick)[aria-pressed="true"] > .bl-level,
+.sode__slot--on > .bl-level {
+  height: auto;
+  inset: 0;
+  position: absolute;
+  width: auto;
+  z-index: -1;
+}
+:is(.sode__pick, .sode__lpick)[aria-pressed="true"] > .bl-num,
+.sode__slot--on > .sode__slot-label {
+  color: var(--sode-ink, var(--bl-text-on-accent));
 }
 
 /* The main page's Source, Destination and Levels boxes; a Grid panel's Levels box is the same box (gridpanel.css). */
@@ -447,10 +476,13 @@
 [data-view="settings"] .sode-m {
   display: none;
 }
+/* The phone view is fixed over the page and has no fill of its own, so a page alert under it would show through and
+   cover its words. Settings on the phone still shows No Administrator. */
 [data-layout="phone"] #patch-view,
 [data-layout="phone"] .sode__conn,
 [data-layout="phone"]:not([data-view="settings"]) #conn-down,
-[data-layout="phone"]:not([data-view="settings"]) #conn-degraded {
+[data-layout="phone"]:not([data-view="settings"]) #conn-degraded,
+[data-layout="phone"]:not([data-view="settings"]) #no-admin {
   display: none;
 }
 /* The Degraded note (degradedview.js): a caution, with no red. Red is only the down router's icon. */
@@ -1249,23 +1281,20 @@
   gap: var(--bl-space-5);
   min-width: 0;
 }
-/* The phone keeps the small button (bl-btn--sm), so Last and Next fit beside its box name. */
+/* Last and Next are the kit's small button (bl-btn--sm) in both layouts: on the phone they fit beside the box name, and
+   on the desktop they are much smaller than the tall box under them, so they do not look like a second box. */
 .sode__last {
   gap: var(--bl-space-2);
   max-width: 100%;
   min-width: 0;
   padding: 0 var(--bl-space-2);
 }
+/* On the desktop Last and Next take the free width of the row (a long name is cut only when the row is full), and both
+   boxes end them at the box's right edge. */
 :root:not([data-layout="phone"]) .sode__box-head > [data-last] {
   flex: 1 1 auto;
   gap: var(--bl-space-3);
   justify-content: flex-end;
-}
-/* On the desktop Last and Next are pressed live, so they are an action high. They take the free width of the row (a
-   long name is cut only when the row is full), and both boxes end them at the box's right edge. */
-:root:not([data-layout="phone"]) .sode__last {
-  height: var(--sode-h-action);
-  padding: 0 var(--bl-space-3);
 }
 /* The kit's button line is as high as its text, so the cut for the ellipsis would cut the tops and tails of the letters.
    Padding in the cut, taken back by the margin, keeps them whole. */
@@ -1377,6 +1406,12 @@ html[data-shift] .sode__next > .sode__next-open {
 }
 .sode__banner-x {
   flex: none;
+}
+/* The time left is a thin line under the alert, not the kit's tall progress bar. */
+.sode__banner-in > .bl-progress.sode__banner-time:has(> .sode__banner-bar) {
+  background: transparent;
+  border: 0;
+  height: var(--bl-space-1);
 }
 .sode__banner-bar {
   animation: sode-countdown linear forwards;

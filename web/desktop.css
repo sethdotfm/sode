@@ -1,5 +1,60 @@
 /* Desktop layout: the patch composer (Source, Destination, Levels) and its pieces. Load after base.css. The boxes,
-   buttons and menus are the kit's parts at the height the Density pref sets; this file only places them. */
+   buttons and menus are the kit's parts. The composer is Sode's own size (ADR 0014, "The main page composer is Sode's
+   own size"): one tall height, large text, a bright edge and the role strip inside the border. Everything else here only
+   places the kit's parts. */
+
+/* The large "Sode" title over the boxes. The toolbar does not show the name a second time on Home (below). */
+.sode__mark {
+  color: var(--bl-text-strong);
+  font-size: calc(var(--bl-text-xl) * 2.5);
+  font-weight: var(--bl-weight-bold);
+  letter-spacing: var(--bl-tracking-label);
+  line-height: 1.2;
+  margin: 0;
+  text-align: center;
+}
+
+/* The three boxes, the arrow, +, Take and Clear are one tall height. */
+.sode__boxes .bl-input.sode__input,
+.sode__boxes .bl-btn:is(.sode__to, .sode__add, .sode__patch, .sode__clear-all) {
+  height: var(--sode-h-composer);
+}
+.sode__boxes .bl-input.sode__input {
+  font-size: var(--bl-text-xl);
+  padding-left: calc(var(--bl-space-3) + var(--sode-side-w));
+}
+.sode__boxes .bl-btn.sode__patch {
+  font-size: var(--bl-text-lg);
+  padding-inline: var(--bl-space-8);
+}
+/* The arrow and the + have a large glyph, to suit the tall boxes. */
+.sode__boxes .bl-icon.sode__glyph {
+  height: calc(var(--bl-icon-size) * 1.5);
+  width: calc(var(--bl-icon-size) * 1.5);
+}
+/* The bright resting edge. Focus and the valid and invalid edges are the kit's. */
+.sode__boxes .bl-input.sode__input:not(:focus, .bl-input--valid, .bl-input--invalid) {
+  border-color: var(--bl-text-muted);
+}
+/* The role strip is a background inside the border, so the border and the focus ring go all the way round, with four
+   round corners. The kit's bl-rolebar--* takes the place of the left border. Levels has no role color: its strip is
+   the edge's color. */
+.sode__boxes .sode__box--src .bl-input.sode__input,
+.sode__boxes .sode__box--dst .bl-input.sode__input,
+.sode__boxes .sode__box--levels .bl-input.sode__input {
+  background-position: left;
+  background-repeat: no-repeat;
+  background-size: var(--sode-side-w) 100%;
+}
+.sode__boxes .sode__box--src .bl-input.sode__input {
+  background-image: linear-gradient(var(--bl-source), var(--bl-source));
+}
+.sode__boxes .sode__box--dst .bl-input.sode__input {
+  background-image: linear-gradient(var(--bl-dest), var(--bl-dest));
+}
+.sode__boxes .sode__box--levels .bl-input.sode__input {
+  background-image: linear-gradient(var(--bl-text-muted), var(--bl-text-muted));
+}
 
 .sode__boxes {
   /* Boxes keep their own height so a dropdown hangs right off its input. */
@@ -102,10 +157,10 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
   gap: var(--bl-space-2);
   position: relative;
 }
-/* As high as the Last and Next chips, also when a head has none (the blank heads over the arrow, + and Take), so the
-   row keeps one head height. */
+/* As high as the Last and Next chips (the kit's small button), also when a head has none (the blank heads over the
+   arrow, + and Take), so the row keeps one head height. */
 .sode__boxes .sode__box-head {
-  min-height: var(--bl-control-h);
+  min-height: var(--bl-control-h-sm);
 }
 .sode__entry {
   display: flex;
@@ -115,10 +170,11 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
 .sode__entry > .sode__keyed {
   flex: 1 1 auto;
 }
-/* The one Clear sits next to Take. */
+/* The one Clear sits next to Take, never under it: under Take it would cover the picks. So Take and Clear set the
+   Levels group's least width. */
 .sode__takes {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: var(--bl-space-2);
 }
 /* A click flips the boxes. prepaint.js sets the order before first paint; the arrow points from Source to
@@ -179,7 +235,7 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
   bottom: 0;
   display: flex;
   gap: var(--bl-space-2);
-  left: calc(var(--bl-space-3) + var(--bl-rolebar-w));
+  left: calc(var(--bl-space-3) + var(--sode-side-w));
   overflow: hidden;
   pointer-events: none;
   position: absolute;
@@ -442,6 +498,22 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
 .sode-home-bar > .sode__conn {
   inset: auto;
   position: relative;
+}
+/* Home's toolbar runs across the window, but its parts line up with the page column under it: the links start at the
+   Source box's left edge and the status ends at Take's right edge. The column is --sode-main-w wide (base.css .sode),
+   or the window less the page bar where that is narrower, with the page's side padding inside it. Settings and setup
+   have no page column, so their toolbar keeps its own padding. */
+:root[data-layout="desktop"]:not([data-view="settings"], [data-sode-setup]) .sode-home-bar {
+  --sode-col-in: calc(max(0px, (100vw - var(--sode-page-bar) - var(--sode-main-w)) / 2) + var(--bl-space-8));
+  padding-inline: var(--sode-col-in) calc(var(--sode-col-in) + var(--sode-page-bar));
+}
+/* The big title shows the name on Home, so the toolbar does not (Settings and setup keep it). */
+:root[data-layout="desktop"]:not([data-view="settings"], [data-sode-setup]) .sode-home-bar > .sode-panels__title {
+  display: none;
+}
+/* With no site name and no Lock bar, nothing is left of the start rule. */
+:root[data-layout="desktop"]:not([data-view="settings"], [data-sode-setup], [data-sode-chip]) .sode-home-bar > .sode-bar__rule--start {
+  display: none;
 }
 /* The page starts below the bar (panelsbar.js measures its height, which grows when it wraps). */
 :root[data-layout="desktop"] .sode {

@@ -1,7 +1,8 @@
 // Levels and numbering come in as arguments: a panel page has no socket.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { levelLabelOf, levelStyle, parseLevelsIn, levelInputOf, levelTextOf, relabelLevelsFor, levelRouterOf } from '../levels.js';
+import { readFileSync } from 'node:fs';
+import { levelLabelOf, levelStyle, levelDefaultOf, parseLevelsIn, levelInputOf, levelTextOf, relabelLevelsFor, levelRouterOf } from '../levels.js';
 
 const apiLevels = (n, mode = '1') => Array.from({ length: n }, (_, i) => ({ level: i + 1, label: levelLabelOf([], mode, i + 1), swatch: 'x' }));
 
@@ -22,6 +23,45 @@ test('levelStyle: a hex color gets black or white ink, a swatch gets a token', (
   assert.deepEqual(levelStyle({ color: '#ffffff', swatch: '01' }), { color: '#ffffff', ink: '#000' });
   assert.deepEqual(levelStyle({ color: '#000000', swatch: '01' }), { color: '#000000', ink: '#fff' });
   assert.deepEqual(levelStyle({ swatch: '03' }), { color: 'var(--bl-signal-03)', ink: null });
+});
+
+// The default Level colors as internal/config/config.go gives them (DefaultLevelColors), which the hello sends.
+const DEFAULTS = readFileSync(new URL('../../internal/config/config.go', import.meta.url), 'utf8')
+  .match(/var DefaultLevelColors = \[\]string\{([^}]*)\}/)[1]
+  .match(/#[0-9a-f]{6}/g);
+const luminance = (hex) => {
+  const lin = (i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * lin(1) + 0.7152 * lin(3) + 0.0722 * lin(5);
+};
+const contrast = (a, b) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+const long = (hex) => (hex.length === 4 ? '#' + [...hex.slice(1)].map((c) => c + c).join('') : hex);
+
+test('levelDefaultOf: past the 17 defaults a level takes the 16 audio colors again, in step with its swatch', () => {
+  assert.equal(DEFAULTS.length, 17);
+  assert.equal(levelDefaultOf(DEFAULTS, 1), DEFAULTS[0]);
+  assert.equal(levelDefaultOf(DEFAULTS, 2), DEFAULTS[1]);
+  assert.equal(levelDefaultOf(DEFAULTS, 17), DEFAULTS[16]);
+  assert.equal(levelDefaultOf(DEFAULTS, 18), DEFAULTS[1]);
+  assert.equal(levelDefaultOf(DEFAULTS, 33), DEFAULTS[16]);
+  assert.equal(levelDefaultOf(DEFAULTS, 34), DEFAULTS[1]);
+  for (let ui = 2; ui <= 256; ui++) assert.notEqual(levelDefaultOf(DEFAULTS, ui), DEFAULTS[0], `level ${ui} has no video color`);
+  assert.equal(levelDefaultOf([], 3), '');
+});
+
+test('every default level color gives its number at least 4.5:1, past level 17 too', () => {
+  for (let ui = 1; ui <= 40; ui++) {
+    const color = levelDefaultOf(DEFAULTS, ui);
+    const { ink } = levelStyle({ color, swatch: '01' });
+    assert.ok(ink, `level ${ui} has ink`);
+    const r = contrast(color, long(ink));
+    assert.ok(r >= 4.5, `level ${ui} ${color} with ${ink}: ${r.toFixed(2)}:1`);
+  }
 });
 
 test('parseLevelsIn: blank means the default levels, typed in 1 numbering', () => {
