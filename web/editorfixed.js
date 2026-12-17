@@ -106,14 +106,15 @@ export function createFixedField(ed) {
     list.replaceChildren(
       ...now.map((n) => {
         const name = names.destination(n);
-        const remove = el('button', 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm', icon('x'));
+        // The kit's removable chip: bl-chip__remove holds the x icon.
+        const remove = el('button', 'bl-chip__remove', icon('x'));
         remove.type = 'button';
         remove.disabled = ro;
         remove.setAttribute('aria-label', `Remove ${name}`);
         remove.addEventListener('click', () => set((s) => dropFixed(s, n)));
         const li = el(
           'li',
-          'bl-chip bl-chip--static bl-rolebar--dest sode-fixed__dst',
+          'bl-chip bl-chip--static sode-fixed__dst',
           el('span', 'sode__num', String(n + (names.off || 0))),
           el('span', 'sode-find__name', name),
           remove,

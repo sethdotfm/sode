@@ -1,4 +1,5 @@
-// The editor's Pages bar, left of the grid: a card per Page. Its title row holds the number, name and the On switch.
+// The editor's Pages bar, left of the grid: the kit's vertical tabs, a row per Page. The Page's tab (number and name)
+// opens it, and the focused Page is the kit's current tab (.active). The On switch is beside the tab.
 // One row of icons below holds rename, Copy to, Move up, Move down and Delete Page. Cards are dragged to reorder, and Add
 // Page ends the list. Rules are editorpagerules.js; orderedlist.js draws the rows' order controls; paneleditor.js holds the list and does each act.
 import { el, icon, setTip } from './core.js';
@@ -10,7 +11,7 @@ import { createOrderedList } from './orderedlist.js';
 
 // act: open(id, multi), rename(i, text), enable(i, on), move(i, to), copyTo(i), remove(i), add().
 export function createPageBar(host, act) {
-  const list = el('ol', 'sode-pages__list');
+  const list = el('ol', 'bl-tabs bl-tabs--vertical sode-pages__list sode-pages__tabs');
   const add = btn('bl-btn--sm sode-pages__add', '', () => act.add());
   add.id = 'ed-page-add';
   add.append(icon('plus'), el('span', null, 'Add Page'));
@@ -21,7 +22,7 @@ export function createPageBar(host, act) {
   let drawn = '';
   let last = null;
   const rows = createOrderedList({
-    rowClass: 'bl-panel sode-pages__row',
+    rowClass: 'sode-pages__row',
     toolsClass: 'sode-pages__tools',
     move: (from, to) => act.move(from, to),
     remove: (i) => remove(last.pages, i),
@@ -60,14 +61,16 @@ export function createPageBar(host, act) {
     const isOpen = s.open.includes(p.id);
     const open = el(
       'button',
-      'bl-btn bl-btn--ghost bl-btn--sm sode-pages__open',
+      'bl-tab sode-pages__open',
       el('span', 'bl-num bl-text-muted sode-pages__num', String(i + 1)),
-      el('span', 'sode-pages__name', pageLabel(p, i)),
+      el('span', `sode-pages__name${p.enabled === false ? ' bl-text-disabled' : ''}`, pageLabel(p, i)),
     );
     open.type = 'button';
     open.dataset.act = 'open';
     open.setAttribute('aria-pressed', String(isOpen));
+    // The focused Page is where edits go: the kit's current tab. aria-pressed tells a screen reader which Pages are open.
     if (p.id === s.focus) open.setAttribute('aria-current', 'page');
+    open.classList.toggle('active', p.id === s.focus);
     setTip(open, `Cmd- or Ctrl-click: open side by side (${OPEN_MAX} at most)`);
     open.addEventListener('click', (e) => act.open(p.id, e.metaKey || e.ctrlKey));
     // On a Mac, Ctrl-click is a right click and never fires click.

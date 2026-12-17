@@ -871,13 +871,8 @@ body {
   padding: 0;
 }
 .sode-fixed__dst {
-  align-items: center;
-  display: flex;
+  align-self: flex-start;
   gap: var(--bl-space-3);
-  padding-inline-start: var(--bl-space-3);
-}
-.sode-fixed__dst .bl-btn {
-  margin-inline-start: auto;
 }
 .sode-find__none {
   padding: var(--bl-space-2) var(--bl-space-3);
@@ -1499,11 +1494,12 @@ body {
   gap: var(--bl-space-1);
   padding: var(--bl-space-2);
 }
-.sode-pages__row.is-open {
-  border-color: var(--bl-edge);
+/* The Pages bar is the kit's vertical tabs (editorpagebar.js), as wide as the Pages column. */
+.sode-pages__tabs {
+  width: auto;
 }
-.sode-pages__row.is-focus {
-  border-color: var(--bl-accent);
+.sode-pages__tabs > .sode-pages__row {
+  padding: 0;
 }
 .sode-pages__row.is-drop {
   outline: var(--bl-accent-bar-w) solid var(--bl-accent);
@@ -1515,15 +1511,15 @@ body {
 .sode-pages__row.is-drop-after {
   box-shadow: inset 0 calc(-1 * var(--bl-accent-bar-w)) 0 var(--bl-accent);
 }
-.sode-pages__row.is-off .sode-pages__name {
-  color: var(--bl-text-disabled);
-}
 .sode-pages__head {
   align-items: center;
   display: flex;
   gap: var(--bl-space-2);
 }
+/* A flex row, so a long name ends in an ellipsis after its number. */
 .sode-pages__open {
+  align-items: center;
+  display: flex;
   flex: 1 1 auto;
   gap: var(--bl-space-3);
   justify-content: flex-start;
@@ -1577,9 +1573,6 @@ body {
   flex-direction: column;
   gap: var(--bl-space-2);
   min-width: 0;
-}
-.sode-ed__frame.is-focus .sode-ed__grid {
-  border-color: var(--bl-accent);
 }
 .sode-ed__sq.has-cell {
   font-size: calc(var(--bl-text-sm) * var(--cell-fs, 1));
