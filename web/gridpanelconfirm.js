@@ -54,9 +54,7 @@ function nowRows(tally, item, boxed) {
   if (!item.now?.length) return [];
   const rows = [
     el('div', 'bl-label sode__label', 'Replacing'),
-    ...item.now.map((r) =>
-      el('div', 'sode__route', levelBar(tally, r.levels), end('src', endText(r.srcLabel, r.srcName))),
-    ),
+    ...item.now.map((r) => el('div', 'sode__route', levelBar(tally, r.levels), end('src', endText(r.srcLabel, r.srcName)))),
   ];
   return boxed ? [el('div', 'sode__plan-before', ...rows)] : rows;
 }

@@ -346,12 +346,22 @@ const sumNone = (text) => el('span', 'bl-hint sode__hint', text);
 
 function summary() {
   const src = M.sel.src
-    ? tap(el('button', 'bl-btn sode-chip sode-chip--src sode-m__sum-val', el('span', 'bl-truncate', labelNode(M.sel.src))), `Source ${M.sel.src.label}, tap to change`, editSrc)
+    ? tap(
+        el('button', 'bl-btn sode-chip sode-chip--src sode-m__sum-val', el('span', 'bl-truncate', labelNode(M.sel.src))),
+        `Source ${M.sel.src.label}, tap to change`,
+        editSrc,
+      )
     : maybe('src')
       ? sumVal(maybe('src'), 'src', ' bl-text-muted sode-m__sum-val--maybe')
       : sumNone(M.step === 'src' && !M.dsts.length && !inputs.src.value.trim() ? '— Press Next to select a destination first.' : '—');
   const blankDst = M.step === 'dst' && !M.sel.src && !M.dsts.length && !inputs.dst.value.trim();
-  const dsts = M.dsts.map((it, i) => tap(el('button', 'bl-btn sode-chip sode-chip--dst sode-m__sum-val', el('span', 'bl-truncate', labelNode(it))), `Destination ${it.label}, tap to change`, () => editDst(i)));
+  const dsts = M.dsts.map((it, i) =>
+    tap(
+      el('button', 'bl-btn sode-chip sode-chip--dst sode-m__sum-val', el('span', 'bl-truncate', labelNode(it))),
+      `Destination ${it.label}, tap to change`,
+      () => editDst(i),
+    ),
+  );
   const next = maybe('dst');
   if (next) dsts.push(sumVal(next, 'dst', ' bl-text-muted sode-m__sum-val--maybe'));
   const levels = lvl.levels();
