@@ -80,15 +80,16 @@ func TestChromeSetupWizard(t *testing.T) {
 		return shown(bar.querySelector('.sode__conn')) && !shown(bar.querySelector('.sode-bar__tools'))
 			&& ![...document.querySelectorAll('.sode-lock__who')].some(shown) && !document.querySelector('#setup .sode__mark');
 	})()`)
-	// The kit's large dialog, centred under the full-width toolbar and inside it.
-	b.waitFor("the dialog is centred under the bar", `(() => {
+	// Setup is a page, so the kit's panel (not a dialog with no scrim), centred under the full-width toolbar and inside it.
+	b.waitFor("the panel is centred under the bar", `(() => {
 		const bar = document.getElementById('home-bar').getBoundingClientRect();
 		const dialog = document.getElementById('setup-dialog').getBoundingClientRect();
-		return document.getElementById('setup-dialog').matches('.bl-modal.bl-modal--lg') && dialog.left >= bar.left && dialog.right <= bar.right
+		return document.getElementById('setup-dialog').matches('.bl-panel') && dialog.left >= bar.left && dialog.right <= bar.right
 			&& Math.abs((dialog.left + dialog.right) / 2 - (bar.left + bar.right) / 2) <= 1;
 	})()`)
 	b.waitFor("Name, PIN and Repeat PIN are a third each, in one row", `(() => {
-		const r = ['setup-name', 'setup-pin', 'setup-pin2'].map((id) => document.getElementById(id).getBoundingClientRect());
+		// A PIN box is the kit's input group with the Show PIN eye in its addon (pinshow.js).
+		const r = ['setup-name', 'setup-pin', 'setup-pin2'].map((id) => { const n = document.getElementById(id); return (n.closest('.sode__pinshow') || n).getBoundingClientRect(); });
 		const body = document.getElementById('setup-body').getBoundingClientRect();
 		return r.every((x) => Math.abs(x.width - r[0].width) <= 1 && Math.abs(x.top - r[0].top) <= 1) && r[0].width < body.width / 3;
 	})()`)
@@ -169,7 +170,7 @@ func TestChromeSetupWizard(t *testing.T) {
 			return spans.length > 0 && spans.every((s) => Math.abs(mid(s.getBoundingClientRect()) - m) <= 0.5);
 		});
 	})()`)
-	b.waitFor("Finish", next+`.textContent === 'Finish'`)
+	b.waitFor("Finish, the kit's finish button", next+`.textContent === 'Finish' && `+next+`.matches('.bl-btn--ok')`)
 	b.eval(`document.querySelector('[data-go="0"]').click(); true`)
 	b.waitFor("a chip goes back and keeps the answers", `document.getElementById('setup-name')?.value === 'Ada'`)
 	b.waitFor("Access is visited, not finished: it keeps its number", `(() => {

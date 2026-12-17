@@ -324,19 +324,15 @@ function renderSteps() {
     const now = i === at;
     const done = chipDone(i, at, reached);
     const go = chipGoes(i, at, reached, finished);
-    // The kit's tabs: the step you are on is the current tab (location), a done step's number is a check.
-    const chip = el(
-      'button',
-      {
-        type: 'button',
-        class: `bl-tab sode-setup__chip${now ? ' active' : ''}`,
-        'data-go': go ? String(i) : null,
-        tabindex: go ? null : '-1',
-        'aria-current': now ? 'step' : null,
-      },
+    // The kit's breadcrumbs show the steps in order. A step you can go back to is a ghost button. The step you are on
+    // is strong text with aria-current, and a later step is muted text. A done step's number is a check.
+    const kids = [
       el('span', { class: 'bl-num sode-setup__dot' }, done ? icon('check') : String(i + 1 - first())),
       el('span', { class: 'sode-setup__label' }, name),
-    );
+    ];
+    const chip = go
+      ? el('button', { type: 'button', class: 'bl-btn bl-btn--ghost bl-btn--sm sode-setup__chip', 'data-go': String(i) }, ...kids)
+      : el('span', { class: `sode-setup__chip ${now ? 'bl-text-strong' : 'bl-text-muted'}`, 'aria-current': now ? 'step' : null }, ...kids);
     list.push(el('li', { class: now ? 'is-now' : done ? 'is-done' : '' }, chip));
   });
   $('setup-steps').replaceChildren(...list);
@@ -361,10 +357,13 @@ function render(focus) {
   $('setup-body').replaceChildren(...body);
   $('setup-foot').hidden = step === 'done';
   $('setup-back').hidden = at === 0 && !d.again;
+  // Cancel is the kit's outline button; Finish, which ends the wizard, is the kit's finish (bl-btn--ok).
   $('setup-back').textContent = at === first() ? 'Cancel' : 'Back';
+  $('setup-back').classList.toggle('bl-btn--outline', at === first());
   $('setup-restore').hidden = step !== 'welcome' || !!d.again;
   $('setup-next').hidden = false;
   $('setup-next').textContent = { access: 'Finish' }[step] || 'Next';
+  $('setup-next').classList.toggle('bl-btn--ok', step === 'access');
   showProblem();
   check();
   const f = focus ? $(focus) : $('setup-body').querySelector('input:not([type="radio"])');
