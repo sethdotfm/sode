@@ -157,6 +157,17 @@
   .sode-gridpanel__xp:is([data-row], [data-col]):not([aria-disabled="true"]) {
   background-color: color-mix(in oklab, var(--bl-text) 12%, var(--sode-patch-field));
 }
+/* A staged route's row and column bands are neutral here too (G1): a text-color wash, not the role colors. */
+.sode-gridpop .sode-gridpanel__xp[data-staged-row]:not([data-s="staged"])::before {
+  background-image: linear-gradient(color-mix(in oklab, var(--bl-text) 22%, transparent), color-mix(in oklab, var(--bl-text) 22%, transparent));
+}
+.sode-gridpop .sode-gridpanel__xp[data-staged-col]:not([data-s="staged"])::before {
+  background-image: linear-gradient(color-mix(in oklab, var(--bl-text) 22%, transparent), color-mix(in oklab, var(--bl-text) 22%, transparent));
+}
+.sode-gridpop .sode-gridpanel__xp[data-staged-row][data-staged-col]:not([data-s="staged"])::before {
+  background-image: linear-gradient(color-mix(in oklab, var(--bl-text) 22%, transparent), color-mix(in oklab, var(--bl-text) 22%, transparent)),
+    linear-gradient(color-mix(in oklab, var(--bl-text) 22%, transparent), color-mix(in oklab, var(--bl-text) 22%, transparent));
+}
 /* Routes already in the preset (the press policy's data-mark, gridpanelnodes.js): a square accent box with a wash,
    apart from the round pulsing staged ring and the round cursor. Names with a row get the accent wash and bar, as
    Find's amber. */
