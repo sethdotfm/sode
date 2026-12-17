@@ -495,10 +495,14 @@
   display: flex;
 }
 
+/* One column for every section and the Save bar, as the kit's settings page. It holds a kit table's floor
+   (.bl-grid-body > .bl-table min-width), the big scroll bar's room beside it and the grid's two edges. So the Routers
+   tables fit with no sideways scroll, also while their rows scroll. */
 .sode__settings {
+  --sode-settings-w: calc(var(--bl-page-min-w) + var(--sode-bigscroll-w) + 2 * var(--bl-border-w));
   align-items: stretch;
   gap: calc(var(--bl-space-10) + var(--bl-space-5));
-  max-width: 40rem;
+  max-width: var(--sode-settings-w);
 }
 .sode__toc {
   position: sticky;
@@ -545,12 +549,12 @@
 /* Media rems are 16px, not the root size. Below about 1380px the centered form leaves no room on its left, so it moves right of the sidebar. */
 @media (min-width: 73.75rem) {
   .sode__settings {
-    margin-inline: max(var(--bl-space-4) + 12.5rem + var(--bl-space-8), calc((100% - 40rem) / 2)) auto;
+    margin-inline: max(var(--bl-space-4) + 12.5rem + var(--bl-space-8), calc((100% - var(--sode-settings-w)) / 2)) auto;
   }
   .sode__toc {
     border-bottom: 0;
     flex-direction: column;
-    left: max(var(--bl-space-4), calc(50% - var(--sode-page-bar) / 2 - 20rem - 12.5rem - var(--bl-space-8)));
+    left: max(var(--bl-space-4), calc(50% - var(--sode-page-bar) / 2 - var(--sode-settings-w) / 2 - 12.5rem - var(--bl-space-8)));
     overflow-x: hidden;
     position: fixed;
     top: calc(10vh + var(--sode-down-h, 0px) + var(--sode-notsaved-h, 0px));
@@ -570,14 +574,6 @@
   }
   .sode__settings > :is(.sode__group, .sode__topic) {
     scroll-margin-top: calc(var(--bl-space-10) + var(--sode-down-h, 0px));
-  }
-  /* Routers, Tie lines and Protects hold tables, so they take a wider measure to the right; form sections keep 40rem.
-     The width stops a gutter short of the page bar. The left edge is the .sode__settings margin above: keep in step. */
-  :root:not([data-layout="phone"]) .sode__settings > [data-topic="routers"]:is(.sode__group, .sode__topic) {
-    width: min(
-      60rem,
-      100vw - var(--sode-page-bar) - var(--bl-space-4) - max(var(--bl-space-4) + 12.5rem + var(--bl-space-8), (100vw - var(--sode-page-bar) - 40rem) / 2)
-    );
   }
 }
 .sode__settings-head {
@@ -1071,10 +1067,6 @@
 /* After .sode__names, so the modifier wins. */
 .sode__names--start {
   justify-content: flex-start;
-}
-/* The one Save's bar is the kit's bl-savebar; it goes down over the page's bottom padding so no gap shows under it. */
-.bl-savebar.sode__savebar {
-  margin-bottom: calc(-1 * var(--sode-pad-bottom));
 }
 .sode__slide {
   --slide: 0px;

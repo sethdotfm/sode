@@ -34,7 +34,7 @@ const LAYOUT_WORD = new Set(
   ),
 );
 const LAYOUT_TOKEN =
-  /^--(sode-[\w-]+|bl-(space-\d+|control-h(-sm|-lg)?|z-[\w-]+|row-h|toolbar-h|target-min|scroll-(w|inset)(-lg)?|page-min-w|rolebar-w|menu-max-[hw]|overlay-margin|tip-max-w|drawer-w(-wide)?|field-min-w|state-border-w))$/;
+  /^--(sode-[\w-]+|bl-(space-\d+|control-h(-sm|-lg)?|z-[\w-]+|row-h|toolbar-h|target-min|scroll-(w|inset)(-lg)?|page-min-w|rolebar-w|menu-max-[hw]|overlay-margin|tip-max-w|drawer-w(-wide)?|field-min-w|(state-)?border-w))$/;
 const LENGTH = /^-?(\d+\.?\d*|\.\d+)(rem|px|em|%|vw|vh|dvh|svh|lvh|fr|ch|lh|cqi|cqb|cqw|cqh|vmin|vmax)?$/;
 const layoutValue = (val) =>
   val
