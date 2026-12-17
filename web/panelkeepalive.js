@@ -139,6 +139,9 @@ export function startKeepalive(call, id, form, preset = '', onName = () => {}, o
     return api;
   }
   const input = form.querySelector('input');
+  const saveBtn = form.querySelector('button');
+  // Commit only while a typed name waits to be saved (llms.txt: commit = unsaved edits exist).
+  input.addEventListener('input', () => saveBtn.classList.toggle('bl-btn--commit', !!deviceFrom(input.value)));
   const save = () => {
     device = deviceFrom(input.value);
     if (!device) return input.focus();
@@ -147,7 +150,7 @@ export function startKeepalive(call, id, form, preset = '', onName = () => {}, o
     run();
   };
   form.hidden = false;
-  form.querySelector('button').addEventListener('click', save);
+  saveBtn.addEventListener('click', save);
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') save();
   });

@@ -37,16 +37,19 @@
     <div class="bl-toolbar__title sode-panels__title" id="panel-title" role="heading" aria-level="1"><span class="sode-bar__site">Sode</span> Panel</div>
     <span id="panel-instance" hidden></span>
     <span class="bl-toolbar__spacer sode-panels__spacer"></span>
-    <button class="bl-btn bl-btn--sm bl-btn--icon" id="panel-kiosk" type="button" aria-pressed="false" aria-label="Kiosk mode"></button>
-    <button class="bl-btn bl-btn--sm bl-btn--icon" id="panel-screen" type="button" aria-pressed="false" aria-label="Full screen"></button>
-    <button class="bl-btn bl-btn--sm bl-btn--icon" id="panel-full" type="button" aria-pressed="false" aria-label="Full width"></button>
+    <button class="bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm" id="panel-kiosk" type="button" aria-pressed="false" aria-label="Kiosk mode"></button>
+    <button class="bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm" id="panel-screen" type="button" aria-pressed="false" aria-label="Full screen"></button>
+    <button class="bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm" id="panel-full" type="button" aria-pressed="false" aria-label="Full width"></button>
   </header>
   <p class="bl-hint sode__hint" id="panels-note"></p>
-  <div class="sode-panel__device" id="panel-device" hidden>
-    <label for="panel-device-name">Instance name
-      <input class="bl-input" id="panel-device-name" type="text" maxlength="40" autocomplete="off" placeholder="Lobby tablet">
-    </label>
-    <button class="bl-btn bl-btn--commit" type="button">Save</button>
+  <!-- A small kit panel. Save is plain until a name is typed, then commit (panelkeepalive.js). -->
+  <div class="bl-panel sode-panel__device" id="panel-device" hidden>
+    <div class="bl-body sode-panel__device-row">
+      <label for="panel-device-name">Instance name
+        <input class="bl-input" id="panel-device-name" type="text" maxlength="40" autocomplete="off" placeholder="Lobby tablet">
+      </label>
+      <button class="bl-btn" type="button">Save</button>
+    </div>
   </div>
   <div class="sode-panel__foot" id="panel-foot">
     <p class="bl-note bl-note--error sode-panel__status" id="panel-status" role="status" hidden></p>
