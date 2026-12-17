@@ -344,7 +344,8 @@ type Level struct {
 func (c Config) LevelMap() []Level { return c.LevelMapOf(c.DefaultRouter()) }
 
 // LevelMapOf gives the levels of router rc: its count, wire offset and numbering, with the level colors of the config.
-// UI 1 gets the video swatch, the rest the 16 audio swatches.
+// UI 1 gets the video swatch, the rest the 16 audio swatches. A level with no color of its own takes the default
+// colors in turn. Past 17 it starts them again (levels.js levelDefaultOf), so every level has a hex color.
 func (c Config) LevelMapOf(rc Router) []Level {
 	out := make([]Level, rc.Levels)
 	for i := range out {
@@ -355,8 +356,8 @@ func (c Config) LevelMapOf(rc Router) []Level {
 		}
 		if i < len(c.LevelColors) && c.LevelColors[i] != "" {
 			l.Color = c.LevelColors[i]
-		} else if i < len(DefaultLevelColors) {
-			l.Color = DefaultLevelColors[i]
+		} else {
+			l.Color = DefaultLevelColors[i%len(DefaultLevelColors)]
 		}
 		out[i] = l
 	}

@@ -617,12 +617,17 @@ html[data-alt] .sode__chip-key {
   margin: var(--bl-space-3) 0;
   width: 100%;
 }
-/* One row: the heading, Edit, Show all, then the bookmark chips, which take the rest of the row. */
+/* The heading is the kit's section title, on a row of its own over the rule, as History's is. Under it, one row: Edit,
+   All presets, then the bookmark chips, which take the rest of the row. */
 #patch-view .sode__presets {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+  row-gap: 0;
 }
 #patch-view .sode__presets > .sode__label {
-  flex: none;
+  flex: 1 0 100%;
+}
+#patch-view .sode__presets > .sode__sets {
+  min-width: 0;
 }
 .sode__presets > .sode__sets {
   flex: 1;
@@ -816,9 +821,9 @@ html[data-alt] .sode__chip-key {
   }
 }
 
+/* The kit's section title draws the rule and the room under it. */
 #patch-view > .sode__history {
   margin-top: var(--bl-space-6);
-  padding-top: var(--bl-space-6);
 }
 
 /* Pick mode (historypick.js): the bar says what the next click does; patch boxes and presets wait. */

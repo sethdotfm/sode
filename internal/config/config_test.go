@@ -151,6 +151,21 @@ func TestLevelColors(t *testing.T) {
 	}
 }
 
+// A level past the 17 defaults takes them again from the start. So every level has a hex color, and its number gets
+// readable ink (levels.js inkFor). levels.js levelDefaultOf takes the hello's levelDefaults in the same way.
+func TestLevelColorsGoRoundPastTheDefaults(t *testing.T) {
+	c := Defaults()
+	c.Routers[0].Levels = 36
+	c.LevelColors = []string{}
+	c.Normalize()
+	ls := c.LevelMap()
+	for _, ui := range []int{18, 19, 34, 35, 36} {
+		if want := DefaultLevelColors[(ui-1)%len(DefaultLevelColors)]; ls[ui-1].Color != want {
+			t.Errorf("level %d color %q, want %q", ui, ls[ui-1].Color, want)
+		}
+	}
+}
+
 func TestParseLevels(t *testing.T) {
 	got, err := ParseLevels("3-1, 5,5", 17)
 	if err != nil || !reflect.DeepEqual(got, []int{1, 2, 3, 5}) {

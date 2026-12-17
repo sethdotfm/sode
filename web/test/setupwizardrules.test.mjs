@@ -185,6 +185,11 @@ test('the level guide labels the typed count in the picked numbering and keeps t
   assert.equal(l[0].color, '#7ae85a');
   assert.equal(l[1].swatch, '01');
   assert.equal(l[17].swatch, '01'); // 16 audio swatches, then round again
+  assert.equal(l[1].color, undefined);
+  const d = guideLevels('19', '1', [{ ui: 1, color: '#7ae85a' }], ['#111111', '#222222']);
+  assert.equal(d[0].color, '#7ae85a');
+  assert.equal(d[1].color, '#222222');
+  assert.equal(d[18].color, '#111111'); // past the defaults, round again
 });
 
 test('a restore without PINs takes a new PIN only when both entries agree', () => {

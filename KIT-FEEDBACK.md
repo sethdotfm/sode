@@ -30,6 +30,36 @@ Types:
 
 <!-- Add the newest entry below this line. -->
 
+### 2026-12-16 · look · The role bar squares the corners of an input
+
+- **Kit version:** 0.2.2
+- **Where:** web/index.html (the Source and Destination boxes), web/vendor/belay-ui/css/bl.css:2381
+- **What happened:** `bl-rolebar--source` and `bl-rolebar--dest` replace the left border of the element. On a `bl-input` the left corners become square, and the focus ring does not go all the way round. Next to the kit's round + button, the box looks cut off.
+- **What was expected:** A role mark for an input that keeps its four round corners and its full border, for example a strip inside the border.
+- **Workaround:** The main page composer boxes draw the role strip as a `background-image` inside the border (ADR 0014, "The main page composer is Sode's own size"; web/test/kitlook.test.mjs ALLOW).
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · No level button, and no ink token for text on a signal color
+
+- **Kit version:** 0.2.2
+- **Where:** web/levelbox.js, web/desktop.css (`.sode__lpick`), web/base.css (`.sode__pick`, `.sode__slot`)
+- **What happened:** A level pick is a `bl-btn bl-btn--sm` with `aria-pressed` and a thin `bl-level` stripe. When it is on, it shows the kit's grey latch, so 17 levels that are on look like 17 grey buttons with thin lines. The kit's pressed ink (`--bl-text-on-latch`) is for the grey latch, and it does not have contrast on an amber or yellow signal color.
+- **What was expected:** A level button that fills with its level color when it is on, and an ink token for text on each signal color.
+- **Workaround:** A level that is on fills its pick or slot with its color from the Level colors setting, with an ink that Sode calculates for that color (ADR 0014, "The main page composer is Sode's own size"; web/test/kitlook.test.mjs ALLOW).
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · No large field for a main entry box
+
+- **Kit version:** 0.2.2
+- **Where:** web/index.html (the Source, Destination and Levels boxes), web/history.css (`.sode__patch`)
+- **What happened:** The kit has no large field and no text size utility. `bl-btn--lg` and `--bl-control-h-lg` give 44 px at Density 2, with the body text size. The main entry boxes then have the same weight as a filter box, and nothing on the page shows where to start.
+- **What was expected:** A large field and a large button for the main entry of an app, with a large text size that follows Density and Scale.
+- **Workaround:** The main page composer is `calc(var(--bl-control-h) + var(--bl-space-9))` high, with `font-size` `--bl-text-xl` in the boxes and `--bl-text-lg` on Take (ADR 0014, "The main page composer is Sode's own size"; web/test/kitlook.test.mjs ALLOW).
+- **Found by:** agent
+- **Reported:** no
+
 ### 2026-12-16 · gap · No protect color for a mark
 
 - **Kit version:** 0.2.2
@@ -96,7 +126,7 @@ Types:
 - **Where:** web/base.css (`.sode-well`, `.sode-btn--fill`)
 - **What happened:** `--bl-edge` on `bl-input`, `bl-select` and `bl-textarea` shows little against a dark page, and `bl-btn--outline` is an edge with no fill. Operators did not see a field or a button at a glance.
 - **What was expected:** A field edge with more contrast, and a filled secondary button whose off look is darker than its on look.
-- **Workaround:** none since 2026-12-16. The owner chose "Kit wins everywhere" (ADR 0014 addendum), so Sode shows the kit's look as it is.
+- **Workaround:** The three main page composer boxes have a `border-color` of `--bl-text-muted` (ADR 0014, "The main page composer is Sode's own size"; web/test/kitlook.test.mjs ALLOW). Other fields show the kit's edge as it is.
 - **Found by:** agent
 - **Reported:** no
 
