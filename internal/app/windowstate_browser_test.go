@@ -37,7 +37,7 @@ func TestChromeSettingsWindowState(t *testing.T) {
 		return s + ' | ' + look + ' | ' + document.getElementById('settings-path').textContent;
 	})()`
 	b.waitFor("clean Settings: no frame, the kit's plain Save", state+`.startsWith('none | plain | ')`)
-	b.waitFor("the save bar is the kit's", `!!document.querySelector('.bl-savebar > .bl-savebar__row > #settings-save')`)
+	b.waitFor("the save bar is the kit's", `!!document.querySelector('.bl-savebar > .bl-savebar__row > .bl-row > #settings-save')`)
 
 	b.eval(`(() => { const f = document.getElementById('cfg-lockout'); f.value = '900'; f.dispatchEvent(new Event('input', { bubbles: true })); f.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`)
 	b.waitFor("an edit: the commit frame, an amber Save and the words", state+` === 'bl-state-commit | commit | Unsaved changes'`)

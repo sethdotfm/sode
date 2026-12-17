@@ -33,11 +33,17 @@ const gridSweep = `(async () => {
 		await frame();
 		times.push(performance.now() - t0);
 		most = Math.max(most, count());
-		// The crosspoint in the middle of the view is drawn at every step. Crosspoints have a 2 px gap between them, so
-		// a point in a gap tries 3 px each way too.
+		// The crosspoint in the middle of the view is drawn at every step. A crosspoint is a kit button with round
+		// corners and a gap round it, so a fixed point can fall in the gap or a corner. The probe asks the centre of
+		// the cell that covers the point, from the grid's own geometry: the field's origin, the name bars (the probe)
+		// and the crosspoint pitch.
 		const r = sc.getBoundingClientRect(), x = r.left + r.width * 0.6, y = r.top + r.height * 0.6;
-		const xpAt = (dx) => document.elementsFromPoint(x + dx, y + dx).some((n) => n.classList?.contains('sode-gridpanel__xp'));
-		if (![0, 3, -3].some(xpAt)) missing++;
+		const f = sc.querySelector('.sode-gridpanel__field').getBoundingClientRect();
+		const bars = sc.querySelector('.sode-gridpanel__probe').getBoundingClientRect();
+		const pitch = sc.querySelector('.sode-gridpanel__probe-xp').getBoundingClientRect().width;
+		const centre = (p, start) => start + (Math.floor((p - start) / pitch) + 0.5) * pitch;
+		const cx = centre(x, f.left + bars.width), cy = centre(y, f.top + bars.height);
+		if (!document.elementsFromPoint(cx, cy).some((n) => n.classList?.contains('sode-gridpanel__xp'))) missing++;
 	}
 	mo.takeRecords().forEach((r) => { added += els(r.addedNodes); removed += els(r.removedNodes); });
 	mo.disconnect();
@@ -53,16 +59,23 @@ const bandSweep = `(async () => {
 	const y = 'KIND' === 'dsts';
 	const pinned = () => [...grid.querySelectorAll('.sode-gridpanel__corner .sode-gridpanel__' + (y ? 'dst' : 'src') + ':not([hidden])')];
 	const first = () => Math.min(...pinned().map((n) => Number(y ? n.dataset.dst : n.dataset.src)));
+	const pins = document.querySelector('.sode-gridpanel__pins--' + (y ? 'y' : 'x'));
+	const bar = () => (y ? pins.scrollTop : pins.scrollLeft);
 	const xp = document.querySelector('.sode-gridpanel__probe-xp').getBoundingClientRect().width;
-	// The band's first pin: its pools are in no order, and the part pin past the band is drawn too.
+	const frame = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+	const rest = async () => { for (let f = 0, p = -1; f < 15 && p !== bar(); f++) { p = bar(); await frame(); } };
+	// The sweep starts with the band at rest: a glide that an earlier wheel started moves the first pin.
+	await rest();
+	// The wheel goes to the middle of the band, which the band's own bar spans. A point from a pin could fall on the
+	// band's edge while the band shows the part of a pin, and a wheel there scrolls the grid, not the band.
 	const r = pinned().map((n) => n.getBoundingClientRect()).sort((p, q) => (y ? p.top - q.top : p.left - q.left))[0];
-	const at = y ? { clientX: r.right + 200, clientY: r.bottom - 2 } : { clientX: r.right - 2, clientY: r.bottom + 200 };
+	const box = pins.getBoundingClientRect();
+	const at = y ? { clientX: r.right + 200, clientY: (box.top + box.bottom) / 2 } : { clientX: (box.left + box.right) / 2, clientY: r.bottom + 200 };
 	const top = sc.scrollTop, left = sc.scrollLeft, was = first();
 	let added = 0, removed = 0, moved = false;
 	const els = (list) => [...list].filter((n) => n.nodeType === 1).length;
 	const mo = new MutationObserver((recs) => { for (const q of recs) { added += els(q.addedNodes); removed += els(q.removedNodes); } });
 	mo.observe(grid, { childList: true, subtree: true });
-	const frame = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
 	const times = [];
 	for (const dir of [1, -1]) {
 		for (let k = 0; k < 60; k++) {
@@ -74,6 +87,9 @@ const bandSweep = `(async () => {
 			if (first() === before) break;
 			moved = true;
 			times.push(performance.now() - t0);
+			// Every other step lets the glide end first, so the next step starts from a band at rest, as a wheel notch
+			// after a pause does.
+			if (k % 2) await rest();
 		}
 	}
 	mo.takeRecords().forEach((q) => { added += els(q.addedNodes); removed += els(q.removedNodes); });

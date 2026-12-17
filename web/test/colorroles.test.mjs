@@ -104,7 +104,8 @@ test('a neutral alert and toast have no blue: the kit ok class on each one', () 
 });
 
 test('unsaved work is amber, never red, and a clean Save has no state color', () => {
-  assert.match(src.get('index.html'), /class="bl-note bl-note--warn" id="settings-unsaved"/);
+  // The Exit warning is plain strong text: the commit frame and the amber Save carry the meaning, and warn is device state.
+  assert.match(src.get('index.html'), /class="bl-note bl-text-strong" id="settings-unsaved"/);
   assert.match(src.get('bookmarkeditor.js'), /toggle\('bl-btn--commit', dirty && !ro\)/);
   assert.match(src.get('presets.js'), /toggle\('bl-btn--commit', dirty\)/);
   // Settings: the kit's commit frame and an amber Save while edits are unsaved, busy while a Save waits.

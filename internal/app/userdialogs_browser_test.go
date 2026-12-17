@@ -67,20 +67,23 @@ func TestChromeManageUsersDialog(t *testing.T) {
 	b.eval(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))`)
 	b.shot("users")
 
-	// B2-26: every column with words has a head, in the field label's type.
+	// B2-26: every column with words has a head, in the kit's caption type (bl-label).
 	if got := evalText(b, `[...document.querySelectorAll('.sode__users-head > span')].map((s) => s.textContent).join(',')`); got != "Name,PIN,Role" {
 		t.Errorf("column heads %q, want Name,PIN,Role", got)
 	}
 	if got := evalText(b, `(() => {
-		const h = getComputedStyle(document.querySelector('.sode__users-head'));
+		const head = document.querySelector('.sode__users-head');
 		const probe = document.createElement('span');
-		probe.style.fontSize = 'var(--bl-text-sm)';
-		probe.style.fontWeight = 'var(--bl-weight-medium)';
-		document.querySelector('.sode__users-head').append(probe);
-		const p = getComputedStyle(probe);
-		const got = h.fontSize + ' ' + h.fontWeight, want = p.fontSize + ' ' + p.fontWeight;
+		probe.className = 'bl-label';
+		head.after(probe);
+		const type = (e) => {
+			const s = getComputedStyle(e);
+			return [s.fontSize, s.fontWeight, s.letterSpacing, s.textTransform, s.color].join(' ');
+		};
+		const want = type(probe);
 		probe.remove();
-		return got === want ? 'ok' : got + ' want ' + want;
+		const bad = [...head.children].map(type).filter((got) => got !== want);
+		return bad.length === 0 ? 'ok' : bad.join('; ') + ' want ' + want;
 	})()`); got != "ok" {
 		t.Errorf("column head type: %s", got)
 	}

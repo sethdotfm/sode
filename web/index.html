@@ -731,14 +731,16 @@
 
     <div class="bl-savebar sode__savebar">
       <div class="bl-note bl-note--error" id="settings-err" role="alert" hidden></div>
-      <div class="bl-note bl-note--warn" id="settings-unsaved" role="alert" hidden>Unsaved changes</div>
+      <div class="bl-note bl-text-strong" id="settings-unsaved" role="alert" hidden>Unsaved changes</div>
       <div class="bl-savebar__row">
-        <button type="button" class="bl-btn" id="settings-exit">Exit</button>
-        <span class="bl-hint sode__hint" id="settings-path"></span>
-        <button type="submit" class="bl-btn" id="settings-save">Save</button>
+        <span class="bl-hint sode__hint" id="settings-path" role="status"></span>
+        <span class="bl-row bl-push">
+          <button type="button" class="bl-btn bl-btn--outline" id="settings-exit">Exit</button>
+          <button type="submit" class="bl-btn" id="settings-save">Save</button>
+        </span>
       </div>
-      <div class="sode__foot" id="settings-foot"><span aria-hidden="true"></span></div>
     </div>
+    <div class="sode__foot" id="settings-foot"><span aria-hidden="true"></span></div>
   </form>
 
   <div class="sode-m" id="mobile-view">

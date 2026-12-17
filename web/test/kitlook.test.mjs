@@ -34,7 +34,7 @@ const LAYOUT_WORD = new Set(
   ),
 );
 const LAYOUT_TOKEN =
-  /^--(sode-[\w-]+|bl-(space-\d+|control-h(-sm|-lg)?|z-[\w-]+|row-h|toolbar-h|target-min|scroll-(w|inset)(-lg)?|page-min-w|rolebar-w|menu-max-[hw]|overlay-margin|tip-max-w|drawer-w(-wide)?|field-min-w|state-border-w))$/;
+  /^--(sode-[\w-]+|bl-(space-\d+|control-h(-sm|-lg)?|z-[\w-]+|row-h|toolbar-h|target-min|scroll-(w|inset)(-lg)?|page-min-w|rolebar-w|menu-max-[hw]|overlay-margin|tip-max-w|drawer-w(-wide)?|field-min-w|(state-)?border-w))$/;
 const LENGTH = /^-?(\d+\.?\d*|\.\d+)(rem|px|em|%|vw|vh|dvh|svh|lvh|fr|ch|lh|cqi|cqb|cqw|cqh|vmin|vmax)?$/;
 const layoutValue = (val) =>
   val
@@ -212,38 +212,10 @@ const css = readdirSync(web)
   .sort()
   .map((f) => [f, declarations(readFileSync(join(web, f), 'utf8'))]);
 
-// Declarations that are not layout, by file. A wave that strips a file lowers its number; a number never goes up.
-// Waves 2 and 3 take every file to 0.
-const BASE = {
-  'approvalcards.css': 0,
-  'bar.css': 0,
-  'base.css': 0,
-  'desktop.css': 0,
-  'exportimport.css': 0,
-  'gridpanel.css': 0,
-  'gridpanelphone.css': 0,
-  'gridpopup.css': 0,
-  'history.css': 0,
-  'lock.css': 0,
-  'log.css': 0,
-  'mobile.css': 0,
-  'palette.css': 0,
-  'panelmon.css': 0,
-  'panels.css': 0,
-  'routers.css': 0,
-  'setup.css': 0,
-  'tiepicker.css': 0,
-  'touch.css': 0,
-};
-
-test('Sode CSS sets only layout: the count of other declarations in each file is its baseline', () => {
-  const counts = Object.fromEntries(css.map(([f, ds]) => [f, ds.filter((d) => failing(d) && !allowOf(d)).length]));
-  const off = Object.keys({ ...counts, ...BASE }).filter((f) => counts[f] !== BASE[f]);
-  assert.deepEqual(
-    off.map((f) => `${f}: ${counts[f]} (baseline ${BASE[f]})`),
-    [],
-    `Counts now: ${JSON.stringify(counts)}. A count above its baseline is a new look in Sode CSS: use the kit part. Below it: lower BASE.`,
-  );
+// Every file in web/*.css, a new one too, has no declaration that is not layout outside ALLOW.
+test('Sode CSS sets only layout: no other declaration outside ALLOW', () => {
+  const bad = css.flatMap(([f, ds]) => ds.filter((d) => failing(d) && !allowOf(d)).map((d) => `${f}:${d.line} ${d.sel} { ${d.prop}: ${d.val} }`));
+  assert.deepEqual(bad, [], 'A look in Sode CSS: use the kit part in the markup, or ask the owner for an ALLOW entry.');
 });
 
 test('each ALLOW entry exempts something and names its reason', () => {

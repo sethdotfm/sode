@@ -256,11 +256,12 @@ func TestChromeRouterListManyRouters(t *testing.T) {
 	})()`)
 	b.shot("list")
 	b.eval(`document.querySelector('#conn .sode-routerlist__body a').click(); true`)
-	b.waitFor("Settings opens at router C's row", `(() => {
+	// The Routers section starts near the top of the view: a list redraw while the page scrolls must not stop it.
+	b.waitFor("Settings opens at the Routers section with router C's row", `(() => {
 		const row = document.querySelector('#routers-list > [data-router="`+uids[2]+`"]');
 		if (document.documentElement.dataset.view !== 'settings' || !row) return false;
-		const r = row.getBoundingClientRect();
-		return r.top >= 0 && r.bottom <= innerHeight && row.contains(document.activeElement) && document.querySelector('#conn > .sode-statusinfo').hidden;
+		const r = row.getBoundingClientRect(), sec = document.querySelector('[data-section="routers"]').getBoundingClientRect();
+		return sec.top >= 0 && sec.top < innerHeight / 4 && r.top >= 0 && r.bottom <= innerHeight && row.contains(document.activeElement) && document.querySelector('#conn > .sode-statusinfo').hidden;
 	})()`)
 
 	b.eval(`document.getElementById('settings-exit').click(); true`)
