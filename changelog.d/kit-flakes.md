@@ -1,1 +1,0 @@
-- Fixed: On the main page, the open Next chip stays open under a still pointer when a new history entry comes. Before, it shut and grew open again.

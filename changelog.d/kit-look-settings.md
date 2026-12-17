@@ -1,6 +1,0 @@
-- Changed: The Lock is the kit's dialog on the kit's scrim. It shows no frame of its own; offline, it has the kit's offline frame. The pad and the lock chip do not fade or slide.
-- Changed: The setup wizard is the kit's large dialog, centred under the toolbar. Its steps are kit tabs and its Access table is the kit's compact table. A mistake in its footer is the kit's error note.
-- Changed: The Communication Log uses kit parts. The time range is a segmented group, and a problem row has the kit's red bar. The One bar note is a kit banner.
-- Changed: In Settings > Routers, a router is a kit chip and the router on show is the selected chip. A router that is not connected shows the kit's status dot. A field with a mistake is the kit's error field.
-- Changed: In the Tie line picker, each tie line is a kit panel. The chosen one has the kit's tie line fill, and a held one has the kit's locked look. The cable and the state bars do not change.
-- Changed: In Settings > Routers, the Protects list and the Tie lines list are kit tables. Their column heads stay in view while the rows scroll, and each router or router pair has a heading row. In a narrow window the tables scroll sideways.
