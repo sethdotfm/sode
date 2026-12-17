@@ -4,6 +4,7 @@
 import { $, el, on } from './core.js';
 import { lockout } from './lockout.js';
 import { churnKey } from './lockrules.js';
+import { focusBox } from './dialogkeys.js';
 
 // verb(plan) is the word for the title and button; summary(plan, { prot, spaceHint }) the body nodes; prompt(key, plan)
 // the foot's nodes. spaceHint: the
@@ -53,9 +54,8 @@ export function keyConfirm({ prompt, verb: verbOf, summary, enter = () => false,
       $('confirm-ok').disabled = true;
       $('confirm').hidden = false;
       shown = api;
-      // The dialog takes the keys (the letter, Enter, Esc). focusVisible false: no focus ring goes round the whole
-      // dialog, since the kit's accent ring would read as selected.
-      $('confirm-dialog').focus({ focusVisible: false });
+      // The dialog takes the keys (the letter, Enter, Esc).
+      focusBox($('confirm-dialog'));
       cur = {
         plan,
         prot,

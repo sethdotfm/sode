@@ -271,9 +271,6 @@
 .sode__recent-head[hidden] {
   display: none;
 }
-.sode__scrim > .sode__filters {
-  width: 40rem;
-}
 .sode__filters .bl-modal__header {
   gap: var(--bl-space-3);
   flex-wrap: wrap;
@@ -646,9 +643,6 @@ html[data-alt] .sode__chip-key {
   align-items: flex-start;
 }
 
-.sode__scrim > .sode__presets-dlg {
-  width: 44rem;
-}
 .sode__preset-rows {
   display: flex;
   flex-direction: column;
@@ -744,9 +738,6 @@ html[data-alt] .sode__chip-key {
 }
 [data-bl-layout="phone"] .sode__preset-list {
   max-height: none;
-}
-.sode__scrim > .sode__rv {
-  width: 56rem;
 }
 .sode__rv-sec {
   display: flex;
@@ -889,12 +880,6 @@ html[data-alt] .sode__chip-key {
 }
 .sode__set .sode__status-badge {
   margin-inline-start: var(--bl-space-1);
-}
-/* Wide enough that no add row or bookmark row wraps at 1280 px. Only .sode-bm: the Filters dialog keeps 40rem. */
-@media (min-width: 600px) {
-  .sode__scrim > .sode-bm {
-    width: min(52rem, 100%);
-  }
 }
 .sode-bm__add {
   display: flex;

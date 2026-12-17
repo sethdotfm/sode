@@ -7,6 +7,7 @@ import { trusted } from './trusted.js';
 import { modal } from './modal.js';
 import { fetchProfile, saveProfile, profile, profileName } from './profile.js';
 import { prefFields, prefsWith, withParts, setSummary, presetSummary, without, canSeeProfiles, PROFILE_NOTICE } from './profilesrules.js';
+import { focusBox } from './dialogkeys.js';
 
 const err = el('div', { class: 'bl-note bl-note--error', role: 'alert', hidden: true });
 const note = el('span', { class: 'bl-hint sode__hint', role: 'status', 'aria-live': 'polite' });
@@ -26,7 +27,7 @@ body.append(mineSec);
 const dlg = modal({
   titleId: 'profiles-title',
   title: 'Profile',
-  cls: 'sode__filters sode__profiles-dlg',
+  cls: 'bl-modal--lg sode__filters sode__profiles-dlg',
   body: [body, err],
   foot: [note, btn('', 'Close', () => closeDialog())],
   onEsc() {
@@ -200,7 +201,7 @@ function openDialog(name) {
   isOpen = true;
   dlg.show();
   load(name);
-  dialog.focus();
+  focusBox(dialog);
 }
 
 function closeDialog() {

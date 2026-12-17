@@ -7,6 +7,7 @@ import { btn, check } from './formbits.js';
 import { question } from './modal.js';
 import { saveTemplateBody, templateGrid, groupTemplates, templateNote } from './templaterules.js';
 import { pagesOf } from './panelpages.js';
+import { focusBox } from './dialogkeys.js';
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
@@ -53,7 +54,6 @@ export function initTemplates(editor) {
       withSettings.label,
       withSources.label,
       withDests.label,
-      saveBtn,
     );
 
     function paintScopes() {
@@ -169,15 +169,24 @@ export function initTemplates(editor) {
       back: opener,
       titleId: 'tpl-title',
       title: 'Templates',
-      cls: 'sode-tpl',
+      cls: 'bl-modal--md sode-tpl',
       body: [listBox, form],
-      foot: [note, btn('', 'Close', () => close())],
+      // Save template is the body's last control, so it goes first in the footer and the tab order stays.
+      foot: [
+        note,
+        el(
+          'span',
+          'sode__foot-end',
+          saveBtn,
+          btn('', 'Close', () => close()),
+        ),
+      ],
     });
     const close = () => q.close(null);
 
     paintScopes();
     paintList();
-    q.dialog.focus();
+    focusBox(q.dialog);
     call('api/v1/panel-templates')
       .then((r) => (templates = r.templates))
       .catch((e) => {

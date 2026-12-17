@@ -1,0 +1,4 @@
+- Changed: Dialogs use the kit's sizes. The PIN prompts, Change PIN and Send a copy are 460 px wide, and most dialogs are 600 px wide. Keyboard shortcuts, Edit Presets, Edit Bookmarks, Review and Profile are 860 px wide. Long lines wrap. Manage users and the Tie line picker keep their own wider sizes.
+- Changed: No accent ring goes round a whole dialog when it opens from the keyboard. Focus and the Enter key stay where they were.
+- Changed: Dialogs with tabs keep one top and one height on every tab, so the tab strip stays under the pointer. These are Manage users, Export & Import, Share, Push and Inbox.
+- Changed: In Templates, Save template is in the footer, next to Close.

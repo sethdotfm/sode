@@ -10,6 +10,7 @@ import { desktopOnly } from './desktoponly.js';
 import { inbox, ask, showToasts } from './inbox.js';
 import { choicesFor, missingText } from './importrules.js';
 import * as R from './inboxrules.js';
+import { focusBox } from './dialogkeys.js';
 
 const CAT_TEXT = { presets: 'Presets', filterSets: 'Filter sets', panels: 'Panels' };
 const when = (ms) => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
@@ -232,7 +233,7 @@ export function openDialog() {
   drawLists();
   ask({ t: 'inboxList' });
   dlg.show();
-  dlg.dialog.focus();
+  focusBox(dlg.dialog);
 }
 
 function close() {

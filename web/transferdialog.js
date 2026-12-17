@@ -10,6 +10,7 @@ import { sizeText } from './exportrules.js';
 import { post, call, downloadZip } from './exportcalls.js';
 import { importTab } from './importtab.js';
 import { keepFocus } from './transfertree.js';
+import { focusBox } from './dialogkeys.js';
 
 const SIZE_WAIT_MS = 300;
 const TITLE = 'Export & Import';
@@ -148,7 +149,7 @@ export function transferDialog({ id, cls, own = false, api, newPick, bodyOf, dra
       load();
     } else exportPanel.hidden = importer.panel.hidden = true;
     dlg.show();
-    dlg.dialog.focus();
+    focusBox(dlg.dialog);
   };
   return x;
 }

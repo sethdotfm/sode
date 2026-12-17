@@ -2,6 +2,7 @@
 
 import { $, el, on } from './core.js';
 import { mac, keyLabel } from './keys.js';
+import { focusBox } from './dialogkeys.js';
 
 // The open list's close, which a Lock runs.
 let shut = null;
@@ -28,7 +29,7 @@ export function shortcutList({ keyMode, fromHistory, enterKeys, focusFirst }) {
     fromHist = fromHistory(back);
     $('keys').hidden = false;
     shut = close;
-    $('keys-dialog').focus();
+    focusBox($('keys-dialog'));
   }
   function close(viaKeys = false) {
     shut = null;

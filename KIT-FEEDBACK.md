@@ -529,3 +529,13 @@ Types:
 - **Workaround:** `bl-chip bl-chip--static` with no role. The arrow, the order and the word Via tell the ends apart.
 - **Found by:** agent
 - **Reported:** no
+
+### 2026-12-17 · data · A modal size is only a least width
+
+- **Kit version:** 0.2.2
+- **Where:** web/vendor/belay-ui/css/bl.css (`.bl-modal { min-width: fit-content }`, `.bl-modal--md`), web/base.css (`.sode__scrim > .bl-modal`)
+- **What happened:** `min-width: fit-content` in a centred flex backdrop is the max-content width when the window has room. One long line of text (a hint, a key list) makes a `bl-modal--md` as wide as that line, so the size class does nothing and a dialog with tabs changes width on each tab.
+- **What was expected:** `bl-modal--xs|sm|md|lg` set the width, text wraps, and only content that cannot wrap makes the dialog wider.
+- **Workaround:** `.sode__scrim > .bl-modal { min-width: min-content }`.
+- **Found by:** agent
+- **Reported:** no
