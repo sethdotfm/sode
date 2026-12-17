@@ -109,7 +109,7 @@ export const ALLOW = [
   },
   {
     sel: /\.sode__(pick|slot|swatch)\b|sode__colorpick-under/,
-    why: 'A level shows its own color (level picks, the level color setting) until a later wave moves them to bl-level',
+    why: 'A level shows the color of the Level colors setting (the level picks of the Grid panel and the editor, the setting itself, the level bars of History). The kit bl-level has only its own fixed colors',
     ref: 'KIT-FEEDBACK.md: Level role color',
   },
   {
