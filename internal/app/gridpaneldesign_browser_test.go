@@ -42,16 +42,12 @@ func TestChromeGridPanelDesign(t *testing.T) {
 	}
 	rem := px(`parseFloat(getComputedStyle(document.documentElement).fontSize)`)
 
-	// The Grid's sizes (C2-44, O5): crosspoints 4.05rem, the Destination bar 11.7rem wide, the Source bar 6.3rem high,
-	// so 26 source columns show at 1920 px.
+	// The Grid's sizes (C2-44): crosspoints 4.5rem, the Destination bar 13rem wide, the Source bar 7rem high.
 	probe := b.boxesAny(".sode-gridpanel__probe")
-	near("the Destination bar's width", probe[0].Right-probe[0].Left, 11.7*rem)
-	near("the Source bar's height", probe[0].height(), 6.3*rem)
+	near("the Destination bar's width", probe[0].Right-probe[0].Left, 13*rem)
+	near("the Source bar's height", probe[0].height(), 7*rem)
 	xp := b.boxesAny(".sode-gridpanel__probe-xp")
-	near("a crosspoint", xp[0].Right-xp[0].Left, 4.05*rem)
-	if got := b.eval(`document.querySelectorAll('.sode-gridpanel__src:not([hidden])').length`); got.(float64) < 26 {
-		t.Errorf("%v source columns at 1920 px, want 26", got)
-	}
+	near("a crosspoint", xp[0].Right-xp[0].Left, 4.5*rem)
 	sm := b.tokenPx(".sode-gridpanel__deck", "--bl-text-sm")
 	for _, sel := range []string{".sode-gridpanel__find-input", "#panel-levels .sode__box-head"} {
 		near(sel+" text", font(sel), sm)

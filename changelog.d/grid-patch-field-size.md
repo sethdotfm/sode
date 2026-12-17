@@ -1,1 +1,0 @@
-- Changed: A Grid panel's crosspoints are 64.8 px at Scale 100 again, the old patch field's size, so 26 source columns show at 1920 px.
