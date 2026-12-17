@@ -36,3 +36,5 @@
 
 - overnight/kit: review fixes 8388091 merged (fast-forward); draft PR https://github.com/sethdotfm/sode/pull/951
 - integration/overnight: created off integration/kit-look; overnight/kit merged by fast-forward, no conflicts
+- integration/overnight: seam checks d7e650a and review fixes 770374b merged (fast-forward), all checks green; draft PR https://github.com/sethdotfm/sode/pull/952
+- REPORT.md written
