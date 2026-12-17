@@ -41,6 +41,28 @@ For the owner to confirm. These two follow the kit's GUIDE.md, and they change A
 
 Considered: keep `sode-btn--primary` and use green and red only as ADR 0013 says. Rejected: the owner chose the kit's look in all places, and a Sode button look is the thing that this decision removes.
 
+## Owner decision (2026-12-16): The main page composer is Sode's own size
+
+The owner liked the first demo (`integration/belay-ui`) more than the full integration. docs/research/kit-look-allowances.md compares the two, and its Status block gives the decisions. Points 1 to 3 of "Kit wins everywhere" stay. These changes apply:
+
+1. **Point 4 changes.** Control heights are the kit's everywhere but the main page composer: the Source, Destination and Levels boxes, the + button, the arrow, Take and Clear. They are one tall height, `calc(var(--bl-control-h) + var(--bl-space-9))` (64 px at Density 2), so they follow Density and Scale. The boxes have large text (`--bl-text-xl`), and Take has `--bl-text-lg`.
+2. **Point 5 changes.** The main page keeps the kit's app toolbar, placed in the page column, but its composer boxes are not kit inputs at the Density size. A large "Sode" title (`sode__mark`) is above the boxes, and the toolbar does not show the name a second time.
+3. **The composer boxes** have the bright resting edge (`--bl-text-muted`) and the role strip inside the border, so that the border and focus ring go all the way round. The kit's `bl-rolebar--*` squares the corners of an input.
+4. **Level colors come from the Level colors setting**, one source for the level picks, the History slots, the Grid pie and a Grid panel's picks. A level that is on fills its pick or slot with its color, with an ink that has contrast on that color.
+5. **The Grid** keeps the kit's crosspoint buttons and gets more round (section 3 of the proposal), with a tint on a routed crosspoint.
+
+New `ALLOW` entries in `web/test/kitlook.test.mjs`, the "main page composer" family. Each comes with the change that uses it, because the test fails an entry that exempts nothing:
+
+| Entry | Property | Reason |
+|---|---|---|
+| `sode__input`, `sode__patch` | `font-size` | Large text in the boxes and on Take. KIT-FEEDBACK.md: No large field for a main entry box |
+| `sode__lpick`, `sode__pick`, `sode__slot` | `color`, `background` | The Level colors setting fills a level that is on, with its ink. KIT-FEEDBACK.md: No level button, and no ink token for text on a signal color |
+| `sode__mark` | its font | The large "Sode" title |
+| `sode__input` | `border-color` | The bright resting edge. KIT-FEEDBACK.md: Control edge and outline button are too dim |
+| `sode__input` | `background-image` | The role strip inside the border. KIT-FEEDBACK.md: The role bar squares the corners of an input |
+
+Considered: keep "Kit wins everywhere" as it is. Rejected by the owner: without it, nothing on the main page shows a user where to start.
+
 ## What does not change
 
 - The dark cockpit: a normal, healthy state shows no color.

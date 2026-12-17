@@ -87,6 +87,8 @@ export function failing(d) {
 
 // The kept looks. Each entry is a family of Sode selectors that the kit has no part for. It gives its reason and the
 // KIT-FEEDBACK.md entry or owner decision. Keep the list short; a new entry needs the owner.
+// The "main page composer" family (ADR 0014, "The main page composer is Sode's own size") lists its entries. Each one
+// comes in with the CSS that uses it, because an entry that exempts nothing fails below.
 export const ALLOW = [
   {
     sel: /bigscroll/,
