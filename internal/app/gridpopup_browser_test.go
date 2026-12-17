@@ -127,10 +127,10 @@ func TestChromeMainGridPopup(t *testing.T) {
 		const [n, c, k, x] = ['#panel-staged', '.sode-gridpop__clear', '.sode-gridpop__take', '.sode-gridpop__close'].map((s) => q(s).getBoundingClientRect());
 		return n.right <= c.left && c.right <= k.left && k.right <= x.left && x.left - n.right < 300;
 	})()`)
-	// The kit wins (KIT-FEEDBACK.md: Badge without its status square): the count is the kit's badge as it is.
-	b.waitFor("the badge is the kit's badge, on Take's centre line", `(() => {
+	// The count is the small Sode chip (ADR 0015).
+	b.waitFor("the count is the Sode chip, on Take's centre line", `(() => {
 		const n = document.getElementById('panel-staged').getBoundingClientRect(), k = document.querySelector('#grid-pop .sode-gridpop__take').getBoundingClientRect();
-		return document.getElementById('panel-staged').classList.contains('bl-badge') && Math.abs((n.top + n.bottom) / 2 - (k.top + k.bottom) / 2) < 2;
+		return document.getElementById('panel-staged').classList.contains('sode-chip') && Math.abs((n.top + n.bottom) / 2 - (k.top + k.bottom) / 2) < 2;
 	})()`)
 
 	// One confirm sends one take: History shows one Group of 4 routes. The boxes hold one of them, so it goes once.

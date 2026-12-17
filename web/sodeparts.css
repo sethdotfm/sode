@@ -33,6 +33,7 @@
 }
 .sode-chip--sm {
   --sode-chip-h: var(--bl-control-h-sm);
+  font-size: var(--bl-text-xs);
   padding: 0 var(--bl-space-2);
 }
 .sode-chip--src {
@@ -43,6 +44,10 @@
 }
 .sode-chip--tie {
   border-left: var(--bl-rolebar-w) solid var(--bl-tieline);
+}
+/* A chip in a chip (a Via mark in a Feeding chip) is as high as its line. */
+.sode-chip .sode-chip {
+  --sode-chip-h: auto;
 }
 /* The selected item of a list of chips (the router list): the location mark, never the accent (llms.txt). */
 .sode-chip[aria-selected="true"] {

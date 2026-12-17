@@ -171,7 +171,7 @@ export function initFind(editor) {
     picked = picked.filter((k) => results.some((e) => e.key === k));
     chips.replaceChildren(
       ...['', ...CHIP_CATEGORIES].map((c) => {
-        const b = el('button', 'bl-chip', c ? icon(findIcon(c)) : null, c ? CATEGORY_LABEL[c] : 'All');
+        const b = el('button', 'bl-btn sode-chip', c ? icon(findIcon(c)) : null, c ? CATEGORY_LABEL[c] : 'All');
         b.type = 'button';
         b.setAttribute('aria-pressed', String(chip === c));
         b.addEventListener('click', () => {
