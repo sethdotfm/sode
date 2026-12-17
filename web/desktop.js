@@ -43,6 +43,7 @@ import {
   armedAdd,
   boxPatch,
   lastChip,
+  lastClass,
   VERBS,
   planVerb,
   planSummary,
@@ -240,9 +241,7 @@ function paintArmed() {
   const slot = $('dst-armed');
   slot.hidden = !d;
   const key = keyLabel('mod+enter');
-  slot.replaceChildren(
-    ...(d ? [el('span', null, `${key} adds:`), el('span', 'bl-chip bl-chip--static bl-rolebar--dest sode__end sode__end--dst', labelNode(d))] : []),
-  );
+  slot.replaceChildren(...(d ? [el('span', null, `${key} adds:`), el('span', 'bl-chip bl-chip--static sode__end sode__end--dst', labelNode(d))] : []));
   if (d) boxes.dst.input.setAttribute('aria-description', `${key} adds ${d.label}`);
   else boxes.dst.input.removeAttribute('aria-description');
 }
@@ -277,7 +276,7 @@ function renderChips() {
         renderChips();
         renderTally();
       });
-      const chip = el('span', 'bl-chip bl-chip--static bl-rolebar--dest sode__end sode__end--dst sode__dst-chip', labelNode(d), x);
+      const chip = el('span', 'bl-chip bl-chip--static sode__end sode__end--dst sode__dst-chip', labelNode(d), x);
       chip.setAttribute('role', 'listitem');
       return chip;
     }),
@@ -301,7 +300,7 @@ function renderLast() {
     const what = { src: 'source', dst: 'destination', lvl: 'levels' }[k];
     const chips = [];
     if (last[k]) {
-      const b = el('button', 'bl-chip sode__last', el('span', 'sode__tag', 'Last'), el('span', 'sode__last-text', ...last[k]));
+      const b = el('button', lastClass(k), el('span', 'sode__tag', 'Last'), el('span', 'sode__last-text', ...last[k]));
       setTip(b, `Last ${what} (${keyLabel(`ctrl+${key}`)})`);
       b.addEventListener('click', () => useLast(k));
       chips.push(b);
@@ -309,14 +308,14 @@ function renderLast() {
     if (k !== 'lvl' && next[k]) {
       const b = el(
         'button',
-        'bl-chip sode__last sode__next',
+        `${lastClass(k)} sode__next`,
         el('span', 'sode__tag', 'Next'),
         el('span', 'sode__next-open', el('span', 'sode__next-in', el('span', 'sode__last-text', ...next[k]))),
       );
       setTip(b, `Next ${what} (${keyLabel(`ctrl+shift+${key}`)})`);
       b.addEventListener('click', () => useLast(k, true));
       // The closed chip's room stays in the slot so nothing in the row moves.
-      chips.push(el('span', 'sode__next-slot', el('span', 'bl-chip sode__last sode__next-size', el('span', 'sode__tag', 'Next')), b));
+      chips.push(el('span', 'sode__next-slot', el('span', `${lastClass(k)} sode__next-size`, el('span', 'sode__tag', 'Next')), b));
     }
     for (const b of chips.flatMap((c) => (c.matches('button') ? [c] : [...c.querySelectorAll('button')]))) {
       b.type = 'button';

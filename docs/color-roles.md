@@ -22,7 +22,7 @@ Colors are of two kinds. **Identity** colors say what a thing is. They can alway
 | Source | `--bl-source` (sage) | Source ends, patch boxes and chips on the main page and every page that is not a panel page | The word Source, the box label, the "from" side of a route |
 | Destination | `--bl-dest` (khaki) | Destination ends, patch boxes and chips, the plan items in a Confirm | The word Destination, the box label, the "to" side of a route |
 | Level | The kit's `bl-level` swatch (`--video`, `--01` to `--16`) by position. The Grid panel's routed pie only: the level's own color (`levelStyle` in `web/levels.js`) | Only as the swatch of a level pick or slot that shows the level's label. Never as a state, a fill or an outline anywhere else | The level's label in the chip |
-| Tie line | `--bl-tieline` (slate) | Tie lines only: the chosen tie line, its dot and the cable in the Tie line picker, the wire of the tie confirm page, and the Via marks | The word Via, the tie line's name |
+| Tie line | `--bl-tieline` (slate) | Tie lines only: the chosen tie line, its dot and the cable in the Tie line picker, and the wire of the tie confirm page | The word Via, the tie line's name |
 
 The Communication Log (`/log`) and later monitoring pages show no identity fills, only state colors. A level chip with its label is the one exception.
 

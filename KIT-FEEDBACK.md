@@ -489,3 +489,13 @@ Types:
 - **Workaround:** `.sode__colorpick-under` sets opacity 0 on the native input. It is the one look of the old level color family left in the guard's ALLOW list.
 - **Found by:** agent
 - **Reported:** no
+
+### 2026-12-17 · gap · No static form of a source or destination name
+
+- **Kit version:** 0.2.2
+- **Where:** web/routes.js (`endShow`, `endButton`), web/viaview.js, web/tiepicker.js; the main page's Confirm, Replacing and the Tie line picker
+- **What happened:** The kit shows a source, destination or tie line name only as a crosspoint button (`bl-btn bl-xpt bl-xpt--source|dest|tieline`). A name that does nothing on a press (a Confirm's route, a Via mark) cannot be a button, and the kit's role bar goes only on a row, a panel or a field. So a name that only shows is a plain static chip, and it loses its role color.
+- **What was expected:** A static, non-interactive form of the crosspoint name (a chip or tag with the role fill), or a rule that says a role color is for pressable names only.
+- **Workaround:** `bl-chip bl-chip--static` with no role. The arrow, the order and the word Via tell the ends apart.
+- **Found by:** agent
+- **Reported:** no

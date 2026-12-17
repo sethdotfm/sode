@@ -5,7 +5,7 @@ import { el, S, needsLink, numText, srcItem, dstItem, tallyText, chevron, icon, 
 import { viaMark } from './viaview.js';
 import { listStep, addClick, pickOrAdd, keyLabel } from './keys.js';
 import { levelBar, levelText } from './levelview.js';
-import { srcRow, srcEnd } from './routes.js';
+import { srcRow, srcEnd, endShow, endButton } from './routes.js';
 import { fmtClock } from './device.js';
 import { windowAround, growEdge } from './listwindow.js';
 import { beforeGroups, failureGroups, stackBefore } from './history.js';
@@ -474,8 +474,8 @@ export function followBoxes(follows, levels, onPickDst, onAddDst, uid = '') {
     ...follows.map((f) => {
       const it = dstItem(f.dst, f.dstName, uid);
       const note = same(f.levels) ? null : el('span', 'bl-text-muted sode__hist-note', ` (${levelText(lv(f.levels), uid)})`);
-      if (!onPickDst) return el('span', 'bl-chip bl-chip--static bl-rolebar--dest sode__end sode__end--dst sode__end--follow', it.label, note);
-      const b = el('button', 'bl-chip bl-chip--static bl-rolebar--dest sode__end sode__end--dst sode__end--follow sode__end--pick', it.label, note);
+      if (!onPickDst) return endShow('dst', it.label, note);
+      const b = endButton('dst', it.label, note);
       b.type = 'button';
       b.tabIndex = -1;
       setTip(b, 'Use as destination');

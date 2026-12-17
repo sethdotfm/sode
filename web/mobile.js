@@ -31,7 +31,7 @@ import { paintRouters } from './connview.js';
 import { barMark } from './routerlinkrules.js';
 import { statusInfo } from './statusinfo.js';
 import { renderDegraded } from './degradedview.js';
-import { resultNode, patchPlan, rightsOff, lastTake, nextTake, armedAdd, boxPatch, lastChip } from './plans.js';
+import { resultNode, patchPlan, rightsOff, lastTake, nextTake, armedAdd, boxPatch, lastChip, lastClass } from './plans.js';
 import { layout, onLayout } from './layout.js';
 import { kbdUp } from './keyboard.js';
 import { presetHost } from './presets.js';
@@ -269,7 +269,7 @@ function renderLast() {
       .map((n) => {
         const v = lastChip(n ? nextTake(state) : lastTake(), state)[k];
         if (!v) return null;
-        const b = el('button', 'bl-chip sode__last', el('span', 'sode__tag', n || 'Last'), el('span', 'sode__last-text', ...v));
+        const b = el('button', lastClass(k, ' bl-btn--sm'), el('span', 'sode__tag', n || 'Last'), el('span', 'sode__last-text', ...v));
         b.type = 'button';
         b.setAttribute('aria-label', n ? `Next: use the ${what} after the last take's` : `Use the last take's ${what}`);
         b.addEventListener('pointerdown', (e) => e.preventDefault());

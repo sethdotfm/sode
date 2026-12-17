@@ -3,7 +3,7 @@
 import { $, el, S, on, emit, tallyText, labelNode, toggle, srcItem, routerData, setTip } from './core.js';
 import { listStep, pickOrAdd } from './keys.js';
 import { levelBar, levelsShown } from './levelview.js';
-import { srcRow, ROLEBAR } from './routes.js';
+import { srcRow, endShow, endButton } from './routes.js';
 import { viaWordMark } from './viaview.js';
 import { timeNodes, hideHistoryOn } from './device.js';
 import { historyPager, beforeGroups, attachFollows, entryNote, undoneBadge, statusNode, groupLevels, groupRouter, groupIds, routeNote } from './history.js';
@@ -141,9 +141,8 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
   ];
   // all: the Group's destinations; a chip that names several adds them all, with any click.
   function routeBox(k, it, all) {
-    const cls = `bl-chip ${ROLEBAR[k]} sode__end sode__end--${k}`;
     if (it instanceof Node && all?.length) {
-      const b = el('button', `${cls} sode__end--pick`, it);
+      const b = endButton(k, it);
       b.type = 'button';
       b.tabIndex = -1;
       setTip(b, 'Add all as destinations');
@@ -155,8 +154,8 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
       );
       return b;
     }
-    if (it instanceof Node) return el('span', `${cls} bl-chip--static`, it);
-    const b = el('button', `${cls} sode__end--pick`, labelNode(it));
+    if (it instanceof Node) return endShow(k, it);
+    const b = endButton(k, labelNode(it));
     b.type = 'button';
     b.tabIndex = -1;
     setTip(b, `Use as ${k === 'src' ? 'source' : 'destination'}`);

@@ -40,9 +40,9 @@ function routeRow(tally, g, item) {
     'div',
     'sode__route',
     levelBar(tally, g.levels),
-    el('span', 'bl-chip bl-chip--static bl-rolebar--source sode__end sode__end--src', endText(g.srcLabel, g.srcName)),
+    el('span', 'bl-chip bl-chip--static sode__end sode__end--src', endText(g.srcLabel, g.srcName)),
     el('span', 'sode__arrow', '→'),
-    el('span', 'bl-chip bl-chip--static bl-rolebar--dest sode__end sode__end--dst', endText(item.dstLabel, item.dstName)),
+    el('span', 'bl-chip bl-chip--static sode__end sode__end--dst', endText(item.dstLabel, item.dstName)),
   );
 }
 
@@ -53,12 +53,7 @@ function nowRows(tally, item, boxed) {
   const rows = [
     el('div', 'bl-label sode__label', 'Replacing'),
     ...item.now.map((r) =>
-      el(
-        'div',
-        'sode__route',
-        levelBar(tally, r.levels),
-        el('span', 'bl-chip bl-chip--static bl-rolebar--source sode__end sode__end--src', endText(r.srcLabel, r.srcName)),
-      ),
+      el('div', 'sode__route', levelBar(tally, r.levels), el('span', 'bl-chip bl-chip--static sode__end sode__end--src', endText(r.srcLabel, r.srcName))),
     ),
   ];
   return boxed ? [el('div', 'sode__plan-before', ...rows)] : rows;

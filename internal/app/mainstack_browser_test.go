@@ -59,7 +59,7 @@ func TestChromeMainStackedRow(t *testing.T) {
 		const r = ` + row + `;
 		const box = document.getElementById('dst-chips');
 		const added = document.createElement('span');
-		added.className = 'bl-chip bl-chip--static bl-rolebar--dest sode__end sode__end--dst sode__dst-chip';
+		added.className = 'bl-chip bl-chip--static sode__end sode__end--dst sode__dst-chip';
 		const x = document.createElement('button');
 		x.className = 'bl-chip__remove sode__chip-x';
 		x.innerHTML = '<svg class="bl-icon bl-icon--sm" viewBox="0 0 24 24"></svg>';

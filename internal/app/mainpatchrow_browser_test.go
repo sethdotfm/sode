@@ -44,7 +44,7 @@ func TestChromeMainPatchRow(t *testing.T) {
 		// The ghost that sizes the slot is visibility: hidden by design.
 		b.layoutFail(sameLeftErr(k+": the closed Next chip fills its slot", append(b.boxesAny(slot+" .sode__next-size"), b.boxes(slot+" .sode__next")...)))
 	}
-	chips := `[data-last] .bl-chip.sode__last:not(.sode__next-size)`
+	chips := `[data-last] .sode__last:not(.sode__next-size)`
 	for _, x := range b.boxes(chips) {
 		if h, want := x.height(), b.tokenPx(".sode__boxes", "--sode-h-action"); math.Abs(h-want) > layoutTol {
 			t.Errorf("%s is %.2f px high, want --sode-h-action (%.2f px)", x.Name, h, want)

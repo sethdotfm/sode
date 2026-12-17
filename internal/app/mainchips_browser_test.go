@@ -35,13 +35,18 @@ func TestChromeMainChips(t *testing.T) {
 	b.waitFor("History has the take", `!!document.querySelector('#history .sode__end--dst.sode__end--pick')`)
 	b.waitFor("Last destination chip", `!!document.querySelector('[data-last="dst"] button.sode__last:not(.sode__next)')`)
 
-	// Last is an action chip (--sode-h-action, the kit's control height) with the full edge of every other chip, and no key hint. Both boxes
-	// end Last and Next at the box's right edge. History's route ends are the kit's control height (Density 2 here).
+	// Last is an action (--sode-h-action, the kit's control height): the kit's destination crosspoint button with its
+	// own fill, as History's ends, and no key hint. Both boxes end Last and Next at the box's right edge. History's
+	// route ends are the kit's control height (Density 2 here).
 	if got := b.eval(`(() => {
 		const last = document.querySelector('[data-last="dst"] button.sode__last:not(.sode__next)');
 		const c = getComputedStyle(last);
 		const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), r = last.getBoundingClientRect();
-		const edge = ['Top', 'Right', 'Bottom', 'Left'].every((s) => c['border' + s + 'Style'] === 'solid' && parseFloat(c['border' + s + 'Width']) >= 2 && c['border' + s + 'Color'] !== 'rgba(0, 0, 0, 0)');
+		const tint = Object.assign(document.createElement('i'), { style: 'background-color: var(--bl-dest)' });
+		document.body.append(tint);
+		const edge = last.matches('.bl-btn.bl-xpt.bl-xpt--dest') && c.backgroundColor === getComputedStyle(tint).backgroundColor &&
+			[...document.querySelectorAll('#history .sode__end--pick')].every((n) => n.matches('.bl-btn.bl-xpt'));
+		tint.remove();
 		const ends = ['src', 'dst'].map((k) => {
 			const slot = document.querySelector('[data-last="' + k + '"]').getBoundingClientRect();
 			return Math.round(document.querySelector('.sode__box--' + k).getBoundingClientRect().right - slot.right);
@@ -52,9 +57,9 @@ func TestChromeMainChips(t *testing.T) {
 		const action = probe.getBoundingClientRect().height;
 		probe.remove();
 		const ok = edge && Math.abs(r.height - action) < 0.5 && hist.length > 0 && hist.every(kitH) && !last.querySelector('kbd') && ends[0] === ends[1];
-		return ok || [c.borderTopColor, c.borderTopWidth, r.height, hist.join('/'), !!last.querySelector('kbd'), ends].join(' ');
+		return ok || [last.className, c.backgroundColor, r.height, hist.join('/'), !!last.querySelector('kbd'), ends].join(' ');
 	})()`); got != true {
-		t.Fatalf("Last chip is not an action chip, or a History chip not the kit's control height, with a full edge, or the boxes end Last apart: %v", got)
+		t.Fatalf("Last chip is not the kit's destination crosspoint at action height, or a History end not a kit crosspoint at the control height, or the boxes end Last apart: %v", got)
 	}
 
 	// Ctrl-click: a click with ctrlKey, or on a Mac the contextmenu that a Ctrl-click fires instead.

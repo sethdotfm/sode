@@ -181,8 +181,14 @@ test('only tie lines use --bl-tieline: the picker cable and the Via marks', () =
     'tiepicker.css .sode-tiepick__cable',
     'tiepicker.css .sode-tiepick__choice--on .sode-tiepick__wire',
   ]);
-  // The Via marks are the kit's chip with its tie line role bar.
-  for (const f of ['viaview.js', 'tiepicker.js']) assert.match(src.get(f), /'bl-chip bl-chip--static bl-rolebar--tieline sode-via'/, f);
+  // The Via marks are the kit's static chip with no role: the word Via says what they are. The kit puts a role bar
+  // only on a row, a panel or a field.
+  for (const f of ['viaview.js', 'tiepicker.js']) assert.match(src.get(f), /'bl-chip bl-chip--static sode-via'/, f);
+  // No chip, badge or button carries a role bar: an end that a press uses is the kit's crosspoint (bl-xpt).
+  const chipBars = files.filter(
+    (f) => f.endsWith('.js') && /bl-(chip|badge|btn)\b[^'`\n]*bl-rolebar--|bl-rolebar--[^'`\n]*bl-(chip|badge|btn)\b/.test(src.get(f)),
+  );
+  assert.deepEqual(chipBars, []);
   assert.match(src.get('tiepicker.js'), /b\.classList\.toggle\('bl-xpt--tieline', on\)/);
   // No script sets the color in code, and the tie line hue has no other name.
   const code = files.filter((f) => f.endsWith('.js') && /--bl-tieline/.test(src.get(f).replace(/\/\/.*$/gm, '')));

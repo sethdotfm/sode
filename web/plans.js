@@ -664,6 +664,11 @@ function nextOf(it, by) {
 
 const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 
+// The kit part of a Last or Next chip of box k. It fills the box from a press, so for an end it is the kit's
+// crosspoint button of its role (bl-xpt), as History's ends. Levels have no role: the kit's plain button.
+const LAST_XPT = { src: ' bl-xpt bl-xpt--source', dst: ' bl-xpt bl-xpt--dest', lvl: '' };
+export const lastClass = (k, size = '') => `bl-btn${size}${LAST_XPT[k]} sode__last`;
+
 // false when the box already has it. For levels, also false when they are the default.
 export function lastChip(t, state) {
   if (!t) return { src: false, dst: false, lvl: false };

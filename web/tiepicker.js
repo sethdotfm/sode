@@ -61,7 +61,7 @@ import {
 import { withOtherRoutes, otherRouteEnds, addOtherRoute, chooseOtherRoute, storedText, chainWords, feedingHop, destsWord } from './tiepickrules.js';
 import { mayProtect } from './protects.js';
 import { reasonText } from './tietakerules.js';
-import { ROLEBAR } from './routes.js';
+import { endShow } from './routes.js';
 
 let ui = null; // { root, dialog, head, body, top, map, sum, one, clear, split, take, trap, pKey, dKey }
 // { st, o, oneOffs, plans, hits, lock, unlocked, timer, wait, asking, again }. o: the options of pickRoute. oneOffs:
@@ -81,8 +81,8 @@ const prefix = (uid) => routerData(uid).prefix;
 export const chainText = (c) => chainWords(c, (o) => srcOf(o).label, prefix);
 
 // The standard chips of a source and a destination (base.css .sode__end), and the Via mark of a tie line.
-export const endChip = (it, kind) => el('span', `bl-chip bl-chip--static ${ROLEBAR[kind]} sode__end sode__end--${kind}`, labelNode(it));
-export const viaChip = (name) => el('span', 'bl-chip bl-chip--static bl-rolebar--tieline sode-via', name);
+export const endChip = (it, kind) => endShow(kind, labelNode(it));
+export const viaChip = (name) => el('span', 'bl-chip bl-chip--static sode-via', name);
 // chainChips gives what a tie line carries as chips: the source, then each tie line it comes Via. Text when there is
 // no one source to show.
 export function chainChips(c) {

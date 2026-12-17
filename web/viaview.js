@@ -4,15 +4,15 @@ import { el, endSrcLabel, routerOfItem, setTip } from './core.js';
 import { viaWord, viaText, pieGroups } from './viarules.js';
 import { levelBar } from './levelview.js';
 
-// viaMark: "Via TIE 3, TIE 9" in the tie line color, "(mixed)" added for a mixed chain. The tip has the full chain.
+// viaMark: "Via TIE 3, TIE 9" as the kit's static chip, "(mixed)" added for a mixed chain. The tip has the full chain.
 export function viaMark(row) {
-  const m = el('span', 'bl-chip bl-chip--static bl-rolebar--tieline sode-via', `${viaWord(row)}${row.mixed ? ' (mixed)' : ''}`);
+  const m = el('span', 'bl-chip bl-chip--static sode-via', `${viaWord(row)}${row.mixed ? ' (mixed)' : ''}`);
   setTip(m, viaText(row, endSrcLabel));
   return m;
 }
 
 // viaWordMark: the Via mark of words that are made already (a History row's "Via TIE 3").
-export const viaWordMark = (text) => el('span', 'bl-chip bl-chip--static bl-rolebar--tieline sode-via', text);
+export const viaWordMark = (text) => el('span', 'bl-chip bl-chip--static sode-via', text);
 
 // pieRows: the level pie of a mixed chain, one row for each origin upstream of the nearest tie line. Each row has the
 // levels of that router that carry the origin.
