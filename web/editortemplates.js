@@ -54,6 +54,7 @@ export function initTemplates(editor) {
       withSettings.label,
       withSources.label,
       withDests.label,
+      saveBtn,
     );
 
     function paintScopes() {
@@ -171,16 +172,7 @@ export function initTemplates(editor) {
       title: 'Templates',
       cls: 'bl-modal--md sode-tpl',
       body: [listBox, form],
-      // Save template is the body's last control, so it goes first in the footer and the tab order stays.
-      foot: [
-        note,
-        el(
-          'span',
-          'sode__foot-end',
-          saveBtn,
-          btn('', 'Close', () => close()),
-        ),
-      ],
+      foot: [note, btn('', 'Close', () => close())],
     });
     const close = () => q.close(null);
 

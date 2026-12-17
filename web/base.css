@@ -354,6 +354,7 @@
 }
 #confirm > .bl-modal {
   max-height: calc(100vh - 12vh - var(--sode-down-h, 0px) - var(--bl-space-8));
+  min-width: 0;
 }
 #confirm .bl-modal__footer {
   align-items: center;
