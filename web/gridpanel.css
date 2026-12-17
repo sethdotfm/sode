@@ -19,11 +19,12 @@
   /* A drag across names or crosspoints never selects text (Safari's prefix: gridpanelnodes.js gridFrame). */
   user-select: none;
 }
-/* The phone layout: 56 px crosspoints, over the 44 pt touch minimum, and narrow names so more of them show. */
+/* The phone layout: 56 px crosspoints, over the 44 pt touch minimum, and narrow names so more of them show. The
+   corner is high enough for its two words, the Destinations word on two lines, and their ranges (gridpanelphone.css). */
 :root[data-layout="phone"] .sode-panel__grid.sode-gridpanel {
   --sode-xp: 3.5rem;
   --sode-name-w: 6rem;
-  --sode-name-h: 4.5rem;
+  --sode-name-h: 6rem;
 }
 /* A double-tap on a name is a jump, not a zoom (gridpanelgesture.js). */
 .sode-gridpanel__src,

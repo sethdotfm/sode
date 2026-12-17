@@ -170,7 +170,7 @@ func TestChromeGridPanelLook(t *testing.T) {
 		const sw = inner(src), dw = inner(dst);
 		const words = (n) => { const r = [...n.children].map((k) => k.getBoundingClientRect()); return { top: Math.min(...r.map((x) => x.top)), bottom: Math.max(...r.map((x) => x.bottom)), left: Math.min(...r.map((x) => x.left)), right: Math.max(...r.map((x) => x.right)) }; };
 		const arrows = [src, dst].map((n) => n.querySelector('svg use')?.getAttribute('href')).join();
-		return src.textContent === 'Sources' && dst.textContent === 'Destinations' && head.lastChild === dst && !document.querySelector('.sode-gridpanel__bar') &&
+		return src.textContent === 'Sources' && dst.textContent.replace(/\u00ad/g, '') === 'Destinations' && head.lastChild === dst && !document.querySelector('.sode-gridpanel__bar') &&
 			src.classList.contains('bl-rolebar--source') && dst.classList.contains('bl-rolebar--dest') && s.right <= h.right && s.right > h.right - 12 &&
 			s.top >= h.top && s.top < h.top + 12 && s.bottom <= d.top && d.bottom <= h.bottom && d.bottom > h.bottom - 12 && mid(sw, words(src), 'top') && mid(dw, words(dst), 'left') &&
 			arrows === '#bl-i-arrow-right,#bl-i-arrow-down';

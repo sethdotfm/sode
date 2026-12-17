@@ -83,9 +83,10 @@ export function paintXp(xp, s, d, view) {
   tipOn(xp, viaWords);
   const marked = !!view.marks?.xps.has(`${s},${d}`);
   setData(xp, 'mark', marked ? '' : undefined);
-  // The kit's crosspoint roles: a source that tie lines feed is a tie line crosspoint, a protected destination's
-  // crosspoints are protected.
-  role(xp, via ? 'bl-xpt--tieline' : 'bl-xpt--source');
+  // A crosspoint is not a source or a destination, so it has no role color at rest (dark cockpit). The names have
+  // the role colors. A source that tie lines feed is a tie line crosspoint, a protected destination's crosspoints are
+  // protected.
+  turn(xp, 'bl-xpt--tieline', !!via);
   turn(xp, 'bl-xpt--protected', prot);
   if (xp.getAttribute('aria-disabled') !== String(prot)) xp.setAttribute('aria-disabled', String(prot));
   const state = out ? ', staged, left out of the take' : staged.length ? ', staged. Right-click or Alt-click to unstage' : '';
@@ -97,14 +98,11 @@ export function paintXp(xp, s, d, view) {
 const turn = (n, cls, on) => {
   if (n.classList.contains(cls) !== on) n.classList.toggle(cls, on);
 };
-const ROLES = ['bl-xpt--source', 'bl-xpt--tieline'];
-const role = (n, cls) => {
-  for (const r of ROLES) turn(n, r, r === cls);
-};
 
-// A crosspoint is the kit's crosspoint button (bl-xpt). The pie and the staged ring are drawn in it (gridpanel.css).
+// A crosspoint is the kit's crosspoint button (bl-xpt) with no role: a plain kit button. The pie and the staged ring
+// are drawn in it (gridpanel.css).
 export const makeXp = () => {
-  const xp = el('button', 'bl-btn bl-xpt bl-xpt--source sode-gridpanel__xp', el('span', 'sode-gridpanel__pie'), el('span', 'sode-gridpanel__stage'));
+  const xp = el('button', 'bl-btn bl-xpt sode-gridpanel__xp', el('span', 'sode-gridpanel__pie'), el('span', 'sode-gridpanel__stage'));
   xp.type = 'button';
   xp.tabIndex = -1;
   return xp;
@@ -293,7 +291,8 @@ export function gridFrame(host) {
   // along the bar.
   const label = (kind, role, word, arrow) =>
     el('span', `bl-label bl-rolebar--${role} sode-gridpanel__label sode-gridpanel__label--${kind}`, el('span', null, word), icon(arrow));
-  const head = el('div', 'sode-gridpanel__head', label('src', 'source', 'Sources', 'arrow-right'), label('dst', 'dest', 'Destinations', 'arrow-down'));
+  // A soft hyphen: the phone's narrow corner breaks the word there (gridpanelphone.css) and never cuts it.
+  const head = el('div', 'sode-gridpanel__head', label('src', 'source', 'Sources', 'arrow-right'), label('dst', 'dest', 'Destina\u00adtions', 'arrow-down'));
   corner.append(head);
   // A pinned band's pins sit in a box that moves by the part of a pin (bandVars). It is in a box that clips at the
   // band's edges (gridpanel.css). So a band scroll moves one node and restyles no pin. axes is 'x', 'y' or 'xy'.

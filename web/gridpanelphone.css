@@ -158,6 +158,8 @@
   justify-self: start;
   max-width: 100%;
   padding-inline: var(--bl-space-1);
+  /* The corner is narrower than the Destinations word: it breaks at its soft hyphen (gridpanelnodes.js gridFrame). */
+  white-space: normal;
 }
 :root[data-layout="phone"] .sode-gridpanel__head > .sode-gridpanel__label > .bl-icon {
   display: none;
