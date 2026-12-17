@@ -2,8 +2,8 @@
 
 | # | stream | status | branch | notes |
 |---|---|---|---|---|
-| #948 | 1 kit | running | work/948 | brief in body; docs and tests only |
-| #949 | 1 kit | todo | | brief in body; blocked by #948 |
+| #948 | 1 kit | merged | overnight/kit | a6662de (fast-forward); all five ALLOW entries moved to #949 (A2, A4, A7, A8) and #950 (A3), since the test fails an entry that exempts nothing |
+| #949 | 1 kit | running | work/949 | brief in body; blocked by #948 |
 | #950 | 1 kit | todo | | brief in body; blocked by #948 |
 | #606 | - | merged | main | released as 2.0.0 by PR #608; stale, owner to close |
 | #824 | - | merged | main | umbrella, mostly built; 4K root rule overtaken by #936 and the kit |
