@@ -35,9 +35,9 @@ func TestChromeMainChips(t *testing.T) {
 	b.waitFor("History has the take", `!!document.querySelector('#history .sode__end--dst.sode__end--pick')`)
 	b.waitFor("Last destination chip", `!!document.querySelector('[data-last="dst"] button.sode__last:not(.sode__next)')`)
 
-	// Last is an action (--sode-h-action, the kit's control height): the kit's destination crosspoint button with its
-	// own fill, as History's ends, and no key hint. Both boxes end Last and Next at the box's right edge. History's
-	// route ends are the kit's control height (Density 2 here).
+	// Last is the kit's small button (--bl-control-h-sm), so it is much smaller than the tall box under it. It is the
+	// kit's destination crosspoint button with its own fill, as History's ends, and no key hint. Both boxes end Last and
+	// Next at the box's right edge. History's route ends are the kit's control height (Density 2 here).
 	if got := b.eval(`(() => {
 		const last = document.querySelector('[data-last="dst"] button.sode__last:not(.sode__next)');
 		const c = getComputedStyle(last);
@@ -53,13 +53,13 @@ func TestChromeMainChips(t *testing.T) {
 		});
 		const hist = [...document.querySelectorAll('#history .sode__end')].map((n) => n.getBoundingClientRect().height);
 		const kitH = (h) => Math.abs(h - 2.25 * rem) < 0.5;
-		const probe = document.querySelector('.sode__boxes').appendChild(Object.assign(document.createElement('div'), { style: 'height: var(--sode-h-action)' }));
-		const action = probe.getBoundingClientRect().height;
+		const probe = document.querySelector('.sode__boxes').appendChild(Object.assign(document.createElement('div'), { style: 'height: var(--bl-control-h-sm)' }));
+		const small = probe.getBoundingClientRect().height;
 		probe.remove();
-		const ok = edge && Math.abs(r.height - action) < 0.5 && hist.length > 0 && hist.every(kitH) && !last.querySelector('kbd') && ends[0] === ends[1];
+		const ok = edge && Math.abs(r.height - small) < 0.5 && hist.length > 0 && hist.every(kitH) && !last.querySelector('kbd') && ends[0] === ends[1];
 		return ok || [last.className, c.backgroundColor, r.height, hist.join('/'), !!last.querySelector('kbd'), ends].join(' ');
 	})()`); got != true {
-		t.Fatalf("Last chip is not the kit's destination crosspoint at action height, or a History end not a kit crosspoint at the control height, or the boxes end Last apart: %v", got)
+		t.Fatalf("Last chip is not the kit's small destination crosspoint, or a History end not a kit crosspoint at the control height, or the boxes end Last apart: %v", got)
 	}
 
 	// Ctrl-click: a click with ctrlKey, or on a Mac the contextmenu that a Ctrl-click fires instead.

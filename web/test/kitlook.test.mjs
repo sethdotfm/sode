@@ -203,6 +203,29 @@ export const ALLOW = [
     ref: 'llms.txt: Table, fixed-height scroll',
   },
   {
+    sel: /\.sode__boxes \.bl-input\.sode__input\b|\.bl-btn\.sode__patch\b/,
+    prop: /^font-size$/,
+    why: 'The main page composer: large text in the Source, Destination and Levels boxes and on Take, so the page shows where to start',
+    ref: "KIT-FEEDBACK.md: No large field for a main entry box; ADR 0014, The main page composer is Sode's own size",
+  },
+  {
+    sel: /\.sode__mark\b/,
+    why: 'The main page composer: the large "Sode" title over the boxes',
+    ref: "ADR 0014, The main page composer is Sode's own size",
+  },
+  {
+    sel: /\.sode__boxes \.bl-input\.sode__input\b/,
+    prop: /^border-color$/,
+    why: "The main page composer: the bright resting edge of the three boxes. Focus and the valid and invalid edges stay the kit's",
+    ref: 'KIT-FEEDBACK.md: Control edge and outline button are too dim',
+  },
+  {
+    sel: /\.sode__boxes \.sode__box--(src|dst|levels) \.bl-input\.sode__input\b/,
+    prop: /^background-(image|position|repeat|size)$/,
+    why: 'The main page composer: the role strip inside the border of the three boxes (its image, place and size), so the border and the focus ring go all the way round',
+    ref: 'KIT-FEEDBACK.md: The role bar squares the corners of an input',
+  },
+  {
     sel: /^:root$/,
     prop: /^--bl-font-num$/,
     why: 'Sans digits: llms.txt names this one token for an app to set',

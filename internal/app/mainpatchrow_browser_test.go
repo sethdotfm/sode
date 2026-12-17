@@ -7,8 +7,8 @@ import (
 	"github.com/sethdotfm/sode/internal/config"
 )
 
-// The desktop main page's patch row and top bar at 1920x1080, with the layout checks. The Last and Next chips are an
-// action high with body text, and have the flex gap between them. "Last 0–10" fits even on a narrow window. Every box
+// The desktop main page's patch row and top bar at 1920x1080, with the layout checks. The Last and Next chips are the
+// kit's small button, and have the flex gap between them. "Last 0–10" fits even on a narrow window. Every box
 // head has one height. The space from Source to Destination is the space from + to Levels, and Levels has the row's
 // gap to Take. Select All ends under Clear on one line. The boxes keep no key note room out of keyboard mode. A
 // disabled Clear has the kit's disabled look, as a disabled Take has. The routes under Source and under Destination
@@ -46,13 +46,13 @@ func TestChromeMainPatchRow(t *testing.T) {
 	}
 	chips := `[data-last] .sode__last:not(.sode__next-size)`
 	for _, x := range b.boxes(chips) {
-		if h, want := x.height(), b.tokenPx(".sode__boxes", "--sode-h-action"); math.Abs(h-want) > layoutTol {
-			t.Errorf("%s is %.2f px high, want --sode-h-action (%.2f px)", x.Name, h, want)
+		if h, want := x.height(), b.tokenPx(".sode__boxes", "--bl-control-h-sm"); math.Abs(h-want) > layoutTol {
+			t.Errorf("%s is %.2f px high, want --bl-control-h-sm (%.2f px)", x.Name, h, want)
 		}
 	}
-	// The kit's chip text (Kit wins everywhere, ADR 0014).
-	if got, want := b.eval(`parseFloat(getComputedStyle(document.querySelector('[data-last="src"] .sode__last')).fontSize)`).(float64), b.tokenPx(".sode__boxes", "--bl-text-sm"); math.Abs(got-want) > layoutTol {
-		t.Errorf("the Last chip's text is %v px, want --bl-text-sm (%v px)", got, want)
+	// The kit's small button text (ADR 0014, "The main page composer is Sode's own size").
+	if got, want := b.eval(`parseFloat(getComputedStyle(document.querySelector('[data-last="src"] .sode__last')).fontSize)`).(float64), b.tokenPx(".sode__boxes", "--bl-text-xs"); math.Abs(got-want) > layoutTol {
+		t.Errorf("the Last chip's text is %v px, want --bl-text-xs (%v px)", got, want)
 	}
 	b.sameHeight("every box head", ".sode__boxes .sode__box-head")
 	b.noClip("Last 0–10", `[data-last="lvl"] .sode__last-text`)

@@ -4,6 +4,9 @@
   --sode-h-field: var(--bl-control-h-lg);
   --sode-h-confirm: var(--bl-control-h-lg);
   --sode-h-action: var(--bl-control-h);
+  /* The main page composer's one tall height (ADR 0014, "The main page composer is Sode's own size"): the three boxes,
+     the arrow, +, Take and Clear. 64 px at Density 2; it follows Density and Scale. */
+  --sode-h-composer: calc(var(--bl-control-h) + var(--bl-space-9));
   --sode-side-w: 0.3125rem;
   --sode-bigscroll-w: 1.4rem;
   --sode-littlescroll-w: 0.7rem;
@@ -1249,23 +1252,20 @@
   gap: var(--bl-space-5);
   min-width: 0;
 }
-/* The phone keeps the small button (bl-btn--sm), so Last and Next fit beside its box name. */
+/* Last and Next are the kit's small button (bl-btn--sm) in both layouts: on the phone they fit beside the box name, and
+   on the desktop they are much smaller than the tall box under them, so they do not look like a second box. */
 .sode__last {
   gap: var(--bl-space-2);
   max-width: 100%;
   min-width: 0;
   padding: 0 var(--bl-space-2);
 }
+/* On the desktop Last and Next take the free width of the row (a long name is cut only when the row is full), and both
+   boxes end them at the box's right edge. */
 :root:not([data-layout="phone"]) .sode__box-head > [data-last] {
   flex: 1 1 auto;
   gap: var(--bl-space-3);
   justify-content: flex-end;
-}
-/* On the desktop Last and Next are pressed live, so they are an action high. They take the free width of the row (a
-   long name is cut only when the row is full), and both boxes end them at the box's right edge. */
-:root:not([data-layout="phone"]) .sode__last {
-  height: var(--sode-h-action);
-  padding: 0 var(--bl-space-3);
 }
 /* The kit's button line is as high as its text, so the cut for the ellipsis would cut the tops and tails of the letters.
    Padding in the cut, taken back by the margin, keeps them whole. */
@@ -1377,6 +1377,12 @@ html[data-shift] .sode__next > .sode__next-open {
 }
 .sode__banner-x {
   flex: none;
+}
+/* The time left is a thin line under the alert, not the kit's tall progress bar. */
+.sode__banner-in > .bl-progress.sode__banner-time:has(> .sode__banner-bar) {
+  background: transparent;
+  border: 0;
+  height: var(--bl-space-1);
 }
 .sode__banner-bar {
   animation: sode-countdown linear forwards;
