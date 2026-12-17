@@ -38,6 +38,7 @@ Types:
 - **What was expected:** A protect modifier for an icon or a text mark, for example `bl-icon--protect`.
 - **Workaround:** none. The shield and the words show the Protect in the text color.
 - **Found by:** agent
+- **Reported:** no
 
 ### 2026-12-16 · gap · No cursor row and no selected row outside bl-table
 
@@ -47,6 +48,7 @@ Types:
 - **What was expected:** A list box row with a cursor look and a selected look (the accent, as a table row).
 - **Workaround:** The rows are `bl-menu__item`, and the cursor row has `.active`. A row of a multiselect list shows its selection with a `bl-check__input`.
 - **Found by:** agent
+- **Reported:** no
 
 ### 2026-12-16 · look · A chip's remove button makes the chip taller
 
@@ -56,6 +58,7 @@ Types:
 - **What was expected:** A chip has one height, with a remove button or without one.
 - **Workaround:** A negative block margin on the remove button (`.sode__chip-x`), which is layout only.
 - **Found by:** agent
+- **Reported:** no
 
 ### 2026-12-16 · gap · No countdown for a timed close
 
@@ -454,5 +457,15 @@ Types:
 - **What happened:** llms.txt asks for `bl-number-wrap` around a number input and `bl-input-group > bl-input + bl-input-group__addon` for a unit. With both, the input is in the number wrap and not a child of the group, so `.bl-input-group > .bl-input:not(:last-child)` does not square its end corners. The field's rounded end meets the addon's square start.
 - **What was expected:** The input group squares the corners of a number field in a `bl-number-wrap`, or llms.txt names the markup for a number with a unit.
 - **Workaround:** None. The corners stay as the kit draws them.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · problem · A disabled commit button keeps its amber edge
+
+- **Kit version:** 0.2.2
+- **Where:** every `bl-btn--commit` that can be disabled: the panel editor's Save after a save, a panel's Take with nothing staged, the Grid panel and Grid popup Take, and the Take in the confirm during its lockout
+- **What happened:** `.bl-btn:disabled` sets the plate, the text and the opacity, but not `border-color`. `.bl-btn--commit` sets `border-color: var(--bl-commit)`, so a disabled commit button still shows an amber edge. On an idle screen that reads as "unsaved edits exist" (dark cockpit).
+- **What was expected:** A disabled button of each variant has the disabled look only, with no variant color on its edge.
+- **Workaround:** None. Sode keeps the kit's look and overrides no `bl-` class.
 - **Found by:** agent
 - **Reported:** no

@@ -185,7 +185,7 @@ tName.setAttribute('aria-label', 'Set name');
 const tNote = el('span', 'bl-hint sode__hint');
 tNote.setAttribute('role', 'status');
 tNote.setAttribute('aria-live', 'polite');
-const tSave = el('button', 'bl-btn bl-btn--commit', 'Save');
+const tSave = el('button', 'bl-btn', 'Save');
 tSave.type = 'button';
 const tBar = el('div', 'sode__filters-set', labeled('Name', tName), tNote);
 tBar.hidden = true;
@@ -208,6 +208,7 @@ function chrome() {
   tName.value = target.name;
   tNoteSet('');
   tName.classList.remove('bl-input--invalid');
+  paintSave();
 }
 
 const tgtSaver = profileSaver({
@@ -251,6 +252,7 @@ on('openFilterEditor', (m) => {
   if (!t) return;
   back = document.activeElement;
   target = profileFilters(t, { normalize: (f) => normFilter(f || FILTER_DEFAULT), saver: tgtSaver });
+  targetStart = JSON.stringify(curF());
   chrome();
   renderMode();
   loadDialog(target.filter());
@@ -303,7 +305,20 @@ let deleting = false;
 let nameDirty = false;
 let moveTo = null;
 
+// Save is the kit's commit only while it has an edit to save (saveSet's test). With none it is a plain button, so an
+// idle dialog shows no amber. A profile target's Save compares with the draft as it opened.
+let targetStart = '';
+function paintSave() {
+  const a = activeSet();
+  $('flt-save').classList.toggle('bl-btn--commit', !!a && a.scope !== 'all' && !!(a.edited || nameDirty || moveTo));
+  tSave.classList.toggle('bl-btn--commit', !target.own && (JSON.stringify(curF()) !== targetStart || tName.value.trim() !== target.name));
+}
+root.addEventListener('input', () => queueMicrotask(paintSave));
+root.addEventListener('change', () => queueMicrotask(paintSave));
+root.addEventListener('click', () => queueMicrotask(paintSave));
+
 function renderSetBar() {
+  queueMicrotask(paintSave);
   const a = activeSet();
   const stack = activeStack();
   const select = $('flt-set');

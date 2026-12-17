@@ -13,11 +13,9 @@ body {
   max-width: 100rem;
   padding: var(--bl-space-8);
 }
-/* /panels and the editor start their header (bar.css .sode-bar) on the Lock bar's top, under the lost-link banner. The
-   kit toolbar's own block padding sits above its row, so the page pads that much less and the row stays on the Lock
-   bar's centre line. */
+/* /panels and the editor start under their header (bar.css .sode-bar), which is out of the flow. */
 .sode-panels:is(.sode-ov, .sode-ed) {
-  padding-top: calc(var(--bl-space-4) - var(--bl-space-2) + var(--sode-down-h, 0px));
+  padding-top: calc(var(--sode-bar-h, var(--bl-toolbar-h)) + var(--bl-space-6) + var(--sode-down-h, 0px));
 }
 /* A panel page's header. The page header of /panels and the editor is .sode-bar (base.css). */
 .sode-panels__head:not(.sode-bar) {
@@ -1044,14 +1042,10 @@ body {
   }
 }
 /* A Grid panel runs as on /panels/<id> and fills the window. gridpanel.css lays out .sode-panels:has(.sode-gridpanel),
-   which is the editor's main here. It has no padding, so the header gets the deck's edges (base.css --sode-head-x) and
-   the Lock bar's top, less the kit toolbar's own block padding (as .sode-panels:is(.sode-ov, .sode-ed) above). */
+   which is the editor's main here. It has no padding, so it starts under the page header (bar.css .sode-bar). */
 .sode-ed:has(> #ed-live-view .sode-gridpanel) {
   padding-bottom: 0;
-}
-.sode-ed:has(> #ed-live-view .sode-gridpanel) > .sode-bar {
-  flex: none;
-  margin: calc(var(--bl-space-4) - var(--bl-space-2) + var(--sode-down-h, 0px)) var(--sode-head-x) var(--bl-space-2);
+  padding-top: calc(var(--sode-bar-h, var(--bl-toolbar-h)) + var(--sode-down-h, 0px));
 }
 :is(#ed-live-view, .sode-live):has(.sode-gridpanel) {
   display: flex;

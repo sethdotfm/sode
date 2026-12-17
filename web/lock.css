@@ -174,8 +174,9 @@
 }
 
 /* Top left, below the lost-link banner (--sode-down-h); the bottom left belongs to the shortcut tip. On the phone: under the header at --sode-head-h (measured by lock.js from .sode-m__head). */
-/* It floats and adds no height. A page header clears its width (--sode-who-w, set by lockchip.js) beside the header
-   row: keep its top and the bar's height in step with .sode-bar in base.css and .sode-panels__head in panels.css. */
+/* It floats and adds no height where no page header holds it (lock.js dockChip; bar.css puts it in the flow there). A
+   panel page's header clears its width (--sode-who-w, set by lockchip.js) beside the header row: keep its top and
+   height in step with .sode-panels__head in panels.css. */
 .sode-lock__who {
   left: var(--bl-space-5);
   max-width: calc(100% - var(--bl-space-5) * 2);

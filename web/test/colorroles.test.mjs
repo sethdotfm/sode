@@ -37,11 +37,11 @@ test('every Take control is amber, never the red button', () => {
   const takes = [
     [/class="bl-btn bl-btn--commit sode__patch"/, 'index.html'],
     [/class="bl-btn bl-btn--commit sode__confirm-ok" id="confirm-ok">Take/, 'index.html'],
-    // A Take is caution, never failure: its Confirm's head is amber.
-    [/bl-modal__header--warn"><span class="bl-modal__title" id="confirm-title">Confirm take/, 'index.html'],
+    // A Take is a commit, not a device state, so its Confirm's head is the kit's plain head (warn is device state).
+    [/bl-modal__header"><span class="bl-modal__title" id="confirm-title">Confirm take/, 'index.html'],
     [/class="bl-btn bl-btn--commit sode__confirm-ok" id="confirm-ok">Take/, 'panel.html'],
-    [/bl-modal__header--warn"><span class="bl-modal__title" id="confirm-title">Confirm take/, 'panel.html'],
-    [/'bl-modal__header bl-modal__header--warn', el\('span', \{ class: 'bl-modal__title', id: 'confirm-title' \}, 'Confirm take'\)/, 'panelmount.js'],
+    [/bl-modal__header"><span class="bl-modal__title" id="confirm-title">Confirm take/, 'panel.html'],
+    [/'bl-modal__header', el\('span', \{ class: 'bl-modal__title', id: 'confirm-title' \}, 'Confirm take'\)/, 'panelmount.js'],
     [/btn\('bl-btn--commit', 'Take'/, 'panelmount.js'],
     [/'bl-btn bl-btn--commit bl-btn--lg bl-num sode-panel__take sode-gridpanel__take'/, 'gridpaneltake.js'],
     [/act\('bl-btn--commit sode-gridpop__take'/, 'gridpopup.js'],

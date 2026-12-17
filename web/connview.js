@@ -43,9 +43,10 @@ export function paintRouters(box, mark) {
   return open;
 }
 
+// The Server word is bold, as the Router word is in its button: the two links have one weight.
 function status(word) {
   const dot = el('span', 'sode__state');
-  const text = el('span', null, word);
+  const text = el(word === 'Server' ? 'b' : 'span', null, word);
   return { box: el('span', 'bl-status', dot, text), dot, text };
 }
 

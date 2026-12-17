@@ -118,6 +118,7 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
 /* The one Clear sits next to Take. */
 .sode__takes {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--bl-space-2);
 }
 /* A click flips the boxes. prepaint.js sets the order before first paint; the arrow points from Source to
@@ -229,8 +230,11 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
 }
 /* Show all hangs off the input row at its right, the same in Source and Destination. So its place never depends on the
    chips, which start below its row. It is always on the page, so it stacks with the page, under every overlay: the
-   dropdown layer is over dialogs. */
+   dropdown layer is over dialogs. A narrow box (a large Scale) cuts its label with an ellipsis (the kit's bl-truncate),
+   so it never runs into the other box's button. */
 .sode__entry > .sode__menu-all {
+  justify-content: flex-end;
+  left: 0;
   position: absolute;
   right: 0;
   top: 100%;
@@ -429,22 +433,148 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
   display: none;
 }
 
-/* Home's bar (bar.css) runs across the window, and the Lock bar sits on its start pad. Setup keeps the page content's
-   edges for its steps (setup.css). */
-:root {
-  --sode-head-max: 100vw;
-  --sode-head-x: calc(var(--bl-space-5) + var(--bl-space-3));
-}
-:root[data-sode-setup] {
-  --sode-head-max: var(--sode-main-w);
-  --sode-head-x: var(--bl-space-8);
-}
 /* Positioned in the bar; inset drops .sode__conn's own corner offsets. */
 .sode-home-bar > .sode__conn {
   inset: auto;
   position: relative;
 }
-/* The page starts below the bar (homebar.js measures its height, which grows when it wraps). */
+/* The page starts below the bar (panelsbar.js measures its height, which grows when it wraps). */
 :root[data-layout="desktop"] .sode {
   padding-top: calc(var(--sode-bar-h, var(--bl-toolbar-h)) + var(--bl-space-8) + var(--sode-down-h, 0px));
+}
+
+/* A narrow window, in the Scale's rem (under 45rem of the page's font size), stacks Source, Destination and Levels, so
+   each box keeps a useful width and every action stays on the screen (the kit's GUIDE, rule 9). Media queries read the
+   browser's rem, not the Scale's, so each Scale step has its own width. The arrow goes: the order says the same. */
+@media (max-width: 45rem) {
+  :root[data-layout="desktop"][data-scale="100"] .sode__boxes,
+  :root[data-layout="desktop"][data-scale="100"] .sode__boxes[data-levels="off"] {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--bl-space-5);
+  }
+  :root[data-layout="desktop"][data-scale="100"] .sode__boxes > .sode__box--to {
+    display: none;
+  }
+  :root[data-layout="desktop"][data-scale="100"] .sode__boxes > .sode__box--src,
+  :root[data-layout="desktop"][data-scale="100"] .sode__boxes > .sode__under--src {
+    grid-column: 1;
+  }
+  :root[data-layout="desktop"][data-scale="100"] .sode__boxes > .sode__under--src {
+    grid-row: 2;
+  }
+  :root[data-layout="desktop"][data-scale="100"] .sode__boxes > .sode__group--dst {
+    grid-column: 1;
+    grid-row: 3 / span 2;
+  }
+  :root[data-layout="desktop"][data-scale="100"] .sode__boxes > .sode__group--levels {
+    grid-column: 1;
+    grid-row: 5;
+    min-width: 0;
+  }
+  :root[data-layout="desktop"][data-scale="100"] .sode__group--levels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :root[data-layout="desktop"][data-scale="100"] .sode__group--levels > .sode__box--take {
+    grid-column: 1;
+    grid-row: 2;
+  }
+}
+@media (max-width: 51.75rem) {
+  :root[data-layout="desktop"][data-scale="115"] .sode__boxes,
+  :root[data-layout="desktop"][data-scale="115"] .sode__boxes[data-levels="off"] {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--bl-space-5);
+  }
+  :root[data-layout="desktop"][data-scale="115"] .sode__boxes > .sode__box--to {
+    display: none;
+  }
+  :root[data-layout="desktop"][data-scale="115"] .sode__boxes > .sode__box--src,
+  :root[data-layout="desktop"][data-scale="115"] .sode__boxes > .sode__under--src {
+    grid-column: 1;
+  }
+  :root[data-layout="desktop"][data-scale="115"] .sode__boxes > .sode__under--src {
+    grid-row: 2;
+  }
+  :root[data-layout="desktop"][data-scale="115"] .sode__boxes > .sode__group--dst {
+    grid-column: 1;
+    grid-row: 3 / span 2;
+  }
+  :root[data-layout="desktop"][data-scale="115"] .sode__boxes > .sode__group--levels {
+    grid-column: 1;
+    grid-row: 5;
+    min-width: 0;
+  }
+  :root[data-layout="desktop"][data-scale="115"] .sode__group--levels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :root[data-layout="desktop"][data-scale="115"] .sode__group--levels > .sode__box--take {
+    grid-column: 1;
+    grid-row: 2;
+  }
+}
+@media (max-width: 58.5rem) {
+  :root[data-layout="desktop"][data-scale="130"] .sode__boxes,
+  :root[data-layout="desktop"][data-scale="130"] .sode__boxes[data-levels="off"] {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--bl-space-5);
+  }
+  :root[data-layout="desktop"][data-scale="130"] .sode__boxes > .sode__box--to {
+    display: none;
+  }
+  :root[data-layout="desktop"][data-scale="130"] .sode__boxes > .sode__box--src,
+  :root[data-layout="desktop"][data-scale="130"] .sode__boxes > .sode__under--src {
+    grid-column: 1;
+  }
+  :root[data-layout="desktop"][data-scale="130"] .sode__boxes > .sode__under--src {
+    grid-row: 2;
+  }
+  :root[data-layout="desktop"][data-scale="130"] .sode__boxes > .sode__group--dst {
+    grid-column: 1;
+    grid-row: 3 / span 2;
+  }
+  :root[data-layout="desktop"][data-scale="130"] .sode__boxes > .sode__group--levels {
+    grid-column: 1;
+    grid-row: 5;
+    min-width: 0;
+  }
+  :root[data-layout="desktop"][data-scale="130"] .sode__group--levels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :root[data-layout="desktop"][data-scale="130"] .sode__group--levels > .sode__box--take {
+    grid-column: 1;
+    grid-row: 2;
+  }
+}
+@media (max-width: 67.5rem) {
+  :root[data-layout="desktop"][data-scale="150"] .sode__boxes,
+  :root[data-layout="desktop"][data-scale="150"] .sode__boxes[data-levels="off"] {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--bl-space-5);
+  }
+  :root[data-layout="desktop"][data-scale="150"] .sode__boxes > .sode__box--to {
+    display: none;
+  }
+  :root[data-layout="desktop"][data-scale="150"] .sode__boxes > .sode__box--src,
+  :root[data-layout="desktop"][data-scale="150"] .sode__boxes > .sode__under--src {
+    grid-column: 1;
+  }
+  :root[data-layout="desktop"][data-scale="150"] .sode__boxes > .sode__under--src {
+    grid-row: 2;
+  }
+  :root[data-layout="desktop"][data-scale="150"] .sode__boxes > .sode__group--dst {
+    grid-column: 1;
+    grid-row: 3 / span 2;
+  }
+  :root[data-layout="desktop"][data-scale="150"] .sode__boxes > .sode__group--levels {
+    grid-column: 1;
+    grid-row: 5;
+    min-width: 0;
+  }
+  :root[data-layout="desktop"][data-scale="150"] .sode__group--levels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :root[data-layout="desktop"][data-scale="150"] .sode__group--levels > .sode__box--take {
+    grid-column: 1;
+    grid-row: 2;
+  }
 }

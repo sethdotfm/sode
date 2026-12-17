@@ -116,7 +116,7 @@ func TestChromeLogUptimeStrip(t *testing.T) {
 		t.Errorf("Partial tip %q", got)
 	}
 
-	// No data shows on the page: an outline, and not yet differs from it.
+	// No data is the kit's idle purple, and not yet differs from it.
 	if bad := b.eval(`(() => {
 		const key = getComputedStyle(document.querySelector('.sode-log__legend .sode-up__bar--none'));
 		const f = document.createElement('span');
@@ -125,8 +125,13 @@ func TestChromeLogUptimeStrip(t *testing.T) {
 		const fut = getComputedStyle(f).boxShadow;
 		f.remove();
 		const out = [];
-		if (key.backgroundColor !== 'rgba(0, 0, 0, 0)' || !key.boxShadow.includes('inset')) out.push('No data mark ' + key.backgroundColor + ' ' + key.boxShadow);
-		if (fut === key.boxShadow) out.push('not yet looks like No data');
+		const idle = document.createElement('span');
+		idle.style.color = 'var(--bl-status-idle)';
+		document.body.append(idle);
+		const purple = getComputedStyle(idle).color;
+		idle.remove();
+		if (key.backgroundColor !== purple) out.push('No data mark ' + key.backgroundColor + ', want ' + purple);
+		if (fut === key.boxShadow && key.backgroundColor === 'rgba(0, 0, 0, 0)') out.push('not yet looks like No data');
 		return out.join('; ');
 	})()`).(string); bad != "" {
 		t.Error(bad)

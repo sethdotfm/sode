@@ -101,6 +101,27 @@ const scopeText = (ids) =>
     .map((s) => s.text)
     .join(', ') || 'No scopes';
 
+// Remove deletes the client and its keys at once, so it asks two times, as Revoke does (keyview.js).
+function removeBtn(onRemove) {
+  const rm = btn('bl-btn--ghost bl-btn--sm', 'Remove');
+  rm.addEventListener('click', () => {
+    if (!rm.dataset.armed) {
+      rm.dataset.armed = '1';
+      rm.textContent = 'Confirm remove';
+      rm.classList.replace('bl-btn--ghost', 'bl-btn--danger');
+      return;
+    }
+    rm.disabled = true;
+    onRemove();
+  });
+  rm.addEventListener('blur', () => {
+    rm.dataset.armed = '';
+    rm.textContent = 'Remove';
+    rm.classList.replace('bl-btn--danger', 'bl-btn--ghost');
+  });
+  return rm;
+}
+
 onMsg('myClientsResult', (m) => {
   if (m.id !== listSeq || !isOpen) return;
   if (!m.ok) return say(m.err || 'Sign in to see your API clients.');
@@ -120,7 +141,7 @@ onMsg('myClientsResult', (m) => {
             'sode__keys-owner',
             el('strong', null, c.name),
             el('span', 'bl-hint sode__hint', scopeText(c.scopes)),
-            btn('bl-btn--sm', 'Remove', () => send({ t: 'myClientDelete', id: ++listSeq, name: c.name })),
+            removeBtn(() => send({ t: 'myClientDelete', id: ++listSeq, name: c.name })),
           ),
           ...m.keys
             .filter((k) => k.owner.name.toLowerCase() === c.name.toLowerCase())

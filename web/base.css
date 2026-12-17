@@ -544,8 +544,10 @@
 }
 /* Media rems are 16px, not the root size. Below about 1380px the centered form leaves no room on its left, so it moves right of the sidebar. */
 @media (min-width: 73.75rem) {
+  /* The width leaves the margin's room, so a large Scale never pushes the form past the window's right edge. */
   .sode__settings {
     margin-inline: max(var(--bl-space-4) + 12.5rem + var(--bl-space-8), calc((100% - 40rem) / 2)) auto;
+    width: min(100%, 100% - max(var(--bl-space-4) + 12.5rem + var(--bl-space-8), (100% - 40rem) / 2));
   }
   .sode__toc {
     border-bottom: 0;
@@ -553,7 +555,8 @@
     left: max(var(--bl-space-4), calc(50% - var(--sode-page-bar) / 2 - 20rem - 12.5rem - var(--bl-space-8)));
     overflow-x: hidden;
     position: fixed;
-    top: calc(10vh + var(--sode-down-h, 0px) + var(--sode-notsaved-h, 0px));
+    /* Under the page header too, which wraps to more rows at a large Scale (bar.css). */
+    top: calc(max(10vh, var(--sode-bar-h, 0px) + var(--bl-space-5)) + var(--sode-down-h, 0px) + var(--sode-notsaved-h, 0px));
     width: 12.5rem;
   }
   .sode__toc .bl-tab {
@@ -1659,10 +1662,9 @@ button.sode-up__bar:not(:disabled):hover,
 .sode-up__bar--error {
   background: var(--bl-status-error);
 }
-/* No data is an outline that shows on the page; time not come yet is only a base line. */
+/* No data is the kit's idle purple (GUIDE rule 3); time not come yet is only a base line. */
 .sode-up__bar--none {
-  background: transparent;
-  box-shadow: inset 0 0 0 var(--bl-border-w) var(--bl-edge-soft);
+  background: var(--bl-status-idle);
 }
 .sode-up__bar--future {
   background: transparent;
@@ -1847,19 +1849,4 @@ button.sode-up__bar:not(:disabled):hover,
   flex-direction: column;
   gap: var(--bl-space-2);
   padding-block: var(--bl-space-2);
-}
-
-/* The Show PIN eye inside a PIN box (pinshow.js). */
-.sode__pinshow {
-  display: block;
-  position: relative;
-}
-.sode__pinshow > .bl-input {
-  padding-right: calc(var(--bl-icon-btn-w) + var(--bl-space-2));
-  width: 100%;
-}
-.sode__pinshow > .sode__pinshow-btn {
-  position: absolute;
-  right: var(--bl-space-1);
-  top: 50%;
 }

@@ -8,29 +8,31 @@
 :root[data-sode-setup] .sode-home-bar > .sode-panels__title {
   display: flex;
 }
-:root[data-sode-setup] .sode-home-bar {
-  padding-inline-start: 0;
-}
 [data-sode-setup] .sode {
   max-width: none;
   padding-inline: 0;
 }
-/* The steps and the dialog: the kit's large dialog, centred under the toolbar, which ends at the page bar
-   (bar.css .sode-home-bar). The set width keeps the dialog from shrinking to its title. */
+/* The steps and the panel, centred under the toolbar, which runs across the window (bar.css .sode-bar). The page
+   ends at the page bar's room, so the box reaches into that room by the same amount. The set width keeps the panel
+   from shrinking to its title. */
 .sode-setup {
   align-items: center;
   align-self: flex-start;
   display: flex;
   flex-direction: column;
-  margin: 0 var(--bl-space-5) 4rem;
-  width: calc(100% - var(--sode-page-bar, 0px) - var(--bl-space-5) * 2);
+  margin: 0 calc(var(--bl-space-5) - var(--sode-page-bar, 0px)) 4rem var(--bl-space-5);
+  width: calc(100% + var(--sode-page-bar, 0px) - var(--bl-space-5) * 2);
 }
 .sode-setup[hidden] {
   display: none;
 }
+/* The width of the kit's large dialog, which the wizard was before it became a panel. */
 .sode-setup__dialog {
   max-width: 100%;
-  position: static;
+  width: 53.75rem;
+}
+.sode-setup__foot {
+  flex: none;
 }
 .sode-setup__body {
   padding-top: var(--bl-space-5);
@@ -40,25 +42,18 @@
   padding-top: var(--bl-space-3);
 }
 
-/* The steps are the kit's tabs over the dialog. */
+/* The steps are the kit's breadcrumbs over the panel, as wide as it. */
 .sode-setup__steps {
-  max-width: 100%;
-  width: 53.75rem; /* the dialog's width (bl-modal--lg) */
-  justify-content: center;
-  list-style: none;
-  margin: 0 0 var(--bl-space-7);
-}
-.sode-setup__steps li {
   display: flex;
+  justify-content: center;
+  margin: 0 0 var(--bl-space-7);
+  max-width: 100%;
+  width: 53.75rem; /* the panel's width (.sode-setup__dialog) */
 }
 .sode-setup__chip {
   align-items: center;
-  cursor: default;
-  display: flex;
+  display: inline-flex;
   gap: var(--bl-space-3);
-}
-.sode-setup__chip[data-go] {
-  cursor: pointer;
 }
 /* A done chip's check has the size of a digit. */
 .sode-setup__dot .bl-icon {

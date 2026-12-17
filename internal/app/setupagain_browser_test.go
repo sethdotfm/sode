@@ -40,7 +40,7 @@ func TestChromeRunSetupAgain(t *testing.T) {
 	b.waitFor("the wizard over Settings", `!document.getElementById('setup').hidden && document.documentElement.hasAttribute('data-sode-setup')`)
 	b.waitFor("Router first, with the current values and no Add a first user", `document.getElementById('setup-router')?.value === '`+sim+`' &&
 		document.getElementById('setup-levelNumbering-va').checked && !document.getElementById('setup-name') && document.getElementById('setup-restore').hidden &&
-		document.getElementById('setup-back').textContent === 'Cancel' && !`+next+`.disabled && !document.getElementById('setup-body').textContent.includes('null')`)
+		document.getElementById('setup-back').textContent === 'Cancel' && document.getElementById('setup-back').matches('.bl-btn--outline') && !`+next+`.disabled && !document.getElementById('setup-body').textContent.includes('null')`)
 	b.waitFor("the chips are Router and Access, numbered from 1", `[...document.querySelectorAll('#setup-steps .sode-setup__chip')].map((c) => c.textContent).join(' | ') === '1Router | 2Access'`)
 	b.eval(`(() => { const i = document.getElementById('setup-routerTitle'); i.value = 'Studio C'; i.dispatchEvent(new Event('input', {bubbles: true})); return true; })()`)
 	b.waitFor("Connection, with no first router", `[...document.querySelectorAll('#setup-body .sode-setup__h')].some((h) => h.textContent === 'Connection')`)

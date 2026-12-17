@@ -179,7 +179,7 @@ function addRow(u = { name: '', len: 0 }) {
   const disarm = () => {
     rm.dataset.armed = '';
     rm.textContent = 'Remove';
-    rm.classList.add('bl-btn--ghost');
+    rm.classList.replace('bl-btn--danger', 'bl-btn--ghost');
   };
   const rm = btn('bl-btn--ghost bl-btn--sm sode__users-rm', 'Remove', () => {
     if (!row.dataset.was) {
@@ -190,7 +190,7 @@ function addRow(u = { name: '', len: 0 }) {
     if (!rm.dataset.armed) {
       rm.dataset.armed = '1';
       rm.textContent = 'Confirm remove';
-      rm.classList.remove('bl-btn--ghost');
+      rm.classList.replace('bl-btn--ghost', 'bl-btn--danger');
       setNote(`Save removes "${row.dataset.was}", their PIN and their Profile.`);
       return;
     }
