@@ -1,3 +1,6 @@
 - Changed: Settings is one column, as the kit's settings page. Routers, Tie lines and Protects are no longer wider than the other sections, and the Save bar spans the column.
 - Changed: The Settings Save bar is the kit's. Its status words are at the left, and Exit and Save are at the right. The version and links row is under the bar, at the end of the page. The Exit warning for unsaved changes has no amber text: the amber frame and Save show that changes are not saved.
 - Fixed: Router settings from the router list could stop part of the way to the Routers section when a router's link state changed.
+- Fixed: With three or more routers, a press on a patch box's router button did not open the router list.
+- Fixed: On the Communication Log, the Lost link banner could cover the top of the page header by a part of a pixel.
+- Changed: The Lock asks for the PIN by name ("Enter the PIN for Ada") when the signed-in user locks, and the page header under it stays where it was.

@@ -256,3 +256,7 @@
 [data-layout="phone"] .sode-home-bar {
   display: none;
 }
+/* The Lock bar's room while a Lock holds it (lock.js dockChip). */
+.sode-bar > .sode-bar__chip-room {
+  flex: none;
+}

@@ -250,13 +250,27 @@ function build() {
 // The Lock bar is a group of the page header (a kit toolbar, panelsbar.js), after the title, while no Lock covers the
 // page. Under a Lock it goes to the body, where lock.css puts it inside the overlay's border. A page with no such header
 // (a panel page) keeps it on the body, where it floats (lock.css).
+// While it is away, an empty box of its size keeps its place, so the rest of the header does not move under the Lock.
+let chipRoom = null;
 function dockChip() {
   if (!chip) return;
   const bar = document.documentElement.hasAttribute('data-sode-lock') ? null : document.querySelector('.sode-bar');
   const title = bar?.querySelector(':scope > .sode-panels__title');
   if (title) {
+    chipRoom?.remove();
+    chipRoom = null;
     if (title.nextElementSibling !== chip.root) title.after(chip.root);
-  } else if (chip.root.parentElement !== document.body) document.body.append(chip.root);
+  } else if (chip.root.parentElement !== document.body) {
+    const r = chip.root.parentElement?.classList.contains('sode-bar') ? chip.root.getBoundingClientRect() : null;
+    if (r?.width) {
+      chipRoom = el('span', 'sode-bar__chip-room');
+      chipRoom.setAttribute('aria-hidden', 'true');
+      chipRoom.style.width = `${r.width}px`;
+      chipRoom.style.height = `${r.height}px`;
+      chip.root.before(chipRoom);
+    }
+    document.body.append(chip.root);
+  }
 }
 
 function say(text, bad = false) {
@@ -305,6 +319,7 @@ function showLock() {
   modeLine.textContent = pad().note;
   modeLine.hidden = !pad().note;
   nameField.hidden = !asksName(L);
+  paint();
   letterBody.hidden = body !== 'letter';
   signOutBtn.hidden = !(L.held || signOutOffered(L));
   signInAsBtn.hidden = L.held || !signInAsOffered(L);
@@ -465,7 +480,9 @@ function clearFeedback() {
 
 function paint() {
   dotsEl.textContent = dots(pin);
-  state.textContent = pin ? `${pin.length} ${pin.length === 1 ? 'digit' : 'digits'} entered` : '';
+  // With no Name box (a held user), the empty line says whose PIN the pad asks for, so the dialog is not blank.
+  const held = !pin && !asksName(L) ? who()?.name : '';
+  state.textContent = pin ? `${pin.length} ${pin.length === 1 ? 'digit' : 'digits'} entered` : held ? `Enter the PIN for ${held}` : '';
   checkKey.disabled = !canSend(L, pin, who());
 }
 
