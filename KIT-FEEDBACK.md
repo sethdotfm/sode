@@ -28,6 +28,16 @@ Types:
 
 ## Entries
 
+### 2026-12-17 · gap · No chip with a role bar
+
+- **Kit version:** 0.2.2
+- **Where:** web/sodeparts.css (`sode-chip`); web/routes.js (`endShow`, `endButton`), web/plans.js (`lastClass`)
+- **What happened:** The kit chip is a pill with a 2px light rim and no role. A route end needs a role (source, destination, tie line) without a fill outside panel pages (dark cockpit), and the role bar goes only on a row, a panel or a field. So each place picked a different kit part and Sode had seven chip looks.
+- **What was expected:** A chip with 8px corners, a 1px dark rim, the base fill and an optional role bar on the left (`--bl-rolebar-w`, source, destination or tie line color), the same at rest whether it can be pressed or not.
+- **Workaround:** `sode-chip` and `sode-chip--src|dst|tie|sm` in web/sodeparts.css (ADR 0015). A pressable chip is also `bl-btn` for the kit's hover, press and latched look.
+- **Found by:** agent
+- **Reported:** no
+
 <!-- Add the newest entry below this line. -->
 
 ### 2026-12-16 · look · The role bar squares the corners of an input
@@ -526,7 +536,7 @@ Types:
 - **Where:** web/routes.js (`endShow`, `endButton`), web/viaview.js, web/tiepicker.js; the main page's Confirm, Replacing and the Tie line picker
 - **What happened:** The kit shows a source, destination or tie line name only as a crosspoint button (`bl-btn bl-xpt bl-xpt--source|dest|tieline`). A name that does nothing on a press (a Confirm's route, a Via mark) cannot be a button, and the kit's role bar goes only on a row, a panel or a field. So a name that only shows is a plain static chip, and it loses its role color.
 - **What was expected:** A static, non-interactive form of the crosspoint name (a chip or tag with the role fill), or a rule that says a role color is for pressable names only.
-- **Workaround:** `bl-chip bl-chip--static` with no role. The arrow, the order and the word Via tell the ends apart.
+- **Workaround:** the Sode chip with a role bar (`sode-chip--src|dst|tie`, see "No chip with a role bar").
 - **Found by:** agent
 - **Reported:** no
 

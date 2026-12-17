@@ -35,17 +35,17 @@ func TestChromeMainChips(t *testing.T) {
 	b.waitFor("History has the take", `!!document.querySelector('#history .sode__end--dst.sode__end--pick')`)
 	b.waitFor("Last destination chip", `!!document.querySelector('[data-last="dst"] button.sode__last:not(.sode__next)')`)
 
-	// Last is the kit's small button (--bl-control-h-sm), so it is much smaller than the tall box under it. It is the
-	// kit's destination crosspoint button with its own fill, as History's ends, and no key hint. Both boxes end Last and
+	// Last is the small Sode chip (--bl-control-h-sm), so it is much smaller than the tall box under it. It is the
+	// destination's Sode chip with its role bar and no fill (ADR 0015, O3), as History's ends, and no key hint. Both boxes end Last and
 	// Next at the box's right edge. History's route ends are the kit's control height (Density 2 here).
 	if got := b.eval(`(() => {
 		const last = document.querySelector('[data-last="dst"] button.sode__last:not(.sode__next)');
 		const c = getComputedStyle(last);
 		const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), r = last.getBoundingClientRect();
-		const tint = Object.assign(document.createElement('i'), { style: 'background-color: var(--bl-dest)' });
+		const tint = Object.assign(document.createElement('i'), { style: 'color: var(--bl-dest)' });
 		document.body.append(tint);
-		const edge = last.matches('.bl-btn.bl-xpt.bl-xpt--dest') && c.backgroundColor === getComputedStyle(tint).backgroundColor &&
-			[...document.querySelectorAll('#history .sode__end--pick')].every((n) => n.matches('.bl-btn.bl-xpt'));
+		const edge = last.matches('.bl-btn.sode-chip.sode-chip--dst') && c.borderLeftColor === getComputedStyle(tint).color &&
+			[...document.querySelectorAll('#history .sode__end--pick')].every((n) => n.matches('.bl-btn.sode-chip'));
 		tint.remove();
 		const ends = ['src', 'dst'].map((k) => {
 			const slot = document.querySelector('[data-last="' + k + '"]').getBoundingClientRect();
@@ -57,9 +57,9 @@ func TestChromeMainChips(t *testing.T) {
 		const small = probe.getBoundingClientRect().height;
 		probe.remove();
 		const ok = edge && Math.abs(r.height - small) < 0.5 && hist.length > 0 && hist.every(kitH) && !last.querySelector('kbd') && ends[0] === ends[1];
-		return ok || [last.className, c.backgroundColor, r.height, hist.join('/'), !!last.querySelector('kbd'), ends].join(' ');
+		return ok || [last.className, c.borderLeftColor, r.height, hist.join('/'), !!last.querySelector('kbd'), ends].join(' ');
 	})()`); got != true {
-		t.Fatalf("Last chip is not the kit's small destination crosspoint, or a History end not a kit crosspoint at the control height, or the boxes end Last apart: %v", got)
+		t.Fatalf("Last chip is not the small destination Sode chip, or a History end not a Sode chip at the control height, or the boxes end Last apart: %v", got)
 	}
 
 	// Ctrl-click: a click with ctrlKey, or on a Mac the contextmenu that a Ctrl-click fires instead.

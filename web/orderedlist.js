@@ -130,7 +130,7 @@ export function createOrderedList(opts) {
   // Chrome cuts the image at the window's edge, so the chip is drawn in the window, under the pointer, where the
   // image goes anyway.
   function dragImage(e, text) {
-    const chip = el('span', 'bl-chip sode-drag-chip', icon('grip-vertical'), text);
+    const chip = el('span', 'sode-chip sode-drag-chip', icon('grip-vertical'), el('span', 'bl-truncate', text));
     const x = Math.max(0, e.clientX - DRAG_AT);
     const y = Math.max(0, e.clientY - DRAG_AT);
     chip.style.left = `${x}px`;

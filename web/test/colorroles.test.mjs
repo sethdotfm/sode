@@ -177,14 +177,14 @@ test('only tie lines use --bl-tieline: the picker cable and the Via marks', () =
   const users = rules.filter(([, r]) => /--bl-tieline/.test(r.split('{')[1])).map(([f, r]) => `${f} ${head(r)}`);
   assert.deepEqual(users.sort(), [
     'gridpanel.css .sode-gridpanel__xp[data-tie-via]:not([data-n], [data-skip])::after',
+    'sodeparts.css .sode-chip--tie',
     'tiepicker.css .sode-tieconfirm__wire',
     'tiepicker.css .sode-tiepick__cable',
     'tiepicker.css .sode-tiepick__choice--on .sode-tiepick__wire',
   ]);
-  // The Via marks are the kit's static chip with no role: the word Via says what they are. The kit puts a role bar
-  // only on a row, a panel or a field.
-  for (const f of ['viaview.js', 'tiepicker.js']) assert.match(src.get(f), /'bl-chip bl-chip--static sode-via'/, f);
-  // No chip, badge or button carries a role bar: an end that a press uses is the kit's crosspoint (bl-xpt).
+  // The Via marks are the tie line's Sode chip (ADR 0015): its role bar is the tie line color.
+  assert.match(src.get('viaview.js'), /'sode-chip sode-chip--tie sode-via'/);
+  // No kit chip, badge or button carries the kit's role bar class: a chip's role bar is the Sode chip's own.
   const chipBars = files.filter(
     (f) => f.endsWith('.js') && /bl-(chip|badge|btn)\b[^'`\n]*bl-rolebar--|bl-rolebar--[^'`\n]*bl-(chip|badge|btn)\b/.test(src.get(f)),
   );

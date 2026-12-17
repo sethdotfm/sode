@@ -433,9 +433,6 @@
   min-width: 0;
   padding-top: var(--bl-space-3);
 }
-.sode__set {
-  padding: var(--bl-space-1) var(--bl-space-3);
-}
 .sode__filters-sets {
   display: flex;
   flex-direction: column;
@@ -604,10 +601,8 @@ html[data-alt] .sode__chip-key {
 .sode__search-box > .sode__key-note {
   top: calc(var(--sode-search-h, var(--bl-control-h-sm)) / 2);
 }
-.bl-chip.sode__search-chip {
-  gap: var(--bl-space-1);
+.sode__search-chip {
   margin: var(--bl-space-1) var(--bl-space-1) var(--bl-space-1) 0;
-  padding: 0 var(--bl-space-1) 0 var(--bl-space-2);
 }
 
 .sode__presets {
