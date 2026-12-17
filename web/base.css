@@ -293,25 +293,10 @@
 .sode__hold-what > .sode__hold-chip {
   white-space: normal;
 }
-/* A route end that only shows is the kit's static chip (endShow in routes.js); one that a press uses is the kit's
-   crosspoint button, a control high already. Inline-block, not flex: a chip's text keeps its spaces and its ellipsis.
-   On the desktop a chip is a kit control high too (the Density pref): the padding puts the kit's 0.875rem chip line
-   in the middle of --bl-control-h, less the chip's 2px edge. */
-:root:not([data-layout="phone"]) span.sode__end {
-  display: inline-block;
-  padding-block: calc((var(--bl-control-h) - 4px - 0.875rem) / 2);
-  vertical-align: middle;
-}
 /* A chip's remove button (the kit's bl-chip__remove) takes its padding back from the line, so a chip with one is as
    high as a chip without (KIT-FEEDBACK.md: A chip's remove button makes it taller). */
 .sode__chip-x {
   margin-block: calc(var(--bl-space-1) * -1);
-}
-/* The Via mark (viaview.js) is the kit's static chip. The word Via tells what it is. */
-.sode-via {
-  display: inline-block;
-  vertical-align: middle;
-  white-space: nowrap;
 }
 /* The level pie of a mixed chain: one row for each origin upstream, set in under its Via row. */
 .sode-via__pie {

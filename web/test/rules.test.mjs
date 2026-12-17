@@ -25,7 +25,7 @@ const files = walk(root)
 
 // Existing hits, each with its reason. Add "path: reason" entries rather than editing the code blindly.
 const allowInnerHTML = new Map([['test/elrules.test.mjs', 'checks that el() refuses the key']]);
-const allowRadius = new Map();
+const allowRadius = new Map([['sodeparts.css', "the Sode chip's --bl-radius-control corners (ADR 0015, O1)"]]);
 
 function scan(exts, needle, allow, message) {
   const hits = files.filter((f) => exts.some((x) => f.path.endsWith(x)) && readFileSync(f.full, 'utf8').includes(needle));

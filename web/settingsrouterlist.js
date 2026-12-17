@@ -41,7 +41,7 @@ function row(x, many) {
   const on = x.uid === selectedRouter();
   const n = el(
     'div',
-    { class: `bl-chip sode__rrow${on ? ' bl-chip--selected' : ''}`, role: 'option', id: `router-row-${x.uid}`, tabIndex: on ? 0 : -1 },
+    { class: 'sode-chip sode__rrow', role: 'option', id: `router-row-${x.uid}`, tabIndex: on ? 0 : -1 },
     el('span', 'bl-text-strong bl-num sode__rrow-prefix', v.prefix),
     el('span', 'sode__rrow-text', line1, line2),
   );
