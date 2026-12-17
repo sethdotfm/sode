@@ -501,8 +501,9 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
 }
 /* Home's toolbar runs across the window, but its parts line up with the page column under it: the links start at the
    Source box's left edge and the status ends at Take's right edge. The column is --sode-main-w wide (base.css .sode),
-   or the window less the page bar where that is narrower, with the page's side padding inside it. */
-:root[data-layout="desktop"] .sode-home-bar {
+   or the window less the page bar where that is narrower, with the page's side padding inside it. Settings and setup
+   have no page column, so their toolbar keeps its own padding. */
+:root[data-layout="desktop"]:not([data-view="settings"], [data-sode-setup]) .sode-home-bar {
   --sode-col-in: calc(max(0px, (100vw - var(--sode-page-bar) - var(--sode-main-w)) / 2) + var(--bl-space-8));
   padding-inline: var(--sode-col-in) calc(var(--sode-col-in) + var(--sode-page-bar));
 }

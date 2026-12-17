@@ -1,6 +1,6 @@
 // The setup wizard's rules (pure): its steps, what each step needs before Next, and the Finish
 // message. setupwizard.js draws them; internal/app/setup.go checks the answers again.
-import { levelLabelOf } from './levels.js';
+import { levelLabelOf, levelDefaultOf } from './levels.js';
 import { numberingRange } from './routerdetailrules.js';
 
 export const STEPS = [
@@ -207,14 +207,16 @@ export function routerLine(address, router, srcs, dsts) {
 }
 
 // The Level numbering guide's chips: the typed count in the picked numbering, with the kit swatch of each position.
-// known is the hello's levels; a level past them gets the swatch the server would give it (config.LevelMap).
-export function guideLevels(n, numbering, known = []) {
+// known is the hello's levels. A level past them gets the swatch and default color that the server would give it
+// (config.LevelMap); defaults is the hello's levelDefaults.
+export function guideLevels(n, numbering, known = [], defaults = []) {
   const top = wholeIn(n, 1, 256) ? +n : 0;
   return Array.from({ length: top }, (_, i) => {
     const ui = i + 1;
     const label = levelLabelOf([], numbering, ui);
     const k = known[i];
     const swatch = k?.swatch || (ui === 1 ? 'video' : String(((ui - 2) % 16) + 1).padStart(2, '0'));
-    return k?.color ? { ui, label, swatch, color: k.color } : { ui, label, swatch };
+    const color = k?.color || levelDefaultOf(defaults, ui);
+    return color ? { ui, label, swatch, color } : { ui, label, swatch };
   });
 }

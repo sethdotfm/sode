@@ -13,6 +13,7 @@ import { namesTimeText } from './settingsrules.js';
 import { rereadNames } from './rereadnames.js';
 import { everyHold } from './protects.js';
 import { levelSlot } from './levelbox.js';
+import { levelDefaultOf } from './levels.js';
 import { tryRouterAddress } from './routertry.js';
 import {
   LIST_KEY,
@@ -209,7 +210,7 @@ function paintLevels(x) {
   const chips = Array.from({ length: count }, (_, i) => {
     const ui = i + 1;
     const label = levelLabel(ui, v.levelNumbering);
-    const color = /^#[0-9a-f]{6}$/i.test(colors[i] || '') ? colors[i] : S.levelDefaults?.[i] || '';
+    const color = /^#[0-9a-f]{6}$/i.test(colors[i] || '') ? colors[i] : levelDefaultOf(S.levelDefaults || [], ui);
     const chip = levelSlot({ label, swatch: ui === 1 ? 'video' : String(((ui - 2) % 16) + 1).padStart(2, '0'), color }, on.has(ui));
     setTip(chip, `Level ${label}: color ${ui}`);
     return chip;

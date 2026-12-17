@@ -119,6 +119,9 @@ function inkFor(hex) {
   return (y + 0.05) / 0.05 > 1.05 / (y + 0.05) ? '#000' : '#fff';
 }
 
+// The default color of a level: past the hello's 17 levelDefaults it starts them again, as config.LevelMapOf does.
+export const levelDefaultOf = (defaults, ui) => (defaults.length ? defaults[(ui - 1) % defaults.length] : '');
+
 // ink null: the swatch token carries its own ink.
 export function levelStyle(l) {
   if (l.color) return { color: l.color, ink: inkFor(l.color) };

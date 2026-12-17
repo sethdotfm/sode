@@ -204,7 +204,7 @@ function doneText() {
 
 // The Level numbering guide: the main page's level chips for the typed count, display only.
 function levelGuide() {
-  const levels = guideLevels(d.levels, d.levelNumbering, routerData('').levels);
+  const levels = guideLevels(d.levels, d.levelNumbering, routerData('').levels, S.levelDefaults);
   if (!levels.length) return null;
   const picks = levelPicks(levels, () => {});
   for (const b of picks) b.setAttribute('aria-pressed', 'true');

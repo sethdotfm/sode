@@ -3,6 +3,7 @@
 
 import { $, el, S, icon, routerData, labelText, setTip } from './core.js';
 import { levelColor, levelSlot } from './levelview.js';
+import { levelDefaultOf } from './levels.js';
 import { resolve, toGlobal } from './prefs.js';
 import { parseFilter, compileFilter } from './filter.js';
 import { routerName } from './routerlinkrules.js';
@@ -94,10 +95,10 @@ const toHex = (v) => {
 const swatchOf = (ui) => (ui === 1 ? 'video' : String(((ui - 2) % 16) + 1).padStart(2, '0'));
 // The slot of a position in the color its box gives now, else its default. Every level pick, slot and Grid pie of that
 // position shows this color.
-const shownLevel = (ui, v) => ({ label: String(ui), swatch: swatchOf(ui), color: HEX.test(v.trim()) ? toHex(v) : S.levelDefaults[ui - 1] || '' });
+const shownLevel = (ui, v) => ({ label: String(ui), swatch: swatchOf(ui), color: HEX.test(v.trim()) ? toHex(v) : levelDefaultOf(S.levelDefaults, ui) });
 
 function defaultHex(ui) {
-  if (S.levelDefaults[ui - 1]) return S.levelDefaults[ui - 1];
+  if (levelDefaultOf(S.levelDefaults, ui)) return levelDefaultOf(S.levelDefaults, ui);
   const probe = el('span');
   probe.style.color = `var(--bl-signal-${swatchOf(ui)})`;
   document.body.append(probe);
