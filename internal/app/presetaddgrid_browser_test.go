@@ -7,8 +7,9 @@ import (
 )
 
 // The preset editor's Add from Patch Boxes at 1440 by 900, signed in. The bar's controls sit on the accent with no box
-// behind them. Take reads Add at the same width, adds the boxes' patch and sends nothing. The Grid popup says it adds:
-// a crosspoint click adds that route and a destination name adds the source it has now. No take reaches the router.
+// behind them, and its title starts at the content's left edge. Take reads Add at the same width, adds the boxes'
+// patch and sends nothing. The Grid popup says it adds: a crosspoint click adds that route and a destination name adds
+// the source it has now. No take reaches the router.
 func TestChromePresetAddFromGrid(t *testing.T) {
 	b := startBrowser(t)
 	sim := startSim(t)
@@ -53,10 +54,12 @@ func TestChromePresetAddFromGrid(t *testing.T) {
 		const add = [...document.querySelectorAll('.sode__pickbar .bl-btn')].find((x) => x.textContent === 'Add');
 		return clear(document.querySelector('.sode__pickbar-controls')) && !!done && clear(done) && !!add && !add.offsetParent;
 	})()`)
-	b.waitFor("the lock chip has no box on the bar, and the title clears it at the content's left edge", `(() => {
+	// The lock chip is a group of the page header, which the bar covers as it covers the header's Grid button. So the
+	// title does not move for it: it starts at the content's left edge.
+	b.waitFor("the lock chip is in the page header, and the title starts at the content's left edge", `(() => {
 		const who = document.querySelector('.sode-lock__who'), t = document.querySelector('.sode__pickbar-title').getBoundingClientRect();
 		const page = document.getElementById('patch-view').getBoundingClientRect();
-		return getComputedStyle(who).backgroundColor === 'rgba(0, 0, 0, 0)' && t.left >= who.getBoundingClientRect().right && t.left >= page.left - 1;
+		return !!who.closest('.sode-bar') && Math.abs(t.left - page.left) <= 1;
 	})()`)
 	b.waitFor("Take reads Add at the same width, in the add colour", `(() => {
 		const p = document.getElementById('patch');
