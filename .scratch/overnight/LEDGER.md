@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | #948 | 1 kit | merged | overnight/kit | a6662de (fast-forward); all five ALLOW entries moved to #949 (A2, A4, A7, A8) and #950 (A3), since the test fails an entry that exempts nothing |
 | #949 | 1 kit | merged | overnight/kit | 68f8bce (fast-forward); ALLOW A2, A4, A7, A8; staticcheck could not run (cannot read the Go 1.27 standard library); TestChrome checks not run listed in REPORT.md |
-| #950 | 1 kit | running | work/950 | brief in body; blocked by #948 |
+| #950 | 1 kit | merged | overnight/kit | df77020 (fast-forward); ALLOW A3; 17 default colors all black ink, lowest 4.75:1; Grid panel 2500x750 median step 49.5 ms vs 50.2 ms before |
 | #606 | - | merged | main | released as 2.0.0 by PR #608; stale, owner to close |
 | #824 | - | merged | main | umbrella, mostly built; 4K root rule overtaken by #936 and the kit |
 | #846 | - | merged | main | C2-29 to C2-33 on main (d51646dd, 64aeb2d8, d08fe5a3); stale, owner to close |
