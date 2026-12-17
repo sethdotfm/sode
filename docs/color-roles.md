@@ -117,7 +117,9 @@ Panel pages (`/panels/<id>`, the Grid panel and the panel editor) keep their col
 | Current source | `--bl-confirm`, solid | The source name; "current" for a screen reader |
 | Viewed destination | `--bl-view`, solid | The destination name, the outline when viewed |
 | Staged destination, pending source | The pulse between the idle color (`--bl-view-idle`, `--bl-current-idle`) and the state color, with a ring | The ring, "staged" |
-| Grid panel crosspoints, source and destination bars | `bl-xpt--source`, `bl-xpt--tieline` (a Via), `bl-xpt--dest`; the bar words have `bl-rolebar--source` and `bl-rolebar--dest` | The bar's words, "Sources" and "Destinations" |
+| Grid panel crosspoints | A plain kit button (`bl-btn bl-xpt`) with no role color at rest; `bl-xpt--tieline` for a Via | The crosspoint's routing marks |
+| Grid panel source and destination bars | `bl-xpt--source`, `bl-xpt--dest`; the bar words have `bl-rolebar--source` and `bl-rolebar--dest` | The bar's words, "Sources" and "Destinations" |
+| Panel editor's selected squares | The accent ring (`--bl-accent`), inside the square | The Cell tab's heading, such as "3 Source cells selected" |
 | Take cell and Take button | `--bl-commit` (amber), with the armed pulse | The word Take |
 | Grid panel level pie | The level colors | The level picks' labels |
 

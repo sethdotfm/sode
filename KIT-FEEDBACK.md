@@ -436,3 +436,23 @@ Types:
 - **Workaround:** Sode keeps these looks in tiepicker.css (an ALLOW entry in web/test/kitlook.test.mjs). The rows, words, badges and boxes are kit parts.
 - **Found by:** agent
 - **Reported:** no
+
+### 2026-12-16 · gap · No selected look for a button in a grid of buttons
+
+- **Kit version:** 0.2.2
+- **Where:** web/panels.css (`.sode-ed__sq[aria-selected="true"]`), web/editorview.js
+- **What happened:** The panel editor's grid is a grid of kit buttons, one for each cell kind (source and destination crosspoints, the commit Take, plain buttons). A person selects squares to act on them. llms.txt gives the accent to items selected to act on, but only `bl-table` rows and `bl-chip--selected` show it. `bl-btn--selected` and `aria-pressed` are the latched (value) look, which hides the cell's kind.
+- **What was expected:** A selected look for a button or grid cell (for example `[aria-selected="true"]` on `role=gridcell`) that keeps the button's own fill and adds the accent.
+- **Workaround:** Sode CSS draws an inset accent ring on a selected square (kitlook.test.mjs ALLOW, the panel editor's lists entry).
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-16 · gap · Number field inside an input group
+
+- **Kit version:** 0.2.2
+- **Where:** web/editorcell.js, web/editorpanel.js (Font size with its "%" unit)
+- **What happened:** llms.txt asks for `bl-number-wrap` around a number input and `bl-input-group > bl-input + bl-input-group__addon` for a unit. With both, the input is in the number wrap and not a child of the group, so `.bl-input-group > .bl-input:not(:last-child)` does not square its end corners. The field's rounded end meets the addon's square start.
+- **What was expected:** The input group squares the corners of a number field in a `bl-number-wrap`, or llms.txt names the markup for a number with a unit.
+- **Workaround:** None. The corners stay as the kit draws them.
+- **Found by:** agent
+- **Reported:** no
