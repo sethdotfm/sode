@@ -171,8 +171,8 @@ export const ALLOW = [
     ref: 'KIT-FEEDBACK.md: Text that grows with its cell',
   },
   {
-    sel: /\.sode-(find__row|rlist__row|edge__row|pages__row)\b.*(\.is-|\[data-(selected|dragged)\]|\[aria-selected|:hover)|\.sode-edge__add\[data-off\]|\.sode-ed__frame\.is-focus|\.sode-grip\.is-off|sode-ed__grip/,
-    why: "The panel editor's lists and Pages: the highlighted, picked, selected, open and focused rows, a list that is off, a dragged row, its drop line and the fill grip. The kit marks a selected row only in bl-table and has no drag and drop",
+    sel: /\.sode-(find__row|rlist__row|edge__row|pages__row)\b.*(\.is-|\[data-(selected|dragged)\]|\[aria-selected|:hover)|\.sode-edge__add\[data-off\]|\.sode-ed__frame\.is-focus|\.sode-grip\.is-off|sode-ed__grip|\.sode-ed__sq\[aria-selected/,
+    why: "The panel editor's lists, Pages and grid: the highlighted, picked, selected, open and focused rows, the selected squares, a list that is off, a dragged row, its drop line and the fill grip. The kit marks a selected row only in bl-table, has no selected look for a button, and has no drag and drop",
     ref: 'KIT-FEEDBACK.md: No cursor row and no selected row outside bl-table; No drag and drop marks',
   },
   {

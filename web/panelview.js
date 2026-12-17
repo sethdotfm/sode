@@ -121,7 +121,8 @@ const CELL_CLASS = {
 export function buildGrid(host, panel, cells, onPress, hold, art) {
   host.replaceChildren();
   host.style.gridTemplate = `repeat(${panel.rows}, 1fr) / repeat(${panel.cols}, 1fr)`;
-  host.style.aspectRatio = `${panel.cols} / ${panel.rows}`;
+  // Square cells, except on a phone, where the grid fills the screen (panels.css).
+  host.style.setProperty('--sode-ratio', `${panel.cols} / ${panel.rows}`);
   // On the page too, so the header can end where the grid ends (panels.css).
   for (const n of [host, host.parentElement]) {
     n?.style.setProperty('--sode-cols', panel.cols);

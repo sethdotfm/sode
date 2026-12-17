@@ -69,7 +69,7 @@ export function createPanelTab(ed) {
   const identity = section('Identity', field('ed-side-name', 'Name', name), typeField, slug.node, sizes.node, linkBox);
   identity.firstChild.replaceWith(el('div', 'sode-side__head', el('h3', 'sode-side__h', 'Identity'), ident));
 
-  const size = el('input', 'bl-input sode-ed__num');
+  const size = el('input', 'bl-input');
   size.id = 'ed-set-font';
   size.type = 'number';
   size.min = String(FONT_MIN);
@@ -88,8 +88,8 @@ export function createPanelTab(ed) {
     'div',
     'sode__field sode-side__inline',
     Object.assign(el('label', null, 'Font size'), { htmlFor: 'ed-set-font' }),
-    size,
-    el('span', 'bl-hint sode__hint', '%'),
+    // The kit's number field with its unit in an input group addon.
+    el('div', 'bl-input-group bl-w-md', el('span', 'bl-number-wrap sode-number', size), el('span', 'bl-input-group__addon', '%')),
   );
   const titleBar = toggle('titleBar', 'Show the title bar');
   const sizeRow = el('div', 'sode-side__sizerow', sizeField, sizeNote);

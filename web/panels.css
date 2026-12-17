@@ -145,9 +145,21 @@ body {
   flex-wrap: wrap;
 }
 .sode-panel__grid {
+  aspect-ratio: var(--sode-ratio, auto);
   display: grid;
   gap: var(--bl-space-3);
   width: 100%;
+}
+/* On a phone a Buttons panel fills the screen under its header: square cells of 8 columns would be 40 px wide and
+   leave half the screen empty. The cells grow tall instead, with room for their words and a finger. Each row keeps
+   the kit's large control height, so a panel of many rows scrolls before its cells get too small to press. */
+:root[data-layout="phone"] .sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) {
+  box-sizing: border-box;
+  min-height: 100dvh;
+}
+:root[data-layout="phone"] .sode-panels:not(.sode-ov, .sode-ed) > .sode-panel__grid:not(.sode-gridpanel) {
+  aspect-ratio: auto;
+  flex: 1 0 calc(var(--sode-rows, 1) * var(--bl-control-h-lg));
 }
 /* A Buttons panel's grid is never higher than the window, so the page does not scroll: its width is capped by the
    height left under the header (--sode-panel-chrome, measured by panelfull.js) and centred. --sode-cols and --sode-rows
@@ -744,10 +756,6 @@ body {
   display: inline-flex;
   gap: var(--bl-space-2);
 }
-.sode-ed__num {
-  text-align: center;
-  width: 4.5rem;
-}
 .sode-ed__state {
   display: inline-grid;
   justify-items: end;
@@ -1189,9 +1197,10 @@ body {
   :root:not([data-layout="phone"]) .sode-ed > #ed-status {
     min-height: 1lh;
   }
-  :root:not([data-layout="phone"]) .sode-ed > #ed-status[hidden] {
-    display: block;
-    visibility: hidden;
+  /* The kit's [hidden] rule takes the hidden line out of the flow, so the body keeps its room: one hint line and the
+     page's gap. */
+  :root:not([data-layout="phone"]) .sode-ed:has(> #ed-status[hidden]) > .sode-ed__body {
+    margin-top: calc(var(--bl-text-xs) * var(--bl-leading-normal) + var(--bl-space-5));
   }
   :root:not([data-layout="phone"]) .sode-ed__body {
     align-items: stretch;
@@ -1585,6 +1594,11 @@ body {
   isolation: isolate;
   position: relative;
 }
+/* The selected squares are what the next edit acts on: the accent ring of a selected table row, inside the square, so
+   the cell keeps its own kit color and a preview or unset frame (an outline) still shows. */
+.sode-ed__sq[aria-selected="true"] {
+  box-shadow: inset 0 0 0 0.1875rem var(--bl-accent);
+}
 .sode-ed__side {
   display: flex;
   flex-direction: column;
@@ -1669,10 +1683,7 @@ body {
 .sode-side__step {
   align-items: center;
   display: flex;
-  gap: var(--bl-space-1);
-}
-.sode-side__step .sode-ed__num {
-  width: 2.5rem;
+  gap: var(--bl-space-2);
 }
 .sode-side__step > label {
   margin: 0;
@@ -1688,9 +1699,6 @@ body {
 }
 .sode__field.sode-side__inline {
   flex-direction: row;
-}
-.sode-side__inline .sode-ed__num {
-  width: 4.5rem;
 }
 .sode-side__art {
   align-items: center;

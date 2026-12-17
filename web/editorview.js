@@ -39,6 +39,7 @@ const SQ_CLASS = {
 export function createEditorGrid(host, on) {
   host.tabIndex = 0;
   host.setAttribute('role', 'grid');
+  host.setAttribute('aria-multiselectable', 'true');
   let dragging = false;
   let last = '';
 
@@ -89,12 +90,16 @@ export function createEditorGrid(host, on) {
           if (cell && (cell.r !== r || cell.c !== c)) continue;
           const rs = cell?.rs || 1;
           const cs = cell?.cs || 1;
-          const b = el('div', `sode-ed__sq ${cell ? SQ_CLASS[cell.kind] || 'bl-btn' : 'bl-btn bl-btn--ghost'}`);
+          // An empty square is the kit's outline button: its edge shows where a cell can go.
+          const b = el('div', `sode-ed__sq ${cell ? SQ_CLASS[cell.kind] || 'bl-btn' : 'bl-btn bl-btn--outline'}`);
           b.dataset.r = String(r);
           b.dataset.c = String(c);
           b.style.gridArea = `${r} / ${c} / span ${rs} / span ${cs}`;
           b.setAttribute('role', 'gridcell');
-          if (inSel(r, c, rs, cs)) b.classList.add('is-sel', 'bl-btn--selected');
+          // The selection is what the next edit acts on, so it has the accent (llms.txt: one accent), not the latch.
+          const sel = inSel(r, c, rs, cs);
+          b.setAttribute('aria-selected', String(sel));
+          if (sel) b.classList.add('is-sel');
           if (cell) {
             b.classList.add('has-cell', `sode-ed__sq--${cell.kind}`);
             if (isUnassigned(cell) || (cell.kind === 'goToPage' && goToState(pages, cell) === 'missing')) b.classList.add('is-unassigned', 'bl-state-standby');

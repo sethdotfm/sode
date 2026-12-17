@@ -44,7 +44,7 @@ export function createCellTab(ed, { picked }) {
   const levelBoxes = createLevelBoxes({ ed, onPatch: (v) => patch({ levels: v }, null, LEVEL_KINDS) });
   const levelNote = el('span', 'bl-hint sode__hint');
   const levelField = el('div', 'sode__field', el('span', 'sode__field-label', 'Levels'), levelBoxes.node, levelNote);
-  const size = el('input', 'bl-input sode-ed__num');
+  const size = el('input', 'bl-input');
   size.id = 'ed-cell-size';
   size.type = 'number';
   size.min = '50';
@@ -57,8 +57,8 @@ export function createCellTab(ed, { picked }) {
     'div',
     'sode__field sode-side__inline',
     Object.assign(el('label', null, 'Font size'), { htmlFor: 'ed-cell-size' }),
-    size,
-    el('span', 'bl-hint sode__hint', '%'),
+    // The kit's number field with its unit in an input group addon.
+    el('div', 'bl-input-group bl-w-md', el('span', 'bl-number-wrap sode-number', size), el('span', 'bl-input-group__addon', '%')),
   );
   const sizeRow = el('div', 'sode-side__sizerow', sizeField, sizeNote);
   const artNote = el('p', 'bl-hint sode__hint');
