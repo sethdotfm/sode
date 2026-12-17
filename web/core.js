@@ -644,7 +644,8 @@ let downObs;
 function publishDownHeight() {
   let h = 0;
   for (const b of banners) {
-    if (!b.hidden && getComputedStyle(b).position === 'fixed') h = Math.max(h, b.offsetHeight);
+    // The exact height: offsetHeight rounds, and a page placed by it could start a fraction of a pixel under the banner.
+    if (!b.hidden && getComputedStyle(b).position === 'fixed') h = Math.max(h, b.getBoundingClientRect().height);
   }
   document.documentElement.style.setProperty('--sode-down-h', `${h}px`);
 }
