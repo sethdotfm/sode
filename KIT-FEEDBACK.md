@@ -469,3 +469,13 @@ Types:
 - **Workaround:** None. Sode keeps the kit's look and overrides no `bl-` class.
 - **Found by:** agent
 - **Reported:** no
+
+### 2026-12-17 · gap · A table in bl-grid is wider than the settings column
+
+- **Kit version:** 0.2.2
+- **Where:** web/base.css (`--sode-settings-w`), the Protects and Tie lines tables in Settings > Routers
+- **What happened:** A `bl-table` in `bl-grid` has a least width of `--bl-page-min-w` (42.5rem). The settings column of the kit's settings demo is 40rem wide. A table in that column makes the column scroll sideways.
+- **What was expected:** A table in a `bl-grid` fits the kit's own settings column, or llms.txt gives the settings column width that holds a table.
+- **Workaround:** The Settings column of Sode is 42.5rem plus the room of the big scroll bar and the two edges of the grid, about 725 px.
+- **Found by:** agent
+- **Reported:** no
