@@ -1,0 +1,51 @@
+/* Sode-owned parts (ADR 0015). They read --bl-* tokens only and set no kit token. Each part is a kit candidate in
+   KIT-FEEDBACK.md; when the kit ships it, its block goes. kitlook.test.mjs allows exactly these rules. */
+
+/* ---- sode-chip: one chip look (O1, G6) ------------------------------------------------------------------------------
+   A route end, a Last or Next chip, a bookmark, a filter set, a filter: 8px corners, a 1px dark rim, the base fill and,
+   for a route end, a role bar on the left. A pressable chip is also bl-btn, so the kit's hover, press, latched
+   (aria-pressed) and disabled rules, which are more specific, show that it can be pressed; at rest it looks the same as
+   a chip that only shows. The label is prose, so it is in the text font (G5). Put the label in bl-truncate. The ink
+   is the context's, so bl-text-muted and bl-text-disabled on a chip still show. */
+.sode-chip {
+  align-items: center;
+  background-color: var(--bl-surface-sunken);
+  border: var(--bl-border-w) solid var(--bl-edge-hard);
+  border-radius: var(--bl-radius-control);
+  box-shadow: none;
+  box-sizing: border-box;
+  display: inline-flex;
+  font-family: var(--bl-font);
+  font-size: var(--bl-text-sm);
+  font-weight: var(--bl-weight-normal);
+  gap: var(--bl-space-2);
+  height: var(--sode-chip-h, var(--bl-control-h));
+  justify-content: flex-start;
+  letter-spacing: normal;
+  line-height: 1.25;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0 var(--bl-space-3);
+  text-align: left;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.sode-chip--sm {
+  --sode-chip-h: var(--bl-control-h-sm);
+  padding: 0 var(--bl-space-2);
+}
+.sode-chip--src {
+  border-left: var(--bl-rolebar-w) solid var(--bl-source);
+}
+.sode-chip--dst {
+  border-left: var(--bl-rolebar-w) solid var(--bl-dest);
+}
+.sode-chip--tie {
+  border-left: var(--bl-rolebar-w) solid var(--bl-tieline);
+}
+/* The selected item of a list of chips (the router list): the location mark, never the accent (llms.txt). */
+.sode-chip[aria-selected="true"] {
+  border-color: var(--bl-current);
+  box-shadow: inset 0 0 0 var(--bl-border-w) var(--bl-current);
+}
