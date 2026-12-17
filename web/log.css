@@ -1,8 +1,8 @@
 /* The Sode Communication Log page (/log). Load after base.css. */
 
 .sode-log {
-  /* One label column for the filter rows: "Router uptime", the widest label, is 97 px. */
-  --sode-log-label-w: 6.5rem;
+  /* One label column for the filter rows: "Router uptime" is the widest label, and it stays on one line. */
+  --sode-log-label-w: 9.5rem;
   display: flex;
   flex-direction: column;
   gap: var(--bl-space-5);
@@ -131,9 +131,7 @@
 }
 .sode-log__uptime > .sode-log__line > h2 {
   margin: 0;
-  min-width: var(--sode-log-label-w);
   white-space: nowrap;
-  width: auto;
 }
 /* With two or more routers: one line for each router, its name and its summary, over its bars (log.js). */
 .sode-log__up-router {
