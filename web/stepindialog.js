@@ -23,7 +23,7 @@ function askLeave(a) {
     leave = modal({
       titleId: 'stepout-ask-title',
       title: 'Step out?',
-      cls: 'sode__filters sode__pinprompt',
+      cls: 'bl-modal--sm sode__filters sode__pinprompt',
       foot: [btn('bl-btn--outline', 'Cancel', cancel, 'stepout-ask-cancel'), btn('', 'Step out', go, 'stepout-ask-go')],
       onEsc: cancel,
     });

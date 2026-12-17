@@ -586,13 +586,7 @@ body {
 .sode-ov__kv dd {
   margin: 0;
 }
-.sode__scrim > .bl-modal.sode-ov__share {
-  width: min(32rem, calc(100vw - var(--bl-space-8) * 2));
-}
 /* The key shown once after a make (panelkeytab.js showKey); lock.css is not loaded on panel pages. */
-.sode__scrim > .bl-modal.sode-ov__keyshow {
-  width: min(32rem, calc(100vw - var(--bl-space-8) * 2));
-}
 .sode-ov__keyshow .sode__secret {
   display: flex;
   flex-direction: column;
@@ -915,9 +909,6 @@ body {
   display: flex;
   flex-direction: column;
   gap: var(--bl-space-1);
-}
-.sode__scrim > .bl-modal.sode-tpl {
-  width: min(34rem, calc(100vw - var(--bl-space-8) * 2));
 }
 /* Link with key tab of the Share modal. The QR is the one keyview.js builds; lock.css is not on this page. */
 .sode-ov__keytab {

@@ -8,6 +8,7 @@ import { makeTabs } from './tabs.js';
 import { firstShareTab } from './panelkeyrules.js';
 import { keyTab } from './panelkeytab.js';
 import { shareDraft, pickList, toggleUser, shareBody, shareChanged } from './panelsrules.js';
+import { focusBox } from './dialogkeys.js';
 
 const MODES = [
   ['me', 'Only me'],
@@ -85,7 +86,7 @@ export function openShare(panel, ctx) {
     back: opener,
     titleId: 'share-title',
     title: `Share ${panel.name}`,
-    cls: 'sode-ov__share',
+    cls: 'bl-modal--md sode-ov__share',
     body: [tabs.node, ...items.map((i) => i.panel)],
     foot: [btn('bl-btn--outline', 'Cancel', () => close()), note, saveBtn],
   });
@@ -114,7 +115,7 @@ export function openShare(panel, ctx) {
   });
 
   paint();
-  q.dialog.focus();
+  focusBox(q.dialog);
   ctx
     .api('api/v1/panels/people')
     .then((r) => (people = r.users))

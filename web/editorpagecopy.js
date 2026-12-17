@@ -38,6 +38,7 @@ export function askCopyTo(pages, from, back) {
   const q = (shown = question({
     back,
     titleId: 'ed-copyto-title',
+    cls: 'bl-modal--md',
     title: `Copy Page ${from + 1} to`,
     rootId: 'ed-copyto',
     body: [labeled('ed-copyto-page', 'Page', el('span', 'bl-select-wrap', pick)), warn],

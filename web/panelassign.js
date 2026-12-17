@@ -31,6 +31,7 @@ export function askName(panel, clashed, suggest, go, kind = 'assign') {
   const q = question({
     back: document.activeElement,
     titleId: 'assign-name-title',
+    cls: 'bl-modal--md',
     title: `Name taken on ${panel.name}`,
     body: [input, err],
     foot: [
@@ -54,6 +55,7 @@ function askAnyway(panel, row) {
   const q = question({
     back: document.activeElement,
     titleId: 'assign-anyway-title',
+    cls: 'bl-modal--md',
     title: `${panel.name} is not shared with ${row.user}`,
     body: [el('p', 'bl-hint sode__hint', `${row.device} is signed in as ${row.user}. It will show no panel.`)],
     foot: [cancel, btn('', [icon('send'), ' Send anyway'], () => q.close(true), 'assign-anyway')],
@@ -147,7 +149,7 @@ export function openAssign(panel, ctx) {
     back: opener,
     titleId: 'assign-title',
     title: `Assign to ${panel.name}`,
-    cls: 'sode-ov__share',
+    cls: 'bl-modal--md sode-ov__share',
     body: [intro, ...(choice ? [choice.node] : []), find, list],
     foot: [note, btn('', 'Close', () => q.close(null))],
   });

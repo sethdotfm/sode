@@ -26,6 +26,7 @@ import {
   moveBookmark,
   STATE_TEXT,
 } from './bookmarkrules.js';
+import { focusBox } from './dialogkeys.js';
 
 const scopeIn = el('select', { class: 'bl-select', id: 'bm-scope', 'aria-label': 'List' });
 const COUNT_FROM = BOOKMARKS_MAX - 5;
@@ -57,7 +58,7 @@ const addBox = el(
 const dlg = modal({
   titleId: 'bm-title',
   title: 'Edit Bookmarks',
-  cls: 'sode__filters sode-bm',
+  cls: 'bl-modal--lg sode__filters sode-bm',
   dialogId: 'bm-dialog',
   body: el(
     'div',
@@ -260,7 +261,7 @@ export function openBookmarkEditor() {
   if (scopeIn.value !== shownBookmarks().scope) scopeIn.value = 'local';
   load(scopeIn.value);
   dlg.show();
-  dlg.dialog.focus();
+  focusBox(dlg.dialog);
   paletteRowsReady().then((r) => {
     rows = r;
     if (open) draw();

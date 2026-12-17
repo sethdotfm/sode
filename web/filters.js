@@ -36,6 +36,7 @@ import { STATUS_TEXT } from './brokenrules.js';
 import { replaceBox } from './filterreplace.js';
 import { inboxUser } from './inbox.js';
 import { sendCopy } from './sendcopy.js';
+import { focusBox } from './dialogkeys.js';
 
 const SCOPE_GROUPS = scopeIds(true).map((id) => [id, scopeLabel(id)]);
 const root = $('filters');
@@ -156,7 +157,7 @@ export function openFilters() {
   deleting = false;
   renderSetBar();
   dlg.show();
-  dialog.focus();
+  focusBox(dialog);
 }
 
 // A set write has landed: Cancel must not roll the filter back past it.
@@ -257,7 +258,7 @@ on('openFilterEditor', (m) => {
   renderMode();
   loadDialog(target.filter());
   dlg.show();
-  dialog.focus();
+  focusBox(dialog);
 });
 
 for (const b of document.querySelectorAll('[data-filters]')) b.addEventListener('click', openFilters);

@@ -104,6 +104,7 @@ export function createLibSection({ ed, set, gone = () => {} }) {
 
   const dlg = modal({
     titleId: 'ed-lib-title',
+    cls: 'bl-modal--md',
     title: 'Icon library',
     rootId: 'ed-lib-dialog',
     head: [rescan],

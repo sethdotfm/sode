@@ -210,7 +210,7 @@ export function keyTab({ panel, api }) {
       back: document.activeElement,
       titleId: 'key-show-title',
       title: `API key for ${name}`,
-      cls: 'sode-ov__keyshow',
+      cls: 'bl-modal--md sode-ov__keyshow',
       body: [
         el('p', 'bl-hint sode__hint', 'The link already holds this key. Use the key on its own where an app asks for one, in an Authorization: Bearer header.'),
         secretNode(secret),

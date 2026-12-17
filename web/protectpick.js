@@ -84,7 +84,7 @@ export function openProtectPick() {
   const q = question({
     titleId: 'protpick-title',
     title: 'Protect',
-    cls: 'sode-protpick',
+    cls: 'bl-modal--lg sode-protpick',
     rootId: 'protpick',
     head: [icon('shield')],
     body: [filters, find, list, hint],

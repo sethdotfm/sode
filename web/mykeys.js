@@ -6,6 +6,7 @@ import { createReq, expiryFrom, keyNameProblem } from './keyrules.js';
 import { keyRow, secretNode } from './keyview.js';
 import { btn, field } from './formbits.js';
 import { pinShow, hidePin } from './pinshow.js';
+import { focusBox } from './dialogkeys.js';
 
 const make = (id, type, auto) => el('input', { class: 'bl-input', id, type, autocomplete: auto, spellcheck: false });
 
@@ -22,7 +23,7 @@ const makeBtn = btn('bl-btn--ok', 'Make key');
 const dlg = modal({
   titleId: 'mykeys-title',
   title: 'My API keys',
-  cls: 'sode__filters sode__keys-dlg',
+  cls: 'bl-modal--md sode__filters sode__keys-dlg',
   body: [
     el(
       'p',
@@ -118,7 +119,7 @@ on('openKeys', () => {
   say('');
   load();
   dlg.show();
-  dlg.dialog.focus();
+  focusBox(dlg.dialog);
 });
 on('wsclose', () => {
   if (isOpen && makeBtn.disabled) {
