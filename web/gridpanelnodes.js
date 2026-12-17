@@ -83,11 +83,7 @@ export function paintXp(xp, s, d, view) {
   tipOn(xp, viaWords);
   const marked = !!view.marks?.xps.has(`${s},${d}`);
   setData(xp, 'mark', marked ? '' : undefined);
-  // A crosspoint is not a source or a destination, so it has no role color at rest (dark cockpit). The names have
-  // the role colors. A source that tie lines feed is a tie line crosspoint, a protected destination's crosspoints are
-  // protected.
-  turn(xp, 'bl-xpt--tieline', !!via);
-  turn(xp, 'bl-xpt--protected', prot);
+  // A protected destination's crosspoints are the field's grey band, keyed off aria-disabled (gridpanel.css).
   if (xp.getAttribute('aria-disabled') !== String(prot)) xp.setAttribute('aria-disabled', String(prot));
   const state = out ? ', staged, left out of the take' : staged.length ? ', staged. Right-click or Alt-click to unstage' : '';
   const label = `${view.names.source(s)} to ${view.names.destination(d)}${on.length ? `, levels ${view.levelText(on)}` : ''}${viaPart}${prot ? ', protected' : ''}${state}${marked ? view.marks.words.route : ''}`;
@@ -99,21 +95,21 @@ const turn = (n, cls, on) => {
   if (n.classList.contains(cls) !== on) n.classList.toggle(cls, on);
 };
 
-// A crosspoint is the kit's crosspoint button (bl-xpt) with no role: a plain kit button. The pie and the staged ring
-// are drawn in it (gridpanel.css).
+// A crosspoint is a bare button on the patch field (O5), so the field's crosshair shows through it. The pie and the
+// staged ring are drawn in it (gridpanel.css).
 export const makeXp = () => {
-  const xp = el('button', 'bl-btn bl-xpt sode-gridpanel__xp', el('span', 'sode-gridpanel__pie'), el('span', 'sode-gridpanel__stage'));
+  const xp = el('button', 'sode-gridpanel__xp', el('span', 'sode-gridpanel__pie'), el('span', 'sode-gridpanel__stage'));
   xp.type = 'button';
   xp.tabIndex = -1;
   return xp;
 };
-// A name is a kit crosspoint button in its role color. Its first child holds the name's one Text, its second the router
-// number (bl-num, before the name by CSS order). No header role: the grid is not an ARIA grid, so a columnheader or
-// rowheader here has no valid parent.
+// A name is a flat bar tile with its role bar on the edge (gridpanel.css). Its first child holds the name's one Text,
+// its second the router number (bl-num, before the name by CSS order). No header role: the grid is not an ARIA grid, so
+// a columnheader or rowheader here has no valid parent.
 const makeName = (cls) => () => {
   const n = el(
     'div',
-    `bl-btn bl-xpt ${cls}`,
+    cls,
     el('span', 'sode-gridpanel__text', document.createTextNode('')),
     el('span', 'bl-num bl-text-muted sode-gridpanel__num', document.createTextNode('')),
   );
@@ -126,11 +122,8 @@ export const setName = (n, t, num) => {
   setText(n.childNodes[1], num ?? '');
   setData(n, 'num', num);
 };
-// A picked name has the kit's latched look.
-export const pickName = (n, on) => {
-  pick(n, on);
-  turn(n, 'bl-btn--selected', on);
-};
+// A picked name: data-picked (gridpanel.css).
+export const pickName = (n, on) => pick(n, on);
 // Icon A (a sprite icon, an image, or a mask: a library SVG in the text color), then Icon B. All four exist from the
 // start, so a scroll never changes childList. The name's last child; CSS order puts it before the text.
 const makeArt = () => {
@@ -152,17 +145,17 @@ const makeArt = () => {
   return row;
 };
 export const makeSrc = () => {
-  const n = makeName('bl-xpt--source sode-gridpanel__src')();
+  const n = makeName('sode-gridpanel__src')();
   n.append(makeArt());
   return n;
 };
 // After the name's Text: the protected mark (its icon never stands alone) and the staged word. Then the current
 // sources the grid does not show, then the artwork.
 export const makeDst = () => {
-  const n = makeName('bl-xpt--dest sode-gridpanel__dst')();
+  const n = makeName('sode-gridpanel__dst')();
   const prot = el('small', 'sode-gridpanel__prot', icon('shield'), document.createTextNode(''));
-  // A staged route waits for Take: the kit's warn badge, with the word.
-  const held = el('small', 'bl-badge bl-badge--warn sode-gridpanel__held', document.createTextNode(''));
+  // The staged word, orange as a staged destination is (G8, docs/color-roles.md).
+  const held = el('small', 'sode-gridpanel__held', document.createTextNode(''));
   const other = el('small', 'sode-gridpanel__other', document.createTextNode(''));
   prot.hidden = held.hidden = other.hidden = true;
   n.append(prot, held, other, makeArt());
@@ -205,7 +198,7 @@ export function paintArt(row, art) {
 export function paintDstMarks(n, d, view) {
   const [, , prot, held, other] = n.childNodes;
   const p = view.protected(d);
-  n.classList.toggle('bl-xpt--protected', p);
+  setData(n, 'protected', p ? '' : undefined);
   if (prot.hidden === p) prot.hidden = !p;
   // With a hold from the host, the mark names the owner, and its icon and tip say the rest; else a shield and Protected.
   const hold = p ? view.hold?.(d) : null;

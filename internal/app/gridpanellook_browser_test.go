@@ -160,7 +160,7 @@ func TestChromeGridPanelLook(t *testing.T) {
 		return names.length > 10 && offs.size === 1 && [0, 1].includes([...offs][0]) && src.firstChild.textContent === 'Black' &&
 			names.every((n) => { const k = n.querySelector('.sode-gridpanel__num'); return k.textContent === n.dataset.num && k.classList.contains('bl-num') && getComputedStyle(k).fontFamily === num && k.getAttribute('aria-hidden') === 'true'; });
 	})()`)
-	b.waitFor("the corner names both bars with the kit's role labels: two lines of one width at its bottom end, Sources over Destinations, each word and its arrow centred inside the role strip", `(() => {
+	b.waitFor("the corner names both bars with the kit's role labels: Sources up the right edge beside the Source bar, Destinations along the bottom, each word and its arrow centred inside the role strip", `(() => {
 		const head = document.querySelector('.sode-gridpanel__head'), h = head.getBoundingClientRect();
 		const src = head.querySelector(':scope > .sode-gridpanel__label--src'), dst = head.querySelector(':scope > .sode-gridpanel__label--dst');
 		const s = src.getBoundingClientRect(), d = dst.getBoundingClientRect();
@@ -172,7 +172,7 @@ func TestChromeGridPanelLook(t *testing.T) {
 		const arrows = [src, dst].map((n) => n.querySelector('svg use')?.getAttribute('href')).join();
 		return src.textContent === 'Sources' && dst.textContent.replace(/\u00ad/g, '') === 'Destinations' && head.lastChild === dst && !document.querySelector('.sode-gridpanel__bar') &&
 			src.classList.contains('bl-rolebar--source') && dst.classList.contains('bl-rolebar--dest') && s.right <= h.right && s.right > h.right - 12 &&
-			Math.abs(s.left - d.left) < 1 && Math.abs(s.right - d.right) < 1 && s.top >= h.top && s.bottom <= d.top && d.top - s.bottom < 12 &&
+			s.height > 3 * s.width && s.top < h.top + 12 && s.bottom > h.bottom - 12 && d.right <= s.left + 1 && d.left < h.left + 12 &&
 			d.bottom <= h.bottom && d.bottom > h.bottom - 12 && mid(sw, words(src), 'left') && mid(sw, words(src), 'top') && mid(dw, words(dst), 'left') &&
 			arrows === '#bl-i-arrow-right,#bl-i-arrow-down';
 	})()`)
@@ -182,10 +182,12 @@ func TestChromeGridPanelLook(t *testing.T) {
 
 	b.eval(bandRects)
 	b.eval(`document.querySelector('.sode-gridpanel__dst[data-dst="2"]').click(); document.querySelector('.sode-gridpanel__src[data-src="4"]').click(); true`)
-	// A picked name is the kit's latched button; its row and column are marked for the code, with no wash.
-	b.waitFor("the picked names are latched and their row and column marked", gridXp(6, 2)+`.hasAttribute('data-row') && !`+gridXp(6, 2)+`.hasAttribute('data-col') && `+
+	// A picked name is its solid role color with a ring (O5); its row and column carry the role's wash.
+	b.waitFor("the picked names are filled and their row and column marked", gridXp(6, 2)+`.hasAttribute('data-row') && !`+gridXp(6, 2)+`.hasAttribute('data-col') && `+
 		gridXp(4, 5)+`.hasAttribute('data-col') && `+gridXp(4, 2)+`.hasAttribute('data-row') && `+gridXp(4, 2)+`.hasAttribute('data-col') && !`+gridXp(6, 5)+`.hasAttribute('data-row') && `+
-		`document.querySelector('.sode-gridpanel__dst[data-dst="2"]').classList.contains('bl-btn--selected') && document.querySelector('.sode-gridpanel__src[data-src="4"]').classList.contains('bl-btn--selected')`)
+		`(() => { const p = document.createElement('i'); p.style.color = 'var(--bl-dest)'; document.body.append(p); const want = getComputedStyle(p).color; p.remove(); `+
+		`const d = document.querySelector('.sode-gridpanel__dst[data-dst="2"]'); return d.hasAttribute('data-picked') && getComputedStyle(d).backgroundColor === want; })() && `+
+		`document.querySelector('.sode-gridpanel__src[data-src="4"]').hasAttribute('data-picked') && getComputedStyle(`+gridXp(6, 2)+`).backgroundColor !== 'rgba(0, 0, 0, 0)'`)
 	b.eval(`document.querySelector('.sode-gridpanel__dst[data-dst="2"]').click(); document.querySelector('.sode-gridpanel__src[data-src="4"]').click(); true`)
 	b.waitFor("an unpicked row is plain again", `!`+gridXp(6, 2)+`.hasAttribute('data-row')`)
 
@@ -224,10 +226,12 @@ func TestChromeGridPanelLook(t *testing.T) {
 	held := `[...document.querySelectorAll('.sode-gridpanel__held:not([hidden])')].map((n) => n.parentNode.dataset.dst + ':' + n.textContent).join(',')`
 	note := `[...document.querySelectorAll('.sode-gridpanel__note > :not([hidden])')].map((n) => n.textContent).join('|')`
 	b.waitFor("the staged destination says so, and the note counts it with no help words", held+` === '3:Staged' && `+note+` === '1 staged'`)
-	// The row word is not the banner's held count: it keeps no corner placement and is the kit's caution badge.
-	b.waitFor("the Staged word is the kit's caution badge in the name's flow", `(() => {
+	// The row word is not the banner's held count: it keeps no corner placement. It is orange, as a staged destination
+	// is (G8); amber is Take only.
+	b.waitFor("the Staged word is orange in the name's flow", `(() => {
 		const n = document.querySelector('.sode-gridpanel__dst[data-dst="3"] > .sode-gridpanel__held'), s = getComputedStyle(n);
-		return n.classList.contains('bl-badge') && n.classList.contains('bl-badge--warn') && s.justifySelf !== 'end' && s.zIndex === 'auto';
+		const p = document.createElement('i'); p.style.color = 'var(--bl-view)'; document.body.append(p); const want = getComputedStyle(p).color; p.remove();
+		return !n.classList.contains('bl-badge') && s.color === want && s.justifySelf !== 'end' && s.zIndex === 'auto';
 	})()`)
 	// Over a crosspoint the cursor is a ring. All three count from time zero (gridpanelnodes.js joinPulse).
 	b.eval(`(() => {

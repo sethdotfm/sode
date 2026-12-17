@@ -368,7 +368,7 @@ func TestChromeGridPanelProtected(t *testing.T) {
 		return fmt.Sprintf(`document.querySelector('.sode-gridpanel__dst[data-dst="%d"]:not([hidden])')`, n)
 	}
 	protShown := func(n int) string {
-		return dst(n) + `.classList.contains('bl-xpt--protected') && !` + dst(n) + `.querySelector('.sode-gridpanel__prot').hidden && ` + dst(n) + `.textContent.includes('Protected')`
+		return dst(n) + `.hasAttribute('data-protected') && !` + dst(n) + `.querySelector('.sode-gridpanel__prot').hidden && ` + dst(n) + `.textContent.includes('Protected')`
 	}
 	gridShow(b, 1, 12)
 	b.waitFor("Rec B shows the shield and Protected", protShown(12)+` && !!`+dst(12)+`.querySelector('use[href$="shield"]')`)

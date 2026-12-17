@@ -130,6 +130,33 @@
 :root[data-layout="phone"] .sode-gridpop__band > .sode-gridpop__act:is(.sode-gridpop__done, .sode-gridpop__rows):not([hidden]) {
   display: inline-flex;
 }
+/* The popup is on the main page, not a panel page, so its names show identity as a role bar only (G1,
+   docs/color-roles.md): the control fill and the bar on the grid edge, with no role color in the fill. A pick is a
+   neutral wash with the ring, and a picked row or column a neutral wash. */
+.sode-gridpop :is(.sode-gridpanel__src, .sode-gridpanel__dst) {
+  background-color: var(--bl-surface-control);
+}
+.sode-gridpop :is(.sode-gridpanel__src, .sode-gridpanel__dst)[data-picked] {
+  background-color: color-mix(in oklab, var(--bl-text-strong) 18%, var(--bl-surface-control));
+}
+.sode-gridpop .sode-gridpanel__src[data-picked] {
+  box-shadow:
+    inset 0 0 0 calc(var(--bl-border-w) * 2) var(--bl-text-strong),
+    inset 0 calc(var(--bl-rolebar-w) * -1) 0 var(--bl-source);
+}
+.sode-gridpop .sode-gridpanel__dst[data-picked] {
+  box-shadow:
+    inset 0 0 0 calc(var(--bl-border-w) * 2) var(--bl-text-strong),
+    inset var(--bl-rolebar-w) 0 0 var(--bl-dest);
+}
+.sode-gridpop .sode-gridpanel__xp:is([data-row], [data-col]):not([aria-disabled="true"]) {
+  background-color: color-mix(in oklab, var(--bl-text) 12%, transparent);
+}
+.sode-gridpop
+  :is(.sode-gridpanel__top, .sode-gridpanel__side, .sode-gridpanel__corner)
+  .sode-gridpanel__xp:is([data-row], [data-col]):not([aria-disabled="true"]) {
+  background-color: color-mix(in oklab, var(--bl-text) 12%, var(--sode-patch-field));
+}
 /* Routes already in the preset (the press policy's data-mark, gridpanelnodes.js): a square accent box with a wash,
    apart from the round pulsing staged ring and the round cursor. Names with a row get the accent wash and bar, as
    Find's amber. */

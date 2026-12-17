@@ -271,7 +271,7 @@ func TestChromeMainGridPopupShield(t *testing.T) {
 			t.Fatalf("Sode's Protect on %d levels, want 17", sodeRows())
 		}
 	}
-	b.waitFor("the name shows Protected", name+`.classList.contains('bl-xpt--protected')`)
+	b.waitFor("the name shows Protected", name+`.hasAttribute('data-protected')`)
 	b.waitFor("the mark names the owner", `(() => { const m = `+name+`.querySelector('.sode-gridpanel__prot'); return m.textContent.trim() === 'Protected by you' && m.dataset.owner === 'you'; })()`)
 	hover()
 	b.waitFor("the shield sits small and bare on the name's outer edge", `(() => { const s = document.querySelector('.sode-gridpop__shield'), n = `+name+`; const r = s.getBoundingClientRect(), q = n.getBoundingClientRect(); return !s.hidden && Math.abs(r.left - q.left) < 1 && r.height < q.height && getComputedStyle(s).backgroundColor === 'rgba(0, 0, 0, 0)'; })()`)
@@ -319,7 +319,7 @@ func TestChromeMainGridPopupShield(t *testing.T) {
 			t.Fatalf("Sode's Protects on %d levels, want 3 x 17", sodeRows())
 		}
 	}
-	b.waitFor("three names protected", `[1, 2, 3].every((d) => document.querySelector('#grid-pop .sode-gridpanel__dst[data-dst="' + d + '"]:not([hidden])')?.classList.contains('bl-xpt--protected'))`)
+	b.waitFor("three names protected", `[1, 2, 3].every((d) => document.querySelector('#grid-pop .sode-gridpanel__dst[data-dst="' + d + '"]:not([hidden])')?.hasAttribute('data-protected'))`)
 	many("clear")
 	for deadline := time.Now().Add(10 * time.Second); sodeRows() != 0; time.Sleep(50 * time.Millisecond) {
 		if time.Now().After(deadline) {

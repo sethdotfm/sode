@@ -65,7 +65,7 @@ func TestChromeGridPanelTipAreas(t *testing.T) {
 	b.waitFor("the popup", `!document.getElementById('grid-pop').hidden`)
 	gridShow(b, 12, 12)
 	dst := `document.querySelector('#grid-pop .sode-gridpanel__dst[data-dst="12"]:not([hidden])')`
-	b.waitFor("the popup shows Rec B protected", `!!`+dst+` && `+dst+`.classList.contains('bl-xpt--protected')`)
+	b.waitFor("the popup shows Rec B protected", `!!`+dst+` && `+dst+`.hasAttribute('data-protected')`)
 	hoverAt(b, dst+`.querySelector('.sode-gridpanel__prot')`)
 	b.waitFor("the protected mark's tip names the hold", `(() => { const t = document.querySelector('body > .sode__tip'); return !t.hidden && t.textContent === 'Router lock by another system (device 9)'; })()`)
 }
