@@ -115,6 +115,15 @@ func TestChromeMainNextChipHoldsOpen(t *testing.T) {
 	if got := b.eval(`document.querySelector('[data-last="dst"] .sode__next .sode__last-text').getBoundingClientRect().width > 0`); got != true {
 		t.Fatal("the held chip does not show its value")
 	}
+	// A history entry or update that comes while the pointer is on the chip draws the chips again. A new chip is not
+	// hovered until the next frame, which can be late on a busy computer: the chip shut, then grew open again.
+	if got := b.eval(`import('./core.js').then((c) => {
+		const was = document.querySelector('[data-last="dst"] .sode__next');
+		c.emit('history');
+		return (was === document.querySelector('[data-last="dst"] .sode__next') && ` + state + ` === 'open') || ` + state + `;
+	})`); got != true {
+		t.Fatalf("a history update under the held pointer shuts the Next chip: %v", got)
+	}
 
 	move(10, 700)
 	b.call("Emulation.setEmulatedMedia", map[string]any{"features": []map[string]string{{"name": "prefers-reduced-motion", "value": "reduce"}}})

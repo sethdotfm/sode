@@ -323,6 +323,10 @@ function renderLast() {
       b.tabIndex = -1;
       b.addEventListener('mousedown', (e) => e.preventDefault());
     }
+    // Each new history entry or update draws the chips again. A new chip under a still pointer is not hovered until
+    // the next frame. Thus the open Next chip shut and grew open again. The same chips stay as they are.
+    // The handlers read the boxes when pressed, so the old ones are still correct.
+    if (chips.length === slot.children.length && chips.every((c, i) => c.isEqualNode(slot.children[i]))) continue;
     slot.replaceChildren(...chips);
   }
 }
