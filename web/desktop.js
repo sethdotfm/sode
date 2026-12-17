@@ -147,7 +147,7 @@ const lvlRouter = () =>
   levelRouterOf({ dsts: sel.dst ? [sel.dst, ...dsts] : dsts, dstText: boxes.dst.input.value, src: sel.src }, routerOfItem, typedRouter) || routerData('').uid;
 let lvlAt = '';
 const lvlInput = $('lvl');
-const lvl = levelBox(lvlInput, $('lvl-pick'), $('lvl-all'), () => levelSource(lvlRouter()), { onChange: () => renderTally(), kit: true });
+const lvl = levelBox(lvlInput, $('lvl-pick'), $('lvl-all'), () => levelSource(lvlRouter()), { onChange: () => renderTally(), main: true });
 function followLevels() {
   if (lvlRouter() === lvlAt) return;
   lvlAt = lvlRouter();

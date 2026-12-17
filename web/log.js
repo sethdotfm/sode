@@ -1,6 +1,6 @@
 // The /log page: Communication Log rows, newest first and live, with this browser's filters and the uptime graph.
 import { $, el, S, on, connect, wsSend, item, labelNode, linkList, routerData, setTip } from './core.js';
-import { levelColor } from './levelview.js';
+import { levelSlot } from './levelview.js';
 import { clockPref } from './device.js';
 import { filterFn } from './filter.js';
 import { readJSON, writeJSON } from './store.js';
@@ -324,7 +324,11 @@ const fmtMs = (ms) => (ms < 10 ? ms.toFixed(1) : String(Math.round(ms))) + ' ms'
 
 function levelCell(e) {
   const l = routerData(e.router).levelBy.get(e.level);
-  if (l) return levelColor(el('span', 'sode__slot sode__slot--on sode-log__lvl', l.label), l);
+  if (l) {
+    const slot = levelSlot(l);
+    slot.classList.add('sode-log__lvl');
+    return slot;
+  }
   return e.wire >= 0 ? el('span', 'bl-text-muted', `router level ${e.wire}`) : '';
 }
 

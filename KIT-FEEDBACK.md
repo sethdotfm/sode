@@ -479,3 +479,13 @@ Types:
 - **Workaround:** The Settings column of Sode is 42.5rem plus the room of the big scroll bar and the two edges of the grid, about 725 px.
 - **Found by:** agent
 - **Reported:** no
+
+### 2026-12-17 · gap · No color field
+
+- **Kit version:** 0.2.2
+- **Where:** web/settingsform.js (`colorPick`), web/base.css (`.sode__colorpick-under`), Settings > Look and feel > Level colors
+- **What happened:** The kit has no color field. Level colors is a hex box with a palette button. The browser's color input opens its picker, so it stays in the page under the button with opacity 0, and the button calls `showPicker()`.
+- **What was expected:** A kit color field (`bl-input` with a swatch and a picker button), or a rule for a hidden native color input.
+- **Workaround:** `.sode__colorpick-under` sets opacity 0 on the native input. It is the one look of the old level color family left in the guard's ALLOW list.
+- **Found by:** agent
+- **Reported:** no

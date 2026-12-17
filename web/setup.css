@@ -191,6 +191,5 @@
 }
 /* The modal is already the box. */
 .sode-setup__wait .sode__desktop-only {
-  border: 0;
   padding: 0;
 }

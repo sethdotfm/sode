@@ -84,7 +84,7 @@ let lvlAt = '';
 const lvl = levelBox(inputs.lvl, $('m-picks'), $('m-all'), () => levelSource(lvlRouter()), {
   hold: 'pointerdown',
   onChange: () => renderThread(),
-  kit: true,
+  main: true,
 });
 function followLevels() {
   if (lvlRouter() === lvlAt) return;

@@ -137,7 +137,8 @@ func TestChromeSettingsFormRules(t *testing.T) {
 		t.Errorf("Manage users and Reset to default font sizes %s, want one size", sizes)
 	}
 
-	// B2-10, C1-19: a section entry starts right of its topic, and a router entry right of its section.
+	// B2-10, C1-19: a section entry starts right of its topic, and a router entry right of its section. A topic has the
+	// kit's own padding of a vertical tab (bl-tabs--vertical).
 	ind := b.eval(`(() => {
 		const toc = document.getElementById('settings-toc');
 		const r = document.createElement('button');
@@ -149,7 +150,7 @@ func TestChromeSettingsFormRules(t *testing.T) {
 		r.remove();
 		return out.join();
 	})()`).(string)
-	want := fmt.Sprintf("%g,%g,%g", b.tokenPx("#settings-toc .bl-tab", "--bl-space-7"), b.tokenPx("#settings-toc .bl-tab", "--bl-space-9"), b.tokenPx("#settings-toc .bl-tab", "--bl-space-10"))
+	want := fmt.Sprintf("%g,%g,%g", b.tokenPx("#settings-toc .bl-tab", "--bl-space-5"), b.tokenPx("#settings-toc .bl-tab", "--bl-space-9"), b.tokenPx("#settings-toc .bl-tab", "--bl-space-10"))
 	if ind != want {
 		t.Errorf("sidebar topic, section and router padding %s px, want %s", ind, want)
 	}

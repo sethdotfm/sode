@@ -8,7 +8,7 @@
 import { el, S, labelNode } from './core.js';
 import { strong, takeQuestion, planItemHead, nameList } from './confirmtext.js';
 import { keyConfirm } from './keyconfirm.js';
-import { levelColor } from './levelbox.js';
+import { levelSlot } from './levelbox.js';
 import { levelTextOf } from './levels.js';
 
 // The main page's level bar (levelview.js levelBar) with the levels passed in: a fixed slot per level.
@@ -19,9 +19,9 @@ function levelBar(tally, on) {
     'span',
     'sode__bar',
     ...levels.map((l) => {
-      const slot = el('span', 'sode__slot' + (set.has(l.level) ? ' sode__slot--on' : ''), l.label);
+      const slot = levelSlot(l, set.has(l.level));
       slot.dataset.hint = `Level ${l.label}`;
-      return levelColor(slot, l);
+      return slot;
     }),
   );
   const odd = levels.length % 2;

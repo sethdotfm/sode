@@ -31,16 +31,9 @@
 }
 .sode-log__kinds {
   align-items: center;
-  border: 0;
   display: flex;
   flex-wrap: wrap;
   gap: var(--bl-space-2);
-  margin: 0;
-  padding: 0;
-}
-/* The time range is the kit's segmented group; the fieldset only drops its own box. */
-.sode-log__range {
-  border: 0;
   margin: 0;
   padding: 0;
 }

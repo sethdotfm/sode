@@ -206,7 +206,7 @@ export function routerLine(address, router, srcs, dsts) {
   return { ok: false, text: 'No answer yet. Sode keeps trying.' };
 }
 
-// The Level numbering guide's chips: the typed count in the picked numbering, colored as the router's levels are.
+// The Level numbering guide's chips: the typed count in the picked numbering, with the kit swatch of each position.
 // known is the hello's levels; a level past them gets the swatch the server would give it (config.LevelMap).
 export function guideLevels(n, numbering, known = []) {
   const top = wholeIn(n, 1, 256) ? +n : 0;
@@ -214,7 +214,7 @@ export function guideLevels(n, numbering, known = []) {
     const ui = i + 1;
     const label = levelLabelOf([], numbering, ui);
     const k = known[i];
-    if (k?.color) return { ui, label, color: k.color };
-    return { ui, label, swatch: k?.swatch || (ui === 1 ? 'video' : String(((ui - 2) % 16) + 1).padStart(2, '0')) };
+    const swatch = k?.swatch || (ui === 1 ? 'video' : String(((ui - 2) % 16) + 1).padStart(2, '0'));
+    return k?.color ? { ui, label, swatch, color: k.color } : { ui, label, swatch };
   });
 }

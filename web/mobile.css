@@ -226,8 +226,6 @@
 
 /* The composer can shrink. The input bar cannot, so it stays above the keyboard. */
 .sode-m__composer {
-  border-bottom: 0;
-  border-inline: 0;
   display: flex;
   flex: 0 1 auto;
   flex-direction: column;
@@ -423,9 +421,8 @@
   position: static;
 }
 [data-layout="phone"] .sode__toc .bl-tabs {
-  border-bottom: 0;
-  flex-direction: column;
   overflow: visible;
+  width: auto;
 }
 [data-layout="phone"] .sode__toc .bl-tab {
   align-items: center;

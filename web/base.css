@@ -13,7 +13,6 @@
      keeps 69rem of side space, so a 3840 px window uses about 64% of its width. */
   --sode-main-w: max(75rem, 100vw - var(--sode-page-bar) - 69rem);
   --bl-font-num: var(--bl-font);
-  --bl-accent-bar-w: 4px;
 }
 /* The History filter boxes and their clear button are an action high, as Filters is. Not in :where(), so the touch
    screen height (touch.css) does not take them below the row's buttons. */
@@ -61,11 +60,9 @@
   height: 1.25em;
   width: 1.25em;
 }
-/* Addresses and errors are plain mono text: a box would read as a field. */
-.sode__down code {
-  border: 0;
+/* Addresses and errors are plain mono text (bl-text-mono, not code): a box would read as a field. */
+.sode__down .bl-text-mono {
   overflow-wrap: anywhere;
-  padding: 0;
 }
 /* The wires grow, so the three nodes span the banner. */
 .sode__down-map {
@@ -126,7 +123,7 @@
   flex-wrap: wrap;
   gap: var(--bl-space-4);
 }
-.sode__down-why > code {
+.sode__down-why > .bl-text-mono {
   /* Down with two or more routers: one reason for each router, one to a line. */
   white-space: pre-line;
 }
@@ -177,33 +174,23 @@
 .bl-tip.sode__tip {
   width: max-content;
 }
+/* A level pick (levelbox.js levelPicks) is the kit's small button, and a level slot (levelSlot) a label: each has the
+   level's kit swatch (bl-level) as a stripe under its label. */
 .sode__pick,
 .sode__slot {
   align-items: center;
-  background: transparent;
-  border: var(--bl-accent-bar-w) solid var(--sode-c);
-  color: var(--bl-text);
   display: inline-flex;
-  font-family: var(--bl-font-num);
-  font-size: var(--bl-text-xs);
-  font-weight: var(--bl-weight-bold);
+  flex-direction: column;
+  gap: 0;
   height: calc(var(--bl-space-8) + var(--bl-space-1));
   justify-content: center;
+  min-height: 0;
   min-width: calc(var(--bl-space-8) + var(--bl-space-1));
   padding: 0;
 }
-.sode__pick {
-  cursor: pointer;
-}
-/* A pick that is off is only its level's color as a border; a pale one (yellow, cyan, mint) is near white, so a line of
-   the kit's control edge inside it keeps the square in view on a light surface. */
-.sode__pick:not([aria-pressed="true"]) {
-  box-shadow: inset 0 0 0 var(--bl-border-w) var(--bl-edge);
-}
-.sode__pick[aria-pressed="true"],
-.sode__slot--on {
-  background: var(--sode-c);
-  color: var(--sode-ink, var(--bl-text-on-accent));
+:is(.sode__pick, .sode__slot) > :is(.bl-level, .sode__slot-none) {
+  height: var(--bl-space-1);
+  width: 60%;
 }
 
 /* The main page's Source, Destination and Levels boxes; a Grid panel's Levels box is the same box (gridpanel.css). */
@@ -413,12 +400,12 @@
   color: var(--bl-text-disabled);
 }
 
-/* A thick outline reads as filled at this size, so every slot gets the thin one. The fixed width stops two-digit slots growing. */
 /* The bar scrolls sideways past its container (scrollbar style in desktop.css). */
 .sode__bar {
   display: grid;
   flex: 0 1 auto;
-  gap: var(--bl-space-1);
+  /* Room between the labels, so two-digit levels stay apart and each swatch reads as its own. */
+  gap: var(--bl-space-1) var(--bl-space-2);
   max-width: 100%;
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -430,14 +417,9 @@
   height: auto;
 }
 .sode__bar > .sode__slot {
-  border-width: var(--bl-border-w);
-  font-size: var(--bl-text-2xs);
-  height: var(--bl-space-7);
-  min-width: 0;
-  width: var(--bl-space-7);
-}
-.sode__bar > .sode__slot:not(.sode__slot--on) {
-  color: var(--bl-text-muted);
+  height: auto;
+  min-height: var(--bl-space-7);
+  min-width: var(--bl-space-7);
 }
 /* A router with one level: its routes are on all levels, so the row is words. */
 .sode__bar--all {
@@ -554,7 +536,6 @@
     width: min(100%, 100% - max(var(--bl-space-4) + 12.5rem + var(--bl-space-8), (100% - var(--sode-settings-w)) / 2));
   }
   .sode__toc {
-    border-bottom: 0;
     flex-direction: column;
     left: max(var(--bl-space-4), calc(50% - var(--sode-page-bar) / 2 - var(--sode-settings-w) / 2 - 12.5rem - var(--bl-space-8)));
     overflow-x: hidden;
@@ -569,11 +550,6 @@
     padding-block: var(--bl-space-3);
     text-align: left;
     white-space: normal;
-  }
-  .sode__toc nav {
-    border-bottom: 0;
-    flex-direction: column;
-    overflow-x: hidden;
   }
   .sode__settings > :is(.sode__group, .sode__topic) {
     scroll-margin-top: calc(var(--bl-space-10) + var(--sode-down-h, 0px));
@@ -601,7 +577,6 @@
   margin: 0;
 }
 .sode__group {
-  border: 0;
   display: flex;
   flex-direction: column;
   gap: var(--bl-space-5);
@@ -613,19 +588,6 @@
   margin-bottom: var(--bl-space-3);
   padding: var(--bl-space-5) 0 0;
   width: 100%;
-}
-/* Heading and one button on a single row. A floated legend is an ordinary grid item, not the fieldset's rendered legend. */
-.sode__group--row {
-  align-items: center;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  padding-top: var(--bl-space-5);
-}
-.sode__group--row > legend {
-  border-top: 0;
-  float: left;
-  margin: 0;
-  padding: 0;
 }
 .sode__topic {
   margin: var(--bl-space-8) 0 0;
@@ -652,9 +614,6 @@
 /* The column's gap is for sections; a band sits close to the section under it. */
 .sode__settings > .sode__topic {
   margin-bottom: calc((var(--bl-space-10) + var(--bl-space-5)) * -0.6);
-}
-.sode__topic + .sode__group > legend {
-  border-top: 0;
 }
 /* The remove note's list: a small indent, and no browser margins in the note. */
 .sode__routers-uses {
@@ -1056,10 +1015,6 @@
 .sode__lock-btn {
   margin-left: auto;
 }
-.sode__device > legend {
-  border-top: 0;
-  padding-top: 0;
-}
 .sode__names {
   align-items: center;
   display: flex;
@@ -1141,7 +1096,6 @@
 /* Solid, unlike a result: it stays until SODE_CONFIG is set. */
 .sode__notsaved {
   align-self: stretch;
-  border: 0;
 }
 .sode__notsaved[hidden] {
   display: none;
@@ -1423,10 +1377,6 @@ html[data-shift] .sode__next > .sode__next-open {
 .sode__banner-x {
   flex: none;
 }
-.sode__banner-time {
-  border: 0;
-  height: var(--bl-space-1);
-}
 .sode__banner-bar {
   animation: sode-countdown linear forwards;
   transform-origin: left center;
@@ -1440,15 +1390,6 @@ html[data-shift] .sode__next > .sode__next-open {
   }
 }
 
-.sode__swatch {
-  background: var(--sw);
-  border: var(--bl-border-w) solid var(--bl-edge);
-  display: inline-block;
-  height: 0.75em;
-  margin-right: var(--bl-space-2);
-  vertical-align: baseline;
-  width: 0.75em;
-}
 /* The links are in the middle; the Communication Log button keeps its whole words, so at a large Density it may push
    them a little off the middle. */
 .sode__foot {
@@ -1521,9 +1462,6 @@ html[data-shift] .sode__next > .sode__next-open {
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
-}
-:root:not([data-layout="phone"]) .sode__device + .sode__device > legend {
-  padding-top: var(--bl-space-5);
 }
 
 /* An open dialog keeps the page behind it still: wheel and touch over the scrim must not scroll Settings.
@@ -1633,8 +1571,7 @@ button.sode-up__bar:not(:disabled) {
 .sode-up__bars--sm {
   height: var(--bl-space-4);
 }
-button.sode-up__bar:not(:disabled):hover,
-.sode-up__bar:focus-visible {
+button.sode-up__bar:not(:disabled):hover {
   box-shadow: inset 0 0 0 var(--bl-border-w) var(--bl-text-strong);
 }
 /* The ring is outside the picked bar, so a narrow bar keeps its whole color. */
@@ -1828,7 +1765,7 @@ button.sode-up__bar:not(:disabled):hover,
 .sode-inbox__review .sode__xi-item {
   align-items: center;
   display: grid;
-  gap: var(--bl-space-1) var(--bl-space-3);
+  gap: var(--bl-space-1) var(--bl-space-2);
   grid-template-columns: minmax(0, 1fr) auto;
   padding: var(--bl-space-1) 0;
 }

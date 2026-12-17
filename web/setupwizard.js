@@ -575,7 +575,7 @@ function waitPage() {
   const kids = [];
   if (taken && !phone) kids.push(el('p', { class: 'bl-text-strong', id: 'setup-taken' }, 'Another browser took control. This browser keeps your answers.'));
   else if (free && !phone) kids.push(el('p', { class: 'bl-text-strong', id: 'setup-free' }, 'The other browser closed or lost its connection.'));
-  if (phone) kids.push(desktopOnly('set it up'));
+  if (phone) kids.push(desktopOnly('set it up', '', { flush: true }));
   else {
     kids.push(el('button', { type: 'button', class: 'bl-btn', id: 'setup-take', tip: 'The other browser keeps its answers', tipPos: 'start' }, 'Take control'));
   }

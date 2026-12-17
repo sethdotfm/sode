@@ -12,7 +12,7 @@ import { diffRows } from './savereviewrules.js';
 import { namesTimeText } from './settingsrules.js';
 import { rereadNames } from './rereadnames.js';
 import { everyHold } from './protects.js';
-import { levelColor } from './levelbox.js';
+import { levelSlot } from './levelbox.js';
 import { tryRouterAddress } from './routertry.js';
 import {
   LIST_KEY,
@@ -205,14 +205,12 @@ function paintLevels(x) {
   $('cfg-rt-salvo-note').textContent = groupNote(v.fireMode);
   const count = Number.isInteger(v.levels) ? Math.min(Math.max(v.levels, 0), CHIPS_MAX) : 0;
   const on = new Set(v.defaultLevels === '' ? Array.from({ length: count }, (_, i) => i + 1) : levelsIn(v));
-  const colors = S.cfg?.levelColors || [];
   const chips = Array.from({ length: count }, (_, i) => {
     const ui = i + 1;
     const label = levelLabel(ui, v.levelNumbering);
-    const chip = el('span', `sode__slot${on.has(ui) ? ' sode__slot--on' : ''}`, label);
+    const chip = levelSlot({ label, swatch: ui === 1 ? 'video' : String(((ui - 2) % 16) + 1).padStart(2, '0') }, on.has(ui));
     setTip(chip, `Level ${label}: color ${ui}`);
-    const c = /^#[0-9a-f]{6}$/i.test(colors[i] || '') ? colors[i] : S.levelDefaults?.[i] || '';
-    return levelColor(chip, { swatch: ui === 1 ? 'video' : String(((ui - 2) % 16) + 1).padStart(2, '0'), color: c });
+    return chip;
   });
   const box = $('router-chips');
   // One chip width for the row, from its widest label (routers.css): levels go to 256.

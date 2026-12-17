@@ -628,20 +628,19 @@ body {
 }
 .sode-ov__thumb {
   background: var(--bl-surface-base);
-  border: var(--bl-border-w) solid var(--bl-edge-soft);
   display: grid;
   gap: var(--bl-space-1);
   padding: var(--bl-space-2);
   width: 100%;
 }
 .sode-ov__thumb--sm {
+  border: var(--bl-border-w) solid var(--bl-edge-soft);
   padding: var(--bl-space-1);
   width: 6rem;
 }
 /* The large picture starts on the title's edge, with no frame. */
 .sode-ov__thumb:not(.sode-ov__thumb--sm) {
   --sode-ov-bw: 0px;
-  border: 0;
   padding: 0;
 }
 .sode-ov__thumb {
@@ -1395,7 +1394,6 @@ body {
 /* A row is one line: grip, number, artwork, name, then Pin, Move and Remove. */
 .sode-pages__row.sode-edge__row {
   align-items: center;
-  border: 0;
   flex-direction: row;
   gap: var(--bl-space-2);
   padding: 0 var(--bl-space-1) 0 var(--bl-space-2);
@@ -1617,11 +1615,6 @@ body {
   flex-direction: column;
   gap: var(--bl-space-7);
 }
-#ed-cell-show {
-  border: 0;
-  margin: 0;
-  padding: 0;
-}
 /* Bootstrap's legend is a large float; Show reads as the other labels of the form. */
 #ed-cell-show > legend {
   float: none;
@@ -1824,16 +1817,9 @@ body {
   margin: 0;
   text-align: end;
 }
-/* The Rights table reads as label and value pairs on the text's edge, with no rules. */
-.sode-side__table {
-  width: max-content;
-}
-.sode-side__table tbody th {
-  padding-inline: 0 var(--bl-space-5);
-}
-.sode-side__table tbody td {
-  border: 0;
-  padding-inline: 0;
+/* The Rights read as the kit's label and value pairs (bl-kv--inline), with no rules. */
+.sode-side__kv[hidden] {
+  display: none;
 }
 .sode-side__people {
   list-style: none;

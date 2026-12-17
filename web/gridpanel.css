@@ -37,9 +37,6 @@ html:has(.sode-gridpanel) {
 }
 .sode-gridpanel__frame {
   max-height: calc(100dvh - 12rem);
-  /* base.css doubles the kit's edge for the controls. The grid's frame, lines, crosshairs and cursor are sized from
-     it, so the grid keeps the kit's 1px. */
-  --bl-border-w: 1px;
 }
 /* On both layouts the page is one viewport high: the header and the Levels box are bands, the grid fills the rest
    edge to edge, and the page does not scroll. The bottom padding stays clear for the Panels link; the phone's
@@ -58,7 +55,6 @@ html:has(.sode-gridpanel) {
   min-height: 0;
 }
 .sode-gridpanel .sode-gridpanel__frame {
-  border-inline: 0;
   max-height: none;
 }
 .sode-gridpanel__scroll {

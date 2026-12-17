@@ -20,13 +20,13 @@ const LAYOUT = new RegExp(
     'cursor|touch-action|user-select|overscroll-behavior(-[xy])?|isolation|scroll-(margin|padding|snap)[a-z-]*)$',
 );
 
-// A border or outline of 0 or none takes an edge away: layout, not a look. content "" or none makes or drops a box.
-const RESET = /^(border(-(top|right|bottom|left|block|inline)(-(start|end))?)?(-width)?|outline)$/;
-const isReset = (prop, val) => (RESET.test(prop) && /^(0|none|0 none|none 0)$/.test(val)) || (prop === 'content' && /^(""|''|none)$/.test(val));
+// content "" or none makes or drops a box: layout. A border or outline of 0 or none is a look. It takes away the edge of
+// a kit part, so it fails as a border does.
+const isBox = (prop, val) => prop === 'content' && /^(""|''|none)$/.test(val);
 
 // A custom property is layout when its value has only lengths, numbers, layout keywords and calc() or its kin. The kit's
-// size, space and stacking tokens and Sode's own custom properties are layout too. A color, font, radius, shadow or time
-// fails.
+// size, space, edge width and stacking tokens and Sode's own custom properties are layout too, in a value. A color, font,
+// radius, shadow or time fails. Sode never sets a kit token (--bl-*): that changes every kit part that reads it.
 const LAYOUT_FN = new Set(['calc', 'min', 'max', 'clamp', 'round', 'var', 'repeat', 'minmax', 'fit-content', 'down', 'up', 'nearest', 'to-zero']);
 const LAYOUT_WORD = new Set(
   'auto none min-content max-content span subgrid auto-fill auto-fit hidden visible block inline flex grid contents inline-flex inline-block inline-grid start end center stretch'.split(
@@ -34,7 +34,7 @@ const LAYOUT_WORD = new Set(
   ),
 );
 const LAYOUT_TOKEN =
-  /^--(sode-[\w-]+|bl-(space-\d+|control-h(-sm|-lg)?|z-[\w-]+|row-h|toolbar-h|target-min|scroll-(w|inset)(-lg)?|page-min-w|rolebar-w|menu-max-[hw]|overlay-margin|tip-max-w|drawer-w(-wide)?|field-min-w|(state-)?border-w))$/;
+  /^--(sode-[\w-]+|bl-(space-\d+|control-h(-sm|-lg)?|z-[\w-]+|row-h|toolbar-h|target-min|scroll-(w|inset)(-lg)?|page-min-w|rolebar-w|menu-max-[hw]|overlay-margin|tip-max-w|drawer-w(-wide)?|field-min-w|(state-)?border-w|accent-bar-w))$/;
 const LENGTH = /^-?(\d+\.?\d*|\.\d+)(rem|px|em|%|vw|vh|dvh|svh|lvh|fr|ch|lh|cqi|cqb|cqw|cqh|vmin|vmax)?$/;
 const layoutValue = (val) =>
   val
@@ -79,8 +79,9 @@ export function declarations(src) {
 
 export function failing(d) {
   if (d.sel.startsWith('@property')) return false;
+  if (d.prop.startsWith('--bl-')) return true;
   if (d.prop.startsWith('--')) return !layoutValue(d.val);
-  if (isReset(d.prop, d.val)) return false;
+  if (isBox(d.prop, d.val)) return false;
   return !LAYOUT.test(d.prop);
 }
 
@@ -108,9 +109,10 @@ export const ALLOW = [
     ref: 'KIT-FEEDBACK.md: Window state on the outermost element',
   },
   {
-    sel: /\.sode__(pick|slot|swatch)\b|sode__colorpick-under/,
-    why: 'A level shows the color of the Level colors setting (the level picks of the Grid panel and the editor, the setting itself, the level bars of History). The kit bl-level has only its own fixed colors',
-    ref: 'KIT-FEEDBACK.md: Level role color',
+    sel: /sode__colorpick-under/,
+    prop: /^opacity$/,
+    why: "Level colors: the browser's color input is under its palette button and has no look of its own, so its picker opens at the button",
+    ref: 'KIT-FEEDBACK.md: No color field',
   },
   {
     sel: /sode__banner-bar|sode__toast-timed|sode-countdown|sode-toast-ring/,
@@ -144,8 +146,8 @@ export const ALLOW = [
     ref: 'AGENTS.md: Sode-owned icons (owner decision)',
   },
   {
-    sel: /sode-gridpanel__(pie|stage|ring|line|cursor)\b|\[data-(s|staged-row|staged-col|n|skip|tie-via|hit|target|cue|over|mark|v|result)[\]=]|sode-panel__replaced|sode-gridpanel-hit|sode-panel-pulse|^\.sode-panel__grid\.sode-gridpanel$/,
-    why: "Routing marks on a panel's crosspoints, names and cells: the routed level pie, the staged ring and its row and column bands, a route left out, a press preview's numbers and Skip, Via, the Drawn line, the cursor ring, a Find hit, a route already in a preset, the viewed destination, a Result ring and a source that a staged route replaces. The kit has no state for a routed, staged or previewed crosspoint",
+    sel: /sode-gridpanel__(pie|stage|ring|line|cursor)\b|^\.sode-gridpanel__scroll:focus, \.sode-gridpanel__field :focus-visible$|\[data-(s|staged-row|staged-col|n|skip|tie-via|hit|target|cue|over|mark|v|result)[\]=]|sode-panel__replaced|sode-gridpanel-hit|sode-panel-pulse|^\.sode-panel__grid\.sode-gridpanel$/,
+    why: "Routing marks on a panel's crosspoints, names and cells: the routed level pie, the staged ring and its row and column bands, a route left out, a press preview's numbers and Skip, Via, the Drawn line, the cursor ring, a Find hit (the cursor ring is the Grid's focus mark, so a clicked crosspoint gets no second ring), a route already in a preset, the viewed destination, a Result ring and a source that a staged route replaces. The kit has no state for a routed, staged or previewed crosspoint",
     ref: 'KIT-FEEDBACK.md: Routed source class; No routed (green) alert, and no class for a staged destination or a routed mark',
   },
   {
@@ -233,8 +235,16 @@ test('the classifier: layout passes, a look fails', () => {
   const one = (prop, val, sel = '.sode-x') => failing({ sel, prop, val });
   assert.equal(one('display', 'grid'), false);
   assert.equal(one('min-height', 'var(--bl-control-h)'), false);
-  assert.equal(one('border', '0'), false);
   assert.equal(one('content', '""'), false);
+  // A reset takes away a kit part's edge: a look.
+  assert.equal(one('border', '0'), true);
+  assert.equal(one('border-top', '0'), true);
+  assert.equal(one('outline', 'none'), true);
+  // Sode never sets a kit token, but reads the edge widths as lengths.
+  assert.equal(one('--bl-accent-bar-w', '4px'), true);
+  assert.equal(one('--bl-border-w', '1px'), true);
+  assert.equal(one('--bl-font-num', 'var(--bl-font)', ':root'), true);
+  assert.equal(one('--sode-w', 'calc(var(--bl-accent-bar-w) + var(--bl-border-w) * 2)'), false);
   assert.equal(one('--sode-w', 'calc(var(--bl-space-4) * 2 + 3rem)'), false);
   assert.equal(one('--sode-c', 'var(--bl-accent)'), true);
   assert.equal(one('--sode-ring', '0 0 0 2px red'), true);

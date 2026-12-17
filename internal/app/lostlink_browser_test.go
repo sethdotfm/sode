@@ -49,7 +49,7 @@ func TestChromeLostLinkBanner(t *testing.T) {
 	}
 	why := func(what, part string) {
 		t.Helper()
-		b.waitFor(what, `(document.querySelector('#conn-down .sode__down-why code')?.textContent || '').includes(`+strconv.Quote(part)+`)`)
+		b.waitFor(what, `(document.querySelector('#conn-down .sode__down-why .bl-text-mono')?.textContent || '').includes(`+strconv.Quote(part)+`)`)
 	}
 	media := func(f ...map[string]string) {
 		b.call("Emulation.setEmulatedMedia", map[string]any{"features": append([]map[string]string{}, f...)})

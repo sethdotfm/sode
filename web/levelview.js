@@ -2,9 +2,9 @@
 
 import { el, S, on, routerData, isDefaultRouter } from './core.js';
 import { levelLabelOf, levelInputOf, levelTextOf, parseLevelsIn, levelsBoxShown } from './levels.js';
-import { levelColor, levelPicks } from './levelbox.js';
+import { levelSlot, levelPicks } from './levelbox.js';
 
-export { levelColor };
+export { levelSlot };
 
 // Levels belong to a router: uid is its routerData UID, blank for the first router. Typed levels of a route are levels
 // of the router of its destination.
@@ -60,9 +60,9 @@ export function levelBar(on, uid = '') {
     'span',
     'sode__bar',
     ...levels.map((l) => {
-      const slot = el('span', 'sode__slot' + (set.has(l.ui) ? ' sode__slot--on' : ''), l.label);
+      const slot = levelSlot(l, set.has(l.ui));
       slot.dataset.hint = `Level ${rt}${l.label}`; // where the slot is too small for its label
-      return levelColor(slot, l);
+      return slot;
     }),
   );
   // Two equal rows; an odd first level (0 or V) stands on its own to the left.

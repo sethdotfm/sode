@@ -62,7 +62,7 @@ func TestChromeDegradedRouter(t *testing.T) {
 		const nodes = [...box.querySelectorAll('.sode__down-node--down')].map((n) => n.textContent);
 		return !box.hidden && box.querySelector('.sode__down-title').textContent === 'Lost link: every Router link is down' &&
 			nodes.length === 2 && nodes[0].startsWith('Router A') && nodes[1].startsWith('Router B') && !nodes.some((n) => /Router (.) Router \1/.test(n)) &&
-			getComputedStyle(box.querySelector('.sode__down-why code')).whiteSpace === 'pre-line' && document.getElementById('conn-degraded').hidden;
+			getComputedStyle(box.querySelector('.sode__down-why .bl-text-mono')).whiteSpace === 'pre-line' && document.getElementById('conn-degraded').hidden;
 	})()`)
 
 	for _, e := range b.problems() {

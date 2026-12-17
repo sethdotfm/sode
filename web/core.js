@@ -673,7 +673,7 @@ export function renderDown(box, c) {
   const node = (glyph, ok, ...label) =>
     el('span', 'sode__down-node' + (ok === false ? ' sode__down-node--down' : ok === null ? ' sode__down-node--unknown' : ''), icon(glyph, false), ...label);
   // With more than one router, the last wire leads to a node for each router.
-  const routerNodes = (routers || [routerData('')]).map((r) => node(routerIcon(), links?.[1], `${routerName(r)} `, el('code', null, r.addr || '?')));
+  const routerNodes = (routers || [routerData('')]).map((r) => node(routerIcon(), links?.[1], `${routerName(r)} `, el('span', 'bl-text-mono', r.addr || '?')));
   box.replaceChildren(
     ...[
       el('div', 'sode__down-title', icon('unplug', false), title),
@@ -687,7 +687,7 @@ export function renderDown(box, c) {
           el('span', 'sode__down-hop', wire(links[1]), ...routerNodes),
         ),
       text && el('div', null, text),
-      err && el('div', 'sode__down-why', el('span', null, 'Reason'), el('code', null, err)),
+      err && el('div', 'sode__down-why', el('span', null, 'Reason'), el('span', 'bl-text-mono', err)),
     ].filter(Boolean),
   );
 }

@@ -8,9 +8,6 @@
 :root[data-layout="phone"] .sode-panels:has(.sode-gridpanel) {
   padding: 0;
 }
-:root[data-layout="phone"] .sode-gridpanel .sode-gridpanel__frame {
-  border: 0;
-}
 :root[data-layout="phone"] .sode-gridpanel__deck {
   align-items: center;
   column-gap: var(--bl-space-2);

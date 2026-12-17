@@ -79,7 +79,7 @@ export function createAccessTab(ed, ctx) {
 
   const clientBox = el('div', 'sode-side__sec');
   const current = el('p', 'bl-hint sode-side__rights');
-  const table = el('table', 'bl-table bl-table--compact sode-side__table');
+  const table = el('dl', 'bl-kv bl-kv--inline sode-side__kv');
   const limit = check('Limit the Rights of this panel', { id: 'ed-limit' });
   const note = el('p', 'bl-hint sode__hint');
   note.setAttribute('role', 'status');
@@ -163,7 +163,7 @@ export function createAccessTab(ed, ctx) {
         table.hidden = !had;
         if (had) {
           const rows = rightsRows(f.clientRights || p.clientRights);
-          table.replaceChildren(el('tbody', null, ...rows.map(([k, v]) => el('tr', null, el('th', null, k), el('td', null, v)))));
+          table.replaceChildren(...rows.map(([k, v]) => el('div', 'bl-kv__item', el('dt', 'bl-kv__key', k), el('dd', 'bl-kv__val', v))));
         }
         limit.input.disabled = ro;
         limit.input.checked = !!f.clientRights;
