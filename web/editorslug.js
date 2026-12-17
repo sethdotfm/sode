@@ -10,7 +10,6 @@ export function createSlugField(ed) {
   input.maxLength = 32;
   input.autocomplete = 'off';
   input.spellcheck = false;
-  input.placeholder = 'studio-a';
   const note = el('span', 'bl-hint sode__hint');
   note.setAttribute('role', 'status');
   const paintNote = () => {
@@ -30,6 +29,8 @@ export function createSlugField(ed) {
     update() {
       input.disabled = ed.readOnly();
       if (document.activeElement !== input) input.value = ed.fields().slug || '';
+      // An empty box uses the ID, so the box shows it. A fixed example read as the short name of another panel.
+      input.placeholder = ed.panel()?.id || '';
       paintNote();
     },
   };
