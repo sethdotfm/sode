@@ -43,10 +43,10 @@ Types:
 ### 2026-12-16 · gap · No level button, and no ink token for text on a signal color
 
 - **Kit version:** 0.2.2
-- **Where:** web/levelbox.js, web/desktop.css (`.sode__lpick`), web/base.css (`.sode__pick`, `.sode__slot`)
+- **Where:** web/levelbox.js, web/sodeparts.css (`sode-level`)
 - **What happened:** A level pick is a `bl-btn bl-btn--sm` with `aria-pressed` and a thin `bl-level` stripe. When it is on, it shows the kit's grey latch, so 17 levels that are on look like 17 grey buttons with thin lines. The kit's pressed ink (`--bl-text-on-latch`) is for the grey latch, and it does not have contrast on an amber or yellow signal color.
 - **What was expected:** A level button that fills with its level color when it is on, and an ink token for text on each signal color.
-- **Workaround:** A level that is on fills its pick or slot with its color from the Level colors setting, with an ink that Sode calculates for that color (ADR 0014, "The main page composer is Sode's own size"; web/test/kitlook.test.mjs ALLOW).
+- **Workaround:** The Sode-owned level swatch `sode-level` (ADR 0015). A level that is on fills its pick or slot with its color from the Level colors setting, with black or white ink that Sode calculates for that color by APCA contrast. A level that is off shows a stripe in that color (web/test/kitlook.test.mjs ALLOW).
 - **Found by:** agent
 - **Reported:** no
 

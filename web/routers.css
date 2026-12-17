@@ -181,12 +181,11 @@
   gap: var(--bl-space-1);
 }
 /* Every chip of the row has the width of its widest label (--sode-rchip-ch, its characters), so the columns line up. Its
-   least size and its height are the slot's of Look and feel > Level colors. */
+   least size is the swatch's. */
 .sode__rchips .sode__slot {
-  justify-content: center;
   min-width: 0;
   padding: 0;
-  width: max(calc(var(--bl-space-8) + var(--bl-space-1)), calc(var(--sode-rchip-ch, 1) * 1ch + var(--bl-space-2)));
+  width: max(var(--sode-level-size), calc(var(--sode-rchip-ch, 1) * 1ch + var(--bl-space-2)));
 }
 .sode__rfacts {
   align-items: center;

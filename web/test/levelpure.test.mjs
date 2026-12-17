@@ -25,20 +25,27 @@ test('levelStyle: a hex color gets black or white ink, a swatch gets a token', (
   assert.deepEqual(levelStyle({ swatch: '03' }), { color: 'var(--bl-signal-03)', ink: null });
 });
 
+// The mid greens, blues and olive of the default colors (levels 7, 13, 14, 16) did not read with black in the dark theme.
+test('levelStyle: mid-tone fills get white ink, light fills black', () => {
+  for (const c of ['#4a8639', '#5b86f0', '#8a8a35', '#4fa03a']) assert.equal(levelStyle({ color: c }).ink, '#fff', c);
+  for (const c of ['#7ae85a', '#f5e663', '#67e8f9', '#b5efcb']) assert.equal(levelStyle({ color: c }).ink, '#000', c);
+});
+
 // The default Level colors as internal/config/config.go gives them (DefaultLevelColors), which the hello sends.
 const DEFAULTS = readFileSync(new URL('../../internal/config/config.go', import.meta.url), 'utf8')
   .match(/var DefaultLevelColors = \[\]string\{([^}]*)\}/)[1]
   .match(/#[0-9a-f]{6}/g);
-const luminance = (hex) => {
-  const lin = (i) => {
-    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+// APCA lightness contrast |Lc| (SAPC 0.0.98G) of ink on a fill. The guard uses the measure the ink is chosen by. WCAG 2
+// ratios rank black first on mid-tone fills, where black does not read (levels 7 and 13 in the dark theme).
+const apca = (ink, fill) => {
+  const y = (hex) => {
+    const lin = (i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.4;
+    const v = 0.2126729 * lin(1) + 0.7151522 * lin(3) + 0.072175 * lin(5);
+    return v < 0.022 ? v + (0.022 - v) ** 1.414 : v;
   };
-  return 0.2126 * lin(1) + 0.7152 * lin(3) + 0.0722 * lin(5);
-};
-const contrast = (a, b) => {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (hi + 0.05) / (lo + 0.05);
+  const [t, b] = [y(ink), y(fill)];
+  const s = b > t ? (b ** 0.56 - t ** 0.57) * 1.14 : (b ** 0.65 - t ** 0.62) * 1.14;
+  return Math.abs(s) < 0.1 ? 0 : (Math.abs(s) - 0.027) * 100;
 };
 const long = (hex) => (hex.length === 4 ? '#' + [...hex.slice(1)].map((c) => c + c).join('') : hex);
 
@@ -54,13 +61,15 @@ test('levelDefaultOf: past the 17 defaults a level takes the 16 audio colors aga
   assert.equal(levelDefaultOf([], 3), '');
 });
 
-test('every default level color gives its number at least 4.5:1, past level 17 too', () => {
+// Lc 55: the swatch's number is bold, where APCA asks less than the Lc 60 of body text.
+test('every default level color gives its number the better ink and at least Lc 55, past level 17 too', () => {
   for (let ui = 1; ui <= 40; ui++) {
     const color = levelDefaultOf(DEFAULTS, ui);
     const { ink } = levelStyle({ color, swatch: '01' });
     assert.ok(ink, `level ${ui} has ink`);
-    const r = contrast(color, long(ink));
-    assert.ok(r >= 4.5, `level ${ui} ${color} with ${ink}: ${r.toFixed(2)}:1`);
+    const lc = apca(long(ink), color);
+    const other = apca(ink === '#000' ? '#ffffff' : '#000000', color);
+    assert.ok(lc >= 55 && lc >= other, `level ${ui} ${color} with ${ink}: Lc ${lc.toFixed(0)}, other ink Lc ${other.toFixed(0)}`);
   }
 });
 
