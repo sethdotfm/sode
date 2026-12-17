@@ -174,7 +174,8 @@ const underPhone = `(() => {
 // The phone layout at 390 px and Scale 150 cuts nothing off the main page (WCAG 1.4.10 Reflow). The page does not
 // scroll sideways and no element is past the viewport's edge. No desktop part shows through the phone view. The check
 // runs at rest with a History card. It runs again at each step of a route: Source and Destination with their match
-// lists, and Levels with the level picker.
+// lists, and Levels with the level picker. The level picker also cuts nothing off at Scale 130 on 360 px. Where the
+// row has room (Scale 100 on 360, 390 and 430 px), Select All stays beside the picks and does not go under them.
 func TestChromeSeamPhoneReflowAtScale150(t *testing.T) {
 	b := startBrowser(t)
 	sim := startSim(t)
@@ -223,6 +224,30 @@ func TestChromeSeamPhoneReflowAtScale150(t *testing.T) {
 	}
 	if w := b.eval(`innerWidth`).(float64); math.Abs(w-390) > 0.5 {
 		t.Errorf("the viewport is %v px wide, want 390", w)
+	}
+	phoneAt := func(scale string, w int, px float64) {
+		t.Helper()
+		b.eval(`import('./device.js').then((m) => { m.setPref('scale', '` + scale + `'); return true; })`)
+		rootIs(b, "Scale "+scale, px)
+		b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": w, "height": 844, "deviceScaleFactor": 1, "mobile": true})
+		b.waitFor(fmt.Sprintf("%d px", w), fmt.Sprintf(`innerWidth === %d`, w))
+	}
+	faults = nil
+	phoneAt("130", 360, 20.8)
+	check("Levels with the level picker at 360 px, Scale 130")
+	if len(faults) > 0 {
+		t.Errorf("the phone at 360 px, Scale 130 cuts content off: %s", strings.Join(faults, " | "))
+	}
+	for _, w := range []int{360, 390, 430} {
+		phoneAt("100", w, 16)
+		b.eval(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))`)
+		if got := b.eval(`(() => {
+			const k = document.getElementById('m-picks').getBoundingClientRect(), a = document.getElementById('m-all').getBoundingClientRect();
+			return a.left >= k.right - 0.5 && a.top >= k.top - 0.5 && a.bottom <= k.bottom + 0.5 ? '' : 'picks ' + JSON.stringify(k) + ', Select All ' + JSON.stringify(a);
+		})()`).(string); got != "" {
+			t.Errorf("at %d px, Scale 100, Select All is not beside the picks: %s", w, got)
+			b.shot(fmt.Sprintf("phone-%d-scale-100-levels", w))
+		}
 	}
 	b.check()
 }

@@ -42,12 +42,15 @@ const contrast = (a, b) => {
 };
 const long = (hex) => (hex.length === 4 ? '#' + [...hex.slice(1)].map((c) => c + c).join('') : hex);
 
-test('levelDefaultOf: a level past the 17 defaults takes them again from the start', () => {
+test('levelDefaultOf: past the 17 defaults a level takes the 16 audio colors again, in step with its swatch', () => {
   assert.equal(DEFAULTS.length, 17);
   assert.equal(levelDefaultOf(DEFAULTS, 1), DEFAULTS[0]);
+  assert.equal(levelDefaultOf(DEFAULTS, 2), DEFAULTS[1]);
   assert.equal(levelDefaultOf(DEFAULTS, 17), DEFAULTS[16]);
-  assert.equal(levelDefaultOf(DEFAULTS, 18), DEFAULTS[0]);
-  assert.equal(levelDefaultOf(DEFAULTS, 256), DEFAULTS[255 % 17]);
+  assert.equal(levelDefaultOf(DEFAULTS, 18), DEFAULTS[1]);
+  assert.equal(levelDefaultOf(DEFAULTS, 33), DEFAULTS[16]);
+  assert.equal(levelDefaultOf(DEFAULTS, 34), DEFAULTS[1]);
+  for (let ui = 2; ui <= 256; ui++) assert.notEqual(levelDefaultOf(DEFAULTS, ui), DEFAULTS[0], `level ${ui} has no video color`);
   assert.equal(levelDefaultOf([], 3), '');
 });
 

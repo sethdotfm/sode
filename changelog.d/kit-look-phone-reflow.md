@@ -1,2 +1,2 @@
-- Fixed: On a phone at a large Scale, Select All goes under the level picks when the row has no room for it. So it is not cut off at the screen edge.
+- Fixed: On a phone at a large Scale, Select All goes under the level picks when the row has no room for it. So it is not cut off at the screen edge. With room (Scale 100), it stays beside the picks.
 - Fixed: On a phone, the No Administrator alert no longer shows through the main page and covers Bookmarks and History. Settings on the phone still shows it.
