@@ -113,5 +113,4 @@ button.sode-level:not([aria-pressed="true"], :disabled):hover {
 button.sode-level:disabled {
   color: var(--bl-text-disabled);
   cursor: not-allowed;
-||||||| cd82e3da
 }
