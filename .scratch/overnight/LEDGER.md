@@ -38,3 +38,4 @@
 - integration/overnight: created off integration/kit-look; overnight/kit merged by fast-forward, no conflicts
 - integration/overnight: seam checks d7e650a and review fixes 770374b merged (fast-forward), all checks green; draft PR https://github.com/sethdotfm/sode/pull/952
 - REPORT.md written
+- 2026-12-17: owner approved the No Administrator phone hide, levels above 17 going round the audio colors, and the Bookmarks row

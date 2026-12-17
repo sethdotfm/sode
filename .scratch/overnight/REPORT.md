@@ -48,7 +48,9 @@ Screenshots: branch `screens/kit-allowances` has a README table with before (509
 
 ## Decisions for the user
 
-No issue was skipped or deferred. Questions:
+**Answered 2026-12-17: the owner approved all three as built.**
+
+No issue was skipped or deferred. The questions were:
 
 1. **No Administrator alert on the phone (d7e650a, in #952).** The phone main page now hides the No Administrator alert, as the demo did, because the alert covered Bookmarks and History. Settings on the phone still shows it. A refused Administrator action still names the recovery command. The reviewer judged this acceptable, because the alert is a recovery notice, not a routing or router status message. Keep it hidden, or add a one-line phone copy?
 2. **Levels above 17.** A level above 17 with no color set now gets one of the 16 audio defaults, in step with its swatch. Before, it used the kit's signal color with white ink, which failed contrast in the light theme. As a result, levels 2 and 18 have the same default color. Is that acceptable?
@@ -84,3 +86,8 @@ Doubts from the ledger notes, to close or answer:
 
 - `gh issue list` and `gh issue view` need GraphQL, which this cloud session refuses. A session-only shim at `/root/.local/bin/gh` maps the two calls that check.py makes to the REST API. It is not in the repo.
 - Merges were fast-forwards, done in the orchestrator without merger subagents, since there was nothing to resolve.
+
+## After the run (2026-12-17)
+
+- The owner approved the three decisions above as built.
+- Clean-up: the local worktrees and branches were removed. This session could not delete the six remote `work/*` branches (HTTP 403). Their commits are all in `integration/overnight`, so they can be deleted by hand.
