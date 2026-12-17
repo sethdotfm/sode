@@ -276,10 +276,13 @@
   height: var(--bl-control-h-lg);
   width: var(--bl-control-h-lg);
 }
+/* Select All goes under the picks where the row has no room for it (a large Scale on a narrow phone), so it is not
+   cut off at the screen edge (WCAG 1.4.10). */
 .sode-m__picker {
   align-items: center;
   display: flex;
   flex: 0 1 auto;
+  flex-wrap: wrap;
   min-height: 0;
   overflow-y: auto;
   gap: var(--bl-space-3);
