@@ -24,6 +24,8 @@ Owner decisions (O1 to O5 in audit/rubric.md, plus the grilling on 2026-12-17):
 | G6 | A pressable chip looks the same as a display chip at rest; the kit hover and focus show that it can be pressed. |
 | G7 | A Take that succeeded shows a neutral banner (kind `done`), not green. |
 | G8 | A staged destination is orange (`--bl-view`, `--bl-view-idle`). Amber is Take only. |
+| G9 | Chip and level swatch are Sode-owned parts now (`sode-chip`, `sode-level`), logged as kit candidates and moved upstream later. |
+| G10 | History "Failed" shows as red error-tone text (no square). Other History statuses stay plain words. |
 
 My calls under "use your discretion" (owner may veto):
 
@@ -92,8 +94,6 @@ Each phase is one PR into `integration/style-repair` (off integration/overnight)
 
 ## 5. Open items
 
-- Owner: build O1 chip and O2 swatch in the kit upstream (like G2 and G3) or as Sode-owned parts? Phase 0's ADR depends on it.
-- Owner: History "Failed" is words only today by an owner decision (web/statustext.js). Keep it, or give it the error tone?
 
 - Settings structure size: estimate after phase 1; split into its own spec if over one PR.
 - Capture gaps to fill in phase 0: setup wait page, multi-destination chips, router hold menu, kiosk/Public/Both panels and keyed links, native fire mode, Broken presets banner, editor art tool and icon library, tooltips, phone Source step (802 = 800).
