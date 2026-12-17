@@ -6,3 +6,6 @@
 - Changed: The Lock asks for the PIN by name ("Enter the PIN for Ada") when the signed-in user locks, and the page header under it stays where it was.
 - Changed: On a phone, Bookmarks and History start at the top of the page. The Last and Next chips have a row of their own, so their names show in full.
 - Fixed: In the panel editor, the empty Short name for the link box showed "studio-a", which looked like the short name of another panel. It now shows the panel ID, which an empty box uses.
+- Changed: Borders are the kit's own. Sode no longer takes away or widens the edge of a kit part. This applies to Settings, banners, the Grid panel, the Communication Log and the panel editor. A tab's, menu's and toolbar's bar is the kit's 2 px bar.
+- Changed: A level is the kit's level swatch everywhere. The level picks of a Grid panel, the panel editor and the setup wizard are kit buttons, as on the main page. History's level bars, the router chips, the Level colors slots and the Communication Log show each level's label over its kit swatch. Only the Grid panel's routed pie uses the Level colors setting.
+- Changed: The panel editor's client Rights are the kit's label and value list.
