@@ -40,7 +40,7 @@
     <span class="bl-toolbar__spacer sode-panels__spacer"></span>
     <span class="sode-inbox__slot" data-inbox></span>
     <div class="sode__conn" id="conn">
-      <span class="bl-status"><span class="sode__state" id="conn-srv-dot"></span><span id="conn-srv-text">Server</span></span>
+      <span class="bl-status"><span class="sode__state" id="conn-srv-dot"></span><b id="conn-srv-text">Server</b></span>
       <span class="sode__conn-routers" id="conn-routers"><span class="bl-status"><span class="sode__state"></span><span>Router</span></span></span>
       <span class="sode__conn-addr" id="conn-addr"></span>
     </div>
@@ -67,23 +67,25 @@
 
   <!-- The setup wizard (setupwizard.js): a config file with no users. html[data-sode-setup] hides the rest. -->
   <div class="sode-setup" id="setup" hidden>
-    <ol class="bl-tabs sode-setup__steps" id="setup-steps" aria-label="Setup steps"></ol>
-    <!-- The wait page: another browser runs setup, or this is a phone, which never runs it. -->
-    <div class="bl-modal bl-modal--lg sode-setup__dialog" id="setup-wait" role="region" aria-labelledby="setup-wait-title" hidden>
-      <div class="bl-modal__header"><h2 class="bl-modal__title" id="setup-wait-title"></h2></div>
-      <div class="bl-modal__body sode-setup__wait" id="setup-wait-body"></div>
-    </div>
-    <div class="bl-modal bl-modal--lg sode-setup__dialog" id="setup-dialog" role="dialog" aria-labelledby="setup-title">
-      <div class="bl-modal__header"><h2 class="bl-modal__title" id="setup-title"></h2></div>
-      <div class="bl-modal__body sode-setup__body" id="setup-body"></div>
-      <div class="bl-modal__footer sode-foot" id="setup-foot">
+    <!-- The steps in order: the kit's breadcrumbs (setupwizard.js renderSteps). -->
+    <nav class="sode-setup__steps" aria-label="Setup steps"><ol class="bl-breadcrumbs" id="setup-steps"></ol></nav>
+    <!-- Setup is a page, not a dialog over one: the kit's panel. The wait page: another browser runs setup, or this is a
+         phone, which never runs it. -->
+    <section class="bl-panel sode-setup__dialog" id="setup-wait" aria-labelledby="setup-wait-title" hidden>
+      <div class="bl-header"><span class="sode-setup__title" id="setup-wait-title" role="heading" aria-level="2"></span></div>
+      <div class="bl-body sode-setup__wait" id="setup-wait-body"></div>
+    </section>
+    <section class="bl-panel sode-setup__dialog" id="setup-dialog" aria-labelledby="setup-title">
+      <div class="bl-header"><span class="sode-setup__title" id="setup-title" role="heading" aria-level="2"></span></div>
+      <div class="bl-body sode-setup__body" id="setup-body"></div>
+      <div class="bl-body bl-row bl-row--wrap sode-foot sode-setup__foot" id="setup-foot">
         <button type="button" class="bl-btn" id="setup-back">Back</button>
         <button type="button" class="bl-btn" id="setup-restore">Restore from a backup</button>
         <span class="bl-grow"></span>
         <span class="bl-hint sode-setup__err" id="setup-err" role="status"></span>
         <button type="button" class="bl-btn" id="setup-next">Next</button>
       </div>
-    </div>
+    </section>
   </div>
 
   <div class="sode__view" id="patch-view">
@@ -96,7 +98,7 @@
             <kbd class="sode__key-note" aria-hidden="true">s</kbd>
           </span>
           <div class="bl-menu sode__menu-pop"><ul id="src-menu" class="sode__menu" role="listbox" aria-label="Sources" hidden></ul><div class="bl-hint sode__menu-count" id="src-count" aria-hidden="true" hidden></div></div>
-          <div class="sode__menu-all" id="src-all"><button type="button" class="bl-btn bl-btn--ghost" tabindex="-1">Show all sources</button></div>
+          <div class="sode__menu-all" id="src-all"><button type="button" class="bl-btn bl-btn--ghost" tabindex="-1" title="Show all sources"><span class="bl-truncate">Show all sources</span></button></div>
         </div>
         <button type="button" class="bl-btn bl-btn--ghost sode__box-router" id="src-router" tabindex="-1" hidden></button>
       </div>
@@ -115,7 +117,7 @@
               <kbd class="sode__key-note" aria-hidden="true">d</kbd>
             </span>
             <div class="bl-menu sode__menu-pop"><ul id="dst-menu" class="sode__menu" role="listbox" aria-label="Destinations" hidden></ul><div class="bl-hint sode__menu-count" id="dst-count" aria-hidden="true" hidden></div></div>
-            <div class="sode__menu-all" id="dst-all"><button type="button" class="bl-btn bl-btn--ghost" tabindex="-1">Show all destinations</button></div>
+            <div class="sode__menu-all" id="dst-all"><button type="button" class="bl-btn bl-btn--ghost" tabindex="-1" title="Show all destinations"><span class="bl-truncate">Show all destinations</span></button></div>
           </div>
           <button type="button" class="bl-btn bl-btn--ghost sode__box-router" id="dst-router" tabindex="-1" hidden></button>
           <div class="sode__chips" id="dst-chips" role="list" aria-label="Destinations of this plan" hidden></div>
@@ -188,7 +190,8 @@
           <button type="button" class="bl-btn sode__filters-btn sode__chipbtn" data-filters aria-haspopup="dialog">Filters</button>
         </div>
       </div>
-      <table class="bl-table sode__hist" id="history" tabindex="-1" aria-label="History"></table>
+      <!-- A narrow window or a large Scale scrolls History sideways in here, not the page (bigscroll.js SCROLLERS). -->
+      <div class="sode__hist-scroll"><table class="bl-table sode__hist" id="history" tabindex="-1" aria-label="History"></table></div>
       <div class="sode__hist-more" id="history-more" aria-live="polite"></div>
     </section>
   </div>
@@ -368,7 +371,7 @@
         </div>
         <div class="sode__names sode__names--start" id="clear-step2" hidden>
           <button type="button" class="bl-btn bl-btn--outline" id="clear-cancel">Cancel</button>
-          <button data-sode-tip="Cannot be undone" type="button" class="bl-btn" id="clear-confirm">Clear History for everyone</button>
+          <button data-sode-tip="Cannot be undone" type="button" class="bl-btn bl-btn--danger" id="clear-confirm">Clear History for everyone</button>
         </div>
       </div>
     </fieldset>
@@ -741,7 +744,7 @@
   <div class="sode-m" id="mobile-view">
     <header class="bl-toolbar sode-m__head">
       <span class="bl-toolbar__title sode-m__mark" role="heading" aria-level="1">Sode</span>
-      <span class="bl-status"><span class="sode__state" id="m-ws-dot"></span><span id="m-ws-text">Server</span></span>
+      <span class="bl-status"><span class="sode__state" id="m-ws-dot"></span><b id="m-ws-text">Server</b></span>
       <span class="sode__conn-routers" id="m-routers"><span class="bl-status"><span class="sode__state"></span><span>Router</span></span></span>
       <span class="bl-num bl-text-muted sode__conn-addr sode-m__addr" id="m-rt-addr"></span>
       <span class="bl-header__actions sode-m__head-actions">
@@ -823,7 +826,7 @@
 
 <div class="bl-modal-backdrop sode__scrim" id="confirm" hidden>
   <div class="bl-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title" tabindex="-1" id="confirm-dialog">
-    <div class="bl-modal__header bl-modal__header--warn"><span class="bl-modal__title" id="confirm-title">Confirm take</span></div>
+    <div class="bl-modal__header"><span class="bl-modal__title" id="confirm-title">Confirm take</span></div>
     <div class="bl-modal__body sode__confirm" id="confirm-body"></div>
     <div class="bl-modal__footer sode-foot">
       <button type="button" class="bl-btn bl-btn--outline" id="confirm-cancel">Cancel</button>
@@ -874,7 +877,7 @@
     <div class="bl-modal__footer sode-foot">
       <button type="button" class="bl-btn" id="flt-clear">Clear all</button>
       <button type="button" class="bl-btn bl-btn--outline" id="flt-done">Cancel</button>
-      <button type="button" class="bl-btn bl-btn--commit" id="flt-save">Save</button>
+      <button type="button" class="bl-btn" id="flt-save">Save</button>
     </div>
   </div>
 </div>
@@ -986,7 +989,7 @@
 </div>
 <div class="bl-modal-backdrop sode-m__scrim" id="m-sheet" hidden>
   <div class="bl-modal sode-m__sheet" role="dialog" aria-modal="true" aria-labelledby="m-sheet-title">
-    <div class="bl-modal__header bl-modal__header--warn"><span class="bl-modal__title sode-m__sheet-title" id="m-sheet-title">Confirm take</span></div>
+    <div class="bl-modal__header"><span class="bl-modal__title sode-m__sheet-title" id="m-sheet-title">Confirm take</span></div>
     <div class="bl-modal__body sode-m__sheet-body sode__confirm" id="m-sheet-body"></div>
     <div class="bl-modal__footer sode-foot sode-m__sheet-foot">
     <div class="sode__slide sode__slide--locked" id="m-slide">

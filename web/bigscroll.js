@@ -31,6 +31,7 @@ export const SCROLLERS = [
   ['.sode__sets-run', 'x'],
   ['.sode__box--levels .sode__levels', 'x'],
   ['.sode-log__scroll', 'x'],
+  ['.sode__hist-scroll', 'x'],
   ['.sode-ed__side', 'y'],
   ['.sode-pages__list', 'y', 'little'],
   ['.sode-live__art', 'y'],
