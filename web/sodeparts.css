@@ -53,6 +53,7 @@
 .sode-chip[aria-selected="true"] {
   border-color: var(--bl-current);
   box-shadow: inset 0 0 0 var(--bl-border-w) var(--bl-current);
+}
 
 /* ---- sode-level: the level swatch (O2, docs/color-roles.md Level row) ----
    One look for a level pick (a button with aria-pressed) and a level slot (a span, sode-level--on when on): square,
