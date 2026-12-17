@@ -4,3 +4,4 @@
 - Fixed: With three or more routers, a press on a patch box's router button did not open the router list.
 - Fixed: On the Communication Log, the Lost link banner could cover the top of the page header by a part of a pixel.
 - Changed: The Lock asks for the PIN by name ("Enter the PIN for Ada") when the signed-in user locks, and the page header under it stays where it was.
+- Changed: On a phone, Bookmarks and History start at the top of the page, and the Last and Next chips have a row of their own, so their source names show in full.

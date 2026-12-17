@@ -311,12 +311,22 @@
 .sode-m__bar-head {
   align-items: center;
   display: flex;
+  flex-wrap: wrap;
   gap: var(--bl-space-3);
   grid-column: 1 / -1;
 }
+/* Last and Next get a row of their own under the step name and Cancel, so a source name can be read. A chip cuts its
+   name only when it is wider than the row. */
 .sode-m__last {
   display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: var(--bl-space-3);
   min-width: 0;
+  order: 1;
+}
+.sode-m__last:empty {
+  display: none;
 }
 .sode-m__last > .sode__last {
   min-height: var(--bl-control-h-sm);
