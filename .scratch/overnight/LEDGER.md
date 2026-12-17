@@ -31,3 +31,8 @@
 | #936 | - | merged | integration/belay-ui | prefs drive blPrefs; lands via PR #943 |
 | #937 | - | merged | integration/belay-ui | lands via PR #943 |
 | #938 | - | merged | integration/belay-ui | panel pages on the kit; lands via PR #943 |
+
+## Stream and seam log
+
+- overnight/kit: review fixes 8388091 merged (fast-forward); draft PR https://github.com/sethdotfm/sode/pull/951
+- integration/overnight: created off integration/kit-look; overnight/kit merged by fast-forward, no conflicts
