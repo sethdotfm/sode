@@ -112,7 +112,8 @@
 .sode-gridpop__band > .sode-gridpop__close {
   order: 2;
 }
-.sode-gridpop__band .sode-gridpop__act {
+/* Take is the kit's large button, as on the Grid panel page (gridpaneltake.js). */
+.sode-gridpop__band .sode-gridpop__act:not(.bl-btn--lg) {
   height: var(--sode-h-action);
 }
 /* Adding to a preset (gridpopup.js paintMode): the kit's info banner over the band, so the popup never reads as the

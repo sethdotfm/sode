@@ -2,7 +2,7 @@
 // previews beside the fields. settingssave.js wraps the form as formSource, a save source of the one Save.
 
 import { $, el, S, icon, routerData, labelText, setTip } from './core.js';
-import { levelSlot } from './levelview.js';
+import { levelColor, levelSlot } from './levelview.js';
 import { resolve, toGlobal } from './prefs.js';
 import { parseFilter, compileFilter } from './filter.js';
 import { routerName } from './routerlinkrules.js';
@@ -92,6 +92,9 @@ const toHex = (v) => {
 };
 
 const swatchOf = (ui) => (ui === 1 ? 'video' : String(((ui - 2) % 16) + 1).padStart(2, '0'));
+// The slot of a position in the color its box gives now, else its default. Every level pick, slot and Grid pie of that
+// position shows this color.
+const shownLevel = (ui, v) => ({ label: String(ui), swatch: swatchOf(ui), color: HEX.test(v.trim()) ? toHex(v) : S.levelDefaults[ui - 1] || '' });
 
 function defaultHex(ui) {
   if (S.levelDefaults[ui - 1]) return S.levelDefaults[ui - 1];
@@ -131,8 +134,7 @@ function renderColors(vals) {
   const n = colorSlots();
   const rows = [];
   for (let ui = 1; ui <= Math.min(n, 256); ui++) {
-    // The kit's swatch of the position: the kit draws a level only in its own colors.
-    const slot = levelSlot({ label: String(ui), swatch: swatchOf(ui) });
+    const slot = levelSlot(shownLevel(ui, vals[ui - 1] || ''));
     slot.setAttribute('aria-hidden', 'true');
     const tip = positionTip(ui, S.routers);
     if (tip) setTip(slot, tip);
@@ -144,6 +146,7 @@ function renderColors(vals) {
     f.setAttribute('aria-label', `Position ${ui} color`);
     if (tip) f.setAttribute('aria-description', tip);
     f.addEventListener('input', () => {
+      levelColor(slot, shownLevel(ui, f.value));
       f.classList.toggle('bl-input--invalid', f.value.trim() !== '' && !HEX.test(f.value.trim()));
       renderColorsError();
     });
@@ -153,7 +156,7 @@ function renderColors(vals) {
   renderColorsError();
 }
 
-// The focus ring hides the invalid outline, so a bad color says so at once.
+// The focus ring hides the invalid outline and the slot falls back to the default, so a bad color says so at once.
 function renderColorsError() {
   const bad = $('cfg-colors').querySelector('input.bl-input--invalid');
   $('cfg-colors-err').hidden = !bad;

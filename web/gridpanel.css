@@ -382,6 +382,12 @@ html:has(.sode-gridpanel) {
   padding: 0 var(--bl-space-1);
   position: absolute;
 }
+/* A routed crosspoint (data-on, gridpanelnodes.js paintXp) has the kit's muted tint of the current source under its
+   pie, so it reads as a lit button. A tie line crosspoint keeps the kit's tie line color, and a pointer over it gets the
+   kit's hover fill. */
+.sode-gridpanel__xp[data-on]:not(:hover, .bl-xpt--tieline) {
+  background-color: var(--bl-current-idle);
+}
 /* Two thirds of the crosspoint. */
 .sode-gridpanel__pie {
   clip-path: circle(50%);
@@ -630,6 +636,17 @@ html:has(.sode-gridpanel) {
   grid-column: 1 / -1;
   grid-row: 1;
   justify-self: end;
+}
+/* With no search boxes in the corner (the Grid panel page and the Grid popup), the two words are two lines at its
+   bottom end, where the bars meet, each against the bar it names: Sources over Destinations. They are one width, so
+   their role strips line up. */
+:root:not([data-layout="phone"]) .sode-gridpanel__head:not(:has(> .sode-gridpanel__find)) > .sode-gridpanel__label {
+  grid-column: 2 / -1;
+  justify-self: stretch;
+}
+:root:not([data-layout="phone"]) .sode-gridpanel__head:not(:has(> .sode-gridpanel__find)) > .sode-gridpanel__label--src {
+  align-self: end;
+  grid-row: 2;
 }
 .sode-gridpanel__find-field {
   flex: 1;

@@ -2,9 +2,9 @@
 
 import { el, S, on, routerData, isDefaultRouter } from './core.js';
 import { levelLabelOf, levelInputOf, levelTextOf, parseLevelsIn, levelsBoxShown } from './levels.js';
-import { levelSlot, levelPicks } from './levelbox.js';
+import { levelColor, levelSlot, levelPicks } from './levelbox.js';
 
-export { levelSlot };
+export { levelColor, levelSlot };
 
 // Levels belong to a router: uid is its routerData UID, blank for the first router. Typed levels of a route are levels
 // of the router of its destination.

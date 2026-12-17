@@ -11,7 +11,15 @@ const fake = (tag = 'div') => {
     className: '',
     attrs: {},
     dataset: {},
-    style: { setProperty() {}, removeProperty() {} },
+    style: {
+      props: {},
+      setProperty(k, v) {
+        this.props[k] = String(v);
+      },
+      removeProperty(k) {
+        delete this.props[k];
+      },
+    },
     listeners: {},
     value: '',
     placeholder: '',
@@ -44,7 +52,7 @@ globalThis.document = {
 };
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 
-const { levelBox } = await import('../levelbox.js');
+const { levelBox, levelPicks, levelSlot } = await import('../levelbox.js');
 
 const levels = [1, 2, 3, 4].map((ui) => ({ level: ui, label: String(ui), swatch: 'blue' }));
 const make = (opts = {}) => {
@@ -129,4 +137,17 @@ test('levelbox.js imports nothing from History, plans or routes', () => {
   const src = readFileSync(fileURLToPath(new URL('../levelbox.js', import.meta.url)), 'utf8');
   const from = [...src.matchAll(/^import\s.*from\s*'\.\/([\w.-]+)'/gm)].map((m) => m[1]);
   for (const bad of ['history.js', 'plans.js', 'routes.js', 'widgets.js', 'levelview.js']) assert.ok(!from.includes(bad), bad);
+});
+
+// One level has one color on every screen: the Level colors setting, which the Grid's routed pie reads too.
+test('a pick and a slot take the Level colors setting as --sode-c, with the ink for the number', () => {
+  const l = { ui: 4, label: '3', swatch: '03', color: '#f5e663' };
+  const [pick] = levelPicks([l], () => {});
+  const slot = levelSlot(l);
+  for (const n of [pick, slot]) assert.deepEqual(n.style.props, { '--sode-c': '#f5e663', '--sode-ink': '#000' });
+});
+
+test('a level with no set color takes the kit signal color of its position and the default ink', () => {
+  const [pick] = levelPicks([{ ui: 30, label: '30', swatch: '13' }], () => {});
+  assert.deepEqual(pick.style.props, { '--sode-c': 'var(--bl-signal-13)' });
 });

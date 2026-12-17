@@ -148,8 +148,8 @@ export const ALLOW = [
     ref: 'AGENTS.md: Sode-owned icons (owner decision)',
   },
   {
-    sel: /sode-gridpanel__(pie|stage|ring|line|cursor)\b|^\.sode-gridpanel__scroll:focus, \.sode-gridpanel__field :focus-visible$|\[data-(s|staged-row|staged-col|n|skip|tie-via|hit|target|cue|over|mark|v|result)[\]=]|sode-panel__replaced|sode-gridpanel-hit|sode-panel-pulse|^\.sode-panel__grid\.sode-gridpanel$/,
-    why: "Routing marks on a panel's crosspoints, names and cells: the routed level pie, the staged ring and its row and column bands, a route left out, a press preview's numbers and Skip, Via, the Drawn line, the cursor ring, a Find hit (the cursor ring is the Grid's focus mark, so a clicked crosspoint gets no second ring), a route already in a preset, the viewed destination, a Result ring and a source that a staged route replaces. The kit has no state for a routed, staged or previewed crosspoint",
+    sel: /sode-gridpanel__(pie|stage|ring|line|cursor)\b|^\.sode-gridpanel__scroll:focus, \.sode-gridpanel__field :focus-visible$|\[data-(s|on|staged-row|staged-col|n|skip|tie-via|hit|target|cue|over|mark|v|result)[\]=]|sode-panel__replaced|sode-gridpanel-hit|sode-panel-pulse|^\.sode-panel__grid\.sode-gridpanel$/,
+    why: "Routing marks on a panel's crosspoints, names and cells: the routed level pie and the routed tint under it, the staged ring and its row and column bands, a route left out, a press preview's numbers and Skip, Via, the Drawn line, the cursor ring, a Find hit (the cursor ring is the Grid's focus mark, so a clicked crosspoint gets no second ring), a route already in a preset, the viewed destination, a Result ring and a source that a staged route replaces. The kit has no state for a routed, staged or previewed crosspoint",
     ref: 'KIT-FEEDBACK.md: Routed source class; No routed (green) alert, and no class for a staged destination or a routed mark',
   },
   {
@@ -224,6 +224,12 @@ export const ALLOW = [
     prop: /^background-(image|position|repeat|size)$/,
     why: 'The main page composer: the role strip inside the border of the three boxes (its image, place and size), so the border and the focus ring go all the way round',
     ref: 'KIT-FEEDBACK.md: The role bar squares the corners of an input',
+  },
+  {
+    sel: /sode__(pick|lpick|slot)\b/,
+    prop: /^(color|background)$/,
+    why: "Level picks and level slots: a level that is on is filled with its color from the Level colors setting, the color the Grid's routed pie reads, and its number takes black or white ink by contrast",
+    ref: "KIT-FEEDBACK.md: No level button, and no ink token for text on a signal color; ADR 0014, The main page composer is Sode's own size (Option 2)",
   },
   {
     sel: /^:root$/,

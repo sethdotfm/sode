@@ -205,10 +205,12 @@ function paintLevels(x) {
   $('cfg-rt-salvo-note').textContent = groupNote(v.fireMode);
   const count = Number.isInteger(v.levels) ? Math.min(Math.max(v.levels, 0), CHIPS_MAX) : 0;
   const on = new Set(v.defaultLevels === '' ? Array.from({ length: count }, (_, i) => i + 1) : levelsIn(v));
+  const colors = S.cfg?.levelColors || [];
   const chips = Array.from({ length: count }, (_, i) => {
     const ui = i + 1;
     const label = levelLabel(ui, v.levelNumbering);
-    const chip = levelSlot({ label, swatch: ui === 1 ? 'video' : String(((ui - 2) % 16) + 1).padStart(2, '0') }, on.has(ui));
+    const color = /^#[0-9a-f]{6}$/i.test(colors[i] || '') ? colors[i] : S.levelDefaults?.[i] || '';
+    const chip = levelSlot({ label, swatch: ui === 1 ? 'video' : String(((ui - 2) % 16) + 1).padStart(2, '0'), color }, on.has(ui));
     setTip(chip, `Level ${label}: color ${ui}`);
     return chip;
   });
