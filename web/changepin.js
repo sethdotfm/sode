@@ -27,7 +27,7 @@ export function buildChangePin() {
   const dlg = modal({
     titleId: 'sode-pin-title',
     title: 'Change my PIN',
-    cls: 'sode-lock__pin-dlg',
+    cls: 'bl-modal--sm sode-lock__pin-dlg',
     rootCls: 'sode-lock__pin',
     body: form,
     foot: [remove, cancel, save],

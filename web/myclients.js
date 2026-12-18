@@ -7,6 +7,7 @@ import { keyRow, secretNode } from './keyview.js';
 import { btn, field, opt } from './formbits.js';
 import { pinShow, hidePin } from './pinshow.js';
 import { OWN_SCOPES, clientNameProblem, saveReq, keyReq } from './myclientrules.js';
+import { focusBox } from './dialogkeys.js';
 
 const input = (id, type, auto) => el('input', { class: 'bl-input', id, type, autocomplete: auto, spellcheck: false });
 
@@ -48,7 +49,7 @@ const note = el('div', { class: 'bl-note bl-note--error', role: 'alert', hidden:
 const dlg = modal({
   titleId: 'myclients-title',
   title: 'My API clients',
-  cls: 'sode__filters sode__keys-dlg',
+  cls: 'bl-modal--md sode__filters sode__keys-dlg',
   body: [
     list,
     shown,
@@ -200,7 +201,7 @@ on('openClients', () => {
   say('');
   load();
   dlg.show();
-  dlg.dialog.focus();
+  focusBox(dlg.dialog);
 });
 on('wsclose', () => {
   if (!isOpen || !(addBtn.disabled || keyBtn.disabled)) return;

@@ -13,6 +13,10 @@ export function topDialog(entries) {
   return top;
 }
 
+// A dialog box takes focus for its keys. focusVisible false keeps the kit's accent ring off the whole box, where it
+// would read as selected. Focus and Enter stay where the caller puts them.
+export const focusBox = (box, opts) => box.focus({ ...opts, focusVisible: false });
+
 // Close only when mousedown and mouseup both hit the backdrop: a press released inside, or a selection dragged out, fires click on root.
 export function backdropClose(downTarget, upTarget, root) {
   return downTarget === root && upTarget === root;

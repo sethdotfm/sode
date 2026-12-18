@@ -9,6 +9,7 @@ import { question } from './modal.js';
 import { routerDisplay } from './routerlistrules.js';
 import { churnKey, lockoutMs } from './lockrules.js';
 import { freeLines, freeButton } from './protectlistrules.js';
+import { focusBox } from './dialogkeys.js';
 
 // rows and routers as protectlistrules.js has them. only: the router UID to tick alone ('' ticks each one that can).
 // Resolves with the routers ticked (protectlistrules.js routers), or null on Cancel.
@@ -48,6 +49,7 @@ export function askFreeSode(rows, routers, only, linked, back) {
   }
   const q = question({
     titleId: 'protects-free-title',
+    cls: 'bl-modal--md',
     title: "Free Sode's Protects?",
     rootId: 'protects-free',
     back,
@@ -70,7 +72,7 @@ export function askFreeSode(rows, routers, only, linked, back) {
     e.preventDefault();
     go.click();
   });
-  q.dialog.focus();
+  focusBox(q.dialog);
   return q.answer.then((v) => {
     clearTimeout(lock);
     return v;

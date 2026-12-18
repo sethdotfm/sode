@@ -271,22 +271,30 @@
 .sode__scrim[hidden] {
   display: none;
 }
+/* Dialog widths are the kit's bl-modal--xs|sm|md|lg|fit, set where each dialog is built. The kit's least width is
+   fit-content, so one long line of text made a sized dialog as wide as that line and its width change between tabs;
+   min-content lets the text wrap and still keeps a row that cannot wrap whole (KIT-FEEDBACK.md: A modal size is only
+   a least width). */
 .sode__scrim > .bl-modal {
-  max-height: calc(100vh - var(--bl-space-8) * 2);
-  max-width: calc(100vw - var(--bl-space-8) * 2);
-  min-width: min(37.5rem, calc(100vw - var(--bl-space-8) * 2));
-  width: max-content;
+  min-width: min-content;
+}
+/* A dialog with tabs has one top and one height on every tab, so the tab strip stays under the pointer when the tab
+   changes; a tall tab scrolls in the body. The phone layout keeps the kit's reflow. */
+:root:not([data-layout="phone"]) .sode__scrim > .bl-modal:has(> .bl-modal__body > .bl-tabs) {
+  align-self: flex-start;
+  height: min(44rem, calc(100vh - 8vh - var(--bl-space-8) * 2 - var(--sode-down-h, 0px)));
+  margin-top: 8vh;
 }
 
-/* The take Confirm (#confirm, the main page and a Grid panel page) has a fixed place and width: its top edge and sides
-   never move as the plan in it gets longer or shorter. A long plan scrolls in the body. */
+/* The take Confirm (#confirm, the main page and a Grid panel page) has a fixed place and the kit's md width: its top
+   edge and sides never move as the plan in it gets longer or shorter. A long plan scrolls in the body. */
 #confirm {
   align-items: flex-start;
   padding-top: calc(12vh + var(--sode-down-h, 0px));
 }
 #confirm > .bl-modal {
   max-height: calc(100vh - 12vh - var(--sode-down-h, 0px) - var(--bl-space-8));
-  width: min(46rem, calc(100vw - var(--bl-space-8) * 2));
+  min-width: 0;
 }
 #confirm .bl-modal__footer {
   align-items: center;

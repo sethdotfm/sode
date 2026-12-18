@@ -189,7 +189,7 @@ function build() {
   const dlg = modal({
     titleId: 'swap-title',
     title: 'Swap',
-    cls: 'sode__filters sode__swap',
+    cls: 'bl-modal--md sode__filters sode__swap',
     body: [
       el('div', 'sode__fields', routerField, sideField, from.field, to.field),
       el(

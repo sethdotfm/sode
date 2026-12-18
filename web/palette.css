@@ -138,10 +138,6 @@
 }
 
 /* The Protect picker (protectpick.js), opened from the Palette's Protect row. */
-#protpick > .sode-protpick {
-  max-width: calc(100vw - 2 * var(--bl-space-4));
-  width: min(50vw, 44rem);
-}
 .sode-protpick .bl-modal__body {
   display: flex;
   flex-direction: column;

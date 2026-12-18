@@ -40,6 +40,7 @@ import {
 import { across } from './presetref.js';
 import { pickRoute } from './tiepicker.js';
 import { pickState, storedState, tieIdsOf, otherRoutePicked } from './tiepickrules.js';
+import { focusBox } from './dialogkeys.js';
 
 const hosts = [];
 // host: { active(), confirm(plan), patch(), picks(), clear(), focus(), take(), clearAll(), takeState(), fill?(take) }.
@@ -179,7 +180,7 @@ const cancelBtn = btn('bl-btn--outline', 'Cancel', () => closePresets());
 const dlg = modal({
   titleId: 'presets-title',
   title: 'Edit Presets',
-  cls: 'sode__filters sode__presets-dlg',
+  cls: 'bl-modal--lg sode__filters sode__presets-dlg',
   head: [organizerBtn],
   body: el(
     'div',
@@ -542,7 +543,7 @@ function addFromBoxes() {
       picking = false;
       if (!open) return;
       dlg.show();
-      dialog.focus();
+      focusBox(dialog);
       if (added) setNote(`${addedText()} from the patch boxes.`);
     },
   });
@@ -558,7 +559,7 @@ function fillFromHistory() {
     picking = false;
     if (!open) return;
     dlg.show();
-    dialog.focus();
+    focusBox(dialog);
   };
   startPick({
     label: cur.name,
@@ -726,7 +727,7 @@ export function openPresets(scope = '', name = '') {
   open = true;
   load(s || null);
   dlg.show();
-  dialog.focus();
+  focusBox(dialog);
 }
 
 function closePresets() {
@@ -768,5 +769,5 @@ on('openPresetEditor', (m) => {
   const found = t.found;
   load(found ? { scope: 'user', ...storedPreset(found) } : null);
   dlg.show();
-  dialog.focus();
+  focusBox(dialog);
 });

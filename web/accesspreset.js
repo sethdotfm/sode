@@ -8,6 +8,7 @@ import { markPreset } from './settingssave.js';
 import { stageUserFlags, stageGuestTieLines } from './users.js';
 import { stageKeyless } from './apisettings.js';
 import { presetTarget } from './accesspresetrules.js';
+import { focusBox } from './dialogkeys.js';
 
 const open = $('cfg-apply-preset');
 let presets = [];
@@ -72,7 +73,7 @@ function show() {
   fillPick();
   fillUsers();
   dlg.show();
-  dlg.dialog.focus();
+  focusBox(dlg.dialog);
 }
 
 function close() {

@@ -18,6 +18,7 @@ export function askPasteEdge(choices, outside, back) {
   const q = (shown = question({
     back,
     titleId: 'ed-edge-title',
+    cls: 'bl-modal--md',
     title: 'Paste past the edge',
     rootId: 'ed-edge',
     describedBy: 'ed-edge-body',
