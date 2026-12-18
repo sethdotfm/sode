@@ -9,6 +9,7 @@ import { uptimeBars } from './uptimebars.js';
 import { streamState, renameProblem, fromAddr } from './panelassignrules.js';
 import { INSTANCE_MAX } from './panelkeyrules.js';
 import { reloadButton, reloadAllButton, offlineNote } from './panelsopen.js';
+import { tone } from './tones.js';
 
 // No push channel to /panels, so this is how fast the online mark follows.
 export const MON_POLL_MS = 2000;
@@ -84,7 +85,7 @@ function nameSlot(p, i, rename) {
     input.autocomplete = 'off';
     input.dataset.renameField = i.device;
     input.setAttribute('aria-label', `New name for ${i.device}`);
-    const err = el('span', 'bl-note bl-note--error');
+    const err = el('span', tone('error', 'note'));
     err.setAttribute('role', 'alert');
     err.hidden = true;
     let busy = false;

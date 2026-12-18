@@ -4,6 +4,7 @@ import { el, S, on, emit, onMsg, wsSend, sentence, LINK_DOWN } from './core.js';
 import { btn } from './formbits.js';
 import { pinShow } from './pinshow.js';
 import { changeText, leftText, endText } from './approvalcardrules.js';
+import { tone } from './tones.js';
 
 {
   const css = document.createElement('link');
@@ -34,9 +35,9 @@ function stackEl() {
   return stack;
 }
 
-// Waiting, approved and cancelled are not attention states, so their card has no color (docs/color-roles.md).
-const TOAST = { warn: 'bl-toast bl-toast--warn', error: 'bl-toast bl-toast--error' };
-const toastClass = (kind) => `${TOAST[kind] || 'bl-toast bl-toast--ok'} sode-approvals__card`;
+// kind is a tones.js kind. Waiting, approved and cancelled are not attention states, so their card has no color
+// (docs/color-roles.md); an approver's card waits too.
+const toastClass = (kind) => `${tone(kind, 'toast')} sode-approvals__card`;
 
 function toast(kind, title, ...body) {
   const head = el('div', 'bl-toast__title', title);
@@ -103,7 +104,7 @@ onMsg('approvalWaiting', (m) => {
   mine.left = leftNode();
   const cancel = btn('bl-btn--sm bl-btn--outline', 'Cancel', cancelRequest);
   cancel.id = 'approval-wait-cancel';
-  mine.card = toast('info', 'Waiting for approval', el('div', 'bl-toast__msg', `${mine.what}. `, mine.left), el('div', 'sode-approvals__actions', cancel));
+  mine.card = toast('waiting', 'Waiting for approval', el('div', 'bl-toast__msg', `${mine.what}. `, mine.left), el('div', 'sode-approvals__actions', cancel));
   mine.card.node.id = 'approval-waiting';
   ticking();
 });
@@ -170,7 +171,7 @@ onMsg('approvalCard', (m) => {
     e.preventDefault();
     answer(m.request, true);
   });
-  const err = el('div', 'bl-note bl-note--error');
+  const err = el('div', tone('error', 'note'));
   err.setAttribute('role', 'alert');
   err.hidden = true;
   const deny = btn('bl-btn--sm', 'Deny', () => answer(m.request, false));
@@ -178,10 +179,10 @@ onMsg('approvalCard', (m) => {
   deny.dataset.approvalDeny = approve.dataset.approvalApprove = m.request;
   const list = el('ul', 'sode-approvals__list', ...(m.changes || []).map((f) => el('li', '', changeText(f))));
   const stops = (m.interruptions || []).length
-    ? [el('div', 'bl-note bl-note--warn', el('div', '', 'Interruptions:'), el('ul', 'sode-approvals__list', ...m.interruptions.map((s) => el('li', '', s))))]
+    ? [el('div', tone('warn', 'note'), el('div', '', 'Interruptions:'), el('ul', 'sode-approvals__list', ...m.interruptions.map((s) => el('li', '', s))))]
     : [];
   const card = toast(
-    'warn',
+    'waiting',
     'Approval requested',
     el('div', 'bl-toast__msg', `${m.from}, from ${m.browser}: ${m.what}. `, left),
     ...(list.childElementCount ? [list] : []),

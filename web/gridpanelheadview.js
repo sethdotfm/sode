@@ -6,6 +6,7 @@ import { layout, onLayout } from './layout.js';
 import { setResult, resultNode, dismissResult } from './banner.js';
 import { actionsFor, editHref } from './panelsrules.js';
 import { bannerStep } from './gridpanelhead.js';
+import { tone } from './tones.js';
 
 // core.js's on() has no unsubscribe, so one subscription at import paints every head a run has made.
 const conns = new Set();
@@ -81,7 +82,7 @@ export function gridHead(ui, count, { onCopy } = {}) {
   // shows never moves the grid. A result (res) shows over the "This panel was changed" banner.
   const res = page ? el('div', 'sode-gridpanel__res') : null;
   // The count of messages that a higher one held back (bannerStep), in the box's corner.
-  const held = page ? el('span', 'bl-badge sode-gridpanel__msg-held') : null;
+  const held = page ? el('span', `${tone('held', 'badge')} sode-gridpanel__msg-held`) : null;
   if (held) held.hidden = true;
   // One live region gets only each message's words, so a screen reader reads a result one time and never the buttons.
   const said = page ? el('div', 'bl-sr-only sode-gridpanel__said') : null;

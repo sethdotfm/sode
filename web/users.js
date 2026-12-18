@@ -17,6 +17,7 @@ import { makeRightsTab } from './usersrights.js';
 import { makeClientsTab } from './usersclients.js';
 import { ROLES, ownerChoices, pinPlaceholder } from './usersrules.js';
 import { focusBox } from './dialogkeys.js';
+import { tone } from './tones.js';
 
 const manage = $('users-manage');
 const people = $('users-people');
@@ -32,7 +33,7 @@ const rows = el('div', 'sode__users-list');
 const maxInput = number('usr-maxpin');
 maxInput.min = '4';
 maxInput.max = '12';
-const err = el('div', { class: 'bl-note bl-note--error', role: 'alert', hidden: true });
+const err = el('div', { class: tone('error', 'note'), role: 'alert', hidden: true });
 const note = el('span', { class: 'bl-hint sode__hint', role: 'status', 'aria-live': 'polite' });
 
 const roleSelect = (roles, value, label) => {

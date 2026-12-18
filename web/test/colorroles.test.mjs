@@ -83,24 +83,61 @@ test('status modifier classes are literals, never built from a template', () => 
   assert.deepEqual(using(/bl-(btn|alert|toast|icon|badge|note|progress__bar)--(\$\{|['"`]\s*\+)/), []);
 });
 
-test('green is routed only: no green or blue status modifier outside a Take result', () => {
+test('green is routed only: no green or blue status modifier, and a Take result is neutral', () => {
   assert.deepEqual(using(/bl-(icon|badge|note)--ok\b|bl-progress__bar--ok\b|bl-(icon|alert|note)--info\b/), []);
-  // The green result banner is for a Take (plans.js, and a take with tie routes, tieflow.js). Other results are neutral
-  // ('done' or 'info'). The kit's ok alert is grey, so the green is sode-alert--routed, which reads --bl-confirm.
-  assert.match(src.get('banner.js'), /ok: 'bl-alert sode-alert--routed'/);
-  assert.match(src.get('base.css'), /\.sode-alert--routed \{[^}]*--bl-confirm[^}]*\}/);
+  // A Take that succeeded (kind 'ok': plans.js, and a take with tie routes, tieflow.js) is neutral as every other
+  // result (G7). No result banner is green.
+  assert.match(src.get('tones.js'), /\n  ok: NEUTRAL,\n  done: NEUTRAL,\n  info: NEUTRAL,/);
+  assert.match(src.get('banner.js'), /tone\(r\.kind, 'alert'\)/);
+  assert.deepEqual(using(/sode-alert--routed/), []);
   assert.deepEqual(using(/(showResult|setResult)\(\s*\{?\s*(kind:\s*)?'ok'|kind: 'ok', title/), ['plans.js', 'tieflow.js']);
 });
 
 // The kit's plain alert and toast are its info blue, and its ok status is grey. So a neutral alert or toast is the
 // kit's ok one, as it is.
 test('a neutral alert and toast have no blue: the kit ok class on each one', () => {
-  assert.ok(using(/bl-toast bl-toast--ok/).length >= 3);
-  assert.match(src.get('banner.js'), /'bl-alert bl-alert--ok'/);
+  assert.match(src.get('tones.js'), /const NEUTRAL = \{[^}]*alert: 'bl-alert bl-alert--ok',[^}]*toast: 'bl-toast bl-toast--ok',/);
   const plain = [...src].flatMap(([f, s]) =>
     [...s.matchAll(/['"`](bl-(alert|toast))( [^'"`]*)?['"`]/g)].filter((m) => !/--/.test(m[3] || '')).map((m) => `${f}: ${m[0]}`),
   );
   assert.deepEqual(plain, []);
+});
+
+// One status tone table (tones.js): each kind has one class per surface, and the builders read it.
+test('the status tone table: one color per kind, read by the builders', async () => {
+  const { tone } = await import('../tones.js');
+  // G7, G10, approval waits, refused saves, holds, a lost router, no data, staged (G8).
+  assert.equal(tone('ok', 'alert'), 'bl-alert bl-alert--ok');
+  assert.equal(tone('failed', 'text'), 'bl-note--error');
+  assert.equal(tone('waiting', 'toast'), 'bl-toast bl-toast--ok');
+  assert.equal(tone('waiting', 'note'), 'bl-note');
+  assert.equal(tone('refused', 'note'), 'bl-note bl-note--error');
+  assert.equal(tone('protect', 'badge'), 'bl-badge');
+  assert.equal(tone('routerDown', 'alert'), 'bl-alert bl-alert--error');
+  assert.equal(tone('noData', 'badge'), 'bl-badge bl-badge--idle');
+  assert.equal(tone('staged', 'badge'), 'bl-badge sode-badge--staged');
+  // Purple is no data only, and orange (the staged badge) reads --bl-view.
+  assert.deepEqual(using(/--idle'/), ['tones.js']);
+  assert.match(src.get('base.css'), /\.sode-badge--staged \{[^}]*color: var\(--bl-view\);/);
+  for (const f of [
+    'banner.js',
+    'approvalcards.js',
+    'panelwatch.js',
+    'protects.js',
+    'savereview.js',
+    'settingssave.js',
+    'degradedview.js',
+    'history.js',
+    'plans.js',
+  ])
+    assert.match(src.get(f), /from '\.\/tones\.js'/, `${f} reads the tone table`);
+  // Only the table names a status modifier in a script; static HTML cannot import it.
+  const scripts = using(/bl-(badge|alert|note|toast|banner|dot)--(warn|error|ok|idle)\b/).filter((f) => f.endsWith('.js'));
+  assert.deepEqual(scripts, ['tones.js']);
+  // An approval card waits with no color; a hold is never amber; the Degraded note is red.
+  assert.doesNotMatch(src.get('approvalcards.js'), /bl-toast--/);
+  assert.doesNotMatch(src.get('protects.js'), /bl-badge--warn/);
+  assert.match(src.get('index.html'), /class="bl-alert bl-alert--error sode__degraded" id="conn-degraded"/);
 });
 
 test('unsaved work is amber, never red, and a clean Save has no state color', () => {

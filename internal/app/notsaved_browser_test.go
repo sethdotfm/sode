@@ -29,6 +29,6 @@ func TestChromeEnvOnlySettingsNotSaved(t *testing.T) {
 	b.shot("settings")
 	b.waitFor("the banner's link is a button, not a chip", `(() => { const l = [...document.querySelectorAll('[data-notsaved-fix]')]; return l.length === 2 && l.every((a) => a.matches('a.bl-btn.bl-btn--outline:not(.bl-chip):not(.bl-btn--sm)') && !!a.href); })()`)
 	b.waitFor("the banner's button has no fill of its own", `(() => { const l = [...document.querySelectorAll('[data-notsaved-fix]')]; return l.length === 2 && l.every((a) => getComputedStyle(a).backgroundColor === 'rgba(0, 0, 0, 0)'); })()`)
-	b.waitFor("the Degraded note is a warn alert box", `['conn-degraded', 'm-degraded'].every((id) => document.getElementById(id).matches('.bl-alert.bl-alert--warn'))`)
+	b.waitFor("the Degraded note is an error alert box", `['conn-degraded', 'm-degraded'].every((id) => document.getElementById(id).matches('.bl-alert.bl-alert--error'))`)
 	b.check()
 }

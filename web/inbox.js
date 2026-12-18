@@ -1,5 +1,6 @@
 import { el, emit, icon, on, onMsg, request } from './core.js';
 import { toastText } from './inboxrules.js';
+import { tone } from './tones.js';
 
 const TOAST_MS = 20000;
 
@@ -38,7 +39,7 @@ function toast(c) {
   close.style.setProperty('--toast-ms', `${TOAST_MS}ms`);
   const node = el(
     'div',
-    'bl-toast bl-toast--ok',
+    tone('info', 'toast'),
     el('span', 'bl-toast__icon', icon('inbox')),
     el('div', 'bl-toast__body', el('div', 'bl-toast__title', 'New copy in your Inbox'), el('div', 'bl-toast__msg', toastText(c)), title),
     close,

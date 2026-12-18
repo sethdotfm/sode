@@ -209,36 +209,27 @@ body {
   cursor: not-allowed;
 }
 
-/* Cell states. Viewed destination: solid orange. Current source: solid green. Staged destination and
-   pending source: a static ring plus a fill that swells between the idle color and the state color. An idle cell
-   keeps the kit's crosspoint fill for its role (bl-xpt--source or bl-xpt--dest, panelview.js). */
+/* Cell states (docs/color-roles.md, Panels). Solid --bl-view is a dark rust in light that reads as failure red, so no
+   cell fill passes half of it. Viewed destination: the orange tint with an orange ring. Current source: solid routed
+   green with its check mark. A staged route, its destination and its source (pending, also a preset or an Undo that
+   is staged) alike: the ring plus a fill that swells from the tint to half orange, so staged never looks routed. An idle cell keeps the kit's crosspoint fill for its role (bl-xpt--source or
+   bl-xpt--dest, panelview.js). */
 .sode-panel__cell[data-s="view"] {
-  background-color: var(--bl-view);
-  color: var(--bl-text-on-accent);
+  background-color: var(--bl-view-idle);
+  box-shadow: inset 0 0 0 var(--bl-space-1) var(--bl-view);
+  color: var(--bl-text-strong);
 }
 .sode-panel__cell[data-s="current"] {
   background-color: var(--bl-confirm);
   color: var(--bl-text-on-accent);
 }
-.sode-panel__cell[data-s="staged"] {
-  background-color: color-mix(
-    in oklab,
-    var(--bl-text-strong) calc(var(--pulse) * var(--panel-pulse-deep)),
-    color-mix(in oklab, var(--bl-view) calc(var(--panel-pulse-floor) + var(--pulse) * (100% - var(--panel-pulse-floor))), var(--bl-view-idle))
-  );
-  box-shadow: inset 0 0 0 var(--bl-space-1) var(--bl-view);
-  color: var(--bl-text-on-accent);
-}
+.sode-panel__cell[data-s="staged"],
 .sode-panel__cell[data-s="pending"] {
-  background-color: color-mix(
-    in oklab,
-    var(--bl-text-strong) calc(var(--pulse) * var(--panel-pulse-deep)),
-    color-mix(in oklab, var(--bl-confirm) calc(var(--panel-pulse-floor) + var(--pulse) * (100% - var(--panel-pulse-floor))), var(--bl-current-idle))
-  );
-  box-shadow: inset 0 0 0 var(--bl-space-1) var(--bl-confirm);
-  color: var(--bl-text-on-accent);
+  background-color: color-mix(in oklab, var(--bl-view) calc(var(--pulse) * 50%), var(--bl-view-idle));
+  box-shadow: inset 0 0 0 var(--bl-space-1) var(--bl-view);
+  color: var(--bl-text-strong);
 }
-/* Small text keeps the full on-accent color on a pulsing fill: at 85% it would drop under 4.5:1 at the floor. */
+/* Small text keeps its full color on a pulsing fill: at 85% it would drop under 4.5:1. */
 .sode-panel__cell[data-s="staged"] small,
 .sode-panel__cell[data-s="pending"] small {
   opacity: 1;
@@ -251,7 +242,7 @@ body {
   box-shadow: inset 0 0 0 var(--bl-space-2) var(--bl-confirm);
 }
 .sode-panel__cell[data-result="already"] {
-  box-shadow: inset 0 0 0 var(--bl-space-2) var(--bl-status-idle);
+  box-shadow: inset 0 0 0 var(--bl-space-2) var(--bl-text-muted);
 }
 /* A base-colored line inside the red ring keeps the red apart from an orange cell. */
 .sode-panel__cell[data-result="failed"] {

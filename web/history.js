@@ -10,6 +10,7 @@ import { entryChip, protectFoldOpts } from './protectrules.js';
 import { mergeRuns } from './historyruns.js';
 import { undoIndex, markFor, groupMark, takeMark, takeLevels } from './undone.js';
 import { statusText } from './statustext.js';
+import { setTone } from './tones.js';
 import { isHop, typedEnds, soloTies, hopEntriesOf, stackVia } from './tiehistoryrules.js';
 import { forgetSteps } from './stepback.js';
 
@@ -259,6 +260,8 @@ export function statusNode(row) {
         ? extStatus(row.e.found)
         : { tone: row.e.ok ? 'ok' : 'error', text: row.e.ok ? 'OK' : 'Failed' };
   const node = statusText(st.tone, el('span', 'sode__status-text', st.text));
+  // Only Failed has a color: red words (G10). The other statuses are plain words.
+  if (st.tone === 'error') setTone(node, 'failed', 'text');
   if (row.e && !row.e.ok) node.title = row.e.err || '';
   if (st.title) node.title = st.title;
   node.dataset.hint = node.title ? `${st.text}: ${node.title}` : st.text;

@@ -1,12 +1,13 @@
 // The change goes into the filter like a hand edit, and Save stores it. Rules: brokenrules.js.
 import { el, off } from './core.js';
 import { replaceRows, replaceTerm } from './brokenrules.js';
+import { tone } from './tones.js';
 
 const SIDE_TEXT = { src: 'Sources', dst: 'Destinations' };
 
 // io: { set() the active set entry or null, read() the filter shown, put(f), reload() }.
 export function replaceBox(io) {
-  const box = el('div', 'bl-alert bl-alert--warn sode__filters-replace');
+  const box = el('div', `${tone('warn', 'alert')} sode__filters-replace`);
   box.setAttribute('role', 'group');
   box.setAttribute('aria-label', 'Broken terms');
   box.hidden = true;

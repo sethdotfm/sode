@@ -8,6 +8,7 @@ import { btn } from './formbits.js';
 import { modal } from './modal.js';
 import { addSaveSource } from './savesources.js';
 import { firstTicked, groupByOwner, parseShown, swapLabel, swapShow, swapValue } from './swaprules.js';
+import { tone } from './tones.js';
 
 const KINDS = { preset: 'Preset', filterSet: 'Filter set', panel: 'Panel', tieLine: 'Tie line' };
 
@@ -103,7 +104,7 @@ function paintList() {
       });
       const label = el('label', 'bl-check', box, el('span', 'bl-check__label', `${KINDS[it.kind] || it.kind}: ${it.name}`));
       const li = el('li', null, label);
-      if (it.broken) li.append(el('span', 'bl-badge bl-badge--warn', 'Broken'));
+      if (it.broken) li.append(el('span', tone('warn', 'badge'), 'Broken'));
       if (it.kind === 'tieLine') li.append(el('span', 'bl-hint sode__hint', 'A tie line is a cable. Tick it only if the cable moved.'));
       ul.append(li);
     }
@@ -184,7 +185,7 @@ function build() {
   const to = numberBox('swap-to', 'New number');
   const broken = el('input', { class: 'bl-check__input', type: 'checkbox', id: 'swap-broken' });
   const list = el('div', { class: 'sode__swap-list', 'aria-label': 'Items that use the old number' });
-  const err = el('div', { class: 'bl-note bl-note--error', role: 'alert', hidden: true });
+  const err = el('div', { class: tone('error', 'note'), role: 'alert', hidden: true });
   const go = btn('', '', done, 'swap-go');
   const dlg = modal({
     titleId: 'swap-title',

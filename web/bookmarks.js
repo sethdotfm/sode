@@ -14,6 +14,7 @@ import { shownBookmarks } from './bookmarkstore.js';
 import { bookmarkView, canNewTab, STATE_TEXT } from './bookmarkrules.js';
 import { allPresets, presetTip } from './presetstore.js';
 import { statusBadge, presetStatus } from './brokenview.js';
+import { tone } from './tones.js';
 
 // Until the catalogue has its settings and panels, a bookmark to one would read as Missing: none shows it yet.
 let ready = false;
@@ -41,10 +42,11 @@ export function openSlot(i, fill = false) {
   if (b) openBookmark(b, { fill });
 }
 
+// [tones.js kind, icon].
 const BADGE = {
-  missing: ['bl-badge--warn', 'triangle-alert'],
-  noAccess: ['', 'ban'],
-  signIn: ['', 'lock'],
+  missing: ['warn', 'triangle-alert'],
+  noAccess: ['info', 'ban'],
+  signIn: ['info', 'lock'],
 };
 
 const presetOf = (row) => allPresets().find((x) => x.scope === row.target.scope && x.id === row.target.id) || null;
@@ -76,8 +78,8 @@ function chip(b, i, rows) {
   );
   if (b.url && b.newTab) c.append(icon('external-link'));
   if (BADGE[v.state]) {
-    const [cls, ic] = BADGE[v.state];
-    c.append(el('span', `bl-badge ${cls} sode__status-badge`, icon(ic), STATE_TEXT[v.state]));
+    const [kind, ic] = BADGE[v.state];
+    c.append(el('span', `${tone(kind, 'badge')} sode__status-badge`, icon(ic), STATE_TEXT[v.state]));
   }
   // A preset's Broken or Name moved status, as its chip showed it before bookmarks.
   const p = v.row?.kind === 'preset' && presetOf(v.row);

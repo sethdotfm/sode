@@ -3,6 +3,7 @@
 import { el, icon } from './core.js';
 import { btn, segmented } from './formbits.js';
 import { sizeText } from './exportrules.js';
+import { tone } from './tones.js';
 
 export function tick(key, text, { checked = false, mixed = false, disabled = false, onChange }) {
   const box = el('input', { class: 'bl-check__input', type: 'checkbox', checked, indeterminate: mixed, disabled, 'data-key': key });
@@ -41,7 +42,7 @@ export function planRow({ cat, it, ticked, disabled, onTick, broken, hint, size,
     'div',
     { class: 'sode__xi-item', 'data-item': it.key },
     tick(`item:${cat}:${it.key}`, it.name, { checked: ticked, disabled, onChange: onTick }),
-    el('span', 'bl-hint sode__hint', ...(broken ? [el('span', 'bl-badge bl-badge--error', 'Broken'), ' '] : []), hint),
+    el('span', 'bl-hint sode__hint', ...(broken ? [el('span', tone('error', 'badge'), 'Broken'), ' '] : []), hint),
     ...(size == null ? [] : [sizeEl(size)]),
   );
   if (choice) {

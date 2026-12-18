@@ -6,6 +6,7 @@ import { assignRows, assignWays, rankAssign, curRow, stepRow, enterRow, clashOf,
 import { MON_POLL_MS } from './panelsmon.js';
 import { INSTANCE_MAX } from './panelkeyrules.js';
 import { resultStep } from './keys.js';
+import { tone } from './tones.js';
 
 // The name clash dialog, over the Assign to modal or the panels page's rename. go(name) sends again under the edited suggestion.
 export function askName(panel, clashed, suggest, go, kind = 'assign') {
@@ -19,7 +20,7 @@ export function askName(panel, clashed, suggest, go, kind = 'assign') {
     maxLength: INSTANCE_MAX,
     'aria-label': `Instance name on ${panel.name}`,
   });
-  const err = el('div', { class: 'bl-note bl-note--error', role: 'alert', hidden: true });
+  const err = el('div', { class: tone('error', 'note'), role: 'alert', hidden: true });
   function submit() {
     const problem = assignNameProblem(input.value, clashed);
     err.textContent = problem;
@@ -137,7 +138,7 @@ export function openAssign(panel, ctx) {
         el('span', null, el('strong', null, r.device), el('span', 'bl-hint sode__hint', ` on ${r.panelName}`)),
         el('span', 'bl-hint sode__hint', facts),
       );
-      if (r.notShared) who.append(el('span', null, el('span', 'bl-badge bl-badge--warn', `Not shared with ${r.user}`)));
+      if (r.notShared) who.append(el('span', null, el('span', tone('warn', 'badge'), `Not shared with ${r.user}`)));
       const item = el('div', 'bl-menu__item sode-ov__cp', who, b);
       item.dataset.key = r.key;
       if (r.key === cur) item.setAttribute('aria-current', 'true');

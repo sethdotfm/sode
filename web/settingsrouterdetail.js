@@ -50,6 +50,7 @@ import {
   tiesText,
   valueText,
 } from './routerdetailrules.js';
+import { tone } from './tones.js';
 
 const MODES = ['1', '0', 'va'];
 // The most level chips the detail view draws.
@@ -318,7 +319,7 @@ function paintNote(x) {
     box.replaceChildren(
       el(
         'div',
-        'bl-note bl-note--warn',
+        tone('warn', 'note'),
         el('p', null, `Router ${prefix} is removed when you save. Save asks for your PIN again.`),
         el('p', null, head),
         ...(lines.length ? [el('ul', 'sode__routers-uses', ...lines.map((t) => el('li', null, t)))] : []),
@@ -328,7 +329,7 @@ function paintNote(x) {
     return;
   }
   if (x.note === 'asking') return void box.replaceChildren(el('p', 'bl-hint sode__hint', `Looking for items that use router ${prefix}…`));
-  if (x.note === 'error') return void box.replaceChildren(el('div', 'bl-note bl-note--warn', x.err || 'The list did not load.'));
+  if (x.note === 'error') return void box.replaceChildren(el('div', tone('warn', 'note'), x.err || 'The list did not load.'));
   if (x.note === 'list') {
     const { head, lines } = usesNote(prefix, x.uses || []);
     const go = button(`Remove router ${prefix}`, '', () => setRemoved(x, true));
@@ -341,7 +342,7 @@ function paintNote(x) {
     box.replaceChildren(
       el(
         'div',
-        'bl-note bl-note--warn',
+        tone('warn', 'note'),
         el('p', null, head),
         ...(lines.length ? [el('ul', 'sode__routers-uses', ...lines.map((t) => el('li', null, t)))] : []),
         el('div', 'sode__racts', keep, go),

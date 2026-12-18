@@ -8,6 +8,7 @@ import { btn, field, opt } from './formbits.js';
 import { pinShow, hidePin } from './pinshow.js';
 import { OWN_SCOPES, clientNameProblem, saveReq, keyReq } from './myclientrules.js';
 import { focusBox } from './dialogkeys.js';
+import { tone } from './tones.js';
 
 const input = (id, type, auto) => el('input', { class: 'bl-input', id, type, autocomplete: auto, spellcheck: false });
 
@@ -44,7 +45,7 @@ const keyBox = el(
 
 const list = el('div', 'sode__key-list');
 const shown = el('div');
-const note = el('div', { class: 'bl-note bl-note--error', role: 'alert', hidden: true });
+const note = el('div', { class: tone('error', 'note'), role: 'alert', hidden: true });
 
 const dlg = modal({
   titleId: 'myclients-title',

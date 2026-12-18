@@ -4,6 +4,7 @@ import { $, el, setTip, commitLook } from './core.js';
 import { btn } from './formbits.js';
 import { dialogAttrs } from './modal.js';
 import { initScreen } from './panelfull.js';
+import { tone } from './tones.js';
 
 export function pageUi() {
   return {
@@ -51,7 +52,7 @@ export function liveUi(host, onBack, edit, top) {
   // A Buttons panel's title would repeat the panel picker over it, and the bar says what runs.
   head.hidden = !edit;
   const note = el('p', 'bl-hint sode__hint');
-  const status = el('p', 'bl-note bl-note--error sode-panel__status');
+  const status = el('p', `${tone('error', 'note')} sode-panel__status`);
   status.setAttribute('role', 'status');
   const updateText = el('span');
   const snooze = el('button', 'bl-btn bl-btn--sm', 'Snooze 60 s');
@@ -64,7 +65,7 @@ export function liveUi(host, onBack, edit, top) {
     'sode-panel__update',
     el(
       'div',
-      'bl-alert bl-alert--warn',
+      tone('warn', 'alert'),
       el('div', 'sode__banner-body', el('div', 'bl-alert__title sode__banner-title', 'This panel was changed'), updateText),
       snooze,
       applyNow,

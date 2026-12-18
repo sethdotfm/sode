@@ -7,6 +7,7 @@ import { keyRow, secretNode } from './keyview.js';
 import { btn, field } from './formbits.js';
 import { pinShow, hidePin } from './pinshow.js';
 import { focusBox } from './dialogkeys.js';
+import { tone } from './tones.js';
 
 const make = (id, type, auto) => el('input', { class: 'bl-input', id, type, autocomplete: auto, spellcheck: false });
 
@@ -17,7 +18,7 @@ const pinIn = make('mykey-pin', 'password', 'current-password');
 pinIn.inputMode = 'numeric';
 const list = el('div', 'sode__key-list');
 const shown = el('div');
-const note = el('div', { class: 'bl-note bl-note--error', role: 'alert', hidden: true });
+const note = el('div', { class: tone('error', 'note'), role: 'alert', hidden: true });
 const makeBtn = btn('bl-btn--ok', 'Make key');
 
 const dlg = modal({

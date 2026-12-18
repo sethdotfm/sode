@@ -64,6 +64,7 @@ import { mayProtect } from './protects.js';
 import { reasonText } from './tietakerules.js';
 import { endShow } from './routes.js';
 import { viaWordMark } from './viaview.js';
+import { tone } from './tones.js';
 
 let ui = null; // { root, dialog, head, body, top, map, sum, one, clear, split, take, trap, pKey, dKey }
 // { st, o, oneOffs, plans, hits, lock, unlocked, timer, wait, asking, again }. o: the options of pickRoute. oneOffs:
@@ -430,7 +431,7 @@ function paint({ user = false, quiet = false } = {}) {
 // reserveNode is the extra confirm of a Reserved tie line: it shows after the first press, until the path changes.
 function reserveNode(st) {
   if (!reservedHops(st).length || st.reserveOk !== pathKey(chosen(st))) return [];
-  const n = el('div', 'bl-alert bl-alert--warn sode-tiepick__reserve', reserveText(st, cur.o.use || 'Next'));
+  const n = el('div', `${tone('warn', 'alert')} sode-tiepick__reserve`, reserveText(st, cur.o.use || 'Next'));
   n.setAttribute('role', 'alert');
   return [n];
 }
@@ -440,7 +441,7 @@ function reserveNode(st) {
 function storedNode(st) {
   const { text, warn } = storedText(st);
   if (!text) return [];
-  const n = warn ? el('div', 'bl-alert bl-alert--warn sode-tiepick__stored', text) : el('p', 'bl-hint sode__hint sode-tiepick__stored', text);
+  const n = warn ? el('div', `${tone('warn', 'alert')} sode-tiepick__stored`, text) : el('p', 'bl-hint sode__hint sode-tiepick__stored', text);
   n.setAttribute('role', 'status');
   return [n];
 }
@@ -448,7 +449,7 @@ function storedNode(st) {
 // lastNode says why a Redo could not keep a tie line that the take used last time (lastState). A caution, with text.
 function lastNode(st) {
   if (!st.lastWhy) return [];
-  const n = el('div', 'bl-alert bl-alert--warn sode-tiepick__stored', st.lastWhy);
+  const n = el('div', `${tone('warn', 'alert')} sode-tiepick__stored`, st.lastWhy);
   n.setAttribute('role', 'status');
   return [n];
 }
@@ -460,7 +461,7 @@ function reasonsNode(route) {
   return [
     el(
       'div',
-      'bl-alert bl-alert--error sode-tiepick__reasons',
+      `${tone('error', 'alert')} sode-tiepick__reasons`,
       el('div', 'bl-alert__title', 'No usable path'),
       el('ul', 'sode-tiepick__why', ...list.map((t) => el('li', null, t))),
     ),
@@ -489,7 +490,7 @@ function dstsEnd(st) {
 }
 
 // changedMark marks a row that the live update or a refused take found changed. Caution color, with text.
-const changedMark = (text = 'Changed') => el('span', 'bl-badge bl-badge--warn sode-tiepick__mark', text);
+const changedMark = (text = 'Changed') => el('span', `${tone('warn', 'badge')} sode-tiepick__mark`, text);
 
 // stepModel gives the map one step: its head and its rows, each with a sig of all that it shows.
 function stepModel(s) {
@@ -584,10 +585,10 @@ const LOOKS = {
 function stateNode(look, c) {
   const h = c.hop;
   if (look.state === 'has') return el('span', 'bl-hint sode-tiepick__has', icon('circle-check'), look.text);
-  if (look.state === 'change') return el('span', 'bl-badge bl-badge--warn sode-tiepick__changes', icon('triangle-alert'), look.text);
+  if (look.state === 'change') return el('span', `${tone('warn', 'badge')} sode-tiepick__changes`, icon('triangle-alert'), look.text);
   if (look.state === 'free') return el('span', 'bl-hint sode-tiepick__free', look.text);
   if (c.gone) return el('span', 'bl-hint sode-tiepick__off', 'Gone');
-  if (!c.held && h.reserve) return el('span', 'bl-badge bl-badge--warn sode-tiepick__reserved', icon('hand'), 'Reserved');
+  if (!c.held && h.reserve) return el('span', `${tone('warn', 'badge')} sode-tiepick__reserved`, icon('hand'), 'Reserved');
   return el('span', 'bl-hint sode-tiepick__off', icon('lock'), h.protect ? 'Protected' : 'No path');
 }
 
@@ -705,7 +706,7 @@ function sumNodes(st, p, src, dsts) {
   else if (rows.length)
     state = el(
       'span',
-      'bl-badge bl-badge--warn sode-tiepick__state sode-tiepick__state--warn',
+      `${tone('warn', 'badge')} sode-tiepick__state sode-tiepick__state--warn`,
       icon('triangle-alert'),
       `Affected destinations: ${n || 'unknown'}`,
     );

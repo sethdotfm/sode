@@ -247,6 +247,7 @@ Types:
 - **What happened:** The kit's `bl-alert--ok` is grey, so a Take that just succeeded has no green alert. No kit class reads `--bl-confirm`, `--bl-view` or `--bl-view-idle` (GUIDE.md), so a staged destination and a "has it" mark need app CSS.
 - **What was expected:** A routed alert (for example `bl-alert--confirm`) and classes for a viewed or staged destination and for the current source.
 - **Workaround:** `sode-alert--routed` mixes `--bl-confirm` as `bl-alert` mixes its status. The Staged list's destination chip reads `--bl-view-idle`, and the Tie line picker's "Has it" bar reads `--bl-confirm`.
+- **Update 2026-12-17:** A Take that succeeded is neutral now (decision G7), so `sode-alert--routed` is gone and no routed alert is needed. A staged badge is `sode-badge--staged` (web/base.css, web/tones.js): it mixes `--bl-view` as `bl-badge` mixes its status. A badge tone for a staged destination is still wanted.
 - **Found by:** agent
 - **Reported:** no
 

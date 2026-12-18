@@ -54,6 +54,7 @@ import { gridEmpty } from './gridpanelempty.js';
 import { gridTake } from './gridpaneltake.js';
 import { gridParts } from './gridpanelmode.js';
 import { placeOf, tallyAt } from './routerids.js';
+import { setTone } from './tones.js';
 
 const NOTE_MS = 4000;
 const UNDO_MOVED = 'The Undo target changed. Press u again.';
@@ -231,7 +232,7 @@ export function gridBody(ctx, first) {
     const banner = head?.say({ text, kind: ok ? 'ok' : 'error', key: held || `${note.at}`, held: !!held, behind });
     showNote(ui.status, banner ? '' : text);
     ui.status.classList.toggle('sode-panel__status--ok', ok);
-    ui.status.classList.toggle('bl-note--error', !ok);
+    setTone(ui.status, ok ? 'info' : 'error', 'text');
   };
   // The page's Copy: the same copy as /panels and the editor's Save a copy, then the editor opens on it.
   async function copyPanel() {

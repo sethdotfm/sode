@@ -8,8 +8,9 @@ import { modal } from './modal.js';
 import { fetchProfile, saveProfile, profile, profileName } from './profile.js';
 import { prefFields, prefsWith, withParts, setSummary, presetSummary, without, canSeeProfiles, PROFILE_NOTICE } from './profilesrules.js';
 import { focusBox } from './dialogkeys.js';
+import { tone } from './tones.js';
 
-const err = el('div', { class: 'bl-note bl-note--error', role: 'alert', hidden: true });
+const err = el('div', { class: tone('error', 'note'), role: 'alert', hidden: true });
 const note = el('span', { class: 'bl-hint sode__hint', role: 'status', 'aria-live': 'polite' });
 const body = el('div', 'sode__profiles-body');
 // Own profile only. paint() keeps it in body, so #account-broken stays in the page for brokencount.js between opens.
@@ -64,7 +65,7 @@ function line(kind, i, name, summary) {
       'li',
       'bl-panel sode__profiles-row',
       text,
-      el('span', 'bl-note bl-note--warn', `Remove “${name}”?`),
+      el('span', tone('warn', 'note'), `Remove “${name}”?`),
       btn('bl-btn--sm', 'Remove', () => doRemove(kind, i)),
       btn('bl-btn--outline bl-btn--sm', 'Cancel', () => {
         removing = null;

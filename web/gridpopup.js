@@ -41,6 +41,7 @@ import { gridPlan, patchPlan } from './plans.js';
 import { onBackdropPress } from './dialogkeys.js';
 import { presetAdd } from './presetadd.js';
 import { addPolicy } from './gridpaneladd.js';
+import { tone } from './tones.js';
 
 // The panel the body runs: every item of every router, Take mode, the person's own Rights. It is never saved and has
 // no id. The body works on item numbers (routerids.js); srcOf and dstOf give the main page's items for them.
@@ -90,7 +91,7 @@ function build() {
   // next to Clear, Take and Close. The take result shows only on the main page. A refusal shows in the band's spacer, so
   // the grid never moves.
   const finds = el('div', 'sode-gridpanel__finds');
-  const status = el('p', { class: 'bl-note bl-note--error sode-panel__status', role: 'status', hidden: true });
+  const status = el('p', { class: `${tone('error', 'note')} sode-panel__status`, role: 'status', hidden: true });
   const note = el('div', 'sode-panels__spacer sode-gridpop__note', status);
   const acts = actions();
   const head = el('div', 'sode-gridpop__band', finds, note, acts.rows, acts.clear, acts.take, acts.done, close);

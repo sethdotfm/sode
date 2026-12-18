@@ -83,7 +83,7 @@ export function shieldTargets(n, picked, offerOf) {
 
 // The badge look of one hold. The icon names the mark: shield for every Protect, shield-ban for a Router lock. The
 // `lock` icon is the Lock's alone (GLOSSARY.md). The words name the owner, and the status says if you can free it:
-// yours is info, the others are warn, since they stop you.
+// yours is info, the others are warn, since they stop you. It gives no color: every hold is neutral (tones.js).
 export const holdLook = (h) => ({ icon: h.kind === KIND_ROUTER_LOCK ? 'shield-ban' : 'shield', status: h.owner === 'you' ? 'info' : 'warn' });
 
 // The chip of a History Protect entry (e.protect 'set' or 'clear'). It is Sode's own Protect or Free Protect, or a

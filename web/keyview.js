@@ -4,6 +4,7 @@
 import { el, icon } from './core.js';
 import { keyFacts } from './keyrules.js';
 import { qrMatrix, qrPath } from './qr.js';
+import { tone } from './tones.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -70,7 +71,7 @@ export function secretNode(secret) {
   return el(
     'div',
     'sode__secret',
-    el('p', 'bl-note bl-note--warn', 'Copy this key now. Sode does not show it again.'),
+    el('p', tone('warn', 'note'), 'Copy this key now. Sode does not show it again.'),
     el('div', 'sode__secret-row', field, copy, say),
     ...(qr ? [qr] : []),
   );

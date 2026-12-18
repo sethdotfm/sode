@@ -12,6 +12,7 @@ import { churnKey } from './lockrules.js';
 import { keyLabel } from './keys.js';
 import { levelsPhrase } from './levelview.js';
 import { srcOf, dstOf, chainText, endChip, viaChip, hitsOf } from './tiepicker.js';
+import { tone } from './tones.js';
 
 let ui = null; // { root, dialog, count, body, back, cancel, take, trap }
 let cur = null; // { o, key, lock }
@@ -115,11 +116,11 @@ function routeNodes(pick) {
     ),
   ];
   const head = rows.length
-    ? el('span', 'bl-badge bl-badge--warn', icon('triangle-alert'), `Affected destinations: ${n || 'unknown'}`)
+    ? el('span', tone('warn', 'badge'), icon('triangle-alert'), `Affected destinations: ${n || 'unknown'}`)
     : el('span', 'sode-tiepick__state', icon('circle-check'), 'Affected destinations: none');
   const reserved = hops.flatMap((h, i) =>
     h.sends && h.reserve
-      ? [el('div', 'bl-alert bl-alert--warn sode-tieconfirm__reserve', `${names[i]} is Reserved by panel ${h.reserve}. The panel can change it at any time.`)]
+      ? [el('div', `${tone('warn', 'alert')} sode-tieconfirm__reserve`, `${names[i]} is Reserved by panel ${h.reserve}. The panel can change it at any time.`)]
       : [],
   );
   const where = `Router ${prefix(route.src.router)} to Router ${prefix(route.dst.router)}`;

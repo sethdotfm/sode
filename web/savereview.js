@@ -9,6 +9,7 @@ import { groupRows, saveLabel } from './savereviewrules.js';
 import { saveStopsLabel, endsSomething, NO_RETURN } from './interruptionrules.js';
 import { offersBackup, lastBackupText } from './backuprules.js';
 import { downloadBackup, lastBackup } from './exportcalls.js';
+import { tone } from './tones.js';
 
 let ui = null;
 let step = null; // the open run's handlers: { esc }
@@ -60,16 +61,15 @@ function table(groups, { label, show, notes, by }) {
   return el('table', 'bl-table bl-table--compact', el('thead', null, head), tbody);
 }
 
-const BADGE = { warn: 'bl-badge bl-badge--warn', error: 'bl-badge bl-badge--error' };
-const badge = (kind, text) => el('span', BADGE[kind] || 'bl-badge', text);
+const badge = (kind, text) => el('span', tone(kind, 'badge'), text);
 
 // list: the server's Interruptions, or null when it did not answer.
 function interruptionsBlock(list) {
   if (list && !list.length) return [];
   const head = el('h3', 'bl-label sode__label', 'Interruptions');
-  if (!list) return [head, el('div', 'bl-note bl-note--warn', 'Interruptions not loaded. Save checks them again.')];
+  if (!list) return [head, el('div', tone('warn', 'note'), 'Interruptions not loaded. Save checks them again.')];
   const out = [head, el('ul', 'sode__review-stops', ...list.map((x) => el('li', null, x.text)))];
-  if (endsSomething(list)) out.push(el('div', 'bl-note bl-note--warn', NO_RETURN));
+  if (endsSomething(list)) out.push(el('div', tone('warn', 'note'), NO_RETURN));
   return out;
 }
 
@@ -149,7 +149,7 @@ export function reviewSave({
       confirmed = false;
       const n = rows.length + unseen.length;
       ui.title.textContent = `Review ${n} ${n === 1 ? 'change' : 'changes'}`;
-      const counts = unseen.map((t) => el('div', 'bl-note bl-note--warn', `${t}. They stay unsaved.`));
+      const counts = unseen.map((t) => el('div', tone('warn', 'note'), `${t}. They stay unsaved.`));
       ui.body.replaceChildren(
         ...counts,
         ...(rows.length ? [table(groupRows(rows, place), { label, show, notes, by })] : []),
@@ -187,7 +187,7 @@ export function reviewSave({
       ui.title.textContent = q.title;
       const list = q.lines.length ? [el('ul', 'sode__review-stops', ...q.lines.map((t) => el('li', null, t)))] : [];
       const note = many ? 'Takes on these routers stop until each router answers.' : 'Takes stop until the router answers.';
-      ui.body.replaceChildren(...list, el('div', 'bl-note bl-note--warn', `${note} A take in progress fails.`));
+      ui.body.replaceChildren(...list, el('div', tone('warn', 'note'), `${note} A take in progress fails.`));
       relabel(ui.back, 'Back', review);
       relabel(ui.go, 'Save and reconnect', () => {
         confirmed = true;
