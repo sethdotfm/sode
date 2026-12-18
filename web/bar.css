@@ -249,7 +249,7 @@
 [data-layout="phone"] .sode-bar > .sode-panels__title {
   flex-basis: 100%;
 }
-[data-layout="phone"]:not([data-conn="down"]) .sode-bar > .sode__conn {
+[data-layout="phone"] .sode-bar > .sode__conn {
   display: flex;
 }
 

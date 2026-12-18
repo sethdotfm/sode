@@ -5,7 +5,7 @@
 // router/<uid>/<attribute>, Add router (router/new:<n>/add) and Remove router (router/<uid>/remove). Rules in
 // routerdetailrules.js.
 
-import { $, S, el, emit, on, icon, request, linkList, routerData, setTip, loadingLook } from './core.js';
+import { $, S, el, emit, on, icon, request, linkList, routerData, setTip, loadingLook, whyTip } from './core.js';
 import { fmtTime } from './device.js';
 import { addSaveSource } from './savesources.js';
 import { diffRows } from './savereviewrules.js';
@@ -253,6 +253,8 @@ function paintHead(x) {
   $('router-up').hidden = $('router-down').hidden = !admin || x.isNew || x.removed || loaded.length < 2;
   $('router-up').disabled = at <= 0;
   $('router-down').disabled = at < 0 || at >= loaded.length - 1;
+  whyTip($('router-up'), at === 0 ? 'This router is first already.' : '');
+  whyTip($('router-down'), at >= 0 && at === loaded.length - 1 ? 'This router is last already.' : '');
   rm.textContent = x.isNew ? 'Cancel' : 'Remove…';
   $('router-detail').classList.toggle('sode__rdetail--removed', !!x.removed);
   tryRouterAddress(x.uid, valuesOf(x), x.isNew ? '' : base[listKey(x.uid, 'address')] || '', admin && !x.removed);

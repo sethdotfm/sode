@@ -118,7 +118,8 @@ export function renderStrips() {
     // The main page's strip is a section with the kit's rule and title, as History is under it. The phone keeps the kit's
     // caption, beside Edit and All presets.
     const head = box.closest('#patch-view') ? el('h2', 'bl-section__title sode__label', 'Bookmarks') : el('span', 'bl-label sode__label', 'Bookmarks');
-    box.replaceChildren(head, edit, more, el('div', 'sode__sets', ...(chips.length ? [sep] : []), el('div', 'sode__sets-run', ...chips)));
+    const empty = el('p', 'bl-empty sode__sets-empty', el('span', 'bl-empty__msg', 'No bookmarks. Press Edit to add one.'));
+    box.replaceChildren(head, edit, more, el('div', 'sode__sets', chips.length ? sep : empty, el('div', 'sode__sets-run', ...chips)));
   }
 }
 

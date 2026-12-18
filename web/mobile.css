@@ -69,7 +69,10 @@
   gap: var(--bl-space-2);
   padding: var(--bl-space-1) var(--bl-space-3);
 }
-.sode-m__down .sode__down-node > .bl-icon {
+.sode-m__down .sode__down-name {
+  white-space: normal;
+}
+.sode-m__down .sode__down-name > .bl-icon {
   height: var(--bl-icon-size-sm);
   width: var(--bl-icon-size-sm);
 }

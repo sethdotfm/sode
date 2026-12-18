@@ -148,7 +148,7 @@ export function openPush(panel, ctx) {
   function paintCps() {
     cpList.replaceChildren();
     if (cps === null) return cpList.append(el('p', 'bl-hint sode__hint', 'Loading…'));
-    if (!cps.length) return cpList.append(el('p', 'bl-hint sode__hint', 'No checkpoints'));
+    if (!cps.length) return cpList.append(el('div', 'bl-empty sode__empty', el('p', 'bl-empty__msg', 'No checkpoints. Each Push and restore makes one.')));
     for (const c of cps) {
       const b = btn('bl-btn--sm', [icon('rotate-ccw'), ' Restore']);
       b.dataset.cp = c.id;

@@ -570,8 +570,11 @@ function takeState() {
   const box = boxRoute();
   return { word: adding ? 'Add' : takeWord(takeRoutes(box)), ok: adding, disabled: !adding && !box && !stagedCount() };
 }
+const CLEAR_TIP = 'Clear the boxes and the staged routes (Esc)';
 function paintTakes() {
-  $('clear-all').disabled = nothingToClear();
+  const none = nothingToClear();
+  $('clear-all').disabled = none;
+  setTip($('clear-all'), none ? 'Nothing to clear: the boxes are empty and no route is staged.' : CLEAR_TIP);
   const t = takeState();
   if ($('patch').textContent !== t.word) $('patch').textContent = t.word;
   commitLook($('patch'), !t.ok);

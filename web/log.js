@@ -1,5 +1,5 @@
 // The /log page: Communication Log rows, newest first and live, with this browser's filters and the uptime graph.
-import { $, el, S, on, connect, wsSend, item, labelNode, linkList, routerData, setTip, loadingLook } from './core.js';
+import { $, el, S, on, connect, wsSend, item, labelNode, linkList, routerData, setTip, loadingLook, whyTip, LINK_DOWN } from './core.js';
 import { levelSlot } from './levelview.js';
 import { clockPref } from './device.js';
 import { filterFn } from './filter.js';
@@ -456,6 +456,7 @@ function renderMore() {
   older.hidden = !pager.more || rangeDone();
   // Load older asks the server, so it stays off while the Server link is down (the Lost link banner says why).
   older.disabled = busy || S.wsState !== 'up';
+  whyTip(older, !busy && S.wsState !== 'up' ? LINK_DOWN : '');
   // The day is the range fill's progress, so this label still changes while it loads.
   older.textContent = filling ? `Loading back to ${fmtDay(pager.oldest.t)}…` : 'Load older';
   loadingLook(older, busy);

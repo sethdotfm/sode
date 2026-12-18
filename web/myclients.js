@@ -149,7 +149,7 @@ onMsg('myClientsResult', (m) => {
             .filter((k) => k.owner.name.toLowerCase() === c.name.toLowerCase())
             .map((k) => keyRow(k, now, () => send({ t: 'myClientKeyRevoke', keyId: k.id, id: ++listSeq }))),
         ])
-      : [el('p', 'bl-hint sode__hint', 'No API clients')]),
+      : [el('div', 'bl-empty sode__empty', el('p', 'bl-empty__msg', 'No API clients. Press Make API client to make one.'))]),
   );
 });
 for (const t of ['myClientDeleteResult', 'myClientKeyRevokeResult'])

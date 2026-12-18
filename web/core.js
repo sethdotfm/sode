@@ -670,10 +670,20 @@ export function renderDown(box, c) {
     const [tone, word] = ok === true ? ['ok', 'ok'] : ok === false ? ['error', 'lost'] : ['idle', 'unknown'];
     return el('span', `sode__down-link sode__down-link--${tone}`, el('span', 'sode__down-word', icon(STATE_GLYPH[tone], false), word));
   };
-  const node = (glyph, ok, ...label) =>
-    el('span', 'sode__down-node' + (ok === false ? ' sode__down-node--down' : ok === null ? ' sode__down-node--unknown' : ''), icon(glyph, false), ...label);
-  // With more than one router, the last wire leads to a node for each router.
-  const routerNodes = (routers || [routerData('')]).map((r) => node(routerIcon(), links?.[1], `${routerName(r)} `, el('span', 'bl-text-mono', r.addr || '?')));
+  // The icon and the name are one item, so the icon stays on the line of the name when the node wraps.
+  const node = (glyph, ok, name, ...more) =>
+    el(
+      'span',
+      'sode__down-node' + (ok === false ? ' sode__down-node--down' : ok === null ? ' sode__down-node--unknown' : ''),
+      el('span', 'sode__down-name', icon(glyph, false), name),
+      ...more,
+    );
+  // With more than one router, the last wire leads to a node for each router. One wire cannot say which routers are
+  // lost, so while the Server link is up, each node says the state of its router.
+  const own = routers && links?.[0] === true;
+  const routerNodes = (routers || [routerData('')]).map((r) =>
+    node(routerIcon(), links?.[1], `${routerName(r)} `, el('span', 'bl-text-mono', r.addr || '?'), own ? el('span', 'sode__down-word', icon(STATE_GLYPH[r.state] || STATE_GLYPH.idle, false), r.word) : null),
+  );
   box.replaceChildren(
     ...[
       el('div', 'sode__down-title', icon('unplug', false), title),
@@ -721,7 +731,19 @@ export function setLinkDisabled(b, off) {
   b.classList.toggle('disabled', off);
   b.setAttribute('aria-disabled', String(off));
   if (b.hasAttribute('data-commit')) commitLook(b);
+  whyTip(b, off ? linkWhy() : '');
 }
+// Why a control is off, said in its tip. data-sode-tip-live keeps the control's own tip until why is '' again.
+export function whyTip(b, why) {
+  if (why) {
+    if (!b.hasAttribute('data-sode-tip-live')) b.setAttribute('data-sode-tip-live', b.getAttribute('data-sode-tip') || '');
+    setTip(b, why);
+  } else if (b.hasAttribute('data-sode-tip-live')) {
+    setTip(b, b.getAttribute('data-sode-tip-live'));
+    b.removeAttribute('data-sode-tip-live');
+  }
+}
+export const linkWhy = () => (!S.ws || S.wsState !== 'up' ? LINK_WORDS.server : linkList().length > 1 ? LINK_WORDS.every : LINK_WORDS.router);
 
 // The kit's pending look (GUIDE.md rule 2): the label stays, and bl-btn--async on the button keeps its size.
 export function loadingLook(b, on) {

@@ -1,7 +1,7 @@
 // /log downloads. The server sends every Log row for this reader, with the values the reader's Role cannot see taken
 // out (internal/app/logdownload.go). The page makes the file with its own filter, sort and words (logfile.js), so
 // those rules exist only here. A request names parts, so a new part needs no new route.
-import { $, el, S, on, request, routerData, loadingLook } from './core.js';
+import { $, el, S, on, request, routerData, loadingLook, whyTip, LINK_DOWN } from './core.js';
 import { logCSV, statesCSV, minutesCSV } from './logfile.js';
 import { zipFiles } from './zipfile.js';
 
@@ -72,7 +72,10 @@ async function filteredRows(pick) {
 // A download needs the Server link, so both buttons stay off while it is down and while one file is made.
 let busy = false;
 const paintButtons = () => {
-  for (const x of [$('log-download-full'), $('log-download-rows')]) x.disabled = busy || S.wsState !== 'up';
+  for (const x of [$('log-download-full'), $('log-download-rows')]) {
+    x.disabled = busy || S.wsState !== 'up';
+    whyTip(x, !busy && S.wsState !== 'up' ? LINK_DOWN : '');
+  }
 };
 
 export function initDownloads(pick) {
