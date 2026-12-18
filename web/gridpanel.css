@@ -108,26 +108,9 @@ html:has(.sode-gridpanel) {
 .sode-gridpanel__layer {
   grid-area: 1 / 1;
 }
-/* One crosshair per crosspoint, drawn once on the body under the bare crosspoints, so a fast scroll past the drawn
-   window still shows the lines. The tiles start where the bars end. */
+/* The sunken patch field. Each crosspoint draws its own crosshair (below). */
 .sode-gridpanel__body {
   background-color: var(--sode-patch-field);
-  background-image: linear-gradient(
-      to right,
-      transparent 50%,
-      var(--sode-line) 50%,
-      var(--sode-line) calc(50% + var(--bl-border-w)),
-      transparent calc(50% + var(--bl-border-w))
-    ),
-    linear-gradient(
-      to bottom,
-      transparent 50%,
-      var(--sode-line) 50%,
-      var(--sode-line) calc(50% + var(--bl-border-w)),
-      transparent calc(50% + var(--bl-border-w))
-    );
-  background-position: var(--sode-name-w) var(--sode-name-h);
-  background-size: var(--sode-xp) var(--sode-xp);
   position: relative;
 }
 /* The Drawn line layer: content coordinates, under the sticky bands. The cursor is apart (below). */
@@ -395,7 +378,7 @@ html:has(.sode-gridpanel) {
 /* A crosspoint is a bare button on the patch field (O5, gridpanelnodes.js makeXp), the whole crosspoint's room. No
    hover wash: the cursor ring marks the one under the pointer. */
 .sode-gridpanel__xp {
-  background: transparent;
+  background-color: transparent;
   border: 0;
   cursor: pointer;
   display: grid;
@@ -409,15 +392,20 @@ html:has(.sode-gridpanel) {
   top: calc(var(--sode-name-h) + var(--sode-i) * var(--sode-xp));
   width: var(--sode-xp);
 }
-/* A pinned crosspoint sits in a sticky band over what scrolls, so it draws the field and its own crosshair. */
-:is(.sode-gridpanel__top, .sode-gridpanel__side, .sode-gridpanel__corner) .sode-gridpanel__xp {
-  background-color: var(--sode-patch-field);
+/* Each crosspoint draws its own crosshair, so only the crosspoints that show are drawn. A crosshair tiled across the
+   whole field body cost about 8 times the raster time of a Find glide at 2500 by 750 (a mask or one repeating gradient
+   cost as much). */
+.sode-gridpanel__xp {
   background-image: linear-gradient(var(--sode-line), var(--sode-line)), linear-gradient(var(--sode-line), var(--sode-line));
   background-position: center;
   background-repeat: no-repeat;
   background-size:
     var(--bl-border-w) 100%,
     100% var(--bl-border-w);
+}
+/* A pinned crosspoint sits in a sticky band over what scrolls, so it draws the field too. */
+:is(.sode-gridpanel__top, .sode-gridpanel__side, .sode-gridpanel__corner) .sode-gridpanel__xp {
+  background-color: var(--sode-patch-field);
 }
 /* A source that tie lines feed: the short Via mark in the corner, with the chain in the tip (gridpanelnodes.js). Tie
    lines use --bl-tieline only (docs/color-roles.md). A press preview's number and the Skip word take the place while
@@ -515,16 +503,10 @@ html:has(.sode-gridpanel) {
 .sode-gridpanel__stage {
   grid-area: 1 / 1;
 }
-/* A protected destination's crosspoints refuse a press. They are a grey field with the grid lines drawn again on it, so
+/* A protected destination's crosspoints refuse a press. They are a grey band of the field with their crosshairs, so
    the row reads as part of the grid and not as a hole in it. */
 .sode-gridpanel__xp[aria-disabled="true"] {
   background-color: color-mix(in oklab, var(--bl-text) 8%, var(--sode-patch-field));
-  background-image: linear-gradient(var(--sode-line), var(--sode-line)), linear-gradient(var(--sode-line), var(--sode-line));
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size:
-    var(--bl-border-w) 100%,
-    100% var(--bl-border-w);
   cursor: not-allowed;
 }
 /* A staged route left out of the take (gridpanelrights.js): a still dashed ring, no pulse. */
