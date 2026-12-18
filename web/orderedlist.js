@@ -33,7 +33,7 @@ export function createOrderedList(opts) {
   };
 
   const iconBtn = (name, tip, act, fn) => {
-    const b = btn('bl-btn--ghost bl-btn--icon', '', fn);
+    const b = btn('bl-btn--ghost bl-btn--icon bl-btn--sm', '', fn);
     b.append(icon(name));
     b.setAttribute('aria-label', tip);
     setTip(b, tip);

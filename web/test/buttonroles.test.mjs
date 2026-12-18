@@ -91,6 +91,9 @@ const ICON_ALLOW = {
   'gridpanelfindbox.js': { n: 1, why: 'the find steps inside the Grid field find input' },
   'index.html': { n: 2, why: 'the raised + of the patch boxes (desktop and phone), in line with Take and Clear' },
   'pinshow.js': { n: 1, why: 'the Show PIN eye fits inside the input group of a PIN box' },
+  'orderedlist.js': { n: 1, why: 'row tools of the windowed editor lists: a taller row shows fewer rows' },
+  'editorgridlist.js': { n: 1, why: 'the tool bar of the Grid editor lists, in step with their rows' },
+  'editorrouterlist.js': { n: 1, why: 'the tool bar of the Grid editor router list, in step with its rows' },
 };
 
 test('an icon-only button is bl-btn--ghost bl-btn--icon, with no size modifier', () => {
