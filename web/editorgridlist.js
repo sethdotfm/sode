@@ -107,7 +107,7 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
   selNote.id = `ed-${key}-sel`;
   selNote.setAttribute('role', 'status');
   const barBtn = (id, name, tip, fn) => {
-    const b = btn('bl-btn--ghost bl-btn--icon bl-btn--sm', '', fn);
+    const b = btn('bl-btn--ghost bl-btn--icon', '', fn);
     b.append(icon(name));
     b.id = `ed-${key}-sel-${id}`;
     b.setAttribute('aria-label', tip.replace(/ \(.*\)$/, ''));

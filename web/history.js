@@ -1,7 +1,7 @@
 // History as the views show it: rows and Groups from S.hist. Owns the rows memo (histRows),
 // dropped when anything it reads changes.
 
-import { el, S, on, onFirst, onMsg, emit, wsSend, srcItem, dstItem, tallyText, routerData } from './core.js';
+import { el, S, on, onFirst, onMsg, emit, wsSend, srcItem, dstItem, tallyText, routerData, loadingLook } from './core.js';
 import { levelText, levelsPhrase, oneLevel } from './levelview.js';
 import { filterFn } from './filter.js';
 import { filterAllows } from './filterstore.js';
@@ -335,9 +335,10 @@ export function historyPager(step, visible = () => true) {
     },
     button() {
       if (!S.hist.length || !pg.hasMore()) return null;
-      const b = el('button', 'bl-btn', S.histLoading ? 'Loading…' : 'Load more');
+      const b = el('button', 'bl-btn bl-btn--async', 'Load more');
       b.type = 'button';
       b.disabled = S.histLoading;
+      loadingLook(b, S.histLoading);
       b.addEventListener('click', pg.more);
       return b;
     },

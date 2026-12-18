@@ -131,7 +131,7 @@ const helpButton = (id, label, tip) =>
     'button',
     {
       type: 'button',
-      class: 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm sode__help',
+      class: 'bl-btn bl-btn--ghost bl-btn--icon sode__help',
       id,
       'aria-label': label,
       'aria-describedby': `${id}-text`,

@@ -134,7 +134,7 @@ export function createLibSection({ ed, set, gone = () => {} }) {
     if (!icons.some((ic) => ic.id === chosen)) chosen = '';
     const tiles = pickerSections(icons, [], text)[0].tiles;
     const tile = (t, choose) => {
-      const b = btn('bl-btn--ghost bl-btn--icon bl-btn--sm', '', () => {
+      const b = btn('bl-btn--ghost bl-btn--icon', '', () => {
         if (!choose) return set(t.value);
         chosen = t.id;
         rename.value = t.name;

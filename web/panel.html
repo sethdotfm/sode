@@ -38,9 +38,9 @@
     <div class="bl-toolbar__title sode-panels__title" id="panel-title" role="heading" aria-level="1"><span class="sode-bar__site">Sode</span> Panel</div>
     <span id="panel-instance" hidden></span>
     <span class="bl-toolbar__spacer sode-panels__spacer"></span>
-    <button class="bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm" id="panel-kiosk" type="button" aria-pressed="false" aria-label="Kiosk mode"></button>
-    <button class="bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm" id="panel-screen" type="button" aria-pressed="false" aria-label="Full screen"></button>
-    <button class="bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm" id="panel-full" type="button" aria-pressed="false" aria-label="Full width"></button>
+    <button class="bl-btn bl-btn--ghost bl-btn--icon" id="panel-kiosk" type="button" aria-pressed="false" aria-label="Kiosk mode"></button>
+    <button class="bl-btn bl-btn--ghost bl-btn--icon" id="panel-screen" type="button" aria-pressed="false" aria-label="Full screen"></button>
+    <button class="bl-btn bl-btn--ghost bl-btn--icon" id="panel-full" type="button" aria-pressed="false" aria-label="Full width"></button>
   </header>
   <p class="bl-hint sode__hint" id="panels-note"></p>
   <!-- A small kit panel. Save is plain until a name is typed, then commit (panelkeepalive.js). -->
@@ -58,7 +58,7 @@
       <div class="bl-alert bl-alert--warn">
         <div class="sode__banner-body"><div class="bl-alert__title">This panel was changed</div><span id="panel-update-text"></span></div>
         <button class="bl-btn bl-btn--sm" id="panel-snooze" type="button">Snooze 60 s</button>
-        <button class="bl-btn bl-btn--commit bl-btn--sm" id="panel-apply" type="button">Apply now</button>
+        <button class="bl-btn bl-btn--sm" id="panel-apply" type="button">Apply now</button>
       </div>
       <div class="bl-progress sode__banner-time" id="panel-update-bar" hidden></div>
     </div>
@@ -96,7 +96,7 @@
     <div class="bl-modal__body sode__confirm" id="confirm-body"></div>
     <div class="bl-modal__footer sode-foot">
       <button type="button" class="bl-btn bl-btn--outline" id="confirm-cancel">Cancel</button>
-      <button type="button" class="bl-btn bl-btn--commit sode__confirm-ok" id="confirm-ok">Take</button>
+      <button type="button" class="bl-btn bl-btn--commit sode__confirm-ok" data-commit id="confirm-ok">Take</button>
     </div>
   </div>
 </div>

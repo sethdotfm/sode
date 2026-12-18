@@ -245,7 +245,7 @@ function rowNode(row, i, pinned) {
         {
           type: 'button',
           tabindex: -1,
-          class: 'bl-btn bl-btn--ghost bl-btn--sm bl-btn--icon sode-palette__mark',
+          class: 'bl-btn bl-btn--ghost bl-btn--icon sode-palette__mark',
           'aria-label': `More for ${row.label}`,
           'aria-haspopup': 'menu',
           'aria-expanded': 'false',

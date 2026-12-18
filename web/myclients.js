@@ -20,7 +20,7 @@ for (const s of OWN_SCOPES) {
   box.dataset.scope = s.id;
   scopeBox.append(el('label', 'bl-check', box, el('span', 'bl-check__label', s.text)));
 }
-const addBtn = btn('bl-btn--ok', 'Make API client');
+const addBtn = btn('', 'Make API client');
 
 const who = el('select', 'bl-select');
 who.id = 'myclient-key-for';

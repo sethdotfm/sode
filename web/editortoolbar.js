@@ -1,4 +1,4 @@
-import { $, el, setTip } from './core.js';
+import { $, el, setTip, commitLook } from './core.js';
 import { groupPanels } from './editorrules.js';
 
 // list is GET /api/v1/panels; loaded is the open panel, or null for a new one.
@@ -28,6 +28,7 @@ export function paintToolbar(ro, saveState, dirty, loaded) {
   const saveBtn = $('ed-save');
   const failed = !ro && !!saveState.failed;
   saveBtn.disabled = ro || saveState.busy || (!dirty() && !failed);
+  commitLook(saveBtn);
   saveBtn.textContent = failed ? 'Retry save' : 'Save';
   $('ed-banner').hidden = !ro;
   // Not say(): the slot keeps its size whatever it holds, so the toolbar never re-wraps (panels.css).

@@ -1,5 +1,5 @@
 // The phone's History rows: swipe left to show Undo, right to show Redo (Retry for failed takes).
-import { $, el, on, labelNode, toggle, routerData } from './core.js';
+import { $, el, on, labelNode, toggle, routerData, commitLook } from './core.js';
 import { levelBar } from './levelview.js';
 import { viaWordMark } from './viaview.js';
 import { fmtTime } from './device.js';
@@ -38,8 +38,8 @@ export function mobileHistory({ sheetFor, pickSrc }) {
   const openFollowers = new Set();
   const openChanges = new Set();
 
-  const undoBtn = (plan, label, text = 'Undo') => undoButton(plan, label, sheetFor, { text, cls: 'bl-btn bl-btn--commit sode-m__undo' });
-  const redoBtn = (plan, label) => againButton(plan, label, sheetFor, { placeholder: false, cls: 'bl-btn bl-btn--commit sode-m__redo' });
+  const undoBtn = (plan, label, text = 'Undo') => commitLook(undoButton(plan, label, sheetFor, { text, cls: 'bl-btn bl-btn--commit sode-m__undo' }), true);
+  const redoBtn = (plan, label) => commitLook(againButton(plan, label, sheetFor, { placeholder: false, cls: 'bl-btn bl-btn--commit sode-m__redo' }), true);
 
   function historyRow(e) {
     const view = rowView({ e });

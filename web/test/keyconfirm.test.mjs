@@ -16,6 +16,8 @@ function fake(tag) {
     className: '',
     focus() {},
     setAttribute() {},
+    hasAttribute: () => false,
+    toggleAttribute() {},
     dataset: {},
     style: { setProperty() {}, removeProperty() {} },
     addEventListener: (t, fn) => (on[t] = fn),
@@ -23,7 +25,11 @@ function fake(tag) {
     querySelector: () => null,
     append: (...k) => e.kids.push(...k.filter((x) => x != null)),
     replaceChildren: (...k) => (e.kids = k.filter((x) => x != null)),
-    classList: { remove: (c) => (e.className = e.className.replace(c, '').trim()), contains: (c) => e.className.split(' ').includes(c) },
+    classList: {
+      remove: (c) => (e.className = e.className.replace(c, '').trim()),
+      contains: (c) => e.className.split(' ').includes(c),
+      toggle: (c, on) => (e.className = [...e.className.split(' ').filter((x) => x && x !== c), ...(on ? [c] : [])].join(' ')),
+    },
   };
   let own = null;
   Object.defineProperty(e, 'textContent', {

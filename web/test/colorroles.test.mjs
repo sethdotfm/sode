@@ -35,18 +35,18 @@ test('each bl-btn--danger is an action that cannot be undone, named in docs/colo
 
 test('every Take control is amber, never the red button', () => {
   const takes = [
-    [/class="bl-btn bl-btn--commit sode__patch"/, 'index.html'],
-    [/class="bl-btn bl-btn--commit sode__confirm-ok" id="confirm-ok">Take/, 'index.html'],
+    [/class="bl-btn bl-btn--commit sode__patch" data-commit/, 'index.html'],
+    [/class="bl-btn bl-btn--commit sode__confirm-ok" data-commit id="confirm-ok">Take/, 'index.html'],
     // A Take is a commit, not a device state, so its Confirm's head is the kit's plain head (warn is device state).
     [/bl-modal__header"><span class="bl-modal__title" id="confirm-title">Confirm take/, 'index.html'],
-    [/class="bl-btn bl-btn--commit sode__confirm-ok" id="confirm-ok">Take/, 'panel.html'],
+    [/class="bl-btn bl-btn--commit sode__confirm-ok" data-commit id="confirm-ok">Take/, 'panel.html'],
     [/bl-modal__header"><span class="bl-modal__title" id="confirm-title">Confirm take/, 'panel.html'],
     [/'bl-modal__header', el\('span', \{ class: 'bl-modal__title', id: 'confirm-title' \}, 'Confirm take'\)/, 'panelmount.js'],
-    [/btn\('bl-btn--commit', 'Take'/, 'panelmount.js'],
+    [/commitLook\(btn\('bl-btn--commit', 'Take', null, 'confirm-ok'\), true\)/, 'panelmount.js'],
     [/'bl-btn bl-btn--commit bl-btn--lg bl-num sode-panel__take sode-gridpanel__take'/, 'gridpaneltake.js'],
     [/act\('bl-btn--commit bl-btn--lg sode-gridpop__take'/, 'gridpopup.js'],
-    [/toggle\('bl-btn--commit', !t\.ok\)/, 'desktop.js'],
-    [/toggle\('bl-btn--commit', last && !t\.ok\)/, 'mobile.js'],
+    [/commitLook\(\$\('patch'\), !t\.ok\)/, 'desktop.js'],
+    [/commitLook\(\$\('m-go'\), last && !t\.ok\)/, 'mobile.js'],
   ];
   for (const [re, f] of takes) assert.match(src.get(f), re, f);
   // The Take cells and buttons, the phone's sheet and slider: no red.
@@ -106,8 +106,8 @@ test('a neutral alert and toast have no blue: the kit ok class on each one', () 
 test('unsaved work is amber, never red, and a clean Save has no state color', () => {
   // The Exit warning is plain strong text: the commit frame and the amber Save carry the meaning, and warn is device state.
   assert.match(src.get('index.html'), /class="bl-note bl-text-strong" id="settings-unsaved"/);
-  assert.match(src.get('bookmarkeditor.js'), /toggle\('bl-btn--commit', dirty && !ro\)/);
-  assert.match(src.get('presets.js'), /toggle\('bl-btn--commit', dirty\)/);
+  assert.match(src.get('bookmarkeditor.js'), /commitLook\(saveBtn, dirty && !ro\)/);
+  assert.match(src.get('presets.js'), /commitLook\(saveBtn, dirty\)/);
   // Settings: the kit's commit frame and an amber Save while edits are unsaved, busy while a Save waits.
   // One save state, with one table row each, and one writer of the frame (frameSaveState).
   const save = src.get('settingssave.js');

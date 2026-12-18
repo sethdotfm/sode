@@ -4,7 +4,25 @@
 // until they are sent or cleared. The popup state and the list are page memory only: a reload or the Lock drops them.
 // One Take: a confirm of the staged routes also holds the route in the patch boxes, when they hold one. The rules are in
 // gridpoprules.js.
-import { $, el, icon, S, on, emit, off, linked, needsLink, srcItem, dstItem, labelNode, routerData, protectsOf, endSrcLabel, setTip } from './core.js';
+import {
+  $,
+  el,
+  icon,
+  S,
+  on,
+  emit,
+  off,
+  linked,
+  needsLink,
+  commitLook,
+  srcItem,
+  dstItem,
+  labelNode,
+  routerData,
+  protectsOf,
+  endSrcLabel,
+  setTip,
+} from './core.js';
 import { pagePlaces, itemRights } from './routerplaces.js';
 import { placeOf, routerN, mergeTally, mergeProtected, mergeNames } from './routerids.js';
 import { pickOrAdd, keyLabel } from './keys.js';
@@ -135,10 +153,13 @@ function actions() {
   const clear = act('sode-gridpop__clear', 'Clear', 'Clear the staged routes and the patch boxes', () => boxHost()?.clearAll());
   // The page's Add answers in the bar under the popup, so the popup says it too.
   const take = needsLink(
-    act('bl-btn--commit bl-btn--lg sode-gridpop__take', 'Take', 'Take the staged routes', () => {
-      const r = boxHost()?.take();
-      if (r?.text) body?.say(r);
-    }),
+    commitLook(
+      act('bl-btn--commit bl-btn--lg sode-gridpop__take', 'Take', 'Take the staged routes', () => {
+        const r = boxHost()?.take();
+        if (r?.text) body?.say(r);
+      }),
+      true,
+    ),
   );
   return { rows, clear, take, done };
 }
@@ -385,7 +406,7 @@ export function paintTake() {
   const t = boxHost()?.takeState() || { word: 'Take', ok: false, disabled: true };
   if (take.textContent !== t.word) take.textContent = t.word;
   take.disabled = t.disabled;
-  take.classList.toggle('bl-btn--commit', !t.ok);
+  commitLook(take, !t.ok);
   take.classList.toggle('bl-btn--ok', t.ok);
   setTip(take, t.ok ? "Add the patch boxes' route to the preset" : 'Take the staged routes');
   clear.disabled = !stagedCount();
@@ -404,7 +425,11 @@ function endChip(k, label, tip, use, add) {
 }
 
 function stagedRow(row) {
-  const find = el('button', { class: 'bl-btn bl-btn--icon sode__staged-find', type: 'button', 'aria-label': 'Fill the patch boxes' }, icon('crosshair'));
+  const find = el(
+    'button',
+    { class: 'bl-btn bl-btn--ghost bl-btn--icon sode__staged-find', type: 'button', 'aria-label': 'Fill the patch boxes' },
+    icon('crosshair'),
+  );
   setTip(find, `Fill the patch boxes with this route. ${keyLabel('ctrl+e')} finds it on the grid`);
   find.addEventListener('mousedown', (e) => e.preventDefault());
   find.addEventListener('click', () => fillRow(row));

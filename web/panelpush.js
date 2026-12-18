@@ -40,7 +40,7 @@ export function openPush(panel, ctx) {
   const say = (t) => (note.textContent = t);
 
   const targets = el('div', 'sode-ov__people');
-  const pushBtn = btn('bl-btn--commit', [icon('send'), ' Push']);
+  const pushBtn = btn('', [icon('send'), ' Push']);
   const pushTab = el(
     'div',
     'sode-ov__tabbody',
@@ -88,7 +88,7 @@ export function openPush(panel, ctx) {
 
   const setSel = el('select', 'bl-select');
   setSel.setAttribute('aria-label', 'Checkpoint set');
-  const setPush = btn('bl-btn--commit', [icon('send'), ' Push set']);
+  const setPush = btn('', [icon('send'), ' Push set']);
   const setDel = btn('bl-btn--ghost', [icon('trash-2'), ' Delete set']);
   const setHint = el('p', 'bl-hint sode__hint');
   const nameIn = el('input', 'bl-input');

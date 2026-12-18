@@ -14,7 +14,7 @@ export const sizeEl = (n) => el('span', 'bl-text-muted bl-num sode__xi-size', n 
 
 export function caret(expanded, cat, text, redraw) {
   const open = expanded.has(cat);
-  const b = btn('bl-btn--ghost bl-btn--icon bl-btn--sm sode__xi-caret', icon(open ? 'chevron-down' : 'chevron-right'), () => {
+  const b = btn('bl-btn--ghost bl-btn--icon sode__xi-caret', icon(open ? 'chevron-down' : 'chevron-right'), () => {
     if (open) expanded.delete(cat);
     else expanded.add(cat);
     redraw();

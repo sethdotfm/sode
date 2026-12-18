@@ -46,7 +46,7 @@ export function createRouterList(o) {
   selNote.id = `ed-${key}-rsel`;
   selNote.setAttribute('role', 'status');
   const ADD_TIP = 'Add selected';
-  const addSel = btn('bl-btn--ghost bl-btn--icon bl-btn--sm', '', () => addPicked());
+  const addSel = btn('bl-btn--ghost bl-btn--icon', '', () => addPicked());
   addSel.append(icon('plus'));
   addSel.id = `ed-${key}-add-sel`;
   addSel.setAttribute('aria-label', 'Add the selected ones');

@@ -1,6 +1,6 @@
 // The Share modal on the panels page, with People first and Link with key (panelkeytab.js). Sharing is only the share
 // field of PUT /api/v1/panels/{id}.
-import { el, setTip } from './core.js';
+import { el, setTip, commitLook } from './core.js';
 import { btn, check } from './formbits.js';
 import { linkRow } from './panellinkrow.js';
 import { question } from './modal.js';
@@ -24,7 +24,7 @@ export function openShare(panel, ctx) {
   let busy = false;
 
   const note = el('span', { class: 'bl-hint sode__hint', role: 'status' });
-  const saveBtn = btn('bl-btn--commit', 'Save');
+  const saveBtn = commitLook(btn('bl-btn--commit', 'Save'), true);
   const modes = el('div', { class: 'bl-btn-group', role: 'radiogroup', 'aria-label': 'Who can use this panel' });
   const picker = el('div', 'sode-ov__people');
   const peopleTab = el('div', 'sode-ov__sharebody', modes, picker, linkRow(panel));
@@ -70,6 +70,7 @@ export function openShare(panel, ctx) {
   }
   function sync() {
     saveBtn.disabled = busy || !shareChanged(panel.share, draft);
+    commitLook(saveBtn);
   }
 
   modes.addEventListener('change', (e) => {

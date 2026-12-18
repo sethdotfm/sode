@@ -37,11 +37,11 @@ func TestChromePushFlow(t *testing.T) {
 	b.waitFor("Push button", `!!document.querySelector('[data-act="push"]')`)
 	b.eval(`document.querySelector('[data-act="push"]').click()`)
 	b.waitFor("the group box", `!!document.querySelector('.sode-ov__share input[data-group="EVS"]')`)
-	b.waitFor("Push waits for a target", `document.querySelector('#panel-push .bl-btn--commit').disabled === true`)
+	b.waitFor("Push waits for a target", `[...document.querySelectorAll('#panel-push .bl-btn')].find((x) => x.textContent.trim() === 'Push').disabled === true`)
 	b.eval(`document.querySelector('.sode-ov__share input[data-group="EVS"]').click()`)
 	b.waitFor("both targets ticked", `document.querySelectorAll('.sode-ov__indent input:checked').length === 2`)
 	b.shot("push-group")
-	b.eval(`document.querySelector('#panel-push .bl-btn--commit').click()`)
+	b.eval(`[...document.querySelectorAll('#panel-push .bl-btn')].find((x) => x.textContent.trim() === 'Push').click()`)
 	b.waitFor("the answer", `document.querySelector('.sode-ov__share .bl-modal__footer .sode__hint').textContent.startsWith('Pushed to EVS 2 and EVS 3.')`)
 
 	for _, id := range []string{e2, e3} {

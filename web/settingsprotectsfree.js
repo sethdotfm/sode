@@ -19,7 +19,7 @@ export function askFreeSode(rows, routers, only, linked, back) {
   const key = churnKey();
   const keyEl = el('kbd', 'sode__key sode__key--locked', key.toUpperCase());
   let ready = false;
-  const go = btn('bl-btn--commit sode__confirm-ok', '', () => ready && !go.disabled && q.close([...ticked]));
+  const go = btn('sode__confirm-ok', '', () => ready && !go.disabled && q.close([...ticked]));
   go.id = 'protects-free-go';
   const cancel = btn('bl-btn--outline', 'Cancel', () => q.close(null));
   const many = routers.length > 1;

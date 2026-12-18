@@ -115,7 +115,7 @@ function rowNode(r, rt) {
   if (ask?.key === r.key) {
     node.dataset.confirm = '';
     const keyEl = el('kbd', `sode__key${ask.ready ? '' : ' sode__key--locked'}`, ask.letter.toUpperCase());
-    const ok = btn('bl-btn--commit sode__confirm-ok', `Free (${ask.letter.toUpperCase()})`, () => goFree());
+    const ok = btn('sode__confirm-ok', `Free (${ask.letter.toUpperCase()})`, () => goFree());
     ok.disabled = !ask.ready;
     ok.dataset.act = 'confirm';
     const no = btn('bl-btn--outline', 'Cancel', () => endAsk(true));
@@ -162,7 +162,7 @@ function groupNode(g, many) {
   const rt = g.router;
   const shut = closed.has(rt.uid);
   const name = many ? [el('span', 'sode__pgroup-prefix', rt.prefix), ' ', rt.title] : [rt.title || 'Router'];
-  const toggle = btn('bl-btn--ghost bl-btn--icon bl-btn--sm', icon(shut ? 'chevron-right' : 'chevron-down'), () => {
+  const toggle = btn('bl-btn--ghost bl-btn--icon', icon(shut ? 'chevron-right' : 'chevron-down'), () => {
     if (closed.has(rt.uid)) closed.delete(rt.uid);
     else closed.add(rt.uid);
     draw();

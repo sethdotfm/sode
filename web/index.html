@@ -147,7 +147,7 @@
           <div class="sode__box-head" aria-hidden="true"><span class="bl-label sode__label">&nbsp;</span></div>
           <!-- The one Take and the one Clear: both act on the boxes and the staged routes (desktop.js). -->
           <div class="sode__takes">
-            <button type="button" class="bl-btn bl-btn--commit sode__patch" id="patch" tabindex="-1">Take</button>
+            <button type="button" class="bl-btn bl-btn--commit sode__patch" data-commit id="patch" tabindex="-1">Take</button>
             <button data-sode-tip="Clear the boxes and the staged routes (Esc)" data-sode-tip-pos="end" type="button" class="bl-btn sode__clear-all" id="clear-all" tabindex="-1" disabled>Clear</button>
           </div>
         </div>
@@ -525,7 +525,7 @@
             </div>
             <div class="sode__rfacts">
               <span id="router-names-count"></span>
-              <button type="button" class="bl-btn" id="router-names-reread" data-find="router-names-reread" data-label="Re-read names now">Re-read now</button>
+              <button type="button" class="bl-btn bl-btn--async" id="router-names-reread" data-find="router-names-reread" data-label="Re-read names now">Re-read now</button>
               <span class="bl-hint sode__hint" id="router-names-at"></span>
               <span class="bl-hint sode__hint" id="router-names-why"></span>
             </div>
@@ -534,7 +534,7 @@
             <p class="bl-label sode__rgroup-head">Takes</p>
             <div class="bl-fields sode__fields">
               <div class="bl-field sode__field">
-                <span class="sode__label-help"><label class="bl-field__label sode__field-label" for="cfg-rt-fireMode">Multi destination</label><button data-sode-tip="One after another: Sode sends each route alone, about 16 ms apart. Router salvo: the router holds all the routes and switches them together. The router must have router salvos, and the router salvo group must be free." type="button" class="bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm sode__help" id="cfg-rt-fireMode-help" aria-label="About Multi destination" aria-describedby="cfg-rt-fireMode-help-text"><svg class="bl-icon bl-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-circle-help"/></svg><span class="bl-sr-only" id="cfg-rt-fireMode-help-text">One after another: Sode sends each route alone, about 16 ms apart. Router salvo: the router holds all the routes and switches them together. The router must have router salvos, and the router salvo group must be free.</span></button></span>
+                <span class="sode__label-help"><label class="bl-field__label sode__field-label" for="cfg-rt-fireMode">Multi destination</label><button data-sode-tip="One after another: Sode sends each route alone, about 16 ms apart. Router salvo: the router holds all the routes and switches them together. The router must have router salvos, and the router salvo group must be free." type="button" class="bl-btn bl-btn--ghost bl-btn--icon sode__help" id="cfg-rt-fireMode-help" aria-label="About Multi destination" aria-describedby="cfg-rt-fireMode-help-text"><svg class="bl-icon bl-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-circle-help"/></svg><span class="bl-sr-only" id="cfg-rt-fireMode-help-text">One after another: Sode sends each route alone, about 16 ms apart. Router salvo: the router holds all the routes and switches them together. The router must have router salvos, and the router salvo group must be free.</span></button></span>
                 <span class="bl-select-wrap"><select id="cfg-rt-fireMode" class="bl-select"><option value="sequential">One after another</option><option value="native">Router salvo (stage, then Take all)</option></select></span>
               </div>
               <div class="bl-field sode__field">
@@ -787,7 +787,7 @@
             <input class="bl-input" data-search-dst role="combobox" aria-expanded="false" aria-autocomplete="list" placeholder="Filter by Destination" aria-label="Filter History by Destination" spellcheck="false" autocomplete="off">
             <ul class="bl-menu sode__menu" role="listbox" aria-label="Destinations" hidden></ul>
           </span>
-          <button data-sode-tip="Clear the search" type="button" class="bl-btn bl-btn--ghost bl-btn--sm bl-btn--icon" data-search-clear aria-label="Clear the search" disabled><svg class="bl-icon bl-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-x"/></svg></button>
+          <button data-sode-tip="Clear the search" type="button" class="bl-btn bl-btn--ghost bl-btn--icon" data-search-clear aria-label="Clear the search" disabled><svg class="bl-icon bl-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-x"/></svg></button>
           <span class="bl-hint sode__hint" data-search-note aria-live="polite"></span>
         </div>
         <ul class="sode-m__recent-list" id="m-recent-list"></ul>
@@ -836,7 +836,7 @@
     <div class="bl-modal__body sode__confirm" id="confirm-body"></div>
     <div class="bl-modal__footer sode-foot">
       <button type="button" class="bl-btn bl-btn--outline" id="confirm-cancel">Cancel</button>
-      <button type="button" class="bl-btn bl-btn--commit sode__confirm-ok" id="confirm-ok">Take</button>
+      <button type="button" class="bl-btn bl-btn--commit sode__confirm-ok" data-commit id="confirm-ok">Take</button>
     </div>
   </div>
 </div>

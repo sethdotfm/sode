@@ -198,7 +198,7 @@ function suggestions() {
 }
 
 function suggestRow(s) {
-  const accept = btn('bl-btn--commit bl-btn--sm', 'Accept', async () => {
+  const accept = btn('bl-btn--sm', 'Accept', async () => {
     const name = acceptName(s.name, tieLines());
     await save(upsert(tieLines(), { id: '', name, from: s.from, to: s.to }), `Added ${name}.`);
   });
@@ -226,7 +226,7 @@ let admin = false;
 let oneOffs = [];
 
 function otherRouteRow(o) {
-  const save1 = btn('bl-btn--commit bl-btn--sm', 'Save as tie line', async () => {
+  const save1 = btn('bl-btn--sm', 'Save as tie line', async () => {
     const name = acceptName(o.to.name || o.name, tieLines());
     await save(upsert(tieLines(), { id: '', name, from: { router: o.from.router, n: o.from.n }, to: { router: o.to.router, n: o.to.n } }), `Added ${name}.`);
     askOtherRoutes();
