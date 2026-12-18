@@ -9,8 +9,7 @@ const uiOf = (l) => l.ui ?? l.level;
 
 // A level's color is the Look and feel > Level colors setting, else the kit's signal color of its position
 // (levels.js levelStyle). The Grid panel's routed pie (gridpanellevels.js) reads the same, so one level has one color on
-// every screen. --sode-c is the color of the kit's swatch (bl-level) and --sode-ink the number's ink on a filled swatch
-// (base.css).
+// every screen. --sode-c is the swatch's color and --sode-ink the number's ink on a filled swatch (sodeparts.css).
 export function levelColor(node, l) {
   const st = levelStyle(l);
   node.style.setProperty('--sode-c', st.color);
@@ -19,30 +18,22 @@ export function levelColor(node, l) {
   return node;
 }
 
-// A level in a row of levels (History, Routers, the Communication Log, a Grid Confirm): its label and its swatch. A
-// level that is on is filled with its swatch. A level that is off has a muted label and no swatch, so color is never
-// the only signal and the rows line up.
-export function levelSlot(l, on = true) {
-  const slot = el(
-    'span',
-    on ? 'sode__slot sode__slot--on' : 'sode__slot',
-    el('span', `bl-num ${on ? 'bl-text-strong' : 'bl-text-muted'} sode__slot-label`, l.label),
-    el('span', on ? 'bl-level' : 'sode__slot-none'),
-  );
-  return levelColor(slot, l);
-}
+// The level swatch (sode-level, ADR 0015): its label over a mark in the level's color, a stripe when off and the whole
+// fill when on. Every level on every screen is one.
+const swatch = (tag, cls, l) => levelColor(el(tag, `sode-level ${cls}`, el('span', 'sode-level__num', l.label), el('span', 'sode-level__mark')), l);
 
-// A pick is the kit's small button that latches (aria-pressed), with the level's swatch as a stripe under its label.
-// A pick that is on is filled with its swatch (base.css). main: the sizes of the main page and the phone (sode__lpick,
-// desktop.css and mobile.css). Else the size of a Grid panel, the panel editor and the setup wizard (sode__pick,
-// base.css).
+// A level in a row of levels (History, Routers, the Communication Log, a Grid Confirm). Off keeps its box and its
+// stripe, so color is never the only signal and the rows line up.
+export const levelSlot = (l, on = true) => swatch('span', on ? 'sode-level--on sode__slot sode__slot--on' : 'sode__slot', l);
+
+// A pick latches (aria-pressed): on is the fill. main: the sizes of the main page and the phone (sode__lpick,
+// desktop.css and mobile.css). Else the size of a Grid panel, the panel editor and the setup wizard (sode__pick).
 export function levelPicks(levels, onToggle, main = false) {
   return levels.map((l) => {
-    const b = el('button', `bl-btn bl-btn--sm ${main ? 'sode__lpick' : 'sode__pick'}`, el('span', 'bl-num', l.label), el('span', 'bl-level'));
+    const b = swatch('button', main ? 'sode__lpick' : 'sode__pick', l);
     b.type = 'button';
     b.tabIndex = -1;
     b.dataset.ui = uiOf(l);
-    levelColor(b, l);
     b.setAttribute('aria-label', `Level ${l.label}`);
     b.addEventListener('click', () => onToggle(uiOf(l)));
     return b;

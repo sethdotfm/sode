@@ -91,7 +91,7 @@ func TestChromeSeamOneLevelColorEverywhere(t *testing.T) {
 	field := `document.querySelector('#cfg-colors input[aria-label="Position 2 color"]')`
 	b.waitFor("the Position 2 color box", `!!`+field)
 	b.eval(`(() => { const f = ` + field + `; f.value = '` + hex + `'; f.dispatchEvent(new Event('input', { bubbles: true })); f.dispatchEvent(new Event('change', { bubbles: true })); })(); true`)
-	b.waitFor("the Settings slot shows the new color", `[...document.querySelectorAll('#cfg-colors .sode__slot > .bl-level')].some((n) => `+rgbOf+`(getComputedStyle(n).backgroundColor) === '`+want+`')`)
+	b.waitFor("the Settings slot shows the new color", `[...document.querySelectorAll('#cfg-colors .sode__slot > .sode-level__mark')].some((n) => `+rgbOf+`(getComputedStyle(n).backgroundColor) === '`+want+`')`)
 	b.eval(`document.getElementById('settings-save').click(); true`)
 	b.waitFor("the review", `!!document.getElementById('review')?.offsetParent`)
 	b.eval(`document.getElementById('review-save').click(); true`)
@@ -118,9 +118,9 @@ func TestChromeSeamOneLevelColorEverywhere(t *testing.T) {
 		t.Helper()
 		b.waitFor(what+" has a slice in "+want, `(() => { const n = `+gridXp(5, 3)+`?.querySelector('.sode-gridpanel__pie'); return !!n && getComputedStyle(n).backgroundImage.includes('`+want+`'); })()`)
 	}
-	color("the main page's level 2 pick", `#lvl-pick > button[data-ui="2"] > .bl-level`)
+	color("the main page's level 2 pick", `#lvl-pick > button[data-ui="2"] > .sode-level__mark`)
 	b.waitFor("a History slot for level 2", `[...document.querySelectorAll('#history .sode__slot--on')].some((s) => s.textContent.trim() === '2')`)
-	if got := b.eval(`(() => { const s = [...document.querySelectorAll('#history .sode__slot--on')].find((s) => s.textContent.trim() === '2'); return ` + rgbOf + `(getComputedStyle(s.querySelector('.bl-level')).backgroundColor); })()`); got != want {
+	if got := b.eval(`(() => { const s = [...document.querySelectorAll('#history .sode__slot--on')].find((s) => s.textContent.trim() === '2'); return ` + rgbOf + `(getComputedStyle(s.querySelector('.sode-level__mark')).backgroundColor); })()`); got != want {
 		t.Errorf("the History slot for level 2 is %v, want %s", got, want)
 	}
 	b.eval(`document.getElementById('grid-open').click(); true`)
@@ -136,7 +136,7 @@ func TestChromeSeamOneLevelColorEverywhere(t *testing.T) {
 		signInOnPad(b)
 	}
 	b.waitFor("the Grid panel", `!document.documentElement.dataset.sodeLock && !!`+gridXp(3, 3))
-	color("the Grid panel's level 2 pick", `#panel-lvl-pick > button[data-ui="2"] > .bl-level`)
+	color("the Grid panel's level 2 pick", `#panel-lvl-pick > button[data-ui="2"] > .sode-level__mark`)
 	gridShow(b, 5, 3)
 	pie("the Grid panel's pie")
 	b.check()

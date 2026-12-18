@@ -38,7 +38,7 @@
 }
 /* Up to 14 columns (28 levels) of a bar; a wider bar scrolls inside its cell instead of widening every row. */
 .sode__hist-bar > .sode__bar {
-  max-width: calc(14 * (var(--bl-space-7) + var(--bl-space-1)));
+  max-width: calc(14 * (var(--sode-level-size) + var(--bl-space-2)));
   overflow-x: auto;
 }
 .sode__hist-toggle {
@@ -231,22 +231,14 @@
   .sode__hist-before > .sode__route {
     display: flex;
   }
+  .sode__hist-bar > .sode__bar {
+    --sode-level-size: var(--bl-space-4);
+  }
   .sode__hist-bar > .sode__bar > .sode__slot {
     --sode-hint: visible;
-    height: var(--bl-space-4);
-    min-height: 0;
-    min-width: 0;
-    width: var(--bl-space-4);
   }
-  .sode__hist-bar .sode__slot-label {
+  .sode__hist-bar .sode-level__num {
     display: none;
-  }
-  .sode__hist-bar .sode__slot > :is(.bl-level, .sode__slot-none) {
-    height: 100%;
-    width: 100%;
-  }
-  .sode__hist-bar > .sode__bar--odd > .sode__slot:first-child {
-    height: auto;
   }
 }
 .sode__hist-more {
