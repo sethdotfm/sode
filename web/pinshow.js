@@ -12,7 +12,7 @@ function paint(input, b) {
 
 // Gives the box that holds input and its eye (the kit's input group, the eye in its addon); put it where the input went.
 export function pinShow(input) {
-  const b = el('button', 'bl-btn bl-btn--ghost bl-btn--icon sode__pinshow-btn');
+  const b = el('button', 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm sode__pinshow-btn');
   b.type = 'button'; // in a form, a plain button submits it
   paint(input, b);
   // mousedown keeps the focus in the box, so typing goes on.
