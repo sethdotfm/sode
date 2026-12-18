@@ -35,6 +35,15 @@ func TestChromeHistoryActionsColumn(t *testing.T) {
 	b.eval(`document.getElementById('history').scrollIntoView({ block: 'start' }); true`)
 	b.shot("history")
 	b.sameLeft("Redo down the list", acts+` > :nth-last-child(2)`)
+	// Column heads over the rows' own columns, hidden from the a11y tree and with no tab stop, and no row's levels scroll.
+	if got := b.eval(`(() => { const h = document.querySelector('#history > thead'); const r = document.querySelector('#history > tbody > .sode__hist-row');
+		if (!h || h.getAttribute('aria-hidden') !== 'true' || h.querySelector('[tabindex], button, a')) return 'no hidden head';
+		const ths = [...h.querySelectorAll('th')], tds = [...r.children];
+		const off = ths.map((th, i) => Math.abs(th.getBoundingClientRect().left - tds[i].getBoundingClientRect().left)).filter((d) => d > 1);
+		const scroll = [...document.querySelectorAll('#history .sode__hist-bar > .sode__bar')].filter((n) => n.scrollWidth > n.clientWidth || n.offsetHeight > n.clientHeight);
+		return ths.length + ' heads, ' + off.length + ' off, ' + scroll.length + ' scroll'; })()`); got != "7 heads, 0 off, 0 scroll" {
+		t.Errorf("History heads: %v", got)
+	}
 	undo := []string{acts + ` > :last-child`, `#history .sode__hist-row--kid .sode__hist-actions > :last-child`}
 	xs := b.boxes(undo...)
 	if len(xs) != 5 {

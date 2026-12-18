@@ -48,7 +48,7 @@ func TestChromeHistoryTieRows(t *testing.T) {
 		return t.includes('A.2') && t.includes('Via TIE 1') && t.includes('B.3') && !t.includes('From A')
 			&& document.querySelectorAll('#history > tbody').length === 2; })()`)
 	// The second row is the plain take that moved TIE 1, not a hop of the tie take.
-	b.waitFor("no hop row", `!document.querySelector('#history > tbody:nth-child(2) .sode__hist-route').textContent.includes('Via')`)
+	b.waitFor("no hop row", `!document.querySelector('#history > tbody:nth-of-type(2) .sode__hist-route').textContent.includes('Via')`)
 	b.eval(row + `.querySelector('.sode__hist-toggle').click(); true`)
 	b.waitFor("the open row shows what TIE 1 carried before", `(() => { const d = `+row+`.querySelector('.sode__hist-before'); if (!d) return false;
 		const labels = [...d.querySelectorAll('.sode__label')].map((l) => l.textContent);

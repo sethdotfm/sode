@@ -36,10 +36,11 @@
 .sode__hist-row--kid > td:first-child {
   padding-inline-start: calc(var(--bl-space-5) + var(--bl-space-7));
 }
-/* Up to 14 columns (28 levels) of a bar; a wider bar scrolls inside its cell instead of widening every row. */
+/* The bar never scrolls in its cell, so no row has a scroll bar under its levels. A router with many levels widens the
+   column, and the table scrolls sideways in .sode__hist-scroll (the kit's GUIDE: let the table scroll). */
 .sode__hist-bar > .sode__bar {
-  max-width: calc(14 * (var(--sode-level-size) + var(--bl-space-2)));
-  overflow-x: auto;
+  max-width: none;
+  overflow-x: visible;
 }
 .sode__hist-toggle {
   gap: var(--bl-space-2);
