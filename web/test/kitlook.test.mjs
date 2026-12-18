@@ -254,7 +254,7 @@ export const ALLOW = [
     ref: 'ADR 0015, Sode owns two visual parts (O2); KIT-FEEDBACK.md: No level button, and no ink token for text on a signal color',
   },
   {
-    sel: /^\.sode-chip(--(sm|src|dst|tie)|\[aria-selected="true"\])?$/,
+    sel: /^\.sode-chip(--(sm|src|dst|tie|staged)|\[aria-selected="true"\])?$/,
     prop: /^(background-color|border(-left|-color|-radius)?|box-shadow|font-(family|size|weight)|letter-spacing|line-height)$/,
     why: 'The Sode chip (sodeparts.css): one chip look with 8px corners, a dark rim, the base fill and a role bar; the kit chip is a pill with no role bar',
     ref: 'ADR 0015 (O1, G6); KIT-FEEDBACK.md: No chip with a role bar',
