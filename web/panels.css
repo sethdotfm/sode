@@ -61,6 +61,11 @@ body {
   padding-inline: calc(var(--sode-panel-x) + var(--sode-head-start, var(--bl-space-5))) calc(var(--sode-panel-x) + var(--sode-head-end, var(--bl-space-5)));
   padding-top: calc(var(--bl-space-2) + var(--bl-space-4));
 }
+/* The phone's header spans the screen from its top too, with the kit toolbar's own padding. The page's padding is
+   --sode-panel-x on every side there. */
+:root[data-layout="phone"] .sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) > .sode-panels__head:not(.sode-bar) {
+  margin: calc(-1 * var(--sode-panel-x)) calc(-1 * var(--sode-panel-x)) 0;
+}
 [data-sode-kiosk] .sode-lock__who {
   display: none;
 }
