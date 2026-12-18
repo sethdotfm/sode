@@ -67,9 +67,12 @@ func TestChromeSettingsTieLinesLayout(t *testing.T) {
 	view(`[data-section="tie-lines"]`)
 	b.shot("table")
 
-	// B1-01: the kit table (a sticky head in a bl-grid); each head sits over its column.
-	if got := b.eval(`(() => { const g = document.getElementById('tielines-list'); return g.classList.contains('bl-grid-body') && g.parentElement.classList.contains('bl-grid') && !!g.querySelector(':scope > table.bl-table > thead th') && getComputedStyle(g.querySelector('thead th')).position; })()`); got != "sticky" {
+	// B1-01: the kit table (a sticky head, no bl-grid frame); each head sits over its column.
+	if got := b.eval(`(() => { const g = document.getElementById('tielines-list'); return g.classList.contains('bl-grid-body') && !g.closest('.bl-grid') && !!g.querySelector(':scope > table.bl-table > thead th') && getComputedStyle(g.querySelector('thead th')).position; })()`); got != "sticky" {
 		t.Errorf("the tie lines are not a kit table with a sticky head: %v", got)
+	}
+	if cut := b.eval(`[...document.querySelectorAll('#tielines-list thead th')].filter((th) => th.scrollWidth > th.clientWidth).map((th) => th.textContent).join('|')`); cut != "" {
+		t.Errorf("tie lines heads cut: %v", cut)
 	}
 	for i, what := range []string{"Tie line name", "From (destination)", "To (source)", "State"} {
 		n := fmt.Sprintf(":nth-child(%d)", i+1)
