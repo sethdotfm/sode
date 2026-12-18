@@ -2,7 +2,7 @@
 // Save. Order is by drag or Alt+arrows on a row. Add from the Palette… picks a row there; a web address is typed here.
 // The count shows only near the cap, since a short list needs no number. Everyone's list needs a Trusted user or an Administrator, and the server checks that again.
 
-import { el, S, on, icon, sentence } from './core.js';
+import { el, S, on, icon, sentence, commitLook } from './core.js';
 import { chord, keyLabel } from './keys.js';
 import { modal } from './modal.js';
 import { btn } from './formbits.js';
@@ -119,11 +119,7 @@ function rowNode(b, i) {
   const state = v.state !== 'ok' ? el('span', 'bl-badge sode__status-badge', STATE_TEXT[v.state]) : null;
   const what = el('span', 'bl-hint sode__hint sode-bm__what', b.url || v.row?.hint || (v.row ? '' : 'Palette row'));
   const tool = (ic, label, fn, dis) => {
-    const x = el(
-      'button',
-      { type: 'button', class: 'bl-btn bl-btn--ghost bl-btn--sm bl-btn--icon', 'aria-label': label, tip: label, disabled: ro || dis },
-      icon(ic),
-    );
+    const x = el('button', { type: 'button', class: 'bl-btn bl-btn--ghost bl-btn--icon', 'aria-label': label, tip: label, disabled: ro || dis }, icon(ic));
     x.addEventListener('click', fn);
     return x;
   };
@@ -184,7 +180,7 @@ function draw() {
   for (const c of addCtl) c.disabled = full;
   fullNote.hidden = !full;
   saveBtn.disabled = ro || busy;
-  saveBtn.classList.toggle('bl-btn--commit', dirty && !ro);
+  commitLook(saveBtn, dirty && !ro);
   if (at != null) listEl.querySelector(`[data-i="${at}"]`)?.focus();
 }
 

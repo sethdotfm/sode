@@ -157,7 +157,7 @@ function bulkBar(st, onChange) {
     'button',
     {
       type: 'button',
-      class: 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm sode__help sode__xi-help',
+      class: 'bl-btn bl-btn--ghost bl-btn--icon sode__help sode__xi-help',
       'aria-label': 'Keys for the list',
       'aria-describedby': 'xi-help-text',
     },

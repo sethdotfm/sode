@@ -185,7 +185,7 @@ function build() {
   const broken = el('input', { class: 'bl-check__input', type: 'checkbox', id: 'swap-broken' });
   const list = el('div', { class: 'sode__swap-list', 'aria-label': 'Items that use the old number' });
   const err = el('div', { class: 'bl-note bl-note--error', role: 'alert', hidden: true });
-  const go = btn('bl-btn--commit', '', done, 'swap-go');
+  const go = btn('', '', done, 'swap-go');
   const dlg = modal({
     titleId: 'swap-title',
     title: 'Swap',

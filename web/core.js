@@ -720,6 +720,23 @@ export const firstLinked = () => !!S.ws && S.wsState === 'up' && routerData('').
 export function setLinkDisabled(b, off) {
   b.classList.toggle('disabled', off);
   b.setAttribute('aria-disabled', String(off));
+  if (b.hasAttribute('data-commit')) commitLook(b);
+}
+
+// The kit's pending look (GUIDE.md rule 2): the label stays, and bl-btn--async on the button keeps its size.
+export function loadingLook(b, on) {
+  b.classList.toggle('bl-btn--loading', on);
+  if (on) b.setAttribute('aria-busy', 'true');
+  else b.removeAttribute('aria-busy');
+}
+
+// docs/color-roles.md: bl-btn--commit is never on a disabled button (the kit keeps its amber rim). data-commit holds
+// the wish; call again after each change to disabled. want undefined keeps the wish.
+export function commitLook(b, want) {
+  if (!b) return b;
+  if (want !== undefined) b.toggleAttribute('data-commit', !!want);
+  b.classList.toggle('bl-btn--commit', b.hasAttribute('data-commit') && !b.disabled && !b.classList.contains('disabled'));
+  return b;
 }
 export function needsLink(b) {
   b.dataset.needsLink = '';

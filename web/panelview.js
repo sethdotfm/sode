@@ -1,5 +1,5 @@
 // Holds no state of its own: paintGrid is called after every change.
-import { el, icon } from './core.js';
+import { el, icon, commitLook } from './core.js';
 import { artOf, artBOf, artBBadge, cellScale, textHidden } from './panellook.js';
 import { currentLabel, nameCellText, presetKey, presetName, SHOW_KINDS, cellDown } from './panelrules.js';
 import { PAGE_KINDS, pageCellText } from './pagecells.js';
@@ -256,6 +256,7 @@ export function paintGrid(grid, ctx) {
       b.dataset.sodeGuard = ctx.st.holdAt ? 'holding' : guardWaiting(ctx.st, ctx.now) ? 'waiting' : '';
       b.style.setProperty('--wait-ms', `${ctx.st.holdAt ? GUARD_HOLD_MS : GUARD_DOUBLE_MS}ms`);
       b.disabled = !on;
+      commitLook(b, true);
       b.classList.toggle('sode-panel__take--armed', on);
     }
   });

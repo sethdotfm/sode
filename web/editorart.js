@@ -32,7 +32,7 @@ export function artPane(name, choices, draw, pick) {
   grid.setAttribute('aria-label', name);
   const none = btn('bl-btn--ghost bl-btn--sm', 'None', () => pick(undefined));
   for (const c of choices) {
-    const b = btn('bl-btn--ghost bl-btn--icon bl-btn--sm', '', () => pick(c));
+    const b = btn('bl-btn--ghost bl-btn--icon', '', () => pick(c));
     b.setAttribute('aria-label', c);
     setTip(b, c);
     b.append(draw(c));

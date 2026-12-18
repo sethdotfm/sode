@@ -5,7 +5,7 @@
 // router/<uid>/<attribute>, Add router (router/new:<n>/add) and Remove router (router/<uid>/remove). Rules in
 // routerdetailrules.js.
 
-import { $, S, el, emit, on, icon, request, linkList, routerData, setTip } from './core.js';
+import { $, S, el, emit, on, icon, request, linkList, routerData, setTip, loadingLook } from './core.js';
 import { fmtTime } from './device.js';
 import { addSaveSource } from './savesources.js';
 import { diffRows } from './savereviewrules.js';
@@ -281,7 +281,7 @@ function paintFacts(x) {
   } else {
     $('router-names-count').textContent = `${rd.srcs.length} sources, ${rd.dsts.length} destinations.`;
     $('router-names-at').textContent = namesTimeText({ at: rd.namesAt, savedAt: rd.namesSavedAt }, fmtTime);
-    if (reread.textContent !== 'Re-reading…') reread.disabled = !up;
+    if (!reread.classList.contains('bl-btn--loading')) reread.disabled = !up;
     $('router-names-why').textContent = up ? 'Re-reads the names of every router.' : 'Sode cannot read the names while the Router link is down.';
   }
   const v = valuesOf(x);
@@ -477,7 +477,7 @@ $('router-remove').addEventListener('click', () => selected() && askRemove(selec
 $('router-names-reread').addEventListener('click', (e) => {
   if (rereadNames()) {
     e.currentTarget.disabled = true;
-    e.currentTarget.textContent = 'Re-reading…';
+    loadingLook(e.currentTarget, true);
   }
 });
 $('router-protects-show').addEventListener('click', () => {
@@ -558,7 +558,7 @@ for (const ev of ['names', 'namesChecked', 'protectedRows', 'tieLines'])
   on(ev, () => {
     const x = selected();
     if (!x) return;
-    if (ev !== 'protectedRows' && ev !== 'tieLines') $('router-names-reread').textContent = 'Re-read now';
+    if (ev !== 'protectedRows' && ev !== 'tieLines') loadingLook($('router-names-reread'), false);
     paintFacts(x);
   });
 on('access', (a) => {

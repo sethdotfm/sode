@@ -2,7 +2,7 @@
 // savereview.js. A change is a difference from the form as opened or last saved. Each save source (savesources.js,
 // and formSource here for the form) gives its own changes. data-apart inputs are not counted.
 
-import { $, el, S, on, onMsg, wsSend, sentence, labelText, LINK_DOWN } from './core.js';
+import { $, el, S, on, onMsg, wsSend, sentence, labelText, LINK_DOWN, commitLook } from './core.js';
 import { fmtTime } from './device.js';
 import { layout } from './layout.js';
 import { setWindowState } from './windowstate.js';
@@ -258,7 +258,7 @@ function renderSaveState() {
   const row = SAVE_STATES[state];
   frameSaveState();
   $('settings-save').disabled = state === 'saving';
-  $('settings-save').classList.toggle('bl-btn--commit', row.button === 'bl-btn--commit');
+  commitLook($('settings-save'), row.button === 'bl-btn--commit');
   // The bdi keeps the path in its own order inside the code's right-to-left cut (base.css #settings-path).
   const path = S.configPath ? el('code', { tip: S.configPath }, el('bdi', { dir: 'ltr' }, S.configPath)) : null;
   // The hint stays while the Exit warning shows, so the bar keeps its shape.

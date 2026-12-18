@@ -21,7 +21,7 @@ export function confirmBox(root) {
     c.done(ok);
   }
 
-  function ask(text, verb, cls = 'bl-btn--commit') {
+  function ask(text, verb, cls = '') {
     if (cur) close(cur, false);
     const key = churnKey();
     const keyEl = el('kbd', 'sode__key sode__key--locked', key.toUpperCase());

@@ -1,5 +1,5 @@
 // The PIN prompts (Step in, Approval, PIN recheck): an optional name, a PIN and an error line. Enter in the PIN sends.
-import { el, S, on, sentence, LINK_DOWN } from './core.js';
+import { el, S, on, sentence, LINK_DOWN, commitLook } from './core.js';
 import { btn } from './formbits.js';
 import { namePicker } from './namepick.js';
 import { modal } from './modal.js';
@@ -47,6 +47,7 @@ export function pinPrompt({ id, title, go: goText, name, pin: pinProps, extra = 
     hidePin(pin);
     err.hidden = true;
     go.disabled = false;
+    commitLook(go);
     if (back?.isConnected) back.focus();
     back = null;
     onClose(ok);
@@ -56,6 +57,7 @@ export function pinPrompt({ id, title, go: goText, name, pin: pinProps, extra = 
   function fail(text, field = pin) {
     if (!open) return;
     go.disabled = false;
+    commitLook(go);
     err.textContent = sentence(text);
     err.hidden = false;
     field.focus();
@@ -69,6 +71,7 @@ export function pinPrompt({ id, title, go: goText, name, pin: pinProps, extra = 
     err.hidden = true;
     if (!send(pin.value, who)) return fail(LINK_DOWN);
     go.disabled = true;
+    commitLook(go);
   }
 
   if (dropCloses)
@@ -82,7 +85,7 @@ export function pinPrompt({ id, title, go: goText, name, pin: pinProps, extra = 
     open(text = '', label = goText, applies = false) {
       go.textContent = label;
       go.classList.toggle('bl-btn--ok', !applies);
-      go.classList.toggle('bl-btn--commit', applies);
+      commitLook(go, applies);
       back ||= document.activeElement;
       open = true;
       why.textContent = text;

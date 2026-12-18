@@ -60,7 +60,7 @@ func TestChromeSettingsWindowState(t *testing.T) {
 	b.waitFor("review of one", `document.getElementById('review')?.offsetParent && document.getElementById('review-save').textContent === 'Save 1 change'`)
 	b.eval(`document.getElementById('review-save').click(); true`)
 	b.waitFor("saved: no frame", state+`.startsWith('none | plain | ') && !document.getElementById('settings-path').textContent.includes('Unsaved')`)
-	b.waitFor("the Save showed busy with its words, and no commit frame", `seen.includes('bl-state-busy | commit | Saving…')`)
+	b.waitFor("the Save showed busy with its words, and no commit frame", `seen.includes('bl-state-busy | plain | Saving…')`)
 	if got := a.r().cfg.ConfirmLockoutMs; got != 900 {
 		t.Fatalf("lockout %d after the save, want 900", got)
 	}

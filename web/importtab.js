@@ -37,7 +37,7 @@ export function importTab({ setNote, setReview, backup, own = false }) {
   reviewBtn.id = `${ids}-review`;
   const backBtn = btn('', 'Back', () => back());
   backBtn.id = `${ids}-back`;
-  const importBtn = btn('bl-btn--commit', 'Import', () => apply());
+  const importBtn = btn('', 'Import', () => apply());
   importBtn.id = `${ids}-import`;
   const anotherBtn = btn('', 'Import another', () => reset());
   const acts = el('span', 'sode__xi-acts', brokenBadge, chooseBtn, reviewBtn, backBtn, importBtn, anotherBtn);

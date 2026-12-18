@@ -1,6 +1,6 @@
 // History's Filters dialog, for both layouts. The filter applies while you type. filterstore.js keeps it per browser.
 
-import { $, el, S, on, nameProblem, setTip } from './core.js';
+import { $, el, S, on, nameProblem, setTip, commitLook } from './core.js';
 import { readStr, writeStr } from './store.js';
 import {
   filterState,
@@ -219,6 +219,7 @@ const tgtSaver = profileSaver({
   failTitle: 'Filter set not saved',
   render: () => {
     tSave.disabled = tgtSaver.busy();
+    commitLook(tSave);
   },
 });
 
@@ -312,7 +313,7 @@ let targetStart = '';
 function paintSave() {
   const a = activeSet();
   $('flt-save').classList.toggle('bl-btn--commit', !!a && a.scope !== 'all' && !!(a.edited || nameDirty || moveTo));
-  tSave.classList.toggle('bl-btn--commit', !target.own && (JSON.stringify(curF()) !== targetStart || tName.value.trim() !== target.name));
+  commitLook(tSave, !target.own && (JSON.stringify(curF()) !== targetStart || tName.value.trim() !== target.name));
 }
 root.addEventListener('input', () => queueMicrotask(paintSave));
 root.addEventListener('change', () => queueMicrotask(paintSave));

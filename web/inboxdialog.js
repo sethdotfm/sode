@@ -46,7 +46,7 @@ const sentPanel = el('div', null, sentList);
 const review = el('div', { class: 'sode-inbox__review', hidden: true });
 const phoneNote = el('div');
 const note = el('span', { class: 'bl-hint sode__hint', id: 'inbox-note', role: 'status' });
-const acceptBtn = btn('bl-btn--commit', 'Accept', () => accept(), 'inbox-accept');
+const acceptBtn = btn('', 'Accept', () => accept(), 'inbox-accept');
 const backBtn = btn('', 'Back', () => endReview());
 acceptBtn.hidden = backBtn.hidden = true;
 // base.css .sode__foot-end: Close is on the right alone and left of Back and Accept in a review.

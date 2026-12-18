@@ -51,7 +51,7 @@ function uptimeStrip(i) {
 }
 
 function hideButton(p, i, setHide) {
-  const b = el('button', 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm', icon('eye-off'));
+  const b = el('button', 'bl-btn bl-btn--ghost bl-btn--icon', icon('eye-off'));
   b.type = 'button';
   b.dataset.hideInstance = i.device;
   setTip(b, 'Hide. Keeps key and watch.', 'end');
@@ -66,7 +66,7 @@ function nameSlot(p, i, rename) {
   const state = rename ? streamState(i) : '';
   const show = (focus) => {
     if (!state) return slot.replaceChildren(el('strong', '', i.device));
-    const b = el('button', 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm', icon('text-cursor-input'));
+    const b = el('button', 'bl-btn bl-btn--ghost bl-btn--icon', icon('text-cursor-input'));
     b.type = 'button';
     b.dataset.renameInstance = i.device;
     b.disabled = state === 'offline';

@@ -19,7 +19,7 @@ function shieldTip(set, dsts) {
 }
 
 export function gridShield(box, grid, confirm, off) {
-  const b = el('button', { class: 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm sode-gridpop__shield', type: 'button', hidden: true });
+  const b = el('button', { class: 'bl-btn bl-btn--ghost bl-btn--icon sode-gridpop__shield', type: 'button', hidden: true });
   b.addEventListener('mousedown', (e) => e.preventDefault());
   let targets = []; // the destination numbers the button acts on
   b.addEventListener('click', () =>

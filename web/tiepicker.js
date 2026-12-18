@@ -24,7 +24,7 @@
 // destination. The plan then has a path through that Other route, and the picker chooses it. Its form stays out
 // of the painted plan, so a live update keeps what the person typed.
 
-import { el, on, icon, request, srcItem, dstItem, labelNode, routerData, tallyText, setTip } from './core.js';
+import { el, on, icon, commitLook, request, srcItem, dstItem, labelNode, routerData, tallyText, setTip } from './core.js';
 import { chord, keyLabel } from './keys.js';
 import { focusBox } from './dialogkeys.js';
 import { modal } from './modal.js';
@@ -389,6 +389,7 @@ export const tiePickShown = () => cur != null;
 
 function paintTake() {
   ui.take.disabled = !cur.unlocked || !ready(cur.st);
+  commitLook(ui.take, true);
 }
 
 function tick() {

@@ -4,7 +4,7 @@
 // choices, so a person who chose wrong loses nothing. A Reserved tie line is named here, so the picker does not ask
 // about it a second time (asksReserve).
 
-import { el, on, icon, routerData } from './core.js';
+import { el, on, icon, routerData, commitLook } from './core.js';
 import { focusBox } from './dialogkeys.js';
 import { modal } from './modal.js';
 import { lockout } from './lockout.js';
@@ -78,12 +78,14 @@ export function reviewTake(o) {
   ui.back.hidden = !o.back;
   ui.take.textContent = `Take (${key.toUpperCase()})`;
   ui.take.disabled = true;
+  commitLook(ui.take, true);
   cur = {
     o,
     key,
     lock: lockout(() => {
       keyEl.classList.remove('sode__key--locked');
       ui.take.disabled = false;
+      commitLook(ui.take);
     }),
   };
   ui.trap.show();

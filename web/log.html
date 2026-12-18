@@ -69,8 +69,8 @@
       <input class="bl-input sode-log__expr" id="log-dst" placeholder="Filter by Destination" aria-label="Filter by destination" spellcheck="false">
       <span class="bl-hint bl-num sode__hint" id="log-count" aria-live="polite"></span>
       <span class="sode-log__spacer"></span>
-      <button data-sode-tip="One CSV file: the rows that match these filters in the whole log, in this order" type="button" class="bl-btn bl-btn--sm" id="log-download-rows">Download filtered rows</button>
-      <button data-sode-tip="One zip file: all Log rows, oldest first, and the uptime record" type="button" class="bl-btn bl-btn--sm" id="log-download-full">Download full log</button>
+      <button data-sode-tip="One CSV file: the rows that match these filters in the whole log, in this order" type="button" class="bl-btn bl-btn--sm bl-btn--async" id="log-download-rows">Download filtered rows</button>
+      <button data-sode-tip="One zip file: all Log rows, oldest first, and the uptime record" type="button" class="bl-btn bl-btn--sm bl-btn--async" id="log-download-full">Download full log</button>
     </div>
   </form>
   <div class="bl-note bl-note--error" id="log-download-err" role="alert" hidden></div>
@@ -96,7 +96,7 @@
   </div>
   <div class="sode-log__more">
     <span class="bl-hint sode__hint" id="log-empty" hidden></span>
-    <button type="button" class="bl-btn bl-btn--sm" id="log-older" hidden>Load older</button>
+    <button type="button" class="bl-btn bl-btn--sm bl-btn--async" id="log-older" hidden>Load older</button>
   </div>
 </main>
 

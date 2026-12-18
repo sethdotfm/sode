@@ -3,7 +3,7 @@
 // there change the router and holds Back to the editor. The editor's toolbar hides while it runs (panels.css). A Grid panel's bar
 // also holds Save and Edit lists. A Grid panel also gets a drawer for the editor's own lists (editorgridlist.js), moved
 // in for the run.
-import { el, icon, setTip } from './core.js';
+import { el, icon, setTip, commitLook } from './core.js';
 import { sessionFetch } from './sessionkey.js';
 import { runPanel } from './panelrun.js';
 import { liveUi } from './panelmount.js';
@@ -82,10 +82,13 @@ function gridParts(ed) {
   state.setAttribute('role', 'status');
   const save = btn('bl-btn--commit bl-btn--sm', 'Save', async () => {
     save.disabled = true;
+    commitLook(save);
     const err = await ed.save();
     save.disabled = false;
+    commitLook(save);
     paint(err);
   });
+  commitLook(save, true);
   save.id = 'ed-live-save';
   // Back to the editor goes to its left (panelmount.js).
   const open = btn('bl-btn--lg', '', () => setOpen(!opened));
@@ -96,7 +99,7 @@ function gridParts(ed) {
   open.hidden = ro;
   const bar = liveBar(state, save, open);
 
-  const close = btn('bl-btn--ghost bl-btn--icon bl-btn--sm', '', () => {
+  const close = btn('bl-btn--ghost bl-btn--icon', '', () => {
     setOpen(false);
     open.focus();
   });
