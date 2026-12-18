@@ -200,5 +200,27 @@ func TestChromeSettingsFormRules(t *testing.T) {
 	if len(under) > 0 {
 		t.Errorf("controls under the Save bar when they take focus: %s", strings.Join(under, "; "))
 	}
+	// Also while the bar holds its two notes and is three lines high.
+	b.eval(`(() => {
+		const err = document.getElementById('settings-err');
+		err.textContent = 'Not saved. User "Cy" has no valid PIN.';
+		err.hidden = false;
+		document.getElementById('settings-unsaved').hidden = false;
+		scrollTo(0, document.body.scrollHeight);
+		return true;
+	})()`)
+	b.waitFor("the bar grows", `parseFloat(document.documentElement.style.getPropertyValue('--sode-savebar-h')) > 2 * document.getElementById('settings-save').offsetHeight`)
+	if hit := evalText(b, `(() => {
+		const bar = document.querySelector('.bl-savebar'), out = [];
+		for (const e of document.querySelectorAll('#account .sode__names > .bl-btn')) {
+			if (!e.getClientRects().length) continue;
+			e.focus();
+			const r = e.getBoundingClientRect(), top = bar.getBoundingClientRect().top;
+			if (r.bottom > top + 0.5) out.push(e.id + ' ends ' + (r.bottom - top).toFixed(1) + ' px under the bar');
+		}
+		return out.join('; ');
+	})()`); hit != "" {
+		t.Errorf("My user buttons under the three-line Save bar when they take focus: %s", hit)
+	}
 	b.check()
 }
