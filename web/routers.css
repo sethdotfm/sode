@@ -158,12 +158,12 @@
 .sode__rfacts > [hidden] {
   display: none;
 }
-/* The kit's caption (bl-label), with a hint after it on the same line. */
+/* The kit's caption (bl-label), with its hint on the line under it (base.css .sode__group). */
 .sode__rgroup-head {
-  align-items: baseline;
+  align-items: flex-start;
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--bl-space-3);
+  flex-direction: column;
+  gap: var(--bl-space-1);
   margin: 0;
 }
 .sode__rprefix {

@@ -473,6 +473,11 @@
   gap: calc(var(--bl-space-10) + var(--bl-space-5));
   max-width: var(--sode-settings-w);
 }
+/* The Save bar is sticky at the bottom: a field that takes focus or a search pick stops above it (settingssave.js
+   measures the bar). */
+:root[data-view="settings"] {
+  scroll-padding-bottom: calc(var(--sode-savebar-h, 0px) + var(--bl-space-3));
+}
 .sode__toc {
   position: sticky;
   top: var(--sode-down-h, 0px);
@@ -566,6 +571,9 @@
 .sode__settings-title {
   margin: 0;
 }
+/* One pattern for every Settings section (fieldset.sode__group): legend, the section's help under it, fields, the
+   filter and count rows, notes, table, status. A field's help is under its control; a sub-group's help is under its
+   caption (routers.css .sode__rgroup-head). */
 .sode__group {
   display: flex;
   flex-direction: column;
@@ -1470,13 +1478,24 @@ html[data-shift] .sode__next > .sode__next-open {
 .sode__group > legend:has(+ .sode__hint) {
   margin-bottom: var(--bl-space-1);
 }
+/* Section help that sits in a field with the list (Protects) shows first, as a hint after the legend does. */
+.sode__field > .sode__sec-help {
+  order: -1;
+}
+.sode__group > legend:has(+ .sode__field > .sode__sec-help) {
+  margin-bottom: var(--bl-space-1);
+}
+.sode__subhead {
+  margin: var(--bl-space-5) 0 var(--bl-space-2);
+}
 .sode__names-refresh {
   align-items: center;
   display: flex;
   gap: var(--bl-space-3);
 }
 
-/* Label, select and the my-default buttons line up in three columns; a subgrid keeps each .sode__field one box. */
+/* This browser and Everyone's defaults: label, select and the my-default buttons line up in three columns, so the two
+   lists of preferences have one layout. A subgrid keeps each .sode__field one box. */
 :root:not([data-layout="phone"]) .sode__prefgrid {
   align-items: center;
   gap: var(--bl-space-3) var(--bl-space-5);
