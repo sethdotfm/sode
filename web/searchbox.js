@@ -10,7 +10,12 @@ import { combobox } from './widgets.js';
 export function emptyNote(rows, fetching) {
   if (rows.length) return null;
   if (!S.hist.length)
-    return el('div', 'bl-empty sode__filters-empty', el('span', 'bl-empty__title', 'History is empty'), el('span', 'bl-empty__msg', 'Each take and each External shows here.'));
+    return el(
+      'div',
+      'bl-empty sode__filters-empty',
+      el('span', 'bl-empty__title', 'History is empty'),
+      el('span', 'bl-empty__msg', 'Each take and each External shows here.'),
+    );
   const searching = searchActive();
   if (searching && fetching) return el('div', 'bl-empty sode__filters-empty', el('span', 'bl-empty__msg', 'Searching…'));
   // A search says it all in one sentence: the clear button beside the boxes clears it, and the note stays empty.

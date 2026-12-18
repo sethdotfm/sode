@@ -682,7 +682,13 @@ export function renderDown(box, c) {
   // lost, so while the Server link is up, each node says the state of its router.
   const own = routers && links?.[0] === true;
   const routerNodes = (routers || [routerData('')]).map((r) =>
-    node(routerIcon(), links?.[1], `${routerName(r)} `, el('span', 'bl-text-mono', r.addr || '?'), own ? el('span', 'sode__down-word', icon(STATE_GLYPH[r.state] || STATE_GLYPH.idle, false), r.word) : null),
+    node(
+      routerIcon(),
+      links?.[1],
+      `${routerName(r)} `,
+      el('span', 'bl-text-mono', r.addr || '?'),
+      own ? el('span', 'sode__down-word', icon(STATE_GLYPH[r.state] || STATE_GLYPH.idle, false), r.word) : null,
+    ),
   );
   box.replaceChildren(
     ...[
