@@ -1489,7 +1489,8 @@ html[data-shift] .sode__next > .sode__next-open {
   gap: var(--bl-space-3);
 }
 
-/* Label, select and the my-default buttons line up in three columns; a subgrid keeps each .sode__field one box. */
+/* This browser and Everyone's defaults: label, select and the my-default buttons line up in three columns, so the two
+   lists of preferences have one layout. A subgrid keeps each .sode__field one box. */
 :root:not([data-layout="phone"]) .sode__prefgrid {
   align-items: center;
   gap: var(--bl-space-3) var(--bl-space-5);
