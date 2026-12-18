@@ -422,6 +422,7 @@ function endChip(k, label, tip, use, add) {
   setTip(b, tip);
   b.addEventListener('mousedown', (e) => e.preventDefault());
   pickOrAdd(b, use, add);
+  if (k === 'dst') b.classList.add('sode-chip--staged');
   return b;
 }
 
