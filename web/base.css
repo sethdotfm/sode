@@ -566,6 +566,9 @@
 .sode__settings-title {
   margin: 0;
 }
+/* One pattern for every Settings section (fieldset.sode__group): legend, the section's help under it, fields, the
+   filter and count rows, notes, table, status. A field's help is under its control; a sub-group's help is under its
+   caption (routers.css .sode__rgroup-head). */
 .sode__group {
   display: flex;
   flex-direction: column;
@@ -1469,6 +1472,16 @@ html[data-shift] .sode__next > .sode__next-open {
 }
 .sode__group > legend:has(+ .sode__hint) {
   margin-bottom: var(--bl-space-1);
+}
+/* Section help that sits in a field with the list (Protects) shows first, as a hint after the legend does. */
+.sode__field > .sode__sec-help {
+  order: -1;
+}
+.sode__group > legend:has(+ .sode__field > .sode__sec-help) {
+  margin-bottom: var(--bl-space-1);
+}
+.sode__subhead {
+  margin: var(--bl-space-5) 0 var(--bl-space-2);
 }
 .sode__names-refresh {
   align-items: center;

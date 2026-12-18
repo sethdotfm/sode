@@ -594,13 +594,13 @@
         <div class="sode__tgrid"><div class="bl-grid-body sode__tlist" id="tielines-list" role="region" aria-label="Tie lines"></div></div>
         <p class="sode__presult" id="tielines-status" role="status" aria-live="polite"></p>
         <div id="tielines-suggest" hidden>
-          <p><strong>Suggested tie lines</strong></p>
+          <p class="bl-label sode__subhead">Suggested tie lines</p>
           <p class="bl-hint sode__hint">A destination and a source on different routers have the same name. Sode uses a suggestion only after you accept it.</p>
           <ul class="sode__tielines" id="tielines-suggest-list" aria-label="Suggested tie lines"></ul>
           <p class="bl-hint sode__hint" id="tielines-suggest-more" hidden></p>
         </div>
         <div id="tielines-oneoffs" hidden>
-          <p><strong>Other routes in use</strong></p>
+          <p class="bl-label sode__subhead">Other routes in use</p>
           <p class="bl-hint sode__hint">A person stated each one in the Tie line picker for one take. Sode keeps it only while its source is routed to a destination. Save it to keep it.</p>
           <ul class="sode__tielines" id="tielines-oneoffs-list" aria-label="Other routes in use"></ul>
         </div>
@@ -621,7 +621,7 @@
         <div class="sode__pnotes" id="protects-off" hidden></div>
         <div class="sode__pgrid"><div class="bl-grid-body sode__plist" id="protects-list" role="region" aria-label="Protects and Router locks"></div></div>
         <p class="sode__presult" id="protects-status" role="status" aria-live="polite"></p>
-        <p class="bl-hint sode__hint">Sode can free only a Protect that it set. Free a Protect of another device, or a Router lock, at that device, for example a panel or DashBoard.</p>
+        <p class="bl-hint sode__hint sode__sec-help">Sode can free only a Protect that it set. Free a Protect of another device, or a Router lock, at that device, for example a panel or DashBoard.</p>
       </div>
     </fieldset>
 
@@ -633,7 +633,7 @@
       </div>
       <div class="bl-fields sode__fields">
         <div class="bl-field sode__field" data-find="lock-pages" data-label="Page locks">
-          <span class="bl-label sode__label" id="cfg-locks-label">Page locks</span>
+          <span class="bl-field__label sode__label" id="cfg-locks-label">Page locks</span>
           <div role="group" aria-labelledby="cfg-locks-label">
             <label class="bl-check"><input type="checkbox" class="bl-check__input" id="cfg-lock-main"><span class="bl-check__label">Main page</span></label>
             <label class="bl-check"><input type="checkbox" class="bl-check__input" id="cfg-lock-log"><span class="bl-check__label">Communication Log</span></label>
@@ -662,7 +662,7 @@
         <button type="button" class="bl-btn" id="users-manage" data-find="users-manage" data-label="Manage users" aria-haspopup="dialog">Manage users</button>
       </div>
       <div class="bl-field sode__field" data-find="new-user-defaults" data-label="New user defaults">
-        <span class="bl-label sode__label" id="cfg-new-user-label">New user defaults</span>
+        <span class="bl-field__label sode__label" id="cfg-new-user-label">New user defaults</span>
         <div role="group" aria-labelledby="cfg-new-user-label">
           <label class="bl-check"><input type="checkbox" class="bl-check__input" id="cfg-new-persistent"><span class="bl-check__label">Never sign out</span></label>
           <label class="bl-check"><input type="checkbox" class="bl-check__input" id="cfg-new-no-auto-lock"><span class="bl-check__label">No auto-lock</span></label>
@@ -677,7 +677,7 @@
         <label data-sode-tip="No key: Keyless scopes within Guest Rights. Guest role does not apply." class="bl-check"><input type="checkbox" class="bl-check__input" id="api-guest"><span class="bl-check__label">Keyless API</span></label>
       </div>
       <div class="bl-field sode__field" data-find="api-scopes" data-label="Keyless scopes">
-        <span class="bl-label sode__label" id="api-scopes-label">Keyless scopes</span>
+        <span class="bl-field__label sode__label" id="api-scopes-label">Keyless scopes</span>
         <div class="sode__scopes" id="api-scopes" role="group" aria-labelledby="api-scopes-label"></div>
       </div>
       <div class="bl-field sode__field">

@@ -288,7 +288,9 @@ function paintPeople() {
   const show = canSeeProfiles(names, trusted());
   people.hidden = !show;
   if (!show) return people.replaceChildren();
+  // A shown caption, so the list does not read as part of New user defaults above it; the group keeps its aria-label.
   people.replaceChildren(
+    el('span', { class: 'bl-field__label', 'aria-hidden': 'true' }, 'Profiles'),
     ...names.map((n) => {
       const b = btn('', 'Edit profile', () => emit('openProfile', { name: n }));
       b.setAttribute('aria-haspopup', 'dialog');
