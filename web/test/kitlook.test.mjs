@@ -149,7 +149,7 @@ export const ALLOW = [
   },
   {
     sel: /sode-gridpanel__(pie|stage|ring|line|cursor)\b|^\.sode-gridpanel__scroll:focus, \.sode-gridpanel__field :focus-visible$|\[data-(s|on|staged-row|staged-col|n|skip|tie-via|hit|target|cue|over|mark|v|result)[\]=]|sode-panel__replaced|sode-gridpanel-hit|sode-panel-pulse|^\.sode-panel__grid\.sode-gridpanel$/,
-    why: "Routing marks on a panel's crosspoints, names and cells: the routed level pie and the routed tint under it, the staged ring and its row and column bands, a route left out, a press preview's numbers and Skip, Via, the Drawn line, the cursor ring, a Find hit (the cursor ring is the Grid's focus mark, so a clicked crosspoint gets no second ring), a route already in a preset, the viewed destination, a Result ring and a source that a staged route replaces. The kit has no state for a routed, staged or previewed crosspoint",
+    why: "Routing marks on a panel's crosspoints, names and cells: the routed level pie, the staged ring and its row and column bands, a route left out, a press preview's numbers and Skip, Via, the Drawn line, the cursor ring, a Find hit (the cursor ring is the Grid's focus mark, so a clicked crosspoint gets no second ring), a route already in a preset, the viewed destination, a Result ring and a source that a staged route replaces. The kit has no state for a routed, staged or previewed crosspoint",
     ref: 'KIT-FEEDBACK.md: Routed source class; No routed (green) alert, and no class for a staged destination or a routed mark',
   },
   {
@@ -243,13 +243,23 @@ export const ALLOW = [
     why: 'Sans digits: llms.txt names this one token for an app to set',
     ref: 'llms.txt Rules: --bl-font-num',
   },
+  // Last, so it takes no declaration from an entry above.
+  {
+    name: 'Grid field (O5)',
+    file: /^(gridpanel|gridpopup)\.css$/,
+    sel: /\.sode-gridpanel__(field|body|xp|src|dst|held|prot|other)\b|\.sode-gridpanel__name > \.sode-panels__title$|\.sode-gridpanel__label--src$/,
+    prop: /^(--sode-(line|patch-field)|background(-color|-image|-position|-repeat|-size)?|border|box-shadow|color|font-size|font-weight|letter-spacing|line-height|writing-mode)$/,
+    why: "The Grid panel's patch field: a sunken field with a crosshair at each crosspoint, bare crosspoints, the grey protected band, flat name bars with a role bar on the edge, picks and picked washes, the orange Staged word, the Sources word up the corner and the larger page title. In the Grid popup the names have the role bar only (G1). The kit has no patch field",
+    ref: 'audit/spec.md O5, G1, G8; KIT-FEEDBACK.md: Routed source class',
+  },
 ];
-export const allowOf = (d) => ALLOW.find((a) => a.sel.test(`${d.at} ${d.sel}`.trim()) && (!a.prop || a.prop.test(d.prop)));
+export const allowOf = (d) =>
+  ALLOW.find((a) => a.sel.test(`${d.at} ${d.sel}`.trim()) && (!a.prop || a.prop.test(d.prop)) && (!a.file || a.file.test(d.file ?? '')));
 
 const css = readdirSync(web)
   .filter((f) => f.endsWith('.css'))
   .sort()
-  .map((f) => [f, declarations(readFileSync(join(web, f), 'utf8'))]);
+  .map((f) => [f, declarations(readFileSync(join(web, f), 'utf8')).map((d) => ({ ...d, file: f }))]);
 
 // Every file in web/*.css, a new one too, has no declaration that is not layout outside ALLOW.
 test('Sode CSS sets only layout: no other declaration outside ALLOW', () => {

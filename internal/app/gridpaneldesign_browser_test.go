@@ -130,13 +130,13 @@ func TestChromeGridPanelDesign(t *testing.T) {
 	})()`)
 	b.noClip("the result is whole", ".sode-gridpanel__res .bl-alert__title")
 
-	// A protected row (C2-51; Rec B, 12, in the simulator) has the kit's protected crosspoints: the role's color, less
-	// strong, with a dashed mark.
+	// A protected row (C2-51; Rec B, 12, in the simulator) is a grey band of the patch field with its crosshairs drawn
+	// again (O5). The row above is the bare field.
 	gridShow(b, 3, 12)
-	b.waitFor("the protected row has the kit's protected crosspoints", `(() => {
-		const x = `+gridXp(3, 12)+`, c = getComputedStyle(x), mark = getComputedStyle(x, '::after');
-		return x.getAttribute('aria-disabled') === 'true' && x.classList.contains('bl-xpt--protected') && parseFloat(c.opacity) < 1 &&
-			mark.borderTopStyle === 'dashed' && !`+gridXp(3, 11)+`.classList.contains('bl-xpt--protected');
+	b.waitFor("the protected row is a grey band of the field", `(() => {
+		const x = `+gridXp(3, 12)+`, c = getComputedStyle(x), open = getComputedStyle(`+gridXp(3, 11)+`);
+		return x.getAttribute('aria-disabled') === 'true' && c.backgroundColor !== 'rgba(0, 0, 0, 0)' && c.backgroundImage.includes('linear-gradient') &&
+			`+gridXp(3, 11)+`.getAttribute('aria-disabled') === 'false' && open.backgroundColor === 'rgba(0, 0, 0, 0)';
 	})()`)
 
 	// The key list (C2-53) reads as plain sentences. Its key column is at most 12rem, so a long key wraps and the
