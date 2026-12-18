@@ -141,8 +141,8 @@ func TestChromeGridPanelCursor(t *testing.T) {
 	}
 	gridCursorOn(b, "the cursor follows the pointer", 3, 4)
 	b.waitFor("its names are outlined", gridCued+` === '4,3'`)
-	// The crosspoint under the pointer has the kit's button hover (bl-btn:hover): a crosspoint has no role color.
-	b.waitFor("the crosspoint under the pointer has the kit's hover", `(() => { const p = document.createElement('i'); p.style.color = 'var(--bl-surface-hover)'; document.body.append(p); const want = getComputedStyle(p).color; p.remove(); return getComputedStyle(`+gridXp(4, 3)+`).backgroundColor === want; })()`)
+	// The crosspoint under the pointer has no hover wash: it is bare on the patch field and the cursor ring marks it (O5).
+	b.waitFor("the crosspoint under the pointer has no hover wash", `getComputedStyle(`+gridXp(4, 3)+`).backgroundColor === 'rgba(0, 0, 0, 0)'`)
 	if n := b.eval(`(() => { window.__mo.disconnect(); return window.__muts; })()`); n != float64(0) {
 		t.Errorf("a pointer move changed %v nodes other than the cursor: %v", n, b.eval(`window.__what.slice(0, 6)`))
 	}

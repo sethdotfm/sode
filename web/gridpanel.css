@@ -14,8 +14,6 @@
   --sode-xp: 4.5rem;
   --sode-name-w: 13rem;
   --sode-name-h: 7rem;
-  /* The room between two crosspoint buttons. */
-  --sode-xp-gap: var(--bl-space-1);
   /* A drag across names or crosspoints never selects text (Safari's prefix: gridpanelnodes.js gridFrame). */
   user-select: none;
 }
@@ -98,6 +96,10 @@ html:has(.sode-gridpanel) {
   display: none;
 }
 .sode-gridpanel__field {
+  /* The patch field (O5): sunken, light in a light theme and dark in a dark one, with a thin crosshair through each
+     crosspoint. */
+  --sode-line: color-mix(in oklab, var(--bl-text) 22%, transparent);
+  --sode-patch-field: var(--bl-surface-sunken);
   display: grid;
   grid-template: 100% / 100%;
   height: calc(var(--sode-name-h) + var(--sode-rows) * var(--sode-xp));
@@ -106,7 +108,9 @@ html:has(.sode-gridpanel) {
 .sode-gridpanel__layer {
   grid-area: 1 / 1;
 }
+/* The sunken patch field. Each crosspoint draws its own crosshair (below). */
 .sode-gridpanel__body {
+  background-color: var(--sode-patch-field);
   position: relative;
 }
 /* The Drawn line layer: content coordinates, under the sticky bands. The cursor is apart (below). */
@@ -141,7 +145,7 @@ html:has(.sode-gridpanel) {
   z-index: 4;
 }
 /* A band hides what scrolls under it only where it draws: the name bar and the corner have the page's fill
-   (web/test/kitlook.test.mjs ALLOW), and a pinned crosspoint is a button of its own. */
+   (web/test/kitlook.test.mjs ALLOW), and a pinned crosspoint draws its own field. */
 .sode-gridpanel__top::before,
 .sode-gridpanel__side::before {
   background: var(--bl-surface-base);
@@ -231,14 +235,21 @@ html:has(.sode-gridpanel) {
   position: absolute;
   top: 0;
 }
-/* Names are the kit's crosspoint buttons in their role colors (gridpanelnodes.js makeName), with the room of a
-   crosspoint between them. A long name wraps. */
+/* Names are flat bar tiles (O5, gridpanelnodes.js makeName): the role color mixed into a control, square corners, a
+   gap line in the page fill between names and a role bar on the grid edge (bottom for sources, left for
+   destinations). Hover keeps the fill. A long name wraps. */
 .sode-gridpanel__src,
 .sode-gridpanel__dst {
   align-items: center;
+  border: var(--bl-border-w) solid var(--bl-surface-base);
+  box-sizing: border-box;
+  color: var(--bl-text-strong);
   display: flex;
+  font-size: var(--bl-text-sm);
+  font-weight: var(--bl-weight-medium);
   justify-content: center;
-  margin: calc(var(--sode-xp-gap) / 2);
+  letter-spacing: var(--bl-tracking-button);
+  line-height: var(--bl-leading-tight);
   min-width: 0;
   overflow: hidden;
   overflow-wrap: anywhere;
@@ -247,16 +258,20 @@ html:has(.sode-gridpanel) {
   white-space: normal;
 }
 .sode-gridpanel__src {
-  height: calc(var(--sode-name-h) - var(--sode-xp-gap));
+  background-color: color-mix(in oklab, var(--bl-source) 45%, var(--bl-surface-control));
+  box-shadow: inset 0 calc(var(--bl-rolebar-w) * -1) 0 var(--bl-source);
+  height: var(--sode-name-h);
   left: calc(var(--sode-name-w) + var(--sode-j) * var(--sode-xp));
-  width: calc(var(--sode-xp) - var(--sode-xp-gap));
+  width: var(--sode-xp);
 }
 .sode-gridpanel__dst {
+  background-color: color-mix(in oklab, var(--bl-dest) 45%, var(--bl-surface-control));
+  box-shadow: inset var(--bl-rolebar-w) 0 0 var(--bl-dest);
   flex-direction: column;
-  height: calc(var(--sode-xp) - var(--sode-xp-gap));
+  height: var(--sode-xp);
   justify-content: center;
   top: calc(var(--sode-name-h) + var(--sode-i) * var(--sode-xp));
-  width: calc(var(--sode-name-w) - var(--sode-xp-gap));
+  width: var(--sode-name-w);
 }
 /* The router number before the name, as in the main page's lists (.sode__num). A span after the name's text, drawn first
    (order), so the name's first child is the name alone. Desktop only: phone names are narrow. A destination's number shares the name's line. A source's number has its own line. */
@@ -308,20 +323,26 @@ html:has(.sode-gridpanel) {
 .sode-gridpanel__prot,
 .sode-gridpanel__other {
   align-items: center;
+  color: var(--bl-text);
   display: flex;
+  font-size: var(--bl-text-xs);
   gap: var(--bl-space-1);
-  position: relative;
-  /* Over the kit's dashed ::after on a protected name, which would take the pointer from the mark's tip. */
-  z-index: 1;
 }
 .sode-gridpanel__prot[hidden],
 .sode-gridpanel__held[hidden],
 .sode-gridpanel__other[hidden] {
   display: none;
 }
-/* The word under a destination with a staged route: the kit's warn badge (gridpanelnodes.js makeDst). */
+/* The word under a destination with a staged route: orange, as a staged destination is on every page (G8,
+   docs/color-roles.md). Amber is Take only. A pick's fill keeps it in the name's ink. */
 .sode-gridpanel__held {
+  color: var(--bl-view);
   flex: none;
+  font-size: var(--bl-text-sm);
+  font-weight: var(--bl-weight-bold);
+}
+.sode-gridpanel__dst[data-picked] > .sode-gridpanel__held {
+  color: inherit;
 }
 /* Artwork beside a name (gridpanelnodes.js makeArt). It is the last child but reads first. */
 .sode-gridpanel__art {
@@ -354,20 +375,37 @@ html:has(.sode-gridpanel) {
 [data-hide-text] > .sode-gridpanel__art .sode-gridpanel__art-a {
   width: 2.25rem;
 }
-/* A crosspoint is the kit's crosspoint button (gridpanelnodes.js makeXp), one crosspoint's room less the gap. */
+/* A crosspoint is a bare button on the patch field (O5, gridpanelnodes.js makeXp), the whole crosspoint's room. No
+   hover wash: the cursor ring marks the one under the pointer. */
 .sode-gridpanel__xp {
+  background-color: transparent;
+  border: 0;
   cursor: pointer;
   display: grid;
-  /* One cell the size of the button: bl-btn centres its content, which would give the pie's % no room. */
+  /* One cell the size of the button, so the pie's % has room. */
   grid-template: 100% / 100%;
-  height: calc(var(--sode-xp) - var(--sode-xp-gap));
+  height: var(--sode-xp);
   left: calc(var(--sode-name-w) + var(--sode-j) * var(--sode-xp));
-  margin: calc(var(--sode-xp-gap) / 2);
   min-width: 0;
   padding: 0;
   place-items: center;
   top: calc(var(--sode-name-h) + var(--sode-i) * var(--sode-xp));
-  width: calc(var(--sode-xp) - var(--sode-xp-gap));
+  width: var(--sode-xp);
+}
+/* Each crosspoint draws its own crosshair, so only the crosspoints that show are drawn. A crosshair tiled across the
+   whole field body cost about 8 times the raster time of a Find glide at 2500 by 750 (a mask or one repeating gradient
+   cost as much). */
+.sode-gridpanel__xp {
+  background-image: linear-gradient(var(--sode-line), var(--sode-line)), linear-gradient(var(--sode-line), var(--sode-line));
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size:
+    var(--bl-border-w) 100%,
+    100% var(--bl-border-w);
+}
+/* A pinned crosspoint sits in a sticky band over what scrolls, so it draws the field too. */
+:is(.sode-gridpanel__top, .sode-gridpanel__side, .sode-gridpanel__corner) .sode-gridpanel__xp {
+  background-color: var(--sode-patch-field);
 }
 /* A source that tie lines feed: the short Via mark in the corner, with the chain in the tip (gridpanelnodes.js). Tie
    lines use --bl-tieline only (docs/color-roles.md). A press preview's number and the Skip word take the place while
@@ -382,12 +420,8 @@ html:has(.sode-gridpanel) {
   padding: 0 var(--bl-space-1);
   position: absolute;
 }
-/* A routed crosspoint (data-on, gridpanelnodes.js paintXp) has the kit's muted tint of the current source under its
-   pie, so it reads as a lit button. A tie line crosspoint keeps the kit's tie line color, and a pointer over it gets the
-   kit's hover fill. */
-.sode-gridpanel__xp[data-on]:not(:hover, .bl-xpt--tieline) {
-  background-color: var(--bl-current-idle);
-}
+/* A routed crosspoint is its pie alone on the field. The kit's routed tint (--bl-current-idle) has the source sage's
+   hue in both themes (OKLCH 163 against 167, 168 against 169), so it would read as a source. */
 /* Two thirds of the crosspoint. */
 .sode-gridpanel__pie {
   clip-path: circle(50%);
@@ -469,8 +503,10 @@ html:has(.sode-gridpanel) {
 .sode-gridpanel__stage {
   grid-area: 1 / 1;
 }
-/* A protected destination's crosspoints refuse a press. They are the kit's protected crosspoints (bl-xpt--protected). */
+/* A protected destination's crosspoints refuse a press. They are a grey band of the field with their crosshairs, so
+   the row reads as part of the grid and not as a hole in it. */
 .sode-gridpanel__xp[aria-disabled="true"] {
+  background-color: color-mix(in oklab, var(--bl-text) 8%, var(--sode-patch-field));
   cursor: not-allowed;
 }
 /* A staged route left out of the take (gridpanelrights.js): a still dashed ring, no pulse. */
@@ -522,10 +558,18 @@ html:has(.sode-gridpanel) {
     animation: none;
   }
 }
-/* Picked names (gridpanelpick.js) have the kit's selected look (bl-btn--selected, gridpanelnodes.js pickName). */
+/* Picked names (gridpanelpick.js): the solid role color and a ring, so a pick reads apart from a target outline. */
 .sode-gridpanel__src,
 .sode-gridpanel__dst {
   cursor: pointer;
+}
+.sode-gridpanel__src[data-picked] {
+  background-color: var(--bl-source);
+  box-shadow: inset 0 0 0 calc(var(--bl-border-w) * 2) var(--bl-text-strong);
+}
+.sode-gridpanel__dst[data-picked] {
+  background-color: var(--bl-dest);
+  box-shadow: inset 0 0 0 calc(var(--bl-border-w) * 2) var(--bl-text-strong);
 }
 /* Find matches (gridpanelfind.js): an accent wash and bar, since a found result is the accent's job
    (docs/color-roles.md). Amber stays for Take and staged routes. Picked wins where both apply. */
@@ -637,16 +681,16 @@ html:has(.sode-gridpanel) {
   grid-row: 1;
   justify-self: end;
 }
-/* With no search boxes in the corner (the Grid panel page and the Grid popup), the two words are two lines at its
-   bottom end, where the bars meet, each against the bar it names: Sources over Destinations. They are one width, so
-   their role strips line up. */
-:root:not([data-layout="phone"]) .sode-gridpanel__head:not(:has(> .sode-gridpanel__find)) > .sode-gridpanel__label {
-  grid-column: 2 / -1;
+/* On the desktop the Sources word runs up the corner's right edge, beside the Source bar, read from the bottom up as a
+   spine label is. sideways-lr keeps the arrow glyph pointing along the bar; a browser without it reads top down. */
+:root:not([data-layout="phone"]) .sode-gridpanel__head > .sode-gridpanel__label--src {
+  align-self: stretch;
+  grid-column: 3;
+  grid-row: 1 / -1;
   justify-self: stretch;
-}
-:root:not([data-layout="phone"]) .sode-gridpanel__head:not(:has(> .sode-gridpanel__find)) > .sode-gridpanel__label--src {
-  align-self: end;
-  grid-row: 2;
+  min-height: 0;
+  writing-mode: vertical-rl;
+  writing-mode: sideways-lr;
 }
 .sode-gridpanel__find-field {
   flex: 1;
@@ -842,6 +886,7 @@ html:has(.sode-gridpanel) {
   /* The height of the two rows of picks. All, Clear and Take use it, so they line up with the picks. */
   --sode-pick: calc(var(--bl-space-10) + var(--bl-space-1));
   --sode-picks-h: calc(2 * var(--sode-pick) + var(--bl-space-1));
+  --sode-level-size: var(--sode-pick);
   align-items: start;
   column-gap: var(--bl-space-2);
   display: grid;
@@ -850,21 +895,14 @@ html:has(.sode-gridpanel) {
   margin-bottom: var(--bl-space-3);
   row-gap: var(--bl-space-1);
 }
-.sode-gridpanel__levels .sode__pick {
-  height: var(--sode-pick);
-  min-width: var(--sode-pick);
-}
 .sode-gridpanel__levels .bl-btn.sode__all {
   height: var(--sode-picks-h);
   padding: 0 var(--bl-space-3);
 }
 /* A narrow mouse window keeps the main page's pick sizes, so the picks fit. */
 @media (max-width: 48rem) {
-  .sode-gridpanel__levels .sode__pick {
-    height: calc(var(--bl-space-8) + var(--bl-space-1));
-    min-width: calc(var(--bl-space-8) + var(--bl-space-1));
-  }
   .sode-gridpanel__levels {
+    --sode-pick: calc(var(--bl-space-8) + var(--bl-space-1));
     --sode-picks-h: calc(2 * (var(--bl-space-8) + var(--bl-space-1)) + var(--bl-space-1));
   }
 }
@@ -1025,7 +1063,29 @@ html:has(.sode-gridpanel) {
   display: none;
 }
 
-/* Picked rows and columns (gridpanelnodes.js paintXp) have the kit's selected look (bl-btn--selected). */
+/* Picked rows and columns (gridpanelnodes.js paintXp): a role color wash, translucent so the crosshairs still show. */
+.sode-gridpanel__xp[data-row] {
+  background-color: color-mix(in oklab, var(--bl-dest) 30%, transparent);
+}
+.sode-gridpanel__xp[data-col] {
+  background-color: color-mix(in oklab, var(--bl-source) 30%, transparent);
+}
+.sode-gridpanel__xp[data-row][data-col] {
+  background-color: color-mix(in oklab, var(--bl-text) 18%, transparent);
+}
+:is(.sode-gridpanel__top, .sode-gridpanel__side, .sode-gridpanel__corner) .sode-gridpanel__xp[data-row] {
+  background-color: color-mix(in oklab, var(--bl-dest) 30%, var(--sode-patch-field));
+}
+:is(.sode-gridpanel__top, .sode-gridpanel__side, .sode-gridpanel__corner) .sode-gridpanel__xp[data-col] {
+  background-color: color-mix(in oklab, var(--bl-source) 30%, var(--sode-patch-field));
+}
+:is(.sode-gridpanel__top, .sode-gridpanel__side, .sode-gridpanel__corner) .sode-gridpanel__xp[data-row][data-col] {
+  background-color: color-mix(in oklab, var(--bl-text) 18%, var(--sode-patch-field));
+}
+/* A protected crosspoint keeps its own look in a picked row or column. */
+.sode-gridpanel__xp[aria-disabled="true"]:is([data-row], [data-col]) {
+  background-color: color-mix(in oklab, var(--bl-text) 8%, var(--sode-patch-field));
+}
 /* The deck (gridpanelheadview.js): one raised band over the grid. The Levels box and the search slot are display: contents, so their parts are cells of one grid. Each column whose words change has a fixed width. */
 .sode-gridpanel__deck {
   display: contents;
@@ -1148,7 +1208,9 @@ html:has(.sode-gridpanel) {
   align-items: center;
   min-height: calc(var(--bl-control-h-sm) + var(--bl-space-2) * 2);
 }
+/* The page title is the largest words in the header (O5), above the user name beside it. */
 :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__name > .sode-panels__title {
+  font-size: var(--bl-text-lg);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1459,10 +1521,6 @@ html:has(.sode-gridpanel) {
 /* The key list (panel.html): one long key row wraps, so the short rows keep their words near their keys. */
 #keys-dialog .sode__keys {
   grid-template-columns: fit-content(12rem) 1fr;
-}
-/* A disabled pick (an empty panel, gridpanelempty.js) takes no press. */
-.sode-gridpanel__levels .sode__pick:disabled {
-  cursor: not-allowed;
 }
 /* The two forms of a mode word share one place (gridpanelfindbox.js side). */
 .sode-gridpanel__find-side {

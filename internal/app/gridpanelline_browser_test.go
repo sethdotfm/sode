@@ -24,7 +24,7 @@ func TestChromeGridPanelLine(t *testing.T) {
 	signInOnPad(b)
 	b.waitFor("the grid", gridXp(7, 4)+` !== null`)
 	b.waitFor("the lock screen goes", `document.querySelector('.sode-lock').hidden`)
-	b.waitFor("destination 3 shows protected", `document.querySelector('.sode-gridpanel__dst[data-dst="3"]').classList.contains('bl-xpt--protected')`)
+	b.waitFor("destination 3 shows protected", `document.querySelector('.sode-gridpanel__dst[data-dst="3"]').hasAttribute('data-protected')`)
 
 	at := func(src, dst int, dy float64) (float64, float64) {
 		r := b.eval(`(() => { const r = ` + gridXp(src, dst) + `.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`).([]any)

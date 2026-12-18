@@ -293,14 +293,15 @@
   display: none;
 }
 .sode-m__picks {
+  --sode-level-size: var(--bl-control-h);
   display: grid;
   flex: 1 1 0;
   min-width: min(100%, var(--sode-bar-cols) * var(--bl-space-7) + (var(--sode-bar-cols) - 1) * var(--bl-space-1));
   gap: var(--bl-space-1);
   grid-template-columns: repeat(var(--sode-bar-cols), 1fr);
 }
+/* A touch target: as high as a control, and as wide as its column. */
 .sode-m__picks .sode__lpick {
-  height: var(--bl-control-h);
   min-width: 0;
   width: auto;
 }
@@ -487,7 +488,7 @@
 /* A level bar wraps to more rows where its columns do not fit (a large Scale on a narrow phone), so no level is cut.
    At most its own number of columns, so with room it keeps its two rows. */
 [data-layout="phone"] .sode__bar:not(.sode__bar--all) {
-  grid-template-columns: repeat(auto-fill, var(--bl-space-7));
-  max-width: min(100%, var(--sode-bar-cols) * var(--bl-space-7) + (var(--sode-bar-cols) - 1) * var(--bl-space-1));
+  grid-template-columns: repeat(auto-fill, var(--sode-level-size));
+  max-width: min(100%, var(--sode-bar-cols) * var(--sode-level-size) + (var(--sode-bar-cols) - 1) * var(--bl-space-2));
   width: 100%;
 }

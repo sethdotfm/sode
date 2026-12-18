@@ -177,51 +177,6 @@
 .bl-tip.sode__tip {
   width: max-content;
 }
-/* A level pick (levelbox.js levelPicks) is the kit's small button, and a level slot (levelSlot) a label: each has the
-   level's kit swatch (bl-level) as a stripe under its label. The main page's picks (sode__lpick) are sized in
-   desktop.css and mobile.css. */
-.sode__pick,
-.sode__slot {
-  align-items: center;
-  display: inline-flex;
-  flex-direction: column;
-  gap: 0;
-  height: calc(var(--bl-space-8) + var(--bl-space-1));
-  justify-content: center;
-  min-height: 0;
-  min-width: calc(var(--bl-space-8) + var(--bl-space-1));
-  padding: 0;
-}
-:is(.sode__pick, .sode__slot) > :is(.bl-level, .sode__slot-none) {
-  height: var(--bl-space-1);
-  width: 60%;
-}
-/* The swatch is in the level's color from Look and feel > Level colors (--sode-c, levelbox.js levelColor), the color the
-   Grid's routed pie reads too. A pick that is on and a slot that is on are filled: the swatch goes under the label and
-   fills the box, which clips it to the kit's corners. So on against off is a shape (fill against stripe), not only a
-   color. The number on the fill takes the ink of that color (--sode-ink, black or white by contrast), since the kit's
-   pressed ink is for its grey latch. A pressed pick shows no hover fill; its focus ring is an outline and still shows. */
-:is(.sode__pick, .sode__lpick, .sode__slot) > .bl-level {
-  background: var(--sode-c);
-}
-:is(.sode__pick, .sode__lpick, .sode__slot--on) {
-  isolation: isolate;
-  overflow: hidden;
-  position: relative;
-}
-:is(.sode__pick, .sode__lpick)[aria-pressed="true"] > .bl-level,
-.sode__slot--on > .bl-level {
-  height: auto;
-  inset: 0;
-  position: absolute;
-  width: auto;
-  z-index: -1;
-}
-:is(.sode__pick, .sode__lpick)[aria-pressed="true"] > .bl-num,
-.sode__slot--on > .sode__slot-label {
-  color: var(--sode-ink, var(--bl-text-on-accent));
-}
-
 /* The main page's Source, Destination and Levels boxes; a Grid panel's Levels box is the same box (gridpanel.css). */
 .bl-input.sode__input {
   height: var(--sode-h-field);
@@ -249,7 +204,7 @@
   align-self: start;
   flex-direction: column;
   gap: 0;
-  height: calc(2 * (var(--bl-space-8) + var(--bl-space-1)) + var(--bl-space-1));
+  height: calc(2 * var(--sode-level-size) + var(--bl-space-1));
   padding: 0 var(--bl-space-3);
 }
 .sode__picker .sode__levels--odd > .sode__pick:first-child {
@@ -423,8 +378,10 @@
   color: var(--bl-text-disabled);
 }
 
-/* The bar scrolls sideways past its container (scrollbar style in desktop.css). */
+/* The bar scrolls sideways past its container (scrollbar style in desktop.css). Its swatches are smaller than the
+   default, with no side padding, so nine columns fit a route column beside a Protect badge and Free. */
 .sode__bar {
+  --sode-level-size: var(--bl-space-7);
   display: grid;
   flex: 0 1 auto;
   /* Room between the labels, so two-digit levels stay apart and each swatch reads as its own. */
@@ -440,9 +397,7 @@
   height: auto;
 }
 .sode__bar > .sode__slot {
-  height: auto;
-  min-height: var(--bl-space-7);
-  min-width: var(--bl-space-7);
+  padding: 0;
 }
 /* A router with one level: its routes are on all levels, so the row is words. */
 .sode__bar--all {

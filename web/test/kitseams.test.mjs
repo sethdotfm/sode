@@ -77,8 +77,8 @@ test('no Sode CSS selector overrides a kit class', () => {
 const SCOPED = {
   'approvalcards.css': 1,
   'bar.css': 3,
-  'base.css': 35,
-  'desktop.css': 3,
+  'base.css': 31,
+  'desktop.css': 2,
   'exportimport.css': 4,
   'gridpanel.css': 8,
   'gridpanelphone.css': 2,
