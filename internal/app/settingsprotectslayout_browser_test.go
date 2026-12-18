@@ -35,8 +35,8 @@ func TestChromeSettingsProtectsLayout(t *testing.T) {
 		t.Errorf("the Protects list has %.1fpx of blank space under its rows", blank)
 	}
 
-	// The kit table: a sticky head in a bl-grid, the Free buttons in one column.
-	if got := text(`(() => { const g = document.getElementById('protects-list'); return g.classList.contains('bl-grid-body') && g.parentElement.classList.contains('bl-grid') && !!g.querySelector(':scope > table.bl-table > thead th') ? getComputedStyle(g.querySelector('thead th')).position : 'no kit table'; })()`); got != "sticky" {
+	// The kit table: a sticky head, no bl-grid frame, the Free buttons in one column.
+	if got := text(`(() => { const g = document.getElementById('protects-list'); return g.classList.contains('bl-grid-body') && !g.closest('.bl-grid') && !!g.querySelector(':scope > table.bl-table > thead th') ? getComputedStyle(g.querySelector('thead th')).position : 'no kit table'; })()`); got != "sticky" {
 		t.Errorf("the Protects list is not a kit table with a sticky head: %s", got)
 	}
 	b.sameLeft("Free buttons", `#protects-list [data-act="free"]`)

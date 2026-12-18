@@ -465,7 +465,7 @@
 }
 
 /* One column for every section and the Save bar, as the kit's settings page. It holds a kit table's floor
-   (.bl-grid-body > .bl-table min-width), the big scroll bar's room beside it and the grid's two edges. So the Routers
+   (.bl-grid-body > .bl-table min-width), the big scroll bar's room beside it and two edge widths. So the Routers
    tables fit with no sideways scroll, also while their rows scroll. */
 .sode__settings {
   --sode-settings-w: calc(var(--bl-page-min-w) + var(--sode-bigscroll-w) + 2 * var(--bl-border-w));
@@ -582,10 +582,6 @@
 .sode__topic {
   margin: var(--bl-space-8) 0 0;
 }
-#review tbody th {
-  padding-inline: var(--bl-space-3);
-  text-align: left;
-}
 #review .bl-modal__body > :is(h3, .sode__review-backup, #review-backup-note) {
   padding-inline: var(--bl-space-3);
 }
@@ -616,8 +612,9 @@
 .sode__swap-list {
   margin-top: var(--bl-space-4);
 }
-/* Settings > Routers > Protects (settingsprotects.js) and Tie lines (settingstielines.js): a kit table in a bl-grid,
-   as tall as its rows up to a limit, with a big scroll bar. The column heads stay in view while the rows scroll. */
+/* Settings > Routers > Protects (settingsprotects.js) and Tie lines (settingstielines.js): a kit table in a
+   bl-grid-body, as tall as its rows up to a limit, with a big scroll bar. The column heads stay in view while the rows
+   scroll. No bl-grid round it: its frame is not on History or the Log, and the kit has one table look (owner). */
 .sode__ptools,
 .sode__pbar {
   align-items: center;
@@ -778,13 +775,21 @@
 .sode__tielines-row > .bl-btn:last-child {
   grid-column: -2;
 }
-/* The table of tie lines (a bl-grid with a sticky head), grouped by router pair: each pair is a tbody with a heading
+/* The table of tie lines (a sticky head), grouped by router pair: each pair is a tbody with a heading
    row. Its height is bounded, with a big scroll bar (bigscroll.js SCROLLERS), as in the Protects list. */
 .sode__ttable > thead th:nth-child(1) {
-  width: 20%;
+  width: 15%;
 }
-.sode__ttable > thead th:nth-child(4) {
-  width: 26%;
+/* At the Settings width the heads in caps do not all fit on one line beside a one-line State, so they wrap at a space
+   instead of being cut. Room for "(destination)" and "To (source)"; State takes the rest. */
+.sode__ttable > thead th {
+  white-space: normal;
+}
+.sode__ttable > thead th:nth-child(2) {
+  width: 9rem;
+}
+.sode__ttable > thead th:nth-child(3) {
+  width: 7rem;
 }
 /* The two small buttons, Edit and Remove, at each density. */
 .sode__ttable > thead th:nth-child(5) {

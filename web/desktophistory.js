@@ -39,6 +39,9 @@ const ACT = 'bl-btn';
 const COLS = 7;
 // cells: a <td>, or [class, ...children], for each column; the class goes on the cell.
 const tableRow = (cls, cells) => el('tr', cls, ...cells.map((c) => (c instanceof Node ? c : el('td', c[0], ...c.slice(1)))));
+// Column heads for sighted users only: aria-hidden keeps each row's words as they were, and a head is no tab stop.
+const HEADS = ['#', 'Time', 'Levels', 'Route', 'Status', '', ''];
+const histHead = el('thead', { 'aria-hidden': 'true' }, el('tr', null, ...HEADS.map((t, i) => el('th', i < 2 ? 'bl-num' : null, t))));
 // An open row's details: a row of its own, one cell across the table.
 function detailRow(node) {
   const td = el('td', 'sode__hist-detail', node);
@@ -259,7 +262,8 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
       for (const g of autoOpen) openGroups.delete(g);
       autoOpen.clear();
     }
-    histList.replaceChildren(...list.map((r) => (r.f ? groupRow(r.f) : el('tbody', null, ...histRow(r.e)))));
+    // No head over an empty list: Chrome then keeps it a layout table, as before the head.
+    histList.replaceChildren(...(list.length ? [histHead] : []), ...list.map((r) => (r.f ? groupRow(r.f) : el('tbody', null, ...histRow(r.e)))));
     $('history-more').replaceChildren(...[emptyNote(list, pager.fetching()), pager.button()].filter(Boolean));
     if (scroll === true && keyMode()) histList.querySelector('.sode__hist-row--cur')?.scrollIntoView({ block: 'nearest' });
   }
