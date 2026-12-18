@@ -40,7 +40,7 @@ const COLS = 7;
 // cells: a <td>, or [class, ...children], for each column; the class goes on the cell.
 const tableRow = (cls, cells) => el('tr', cls, ...cells.map((c) => (c instanceof Node ? c : el('td', c[0], ...c.slice(1)))));
 // Column heads for sighted users only: aria-hidden keeps each row's words as they were, and a head is no tab stop.
-const HEADS = ['Entry', 'Time', 'Levels', 'Route', 'Status', '', ''];
+const HEADS = ['#', 'Time', 'Levels', 'Route', 'Status', '', ''];
 const histHead = el('thead', { 'aria-hidden': 'true' }, el('tr', null, ...HEADS.map((t, i) => el('th', i < 2 ? 'bl-num' : null, t))));
 // An open row's details: a row of its own, one cell across the table.
 function detailRow(node) {
