@@ -261,6 +261,7 @@ function dockChip() {
     chipRoom?.remove();
     chipRoom = null;
     if (title.nextElementSibling !== chip.root) title.after(chip.root);
+    chip.root.classList.remove('sode-lock__who--held');
   } else if (chip.root.parentElement !== document.body) {
     const r = chip.root.parentElement?.classList.contains('sode-bar') ? chip.root.getBoundingClientRect() : null;
     if (r?.width) {
@@ -269,6 +270,13 @@ function dockChip() {
       chipRoom.style.width = `${r.width}px`;
       chipRoom.style.height = `${r.height}px`;
       chip.root.before(chipRoom);
+      // On the screen it stays where it was in the header (lock.css); a header scrolled off the top leaves it floating.
+      const held = r.top >= 0;
+      chip.root.classList.toggle('sode-lock__who--held', held);
+      if (held) {
+        chip.root.style.setProperty('--sode-who-left', `${r.left}px`);
+        chip.root.style.setProperty('--sode-who-top', `${r.top}px`);
+      }
     }
     document.body.append(chip.root);
   }

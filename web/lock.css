@@ -300,6 +300,15 @@
   left: calc(var(--bl-space-5) + var(--bl-space-4));
   top: calc(var(--bl-space-5) + var(--bl-space-4) + var(--sode-down-h, 0px));
 }
+/* Out of a page header under a Lock, it stays on the header's spot with the header's padding (lock.js dockChip). */
+[data-sode-lock] .sode-lock__who.sode-lock__who--held {
+  left: var(--sode-who-left);
+  top: var(--sode-who-top);
+}
+[data-sode-lock] .sode-lock__who--held .sode-lock__who-bar {
+  min-height: 0;
+  padding: 0;
+}
 [data-sode-lock]:not([data-sode-lock-on]) .sode-lock__who {
   pointer-events: none;
 }
