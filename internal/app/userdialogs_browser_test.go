@@ -257,7 +257,7 @@ func TestChromeSettingsSmallDialogs(t *testing.T) {
 
 	// B2-19: the scopes come before the button that uses them, and Make a key waits for a client.
 	b.eval(`document.getElementById('account-clients').click(); true`)
-	b.waitFor("My API clients open", `!!document.getElementById('myclient-name')?.offsetParent && !!document.getElementById('myclient-name').closest('.sode__keys-dlg').querySelector('.sode__key-list .sode__hint')`)
+	b.waitFor("My API clients open", `!!document.getElementById('myclient-name')?.offsetParent && !!document.getElementById('myclient-name').closest('.sode__keys-dlg').querySelector('.sode__key-list .bl-empty')`)
 	b.shot("clients")
 	if got := evalText(b, `(() => {
 		const d = document.getElementById('myclient-name').closest('.sode__keys-dlg');
