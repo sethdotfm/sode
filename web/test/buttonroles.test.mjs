@@ -103,7 +103,9 @@ test('an icon-only button is bl-btn--ghost bl-btn--icon, with no size modifier',
   assert.deepEqual(odd, Object.fromEntries(Object.entries(ICON_ALLOW).map(([f, r]) => [f, r.n])));
 });
 
-// The kit's disabled look is the one disabled look: no Sode rule fades or recolors a disabled button.
+// The kit's disabled look is the one disabled look: no Sode rule fades or recolors a disabled button. The Sode-owned
+// parts (ADR 0015) draw their own.
+const OWN_PART = /\.sode-(level|chip)\b/;
 test('no Sode CSS changes the look of a disabled button', () => {
   const hits = readdirSync(dir)
     .filter((f) => f.endsWith('.css'))
@@ -113,7 +115,7 @@ test('no Sode CSS changes the look of a disabled button', () => {
           .replace(/\/\*[\s\S]*?\*\//g, '')
           .match(/[^{}]+\{[^}]*\}/g) || []
       )
-        .filter((r) => /(bl-btn|button)[^{,]*(:disabled|\.disabled|\[disabled\]|\[aria-disabled)/.test(r.split('{')[0]))
+        .filter((r) => /(bl-btn|button)[^{,]*(:disabled|\.disabled|\[disabled\]|\[aria-disabled)/.test(r.split('{')[0]) && !OWN_PART.test(r.split('{')[0]))
         .filter((r) => /(^|[;{\s])(opacity|filter|color|background(-color)?|border(-color)?)\s*:/.test(r.split('{')[1]))
         .map((r) => `${f} ${r.split('{')[0].trim()}`),
     );
