@@ -116,7 +116,7 @@ export function openProtectPick() {
     count.hidden = !picked.size;
     const s = pickSplit([...picked], protectOfferOf);
     const main = s.first === 'clear' ? 'clear' : 'set';
-    go.className = 'bl-btn bl-btn--commit';
+    go.className = 'bl-btn';
     go.textContent = main === 'set' ? (s.protect.length ? `Protect ${s.protect.length}` : 'Protect') : `Free ${s.clear.length}`;
     go.disabled = !s.first;
     // With a mix, Free is the second button: Enter and the main button protect.

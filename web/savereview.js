@@ -1,7 +1,7 @@
 // Steps: review, Save and reconnect confirm, PIN recheck. Nothing is sent before the last step
 // (docs/agents/settings-saves.md). The confirm comes before the PIN, so nothing asks again after the PIN.
 
-import { $, el } from './core.js';
+import { $, el, commitLook } from './core.js';
 import { btn } from './formbits.js';
 import { modal } from './modal.js';
 import { askRecheck } from './recheck.js';
@@ -166,6 +166,7 @@ export function reviewSave({
       relabel(ui.go, saveStopsLabel(saves.length, keep, interruptions, saveLabel(saves.length, keep)), next);
       ui.go.className = 'bl-btn bl-btn--commit';
       ui.go.disabled = !saves.length;
+      commitLook(ui.go, true);
       ui.dlg.show();
       ui.go.focus();
     }
@@ -194,6 +195,7 @@ export function reviewSave({
       });
       ui.go.className = 'bl-btn bl-btn--commit';
       ui.go.disabled = false;
+      commitLook(ui.go, true);
       ui.dlg.show();
       ui.go.focus();
     }

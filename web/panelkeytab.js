@@ -1,5 +1,5 @@
 // The Link with key tab of the Share modal (panelshare.js). Server side: internal/app/panelkey.go.
-import { el, icon } from './core.js';
+import { el, icon, commitLook } from './core.js';
 import { btn, check, field } from './formbits.js';
 import { confirmBox } from './confirmbox.js';
 import { qrNode, secretNode } from './keyview.js';
@@ -314,7 +314,7 @@ export function keyTab({ panel, api }) {
   const syncNets = () => {
     const changed = networksChanged(panel.clientNetworks, nets.value);
     netSave.disabled = busy || !changed;
-    netSave.classList.toggle('bl-btn--commit', changed);
+    commitLook(netSave, changed);
   };
   nets.addEventListener('input', syncNets);
   const netBox = el(

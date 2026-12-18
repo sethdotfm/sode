@@ -150,7 +150,7 @@ export function tieEditor(t, { defRouter = '', onSave, onClose }) {
     Object.assign(el('label', { tip: 'Sode fills it from the source name. You can change it' }, 'Tie line name'), { htmlFor: 'tieline-name' }),
     nameBox,
   );
-  const save = btn('bl-btn--commit', editing ? 'Save tie line' : 'Add tie line', go, 'tieline-add');
+  const save = btn('', editing ? 'Save tie line' : 'Add tie line', go, 'tieline-add');
   const cancel = btn('bl-btn--outline', 'Cancel', stop, 'tieline-cancel');
   const node = el(
     'div',

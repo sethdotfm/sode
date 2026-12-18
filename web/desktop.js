@@ -18,6 +18,7 @@ import {
   sameEnd,
   setTip,
   icon,
+  commitLook,
 } from './core.js';
 import { keyLabel } from './keys.js';
 import { boxRouter, setBoxRouter, wireBoxRouter } from './boxrouter.js';
@@ -573,7 +574,7 @@ function paintTakes() {
   $('clear-all').disabled = nothingToClear();
   const t = takeState();
   if ($('patch').textContent !== t.word) $('patch').textContent = t.word;
-  $('patch').classList.toggle('bl-btn--commit', !t.ok);
+  commitLook($('patch'), !t.ok);
   $('patch').classList.toggle('bl-btn--ok', t.ok);
   paintTake();
 }

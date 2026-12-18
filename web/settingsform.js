@@ -110,7 +110,7 @@ function defaultHex(ui) {
 // The native picker for a hex box. The color input stays in layout (invisible) so the picker opens at the button.
 function colorPick(f) {
   const pick = el('input', { type: 'color', class: 'sode__colorpick-under', tabIndex: -1, 'aria-hidden': 'true' });
-  const b = el('button', 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm', icon('palette'));
+  const b = el('button', 'bl-btn bl-btn--ghost bl-btn--icon', icon('palette'));
   b.type = 'button';
   setTip(b, 'Pick a color');
   b.setAttribute('aria-label', `Pick ${f.getAttribute('aria-label').toLowerCase()}`);

@@ -1,7 +1,7 @@
 // /log downloads. The server sends every Log row for this reader, with the values the reader's Role cannot see taken
 // out (internal/app/logdownload.go). The page makes the file with its own filter, sort and words (logfile.js), so
 // those rules exist only here. A request names parts, so a new part needs no new route.
-import { $, el, S, on, request, routerData } from './core.js';
+import { $, el, S, on, request, routerData, loadingLook } from './core.js';
 import { logCSV, statesCSV, minutesCSV } from './logfile.js';
 import { zipFiles } from './zipfile.js';
 
@@ -81,11 +81,10 @@ export function initDownloads(pick) {
   paintButtons();
   const wire = (id, make) => {
     const b = $(id);
-    const label = b.textContent;
     b.addEventListener('click', async () => {
       busy = true;
       paintButtons();
-      b.textContent = 'Preparing…';
+      loadingLook(b, true);
       note.hidden = true;
       try {
         await make();
@@ -93,7 +92,7 @@ export function initDownloads(pick) {
         note.textContent = `Download failed: ${e.message}`;
         note.hidden = false;
       } finally {
-        b.textContent = label;
+        loadingLook(b, false);
         busy = false;
         paintButtons();
       }

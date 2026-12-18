@@ -23,7 +23,7 @@ export function buildChangePin() {
   const remove = btn('bl-btn--ghost', 'Remove my PIN');
   const lead = el('p', 'sode-lock__pin-note');
   const form = el('form', { class: 'bl-modal__body sode-lock__pin-form', id: 'sode-pin-form' }, lead, oldF.row, newF.row, againF.row, note);
-  const save = el('button', { class: 'bl-btn bl-btn--commit', type: 'submit' }, 'Change PIN');
+  const save = el('button', { class: 'bl-btn', type: 'submit' }, 'Change PIN');
   save.setAttribute('form', form.id); // the footer is the form's sibling
   const dlg = modal({
     titleId: 'sode-pin-title',

@@ -21,6 +21,7 @@ import {
   routerOfItem,
   routerData,
   linkList,
+  commitLook,
 } from './core.js';
 import { defaultLevelsWord, allLevels, levelText, levelSource, oneLevel } from './levelview.js';
 import { levelBox } from './levelbox.js';
@@ -122,7 +123,7 @@ function paintGo() {
   const last = M.step === 'lvl';
   const t = takeState();
   $('m-go').textContent = last ? t.word : 'Next';
-  $('m-go').classList.toggle('bl-btn--commit', last && !t.ok);
+  commitLook($('m-go'), last && !t.ok);
   $('m-go').classList.toggle('bl-btn--ok', last && t.ok);
   syncGo();
 }

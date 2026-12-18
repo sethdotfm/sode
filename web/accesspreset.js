@@ -29,7 +29,7 @@ const userBox = el(
   el('div', null, tickAll),
   rows,
 );
-const applyBtn = btn('bl-btn--commit', 'Stage changes', apply);
+const applyBtn = btn('', 'Stage changes', apply);
 const dlg = modal({
   titleId: 'preset-apply-title',
   title: 'Apply an Access preset',

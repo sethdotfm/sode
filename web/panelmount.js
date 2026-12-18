@@ -1,6 +1,6 @@
 // The elements runPanel (panelrun.js) draws into. The panel page has them as ids in panel.html; the editor's
 // live test builds the same shape inside #ed-live-view, so the one runtime serves both.
-import { $, el, setTip } from './core.js';
+import { $, el, setTip, commitLook } from './core.js';
 import { btn } from './formbits.js';
 import { dialogAttrs } from './modal.js';
 import { initScreen } from './panelfull.js';
@@ -57,7 +57,7 @@ export function liveUi(host, onBack, edit, top) {
   const updateText = el('span');
   const snooze = el('button', 'bl-btn bl-btn--sm', 'Snooze 60 s');
   snooze.type = 'button';
-  const applyNow = el('button', 'bl-btn bl-btn--commit bl-btn--sm', 'Apply now');
+  const applyNow = el('button', 'bl-btn bl-btn--sm', 'Apply now');
   applyNow.type = 'button';
   const bar = el('div', 'bl-progress sode__banner-time');
   const update = el(
@@ -149,7 +149,12 @@ function takeConfirm() {
     { class: 'bl-modal bl-modal--md', id: 'confirm-dialog', ...dialogAttrs('confirm-title') },
     el('div', 'bl-modal__header', el('span', { class: 'bl-modal__title', id: 'confirm-title' }, 'Confirm take')),
     el('div', { class: 'bl-modal__body sode__confirm', id: 'confirm-body' }),
-    el('div', 'bl-modal__footer sode-foot', btn('bl-btn--outline', 'Cancel', null, 'confirm-cancel'), btn('bl-btn--commit', 'Take', null, 'confirm-ok')),
+    el(
+      'div',
+      'bl-modal__footer sode-foot',
+      btn('bl-btn--outline', 'Cancel', null, 'confirm-cancel'),
+      commitLook(btn('bl-btn--commit', 'Take', null, 'confirm-ok'), true),
+    ),
   );
   return el('div', { class: 'bl-modal-backdrop sode__scrim', id: 'confirm', hidden: true }, dialog);
 }

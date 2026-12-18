@@ -57,7 +57,7 @@ export function combobox(
   let all = false;
 
   function addButton(it) {
-    const b = el('button', 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm sode__menu-add', icon('plus', false));
+    const b = el('button', 'bl-btn bl-btn--ghost bl-btn--icon sode__menu-add', icon('plus', false));
     b.type = 'button';
     b.tabIndex = -1;
     setTip(b, addTip);

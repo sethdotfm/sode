@@ -21,7 +21,7 @@ export function buildChip(api) {
   // locked on its own click looked like the drop-down's button. So a person did not see that Lock is a separate action.
   // Ctrl+L stays the fast way to lock.
   const lockIco = el('span', 'sode-lock__more-ico', icon('lock-open'));
-  const lockBtn = el('button', 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm sode-lock__more', lockIco, icon('chevron-down'));
+  const lockBtn = el('button', 'bl-btn bl-btn--ghost bl-btn--icon sode-lock__more', lockIco, icon('chevron-down'));
   lockBtn.type = 'button';
   lockBtn.id = 'lock-chip-more';
   setTip(lockBtn, 'Lock menu', 'start');
