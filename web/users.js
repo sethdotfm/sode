@@ -16,6 +16,7 @@ import { pinShow } from './pinshow.js';
 import { makeRightsTab } from './usersrights.js';
 import { makeClientsTab } from './usersclients.js';
 import { ROLES, ownerChoices, pinPlaceholder } from './usersrules.js';
+import { focusBox } from './dialogkeys.js';
 
 const manage = $('users-manage');
 const people = $('users-people');
@@ -342,7 +343,7 @@ function openUsers() {
   if (!staged()) load();
   tabs.select('users');
   dlg.show();
-  dlg.dialog.focus();
+  focusBox(dlg.dialog);
 }
 
 // Closing keeps the edits: they are unsaved changes of Settings until its Save or exit.

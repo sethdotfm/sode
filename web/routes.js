@@ -50,14 +50,12 @@ export function routeRow(levels, srcText, dstText, uid = '') {
   return el('div', 'sode__route', levelBar(levels, uid), endShow('src', srcText), el('span', 'sode__arrow', '→'), endShow('dst', dstText));
 }
 
-// The ends of a route (base.css .sode__end), as the kit shows routing. An end that a press uses is the kit's crosspoint
-// button of its role (bl-xpt). An end that only shows is the kit's static chip with no role: the arrow and the order
-// tell source from destination. The kit puts its role bar only on a row, a panel or a field, never on a chip.
-const XPT = { src: 'bl-xpt--source', dst: 'bl-xpt--dest' };
-export const endShow = (side, ...kids) => el('span', `bl-chip bl-chip--static sode__end sode__end--${side}`, ...kids);
-// The label goes in the kit's bl-truncate, so a long name ends in an ellipsis inside the button.
+// The ends of a route: the Sode chip of its role (sodeparts.css), a role bar and no fill (O3). An end that a press uses
+// is also the kit's button, for its hover and focus. The label goes in bl-truncate, so a long name ends in an ellipsis.
+const CHIP = { src: 'sode-chip--src', dst: 'sode-chip--dst' };
+export const endShow = (side, ...kids) => el('span', `sode-chip ${CHIP[side]} sode__end sode__end--${side}`, el('span', 'bl-truncate', ...kids));
 export const endButton = (side, ...kids) =>
-  el('button', `bl-btn bl-xpt ${XPT[side]} sode__end sode__end--${side} sode__end--pick`, el('span', 'bl-truncate', ...kids));
+  el('button', `bl-btn sode-chip ${CHIP[side]} sode__end sode__end--${side} sode__end--pick`, el('span', 'bl-truncate', ...kids));
 
 export function pickEnd(side, text, title, onPick) {
   const b = endButton(side, text);

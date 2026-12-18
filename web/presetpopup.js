@@ -32,7 +32,7 @@ const editorBtn = btn('bl-btn--sm sode__head-link', 'Edit Presets', () => {
 const dlg = modal({
   titleId: 'preset-pop-title',
   title: 'All presets',
-  cls: 'sode__presets-dlg sode__preset-pop',
+  cls: 'bl-modal--lg sode__presets-dlg sode__preset-pop',
   head: [editorBtn],
   body: el('div', 'bl-modal__body sode__filters-body', input, list, noteEl),
   foot: [btn('', 'Close', () => close())],

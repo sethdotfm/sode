@@ -8,6 +8,7 @@ import { layout } from './layout.js';
 import { desktopOnly } from './desktoponly.js';
 import { ask, inboxUser } from './inbox.js';
 import { sendBody } from './inboxrules.js';
+import { focusBox } from './dialogkeys.js';
 
 const people = el('div', { class: 'sode-send__people', role: 'group', 'aria-label': 'Send to' });
 const note = el('span', { class: 'bl-hint sode__hint', id: 'send-note', role: 'status' });
@@ -77,7 +78,9 @@ export function sendCopy(list, name) {
   if (desk && !names.length) people.append(el('p', 'bl-hint sode__hint', 'No other users'));
   sendBtn.disabled = true;
   dlg.show();
-  (people.querySelector('input') || dlg.dialog).focus();
+  const first = people.querySelector('input');
+  if (first) first.focus();
+  else focusBox(dlg.dialog);
 }
 
 function close() {

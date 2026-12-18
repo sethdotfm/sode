@@ -968,10 +968,6 @@ html:has(.sode-gridpanel) {
   display: inline-flex;
   visibility: hidden;
 }
-/* An empty chip keeps its line height. */
-.sode-gridpanel__chip {
-  min-height: calc(1lh + 2 * var(--bl-space-2));
-}
 .sode-gridpanel__take[hidden] {
   display: none;
 }
@@ -1275,11 +1271,11 @@ html:has(.sode-gridpanel) {
 :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__note > .sode-gridpanel__chip {
   align-self: end;
 }
-/* One badge high whether the chip shows or not, so its row never grows. */
+/* One chip high whether the chip shows or not, so its row never grows. */
 :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__note {
   align-items: end;
   align-self: end;
-  height: calc(var(--bl-text-sm) + 2 * var(--bl-space-2) + 2 * var(--bl-border-w));
+  height: var(--bl-control-h-sm);
   justify-content: end;
   grid-area: note;
   min-width: 100%;

@@ -18,6 +18,7 @@ import {
   ownerNote,
   ownerSections,
 } from './panelpushrules.js';
+import { focusBox } from './dialogkeys.js';
 
 const JSON_HEAD = { 'Content-Type': 'application/json' };
 const post = (api, path, body) => api(path, { method: 'POST', headers: JSON_HEAD, body: JSON.stringify(body ?? {}) });
@@ -210,7 +211,7 @@ export function openPush(panel, ctx) {
     back: opener,
     titleId: 'push-title',
     title: `Push ${panel.name}`,
-    cls: 'sode-ov__share',
+    cls: 'bl-modal--md sode-ov__share',
     body: [tabs.node, ...items.map((i) => i.panel)],
     foot: [note, btn('', 'Close', () => q.close(null))],
   });
@@ -291,7 +292,7 @@ export function openPush(panel, ctx) {
   paintSets();
   paintCps();
   sync();
-  q.dialog.focus();
+  focusBox(q.dialog);
   ctx
     .api('api/v1/panel-sets')
     .then((r) => (sets = r.sets))

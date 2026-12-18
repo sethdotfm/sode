@@ -5,7 +5,8 @@
 // about it a second time (asksReserve).
 
 import { el, on, icon, routerData } from './core.js';
-import { trapDialog } from './dialogkeys.js';
+import { focusBox } from './dialogkeys.js';
+import { modal } from './modal.js';
 import { lockout } from './lockout.js';
 import { churnKey } from './lockrules.js';
 import { keyLabel } from './keys.js';
@@ -19,8 +20,6 @@ let lastKey = '';
 const prefix = (uid) => routerData(uid).prefix;
 
 function build() {
-  const title = el('span', 'bl-modal__title', 'Confirm take');
-  title.id = 'tieconfirm-title';
   const count = el('span', 'bl-hint sode-tiepick__count');
   const body = el('div', 'bl-modal__body sode-tieconfirm__body');
   const button = (id, cls, ...kids) => {
@@ -31,23 +30,20 @@ function build() {
   const back = button('tieconfirm-back', 'bl-btn--outline sode-tiepick__cancel sode-tieconfirm__back', icon('arrow-left'), `Back (${keyLabel('escape')})`);
   const cancel = button('tieconfirm-cancel', 'bl-btn--outline sode-tiepick__cancel', 'Cancel');
   const take = button('tieconfirm-take', 'bl-btn--commit sode-tiepick__take');
-  const dialog = el(
-    'div',
-    'bl-modal sode-tiepick sode-tieconfirm',
-    el('div', 'bl-modal__header', title, count),
+  const m = modal({
+    titleId: 'tieconfirm-title',
+    title: 'Confirm take',
+    cls: 'sode-tiepick sode-tieconfirm',
+    rootId: 'tieconfirm',
+    dialogId: 'tieconfirm-dialog',
+    head: [count],
     body,
-    el('div', 'bl-modal__footer sode-foot', back, cancel, take),
-  );
-  Object.assign(dialog, { id: 'tieconfirm-dialog', tabIndex: -1 });
-  dialog.setAttribute('role', 'dialog');
-  dialog.setAttribute('aria-modal', 'true');
-  dialog.setAttribute('aria-labelledby', 'tieconfirm-title');
-  const root = el('div', 'bl-modal-backdrop sode__scrim', dialog);
-  root.id = 'tieconfirm';
-  root.hidden = true;
-  document.body.append(root);
+    foot: [back, cancel, take],
+    onEsc: () => goBack(),
+  });
+  const { root, dialog } = m;
+  const trap = { show: m.show, hide: m.hide };
   dialog.addEventListener('keydown', onKey);
-  const trap = trapDialog(root, dialog, () => goBack());
   back.addEventListener('click', () => goBack());
   cancel.addEventListener('click', () => close());
   take.addEventListener('click', () => sendTake());
@@ -92,7 +88,7 @@ export function reviewTake(o) {
   };
   ui.trap.show();
   ui.body.scrollTop = 0;
-  ui.dialog.focus({ preventScroll: true });
+  focusBox(ui.dialog, { preventScroll: true });
 }
 
 // routeNodes: one route as a chain of chips, then what its take changes, then each Reserved tie line by name.

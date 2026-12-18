@@ -28,7 +28,7 @@ export function pinPrompt({ id, title, go: goText, name, pin: pinProps, extra = 
   const m = modal({
     titleId: `${id}-title`,
     title,
-    cls: 'sode__filters sode__pinprompt',
+    cls: 'bl-modal--sm sode__filters sode__pinprompt',
     body: [why, ...(picker ? [picker.root] : []), pinShow(pin), err, ...extra],
     foot: [btn('bl-btn--outline', 'Cancel', () => close(false), `${id}-cancel`), go],
     onEsc: () => close(false),

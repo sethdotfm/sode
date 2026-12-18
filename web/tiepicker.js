@@ -26,7 +26,8 @@
 
 import { el, on, icon, request, srcItem, dstItem, labelNode, routerData, tallyText, setTip } from './core.js';
 import { chord, keyLabel } from './keys.js';
-import { trapDialog } from './dialogkeys.js';
+import { focusBox } from './dialogkeys.js';
+import { modal } from './modal.js';
 import { lockout } from './lockout.js';
 import { fmtClock, fmtTime } from './device.js';
 import { showResult } from './banner.js';
@@ -62,6 +63,7 @@ import { withOtherRoutes, otherRouteEnds, addOtherRoute, chooseOtherRoute, store
 import { mayProtect } from './protects.js';
 import { reasonText } from './tietakerules.js';
 import { endShow } from './routes.js';
+import { viaWordMark } from './viaview.js';
 
 let ui = null; // { root, dialog, head, body, top, map, sum, one, clear, split, take, trap, pKey, dKey }
 // { st, o, oneOffs, plans, hits, lock, unlocked, timer, wait, asking, again }. o: the options of pickRoute. oneOffs:
@@ -80,9 +82,9 @@ const prefix = (uid) => routerData(uid).prefix;
 // chainText says what a tie line carries now (Via, docs/tielines-design.md).
 export const chainText = (c) => chainWords(c, (o) => srcOf(o).label, prefix);
 
-// The standard chips of a source and a destination (base.css .sode__end), and the Via mark of a tie line.
+// The standard chips of a source and a destination (routes.js endShow), and the Via mark of a tie line (viaview.js).
 export const endChip = (it, kind) => endShow(kind, labelNode(it));
-export const viaChip = (name) => el('span', 'bl-chip bl-chip--static sode-via', name);
+export const viaChip = (name) => viaWordMark(name);
 // chainChips gives what a tie line carries as chips: the source, then each tie line it comes Via. Text when there is
 // no one source to show.
 export function chainChips(c) {
@@ -92,9 +94,6 @@ export function chainChips(c) {
 }
 
 function build() {
-  const title = el('span', 'bl-modal__title');
-  title.id = 'tiepick-title';
-  title.textContent = 'Tie line picker';
   const head = el('span', 'bl-hint sode-tiepick__count');
   const top = el('div', 'sode-tiepick__top');
   const map = tieMap();
@@ -119,24 +118,21 @@ function build() {
   const take = el('button', 'bl-btn bl-btn--commit sode-tiepick__take');
   take.type = 'button';
   take.id = 'tiepick-take';
-  const dialog = el(
-    'div',
-    'bl-modal sode-tiepick',
-    el('div', 'bl-modal__header', title, head),
+  const m = modal({
+    titleId: 'tiepick-title',
+    title: 'Tie line picker',
+    cls: 'sode-tiepick',
+    rootId: 'tiepick',
+    dialogId: 'tiepick-dialog',
+    head: [head],
     body,
-    el('div', 'bl-modal__footer sode-foot', keyHints(pKey, dKey), split, clear, cancel, take),
-  );
-  Object.assign(dialog, { id: 'tiepick-dialog', tabIndex: -1 });
-  dialog.setAttribute('role', 'dialog');
-  dialog.setAttribute('aria-modal', 'true');
-  dialog.setAttribute('aria-labelledby', 'tiepick-title');
-  const root = el('div', 'bl-modal-backdrop sode__scrim', dialog);
-  root.id = 'tiepick';
-  root.hidden = true;
-  document.body.append(root);
-  // The keys go to the picker before the trap: Tab moves between steps here.
+    foot: [keyHints(pKey, dKey), split, clear, cancel, take],
+    onEsc: () => close(),
+  });
+  const { root, dialog } = m;
+  const trap = { show: m.show, hide: m.hide };
+  // The keys go to the picker before the trap on root: Tab moves between steps here.
   dialog.addEventListener('keydown', onKey);
-  const trap = trapDialog(root, dialog, () => close());
   cancel.addEventListener('click', () => close());
   take.addEventListener('click', () => send());
   clear.addEventListener('click', () => clearRoute());
@@ -189,7 +185,7 @@ function showOtherRoute(show) {
   one.form.hidden = !show;
   one.toggle.setAttribute('aria-expanded', String(show));
   if (show) one.from.input.focus();
-  else ui.dialog.focus({ preventScroll: true });
+  else focusBox(ui.dialog, { preventScroll: true });
 }
 
 // resetOtherRoute clears the form for the route of a new picker.
@@ -366,7 +362,7 @@ function open(o, st, plans) {
   // The map measures its rows, so the dialog shows before the first paint.
   ui.trap.show();
   paint();
-  ui.dialog.focus({ preventScroll: true });
+  focusBox(ui.dialog, { preventScroll: true });
 }
 
 // stop ends the lockout, the timer and a waiting plan of the open picker.
@@ -568,7 +564,7 @@ function shieldNode(s, hop, pressed) {
     if (!cur) return;
     cur.st = toggleProtect({ ...cur.st, step: s }, s);
     paint({ user: true });
-    ui.dialog.focus({ preventScroll: true });
+    focusBox(ui.dialog, { preventScroll: true });
   });
   return b;
 }
@@ -659,7 +655,7 @@ function choiceNode(s, c, on, look, prot) {
     if (!cur) return;
     cur.st = choose(cur.st, s, c.tie);
     paint({ user: true });
-    ui.dialog.focus({ preventScroll: true });
+    focusBox(ui.dialog, { preventScroll: true });
   });
   return b;
 }

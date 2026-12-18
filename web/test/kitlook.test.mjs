@@ -232,6 +232,12 @@ export const ALLOW = [
     ref: "KIT-FEEDBACK.md: No level button, and no ink token for text on a signal color; ADR 0014, The main page composer is Sode's own size (Option 2)",
   },
   {
+    sel: /^\.sode-chip(--(sm|src|dst|tie)|\[aria-selected="true"\])?$/,
+    prop: /^(background-color|border(-left|-color|-radius)?|box-shadow|font-(family|size|weight)|letter-spacing|line-height)$/,
+    why: 'The Sode chip (sodeparts.css): one chip look with 8px corners, a dark rim, the base fill and a role bar; the kit chip is a pill with no role bar',
+    ref: 'ADR 0015 (O1, G6); KIT-FEEDBACK.md: No chip with a role bar',
+  },
+  {
     sel: /^:root$/,
     prop: /^--bl-font-num$/,
     why: 'Sans digits: llms.txt names this one token for an app to set',

@@ -6,6 +6,7 @@ import { btn } from './formbits.js';
 import { modal } from './modal.js';
 import { lockout } from './lockout.js';
 import { churnKey } from './lockrules.js';
+import { focusBox } from './dialogkeys.js';
 
 let dlg = null;
 let cur = null; // { key, lock, go }
@@ -27,7 +28,7 @@ function build() {
   dlg = modal({
     titleId: 'signout-ask-title',
     title: '',
-    cls: 'sode__filters sode__pinprompt',
+    cls: 'bl-modal--sm sode__filters sode__pinprompt',
     body: [text, prompt],
     foot: [btn('bl-btn--outline', 'Cancel', close, 'signout-ask-cancel'), ok],
     onEsc: close,
@@ -73,5 +74,5 @@ export function askSignOut({ user, stepped }, run) {
     }),
   };
   dlg.show();
-  dlg.dialog.focus();
+  focusBox(dlg.dialog);
 }

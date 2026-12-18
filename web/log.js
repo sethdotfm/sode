@@ -67,7 +67,7 @@ function initFilters() {
   const box = $('log-kinds');
   const legend = box.querySelector('legend');
   const chip = (label, press) => {
-    const b = el('button', 'bl-btn bl-btn--sm sode-log__chip', label);
+    const b = el('button', 'bl-btn sode-chip sode-chip--sm sode-log__chip', label);
     b.type = 'button';
     b.addEventListener('click', () => {
       press();
@@ -165,7 +165,7 @@ function routerChips() {
   if (line.hidden) return box.replaceChildren(legend);
   const uids = S.routers.map((r) => r.uid);
   const chip = (label, press, on) => {
-    const b = el('button', 'bl-btn bl-btn--sm sode-log__chip', label);
+    const b = el('button', 'bl-btn sode-chip sode-chip--sm sode-log__chip', label);
     b.type = 'button';
     b.setAttribute('aria-pressed', String(on));
     b.addEventListener('click', () => {
@@ -554,7 +554,7 @@ function localStamp(t) {
 function initUptime() {
   const box = $('log-uptime-presets');
   const chips = PRESETS.map((p) => {
-    const b = el('button', 'bl-btn bl-btn--sm sode-log__chip', p.label);
+    const b = el('button', 'bl-btn sode-chip sode-chip--sm sode-log__chip', p.label);
     b.type = 'button';
     b.addEventListener('click', () => {
       const from = $('log-from');

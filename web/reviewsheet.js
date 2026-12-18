@@ -16,6 +16,7 @@ import * as fmt from './exportfmt.js';
 import { scopeLabel } from './scopes.js';
 import { toClear, moveText } from './browsercopyrules.js';
 import { statusText as status } from './statustext.js';
+import { focusBox } from './dialogkeys.js';
 
 const select = (label, options, value, onChange) => {
   const s = el('select', 'bl-select');
@@ -37,7 +38,7 @@ const applyBtn = btn('bl-btn--commit', 'Apply', () => apply());
 const dlg = modal({
   titleId: 'rv-title',
   title: 'Review import',
-  cls: 'sode__filters sode__rv',
+  cls: 'bl-modal--lg sode__filters sode__rv',
   body: el('div', 'bl-modal__body sode__filters-body', fromEl, targetBox, noteTop, prefsBox, rowsBox, sumEl, noteEl),
   foot: [btn('bl-btn--outline', 'Cancel', () => close()), applyBtn],
   onEsc: () => close(),
@@ -613,7 +614,7 @@ export function openReview({ doc, scope: sc = 'local', user = '', source = '', t
   setNote('');
   dlg.show();
   render();
-  dialog.focus();
+  focusBox(dialog);
   if (user && user !== profileName()) {
     st.scope = 'user';
     fetched = { state: 'wait' };

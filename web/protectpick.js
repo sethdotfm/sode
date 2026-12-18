@@ -54,7 +54,7 @@ export function openProtectPick() {
     'aria-label': 'Find a destination',
   });
   const chips = PICK_FILTERS.map((f) => {
-    const b = el('button', { class: 'bl-chip', type: 'button', 'data-filter': f.id }, f.label);
+    const b = el('button', { class: 'bl-btn sode-chip', type: 'button', 'data-filter': f.id }, f.label);
     b.addEventListener('mousedown', (e) => e.preventDefault()); // the find box keeps focus
     b.addEventListener('click', () => {
       filter = f.id;
@@ -84,7 +84,7 @@ export function openProtectPick() {
   const q = question({
     titleId: 'protpick-title',
     title: 'Protect',
-    cls: 'sode-protpick',
+    cls: 'bl-modal--lg sode-protpick',
     rootId: 'protpick',
     head: [icon('shield')],
     body: [filters, find, list, hint],
