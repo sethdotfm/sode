@@ -230,11 +230,12 @@
   flex-wrap: wrap;
   gap: var(--bl-space-4);
 }
-/* A Protect or Router lock (protects.js): the badge stays beside its level strip and its words wrap, so every hold
-   has one layout. Free sits under the badge, on its left edge. */
+/* A Protect or Router lock (protects.js): the badge is beside its level strip when its words fit on one line, else
+   under the strip. In a narrow column the badge beside the strip had one word on each line, and its pill made a
+   circle that cut the words. Its words wrap only when the badge is alone on its line. Free sits under the badge, on
+   its left edge. */
 .sode__route.sode__hold {
   align-items: flex-start;
-  flex-wrap: nowrap;
 }
 .sode__hold > .sode__bar {
   flex: none;
@@ -244,7 +245,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--bl-space-2);
-  min-width: min-content;
+  max-width: 100%;
+  min-width: 0;
+  width: max-content;
 }
 .sode__hold-what > .bl-btn {
   flex: none;
@@ -1267,6 +1270,14 @@
   top: 100%;
   z-index: var(--bl-z-dropdown, 10);
 }
+/* The label is never cut. Last and Next cut their names first; with less than 6rem left beside the label they go to a
+   line of their own (a narrow window at a large Scale). */
+.sode__box-head {
+  flex-wrap: wrap;
+}
+.sode__box-head > .sode__label {
+  flex: none;
+}
 .sode__box-head > [data-last] {
   display: flex;
   gap: var(--bl-space-5);
@@ -1274,7 +1285,9 @@
 }
 /* Last and Next are the kit's small button (bl-btn--sm) in both layouts: on the phone they fit beside the box name, and
    on the desktop they are much smaller than the tall box under them, so they do not look like a second box. */
+/* The kit's button does not shrink (flex: none), so without flex-shrink a long Last chip ran over the box's label. */
 .sode__last {
+  flex-shrink: 1;
   gap: var(--bl-space-2);
   max-width: 100%;
   min-width: 0;
@@ -1283,9 +1296,9 @@
 /* On the desktop Last and Next take the free width of the row (a long name is cut only when the row is full), and both
    boxes end them at the box's right edge. */
 :root:not([data-layout="phone"]) .sode__box-head > [data-last] {
-  flex: 1 1 auto;
+  flex: 1 1 6rem;
   gap: var(--bl-space-3);
-  justify-content: flex-end;
+  justify-content: safe flex-end;
 }
 /* The kit's button line is as high as its text, so the cut for the ellipsis would cut the tops and tails of the letters.
    Padding in the cut, taken back by the margin, keeps them whole. */

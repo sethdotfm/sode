@@ -65,9 +65,10 @@
   justify-content: center;
   width: 100%;
 }
-/* At a large Scale the buttons stack, so the row needs less width. A row still wider than the window scrolls in
-   .sode__hist-scroll, so Redo and Undo stay in reach (the kit's GUIDE, rule 9). */
-:root:is([data-scale="130"], [data-scale="150"]) .sode__hist-actions {
+/* At a large Scale or Density 3 the buttons stack, so the row needs less width. At Density 3 on 1920 side by side
+   they went past the table's right edge. A row still wider than the window scrolls in .sode__hist-scroll, so Redo and
+   Undo stay in reach (the kit's GUIDE, rule 9). */
+:root:is([data-scale="130"], [data-scale="150"], [data-density="3"]) .sode__hist-actions {
   grid-auto-flow: row;
 }
 .sode-m__recent-status {
@@ -526,7 +527,9 @@
   height: var(--sode-search-h, var(--bl-control-h-sm));
   min-width: 0;
 }
+/* As wide as its filter box: the kit menu's least width made it wider, over the table's first row. */
 .sode__search-box > .sode__menu {
+  min-width: 0;
   top: var(--sode-search-h, var(--bl-control-h-sm));
   z-index: var(--bl-z-dropdown);
 }
