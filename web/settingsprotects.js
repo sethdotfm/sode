@@ -332,8 +332,8 @@ function freeAllBlock(all, rts) {
 function drawOff(rts, many) {
   const off = rts.filter((rt) => !rt.device);
   const key = JSON.stringify(off.map((rt) => [rt.uid, rt.prefix, rt.title, many]));
-  if (offBox.dataset.key === key) return;
-  offBox.dataset.key = key;
+  if (offBox.dataset.offKey === key) return;
+  offBox.dataset.offKey = key; // not data-key: the Settings form reads each [data-key] as a field.
   offBox.hidden = !off.length;
   offBox.replaceChildren(
     ...off.map((rt) => {

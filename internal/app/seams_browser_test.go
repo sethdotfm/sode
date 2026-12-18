@@ -187,7 +187,7 @@ func TestChromeSeamLostLinkEveryPage(t *testing.T) {
 		&& document.documentElement.dataset.conn === 'down'`
 	const noBanner = `document.getElementById('conn-down').hidden && document.documentElement.dataset.conn === 'up'`
 	// The router node's words without its address, and what routerName gives for the page's first router.
-	const nodeName = `(() => { const n = document.querySelectorAll('#conn-down .sode__down-node')[2]; return n ? [...n.childNodes].filter((x) => x.nodeType === 3).map((x) => x.textContent).join('').trim() : ''; })()`
+	const nodeName = `(() => { const n = document.querySelectorAll('#conn-down .sode__down-node')[2]?.querySelector('.sode__down-name'); return n ? [...n.childNodes].filter((x) => x.nodeType === 3).map((x) => x.textContent).join('').trim() : ''; })()`
 	const ruleName = `Promise.all([import('./core.js'), import('./routerlinkrules.js')]).then(([c, r]) => r.routerName(c.routerData('')))`
 
 	name := func(page string) string {
