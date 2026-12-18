@@ -17,6 +17,9 @@ body {
 .sode-panels:is(.sode-ov, .sode-ed) {
   padding-top: calc(var(--sode-bar-h, var(--bl-toolbar-h)) + var(--bl-space-6) + var(--sode-down-h, 0px));
 }
+.sode-panel__open-panels {
+  margin: 0;
+}
 /* A panel page's header. The page header of /panels and the editor is .sode-bar (base.css). */
 .sode-panels__head:not(.sode-bar) {
   align-items: center;
@@ -40,7 +43,7 @@ body {
   --sode-panel-x: var(--bl-space-3);
 }
 [data-sode-chip]:not([data-layout="phone"], [data-sode-kiosk]) .sode-panels:not(:has(.sode-gridpanel)) > .sode-panels__head:not(.sode-bar) {
-  padding-inline-start: max(0px, var(--bl-space-5) + var(--sode-who-w, 0px) + var(--bl-space-4) - var(--sode-panel-x));
+  --sode-head-start: max(0px, var(--bl-space-5) + var(--sode-who-w, 0px) + var(--bl-space-4) - var(--sode-panel-x));
 }
 /* The header row has the chip's top and height, so the title is on the chip's centre line (lock.css .sode-lock__who). */
 :root:not([data-layout="phone"]) .sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) {
@@ -48,6 +51,20 @@ body {
 }
 :root:not([data-layout="phone"]) .sode-panels:not(:has(.sode-gridpanel)) > .sode-panels__head:not(.sode-bar) {
   min-height: calc(var(--bl-control-h-sm) + var(--bl-space-2) * 2);
+}
+/* A Buttons panel page's header spans the window from its top, as the page header of the other pages does (bar.css),
+   with the Lock bar inside it. Its content keeps its place: the margins take the box out to the window and the padding
+   adds the same back. */
+:root:not([data-layout="phone"]) .sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) > .sode-panels__head:not(.sode-bar) {
+  margin: calc(-1 * var(--bl-space-4)) calc(-1 * var(--sode-panel-x)) 0;
+  min-height: calc(var(--bl-control-h-sm) + var(--bl-space-2) * 2 + var(--bl-space-4));
+  padding-inline: calc(var(--sode-panel-x) + var(--sode-head-start, var(--bl-space-5))) calc(var(--sode-panel-x) + var(--sode-head-end, var(--bl-space-5)));
+  padding-top: calc(var(--bl-space-2) + var(--bl-space-4));
+}
+/* The phone's header spans the screen from its top too, with the kit toolbar's own padding. The page's padding is
+   --sode-panel-x on every side there. */
+:root[data-layout="phone"] .sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) > .sode-panels__head:not(.sode-bar) {
+  margin: calc(-1 * var(--sode-panel-x)) calc(-1 * var(--sode-panel-x)) 0;
 }
 [data-sode-kiosk] .sode-lock__who {
   display: none;
@@ -169,7 +186,7 @@ body {
 /* The header's buttons end where that grid ends: the header keeps the room the centred grid leaves at the right.
    panelview.js puts --sode-cols and --sode-rows on the page as well. */
 :root:not([data-layout="phone"]) .sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) > .sode-panels__head:not(.sode-bar) {
-  padding-inline-end: max(0px, (100% - min(100%, (100dvh - var(--sode-panel-chrome, 6rem)) * var(--sode-cols, 1) / var(--sode-rows, 1))) / 2);
+  --sode-head-end: max(0px, (100% - min(100%, (100dvh - var(--sode-panel-chrome, 6rem)) * var(--sode-cols, 1) / var(--sode-rows, 1))) / 2);
 }
 .sode-panel__cell {
   flex-direction: column;

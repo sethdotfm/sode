@@ -12,6 +12,7 @@ export function pageUi() {
     head: document.querySelector('.sode-panels__head'),
     title: $('panel-title'),
     note: $('panels-note'),
+    toPanels: $('panel-open-panels'),
     signin: $('panels-signin'),
     device: $('panel-device'),
     name: $('panel-instance'),

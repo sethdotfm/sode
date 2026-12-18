@@ -193,6 +193,7 @@ function makeDoor(seg, ui, embedded, given, run) {
         }
         if (e.status === 401) d.announce(endedCode(e.code));
         showNote(ui.note, e.status === 403 && e.code === 'network_not_allowed' ? e.message : openFailText(e.status, !!d.key));
+        if (ui.toPanels) ui.toPanels.hidden = false;
         return null;
       }
     }

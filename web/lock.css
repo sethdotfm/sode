@@ -295,18 +295,28 @@
   display: none;
 }
 /* data-sode-lock-on is set and cleared with the overlay's is-on; data-sode-lock stays until the overlay is hidden and
-   keeps the chip above it. */
-[data-sode-lock-on] .sode-lock__who {
+   keeps the chip above it. Only a floating chip moves: one still in a page header keeps its place until dockChip
+   measures it. */
+[data-sode-lock-on] body > .sode-lock__who {
   left: calc(var(--bl-space-5) + var(--bl-space-4));
   top: calc(var(--bl-space-5) + var(--bl-space-4) + var(--sode-down-h, 0px));
+}
+/* Out of a page header under a Lock, it stays on the header's spot with the header's padding (lock.js dockChip). */
+[data-sode-lock] .sode-lock__who.sode-lock__who--held {
+  left: var(--sode-who-left);
+  top: var(--sode-who-top);
+}
+[data-sode-lock] .sode-lock__who--held .sode-lock__who-bar {
+  min-height: 0;
+  padding: 0;
 }
 [data-sode-lock]:not([data-sode-lock-on]) .sode-lock__who {
   pointer-events: none;
 }
-[data-sode-lock-on][data-layout="phone"] .sode-lock__who {
+[data-sode-lock-on][data-layout="phone"] body > .sode-lock__who {
   top: calc(var(--sode-head-h, 3rem) + var(--bl-space-3) + var(--sode-down-h, 0px));
 }
-[data-sode-lock-on] .sode-lock__who-bar {
+[data-sode-lock-on] body > .sode-lock__who .sode-lock__who-bar {
   padding: var(--bl-space-2) var(--bl-space-4);
 }
 .sode-lock__pin-form {
