@@ -36,6 +36,8 @@ const tools = $('protects-tools');
 const countEl = $('protects-count');
 const status = $('protects-status');
 const freeAll = $('protects-clear-all');
+const freeWhy = $('protects-clear-why');
+const offBox = $('protects-off');
 
 const F = { q: '', kind: 'all', router: ALL_ROUTERS };
 const closed = new Set(); // router UIDs whose group is closed.
@@ -189,12 +191,6 @@ function groupNode(g, many) {
   }
   const notes = [];
   if (g.stale) notes.push(el('span', 'bl-hint sode__hint', `${staleNote(rt)} Sode cannot free a Protect while the router is not connected.`));
-  if (!rt.device) {
-    // The router's settings are in Settings > Routers (settingsrouterdetail.js shows the router on showRouter).
-    const go = btn('', 'Open router settings', () => emit('showRouter', rt.id));
-    go.dataset.act = `router-settings-${rt.uid}`;
-    notes.push(el('span', 'bl-hint sode__hint', "Protect is off for this router, because Sode's device number is 0."), go);
-  }
   const res = results[rt.uid];
   if (res) notes.push(el('span', res.ok ? 'bl-hint sode__hint sode__pgroup-result' : `${tone('error', 'note')} sode__pgroup-result`, res.text));
   if (notes.length) head.append(el('div', 'sode__pgroup-notes', ...notes));
@@ -309,7 +305,11 @@ function draw() {
   if (document.activeElement !== find) drawTools(all, rts);
   else updateCounts(all, rts);
   countEl.textContent = countLine(all, rts, F);
-  freeAll.disabled = !all.some((r) => r.hold.sode) || !rts.some((rt) => !freeBlock(rt, linked()));
+  const why = freeAllBlock(all, rts);
+  freeAll.disabled = !!why;
+  freeWhy.textContent = why;
+  freeWhy.hidden = !why;
+  drawOff(rts, many);
   if (ask) {
     const n = host.querySelector(`[data-hold="${CSS.escape(ask.key)}"]`);
     (n?.querySelector(ask.ready ? '[data-act="confirm"]' : '[data-act="cancel"]') || n)?.focus({ preventScroll: true });
@@ -317,6 +317,33 @@ function draw() {
     const sel = focusKey ? `[data-hold="${CSS.escape(focusKey)}"] [data-act="${focusAct}"]` : `[data-act="${focusAct}"]`;
     host.querySelector(sel)?.focus({ preventScroll: true });
   }
+}
+
+// Why Free Sode's Protects is off, or '' when it is on. One reason: the first router's, when no router can free.
+function freeAllBlock(all, rts) {
+  if (!all.some((r) => r.hold.sode)) return 'Sode has no Protect to free.';
+  const blocks = rts.map((rt) => freeBlock(rt, linked()));
+  if (blocks.some((b) => !b)) return '';
+  return blocks.length === 1 || !linked() ? blocks[0] : 'No router with a Protect of Sode can free it now.';
+}
+
+// The routers with Protect off: a note above the list, with the way to their settings. Drawn again only when the
+// routers change, so a focused button keeps its focus.
+function drawOff(rts, many) {
+  const off = rts.filter((rt) => !rt.device);
+  const key = JSON.stringify(off.map((rt) => [rt.uid, rt.prefix, rt.title, many]));
+  if (offBox.dataset.offKey === key) return;
+  offBox.dataset.offKey = key; // not data-key: the Settings form reads each [data-key] as a field.
+  offBox.hidden = !off.length;
+  offBox.replaceChildren(
+    ...off.map((rt) => {
+      // The router's settings are in Settings > Routers (settingsrouterdetail.js shows the router on showRouter).
+      const go = btn('', 'Open router settings', () => emit('showRouter', rt.id));
+      go.dataset.act = `router-settings-${rt.uid}`;
+      const name = many ? el('strong', null, `Router ${rt.prefix}`) : null;
+      return el('p', 'bl-note sode__pnote', name, el('span', null, "Protect is off for this router, because Sode's device number is 0."), go);
+    }),
+  );
 }
 
 // While the find box has focus, its row of tools stays; only the counts and the pressed buttons change.

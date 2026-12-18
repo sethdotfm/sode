@@ -550,3 +550,23 @@ Types:
 - **Workaround:** `.sode__scrim > .bl-modal { min-width: min-content }`.
 - **Found by:** agent
 - **Reported:** no
+
+### 2026-12-17 · gap · A combobox list has the menu's corners, not the field's
+
+- **Kit version:** 0.2.2
+- **Where:** web/index.html (`#settings-find`, `#settings-found`), web/base.css (`.sode__found`)
+- **What happened:** The kit has no combobox list. A list of matches under a search field is a `bl-menu`, which has the overlay corners (`--bl-radius-overlay`, 10px). The field above it has the input corners (`--bl-radius-input`, 8px). The owner asked for a list with the corners and the edge of its field.
+- **What was expected:** A combobox part, or a `bl-menu` modifier for a list under a field: the field's width, corners and edge.
+- **Workaround:** none; Sode sets only the list's width (the field's).
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-17 · problem · A disabled button is hard to read
+
+- **Kit version:** 0.2.2
+- **Where:** web/vendor/belay-ui/css/bl.css (`.bl-btn:disabled`), for example Free Sode's Protects… in Settings > Protects and Clear on the main page
+- **What happened:** A disabled button has `--bl-text-disabled` text and `opacity: 0.55` on top. In dark the label almost goes. GUIDE.md says a disabled control tells why, so its label must stay readable.
+- **What was expected:** One of the two, so the label keeps enough contrast to read.
+- **Workaround:** none; Sode adds no fade of its own and says why beside the button or in its tip.
+- **Found by:** agent
+- **Reported:** no

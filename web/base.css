@@ -90,6 +90,14 @@
   min-width: 0;
   padding: var(--bl-space-2) var(--bl-space-4);
 }
+/* The icon and the name of a node: one item on one line. The banner sizes its map to its content, which squeezes a
+   node that can wrap. A narrow window lets a long router name wrap again. */
+.sode__down-name {
+  align-items: center;
+  display: inline-flex;
+  gap: inherit;
+  white-space: nowrap;
+}
 /* A wire: line, status (glyph and word, as the top bar's status), line. The status sits on the wire. */
 .sode__down-link {
   align-items: center;
@@ -129,9 +137,6 @@
 .sode__down-why > .bl-text-mono {
   /* Down with two or more routers: one reason for each router, one to a line. */
   white-space: pre-line;
-}
-[data-conn="down"] .sode__conn {
-  display: none;
 }
 /* The window frame: a layer the size of the window that carries the kit's window state (bl-state-offline,
    bl-state-commit, bl-state-busy; windowstate.js). An outline on <html> goes under a dialog's scrim and the page's big
@@ -479,14 +484,16 @@
 .sode__find .bl-input {
   width: 100%;
 }
+/* The kit's menu, as wide as the search box above it. */
 .sode__found {
   list-style: none;
   margin: 0;
   max-height: 60vh;
+  min-width: 0;
   overflow-y: auto;
-  padding: 0;
   position: absolute;
   inset-inline: 0;
+  width: auto;
   z-index: 2;
 }
 .sode__found li {
@@ -500,6 +507,8 @@
 #settings-find-none {
   inset-inline: 0;
   margin: 0;
+  min-width: 0;
+  width: auto;
   padding: var(--bl-space-2) var(--bl-space-3);
   position: absolute;
   z-index: 2;
@@ -520,7 +529,6 @@
   .sode__toc {
     flex-direction: column;
     left: max(var(--bl-space-4), calc(50% - var(--sode-page-bar) / 2 - var(--sode-settings-w) / 2 - 12.5rem - var(--bl-space-8)));
-    overflow-x: hidden;
     position: fixed;
     /* Under the page header too, which wraps to more rows at a large Scale (bar.css). */
     top: calc(max(10vh, var(--sode-bar-h, 0px) + var(--bl-space-5)) + var(--sode-down-h, 0px) + var(--sode-notsaved-h, 0px));
@@ -617,6 +625,32 @@
 .sode__pbar {
   justify-content: space-between;
   margin: var(--bl-space-3) 0;
+}
+/* Free Sode's Protects and, while it is off, the reason before it. */
+.sode__pfreeall {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bl-space-2) var(--bl-space-4);
+  justify-content: flex-end;
+  margin-left: auto;
+}
+/* Protect off: one note for each such router above the list, the link after the words. */
+.sode__pnotes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bl-space-2);
+  margin-bottom: var(--bl-space-3);
+}
+.sode__pnotes[hidden] {
+  display: none;
+}
+.sode__pnote {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bl-space-3);
+  margin: 0;
 }
 /* Add tie line and the find box: one row above the .sode__pbar row of the router filter. */
 .sode__ptools--top {
@@ -1164,7 +1198,10 @@
     gap: var(--bl-space-2);
     padding: var(--bl-space-1) var(--bl-space-3);
   }
-  .sode__down .sode__down-node > .bl-icon {
+  .sode__down .sode__down-name {
+    white-space: normal;
+  }
+  .sode__down .sode__down-name > .bl-icon {
     height: var(--bl-icon-size-sm);
     width: var(--bl-icon-size-sm);
   }
@@ -1768,4 +1805,15 @@ button.sode-up__bar:not(:disabled):hover {
   flex-direction: column;
   gap: var(--bl-space-2);
   padding-block: var(--bl-space-2);
+}
+/* An empty Bookmarks strip: the kit's empty note on the strip's one row, not a centred block. */
+.sode__sets-empty {
+  align-items: flex-start;
+  margin: 0 auto 0 0;
+  padding: 0;
+  text-align: left;
+}
+/* The kit's empty note in a small list: less room round it than in a pane. */
+.sode__empty {
+  padding: var(--bl-space-5);
 }

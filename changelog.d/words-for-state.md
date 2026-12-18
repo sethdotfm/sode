@@ -1,0 +1,5 @@
+- Changed: The Lost link banner puts each icon on the line of its name, "Sode server" too. With more than one router, each router says its own state ("down" or "never connected"). The Server and Router status stays in the page header while the banner shows.
+- Changed: The Settings search list is as wide as the search box, and it and the focus ring of the box are no longer cut. "No match" says what to try next.
+- Changed: Settings > Protects says why Free Sode's Protects is off, beside the button. "Protect is off for this router" is now a note above the list, with Open router settings, not a row of the list.
+- Changed: When a button is off, its tip says why. This is true for Clear, Move up, Move down, the /log Download and Load older buttons, and each button that needs the link.
+- Changed: Empty lists use the kit's empty note and say how to fill them. This is true for History, the Bookmarks strip, API keys, API clients, checkpoints and panel templates.

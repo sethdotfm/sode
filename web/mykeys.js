@@ -83,7 +83,7 @@ onMsg('keyListOwnResult', (m) => {
             if (!wsSend({ t: 'keyRevoke', keyId: k.id, id: ++listSeq })) say(LINK_DOWN);
           }),
         )
-      : [el('p', 'bl-hint sode__hint', 'No API keys')]),
+      : [el('div', 'bl-empty sode__empty', el('p', 'bl-empty__msg', 'No API keys. Press Make key to make one.'))]),
   );
 });
 onMsg('keyRevokeResult', (m) => {

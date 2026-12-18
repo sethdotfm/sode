@@ -82,7 +82,7 @@ export function initTemplates(editor) {
       listBox.replaceChildren();
       if (templates === null) return void listBox.append(el('p', 'bl-hint sode__hint', 'Loading templates.'));
       const { me, everyone } = groupTemplates(templates);
-      if (!templates.length) listBox.append(el('p', 'bl-hint sode__hint', 'No templates yet.'));
+      if (!templates.length) listBox.append(el('div', 'bl-empty sode__empty', el('p', 'bl-empty__msg', 'No templates yet. Press Save template to add one.')));
       for (const [label, group] of [
         ['Me', me],
         ['Everyone', everyone],
