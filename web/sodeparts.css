@@ -45,6 +45,10 @@
 .sode-chip--tie {
   border-left: var(--bl-rolebar-w) solid var(--bl-tieline);
 }
+/* A staged destination (G8): the role bar is orange. Put it after sode-chip--dst, which it replaces. */
+.sode-chip--staged {
+  border-left: var(--bl-rolebar-w) solid var(--bl-view);
+}
 /* A chip in a chip (a Via mark in a Feeding chip) is as high as its line. */
 .sode-chip .sode-chip {
   --sode-chip-h: auto;
