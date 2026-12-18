@@ -26,6 +26,7 @@ import {
   routerCounts,
   carries,
 } from './tielinerules.js';
+import { tone } from './tones.js';
 
 const section = $('tielines-app').closest('fieldset');
 const app = $('tielines-app');
@@ -115,7 +116,7 @@ function stateCell(r) {
   // Name moved: the tie line works on. Edit and Save tie line store the names now.
   const moved = movedLines(r.t, shownEnd);
   if (moved.length) {
-    parts.push(el('span', 'bl-badge bl-badge--warn', 'Name moved'));
+    parts.push(el('span', tone('warn', 'badge'), 'Name moved'));
     parts.push(el('span', 'bl-hint sode__hint', `${moved.join('; ')}. Edit and save to keep the names now.`));
   }
   return el('td', 'sode__tstate', el('div', 'sode__tstate-in', ...parts));

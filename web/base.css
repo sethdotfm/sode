@@ -310,11 +310,12 @@
   display: flex;
   gap: var(--bl-space-3);
 }
-/* A Take that just succeeded is routed green, and the kit's ok alert is grey (docs/color-roles.md, KIT-FEEDBACK.md).
-   The fill and edge mix as bl-alert's own do. */
-.sode-alert--routed {
-  background: color-mix(in srgb, var(--bl-confirm) 14%, var(--bl-surface-raised));
-  border-color: color-mix(in srgb, var(--bl-confirm) 60%, var(--bl-surface-raised));
+/* A staged destination's badge is orange (G8, tones.js). The kit has no badge for --bl-view, so this mixes the fill,
+   rim and ink as the kit's own badge tones do; the lamp is currentColor. */
+.sode-badge--staged {
+  background: color-mix(in srgb, var(--bl-view) 12%, transparent);
+  border-color: color-mix(in srgb, var(--bl-view) 45%, transparent);
+  color: var(--bl-view);
 }
 /* Cards keep off the page's big scroll bar, as the status in the corner does (.sode__conn). */
 .sode-toasts {

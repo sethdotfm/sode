@@ -4,6 +4,7 @@ import { el } from './core.js';
 import { btn, opt, labeled } from './formbits.js';
 import { question } from './modal.js';
 import { pageLabel } from './panelpages.js';
+import { tone } from './tones.js';
 
 let shown = null;
 
@@ -12,7 +13,7 @@ export function askCopyTo(pages, from, back) {
   shown?.close(null);
   const pick = el('select', { class: 'bl-select', id: 'ed-copyto-page' });
   pick.append(...pages.map((p, i) => (i === from ? null : opt(String(i), `Page ${i + 1}${p.name?.trim() ? `, ${pageLabel(p, i)}` : ''}`))).filter(Boolean));
-  const warn = el('p', { class: 'bl-note bl-note--warn', id: 'ed-copyto-warn', hidden: true });
+  const warn = el('p', { class: tone('warn', 'note'), id: 'ed-copyto-warn', hidden: true });
   // The question about cells it replaces stands until the pick changes.
   let asked = -1;
   const go = btn(

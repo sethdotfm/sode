@@ -32,6 +32,7 @@ import { pagesOf } from './panelpages.js';
 import { NAV_KINDS, landingPage, pageIndex, wrapOf } from './panelnav.js';
 import { savedPage, keepPage } from './pagekeep.js';
 import { tiesOn, crossing, affectedLines } from './paneltierules.js';
+import { setTone } from './tones.js';
 
 // The status of a take across routers that waits for its second Take.
 const tieAskText = (plan) => `${affectedLines(plan).join('. ')}. Press Take again to send.`;
@@ -89,7 +90,7 @@ export function buttonsBody(ctx, first) {
     showNote(ui.status, err ? errorText(err, names) : ask || undoneText(undone, names) || routersDownText(ctx.places(), down, cells));
     const ok = !!undone && !undone.failed.length;
     ui.status.classList.toggle('sode-panel__status--ok', ok);
-    ui.status.classList.toggle('bl-note--error', !ok);
+    setTone(ui.status, ok ? 'info' : 'error', 'text');
   };
   const build = () => buildGrid(ui.grid, panel, cells, onPress, { down: holdDown, cancel: holdCancel }, art);
   let grid = build();

@@ -4,6 +4,7 @@ import { btn } from './formbits.js';
 import { namePicker } from './namepick.js';
 import { modal } from './modal.js';
 import { pinShow, hidePin } from './pinshow.js';
+import { tone } from './tones.js';
 
 // name: {placeholder, label, missing} adds a name picker. send(pin, name) returns false when it could not send; the
 // caller then calls fail or close. onClose(sent) runs on every close. dropCloses: a socket drop loses the answer.
@@ -23,7 +24,7 @@ export function pinPrompt({ id, title, go: goText, name, pin: pinProps, extra = 
   }
   const pin = el('input', { class: 'bl-input', type: 'password', inputMode: 'numeric', id: `${id}-pin`, autocomplete: 'off', ...pinProps });
   const why = el('p', { class: 'sode__pinprompt-why', hidden: true });
-  const err = el('div', { class: 'bl-note bl-note--error', role: 'alert', hidden: true });
+  const err = el('div', { class: tone('error', 'note'), role: 'alert', hidden: true });
   const go = btn('bl-btn--ok', goText, submit, `${id}-go`);
   const m = modal({
     titleId: `${id}-title`,

@@ -27,6 +27,7 @@ import {
   rowResult,
   rowStatus,
 } from './protectlistrules.js';
+import { tone } from './tones.js';
 
 const DONE_MS = 2000; // how long a freed row shows "Protect freed" before it goes
 
@@ -128,7 +129,7 @@ function rowNode(r, rt) {
     node.dataset.done = d.busy ? 'busy' : d.ok ? 'ok' : 'error';
     const words = el(
       'span',
-      d.busy || d.ok ? 'sode__prow-result' : 'bl-note bl-note--error sode__prow-result',
+      d.busy || d.ok ? 'sode__prow-result' : `${tone('error', 'note')} sode__prow-result`,
       icon(d.busy ? 'loader-circle' : d.ok ? 'circle-check' : 'circle-x'),
       el('span', null, d.text),
     );
@@ -195,7 +196,7 @@ function groupNode(g, many) {
     notes.push(el('span', 'bl-hint sode__hint', "Protect is off for this router, because Sode's device number is 0."), go);
   }
   const res = results[rt.uid];
-  if (res) notes.push(el('span', res.ok ? 'bl-hint sode__hint sode__pgroup-result' : 'bl-note bl-note--error sode__pgroup-result', res.text));
+  if (res) notes.push(el('span', res.ok ? 'bl-hint sode__hint sode__pgroup-result' : `${tone('error', 'note')} sode__pgroup-result`, res.text));
   if (notes.length) head.append(el('div', 'sode__pgroup-notes', ...notes));
   const sec = el(
     'tbody',

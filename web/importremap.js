@@ -7,6 +7,7 @@ import * as T from './remaptermrules.js';
 import { newSelection } from './remapselectrules.js';
 import { LIST_HELP, selectList } from './remaplist.js';
 import { TERM_CHOICE, termView } from './remapterms.js';
+import { tone } from './tones.js';
 
 const KIND = { source: 'Source', destination: 'Destination' };
 
@@ -203,7 +204,7 @@ export function remapView(st, { off, onChange, onRouter, fmt }) {
     const target = rm.targets.find((x) => x.uid === st.targets[r.uid]);
     if (!target) continue;
     const note = M.namesNote(target, fmt);
-    if (note) list.append(el('p', `bl-note${target.noNames ? ' bl-note--warn' : ''} sode__xi-offline`, note));
+    if (note) list.append(el('p', `${tone(target.noNames ? 'warn' : 'info', 'note')} sode__xi-offline`, note));
     const need = rows.filter(M.needsChoice);
     const moved = rows.filter((x) => x.state === 'moved');
     const asIs = rows.length - need.length - moved.length;

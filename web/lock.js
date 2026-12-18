@@ -66,6 +66,7 @@ import { layout, onLayout } from './layout.js';
 import { namePicker } from './namepick.js';
 import { listedUser } from './namepickrules.js';
 import { motionMs, moveBrand, fitBrand } from './lockbrand.js';
+import { tone } from './tones.js';
 
 let heldUser = heldUserKept();
 const page = pageType(location.pathname);
@@ -142,7 +143,7 @@ function build() {
   if (root) return;
   brand = el('h1', 'sode-lock__brand', 'Sode');
   offlineText = el('span', null, 'Offline, locked');
-  offlineLine = el('p', 'bl-status sode-lock__offline', el('span', { class: 'bl-dot bl-dot--error', 'aria-hidden': 'true' }), offlineText);
+  offlineLine = el('p', 'bl-status sode-lock__offline', el('span', { class: tone('error', 'dot'), 'aria-hidden': 'true' }), offlineText);
   modeLine = el('p', 'bl-text-strong sode-lock__mode');
   modeLine.hidden = true;
   state = el('p', 'bl-text-muted sode-lock__state', 'Locked');
@@ -277,7 +278,7 @@ function say(text, bad = false) {
   if (!root) return;
   msg.textContent = text;
   // Always a note, so its box keeps one height whether it says something or not.
-  msg.className = `bl-note sode-lock__msg${bad ? ' bl-note--error' : ''}`;
+  msg.className = `${tone(bad ? 'error' : 'info', 'note')} sode-lock__msg`;
 }
 
 function render() {
@@ -441,7 +442,7 @@ function feedback(text, kind, ms = 0, shake = false) {
   clearTimeout(fbTimer);
   // The words carry the status; a wrong PIN also gets the kit's error dot.
   dotsEl.className = `${DOTS} bl-status is-text is-${kind}`;
-  dotsEl.replaceChildren(...(kind === 'bad' ? [el('span', { class: 'bl-dot bl-dot--error', 'aria-hidden': 'true' })] : []), text);
+  dotsEl.replaceChildren(...(kind === 'bad' ? [el('span', { class: tone('error', 'dot'), 'aria-hidden': 'true' })] : []), text);
   dotsEl.removeAttribute('aria-hidden');
   dotsEl.setAttribute('role', 'status');
   if (motionMs() && dotsEl.animate) {

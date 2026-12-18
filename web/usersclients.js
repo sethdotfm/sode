@@ -6,6 +6,7 @@ import { expiryFrom, keyNameProblem, keysByOwner, ownerText } from './keyrules.j
 import { keyRow, secretNode } from './keyview.js';
 import { btn, labeled, opt } from './formbits.js';
 import { askRecheck } from './recheck.js';
+import { tone } from './tones.js';
 
 const MAX_CLIENTS = 12; // config.MaxAPIClients
 
@@ -14,7 +15,7 @@ export function makeClientsTab({ users, touched, adopt }) {
   const rows = el('div');
   const keyHost = el('div', 'sode__key-list');
   const shown = el('div');
-  const err = el('div', 'bl-note bl-note--error');
+  const err = el('div', tone('error', 'note'));
   err.setAttribute('role', 'alert');
   err.hidden = true;
   let rid = 0;

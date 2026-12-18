@@ -2,6 +2,7 @@
 
 import { $, el, S, off, routerData } from './core.js';
 import { parseFilter, filterText, compileFilter, filterProblem } from './filter.js';
+import { tone } from './tones.js';
 
 const KINDS = [
   ['name', 'Name contains'],
@@ -210,7 +211,7 @@ export function editor(key, { read, write, mode }) {
       });
       body = el('div', 'sode__filters-rules', ...ed.rows.map(rowNode), el('div', null, add));
     }
-    const err = el('div', 'bl-note bl-note--error');
+    const err = el('div', tone('error', 'note'));
     err.setAttribute('role', 'alert');
     err.hidden = true;
     box.replaceChildren(head, body, el('div', 'bl-hint sode__hint sode__filters-preview'), err);

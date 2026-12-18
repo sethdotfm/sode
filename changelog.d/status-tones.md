@@ -1,0 +1,4 @@
+- Changed: Each status has one color on every page. A Take that succeeded has a grey result banner, not green. A History row that Failed says so in red.
+- Changed: A Protect or a Router lock shows its shield and words in the text color, not amber. The note for routers that are down is red.
+- Changed: An approval card is grey while it waits. A change that waits for an Approval has a grey note, not red. A refused save is red under its field and in the save bar.
+- Changed: On a Buttons panel, a viewed destination has an orange tint and ring. In the light theme it no longer looks red. A staged source is orange as its destination is, not green, so a staged route and a routed one look different. The "Staged" badge in the Confirm is orange.

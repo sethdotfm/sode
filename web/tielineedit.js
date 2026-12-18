@@ -7,6 +7,7 @@ import { el, S, boxSearch, numText, routerData } from './core.js';
 import { btn } from './formbits.js';
 import { combobox } from './widgets.js';
 import { fillName, otherRouter, endOfItem } from './tielinerules.js';
+import { tone } from './tones.js';
 
 const MATCHES = 8;
 
@@ -111,7 +112,7 @@ export function tieEditor(t, { defRouter = '', onSave, onClose }) {
   const editing = t?.id || '';
   let auto = t ? (itemOf(t.to, 'src')?.name || '').trim() : '';
   const fromDef = () => from.end?.router || defRouter || firstUid();
-  const err = el('p', { class: 'bl-note bl-note--error sode__presult sode__tedit-err', role: 'alert' });
+  const err = el('p', { class: `${tone('error', 'note')} sode__presult sode__tedit-err`, role: 'alert' });
   const nameBox = el('input', { class: 'bl-input', id: 'tieline-name', maxLength: 32, spellcheck: false, autocomplete: 'off' });
   nameBox.value = t?.name || '';
   const go = () => submit();

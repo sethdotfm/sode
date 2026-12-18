@@ -4,6 +4,7 @@ import { btn } from './formbits.js';
 import { sessionFetch, jsonCall } from './sessionkey.js';
 import { defaultFor, artOf, artBOf } from './panellook.js';
 import { defaultNote, defaultBody, takesDefault } from './editorrules.js';
+import { tone } from './tones.js';
 
 const send = jsonCall(sessionFetch, {
   down: 'Sode did not answer, so the Default artwork was not changed.',
@@ -13,7 +14,7 @@ const send = jsonCall(sessionFetch, {
 // patch(fields) changes the selected cell; done() repaints the Cell tab after the defaults are read again.
 export function createDefaultRow({ ed, patch, done }) {
   const text = el('p', 'bl-hint sode__hint');
-  const warn = el('div', 'bl-note bl-note--warn');
+  const warn = el('div', tone('warn', 'note'));
   warn.id = 'ed-default-warn';
   const said = el('p', 'bl-hint sode__hint');
   said.setAttribute('role', 'status');

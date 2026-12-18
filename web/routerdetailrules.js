@@ -4,6 +4,7 @@
 
 import { parseLevelsAs, levelInputOf, levelLabelOf, levelsTextAs } from './levels.js';
 import { routerLevelsOf } from './routerlevelrules.js';
+import { tone } from './tones.js';
 
 // Every setting of a router, in the order of the detail view. Keep in step with ROUTER_SETTINGS in core.js and
 // routerAttrs in internal/app/onesavefields.go.
@@ -283,9 +284,9 @@ export const hasProblem = (key, errors) => (!!key && key !== 'connected') || err
 export function rowMarks({ first, many, isNew, removed, edited }) {
   const out = [];
   if (first && many) out.push({ text: 'Default', cls: 'bl-badge' });
-  if (isNew) out.push({ text: 'New', cls: 'bl-badge bl-badge--warn' });
-  else if (removed) out.push({ text: 'Remove on Save', cls: 'bl-badge bl-badge--warn' });
-  else if (edited) out.push({ text: 'Edited', cls: 'bl-badge bl-badge--warn' });
+  if (isNew) out.push({ text: 'New', cls: tone('warn', 'badge') });
+  else if (removed) out.push({ text: 'Remove on Save', cls: tone('warn', 'badge') });
+  else if (edited) out.push({ text: 'Edited', cls: tone('warn', 'badge') });
   return out;
 }
 

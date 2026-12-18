@@ -33,6 +33,7 @@ import { onMyRights } from './editorrights.js';
 import { nextAfter, nextAdd } from './boxlist.js';
 import { strong, destPart, takeQuestion, planItemHead } from './confirmtext.js';
 import { noteSent, noteOwn } from './stepback.js';
+import { tone } from './tones.js';
 export { showResult, resultNode } from './banner.js';
 export { nameStem } from './boxlist.js';
 
@@ -456,7 +457,7 @@ function itemSummary(item, boxed, prot, since) {
         'div',
         'sode__route',
         levelBar(r.levels, uid),
-        el('span', 'bl-badge bl-badge--warn', 'Changed since'),
+        el('span', tone('warn', 'badge'), 'Changed since'),
         `now ${tallyText(r.src, uid)}; undo will replace it`,
       ),
     ),
@@ -480,7 +481,7 @@ export function planSummary(plan, { prot = new Map(), spaceHint = false } = {}) 
     plan.warnings?.length
       ? el(
           'div',
-          'bl-alert bl-alert--warn',
+          tone('warn', 'alert'),
           el('div', null, el('div', 'bl-alert__title', `${plan.warnings.length} left out`), ...plan.warnings.map((l) => el('div', null, l))),
         )
       : null,
@@ -512,7 +513,7 @@ function mixedParts(plan, prot) {
   const itemBox = (x, n) => {
     const p = shown.has(x.i) ? null : prot.get(x.i);
     shown.add(x.i);
-    const badge = x.staged ? el('span', 'bl-badge sode__plan-staged', 'Staged') : null;
+    const badge = x.staged ? el('span', `${tone('staged', 'badge')} sode__plan-staged`, 'Staged') : null;
     return planItemBox({ ...x.i, groups: x.groups }, `${n + 1}/${total}`, p, false, badge);
   };
   return [

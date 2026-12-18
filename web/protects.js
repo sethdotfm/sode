@@ -5,6 +5,7 @@
 
 import { el, S, on, emit, onMsg, wsSend, icon, dstItem, labelNode, routerOfItem, routerData, protectsOf, itemsKnown, LINK_DOWN, setTip } from './core.js';
 import { keyLabel } from './keys.js';
+import { tone } from './tones.js';
 import { levelBar, levelText, allLevels } from './levelview.js';
 import { showResult } from './banner.js';
 import {
@@ -76,12 +77,11 @@ export function everyHold() {
 // The holds on a destination item, on its own router.
 const stateOf = (dst) => protectState(dst.n, routerOfItem(dst));
 
-// The one chip of a Protect or Router lock, in every view and in History: icon and words, with no status square.
-// An 'info' status (your own hold) is neutral: blue has no state job (docs/color-roles.md).
-const CHIP = { warn: 'bl-badge bl-badge--warn', error: 'bl-badge bl-badge--error' };
-export const protectChip = (look, text) => el('span', `${CHIP[look.status] || 'bl-badge'} sode__status-badge sode__hold-chip`, icon(look.icon), text);
+// The one chip of a Protect or Router lock, in every view and in History: icon and words, with no status square. Every
+// hold is the neutral protect tone, whoever set it: the shield and the words say it (docs/color-roles.md).
+export const protectChip = (look, text) => el('span', `${tone('protect', 'badge')} sode__status-badge sode__hold-chip`, icon(look.icon), text);
 
-// The chip of one hold: its icon and color (holdLook), and the words (holdLabel).
+// The chip of one hold: its icon (holdLook) and the words (holdLabel).
 export function holdBadge(h) {
   const b = protectChip(holdLook(h), holdLabel(h));
   b.dataset.owner = h.owner;

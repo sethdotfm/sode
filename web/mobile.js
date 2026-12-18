@@ -40,6 +40,7 @@ import { presetAdd } from './presetadd.js';
 import { combobox, feeding } from './widgets.js';
 import { mobileHistory, closeSwipes } from './mobilehistory.js';
 import { mobileConfirm } from './mobileconfirm.js';
+import { tone } from './tones.js';
 
 const STEPS = ['src', 'dst', 'lvl'];
 const PROMPT = { src: 'Source', dst: 'Destination', lvl: 'Levels' };
@@ -373,7 +374,7 @@ function summary() {
         'lvl',
         levels
           ? el('span', 'bl-num sode-m__sum-lvls', oneLevel(lvlRouter()) ? 'All levels' : levelText(levels, lvlRouter()))
-          : el('span', 'bl-badge bl-badge--error', 'Not valid'),
+          : el('span', tone('error', 'badge'), 'Not valid'),
         levels && lvl.empty() && !oneLevel(lvlRouter()) ? sumNone(`(${defaultLevelsWord(lvlRouter())})`) : null,
       ),
   };

@@ -6,6 +6,7 @@ import { modal } from './modal.js';
 import { pinShow, hidePin } from './pinshow.js';
 import { listedUser } from './namepickrules.js';
 import { pinForm, pinNeededAsk } from './lockrules.js';
+import { tone } from './tones.js';
 
 const field = (id, label, auto) => {
   const input = el('input', { class: 'bl-input', type: 'password', id, inputMode: 'numeric', autocomplete: auto, spellcheck: false });
@@ -42,7 +43,7 @@ export function buildChangePin() {
   let asked = '';
   const say = (text, bad) => {
     note.textContent = text;
-    note.className = `sode-lock__pin-note${bad ? ' bl-note bl-note--error' : ''}`;
+    note.className = `sode-lock__pin-note${bad ? ` ${tone('error', 'note')}` : ''}`;
   };
   function closePin() {
     dlg.hide();

@@ -33,6 +33,7 @@ import {
   FIRE_MODE_TIP,
 } from './setupwizardrules.js';
 import { readTab, writeTab } from './store.js';
+import { setTone } from './tones.js';
 
 const root = document.documentElement;
 let d = null; // the answers; null while the wizard is closed
@@ -75,7 +76,7 @@ function footNote(text, kind = '') {
   n.classList.toggle('is-busy', kind === 'busy');
   n.classList.toggle('bl-hint', kind !== '');
   n.classList.toggle('bl-note', kind === '');
-  n.classList.toggle('bl-note--error', kind === '');
+  setTone(n, kind === '' ? 'error' : 'info', 'text');
 }
 const showProblem = () => {
   const text = stepProblem(d, at, max());

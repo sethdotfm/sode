@@ -6,6 +6,7 @@ import { $, el, request } from './core.js';
 import { applyBrowser } from './browserapply.js';
 import { restorePinProblem, pinMistake, restoreFailedText, restoreRefused } from './setupwizardrules.js';
 import { pinShow } from './pinshow.js';
+import { setTone } from './tones.js';
 
 const KEY_HEADER = 'X-Sode-Setup'; // setupKeyHeader in internal/app/setuprestore.go
 
@@ -36,7 +37,7 @@ function say(text, kind = '') {
   n.classList.toggle('is-busy', kind === 'busy');
   n.classList.toggle('bl-hint', kind !== '');
   n.classList.toggle('bl-note', kind === '');
-  n.classList.toggle('bl-note--error', kind === '');
+  setTone(n, kind === '' ? 'error' : 'info', 'text');
 }
 
 async function send(file, pin = '') {

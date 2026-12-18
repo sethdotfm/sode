@@ -1,10 +1,9 @@
 // Imported by the Sode page and the panels pages, so a watcher is told on either.
 import { el, icon, onMsg, wsSend, setTip } from './core.js';
 import { noticeText, badgeText, bannerText, clearNote, shouldNotify, lostText } from './panelwatchrules.js';
+import { tone } from './tones.js';
 
 const TOAST_MS = 20000;
-// A panel that came back is healthy, so its toast has no color (docs/color-roles.md).
-const TOAST = { warn: 'bl-toast bl-toast--warn', error: 'bl-toast bl-toast--error' };
 let stack = null;
 let badge = null;
 
@@ -12,7 +11,7 @@ function host() {
   if (stack) return stack;
   stack = el('div', 'bl-toast-stack sode-toasts');
   stack.setAttribute('aria-live', 'polite');
-  badge = el('a', 'bl-badge bl-badge--error');
+  badge = el('a', tone('error', 'badge'));
   badge.href = 'panels';
   badge.hidden = true;
   badge.dataset.panelBadge = '';
@@ -36,7 +35,8 @@ function toast(n) {
   close.setAttribute('aria-label', 'Dismiss');
   const node = el(
     'div',
-    TOAST[t.kind] || 'bl-toast bl-toast--ok',
+    // A panel that came back is healthy, so its toast has no color (tones.js).
+    tone(t.kind, 'toast'),
     el('span', 'bl-toast__icon', icon(t.kind === 'ok' ? 'wifi' : 'wifi-off')),
     el('div', 'bl-toast__body', el('div', 'bl-toast__title', title), msg),
     close,
@@ -128,7 +128,7 @@ function bannerNode() {
   return el(
     'div',
     'sode__banner-in',
-    el('div', 'bl-alert bl-alert--error', icon('wifi-off'), el('div', 'sode__banner-body', el('div', 'bl-alert__title', t.title), t.text), acts),
+    el('div', tone('error', 'alert'), icon('wifi-off'), el('div', 'sode__banner-body', el('div', 'bl-alert__title', t.title), t.text), acts),
   );
 }
 

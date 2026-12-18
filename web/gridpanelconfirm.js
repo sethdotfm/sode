@@ -10,6 +10,7 @@ import { strong, takeQuestion, planItemHead, nameList } from './confirmtext.js';
 import { keyConfirm } from './keyconfirm.js';
 import { levelSlot } from './levelbox.js';
 import { levelTextOf } from './levels.js';
+import { tone } from './tones.js';
 
 // The main page's level bar (levelview.js levelBar) with the levels passed in: a fixed slot per level.
 function levelBar(tally, on) {
@@ -108,7 +109,7 @@ export function gridSummary(plan, tally) {
     ? [
         el(
           'div',
-          'bl-alert bl-alert--warn',
+          tone('warn', 'alert'),
           el('div', null, el('div', 'bl-alert__title', `${plan.warnings.length} left out`), ...plan.warnings.map((l) => el('div', null, l))),
         ),
       ]

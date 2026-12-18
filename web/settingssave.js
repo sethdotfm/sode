@@ -6,6 +6,7 @@ import { $, el, S, on, onMsg, wsSend, sentence, labelText, LINK_DOWN } from './c
 import { fmtTime } from './device.js';
 import { layout } from './layout.js';
 import { setWindowState } from './windowstate.js';
+import { tone, setTone } from './tones.js';
 import { askRecheck } from './recheck.js';
 import { askApproval } from './approval.js';
 import { requesting, cancelRequest } from './approvalcards.js';
@@ -158,6 +159,10 @@ const formSource = {
 // A read section (Shown) saves through an Approval, so its rows are sent.
 const kept = (r) => (sectionView(sectionOfKey(r.key), role, layout() === 'phone') === 'hidden' ? 'your Role is not allowed to change this' : '');
 
+// A change that needs an Approval waits for one: not a failure, so it has no red. Any other refusal is a failure, in
+// the field's note and in the save bar alike.
+const refusedKind = (r) => (r.reason === 'needs Approval' ? 'waiting' : 'refused');
+
 function paintMarks() {
   for (const m of form.querySelectorAll('.sode__refused, .sode__preset-mark')) m.remove();
   paintPresetMarks();
@@ -170,7 +175,7 @@ function paintMarks() {
     const row = { key, sub: null };
     const note = refusalNote(r, (v) => show(row, v));
     const node = srcOf(key).node?.(key);
-    const mark = el('div', 'bl-note bl-note--warn sode__refused', node ? note : `${label(row)}: ${note}`);
+    const mark = el('div', `${tone(refusedKind(r), 'note')} sode__refused`, node ? note : `${label(row)}: ${note}`);
     mark.dataset.refused = key;
     if (node) (node.closest('.sode__field') || node.closest('.bl-check') || node).after(mark);
     else fieldset(key).append(mark);
@@ -266,7 +271,9 @@ function renderSaveState() {
   $('settings-path').replaceChildren(...row.hint(path));
 }
 
-export function showSaveErr(text) {
+// kind is a tones.js kind: refused, or waiting while every change that is left only waits for an Approval.
+export function showSaveErr(text, kind = 'refused') {
+  setTone($('settings-err'), kind, 'note');
   $('settings-err').textContent = text;
   $('settings-err').hidden = false;
 }
@@ -374,7 +381,8 @@ function done(saved) {
   paintMarks();
   const gaps = applied ? presetGaps(applied.target, liveNow()) : [];
   if (refused.size) {
-    showSaveErr(`${refused.size} ${refused.size === 1 ? 'change' : 'changes'} not saved.`);
+    const kind = [...refused.values()].every((r) => refusedKind(r) === 'waiting') ? 'waiting' : 'refused';
+    showSaveErr(`${refused.size} ${refused.size === 1 ? 'change' : 'changes'} not saved.`, kind);
     if (gaps.length) $('settings-err').append(stillDiffers(gaps));
   } else $('settings-err').hidden = true;
   if (!gaps.length || !refused.size) applied = null;
