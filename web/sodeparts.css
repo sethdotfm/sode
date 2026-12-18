@@ -54,3 +54,63 @@
   border-color: var(--bl-current);
   box-shadow: inset 0 0 0 var(--bl-border-w) var(--bl-current);
 }
+
+/* ---- sode-level: the level swatch (O2, docs/color-roles.md Level row) ----
+   One look for a level pick (a button with aria-pressed) and a level slot (a span, sode-level--on when on): square,
+   flat, no rim, no corners. On is a fill in the level's color (--sode-c) with black or white ink by contrast
+   (--sode-ink, levels.js inkFor). Off is a stripe in that color, so on against off is a shape, not only a color.
+   --sode-level-size is the one size; a place that needs another size sets it on a container. levelbox.js builds it. */
+:root,
+[data-density] {
+  --sode-level-size: calc(var(--bl-space-8) + var(--bl-space-1));
+}
+.sode-level {
+  align-items: center;
+  appearance: none;
+  background: var(--bl-surface-control);
+  border: 0;
+  box-sizing: border-box;
+  color: var(--bl-text);
+  display: inline-flex;
+  font-family: var(--bl-font-num);
+  font-size: var(--bl-text-xs);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--bl-weight-bold);
+  height: var(--sode-level-size);
+  isolation: isolate;
+  justify-content: center;
+  line-height: 1;
+  margin: 0;
+  min-height: 0;
+  min-width: var(--sode-level-size);
+  padding: 0 var(--bl-space-2);
+  position: relative;
+  white-space: nowrap;
+}
+.sode-level__mark {
+  background: var(--sode-c);
+  bottom: 0;
+  height: var(--bl-space-2);
+  left: 0;
+  position: absolute;
+  right: 0;
+  z-index: -1;
+}
+.sode-level:is(.sode-level--on, [aria-pressed="true"]) {
+  background: var(--sode-c);
+  color: var(--sode-ink, var(--bl-text-on-accent));
+}
+.sode-level:is(.sode-level--on, [aria-pressed="true"]) > .sode-level__mark {
+  height: auto;
+  top: 0;
+}
+button.sode-level {
+  cursor: pointer;
+}
+button.sode-level:not([aria-pressed="true"], :disabled):hover {
+  background: var(--bl-surface-hover);
+}
+button.sode-level:disabled {
+  color: var(--bl-text-disabled);
+  cursor: not-allowed;
+}

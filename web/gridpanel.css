@@ -842,6 +842,7 @@ html:has(.sode-gridpanel) {
   /* The height of the two rows of picks. All, Clear and Take use it, so they line up with the picks. */
   --sode-pick: calc(var(--bl-space-10) + var(--bl-space-1));
   --sode-picks-h: calc(2 * var(--sode-pick) + var(--bl-space-1));
+  --sode-level-size: var(--sode-pick);
   align-items: start;
   column-gap: var(--bl-space-2);
   display: grid;
@@ -850,21 +851,14 @@ html:has(.sode-gridpanel) {
   margin-bottom: var(--bl-space-3);
   row-gap: var(--bl-space-1);
 }
-.sode-gridpanel__levels .sode__pick {
-  height: var(--sode-pick);
-  min-width: var(--sode-pick);
-}
 .sode-gridpanel__levels .bl-btn.sode__all {
   height: var(--sode-picks-h);
   padding: 0 var(--bl-space-3);
 }
 /* A narrow mouse window keeps the main page's pick sizes, so the picks fit. */
 @media (max-width: 48rem) {
-  .sode-gridpanel__levels .sode__pick {
-    height: calc(var(--bl-space-8) + var(--bl-space-1));
-    min-width: calc(var(--bl-space-8) + var(--bl-space-1));
-  }
   .sode-gridpanel__levels {
+    --sode-pick: calc(var(--bl-space-8) + var(--bl-space-1));
     --sode-picks-h: calc(2 * (var(--bl-space-8) + var(--bl-space-1)) + var(--bl-space-1));
   }
 }
@@ -1459,10 +1453,6 @@ html:has(.sode-gridpanel) {
 /* The key list (panel.html): one long key row wraps, so the short rows keep their words near their keys. */
 #keys-dialog .sode__keys {
   grid-template-columns: fit-content(12rem) 1fr;
-}
-/* A disabled pick (an empty panel, gridpanelempty.js) takes no press. */
-.sode-gridpanel__levels .sode__pick:disabled {
-  cursor: not-allowed;
 }
 /* The two forms of a mode word share one place (gridpanelfindbox.js side). */
 .sode-gridpanel__find-side {

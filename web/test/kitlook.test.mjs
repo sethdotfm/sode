@@ -226,10 +226,10 @@ export const ALLOW = [
     ref: 'KIT-FEEDBACK.md: The role bar squares the corners of an input',
   },
   {
-    sel: /sode__(pick|lpick|slot)\b/,
-    prop: /^(color|background)$/,
-    why: "Level picks and level slots: a level that is on is filled with its color from the Level colors setting, the color the Grid's routed pie reads, and its number takes black or white ink by contrast",
-    ref: "KIT-FEEDBACK.md: No level button, and no ink token for text on a signal color; ADR 0014, The main page composer is Sode's own size (Option 2)",
+    sel: /^(button)?\.sode-level(__mark)?\b/,
+    prop: /^(appearance|background|border|color|font-family|font-size|font-variant-numeric|font-weight|line-height)$/,
+    why: "sode-level, the one level swatch: square, flat, no rim, filled in the level's color from the Level colors setting (the color the Grid's routed pie reads) when on and a stripe when off, its number in black or white ink by contrast",
+    ref: 'ADR 0015, Sode owns two visual parts (O2); KIT-FEEDBACK.md: No level button, and no ink token for text on a signal color',
   },
   {
     sel: /^\.sode-chip(--(sm|src|dst|tie)|\[aria-selected="true"\])?$/,
