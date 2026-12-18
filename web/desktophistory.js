@@ -262,8 +262,8 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
       for (const g of autoOpen) openGroups.delete(g);
       autoOpen.clear();
     }
-    histHead.hidden = !list.length;
-    histList.replaceChildren(histHead, ...list.map((r) => (r.f ? groupRow(r.f) : el('tbody', null, ...histRow(r.e)))));
+    // No head over an empty list: Chrome then keeps it a layout table, as before the head.
+    histList.replaceChildren(...(list.length ? [histHead] : []), ...list.map((r) => (r.f ? groupRow(r.f) : el('tbody', null, ...histRow(r.e)))));
     $('history-more').replaceChildren(...[emptyNote(list, pager.fetching()), pager.button()].filter(Boolean));
     if (scroll === true && keyMode()) histList.querySelector('.sode__hist-row--cur')?.scrollIntoView({ block: 'nearest' });
   }

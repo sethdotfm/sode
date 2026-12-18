@@ -460,10 +460,10 @@
 }
 
 /* One column for every section and the Save bar, as the kit's settings page. It holds a kit table's floor
-   (.bl-grid-body > .bl-table min-width) and the big scroll bar's room beside it. So the Routers tables fit with no
-   sideways scroll, also while their rows scroll. */
+   (.bl-grid-body > .bl-table min-width), the big scroll bar's room beside it and two edge widths. So the Routers
+   tables fit with no sideways scroll, also while their rows scroll. */
 .sode__settings {
-  --sode-settings-w: calc(var(--bl-page-min-w) + var(--sode-bigscroll-w));
+  --sode-settings-w: calc(var(--bl-page-min-w) + var(--sode-bigscroll-w) + 2 * var(--bl-border-w));
   align-items: stretch;
   gap: calc(var(--bl-space-10) + var(--bl-space-5));
   max-width: var(--sode-settings-w);
