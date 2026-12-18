@@ -175,5 +175,30 @@ func TestChromeSettingsFormRules(t *testing.T) {
 	})()`); over != "" {
 		t.Errorf("past the Save bar's right end: %s", over)
 	}
+
+	// The sticky Save bar covers no control that has focus: Tab from the top of Settings stops each one above the bar.
+	// Reduced motion, so each focus scroll ends before the next Tab (the kit scrolls smoothly).
+	b.call("Emulation.setEmulatedMedia", map[string]any{"features": []map[string]string{{"name": "prefers-reduced-motion", "value": "reduce"}}})
+	b.eval(`scrollTo(0, 0); document.getElementById('settings-find').focus(); true`)
+	var under []string
+	for i := 0; i < 400; i++ {
+		b.key("Tab", "Tab", 9, "")
+		hit := evalText(b, `(() => {
+			const e = document.activeElement, bar = document.querySelector('.bl-savebar');
+			if (!e || bar.contains(e)) return 'bar';
+			if (!e.closest('#settings-view > .sode__group') || !e.getClientRects().length) return '';
+			const r = e.getBoundingClientRect(), top = bar.getBoundingClientRect().top;
+			return r.bottom > top + 0.5 ? (e.id || e.className) + ' ends ' + (r.bottom - top).toFixed(1) + ' px under the bar' : '';
+		})()`)
+		if hit == "bar" {
+			break
+		}
+		if hit != "" {
+			under = append(under, hit)
+		}
+	}
+	if len(under) > 0 {
+		t.Errorf("controls under the Save bar when they take focus: %s", strings.Join(under, "; "))
+	}
 	b.check()
 }

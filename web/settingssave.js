@@ -494,4 +494,10 @@ export function initSave(toc) {
   on('saveSourceChanged', () => isOpen() && edited());
   onMsg('settingsSaveResult', settingsSaveResult);
   initInterruptions();
+  // base.css reads it as the page's scroll-padding-bottom, so a field that takes focus stops above the sticky Save bar,
+  // also while the bar holds a note and grows.
+  const bar = form.querySelector('.bl-savebar');
+  if (bar && typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => document.documentElement.style.setProperty('--sode-savebar-h', `${bar.offsetHeight}px`)).observe(bar);
+  }
 }

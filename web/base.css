@@ -473,6 +473,11 @@
   gap: calc(var(--bl-space-10) + var(--bl-space-5));
   max-width: var(--sode-settings-w);
 }
+/* The Save bar is sticky at the bottom: a field that takes focus or a search pick stops above it (settingssave.js
+   measures the bar). */
+:root[data-view="settings"] {
+  scroll-padding-bottom: calc(var(--sode-savebar-h, 0px) + var(--bl-space-3));
+}
 .sode__toc {
   position: sticky;
   top: var(--sode-down-h, 0px);
