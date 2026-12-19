@@ -1,5 +1,5 @@
 // Holds no state of its own: paintGrid is called after every change.
-import { el, icon, commitLook } from './core.js';
+import { el, icon, commitLook, whyTip } from './core.js';
 import { artOf, artBOf, artBBadge, cellScale, textHidden } from './panellook.js';
 import { currentLabel, nameCellText, presetKey, presetName, SHOW_KINDS, cellDown } from './panelrules.js';
 import { PAGE_KINDS, pageCellText } from './pagecells.js';
@@ -256,6 +256,14 @@ function takeLabel(st, cell, now) {
   return st.guard === 'hold' ? 'Hold to take' : 'Take';
 }
 
+// Why a Take cell is off (core.js whyTip). In Instant mode the cell has nothing to say, since a press of a source takes.
+function takeWhy(st, env, on) {
+  if (on || st.busy || st.mode !== 'take') return '';
+  if (!st.staged.length) return 'Nothing to take: no route is staged.';
+  if (st.staged.some((x) => env.protectedDsts?.has(x.dst))) return 'A staged destination is protected.';
+  return 'A staged route has no levels.';
+}
+
 export function paintGrid(grid, ctx) {
   const on = armed(ctx.st, ctx.env);
   grid.cells.forEach((cell, i) => {
@@ -277,6 +285,7 @@ export function paintGrid(grid, ctx) {
       b.style.setProperty('--wait-ms', `${ctx.st.holdAt ? GUARD_HOLD_MS : GUARD_DOUBLE_MS}ms`);
       b.disabled = !on;
       commitLook(b, true);
+      whyTip(b, takeWhy(ctx.st, ctx.env, on));
       b.classList.toggle('sode-panel__take--armed', on);
     }
   });

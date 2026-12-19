@@ -3,7 +3,7 @@
 
 import { $, el, on, emit, S, setTip } from './core.js';
 import { listedUser } from './namepickrules.js';
-import { ownPref, globalPref, defaultPref, myPref, setPref, pref } from './device.js';
+import { ownPref, defaultPref, myPref, setPref, pref } from './device.js';
 import { myDefaultButtons } from './mydefaults.js';
 import { profile, profileName, saveProfile } from './profile.js';
 import { PREFS } from './prefs.js';
@@ -18,13 +18,6 @@ export function initDeviceSettings({ form, reindex }) {
   };
 
   for (const s of form.querySelectorAll('select[data-gpref]')) s.replaceChildren(...prefOptions(s.dataset.gpref));
-
-  const originText = (name, v) => {
-    const text = PREFS[name].values[v];
-    if (myPref(name) === v) return `${text} (my default)`;
-    if (globalPref(name) === v) return `${text} (everyone's default)`;
-    return text;
-  };
 
   const myButtons = new Map();
   function myButton(select) {
@@ -95,7 +88,7 @@ export function initDeviceSettings({ form, reindex }) {
   }
 
   // Runs on any change of the settings in force, so "Everyone's default (value)" stays true under an open form, and
-  // Alt+Shift+T shows.
+  // Alt+Shift+T shows. Only the first option names a default, so a value set here never reads as the default it equals.
   function renderPrefs() {
     const user = profileName();
     for (const s of form.querySelectorAll('select[data-pref]')) {
@@ -103,7 +96,7 @@ export function initDeviceSettings({ form, reindex }) {
       const opt = (value, text) => Object.assign(el('option', null, text), { value });
       s.replaceChildren(
         opt('', `${myPref(name) ? 'My' : "Everyone's"} default (${PREFS[name].values[defaultPref(name)]})`),
-        ...Object.keys(PREFS[name].values).map((v) => opt(v, originText(name, v))),
+        ...Object.entries(PREFS[name].values).map(([v, text]) => opt(v, text)),
       );
       s.value = ownPref(name);
       const mb = myButtons.get(name) || (user ? myButton(s) : null);
