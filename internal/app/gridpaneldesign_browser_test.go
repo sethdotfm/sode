@@ -168,8 +168,8 @@ func TestChromeGridPanelDesign(t *testing.T) {
 	realKey(b, "Escape", "Escape", 27)
 	b.waitFor("Esc closes the key list", `document.getElementById('keys').hidden`)
 
-	// A narrow window (C2-47, 960 px): the Find and Filter words go and the switch keeps its tip. In a wider window
-	// the words are beside the switch, never over it.
+	// At every width the Find and Filter words are beside the switch, never over it; a narrow window (960 px) keeps
+	// them too.
 	modeParts := []string{`.sode-gridpanel__deck .sode-gridpanel__find-side[data-side="find"]`, ".sode-gridpanel__deck .sode-gridpanel__find-mode > .bl-switch__input",
 		`.sode-gridpanel__deck .sode-gridpanel__find-side[data-side="filter"]`}
 	apart := func(what string) {
@@ -198,12 +198,12 @@ func TestChromeGridPanelDesign(t *testing.T) {
 	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 960, "height": 800, "deviceScaleFactor": 1, "mobile": false})
 	b.waitFor("960 px", `innerWidth === 960`)
 	b.shot("narrow")
-	b.waitFor("at 960 px the words go and the switch keeps its tip", `(() => {
-		const m = document.querySelector('.sode-gridpanel__deck .sode-gridpanel__find-mode');
-		const sw = m.querySelector('.bl-switch__input').getBoundingClientRect(), r = m.getBoundingClientRect();
+	apart("at 960 px")
+	b.waitFor("at 960 px the switch's cell is after the Source box and before Clear", `(() => {
+		const r = document.querySelector('.sode-gridpanel__deck .sode-gridpanel__find-mode').getBoundingClientRect();
 		const box = document.querySelector('.sode-gridpanel__deck .sode-gridpanel__find[data-kind="srcs"]').getBoundingClientRect();
-		return m.querySelectorAll('.sode-gridpanel__find-side').length > 0 && [...m.querySelectorAll('.sode-gridpanel__find-side')].every((w) => !w.getClientRects().length) &&
-			sw.width > 0 && sw.left >= r.left - 0.5 && sw.right <= r.right + 0.5 && r.left >= box.right - 0.5 && !!m.dataset.sodeTip;
+		const clear = document.querySelector('.sode-gridpanel__deck .sode-gridpanel__clear').getBoundingClientRect();
+		return r.left >= box.right - 0.5 && r.right <= clear.left + 0.5;
 	})()`)
 
 	b.check()

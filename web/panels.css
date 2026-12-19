@@ -1537,8 +1537,11 @@ body {
 .sode-pages__tabs {
   width: auto;
 }
+/* Room inside the rim, so no row fill or button meets it. */
 .sode-pages__box > .sode-pages__tabs {
+  gap: var(--bl-space-3);
   margin-inline-end: calc(-1 * var(--bl-border-w));
+  padding: var(--bl-space-3);
 }
 .sode-pages__tabs > .sode-pages__row {
   padding: 0;
@@ -1579,7 +1582,7 @@ body {
 .sode-pages__tools {
   align-items: center;
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: var(--bl-space-1);
 }
 /* The place of a button the row leaves out (orderedlist.js bareFixed). */
@@ -1587,10 +1590,10 @@ body {
   flex: 0 0 auto;
   width: var(--bl-icon-btn-w);
 }
-/* Off the Pages list's rule on the right. */
+/* The list's padding keeps it off the rim on the right. */
 .sode-pages__on {
   flex: 0 0 auto;
-  margin-inline: var(--bl-space-4) var(--bl-space-3);
+  margin-inline-start: var(--bl-space-4);
 }
 
 .sode-pages__add {
