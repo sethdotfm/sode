@@ -1503,7 +1503,7 @@ body {
 }
 /* The Pages bar (editorpagebar.js) and the open Pages side by side (editorpageview.js). Frames sit at their Page's
    place through order, set in code. */
-/* One gap with .sode-ed__frame, so the first Page row starts on the grid's top line. */
+/* One gap with .sode-ed__frame, so the Pages box starts on the grid's top line. */
 .sode-pages {
   display: flex;
   flex-direction: column;

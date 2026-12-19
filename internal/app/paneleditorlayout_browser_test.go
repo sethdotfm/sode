@@ -25,9 +25,9 @@ func TestChromePanelEditorButtonsLayout(t *testing.T) {
 	near := func(a, c float64) bool { return a-c < layoutTol && c-a < layoutTol }
 	b.shot("editor")
 
-	// The first Page row and the grid start on one line.
-	if r, g := px(`document.querySelector('#ed-pages .sode-pages__row').getBoundingClientRect().top`), px(`document.getElementById('ed-grid').getBoundingClientRect().top`); !near(r, g) {
-		t.Errorf("the first Page row starts at %.1f, the grid at %.1f", r, g)
+	// The rim of the Pages box and the grid's rim start on one line.
+	if r, g := px(`document.querySelector('#ed-pages .sode-pages__box').getBoundingClientRect().top`), px(`document.getElementById('ed-grid').getBoundingClientRect().top`); !near(r, g) {
+		t.Errorf("the Pages box starts at %.1f, the grid at %.1f", r, g)
 	}
 
 	// One sidebar width on every tab, and the same room above as at the sides.
