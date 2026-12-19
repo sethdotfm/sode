@@ -61,7 +61,7 @@ func tiePickerPage(t *testing.T, protect bool) *tab {
 }
 
 // The chosen row sits in the middle of its list, level with the source, and the cable runs through it. Best is a
-// filled badge that every row keeps room for. Only the chosen row of the step with the keys has the ring. The ends are
+// filled badge that every row keeps room for. Only the chosen row of the step with the keys has the cursor. The ends are
 // the standard chips.
 func TestChromeTiePickerLayout(t *testing.T) {
 	b := tiePickerPage(t, false)
@@ -75,8 +75,9 @@ func TestChromeTiePickerLayout(t *testing.T) {
 	b.waitFor("the cable has a wire into the step and one out of it", `[...document.querySelectorAll('.sode-tiepick__cable')].filter((p) => (p.getAttribute('d') || '').startsWith('M')).length === 2`)
 	b.shot("picker")
 
-	if got := b.eval(`[...document.querySelectorAll('.sode-tiepick__choice')].map((r) => r.getAttribute('aria-selected') + ':' + getComputedStyle(r).outlineStyle).sort().join(' ')`); got != "false:none true:solid" {
-		t.Errorf("the rings are %v, want the ring on the chosen row only", got)
+	// The cursor is the one cursor look (sodeparts.css): a bar and a wash, two background layers or more; a state bar alone is one.
+	if got := b.eval(`[...document.querySelectorAll('.sode-tiepick__choice')].map((r) => r.getAttribute('aria-selected') + ':' + (getComputedStyle(r).backgroundImage.split('linear-gradient').length > 2)).sort().join(' ')`); got != "false:false true:true" {
+		t.Errorf("the cursor marks are %v, want the cursor on the chosen row only", got)
 	}
 	if got := b.eval(`(() => { const s = getComputedStyle(document.querySelector('.sode-tiepick__choice--best .sode-tiepick__best')); return s.backgroundColor !== 'rgba(0, 0, 0, 0)' && s.visibility === 'visible'; })()`); got != true {
 		t.Error("the Best badge is not filled and shown")

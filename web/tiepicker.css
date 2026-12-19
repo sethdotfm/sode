@@ -220,6 +220,20 @@
   background-repeat: no-repeat;
   background-size: var(--bl-space-3) 100%;
 }
+/* The cursor on a routed or caution row keeps the state bar, beside the cursor bar (sodeparts.css, Cursor and
+   location marks). */
+.sode-tiepick__step--focus .sode-tiepick__choice--on:is(.sode-tiepick__choice--has, .sode-tiepick__choice--change) {
+  background-image: linear-gradient(var(--sode-mark-c), var(--sode-mark-c)), linear-gradient(var(--sode-state-c), var(--sode-state-c)),
+    linear-gradient(color-mix(in srgb, var(--sode-mark-c) 16%, transparent), color-mix(in srgb, var(--sode-mark-c) 16%, transparent));
+  background-position:
+    left center,
+    var(--bl-rolebar-w) center,
+    left center;
+  background-size:
+    var(--bl-rolebar-w) 100%,
+    var(--bl-space-3) 100%,
+    100% 100%;
+}
 .sode-tiepick__choice--has {
   --sode-state-c: var(--bl-confirm);
 }

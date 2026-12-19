@@ -66,7 +66,9 @@ func TestChromeHistoryToolsOneHeight(t *testing.T) {
 	b.shot("phone")
 	phone := []string{"#m-recent .sode__search-box > .bl-input", "#m-recent [data-search-clear]"}
 	b.sameHeight("phone filter boxes and their clear button", phone...)
-	b.sameMiddle("phone filter boxes and their clear button", phone...)
+	// The two boxes stack on the phone (mobile.css), and Clear sits at the first box's end.
+	b.sameMiddle("phone first filter box and its clear button", "#m-recent .sode__search-box:first-of-type > .bl-input", "#m-recent [data-search-clear]")
+	b.waitFor("the phone's second filter box is under the first, as wide", `(() => { const [a, c] = [...document.querySelectorAll('#m-recent .sode__search-box > .bl-input')].map((n) => n.getBoundingClientRect()); return c.top >= a.bottom && Math.abs(a.width - c.width) < 1; })()`)
 	head := `#m-thread > [data-presets]`
 	b.gapX("phone Edit beside All presets", "--bl-space-3", head+` > .sode__chipbtn:not(.sode__presets-all)`, head+` > .sode__presets-all`)
 	b.check()
