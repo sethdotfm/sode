@@ -95,10 +95,9 @@ func TestChromeSettingsTieLinesLayout(t *testing.T) {
 		t.Errorf("State lines per row %v, want 1,1,1,1", lines)
 	}
 
-	// B1-03: Add tie line and the find box are one row; the router filter and the count are the next row.
+	// B1-03: Add tie line and the find box are one row; the count (left, as in Protects) and the router filter are the next row.
 	b.sameMiddle("Add tie line and find", "#tieline-new", "#tielines-find")
 	b.sameMiddle("router filter and count", `#tielines-tools .sode__pseg`, "#tielines-count")
-	b.sameLeft("Add tie line and the router filter", "#tieline-new", `#tielines-tools .sode__pseg`)
 	if x, y := b.boxes("#tieline-new"), b.boxes(`#tielines-tools .sode__pseg`); len(x) == 1 && len(y) == 1 && y[0].Top < x[0].Bottom {
 		b.layoutFail("the router filter is not below Add tie line")
 	}
