@@ -17,7 +17,9 @@ export function createPageBar(host, act) {
   add.append(icon('plus'), el('span', null, 'Add Page'));
   const full = el('p', 'bl-hint sode__hint', `A panel holds at most ${PAGE_MAX} Pages.`);
   const ask = confirmBox(host);
-  host.append(el('h2', 'bl-label sode-pages__title', 'Pages'), list, add, full, ask.node);
+  // The kit's vertical tabs have square bottom corners; the panel gives the list one rounded rim (O8).
+  const box = el('div', 'bl-panel sode-pages__box', list);
+  host.append(el('h2', 'bl-label sode-pages__title', 'Pages'), box, add, full, ask.node);
   let renaming = -1;
   let drawn = '';
   let last = null;
@@ -108,9 +110,15 @@ export function createPageBar(host, act) {
             paint(last, true);
           },
         },
-        { icon: 'copy', tip: 'Copy to', act: 'copy', run: () => act.copyTo(i), off: n < 2 },
+        { icon: 'copy', tip: 'Copy to', act: 'copy', run: () => act.copyTo(i), off: n < 2, why: 'Copy to needs a second Page. Add a Page first.' },
       ],
       removeOff: n < 2,
+      why: {
+        readOnly: 'You cannot edit this panel.',
+        up: 'This is the first Page.',
+        down: 'This is the last Page.',
+        remove: 'A panel keeps at least one Page.',
+      },
     });
     li.classList.toggle('is-open', isOpen);
     li.classList.toggle('is-focus', p.id === s.focus);

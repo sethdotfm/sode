@@ -41,12 +41,14 @@ export function openPush(panel, ctx) {
 
   const targets = el('div', 'sode-ov__people');
   const pushBtn = btn('', [icon('send'), ' Push']);
+  const pushHint = el('p', 'bl-hint sode__hint');
   const pushTab = el(
     'div',
     'sode-ov__tabbody',
     el('p', 'bl-hint sode__hint', "Push copies this panel's layout to the panels you tick. Each panel keeps a checkpoint of what it had."),
     targets,
     el('div', 'sode-ov__acts', pushBtn),
+    pushHint,
   );
 
   function paintTargets() {
@@ -179,6 +181,7 @@ export function openPush(panel, ctx) {
     setDel.lastChild.textContent = armed ? ' Press again to delete' : ' Delete set';
     saveSet.disabled = busy || !canSaveSet(nameIn.value, new Set([...selected, ...(incl.input.checked ? [panel.id] : [])]));
     saveHint.textContent = selected.size ? '' : 'Tick panels on the Push tab first.';
+    pushHint.textContent = cand.length && !selected.size ? 'Tick at least one panel.' : '';
     whyTip(pushBtn, !busy && !selected.size ? 'Tick at least one panel.' : '');
     whyTip(setPush, !busy && !s ? 'Pick a set first.' : '');
     whyTip(setDel, busy ? '' : !s ? 'Pick a set first.' : !s.canEdit ? 'You cannot delete this set.' : '');
