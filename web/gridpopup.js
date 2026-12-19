@@ -22,6 +22,7 @@ import {
   protectsOf,
   endSrcLabel,
   setTip,
+  whyTip,
 } from './core.js';
 import { pagePlaces, itemRights } from './routerplaces.js';
 import { placeOf, routerN, mergeTally, mergeProtected, mergeNames } from './routerids.js';
@@ -409,8 +410,13 @@ export function paintTake() {
   take.disabled = t.disabled;
   commitLook(take, !t.ok);
   take.classList.toggle('bl-btn--ok', t.ok);
-  setTip(take, t.ok ? "Add the patch boxes' route to the preset" : 'Take the staged routes');
+  const base = t.ok ? "Add the patch boxes' route to the preset" : 'Take the staged routes';
+  const tip = t.disabled ? 'Nothing to take: the boxes are empty and no route is staged.' : base;
+  // While the link is down, needsLink's reason shows and this is the tip it gives back (core.js whyTip).
+  if (take.hasAttribute('data-sode-tip-live')) take.setAttribute('data-sode-tip-live', tip);
+  else setTip(take, tip);
   clear.disabled = !stagedCount();
+  whyTip(clear, clear.disabled ? 'Nothing to clear: no route is staged.' : '');
 }
 
 // As a History row's route chips: a press puts the end in its patch box, Ctrl+click adds a destination. A chip of

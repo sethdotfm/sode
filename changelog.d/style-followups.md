@@ -1,3 +1,4 @@
 - Changed: A page that does not exist has the page header of the other pages, with Home, Palette, Settings and the status.
-- Fixed: In the panel editor, the tips of Find and the add buttons over a router list no longer cover the first rows of the list.
+- Fixed: In the panel editor, the tips of Find and the add buttons over a router list do not cover the list.
 - Changed: On a Buttons panel page the Panels link is in the header after the title, as on the other pages. With the title bar off it is at the bottom left as before.
+- Added: A button that is off in a dialog says why in its tip, for example Send, Accept, Push, Export and Swap.

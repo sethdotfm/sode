@@ -1,5 +1,5 @@
 // The Link with key tab of the Share modal (panelshare.js). Server side: internal/app/panelkey.go.
-import { el, icon, commitLook } from './core.js';
+import { el, icon, commitLook, whyTip } from './core.js';
 import { btn, check, field } from './formbits.js';
 import { confirmBox } from './confirmbox.js';
 import { qrNode, secretNode } from './keyview.js';
@@ -130,6 +130,8 @@ export function keyTab({ panel, api }) {
       act.confirm ? ask(confirmKind(mode, 'make'), () => makeLink(c.name, mode === 'setup')) : makeLink(c.name, mode === 'setup'),
     );
     make.disabled = busy || !!c.error;
+    // With a name the hint beside it says why; with none, the tip does.
+    whyTip(make, !busy && c.error && !nameIn.value ? c.error : '');
     actions.replaceChildren(make);
     if (c.error && nameIn.value) actions.append(el('span', 'bl-hint sode__hint', c.error));
     panel.hasKey = keys.some((k) => !k.setup);
@@ -314,6 +316,7 @@ export function keyTab({ panel, api }) {
   const syncNets = () => {
     const changed = networksChanged(panel.clientNetworks, nets.value);
     netSave.disabled = busy || !changed;
+    whyTip(netSave, !busy && !changed ? 'No changes to save.' : '');
     commitLook(netSave, changed);
   };
   nets.addEventListener('input', syncNets);

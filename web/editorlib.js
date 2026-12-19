@@ -1,5 +1,5 @@
 // Tiles draw through the panel's createArt, so their blob URLs go when the panel does.
-import { el, on, S, setTip } from './core.js';
+import { el, on, S, setTip, whyTip } from './core.js';
 import { btn } from './formbits.js';
 import { modal } from './modal.js';
 import { sessionFetch, jsonCall } from './sessionkey.js';
@@ -290,6 +290,7 @@ export function createLibSection({ ed, set, gone = () => {} }) {
     update(v) {
       const ro = ed.readOnly();
       up.disabled = ro;
+      whyTip(up, ro ? 'You cannot edit this panel.' : '');
       name.disabled = ro;
       if (v === value && drawnWith === ed.art()) {
         for (const b of grid.children) b.disabled = ro;

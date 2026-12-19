@@ -1,7 +1,7 @@
 // Templates in the panel editor: one toolbar button opens a modal to apply a saved layout or save this one. The
 // rules (what a save sends, how an apply fills the grid) are templaterules.js; the server is /api/v1/panel-templates.
 // initTemplates(editor) takes what runEditor returns.
-import { $, el, icon } from './core.js';
+import { $, el, icon, whyTip } from './core.js';
 import { sessionFetch, jsonCall } from './sessionkey.js';
 import { btn, check } from './formbits.js';
 import { question } from './modal.js';
@@ -99,6 +99,7 @@ export function initTemplates(editor) {
       apply.dataset.apply = t.id;
       apply.setAttribute('aria-label', `Apply ${t.name}`);
       apply.disabled = busy || editor.readOnly();
+      if (!busy && editor.readOnly()) whyTip(apply, 'You cannot edit this panel.');
       apply.addEventListener('click', () => applyTemplate(t));
       const kids = [el('strong', 'sode-tpl__name', t.name), el('span', 'bl-hint sode__hint', templateNote(t)), apply];
       if (t.canEdit) {

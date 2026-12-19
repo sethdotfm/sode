@@ -1,6 +1,6 @@
 // Stages the preset as unsaved changes; the one Save sends them (docs/agents/settings-saves.md).
 
-import { $, el, on, emit } from './core.js';
+import { $, el, on, emit, whyTip } from './core.js';
 import { modal } from './modal.js';
 import { btn, check, segmented } from './formbits.js';
 import { form } from './settingsform.js';
@@ -48,6 +48,7 @@ function fillPick() {
     (v) => {
       pick = v;
       applyBtn.disabled = false;
+      whyTip(applyBtn, '');
     },
   );
   pickBox.replaceChildren(el('span', 'bl-field__label sode__field-label', 'Access preset'), seg.node);
@@ -70,6 +71,7 @@ function show() {
   back = document.activeElement;
   pick = '';
   applyBtn.disabled = true;
+  whyTip(applyBtn, 'Pick an Access preset first.');
   fillPick();
   fillUsers();
   dlg.show();
