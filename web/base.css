@@ -603,27 +603,47 @@
   scroll-margin-top: calc(var(--bl-space-10) * 2 + var(--sode-down-h, 0px));
 }
 /* Below the side column's width the sections are a tab strip over the form. It wraps to more rows, so every section
-   shows and none is past the right edge. */
+   shows and none is past the right edge. The topics take the first row and the open topic's sections the next, so a
+   topic is never cut from its sections at a wrap. */
 @media (max-width: 73.74rem) {
   :root:not([data-layout="phone"]) #settings-toc {
     flex-wrap: wrap;
     overflow-x: visible;
   }
 }
-/* Media rems are 16px, not the root size. Below about 1380px the centered form leaves no room on its left, so it moves right of the sidebar. */
+#settings-toc:not(.bl-tabs--vertical) > :is(.sode__toc-sec, .sode__toc-router) {
+  order: 2;
+}
+#settings-toc:not(.bl-tabs--vertical)::after {
+  content: "";
+  flex-basis: 100%;
+  order: 1;
+}
+/* Media rems are 16px, not the root size. The side column starts at the left edge of the page column of Home, /log
+   and /panels (--sode-page-w), and the form follows it. */
 @media (min-width: 73.75rem) {
-  /* The width leaves the margin's room, so a large Scale never pushes the form past the window's right edge. */
+  /* The width leaves the margin's room, so a large Scale never pushes the form past the window's right edge. 100% is
+     the .sode column's content box: it is wider than --sode-page-w only on a very wide window. */
   .sode__settings {
-    margin-inline: max(var(--bl-space-4) + 12.5rem + var(--bl-space-8), calc((100% - var(--sode-settings-w)) / 2)) auto;
-    width: min(100%, 100% - max(var(--bl-space-4) + 12.5rem + var(--bl-space-8), (100% - var(--sode-settings-w)) / 2));
+    --sode-settings-x: calc(max(0px, (100% + 2 * var(--bl-space-8) - var(--sode-page-w)) / 2) + 12.5rem + var(--bl-space-8));
+    margin-inline: var(--sode-settings-x) auto;
+    width: calc(100% - var(--sode-settings-x));
   }
+  /* The kit's vertical tabs run the full height of the window, as a side column in the kit's split does, so the tabs'
+     fill and rule have no loose end. */
   .sode__toc {
+    bottom: 0;
+    display: flex;
     flex-direction: column;
-    left: max(var(--bl-space-4), calc(50% - var(--sode-page-bar) / 2 - var(--sode-settings-w) / 2 - 12.5rem - var(--bl-space-8)));
+    left: calc(max(0px, (100% - var(--sode-page-bar) - var(--sode-page-w)) / 2) + var(--bl-space-8));
     position: fixed;
     /* Under the page header too, which wraps to more rows at a large Scale (bar.css). */
     top: calc(max(10vh, var(--sode-bar-h, 0px) + var(--bl-space-5)) + var(--sode-down-h, 0px) + var(--sode-notsaved-h, 0px));
     width: 12.5rem;
+  }
+  .sode__toc > #settings-toc {
+    flex: 1 1 auto;
+    min-height: 0;
   }
   .sode__toc .bl-tab {
     height: auto;
@@ -674,7 +694,7 @@
   width: 100%;
 }
 .sode__topic {
-  margin: var(--bl-space-8) 0 0;
+  margin: 0;
 }
 #review .bl-modal__body > :is(h3, .sode__review-backup, #review-backup-note) {
   padding-inline: var(--bl-space-3);
@@ -687,9 +707,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--bl-space-3);
-}
-.sode__settings > .sode__topic:first-of-type {
-  margin-top: 0;
 }
 /* The column's gap is for sections; a band sits close to the section under it. */
 .sode__settings > .sode__topic {
@@ -996,12 +1013,12 @@
   display: flex;
   gap: var(--bl-space-4);
 }
-/* Each level indents 8px past the one above: topic 16px (.bl-tab), section 24px, router 32px. */
-.sode__toc .sode__toc-sec {
+/* In the side column each level indents 8px past the one above: topic 16px (.bl-tab), section 24px, router 32px. */
+.sode__toc .bl-tabs--vertical > .sode__toc-sec {
   padding-inline-start: var(--bl-space-9);
 }
 /* An entry for each router under Routers > Routers (settingstoc.js setRouters). */
-.sode__toc .sode__toc-router {
+.sode__toc .bl-tabs--vertical > .sode__toc-router {
   padding-inline-start: var(--bl-space-10);
 }
 .sode__toc .bl-tab[hidden] {

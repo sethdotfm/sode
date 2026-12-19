@@ -949,6 +949,8 @@ html:has(.sode-gridpanel) {
 }
 .sode-gridpanel__chip {
   align-self: start;
+  /* The full chip's end padding: the small chip's is so narrow that the words seem to touch the rim. */
+  padding-inline-end: var(--bl-space-3);
 }
 /* The note keeps its height as its words change, so the grid below does not move: one line, and an empty chip
    keeps its room. */

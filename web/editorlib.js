@@ -59,7 +59,8 @@ export function createLibSection({ ed, set, gone = () => {} }) {
   file.type = 'file';
   file.accept = LIB_TYPES.join(',');
   file.hidden = true;
-  const up = btn('bl-btn--sm', 'Upload', () => file.click());
+  // Full size, as high as the name box beside it.
+  const up = btn('', 'Upload', () => file.click());
   up.id = 'ed-lib-upload';
 
   let chosen = ''; // the icon id Rename and Delete act on
@@ -71,9 +72,9 @@ export function createLibSection({ ed, set, gone = () => {} }) {
   rename.id = 'ed-lib-rename-name';
   rename.autocomplete = 'off';
   rename.setAttribute('aria-label', 'New name for the icon');
-  const renameBtn = btn('bl-btn--sm', 'Rename', () => doRename());
+  const renameBtn = btn('', 'Rename', () => doRename());
   renameBtn.id = 'ed-lib-rename';
-  const del = btn('bl-btn--sm', 'Delete', () => askDelete());
+  const del = btn('', 'Delete', () => askDelete());
   del.id = 'ed-lib-delete';
   const manageRow = el('div', 'sode-side__row', rename, renameBtn, del);
   const manageSec = el('div', 'sode-side__lib-sec', el('span', 'bl-label sode-side__col-h', 'Rename or delete'), chooseGrid, manageRow);
@@ -91,6 +92,7 @@ export function createLibSection({ ed, set, gone = () => {} }) {
     e.stopPropagation();
   });
 
+  const libEmpty = el('div', 'bl-empty', el('p', 'bl-empty__title', 'No uploaded icons'), el('p', 'bl-empty__msg'));
   const open = btn('bl-btn--ghost bl-btn--sm', 'Icon library', () => openDialog());
   open.id = 'ed-lib-open';
   open.setAttribute('aria-haspopup', 'dialog');
@@ -108,7 +110,7 @@ export function createLibSection({ ed, set, gone = () => {} }) {
     title: 'Icon library',
     rootId: 'ed-lib-dialog',
     head: [rescan],
-    body: el('div', 'bl-modal__body sode-side__lib-sec', el('div', 'sode-side__row', name, up), manageSec, confirmBox, note, file),
+    body: el('div', 'bl-modal__body sode-side__lib-sec', el('div', 'sode-side__row', name, up), libEmpty, manageSec, confirmBox, note, file),
     foot: [btn('', 'Close', () => closeDialog(), 'ed-lib-close')],
     onEsc: () => closeDialog(),
   });
@@ -156,6 +158,10 @@ export function createLibSection({ ed, set, gone = () => {} }) {
     // The dialog lists every icon: the picker's search does not apply there.
     chooseGrid.replaceChildren(...(trusted && dlg.shown() ? pickerSections(icons, [], '')[0].tiles.map((t) => tile(t, true)) : []));
     manageSec.hidden = !trusted || !icons.length;
+    libEmpty.hidden = !!icons.length;
+    libEmpty.lastChild.textContent = trusted
+      ? 'Type a name, then Upload an image. Rescan adds the files in icons/drop-in beside the config.'
+      : 'Type a name, then Upload an image.';
     rescan.hidden = !trusted;
     manageRow.hidden = !chosen;
   }

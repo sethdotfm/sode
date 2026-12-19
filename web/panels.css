@@ -718,6 +718,11 @@ body {
 }
 
 /* The panel editor (/panels/editor): toolbar, grid and the smart menu. Selection is a ring, state is never color alone. */
+/* The toolbar sits in a kit panel for round corners. Its own bottom rule goes one rule width past the panel's inner
+   edge, so the panel's overflow hides it and the rim is the one edge. */
+.sode-ed__barbox > .sode-ed__bar {
+  margin-bottom: calc(-1 * var(--bl-border-w));
+}
 /* Groups keep related controls together; a wrapped bar breaks between groups first. */
 .sode-ed__bar {
   align-items: center;
@@ -789,7 +794,7 @@ body {
 .sode-ed__field {
   align-items: center;
   display: inline-flex;
-  gap: var(--bl-space-2);
+  gap: var(--bl-space-3);
 }
 .sode-ed__state {
   display: inline-grid;
@@ -1498,7 +1503,7 @@ body {
 }
 /* The Pages bar (editorpagebar.js) and the open Pages side by side (editorpageview.js). Frames sit at their Page's
    place through order, set in code. */
-/* One gap with .sode-ed__frame, so the first Page row starts on the grid's top line. */
+/* One gap with .sode-ed__frame, so the Pages box starts on the grid's top line. */
 .sode-pages {
   display: flex;
   flex-direction: column;
@@ -1523,9 +1528,17 @@ body {
   gap: var(--bl-space-1);
   padding: var(--bl-space-2);
 }
-/* The Pages bar is the kit's vertical tabs (editorpagebar.js), as wide as the Pages column. */
+/* The Pages bar is the kit's vertical tabs (editorpagebar.js), as wide as the Pages column, in a kit panel. The tabs'
+   own right rule goes one rule width past the panel's inner edge, so the panel's overflow hides it and the rim is the
+   one edge. */
+.sode-pages__box {
+  flex: 0 1 auto;
+}
 .sode-pages__tabs {
   width: auto;
+}
+.sode-pages__box > .sode-pages__tabs {
+  margin-inline-end: calc(-1 * var(--bl-border-w));
 }
 .sode-pages__tabs > .sode-pages__row {
   padding: 0;
@@ -1794,7 +1807,12 @@ body {
   display: flex;
   gap: var(--bl-space-2);
 }
-/* The smart menu's Artwork flyout: the Cell tab's two picker columns at Find's width, kept short so it fits beside a low selection. */
+/* The smart menu's Artwork flyout: the Cell tab's two picker columns at Find's width, kept short so it fits beside a low selection.
+   The flyout is as tall as the window allows (the kit's menu stops at --bl-menu-max-h), so only the two columns scroll;
+   fit() in editorarttool.js keeps it in the window. */
+.sode-find.sode-arttool {
+  max-height: calc(100dvh - var(--bl-overlay-margin) * 2);
+}
 .sode-arttool .sode-side__icons {
   max-height: 10rem;
 }

@@ -1,0 +1,6 @@
+- Changed: Settings starts at the left edge of the page column, as Home, /log and /panels do. The side column of sections runs the full height of the window.
+- Changed: In a narrow window the Settings topics are on one row and the sections of the open topic are on the next row. A topic is no longer cut from its sections.
+- Changed: The space above a Settings topic (Look and feel, Routers, Access, Server) is the same as the space between sections.
+- Changed: A preference in This browser names a default only in its first option, "Everyone's default (value)" or "My default (value)". The other options are the plain values.
+- Changed: The color picker of each level color is a raised button. "Tie lines need two or more routers" is the kit's empty note.
+- Changed: When the main page Clear or a panel Take is off, its tip says why.

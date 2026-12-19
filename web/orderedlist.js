@@ -1,6 +1,6 @@
 // An ordered list's rows: drag to reorder, Move up, Move down, Remove, and the caller's own actions before them. Rules
 // are orderedlistrules.js. The caller draws each row's body and holds the list; the editor's Pages bar is one user.
-import { el, icon, setTip } from './core.js';
+import { el, icon, setTip, whyTip } from './core.js';
 import { btn } from './formbits.js';
 import { dropTo, canMove, edgeStep } from './orderedlistrules.js';
 
@@ -42,22 +42,24 @@ export function createOrderedList(opts) {
     return b;
   };
 
-  // r: i, n (rows in the list), id, readOnly, body (nodes above the buttons), actions ([{ icon, tip, act, run, off }]).
+  // r: i, n (rows in the list), id, readOnly, body (nodes above the buttons), actions ([{ icon, tip, act, run, off, why }]).
   // removeOff keeps Remove off, for example on a row the list must keep; upOff and downOff keep a Move off. fixed
   // turns off Move, Remove and the drag but leaves the caller's actions on, with fixed as the tip of each one off.
+  // why ({ readOnly, up, down, remove }) and an action's why are the tips of a button that is off (GUIDE.md rule 2).
   function row(r) {
     const { i, n, readOnly, fixed } = r;
     const can = canMove(i, n);
-    const own = (r.actions || []).map((a) => [iconBtn(a.icon, a.tip, a.act, () => a.run(i)), a.off]);
+    const why = r.why || {};
+    const own = (r.actions || []).map((a) => [iconBtn(a.icon, a.tip, a.act, () => a.run(i)), a.off, false, a.why]);
     const tools = el(
       'div',
       opts.toolsClass,
       ...[
         ...own,
-        [iconBtn('arrow-up', 'Move up', 'up', () => opts.move(i, i - 1)), !can.up || r.upOff, true],
-        [iconBtn('arrow-down', 'Move down', 'down', () => opts.move(i, i + 1)), !can.down || r.downOff, true],
-        [iconBtn('trash-2', opts.removeTip, 'delete', () => opts.remove(i)), r.removeOff, true],
-      ].map(([b, off, ours]) => {
+        [iconBtn('arrow-up', 'Move up', 'up', () => opts.move(i, i - 1)), !can.up || r.upOff, true, why.up],
+        [iconBtn('arrow-down', 'Move down', 'down', () => opts.move(i, i + 1)), !can.down || r.downOff, true, why.down],
+        [iconBtn('trash-2', opts.removeTip, 'delete', () => opts.remove(i)), r.removeOff, true, why.remove],
+      ].map(([b, off, ours, offWhy]) => {
         if (ours && fixed && opts.bareFixed) {
           const blank = el('span', 'sode-pages__blank');
           blank.setAttribute('aria-hidden', 'true');
@@ -66,6 +68,7 @@ export function createOrderedList(opts) {
         b.dataset.i = String(i);
         b.disabled = !!(readOnly || off || (ours && fixed));
         if (ours && fixed) setTip(b, fixed);
+        else if (b.disabled) whyTip(b, (readOnly ? why.readOnly : offWhy) || '');
         return b;
       }),
     );

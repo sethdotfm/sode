@@ -577,7 +577,7 @@
     <fieldset class="sode__group bl-section" data-section="tie-lines" data-topic="routers">
       <legend>Tie lines</legend>
       <p class="bl-hint sode__hint" id="tielines-note">A tie line is a one-way cable from a destination on one router to a source on another router. It carries all levels.</p>
-      <p class="bl-hint sode__hint" id="tielines-one" hidden>Tie lines need two or more routers. To add a router, use Add router in Routers.</p>
+      <div class="bl-empty sode__empty" id="tielines-one" hidden><p class="bl-empty__msg">Tie lines need two or more routers. To add a router, use Add router in Routers.</p></div>
       <div class="bl-field sode__field sode__field--half" id="tielines-weight">
         <label data-sode-tip="The cost of each hop that changes a tie line, added to the number of Affected destinations. Sode offers the path with the lowest cost first" class="bl-field__label sode__field-label" for="cfg-tie-hop-weight">Hop weight</label>
         <span class="bl-number-wrap sode-number"><input type="number" id="cfg-tie-hop-weight" class="bl-input" data-key="tieHopWeight" data-type="int" min="0" max="100"></span>
