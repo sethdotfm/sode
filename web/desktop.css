@@ -386,13 +386,25 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
   gap: var(--bl-space-3);
   margin-top: var(--bl-space-6);
 }
-/* A strip takes as many whole columns as fit, at most its own number, and goes on in more rows, so it never scrolls
-   sideways or cuts a level. A fixed container width cannot do this: the strip's width changes with Density and the
-   level count. Keep in step with the phone's rule (mobile.css). */
+/* A strip under a box keeps its own shape (the tall first cell and two rows) and its swatches get smaller to fit the
+   column, down to a size that still holds a two-digit number. Only a column too narrow for that wraps, and then in
+   whole rows with no tall cell, so it never scrolls sideways or cuts a level. The size is the one swatch size where
+   there is room (sodeparts.css). */
+.sode__under .sode__scroll {
+  container: sode-under / inline-size;
+}
 .sode__under .sode__bar:not(.sode__bar--all) {
-  grid-template-columns: repeat(auto-fill, var(--sode-level-size));
-  max-width: min(100%, var(--sode-bar-cols) * var(--sode-level-size) + (var(--sode-bar-cols) - 1) * var(--bl-space-1));
-  width: 100%;
+  --sode-level-size: max(1.375rem, min(var(--bl-control-h-sm), (100cqi - (var(--sode-bar-cols) - 1) * var(--bl-space-1)) / var(--sode-bar-cols)));
+  grid-template-columns: repeat(var(--sode-bar-cols), var(--sode-level-size));
+}
+/* 9 columns at the smallest size and their gaps. */
+@container sode-under (max-width: 13.5rem) {
+  .sode__under .sode__bar:not(.sode__bar--all) {
+    grid-template-columns: repeat(auto-fill, var(--sode-level-size));
+  }
+  .sode__under .sode__bar--odd > .sode__slot:first-child {
+    grid-row: auto;
+  }
 }
 .sode__under:empty {
   display: none;
@@ -717,7 +729,22 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
 #patch-view {
   container: sode-patch / inline-size;
 }
+/* At Density 3 the boxes side by side have no room for a box name and Last and Next on one line, so Last and Next go
+   under the name in every box. All heads are then as high, so the boxes keep one top line (owner 2026-12-19). */
+:root[data-layout="desktop"][data-density="3"] .sode__boxes .sode__box-head {
+  align-content: start;
+  min-height: calc(2 * var(--bl-control-h-sm) + var(--bl-space-2));
+}
+:root[data-layout="desktop"][data-density="3"] .sode__boxes .sode__box-head > [data-last] {
+  flex-basis: 100%;
+}
 @container sode-patch (max-width: 68rem) {
+  :root[data-layout="desktop"][data-density="3"] .sode__boxes .sode__box-head {
+    min-height: var(--bl-control-h-sm);
+  }
+  :root[data-layout="desktop"][data-density="3"] .sode__boxes .sode__box-head > [data-last] {
+    flex-basis: 6rem;
+  }
   :root[data-layout="desktop"][data-density="3"] .sode__boxes,
   :root[data-layout="desktop"][data-density="3"] .sode__boxes[data-levels="off"] {
     grid-template-columns: minmax(0, 1fr);

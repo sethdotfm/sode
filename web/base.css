@@ -1337,7 +1337,8 @@
 }
 /* Last and Next are the kit's small button (bl-btn--sm) in both layouts: on the phone they fit beside the box name, and
    on the desktop they are much smaller than the tall box under them, so they do not look like a second box. */
-/* The kit's button does not shrink (flex: none), so without flex-shrink a long Last chip ran over the box's label. */
+/* The kit's button does not shrink (flex: none), so without flex-shrink a long Last chip ran over the box's label. It
+   stops at its tag and an ellipsis (below), so the rim never cuts a letter. */
 .sode__last {
   flex-shrink: 1;
   gap: var(--bl-space-2);
@@ -1352,11 +1353,23 @@
   gap: var(--bl-space-3);
   justify-content: safe flex-end;
 }
+/* Where the row has no room for the label, a tag and an ellipsis, Last and Next go under the label (owner 2026-12-19). */
+:root:not([data-layout="phone"]) .sode__box-head > [data-last] {
+  min-width: min-content;
+}
+/* A grid, so the chip's least width is its tag and an ellipsis while its widest is the whole name. */
+.sode__last:not(.sode__next, .sode__next-size) {
+  min-width: min-content;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-template-columns: auto minmax(2.5ch, max-content);
+}
 /* The kit's button line is as high as its text, so the cut for the ellipsis would cut the tops and tails of the letters.
    Padding in the cut, taken back by the margin, keeps them whole. */
+/* Room for a digit and the ellipsis at the least, so a cut never falls inside a letter. */
 .sode__last-text {
   margin-block: calc(var(--bl-space-1) * -1);
-  min-width: 0;
+  min-width: 2.5ch;
   overflow: hidden;
   padding-block: var(--bl-space-1);
   text-overflow: ellipsis;
