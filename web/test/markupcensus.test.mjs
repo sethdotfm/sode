@@ -47,7 +47,7 @@ test('no kit chip; its remove button only in a sode-chip, in CHIP_REMOVE', () =>
 const XPT = {
   'panelview.js': { n: 3, why: 'the source, destination and Protect looks of a Buttons panel cell (a panel page keeps its color)' },
   'editorview.js': { n: 2, why: "the panel editor's picture of a source and a destination cell" },
-  'tiepicker.js': { n: 2, why: "the Tie line picker's chosen row (the kit's tie line fill) and held row (the kit's locked look)" },
+  'tiepicker.js': { n: 1, why: "the Tie line picker's held row (the kit's locked look); the chosen row has no fill (O3)" },
 };
 test('the kit crosspoint (bl-xpt) only where XPT says why', () => {
   assert.deepEqual(census(/(?<![\w-])bl-xpt(?![\w])/), counts(XPT));

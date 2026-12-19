@@ -24,7 +24,7 @@ The style-repair phases bring the code to these rules. Where the code differs no
 | Source | `--bl-source` (sage) | The role bar of a source end, patch box or chip on every page that is not a panel page. The fills of the panel pages | The word Source, the box label, the "from" side of a route |
 | Destination | `--bl-dest` (khaki) | The role bar of a destination end, patch box or chip, and of the plan items in a Confirm. The fills of the panel pages | The word Destination, the box label, the "to" side of a route |
 | Level | The level's color from Look and feel > Level colors (`levelStyle` in `web/levels.js`), else the kit's signal color of its position. One source for level picks, level slots and the Grid panel's routed pie. Level 1 is green by default | The `sode-level` swatch (ADR 0015) of a level pick or slot that shows the level's label: flat, square, with no rim, and with black or white ink by contrast. A level that is off shows as a stripe, and one that is on shows as a fill. The Grid panel's routed pie. Never as a state or an outline anywhere else | The level's label in the swatch; on against off is a fill against a stripe |
-| Tie line | `--bl-tieline` (slate) | Tie lines only: the chosen tie line, its dot and the cable in the Tie line picker, and the wire of the tie confirm page | The word Via, the tie line's name |
+| Tie line | `--bl-tieline` (slate) | Tie lines only: the dot of the chosen tie line and the cable in the Tie line picker, the wire of the tie confirm page and the role bar of a tie line chip. The chosen row has no fill (O3) | The word Via, the tie line's name |
 
 The Communication Log (`/log`) and later monitoring pages show no identity fills, only state colors. A level swatch with its label is the one exception.
 
