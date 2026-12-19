@@ -112,7 +112,7 @@ func TestChromeLogUptimeStrip(t *testing.T) {
 	if got := b.eval(`document.getElementById('log-count').textContent`).(string); !regexpMatch(`^\d+ rows shown, [\d,]+ in the log$`, got) {
 		t.Errorf("count %q", got)
 	}
-	if got := b.eval(`document.querySelector('.sode-log__legend .sode-up__bar--warn').closest('[data-sode-tip]').dataset.sodeTip`).(string); got != "Down for part of the bar's time, or messages failed or were slow" {
+	if got := b.eval(`document.querySelector('.sode-log__legend .bl-dot--warn').closest('[data-sode-tip]').dataset.sodeTip`).(string); got != "Down for part of the bar's time, or messages failed or were slow" {
 		t.Errorf("Partial tip %q", got)
 	}
 

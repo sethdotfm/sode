@@ -38,7 +38,7 @@ func TestChromeColorRoles(t *testing.T) {
 		const hits = [];
 		for (const n of document.querySelectorAll('body *')) {
 			// The uptime graph's key names each color in words, and its warn and error bars are past events, so they may show.
-			if (!n.getClientRects().length || n.closest('#patch') || n.matches('.sode-up__key, .sode-up__bar--warn, .sode-up__bar--error')) continue;
+			if (!n.getClientRects().length || n.closest('#patch') || n.matches('.sode-log__legend .bl-dot, .sode-up__bar--warn, .sode-up__bar--error')) continue;
 			const s = getComputedStyle(n);
 			if (s.visibility === 'hidden' || s.opacity === '0') continue;
 			for (const p of ['color', 'backgroundColor', 'borderTopColor', 'borderLeftColor']) {
