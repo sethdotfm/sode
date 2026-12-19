@@ -489,7 +489,6 @@ html:has(.sode-gridpanel) {
   display: none;
   height: calc(80% - 8 * var(--bl-border-w));
   mask: radial-gradient(circle closest-side, transparent 60%, var(--bl-text-strong) 61%, var(--bl-text-strong) 100%, transparent 100%);
-  opacity: 1;
   width: calc(80% - 8 * var(--bl-border-w));
 }
 .sode-gridpanel__xp[data-s="staged"]::before,
