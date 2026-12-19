@@ -511,10 +511,11 @@ async function start(seg, { ui = pageUi(), call: given, embedded = !!given, page
       const f = pollFail(e.status, e.code, e.status === undefined ? undefined : e.message || undefined, !!door.key && !door.keyIsPublic, door.keyIsPublic);
       showNote(ui.note, f.text);
       if (!f.stop) return false;
-      // The page stops for good, so the note is the kit's error alert, not a hint.
+      // The page stops for good, so the note is the kit's error alert, not a hint. The note is a <p>, so the alert's
+      // inner box is a span (a flex item, so it lays out as the kit's div does).
       ui.note.className = tone('error', 'alert');
       ui.note.setAttribute('role', 'alert');
-      ui.note.replaceChildren(el('div', null, f.text));
+      ui.note.replaceChildren(el('span', null, f.text));
       halt();
       door.tellLock(false);
       if (door.stored && f.forget) forgetKey(seg);
