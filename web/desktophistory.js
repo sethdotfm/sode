@@ -40,8 +40,21 @@ const COLS = 7;
 // cells: a <td>, or [class, ...children], for each column; the class goes on the cell.
 const tableRow = (cls, cells) => el('tr', cls, ...cells.map((c) => (c instanceof Node ? c : el('td', c[0], ...c.slice(1)))));
 // Column heads for sighted users only: aria-hidden keeps each row's words as they were, and a head is no tab stop.
-const HEADS = ['#', 'Time', 'Levels', 'Route', 'Status', '', ''];
-const histHead = el('thead', { 'aria-hidden': 'true' }, el('tr', null, ...HEADS.map((t, i) => el('th', i < 2 ? 'bl-num' : null, t))));
+// Status spans the Before column too, so its head does not make the column wider than "OK".
+const HEADS = ['#', 'Time', 'Levels', 'Route', 'Status', ''];
+const histHead = el(
+  'thead',
+  { 'aria-hidden': 'true' },
+  el(
+    'tr',
+    null,
+    ...HEADS.map((t, i) => {
+      const th = el('th', i < 2 ? 'bl-num' : null, t);
+      if (t === 'Status') th.colSpan = 2;
+      return th;
+    }),
+  ),
+);
 // An open row's details: a row of its own, one cell across the table.
 function detailRow(node) {
   const td = el('td', 'sode__hist-detail', node);
@@ -135,11 +148,13 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
 
   // r: rowView's route. A lead (a Protect chip) stands where the source box is, with no arrow.
   const words = (x) => (typeof x === 'string' ? document.createTextNode(x) : x);
+  // The arrow is held to the part before it, so a line never starts with an arrow when the route wraps.
   const routeNodes = (r) => [
-    ...(r.lead ? [r.lead] : [routeBox('src', words(r.src)), ...(r.via ? [viaWordMark(r.via)] : []), el('span', 'sode__arrow', '→')]),
+    ...(r.lead ? [r.lead] : routeFrom(routeBox('src', words(r.src)), r.via && viaWordMark(r.via), el('span', 'sode__arrow', '→'))),
     routeBox('dst', words(r.dst), r.many),
     routeNote(r.notes),
   ];
+  const routeFrom = (src, via, arrow) => (via ? [src, el('span', 'sode__hist-from', via, arrow)] : [el('span', 'sode__hist-from', src, arrow)]);
   // all: the Group's destinations; a chip that names several adds them all, with any click.
   function routeBox(k, it, all) {
     if (it instanceof Node && all?.length) {
