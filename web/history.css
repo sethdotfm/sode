@@ -409,6 +409,12 @@
   flex: none;
   white-space: nowrap;
 }
+/* The empty note's words wrap when the row has no room for them (320 px at Scale 150). */
+.sode__sets > .sode__sets-empty {
+  flex: 0 1 auto;
+  min-width: 0;
+  white-space: normal;
+}
 .sode__recent-tools {
   align-items: flex-start;
   display: flex;

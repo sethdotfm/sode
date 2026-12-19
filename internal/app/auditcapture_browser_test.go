@@ -21,9 +21,9 @@ import (
 )
 
 // Audit capture: PNGs of every page and state for a UI design review (audit/rubric.md). Each state also gets its
-// accessibility tree and Tab order in .a11y/NNN.json. It runs only with SODE_AUDIT_DIR set, so CI skips it. Each
-// group has its own browser, simulators and number block. A group that stops early renumbers nothing, and the index
-// still lists what it reached. TestChromeAuditCompare (below) compares two such directories.
+// accessibility tree and Tab order in .a11y/NNN.json. It runs only with SODE_AUDIT_DIR set: the browser shards skip
+// it, and the audit-shots job in ci.yml runs it on pushes. Each group has its own browser, simulators and number block.
+// A group that stops early renumbers nothing, and the index still lists what it reached. TestChromeAuditCompare (below) compares two such directories.
 //
 // Two runs on the same code must give the same files. auditInit seeds Math.random (the churning letter) and stops
 // animations, transitions and the caret. Its norm puts fixed clock times, dates, ages, ports and keys in the shown

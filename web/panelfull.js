@@ -104,6 +104,8 @@ export function initChrome(ui) {
       else if (grid) box.append(ui.home);
       else ui.head.querySelector('.sode-panels__spacer').before(ui.home);
     }
+    // In the header it is as small as the other header buttons, so the title stays on the Lock chip's centre line.
+    ui.home.firstElementChild.classList.toggle('bl-btn--sm', inHead);
     document.documentElement.toggleAttribute('data-sode-kiosk', kiosk); // hides the Lock bar too (panels.css)
     setIcon(ui.kiosk, kioskWords(kiosk));
     ui.kiosk.setAttribute('aria-pressed', String(kiosk));
