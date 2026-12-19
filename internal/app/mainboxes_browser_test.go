@@ -188,11 +188,11 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 		fits(w, 17)
 	}
 
-	// Narrow: the boxes stack (desktop.css). Source, Destination with + and the Levels box have the column's width, and
-	// the Levels box keeps the room of 17 picks and Select All.
+	// Narrow: two rows (desktop.css). Source and Destination with + share the first line. Levels with Take and Clear is
+	// on the next line, with the room of 17 picks and Select All.
 	width(850)
-	if src, dst, lvl, _ := widths(); math.Abs(groups()[1]-src) > 0.5 || dst >= src || math.Abs(lvl-src) > 0.5 {
-		t.Fatalf("at 850 px the Source, Destination and Levels boxes are %v, %v and %v px wide (Destination with + %v), want one column", src, dst, lvl, groups()[1])
+	if b.eval(`(() => { const t = (s) => document.querySelector(s).getBoundingClientRect().top; return Math.abs(t('#src') - t('#dst')) < 0.5 && t('#lvl') > t('#src') + 10 && Math.abs(t('#lvl') - t('#patch')) < 0.5; })()`) != true {
+		t.Fatal("at 850 px the boxes are not in two rows: Source and Destination, then Levels with Take")
 	}
 	fits(850, 17)
 	if b.eval(`document.documentElement.scrollWidth <= document.documentElement.clientWidth`) != true {
