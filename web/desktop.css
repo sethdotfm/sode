@@ -86,11 +86,11 @@
   display: grid;
   grid-column: -2;
   grid-row: 1;
-  /* The text box keeps room for "1-17 (All)" and, in keyboard mode, its key note at Density 3 (history.css), so the
-     composer does not move when keyboard mode starts. It stops at 14rem: on a wide window it would grow far past its
-     text. At a large Density it may need 7 small controls, so the picks under it and Take still have the room of 9
-     picks and Select All. */
-  grid-template-columns: minmax(12rem, max(14rem, 7 * var(--bl-control-h-sm))) auto;
+  /* The text box keeps room for "1-17 (All)" and, in keyboard mode, its key note at Density 3 (below), so the composer
+     does not move when keyboard mode starts. It stops at 14rem: on a wide window it would grow far past its text. At a
+     large Density it may need 7 small controls, so the picks under it and Take still have the room of 9 picks and
+     Select All. */
+  grid-template-columns: minmax(10rem, max(14rem, 7 * var(--bl-control-h-sm))) auto;
   justify-content: start;
   /* Never narrower than 9 columns of picks and Select All: where that does not fit, the composer stacks (below). The
      1px keeps the picker's round(down) from losing a column to a rounding error. */
@@ -116,6 +116,12 @@
    levels such as "1-17 (All)", runs to the box's edge. */
 html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
   padding-right: var(--bl-space-3);
+}
+/* In keyboard mode a box keeps room for its key note: one letter in the kit's kbd (under 1.25rem) and a gap each side.
+   The 3em of history.css is room for a two-key note at the text size of a search box; at the composer's large text it
+   took a third of a narrow box. */
+html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .bl-input {
+  padding-right: calc(1.25rem + 2 * var(--bl-space-3));
 }
 .sode__group--levels > .sode__box--take {
   grid-column: 2;
