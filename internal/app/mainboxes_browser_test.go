@@ -182,11 +182,11 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 		fits(w, 17)
 	}
 
-	// Narrow: Source and Destination keep one width, and the Levels group keeps the room of its text box, Take, Clear,
-	// 17 picks and Select All.
+	// Narrow: the boxes stack (desktop.css). Source, Destination with + and the Levels box have the column's width, and
+	// the Levels box keeps the room of 17 picks and Select All.
 	width(850)
-	if g := groups(); math.Abs(g[0]-g[1]) > 0.5 || g[2] < g[0] {
-		t.Fatalf("at 850 px the groups are %v px wide, want the first two the same and the last no narrower", g)
+	if src, dst, lvl, _ := widths(); math.Abs(groups()[1]-src) > 0.5 || dst >= src || math.Abs(lvl-src) > 0.5 {
+		t.Fatalf("at 850 px the Source, Destination and Levels boxes are %v, %v and %v px wide (Destination with + %v), want one column", src, dst, lvl, groups()[1])
 	}
 	fits(850, 17)
 	if b.eval(`document.documentElement.scrollWidth <= document.documentElement.clientWidth`) != true {

@@ -1,0 +1,191 @@
+package app
+
+import (
+	"encoding/json"
+	"fmt"
+	"strings"
+	"testing"
+)
+
+// composerFitJS gives the layout of the main page's composer ("row" or "stack") and each fault in it. No word in the
+// composer is cut. The Last and Next chips are out of that rule: their names end in an ellipsis with the whole name in
+// a tip (K15, base.css). The text of a box (its value, or its placeholder) fits its box. The level picks do not scroll
+// sideways. In a row, the three boxes, the arrow, +, Take and Clear have one top; stacked, Destination and + have one
+// top. A level strip under a box keeps its shape. It has two rows and a tall first cell for an odd count. Its cells are
+// square with room round the number. No two parts overlap, and the page does not scroll sideways.
+const composerFitJS = `(() => {
+	const out = [];
+	const q = (s) => document.querySelector(s);
+	const r = (n) => n.getBoundingClientRect();
+	const shown = (e) => !!e && e.getClientRects().length > 0 && e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+	const form = q('.sode__boxes');
+	const name = (e) => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + [...e.classList].slice(0, 2).map((c) => '.' + c).join('')
+		+ ' "' + (e.textContent || e.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 24) + '"';
+	for (const e of form.querySelectorAll('*')) {
+		if (e.closest('.sode__last, .sode__menu-pop, .bl-sr-only, svg') || !shown(e)) continue;
+		if (![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+		const c = getComputedStyle(e);
+		if (c.overflowX !== 'visible' && e.scrollWidth > e.clientWidth + 1) out.push(name(e) + ': cut, ' + e.scrollWidth + ' in ' + e.clientWidth);
+		else if (c.textOverflow === 'ellipsis' && e.scrollWidth > e.clientWidth) out.push(name(e) + ': cut with an ellipsis');
+	}
+	const ctx = document.createElement('canvas').getContext('2d');
+	for (const id of ['src', 'dst', 'lvl']) {
+		const i = q('#' + id);
+		if (!shown(i)) continue;
+		const c = getComputedStyle(i);
+		const text = i.value || i.placeholder.trim();
+		ctx.font = c.font;
+		ctx.letterSpacing = c.letterSpacing;
+		const room = i.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight);
+		const need = ctx.measureText(text).width;
+		if (need > room + 0.5) out.push('#' + id + ' "' + text + '" needs ' + need.toFixed(1) + ' px, has ' + room.toFixed(1));
+	}
+	const pick = q('#lvl-pick');
+	if (shown(pick) && pick.scrollWidth > pick.clientWidth + 1) out.push('the level picks scroll sideways, ' + pick.scrollWidth + ' in ' + pick.clientWidth);
+	const top = (s) => r(q(s)).top;
+	const under = q('#src-under');
+	const mode = Math.abs(top('#src') - top('#dst')) >= r(q('#src')).height ? 'stack' : shown(under) && r(under).width > r(q('.sode__box--src')).width + 1 ? 'band' : 'row';
+	const line = mode !== 'stack' ? ['#src', '#flip', '#dst', '#dst-add', '#lvl', '#patch', '#clear-all'] : ['#dst', '#dst-add'];
+	for (const s of line) {
+		if (shown(q(s)) && Math.abs(top(s) - top(line[0])) > 0.5) out.push(mode + ': ' + s + ' top ' + top(s).toFixed(1) + ', ' + line[0] + ' top ' + top(line[0]).toFixed(1));
+	}
+	const h = parseFloat(getComputedStyle(pick).getPropertyValue('--sode-pick-w')) || r(pick.firstElementChild).width;
+	for (const bar of form.querySelectorAll('.sode__under .sode__bar:not(.sode__bar--all)')) {
+		if (!shown(bar)) continue;
+		const at = name(bar.closest('.sode__route') || bar);
+		const cells = [...bar.children].filter(shown);
+		const rc = cells.map(r);
+		const n = cells.length, odd = n % 2 === 1;
+		const side = rc[n - 1].width;
+		const gap = parseFloat(getComputedStyle(bar).rowGap);
+		const rows = new Set(rc.map((b) => Math.round(b.top))).size;
+		const cols = new Set(rc.map((b) => Math.round(b.left))).size;
+		if (rows !== 2 || cols !== Math.ceil(n / 2)) out.push(at + ': strip is ' + cols + ' by ' + rows + ', want ' + Math.ceil(n / 2) + ' by 2');
+		for (const [k, b] of rc.entries()) {
+			const high = odd && k === 0 ? 2 * side + gap : side;
+			if (Math.abs(b.width - side) > 0.5 || Math.abs(b.height - high) > 0.5) { out.push(at + ': cell ' + (k + 1) + ' is ' + b.width.toFixed(1) + ' by ' + b.height.toFixed(1) + ', want ' + side.toFixed(1) + ' by ' + high.toFixed(1)); break; }
+		}
+		const rg = document.createRange();
+		const widest = Math.max(...cells.map((c) => { rg.selectNodeContents(c.querySelector('.sode-level__num')); return r(rg).width; }));
+		if (widest > side * 0.66) out.push(at + ': a number is ' + widest.toFixed(1) + ' px wide in a ' + side.toFixed(1) + ' px cell');
+		if (bar.scrollWidth > bar.clientWidth + 1) out.push(at + ': strip scrolls sideways');
+		const room = r(bar.closest('.sode__under'));
+		if (rc.some((b) => b.right > room.right + 0.5)) out.push(at + ': strip runs past its column');
+	}
+	const parts = [...form.querySelectorAll('.sode__box-head:not([aria-hidden]) > .sode__label, [data-last] .sode__last:not(.sode__next, .sode__next-size), [data-last] .sode__next-slot, .sode__input, #flip, #dst-add, #patch, #clear-all, #lvl-all, #lvl-pick, .sode__menu-all > .bl-btn, .sode__under')].filter(shown);
+	const meet = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+	for (const [k, a] of parts.entries()) for (const b of parts.slice(k + 1)) {
+		if (!a.contains(b) && !b.contains(a) && meet(r(a), r(b))) out.push(name(a) + ' overlaps ' + name(b));
+	}
+	if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 0.5) out.push('the page scrolls sideways');
+	return { mode, faults: out };
+})()`
+
+type composerFit struct {
+	Mode   string
+	Faults []string
+}
+
+func readComposerFit(b *tab) composerFit {
+	b.t.Helper()
+	raw, _ := json.Marshal(b.eval(composerFitJS))
+	var f composerFit
+	if err := json.Unmarshal(raw, &f); err != nil {
+		b.t.Fatalf("composer fit: %v", err)
+	}
+	return f
+}
+
+// composerFitSetup opens the main page with Last and Next in the heads, and a source and the Protected DSM3 in the
+// boxes. Their routes, level strips and Protect show under them. It leaves the mouse off the page.
+func composerFitSetup(t *testing.T, b *tab) {
+	t.Helper()
+	sim := startSim(t, "SIM_PROTECTS=4:1:99")
+	a := simApp(t, sim)
+	srv := seamServer(t, a)
+	ana := userKey(t, a, "Ana")
+	waitNamesAndTally(t, a, ana)
+	sizeTo(b, 1920, 1080)
+	b.open(srv.URL + "/")
+	b.waitFor("17 level picks", `document.documentElement.dataset.conn === 'up' && document.querySelectorAll('#lvl-pick > button').length === 17`)
+	for _, r := range [][2]string{{"6", "DSM1"}, {"11", "DSM2"}} {
+		popTyped(b, "src", r[0])
+		popTyped(b, "dst", r[1])
+		b.eval(`document.getElementById('patch').click(); true`)
+		gridConfirm(b)
+		b.waitFor("the take's result", `!!document.querySelector('.sode__banner')`)
+	}
+	b.waitFor("Last and Next in the Destination head", `!!document.querySelector('[data-last="dst"] .sode__next-slot') && !!document.querySelector('[data-last="dst"] .sode__last:not(.sode__next)')`)
+	pickBoth(b)
+	b.eval(`document.activeElement?.blur(); true`)
+	b.call("Input.dispatchMouseEvent", map[string]any{"type": "mouseMoved", "x": 2, "y": 2})
+}
+
+// setComposerPrefs sets Density and Scale and waits for the kit to apply them.
+func setComposerPrefs(b *tab, density, scale string) {
+	b.t.Helper()
+	for _, p := range [][2]string{{"density", density}, {"scale", scale}} {
+		b.eval(`import('./device.js').then((m) => { m.setPref('` + p[0] + `', '` + p[1] + `'); return true; })`)
+		b.waitFor(p[0]+" "+p[1], `document.documentElement.dataset.`+p[0]+` === '`+p[1]+`'`)
+	}
+}
+
+// The composer fits at every size: windows from 700 to 1920 px at Scale 100, 130 and 150 and Density 1, 2 and 3. Where
+// a column has no room for a level strip, the strips go under the boxes ("band"). Where the boxes do not fit in a row,
+// they stack. The check also looks 1 px each side of each width where the layout changes. So a narrow band of faults
+// at the change does not go unseen.
+func TestChromeComposerFitsEverySize(t *testing.T) {
+	b := startBrowser(t)
+	composerFitSetup(t, b)
+	var widths []int
+	for w := 700; w < 1920; w += 40 {
+		widths = append(widths, w)
+	}
+	widths = append(widths, 1920)
+	sweep := func(d, s, at string) {
+		setComposerPrefs(b, d, s)
+		fit := func(w int) composerFit {
+			sizeTo(b, w, 1000)
+			b.waitFor(fmt.Sprint(w, " px"), fmt.Sprintf(`innerWidth === %d`, w))
+			laidOut(b)
+			return readComposerFit(b)
+		}
+		report := func(w int, f composerFit) {
+			if len(f.Faults) > 0 {
+				t.Errorf("Density %s, Scale %s%s, %d px (%s): %d faults:\n  %s", d, s, at, w, f.Mode, len(f.Faults), strings.Join(f.Faults, "\n  "))
+			}
+		}
+		prev := ""
+		for k, w := range widths {
+			f := fit(w)
+			report(w, f)
+			if prev != "" && f.Mode != prev {
+				lo, hi := widths[k-1], w
+				for hi-lo > 1 {
+					mid := (lo + hi) / 2
+					if fit(mid).Mode == prev {
+						lo = mid
+					} else {
+						hi = mid
+					}
+				}
+				report(lo, fit(lo))
+				report(hi, fit(hi))
+				t.Logf("Density %s, Scale %s%s: %s up to %d px, %s from %d px", d, s, at, prev, lo, f.Mode, hi)
+				fit(w)
+			}
+			prev = f.Mode
+		}
+	}
+	for _, d := range []string{"1", "2", "3"} {
+		for _, s := range []string{"100", "130", "150"} {
+			sweep(d, s, "")
+		}
+	}
+	// Destination before Source moves the boxes and the strips, so a sample of the sizes is checked flipped too.
+	b.eval(`document.getElementById('flip').click(); true`)
+	b.waitFor("flipped", `document.documentElement.hasAttribute('data-flip')`)
+	sweep("2", "130", ", flipped")
+	sweep("3", "100", ", flipped")
+	b.check()
+}

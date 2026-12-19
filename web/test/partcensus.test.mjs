@@ -102,8 +102,6 @@ test('only sodeparts.css sets the size, fill and ink of a level swatch, but for 
 // The places that give the swatch another size: each is a container, and its size is a kit length.
 const SIZE_ALLOW = {
   'desktop.css .sode__box--levels .sode__levels': 'the main page composer (a kept look): the pick size of the tall boxes',
-  'desktop.css .sode__under .sode__bar:not(.sode__bar--all)':
-    'owner 2026-12-19: a strip under a box keeps its shape and its swatches get smaller to fit the column, never larger than the one size',
   'gridpanel.css .sode-gridpanel__levels': 'the Grid panel picks, two rows as high as Take beside them',
   'history.css .sode__hist-bar > .sode__bar': 'a History level strip at a narrow width: a small mark with no number',
   'mobile.css .sode-m__picks': 'a phone pick is a touch target, as high as a control',
