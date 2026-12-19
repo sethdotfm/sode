@@ -98,7 +98,7 @@
         <div class="sode__entry">
           <span class="sode__keyed">
             <input id="src" class="bl-input sode__input sode-role sode-role--src" placeholder=" " role="combobox" aria-expanded="false" aria-controls="src-menu" aria-autocomplete="list" spellcheck="false" autofocus>
-            <kbd class="sode__key-note" aria-hidden="true">s</kbd>
+            <span class="sode__key-note" aria-hidden="true"><kbd>s</kbd></span>
           </span>
           <div class="bl-menu sode__menu-pop"><ul id="src-menu" class="sode__menu" role="listbox" aria-label="Sources" hidden></ul><div class="bl-hint sode__menu-count" id="src-count" aria-hidden="true" hidden></div></div>
           <div class="sode__menu-all" id="src-all"><button type="button" class="bl-btn bl-btn--ghost" tabindex="-1"><span class="bl-truncate">Show all sources</span></button></div>
@@ -117,7 +117,7 @@
             <span class="sode__keyed">
               <input id="dst" class="bl-input sode__input sode-role sode-role--dst" placeholder=" " role="combobox" aria-expanded="false" aria-controls="dst-menu" aria-autocomplete="list" spellcheck="false">
               <span class="bl-text-muted sode__armed" id="dst-armed" aria-hidden="true" hidden></span>
-              <kbd class="sode__key-note" aria-hidden="true">d</kbd>
+              <span class="sode__key-note" aria-hidden="true"><kbd>d</kbd></span>
             </span>
             <div class="bl-menu sode__menu-pop"><ul id="dst-menu" class="sode__menu" role="listbox" aria-label="Destinations" hidden></ul><div class="bl-hint sode__menu-count" id="dst-count" aria-hidden="true" hidden></div></div>
             <div class="sode__menu-all" id="dst-all"><button type="button" class="bl-btn bl-btn--ghost" tabindex="-1"><span class="bl-truncate">Show all destinations</span></button></div>
@@ -136,7 +136,7 @@
           <div class="sode__box-head"><label class="bl-label sode__label" for="lvl">Levels</label><span data-last="lvl"></span></div>
           <span class="sode__keyed">
             <input id="lvl" class="bl-input sode__input sode-role sode-role--levels" spellcheck="false">
-            <kbd class="sode__key-note" aria-hidden="true">f</kbd>
+            <span class="sode__key-note" aria-hidden="true"><kbd>f</kbd></span>
           </span>
           <div class="sode__picker">
             <div class="sode__levels" id="lvl-pick" role="group" aria-label="Pick levels"></div>
@@ -178,12 +178,12 @@
           <span class="sode__search-box">
             <input class="bl-input" data-search-src role="combobox" aria-expanded="false" aria-autocomplete="list" placeholder="Filter by Source" aria-label="Filter History by Source" spellcheck="false" autocomplete="off">
             <ul class="bl-menu sode__menu" role="listbox" aria-label="Sources" hidden></ul>
-            <kbd class="sode__key-note" aria-hidden="true">⇧s</kbd>
+            <span class="sode__key-note" aria-hidden="true"><kbd>⇧s</kbd></span>
           </span>
           <span class="sode__search-box">
             <input class="bl-input" data-search-dst role="combobox" aria-expanded="false" aria-autocomplete="list" placeholder="Filter by Destination" aria-label="Filter History by Destination" spellcheck="false" autocomplete="off">
             <ul class="bl-menu sode__menu" role="listbox" aria-label="Destinations" hidden></ul>
-            <kbd class="sode__key-note" aria-hidden="true">⇧d</kbd>
+            <span class="sode__key-note" aria-hidden="true"><kbd>⇧d</kbd></span>
           </span>
           <button data-sode-tip="Clear the search" type="button" class="bl-btn bl-btn--ghost bl-btn--icon" data-search-clear aria-label="Clear the search" disabled><svg class="bl-icon bl-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-x"/></svg></button>
           <span class="bl-hint sode__hint" data-search-note aria-live="polite"></span>

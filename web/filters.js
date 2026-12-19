@@ -127,7 +127,7 @@ function renderButtons() {
     if (sets.length > 1) {
       for (const [label, g] of groups) {
         if (kids.length) {
-          const bar = el('span', 'bl-text-muted sode__sets-sep', '|');
+          const bar = el('span', 'bl-toolbar__sep sode__sets-sep');
           bar.setAttribute('aria-hidden', 'true');
           kids.push(bar);
         }

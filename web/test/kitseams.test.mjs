@@ -87,7 +87,7 @@ const SCOPED = {
   'lock.css': 11,
   'log.css': 3,
   'mobile.css': 6,
-  'palette.css': 5,
+  'palette.css': 4,
   'panelmon.css': 1,
   'panels.css': 14,
   'routers.css': 3,

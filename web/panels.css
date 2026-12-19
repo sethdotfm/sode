@@ -1848,9 +1848,11 @@ body {
   overscroll-behavior-x: contain;
   padding-bottom: var(--bl-space-1);
 }
-/* Select All is as high as the two rows of picks, without the room their little scroll bar keeps under them. */
+/* Select All is as high as the two rows of picks, without the room their little scroll bar keeps under them. Where the
+   sidebar has no room for it beside the picks, it goes under them. */
 .sode-ed__side .sode__picker {
   align-items: stretch;
+  flex-wrap: wrap;
 }
 .sode-ed__side .sode__picker > .sode__all {
   align-self: stretch;

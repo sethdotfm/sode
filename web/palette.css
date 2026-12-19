@@ -6,7 +6,8 @@
   min-width: 0;
   width: min(60vw, 60rem);
 }
-.sode-palette > .bl-modal__footer:empty {
+.sode-palette > .sode-foot:empty,
+[data-bl-layout="phone"] .sode-palette > .sode-foot {
   display: none;
 }
 .sode-palette__body {
@@ -70,6 +71,11 @@
   grid-column: 4;
   margin: 0;
 }
+/* A category's count ends at its chevron, where a row's status goes. */
+:root:not([data-bl-layout="phone"]) .sode-palette__row--cat > .sode-palette__hint {
+  grid-column: 4;
+  justify-self: end;
+}
 :root:not([data-bl-layout="phone"]) .sode-palette__row > .sode-palette__mark,
 :root:not([data-bl-layout="phone"]) .sode-palette__row--cat > .bl-icon {
   grid-column: 5;
@@ -109,7 +115,8 @@
   flex-wrap: wrap;
   gap: var(--bl-space-2);
 }
-.sode-palette__keys {
+/* The key hint starts at the left: it is words, not a lone button (base.css .sode-foot > :only-child). */
+.sode-foot > .sode-palette__keys {
   display: flex;
   flex-wrap: wrap;
   gap: var(--bl-space-2) var(--bl-space-6);
@@ -120,9 +127,6 @@
 }
 [data-bl-layout="phone"] .sode-palette__scrim > .sode-palette {
   margin-top: var(--bl-space-4);
-}
-[data-bl-layout="phone"] .sode-palette__keys {
-  display: none;
 }
 .sode-palette__label + .sode-palette__mark {
   margin-inline-start: auto;

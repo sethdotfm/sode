@@ -119,10 +119,11 @@
    One look for a level pick (a button with aria-pressed) and a level slot (a span, sode-level--on when on): square,
    flat, no rim, no corners. On is a fill in the level's color (--sode-c) with black or white ink by contrast
    (--sode-ink, levels.js inkFor). Off is a stripe in that color, so on against off is a shape, not only a color.
-   --sode-level-size is the one size; a place that needs another size sets it on a container. levelbox.js builds it. */
+   --sode-level-size is the one size, the main page pick's; a place that needs another size sets it on a container.
+   The number sits over the stripe's room, so it keeps one place when the swatch turns on. levelbox.js builds it. */
 :root,
 [data-density] {
-  --sode-level-size: calc(var(--bl-space-8) + var(--bl-space-1));
+  --sode-level-size: var(--bl-control-h-sm);
 }
 .sode-level {
   align-items: center;
@@ -143,7 +144,7 @@
   margin: 0;
   min-height: 0;
   min-width: var(--sode-level-size);
-  padding: 0 var(--bl-space-2);
+  padding: 0 var(--bl-space-1) var(--bl-space-2);
   position: relative;
   white-space: nowrap;
 }

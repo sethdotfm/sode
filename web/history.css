@@ -487,10 +487,6 @@
 .sode__sets-group {
   display: contents;
 }
-.sode__sets-sep {
-  align-self: center;
-  padding: var(--bl-space-1) var(--bl-space-1);
-}
 .sode__filters-set > .sode__filters-scope {
   flex: 0 0 12em;
 }
@@ -554,12 +550,12 @@
   flex: 1;
   min-width: 0;
 }
-/* The key of a box in keyboard mode: the kit's kbd, at the box's end. */
+/* The key of a box in keyboard mode: the kit's kbd at its own size, in the middle of the box's end. The span takes
+   the box's height, so the kbd keeps the kit's look. */
 .sode__key-note {
   align-items: center;
   bottom: 0;
   display: flex;
-  margin: auto 0;
   pointer-events: none;
   position: absolute;
   right: var(--bl-space-3);
@@ -606,8 +602,10 @@ html[data-alt] .sode__chip-key {
 .sode__search-chips:empty {
   display: none;
 }
+/* On the input's row, not on the row of chips under it. */
 .sode__search-box > .sode__key-note {
-  top: calc(var(--sode-search-h, var(--bl-control-h-sm)) / 2);
+  bottom: auto;
+  height: var(--sode-search-h, var(--bl-control-h-sm));
 }
 .sode__search-chip {
   margin: var(--bl-space-1) var(--bl-space-1) var(--bl-space-1) 0;
