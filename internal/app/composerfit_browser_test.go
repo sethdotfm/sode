@@ -12,7 +12,7 @@ import (
 // composerFitJS gives the layout of the main page's composer ("row" or "stack") and each fault in it. No word in the
 // composer is cut. The Last and Next chips are out of that rule: their names end in an ellipsis with the whole name in
 // a tip (K15, base.css). The text of a box (its value, or its placeholder) fits its box. The level picks do not scroll
-// sideways. In a row, the three boxes, the arrow, +, Take and Clear have one top, and so do the box names; stacked,
+// sideways. In a row, the three boxes, the arrow, +, Take and Clear have one top, and so do the box names. Stacked,
 // Destination and + have one top. A level strip under a box keeps its shape. It has two rows and a tall first cell for an odd count. Its cells are
 // square with room round the number. No two parts overlap, and the page does not scroll sideways.
 const composerFitJS = `(() => {

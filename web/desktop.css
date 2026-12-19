@@ -120,7 +120,7 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
 /* In keyboard mode a box keeps room for its key note: one letter in the kit's kbd (under 1.25rem) and a gap each side.
    The 3em of history.css is room for a two-key note at the text size of a search box; at the composer's large text it
    took a third of a narrow box. */
-html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .bl-input {
+html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__input {
   padding-right: calc(1.25rem + 2 * var(--bl-space-3));
 }
 .sode__group--levels > .sode__box--take {
