@@ -79,7 +79,7 @@ const composerFitJS = `(() => {
 		const room = r(bar.closest('.sode__under'));
 		if (rc.some((b) => b.right > room.right + 0.5)) out.push(at + ': strip runs past its column');
 	}
-	const parts = [...form.querySelectorAll('.sode__box-head:not([aria-hidden]) > .sode__label, [data-last] .sode__last:not(.sode__next, .sode__next-size), [data-last] .sode__next-slot, .sode__input, #flip, #dst-add, #patch, #clear-all, #lvl-all, #lvl-pick, .sode__menu-all > .bl-btn, .sode__under')].filter(shown);
+	const parts = [...form.querySelectorAll('.sode__box-head:not([aria-hidden]) > .sode__label, [data-last] .sode__last:not(.sode__next, .sode__next-size), [data-last] .sode__next-slot, .sode__input, #flip, #dst-add, #patch, #clear-all, #lvl-all, #lvl-pick, .sode__menu-all > .bl-btn, .sode__box-router, .sode__under')].filter(shown);
 	const meet = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
 	for (const [k, a] of parts.entries()) for (const b of parts.slice(k + 1)) {
 		if (!a.contains(b) && !b.contains(a) && meet(r(a), r(b))) out.push(name(a) + ' overlaps ' + name(b));
@@ -215,8 +215,7 @@ func TestChromeComposerFitsEverySize(t *testing.T) {
 		b.call("Input.dispatchKeyEvent", map[string]any{"type": "keyUp", "key": "Shift", "code": "ShiftLeft", "windowsVirtualKeyCode": 16})
 		b.waitFor("Shift let go", `!document.documentElement.hasAttribute('data-shift') && !document.documentElement.hasAttribute('data-alt')`)
 	}}, {"two routers", func(b *tab) {
-		// A second router puts a router button under each box, on the row of Show all. In a narrow box the two meet.
-		// The fix needs an owner choice: stack sooner, or put the button on a line of its own. So the check leaves it out.
+		// A second router puts a router button under each box, on a line of its own under Show all.
 		simB := startSim(t)
 		if err := a.commit(func(c *config.Config) error {
 			rc := c.DefaultRouter()

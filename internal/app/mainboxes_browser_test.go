@@ -279,8 +279,8 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 	b.waitFor("the router buttons show", `!document.getElementById('dst-router').hidden && !!document.getElementById('dst-router').offsetParent`)
 	lined("two routers, Last showing")
 
-	// Each router button is under the left side of its own box, level with Show all at the right. The Levels box names
-	// no router.
+	// Each router button is at the left side of its own box, on a line of its own under Show all. So a long router name
+	// never meets Show all. The Levels box names no router.
 	for _, k := range []string{"src", "dst"} {
 		b.waitFor("Show all "+k+" shown", `(() => { const t = document.getElementById('`+k+`'); t.blur(); t.focus(); return !!document.querySelector('#`+k+`-all button').offsetParent; })()`)
 		if got := b.eval(`(() => {
@@ -289,8 +289,7 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 			const bad = [];
 			if (btn.top < input.bottom - 0.5) bad.push('top ' + btn.top + ' is above the input bottom ' + input.bottom);
 			if (Math.abs(btn.left - box.left) > 0.5) bad.push('left ' + btn.left + ', box left ' + box.left);
-			if (Math.abs(btn.top - all.top) > 0.5 || Math.abs(btn.bottom - all.bottom) > 0.5) bad.push(btn.top + '-' + btn.bottom + ' against Show all ' + all.top + '-' + all.bottom);
-			if (btn.right > all.left) bad.push('it overlaps Show all');
+			if (btn.top < all.bottom - 0.5 || btn.top > all.bottom + all.height / 2) bad.push(btn.top + '-' + btn.bottom + ' is not just under Show all ' + all.top + '-' + all.bottom);
 			if (document.querySelector('.sode__box--` + k + ` > .sode__box-head #` + k + `-router')) bad.push('it is in the box head');
 			return bad.length === 0 || bad.join('; ');
 		})()`); got != true {

@@ -289,6 +289,14 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
   width: 0;
   margin-top: calc(var(--sode-all-h) - var(--bl-space-2));
 }
+/* The router button is on a line of its own under Show all: on one line a long router name or a narrow box made them
+   overlap. The chips, and the routes under a stacked box, then start under the button. */
+.sode__entry:has(> .sode__menu-all:not([hidden])) ~ .sode__box-router-at:has(> .sode__box-router:not([hidden])) {
+  margin-top: var(--sode-all-h);
+}
+.sode__entry ~ .sode__box-router-at:has(> .sode__box-router:not([hidden])) ~ .sode__chips:not([hidden]) {
+  margin-top: 0;
+}
 .sode__num {
   min-width: 4ch;
   text-align: right;
@@ -756,6 +764,9 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
   :root[data-layout="desktop"][data-density="1"] .sode__boxes .sode__under {
     margin-top: calc(var(--bl-control-h) + var(--bl-space-1) + var(--bl-space-3));
   }
+  :root[data-layout="desktop"][data-density="1"] .sode__box:has(.sode__box-router:not([hidden])) ~ .sode__under {
+    margin-top: var(--bl-space-3);
+  }
 }
 @container sode-patch (width <= 63.5rem) {
   :root[data-layout="desktop"][data-density="2"] .sode__boxes,
@@ -811,6 +822,9 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
   }
   :root[data-layout="desktop"][data-density="2"] .sode__boxes .sode__under {
     margin-top: calc(var(--bl-control-h) + var(--bl-space-1) + var(--bl-space-3));
+  }
+  :root[data-layout="desktop"][data-density="2"] .sode__box:has(.sode__box-router:not([hidden])) ~ .sode__under {
+    margin-top: var(--bl-space-3);
   }
 }
 @container sode-patch (width <= 69.25rem) {
@@ -873,6 +887,9 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
   }
   :root[data-layout="desktop"][data-density="3"] .sode__boxes .sode__under {
     margin-top: calc(var(--bl-control-h) + var(--bl-space-1) + var(--bl-space-3));
+  }
+  :root[data-layout="desktop"][data-density="3"] .sode__box:has(.sode__box-router:not([hidden])) ~ .sode__under {
+    margin-top: var(--bl-space-3);
   }
 }
 /* At Density 3 a very narrow window (a large Scale) has no room for 9 columns of picks and Select All side by side, so
