@@ -85,7 +85,6 @@ const LEVEL_PROPS = (p) =>
 const LEVEL_ALLOW = {
   'base.css .sode__picker .sode__levels--odd > .sode__pick:first-child height': 'the tall cell of an odd level count (0 or V), two rows high (O2)',
   'base.css .sode__bar--odd > .sode__slot:first-child height': 'the tall cell of an odd level count in a level bar (O2)',
-  'base.css .sode__bar > .sode__slot padding': 'a level bar has no side padding, so nine columns fit a route column',
   'desktop.css .sode__box--levels .sode__lpick min-width': "a main page pick is the pick width, which is the box's --sode-level-size",
   'desktop.css .sode__box--levels .sode__lpick width': 'the pick stays square when its label has two digits',
   'desktop.css .sode__picker .sode__levels--odd > .sode__lpick:first-child height': 'the tall cell of an odd level count (O2)',
@@ -102,7 +101,6 @@ test('only sodeparts.css sets the size, fill and ink of a level swatch, but for 
 
 // The places that give the swatch another size: each is a container, and its size is a kit length.
 const SIZE_ALLOW = {
-  'base.css .sode__bar': 'a level bar in a History or route row: small, so nine columns fit',
   'desktop.css .sode__box--levels .sode__levels': 'the main page composer (a kept look): the pick size of the tall boxes',
   'gridpanel.css .sode-gridpanel__levels': 'the Grid panel picks, two rows as high as Take beside them',
   'history.css .sode__hist-bar > .sode__bar': 'a History level strip at a narrow width: a small mark with no number',
