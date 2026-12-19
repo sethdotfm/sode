@@ -217,6 +217,10 @@
   grid-template-rows: subgrid;
   margin-bottom: var(--bl-space-4);
 }
+/* Address takes its own row, so the three short fields after it line up in one row. */
+.sode__rgroup .sode__fields > .sode__field--full {
+  grid-column: 1 / -1;
+}
 .sode__rgroup .sode__fields > .sode__field > :is(label, .sode__label-help, .sode__field-label) {
   align-self: end;
   margin-bottom: var(--bl-space-2);

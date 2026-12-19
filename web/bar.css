@@ -15,6 +15,13 @@
   width: 100vw;
   z-index: var(--bl-z-sticky);
 }
+/* The unknown-path page (notfound.html): a 75rem column that starts under the bar, as /log does. */
+.sode-notfound {
+  margin: 0 auto;
+  max-width: var(--sode-page-w);
+  padding: var(--bl-space-8);
+  padding-top: calc(var(--sode-bar-h, var(--bl-toolbar-h)) + var(--bl-space-6) + var(--sode-down-h, 0px));
+}
 /* A long site name is cut with an ellipsis (its tip gives it in full), so it never pushes the rest of the row. */
 .sode-bar > .sode-panels__title {
   display: flex;

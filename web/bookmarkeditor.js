@@ -2,7 +2,7 @@
 // Save. Order is by drag or Alt+arrows on a row. Add from the Palette… picks a row there; a web address is typed here.
 // The count shows only near the cap, since a short list needs no number. Everyone's list needs a Trusted user or an Administrator, and the server checks that again.
 
-import { el, S, on, icon, sentence, commitLook } from './core.js';
+import { el, S, on, icon, sentence, commitLook, whyTip } from './core.js';
 import { chord, keyLabel } from './keys.js';
 import { modal } from './modal.js';
 import { btn } from './formbits.js';
@@ -118,8 +118,10 @@ function rowNode(b, i) {
   };
   const state = v.state !== 'ok' ? el('span', 'bl-badge sode__status-badge', STATE_TEXT[v.state]) : null;
   const what = el('span', 'bl-hint sode__hint sode-bm__what', b.url || v.row?.hint || (v.row ? '' : 'Palette row'));
-  const tool = (ic, label, fn, dis) => {
-    const x = el('button', { type: 'button', class: 'bl-btn bl-btn--ghost bl-btn--icon', 'aria-label': label, tip: label, disabled: ro || dis }, icon(ic));
+  // why: the reason the tool is off here, or ''. With ro the note over the list says why.
+  const tool = (ic, label, fn, why = '') => {
+    const x = el('button', { type: 'button', class: 'bl-btn bl-btn--ghost bl-btn--icon', 'aria-label': label, tip: label, disabled: ro || !!why }, icon(ic));
+    if (!ro) whyTip(x, why);
     x.addEventListener('click', fn);
     return x;
   };
@@ -133,8 +135,8 @@ function rowNode(b, i) {
     el(
       'span',
       'sode-bm__tools',
-      tool('arrow-up', `Move up (${keyLabel('alt+up')})`, () => move(i, { by: -1 }), i === 0),
-      tool('arrow-down', `Move down (${keyLabel('alt+down')})`, () => move(i, { by: 1 }), i === draft.length - 1),
+      tool('arrow-up', `Move up (${keyLabel('alt+up')})`, () => move(i, { by: -1 }), i === 0 ? 'This bookmark is first already.' : ''),
+      tool('arrow-down', `Move down (${keyLabel('alt+down')})`, () => move(i, { by: 1 }), i === draft.length - 1 ? 'This bookmark is last already.' : ''),
       tool('trash-2', 'Remove', () => {
         draft.splice(i, 1);
         touch();

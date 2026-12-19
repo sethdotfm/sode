@@ -84,7 +84,6 @@
 .sode-tiepick__end .sode__end {
   max-width: 100%;
   overflow: hidden;
-  padding-block: var(--bl-space-3);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

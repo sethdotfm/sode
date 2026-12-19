@@ -38,17 +38,17 @@ func TestChromeSettingsFormRules(t *testing.T) {
 	// B2-05: My user's buttons are packed from the start with one gap, on every row.
 	view(`[data-section="my-user"]`)
 	b.shot("my-user")
-	myUser := b.boxes("#account .sode__names > .bl-btn:not(.sode__lock-btn)")
+	myUser := b.boxes("#account .sode__acct-btns > .bl-btn:not(.sode__lock-btn)")
 	var row []box
 	for _, x := range myUser {
 		if len(row) > 0 && math.Abs(x.Top-row[0].Top) > layoutTol {
-			b.layoutFail(gapErr("My user buttons, one row", row, 'x', b.tokenPx("#account .sode__names", "--bl-space-5")))
+			b.layoutFail(gapErr("My user buttons, one row", row, 'x', b.tokenPx("#account .sode__acct-btns", "--bl-space-3")))
 			row = nil
 		}
 		row = append(row, x)
 	}
 	if len(row) > 1 {
-		b.layoutFail(gapErr("My user buttons, last row", row, 'x', b.tokenPx("#account .sode__names", "--bl-space-5")))
+		b.layoutFail(gapErr("My user buttons, last row", row, 'x', b.tokenPx("#account .sode__acct-btns", "--bl-space-3")))
 	}
 
 	// B2-08: the This browser grid keeps its column gap between the label, the select and the third column.
@@ -212,7 +212,7 @@ func TestChromeSettingsFormRules(t *testing.T) {
 	b.waitFor("the bar grows", `parseFloat(document.documentElement.style.getPropertyValue('--sode-savebar-h')) > 2 * document.getElementById('settings-save').offsetHeight`)
 	if hit := evalText(b, `(() => {
 		const bar = document.querySelector('.bl-savebar'), out = [];
-		for (const e of document.querySelectorAll('#account .sode__names > .bl-btn')) {
+		for (const e of document.querySelectorAll('#account .sode__acct-btns > .bl-btn')) {
 			if (!e.getClientRects().length) continue;
 			e.focus();
 			const r = e.getBoundingClientRect(), top = bar.getBoundingClientRect().top;

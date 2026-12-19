@@ -24,7 +24,7 @@
 // destination. The plan then has a path through that Other route, and the picker chooses it. Its form stays out
 // of the painted plan, so a live update keeps what the person typed.
 
-import { el, on, icon, commitLook, request, srcItem, dstItem, labelNode, routerData, tallyText, setTip } from './core.js';
+import { el, on, icon, commitLook, request, srcItem, dstItem, labelNode, routerData, tallyText, setTip, whyTip } from './core.js';
 import { chord, keyLabel } from './keys.js';
 import { focusBox } from './dialogkeys.js';
 import { modal } from './modal.js';
@@ -390,6 +390,8 @@ export const tiePickShown = () => cur != null;
 
 function paintTake() {
   ui.take.disabled = !cur.unlocked || !ready(cur.st);
+  // The confirm lockout is a wait, so it gets no reason.
+  whyTip(ui.take, cur.unlocked && !ready(cur.st) ? 'Choose a path that can be used.' : '');
   commitLook(ui.take, true);
 }
 
@@ -560,6 +562,7 @@ function shieldNode(s, hop, pressed) {
   b.disabled = !protectable(hop);
   b.setAttribute('aria-pressed', pressed ? 'true' : 'false');
   setTip(b, `Protect the upstream destination of ${name} after the take (${keyLabel('p')})`, 'end');
+  if (b.disabled) whyTip(b, `The upstream destination of ${name} has a Protect already.`);
   b.tabIndex = -1;
   b.addEventListener('pointerdown', (e) => e.pointerType === 'mouse' && e.preventDefault());
   b.addEventListener('click', () => {

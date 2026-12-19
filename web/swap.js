@@ -2,7 +2,7 @@
 // the one Save (savesources.js). A user opens it from their own Profile dialog, and it saves their own items at once. Rules in
 // swaprules.js. With two or more routers the Router select picks the router whose numbers swap; each number is shown
 // in that router's own numbering.
-import { S, el, emit, on, onMsg, srcItem, dstItem, wsSend, sentence, LINK_DOWN, routerData } from './core.js';
+import { S, el, emit, on, onMsg, srcItem, dstItem, wsSend, sentence, LINK_DOWN, routerData, whyTip } from './core.js';
 import { routerDisplay } from './routerlistrules.js';
 import { btn } from './formbits.js';
 import { modal } from './modal.js';
@@ -71,6 +71,7 @@ function paintNames() {
   ui.to.name.textContent = nameAt(f.side, f.to);
   const v = current();
   ui.go.disabled = !v;
+  whyTip(ui.go, v ? '' : goWhy(f));
   const n = v?.items.length || 0;
   ui.go.textContent = mine ? 'Swap and save' : `Stage ${n} ${n === 1 ? 'item' : 'items'}`;
 }
@@ -81,6 +82,15 @@ function fail(text) {
 }
 
 // The value for the list on screen, or null while the numbers differ from the ones it was found for.
+// Why Stage or Swap and save is off, from the fields and the last Find items.
+function goWhy(f) {
+  if (f.from == null) return 'Type the old number first.';
+  if (f.to == null) return 'Type the new number first.';
+  if (f.to === f.from) return 'Type a new number that is not the old number.';
+  if (!asked || f.router !== asked.router || f.side !== asked.side || f.from !== asked.from) return 'Press Find items first.';
+  return 'Tick at least one item.';
+}
+
 function current() {
   const f = fields();
   if (!asked || f.router !== asked.router || f.side !== asked.side || f.from !== asked.from || f.to == null || f.to === f.from) return null;
