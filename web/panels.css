@@ -10,7 +10,7 @@ body {
   flex-direction: column;
   gap: var(--bl-space-5);
   margin: 0 auto;
-  max-width: 100rem;
+  max-width: var(--sode-page-w);
   padding: var(--bl-space-8);
 }
 /* /panels and the editor start under their header (bar.css .sode-bar), which is out of the flow. */
@@ -34,10 +34,10 @@ body {
   padding-inline-start: calc(var(--sode-who-w, 0px) + var(--bl-space-4));
 }
 /* A Buttons panel page pads its header only by what the chip covers, so the title starts on the grid's edge when the
-   chip is outside the page's column. --sode-panel-x is the left of the page's content: the centred 100rem column plus
+   chip is outside the page's column. --sode-panel-x is the left of the page's content: the centred --sode-page-w column plus
    its padding, or the Full width padding. The chip's right edge is its left (lock.css) plus --sode-who-w. */
 .sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) {
-  --sode-panel-x: max(var(--bl-space-8), (100vw - 100rem) / 2 + var(--bl-space-8));
+  --sode-panel-x: max(var(--bl-space-8), (100vw - var(--sode-page-w)) / 2 + var(--bl-space-8));
 }
 .sode-panels--full:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) {
   --sode-panel-x: var(--bl-space-3);

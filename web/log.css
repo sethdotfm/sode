@@ -7,7 +7,7 @@
   flex-direction: column;
   gap: var(--bl-space-5);
   margin: 0 auto;
-  max-width: 100rem;
+  max-width: var(--sode-page-w);
   padding: var(--bl-space-8);
   /* The page starts under the header (bar.css .sode-bar), which is out of the flow. */
   padding-top: calc(var(--sode-bar-h, var(--bl-toolbar-h)) + var(--bl-space-6) + var(--sode-down-h, 0px));
