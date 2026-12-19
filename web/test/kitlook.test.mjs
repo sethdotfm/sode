@@ -481,7 +481,7 @@ export const ALLOW = [
   {
     name: 'Motion restored',
     file: /^(base|history|lock|mobile)\.css$/,
-    sel: /sode-fade-out|^:root$|sode__banner\b|sode-banner-in|sode-lock|sode__chip-key|sode-m__recent-face|sode-shake|sode-m__shake/,
+    sel: /sode-fade-out|^:root$|sode__banner\b|sode-banner-in|sode-lock|sode__chip-key|sode-m__[a-z]+-face|sode-shake|sode-m__shake/,
     prop: /^(--sode-motion-out|animation|opacity|transform|transition(-delay)?)$/,
     max: 24,
     why: 'owner 2026-12-19: motion restored. A popup fades as it closes, a result opens and closes its row, the Lock fades its pad and turns its chevron, a Bookmark key hint fades in, a phone card slides and a refused entry shakes. The kit has motion tokens but no classes for these',

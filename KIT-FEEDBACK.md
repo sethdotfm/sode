@@ -600,3 +600,23 @@ Types:
 - **Workaround:** none; Sode cannot set a font feature or a font (kitlook.test.mjs).
 - **Found by:** agent
 - **Reported:** no
+
+### 2026-12-19 · gap · No motion for a short-lived Sode part
+
+- **Kit version:** 0.2.2
+- **Where:** web/base.css (result banner, Load more pull, lost-link wires, found pulse), web/history.css (key chips), web/lock.css (pad, chevron), web/mobile.css (recent card slide, shake)
+- **What happened:** The style repair took out these motions because the kit's `bl-enter` covers only an arrival. A result that closes, a key chip that shows on Alt, a lock pad that changes mode and a wrong entry that shakes had no motion after it.
+- **What was expected:** Kit classes for a leave, a fade in place, a turn and a shake, on the motion tokens and off under reduced motion.
+- **Workaround:** The old motions, on `--bl-motion-*`, in the files above (kitlook ALLOW "Motion restored", "Pull to load" and "Lost link wires", owner 2026-12-19).
+- **Found by:** person
+- **Reported:** no
+
+### 2026-12-19 · look · Selected rows and tie choices mark with an inset shadow
+
+- **Kit version:** 0.2.2
+- **Where:** web/tiepicker.css (choice state strip), web/gridpopup.css (picked header ring), web/base.css (uptime bar rings), web/desktop.css (stacked composer arrow)
+- **What happened:** An inset shadow on a round part bends into a bracket at the corners, and a ring in `--bl-text-strong` reads as a location mark, not as the item a key or press acts on.
+- **What was expected:** A straight state strip inside the rim, as the role strip is, and an accent ring for a cursor or a pick. An arrow icon that can point down when a row of boxes stacks.
+- **Workaround:** A straight background strip in the state color, accent rings, and the arrow turned 90 degrees when the composer stacks (owner 2026-12-19).
+- **Found by:** person
+- **Reported:** no

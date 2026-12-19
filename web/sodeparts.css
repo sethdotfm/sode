@@ -2,7 +2,7 @@
    KIT-FEEDBACK.md; when the kit ships it, its block goes. kitlook.test.mjs allows exactly these rules. */
 
 /* ---- sode-chip: one chip look (O1, G6) ------------------------------------------------------------------------------
-   A route end, a Last or Next chip, a bookmark, a filter set, a filter: 8px corners, a 1px dark rim, the base fill and,
+   A route end, a Last or Next chip, a bookmark, a filter set, a filter: 8px corners, a 1px rim with the composer boxes' bright resting edge (desktop.css, owner 2026-12-19), the base fill and,
    for a route end, a role strip inside the rim on the left (the role strip, below). A pressable chip is also bl-btn, so the kit's hover, press, latched
    (aria-pressed) and disabled rules, which are more specific, show that it can be pressed; at rest it looks the same as
    a chip that only shows. The label is prose, so it is in the text font (G5). Put the label in bl-truncate. The ink
@@ -10,7 +10,7 @@
 .sode-chip {
   align-items: center;
   background-color: var(--bl-surface-sunken);
-  border: var(--bl-border-w) solid var(--bl-edge-hard);
+  border: var(--bl-border-w) solid var(--bl-text-muted);
   border-radius: var(--bl-radius-control);
   box-shadow: none;
   box-sizing: border-box;
