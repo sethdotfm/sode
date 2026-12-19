@@ -9,12 +9,14 @@ import (
 	"github.com/sethdotfm/sode/internal/config"
 )
 
-// composerFitJS gives the layout of the main page's composer ("row" or "stack") and each fault in it. No word in the
-// composer is cut. The Last and Next chips are out of that rule: their names end in an ellipsis with the whole name in
-// a tip (K15, base.css). The text of a box (its value, or its placeholder) fits its box. The level picks do not scroll
-// sideways. In a row, the three boxes, the arrow, +, Take and Clear have one top, and so do the box names. Stacked,
-// Destination and + have one top. A level strip under a box keeps its shape. It has two rows and a tall first cell for an odd count. Its cells are
-// square with room round the number. No two parts overlap, and the page does not scroll sideways.
+// composerFitJS gives the layout of the main page's composer ("row", "band", "two rows" or "stack") and each fault in
+// it. No word in the composer is cut. The Last and Next chips are out of that rule: their names end in an ellipsis
+// with the whole name in a tip (K15, base.css). The text of a box (its value, or its placeholder) fits its box. The
+// level picks do not scroll sideways. Parts that share a line have one top, and so do the box names over them. A level
+// strip under a box keeps its shape. It has two rows and a tall first cell for an odd count. Its cells are square with
+// room round the number. No two parts overlap, and the page does not scroll sideways. The composer holds no blank band
+// wider than the kit's space-6 between its parts. No button is wider than its label and the kit's padding, but Take
+// and Clear in one column.
 const composerFitJS = `(() => {
 	const out = [];
 	const q = (s) => document.querySelector(s);
@@ -47,14 +49,51 @@ const composerFitJS = `(() => {
 	if (shown(pick) && pick.scrollWidth > pick.clientWidth + 1) out.push('the level picks scroll sideways, ' + pick.scrollWidth + ' in ' + pick.clientWidth);
 	const top = (s) => r(q(s)).top;
 	const under = q('#src-under');
-	const mode = Math.abs(top('#src') - top('#dst')) >= r(q('#src')).height ? 'stack' : shown(under) && r(under).width > r(q('.sode__box--src')).width + 1 ? 'band' : 'row';
-	const line = mode !== 'stack' ? ['#src', '#flip', '#dst', '#dst-add', '#lvl', '#patch', '#clear-all'] : ['#dst', '#dst-add'];
-	for (const s of line) {
+	const tall = r(q('#src')).height;
+	const lvlBox = shown(q('#lvl')) ? '#lvl' : '#patch';
+	const mode = Math.abs(top('#src') - top('#dst')) >= tall ? 'stack' : top(lvlBox) - top('#src') >= tall ? 'two rows'
+		: shown(under) && r(under).width > r(q('.sode__box--src')).width + 1 ? 'band' : 'row';
+	const lines = { row: [['#src', '#flip', '#dst', '#dst-add', '#lvl', '#patch', '#clear-all']], band: [['#src', '#flip', '#dst', '#dst-add', '#lvl', '#patch', '#clear-all']],
+		'two rows': [['#src', '#flip', '#dst', '#dst-add'], ['#lvl', '#patch', '#clear-all']], stack: [['#dst', '#dst-add']] }[mode];
+	for (const line of lines) for (const s of line) {
 		if (shown(q(s)) && Math.abs(top(s) - top(line[0])) > 0.5) out.push(mode + ': ' + s + ' top ' + top(s).toFixed(1) + ', ' + line[0] + ' top ' + top(line[0]).toFixed(1));
 	}
 	if (mode !== 'stack') {
-		const labels = [...form.querySelectorAll('.sode__box-head:not([aria-hidden]) > .sode__label')].filter(shown).map((l) => [l.textContent.trim(), r(l).top]);
+		const boxes = mode === 'two rows' ? '.sode__box--src, .sode__box--dst' : '.sode__box';
+		const labels = [...form.querySelectorAll(':is(' + boxes + ') > .sode__box-head:not([aria-hidden]) > .sode__label')].filter(shown).map((l) => [l.textContent.trim(), r(l).top]);
 		for (const [t, y] of labels) if (Math.abs(y - labels[0][1]) > 0.5) out.push(mode + ': label ' + t + ' top ' + y.toFixed(1) + ', ' + labels[0][0] + ' top ' + labels[0][1].toFixed(1));
+	}
+	if (mode === 'stack') {
+		const alls = [...form.querySelectorAll('.sode__menu-all > .bl-btn')].filter(shown).map(r);
+		if (alls.length === 2 && Math.abs(alls[0].right - alls[1].right) > 0.5) out.push('stack: the Show all buttons end at ' + alls[0].right.toFixed(1) + ' and ' + alls[1].right.toFixed(1));
+	}
+	// A blank band across the whole composer: the space between the parts, top to bottom, is never over the kit's space-6.
+	const tok = (v) => { const t = getComputedStyle(form).getPropertyValue(v).trim(); return parseFloat(t) * (t.endsWith('rem') ? parseFloat(getComputedStyle(document.documentElement).fontSize) : 1); };
+	const space = tok('--bl-space-6');
+	const spans = [...form.querySelectorAll('.sode__box-head:not([aria-hidden]) > .sode__label, [data-last] > *, .sode__input, #flip, #dst-add, #patch, #clear-all, #lvl-pick, #lvl-all, .sode__menu-all > .bl-btn, .sode__box-router, .sode__under, .sode__chips')]
+		.filter(shown).map(r).sort((a, b) => a.top - b.top);
+	let low = spans.length ? spans[0].bottom : 0;
+	for (const b of spans) {
+		if (b.top - low > space + 0.5) out.push(mode + ': a blank band of ' + (b.top - low).toFixed(1) + ' px over ' + b.top.toFixed(1) + ', more than space-6 (' + space + ' px)');
+		low = Math.max(low, b.bottom);
+	}
+	// A button is never wider than its label and the kit's padding each side; in one column Take and Clear fill the line.
+	const kitPad = parseFloat(getComputedStyle(q('#clear-all')).paddingLeft);
+	const rg0 = document.createRange();
+	for (const btn of form.querySelectorAll('.sode__menu-all > .bl-btn, .sode__box-router, #lvl-all, #patch, #clear-all')) {
+		if (!shown(btn) || (mode === 'stack' && (btn.id === 'patch' || btn.id === 'clear-all'))) continue;
+		rg0.selectNodeContents(btn);
+		const ends = new Map();
+		for (const b of rg0.getClientRects()) {
+			const k = Math.round(b.top), e = ends.get(k) || [b.left, b.right];
+			ends.set(k, [Math.min(e[0], b.left), Math.max(e[1], b.right)]);
+		}
+		// A label on two lines has less room than its one line: the button is as wide as that room.
+		if (ends.size > 1) continue;
+		const text = Math.max(0, ...[...ends.values()].map(([a, z]) => z - a));
+		const c = getComputedStyle(btn);
+		const need = Math.max(parseFloat(c.minWidth) || 0, text + 2 * Math.max(kitPad, parseFloat(c.paddingLeft)) + parseFloat(c.borderLeftWidth) + parseFloat(c.borderRightWidth));
+		if (r(btn).width > need + 1) out.push(mode + ': ' + name(btn) + ' is ' + r(btn).width.toFixed(1) + ' px wide, its label and padding ' + need.toFixed(1));
 	}
 	const h = parseFloat(getComputedStyle(pick).getPropertyValue('--sode-pick-w')) || r(pick.firstElementChild).width;
 	for (const bar of form.querySelectorAll('.sode__under .sode__bar:not(.sode__bar--all)')) {
@@ -242,5 +281,23 @@ func TestChromeComposerFitsEverySize(t *testing.T) {
 	b.waitFor("flipped", `document.documentElement.hasAttribute('data-flip')`)
 	sweep("2", "130", ", strips, flipped")
 	sweep("3", "100", ", strips, flipped")
+	// With no Last or Next in any head, no head keeps a blank line for them. A page that has made no take shows this;
+	// here the chips are taken out of the page, at a sample of the sizes.
+	b.eval(`document.getElementById('flip').click(); true`)
+	b.waitFor("not flipped", `!document.documentElement.hasAttribute('data-flip')`)
+	for _, d := range []string{"1", "2", "3"} {
+		for _, s := range []string{"100", "150"} {
+			setComposerPrefs(b, d, s)
+			for _, w := range []int{700, 900, 1100, 1340, 1920} {
+				sizeTo(b, w, 1000)
+				b.waitFor(fmt.Sprint(w, " px"), fmt.Sprintf(`innerWidth === %d`, w))
+				b.eval(`document.querySelectorAll('[data-last]').forEach((e) => e.replaceChildren()); true`)
+				laidOut(b)
+				if f := readComposerFit(b); len(f.Faults) > 0 {
+					t.Errorf("Density %s, Scale %s, no chips, %d px (%s): %d faults:\n  %s", d, s, w, f.Mode, len(f.Faults), strings.Join(f.Faults, "\n  "))
+				}
+			}
+		}
+	}
 	b.check()
 }
