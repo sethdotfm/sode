@@ -31,10 +31,16 @@ export function placeTip({ r, w, h, vw, vh, align = 'center', up = false, gap = 
   return { left, top: Math.max(gap, Math.min(top, vh - gap - h)) };
 }
 
-// The box that a tip must not cover: the parts of the element's field that do not hold the element. A field is a label
-// and its box, a main page box under its head, or a wizard section under its heading. Null when there is no field.
+// The box that a tip must not cover: the element that data-sode-tip-avoid names by id (a list the control works on),
+// else the parts of the element's field that do not hold the element. A field is a label and its box, a main page box
+// under its head, or a wizard section under its heading. Null when there is no field.
 const FIELD = '.sode__field, .sode__box, .sode-setup__section';
 function fieldBox(t) {
+  const keep = t.dataset.sodeTipAvoid && document.getElementById(t.dataset.sodeTipAvoid);
+  if (keep) {
+    const q = keep.getBoundingClientRect();
+    return q.width && q.height ? q : null;
+  }
   const f = t.closest(FIELD);
   if (!f) return null;
   const rs = [...f.children]

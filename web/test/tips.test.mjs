@@ -104,4 +104,6 @@ test('placeTip keeps the tip off the field', () => {
   assert.equal(placeTip({ r: box(400, 10, 100, 20), w, h, vw, vh, avoid: box(400, 34, 300, 32) }).top, 34);
   // Fields on both sides: its own side.
   assert.equal(placeTip({ r: label, w, h, vw, vh, avoid: box(400, 40, 300, 200) }).top, 124);
+  // A Find box with a toolbar row and then its list under it (data-sode-tip-avoid): a two-line tip goes over the box.
+  assert.equal(placeTip({ r: box(400, 200, 300, 32), w, h: 52, vw, vh, avoid: box(400, 270, 300, 300) }).top, 144);
 });

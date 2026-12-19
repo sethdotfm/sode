@@ -1,1 +1,2 @@
 - Changed: A page that does not exist has the page header of the other pages, with Home, Palette, Settings and the status.
+- Fixed: In the panel editor, the tips of Find and the add buttons over a router list no longer cover the first rows of the list.
