@@ -86,10 +86,11 @@
   display: grid;
   grid-column: -2;
   grid-row: 1;
-  /* The text box keeps room for "1-17 (All)" and stops at 14rem: on a wide window it would grow far past its text. At a
-     large Density it may need 7 small controls, so the picks under it and Take still have the room of 9 picks and
-     Select All. */
-  grid-template-columns: minmax(8.5rem, max(14rem, 7 * var(--bl-control-h-sm))) auto;
+  /* The text box keeps room for "1-17 (All)" and, in keyboard mode, its key note at Density 3 (history.css), so the
+     composer does not move when keyboard mode starts. It stops at 14rem: on a wide window it would grow far past its
+     text. At a large Density it may need 7 small controls, so the picks under it and Take still have the room of 9
+     picks and Select All. */
+  grid-template-columns: minmax(12rem, max(14rem, 7 * var(--bl-control-h-sm))) auto;
   justify-content: start;
   /* Never narrower than 9 columns of picks and Select All: where that does not fit, the composer stacks (below). The
      1px keeps the picker's round(down) from losing a column to a rounding error. */
@@ -317,6 +318,7 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
    box, over the blank head of Take and Clear. The head stacks over the Take box, so a press there still reaches the
    chip. */
 .sode__box--levels > .sode__box-head {
+  flex-wrap: nowrap;
   position: relative;
   z-index: 1;
 }
@@ -526,7 +528,7 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
    - Strips under the boxes (between the steps): the boxes fit in a row, but a strip does not fit in its column.
    - Stacked (at the lower step and under it): Source and Destination have no room for Show all, or for the label with
      Last and Next on one line, beside Levels with 9 columns of picks, Select All, Take and Clear.
-   Density 1: 58.5rem and 53.5rem. Density 2: 70.25rem and 60.5rem. Density 3: 83.5rem and 68.25rem. Stacked, no word
+   Density 1: 62rem and 57.75rem. Density 2: 70.25rem and 63.5rem. Density 3: 83.5rem and 69.25rem. Stacked, no word
    is cut and every action stays on the screen (the kit's GUIDE, rule 9). The arrow stays between the first and second
    box, turned to point down the column, so the flip still shows and works (owner 2026-12-19). Take is under the picks
    there, so Clear may wrap under Take without covering them. composerfit_browser_test.go checks each step. */
@@ -545,7 +547,7 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
 /* Where the boxes fit in a row but a column is too narrow for a level strip, the strips go under the boxes, one under
    the other, as wide as Source, the arrow, Destination and +. + is out of its group there, so it hugs Destination by
    a margin. */
-@container sode-patch (width > 53.5rem) and (width <= 58.5rem) {
+@container sode-patch (width > 57.75rem) and (width <= 62rem) {
   :root[data-layout="desktop"][data-density="1"] .sode__boxes {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto var(--bl-control-h) minmax(min-content, 1fr);
   }
@@ -593,7 +595,7 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
     grid-row: 3;
   }
 }
-@container sode-patch (width > 60.5rem) and (width <= 70.25rem) {
+@container sode-patch (width > 63.5rem) and (width <= 70.25rem) {
   :root[data-layout="desktop"][data-density="2"] .sode__boxes {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto var(--bl-control-h) minmax(min-content, 1fr);
   }
@@ -641,7 +643,7 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
     grid-row: 3;
   }
 }
-@container sode-patch (width > 68.25rem) and (width <= 83.5rem) {
+@container sode-patch (width > 69.25rem) and (width <= 83.5rem) {
   :root[data-layout="desktop"][data-density="3"] .sode__boxes {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto var(--bl-control-h) minmax(min-content, 1fr);
   }
@@ -690,7 +692,7 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
   }
 }
 /* Where the boxes do not fit in a row, they stack. A strip starts under its box's Show all, which hangs below the box. */
-@container sode-patch (width <= 53.5rem) {
+@container sode-patch (width <= 57.75rem) {
   :root[data-layout="desktop"][data-density="1"] .sode__boxes,
   :root[data-layout="desktop"][data-density="1"] .sode__boxes[data-levels="off"] {
     grid-template-columns: minmax(0, 1fr);
@@ -746,7 +748,7 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
     margin-top: calc(var(--bl-control-h) + var(--bl-space-1) + var(--bl-space-3));
   }
 }
-@container sode-patch (width <= 60.5rem) {
+@container sode-patch (width <= 63.5rem) {
   :root[data-layout="desktop"][data-density="2"] .sode__boxes,
   :root[data-layout="desktop"][data-density="2"] .sode__boxes[data-levels="off"] {
     grid-template-columns: minmax(0, 1fr);
@@ -802,7 +804,7 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
     margin-top: calc(var(--bl-control-h) + var(--bl-space-1) + var(--bl-space-3));
   }
 }
-@container sode-patch (width <= 68.25rem) {
+@container sode-patch (width <= 69.25rem) {
   :root[data-layout="desktop"][data-density="3"] .sode__boxes .sode__box-head {
     min-height: var(--bl-control-h-sm);
   }

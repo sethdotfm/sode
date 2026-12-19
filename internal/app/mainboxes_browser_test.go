@@ -99,7 +99,13 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 	sameGroups := func(w int) {
 		t.Helper()
 		// A 64th of a px apart is layout rounding.
-		need := b.eval(`(() => { const g = document.querySelector('.sode__group--levels'); return parseFloat(getComputedStyle(g).minWidth); })()`).(float64)
+		// The least width is 9 columns of picks and Select All, or the text box's 12rem (desktop.css) beside Take and Clear.
+		need := b.eval(`(() => {
+			const g = document.querySelector('.sode__group--levels'), c = getComputedStyle(g);
+			const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+			const take = document.querySelector('.sode__box--take').getBoundingClientRect().width;
+			return Math.max(parseFloat(c.minWidth), 12 * rem + parseFloat(c.columnGap) + take);
+		})()`).(float64)
 		g := groups()
 		if math.Abs(g[0]-g[1]) > 0.5 || g[2] < g[0]-0.5 || (g[2] > g[0]+0.5 && math.Abs(g[2]-need) > 0.5) {
 			t.Fatalf("at %d px the groups are %v px wide, want the first two the same and the last the same or %v px", w, g, need)

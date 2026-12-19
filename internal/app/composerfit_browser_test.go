@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+
+	"github.com/sethdotfm/sode/internal/config"
 )
 
 // composerFitJS gives the layout of the main page's composer ("row" or "stack") and each fault in it. No word in the
@@ -36,7 +38,8 @@ const composerFitJS = `(() => {
 		const text = i.value || i.placeholder.trim();
 		ctx.font = c.font;
 		ctx.letterSpacing = c.letterSpacing;
-		const room = i.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight);
+		// Chrome's clientWidth of an input leaves out its padding, so the room comes from the box.
+		const room = r(i).width - ['borderLeftWidth', 'borderRightWidth', 'paddingLeft', 'paddingRight'].reduce((m, p) => m + parseFloat(c[p]), 0);
 		const need = ctx.measureText(text).width;
 		if (need > room + 0.5) out.push('#' + id + ' "' + text + '" needs ' + need.toFixed(1) + ' px, has ' + room.toFixed(1));
 	}
@@ -96,9 +99,8 @@ func readComposerFit(b *tab) composerFit {
 	return f
 }
 
-// composerFitSetup opens the main page with Last and Next in the heads, and a source and the Protected DSM3 in the
-// boxes. Their routes, level strips and Protect show under them. It leaves the mouse off the page.
-func composerFitSetup(t *testing.T, b *tab) {
+// composerFitSetup opens the main page after two takes, the second on levels 1-10, so each box head has Last or Next.
+func composerFitSetup(t *testing.T, b *tab) *App {
 	t.Helper()
 	sim := startSim(t, "SIM_PROTECTS=4:1:99")
 	a := simApp(t, sim)
@@ -108,18 +110,43 @@ func composerFitSetup(t *testing.T, b *tab) {
 	sizeTo(b, 1920, 1080)
 	b.open(srv.URL + "/")
 	b.waitFor("17 level picks", `document.documentElement.dataset.conn === 'up' && document.querySelectorAll('#lvl-pick > button').length === 17`)
-	for _, r := range [][2]string{{"6", "DSM1"}, {"11", "DSM2"}} {
+	for _, r := range [][3]string{{"6", "DSM1", ""}, {"11", "DSM2", "1-10"}} {
 		popTyped(b, "src", r[0])
 		popTyped(b, "dst", r[1])
+		if r[2] != "" {
+			b.eval(`(() => { const t = document.getElementById('lvl'); t.focus(); t.value = '` + r[2] + `'; t.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`)
+		}
 		b.eval(`document.getElementById('patch').click(); true`)
 		gridConfirm(b)
 		b.waitFor("the take's result", `!!document.querySelector('.sode__banner')`)
 	}
+	b.waitFor("Last in the Levels head", `!!document.querySelector('[data-last="lvl"] .sode__last')`)
+	return a
+}
+
+// composerHeads waits for the boxes that give each head its most chips: Last and Next over Destination. It starts
+// Keyboard mode, where each box keeps room for its key note. Shift stays held, so Next is open over Last.
+func composerHeads(b *tab) {
+	b.eval(`document.getElementById('clear-all').click(); true`)
+	popTyped(b, "src", "11")
+	popTyped(b, "dst", "DSM4")
 	b.waitFor("Last and Next in the Destination head", `!!document.querySelector('[data-last="dst"] .sode__next-slot') && !!document.querySelector('[data-last="dst"] .sode__last:not(.sode__next)')`)
+	b.eval(`document.getElementById('src').focus(); true`)
+	realKeyMods(b, "K", "KeyK", 75, modAlt|modShift)
+	b.waitFor("Keyboard mode", `document.documentElement.hasAttribute('data-keys-on')`)
+	b.call("Input.dispatchMouseEvent", map[string]any{"type": "mouseMoved", "x": 2, "y": 2})
+}
+
+// composerStrips puts a source and the Protected DSM3 in the boxes, so their routes, level strips and Protect show.
+func composerStrips(b *tab) {
+	b.eval(`document.getElementById('clear-all').click(); true`)
 	pickBoth(b)
 	b.eval(`document.activeElement?.blur(); true`)
 	b.call("Input.dispatchMouseEvent", map[string]any{"type": "mouseMoved", "x": 2, "y": 2})
 }
+
+// headChips names the chips in each box head, for the log.
+const headChips = `['src', 'dst', 'lvl'].map((k) => k + ': ' + [...document.querySelectorAll('[data-last="' + k + '"] .sode__last:not(.sode__next-size)')].map((c) => c.textContent.trim()).join(', ')).join(' | ')`
 
 // setComposerPrefs sets Density and Scale and waits for the kit to apply them.
 func setComposerPrefs(b *tab, density, scale string) {
@@ -136,7 +163,7 @@ func setComposerPrefs(b *tab, density, scale string) {
 // at the change does not go unseen.
 func TestChromeComposerFitsEverySize(t *testing.T) {
 	b := startBrowser(t)
-	composerFitSetup(t, b)
+	a := composerFitSetup(t, b)
 	var widths []int
 	for w := 700; w < 1920; w += 40 {
 		widths = append(widths, w)
@@ -177,15 +204,40 @@ func TestChromeComposerFitsEverySize(t *testing.T) {
 			prev = f.Mode
 		}
 	}
-	for _, d := range []string{"1", "2", "3"} {
-		for _, s := range []string{"100", "130", "150"} {
-			sweep(d, s, "")
+	for _, st := range []struct {
+		name string
+		set  func(b *tab)
+	}{{"strips", composerStrips}, {"heads, Shift held", composerHeads}, {"heads", func(b *tab) {
+		b.call("Input.dispatchKeyEvent", map[string]any{"type": "keyUp", "key": "Shift", "code": "ShiftLeft", "windowsVirtualKeyCode": 16})
+		b.waitFor("Shift let go", `!document.documentElement.hasAttribute('data-shift') && !document.documentElement.hasAttribute('data-alt')`)
+	}}, {"two routers", func(b *tab) {
+		// A second router puts a router button under each box, on the row of Show all. In a narrow box the two meet.
+		// The fix needs an owner choice: stack sooner, or put the button on a line of its own. So the check leaves it out.
+		simB := startSim(t)
+		if err := a.commit(func(c *config.Config) error {
+			rc := c.DefaultRouter()
+			rc.UID, rc.Prefix, rc.Title, rc.Address = "", "B", "Router B", simB
+			c.Routers = append(c.Routers, rc)
+			return nil
+		}, commitOpts{}); err != nil {
+			t.Fatal(err)
+		}
+		b.waitFor("the router buttons", `!!document.getElementById('dst-router').offsetParent && !!document.getElementById('src-router').offsetParent`)
+		composerStrips(b)
+	}}} {
+		st.set(b)
+		t.Logf("%s: %v", st.name, b.eval(headChips))
+		for _, d := range []string{"1", "2", "3"} {
+			for _, s := range []string{"100", "130", "150"} {
+				sweep(d, s, ", "+st.name)
+			}
 		}
 	}
 	// Destination before Source moves the boxes and the strips, so a sample of the sizes is checked flipped too.
+	composerStrips(b)
 	b.eval(`document.getElementById('flip').click(); true`)
 	b.waitFor("flipped", `document.documentElement.hasAttribute('data-flip')`)
-	sweep("2", "130", ", flipped")
-	sweep("3", "100", ", flipped")
+	sweep("2", "130", ", strips, flipped")
+	sweep("3", "100", ", strips, flipped")
 	b.check()
 }
