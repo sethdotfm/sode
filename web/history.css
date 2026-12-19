@@ -23,14 +23,17 @@
 .bl-table.sode__hist td:has(> .bl-status) {
   white-space: normal;
 }
-/* The route takes the room that is left and may wrap; the other cells are as wide as they need. An end goes to its
-   own line before it is cut, and the date goes over the time first. */
+/* The route is the one column that wraps, so only the route gives up room when the table is short. Free room goes to
+   all the auto columns in proportion to their content, not all to the route. An end goes to its own line before it
+   is cut. */
 .bl-table.sode__hist td:has(> .sode__hist-route) {
   white-space: normal;
-  width: 100%;
 }
+/* A set width less than the content keeps the time at its least width (the date over the time), and a column with a
+   set width gets no free room. */
 .bl-table.sode__hist td.sode__hist-time {
   white-space: normal;
+  width: 1px;
 }
 .sode__hist-time > .sode__date {
   display: inline-block;
@@ -61,8 +64,8 @@
 }
 /* Each button has a track of one least width, so Redo and Undo each make one column down the list whatever the Undo
    words ("Undo", "Undo 3", "Undo all"). A longer label ("Undo all 12", "Put TIE 1 back") widens its column instead of
-   being cut: the least width is the whole width, as the route cell takes all the table's free room. The buttons are
-   side by side where the route keeps room for two whole names beside them, else they stack (width steps). */
+   being cut. In a one-line row the buttons are side by side, as the route wraps first; in a two-line row they wrap
+   only when line 2 has no room. */
 .sode__hist-actions {
   --sode-act-min: calc(3.2 * var(--bl-control-h));
   display: grid;
@@ -1013,68 +1016,76 @@ html[data-alt] .sode__chip-key {
   }
 }
 
-/* History width steps. Each Density has three, in rem, so they hold at every Scale (a container query's rem is the
-   root's). Measured at Scale 100 on 17 levels with 12-character names, the most a name has; the other columns take
-   their content size, and the route takes the rest (histcolumns_browser_test.go). The level bars keep the one swatch
-   size with numbers (O2) wherever a row is one line.
-   - Stack Redo and Undo below the width where, side by side, they leave the route too little room for two whole
-     names and the arrow.
-   - Two lines a row below the width where the table with stacked buttons leaves the route too little room for two
-     whole names: #, the route, the status and Before on top; the time (no date), the levels and the buttons
-     under them. The top cells span both lines and keep the room of the stacked buttons under them
-     (--sode-hist-under), so every cell's edge is on the row's bottom line. The route's cell lets the pointer through
-     to the levels under it. The heads go, as no column is under them, and an open row's details go in a column.
-   - Small level squares with no numbers (the hint gives the level) below the width where the second line has no room
-     for the numbered bar.
-   Density 1: 68rem, 61rem, 32rem. Density 2: 78rem, 70rem, 37rem. Density 3: 91rem, 81rem, 44rem. */
-@container sode-hist (width < 68rem) {
-  :root[data-layout="desktop"][data-density="1"] .sode__hist-actions {
-    grid-auto-flow: row;
-  }
-}
+/* History width steps. Each Density has two, in rem, so they hold at every Scale (a container query's rem is the
+   root's). Measured at Scale 100 on 17 levels with 12-character names and a tie route (histcolumns_browser_test.go):
+   - Two lines a row below the width where the route, with each end on its own line, no longer fits beside the other
+     columns at their least width. Line 1: the route, the status and Before. Line 2: #, the time (no date), the levels
+     and the buttons. Each line's cells share one centre. The cells of line 1 span both lines with their content on
+     line 1 (subgrid), so every cell's edge is on the row's bottom line; the route's cell lets the pointer through to
+     the cells under it. The heads go, as no column is under them, and an open row's details go in a column.
+   - Small level squares with no numbers (the hint gives the level) below the width where line 2 has no room for the
+     numbered bar.
+   Density 1: 61rem, 32rem. Density 2: 70rem, 37rem. Density 3: 82rem, 44rem. */
 @container sode-hist (width < 61rem) {
   :root[data-layout="desktop"][data-density="1"] .sode__hist > thead {
     display: none;
   }
   :root[data-layout="desktop"][data-density="1"] .sode__hist-row {
-    --sode-hist-under: calc(3 * var(--bl-space-2) + 2 * var(--bl-control-h) + var(--bl-space-3));
     display: grid;
-    grid-template-columns: auto auto 1fr auto auto;
-    grid-template-rows: 1fr auto;
-  }
-  :root[data-layout="desktop"][data-density="1"] .sode__hist-row:has(.sode__hist-actions > :nth-child(3)) {
-    --sode-hist-under: calc(3 * var(--bl-space-2) + 3 * var(--bl-control-h) + 2 * var(--bl-space-3));
+    grid-template-columns: auto auto auto 1fr auto auto;
+    grid-template-rows: auto auto;
   }
   :root[data-layout="desktop"][data-density="1"] .sode__hist-row > td {
-    height: auto;
-    grid-row: 1 / 3;
-    padding-bottom: var(--sode-hist-under);
-  }
-  :root[data-layout="desktop"][data-density="1"] .sode__hist-row > td:is(:nth-child(2), :nth-child(3), :nth-child(7)) {
+    align-content: center;
+    display: grid;
     grid-row: 2;
-    padding-bottom: var(--bl-space-2);
+    height: auto;
   }
-  :root[data-layout="desktop"][data-density="1"] .sode__hist-row > td:is(:nth-child(1), :nth-child(2)) {
+  :root[data-layout="desktop"][data-density="1"] .sode__hist-row > td:is(:nth-child(4), :nth-child(5), :nth-child(6)) {
+    align-items: center;
+    grid-row: 1 / 3;
+    grid-template-rows: subgrid;
+  }
+  :root[data-layout="desktop"][data-density="1"] .sode__hist-row > td:nth-child(1) {
     grid-column: 1;
   }
-  :root[data-layout="desktop"][data-density="1"] .sode__hist-row > td:nth-child(3) {
+  :root[data-layout="desktop"][data-density="1"] .sode__hist-row > td:nth-child(2) {
     grid-column: 2;
   }
+  :root[data-layout="desktop"][data-density="1"] .sode__hist-row > td:nth-child(3) {
+    grid-column: 3;
+  }
   :root[data-layout="desktop"][data-density="1"] .sode__hist-row > td:nth-child(4) {
-    grid-column: 2 / 4;
+    grid-column: 1 / 5;
     pointer-events: none;
   }
   :root[data-layout="desktop"][data-density="1"] .sode__hist-row > td:nth-child(4) > * {
     pointer-events: auto;
   }
-  :root[data-layout="desktop"][data-density="1"] .sode__hist-row > td:nth-child(5) {
-    grid-column: 4;
+  :root[data-layout="desktop"][data-density="1"] .sode__hist-row--kid > td:nth-child(4) {
+    padding-inline-start: calc(var(--bl-space-5) + var(--bl-space-7));
   }
-  :root[data-layout="desktop"][data-density="1"] .sode__hist-row > td:nth-child(6) {
+  :root[data-layout="desktop"][data-density="1"] .sode__hist-row > td:nth-child(5) {
     grid-column: 5;
   }
+  :root[data-layout="desktop"][data-density="1"] .sode__hist-row > td:nth-child(6) {
+    grid-column: 6;
+  }
   :root[data-layout="desktop"][data-density="1"] .sode__hist-row > td:nth-child(7) {
-    grid-column: 4 / 6;
+    grid-column: 4 / 7;
+  }
+  :root[data-layout="desktop"][data-density="1"] .sode__hist-row > td.sode__hist-time {
+    width: auto;
+  }
+  :root[data-layout="desktop"][data-density="1"] .sode__hist-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    min-width: 0;
+  }
+  :root[data-layout="desktop"][data-density="1"] .sode__hist-actions .bl-btn {
+    min-width: var(--sode-act-min);
+    width: auto;
   }
   :root[data-layout="desktop"][data-density="1"] .sode__hist-open,
   :root[data-layout="desktop"][data-density="1"] .sode__hist-open > td {
@@ -1107,54 +1118,66 @@ html[data-alt] .sode__chip-key {
     display: none;
   }
 }
-@container sode-hist (width < 78rem) {
-  :root[data-layout="desktop"][data-density="2"] .sode__hist-actions {
-    grid-auto-flow: row;
-  }
-}
 @container sode-hist (width < 70rem) {
   :root[data-layout="desktop"][data-density="2"] .sode__hist > thead {
     display: none;
   }
   :root[data-layout="desktop"][data-density="2"] .sode__hist-row {
-    --sode-hist-under: calc(3 * var(--bl-space-2) + 2 * var(--bl-control-h) + var(--bl-space-3));
     display: grid;
-    grid-template-columns: auto auto 1fr auto auto;
-    grid-template-rows: 1fr auto;
-  }
-  :root[data-layout="desktop"][data-density="2"] .sode__hist-row:has(.sode__hist-actions > :nth-child(3)) {
-    --sode-hist-under: calc(3 * var(--bl-space-2) + 3 * var(--bl-control-h) + 2 * var(--bl-space-3));
+    grid-template-columns: auto auto auto 1fr auto auto;
+    grid-template-rows: auto auto;
   }
   :root[data-layout="desktop"][data-density="2"] .sode__hist-row > td {
-    height: auto;
-    grid-row: 1 / 3;
-    padding-bottom: var(--sode-hist-under);
-  }
-  :root[data-layout="desktop"][data-density="2"] .sode__hist-row > td:is(:nth-child(2), :nth-child(3), :nth-child(7)) {
+    align-content: center;
+    display: grid;
     grid-row: 2;
-    padding-bottom: var(--bl-space-2);
+    height: auto;
   }
-  :root[data-layout="desktop"][data-density="2"] .sode__hist-row > td:is(:nth-child(1), :nth-child(2)) {
+  :root[data-layout="desktop"][data-density="2"] .sode__hist-row > td:is(:nth-child(4), :nth-child(5), :nth-child(6)) {
+    align-items: center;
+    grid-row: 1 / 3;
+    grid-template-rows: subgrid;
+  }
+  :root[data-layout="desktop"][data-density="2"] .sode__hist-row > td:nth-child(1) {
     grid-column: 1;
   }
-  :root[data-layout="desktop"][data-density="2"] .sode__hist-row > td:nth-child(3) {
+  :root[data-layout="desktop"][data-density="2"] .sode__hist-row > td:nth-child(2) {
     grid-column: 2;
   }
+  :root[data-layout="desktop"][data-density="2"] .sode__hist-row > td:nth-child(3) {
+    grid-column: 3;
+  }
   :root[data-layout="desktop"][data-density="2"] .sode__hist-row > td:nth-child(4) {
-    grid-column: 2 / 4;
+    grid-column: 1 / 5;
     pointer-events: none;
   }
   :root[data-layout="desktop"][data-density="2"] .sode__hist-row > td:nth-child(4) > * {
     pointer-events: auto;
   }
-  :root[data-layout="desktop"][data-density="2"] .sode__hist-row > td:nth-child(5) {
-    grid-column: 4;
+  :root[data-layout="desktop"][data-density="2"] .sode__hist-row--kid > td:nth-child(4) {
+    padding-inline-start: calc(var(--bl-space-5) + var(--bl-space-7));
   }
-  :root[data-layout="desktop"][data-density="2"] .sode__hist-row > td:nth-child(6) {
+  :root[data-layout="desktop"][data-density="2"] .sode__hist-row > td:nth-child(5) {
     grid-column: 5;
   }
+  :root[data-layout="desktop"][data-density="2"] .sode__hist-row > td:nth-child(6) {
+    grid-column: 6;
+  }
   :root[data-layout="desktop"][data-density="2"] .sode__hist-row > td:nth-child(7) {
-    grid-column: 4 / 6;
+    grid-column: 4 / 7;
+  }
+  :root[data-layout="desktop"][data-density="2"] .sode__hist-row > td.sode__hist-time {
+    width: auto;
+  }
+  :root[data-layout="desktop"][data-density="2"] .sode__hist-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    min-width: 0;
+  }
+  :root[data-layout="desktop"][data-density="2"] .sode__hist-actions .bl-btn {
+    min-width: var(--sode-act-min);
+    width: auto;
   }
   :root[data-layout="desktop"][data-density="2"] .sode__hist-open,
   :root[data-layout="desktop"][data-density="2"] .sode__hist-open > td {
@@ -1187,54 +1210,66 @@ html[data-alt] .sode__chip-key {
     display: none;
   }
 }
-@container sode-hist (width < 91rem) {
-  :root[data-layout="desktop"][data-density="3"] .sode__hist-actions {
-    grid-auto-flow: row;
-  }
-}
-@container sode-hist (width < 81rem) {
+@container sode-hist (width < 82rem) {
   :root[data-layout="desktop"][data-density="3"] .sode__hist > thead {
     display: none;
   }
   :root[data-layout="desktop"][data-density="3"] .sode__hist-row {
-    --sode-hist-under: calc(3 * var(--bl-space-2) + 2 * var(--bl-control-h) + var(--bl-space-3));
     display: grid;
-    grid-template-columns: auto auto 1fr auto auto;
-    grid-template-rows: 1fr auto;
-  }
-  :root[data-layout="desktop"][data-density="3"] .sode__hist-row:has(.sode__hist-actions > :nth-child(3)) {
-    --sode-hist-under: calc(3 * var(--bl-space-2) + 3 * var(--bl-control-h) + 2 * var(--bl-space-3));
+    grid-template-columns: auto auto auto 1fr auto auto;
+    grid-template-rows: auto auto;
   }
   :root[data-layout="desktop"][data-density="3"] .sode__hist-row > td {
-    height: auto;
-    grid-row: 1 / 3;
-    padding-bottom: var(--sode-hist-under);
-  }
-  :root[data-layout="desktop"][data-density="3"] .sode__hist-row > td:is(:nth-child(2), :nth-child(3), :nth-child(7)) {
+    align-content: center;
+    display: grid;
     grid-row: 2;
-    padding-bottom: var(--bl-space-2);
+    height: auto;
   }
-  :root[data-layout="desktop"][data-density="3"] .sode__hist-row > td:is(:nth-child(1), :nth-child(2)) {
+  :root[data-layout="desktop"][data-density="3"] .sode__hist-row > td:is(:nth-child(4), :nth-child(5), :nth-child(6)) {
+    align-items: center;
+    grid-row: 1 / 3;
+    grid-template-rows: subgrid;
+  }
+  :root[data-layout="desktop"][data-density="3"] .sode__hist-row > td:nth-child(1) {
     grid-column: 1;
   }
-  :root[data-layout="desktop"][data-density="3"] .sode__hist-row > td:nth-child(3) {
+  :root[data-layout="desktop"][data-density="3"] .sode__hist-row > td:nth-child(2) {
     grid-column: 2;
   }
+  :root[data-layout="desktop"][data-density="3"] .sode__hist-row > td:nth-child(3) {
+    grid-column: 3;
+  }
   :root[data-layout="desktop"][data-density="3"] .sode__hist-row > td:nth-child(4) {
-    grid-column: 2 / 4;
+    grid-column: 1 / 5;
     pointer-events: none;
   }
   :root[data-layout="desktop"][data-density="3"] .sode__hist-row > td:nth-child(4) > * {
     pointer-events: auto;
   }
-  :root[data-layout="desktop"][data-density="3"] .sode__hist-row > td:nth-child(5) {
-    grid-column: 4;
+  :root[data-layout="desktop"][data-density="3"] .sode__hist-row--kid > td:nth-child(4) {
+    padding-inline-start: calc(var(--bl-space-5) + var(--bl-space-7));
   }
-  :root[data-layout="desktop"][data-density="3"] .sode__hist-row > td:nth-child(6) {
+  :root[data-layout="desktop"][data-density="3"] .sode__hist-row > td:nth-child(5) {
     grid-column: 5;
   }
+  :root[data-layout="desktop"][data-density="3"] .sode__hist-row > td:nth-child(6) {
+    grid-column: 6;
+  }
   :root[data-layout="desktop"][data-density="3"] .sode__hist-row > td:nth-child(7) {
-    grid-column: 4 / 6;
+    grid-column: 4 / 7;
+  }
+  :root[data-layout="desktop"][data-density="3"] .sode__hist-row > td.sode__hist-time {
+    width: auto;
+  }
+  :root[data-layout="desktop"][data-density="3"] .sode__hist-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    min-width: 0;
+  }
+  :root[data-layout="desktop"][data-density="3"] .sode__hist-actions .bl-btn {
+    min-width: var(--sode-act-min);
+    width: auto;
   }
   :root[data-layout="desktop"][data-density="3"] .sode__hist-open,
   :root[data-layout="desktop"][data-density="3"] .sode__hist-open > td {

@@ -1,0 +1,3 @@
+- Fixed: A History row stays on one line with Redo and Undo side by side while its content fits. When the row is short of room, only the route goes to a second line. Redo and Undo no longer stack beside an empty Route column. On a wide window the free room goes to all the columns, not only to Route.
+- Fixed: In a narrow History, each row has two lines with no blank band. The route, the status and Before share one centre on the first line. The number, the time, the levels and the buttons share one centre on the second line. Redo and Undo are side by side where the line has room.
+- Fixed: In the Communication Log, a level swatch is the one swatch size, as on every other page, and its number is in the centre.
