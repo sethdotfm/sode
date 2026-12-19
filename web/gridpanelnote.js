@@ -26,6 +26,8 @@ export function clearNote(host, before, onClear) {
     // n is pickNote's words; can is true when Clear has something to drop.
     paint(n, can) {
       setText(chip, n);
+      // Staged routes are orange on a panel page (docs/color-roles.md); picks stay neutral.
+      chip.classList.toggle('sode-chip--staged', / staged$/.test(n));
       if (clear.disabled === can) clear.disabled = !can;
     },
     remove() {

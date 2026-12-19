@@ -421,12 +421,17 @@ function renderRows() {
         field('src', SRC_EXAMPLE, `Row ${i + 1} source`, 'Source'),
         field('dsts', DST_EXAMPLE, `Row ${i + 1} destinations`, 'Destinations'),
         field('levels', levelRange(routerData('').levels), `Row ${i + 1} levels`, 'Levels'),
-        ties,
-        btn('bl-btn--ghost', 'Remove', () => {
-          cur.items.splice(i, 1);
-          touch();
-          renderRows();
-        }),
+        // The row's buttons are one group at its end, so Remove reads as a button beside Tie lines.
+        el(
+          'div',
+          'bl-toolbar__group sode__preset-acts',
+          ties,
+          btn('', 'Remove', () => {
+            cur.items.splice(i, 1);
+            touch();
+            renderRows();
+          }),
+        ),
         hint,
       );
     }),

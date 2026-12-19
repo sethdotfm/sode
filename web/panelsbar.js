@@ -127,12 +127,15 @@ export function panelsBar(head, opts = {}) {
     banner = true;
     paintDown();
   }
-  conn.before(rule('sode-bar__rule--end'));
+  const end = rule('sode-bar__rule--end');
+  conn.before(end);
   // The bar is out of the page's flow, across the window's top (bar.css). The page starts under it, also when it
-  // wraps to more rows at a large Scale.
+  // wraps to more rows at a large Scale. When the status wraps to a row of its own, the rule before it would end the
+  // row above: it keeps its room (so the wrap does not change) and does not show.
   new ResizeObserver(() => {
     const h = head.getBoundingClientRect().height;
     if (h) document.documentElement.style.setProperty('--sode-bar-h', `${h}px`);
+    end.classList.toggle('sode-bar__rule--alone', !!end.offsetParent && end.getBoundingClientRect().bottom <= conn.getBoundingClientRect().top);
   }).observe(head);
   // The Lock bar joins the bar (lock.js).
   emit('barMade');

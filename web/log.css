@@ -176,6 +176,20 @@
   padding-inline-start: var(--bl-space-4);
 }
 
+/* A narrow desktop window (900 px at Scale 100): the time and the bytes wrap at their spaces and the reason takes
+   less room, so Result and Bytes stay in the window and the table does not scroll sideways. */
+@container sode-log (max-width: 64rem) {
+  .sode-log__table td:is(.sode-log__time, .sode-log__hex) {
+    white-space: normal;
+  }
+  .sode-log__table td.sode-log__hex {
+    min-width: 6rem;
+  }
+  .sode-log__table td.sode-log__why {
+    min-width: 8rem;
+  }
+}
+
 /* A narrow desktop window (320 px at Scale 150): the label column goes, so the range buttons, the dates and the
    download buttons wrap within the row. A container query's rem is the root's, so the step follows the Scale. */
 @container sode-log (max-width: 30rem) {

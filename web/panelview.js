@@ -120,7 +120,8 @@ const CELL_CLASS = {
 // art is createArt's answer, for cells with uploaded artwork.
 export function buildGrid(host, panel, cells, onPress, hold, art) {
   host.replaceChildren();
-  host.style.gridTemplate = `repeat(${panel.rows}, 1fr) / repeat(${panel.cols}, 1fr)`;
+  // --sode-cell-min is 0 but on a phone (panels.css), where the cells keep a width that holds a word.
+  host.style.gridTemplate = `repeat(${panel.rows}, 1fr) / repeat(${panel.cols}, minmax(var(--sode-cell-min, 0px), 1fr))`;
   // Square cells, except on a phone, where the grid fills the screen (panels.css).
   host.style.setProperty('--sode-ratio', `${panel.cols} / ${panel.rows}`);
   // On the page too, so the header can end where the grid ends (panels.css).

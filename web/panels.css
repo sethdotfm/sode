@@ -175,14 +175,18 @@ body {
 }
 /* On a phone a Buttons panel fills the screen under its header: square cells of 8 columns would be 40 px wide and
    leave half the screen empty. The cells grow tall instead, with room for their words and a finger. Each row keeps
-   the kit's large control height, so a panel of many rows scrolls before its cells get too small to press. */
+   the kit's large control height, so a panel of many rows scrolls before its cells get too small to press. A cell is
+   never narrower than a short name: a panel of many columns scrolls sideways in its own box, under its header. */
 :root[data-layout="phone"] .sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) {
   box-sizing: border-box;
   min-height: 100dvh;
 }
 :root[data-layout="phone"] .sode-panels:not(.sode-ov, .sode-ed) > .sode-panel__grid:not(.sode-gridpanel) {
+  --sode-cell-min: 4.5rem;
   aspect-ratio: auto;
   flex: 1 0 calc(var(--sode-rows, 1) * var(--bl-control-h-lg));
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
 }
 /* A Buttons panel's grid is never higher than the window, so the page does not scroll: its width is capped by the
    height left under the header (--sode-panel-chrome, measured by panelfull.js) and centred. --sode-cols and --sode-rows
