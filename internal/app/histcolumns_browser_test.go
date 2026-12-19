@@ -87,6 +87,24 @@ const histColumnsJS = `(() => {
 		const need = r(next).width + gap;
 		if (left + spare >= need + 0.5) out.push(row.dataset.key + ': the route wraps at "' + next.textContent.trim() + '" (' + need.toFixed(1) + ' px) with ' + left.toFixed(1) + ' px left on its line and ' + spare.toFixed(1) + ' px free in other columns');
 	}
+	// A one-line row's levels are the one swatch size, square, with their numbers shown (O2), and the first level is
+	// two rows high. The size comes from a box sized by the root's --sode-level-size.
+	if (rows[0] && !card) {
+		const probe = document.body.appendChild(document.createElement('div'));
+		probe.style.cssText = 'position: absolute; width: var(--sode-level-size); height: var(--sode-level-size)';
+		const side = r(probe).width;
+		probe.remove();
+		for (const row of rows) {
+			const bar = row.querySelector('.sode__hist-bar > .sode__bar:not(.sode__bar--all)');
+			if (!bar) continue;
+			const cells = [...bar.children].filter(shown);
+			const bad = cells.slice(1).find((c) => Math.abs(r(c).width - side) > 0.5 || Math.abs(r(c).height - side) > 0.5);
+			if (bad) out.push(row.dataset.key + ': a level swatch is ' + r(bad).width.toFixed(1) + ' by ' + r(bad).height.toFixed(1) + ', the one size is ' + side.toFixed(1));
+			const num = cells.map((c) => c.querySelector('.sode-level__num')).find((n) => !shown(n));
+			if (num !== undefined) out.push(row.dataset.key + ': a level number is hidden');
+			if (cells.length % 2 && r(cells[0]).height < 2 * side) out.push(row.dataset.key + ': the first level is not two rows high');
+		}
+	}
 	// Each head starts at its first column's cells and ends at its last column's (Status spans Before).
 	const head = table.querySelector('thead');
 	if (rows[0] && shown(head)) {

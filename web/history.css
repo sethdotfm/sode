@@ -42,9 +42,13 @@
 }
 /* The bar never scrolls in its cell, so no row has a scroll bar under its levels. A router with many levels widens the
    column; the width steps make the bar small before the table is wider than its panel. */
+/* --sode-hist-level is set only in the small-squares step; elsewhere the bar keeps the one swatch size. A var() with
+   no value and no fallback would not inherit, so the cell passes the inherited size down as the fallback. */
+.sode__hist-bar {
+  --sode-hist-base: var(--sode-level-size);
+}
 .sode__hist-bar > .sode__bar {
-  /* Unset above the small step, so the bar has the swatch size it inherits. */
-  --sode-level-size: var(--sode-hist-level);
+  --sode-level-size: var(--sode-hist-level, var(--sode-hist-base));
   max-width: none;
   overflow-x: visible;
 }
@@ -1011,59 +1015,32 @@ html[data-alt] .sode__chip-key {
 
 /* History width steps. Each Density has three, in rem, so they hold at every Scale (a container query's rem is the
    root's). Measured at Scale 100 on 17 levels with 12-character names, the most a name has; the other columns take
-   their content size, and the route takes the rest (histcolumns_browser_test.go):
+   their content size, and the route takes the rest (histcolumns_browser_test.go). The level bars keep the one swatch
+   size with numbers (O2) wherever a row is one line.
    - Stack Redo and Undo below the width where, side by side, they leave the route too little room for two whole
      names and the arrow.
-   - Small level squares with no numbers (the hint gives the level), the time with no date, and the open details in a
-     column, below the width where the table with stacked buttons has no room for the route's widest part and a two-
-     word status.
-   - Two lines a row, below the width where that is still too wide: #, the route, the status and Before on top; the
-     time, the levels and the buttons under them. The top cells span both lines and keep the room of the stacked
-     buttons under them (--sode-hist-under), so every cell's edge is on the row's bottom line. The route's cell lets
-     the pointer through to the levels under it. The heads go, as no column is under them.
-   Density 1: 68rem, 56rem, 46rem. Density 2: 78rem, 64.5rem, 51rem. Density 3: 91rem, 74rem, 58rem. */
+   - Two lines a row below the width where the table with stacked buttons leaves the route too little room for two
+     whole names: #, the route, the status and Before on top; the time (no date), the levels and the buttons
+     under them. The top cells span both lines and keep the room of the stacked buttons under them
+     (--sode-hist-under), so every cell's edge is on the row's bottom line. The route's cell lets the pointer through
+     to the levels under it. The heads go, as no column is under them, and an open row's details go in a column.
+   - Small level squares with no numbers (the hint gives the level) below the width where the second line has no room
+     for the numbered bar.
+   Density 1: 68rem, 61rem, 32rem. Density 2: 78rem, 70rem, 37rem. Density 3: 91rem, 81rem, 44rem. */
 @container sode-hist (width < 68rem) {
   :root[data-layout="desktop"][data-density="1"] .sode__hist-actions {
     grid-auto-flow: row;
   }
 }
-@container sode-hist (width < 56rem) {
-  :root[data-layout="desktop"][data-density="1"] .sode__hist-time > .sode__date {
-    display: none;
-  }
-  :root[data-layout="desktop"][data-density="1"] .sode__hist-time,
-  :root[data-layout="desktop"][data-density="1"] .sode__hist-row .bl-status {
-    --sode-hint: visible;
-  }
-  :root[data-layout="desktop"][data-density="1"] .sode__hist-before {
-    align-items: flex-start;
-    display: flex;
-    flex-direction: column;
-  }
-  :root[data-layout="desktop"][data-density="1"] .sode__hist-before > .sode__route {
-    display: flex;
-  }
-  :root[data-layout="desktop"][data-density="1"] .sode__hist-bar {
-    --sode-hist-level: var(--bl-space-4);
-  }
-  :root[data-layout="desktop"][data-density="1"] .sode__hist-bar > .sode__bar > .sode__slot {
-    --sode-hint: visible;
-  }
-  :root[data-layout="desktop"][data-density="1"] .sode__hist-bar .sode-level__num {
-    display: none;
-  }
-}
-@container sode-hist (width < 46rem) {
+@container sode-hist (width < 61rem) {
   :root[data-layout="desktop"][data-density="1"] .sode__hist > thead {
     display: none;
   }
   :root[data-layout="desktop"][data-density="1"] .sode__hist-row {
+    --sode-hist-under: calc(3 * var(--bl-space-2) + 2 * var(--bl-control-h) + var(--bl-space-3));
     display: grid;
     grid-template-columns: auto auto 1fr auto auto;
     grid-template-rows: 1fr auto;
-  }
-  :root[data-layout="desktop"][data-density="1"] .sode__hist-row {
-    --sode-hist-under: calc(3 * var(--bl-space-2) + 2 * var(--bl-control-h) + var(--bl-space-3));
   }
   :root[data-layout="desktop"][data-density="1"] .sode__hist-row:has(.sode__hist-actions > :nth-child(3)) {
     --sode-hist-under: calc(3 * var(--bl-space-2) + 3 * var(--bl-control-h) + 2 * var(--bl-space-3));
@@ -1103,49 +1080,47 @@ html[data-alt] .sode__chip-key {
   :root[data-layout="desktop"][data-density="1"] .sode__hist-open > td {
     display: block;
   }
+  :root[data-layout="desktop"][data-density="1"] .sode__hist-time > .sode__date {
+    display: none;
+  }
+  :root[data-layout="desktop"][data-density="1"] .sode__hist-time,
+  :root[data-layout="desktop"][data-density="1"] .sode__hist-row .bl-status {
+    --sode-hint: visible;
+  }
+  :root[data-layout="desktop"][data-density="1"] .sode__hist-before {
+    align-items: flex-start;
+    display: flex;
+    flex-direction: column;
+  }
+  :root[data-layout="desktop"][data-density="1"] .sode__hist-before > .sode__route {
+    display: flex;
+  }
+}
+@container sode-hist (width < 32rem) {
+  :root[data-layout="desktop"][data-density="1"] .sode__hist-bar {
+    --sode-hist-level: var(--bl-space-4);
+  }
+  :root[data-layout="desktop"][data-density="1"] .sode__hist-bar > .sode__bar > .sode__slot {
+    --sode-hint: visible;
+  }
+  :root[data-layout="desktop"][data-density="1"] .sode__hist-bar .sode-level__num {
+    display: none;
+  }
 }
 @container sode-hist (width < 78rem) {
   :root[data-layout="desktop"][data-density="2"] .sode__hist-actions {
     grid-auto-flow: row;
   }
 }
-@container sode-hist (width < 64.5rem) {
-  :root[data-layout="desktop"][data-density="2"] .sode__hist-time > .sode__date {
-    display: none;
-  }
-  :root[data-layout="desktop"][data-density="2"] .sode__hist-time,
-  :root[data-layout="desktop"][data-density="2"] .sode__hist-row .bl-status {
-    --sode-hint: visible;
-  }
-  :root[data-layout="desktop"][data-density="2"] .sode__hist-before {
-    align-items: flex-start;
-    display: flex;
-    flex-direction: column;
-  }
-  :root[data-layout="desktop"][data-density="2"] .sode__hist-before > .sode__route {
-    display: flex;
-  }
-  :root[data-layout="desktop"][data-density="2"] .sode__hist-bar {
-    --sode-hist-level: var(--bl-space-4);
-  }
-  :root[data-layout="desktop"][data-density="2"] .sode__hist-bar > .sode__bar > .sode__slot {
-    --sode-hint: visible;
-  }
-  :root[data-layout="desktop"][data-density="2"] .sode__hist-bar .sode-level__num {
-    display: none;
-  }
-}
-@container sode-hist (width < 51rem) {
+@container sode-hist (width < 70rem) {
   :root[data-layout="desktop"][data-density="2"] .sode__hist > thead {
     display: none;
   }
   :root[data-layout="desktop"][data-density="2"] .sode__hist-row {
+    --sode-hist-under: calc(3 * var(--bl-space-2) + 2 * var(--bl-control-h) + var(--bl-space-3));
     display: grid;
     grid-template-columns: auto auto 1fr auto auto;
     grid-template-rows: 1fr auto;
-  }
-  :root[data-layout="desktop"][data-density="2"] .sode__hist-row {
-    --sode-hist-under: calc(3 * var(--bl-space-2) + 2 * var(--bl-control-h) + var(--bl-space-3));
   }
   :root[data-layout="desktop"][data-density="2"] .sode__hist-row:has(.sode__hist-actions > :nth-child(3)) {
     --sode-hist-under: calc(3 * var(--bl-space-2) + 3 * var(--bl-control-h) + 2 * var(--bl-space-3));
@@ -1185,49 +1160,47 @@ html[data-alt] .sode__chip-key {
   :root[data-layout="desktop"][data-density="2"] .sode__hist-open > td {
     display: block;
   }
+  :root[data-layout="desktop"][data-density="2"] .sode__hist-time > .sode__date {
+    display: none;
+  }
+  :root[data-layout="desktop"][data-density="2"] .sode__hist-time,
+  :root[data-layout="desktop"][data-density="2"] .sode__hist-row .bl-status {
+    --sode-hint: visible;
+  }
+  :root[data-layout="desktop"][data-density="2"] .sode__hist-before {
+    align-items: flex-start;
+    display: flex;
+    flex-direction: column;
+  }
+  :root[data-layout="desktop"][data-density="2"] .sode__hist-before > .sode__route {
+    display: flex;
+  }
+}
+@container sode-hist (width < 37rem) {
+  :root[data-layout="desktop"][data-density="2"] .sode__hist-bar {
+    --sode-hist-level: var(--bl-space-4);
+  }
+  :root[data-layout="desktop"][data-density="2"] .sode__hist-bar > .sode__bar > .sode__slot {
+    --sode-hint: visible;
+  }
+  :root[data-layout="desktop"][data-density="2"] .sode__hist-bar .sode-level__num {
+    display: none;
+  }
 }
 @container sode-hist (width < 91rem) {
   :root[data-layout="desktop"][data-density="3"] .sode__hist-actions {
     grid-auto-flow: row;
   }
 }
-@container sode-hist (width < 74rem) {
-  :root[data-layout="desktop"][data-density="3"] .sode__hist-time > .sode__date {
-    display: none;
-  }
-  :root[data-layout="desktop"][data-density="3"] .sode__hist-time,
-  :root[data-layout="desktop"][data-density="3"] .sode__hist-row .bl-status {
-    --sode-hint: visible;
-  }
-  :root[data-layout="desktop"][data-density="3"] .sode__hist-before {
-    align-items: flex-start;
-    display: flex;
-    flex-direction: column;
-  }
-  :root[data-layout="desktop"][data-density="3"] .sode__hist-before > .sode__route {
-    display: flex;
-  }
-  :root[data-layout="desktop"][data-density="3"] .sode__hist-bar {
-    --sode-hist-level: var(--bl-space-4);
-  }
-  :root[data-layout="desktop"][data-density="3"] .sode__hist-bar > .sode__bar > .sode__slot {
-    --sode-hint: visible;
-  }
-  :root[data-layout="desktop"][data-density="3"] .sode__hist-bar .sode-level__num {
-    display: none;
-  }
-}
-@container sode-hist (width < 58rem) {
+@container sode-hist (width < 81rem) {
   :root[data-layout="desktop"][data-density="3"] .sode__hist > thead {
     display: none;
   }
   :root[data-layout="desktop"][data-density="3"] .sode__hist-row {
+    --sode-hist-under: calc(3 * var(--bl-space-2) + 2 * var(--bl-control-h) + var(--bl-space-3));
     display: grid;
     grid-template-columns: auto auto 1fr auto auto;
     grid-template-rows: 1fr auto;
-  }
-  :root[data-layout="desktop"][data-density="3"] .sode__hist-row {
-    --sode-hist-under: calc(3 * var(--bl-space-2) + 2 * var(--bl-control-h) + var(--bl-space-3));
   }
   :root[data-layout="desktop"][data-density="3"] .sode__hist-row:has(.sode__hist-actions > :nth-child(3)) {
     --sode-hist-under: calc(3 * var(--bl-space-2) + 3 * var(--bl-control-h) + 2 * var(--bl-space-3));
@@ -1266,5 +1239,31 @@ html[data-alt] .sode__chip-key {
   :root[data-layout="desktop"][data-density="3"] .sode__hist-open,
   :root[data-layout="desktop"][data-density="3"] .sode__hist-open > td {
     display: block;
+  }
+  :root[data-layout="desktop"][data-density="3"] .sode__hist-time > .sode__date {
+    display: none;
+  }
+  :root[data-layout="desktop"][data-density="3"] .sode__hist-time,
+  :root[data-layout="desktop"][data-density="3"] .sode__hist-row .bl-status {
+    --sode-hint: visible;
+  }
+  :root[data-layout="desktop"][data-density="3"] .sode__hist-before {
+    align-items: flex-start;
+    display: flex;
+    flex-direction: column;
+  }
+  :root[data-layout="desktop"][data-density="3"] .sode__hist-before > .sode__route {
+    display: flex;
+  }
+}
+@container sode-hist (width < 44rem) {
+  :root[data-layout="desktop"][data-density="3"] .sode__hist-bar {
+    --sode-hist-level: var(--bl-space-4);
+  }
+  :root[data-layout="desktop"][data-density="3"] .sode__hist-bar > .sode__bar > .sode__slot {
+    --sode-hint: visible;
+  }
+  :root[data-layout="desktop"][data-density="3"] .sode__hist-bar .sode-level__num {
+    display: none;
   }
 }
