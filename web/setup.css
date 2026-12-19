@@ -26,10 +26,11 @@
 .sode-setup[hidden] {
   display: none;
 }
-/* The width of the kit's large dialog, which the wizard was before it became a panel. */
+/* A little wider than the kit's large dialog, which the wizard was before it became a panel: the Access table's row
+   labels and its three heads each keep one line. */
 .sode-setup__dialog {
   max-width: 100%;
-  width: 53.75rem;
+  width: 58rem;
 }
 .sode-setup__foot {
   flex: none;
@@ -48,7 +49,7 @@
   justify-content: center;
   margin: 0 0 var(--bl-space-7);
   max-width: 100%;
-  width: 53.75rem; /* the panel's width (.sode-setup__dialog) */
+  width: 58rem; /* the panel's width (.sode-setup__dialog) */
 }
 .sode-setup__chip {
   align-items: center;
@@ -118,10 +119,11 @@
 .sode-setup__sheet td {
   vertical-align: middle;
 }
-/* The heads keep one line and take the room they need; a row label that has no room left wraps, so the table fits
-   the panel's width and never scrolls sideways. */
+/* One line for each row label, so every row has the compact height. The heads take only the room they need, so the
+   labels have the rest and the table fits the panel with no sideways scroll. */
 .sode-setup__sheet tbody th {
   text-align: left;
+  white-space: nowrap;
 }
 .sode-setup__sheet thead th {
   text-align: left;
