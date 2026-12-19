@@ -94,11 +94,16 @@ export function initChrome(ui) {
     const kiosk = kioskNow(override, base);
     ui.head.hidden = headHidden(kiosk, titleBar);
     ui.home.hidden = kiosk;
-    // A Grid panel reaches the bottom of the window, so its Panels link goes in the header, or in ui.tools (gridpanelheadview.js).
-    // ui.toolsShown is set where the group can show with the header hidden.
+    // The Panels link is in the header while it shows, as on the other pages: a Buttons panel's goes after the title, a
+    // Grid panel's in ui.tools (gridpanelheadview.js). ui.toolsShown is set where that group can show with the header
+    // hidden. With no header it is the fixed link at the bottom left.
     const box = ui.tools || ui.head;
-    const inHead = grid && (ui.toolsShown ? ui.toolsShown(kiosk) : !ui.head.hidden);
-    if (inHead !== box.contains(ui.home)) (inHead ? box : ui.main).append(ui.home);
+    const inHead = grid && ui.toolsShown ? ui.toolsShown(kiosk) : !ui.head.hidden;
+    if (inHead !== box.contains(ui.home)) {
+      if (!inHead) ui.main.append(ui.home);
+      else if (grid) box.append(ui.home);
+      else ui.head.querySelector('.sode-panels__spacer').before(ui.home);
+    }
     document.documentElement.toggleAttribute('data-sode-kiosk', kiosk); // hides the Lock bar too (panels.css)
     setIcon(ui.kiosk, kioskWords(kiosk));
     ui.kiosk.setAttribute('aria-pressed', String(kiosk));

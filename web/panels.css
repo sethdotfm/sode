@@ -69,8 +69,8 @@ body {
 [data-sode-kiosk] .sode-lock__who {
   display: none;
 }
-/* The Panels link sits bottom left: fixed on the desktop layout, with the page padded so it never covers the grid, and
-   in the flow on a phone. A kiosk hides it. */
+/* With no header (the Title bar setting off), the Panels link sits bottom left: fixed on the desktop layout, with the
+   page padded so it never covers the grid, and in the flow on a phone. A kiosk hides it. */
 .sode-panels__home {
   display: flex;
   padding-top: var(--bl-space-6);
@@ -84,6 +84,14 @@ body {
 }
 :root:not([data-layout="phone"], [data-sode-kiosk]) .sode-panels {
   padding-bottom: calc(var(--bl-space-4) + var(--bl-control-h) + var(--bl-space-2) * 2);
+}
+/* While the header shows, the link is one of its buttons (panelfull.js), so the page needs no room for it. */
+.sode-panels__head > .sode-panels__home {
+  padding: 0;
+  position: static;
+}
+:root:not([data-layout="phone"]) .sode-panels:has(> .sode-panels__head > .sode-panels__home) {
+  padding-bottom: var(--bl-space-8);
 }
 .sode-panels__title {
   margin: 0 var(--bl-space-4) 0 0;

@@ -28,7 +28,7 @@ func TestChromePanelLockBarFloats(t *testing.T) {
 
 	const geo = `(() => {
 		const r = (s) => { const e = document.querySelector(s); const x = e.getBoundingClientRect(); return [x.left, x.top, x.width, x.height].map(Math.round).join(','); };
-		return [document.documentElement.scrollHeight, innerHeight, r('#panel-grid'), r('#panel-home'), r('#panel-foot')].join('|');
+		return [document.documentElement.scrollHeight, innerHeight, r('#panel-grid'), r('#panel-foot')].join('|');
 	})()`
 
 	b.open(srv.URL + "/panels/" + id)

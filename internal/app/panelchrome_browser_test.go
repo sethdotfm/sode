@@ -48,24 +48,23 @@ func TestChromePanelHeaderChrome(t *testing.T) {
 	}
 	const kiosk = `document.documentElement.hasAttribute('data-sode-kiosk')`
 
-	b.waitFor("Kiosk, Full screen and Normal width (Full width is the default) are icon buttons of one size, in that order, and the header holds no Panels link",
+	b.waitFor("Kiosk, Full screen and Normal width (Full width is the default) are icon buttons of one size, in that order, after the Panels link",
 		`(() => {
 			const ids = ['panel-kiosk', 'panel-screen', 'panel-full'];
 			const r = ids.map((i) => document.getElementById(i).getBoundingClientRect());
 			const sameSize = r.every((x) => x.width > 0 && Math.abs(x.width - r[2].width) < 1 && Math.abs(x.height - r[2].height) < 1);
 			const ordered = r[0].left < r[1].left && r[1].left < r[2].left;
 			const icons = ids.every((i) => document.querySelector('#' + i + ' use')?.getAttribute('href') === '#bl-i-' + ({'panel-kiosk': 'monitor', 'panel-screen': 'maximize', 'panel-full': 'chevrons-right-left'}[i]));
-			return sameSize && ordered && icons && !document.querySelector('.sode-panels__head a');
+			const home = document.querySelector('.sode-panels__head #panel-home a');
+			return sameSize && ordered && icons && !!home && home.getBoundingClientRect().right <= r[0].left;
 		})()`)
-	b.waitFor("the Panels link is an icon at the bottom left of the window",
+	b.waitFor("the Panels link is an icon in the header after the title, as on the other pages",
 		`(() => {
 			const home = document.querySelector('#panel-home a');
-			const r = home.getBoundingClientRect();
-			return !!home.querySelector('.sode-logo') && home.getAttribute('href') === 'panels' && home.dataset.sodeTip === 'Panels' && getComputedStyle(document.getElementById('panel-home')).position === 'fixed' && r.left < 120 && innerHeight - r.bottom < 60;
+			const r = home.getBoundingClientRect(), t = document.getElementById('panel-title').getBoundingClientRect();
+			return !!home.querySelector('.sode-logo') && home.getAttribute('href') === 'panels' && home.dataset.sodeTip === 'Panels' && getComputedStyle(document.getElementById('panel-home')).position === 'static' && r.left >= t.right && r.top < t.bottom && r.bottom > t.top;
 		})()`)
 	b.shot("chrome-buttons")
-
-	b.waitFor("the page leaves room under the grid for the Panels link", `document.querySelector('.sode-panels').getBoundingClientRect().bottom <= innerHeight || parseFloat(getComputedStyle(document.querySelector('.sode-panels')).paddingBottom) > 40`)
 
 	b.eval(`document.getElementById('panel-kiosk').click(); true`)
 	b.waitFor("Kiosk hides the header and the Panels link",
