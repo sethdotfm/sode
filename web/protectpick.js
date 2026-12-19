@@ -141,10 +141,10 @@ export function openProtectPick() {
       r.setAttribute('aria-disabled', 'true');
       r.classList.add('bl-text-muted', 'sode-protpick__row--off');
     }
-    // The cursor row has the kit menu's active mark.
+    // The cursor row has the cursor mark (sodeparts.css).
     if (i === cur) {
       r.dataset.cue = '';
-      r.classList.add('active');
+      r.classList.add('active', 'sode-cursor');
     }
     r.addEventListener('mousedown', (e) => e.preventDefault()); // the find box keeps focus
     r.addEventListener('click', (e) => {

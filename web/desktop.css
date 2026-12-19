@@ -21,7 +21,6 @@
 }
 .sode__boxes .bl-input.sode__input {
   font-size: var(--bl-text-xl);
-  padding-left: calc(var(--bl-space-3) + var(--sode-side-w));
 }
 .sode__boxes .bl-btn.sode__patch {
   font-size: var(--bl-text-lg);
@@ -36,26 +35,6 @@
 .sode__boxes .bl-input.sode__input:not(:focus, .bl-input--valid, .bl-input--invalid) {
   border-color: var(--bl-text-muted);
 }
-/* The role strip is a background inside the border, so the border and the focus ring go all the way round, with four
-   round corners. The kit's bl-rolebar--* takes the place of the left border. Levels has no role color: its strip is
-   the edge's color. */
-.sode__boxes .sode__box--src .bl-input.sode__input,
-.sode__boxes .sode__box--dst .bl-input.sode__input,
-.sode__boxes .sode__box--levels .bl-input.sode__input {
-  background-position: left;
-  background-repeat: no-repeat;
-  background-size: var(--sode-side-w) 100%;
-}
-.sode__boxes .sode__box--src .bl-input.sode__input {
-  background-image: linear-gradient(var(--bl-source), var(--bl-source));
-}
-.sode__boxes .sode__box--dst .bl-input.sode__input {
-  background-image: linear-gradient(var(--bl-dest), var(--bl-dest));
-}
-.sode__boxes .sode__box--levels .bl-input.sode__input {
-  background-image: linear-gradient(var(--bl-text-muted), var(--bl-text-muted));
-}
-
 .sode__boxes {
   /* Boxes keep their own height so a dropdown hangs right off its input. */
   align-items: start;
@@ -235,7 +214,7 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
   bottom: 0;
   display: flex;
   gap: var(--bl-space-2);
-  left: calc(var(--bl-space-3) + var(--sode-side-w));
+  left: calc(var(--bl-space-3) + var(--sode-role-w));
   overflow: hidden;
   pointer-events: none;
   position: absolute;

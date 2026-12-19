@@ -116,7 +116,7 @@ export function combobox(
     for (let i = from; i < to; i++) {
       const it = matches[i];
       const on = all || (i === hi && !browsing);
-      const li = el('li', cls + (on ? ` ${hiCls}` : ''), el('span', 'sode__num', numText(it)), it.name);
+      const li = el('li', cls + (on ? ` ${hiCls} sode-cursor` : ''), el('span', 'sode__num', numText(it)), it.name);
       li.id = pre + i;
       li.dataset.i = String(i);
       li.setAttribute('role', 'option');
@@ -190,11 +190,11 @@ export function combobox(
       rows[hi - win.lo].scrollIntoView({ block: 'nearest' });
       return;
     }
-    rows[hi - win.lo]?.classList.remove(hiCls);
+    rows[hi - win.lo]?.classList.remove(...hiCls.split(' '), 'sode-cursor');
     rows[hi - win.lo]?.setAttribute('aria-selected', 'false');
     hi = to;
     const row = rows[hi - win.lo];
-    row.classList.add(hiCls);
+    row.classList.add(...hiCls.split(' '), 'sode-cursor');
     row.setAttribute('aria-selected', 'true');
     row.scrollIntoView({ block: 'nearest' });
     box().setAttribute('aria-activedescendant', pre + hi);

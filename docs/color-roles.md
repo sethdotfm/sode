@@ -53,7 +53,7 @@ Healthy states are neutral:
 - Online on /panels.
 - Approval cards that wait, are approved or are cancelled.
 - A Take that succeeded: its banner (Take resolved) has the kind `ok` in `web/banner.js`, which is neutral as `done` is (`web/tones.js`, decision G7).
-- A result that is not a Take, for example "Theme changed", "History cleared for everyone", "Import done", "Protected" or "Router names updated". Its banner has the kind `done` in `web/banner.js`: neutral, and it closes itself as a Take's does. The banner's countdown bar is the accent.
+- A result that is not a Take, for example "Theme changed", "History cleared for everyone", "Import done", "Protected" or "Router names updated". Its banner has the kind `done` in `web/banner.js`: neutral, and it closes itself as a Take's does. The banner's countdown bar has the result's tone: grey for a neutral result (`bl-progress__bar--ok`), never the accent (owner 2026-12-19).
 - The "Yes" marks in the setup wizard's presets table.
 
 The kit's `ok` status (`--bl-status-ok`, `bl-badge--ok`, `bl-alert--ok`, `bl-toast--ok`) is grey, so it agrees with the dark cockpit. It is never green. A Take that succeeded is not green either: its banner is neutral.

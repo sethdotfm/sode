@@ -97,6 +97,7 @@ export function initToc({ form, sections, toc, isOpen, pickRouter }) {
     for (const b of routerBtns) b.hidden = !routersOpen;
     secBtns.forEach((b, i) => {
       b.classList.toggle('active', i === cur);
+      b.classList.toggle('sode-here', i === cur);
       if (i === cur) b.setAttribute('aria-current', 'location');
       else b.removeAttribute('aria-current');
     });

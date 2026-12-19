@@ -136,6 +136,7 @@ export function initFind({ sections, toc, routers }) {
     [...foundList.children].forEach((li, i) => {
       li.setAttribute('aria-selected', String(i === cur));
       li.classList.toggle('active', i === cur);
+      li.classList.toggle('sode-cursor', i === cur);
     });
     if (hits.length) findBox.setAttribute('aria-activedescendant', `settings-found-${cur}`);
     else findBox.removeAttribute('aria-activedescendant');

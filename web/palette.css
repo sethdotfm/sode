@@ -37,7 +37,7 @@
   overflow-y: auto;
   padding: 0;
 }
-/* Each row is a kit bl-menu__item; the row under the cursor has its active mark. A long label wraps. */
+/* Each row is a kit bl-menu__item; the row under the cursor has the cursor mark (sodeparts.css). A long label wraps. */
 .sode-palette__row {
   align-items: center;
   cursor: pointer;
@@ -150,7 +150,7 @@
   max-height: round(down, min(55vh, calc(100dvh - 18rem)), var(--bl-control-h));
   overflow-y: auto;
 }
-/* Each row is a kit bl-menu__item; the cursor row has its active mark. */
+/* Each row is a kit bl-menu__item; the cursor row has the cursor mark (sodeparts.css). */
 .sode-protpick__row {
   align-items: center;
   cursor: pointer;

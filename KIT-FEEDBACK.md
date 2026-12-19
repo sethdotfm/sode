@@ -34,11 +34,31 @@ Types:
 - **Where:** web/sodeparts.css (`sode-chip`); web/routes.js (`endShow`, `endButton`), web/plans.js (`lastClass`)
 - **What happened:** The kit chip is a pill with a 2px light rim and no role. A route end needs a role (source, destination, tie line) without a fill outside panel pages (dark cockpit), and the role bar goes only on a row, a panel or a field. So each place picked a different kit part and Sode had seven chip looks.
 - **What was expected:** A chip with 8px corners, a 1px dark rim, the base fill and an optional role bar on the left (`--bl-rolebar-w`, source, destination or tie line color), the same at rest whether it can be pressed or not.
-- **Workaround:** `sode-chip` and `sode-chip--src|dst|tie|sm` in web/sodeparts.css (ADR 0015). A pressable chip is also `bl-btn` for the kit's hover, press and latched look.
+- **Workaround:** `sode-chip` and `sode-chip--src|dst|tie|sm` in web/sodeparts.css (ADR 0015). The role bar is the role strip inside the rim, as on an input (The role bar squares the corners of an input). A pressable chip is also `bl-btn` for the kit's hover, press and latched look.
 - **Found by:** agent
 - **Reported:** no
 
 <!-- Add the newest entry below this line. -->
+
+### 2026-12-19 · look · The menu and vertical tab marks
+
+- **Kit version:** 0.2.2
+- **Where:** web/vendor/belay-ui/css/bl.css (`.bl-menu__item.active`, `.bl-tabs--vertical .bl-tab.active`); web/sodeparts.css (cursor and location marks)
+- **What happened:** The active menu item's mark is an inset shadow on a round row, so it bends into a bracket at the left edge. It is `--bl-current` (white in dark), so a keyboard cursor in a match list looks like a location mark. The vertical tab puts its mark on the right edge.
+- **What was expected:** A straight bar on the left, inside the round corners, for both. A keyboard cursor (the row a key acts on) in the accent, as the Grid's cursor ring is.
+- **Workaround:** `sode-cursor` beside `.active` on a cursor row and `sode-here` beside `.active` on the current Settings section draw a straight `--bl-accent-bar-w` bar as a background, inset by `--bl-radius-control` at the top and bottom (owner 2026-12-19).
+- **Found by:** person
+- **Reported:** no
+
+### 2026-12-19 · gap · No motion for a part that opens on hover
+
+- **Kit version:** 0.2.2
+- **Where:** web/base.css (`.sode__next-open`, `.sode__last`)
+- **What happened:** The kit's motion classes (`bl-enter`, `bl-toast--leaving`) are for an arrival and a leave. The Next chip grows open from its tag on hover or Shift while the Last chip fades, and no kit class gives that motion.
+- **What was expected:** A kit class or a documented pattern for a part that grows open in place, with the motion tokens.
+- **Workaround:** A `grid-template-columns` and `opacity` transition on `--bl-motion-normal` in web/base.css (kitlook ALLOW "Next chip motion", owner 2026-12-19).
+- **Found by:** person
+- **Reported:** no
 
 ### 2026-12-16 · look · The role bar squares the corners of an input
 
@@ -46,7 +66,7 @@ Types:
 - **Where:** web/index.html (the Source and Destination boxes), web/vendor/belay-ui/css/bl.css:2381
 - **What happened:** `bl-rolebar--source` and `bl-rolebar--dest` replace the left border of the element. On a `bl-input` the left corners become square, and the focus ring does not go all the way round. Next to the kit's round + button, the box looks cut off.
 - **What was expected:** A role mark for an input that keeps its four round corners and its full border, for example a strip inside the border.
-- **Workaround:** The main page composer boxes draw the role strip as a `background-image` inside the border (ADR 0014, "The main page composer is Sode's own size"; web/test/kitlook.test.mjs ALLOW).
+- **Workaround:** Every input and chip with a role draws the role strip as a `background-image` inside the border: `sode-role` and `sode-role--src|dst|levels` on an input, `sode-chip--src|dst|tie|staged` on a chip (web/sodeparts.css, the role strip; owner 2026-12-19). The strip is `--bl-space-4` wide on an input and `--bl-space-3` on a chip, so it follows Density.
 - **Found by:** agent
 - **Reported:** no
 

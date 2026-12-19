@@ -7,7 +7,6 @@
   /* The main page composer's one tall height (ADR 0014, "The main page composer is Sode's own size"): the three boxes,
      the arrow, +, Take and Clear. 64 px at Density 2; it follows Density and Scale. */
   --sode-h-composer: calc(var(--bl-control-h) + var(--bl-space-9));
-  --sode-side-w: 0.3125rem;
   --sode-bigscroll-w: 1.4rem;
   --sode-littlescroll-w: 0.7rem;
   /* The page's big scroll bar width while it shows, so fixed items at the right edge keep clear of it. */
@@ -42,7 +41,8 @@
 .sode__conn {
   align-items: center;
   display: flex;
-  gap: var(--bl-space-4);
+  /* Wider than the kit's gap in a status (bl-status), so Server and Router read as two items. */
+  gap: var(--bl-space-7);
   padding: var(--bl-space-2) var(--bl-space-3);
   position: absolute;
   right: calc(var(--bl-space-5) + var(--sode-page-bar));
@@ -1351,14 +1351,27 @@
   flex: none;
   width: max-content;
 }
+/* The open Next chip grows out of its tag while Last fades (owner: the Next chip moves). visibility goes in the same
+   transition, so a fade out ends before the part hides. The kit's motion tokens are 0 under reduced motion. */
+[data-last] .sode__last:not(.sode__next) {
+  transition:
+    opacity var(--bl-motion-normal) var(--bl-ease),
+    visibility var(--bl-motion-normal);
+}
 [data-last]:has(.sode__next-slot:hover, .sode__next:focus-visible) .sode__last:not(.sode__next),
 html[data-shift] [data-last]:has(.sode__next) .sode__last:not(.sode__next) {
+  opacity: 0;
   visibility: hidden;
 }
 .sode__next-open {
   display: grid;
   grid-template-columns: 0fr;
   min-width: 0;
+  opacity: 0;
+  transition:
+    grid-template-columns var(--bl-motion-normal) var(--bl-ease),
+    opacity var(--bl-motion-normal) var(--bl-ease),
+    visibility var(--bl-motion-normal);
   visibility: hidden;
 }
 .sode__next-in {
@@ -1375,7 +1388,13 @@ html[data-shift] [data-last]:has(.sode__next) .sode__last:not(.sode__next) {
 :is(.sode__next-slot:hover .sode__next, .sode__next:focus-visible) > .sode__next-open,
 html[data-shift] .sode__next > .sode__next-open {
   grid-template-columns: 1fr;
+  opacity: 1;
   visibility: visible;
+}
+/* The growth starts a moment late, so a pointer that only passes over does not flash it. visibility has no delay, so
+   the chip is open to a held pointer at once (mainnextchip_browser_test.go). */
+:is(.sode__next-slot:hover .sode__next, .sode__next:focus-visible) > .sode__next-open {
+  transition-delay: var(--bl-motion-fast), var(--bl-motion-fast), 0s;
 }
 
 /* Rows that toggle on a click anywhere (clickToToggle). Their open panels do not. */
@@ -1430,6 +1449,9 @@ html[data-shift] .sode__next > .sode__next-open {
   background: transparent;
   border: 0;
   height: var(--bl-space-1);
+  /* In from the alert's round corners, so the line ends under its straight bottom edge. */
+  margin-inline: var(--bl-radius-panel);
+  width: auto;
 }
 .sode__banner-bar {
   animation: sode-countdown linear forwards;
