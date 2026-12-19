@@ -570,3 +570,13 @@ Types:
 - **Workaround:** none; Sode adds no fade of its own and says why beside the button or in its tip.
 - **Found by:** agent
 - **Reported:** no
+
+### 2026-12-18 · look · The text font's slashed zero in prose
+
+- **Kit version:** 0.2.2
+- **Where:** web/vendor/belay-ui/fonts/belay.css:3 (`AH`, AtkinsonHyperlegibleNext.ttf), web/vendor/belay-ui/css/bl.tokens.css:231 (`--bl-font`); web/base.css:18 sets `--bl-font-num: var(--bl-font)`
+- **What happened:** Atkinson Hyperlegible Next draws 0 with a slash as its default glyph. So every zero in body text has the slash, for example "10 routers", "Level 0" and "0 selected". In a sentence it reads as Ø and looks like code. A slashed zero helps in a number column or an address, but not in prose.
+- **What was expected:** A plain zero in `--bl-font` text, and the slashed zero only in `--bl-font-num` and `--bl-font-mono`. Or a token or rule in llms.txt that says how to choose.
+- **Workaround:** none; Sode cannot set a font feature or a font (kitlook.test.mjs).
+- **Found by:** agent
+- **Reported:** no
