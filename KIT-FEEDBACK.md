@@ -46,7 +46,17 @@ Types:
 - **Where:** web/vendor/belay-ui/css/bl.css (`.bl-menu__item.active`, `.bl-tabs--vertical .bl-tab.active`); web/sodeparts.css (cursor and location marks)
 - **What happened:** The active menu item's mark is an inset shadow on a round row, so it bends into a bracket at the left edge. It is `--bl-current` (white in dark), so a keyboard cursor in a match list looks like a location mark. The vertical tab puts its mark on the right edge.
 - **What was expected:** A straight bar on the left, inside the round corners, for both. A keyboard cursor (the row a key acts on) in a color that is not the location color.
-- **Workaround:** `sode-cursor` beside `.active` on a cursor row and `sode-here` beside `.active` on the current Settings section draw a straight `--bl-accent-bar-w` bar as a background, inset by `--bl-radius-control` at the top and bottom. The cursor bar is `--bl-status-override` (owner 2026-12-19).
+- **Workaround:** `sode-cursor` beside `.active` on a cursor row (and the panel editor's, Tie line picker's and Grid popup's cursor rows) draws a full-height `--bl-rolebar-w` bar and a 16% wash of `--bl-status-override` as backgrounds (owner 2026-12-19, O7). The kit has no override wash token, so the wash is a `color-mix`, as the kit's alert fill is. `sode-here` on the current Settings section or Page draws a straight `--bl-accent-bar-w` bar inset by `--bl-radius-control`, and gives the vertical tab round ends; `sode-within` on the topic that holds it draws the bar in `--bl-text-muted`. The kit has no mark for an item that contains the current one.
+- **Found by:** person
+- **Reported:** no
+
+### 2026-12-19 · look · A disabled ghost button gets a plate
+
+- **Kit version:** 0.2.2
+- **Where:** web/vendor/belay-ui/css/bl.css (`.bl-btn:disabled` after `.bl-btn--ghost`); web/orderedlist.js
+- **What happened:** `.bl-btn:disabled` is more specific than `.bl-btn--ghost`, so a disabled ghost icon button has the control plate. A row of ghost icon buttons with some off mixes plain and plated icons.
+- **What was expected:** A disabled ghost button stays transparent.
+- **Workaround:** The row buttons of Sode's ordered lists (Pages, Grid lists) are plain `bl-btn bl-btn--icon`, plated whether on or off.
 - **Found by:** person
 - **Reported:** no
 

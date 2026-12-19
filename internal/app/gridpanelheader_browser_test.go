@@ -65,11 +65,11 @@ func TestChromeGridPanelHeader(t *testing.T) {
 	gridKey(b, "Enter")
 	gridConfirm(b)
 	b.waitFor("in kiosk mode the take's banner shows and the grid did not move", gridMessage+`.includes(' taken') && window.__top() === window.__was`)
-	// The countdown is the kit's bl-progress at its own height, under the alert.
-	b.waitFor("the banner fills the message box, top to bottom: the alert, then the countdown", `(() => {
+	// The countdown is the kit's bl-progress, inside the alert along its bottom edge (base.css).
+	b.waitFor("the alert fills the message box, and the countdown is inside it", `(() => {
 		const m = document.querySelector('.sode-gridpanel__msg').getBoundingClientRect(), w = document.querySelector('.sode-gridpanel__msg .sode__banner:not(.sode__banner--out)');
-		const al = w.querySelector('.bl-alert').getBoundingClientRect(), bar = w.querySelector('.bl-progress').getBoundingClientRect();
-		return al.top - m.top < 1 && Math.abs(bar.top - al.bottom) < 1 && m.bottom - bar.bottom < 1 && al.height > bar.height * 2;
+		const al = w.querySelector('.bl-alert').getBoundingClientRect(), bar = w.querySelector('.bl-alert > .bl-progress').getBoundingClientRect();
+		return al.top - m.top < 1 && m.bottom - al.bottom < 1 && bar.top > al.top && bar.bottom < al.bottom && bar.left > al.left && bar.right < al.right && al.height > bar.height * 2;
 	})()`)
 	b.shot("header-kiosk")
 	b.check()

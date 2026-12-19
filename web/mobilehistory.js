@@ -5,6 +5,7 @@ import { viaWordMark } from './viaview.js';
 import { fmtTime } from './device.js';
 import { entryNote, undoneBadge, historyPager, statusNode, groupLevels, groupRouter, stackBefore, routeNote, followNames } from './history.js';
 import { layout } from './layout.js';
+import { endShow } from './routes.js';
 import { emptyNote } from './searchbox.js';
 import { rowView, disclosureAria, followersHead } from './historyrows.js';
 import { picking, isPicked, pickBox, bindPick, pickBar } from './historypick.js';
@@ -22,11 +23,12 @@ export function closeSwipes(except) {
   }
 }
 
-// r: rowView's route. A lead (a Protect chip) stands where the source is, with no arrow.
-const strong = (x) => el('strong', null, typeof x === 'string' ? x : labelNode(x));
+// r: rowView's route. A lead (a Protect chip) stands where the source is, with no arrow. The ends are the route-end
+// chips of the desktop History (owner: one chip style everywhere); they only show, as the card takes the press.
+const end = (k, x) => endShow(k, typeof x === 'string' ? x : x instanceof Node ? x : labelNode(x));
 const routeNodes = (r) => [
-  ...(r.lead ? [r.lead, ' '] : [strong(r.src), ...(r.via ? [' ', viaWordMark(r.via)] : []), ' → ']),
-  strong(r.dst),
+  ...(r.lead ? [r.lead, ' '] : [end('src', r.src), ...(r.via ? [' ', viaWordMark(r.via)] : []), ' → ']),
+  end('dst', r.dst),
   routeNote(r.notes),
 ];
 

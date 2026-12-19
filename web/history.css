@@ -202,6 +202,18 @@
 .sode__hist-route--boxes > .bl-badge {
   flex: none;
 }
+/* Who made the route is always on its own line, so it never sits beside an end that went to the next line. */
+.sode__hist-route--boxes > .sode__hist-by {
+  flex-basis: 100%;
+}
+/* A phone card's route: the route-end chips and the arrow on one line that wraps, and who made it on its own line. */
+.sode-m__recent-route {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bl-space-2);
+  min-width: 0;
+}
 .sode-m__recent-route > .bl-badge {
   margin-inline-start: var(--bl-space-2);
 }
@@ -215,6 +227,7 @@
 }
 .sode-m__recent-route > .sode__hist-by {
   display: block;
+  flex-basis: 100%;
 }
 /* Below 1000px a row's level bar is small squares with no words (the hint gives the level), and the time has no date.
    The details stack, so the bars of an open row do not widen the levels column for every row. */
@@ -721,9 +734,11 @@ html[data-alt] .sode__chip-key {
   flex: none;
   min-width: 3ch;
 }
+/* Left, as every list row: the kit button centres its label, which put the name far from the row's cursor bar. */
 .sode__preset-main {
   cursor: pointer;
   flex: 1;
+  justify-content: flex-start;
   min-width: 0;
   overflow-wrap: anywhere;
   padding: 0;

@@ -365,6 +365,10 @@
 .sode-toasts {
   right: calc(var(--bl-space-5) + var(--sode-page-bar));
 }
+/* One width for every card in the stack, the kit's widest, so their left edges line up. */
+.sode-toasts > .bl-toast {
+  width: min(25rem, 100%);
+}
 /* Every churning-letter Confirm button ("Take (X)", "Delete (X)", "Confirm (X)") has one size on every page, so the
    letter reads the same everywhere. It is higher than an action button, so it stays the clear target, but lower than
    the patch boxes, so a Confirm in Settings or a panel does not tower over its form. */
@@ -720,10 +724,11 @@
   max-width: 20rem;
   width: 100%;
 }
+/* A row of filter chips has one gap everywhere (the Log's kinds, the Protect picker). */
 .sode__pseg {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: var(--bl-space-1);
+  gap: var(--bl-space-3);
 }
 .sode__plist,
 .sode__tlist {
@@ -1547,13 +1552,17 @@ html[data-shift] .sode__next > .sode__next-open {
 .sode__banner-x {
   flex: none;
 }
-/* The time left is a thin line under the alert, not the kit's tall progress bar. */
-.sode__banner-in > .bl-progress.sode__banner-time:has(> .sode__banner-bar) {
-  background: transparent;
-  border: 0;
-  height: var(--bl-space-1);
-  /* In from the alert's round corners, so the line ends under its straight bottom edge. */
-  margin-inline: var(--bl-radius-panel);
+/* The time left is the kit's progress track, thin, inside the alert along its bottom edge and in from its round
+   corners, so its round ends sit within the rim. */
+.sode__banner-in > .bl-alert:has(> .sode__banner-time) {
+  padding-bottom: calc(var(--bl-space-4) + var(--bl-space-3));
+  position: relative;
+}
+.sode__banner-in > .bl-alert > .bl-progress.sode__banner-time {
+  bottom: var(--bl-space-2);
+  height: var(--bl-space-3);
+  inset-inline: var(--bl-radius-panel);
+  position: absolute;
   width: auto;
 }
 .sode__banner-bar {

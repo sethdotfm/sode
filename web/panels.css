@@ -1384,13 +1384,8 @@ body {
 .sode-rlist__row[aria-selected="true"] {
   background: color-mix(in oklab, var(--bl-accent) 35%, var(--bl-surface-raised));
 }
-/* The highlight is what Enter adds, so it shows only while Find or the list has focus. */
-.sode-edge__add:focus-within .sode-rlist__row.is-cur {
-  box-shadow: inset var(--bl-accent-bar-w) 0 0 var(--bl-accent);
-}
-.sode-edge__add:focus-within .sode-rlist__row.is-cur:not([aria-selected="true"]) {
-  background: var(--bl-surface-hover);
-}
+/* The highlight is what Enter adds, so it shows only while Find or the list has focus: the one cursor look
+   (sodeparts.css, Cursor and location marks). */
 /* Follow the router is on: nothing is added (editorgridlist.js FOLLOWING). */
 .sode-edge__add[data-off] .sode-rlist {
   opacity: 0.4;
@@ -1464,13 +1459,12 @@ body {
   cursor: pointer;
   user-select: none;
 }
+/* A straight bar on the left, as the cursor's (O7); the cursor of a list with focus is the one cursor look
+   (sodeparts.css, Cursor and location marks). */
 .sode-edge__row[data-selected] {
-  background: color-mix(in oklab, var(--bl-accent) 35%, var(--bl-surface-raised));
-  box-shadow: inset var(--bl-accent-bar-w) 0 0 var(--bl-accent);
-}
-.sode-edge__list:focus-visible .sode-edge__row.is-cur {
-  outline: calc(var(--bl-border-w) * 2) solid var(--bl-accent);
-  outline-offset: calc(var(--bl-border-w) * -2);
+  background:
+    linear-gradient(var(--bl-accent), var(--bl-accent)) left / var(--bl-rolebar-w) 100% no-repeat,
+    color-mix(in oklab, var(--bl-accent) 35%, var(--bl-surface-raised));
 }
 .sode-ed__main {
   align-items: start;
@@ -1562,9 +1556,10 @@ body {
   flex: 0 0 auto;
   width: var(--bl-icon-btn-w);
 }
+/* Off the Pages list's rule on the right. */
 .sode-pages__on {
   flex: 0 0 auto;
-  margin-inline-start: var(--bl-space-4);
+  margin-inline: var(--bl-space-4) var(--bl-space-3);
 }
 
 .sode-pages__add {

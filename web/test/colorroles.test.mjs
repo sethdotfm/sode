@@ -205,7 +205,7 @@ test('no modifier class whose CSS is gone', () => {
 });
 
 // Seam of the color roles and the tie line UI: tie lines use --bl-tieline, and only tie lines use it. The users: the
-// dot of the picker's chosen choice and its cable. Also the wire of the tie confirm page and the Via marks. The chosen
+// picker's cable (its dot is the kit's radio). Also the wire of the tie confirm page and the Via marks. The chosen
 // choice has no fill (O3): no identity fill outside panel pages.
 test('only tie lines use --bl-tieline: the picker cable and the Via marks', () => {
   const rules = files.filter((f) => f.endsWith('.css')).flatMap((f) => (src.get(f).match(/[^{}]+\{[^}]*\}/g) || []).map((r) => [f, r]));
@@ -220,7 +220,6 @@ test('only tie lines use --bl-tieline: the picker cable and the Via marks', () =
     'sodeparts.css .sode-chip--tie',
     'tiepicker.css .sode-tieconfirm__wire',
     'tiepicker.css .sode-tiepick__cable',
-    'tiepicker.css .sode-tiepick__choice--on .sode-tiepick__wire',
   ]);
   // The Via marks are the tie line's Sode chip (ADR 0015): its role bar is the tie line color.
   assert.match(src.get('viaview.js'), /'sode-chip sode-chip--tie sode-via'/);

@@ -106,6 +106,7 @@ const SIZE_ALLOW = {
     'owner 2026-12-19: a strip under a box keeps its shape and its swatches get smaller to fit the column, never larger than the one size',
   'gridpanel.css .sode-gridpanel__levels': 'the Grid panel picks, two rows as high as Take beside them',
   'history.css .sode__hist-bar > .sode__bar': 'a History level strip at a narrow width: a small mark with no number',
+  'log.css .sode-log__table': "a Communication Log row is the kit's compact row: the swatch keeps a space above and below it",
   'mobile.css .sode-m__picks': 'a phone pick is a touch target, as high as a control',
 };
 test('one swatch size in sodeparts.css; another only on a SIZE_ALLOW container', () => {

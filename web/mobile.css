@@ -518,3 +518,19 @@
   max-width: min(100%, var(--sode-bar-cols) * var(--sode-level-size) + (var(--sode-bar-cols) - 1) * var(--bl-space-2));
   width: 100%;
 }
+/* The two History filter boxes stack on the phone, so each shows its whole placeholder; Clear stays at the first
+   box's end. */
+[data-layout="phone"] .sode__search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+[data-layout="phone"] .sode__search > .sode__search-box {
+  grid-column: 1;
+}
+[data-layout="phone"] .sode__search > [data-search-clear] {
+  grid-column: 2;
+  grid-row: 1;
+}
+[data-layout="phone"] .sode__search > .sode__hint {
+  grid-column: 1 / -1;
+}
