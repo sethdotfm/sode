@@ -1019,8 +1019,8 @@ html[data-alt] .sode__chip-key {
      word status.
    - Two lines a row, below the width where that is still too wide: #, the route, the status and Before on top; the
      time, the levels and the buttons under them. The top cells span both lines and keep the room of the stacked
-     buttons under them (--sode-hist-under), so every cell's edge is on the row's bottom line. The route's cell lets the pointer through
-     to the levels under it. The heads go, as no column is under them.
+     buttons under them (--sode-hist-under), so every cell's edge is on the row's bottom line. The route's cell lets
+     the pointer through to the levels under it. The heads go, as no column is under them.
    Density 1: 68rem, 56rem, 46rem. Density 2: 78rem, 64.5rem, 51rem. Density 3: 91rem, 74rem, 58rem. */
 @container sode-hist (width < 68rem) {
   :root[data-layout="desktop"][data-density="1"] .sode__hist-actions {
