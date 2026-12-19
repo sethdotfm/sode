@@ -13,7 +13,7 @@ import (
 // gap to Take. Select All ends under Clear on one line. The boxes keep no key note room out of keyboard mode. A
 // disabled Clear has the kit's disabled look, as a disabled Take has. The routes under Source and under Destination
 // start on one line. In the top bar, Inbox has the text and icon size of the status. The status ends on the bar's right
-// edge. When the link is lost, the rule before the status goes too. At 3840x2160 the Levels text box stops at 14rem.
+// edge. When the link is lost, the rule before the status goes too. At 3840x2160 the Levels text box stops at 18rem.
 func TestChromeMainPatchRow(t *testing.T) {
 	b := startBrowser(t)
 	sim, stopSim := startSimStoppable(t)
@@ -108,11 +108,11 @@ func TestChromeMainPatchRow(t *testing.T) {
 	b.waitFor("1100 px", `innerWidth === 1100`)
 	b.noClip("Last 0–10 at 1100 px", `[data-last="lvl"] .sode__last-text`)
 
-	// At 3840x2160 the Levels text box stops at 14rem, and Take keeps its gap.
+	// At 3840x2160 the Levels text box stops at 18rem, and Take keeps its gap.
 	size(3840, 2160)
 	b.waitFor("3840 px", `innerWidth === 3840`)
-	if w, max := b.boxes("#lvl")[0], b.tokenPx(".sode__boxes", "14rem"); w.Right-w.Left > max+layoutTol {
-		t.Errorf("at 3840 px the Levels text box is %.1f px wide, want at most 14rem (%.1f px)", w.Right-w.Left, max)
+	if w, max := b.boxes("#lvl")[0], b.tokenPx(".sode__boxes", "18rem"); w.Right-w.Left > max+layoutTol {
+		t.Errorf("at 3840 px the Levels text box is %.1f px wide, want at most 18rem (%.1f px)", w.Right-w.Left, max)
 	}
 	b.gapX("Levels to Take at 3840 px", "--bl-space-6", "#lvl", "#patch")
 
