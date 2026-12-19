@@ -381,19 +381,18 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
 }
 
 .sode__under {
-  container: sode-under / inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--bl-space-3);
   margin-top: var(--bl-space-6);
 }
-/* A column narrower than a strip's 9 columns (17 levels at Density 3 is about 13.25rem): the strip takes as many whole
-   columns as fit and goes on in more rows, so it never scrolls sideways or cuts a level. */
-@container sode-under (max-width: 14rem) {
-  .sode__under .sode__bar {
-    grid-template-columns: repeat(auto-fill, var(--sode-level-size));
-    max-width: 100%;
-  }
+/* A strip takes as many whole columns as fit, at most its own number, and goes on in more rows, so it never scrolls
+   sideways or cuts a level. A fixed container width cannot do this: the strip's width changes with Density and the
+   level count. Keep in step with the phone's rule (mobile.css). */
+.sode__under .sode__bar:not(.sode__bar--all) {
+  grid-template-columns: repeat(auto-fill, var(--sode-level-size));
+  max-width: min(100%, var(--sode-bar-cols) * var(--sode-level-size) + (var(--sode-bar-cols) - 1) * var(--bl-space-1));
+  width: 100%;
 }
 .sode__under:empty {
   display: none;
@@ -415,7 +414,9 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
   display: flex;
   flex-direction: column;
   gap: var(--bl-space-3);
-  max-height: calc(var(--bl-control-h) * 6);
+  /* Room for a route whose level strip wraps in a narrow column (Density 3), with its chip and hold; a longer list
+     scrolls. */
+  max-height: max(calc(var(--bl-control-h) * 6), 40vh);
   overflow-y: scroll;
   padding-right: var(--bl-space-2);
 }

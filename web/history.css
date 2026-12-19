@@ -19,9 +19,9 @@
   white-space: nowrap;
 }
 /* The route takes the room that is left and may wrap; the other cells are as wide as they need. It keeps room for
-   two names, and the date goes over the time first. */
+   a name on each line (an end goes to its own line before it is cut), and the date goes over the time first. */
 .bl-table.sode__hist td:has(> .sode__hist-route) {
-  min-width: 14rem;
+  min-width: 13rem;
   white-space: normal;
   width: 100%;
 }
@@ -181,9 +181,10 @@
   flex-wrap: wrap;
   gap: var(--bl-space-1) var(--bl-space-3);
 }
+/* An end shows its whole name where the cell has room for it, and goes to its own line before it is cut. */
 .sode__hist-route--boxes > .sode__end {
   flex: none;
-  max-width: 45%;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
 }
