@@ -489,11 +489,21 @@ body {
 }
 @media (max-width: 52rem) {
   .sode-ov__cols {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 .sode-ov__list {
+  container: sode-ovlist / inline-size;
   min-width: 0;
+}
+/* A narrow list (320 px at Scale 150): the online state goes under the name, so the name keeps the row's width. */
+@container sode-ovlist (max-width: 24rem) {
+  .sode-ov__item {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .sode-ov__item > .sode-ov__online {
+    grid-column: 2;
+  }
 }
 .sode-ov__find {
   align-items: center;
@@ -555,7 +565,7 @@ body {
 }
 @media (max-width: 64rem) {
   .sode-ov__big {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 .sode-ov__pane {
@@ -576,7 +586,7 @@ body {
   align-items: center;
   display: grid;
   gap: var(--bl-space-3);
-  grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(12.5rem, 100%), 1fr));
 }
 .sode-ov__acts .bl-btn {
   height: var(--sode-h-action);
@@ -587,7 +597,7 @@ body {
   grid-column: -2 / -1;
   justify-content: flex-end;
   justify-self: end;
-  min-width: 12.5rem;
+  min-width: min(12.5rem, 100%);
 }
 .sode-ov__kbd {
   margin-inline-start: var(--bl-space-2);
@@ -1924,4 +1934,17 @@ body {
 .sode-ed__menu[data-away] {
   pointer-events: none;
   visibility: hidden;
+}
+
+/* A Buttons panel page in a narrow window (320 px at Scale 150): the Lock chip leaves no room beside it, so the header
+   row goes under the chip, on the page's left edge. A container query's rem is the root's, so the step follows the
+   Scale. Keep the top in step with the header's padding and the chip's height above (lock.css .sode-lock__who-bar). */
+.sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) {
+  container: sode-panelpage / inline-size;
+}
+@container sode-panelpage (max-width: 30rem) {
+  [data-sode-chip]:not([data-layout="phone"], [data-sode-kiosk]) .sode-panels:not(:has(.sode-gridpanel)) > .sode-panels__head:not(.sode-bar) {
+    --sode-head-start: var(--bl-space-5);
+    padding-top: calc(var(--bl-space-2) * 3 + var(--bl-space-4) + var(--bl-control-h-sm) + var(--bl-space-3));
+  }
 }

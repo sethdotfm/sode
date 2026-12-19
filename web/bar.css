@@ -94,9 +94,12 @@
 .sode__conn-routers {
   display: contents;
 }
-/* The start pad matches an icon button's room around its icon, so the rule has the same space on both sides. */
+/* The start pad matches an icon button's room around its icon, so the rule has the same space on both sides. It
+   shrinks and wraps only when it alone is wider than a row (320 px at Scale 150). */
 .sode-bar > .sode__conn {
-  flex: none;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  min-width: 0;
   inset: auto;
   padding: 0;
   padding-inline-start: calc((var(--bl-icon-btn-w) - var(--bl-icon-size)) / 2);

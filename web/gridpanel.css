@@ -1026,7 +1026,9 @@ html:has(.sode-gridpanel) {
 }
 /* The main page's status block, at the header row's right end here. Kiosk mode hides it with the header. */
 .sode-gridpanel__headrow > .sode__conn {
-  flex: none;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  min-width: 0;
   inset: auto;
   padding: 0;
   position: relative;
@@ -1538,4 +1540,61 @@ html:has(.sode-gridpanel) {
   align-items: center;
   display: flex;
   gap: var(--bl-space-4);
+}
+
+/* Below 60rem (960 px at Scale 100, 1440 px at Scale 150) the controls row does not fit: the deck stacks into one
+   column, with Clear and Take side by side at its end, so every control stays in the window down to 320 px at Scale
+   150. The picks take as many whole columns as fit. The message box grows with its banner here (no size containment),
+   and the rules between the groups go. */
+@container sode-gridpage (max-width: 59.9rem) {
+  :root:not([data-layout="phone"]) .sode-gridpanel__deck,
+  :root:not([data-layout="phone"]) .sode-gridpanel__deck:has(> .sode-gridpanel__msg) {
+    grid-template-areas:
+      "top   top"
+      "lab   lab"
+      "picks picks"
+      "input input"
+      "all   all"
+      "fsrc  fsrc"
+      "fdst  fdst"
+      "mode  mode"
+      "note  note"
+      "msg   msg"
+      "clear take";
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: none;
+    row-gap: var(--bl-space-2);
+  }
+  :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__levels .sode__levels {
+    grid-template-columns: repeat(auto-fill, var(--sode-pick));
+    max-width: 100%;
+  }
+  :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__levels .sode__all {
+    grid-area: all;
+  }
+  :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__rule,
+  :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__rule--3 {
+    display: none;
+  }
+  :root:not([data-layout="phone"]) .sode-gridpanel__msg {
+    contain: none;
+  }
+  /* The grid keeps room for a few rows under the deck; the page scrolls to it. */
+  :root:not([data-layout="phone"]) .sode-gridpanel__frame {
+    min-height: 20rem;
+  }
+  :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__take,
+  :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__clear {
+    height: var(--sode-pick);
+  }
+}
+/* In that column the header row goes under the floating Lock chip, as on a Buttons panel page (panels.css), so the
+   title never sits under it. The rule beside the chip goes. Keep the top in step with .sode-lock__who-bar. */
+@container sode-gridpage (max-width: 59.9rem) {
+  [data-sode-chip]:not([data-layout="phone"], [data-sode-kiosk]) .sode-gridpanel__whorule {
+    display: none;
+  }
+  [data-sode-chip]:not([data-layout="phone"], [data-sode-kiosk]) .sode-gridpanel__headrow {
+    padding-top: calc(var(--bl-space-4) + var(--bl-control-h-sm) + var(--bl-space-2) * 2 + var(--bl-space-3));
+  }
 }
