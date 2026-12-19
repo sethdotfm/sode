@@ -93,6 +93,8 @@ function row(p) {
   b.type = 'button';
   b.dataset.id = p.id;
   b.setAttribute('aria-current', String(p.id === S.cur));
+  // The open panel is the one the page acts on: the accent bar (sodeparts.css), as docs/color-roles.md says.
+  b.classList.toggle('sode-cursor', p.id === S.cur);
   const online = el('span', 'sode-ov__online');
   online.dataset.online = p.id;
   const sub = `${owner(p)} · ${actsShort(p)}`;

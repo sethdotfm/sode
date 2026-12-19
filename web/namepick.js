@@ -31,7 +31,7 @@ export function namePicker({ id, users, onInput, onPick }) {
     input.setAttribute('aria-expanded', String(!list.hidden));
     list.replaceChildren(
       ...matches.map((u, i) => {
-        const li = el('li', `bl-menu__item${i === hi ? ' active' : ''}`, u.name);
+        const li = el('li', `bl-menu__item${i === hi ? ' active sode-cursor' : ''}`, u.name);
         li.id = `${list.id}-${i}`;
         li.dataset.i = String(i);
         li.setAttribute('role', 'option');

@@ -515,7 +515,7 @@ body {
   margin: var(--bl-space-4) 0 var(--bl-space-2);
 }
 /* One row height: the picture has a 6rem slot and is never higher than --sode-ov-thumb-h, the row less its padding
-   (panelslist.js thumb). A row is the kit's menu item, whose aria-current bar marks the open panel. */
+   (panelslist.js thumb). A row is the kit's menu item; sode-cursor marks the open panel. */
 .sode-ov__item {
   --sode-ov-thumb-h: calc(4.5rem - 2 * var(--bl-space-3));
   align-items: center;

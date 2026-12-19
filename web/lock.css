@@ -41,8 +41,18 @@
 .sode-lock__mode[hidden] {
   display: none;
 }
-/* On the way out the site name flies back (lockbrand.js); the pad is gone at once. */
+/* The pad fades in after the site name has flown in, and out in half that time while it flies back (lockbrand.js
+   reads the same --bl-motion-enter, which is 0 under reduced motion). */
+.sode-lock :is(.sode-lock__mode, .sode-lock__body, .sode-lock__foot) {
+  transition:
+    opacity calc(var(--bl-motion-enter) * 0.5) var(--bl-ease),
+    visibility calc(var(--bl-motion-enter) * 0.5);
+}
+.sode-lock.is-on :is(.sode-lock__mode, .sode-lock__body, .sode-lock__foot) {
+  transition-delay: calc(var(--bl-motion-enter) * 0.5);
+}
 .sode-lock:not(.is-on) :is(.sode-lock__mode, .sode-lock__body, .sode-lock__foot) {
+  opacity: 0;
   visibility: hidden;
 }
 
@@ -210,12 +220,23 @@
 }
 .sode-lock__who-slot > * {
   grid-area: 1 / 1;
+  transition:
+    opacity var(--bl-motion-normal) var(--bl-ease),
+    visibility var(--bl-motion-normal);
 }
 /* Under the Lock (is-hand) the status icon takes the button's place; the button keeps its box, so the name holds still. */
 .sode-lock__who:not(.is-hand) .sode-lock__who-ico,
 .sode-lock__who.is-hand .sode-lock__who-slot > .sode-lock__more {
+  opacity: 0;
   pointer-events: none;
   visibility: hidden;
+}
+/* The chevron turns over while the drop-down is open (lockchip.js is-menu). */
+.sode-lock__more > :last-child {
+  transition: transform var(--bl-motion-fast) var(--bl-ease);
+}
+.sode-lock__who.is-menu .sode-lock__more > :last-child {
+  transform: rotate(180deg);
 }
 /* The lock status icon sits where the button's lock icon is, so the swap does not move it. */
 .sode-lock__who-ico,

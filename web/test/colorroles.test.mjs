@@ -64,7 +64,7 @@ test('info and healthy states show no color', () => {
   assert.deepEqual(using(/--bl-status-ok/), []);
   assert.match(src.get('panels.css'), /\[data-s="current"\] \{\s*background-color: var\(--bl-confirm\);/);
   assert.match(src.get('panels.css'), /\[data-result="connected"\] \{\s*box-shadow: [^;]*var\(--bl-confirm\);/);
-  assert.match(src.get('tiepicker.css'), /\.sode-tiepick__choice--has \{\s*box-shadow: inset var\(--bl-accent-bar-w\) 0 0 var\(--bl-confirm\);\s*\}/);
+  assert.match(src.get('tiepicker.css'), /\.sode-tiepick__choice--has \{\s*--sode-state-c: var\(--bl-confirm\);\s*\}/);
   assert.doesNotMatch(src.get('panels.css'), /\.sode-panel__status--ok \{[^}]*--bl-status-ok/);
 });
 

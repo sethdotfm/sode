@@ -145,6 +145,10 @@
   min-height: var(--bl-control-h-lg);
   padding: var(--bl-space-2) var(--bl-space-4);
 }
+/* The role strip's room comes before the row's own padding. */
+.sode-m__sum-row.sode-role {
+  padding-inline-start: calc(var(--bl-space-4) + var(--sode-role-w));
+}
 .sode-m__sum-key {
   justify-self: start;
 }
@@ -220,6 +224,28 @@
   padding: var(--bl-space-4) var(--bl-space-5);
   position: relative;
   touch-action: pan-y;
+  transition: transform var(--bl-motion-normal) var(--bl-ease);
+}
+/* The card follows the finger while it drags (mobilehistory.js), and slides back or away when let go. */
+.sode-m__recent-face--drag {
+  transition: none;
+}
+/* A refused entry shakes its box beside the words (mobile.js shake). */
+@keyframes sode-shake {
+  25% {
+    transform: translateX(calc(var(--bl-space-2) * -1));
+  }
+  75% {
+    transform: translateX(var(--bl-space-2));
+  }
+}
+.sode-m__shake {
+  animation: sode-shake var(--bl-motion-normal) var(--bl-ease) 2;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sode-m__shake {
+    animation: none;
+  }
 }
 /* A drag that starts on any part of the card swipes it. The level bar scrolls sideways (overflow-x), so it is a scroll
    box and the page's touch-action of manipulation (pan-x too) would give it the drag and cancel the swipe. */

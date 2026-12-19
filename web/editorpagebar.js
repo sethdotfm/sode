@@ -68,9 +68,10 @@ export function createPageBar(host, act) {
     open.type = 'button';
     open.dataset.act = 'open';
     open.setAttribute('aria-pressed', String(isOpen));
-    // The focused Page is where edits go: the kit's current tab. aria-pressed tells a screen reader which Pages are open.
+    // The focused Page is where edits go: the current tab, its bar on the left (sode-here). aria-pressed tells a screen reader which Pages are open.
     if (p.id === s.focus) open.setAttribute('aria-current', 'page');
     open.classList.toggle('active', p.id === s.focus);
+    open.classList.toggle('sode-here', p.id === s.focus);
     setTip(open, `Cmd- or Ctrl-click: open side by side (${OPEN_MAX} at most)`);
     open.addEventListener('click', (e) => act.open(p.id, e.metaKey || e.ctrlKey));
     // On a Mac, Ctrl-click is a right click and never fires click.

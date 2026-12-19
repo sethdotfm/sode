@@ -401,7 +401,8 @@
   gap: var(--bl-space-2);
   min-width: 0;
   overflow-x: auto;
-  padding-bottom: var(--bl-space-1);
+  /* Room for the scroll bar under the chips, and as much over them, so they keep the centre line of the buttons. */
+  padding-block: var(--bl-space-1);
 }
 .sode__sets > :not(.sode__sets-run),
 .sode__sets .sode__set {
@@ -565,10 +566,15 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note 
    room, so it does not change size. */
 .sode__chip-key {
   margin-inline-start: var(--bl-space-2);
+  opacity: 0;
   pointer-events: none;
+  transition:
+    opacity var(--bl-motion-normal) var(--bl-ease),
+    visibility var(--bl-motion-normal);
   visibility: hidden;
 }
 html[data-alt] .sode__chip-key {
+  opacity: 1;
   visibility: visible;
 }
 

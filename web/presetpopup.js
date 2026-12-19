@@ -91,7 +91,7 @@ function draw() {
       main.tabIndex = -1;
       main.addEventListener('click', (e) => pressPreset(s, e.shiftKey));
       const tools = inboxUser() ? [rowBtn('Send a copy', 'send', '', () => sendCopy({ presets: [s] }, s.name))] : [];
-      const row = el('div', `bl-menu__item sode__preset-item${i === hi ? ' is-hi active' : ''}`, main, el('span', 'sode__preset-tools', ...tools));
+      const row = el('div', `bl-menu__item sode__preset-item${i === hi ? ' is-hi active sode-cursor' : ''}`, main, el('span', 'sode__preset-tools', ...tools));
       row.id = `preset-pop-${i}`;
       row.setAttribute('role', 'option');
       row.setAttribute('aria-selected', String(i === hi));

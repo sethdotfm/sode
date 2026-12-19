@@ -94,9 +94,9 @@ func TestChromeLogTableLayout(t *testing.T) {
 		t.Error("the by or note text after a reason lost its space")
 	}
 
-	// The problem bar (the kit's bl-rolebar--error) has the cell padding of air before the time, and every row starts its
-	// time there.
-	inset := b.tokenPx(".sode-log__table", "calc(var(--bl-rolebar-w) + var(--bl-space-3))")
+	// The problem bar (the role strip, sode-role--error) has the cell padding of air before the time, and every row starts
+	// its time there.
+	inset := b.tokenPx(".sode-log__table", "calc(var(--sode-role-w) + var(--bl-space-3))")
 	if bad := b.eval(`[...document.querySelectorAll('.sode-log__table tr > :first-child')].map((c) => { const s = getComputedStyle(c); return parseFloat(s.paddingLeft) + parseFloat(s.borderLeftWidth); }).filter((p) => Math.abs(p - ` + fmt.Sprint(inset) + `) > 0.5).join(', ')`).(string); bad != "" {
 		t.Errorf("first cells pad %s px, want %.1f px", bad, inset)
 	}

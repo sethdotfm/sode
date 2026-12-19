@@ -52,6 +52,10 @@
 .sode-chip--staged {
   --sode-role-c: var(--bl-view);
 }
+/* A problem row of the Communication Log. */
+.sode-role--error {
+  --sode-role-c: var(--bl-status-error);
+}
 /* The composer's Levels box has no role: its strip is the muted text color, so the three boxes match. */
 .sode-role--levels {
   --sode-role-c: var(--bl-text-muted);

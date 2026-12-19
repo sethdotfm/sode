@@ -130,9 +130,35 @@
   height: 1.5em;
   width: 1.5em;
 }
-/* The lost wire: still, and broken; its status sits in a wider gap. */
+/* Signal still moves along a good wire, toward the router; an idle wire is dotted; the lost wire is still, solid and
+   broken, and its status sits in a wider gap. */
+.sode__down-link--ok::before,
+.sode__down-link--ok::after {
+  animation: sode-down-flow calc(var(--bl-motion-normal) * 6) linear infinite;
+  background: repeating-linear-gradient(90deg, currentColor 0 0.625rem, transparent 0.625rem 1rem);
+  background-size: 1rem 100%;
+}
+@keyframes sode-down-flow {
+  to {
+    background-position: 1rem 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sode__down-link--ok::before,
+  .sode__down-link--ok::after {
+    animation: none;
+  }
+}
+.sode__down-link--idle::before,
+.sode__down-link--idle::after {
+  background: repeating-linear-gradient(90deg, currentColor 0 0.125rem, transparent 0.125rem 0.375rem);
+}
 .sode__down-link--error {
   gap: var(--bl-space-5);
+}
+.sode__down-link--error::before,
+.sode__down-link--error::after {
+  background: currentColor;
 }
 .sode__down-why {
   align-items: baseline;
@@ -529,6 +555,18 @@
 }
 .sode__found .sode__hint {
   display: block;
+}
+/* The setting that Search settings went to (settingsfind.js): the accent's find mark (docs/color-roles.md), pulsed
+   three times. */
+.sode__is-found {
+  animation: sode-found calc(var(--bl-motion-normal) * 4) var(--bl-ease) 3;
+  outline: var(--bl-accent-bar-w) solid var(--bl-accent);
+  outline-offset: var(--bl-space-1);
+}
+@keyframes sode-found {
+  50% {
+    outline-offset: var(--bl-space-3);
+  }
 }
 .sode__settings > :is(.sode__group, .sode__topic) {
   scroll-margin-top: calc(var(--bl-space-10) * 2 + var(--sode-down-h, 0px));
@@ -1305,7 +1343,7 @@
   gap: var(--bl-space-2);
   max-width: 100%;
   min-width: 0;
-  padding: 0 var(--bl-space-2);
+  padding: 0 var(--bl-space-3);
 }
 /* On the desktop Last and Next take the free width of the row (a long name is cut only when the row is full), and both
    boxes end them at the box's right edge. */
@@ -1423,15 +1461,67 @@ html[data-shift] .sode__next > .sode__next-open {
   flex: 1 0 100%;
 }
 
+/* A pull past the end of a list fills its Load more button from the left (widgets.js pullToLoad sets --sode-pull, 0
+   to 1). */
+@property --sode-pull {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+:is(.sode__hist-more, .sode-m__recent-more, .sode-log__more) > button {
+  background-image: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--bl-accent) 35%, transparent) calc(var(--sode-pull) * 100%),
+    transparent calc(var(--sode-pull) * 100%)
+  );
+  background-origin: border-box;
+  background-repeat: no-repeat;
+  /* The kit button's own color transitions, kept beside the pull. */
+  transition:
+    --sode-pull var(--bl-motion-normal) var(--bl-ease),
+    background-color var(--bl-motion-fast) var(--bl-ease),
+    border-color var(--bl-motion-fast) var(--bl-ease),
+    color var(--bl-motion-fast) var(--bl-ease);
+}
+
+/* A popup's close (fadeOut in modal.js reads --sode-motion-out and hides the node when the fade ends). The kit's motion
+   token is 0 under reduced motion, so the popup then hides at once. */
+:root {
+  --sode-motion-out: var(--bl-motion-fast);
+}
+@keyframes sode-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+.sode-fade-out {
+  animation: sode-fade-out var(--sode-motion-out) var(--bl-ease) forwards;
+  pointer-events: none;
+}
+
 /* Closing collapses the row (1fr to 0fr) so the page below moves up. The countdown bar is scaled, not resized, so it
    runs on the compositor. */
 .sode__banner {
+  animation: sode-banner-in var(--bl-motion-normal) var(--bl-ease);
   display: grid;
   grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows var(--bl-motion-normal) var(--bl-ease),
+    opacity var(--bl-motion-normal) var(--bl-ease);
   width: 100%;
+}
+/* A result opens its row as it comes, and closes it as it goes, so the page under it moves and does not jump
+   (banner.js waits for the transition's end). */
+@keyframes sode-banner-in {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
 }
 .sode__banner--out {
   grid-template-rows: 0fr;
+  opacity: 0;
 }
 .sode__banner-in {
   min-height: 0;
@@ -1658,13 +1748,15 @@ button.sode-up__bar:not(:disabled) {
 .sode-up__bars--sm {
   height: var(--bl-space-4);
 }
+/* The pointer's bar and the picked bar have the accent ring of what a press acts on, as every cursor does
+   (sodeparts.css, Cursor and location marks). */
 button.sode-up__bar:not(:disabled):hover {
-  box-shadow: inset 0 0 0 var(--bl-border-w) var(--bl-text-strong);
+  box-shadow: inset 0 0 0 var(--bl-border-w) var(--bl-accent);
 }
 /* The ring is outside the picked bar, so a narrow bar keeps its whole color. */
 .sode-up__bar--sel,
 .sode-up__bar--sel:hover {
-  outline: var(--bl-border-w) solid var(--bl-text-strong);
+  outline: var(--bl-border-w) solid var(--bl-accent);
   outline-offset: var(--bl-border-w);
   position: relative;
   z-index: 1;
