@@ -107,7 +107,6 @@ export const DICT = {
     'wall tablet',
   ],
   'run-setup-again': ['setup', 'set up', 'wizard', 'first run', 'start again', 'fresh install'],
-  branding: ['brand', 'logo', 'name', 'title', 'border', 'colour', 'color', 'icon', 'identify', 'favicon', 'tab'],
   locks: [
     'password',
     'pin',
@@ -192,38 +191,41 @@ export const DICT = {
     'panels',
     'artwork',
   ],
-  'setup-again-open': ['setup', 'set up', 'wizard', 'run setup again', 'branding', 'router', 'access preset'],
+  'setup-again-open': ['setup', 'set up', 'wizard', 'run setup again', 'router', 'access preset'],
   'xi-open': ['export', 'import', 'backup', 'back up everything', 'restore', 'zip', 'file', 'download', 'include pins', 'transfer', 'copy to another site'],
 
   // ---- This browser / Defaults
   ...both('theme', ['dark', 'light', 'colour', 'color', 'mode', 'night', 'appearance', 'theme', 'dark mode', 'light mode']),
+  ...both('scale', ['scale', 'size', 'zoom', 'bigger', 'smaller', 'text size', 'large text', 'big screen', '4k', 'percent']),
+  ...both('density', ['density', 'dense', 'spacing', 'control size', 'touch', 'small', 'large', 'roomy']),
   ...both('layout', ['desktop', 'phone', 'mobile', 'tablet', 'touch', 'size', 'narrow', 'responsive']),
   ...both('clock', ['time', '24h', '24 hour', '12 hour', '12h', 'am pm', 'hours', 'format', 'clock', 'timestamp']),
   ...both('flip', ['order', 'swap', 'reverse', 'destination first', 'source first', 'dst', 'src', 'boxes', 'flip']),
+  ...both('hide-history', ['hide history', 'show history', 'history', 'hide', 'centre', 'center', 'middle', 'less']),
   ...both('scrolltop', ['scroll', 'top', 'jump', 'focus', 'page', 'scroll to top']),
   ...both('search-filters', ['quick search', 'search', 'filter', 'filters', 'hidden', 'respect', 'history search']),
   ...both('set-stack', ['stack', 'stacked', 'filter sets', 'sets', 'and', 'or', 'combine', 'all', 'any', 'filter']),
   ...both('stack-gap', ['stack', 'stacked', 'rows', 'gap', 'merge', 'quick changes', 'seconds', 'history', 'off', 'time']),
   ...both('next-mode', ['next', 'increment', 'plus one', 'number', 'fuzzy', 'chip', 'ctrl shift s', 'following']),
   ...both('palette-char', ['palette', 'palette character', 'command', 'search everything', 'greater than', 'ctrl shift p', 'off']),
-  ...both('compact', [
-    'compact',
-    'compact view',
-    'minimal',
-    'hide history',
-    'small',
-    'simple',
-    'alt shift c',
-    'centre',
-    'center',
-    'hide buttons',
-    'clean',
-    'focus',
-  ]),
 
   // ---- My defaults (per-row buttons shown while signed in)
   ...Object.fromEntries(
-    ['theme', 'layout', 'clock', 'flip', 'scrollTop', 'searchFilters', 'setStack', 'stackGap', 'nextMode', 'compact', 'paletteChar'].flatMap((n) => [
+    [
+      'theme',
+      'scale',
+      'density',
+      'layout',
+      'clock',
+      'flip',
+      'hideHistory',
+      'scrollTop',
+      'searchFilters',
+      'setStack',
+      'stackGap',
+      'nextMode',
+      'paletteChar',
+    ].flatMap((n) => [
       ['my-default-' + n, ['my default', 'save as my default', 'set as my default', 'profile', 'personal', 'follow me', 'account']],
       ['my-default-clear-' + n, ['my default', 'clear my default', 'remove', 'profile', 'personal', 'account']],
     ]),
@@ -312,10 +314,6 @@ export const DICT = {
   'cfg-rt-tallyResyncSeconds': ['resync', 'reread', 'poll', 'routes', 'tally', 'interval', 'seconds', 'refresh', 'dump'],
   'cfg-enter': ['enter', 'return', 'confirm', 'keyboard', 'key', 'submit', 'confirm dialog'],
 
-  // ---- Branding
-  'cfg-brandtext': ['brand', 'logo', 'name', 'title', 'text', 'page title', 'tab title', 'rename'],
-  'cfg-brandborder': ['theme color', 'border', 'colour', 'color', 'accent', 'frame', 'outline', 'identify', 'brand', 'multiple servers', 'edge'],
-
   // ---- Router
   'cfg-rt-address': ['router', 'ip', 'address', 'host', 'hostname', 'port', 'tcp', 'connect', 'ultrix', 'host:port'],
   'cfg-rt-title': ['router title', 'router name', 'name', 'label', 'title', 'call it'],
@@ -357,6 +355,7 @@ export const DICT = {
 
   // ---- History
   'cfg-hidden': ['hidden', 'hide', 'destinations', 'dst', 'filter', 'global filter', 'panel', 'external', 'external follow', 'mv', 'multiviewer', 'recent'],
+  'cfg-hidden-router': ['router', 'hidden', 'destinations', 'number terms', 'numbers', 'filter', 'routers'],
   'clear-history': ['clear', 'delete', 'erase', 'wipe', 'reset', 'undo', 'history', 'recent', 'remove all'],
   'open-log': ['log', 'communication log', 'audit', 'uptime', 'messages', 'sent', 'wire', 'router log', 'events', 'tx', 'ack', 'diagnostics', 'debug', 'graph'],
 };

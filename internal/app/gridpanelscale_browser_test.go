@@ -33,10 +33,17 @@ const gridSweep = `(async () => {
 		await frame();
 		times.push(performance.now() - t0);
 		most = Math.max(most, count());
-		// The crosspoint in the middle of the view is drawn at every step.
-		const r = sc.getBoundingClientRect();
-		const hit = document.elementsFromPoint(r.left + r.width * 0.6, r.top + r.height * 0.6);
-		if (!hit.some((n) => n.classList?.contains('sode-gridpanel__xp'))) missing++;
+		// The crosspoint in the middle of the view is drawn at every step. A crosspoint is a kit button with round
+		// corners and a gap round it, so a fixed point can fall in the gap or a corner. The probe asks the centre of
+		// the cell that covers the point, from the grid's own geometry: the field's origin, the name bars (the probe)
+		// and the crosspoint pitch.
+		const r = sc.getBoundingClientRect(), x = r.left + r.width * 0.6, y = r.top + r.height * 0.6;
+		const f = sc.querySelector('.sode-gridpanel__field').getBoundingClientRect();
+		const bars = sc.querySelector('.sode-gridpanel__probe').getBoundingClientRect();
+		const pitch = sc.querySelector('.sode-gridpanel__probe-xp').getBoundingClientRect().width;
+		const centre = (p, start) => start + (Math.floor((p - start) / pitch) + 0.5) * pitch;
+		const cx = centre(x, f.left + bars.width), cy = centre(y, f.top + bars.height);
+		if (!document.elementsFromPoint(cx, cy).some((n) => n.classList?.contains('sode-gridpanel__xp'))) missing++;
 	}
 	mo.takeRecords().forEach((r) => { added += els(r.addedNodes); removed += els(r.removedNodes); });
 	mo.disconnect();
@@ -52,16 +59,23 @@ const bandSweep = `(async () => {
 	const y = 'KIND' === 'dsts';
 	const pinned = () => [...grid.querySelectorAll('.sode-gridpanel__corner .sode-gridpanel__' + (y ? 'dst' : 'src') + ':not([hidden])')];
 	const first = () => Math.min(...pinned().map((n) => Number(y ? n.dataset.dst : n.dataset.src)));
+	const pins = document.querySelector('.sode-gridpanel__pins--' + (y ? 'y' : 'x'));
+	const bar = () => (y ? pins.scrollTop : pins.scrollLeft);
 	const xp = document.querySelector('.sode-gridpanel__probe-xp').getBoundingClientRect().width;
-	// The band's first pin: its pools are in no order, and the part pin past the band is drawn too.
+	const frame = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+	const rest = async () => { for (let f = 0, p = -1; f < 15 && p !== bar(); f++) { p = bar(); await frame(); } };
+	// The sweep starts with the band at rest: a glide that an earlier wheel started moves the first pin.
+	await rest();
+	// The wheel goes to the middle of the band, which the band's own bar spans. A point from a pin could fall on the
+	// band's edge while the band shows the part of a pin, and a wheel there scrolls the grid, not the band.
 	const r = pinned().map((n) => n.getBoundingClientRect()).sort((p, q) => (y ? p.top - q.top : p.left - q.left))[0];
-	const at = y ? { clientX: r.right + 200, clientY: r.bottom - 2 } : { clientX: r.right - 2, clientY: r.bottom + 200 };
+	const box = pins.getBoundingClientRect();
+	const at = y ? { clientX: r.right + 200, clientY: (box.top + box.bottom) / 2 } : { clientX: (box.left + box.right) / 2, clientY: r.bottom + 200 };
 	const top = sc.scrollTop, left = sc.scrollLeft, was = first();
 	let added = 0, removed = 0, moved = false;
 	const els = (list) => [...list].filter((n) => n.nodeType === 1).length;
 	const mo = new MutationObserver((recs) => { for (const q of recs) { added += els(q.addedNodes); removed += els(q.removedNodes); } });
 	mo.observe(grid, { childList: true, subtree: true });
-	const frame = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
 	const times = [];
 	for (const dir of [1, -1]) {
 		for (let k = 0; k < 60; k++) {
@@ -73,6 +87,9 @@ const bandSweep = `(async () => {
 			if (first() === before) break;
 			moved = true;
 			times.push(performance.now() - t0);
+			// Every other step lets the glide end first, so the next step starts from a band at rest, as a wheel notch
+			// after a pause does.
+			if (k % 2) await rest();
 		}
 	}
 	mo.takeRecords().forEach((q) => { added += els(q.addedNodes); removed += els(q.removedNodes); });
@@ -105,7 +122,7 @@ func TestChromeGridPanelScale(t *testing.T) {
 	start := time.Now()
 	b.open(srv.URL + "/panels/" + id + "?instance=Desk")
 	signInOnPad(b)
-	b.waitFor("the grid", `document.querySelector('.sode-gridpanel__src[data-src="0"]')?.textContent === 'Black'`)
+	b.waitFor("the grid", `document.querySelector('.sode-gridpanel__src[data-src="0"]')?.firstChild.textContent === 'Black'`)
 	b.waitFor("the lock screen goes", `!document.querySelector('.sode-lock.is-on')`)
 	t.Logf("open to first grid: %v (includes the sign-in)", time.Since(start).Round(time.Millisecond))
 	b.shot("scale")
@@ -118,8 +135,8 @@ func TestChromeGridPanelScale(t *testing.T) {
 		return s && d && s.getBoundingClientRect().left < c.getBoundingClientRect().left;
 	})()`)
 	b.waitFor("a line marks the end of each pinned band", `(() => {
-		const after = (n) => getComputedStyle(document.querySelector(n), '::after');
-		return parseFloat(after('.sode-gridpanel__top').height) > 2 && parseFloat(after('.sode-gridpanel__side').width) > 2;
+		const rule = (n) => document.querySelector(n).getBoundingClientRect();
+		return rule('.sode-gridpanel__top > .sode-gridpanel__pinrule--y').height >= 2 && rule('.sode-gridpanel__side > .sode-gridpanel__pinrule--x').width >= 2;
 	})()`)
 	b.waitFor("the scroller spans the whole grid", `(() => {
 		const sc = document.querySelector('.sode-gridpanel__scroll');
@@ -142,7 +159,7 @@ func TestChromeGridPanelScale(t *testing.T) {
 		t.Errorf("%v scroll steps showed no crosspoint mid-view", sweep["missing"])
 	}
 
-	b.waitFor("the last crosspoint", gridXp(2499, 749)+` !== null && document.querySelector('.sode-gridpanel__src[data-src="2499"]').textContent === 'SRC 2500' && document.querySelector('.sode-gridpanel__dst[data-dst="749"]').textContent === 'MV 737'`)
+	b.waitFor("the last crosspoint", gridXp(2499, 749)+` !== null && document.querySelector('.sode-gridpanel__src[data-src="2499"]').firstChild.textContent === 'SRC 2500' && document.querySelector('.sode-gridpanel__dst[data-dst="749"]').firstChild.textContent === 'MV 737'`)
 	b.waitFor("pinned names stay at the edges", `(() => {
 		const sc = document.querySelector('.sode-gridpanel__scroll').getBoundingClientRect();
 		const s = document.querySelector('.sode-gridpanel__src[data-src="`+fmt.Sprint(pinSrc)+`"]').getBoundingClientRect();
@@ -244,7 +261,7 @@ func TestChromeGridPanelScale(t *testing.T) {
 	many := makePanel(t, a, ana, gridBody(t, `{"name":"Many pins","type":"grid","settings":{"mode":"take","levels":[1]},`+
 		`"sources":{"members":"all","items":{`+pins(100)+`}},"destinations":{"members":"all","items":{`+pins(100)+`}}}`))
 	b.open(srv.URL + "/panels/" + many + "?instance=Desk")
-	b.waitFor("the 50 pinned lead", `document.querySelector('.sode-gridpanel__src[data-src="100"]')?.textContent === 'SRC 101'`)
+	b.waitFor("the 50 pinned lead", `document.querySelector('.sode-gridpanel__src[data-src="100"]')?.firstChild.textContent === 'SRC 101'`)
 	b.waitFor("each pinned band holds fewer than half the view", `(() => {
 		const f = document.querySelector('.sode-gridpanel__field'), sc = document.querySelector('.sode-gridpanel__scroll');
 		const v = (k) => Number(getComputedStyle(f).getPropertyValue(k).trim());
@@ -339,14 +356,11 @@ func TestChromeGridPanelScale(t *testing.T) {
 			document.querySelector('.sode-gridpanel__scroll').scrollLeft === window.__left;
 	})()`)
 	b.shot("scale-pins")
-	// The Grid page's root is 90% and grows to 135% at 3840 by 2160, bound by the window height (base.css). It comes last,
-	// since the grid keeps the nodes a big window needed.
-	for _, s := range []struct {
-		w, h int
-		px   float64
-	}{{1280, 800, 14.4}, {2500, 750, 14.4}, {2560, 1440, 15.2}, {3440, 1440, 15.2}, {3840, 2160, 21.6}} {
-		sizeTo(b, s.w, s.h)
-		rootIs(b, fmt.Sprintf("the Grid page at %dx%d", s.w, s.h), s.px)
+	// The Grid page has no root size of its own: it follows the viewer's scale (TestChromeGridPanelFitsTheViewersScale),
+	// and a crosspoint stays 4.5rem at every window size. It comes last, since the grid keeps the nodes a big window needed.
+	for _, s := range [][2]int{{1280, 800}, {2500, 750}, {2560, 1440}, {3440, 1440}, {3840, 2160}} {
+		sizeTo(b, s[0], s[1])
+		b.waitFor(fmt.Sprintf("the Grid page at %dx%d: 4.5rem crosspoints", s[0], s[1]), fmt.Sprintf(`innerWidth === %d && Math.abs(document.querySelector('.sode-gridpanel__probe-xp').getBoundingClientRect().width - 4.5 * parseFloat(getComputedStyle(document.documentElement).fontSize)) < 0.5`, s[0]))
 	}
 	b.shot("scale-3840x2160")
 	b.check()

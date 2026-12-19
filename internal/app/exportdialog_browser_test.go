@@ -46,7 +46,7 @@ func TestChromeExportDialog(t *testing.T) {
 				width: d.getBoundingClientRect().width,
 				rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
 				tabs: [...d.querySelectorAll('[role=tab]')].map((t) => t.textContent),
-				footer: [...d.querySelectorAll('.pb-modal__footer button')].filter((x) => x.offsetParent).map((x) => x.textContent),
+				footer: [...d.querySelectorAll('.bl-modal__footer button')].filter((x) => x.offsetParent).map((x) => x.textContent),
 				pins: document.getElementById('xi-pins').checked,
 				cats: [...d.querySelectorAll('.sode__xi-head')].map((h) => h.dataset.cat),
 				sizes: [...d.querySelectorAll('.sode__xi-head .sode__xi-size')].map((s) => s.textContent),
@@ -116,7 +116,7 @@ func TestChromeExportDialog(t *testing.T) {
 	if got.ImportHidden || strings.Join(got.Footer, ",") != "Close,Choose a file…" {
 		t.Errorf("Import tab: hidden %v, footer %v", got.ImportHidden, got.Footer)
 	}
-	b.gapX("Close next to Choose a file", "--pb-space-3", "#xi-close", ".sode__xi .sode__xi-acts button")
+	b.gapX("Close next to Choose a file", "--bl-space-3", "#xi-close", ".sode__xi .sode__xi-acts button")
 	footAt(b, "Import tab", ".sode__xi", ".sode__xi-acts button", true)
 	b.eval(`document.getElementById('xi-close').click(); true`)
 	b.waitFor("dialog closed", `!document.querySelector('.sode__xi')?.offsetParent`)

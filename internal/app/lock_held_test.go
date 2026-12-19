@@ -45,7 +45,7 @@ func TestLockKeepsSessionAndRefusesActions(t *testing.T) {
 				t.Errorf("enforced=%v: %s from a locked session: %v", enforced, m.T, err)
 			}
 		}
-		if err := admitMsg(a, c, inMsg{T: "config"}); err == nil {
+		if err := admitMsg(a, c, inMsg{T: "settingsSave"}); err == nil {
 			t.Errorf("enforced=%v: a locked session saved settings as a trusted user", enforced)
 		}
 		st := lastLockState(t, read)
@@ -222,7 +222,7 @@ func TestHeldLockBlocksTrustedSavesEvenForAnAdministrator(t *testing.T) {
 			t.Fatal(err)
 		}
 		a.UserLock(c)
-		for _, m := range []inMsg{{T: "config"}, {T: "filterSets"}, {T: "presets"}, {T: "profileGet", Name: "Ana"}, {T: "profileSave", Name: "Ana"}} {
+		for _, m := range []inMsg{{T: "settingsSave"}, {T: "filterSets"}, {T: "presets"}, {T: "profileGet", Name: "Ana"}, {T: "profileSave", Name: "Ana"}} {
 			if err := admitMsg(a, c, m); err == nil {
 				t.Errorf("enforced=%v: %s admitted from a locked Administrator session", enforced, m.T)
 			}
@@ -239,17 +239,14 @@ func TestLockRaisedDuringPinCheckBlocksOtherUsersPin(t *testing.T) {
 	a := userApp(t, true)
 	// TestMain's cheap PIN cost would finish the check before the Lock, so Bo keeps a full-cost hash of 567890.
 	a.cfgMu.Lock()
-	_, nr, err := a.update(func(cfg *config.Config) error {
+	err := a.commit(func(cfg *config.Config) error {
 		cfg.Users[1].Pin = "pbkdf2-sha256$600000$XDVArAic7Ii80zNbxRuiBw$mlHHU7BANjLUuCIdC7QRJ3I1c2u0uKE118a81SkoeAc"
 		return nil
-	})
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)
 	}
-	a.mu.Lock()
-	a.rt.Store(nr)
-	a.mu.Unlock()
 	c := &client{ip: "10.0.0.1"}
 	register(a, c)
 	if err := a.UserUnlock(c, "1234"); err != nil {

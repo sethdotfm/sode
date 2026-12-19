@@ -2,6 +2,7 @@
 
 import { $, el, S, off, routerData } from './core.js';
 import { parseFilter, filterText, compileFilter, filterProblem } from './filter.js';
+import { tone } from './tones.js';
 
 const KINDS = [
   ['name', 'Name contains'],
@@ -49,9 +50,9 @@ export function editor(key, { read, write, mode }) {
 
   function preview() {
     const note = box.querySelector('.sode__filters-preview');
-    const err = box.querySelector('.pb-note');
+    const err = box.querySelector('.bl-note');
     const input = box.querySelector('.sode__filters-code');
-    input?.classList.toggle('pb-input--invalid', !!ed.error);
+    input?.classList.toggle('bl-input--invalid', !!ed.error);
     err.hidden = !ed.error;
     err.textContent = ed.error ? `${ed.error}` : '';
     const list = key === 'src' ? routerData('').srcs : routerData('').dsts;
@@ -81,7 +82,7 @@ export function editor(key, { read, write, mode }) {
 
   function rowNode(r, i) {
     const sel = (opts, value, label, onChange) => {
-      const s = el('select', 'pb-select');
+      const s = el('select', 'bl-select');
       for (const [v, t] of opts) {
         const o = el('option', null, t);
         o.value = v;
@@ -90,10 +91,10 @@ export function editor(key, { read, write, mode }) {
       s.value = value;
       s.setAttribute('aria-label', label);
       s.addEventListener('change', () => onChange(s.value));
-      return el('span', 'pb-select-wrap', s);
+      return el('span', 'bl-select-wrap', s);
     };
     const input = (value, label, onInput, numeric) => {
-      const f = el('input', 'pb-input');
+      const f = el('input', 'bl-input');
       f.value = value ?? '';
       f.spellcheck = false;
       f.autocomplete = 'off';
@@ -102,7 +103,7 @@ export function editor(key, { read, write, mode }) {
       f.addEventListener('input', () => {
         onInput(f.value);
         for (const x of f.closest('.sode__filters-rule').querySelectorAll('input')) {
-          x.classList.toggle('pb-input--invalid', x.value.trim() !== '' && !complete(r));
+          x.classList.toggle('bl-input--invalid', x.value.trim() !== '' && !complete(r));
         }
         fromRows();
       });
@@ -121,7 +122,7 @@ export function editor(key, { read, write, mode }) {
               },
               true,
             ),
-            el('span', 'sode__hint', 'to'),
+            el('span', 'bl-hint sode__hint', 'to'),
             input(
               r.b,
               `Rule ${n} to`,
@@ -148,7 +149,7 @@ export function editor(key, { read, write, mode }) {
                 delete r.quoted;
               }),
             ];
-    const remove = el('button', 'pb-btn pb-btn--ghost', 'Remove');
+    const remove = el('button', 'bl-btn bl-btn--ghost', 'Remove');
     remove.type = 'button';
     remove.setAttribute('aria-label', `Remove rule ${n}`);
     remove.addEventListener('click', () => {
@@ -185,10 +186,10 @@ export function editor(key, { read, write, mode }) {
   }
 
   function render() {
-    const head = el('div', 'sode__filters-ed-head', el('span', 'sode__label', key === 'src' ? 'Sources' : 'Destinations'));
+    const head = el('div', 'sode__filters-ed-head', el('span', 'bl-label sode__label', key === 'src' ? 'Sources' : 'Destinations'));
     let body;
     if (mode() === 'code') {
-      const f = el('input', 'pb-input sode__code sode__filters-code');
+      const f = el('input', 'bl-input bl-text-mono sode__code sode__filters-code');
       f.value = ed.text;
       f.placeholder = key === 'src' ? 'CAM, 1-12, !Black' : 'DSM, /^MV\\d+ PIP/, !65';
       f.spellcheck = false;
@@ -200,7 +201,7 @@ export function editor(key, { read, write, mode }) {
       });
       body = f;
     } else {
-      const add = el('button', 'pb-btn pb-btn--outline pb-btn--sm sode__filters-add', '+ Add rule');
+      const add = el('button', 'bl-btn bl-btn--sm sode__filters-add', '+ Add rule');
       add.type = 'button';
       add.addEventListener('click', () => {
         ed.rows.push({ not: false, kind: 'name', text: '' });
@@ -210,10 +211,10 @@ export function editor(key, { read, write, mode }) {
       });
       body = el('div', 'sode__filters-rules', ...ed.rows.map(rowNode), el('div', null, add));
     }
-    const err = el('div', 'pb-note pb-note--error');
+    const err = el('div', tone('error', 'note'));
     err.setAttribute('role', 'alert');
     err.hidden = true;
-    box.replaceChildren(head, body, el('div', 'sode__hint sode__filters-preview'), err);
+    box.replaceChildren(head, body, el('div', 'bl-hint sode__hint sode__filters-preview'), err);
     preview();
   }
 

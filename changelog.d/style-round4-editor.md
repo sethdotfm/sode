@@ -1,0 +1,6 @@
+- Changed: The panel editor's Artwork flyout shows all its parts, the fill order buttons too. The flyout does not scroll; only the two icon columns scroll.
+- Changed: The panel editor's top bar and its Pages list are kit panels with four round corners. There is more room between "Panel" and its list.
+- Changed: When a Page button is off (Copy to, Move up, Move down, Delete Page), its tip says why.
+- Changed: The tie confirm page is as tall as its plan, so there is no large blank above "Press X to take".
+- Changed: The "staged" chip over a Grid panel's Take has room at its end.
+- Changed: The Push tab says "Tick at least one panel." under Push while no panel is ticked. With no icons, the Icon library shows the kit's empty note, which says how to add one. Upload is as high as the name box.

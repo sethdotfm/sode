@@ -7,8 +7,9 @@ import (
 )
 
 // The preset editor's Add from Patch Boxes at 1440 by 900, signed in. The bar's controls sit on the accent with no box
-// behind them. Take reads Add at the same width, adds the boxes' patch and sends nothing. The Grid popup says it adds:
-// a crosspoint click adds that route and a destination name adds the source it has now. No take reaches the router.
+// behind them, and its title starts at the content's left edge. Take reads Add at the same width, adds the boxes'
+// patch and sends nothing. The Grid popup says it adds: a crosspoint click adds that route and a destination name adds
+// the source it has now. No take reaches the router.
 func TestChromePresetAddFromGrid(t *testing.T) {
 	b := startBrowser(t)
 	sim := startSim(t)
@@ -49,18 +50,20 @@ func TestChromePresetAddFromGrid(t *testing.T) {
 
 	b.waitFor("the bar's controls have no box behind them, and Done is an outline on the accent", `(() => {
 		const clear = (n) => getComputedStyle(n).backgroundColor === 'rgba(0, 0, 0, 0)';
-		const done = [...document.querySelectorAll('.sode__pickbar .pb-btn')].find((x) => !x.hidden && x.textContent === 'Done');
-		const add = [...document.querySelectorAll('.sode__pickbar .pb-btn')].find((x) => x.textContent === 'Add');
+		const done = [...document.querySelectorAll('.sode__pickbar .bl-btn')].find((x) => !x.hidden && x.textContent === 'Done');
+		const add = [...document.querySelectorAll('.sode__pickbar .bl-btn')].find((x) => x.textContent === 'Add');
 		return clear(document.querySelector('.sode__pickbar-controls')) && !!done && clear(done) && !!add && !add.offsetParent;
 	})()`)
-	b.waitFor("the lock chip has no box on the bar, and the title clears it at the content's left edge", `(() => {
+	// The lock chip is a group of the page header, which the bar covers as it covers the header's Grid button. So the
+	// title does not move for it: it starts at the content's left edge.
+	b.waitFor("the lock chip is in the page header, and the title starts at the content's left edge", `(() => {
 		const who = document.querySelector('.sode-lock__who'), t = document.querySelector('.sode__pickbar-title').getBoundingClientRect();
 		const page = document.getElementById('patch-view').getBoundingClientRect();
-		return getComputedStyle(who).backgroundColor === 'rgba(0, 0, 0, 0)' && t.left >= who.getBoundingClientRect().right && t.left >= page.left - 1;
+		return !!who.closest('.sode-bar') && Math.abs(t.left - page.left) <= 1;
 	})()`)
 	b.waitFor("Take reads Add at the same width, in the add colour", `(() => {
 		const p = document.getElementById('patch');
-		return p.textContent === 'Add' && p.classList.contains('sode-btn--primary') && !p.classList.contains('pb-btn--commit') && !!p.offsetParent && Math.abs(p.getBoundingClientRect().width - `+fmt.Sprint(takeW)+`) < 1;
+		return p.textContent === 'Add' && p.classList.contains('bl-btn--ok') && !p.classList.contains('bl-btn--commit') && !!p.offsetParent && Math.abs(p.getBoundingClientRect().width - `+fmt.Sprint(takeW)+`) < 1;
 	})()`)
 	settle(b)
 	b.shot("bar-light")
@@ -79,7 +82,7 @@ func TestChromePresetAddFromGrid(t *testing.T) {
 	// The bar covers the page's Grid button, so it has its own: Switch to grid view opens the popup. It says it adds to
 	// the preset; its Take is Add and Done ends the mode.
 	b.waitFor("Switch to grid view on the bar, before Done", `(() => {
-		const g = document.querySelector('.sode__pickbar .sode__pickbar-grid'), d = [...document.querySelectorAll('.sode__pickbar .pb-btn')].find((x) => x.textContent === 'Done');
+		const g = document.querySelector('.sode__pickbar .sode__pickbar-grid'), d = [...document.querySelectorAll('.sode__pickbar .bl-btn')].find((x) => x.textContent === 'Done');
 		return !!g?.offsetParent && g.textContent === 'Switch to grid view' && !!g.querySelector('use[href$="sode-grid"]') && g.getBoundingClientRect().right <= d.getBoundingClientRect().left;
 	})()`)
 	b.eval(`document.querySelector('.sode__pickbar .sode__pickbar-grid').click(); true`)
@@ -87,7 +90,7 @@ func TestChromePresetAddFromGrid(t *testing.T) {
 	b.waitFor("the popup says it adds, Take reads Add, Clear goes and Done shows", `(() => {
 		const q = (s) => document.querySelector('#grid-pop ' + s);
 		return q('.sode-gridpop__adding')?.offsetParent && /^Add patches to /.test(q('.sode-gridpop__adding-msg').textContent) &&
-			q('.sode-gridpop__take').textContent === 'Add' && q('.sode-gridpop__take').classList.contains('sode-btn--primary') &&
+			q('.sode-gridpop__take').textContent === 'Add' && q('.sode-gridpop__take').classList.contains('bl-btn--ok') &&
 			!q('.sode-gridpop__clear').offsetParent && !!q('.sode-gridpop__done').offsetParent && !q('.sode-gridpop__shield:not([hidden])')?.offsetParent;
 	})()`)
 	count := `(document.querySelector('#grid-pop .sode-gridpop__rows')?.textContent ?? '')`

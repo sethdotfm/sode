@@ -23,9 +23,8 @@ type rule struct {
 	// crit: whether this is a Critical action (recheck.go); the zero value is a test failure.
 	crit crit
 	// op: failed refusals answer as "<op>Result" (locked) with the request id; "" = none.
-	op   string
-	noID bool
-	why  string
+	op  string
+	why string
 	// selfOf: the user a message is about; that user's own connection passes the role.
 	// forMsg fills self.
 	selfOf func(m *inMsg) string
@@ -104,8 +103,9 @@ var policy = map[string]rule{
 	"take": {crit: critNever, role: config.RoleStandard, need: needMain, why: "take", write: true,
 		handle: func(a *App, c *client, m *inMsg) { a.serveTake(c, m) },
 		onRefuse: func(a *App, c *client, m *inMsg, err error) {
+			pc := a.pageCaller(c)
 			for _, it := range m.Items {
-				a.reply(c, routeResult{T: "takeResult", ID: it.ID, Err: err.Error()})
+				pc.result(routeResult{T: "takeResult", ID: it.ID, Err: err.Error()})
 			}
 		}},
 	// A route across routers from the main page: POST /takes for the page's caller (tiepage.go).
@@ -155,8 +155,6 @@ var policy = map[string]rule{
 		a.reply(c, a.uptimeReply(m.ID, m.Router, m.From, m.To, m.Slot))
 	}},
 
-	"config": {crit: critByFields, role: config.RoleTrusted, op: "config", noID: true, write: true,
-		handle: func(a *App, c *client, m *inMsg) { a.serveConfig(c, m) }},
 	// the one Save: a Standard user passes here and gets a result per field (onesave.go)
 	"settingsSave": {crit: critByFields, role: config.RoleStandard, op: "settingsSave", write: true, approvable: true,
 		handle: func(a *App, c *client, m *inMsg) { a.serveSettingsSave(c, m) }},
@@ -294,11 +292,7 @@ func (a *App) refuse(c *client, t string, r rule, m *inMsg, err error) {
 	}
 	switch {
 	case r.op != "":
-		id := m.ID
-		if r.noID {
-			id = -1
-		}
-		a.replyOp(c, r.op, id, 0, "", err) // logs the command too
+		a.replyOp(c, r.op, m.ID, 0, "", err) // logs the command too
 	default:
 		a.command(c, why, outcome(err), "", err)
 		if r.onRefuse != nil {

@@ -31,7 +31,10 @@ func lastInbox(t *testing.T, c *client) (inboxMsg, []string) {
 	got := false
 	for {
 		select {
-		case b := <-c.send:
+		case b, ok := <-c.send:
+			if !ok {
+				t.Fatalf("the connection was dropped as too slow")
+			}
 			var m inboxMsg
 			if json.Unmarshal(b, &m) == nil && m.T == "inbox" {
 				last, got = m, true

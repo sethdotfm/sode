@@ -71,7 +71,7 @@ func TestChromeGridPanelTwoRouters(t *testing.T) {
 		return d?.textContent.startsWith('Stage Mon') && d.dataset.num === 'B.4' && a?.textContent.startsWith('DSM1') && a.dataset.num === 'A.3';
 	})()`, bDst))
 	// Each destination shows the source it has now that the panel does not show: router B's comes from router B's tally.
-	b.waitFor("router B's tally names its own source", fmt.Sprintf(`document.querySelector('.sode-gridpanel__dst[data-dst="%d"]').textContent === 'Stage MonCG1 Key'`, bDst))
+	b.waitFor("router B's tally names its own source", fmt.Sprintf(`((n) => n && [...n.querySelectorAll(':scope > :not(.sode-gridpanel__num)')].map((c) => c.textContent).join(''))(document.querySelector('.sode-gridpanel__dst[data-dst="%d"]')) === 'Stage MonCG1 Key'`, bDst))
 
 	// A route across the two routers is refused at the press.
 	b.eval(gridXp(10, bDst) + `.click(); true`)

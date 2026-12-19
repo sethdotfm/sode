@@ -1,0 +1,4 @@
+- Changed: The main page header goes across the window, as on the other pages. It does not move when Settings opens.
+- Changed: Under a Lock, the Lock bar stays where it is in the header.
+- Changed: A Buttons panel page's header goes across the window from its top, with the Lock bar in it.
+- Added: A panel page that cannot open its panel shows "Open Panels", a link to /panels.

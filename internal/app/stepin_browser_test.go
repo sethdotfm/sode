@@ -50,7 +50,7 @@ func TestChromeStepInWritesNoSessionKeys(t *testing.T) {
 	a := simApp(t, sim, func(c *config.Config) {
 		c.Users[0].Role, c.Users[0].Persistent = config.RoleAdministrator, true
 		bo := mkUser(t, "Bo", "567890")
-		bo.Profile.Prefs = map[string]string{"compact": "on"} // Bo's profile reaches the page, so a cache write would show
+		bo.Profile.Prefs = map[string]string{"density": "3"} // Bo's profile reaches the page, so a cache write would show
 		c.Users = append(c.Users, bo)
 	})
 	ctx, cancel := context.WithCancel(context.Background())
@@ -91,17 +91,16 @@ func TestChromeStepInWritesNoSessionKeys(t *testing.T) {
 	b.check()
 }
 
-// While stepped in, the page border has the step-in colour, not the Branding one, and "Bo stepped in" shows with Step
-// out. Bo's Compact view never fades the label, and it still shows after the layout turns to phone. The typed source
+// While stepped in, the page border has the step-in colour, and "Bo stepped in" shows with Step
+// out. Bo's profile Density applies, and the label still shows after the layout turns to phone. The typed source
 // stays across Step in and Step out.
 func TestChromeStepInBorderAndLabel(t *testing.T) {
 	b := startBrowser(t)
 	sim := startSim(t)
 	a := simApp(t, sim, func(c *config.Config) {
 		c.Users[0].Role, c.Users[0].Persistent = config.RoleAdministrator, true
-		c.BrandBorder = "violet"
 		bo := mkUser(t, "Bo", "567890")
-		bo.Profile.Prefs = map[string]string{"compact": "on"}
+		bo.Profile.Prefs = map[string]string{"density": "3"}
 		c.Users = append(c.Users, bo)
 	})
 	ctx, cancel := context.WithCancel(context.Background())
@@ -124,14 +123,13 @@ func TestChromeStepInBorderAndLabel(t *testing.T) {
 	stepInAs(b, "Bo", "567890")
 	b.waitFor("stepped in as Bo", `!document.getElementById('account-stepout').hidden`)
 	b.eval(`document.getElementById('settings-exit').click(); true`)
-	b.waitFor("Settings closed in Compact view", `!document.documentElement.dataset.view && document.documentElement.hasAttribute('data-compact')`)
+	b.waitFor("Settings closed at Bo's Density", `!document.documentElement.dataset.view && document.documentElement.dataset.density === '3'`)
 
 	frame := `(() => {
 		const f = getComputedStyle(document.querySelector('.sode__stepframe'));
-		const brand = getComputedStyle(document.querySelector('.sode__brandframe')).borderTopColor;
-		return f.display === 'block' && f.position === 'fixed' && parseFloat(f.borderTopWidth) > 0 && f.borderTopColor !== brand && brand !== 'rgba(0, 0, 0, 0)';
+		return f.display === 'block' && f.position === 'fixed' && parseFloat(f.borderTopWidth) > 0 && f.borderTopColor !== 'rgba(0, 0, 0, 0)';
 	})()`
-	// The label and everything round it are opaque, after Compact view's fade would have run.
+	// The label and everything round it are opaque.
 	label := `(() => {
 		const bar = document.getElementById('stepbar');
 		const r = bar.getBoundingClientRect();
@@ -139,12 +137,9 @@ func TestChromeStepInBorderAndLabel(t *testing.T) {
 		for (let n = bar; n; n = n.parentElement) if (getComputedStyle(n).opacity !== '1' || getComputedStyle(n).visibility === 'hidden') return false;
 		return true;
 	})()`
-	b.waitFor("step-in border, not the Branding colour", frame)
-	// A real pointer at rest away from the faded chrome, as in TestChromeMainCompact: the status fades, the label does not.
-	b.call("Input.dispatchMouseEvent", map[string]any{"type": "mouseMoved", "x": 640, "y": 400})
-	b.waitFor("Compact view faded the status", `document.getElementById('conn').classList.contains('sode__conn--ok') && getComputedStyle(document.getElementById('conn')).opacity === '0'`)
-	b.waitFor("label shows in Compact view", label)
-	b.shot("compact")
+	b.waitFor("step-in border", frame)
+	b.waitFor("label shows", label)
+	b.shot("stepped-in")
 	if got := b.eval(`document.getElementById('src').value`); got != "cam" {
 		t.Fatalf("typed source after Step in = %v, want cam", got)
 	}
@@ -166,8 +161,8 @@ func TestChromeStepInBorderAndLabel(t *testing.T) {
 	b.check()
 }
 
-// Administrator Bo steps in at Trusted Ana's browser and stages a Branding and a Locks edit. After Step out, Ana's
-// review names Bo for the Branding edit and shows the Locks one only as a count. Save sends Branding only; the Locks
+// Administrator Bo steps in at Trusted Ana's browser and stages a History and a Locks edit. After Step out, Ana's
+// review names Bo for the History edit and shows the Locks one only as a count. Save sends History only; the Locks
 // edit stays unsaved.
 func TestChromeStepInReviewNamesAuthor(t *testing.T) {
 	b := startBrowser(t)
@@ -195,7 +190,7 @@ func TestChromeStepInReviewNamesAuthor(t *testing.T) {
 		t.Fatalf("Step in alone made a change")
 	}
 
-	b.eval(`const t = document.getElementById('cfg-brandtext'); t.value = 'Truck 4'; t.dispatchEvent(new Event('input', { bubbles: true }));
+	b.eval(`const t = document.getElementById('cfg-hidden'); t.value = 'Truck 4'; t.dispatchEvent(new Event('input', { bubbles: true }));
 		document.getElementById('cfg-lock-main').click(); true`)
 	b.waitFor("two edits staged", `document.getElementById('settings-path').textContent === 'Unsaved changes'`)
 	b.eval(`document.getElementById('stepbar-out').click(); true`)
@@ -208,7 +203,7 @@ func TestChromeStepInReviewNamesAuthor(t *testing.T) {
 		const d = document.getElementById('review');
 		if (!d?.offsetParent) return false;
 		const head = [...d.querySelectorAll('thead th')].map((th) => th.textContent);
-		const row = [...d.querySelectorAll('tbody tr')].find((r) => r.cells[0]?.textContent === 'Logo text and page title');
+		const row = [...d.querySelectorAll('tbody tr')].find((r) => r.cells[0]?.textContent === 'Hidden destinations in History');
 		return d.textContent.includes('1 change by Bo that your Role cannot see') && head.includes('Staged by')
 			&& row?.cells[1].textContent === 'Bo' && !d.textContent.includes('Lock Main page')
 			&& document.getElementById('review-save').textContent === 'Save 1 change';
@@ -216,8 +211,8 @@ func TestChromeStepInReviewNamesAuthor(t *testing.T) {
 	b.eval(`document.getElementById('review-save').click(); true`)
 	b.waitFor("saved, the Locks edit still staged", `!document.getElementById('review').offsetParent && !document.getElementById('settings-save').disabled &&
 		document.getElementById('settings-path').textContent === 'Unsaved changes'`)
-	if cfg := a.r().cfg; cfg.BrandText != "Truck 4" || cfg.Locks.Main {
-		t.Fatalf("after Ana's Save: brandText %q, main lock %v; want Truck 4 and no main lock", cfg.BrandText, cfg.Locks.Main)
+	if cfg := a.r().cfg; cfg.HiddenDsts != "Truck 4" || cfg.Locks.Main {
+		t.Fatalf("after Ana's Save: hiddenDsts %q, main lock %v; want Truck 4 and no main lock", cfg.HiddenDsts, cfg.Locks.Main)
 	}
 	b.check()
 }
@@ -242,11 +237,11 @@ func TestChromeStepInCancelKeepsPage(t *testing.T) {
 	b.open(srv.URL + "/#settings")
 	b.waitFor("Settings open", `document.documentElement.dataset.view === 'settings'`)
 	signInSettings(b)
-	b.eval(`const t = document.getElementById('cfg-brandtext'); t.value = 'Truck 4'; t.dispatchEvent(new Event('input', { bubbles: true })); true`)
+	b.eval(`const t = document.getElementById('cfg-hidden'); t.value = 'Truck 4'; t.dispatchEvent(new Event('input', { bubbles: true })); true`)
 	b.waitFor("edit staged", `document.getElementById('settings-path').textContent === 'Unsaved changes'`)
 	kept := `document.documentElement.dataset.view === 'settings' && !document.documentElement.hasAttribute('data-sode-lock') &&
 		document.getElementById('account-name').textContent.includes('Signed in as Ana') && document.getElementById('account-stepout').hidden &&
-		document.getElementById('cfg-brandtext').value === 'Truck 4' && document.getElementById('settings-path').textContent === 'Unsaved changes'`
+		document.getElementById('cfg-hidden').value === 'Truck 4' && document.getElementById('settings-path').textContent === 'Unsaved changes'`
 
 	openStepIn(b)
 	// The list has only other users with a PIN.

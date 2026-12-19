@@ -95,7 +95,7 @@ func TestAddImportBringsTemplatesSetsCheckpointsAndArtwork(t *testing.T) {
 	if ts := a.templates.list(); len(ts) != 1 || ts[0].ID != tpl.ID || ts[0].Name != "Row" || cellArt(ts[0].Pages) != "lib:"+ic.ID {
 		t.Fatalf("templates: %+v", ts)
 	}
-	sets := a.panels.sets.sorted(nil)
+	sets := a.panels.sets.Sorted(nil)
 	if len(sets) != 1 || sets[0].Name != "Show A" || len(sets[0].Entries) != 1 || sets[0].Entries[0].Panel != ps[0].ID {
 		t.Fatalf("sets: %+v", sets)
 	}

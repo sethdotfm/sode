@@ -13,8 +13,8 @@ import { OPEN_MAX } from './editorpagerules.js';
 export function createPageView(frame, title, on) {
   const host = frame.parentElement;
   const pool = Array.from({ length: OPEN_MAX - 1 }, () => {
-    const grid = el('div', 'sode-ed__grid');
-    const head = el('h2', 'sode-ed__frame-title');
+    const grid = el('div', 'bl-panel sode-ed__grid');
+    const head = el('h2', 'bl-label sode-ed__frame-title');
     const node = el('section', 'sode-ed__frame', head, el('div', 'sode-ed__fit', grid));
     node.hidden = true;
     host.append(node);

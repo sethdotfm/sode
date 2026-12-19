@@ -1,5 +1,6 @@
-// Protects and Router locks on a destination (GLOSSARY.md). Pure, no imports, so Node tests them. prot is S.prot:
-// dst → Map(level → {dev, kind}); by is S.protBy: dst → {by, kind, device, levels}, Sode's own record.
+// Protects and Router locks on a destination (GLOSSARY.md). Pure, no imports, so Node tests them. prot and by are one
+// router's (protectsOf in core.js). prot: dst → Map(level → {dev, kind}); by: dst → {by, kind, device, levels}, Sode's
+// own record.
 
 // The router's kinds; keep in step with swp08.KindProtect and swp08.KindRouterLock.
 export const KIND_PROTECT = 1;
@@ -82,7 +83,7 @@ export function shieldTargets(n, picked, offerOf) {
 
 // The badge look of one hold. The icon names the mark: shield for every Protect, shield-ban for a Router lock. The
 // `lock` icon is the Lock's alone (GLOSSARY.md). The words name the owner, and the status says if you can free it:
-// yours is info, the others are warn, since they stop you.
+// yours is info, the others are warn, since they stop you. It gives no color: every hold is neutral (tones.js).
 export const holdLook = (h) => ({ icon: h.kind === KIND_ROUTER_LOCK ? 'shield-ban' : 'shield', status: h.owner === 'you' ? 'info' : 'warn' });
 
 // The chip of a History Protect entry (e.protect 'set' or 'clear'). It is Sode's own Protect or Free Protect, or a

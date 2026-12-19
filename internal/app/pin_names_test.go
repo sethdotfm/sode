@@ -108,11 +108,7 @@ func pinWaitFor(a *App, n int) time.Duration { return userPinWait(a.pinFirstWait
 
 func TestWaitSwitchOffSparesAllButAdministrators(t *testing.T) {
 	a := namedApp(t)
-	cfg := a.r().cfg
-	cfg.PinWaits = false
-	if err := a.SaveSettings(adminClient(t, a), cfg); err != nil {
-		t.Fatal(err)
-	}
+	mustSave(t, a, adminClient(t, a), map[string]any{"pinWaits": false})
 	if err := wrongAs(t, a, "Ana", 3*pinFreeTries); waits(err) {
 		t.Fatalf("a Standard user's name waits with the switch off: %v", err)
 	}

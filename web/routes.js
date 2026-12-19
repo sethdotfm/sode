@@ -1,6 +1,6 @@
 // Routing views: who feeds a destination and what a source feeds.
 
-import { el, routerData, routerOfItem, tallyText, endSrcLabel, viaByRouter } from './core.js';
+import { el, routerData, routerOfItem, tallyText, endSrcLabel, viaByRouter, setTip } from './core.js';
 import { protectNodes } from './protects.js';
 import { levelBar, allLevels } from './levelview.js';
 import { viaGroups, originText, fedThrough } from './viarules.js';
@@ -28,13 +28,12 @@ export function fedBy(src, levels, uid = '') {
 }
 
 // fedThroughTies: what source item src feeds through tie lines, on every router: [{ router, dst, levels, row }]
-// (viarules.js). router is a routerData UID: blank for the first router.
-export const fedThroughTies = (src) =>
-  fedThrough({ router: routerOfItem(src) || routerData('').uid, n: src.n }, viaByRouter()).map((f) => ({ ...f, router: routerOfItem(f) }));
+// (viarules.js). router is the router's UID.
+export const fedThroughTies = (src) => fedThrough({ router: routerOfItem(src), n: src.n }, viaByRouter());
 
 // Button when onPick is given and src is routed (>= 0; null unknown, -1 nothing), else plain text.
 export const srcEnd = (src, text, onPick) =>
-  onPick && src != null && src >= 0 ? pickEnd('src', text, 'Use as source', () => onPick(src)) : el('span', 'sode__end sode__end--src', text);
+  onPick && src != null && src >= 0 ? pickEnd('src', text, 'Use as source', () => onPick(src)) : endShow('src', text);
 
 // viaRow: a source that tie lines feed, as its origin and the Via mark: "A.1 CAM 1 Via TIE 3". onPick(n, uid) picks
 // the origin. A mixed chain adds its level pie under it.
@@ -48,21 +47,21 @@ export function viaRow(levels, via, onPick = null, uid = '') {
 export const srcRow = (levels, srcText, src = null, onPick = null, uid = '') => el('div', 'sode__route', levelBar(levels, uid), srcEnd(src, srcText, onPick));
 
 export function routeRow(levels, srcText, dstText, uid = '') {
-  return el(
-    'div',
-    'sode__route',
-    levelBar(levels, uid),
-    el('span', 'sode__end sode__end--src', srcText),
-    el('span', 'sode__arrow', '→'),
-    el('span', 'sode__end sode__end--dst', dstText),
-  );
+  return el('div', 'sode__route', levelBar(levels, uid), endShow('src', srcText), el('span', 'sode__arrow', '→'), endShow('dst', dstText));
 }
 
+// The ends of a route: the Sode chip of its role (sodeparts.css), a role bar and no fill (O3). An end that a press uses
+// is also the kit's button, for its hover and focus. The label goes in bl-truncate, so a long name ends in an ellipsis.
+const CHIP = { src: 'sode-chip--src', dst: 'sode-chip--dst' };
+export const endShow = (side, ...kids) => el('span', `sode-chip ${CHIP[side]} sode__end sode__end--${side}`, el('span', 'bl-truncate', ...kids));
+export const endButton = (side, ...kids) =>
+  el('button', `bl-btn sode-chip ${CHIP[side]} sode__end sode__end--${side} sode__end--pick`, el('span', 'bl-truncate', ...kids));
+
 export function pickEnd(side, text, title, onPick) {
-  const b = el('button', `sode__end sode__end--${side} sode__end--pick`, text);
+  const b = endButton(side, text);
   b.type = 'button';
   b.tabIndex = -1;
-  b.dataset.pbTip = title;
+  setTip(b, title);
   b.addEventListener('mousedown', (e) => e.preventDefault());
   b.addEventListener('click', onPick);
   return b;
@@ -77,5 +76,5 @@ export function currentlyNodes(dst, onPick, confirm = null) {
   const rows = bySource(dst.n, all, uid).flatMap((r) =>
     r.via ? viaRow(r.levels, r.via, onPick, uid) : [srcRow(r.levels, tallyText(r.src, uid), r.src, pick, uid)],
   );
-  return [el('div', 'sode__label', `Currently on ${dst.label}`), ...rows, ...protectNodes(dst, confirm)];
+  return [el('div', 'bl-label sode__label', `Currently on ${dst.label}`), ...rows, ...protectNodes(dst, confirm)];
 }

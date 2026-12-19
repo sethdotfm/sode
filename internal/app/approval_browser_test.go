@@ -28,7 +28,7 @@ func TestChromeApprovalSavesShownSection(t *testing.T) {
 	signInSettings(b)
 	b.waitFor("Confirm and results editable", `(() => {
 		const f = document.querySelector('fieldset[data-section="confirm"]');
-		return !f.hidden && !f.disabled && !f.querySelector('legend > .pb-badge--warn').hidden && f.querySelector('legend > .pb-badge--warn').dataset.pbTip === 'Save needs Approval from an Administrator';
+		return !f.hidden && !f.disabled && !f.querySelector('legend .bl-badge--warn').hidden && f.querySelector('legend .bl-badge--warn').dataset.sodeTip === 'Save needs Approval from an Administrator';
 	})()`)
 	b.eval(`const i = document.getElementById('cfg-lockout'); i.value = '900'; i.dispatchEvent(new Event('input', { bubbles: true }));
 		document.getElementById('settings-save').click(); true`)
@@ -38,7 +38,7 @@ func TestChromeApprovalSavesShownSection(t *testing.T) {
 	b.eval(`document.getElementById('approval-name').value = 'Ada'; document.getElementById('approval-pin').value = '1111';
 		document.getElementById('approval-go').click(); true`)
 	b.waitFor("wrong PIN shown in the popup", `!!document.getElementById('approval-pin')?.offsetParent &&
-		document.querySelector('#approval-title').closest('.pb-modal').textContent.includes('Wrong PIN')`)
+		document.querySelector('#approval-title').closest('.bl-modal').textContent.includes('Wrong PIN')`)
 	b.eval(`document.getElementById('approval-name').value = 'Ada'; document.getElementById('approval-pin').value = '2468';
 		document.getElementById('approval-go').click(); true`)
 	b.waitFor("saved, popup closed", `!document.getElementById('approval-pin').offsetParent &&

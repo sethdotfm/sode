@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -23,10 +22,7 @@ type Config struct {
 	Routers []Router `yaml:"-" json:"-"`
 	// RouterShow: what the status bar shows next to the Routers icon (address, name or none), the same for every
 	// router. Releases before it kept it on each router (`statusLabel` of the first router, read by UnmarshalYAML).
-	RouterShow string `yaml:"statusLabel" json:"routerShow"`
-	// Brand fields are display only.
-	BrandText            string   `yaml:"brandText,omitempty" json:"brandText"`
-	BrandBorder          string   `yaml:"brandBorder,omitempty" json:"brandBorder"`
+	RouterShow           string   `yaml:"statusLabel" json:"routerShow"`
 	ConfirmLockoutMs     int      `yaml:"confirmLockoutMs" json:"confirmLockoutMs"`
 	ResultDismissSeconds int      `yaml:"resultDismissSeconds" json:"resultDismissSeconds"`
 	ConfirmEnter         bool     `yaml:"confirmEnter" json:"confirmEnter"`
@@ -34,7 +30,9 @@ type Config struct {
 	// HiddenDsts is a History filter expression (web/filter.js) that hides Externals on these destinations; Sode
 	// records them anyway.
 	HiddenDsts string `yaml:"hiddenDsts,omitempty" json:"hiddenDsts"`
-	// HiddenDstsRouter: the router UID whose numbers HiddenDsts's number and range terms mean; blank is the one router.
+	// HiddenDstsRouter: the router UID whose numbers HiddenDsts's number and range terms mean. Blank is no router, never
+	// the default router. With one router, the terms mean that router. With two or more, they match on no router, and
+	// Settings refuses them (web/filter.js). Name, exact and regex terms match on every router.
 	HiddenDstsRouter string      `yaml:"hiddenDstsRouter,omitempty" json:"hiddenDstsRouter,omitempty"`
 	FilterSets       []FilterSet `yaml:"filterSets,omitempty" json:"filterSets"`
 	Presets          []Preset    `yaml:"presets,omitempty" json:"presets"`
@@ -82,76 +80,21 @@ var PanelActs = []string{"session", "api", "both", "public"}
 // MaxFilterSetsBytes keeps a filterSets message under the 64 KiB read limit.
 const MaxFilterSetsBytes = 48 << 10
 
-// Hex is the dark-mode value web/base.css maps the name to. The server draws the app icon with it, and the page makes
-// the accent from it (web/accent.js). A Retired color is not offered, but a config that has it still loads and draws.
-type BrandColor struct {
-	Name    string `json:"name"`
-	Label   string `json:"label"`
-	Hex     string `json:"hex"`
-	Retired bool   `json:"retired,omitempty"`
-}
-
-// Never red: that is the lost-link outline. The offered hues stay clear of the state colors, and each offered color is
-// far enough from the others to tell apart (docs/color-roles.md, web/test/accent.test.mjs). Green, amber and pink are
-// retired: their hues are routed, caution and protected. Sky and Slate are retired: they looked too much like Blue and
-// Teal.
-var BrandColors = []BrandColor{
-	{"blue", "Blue", "#5fb2e8", false},
-	{"teal", "Teal", "#5ccfc9", false},
-	{"violet", "Violet", "#a67ef0", false},
-	{"lilac", "Lilac", "#c4a3d4", false},
-	{"sky", "Sky", "#4dc3dd", true},
-	{"slate", "Slate", "#a3b4d4", true},
-	{"green", "Green", "#5fd09a", true},
-	{"amber", "Amber", "#e8a35e", true},
-	{"pink", "Pink", "#e87bb3", true},
-}
-
-func BrandColorByName(name string) (BrandColor, bool) {
-	i := slices.IndexFunc(BrandColors, func(c BrandColor) bool { return c.Name == name })
-	if i < 0 {
-		return BrandColor{}, false
-	}
-	return BrandColors[i], true
-}
-
-var customHex = regexp.MustCompile(`^#[0-9a-f]{6}$`)
-
-// BrandHex is the tile and border colour of a brandBorder value: a BrandColors name, or a custom "#rrggbb"
-// (lowercase, as Normalize leaves it).
-func BrandHex(v string) (string, bool) {
-	if c, ok := BrandColorByName(v); ok {
-		return c.Hex, true
-	}
-	if customHex.MatchString(v) {
-		return v, true
-	}
-	return "", false
-}
-
-// BrandNames are the offered names, without the retired ones.
-func BrandNames() []string {
-	var out []string
-	for _, c := range BrandColors {
-		if !c.Retired {
-			out = append(out, c.Name)
-		}
-	}
-	return out
-}
-
 // DeviceDefaults mirrors the per-browser prefs in web/prefs.js.
 type DeviceDefaults struct {
-	Theme         string `yaml:"theme" json:"theme"`
+	Theme string `yaml:"theme" json:"theme"`
+	// Scale and Density are the kit's prefs.js steps (web/vendor/belay-ui/js/prefs.js), driven by web/device.js.
+	Scale         string `yaml:"scale" json:"scale"`
+	Density       string `yaml:"density" json:"density"`
 	Layout        string `yaml:"layout" json:"layout"`
 	Clock         string `yaml:"clock" json:"clock"`
 	Flip          bool   `yaml:"flip" json:"flip"`
+	HideHistory   bool   `yaml:"hideHistory" json:"hideHistory"`
 	ScrollTop     bool   `yaml:"scrollTop" json:"scrollTop"`
 	SearchFilters bool   `yaml:"searchFilters" json:"searchFilters"`
 	SetStack      string `yaml:"setStack" json:"setStack"`
 	NextMode      string `yaml:"nextMode" json:"nextMode"`
 	StackGap      string `yaml:"stackGap" json:"stackGap"`
-	Compact       bool   `yaml:"compact" json:"compact"`
 	// PaletteChar is one of PaletteChars, or "off" for no Palette character.
 	PaletteChar string         `yaml:"paletteChar" json:"paletteChar"`
 	Extra       map[string]any `yaml:",inline" json:"-"`
@@ -163,6 +106,8 @@ var deviceEnums = []struct {
 	get       func(*DeviceDefaults) *string
 }{
 	{"theme", "default theme must be system, light or dark", func(d *DeviceDefaults) *string { return &d.Theme }},
+	{"scale", "default scale must be 100, 115, 130 or 150", func(d *DeviceDefaults) *string { return &d.Scale }},
+	{"density", "default density must be 1, 2 or 3", func(d *DeviceDefaults) *string { return &d.Density }},
 	{"layout", "default layout must be auto, phone or desktop", func(d *DeviceDefaults) *string { return &d.Layout }},
 	{"clock", "default clock must be 24, 12 or locale", func(d *DeviceDefaults) *string { return &d.Clock }},
 	{"setStack", "default set stacking must be and or or", func(d *DeviceDefaults) *string { return &d.SetStack }},
@@ -171,7 +116,8 @@ var deviceEnums = []struct {
 	{"paletteChar", "default Palette character must be one of " + PaletteChars + " or off", func(d *DeviceDefaults) *string { return &d.PaletteChar }},
 }
 
-// Router: blank is the one router. ID is hidden and stays through a rename, as a preset's does. Bookmarks and the
+// Router: as HiddenDstsRouter, blank is no router, never the default router. With one router its number and range
+// terms mean that router; with two or more they match on no router. ID is hidden and stays through a rename, as a preset's does. Bookmarks and the
 // active set name a set by it.
 type FilterSet struct {
 	ID     string         `yaml:"id" json:"id"`
@@ -215,7 +161,7 @@ func Defaults() Config {
 		MaxPinLen:            DefaultMaxPinLen,
 		API:                  DefaultAPISettings(),
 		GuestAPIScopes:       slices.Clone(DefaultGuestScopes),
-		DeviceDefaults:       DeviceDefaults{Theme: "system", Layout: "auto", Clock: "24", ScrollTop: true, SetStack: "and", NextMode: "number", StackGap: "30", PaletteChar: PaletteDefault},
+		DeviceDefaults:       DeviceDefaults{Theme: "system", Scale: "100", Density: "2", Layout: "auto", Clock: "24", ScrollTop: true, SetStack: "and", NextMode: "number", StackGap: "30", PaletteChar: PaletteDefault},
 	}
 }
 
@@ -327,7 +273,6 @@ func (c *Config) Normalize() {
 	if c.InstallUID == "" {
 		c.InstallUID = newRouterUID()
 	}
-	c.BrandText = strings.TrimSpace(c.BrandText)
 	if c.RouterShow = strings.ToLower(strings.TrimSpace(c.RouterShow)); c.RouterShow == "" {
 		c.RouterShow = "address"
 	}
@@ -337,7 +282,6 @@ func (c *Config) Normalize() {
 	c.normalizeUsers()
 	c.normalizeAPI()
 	c.dropRetiredKeys()
-	c.BrandBorder = strings.ToLower(strings.TrimSpace(c.BrandBorder))
 	if c.TrustedProxies == nil {
 		c.TrustedProxies = []string{}
 	}
@@ -400,7 +344,9 @@ type Level struct {
 func (c Config) LevelMap() []Level { return c.LevelMapOf(c.DefaultRouter()) }
 
 // LevelMapOf gives the levels of router rc: its count, wire offset and numbering, with the level colors of the config.
-// UI 1 gets the video swatch, the rest the 16 audio swatches.
+// UI 1 gets the video swatch, the rest the 16 audio swatches. A level with no color of its own takes the default
+// colors in turn. Past 17 it starts the 16 audio colors again, in step with the swatches (levels.js levelDefaultOf).
+// So every level has a hex color, and only level 1 has the video color.
 func (c Config) LevelMapOf(rc Router) []Level {
 	out := make([]Level, rc.Levels)
 	for i := range out {
@@ -411,8 +357,11 @@ func (c Config) LevelMapOf(rc Router) []Level {
 		}
 		if i < len(c.LevelColors) && c.LevelColors[i] != "" {
 			l.Color = c.LevelColors[i]
-		} else if i < len(DefaultLevelColors) {
-			l.Color = DefaultLevelColors[i]
+		} else {
+			l.Color = DefaultLevelColors[0]
+			if i > 0 {
+				l.Color = DefaultLevelColors[1+(i-1)%(len(DefaultLevelColors)-1)]
+			}
 		}
 		out[i] = l
 	}

@@ -7,6 +7,9 @@ import { levelStyle, levelInputOf, parseLevelsIn, relabelLevelsFor } from './lev
 // ui: levels from the hello have {ui}, levels from /api/v1 have {level}.
 const uiOf = (l) => l.ui ?? l.level;
 
+// A level's color is the Look and feel > Level colors setting, else the kit's signal color of its position
+// (levels.js levelStyle). The Grid panel's routed pie (gridpanellevels.js) reads the same, so one level has one color on
+// every screen. --sode-c is the swatch's color and --sode-ink the number's ink on a filled swatch (sodeparts.css).
 export function levelColor(node, l) {
   const st = levelStyle(l);
   node.style.setProperty('--sode-c', st.color);
@@ -15,13 +18,22 @@ export function levelColor(node, l) {
   return node;
 }
 
-export function levelPicks(levels, onToggle) {
+// The level swatch (sode-level, ADR 0015): its label over a mark in the level's color, a stripe when off and the whole
+// fill when on. Every level on every screen is one.
+const swatch = (tag, cls, l) => levelColor(el(tag, `sode-level ${cls}`, el('span', 'sode-level__num', l.label), el('span', 'sode-level__mark')), l);
+
+// A level in a row of levels (History, Routers, the Communication Log, a Grid Confirm). Off keeps its box and its
+// stripe, so color is never the only signal and the rows line up.
+export const levelSlot = (l, on = true) => swatch('span', on ? 'sode-level--on sode__slot sode__slot--on' : 'sode__slot', l);
+
+// A pick latches (aria-pressed): on is the fill. main: the sizes of the main page and the phone (sode__lpick,
+// desktop.css and mobile.css). Else the size of a Grid panel, the panel editor and the setup wizard (sode__pick).
+export function levelPicks(levels, onToggle, main = false) {
   return levels.map((l) => {
-    const b = el('button', 'sode__pick', l.label);
+    const b = swatch('button', main ? 'sode__lpick' : 'sode__pick', l);
     b.type = 'button';
     b.tabIndex = -1;
     b.dataset.ui = uiOf(l);
-    levelColor(b, l);
     b.setAttribute('aria-label', `Level ${l.label}`);
     b.addEventListener('click', () => onToggle(uiOf(l)));
     return b;
@@ -32,7 +44,8 @@ export function levelPicks(levels, onToggle) {
 // { mode, max } of the numbering before the last change. offered, when set, is the subset of levels the picker
 // shows and All selects; typed text still parses against all levels. hold: the event whose default is stopped so the
 // picker and All do not get focus. It is 'mousedown' on desktop and 'pointerdown' on a phone, to keep the keyboard up.
-export function levelBox(input, picker, allBtn, source, { hold = 'mousedown', onChange = () => {} } = {}) {
+// main: the main page's picks (levelPicks).
+export function levelBox(input, picker, allBtn, source, { hold = 'mousedown', onChange = () => {}, main = false } = {}) {
   let none = false; // none: picker cleared to no levels (a blank box would mean default)
   // picking: the last change was a pick click. A click while every level is on and picking is false selects only that
   // level, as typing "2" does. So a set built up click by click to every level still loses a level on the next click.
@@ -56,7 +69,7 @@ export function levelBox(input, picker, allBtn, source, { hold = 'mousedown', on
     if (!src) return;
     const list = parse(src, input.value);
     const on = new Set(list || []);
-    input.classList.toggle('pb-input--invalid', !list);
+    input.classList.toggle('bl-input--invalid', !list);
     input.placeholder = none ? 'none' : placeholder(src);
     for (const b of picker.children) b.setAttribute('aria-pressed', String(on.has(+b.dataset.ui)));
     const full = shown(src).every((l) => on.has(uiOf(l)));
@@ -98,7 +111,7 @@ export function levelBox(input, picker, allBtn, source, { hold = 'mousedown', on
     const src = source();
     if (!src) return;
     const picks = shown(src);
-    picker.replaceChildren(...levelPicks(picks, toggle));
+    picker.replaceChildren(...levelPicks(picks, toggle, main));
     const odd = picks.length % 2;
     picker.classList.toggle('sode__levels--odd', !!odd);
     picker.style.setProperty('--sode-bar-cols', Math.floor(picks.length / 2) + odd);

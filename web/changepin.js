@@ -6,9 +6,10 @@ import { modal } from './modal.js';
 import { pinShow, hidePin } from './pinshow.js';
 import { listedUser } from './namepickrules.js';
 import { pinForm, pinNeededAsk } from './lockrules.js';
+import { tone } from './tones.js';
 
 const field = (id, label, auto) => {
-  const input = el('input', { class: 'pb-input', type: 'password', id, inputMode: 'numeric', autocomplete: auto, spellcheck: false });
+  const input = el('input', { class: 'bl-input', type: 'password', id, inputMode: 'numeric', autocomplete: auto, spellcheck: false });
   return { input, row: el('div', 'sode-lock__field', Object.assign(el('label', null, label), { htmlFor: id }), pinShow(input)) };
 };
 
@@ -17,17 +18,17 @@ export function buildChangePin() {
   const newF = field('sode-pin-new', 'New PIN', 'new-password');
   const againF = field('sode-pin-again', 'New PIN again', 'new-password');
   const note = el('p', { class: 'sode-lock__pin-note', role: 'status' });
-  const cancel = btn('pb-btn--outline', 'Cancel', () => closePin());
+  const cancel = btn('bl-btn--outline', 'Cancel', () => closePin());
   // Remove reads the current PIN from the same field.
-  const remove = btn('pb-btn--ghost', 'Remove my PIN');
+  const remove = btn('bl-btn--ghost', 'Remove my PIN');
   const lead = el('p', 'sode-lock__pin-note');
-  const form = el('form', { class: 'pb-modal__body sode-lock__pin-form', id: 'sode-pin-form' }, lead, oldF.row, newF.row, againF.row, note);
-  const save = el('button', { class: 'pb-btn sode-btn--primary', type: 'submit' }, 'Change PIN');
+  const form = el('form', { class: 'bl-modal__body sode-lock__pin-form', id: 'sode-pin-form' }, lead, oldF.row, newF.row, againF.row, note);
+  const save = el('button', { class: 'bl-btn', type: 'submit' }, 'Change PIN');
   save.setAttribute('form', form.id); // the footer is the form's sibling
   const dlg = modal({
     titleId: 'sode-pin-title',
     title: 'Change my PIN',
-    cls: 'sode-lock__pin-dlg',
+    cls: 'bl-modal--sm sode-lock__pin-dlg',
     rootCls: 'sode-lock__pin',
     body: form,
     foot: [remove, cancel, save],
@@ -42,7 +43,7 @@ export function buildChangePin() {
   let asked = '';
   const say = (text, bad) => {
     note.textContent = text;
-    note.className = `sode-lock__pin-note${bad ? ' pb-note pb-note--error' : ''}`;
+    note.className = `sode-lock__pin-note${bad ? ` ${tone('error', 'note')}` : ''}`;
   };
   function closePin() {
     dlg.hide();

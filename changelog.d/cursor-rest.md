@@ -1,0 +1,6 @@
+- Changed: Every keyboard cursor has one look: a bar on the left and a faint wash, in the override color. This is in the match lists, the Palette, All presets, History, the panel editor's lists, the Tie line picker and the Grid popup's names.
+- Changed: A tie line in the Tie line picker shows the kit's radio button. A step shows no scroll bar when all its tie lines fit.
+- Changed: The countdown of a result is inside its alert, with round ends. Toasts in one stack have one width.
+- Changed: The current Settings section and the current Page have round ends, and the topic that holds the current section has a muted mark.
+- Changed: All presets rows start at the left. Rows of filter chips have one gap. The phone's History cards show route ends as chips, and its two filter boxes stack.
+- Changed: The /log Message head is over its cells, and the level swatch in a /log row has room above and below it. The Grid popup's staged count has room in its rim. Who made a History route is on its own line.

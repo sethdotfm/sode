@@ -49,8 +49,17 @@ func TestRightsLevelsNameTheirRouter(t *testing.T) {
 	}
 }
 
-// A request can send a plain list, which is the first router's. Normalize fills it.
+// A request can send a plain list, which names the one router: Normalize fills it with one router only. With two or
+// more routers it never names the default router (the app refuses such a request before Normalize).
 func TestRightsLevelsFromARequest(t *testing.T) {
+	one := Defaults()
+	if err := json.Unmarshal([]byte(`{"levels":[1,3]}`), &one.GuestRights); err != nil {
+		t.Fatal(err)
+	}
+	one.Normalize()
+	if got := one.GuestRights.Levels; len(got) != 1 || len(got[one.Routers[0].UID]) != 2 {
+		t.Errorf("a plain list with one router is not that router's: %v", got)
+	}
 	c, a, b := twoRouterConfig()
 	var r Rights
 	if err := json.Unmarshal([]byte(`{"levels":[1,3]}`), &r); err != nil {
@@ -63,9 +72,10 @@ func TestRightsLevelsFromARequest(t *testing.T) {
 	}
 	c.APIClients = []APIClient{{Name: "Bot", Scopes: []string{ScopeTake}, Rights: more}}
 	c.Normalize()
-	if got := c.GuestRights.Levels; len(got) != 1 || len(got[a]) != 2 {
-		t.Errorf("a plain list is not the first router's: %v", got)
+	if got := c.GuestRights.Levels; len(got) != 1 || len(got[""]) != 2 {
+		t.Errorf("a plain list with two routers names a router: %v", got)
 	}
+	c.GuestRights.Levels = RouterLevels{a: {1, 3}}
 	if got := c.APIClients[0].Rights.Levels; len(got[b]) != 1 || got[a] == nil || len(got[a]) != 0 {
 		t.Errorf("levels by router: %v", got)
 	}

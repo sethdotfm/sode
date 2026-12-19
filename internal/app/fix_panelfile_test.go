@@ -36,7 +36,7 @@ func TestStartupKeepsClientOfDamagedPanelFile(t *testing.T) {
 
 	b := fixRestart(t, a, func(*config.Config) {})
 	b.keys.flush()
-	if _, ok := b.panels.get(id); ok {
+	if _, ok := b.panels.Get(id); ok {
 		t.Fatal("the damaged panel file loaded")
 	}
 	if !fixHasClient(b, panelClientName(id)) {
@@ -50,7 +50,7 @@ func TestStartupKeepsClientOfDamagedPanelFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	c := fixRestart(t, b, func(*config.Config) {})
-	if _, ok := c.panels.get(id); !ok {
+	if _, ok := c.panels.Get(id); !ok {
 		t.Fatal("the repaired panel did not load")
 	}
 	if !fixHasClient(c, panelClientName(id)) || !fixKeyWorks(c, secret) {

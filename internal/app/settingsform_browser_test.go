@@ -38,28 +38,28 @@ func TestChromeSettingsFormRules(t *testing.T) {
 	// B2-05: My user's buttons are packed from the start with one gap, on every row.
 	view(`[data-section="my-user"]`)
 	b.shot("my-user")
-	myUser := b.boxes("#account .sode__names > .pb-btn:not(.sode__lock-btn)")
+	myUser := b.boxes("#account .sode__acct-btns > .bl-btn:not(.sode__lock-btn)")
 	var row []box
 	for _, x := range myUser {
 		if len(row) > 0 && math.Abs(x.Top-row[0].Top) > layoutTol {
-			b.layoutFail(gapErr("My user buttons, one row", row, 'x', b.tokenPx("#account .sode__names", "--pb-space-5")))
+			b.layoutFail(gapErr("My user buttons, one row", row, 'x', b.tokenPx("#account .sode__acct-btns", "--bl-space-3")))
 			row = nil
 		}
 		row = append(row, x)
 	}
 	if len(row) > 1 {
-		b.layoutFail(gapErr("My user buttons, last row", row, 'x', b.tokenPx("#account .sode__names", "--pb-space-5")))
+		b.layoutFail(gapErr("My user buttons, last row", row, 'x', b.tokenPx("#account .sode__acct-btns", "--bl-space-3")))
 	}
 
 	// B2-08: the This browser grid keeps its column gap between the label, the select and the third column.
 	view(`[data-section="this-browser"]`)
 	b.shot("this-browser")
-	b.gapX("label to select", "--pb-space-5", "label[for=cfg-search-filters]", ".sode__field:has(#cfg-search-filters) > .pb-select-wrap")
+	b.gapX("label to select", "--bl-space-5", "label[for=cfg-search-filters]", ".sode__field:has(#cfg-search-filters) > .bl-select-wrap")
 	gridGap := b.eval(`(() => {
 		const f = document.querySelector('.sode__prefgrid > .sode__field');
 		return getComputedStyle(f).columnGap;
 	})()`)
-	if want := fmt.Sprintf("%gpx", b.tokenPx(".sode__prefgrid > .sode__field", "--pb-space-5")); gridGap != want {
+	if want := fmt.Sprintf("%gpx", b.tokenPx(".sode__prefgrid > .sode__field", "--bl-space-5")); gridGap != want {
 		t.Errorf("This browser rows have a column gap of %v, want %s", gridGap, want)
 	}
 
@@ -69,7 +69,7 @@ func TestChromeSettingsFormRules(t *testing.T) {
 	checkLines := func(what, group string) {
 		t.Helper()
 		g := b.boxes(group)
-		checks := b.boxes(group + " > .pb-check")
+		checks := b.boxes(group + " > .bl-check")
 		if len(g) != 1 || len(checks) < 2 {
 			t.Errorf("%s: %d groups and %d checks shown", what, len(g), len(checks))
 			return
@@ -80,7 +80,7 @@ func TestChromeSettingsFormRules(t *testing.T) {
 			lines++
 			b.layoutFail(sameLeftErr(what+": a line starts on the group's edge", []box{g[0], line[0]}))
 			if len(line) > 1 {
-				b.layoutFail(gapErr(what+": checks on one line", line, 'x', b.tokenPx(group, "--pb-space-5")))
+				b.layoutFail(gapErr(what+": checks on one line", line, 'x', b.tokenPx(group, "--bl-space-5")))
 			}
 		}
 		for _, x := range checks {
@@ -137,11 +137,12 @@ func TestChromeSettingsFormRules(t *testing.T) {
 		t.Errorf("Manage users and Reset to default font sizes %s, want one size", sizes)
 	}
 
-	// B2-10, C1-19: a section entry starts right of its topic, and a router entry right of its section.
+	// B2-10, C1-19: a section entry starts right of its topic, and a router entry right of its section. A topic has the
+	// kit's own padding of a vertical tab (bl-tabs--vertical).
 	ind := b.eval(`(() => {
 		const toc = document.getElementById('settings-toc');
 		const r = document.createElement('button');
-		r.className = 'pb-tab sode__toc-router';
+		r.className = 'bl-tab sode__toc-router';
 		r.textContent = 'Router B';
 		toc.querySelector('.sode__toc-sec').after(r);
 		const pad = (e) => parseFloat(getComputedStyle(e).paddingInlineStart);
@@ -149,31 +150,77 @@ func TestChromeSettingsFormRules(t *testing.T) {
 		r.remove();
 		return out.join();
 	})()`).(string)
-	want := fmt.Sprintf("%g,%g,%g", b.tokenPx("#settings-toc .pb-tab", "--pb-space-7"), b.tokenPx("#settings-toc .pb-tab", "--pb-space-9"), b.tokenPx("#settings-toc .pb-tab", "--pb-space-10"))
+	want := fmt.Sprintf("%g,%g,%g", b.tokenPx("#settings-toc .bl-tab", "--bl-space-5"), b.tokenPx("#settings-toc .bl-tab", "--bl-space-9"), b.tokenPx("#settings-toc .bl-tab", "--bl-space-10"))
 	if ind != want {
 		t.Errorf("sidebar topic, section and router padding %s px, want %s", ind, want)
 	}
 
-	// B1-32: Routers, Tie lines and Protects take the wide measure; form sections keep 40rem. All start on one edge.
+	// Every section is one column, as the kit's settings page, and the Save bar spans that column. Routers, Tie lines
+	// and Protects too, so no table row shows past the bar's right end. The column holds a kit table's floor, the big
+	// scroll bar's room and the grid's edges (base.css .sode__settings).
 	view(`[data-section="routers"]`)
 	b.shot("routers")
-	b.sameLeft("Settings sections", `[data-section="locks"]`, `[data-section="routers"]`, `[data-section="tie-lines"]`, `[data-section="protects"]`, `[data-section="branding"]`)
+	b.sameLeft("Settings sections", `[data-section="locks"]`, `[data-section="routers"]`, `[data-section="tie-lines"]`, `[data-section="protects"]`, `[data-section="history"]`, ".bl-savebar")
 	widths := func() string {
-		return b.eval(`['locks', 'branding', 'routers', 'tie-lines', 'protects'].map((s) => document.querySelector('[data-section="' + s + '"]').getBoundingClientRect().width).join()`).(string)
+		return b.eval(`[...['locks', 'history', 'routers', 'tie-lines', 'protects'].map((s) => '[data-section="' + s + '"]'), '.bl-savebar'].map((s) => document.querySelector(s).getBoundingClientRect().width).join()`).(string)
 	}
-	narrow, wide := b.tokenPx("#settings-view", "40rem"), b.tokenPx("#settings-view", "60rem")
-	if got, w := widths(), fmt.Sprintf("%g,%g,%g,%g,%g", narrow, narrow, wide, wide, wide); got != w {
-		t.Errorf("section widths %s, want %s", got, w)
+	colW := b.tokenPx("#settings-view > .sode__group", "--sode-settings-w")
+	if got, w := widths(), strings.TrimSuffix(strings.Repeat(fmt.Sprintf("%g,", colW), 6), ","); got != w {
+		t.Errorf("section and Save bar widths %s, want %s", got, w)
 	}
-	// At 1280 the wide sections stop short of the window's right edge.
-	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false})
-	bar := b.tokenPx("#settings-view", "--sode-page-bar")
-	b.waitFor("wide sections inside the window", `(() => {
-		const bar = `+fmt.Sprint(bar)+`;
-		return ['routers', 'tie-lines', 'protects'].every((s) => {
-			const r = document.querySelector('[data-section="' + s + '"]').getBoundingClientRect();
-			return r.width > document.querySelector('[data-section="locks"]').getBoundingClientRect().width && r.right <= innerWidth - bar;
-		}) && document.documentElement.scrollWidth <= innerWidth;
+	// Nothing in a section goes past the column's right end.
+	if over := evalText(b, `(() => {
+		const end = document.querySelector('.bl-savebar').getBoundingClientRect().right + 0.5;
+		return [...document.querySelectorAll('#settings-view > .sode__group *')].filter((n) => n.getClientRects().length && !n.closest('[aria-hidden="true"]') && n.getBoundingClientRect().right > end).slice(0, 3).map((n) => n.className || n.tagName).join('; ');
+	})()`); over != "" {
+		t.Errorf("past the Save bar's right end: %s", over)
+	}
+
+	// The sticky Save bar covers no control that has focus: Tab from the top of Settings stops each one above the bar.
+	// Reduced motion, so each focus scroll ends before the next Tab (the kit scrolls smoothly).
+	b.call("Emulation.setEmulatedMedia", map[string]any{"features": []map[string]string{{"name": "prefers-reduced-motion", "value": "reduce"}}})
+	b.eval(`scrollTo(0, 0); document.getElementById('settings-find').focus(); true`)
+	var under []string
+	for i := 0; i < 400; i++ {
+		b.key("Tab", "Tab", 9, "")
+		hit := evalText(b, `(() => {
+			const e = document.activeElement, bar = document.querySelector('.bl-savebar');
+			if (!e || bar.contains(e)) return 'bar';
+			if (!e.closest('#settings-view > .sode__group') || !e.getClientRects().length) return '';
+			const r = e.getBoundingClientRect(), top = bar.getBoundingClientRect().top;
+			return r.bottom > top + 0.5 ? (e.id || e.className) + ' ends ' + (r.bottom - top).toFixed(1) + ' px under the bar' : '';
+		})()`)
+		if hit == "bar" {
+			break
+		}
+		if hit != "" {
+			under = append(under, hit)
+		}
+	}
+	if len(under) > 0 {
+		t.Errorf("controls under the Save bar when they take focus: %s", strings.Join(under, "; "))
+	}
+	// Also while the bar holds its two notes and is three lines high.
+	b.eval(`(() => {
+		const err = document.getElementById('settings-err');
+		err.textContent = 'Not saved. User "Cy" has no valid PIN.';
+		err.hidden = false;
+		document.getElementById('settings-unsaved').hidden = false;
+		scrollTo(0, document.body.scrollHeight);
+		return true;
 	})()`)
+	b.waitFor("the bar grows", `parseFloat(document.documentElement.style.getPropertyValue('--sode-savebar-h')) > 2 * document.getElementById('settings-save').offsetHeight`)
+	if hit := evalText(b, `(() => {
+		const bar = document.querySelector('.bl-savebar'), out = [];
+		for (const e of document.querySelectorAll('#account .sode__acct-btns > .bl-btn')) {
+			if (!e.getClientRects().length) continue;
+			e.focus();
+			const r = e.getBoundingClientRect(), top = bar.getBoundingClientRect().top;
+			if (r.bottom > top + 0.5) out.push(e.id + ' ends ' + (r.bottom - top).toFixed(1) + ' px under the bar');
+		}
+		return out.join('; ');
+	})()`); hit != "" {
+		t.Errorf("My user buttons under the three-line Save bar when they take focus: %s", hit)
+	}
 	b.check()
 }

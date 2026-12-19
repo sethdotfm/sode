@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // The logs hold names, addresses and settings, so only Sode's own user reads them, also a file that an older
@@ -18,22 +20,22 @@ func TestLogFilesAreOwnerOnly(t *testing.T) {
 		}
 		os.Chmod(p, 0o644) // past the umask
 	}
-	h, err := OpenHistory(hist)
+	h, err := logstore.OpenHistory(hist)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := h.Append(&Entry{Time: time.Now()}); err != nil {
+	if err := h.Append(&logstore.Entry{Time: time.Now()}); err != nil {
 		t.Fatal(err)
 	}
-	_, err = OpenSentLog(sent, 1<<20)
+	_, err = logstore.OpenSentLog(sent, 1<<20)
 	if err != nil {
 		t.Fatal(err)
 	}
-	sl, err := OpenSaveLog(saves)
+	sl, err := logstore.OpenSaveLog(saves)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := sl.Append(&Sent{Time: time.Now()}); err != nil {
+	if err := sl.Append(&logstore.Sent{Time: time.Now()}); err != nil {
 		t.Fatal(err)
 	}
 	for _, p := range []string{hist, sent, saves} {

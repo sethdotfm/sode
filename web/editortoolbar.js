@@ -1,4 +1,4 @@
-import { $, el } from './core.js';
+import { $, el, setTip, commitLook } from './core.js';
 import { groupPanels } from './editorrules.js';
 
 // list is GET /api/v1/panels; loaded is the open panel, or null for a new one.
@@ -28,9 +28,8 @@ export function paintToolbar(ro, saveState, dirty, loaded) {
   const saveBtn = $('ed-save');
   const failed = !ro && !!saveState.failed;
   saveBtn.disabled = ro || saveState.busy || (!dirty() && !failed);
+  commitLook(saveBtn);
   saveBtn.textContent = failed ? 'Retry save' : 'Save';
-  saveBtn.classList.toggle('sode-btn--primary', !failed);
-  saveBtn.classList.toggle('pb-btn--danger', failed);
   $('ed-banner').hidden = !ro;
   // Not say(): the slot keeps its size whatever it holds, so the toolbar never re-wraps (panels.css).
   $('ed-state').textContent = ro ? '' : saveState.busy ? 'Saving' : failed ? 'Not saved' : dirty() ? 'Unsaved changes' : loaded ? 'Saved' : '';
@@ -48,6 +47,6 @@ export function paintToolbar(ro, saveState, dirty, loaded) {
   // plain link opens in Session mode, and a Public panel's opens for anyone.
   const copy = $('ed-copylink');
   copy.disabled = !loaded || loaded.acts === 'api';
-  if (loaded?.acts === 'api') copy.dataset.pbTip = 'Share, Link with key gives the link of this panel.';
-  else delete copy.dataset.pbTip;
+  if (loaded?.acts === 'api') setTip(copy, 'Share, Link with key gives the link of this panel.');
+  else setTip(copy, '');
 }

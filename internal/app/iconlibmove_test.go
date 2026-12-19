@@ -43,7 +43,7 @@ func TestIconLibraryRefsSurvivePushCopyAndTemplate(t *testing.T) {
 	if strings.Contains(rec.Body.String(), "lib:") {
 		t.Errorf("push reported a library icon as skipped artwork: %s", rec.Body.String())
 	}
-	got, _ := a.panels.get(dst)
+	got, _ := a.panels.Get(dst)
 	if arts := cellArts(t, got.Pages[0].Cells); len(arts) != 2 || arts[0] != ref || arts[1] != "lib:0badc0de" || got.Pages[0].Cells[0]["artB"] != "2" {
 		t.Fatalf("pushed cells %v", got.Pages[0].Cells)
 	}

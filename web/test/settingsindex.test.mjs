@@ -12,7 +12,9 @@ const read = (f) => readFileSync(join(web, f), 'utf8');
 function sections() {
   const html = read('index.html');
   const view = html.slice(html.indexOf('id="settings-view"'));
-  const topics = Object.fromEntries([...view.matchAll(/<h3 class="sode__topic"[^>]*data-topic="([^"]+)"[^>]*>([^<]+)<\/h3>/g)].map((m) => [m[1], m[2].trim()]));
+  const topics = Object.fromEntries(
+    [...view.matchAll(/<h3 class="(?:bl-label )?sode__topic"[^>]*data-topic="([^"]+)"[^>]*>([^<]+)<\/h3>/g)].map((m) => [m[1], m[2].trim()]),
+  );
   return [...view.matchAll(/<fieldset class="sode__group[^"]*"([^>]*)>\s*<legend>([^<]+)<\/legend>/g)].map((m) => {
     const topicId = m[1].match(/data-topic="([^"]+)"/)?.[1];
     return { id: m[1].match(/data-section="([^"]+)"/)?.[1], title: m[2], topicId, topic: topics[topicId] };
@@ -72,8 +74,6 @@ test('common words reach their section', () => {
     undo: 'history',
     audit: 'proxy',
     proxy: 'proxy',
-    brand: 'branding',
-    border: 'branding',
     salvo: 'salvos',
   };
   for (const [q, sec] of Object.entries(cases)) {
@@ -213,7 +213,7 @@ test('every result names its topic', () => {
 
 test("a topic name finds that topic's sections", () => {
   const hits = find(buildIndex(sections()), 'look and feel');
-  assert.equal(hits.length, 5);
+  assert.equal(hits.length, 4);
   assert.ok(hits.every((h) => h.topic === 'Look and feel'));
 });
 

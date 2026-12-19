@@ -20,7 +20,7 @@ const groups = [...view.matchAll(/<fieldset class="sode__group[^"]*"([^>]*)>\s*<
 }));
 const group = (title) => groups.find((g) => g.title === title);
 // Topic bands and router sub-headings, in page order.
-const heads = [...view.matchAll(/<(h3|h4) class="(sode__topic|sode__router)"([^>]*)>([\s\S]*?)<\/h[34]>/g)].map((m) => ({
+const heads = [...view.matchAll(/<(h3|h4) class="(?:bl-label )?(sode__topic|sode__router)"([^>]*)>([\s\S]*?)<\/h[34]>/g)].map((m) => ({
   kind: m[2] === 'sode__topic' ? 'topic' : 'router',
   id: attr(m[3], m[2] === 'sode__topic' ? 'data-topic' : 'data-router'),
   title: m[4].replace(/<[^>]+>/g, '').trim(),
@@ -44,7 +44,7 @@ test('each topic holds its sections in order', () => {
   for (const g of groups) (byTopic[g.topic] ||= []).push(g.slug);
   assert.deepEqual(byTopic, {
     preferences: ['this-browser', 'my-user'],
-    'look-and-feel': ['everyone-defaults', 'branding', 'history', 'level-colors', 'confirm'],
+    'look-and-feel': ['everyone-defaults', 'history', 'level-colors', 'confirm'],
     routers: ['routers', 'tie-lines', 'protects'],
     access: ['locks', 'users', 'api', 'panels'],
     server: ['proxy', 'export-import', 'run-setup-again'],
@@ -109,7 +109,7 @@ test('no module adds a Settings section of its own', () => {
 
 test('Preferences labels are the PREFS labels', async () => {
   const { PREFS, PREF_LABELS } = await import('../prefs.js');
-  const found = [...html.matchAll(/<label for="([\w-]+)">([^<]+)<\/label>\s*<span class="pb-select-wrap"><select id="\1"[^>]*data-g?pref="(\w+)"/g)];
+  const found = [...html.matchAll(/<label for="([\w-]+)">([^<]+)<\/label>\s*<span class="bl-select-wrap"><select id="\1"[^>]*data-g?pref="(\w+)"/g)];
   assert.equal(found.length, 2 * Object.keys(PREFS).length);
   for (const [, , text, key] of found) assert.equal(text, PREF_LABELS[key], key);
 });

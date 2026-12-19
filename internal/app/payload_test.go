@@ -1,17 +1,10 @@
 package app
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"strings"
 	"testing"
-	"testing/fstest"
-	"time"
-
-	"net/http/httptest"
-
-	"github.com/coder/websocket"
 
 	"github.com/sethdotfm/sode/internal/config"
 )
@@ -67,9 +60,8 @@ func maxOwned(t *testing.T) config.Config {
 	return cfg
 }
 
-// The messages that carry the big lists stay under the 64 KiB read limit. The
-// whole config with all of them does not. That is why a Settings save must
-// leave the owned lists out, and why the server ignores them if a save does not.
+// The messages that carry the big lists stay under the 64 KiB read limit. A Settings save stays
+// under it too, because the lists save apart.
 func TestMessageSizes(t *testing.T) {
 	cfg := maxOwned(t)
 	size := func(v any) int { b, _ := json.Marshal(v); return len(b) }
@@ -86,15 +78,17 @@ func TestMessageSizes(t *testing.T) {
 	if n := size(cfg.Presets); n > config.MaxPresetsBytes || n < config.MaxPresetsBytes/2 {
 		t.Errorf("max presets are %d bytes, cap %d", n, config.MaxPresetsBytes)
 	}
-	full := size(map[string]any{"t": "config", "config": cfg})
-	t.Logf("config message with every owned list full: %d bytes", full)
-	if full < wsReadLimit {
-		t.Errorf("a full config is %d bytes: the owned lists were meant to be able to exceed the %d limit", full, wsReadLimit)
+	// A save of every form key, each with its version, as the one Save sends it.
+	fields := map[string]any{}
+	for k := range saveFields {
+		if !savedApart[k] {
+			fields[k] = map[string]any{"value": fieldJSON(cfg, k), "version": fieldVersion(cfg, k)}
+		}
 	}
-	form := cfg
-	form.FilterSets, form.Presets, form.Users = nil, nil, nil
-	if n := size(map[string]any{"t": "config", "config": form}); n+envelope >= wsReadLimit/4 {
-		t.Errorf("a Settings message without owned lists is %d bytes", n)
+	save := size(map[string]any{"t": "settingsSave", "id": 1<<31 - 1, "fields": fields})
+	t.Logf("settingsSave of every form key: %d bytes", save)
+	if save+envelope >= wsReadLimit {
+		t.Errorf("a settingsSave of every form key is %d bytes, over the %d read limit", save, wsReadLimit)
 	}
 	var hello struct{ Cfg config.Config }
 	b, _ := json.Marshal(struct {
@@ -104,85 +98,4 @@ func TestMessageSizes(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Logf("hello cfg: %d bytes", len(b))
-}
-
-// A browser that sends S.cfg whole carries every owned field.
-func TestSettingsIgnoresOwned(t *testing.T) {
-	a := pinApp(t)
-	c := &client{ip: "10.0.0.9"}
-	if err := a.SaveFilterSets(c, []config.FilterSet{{Name: "keep"}}); err != nil {
-		t.Fatal(err)
-	}
-	if err := a.SavePresets(c, []config.Preset{{Name: "keep", Items: []config.PresetItem{presetItem(1, nil, 2)}}}); err != nil {
-		t.Fatal(err)
-	}
-	live := a.r().cfg
-
-	in := maxOwned(t)
-	in.BrandText = "Applied"
-	in.Users = []config.User{{Name: "intruder"}}
-	in.Presets[0].Name = "" // would fail validation if it were applied
-	if err := a.SaveSettings(c, in); err != nil {
-		t.Fatalf("owned fields were validated or applied: %v", err)
-	}
-	got := a.r().cfg
-	if got.BrandText != "Applied" {
-		t.Error("form field not applied")
-	}
-	if len(got.FilterSets) != 1 || got.FilterSets[0].Name != "keep" || len(got.Presets) != 1 ||
-		len(got.Users) != 0 ||
-		got.Locks.Any() || got.AutoLockMinutes != live.AutoLockMinutes {
-		t.Fatalf("owned fields changed: %+v", got)
-	}
-}
-
-// The same over the socket, with a config message slightly under the read limit.
-func TestSocketConfig(t *testing.T) {
-	a := pinApp(t)
-	srv := httptest.NewServer(a.Handler(fstest.MapFS{}))
-	defer srv.Close()
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	conn, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(srv.URL, "http")+"/ws", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer conn.CloseNow()
-	send := func(v any) {
-		b, _ := json.Marshal(v)
-		if err := conn.Write(ctx, websocket.MessageText, b); err != nil {
-			t.Fatal(err)
-		}
-	}
-	await := func(typ string) map[string]any {
-		for {
-			_, b, err := conn.Read(ctx)
-			if err != nil {
-				t.Fatalf("waiting for %s: %v", typ, err)
-			}
-			var m map[string]any
-			json.Unmarshal(b, &m)
-			if m["t"] == typ {
-				return m
-			}
-		}
-	}
-	await("hello")
-
-	big := maxOwned(t)
-	cfg := a.r().cfg
-	cfg.Presets = big.Presets[:1]
-	cfg.FilterSets = big.FilterSets[:2]
-	b, _ := json.Marshal(map[string]any{"t": "config", "config": cfg})
-	if len(b) >= wsReadLimit {
-		t.Fatalf("test message is %d bytes", len(b))
-	}
-	send(map[string]any{"t": "config", "config": cfg})
-	if m := await("configResult"); m["ok"] != true {
-		t.Fatalf("%v", m)
-	}
-	got := a.r().cfg
-	if len(got.Presets) != 0 || len(got.FilterSets) != 0 {
-		t.Fatalf("owned fields applied from a config message: %+v", got)
-	}
 }

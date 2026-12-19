@@ -19,6 +19,7 @@ import (
 
 	"github.com/sethdotfm/sode/internal/app"
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/web"
 )
 
@@ -158,7 +159,7 @@ func main() {
 		log.Printf("config: no Administrator, so Administrator actions are refused; make one with sode -make-administrator NAME")
 	}
 
-	hist, err := app.OpenHistory(os.Getenv("SODE_HISTORY"))
+	hist, err := logstore.OpenHistory(os.Getenv("SODE_HISTORY"))
 	if err != nil {
 		log.Fatalf("history: %v", err)
 	}
@@ -166,15 +167,15 @@ func main() {
 	if err != nil || sentMB < 1 {
 		log.Fatalf("SODE_COMMLOG_MB: want a whole number of megabytes, at least 1")
 	}
-	sent, err := app.OpenSentLog(os.Getenv("SODE_COMMLOG"), int64(sentMB)<<20)
+	sent, err := logstore.OpenSentLog(os.Getenv("SODE_COMMLOG"), int64(sentMB)<<20)
 	if err != nil {
 		log.Fatalf("sent log: %v", err)
 	}
-	up, err := app.OpenUptime(os.Getenv("SODE_UPTIME"))
+	up, err := logstore.OpenUptime(os.Getenv("SODE_UPTIME"))
 	if err != nil {
 		log.Fatalf("uptime: %v", err)
 	}
-	saves, err := app.OpenSaveLog(os.Getenv("SODE_SETTINGS_SAVES"))
+	saves, err := logstore.OpenSaveLog(os.Getenv("SODE_SETTINGS_SAVES"))
 	if err != nil {
 		log.Fatalf("settings saves: %v", err)
 	}

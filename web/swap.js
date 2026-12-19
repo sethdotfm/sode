@@ -2,12 +2,13 @@
 // the one Save (savesources.js). A user opens it from their own Profile dialog, and it saves their own items at once. Rules in
 // swaprules.js. With two or more routers the Router select picks the router whose numbers swap; each number is shown
 // in that router's own numbering.
-import { S, el, emit, on, onMsg, srcItem, dstItem, wsSend, sentence, LINK_DOWN, routerData } from './core.js';
+import { S, el, emit, on, onMsg, srcItem, dstItem, wsSend, sentence, LINK_DOWN, routerData, whyTip } from './core.js';
 import { routerDisplay } from './routerlistrules.js';
 import { btn } from './formbits.js';
 import { modal } from './modal.js';
 import { addSaveSource } from './savesources.js';
 import { firstTicked, groupByOwner, parseShown, swapLabel, swapShow, swapValue } from './swaprules.js';
+import { tone } from './tones.js';
 
 const KINDS = { preset: 'Preset', filterSet: 'Filter set', panel: 'Panel', tieLine: 'Tie line' };
 
@@ -49,12 +50,12 @@ addSaveSource({
 });
 
 function numberBox(id, label) {
-  const input = el('input', 'pb-input');
+  const input = el('input', 'bl-input');
   input.type = 'number';
   input.id = id;
   input.min = String(off());
-  const name = el('span', 'sode__hint');
-  const field = el('div', 'sode__field', Object.assign(el('label', null, label), { htmlFor: id }), el('span', 'pb-number-wrap', input), name);
+  const name = el('span', 'bl-hint sode__hint');
+  const field = el('div', 'sode__field', Object.assign(el('label', null, label), { htmlFor: id }), el('span', 'bl-number-wrap sode-number', input), name);
   return { input, name, field };
 }
 
@@ -70,6 +71,7 @@ function paintNames() {
   ui.to.name.textContent = nameAt(f.side, f.to);
   const v = current();
   ui.go.disabled = !v;
+  whyTip(ui.go, v ? '' : goWhy(f));
   const n = v?.items.length || 0;
   ui.go.textContent = mine ? 'Swap and save' : `Stage ${n} ${n === 1 ? 'item' : 'items'}`;
 }
@@ -80,6 +82,15 @@ function fail(text) {
 }
 
 // The value for the list on screen, or null while the numbers differ from the ones it was found for.
+// Why Stage or Swap and save is off, from the fields and the last Find items.
+function goWhy(f) {
+  if (f.from == null) return 'Type the old number first.';
+  if (f.to == null) return 'Type the new number first.';
+  if (f.to === f.from) return 'Type a new number that is not the old number.';
+  if (!asked || f.router !== asked.router || f.side !== asked.side || f.from !== asked.from) return 'Press Find items first.';
+  return 'Tick at least one item.';
+}
+
 function current() {
   const f = fields();
   if (!asked || f.router !== asked.router || f.side !== asked.side || f.from !== asked.from || f.to == null || f.to === f.from) return null;
@@ -93,7 +104,7 @@ function paintList() {
     kids.push(el('h4', 'sode__swap-owner', g.owner));
     const ul = el('ul', 'sode__swap-items');
     for (const it of g.items) {
-      const box = el('input', 'pb-check__input');
+      const box = el('input', 'bl-check__input');
       box.type = 'checkbox';
       box.checked = ticked.has(it.id);
       box.addEventListener('change', () => {
@@ -101,15 +112,15 @@ function paintList() {
         else ticked.delete(it.id);
         paintNames();
       });
-      const label = el('label', 'pb-check', box, el('span', 'pb-check__label', `${KINDS[it.kind] || it.kind}: ${it.name}`));
+      const label = el('label', 'bl-check', box, el('span', 'bl-check__label', `${KINDS[it.kind] || it.kind}: ${it.name}`));
       const li = el('li', null, label);
-      if (it.broken) li.append(el('span', 'pb-badge pb-badge--warn', 'Broken'));
-      if (it.kind === 'tieLine') li.append(el('span', 'sode__hint', 'A tie line is a cable. Tick it only if the cable moved.'));
+      if (it.broken) li.append(el('span', tone('warn', 'badge'), 'Broken'));
+      if (it.kind === 'tieLine') li.append(el('span', 'bl-hint sode__hint', 'A tie line is a cable. Tick it only if the cable moved.'));
       ul.append(li);
     }
     kids.push(ul);
   }
-  if (asked && !groups.length) kids.push(el('p', 'sode__hint', ui.broken.checked ? 'No Broken items' : 'No items'));
+  if (asked && !groups.length) kids.push(el('p', 'bl-hint sode__hint', ui.broken.checked ? 'No Broken items' : 'No items'));
   ui.list.replaceChildren(...kids);
   paintNames();
 }
@@ -175,33 +186,33 @@ function close() {
 
 function build() {
   if (ui) return;
-  const router = el('select', { class: 'pb-select', id: 'swap-router' });
-  const routerField = el('div', 'sode__field', Object.assign(el('label', null, 'Router'), { htmlFor: 'swap-router' }), el('span', 'pb-select-wrap', router));
-  const side = el('select', { class: 'pb-select', id: 'swap-side' });
+  const router = el('select', { class: 'bl-select', id: 'swap-router' });
+  const routerField = el('div', 'sode__field', Object.assign(el('label', null, 'Router'), { htmlFor: 'swap-router' }), el('span', 'bl-select-wrap', router));
+  const side = el('select', { class: 'bl-select', id: 'swap-side' });
   side.append(Object.assign(el('option', null, 'Destination'), { value: 'destination' }), Object.assign(el('option', null, 'Source'), { value: 'source' }));
-  const sideField = el('div', 'sode__field', Object.assign(el('label', null, 'Swap'), { htmlFor: 'swap-side' }), el('span', 'pb-select-wrap', side));
+  const sideField = el('div', 'sode__field', Object.assign(el('label', null, 'Swap'), { htmlFor: 'swap-side' }), el('span', 'bl-select-wrap', side));
   const from = numberBox('swap-from', 'Old number');
   const to = numberBox('swap-to', 'New number');
-  const broken = el('input', { class: 'pb-check__input', type: 'checkbox', id: 'swap-broken' });
+  const broken = el('input', { class: 'bl-check__input', type: 'checkbox', id: 'swap-broken' });
   const list = el('div', { class: 'sode__swap-list', 'aria-label': 'Items that use the old number' });
-  const err = el('div', { class: 'pb-note pb-note--error', role: 'alert', hidden: true });
-  const go = btn('sode-btn--primary', '', done, 'swap-go');
+  const err = el('div', { class: tone('error', 'note'), role: 'alert', hidden: true });
+  const go = btn('', '', done, 'swap-go');
   const dlg = modal({
     titleId: 'swap-title',
     title: 'Swap',
-    cls: 'sode__filters sode__swap',
+    cls: 'bl-modal--md sode__filters sode__swap',
     body: [
       el('div', 'sode__fields', routerField, sideField, from.field, to.field),
       el(
         'div',
         'sode__ptools sode__swap-find',
-        btn('pb-btn--outline', 'Find items', find, 'swap-find'),
-        el('label', 'pb-check', broken, el('span', 'pb-check__label', 'Only Broken')),
+        btn('', 'Find items', find, 'swap-find'),
+        el('label', 'bl-check', broken, el('span', 'bl-check__label', 'Only Broken')),
       ),
       list,
       err,
     ],
-    foot: [btn('pb-btn--outline', 'Cancel', close, 'swap-cancel'), go],
+    foot: [btn('bl-btn--outline', 'Cancel', close, 'swap-cancel'), go],
     onEsc: close,
   });
   ui = { dlg, title: dlg.title, router, routerField, side, from, to, broken, list, err, go };

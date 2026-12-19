@@ -4,7 +4,7 @@
 // Follow the router is on (the Panel tab's switch), only Pin and artwork change it. Rules are editorgridrules.js; each
 // edit is one ed.editEdges of the edge, one editor undo step. Cmd or Ctrl+Z, X, C and V work in the list; clip() is
 // the rows clipboard (editorrowclip.js).
-import { el, icon } from './core.js';
+import { el, icon, setTip } from './core.js';
 import { axisSpan, OVER } from './gridpanelwindow.js';
 import { btn } from './formbits.js';
 import { createOrderedList } from './orderedlist.js';
@@ -33,7 +33,7 @@ import {
   numChars,
 } from './editorgridrules.js';
 
-const FIRST = 30; // rows drawn before the list has a height
+const ROWS_AT_START = 30; // rows drawn before the list has a height
 const NONE = () => ({ selected: new Set(), anchor: null });
 export const MOVE_KEYS = { top: keyLabel('alt+home'), up: keyLabel('alt+up'), down: keyLabel('alt+down'), end: keyLabel('alt+end') };
 
@@ -47,11 +47,11 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
   const set = (next, step) => next !== edge() && ed.editEdges({ [key]: next }, step);
   const Whats = `${what[0].toUpperCase()}${what.slice(1)}s`;
 
-  const count = el('span', 'sode-edge__count');
+  const count = el('span', 'bl-num bl-text-muted sode-edge__count');
   count.id = `ed-${key}-state`;
   // The pinned count is also the switch that shows only the pinned rows.
   let pinOnly = false;
-  const pinsBtn = btn('pb-btn--ghost pb-btn--sm sode-edge__pins', '', () => {
+  const pinsBtn = btn('bl-btn--ghost bl-btn--sm sode-edge__pins', '', () => {
     pinOnly = !pinOnly;
     list.scrollTop = 0;
     paint(true);
@@ -59,14 +59,14 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
   pinsBtn.id = `ed-${key}-pins`;
   // The tip of what Follow the router turns off. The note under the heading says it in short.
   const FOLLOWING = `Follow the router is on for ${what}s, so the router sets the order. Pin and artwork still apply. Switch it off in the Panel tab.`;
-  const clear = btn('pb-btn--outline pb-btn--sm', 'Clear', () => set(clearEdge(edge(), myRights(), rights), 'clear'));
+  const clear = btn('bl-btn--sm', 'Clear', () => set(clearEdge(edge(), myRights(), rights), 'clear'));
   clear.id = `ed-${key}-clear`;
-  clear.dataset.pbTip = `Removes every ${what} from the panel`;
+  setTip(clear, `Removes every ${what} from the panel`);
   // Under the heading, so the heading keeps its place when the note shows.
-  const following = el('p', 'sode__hint sode-edge__note', 'The router sets this list, in router order. Pins and artwork still apply.');
+  const following = el('p', 'bl-hint sode__hint sode-edge__note', 'The router sets this list, in router order. Pins and artwork still apply.');
   following.id = `ed-${key}-following`;
   following.hidden = true;
-  const outside = el('p', 'sode__hint');
+  const outside = el('p', 'bl-hint sode__hint');
   outside.id = `ed-${key}-outside`;
   const list = el('ol', 'sode-pages__list sode-edge__list');
   list.id = `ed-${key}-list`;
@@ -80,9 +80,9 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
   list.setAttribute('aria-multiselectable', 'true');
   const empty = el(
     'div',
-    'pb-empty sode-edge__empty',
-    el('p', 'pb-empty__title', `No ${what}s yet`),
-    el('p', 'pb-empty__msg', `Add names from the list below, or turn on "${Whats} follow the router" in the Panel tab.`),
+    'bl-panel bl-empty sode-edge__empty',
+    el('p', 'bl-empty__title', `No ${what}s yet`),
+    el('p', 'bl-empty__msg', `Add names from the list below, or turn on "${Whats} follow the router" in the Panel tab.`),
   );
   empty.id = `ed-${key}-empty`;
   const routerList = createRouterList({
@@ -103,15 +103,15 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
   let cur = null;
   const many = () => sel.selected;
 
-  const selNote = el('span', 'sode-edge__sel');
+  const selNote = el('span', 'bl-hint bl-num sode-edge__sel');
   selNote.id = `ed-${key}-sel`;
   selNote.setAttribute('role', 'status');
   const barBtn = (id, name, tip, fn) => {
-    const b = btn('pb-btn--ghost pb-btn--icon pb-btn--sm', '', fn);
+    const b = btn('bl-btn--ghost bl-btn--icon bl-btn--sm', '', fn);
     b.append(icon(name));
     b.id = `ed-${key}-sel-${id}`;
     b.setAttribute('aria-label', tip.replace(/ \(.*\)$/, ''));
-    b.dataset.pbTip = tip;
+    setTip(b, tip);
     return b;
   };
   const pinSel = (on) => set(pinItems(edge(), router(), myRights(), rights, many(), on), on ? 'pin' : 'unpin');
@@ -128,7 +128,7 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
     barBtn('down', 'arrow-down', `Move down (${MOVE_KEYS.down})`, () => moveSel('down')),
     barBtn('end', 'arrow-down-to-line', `Move to the end (${MOVE_KEYS.end})`, () => moveSel('end')),
   ];
-  const moveSep = el('span', 'sode-edge__sep');
+  const moveSep = el('span', 'bl-toolbar__sep sode-edge__sep');
   const selRemove = barBtn('remove', 'trash-2', 'Remove from the panel', removeSel);
   const acts = el(
     'div',
@@ -136,7 +136,7 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
     selNote,
     el('span', 'sode-panels__spacer'),
     selArt,
-    el('span', 'sode-edge__sep'),
+    el('span', 'bl-toolbar__sep sode-edge__sep'),
     moves[0],
     moves[3],
     moveSep,
@@ -267,17 +267,17 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
     if (!at.has(cur)) cur = sel.anchor;
     const n = v.rows.length;
     count.textContent = String(n);
-    count.dataset.pbTip = `${plural(n, what)}, ${v.pins} pinned`;
+    setTip(count, `${plural(n, what)}, ${v.pins} pinned`);
     pinsBtn.hidden = !pinned;
     pinsBtn.textContent = `${pinned} pinned`;
     pinsBtn.setAttribute('aria-pressed', String(pinOnly));
-    pinsBtn.dataset.pbTip = pinOnly ? 'Show all' : 'Show pinned only';
+    setTip(pinsBtn, pinOnly ? 'Show all' : 'Show pinned only');
     outside.textContent = v.outside ? `${plural(v.outside, what)} outside your Rights, kept.` : '';
     outside.hidden = !v.outside;
     acts.hidden = list.hidden = !n;
     empty.hidden = !!n;
     clear.disabled = ro || fixed || !n;
-    clear.dataset.pbTip = fixed ? FOLLOWING : `Removes every ${what} from the panel`;
+    setTip(clear, fixed ? FOLLOWING : `Removes every ${what} from the panel`);
     shownNum = num;
     shownRo = ro;
     made = new Map();
@@ -298,11 +298,11 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
     const own = edge()?.items?.[r.n];
     const art = own?.art || own?.artB ? artNode({ art: own.art, artB: own.artB }, ed.art()) : null;
     const body = [
-      el('span', 'sode-pages__num', num(r.n)),
+      el('span', 'bl-num bl-text-muted sode-pages__num', num(r.n)),
       ...(art ? [el('span', 'sode-edge__art', art)] : []),
       el('span', 'sode-pages__name', r.name || `${what} ${num(r.n)}`),
     ];
-    if (r.gone) body.push(el('span', 'sode__hint', 'Not on the router'));
+    if (r.gone) body.push(el('span', 'bl-hint sode__hint', 'Not on the router'));
     // A Move across the line between pinned and unpinned rows does nothing (moveRows), so it is off.
     const li = rows.row({
       i,
@@ -339,7 +339,8 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
       pitch = list.firstElementChild.offsetHeight + (parseFloat(getComputedStyle(list).rowGap) || 0);
     }
     const view = list.clientHeight;
-    const next = pitch && view ? axisSpan({ n, pins: 0, size: pitch, head: 0, offset: list.scrollTop, view, over: OVER }) : { lo: 0, hi: Math.min(n, FIRST) };
+    const next =
+      pitch && view ? axisSpan({ n, pins: 0, size: pitch, head: 0, offset: list.scrollTop, view, over: OVER }) : { lo: 0, hi: Math.min(n, ROWS_AT_START) };
     if (next.lo === span.lo && next.hi === span.hi && made.size) return;
     span = next;
     // A redraw replaces the buttons of a row it makes again, so focus goes back to the same act on the same item.

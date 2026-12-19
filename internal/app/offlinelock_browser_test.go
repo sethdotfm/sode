@@ -4,15 +4,14 @@ import (
 	"context"
 	"fmt"
 	"net/http/httptest"
-	"strconv"
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
 	"github.com/sethdotfm/sode/web"
 )
 
-// While the page is offline, the Lock takes the offline colors and says "Offline, locked", in either order. The main
-// page (desktop and phone) and a panel page each get one order.
+// While the page is offline, the Lock takes the kit's offline frame (bl-state-offline) and says "Offline, locked", in
+// either order. The main page (desktop and phone) and a panel page each get one order.
 func TestChromeOfflineLocked(t *testing.T) {
 	b := startBrowser(t)
 	sim1, stop1 := startSimStoppable(t)
@@ -29,10 +28,10 @@ func TestChromeOfflineLocked(t *testing.T) {
 	waitNamesAndTally(t, a, ana)
 	id := makePanel(t, a, ana, `{"name":"Wall","rows":1,"cols":2,"cells":[{"r":1,"c":1,"kind":"take"}]}`)
 
-	// Reduced motion stops the Lock's transitions, so a color reads the same at any time.
+	// Reduced motion stops the kit's offline pulse, so a color reads the same at any time.
 	b.call("Emulation.setEmulatedMedia", map[string]any{"features": []map[string]string{{"name": "prefers-reduced-motion", "value": "reduce"}}})
-	const red = `(() => { const d = document.createElement('div'); d.style.color = 'var(--pb-status-error)'; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; })()`
-	const lockColor = `(() => { const s = getComputedStyle(document.querySelector('.sode-lock')); return s.borderTopWidth !== '0px' && s.borderTopColor; })()`
+	const red = `(() => { const d = document.createElement('div'); d.style.color = 'var(--bl-status-error)'; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; })()`
+	const lockColor = `(() => { const s = getComputedStyle(document.querySelector('.sode-lock')); return /\bbl-state-/.test(document.querySelector('.sode-lock').className) && s.outlineColor; })()`
 	const offlineText = `(() => { const n = document.querySelector('.sode-lock__offline'); return !!n && !!n.offsetParent && n.textContent === 'Offline, locked' && document.querySelector('.sode-lock').getAttribute('aria-label') === 'Offline, locked'; })()`
 	const onlineText = `(() => { const n = document.querySelector('.sode-lock__offline'); return (!n || !n.offsetParent) && document.querySelector('.sode-lock').getAttribute('aria-label') === 'Locked'; })()`
 	// The bus event is sent again until the page has its hello and raises the Lock.
@@ -40,7 +39,7 @@ func TestChromeOfflineLocked(t *testing.T) {
 		b.waitFor(where+": the Lock is up", `!!document.querySelector('.sode-lock.is-on') || (import('./core.js').then((m) => m.emit('localLock')), false)`)
 	}
 	offlineLook := func(where string) {
-		b.waitFor(where+": the Lock has the offline colors", lockColor+` === `+red)
+		b.waitFor(where+": the Lock has the offline frame", `document.querySelector('.sode-lock').classList.contains('bl-state-offline') && `+lockColor+` === `+red)
 		b.waitFor(where+": the Lock says Offline, locked", offlineText)
 	}
 
@@ -48,18 +47,18 @@ func TestChromeOfflineLocked(t *testing.T) {
 	b.open(srv.URL + "/")
 	b.waitFor("online", `document.documentElement.dataset.conn === 'up'`)
 	lockUp("main page")
-	locked := b.eval(lockColor)
-	if locked == false || locked == b.eval(red) {
-		t.Fatalf("the Lock's own border is %v, want a color that is not the offline red", locked)
+	// The Lock has no color job (docs/color-roles.md), so online it has no frame of its own: a healthy state shows no color.
+	if locked := b.eval(lockColor); locked != false {
+		t.Fatalf("the Lock's own frame is %v, want none", locked)
 	}
 	stop1()
 	b.waitFor("offline", `document.documentElement.dataset.conn === 'down'`)
 	offlineLook("main page, Lock then offline")
-	if err := a.applyConfig(func(c *config.Config) error { c.Routers[0].Address = sim2; return nil }); err != nil {
+	if err := a.commit(func(c *config.Config) error { c.Routers[0].Address = sim2; return nil }, commitOpts{}); err != nil {
 		t.Fatal(err)
 	}
 	b.waitFor("online again", `document.documentElement.dataset.conn === 'up'`)
-	b.waitFor("the Lock's own colors return", lockColor+` === `+strconv.Quote(locked.(string)))
+	b.waitFor("the Lock's own look returns: no frame", lockColor+` === false`)
 	b.waitFor("the Lock says only Locked", onlineText)
 
 	// Main page, phone layout: offline, then the Lock.
@@ -75,7 +74,7 @@ func TestChromeOfflineLocked(t *testing.T) {
 	b.call("Emulation.setTouchEmulationEnabled", map[string]any{"enabled": false})
 
 	// A panel page, signed in: offline, then the Lock.
-	if err := a.applyConfig(func(c *config.Config) error { c.Routers[0].Address = sim3; return nil }); err != nil {
+	if err := a.commit(func(c *config.Config) error { c.Routers[0].Address = sim3; return nil }, commitOpts{}); err != nil {
 		t.Fatal(err)
 	}
 	waitNamesAndTally(t, a, ana)

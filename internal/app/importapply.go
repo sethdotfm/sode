@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
@@ -180,7 +181,7 @@ func (a *App) serveImportApply(w http.ResponseWriter, r *http.Request) {
 func (a *App) writeImport(p *importPlanner, act Actor, mode string, live config.Config, more func(*config.Config)) (importResult, error) {
 	if len(p.written) > 0 || more != nil {
 		fields := configFieldsByYAML()
-		err := a.applyConfig(func(cur *config.Config) error {
+		err := a.commit(func(cur *config.Config) error {
 			for _, k := range p.written {
 				if k == "router" { // every router
 					cur.Routers = slices.Clone(p.next.Routers)
@@ -192,7 +193,7 @@ func (a *App) writeImport(p *importPlanner, act Actor, mode string, live config.
 				more(cur)
 			}
 			return nil
-		})
+		}, commitOpts{})
 		if err != nil {
 			return importResult{}, err
 		}
@@ -270,27 +271,11 @@ func (a *App) storePanel(pp plannedPanel, create func(Panel) (Panel, error), art
 	return fp, nil
 }
 
-// No values, only counts.
-type importCount struct {
-	Category string `json:"category"`
-	Added    int    `json:"added,omitempty"`
-	Updated  int    `json:"updated,omitempty"`
-	Kept     int    `json:"kept,omitempty"` // Use current, Skip or equal: nothing written
-	Removed  int    `json:"removed,omitempty"`
-	Broken   int    `json:"broken,omitempty"`
-	Refused  bool   `json:"refused,omitempty"`
-}
-
-type ImportSave struct {
-	Mode       string        `json:"mode"`
-	Categories []importCount `json:"categories"`
-}
-
 func (a *App) recordImport(by Actor, mode string, plan *importPlan, failed map[string]string) {
-	out := &ImportSave{Mode: mode}
+	out := &logstore.ImportSave{Mode: mode}
 	for _, name := range slices.Sorted(maps.Keys(plan.Categories)) {
 		c := plan.Categories[name]
-		n := importCount{Category: name, Refused: c.Refused != ""}
+		n := logstore.ImportCount{Category: name, Refused: c.Refused != ""}
 		for _, it := range c.Items {
 			switch {
 			case c.Refused != "", failed[it.Key] != "":
@@ -309,7 +294,7 @@ func (a *App) recordImport(by Actor, mode string, plan *importPlan, failed map[s
 		}
 		out.Categories = append(out.Categories, n)
 	}
-	e := event(kindSettings, "import", redactKeys(by.String()), "ok")
-	e.Save = &SettingsSave{Fields: []SavedField{}, Critical: plan.Critical, Import: out}
+	e := event(logstore.KindSettings, "import", redactKeys(by.String()), "ok")
+	e.Save = &logstore.SettingsSave{Fields: []logstore.SavedField{}, Critical: plan.Critical, Import: out}
 	a.logEvent(e)
 }

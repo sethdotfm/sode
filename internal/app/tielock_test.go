@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
@@ -71,7 +72,7 @@ func wait[T any](t *testing.T, what string, ch <-chan T) T {
 // seedAll routes src to dst on every level of the first router.
 func seedAll(a *App, f *fakeRouter, dst, src int) {
 	for l := 1; l <= a.r().routerOf(a.r().cfg.Routers[0].UID).Levels; l++ {
-		f.seed(dst, src, a.r().levelsOf("").byUI[l].Wire)
+		f.seed(dst, src, a.r().levelsOf(a.r().cfg.Routers[0].UID).byUI[l].Wire)
 	}
 }
 
@@ -81,7 +82,7 @@ func TestAPITieTakeComparesEveryLevel(t *testing.T) {
 	a, fa, fb, key := tieApp(t, func(c *config.Config) { c.Routers[0].Levels, c.Routers[0].DefaultLevels = 2, "1-2" })
 	uidA := a.r().cfg.Routers[0].UID
 	log := connectLog(fa, fb)
-	fa.seed(10, 6, a.r().levelsOf("").byUI[2].Wire) // level 2 moves to A.6; level 1 stays on A.3
+	fa.seed(10, 6, a.r().levelsOf(a.r().cfg.Routers[0].UID).byUI[2].Wire) // level 2 moves to A.6; level 1 stays on A.3
 	b := tieChangedBody(t, apiPost(a, "/api/v1/takes", key, tieRoutes(uidA, [2]int{4, 2}), nil))
 	now := b.Routes[0].Paths[0].Hops[0].Now
 	if len(b.Routes[0].Changed) != 1 || !now.Mixed || len(now.Levels) != 2 || now.Levels[0].N != 3 || now.Levels[1].N != 6 {
@@ -114,7 +115,7 @@ func TestAPITieTakeRefusesMovedTieLine(t *testing.T) {
 	for _, expect := range []string{`{"router":"` + uidA + `","n":6}`, `null`} {
 		body := strings.Replace(tieRoutes(uidA, [2]int{4, 2}), `{"router":"`+uidA+`","n":3}}`, expect+"}", 1)
 		b := tieChangedBody(t, apiPost(a, "/api/v1/takes", key, body, nil))
-		if len(b.Routes) != 1 || len(b.Routes[0].Changed) != 1 || b.Routes[0].Changed[0] != (apiTieRef{ID: "t1", Name: "TIE 3"}) {
+		if len(b.Routes) != 1 || len(b.Routes[0].Changed) != 1 || b.Routes[0].Changed[0] != (logstore.TieRef{ID: "t1", Name: "TIE 3"}) {
 			t.Fatalf("expect %s: routes %+v", expect, b.Routes)
 		}
 		r := b.Routes[0]
@@ -201,7 +202,7 @@ func TestPlainTakeWaitsForTieLock(t *testing.T) {
 	t.Cleanup(open)
 	tie := post(a, key, tieRoutes(uidA, [2]int{4, 2}))
 	wait(t, "the tie take's hop", arrived)
-	plain := runTake(a, routeReq{ID: 1, Src: 6, Dst: 10, Levels: []int{1}})
+	plain := runTake(a, routeReq{ID: 1, Src: 6, Dst: 10, Levels: []int{1}, Router: uidA})
 	waitFor(t, "the plain take to wait for TIE 3", func() bool { return a.tieLocks.waiting.Load() == 1 })
 	open()
 	if rec := wait(t, "the tie take", tie); rec.Code != http.StatusOK {
@@ -267,7 +268,7 @@ func TestTieLocksUnderLoad(t *testing.T) {
 		}()
 		go func() {
 			defer wg.Done()
-			a.takeAllowed(&client{ip: "10.0.0.1"}, []routeReq{{ID: 1, Src: i, Dst: 10 + i%2, Levels: []int{1}}, {ID: 2, Src: i, Dst: 11 - i%2, Levels: []int{1}}})
+			a.takeResolved(&client{ip: "10.0.0.1"}, []routeReq{{ID: 1, Src: i, Dst: 10 + i%2, Levels: []int{1}}, {ID: 2, Src: i, Dst: 11 - i%2, Levels: []int{1}}})
 		}()
 	}
 	done := make(chan struct{})

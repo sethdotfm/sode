@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { slots, summary, drops, slotFor, slotText, rangeFor, presetId, slotLabel, PRESETS, MAX_SLOTS } from '../uptime.js';
+import { slots, summary, drops, slotFor, slotText, rangeFor, presetId, slotLabel, PRESETS, MAX_SLOTS, uptimeAsk, uptimeLineKeys } from '../uptime.js';
 
 const MIN = 60_000,
   HOUR = 60 * MIN,
@@ -64,7 +64,7 @@ test('Sode being off counts as down', () => {
 });
 
 test('summary: rounds down, counts drops, and always has text', () => {
-  assert.equal(summary(base()), '100% up, 0 drops');
+  assert.equal(summary(base()), '100% up in the recorded time, 0 drops');
   const d = base({
     trans: [
       { t: HOUR, s: 'down' },
@@ -72,7 +72,7 @@ test('summary: rounds down, counts drops, and always has text', () => {
     ],
     counts: [{ i: 0, bad: 3, slow: 2 }],
   });
-  assert.equal(summary(d), '99.7% up, 1 drop, 3 failed, 2 slow');
+  assert.equal(summary(d), '99.7% up in the recorded time, 1 drop, 3 failed, 2 slow');
   assert.equal(summary(base({ start: '' })), 'No record for this time');
 });
 
@@ -147,4 +147,14 @@ test('a narrow strip gets fewer, longer bars', () => {
   assert.equal(slotFor(0, 30 * DAY, 41), DAY);
   assert.equal(slotFor(0, 365 * DAY, 41), 9 * DAY);
   assert.equal(slotLabel(30 * MIN), '30 min');
+});
+
+test('an uptime ask names its router, the first router too', () => {
+  const r = { from: 0, to: DAY };
+  assert.deepEqual(uptimeAsk(7, 'a0a0a0a0', r, HOUR), { t: 'uptime', id: 7, router: 'a0a0a0a0', from: 0, to: DAY, slot: HOUR });
+});
+
+test('every uptime line on /log is keyed by its router UID', () => {
+  assert.deepEqual(uptimeLineKeys([{ uid: 'a0a0a0a0' }, { uid: 'b0b0b0b0' }]), ['a0a0a0a0', 'b0b0b0b0']);
+  assert.deepEqual(uptimeLineKeys([]), ['']);
 });

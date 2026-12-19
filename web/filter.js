@@ -152,9 +152,11 @@ function fuzzy(text) {
   };
 }
 
-// router: the set's router UID; its number and range terms match only an entry on that router.
-function test(r, fuzzyNames, router) {
-  const on = (at) => !router || at === router;
+// router: the set's router UID; its number and range terms match only an entry on that router. A blank router is no
+// router, never the default router. With one router, the terms mean that router. With two or more (routers is the
+// count), they match on no router. Name, exact and regex terms match on every router.
+function test(r, fuzzyNames, router, routers) {
+  const on = (at) => (router ? at === router : routers < 2);
   switch (r.kind) {
     case 'num':
       return (num, name, at) => on(at) && num === r.a;
@@ -178,13 +180,14 @@ function test(r, fuzzyNames, router) {
 }
 
 // fuzzy: bare name terms match fuzzily (search). With router set, the matcher takes the entry's router UID third.
-export function compileFilter(rules, { fuzzy = false, router = '' } = {}) {
-  const inc = rules.filter((r) => !r.not).map((r) => test(r, fuzzy, router));
-  const exc = rules.filter((r) => r.not).map((r) => test(r, fuzzy, router));
+// routers: the number of routers Sode has (1 when not given), for a blank router.
+export function compileFilter(rules, { fuzzy = false, router = '', routers = 1 } = {}) {
+  const inc = rules.filter((r) => !r.not).map((r) => test(r, fuzzy, router, routers));
+  const exc = rules.filter((r) => r.not).map((r) => test(r, fuzzy, router, routers));
   return (num, name = '', at = '') => (!inc.length || inc.some((f) => f(num, name, at))) && !exc.some((f) => f(num, name, at));
 }
 
-// After a second router exists, a set with no router has no number to mean, so only name, exact and regex terms pass.
+// With two or more routers, a set with no router has no number to mean, so only name, exact and regex terms pass.
 export function routerTermsProblem(text, router, routers) {
   if (router || routers < 2) return '';
   const p = parseFilter(text || '');

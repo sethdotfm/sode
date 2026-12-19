@@ -98,15 +98,21 @@ func (a *App) apiStreamServe(w http.ResponseWriter, r *http.Request, cl *apiCtx)
 			return
 		}
 	}
-	// names and tally are about one router; status, history and results cover every router.
+	// names and tally are about one router; status, history and results cover every router. The stream keeps the
+	// unit that apiReadUnit gave: a second look can find no unit when a router is removed between the two.
+	var unit *routerUnit
 	if slices.ContainsFunc(topics, func(t string) bool { return t == "names" || t == "tally" }) {
-		if _, ok := a.apiReadUnit(w, r); !ok {
+		u, ok := a.apiReadUnit(w, r)
+		if !ok {
 			return
 		}
+		unit = u
+	} else {
+		unit = a.apiUnit(r)
 	}
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
-	st := &apiStream{unit: a.apiUnit(r), view: a.view(cl), detail: cl.has(config.ScopeLog), topics: map[string]bool{}, send: make(chan []byte, 256), cancel: cancel, ip: cl.IP}
+	st := &apiStream{unit: unit, view: a.view(cl), detail: cl.has(config.ScopeLog), topics: map[string]bool{}, send: make(chan []byte, 256), cancel: cancel, ip: cl.IP}
 	if cl.Key != nil {
 		st.keyID = cl.Key.ID
 		st.owner = cl.Key.Owner
@@ -150,7 +156,8 @@ func (a *App) apiStreamServe(w http.ResponseWriter, r *http.Request, cl *apiCtx)
 	a.streams[st] = struct{}{}
 	hello := map[string]any{"v": apiStreamVersion, "topics": topics}
 	// History and status cover every router, so one offset fits them only when there is one router.
-	if st.oneRouter() || len(a.r().cfg.Routers) == 1 {
+	// A stream about every router can have no unit: its router parameter named a router that is gone.
+	if st.unit != nil && (st.oneRouter() || len(a.r().cfg.Routers) == 1) {
 		hello["numberOffset"] = a.r().routerOf(st.unit.uid()).NumberOffset
 	}
 	a.streamQueue(st, streamMsg{T: "hello", Data: hello})

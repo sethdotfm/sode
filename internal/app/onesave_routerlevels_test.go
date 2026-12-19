@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // routerLevelsApp is userApp with a second router, B, that has 17 levels.
@@ -15,8 +16,8 @@ func routerLevelsApp(t *testing.T) (*App, string) {
 	cfg.Normalize()
 	cfg.Users = []config.User{mkUser(t, "Ana", "1234")}
 	withAdministrator(&cfg)
-	hist, _ := OpenHistory("")
-	sl, err := OpenSentLog(filepath.Join(t.TempDir(), "sent.jsonl"), 200_000)
+	hist, _ := logstore.OpenHistory("")
+	sl, err := logstore.OpenSentLog(filepath.Join(t.TempDir(), "sent.jsonl"), 200_000)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -119,7 +120,7 @@ func TestOneSaveBlankDefaultLevels(t *testing.T) {
 		t.Fatalf("the hello has no router B: %v", routers)
 	}
 	a.mu.Lock()
-	tally := a.tallySnapshot(a.unitOrFirst(uid), apiView{})
+	tally := a.tallySnapshot(a.unitOf(uid), apiView{})
 	a.mu.Unlock()
 	if tally["defaultLevels"] != "" {
 		t.Errorf("GET /tally default levels %v", tally["defaultLevels"])

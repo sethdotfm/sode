@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/tieplan"
 )
 
@@ -48,7 +49,7 @@ func TestAPIOneOffTieLineTake(t *testing.T) {
 	if !isOneOff(h.Tie) || h.TieName != "Other route A.12" || h.OneOff == nil {
 		t.Fatalf("hop %+v", h)
 	}
-	if h.OneOff.From.Router != uidA || h.OneOff.From.N != 11 || h.OneOff.To != (TieEnd{Router: "b2b2b2b2", N: 6}) || h.OneOff.By == "" {
+	if h.OneOff.From.Router != uidA || h.OneOff.From.N != 11 || h.OneOff.To != (logstore.TieEnd{Router: "b2b2b2b2", N: 6}) || h.OneOff.By == "" {
 		t.Errorf("other route %+v", *h.OneOff)
 	}
 	es, _ := a.hist.Page(-1, 5)
@@ -78,7 +79,7 @@ func TestAPIOneOffTieLineTake(t *testing.T) {
 		t.Errorf("list %+v", l)
 	}
 
-	fb.seed(2, 7, a.r().levelsOf("").byUI[1].Wire)
+	fb.seed(2, 7, a.r().levelsOf(a.r().cfg.Routers[0].UID).byUI[1].Wire)
 	a.mu.Lock()
 	live = len(a.liveOneOffs(a.r()))
 	a.mu.Unlock()
@@ -167,7 +168,7 @@ func TestAPIOneOffTieLineRedo(t *testing.T) {
 		t.Fatalf("%d %s", rec.Code, rec.Body)
 	}
 	// B.6 is routed nowhere now, so Sode lets the Other route go. Redo still offers it.
-	fb.seed(2, 7, a.r().levelsOf("").byUI[1].Wire)
+	fb.seed(2, 7, a.r().levelsOf(a.r().cfg.Routers[0].UID).byUI[1].Wire)
 	rec = apiPost(a, fmt.Sprintf("/api/v1/history/%d/redo", *r.Entry), key, "", nil)
 	wantErr(t, rec, http.StatusConflict, "tie_line_needed")
 	b := tieBody(t, rec.Body)

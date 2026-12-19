@@ -80,7 +80,7 @@ These rules do not apply to:
 
 24. A button or a menu item names the action as a verb, or names the thing it opens: "Send", "Undo", "Settings".
 25. An error message tells the person what occurred and what to do next. Do not blame the person.
-26. Status text always has words, as patchbay requires. The panel pages are the one exception (docs/panels-design.md).
+26. Status text always has words, as the UI kit (Belay Lab UI) requires. The panel pages are the one exception (docs/panels-design.md).
 27. Use the same words for the same action on every page.
 
 ## Rules for code comments

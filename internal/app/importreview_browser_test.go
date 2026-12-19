@@ -95,17 +95,17 @@ func TestChromeImportReview(t *testing.T) {
 	b.eval(`document.getElementById('xi-review').click(); true`)
 	b.waitFor("review without the PIN row", `document.getElementById('xi-title').textContent === 'Import from file?' && !document.getElementById('xi-pin')?.offsetParent`)
 	b.eval(`document.getElementById('xi-import').click(); true`)
-	b.waitFor("imported", `/^Imported/.test(document.querySelector('.sode__xi .pb-alert')?.textContent || '')`)
+	b.waitFor("imported", `/^Imported/.test(document.querySelector('.sode__xi .bl-alert')?.textContent || '')`)
 	if got := names(); got != "Show live;Open;" {
 		t.Fatalf("after Use current: %s", got)
 	}
 
-	b.eval(`[...document.querySelectorAll('.sode__xi .pb-modal__footer button')].find((x) => x.textContent === 'Import another').click(); true`)
+	b.eval(`[...document.querySelectorAll('.sode__xi .bl-modal__footer button')].find((x) => x.textContent === 'Import another').click(); true`)
 	open()
 	b.eval(`document.getElementById('xi-review').click(); true`)
 	b.waitFor("PIN row", `!!document.getElementById('xi-pin')?.offsetParent`)
 	b.eval(`document.getElementById('xi-pin').value = '1234'; document.getElementById('xi-import').click(); true`)
-	b.waitFor("imported after the recheck", `/^Imported/.test(document.querySelector('.sode__xi .pb-alert')?.textContent || '')`)
+	b.waitFor("imported after the recheck", `/^Imported/.test(document.querySelector('.sode__xi .bl-alert')?.textContent || '')`)
 	if got := names(); got != "Show;Open;" {
 		t.Fatalf("after Use new: %s", got)
 	}

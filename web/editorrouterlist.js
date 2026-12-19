@@ -2,7 +2,7 @@
 // narrowed by Find. A click selects (Shift-click a range, Cmd- or Ctrl-click one more) and + adds the selection. The
 // keyboard has one highlight, moved by the arrows; hover does not move it. Only the rows in view have nodes, since a
 // router can have thousands. Rules are editorgridrules.js.
-import { el, icon } from './core.js';
+import { el, icon, setTip } from './core.js';
 import { keyLabel } from './keys.js';
 import { btn } from './formbits.js';
 import { axisSpan, spanMax, OVER } from './gridpanelwindow.js';
@@ -17,7 +17,7 @@ const ROW_REM = 2; // keep in step with .sode-rlist__row in panels.css
 // the items go in (addItems), and onAdd gets the items added, in list order.
 export function createRouterList(o) {
   const { key, what } = o;
-  const find = el('input', 'pb-input');
+  const find = el('input', 'bl-input');
   find.id = `ed-${key}-find`;
   find.type = 'search';
   find.autocomplete = 'off';
@@ -28,29 +28,31 @@ export function createRouterList(o) {
   find.setAttribute('aria-controls', `ed-${key}-router`);
   find.setAttribute('aria-label', `Find ${what}s on the router`);
   const FIND_TIP = `Enter: add the highlighted. ${keyLabel('shift+enter')}: add all.`;
-  find.dataset.pbTip = FIND_TIP;
-  const count = el('span', 'sode-edge__count');
+  setTip(find, FIND_TIP);
+  const count = el('span', 'bl-num bl-text-muted sode-edge__count');
   count.id = `ed-${key}-shown`;
-  const addAll = btn('pb-btn--outline pb-btn--sm', '', () => addMatches());
+  const addAll = btn('bl-btn--sm', '', () => addMatches());
   addAll.id = `ed-${key}-add`;
-  addAll.dataset.pbTip = keyLabel('shift+enter');
-  const box = el('div', 'sode-rlist');
+  setTip(addAll, keyLabel('shift+enter'));
+  const box = el('div', 'bl-panel sode-rlist');
   box.id = `ed-${key}-router`;
   box.setAttribute('role', 'listbox');
   box.setAttribute('aria-multiselectable', 'true');
   box.setAttribute('aria-label', `${what[0].toUpperCase()}${what.slice(1)}s on the router`);
   const field = el('div', 'sode-rlist__field');
   box.append(field);
-  const search = el('div', 'pb-input-group sode-rlist__find', find, el('span', 'pb-input-group__addon', icon('search')));
-  const selNote = el('span', 'sode-edge__sel');
+  const search = el('div', 'bl-input-group sode-rlist__find', find, el('span', 'bl-input-group__addon', icon('search')));
+  const selNote = el('span', 'bl-hint bl-num sode-edge__sel');
   selNote.id = `ed-${key}-rsel`;
   selNote.setAttribute('role', 'status');
   const ADD_TIP = 'Add selected';
-  const addSel = btn('pb-btn--ghost pb-btn--icon pb-btn--sm', '', () => addPicked());
+  const addSel = btn('bl-btn--ghost bl-btn--icon bl-btn--sm', '', () => addPicked());
   addSel.append(icon('plus'));
   addSel.id = `ed-${key}-add-sel`;
   addSel.setAttribute('aria-label', 'Add the selected ones');
-  addSel.dataset.pbTip = ADD_TIP;
+  setTip(addSel, ADD_TIP);
+  // Their tips never cover the list's first rows (tooltip.js fieldBox).
+  for (const n of [find, addAll, addSel]) n.dataset.sodeTipAvoid = box.id;
   const acts = el('div', 'sode-edge__acts', selNote, el('span', 'sode-panels__spacer'), addAll, addSel);
   acts.setAttribute('role', 'toolbar');
   acts.setAttribute('aria-label', `Selected ${what}s on the router`);
@@ -99,7 +101,7 @@ export function createRouterList(o) {
   function makeRow() {
     const num = document.createTextNode('');
     const name = document.createTextNode('');
-    const r = el('div', 'sode-rlist__row', el('span', 'sode-pages__num', num), el('span', 'sode-pages__name', name));
+    const r = el('div', 'sode-rlist__row', el('span', 'bl-num bl-text-muted sode-pages__num', num), el('span', 'sode-pages__name', name));
     r.setAttribute('role', 'option');
     r.hidden = true;
     texts.set(r, { num, name });
@@ -147,9 +149,9 @@ export function createRouterList(o) {
     const n = sel.selected.size;
     selNote.textContent = `${n} selected`;
     addSel.disabled = off || !n;
-    addSel.dataset.pbTip = why || ADD_TIP;
+    setTip(addSel, why || ADD_TIP);
     find.disabled = !!why;
-    find.dataset.pbTip = why || FIND_TIP;
+    setTip(find, why || FIND_TIP);
     node.toggleAttribute('data-off', !!why);
     // While Follow the router is on nothing can be added, so the part hides. An empty list folds away and leaves its
     // room to the panel's list; Find stays, and the list opens again for what it finds.

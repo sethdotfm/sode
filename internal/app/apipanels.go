@@ -119,7 +119,7 @@ func (a *App) panelFor(w http.ResponseWriter, r *http.Request, cl *apiCtx, needE
 }
 
 func (a *App) reachPanel(cl *apiCtx, id string) (p Panel, read, edit bool) {
-	p, ok := a.panels.get(id)
+	p, ok := a.panels.Get(id)
 	if !ok || !validPanelID(id) {
 		return Panel{}, false, false
 	}
@@ -156,9 +156,12 @@ func readPanelBody(w http.ResponseWriter, r *http.Request, allowEmpty bool) (Pan
 const panelSaveFail = "the panel could not be saved"
 
 func (a *App) checkPanel(w http.ResponseWriter, p *Panel) bool {
-	err := validatePanel(p)
+	err := a.blankLayoutRouter(layoutOf(*p))
 	if err == nil {
-		p.Settings, err = levelsByRouter(p.Settings, a.r().cfg.DefaultRouter().UID)
+		err = validatePanel(p)
+	}
+	if err == nil {
+		p.Settings, err = levelsByRouter(p.Settings, a.blankRouter())
 	}
 	if err == nil {
 		err = a.nameFixed(p.Settings)
@@ -338,7 +341,7 @@ func (a *App) apiPanelUpdate(w http.ResponseWriter, r *http.Request, cl *apiCtx)
 	if old.Acts != panelActsPublic && p.Acts == panelActsPublic {
 		a.publicAgain(p.ID)
 	}
-	p, _ = a.panels.get(p.ID) // carries the new Rev
+	p, _ = a.panels.Get(p.ID) // carries the new Rev
 	a.apiEvent(cl.Actor, "panelUpdate", "ok", "panel "+p.ID+" "+p.Name, nil)
 	apiJSON(w, a.panelOut(p, true))
 }
@@ -487,7 +490,7 @@ func (a *App) apiPanelCopy(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 		return
 	}
 	skipped := a.panels.copyArt(src, made.ID)
-	made, _ = a.panels.get(made.ID)
+	made, _ = a.panels.Get(made.ID)
 	a.apiEvent(cl.Actor, "panelCopy", "ok", "panel "+made.ID+" copied from "+src.ID, nil)
 	out := a.panelOut(made, true)
 	if len(skipped) > 0 {

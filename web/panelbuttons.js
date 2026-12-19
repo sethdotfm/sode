@@ -26,12 +26,15 @@ import {
   guardCancel,
   GUARD_HOLD_MS,
 } from './panelmodel.js';
-import { buildGrid, paintGrid } from './panelview.js';
+import { buildGrid, paintGrid, pinEnds } from './panelview.js';
+import { onLayout } from './layout.js';
+import { bigScroll } from './bigscroll.js';
 import { withDefault, defaultsBy } from './panellook.js';
 import { pagesOf } from './panelpages.js';
 import { NAV_KINDS, landingPage, pageIndex, wrapOf } from './panelnav.js';
 import { savedPage, keepPage } from './pagekeep.js';
 import { tiesOn, crossing, affectedLines } from './paneltierules.js';
+import { setTone } from './tones.js';
 
 // The status of a take across routers that waits for its second Take.
 const tieAskText = (plan) => `${affectedLines(plan).join('. ')}. Press Take again to send.`;
@@ -87,10 +90,22 @@ export function buttonsBody(ctx, first) {
     const undone = err ? null : undoneOf(st, now);
     const ask = !err && !st.busy && tieAsk?.key === tieKey(st) ? tieAskText(tieAsk.plan) : '';
     showNote(ui.status, err ? errorText(err, names) : ask || undoneText(undone, names) || routersDownText(ctx.places(), down, cells));
-    ui.status.classList.toggle('sode-panel__status--ok', !!undone && !undone.failed.length);
+    const ok = !!undone && !undone.failed.length;
+    ui.status.classList.toggle('sode-panel__status--ok', ok);
+    setTone(ui.status, ok ? 'info' : 'error', 'text');
   };
-  const build = () => buildGrid(ui.grid, panel, cells, onPress, { down: holdDown, cancel: holdCancel }, art);
+  const build = () => {
+    const g = buildGrid(ui.grid, panel, cells, onPress, { down: holdDown, cancel: holdCancel }, art);
+    pinEnds(ui.ends, ui.grid, g.nodes, cells);
+    return g;
+  };
   let grid = build();
+  // On a phone the grid scrolls sideways past its last column that fits (panels.css).
+  const bars = embedded ? null : bigScroll(ui.grid, 'x', 'big', { phone: true });
+  const stopLayout = onLayout(() => {
+    grid = build();
+    render();
+  });
   // An unpainted Take cell is enabled and the cells have no text, so paint before the first poll.
   render();
 
@@ -258,6 +273,8 @@ export function buttonsBody(ctx, first) {
     stop() {
       stopped = true;
       clearTimeout(holdTimer);
+      stopLayout();
+      bars?.stop();
     },
   };
 }

@@ -5,8 +5,6 @@
 // (TestSaveFieldsMatchPage).
 export const SAVE_FIELDS = Object.freeze({
   browserDefaults: 'everyone-defaults',
-  brandText: 'branding',
-  brandBorder: 'branding',
   hiddenDsts: 'history',
   hiddenDstsRouter: 'history',
   levelColors: 'level-colors',

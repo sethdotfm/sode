@@ -1,18 +1,17 @@
 // Imported by the Sode page and the panels pages, so a watcher is told on either.
-import { el, icon, onMsg, wsSend } from './core.js';
+import { el, icon, onMsg, wsSend, setTip } from './core.js';
 import { noticeText, badgeText, bannerText, clearNote, shouldNotify, lostText } from './panelwatchrules.js';
+import { tone } from './tones.js';
 
 const TOAST_MS = 20000;
-// A panel that came back is healthy, so its toast has no color (docs/color-roles.md).
-const TOAST = { warn: 'pb-toast pb-toast--warn', error: 'pb-toast pb-toast--error' };
 let stack = null;
 let badge = null;
 
 function host() {
   if (stack) return stack;
-  stack = el('div', 'pb-toast-stack');
+  stack = el('div', 'bl-toast-stack sode-toasts');
   stack.setAttribute('aria-live', 'polite');
-  badge = el('a', 'pb-badge pb-badge--error pb-tip--end');
+  badge = el('a', tone('error', 'badge'));
   badge.href = 'panels';
   badge.hidden = true;
   badge.dataset.panelBadge = '';
@@ -30,15 +29,16 @@ function toast(n) {
   if (n.state === 'back') counters.get(counterKey(n))?.();
   const title = el('a', 'sode__toast-link', t.title);
   title.href = `panels/${n.panel}`;
-  const msg = el('div', 'pb-toast__msg', t.text);
-  const close = el('button', 'pb-btn pb-btn--ghost pb-btn--icon pb-btn--sm pb-toast__close', icon('x'));
+  const msg = el('div', 'bl-toast__msg', t.text);
+  const close = el('button', 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm bl-toast__close', icon('x'));
   close.type = 'button';
   close.setAttribute('aria-label', 'Dismiss');
   const node = el(
     'div',
-    TOAST[t.kind] || 'pb-toast',
-    el('span', 'pb-toast__icon', icon(t.kind === 'ok' ? 'wifi' : 'wifi-off')),
-    el('div', 'pb-toast__body', el('div', 'pb-toast__title', title), msg),
+    // A panel that came back is healthy, so its toast has no color (tones.js).
+    tone(t.kind, 'toast'),
+    el('span', 'bl-toast__icon', icon(t.kind === 'ok' ? 'wifi' : 'wifi-off')),
+    el('div', 'bl-toast__body', el('div', 'bl-toast__title', title), msg),
     close,
   );
   node.dataset.panelToast = n.state;
@@ -105,13 +105,13 @@ function alarm(action) {
 function bannerNode() {
   const t = bannerText(offline);
   const act = (label, action) => {
-    const b = el('button', 'pb-btn pb-btn--outline pb-btn--sm', label);
+    const b = el('button', 'bl-btn bl-btn--sm', label);
     b.type = 'button';
     b.dataset.panelAlarm = action;
     b.addEventListener('click', () => alarm(action));
     return b;
   };
-  const toggle = el('button', 'pb-btn pb-btn--outline pb-btn--sm', 'Clear', icon(menuOpen ? 'chevron-left' : 'chevron-right'));
+  const toggle = el('button', 'bl-btn bl-btn--sm', 'Clear', icon(menuOpen ? 'chevron-left' : 'chevron-right'));
   toggle.type = 'button';
   toggle.dataset.panelAlarm = 'menu';
   toggle.setAttribute('aria-expanded', String(menuOpen));
@@ -121,14 +121,14 @@ function bannerNode() {
     drawBanners();
     box?.querySelector('[data-panel-alarm="menu"]')?.focus();
   });
-  const link = el('a', 'pb-btn pb-btn--sm', 'Open panels');
+  const link = el('a', 'bl-btn bl-btn--sm', 'Open panels');
   link.href = 'panels';
   const acts = el('div', 'sode__outage-acts', link, toggle);
   if (menuOpen) acts.append(act('Clear alarm for now', 'clear'), act(clearNote(offline).stop, 'stop'));
   return el(
     'div',
     'sode__banner-in',
-    el('div', 'pb-alert pb-alert--error', icon('wifi-off'), el('div', 'sode__banner-body', el('div', 'pb-alert__title', t.title), t.text), acts),
+    el('div', tone('error', 'alert'), icon('wifi-off'), el('div', 'sode__banner-body', el('div', 'bl-alert__title', t.title), t.text), acts),
   );
 }
 
@@ -149,7 +149,7 @@ function setBadge(rows) {
   drawBanners();
   badge.hidden = rows.length === 0 || banners.length > 0;
   badge.textContent = rows.length ? badgeText(rows) : '';
-  badge.dataset.pbTip = rows.map((r) => `${r.name}: ${r.device}`).join('\n');
+  setTip(badge, rows.map((r) => `${r.name}: ${r.device}`).join('\n'), 'end');
 }
 
 export const notifyPermission = () => (typeof Notification === 'undefined' ? 'unsupported' : Notification.permission);

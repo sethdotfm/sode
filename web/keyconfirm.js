@@ -1,9 +1,10 @@
 // Desktop confirm dialog (#confirm): churning key, lockout, Esc. The page wires its keys and decides what a close or send does.
 // The caller supplies the plan with its wording and summary, so a page without the plan module can use it.
 
-import { $, el, on } from './core.js';
+import { $, el, on, commitLook } from './core.js';
 import { lockout } from './lockout.js';
 import { churnKey } from './lockrules.js';
+import { focusBox } from './dialogkeys.js';
 
 // verb(plan) is the word for the title and button; summary(plan, { prot, spaceHint }) the body nodes; prompt(key, plan)
 // the foot's nodes. spaceHint: the
@@ -51,9 +52,11 @@ export function keyConfirm({ prompt, verb: verbOf, summary, enter = () => false,
       $('confirm-body').replaceChildren(...summary(plan, { prot, spaceHint }), el('div', 'sode__prompt', ...prompt(keyEl, plan)));
       $('confirm-ok').textContent = `${verb[0].toUpperCase()}${verb.slice(1)} (${key.toUpperCase()})`;
       $('confirm-ok').disabled = true;
+      commitLook($('confirm-ok'));
       $('confirm').hidden = false;
       shown = api;
-      $('confirm-dialog').focus();
+      // The dialog takes the keys (the letter, Enter, Esc).
+      focusBox($('confirm-dialog'));
       cur = {
         plan,
         prot,
@@ -61,6 +64,7 @@ export function keyConfirm({ prompt, verb: verbOf, summary, enter = () => false,
         lock: lockout(() => {
           keyEl.classList.remove('sode__key--locked');
           $('confirm-ok').disabled = false;
+          commitLook($('confirm-ok'));
         }, cfg()),
       };
     },

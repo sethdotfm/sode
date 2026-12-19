@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // foreign makes a file look like another install's.
@@ -94,7 +95,7 @@ func TestAddImportWritesOneSavesRow(t *testing.T) {
 		t.Fatalf("one import wrote %d rows", len(rows))
 	}
 	e := rows[0]
-	if e.Kind != kindSettings || e.Why != "import" || e.By != "Ada" || e.Save.Import == nil || e.Save.Import.Mode != importAdd {
+	if e.Kind != logstore.KindSettings || e.Why != "import" || e.By != "Ada" || e.Save.Import == nil || e.Save.Import.Mode != importAdd {
 		t.Fatalf("row: %+v", e)
 	}
 	got := map[string]int{}
@@ -131,11 +132,11 @@ func TestAddImportKeepsInstallUID(t *testing.T) {
 	a, c, tok := importApp(t)
 	uid := a.r().cfg.InstallUID
 	file := foreign(t, exported(t, a, tok, exportReq{Categories: []string{catSettings}}))
-	lifeCommit(t, a, func(cfg *config.Config) { cfg.BrandText = "Live" })
+	lifeCommit(t, a, func(cfg *config.Config) { cfg.HiddenDsts = "Live" })
 	grantRecheck(a, c)
 	applied(t, postApply(t, a, tok, file, importReq{Mode: importAdd}))
-	if cfg := a.r().cfg; cfg.InstallUID != uid || cfg.BrandText != "" {
-		t.Fatalf("install UID %q (was %q), brand %q", cfg.InstallUID, uid, cfg.BrandText)
+	if cfg := a.r().cfg; cfg.InstallUID != uid || cfg.HiddenDsts != "" {
+		t.Fatalf("install UID %q (was %q), hidden destinations %q", cfg.InstallUID, uid, cfg.HiddenDsts)
 	}
 }
 
@@ -329,7 +330,7 @@ func TestAddImportRefusesPanelWithBadArt(t *testing.T) {
 		if it := res.Plan.Categories[catPanels].Items[0]; it.Refused == "" {
 			t.Errorf("%s: not refused: %+v", name, it)
 		}
-		if lp, _ := a.panels.get(p.ID); len(lp.Art) != 1 || lp.Cols != 2 {
+		if lp, _ := a.panels.Get(p.ID); len(lp.Art) != 1 || lp.Cols != 2 {
 			t.Errorf("%s: live panel: %+v", name, lp)
 		}
 	}
@@ -356,7 +357,7 @@ func TestAddImportUseNewPanelSlugTaken(t *testing.T) {
 	}
 	grantRecheck(a, c)
 	res := applied(t, postApply(t, a, tok, file, importReq{Mode: importAdd}))
-	if got, _ := a.panels.get(desk.ID); len(res.Failed) != 0 || got.Cols != 1 || got.Slug != "front" {
+	if got, _ := a.panels.Get(desk.ID); len(res.Failed) != 0 || got.Cols != 1 || got.Slug != "front" {
 		t.Fatalf("failed %v, desk %+v", res.Failed, got)
 	}
 }
@@ -386,18 +387,18 @@ func TestAddImportUsersWithoutIDsKeepApart(t *testing.T) {
 func TestAddImportSettingsKeepKeysTheFileLacks(t *testing.T) {
 	a, c, tok := importApp(t)
 	files := map[string]string{}
-	for name, b := range unzipAll(t, exported(t, a, tok, exportReq{Categories: []string{catSettings}, Sections: []string{"branding", "confirm"}})) {
+	for name, b := range unzipAll(t, exported(t, a, tok, exportReq{Categories: []string{catSettings}, Sections: []string{"history", "confirm"}})) {
 		files[name] = string(b)
 	}
 	files["settings.yaml"] = regexp.MustCompile(`(?m)^\s*confirmLockoutMs: .*\n`).ReplaceAllString(files["settings.yaml"], "")
 	lifeCommit(t, a, func(cfg *config.Config) {
-		cfg.ConfirmLockoutMs, cfg.ConfirmEnter, cfg.BrandText = 900, !cfg.ConfirmEnter, "X"
+		cfg.ConfirmLockoutMs, cfg.ConfirmEnter, cfg.HiddenDsts = 900, !cfg.ConfirmEnter, "X"
 	})
 	enter := a.r().cfg.ConfirmEnter
 	grantRecheck(a, c)
 	applied(t, postApply(t, a, tok, zipOf(t, files), importReq{Mode: importAdd}))
-	if cfg := a.r().cfg; cfg.ConfirmLockoutMs != 900 || cfg.ConfirmEnter == enter || cfg.BrandText != "" {
-		t.Fatalf("lockout %d, enter %v, brand %q", cfg.ConfirmLockoutMs, cfg.ConfirmEnter, cfg.BrandText)
+	if cfg := a.r().cfg; cfg.ConfirmLockoutMs != 900 || cfg.ConfirmEnter == enter || cfg.HiddenDsts != "" {
+		t.Fatalf("lockout %d, enter %v, hidden destinations %q", cfg.ConfirmLockoutMs, cfg.ConfirmEnter, cfg.HiddenDsts)
 	}
 }
 
@@ -409,14 +410,14 @@ func TestAddImportSettingsKeepNestedKeysTheFileLacks(t *testing.T) {
 	for name, b := range unzipAll(t, exported(t, a, tok, exportReq{Categories: []string{catSettings}, Sections: secs})) {
 		files[name] = string(b)
 	}
-	files["settings.yaml"] = regexp.MustCompile(`(?m)^\s+(panel|logReads|compact|noAutoLock): .*\n`).ReplaceAllString(files["settings.yaml"], "")
+	files["settings.yaml"] = regexp.MustCompile(`(?m)^\s+(panel|logReads|flip|noAutoLock): .*\n`).ReplaceAllString(files["settings.yaml"], "")
 	lifeCommit(t, a, func(cfg *config.Config) {
-		cfg.Locks.Panel, cfg.API.LogReads, cfg.DeviceDefaults.Compact, cfg.NewUserDefaults.NoAutoLock = true, true, true, true
+		cfg.Locks.Panel, cfg.API.LogReads, cfg.DeviceDefaults.Flip, cfg.NewUserDefaults.NoAutoLock = true, true, true, true
 	})
 	grantRecheck(a, c)
 	applied(t, postApply(t, a, tok, zipOf(t, files), importReq{Mode: importAdd}))
-	if cfg := a.r().cfg; !cfg.Locks.Panel || !cfg.API.LogReads || !cfg.DeviceDefaults.Compact || !cfg.NewUserDefaults.NoAutoLock {
-		t.Fatalf("locks %+v, api %+v, compact %v, new users %+v", cfg.Locks, cfg.API, cfg.DeviceDefaults.Compact, cfg.NewUserDefaults)
+	if cfg := a.r().cfg; !cfg.Locks.Panel || !cfg.API.LogReads || !cfg.DeviceDefaults.Flip || !cfg.NewUserDefaults.NoAutoLock {
+		t.Fatalf("locks %+v, api %+v, flip %v, new users %+v", cfg.Locks, cfg.API, cfg.DeviceDefaults.Flip, cfg.NewUserDefaults)
 	}
 }
 

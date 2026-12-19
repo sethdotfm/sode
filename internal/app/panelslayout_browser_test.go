@@ -86,15 +86,15 @@ func TestChromePanelsListLayout(t *testing.T) {
 
 	// The Open now rows share columns, and each watch box follows its Reload.
 	b.sameLeft("instance names", "#panels-open .sode-ov__inst > .sode-ov__name")
-	b.sameLeft("instance badges", "#panels-open .sode-ov__inst > .pb-badge")
+	b.sameLeft("instance badges", "#panels-open .sode-ov__inst > .bl-badge")
 	b.sameLeft("Reload buttons", "#panels-open [data-reload-instance]")
 	b.sameLeft("instance watch boxes", "#panels-open .sode-ov__watchone")
-	b.gapX("the watch box follows Reload", "--pb-space-3", "#panels-open li:first-child [data-reload-instance]", "#panels-open li:first-child .sode-ov__watchone")
+	b.gapX("the watch box follows Reload", "--bl-space-3", "#panels-open li:first-child [data-reload-instance]", "#panels-open li:first-child .sode-ov__watchone")
 	b.sameMiddle("Open now heading and Reload all", "#panels-open .sode-ov__openhead > .sode-ov__group", "#panels-open [data-reload-all]")
 	if got := text(`#panels-open .sode-ov__watchone`); got != "Notify me" {
 		t.Errorf("instance watch box %q", got)
 	}
-	if got, _ := b.eval(`document.querySelector('#panels-open .sode-ov__watchone').dataset.pbTip`).(string); got != "Notify me when this instance is offline" {
+	if got, _ := b.eval(`document.querySelector('#panels-open .sode-ov__watchone').dataset.sodeTip`).(string); got != "Notify me when this instance is offline" {
 		t.Errorf("instance watch tip %q", got)
 	}
 	if got := text(`.sode-ov__watch`); got != "Notify me when this panel is offline" {
@@ -109,17 +109,17 @@ func TestChromePanelsListLayout(t *testing.T) {
 	// The picture starts on the title's edge, with no frame.
 	b.sameLeft("picture on the title's edge", ".sode-ov__title", ".sode-ov__big .sode-ov__thumb > i:first-child")
 
-	// The key hint takes the button's colors.
-	if !b.eval(`[...document.querySelectorAll('.sode-ov__kbd')].every((k) => { const c = getComputedStyle(k), p = getComputedStyle(k.parentElement); return c.backgroundColor === 'rgba(0, 0, 0, 0)' && c.color === p.color && c.borderTopStyle === 'solid'; })`).(bool) {
-		t.Error("a key hint has its own background or color")
+	// The key hint is the kit's key cap: a sunken well with a solid rim.
+	if !b.eval(`(() => { const ks = [...document.querySelectorAll('.sode-ov__kbd')], w = document.createElement('kbd'); document.body.append(w); const want = getComputedStyle(w).backgroundColor; w.remove(); return ks.length > 0 && ks.every((k) => { const c = getComputedStyle(k); return k.localName === 'kbd' && c.backgroundColor === want && c.borderTopStyle === 'solid'; }); })()`).(bool) {
+		t.Error("a key hint is not the kit's key cap")
 	}
 
-	// The armed Delete says what the next press does, in the same place and size. It is outline, not danger:
-	// red is for a failure only (docs/color-roles.md).
+	// The armed Delete says what the next press does, in the same place and size. It is the kit's danger button, as
+	// the kit's GUIDE.md gives red to an action that cannot be undone (ADR 0014 addendum, docs/color-roles.md).
 	del := `document.querySelector('#panels-detail [data-act="delete"]')`
 	before := b.boxes("#panels-detail [data-act=\"delete\"]")
 	b.eval(del + `.click(); true`)
-	b.waitFor("armed Delete", del+`?.textContent.trim() === 'Press again to delete' && `+del+`.classList.contains('pb-btn--outline') && !`+del+`.classList.contains('pb-btn--ghost')`)
+	b.waitFor("armed Delete", del+`?.textContent.trim() === 'Press again to delete' && `+del+`.classList.contains('bl-btn--danger') && !`+del+`.classList.contains('bl-btn--ghost')`)
 	b.shot("delete-armed")
 	if after := b.boxes("#panels-detail [data-act=\"delete\"]"); len(before) != 1 || len(after) != 1 || before[0].Left-after[0].Left > 0.5 || after[0].Left-before[0].Left > 0.5 || before[0].Right-after[0].Right > 0.5 || after[0].Right-before[0].Right > 0.5 {
 		t.Errorf("armed Delete moved: %+v to %+v", before, after)
@@ -130,7 +130,10 @@ func TestChromePanelsListLayout(t *testing.T) {
 	b.eval(`(() => { const f = document.getElementById('panels-find'); f.value = 'zzz'; f.dispatchEvent(new Event('input', { bubbles: true })); })()`)
 	b.waitFor("no match", `document.querySelector('.sode-ov__empty')?.firstChild?.textContent === 'No panel has "zzz" in its name.' && !!document.querySelector('.sode-ov__empty [data-clear-find]')`)
 	b.shot("find-empty")
-	b.sameLeft("empty line on the Find box's edge", "#panels-find", ".sode-ov__empty")
+	b.waitFor("the kit's empty state, in the list's middle", `(() => {
+		const e = document.querySelector('.sode-ov__empty'), l = document.getElementById('panels-list').getBoundingClientRect(), r = e.getBoundingClientRect();
+		return e.classList.contains('bl-empty') && Math.abs((r.left + r.right) / 2 - (l.left + l.right) / 2) < 1;
+	})()`)
 	b.eval(`document.querySelector('.sode-ov__empty [data-clear-find]').click(); true`)
 	b.waitFor("Clear brings the rows back", `document.querySelectorAll('.sode-ov__item').length === 5 && document.getElementById('panels-find').value === '' && document.activeElement?.id === 'panels-find'`)
 
@@ -139,9 +142,9 @@ func TestChromePanelsListLayout(t *testing.T) {
 	b.eval(row(studio) + `.click(); true`)
 	b.waitFor("Delete disarmed", del+`?.textContent.trim() === 'Delete'`)
 	b.shot("narrow")
-	b.noClip("action buttons at 960 px", ".sode-ov__acts .pb-btn")
+	b.noClip("action buttons at 960 px", ".sode-ov__acts .bl-btn")
 	if !b.eval(`(() => {
-		const r = [...document.querySelectorAll('.sode-ov__acts .pb-btn')].map((x) => x.getBoundingClientRect());
+		const r = [...document.querySelectorAll('.sode-ov__acts .bl-btn')].map((x) => x.getBoundingClientRect());
 		const over = (p, q) => p.left < q.right - 0.5 && q.left < p.right - 0.5 && p.top < q.bottom - 0.5 && q.top < p.bottom - 0.5;
 		const pane = document.querySelector('.sode-ov__pane').getBoundingClientRect();
 		return r.length >= 6 && r.every((p, i) => p.right <= pane.right + 0.5 && r.every((q, j) => i === j || !over(p, q)));

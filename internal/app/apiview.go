@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // The one place a caller's visibility applies (ADR 0004). Read-only rights show everything. Hidden rights drop
@@ -11,7 +12,8 @@ import (
 // of levels only refuses commands. A number is visible on its own router only (on), as a Rights check matches it.
 type apiView struct {
 	rights config.Rights
-	// first is the settings UID of the first router, for a blank router and for firstUnit (rightsUID).
+	// first is the settings UID of the default router, for firstUnit before renameFirstMu (rightsUID). A blank router
+	// is no router, so a hidden caller sees none of its numbers.
 	first, firstUnit string
 }
 
@@ -29,7 +31,7 @@ func (a *App) viewOf(rt config.Rights) apiView {
 func (v apiView) Hidden() bool { return v.rights.Hidden() }
 
 func (v apiView) ref(f config.Ref) config.Ref {
-	if f.Router == "" || f.Router == v.firstUnit {
+	if f.Router == v.firstUnit {
 		f.Router = v.first
 	}
 	return config.Ref{Router: f.Router, N: f.N}
@@ -45,7 +47,7 @@ type routerView struct {
 	uid string
 }
 
-// on gives the view of router uid; blank is the first router.
+// on gives the view of router uid.
 func (v apiView) on(uid string) routerView { return routerView{v, uid} }
 
 func (rv routerView) Source(n int) bool { return rv.v.source(config.Ref{Router: rv.uid, N: n}) }
@@ -73,7 +75,7 @@ func (v apiView) WholePreset(p config.Preset) bool {
 
 // false drops the entry. A level whose Before source (Prev) is hidden goes, so no Undo built from the result names it.
 // A Group's size would count hidden routes, so it is cleared for a hidden caller.
-func (v apiView) Entry(e Entry) (Entry, bool) {
+func (v apiView) Entry(e logstore.Entry) (logstore.Entry, bool) {
 	if !v.Hidden() {
 		return e, true
 	}
@@ -86,7 +88,7 @@ func (v apiView) Entry(e Entry) (Entry, bool) {
 	if !rv.Destination(e.Dst) || (src >= 0 && !srcRV.Source(src)) {
 		return e, false
 	}
-	e = cloneEntry(e)
+	e = e.Clone()
 	e.Hops = v.hops(e.Hops)
 	for i := range e.ViaPrev {
 		if o := e.ViaPrev[i].Origin; o != nil && !v.on(o.Router).Source(o.N) {
@@ -95,7 +97,7 @@ func (v apiView) Entry(e Entry) (Entry, bool) {
 	}
 	// As the Affected destinations of a 409 body: a destination that the caller cannot see goes, with its number,
 	// and AlsoOthers counts it.
-	e.Also = slices.DeleteFunc(e.Also, func(al TieAlso) bool {
+	e.Also = slices.DeleteFunc(e.Also, func(al logstore.TieAlso) bool {
 		if v.on(al.Router).Destination(al.N) {
 			return false
 		}

@@ -30,15 +30,17 @@ type Profile struct {
 // Go twin of PREFS in web/prefs.js; keep in step (TestPrefTable).
 var PrefValues = map[string][]string{
 	"theme":         {"system", "light", "dark"},
+	"scale":         {"100", "115", "130", "150"},
+	"density":       {"1", "2", "3"},
 	"layout":        {"auto", "phone", "desktop"},
 	"clock":         {"24", "12", "locale"},
 	"flip":          {"on", "off"},
+	"hideHistory":   {"on", "off"},
 	"scrollTop":     {"on", "off"},
 	"setStack":      {"and", "or"},
 	"nextMode":      {"number", "fuzzy"},
 	"stackGap":      {"0", "10", "30", "60", "120", "300"},
 	"searchFilters": {"on", "off"},
-	"compact":       {"on", "off"},
 	"paletteChar":   paletteValues(),
 }
 
@@ -89,7 +91,7 @@ func (p Profile) Normalized() Profile {
 func (c *Config) normalizeProfiles() {
 	for i := range c.Users {
 		p := c.Users[i].Profile.Normalized()
-		p.Presets = normalizePresets(p.Presets, c.DefaultRouter().UID)
+		p.Presets = normalizePresets(p.Presets, c.oneRouter())
 		// Normalized is what the browser gets; the file keeps prefs a newer release wrote.
 		p.Prefs = WithUnknownPrefs(p.Prefs, c.Users[i].Profile.Prefs)
 		if p.Empty() {

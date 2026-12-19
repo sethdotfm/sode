@@ -1,5 +1,5 @@
 // Holds no state of its own: paintGrid is called after every change.
-import { el, icon } from './core.js';
+import { el, icon, commitLook, whyTip } from './core.js';
 import { artOf, artBOf, artBBadge, cellScale, textHidden } from './panellook.js';
 import { currentLabel, nameCellText, presetKey, presetName, SHOW_KINDS, cellDown } from './panelrules.js';
 import { PAGE_KINDS, pageCellText } from './pagecells.js';
@@ -32,16 +32,17 @@ export function artNode(cell, art) {
   const b = artBOf(cell);
   if (!a && !b) return null;
   const badge = artBBadge(cell);
-  const row = el('div', `sode-panel__art${a && !a.icon ? ' sode-panel__art--fill' : ''}`);
+  const row = el('div', `bl-text-strong sode-panel__art${a && !a.icon ? ' sode-panel__art--fill' : ''}`);
   row.setAttribute('aria-hidden', 'true');
   if (a?.icon) {
     const svg = icon(a.icon, false);
-    svg.setAttribute('class', 'pb-icon sode-panel__art-a');
+    svg.setAttribute('class', 'bl-icon sode-panel__art-a');
     row.append(svg);
   } else if (a) {
     row.append(artImage('sode-panel__art-a', art, a.id, a.lib));
   }
-  if (b) row.append(el('span', `sode-panel__art-b${b.length > 1 ? ' sode-panel__art-b--wide' : ''}${badge ? ' sode-panel__art-b--badge' : ''}`, b));
+  if (b)
+    row.append(el('span', `bl-num sode-panel__art-b${b.length > 1 ? ' sode-panel__art-b--wide' : ''}${badge ? ' bl-badge sode-panel__art-b--badge' : ''}`, b));
   return row;
 }
 
@@ -80,7 +81,7 @@ function fill(b, ...kids) {
 function statusIcon(status) {
   if (!status) return null;
   const i = icon(status === 'broken' ? 'unlink' : 'arrow-right-left');
-  i.classList.add('sode-panel__status-mark');
+  i.classList.add('bl-icon--warn', 'sode-panel__status-mark');
   i.setAttribute('role', 'img');
   i.setAttribute('aria-label', STATUS_TEXT[status]);
   i.dataset.status = status;
@@ -94,7 +95,7 @@ function paintDown(b, cell, down) {
   if (on === !!b._down) return;
   if (on) {
     b._down = icon('server-off');
-    b._down.classList.add('sode-panel__status-mark', 'sode-panel__status-mark--down');
+    b._down.classList.add('bl-icon--error', 'sode-panel__status-mark', 'sode-panel__status-mark--down');
     b._down.removeAttribute('aria-hidden');
     b._down.setAttribute('role', 'img');
     b._down.setAttribute('aria-label', 'Router down');
@@ -107,19 +108,32 @@ function paintDown(b, cell, down) {
   }
 }
 
+// The kit part of each kind; a kind not named is a plain bl-btn.
+const CELL_CLASS = {
+  source: 'bl-btn bl-xpt bl-xpt--source',
+  destination: 'bl-btn bl-xpt bl-xpt--dest',
+  take: 'bl-btn bl-btn--commit sode-panel__take',
+  ...Object.fromEntries(SHOW_KINDS.map((k) => [k, 'bl-panel'])),
+};
+
 // hold is { down(cell), cancel() } for a Take cell with a hold guard: pointer or Enter and Space start it, and a leave ends it.
 // art is createArt's answer, for cells with uploaded artwork.
 export function buildGrid(host, panel, cells, onPress, hold, art) {
   host.replaceChildren();
-  host.style.gridTemplate = `repeat(${panel.rows}, 1fr) / repeat(${panel.cols}, 1fr)`;
-  host.style.aspectRatio = `${panel.cols} / ${panel.rows}`;
-  host.style.setProperty('--sode-cols', panel.cols);
-  host.style.setProperty('--sode-rows', panel.rows);
+  // --sode-cell-min is 0 but on a phone (panels.css), where the cells keep a width that holds a word.
+  host.style.gridTemplate = `repeat(${panel.rows}, 1fr) / repeat(${panel.cols}, minmax(var(--sode-cell-min, 0px), 1fr))`;
+  // Square cells, except on a phone, where the grid fills the screen (panels.css).
+  host.style.setProperty('--sode-ratio', `${panel.cols} / ${panel.rows}`);
+  // On the page too, so the header can end where the grid ends (panels.css).
+  for (const n of [host, host.parentElement]) {
+    n?.style.setProperty('--sode-cols', panel.cols);
+    n?.style.setProperty('--sode-rows', panel.rows);
+  }
   const nodes = cells.map((cell) => {
-    const cls = cell.kind === 'take' ? 'pb-btn pb-btn--commit sode-panel__take' : 'pb-btn pb-xpt';
-    const b = el('button', `sode-panel__cell sode-panel__cell--${cell.kind} ${cls}`);
-    b.type = 'button';
-    b.disabled = SHOW_KINDS.includes(cell.kind);
+    // A label cell shows text and a press does nothing, so it is a kit panel, not a button.
+    const label = SHOW_KINDS.includes(cell.kind);
+    const b = el(label ? 'div' : 'button', `sode-panel__cell sode-panel__cell--${cell.kind} ${CELL_CLASS[cell.kind] || 'bl-btn'}`);
+    if (!label) b.type = 'button';
     if (cell.fontSize) b.style.setProperty('--cell-fs', cellScale(cell));
     b._art = artNode(cell, art);
     if (b._art) b.append(b._art);
@@ -127,7 +141,7 @@ export function buildGrid(host, panel, cells, onPress, hold, art) {
     if (b._status) b.append(b._status);
     if (textHidden(cell)) b.dataset.hideText = '1';
     b.style.gridArea = `${cell.r} / ${cell.c} / span ${cell.rs} / span ${cell.cs}`;
-    b.addEventListener('click', () => onPress(cell));
+    if (!label) b.addEventListener('click', () => onPress(cell));
     if (cell.kind === 'take' && hold) {
       b.addEventListener('pointerdown', () => hold.down(cell));
       for (const ev of ['pointerup', 'pointerleave', 'pointercancel', 'blur']) b.addEventListener(ev, hold.cancel);
@@ -138,6 +152,25 @@ export function buildGrid(host, panel, cells, onPress, hold, art) {
     return b;
   });
   return { cells, nodes };
+}
+
+// The phone's grid scrolls sideways when its cells do not fit. So its Clear and Take cells go to the bar under it and
+// never leave the screen (AGENTS.md: never hide an action). The nodes keep their listeners; buildGrid empties
+// the grid only, so the bar is emptied here on each build. The rows and columns that only they held go too, so the
+// grid does not scroll to an empty place.
+export function pinEnds(bar, host, nodes, cells) {
+  if (!bar) return;
+  const row = bar.firstElementChild;
+  const phone = document.documentElement.dataset.layout === 'phone';
+  const end = (i) => cells[i].kind === 'clear' || cells[i].kind === 'take';
+  row.replaceChildren(...(phone ? nodes.filter((_, i) => end(i)) : []));
+  bar.hidden = !row.children.length;
+  const kept = cells.filter((_, i) => !end(i));
+  if (bar.hidden || !kept.length) return;
+  const rows = Math.max(...kept.map((c) => c.r + c.rs - 1));
+  const cols = Math.max(...kept.map((c) => c.c + c.cs - 1));
+  host.style.gridTemplate = `repeat(${rows}, 1fr) / repeat(${cols}, minmax(var(--sode-cell-min, 0px), 1fr))`;
+  host.style.setProperty('--sode-rows', rows);
 }
 
 const markIcon = () => {
@@ -155,7 +188,7 @@ function paintSource(b, cell, { st, env, names }) {
 function paintDestination(b, cell, { st, env, names, now }) {
   b.dataset.s = destinationState(st, cell.n);
   b.dataset.v = st.view?.dst === cell.n ? '1' : '';
-  b.classList.toggle('pb-xpt--protected', env.protectedDsts.has(cell.n));
+  b.classList.toggle('bl-xpt--protected', env.protectedDsts.has(cell.n));
   const name = el('span', '', el('span', 'sode-panel__text', names.of(cell)));
   const shown = resultShown(st, cell.n, now);
   const mark = shown && icon(RESULT_ICON[shown.result]);
@@ -223,6 +256,14 @@ function takeLabel(st, cell, now) {
   return st.guard === 'hold' ? 'Hold to take' : 'Take';
 }
 
+// Why a Take cell is off (core.js whyTip). In Instant mode the cell has nothing to say, since a press of a source takes.
+function takeWhy(st, env, on) {
+  if (on || st.busy || st.mode !== 'take') return '';
+  if (!st.staged.length) return 'Nothing to take: no route is staged.';
+  if (st.staged.some((x) => env.protectedDsts?.has(x.dst))) return 'A staged destination is protected.';
+  return 'A staged route has no levels.';
+}
+
 export function paintGrid(grid, ctx) {
   const on = armed(ctx.st, ctx.env);
   grid.cells.forEach((cell, i) => {
@@ -239,9 +280,12 @@ export function paintGrid(grid, ctx) {
     else if (NAV_KINDS.includes(cell.kind)) paintNav(b, cell, ctx);
     else {
       fill(b, el('span', 'sode-panel__text', takeLabel(ctx.st, cell, ctx.now)));
-      b.dataset.guard = ctx.st.holdAt ? 'holding' : guardWaiting(ctx.st, ctx.now) ? 'waiting' : '';
+      // Sode's own hold and double-press guard, with its own name: the kit's guard script (ADR 0014) is not loaded.
+      b.dataset.sodeGuard = ctx.st.holdAt ? 'holding' : guardWaiting(ctx.st, ctx.now) ? 'waiting' : '';
       b.style.setProperty('--wait-ms', `${ctx.st.holdAt ? GUARD_HOLD_MS : GUARD_DOUBLE_MS}ms`);
       b.disabled = !on;
+      commitLook(b, true);
+      whyTip(b, takeWhy(ctx.st, ctx.env, on));
       b.classList.toggle('sode-panel__take--armed', on);
     }
   });

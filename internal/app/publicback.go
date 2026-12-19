@@ -46,7 +46,7 @@ func (a *App) publicAgain(ids ...string) {
 	refs := map[string]bool{}
 	// Resolved with the monitor unlocked: the panel store has its own lock.
 	for _, ref := range a.mon.keylessRefs() {
-		p, ok := a.panels.get(a.panelIDOf(ref))
+		p, ok := a.panels.Get(a.panelIDOf(ref))
 		if !ok || p.Acts != panelActsPublic || (len(ids) > 0 && !slices.Contains(ids, p.ID)) {
 			continue
 		}

@@ -1,42 +1,11 @@
 package app
 
 import (
-	"errors"
 	"strings"
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
 )
-
-// A Settings save whose message has no locks / autoLockMinutes key must keep
-// the live values, not decode to "every lock off". Such a message comes from a
-// page from before they were form fields.
-func TestSaveWithoutLocksKeepsThem(t *testing.T) {
-	a := userApp(t, true)
-	admin := &client{ip: "10.0.0.9"}
-	if err := a.UserUnlock(admin, "2468"); err != nil {
-		t.Fatal(err)
-	}
-	w := a.r().cfg
-	w.AutoLockMinutes = 7
-	if err := a.SaveSettings(admin, w); err != nil {
-		t.Fatal(err)
-	}
-	setFlags(t, a, "Ana", true, false)
-	ana := &client{ip: "10.0.0.1"}
-	if err := a.UserUnlock(ana, "1234"); err != nil {
-		t.Fatal(err)
-	}
-	for _, who := range []string{"admin", "trusted"} {
-		c := map[string]*client{"admin": admin, "trusted": ana}[who]
-		if err := pageSave(t, a, c, map[string]any{"levelColors": []string{"#abcdef"}}, "locks", "autoLockMinutes"); err != nil {
-			t.Fatalf("%s: %v", who, err)
-		}
-		if got := a.r().cfg; !got.Locks.Main || !got.Locks.Log || got.AutoLockMinutes != 7 {
-			t.Fatalf("%s: a save without locks turned them off: %+v", who, got.Locks)
-		}
-	}
-}
 
 func TestLocksNeedAnAdministrator(t *testing.T) {
 	a := userApp(t, true)
@@ -52,27 +21,21 @@ func TestLocksNeedAnAdministrator(t *testing.T) {
 	} {
 		cfg := a.r().cfg
 		mut(&cfg)
-		err := a.SaveSettings(ana, cfg)
-		var g guardedErr
-		if !errors.As(err, &g) || !isRoleErr(err) {
-			t.Errorf("%s: trusted user got %v, want guardedErr", name, err)
+		r := mustRefuse(t, a, ana, map[string]any{"locks": cfg.Locks, "autoLockMinutes": cfg.AutoLockMinutes})
+		if r.Reason != reasonRole {
+			t.Errorf("%s: trusted user got %+v, want %q", name, r, reasonRole)
 		}
 	}
 	if got := a.r().cfg; !got.Locks.Main || !got.Locks.Log || got.AutoLockMinutes != 0 {
 		t.Fatalf("a refused save changed the locks: %+v", got)
 	}
-	if err := a.SaveSettings(ana, a.r().cfg); err != nil {
-		t.Fatalf("unchanged locks: %v", err)
-	}
 	admin := &client{ip: "10.0.0.9"}
 	if err := a.UserUnlock(admin, "2468"); err != nil {
 		t.Fatal(err)
 	}
-	cfg := a.r().cfg
-	cfg.Locks.Log, cfg.AutoLockMinutes = false, 3
-	if err := a.SaveSettings(admin, cfg); err != nil {
-		t.Fatalf("the PIN holder: %v", err)
-	}
+	locks := a.r().cfg.Locks
+	locks.Log = false
+	mustSave(t, a, admin, map[string]any{"locks": locks, "autoLockMinutes": 3})
 	if got := a.r().cfg; got.Locks.Log || !got.Locks.Main || got.AutoLockMinutes != 3 {
 		t.Fatalf("not saved: %+v", got)
 	}
@@ -81,10 +44,13 @@ func TestLocksNeedAnAdministrator(t *testing.T) {
 func TestLockNeedsAUser(t *testing.T) {
 	a := pinApp(t)
 	c := &client{ip: "10.0.0.9"}
-	cfg := a.r().cfg
-	cfg.Locks.Main = true
-	if err := a.SaveSettings(c, cfg); err == nil || !strings.Contains(err.Error(), "user") {
-		t.Fatalf("lock without users: %v", err)
+	locks := a.r().cfg.Locks
+	locks.Main = true
+	if r := mustRefuse(t, a, c, map[string]any{"locks": locks}); r.Reason != reasonInvalid || !strings.Contains(r.Err, "user") {
+		t.Fatalf("lock without users: %+v", r)
+	}
+	if a.r().cfg.Locks.Main {
+		t.Fatal("lock saved without users")
 	}
 }
 

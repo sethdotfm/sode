@@ -8,18 +8,36 @@
 <base href="./">
 <title>Sode</title>
 <link rel="icon" type="image/png" href="icon.png?s=192">
+<meta name="color-scheme" content="light dark">
+<script src="vendor/belay-ui/js/prefs.js"></script>
 <script src="prepaint.js" data-only="theme"></script>
-<link rel="stylesheet" href="vendor/fonts/plex.css">
-<link rel="stylesheet" href="vendor/patchbay/css/bootstrap.min.css">
-<link rel="stylesheet" href="vendor/patchbay/css/patchbay.tokens.css">
-<link rel="stylesheet" href="vendor/patchbay/css/patchbay.css">
+<link rel="stylesheet" href="vendor/belay-ui/fonts/belay.css">
+<link rel="stylesheet" href="vendor/belay-ui/css/bl.tokens.css">
+<link rel="stylesheet" href="vendor/belay-ui/css/bl.css">
 <link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="sodeparts.css">
+<link rel="stylesheet" href="bar.css">
+<link rel="stylesheet" href="palette.css">
+<link rel="stylesheet" href="touch.css">
 </head>
 <body>
-<main class="pb-empty">
-  <h1 class="pb-empty__title">Sode</h1>
-  <p class="pb-empty__msg">This page does not exist.</p>
-  <div class="pb-empty__actions"><a class="pb-btn sode-btn--primary" href="./">Open Sode</a></div>
+<div class="bl-banner bl-banner--error sode__down" id="conn-down" role="alert" hidden></div>
+
+<main class="sode-notfound">
+  <header class="bl-toolbar sode-notfound__head">
+    <!-- The links and the status join it (panelsbar.js), as on /log. -->
+    <span class="bl-toolbar__title sode-panels__title" role="heading" aria-level="1" data-page="">Sode</span>
+    <span class="bl-toolbar__spacer sode-panels__spacer"></span>
+    <span class="sode-inbox__slot" data-inbox></span>
+  </header>
+  <div class="bl-empty">
+    <p class="bl-empty__msg">This page does not exist.</p>
+    <div class="bl-empty__actions"><a class="bl-btn" href="./">Open Sode</a></div>
+  </div>
 </main>
+
+<div class="sode__frame" aria-hidden="true"></div>
+<script type="module" src="notfound.js"></script>
+<script src="vendor/belay-ui/js/number.js"></script>
 </body>
 </html>

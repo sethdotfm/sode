@@ -142,16 +142,17 @@ func TestChromeMainOneTake(t *testing.T) {
 	if q := b.eval(`document.getElementById('confirm-body').firstElementChild.textContent`).(string); !strings.Contains(q, "DSM1") || strings.Count(q, ",")+strings.Count(q, " and ") < 2 {
 		t.Fatalf("the question is %q, want each destination by name", q)
 	}
-	// The Confirm's Take has the one Confirm button height (3rem): lower than the main Take, higher than Cancel. The
-	// dialog has a fixed place: a shorter plan later must not move it.
+	// The Confirm's Take has the one Confirm button height (--sode-h-confirm, the kit's large control): higher than
+	// Cancel. The main Take is a kit control as high as the Levels box beside it. The dialog has a fixed place: a
+	// shorter plan later must not move it.
 	heights := `(() => {
-		const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-		const h = (id) => document.getElementById(id).getBoundingClientRect().height / rem;
-		return JSON.stringify({ ok: h('confirm-ok'), take: h('patch'), cancel: h('confirm-cancel') });
+		const h = (id) => document.getElementById(id).getBoundingClientRect().height;
+		return JSON.stringify({ ok: h('confirm-ok'), take: h('patch'), lvl: h('lvl'), cancel: h('confirm-cancel') });
 	})()`
-	var hs struct{ OK, Take, Cancel float64 }
-	if err := json.Unmarshal([]byte(b.eval(heights).(string)), &hs); err != nil || math.Abs(hs.OK-3) > 0.05 || hs.OK >= hs.Take || hs.OK <= hs.Cancel {
-		t.Fatalf("the Confirm's Take, the main Take and Cancel are %+v rem high, want 3 rem, between the other two", hs)
+	var hs struct{ OK, Take, Lvl, Cancel float64 }
+	confirmH := b.tokenPx("#confirm", "--sode-h-confirm")
+	if err := json.Unmarshal([]byte(b.eval(heights).(string)), &hs); err != nil || math.Abs(hs.OK-confirmH) > 0.5 || math.Abs(hs.Take-hs.Lvl) > 0.5 || hs.OK <= hs.Cancel {
+		t.Fatalf("the Confirm's Take, the main Take, the Levels box and Cancel are %+v px high, want --sode-h-confirm (%.2f px) above Cancel, and the main Take as high as the Levels box", hs, confirmH)
 	}
 	dialogAt := `(() => { const r = document.getElementById('confirm-dialog').getBoundingClientRect(); return [r.top, r.left, r.width].map(Math.round).join(','); })()`
 	tall := b.eval(dialogAt).(string)

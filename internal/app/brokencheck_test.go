@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 var (
@@ -33,7 +34,7 @@ func brokenApp(t *testing.T) *App {
 			Dsts: []config.Ref{{Router: uid, N: 0, Name: "MON 1"}},
 		}}}}
 		return nil
-	}, nil)
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)
@@ -131,9 +132,9 @@ func TestRenameUpdatesStoredNameAndLogs(t *testing.T) {
 	if p.Items[0].Src.Name != "CAM C" || len(p.Broken) != 0 || len(p.Moved) != 0 {
 		t.Fatalf("after two polls: %+v", p)
 	}
-	var row Sent
+	var row logstore.Sent
 	for _, e := range events(a) {
-		if e.Kind == kindSettings {
+		if e.Kind == logstore.KindSettings {
 			t.Errorf("a rename wrote a Settings saves row: %+v", e)
 		}
 		if e.Why == "routerNames" {
@@ -168,7 +169,7 @@ func TestBrokenPresetFiresWhatExists(t *testing.T) {
 		c.Presets[0].Items = append(c.Presets[0].Items, config.PresetItem{
 			Src: config.Ref{Router: uid, N: 0, Name: "CAM 1"}, Dsts: []config.Ref{{Router: uid, N: 1, Name: "MON 2"}}})
 		return nil
-	}, nil)
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	gone := without(checkSrcs, 3) // source 3 goes; 2 is still CAM 3
 	gone = with(gone, 2, "")
@@ -197,8 +198,8 @@ func drainEvents(a *App) {
 	}
 }
 
-func events(a *App) []Sent {
-	var out []Sent
+func events(a *App) []logstore.Sent {
+	var out []logstore.Sent
 	for {
 		select {
 		case e := <-a.evq:
@@ -224,7 +225,7 @@ func TestBrokenPanelCellsAndQuietFixedDests(t *testing.T) {
 	srcs, dsts := with(checkSrcs, 2, ""), with(checkDsts, 1, "MON B")
 	readNames(a, srcs, dsts)
 	readNames(a, srcs, dsts)
-	got, _ := a.panels.get(p.ID)
+	got, _ := a.panels.Get(p.ID)
 	if len(got.Broken) != 1 || got.Broken[0].Ref.N != 2 || got.Broken[0].Kind != config.MissingSource {
 		t.Fatalf("panel broken = %+v", got.Broken)
 	}
@@ -247,7 +248,7 @@ func TestBrokenFilterSetTerms(t *testing.T) {
 			{Name: "Search", Src: `CAM 3, /CAM 3/, 'CAM 3'`, Dst: `!"MON 4"`, Sode: true},
 		}
 		return nil
-	}, nil)
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	srcs, dsts := with(checkSrcs, 2, "CAM C"), with(checkDsts, 3, "")
 	readNames(a, srcs, dsts)
@@ -276,7 +277,7 @@ func TestQuietRenameInRightsAndMePresets(t *testing.T) {
 		c.Users[0].Profile.Presets = []config.Preset{{Name: "Mine", Items: []config.PresetItem{{
 			Src: config.Ref{Router: uid, N: 2, Name: "CAM 3"}, Dsts: []config.Ref{{Router: uid, N: 0, Name: "MON 1"}}}}}}
 		return nil
-	}, nil)
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	renamed := with(checkSrcs, 2, "CAM C")
 	readNames(a, renamed, checkDsts)
@@ -297,7 +298,7 @@ func TestImportBrokenStaysOnRename(t *testing.T) {
 	a.commit(func(c *config.Config) error {
 		c.Presets[0].Broken = []config.Missing{{Kind: config.MissingSource, Ref: config.Ref{Router: uid, N: 2, Name: "CAM 3"}}}
 		return nil
-	}, nil)
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	renamed := with(checkSrcs, 2, "CAM C")
 	readNames(a, renamed, checkDsts)
@@ -334,7 +335,7 @@ func TestRenameKeepsListUnderByteCap(t *testing.T) {
 		c.Users[0].Profile.Presets = []config.Preset{{Name: "Mine", Items: []config.PresetItem{{
 			Src: config.Ref{Router: uid, N: 0, Name: "CAM 1"}, Dsts: []config.Ref{{Router: uid, N: 0, Name: "MON 1"}}}}}}
 		return nil
-	}, nil)
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)
@@ -359,7 +360,7 @@ func TestRenameKeepsListUnderByteCap(t *testing.T) {
 
 func TestBootComparesSavedNamesTable(t *testing.T) {
 	a := brokenApp(t)
-	hist, _ := OpenHistory("")
+	hist, _ := logstore.OpenHistory("")
 	// The router renamed source 2 while Sode was off. The saved names table counts as the poll before the first read.
 	b, err := New(a.r().cfg, a.cfgPath, hist, nil, false)
 	if err != nil {
@@ -417,7 +418,7 @@ func TestBrokenWithSimulator(t *testing.T) {
 		c.Presets = []config.Preset{{Name: "Studio", Items: []config.PresetItem{{
 			Src: config.Ref{Router: uid, N: 12, Name: "CAM 1"}, Dsts: []config.Ref{{Router: uid, N: 0, Name: "PGM"}}}}}}
 		return nil
-	}, nil)
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)
@@ -476,7 +477,7 @@ func TestImportBrokenSurvivesASave(t *testing.T) {
 		c.Presets[0].Items[0].Src.Name = "VTR 9" // the file's name; this router has CAM 3 at 2
 		c.Presets[0].Broken = []config.Missing{{Kind: config.MissingSource, Ref: config.Ref{Router: uid, N: 2, Name: "VTR 9"}}}
 		return nil
-	}, nil)
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	echoPresets(t, a)
 	readNames(a, checkSrcs, checkDsts)
@@ -497,7 +498,7 @@ func TestBrokenFilterTermNamesTheNewName(t *testing.T) {
 	a.commit(func(c *config.Config) error {
 		c.FilterSets = []config.FilterSet{{Name: "Exact", Src: `"CAM 3"`, Sode: true}}
 		return nil
-	}, nil)
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	srcs := with(checkSrcs, 2, "CAM C")
 	readNames(a, srcs, checkDsts)

@@ -1,0 +1,4 @@
+- Changed: Settings sections have one pattern. The help of a group of router settings is under its caption. Page locks, New user defaults and Keyless scopes have the same label as the other fields. The Protects help is under the section name.
+- Changed: Everyone's defaults shows the label, the select and the buttons in rows, the same as This browser.
+- Added: Settings > Users shows a "Profiles" caption above the list of users.
+- Fixed: In Settings, a field that you go to with Tab or Search settings is not under the Save bar.

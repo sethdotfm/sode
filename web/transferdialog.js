@@ -1,6 +1,6 @@
 // The two Export & Import dialogs: Settings > Server (exportdialog.js) and My user (ownexport.js). The Import tab is
 // importtab.js; pure rules are in exportrules.js.
-import { el } from './core.js';
+import { el, whyTip } from './core.js';
 import { btn } from './formbits.js';
 import { modal } from './modal.js';
 import { makeTabs } from './tabs.js';
@@ -10,6 +10,7 @@ import { sizeText } from './exportrules.js';
 import { post, call, downloadZip } from './exportcalls.js';
 import { importTab } from './importtab.js';
 import { keepFocus } from './transfertree.js';
+import { focusBox } from './dialogkeys.js';
 
 const SIZE_WAIT_MS = 300;
 const TITLE = 'Export & Import';
@@ -20,7 +21,7 @@ export function transferDialog({ id, cls, own = false, api, newPick, bodyOf, dra
   const cats = el('div', 'sode__xi-cats');
   const exportPanel = el('div', null, ...top, cats);
   const phone = el('div');
-  const note = el('span', { class: 'sode__hint', id: `${id}-note`, role: 'status', 'aria-live': 'polite' });
+  const note = el('span', { class: 'bl-hint sode__hint', id: `${id}-note`, role: 'status', 'aria-live': 'polite' });
   let back = null;
   let sizeTimer = 0;
   let sizeSeq = 0;
@@ -31,8 +32,13 @@ export function transferDialog({ id, cls, own = false, api, newPick, bodyOf, dra
     note.classList.toggle('sode__error-text', error);
   };
   const body = () => bodyOf(x.list, x.pick);
-  const exportBtn = btn('sode-btn--primary', 'Export', () => download(() => downloadZip(body(), api, around)), `${id}-export`);
-  const backupBtn = backupFile && btn('pb-btn--outline', 'Back up everything', () => download(() => backupFile(around)), `${id}-backup`);
+  // Off until the list comes (a wait, so no reason) and while nothing is ticked.
+  const paintExport = () => {
+    exportBtn.disabled = !x.list || !body();
+    whyTip(exportBtn, x.list && !body() ? 'Tick at least one item to export.' : '');
+  };
+  const exportBtn = btn('bl-btn--ok', 'Export', () => download(() => downloadZip(body(), api, around)), `${id}-export`);
+  const backupBtn = backupFile && btn('', 'Back up everything', () => download(() => backupFile(around)), `${id}-backup`);
   const exportActs = el('span', 'sode__xi-acts', ...(backupBtn ? [backupBtn] : []), exportBtn);
   const importer = importTab({
     own,
@@ -57,10 +63,10 @@ export function transferDialog({ id, cls, own = false, api, newPick, bodyOf, dra
   const dlg = modal({
     titleId: `${id}-title`,
     title: TITLE,
-    cls: `pb-modal--md ${cls}`,
+    cls: `bl-modal--md ${cls}`,
     body: [tabs.node, exportPanel, importer.panel, phone],
     // The note holds the left, so a lone Close is on the right, and Close stays left of the confirm.
-    foot: [note, btn('pb-btn--outline', 'Close', close, `${id}-close`), exportActs, importer.acts],
+    foot: [note, btn('', 'Close', close, `${id}-close`), exportActs, importer.acts],
     onEsc: close,
   });
   const around = { hide: () => dlg.hide(), show: () => dlg.show() };
@@ -68,7 +74,7 @@ export function transferDialog({ id, cls, own = false, api, newPick, bodyOf, dra
   function render() {
     if (!x.list) return;
     keepFocus(cats, () => cats.replaceChildren(...draw(x)));
-    exportBtn.disabled = !body();
+    paintExport();
   }
 
   function changed() {
@@ -118,7 +124,7 @@ export function transferDialog({ id, cls, own = false, api, newPick, bodyOf, dra
       setNote(e.message, true);
     } finally {
       if (backupBtn) backupBtn.disabled = false;
-      exportBtn.disabled = !x.list || !body();
+      paintExport();
     }
   }
 
@@ -145,10 +151,11 @@ export function transferDialog({ id, cls, own = false, api, newPick, bodyOf, dra
     if (desk) {
       tabs.select(`${id}-export-tab`);
       exportBtn.disabled = true; // until the list comes
+      whyTip(exportBtn, '');
       load();
     } else exportPanel.hidden = importer.panel.hidden = true;
     dlg.show();
-    dlg.dialog.focus();
+    focusBox(dlg.dialog);
   };
   return x;
 }

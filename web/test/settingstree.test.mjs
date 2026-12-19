@@ -5,7 +5,7 @@ import { topicTree, topicOf, routerEntries } from '../settingstree.js';
 const secs = [
   { title: 'This browser', topic: 'preferences', topicTitle: 'Preferences' },
   { title: 'My user', topic: 'preferences', topicTitle: 'Preferences' },
-  { title: 'Branding', topic: 'look', topicTitle: 'Look and feel' },
+  { title: 'History', topic: 'look', topicTitle: 'Look and feel' },
   { title: 'Routers', topic: 'routers', topicTitle: 'Routers' },
   { title: 'Tie lines', topic: 'routers', topicTitle: 'Routers' },
   { title: 'Protects', topic: 'routers', topicTitle: 'Routers' },

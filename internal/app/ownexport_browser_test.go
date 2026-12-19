@@ -99,7 +99,7 @@ func TestChromeOwnExportImport(t *testing.T) {
 	b.eval(`document.getElementById('own-xi-review').click(); true`)
 	b.waitFor("review", `!!document.getElementById('own-xi-import')?.offsetParent`)
 	b.eval(`document.getElementById('own-xi-import').click(); true`)
-	b.waitFor("imported", `/Imported/.test(document.querySelector('[aria-labelledby="own-xi-title"] .pb-alert')?.textContent || '')`)
+	b.waitFor("imported", `/Imported/.test(document.querySelector('[aria-labelledby="own-xi-title"] .bl-alert')?.textContent || '')`)
 	if ps := a.r().cfg.Users[0].Profile.Presets; len(ps) != 1 || ps[0].Name != "Mine" {
 		t.Errorf("presets after the own import: %+v", ps)
 	}

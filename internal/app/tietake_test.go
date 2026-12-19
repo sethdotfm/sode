@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
@@ -100,7 +101,7 @@ func TestAPITieTakeSendsUpstreamFirst(t *testing.T) {
 	if dst.ID != *r.Entry || dst.Router != "b2b2b2b2" || dst.Src != 5 || dst.Dst != 2 || dst.SrcName != "FROM A" || !dst.OK || dst.Tie != "" {
 		t.Errorf("destination entry %+v", dst)
 	}
-	if dst.Origin == nil || *dst.Origin != (TieEnd{Router: uidA, N: 4, Name: "CAM 4"}) {
+	if dst.Origin == nil || *dst.Origin != (logstore.TieEnd{Router: uidA, N: 4, Name: "CAM 4"}) {
 		t.Errorf("origin %+v", dst.Origin)
 	}
 	if len(dst.Hops) != 1 || dst.Hops[0].Entry == nil || *dst.Hops[0].Entry != hop.ID || !slices.Equal(dst.Hops[0].Prev, hop.Prev) {
@@ -147,7 +148,7 @@ func TestAPITieTakeCarriedTieLine(t *testing.T) {
 	a, fa, fb, key := tieApp(t, nil)
 	uidA := a.r().cfg.Routers[0].UID
 	for l := 1; l <= a.r().routerOf(uidA).Levels; l++ {
-		fa.seed(10, 4, a.r().levelsOf("").byUI[l].Wire)
+		fa.seed(10, 4, a.r().levelsOf(a.r().cfg.Routers[0].UID).byUI[l].Wire)
 	}
 	log := connectLog(fa, fb)
 	body := strings.Replace(tieRoutes(uidA, [2]int{4, 2}), `"n":3}`, `"n":4}`, 1) // the caller saw CAM 4 on TIE 3
@@ -172,7 +173,7 @@ func TestAPITieTakeStopsAtFailedHop(t *testing.T) {
 	a, fa, fb, key := tieApp(t, nil)
 	uidA := a.r().cfg.Routers[0].UID
 	fa.mu.Lock()
-	fa.deaf[[2]int{10, a.r().levelsOf("").byUI[1].Wire}] = true // A ignores the hop's connect on level 1
+	fa.deaf[[2]int{10, a.r().levelsOf(a.r().cfg.Routers[0].UID).byUI[1].Wire}] = true // A ignores the hop's connect on level 1
 	fa.mu.Unlock()
 	log := connectLog(fa, fb)
 	rec := apiPost(a, "/api/v1/takes", key, tieRoutes(uidA, [2]int{4, 2}), nil)
@@ -282,7 +283,7 @@ func TestTieTakeRefusesStepToUpstreamEndOfAnotherRoute(t *testing.T) {
 		c.TieLines = append(c.TieLines, config.TieLine{ID: "t2", Name: "TIE BACK", From: config.Ref{Router: "b2b2b2b2", N: 20}, To: config.Ref{Router: c.Routers[0].UID, N: 6}})
 	})
 	uidA := a.r().cfg.Routers[0].UID
-	fa.seed(2, 1, a.r().levelsOf("").byUI[1].Wire)
+	fa.seed(2, 1, a.r().levelsOf(a.r().cfg.Routers[0].UID).byUI[1].Wire)
 	body := fmt.Sprintf(`{"routes":[
 		{"src":{"router":%[1]q,"n":4},"dst":{"router":"b2b2b2b2","n":20},"levels":[1],"ties":[{"id":"t1","expect":{"router":%[1]q,"n":3}}]},
 		{"src":{"router":"b2b2b2b2","n":7},"dst":{"router":%[1]q,"n":2},"levels":[1],"ties":[{"id":"t2","expect":{"router":%[1]q,"n":3}}]}]}`, uidA)

@@ -1,6 +1,7 @@
 // Runs one panel: the page /panels/<id>, or embedded in the Live Editor with its own ui and call (no keepalive, no
 // instance). The key is the user's session key, the link's key, or a Public panel's short-lived key (panelpublic.go).
-import { emit, on, S, showNote, routerData } from './core.js';
+import { el, emit, on, S, showNote, routerData } from './core.js';
+import { tone } from './tones.js';
 import { sessionFetch, jsonCall, startSession, signInAgain, onSessionKey, nameSessionKey } from './sessionkey.js';
 import { pageUi } from './panelmount.js';
 import { paintOffline, waitForSode } from './panelwait.js';
@@ -19,7 +20,7 @@ import { panelIn, placesUsed } from './panelitems.js';
 import { makePlaces, mergeTally, mergeProtected, mergeNames, wireRoutes, undoIn, presetsIn } from './routerids.js';
 import { crossing, planOf as tiePlanOf, withTies, storedClash, bare } from './paneltierules.js';
 import { lookOf } from './panellook.js';
-import { pref } from './device.js';
+import { holdTheme } from './device.js';
 import { createArt } from './panelart.js';
 import { createWake, enterFullscreen, featureNotes, wantsFullscreen } from './panelfeel.js';
 import { watchPanel } from './panellive.js';
@@ -193,6 +194,7 @@ function makeDoor(seg, ui, embedded, given, run) {
         }
         if (e.status === 401) d.announce(endedCode(e.code));
         showNote(ui.note, e.status === 403 && e.code === 'network_not_allowed' ? e.message : openFailText(e.status, !!d.key));
+        if (ui.toPanels) ui.toPanels.hidden = false;
         return null;
       }
     }
@@ -203,6 +205,8 @@ function makeDoor(seg, ui, embedded, given, run) {
 // Title, header, font scale and theme come from the stored panel, so a live update runs it again. Auto is the device
 // setting as it is now, which the theme key (themekey.js) changes. A stored theme marks the page, and the key then
 // does nothing.
+// A stored theme is held with device.js holdTheme, so the kit's prefs.js shows it and the viewer's Theme pref does not
+// change (KIT-FEEDBACK.md).
 function lookApplier(ui, embedded) {
   const root = document.documentElement;
   const chrome = embedded ? null : initChrome(ui);
@@ -213,9 +217,7 @@ function lookApplier(ui, embedded) {
       return;
     }
     root.toggleAttribute('data-sode-panel-theme', t !== 'auto');
-    const want = t === 'auto' ? pref('theme') : t;
-    if (want !== 'system') root.dataset.theme = want;
-    else delete root.dataset.theme;
+    holdTheme(t === 'auto' ? '' : t);
   };
   return (p) => {
     const look = lookOf(p.settings || {});
@@ -225,15 +227,15 @@ function lookApplier(ui, embedded) {
       root.toggleAttribute('data-sode-landscape', look.landscape);
     }
     ui.title.textContent = p.name;
-    ui.grid.style.setProperty('--panel-fs', look.scale);
+    for (const n of [ui.grid, ui.ends]) n?.style.setProperty('--panel-fs', look.scale);
     setTheme(look.theme);
     return look;
   };
 }
 
 // The tally, protected list, names and router link, kept current by the poll and the WebSocket's frames (the feed
-// rules are paneltally.js). onFail(e) handles a failed poll; it returns true when the page stops. The frames carry the
-// first router only, so the feed keeps the first router's tally. With two or more routers, each poll also reads the
+// rules are paneltally.js). onFail(e) handles a failed poll; it returns true when the page stops. The feed applies the
+// frames of the default router only, so it keeps the default router's tally. With two or more routers, each poll also reads the
 // other routers the panel uses (used(), places). The body gets one answer of each kind on item numbers.
 function tallyFeed({ door, body, ui, rights, used, showOffline, onFail }) {
   let feed = F.newFeed(S.wsState === 'up' && !!S.cfg, rights);
@@ -346,8 +348,9 @@ function tallyFeed({ door, body, ui, rights, used, showOffline, onFail }) {
   };
   let router = routerData('').link;
   const offs = [
-    on('tallyRows', (u) => {
-      if (door.ended) return;
+    // tallyRows comes for every router; the feed keeps the default router's tally only.
+    on('tallyRows', (u, uid) => {
+      if (door.ended || uid !== routerData('').uid) return;
       const r = F.framesCame(feed, u);
       feed = r.feed;
       if (r.act === 'poll') poll();
@@ -508,6 +511,11 @@ async function start(seg, { ui = pageUi(), call: given, embedded = !!given, page
       const f = pollFail(e.status, e.code, e.status === undefined ? undefined : e.message || undefined, !!door.key && !door.keyIsPublic, door.keyIsPublic);
       showNote(ui.note, f.text);
       if (!f.stop) return false;
+      // The page stops for good, so the note is the kit's error alert, not a hint. The note is a <p>, so the alert's
+      // inner box is a span (a flex item, so it lays out as the kit's div does).
+      ui.note.className = tone('error', 'alert');
+      ui.note.setAttribute('role', 'alert');
+      ui.note.replaceChildren(el('span', null, f.text));
       halt();
       door.tellLock(false);
       if (door.stored && f.forget) forgetKey(seg);

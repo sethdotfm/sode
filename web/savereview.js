@@ -1,7 +1,7 @@
 // Steps: review, Save and reconnect confirm, PIN recheck. Nothing is sent before the last step
 // (docs/agents/settings-saves.md). The confirm comes before the PIN, so nothing asks again after the PIN.
 
-import { $, el } from './core.js';
+import { $, el, commitLook, whyTip } from './core.js';
 import { btn } from './formbits.js';
 import { modal } from './modal.js';
 import { askRecheck } from './recheck.js';
@@ -9,16 +9,17 @@ import { groupRows, saveLabel } from './savereviewrules.js';
 import { saveStopsLabel, endsSomething, NO_RETURN } from './interruptionrules.js';
 import { offersBackup, lastBackupText } from './backuprules.js';
 import { downloadBackup, lastBackup } from './exportcalls.js';
+import { tone } from './tones.js';
 
 let ui = null;
 let step = null; // the open run's handlers: { esc }
 
 function build() {
   if (ui) return;
-  const body = el('div', 'pb-modal__body');
-  const back = btn('pb-btn--outline', '', null, 'review-back');
-  const go = btn('sode-btn--primary', '', null, 'review-save');
-  const dlg = modal({ titleId: 'review-title', title: '', cls: 'pb-modal--md', dialogId: 'review', body, foot: [back, go], onEsc: () => step?.esc() });
+  const body = el('div', 'bl-modal__body');
+  const back = btn('', '', null, 'review-back');
+  const go = btn('bl-btn--commit', '', null, 'review-save');
+  const dlg = modal({ titleId: 'review-title', title: '', cls: 'bl-modal--md', dialogId: 'review', body, foot: [back, go], onEsc: () => step?.esc() });
   ui = { title: dlg.title, body, back, go, dlg };
 }
 
@@ -38,7 +39,7 @@ function table(groups, { label, show, notes, by }) {
     for (const s of t.sections) {
       // A section with the topic's name (Routers in Routers) shows once.
       if (s.section.toLowerCase() !== t.topic.toLowerCase()) {
-        const sec = el('th', 'sode__label', s.section);
+        const sec = el('th', 'bl-label sode__label', s.section);
         sec.colSpan = cols;
         tbody.append(el('tr', null, sec));
       }
@@ -57,30 +58,29 @@ function table(groups, { label, show, notes, by }) {
     }
   }
   const head = el('tr', null, el('th', null, 'Setting'), ...(by ? [el('th', null, 'Staged by')] : []), el('th', null, 'Was'), el('th', null, 'Now'), el('th'));
-  return el('table', 'pb-table pb-table--compact', el('thead', null, head), tbody);
+  return el('table', 'bl-table bl-table--compact', el('thead', null, head), tbody);
 }
 
-const BADGE = { warn: 'pb-badge pb-badge--warn', error: 'pb-badge pb-badge--error' };
-const badge = (kind, text) => el('span', BADGE[kind] || 'pb-badge', text);
+const badge = (kind, text) => el('span', tone(kind, 'badge'), text);
 
 // list: the server's Interruptions, or null when it did not answer.
 function interruptionsBlock(list) {
   if (list && !list.length) return [];
-  const head = el('h3', 'sode__label', 'Interruptions');
-  if (!list) return [head, el('div', 'pb-note pb-note--warn', 'Interruptions not loaded. Save checks them again.')];
+  const head = el('h3', 'bl-label sode__label', 'Interruptions');
+  if (!list) return [head, el('div', tone('warn', 'note'), 'Interruptions not loaded. Save checks them again.')];
   const out = [head, el('ul', 'sode__review-stops', ...list.map((x) => el('li', null, x.text)))];
-  if (endsSomething(list)) out.push(el('div', 'pb-note pb-note--warn', NO_RETURN));
+  if (endsSomething(list)) out.push(el('div', tone('warn', 'note'), NO_RETURN));
   return out;
 }
 
 // The backup offer (backuprules.js). toExport: ends the review, then opens Export & Import.
 function backupBlock(toExport) {
-  const last = el('span', 'sode__hint', lastBackupText(lastBackup(), Date.now()));
-  const status = el('span', 'sode__hint');
+  const last = el('span', 'bl-hint sode__hint', lastBackupText(lastBackup(), Date.now()));
+  const status = el('span', 'bl-hint sode__hint');
   status.id = 'review-backup-note';
   status.setAttribute('role', 'status');
   status.setAttribute('aria-live', 'polite');
-  const get = el('button', 'pb-btn pb-btn--outline pb-btn--sm', 'Download a backup');
+  const get = el('button', 'bl-btn bl-btn--sm', 'Download a backup');
   get.type = 'button';
   get.id = 'review-backup';
   get.onclick = async () => {
@@ -98,11 +98,11 @@ function backupBlock(toExport) {
       get.disabled = false;
     }
   };
-  const link = el('button', 'pb-btn pb-btn--ghost pb-btn--sm', 'Export & Import');
+  const link = el('button', 'bl-btn bl-btn--ghost bl-btn--sm', 'Export & Import');
   link.type = 'button';
   link.id = 'review-export';
   link.onclick = toExport;
-  return [el('h3', 'sode__label', 'Backup'), el('div', 'sode__review-backup', get, link, last), status];
+  return [el('h3', 'bl-label sode__label', 'Backup'), el('div', 'sode__review-backup', get, link, last), status];
 }
 
 // unseen: counts the Role cannot see (stagedrules.js), not in rows. interruptions: null when the server did not
@@ -149,7 +149,7 @@ export function reviewSave({
       confirmed = false;
       const n = rows.length + unseen.length;
       ui.title.textContent = `Review ${n} ${n === 1 ? 'change' : 'changes'}`;
-      const counts = unseen.map((t) => el('div', 'pb-note pb-note--warn', `${t}. They stay unsaved.`));
+      const counts = unseen.map((t) => el('div', tone('warn', 'note'), `${t}. They stay unsaved.`));
       ui.body.replaceChildren(
         ...counts,
         ...(rows.length ? [table(groupRows(rows, place), { label, show, notes, by })] : []),
@@ -164,8 +164,10 @@ export function reviewSave({
       relabel(ui.back, 'Keep editing', () => end(false));
       const keep = rows.length - saves.length;
       relabel(ui.go, saveStopsLabel(saves.length, keep, interruptions, saveLabel(saves.length, keep)), next);
-      ui.go.className = 'pb-btn sode-btn--primary';
+      ui.go.className = 'bl-btn bl-btn--commit';
       ui.go.disabled = !saves.length;
+      whyTip(ui.go, saves.length ? '' : 'Every change stays unsaved. Each row says why.');
+      commitLook(ui.go, true);
       ui.dlg.show();
       ui.go.focus();
     }
@@ -174,7 +176,7 @@ export function reviewSave({
       if (!confirmed && saves.some(reconnects)) return confirmReconnect();
       if (recheckNeeded && saves.some(critical)) {
         ui.dlg.hide();
-        if (!(await askRecheck('Saving these changes', 'Save'))) return review();
+        if (!(await askRecheck('Saving these changes', 'Save', true))) return review();
       }
       end(true);
     }
@@ -186,14 +188,15 @@ export function reviewSave({
       ui.title.textContent = q.title;
       const list = q.lines.length ? [el('ul', 'sode__review-stops', ...q.lines.map((t) => el('li', null, t)))] : [];
       const note = many ? 'Takes on these routers stop until each router answers.' : 'Takes stop until the router answers.';
-      ui.body.replaceChildren(...list, el('div', 'pb-note pb-note--warn', `${note} A take in progress fails.`));
+      ui.body.replaceChildren(...list, el('div', tone('warn', 'note'), `${note} A take in progress fails.`));
       relabel(ui.back, 'Back', review);
       relabel(ui.go, 'Save and reconnect', () => {
         confirmed = true;
         next();
       });
-      ui.go.className = 'pb-btn pb-btn--commit';
+      ui.go.className = 'bl-btn bl-btn--commit';
       ui.go.disabled = false;
+      commitLook(ui.go, true);
       ui.dlg.show();
       ui.go.focus();
     }

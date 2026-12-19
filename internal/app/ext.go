@@ -3,6 +3,7 @@ package app
 import (
 	"time"
 
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
@@ -83,12 +84,12 @@ func (x *extTracker) flush(now time.Time) (changes map[int]map[int]*extLevel, fi
 	return x.burst.flush(now, x.follows.awaitsRoute)
 }
 
-func (x *extTracker) entries(name func(dst bool, n int) string, changes map[int]map[int]*extLevel, at time.Time) []*Entry {
+func (x *extTracker) entries(name func(dst bool, n int) string, changes map[int]map[int]*extLevel, at time.Time) []*logstore.Entry {
 	return x.burst.entries(name, changes, at, x.follows.followed)
 }
 
 // extEntries: the entries of changes on router u, with u's names, each naming u. Caller holds mu.
-func (u *routerUnit) extEntries(changes map[int]map[int]*extLevel, at time.Time) []*Entry {
+func (u *routerUnit) extEntries(changes map[int]map[int]*extLevel, at time.Time) []*logstore.Entry {
 	es := u.ext.entries(u.router.name, changes, at)
 	for _, e := range es {
 		e.Router = u.uid()

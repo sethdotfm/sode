@@ -40,7 +40,7 @@ func TestPanelFileWithNoRouterIsSkipped(t *testing.T) {
 		dir := t.TempDir()
 		writeStore(t, dir, "panels/p-0000000a.yaml", "id: p-0000000a\nname: Bad\n"+body)
 		s := loadPanels(filepath.Join(dir, "config.yaml"))
-		if _, ok := s.get("p-0000000a"); ok {
+		if _, ok := s.Get("p-0000000a"); ok {
 			t.Errorf("%s: loaded", name)
 		}
 		if p := strings.Join(s.problems(), " "); !strings.Contains(p, "p-0000000a") {
@@ -55,7 +55,7 @@ func TestPanelFileWithNoRouterIsSkipped(t *testing.T) {
 		"sources: {members: all, hide: [{"+r+"n: 1}], items: [{"+r+"n: 2, pinned: true}]}\ndestinations: {members: [{"+r+"n: 3}]}\n")
 	s := loadPanels(filepath.Join(dir, "config.yaml"))
 	for _, id := range []string{"p-0000000b", "p-0000000c"} {
-		if _, ok := s.get(id); !ok {
+		if _, ok := s.Get(id); !ok {
 			t.Errorf("%s not loaded: %v", id, s.problems())
 		}
 	}
@@ -74,10 +74,10 @@ func TestStoredLayoutsWithNoRouterAreSkipped(t *testing.T) {
 	writeStore(t, dir, "templates/me/t-0000000a.yaml", tpl("t-0000000a", bad))
 	writeStore(t, dir, "templates/me/t-0000000b.yaml", tpl("t-0000000b", good))
 	ts := loadTemplates(cfgPath)
-	if _, ok := ts.get("t-0000000a"); ok {
+	if _, ok := ts.Get("t-0000000a"); ok {
 		t.Error("template with no router loaded")
 	}
-	if _, ok := ts.get("t-0000000b"); !ok {
+	if _, ok := ts.Get("t-0000000b"); !ok {
 		t.Error("template with its router skipped")
 	}
 
@@ -96,10 +96,10 @@ func TestStoredLayoutsWithNoRouterAreSkipped(t *testing.T) {
 		"  - {id: s-0000000a, name: A, scope: everyone, owner: u1, entries: [{panel: p-0000000a, name: P, rows: 4, cols: 8, settings: {}, pages: [{id: a, cells: ["+bad+"]}]}]}\n"+
 		"  - {id: s-0000000b, name: B, scope: everyone, owner: u1, entries: [{panel: p-0000000a, name: P, rows: 4, cols: 8, settings: {}, pages: [{id: a, cells: ["+good+"]}]}]}\n")
 	sets := loadPanelSets(cfgPath)
-	if _, ok := sets.get("s-0000000a"); ok {
+	if _, ok := sets.Get("s-0000000a"); ok {
 		t.Error("set with no router loaded")
 	}
-	if _, ok := sets.get("s-0000000b"); !ok {
+	if _, ok := sets.Get("s-0000000b"); !ok {
 		t.Error("set with its router skipped")
 	}
 

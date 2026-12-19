@@ -26,8 +26,6 @@ const secured = {
 const presets = [standard, secured];
 
 const now = () => ({
-  brandText: 'Studio B',
-  brandBorder: 'teal',
   routerTitle: 'Studio Ultrix',
   router: '10.0.0.5:8910',
   levels: 4,
@@ -44,8 +42,6 @@ const now = () => ({
 test('the current values fill every step, and the matching preset is picked', () => {
   const d = againAnswers(now(), presets);
   assert.equal(d.again, true);
-  assert.equal(d.brandText, 'Studio B');
-  assert.equal(d.brandBorder, 'teal');
   assert.equal(d.routerTitle, 'Studio Ultrix');
   assert.equal(d.router, '10.0.0.5:8910');
   assert.equal(d.levels, '4');
@@ -71,8 +67,8 @@ test('Finish with nothing changed stages nothing', () => {
 });
 
 test('Finish stages only the changed fields and a newly picked preset', () => {
-  const d = { ...againAnswers(now(), presets), brandText: ' Studio C ', router: '10.0.0.6:8910', levels: '4', preset: 'secured' };
-  assert.deepEqual(againStage(d, now(), presets), { fields: { brandText: 'Studio C', router: '10.0.0.6:8910' }, preset: secured });
+  const d = { ...againAnswers(now(), presets), routerTitle: ' Studio C ', router: '10.0.0.6:8910', levels: '4', preset: 'secured' };
+  assert.deepEqual(againStage(d, now(), presets), { fields: { routerTitle: 'Studio C', router: '10.0.0.6:8910' }, preset: secured });
 });
 
 test('Sequential keeps the saved Router salvo group', () => {

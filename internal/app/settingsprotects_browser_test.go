@@ -54,7 +54,8 @@ func protectsRouters(t *testing.T, withC bool) (b *tab, a *App, uids []string, s
 }
 
 // The list in Settings: a group for each router with its heading, a count line, the find box and the filters.
-// Another device's Protect is plain words with a magenta shield, no amber badge. Free on a row turns that row into the
+// Another device's Protect is plain words with a shield, no amber badge. The kit has no protect class for an icon, so
+// the shield has the text color (KIT-FEEDBACK.md: No protect color for a mark). Free on a row turns that row into the
 // Confirm, in place: the list does not move. The letter frees it. The row says "Protect freed" with no color, and
 // the status line under the list keeps it. Home's banner gets nothing. Then the row goes.
 func TestChromeSettingsProtectsFreeInRow(t *testing.T) {
@@ -62,14 +63,11 @@ func TestChromeSettingsProtectsFreeInRow(t *testing.T) {
 	count := `document.getElementById('protects-count').textContent`
 	b.waitFor("the count line", count+` === '6 Protects and Router locks on 2 routers. Sode set 3.'`)
 	b.waitFor("a group for each router, in order", `[...document.querySelectorAll('#protects-list .sode__pgroup-prefix')].map((n) => n.textContent).join('|') === 'A|B'`)
-	b.waitFor("another device's Protect: plain words and a magenta shield", `(() => {
+	b.waitFor("another device's Protect: plain words and a shield", `(() => {
 		const by = document.querySelector('#protects-list .sode__prow[data-dst="4"]:not([data-router]) .sode__prow-by');
 		const shield = by?.querySelector('.sode__prow-shield');
-		const probe = document.body.appendChild(Object.assign(document.createElement('span'), { style: 'color: var(--pb-protect)' }));
-		const magenta = getComputedStyle(probe).color;
-		probe.remove();
 		return by?.dataset.owner === 'other' && by.textContent === 'Protected by device 300' && !!shield &&
-			getComputedStyle(shield).color === magenta && !document.querySelector('#protects-list .pb-badge');
+			shield.getClientRects().length > 0 && !document.querySelector('#protects-list .bl-badge');
 	})()`)
 
 	// The find box and the filters narrow the list, and the count line says so.

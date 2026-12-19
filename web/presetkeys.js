@@ -6,12 +6,13 @@ import { chord, modChord, mac } from './keys.js';
 import { presetShown } from './presets.js';
 import { openSlot } from './bookmarks.js';
 
-// Modal, Settings, setup wizard, lock screen, phone sheet or pick bar (html[data-sode-pick]) over the page.
+// Modal, Settings, setup wizard, lock screen, phone sheet or pick bar (html[data-sode-pick]) over the page. The Grid
+// popup is the kit's backdrop too, but presets work over it.
 const blocked = () =>
   document.documentElement.dataset.view === 'settings' ||
   document.documentElement.hasAttribute('data-sode-setup') ||
   'sodePick' in document.documentElement.dataset ||
-  !!document.querySelector('.pb-modal-backdrop:not([hidden]), .sode-lock.is-on, #m-sheet:not([hidden])');
+  !!document.querySelector('.bl-modal-backdrop:not([hidden], #grid-pop), .sode-lock.is-on, #m-sheet:not([hidden])');
 
 const usable = () => S.cfg && presetShown();
 

@@ -35,14 +35,14 @@ func TestChromeEditorCellMany(t *testing.T) {
 	pressSquare(b, 1, 4, true)
 	cell := `document.getElementById('panel-ed-cell')`
 	b.waitFor("the Cell tab edits the four cells", `document.getElementById('tab-ed-cell').getAttribute('aria-selected') === 'true' && document.getElementById('ed-cell-kind').textContent.startsWith('4 cells selected') && !document.getElementById('ed-cell-caption').closest('.sode-side__form').hidden`)
-	b.eval(`[...` + cell + `.querySelectorAll('.pb-btn')].find((x) => x.textContent === 'Choose icon').click(); true`)
+	b.eval(`[...` + cell + `.querySelectorAll('.bl-btn')].find((x) => x.textContent === 'Choose icon').click(); true`)
 	b.waitFor("Icon A choices", `!!`+cell+`.querySelector('button[aria-label="tv"]')`)
 	b.eval(cell + `.querySelector('button[aria-label="tv"]').click(); ` + cell + `.querySelector('[role="group"][aria-label="Icon B"] button[aria-label="1"]').click(); true`)
 	b.waitFor("Icon A on every cell and Icon B 1 to 4 across", `[1, 2, 3, 4].every((c) => {
 		const q = document.querySelector('.sode-ed__sq[data-r="1"][data-c="' + c + '"]');
-		return q.querySelector('use')?.getAttribute('href') === '#pb-i-tv' && q.querySelector('.sode-panel__art-b')?.textContent === String(c);
+		return q.querySelector('use')?.getAttribute('href') === '#bl-i-tv' && q.querySelector('.sode-panel__art-b')?.textContent === String(c);
 	})`)
-	b.eval(`[...` + cell + `.querySelectorAll('.pb-btn')].find((x) => x.textContent === 'Hide text').click(); true`)
+	b.eval(`[...` + cell + `.querySelectorAll('.bl-btn')].find((x) => x.textContent === 'Hide text').click(); true`)
 	b.waitFor("Hide text on every cell", `[1, 2, 3, 4].every((c) => document.querySelector('.sode-ed__sq[data-r="1"][data-c="' + c + '"]').dataset.hideText === '1')`)
 	b.eval(`const s = document.getElementById('ed-cell-size'); s.value = '150'; s.dispatchEvent(new Event('input', { bubbles: true })); true`)
 	b.eval(`document.querySelector('#panel-ed-cell .sode__levels button[data-ui="2"]').click(); true`)
@@ -64,7 +64,7 @@ func TestChromeEditorCellMany(t *testing.T) {
 		t.Errorf("cells %v, want four, the last with Icon B 4", cells)
 	}
 
-	b.eval(`[...` + cell + `.querySelectorAll('.pb-btn')].find((x) => x.textContent === 'Remove icon').click(); true`)
+	b.eval(`[...` + cell + `.querySelectorAll('.bl-btn')].find((x) => x.textContent === 'Remove icon').click(); true`)
 	b.waitFor("Remove icon clears every cell", `![1, 2, 3, 4].some((c) => document.querySelector('.sode-ed__sq[data-r="1"][data-c="' + c + '"] .sode-panel__art'))`)
 	b.check()
 }

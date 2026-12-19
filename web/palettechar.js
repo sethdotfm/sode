@@ -3,12 +3,13 @@
 import { $, el, on, routerData } from './core.js';
 import { pref } from './device.js';
 import { paletteCharOf, namesStartingWith, startsNamesText } from './paletterules.js';
+import { tone } from './tones.js';
 
 const notes = new Map();
 function note(sel) {
   let n = notes.get(sel);
   if (n) return n;
-  n = el('p', { class: 'sode__hint sode-palette__warn', role: 'status', hidden: true });
+  n = el('p', { class: `${tone('warn', 'note')} sode-palette__warn`, role: 'status', hidden: true });
   sel.closest('.sode__field')?.append(n);
   notes.set(sel, n);
   return n;

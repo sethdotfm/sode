@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // uptimeRouters: the first router and router B, each with its own uptime: A came up, B came up and went down.
@@ -18,11 +19,12 @@ func uptimeRouters(t *testing.T) (*App, *routerUnit) {
 	a.firstUnit().up.State(true)
 	b.up.State(true)
 	b.up.State(false)
-	b.up.Note(Sent{Result: "nak", Tries: 3})
+	b.up.Note(logstore.Sent{Result: "nak", Tries: 3})
 	return a, b
 }
 
-// The uptime request names its router. Blank is the first router, and a UID with no router gets nothing recorded.
+// The uptime request names its router. With two routers, blank and a UID with no router get nothing recorded: a
+// blank UID is never the default router.
 func TestUptimeReplyPerRouter(t *testing.T) {
 	a, b := uptimeRouters(t)
 	last := func(m uptimeMsg) string {
@@ -31,8 +33,11 @@ func TestUptimeReplyPerRouter(t *testing.T) {
 		}
 		return m.Trans[len(m.Trans)-1].S
 	}
-	if m := a.uptimeReply(1, "", 0, 0, 60_000); m.Router != a.firstUnit().uid() || last(m) != "up" {
+	if m := a.uptimeReply(1, a.firstUnit().uid(), 0, 0, 60_000); m.Router != a.firstUnit().uid() || last(m) != "up" {
 		t.Fatalf("first router: %+v", m)
+	}
+	if m := a.uptimeReply(4, "", 0, 0, 60_000); m.Router != "" || m.Start != "" || len(m.Trans) != 0 {
+		t.Fatalf("no router: %+v", m)
 	}
 	if m := a.uptimeReply(2, b.uid(), 0, 0, 60_000); m.Router != b.uid() || m.ID != 2 || last(m) != "down" || len(m.Counts) != 1 {
 		t.Fatalf("router B: %+v", m)

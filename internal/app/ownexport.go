@@ -285,7 +285,7 @@ func (a *App) serveOwnImportApply(w http.ResponseWriter, r *http.Request) {
 	}
 	if writes(catProfile) || writes(catPresets) || writes(catFilterSets) {
 		next := *p.profile(&p.next)
-		err := a.applyConfig(func(cur *config.Config) error {
+		err := a.commit(func(cur *config.Config) error {
 			i := slices.IndexFunc(cur.Users, func(x config.User) bool { return x.ID == u.ID })
 			if i < 0 {
 				return errNoSuchUser
@@ -301,7 +301,7 @@ func (a *App) serveOwnImportApply(w http.ResponseWriter, r *http.Request) {
 				to.FilterSets = next.FilterSets
 			}
 			return nil
-		})
+		}, commitOpts{})
 		if err != nil {
 			apiFail(w, http.StatusConflict, "refused", err.Error())
 			return

@@ -46,35 +46,30 @@ function setGlobals(d) {
 }
 on('helloCfg', (cfg) => setGlobals(cfg.browserDefaults));
 
-// View Transition where available, else patchbay's fade class.
-function setTheme(next) {
-  const root = document.documentElement;
-  const apply = () => {
-    if (next === 'system') delete root.dataset.theme;
-    else root.dataset.theme = next;
-  };
-  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    // A second change before the first has run skips it, and ready then rejects.
-    document.startViewTransition(apply).ready.catch(() => {});
-    return;
-  }
-  const ms = parseFloat(getComputedStyle(root).getPropertyValue('--pb-motion-theme')) || 0;
-  root.classList.add('pb-theme-transition');
-  apply();
-  setTimeout(() => root.classList.remove('pb-theme-transition'), ms + 50);
+// Theme, Scale and Density go to the kit through prepaint.js (sodeKit.apply), the one bridge to its prefs.js. A held
+// theme (holdTheme) wins over the theme pref.
+let heldTheme = '';
+const applyKit = () => globalThis.sodeKit?.apply({ theme: applied.theme, scale: applied.scale, density: applied.density, held: heldTheme });
+
+// A page that shows something with its own theme (a panel that stores one) holds it: 'light' or 'dark'. Anything else
+// lets go, and the theme pref applies again.
+export function holdTheme(t) {
+  heldTheme = t === 'light' || t === 'dark' ? t : '';
+  applyKit();
 }
+export const themeHeld = () => heldTheme !== '';
 
 function applyPrefs() {
   const was = applied;
   applied = resolveAll();
   const changed = (n) => was[n] !== applied[n];
   const root = document.documentElement;
-  if (changed('theme')) setTheme(applied.theme);
+  if (changed('theme') || changed('scale') || changed('density')) applyKit();
   if (changed('flip')) {
     root.toggleAttribute('data-flip', applied.flip === 'on');
     emit('flip');
   }
-  if (changed('compact')) root.toggleAttribute('data-compact', applied.compact === 'on');
+  if (changed('hideHistory')) root.toggleAttribute('data-sode-hide-history', applied.hideHistory === 'on');
   if (changed('clock')) {
     timeFmt = null;
     emit('namesChecked');
@@ -91,10 +86,17 @@ export const setFlip = (on) => setPref('flip', on ? 'on' : 'off');
 
 export const scrollTopPref = () => pref('scrollTop') === 'on';
 
-// Desktop only: desktop.css hides History under html[data-layout="desktop"][data-compact].
-export const compactOn = () => pref('compact') === 'on';
+// Desktop main page only: desktop.css hides History under html[data-layout="desktop"][data-sode-hide-history].
+export const hideHistoryOn = () => pref('hideHistory') === 'on';
 // Writes the opposite, never '': with Everyone on, '' would follow Everyone and change nothing.
-export const toggleCompact = () => setPref('compact', compactOn() ? 'off' : 'on');
+export const toggleHideHistory = () => setPref('hideHistory', hideHistoryOn() ? 'off' : 'on');
+
+// The next value of a pref with steps (Scale, Density), after the last the first. Writes a value, never '': '' would
+// follow the defaults and can change nothing.
+export function stepPref(name) {
+  const steps = Object.keys(PREFS[name].values);
+  setPref(name, steps[(steps.indexOf(pref(name)) + 1) % steps.length]);
+}
 
 let timeFmt = null;
 function timeFormat() {

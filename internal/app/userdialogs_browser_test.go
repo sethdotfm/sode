@@ -67,27 +67,30 @@ func TestChromeManageUsersDialog(t *testing.T) {
 	b.eval(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))`)
 	b.shot("users")
 
-	// B2-26: every column with words has a head, in the field label's type.
+	// B2-26: every column with words has a head, in the kit's caption type (bl-label).
 	if got := evalText(b, `[...document.querySelectorAll('.sode__users-head > span')].map((s) => s.textContent).join(',')`); got != "Name,PIN,Role" {
 		t.Errorf("column heads %q, want Name,PIN,Role", got)
 	}
 	if got := evalText(b, `(() => {
-		const h = getComputedStyle(document.querySelector('.sode__users-head'));
+		const head = document.querySelector('.sode__users-head');
 		const probe = document.createElement('span');
-		probe.style.fontSize = 'var(--pb-text-sm)';
-		probe.style.fontWeight = 'var(--pb-weight-medium)';
-		document.querySelector('.sode__users-head').append(probe);
-		const p = getComputedStyle(probe);
-		const got = h.fontSize + ' ' + h.fontWeight, want = p.fontSize + ' ' + p.fontWeight;
+		probe.className = 'bl-label';
+		head.after(probe);
+		const type = (e) => {
+			const s = getComputedStyle(e);
+			return [s.fontSize, s.fontWeight, s.letterSpacing, s.textTransform, s.color].join(' ');
+		};
+		const want = type(probe);
 		probe.remove();
-		return got === want ? 'ok' : got + ' want ' + want;
+		const bad = [...head.children].map(type).filter((got) => got !== want);
+		return bad.length === 0 ? 'ok' : bad.join('; ') + ' want ' + want;
 	})()`); got != "ok" {
 		t.Errorf("column head type: %s", got)
 	}
-	b.sameLeft("Role head on the role column", ".sode__users-head > span:nth-child(3)", dlg+" .sode__users-row > .pb-select-wrap")
+	b.sameLeft("Role head on the role column", ".sode__users-head > span:nth-child(3)", dlg+" .sode__users-row > .bl-select-wrap")
 
 	// B2-03: the buttons and the role select show their whole text, and Remove keeps its column.
-	b.noClip("users row buttons", dlg+" .sode__users-row .pb-btn")
+	b.noClip("users row buttons", dlg+" .sode__users-row .bl-btn")
 	if got := evalText(b, `(() => {
 		const bad = [];
 		for (const s of document.querySelectorAll('.sode__users-dlg select[data-field="role"]')) {
@@ -101,22 +104,22 @@ func TestChromeManageUsersDialog(t *testing.T) {
 	})()`); got != "" {
 		t.Errorf("role select cuts its text: %s", got)
 	}
-	b.sameLeft("Remove in one column, also on a new row", dlg+" .sode__users-row > .pb-btn:last-child")
-	before := evalNum(b, `document.querySelector('.sode__users-dlg .sode__users-row:nth-child(2) > .pb-btn:last-child').getBoundingClientRect().width`)
-	b.eval(`document.querySelector('.sode__users-dlg .sode__users-row:nth-child(2) > .pb-btn:last-child').click(); true`)
+	b.sameLeft("Remove in one column, also on a new row", dlg+" .sode__users-row > .bl-btn:last-child")
+	before := evalNum(b, `[...document.querySelectorAll('.sode__users-dlg .sode__users-row:nth-child(2) .bl-btn')].at(-1).getBoundingClientRect().width`)
+	b.eval(`document.querySelector('.sode__users-dlg .sode__users-row:nth-child(2) > .bl-btn:last-child').click(); true`)
 	b.shot("users-remove")
-	b.noClip("armed Remove", dlg+" .sode__users-row .pb-btn")
-	if after := evalNum(b, `document.querySelector('.sode__users-dlg .sode__users-row:nth-child(2) > .pb-btn:last-child').getBoundingClientRect().width`); math.Abs(after-before) > layoutTol {
+	b.noClip("armed Remove", dlg+" .sode__users-row .bl-btn")
+	if after := evalNum(b, `[...document.querySelectorAll('.sode__users-dlg .sode__users-row:nth-child(2) .bl-btn')].at(-1).getBoundingClientRect().width`); math.Abs(after-before) > layoutTol {
 		b.layoutFail(fmt.Sprintf("Remove grows from %.2f to %.2f when armed", before, after))
 	}
 	// B2-30: dialog texts.
-	if got := evalText(b, `document.querySelector('.sode__users-dlg .pb-modal__footer .sode__hint').textContent`); got != `Save removes "Bo", their PIN and their Profile.` {
+	if got := evalText(b, `document.querySelector('.sode__users-dlg .bl-modal__footer .sode__hint').textContent`); got != `Save removes "Bo", their PIN and their Profile.` {
 		t.Errorf("remove note %q", got)
 	}
-	if got := evalText(b, `[...document.querySelectorAll('.sode__users-dlg .sode__users-row:first-child > .pb-btn')].map((x) => x.textContent).join(',')`); got != "Edit profile,Edit rights,Sign out all,Remove" {
+	if got := evalText(b, `[...document.querySelectorAll('.sode__users-dlg .sode__users-row:first-child .bl-btn:not(.sode__pinshow-btn)')].map((x) => x.textContent).join(',')`); got != "Edit profile,Edit rights,Sign out all,Remove" {
 		t.Errorf("row buttons %q", got)
 	}
-	if got := evalText(b, `document.querySelector('.sode__users-dlg .sode__users-row:first-child > .pb-btn:nth-last-child(2)').dataset.pbTip || ''`); got != "Signs this user out of every browser" {
+	if got := evalText(b, `[...document.querySelectorAll('.sode__users-dlg .sode__users-row:first-child .bl-btn:not(.sode__pinshow-btn)')].at(-2).dataset.sodeTip || ''`); got != "Signs this user out of every browser" {
 		t.Errorf("Sign out all tip %q", got)
 	}
 	b.eval(`document.querySelector('.sode__users-dlg .sode__users-row:nth-child(2) input[data-field="name"]').focus(); true`)
@@ -136,7 +139,7 @@ func TestChromeManageUsersDialog(t *testing.T) {
 	}
 	b.shot("rights")
 	// B2-12: the Rights fields are one column with one gap, with no heading that repeats the select.
-	b.gapY("Rights fields", "--pb-space-4", ".sode__rights-body > *")
+	b.gapY("Rights fields", "--bl-space-4", ".sode__rights-body > *")
 	if n := evalNum(b, `document.querySelectorAll('#panel-rights h3').length`); n != 0 {
 		t.Errorf("Rights tab has %v headings, want none", n)
 	}
@@ -147,7 +150,7 @@ func TestChromeManageUsersDialog(t *testing.T) {
 	if n := evalNum(b, `document.querySelectorAll('#panel-clients > .sode__hint').length`); n != 3 {
 		t.Errorf("API clients intro in %v lines, want 3", n)
 	}
-	b.eval(`[...document.querySelectorAll('.sode__users-dlg .pb-modal__footer button')].find((x) => x.offsetParent).click(); true`)
+	b.eval(`[...document.querySelectorAll('.sode__users-dlg .bl-modal__footer button')].find((x) => x.offsetParent).click(); true`)
 	b.waitFor("Users dialog closed", `!document.querySelector('.sode__users-dlg')?.offsetParent`)
 
 	// B2-31: a user's name in Settings is plain text, not a micro label.
@@ -155,7 +158,7 @@ func TestChromeManageUsersDialog(t *testing.T) {
 	if n := evalNum(b, `document.querySelectorAll('#users-people .sode__label').length`); n != 0 {
 		t.Errorf("%v user names drawn as micro labels", n)
 	}
-	if got := evalText(b, `[...document.querySelectorAll('#users-people .pb-btn')].map((x) => x.textContent).join(',')`); got != "Edit profile,Edit profile" {
+	if got := evalText(b, `[...document.querySelectorAll('#users-people .bl-btn')].map((x) => x.textContent).join(',')`); got != "Edit profile,Edit profile" {
 		t.Errorf("profile buttons %q", got)
 	}
 
@@ -165,11 +168,11 @@ func TestChromeManageUsersDialog(t *testing.T) {
 	b.eval(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))`)
 	b.shot("profile")
 	b.sameLeft("Presets, Filter sets and Broken in column 1", ".sode__profiles-body > .sode__profiles-sec:not(.sode__profiles-sec--prefs)")
-	b.gapY("Presets, Filter sets and Broken stack", "--pb-space-3", ".sode__profiles-body > .sode__profiles-sec:not(.sode__profiles-sec--prefs)")
+	b.gapY("Presets, Filter sets and Broken stack", "--bl-space-3", ".sode__profiles-body > .sode__profiles-sec:not(.sode__profiles-sec--prefs)")
 	if got := evalText(b, `(() => {
-		const note = document.querySelector('.sode__profiles-body > .pb-note').getBoundingClientRect();
+		const note = document.querySelector('.sode__profiles-body > .bl-note').getBoundingClientRect();
 		const prefs = document.querySelector('.sode__profiles-sec--prefs').getBoundingClientRect();
-		const n = document.querySelector('.sode__profiles-body > .pb-note');
+		const n = document.querySelector('.sode__profiles-body > .bl-note');
 		const cs = getComputedStyle(n);
 		const extra = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
 		const oneLine = parseFloat(cs.lineHeight) + extra;
@@ -184,10 +187,10 @@ func TestChromeManageUsersDialog(t *testing.T) {
 	if got := evalText(b, `document.querySelector('.sode__profiles-sec--prefs > .sode__hint').textContent`); got != "Not set: Everyone's default applies." {
 		t.Errorf("User defaults hint %q", got)
 	}
-	b.gapY("Swap clears the Broken line", "--pb-space-3", "#account-broken", ".sode__profiles-swap")
+	b.gapY("Swap clears the Broken line", "--bl-space-3", "#account-broken", ".sode__profiles-swap")
 	// B2-15: a standalone button has the text size of the others.
-	if n := evalNum(b, `document.querySelectorAll('.sode__profiles-swap .pb-btn--sm').length`); n != 0 {
-		t.Errorf("Swap keeps pb-btn--sm")
+	if n := evalNum(b, `document.querySelectorAll('.sode__profiles-swap .bl-btn--sm').length`); n != 0 {
+		t.Errorf("Swap keeps bl-btn--sm")
 	}
 	b.check()
 }
@@ -202,7 +205,7 @@ func TestChromeManageUsersFitsSmallScreen(t *testing.T) {
 		b.t.Helper()
 		if got := evalText(b, `(() => {
 			const d = document.querySelector('.sode__users-dlg').getBoundingClientRect();
-			const f = document.querySelector('.sode__users-dlg .pb-modal__footer').getBoundingClientRect();
+			const f = document.querySelector('.sode__users-dlg .bl-modal__footer').getBoundingClientRect();
 			return f.bottom <= innerHeight && d.top >= 0 ? '' : 'footer bottom ' + f.bottom.toFixed(1) + ', dialog top ' + d.top.toFixed(1) + ', screen ' + innerHeight;
 		})()`); got != "" {
 			b.layoutFail(tab + " tab: " + got)
@@ -228,10 +231,10 @@ func TestChromeSettingsSmallDialogs(t *testing.T) {
 
 	// B2-07: the preset dialog's checks and fields have gaps; B2-30: its texts.
 	b.eval(`document.getElementById('cfg-apply-preset').click(); true`)
-	b.waitFor("preset dialog open", `!!document.querySelector('.sode__preset-users .pb-check')?.offsetParent`)
+	b.waitFor("preset dialog open", `!!document.querySelector('.sode__preset-users .bl-check')?.offsetParent`)
 	b.shot("preset")
-	b.gapX("preset user checks", "--pb-space-5", ".sode__preset-users > .pb-check")
-	b.gapY("preset fields", "--pb-space-4", ".sode__preset-body > *")
+	b.gapX("preset user checks", "--bl-space-5", ".sode__preset-users > .bl-check")
+	b.gapY("preset fields", "--bl-space-4", ".sode__preset-body > *")
 	if got := evalText(b, `document.getElementById('preset-apply-title').textContent`); got != "Apply an Access preset" {
 		t.Errorf("title %q", got)
 	}
@@ -239,7 +242,7 @@ func TestChromeSettingsSmallDialogs(t *testing.T) {
 		t.Errorf("users field %q", got)
 	}
 	if got := evalText(b, `(() => {
-		const x = [...document.querySelectorAll('.pb-modal button')].find((x) => x.textContent === 'Tick all' && x.offsetParent);
+		const x = [...document.querySelectorAll('.bl-modal button')].find((x) => x.textContent === 'Tick all' && x.offsetParent);
 		const cs = getComputedStyle(x);
 		const r = document.createRange();
 		r.selectNodeContents(x);
@@ -249,12 +252,12 @@ func TestChromeSettingsSmallDialogs(t *testing.T) {
 	})()`); got != "" {
 		t.Errorf("Tick all is %s", got)
 	}
-	b.eval(`[...document.querySelectorAll('.pb-modal button')].find((x) => x.textContent === 'Cancel' && x.offsetParent).click(); true`)
+	b.eval(`[...document.querySelectorAll('.bl-modal button')].find((x) => x.textContent === 'Cancel' && x.offsetParent).click(); true`)
 	b.waitFor("preset dialog closed", `!document.querySelector('.sode__preset-users')?.offsetParent`)
 
 	// B2-19: the scopes come before the button that uses them, and Make a key waits for a client.
 	b.eval(`document.getElementById('account-clients').click(); true`)
-	b.waitFor("My API clients open", `!!document.getElementById('myclient-name')?.offsetParent && !!document.getElementById('myclient-name').closest('.sode__keys-dlg').querySelector('.sode__key-list .sode__hint')`)
+	b.waitFor("My API clients open", `!!document.getElementById('myclient-name')?.offsetParent && !!document.getElementById('myclient-name').closest('.sode__keys-dlg').querySelector('.sode__key-list .bl-empty')`)
 	b.shot("clients")
 	if got := evalText(b, `(() => {
 		const d = document.getElementById('myclient-name').closest('.sode__keys-dlg');
@@ -272,7 +275,7 @@ func TestChromeSettingsSmallDialogs(t *testing.T) {
 	})()`); got != "key hidden, Make an API client first." {
 		t.Errorf("Make a key block with no client: %q", got)
 	}
-	b.eval(`[...document.getElementById('myclient-name').closest('.sode__keys-dlg').querySelectorAll('.pb-modal__footer button')].find((x) => x.offsetParent).click(); true`)
+	b.eval(`[...document.getElementById('myclient-name').closest('.sode__keys-dlg').querySelectorAll('.bl-modal__footer button')].find((x) => x.offsetParent).click(); true`)
 	b.waitFor("My API clients closed", `!document.getElementById('myclient-name')?.offsetParent`)
 
 	// B2-13: Export names each Settings section by its legend only.
@@ -282,7 +285,7 @@ func TestChromeSettingsSmallDialogs(t *testing.T) {
 	b.waitFor("Settings sections listed", `!!document.querySelector('.sode__xi [data-key="item:settings:everyone-defaults"]')`)
 	xiTop := evalNum(b, `document.querySelector('.sode__xi [role=tablist]').getBoundingClientRect().top`)
 	xiBottom := evalNum(b, `innerHeight`)
-	if got := evalNum(b, `document.querySelector('.sode__xi .pb-modal__footer').getBoundingClientRect().bottom`); got > xiBottom {
+	if got := evalNum(b, `document.querySelector('.sode__xi .bl-modal__footer').getBoundingClientRect().bottom`); got > xiBottom {
 		b.layoutFail(fmt.Sprintf("Export & Import footer ends at %.1f on Export, under the screen (%.1f)", got, xiBottom))
 	}
 	b.eval(`document.querySelector('.sode__xi [data-key="item:settings:everyone-defaults"]').scrollIntoView({ block: 'center' }); true`)
@@ -298,13 +301,13 @@ func TestChromeSettingsSmallDialogs(t *testing.T) {
 	if got := evalNum(b, `document.querySelector('.sode__xi [role=tablist]').getBoundingClientRect().top`); math.Abs(got-xiTop) > layoutTol {
 		b.layoutFail(fmt.Sprintf("Export & Import tab strip top %.1f on Import, %.1f on Export", got, xiTop))
 	}
-	if got := evalNum(b, `(() => { const r = document.querySelector('.sode__xi .pb-modal__footer').getBoundingClientRect(); return r.bottom; })()`); got > xiBottom {
+	if got := evalNum(b, `(() => { const r = document.querySelector('.sode__xi .bl-modal__footer').getBoundingClientRect(); return r.bottom; })()`); got > xiBottom {
 		b.layoutFail(fmt.Sprintf("Export & Import footer ends at %.1f, under the screen (%.1f)", got, xiBottom))
 	}
 	if got := evalText(b, `document.querySelector('#panel-xi-import-tab .sode__hint')?.textContent || ''`); got != "Choose a Sode export file. You see what it holds before anything changes." {
 		t.Errorf("Import tab text %q", got)
 	}
-	b.eval(`[...document.querySelectorAll('.sode__xi .pb-modal__footer button')].find((x) => x.textContent === 'Close').click(); true`)
+	b.eval(`[...document.querySelectorAll('.sode__xi .bl-modal__footer button')].find((x) => x.textContent === 'Close').click(); true`)
 	b.waitFor("Export & Import closed", `!document.querySelector('.sode__xi')?.offsetParent`)
 
 	// B2-20: Copy this browser copies by default, and an empty browser says so in one line.
@@ -313,8 +316,8 @@ func TestChromeSettingsSmallDialogs(t *testing.T) {
 	b.shot("copy")
 	if got := evalText(b, `(() => {
 		const d = document.querySelector('.sode__rv');
-		const go = [...d.querySelectorAll('.pb-modal__footer button')].filter((x) => x.offsetParent).map((x) => x.textContent).join(',');
-		const hints = [...d.querySelectorAll('.pb-modal__body .sode__hint, .pb-modal__body .pb-note, .pb-modal__footer .sode__hint')].filter((x) => x.offsetParent && x.textContent.trim()).map((x) => x.textContent.trim());
+		const go = [...d.querySelectorAll('.bl-modal__footer button')].filter((x) => x.offsetParent).map((x) => x.textContent).join(',');
+		const hints = [...d.querySelectorAll('.bl-modal__body .sode__hint, .bl-modal__body .bl-note, .bl-modal__footer .sode__hint')].filter((x) => x.offsetParent && x.textContent.trim()).map((x) => x.textContent.trim());
 		return document.getElementById('rv-keep').checked + ' | ' + go + ' | ' + hints.join(' / ');
 	})()`); got != "true | Cancel,Copy | This browser has no filter sets, presets or settings to copy." {
 		t.Errorf("empty copy review %q", got)

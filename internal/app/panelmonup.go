@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // Uptime and hidden instances live in memory only, as the instances do (docs/agents/panels.md).
@@ -29,7 +30,7 @@ func (in *monInst) mark(s string, at time.Time) {
 	if n := len(in.trans); n > 0 && in.trans[n-1].S == s {
 		return
 	}
-	in.trans = append(in.trans, UptimeTrans{T: at.UnixMilli(), S: s})
+	in.trans = append(in.trans, logstore.UptimeTrans{T: at.UnixMilli(), S: s})
 	cut := at.Add(-monHistory).UnixMilli()
 	i := 0
 	for i+1 < len(in.trans) && in.trans[i+1].T <= cut {
@@ -44,14 +45,14 @@ func (in *monInst) mark(s string, at time.Time) {
 // instUptime is the /log uptime request's answer shape for one instance over the last monHistory,
 // without message counts. Start is "" before the instance was first heard.
 type instUptime struct {
-	From  int64         `json:"from"`
-	To    int64         `json:"to"`
-	Start string        `json:"start"`
-	Trans []UptimeTrans `json:"trans"`
+	From  int64                  `json:"from"`
+	To    int64                  `json:"to"`
+	Start string                 `json:"start"`
+	Trans []logstore.UptimeTrans `json:"trans"`
 }
 
 func (in *monInst) uptime(now time.Time) instUptime {
-	out := instUptime{From: now.Add(-monHistory).UnixMilli(), To: now.UnixMilli(), Trans: []UptimeTrans{}}
+	out := instUptime{From: now.Add(-monHistory).UnixMilli(), To: now.UnixMilli(), Trans: []logstore.UptimeTrans{}}
 	for _, t := range in.trans {
 		if t.T <= out.From {
 			out.Start = t.S

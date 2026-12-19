@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // send runs a message the way the read loop does and returns the reply of type want.
@@ -437,7 +438,7 @@ func TestKeysLoadedAtStartDropOrphans(t *testing.T) {
 	a.keys.flush()
 	cfg := a.r().cfg
 	cfg.APIClients = nil
-	h, _ := OpenHistory("")
+	h, _ := logstore.OpenHistory("")
 	b, err := New(cfg, a.cfgPath, h, nil, false)
 	if err != nil {
 		t.Fatal(err)

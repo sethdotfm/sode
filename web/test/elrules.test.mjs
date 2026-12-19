@@ -19,13 +19,12 @@ test('el() refuses keys that parse HTML, set a handler or run a URL', () => {
 
 test('el() still sets the keys Sode uses', () => {
   for (const [k, v] of [
-    ['class', 'pb-btn'],
+    ['class', 'bl-btn'],
     ['href', './#settings'],
     ['href', 'log'],
     ['href', 'https://example.com/a?javascript:x'],
     ['textContent', '<b>shown as text</b>'],
     ['type', 'button'],
-    ['data-pb-tip', 'Tip'],
   ])
     assert.equal(propRefusal(k, v), '', `${k}=${v}`);
 });

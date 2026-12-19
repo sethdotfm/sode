@@ -16,8 +16,8 @@ import (
 
 // problems lists the panel files the store skipped; production only logs them.
 func (s *panelStore) problems() []string {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	s.Lock()
+	defer s.Unlock()
 	return slices.Clone(s.probs)
 }
 
@@ -115,7 +115,7 @@ func TestPanelRoundTrip(t *testing.T) {
 		t.Fatalf("file: %v %s", err, raw)
 	}
 	again := loadPanels(a.cfgPath)
-	if got, ok := again.get(id); !ok || got.Name != "Studio B" || got.Extra["nextVersionField"] != "keep me" {
+	if got, ok := again.Get(id); !ok || got.Name != "Studio B" || got.Extra["nextVersionField"] != "keep me" {
 		t.Fatalf("reload %+v %v", got, ok)
 	}
 }
@@ -295,7 +295,7 @@ func TestPanelStoreMemoryOnlyWithoutConfigPath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, ok := s.get(p.ID); !ok || got.Name != "Temp" {
+	if got, ok := s.Get(p.ID); !ok || got.Name != "Temp" {
 		t.Fatal("memory store lost the panel")
 	}
 }

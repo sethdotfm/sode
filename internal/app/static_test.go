@@ -45,7 +45,7 @@ func staticGet(t *testing.T, h http.Handler, path string, hdr map[string]string)
 
 func TestStaticFilesETagAndGzip(t *testing.T) {
 	h := userApp(t, false).Handler(web.FS)
-	for _, path := range []string{"/", "/main.js", "/base.css", "/panels", "/log", "/vendor/patchbay/icons/lucide.svg"} {
+	for _, path := range []string{"/", "/main.js", "/base.css", "/panels", "/log", "/vendor/belay-ui/icons/lucide.svg"} {
 		plain := staticGet(t, h, path, nil)
 		if plain.Code != 200 || plain.Header().Get("Content-Encoding") != "" {
 			t.Fatalf("%s: %d %v", path, plain.Code, plain.Header())
@@ -76,10 +76,10 @@ func TestStaticFilesETagAndGzip(t *testing.T) {
 			t.Errorf("%s: gzip sent although q=0", path)
 		}
 	}
-	// woff2 is compressed already.
-	font := staticGet(t, h, "/vendor/fonts/IBMPlexSans-Regular.woff2", map[string]string{"Accept-Encoding": "gzip"})
-	if font.Code != 200 || font.Header().Get("Content-Encoding") != "" || font.Header().Get("ETag") == "" || font.Header().Get("Content-Type") != "font/woff2" {
-		t.Errorf("woff2: %d %v", font.Code, font.Header())
+	// TrueType is not compressed, so the kit's fonts go gzipped.
+	font := staticGet(t, h, "/vendor/belay-ui/fonts/AtkinsonHyperlegibleNext.ttf", map[string]string{"Accept-Encoding": "gzip"})
+	if font.Code != 200 || font.Header().Get("Content-Encoding") != "gzip" || font.Header().Get("ETag") == "" || font.Header().Get("Content-Type") != "font/ttf" {
+		t.Errorf("ttf: %d %v", font.Code, font.Header())
 	}
 	if r := staticGet(t, h, "/index.html", nil); r.Code != http.StatusMovedPermanently {
 		t.Errorf("/index.html: %d", r.Code)
@@ -105,8 +105,8 @@ func TestPagesLoadNothingFromOutside(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, f := range []string{"plex.css", "OFL.txt", "VERSION", "IBMPlexSans-Regular.woff2", "IBMPlexSans-Medium.woff2", "IBMPlexSans-SemiBold.woff2", "IBMPlexMono-Regular.woff2", "IBMPlexMono-Medium.woff2"} {
-		if _, err := fs.Stat(web.FS, "vendor/fonts/"+f); err != nil {
+	for _, f := range []string{"belay.css", "OFL.txt", "AtkinsonHyperlegibleNext.ttf", "AHN-Italic.ttf", "AHM.ttf", "AHM-Italic.ttf", "Inter.ttf"} {
+		if _, err := fs.Stat(web.FS, "vendor/belay-ui/fonts/"+f); err != nil {
 			t.Error(err)
 		}
 	}

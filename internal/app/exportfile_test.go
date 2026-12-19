@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"gopkg.in/yaml.v3"
 )
 
@@ -252,7 +253,7 @@ func TestExportPicksItemsAndLeavesPinsOut(t *testing.T) {
 	seedEverything(t, a)
 	ana := userID(t, a, "Ana")
 	rec := postExport(t, a, tok, exportReq{Categories: []string{catUsers, catPresets, catSettings},
-		Pick: map[string][]string{catUsers: {ana}, catPresets: {"nope"}}, Sections: []string{"branding"}})
+		Pick: map[string][]string{catUsers: {ana}, catPresets: {"nope"}}, Sections: []string{"confirm"}})
 	if rec.Code != 200 {
 		t.Fatalf("export: %d %s", rec.Code, rec.Body)
 	}
@@ -267,7 +268,7 @@ func TestExportPicksItemsAndLeavesPinsOut(t *testing.T) {
 	}
 	var settings map[string]any
 	yaml.Unmarshal(files["settings.yaml"], &settings)
-	if len(settings) != 1 || settings["branding"] == nil {
+	if len(settings) != 1 || settings["confirm"] == nil {
 		t.Errorf("settings sections: %v", settings)
 	}
 	// Nothing here names the router, so it does not go.
@@ -368,8 +369,8 @@ func TestStartRemovesImportStaging(t *testing.T) {
 	}
 	cfg := config.Defaults()
 	cfg.Normalize()
-	hist, _ := OpenHistory("")
-	sl, err := OpenSentLog(filepath.Join(t.TempDir(), "sent.jsonl"), 1000)
+	hist, _ := logstore.OpenHistory("")
+	sl, err := logstore.OpenSentLog(filepath.Join(t.TempDir(), "sent.jsonl"), 1000)
 	if err != nil {
 		t.Fatal(err)
 	}

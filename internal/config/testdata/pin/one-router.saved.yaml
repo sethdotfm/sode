@@ -21,7 +21,6 @@ routers:
       futureRouterKey: kept
 installUid: c0ffee0000000001
 statusLabel: name
-brandText: Desk
 confirmLockoutMs: 500
 resultDismissSeconds: 8
 confirmEnter: false
@@ -33,15 +32,17 @@ levelColors:
 pinWaits: true
 browserDefaults:
     theme: system
+    scale: "100"
+    density: "2"
     layout: auto
     clock: "24"
     flip: false
+    hideHistory: false
     scrollTop: true
     searchFilters: false
     setStack: and
     nextMode: number
     stackGap: "30"
-    compact: false
     paletteChar: '>'
 newUserDefaults:
     persistent: false

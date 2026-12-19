@@ -29,7 +29,6 @@ var sectionRoles = map[string]sectionTag{
 	"this-browser":      {roleAnyone, true},
 	"my-user":           {roleAnyone, true},
 	"everyone-defaults": {config.RoleTrusted, true},
-	"branding":          {config.RoleTrusted, true},
 	"history":           {config.RoleTrusted, true},
 	"level-colors":      {config.RoleAdministrator, true},
 	"confirm":           {config.RoleAdministrator, true},
@@ -118,14 +117,16 @@ func fieldVersions(cfg config.Config) map[string]string {
 	return out
 }
 
-// setField decodes over the current value, as the config message does: an object merges
-// key by key, a list replaces.
+// setField decodes over the current value: an object merges key by key, a list replaces.
 func setField(cfg *config.Config, key string, v json.RawMessage, x *saveCtx) error {
 	f, ok := lookupField(key)
 	if !ok {
 		return fmt.Errorf("%s is not saved here", key)
 	}
-	return f.set(cfg, v, x)
+	if err := f.set(cfg, v, x); err != nil {
+		return err
+	}
+	return requestRouters(cfg)
 }
 
 // fieldRefusal: the reason role cannot save a field of section sec; "" when it can.
@@ -197,7 +198,7 @@ func (p *savePlan) screen(key, role string, ap *config.User) bool {
 		return false
 	}
 	one := live.Clone()
-	if err := f.set(&one, e.Value, p.x); err != nil {
+	if err := setField(&one, key, e.Value, p.x); err != nil {
 		// Another field of this save can make it fit, for example a higher Longest PIN.
 		one = live.Clone()
 		for _, k := range slices.Sorted(maps.Keys(p.edits)) {
@@ -205,7 +206,7 @@ func (p *savePlan) screen(key, role string, ap *config.User) bool {
 				_ = setField(&one, k, p.edits[k].Value, p.x)
 			}
 		}
-		if f.set(&one, e.Value, p.x) != nil {
+		if setField(&one, key, e.Value, p.x) != nil {
 			reason := reasonInvalid
 			if errors.Is(err, errOwnPinHere) {
 				reason = reasonOwnPin
@@ -291,14 +292,14 @@ func (a *App) saveSettingsFields(c *client, edits map[string]fieldEdit, ap *conf
 		return res, nil, nil
 	}
 	stops := a.interruptions(live, plan.next())
-	err = a.applyConfig(func(cur *config.Config) error {
+	err = a.commit(func(cur *config.Config) error {
 		for _, key := range removesLast(keep) {
 			if err := setField(cur, key, edits[key].Value, x); err != nil {
 				return err
 			}
 		}
 		return nil
-	})
+	}, commitOpts{})
 	now := a.r().cfg
 	for _, key := range keep {
 		if err != nil {

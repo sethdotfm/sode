@@ -46,9 +46,10 @@ onMsg('pinRecheckResult', (m) => {
 });
 
 // what names the action, for example 'Clearing History'. go: the button's words, the action that the PIN lets go on.
-export function askRecheck(what, go = 'Continue') {
+// applies: the action saves unsaved changes (a Settings Save), so the button is amber.
+export function askRecheck(what, go = 'Continue', applies = false) {
   settle(false); // a second ask replaces the first
-  prompt.open(`${what} needs your PIN again. Enter your PIN.`, go);
+  prompt.open(`${what} needs your PIN again. Enter your PIN.`, go, applies);
   return new Promise((resolve) => {
     done = resolve;
   });

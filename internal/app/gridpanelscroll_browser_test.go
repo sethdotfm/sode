@@ -23,7 +23,8 @@ func TestChromeGridPanelScrollBars(t *testing.T) {
 	corner := `document.querySelector('.sode-gridpanel__frame > .sode-bigscroll__corner')`
 	b.waitFor("both scroll bars and the corner show", `!!`+xb+` && !`+xb+`.hidden && !!`+yb+` && !`+yb+`.hidden && !`+corner+`.hidden`)
 	b.waitFor("the native bars take no room", sc+`.offsetHeight === `+sc+`.clientHeight && `+sc+`.offsetWidth === `+sc+`.clientWidth`)
-	b.waitFor("both scroll bars are 20 px thick (1.4rem at the Grid page's 14.4 px root)", xb+`.offsetHeight === 20 && `+yb+`.offsetWidth === 20`)
+	// 1.4rem at the viewer's scale: the Grid page has no root size of its own.
+	b.waitFor("both scroll bars are 1.4rem thick", `(() => { const w = Math.round(1.4 * parseFloat(getComputedStyle(document.documentElement).fontSize)); return Math.abs(`+xb+`.offsetHeight - w) <= 1 && Math.abs(`+yb+`.offsetWidth - w) <= 1; })()`)
 	b.waitFor("they sit on the scroller's bottom and right edges and meet at the corner", `(() => {
 		const s = `+sc+`.getBoundingClientRect(), x = `+xb+`.getBoundingClientRect(), y = `+yb+`.getBoundingClientRect();
 		const c = `+corner+`.getBoundingClientRect();

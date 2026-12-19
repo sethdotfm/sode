@@ -1,9 +1,10 @@
 // The elements runPanel (panelrun.js) draws into. The panel page has them as ids in panel.html; the editor's
 // live test builds the same shape inside #ed-live-view, so the one runtime serves both.
-import { $, el } from './core.js';
+import { $, el, setTip, commitLook } from './core.js';
 import { btn } from './formbits.js';
 import { dialogAttrs } from './modal.js';
 import { initScreen } from './panelfull.js';
+import { tone } from './tones.js';
 
 export function pageUi() {
   return {
@@ -11,6 +12,7 @@ export function pageUi() {
     head: document.querySelector('.sode-panels__head'),
     title: $('panel-title'),
     note: $('panels-note'),
+    toPanels: $('panel-open-panels'),
     signin: $('panels-signin'),
     device: $('panel-device'),
     name: $('panel-instance'),
@@ -22,6 +24,7 @@ export function pageUi() {
     applyNow: $('panel-apply'),
     bar: $('panel-update-bar'),
     grid: $('panel-grid'),
+    ends: $('panel-ends'),
     offline: $('panel-offline'),
     offlineDetail: $('panel-offline-detail'),
     full: $('panel-full'),
@@ -38,7 +41,7 @@ export function pageUi() {
 // onPicks, leave, topBar } (editorlive.js). Its bar goes over the band, and Full screen goes in the editor's page header
 // (topBar); stopScreen ends that button.
 export function liveUi(host, onBack, edit, top) {
-  const back = el('button', 'pb-btn pb-btn--outline pb-btn--lg', 'Back to the editor');
+  const back = el('button', 'bl-btn bl-btn--lg', 'Back to the editor');
   back.id = 'ed-live-back';
   back.type = 'button';
   back.addEventListener('click', onBack);
@@ -50,28 +53,34 @@ export function liveUi(host, onBack, edit, top) {
   else top.append(back);
   // A Buttons panel's title would repeat the panel picker over it, and the bar says what runs.
   head.hidden = !edit;
-  const note = el('p', 'sode__hint');
-  const status = el('p', 'sode-panel__status');
+  const note = el('p', 'bl-hint sode__hint');
+  const status = el('p', `${tone('error', 'note')} sode-panel__status`);
   status.setAttribute('role', 'status');
   const updateText = el('span');
-  const snooze = el('button', 'pb-btn pb-btn--outline pb-btn--sm', 'Snooze 60 s');
+  const snooze = el('button', 'bl-btn bl-btn--sm', 'Snooze 60 s');
   snooze.type = 'button';
-  const applyNow = el('button', 'pb-btn sode-btn--primary pb-btn--sm', 'Apply now');
+  const applyNow = el('button', 'bl-btn bl-btn--sm', 'Apply now');
   applyNow.type = 'button';
-  const bar = el('div', 'pb-progress sode__banner-time');
+  const bar = el('div', 'bl-progress sode__banner-time');
   const update = el(
     'div',
     'sode-panel__update',
-    el('div', 'pb-alert pb-alert--warn', el('div', 'sode__banner-body', el('div', 'pb-alert__title', 'This panel was changed'), updateText), snooze, applyNow),
+    el(
+      'div',
+      tone('warn', 'alert'),
+      el('div', 'sode__banner-body', el('div', 'bl-alert__title sode__banner-title', 'This panel was changed'), updateText),
+      snooze,
+      applyNow,
+    ),
     bar,
   );
   update.setAttribute('role', 'status');
   const grid = el('div', 'sode-panel__grid');
   const offlineDetail = el('p', 'sode-panel__offline-detail');
-  const offline = el('div', 'sode-panel__offline pb-state-offline', el('p', 'sode-panel__offline-title', 'Offline'), offlineDetail);
+  const offline = el('div', 'sode-panel__offline bl-state-offline', el('p', 'sode-panel__offline-title', 'Offline'), offlineDetail);
   offline.setAttribute('role', 'alert');
   for (const n of [status, update, bar, offline]) n.hidden = true;
-  const screen = edit ? el('button', 'pb-btn pb-btn--ghost pb-btn--icon') : null;
+  const screen = edit ? el('button', 'bl-btn bl-btn--ghost bl-btn--icon') : null;
   if (screen) {
     screen.type = 'button';
     screen.id = 'ed-live-screen';
@@ -117,19 +126,19 @@ export function liveUi(host, onBack, edit, top) {
 
 // Keep in step with #panel-levels in panel.html. Only a Grid panel and the Grid popup show it (gridpanellevelbox.js).
 export function levelsBox() {
-  const input = el('input', 'pb-input sode__input');
+  const input = el('input', 'bl-input sode__input');
   Object.assign(input, { id: 'panel-lvl', spellcheck: false, autocomplete: 'off' });
   input.setAttribute('aria-keyshortcuts', 'f');
   const pick = el('div', 'sode__levels');
   pick.id = 'panel-lvl-pick';
   pick.setAttribute('role', 'group');
   pick.setAttribute('aria-label', 'Pick levels');
-  const all = el('button', 'pb-btn pb-btn--outline pb-btn--sm sode__all', el('span', null, 'Select'), el('span', null, 'All'));
+  const all = el('button', 'bl-btn bl-btn--sm sode__all', el('span', null, 'Select'), el('span', null, 'All'));
   Object.assign(all, { type: 'button', id: 'panel-lvl-all', tabIndex: -1 });
-  all.dataset.pbTip = 'All levels, or none';
-  const label = el('label', 'sode__label', 'Levels');
+  const label = el('label', 'bl-label sode__label', 'Levels');
   label.htmlFor = 'panel-lvl';
   const box = el('div', 'sode__box sode__box--levels sode-gridpanel__levels', el('div', 'sode__box-head', label), input, el('div', 'sode__picker', pick, all));
+  setTip(all, 'All levels, or none');
   box.id = 'panel-levels';
   box.hidden = true;
   return box;
@@ -139,10 +148,15 @@ export function levelsBox() {
 function takeConfirm() {
   const dialog = el(
     'div',
-    { class: 'pb-modal', id: 'confirm-dialog', ...dialogAttrs('confirm-title') },
-    el('div', 'pb-modal__header pb-modal__header--error', el('span', { class: 'pb-modal__title', id: 'confirm-title' }, 'Confirm take')),
-    el('div', { class: 'pb-modal__body sode__confirm', id: 'confirm-body' }),
-    el('div', 'pb-modal__footer', btn('pb-btn--outline', 'Cancel', null, 'confirm-cancel'), btn('pb-btn--commit', 'Take', null, 'confirm-ok')),
+    { class: 'bl-modal bl-modal--md', id: 'confirm-dialog', ...dialogAttrs('confirm-title') },
+    el('div', 'bl-modal__header', el('span', { class: 'bl-modal__title', id: 'confirm-title' }, 'Confirm take')),
+    el('div', { class: 'bl-modal__body sode__confirm', id: 'confirm-body' }),
+    el(
+      'div',
+      'bl-modal__footer sode-foot',
+      btn('bl-btn--outline', 'Cancel', null, 'confirm-cancel'),
+      commitLook(btn('bl-btn--commit', 'Take', null, 'confirm-ok'), true),
+    ),
   );
-  return el('div', { class: 'pb-modal-backdrop sode__scrim', id: 'confirm', hidden: true }, dialog);
+  return el('div', { class: 'bl-modal-backdrop sode__scrim', id: 'confirm', hidden: true }, dialog);
 }

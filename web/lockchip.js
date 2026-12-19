@@ -1,7 +1,7 @@
 // The Lock bar: the lock button with its drop-down (Lock, Sign out, Step in… or Step out) and "Signed in as <name>" as plain
 // text. On Home, a guest gets Sign in. Settings > My user has the same actions (changepin.js); lock.js owns the state.
 
-import { el, icon, on } from './core.js';
+import { el, icon, on, setTip } from './core.js';
 import { keyLabel } from './keys.js';
 import { buildChangePin } from './changepin.js';
 import { hideTip } from './tooltip.js';
@@ -16,34 +16,34 @@ const CLOSE_MS = 250;
 export function buildChip(api) {
   // Its only caller: it registers the changePin bus that Settings > My user uses.
   buildChangePin();
-  const name = el('span', 'sode-lock__who-name');
+  const name = el('span', 'bl-text-muted sode-lock__who-name');
   // One menu button: the lock icon and the chevron open the drop-down, and Lock is its first item. A lock icon that
   // locked on its own click looked like the drop-down's button. So a person did not see that Lock is a separate action.
   // Ctrl+L stays the fast way to lock.
   const lockIco = el('span', 'sode-lock__more-ico', icon('lock-open'));
-  const lockBtn = el('button', 'pb-btn pb-btn--ghost pb-btn--icon pb-btn--sm pb-tip--start sode-lock__more', lockIco, icon('chevron-down'));
+  const lockBtn = el('button', 'bl-btn bl-btn--ghost bl-btn--icon sode-lock__more', lockIco, icon('chevron-down'));
   lockBtn.type = 'button';
   lockBtn.id = 'lock-chip-more';
-  lockBtn.dataset.pbTip = 'Lock menu';
+  setTip(lockBtn, 'Lock menu', 'start');
   lockBtn.setAttribute('aria-label', 'Lock menu');
   lockBtn.setAttribute('aria-haspopup', 'menu');
   lockBtn.setAttribute('aria-expanded', 'false');
   lockBtn.setAttribute('aria-controls', 'lock-chip-menu');
   // Status with words, cross-faded with the button (is-hand) so the icon does not snap against the lock screen's border.
-  const ico = el('span', 'sode-lock__who-ico', icon('lock'));
+  const ico = el('span', 'bl-text-muted sode-lock__who-ico', icon('lock'));
   const slot = el('div', 'sode-lock__who-slot', lockBtn, ico);
-  const signInBtn = el('button', 'pb-btn pb-btn--outline pb-btn--sm sode-lock__who-signin', 'Sign in');
+  const signInBtn = el('button', 'bl-btn bl-btn--sm sode-lock__who-signin', 'Sign in');
   signInBtn.type = 'button';
   signInBtn.id = 'lock-chip-signin';
   signInBtn.hidden = true;
   signInBtn.addEventListener('click', () => api.signIn());
 
-  const menu = el('ul', { class: 'pb-menu sode-lock__menu', id: 'lock-chip-menu', role: 'menu', 'aria-label': 'Lock menu', hidden: true });
+  const menu = el('ul', { class: 'bl-menu sode-lock__menu', id: 'lock-chip-menu', role: 'menu', 'aria-label': 'Lock menu', hidden: true });
   const item = (id, run) => {
     const ico2 = el('span', 'sode-lock__menu-ico');
     const label = el('span', 'sode-lock__menu-label');
-    const hint = el('span', 'pb-menu__hint');
-    const b = el('button', { class: 'pb-menu__item', type: 'button', role: 'menuitem', id, tabIndex: -1 }, ico2, label, hint);
+    const hint = el('span', 'bl-menu__hint');
+    const b = el('button', { class: 'bl-menu__item', type: 'button', role: 'menuitem', id, tabIndex: -1 }, ico2, label, hint);
     b.addEventListener('click', () => {
       close(true);
       run();
@@ -60,20 +60,20 @@ export function buildChip(api) {
   // what Ctrl+Shift+L's Confirm says.
   const out = item('lock-chip-signout', () => api.signOut());
   out.ico.append(icon('log-out'));
-  out.label.append('Sign out', el('span', 'sode-lock__menu-note', 'Signs out every tab that shares this sign-in'));
+  out.label.append('Sign out', el('span', 'bl-hint sode-lock__menu-note', 'Signs out every tab that shares this sign-in'));
   out.hint.textContent = keyLabel('ctrl+shift+l');
   const step = item('lock-chip-stepin', () => (api.stepped() ? api.stepOut() : api.stepIn()));
   const group = el('div', 'sode-lock__who-lock', slot, menu);
 
-  const root = el('div', 'sode-lock__who', el('div', 'sode-lock__who-bar', group, name, signInBtn));
+  const root = el('div', 'bl-toolbar__group sode-lock__who', el('div', 'sode-lock__who-bar', group, name, signInBtn));
   root.hidden = true;
-  // The bar floats and takes no room. A page header keeps clear of its width (bar.css .sode-bar, and panels.css on a
-  // panel page). px, not rem: a measured box, and the observer redoes it when the root font size changes the bar.
+  // On a panel page the bar floats and takes no room, so the panel's header keeps clear of its width (panels.css). px,
+  // not rem: a measured box, and the observer redoes it when the root font size changes the bar.
   new ResizeObserver(() => {
     document.documentElement.style.setProperty('--sode-who-w', `${Math.ceil(root.getBoundingClientRect().width)}px`);
   }).observe(root);
 
-  const items = () => [...menu.querySelectorAll('.pb-menu__item')].filter((b) => !b.closest('li').hidden);
+  const items = () => [...menu.querySelectorAll('.bl-menu__item')].filter((b) => !b.closest('li').hidden);
   const isOpen = () => !menu.hidden;
   let timer = 0;
   // Set when Esc, a pick or our own refocus closed the drop-down: the focus that follows must not open it again.
@@ -104,7 +104,8 @@ export function buildChip(api) {
       menu.hidden = false;
       lockBtn.setAttribute('aria-expanded', 'true');
       root.classList.add('is-menu');
-      // The open tip would sit on the first item. lock.css hides it from now on, but a tip that shows is not read again.
+      // The open tip would sit on the first item: --sode-tip off (tooltip.js) hides it while the drop-down is open.
+      lockBtn.style.setProperty('--sode-tip', 'off');
       hideTip();
       document.addEventListener('pointerdown', outside, true);
     }
@@ -118,6 +119,7 @@ export function buildChip(api) {
     menu.hidden = true;
     lockBtn.setAttribute('aria-expanded', 'false');
     root.classList.remove('is-menu');
+    lockBtn.style.removeProperty('--sode-tip');
     document.removeEventListener('pointerdown', outside, true);
     if (refocus && inside && !lockBtn.inert) {
       quiet = true;
@@ -198,7 +200,7 @@ export function buildChip(api) {
     const text = whoName ? `Signed in as ${whoName}` : '';
     // A new user (Step in, Step out) makes the open drop-down's items stale.
     if (!chip || pageLocked || name.textContent !== text) close(false);
-    if (name.textContent !== text) name.replaceChildren(...(whoName ? ['Signed in as ', el('strong', 'sode-lock__who-user', whoName)] : []));
+    if (name.textContent !== text) name.replaceChildren(...(whoName ? ['Signed in as ', el('strong', 'bl-text-strong sode-lock__who-user', whoName)] : []));
     signInBtn.hidden = !api.home || !signIn;
   }
   // Swaps the icon when the overlay's border starts to move.

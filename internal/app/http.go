@@ -18,6 +18,7 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 type client struct {
@@ -30,14 +31,7 @@ type client struct {
 	// sent: a /log page that gets Communication Log rows. Guarded by App.mu.
 	sent bool
 
-	// api: set for a caller that is not a browser session; its Actor and Rights replace
-	// the lookup callerOf does for a browser.
-	api *apiCtx
-
 	hist histPace // History paging (App.history)
-	// forPage: the page connection that this in-process caller stands for (apiCtx.page). Who and the Rights are its own,
-	// and its entries carry no API actor.
-	forPage *client
 
 	u connUser // page type, signed-in user, session token (users.go)
 
@@ -400,20 +394,6 @@ func (a *App) serveTake(c *client, m *inMsg) {
 	}()
 }
 
-func (a *App) serveConfig(c *client, m *inMsg) {
-	if !present(m.Config) {
-		m.finish()
-		return
-	}
-	// Who saved, not what (settings hold the PIN hash).
-	go func(cfg json.RawMessage) {
-		defer m.finish()
-		a.replyOp(c, "config", -1, 0, "", a.saveSettings(c, cfg))
-	}(m.Config)
-}
-
-func present(r json.RawMessage) bool { return r != nil && string(r) != "null" }
-
 func outcome(err error) string {
 	switch {
 	case err == nil:
@@ -433,7 +413,6 @@ type inMsg struct {
 	From   int64                `json:"from"` // uptime range, unix ms
 	To     int64                `json:"to"`
 	Slot   int64                `json:"slot"`   // ...and its slot length, ms
-	Config json.RawMessage      `json:"config"` // decoded in saveSettings, over the live config
 	Fields map[string]fieldEdit `json:"fields"` // settingsSave, settingsReview: changed fields only
 	// AccessPreset: settingsSave, the Access preset staged into it, for the Settings saves row.
 	AccessPreset string             `json:"accessPreset"`
@@ -494,8 +473,8 @@ func plural(n int, one, many string) string {
 	return many
 }
 
-// A range with no end runs to now; no start, a week back. router is the router UID; blank is the first router. A UID
-// with no router gets a range with nothing recorded, and the reply echoes it.
+// A range with no end runs to now; no start, a week back. router is the router UID, resolved by routerUIDOf. A UID
+// that it refuses gets a range with nothing recorded, and the reply echoes it.
 func (a *App) uptimeReply(id int, router string, from, to, slot int64) uptimeMsg {
 	now := time.Now().UnixMilli()
 	if to <= 0 || to > now {
@@ -505,21 +484,23 @@ func (a *App) uptimeReply(id int, router string, from, to, slot int64) uptimeMsg
 		from = to - 7*24*3600_000
 	}
 	// Cut here too so slots count from the start the reply says.
-	if oldest := time.UnixMilli(now).Add(-uptimeKeep).UnixMilli(); from < oldest {
+	if oldest := time.UnixMilli(now).Add(-logstore.KeepAge).UnixMilli(); from < oldest {
 		from = oldest
 	}
-	var r UptimeRange
-	u, ok := a.unit(router)
-	if ok {
+	var r logstore.UptimeRange
+	cfg := a.r().cfg
+	uid, err := routerUIDOf(cfg, router)
+	u, ok := a.unitOfRouter(cfg, uid)
+	if ok && err == nil {
 		r = u.up.Range(from, to, slot)
 		router = u.uid()
 	}
 	m := uptimeMsg{T: "uptimeResult", ID: id, Router: router, From: from, To: to, Slot: max(slot, 60_000), Now: now, Start: r.Start, Trans: r.Trans, Counts: r.Counts}
 	if m.Trans == nil {
-		m.Trans = []UptimeTrans{}
+		m.Trans = []logstore.UptimeTrans{}
 	}
 	if m.Counts == nil {
-		m.Counts = []UptimeSlot{}
+		m.Counts = []logstore.UptimeSlot{}
 	}
 	return m
 }

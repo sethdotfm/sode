@@ -94,11 +94,21 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 		})()`).([]any)
 		return [3]float64{r[0].(float64), r[1].(float64), r[2].(float64)}
 	}
+	// Source and Destination have one width. Levels has the same width, or more where its 9 columns of picks and
+	// Select All need it (desktop.css, .sode__group--levels).
 	sameGroups := func(w int) {
 		t.Helper()
 		// A 64th of a px apart is layout rounding.
-		if g := groups(); math.Abs(g[0]-g[1]) > 0.5 || math.Abs(g[0]-g[2]) > 0.5 {
-			t.Fatalf("at %d px the groups are %v px wide, want one width", w, g)
+		// The least width is 9 columns of picks and Select All, or the text box's 10rem (desktop.css) beside Take and Clear.
+		need := b.eval(`(() => {
+			const g = document.querySelector('.sode__group--levels'), c = getComputedStyle(g);
+			const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+			const take = document.querySelector('.sode__box--take').getBoundingClientRect().width;
+			return Math.max(parseFloat(c.minWidth), 10 * rem + parseFloat(c.columnGap) + take);
+		})()`).(float64)
+		g := groups()
+		if math.Abs(g[0]-g[1]) > 0.5 || g[2] < g[0]-0.5 || (g[2] > g[0]+0.5 && math.Abs(g[2]-need) > 0.5) {
+			t.Fatalf("at %d px the groups are %v px wide, want the first two the same and the last the same or %v px", w, g, need)
 		}
 	}
 	rows := func() int {
@@ -126,7 +136,8 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 		size(w)
 		b.waitFor("the page is "+strconv.Itoa(w)+" px", `innerWidth === `+strconv.Itoa(w))
 	}
-	// fits checks n levels at the width: two rows of picks 1.375rem (22 px) high, all inside the box, no scroll.
+	// fits checks n levels at the width: two rows of picks as high as a small control (desktop.css), all inside the
+	// box, no scroll.
 	fits := func(w, n int) {
 		t.Helper()
 		at := strconv.Itoa(w) + " px with " + strconv.Itoa(n) + " levels"
@@ -134,8 +145,8 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 		if msg != "" {
 			t.Fatalf("at %s: %s", at, msg)
 		}
-		if math.Abs(side-22) > 0.5 {
-			t.Fatalf("at %s a pick is %v px, want the old 1.375rem (22 px)", at, side)
+		if want := b.tokenPx("#lvl-pick", "--bl-control-h-sm"); math.Abs(side-want) > 0.5 {
+			t.Fatalf("at %s a pick is %v px, want control-h-sm (%v px)", at, side, want)
 		}
 		if got := rows(); got != 2 {
 			t.Fatalf("at %s the picks are on %d rows, want 2", at, got)
@@ -177,11 +188,11 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 		fits(w, 17)
 	}
 
-	// Narrow: Source and Destination keep one width, and the Levels group keeps the room of its text box, Take, Clear,
-	// 17 picks and Select All.
+	// Narrow: two rows (desktop.css). Source and Destination with + share the first line. Levels with Take and Clear is
+	// on the next line, with the room of 17 picks and Select All.
 	width(850)
-	if g := groups(); math.Abs(g[0]-g[1]) > 0.5 || g[2] < g[0] {
-		t.Fatalf("at 850 px the groups are %v px wide, want the first two the same and the last no narrower", g)
+	if b.eval(`(() => { const t = (s) => document.querySelector(s).getBoundingClientRect().top; return Math.abs(t('#src') - t('#dst')) < 0.5 && t('#lvl') > t('#src') + 10 && Math.abs(t('#lvl') - t('#patch')) < 0.5; })()`) != true {
+		t.Fatal("at 850 px the boxes are not in two rows: Source and Destination, then Levels with Take")
 	}
 	fits(850, 17)
 	if b.eval(`document.documentElement.scrollWidth <= document.documentElement.clientWidth`) != true {
@@ -191,7 +202,7 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 
 	// One level on every router: no Levels box, Tab skips it, f in keyboard mode does nothing, and a take is level 1.
 	setLevels := func(n int, def string) {
-		if err := a.applyConfig(func(c *config.Config) error { c.Routers[0].Levels, c.Routers[0].DefaultLevels = n, def; return nil }); err != nil {
+		if err := a.commit(func(c *config.Config) error { c.Routers[0].Levels, c.Routers[0].DefaultLevels = n, def; return nil }, commitOpts{}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -257,19 +268,19 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 	lined("one router, Last showing")
 
 	// A second router shows the router button under the Source and Destination boxes.
-	if err := a.applyConfig(func(c *config.Config) error {
+	if err := a.commit(func(c *config.Config) error {
 		rc := c.DefaultRouter()
 		rc.UID, rc.Prefix, rc.Title, rc.Address = "", "B", "Router B", simB
 		c.Routers = append(c.Routers, rc)
 		return nil
-	}); err != nil {
+	}, commitOpts{}); err != nil {
 		t.Fatal(err)
 	}
 	b.waitFor("the router buttons show", `!document.getElementById('dst-router').hidden && !!document.getElementById('dst-router').offsetParent`)
 	lined("two routers, Last showing")
 
-	// Each router button is under the left side of its own box, level with Show all at the right. The Levels box names
-	// no router.
+	// Each router button is at the left side of its own box, on a line of its own under Show all. So a long router name
+	// never meets Show all. The Levels box names no router.
 	for _, k := range []string{"src", "dst"} {
 		b.waitFor("Show all "+k+" shown", `(() => { const t = document.getElementById('`+k+`'); t.blur(); t.focus(); return !!document.querySelector('#`+k+`-all button').offsetParent; })()`)
 		if got := b.eval(`(() => {
@@ -278,8 +289,7 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 			const bad = [];
 			if (btn.top < input.bottom - 0.5) bad.push('top ' + btn.top + ' is above the input bottom ' + input.bottom);
 			if (Math.abs(btn.left - box.left) > 0.5) bad.push('left ' + btn.left + ', box left ' + box.left);
-			if (Math.abs(btn.top - all.top) > 0.5 || Math.abs(btn.bottom - all.bottom) > 0.5) bad.push(btn.top + '-' + btn.bottom + ' against Show all ' + all.top + '-' + all.bottom);
-			if (btn.right > all.left) bad.push('it overlaps Show all');
+			if (btn.top < all.bottom - 0.5 || btn.top > all.bottom + all.height / 2) bad.push(btn.top + '-' + btn.bottom + ' is not just under Show all ' + all.top + '-' + all.bottom);
 			if (document.querySelector('.sode__box--` + k + ` > .sode__box-head #` + k + `-router')) bad.push('it is in the box head');
 			return bad.length === 0 || bad.join('; ');
 		})()`); got != true {
@@ -316,17 +326,4 @@ func pickShape(b *tab) (string, float64) {
 		return ['', side];
 	})()`).([]any)
 	return r[0].(string), r[1].(float64)
-}
-
-// levelPicksAt gives the rows of level picks, whether they scroll sideways, and whether the picks' scroller and Select
-// All are inside the Levels box.
-func levelPicksAt(b *tab) (rows int, scrolls, inside bool) {
-	r := b.eval(`(() => {
-		const p = document.getElementById('lvl-pick');
-		const rows = new Set([...p.children].map((n) => Math.round(n.getBoundingClientRect().top))).size;
-		const box = document.querySelector('.sode__box--levels').getBoundingClientRect();
-		const inside = [p, document.getElementById('lvl-all')].map((n) => n.getBoundingClientRect()).every((r) => r.left >= box.left - 0.5 && r.right <= box.right + 0.5);
-		return [rows, p.scrollWidth > p.clientWidth + 1, inside];
-	})()`).([]any)
-	return int(r[0].(float64)), r[1].(bool), r[2].(bool)
 }

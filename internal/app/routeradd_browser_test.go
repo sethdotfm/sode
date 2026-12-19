@@ -63,12 +63,12 @@ func TestChromeSettingsAddRemoveRouter(t *testing.T) {
 		&& !document.getElementById('tielines-app').hidden && document.getElementById('tielines-one').hidden`)
 
 	a.cfgMu.Lock()
-	err := a.applyConfig(func(c *config.Config) error {
+	err := a.commit(func(c *config.Config) error {
 		on := config.Ref{Router: uid, N: 1, Name: "CAM"}
 		c.Presets = []config.Preset{{ID: "p1", Name: "Stage", Items: []config.PresetItem{{Src: on, Dsts: []config.Ref{on}}}}}
 		c.TieLines = []config.TieLine{{ID: "t1", Name: "TIE 3", From: config.Ref{Router: c.Routers[0].UID, N: 1}, To: on}}
 		return nil
-	})
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)
@@ -76,7 +76,7 @@ func TestChromeSettingsAddRemoveRouter(t *testing.T) {
 	b.eval(`document.getElementById('router-remove').click(); true`)
 	b.waitFor("the note lists the preset", `(() => { const n = document.getElementById('router-remove-note'); return n.textContent.includes('1 preset') && n.textContent.includes('Preset Stage (Everyone)')
 		&& n.textContent.includes('removes 1 tie line') && n.textContent.includes('Tie line TIE 3'); })()`)
-	b.eval(`[...document.querySelectorAll('#router-remove-note .pb-btn')].find((x) => x.textContent === 'Remove router B').click(); true`)
+	b.eval(`[...document.querySelectorAll('#router-remove-note .bl-btn')].find((x) => x.textContent === 'Remove router B').click(); true`)
 	b.waitFor("router B staged", `document.querySelector('#routers-list [data-router="`+uid+`"]').textContent.includes('Remove on Save')`)
 	save("Removed. Makes 1 preset Broken and removes 1 tie line.")
 	for deadline := time.Now().Add(10 * time.Second); (len(a.r().cfg.Routers) - 1) > 0; time.Sleep(50 * time.Millisecond) {

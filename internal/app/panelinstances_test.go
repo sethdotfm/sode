@@ -76,7 +76,7 @@ func TestPanelRevokeEndsOneInstance(t *testing.T) {
 	if rec := apiSend(a, "DELETE", "/api/v1/panels/"+id+"/key?instance=Nobody", cy, ""); rec.Code != 204 {
 		t.Fatalf("revoking an unknown instance: %d", rec.Code)
 	}
-	p, _ := a.panels.get(id)
+	p, _ := a.panels.Get(id)
 	if _, ok := clientOfPanel(a.r().cfg, p); !ok {
 		t.Fatal("revoke removed the client")
 	}

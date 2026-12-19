@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
@@ -97,7 +98,7 @@ func TestSavedNamesShowUntilFirstRead(t *testing.T) {
 	readNames(a, []string{"CAM 1", "CAM 2"}, []string{"MON 1"})
 	cfg := a.r().cfg
 
-	hist, _ := OpenHistory("")
+	hist, _ := logstore.OpenHistory("")
 	b, err := New(cfg, a.cfgPath, hist, nil, false)
 	if err != nil {
 		t.Fatal(err)
@@ -137,7 +138,7 @@ func TestSavedNamesIgnoreOtherRouterAndBadFile(t *testing.T) {
 		if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		hist, _ := OpenHistory("")
+		hist, _ := logstore.OpenHistory("")
 		b, err := New(a.r().cfg, a.cfgPath, hist, nil, false)
 		if err != nil {
 			t.Fatal(err)

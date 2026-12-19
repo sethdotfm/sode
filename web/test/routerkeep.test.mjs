@@ -24,7 +24,7 @@ globalThis.setInterval = () => 0;
 // presets.js builds its scope menu on load.
 globalThis.Option = class {};
 const { connect, routerOfItem, srcItem, dstItem, routerData, S } = await import('../core.js');
-const { canRedo, planBlocked, patchPlan, presetPlan, noteLast, lastTake } = await import('../plans.js');
+const { canRedo, planBlocked, patchPlan, presetPlan, noteLast, lastTake, sendTakes } = await import('../plans.js');
 const { sendProtect, protectPlan } = await import('../protects.js');
 const { filterAllows, setFilter } = await import('../filterstore.js');
 const { setSearch, histRows } = await import('../history.js');
@@ -64,13 +64,44 @@ test('an item of a removed router keeps its UID, so the server refuses it', () =
 test('an item and Last of the first router stay on it after a reorder', () => {
   hello(r('aaa', 'A'), r('bbb', 'B'));
   const d = dstItem(2, 'X', 'aaa');
-  assert.equal(routerOfItem(d), '', 'the first router sends blank');
+  assert.equal(routerOfItem(d), 'aaa', 'the default router sends its UID');
   assert.ok(noteLast(patchPlan(srcItem(0, '', 'aaa'), [d], [1])));
   reload();
   hello(r('bbb', 'B'), r('aaa', 'A'));
   assert.equal(routerOfItem(d), 'aaa');
   assert.equal(routerOfItem(lastTake().src), 'aaa');
   assert.equal(routerOfItem(lastTake().dsts[0]), 'aaa');
+});
+
+// The routers of the take and Protect messages that the page sent since sent was emptied.
+const takeRouters = () => sent.filter((m) => m.t === 'take').flatMap((m) => m.items.map((i) => i.router));
+const protectRouters = () => sent.filter((m) => m.t === 'protectSet').flatMap((m) => m.protect.dsts.map((d) => d.router));
+
+test('a take and a Protect on the default router carry its UID', () => {
+  reload();
+  hello(r('aaa', 'A'), r('bbb', 'B'));
+  sent.length = 0;
+  assert.ok(sendTakes(patchPlan(srcItem(0), [dstItem(2)], [1])));
+  assert.deepEqual(takeRouters(), ['aaa'], 'not a blank');
+  assert.ok(sendProtect(protectPlan(dstItem(2), true)));
+  assert.deepEqual(protectRouters(), ['aaa']);
+});
+
+test('after a hello with a new order, an item of the old default router still sends its UID', () => {
+  reload();
+  hello(r('aaa', 'A'), r('bbb', 'B'));
+  const s = srcItem(0),
+    d = dstItem(2, 'X');
+  reload();
+  hello(r('bbb', 'B'), r('aaa', 'A'));
+  sent.length = 0;
+  assert.ok(sendTakes(patchPlan(s, [d], [1])));
+  assert.deepEqual(takeRouters(), ['aaa'], 'the take stays on router A, now the second router');
+  assert.ok(sendProtect(protectPlan(d, true)));
+  assert.deepEqual(protectRouters(), ['aaa']);
+  sent.length = 0;
+  assert.ok(sendTakes(patchPlan(srcItem(0), [dstItem(2)], [1])));
+  assert.deepEqual(takeRouters(), ['bbb'], 'a new item of the default router sends the new default UID');
 });
 
 test('Redo, a take, a preset and a Protect on a removed router are refused on the page', () => {

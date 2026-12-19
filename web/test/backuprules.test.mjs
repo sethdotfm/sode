@@ -3,25 +3,25 @@ import assert from 'node:assert/strict';
 import { offersBackup, lastBackupText } from '../backuprules.js';
 
 const pinRow = { key: 'pinWait', critical: true };
-const brand = { key: 'brandText', critical: false };
+const hidden = { key: 'hiddenDsts', critical: false };
 const isCritical = (r) => r.critical;
 const admin = 'administrator';
 const guestDown = { text: 'Guest role goes down' };
 
 test('a Critical save offers a backup', () => {
-  assert.equal(offersBackup({ saves: [brand, pinRow], isCritical, interruptions: [], role: admin }), true);
+  assert.equal(offersBackup({ saves: [hidden, pinRow], isCritical, interruptions: [], role: admin }), true);
 });
 
 test('a save with Interruptions offers a backup, also when nothing ends', () => {
-  assert.equal(offersBackup({ saves: [brand], isCritical, interruptions: [guestDown], role: admin }), true);
+  assert.equal(offersBackup({ saves: [hidden], isCritical, interruptions: [guestDown], role: admin }), true);
 });
 
 test('when Sode did not send the Interruptions, the backup is offered', () => {
-  assert.equal(offersBackup({ saves: [brand], isCritical, interruptions: null, role: admin }), true);
+  assert.equal(offersBackup({ saves: [hidden], isCritical, interruptions: null, role: admin }), true);
 });
 
 test('a plain save offers no backup', () => {
-  assert.equal(offersBackup({ saves: [brand], isCritical, interruptions: [], role: admin }), false);
+  assert.equal(offersBackup({ saves: [hidden], isCritical, interruptions: [], role: admin }), false);
 });
 
 test('a Critical change that stays unsaved offers no backup', () => {

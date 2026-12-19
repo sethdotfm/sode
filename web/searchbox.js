@@ -1,6 +1,6 @@
 // History's quick search boxes (kept in step across layouts) and the note under an empty list.
 
-import { el, S, on, search, item, labelNode, routerData } from './core.js';
+import { el, S, on, search, item, labelNode, routerData, icon } from './core.js';
 import { histRows, setSearch, searchActive, searchRespectsFilters } from './history.js';
 import { parseFilter } from './filter.js';
 import { pickSet, activeStack } from './filterstore.js';
@@ -9,16 +9,31 @@ import { combobox } from './widgets.js';
 // An empty list in a search: Sode still reads older History, or found nothing.
 export function emptyNote(rows, fetching) {
   if (rows.length) return null;
-  if (!S.hist.length) return el('div', 'sode__filters-empty', el('span', 'sode__hint', 'History is empty'));
+  if (!S.hist.length)
+    return el(
+      'div',
+      'bl-empty sode__filters-empty',
+      el('span', 'bl-empty__title', 'History is empty'),
+      el('span', 'bl-empty__msg', 'Each take and each External shows here.'),
+    );
   const searching = searchActive();
-  if (searching && fetching) return el('div', 'sode__filters-empty', el('span', 'sode__hint', 'Searching…'));
+  if (searching && fetching) return el('div', 'bl-empty sode__filters-empty', el('span', 'bl-empty__msg', 'Searching…'));
   // A search says it all in one sentence: the clear button beside the boxes clears it, and the note stays empty.
   if (searching)
-    return el('div', 'sode__filters-empty', el('span', 'sode__hint', searchRespectsFilters() ? 'No matches.' : 'No matches (filter sets not applied).'));
-  const clear = el('button', 'pb-btn pb-btn--outline', 'Clear filters');
+    return el(
+      'div',
+      'bl-empty sode__filters-empty',
+      el('span', 'bl-empty__msg', searchRespectsFilters() ? 'No matches.' : 'No matches (filter sets not applied).'),
+    );
+  const clear = el('button', 'bl-btn', 'Clear filters');
   clear.type = 'button';
   clear.addEventListener('click', () => pickSet('all', 'All'));
-  return el('div', 'sode__filters-empty', el('span', 'sode__hint', activeStack().length ? 'No matches in the stacked sets.' : 'No matches.'), clear);
+  return el(
+    'div',
+    'bl-empty sode__filters-empty',
+    el('span', 'bl-empty__msg', activeStack().length ? 'No matches in the stacked sets.' : 'No matches.'),
+    el('span', 'bl-empty__actions', clear),
+  );
 }
 
 // Names in History count too, so a renamed source is still found. Text that is a filter expression applies as typed.
@@ -152,17 +167,17 @@ function renderSearch() {
       const f = b.querySelector(`[data-search-${k}]`);
       if (document.activeElement !== f && f.value !== st.text) f.value = st.text;
       const err = looksLikeExpr(st.text) ? parseFilter(st.text).error : null;
-      f.classList.toggle('pb-input--invalid', !!err);
+      f.classList.toggle('bl-input--invalid', !!err);
       f.title = err || '';
       f.previousElementSibling.replaceChildren(
         ...st.picks.map((it, i) => {
-          const x = el('button', 'pb-chip__remove', '×');
+          const x = el('button', 'bl-chip__remove sode__chip-x', icon('x'));
           x.type = 'button';
           x.tabIndex = -1;
           x.setAttribute('aria-label', `Remove ${it.label}`);
           x.addEventListener('mousedown', (e) => e.preventDefault());
           x.addEventListener('click', () => unpick(k, i));
-          return el('span', 'pb-chip pb-chip--static sode__search-chip', labelNode(it), x);
+          return el('span', `sode-chip sode-chip--${k} sode__search-chip`, el('span', 'bl-truncate', labelNode(it)), x);
         }),
       );
     }

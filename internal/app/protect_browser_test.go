@@ -49,14 +49,14 @@ func TestChromeProtectFromRouteView(t *testing.T) {
 	b.waitFor("Confirm protect", `!document.getElementById('confirm').hidden && document.getElementById('confirm-title').textContent === 'Confirm protect'`)
 	b.waitFor("Confirm unlocks", `!document.getElementById('confirm-ok').disabled`)
 	b.eval(`document.getElementById('confirm-ok').click(); true`)
-	b.waitFor("Protected by you", `[...document.querySelectorAll('#dst-under .pb-badge')].some((n) => n.textContent === 'Protected by you' && n.dataset.owner === 'you')`)
+	b.waitFor("Protected by you", `[...document.querySelectorAll('#dst-under .bl-badge')].some((n) => n.textContent === 'Protected by you' && n.dataset.owner === 'you')`)
 	b.waitFor("Free Protect offered", `!!document.querySelector('#dst-under [data-protect="clear"]')`)
 	if n := sodeRows(); n != 17 {
 		t.Fatalf("Sode's Protect on %d levels, want 17", n)
 	}
-	b.waitFor("History names the Protect", `[...document.querySelectorAll('#history .pb-badge')].some((n) => n.textContent === 'Protect')`)
+	b.waitFor("History names the Protect", `[...document.querySelectorAll('#history .bl-badge')].some((n) => n.textContent === 'Protect')`)
 	// Its detail lists the sources on DSM1 when it ran, in place of Before.
-	b.eval(`[...document.querySelectorAll('#history .sode__hist-row')].find((r) => r.querySelector('.sode__hist-route > .pb-badge')?.textContent === 'Protect').querySelector('.pb-disclosure, [aria-controls^="hist-before-"]').click(); true`)
+	b.eval(`[...document.querySelectorAll('#history .sode__hist-row')].find((r) => r.querySelector('.sode__hist-route > .bl-badge')?.textContent === 'Protect').querySelector('[aria-controls^="hist-before-"]').click(); true`)
 	b.waitFor("Source on DSM1", `[...document.querySelectorAll('#history .sode__hist-before .sode__label')].some((n) => /^Sources? on .*DSM1/.test(n.textContent))`)
 
 	// Keyboard mode: j starts it, Shift+x opens the Confirm for Free Protect.
@@ -70,7 +70,7 @@ func TestChromeProtectFromRouteView(t *testing.T) {
 		t.Fatalf("Sode's Protect left on %d levels", n)
 	}
 	// Only the newest Protect entry of a destination offers Undo, and only while the opposite is possible.
-	undoOn := `((word) => { const r = [...document.querySelectorAll('#history .sode__hist-row')].find((r) => [...r.querySelectorAll('.pb-badge')].some((b) => b.textContent === word)); const u = r && [...r.querySelectorAll('.sode__hist-actions button')].find((b) => b.textContent.includes('Undo')); return u ? (u.disabled ? 'off' : 'on') : 'none'; })`
+	undoOn := `((word) => { const r = [...document.querySelectorAll('#history .sode__hist-row')].find((r) => [...r.querySelectorAll('.bl-badge')].some((b) => b.textContent === word)); const u = r && [...r.querySelectorAll('.sode__hist-actions button')].find((b) => b.textContent.includes('Undo')); return u ? (u.disabled ? 'off' : 'on') : 'none'; })`
 	b.waitFor("Undo on the Free Protect, not on the older Protect", undoOn+`('Free Protect') === 'on' && `+undoOn+`('Protect') === 'off'`)
 	// A newer Protect entry (here from the API) turns that Undo off at once.
 	if rec := apiSend(a, "POST", "/api/v1/protected/2", key, ""); rec.Code != 200 {
@@ -83,7 +83,7 @@ func TestChromeProtectFromRouteView(t *testing.T) {
 	// The newest Free Protect row has the badge where the source box is, with no box and no arrow. It must be the
 	// top row, the API's. The tab's own older Free Protect row also names DSM1. Ctrl+Z before the API's entry comes
 	// finds nothing to undo.
-	b.waitFor("Free Protect row", `(() => { const r = document.querySelector('#history .sode__hist-route'); return r?.querySelector(':scope > .pb-badge')?.textContent === 'Free Protect' && !r.querySelector('.sode__end--src, .sode__arrow') && r.querySelector('.sode__end--dst')?.textContent.includes('DSM1'); })()`)
+	b.waitFor("Free Protect row", `(() => { const r = document.querySelector('#history .sode__hist-route'); return r?.querySelector(':scope > .bl-badge')?.textContent === 'Free Protect' && !r.querySelector('.sode__end--src, .sode__arrow') && r.querySelector('.sode__end--dst')?.textContent.includes('DSM1'); })()`)
 
 	// Ctrl+Z steps back only through this tab's takes, and the API's Free Protect is newer than this tab's. So this tab
 	// protects and frees DSM1 once more with the route view's shield.
@@ -171,7 +171,7 @@ func TestChromePaletteProtectPick(t *testing.T) {
 	b.eval(`(() => { const i = document.getElementById('protpick-find'); i.value = 'DSM'; i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`)
 	b.waitFor("the find narrows the list", `document.querySelectorAll('#protpick-list [role=option]').length > 0 && [...document.querySelectorAll('#protpick-list [role=option]')].every((r) => r.textContent.includes('DSM'))`)
 	b.eval(`document.querySelector('#protpick-list [data-dst="2"]').click(); true`)
-	b.waitFor("one picked, in the neutral chip", `document.getElementById('protpick-go').textContent === 'Protect 1' && document.getElementById('protpick-count').textContent === '1 picked' && document.getElementById('protpick-count').classList.contains('pb-badge') && !document.getElementById('protpick-count').matches('[class*="pb-badge--"]')`)
+	b.waitFor("one picked, in the neutral chip", `document.getElementById('protpick-go').textContent === 'Protect 1' && document.getElementById('protpick-count').textContent === '1 picked' && document.getElementById('protpick-count').classList.contains('bl-badge') && !document.getElementById('protpick-count').matches('[class*="bl-badge--"]')`)
 	// After typing, Space types and Cmd+Space does nothing; Ctrl+J outlines the next row, and Ctrl+Space picks it.
 	findKey := func(key, code string, ctrl, meta bool) {
 		b.eval(fmt.Sprintf(`document.getElementById('protpick-find').dispatchEvent(new KeyboardEvent('keydown', { key: %q, code: %q, ctrlKey: %v, metaKey: %v, bubbles: true, cancelable: true })); true`, key, code, ctrl, meta))

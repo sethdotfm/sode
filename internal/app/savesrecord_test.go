@@ -6,9 +6,11 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
-func waitSaves(t *testing.T, a *App, n int) []Sent {
+func waitSaves(t *testing.T, a *App, n int) []logstore.Sent {
 	t.Helper()
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
@@ -21,8 +23,8 @@ func waitSaves(t *testing.T, a *App, n int) []Sent {
 	return nil
 }
 
-func fieldsByKey(e Sent) map[string]SavedField {
-	out := map[string]SavedField{}
+func fieldsByKey(e logstore.Sent) map[string]logstore.SavedField {
+	out := map[string]logstore.SavedField{}
 	for _, f := range e.Save.Fields {
 		out[f.Key] = f
 	}
@@ -35,7 +37,7 @@ func holdsPin(row, id, pin string) bool {
 	return strings.Contains(strings.ReplaceAll(row, id, ""), pin)
 }
 
-// adminSave: Ada (Administrator, rechecked) saves Branding, a user's PIN and Trusted proxies in one
+// adminSave: Ada (Administrator, rechecked) saves History, a user's PIN and Trusted proxies in one
 // Save. It returns Ana's user id.
 func adminSave(t *testing.T, a *App) string {
 	t.Helper()
@@ -43,11 +45,11 @@ func adminSave(t *testing.T, a *App) string {
 	p := dialPeer(t, a)
 	p.signInRechecked("Ada", "2468")
 	r := p.saveLive(a, 1, map[string]any{
-		"brandText":            "Studio B",
+		"hiddenDsts":           "Studio B",
 		"user/" + ana + "/pin": "9753",
 		"trustedProxies":       []string{"10.1.0.0/16"},
 	})
-	for _, k := range []string{"brandText", "user/" + ana + "/pin", "trustedProxies"} {
+	for _, k := range []string{"hiddenDsts", "user/" + ana + "/pin", "trustedProxies"} {
 		wantSaved(t, r, k)
 	}
 	return ana
@@ -63,12 +65,12 @@ func TestSettingsSaveRowHasOldAndNewAndHidesSecrets(t *testing.T) {
 		t.Fatalf("one save wrote %d rows", len(rows))
 	}
 	e := rows[0]
-	if e.Kind != kindSettings || e.By != "Ada" || !e.Save.Critical {
+	if e.Kind != logstore.KindSettings || e.By != "Ada" || !e.Save.Critical {
 		t.Fatalf("row = %+v", e)
 	}
 	f := fieldsByKey(e)
-	if b := f["brandText"]; string(b.New) != `"Studio B"` || b.Topic != "Look and feel" || b.Section != "Branding" || b.Label == "" {
-		t.Fatalf("brandText = %+v", b)
+	if b := f["hiddenDsts"]; string(b.New) != `"Studio B"` || b.Topic != "Look and feel" || b.Section != "History" || b.Label == "" {
+		t.Fatalf("hiddenDsts = %+v", b)
 	}
 	if p := f["user/"+ana+"/pin"]; !p.Changed || p.Old != nil || p.New != nil || !strings.Contains(p.Label, "Ana") {
 		t.Fatalf("PIN = %+v", p)
@@ -87,7 +89,7 @@ func TestSettingsSaveRowHasOldAndNewAndHidesSecrets(t *testing.T) {
 	}
 }
 
-func liveSave(t *testing.T, p *wsPeer) Sent {
+func liveSave(t *testing.T, p *wsPeer) logstore.Sent {
 	t.Helper()
 	for {
 		var m sentAddMsg
@@ -95,7 +97,7 @@ func liveSave(t *testing.T, p *wsPeer) Sent {
 			t.Fatal(err)
 		}
 		for _, e := range m.Entries {
-			if e.Kind == kindSettings {
+			if e.Kind == logstore.KindSettings {
 				return e
 			}
 		}
@@ -132,7 +134,7 @@ func TestAPILogHidesAccessValues(t *testing.T) {
 		t.Fatalf("create: %d %s", rec.Code, rec.Body.String())
 	}
 	saved := waitSaves(t, a, 1)
-	var add *SavedField
+	var add *logstore.SavedField
 	for _, e := range saved {
 		for _, f := range e.Save.Fields {
 			if strings.HasSuffix(f.Key, "/add") {
@@ -148,11 +150,11 @@ func TestAPILogHidesAccessValues(t *testing.T) {
 	if rec.Code != 200 {
 		t.Fatalf("log: %d %s", rec.Code, rec.Body.String())
 	}
-	var body struct{ Entries []Sent }
+	var body struct{ Entries []logstore.Sent }
 	json.Unmarshal(rec.Body.Bytes(), &body)
 	n := 0
 	for _, e := range body.Entries {
-		if e.Kind != kindSettings {
+		if e.Kind != logstore.KindSettings {
 			continue
 		}
 		for _, f := range e.Save.Fields {
@@ -182,7 +184,7 @@ func TestEverySavedFieldHasLabel(t *testing.T) {
 func TestLogPagesMergeSavesByAnchor(t *testing.T) {
 	a := userApp(t, false)
 	for i := range 10 {
-		a.sent.Append(&Sent{Kind: "keepalive", Result: "ack"})
+		a.sent.Append(&logstore.Sent{Kind: "keepalive", Result: "ack"})
 		if i == 3 || i == 7 {
 			e := saveRow("Ada")
 			e.Seq, e.Time = a.sent.Next(), time.Now() // written after seq i
@@ -194,7 +196,7 @@ func TestLogPagesMergeSavesByAnchor(t *testing.T) {
 	for {
 		page, more, _ := a.sent.Page(before, 3)
 		for _, e := range a.mergeSaves(page, before, more) {
-			if e.Kind == kindSettings {
+			if e.Kind == logstore.KindSettings {
 				order = append(order, fmt.Sprintf("s%d", e.ID))
 			} else {
 				order = append(order, fmt.Sprint(e.Seq))
@@ -213,20 +215,20 @@ func TestLogPagesMergeSavesByAnchor(t *testing.T) {
 // A Communication Log that starts its seqs again does not put old saves at the top.
 func TestSavesReanchorOnAFreshLog(t *testing.T) {
 	a := userApp(t, false)
-	saves, _ := OpenSaveLog("")
+	saves, _ := logstore.OpenSaveLog("")
 	old := saveRow("Ada")
 	old.Seq, old.Time = 50_000, time.Now()
 	saves.Append(&old)
 	for range 3 {
-		a.sent.Append(&Sent{Kind: "keepalive", Result: "ack"})
+		a.sent.Append(&logstore.Sent{Kind: "keepalive", Result: "ack"})
 	}
 	a.SetSettingsSaves(saves)
 	page, more, _ := a.sent.Page(-1, 2)
-	if got := a.mergeSaves(page, -1, more); len(got) != 2 || got[0].Kind == kindSettings {
+	if got := a.mergeSaves(page, -1, more); len(got) != 2 || got[0].Kind == logstore.KindSettings {
 		t.Fatalf("newest page = %+v", got)
 	}
 	page, more, _ = a.sent.Page(1, 2)
-	if got := a.mergeSaves(page, 1, more); len(got) != 2 || got[1].Kind != kindSettings {
+	if got := a.mergeSaves(page, 1, more); len(got) != 2 || got[1].Kind != logstore.KindSettings {
 		t.Fatalf("last page = %+v", got)
 	}
 }
@@ -263,9 +265,9 @@ func TestStandardReaderSeesNoAccessOrServerValues(t *testing.T) {
 	if err := json.Unmarshal(jsonOf(m), &page); err != nil {
 		t.Fatal(err)
 	}
-	var row *Sent
+	var row *logstore.Sent
 	for i := range page.Entries {
-		if page.Entries[i].Kind == kindSettings {
+		if page.Entries[i].Kind == logstore.KindSettings {
 			row = &page.Entries[i]
 		}
 	}
@@ -273,8 +275,8 @@ func TestStandardReaderSeesNoAccessOrServerValues(t *testing.T) {
 		t.Fatalf("no Settings saves row in %+v", page.Entries)
 	}
 	f := fieldsByKey(*row)
-	if string(f["brandText"].New) != `"Studio B"` {
-		t.Fatalf("Branding is Shown, so its value shows: %+v", f["brandText"])
+	if string(f["hiddenDsts"].New) != `"Studio B"` {
+		t.Fatalf("History is Shown, so its value shows: %+v", f["hiddenDsts"])
 	}
 	for _, k := range []string{"trustedProxies", "user/" + ana + "/pin"} {
 		if g := f[k]; !g.Changed || g.Old != nil || g.New != nil || g.Added != nil || g.Removed != nil || g.Label == "" {

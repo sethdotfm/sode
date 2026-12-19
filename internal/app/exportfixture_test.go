@@ -41,8 +41,9 @@ func TestExportFormat1Fixture(t *testing.T) {
 		t.Errorf("manifest: %+v", m)
 	}
 	slices.Sort(b.Unknown)
-	// A router of format 1 had its own statusLabel. An import no longer reads it: the status label is one setting.
-	if want := []string{"routers[0].statusLabel", "settings.confirm.confirmSound", "settings.weather", "users[0].shoeSize"}; !slices.Equal(b.Unknown, want) {
+	// A router of format 1 had its own statusLabel. An import no longer reads it: the status label is one setting. v2
+	// removed the Branding section, so its keys are unknown too.
+	if want := []string{"routers[0].statusLabel", "settings.branding", "settings.confirm.confirmSound", "settings.weather", "users[0].shoeSize"}; !slices.Equal(b.Unknown, want) {
 		t.Errorf("unknown keys %v, want %v", b.Unknown, want)
 	}
 	if len(b.Users) != 2 || b.Users[0].Extra != nil || b.Users[0].Pin == "" || b.Users[0].Role != config.RoleAdministrator {
@@ -80,7 +81,7 @@ func TestExportFormat1Fixture(t *testing.T) {
 	if r := b.Routers[0]; r.UID != uid || r.Address != "10.1.2.3:8910" || r.NumberOffset != 1 || r.NameLength != 8 {
 		t.Errorf("router: %+v", r)
 	}
-	if s := b.Settings; s.BrandText != "Truck B" || s.ConfirmLockoutMs != 700 || s.HiddenDsts != "9" || s.HiddenDstsRouter != uid || !slices.Equal(b.Sections, []string{"branding", "confirm", "history"}) {
+	if s := b.Settings; s.ConfirmLockoutMs != 700 || s.HiddenDsts != "9" || s.HiddenDstsRouter != uid || !slices.Equal(b.Sections, []string{"confirm", "history"}) {
 		t.Errorf("settings: %+v %v", s, b.Sections)
 	}
 	if n := b.Names[uid]; len(n.Sources) != 2 || n.Destinations[0].Name != "MON 1" {

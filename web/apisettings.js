@@ -10,10 +10,10 @@ const rate = $('api-rate');
 const cap = $('api-cap');
 
 for (const s of SCOPES) {
-  const box = el('input', 'pb-check__input');
+  const box = el('input', 'bl-check__input');
   box.type = 'checkbox';
   box.dataset.scope = s.id;
-  scopeBox.append(el('label', 'pb-check', box, el('span', 'pb-check__label', s.text)));
+  scopeBox.append(el('label', 'bl-check', box, el('span', 'bl-check__label', s.text)));
 }
 const boxes = [...scopeBox.querySelectorAll('input[data-scope]')];
 // Disabled until a usersList answer says what the scopes are, so a tick cannot replace a set the page never saw.
@@ -71,7 +71,7 @@ const LABELS = { rateLimit: 'api-rate', takeCap: 'api-cap', guestEnabled: 'api-g
 function label(r) {
   if (r.key === 'guestApiScopes') return $('api-scopes-label').textContent;
   const f = $(LABELS[r.sub]);
-  return (f.closest('.pb-check')?.querySelector('.pb-check__label') || document.querySelector(`label[for="${f.id}"]`)).textContent;
+  return (f.closest('.bl-check')?.querySelector('.bl-check__label') || document.querySelector(`label[for="${f.id}"]`)).textContent;
 }
 
 function show(r, v) {

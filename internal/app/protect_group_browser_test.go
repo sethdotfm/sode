@@ -52,8 +52,8 @@ func TestChromeProtectGroupInHistory(t *testing.T) {
 		b.waitFor("Confirm unlocks", `!document.getElementById('confirm-ok').disabled`)
 		b.eval(`document.getElementById('confirm-ok').click(); true`)
 	}
-	top := `document.querySelectorAll('#history > .sode__hist-row')`
-	topRow := `(() => { const r = document.querySelector('#history > .sode__hist-row'); return r ? { chip: r.querySelector('.sode__hist-route > .pb-badge')?.textContent, dst: r.querySelector('.sode__end--dst')?.textContent, note: r.querySelector('.sode__hist-route .sode__hist-note')?.textContent || '', status: r.querySelector('.sode__status-text')?.textContent } : null; })()`
+	top := `document.querySelectorAll('#history > tbody > .sode__hist-row:first-child')`
+	topRow := `(() => { const r = document.querySelector('#history > tbody > .sode__hist-row:first-child'); return r ? { chip: r.querySelector('.sode__hist-route > .bl-badge')?.textContent, dst: r.querySelector('.sode__end--dst')?.textContent, note: r.querySelector('.sode__hist-route .sode__hist-note')?.textContent || '', status: r.querySelector('.sode__status-text')?.textContent } : null; })()`
 
 	// A click, then a Shift+click 32 pickable rows on: the Router lock on 12 is left out.
 	pick()
@@ -66,11 +66,11 @@ func TestChromeProtectGroupInHistory(t *testing.T) {
 		t.Fatalf("Sode's Protect on %d levels, want 32 × 17", n)
 	}
 	b.waitFor("one History row for the 32", top+`.length === 1 && (() => { const r = `+topRow+`; return r.chip === 'Protect' && r.dst === '32 destinations' && r.status === 'OK'; })()`)
-	b.eval(`document.querySelector('#history > .sode__hist-row [aria-controls^="hist-folder-"]').click(); true`)
-	b.waitFor("it opens to 32 rows", `document.querySelectorAll('#history .sode__hist-folder > .sode__hist-row').length === 32`)
+	b.eval(`document.querySelector('#history > tbody > .sode__hist-row:first-child [aria-controls^="hist-folder-"]').click(); true`)
+	b.waitFor("it opens to 32 rows", `document.querySelectorAll('#history .sode__hist-row--kid').length === 32`)
 	b.waitFor("the Group's destination has the weight of a row's destination chip, not bold", `(() => {
-		const head = document.querySelector('#history > .sode__hist-row .sode__end--dst');
-		const kid = document.querySelector('#history .sode__hist-folder .sode__end--dst');
+		const head = document.querySelector('#history > tbody > .sode__hist-row:first-child .sode__end--dst');
+		const kid = document.querySelector('#history .sode__hist-row--kid .sode__end--dst');
 		return !head.querySelector('strong') && getComputedStyle(head).fontWeight === getComputedStyle(kid).fontWeight;
 	})()`)
 
@@ -85,8 +85,8 @@ func TestChromeProtectGroupInHistory(t *testing.T) {
 
 	// The Group that folded the new action stays open. Undo all, pressed at once, frees all 34 in one Confirm: the
 	// router's Protect state reaches the page before each entry.
-	b.waitFor("the row stays open", `document.querySelectorAll('#history .sode__hist-folder > .sode__hist-row').length === 34`)
-	b.eval(`[...document.querySelectorAll('#history > .sode__hist-row > .sode__hist-actions button')].find((x) => x.textContent.includes('Undo all')).click(); true`)
+	b.waitFor("the row stays open", `document.querySelectorAll('#history .sode__hist-row--kid').length === 34`)
+	b.eval(`[...document.querySelectorAll('#history > tbody > .sode__hist-row:first-child .sode__hist-actions button')].find((x) => x.textContent.includes('Undo all')).click(); true`)
 	b.waitFor("the Confirm asks for all 34", `!document.getElementById('confirm').hidden && document.getElementById('confirm').textContent.includes('Undo the Protects: free the Protect on these 34 destinations?')`)
 	confirm("Confirm free protect")
 	b.waitFor("the result", `document.getElementById('result')?.textContent.includes('34 Protects freed')`)

@@ -21,7 +21,8 @@ import { closeShown } from './dialogkeys.js';
 import { closeOpenConfirm } from './keyconfirm.js';
 import { lockState } from './lock.js';
 import { lockCovers } from './lockrules.js';
-import { pref, isDark, flipTheme } from './device.js';
+import { pref, isDark, flipTheme, stepPref, themeHeld, toggleHideHistory, hideHistoryOn } from './device.js';
+import { PREFS, PREF_LABELS } from './prefs.js';
 import { profileName, profile, saveProfile } from './profile.js';
 import { readJSON, writeJSON, readTab, writeTab } from './store.js';
 import { myRights } from './editorrights.js';
@@ -145,6 +146,7 @@ export function paletteRows() {
     panels,
     settings,
     who: who(),
+    hideHistory: pref('hideHistory'),
     keyList: hasKeyList(),
   });
 }
@@ -179,7 +181,7 @@ export function unsavedEdits() {
 }
 
 const input = el('input', {
-  class: 'pb-input sode-palette__q',
+  class: 'bl-input sode-palette__q',
   type: 'text',
   role: 'combobox',
   'aria-expanded': 'true',
@@ -190,25 +192,27 @@ const input = el('input', {
   spellcheck: false,
   autocomplete: 'off',
 });
-const where = el('div', 'sode-palette__where');
+const where = el('div', 'bl-note sode-palette__where');
 const list = el('ul', { class: 'sode-palette__list', id: 'palette-list', role: 'listbox', 'aria-label': 'Palette' });
 const why = el('div', { class: 'sode-palette__why', role: 'status', hidden: true });
-const note = el('p', { class: 'sode__hint sode-palette__note', role: 'status' });
+const note = el('p', { class: 'bl-hint sode__hint sode-palette__note', role: 'status' });
 // The key hint: short words, each key in a kbd. It shows only the keys that do something on the item under the cursor
 // (footKeys in palettehints.js).
-const foot = el('p', 'sode__hint sode-palette__keys');
+const foot = el('p', 'bl-hint sode__hint sode-palette__keys');
 const footOf = (keys) => keys.flatMap(([k, what]) => [el('span', 'sode-palette__key', el('kbd', null, k), ' ', what)]);
 
 const dlg = modal({
   titleId: 'palette-title',
   title: 'Palette',
   // The search box says what this is, so the title is for screen readers only.
-  headCls: 'pb-sr-only',
+  headCls: 'bl-sr-only',
   cls: 'sode-palette',
   rootCls: 'sode-palette__scrim',
   rootId: 'palette',
   dialogId: 'palette-dialog',
-  body: el('div', 'pb-modal__body sode-palette__body', input, where, list, why, note, foot),
+  body: el('div', 'bl-modal__body sode-palette__body', input, where, list, why, note),
+  // The key hint is the kit's footer, so a rule sets it apart from the rows.
+  foot: [foot],
   onEsc: () => back1(),
 });
 // A panel page draws no bars of its own (bigScrollAll), so the list gets one here.
@@ -225,17 +229,17 @@ function rowNode(row, i, pinned) {
     {
       id: `palette-opt-${i}`,
       role: 'option',
-      class: `sode-palette__row${off ? ' sode-palette__row--off' : ''}`,
+      class: `bl-menu__item sode-palette__row${off ? ' bl-text-disabled sode-palette__row--off' : ''}`,
       'data-i': i,
       'data-key': row.key,
       ...(pinned ? { draggable: 'true', 'data-pin': '' } : {}),
     },
     row.icon ? icon(row.icon) : null,
     el('span', 'sode-palette__label', row.label),
-    row.hint ? el('span', 'sode-palette__hint', row.hint) : null,
+    row.hint ? el('span', `bl-menu__hint sode-palette__hint${off ? ' bl-text-disabled' : ''}`, row.hint) : null,
   );
-  if (row.access.lock) li.append(el('span', 'sode-palette__tag', icon('lock'), 'Sign in'));
-  if (off) li.append(el('span', 'sode-palette__tag', tagText(row)));
+  if (row.access.lock) li.append(el('span', 'bl-hint sode-palette__tag', icon('lock'), 'Sign in'));
+  if (off) li.append(el('span', 'bl-hint sode-palette__tag', tagText(row)));
   if (!pickFn && row.kind !== 'url')
     li.append(
       el(
@@ -243,11 +247,12 @@ function rowNode(row, i, pinned) {
         {
           type: 'button',
           tabindex: -1,
-          class: 'pb-btn pb-btn--ghost pb-btn--sm pb-btn--icon pb-tip--end sode-palette__mark',
+          class: 'bl-btn bl-btn--ghost bl-btn--icon sode-palette__mark',
           'aria-label': `More for ${row.label}`,
           'aria-haspopup': 'menu',
           'aria-expanded': 'false',
-          'data-pb-tip': 'Pin and Bookmark',
+          tip: 'Pin and Bookmark',
+          tipPos: 'end',
           'data-mark': '',
         },
         icon('ellipsis'),
@@ -269,26 +274,27 @@ function draw(keep = false) {
   where.hidden = !where.textContent;
   list.replaceChildren(
     ...items.map((it, i) => {
-      if (it.type === 'head') return el('li', { role: 'presentation', class: it.note ? 'sode-palette__none' : 'sode-palette__head' }, it.label);
+      if (it.type === 'head')
+        return el('li', { role: 'presentation', class: it.note ? 'bl-text-muted sode-palette__none' : 'bl-label sode-palette__head' }, it.label);
       if (it.type === 'hidden')
         return el(
           'li',
-          { id: `palette-opt-${i}`, role: 'option', class: 'sode-palette__row sode-palette__row--hidden', 'data-i': i },
+          { id: `palette-opt-${i}`, role: 'option', class: 'bl-menu__item sode-palette__row sode-palette__row--hidden', 'data-i': i },
           icon(it.act === 'stepIn' ? 'user' : 'key-round'),
           el('span', 'sode-palette__label', it.label),
         );
       if (it.type === 'cat')
         return el(
           'li',
-          { id: `palette-opt-${i}`, role: 'option', class: 'sode-palette__row sode-palette__row--cat', 'data-i': i },
+          { id: `palette-opt-${i}`, role: 'option', class: 'bl-menu__item sode-palette__row sode-palette__row--cat', 'data-i': i },
           el('span', 'sode-palette__label', it.label),
-          el('span', 'sode-palette__hint', String(it.count)),
+          el('span', 'bl-menu__hint sode-palette__hint', String(it.count)),
           icon('chevron-right'),
         );
       return rowNode(it.row, i, !!it.pinned);
     }),
   );
-  if (!items.length) list.append(el('li', { role: 'presentation', class: 'sode-palette__none' }, 'Nothing found'));
+  if (!items.length) list.append(el('li', { role: 'presentation', class: 'bl-text-muted sode-palette__none' }, 'Nothing found'));
   mark();
 }
 
@@ -318,7 +324,12 @@ function mark() {
   const key = items[cur]?.type === 'row' ? items[cur].row.key : '';
   const own = { pinned: !!key && pinnedKey(key), bookmarked: !!key && bookmarkedKey(key) };
   foot.replaceChildren(...footOf(footKeys(items[cur], { query: input.value, path, pick: !!pickFn, why: !!picked, ...own })));
-  for (const n of list.querySelectorAll('[role="option"]')) n.setAttribute('aria-selected', String(+n.dataset.i === cur));
+  // The row under the cursor has the cursor mark (sodeparts.css).
+  for (const n of list.querySelectorAll('[role="option"]')) {
+    n.setAttribute('aria-selected', String(+n.dataset.i === cur));
+    n.classList.toggle('active', +n.dataset.i === cur);
+    n.classList.toggle('sode-cursor', +n.dataset.i === cur);
+  }
   if (cur >= 0) input.setAttribute('aria-activedescendant', `palette-opt-${cur}`);
   else input.removeAttribute('aria-activedescendant');
   list.querySelector(`[data-i="${cur}"]`)?.scrollIntoView({ block: 'nearest' });
@@ -327,14 +338,14 @@ function mark() {
 function showWhy(row) {
   picked = row;
   const button = (cls, text, go) => {
-    const b = el('button', { type: 'button', class: `pb-btn ${cls} pb-btn--sm` }, text);
+    const b = el('button', { type: 'button', class: `bl-btn ${cls} bl-btn--sm` }, text);
     b.addEventListener('click', go);
     return b;
   };
   const offers = row.access.offer.map((o) =>
     o === 'stepIn'
-      ? button('pb-btn--outline', 'Step in…', () => runRow(row, { offer: 'stepIn' }))
-      : button('pb-btn--outline', 'Open and ask for Approval on Save', () => runRow(row, { offer: 'approval' })),
+      ? button('', 'Step in…', () => runRow(row, { offer: 'stepIn' }))
+      : button('', 'Open and ask for Approval on Save', () => runRow(row, { offer: 'approval' })),
   );
   why.replaceChildren(
     el('p', null, el('strong', null, row.label), `: ${row.access.why}`),
@@ -342,7 +353,7 @@ function showWhy(row) {
       'div',
       'sode-palette__offers',
       ...offers,
-      button('pb-btn--ghost', 'Back', () => hideWhy()),
+      button('bl-btn--ghost', 'Back', () => hideWhy()),
     ),
   );
   why.hidden = false;
@@ -372,6 +383,12 @@ export function runRow(row, { fill = false, offer = '', newTab = false, press = 
     // The Palette stays open, so this pick is not one that the user left at once.
     lastFirst = null;
     return rereadInPalette();
+  }
+  // A page that holds its own theme (a panel that stores one) keeps it, as the theme key does. The Palette says why.
+  if (row.key === 'action:theme' && themeHeld() && dlg.shown()) {
+    notePick(row.key);
+    lastFirst = null;
+    return say(HELD_THEME);
   }
   close(false);
   if (row.kind === 'url') return openUrl(row.target.url, row.target.newTab);
@@ -432,6 +449,8 @@ function movePinned(key, where) {
   if (to >= 0) cur = to;
   mark();
 }
+const HELD_THEME = 'Not changed: this panel has its own theme. Change it in the panel editor.';
+
 function say(text) {
   note.textContent = text;
 }
@@ -476,9 +495,18 @@ function runHere(row) {
   else if (id === 'signOut') emit('logout');
   else if (id === 'stepOut') stepOut();
   else if (id === 'theme') {
+    if (themeHeld()) return showResult('warn', 'Theme not changed', HELD_THEME);
     const dark = isDark();
     flipTheme();
     showResult('done', 'Theme changed', `The theme is ${dark ? 'light' : 'dark'} now.`);
+  } else if (id === 'scale' || id === 'density') {
+    stepPref(id);
+    const name = PREF_LABELS[id];
+    showResult('done', `${name} changed`, `The ${name.toLowerCase()} is ${PREFS[id].values[pref(id)]} now.`);
+  } else if (id === 'hideHistory') {
+    toggleHideHistory();
+    const on = hideHistoryOn();
+    showResult('done', on ? 'History hidden' : 'History shown', on ? 'History is hidden on this browser now.' : 'History shows on this browser now.');
   }
 }
 
@@ -620,7 +648,7 @@ list.addEventListener('dragstart', (e) => {
   dragKey = n.dataset.key;
   e.dataTransfer.effectAllowed = 'move';
   e.dataTransfer.setData('text/plain', dragKey);
-  n.classList.add('is-dragging');
+  n.classList.add('is-dragging', 'bl-text-disabled');
 });
 list.addEventListener('dragover', (e) => {
   if (dragKey && e.target.closest('[data-pin]')) e.preventDefault();
@@ -635,7 +663,9 @@ list.addEventListener('drop', (e) => {
 });
 list.addEventListener('dragend', () => {
   dragKey = '';
-  list.querySelector('.is-dragging')?.classList.remove('is-dragging');
+  const n = list.querySelector('.is-dragging');
+  n?.classList.remove('is-dragging');
+  if (n && !n.classList.contains('sode-palette__row--off')) n.classList.remove('bl-text-disabled');
   input.focus();
 });
 
@@ -650,17 +680,12 @@ async function readPanels() {
   return true;
 }
 
-// The box grows into the Palette. --pb-motion-normal is 0 under reduced motion, so it opens at once there.
-function grow(from) {
+// The Palette arrives with the kit's entry motion. --bl-motion-enter is 0 under reduced motion, so it opens at once there.
+function enter() {
   const d = dlg.dialog;
-  const a = from.getBoundingClientRect();
-  const b = d.getBoundingClientRect();
-  if (!a.width || !b.width) return;
-  d.classList.remove('sode-palette--grow');
-  d.style.transform = `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width}, ${a.height / b.height})`;
+  d.classList.remove('bl-enter');
   d.getBoundingClientRect();
-  d.classList.add('sode-palette--grow');
-  d.style.transform = '';
+  d.classList.add('bl-enter');
 }
 
 // pick(row): the Bookmarks editor's Add. Enter hands the row there and runs nothing. Grey rows do not show. cancel() runs when
@@ -682,7 +707,7 @@ export function openPalette({ from = null, pick = null, cancel = null } = {}) {
   stopFade(dlg.root);
   dlg.show();
   draw();
-  if (from) grow(from);
+  if (from) enter();
   input.focus();
   Promise.all([readPanels(), settingsRows()]).then(([panelsOk, s]) => {
     settings = s;

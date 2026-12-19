@@ -68,7 +68,7 @@ rev: 3
 		t.Fatal(err)
 	}
 	b := fixRestart(t, a, func(*config.Config) {})
-	p, ok := b.panels.get(id)
+	p, ok := b.panels.Get(id)
 	if !ok {
 		t.Fatal("the old file did not load")
 	}

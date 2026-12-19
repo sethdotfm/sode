@@ -30,22 +30,25 @@ func TestChromeColorRoles(t *testing.T) {
 	// One string, so a miss names each element and property. Polled, since a theme change runs the transitions.
 	scan := `(() => {
 		` + kit + `
-		const state = { ok: token('--pb-status-ok'), error: token('--pb-status-error'), info: token('--pb-status-info'), warn: token('--pb-status-warn') };
+		// The kit's ok status is grey, so green is --bl-confirm. Its info blue is the accent's hue: the accent marks a
+		// selected item (a pressed chip), so a color that is the accent is not an info state.
+		const state = { routed: token('--bl-confirm'), error: token('--bl-status-error'), info: token('--bl-status-info'), warn: token('--bl-status-warn') };
+		const accent = token('--bl-accent');
 		const take = document.getElementById('patch');
 		const hits = [];
 		for (const n of document.querySelectorAll('body *')) {
 			// The uptime graph's key names each color in words, and its warn and error bars are past events, so they may show.
-			if (!n.getClientRects().length || n.closest('#patch') || n.matches('.sode-up__key, .sode-up__bar--warn, .sode-up__bar--error')) continue;
+			if (!n.getClientRects().length || n.closest('#patch') || n.matches('.sode-log__legend .bl-dot, .sode-up__bar--warn, .sode-up__bar--error')) continue;
 			const s = getComputedStyle(n);
 			if (s.visibility === 'hidden' || s.opacity === '0') continue;
 			for (const p of ['color', 'backgroundColor', 'borderTopColor', 'borderLeftColor']) {
 				if (p !== 'color' && p !== 'backgroundColor' && parseFloat(s[p === 'borderTopColor' ? 'borderTopWidth' : 'borderLeftWidth']) === 0) continue;
 				const c = rgb(s[p]);
 				if (c.endsWith(',0')) continue;
-				for (const [k, v] of Object.entries(state)) if (c === v) hits.push(k + ':' + p + ':' + (n.id || n.getAttribute('class')));
+				for (const [k, v] of Object.entries(state)) if (c === v && !(k === 'info' && c === accent)) hits.push(k + ':' + p + ':' + (n.id || n.getAttribute('class')));
 			}
 		}
-		if (take && rgb(getComputedStyle(take).backgroundColor) !== token('--pb-commit')) hits.push('Take is not --pb-commit');
+		if (take && rgb(getComputedStyle(take).backgroundColor) !== token('--bl-commit-fill')) hits.push('Take is not --bl-commit-fill');
 		return hits.slice(0, 6).join(' | ');
 	})()`
 	quiet := func(page, ready string) {
@@ -69,7 +72,7 @@ func TestChromeColorRoles(t *testing.T) {
 
 	b.waitFor("Take is amber with its word, never the red button", `(() => {
 		const t = document.getElementById('patch');
-		return t.classList.contains('pb-btn--commit') && !t.classList.contains('pb-btn--danger') && /^Take/.test(t.textContent);
+		return t.classList.contains('bl-btn--commit') && !t.classList.contains('bl-btn--danger') && /^Take/.test(t.textContent);
 	})()`)
 	b.waitFor("the Server and Router states have their glyph and spoken words", `(() => { const l = [...document.querySelectorAll('#conn .sode__state')]; return l.length === 2 && l.every((d) => d.dataset.state === 'ok' && !!d.querySelector('.sode__state-badge use') && /connected/.test(d.getAttribute('aria-label'))); })()`)
 
@@ -77,7 +80,7 @@ func TestChromeColorRoles(t *testing.T) {
 	b.waitFor("a lost link is red, with its words and a glyph", `(() => {
 		`+kit+`
 		const box = document.getElementById('conn-down');
-		return !box.hidden && rgb(getComputedStyle(box).backgroundColor) === token('--pb-status-error') && box.querySelector('.sode__down-title').textContent.trim() !== '' && !!box.querySelector('.sode__down-word use');
+		return !box.hidden && box.classList.contains('bl-banner--error') && rgb(getComputedStyle(box).borderBottomColor) === token('--bl-status-error') && box.querySelector('.sode__down-title').textContent.trim() !== '' && !!box.querySelector('.sode__down-word use');
 	})()`)
 	b.check()
 }

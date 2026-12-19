@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // Copy this browser to My user (docs/agents/profiles.md): a profileSave of the connection's own
@@ -19,15 +20,17 @@ var errCopyNoUser = errors.New("sign in to copy this browser to your user")
 // prefLabels: the This browser labels in index.html (TestPrefLabelsMatchPage).
 var prefLabels = map[string]string{
 	"theme":         "Theme",
+	"scale":         "Scale",
+	"density":       "Density",
 	"layout":        "Layout",
 	"clock":         "Clock",
 	"flip":          "Destination before source",
+	"hideHistory":   "Hide History",
 	"scrollTop":     "Scroll to top on focus",
 	"searchFilters": "Search in History uses filters",
 	"setStack":      "Stacked filters behavior",
 	"stackGap":      "Stack quick changes in History",
 	"nextMode":      "Next match behavior",
-	"compact":       "Compact view",
 	"paletteChar":   "Palette character",
 }
 
@@ -42,24 +45,21 @@ func (a *App) BrowserCopy(c *client, req profileReq) error {
 		return errCopyNoUser
 	}
 	id := c.userID()
-	var was, now config.Profile
-	var owner string
+	var was config.Profile
 	err := a.commit(func(cfg *config.Config) error {
 		for i := range cfg.Users {
 			u := &cfg.Users[i]
 			if u.ID != id {
 				continue
 			}
-			owner, was = u.Name, u.Profile.Clone()
+			was = u.Profile.Clone()
 			a.applyProfileReq(cfg, u, req)
 			return nil
 		}
 		return errNoSuchUser
-	}, func(_, nr *runtime) {
-		u, _ := nr.cfg.FindUserByID(id)
-		now = u.Profile
-		a.pushProfileOfMu(owner)
-	})
+	}, commitOpts{})
+	nu, _ := a.r().cfg.FindUserByID(id) // still under cfgMu, so this is the profile the commit wrote
+	now := nu.Profile
 	a.cfgMu.Unlock()
 	if err != nil {
 		return err
@@ -75,8 +75,8 @@ func (a *App) serveBrowserCopy(c *client, m *inMsg) {
 
 // copyFields: one field per changed pref with old and new, and one per list naming what was
 // added, with replaced names in the note. Item values stay out: a preset is too long to read.
-func copyFields(was, now config.Profile) []SavedField {
-	var out []SavedField
+func copyFields(was, now config.Profile) []logstore.SavedField {
+	var out []logstore.SavedField
 	for _, k := range slices.Sorted(maps.Keys(config.PrefValues)) {
 		o, n := was.Prefs[k], now.Prefs[k]
 		if o == n {
@@ -125,7 +125,7 @@ func copyFields(was, now config.Profile) []SavedField {
 }
 
 // Maps are lowercase name to item JSON; names keep now's order.
-func listField(key, label string, was, now map[string][]byte, names []string) []SavedField {
+func listField(key, label string, was, now map[string][]byte, names []string) []logstore.SavedField {
 	f := newSavedField(key, "my-user", label)
 	var replaced []string
 	for _, n := range names {
@@ -145,5 +145,5 @@ func listField(key, label string, was, now map[string][]byte, names []string) []
 		f.Note = "replaced: " + strings.Join(replaced, ", ")
 		f.Changed = len(f.Added) == 0
 	}
-	return []SavedField{f}
+	return []logstore.SavedField{f}
 }

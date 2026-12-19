@@ -5,7 +5,7 @@ import { nameMatches, pickName } from './namepickrules.js';
 
 // users() is read live, so a hello that changes the list shows the next time the list paints.
 export function namePicker({ id, users, onInput, onPick }) {
-  const input = el('input', 'pb-input sode-lock__name');
+  const input = el('input', 'bl-input sode-lock__name');
   input.id = id;
   input.type = 'text';
   input.autocomplete = 'username';
@@ -15,7 +15,7 @@ export function namePicker({ id, users, onInput, onPick }) {
   input.setAttribute('role', 'combobox');
   input.setAttribute('aria-autocomplete', 'list');
   input.setAttribute('aria-expanded', 'false');
-  const list = el('ul', 'pb-menu sode-namepick__list');
+  const list = el('ul', 'bl-menu sode-namepick__list');
   list.id = `${id}-list`;
   list.setAttribute('role', 'listbox');
   list.setAttribute('aria-label', 'Users');
@@ -31,7 +31,7 @@ export function namePicker({ id, users, onInput, onPick }) {
     input.setAttribute('aria-expanded', String(!list.hidden));
     list.replaceChildren(
       ...matches.map((u, i) => {
-        const li = el('li', `pb-menu__item${i === hi ? ' active' : ''}`, u.name);
+        const li = el('li', `bl-menu__item${i === hi ? ' active sode-cursor' : ''}`, u.name);
         li.id = `${list.id}-${i}`;
         li.dataset.i = String(i);
         li.setAttribute('role', 'option');

@@ -7,6 +7,8 @@ import (
 	"slices"
 	"sort"
 	"time"
+
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 type lateRoute struct {
@@ -94,7 +96,7 @@ func (a *App) lateConfirm(u *routerUnit, id int, uis []int) {
 	names := maps.Clone(u.router.srcNames)
 	a.mu.Unlock()
 	var done []int
-	e, ok := a.hist.Update(id, func(e *Entry) {
+	e, ok := a.hist.Update(id, func(e *logstore.Entry) {
 		for _, ui := range uis {
 			if !slices.Contains(e.Failed, ui) {
 				continue

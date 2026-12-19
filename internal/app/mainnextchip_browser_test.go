@@ -57,7 +57,7 @@ func TestChromeMainNextChipNoKeys(t *testing.T) {
 	if got := b.eval(`document.querySelectorAll('[data-last] kbd').length`); got != float64(0) {
 		t.Fatalf("Last and Next chips hold %v kbd, want none", got)
 	}
-	if got := b.eval(`[...document.querySelectorAll('[data-last] button')].every((n) => /\((Ctrl|⌃)/.test(n.dataset.pbTip || ''))`); got != true {
+	if got := b.eval(`[...document.querySelectorAll('[data-last] button')].every((n) => /\((Ctrl|⌃)/.test(n.dataset.sodeTip || ''))`); got != true {
 		t.Fatal("a Last or Next chip has no key in its tooltip")
 	}
 	if got := b.eval(`(() => {
@@ -85,8 +85,8 @@ func TestChromeMainNextChipHoldsOpen(t *testing.T) {
 	move := func(x, y float64) {
 		b.call("Input.dispatchMouseEvent", map[string]any{"type": "mouseMoved", "x": x, "y": y})
 	}
-	// Open is what the person sees: the Next tag in the accent, not in Last's muted color. Neither has a transition.
-	state := `(() => { const c = (s) => getComputedStyle(document.querySelector('[data-last="dst"] ' + s + ' > .sode__tag')).color; return c('.sode__next') !== c('button.sode__last:not(.sode__next)') ? 'open' : 'shut'; })()`
+	// Open is what the person sees: the chip's value shows. The kit chip gives the Next and Last tags one color.
+	state := `(() => getComputedStyle(document.querySelector('[data-last="dst"] .sode__next > .sode__next-open')).visibility === 'visible' ? 'open' : 'shut')()`
 	for _, p := range []struct {
 		name string
 		x, y float64
@@ -115,6 +115,15 @@ func TestChromeMainNextChipHoldsOpen(t *testing.T) {
 	if got := b.eval(`document.querySelector('[data-last="dst"] .sode__next .sode__last-text').getBoundingClientRect().width > 0`); got != true {
 		t.Fatal("the held chip does not show its value")
 	}
+	// A history entry or update that comes while the pointer is on the chip draws the chips again. A new chip is not
+	// hovered until the next frame, which can be late on a busy computer: the chip shut, then grew open again.
+	if got := b.eval(`import('./core.js').then((c) => {
+		const was = document.querySelector('[data-last="dst"] .sode__next');
+		c.emit('history');
+		return (was === document.querySelector('[data-last="dst"] .sode__next') && ` + state + ` === 'open') || ` + state + `;
+	})`); got != true {
+		t.Fatalf("a history update under the held pointer shuts the Next chip: %v", got)
+	}
 
 	move(10, 700)
 	b.call("Emulation.setEmulatedMedia", map[string]any{"features": []map[string]string{{"name": "prefers-reduced-motion", "value": "reduce"}}})
@@ -127,8 +136,8 @@ func TestChromeMainNextChipHoldsOpen(t *testing.T) {
 	b.check()
 }
 
-// The Last chip of the Levels box shows "Last 0–10" whole with two routers, also on a narrow window. There it runs on
-// past the text box over the blank head of Take and Clear, never over the Levels label. A press on that part still
+// The Last chip of the Levels box shows "Last 0–10" whole with two routers, also on a narrow window. In a row it can run
+// on past the text box over the blank head of Take and Clear. It never goes over the Levels label or past Clear. A press on that part still
 // reaches the chip.
 func TestChromeMainLevelsLastFits(t *testing.T) {
 	b := startBrowser(t)
@@ -158,15 +167,16 @@ func TestChromeMainLevelsLastFits(t *testing.T) {
 		b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": w, "height": 1080, "deviceScaleFactor": 1, "mobile": false})
 		b.eval(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))`)
 		if got := b.eval(`(() => {
-			const chip = document.querySelector('[data-last="lvl"] > .sode__last:not(.sode__next)');
+			const chip = document.querySelector('[data-last="lvl"] .sode__last:not(.sode__next)');
 			const text = chip.querySelector('.sode__last-text');
 			const c = chip.getBoundingClientRect();
 			const label = document.querySelector('.sode__box--levels .sode__label').getBoundingClientRect();
-			const clear = document.getElementById('clear-all').getBoundingClientRect();
+			// The Levels box ends at Clear in a row; stacked (a narrow window), it is the column's width.
+			const box = document.querySelector('.sode__box--levels').getBoundingClientRect();
 			const bad = [];
 			if (text.scrollWidth > text.clientWidth) bad.push('the text is cut: ' + text.clientWidth + ' of ' + text.scrollWidth + ' px');
 			if (c.left < label.right) bad.push('the chip is over the Levels label');
-			if (c.right > clear.right + 0.5) bad.push('the chip runs past Clear');
+			if (c.right > box.right + 0.5) bad.push('the chip runs past the Levels box');
 			const at = document.elementFromPoint(c.right - 4, (c.top + c.bottom) / 2);
 			if (!chip.contains(at)) bad.push('a press at its right end reaches ' + (at?.className || at?.tagName));
 			return bad.length === 0 || bad.join('; ');

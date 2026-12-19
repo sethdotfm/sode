@@ -28,7 +28,7 @@ const list = {
       name: 'settings',
       size: 30,
       sections: [
-        { id: 'branding', size: 10 },
+        { id: 'history', size: 10 },
         { id: 'locks', size: 20 },
       ],
     },
@@ -100,7 +100,7 @@ test('Settings goes by section', () => {
   p.sections.delete('locks');
   assert.equal(catState(list, p, 'settings'), 'some');
   assert.equal(catSize(list, p, 'settings'), 10);
-  assert.deepEqual(exportBody(list, p, {}).sections, ['branding']);
+  assert.deepEqual(exportBody(list, p, {}).sections, ['history']);
 });
 
 test('Back up everything sends every category with PINs, whatever the ticks', () => {

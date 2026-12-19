@@ -1,0 +1,1 @@
+- Changed: "Show all sources" and "Show all destinations" show the Sode tooltip, as other controls do, in place of the browser tooltip.

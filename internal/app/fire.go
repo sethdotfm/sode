@@ -93,7 +93,7 @@ func markStages(r *runtime, items []routeReq) int {
 
 // takeNative runs a take whose routes on router u stage levels in a native group salvo. takeOnRouter read the routes
 // first.
-func (a *App) takeNative(r *runtime, u *routerUnit, c *client, items []routeReq, ext *extTracker) {
+func (a *App) takeNative(r *runtime, u *routerUnit, c *caller, items []routeReq, ext *extTracker) {
 	runs := make([]*routeRun, len(items))
 	runLimited(routeLimit, len(items), func(i int) { runs[i] = a.prepare(r, u, c, items[i], ext) })
 	var live, staged []*routeRun
@@ -115,12 +115,12 @@ func (a *App) takeNative(r *runtime, u *routerUnit, c *client, items []routeReq,
 		switch {
 		case !sent:
 			log.Printf("salvo: %s: not fired (%v); sending %d takes one after another", a.routerName(u), err, len(live))
-			a.command(c, "salvo", "fallback", fmt.Sprintf("%d crosspoints; sent one after another", n), err)
+			a.commandBy(c.who(), "salvo", "fallback", fmt.Sprintf("%d crosspoints; sent one after another", n), err)
 		case err != nil:
 			log.Printf("salvo: %s: Go sent for %d crosspoints, %v; the takes' interrogates will tell", a.routerName(u), n, err)
-			a.command(c, "salvo", "error", fmt.Sprintf("%d crosspoints", n), err)
+			a.commandBy(c.who(), "salvo", "error", fmt.Sprintf("%d crosspoints", n), err)
 		default:
-			a.command(c, "salvo", "ok", fmt.Sprintf("%d crosspoints set in %d ms", n, time.Since(got).Milliseconds()), nil)
+			a.commandBy(c.who(), "salvo", "ok", fmt.Sprintf("%d crosspoints set in %d ms", n, time.Since(got).Milliseconds()), nil)
 		}
 		if !sent {
 			for _, t := range staged {
@@ -136,7 +136,7 @@ func (a *App) takeNative(r *runtime, u *routerUnit, c *client, items []routeReq,
 	a.logSalvoTiming(u, c, staged)
 }
 
-func (a *App) logSalvoTiming(u *routerUnit, c *client, staged []*routeRun) {
+func (a *App) logSalvoTiming(u *routerUnit, c *caller, staged []*routeRun) {
 	a.mu.Lock()
 	var goAt, last time.Time
 	n, byConn, byTally := 0, 0, 0
@@ -176,7 +176,7 @@ func (a *App) logSalvoTiming(u *routerUnit, c *client, staged []*routeRun) {
 		result = "error"
 	}
 	log.Printf("salvo: %s: %s", a.routerName(u), note)
-	a.command(c, "salvo", result, note, nil)
+	a.commandBy(c.who(), "salvo", result, note, nil)
 }
 
 // Only the take goroutine writes native.
@@ -209,17 +209,17 @@ var (
 // fireSalvo fires on router u. sent reports whether the Go was sent. If not, the takes can go as connects. err
 // with sent means that the Go's acknowledge was missing or odd. got is when the fire got fireMu.
 // A salvo command row by c marks when the fire gets fireMu and when it lets go, so a wait for another fire shows.
-func (a *App) fireSalvo(r *runtime, u *routerUnit, c *client, staged []*routeRun) (got time.Time, sent bool, err error) {
+func (a *App) fireSalvo(r *runtime, u *routerUnit, c *caller, staged []*routeRun) (got time.Time, sent bool, err error) {
 	waited, holder := a.lockFire(u, "a fire by "+c.who())
 	got = time.Now()
 	note := "fire lock: no wait"
 	if holder != "" {
 		note = fmt.Sprintf("fire lock: waited %d ms for %s", waited.Milliseconds(), holder)
 	}
-	a.command(c, "salvo", "lock", note, nil)
+	a.commandBy(c.who(), "salvo", "lock", note, nil)
 	// Deferred first, so it runs after the last Go-clear.
 	defer func() {
-		a.command(c, "salvo", "release", fmt.Sprintf("fire lock: held %d ms", time.Since(got).Milliseconds()), nil)
+		a.commandBy(c.who(), "salvo", "release", fmt.Sprintf("fire lock: held %d ms", time.Since(got).Milliseconds()), nil)
 		a.unlockFire(u)
 	}()
 	sent, err = a.fireLocked(r, u, staged)

@@ -41,7 +41,7 @@ const save = {
   save: {
     critical: true,
     fields: [
-      { section: 'Branding', label: 'Logo text and page title', old: '', new: 'Studio B' },
+      { section: 'History', label: 'Hidden destinations in History', old: '', new: 'Studio B' },
       { section: 'Server', label: 'Trusted proxies', added: ['10.1.0.0/16'], removed: [] },
       { section: 'User Ana', label: 'PIN', changed: true },
       { section: '', label: 'Look', old: true, new: false, note: 'kept' },
@@ -112,7 +112,7 @@ test('a Settings saves row lists its fields in the note', () => {
   const note = [
     'from the setup',
     '4 fields, Critical, 1 Interruption',
-    'Branding: Logo text and page title: Blank → "Studio B"',
+    'History: Hidden destinations in History: Blank → "Studio B"',
     'Server: Trusted proxies: added 10.1.0.0/16',
     'User Ana: PIN: changed',
     'Look: On → Off (kept)',

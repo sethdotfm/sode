@@ -58,7 +58,6 @@ var steAllow = []allowEntry{
 	{"length", "GLOSSARY.md", `^What a cell does: `, "a list of the cell kinds, not a sentence to split"},
 	{"via", "internal/app/apiaudit.go", `^unverified via:`, "the Communication Log note names the Via field, and tests and docs/agents/comm-log.md match it"},
 	{"length", "internal/app/http.go", `^default-src `, "the Content-Security-Policy header, not prose"},
-	{"length", "internal/app/settings.go", `^a change to these settings needs`, "a list of the guarded settings after a colon, not a sentence to split"},
 }
 
 const (
@@ -249,7 +248,7 @@ func groupLineComments(file string, cs []steUnit) []steUnit {
 	return out
 }
 
-var htmlAttrAt = regexp.MustCompile(`\b(?:title|placeholder|aria-label|alt|data-label|data-pb-tip)="([^"]*)"`)
+var htmlAttrAt = regexp.MustCompile(`\b(?:title|placeholder|aria-label|alt|data-label|data-sode-tip)="([^"]*)"`)
 
 // uiUnits are the strings a person reads: HTML text and display attributes, and JS string
 // literals split at tags, template holes and newlines. Keys and classes come through too,
@@ -475,7 +474,11 @@ func steAllowed(rule string, u steUnit, raw string) bool {
 func steCheck(scope string, u steUnit, limit int) []steHit {
 	var hits []steHit
 	clean := steClean(u.Text)
+	folded := scanFold(clean)
 	for _, w := range steWords {
+		if !mayMatch(w.Re, folded) {
+			continue
+		}
 		if m := w.Re.FindString(clean); m != "" && !steAllowed(w.ID, u, u.Text) {
 			hits = append(hits, steHit{scope, u.File, w.ID, strings.TrimSpace(m), u.Line})
 		}

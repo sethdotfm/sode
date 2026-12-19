@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // With a config path and no users, Sode admits only the setup messages until Finish, and writes nothing to disk
@@ -71,8 +72,6 @@ func (a *App) setupHelloFor(cfg config.Config) *setupHello {
 
 // setupReq: the wizard's answers, sent one time at Finish.
 type setupReq struct {
-	BrandText      string `json:"brandText"`
-	BrandBorder    string `json:"brandBorder"`
 	Name           string `json:"name"`
 	Pin            string `json:"pin"`
 	Title          string `json:"title"` // the Router title
@@ -87,7 +86,7 @@ type setupReq struct {
 
 // setupKeys: the one Save keys Finish writes, for the Settings saves row. setupRouterAttrs are the default router's
 // (router/<uid>/<attribute>).
-var setupKeys = []string{"brandText", "brandBorder", "locks", "autoLockMinutes", "guestRole", "pinWaits", "publicPanels",
+var setupKeys = []string{"locks", "autoLockMinutes", "guestRole", "pinWaits", "publicPanels",
 	"api", "guestApiScopes", "newPanelActs", "newUserDefaults"}
 
 var setupRouterAttrs = []string{"title", "address", "levels", "levelNumbering", "numberOffset", "fireMode", "salvoGroup"}
@@ -157,10 +156,10 @@ func (a *App) setupDropLocked() {
 	}
 	addr := a.setup.addr
 	a.setup.moved = false
-	if err := a.applyConfigWith(func(cfg *config.Config) error {
+	if err := a.commit(func(cfg *config.Config) error {
 		cfg.EditDefaultRouter().Address = addr
 		return nil
-	}, false); err != nil {
+	}, commitOpts{noWrite: true}); err != nil {
 		log.Printf("setup: put back the router address: %v", err)
 	}
 }
@@ -227,10 +226,10 @@ func (a *App) setupRouter(c *client, addr string) error {
 		return errors.New("enter the router's address")
 	}
 	was := a.r().cfg.DefaultRouter().Address
-	err := a.applyConfigWith(func(c *config.Config) error {
+	err := a.commit(func(c *config.Config) error {
 		c.EditDefaultRouter().Address = addr
 		return nil
-	}, false)
+	}, commitOpts{noWrite: true})
 	if err == nil && !a.setup.moved {
 		a.setup.addr, a.setup.moved = was, true
 	}
@@ -269,8 +268,7 @@ func (a *App) setupFinish(c *client, s setupReq) (config.User, error) {
 		return config.User{}, err
 	}
 	u := config.User{ID: config.NewUserID(), Name: name, Role: config.RoleAdministrator, Pin: hash, Len: len(s.Pin)}
-	err = a.applyConfig(func(cfg *config.Config) error {
-		cfg.BrandText, cfg.BrandBorder = s.BrandText, s.BrandBorder
+	err = a.commit(func(cfg *config.Config) error {
 		// The wizard sets up the default router, the only one while setup is pending.
 		r := cfg.EditDefaultRouter()
 		r.Title, r.Address = strings.TrimSpace(s.Title), strings.TrimSpace(s.Router)
@@ -283,7 +281,7 @@ func (a *App) setupFinish(c *client, s setupReq) (config.User, error) {
 		u.Persistent, u.NoAutoLock = cfg.NewUserDefaults.Persistent, cfg.NewUserDefaults.NoAutoLock
 		cfg.Users = []config.User{u}
 		return nil
-	})
+	}, commitOpts{})
 	if err != nil {
 		return config.User{}, err
 	}
@@ -308,7 +306,7 @@ func (a *App) setupFinish(c *client, s setupReq) (config.User, error) {
 }
 
 func (a *App) recordSetup(c *client, was, now config.Config, id string) {
-	var fields []SavedField
+	var fields []logstore.SavedField
 	keys := slices.Clone(setupKeys)
 	for _, at := range setupRouterAttrs {
 		keys = append(keys, "router/"+now.DefaultRouter().UID+"/"+at)

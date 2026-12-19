@@ -11,6 +11,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 const apiPeer = "192.0.2.7:4000"
@@ -175,7 +176,7 @@ func TestAPIReads(t *testing.T) {
 func TestAPIHistoryPages(t *testing.T) {
 	a, _ := apiTestApp(t, nil)
 	for i := range 5 {
-		a.hist.Append(&Entry{Client: "x", Src: i, OK: true})
+		a.hist.Append(&logstore.Entry{Client: "x", Src: i, OK: true})
 	}
 	key := botKey(t, a)
 	page := apiBody(t, apiDo(a, "GET", "/api/v1/history?n=2", key, nil))
@@ -344,7 +345,7 @@ func TestAPILogReadsSwitch(t *testing.T) {
 		time.Sleep(100 * time.Millisecond)
 		rows := logged(t, a)
 		stop()
-		var reads []Sent
+		var reads []logstore.Sent
 		for _, e := range rows {
 			if e.Kind == kindAPI && e.Why == "read" {
 				reads = append(reads, e)

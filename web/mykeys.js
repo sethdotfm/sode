@@ -6,8 +6,10 @@ import { createReq, expiryFrom, keyNameProblem } from './keyrules.js';
 import { keyRow, secretNode } from './keyview.js';
 import { btn, field } from './formbits.js';
 import { pinShow, hidePin } from './pinshow.js';
+import { focusBox } from './dialogkeys.js';
+import { tone } from './tones.js';
 
-const make = (id, type, auto) => el('input', { class: 'pb-input', id, type, autocomplete: auto, spellcheck: false });
+const make = (id, type, auto) => el('input', { class: 'bl-input', id, type, autocomplete: auto, spellcheck: false });
 
 const nameIn = make('mykey-name', 'text', 'off');
 nameIn.placeholder = 'Panel 21';
@@ -16,17 +18,17 @@ const pinIn = make('mykey-pin', 'password', 'current-password');
 pinIn.inputMode = 'numeric';
 const list = el('div', 'sode__key-list');
 const shown = el('div');
-const note = el('div', { class: 'pb-note pb-note--error', role: 'alert', hidden: true });
-const makeBtn = btn('sode-btn--primary', 'Make key');
+const note = el('div', { class: tone('error', 'note'), role: 'alert', hidden: true });
+const makeBtn = btn('bl-btn--ok', 'Make key');
 
 const dlg = modal({
   titleId: 'mykeys-title',
   title: 'My API keys',
-  cls: 'sode__filters sode__keys-dlg',
+  cls: 'bl-modal--md sode__filters sode__keys-dlg',
   body: [
     el(
       'p',
-      'sode__hint',
+      'bl-hint sode__hint',
       'A key lets another app act as you, with your rights and your Me presets. It stops working when you change your PIN. If a wall panel must work after PIN changes, give it an API client key (Settings > Manage users, API clients).',
     ),
     list,
@@ -41,7 +43,7 @@ const dlg = modal({
     note,
     ,
   ],
-  foot: [btn('pb-btn--outline', 'Close', () => closeKeys()), makeBtn],
+  foot: [btn('', 'Close', () => closeKeys()), makeBtn],
   onEsc: () => closeKeys(),
 });
 
@@ -81,7 +83,7 @@ onMsg('keyListOwnResult', (m) => {
             if (!wsSend({ t: 'keyRevoke', keyId: k.id, id: ++listSeq })) say(LINK_DOWN);
           }),
         )
-      : [el('p', 'sode__hint', 'No API keys')]),
+      : [el('div', 'bl-empty sode__empty', el('p', 'bl-empty__msg', 'No API keys. Press Make key to make one.'))]),
   );
 });
 onMsg('keyRevokeResult', (m) => {
@@ -118,7 +120,7 @@ on('openKeys', () => {
   say('');
   load();
   dlg.show();
-  dlg.dialog.focus();
+  focusBox(dlg.dialog);
 });
 on('wsclose', () => {
   if (isOpen && makeBtn.disabled) {

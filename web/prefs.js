@@ -7,30 +7,35 @@ const browserClock = () => (/h1[12]/.test(new Intl.DateTimeFormat([], { hour: 'n
 
 export const PREFS = {
   theme: { key: 'sode-theme', def: 'system', values: { system: 'System', light: 'Light', dark: 'Dark' } },
+  // The kit's prefs.js steps; device.js writes them with window.blPrefs.set.
+  scale: { key: 'sode-scale', def: '100', values: { 100: '100%', 115: '115%', 130: '130%', 150: '150%' } },
+  density: { key: 'sode-density', def: '2', values: { 1: '1 (small)', 2: '2 (medium)', 3: '3 (large)' } },
   layout: { key: 'sode-layout', def: 'auto', values: { auto: 'Automatic', phone: 'Phone', desktop: 'Desktop' } },
   clock: { key: 'sode-clock', def: '24', values: { 24: '24-hour', 12: '12-hour', locale: 'Browser language' } },
   flip: { key: 'sode-flip', def: 'off', bool: true, values: { on: 'Yes', off: 'No' } },
+  hideHistory: { key: 'sode-hide-history', def: 'off', bool: true, values: { on: 'Yes', off: 'No' } },
   scrollTop: { key: 'sode-scroll-top', def: 'on', bool: true, values: { on: 'Yes', off: 'No' } },
   setStack: { key: 'sode-set-stack', def: 'and', values: { and: 'All must match', or: 'At least one must match' } },
   nextMode: { key: 'sode-next-mode', def: 'number', values: { number: 'Next number', fuzzy: 'Next match of the name' } },
   stackGap: { key: 'sode-stack-gap', def: '30', values: { 0: 'Off', 10: '10 seconds', 30: '30 seconds', 60: '1 minute', 120: '2 minutes', 300: '5 minutes' } },
   searchFilters: { key: 'sode-search-filters', def: 'off', bool: true, values: { on: 'Yes', off: 'No' } },
-  compact: { key: 'sode-compact', def: 'off', bool: true, values: { on: 'Yes', off: 'No' } },
   paletteChar: { key: 'sode-palette-char', def: PALETTE_DEFAULT, values: PALETTE_VALUES },
 };
 
 // Settings labels; index.html and internal/app/browsercopy.go keep the same words (tests check both).
 export const PREF_LABELS = {
   theme: 'Theme',
+  scale: 'Scale',
+  density: 'Density',
   layout: 'Layout',
   clock: 'Clock',
   flip: 'Destination before source',
+  hideHistory: 'Hide History',
   scrollTop: 'Scroll to top on focus',
   setStack: 'Stacked filters behavior',
   nextMode: 'Next match behavior',
   stackGap: 'Stack quick changes in History',
   searchFilters: 'Search in History uses filters',
-  compact: 'Compact view',
   paletteChar: 'Palette character',
 };
 

@@ -1,7 +1,8 @@
 // Levels and numbering come in as arguments: a panel page has no socket.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { levelLabelOf, levelStyle, parseLevelsIn, levelInputOf, levelTextOf, relabelLevelsFor, levelRouterOf } from '../levels.js';
+import { readFileSync } from 'node:fs';
+import { levelLabelOf, levelStyle, levelDefaultOf, parseLevelsIn, levelInputOf, levelTextOf, relabelLevelsFor, levelRouterOf } from '../levels.js';
 
 const apiLevels = (n, mode = '1') => Array.from({ length: n }, (_, i) => ({ level: i + 1, label: levelLabelOf([], mode, i + 1), swatch: 'x' }));
 
@@ -21,7 +22,55 @@ test('levelLabelOf: the level own label, a mode preview, or the numbering', () =
 test('levelStyle: a hex color gets black or white ink, a swatch gets a token', () => {
   assert.deepEqual(levelStyle({ color: '#ffffff', swatch: '01' }), { color: '#ffffff', ink: '#000' });
   assert.deepEqual(levelStyle({ color: '#000000', swatch: '01' }), { color: '#000000', ink: '#fff' });
-  assert.deepEqual(levelStyle({ swatch: '03' }), { color: 'var(--pb-signal-03)', ink: null });
+  assert.deepEqual(levelStyle({ swatch: '03' }), { color: 'var(--bl-signal-03)', ink: null });
+});
+
+// The mid greens, blues and olive of the default colors (levels 7, 13, 14, 16) did not read with black in the dark theme.
+test('levelStyle: mid-tone fills get white ink, light fills black', () => {
+  for (const c of ['#4a8639', '#5b86f0', '#8a8a35', '#4fa03a']) assert.equal(levelStyle({ color: c }).ink, '#fff', c);
+  for (const c of ['#7ae85a', '#f5e663', '#67e8f9', '#b5efcb']) assert.equal(levelStyle({ color: c }).ink, '#000', c);
+});
+
+// The default Level colors as internal/config/config.go gives them (DefaultLevelColors), which the hello sends.
+const DEFAULTS = readFileSync(new URL('../../internal/config/config.go', import.meta.url), 'utf8')
+  .match(/var DefaultLevelColors = \[\]string\{([^}]*)\}/)[1]
+  .match(/#[0-9a-f]{6}/g);
+// APCA lightness contrast |Lc| (SAPC 0.0.98G) of ink on a fill. The guard uses the measure the ink is chosen by. WCAG 2
+// ratios rank black first on mid-tone fills, where black does not read (levels 7 and 13 in the dark theme).
+const apca = (ink, fill) => {
+  const y = (hex) => {
+    const lin = (i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.4;
+    const v = 0.2126729 * lin(1) + 0.7151522 * lin(3) + 0.072175 * lin(5);
+    return v < 0.022 ? v + (0.022 - v) ** 1.414 : v;
+  };
+  const [t, b] = [y(ink), y(fill)];
+  const s = b > t ? (b ** 0.56 - t ** 0.57) * 1.14 : (b ** 0.65 - t ** 0.62) * 1.14;
+  return Math.abs(s) < 0.1 ? 0 : (Math.abs(s) - 0.027) * 100;
+};
+const long = (hex) => (hex.length === 4 ? '#' + [...hex.slice(1)].map((c) => c + c).join('') : hex);
+
+test('levelDefaultOf: past the 17 defaults a level takes the 16 audio colors again, in step with its swatch', () => {
+  assert.equal(DEFAULTS.length, 17);
+  assert.equal(levelDefaultOf(DEFAULTS, 1), DEFAULTS[0]);
+  assert.equal(levelDefaultOf(DEFAULTS, 2), DEFAULTS[1]);
+  assert.equal(levelDefaultOf(DEFAULTS, 17), DEFAULTS[16]);
+  assert.equal(levelDefaultOf(DEFAULTS, 18), DEFAULTS[1]);
+  assert.equal(levelDefaultOf(DEFAULTS, 33), DEFAULTS[16]);
+  assert.equal(levelDefaultOf(DEFAULTS, 34), DEFAULTS[1]);
+  for (let ui = 2; ui <= 256; ui++) assert.notEqual(levelDefaultOf(DEFAULTS, ui), DEFAULTS[0], `level ${ui} has no video color`);
+  assert.equal(levelDefaultOf([], 3), '');
+});
+
+// Lc 55: the swatch's number is bold, where APCA asks less than the Lc 60 of body text.
+test('every default level color gives its number the better ink and at least Lc 55, past level 17 too', () => {
+  for (let ui = 1; ui <= 40; ui++) {
+    const color = levelDefaultOf(DEFAULTS, ui);
+    const { ink } = levelStyle({ color, swatch: '01' });
+    assert.ok(ink, `level ${ui} has ink`);
+    const lc = apca(long(ink), color);
+    const other = apca(ink === '#000' ? '#ffffff' : '#000000', color);
+    assert.ok(lc >= 55 && lc >= other, `level ${ui} ${color} with ${ink}: Lc ${lc.toFixed(0)}, other ink Lc ${other.toFixed(0)}`);
+  }
 });
 
 test('parseLevelsIn: blank means the default levels, typed in 1 numbering', () => {

@@ -17,7 +17,6 @@ export function paintConn(n) {
   n.addr.textContent = label;
   n.addr.classList.toggle('sode__conn-addr--name', isName);
   n.root.classList.toggle('sode__conn--ok', c.ok);
-  // Degraded: Compact view shows only the Routers icon and its count (desktop.css).
   n.root.classList.toggle('sode__conn--degraded', c.degraded.length > 0);
   statusInfo(n.root, open);
   return c;
@@ -29,21 +28,26 @@ export function paintRouters(box, mark) {
   let open = box.querySelector(':scope > .sode__conn-open');
   if (!open) {
     const s = status('Router');
-    open = el('button', 'sode__conn-open', s.box);
+    open = el('button', 'bl-btn bl-btn--ghost bl-btn--sm sode__conn-open', s.box);
     open.type = 'button';
     box.replaceChildren(open);
   }
   const s = open.firstElementChild;
   setDot(s.firstElementChild, s.lastElementChild, [mark.state, mark.word], { base: routerIcon(), label: mark.aria });
   open.classList.toggle('sode__conn-open--down', mark.down > 0);
+  // One router of several lost: the kit's conn chip in its error state, with the words. Every router lost is the
+  // window's bl-state-offline (desktop.js), not this.
+  open.classList.toggle('bl-conn', mark.down > 0);
+  open.classList.toggle('bl-conn--error', mark.down > 0);
   open.setAttribute('aria-label', `${mark.aria}. Router list`);
   return open;
 }
 
+// The Server word is bold, as the Router word is in its button: the two links have one weight.
 function status(word) {
   const dot = el('span', 'sode__state');
-  const text = el('span', null, word);
-  return { box: el('span', 'pb-status', dot, text), dot, text };
+  const text = el(word === 'Server' ? 'b' : 'span', null, word);
+  return { box: el('span', 'bl-status', dot, text), dot, text };
 }
 
 // The block made in code, with index.html's markup and classes, for a page whose HTML has none.
