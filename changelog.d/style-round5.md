@@ -1,0 +1,4 @@
+- Changed: On /log the level swatch fits the compact row again, with room above and below it at each density.
+- Changed: In the panel editor the Pages box has room inside its edge. A Page's buttons go to a second line when they do not fit.
+- Changed: Settings has a gap between Search settings and the section list. Below 1180 px the open topic shows as the selected tab, as its section does.
+- Changed: On a narrow Grid panel the Find and Filter words stay beside the switch.

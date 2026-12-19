@@ -74,7 +74,10 @@ export function initToc({ form, sections, toc, isOpen, pickRouter }) {
   toc.replaceChildren(...branches.flatMap((b) => [b.head, ...b.kids]));
   // A wide window (base.css, 73.75rem) and the phone's list page show the kit's vertical tabs; between them, its strip.
   const wide = matchMedia('(min-width: 73.75rem)');
-  const shape = () => toc.classList.toggle('bl-tabs--vertical', phone() || wide.matches);
+  const shape = () => {
+    toc.classList.toggle('bl-tabs--vertical', phone() || wide.matches);
+    if (marked >= 0) mark(marked);
+  };
   shape();
   wide.addEventListener('change', shape);
   onLayout(shape);
@@ -91,8 +94,10 @@ export function initToc({ form, sections, toc, isOpen, pickRouter }) {
       b.head.hidden = !t.sections.some(shown);
       b.head.setAttribute('aria-expanded', String(open));
       b.head.classList.toggle('sode__toc-open', open);
-      // The topic that holds the current section gets the muted location mark (sodeparts.css).
+      // The topic that holds the current section gets the muted location mark (sodeparts.css). In the strip the
+      // topic row is apart from its sections' row, so the open topic takes the kit's selected tab look.
       b.head.classList.toggle('sode-within', open && !phone());
+      b.head.classList.toggle('active', open && !phone() && !toc.classList.contains('bl-tabs--vertical'));
       for (const kid of b.kids) kid.hidden = !shown(secBtns.indexOf(kid)) || (!open && !phone());
     });
     const routersOpen = routersAt >= 0 && shown(routersAt) && !phone() && topicOf(tree, routersAt) === at;
