@@ -130,8 +130,8 @@ export function panelsBar(head, opts = {}) {
   const end = rule('sode-bar__rule--end');
   conn.before(end);
   // The bar is out of the page's flow, across the window's top (bar.css). The page starts under it, also when it
-  // wraps to more rows at a large Scale. When the status wraps to a row of its own, the rule before it would end the
-  // row above: it keeps its room (so the wrap does not change) and does not show.
+  // wraps to more rows at a large Scale. When the status goes to a row of its own, the rule before it hides. It keeps
+  // its room, so the wrap does not change.
   new ResizeObserver(() => {
     const h = head.getBoundingClientRect().height;
     if (h) document.documentElement.style.setProperty('--sode-bar-h', `${h}px`);
