@@ -14,6 +14,8 @@ import (
 // table does not scroll sideways. A route goes to a second line only when the row has no room for its next item.
 // That room is the space left on the route's first line plus the free width of the other columns. A column's free
 // width is its width less its widest content. Each column head starts and ends within 2 px of its column's cells.
+// The buttons stack only when the route has less free room than two names. The cells of a line share one centre, and
+// a two-line row is no taller than its lines.
 const histColumnsJS = `(() => {
 	const out = [];
 	const r = (n) => n.getBoundingClientRect();
@@ -103,6 +105,49 @@ const histColumnsJS = `(() => {
 			const num = cells.map((c) => c.querySelector('.sode-level__num')).find((n) => !shown(n));
 			if (num !== undefined) out.push(row.dataset.key + ': a level number is hidden');
 			if (cells.length % 2 && r(cells[0]).height < 2 * side) out.push(row.dataset.key + ': the first level is not two rows high');
+		}
+	}
+	// What a cell shows: its first element, or its words.
+	const content = (td) => {
+		const e = td.querySelector(':scope > *');
+		if (e && shown(e) && !td.querySelector(':scope > .sode__date')) return r(e);
+		const rg = document.createRange();
+		rg.selectNodeContents(td);
+		const b = rg.getBoundingClientRect();
+		return b.height ? b : null;
+	};
+	const mid = (b) => (b.top + b.bottom) / 2;
+	// Buttons stack only when the route has less free room than two whole names and the arrow.
+	const ends = [...table.querySelectorAll('.sode__hist-route--boxes > button, .sode__hist-from > button')].filter(shown).map((e) => r(e).width).sort((a, b) => b - a);
+	const arrow = table.querySelector('.sode__arrow');
+	const twoNames = (ends[0] || 0) + (ends[1] || 0) + (arrow ? r(arrow).width : 0);
+	for (const row of rows) {
+		const btns = [...row.querySelectorAll('.sode__hist-actions > .bl-btn')].filter(shown);
+		if (btns.length < 2 || btns.every((b) => Math.abs(r(b).top - r(btns[0]).top) < 1)) continue;
+		const td = row.children[routeCol];
+		const span = td && td.querySelector('.sode__hist-route');
+		if (!span) continue;
+		const room = td.clientWidth - pad(td) - (used(td) || 0);
+		if (room >= twoNames) out.push(row.dataset.key + ': the buttons stack with ' + room.toFixed(1) + ' px free beside the route (two names need ' + twoNames.toFixed(1) + ')');
+	}
+	// Each line of a row has one centre: the cells of a one-line row; in a two-line row the route, the status and Before
+	// (line 1), and #, the time, the levels and the buttons (line 2).
+	for (const row of rows) {
+		const lines = card ? [[3, 4, 5], [0, 1, 2, 6]] : [[0, 1, 2, 3, 4, 5, 6]];
+		for (const line of lines) {
+			const bs = line.map((i) => row.children[i] && content(row.children[i])).filter(Boolean);
+			const ms = bs.map(mid);
+			if (ms.length > 1 && Math.max(...ms) - Math.min(...ms) > 2) out.push(row.dataset.key + ': the cells of a line are not on one centre: ' + ms.map((m) => m.toFixed(1)).join(', '));
+		}
+		// A two-line row is no taller than its two lines: no blank band.
+		if (card) {
+			const td = [...row.children];
+			const s = getComputedStyle(td[0]);
+			const one = Math.max(...[3, 4, 5].map((i) => content(td[i])?.height || 0));
+			const two = Math.max(...[0, 1, 2, 6].map((i) => content(td[i])?.height || 0));
+			const need = one + two + 2 * (parseFloat(s.paddingTop) + parseFloat(s.paddingBottom));
+			const h = r(row).height;
+			if (h > need + 2) out.push(row.dataset.key + ': a two-line row is ' + h.toFixed(1) + ' px high, its lines need ' + need.toFixed(1));
 		}
 	}
 	// Each head starts at its first column's cells and ends at its last column's (Status spans Before).
