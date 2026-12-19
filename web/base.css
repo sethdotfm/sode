@@ -1882,14 +1882,17 @@ button.sode-up__bar:not(:disabled):hover {
   margin: 0;
 }
 
-/* Big scroll bars (bigscroll.js; AGENTS.md has the rule). The phone layout keeps native bars. */
+/* Big scroll bars (bigscroll.js; AGENTS.md has the rule). The phone layout keeps native bars, but for a scroller marked
+   data-bigscroll-phone (bigScroll's phone option). */
 /* The page's scroller is html itself, so :root needs its own selector beside the descendant one. */
 :root:not([data-layout="phone"])[data-bigscroll],
-:root:not([data-layout="phone"]) [data-bigscroll] {
+:root:not([data-layout="phone"]) [data-bigscroll],
+[data-bigscroll][data-bigscroll-phone] {
   scrollbar-width: none;
 }
 :root:not([data-layout="phone"])[data-bigscroll]::-webkit-scrollbar,
-:root:not([data-layout="phone"]) [data-bigscroll]::-webkit-scrollbar {
+:root:not([data-layout="phone"]) [data-bigscroll]::-webkit-scrollbar,
+[data-bigscroll][data-bigscroll-phone]::-webkit-scrollbar {
   display: none;
 }
 /* The page bar's room is kept while the bar is hidden too, so the page never moves sideways when the bar shows or
@@ -1936,7 +1939,7 @@ button.sode-up__bar:not(:disabled):hover {
 }
 .sode-bigscroll__corner[hidden],
 .sode-bigscroll[hidden],
-:root[data-layout="phone"] .sode-bigscroll {
+:root[data-layout="phone"] .sode-bigscroll:not(.sode-bigscroll--phone) {
   display: none;
 }
 .sode-bigscroll__thumb {

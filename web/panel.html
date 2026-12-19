@@ -75,6 +75,8 @@
     </div>
   </div>
   <div class="sode-panel__grid" id="panel-grid"></div>
+  <!-- On a phone the grid can scroll sideways, so its Clear and Take cells move here and stay on screen (pinEnds in panelview.js). -->
+  <div class="bl-savebar sode-panel__ends" id="panel-ends" hidden><div class="bl-savebar__row"></div></div>
   <button class="bl-btn bl-btn--sm" id="panels-signin" type="button" hidden>Sign in</button>
   <div class="bl-modal-backdrop bl-state-offline sode-panel__offline" id="panel-offline" role="alert" hidden>
     <div class="bl-panel bl-empty">

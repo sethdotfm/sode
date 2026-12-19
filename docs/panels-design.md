@@ -118,6 +118,7 @@ A Grid panel is a patch field: sources across the top, destinations down the sid
 
 ### Phone and touch
 
+- On the phone layout, a Buttons panel's cells keep a width that holds a short name (`--sode-cell-min`). A panel of many columns scrolls sideways, with a big scroll bar. Its Clear and Take cells go to a bar under the grid (`pinEnds` in panelview.js), so they are always on screen. The rows and columns that only they held go too.
 - On the phone layout, a tap on a name picks it, and a long-press on a name picks a range. A double-tap on a name jumps, as `g` does. A tap on a crosspoint stages.
 - The grid comes first. The page is one window high and does not scroll. The title always shows on one line. Under it, one band holds More, the levels in words, the note, Clear and Take. More or the levels open the header's buttons, the Levels box and the search boxes under the band (`web/gridpanelphone.css`). While they are open, they push the grid down. On a 390 by 844 phone the grid shows 5 columns by 11 rows.
 - In the menu, Find and Filter are two named choices over the search boxes. They take the place of the Filter switch. A tap on them leaves focus where it is, so the keyboard does not open. Every field in the band is at least 16 px, since iOS zooms in on a smaller field and does not zoom back out.

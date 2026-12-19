@@ -24,6 +24,7 @@ export function pageUi() {
     applyNow: $('panel-apply'),
     bar: $('panel-update-bar'),
     grid: $('panel-grid'),
+    ends: $('panel-ends'),
     offline: $('panel-offline'),
     offlineDetail: $('panel-offline-detail'),
     full: $('panel-full'),

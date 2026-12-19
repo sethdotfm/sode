@@ -56,14 +56,16 @@ const owners = new WeakMap(); // bar or corner -> its scroller
 // 'xy' adds a corner square where the bars meet; the page's bar is always big and fixed at the window's edge. watch
 // replaces the subtree MutationObserver for a scroller whose nodes change at each scroll (the Grid). Null for a
 // scroller out of the page. room() is the px the bars take inside the client box. A scroll changes only the thumb's
-// transform (the Grid needs this).
-export function bigScroll(scroller, axis = 'y', size = 'big', { watch } = {}) {
+// transform (the Grid needs this). phone keeps the bars on the phone layout too. Only a phone Buttons panel uses it
+// (AGENTS.md).
+export function bigScroll(scroller, axis = 'y', size = 'big', { watch, phone: onPhone = false } = {}) {
   const had = bars.get(scroller);
   if (had) return had;
   const page = scroller === document.scrollingElement;
   if (!page && !scroller.parentElement?.isConnected) return null;
   const little = size === 'little' && !page;
   scroller.dataset.bigscroll = axis;
+  if (onPhone) scroller.dataset.bigscrollPhone = '';
   if (!page) {
     const host = scroller.parentElement;
     if (getComputedStyle(host).position === 'static') host.classList.add('sode-bigscroll-host');
@@ -81,13 +83,16 @@ export function bigScroll(scroller, axis = 'y', size = 'big', { watch } = {}) {
     scroller.after(corner);
     owners.set(corner, scroller);
   }
-  for (const p of parts) owners.set(p.bar, scroller);
+  for (const p of parts) {
+    owners.set(p.bar, scroller);
+    if (onPhone) p.bar.classList.add('sode-bigscroll--phone');
+  }
 
   let raf = 0;
   function layout() {
     raf = 0;
     // The phone layout keeps native bars (base.css).
-    const phone = document.documentElement.dataset.layout === 'phone';
+    const phone = !onPhone && document.documentElement.dataset.layout === 'phone';
     const shown = !phone && (page || scroller.getClientRects().length > 0);
     for (const p of parts) p.decide(shown);
     // The x gutter can make the y axis overflow in turn.
@@ -160,6 +165,7 @@ export function bigScroll(scroller, axis = 'y', size = 'big', { watch } = {}) {
     for (const p of parts) p.stop();
     corner?.remove();
     delete scroller.dataset.bigscroll;
+    delete scroller.dataset.bigscrollPhone;
   }
   const room = () => ({ right: py?.want ? py.thick : 0, bottom: px?.want ? px.thick : 0 });
   // now() lays out at once, for a caller that reads room() next.

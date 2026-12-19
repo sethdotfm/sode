@@ -227,7 +227,7 @@ function lookApplier(ui, embedded) {
       root.toggleAttribute('data-sode-landscape', look.landscape);
     }
     ui.title.textContent = p.name;
-    ui.grid.style.setProperty('--panel-fs', look.scale);
+    for (const n of [ui.grid, ui.ends]) n?.style.setProperty('--panel-fs', look.scale);
     setTheme(look.theme);
     return look;
   };
