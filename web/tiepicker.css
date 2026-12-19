@@ -27,10 +27,9 @@
 }
 
 /* The map scrolls sideways (big bar, its room kept). Each step's list scrolls on its own and holds its chosen row in
-   the middle, at the height of the source and destination, so the cable runs straight across. A short map stays at
-   the top under its heads, and a long one takes the room down to the path. */
+   the middle, at the height of the source and destination, so the cable runs straight across. */
 .sode-tiepick__scroll {
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   min-height: 12rem;
   overflow-x: auto;
   overflow-y: hidden;
