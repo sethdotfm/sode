@@ -17,8 +17,7 @@ export const SCROLLERS = [
   // The Protects and Tie lines tables: the kit's table has a floor width, so a narrow window scrolls them sideways.
   ['.sode__plist', 'xy'],
   ['.sode__tlist', 'xy'],
-  // Under 73.75rem the sections are a row of tabs that scrolls sideways.
-  ['#settings-toc', 'xy'],
+  ['#settings-toc', 'y'],
   ['.sode-inbox__list', 'y'],
   ['.sode-palette__list', 'y'],
   ['.sode-protpick__list', 'y'],

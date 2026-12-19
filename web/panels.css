@@ -497,7 +497,7 @@ body {
   min-width: 0;
 }
 /* A narrow list (320 px at Scale 150): the online state goes under the name, so the name keeps the row's width. */
-@container sode-ovlist (max-width: 24rem) {
+@container sode-ovlist (max-width: 16rem) {
   .sode-ov__item {
     grid-template-columns: auto minmax(0, 1fr);
   }

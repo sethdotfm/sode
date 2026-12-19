@@ -1537,6 +1537,15 @@ html[data-shift] .sode__next > .sode__next-open {
   :root:not([data-layout="phone"]) .sode__prefgrid > .sode__field {
     row-gap: var(--bl-space-2);
   }
+  /* The section tabs wrap to more rows in place of a sideways scroll, so the search and tabs leave the top as the page
+     scrolls: stuck there they would cover most of a small window. */
+  .sode__toc {
+    position: static;
+  }
+  #settings-toc {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
   /* The Save bar's row wraps (the kit's): the saved-to line takes a row of its own above Exit and Save. */
   #settings-path {
     flex-basis: 100%;
