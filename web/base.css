@@ -473,6 +473,7 @@
 .sode__settings {
   --sode-settings-w: calc(var(--bl-page-min-w) + var(--sode-bigscroll-w) + 2 * var(--bl-border-w));
   align-items: stretch;
+  container: sode-settings / inline-size;
   gap: calc(var(--bl-space-10) + var(--bl-space-5));
   max-width: var(--sode-settings-w);
 }
@@ -1521,6 +1522,20 @@ html[data-shift] .sode__next > .sode__next-open {
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
+}
+/* A narrow column (320 px at Scale 150) has no room for three columns: label, select and buttons stack. A container
+   query's rem is the root's, so the step follows the Scale. */
+@container sode-settings (max-width: 36rem) {
+  :root:not([data-layout="phone"]) .sode__prefgrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :root:not([data-layout="phone"]) .sode__prefgrid > .sode__field {
+    row-gap: var(--bl-space-2);
+  }
+  /* The Save bar's row wraps (the kit's): the saved-to line takes a row of its own above Exit and Save. */
+  #settings-path {
+    flex-basis: 100%;
+  }
 }
 
 /* An open dialog keeps the page behind it still: wheel and touch over the scrim must not scroll Settings.

@@ -6,6 +6,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--bl-space-5);
+  container: sode-log / inline-size;
   margin: 0 auto;
   max-width: 100rem;
   padding: var(--bl-space-8);
@@ -170,6 +171,34 @@
 .sode-log__save-fields {
   margin: var(--bl-space-1) 0 0;
   padding-inline-start: var(--bl-space-4);
+}
+
+/* A narrow desktop window (320 px at Scale 150): the label column goes, so the range buttons, the dates and the
+   download buttons wrap within the row. A container query's rem is the root's, so the step follows the Scale. */
+@container sode-log (max-width: 30rem) {
+  .sode-log__uptime > .sode-log__line > h2,
+  .sode-log__kinds > legend,
+  .sode-log__when:first-child > .sode__label {
+    width: auto;
+  }
+  #log-uptime-presets {
+    flex-wrap: wrap;
+  }
+  .sode-log__when {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  #log-from,
+  #log-to {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+  }
+  .sode-log__expr {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
 }
 
 /* The phone layout (375 px): the title on its own line, one right edge for the fields, touch-high controls. The table

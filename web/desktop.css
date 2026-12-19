@@ -402,10 +402,19 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
 }
 
 .sode__under {
+  container: sode-under / inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--bl-space-3);
   margin-top: var(--bl-space-6);
+}
+/* A column narrower than a strip's 9 columns (17 levels at Density 3 is about 13.25rem): the strip takes as many whole
+   columns as fit and goes on in more rows, so it never scrolls sideways or cuts a level. */
+@container sode-under (max-width: 14rem) {
+  .sode__under .sode__bar {
+    grid-template-columns: repeat(auto-fill, var(--sode-level-size));
+    max-width: 100%;
+  }
 }
 .sode__under:empty {
   display: none;
@@ -506,7 +515,8 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
 
 /* A narrow window, in the Scale's rem (under 45rem of the page's font size), stacks Source, Destination and Levels, so
    each box keeps a useful width and every action stays on the screen (the kit's GUIDE, rule 9). Media queries read the
-   browser's rem, not the Scale's, so each Scale step has its own width. The arrow goes: the order says the same. */
+   browser's rem, not the Scale's, so each Scale step has its own width. The arrow goes: the order says the same. Take is
+   under the picks there, so Clear may wrap under Take without covering them. */
 @media (max-width: 45rem) {
   :root[data-layout="desktop"][data-scale="100"] .sode__boxes,
   :root[data-layout="desktop"][data-scale="100"] .sode__boxes[data-levels="off"] {
@@ -538,6 +548,9 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
   :root[data-layout="desktop"][data-scale="100"] .sode__group--levels > .sode__box--take {
     grid-column: 1;
     grid-row: 2;
+  }
+  :root[data-layout="desktop"][data-scale="100"] .sode__takes {
+    flex-wrap: wrap;
   }
 }
 @media (max-width: 51.75rem) {
@@ -572,6 +585,9 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
     grid-column: 1;
     grid-row: 2;
   }
+  :root[data-layout="desktop"][data-scale="115"] .sode__takes {
+    flex-wrap: wrap;
+  }
 }
 @media (max-width: 58.5rem) {
   :root[data-layout="desktop"][data-scale="130"] .sode__boxes,
@@ -605,6 +621,9 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
     grid-column: 1;
     grid-row: 2;
   }
+  :root[data-layout="desktop"][data-scale="130"] .sode__takes {
+    flex-wrap: wrap;
+  }
 }
 @media (max-width: 67.5rem) {
   :root[data-layout="desktop"][data-scale="150"] .sode__boxes,
@@ -637,5 +656,8 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
   :root[data-layout="desktop"][data-scale="150"] .sode__group--levels > .sode__box--take {
     grid-column: 1;
     grid-row: 2;
+  }
+  :root[data-layout="desktop"][data-scale="150"] .sode__takes {
+    flex-wrap: wrap;
   }
 }
