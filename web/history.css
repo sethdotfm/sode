@@ -43,6 +43,8 @@
 /* The bar never scrolls in its cell, so no row has a scroll bar under its levels. A router with many levels widens the
    column; the width steps make the bar small before the table is wider than its panel. */
 .sode__hist-bar > .sode__bar {
+  /* Unset above the small step, so the bar has the swatch size it inherits. */
+  --sode-level-size: var(--sode-hist-level);
   max-width: none;
   overflow-x: visible;
 }
@@ -1041,8 +1043,8 @@ html[data-alt] .sode__chip-key {
   :root[data-layout="desktop"][data-density="1"] .sode__hist-before > .sode__route {
     display: flex;
   }
-  :root[data-layout="desktop"][data-density="1"] .sode__hist-bar > .sode__bar {
-    --sode-level-size: var(--bl-space-4);
+  :root[data-layout="desktop"][data-density="1"] .sode__hist-bar {
+    --sode-hist-level: var(--bl-space-4);
   }
   :root[data-layout="desktop"][data-density="1"] .sode__hist-bar > .sode__bar > .sode__slot {
     --sode-hint: visible;
@@ -1123,8 +1125,8 @@ html[data-alt] .sode__chip-key {
   :root[data-layout="desktop"][data-density="2"] .sode__hist-before > .sode__route {
     display: flex;
   }
-  :root[data-layout="desktop"][data-density="2"] .sode__hist-bar > .sode__bar {
-    --sode-level-size: var(--bl-space-4);
+  :root[data-layout="desktop"][data-density="2"] .sode__hist-bar {
+    --sode-hist-level: var(--bl-space-4);
   }
   :root[data-layout="desktop"][data-density="2"] .sode__hist-bar > .sode__bar > .sode__slot {
     --sode-hint: visible;
@@ -1205,8 +1207,8 @@ html[data-alt] .sode__chip-key {
   :root[data-layout="desktop"][data-density="3"] .sode__hist-before > .sode__route {
     display: flex;
   }
-  :root[data-layout="desktop"][data-density="3"] .sode__hist-bar > .sode__bar {
-    --sode-level-size: var(--bl-space-4);
+  :root[data-layout="desktop"][data-density="3"] .sode__hist-bar {
+    --sode-hist-level: var(--bl-space-4);
   }
   :root[data-layout="desktop"][data-density="3"] .sode__hist-bar > .sode__bar > .sode__slot {
     --sode-hint: visible;

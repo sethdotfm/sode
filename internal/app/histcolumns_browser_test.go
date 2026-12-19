@@ -11,9 +11,9 @@ import (
 )
 
 // histColumnsJS gives each fault in the desktop History table. No action button is cut or past the panel, and the
-// table does not scroll sideways. A route goes to a second line only when the row has no room for its next item:
-// the room is what is left on the route's first line plus the free width of the other columns (a column's width less
-// its widest content). Each column head starts and ends within 2 px of its column's cells.
+// table does not scroll sideways. A route goes to a second line only when the row has no room for its next item.
+// That room is the space left on the route's first line plus the free width of the other columns. A column's free
+// width is its width less its widest content. Each column head starts and ends within 2 px of its column's cells.
 const histColumnsJS = `(() => {
 	const out = [];
 	const r = (n) => n.getBoundingClientRect();
@@ -113,9 +113,9 @@ func histColumnFaults(b *tab) []string {
 	return out
 }
 
-// histColumnsSetup opens the main page on a History with 12-character names (the most a name has), 17-level takes,
-// an open Group, a stacked row ("Undo 3"), a tie take through TIE 1 and an open row's details, so each column has its
-// widest content.
+// histColumnsSetup opens the main page on a History with 12-character names (the most a name has) and 17-level takes.
+// It has an open Group, a stacked row ("Undo 3"), a tie take through TIE 1 and an open row's details. So each column
+// has its widest content.
 func histColumnsSetup(t *testing.T, b *tab) string {
 	t.Helper()
 	simA := startSim(t, simNames(t, "src 3 CAMERA 4 ISO", "src 4 GRAPHICS 2B", "src 10 REPLAY CH 3", "src 11 STUDIO B 11",
