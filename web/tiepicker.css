@@ -1,11 +1,17 @@
 /* The Tie line picker (tiepicker.js, tiepickmap.js) and the tie confirm page (tieconfirm.js). The words, rows and
    boxes are kit parts. The chosen row has no fill (O3, dark cockpit), and a held row has the kit's locked look.
    The map keeps its own look (kitlook ALLOW): the cable and the state bar. */
-/* One size for the picker and its confirm page, so the box does not change size when the person moves or goes Back. */
-#tiepick > .sode-tiepick,
-#tieconfirm > .sode-tiepick {
+/* The picker has one height, so its map does not jump as the person moves. The confirm page has no tabs or map, so it
+   is as tall as its plan, up to the picker's height; both have one width. */
+#tiepick > .sode-tiepick {
   height: min(88vh, 56rem);
   max-height: none;
+}
+#tieconfirm > .sode-tiepick {
+  max-height: min(88vh, 56rem);
+}
+#tiepick > .sode-tiepick,
+#tieconfirm > .sode-tiepick {
   width: min(94vw, 92rem);
 }
 .sode-tiepick__body {
@@ -531,7 +537,7 @@
 .sode-tieconfirm .sode__prompt {
   gap: var(--bl-space-4);
 }
-/* The page has the picker's one size: the plan reads from the top, and the key to press sits at the foot, over Take. */
+/* The plan reads from the top, and the key to press sits at the foot, over Take. */
 .sode-tieconfirm__body > .sode__prompt {
   margin-top: auto;
 }

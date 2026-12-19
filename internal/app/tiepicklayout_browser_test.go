@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -96,8 +97,8 @@ func TestChromeTiePickerLayout(t *testing.T) {
 	b.check()
 }
 
-// Review opens the tie confirm page at the size of the picker. Enter does nothing there, Esc goes back with the choice
-// and its Protect kept, and the churning letter sends.
+// Review opens the tie confirm page at the width of the picker and the height of its plan, no taller than the picker.
+// Enter does nothing there, Esc goes back with the choice and its Protect kept, and the churning letter sends.
 func TestChromeTiePickerConfirmBack(t *testing.T) {
 	b := tiePickerPage(t, true)
 	shield := `document.querySelector('.sode-tiepick__shield[data-tie="` + layoutTie2 + `"]')`
@@ -110,8 +111,16 @@ func TestChromeTiePickerConfirmBack(t *testing.T) {
 	b.eval(`document.getElementById('tiepick-take').click(); true`)
 	b.waitFor("the tie confirm page names TIE 2", `document.getElementById('tieconfirm')?.hidden === false && document.getElementById('tiepick').hidden && document.getElementById('tieconfirm').textContent.includes('TIE 2')
 		&& document.getElementById('tieconfirm').textContent.includes('Protect after the take')`)
-	if got := b.eval(size); got != pickSize {
-		t.Errorf("the tie confirm page is %v, want the size of the picker, %v", got, pickSize)
+	// The blank under the prompt is the body's padding and no more.
+	conf := b.eval(`(() => { const m = document.querySelector('#tieconfirm > .bl-modal'), r = m.getBoundingClientRect();
+		const body = m.querySelector('.sode-tieconfirm__body'), last = body.lastElementChild.getBoundingClientRect();
+		return Math.round(r.width) + 'x' + Math.round(r.height) + ' ' + (body.getBoundingClientRect().bottom - last.bottom < 48 ? 'fits' : 'blank'); })()`).(string)
+	var pw, ph, cw, ch int
+	var fits string
+	fmt.Sscanf(pickSize.(string), "%dx%d", &pw, &ph)
+	fmt.Sscanf(conf, "%dx%d %s", &cw, &ch, &fits)
+	if cw != pw || ch > ph || fits != "fits" {
+		t.Errorf("the tie confirm page is %v, want the picker's width and at most its height (%v), with no blank under the prompt", conf, pickSize)
 	}
 	b.waitFor("the letter unlocks", `!document.getElementById('tieconfirm-take').disabled`)
 	b.eval(`document.getElementById('tieconfirm-dialog').dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true})); true`)
