@@ -1772,15 +1772,15 @@ button.sode-up__bar:not(:disabled) {
 .sode-up__bars--sm {
   height: var(--bl-space-4);
 }
-/* The pointer's bar and the picked bar have the accent ring of what a press acts on, as every cursor does
+/* The pointer's bar and the picked bar have the override ring of what a press acts on, as every cursor does
    (sodeparts.css, Cursor and location marks). */
 button.sode-up__bar:not(:disabled):hover {
-  box-shadow: inset 0 0 0 var(--bl-border-w) var(--bl-accent);
+  box-shadow: inset 0 0 0 var(--bl-border-w) var(--bl-status-override);
 }
 /* The ring is outside the picked bar, so a narrow bar keeps its whole color. */
 .sode-up__bar--sel,
 .sode-up__bar--sel:hover {
-  outline: var(--bl-border-w) solid var(--bl-accent);
+  outline: var(--bl-border-w) solid var(--bl-status-override);
   outline-offset: var(--bl-border-w);
   position: relative;
   z-index: 1;

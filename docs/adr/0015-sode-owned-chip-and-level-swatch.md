@@ -27,6 +27,6 @@ Considered: keep a kit part at each call site. Rejected: this is how the seven l
 The owner looked at the style repair and found kit defaults that break O1 and the cursor rules. Sode owns these marks too. They are in web/sodeparts.css, they read only `--bl-*` tokens, and each has a narrow kitlook ALLOW entry and a KIT-FEEDBACK.md entry.
 
 - **Role strip inside the rim.** The kit's `bl-rolebar--*` is a thick left border, so it meets the top and bottom border with a miter and squares the corners. `sode-role sode-role--src|dst|levels|error` and the role chips draw a straight strip inside the 1 px rounded rim. Inputs use `--bl-space-4`, chips `--bl-space-3`.
-- **Cursor marks in the accent.** The kit's active menu item uses `--bl-current`, the location color. A keyboard cursor is the item a key acts on, so `sode-cursor` draws it in `--bl-accent`, as the Grid's cursor ring is.
+- **Cursor marks in the override color.** The kit's active menu item uses `--bl-current`, the location color. The owner asked for the kit's override color on a keyboard cursor, so `sode-cursor` draws it in `--bl-status-override`. The tie picker ring, the Grid popup's picked header rings and the uptime bar rings use it too. The Grid panel's own cursor keeps its look (O5).
 - **Selection marks on the left.** The kit's vertical tab marks the right edge. `sode-here` draws a straight bar on the left, inside the round corners.
 - **Rounded table heads.** A table head or block with a fill sits in a `bl-panel`, which has the panel radius, so it has no square corners next to rounded parts.

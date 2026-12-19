@@ -12,7 +12,7 @@ Scope: style only. The fix may change markup classes, CSS and layout. It must no
 - **O4 Kit everywhere.** Use the Belay Lab kit component wherever one exists, unchanged: buttons, inputs, selects, checks, switches, tabs, menus, modals, tables, toasts, banners, alerts, badges, status, tooltips, scroll bars (`bl-scroll`, `bl-scroll--lg`). Sode CSS is layout only. A `sode-` class that sets color, border, radius, shadow, font or control size on a kit part is a finding.
 - **O5 Grid panel.** Keep the old Grid patch look (`web/gridpanel.css` before the kit move, commit 793cbb4b) for the grid itself. Its buttons and inputs use the kit.
 - **O6 Role strip inside the rim (2026-12-19).** A role bar on a chip or input is a straight strip inside the 1px rounded rim, never a border-left that miters with the top and bottom border (`sode-role`, ADR 0015 addendum).
-- **O7 Cursor and selection marks (2026-12-19).** A keyboard cursor mark is the accent (`sode-cursor`). A cursor or selection mark starts on the left, inside the radius (`sode-here`). A countdown bar takes its toast's tone, never the accent.
+- **O7 Cursor and selection marks (2026-12-19).** A keyboard cursor mark is the kit's override color, `--bl-status-override` (`sode-cursor`, owner 2026-12-19). The Grid panel's own cursor stays as O5 says. A cursor or selection mark starts on the left, inside the radius (`sode-here`). A countdown bar takes its toast's tone, never the accent.
 - **O8 No square block beside rounded parts (2026-12-19).** A table head or block with a fill or edge sits in a rounded kit part (`bl-panel`).
 - **O9 Motion kept (2026-12-19).** A motion the style repair took out comes back on the kit's motion tokens (the Next chip and the others in KIT-FEEDBACK.md).
 

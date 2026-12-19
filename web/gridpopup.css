@@ -132,7 +132,7 @@
 }
 /* The popup is on the main page, not a panel page, so its names show identity as a role bar only (G1,
    docs/color-roles.md): the control fill and the bar on the grid edge, with no role color in the fill. A pick is a
-   neutral wash with the accent ring of a keyboard cursor (sodeparts.css, Cursor and location marks), and a picked row
+   neutral wash with the override ring of a keyboard cursor (sodeparts.css, Cursor and location marks), and a picked row
    or column a neutral wash. */
 .sode-gridpop :is(.sode-gridpanel__src, .sode-gridpanel__dst) {
   background-color: var(--bl-surface-control);
@@ -142,12 +142,12 @@
 }
 .sode-gridpop .sode-gridpanel__src[data-picked] {
   box-shadow:
-    inset 0 0 0 calc(var(--bl-border-w) * 2) var(--bl-accent),
+    inset 0 0 0 calc(var(--bl-border-w) * 2) var(--bl-status-override),
     inset 0 calc(var(--bl-rolebar-w) * -1) 0 var(--bl-source);
 }
 .sode-gridpop .sode-gridpanel__dst[data-picked] {
   box-shadow:
-    inset 0 0 0 calc(var(--bl-border-w) * 2) var(--bl-accent),
+    inset 0 0 0 calc(var(--bl-border-w) * 2) var(--bl-status-override),
     inset var(--bl-rolebar-w) 0 0 var(--bl-dest);
 }
 .sode-gridpop .sode-gridpanel__xp:is([data-row], [data-col]):not([aria-disabled="true"]) {

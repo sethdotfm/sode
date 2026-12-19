@@ -45,8 +45,8 @@ Types:
 - **Kit version:** 0.2.2
 - **Where:** web/vendor/belay-ui/css/bl.css (`.bl-menu__item.active`, `.bl-tabs--vertical .bl-tab.active`); web/sodeparts.css (cursor and location marks)
 - **What happened:** The active menu item's mark is an inset shadow on a round row, so it bends into a bracket at the left edge. It is `--bl-current` (white in dark), so a keyboard cursor in a match list looks like a location mark. The vertical tab puts its mark on the right edge.
-- **What was expected:** A straight bar on the left, inside the round corners, for both. A keyboard cursor (the row a key acts on) in the accent, as the Grid's cursor ring is.
-- **Workaround:** `sode-cursor` beside `.active` on a cursor row and `sode-here` beside `.active` on the current Settings section draw a straight `--bl-accent-bar-w` bar as a background, inset by `--bl-radius-control` at the top and bottom (owner 2026-12-19).
+- **What was expected:** A straight bar on the left, inside the round corners, for both. A keyboard cursor (the row a key acts on) in a color that is not the location color.
+- **Workaround:** `sode-cursor` beside `.active` on a cursor row and `sode-here` beside `.active` on the current Settings section draw a straight `--bl-accent-bar-w` bar as a background, inset by `--bl-radius-control` at the top and bottom. The cursor bar is `--bl-status-override` (owner 2026-12-19).
 - **Found by:** person
 - **Reported:** no
 
@@ -616,7 +616,7 @@ Types:
 - **Kit version:** 0.2.2
 - **Where:** web/tiepicker.css (choice state strip), web/gridpopup.css (picked header ring), web/base.css (uptime bar rings), web/desktop.css (stacked composer arrow)
 - **What happened:** An inset shadow on a round part bends into a bracket at the corners, and a ring in `--bl-text-strong` reads as a location mark, not as the item a key or press acts on.
-- **What was expected:** A straight state strip inside the rim, as the role strip is, and an accent ring for a cursor or a pick. An arrow icon that can point down when a row of boxes stacks.
-- **Workaround:** A straight background strip in the state color, accent rings, and the arrow turned 90 degrees when the composer stacks (owner 2026-12-19).
+- **What was expected:** A straight state strip inside the rim, as the role strip is, and a ring for a cursor or a pick in the cursor color. An arrow icon that can point down when a row of boxes stacks.
+- **Workaround:** A straight background strip in the state color, `--bl-status-override` rings (owner 2026-12-19), and the arrow turned 90 degrees when the composer stacks (owner 2026-12-19).
 - **Found by:** person
 - **Reported:** no

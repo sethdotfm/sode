@@ -98,7 +98,7 @@
 /* ---- Cursor and location marks (owner 2026-12-19) ----------------------------------------------------------------
    A straight bar on the left, inside the round corners, in place of the kit's inset shadow: on a round row the shadow
    bends into a bracket, and the kit's vertical tab puts it on the right. The keyboard cursor of a list (sode-cursor,
-   beside the kit's .active) is the accent, the kit's color for what a key acts on; the current Settings section
+   beside the kit's .active) is the kit's override color (owner 2026-12-19); the current Settings section
    (sode-here) keeps the kit's location color. KIT-FEEDBACK.md: The menu and vertical tab marks. */
 .bl-menu__item.sode-cursor,
 .bl-tabs--vertical .bl-tab.sode-here {
@@ -109,7 +109,7 @@
   box-shadow: none;
 }
 .bl-menu__item.sode-cursor {
-  --sode-mark-c: var(--bl-accent);
+  --sode-mark-c: var(--bl-status-override);
 }
 .bl-tabs--vertical .bl-tab.sode-here {
   --sode-mark-c: var(--bl-current);

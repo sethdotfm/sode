@@ -212,9 +212,9 @@
   box-shadow: inset 0 0 0 0.1875rem var(--bl-tieline);
 }
 /* The cursor: the ring of the Grid's Find (gridpanel.css), held still on the chosen row of the step with the keys. It
-   has the accent, as every keyboard cursor does (sodeparts.css, Cursor and location marks). */
+   has the override color, as every keyboard cursor does (owner 2026-12-19) (sodeparts.css, Cursor and location marks). */
 .sode-tiepick__step--focus .sode-tiepick__choice--on {
-  outline: calc(var(--bl-border-w) * 3) solid var(--bl-accent);
+  outline: calc(var(--bl-border-w) * 3) solid var(--bl-status-override);
   outline-offset: calc(var(--bl-border-w) * -1 - 1px);
 }
 /* The state of a choice (tiepickrules.js choiceLook, docs/color-roles.md). The left bar is the role strip of a chip
