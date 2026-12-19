@@ -118,18 +118,19 @@
 .sode-setup__sheet td {
   vertical-align: middle;
 }
-/* One line for each row label, so every row has the compact height. */
+/* The heads keep one line and take the room they need; a row label that has no room left wraps, so the table fits
+   the panel's width and never scrolls sideways. */
 .sode-setup__sheet tbody th {
   text-align: left;
-  white-space: nowrap;
 }
 .sode-setup__sheet thead th {
   text-align: left;
   cursor: pointer;
-  width: 22%;
+  width: 1%;
 }
 .sode-setup__sheet thead th:first-child {
   cursor: default;
+  white-space: normal;
   width: auto;
 }
 /* Left, under the heading's radio: th and td have one padding. */
@@ -157,8 +158,14 @@
     grid-template-columns: 1fr;
   }
 }
+.sode-setup__done > :first-child {
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--bl-space-5);
+}
 .sode-setup__done p {
-  margin-top: 0;
+  margin: 0;
 }
 .sode-setup__next h3 {
   margin: 0 0 var(--bl-space-3);

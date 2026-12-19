@@ -55,7 +55,7 @@ const ALLOW = {
   'mykeys.js': { ok: 1, why: 'Make key' },
   'myclients.js': { ok: 1, danger: 2, why: 'Make key; the armed Remove of an API client' },
   'usersclients.js': { ok: 1, why: 'Make key' },
-  'panelassign.js': { ok: 1, why: 'Assign or Rename' },
+  'panelassign.js': { ok: 2, why: "Assign on each instance's row; Assign or Rename in the name clash dialog" },
   'sendcopy.js': { ok: 1, why: 'Send' },
   'transferdialog.js': { ok: 1, why: 'Export' },
   'setupwizard.js': { ok: 2, why: "the setup wizard's Finish and Open Sode, which end setup" },

@@ -68,8 +68,7 @@ export function createArtControl({ ed, icons = false, set, setB, setHideText }) 
   choose.setAttribute('aria-expanded', 'false');
 
   // Choosing keeps the picker open, so "[camera] 2" is two clicks.
-  const column = (text, p, extra) =>
-    el('div', 'sode-side__col', el('div', 'sode-side__col-top', el('span', 'bl-label sode-side__col-h', text), ...(extra ? [extra] : []), p.none), p.grid);
+  const column = (text, p) => el('div', 'sode-side__col', el('div', 'sode-side__col-top', el('span', 'bl-label sode-side__col-h', text), p.none), p.grid);
   let shownValue = '';
   const panes = [
     {
@@ -105,11 +104,12 @@ export function createArtControl({ ed, icons = false, set, setB, setHideText }) 
     for (const b of panes[0].grid.querySelectorAll('[aria-label]')) b.hidden = !shown.has(b.getAttribute('aria-label'));
     lib?.filter(find.value);
   });
-  for (const p of panes) p.col = column(p.id === 'a' ? 'Icon A' : 'Icon B', p, p.id === 'a' ? find : null);
+  for (const p of panes) p.col = column(p.id === 'a' ? 'Icon A' : 'Icon B', p);
   // Default icons (the vendored set and the glyphs) come first, so the Icon A and Icon B lists start level. Uploaded
   // icons (the Icon library, Icon A only) go under both.
   const defaults = el('div', 'sode-side__cols', ...panes.map((p) => p.col));
-  picker.append(el('span', 'bl-label sode-side__picker-h', 'Default icons'), defaults, ...(lib ? [lib.node] : []));
+  // Search is on its own line over both columns, before None A in Tab order as it was in Icon A's head.
+  picker.append(el('span', 'bl-label sode-side__picker-h', 'Default icons'), find, defaults, ...(lib ? [lib.node] : []));
 
   let hidden = false;
   const hide = btn('bl-btn--sm', 'Hide text', () => setHideText(!hidden));

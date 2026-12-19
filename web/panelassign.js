@@ -124,26 +124,32 @@ export function openAssign(panel, ctx) {
     list.replaceChildren();
     if (!rows.length) return list.append(el('p', 'bl-hint sode__hint', all.length ? 'No instance matches.' : 'No panel page open in the last 24 hours.'));
     for (const r of rows) {
-      const b = el('button', 'bl-btn bl-btn--sm', icon('send'), ' Assign');
+      const b = el('button', 'bl-btn bl-btn--ok bl-btn--sm', icon('send'), ' Assign');
       b.type = 'button';
       b.dataset.row = r.key;
       b.dataset.from = r.panel;
       b.dataset.instance = r.device;
       if (r.keyless) b.dataset.keyless = r.keyless;
       b.disabled = busy || !r.assignable;
-      if (!busy && r.here) whyTip(b, 'This page shows this panel already.');
-      else if (!busy && r.timedOut) whyTip(b, 'This page is not connected now.');
+      const why = busy ? '' : r.here ? 'This page shows this panel already.' : r.timedOut ? 'This page is not connected now.' : '';
+      if (why) whyTip(b, why);
       const facts = assignFacts(r);
       const who = el(
         'span',
         `sode-ov__who${r.assignable ? '' : ' bl-text-muted sode-ov__muted'}`,
         el('span', null, el('strong', null, r.device), el('span', 'bl-hint sode__hint', ` on ${r.panelName}`)),
         el('span', 'bl-hint sode__hint', facts),
+        // A disabled button says why (GUIDE.md rule 2): in its tip, and in the row where a touch cannot hover.
+        ...(why ? [el('span', 'bl-hint sode__hint', why)] : []),
       );
       if (r.notShared) who.append(el('span', null, el('span', tone('warn', 'badge'), `Not shared with ${r.user}`)));
       const item = el('div', 'bl-menu__item sode-ov__cp', who, b);
       item.dataset.key = r.key;
-      if (r.key === cur) item.setAttribute('aria-current', 'true');
+      // The row that Enter assigns is the keyboard cursor (O7), as on the panel list (panelslist.js).
+      if (r.key === cur) {
+        item.setAttribute('aria-current', 'true');
+        item.classList.add('sode-cursor');
+      }
       list.append(item);
     }
   }

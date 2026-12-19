@@ -37,6 +37,7 @@ export const SCROLLERS = [
   ['.sode-live__art', 'y'],
   ['.sode-edge__list', 'y'],
   ['.sode-rlist', 'y'],
+  ['.sode-arttool .sode-side__icons', 'y', 'little'],
   ['.sode-side__icons', 'y'],
   ['.sode-find__list', 'y'],
   ['.sode-tpl__list', 'y'],

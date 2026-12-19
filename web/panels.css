@@ -1703,7 +1703,8 @@ body {
   position: relative;
 }
 
-/* The icon picker. Icon A and Icon B each scroll on their own. */
+/* The icon picker. Icon A and Icon B each scroll on their own (docs/panels-design.md); Search is on its own line over
+   both, and the gap keeps Icon A's scroll bar clear of Icon B. */
 .sode-side__picker {
   display: flex;
   flex-direction: column;
@@ -1714,7 +1715,7 @@ body {
 }
 .sode-side__cols {
   display: grid;
-  gap: var(--bl-space-1);
+  gap: var(--bl-space-6);
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 
@@ -1866,6 +1867,9 @@ body {
   flex: 1 1 4rem;
   min-width: 0;
   padding-block: var(--bl-space-1);
+}
+:is(.sode-side__picker, .sode-arttool) > .sode-side__find {
+  flex: none;
 }
 .sode-side__icons {
   overflow-y: scroll;

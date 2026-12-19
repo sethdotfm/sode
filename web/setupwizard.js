@@ -326,9 +326,11 @@ function renderSteps() {
     const done = chipDone(i, at, reached);
     const go = chipGoes(i, at, reached, finished);
     // The kit's breadcrumbs show the steps in order. A step you can go back to is a ghost button. The step you are on
-    // is strong text with aria-current, and a later step is muted text. A done step's number is a check.
+    // is strong text with aria-current, and a later step is muted text. A done step has a check before its number.
+    const num = String(i + 1 - first());
     const kids = [
-      el('span', { class: 'bl-num sode-setup__dot' }, done ? icon('check') : String(i + 1 - first())),
+      ...(done ? [el('span', { class: 'sode-setup__dot' }, icon('check'))] : []),
+      el('span', { class: done ? 'bl-num' : 'bl-num sode-setup__dot' }, num),
       el('span', { class: 'sode-setup__label' }, name),
     ];
     const chip = go
