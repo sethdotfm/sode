@@ -711,7 +711,8 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
 }
 
 /* Density 3 makes the composer's controls larger, so it stacks at a wider window than the steps above. The page is the
-   query container: a container query's rem is the root's, so one step serves every Scale. */
+   query container: a container query's rem is the root's, so one step serves every Scale. The flip arrow stays, as
+   in the steps above. */
 #patch-view {
   container: sode-patch / inline-size;
 }
@@ -722,7 +723,15 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
     row-gap: var(--bl-space-5);
   }
   :root[data-layout="desktop"][data-density="3"] .sode__boxes > .sode__box--to {
+    grid-column: 1;
+    grid-row: 3;
+    justify-self: center;
+  }
+  :root[data-layout="desktop"][data-density="3"] .sode__box--to > .sode__box-head {
     display: none;
+  }
+  :root[data-layout="desktop"][data-density="3"] .sode__to > .sode__glyph {
+    transform: rotate(90deg);
   }
   :root[data-layout="desktop"][data-density="3"] .sode__boxes > .sode__box--src,
   :root[data-layout="desktop"][data-density="3"] .sode__boxes > .sode__under--src {
@@ -733,11 +742,20 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
   }
   :root[data-layout="desktop"][data-density="3"] .sode__boxes > .sode__group--dst {
     grid-column: 1;
-    grid-row: 3 / span 2;
+    grid-row: 4 / span 2;
+  }
+  :root[data-flip][data-layout="desktop"][data-density="3"] .sode__boxes > .sode__group--dst {
+    grid-row: 1 / span 2;
+  }
+  :root[data-flip][data-layout="desktop"][data-density="3"] .sode__boxes > .sode__box--src {
+    grid-row: 4;
+  }
+  :root[data-flip][data-layout="desktop"][data-density="3"] .sode__boxes > .sode__under--src {
+    grid-row: 5;
   }
   :root[data-layout="desktop"][data-density="3"] .sode__boxes > .sode__group--levels {
     grid-column: 1;
-    grid-row: 5;
+    grid-row: 6;
     min-width: 0;
   }
   :root[data-layout="desktop"][data-density="3"] .sode__group--levels {
