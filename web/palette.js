@@ -210,7 +210,9 @@ const dlg = modal({
   rootCls: 'sode-palette__scrim',
   rootId: 'palette',
   dialogId: 'palette-dialog',
-  body: el('div', 'bl-modal__body sode-palette__body', input, where, list, why, note, foot),
+  body: el('div', 'bl-modal__body sode-palette__body', input, where, list, why, note),
+  // The key hint is the kit's footer, so a rule sets it apart from the rows.
+  foot: [foot],
   onEsc: () => back1(),
 });
 // A panel page draws no bars of its own (bigScrollAll), so the list gets one here.

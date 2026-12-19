@@ -272,7 +272,7 @@ func TestChromeMainGridPopupShield(t *testing.T) {
 		}
 	}
 	b.waitFor("the name shows Protected", name+`.hasAttribute('data-protected')`)
-	b.waitFor("the mark names the owner", `(() => { const m = `+name+`.querySelector('.sode-gridpanel__prot'); return m.textContent.trim() === 'Protected by you' && m.dataset.owner === 'you'; })()`)
+	b.waitFor("the mark names the owner", `(() => { const m = `+name+`.querySelector('.sode-gridpanel__prot'); return m.textContent.trim().replace(/\s/g, ' ') === 'Protected by you' && m.dataset.owner === 'you'; })()`)
 	hover()
 	b.waitFor("the shield sits small and bare on the name's outer edge", `(() => { const s = document.querySelector('.sode-gridpop__shield'), n = `+name+`; const r = s.getBoundingClientRect(), q = n.getBoundingClientRect(); return !s.hidden && Math.abs(r.left - q.left) < 1 && r.height < q.height && getComputedStyle(s).backgroundColor === 'rgba(0, 0, 0, 0)'; })()`)
 	b.waitFor("the shield offers Free Protect", `document.querySelector('.sode-gridpop__shield')?.dataset.protect === 'clear'`)
