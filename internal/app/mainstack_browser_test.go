@@ -33,10 +33,10 @@ func TestChromeMainStackedRow(t *testing.T) {
 	row := `document.querySelector('#history > tbody > .sode__hist-row:first-child')`
 	b.waitFor("one stacked row", `(() => { const r = `+row+`; return !!r && document.querySelectorAll('#history > tbody > .sode__hist-row:first-child').length === 1 && !!r.querySelector('.sode__end--before'); })()`)
 	// Before is what DSM1 had before the first take (source 10), not that take's source.
-	if got := b.eval(`(() => { const t = [...` + row + `.querySelectorAll('.sode__hist-route > *')].map((n) => n.textContent.trim()); return (t[0] !== '' && !t[0].startsWith('11 ') && t[1] === 'to' && t[2].startsWith('13 ') && t[4].startsWith('3 ')) || t.join('|'); })()`); got != true {
+	if got := b.eval(`(() => { const t = [...` + row + `.querySelectorAll('.sode__hist-route > *')].map((n) => n.textContent.trim()); return (t[0] !== '' && !t[0].startsWith('11 ') && t[1] === 'to' && t[2].startsWith('13 ') && t[3].startsWith('3 ')) || t.join('|'); })()`); got != true {
 		t.Fatalf("stacked row reads %v, want the before source, to, source 13 and destination 3", got)
 	}
-	if got := b.eval(`(() => { const r = ` + row + `; const ends = [...r.querySelectorAll('.sode__hist-route > .sode__end')]; return ends.length === 3 && ends[0].classList.contains('sode__end--before') && ends[1].classList.contains('sode__end--src') && ends[2].classList.contains('sode__end--dst') && r.querySelector('.sode__hist-id').textContent.includes('–'); })()`); got != true {
+	if got := b.eval(`(() => { const r = ` + row + `; const ends = [...r.querySelectorAll('.sode__hist-route > .sode__end, .sode__hist-from > .sode__end')]; return ends.length === 3 && ends[0].classList.contains('sode__end--before') && ends[1].classList.contains('sode__end--src') && ends[2].classList.contains('sode__end--dst') && r.querySelector('.sode__hist-id').textContent.includes('–'); })()`); got != true {
 		t.Fatalf("stacked row does not show before, after and destination: %v", got)
 	}
 	// The status word has no dot beside it; the Server and Router status shows its state glyph. A badge keeps the

@@ -1,0 +1,4 @@
+- Fixed: The History table fits its panel at every window width, Scale and Density. Redo and Undo are never cut. The route takes the room that the other columns do not need. So a route stays on one line where the row has room for it. When a route wraps, the arrow stays with its source.
+- Fixed: History level bars have the one swatch size with their numbers again.
+- Changed: The main page is as wide as the Communication Log (100rem), so History has more room. Settings stays 75rem.
+- Changed: Where the History panel is narrow, Redo and Undo stack. Where it is narrower, each row has two lines. Only in a very narrow panel are the level bars small squares with no numbers. Each step follows the Scale and Density.
