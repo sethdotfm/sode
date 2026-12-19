@@ -211,10 +211,14 @@
   flex: 0 0 auto;
   grid-template-columns: repeat(var(--sode-bar-cols), auto);
 }
+/* Its two words keep one line while there is room (K15). */
 .bl-btn.sode__all {
+  align-content: center;
   align-self: start;
-  flex-direction: column;
-  gap: 0;
+  column-gap: var(--bl-space-2);
+  flex-direction: row;
+  flex-wrap: wrap;
+  row-gap: 0;
   height: calc(2 * var(--sode-level-size) + var(--bl-space-1));
   padding: 0 var(--bl-space-3);
 }
@@ -393,14 +397,12 @@
   color: var(--bl-text-disabled);
 }
 
-/* The bar scrolls sideways past its container (scrollbar style in desktop.css). Its swatches are smaller than the
-   default, with no side padding, so nine columns fit a route column beside a Protect badge and Free. */
+/* The bar scrolls sideways past its container (scrollbar style in desktop.css). Its swatches and gap are the main
+   page picks', so a level has one look on every screen (O2). */
 .sode__bar {
-  --sode-level-size: var(--bl-space-7);
   display: grid;
   flex: 0 1 auto;
-  /* Room between the labels, so two-digit levels stay apart and each swatch reads as its own. */
-  gap: var(--bl-space-1) var(--bl-space-2);
+  gap: var(--bl-space-1);
   max-width: 100%;
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -410,9 +412,6 @@
 .sode__bar--odd > .sode__slot:first-child {
   grid-row: span 2;
   height: auto;
-}
-.sode__bar > .sode__slot {
-  padding: 0;
 }
 /* A router with one level: its routes are on all levels, so the row is words. */
 .sode__bar--all {
@@ -1687,11 +1686,6 @@ button.sode-up__bar:not(:disabled):hover {
 .sode-up__bar--future {
   background: transparent;
   box-shadow: inset 0 calc(var(--bl-border-w) * -1) 0 0 var(--bl-edge-soft);
-}
-.sode-up__key {
-  display: inline-block;
-  height: var(--bl-space-4);
-  width: var(--bl-space-4);
 }
 
 /* The key list: the main page and a Grid panel use it. */

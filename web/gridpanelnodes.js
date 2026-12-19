@@ -201,8 +201,9 @@ export function paintDstMarks(n, d, view) {
   setData(n, 'protected', p ? '' : undefined);
   if (prot.hidden === p) prot.hidden = !p;
   // With a hold from the host, the mark names the owner, and its icon and tip say the rest; else a shield and Protected.
+  // A no-break space keeps the last word with the one before it, so "99" of "device 99" never wraps alone.
   const hold = p ? view.hold?.(d) : null;
-  const word = p ? ` ${hold?.text || 'Protected'}` : '';
+  const word = p ? ` ${hold?.text || 'Protected'}`.replace(/ (?=\S+$)/, '\u00a0') : '';
   if (prot.lastChild.data !== word) prot.lastChild.data = word;
   const href = iconHref(hold?.icon || 'shield');
   const use = prot.firstChild.firstChild;

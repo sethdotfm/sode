@@ -77,13 +77,13 @@ export function everyHold() {
 // The holds on a destination item, on its own router.
 const stateOf = (dst) => protectState(dst.n, routerOfItem(dst));
 
-// The one chip of a Protect or Router lock, in every view and in History: icon and words, with no status square. Every
-// hold is the neutral protect tone, whoever set it: the shield and the words say it (docs/color-roles.md).
-export const protectChip = (look, text) => el('span', `${tone('protect', 'badge')} sode__status-badge sode__hold-chip`, icon(look.icon), text);
+// The one chip of a Protect or Router lock, in every view and in History: the kit's badge, its dot and the words. Every
+// hold is the neutral protect tone, whoever set it: the words say it (docs/color-roles.md).
+export const protectChip = (text) => el('span', `${tone('protect', 'badge')} sode__status-badge sode__hold-chip`, text);
 
-// The chip of one hold: its icon (holdLook) and the words (holdLabel).
+// The chip of one hold: the words (holdLabel).
 export function holdBadge(h) {
-  const b = protectChip(holdLook(h), holdLabel(h));
+  const b = protectChip(holdLabel(h));
   b.dataset.owner = h.owner;
   return b;
 }
@@ -144,10 +144,7 @@ function groupUndo(f) {
   return protectManyPlan(dsts, !set, { undos: can, skipped: f.entries.length - can.length });
 }
 
-const chipOf = (e) => {
-  const look = entryChip(e);
-  return protectChip(look, look.text);
-};
+const chipOf = (e) => protectChip(entryChip(e).text);
 const sourceWord = (groups) => (groups.length > 1 ? 'Sources' : 'Source');
 
 // History's descriptor of a Protect entry (historyrows.js rowView has the fields). It has no source, so its chip

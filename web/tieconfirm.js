@@ -116,7 +116,7 @@ function routeNodes(pick) {
     ),
   ];
   const head = rows.length
-    ? el('span', tone('warn', 'badge'), icon('triangle-alert'), `Affected destinations: ${n || 'unknown'}`)
+    ? el('span', tone('warn', 'badge'), `Affected destinations: ${n || 'unknown'}`)
     : el('span', 'sode-tiepick__state', icon('circle-check'), 'Affected destinations: none');
   const reserved = hops.flatMap((h, i) =>
     h.sends && h.reserve

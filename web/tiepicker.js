@@ -583,23 +583,16 @@ const LOOKS = {
   free: 'sode-tiepick__choice--free',
 };
 
-// stateNode is the word of the state of a choice, with an icon. "Has it" has a check, "3 change" is a caution badge,
-// "Reserved" a caution badge, and a held choice says why it is grey.
+// stateNode is the word of the state of a choice. "Has it" has a check, "3 change" and "Reserved" are caution badges
+// (the kit's dot, no icon), and a held choice says why it is grey.
 function stateNode(look, c) {
   const h = c.hop;
   if (look.state === 'has') return el('span', 'bl-hint sode-tiepick__has', icon('circle-check'), look.text);
-  if (look.state === 'change') return el('span', `${tone('warn', 'badge')} sode-tiepick__changes`, icon('triangle-alert'), look.text);
+  if (look.state === 'change') return el('span', `${tone('warn', 'badge')} sode-tiepick__changes`, look.text);
   if (look.state === 'free') return el('span', 'bl-hint sode-tiepick__free', look.text);
   if (c.gone) return el('span', 'bl-hint sode-tiepick__off', 'Gone');
-  if (!c.held && h.reserve) return el('span', `${tone('warn', 'badge')} sode-tiepick__reserved`, icon('hand'), 'Reserved');
+  if (!c.held && h.reserve) return el('span', `${tone('warn', 'badge')} sode-tiepick__reserved`, 'Reserved');
   return el('span', 'bl-hint sode-tiepick__off', icon('lock'), h.protect ? 'Protected' : 'No path');
-}
-
-// The star of Best is the kit's filled icon.
-function starIcon() {
-  const i = icon('star');
-  i.classList.add('bl-icon--filled');
-  return i;
 }
 
 function choiceNode(s, c, on, look, prot) {
@@ -614,7 +607,7 @@ function choiceNode(s, c, on, look, prot) {
   const wire = el('span', 'sode-tiepick__wire');
   setTip(wire, on ? 'Chosen tie line' : 'Choose this tie line');
   // The Best badge always holds its room, so no row changes size when the best one moves.
-  const best = el('span', 'bl-badge sode-tiepick__best', starIcon(), 'Best');
+  const best = el('span', 'bl-badge sode-tiepick__best', 'Best');
   if (!look.best) {
     best.dataset.off = '';
     best.setAttribute('aria-hidden', 'true');
@@ -647,8 +640,7 @@ function choiceNode(s, c, on, look, prot) {
   b.setAttribute('aria-selected', on ? 'true' : 'false');
   b.classList.toggle('sode-tiepick__choice--on', on);
   b.classList.toggle('sode-tiepick__choice--held', c.held);
-  // The kit's tie line crosspoint fill marks the chosen row, and its locked look marks a held one.
-  b.classList.toggle('bl-xpt--tieline', on);
+  // The chosen row has no fill (O3): its dot and aria-selected mark it. The kit's locked look marks a held one.
   b.classList.toggle('bl-xpt--locked', c.held);
   b.classList.add(LOOKS[look.state]);
   b.classList.toggle('sode-tiepick__choice--best', look.best);
@@ -707,12 +699,7 @@ function sumNodes(st, p, src, dsts) {
   let state;
   if (!ready(st)) state = el('span', 'bl-text-disabled sode-tiepick__state sode-tiepick__state--off', icon('lock'), 'No usable path');
   else if (rows.length)
-    state = el(
-      'span',
-      `${tone('warn', 'badge')} sode-tiepick__state sode-tiepick__state--warn`,
-      icon('triangle-alert'),
-      `Affected destinations: ${n || 'unknown'}`,
-    );
+    state = el('span', `${tone('warn', 'badge')} sode-tiepick__state sode-tiepick__state--warn`, `Affected destinations: ${n || 'unknown'}`);
   else state = el('span', 'sode-tiepick__state', icon('circle-check'), 'Affected destinations: none');
   const mark = st.marks?.affected ? [changedMark()] : [];
   const list = el('ul', 'bl-hint sode-tiepick__hits', ...rows);

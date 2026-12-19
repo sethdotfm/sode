@@ -42,11 +42,11 @@ export function openSlot(i, fill = false) {
   if (b) openBookmark(b, { fill });
 }
 
-// [tones.js kind, icon].
+// The tones.js kind of each state. The kit's badge has its dot, so it gets no icon too.
 const BADGE = {
-  missing: ['warn', 'triangle-alert'],
-  noAccess: ['info', 'ban'],
-  signIn: ['info', 'lock'],
+  missing: 'warn',
+  noAccess: 'info',
+  signIn: 'info',
 };
 
 const presetOf = (row) => allPresets().find((x) => x.scope === row.target.scope && x.id === row.target.id) || null;
@@ -78,8 +78,7 @@ function chip(b, i, rows) {
   );
   if (b.url && b.newTab) c.append(icon('external-link'));
   if (BADGE[v.state]) {
-    const [kind, ic] = BADGE[v.state];
-    c.append(el('span', `${tone(kind, 'badge')} sode__status-badge`, icon(ic), STATE_TEXT[v.state]));
+    c.append(el('span', `${tone(BADGE[v.state], 'badge')} sode__status-badge`, STATE_TEXT[v.state]));
   }
   // A preset's Broken or Name moved status, as its chip showed it before bookmarks.
   const p = v.row?.kind === 'preset' && presetOf(v.row);
@@ -113,7 +112,7 @@ export function renderStrips() {
     const more = el('button', { type: 'button', class: 'bl-btn sode__chipbtn sode__presets-all', 'aria-haspopup': 'dialog' }, icon('list'), 'All presets');
     if (document.documentElement.dataset.blLayout !== 'phone') setTip(more, `All presets (${keyLabel('mod+g')})`);
     more.addEventListener('click', () => emit('presetPopup'));
-    const sep = el('span', { class: 'bl-text-muted sode__sets-sep', 'aria-hidden': 'true' }, '|');
+    const sep = el('span', { class: 'bl-toolbar__sep sode__sets-sep', 'aria-hidden': 'true' });
     const chips = list.map((b, i) => chip(b, i, rows));
     // The main page's strip is a section with the kit's rule and title, as History is under it. The phone keeps the kit's
     // caption, beside Edit and All presets.

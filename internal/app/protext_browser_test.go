@@ -64,18 +64,18 @@ func TestChromeExternalProtectInHistory(t *testing.T) {
 
 	// The startup dump is in before the second client acts. DSM1 is dst 2 (0-based) on the simulator; 17 levels.
 	simProtect(t, sim, true, 2, 112, 17)
-	// row(word): the History row whose chip says word, as [icon, the kit badge's lamp, note, status, undo].
-	row := `((word) => { const c = [...document.querySelectorAll('#history .sode__hold-chip')].find((n) => n.textContent === word); if (!c) return null; const r = c.closest('.sode__hist-row'); const u = [...r.querySelectorAll('.sode__hist-actions button')].find((b) => b.textContent.includes('Undo')); return [c.querySelector('use')?.getAttribute('href').split('#')[1].replace(/^bl-i-/, ''), getComputedStyle(c, '::before').content, r.querySelector('.sode__hist-note')?.textContent.trim(), r.querySelector('.sode__status-text')?.textContent, !u || u.disabled]; })`
-	b.waitFor("External Protect row", `JSON.stringify(`+row+`('Protect')) === JSON.stringify(['shield', '""', '(device 112)', 'External', true])`)
+	// row(word): the History row whose chip says word, as [the kit badge's lamp, note, status, undo]. The badge has no icon.
+	row := `((word) => { const c = [...document.querySelectorAll('#history .sode__hold-chip')].find((n) => n.textContent === word); if (!c) return null; const r = c.closest('.sode__hist-row'); const u = [...r.querySelectorAll('.sode__hist-actions button')].find((b) => b.textContent.includes('Undo')); return [c.querySelector('use') ? 'icon' : getComputedStyle(c, '::before').content, r.querySelector('.sode__hist-note')?.textContent.trim(), r.querySelector('.sode__status-text')?.textContent, !u || u.disabled]; })`
+	b.waitFor("External Protect row", `JSON.stringify(`+row+`('Protect')) === JSON.stringify(['""', '(device 112)', 'External', true])`)
 	simProtect(t, sim, false, 2, 112, 17)
-	b.waitFor("External Free Protect row", `JSON.stringify(`+row+`('Free Protect')) === JSON.stringify(['shield-off', '""', '(device 112)', 'External', true])`)
+	b.waitFor("External Free Protect row", `JSON.stringify(`+row+`('Free Protect')) === JSON.stringify(['""', '(device 112)', 'External', true])`)
 	if n := b.eval(`document.querySelectorAll('#history .sode__hold-chip').length`); n != float64(2) {
 		t.Fatalf("History chips %v, want the two External rows only", n)
 	}
 
-	// The route view's chip of the Router lock on Rec B: the same chip, with shield-ban.
+	// The route view's chip of the Router lock on Rec B: the same chip, its words say Router lock.
 	b.waitFor("Rec B typed", `(() => { const t = document.getElementById('dst'); t.focus(); t.value = 'Rec B'; t.dispatchEvent(new Event('input', {bubbles: true})); return !!document.getElementById('dst-opt-0'); })()`)
 	b.eval(`document.getElementById('dst').dispatchEvent(new KeyboardEvent('keydown', {key: 'Tab', code: 'Tab', bubbles: true, cancelable: true})); true`)
-	b.waitFor("Router lock chip", `[...document.querySelectorAll('#dst-under .sode__hold-chip')].some((c) => c.textContent === 'Router lock by another system (device 9)' && c.querySelector('use')?.getAttribute('href').endsWith('shield-ban') && getComputedStyle(c, '::before').content === '""')`)
+	b.waitFor("Router lock chip", `[...document.querySelectorAll('#dst-under .sode__hold-chip')].some((c) => c.textContent === 'Router lock by another system (device 9)' && !c.querySelector('use') && getComputedStyle(c, '::before').content === '""')`)
 	b.check()
 }
