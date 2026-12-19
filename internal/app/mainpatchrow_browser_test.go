@@ -62,9 +62,9 @@ func TestChromeMainPatchRow(t *testing.T) {
 	b.gapX("Source to Destination", "calc(2 * var(--bl-space-6) + var(--sode-h-action))", "#src", "#dst")
 	b.gapX("+ to Levels", "calc(2 * var(--bl-space-6) + var(--sode-h-action))", "#dst-add", "#lvl")
 
-	// Select All ends under Clear, its words on one line.
-	if x := b.boxes("#lvl-all", "#clear-all"); len(x) != 2 || math.Abs(x[0].Right-x[1].Right) > layoutTol {
-		t.Errorf("Select All and Clear end at %v, want one right edge", x)
+	// Select All is the kit's button at its own width, its words on one line, and ends no further out than Clear.
+	if x := b.boxes("#lvl-all", "#clear-all"); len(x) != 2 || x[0].Right > x[1].Right+layoutTol {
+		t.Errorf("Select All and Clear end at %v, want Select All to end at or before Clear", x)
 	}
 	b.sameMiddle("Select None on one line", "#lvl-all > span")
 	b.noClip("Select None", "#lvl-all")
