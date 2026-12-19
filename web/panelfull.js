@@ -94,9 +94,9 @@ export function initChrome(ui) {
     const kiosk = kioskNow(override, base);
     ui.head.hidden = headHidden(kiosk, titleBar);
     ui.home.hidden = kiosk;
-    // The Panels link is in the header while it shows, as on the other pages: a Buttons panel's goes after the title, a
-    // Grid panel's in ui.tools (gridpanelheadview.js). ui.toolsShown is set where that group can show with the header
-    // hidden. With no header it is the fixed link at the bottom left.
+    // The Panels link is in the header while it shows, as on the other pages. On a Buttons panel it goes after the
+    // title, on a Grid panel in ui.tools (gridpanelheadview.js). ui.toolsShown is set where that group can show with the
+    // header hidden. With no header it is the fixed link at the bottom left.
     const box = ui.tools || ui.head;
     const inHead = grid && ui.toolsShown ? ui.toolsShown(kiosk) : !ui.head.hidden;
     if (inHead !== box.contains(ui.home)) {
