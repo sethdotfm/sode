@@ -78,6 +78,7 @@ const ROLE_APART = {
   'routes.js': { n: 2, why: 'CHIP, the role of endShow and endButton, which are sode-chip' },
   'plans.js': { n: 2, why: 'LAST_ROLE, the role of the Last and Next chip, which is sode-chip' },
   'gridpopup.js': { n: 1, why: 'a staged destination end from endButton (a sode-chip) gets the staged bar' },
+  'gridpanelnote.js': { n: 1, why: 'the note chip beside Take (a sode-chip) gets the staged bar while it counts staged routes' },
 };
 test('route ends only through sode-chip', () => {
   const apart = {};

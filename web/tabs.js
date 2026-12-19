@@ -45,7 +45,7 @@ export function makeTabs(items, onChange) {
     it.panel.id = `panel-${it.id}`;
     it.panel.setAttribute('role', 'tabpanel');
     it.panel.setAttribute('aria-labelledby', t.id);
-    it.panel.classList.add('bl-tabpanel');
+    it.panel.classList.add('bl-tabpanel', 'sode-tabpanel');
     t.addEventListener('click', () => select(it.id));
     tabs.set(it.id, t);
     bar.append(t);

@@ -1267,12 +1267,13 @@ html:has(.sode-gridpanel) {
 :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__note > .sode-gridpanel__chip {
   align-self: end;
 }
-/* One chip high whether the chip shows or not, so its row never grows. */
+/* One chip high whether the chip shows or not, so its row never grows. The margin keeps the chip off Take's edge. */
 :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__note {
   align-items: end;
   align-self: end;
   height: var(--bl-control-h-sm);
   justify-content: end;
+  margin-bottom: var(--bl-space-3);
   grid-area: note;
   min-width: 100%;
   width: 0;

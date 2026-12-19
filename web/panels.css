@@ -127,10 +127,16 @@ body {
   --panel-pulse-floor: 90%;
   --panel-pulse-deep: 15%;
 }
+/* The phone's Clear and Take bar (pinEnds in panelview.js) pulses with the grid it serves. A big scroll bar can come
+   between them. */
+.sode-panel__grid:has([data-s="staged"], [data-s="pending"]) ~ .sode-panel__ends,
+.sode-panel__ends:has(.sode-panel__take--armed),
 .sode-panel__grid:has([data-s="staged"], [data-s="pending"], .sode-panel__take--armed) {
   animation: sode-panel-pulse 2s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
+  .sode-panel__grid:has([data-s="staged"], [data-s="pending"]) ~ .sode-panel__ends,
+  .sode-panel__ends:has(.sode-panel__take--armed),
   .sode-panel__grid:has([data-s="staged"], [data-s="pending"], .sode-panel__take--armed) {
     animation: none;
     --pulse: 0.6;
@@ -175,14 +181,26 @@ body {
 }
 /* On a phone a Buttons panel fills the screen under its header: square cells of 8 columns would be 40 px wide and
    leave half the screen empty. The cells grow tall instead, with room for their words and a finger. Each row keeps
-   the kit's large control height, so a panel of many rows scrolls before its cells get too small to press. */
+   the kit's large control height, so a panel of many rows scrolls before its cells get too small to press. A cell is
+   never narrower than a short name: a panel of many columns scrolls sideways in its own box, under its header. Its
+   Clear and Take cells stay on screen in the bar under it (pinEnds in panelview.js). */
 :root[data-layout="phone"] .sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) {
   box-sizing: border-box;
   min-height: 100dvh;
 }
 :root[data-layout="phone"] .sode-panels:not(.sode-ov, .sode-ed) > .sode-panel__grid:not(.sode-gridpanel) {
+  --sode-cell-min: 4.5rem;
   aspect-ratio: auto;
   flex: 1 0 calc(var(--sode-rows, 1) * var(--bl-control-h-lg));
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.sode-panel__ends[hidden] {
+  display: none;
+}
+.sode-panel__ends > .bl-savebar__row > .sode-panel__cell {
+  flex: 1 1 0;
+  min-height: var(--bl-control-h-lg);
 }
 /* A Buttons panel's grid is never higher than the window, so the page does not scroll: its width is capped by the
    height left under the header (--sode-panel-chrome, measured by panelfull.js) and centred. --sode-cols and --sode-rows
@@ -1703,7 +1721,8 @@ body {
   position: relative;
 }
 
-/* The icon picker. Icon A and Icon B each scroll on their own. */
+/* The icon picker. Icon A and Icon B each scroll on their own (docs/panels-design.md); Search is on its own line over
+   both, and the gap keeps Icon A's scroll bar clear of Icon B. */
 .sode-side__picker {
   display: flex;
   flex-direction: column;
@@ -1714,7 +1733,7 @@ body {
 }
 .sode-side__cols {
   display: grid;
-  gap: var(--bl-space-1);
+  gap: var(--bl-space-6);
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 
@@ -1866,6 +1885,9 @@ body {
   flex: 1 1 4rem;
   min-width: 0;
   padding-block: var(--bl-space-1);
+}
+:is(.sode-side__picker, .sode-arttool) > .sode-side__find {
+  flex: none;
 }
 .sode-side__icons {
   overflow-y: scroll;

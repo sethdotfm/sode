@@ -354,9 +354,10 @@
   min-height: 1.5em;
 }
 
-/* Wider than the kit's largest size (bl-modal--lg), so a user row does not wrap. */
+/* Wider than the kit's largest size (bl-modal--lg), so a user row does not wrap and the PIN box shows its longest
+   placeholder ("no PIN after Save", usersrules.js) in full. */
 .sode__scrim > .sode__filters.sode__users-dlg {
-  width: min(68rem, calc(100vw - var(--bl-space-8) * 2));
+  width: min(76rem, calc(100vw - var(--bl-space-8) * 2));
 }
 .sode__pinprompt .bl-modal__body {
   display: flex;
@@ -392,7 +393,7 @@
   .sode__users-table {
     column-gap: var(--bl-space-5);
     display: grid;
-    grid-template-columns: minmax(8rem, 1fr) minmax(7rem, 1fr) max-content repeat(6, max-content);
+    grid-template-columns: minmax(8rem, 1fr) minmax(11rem, 1fr) max-content repeat(6, max-content);
   }
   .sode__users-head,
   .sode__users-list,

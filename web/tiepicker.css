@@ -531,3 +531,7 @@
 .sode-tieconfirm .sode__prompt {
   gap: var(--bl-space-4);
 }
+/* The page has the picker's one size: the plan reads from the top, and the key to press sits at the foot, over Take. */
+.sode-tieconfirm__body > .sode__prompt {
+  margin-top: auto;
+}

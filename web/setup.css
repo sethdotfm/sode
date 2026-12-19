@@ -26,10 +26,11 @@
 .sode-setup[hidden] {
   display: none;
 }
-/* The width of the kit's large dialog, which the wizard was before it became a panel. */
+/* A little wider than the kit's large dialog, which the wizard was before it became a panel: the Access table's row
+   labels and its three heads each keep one line. */
 .sode-setup__dialog {
   max-width: 100%;
-  width: 53.75rem;
+  width: 58rem;
 }
 .sode-setup__foot {
   flex: none;
@@ -48,7 +49,7 @@
   justify-content: center;
   margin: 0 0 var(--bl-space-7);
   max-width: 100%;
-  width: 53.75rem; /* the panel's width (.sode-setup__dialog) */
+  width: 58rem; /* the panel's width (.sode-setup__dialog) */
 }
 .sode-setup__chip {
   align-items: center;
@@ -118,7 +119,8 @@
 .sode-setup__sheet td {
   vertical-align: middle;
 }
-/* One line for each row label, so every row has the compact height. */
+/* One line for each row label, so every row has the compact height. The heads take only the room they need, so the
+   labels have the rest and the table fits the panel with no sideways scroll. */
 .sode-setup__sheet tbody th {
   text-align: left;
   white-space: nowrap;
@@ -126,10 +128,11 @@
 .sode-setup__sheet thead th {
   text-align: left;
   cursor: pointer;
-  width: 22%;
+  width: 1%;
 }
 .sode-setup__sheet thead th:first-child {
   cursor: default;
+  white-space: normal;
   width: auto;
 }
 /* Left, under the heading's radio: th and td have one padding. */
@@ -157,8 +160,14 @@
     grid-template-columns: 1fr;
   }
 }
+.sode-setup__done > :first-child {
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--bl-space-5);
+}
 .sode-setup__done p {
-  margin-top: 0;
+  margin: 0;
 }
 .sode-setup__next h3 {
   margin: 0 0 var(--bl-space-3);

@@ -12,7 +12,7 @@ export function modal({ titleId, title, cls = '', rootCls = '', rootId, dialogId
     'div',
     { class: `bl-modal ${cls}`.trim(), id: dialogId, ...dialogAttrs(titleId), 'aria-describedby': describedBy },
     el('div', `bl-modal__header ${headCls}`.trim(), titleEl, ...head),
-    ...(Array.isArray(body) ? (body.length ? [el('div', 'bl-modal__body', ...body)] : []) : [body]),
+    ...(Array.isArray(body) ? (body.length ? [el('div', 'bl-modal__body sode-modal-body', ...body)] : []) : [body]),
     // Cancel first, the confirm last; a lone button goes right (base.css .bl-modal__footer > :only-child).
     el('div', 'bl-modal__footer sode-foot', ...foot),
   );

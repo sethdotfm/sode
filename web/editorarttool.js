@@ -81,14 +81,14 @@ export function initArtTool(editor, find) {
 
   const column = (head, p, ...extra) =>
     el('div', 'sode-side__col', el('div', 'sode-side__col-top', el('span', 'bl-label sode-side__col-h', head), ...extra), p.grid);
-  const picker = el('div', 'sode-side__cols', column('Icon A', a, search), column('Icon B', b));
+  const picker = el('div', 'sode-side__cols', column('Icon A', a), column('Icon B', b));
   const orders = createOrderPicker(find.order(), (id) => find.setOrder(id, { focus: false }));
   find.onOrder((id) => {
     orders.set(id);
     showPreview();
   });
   const tools = el('div', 'sode-side__row', up, clear);
-  const panel = el('div', 'bl-menu bl-menu__sub sode-find sode-arttool', picker, tools, orders, note, file);
+  const panel = el('div', 'bl-menu bl-menu__sub sode-find sode-arttool', search, picker, tools, orders, note, file);
 
   const choiceOf = (node) => {
     const key = node?.closest?.('[data-choice]')?.dataset.choice;

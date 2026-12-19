@@ -1,6 +1,7 @@
 // Runs one panel: the page /panels/<id>, or embedded in the Live Editor with its own ui and call (no keepalive, no
 // instance). The key is the user's session key, the link's key, or a Public panel's short-lived key (panelpublic.go).
-import { emit, on, S, showNote, routerData } from './core.js';
+import { el, emit, on, S, showNote, routerData } from './core.js';
+import { tone } from './tones.js';
 import { sessionFetch, jsonCall, startSession, signInAgain, onSessionKey, nameSessionKey } from './sessionkey.js';
 import { pageUi } from './panelmount.js';
 import { paintOffline, waitForSode } from './panelwait.js';
@@ -226,7 +227,7 @@ function lookApplier(ui, embedded) {
       root.toggleAttribute('data-sode-landscape', look.landscape);
     }
     ui.title.textContent = p.name;
-    ui.grid.style.setProperty('--panel-fs', look.scale);
+    for (const n of [ui.grid, ui.ends]) n?.style.setProperty('--panel-fs', look.scale);
     setTheme(look.theme);
     return look;
   };
@@ -510,6 +511,11 @@ async function start(seg, { ui = pageUi(), call: given, embedded = !!given, page
       const f = pollFail(e.status, e.code, e.status === undefined ? undefined : e.message || undefined, !!door.key && !door.keyIsPublic, door.keyIsPublic);
       showNote(ui.note, f.text);
       if (!f.stop) return false;
+      // The page stops for good, so the note is the kit's error alert, not a hint. The note is a <p>, so the alert's
+      // inner box is a span (a flex item, so it lays out as the kit's div does).
+      ui.note.className = tone('error', 'alert');
+      ui.note.setAttribute('role', 'alert');
+      ui.note.replaceChildren(el('span', null, f.text));
       halt();
       door.tellLock(false);
       if (door.stored && f.forget) forgetKey(seg);

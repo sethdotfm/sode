@@ -57,6 +57,10 @@
 .sode-bar > .sode-inbox__slot[hidden] + .sode-bar__rule--end {
   display: none;
 }
+/* The status wrapped to the next row (panelsbar.js). */
+.sode-bar__rule--alone {
+  visibility: hidden;
+}
 /* A lost link hides the status (base.css), and the rule before it goes too. */
 [data-conn="down"] .sode-bar > .sode-bar__rule--end {
   display: none;

@@ -329,6 +329,33 @@
   height: min(44rem, calc(100vh - 8vh - var(--bl-space-8) * 2 - var(--sode-down-h, 0px)));
   margin-top: 8vh;
 }
+/* In that one height the open tab fills the body. A tab with a list (Push, Restore) gives the list the room left, so
+   the tab's button sits at the foot and an empty list's note in the middle, not a line of text over an empty box.
+   A tall tab still scrolls the body. */
+:root:not([data-layout="phone"]) .sode__scrim > .bl-modal > .sode-modal-body:has(> .bl-tabs) {
+  display: flex;
+  flex-direction: column;
+}
+:root:not([data-layout="phone"]) .sode__scrim > .bl-modal > .sode-modal-body > .sode-tabpanel.active {
+  flex: 1 0 auto;
+}
+:root:not([data-layout="phone"]) .sode__scrim > .bl-modal > .sode-modal-body > .sode-tabpanel.active:has(> .sode-ov__people) {
+  flex: 1 1 0;
+  min-height: 0;
+}
+:root:not([data-layout="phone"]) .sode__scrim > .bl-modal > .sode-modal-body > .sode-tabpanel.active > .sode-ov__people {
+  flex: 1 1 auto;
+  max-height: none;
+  min-height: 6rem;
+}
+.sode-ov__people > .sode__empty:only-child,
+.sode__xi-import > .sode__empty:first-child {
+  margin-block: auto;
+}
+:root:not([data-layout="phone"]) .sode__scrim > .bl-modal > .sode-modal-body > .sode-tabpanel.active.sode__xi-import:has(> .sode__empty) {
+  display: flex;
+  flex-direction: column;
+}
 
 /* The take Confirm (#confirm, the main page and a Grid panel page) has a fixed place and the kit's md width: its top
    edge and sides never move as the plan in it gets longer or shorter. A long plan scrolls in the body. */
@@ -574,6 +601,14 @@
 }
 .sode__settings > :is(.sode__group, .sode__topic) {
   scroll-margin-top: calc(var(--bl-space-10) * 2 + var(--sode-down-h, 0px));
+}
+/* Below the side column's width the sections are a tab strip over the form. It wraps to more rows, so every section
+   shows and none is past the right edge. */
+@media (max-width: 73.74rem) {
+  :root:not([data-layout="phone"]) #settings-toc {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
 }
 /* Media rems are 16px, not the root size. Below about 1380px the centered form leaves no room on its left, so it moves right of the sidebar. */
 @media (min-width: 73.75rem) {
@@ -1847,14 +1882,17 @@ button.sode-up__bar:not(:disabled):hover {
   margin: 0;
 }
 
-/* Big scroll bars (bigscroll.js; AGENTS.md has the rule). The phone layout keeps native bars. */
+/* Big scroll bars (bigscroll.js; AGENTS.md has the rule). The phone layout keeps native bars, but for a scroller marked
+   data-bigscroll-phone (bigScroll's phone option). */
 /* The page's scroller is html itself, so :root needs its own selector beside the descendant one. */
 :root:not([data-layout="phone"])[data-bigscroll],
-:root:not([data-layout="phone"]) [data-bigscroll] {
+:root:not([data-layout="phone"]) [data-bigscroll],
+[data-bigscroll][data-bigscroll-phone] {
   scrollbar-width: none;
 }
 :root:not([data-layout="phone"])[data-bigscroll]::-webkit-scrollbar,
-:root:not([data-layout="phone"]) [data-bigscroll]::-webkit-scrollbar {
+:root:not([data-layout="phone"]) [data-bigscroll]::-webkit-scrollbar,
+[data-bigscroll][data-bigscroll-phone]::-webkit-scrollbar {
   display: none;
 }
 /* The page bar's room is kept while the bar is hidden too, so the page never moves sideways when the bar shows or
@@ -1901,7 +1939,7 @@ button.sode-up__bar:not(:disabled):hover {
 }
 .sode-bigscroll__corner[hidden],
 .sode-bigscroll[hidden],
-:root[data-layout="phone"] .sode-bigscroll {
+:root[data-layout="phone"] .sode-bigscroll:not(.sode-bigscroll--phone) {
   display: none;
 }
 .sode-bigscroll__thumb {

@@ -4,6 +4,7 @@
 // one (routerNamed), but typed text never changes the default.
 import { S, el, icon, on, routerData, setTip } from './core.js';
 import { readJSON, writeJSON } from './store.js';
+import { hideTip } from './tooltip.js';
 
 const KEY = 'sode-box-routers';
 
@@ -78,6 +79,7 @@ export function wireBoxRouter(k, b, { shown = () => boxRouter(k), typed = () => 
     menu.hidden = true;
     sliding = false;
     b.setAttribute('aria-expanded', 'false');
+    b.style.removeProperty('--sode-tip');
   };
   const pick = (uid) => {
     close();
@@ -100,6 +102,9 @@ export function wireBoxRouter(k, b, { shown = () => boxRouter(k), typed = () => 
     );
     menu.hidden = false;
     b.setAttribute('aria-expanded', 'true');
+    // The open tip would sit on the current router: --sode-tip off (tooltip.js) hides it while the list is open.
+    b.style.setProperty('--sode-tip', 'off');
+    hideTip();
     mark(S.routers.findIndex((r) => r.uid === now));
   };
   const itemAt = (e) => document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.sode__router-menu .bl-menu__item');

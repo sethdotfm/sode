@@ -120,7 +120,8 @@ const CELL_CLASS = {
 // art is createArt's answer, for cells with uploaded artwork.
 export function buildGrid(host, panel, cells, onPress, hold, art) {
   host.replaceChildren();
-  host.style.gridTemplate = `repeat(${panel.rows}, 1fr) / repeat(${panel.cols}, 1fr)`;
+  // --sode-cell-min is 0 but on a phone (panels.css), where the cells keep a width that holds a word.
+  host.style.gridTemplate = `repeat(${panel.rows}, 1fr) / repeat(${panel.cols}, minmax(var(--sode-cell-min, 0px), 1fr))`;
   // Square cells, except on a phone, where the grid fills the screen (panels.css).
   host.style.setProperty('--sode-ratio', `${panel.cols} / ${panel.rows}`);
   // On the page too, so the header can end where the grid ends (panels.css).
@@ -151,6 +152,25 @@ export function buildGrid(host, panel, cells, onPress, hold, art) {
     return b;
   });
   return { cells, nodes };
+}
+
+// The phone's grid scrolls sideways when its cells do not fit. So its Clear and Take cells go to the bar under it and
+// never leave the screen (AGENTS.md: never hide an action). The nodes keep their listeners; buildGrid empties
+// the grid only, so the bar is emptied here on each build. The rows and columns that only they held go too, so the
+// grid does not scroll to an empty place.
+export function pinEnds(bar, host, nodes, cells) {
+  if (!bar) return;
+  const row = bar.firstElementChild;
+  const phone = document.documentElement.dataset.layout === 'phone';
+  const end = (i) => cells[i].kind === 'clear' || cells[i].kind === 'take';
+  row.replaceChildren(...(phone ? nodes.filter((_, i) => end(i)) : []));
+  bar.hidden = !row.children.length;
+  const kept = cells.filter((_, i) => !end(i));
+  if (bar.hidden || !kept.length) return;
+  const rows = Math.max(...kept.map((c) => c.r + c.rs - 1));
+  const cols = Math.max(...kept.map((c) => c.c + c.cs - 1));
+  host.style.gridTemplate = `repeat(${rows}, 1fr) / repeat(${cols}, minmax(var(--sode-cell-min, 0px), 1fr))`;
+  host.style.setProperty('--sode-rows', rows);
 }
 
 const markIcon = () => {
