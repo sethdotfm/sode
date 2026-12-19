@@ -84,7 +84,7 @@
   grid-row: 1;
 }
 /* Destination and + share a group. The routes under Destination are in row 2 of the page's grid (subgrid), under the
-   box only and level with the routes under Source. */
+   box and +, level with the routes under Source. The room under + lets a long Protect badge stay on one line. */
 .sode__group--dst {
   column-gap: var(--bl-space-2);
   display: grid;
@@ -415,7 +415,7 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
   grid-row: 2;
 }
 .sode__under--dst {
-  grid-column: 1;
+  grid-column: 1 / -1;
   grid-row: 2;
 }
 .sode__under-head {
