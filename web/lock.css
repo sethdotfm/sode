@@ -41,12 +41,11 @@
 .sode-lock__mode[hidden] {
   display: none;
 }
-/* The pad fades in after the site name has flown in, and out in half that time while it flies back (lockbrand.js
-   reads the same --bl-motion-enter, which is 0 under reduced motion). */
+/* The pad fades in after the site name has flown in (lockbrand.js reads the same --bl-motion-enter, which is 0 under
+   reduced motion). Only the opacity moves: the pad is visible at once, so a focus set as it opens lands. On the way
+   out the pad is gone at once. */
 .sode-lock :is(.sode-lock__mode, .sode-lock__body, .sode-lock__foot) {
-  transition:
-    opacity calc(var(--bl-motion-enter) * 0.5) var(--bl-ease),
-    visibility calc(var(--bl-motion-enter) * 0.5);
+  transition: opacity calc(var(--bl-motion-enter) * 0.5) var(--bl-ease);
 }
 .sode-lock.is-on :is(.sode-lock__mode, .sode-lock__body, .sode-lock__foot) {
   transition-delay: calc(var(--bl-motion-enter) * 0.5);
