@@ -340,9 +340,6 @@
 .sode-m__last:empty {
   display: none;
 }
-.sode-m__last > .sode__last {
-  min-height: var(--bl-control-h-sm);
-}
 .bl-btn.sode-m__cancel {
   margin-left: auto;
   min-width: calc(var(--bl-control-h-lg) * 2.2);
