@@ -661,3 +661,45 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
     flex-wrap: wrap;
   }
 }
+
+/* Density 3 makes the composer's controls larger, so it stacks at a wider window than the steps above. The page is the
+   query container: a container query's rem is the root's, so one step serves every Scale. */
+#patch-view {
+  container: sode-patch / inline-size;
+}
+@container sode-patch (max-width: 68rem) {
+  :root[data-layout="desktop"][data-density="3"] .sode__boxes,
+  :root[data-layout="desktop"][data-density="3"] .sode__boxes[data-levels="off"] {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--bl-space-5);
+  }
+  :root[data-layout="desktop"][data-density="3"] .sode__boxes > .sode__box--to {
+    display: none;
+  }
+  :root[data-layout="desktop"][data-density="3"] .sode__boxes > .sode__box--src,
+  :root[data-layout="desktop"][data-density="3"] .sode__boxes > .sode__under--src {
+    grid-column: 1;
+  }
+  :root[data-layout="desktop"][data-density="3"] .sode__boxes > .sode__under--src {
+    grid-row: 2;
+  }
+  :root[data-layout="desktop"][data-density="3"] .sode__boxes > .sode__group--dst {
+    grid-column: 1;
+    grid-row: 3 / span 2;
+  }
+  :root[data-layout="desktop"][data-density="3"] .sode__boxes > .sode__group--levels {
+    grid-column: 1;
+    grid-row: 5;
+    min-width: 0;
+  }
+  :root[data-layout="desktop"][data-density="3"] .sode__group--levels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :root[data-layout="desktop"][data-density="3"] .sode__group--levels > .sode__box--take {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  :root[data-layout="desktop"][data-density="3"] .sode__takes {
+    flex-wrap: wrap;
+  }
+}

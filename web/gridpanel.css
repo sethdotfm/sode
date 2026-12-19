@@ -1580,6 +1580,10 @@ html:has(.sode-gridpanel) {
   :root:not([data-layout="phone"]) .sode-gridpanel__msg {
     contain: none;
   }
+  /* The grid keeps room for a few rows under the deck; the page scrolls to it. */
+  :root:not([data-layout="phone"]) .sode-gridpanel__frame {
+    min-height: 20rem;
+  }
   :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__take,
   :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__clear {
     height: var(--sode-pick);

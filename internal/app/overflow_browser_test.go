@@ -256,6 +256,12 @@ func TestChromeOverflowNarrowScale150(t *testing.T) {
 		b.waitFor(p.name+" at 320 px, Scale 150, desktop layout", fmt.Sprintf(`innerWidth === 320 && %s.dataset.layout === 'desktop' && Math.abs(parseFloat(getComputedStyle(%s).fontSize) - 24) < 0.05`, root, root))
 		laidOut(b)
 		reportFaults(t, b, p.name+" at 320 px, Scale 150", true)
+		// The Grid's frame is out of the sweep (overflowSkip), so it is checked here: the stacked deck leaves it room.
+		if p.name == "Grid panel" {
+			if h := b.eval(`document.querySelector('.sode-gridpanel__frame').clientHeight`); h.(float64) < 200 {
+				t.Errorf("Grid panel at 320 px, Scale 150: the grid is %v px high, want room for a few rows", h)
+			}
+		}
 		narrow := map[string]bool{}
 		for _, n := range shownActions(b) {
 			narrow[n] = true
