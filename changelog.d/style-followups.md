@@ -1,0 +1,1 @@
+- Changed: A page that does not exist has the page header of the other pages, with Home, Palette, Settings and the status.
