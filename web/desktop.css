@@ -318,9 +318,12 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
    box, over the blank head of Take and Clear. The head stacks over the Take box, so a press there still reaches the
    chip. */
 .sode__box--levels > .sode__box-head {
-  flex-wrap: nowrap;
   position: relative;
   z-index: 1;
+}
+/* At Density 3 every head has Last and Next under its name (below), so only the other Densities keep one line. */
+:root:not([data-density="3"]) .sode__box--levels > .sode__box-head {
+  flex-wrap: nowrap;
 }
 .sode__box--levels > .sode__box-head > [data-last],
 .sode__box--levels > .sode__box-head > [data-last] .sode__last:not(.sode__next) {

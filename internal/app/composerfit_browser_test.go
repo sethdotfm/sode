@@ -12,8 +12,8 @@ import (
 // composerFitJS gives the layout of the main page's composer ("row" or "stack") and each fault in it. No word in the
 // composer is cut. The Last and Next chips are out of that rule: their names end in an ellipsis with the whole name in
 // a tip (K15, base.css). The text of a box (its value, or its placeholder) fits its box. The level picks do not scroll
-// sideways. In a row, the three boxes, the arrow, +, Take and Clear have one top; stacked, Destination and + have one
-// top. A level strip under a box keeps its shape. It has two rows and a tall first cell for an odd count. Its cells are
+// sideways. In a row, the three boxes, the arrow, +, Take and Clear have one top, and so do the box names; stacked,
+// Destination and + have one top. A level strip under a box keeps its shape. It has two rows and a tall first cell for an odd count. Its cells are
 // square with room round the number. No two parts overlap, and the page does not scroll sideways.
 const composerFitJS = `(() => {
 	const out = [];
@@ -51,6 +51,10 @@ const composerFitJS = `(() => {
 	const line = mode !== 'stack' ? ['#src', '#flip', '#dst', '#dst-add', '#lvl', '#patch', '#clear-all'] : ['#dst', '#dst-add'];
 	for (const s of line) {
 		if (shown(q(s)) && Math.abs(top(s) - top(line[0])) > 0.5) out.push(mode + ': ' + s + ' top ' + top(s).toFixed(1) + ', ' + line[0] + ' top ' + top(line[0]).toFixed(1));
+	}
+	if (mode !== 'stack') {
+		const labels = [...form.querySelectorAll('.sode__box-head:not([aria-hidden]) > .sode__label')].filter(shown).map((l) => [l.textContent.trim(), r(l).top]);
+		for (const [t, y] of labels) if (Math.abs(y - labels[0][1]) > 0.5) out.push(mode + ': label ' + t + ' top ' + y.toFixed(1) + ', ' + labels[0][0] + ' top ' + labels[0][1].toFixed(1));
 	}
 	const h = parseFloat(getComputedStyle(pick).getPropertyValue('--sode-pick-w')) || r(pick.firstElementChild).width;
 	for (const bar of form.querySelectorAll('.sode__under .sode__bar:not(.sode__bar--all)')) {
