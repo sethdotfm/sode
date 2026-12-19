@@ -786,14 +786,15 @@ html:has(.sode-gridpanel) {
   outline: none;
 }
 /* The names and numbered crosspoints that the press under the pointer stages. A crosspoint is absolute, so its
-   number needs no position of its own. */
-.sode-gridpanel__src[data-target],
-.sode-gridpanel__dst[data-target] {
+   number needs no position of its own. The Grid popup marks its names with the one cursor look (gridpopup.css). */
+:is(.sode-gridpanel__src, .sode-gridpanel__dst)[data-target]:not(.sode-gridpop *) {
   outline: calc(var(--bl-border-w) * 3) solid var(--bl-text-strong);
   outline-offset: calc(var(--bl-border-w) * -3);
 }
 /* The names of the crosspoint under the cursor, while no press preview outlines targets (gridpanelview.js). */
-:root:not([data-layout="phone"]) .sode-gridpanel__field:not([data-marked], [data-touch]) :is(.sode-gridpanel__src, .sode-gridpanel__dst)[data-cue] {
+:root:not([data-layout="phone"])
+  .sode-gridpanel__field:not([data-marked], [data-touch])
+  :is(.sode-gridpanel__src, .sode-gridpanel__dst)[data-cue]:not(.sode-gridpop *) {
   outline: calc(var(--bl-border-w) * 3) solid var(--bl-text-strong);
   outline-offset: calc(var(--bl-border-w) * -3);
 }

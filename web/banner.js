@@ -43,22 +43,18 @@ export function resultNode(r) {
   close.setAttribute('aria-label', 'Dismiss');
   setTip(close, 'Dismiss');
   close.addEventListener('click', () => dismissResult(r));
-  const inner = el(
+  const alert = el(
     'div',
-    'sode__banner-in',
-    el(
-      'div',
-      tone(r.kind, 'alert'),
-      el('div', 'sode__banner-body', el('div', 'bl-alert__title sode__banner-title', r.title), typeof r.text === 'function' ? r.text() : r.text),
-      close,
-    ),
+    tone(r.kind, 'alert'),
+    el('div', 'sode__banner-body', el('div', 'bl-alert__title sode__banner-title', r.title), typeof r.text === 'function' ? r.text() : r.text),
+    close,
   );
-  wrap.append(inner);
+  wrap.append(el('div', 'sode__banner-in', alert));
   const ms = dismissMs(r.kind, S.cfg?.resultDismissSeconds || 0);
   if (ms) {
     const bar = el('div', `${tone(r.kind, 'progress')} sode__banner-bar`);
     bar.style.animationDuration = `${ms}ms`;
-    inner.append(el('div', 'bl-progress sode__banner-time', bar));
+    alert.append(el('div', 'bl-progress sode__banner-time', bar));
   }
   return wrap;
 }

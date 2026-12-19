@@ -32,8 +32,9 @@ export function createOrderedList(opts) {
     return false;
   };
 
+  // Plated, not ghost: the kit gives a disabled ghost button a plate, so a row of ghosts mixed plain and plated icons.
   const iconBtn = (name, tip, act, fn) => {
-    const b = btn('bl-btn--ghost bl-btn--icon bl-btn--sm', '', fn);
+    const b = btn('bl-btn--icon bl-btn--sm', '', fn);
     b.append(icon(name));
     b.setAttribute('aria-label', tip);
     setTip(b, tip);

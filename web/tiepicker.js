@@ -604,7 +604,14 @@ function choiceNode(s, c, on, look, prot) {
     changed.dataset.before = h.before ? '1' : '0';
   }
   // The dot has no words of its own, so its tip says what a lit one means.
-  const wire = el('span', 'sode-tiepick__wire');
+  // The kit's radio shows the choice; it is inert, so the tip and the press stay on the span.
+  const radio = el('input', 'bl-check__input');
+  radio.type = 'radio';
+  radio.checked = on;
+  radio.disabled = !!c.held;
+  radio.tabIndex = -1;
+  radio.inert = true;
+  const wire = el('span', 'sode-tiepick__wire', radio);
   setTip(wire, on ? 'Chosen tie line' : 'Choose this tie line');
   // The Best badge always holds its room, so no row changes size when the best one moves.
   const best = el('span', 'bl-badge sode-tiepick__best', 'Best');
