@@ -115,7 +115,7 @@ func TestChromeGridPanelLook(t *testing.T) {
 		const name = document.querySelector('.sode-lock__who-name');
 		return !!document.querySelector('.sode-lock__who .bl-btn') && name.getClientRects().length > 0 && name.textContent === 'Signed in as Ana';
 	})()`)
-	b.waitFor("the search boxes have the kit's role strip at the left, as on the main page", `document.querySelectorAll('.sode-gridpanel__find-input').length === 2 && [...document.querySelectorAll('.sode-gridpanel__find-input')].every((i) => {
+	b.waitFor("the search boxes have the role strip inside the rim at the left, as on the main page (sodeparts.css)", `document.querySelectorAll('.sode-gridpanel__find-input').length === 2 && [...document.querySelectorAll('.sode-gridpanel__find-input')].every((i) => {
 		const c = getComputedStyle(i);
 		const role = getComputedStyle(document.documentElement).getPropertyValue(i.closest('[data-kind]').dataset.kind === 'srcs' ? '--bl-source' : '--bl-dest').trim();
 		const probe = document.createElement('i');
@@ -123,7 +123,7 @@ func TestChromeGridPanelLook(t *testing.T) {
 		document.body.append(probe);
 		const want = getComputedStyle(probe).color;
 		probe.remove();
-		return parseFloat(c.borderLeftWidth) > parseFloat(c.borderRightWidth) && c.borderLeftColor === want;
+		return c.backgroundImage.includes(want) && parseFloat(c.borderLeftWidth) === parseFloat(c.borderRightWidth);
 	})`)
 	b.waitFor("the switch is one switch, off, with Find at its left in bold and Filter at its right, as tall as both search boxes; the boxes are at most 14 rem wide", `(() => {
 		const m = document.querySelector('.sode-gridpanel__find-mode');
