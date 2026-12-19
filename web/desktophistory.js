@@ -241,11 +241,11 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     return t;
   }
 
-  // The keyboard cursor's row: the kit's selected row while the list has the keys (paintCur).
-  const curClass = (key) => (key === cursor ? ' sode__hist-row--cur' + (keyMode() ? ' bl-selected' : '') : '');
+  // The keyboard cursor's row: the one cursor look (sodeparts.css) while the list has the keys (paintCur).
+  const curClass = (key) => (key === cursor ? ' sode__hist-row--cur' + (keyMode() ? ' sode-cursor' : '') : '');
   function paintCur() {
-    for (const n of histList.querySelectorAll('.sode__hist-row.bl-selected')) n.classList.remove('bl-selected');
-    if (keyMode()) histList.querySelector('.sode__hist-row--cur')?.classList.add('bl-selected');
+    for (const n of histList.querySelectorAll('.sode__hist-row.sode-cursor')) n.classList.remove('sode-cursor');
+    if (keyMode()) histList.querySelector('.sode__hist-row--cur')?.classList.add('sode-cursor');
   }
 
   const pager = historyPager(10, () => layout() === 'desktop');

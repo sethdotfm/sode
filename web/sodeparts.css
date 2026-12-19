@@ -95,24 +95,42 @@
   padding-inline-start: calc(var(--sode-role-pad, var(--bl-space-3)) + var(--sode-role-w));
 }
 
-/* ---- Cursor and location marks (owner 2026-12-19) ----------------------------------------------------------------
-   A straight bar on the left, inside the round corners, in place of the kit's inset shadow: on a round row the shadow
-   bends into a bracket, and the kit's vertical tab puts it on the right. The keyboard cursor of a list (sode-cursor,
-   beside the kit's .active) is the kit's override color (owner 2026-12-19); the current Settings section
-   (sode-here) keeps the kit's location color. KIT-FEEDBACK.md: The menu and vertical tab marks. */
-.bl-menu__item.sode-cursor,
-.bl-tabs--vertical .bl-tab.sode-here {
+/* ---- Cursor and location marks (owner 2026-12-19, O7) -------------------------------------------------------------
+   One keyboard cursor everywhere a key moves through a list (sode-cursor beside the kit's .active, and the Sode lists
+   named here): a full-height bar of the role strip's width on the left and a faint wash, both the kit's override color.
+   A background, not the kit's inset shadow: on a round row the shadow bends into a bracket. The kit has no override
+   wash, so the wash mixes the token as the kit's alert does. The current Settings section or Page (sode-here) keeps
+   the kit's location color as a thin bar inside the round corners, and a topic that holds it (sode-within) the muted
+   text color. KIT-FEEDBACK.md: The menu and vertical tab marks. Keep the panel editor and Grid popup selectors in step
+   with panels.css and gridpopup.css. */
+:is(.bl-menu__item, .bl-table tbody tr).sode-cursor,
+.sode-edge__add:focus-within .sode-rlist__row.is-cur,
+.sode-edge__list:focus-visible .sode-edge__row.is-cur,
+.sode-tiepick__step--focus .sode-tiepick__choice--on {
+  --sode-mark-c: var(--bl-status-override);
+  background-image: linear-gradient(var(--sode-mark-c), var(--sode-mark-c)),
+    linear-gradient(color-mix(in srgb, var(--sode-mark-c) 16%, transparent), color-mix(in srgb, var(--sode-mark-c) 16%, transparent));
+  background-position: left center;
+  background-repeat: no-repeat;
+  background-size:
+    var(--bl-rolebar-w) 100%,
+    100% 100%;
+  box-shadow: none;
+}
+.bl-tabs--vertical .bl-tab:is(.sode-here, .sode-within) {
   background-image: linear-gradient(var(--sode-mark-c), var(--sode-mark-c));
   background-position: left center;
   background-repeat: no-repeat;
   background-size: var(--bl-accent-bar-w) calc(100% - 2 * var(--bl-radius-control));
+  border-radius: var(--bl-radius-control);
   box-shadow: none;
-}
-.bl-menu__item.sode-cursor {
-  --sode-mark-c: var(--bl-status-override);
+  margin-inline-end: var(--bl-space-2);
 }
 .bl-tabs--vertical .bl-tab.sode-here {
   --sode-mark-c: var(--bl-current);
+}
+.bl-tabs--vertical .bl-tab.sode-within {
+  --sode-mark-c: var(--bl-text-muted);
 }
 
 /* ---- sode-level: the level swatch (O2, docs/color-roles.md Level row) ----

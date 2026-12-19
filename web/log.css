@@ -102,6 +102,13 @@
    as wide as a chip's. */
 .sode-log__table {
   --sode-role-w: var(--bl-space-3);
+  /* The kit's compact row is 2rem high; the level swatch keeps a space above and below it. */
+  --sode-level-size: calc(2rem - 2 * var(--bl-space-2));
+}
+/* The kit gives the cell after a number (the time) more room on the left; its head gets the same, so the Message head
+   starts over its cells. */
+.sode-log__table thead th:first-child + th {
+  padding-inline-start: var(--bl-space-8);
 }
 .sode-log__table :is(th, td):first-child {
   padding-inline-start: calc(var(--sode-role-w) + var(--bl-space-3));

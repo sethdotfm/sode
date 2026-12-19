@@ -91,6 +91,8 @@ export function initToc({ form, sections, toc, isOpen, pickRouter }) {
       b.head.hidden = !t.sections.some(shown);
       b.head.setAttribute('aria-expanded', String(open));
       b.head.classList.toggle('sode__toc-open', open);
+      // The topic that holds the current section gets the muted location mark (sodeparts.css).
+      b.head.classList.toggle('sode-within', open && !phone());
       for (const kid of b.kids) kid.hidden = !shown(secBtns.indexOf(kid)) || (!open && !phone());
     });
     const routersOpen = routersAt >= 0 && shown(routersAt) && !phone() && topicOf(tree, routersAt) === at;

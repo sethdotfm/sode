@@ -178,6 +178,9 @@ export function tieMap() {
     const half = (row) => `${Math.max(0, (h - (row?.offsetHeight || 0)) / 2)}px`;
     c.list.style.paddingTop = half(rows[0]);
     c.list.style.paddingBottom = half(rows[rows.length - 1]);
+    // The pad always lets the list scroll; when its rows fit, no big scroll bar shows (tiepicker.css).
+    const last = rows[rows.length - 1];
+    c.list.toggleAttribute('data-fits', !last || last.offsetTop + last.offsetHeight - rows[0].offsetTop <= h);
   }
 
   // spot names the layout that a center used. It changes when a row or the list changes size, not during a glide.
