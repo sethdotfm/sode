@@ -36,7 +36,7 @@ func TestChromeMainChips(t *testing.T) {
 	b.waitFor("Last destination chip", `!!document.querySelector('[data-last="dst"] button.sode__last:not(.sode__next)')`)
 
 	// Last is the small Sode chip (--bl-control-h-sm), so it is much smaller than the tall box under it. It is the
-	// destination's Sode chip with its role bar and no fill (ADR 0015, O3), as History's ends, and no key hint. Both boxes end Last and
+	// destination's Sode chip with its role strip (sodeparts.css) and no fill (ADR 0015, O3), as History's ends, with no key hint. Both boxes end Last and
 	// Next at the box's right edge. History's route ends are the kit's control height (Density 2 here).
 	if got := b.eval(`(() => {
 		const last = document.querySelector('[data-last="dst"] button.sode__last:not(.sode__next)');
@@ -44,7 +44,7 @@ func TestChromeMainChips(t *testing.T) {
 		const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), r = last.getBoundingClientRect();
 		const tint = Object.assign(document.createElement('i'), { style: 'color: var(--bl-dest)' });
 		document.body.append(tint);
-		const edge = last.matches('.bl-btn.sode-chip.sode-chip--dst') && c.borderLeftColor === getComputedStyle(tint).color &&
+		const edge = last.matches('.bl-btn.sode-chip.sode-chip--dst') && c.backgroundImage.includes(getComputedStyle(tint).color) &&
 			[...document.querySelectorAll('#history .sode__end--pick')].every((n) => n.matches('.bl-btn.sode-chip'));
 		tint.remove();
 		const ends = ['src', 'dst'].map((k) => {
@@ -57,7 +57,7 @@ func TestChromeMainChips(t *testing.T) {
 		const small = probe.getBoundingClientRect().height;
 		probe.remove();
 		const ok = edge && Math.abs(r.height - small) < 0.5 && hist.length > 0 && hist.every(kitH) && !last.querySelector('kbd') && ends[0] === ends[1];
-		return ok || [last.className, c.borderLeftColor, r.height, hist.join('/'), !!last.querySelector('kbd'), ends].join(' ');
+		return ok || [last.className, c.backgroundImage, r.height, hist.join('/'), !!last.querySelector('kbd'), ends].join(' ');
 	})()`); got != true {
 		t.Fatalf("Last chip is not the small destination Sode chip, or a History end not a Sode chip at the control height, or the boxes end Last apart: %v", got)
 	}

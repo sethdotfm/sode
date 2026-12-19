@@ -211,7 +211,7 @@ function groupNode(g, many) {
 const emptyRow = (text) => el('tr', null, el('td', { class: 'sode__pempty', colSpan: COLS }, text));
 
 function filterButton(text, count, on, act, fn) {
-  const b = btn(`bl-btn--sm${on ? ' bl-btn--selected' : ''}`, [text, ' ', el('span', 'sode__pcount', String(count))], fn);
+  const b = btn(`sode-chip${on ? ' bl-btn--selected' : ''}`, [text, ' ', el('span', 'sode__pcount', String(count))], fn);
   b.setAttribute('aria-pressed', String(on));
   b.dataset.act = act;
   return b;

@@ -34,7 +34,7 @@
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--bl-space-2);
+  gap: var(--bl-space-3);
   margin: 0;
   padding: 0;
 }
@@ -52,7 +52,7 @@
 }
 /* With the fieldset's gap, the legend ends the same space before the first chip as the other rows. */
 .sode-log__kinds > legend {
-  margin-right: calc(var(--bl-space-6) - var(--bl-space-2));
+  margin-right: calc(var(--bl-space-6) - var(--bl-space-3));
 }
 .sode-log__when:first-child {
   gap: var(--bl-space-6);
@@ -98,12 +98,13 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Every row starts its time a cell padding after the problem bar (bl-rolebar--error, log.js). */
-.sode-log__table :is(th, td):first-child {
-  padding-inline-start: calc(var(--bl-rolebar-w) + var(--bl-space-3));
+/* Every row starts its time a cell padding after the problem bar (the role strip, sode-role--error, log.js), which is
+   as wide as a chip's. */
+.sode-log__table {
+  --sode-role-w: var(--bl-space-3);
 }
-.sode-log__row--problem > td:first-child {
-  padding-inline-start: var(--bl-space-3);
+.sode-log__table :is(th, td):first-child {
+  padding-inline-start: calc(var(--sode-role-w) + var(--bl-space-3));
 }
 .sode-log__lvl {
   vertical-align: middle;

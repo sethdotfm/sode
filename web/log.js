@@ -67,7 +67,7 @@ function initFilters() {
   const box = $('log-kinds');
   const legend = box.querySelector('legend');
   const chip = (label, press) => {
-    const b = el('button', 'bl-btn sode-chip sode-chip--sm sode-log__chip', label);
+    const b = el('button', 'bl-btn sode-chip sode-log__chip', label);
     b.type = 'button';
     b.addEventListener('click', () => {
       press();
@@ -165,7 +165,7 @@ function routerChips() {
   if (line.hidden) return box.replaceChildren(legend);
   const uids = S.routers.map((r) => r.uid);
   const chip = (label, press, on) => {
-    const b = el('button', 'bl-btn sode-chip sode-chip--sm sode-log__chip', label);
+    const b = el('button', 'bl-btn sode-chip sode-log__chip', label);
     b.type = 'button';
     b.setAttribute('aria-pressed', String(on));
     b.addEventListener('click', () => {
@@ -370,10 +370,10 @@ function row(e, fresh = false) {
     el('td', null, outcome(e)),
     el('td', 'bl-text-mono bl-text-muted sode-log__hex', e.hex),
   );
-  // A problem row: the kit's error bar down its first cell.
+  // A problem row: the error strip down its first cell.
   if (problem(e)) {
     tr.classList.add('sode-log__row--problem');
-    tr.firstChild.classList.add('bl-rolebar--error');
+    tr.firstChild.classList.add('sode-role', 'sode-role--error');
   }
   return tr;
 }
@@ -557,7 +557,7 @@ function localStamp(t) {
 function initUptime() {
   const box = $('log-uptime-presets');
   const chips = PRESETS.map((p) => {
-    const b = el('button', 'bl-btn sode-chip sode-chip--sm sode-log__chip', p.label);
+    const b = el('button', 'bl-btn sode-chip sode-log__chip', p.label);
     b.type = 'button';
     b.addEventListener('click', () => {
       const from = $('log-from');

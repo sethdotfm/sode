@@ -146,15 +146,19 @@ function setStep(step, focus = true) {
   renderThread();
 }
 
-// Nothing matches the typing: the kit error rim on the box, with words (a color alone tells nothing).
+// Nothing matches the typing: the kit error rim on the box, with words (a color alone tells nothing), and a shake.
 function shake(node) {
   $('m-bar').classList.add('bl-field--error');
   $('m-nomatch').textContent = node === inputs.lvl ? 'Not levels' : 'No match';
   $('m-nomatch').hidden = false;
   node.setAttribute('aria-invalid', 'true');
+  node.classList.remove('sode-m__shake');
+  void node.offsetWidth; // a second refusal shakes again
+  node.classList.add('sode-m__shake');
 }
 function unshake() {
   $('m-bar').classList.remove('bl-field--error');
+  for (const k of STEPS) inputs[k].classList.remove('sode-m__shake');
   $('m-nomatch').hidden = true;
   for (const k of STEPS) inputs[k].removeAttribute('aria-invalid');
 }
@@ -341,8 +345,8 @@ function sumRow(k, ...vals) {
   });
 }
 
-// The kit role bars mark the Source and Destination rows.
-const ROLEBAR = { src: 'bl-rolebar--source', dst: 'bl-rolebar--dest' };
+// The role strip (sodeparts.css) marks the Source and Destination rows.
+const ROLEBAR = { src: 'sode-role sode-role--src', dst: 'sode-role sode-role--dst' };
 const sumVal = (it, k, cls = '') => el('span', `sode-chip sode-chip--${k} sode-m__sum-val` + cls, el('span', 'bl-truncate', labelNode(it)));
 const sumNone = (text) => el('span', 'bl-hint sode__hint', text);
 

@@ -68,7 +68,10 @@ export function wireBoxRouter(k, b, { shown = () => boxRouter(k), typed = () => 
   const items = () => [...menu.querySelectorAll('.bl-menu__item')];
   const mark = (i) => {
     hi = i;
-    items().forEach((it, j) => it.classList.toggle('active', j === i));
+    items().forEach((it, j) => {
+      it.classList.toggle('active', j === i);
+      it.classList.toggle('sode-cursor', j === i);
+    });
   };
   const close = () => {
     if (menu.hidden) return;

@@ -40,7 +40,7 @@ Level colors are identity, and level 1's default green is a stated exception to 
 | Selection and focus (accent) | `--bl-accent` | The selected item in a list (the panel on /panels and in the panel picker), focus rings, the Find result that was found | The button's words, `aria-current`, the focus ring's shape |
 | Protected (teal in the kit) | `--bl-protect`, read by the kit's `bl-xpt--protected` | A Protected destination cell on a Buttons panel. Elsewhere, the Grid panel too, a Protect or a Router lock shows its shield and words in the text color: the kit has no protect class for a mark (KIT-FEEDBACK.md) | The shield icon and the word Protected or Router lock |
 | Viewed or staged destination (orange) | `--bl-view`, `--bl-view-idle`, `sode-badge--staged` | A destination that is viewed or staged: the cells of the panel pages (see Panels), and a staged destination on every page, such as its chip in the Staged list (the `--bl-view-idle` tint), the staged label under a Grid panel destination and the "Staged" badge of a plan item in the Confirm (decision G8). The Take control stays amber | The destination name, the outline when viewed, "staged" |
-| Override (blue, the kit's royal) | `--bl-status-override` (`.sode__stepframe`, `.sode__stepbar`) | Stepped in: the border and bar while a user is stepped in as another user. The kit's override is an override that is in force, and Step in puts aside the user who signed in. Nothing else has this blue | "Bo stepped in" with Step out in the bar |
+| Override (blue, the kit's royal) | `--bl-status-override` (`.sode__stepframe`, `.sode__stepbar`) | Stepped in: the border and bar while a user is stepped in as another user. The kit's override is an override that is in force, and Step in puts aside the user who signed in. The keyboard cursor mark (`sode-cursor`) and the pick rings use it too (owner 2026-12-19) | "Bo stepped in" with Step out in the bar |
 | Busy (the kit's info blue, dashed) | `bl-state-busy` | A Settings Save between the press and the server's answer. Nothing else | "Saving…" in the save bar |
 | No data (purple) | `--bl-status-idle`, `bl-badge--idle`, `bl-dot--idle` | A state that Sode does not know yet: a Router link before its first state comes, router names before Sode reads them, and a bar with no data in the uptime strip. Nothing else is purple | The words ("unknown"), the `circle-minus` state glyph |
 
@@ -53,7 +53,7 @@ Healthy states are neutral:
 - Online on /panels.
 - Approval cards that wait, are approved or are cancelled.
 - A Take that succeeded: its banner (Take resolved) has the kind `ok` in `web/banner.js`, which is neutral as `done` is (`web/tones.js`, decision G7).
-- A result that is not a Take, for example "Theme changed", "History cleared for everyone", "Import done", "Protected" or "Router names updated". Its banner has the kind `done` in `web/banner.js`: neutral, and it closes itself as a Take's does. The banner's countdown bar is the accent.
+- A result that is not a Take, for example "Theme changed", "History cleared for everyone", "Import done", "Protected" or "Router names updated". Its banner has the kind `done` in `web/banner.js`: neutral, and it closes itself as a Take's does. The banner's countdown bar has the result's tone: grey for a neutral result (`bl-progress__bar--ok`), never the accent (owner 2026-12-19).
 - The "Yes" marks in the setup wizard's presets table.
 
 The kit's `ok` status (`--bl-status-ok`, `bl-badge--ok`, `bl-alert--ok`, `bl-toast--ok`) is grey, so it agrees with the dark cockpit. It is never green. A Take that succeeded is not green either: its banner is neutral.
@@ -75,7 +75,7 @@ The kit's window states go on the window frame (`.sode__frame` in index.html, pa
 | `bl-state-commit` | Settings has unsaved edits | "Unsaved changes" in the `bl-savebar` |
 | `bl-state-busy` | A Settings Save waits for the server. The Save takes off `bl-state-commit`; a refused field puts it back | "Saving…" in the `bl-savebar` |
 
-The kit's `override` status (blue, `--bl-status-override`) is Stepped in, in the State table above. Sode uses no `bl-*--override` class: the step-in border and bar are `sode-` classes that read the token.
+The kit's `override` status (blue, `--bl-status-override`) is Stepped in, in the State table above, and the keyboard cursor mark (owner 2026-12-19, ADR 0015 addendum). Sode uses no `bl-*--override` class: the step-in border and bar are `sode-` classes that read the token.
 
 Info is neutral: info badges and notes are a plain `bl-badge` or text, with the badge's square. Every Protect's and Router lock's chip, yours or another system's, is a plain `bl-badge` with its shield. A change that waits for an Approval is neutral too: its note under the field and the save bar's "not saved" line are plain `bl-note`. A refused save is red in both places. A neutral alert or toast is the kit's grey `bl-alert--ok` or `bl-toast--ok`. Examples are a result banner of kind `info`, "Imported.", the Inbox toast, an approval card that waits and a panel back online. A plain `bl-alert` or `bl-toast` is the kit's info blue, so Sode does not use one. The info blue has no state job.
 

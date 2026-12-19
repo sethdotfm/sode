@@ -211,19 +211,27 @@
   border-color: var(--bl-text-strong);
   box-shadow: inset 0 0 0 0.1875rem var(--bl-tieline);
 }
-/* The cursor: the ring of the Grid's Find (gridpanel.css), held still on the chosen row of the step with the keys. */
+/* The cursor: the ring of the Grid's Find (gridpanel.css), held still on the chosen row of the step with the keys. It
+   has the override color, as every keyboard cursor does (owner 2026-12-19) (sodeparts.css, Cursor and location marks). */
 .sode-tiepick__step--focus .sode-tiepick__choice--on {
-  outline: calc(var(--bl-border-w) * 3) solid var(--bl-text-strong);
+  outline: calc(var(--bl-border-w) * 3) solid var(--bl-status-override);
   outline-offset: calc(var(--bl-border-w) * -1 - 1px);
 }
-/* The state of a choice (tiepickrules.js choiceLook, docs/color-roles.md). The left bar has the width of the bars of
-   the source and destination chips. It is routed when the tie line carries the source already, and caution when the
-   take changes Affected destinations. A free choice has no bar and no color. Each state also has words. */
+/* The state of a choice (tiepickrules.js choiceLook, docs/color-roles.md). The left bar is the role strip of a chip
+   (sodeparts.css): straight, inside the rim. It is routed when the tie line carries the source already, and caution
+   when the take changes Affected destinations. A free choice has no bar and no color. Each state also has words. */
+.sode-tiepick__choice--has,
+.sode-tiepick__choice--change {
+  background-image: linear-gradient(var(--sode-state-c), var(--sode-state-c));
+  background-position: left;
+  background-repeat: no-repeat;
+  background-size: var(--bl-space-3) 100%;
+}
 .sode-tiepick__choice--has {
-  box-shadow: inset var(--bl-accent-bar-w) 0 0 var(--bl-confirm);
+  --sode-state-c: var(--bl-confirm);
 }
 .sode-tiepick__choice--change {
-  box-shadow: inset var(--bl-accent-bar-w) 0 0 var(--bl-status-warn);
+  --sode-state-c: var(--bl-status-warn);
 }
 .sode-tiepick__choice--held .sode-tiepick__wire {
   border-style: dashed;

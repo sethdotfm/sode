@@ -91,9 +91,9 @@ func TestChromeSettingsRoutersLayout(t *testing.T) {
 	}
 	want("re-read time class", `document.getElementById('router-names-at').className`, "bl-hint sode__hint")
 
-	// B1-20: a level chip has the slot size of Level colors.
+	// B1-20: a level chip has the one level swatch size (sodeparts.css).
 	routersShot(b, "B1-20", "#router-chips", "")
-	slot := b.tokenPx("#router-chips", "calc(var(--bl-space-8) + var(--bl-space-1))")
+	slot := b.tokenPx("#router-chips", "var(--sode-level-size)")
 	for _, c := range b.boxes("#router-chips .sode__slot") {
 		if h := c.Bottom - c.Top; h < slot-layoutTol || h > slot+layoutTol || c.Right-c.Left < slot-layoutTol {
 			b.layoutFail(fmt.Sprintf("level chip %s is %.2f by %.2f, want %.2f high", c.Name, c.Right-c.Left, h, slot))

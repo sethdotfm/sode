@@ -97,7 +97,7 @@
         <div class="sode__box-head"><label class="bl-label sode__label" for="src">Source</label><span data-last="src"></span></div>
         <div class="sode__entry">
           <span class="sode__keyed">
-            <input id="src" class="bl-input sode__input" placeholder=" " role="combobox" aria-expanded="false" aria-controls="src-menu" aria-autocomplete="list" spellcheck="false" autofocus>
+            <input id="src" class="bl-input sode__input sode-role sode-role--src" placeholder=" " role="combobox" aria-expanded="false" aria-controls="src-menu" aria-autocomplete="list" spellcheck="false" autofocus>
             <span class="sode__key-note" aria-hidden="true"><kbd>s</kbd></span>
           </span>
           <div class="bl-menu sode__menu-pop"><ul id="src-menu" class="sode__menu" role="listbox" aria-label="Sources" hidden></ul><div class="bl-hint sode__menu-count" id="src-count" aria-hidden="true" hidden></div></div>
@@ -115,7 +115,7 @@
           <div class="sode__box-head"><label class="bl-label sode__label" for="dst" id="dst-label">Destination</label><span data-last="dst"></span></div>
           <div class="sode__entry">
             <span class="sode__keyed">
-              <input id="dst" class="bl-input sode__input" placeholder=" " role="combobox" aria-expanded="false" aria-controls="dst-menu" aria-autocomplete="list" spellcheck="false">
+              <input id="dst" class="bl-input sode__input sode-role sode-role--dst" placeholder=" " role="combobox" aria-expanded="false" aria-controls="dst-menu" aria-autocomplete="list" spellcheck="false">
               <span class="bl-text-muted sode__armed" id="dst-armed" aria-hidden="true" hidden></span>
               <span class="sode__key-note" aria-hidden="true"><kbd>d</kbd></span>
             </span>
@@ -135,7 +135,7 @@
         <div class="sode__box sode__box--levels">
           <div class="sode__box-head"><label class="bl-label sode__label" for="lvl">Levels</label><span data-last="lvl"></span></div>
           <span class="sode__keyed">
-            <input id="lvl" class="bl-input sode__input" spellcheck="false">
+            <input id="lvl" class="bl-input sode__input sode-role sode-role--levels" spellcheck="false">
             <span class="sode__key-note" aria-hidden="true"><kbd>f</kbd></span>
           </span>
           <div class="sode__picker">
@@ -194,7 +194,7 @@
         </div>
       </div>
       <!-- A narrow window or a large Scale scrolls History sideways in here, not the page (bigscroll.js SCROLLERS). -->
-      <div class="sode__hist-scroll"><table class="bl-table sode__hist" id="history" tabindex="-1" aria-label="History"></table></div>
+      <div class="bl-panel sode__hist-scroll"><table class="bl-table sode__hist" id="history" tabindex="-1" aria-label="History"></table></div>
       <div class="sode__hist-more" id="history-more" aria-live="polite"></div>
     </section>
   </div>
@@ -591,7 +591,7 @@
           <span class="sode__ptools" id="tielines-tools"></span>
         </div>
         <div class="bl-panel sode__tadd" id="tielines-add-box" hidden></div>
-        <div class="sode__tgrid"><div class="bl-grid-body sode__tlist" id="tielines-list" role="region" aria-label="Tie lines"></div></div>
+        <div class="bl-panel sode__tgrid"><div class="bl-grid-body sode__tlist" id="tielines-list" role="region" aria-label="Tie lines"></div></div>
         <p class="sode__presult" id="tielines-status" role="status" aria-live="polite"></p>
         <div id="tielines-suggest" hidden>
           <p class="bl-label sode__subhead">Suggested tie lines</p>
@@ -619,7 +619,7 @@
           </span>
         </div>
         <div class="sode__pnotes" id="protects-off" hidden></div>
-        <div class="sode__pgrid"><div class="bl-grid-body sode__plist" id="protects-list" role="region" aria-label="Protects and Router locks"></div></div>
+        <div class="bl-panel sode__pgrid"><div class="bl-grid-body sode__plist" id="protects-list" role="region" aria-label="Protects and Router locks"></div></div>
         <p class="sode__presult" id="protects-status" role="status" aria-live="polite"></p>
         <p class="bl-hint sode__hint sode__sec-help">Sode can free only a Protect that it set. Free a Protect of another device, or a Router lock, at that device, for example a panel or DashBoard.</p>
       </div>
@@ -817,8 +817,8 @@
           <span class="bl-hint sode-m__nomatch" id="m-nomatch" aria-live="polite" hidden></span>
           <button type="button" class="bl-btn bl-btn--outline bl-btn--sm sode-m__cancel" id="m-cancel">Cancel</button>
         </div>
-        <input id="m-src" class="bl-input bl-rolebar--source sode-m__input" placeholder="Source" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-        <input id="m-dst" aria-label="Destination" class="bl-input bl-rolebar--dest sode-m__input" placeholder="Destination" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" hidden>
+        <input id="m-src" class="bl-input sode-role sode-role--src sode-m__input" placeholder="Source" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <input id="m-dst" aria-label="Destination" class="bl-input sode-role sode-role--dst sode-m__input" placeholder="Destination" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" hidden>
         <input id="m-lvl" aria-label="Levels" class="bl-input sode-m__input" enterkeyhint="go" inputmode="decimal" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" hidden>
         <span class="sode-m__actions">
           <button type="button" class="bl-btn bl-btn--icon sode-m__add" id="m-add" aria-label="Add destination" hidden><svg class="bl-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-plus"/></svg></button>

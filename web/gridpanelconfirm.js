@@ -125,7 +125,7 @@ export function gridSummary(plan, tally) {
     ...plan.items.map((item, i) =>
       el(
         'section',
-        'bl-rolebar--dest sode__plan-item',
+        'sode-role sode-role--dst sode__plan-item',
         planItemHead(`${i + 1}/${n}`, label(item.dstLabel, item.dstName)),
         ...item.groups.map((g) => routeRow(tally, g, item)),
         ...nowRows(tally, item, true),

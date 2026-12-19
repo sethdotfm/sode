@@ -64,7 +64,7 @@ test('info and healthy states show no color', () => {
   assert.deepEqual(using(/--bl-status-ok/), []);
   assert.match(src.get('panels.css'), /\[data-s="current"\] \{\s*background-color: var\(--bl-confirm\);/);
   assert.match(src.get('panels.css'), /\[data-result="connected"\] \{\s*box-shadow: [^;]*var\(--bl-confirm\);/);
-  assert.match(src.get('tiepicker.css'), /\.sode-tiepick__choice--has \{\s*box-shadow: inset var\(--bl-accent-bar-w\) 0 0 var\(--bl-confirm\);\s*\}/);
+  assert.match(src.get('tiepicker.css'), /\.sode-tiepick__choice--has \{\s*--sode-state-c: var\(--bl-confirm\);\s*\}/);
   assert.doesNotMatch(src.get('panels.css'), /\.sode-panel__status--ok \{[^}]*--bl-status-ok/);
 });
 
@@ -84,7 +84,10 @@ test('status modifier classes are literals, never built from a template', () => 
 });
 
 test('green is routed only: no green or blue status modifier, and a Take result is neutral', () => {
-  assert.deepEqual(using(/bl-(icon|badge|note)--ok\b|bl-progress__bar--ok\b|bl-(icon|alert|note)--info\b/), []);
+  assert.deepEqual(using(/bl-(icon|badge|note)--ok\b|bl-(icon|alert|note)--info\b/), []);
+  // A result's countdown bar has its result's tone: the kit's ok bar is grey (--bl-status-ok), the bare bar the accent.
+  assert.match(src.get('tones.js'), /\n  progress: 'bl-progress__bar bl-progress__bar--ok',/);
+  assert.match(src.get('banner.js'), /tone\(r\.kind, 'progress'\)/);
   // A Take that succeeded (kind 'ok': plans.js, and a take with tie routes, tieflow.js) is neutral as every other
   // result (G7). No result banner is green.
   assert.match(src.get('tones.js'), /\n  ok: NEUTRAL,\n  done: NEUTRAL,\n  info: NEUTRAL,/);

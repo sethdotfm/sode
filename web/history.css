@@ -19,9 +19,9 @@
   white-space: nowrap;
 }
 /* The route takes the room that is left and may wrap; the other cells are as wide as they need. It keeps room for
-   two names, and the date goes over the time first. */
+   a name on each line (an end goes to its own line before it is cut), and the date goes over the time first. */
 .bl-table.sode__hist td:has(> .sode__hist-route) {
-  min-width: 14rem;
+  min-width: 13rem;
   white-space: normal;
   width: 100%;
 }
@@ -181,9 +181,10 @@
   flex-wrap: wrap;
   gap: var(--bl-space-1) var(--bl-space-3);
 }
+/* An end shows its whole name where the cell has room for it, and goes to its own line before it is cut. */
 .sode__hist-route--boxes > .sode__end {
   flex: none;
-  max-width: 45%;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -401,7 +402,8 @@
   gap: var(--bl-space-2);
   min-width: 0;
   overflow-x: auto;
-  padding-bottom: var(--bl-space-1);
+  /* Room for the scroll bar under the chips, and as much over them, so they keep the centre line of the buttons. */
+  padding-block: var(--bl-space-1);
 }
 .sode__sets > :not(.sode__sets-run),
 .sode__sets .sode__set {
@@ -567,10 +569,15 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note 
    room, so it does not change size. */
 .sode__chip-key {
   margin-inline-start: var(--bl-space-2);
+  opacity: 0;
   pointer-events: none;
+  transition:
+    opacity var(--bl-motion-normal) var(--bl-ease),
+    visibility var(--bl-motion-normal);
   visibility: hidden;
 }
 html[data-alt] .sode__chip-key {
+  opacity: 1;
   visibility: visible;
 }
 

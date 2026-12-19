@@ -56,7 +56,7 @@ export function resultNode(r) {
   wrap.append(inner);
   const ms = dismissMs(r.kind, S.cfg?.resultDismissSeconds || 0);
   if (ms) {
-    const bar = el('div', 'bl-progress__bar sode__banner-bar');
+    const bar = el('div', `${tone(r.kind, 'progress')} sode__banner-bar`);
     bar.style.animationDuration = `${ms}ms`;
     inner.append(el('div', 'bl-progress sode__banner-time', bar));
   }

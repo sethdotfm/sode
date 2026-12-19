@@ -10,6 +10,8 @@ const NEUTRAL = {
   toast: 'bl-toast bl-toast--ok',
   banner: 'bl-banner bl-banner--ok',
   dot: 'bl-dot bl-dot--ok',
+  // A countdown bar: the bare bar is the accent, which reads as info.
+  progress: 'bl-progress__bar bl-progress__bar--ok',
   text: '',
 };
 // A warning or unsaved work: amber. Amber is otherwise Take only (G8).
@@ -20,6 +22,7 @@ const CAUTION = {
   toast: 'bl-toast bl-toast--warn',
   banner: 'bl-banner bl-banner--warn',
   dot: 'bl-dot bl-dot--warn',
+  progress: 'bl-progress__bar bl-progress__bar--warn',
   text: 'bl-note--warn',
 };
 // A failure: red. The text surface is the kit's error note color alone, with no note size or margin.
@@ -30,6 +33,7 @@ const FAILURE = {
   toast: 'bl-toast bl-toast--error',
   banner: 'bl-banner bl-banner--error',
   dot: 'bl-dot bl-dot--error',
+  progress: 'bl-progress__bar bl-progress__bar--error',
   text: 'bl-note--error',
 };
 // A state that Sode does not know yet: purple. The kit has it on a badge and a dot only.

@@ -2,15 +2,15 @@
    KIT-FEEDBACK.md; when the kit ships it, its block goes. kitlook.test.mjs allows exactly these rules. */
 
 /* ---- sode-chip: one chip look (O1, G6) ------------------------------------------------------------------------------
-   A route end, a Last or Next chip, a bookmark, a filter set, a filter: 8px corners, a 1px dark rim, the base fill and,
-   for a route end, a role bar on the left. A pressable chip is also bl-btn, so the kit's hover, press, latched
+   A route end, a Last or Next chip, a bookmark, a filter set, a filter: 8px corners, a 1px rim with the composer boxes' bright resting edge (desktop.css, owner 2026-12-19), the base fill and,
+   for a route end, a role strip inside the rim on the left (the role strip, below). A pressable chip is also bl-btn, so the kit's hover, press, latched
    (aria-pressed) and disabled rules, which are more specific, show that it can be pressed; at rest it looks the same as
    a chip that only shows. The label is prose, so it is in the text font (G5). Put the label in bl-truncate. The ink
    is the context's, so bl-text-muted and bl-text-disabled on a chip still show. */
 .sode-chip {
   align-items: center;
   background-color: var(--bl-surface-sunken);
-  border: var(--bl-border-w) solid var(--bl-edge-hard);
+  border: var(--bl-border-w) solid var(--bl-text-muted);
   border-radius: var(--bl-radius-control);
   box-shadow: none;
   box-sizing: border-box;
@@ -36,18 +36,29 @@
   font-size: var(--bl-text-xs);
   padding: 0 var(--bl-space-2);
 }
-.sode-chip--src {
-  border-left: var(--bl-rolebar-w) solid var(--bl-source);
+/* The color of each role's strip (the role strip, below). A staged destination (G8) is orange: sode-chip--staged comes
+   after sode-chip--dst, which it replaces. */
+.sode-chip--src,
+.sode-role--src {
+  --sode-role-c: var(--bl-source);
 }
-.sode-chip--dst {
-  border-left: var(--bl-rolebar-w) solid var(--bl-dest);
+.sode-chip--dst,
+.sode-role--dst {
+  --sode-role-c: var(--bl-dest);
 }
 .sode-chip--tie {
-  border-left: var(--bl-rolebar-w) solid var(--bl-tieline);
+  --sode-role-c: var(--bl-tieline);
 }
-/* A staged destination (G8): the role bar is orange. Put it after sode-chip--dst, which it replaces. */
 .sode-chip--staged {
-  border-left: var(--bl-rolebar-w) solid var(--bl-view);
+  --sode-role-c: var(--bl-view);
+}
+/* A problem row of the Communication Log. */
+.sode-role--error {
+  --sode-role-c: var(--bl-status-error);
+}
+/* The composer's Levels box has no role: its strip is the muted text color, so the three boxes match. */
+.sode-role--levels {
+  --sode-role-c: var(--bl-text-muted);
 }
 /* A chip in a chip (a Via mark in a Feeding chip) is as high as its line. */
 .sode-chip .sode-chip {
@@ -57,6 +68,51 @@
 .sode-chip[aria-selected="true"] {
   border-color: var(--bl-current);
   box-shadow: inset 0 0 0 var(--bl-border-w) var(--bl-current);
+}
+
+/* ---- The role strip: one construction for a chip and an input (owner 2026-12-19) ----------------------------------
+   A background inside the rim, so the rim and the focus ring go all the way round with four round corners and no miter.
+   The kit's bl-rolebar--* is a left border, which squares the left corners or meets the rim at a slant (KIT-FEEDBACK.md:
+   The role bar squares the corners of an input). The kit's hover and press set background-color only, so the strip
+   stays. --sode-role-w is the input's strip; a chip's is a step smaller, in proportion to its height. */
+:root,
+[data-density] {
+  --sode-role-w: var(--bl-space-4);
+}
+.sode-chip {
+  --sode-role-w: var(--bl-space-3);
+  --sode-role-pad: var(--bl-space-3);
+}
+.sode-chip--sm {
+  --sode-role-pad: var(--bl-space-2);
+}
+.sode-chip:is(.sode-chip--src, .sode-chip--dst, .sode-chip--tie, .sode-chip--staged),
+.sode-role {
+  background-image: linear-gradient(var(--sode-role-c), var(--sode-role-c));
+  background-position: left;
+  background-repeat: no-repeat;
+  background-size: var(--sode-role-w) 100%;
+  padding-inline-start: calc(var(--sode-role-pad, var(--bl-space-3)) + var(--sode-role-w));
+}
+
+/* ---- Cursor and location marks (owner 2026-12-19) ----------------------------------------------------------------
+   A straight bar on the left, inside the round corners, in place of the kit's inset shadow: on a round row the shadow
+   bends into a bracket, and the kit's vertical tab puts it on the right. The keyboard cursor of a list (sode-cursor,
+   beside the kit's .active) is the kit's override color (owner 2026-12-19); the current Settings section
+   (sode-here) keeps the kit's location color. KIT-FEEDBACK.md: The menu and vertical tab marks. */
+.bl-menu__item.sode-cursor,
+.bl-tabs--vertical .bl-tab.sode-here {
+  background-image: linear-gradient(var(--sode-mark-c), var(--sode-mark-c));
+  background-position: left center;
+  background-repeat: no-repeat;
+  background-size: var(--bl-accent-bar-w) calc(100% - 2 * var(--bl-radius-control));
+  box-shadow: none;
+}
+.bl-menu__item.sode-cursor {
+  --sode-mark-c: var(--bl-status-override);
+}
+.bl-tabs--vertical .bl-tab.sode-here {
+  --sode-mark-c: var(--bl-current);
 }
 
 /* ---- sode-level: the level swatch (O2, docs/color-roles.md Level row) ----

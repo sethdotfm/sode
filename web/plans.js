@@ -498,7 +498,7 @@ export function planSummary(plan, { prot = new Map(), spaceHint = false } = {}) 
 }
 
 function planItemBox(item, count, prot, since, badge = null) {
-  return el('section', 'bl-rolebar--dest sode__plan-item', planItemHead(count, item.dst, badge), ...itemSummary(item, true, prot, since));
+  return el('section', 'sode-role sode-role--dst sode__plan-item', planItemHead(count, item.dst, badge), ...itemSummary(item, true, prot, since));
 }
 
 // One Take with staged routes and the patch boxes' route (gridPlan, mixed). The boxes' route shows first, under its own

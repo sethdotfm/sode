@@ -324,10 +324,11 @@ function mark() {
   const key = items[cur]?.type === 'row' ? items[cur].row.key : '';
   const own = { pinned: !!key && pinnedKey(key), bookmarked: !!key && bookmarkedKey(key) };
   foot.replaceChildren(...footOf(footKeys(items[cur], { query: input.value, path, pick: !!pickFn, why: !!picked, ...own })));
-  // The row under the cursor has the kit menu's active mark.
+  // The row under the cursor has the cursor mark (sodeparts.css).
   for (const n of list.querySelectorAll('[role="option"]')) {
     n.setAttribute('aria-selected', String(+n.dataset.i === cur));
     n.classList.toggle('active', +n.dataset.i === cur);
+    n.classList.toggle('sode-cursor', +n.dataset.i === cur);
   }
   if (cur >= 0) input.setAttribute('aria-activedescendant', `palette-opt-${cur}`);
   else input.removeAttribute('aria-activedescendant');

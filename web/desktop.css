@@ -21,7 +21,6 @@
 }
 .sode__boxes .bl-input.sode__input {
   font-size: var(--bl-text-xl);
-  padding-left: calc(var(--bl-space-3) + var(--sode-side-w));
 }
 .sode__boxes .bl-btn.sode__patch {
   font-size: var(--bl-text-lg);
@@ -36,26 +35,6 @@
 .sode__boxes .bl-input.sode__input:not(:focus, .bl-input--valid, .bl-input--invalid) {
   border-color: var(--bl-text-muted);
 }
-/* The role strip is a background inside the border, so the border and the focus ring go all the way round, with four
-   round corners. The kit's bl-rolebar--* takes the place of the left border. Levels has no role color: its strip is
-   the edge's color. */
-.sode__boxes .sode__box--src .bl-input.sode__input,
-.sode__boxes .sode__box--dst .bl-input.sode__input,
-.sode__boxes .sode__box--levels .bl-input.sode__input {
-  background-position: left;
-  background-repeat: no-repeat;
-  background-size: var(--sode-side-w) 100%;
-}
-.sode__boxes .sode__box--src .bl-input.sode__input {
-  background-image: linear-gradient(var(--bl-source), var(--bl-source));
-}
-.sode__boxes .sode__box--dst .bl-input.sode__input {
-  background-image: linear-gradient(var(--bl-dest), var(--bl-dest));
-}
-.sode__boxes .sode__box--levels .bl-input.sode__input {
-  background-image: linear-gradient(var(--bl-text-muted), var(--bl-text-muted));
-}
-
 .sode__boxes {
   /* Boxes keep their own height so a dropdown hangs right off its input. */
   align-items: start;
@@ -235,7 +214,7 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
   bottom: 0;
   display: flex;
   gap: var(--bl-space-2);
-  left: calc(var(--bl-space-3) + var(--sode-side-w));
+  left: calc(var(--bl-space-3) + var(--sode-role-w));
   overflow: hidden;
   pointer-events: none;
   position: absolute;
@@ -402,18 +381,29 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
 }
 
 .sode__under {
-  container: sode-under / inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--bl-space-3);
   margin-top: var(--bl-space-6);
 }
-/* A column narrower than a strip's 9 columns (17 levels at Density 3 is about 13.25rem): the strip takes as many whole
-   columns as fit and goes on in more rows, so it never scrolls sideways or cuts a level. */
-@container sode-under (max-width: 14rem) {
-  .sode__under .sode__bar {
+/* A strip under a box keeps its own shape (the tall first cell and two rows) and its swatches get smaller to fit the
+   column, down to a size that still holds a two-digit number. Only a column too narrow for that wraps, and then in
+   whole rows with no tall cell, so it never scrolls sideways or cuts a level. The size is the one swatch size where
+   there is room (sodeparts.css). */
+.sode__under .sode__scroll {
+  container: sode-under / inline-size;
+}
+.sode__under .sode__bar:not(.sode__bar--all) {
+  --sode-level-size: max(1.375rem, min(var(--bl-control-h-sm), (100cqi - (var(--sode-bar-cols) - 1) * var(--bl-space-1)) / var(--sode-bar-cols)));
+  grid-template-columns: repeat(var(--sode-bar-cols), var(--sode-level-size));
+}
+/* 9 columns at the smallest size and their gaps. */
+@container sode-under (max-width: 13.5rem) {
+  .sode__under .sode__bar:not(.sode__bar--all) {
     grid-template-columns: repeat(auto-fill, var(--sode-level-size));
-    max-width: 100%;
+  }
+  .sode__under .sode__bar--odd > .sode__slot:first-child {
+    grid-row: auto;
   }
 }
 .sode__under:empty {
@@ -436,7 +426,9 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
   display: flex;
   flex-direction: column;
   gap: var(--bl-space-3);
-  max-height: calc(var(--bl-control-h) * 6);
+  /* Room for a route whose level strip wraps in a narrow column (Density 3), with its chip and hold; a longer list
+     scrolls. */
+  max-height: max(calc(var(--bl-control-h) * 6), 40vh);
   overflow-y: scroll;
   padding-right: var(--bl-space-2);
 }
@@ -515,8 +507,9 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
 
 /* A narrow window, in the Scale's rem (under 45rem of the page's font size), stacks Source, Destination and Levels, so
    each box keeps a useful width and every action stays on the screen (the kit's GUIDE, rule 9). Media queries read the
-   browser's rem, not the Scale's, so each Scale step has its own width. The arrow goes: the order says the same. Take is
-   under the picks there, so Clear may wrap under Take without covering them. */
+   browser's rem, not the Scale's, so each Scale step has its own width. The arrow stays between the first and second box,
+   turned to point down the column, so the flip still shows and works (owner 2026-12-19). Take is under the picks
+   there, so Clear may wrap under Take without covering them. */
 @media (max-width: 45rem) {
   :root[data-layout="desktop"][data-scale="100"] .sode__boxes,
   :root[data-layout="desktop"][data-scale="100"] .sode__boxes[data-levels="off"] {
@@ -524,7 +517,15 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
     row-gap: var(--bl-space-5);
   }
   :root[data-layout="desktop"][data-scale="100"] .sode__boxes > .sode__box--to {
+    grid-column: 1;
+    grid-row: 3;
+    justify-self: center;
+  }
+  :root[data-layout="desktop"][data-scale="100"] .sode__box--to > .sode__box-head {
     display: none;
+  }
+  :root[data-layout="desktop"][data-scale="100"] .sode__to > .sode__glyph {
+    transform: rotate(90deg);
   }
   :root[data-layout="desktop"][data-scale="100"] .sode__boxes > .sode__box--src,
   :root[data-layout="desktop"][data-scale="100"] .sode__boxes > .sode__under--src {
@@ -535,11 +536,20 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
   }
   :root[data-layout="desktop"][data-scale="100"] .sode__boxes > .sode__group--dst {
     grid-column: 1;
-    grid-row: 3 / span 2;
+    grid-row: 4 / span 2;
+  }
+  :root[data-flip][data-layout="desktop"][data-scale="100"] .sode__boxes > .sode__group--dst {
+    grid-row: 1 / span 2;
+  }
+  :root[data-flip][data-layout="desktop"][data-scale="100"] .sode__boxes > .sode__box--src {
+    grid-row: 4;
+  }
+  :root[data-flip][data-layout="desktop"][data-scale="100"] .sode__boxes > .sode__under--src {
+    grid-row: 5;
   }
   :root[data-layout="desktop"][data-scale="100"] .sode__boxes > .sode__group--levels {
     grid-column: 1;
-    grid-row: 5;
+    grid-row: 6;
     min-width: 0;
   }
   :root[data-layout="desktop"][data-scale="100"] .sode__group--levels {
@@ -560,7 +570,15 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
     row-gap: var(--bl-space-5);
   }
   :root[data-layout="desktop"][data-scale="115"] .sode__boxes > .sode__box--to {
+    grid-column: 1;
+    grid-row: 3;
+    justify-self: center;
+  }
+  :root[data-layout="desktop"][data-scale="115"] .sode__box--to > .sode__box-head {
     display: none;
+  }
+  :root[data-layout="desktop"][data-scale="115"] .sode__to > .sode__glyph {
+    transform: rotate(90deg);
   }
   :root[data-layout="desktop"][data-scale="115"] .sode__boxes > .sode__box--src,
   :root[data-layout="desktop"][data-scale="115"] .sode__boxes > .sode__under--src {
@@ -571,11 +589,20 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
   }
   :root[data-layout="desktop"][data-scale="115"] .sode__boxes > .sode__group--dst {
     grid-column: 1;
-    grid-row: 3 / span 2;
+    grid-row: 4 / span 2;
+  }
+  :root[data-flip][data-layout="desktop"][data-scale="115"] .sode__boxes > .sode__group--dst {
+    grid-row: 1 / span 2;
+  }
+  :root[data-flip][data-layout="desktop"][data-scale="115"] .sode__boxes > .sode__box--src {
+    grid-row: 4;
+  }
+  :root[data-flip][data-layout="desktop"][data-scale="115"] .sode__boxes > .sode__under--src {
+    grid-row: 5;
   }
   :root[data-layout="desktop"][data-scale="115"] .sode__boxes > .sode__group--levels {
     grid-column: 1;
-    grid-row: 5;
+    grid-row: 6;
     min-width: 0;
   }
   :root[data-layout="desktop"][data-scale="115"] .sode__group--levels {
@@ -596,7 +623,15 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
     row-gap: var(--bl-space-5);
   }
   :root[data-layout="desktop"][data-scale="130"] .sode__boxes > .sode__box--to {
+    grid-column: 1;
+    grid-row: 3;
+    justify-self: center;
+  }
+  :root[data-layout="desktop"][data-scale="130"] .sode__box--to > .sode__box-head {
     display: none;
+  }
+  :root[data-layout="desktop"][data-scale="130"] .sode__to > .sode__glyph {
+    transform: rotate(90deg);
   }
   :root[data-layout="desktop"][data-scale="130"] .sode__boxes > .sode__box--src,
   :root[data-layout="desktop"][data-scale="130"] .sode__boxes > .sode__under--src {
@@ -607,11 +642,20 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
   }
   :root[data-layout="desktop"][data-scale="130"] .sode__boxes > .sode__group--dst {
     grid-column: 1;
-    grid-row: 3 / span 2;
+    grid-row: 4 / span 2;
+  }
+  :root[data-flip][data-layout="desktop"][data-scale="130"] .sode__boxes > .sode__group--dst {
+    grid-row: 1 / span 2;
+  }
+  :root[data-flip][data-layout="desktop"][data-scale="130"] .sode__boxes > .sode__box--src {
+    grid-row: 4;
+  }
+  :root[data-flip][data-layout="desktop"][data-scale="130"] .sode__boxes > .sode__under--src {
+    grid-row: 5;
   }
   :root[data-layout="desktop"][data-scale="130"] .sode__boxes > .sode__group--levels {
     grid-column: 1;
-    grid-row: 5;
+    grid-row: 6;
     min-width: 0;
   }
   :root[data-layout="desktop"][data-scale="130"] .sode__group--levels {
@@ -632,7 +676,15 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
     row-gap: var(--bl-space-5);
   }
   :root[data-layout="desktop"][data-scale="150"] .sode__boxes > .sode__box--to {
+    grid-column: 1;
+    grid-row: 3;
+    justify-self: center;
+  }
+  :root[data-layout="desktop"][data-scale="150"] .sode__box--to > .sode__box-head {
     display: none;
+  }
+  :root[data-layout="desktop"][data-scale="150"] .sode__to > .sode__glyph {
+    transform: rotate(90deg);
   }
   :root[data-layout="desktop"][data-scale="150"] .sode__boxes > .sode__box--src,
   :root[data-layout="desktop"][data-scale="150"] .sode__boxes > .sode__under--src {
@@ -643,11 +695,20 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
   }
   :root[data-layout="desktop"][data-scale="150"] .sode__boxes > .sode__group--dst {
     grid-column: 1;
-    grid-row: 3 / span 2;
+    grid-row: 4 / span 2;
+  }
+  :root[data-flip][data-layout="desktop"][data-scale="150"] .sode__boxes > .sode__group--dst {
+    grid-row: 1 / span 2;
+  }
+  :root[data-flip][data-layout="desktop"][data-scale="150"] .sode__boxes > .sode__box--src {
+    grid-row: 4;
+  }
+  :root[data-flip][data-layout="desktop"][data-scale="150"] .sode__boxes > .sode__under--src {
+    grid-row: 5;
   }
   :root[data-layout="desktop"][data-scale="150"] .sode__boxes > .sode__group--levels {
     grid-column: 1;
-    grid-row: 5;
+    grid-row: 6;
     min-width: 0;
   }
   :root[data-layout="desktop"][data-scale="150"] .sode__group--levels {
@@ -663,18 +724,42 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
 }
 
 /* Density 3 makes the composer's controls larger, so it stacks at a wider window than the steps above. The page is the
-   query container: a container query's rem is the root's, so one step serves every Scale. */
+   query container: a container query's rem is the root's, so one step serves every Scale. The flip arrow stays, as
+   in the steps above. */
 #patch-view {
   container: sode-patch / inline-size;
 }
+/* At Density 3 the boxes side by side have no room for a box name and Last and Next on one line, so Last and Next go
+   under the name in every box. All heads are then as high, so the boxes keep one top line (owner 2026-12-19). */
+:root[data-layout="desktop"][data-density="3"] .sode__boxes .sode__box-head {
+  align-content: start;
+  min-height: calc(2 * var(--bl-control-h-sm) + var(--bl-space-2));
+}
+:root[data-layout="desktop"][data-density="3"] .sode__boxes .sode__box-head > [data-last] {
+  flex-basis: 100%;
+}
 @container sode-patch (max-width: 68rem) {
+  :root[data-layout="desktop"][data-density="3"] .sode__boxes .sode__box-head {
+    min-height: var(--bl-control-h-sm);
+  }
+  :root[data-layout="desktop"][data-density="3"] .sode__boxes .sode__box-head > [data-last] {
+    flex-basis: 6rem;
+  }
   :root[data-layout="desktop"][data-density="3"] .sode__boxes,
   :root[data-layout="desktop"][data-density="3"] .sode__boxes[data-levels="off"] {
     grid-template-columns: minmax(0, 1fr);
     row-gap: var(--bl-space-5);
   }
   :root[data-layout="desktop"][data-density="3"] .sode__boxes > .sode__box--to {
+    grid-column: 1;
+    grid-row: 3;
+    justify-self: center;
+  }
+  :root[data-layout="desktop"][data-density="3"] .sode__box--to > .sode__box-head {
     display: none;
+  }
+  :root[data-layout="desktop"][data-density="3"] .sode__to > .sode__glyph {
+    transform: rotate(90deg);
   }
   :root[data-layout="desktop"][data-density="3"] .sode__boxes > .sode__box--src,
   :root[data-layout="desktop"][data-density="3"] .sode__boxes > .sode__under--src {
@@ -685,11 +770,20 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .bl-input {
   }
   :root[data-layout="desktop"][data-density="3"] .sode__boxes > .sode__group--dst {
     grid-column: 1;
-    grid-row: 3 / span 2;
+    grid-row: 4 / span 2;
+  }
+  :root[data-flip][data-layout="desktop"][data-density="3"] .sode__boxes > .sode__group--dst {
+    grid-row: 1 / span 2;
+  }
+  :root[data-flip][data-layout="desktop"][data-density="3"] .sode__boxes > .sode__box--src {
+    grid-row: 4;
+  }
+  :root[data-flip][data-layout="desktop"][data-density="3"] .sode__boxes > .sode__under--src {
+    grid-row: 5;
   }
   :root[data-layout="desktop"][data-density="3"] .sode__boxes > .sode__group--levels {
     grid-column: 1;
-    grid-row: 5;
+    grid-row: 6;
     min-width: 0;
   }
   :root[data-layout="desktop"][data-density="3"] .sode__group--levels {

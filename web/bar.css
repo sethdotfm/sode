@@ -76,6 +76,7 @@
 .sode__state {
   align-items: center;
   display: inline-flex;
+  gap: var(--bl-space-2);
   position: relative;
 }
 .sode__state > .bl-icon {
@@ -84,9 +85,6 @@
 }
 .sode__state-badge {
   display: inline-flex;
-}
-.sode__state-count {
-  margin-inline-start: var(--bl-space-1);
 }
 .sode__state-count:empty {
   display: none;
