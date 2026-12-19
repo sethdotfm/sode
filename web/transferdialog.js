@@ -1,6 +1,6 @@
 // The two Export & Import dialogs: Settings > Server (exportdialog.js) and My user (ownexport.js). The Import tab is
 // importtab.js; pure rules are in exportrules.js.
-import { el } from './core.js';
+import { el, whyTip } from './core.js';
 import { btn } from './formbits.js';
 import { modal } from './modal.js';
 import { makeTabs } from './tabs.js';
@@ -32,6 +32,11 @@ export function transferDialog({ id, cls, own = false, api, newPick, bodyOf, dra
     note.classList.toggle('sode__error-text', error);
   };
   const body = () => bodyOf(x.list, x.pick);
+  // Off until the list comes (a wait, so no reason) and while nothing is ticked.
+  const paintExport = () => {
+    exportBtn.disabled = !x.list || !body();
+    whyTip(exportBtn, x.list && !body() ? 'Tick at least one item to export.' : '');
+  };
   const exportBtn = btn('bl-btn--ok', 'Export', () => download(() => downloadZip(body(), api, around)), `${id}-export`);
   const backupBtn = backupFile && btn('', 'Back up everything', () => download(() => backupFile(around)), `${id}-backup`);
   const exportActs = el('span', 'sode__xi-acts', ...(backupBtn ? [backupBtn] : []), exportBtn);
@@ -69,7 +74,7 @@ export function transferDialog({ id, cls, own = false, api, newPick, bodyOf, dra
   function render() {
     if (!x.list) return;
     keepFocus(cats, () => cats.replaceChildren(...draw(x)));
-    exportBtn.disabled = !body();
+    paintExport();
   }
 
   function changed() {
@@ -119,7 +124,7 @@ export function transferDialog({ id, cls, own = false, api, newPick, bodyOf, dra
       setNote(e.message, true);
     } finally {
       if (backupBtn) backupBtn.disabled = false;
-      exportBtn.disabled = !x.list || !body();
+      paintExport();
     }
   }
 
@@ -146,6 +151,7 @@ export function transferDialog({ id, cls, own = false, api, newPick, bodyOf, dra
     if (desk) {
       tabs.select(`${id}-export-tab`);
       exportBtn.disabled = true; // until the list comes
+      whyTip(exportBtn, '');
       load();
     } else exportPanel.hidden = importer.panel.hidden = true;
     dlg.show();

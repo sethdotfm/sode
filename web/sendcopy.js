@@ -1,7 +1,7 @@
 // The Send dialog (Send a copy, GLOSSARY.md): presets, filter sets and panels go to one or more named users as one card
 // each. The server reads Me and Everyone items itself; This browser items go whole (inboxrules.js sendBody).
 
-import { el, S, routerData } from './core.js';
+import { el, S, routerData, whyTip } from './core.js';
 import { btn } from './formbits.js';
 import { modal } from './modal.js';
 import { layout } from './layout.js';
@@ -37,6 +37,11 @@ let back = null;
 let busy = false;
 
 const picked = () => [...people.querySelectorAll('input:checked')].map((b) => b.value);
+const paintSend = () => {
+  const none = !picked().length;
+  sendBtn.disabled = busy || none;
+  whyTip(sendBtn, !busy && none ? 'Tick at least one user.' : '');
+};
 const setNote = (t, error = false) => {
   note.textContent = t;
   note.classList.toggle('sode__error-text', error);
@@ -49,11 +54,11 @@ async function send() {
   setNote('Sending…');
   const r = await ask({ t: 'inboxSend', inbox: sendBody(routerData('').uid, to, items) });
   busy = false;
-  sendBtn.disabled = !picked().length;
+  paintSend();
   if (!r.ok) return setNote(r.err, true);
   setNote(`Sent to ${to.join(', ')}.`);
   for (const b of people.querySelectorAll('input')) b.checked = false;
-  sendBtn.disabled = true;
+  paintSend();
 }
 
 // list: { presets, filterSets, panels }, each entry with a name; name says what goes.
@@ -70,13 +75,13 @@ export function sendCopy(list, name) {
     ...(desk
       ? names.map((n) => {
           const b = el('input', { class: 'bl-check__input', type: 'checkbox', value: n });
-          b.addEventListener('change', () => (sendBtn.disabled = busy || !picked().length));
+          b.addEventListener('change', paintSend);
           return el('label', 'bl-check', b, el('span', 'bl-check__label', n));
         })
       : [desktopOnly('send a copy')]),
   );
   if (desk && !names.length) people.append(el('p', 'bl-hint sode__hint', 'No other users'));
-  sendBtn.disabled = true;
+  paintSend();
   dlg.show();
   const first = people.querySelector('input');
   if (first) first.focus();

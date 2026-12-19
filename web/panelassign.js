@@ -1,5 +1,5 @@
 // The Assign to modal on the panels page. The server checks who can (a Trusted user or higher) and sends the key to the instance alone.
-import { el, icon } from './core.js';
+import { el, icon, whyTip } from './core.js';
 import { btn, segmented } from './formbits.js';
 import { question } from './modal.js';
 import { assignRows, assignWays, rankAssign, curRow, stepRow, enterRow, clashOf, assignNameProblem, assignFacts } from './panelassignrules.js';
@@ -131,6 +131,8 @@ export function openAssign(panel, ctx) {
       b.dataset.instance = r.device;
       if (r.keyless) b.dataset.keyless = r.keyless;
       b.disabled = busy || !r.assignable;
+      if (!busy && r.here) whyTip(b, 'This page shows this panel already.');
+      else if (!busy && r.timedOut) whyTip(b, 'This page is not connected now.');
       const facts = assignFacts(r);
       const who = el(
         'span',

@@ -1,5 +1,5 @@
 // The Push modal on the panels page. The server decides who can push to what and keeps a checkpoint of every target first.
-import { el, icon } from './core.js';
+import { el, icon, whyTip } from './core.js';
 import { btn, check, opt } from './formbits.js';
 import { question } from './modal.js';
 import { makeTabs } from './tabs.js';
@@ -179,6 +179,10 @@ export function openPush(panel, ctx) {
     setDel.lastChild.textContent = armed ? ' Press again to delete' : ' Delete set';
     saveSet.disabled = busy || !canSaveSet(nameIn.value, new Set([...selected, ...(incl.input.checked ? [panel.id] : [])]));
     saveHint.textContent = selected.size ? '' : 'Tick panels on the Push tab first.';
+    whyTip(pushBtn, !busy && !selected.size ? 'Tick at least one panel.' : '');
+    whyTip(setPush, !busy && !s ? 'Pick a set first.' : '');
+    whyTip(setDel, busy ? '' : !s ? 'Pick a set first.' : !s.canEdit ? 'You cannot delete this set.' : '');
+    whyTip(saveSet, !busy && selected.size && !nameIn.value.trim() ? 'Type a name for the set first.' : '');
   }
 
   async function run(work) {

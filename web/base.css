@@ -12,15 +12,21 @@
   --sode-littlescroll-w: 0.7rem;
   /* The page's big scroll bar width while it shows, so fixed items at the right edge keep clear of it. */
   --sode-page-bar: 0rem;
-  /* The main page's width. Up to a 1920 px window it is 75rem, as before. On a wider window it grows with the window and
-     keeps 69rem of side space, so a 3840 px window uses about 64% of its width. */
-  --sode-main-w: max(75rem, 100vw - var(--sode-page-bar) - 69rem);
+  /* Page column width: table and list pages (/log, /panels) are wide, forms and the main page are 75rem. */
+  --sode-page-w: 75rem;
+  /* On a window wider than 1920 px the main page grows with the window and keeps 69rem of side space, so a 3840 px
+     window uses about 64% of its width. */
+  --sode-main-w: max(var(--sode-page-w), 100vw - var(--sode-page-bar) - 69rem);
   --bl-font-num: var(--bl-font);
 }
 /* The History filter boxes and their clear button are an action high, as Filters is. Not in :where(), so the touch
    screen height (touch.css) does not take them below the row's buttons. */
 :root:not([data-layout="phone"]) #patch-view .sode__search {
   --sode-search-h: var(--sode-h-action);
+}
+.sode-log,
+.sode-panels {
+  --sode-page-w: 100rem;
 }
 .sode {
   align-items: center;

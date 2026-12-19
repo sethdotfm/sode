@@ -1,6 +1,6 @@
 // A panel page has no data-inbox, so no button and no toast. The phone keeps Decline only.
 
-import { el, icon, off, on } from './core.js';
+import { el, icon, off, on, whyTip } from './core.js';
 import { modal } from './modal.js';
 import { makeTabs } from './tabs.js';
 import { btn } from './formbits.js';
@@ -193,6 +193,7 @@ function drawReview() {
   keepFocus(review, () => review.replaceChildren(el('p', null, R.fromText(card)), el('div', 'sode__xi-cats', ...rows)));
   showReview(true);
   acceptBtn.disabled = !R.pickedCount(pick);
+  whyTip(acceptBtn, acceptBtn.disabled ? 'Tick at least one item to accept.' : '');
 }
 
 function showReview(on) {

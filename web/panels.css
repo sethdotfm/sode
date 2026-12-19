@@ -10,7 +10,7 @@ body {
   flex-direction: column;
   gap: var(--bl-space-5);
   margin: 0 auto;
-  max-width: 100rem;
+  max-width: var(--sode-page-w);
   padding: var(--bl-space-8);
 }
 /* /panels and the editor start under their header (bar.css .sode-bar), which is out of the flow. */
@@ -34,10 +34,10 @@ body {
   padding-inline-start: calc(var(--sode-who-w, 0px) + var(--bl-space-4));
 }
 /* A Buttons panel page pads its header only by what the chip covers, so the title starts on the grid's edge when the
-   chip is outside the page's column. --sode-panel-x is the left of the page's content: the centred 100rem column plus
+   chip is outside the page's column. --sode-panel-x is the left of the page's content: the centred --sode-page-w column plus
    its padding, or the Full width padding. The chip's right edge is its left (lock.css) plus --sode-who-w. */
 .sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) {
-  --sode-panel-x: max(var(--bl-space-8), (100vw - 100rem) / 2 + var(--bl-space-8));
+  --sode-panel-x: max(var(--bl-space-8), (100vw - var(--sode-page-w)) / 2 + var(--bl-space-8));
 }
 .sode-panels--full:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) {
   --sode-panel-x: var(--bl-space-3);
@@ -69,8 +69,8 @@ body {
 [data-sode-kiosk] .sode-lock__who {
   display: none;
 }
-/* The Panels link sits bottom left: fixed on the desktop layout, with the page padded so it never covers the grid, and
-   in the flow on a phone. A kiosk hides it. */
+/* With no header (the Title bar setting off), the Panels link sits bottom left: fixed on the desktop layout, with the
+   page padded so it never covers the grid, and in the flow on a phone. A kiosk hides it. */
 .sode-panels__home {
   display: flex;
   padding-top: var(--bl-space-6);
@@ -84,6 +84,14 @@ body {
 }
 :root:not([data-layout="phone"], [data-sode-kiosk]) .sode-panels {
   padding-bottom: calc(var(--bl-space-4) + var(--bl-control-h) + var(--bl-space-2) * 2);
+}
+/* While the header shows, the link is one of its buttons (panelfull.js), so the page needs no room for it. */
+.sode-panels__head > .sode-panels__home {
+  padding: 0;
+  position: static;
+}
+:root:not([data-layout="phone"]) .sode-panels:has(> .sode-panels__head > .sode-panels__home) {
+  padding-bottom: var(--bl-space-8);
 }
 .sode-panels__title {
   margin: 0 var(--bl-space-4) 0 0;

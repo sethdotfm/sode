@@ -4,7 +4,7 @@
 // filters the list. The usual Confirm (the host's, with its churning letter) then sends the picks. A mix of free and
 // protected picks protects first, so the safe action is the default; Free stays one button away. The server checks
 // each one again.
-import { el, S, on as onBus, icon, labelNode, routerData } from './core.js';
+import { el, S, on as onBus, icon, labelNode, routerData, whyTip } from './core.js';
 import { keyLabel, listStep } from './keys.js';
 import { question } from './modal.js';
 import { fuzzyScore } from './fuzzy.js';
@@ -119,6 +119,7 @@ export function openProtectPick() {
     go.className = 'bl-btn';
     go.textContent = main === 'set' ? (s.protect.length ? `Protect ${s.protect.length}` : 'Protect') : `Free ${s.clear.length}`;
     go.disabled = !s.first;
+    whyTip(go, go.disabled ? 'Pick a destination first.' : '');
     // With a mix, Free is the second button: Enter and the main button protect.
     alt.hidden = !(s.protect.length && s.clear.length);
     alt.textContent = `Free ${s.clear.length}`;

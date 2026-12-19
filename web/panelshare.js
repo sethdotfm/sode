@@ -1,6 +1,6 @@
 // The Share modal on the panels page, with People first and Link with key (panelkeytab.js). Sharing is only the share
 // field of PUT /api/v1/panels/{id}.
-import { el, setTip, commitLook } from './core.js';
+import { el, setTip, commitLook, whyTip } from './core.js';
 import { btn, check } from './formbits.js';
 import { linkRow } from './panellinkrow.js';
 import { question } from './modal.js';
@@ -69,7 +69,9 @@ export function openShare(panel, ctx) {
     sync();
   }
   function sync() {
-    saveBtn.disabled = busy || !shareChanged(panel.share, draft);
+    const same = !shareChanged(panel.share, draft);
+    saveBtn.disabled = busy || same;
+    whyTip(saveBtn, !busy && same ? 'No changes to save.' : '');
     commitLook(saveBtn);
   }
 

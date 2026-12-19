@@ -51,6 +51,8 @@ export function createRouterList(o) {
   addSel.id = `ed-${key}-add-sel`;
   addSel.setAttribute('aria-label', 'Add the selected ones');
   setTip(addSel, ADD_TIP);
+  // Their tips never cover the list's first rows (tooltip.js fieldBox).
+  for (const n of [find, addAll, addSel]) n.dataset.sodeTipAvoid = box.id;
   const acts = el('div', 'sode-edge__acts', selNote, el('span', 'sode-panels__spacer'), addAll, addSel);
   acts.setAttribute('role', 'toolbar');
   acts.setAttribute('aria-label', `Selected ${what}s on the router`);

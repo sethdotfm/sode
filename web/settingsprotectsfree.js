@@ -3,7 +3,7 @@
 // button says how many Protects on how many routers, behind the churning letter and the lockout. The server asks
 // the PIN again (Critical). Rules in protectlistrules.js.
 
-import { el, S } from './core.js';
+import { el, S, whyTip } from './core.js';
 import { btn, check } from './formbits.js';
 import { question } from './modal.js';
 import { routerDisplay } from './routerlistrules.js';
@@ -46,6 +46,7 @@ export function askFreeSode(rows, routers, only, linked, back) {
     const b = freeButton(lines, ticked);
     go.textContent = `${b.text} (${key.toUpperCase()})`;
     go.disabled = b.disabled || !ready;
+    whyTip(go, b.disabled ? 'Tick a router that has Protects.' : '');
   }
   const q = question({
     titleId: 'protects-free-title',
