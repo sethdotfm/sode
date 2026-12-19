@@ -136,8 +136,8 @@ func TestChromeMainNextChipHoldsOpen(t *testing.T) {
 	b.check()
 }
 
-// The Last chip of the Levels box shows "Last 0–10" whole with two routers, also on a narrow window. There it runs on
-// past the text box over the blank head of Take and Clear, never over the Levels label. A press on that part still
+// The Last chip of the Levels box shows "Last 0–10" whole with two routers, also on a narrow window. In a row it can run
+// on past the text box over the blank head of Take and Clear. It never goes over the Levels label or past Clear. A press on that part still
 // reaches the chip.
 func TestChromeMainLevelsLastFits(t *testing.T) {
 	b := startBrowser(t)
@@ -171,11 +171,12 @@ func TestChromeMainLevelsLastFits(t *testing.T) {
 			const text = chip.querySelector('.sode__last-text');
 			const c = chip.getBoundingClientRect();
 			const label = document.querySelector('.sode__box--levels .sode__label').getBoundingClientRect();
-			const clear = document.getElementById('clear-all').getBoundingClientRect();
+			// The Levels box ends at Clear in a row; stacked (a narrow window), it is the column's width.
+			const box = document.querySelector('.sode__box--levels').getBoundingClientRect();
 			const bad = [];
 			if (text.scrollWidth > text.clientWidth) bad.push('the text is cut: ' + text.clientWidth + ' of ' + text.scrollWidth + ' px');
 			if (c.left < label.right) bad.push('the chip is over the Levels label');
-			if (c.right > clear.right + 0.5) bad.push('the chip runs past Clear');
+			if (c.right > box.right + 0.5) bad.push('the chip runs past the Levels box');
 			const at = document.elementFromPoint(c.right - 4, (c.top + c.bottom) / 2);
 			if (!chip.contains(at)) bad.push('a press at its right end reaches ' + (at?.className || at?.tagName));
 			return bad.length === 0 || bad.join('; ');

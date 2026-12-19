@@ -492,7 +492,7 @@ export const ALLOW = [
     file: /^desktop\.css$/,
     sel: /\.sode__to > \.sode__glyph$/,
     prop: /^transform$/,
-    max: 5,
+    max: 3,
     why: 'owner 2026-12-19: the flip arrow never hides. When the composer stacks, the arrow turns to point down the column from the first box to the second; the kit has no arrow that turns',
     ref: "ADR 0014, The main page composer is Sode's own size",
   },

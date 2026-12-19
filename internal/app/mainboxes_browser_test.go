@@ -99,7 +99,13 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 	sameGroups := func(w int) {
 		t.Helper()
 		// A 64th of a px apart is layout rounding.
-		need := b.eval(`(() => { const g = document.querySelector('.sode__group--levels'); return parseFloat(getComputedStyle(g).minWidth); })()`).(float64)
+		// The least width is 9 columns of picks and Select All, or the text box's 10rem (desktop.css) beside Take and Clear.
+		need := b.eval(`(() => {
+			const g = document.querySelector('.sode__group--levels'), c = getComputedStyle(g);
+			const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+			const take = document.querySelector('.sode__box--take').getBoundingClientRect().width;
+			return Math.max(parseFloat(c.minWidth), 10 * rem + parseFloat(c.columnGap) + take);
+		})()`).(float64)
 		g := groups()
 		if math.Abs(g[0]-g[1]) > 0.5 || g[2] < g[0]-0.5 || (g[2] > g[0]+0.5 && math.Abs(g[2]-need) > 0.5) {
 			t.Fatalf("at %d px the groups are %v px wide, want the first two the same and the last the same or %v px", w, g, need)
@@ -182,11 +188,11 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 		fits(w, 17)
 	}
 
-	// Narrow: Source and Destination keep one width, and the Levels group keeps the room of its text box, Take, Clear,
-	// 17 picks and Select All.
+	// Narrow: the boxes stack (desktop.css). Source, Destination with + and the Levels box have the column's width, and
+	// the Levels box keeps the room of 17 picks and Select All.
 	width(850)
-	if g := groups(); math.Abs(g[0]-g[1]) > 0.5 || g[2] < g[0] {
-		t.Fatalf("at 850 px the groups are %v px wide, want the first two the same and the last no narrower", g)
+	if src, dst, lvl, _ := widths(); math.Abs(groups()[1]-src) > 0.5 || dst >= src || math.Abs(lvl-src) > 0.5 {
+		t.Fatalf("at 850 px the Source, Destination and Levels boxes are %v, %v and %v px wide (Destination with + %v), want one column", src, dst, lvl, groups()[1])
 	}
 	fits(850, 17)
 	if b.eval(`document.documentElement.scrollWidth <= document.documentElement.clientWidth`) != true {
@@ -273,8 +279,8 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 	b.waitFor("the router buttons show", `!document.getElementById('dst-router').hidden && !!document.getElementById('dst-router').offsetParent`)
 	lined("two routers, Last showing")
 
-	// Each router button is under the left side of its own box, level with Show all at the right. The Levels box names
-	// no router.
+	// Each router button is at the left side of its own box, on a line of its own under Show all. So a long router name
+	// never meets Show all. The Levels box names no router.
 	for _, k := range []string{"src", "dst"} {
 		b.waitFor("Show all "+k+" shown", `(() => { const t = document.getElementById('`+k+`'); t.blur(); t.focus(); return !!document.querySelector('#`+k+`-all button').offsetParent; })()`)
 		if got := b.eval(`(() => {
@@ -283,8 +289,7 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 			const bad = [];
 			if (btn.top < input.bottom - 0.5) bad.push('top ' + btn.top + ' is above the input bottom ' + input.bottom);
 			if (Math.abs(btn.left - box.left) > 0.5) bad.push('left ' + btn.left + ', box left ' + box.left);
-			if (Math.abs(btn.top - all.top) > 0.5 || Math.abs(btn.bottom - all.bottom) > 0.5) bad.push(btn.top + '-' + btn.bottom + ' against Show all ' + all.top + '-' + all.bottom);
-			if (btn.right > all.left) bad.push('it overlaps Show all');
+			if (btn.top < all.bottom - 0.5 || btn.top > all.bottom + all.height / 2) bad.push(btn.top + '-' + btn.bottom + ' is not just under Show all ' + all.top + '-' + all.bottom);
 			if (document.querySelector('.sode__box--` + k + ` > .sode__box-head #` + k + `-router')) bad.push('it is in the box head');
 			return bad.length === 0 || bad.join('; ');
 		})()`); got != true {
