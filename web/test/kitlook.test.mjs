@@ -496,15 +496,6 @@ export const ALLOW = [
     why: 'owner 2026-12-19: the flip arrow never hides. When the composer stacks, the arrow turns to point down the column from the first box to the second; the kit has no arrow that turns',
     ref: "ADR 0014, The main page composer is Sode's own size",
   },
-  {
-    name: 'Sans digits',
-    file: /^base\.css$/,
-    sel: /^:root$/,
-    prop: /^--bl-font-num$/,
-    max: 1,
-    why: 'llms.txt names this one token for an app to set',
-    ref: 'llms.txt Rules: --bl-font-num',
-  },
   // The Grid field entries come after the Grid marks above, so they take no declaration from them.
   {
     name: 'Grid patch field',
