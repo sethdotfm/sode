@@ -1,0 +1,2 @@
+- Changed: Numbers use the kit's mono digits, as the owner chose.
+- Fixed: With the router link lost, the rule before the header status shows, as the status does.

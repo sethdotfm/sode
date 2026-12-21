@@ -117,7 +117,7 @@ func TestChromeMainPatchRow(t *testing.T) {
 	b.gapX("Levels to Take at 3840 px", "--bl-space-6", "#lvl", "#patch")
 
 	// Two routers leave the address empty. The status is in the kit's error chip, since router B is lost. It still ends
-	// at the end of the kit's app toolbar, which spans the window. A lost link takes the rule before the status with it.
+	// at the end of the kit's app toolbar, which spans the window. A lost link keeps the status, so its rule stays too.
 	size(1920, 1080)
 	b.waitFor("1920 px", `innerWidth === 1920`)
 	if err := a.commit(func(c *config.Config) error {
@@ -136,8 +136,8 @@ func TestChromeMainPatchRow(t *testing.T) {
 	b.waitFor("the rule before the status", `!!document.querySelector('#home-bar > .sode-bar__rule--end')?.getClientRects().length`)
 	stopSim()
 	b.waitFor("the router link is lost", `document.documentElement.dataset.conn === 'down'`)
-	if n := b.eval(`document.querySelector('#home-bar > .sode-bar__rule--end').getClientRects().length`); n != 0.0 {
-		t.Errorf("the rule before the status still shows with the link lost")
+	if n := b.eval(`document.querySelector('#home-bar > .sode-bar__rule--end').getClientRects().length`); n == 0.0 {
+		t.Errorf("the rule before the status went with the link lost, but the status stays")
 	}
 	b.check()
 }

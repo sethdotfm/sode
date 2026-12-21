@@ -13,7 +13,6 @@
   --sode-page-bar: 0rem;
   /* Page column width: tables, lists and the main page (it holds History) are wide; forms stay 75rem. */
   --sode-page-w: 75rem;
-  --bl-font-num: var(--bl-font);
 }
 /* The History filter boxes and their clear button are an action high, as Filters is. Not in :where(), so the touch
    screen height (touch.css) does not take them below the row's buttons. */
