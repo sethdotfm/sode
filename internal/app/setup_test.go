@@ -34,7 +34,7 @@ func wizardAnswers() map[string]any {
 	return map[string]any{
 		"name": "Ada", "pin": "2468", "title": "Studio Ultrix",
 		"router": "127.0.0.1:2", "levels": 4, "levelNumbering": "0", "numberOffset": 0,
-		"fireMode": "native", "group": 120, "preset": "secured",
+		"fireMode": "native", "group": 120, "protectDevice": 120, "preset": "secured",
 	}
 }
 
@@ -135,7 +135,8 @@ func TestSetupWizardFinishMakesASignedInAdministrator(t *testing.T) {
 		t.Fatalf("first user: %+v", ada)
 	}
 	if c.Routers[0].Title != "Studio Ultrix" || c.Routers[0].Address != "127.0.0.1:2" || c.Routers[0].Levels != 4 ||
-		c.Routers[0].LevelNumbering != "0" || c.Routers[0].NumberOffset != 0 || c.Routers[0].FireMode != "native" || c.Routers[0].SalvoGroup != 120 {
+		c.Routers[0].LevelNumbering != "0" || c.Routers[0].NumberOffset != 0 || c.Routers[0].FireMode != "native" || c.Routers[0].SalvoGroup != 120 ||
+		c.Routers[0].ProtectDevice != 120 {
 		t.Fatalf("wizard values not saved: %+v", c.DefaultRouter())
 	}
 	// Secured access: both page locks on, no keyless API, PIN waits on.

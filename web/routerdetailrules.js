@@ -162,6 +162,17 @@ export function defaultNote(v) {
 export const groupNote = (fireMode) => (fireMode === 'native' ? 'Pick a group that only Sode uses.' : 'Used only with Router salvo.');
 
 const whole = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
+
+// protectFill: the text of Sode's device number for a router whose number is 0 (Protect off). In Router salvo mode it
+// starts as the Router salvo group (owner). Only the form fills it: a saved 0 stays 0 until a person saves the router.
+export function protectFill(t) {
+  const g = String(t.salvoGroup ?? '').trim();
+  return t.fireMode === 'native' && /^\d+$/.test(g) && whole(Number(g), 0, 127) ? String(Number(g)) : '0';
+}
+
+// The hint under Sode's device number while it shows the filled number.
+export const protectNote = (fill) => (fill && fill !== '0' ? 'Filled from the Router salvo group. Save to turn Protect on with this number.' : '');
+
 const ADDRESS = /^(\[[^\]\s]+\]|[^\s:[\]]+):(\d{1,5})$/;
 
 // fieldErrors: the error of each setting of values v, by attribute. Only settings with an error are in it. others: the

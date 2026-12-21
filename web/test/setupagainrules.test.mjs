@@ -33,6 +33,7 @@ const now = () => ({
   numberOffset: 0,
   fireMode: 'native',
   ['salvoGroup']: 12,
+  protectDevice: 12,
   ...structuredClone(standard.fields),
   // The API section's whole object: only guestEnabled is a preset's.
   api: { guestEnabled: true, keyCap: 50 },
@@ -102,4 +103,12 @@ test('the Router title stages as the first router title, trimmed; a blank title 
   const blank = againAnswers({ ...now(), routerTitle: '' }, presets);
   assert.equal(blank.routerTitle, '', 'no default title: Finish would stage a change nobody made');
   assert.deepEqual(againStage(blank, { ...now(), routerTitle: '' }, presets).fields, {});
+});
+
+test("Run setup again keeps Sode's device number, and stages it only for Router salvo", () => {
+  assert.equal(againAnswers({ ...now(), protectDevice: 0 }, presets).protect, '12');
+  assert.equal(againAnswers({ ...now(), protectDevice: 40 }, presets).protect, '40');
+  const d = { ...againAnswers({ ...now(), protectDevice: 12 }, presets), protect: '30' };
+  assert.deepEqual(againStage(d, { ...now(), protectDevice: 12 }).fields, { protectDevice: 30 });
+  assert.deepEqual(againStage({ ...d, fireMode: 'sequential' }, { ...now(), protectDevice: 12 }).fields, { fireMode: 'sequential' });
 });

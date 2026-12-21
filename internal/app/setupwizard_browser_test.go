@@ -344,3 +344,48 @@ func TestChromeSetupFireModeHelp(t *testing.T) {
 	helpOK("Settings", "cfg-rt-fireMode-help", `[document.getElementById('cfg-rt-fireMode')]`)
 	b.check()
 }
+
+// In the wizard, Router salvo shows Sode's device number, which starts as the group and changes with it until the person
+// types another number. Finish saves it. One after another saves 0 (Protect off).
+func TestChromeSetupProtectFill(t *testing.T) {
+	b := startBrowser(t)
+	sim := startSim(t)
+	a := setupApp(t, func(c *config.Config) { c.Routers[0].Address = sim })
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { a.Run(ctx); close(done) }()
+	srv := httptest.NewServer(a.Handler(web.FS))
+	t.Cleanup(func() {
+		srv.CloseClientConnections()
+		srv.Close()
+		cancel()
+		<-done
+	})
+	type_ := func(id, text string) {
+		b.eval(`(() => { const i = document.getElementById('` + id + `'); i.focus(); i.value = '` + text + `'; i.dispatchEvent(new Event('input', {bubbles: true})); return true; })()`)
+	}
+	next := `document.getElementById('setup-next')`
+	b.open(srv.URL + "/")
+	b.waitFor("Welcome", `document.getElementById('setup-title')?.textContent === 'Set up Sode'`)
+	b.eval(`sessionStorage.clear(); true`)
+	type_("setup-name", "Ada")
+	type_("setup-pin", "2468")
+	type_("setup-pin2", "2468")
+	b.waitFor("Next", `!`+next+`.disabled`)
+	b.eval(next + `.click(); true`)
+	b.waitFor("Router", `!!document.getElementById('setup-router') && !`+next+`.disabled`)
+	b.waitFor("no device number for One after another", `!document.getElementById('setup-protect')`)
+	b.eval(`document.getElementById('setup-fireMode-native').click(); true`)
+	b.waitFor("Router salvo shows the device number 127 with its hint", `document.getElementById('setup-protect')?.value === '127'
+		&& document.getElementById('setup-protect').parentElement.querySelector('.sode__hint')?.textContent.includes('It starts as the Router salvo group')`)
+	type_("setup-group", "12")
+	b.waitFor("the device number changes with the group", `document.getElementById('setup-protect').value === '12' && !`+next+`.disabled`)
+	b.eval(next + `.click(); true`)
+	b.waitFor("Access", next+`.textContent === 'Finish' && !`+next+`.disabled`)
+	b.eval(next + `.click(); true`)
+	b.waitFor("Done", `document.getElementById('setup-title').textContent === 'Sode is set up'`)
+	if r := a.r().cfg.Routers[0]; r.FireMode != "native" || r.SalvoGroup != 12 || r.ProtectDevice != 12 {
+		t.Fatalf("router after Finish: fireMode %q group %d protectDevice %d", r.FireMode, r.SalvoGroup, r.ProtectDevice)
+	}
+	b.check()
+}

@@ -23,6 +23,8 @@ export function againAnswers(now, presets) {
     numberOffset: String(now.numberOffset ?? 1),
     fireMode: now.fireMode || 'sequential',
     group: String(now[GROUP_KEY] ?? 127),
+    // A saved 0 (Protect off) starts as the group, as in Settings > Routers.
+    protect: String(now.protectDevice > 0 ? now.protectDevice : (now[GROUP_KEY] ?? 127)),
     preset: was,
   };
 }
@@ -37,8 +39,11 @@ export function againStage(d, now, presets = []) {
     numberOffset: +d.numberOffset,
     fireMode: d.fireMode,
   };
-  // Sequential does not use the group, so a saved one stays.
-  if (d.fireMode === 'native') want[GROUP_KEY] = +d.group;
+  // Sequential does not use the group, so a saved one stays, and so does Sode's device number.
+  if (d.fireMode === 'native') {
+    want[GROUP_KEY] = +d.group;
+    want.protectDevice = +d.protect;
+  }
   const fields = {};
   for (const [k, v] of Object.entries(want)) if (v !== now[k]) fields[k] = v;
   const preset = d.preset && d.preset !== d.was ? presets.find((p) => p.key === d.preset) || null : null;

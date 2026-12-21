@@ -1,0 +1,1 @@
+- Changed: In Router salvo mode, Sode's device number for Protects starts as the Router salvo group. This is in Settings > Routers and in the setup wizard, when the number is 0. A hint tells where the number came from, and Save writes it. A saved 0 stays 0 until you save.

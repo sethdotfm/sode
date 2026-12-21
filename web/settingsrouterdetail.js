@@ -46,6 +46,8 @@ import {
   readValues,
   renumberDefault,
   groupNote,
+  protectFill,
+  protectNote,
   textsOf,
   tiesText,
   valueText,
@@ -58,7 +60,8 @@ const CHIPS_MAX = 64;
 
 let admin = false;
 // One item per router, in list order: the routers of the hello, then the routers to add. text: the input text of each
-// setting. removed: Remove on Save. uses: the routerUses answer of a removal, note: what the remove note shows.
+// setting. fill: Sode's device number is protectFill until a person types one. removed: Remove on Save. uses: the
+// routerUses answer of a removal, note: what the remove note shows.
 let items = [];
 let base = {}; // {key: value} as loaded or saved
 let vers = {};
@@ -205,6 +208,9 @@ function paintLevels(x) {
   $('cfg-rt-offset-note').textContent = offsetNote(x.text.levelWireOffset, v.levelNumbering);
   $('cfg-rt-default-note').textContent = v.defaultLevels === null ? '' : defaultNote(v);
   $('cfg-rt-salvo-note').textContent = groupNote(v.fireMode);
+  const pn = $('cfg-rt-protect-note');
+  pn.textContent = x.fill ? protectNote(x.text.protectDevice) : '';
+  pn.hidden = !pn.textContent;
   const count = Number.isInteger(v.levels) ? Math.min(Math.max(v.levels, 0), CHIPS_MAX) : 0;
   const on = new Set(v.defaultLevels === '' ? Array.from({ length: count }, (_, i) => i + 1) : levelsIn(v));
   const colors = S.cfg?.levelColors || [];
@@ -445,6 +451,7 @@ function onInput(e) {
     x.text.levelNumbering = e.target.value;
   } else x.text[attr] = attr === 'prefix' ? e.target.value.toUpperCase() : e.target.value;
   if (attr === 'prefix' && e.target.value !== x.text.prefix) e.target.value = x.text.prefix;
+  refill(x, attr);
   // A select or the numbering is left at once: check it and what depends on it (Matrix against Name requests).
   if (e.target.tagName === 'SELECT' || attr === 'levelNumbering') check(x, attr);
   else for (const a of RECHECK[attr] || []) if (shownErr.has(`${x.uid}/${a}`)) paintError(a, errorsOf(x)[a] || '');
@@ -453,6 +460,14 @@ function onInput(e) {
   paintLevels(x);
   paintFacts(x);
   changed();
+}
+
+// refill: Sode's device number changes with Multi destination and the Router salvo group until a person types one.
+function refill(x, attr) {
+  if (attr === 'protectDevice') x.fill = false;
+  if (!x.fill || (attr !== 'fireMode' && attr !== 'salvoGroup')) return;
+  x.text.protectDevice = protectFill(x.text);
+  if (sel === x.uid) inputOf('protectDevice').value = x.text.protectDevice;
 }
 
 // check shows the error of a setting the person left, and of the settings that depend on it.
@@ -493,7 +508,7 @@ $('router-ties-show').addEventListener('click', () => emit('tieLinesFor', sel));
 export function addRouter() {
   const n = ++addSeq;
   const prefix = freePrefix(items.map((x) => valuesOf(x).prefix));
-  const x = { uid: `new:${n}`, n, isNew: true, text: { ...NEW_ROUTER, prefix, title: `Router ${prefix}` }, removed: false, note: '' };
+  const x = { uid: `new:${n}`, n, isNew: true, text: { ...NEW_ROUTER, prefix, title: `Router ${prefix}` }, fill: true, removed: false, note: '' };
   items.push(x);
   sel = x.uid;
   paint();
@@ -508,6 +523,7 @@ export function stageFirstRouter(attr, value) {
   if (!x) return;
   if (attr === 'levelNumbering') x.text.defaultLevels = renumberDefault(x.text.defaultLevels, x.text.levelNumbering, value);
   x.text[attr] = String(value);
+  refill(x, attr);
   if (sel === x.uid) paint();
   changed();
   emit('saveSourceChanged');
@@ -532,10 +548,14 @@ function load(force = false) {
     base[removeKey(r.uid)] = false;
     vers[removeKey(r.uid)] = S.versions?.[removeKey(r.uid)];
     const old = was.get(r.uid);
+    // A saved 0 is the base, so the filled number shows as an edit and the one Save writes it.
+    const fill = text.protectDevice === '0';
+    if (fill) text.protectDevice = protectFill(text);
     return {
       uid: r.uid,
       isNew: false,
       text,
+      fill,
       removed: false,
       note: old?.note === 'list' || old?.note === 'error' ? old.note : '',
       uses: old?.uses,
@@ -641,6 +661,12 @@ addSaveSource({
     } else {
       base[key] = value;
       if (r.version) vers[key] = r.version;
+      // A saved number is the person's: it no longer changes with the group.
+      const x = attr === 'protectDevice' ? itemOf(keyRouter(key)) : null;
+      if (x) {
+        x.fill = false;
+        if (sel === x.uid) paintLevels(x);
+      }
     }
     // The hello with the new list came before this answer, so the rows follow it once the other fields are saved.
     if (attr === 'add' || attr === 'remove') queueMicrotask(() => load());

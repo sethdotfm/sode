@@ -208,3 +208,15 @@ test('problemText: the Save error names the router and the setting, then says wh
   // A router with no title shows "Router B": no doubled word.
   assert.ok(problemText([{ ...addr, name: 'Router B' }]).startsWith('Router B, Address: enter'));
 });
+
+test("Sode's device number starts as the Router salvo group only in Router salvo mode", async () => {
+  const { protectFill, protectNote } = await import('../routerdetailrules.js');
+  assert.equal(protectFill({ fireMode: 'native', salvoGroup: '12' }), '12');
+  assert.equal(protectFill({ fireMode: 'native', salvoGroup: ' 012 ' }), '12');
+  assert.equal(protectFill({ fireMode: 'sequential', salvoGroup: '12' }), '0');
+  // A group that does not read gives no number: Protect stays off.
+  assert.equal(protectFill({ fireMode: 'native', salvoGroup: '' }), '0');
+  assert.equal(protectFill({ fireMode: 'native', salvoGroup: '200' }), '0');
+  assert.equal(protectNote('12'), 'Filled from the Router salvo group. Save to turn Protect on with this number.');
+  assert.equal(protectNote('0'), '');
+});

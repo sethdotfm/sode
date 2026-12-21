@@ -278,7 +278,13 @@ const VIEW = {
                 { type: 'number', min: '0', max: '127' },
                 hint('group', 'Use a group that nothing else on the router uses.'),
               ),
-              el('div'),
+              field(
+                'setup-protect',
+                "Sode's device number",
+                d.protect,
+                { type: 'number', min: '0', max: '4095' },
+                'Sode sets Protects with this number. It starts as the Router salvo group. 0 is off.',
+              ),
             ),
           ]
         : []),
@@ -350,6 +356,7 @@ const KEYS = {
   'setup-router': 'router',
   'setup-levels': 'levels',
   'setup-group': 'group',
+  'setup-protect': 'protect',
 };
 
 function render(focus) {
@@ -413,6 +420,12 @@ $('setup-body').addEventListener('input', (e) => {
   const k = KEYS[t.id] || t.name;
   if (!d || !k) return;
   if (t.type === 'radio' && !t.checked) return;
+  // Sode's device number changes with the group until the person types another number.
+  if (k === 'group' && d.protect === d.group) {
+    d.protect = t.value;
+    const p = $('setup-protect');
+    if (p) p.value = t.value;
+  }
   d[k] = t.value;
   keep();
   if (k === 'router') {

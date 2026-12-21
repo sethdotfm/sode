@@ -287,3 +287,17 @@ test('the restore page lists the items the plan refused', () => {
   assert.deepEqual(restoreRefused({}), []);
   assert.deepEqual(restoreRefused(null), []);
 });
+
+test("Sode's device number starts as the Router salvo group and is sent only for Router salvo", () => {
+  const d = startAnswers({ fireMode: 'native', salvoGroup: 12 }, { env: { fireMode: 'SODE_FIRE_MODE', group: 'SODE_SALVO_GROUP' } });
+  assert.equal(d.protect, '12');
+  assert.equal(startAnswers({}, {}).protect, '127');
+  assert.equal(finishMessage({ ...filled(), fireMode: 'native', group: '12', protect: '12' }, 1).setup.protectDevice, 12);
+  assert.equal(finishMessage({ ...filled(), fireMode: 'native', group: '12', protect: '40' }, 1).setup.protectDevice, 40);
+  assert.equal(finishMessage({ ...filled(), fireMode: 'sequential', group: '12', protect: '12' }, 1).setup.protectDevice, 0);
+  const native = { ...filled(), router: '10.0.0.5:8910', levels: '17', fireMode: 'native', group: '12' };
+  const router = STEPS.findIndex(([k]) => k === 'router');
+  assert.equal(stepProblem({ ...native, protect: '4096' }, router), "Sode's device number is a number from 0 to 4095.");
+  assert.equal(stepProblem({ ...native, protect: '0' }, router), '');
+  assert.equal(stepProblem({ ...native, fireMode: 'sequential', protect: 'x' }, router), '');
+});
