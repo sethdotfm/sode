@@ -178,6 +178,12 @@ func TestChromeSetupWizard(t *testing.T) {
 		return lis.map((li) => li.className || '-').join(' ') === 'is-now is-done - -'
 			&& lis[2].querySelector('.sode-setup__dot').textContent === '3' && !!lis[1].querySelector('.sode-setup__dot .bl-icon');
 	})()`)
+	b.waitFor("the open, done and later steps each look different", `(() => {
+		const lis = [...document.querySelectorAll('#setup-steps li')];
+		const badge = (li) => (li.querySelector('.bl-num').classList.contains('bl-badge') ? 'badge' : li.querySelector('.bl-icon') ? 'check' : 'plain');
+		return lis.map(badge).join(' ') === 'badge check plain plain'
+			&& lis[0].querySelector('[aria-current="step"]') !== null && document.querySelectorAll('#setup-steps [aria-current]').length === 1;
+	})()`)
 	b.waitFor("a done chip's check is 1rem, the weight of a digit", `(() => {
 		const r = document.querySelector('#setup-steps .is-done .sode-setup__dot .bl-icon').getBoundingClientRect();
 		const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
