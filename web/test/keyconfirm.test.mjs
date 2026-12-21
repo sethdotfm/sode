@@ -198,8 +198,47 @@ test('keyConfirm: a main-page plan of 1 route', async () => {
 test('keyConfirm: a main-page plan of 128 routes lists every one', async () => {
   const { c, got, plan, body } = await mainPage(128);
   assert.match(body, /Source Cam 1 to 128 destinations: (Mon \d+, ){6}Mon 7 and 121 more\?/, 'the question names the first ones');
-  for (const i of [1, 64, 128]) assert.ok(body.includes(`${i}/128 Mon ${i} `), `item ${i} listed`);
+  assert.ok(body.includes('128 routes, 128 change'), 'the head line counts the routes');
+  assert.ok(body.includes('DestinationCurrentlyWill get'), 'the preview table has its column heads');
+  for (const i of [1, 64, 128]) assert.match(body, new RegExp(` Mon ${i}unknown Cam 1( |Press|$)`), `route ${i} listed`);
   c.key(key(shownKey()));
   assert.equal(got.take[0], plan);
   assert.equal(got.take[0].items.length, 128);
+});
+
+test('takePreview: the main page counts a route already there, and leaves out protected levels first', async () => {
+  const m = await import('./all.mjs');
+  const { previewModel } = await import('../previewrules.js');
+  const { routerData } = m;
+  routerData('').levels = [{ ui: 1 }, { ui: 2 }];
+  routerData('').levelBy = new Map([1, 2].map((u) => [u, {}]));
+  routerData('').tally = new Map([
+    [
+      1,
+      new Map([
+        [1, 0],
+        [2, 0],
+      ]),
+    ],
+  ]);
+  const it = (k, x) => ({ n: x, num: x + 1, name: `${k}${x + 1}`, label: `${k}${x + 1}` });
+  const plan = m.patchPlan(
+    it('Cam ', 0),
+    [0, 1, 2].map((x) => it('Mon ', x)),
+    [1, 2],
+  );
+  const prot = new Map([[plan.items[2], { levels: [2], holds: [{ kind: 'other', who: 'Panel 1' }] }]]);
+  const model = previewModel(m.takePreview({ ...plan, warnings: ['Source 9: not on the router'] }, prot));
+  assert.equal(model.head, '3 routes, 2 change, 1 already there, 2 left out');
+  assert.deepEqual(
+    model.rows.map((r) => [r.dst?.label ?? '', r.state, r.levels]),
+    [
+      ['', 'out', undefined],
+      ['Mon 3', 'out', [2]],
+      ['Mon 1', 'change', [1, 2]],
+      ['Mon 2', 'there', [1, 2]],
+      ['Mon 3', 'change', [1]],
+    ],
+  );
+  routerData('').tally = new Map();
 });

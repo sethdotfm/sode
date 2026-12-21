@@ -118,15 +118,17 @@ func TestChromeGridPanelTake(t *testing.T) {
 		b.call("Input.dispatchKeyEvent", map[string]any{"type": typ, "key": "Enter", "code": "Enter", "windowsVirtualKeyCode": 13})
 	}
 	b.waitFor("the confirm asks for both routes", `!document.getElementById('confirm').hidden`)
-	// The question counts the routes. Each route is one line of text in destination number order: the destination,
-	// the new source, what it replaces and the levels. Both routes have the same levels, so no level bar shows.
+	// The question counts the routes. The preview table has one row for each destination, in destination number order.
+	// A row gives the destination, its levels, what it has now and the source it will get.
 	if q := b.eval(`document.querySelector('#confirm-body > div').textContent`).(string); q != "Take 2 routes?" {
 		t.Errorf("the confirm asks %q", q)
 	}
-	rows := b.eval(`[...document.querySelectorAll('#confirm-body .sode-gridpanel__plan-row')].map((r) => r.textContent).join('|')`).(string)
-	if lines := strings.Split(rows, "|"); len(lines) != 2 || !strings.HasPrefix(lines[0], "3 DSM1: ") || !strings.HasPrefix(lines[1], "4 DSM2: ") ||
-		!strings.Contains(rows, " replaces ") || !strings.Contains(lines[0], " on level") || b.eval(`!!document.querySelector('#confirm-body .sode__bar')`) != false {
-		t.Errorf("the confirm's routes are %q", rows)
+	if h := b.eval(`document.querySelector('#confirm-body .sode-preview__head').textContent`).(string); h != "2 routes, 2 change" {
+		t.Errorf("the preview's head line is %q", h)
+	}
+	rows := b.eval(`[...document.querySelectorAll('#confirm-body .sode-preview tbody tr')].map((r) => [r.querySelector('.sode-preview__name').textContent, ...[...r.cells].slice(1).map((c) => c.textContent)].join(';') + (r.querySelector('.sode-preview__levels') ? ';bar' : '')).join('|')`).(string)
+	if lines := strings.Split(rows, "|"); len(lines) != 2 || !strings.HasPrefix(lines[0], "3 DSM1;") || !strings.HasPrefix(lines[1], "4 DSM2;") || !strings.HasSuffix(lines[0], ";bar") {
+		t.Errorf("the preview's rows are %q", rows)
 	}
 	if p := b.eval(`document.querySelector('#confirm-body .sode__prompt').textContent`).(string); !strings.HasSuffix(p, " to take. Press Esc to cancel.") {
 		t.Errorf("the confirm's foot is %q", p)
@@ -461,7 +463,7 @@ func TestChromeGridPanelLevels(t *testing.T) {
 	b.eval(gridXp(12, 4) + `.click()`)
 	b.waitFor("a press stages", gridXp(12, 4)+`.dataset.s === 'staged'`)
 	gridKey(b, "Enter")
-	b.waitFor("the confirm shows the typed levels", `!document.getElementById('confirm').hidden && document.querySelector('#confirm-body .sode-gridpanel__plan-row')?.textContent.endsWith(' on levels 3, 5')`)
+	b.waitFor("the confirm shows the typed levels", `!document.getElementById('confirm').hidden && document.querySelector('#confirm-body .sode-preview tbody .sode-preview__levels')?.getAttribute('aria-label') === 'Levels 3, 5'`)
 	b.shot("levels-confirm")
 	gridConfirm(b)
 	b.check()

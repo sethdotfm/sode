@@ -4,13 +4,16 @@
 // choices, so a person who chose wrong loses nothing. A Reserved tie line is named here, so the picker does not ask
 // about it a second time (asksReserve).
 
-import { el, on, icon, routerData, commitLook } from './core.js';
+import { el, on, icon, routerData, routerOfItem, commitLook, labelNode, tallyText } from './core.js';
 import { focusBox } from './dialogkeys.js';
 import { modal } from './modal.js';
 import { lockout } from './lockout.js';
 import { churnKey } from './lockrules.js';
 import { keyLabel } from './keys.js';
-import { levelsPhrase } from './levelview.js';
+import { levelsPhrase, levelText } from './levelview.js';
+import { previewLevels } from './plans.js';
+import { bySource } from './routes.js';
+import { previewNodes } from './preview.js';
 import { srcOf, dstOf, chainText, endChip, viaChip, hitsOf } from './tiepicker.js';
 import { tone } from './tones.js';
 
@@ -77,7 +80,11 @@ export function reviewTake(o) {
   const n = o.picks.reduce((a, p) => a + p.names.length, 0);
   ui.count.textContent = [o.head, `${n} ${n === 1 ? 'tie line' : 'tie lines'}`].filter(Boolean).join(': ');
   const hint = o.back ? 'Esc goes back to the tie lines and keeps your choices.' : 'Esc cancels.';
-  ui.body.replaceChildren(...o.picks.flatMap(routeNodes), el('div', 'sode__prompt', 'Press ', keyEl, ' to take.', el('span', 'bl-hint sode__hint', hint)));
+  ui.body.replaceChildren(
+    ...previewNodes(tiePreview(o.picks), DRAW),
+    ...o.picks.flatMap(routeNodes),
+    el('div', 'sode__prompt', 'Press ', keyEl, ' to take.', el('span', 'bl-hint sode__hint', hint)),
+  );
   ui.back.hidden = !o.back;
   ui.take.replaceChildren('Take ', cap);
   ui.take.setAttribute('aria-keyshortcuts', key.toUpperCase());
@@ -96,6 +103,29 @@ export function reviewTake(o) {
   ui.body.scrollTop = 0;
   focusBox(ui.dialog, { preventScroll: true });
 }
+
+// The preview table (preview.js) above the tie line rows: each destination with what it has now and the typed source it
+// will show. The destination's own router names Currently, so a tie route never reads as already there.
+function tiePreview(picks) {
+  const routes = picks.map(({ route }) => {
+    const src = srcOf(route.src);
+    const dst = dstOf(route.dst);
+    const uid = routerOfItem(dst);
+    const levels = [...route.levels].sort((a, b) => a - b);
+    const now = bySource(dst.n, levels, uid).map((r) => ({
+      id: r.src == null || r.src < 0 || r.via ? null : `${uid} ${r.src}`,
+      levels: r.levels,
+      show: tallyText(r.src, uid),
+    }));
+    return { dst, dstShow: labelNode(dst), uid, will: [{ id: `${routerOfItem(src)} ${src.n}`, levels, show: labelNode(src) }], now };
+  });
+  return { routes };
+}
+
+const DRAW = {
+  bar: (levels, row) => previewLevels(levels, row.uid),
+  words: (levels, row) => `Level${levels.length === 1 ? '' : 's'} ${levelText(levels, row.uid)}`,
+};
 
 // routeNodes: one route as a chain of chips, then what its take changes, then each Reserved tie line by name.
 function routeNodes(pick) {

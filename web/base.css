@@ -422,6 +422,39 @@
   flex-direction: column;
   gap: var(--bl-space-5);
 }
+/* The take preview (preview.js) in every take Confirm: the table scrolls in its panel with a big scroll bar, so the head
+   line and the prompt stay in view. Cells wrap, so a long name cuts nothing off. */
+.sode-preview__scroll {
+  max-height: clamp(8rem, 45vh, 36rem);
+  overflow: auto;
+}
+/* The panel never makes its dialog or sheet wider: at a phone width and a large Scale the table scrolls sideways in
+   it, as WCAG 1.4.10 allows for a data table. */
+.sode-preview {
+  min-width: 0;
+}
+.sode-preview__dst {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bl-space-2);
+}
+.sode-preview__levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bl-space-1);
+}
+.sode-preview__srcs > div {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bl-space-2) var(--bl-space-3);
+}
+.sode-preview__badge {
+  margin-right: var(--bl-space-3);
+}
+.sode-preview__srcs .sode-preview__badge {
+  margin-right: 0;
+}
 /* A plan item in the take confirm; a Grid panel's confirm uses them too. */
 .sode__plan-item {
   display: flex;

@@ -88,7 +88,7 @@ test('a Broken part is left out though its number is still shown', async () => {
     plan.items.map((it) => [it.groups[0].src.n, it.dst.n]),
     [[1, 2]],
   );
-  assert.equal(plan.warnings.length, 0, 'the Broken banner names it, not the confirm');
+  assert.deepEqual(plan.warnings, ['Source 1: Broken'], 'the preview lists it as left out, with the reason');
   assert.equal(m.presetPlan(m.normPreset(sv('Studio')), [1]).items.length, 1);
 });
 
