@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/sethdotfm/sode/internal/config"
 )
 
 // Save as preset beside Take: from full patch boxes, a click and Enter save the boxes' routes as a preset in Me. It has
@@ -15,7 +17,7 @@ import (
 func TestChromePresetSaveAs(t *testing.T) {
 	b := startBrowser(t)
 	sim := startSim(t)
-	a := simApp(t, sim)
+	a := simApp(t, sim, func(c *config.Config) { c.Users[0].Role, c.Routers[0].ProtectDevice = config.RoleAdministrator, 126 })
 	srv := seamServer(t, a)
 	waitNamesAndTally(t, a, userKey(t, a, "Ana"))
 	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 1440, "height": 900, "deviceScaleFactor": 1, "mobile": false})
@@ -117,6 +119,50 @@ func TestChromePresetSaveAs(t *testing.T) {
 
 	b.eval(`document.getElementById('preset-save-cancel').click(); true`)
 	b.waitFor("Cancel closes the dialog", `!document.getElementById('preset-save')`)
+
+	// With more than one route and one left out (DSM 2 is Protected), the two tables are still the same.
+	ana := userKey(t, a, "Ana")
+	if rec := apiSend(a, "POST", "/api/v1/protected/3", ana, ""); rec.Code != 200 {
+		t.Fatalf("protect: %d %s", rec.Code, rec.Body)
+	}
+	b.waitFor("the page sees the Protect", `import('./protects.js').then((m) => m.holdsAt(3, [1], '').levels.length > 0)`)
+	b.eval(`document.getElementById('src').focus(); true`)
+	realKey(b, "Escape", "Escape", 27)
+	b.waitFor("Esc clears the boxes", `!document.getElementById('src').value`)
+	popTyped(b, "src", "CAM 2")
+	b.eval(`document.getElementById('dst').focus(); true`)
+	b.call("Input.insertText", map[string]any{"text": "DSM 1-3"})
+	b.waitFor("three DSM rows", `document.querySelectorAll('#dst-menu [role="option"]').length === 3`)
+	realKey(b, "Tab", "Tab", 9)
+	b.waitFor("Save as preset is on", `!document.getElementById('save-preset').disabled`)
+	table := func(root string) string {
+		return b.eval(`[...document.querySelectorAll('` + root + ` .sode-preview__head, ` + root + ` .sode-preview__table')].map((n) => n.outerHTML).join('')`).(string)
+	}
+	b.eval(`document.getElementById('save-preset').click(); true`)
+	b.waitFor("the dialog opens", `!!document.getElementById('preset-save-name')?.offsetParent`)
+	several := table("#preset-save")
+	if rows := b.eval(`[...document.querySelectorAll('#preset-save .sode-preview tbody tr')].map((r) => r.dataset.state).join()`).(string); rows != "out,change,change" {
+		t.Errorf("the preview rows are %q, want the left-out row and two routes", rows)
+	}
+	b.eval(`document.getElementById('preset-save-cancel').click(); true`)
+	b.waitFor("Cancel closes the dialog", `!document.getElementById('preset-save')`)
+	b.eval(`document.getElementById('patch').click(); true`)
+	b.waitFor("the confirm opens", `!document.getElementById('confirm').hidden`)
+	if got := table("#confirm-body"); got != several {
+		t.Errorf("with a left-out row, the Save table is\n%s\nthe Confirm table is\n%s", several, got)
+	}
+	b.eval(`document.getElementById('confirm-cancel').click(); true`)
+	b.waitFor("the confirm closes", `document.getElementById('confirm').hidden`)
+	if rec := apiDo(a, "DELETE", "/api/v1/protected/3", ana, nil); rec.Code != 200 {
+		t.Fatalf("unprotect: %d %s", rec.Code, rec.Body)
+	}
+	b.waitFor("the page sees the Protect go", `import('./protects.js').then((m) => !m.holdsAt(3, [1], '').levels.length)`)
+	b.eval(`document.getElementById('src').focus(); true`)
+	realKey(b, "Escape", "Escape", 27)
+	b.waitFor("Esc clears the boxes", `!document.getElementById('src').value`)
+	popTyped(b, "src", "CAM 2")
+	popTyped(b, "dst", "DSM 1")
+	b.waitFor("Save as preset is on", `!document.getElementById('save-preset').disabled`)
 
 	// The Grid popup's Save as preset, beside its Take, opens the dialog over the popup on what Take would take.
 	b.eval(`document.getElementById('src').focus(); true`)
