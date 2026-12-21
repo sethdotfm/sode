@@ -88,6 +88,10 @@ func TestChromeRoleColors(t *testing.T) {
 	sizeTo(b, 1440, 900)
 	b.open(srv.URL + "/")
 	b.waitFor("the page is up with History and the bookmark", `document.documentElement.dataset.conn === 'up' && !!document.querySelector('.sode__end--src') && !!document.querySelector('[data-bookmark]')`)
+	// The main page Take is amber only with a route to take (owner), so the boxes get one first.
+	popTyped(b, "src", "Zoom 1")
+	popTyped(b, "dst", "DSM1")
+	b.waitFor("the Take has a route to take", `document.getElementById('patch').classList.contains('bl-btn--commit')`)
 	has("the Take shows the Take color", "#patch", "backgroundColor", take)
 	has("the Confirm button shows the Take color", "#confirm-ok", "backgroundColor", take)
 	has("the Source box strip shows the Source color", "#src", "backgroundImage", source)
@@ -125,7 +129,7 @@ func TestChromeRoleColors(t *testing.T) {
 	// An unsaved Save has the Take color.
 	b.eval(`document.getElementById('settings-open').click(); true`)
 	b.waitFor("Settings", `!!document.getElementById('cfg-role-take')?.offsetParent`)
-	b.eval(`(() => { const f = document.getElementById('cfg-hidden'); f.value = '9'; f.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`)
+	b.eval(`(() => { const f = document.getElementById('cfg-hidden'); window.__hidden = f.value; f.value = '9'; f.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`)
 	has("an unsaved Save shows the Take color", "#settings-save", "backgroundColor", take)
 	readable("unsaved Save", "#settings-save")
 	b.eval(`document.getElementById('cfg-role-take').scrollIntoView({ block: 'center' }); true`)
@@ -133,6 +137,10 @@ func TestChromeRoleColors(t *testing.T) {
 	if v := fmt.Sprint(b.eval(`document.getElementById('cfg-role-source').value`)); v != source {
 		t.Errorf("the Source color field shows %q, want %q", v, source)
 	}
+	// The typed route gave the page a user gesture, so unsaved Settings would now stop the next page load with a
+	// leave prompt. Undo the edit first.
+	b.eval(`(() => { const f = document.getElementById('cfg-hidden'); f.value = window.__hidden; f.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`)
+	b.waitFor("Save has no unsaved edit", `!document.getElementById('settings-save').classList.contains('bl-btn--commit')`)
 
 	// Each fill with a dark and a light chosen color: the first set is the config's, the second turns each one round.
 	sets := []struct{ name, source, destination, preset string }{
