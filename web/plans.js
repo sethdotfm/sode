@@ -35,6 +35,7 @@ import { strong, destPart, takeQuestion, planItemHead } from './confirmtext.js';
 import { noteSent, noteOwn } from './stepback.js';
 import { tone } from './tones.js';
 import { previewNodes, levelSwatches } from './preview.js';
+import { nowRows } from './previewrules.js';
 export { showResult, resultNode } from './banner.js';
 export { nameStem } from './boxlist.js';
 
@@ -473,18 +474,32 @@ function itemSummary(item, boxed, prot, since) {
   ].filter(Boolean);
 }
 
+// What a destination of router uid has now on levels, as a preview route's now. via is true when a source through a
+// tie line is not known here (the tie confirm reads the destination's own router).
+export const nowOf = (n, levels, uid, via = false) =>
+  nowRows(
+    bySource(n, levels, uid),
+    (r) => (via && r.via ? null : `${uid} ${r.src}`),
+    (r) => tallyText(r.src, uid),
+  );
+
+// The left-out parts of a plan as preview rows: its own (out: a preset or the Grid popup names each destination), else
+// one row for each warning.
+const leftOutParts = (plan) => (plan.out ? plan.out.map((o) => ({ ...o })) : (plan.warnings || []).map((reason) => ({ reason })));
+
 // A take as the preview table wants it (preview.js): the plan's warnings and its protected levels are left out, the rest
 // are its routes. A mixed plan lists the boxes' destinations first, as planQuestion names them; a staged group says so.
 export function takePreview(plan, prot = new Map()) {
   const boxed = (i) => i.groups.some((g) => !g.staged);
   const items = plan.mixed ? [...plan.items.filter(boxed), ...plan.items.filter((i) => !boxed(i))] : plan.items;
-  const out = (plan.warnings || []).map((reason) => ({ reason }));
+  const out = leftOutParts(plan);
   const routes = [];
   for (const i of items) {
     const uid = routerOfItem(i.dst);
+    const key = `${uid} ${i.dst.n}`;
     const p = prot.get(i);
     const held = new Set(p?.levels || []);
-    if (p) out.push({ dst: i.dst, dstShow: labelNode(i.dst), levels: p.levels, uid, reason: protectedText(p) });
+    if (p) out.push({ dst: i.dst, key, dstShow: labelNode(i.dst), levels: p.levels, uid, reason: protectedText(p) });
     const will = i.groups
       .map((g) => ({
         id: `${routerOfItem(g.src)} ${g.src.n}`,
@@ -495,12 +510,7 @@ export function takePreview(plan, prot = new Map()) {
       .filter((g) => g.levels.length || !i.groups.some((x) => x.levels.length));
     if (!will.length) continue;
     const all = [...new Set(will.flatMap((g) => g.levels))].sort((a, b) => a - b);
-    const now = bySource(i.dst.n, all, uid).map((r) => ({
-      id: r.src == null || r.src < 0 ? null : `${uid} ${r.src}`,
-      levels: r.levels,
-      show: tallyText(r.src, uid),
-    }));
-    routes.push({ dst: i.dst, dstShow: labelNode(i.dst), will, now, uid });
+    routes.push({ dst: i.dst, key, dstShow: labelNode(i.dst), will, now: nowOf(i.dst.n, all, uid), uid });
   }
   return { routes, out };
 }
@@ -513,7 +523,8 @@ export function previewLevels(levels, uid) {
   return levelSwatches(levels.map((u) => rd.levelBy.get(u)).filter(Boolean), `Levels ${rt}${levelText(levels, uid)}`);
 }
 
-const PREVIEW_DRAW = {
+// How the main page draws a preview's levels; the tie confirm (tieconfirm.js) uses it too.
+export const PREVIEW_DRAW = {
   bar: (levels, row) => previewLevels(levels, row.uid),
   words: (levels, row) => `Level${levels.length === 1 ? '' : 's'} ${levelText(levels, row.uid)}`,
 };

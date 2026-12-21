@@ -53,8 +53,11 @@ export function previewNodes(take, draw) {
     el('thead', null, el('tr', null, ...HEADS.map((h) => el('th', { scope: 'col' }, h)))),
     el('tbody', null, ...m.rows.map((r) => rowNode(r, draw))),
   );
+  // Each count is a number (bl-num); the commas and words are text.
+  const head = m.parts.flatMap(([n, words], i) => [i ? ', ' : null, el('span', 'bl-num', String(n)), ` ${words}`]).filter(Boolean);
+  // Nothing in the table takes focus, so the region does: a keyboard scrolls it (llms.txt, bl-grid-body).
   return [
-    el('div', 'bl-text-strong sode-preview__head', m.head),
-    el('div', 'bl-panel sode-preview', el('div', { class: 'sode-preview__scroll', role: 'region', 'aria-label': 'Routes of the take' }, table)),
+    el('div', 'bl-text-strong sode-preview__head', ...head),
+    el('div', 'bl-panel sode-preview', el('div', { class: 'sode-preview__scroll', role: 'region', tabindex: '0', 'aria-label': 'Routes of the take' }, table)),
   ];
 }

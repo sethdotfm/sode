@@ -13,7 +13,7 @@ import { browserPresets, profilePresets } from './editortargets.js';
 import { labeled } from './widgets.js';
 import { modal } from './modal.js';
 import { itemLinkBox } from './itemlinkview.js';
-import { saveAsName } from './exportfmt.js';
+import { saveAsName, NAME_MAX } from './exportfmt.js';
 import { scopeLabel, scopeOptions } from './scopes.js';
 import { carryNames } from './presetref.js';
 import { presetStatus } from './brokenview.js';
@@ -131,7 +131,7 @@ on('presets', () => {
 const pick = el('select', 'bl-select');
 pick.setAttribute('aria-label', 'Preset');
 const nameIn = el('input', 'bl-input');
-nameIn.maxLength = 32;
+nameIn.maxLength = NAME_MAX;
 nameIn.autocomplete = 'off';
 const scopeIn = el('select', 'bl-select');
 scopeIn.setAttribute('aria-label', 'Save for');
@@ -145,7 +145,7 @@ const saveBtn = btn('', 'Save', () => save());
 const linkUI = itemLinkBox();
 const saveAsBtn = btn('', 'Save as…', () => askSaveAs());
 const asName = el('input', 'bl-input');
-asName.maxLength = 32;
+asName.maxLength = NAME_MAX;
 asName.autocomplete = 'off';
 const asScope = el('select', 'bl-select');
 asScope.setAttribute('aria-label', 'Save the copy for');
@@ -668,7 +668,7 @@ function closeSaveAs() {
   saveAsBtn.focus();
 }
 function saveAs() {
-  const name = asName.value.trim().slice(0, 32);
+  const name = asName.value.trim().slice(0, NAME_MAX);
   const dest = asScope.value;
   const bad = (msg) => {
     asName.classList.add('bl-input--invalid');

@@ -1,7 +1,9 @@
 // Save as preset (presetsave.js): pure parts. A take plan (plans.js) is what the place would take. That is the
 // boxes and staged routes of the main page or the Grid popup, or the Redo of a History Group.
 
-const NAME_MAX = 32;
+import { NAME_MAX } from './exportfmt.js';
+import { plural } from './previewrules.js';
+
 const runes = (s) => [...s];
 const cut = (s, max) => runes(s).slice(0, max).join('').trimEnd();
 
@@ -28,9 +30,8 @@ export function planItems(plan, routerOf) {
 
 const endName = (it) => (it.name || it.label || String(it.n)).trim();
 const endKey = (it) => `${it.router || ''} ${it.n}`;
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-// suggestName: a name for the plan's routes that no name in taken has (case is ignored), at most 32 characters.
+// suggestName: a name for the plan's routes that no name in taken has (case is ignored), at most NAME_MAX characters.
 // "CAM 1 to MON 1", "CAM 1 to 3 destinations", "2 sources to 3 destinations". A name in use gets " 2", " 3" and so on.
 export function suggestName(plan, taken) {
   const srcs = new Map();

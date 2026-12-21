@@ -12,6 +12,7 @@ import { scopeLabel, scopeOptions, presetScope } from './scopes.js';
 import { globalSaver, profileSaver, scopeWriter } from './globalsave.js';
 import { presetsIn, normPreset, presetProblem, presetsProblem, replacePreset, saveLocalPreset, deleteLocalPreset, saved } from './presetstore.js';
 import { planItems, suggestName } from './presetsaverules.js';
+import { NAME_MAX } from './exportfmt.js';
 
 export const SAVE_WORD = 'Save as preset';
 const SAVE_TIP = 'Save these routes as a preset. Nothing goes to the router.';
@@ -64,7 +65,7 @@ export function savePreset(plan, back = document.activeElement) {
   const scopeIn = el('select', { class: 'bl-select', id: 'preset-save-scope' });
   scopeIn.append(...scopeOptions(hasUser).map(([id, label]) => new Option(label, id)));
   scopeIn.value = presetScope(hasUser);
-  const nameIn = el('input', { class: 'bl-input', id: 'preset-save-name', maxLength: 32, autocomplete: 'off', spellcheck: false });
+  const nameIn = el('input', { class: 'bl-input', id: 'preset-save-name', maxLength: NAME_MAX, autocomplete: 'off', spellcheck: false });
   // The suggested name is free in the scope that Save for shows; a change of scope keeps a typed name.
   let typed = false;
   const suggest = () => {

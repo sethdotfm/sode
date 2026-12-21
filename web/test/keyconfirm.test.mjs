@@ -229,7 +229,7 @@ test('takePreview: the main page counts a route already there, and leaves out pr
   );
   const prot = new Map([[plan.items[2], { levels: [2], holds: [{ kind: 'other', who: 'Panel 1' }] }]]);
   const model = previewModel(m.takePreview({ ...plan, warnings: ['Source 9: not on the router'] }, prot));
-  assert.equal(model.head, '3 routes, 2 change, 1 already there, 2 left out');
+  assert.equal(model.head, '3 routes, 2 change, 1 already there, 1 partly left out, 1 left out');
   assert.deepEqual(
     model.rows.map((r) => [r.dst?.label ?? '', r.state, r.levels]),
     [
