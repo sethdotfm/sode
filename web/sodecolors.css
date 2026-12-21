@@ -76,8 +76,8 @@
   color: inherit;
 }
 
-/* A display cell's own color (editor Cell tab > Color; owner 2026-12-20; its kitlook ALLOW entry waits for the owner's
-   confirmation). cellcolor.js puts --sode-cell-c and a data-tone mark on a Current Source, Panel Name, Instance Name,
+/* A display cell's own color (editor Cell tab > Color; owner 2026-12-20; the owner accepted its kitlook ALLOW entry on
+   2026-12-21). cellcolor.js puts --sode-cell-c and a data-tone mark on a Current Source, Panel Name, Instance Name,
    Page Name or Info square, on the panel page and in the editor. Muted mixes the color into the control fill, as the
    kit's idle colors do, and takes the ink below. Saturated (stored as solid) fills with the color and takes the ink
    that cellcolor.js works out. No Role color applies to these kinds, so a cell's own color always wins. */

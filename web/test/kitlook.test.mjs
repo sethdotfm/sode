@@ -539,7 +539,7 @@ export const ALLOW = [
     sel: /^:root\[data-sode-(source|destination|preset)\] /,
     prop: /^(color|background-(color|image|position|repeat|size)|--sode-fill)$/,
     max: 15,
-    why: 'Words on a chosen Source, Destination or Preset color, and on a Grid name with the chosen color mixed in, take black or white ink at 4.5:1; Preset squares and preset bookmarks carry the Preset color',
+    why: 'Words on a chosen Source, Destination or Preset color, and on a Grid name with the chosen color mixed in, take black or white ink at 4.5:1; Preset squares and preset bookmarks carry the Preset color (owner accepted 2026-12-21)',
     ref: 'ADR 0014 addendum 2026-12-20; KIT-FEEDBACK.md: Role colors chosen by the user',
   },
   {
@@ -548,8 +548,8 @@ export const ALLOW = [
     sel: /^:is\(\.sode-panel__cell, \.sode-ed__sq\)\[data-tone(="solid")?\]$/,
     prop: /^(--sode-fill|background-color|color)$/,
     max: 3,
-    why: 'Pending: waits for the owner to confirm this entry. A display cell (Current Source, Panel Name, Instance Name, Page Name, Info) fills with its own color, Muted into the control fill or Saturated, and its words take black or white ink at 4.5:1. The owner asked for the fills (2026-12-20: a color for each square on square types with no global color), but the ticket says no new ALLOW entry without the owner',
-    ref: 'docs/panels-design.md, Cell color; ADR 0014 addendum 2026-12-20 (Cell colors, pending); KIT-FEEDBACK.md: Cell colors chosen by the user',
+    why: 'Owner accepted this entry on 2026-12-21. A display cell (Current Source, Panel Name, Instance Name, Page Name, Info) fills with its own color, Muted into the control fill or Saturated, and its words take black or white ink at 4.5:1. The owner asked for the fills (2026-12-20: a color for each square on square types with no global color)',
+    ref: 'docs/panels-design.md, Cell color; ADR 0014 addendum (Cell colors, accepted 2026-12-21); KIT-FEEDBACK.md: Cell colors chosen by the user',
   },
 ];
 export const allowOf = (d) => ALLOW.find((a) => a.file.test(d.file ?? '') && a.sel.test(`${d.at} ${d.sel}`.trim()) && a.prop.test(d.prop));

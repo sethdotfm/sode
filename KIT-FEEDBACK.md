@@ -647,6 +647,6 @@ Types:
 - **Where:** web/sodecolors.css, web/cellcolor.js
 - **What happened:** A panel's display cells (Current Source, Panel Name, Instance Name, Page Name, Info) can have a color of the user's choice, muted into the control fill or solid (owner 2026-12-20). The kit has no part or modifier that takes a color at run time with an ink that reads on it in both themes.
 - **What was expected:** A documented custom property on `bl-panel` or `bl-btn` for a fill color, from which the kit works out a muted fill and a black or white ink for the theme in use.
-- **Workaround:** cellcolor.js puts `--sode-cell-c` and `data-tone` on the cell. sodecolors.css mixes the muted fill and works out its ink from the fill's linear channels with relative color syntax. A Saturated fill (stored as `solid`) takes the role colors' ink. Its kitlook `ALLOW` entry ("Cell colors") waits for the owner's confirmation (ADR 0014 addendum 2026-12-20, Pending).
+- **Workaround:** cellcolor.js puts `--sode-cell-c` and `data-tone` on the cell. sodecolors.css mixes the muted fill and works out its ink from the fill's linear channels with relative color syntax. A Saturated fill (stored as `solid`) takes the role colors' ink. The owner accepted its kitlook `ALLOW` entry ("Cell colors") on 2026-12-21 (ADR 0014 addendum).
 - **Found by:** agent
 - **Reported:** no
