@@ -101,6 +101,14 @@ func TestChromeGridPanelDesign(t *testing.T) {
 		t.Error("the Destination bar's names do not start at one x past a number column with a --bl-space-3 gap")
 	}
 
+	// The names and their role bars have the kit's control corners, as the rest of the kit has. The crosspoints keep
+	// square corners.
+	corner := b.tokenPx(".sode-gridpanel__dst", "--bl-radius-control")
+	for _, sel := range []string{".sode-gridpanel__top .sode-gridpanel__src", ".sode-gridpanel__side .sode-gridpanel__dst"} {
+		near(sel+" corner", px(`parseFloat(getComputedStyle(document.querySelector('`+sel+`')).borderTopLeftRadius)`), corner)
+	}
+	near("a crosspoint's corner", px(`parseFloat(getComputedStyle(`+gridXp(3, 3)+`).borderTopLeftRadius) || 0`), 0)
+
 	// The deck's stacks (C2-45). Each rule has the same room on its two sides. The Levels box and Select all are one
 	// pick high, as the search boxes are. The Filter switch has no box of its own.
 	bx := b.boxes("#panel-lvl", ".sode-gridpanel__rule--1", `.sode-gridpanel__find[data-kind="srcs"]`, ".sode-gridpanel__find-mode",

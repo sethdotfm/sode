@@ -82,8 +82,8 @@ export const rightsAllow = (rights, list, v, router) => {
   return !Array.isArray(l) || l.some((x) => (x && typeof x === 'object' ? x.n : x) === v);
 };
 
-// ties: the panel's tie line setting is Reserved (tiesOn in paneltierules.js), so a press can stage a route across
-// routers.
+// ties: the panel's tie line setting is Reserved (tiesOn in paneltierules.js), or the main page's Grid popup is the
+// caller (crossOk). Then a press can stage a route across routers.
 export function envFrom(tally, protectedReply, presetsReply = {}, rights = null, ties = false) {
   const rows = new Map();
   const via = new Map();

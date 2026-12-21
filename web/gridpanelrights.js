@@ -16,7 +16,8 @@ export function otherSources(env, dst, shown) {
 }
 
 // Any protected level protects the whole destination, as on a Buttons panel. A source and a destination on two routers
-// need the panel's tie line setting Reserved (env.ties). null when the press can stage.
+// need env.ties (crossOk in gridpanelmode.js). On a panel, its Tie lines setting must be Reserved. null when the press
+// can stage.
 export const pressRefusal = ({ src, dst }, env) =>
   env.protectedDsts.has(dst) ? { code: 'protected', dst } : acrossRouters(src, dst) && !env.ties ? { code: 'across-routers', src, dst } : null;
 

@@ -27,6 +27,7 @@ const files = walk(root)
 const allowInnerHTML = new Map([['test/elrules.test.mjs', 'checks that el() refuses the key']]);
 const allowRadius = new Map([
   ['sodeparts.css', "the Sode chip's --bl-radius-control corners (ADR 0015, O1)"],
+  ['gridpanel.css', "the Grid names' --bl-radius-control corners (owner, 2026-12-20: use the kit radius tokens)"],
   ['test/kitlook.test.mjs', 'names the property in the Cursor and location marks ALLOW entry'],
 ]);
 
@@ -43,7 +44,7 @@ test('no innerHTML in web sources', () => {
   scan(['.js', '.mjs'], 'inner' + 'HTML', allowInnerHTML, 'uses innerHTML; build DOM with el()');
 });
 
-// Sode draws no rounded corners (a PatchBay rule; the kit's radius tokens are not used yet). Inline style strings in .js are covered by scanning the whole file.
+// Sode draws no rounded corners of its own (a PatchBay rule): the kept ones read the kit's radius tokens. Inline style strings in .js are covered by scanning the whole file.
 test('no border-radius in CSS or inline styles', () => {
   scan(['.css', '.js', '.mjs'], 'border-' + 'radius', allowRadius, 'uses border-radius; Sode CSS sets none');
 });

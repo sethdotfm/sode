@@ -103,7 +103,7 @@ export const makeXp = () => {
   xp.tabIndex = -1;
   return xp;
 };
-// A name is a flat bar tile with its role bar on the edge (gridpanel.css). Its first child holds the name's one Text,
+// A name is a bar tile with its role bar on the edge (gridpanel.css). Its first child holds the name's one Text,
 // its second the router number (bl-num, before the name by CSS order). No header role: the grid is not an ARIA grid, so
 // a columnheader or rowheader here has no valid parent.
 const makeName = (cls) => () => {

@@ -1,0 +1,1 @@
+- Changed: The source and destination names of the Grid have round corners, as the other controls of the kit have. This is on the main page Grid and on Grid panels. The role bars follow the corners. The crosspoints keep square corners.
