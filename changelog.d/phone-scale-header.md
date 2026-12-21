@@ -1,0 +1,1 @@
+- Fixed: On a phone at a large Scale, the header buttons go to a second row when they do not fit. Settings and the Grid popup stay on the screen. The No Administrator command wraps, so the page is not wider than the screen.

@@ -94,7 +94,7 @@ func TestStreamClosesWhenOwnerRemoved(t *testing.T) {
 		}
 		c.APIClients = keep
 		return nil
-	}, nil)
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)

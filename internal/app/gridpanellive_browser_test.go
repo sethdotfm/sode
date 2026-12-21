@@ -31,8 +31,8 @@ func TestChromeGridPanelLiveUpdate(t *testing.T) {
 	still := `window.__top() === window.__was`
 	// The banner's words and buttons show whole inside the message box at 1280 by 800, the browser's size here.
 	whole := `(() => { const u = document.getElementById('panel-update'), m = u.parentNode.getBoundingClientRect(); const cut = (n) => n.scrollWidth > n.clientWidth + 1; ` +
-		`const inside = [...u.querySelectorAll('.pb-alert, .pb-btn')].every((n) => { const r = n.getBoundingClientRect(); return r.top >= m.top - 0.5 && r.bottom <= m.bottom + 0.5 && r.left >= m.left - 0.5 && r.right <= m.right + 0.5; }); ` +
-		`return innerWidth === 1280 && inside && !cut(u.querySelector('.pb-alert')) && !cut(u.querySelector('.sode__banner-body')); })()`
+		`const inside = [...u.querySelectorAll('.bl-alert, .bl-btn')].every((n) => { const r = n.getBoundingClientRect(); return r.top >= m.top - 0.5 && r.bottom <= m.bottom + 0.5 && r.left >= m.left - 0.5 && r.right <= m.right + 0.5; }); ` +
+		`return innerWidth === 1280 && inside && !cut(u.querySelector('.bl-alert')) && !cut(u.querySelector('.sode__banner-body')); })()`
 
 	// CAM 1 is source 12, the first match. Two rows down is destination 1.
 	realKey(b, "s", "KeyS", 83)
@@ -79,7 +79,7 @@ func TestChromeGridPanelLiveUpdate(t *testing.T) {
 		t.Fatal(err)
 	}
 	b.waitFor("the countdown banner for it", `!document.getElementById('panel-update').hidden`)
-	b.waitFor("the Default artwork reaches CAM 1", `document.querySelector('.sode-gridpanel__src[data-src="12"]:not([hidden]) .sode-gridpanel__art:not([hidden]) use')?.getAttribute('href') === '#pb-i-tv'`)
+	b.waitFor("the Default artwork reaches CAM 1", `document.querySelector('.sode-gridpanel__src[data-src="12"]:not([hidden]) .sode-gridpanel__art:not([hidden]) use')?.getAttribute('href') === '#bl-i-tv'`)
 	kept("a Default artwork change", 0)
 	b.waitFor("the pick stays", dst(3)+`.dataset.picked === ''`)
 	b.shot("after-updates")
@@ -107,7 +107,7 @@ func TestChromeGridPanelLiveUpdate(t *testing.T) {
 	gridConfirm(b)
 	b.waitFor("the take's result shows in the box with the main page's countdown bar, and the grid did not move", gridMessage+`.includes(' taken') && (() => {
 		const n = document.querySelector('.sode-gridpanel__msg .sode__banner'), bar = n.querySelector('.sode__banner-bar');
-		return !!n.querySelector('.pb-alert--ok') && !!n.querySelector('.sode__banner-x') && !!bar && getComputedStyle(bar).animationName === 'sode-countdown';
+		return !!n.querySelector('.bl-alert--ok') && !!n.querySelector('.sode__banner-x') && !!bar && getComputedStyle(bar).animationName === 'sode-countdown';
 	})() && `+still)
 	b.shot("result")
 	b.check()

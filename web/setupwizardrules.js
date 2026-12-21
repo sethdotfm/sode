@@ -1,10 +1,10 @@
 // The setup wizard's rules (pure): its steps, what each step needs before Next, and the Finish
 // message. setupwizard.js draws them; internal/app/setup.go checks the answers again.
-import { levelLabelOf } from './levels.js';
+import { levelLabelOf, levelDefaultOf } from './levels.js';
 import { numberingRange } from './routerdetailrules.js';
 
 export const STEPS = [
-  ['welcome', 'Style & User'],
+  ['welcome', 'User'],
   ['router', 'Router'],
   ['access', 'Access'],
   ['done', 'Done'],
@@ -32,8 +32,6 @@ const GROUP = 127; // the router's last group, which other control systems seldo
 export function startAnswers(cfg = {}, setup = {}) {
   const env = setup.env || {};
   return {
-    brandText: cfg.brandText || '',
-    brandBorder: cfg.brandBorder || '',
     name: '',
     pin: '',
     pin2: '',
@@ -53,7 +51,7 @@ export function startAnswers(cfg = {}, setup = {}) {
 // control again. sessionStorage, not localStorage: two tabs of one browser share localStorage, and a shared machine
 // would keep a name and a router address. Never the PINs.
 export const KEPT_KEY = 'sode-setup-answers';
-const KEPT = ['brandText', 'brandBorder', 'name', 'routerTitle', 'router', 'levels', 'levelNumbering', 'numberOffset', 'fireMode', 'group', 'preset'];
+const KEPT = ['name', 'routerTitle', 'router', 'levels', 'levelNumbering', 'numberOffset', 'fireMode', 'group', 'preset'];
 
 export const keptAnswers = (d) => Object.fromEntries(KEPT.map((k) => [k, d[k]]));
 
@@ -68,11 +66,11 @@ export function refillAnswers(d, kept) {
 // The Router step's Connection heading. Run setup again edits the router that is there, so it adds no first router.
 export const connectionTitle = (again) => (again ? 'Connection' : 'Connection: Add your first router');
 
-// The Done step's text, as parts for setupwizard.js to draw: a plain string, {strong} (the name), {mono} (the address)
+// The Done step's text, as parts for setupwizard.js to draw: a plain string, {strong} (the name), {num} (the address, in the number font)
 // or {br}. preset is the full preset name, as "Open access".
 export function doneParts(name, address, preset, linked) {
   const who = [{ strong: name }];
-  const addr = { mono: address };
+  const addr = { num: address };
   const rights = ` with ${preset} permissions.`;
   return [
     'Congratulations!',
@@ -172,9 +170,6 @@ export const chipGoes = (i, at, reached, finished) => !finished && i !== at && i
 // A visited step is not a finished one: a chip shows its check only when a later step was reached.
 export const chipDone = (i, at, reached) => i !== at && i < Math.max(at, reached);
 
-// Run setup again has no Add a first user, so its first step is the style part of the owner's "Style & User" only.
-export const chipName = (key, name, again) => (again && key === 'welcome' ? 'Style' : name);
-
 // The three Level numbering buttons show the real range of the router, as its detail view in Settings > Routers does:
 // "1–17", "0–16" and "V, 1–16".
 export function numberingChoices(n) {
@@ -188,8 +183,6 @@ export function finishMessage(d, id) {
     t: 'setupFinish',
     id,
     setup: {
-      brandText: d.brandText.trim(),
-      brandBorder: d.brandBorder,
       name: d.name.trim(),
       pin: d.pin,
       title: (d.routerTitle || '').trim(),
@@ -213,15 +206,17 @@ export function routerLine(address, router, srcs, dsts) {
   return { ok: false, text: 'No answer yet. Sode keeps trying.' };
 }
 
-// The Level numbering guide's chips: the typed count in the picked numbering, colored as the router's levels are.
-// known is the hello's levels; a level past them gets the swatch the server would give it (config.LevelMap).
-export function guideLevels(n, numbering, known = []) {
+// The Level numbering guide's chips: the typed count in the picked numbering, with the kit swatch of each position.
+// known is the hello's levels. A level past them gets the swatch and default color that the server would give it
+// (config.LevelMap); defaults is the hello's levelDefaults.
+export function guideLevels(n, numbering, known = [], defaults = []) {
   const top = wholeIn(n, 1, 256) ? +n : 0;
   return Array.from({ length: top }, (_, i) => {
     const ui = i + 1;
     const label = levelLabelOf([], numbering, ui);
     const k = known[i];
-    if (k?.color) return { ui, label, color: k.color };
-    return { ui, label, swatch: k?.swatch || (ui === 1 ? 'video' : String(((ui - 2) % 16) + 1).padStart(2, '0')) };
+    const swatch = k?.swatch || (ui === 1 ? 'video' : String(((ui - 2) % 16) + 1).padStart(2, '0'));
+    const color = k?.color || levelDefaultOf(defaults, ui);
+    return color ? { ui, label, swatch, color } : { ui, label, swatch };
   });
 }

@@ -48,7 +48,7 @@ func logTableURL(t *testing.T) string {
 	key.Note = `key "Desk 4" made for Ana`
 	a.logEvent(key)
 	for i := range 6 {
-		a.txq <- swp08.TxEvent{Msg: swp08.ExtConnect(0, 0, i, 10+i), Why: swp08.Why{Reason: swp08.ReasonTake, By: "Ana"},
+		a.txq <- swp08.TxEvent{Msg: swp08.ExtConnect(0, 0, i, 10+i), Why: swp08.Why{Reason: swp08.ReasonTake, By: "Ana", Router: a.firstUnit().uid()},
 			At: time.Now(), Tries: 1, Result: swp08.TxAck}
 		a.logEvent(event(kindCommand, "rereadNames", "Ana", "sent"))
 	}
@@ -94,16 +94,17 @@ func TestChromeLogTableLayout(t *testing.T) {
 		t.Error("the by or note text after a reason lost its space")
 	}
 
-	// The problem stripe has the cell padding of air before the time, and every row starts its time there.
-	inset := b.tokenPx(".sode-log__table", "calc(var(--pb-accent-bar-w) + var(--pb-space-3))")
-	if bad := b.eval(`[...document.querySelectorAll('.sode-log__table tr > :first-child')].map((c) => parseFloat(getComputedStyle(c).paddingLeft)).filter((p) => Math.abs(p - ` + fmt.Sprint(inset) + `) > 0.5).join(', ')`).(string); bad != "" {
+	// The problem bar (sode-role--error, a chip's width) has the cell padding of air before the time, and every row starts
+	// its time there.
+	inset := b.tokenPx(".sode-log__table", "calc(var(--bl-space-3) * 2)")
+	if bad := b.eval(`[...document.querySelectorAll('.sode-log__table tr > :first-child')].map((c) => { const s = getComputedStyle(c); return parseFloat(s.paddingLeft) + parseFloat(s.borderLeftWidth); }).filter((p) => Math.abs(p - ` + fmt.Sprint(inset) + `) > 0.5).join(', ')`).(string); bad != "" {
 		t.Errorf("first cells pad %s px, want %.1f px", bad, inset)
 	}
 
 	// Numbers use the number font; only the bytes use the code font.
 	if bad := b.eval(`(() => {
 		const font = (v) => { const p = document.createElement('span'); p.style.fontFamily = 'var(' + v + ')'; document.body.append(p); const f = getComputedStyle(p).fontFamily; p.remove(); return f; };
-		const want = { '#log-count': '--pb-font-num', '#log-uptime-sum': '--pb-font-num', '#log-rows .sode-log__time': '--pb-font-num', '#log-rows .sode-log__hex': '--pb-font-mono' };
+		const want = { '#log-count': '--bl-font-num', '#log-uptime-sum': '--bl-font-num', '#log-rows .sode-log__time': '--bl-font-num', '#log-rows .sode-log__hex': '--bl-font-mono' };
 		return Object.entries(want).filter(([sel, v]) => getComputedStyle(document.querySelector(sel)).fontFamily !== font(v)).map(([sel, v]) => sel + ' is not ' + v).join(', ');
 	})()`).(string); bad != "" {
 		t.Errorf("fonts: %s", bad)
@@ -127,11 +128,11 @@ func TestChromeLogTableLayout(t *testing.T) {
 	}
 	b.noClip("filter labels", "#log-uptime-title", "#log-kinds > legend", ".sode-log__when > .sode__label")
 
-	// The divider before Problems only is a drawn line as high as the chips, not a typed character.
+	// The divider before Problems only is the kit's vertical line as high as the chips, not a typed character.
 	if bad := b.eval(`(() => {
 		const sep = document.querySelector('#log-kinds .sode-log__sep');
-		const w = parseFloat(getComputedStyle(sep).borderInlineStartWidth);
-		return sep.textContent === '' && w > 0 ? '' : 'text ' + JSON.stringify(sep.textContent) + ', line ' + w + ' px';
+		const w = sep.getBoundingClientRect().width;
+		return sep.textContent === '' && sep.matches('.bl-divider--vertical') && w > 0 ? '' : 'text ' + JSON.stringify(sep.textContent) + ', line ' + w + ' px';
 	})()`).(string); bad != "" {
 		t.Errorf("Show divider: %s", bad)
 	}

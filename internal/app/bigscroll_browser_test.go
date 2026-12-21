@@ -88,11 +88,15 @@ func TestChromeBigScroll(t *testing.T) {
 	b.waitFor("the page's big bar shows", page+` && !`+page+`.hidden && document.documentElement.hasAttribute('data-bigscroll-on')`)
 	b.waitFor("it sits at the right edge, full height", page+`.getBoundingClientRect().right === innerWidth && `+page+`.offsetHeight === innerHeight`)
 	b.waitFor("no native bar on the page", `innerWidth === document.documentElement.clientWidth`)
+	// The bar re-measures on the next frame after the resize, so a press before it drags with the old thumb.
+	b.waitFor("the thumb fits the 400 px window", `(() => { const p = `+page+`; return Math.abs(p.firstElementChild.offsetHeight - Math.max(48, Math.round(p.clientHeight * innerHeight / document.scrollingElement.scrollHeight))) <= 1; })()`)
 	x, y = at(page + `.firstElementChild`)
 	mouse("mousePressed", x, y)
 	mouse("mouseMoved", x, y+100)
 	mouse("mouseReleased", x, y+100)
-	b.waitFor("the drag scrolls the page", `scrollY > 100`)
+	// 100 px of thumb moves more than 100 px of page. A short page moves to its end. The kit's controls make the
+	// empty main page short.
+	b.waitFor("the drag scrolls the page", `scrollY > 0 && scrollY >= Math.min(100, document.scrollingElement.scrollHeight - innerHeight - 1)`)
 
 	// The bar shows only when the page is taller than the window, so a page that fits cannot pass with the bar broken.
 	for _, path := range []string{"/log", "/panels/editor"} {

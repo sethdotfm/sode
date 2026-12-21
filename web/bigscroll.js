@@ -14,8 +14,9 @@ export const SCROLLERS = [
   ['.sode__menu', 'y'],
   ['.sode__found', 'y'],
   ['.sode__scroll', 'y'],
-  ['.sode__plist', 'y'],
-  ['.sode__tlist', 'y'],
+  // The Protects and Tie lines tables: the kit's table has a floor width, so a narrow window scrolls them sideways.
+  ['.sode__plist', 'xy'],
+  ['.sode__tlist', 'xy'],
   ['#settings-toc', 'y'],
   ['.sode-inbox__list', 'y'],
   ['.sode-palette__list', 'y'],
@@ -23,18 +24,20 @@ export const SCROLLERS = [
   ['.sode-protpick__plan', 'y'],
   ['.sode-tiepick__choices', 'y'],
   ['.sode-tiepick__scroll', 'x'],
-  ['.pb-modal__body', 'y'],
+  ['.bl-modal__body', 'y'],
   ['.sode__preset-list', 'y'],
   ['.sode__key-list', 'y', 'little'],
   ['[data-sets] > .sode__sets-run', 'x', 'little'],
   ['.sode__sets-run', 'x'],
   ['.sode__box--levels .sode__levels', 'x'],
   ['.sode-log__scroll', 'x'],
+  ['.sode__hist-scroll', 'x'],
   ['.sode-ed__side', 'y'],
   ['.sode-pages__list', 'y', 'little'],
   ['.sode-live__art', 'y'],
   ['.sode-edge__list', 'y'],
   ['.sode-rlist', 'y'],
+  ['.sode-arttool .sode-side__icons', 'y', 'little'],
   ['.sode-side__icons', 'y'],
   ['.sode-find__list', 'y'],
   ['.sode-tpl__list', 'y'],
@@ -53,14 +56,16 @@ const owners = new WeakMap(); // bar or corner -> its scroller
 // 'xy' adds a corner square where the bars meet; the page's bar is always big and fixed at the window's edge. watch
 // replaces the subtree MutationObserver for a scroller whose nodes change at each scroll (the Grid). Null for a
 // scroller out of the page. room() is the px the bars take inside the client box. A scroll changes only the thumb's
-// transform (the Grid needs this).
-export function bigScroll(scroller, axis = 'y', size = 'big', { watch } = {}) {
+// transform (the Grid needs this). phone keeps the bars on the phone layout too. Only a phone Buttons panel uses it
+// (AGENTS.md).
+export function bigScroll(scroller, axis = 'y', size = 'big', { watch, phone: onPhone = false } = {}) {
   const had = bars.get(scroller);
   if (had) return had;
   const page = scroller === document.scrollingElement;
   if (!page && !scroller.parentElement?.isConnected) return null;
   const little = size === 'little' && !page;
   scroller.dataset.bigscroll = axis;
+  if (onPhone) scroller.dataset.bigscrollPhone = '';
   if (!page) {
     const host = scroller.parentElement;
     if (getComputedStyle(host).position === 'static') host.classList.add('sode-bigscroll-host');
@@ -78,13 +83,16 @@ export function bigScroll(scroller, axis = 'y', size = 'big', { watch } = {}) {
     scroller.after(corner);
     owners.set(corner, scroller);
   }
-  for (const p of parts) owners.set(p.bar, scroller);
+  for (const p of parts) {
+    owners.set(p.bar, scroller);
+    if (onPhone) p.bar.classList.add('sode-bigscroll--phone');
+  }
 
   let raf = 0;
   function layout() {
     raf = 0;
     // The phone layout keeps native bars (base.css).
-    const phone = document.documentElement.dataset.layout === 'phone';
+    const phone = !onPhone && document.documentElement.dataset.layout === 'phone';
     const shown = !phone && (page || scroller.getClientRects().length > 0);
     for (const p of parts) p.decide(shown);
     // The x gutter can make the y axis overflow in turn.
@@ -157,6 +165,7 @@ export function bigScroll(scroller, axis = 'y', size = 'big', { watch } = {}) {
     for (const p of parts) p.stop();
     corner?.remove();
     delete scroller.dataset.bigscroll;
+    delete scroller.dataset.bigscrollPhone;
   }
   const room = () => ({ right: py?.want ? py.thick : 0, bottom: px?.want ? px.thick : 0 });
   // now() lays out at once, for a caller that reads room() next.
@@ -208,7 +217,8 @@ function track(scroller, axis, little, page) {
   const view = () => (y ? scroller.clientHeight : scroller.clientWidth);
   const content = () => (y ? scroller.scrollHeight : scroller.scrollWidth);
   const pos = () => (y ? scroller.scrollTop : scroller.scrollLeft);
-  const setPos = (v) => (y ? (scroller.scrollTop = v) : (scroller.scrollLeft = v));
+  // Instant: the kit makes the root scroll smoothly, and a drag must follow the pointer.
+  const setPos = (v) => scroller.scrollTo({ [y ? 'top' : 'left']: v, behavior: 'instant' });
 
   // thick is the bar's own px across, read at each draw; want is true while it shows.
   const part = { axis, bar, want: false, thick: 0, decide, draw, move, stop };

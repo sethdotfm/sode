@@ -65,8 +65,8 @@ import { askSignOut } from './signoutask.js';
 import { layout, onLayout } from './layout.js';
 import { namePicker } from './namepick.js';
 import { listedUser } from './namepickrules.js';
-import { setBrand } from './brandicon.js';
 import { motionMs, moveBrand, fitBrand } from './lockbrand.js';
+import { tone } from './tones.js';
 
 let heldUser = heldUserKept();
 const page = pageType(location.pathname);
@@ -115,16 +115,19 @@ let inerted = [];
 let hideTimer = 0;
 let pinFree = false; // a Public panel's page, told by panelrun.js
 let lastState = null;
-let offlineLine;
+let offlineLine, offlineText;
+const DOTS = 'bl-text-strong bl-num sode-lock__dots';
 
-// Offline wins over the Lock: html[data-conn="down"] (desktop.js, panelrun.js) gives the Lock the offline colors
-// (lock.css), and the Lock names both states.
+// Offline wins over the Lock: html[data-conn="down"] (desktop.js, panelrun.js) gives the Lock the kit's offline frame,
+// and the Lock names both states.
 function sayOffline() {
   if (!root) return;
   const off = document.documentElement.dataset.conn === 'down';
   const p = pad();
   offlineLine.hidden = !off;
-  offlineLine.textContent = p.offline;
+  offlineText.textContent = p.offline;
+  // The kit's offline frame goes on the Lock while it is up: it covers the window and its frame.
+  root.classList.toggle('bl-state-offline', off);
   root.setAttribute('aria-label', off ? p.offLabel : p.label);
 }
 
@@ -139,19 +142,20 @@ const stepOpen = () => stepInOffered({ locked: L.locked, phone: layout() === 'ph
 function build() {
   if (root) return;
   brand = el('h1', 'sode-lock__brand', 'Sode');
-  offlineLine = el('p', 'sode-lock__offline', 'Offline, locked');
-  modeLine = el('p', 'sode-lock__mode');
+  offlineText = el('span', null, 'Offline, locked');
+  offlineLine = el('p', 'bl-status sode-lock__offline', el('span', { class: tone('error', 'dot'), 'aria-hidden': 'true' }), offlineText);
+  modeLine = el('p', 'bl-text-strong sode-lock__mode');
   modeLine.hidden = true;
-  state = el('p', 'sode-lock__state', 'Locked');
-  dotsEl = el('div', 'sode-lock__dots');
+  state = el('p', 'bl-text-muted sode-lock__state', 'Locked');
+  dotsEl = el('div', DOTS);
   dotsEl.setAttribute('aria-hidden', 'true');
-  msg = el('p', 'sode-lock__msg');
+  msg = el('p', 'bl-note sode-lock__msg');
   msg.setAttribute('role', 'status');
   msg.setAttribute('aria-live', 'polite');
 
   const digits = el('div', 'sode-lock__pad');
   const key = (label, k, cls = '') => {
-    const b = el('button', `pb-btn pb-btn--outline sode-lock__key ${cls}`, label);
+    const b = el('button', `bl-btn bl-btn--lg sode-lock__key ${cls}`, label);
     b.type = 'button';
     b.dataset.key = k;
     b.addEventListener('click', () => press(k));
@@ -159,11 +163,11 @@ function build() {
   };
   // The word follows the pad (Sign in or Step in, set in showLock).
   goWord = el('span', null, padOf(PAGE_VIEW).go);
-  checkKey = key('', 'enter', 'sode-lock__key--word sode-lock__key--go');
+  checkKey = key('', 'enter', 'bl-btn--ok sode-lock__key--word sode-lock__key--go');
   checkKey.append(icon('check'), goWord);
   checkKey.disabled = true;
   // Cancel shares the last row with the Sign in key, so a sign-in adds no row to the Lock.
-  cancelBtn = el('button', 'pb-btn pb-btn--outline sode-lock__key sode-lock__key--word sode-lock__cancel', 'Cancel');
+  cancelBtn = el('button', 'bl-btn bl-btn--outline bl-btn--lg sode-lock__key sode-lock__key--word sode-lock__cancel', 'Cancel');
   cancelBtn.type = 'button';
   cancelBtn.hidden = true;
   cancelBtn.addEventListener('click', cancelSignIn);
@@ -195,37 +199,36 @@ function build() {
     },
   });
   nameInput = picker.input;
-  nameField = el('div', 'sode-lock__namefield', Object.assign(el('label', 'sode-lock__namelabel', 'Name'), { htmlFor: 'lock-name' }), picker.root);
+  nameField = el('div', 'bl-field sode-lock__namefield', Object.assign(el('label', null, 'Name'), { htmlFor: 'lock-name' }), picker.root);
   nameField.hidden = true;
   // Entry order: who, then the PIN (its dots, count and messages right above the keys), then the keys. The name sits
   // on the pad, so name and digits are typed in one place.
   padBody = el('div', 'sode-lock__body', nameField, dotsEl, state, msg, digits);
 
   letterKey = el('kbd', 'sode__key sode__key--locked');
-  letterBtn = el('button', 'pb-btn sode-btn--primary', 'Dismiss');
+  letterBtn = el('button', 'bl-btn sode__letter-go', 'Dismiss');
   letterBtn.type = 'button';
   letterBtn.addEventListener('click', dismissLocalLock);
-  letterNote = el('p', 'sode-lock__msg');
+  letterNote = el('p', 'bl-note sode-lock__msg');
   letterNote.setAttribute('role', 'status');
   letterNote.setAttribute('aria-live', 'polite');
-  signInAsBtn = el('button', 'pb-btn pb-btn--ghost pb-btn--sm', 'Sign in as…');
+  signInAsBtn = el('button', 'bl-btn bl-btn--ghost bl-btn--sm', 'Sign in as…');
   signInAsBtn.type = 'button';
   signInAsBtn.hidden = true;
   signInAsBtn.addEventListener('click', signInFromLock);
-  signOutBtn = el('button', 'pb-btn pb-btn--ghost pb-btn--sm', 'Sign out');
+  signOutBtn = el('button', 'bl-btn bl-btn--ghost bl-btn--sm', 'Sign out');
   signOutBtn.type = 'button';
   signOutBtn.hidden = true;
   signOutBtn.addEventListener('click', signOutFromFoot);
-  letterBody = el('div', 'sode-lock__body', el('p', 'sode-lock__letter-line', 'Press ', letterKey, ' to dismiss'), letterBtn, letterNote);
+  letterBody = el('div', 'sode-lock__body', el('p', 'bl-text-strong sode-lock__letter-line', 'Press ', letterKey, ' to dismiss'), letterBtn, letterNote);
   letterBody.hidden = true;
   letterFoot = el('div', 'sode-lock__foot', signOutBtn, signInAsBtn);
   letterFoot.hidden = true;
-  // The foot is the last row, in flow, so it cannot land on the pad.
+  // The kit's dialog box on the kit's scrim. The foot is its last row, in flow, so it cannot land on the pad.
   root = el(
     'div',
-    { class: 'sode-lock', ...dialogAttrs(), 'aria-label': 'Locked', hidden: true },
-    el('div', 'sode-lock__main', brand, modeLine, offlineLine, padBody, letterBody),
-    letterFoot,
+    { class: 'bl-modal-backdrop sode-lock', ...dialogAttrs(), 'aria-label': 'Locked', hidden: true },
+    el('div', 'bl-modal sode-lock__main', brand, modeLine, offlineLine, padBody, letterBody, letterFoot),
   );
   document.body.append(root);
   sayOffline();
@@ -242,12 +245,48 @@ function build() {
     stepOffered: stepOpen,
   });
   document.body.append(chip.root);
+  on('barMade', dockChip);
+}
+
+// The Lock bar is a group of the page header (a kit toolbar, panelsbar.js), after the title, while no Lock covers the
+// page. Under a Lock it goes to the body, where lock.css puts it inside the overlay's border. A page with no such header
+// (a panel page) keeps it on the body, where it floats (lock.css).
+// While it is away, an empty box of its size keeps its place, so the rest of the header does not move under the Lock.
+let chipRoom = null;
+function dockChip() {
+  if (!chip) return;
+  const bar = document.documentElement.hasAttribute('data-sode-lock') ? null : document.querySelector('.sode-bar');
+  const title = bar?.querySelector(':scope > .sode-panels__title');
+  if (title) {
+    chipRoom?.remove();
+    chipRoom = null;
+    if (title.nextElementSibling !== chip.root) title.after(chip.root);
+    chip.root.classList.remove('sode-lock__who--held');
+  } else if (chip.root.parentElement !== document.body) {
+    const r = chip.root.parentElement?.classList.contains('sode-bar') ? chip.root.getBoundingClientRect() : null;
+    if (r?.width) {
+      chipRoom = el('span', 'sode-bar__chip-room');
+      chipRoom.setAttribute('aria-hidden', 'true');
+      chipRoom.style.width = `${r.width}px`;
+      chipRoom.style.height = `${r.height}px`;
+      chip.root.before(chipRoom);
+      // On the screen it stays where it was in the header (lock.css); a header scrolled off the top leaves it floating.
+      const held = r.top >= 0;
+      chip.root.classList.toggle('sode-lock__who--held', held);
+      if (held) {
+        chip.root.style.setProperty('--sode-who-left', `${r.left}px`);
+        chip.root.style.setProperty('--sode-who-top', `${r.top}px`);
+      }
+    }
+    document.body.append(chip.root);
+  }
 }
 
 function say(text, bad = false) {
   if (!root) return;
   msg.textContent = text;
-  msg.className = `sode-lock__msg${bad ? ' pb-note pb-note--error' : ''}`;
+  // Always a note, so its box keeps one height whether it says something or not.
+  msg.className = `${tone(bad ? 'error' : 'info', 'note')} sode-lock__msg`;
 }
 
 function render() {
@@ -260,6 +299,7 @@ function render() {
   build();
   chip.update(L, showChip, V.mode === MODE.LOCK || L.held, L.user || who, chipSignInShown(L, V, covered));
   document.documentElement.toggleAttribute('data-sode-chip', !!showChip);
+  dockChip();
   if (showChip) placeChip();
 }
 
@@ -268,9 +308,13 @@ function placeChip() {
   const b = head?.getBoundingClientRect();
   if (b?.width) document.documentElement.style.setProperty('--sode-head-h', `${b.bottom}px`);
 }
-addEventListener('resize', () => {
-  if (chip && !chip.root.hidden) placeChip();
-});
+// Not a window resize: the header also changes height when it wraps, as a status word shows at a large Scale.
+const mHead = document.querySelector('.sode-m__head');
+if (mHead) {
+  new ResizeObserver(() => {
+    if (chip && !chip.root.hidden) placeChip();
+  }).observe(mHead);
+}
 
 let scrolled = null;
 let keptOpen = false;
@@ -284,6 +328,7 @@ function showLock() {
   modeLine.textContent = pad().note;
   modeLine.hidden = !pad().note;
   nameField.hidden = !asksName(L);
+  paint();
   letterBody.hidden = body !== 'letter';
   signOutBtn.hidden = !(L.held || signOutOffered(L));
   signInAsBtn.hidden = L.held || !signInAsOffered(L);
@@ -303,10 +348,6 @@ function showLock() {
   welcoming = false;
   clearFeedback();
   say('');
-  const text = S.cfg?.brandText?.trim() || 'Sode';
-  brand.textContent = text;
-  const frame = document.querySelector('.sode__brandframe');
-  setBrand(root, frame?.style.getPropertyValue('--brand-color').trim() || frame?.dataset.brand || '');
   // The page keeps its scroll; focus moves must not scroll it (desktop.js leaves its
   // focus-scroll alone while this is set).
   if (root.hidden) scrolled = { x: window.scrollX, y: window.scrollY };
@@ -383,8 +424,7 @@ function hideLock() {
   delete document.documentElement.dataset.sodeLockOn;
   chip?.setLocked(false);
   pin = '';
-  // The way out is slower (--sode-lock-out in lock.css = OUT_FACTOR); the root is hidden after
-  // the longest transition is over.
+  // The way out is slower (OUT_FACTOR); the root is hidden after the site name's flight is over.
   const ms = motionMs();
   const out = ms * OUT_FACTOR;
   if (wasOn) moveBrand(brand, 'out');
@@ -393,6 +433,7 @@ function hideLock() {
     root.hidden = true;
     for (const a of brand.getAnimations()) a.cancel();
     delete document.documentElement.dataset.sodeLock;
+    dockChip();
     setHand(false);
   }, out + 100);
   if (before?.isConnected) before.focus?.({ preventScroll: true });
@@ -407,8 +448,9 @@ let settle = null;
 // Fade in; a wrong PIN also shakes (restarts each time). Reduced motion: only the text.
 function feedback(text, kind, ms = 0, shake = false) {
   clearTimeout(fbTimer);
-  dotsEl.textContent = text;
-  dotsEl.className = `sode-lock__dots is-text is-${kind}`;
+  // The words carry the status; a wrong PIN also gets the kit's error dot.
+  dotsEl.className = `${DOTS} bl-status is-text is-${kind}`;
+  dotsEl.replaceChildren(...(kind === 'bad' ? [el('span', { class: tone('error', 'dot'), 'aria-hidden': 'true' })] : []), text);
   dotsEl.removeAttribute('aria-hidden');
   dotsEl.setAttribute('role', 'status');
   if (motionMs() && dotsEl.animate) {
@@ -439,7 +481,7 @@ function clearFeedback() {
   clearTimeout(fbTimer);
   if (!dotsEl) return;
   for (const a of dotsEl.getAnimations()) a.cancel();
-  dotsEl.className = 'sode-lock__dots';
+  dotsEl.className = DOTS;
   dotsEl.removeAttribute('role');
   dotsEl.setAttribute('aria-hidden', 'true');
   paint();
@@ -447,7 +489,9 @@ function clearFeedback() {
 
 function paint() {
   dotsEl.textContent = dots(pin);
-  state.textContent = pin ? `${pin.length} ${pin.length === 1 ? 'digit' : 'digits'} entered` : '';
+  // With no Name box (a held user), the empty line says whose PIN the pad asks for, so the dialog is not blank.
+  const held = !pin && !asksName(L) ? who()?.name : '';
+  state.textContent = pin ? `${pin.length} ${pin.length === 1 ? 'digit' : 'digits'} entered` : held ? `Enter the PIN for ${held}` : '';
   checkKey.disabled = !canSend(L, pin, who());
 }
 

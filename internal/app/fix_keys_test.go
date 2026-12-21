@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // fixRestart starts a second App on a's config path after mut edits the config, as an
@@ -17,8 +18,8 @@ func fixRestart(t *testing.T, a *App, mut func(*config.Config)) *App {
 	t.Helper()
 	cfg := a.r().cfg.Clone()
 	mut(&cfg)
-	hist, _ := OpenHistory("")
-	sl, err := OpenSentLog(filepath.Join(t.TempDir(), "sent.jsonl"), 200_000)
+	hist, _ := logstore.OpenHistory("")
+	sl, err := logstore.OpenSentLog(filepath.Join(t.TempDir(), "sent.jsonl"), 200_000)
 	if err != nil {
 		t.Fatal(err)
 	}

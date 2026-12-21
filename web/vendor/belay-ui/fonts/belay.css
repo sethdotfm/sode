@@ -1,0 +1,7 @@
+/* SPDX-License-Identifier: Unlicense */
+/* Belay Lab fonts, SIL OFL 1.1 (OFL.txt). Variable fonts, so one face per style. */
+@font-face { font-family: "AH"; font-style: normal; font-weight: 200 800; font-display: swap; src: url("./AtkinsonHyperlegibleNext.ttf") format("truetype"); }
+@font-face { font-family: "AH"; font-style: italic; font-weight: 200 800; font-display: swap; src: url("./AHN-Italic.ttf") format("truetype"); }
+@font-face { font-family: "AHM"; font-style: normal; font-weight: 200 800; font-display: swap; src: url("./AHM.ttf") format("truetype"); }
+@font-face { font-family: "AHM"; font-style: italic; font-weight: 200 800; font-display: swap; src: url("./AHM-Italic.ttf") format("truetype"); }
+@font-face { font-family: "IN"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("./Inter.ttf") format("truetype"); }

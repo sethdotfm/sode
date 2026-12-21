@@ -153,7 +153,7 @@ func (a *App) panelHeaders(r *http.Request, cl *apiCtx, k apiKey) {
 		return
 	}
 	id := strings.TrimSpace(r.Header.Get("X-Sode-Panel"))
-	if _, ok := a.panels.get(id); !ok || id == "" {
+	if _, ok := a.panels.Get(id); !ok || id == "" {
 		return
 	}
 	cl.Actor.panel, cl.Actor.instance, cl.Actor.panelSaid = id, instance, true
@@ -181,7 +181,7 @@ func (a *App) resolveKey(cfg config.Config, k apiKey, ip string) *apiCtx {
 			return nil
 		}
 		act := Actor{Kind: actorClient, Name: c.Name, Key: k.Name}
-		if p, ok := a.panels.get(c.Panel); ok && c.Panel != "" {
+		if p, ok := a.panels.Get(c.Panel); ok && c.Panel != "" {
 			act.Owner = cfg.UserName(p.Owner)
 		}
 		rights := c.Rights

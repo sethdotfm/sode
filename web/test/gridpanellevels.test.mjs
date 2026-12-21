@@ -58,7 +58,7 @@ test('each level has its own fixed slice of the pie, colored only when on', () =
   const levels = tallyReply().levels;
   assert.equal(
     pieFill(levels, [1, 3]),
-    'conic-gradient(var(--pb-signal-l1) 0turn 0.3333turn, transparent 0.3333turn 0.6667turn, var(--pb-signal-l3) 0.6667turn 1turn)',
+    'conic-gradient(var(--bl-signal-l1) 0turn 0.3333turn, transparent 0.3333turn 0.6667turn, var(--bl-signal-l3) 0.6667turn 1turn)',
   );
   assert.equal(pieFill(levels, []), '');
 });

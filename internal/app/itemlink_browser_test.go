@@ -30,7 +30,7 @@ func TestChromeItemLinkWorksOnlyOnItsInstall(t *testing.T) {
 	here := a.r().cfg.InstallUID
 
 	b.open(srv.URL + "/#preset=pshow&install=" + here)
-	b.waitFor("the popup opens on the linked preset", `!document.querySelector('.sode__preset-pop').closest('.pb-modal-backdrop').hidden && document.querySelector('.sode__preset-pop .sode__preset-item.is-hi strong')?.textContent === 'Show'`)
+	b.waitFor("the popup opens on the linked preset", `!document.querySelector('.sode__preset-pop').closest('.bl-modal-backdrop').hidden && document.querySelector('.sode__preset-pop .sode__preset-item.is-hi strong')?.textContent === 'Show'`)
 	b.waitFor("the link leaves the address", `location.hash === ''`)
 	b.check()
 
@@ -42,12 +42,12 @@ func TestChromeItemLinkWorksOnlyOnItsInstall(t *testing.T) {
 	b.waitFor("the Item link and its QR code", `document.querySelector('.sode__itemlink input')?.value === location.origin + '/#preset=pshow&install=`+here+`' && !!document.querySelector('.sode__itemlink .sode__qr')`)
 	link, _ := b.eval(`document.querySelector('.sode__itemlink input').value`).(string)
 	b.open(strings.Replace(link, "/#", "/?again#", 1)) // a new search, so a full load and not a hashchange
-	b.waitFor("the made link opens the popup on its preset", `!document.querySelector('.sode__preset-pop').closest('.pb-modal-backdrop').hidden && document.querySelector('.sode__preset-pop .sode__preset-item.is-hi strong')?.textContent === 'Show'`)
+	b.waitFor("the made link opens the popup on its preset", `!document.querySelector('.sode__preset-pop').closest('.bl-modal-backdrop').hidden && document.querySelector('.sode__preset-pop .sode__preset-item.is-hi strong')?.textContent === 'Show'`)
 	b.check()
 
 	b.open(srv.URL + "/?other#preset=pshow&install=0000000000000000")
 	b.waitFor("another install's link says so", `document.body.innerText.includes('Item link from another Sode install')`)
-	b.waitFor("and opens no popup", `document.querySelector('.sode__preset-pop').closest('.pb-modal-backdrop').hidden`)
+	b.waitFor("and opens no popup", `document.querySelector('.sode__preset-pop').closest('.bl-modal-backdrop').hidden`)
 	b.check()
 
 	b.open(srv.URL + "/panels/p-00000000#install=0000000000000000")

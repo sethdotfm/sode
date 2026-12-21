@@ -1,56 +1,4 @@
 {
-  "brandColors": [
-    {
-      "hex": "#5fb2e8",
-      "label": "Blue",
-      "name": "blue"
-    },
-    {
-      "hex": "#5ccfc9",
-      "label": "Teal",
-      "name": "teal"
-    },
-    {
-      "hex": "#a67ef0",
-      "label": "Violet",
-      "name": "violet"
-    },
-    {
-      "hex": "#c4a3d4",
-      "label": "Lilac",
-      "name": "lilac"
-    },
-    {
-      "hex": "#4dc3dd",
-      "label": "Sky",
-      "name": "sky",
-      "retired": true
-    },
-    {
-      "hex": "#a3b4d4",
-      "label": "Slate",
-      "name": "slate",
-      "retired": true
-    },
-    {
-      "hex": "#5fd09a",
-      "label": "Green",
-      "name": "green",
-      "retired": true
-    },
-    {
-      "hex": "#e8a35e",
-      "label": "Amber",
-      "name": "amber",
-      "retired": true
-    },
-    {
-      "hex": "#e87bb3",
-      "label": "Pink",
-      "name": "pink",
-      "retired": true
-    }
-  ],
   "cfg": {
     "api": {
       "guestEnabled": false,
@@ -60,15 +8,15 @@
     },
     "autoLockMinutes": 0,
     "bookmarks": [],
-    "brandBorder": "",
-    "brandText": "",
     "browserDefaults": {
       "clock": "24",
-      "compact": false,
+      "density": "2",
       "flip": false,
+      "hideHistory": false,
       "layout": "auto",
       "nextMode": "number",
       "paletteChar": "\u003e",
+      "scale": "100",
       "scrollTop": true,
       "searchFilters": false,
       "setStack": "and",
@@ -196,9 +144,7 @@
   "versions": {
     "api": "fc5cc2998fed3c75",
     "autoLockMinutes": "af63ad4c86019caf",
-    "brandBorder": "07cc7607b4949e25",
-    "brandText": "07cc7607b4949e25",
-    "browserDefaults": "e74f5a8bf8627acb",
+    "browserDefaults": "e9bf8c83b0adf251",
     "confirmEnter": "b5fae2c14238b978",
     "confirmLockoutMs": "22c30b18047d0590",
     "guestRole": "ed21bedaab14d05e",

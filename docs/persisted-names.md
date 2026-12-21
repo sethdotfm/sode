@@ -55,6 +55,35 @@ v2 loads no v1 files, and a page whose build label differs from the hello's relo
 | `SIM_FOLLOWS` | `SIM_EXTERNAL_FOLLOW` | simulator env |
 | `sode-device-defaults` | `sode-browser-defaults` | `localStorage` |
 
+## Prefs for the Belay Lab UI kit
+
+The kit's `prefs.js` owns Theme, Scale and Density on `<html>` (ADR 0014). Sode's layered prefs give it the values. The owner approved the rename of `compact` to `density` (2026-12-15). v2 has no legacy read paths, so Sode reads no old `compact` value. A browser, profile or `config.yaml` with one gets Density 2. `config.yaml` keeps an old `browserDefaults.compact` key as an unknown key.
+
+| Old name | New name | Where |
+| --- | --- | --- |
+| `compact` (on or off) | `density` (`1`, `2` or `3`) | `browserDefaults` in `config.yaml` and the hello, profile prefs |
+| `sode-compact` | `sode-density` | `localStorage` |
+| (none) | `scale` (`100`, `115`, `130` or `150`) | `browserDefaults` in `config.yaml` and the hello, profile prefs |
+| (none) | `sode-scale` | `localStorage` |
+| `data-compact` on `<html>` | removed: the kit's `data-density` | page attribute |
+
+`hideHistory` (`sode-hide-history`, `data-sode-hide-history` on `<html>`) is a new pref, not a rename of `compact`. An old `compact` value does not turn it on.
+
+Sode does not write Scale or Density to `<html>` itself any more. It writes the theme only before the first frame (prepaint.js), and the kit then sets the same value. `belay-ui-prefs` is the kit's own `localStorage` key: a copy that the kit writes when Sode sets a value. A held theme (a panel that stores its own) does not go into the copy. Sode's prefs win at every load.
+
+## Branding removed
+
+The owner removed the Branding settings (2026-12-16, "Drop branding colors from Sode", "drop brandText too"). The header, the page title and the app name are Sode, and the accent and the app icon are the kit's. A page reloads when the build label changes, so no page reads the old names.
+
+| Removed name | Where | What happens to an old value |
+| --- | --- | --- |
+| `brandText` | `config.yaml`, the hello's `cfg`, the one Save, the setup wizard's `setupFinish` | `config.yaml` loads it as nothing and no later write carries it (`retiredKeys` in `internal/config/keepextra.go`) |
+| `brandBorder` | `config.yaml`, the hello's `cfg`, the one Save, the setup wizard's `setupFinish` | as `brandText` |
+| `branding` | the Settings section of an export file (settings.yaml) | an import names it as an unknown key and leaves it out |
+| `brandColors` | the hello | none |
+| `c` of `icon.png` | the app icon URL | ignored: every icon is the default one |
+| `sode-accent` | `localStorage` | `prepaint.js` removes it |
+
 ## Hello fields v2 removed
 
 The hello's `routers` list carries the names, tally, levels and link of every router. So these fields of the first router left the hello (#812). The page reads them from the first element of `routers`.
@@ -76,7 +105,7 @@ The owner approved these renames (docs/research/settings-review/RECOMMENDATIONS.
 
 | Old name | New name | Where |
 | --- | --- | --- |
-| `router` | `router/<uid>/address` | One Save key, `config` message, `cfg` of `hello` |
+| `router` | `router/<uid>/address` | One Save key, `cfg` of `hello` |
 | `routerName` | `router/<uid>/title` | The same |
 | `matrix`, `levels`, `levelWireOffset`, `levelNumbering`, `defaultLevels`, `numberOffset`, `nameLength`, `nameRequests`, `nameRereadSeconds`, `tallyResyncSeconds`, `fireMode`, `salvoGroup`, `protectDevice` | `router/<uid>/<the same name>` | The same. The hello's `routers` list has each one by its name; its `levels` is the level list, and the length of the list is the `levels` setting |
 | `protected`, `protectBy` of `hello` | `protected`, `protectBy` of each element of `routers` | WebSocket |

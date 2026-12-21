@@ -7,7 +7,6 @@ import { fire, fillBoxes } from './presets.js';
 import { allPresets } from './presetstore.js';
 import { pickSet, toggleSet } from './filterstore.js';
 import { openFilters } from './filters.js';
-import { toggleCompact, compactOn } from './device.js';
 import { showResult } from './banner.js';
 import { rowByKey } from './palettecatalogue.js';
 import { openProtectPick } from './protectpick.js';
@@ -22,10 +21,7 @@ function runAction(id) {
   else if (id === 'redo') emit('redoLast');
   else if (id === 'presets') emit('presetPopup');
   else if (id === 'filters') openFilters();
-  else if (id === 'compact') {
-    toggleCompact();
-    showResult('done', 'Compact view changed', `Compact view is ${compactOn() ? 'on' : 'off'} now.`);
-  } else if (id === 'shortcuts') emit('openShortcuts');
+  else if (id === 'shortcuts') emit('openShortcuts');
   else if (id === 'stepIn') $('account-stepin').click();
   else if (id === 'protect') openProtectPick();
 }

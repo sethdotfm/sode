@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { intProblem, namesTimeText, positionTip } from '../settingsrules.js';
+import { intProblem, namesTimeText, positionTip, hiddenRouterChoice, hiddenProblem } from '../settingsrules.js';
 
 const e = (key, value, type = 'int') => ({ key, type, value });
 
@@ -45,4 +45,27 @@ test('positionTip: the level of each router that takes a color position', () => 
   assert.equal(positionTip(3, routers), 'Position 3. A: 3, C: 2.');
   assert.equal(positionTip(9, routers), 'Position 9. No router has this many levels.');
   assert.equal(positionTip(1, routers.slice(0, 1)), '', 'one router: no tip');
+});
+
+test('the Hidden destinations router select shows only with two or more routers', () => {
+  const name = (r) => r.title;
+  const a = { uid: 'a0a0a0a0', title: 'A' },
+    b = { uid: 'b0b0b0b0', title: 'B' };
+  assert.equal(hiddenRouterChoice('', [a], name).hidden, true);
+  const two = hiddenRouterChoice('', [a, b], name);
+  assert.equal(two.hidden, false);
+  assert.deepEqual(two.opts, [
+    { value: '', text: 'No router' },
+    { value: 'a0a0a0a0', text: 'A' },
+    { value: 'b0b0b0b0', text: 'B' },
+  ]);
+  assert.deepEqual(hiddenRouterChoice('gone', [a, b], name).opts.at(-1), { value: 'gone', text: 'gone' }, 'a stored router stays');
+});
+
+test('Hidden destinations refuse number terms with no router when Sode has two or more routers', () => {
+  assert.deepEqual(hiddenProblem('9, MON', '', 2), { text: 'Number terms need a router.', router: true });
+  assert.equal(hiddenProblem('9, MON', 'a0a0a0a0', 2), null);
+  assert.equal(hiddenProblem('9, MON', '', 1), null, 'one router: the numbers are its');
+  assert.equal(hiddenProblem('MON, "CAM 1", /^X/', '', 2), null, 'name terms match on every router');
+  assert.equal(hiddenProblem("'unclosed", '', 2).router, false);
 });

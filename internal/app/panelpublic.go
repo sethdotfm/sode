@@ -193,7 +193,7 @@ func (a *App) apiPanelPublic(w http.ResponseWriter, r *http.Request, _ *apiCtx) 
 	if !a.apiRateOK(w, "pub:"+ip, limit, now) {
 		return
 	}
-	p, ok := a.panels.get(a.panelIDOf(r.PathValue("id")))
+	p, ok := a.panels.Get(a.panelIDOf(r.PathValue("id")))
 	c, has := clientOfPanel(rt.cfg, p)
 	// A plain 200 also keeps the browser from logging every keyless open as an error.
 	if !ok || !has || p.Acts != panelActsPublic || !rt.cfg.PublicPanels || !networkAllowed(c.Networks, ip) {

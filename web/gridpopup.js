@@ -4,7 +4,26 @@
 // until they are sent or cleared. The popup state and the list are page memory only: a reload or the Lock drops them.
 // One Take: a confirm of the staged routes also holds the route in the patch boxes, when they hold one. The rules are in
 // gridpoprules.js.
-import { $, el, icon, S, on, emit, off, linked, needsLink, srcItem, dstItem, labelNode, routerData, protectsOf, endSrcLabel } from './core.js';
+import {
+  $,
+  el,
+  icon,
+  S,
+  on,
+  emit,
+  off,
+  linked,
+  needsLink,
+  commitLook,
+  srcItem,
+  dstItem,
+  labelNode,
+  routerData,
+  protectsOf,
+  endSrcLabel,
+  setTip,
+  whyTip,
+} from './core.js';
 import { pagePlaces, itemRights } from './routerplaces.js';
 import { placeOf, routerN, mergeTally, mergeProtected, mergeNames } from './routerids.js';
 import { pickOrAdd, keyLabel } from './keys.js';
@@ -14,6 +33,7 @@ import { boxHost } from './presets.js';
 import { confirmShown } from './keyconfirm.js';
 import { levelBar } from './levelview.js';
 import { routesOf } from './gridpanelstage.js';
+import { endButton } from './routes.js';
 import { gridShield } from './gridpopshield.js';
 import { gridHold } from './protects.js';
 import { tallyReplyOf, protectedReplyOf, namesReplyOf, aimOf, stagedRows, routesWord, withBoxRoute, takeCount } from './gridpoprules.js';
@@ -22,6 +42,7 @@ import { gridPlan, patchPlan } from './plans.js';
 import { onBackdropPress } from './dialogkeys.js';
 import { presetAdd } from './presetadd.js';
 import { addPolicy } from './gridpaneladd.js';
+import { tone } from './tones.js';
 
 // The panel the body runs: every item of every router, Take mode, the person's own Rights. It is never saved and has
 // no id. The body works on item numbers (routerids.js); srcOf and dstOf give the main page's items for them.
@@ -60,21 +81,25 @@ const scroller = () => pop?.ui.grid.querySelector('.sode-gridpanel__scroll');
 // boxes. A press stages at the main page's levels, and the main page's Take sends it. The phone has no staged list, so
 // there the Levels box, Take and Clear show (gridpopup.css).
 function build() {
-  const close = el('button', { class: 'pb-btn pb-btn--ghost pb-btn--icon', type: 'button', 'aria-label': 'Close', 'data-pb-tip': 'Close (Esc)' }, icon('x'));
-  close.classList.add('pb-tip--end', 'sode-gridpop__close');
+  const close = el(
+    'button',
+    { class: 'bl-btn bl-btn--ghost bl-btn--icon', type: 'button', 'aria-label': 'Close', tip: 'Close (Esc)', tipPos: 'end' },
+    icon('x'),
+  );
+  close.classList.add('sode-gridpop__close');
   close.addEventListener('click', () => hideGrid());
   // The body puts the search boxes in finds and its "N staged" badge before the spacer; gridpopup.css moves the badge
   // next to Clear, Take and Close. The take result shows only on the main page. A refusal shows in the band's spacer, so
   // the grid never moves.
   const finds = el('div', 'sode-gridpanel__finds');
-  const status = el('p', { class: 'sode-panel__status', role: 'status', hidden: true });
+  const status = el('p', { class: `${tone('error', 'note')} sode-panel__status`, role: 'status', hidden: true });
   const note = el('div', 'sode-panels__spacer sode-gridpop__note', status);
   const acts = actions();
   const head = el('div', 'sode-gridpop__band', finds, note, acts.rows, acts.clear, acts.take, acts.done, close);
   // While a preset adds patches (presetadd.js): a click adds to the preset, Take is Add.
   const adding = el(
     'div',
-    { class: 'sode-gridpop__adding', hidden: true },
+    { class: 'bl-banner sode-gridpop__adding', hidden: true },
     el('strong', 'sode-gridpop__adding-msg'),
     el('span', 'sode-gridpop__adding-sub', 'Click a crosspoint to add that route, or a name to add the routes it has now. Nothing goes to the router.'),
   );
@@ -83,7 +108,7 @@ function build() {
   const box = el(
     'div',
     {
-      class: 'pb-modal sode-gridpop__box',
+      class: 'bl-modal sode-gridpop__box',
       role: 'dialog',
       'aria-modal': 'true',
       'aria-label': 'Grid',
@@ -94,7 +119,7 @@ function build() {
     levels,
     grid,
   );
-  const root = el('div', { class: 'sode__scrim sode-gridpop', id: 'grid-pop', hidden: true }, box);
+  const root = el('div', { class: 'bl-modal-backdrop sode__scrim sode-gridpop', id: 'grid-pop', hidden: true }, box);
   root.addEventListener('keydown', popKey);
   // A press on the margin closes, as on a modal's backdrop. Not trapDialog: its keys would come before the grid's own.
   onBackdropPress(root, () => hideGrid());
@@ -114,26 +139,29 @@ function build() {
 // presetHost). So Take is the One Take with the boxes' route, or Add, and Clear also clears the boxes.
 function actions() {
   const act = (cls, text, tip, fn) => {
-    const b = el('button', { class: `pb-btn ${cls} sode-gridpop__act`, type: 'button', 'data-pb-tip': tip, disabled: true }, text);
+    const b = el('button', { class: `bl-btn ${cls} sode-gridpop__act`, type: 'button', tip, disabled: true }, text);
     b.addEventListener('mousedown', (e) => e.preventDefault());
     b.addEventListener('click', fn);
     return b;
   };
-  // The rows of the preset while adding, read from a distance as the staged badge is.
-  const rows = el('span', { class: 'pb-badge sode-gridpop__act sode-gridpop__rows', role: 'status', hidden: true });
-  const done = act('pb-btn--outline sode-gridpop__done', 'Done', 'Stop adding and go back to the preset', () => {
+  // The rows of the preset while adding, a Sode chip as the staged count is.
+  const rows = el('span', { class: 'sode-chip sode-gridpop__act sode-gridpop__rows', role: 'status', hidden: true });
+  const done = act('sode-gridpop__done', 'Done', 'Stop adding and go back to the preset', () => {
     hideGrid(false);
     presetAdd.done();
   });
   done.disabled = false;
   done.hidden = true;
-  const clear = act('pb-btn--outline sode-gridpop__clear', 'Clear', 'Clear the staged routes and the patch boxes', () => boxHost()?.clearAll());
+  const clear = act('sode-gridpop__clear', 'Clear', 'Clear the staged routes and the patch boxes', () => boxHost()?.clearAll());
   // The page's Add answers in the bar under the popup, so the popup says it too.
   const take = needsLink(
-    act('pb-btn--commit sode-gridpop__take', 'Take', 'Take the staged routes', () => {
-      const r = boxHost()?.take();
-      if (r?.text) body?.say(r);
-    }),
+    commitLook(
+      act('bl-btn--commit bl-btn--lg sode-gridpop__take', 'Take', 'Take the staged routes', () => {
+        const r = boxHost()?.take();
+        if (r?.text) body?.say(r);
+      }),
+      true,
+    ),
   );
   return { rows, clear, take, done };
 }
@@ -227,7 +255,7 @@ function push() {
   body.data({
     tally: mergeTally(tally, others),
     prot: mergeProtected(
-      protectedReplyOf(S.prot),
+      protectedReplyOf(protectsOf('').prot),
       more.map(({ place, rt }) => ({ place, reply: protectedReplyOf(protectsOf(rt.uid).prot) })),
     ),
     nm,
@@ -380,31 +408,37 @@ export function paintTake() {
   const t = boxHost()?.takeState() || { word: 'Take', ok: false, disabled: true };
   if (take.textContent !== t.word) take.textContent = t.word;
   take.disabled = t.disabled;
-  take.classList.toggle('pb-btn--commit', !t.ok);
-  take.classList.toggle('sode-btn--primary', t.ok);
-  take.dataset.pbTip = t.ok ? "Add the patch boxes' route to the preset" : 'Take the staged routes';
+  commitLook(take, !t.ok);
+  take.classList.toggle('bl-btn--ok', t.ok);
+  const base = t.ok ? "Add the patch boxes' route to the preset" : 'Take the staged routes';
+  const tip = t.disabled ? 'Nothing to take: the boxes are empty and no route is staged.' : base;
+  // While the link is down, needsLink's reason shows and this is the tip it gives back (core.js whyTip).
+  if (take.hasAttribute('data-sode-tip-live')) take.setAttribute('data-sode-tip-live', tip);
+  else setTip(take, tip);
   clear.disabled = !stagedCount();
+  whyTip(clear, clear.disabled ? 'Nothing to clear: no route is staged.' : '');
 }
 
 // As a History row's route chips: a press puts the end in its patch box, Ctrl+click adds a destination. A chip of
 // several destinations adds them all.
 function endChip(k, label, tip, use, add) {
-  const b = el('button', `sode__end sode__end--${k} sode__end--pick`, label);
+  const b = endButton(k, label);
   b.type = 'button';
   b.tabIndex = -1;
-  b.dataset.pbTip = tip;
+  setTip(b, tip);
   b.addEventListener('mousedown', (e) => e.preventDefault());
   pickOrAdd(b, use, add);
+  if (k === 'dst') b.classList.add('sode-chip--staged');
   return b;
 }
 
 function stagedRow(row) {
   const find = el(
     'button',
-    { class: 'pb-btn pb-btn--ghost pb-btn--icon pb-btn--sm sode__staged-find', type: 'button', 'aria-label': 'Fill the patch boxes' },
+    { class: 'bl-btn bl-btn--ghost bl-btn--icon sode__staged-find', type: 'button', 'aria-label': 'Fill the patch boxes' },
     icon('crosshair'),
   );
-  find.dataset.pbTip = `Fill the patch boxes with this route. ${keyLabel('ctrl+e')} finds it on the grid`;
+  setTip(find, `Fill the patch boxes with this route. ${keyLabel('ctrl+e')} finds it on the grid`);
   find.addEventListener('mousedown', (e) => e.preventDefault());
   find.addEventListener('click', () => fillRow(row));
   const host = () => boxHost();

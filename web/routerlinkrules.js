@@ -44,7 +44,7 @@ export const LINK_WORDS = { server: 'The Server link is down.', router: 'The Rou
 // The Lost link banner's title from a LINK_WORDS sentence: "Lost link: the Server link is down".
 export const lostTitle = (s) => `Lost link: ${s[0].toLowerCase()}${s.slice(1).replace(/\.$/, '')}`;
 
-// Compact view hides the status only while this is true.
+// Every Router link is up.
 export const allUp = (list) => list.length > 0 && list.every((r) => r.state === 'ok');
 
 // lost: the link of r is down, or connecting again after a failure. A router that connects for the first time is not
@@ -52,8 +52,9 @@ export const allUp = (list) => list.length > 0 && list.every((r) => r.state === 
 export const lost = (r) => r.link === 'down' || (r.link === 'connecting' && !!r.err);
 
 // The one Routers icon of the status bar, at every router count. state: no color while every router is up (dark
-// cockpit). Red while every router is lost. Amber while one or more are lost and one or more are not. A router that
-// connects for the first time is amber too, as the Connecting of one router is. idle: no Server link, so nothing is
+// cockpit). Red while one or more routers are lost: a lost router is a failure (docs/color-roles.md), and connview.js
+// draws the kit's bl-conn--error chip round it. A router that connects for the first time is amber, as the Connecting
+// of one router is. idle: no Server link, so nothing is
 // known. word: the text beside the icon. It counts the routers that are down, never the ones that are up, so a number
 // in color is always the number of faults. aria: the spoken name of the icon. down: how many routers are lost.
 export function barMark(list) {
@@ -61,7 +62,7 @@ export function barMark(list) {
   const down = list.filter(lost).length;
   let state = 'warn';
   if (list.some((r) => r.state === 'idle')) state = 'idle';
-  else if (down && down === n) state = 'error';
+  else if (down) state = 'error';
   else if (allUp(list)) state = 'ok';
   if (n === 1) return { state, word: 'Router', aria: `Router ${list[0].word}`, down };
   if (down) return { state, word: `${down} of ${n} down`, aria: `Routers: ${down} of ${n} down`, down };

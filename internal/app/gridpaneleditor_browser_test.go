@@ -18,11 +18,11 @@ func TestChromeGridPanelEditor(t *testing.T) {
 	signInOnPad(b)
 	b.waitFor("the lock goes", `!document.documentElement.dataset.sodeLock`)
 	b.waitFor("the sidebar is built", `!!document.getElementById('ed-set-type') && !!document.getElementById('ed-templates')`)
-	tabs := `[...document.querySelectorAll('#ed-side .pb-tab')].map((x) => x.textContent).join()`
+	tabs := `[...document.querySelectorAll('#ed-side .bl-tab')].map((x) => x.textContent).join()`
 	b.waitFor("a new panel is a Buttons panel", tabs+` === 'Cell,Panel,Access' && document.getElementById('ed-set-type-buttons').checked && !document.getElementById('ed-set-type-grid').disabled`)
 
 	b.eval(`document.getElementById('ed-set-type-grid').click(); true`)
-	b.waitFor("a Grid panel keeps the Cell, Panel and Access tabs, and starts with no sources and no destinations", tabs+` === 'Cell,Panel,Access' && !document.getElementById('ed-sources-empty').hidden && !document.getElementById('ed-destinations-empty').hidden && document.getElementById('ed-sources-acts').hidden && !document.querySelector('#ed-sources-list li')`)
+	b.waitFor("a Grid panel keeps the Artwork, Panel and Access tabs, and starts with no sources and no destinations", tabs+` === 'Artwork,Panel,Access' && !document.getElementById('ed-sources-empty').hidden && !document.getElementById('ed-destinations-empty').hidden && document.getElementById('ed-sources-acts').hidden && !document.querySelector('#ed-sources-list li')`)
 	shown := func(id string) string { return `!!document.getElementById('` + id + `')?.offsetParent` }
 	b.waitFor("the Buttons settings, the cells and Templates are hidden", `!`+shown("ed-rows")+` && !`+shown("ed-set-guard")+` && !`+shown("ed-set-multi")+` && !`+shown("ed-set-wrapPages")+` && !`+shown("ed-grid")+` && !`+shown("ed-pages")+` && !`+shown("ed-templates"))
 	b.waitFor("the Grid keeps Mode, levels and Kiosk mode", shown("ed-set-mode")+` && `+shown("ed-set-kiosk")+` && `+shown("ed-set-wake"))
@@ -56,7 +56,7 @@ func TestChromeGridPanelEditor(t *testing.T) {
 	}
 
 	b.open(srv.URL + "/panels/editor?panel=" + id)
-	b.waitFor("the saved Grid panel opens in the editor", tabs+` === 'Cell,Panel,Access' && document.getElementById('ed-state').textContent === 'Saved' && document.getElementById('ed-set-type-grid').checked && document.getElementById('ed-set-type-grid').disabled`)
+	b.waitFor("the saved Grid panel opens in the editor", tabs+` === 'Artwork,Panel,Access' && document.getElementById('ed-state').textContent === 'Saved' && document.getElementById('ed-set-type-grid').checked && document.getElementById('ed-set-type-grid').disabled`)
 	b.waitFor("the pin loads", src+`?.querySelector('[data-act="pin"]').getAttribute('aria-pressed') === 'true'`)
 	b.eval(`document.querySelector('#ed-sources-list li[data-id="7"] [data-act="pin"]').click(); true`)
 	b.waitFor("a second pin is an unsaved change", `document.getElementById('ed-state').textContent === 'Unsaved changes'`)

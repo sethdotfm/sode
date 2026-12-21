@@ -33,11 +33,11 @@ for (const n of [2, 4, 24]) {
     assert.deepEqual(barMark(routers(fill(n, () => 'up'))), { state: 'ok', word: 'Routers', aria: `Routers: all ${n} connected`, down: 0 });
   });
 
-  test(`${n} routers: amber while one or more are lost and one or more are up`, () => {
+  test(`${n} routers: red while one or more are lost and one or more are up`, () => {
     for (const lostKind of ['down', 'never', 'again']) {
       for (const k of [1, n - 1]) {
         const m = barMark(routers(fill(n, (i) => (i < k ? lostKind : 'up'))));
-        assert.deepEqual(m, { state: 'warn', word: `${k} of ${n} down`, aria: `Routers: ${k} of ${n} down`, down: k }, `${lostKind} ${k}`);
+        assert.deepEqual(m, { state: 'error', word: `${k} of ${n} down`, aria: `Routers: ${k} of ${n} down`, down: k }, `${lostKind} ${k}`);
       }
     }
     // Lost routers at the end, and a mix of kinds, count the same.
@@ -57,7 +57,7 @@ for (const n of [2, 4, 24]) {
   test(`${n} routers: a first connect is amber and is not counted as down`, () => {
     assert.deepEqual(barMark(routers(fill(n, (i) => (i === 0 ? 'first' : 'up')))), { state: 'warn', word: 'Routers', aria: 'Routers connecting', down: 0 });
     const m = barMark(routers(fill(n, (i) => (i === 0 ? 'first' : 'down'))));
-    assert.deepEqual([m.state, m.word], ['warn', `${n - 1} of ${n} down`], 'not every router is lost');
+    assert.deepEqual([m.state, m.word], ['error', `${n - 1} of ${n} down`], 'a lost router is red beside a first connect');
   });
 
   test(`${n} routers: no Server link, nothing known`, () => {

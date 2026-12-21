@@ -3,7 +3,7 @@
 // open; Ctrl+J/K steps sections. initToc runs one time, after every section is in the page.
 
 import { el } from './core.js';
-import { layout } from './layout.js';
+import { layout, onLayout } from './layout.js';
 import { listStep } from './keys.js';
 import { topicTree, topicOf, routerEntries } from './settingstree.js';
 
@@ -58,7 +58,7 @@ export function initToc({ form, sections, toc, isOpen, pickRouter }) {
   }
 
   const entry = (cls, text, onClick) => {
-    const b = el('button', 'pb-tab ' + cls, text);
+    const b = el('button', 'bl-tab ' + cls, text);
     b.type = 'button';
     b.addEventListener('click', onClick);
     return b;
@@ -72,6 +72,15 @@ export function initToc({ form, sections, toc, isOpen, pickRouter }) {
     return { head, kids: t.sections.map((i) => secBtns[i]) };
   });
   toc.replaceChildren(...branches.flatMap((b) => [b.head, ...b.kids]));
+  // A wide window (base.css, 73.75rem) and the phone's list page show the kit's vertical tabs; between them, its strip.
+  const wide = matchMedia('(min-width: 73.75rem)');
+  const shape = () => {
+    toc.classList.toggle('bl-tabs--vertical', phone() || wide.matches);
+    if (marked >= 0) mark(marked);
+  };
+  shape();
+  wide.addEventListener('change', shape);
+  onLayout(shape);
   // The entries of the routers, after the Routers section's entry. The phone has no Routers topic.
   const routersAt = sections.findIndex((s) => s.dataset.section === 'routers');
   let routerBtns = [];
@@ -85,12 +94,17 @@ export function initToc({ form, sections, toc, isOpen, pickRouter }) {
       b.head.hidden = !t.sections.some(shown);
       b.head.setAttribute('aria-expanded', String(open));
       b.head.classList.toggle('sode__toc-open', open);
+      // The topic that holds the current section gets the muted location mark (sodeparts.css). In the strip the
+      // topic row is apart from its sections' row, so the open topic takes the kit's selected tab look.
+      b.head.classList.toggle('sode-within', open && !phone());
+      b.head.classList.toggle('active', open && !phone() && !toc.classList.contains('bl-tabs--vertical'));
       for (const kid of b.kids) kid.hidden = !shown(secBtns.indexOf(kid)) || (!open && !phone());
     });
     const routersOpen = routersAt >= 0 && shown(routersAt) && !phone() && topicOf(tree, routersAt) === at;
     for (const b of routerBtns) b.hidden = !routersOpen;
     secBtns.forEach((b, i) => {
       b.classList.toggle('active', i === cur);
+      b.classList.toggle('sode-here', i === cur);
       if (i === cur) b.setAttribute('aria-current', 'location');
       else b.removeAttribute('aria-current');
     });
@@ -137,7 +151,7 @@ export function initToc({ form, sections, toc, isOpen, pickRouter }) {
   document.addEventListener('keydown', (e) => {
     if (!isOpen() || e.defaultPrevented) return;
     const step = listStep(e);
-    if (!step || e.target.closest?.('dialog, [role="dialog"], .pb-modal')) return;
+    if (!step || e.target.closest?.('dialog, [role="dialog"], .bl-modal')) return;
     e.preventDefault();
     let to = picked >= 0 ? picked : marked;
     do to += step;

@@ -23,7 +23,7 @@ func TestChromeBrokenBanner(t *testing.T) {
 			Broken: []config.Missing{{Kind: config.MissingDestination, Ref: gone}}}}
 		c.Bookmarks = []config.Bookmark{{Key: "preset:global:p1", Label: "Studio"}}
 		return nil
-	}, nil)
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)
@@ -66,12 +66,12 @@ func TestChromeBrokenBanner(t *testing.T) {
 	b.waitFor("the Routers row shows the server's count", count+` === '1 Broken, 0 Name moved'`)
 
 	a.cfgMu.Lock()
-	err = a.applyConfigWith(func(c *config.Config) error {
+	err = a.commit(func(c *config.Config) error {
 		c.Presets = config.ClonePresets(c.Presets)
 		c.Presets[0].Items[0].Dsts = c.Presets[0].Items[0].Dsts[:1]
 		c.Presets[0].Broken = nil
 		return nil
-	}, true)
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)

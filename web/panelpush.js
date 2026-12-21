@@ -1,5 +1,5 @@
 // The Push modal on the panels page. The server decides who can push to what and keeps a checkpoint of every target first.
-import { el, icon } from './core.js';
+import { el, icon, whyTip } from './core.js';
 import { btn, check, opt } from './formbits.js';
 import { question } from './modal.js';
 import { makeTabs } from './tabs.js';
@@ -18,6 +18,7 @@ import {
   ownerNote,
   ownerSections,
 } from './panelpushrules.js';
+import { focusBox } from './dialogkeys.js';
 
 const JSON_HEAD = { 'Content-Type': 'application/json' };
 const post = (api, path, body) => api(path, { method: 'POST', headers: JSON_HEAD, body: JSON.stringify(body ?? {}) });
@@ -35,22 +36,24 @@ export function openPush(panel, ctx) {
   let cps = null;
   let busy = false;
 
-  const note = el('span', { class: 'sode__hint', role: 'status' });
+  const note = el('span', { class: 'bl-hint sode__hint', role: 'status' });
   const say = (t) => (note.textContent = t);
 
   const targets = el('div', 'sode-ov__people');
-  const pushBtn = btn('sode-btn--primary', [icon('send'), ' Push']);
+  const pushBtn = btn('', [icon('send'), ' Push']);
+  const pushHint = el('p', 'bl-hint sode__hint');
   const pushTab = el(
     'div',
     'sode-ov__tabbody',
-    el('p', 'sode__hint', "Push copies this panel's layout to the panels you tick. Each panel keeps a checkpoint of what it had."),
+    el('p', 'bl-hint sode__hint', "Push copies this panel's layout to the panels you tick. Each panel keeps a checkpoint of what it had."),
     targets,
     el('div', 'sode-ov__acts', pushBtn),
+    pushHint,
   );
 
   function paintTargets() {
     targets.replaceChildren();
-    if (!cand.length) return targets.append(el('p', 'sode__hint', 'No other panels'));
+    if (!cand.length) return targets.append(el('p', 'bl-hint sode__hint', 'No other panels'));
     const row = (p) => {
       const c = check(p.name, {
         checked: selected.has(p.id),
@@ -60,7 +63,7 @@ export function openPush(panel, ctx) {
       return c.label;
     };
     for (const sec of ownerSections(cand, ctx.me)) {
-      if (sec.label) targets.append(el('h3', 'sode-ov__group', sec.label));
+      if (sec.label) targets.append(el('h3', 'bl-label sode-ov__group', sec.label));
       paintSection(sec.panels, row);
     }
   }
@@ -85,33 +88,33 @@ export function openPush(panel, ctx) {
     for (const p of single) targets.append(row(p));
   }
 
-  const setSel = el('select', 'pb-select');
+  const setSel = el('select', 'bl-select');
   setSel.setAttribute('aria-label', 'Checkpoint set');
-  const setPush = btn('sode-btn--primary', [icon('send'), ' Push set']);
-  const setDel = btn('pb-btn--ghost', [icon('trash-2'), ' Delete set']);
-  const setHint = el('p', 'sode__hint');
-  const nameIn = el('input', 'pb-input');
+  const setPush = btn('', [icon('send'), ' Push set']);
+  const setDel = btn('bl-btn--ghost', [icon('trash-2'), ' Delete set']);
+  const setHint = el('p', 'bl-hint sode__hint');
+  const nameIn = el('input', 'bl-input');
   nameIn.setAttribute('aria-label', 'Set name');
   nameIn.placeholder = 'Set name';
   nameIn.autocomplete = 'off';
-  const scopeSel = el('select', 'pb-select');
+  const scopeSel = el('select', 'bl-select');
   scopeSel.setAttribute('aria-label', 'Who can use the set');
   scopeSel.append(opt('me', 'Me'), ...(ctx.trusted ? [opt('everyone', 'Everyone')] : []));
   const incl = check(`Include ${panel.name}`, { checked: true });
-  const saveSet = btn('pb-btn--outline', [icon('copy-plus'), ' Save as a set']);
-  const saveHint = el('p', 'sode__hint');
+  const saveSet = btn('', [icon('copy-plus'), ' Save as a set'], null, 'panel-set-save');
+  const saveHint = el('p', 'bl-hint sode__hint');
   const setsTab = el(
     'div',
     'sode-ov__tabbody',
     el(
       'p',
-      'sode__hint',
+      'bl-hint sode__hint',
       'A checkpoint set keeps one saved layout per panel, so one Push gives each panel its own. Tick panels on the Push tab to pick some, or leave them unticked to push all of a set.',
     ),
-    el('div', 'sode-ov__acts', el('span', 'pb-select-wrap', setSel), setPush, setDel),
+    el('div', 'sode-ov__acts', el('span', 'bl-select-wrap', setSel), setPush, setDel),
     setHint,
     el('h2', 'sode-ov__sub', 'New set'),
-    el('div', 'sode-ov__acts', nameIn, el('span', 'pb-select-wrap', scopeSel), incl.label, saveSet),
+    el('div', 'sode-ov__acts', nameIn, el('span', 'bl-select-wrap', scopeSel), incl.label, saveSet),
     saveHint,
   );
 
@@ -128,27 +131,31 @@ export function openPush(panel, ctx) {
     sync();
   }
 
-  const restoreSel = el('select', 'pb-select');
+  const restoreSel = el('select', 'bl-select');
   restoreSel.setAttribute('aria-label', 'Panel to restore');
   restoreSel.append(...everyone.map((p) => opt(p.id, p.name + ownerNote(p, ctx.me))));
   const cpList = el('div', 'sode-ov__people');
   const restoreTab = el(
     'div',
     'sode-ov__tabbody',
-    el('p', 'sode__hint', 'Each Push and restore keeps what it replaced, up to 10 per panel. A restore puts a layout back and keeps the one it replaces.'),
-    el('div', 'sode-ov__acts', el('span', 'pb-select-wrap', restoreSel)),
+    el(
+      'p',
+      'bl-hint sode__hint',
+      'Each Push and restore keeps what it replaced, up to 10 per panel. A restore puts a layout back and keeps the one it replaces.',
+    ),
+    el('div', 'sode-ov__acts', el('span', 'bl-select-wrap', restoreSel)),
     cpList,
   );
 
   function paintCps() {
     cpList.replaceChildren();
-    if (cps === null) return cpList.append(el('p', 'sode__hint', 'Loading…'));
-    if (!cps.length) return cpList.append(el('p', 'sode__hint', 'No checkpoints'));
+    if (cps === null) return cpList.append(el('p', 'bl-hint sode__hint', 'Loading…'));
+    if (!cps.length) return cpList.append(el('div', 'bl-empty sode__empty', el('p', 'bl-empty__msg', 'No checkpoints. Each Push and restore makes one.')));
     for (const c of cps) {
-      const b = btn('pb-btn--outline pb-btn--sm', [icon('rotate-ccw'), ' Restore']);
+      const b = btn('bl-btn--sm', [icon('rotate-ccw'), ' Restore']);
       b.dataset.cp = c.id;
       b.disabled = busy;
-      cpList.append(el('div', 'sode-ov__cp', el('span', null, checkpointLabel(c), c.why ? el('span', 'sode__hint', ` ${c.why}`) : ''), b));
+      cpList.append(el('div', 'sode-ov__cp', el('span', null, checkpointLabel(c), c.why ? el('span', 'bl-hint sode__hint', ` ${c.why}`) : ''), b));
     }
   }
   async function loadCps() {
@@ -174,6 +181,11 @@ export function openPush(panel, ctx) {
     setDel.lastChild.textContent = armed ? ' Press again to delete' : ' Delete set';
     saveSet.disabled = busy || !canSaveSet(nameIn.value, new Set([...selected, ...(incl.input.checked ? [panel.id] : [])]));
     saveHint.textContent = selected.size ? '' : 'Tick panels on the Push tab first.';
+    pushHint.textContent = cand.length && !selected.size ? 'Tick at least one panel.' : '';
+    whyTip(pushBtn, !busy && !selected.size ? 'Tick at least one panel.' : '');
+    whyTip(setPush, !busy && !s ? 'Pick a set first.' : '');
+    whyTip(setDel, busy ? '' : !s ? 'Pick a set first.' : !s.canEdit ? 'You cannot delete this set.' : '');
+    whyTip(saveSet, !busy && selected.size && !nameIn.value.trim() ? 'Type a name for the set first.' : '');
   }
 
   async function run(work) {
@@ -206,9 +218,9 @@ export function openPush(panel, ctx) {
     back: opener,
     titleId: 'push-title',
     title: `Push ${panel.name}`,
-    cls: 'sode-ov__share',
+    cls: 'bl-modal--md sode-ov__share',
     body: [tabs.node, ...items.map((i) => i.panel)],
-    foot: [note, btn('pb-btn--outline', 'Close', () => q.close(null))],
+    foot: [note, btn('', 'Close', () => q.close(null))],
   });
   const { root } = q;
   // A push reloads the list behind the modal, which replaces the opener.
@@ -287,7 +299,7 @@ export function openPush(panel, ctx) {
   paintSets();
   paintCps();
   sync();
-  q.dialog.focus();
+  focusBox(q.dialog);
   ctx
     .api('api/v1/panel-sets')
     .then((r) => (sets = r.sets))

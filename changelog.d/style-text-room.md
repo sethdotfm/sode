@@ -1,0 +1,4 @@
+- Fixed: The Protected badge under Destination is no longer a circle that cuts its words. When the words do not fit beside the level squares, the badge goes under them.
+- Fixed: A long Last chip no longer covers the box label. The chip cuts its name, and in a narrow box Last and Next go onto a line of their own.
+- Fixed: At Density 3, Redo and Undo are one over the other in each History row. The table no longer cuts them at its right edge.
+- Changed: The match lists of Filter by Source and Filter by Destination are as wide as their boxes.

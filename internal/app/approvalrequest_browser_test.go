@@ -33,7 +33,7 @@ func TestChromeRequestApprovalCards(t *testing.T) {
 	b.waitFor("review", `!!document.getElementById('review-save')?.offsetParent`)
 	b.eval(`document.getElementById('review-save').click(); true`)
 	b.waitFor("Request approval offered", `!!document.getElementById('approval-request')?.offsetParent &&
-		!document.getElementById('approval-request').disabled && !document.getElementById('approval-request').dataset.pbTip`)
+		!document.getElementById('approval-request').disabled && !document.getElementById('approval-request').dataset.sodeTip`)
 	b.eval(`document.getElementById('approval-request').click(); true`)
 	b.waitFor("Waiting for approval card with a countdown", `(() => {
 		const c = document.getElementById('approval-waiting');
@@ -53,14 +53,14 @@ func TestChromeRequestApprovalCards(t *testing.T) {
 
 	bo := dialPeer(t, a)
 	bo.signIn("Bo", "567890")
-	asked(t, bo.askSave(7, map[string]any{"brandText": "Studio B"}))
+	asked(t, bo.askSave(7, map[string]any{"hiddenDsts": "Studio B"}))
 	b.waitFor("approver card", `(() => {
 		const c = document.querySelector('[data-approval-card]');
 		return !!c?.offsetParent && c.textContent.includes('Bo, from ') && c.textContent.includes('Studio B') && /\d:\d\d left/.test(c.textContent);
 	})()`)
 	b.eval(`const c = document.querySelector('[data-approval-card]'); c.querySelector('input').value = '1234';
 		c.querySelector('[data-approval-approve]').click(); true`)
-	wantSaved(t, bo.until("settingsSaveResult"), "brandText")
+	wantSaved(t, bo.until("settingsSaveResult"), "hiddenDsts")
 	b.waitFor("card says who approved", `document.querySelector('[data-approval-card]').textContent.includes('Approved by Ana')`)
 	b.check()
 }

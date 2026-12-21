@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"gopkg.in/yaml.v3"
 )
 
@@ -129,11 +130,11 @@ func TestStoresHoldNoBareNumbers(t *testing.T) {
 	cfg.Users = []config.User{mkUser(t, "Ana", "1234"), mkUser(t, "Bo", "567890")}
 	cfg.Users[0].Role = config.RoleTrusted
 	withAdministrator(&cfg)
-	hist, err := OpenHistory(filepath.Join(dir, "history.jsonl"))
+	hist, err := logstore.OpenHistory(filepath.Join(dir, "history.jsonl"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	sl, err := OpenSentLog(filepath.Join(dir, "sent.jsonl"), 200_000)
+	sl, err := logstore.OpenSentLog(filepath.Join(dir, "sent.jsonl"), 200_000)
 	if err != nil {
 		t.Fatal(err)
 	}

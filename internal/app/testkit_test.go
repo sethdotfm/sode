@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 func jsonOf(v any) json.RawMessage {
@@ -98,7 +99,7 @@ func allSaved(t *testing.T, what string, r map[string]any) {
 // for an app where Roles apply.
 func newTestApp(t *testing.T, opts ...func(*config.Config)) *App {
 	t.Helper()
-	h, _ := OpenHistory("")
+	h, _ := logstore.OpenHistory("")
 	cfg := config.Defaults()
 	cfg.Routers[0].Levels = 3
 	for _, o := range opts {
@@ -184,8 +185,8 @@ func userApp(t *testing.T, locks bool) *App {
 	cfg.Users = []config.User{mkUser(t, "Ana", "1234"), mkUser(t, "Bo", "567890")}
 	withAdministrator(&cfg)
 	cfg.Locks = config.Locks{Main: locks, Log: locks}
-	hist, _ := OpenHistory("")
-	sl, err := OpenSentLog(filepath.Join(t.TempDir(), "sent.jsonl"), 200_000)
+	hist, _ := logstore.OpenHistory("")
+	sl, err := logstore.OpenSentLog(filepath.Join(t.TempDir(), "sent.jsonl"), 200_000)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -221,7 +222,7 @@ func setFlags(t *testing.T, a *App, name string, trusted, persistent bool) {
 	t.Helper()
 	a.cfgMu.Lock()
 	defer a.cfgMu.Unlock()
-	_, nr, err := a.update(func(cfg *config.Config) error {
+	err := a.commit(func(cfg *config.Config) error {
 		for i := range cfg.Users {
 			if cfg.Users[i].Name == name {
 				cfg.Users[i].Role, cfg.Users[i].Persistent = config.RoleStandard, persistent
@@ -231,13 +232,10 @@ func setFlags(t *testing.T, a *App, name string, trusted, persistent bool) {
 			}
 		}
 		return nil
-	})
+	}, commitOpts{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	a.mu.Lock()
-	a.rt.Store(nr)
-	a.mu.Unlock()
 }
 
 func setRole(t *testing.T, a *App, name, role string) {
@@ -386,10 +384,16 @@ func setUsers(t *testing.T, a *App, fn func(*config.Config)) {
 	t.Helper()
 	a.cfgMu.Lock()
 	defer a.cfgMu.Unlock()
-	if err := a.applyConfig(func(c *config.Config) error { fn(c); return nil }); err != nil {
+	if err := a.commit(func(c *config.Config) error { fn(c); return nil }, commitOpts{}); err != nil {
 		t.Fatal(err)
 	}
 }
 
 // aKey is the one Save key of attribute attr of the first router: router/<uid>/<attr>.
 func aKey(a *App, attr string) string { return "router/" + a.r().cfg.DefaultRouter().UID + "/" + attr }
+
+// takeResolved is takeAllowed behind the router resolve of a page's take (routersOfTake), as the entry points give it.
+func (a *App) takeResolved(pc *client, items []routeReq) bool {
+	c := a.pageCaller(pc)
+	return a.takeAllowed(c, a.routersOfTake(c, items))
+}

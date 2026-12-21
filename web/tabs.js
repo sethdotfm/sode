@@ -1,4 +1,4 @@
-// A tab strip on patchbay's pb-tabs, with arrow, Home and End keys (stepTab).
+// A tab strip on the kit's bl-tabs, with arrow, Home and End keys (stepTab).
 // items: [{id, text, panel, muted?}]. The panels are the caller's nodes; this shows one and hides the rest.
 
 import { el } from './core.js';
@@ -14,7 +14,7 @@ export function stepTab(ids, cur, key) {
 }
 
 export function makeTabs(items, onChange) {
-  const bar = el('div', 'pb-tabs sode__tabs');
+  const bar = el('div', 'bl-tabs sode__tabs');
   bar.setAttribute('role', 'tablist');
   const tabs = new Map();
   let cur = items[0].id;
@@ -32,17 +32,20 @@ export function makeTabs(items, onChange) {
     onChange?.(id);
   }
   for (const it of items) {
-    const t = el('button', 'pb-tab', it.text);
+    const t = el('button', 'bl-tab sode-tab', it.text);
     t.type = 'button';
     t.id = `tab-${it.id}`;
     // Greyed but still selectable, so its page can say why it does nothing (panels.css).
-    if (it.muted) t.setAttribute('aria-disabled', 'true');
+    if (it.muted) {
+      t.setAttribute('aria-disabled', 'true');
+      t.classList.add('bl-text-disabled');
+    }
     t.setAttribute('role', 'tab');
     t.setAttribute('aria-controls', `panel-${it.id}`);
     it.panel.id = `panel-${it.id}`;
     it.panel.setAttribute('role', 'tabpanel');
     it.panel.setAttribute('aria-labelledby', t.id);
-    it.panel.classList.add('pb-tabpanel');
+    it.panel.classList.add('bl-tabpanel', 'sode-tabpanel');
     t.addEventListener('click', () => select(it.id));
     tabs.set(it.id, t);
     bar.append(t);
@@ -58,5 +61,9 @@ export function makeTabs(items, onChange) {
     select(next, true);
   });
   select(cur);
-  return { node: bar, select, current: () => cur };
+  // A tab's name can change with the page's state (the panel editor's Cell tab is Artwork on a Grid panel).
+  const rename = (id, text) => {
+    tabs.get(id).textContent = text;
+  };
+  return { node: bar, select, current: () => cur, rename };
 }

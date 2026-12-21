@@ -327,7 +327,7 @@ func (a *App) freezeItems(cfg config.Config, from config.User, req inboxReq) (ca
 	}
 	actor := &apiCtx{Actor: Actor{Kind: actorUser, Name: from.Name, User: from.ID}}
 	for _, id := range req.Panels {
-		p, ok := a.panels.get(id)
+		p, ok := a.panels.Get(id)
 		if ok {
 			ok, _ = a.panelReach(actor, p)
 		}
@@ -381,7 +381,7 @@ func (a *App) answerCard(c *client, card, state string) (inboxCard, error) {
 	a.cfgMu.Lock() // an accept of the same card holds it
 	defer a.cfgMu.Unlock()
 	a.inboxSweep()
-	k, ok := a.inbox.get(card)
+	k, ok := a.inbox.Get(card)
 	mine := ok && (state == cardDeclined && k.To == u.ID || state == cardWithdrawn && k.From == u.ID)
 	if !mine {
 		return k, errors.New("no such card")

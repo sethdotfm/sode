@@ -38,7 +38,7 @@ func TestChromeOneSaveOfUsersAndAPI(t *testing.T) {
 	})()`); got != true {
 		t.Fatal("Ana's own PIN can be edited in Manage users")
 	}
-	if got := b.eval(`[...document.querySelectorAll('.sode__users-dlg .pb-modal__footer button')].map((x) => x.textContent).join(',')`); got != "Close" {
+	if got := b.eval(`[...document.querySelectorAll('.sode__users-dlg .bl-modal__footer button')].map((x) => x.textContent).join(',')`); got != "Close" {
 		t.Fatalf("dialog footer buttons %q, want only Close", got)
 	}
 	b.eval(`(() => {
@@ -73,7 +73,7 @@ func TestChromeOneSaveOfUsersAndAPI(t *testing.T) {
 	b.eval(`document.getElementById('review-save').click(); true`)
 	b.waitFor("PIN recheck asked", `!!document.getElementById('recheck-pin')?.offsetParent`)
 	b.eval(`document.getElementById('recheck-pin').value = '1234'; document.getElementById('recheck-go').click(); true`)
-	b.waitFor("saved, nothing left unsaved", `!document.getElementById('settings-path').textContent.includes('Unsaved') && document.getElementById('settings-err').hidden`)
+	b.waitFor("saved, nothing left unsaved", `!/Unsaved|Saving/.test(document.getElementById('settings-path').textContent) && document.getElementById('settings-err').hidden`)
 	cfg = a.r().cfg
 	if cy, ok := cfg.FindUserByName("Cy"); !ok || !cy.HasPin() || cfg.API.RateLimit != 77 {
 		t.Fatalf("Cy %+v (found %v), rate limit %d", cy, ok, cfg.API.RateLimit)

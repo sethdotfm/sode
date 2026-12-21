@@ -81,12 +81,13 @@ func (p *cardPlanner) profile(cfg *config.Config) *config.Profile {
 }
 
 // outside: the route is on a router of Sode and the recipient's Rights do not reach it on that router. A level is
-// matched on its router too.
+// matched on its router too. A blank router is routerUIDOf's answer: with two or more routers it is on no router.
 func (p *cardPlanner) outside(kind string, r config.Ref) bool {
-	r.Router = cmp.Or(r.Router, p.live.DefaultRouter().UID)
-	if _, ok := p.live.RouterByUID(r.Router); !ok {
+	uid, err := routerUIDOf(p.live, r.Router)
+	if err != nil {
 		return false
 	}
+	r.Router = uid
 	switch kind {
 	case config.MissingSource:
 		return !p.rights.AllowsSource(r)
@@ -258,7 +259,7 @@ func (a *App) cardFor(c *client, card string) (config.User, inboxCard, error) {
 		return u, inboxCard{}, err
 	}
 	a.inboxSweep()
-	k, ok := a.inbox.get(card)
+	k, ok := a.inbox.Get(card)
 	if !ok || k.To != u.ID {
 		return u, k, errors.New("no such card")
 	}
@@ -295,14 +296,14 @@ func (a *App) AcceptCard(c *client, card string, req importReq) (*importPlan, ma
 	}
 	if p.plan.writes(catPresets) || p.plan.writes(catFilterSets) {
 		next := *p.profile(&p.next)
-		err := a.applyConfig(func(cur *config.Config) error {
+		err := a.commit(func(cur *config.Config) error {
 			i := slices.IndexFunc(cur.Users, func(x config.User) bool { return x.ID == u.ID })
 			if i < 0 {
 				return errNoSuchUser
 			}
 			cur.Users[i].Profile.Presets, cur.Users[i].Profile.FilterSets = next.Presets, next.FilterSets
 			return nil
-		})
+		}, commitOpts{})
 		if err != nil {
 			return &p.plan, nil, k, err
 		}

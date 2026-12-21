@@ -1,6 +1,6 @@
 // An ordered list's rows: drag to reorder, Move up, Move down, Remove, and the caller's own actions before them. Rules
 // are orderedlistrules.js. The caller draws each row's body and holds the list; the editor's Pages bar is one user.
-import { el, icon } from './core.js';
+import { el, icon, setTip, whyTip } from './core.js';
 import { btn } from './formbits.js';
 import { dropTo, canMove, edgeStep } from './orderedlistrules.js';
 
@@ -32,31 +32,34 @@ export function createOrderedList(opts) {
     return false;
   };
 
+  // Plated, not ghost: the kit gives a disabled ghost button a plate, so a row of ghosts mixed plain and plated icons.
   const iconBtn = (name, tip, act, fn) => {
-    const b = btn('pb-btn--ghost pb-btn--icon pb-btn--sm', '', fn);
+    const b = btn('bl-btn--icon bl-btn--sm', '', fn);
     b.append(icon(name));
     b.setAttribute('aria-label', tip);
-    b.dataset.pbTip = tip;
+    setTip(b, tip);
     b.dataset.act = act;
     return b;
   };
 
-  // r: i, n (rows in the list), id, readOnly, body (nodes above the buttons), actions ([{ icon, tip, act, run, off }]).
+  // r: i, n (rows in the list), id, readOnly, body (nodes above the buttons), actions ([{ icon, tip, act, run, off, why }]).
   // removeOff keeps Remove off, for example on a row the list must keep; upOff and downOff keep a Move off. fixed
   // turns off Move, Remove and the drag but leaves the caller's actions on, with fixed as the tip of each one off.
+  // why ({ readOnly, up, down, remove }) and an action's why are the tips of a button that is off (GUIDE.md rule 2).
   function row(r) {
     const { i, n, readOnly, fixed } = r;
     const can = canMove(i, n);
-    const own = (r.actions || []).map((a) => [iconBtn(a.icon, a.tip, a.act, () => a.run(i)), a.off]);
+    const why = r.why || {};
+    const own = (r.actions || []).map((a) => [iconBtn(a.icon, a.tip, a.act, () => a.run(i)), a.off, false, a.why]);
     const tools = el(
       'div',
       opts.toolsClass,
       ...[
         ...own,
-        [iconBtn('arrow-up', 'Move up', 'up', () => opts.move(i, i - 1)), !can.up || r.upOff, true],
-        [iconBtn('arrow-down', 'Move down', 'down', () => opts.move(i, i + 1)), !can.down || r.downOff, true],
-        [iconBtn('trash-2', opts.removeTip, 'delete', () => opts.remove(i)), r.removeOff, true],
-      ].map(([b, off, ours]) => {
+        [iconBtn('arrow-up', 'Move up', 'up', () => opts.move(i, i - 1)), !can.up || r.upOff, true, why.up],
+        [iconBtn('arrow-down', 'Move down', 'down', () => opts.move(i, i + 1)), !can.down || r.downOff, true, why.down],
+        [iconBtn('trash-2', opts.removeTip, 'delete', () => opts.remove(i)), r.removeOff, true, why.remove],
+      ].map(([b, off, ours, offWhy]) => {
         if (ours && fixed && opts.bareFixed) {
           const blank = el('span', 'sode-pages__blank');
           blank.setAttribute('aria-hidden', 'true');
@@ -64,7 +67,8 @@ export function createOrderedList(opts) {
         }
         b.dataset.i = String(i);
         b.disabled = !!(readOnly || off || (ours && fixed));
-        if (ours && fixed) b.dataset.pbTip = fixed;
+        if (ours && fixed) setTip(b, fixed);
+        else if (b.disabled) whyTip(b, (readOnly ? why.readOnly : offWhy) || '');
         return b;
       }),
     );
@@ -72,8 +76,7 @@ export function createOrderedList(opts) {
     if (grip) {
       grip.setAttribute('aria-hidden', 'true');
       // From the start, since the grip sits at the list's left edge and a centred tip would leave the window.
-      grip.classList.add('pb-tip--start');
-      grip.dataset.pbTip = fixed || 'Drag to move';
+      setTip(grip, fixed || 'Drag to move', 'start');
     }
     const li = el('li', opts.rowClass, ...(grip ? [grip] : []), ...(r.body || []), tools);
     li.dataset.id = r.id;
@@ -131,7 +134,7 @@ export function createOrderedList(opts) {
   // Chrome cuts the image at the window's edge, so the chip is drawn in the window, under the pointer, where the
   // image goes anyway.
   function dragImage(e, text) {
-    const chip = el('span', 'pb-chip sode-drag-chip', icon('grip-vertical'), text);
+    const chip = el('span', 'sode-chip sode-drag-chip', icon('grip-vertical'), el('span', 'bl-truncate', text));
     const x = Math.max(0, e.clientX - DRAG_AT);
     const y = Math.max(0, e.clientY - DRAG_AT);
     chip.style.left = `${x}px`;

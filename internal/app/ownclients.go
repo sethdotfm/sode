@@ -101,7 +101,7 @@ func (a *App) SaveOwnClient(c *client, req myClientReq) error {
 	if err != nil {
 		return err
 	}
-	return a.applyConfig(func(cur *config.Config) error {
+	return a.commit(func(cur *config.Config) error {
 		cur.APIClients = slices.Clone(cur.APIClients)
 		i := slices.IndexFunc(cur.APIClients, func(o config.APIClient) bool { return strings.EqualFold(o.Name, name) })
 		if i >= 0 && cur.APIClients[i].Owner != u.ID {
@@ -111,7 +111,7 @@ func (a *App) SaveOwnClient(c *client, req myClientReq) error {
 		if i >= 0 {
 			stored = &cur.APIClients[i].Rights
 		}
-		rights, err := ownClientRights(u, req.Rights, stored, cur.DefaultRouter().UID)
+		rights, err := ownClientRights(u, req.Rights, stored, *cur)
 		if err != nil {
 			return err
 		}
@@ -125,22 +125,26 @@ func (a *App) SaveOwnClient(c *client, req myClientReq) error {
 		}
 		cur.APIClients = append(cur.APIClients, config.APIClient{Name: name, Scopes: scopes, Rights: rights, Owner: u.ID})
 		return nil
-	})
+	}, commitOpts{})
 }
 
 // ownClientRights is clientRightsFor for a user's own client. Unchanged Rights stay, so a save
 // never fails over Rights an Administrator widened. New ones must be within the user's.
-// uid: the router a request's references and levels with no router name.
-func ownClientRights(u config.User, want, stored *config.Rights, uid string) (config.Rights, error) {
+// cfg: the settings whose routers resolve a request's references and levels with no router (clean).
+func ownClientRights(u config.User, want, stored *config.Rights, cfg config.Config) (config.Rights, error) {
 	switch {
 	case want == nil && stored != nil:
 		return *stored, nil
 	case want == nil:
 		return u.Rights.Clone(), nil
-	case stored != nil && reflect.DeepEqual(clean(*want, uid), *stored):
+	}
+	r, err := clean(*want, cfg)
+	if err != nil {
+		return config.Rights{}, err
+	}
+	if stored != nil && reflect.DeepEqual(r, *stored) {
 		return *stored, nil
 	}
-	r := clean(*want, uid)
 	if !r.Within(u.Rights) {
 		return config.Rights{}, errors.New("an API client's Rights must not be wider than yours")
 	}
@@ -158,12 +162,12 @@ func (a *App) DeleteOwnClient(c *client, name string) error {
 	if _, ok := ownedBy(a.r().cfg, u.ID, name); !ok {
 		return errors.New("you have no API client of that name")
 	}
-	return a.applyConfig(func(cur *config.Config) error {
+	return a.commit(func(cur *config.Config) error {
 		cur.APIClients = slices.DeleteFunc(slices.Clone(cur.APIClients), func(o config.APIClient) bool {
 			return o.Owner == u.ID && strings.EqualFold(o.Name, name)
 		})
 		return nil
-	})
+	}, commitOpts{})
 }
 
 // CreateOwnClientKey makes a key for one of c's user's clients. It asks the user's PIN, as

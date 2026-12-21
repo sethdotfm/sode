@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/swp08"
 	"github.com/sethdotfm/sode/internal/tieplan"
 )
@@ -123,13 +124,13 @@ type apiRouteRow struct {
 	// The Via chain of this level, only when a tie line feeds Src (tievia.go). Origin is nil when Nothing, Unknown or
 	// Loop is set, or when the caller's hidden visibility does not show it. Levels: only when Mixed, the origin of
 	// each level upstream of the nearest tie line, from level 1.
-	Via     []apiTieRef    `json:"via,omitempty"`
-	Origin  *tieplan.End   `json:"origin,omitempty"`
-	Mixed   bool           `json:"mixed,omitempty"`
-	Nothing bool           `json:"nothing,omitempty"`
-	Unknown string         `json:"unknown,omitempty"`
-	Loop    bool           `json:"loop,omitempty"`
-	Levels  []*tieplan.End `json:"levels,omitempty"`
+	Via     []logstore.TieRef `json:"via,omitempty"`
+	Origin  *tieplan.End      `json:"origin,omitempty"`
+	Mixed   bool              `json:"mixed,omitempty"`
+	Nothing bool              `json:"nothing,omitempty"`
+	Unknown string            `json:"unknown,omitempty"`
+	Loop    bool              `json:"loop,omitempty"`
+	Levels  []*tieplan.End    `json:"levels,omitempty"`
 	// LevelsRouter: only when Mixed, the router unit UID upstream of the nearest tie line, whose levels Levels counts.
 	LevelsRouter string `json:"levelsRouter,omitempty"`
 }

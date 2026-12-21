@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
@@ -26,7 +27,7 @@ func dumpAll(a *App, holds ...protHold) {
 }
 
 // endProtBurst makes the pending burst old enough to be written, and writes it.
-func endProtBurst(a *App) []Entry {
+func endProtBurst(a *App) []logstore.Entry {
 	a.mu.Lock()
 	a.firstUnit().router.protAt = [2]time.Time{time.Now().Add(-time.Minute), time.Now().Add(-time.Second)}
 	a.mu.Unlock()
@@ -40,7 +41,7 @@ func endProtBurst(a *App) []Entry {
 	return es
 }
 
-func extProt(t *testing.T, e Entry, protect, kind string, dev int, found bool, dst int, levels ...int) {
+func extProt(t *testing.T, e logstore.Entry, protect, kind string, dev int, found bool, dst int, levels ...int) {
 	t.Helper()
 	if !e.Ext || e.Protect != protect || e.HoldKind != kind || e.Device != dev || e.Found != found || e.Dst != dst ||
 		!slices.Equal(e.Levels, levels) || e.Src != -1 {
@@ -63,7 +64,7 @@ func TestProtExtFirstDumpIsTheBaseline(t *testing.T) {
 	if len(es) != 2 {
 		t.Fatalf("entries %+v", es)
 	}
-	slices.SortFunc(es, func(x, y Entry) int { return x.Dst - y.Dst })
+	slices.SortFunc(es, func(x, y logstore.Entry) int { return x.Dst - y.Dst })
 	extProt(t, es[0], "set", "protect", 112, true, 1, 1, 2, 3)
 	extProt(t, es[1], "clear", "routerLock", 9, true, 2, 1, 2, 3)
 	dumpAll(a, protHold{}, prot, protHold{})
@@ -95,7 +96,7 @@ func TestProtExtAnnouncedChanges(t *testing.T) {
 	if len(es) != 2 {
 		t.Fatalf("entries %+v", es)
 	}
-	slices.SortFunc(es, func(x, y Entry) int { return x.Device - y.Device })
+	slices.SortFunc(es, func(x, y logstore.Entry) int { return x.Device - y.Device })
 	extProt(t, es[0], "clear", "protect", 40, false, 5, 2, 3)
 	extProt(t, es[1], "clear", "protect", 41, false, 5, 1)
 }

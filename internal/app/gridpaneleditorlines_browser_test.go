@@ -45,7 +45,7 @@ func TestChromeGridPanelEditorListLines(t *testing.T) {
 
 	b.eval(`document.getElementById('ed-sources-clear').click(); true`)
 	b.waitFor("Clear empties Sources, and the empty list says how to fill it", `!document.querySelector('#ed-sources-list li')
-		&& document.querySelector('#ed-sources-empty .pb-empty__msg').textContent === 'Add names from the list below, or turn on "Sources follow the router" in the Panel tab.'
+		&& document.querySelector('#ed-sources-empty .bl-empty__msg').textContent === 'Add names from the list below, or turn on "Sources follow the router" in the Panel tab.'
 		&& document.getElementById('ed-sources-find').placeholder === 'Name, number or range (101-140)'`)
 	b.eval(`const f = document.getElementById('ed-sources-find'); f.value = '995-1005'; f.dispatchEvent(new Event('input', { bubbles: true })); true`)
 	b.waitFor("Add from the router lists 995 to 1005", `document.querySelectorAll('#ed-sources-router .sode-rlist__row:not([hidden])').length === 11`)

@@ -49,8 +49,9 @@ func TestChromeGridPanelHeader(t *testing.T) {
 			r3.height > 0 && r3.left >= mode.right && r3.right <= msg.left &&
 			Math.abs(msg.top - mode.top) < 0.5 && Math.abs(msg.bottom - mode.bottom) < 0.5;
 	})()`)
-	// The reload ends the page's script, so the sizes before kiosk mode go in the check's words.
-	was := b.eval(`document.querySelector('.sode-gridpanel__deck').getBoundingClientRect().height + ',' + document.querySelector('.sode-gridpanel__headrow').getBoundingClientRect().height`).(string)
+	// The reload ends the page's script, so the sizes before kiosk mode go in the check's words. The row's room is its
+	// box and its margins (the kit toolbar reaches out to the deck's edges).
+	was := b.eval(`document.querySelector('.sode-gridpanel__deck').getBoundingClientRect().height + ',' + (() => { const h = document.querySelector('.sode-gridpanel__headrow'), c = getComputedStyle(h); return h.getBoundingClientRect().height + parseFloat(c.marginTop) + parseFloat(c.marginBottom); })()`).(string)
 	b.eval(`location.hash = 'kiosk=1'; location.reload(); true`)
 	b.waitFor("kiosk mode", `document.documentElement.hasAttribute('data-sode-kiosk') && !!`+gridXp(3, 3))
 	b.waitFor("in kiosk mode the header row, Settings and the Panels link go, and the grid moves up by the row", `(() => {
@@ -64,10 +65,11 @@ func TestChromeGridPanelHeader(t *testing.T) {
 	gridKey(b, "Enter")
 	gridConfirm(b)
 	b.waitFor("in kiosk mode the take's banner shows and the grid did not move", gridMessage+`.includes(' taken') && window.__top() === window.__was`)
-	b.waitFor("the banner fills the message box, top to bottom", `(() => {
-		const m = document.querySelector('.sode-gridpanel__msg').getBoundingClientRect();
-		const al = document.querySelector('.sode-gridpanel__msg .sode__banner:not(.sode__banner--out) .pb-alert').getBoundingClientRect();
-		return al.top - m.top < 1 && m.bottom - al.bottom < 8;
+	// The countdown is the kit's bl-progress, inside the alert along its bottom edge (base.css).
+	b.waitFor("the alert fills the message box, and the countdown is inside it", `(() => {
+		const m = document.querySelector('.sode-gridpanel__msg').getBoundingClientRect(), w = document.querySelector('.sode-gridpanel__msg .sode__banner:not(.sode__banner--out)');
+		const al = w.querySelector('.bl-alert').getBoundingClientRect(), bar = w.querySelector('.bl-alert > .bl-progress').getBoundingClientRect();
+		return al.top - m.top < 1 && m.bottom - al.bottom < 1 && bar.top > al.top && bar.bottom < al.bottom && bar.left > al.left && bar.right < al.right && al.height > bar.height * 2;
 	})()`)
 	b.shot("header-kiosk")
 	b.check()

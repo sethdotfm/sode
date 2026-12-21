@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // Put back (docs/tielines-design.md, "Order and failures"). A tie take stops at the first failed hop. A hop before
@@ -25,7 +26,7 @@ func init() {
 
 // hopChanged gives the levels on which the hop entry e changed its tie line. These are its levels, less the levels
 // that were already on its source. Levels that failed are out too, unless the router confirmed them late.
-func hopChanged(e Entry) []int {
+func hopChanged(e logstore.Entry) []int {
 	var out []int
 	for _, l := range distinct(e.Levels) {
 		if slices.Contains(e.Already, l) || slices.Contains(e.Failed, l) && !slices.Contains(e.Late, l) {
@@ -64,7 +65,7 @@ func (a *App) putBackRights(r *runtime, rt config.Rights, it routeReq) string {
 		if !ok {
 			break
 		}
-		if d.Group != hop.Group || d.Origin == nil || !slices.ContainsFunc(d.Hops, func(h TieHop) bool { return h.Entry != nil && *h.Entry == hop.ID }) {
+		if d.Group != hop.Group || d.Origin == nil || !slices.ContainsFunc(d.Hops, func(h logstore.TieHop) bool { return h.Entry != nil && *h.Entry == hop.ID }) {
 			continue
 		}
 		if _, seen := v.Entry(d); !seen ||
@@ -82,7 +83,7 @@ func (a *App) putBackRights(r *runtime, rt config.Rights, it routeReq) string {
 
 // putBackHeld is the guard of a put-back route w, after the check before take: why Sode does not send it, or "". On
 // a refusal it fills e.Prev from the cache.
-func (a *App) putBackHeld(r *runtime, w *waiter, e *Entry, req routeReq) string {
+func (a *App) putBackHeld(r *runtime, w *waiter, e *logstore.Entry, req routeReq) string {
 	if req.Undo == nil {
 		return "not sent: put back needs the entry of a hop"
 	}
@@ -130,7 +131,7 @@ func (a *App) putBackHeld(r *runtime, w *waiter, e *Entry, req routeReq) string 
 // putBackLevels keeps, in each put-back item of a page, only the levels that its hop changed, as planPutBack does
 // for the API. putBackHeld guards only those levels, and putBackMatches skips the Rights for the item. An item with
 // no such level gets its refusal here and is not sent.
-func (a *App) putBackLevels(c *client, items []routeReq) []routeReq {
+func (a *App) putBackLevels(c *caller, items []routeReq) []routeReq {
 	out := items[:0:0]
 	for _, it := range items {
 		if it.PutBack && it.Undo != nil {
@@ -138,7 +139,7 @@ func (a *App) putBackLevels(c *client, items []routeReq) []routeReq {
 				changed := hopChanged(hop)
 				it.Levels = slices.DeleteFunc(slices.Clone(it.Levels), func(l int) bool { return !slices.Contains(changed, l) })
 				if len(it.Levels) == 0 {
-					a.reply(c, &routeResult{T: "takeResult", ID: it.ID, Err: fmt.Sprintf("not sent: entry %d changed none of these levels of %s", hop.ID, tieNameOf(a.r(), hop.Tie))})
+					c.result(routeResult{T: "takeResult", ID: it.ID, Err: fmt.Sprintf("not sent: entry %d changed none of these levels of %s", hop.ID, tieNameOf(a.r(), hop.Tie))})
 					continue
 				}
 			}
@@ -159,7 +160,7 @@ func tieNameOf(r *runtime, id string) string {
 }
 
 // planPutBack is the Undo of the hop entry e, on the levels that the hop changed.
-func planPutBack(r *runtime, v apiView, e Entry) (*takePlan, *apiProblem) {
+func planPutBack(r *runtime, v apiView, e logstore.Entry) (*takePlan, *apiProblem) {
 	if e.Tie == "" {
 		return nil, problem(http.StatusConflict, "conflict", "entry %d is not a hop of a tie take; use undo", e.ID)
 	}

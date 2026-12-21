@@ -13,6 +13,22 @@ import (
 // A file that leaves it out is skipped with a problem, not filled from the one router.
 var errNoRouter = errors.New("a source, destination or level list has no router")
 
+// blankLayoutRouter is errRouterNeeded for a request's layout that leaves a router out while Sode has two or more
+// routers. With one router the fills (refPages, refEdges, nameFixed, levelsByRouter) name that router.
+func (a *App) blankLayoutRouter(l panelLayout) error {
+	if !errors.Is(l.noRouterProblem(), errNoRouter) {
+		return nil
+	}
+	_, err := routerUIDOf(a.r().cfg, "")
+	return err
+}
+
+// blankRouter is routerUIDOf's answer for a blank router: the one router, or "" with two or more routers.
+func (a *App) blankRouter() string {
+	uid, _ := routerUIDOf(a.r().cfg, "")
+	return uid
+}
+
 func (l panelLayout) noRouterProblem() error {
 	switch list := l.Settings[panelFixedKey].(type) {
 	case nil, []config.Ref:

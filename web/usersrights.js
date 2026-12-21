@@ -17,12 +17,12 @@ const off = () => routerData('').off;
 const presets = () => S.cfg?.presets || [];
 
 const select = (id, options) => {
-  const s = el('select', 'pb-select');
+  const s = el('select', 'bl-select');
   s.id = id;
   s.append(...options);
   return s;
 };
-const selectField = (id, text, control, hint) => field(id, text, el('span', 'pb-select-wrap', control), hint);
+const selectField = (id, text, control, hint) => field(id, text, el('span', 'bl-select-wrap', control), hint);
 
 export function makeRightsTab({ users, clients, touched }) {
   const entries = new Map(); // 'user:<rid>' | 'client:<rid>' | 'guest' to rightsrules' {orig, draft, dirty}
@@ -67,7 +67,7 @@ export function makeRightsTab({ users, clients, touched }) {
       const d = e.draft[l.kind];
       const mode = select(`rights-${l.kind}-mode`, [opt('all', 'All'), opt('only', 'Only these')]);
       mode.value = d.all ? 'all' : 'only';
-      const text = l.area ? el('textarea', 'pb-input') : el('input', 'pb-input');
+      const text = l.area ? el('textarea', 'bl-input') : el('input', 'bl-input');
       if (l.area) text.rows = 3;
       text.value = d.text;
       text.spellcheck = false;
@@ -92,9 +92,9 @@ export function makeRightsTab({ users, clients, touched }) {
         el(
           'div',
           'sode__rights-list',
-          el('div', 'sode__rights-head', Object.assign(el('label', null, l.title), { htmlFor: mode.id }), el('span', 'pb-select-wrap', mode)),
+          el('div', 'sode__rights-head', Object.assign(el('label', null, l.title), { htmlFor: mode.id }), el('span', 'bl-select-wrap', mode)),
           text,
-          ...(l.hint ? [el('span', 'sode__hint', l.hint)] : []),
+          ...(l.hint ? [el('span', 'bl-hint sode__hint', l.hint)] : []),
         ),
       );
     }
@@ -129,7 +129,7 @@ export function makeRightsTab({ users, clients, touched }) {
   const flagBox = (e, dirty) =>
     el(
       'div',
-      'sode__field',
+      'bl-field sode__field',
       check('No auto-lock', {
         checked: e.draft.noAutoLock,
         onChange: (v) => {

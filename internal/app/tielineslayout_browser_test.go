@@ -52,13 +52,13 @@ func TestChromeSettingsTieLinesLayout(t *testing.T) {
 	}
 
 	a.cfgMu.Lock()
-	err := a.applyConfig(func(c *config.Config) error {
+	err := a.commit(func(c *config.Config) error {
 		tie := func(id, name string, fr, fn, tr, tn int) config.TieLine {
 			return config.TieLine{ID: id, Name: name, From: config.Ref{Router: u[fr], N: fn}, To: config.Ref{Router: u[tr], N: tn}}
 		}
 		c.TieLines = []config.TieLine{tie("t1", "TIE BA 1", 1, 40, 0, 150), tie("t2", "TIE AB 2", 0, 21, 1, 31), tie("t3", "TIE AB 1", 0, 20, 1, 30), tie("t4", "TIE AC 1", 0, 60, 2, 10)}
 		return nil
-	})
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)
@@ -67,14 +67,21 @@ func TestChromeSettingsTieLinesLayout(t *testing.T) {
 	view(`[data-section="tie-lines"]`)
 	b.shot("table")
 
-	// B1-01: each head sits over its column.
+	// B1-01: the kit table (a sticky head, no bl-grid frame); each head sits over its column.
+	if got := b.eval(`(() => { const g = document.getElementById('tielines-list'); return g.classList.contains('bl-grid-body') && !g.closest('.bl-grid') && !!g.querySelector(':scope > table.bl-table > thead th') && getComputedStyle(g.querySelector('thead th')).position; })()`); got != "sticky" {
+		t.Errorf("the tie lines are not a kit table with a sticky head: %v", got)
+	}
+	if cut := b.eval(`[...document.querySelectorAll('#tielines-list thead th')].filter((th) => th.scrollWidth > th.clientWidth).map((th) => th.textContent).join('|')`); cut != "" {
+		t.Errorf("tie lines heads cut: %v", cut)
+	}
 	for i, what := range []string{"Tie line name", "From (destination)", "To (source)", "State"} {
 		n := fmt.Sprintf(":nth-child(%d)", i+1)
-		b.sameLeft(what+" head and cells", "#tielines-list .sode__trow--head > "+n, "#tielines-list .sode__trow[data-id] > "+n)
+		b.sameLeft(what+" head and cells", "#tielines-list thead th"+n, "#tielines-list .sode__trow[data-id] > "+n)
 	}
 	b.sameLeft("Edit buttons", `#tielines-list [data-act="edit"]`)
-	if over := b.eval(`[...document.querySelectorAll('#tielines-list .sode__trow[data-id] > .sode__prow-act')]
-		.filter((e) => e.scrollWidth > e.clientWidth || e.firstElementChild.getBoundingClientRect().left < e.getBoundingClientRect().left - 0.5).length`); over != 0.0 {
+	b.sameLeft("Remove buttons", `#tielines-list [data-act="remove"]`)
+	if over := b.eval(`[...document.querySelectorAll('#tielines-list .sode__trow[data-id] > .sode__tact')]
+		.filter((e) => { const c = e.getBoundingClientRect(); return [...e.querySelectorAll('button')].some((x) => { const r = x.getBoundingClientRect(); return r.left < c.left - 0.5 || r.right > c.right + 0.5; }); }).length`); over != 0.0 {
 		b.layoutFail(fmt.Sprintf("Edit and Remove do not fit the last column in %v rows", over))
 	}
 
@@ -88,10 +95,9 @@ func TestChromeSettingsTieLinesLayout(t *testing.T) {
 		t.Errorf("State lines per row %v, want 1,1,1,1", lines)
 	}
 
-	// B1-03: Add tie line and the find box are one row; the router filter and the count are the next row.
+	// B1-03: Add tie line and the find box are one row; the count (left, as in Protects) and the router filter are the next row.
 	b.sameMiddle("Add tie line and find", "#tieline-new", "#tielines-find")
 	b.sameMiddle("router filter and count", `#tielines-tools .sode__pseg`, "#tielines-count")
-	b.sameLeft("Add tie line and the router filter", "#tieline-new", `#tielines-tools .sode__pseg`)
 	if x, y := b.boxes("#tieline-new"), b.boxes(`#tielines-tools .sode__pseg`); len(x) == 1 && len(y) == 1 && y[0].Top < x[0].Bottom {
 		b.layoutFail("the router filter is not below Add tie line")
 	}
@@ -123,7 +129,7 @@ func TestChromeSettingsTieLinesLayout(t *testing.T) {
 	b.waitFor("Swap dialog open", `!!document.getElementById('swap-from')?.offsetParent`)
 	b.shot("swap")
 	b.sameMiddle("Swap fields", ".sode__swap .sode__fields > .sode__field")
-	b.sameMiddle("Find items and Only Broken", "#swap-find", `label.pb-check:has(#swap-broken)`)
-	b.gapX("Find items to Only Broken", "--pb-space-4", "#swap-find", `label.pb-check:has(#swap-broken)`)
+	b.sameMiddle("Find items and Only Broken", "#swap-find", `label.bl-check:has(#swap-broken)`)
+	b.gapX("Find items to Only Broken", "--bl-space-4", "#swap-find", `label.bl-check:has(#swap-broken)`)
 	b.check()
 }

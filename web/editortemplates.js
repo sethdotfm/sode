@@ -1,12 +1,13 @@
 // Templates in the panel editor: one toolbar button opens a modal to apply a saved layout or save this one. The
 // rules (what a save sends, how an apply fills the grid) are templaterules.js; the server is /api/v1/panel-templates.
 // initTemplates(editor) takes what runEditor returns.
-import { $, el, icon } from './core.js';
+import { $, el, icon, whyTip } from './core.js';
 import { sessionFetch, jsonCall } from './sessionkey.js';
 import { btn, check } from './formbits.js';
 import { question } from './modal.js';
 import { saveTemplateBody, templateGrid, groupTemplates, templateNote } from './templaterules.js';
 import { pagesOf } from './panelpages.js';
+import { focusBox } from './dialogkeys.js';
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
@@ -15,7 +16,7 @@ const call = jsonCall(sessionFetch, { down: 'Sode did not answer.', failed: (s) 
 export function initTemplates(editor) {
   const open = el(
     'button',
-    { class: 'pb-btn pb-btn--outline pb-btn--sm', type: 'button', id: 'ed-templates', 'aria-haspopup': 'dialog' },
+    { class: 'bl-btn bl-btn--sm', type: 'button', id: 'ed-templates', 'aria-haspopup': 'dialog' },
     icon('layout-template'),
     'Templates',
   );
@@ -28,19 +29,26 @@ export function initTemplates(editor) {
     let scope = 'me';
     let busy = false;
 
-    const note = el('span', { class: 'sode__hint', role: 'status' });
+    const note = el('span', { class: 'bl-hint sode__hint', role: 'status' });
     const listBox = el('div', 'sode-tpl__list');
-    const name = el('input', { class: 'pb-input', type: 'text', maxLength: 64, autocomplete: 'off', id: 'tpl-name', value: editor.panel()?.name || '' });
-    const scopes = el('div', { class: 'pb-btn-group', role: 'radiogroup', 'aria-label': 'Who sees this template' });
+    const name = el('input', {
+      class: 'bl-input',
+      type: 'text',
+      maxLength: 64,
+      autocomplete: 'off',
+      id: 'tpl-name',
+      value: editor.panel()?.name || '',
+    });
+    const scopes = el('div', { class: 'bl-btn-group', role: 'radiogroup', 'aria-label': 'Who sees this template' });
     const withSettings = check('Include the panel settings', { id: 'tpl-settings' });
     const withSources = check('Store with Sources and Presets', { id: 'tpl-sources' });
     const withDests = check('Store with Destinations', { id: 'tpl-dests' });
-    const saveBtn = btn('sode-btn--primary', 'Save template', null, 'tpl-save');
+    const saveBtn = btn('', 'Save template', null, 'tpl-save');
 
     const form = el(
       'div',
       'sode-tpl__form',
-      el('h3', 'sode-tpl__head', 'Save this layout'),
+      el('h3', 'bl-section__title sode-tpl__head', 'Save this layout'),
       el('label', 'sode-tpl__field', 'Name', name),
       scopes,
       withSettings.label,
@@ -55,7 +63,7 @@ export function initTemplates(editor) {
           ['me', 'Me'],
           ['everyone', 'Everyone'],
         ].flatMap(([id, text]) => {
-          const r = el('input', 'pb-btn-check');
+          const r = el('input', 'bl-btn-check');
           r.type = 'radio';
           r.name = 'tpl-scope';
           r.id = `tpl-scope-${id}`;
@@ -63,7 +71,7 @@ export function initTemplates(editor) {
           r.addEventListener('change', () => {
             scope = id;
           });
-          const l = el('label', 'pb-btn pb-btn--outline', text);
+          const l = el('label', 'bl-btn', text);
           l.htmlFor = r.id;
           return [r, l];
         }),
@@ -72,29 +80,30 @@ export function initTemplates(editor) {
 
     function paintList() {
       listBox.replaceChildren();
-      if (templates === null) return void listBox.append(el('p', 'sode__hint', 'Loading templates.'));
+      if (templates === null) return void listBox.append(el('p', 'bl-hint sode__hint', 'Loading templates.'));
       const { me, everyone } = groupTemplates(templates);
-      if (!templates.length) listBox.append(el('p', 'sode__hint', 'No templates yet.'));
+      if (!templates.length) listBox.append(el('div', 'bl-empty sode__empty', el('p', 'bl-empty__msg', 'No templates yet. Press Save template to add one.')));
       for (const [label, group] of [
         ['Me', me],
         ['Everyone', everyone],
       ]) {
         if (!group.length) continue;
-        listBox.append(el('h3', 'sode-tpl__head', label));
+        listBox.append(el('h3', 'bl-section__title sode-tpl__head', label));
         for (const t of group) listBox.append(row(t));
       }
     }
 
     function row(t) {
-      const apply = el('button', 'pb-btn pb-btn--outline pb-btn--sm', 'Apply');
+      const apply = el('button', 'bl-btn bl-btn--sm', 'Apply');
       apply.type = 'button';
       apply.dataset.apply = t.id;
       apply.setAttribute('aria-label', `Apply ${t.name}`);
       apply.disabled = busy || editor.readOnly();
+      if (!busy && editor.readOnly()) whyTip(apply, 'You cannot edit this panel.');
       apply.addEventListener('click', () => applyTemplate(t));
-      const kids = [el('span', 'sode-tpl__name', t.name), el('span', 'sode__hint', templateNote(t)), apply];
+      const kids = [el('strong', 'sode-tpl__name', t.name), el('span', 'bl-hint sode__hint', templateNote(t)), apply];
       if (t.canEdit) {
-        const del = el('button', 'pb-btn pb-btn--ghost pb-btn--sm', 'Delete');
+        const del = el('button', 'bl-btn bl-btn--ghost bl-btn--sm', 'Delete');
         del.type = 'button';
         del.setAttribute('aria-label', `Delete ${t.name}`);
         del.disabled = busy;
@@ -162,15 +171,15 @@ export function initTemplates(editor) {
       back: opener,
       titleId: 'tpl-title',
       title: 'Templates',
-      cls: 'sode-tpl',
+      cls: 'bl-modal--md sode-tpl',
       body: [listBox, form],
-      foot: [note, btn('pb-btn--outline', 'Close', () => close())],
+      foot: [note, btn('', 'Close', () => close())],
     });
     const close = () => q.close(null);
 
     paintScopes();
     paintList();
-    q.dialog.focus();
+    focusBox(q.dialog);
     call('api/v1/panel-templates')
       .then((r) => (templates = r.templates))
       .catch((e) => {

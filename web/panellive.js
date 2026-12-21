@@ -23,7 +23,7 @@ export function watchPanel({ id, panel, get, state, apply, ui }) {
     }
     if (barAt === s.deadline) return;
     barAt = s.deadline;
-    const bar = el('div', 'pb-progress__bar pb-progress__bar--warn sode__banner-bar');
+    const bar = el('div', 'bl-progress__bar bl-progress__bar--warn sode__banner-bar');
     bar.style.animationDuration = `${s.totalMs}ms`;
     bar.style.animationDelay = `-${s.totalMs - s.leftMs}ms`;
     ui.bar.replaceChildren(bar);

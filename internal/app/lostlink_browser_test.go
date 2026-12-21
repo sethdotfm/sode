@@ -12,7 +12,8 @@ import (
 )
 
 // The Lost link banner draws three nodes and two wires with their status, and the reason. A lost wire is still. A good
-// wire moves until the page asks for reduced motion. The red outline does not move.
+// wire moves until the page asks for reduced motion. The window frame has the kit's bl-state-offline, which pulses
+// until the page asks for reduced motion.
 func TestChromeLostLinkBanner(t *testing.T) {
 	b := startBrowser(t)
 	sim, stopSim := startSimStoppable(t)
@@ -27,7 +28,7 @@ func TestChromeLostLinkBanner(t *testing.T) {
 	waitNamesAndTally(t, a, userKey(t, a, "Ana"))
 
 	b.open(srv.URL + "/")
-	b.waitFor("both links up", `document.documentElement.dataset.conn === 'up' && document.getElementById('conn-down').hidden`)
+	b.waitFor("both links up, no window state", `document.documentElement.dataset.conn === 'up' && document.getElementById('conn-down').hidden && document.querySelector('.sode__frame').className === 'sode__frame'`)
 
 	// One string per part, so a miss names what the banner drew.
 	const shape = `(() => {
@@ -38,7 +39,8 @@ func TestChromeLostLinkBanner(t *testing.T) {
 			const glyph = w.querySelector('.sode__down-word use')?.getAttribute('href') || '';
 			return w.querySelector('.sode__down-word').textContent + ':' + glyph + ':' + flow;
 		});
-		const frame = getComputedStyle(document.querySelector('.sode__frame')).animationName;
+		const f = document.querySelector('.sode__frame');
+		const frame = [...f.classList].filter((c) => c.startsWith('bl-state-')).join(',') + ':' + getComputedStyle(f).animationName;
 		return [box.querySelector('.sode__down-title').textContent, nodes.join(','), wires.join(','), 'frame:' + frame].join(' | ');
 	})()`
 	want := func(what, got string) {
@@ -47,7 +49,7 @@ func TestChromeLostLinkBanner(t *testing.T) {
 	}
 	why := func(what, part string) {
 		t.Helper()
-		b.waitFor(what, `(document.querySelector('#conn-down .sode__down-why code')?.textContent || '').includes(`+strconv.Quote(part)+`)`)
+		b.waitFor(what, `(document.querySelector('#conn-down .sode__down-why .bl-text-mono')?.textContent || '').includes(`+strconv.Quote(part)+`)`)
 	}
 	media := func(f ...map[string]string) {
 		b.call("Emulation.setEmulatedMedia", map[string]any{"features": append([]map[string]string{}, f...)})
@@ -78,18 +80,19 @@ func TestChromeLostLinkBanner(t *testing.T) {
 	}
 
 	stopSim()
+	// The banner is the kit's bl-banner--error. The good wire flows (owner 2026-12-19: motion restored, base.css).
 	want("Router link down: the router node is past the break, the good wire moves",
-		"Lost link: the Router link is down | ok,ok,sode__down-node--down | ok:#pb-i-circle-check:sode-down-flow,lost:#pb-i-circle-x:none | frame:none")
+		"Lost link: the Router link is down | ok,ok,sode__down-node--down | ok:#bl-i-circle-check:sode-down-flow,lost:#bl-i-circle-x:none | frame:bl-state-offline:bl-offline")
 	why("the router's own error shows", "connection refused")
 	if txt := b.eval(`document.getElementById('conn-down').textContent`).(string); strings.Contains(txt, "Reconnecting") || strings.Contains(txt, "tries again") {
 		t.Fatalf("the banner still names the next try: %q", txt)
 	}
-	if b.eval(`!!document.querySelector('#conn-down use[href="#pb-i-router"]')`).(bool) {
+	if b.eval(`!!document.querySelector('#conn-down use[href="#bl-i-router"]')`).(bool) {
 		t.Fatal("the router node uses Lucide's Wi-Fi router icon")
 	}
 	media(map[string]string{"name": "prefers-reduced-motion", "value": "reduce"})
-	want("reduced motion stops the good wire",
-		"Lost link: the Router link is down | ok,ok,sode__down-node--down | ok:#pb-i-circle-check:none,lost:#pb-i-circle-x:none | frame:none")
+	want("reduced motion stops the frame's pulse",
+		"Lost link: the Router link is down | ok,ok,sode__down-node--down | ok:#bl-i-circle-check:none,lost:#bl-i-circle-x:none | frame:bl-state-offline:none")
 	media()
 	views("router")
 
@@ -98,7 +101,7 @@ func TestChromeLostLinkBanner(t *testing.T) {
 	// httptest forgets a hijacked connection, so the open socket outlives Close: drop it as a dead server would.
 	b.eval(`import('./core.js').then((m) => { m.S.ws?.close(); return true; })`)
 	want("Server link down: the server node is past the break, the router is unknown",
-		"Lost link: the Server link is down | ok,sode__down-node--down,sode__down-node--unknown | lost:#pb-i-circle-x:none,unknown:#pb-i-circle-minus:none | frame:none")
+		"Lost link: the Server link is down | ok,sode__down-node--down,sode__down-node--unknown | lost:#bl-i-circle-x:none,unknown:#bl-i-circle-minus:none | frame:bl-state-offline:bl-offline")
 	why("the socket's close shows", "connection closed (code ")
 	views("server")
 

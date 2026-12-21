@@ -124,7 +124,7 @@ func TestChromeImportRemapSelect(t *testing.T) {
 
 	sel := row(2) + `.querySelector('select')`
 	b.eval(sel + `.value = 'other'; ` + sel + `.dispatchEvent(new Event('change')); true`)
-	b.eval(fmt.Sprintf(`(() => { const i = %s.querySelector('input'); i.value = '%d'; i.dispatchEvent(new Event('change')); return true; })()`, row(2), simSrc+3+off))
+	b.eval(fmt.Sprintf(`(() => { const i = %s.querySelector('input:not([type=checkbox])'); i.value = '%d'; i.dispatchEvent(new Event('change')); return true; })()`, row(2), simSrc+3+off))
 	for _, n := range []int{2, 4, 5} {
 		b.waitFor(fmt.Sprintf("row %d takes the choice", n), row(n)+fmt.Sprintf(`?.querySelector('select').value === 'n:%d'`, simSrc+3))
 	}
@@ -139,7 +139,7 @@ func TestChromeImportRemapSelect(t *testing.T) {
 	b.waitFor("the review names the changed term", `/Convert to names/.test(document.querySelector('.sode__xi-pairs')?.textContent || '')`)
 	b.shot("review")
 	b.eval(`document.getElementById('xi-import').click(); true`)
-	b.waitFor("imported", `/^Imported/.test(document.querySelector('.sode__xi .pb-alert')?.textContent || '')`)
+	b.waitFor("imported", `/^Imported/.test(document.querySelector('.sode__xi .bl-alert')?.textContent || '')`)
 	fs := a.r().cfg.FilterSets
 	if len(fs) != 1 || fs[0].Src != `"FILE CAM 0", "FILE CAM 1"` || fs[0].Router != uid {
 		t.Fatalf("filter sets: %+v", fs)

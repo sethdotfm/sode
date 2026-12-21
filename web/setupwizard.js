@@ -1,8 +1,6 @@
 // The setup wizard (docs/agents/server.md, setup.go): a config file with no users opens it in
 // place of the patch page. Nothing is sent but the Router step's address until Finish.
 import { $, S, el, on, emit, onMsg, wsSend, icon, LINK_DOWN, routerData, routerSetting } from './core.js';
-import { showBrand } from './brand.js';
-import { brandCaution, pickerColors, CAUTION_NOTE } from './accent.js';
 import { statusText } from './statustext.js';
 import { keepSignInToken } from './signin.js';
 import { desktopOnly } from './desktoponly.js';
@@ -22,7 +20,6 @@ import {
   stopAt,
   chipGoes,
   chipDone,
-  chipName,
   numberingChoices,
   finishMessage,
   routerLine,
@@ -36,6 +33,7 @@ import {
   FIRE_MODE_TIP,
 } from './setupwizardrules.js';
 import { readTab, writeTab } from './store.js';
+import { setTone } from './tones.js';
 
 const root = document.documentElement;
 let d = null; // the answers; null while the wizard is closed
@@ -69,12 +67,16 @@ function readKept() {
     return null;
   }
 }
-// The footer's note: kind 'hint' (why Next is off, no mistake yet) and 'busy' (Saving…) are muted; '' is an error.
+// The footer's note. Kind 'hint' (why Next is off, no mistake yet) and 'busy' (Saving…) are the kit's hint. Kind ''
+// is an error: the kit's error note.
 function footNote(text, kind = '') {
   const n = $('setup-err');
   n.textContent = text;
   n.classList.toggle('is-hint', kind === 'hint');
   n.classList.toggle('is-busy', kind === 'busy');
+  n.classList.toggle('bl-hint', kind !== '');
+  n.classList.toggle('bl-note', kind === '');
+  setTone(n, kind === '' ? 'error' : 'info', 'text');
 }
 const showProblem = () => {
   const text = stepProblem(d, at, max());
@@ -84,32 +86,32 @@ const hint = (key, ...more) => [...more, envHint(filled, key)].filter(Boolean).j
 
 // h: el with attributes; a false or null attribute is left out.
 function field(id, label, value, attrs = {}, hint = '', tip = '') {
-  const input = el('input', { id, class: 'pb-input', autocomplete: 'off', ...attrs });
+  const input = el('input', { id, class: 'bl-input', autocomplete: 'off', ...attrs });
   input.value = value;
   return el(
     'div',
-    { class: 'sode__field' },
-    el('label', { for: id, 'data-pb-tip': tip || null }, label),
+    { class: 'bl-field sode__field' },
+    el('label', { for: id, tip: tip || null }, label),
     attrs.type === 'password' ? pinShow(input) : input,
-    hint ? el('span', { class: 'sode__hint' }, hint) : null,
+    hint ? el('span', { class: 'bl-hint sode__hint' }, hint) : null,
   );
 }
 
 // label null: the section heading with id setup-<name>-label names the group.
 function choice(name, label, opts, hint = '') {
-  const group = el('span', { class: 'pb-btn-group', role: 'radiogroup', 'aria-labelledby': `setup-${name}-label` });
+  const group = el('span', { class: 'bl-btn-group', role: 'radiogroup', 'aria-labelledby': `setup-${name}-label` });
   for (const [v, t] of opts) {
     const id = `setup-${name}-${v}`;
-    const input = el('input', { type: 'radio', class: 'pb-btn-check', name, id, value: v });
+    const input = el('input', { type: 'radio', class: 'bl-btn-check', name, id, value: v });
     input.checked = d[name] === v;
-    group.append(input, el('label', { class: 'pb-btn pb-btn--outline', for: id }, t));
+    group.append(input, el('label', { class: 'bl-btn', for: id }, t));
   }
   return el(
     'div',
-    { class: 'sode__field' },
-    label ? el('span', { class: 'sode__field-label', id: `setup-${name}-label` }, label) : null,
+    { class: 'bl-field sode__field' },
+    label ? el('span', { class: 'bl-field__label sode__field-label', id: `setup-${name}-label` }, label) : null,
     group,
-    hint ? el('span', { class: 'sode__hint' }, hint) : null,
+    hint ? el('span', { class: 'bl-hint sode__hint' }, hint) : null,
   );
 }
 
@@ -117,22 +119,32 @@ const section = (title, sub, ...inner) => sectionAs(null, title, sub, ...inner);
 // title is the heading text, or [text, a node after the heading] such as a help button.
 function sectionAs(id, title, sub, ...inner) {
   const [text, after] = Array.isArray(title) ? title : [title, null];
-  const h = el('h3', { class: 'sode-setup__h', id }, text);
+  const h = el('h3', { class: 'bl-text-strong sode-setup__h', id }, text);
   const head = after ? el('div', { class: 'sode-setup__head' }, h, after) : h;
-  return el('div', { class: 'sode-setup__section' }, head, sub ? el('p', { class: 'sode-setup__sub' }, sub) : null, ...inner);
+  return el('section', { class: 'bl-section sode-setup__section' }, head, sub ? el('p', { class: 'bl-hint sode-setup__sub' }, sub) : null, ...inner);
 }
 
 // A help button: it takes focus, so its tip shows from the keyboard too. It sits after a heading, so its tip opens
-// from the button's left edge over the heading (tooltip.js keeps it off the section).
+// from the button's left edge over the heading (tooltip.js keeps it off the section). The tip is the whole
+// description and a screen reader does not read a tip, so a hidden copy describes the button.
 const helpButton = (id, label, tip) =>
   el(
     'button',
-    { type: 'button', class: 'pb-btn pb-btn--ghost pb-btn--icon pb-btn--sm pb-tip--start sode__help', id, 'aria-label': label, 'data-pb-tip': tip },
+    {
+      type: 'button',
+      class: 'bl-btn bl-btn--ghost bl-btn--icon sode__help',
+      id,
+      'aria-label': label,
+      'aria-describedby': `${id}-text`,
+      tip,
+      tipPos: 'start',
+    },
     icon('circle-help'),
+    el('span', { class: 'bl-sr-only', id: `${id}-text` }, tip),
   );
 const row = (...kids) => el('div', { class: 'sode-setup__row' }, ...kids);
 const row3 = (...kids) => el('div', { class: 'sode-setup__row sode-setup__row--3' }, ...kids);
-const strong = (text) => el('span', { class: 'pb-text-strong' }, text);
+const strong = (text) => el('span', { class: 'bl-text-strong' }, text);
 
 function statusLine() {
   // Run setup again moves no link before the save, so only the live address has a state.
@@ -154,62 +166,32 @@ function addressField() {
 const presets = () => sheetPresets;
 const presetName = () => presets().find((p) => p.key === d.preset)?.name || d.preset;
 
-// Hidden, the caution keeps its place, so the fields under it do not move while the native color picker is open.
-const showCaution = (note) => (note.style.visibility = brandCaution(d.brandBorder, S.brandColors) ? '' : 'hidden');
-
-// Each color has its name under the swatch, so the colors are told apart by name as well.
-function swatches() {
-  const box = el('span', { class: 'sode-setup__swatches', role: 'radiogroup', 'aria-labelledby': 'setup-brand-label' });
-  const item = (cls, chip, label) => el('label', { class: cls }, chip, el('span', { class: 'sode-setup__swatch-name', 'aria-hidden': 'true' }, label));
-  for (const c of [{ name: '', label: 'Off' }, ...pickerColors(S.brandColors, d.brandBorder)]) {
-    const input = el('input', { type: 'radio', name: 'brandBorder', value: c.name, 'aria-label': c.label });
-    input.checked = d.brandBorder === c.name;
-    box.append(
-      item('sode-setup__swatch', el('span', { class: 'sode-setup__swatch-box', 'data-brand': c.name || null }, input, c.name ? null : icon('ban')), c.label),
-    );
-  }
-  // A custom color is #rrggbb, the form the native picker gives. Run setup again leaves the swatch out: it writes
-  // one Settings field per answer, and a custom color there is two fields.
-  const own = d.brandBorder.startsWith('#');
-  if (!d.again) {
-    const pick = el('input', { type: 'color', name: 'brandBorder', 'aria-label': 'Custom color' });
-    pick.value = own ? d.brandBorder : '#5fb2e8';
-    box.append(item(`sode-setup__swatch sode-setup__swatch--own${own ? ' is-picked' : ''}`, el('span', { class: 'sode-setup__swatch-box' }, pick), 'Custom'));
-  }
-  const note = el(
-    'p',
-    { class: 'pb-note pb-note--warn sode__brand-caution', id: 'setup-brand-caution', role: 'status' },
-    icon('triangle-alert'),
-    el('span', null, CAUTION_NOTE),
-  );
-  showCaution(note);
-  return el('div', { class: 'sode__field' }, el('span', { class: 'sode__field-label', id: 'setup-brand-label' }, 'Theme color'), box, note);
-}
-
 function sheet() {
   const picked = (p) => (d.preset === p.key ? 'is-picked' : '');
-  const head = el('tr', null, el('th', { class: 'sode-setup__corner' }, SHEET_CORNER));
+  const head = el('tr', null, el('th', { class: 'bl-text-strong sode-setup__corner' }, el('span', { class: 'bl-check' }, SHEET_CORNER)));
   for (const p of presets()) {
-    const input = el('input', { type: 'radio', class: 'pb-check__input', name: 'preset', value: p.key });
+    const input = el('input', { type: 'radio', class: 'bl-check__input', name: 'preset', value: p.key });
     input.checked = d.preset === p.key;
     head.append(
       el(
         'th',
         { 'data-preset': p.key, class: picked(p) },
-        el('label', { class: 'pb-check' }, input, el('span', { class: 'pb-check__label pb-text-strong' }, p.name)),
+        el('label', { class: 'bl-check' }, input, el('span', { class: 'bl-check__label bl-text-strong' }, p.name)),
       ),
     );
   }
   const body = el('tbody');
   for (const [key, text] of PRESET_ROWS) {
-    const row = el('tr', null, el('th', { scope: 'row' }, text));
+    const row = el('tr', null, el('th', { scope: 'row' }, el('span', { class: 'sode-setup__cell' }, text)));
     for (const p of presets()) {
-      const mark = p.rows[key] ? el('span', { class: 'sode-setup__yes' }, icon('check'), 'Yes') : el('span', { class: 'sode-setup__no' }, icon('x'), 'No');
+      const mark = p.rows[key]
+        ? el('span', { class: 'sode-setup__cell sode-setup__yes' }, icon('check'), 'Yes')
+        : el('span', { class: 'bl-text-muted sode-setup__cell sode-setup__no' }, icon('x'), 'No');
       row.append(el('td', { 'data-preset': p.key, class: picked(p) }, mark));
     }
     body.append(row);
   }
-  return el('table', { class: 'sode-setup__sheet' }, el('thead', null, head), body);
+  return el('table', { class: 'bl-table bl-table--compact sode-setup__sheet' }, el('thead', null, head), body);
 }
 
 function doneText() {
@@ -217,13 +199,13 @@ function doneText() {
   return doneParts(d.name.trim(), d.router.trim(), presetName(), linked).map((p) => {
     if (typeof p === 'string') return p;
     if (p.br) return el('br');
-    return p.mono != null ? el('span', { class: 'pb-text-mono' }, p.mono) : strong(p.strong);
+    return p.num != null ? el('span', { class: 'bl-text-num' }, p.num) : strong(p.strong);
   });
 }
 
 // The Level numbering guide: the main page's level chips for the typed count, display only.
 function levelGuide() {
-  const levels = guideLevels(d.levels, d.levelNumbering, routerData('').levels);
+  const levels = guideLevels(d.levels, d.levelNumbering, routerData('').levels, S.levelDefaults);
   if (!levels.length) return null;
   const picks = levelPicks(levels, () => {});
   for (const b of picks) b.setAttribute('aria-pressed', 'true');
@@ -240,29 +222,18 @@ function levelGuide() {
 const nextLink = (text, section, href = '#settings') => el('li', null, el('a', { href, 'data-section': section }, text));
 
 const VIEW = {
+  // Run setup again has no Add a first user, so it starts at the Router step.
   welcome: () => [
-    d.again ? 'Run setup again' : 'Set up Sode',
+    'Set up Sode',
     section(
-      'Sode Server Name and Theme Color',
-      '',
-      row(field('setup-brandText', 'Name', d.brandText, { placeholder: 'Sode', maxlength: '24' }), el('div')),
-      swatches(),
+      'Add a first user',
+      'This user will be the administrator.',
+      row3(
+        field('setup-name', 'Name', d.name, { maxlength: '24' }),
+        field('setup-pin', 'PIN', d.pin, { type: 'password', inputmode: 'numeric', placeholder: `4 to ${max()} digits` }),
+        field('setup-pin2', 'Repeat PIN', d.pin2, { type: 'password', inputmode: 'numeric' }),
+      ),
     ),
-    // replaceChildren draws a null as text, so Run setup again leaves the section out.
-    ...(d.again
-      ? []
-      : [
-          el('hr', { class: 'pb-divider pb-divider--hard sode-setup__hr' }),
-          section(
-            'Add a first user',
-            'This user will be the administrator.',
-            row3(
-              field('setup-name', 'Name', d.name, { maxlength: '24' }),
-              field('setup-pin', 'PIN', d.pin, { type: 'password', inputmode: 'numeric', placeholder: `4 to ${max()} digits` }),
-              field('setup-pin2', 'Repeat PIN', d.pin2, { type: 'password', inputmode: 'numeric' }),
-            ),
-          ),
-        ]),
   ],
   router: () => [
     'Router setup',
@@ -313,7 +284,7 @@ const VIEW = {
         : []),
     ),
   ],
-  access: () => ['Access', ...(hint('preset') ? [el('p', { class: 'sode__hint', id: 'setup-preset-hint' }, hint('preset'))] : []), sheet()],
+  access: () => ['Access', ...(hint('preset') ? [el('p', { class: 'bl-hint sode__hint', id: 'setup-preset-hint' }, hint('preset'))] : []), sheet()],
   done: () => [
     'Sode is set up',
     el(
@@ -323,12 +294,12 @@ const VIEW = {
         'div',
         null,
         el('p', { id: 'setup-done-text' }, ...doneText()),
-        el('button', { type: 'button', class: 'pb-btn sode-btn--primary pb-btn--lg', id: 'setup-open' }, 'Open Sode'),
+        el('button', { type: 'button', class: 'bl-btn bl-btn--ok bl-btn--lg', id: 'setup-open' }, 'Open Sode'),
       ),
       el(
         'nav',
         { class: 'sode-setup__next', 'aria-label': 'Next steps' },
-        el('h3', null, 'Next steps'),
+        el('h3', { class: 'bl-label' }, 'Next steps'),
         el(
           'ul',
           null,
@@ -343,30 +314,34 @@ const VIEW = {
   ],
 };
 
-// Run setup again has no Done: Finish opens the Save review.
-const steps = () => (d?.again ? STEPS.slice(0, DONE) : STEPS);
+// Run setup again has no Add a first user and no Done: Finish opens the Save review. at counts in STEPS either way.
+const first = () => (d?.again ? 1 : 0);
+const last = () => (d?.again ? DONE - 1 : DONE);
 
 function renderSteps() {
   const list = [];
-  const all = steps();
-  all.forEach(([key, name], i) => {
+  STEPS.forEach(([, name], i) => {
+    if (i < first() || i > last()) return;
     const now = i === at;
     const done = chipDone(i, at, reached);
     const go = chipGoes(i, at, reached, finished);
-    const chip = el(
-      'button',
-      { type: 'button', class: 'sode-setup__chip', 'data-go': go ? String(i) : null, tabindex: go ? null : '-1', 'aria-current': now ? 'step' : null },
-      el('span', { class: 'sode-setup__dot' }, done ? icon('check') : String(i + 1)),
-      el('span', { class: 'sode-setup__label' }, chipName(key, name, d.again)),
-    );
+    // The kit's breadcrumbs show the steps in order. A step you can go back to is a ghost button. The step you are on
+    // is strong text with aria-current, and a later step is muted text. A done step has a check before its number.
+    const num = String(i + 1 - first());
+    const kids = [
+      ...(done ? [el('span', { class: 'sode-setup__dot' }, icon('check'))] : []),
+      el('span', { class: done ? 'bl-num' : 'bl-num sode-setup__dot' }, num),
+      el('span', { class: 'sode-setup__label' }, name),
+    ];
+    const chip = go
+      ? el('button', { type: 'button', class: 'bl-btn bl-btn--ghost bl-btn--sm sode-setup__chip', 'data-go': String(i) }, ...kids)
+      : el('span', { class: `sode-setup__chip ${now ? 'bl-text-strong' : 'bl-text-muted'}`, 'aria-current': now ? 'step' : null }, ...kids);
     list.push(el('li', { class: now ? 'is-now' : done ? 'is-done' : '' }, chip));
-    if (i < all.length - 1) list.push(el('span', { class: `sode-setup__line ${i < Math.max(at, reached) ? 'is-done' : ''}` }));
   });
   $('setup-steps').replaceChildren(...list);
 }
 
 const KEYS = {
-  'setup-brandText': 'brandText',
   'setup-name': 'name',
   'setup-pin': 'pin',
   'setup-pin2': 'pin2',
@@ -385,10 +360,13 @@ function render(focus) {
   $('setup-body').replaceChildren(...body);
   $('setup-foot').hidden = step === 'done';
   $('setup-back').hidden = at === 0 && !d.again;
-  $('setup-back').textContent = at === 0 ? 'Cancel' : 'Back';
+  // Cancel is the kit's outline button; Finish, which ends the wizard, is the kit's finish (bl-btn--ok).
+  $('setup-back').textContent = at === first() ? 'Cancel' : 'Back';
+  $('setup-back').classList.toggle('bl-btn--outline', at === first());
   $('setup-restore').hidden = step !== 'welcome' || !!d.again;
   $('setup-next').hidden = false;
   $('setup-next').textContent = { access: 'Finish' }[step] || 'Next';
+  $('setup-next').classList.toggle('bl-btn--ok', step === 'access');
   showProblem();
   check();
   const f = focus ? $(focus) : $('setup-body').querySelector('input:not([type="radio"])');
@@ -436,14 +414,6 @@ $('setup-body').addEventListener('input', (e) => {
   if (t.type === 'radio' && !t.checked) return;
   d[k] = t.value;
   keep();
-  if (k === 'brandText' || k === 'brandBorder') showBrand(d.brandText, d.brandBorder);
-  // The color input keeps its picker open, so the note changes in place and not by a render.
-  if (k === 'brandBorder' && $('setup-brand-caution')) showCaution($('setup-brand-caution'));
-  // No render: it would close the open color picker.
-  if (t.type === 'color') {
-    for (const r of $('setup-body').querySelectorAll('input[name="brandBorder"][type="radio"]')) r.checked = false;
-    t.closest('label').classList.add('is-picked');
-  }
   if (k === 'router') {
     tryRouter();
     paintRouter();
@@ -485,8 +455,8 @@ $('setup-steps').addEventListener('click', (e) => {
 
 $('setup-back').addEventListener('click', () => {
   if (restorePage()) return restorePage().back();
-  if (d?.again && at === 0) closeAgain(false);
-  else go(Math.max(0, at - 1));
+  if (d?.again && at === first()) closeAgain(false);
+  else go(Math.max(first(), at - 1));
 });
 
 $('setup-next').addEventListener('click', () => {
@@ -554,12 +524,19 @@ function toCode(err) {
 
 function codePage() {
   $('setup-wait-title').textContent = 'Enter the setup code';
-  const input = el('input', { type: 'password', class: 'pb-input', id: 'setup-code', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Setup code' });
+  const input = el('input', {
+    type: 'password',
+    class: 'bl-input',
+    id: 'setup-code',
+    autocomplete: 'off',
+    spellcheck: 'false',
+    'aria-label': 'Setup code',
+  });
   const form = el(
     'form',
     { class: 'sode-setup__code', id: 'setup-code-form' },
     input,
-    el('button', { type: 'submit', class: 'pb-btn sode-btn--primary', id: 'setup-code-go' }, 'Continue'),
+    el('button', { type: 'submit', class: 'bl-btn', id: 'setup-code-go' }, 'Continue'),
   );
   form.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -589,7 +566,6 @@ function startWizard() {
   sentRouter = (r0.address || '').trim();
   // A kept address the server does not try now: move the link to it, as typing it would.
   if (d.router.trim() !== sentRouter) tryRouter();
-  showBrand(d.brandText, d.brandBorder);
   at = reached = 0;
   finished = finishing = false;
   render();
@@ -600,17 +576,11 @@ function waitPage() {
   if (mode === 'code' && !phone) return codePage();
   $('setup-wait-title').textContent = phone ? 'Sode is not set up yet' : 'Setup is running in another browser';
   const kids = [];
-  if (taken && !phone) kids.push(el('p', { class: 'pb-text-strong', id: 'setup-taken' }, 'Another browser took control. This browser keeps your answers.'));
-  else if (free && !phone) kids.push(el('p', { class: 'pb-text-strong', id: 'setup-free' }, 'The other browser closed or lost its connection.'));
-  if (phone) kids.push(desktopOnly('set it up'));
+  if (taken && !phone) kids.push(el('p', { class: 'bl-text-strong', id: 'setup-taken' }, 'Another browser took control. This browser keeps your answers.'));
+  else if (free && !phone) kids.push(el('p', { class: 'bl-text-strong', id: 'setup-free' }, 'The other browser closed or lost its connection.'));
+  if (phone) kids.push(desktopOnly('set it up', '', { flush: true }));
   else {
-    kids.push(
-      el(
-        'button',
-        { type: 'button', class: 'pb-btn pb-btn--outline pb-tip--start', id: 'setup-take', 'data-pb-tip': 'The other browser keeps its answers' },
-        'Take control',
-      ),
-    );
+    kids.push(el('button', { type: 'button', class: 'bl-btn', id: 'setup-take', tip: 'The other browser keeps its answers', tipPos: 'start' }, 'Take control'));
   }
   $('setup-wait-body').replaceChildren(...kids);
 }
@@ -667,13 +637,9 @@ onMsg('setupFree', () => {
   show();
 });
 
-// brand.js paints the hello's saved brand on helloCfg, before this. The answers are not saved yet, so paint them again.
-const keepBrand = () => d && showBrand(d.brandText, d.brandBorder);
-
 on('hello', () => {
-  if (mode === 'again') return keepBrand();
+  if (mode === 'again') return;
   if (S.setup) {
-    keepBrand();
     if (!mode) {
       sheetPresets = S.setup.presets || [];
       // Desktop shows nothing until the claim answers, so the first browser never sees the wait page.
@@ -717,7 +683,7 @@ export function openAgain(answers, presets, hooks) {
   filled = {};
   again = hooks;
   sheetPresets = presets;
-  at = reached = 0;
+  at = reached = 1;
   finished = finishing = false;
   mode = 'again';
   root.setAttribute('data-sode-setup', '');
@@ -726,8 +692,7 @@ export function openAgain(answers, presets, hooks) {
   render();
 }
 
-// finish: true hands the answers to Finish, false is Cancel. The brand goes back to the saved one either way,
-// since the answers are not saved yet.
+// finish: true hands the answers to Finish, false is Cancel.
 export function closeAgain(finish) {
   if (mode !== 'again') return;
   const answers = d;
@@ -736,7 +701,6 @@ export function closeAgain(finish) {
   mode = '';
   root.removeAttribute('data-sode-setup');
   $('setup').hidden = true;
-  showBrand(S.cfg.brandText, S.cfg.brandBorder);
   if (finish) hooks.finish(answers);
   else hooks.cancel();
 }

@@ -4,8 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"net"
-	"net/http"
 	"net/http/httptest"
 	"regexp"
 	"strings"
@@ -70,7 +68,7 @@ func TestChromeSeamKeylessAssignRunsFixedDestsThenKeyEnds(t *testing.T) {
 
 	b.open(srv.URL + "/panels/studio-a?instance=Lobby#key=" + strings.TrimPrefix(secret, keyPrefix) + "&kiosk=1")
 	b.waitFor("the ended-key note", `document.getElementById('panels-note')?.textContent.includes("Key rotated or revoked")`)
-	fromPanel, _ := a.panels.get(from)
+	fromPanel, _ := a.panels.Get(from)
 	var kid string
 	until("the page announces itself keyless", func() bool {
 		rows := a.mon.keylessOf(fromPanel)
@@ -112,7 +110,7 @@ func TestChromeSeamKeylessAssignRunsFixedDestsThenKeyEnds(t *testing.T) {
 		t.Fatalf("revoke the assigned key: %d %s", rec.Code, rec.Body.String())
 	}
 	b.waitFor("the ended-key note on the target", `document.getElementById('panels-note')?.textContent.includes("Key rotated or revoked")`)
-	toPanel, _ := a.panels.get(to)
+	toPanel, _ := a.panels.Get(to)
 	until("the target's page announces itself keyless", func() bool {
 		rows := a.mon.keylessOf(toPanel)
 		return len(rows) == 1 && rows[0].Device == "Lobby" && rows[0].SignIn == "ended" && rows[0].Stream
@@ -182,30 +180,14 @@ func TestChromeSeamLostLinkEveryPage(t *testing.T) {
 
 	addr := strings.TrimPrefix(srv.URL, "http://")
 	srv.Close()
-	var live *httptest.Server
-	up := func() {
-		l, err := net.Listen("tcp", addr)
-		if err != nil {
-			t.Fatal(err)
-		}
-		live = &httptest.Server{Listener: l, Config: &http.Server{Handler: a.Handler(web.FS)}}
-		live.Start()
-	}
-	down := func() {
-		live.CloseClientConnections()
-		live.Close()
-		b.eval(`(window.sodeSockets || []).forEach((s) => s.close()); true`)
-	}
-	up()
-	t.Cleanup(func() { live.CloseClientConnections(); live.Close() })
-	b.call("Page.addScriptToEvaluateOnNewDocument", map[string]any{"source": keepSockets})
+	up, down := restartable(t, b, a, addr)
 	base := "http://" + addr
 
 	const banner = `!document.getElementById('conn-down').hidden && document.querySelector('#conn-down .sode__down-title')?.textContent === 'Lost link: the Server link is down'
 		&& document.documentElement.dataset.conn === 'down'`
 	const noBanner = `document.getElementById('conn-down').hidden && document.documentElement.dataset.conn === 'up'`
 	// The router node's words without its address, and what routerName gives for the page's first router.
-	const nodeName = `(() => { const n = document.querySelectorAll('#conn-down .sode__down-node')[2]; return n ? [...n.childNodes].filter((x) => x.nodeType === 3).map((x) => x.textContent).join('').trim() : ''; })()`
+	const nodeName = `(() => { const n = document.querySelectorAll('#conn-down .sode__down-node')[2]?.querySelector('.sode__down-name'); return n ? [...n.childNodes].filter((x) => x.nodeType === 3).map((x) => x.textContent).join('').trim() : ''; })()`
 	const ruleName = `Promise.all([import('./core.js'), import('./routerlinkrules.js')]).then(([c, r]) => r.routerName(c.routerData('')))`
 
 	name := func(page string) string {
@@ -279,7 +261,7 @@ func TestChromeSeamLostLinkEveryPage(t *testing.T) {
 	}
 }
 
-// Seam probe: no standalone button keeps pb-btn--sm in the Settings Routers head or on the main page (Bookmarks,
+// Seam probe: no standalone button keeps bl-btn--sm in the Settings Routers head or on the main page (Bookmarks,
 // Filters, Clear filters, Show all).
 func TestChromeSeamNoSmallStandaloneButtons(t *testing.T) {
 	b := startBrowser(t)
@@ -294,18 +276,18 @@ func TestChromeSeamNoSmallStandaloneButtons(t *testing.T) {
 	small := func(what, js string) {
 		t.Helper()
 		if got, _ := b.eval(js).(string); got != "" {
-			t.Errorf("%s keep pb-btn--sm: %s", what, got)
+			t.Errorf("%s keep bl-btn--sm: %s", what, got)
 		}
 	}
-	const list = `.filter((x) => x.classList.contains('pb-btn--sm') && !x.classList.contains('pb-btn--icon')).map((x) => x.textContent.trim()).join(', ')`
-	small("Bookmarks strip buttons", `[...document.querySelectorAll('[data-presets] .pb-btn')]`+list)
+	const list = `.filter((x) => x.classList.contains('bl-btn--sm') && !x.classList.contains('bl-btn--icon')).map((x) => x.textContent.trim()).join(', ')`
+	small("Bookmarks strip buttons", `[...document.querySelectorAll('[data-presets] .bl-btn')]`+list)
 	small("Filters buttons", `[...document.querySelectorAll('[data-filters]')]`+list)
-	small("Show all buttons", `[...document.querySelectorAll('#src-all .pb-btn, #dst-all .pb-btn')]`+list)
+	small("Show all buttons", `[...document.querySelectorAll('#src-all .bl-btn, #dst-all .bl-btn')]`+list)
 	// Clear filters shows under History when the filter sets hide every entry; emptyNote draws it.
 	small("Clear filters", `Promise.all([import('./searchbox.js'), import('./core.js')]).then(([s, c]) => {
 		c.S.hist.push({});
 		try {
-			const x = [...s.emptyNote([], false).querySelectorAll('.pb-btn')];
+			const x = [...s.emptyNote([], false).querySelectorAll('.bl-btn')];
 			if (!x.some((y) => y.textContent === 'Clear filters')) return 'no Clear filters button';
 			return x`+list+`;
 		} finally { c.S.hist.pop(); }
@@ -314,9 +296,9 @@ func TestChromeSeamNoSmallStandaloneButtons(t *testing.T) {
 	b.open(srv.URL + "/#settings")
 	b.waitFor("Settings open", `document.documentElement.dataset.view === 'settings'`)
 	signInSettings(b)
-	b.waitFor("the Routers head", `[...document.querySelectorAll('#router-detail .sode__racts > .pb-btn')].some((x) => x.offsetParent)`)
-	small("Settings Routers head buttons", `[...document.querySelectorAll('#router-detail .sode__racts .pb-btn')]`+list)
-	b.sameMiddle("router name and its buttons", "#router-detail-name", "#router-detail .sode__racts > .pb-btn")
+	b.waitFor("the Routers head", `[...document.querySelectorAll('#router-detail .sode__racts > .bl-btn')].some((x) => x.offsetParent)`)
+	small("Settings Routers head buttons", `[...document.querySelectorAll('#router-detail .sode__racts .bl-btn')]`+list)
+	b.sameMiddle("router name and its buttons", "#router-detail-name", "#router-detail .sode__racts > .bl-btn")
 	b.check()
 }
 
@@ -354,7 +336,7 @@ func TestChromeSeamLockWaitInWords(t *testing.T) {
 		}
 		b.waitFor(fmt.Sprintf("try %d: Incorrect goes", i), `!document.querySelector('.sode-lock').textContent.includes('Incorrect')`)
 	}
-	b.waitFor("the wait in words on the message line", waits+` && `+msg+`.classList.contains('pb-note--error')`)
+	b.waitFor("the wait in words on the message line", waits+` && `+msg+`.classList.contains('bl-note--error')`)
 	b.waitFor("no animation running", `document.getAnimations().every((a) => a.playState !== 'running')`)
 	b.shot("lock-wait")
 	if got, _ := b.eval(`document.querySelector('.sode-lock').textContent`).(string); regexp.MustCompile(`\d+m\d*s|\ds\b`).MatchString(got) {
@@ -363,7 +345,8 @@ func TestChromeSeamLockWaitInWords(t *testing.T) {
 	if after, _ := b.eval(keys).(string); after != before {
 		t.Errorf("the pad keys moved with the wait shown: %s, before %s", after, before)
 	}
-	if d := b.eval(`document.documentElement.scrollHeight - innerHeight`).(float64); d > 0.5 {
+	// The Lock's own box, not the page: the main page under it can be taller than 768 px (the Admin note) and scroll.
+	if d := b.eval(`(() => { const l = document.querySelector('.sode-lock'); return l.scrollHeight - l.clientHeight; })()`).(float64); d > 0.5 {
 		t.Errorf("the Lock scrolls by %.1f px with the wait shown", d)
 	}
 	b.check()

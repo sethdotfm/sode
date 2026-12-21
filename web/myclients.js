@@ -7,34 +7,36 @@ import { keyRow, secretNode } from './keyview.js';
 import { btn, field, opt } from './formbits.js';
 import { pinShow, hidePin } from './pinshow.js';
 import { OWN_SCOPES, clientNameProblem, saveReq, keyReq } from './myclientrules.js';
+import { focusBox } from './dialogkeys.js';
+import { tone } from './tones.js';
 
-const input = (id, type, auto) => el('input', { class: 'pb-input', id, type, autocomplete: auto, spellcheck: false });
+const input = (id, type, auto) => el('input', { class: 'bl-input', id, type, autocomplete: auto, spellcheck: false });
 
 const nameIn = input('myclient-name', 'text', 'off');
 nameIn.placeholder = 'Desk app';
 const scopeBox = el('div', { class: 'sode__scopes', role: 'group', 'aria-labelledby': 'myclient-scopes-label' });
 for (const s of OWN_SCOPES) {
-  const box = el('input', 'pb-check__input');
+  const box = el('input', 'bl-check__input');
   box.type = 'checkbox';
   box.dataset.scope = s.id;
-  scopeBox.append(el('label', 'pb-check', box, el('span', 'pb-check__label', s.text)));
+  scopeBox.append(el('label', 'bl-check', box, el('span', 'bl-check__label', s.text)));
 }
-const addBtn = btn('sode-btn--primary', 'Make API client');
+const addBtn = btn('', 'Make API client');
 
-const who = el('select', 'pb-select');
+const who = el('select', 'bl-select');
 who.id = 'myclient-key-for';
 const keyName = input('myclient-key-name', 'text', 'off');
 keyName.placeholder = 'Wall';
 const keyExp = input('myclient-key-expires', 'date', 'off');
 const pinIn = input('myclient-pin', 'password', 'current-password');
 pinIn.inputMode = 'numeric';
-const keyBtn = btn('sode-btn--primary', 'Make key');
+const keyBtn = btn('bl-btn--ok', 'Make key');
 // A key needs a client: the key fields wait until there is one.
-const keyFirst = el('p', 'sode__hint sode__keys-first', 'Make an API client first.');
+const keyFirst = el('p', 'bl-hint sode__hint sode__keys-first', 'Make an API client first.');
 const keyBox = el(
   'div',
   { class: 'sode__keys-new', hidden: true },
-  field('myclient-key-for', 'For', el('span', 'pb-select-wrap', who)),
+  field('myclient-key-for', 'For', el('span', 'bl-select-wrap', who)),
   field('myclient-key-name', 'Key name', keyName),
   field('myclient-key-expires', 'Expires (optional)', keyExp),
   field('myclient-pin', 'Your PIN', pinShow(pinIn)),
@@ -43,30 +45,30 @@ const keyBox = el(
 
 const list = el('div', 'sode__key-list');
 const shown = el('div');
-const note = el('div', { class: 'pb-note pb-note--error', role: 'alert', hidden: true });
+const note = el('div', { class: tone('error', 'note'), role: 'alert', hidden: true });
 
 const dlg = modal({
   titleId: 'myclients-title',
   title: 'My API clients',
-  cls: 'sode__filters sode__keys-dlg',
+  cls: 'bl-modal--md sode__filters sode__keys-dlg',
   body: [
     list,
     shown,
-    el('h3', 'sode__profiles-h', 'Make an API client'),
+    el('h3', 'bl-label sode__profiles-h', 'Make an API client'),
     el(
       'div',
       'sode__keys-new',
       field('myclient-name', 'Name', nameIn),
-      el('div', 'sode__field', el('span', { class: 'sode__field-label', id: 'myclient-scopes-label' }, 'API scopes'), scopeBox),
+      el('div', 'bl-field sode__field', el('span', { class: 'bl-field__label sode__field-label', id: 'myclient-scopes-label' }, 'API scopes'), scopeBox),
       el('div', null, addBtn),
     ),
-    el('h3', 'sode__profiles-h', 'Make a key'),
+    el('h3', 'bl-label sode__profiles-h', 'Make a key'),
     keyFirst,
     keyBox,
     note,
     ,
   ],
-  foot: [btn('pb-btn--outline', 'Close', () => closeClients())],
+  foot: [btn('', 'Close', () => closeClients())],
   onEsc: () => closeClients(),
 });
 
@@ -101,6 +103,27 @@ const scopeText = (ids) =>
     .map((s) => s.text)
     .join(', ') || 'No scopes';
 
+// Remove deletes the client and its keys at once, so it asks two times, as Revoke does (keyview.js).
+function removeBtn(onRemove) {
+  const rm = btn('bl-btn--ghost bl-btn--sm', 'Remove');
+  rm.addEventListener('click', () => {
+    if (!rm.dataset.armed) {
+      rm.dataset.armed = '1';
+      rm.textContent = 'Confirm remove';
+      rm.classList.replace('bl-btn--ghost', 'bl-btn--danger');
+      return;
+    }
+    rm.disabled = true;
+    onRemove();
+  });
+  rm.addEventListener('blur', () => {
+    rm.dataset.armed = '';
+    rm.textContent = 'Remove';
+    rm.classList.replace('bl-btn--danger', 'bl-btn--ghost');
+  });
+  return rm;
+}
+
 onMsg('myClientsResult', (m) => {
   if (m.id !== listSeq || !isOpen) return;
   if (!m.ok) return say(m.err || 'Sign in to see your API clients.');
@@ -119,14 +142,14 @@ onMsg('myClientsResult', (m) => {
             'div',
             'sode__keys-owner',
             el('strong', null, c.name),
-            el('span', 'sode__hint', scopeText(c.scopes)),
-            btn('pb-btn--outline pb-btn--sm', 'Remove', () => send({ t: 'myClientDelete', id: ++listSeq, name: c.name })),
+            el('span', 'bl-hint sode__hint', scopeText(c.scopes)),
+            removeBtn(() => send({ t: 'myClientDelete', id: ++listSeq, name: c.name })),
           ),
           ...m.keys
             .filter((k) => k.owner.name.toLowerCase() === c.name.toLowerCase())
             .map((k) => keyRow(k, now, () => send({ t: 'myClientKeyRevoke', keyId: k.id, id: ++listSeq }))),
         ])
-      : [el('p', 'sode__hint', 'No API clients')]),
+      : [el('div', 'bl-empty sode__empty', el('p', 'bl-empty__msg', 'No API clients. Press Make API client to make one.'))]),
   );
 });
 for (const t of ['myClientDeleteResult', 'myClientKeyRevokeResult'])
@@ -179,7 +202,7 @@ on('openClients', () => {
   say('');
   load();
   dlg.show();
-  dlg.dialog.focus();
+  focusBox(dlg.dialog);
 });
 on('wsclose', () => {
   if (!isOpen || !(addBtn.disabled || keyBtn.disabled)) return;

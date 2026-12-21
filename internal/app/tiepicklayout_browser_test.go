@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -61,7 +62,7 @@ func tiePickerPage(t *testing.T, protect bool) *tab {
 }
 
 // The chosen row sits in the middle of its list, level with the source, and the cable runs through it. Best is a
-// filled badge that every row keeps room for. Only the chosen row of the step with the keys has the ring. The ends are
+// filled badge that every row keeps room for. Only the chosen row of the step with the keys has the cursor. The ends are
 // the standard chips.
 func TestChromeTiePickerLayout(t *testing.T) {
 	b := tiePickerPage(t, false)
@@ -75,8 +76,9 @@ func TestChromeTiePickerLayout(t *testing.T) {
 	b.waitFor("the cable has a wire into the step and one out of it", `[...document.querySelectorAll('.sode-tiepick__cable')].filter((p) => (p.getAttribute('d') || '').startsWith('M')).length === 2`)
 	b.shot("picker")
 
-	if got := b.eval(`[...document.querySelectorAll('.sode-tiepick__choice')].map((r) => r.getAttribute('aria-selected') + ':' + getComputedStyle(r).outlineStyle).sort().join(' ')`); got != "false:none true:solid" {
-		t.Errorf("the rings are %v, want the ring on the chosen row only", got)
+	// The cursor is the one cursor look (sodeparts.css): a bar and a wash, two background layers or more; a state bar alone is one.
+	if got := b.eval(`[...document.querySelectorAll('.sode-tiepick__choice')].map((r) => r.getAttribute('aria-selected') + ':' + (getComputedStyle(r).backgroundImage.split('linear-gradient').length > 2)).sort().join(' ')`); got != "false:false true:true" {
+		t.Errorf("the cursor marks are %v, want the cursor on the chosen row only", got)
 	}
 	if got := b.eval(`(() => { const s = getComputedStyle(document.querySelector('.sode-tiepick__choice--best .sode-tiepick__best')); return s.backgroundColor !== 'rgba(0, 0, 0, 0)' && s.visibility === 'visible'; })()`); got != true {
 		t.Error("the Best badge is not filled and shown")
@@ -87,7 +89,7 @@ func TestChromeTiePickerLayout(t *testing.T) {
 	if got := b.eval(`!!document.querySelector('.sode-tiepick__end--src .sode__end.sode__end--src') && !!document.querySelector('.sode-tiepick__end--dst .sode__end.sode__end--dst')`); got != true {
 		t.Error("the ends are not the standard source and destination chips")
 	}
-	if got := b.eval(`document.querySelector('.sode-tiepick__choice .sode-tiepick__wire').dataset.pbTip || ''`); got == "" {
+	if got := b.eval(`document.querySelector('.sode-tiepick__choice .sode-tiepick__wire').dataset.sodeTip || ''`); got == "" {
 		t.Error("the dot has no tip")
 	}
 	b.waitFor("routers named as on the buttons, and the button says Review", `(() => { const t = document.getElementById('tiepick').textContent;
@@ -95,12 +97,12 @@ func TestChromeTiePickerLayout(t *testing.T) {
 	b.check()
 }
 
-// Review opens the tie confirm page at the size of the picker. Enter does nothing there, Esc goes back with the choice
-// and its Protect kept, and the churning letter sends.
+// Review opens the tie confirm page at the width of the picker and the height of its plan, no taller than the picker.
+// Enter does nothing there, Esc goes back with the choice and its Protect kept, and the churning letter sends.
 func TestChromeTiePickerConfirmBack(t *testing.T) {
 	b := tiePickerPage(t, true)
 	shield := `document.querySelector('.sode-tiepick__shield[data-tie="` + layoutTie2 + `"]')`
-	size := `(() => { const r = document.querySelector('#tiepick:not([hidden]) > .pb-modal, #tieconfirm:not([hidden]) > .pb-modal').getBoundingClientRect(); return Math.round(r.width) + 'x' + Math.round(r.height); })()`
+	size := `(() => { const r = document.querySelector('#tiepick:not([hidden]) > .bl-modal, #tieconfirm:not([hidden]) > .bl-modal').getBoundingClientRect(); return Math.round(r.width) + 'x' + Math.round(r.height); })()`
 	b.eval(`document.querySelector('.sode-tiepick__choice[data-tie="` + layoutTie2 + `"] .sode-tiepick__wire').click(); true`)
 	b.waitFor("TIE 2 is chosen and Review unlocks", `document.querySelector('.sode-tiepick__choice[data-tie="`+layoutTie2+`"]').getAttribute('aria-selected') === 'true' && !document.getElementById('tiepick-take').disabled`)
 	b.eval(`document.getElementById('tiepick-dialog').dispatchEvent(new KeyboardEvent('keydown', {key: 'p', code: 'KeyP', bubbles: true, cancelable: true})); true`)
@@ -109,8 +111,16 @@ func TestChromeTiePickerConfirmBack(t *testing.T) {
 	b.eval(`document.getElementById('tiepick-take').click(); true`)
 	b.waitFor("the tie confirm page names TIE 2", `document.getElementById('tieconfirm')?.hidden === false && document.getElementById('tiepick').hidden && document.getElementById('tieconfirm').textContent.includes('TIE 2')
 		&& document.getElementById('tieconfirm').textContent.includes('Protect after the take')`)
-	if got := b.eval(size); got != pickSize {
-		t.Errorf("the tie confirm page is %v, want the size of the picker, %v", got, pickSize)
+	// The blank under the prompt is the body's padding and no more.
+	conf := b.eval(`(() => { const m = document.querySelector('#tieconfirm > .bl-modal'), r = m.getBoundingClientRect();
+		const body = m.querySelector('.sode-tieconfirm__body'), last = body.lastElementChild.getBoundingClientRect();
+		return Math.round(r.width) + 'x' + Math.round(r.height) + ' ' + (body.getBoundingClientRect().bottom - last.bottom < 48 ? 'fits' : 'blank'); })()`).(string)
+	var pw, ph, cw, ch int
+	var fits string
+	fmt.Sscanf(pickSize.(string), "%dx%d", &pw, &ph)
+	fmt.Sscanf(conf, "%dx%d %s", &cw, &ch, &fits)
+	if cw != pw || ch > ph || fits != "fits" {
+		t.Errorf("the tie confirm page is %v, want the picker's width and at most its height (%v), with no blank under the prompt", conf, pickSize)
 	}
 	b.waitFor("the letter unlocks", `!document.getElementById('tieconfirm-take').disabled`)
 	b.eval(`document.getElementById('tieconfirm-dialog').dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true})); true`)

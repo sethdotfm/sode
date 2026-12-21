@@ -13,6 +13,7 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // /log pages over a real WebSocket, from a persisted, rotated log. The
@@ -21,13 +22,13 @@ import (
 func TestSentPagesOverWebSocket(t *testing.T) {
 	cfg := config.Defaults()
 	cfg.Normalize()
-	hist, _ := OpenHistory("")
-	sl, err := OpenSentLog(filepath.Join(t.TempDir(), "sent.jsonl"), 200_000)
+	hist, _ := logstore.OpenHistory("")
+	sl, err := logstore.OpenSentLog(filepath.Join(t.TempDir(), "sent.jsonl"), 200_000)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for i := 0; i < 1500; i++ {
-		sl.Append(&Sent{Kind: "keepalive", Dst: -1, Src: -1, Wire: -1, Result: "ack", Hex: strings.Repeat("AB ", 20)})
+		sl.Append(&logstore.Sent{Kind: "keepalive", Dst: -1, Src: -1, Wire: -1, Result: "ack", Hex: strings.Repeat("AB ", 20)})
 	}
 	a, err := New(cfg, "", hist, sl, false)
 	if err != nil {
@@ -92,12 +93,12 @@ func TestSentPagesOverWebSocket(t *testing.T) {
 func TestUptimeOverWebSocket(t *testing.T) {
 	cfg := config.Defaults()
 	cfg.Normalize()
-	hist, _ := OpenHistory("")
+	hist, _ := logstore.OpenHistory("")
 	a, err := New(cfg, "", hist, nil, false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	a.firstUnit().up.Note(Sent{Result: "nak", Tries: 3})
+	a.firstUnit().up.Note(logstore.Sent{Result: "nak", Tries: 3})
 	a.firstUnit().up.State(true)
 	srv := httptest.NewServer(a.Handler(fstest.MapFS{}))
 	defer srv.Close()
@@ -124,10 +125,10 @@ func TestUptimeOverWebSocket(t *testing.T) {
 		if m.ID != 7 || m.Slot != 60_000 {
 			t.Fatalf("reply = %+v", m)
 		}
-		if oldest := time.Now().Add(-uptimeKeep).UnixMilli(); m.From < oldest-1000 {
+		if oldest := time.Now().Add(-logstore.KeepAge).UnixMilli(); m.From < oldest-1000 {
 			t.Fatalf("from %d was not cut to what is kept", m.From)
 		}
-		if m.Start != "" || len(m.Trans) != 2 || m.Trans[1].S != upUp {
+		if m.Start != "" || len(m.Trans) != 2 || m.Trans[1].S != logstore.StateUp {
 			t.Fatalf("trans = %+v start=%q", m.Trans, m.Start)
 		}
 		if len(m.Counts) != 1 || m.Counts[0].Bad != 1 {

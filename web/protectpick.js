@@ -4,7 +4,7 @@
 // filters the list. The usual Confirm (the host's, with its churning letter) then sends the picks. A mix of free and
 // protected picks protects first, so the safe action is the default; Free stays one button away. The server checks
 // each one again.
-import { el, S, on as onBus, icon, labelNode, routerData } from './core.js';
+import { el, S, on as onBus, icon, labelNode, routerData, whyTip } from './core.js';
 import { keyLabel, listStep } from './keys.js';
 import { question } from './modal.js';
 import { fuzzyScore } from './fuzzy.js';
@@ -42,7 +42,7 @@ export function openProtectPick() {
   let browsing = false;
 
   const find = el('input', {
-    class: 'pb-input sode-protpick__find',
+    class: 'bl-input sode-protpick__find',
     id: 'protpick-find',
     type: 'text',
     placeholder: 'Find a destination',
@@ -54,7 +54,7 @@ export function openProtectPick() {
     'aria-label': 'Find a destination',
   });
   const chips = PICK_FILTERS.map((f) => {
-    const b = el('button', { class: 'pb-chip', type: 'button', 'data-filter': f.id }, f.label);
+    const b = el('button', { class: 'bl-btn sode-chip', type: 'button', 'data-filter': f.id }, f.label);
     b.addEventListener('mousedown', (e) => e.preventDefault()); // the find box keeps focus
     b.addEventListener('click', () => {
       filter = f.id;
@@ -66,13 +66,13 @@ export function openProtectPick() {
   });
   const filters = el('div', { class: 'sode-protpick__filters', role: 'group', 'aria-label': 'Show' }, ...chips);
   const list = el('div', { class: 'sode-protpick__list', id: 'protpick-list', role: 'listbox', 'aria-multiselectable': 'true', 'aria-label': 'Destinations' });
-  const count = el('span', { class: 'pb-badge sode-protpick__count', id: 'protpick-count', 'aria-live': 'polite' });
-  const alt = el('button', { class: 'pb-btn pb-btn--outline', type: 'button', id: 'protpick-alt' });
-  const go = el('button', { class: 'pb-btn', type: 'button', id: 'protpick-go' });
-  const cancel = el('button', { class: 'pb-btn pb-btn--outline', type: 'button' }, 'Cancel');
+  const count = el('span', { class: 'bl-badge sode-protpick__count', id: 'protpick-count', 'aria-live': 'polite' });
+  const alt = el('button', { class: 'bl-btn', type: 'button', id: 'protpick-alt' });
+  const go = el('button', { class: 'bl-btn', type: 'button', id: 'protpick-go' });
+  const cancel = el('button', { class: 'bl-btn bl-btn--outline', type: 'button' }, 'Cancel');
   const hint = el(
     'div',
-    'sode-protpick__hint',
+    'bl-note sode-protpick__hint',
     el('kbd', null, keyLabel('ctrl+space')),
     ' picks. ',
     el('kbd', null, keyLabel('shift+click')),
@@ -84,7 +84,7 @@ export function openProtectPick() {
   const q = question({
     titleId: 'protpick-title',
     title: 'Protect',
-    cls: 'sode-protpick',
+    cls: 'bl-modal--lg sode-protpick',
     rootId: 'protpick',
     head: [icon('shield')],
     body: [filters, find, list, hint],
@@ -105,7 +105,9 @@ export function openProtectPick() {
     shown = filterRows(live, find.value, fuzzyScore);
     cur = Math.min(cur, Math.max(0, shown.length - 1));
     list.replaceChildren(
-      ...(shown.length ? shown.map((d, i) => row(d, i)) : [el('div', 'sode__hist-note', live.length ? 'No destination matches.' : EMPTY[filter])]),
+      ...(shown.length
+        ? shown.map((d, i) => row(d, i))
+        : [el('div', 'bl-text-muted sode__hist-note', live.length ? 'No destination matches.' : EMPTY[filter])]),
     );
     if (shown.length) find.setAttribute('aria-activedescendant', `protpick-opt-${cur}`);
     else find.removeAttribute('aria-activedescendant');
@@ -114,9 +116,10 @@ export function openProtectPick() {
     count.hidden = !picked.size;
     const s = pickSplit([...picked], protectOfferOf);
     const main = s.first === 'clear' ? 'clear' : 'set';
-    go.className = 'pb-btn sode-btn--primary';
+    go.className = 'bl-btn';
     go.textContent = main === 'set' ? (s.protect.length ? `Protect ${s.protect.length}` : 'Protect') : `Free ${s.clear.length}`;
     go.disabled = !s.first;
+    whyTip(go, go.disabled ? 'Pick a destination first.' : '');
     // With a mix, Free is the second button: Enter and the main button protect.
     alt.hidden = !(s.protect.length && s.clear.length);
     alt.textContent = `Free ${s.clear.length}`;
@@ -124,21 +127,25 @@ export function openProtectPick() {
 
   function row(d, i) {
     const can = !!d.offer;
-    const box = el('input', { class: 'pb-check__input', type: 'checkbox', tabIndex: -1, disabled: !can });
+    const box = el('input', { class: 'bl-check__input', type: 'checkbox', tabIndex: -1, disabled: !can });
     box.checked = picked.has(d.n);
     const p = protectState(d.n);
     const r = el(
       'div',
-      { class: 'sode-protpick__row', id: `protpick-opt-${i}`, role: 'option', 'aria-selected': String(box.checked), 'data-dst': String(d.n) },
+      { class: 'bl-menu__item sode-protpick__row', id: `protpick-opt-${i}`, role: 'option', 'aria-selected': String(box.checked), 'data-dst': String(d.n) },
       box,
       labelNode(d),
       ...p.holds.map(holdBadge),
     );
     if (!can) {
       r.setAttribute('aria-disabled', 'true');
-      r.classList.add('sode-protpick__row--off');
+      r.classList.add('bl-text-muted', 'sode-protpick__row--off');
     }
-    if (i === cur) r.dataset.cue = '';
+    // The cursor row has the cursor mark (sodeparts.css).
+    if (i === cur) {
+      r.dataset.cue = '';
+      r.classList.add('active', 'sode-cursor');
+    }
     r.addEventListener('mousedown', (e) => e.preventDefault()); // the find box keeps focus
     r.addEventListener('click', (e) => {
       if (e.shiftKey && anchor >= 0) {

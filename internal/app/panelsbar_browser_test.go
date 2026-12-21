@@ -1,14 +1,11 @@
 package app
 
-import (
-	"testing"
-
-	"github.com/sethdotfm/sode/internal/config"
-)
+import "testing"
 
 // The one page header of /panels, the editor, the Live Editor and /log (panelsbar.js). It checks the links in order,
-// Home and the status. The Lock bar, the site name and the status share one line inside the content's edges. A long
-// site name is cut and moves nothing. It also checks the editor's unsaved-edits rule and the phone row.
+// Home and the status. The header is the kit's app toolbar across the window. The site name is first, the Lock bar is in
+// it, and the status is at its end, on one line. A long site name is cut and puts nothing off the screen. It also checks the
+// editor's unsaved-edits rule and the phone rows.
 func TestChromePanelsTopBar(t *testing.T) {
 	b := startBrowser(t)
 	sim := startSim(t)
@@ -19,19 +16,17 @@ func TestChromePanelsTopBar(t *testing.T) {
 	id := makePanel(t, a, ana, `{"name":"Studio grid","type":"grid","sources":{"members":"all"},"destinations":{"members":"all"}}`)
 	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 1440, "height": 900, "deviceScaleFactor": 1, "mobile": false})
 
-	links := `window.links = (root) => [...root.querySelectorAll('a.pb-btn--icon, .pb-divider--vertical, #ed-live-screen')].filter((n) => !n.classList.contains('sode-gridpanel__whorule')).map((n) =>
-		n.matches('.pb-divider--vertical') ? '|' : n.id === 'ed-live-screen' ? 'screen' : n.getAttribute('href') + ':' + (n.querySelector('use')?.getAttribute('href') || 'logo')).join(' ');
+	links := `window.links = (root) => [...root.querySelectorAll('a.bl-btn--icon, .bl-divider--vertical, #ed-live-screen')].filter((n) => !n.classList.contains('sode-gridpanel__whorule')).map((n) =>
+		n.matches('.bl-divider--vertical') ? '|' : n.id === 'ed-live-screen' ? 'screen' : n.getAttribute('href') + ':' + (n.querySelector('use')?.getAttribute('href') || 'logo')).join(' ');
 		window.noBack = () => !document.body.textContent.includes('Back to Sode');
-		// box: the element whose content box is the page's edges; else the header's siblings set them.
-		window.lined = (head, box) => {
+		// The kit toolbar's end padding: the status ends at the header's content edge.
+		window.inEnd = (head) => head.getBoundingClientRect().right - parseFloat(getComputedStyle(head).paddingRight);
+		// The header runs across the window; the title is first and the Lock bar is in the header after it.
+		window.lined = (head) => {
 			const r = (n) => n.getBoundingClientRect(), mid = (n) => r(n).top + r(n).height / 2;
-			const lock = document.querySelector('.sode-lock__who-slot'), title = head.querySelector('.sode-panels__title'), conn = head.querySelector(':scope > .sode__conn');
-			const content = [...head.parentElement.children].filter((n) => n !== head && n.getClientRects().length && r(n).width > 0);
-			const cs = box && getComputedStyle(box);
-			const left = box ? r(box).left + parseFloat(cs.paddingLeft) : Math.min(...content.map((n) => r(n).left));
-			const right = box ? r(box).right - parseFloat(cs.paddingRight) : Math.max(...content.map((n) => r(n).right));
-			return [lock, title, conn].every((n) => Math.abs(mid(n) - mid(head)) < 2) && Math.abs(r(lock).left - r(head).left) < 1.5 && r(title).left >= r(document.querySelector('.sode-lock__who')).right
-				&& Math.abs(r(head).left - left) < 1.5 && Math.abs(r(head).right - right) < 1.5 && Math.abs(r(conn).right - r(head).right) < 1.5;
+			const lock = head.querySelector(':scope > .sode-lock__who .sode-lock__who-slot'), title = head.querySelector('.sode-panels__title'), conn = head.querySelector(':scope > .sode__conn');
+			return !!lock && [lock, title, conn].every((n) => Math.abs(mid(n) - mid(head)) < 2) && r(lock).left >= r(title).right
+				&& Math.abs(r(head).left) < 1.5 && Math.abs(r(head).right - innerWidth) < 1.5 && Math.abs(r(conn).right - inEnd(head)) < 1.5;
 		};
 		// The Lock bar scrolls with the header: after a scroll it keeps its offset to the bar's first button.
 		window.sticks = () => {
@@ -51,15 +46,15 @@ func TestChromePanelsTopBar(t *testing.T) {
 	b.eval(links)
 	b.waitFor("/panels has Home and Settings, and the status at the right", `(() => {
 		const head = document.querySelector('.sode-panels__head'), conn = head.querySelector(':scope > .sode__conn');
-		return links(head) === './:#pb-i-house ./#settings:#pb-i-settings' && noBack() && !!conn && conn.getBoundingClientRect().right > head.getBoundingClientRect().right - 2
-			&& /^Sode \((Alt\+Shift\+|⌥⇧)h\)$/.test(document.querySelector('.sode-bar__home').dataset.pbTip) && document.querySelector('.sode-bar__home').getAttribute('aria-keyshortcuts') === 'Alt+Shift+H';
+		return links(head) === './:#bl-i-house ./#settings:#bl-i-settings' && noBack() && !!conn && conn.getBoundingClientRect().right > inEnd(head) - 2
+			&& /^Sode \((Alt\+Shift\+|⌥⇧)h\)$/.test(document.querySelector('.sode-bar__home').dataset.sodeTip) && document.querySelector('.sode-bar__home').getAttribute('aria-keyshortcuts') === 'Alt+Shift+H';
 	})()`)
-	b.waitFor("the Lock bar, the site name and the status are on one line, inside the content's edges", `lined(document.querySelector('.sode-panels__head'))`)
+	b.waitFor("the site name, the Lock bar and the status are on one line of a header across the window", `lined(document.querySelector('.sode-panels__head'))`)
 	b.waitFor("on /panels the Lock bar scrolls with the header", `sticks()`)
-	b.eval(`window.connAt = document.querySelector('.sode-panels__head > .sode__conn').getBoundingClientRect().left; document.querySelector('.sode-panels__title .sode-bar__site').textContent = 'SodeExtremev2222222222'.repeat(4); true`)
-	b.waitFor("a long site name is cut and moves nothing", `(() => {
+	b.eval(`document.querySelector('.sode-panels__title .sode-bar__site').textContent = 'SodeExtremev2222222222'.repeat(8); true`)
+	b.waitFor("a long site name is cut, and the header wraps with every part on the screen", `(() => {
 		const head = document.querySelector('.sode-panels__head'), name = head.querySelector('.sode-bar__name');
-		return name.scrollWidth > name.clientWidth && head.querySelector(':scope > .sode__conn').getBoundingClientRect().left === connAt && lined(head);
+		return name.scrollWidth > name.clientWidth && [...head.children].every((n) => n.getBoundingClientRect().right <= innerWidth + 0.5) && document.documentElement.scrollWidth <= innerWidth;
 	})()`)
 	b.shot("panels")
 	b.eval(`document.querySelector('.sode-bar__home').click(); true`)
@@ -70,7 +65,7 @@ func TestChromePanelsTopBar(t *testing.T) {
 	b.open(srv.URL + "/panels/editor?panel=" + id)
 	b.waitFor("the lists show", `!!document.getElementById('ed-sources-col')?.offsetParent`)
 	b.eval(links)
-	b.waitFor("the editor has Home, Panels and Settings", `links(document.querySelector('.sode-ed > .sode-panels__head')) === './:#pb-i-house panels:logo ./#settings:#pb-i-settings' && noBack()`)
+	b.waitFor("the editor has Home, Panels and Settings", `links(document.querySelector('.sode-ed > .sode-panels__head')) === './:#bl-i-house panels:logo ./#settings:#bl-i-settings' && noBack()`)
 	b.shot("editor")
 	b.eval(`{ const n = document.getElementById('ed-name'); n.value = 'Studio grid 2'; n.dispatchEvent(new Event('input', { bubbles: true })); } true`)
 	b.waitFor("an unsaved edit", `!document.getElementById('ed-save').disabled`)
@@ -86,7 +81,7 @@ func TestChromePanelsTopBar(t *testing.T) {
 		const head = document.querySelector('.sode-ed > .sode-panels__head'), bar = document.getElementById('ed-live-bar');
 		if (!head?.getClientRects().length || !bar) return false;
 		const r = head.getBoundingClientRect(), b = bar.getBoundingClientRect();
-		return links(head) === './:#pb-i-house panels:logo ./#settings:#pb-i-settings | screen' && b.top >= r.bottom && r.top < 40 && lined(head, document.querySelector('#ed-live-view .sode-gridpanel__deck'))
+		return links(head) === './:#bl-i-house panels:logo ./#settings:#bl-i-settings | screen' && b.top >= r.bottom && r.top < 40 && lined(head)
 			&& !document.querySelector('#ed-live-view .sode-gridpanel__headrow') && !document.querySelector('#ed-live-view .sode__conn') && !!head.querySelector(':scope > .sode-gridpanel__slot');
 	})()`)
 	b.shot("live")
@@ -99,9 +94,9 @@ func TestChromePanelsTopBar(t *testing.T) {
 
 	b.open(srv.URL + "/log")
 	b.eval(links)
-	b.waitFor("/log has the same header: Home and Settings, Inbox and the status at the right, on the Lock bar's line", `(() => {
+	b.waitFor("/log has the same header: Home and Settings, Inbox and the status at the right, on one line", `(() => {
 		const head = document.querySelector('.sode-log__head');
-		return head.classList.contains('sode-bar') && links(head) === './:#pb-i-house ./#settings:#pb-i-settings' && noBack() && !!head.querySelector('[data-inbox-button]') && lined(head);
+		return head.classList.contains('sode-bar') && links(head) === './:#bl-i-house ./#settings:#bl-i-settings' && noBack() && !!head.querySelector('[data-inbox-button]') && lined(head);
 	})()`)
 	b.waitFor("on /log the Lock bar scrolls with the header", `sticks()`)
 	b.shot("log")
@@ -110,26 +105,26 @@ func TestChromePanelsTopBar(t *testing.T) {
 	b.call("Emulation.setTouchEmulationEnabled", map[string]any{"enabled": true, "maxTouchPoints": 5})
 	b.open(srv.URL + "/panels")
 	b.waitFor("the phone layout", `document.documentElement.dataset.layout === 'phone'`)
-	b.waitFor("the phone bar is one row: the title, the icons and the status dots, with no words and no side scroll", `(() => {
-		const head = document.querySelector('.sode-panels__head'), parts = [head.querySelector('.sode-panels__title'), ...head.querySelectorAll('.sode-bar__tools > a'), head.querySelector('.sode__conn')];
+	b.waitFor("the phone bar is the title on its own row, then the icons and the status under it, with the status words and no side scroll", `(() => {
+		const head = document.querySelector('.sode-panels__head'), title = head.querySelector('.sode-panels__title'), tools = [...head.querySelectorAll('.sode-bar__tools > a')], conn = head.querySelector('.sode__conn');
 		const mid = (n) => { const r = n.getBoundingClientRect(); return r.top + r.height / 2; };
 		const dots = [...head.querySelectorAll('.sode__conn .sode__state')].filter((d) => d.getClientRects().length);
-		const words = [...head.querySelectorAll('.sode__conn .pb-status > :not(.sode__state), .sode__conn-addr')].filter((n) => n.getClientRects().length);
-		return parts.every((n) => n && n.getClientRects().length && Math.abs(mid(n) - mid(parts[0])) < 12) && dots.length === 2 && !words.length
+		const words = [...head.querySelectorAll('.sode__conn .bl-status > :not(.sode__state)')].filter((n) => n.getClientRects().length).map((n) => n.textContent);
+		return !!title && tools.length > 0 && title.getClientRects().length > 0 && mid(title) < mid(tools[0]) - 8 && tools.every((n) => Math.abs(mid(n) - mid(tools[0])) < 12) && mid(conn) >= mid(tools[0]) - 12
+			&& dots.length === 2 && words.join() === 'Server,Router' && [...head.children].every((n) => n.getBoundingClientRect().right <= innerWidth + 0.5)
 			&& document.documentElement.scrollWidth <= innerWidth && head.getBoundingClientRect().right <= innerWidth;
 	})()`)
 	b.shot("phone")
 	b.check()
 }
 
-// The bar's title off Home (panelsbar.js barTitle, bar.css): the site name in bold, a space and the page name. It is
-// in the middle of the whole bar. A Lock bar that grows, Inbox that goes and a long name do not move it, and it never runs
-// under a button. A narrow window puts it back at the left. More brand events do not repeat the site name. The Lock
-// flies its site name from the title's site name, and on /log it fades.
-func TestChromeBarTitleCentred(t *testing.T) {
+// The bar's title off Home (panelsbar.js barTitle, bar.css): the kit's toolbar title, the site name, a space and the
+// page name. It is the bar's first part, at its start, as on Home (the kit's toolbar). A long name is cut and never runs
+// under a button. The Lock flies its site name from the title's site name, and on /log it fades.
+func TestChromeBarTitleFirst(t *testing.T) {
 	b := startBrowser(t)
 	sim := startSim(t)
-	a := simApp(t, sim, func(c *config.Config) { c.BrandText = "Sode v2 Dev" })
+	a := simApp(t, sim)
 	srv := seamServer(t, a)
 	ana := userKey(t, a, "Ana")
 	waitNamesAndTally(t, a, ana)
@@ -142,15 +137,16 @@ func TestChromeBarTitleCentred(t *testing.T) {
 		window.head = () => document.querySelector('.sode-bar');
 		window.title = () => head().querySelector('.sode-panels__title');
 		window.mid = (n) => r(n).left + r(n).width / 2;
-		window.centred = () => Math.abs(mid(title()) - mid(head())) < 1;
-		// The title clears every part beside it.
+		// The title is the bar's first part, on its start padding edge.
+		window.first = () => head().firstElementChild === title() && Math.abs(r(title()).left - r(head()).left - parseFloat(getComputedStyle(head()).paddingLeft)) < 1;
+		// The title clears every part beside it (a part on another row of the wrapped bar clears it too).
 		window.clear = () => {
 			const t = r(title()), parts = [...head().children].filter((n) => n !== title() && !n.matches('[class*="__spacer"]') && n.getClientRects().length && r(n).width > 0);
-			return parts.every((n) => r(n).right <= t.left || r(n).left >= t.right);
+			return parts.every((n) => r(n).right <= t.left || r(n).left >= t.right || r(n).bottom <= t.top || r(n).top >= t.bottom);
 		};
 		window.named = (site, page) => {
-			const t = title(), s = t.querySelector('.sode-bar__site'), p = t.querySelector('.sode-bar__page'), w = (n) => Number(getComputedStyle(n).fontWeight);
-			return t.textContent === site + ' ' + page && t.dataset.pbTip === site + ' ' + page && s.textContent === site && p.textContent === page && w(s) >= 600 && w(p) < 600;
+			const t = title(), s = t.querySelector('.sode-bar__site'), p = t.querySelector('.sode-bar__page');
+			return t.textContent === site + ' ' + page && t.querySelector('[data-sode-tip]').dataset.sodeTip === site + ' ' + page && s.textContent === site && p.textContent === page;
 		};
 		window.frames = null;
 		// from (a selector) is measured as the Lock measures it: the header can still move after the page shows.
@@ -175,6 +171,7 @@ func TestChromeBarTitleCentred(t *testing.T) {
 	// fonts move the title for a moment after its name shows. So the check reads from when the flight starts.
 	fliesFrom := func(what, from string) {
 		t.Helper()
+		b.waitFor(what+": the Lock is built", `!!document.querySelector('.sode-lock__brand')`)
 		b.eval(`watchBrand('` + from + `')`)
 		b.eval(`lockNow()`)
 		b.waitFor(what+": the Lock flies its site name from "+from, `(() => {
@@ -189,32 +186,28 @@ func TestChromeBarTitleCentred(t *testing.T) {
 	signInOnPad(b)
 	b.waitFor("the lock goes", `!document.documentElement.dataset.sodeLock`)
 	b.eval(helpers)
-	b.waitFor("/panels: the site name in bold, a space and Panels, in the middle of the bar and clear of its buttons", `named('Sode v2 Dev', 'Panels') && document.title === 'Sode v2 Dev Panels' && centred() && clear()`)
-	b.eval(`import('./brand.js').then((m) => { m.showBrand('Sode v2 Dev'); m.showBrand('Sode v2 Dev'); return true; })`)
-	b.waitFor("two more brand events do not repeat the site name", `named('Sode v2 Dev', 'Panels') && document.title === 'Sode v2 Dev Panels'`)
-	b.eval(`window.at = mid(title()); document.documentElement.style.setProperty('--sode-who-w', '420px'); document.querySelector('.sode-bar > .sode-inbox__slot').hidden = true; true`)
-	b.waitFor("a wider Lock bar and no Inbox do not move the title, and it stays clear", `Math.abs(mid(title()) - at) < 1 && clear()`)
-	b.eval(`document.documentElement.style.removeProperty('--sode-who-w'); document.querySelector('.sode-bar > .sode-inbox__slot').hidden = false; title().querySelector('.sode-bar__site').textContent = 'Sode Studio West Gallery'.repeat(4); true`)
-	b.waitFor("a long name is cut with an ellipsis in the middle, clear of the buttons", `(() => {
+	b.waitFor("/panels: the site name, a space and Panels, first in the bar and clear of its buttons", `named('Sode', 'Panels') && document.title === 'Sode Panels' && first() && clear()`)
+	b.eval(`title().querySelector('.sode-bar__site').textContent = 'Sode Studio West Gallery'.repeat(8); true`)
+	b.waitFor("a long name is cut with an ellipsis, clear of the buttons", `(() => {
 		const n = title().querySelector('.sode-bar__name');
-		return n.scrollWidth > n.clientWidth && centred() && clear();
+		return n.scrollWidth > n.clientWidth && first() && clear();
 	})()`)
 	size(800)
-	b.waitFor("a narrow window puts the cut title back at the left, clear of the buttons", `!head().hasAttribute('data-sode-centre') && r(title()).right <= r(head().querySelector('.sode-bar__tools')).left && clear()`)
+	b.waitFor("a narrow window keeps the cut title first, clear of the buttons", `first() && clear()`)
 	size(1440)
 	b.open(srv.URL + "/panels")
 	b.eval(helpers)
-	b.waitFor("the title shows again", `centred() && named('Sode v2 Dev', 'Panels')`)
+	b.waitFor("the title shows again", `first() && named('Sode', 'Panels')`)
 	fliesFrom("/panels", ".sode-bar__site")
 
 	b.open(srv.URL + "/panels/editor?panel=" + id)
 	b.waitFor("the lists show", `!!document.getElementById('ed-sources-col')?.offsetParent`)
 	b.eval(helpers)
-	b.waitFor("the editor: Panel Editor in the middle", `named('Sode v2 Dev', 'Panel Editor') && centred() && clear()`)
+	b.waitFor("the editor: Panel Editor first", `named('Sode', 'Panel Editor') && first() && clear()`)
 
 	b.open(srv.URL + "/log")
 	b.eval(helpers)
-	b.waitFor("/log: Communication Log in the middle", `named('Sode v2 Dev', 'Communication Log') && document.title === 'Sode v2 Dev Communication Log' && centred() && clear()`)
+	b.waitFor("/log: Communication Log first", `named('Sode', 'Communication Log') && document.title === 'Sode Communication Log' && first() && clear() && !!document.querySelector('.sode-lock__brand')`)
 	b.eval(`watchBrand()`)
 	b.eval(`lockNow()`)
 	b.waitFor("/log: the Lock's site name fades in, with no flight", `!!frames && frames.f.every((k) => !k.transform)`)
@@ -224,8 +217,6 @@ func TestChromeBarTitleCentred(t *testing.T) {
 	b.open(srv.URL + "/panels/" + id)
 	b.waitFor("the panel page shows the panel's name", `document.getElementById('panel-title')?.textContent === 'Studio grid'`)
 	b.eval(helpers)
-	b.eval(`import('./brand.js').then((m) => { m.showBrand('Sode v2 Dev'); return true; })`)
-	b.waitFor("a brand event leaves the panel's name", `document.getElementById('panel-title').textContent === 'Studio grid'`)
 	fliesFrom("/panels/<id>", "#panel-title")
 	b.check()
 }

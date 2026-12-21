@@ -1,9 +1,9 @@
 // The This browser selects and the Everyone default selects offer the same choices (prefs.js). A This browser select
 // applies immediately; a default saves with the form.
 
-import { $, el, on, emit, S } from './core.js';
+import { $, el, on, emit, S, setTip } from './core.js';
 import { listedUser } from './namepickrules.js';
-import { ownPref, globalPref, defaultPref, myPref, setPref, pref } from './device.js';
+import { ownPref, defaultPref, myPref, setPref, pref } from './device.js';
 import { myDefaultButtons } from './mydefaults.js';
 import { profile, profileName, saveProfile } from './profile.js';
 import { PREFS } from './prefs.js';
@@ -19,13 +19,6 @@ export function initDeviceSettings({ form, reindex }) {
 
   for (const s of form.querySelectorAll('select[data-gpref]')) s.replaceChildren(...prefOptions(s.dataset.gpref));
 
-  const originText = (name, v) => {
-    const text = PREFS[name].values[v];
-    if (myPref(name) === v) return `${text} (my default)`;
-    if (globalPref(name) === v) return `${text} (everyone's default)`;
-    return text;
-  };
-
   const myButtons = new Map();
   function myButton(select) {
     const name = select.dataset.pref;
@@ -35,9 +28,9 @@ export function initDeviceSettings({ form, reindex }) {
     const what = form.querySelector(`label[for="${select.id}"]`)?.textContent.trim() || name;
     // Outline, so the column reads as buttons and not as labels. The tip holds the long words.
     const mk = (id, label, tip, findLabel) => {
-      const b = el('button', 'pb-btn pb-btn--outline sode__my-default', label);
+      const b = el('button', 'bl-btn sode__my-default', label);
       b.type = 'button';
-      b.dataset.pbTip = tip;
+      setTip(b, tip);
       // The id lets a Palette row press it.
       b.id = id;
       b.dataset.find = id;
@@ -46,7 +39,7 @@ export function initDeviceSettings({ form, reindex }) {
     };
     const save = mk(`my-default-${name}`, 'Save for me', 'Save as my default in every browser', `Save ${what} as my default`);
     const clear = mk(`my-default-clear-${name}`, 'Clear mine', 'Clear my default in every browser', `Clear my default for ${what}`);
-    const note = el('span', 'sode__hint');
+    const note = el('span', 'bl-hint sode__hint');
     note.hidden = true;
     note.setAttribute('role', 'status');
     // btn: the button. Its done event says what changed, for the result banner of a Palette row (palettehome.js).
@@ -95,7 +88,7 @@ export function initDeviceSettings({ form, reindex }) {
   }
 
   // Runs on any change of the settings in force, so "Everyone's default (value)" stays true under an open form, and
-  // Alt+Shift+T shows.
+  // Alt+Shift+T shows. Only the first option names a default, so a value set here never reads as the default it equals.
   function renderPrefs() {
     const user = profileName();
     for (const s of form.querySelectorAll('select[data-pref]')) {
@@ -103,7 +96,7 @@ export function initDeviceSettings({ form, reindex }) {
       const opt = (value, text) => Object.assign(el('option', null, text), { value });
       s.replaceChildren(
         opt('', `${myPref(name) ? 'My' : "Everyone's"} default (${PREFS[name].values[defaultPref(name)]})`),
-        ...Object.keys(PREFS[name].values).map((v) => opt(v, originText(name, v))),
+        ...Object.entries(PREFS[name].values).map(([v, text]) => opt(v, text)),
       );
       s.value = ownPref(name);
       const mb = myButtons.get(name) || (user ? myButton(s) : null);

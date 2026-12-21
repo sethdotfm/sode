@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // The /log downloads (docs/agents/comm-log.md). The server sends the rows and the page makes the
@@ -50,14 +51,14 @@ var logParts = map[string]func(b *logBuild, w io.Writer) error{
 
 // eachLogRow calls fn for every Log row, oldest first. Each Settings saves row is below its anchor,
 // as on the page. Its values are as the reader's Role sees them.
-func (b *logBuild) eachLogRow(fn func(Sent) error) error {
+func (b *logBuild) eachLogRow(fn func(logstore.Sent) error) error {
 	saves := b.a.saves.Between(-1<<62, b.a.sent.Next())
 	slices.Reverse(saves)
 	i := 0
-	emit := func(e Sent) error {
-		return fn(forReader([]Sent{e}, b.admin)[0])
+	emit := func(e logstore.Sent) error {
+		return fn(forReader([]logstore.Sent{e}, b.admin)[0])
 	}
-	err := b.a.sent.Each(func(e Sent) error {
+	err := b.a.sent.Each(func(e logstore.Sent) error {
 		for ; i < len(saves) && saves[i].Seq <= e.Seq; i++ {
 			if err := emit(saves[i]); err != nil {
 				return err
@@ -76,7 +77,7 @@ func (b *logBuild) eachLogRow(fn func(Sent) error) error {
 	return nil
 }
 
-func (b *logBuild) count(e Sent) {
+func (b *logBuild) count(e logstore.Sent) {
 	if b.rows == 0 || e.Time.Before(b.first) {
 		b.first = e.Time
 	}
@@ -112,8 +113,8 @@ func writeJSONList[T any](w io.Writer, each func(func(T) error) error) error {
 }
 
 func (b *logBuild) writeLog(w io.Writer) error {
-	return writeJSONList(w, func(fn func(Sent) error) error {
-		return b.eachLogRow(func(e Sent) error {
+	return writeJSONList(w, func(fn func(logstore.Sent) error) error {
+		return b.eachLogRow(func(e logstore.Sent) error {
 			b.count(e)
 			return fn(e)
 		})
@@ -122,7 +123,7 @@ func (b *logBuild) writeLog(w io.Writer) error {
 
 // uptimeState: one state change of one router's link. Router is the router UID.
 type uptimeState struct {
-	UptimeTrans
+	logstore.UptimeTrans
 	Router string `json:"router"`
 }
 

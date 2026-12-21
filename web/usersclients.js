@@ -1,11 +1,12 @@
 // Names and scopes save with Settings' one Save; keys act at once. A factory with hooks, so nothing imports users.js back.
 
-import { el, on, onMsg, wsSend, sentence, LINK_DOWN } from './core.js';
+import { el, on, onMsg, wsSend, sentence, LINK_DOWN, setTip } from './core.js';
 import { SCOPES } from './apirules.js';
 import { expiryFrom, keyNameProblem, keysByOwner, ownerText } from './keyrules.js';
 import { keyRow, secretNode } from './keyview.js';
 import { btn, labeled, opt } from './formbits.js';
 import { askRecheck } from './recheck.js';
+import { tone } from './tones.js';
 
 const MAX_CLIENTS = 12; // config.MaxAPIClients
 
@@ -14,7 +15,7 @@ export function makeClientsTab({ users, touched, adopt }) {
   const rows = el('div');
   const keyHost = el('div', 'sode__key-list');
   const shown = el('div');
-  const err = el('div', 'pb-note pb-note--error');
+  const err = el('div', tone('error', 'note'));
   err.setAttribute('role', 'alert');
   err.hidden = true;
   let rid = 0;
@@ -30,7 +31,7 @@ export function makeClientsTab({ users, touched, adopt }) {
 
   function addRow(c = { name: '', scopes: [] }) {
     const id = ++rid;
-    const name = el('input', 'pb-input');
+    const name = el('input', 'bl-input');
     name.value = c.name;
     name.placeholder = 'Name';
     name.spellcheck = false;
@@ -41,22 +42,22 @@ export function makeClientsTab({ users, touched, adopt }) {
     // A user's own client keeps its name, or the save would make a new client beside it.
     if (c.ownerName) {
       name.readOnly = true;
-      name.dataset.pbTip = `Made by ${c.ownerName} from My user`;
+      setTip(name, `Made by ${c.ownerName} from My user`);
     }
     const scopes = el('div', 'sode__scopes');
     for (const s of SCOPES) {
-      const input = el('input', 'pb-check__input');
+      const input = el('input', 'bl-check__input');
       input.type = 'checkbox';
       input.checked = (c.scopes || []).includes(s.id);
       input.dataset.scope = s.id;
       input.addEventListener('change', touched);
-      scopes.append(el('label', 'pb-check', input, el('span', 'pb-check__label', s.text)));
+      scopes.append(el('label', 'bl-check', input, el('span', 'bl-check__label', s.text)));
     }
     // The save keeps a user's own client that is left out, so it gets no Remove.
     const remove = c.ownerName
       ? []
       : [
-          btn('pb-btn--ghost pb-btn--sm', 'Remove', () => {
+          btn('bl-btn--ghost bl-btn--sm', 'Remove', () => {
             row.remove();
             touched();
           }),
@@ -89,7 +90,7 @@ export function makeClientsTab({ users, touched, adopt }) {
               'div',
               'sode__keys-owner',
               el('strong', null, ownerText(g.owner)),
-              btn('pb-btn--outline pb-btn--sm', 'Revoke all', () => revokeAll(g.owner)),
+              btn('bl-btn--sm', 'Revoke all', () => revokeAll(g.owner)),
             ),
             ...g.keys.map((k) =>
               keyRow(k, now, () => {
@@ -97,7 +98,7 @@ export function makeClientsTab({ users, touched, adopt }) {
               }),
             ),
           ])
-        : [el('p', 'sode__hint', 'No keys yet.')]),
+        : [el('p', 'bl-hint sode__hint', 'No keys yet.')]),
     );
   }
   let revoking = null; // { id, owner } of the Revoke all in flight
@@ -121,15 +122,15 @@ export function makeClientsTab({ users, touched, adopt }) {
     load();
   });
 
-  const who = el('select', 'pb-select');
+  const who = el('select', 'bl-select');
   who.id = 'clients-key-owner';
-  const kname = el('input', 'pb-input');
+  const kname = el('input', 'bl-input');
   kname.id = 'clients-key-name';
   kname.placeholder = 'Panel 21';
-  const kexp = el('input', 'pb-input');
+  const kexp = el('input', 'bl-input');
   kexp.id = 'clients-key-expires';
   kexp.type = 'date';
-  const make = btn('sode-btn--primary', 'Make key', () => {
+  const make = btn('bl-btn--ok', 'Make key', () => {
     say('');
     syncOwners();
     const o = owners[who.selectedIndex];
@@ -188,14 +189,14 @@ export function makeClientsTab({ users, touched, adopt }) {
   const node = el(
     'div',
     null,
-    el('p', 'sode__hint', 'An API client is an app or panel with its own name in History.'),
-    el('p', 'sode__hint', 'It has its own API scopes (here) and Rights (Rights tab).'),
-    el('p', 'sode__hint', 'A rename ends its keys. A user key ends when that user changes their PIN, so give a wall panel a client key.'),
+    el('p', 'bl-hint sode__hint', 'An API client is an app or panel with its own name in History.'),
+    el('p', 'bl-hint sode__hint', 'It has its own API scopes (here) and Rights (Rights tab).'),
+    el('p', 'bl-hint sode__hint', 'A rename ends its keys. A user key ends when that user changes their PIN, so give a wall panel a client key.'),
     rows,
     el(
       'div',
       'sode__users-acts',
-      btn('pb-btn--outline', 'Add API client', () => {
+      btn('', 'Add API client', () => {
         if (rows.querySelectorAll(':scope > :not([data-kept])').length >= MAX_CLIENTS) return say(`At most ${MAX_CLIENTS} API clients.`);
         addRow().focus();
         touched();
@@ -207,7 +208,7 @@ export function makeClientsTab({ users, touched, adopt }) {
     el(
       'div',
       'sode__keys-new',
-      labeled('clients-key-owner', 'For', el('span', 'pb-select-wrap', who)),
+      labeled('clients-key-owner', 'For', el('span', 'bl-select-wrap', who)),
       labeled('clients-key-name', 'Key name', kname),
       labeled('clients-key-expires', 'Expires', kexp),
       el('div', null, make),

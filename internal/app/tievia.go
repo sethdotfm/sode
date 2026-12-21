@@ -5,6 +5,7 @@ import (
 	"maps"
 	"slices"
 
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/tieplan"
 )
 
@@ -165,18 +166,9 @@ func (a *App) flushVia() {
 	}
 }
 
-// TieAlso is a destination that an External on the upstream end of a tie line also changes. Name is its name at that
-// time. Via is the tie lines on the way, upstream first.
-type TieAlso struct {
-	Router string      `json:"router"`
-	N      int         `json:"n"`
-	Name   string      `json:"name,omitempty"`
-	Via    []apiTieRef `json:"via"`
-}
-
 // noteAlso looks at each External route entry of unit u on the upstream end of a tie line. It adds the destinations
 // that the entry also changes, as they are now. Caller holds mu.
-func (a *App) noteAlso(u *routerUnit, es []*Entry) {
+func (a *App) noteAlso(u *routerUnit, es []*logstore.Entry) {
 	rt := a.r()
 	var x *viaTrace
 	for _, e := range es {
@@ -187,7 +179,7 @@ func (a *App) noteAlso(u *routerUnit, es []*Entry) {
 			x = a.newViaTrace(rt)
 		}
 		for _, r := range tieplan.Downstream(x.in, tieplan.End{Router: u.uid(), N: e.Dst}) {
-			al := TieAlso{Router: r.At.Router, N: r.At.N, Via: []apiTieRef{}}
+			al := logstore.TieAlso{Router: r.At.Router, N: r.At.N, Via: []logstore.TieRef{}}
 			if du, ok := a.unit(r.At.Router); ok {
 				al.Name = du.router.dstNames[r.At.N]
 			}

@@ -5,13 +5,12 @@ import { field } from './formbits.js';
 import { cleanSlug, slugProblem } from './slugrules.js';
 
 export function createSlugField(ed) {
-  const input = el('input', 'pb-input');
+  const input = el('input', 'bl-input');
   input.id = 'ed-side-slug';
   input.maxLength = 32;
   input.autocomplete = 'off';
   input.spellcheck = false;
-  input.placeholder = 'studio-a';
-  const note = el('span', 'sode__hint');
+  const note = el('span', 'bl-hint sode__hint');
   note.setAttribute('role', 'status');
   const paintNote = () => {
     note.textContent = slugProblem(input.value);
@@ -24,12 +23,14 @@ export function createSlugField(ed) {
     if (!slugProblem(clean)) ed.setFields({ slug: clean });
   });
   const node = field('ed-side-slug', 'Short name for the link', input);
-  node.append(el('span', 'sode__hint', 'Letters, digits and hyphens. Empty uses the ID.'), note);
+  node.append(el('span', 'bl-hint sode__hint', 'Letters, digits and hyphens. Empty uses the ID.'), note);
   return {
     node,
     update() {
       input.disabled = ed.readOnly();
       if (document.activeElement !== input) input.value = ed.fields().slug || '';
+      // An empty box uses the ID, so the box shows it. A fixed example read as the short name of another panel.
+      input.placeholder = ed.panel()?.id || '';
       paintNote();
     },
   };

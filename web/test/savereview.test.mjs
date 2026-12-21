@@ -16,9 +16,9 @@ import {
 import { routerDisplay } from '../routerlistrules.js';
 
 test('only changed fields make rows, with was and now', () => {
-  const base = { brandText: 'Sode', confirmEnter: false, matrix: 0 };
-  const now = { brandText: 'Truck 4', confirmEnter: false, matrix: 0 };
-  assert.deepEqual(diffRows(base, now), [{ key: 'brandText', sub: null, was: 'Sode', now: 'Truck 4' }]);
+  const base = { hiddenDsts: 'Sode', confirmEnter: false, matrix: 0 };
+  const now = { hiddenDsts: 'Truck 4', confirmEnter: false, matrix: 0 };
+  assert.deepEqual(diffRows(base, now), [{ key: 'hiddenDsts', sub: null, was: 'Sode', now: 'Truck 4' }]);
 });
 
 test('an object field gives one row per changed key', () => {
@@ -45,12 +45,12 @@ test('a key the form does not read is not a change', () => {
 
 test('rows group by topic, then section, in page order', () => {
   const place = {
-    brandText: { topic: 'Look and feel', section: 'Branding', order: 2 },
+    hiddenDsts: { topic: 'Look and feel', section: 'History', order: 2 },
     confirmEnter: { topic: 'Look and feel', section: 'Confirm and results', order: 4 },
     router: { topic: 'Routers', section: 'Router & matrix', order: 7 },
-    brandBorder: { topic: 'Look and feel', section: 'Branding', order: 2 },
+    hiddenDstsRouter: { topic: 'Look and feel', section: 'History', order: 2 },
   };
-  const rows = ['router', 'confirmEnter', 'brandText', 'brandBorder'].map((key) => ({ key, sub: null, was: 1, now: 2 }));
+  const rows = ['router', 'confirmEnter', 'hiddenDsts', 'hiddenDstsRouter'].map((key) => ({ key, sub: null, was: 1, now: 2 }));
   const out = groupRows(rows, (r) => place[r.key]);
   assert.deepEqual(
     out.map((t) => [t.topic, t.sections.map((s) => [s.section, s.rows.map((r) => r.key)])]),
@@ -58,7 +58,7 @@ test('rows group by topic, then section, in page order', () => {
       [
         'Look and feel',
         [
-          ['Branding', ['brandText', 'brandBorder']],
+          ['History', ['hiddenDsts', 'hiddenDstsRouter']],
           ['Confirm and results', ['confirmEnter']],
         ],
       ],
@@ -93,7 +93,7 @@ test('a refused field says why; a conflict shows the saved value', () => {
 
 test('router connection fields reconnect; others do not', () => {
   for (const a of ['address', 'matrix', 'levels', 'levelWireOffset', 'nameLength', 'nameRequests']) assert.ok(reconnects(`router/ua/${a}`), a);
-  for (const k of ['router/ua/title', 'router/ua/fireMode', 'routerShow', 'brandText', 'locks', 'routers/order']) assert.ok(!reconnects(k), k);
+  for (const k of ['router/ua/title', 'router/ua/fireMode', 'routerShow', 'hiddenDsts', 'locks', 'routers/order']) assert.ok(!reconnects(k), k);
   // A new order reconnects no router and is not Critical.
   assert.ok(!critical('routers/order'));
   // The flat keys of the first router are gone: router/<uid>/<attribute> names every router.
@@ -121,7 +121,7 @@ const ROUTERS = [
 const NEW = { ua: '10.0.0.11:8910', ub: '10.0.0.12:8910', uc: '10.0.0.3:8910' };
 
 test('the reconnect question names the router that reconnects and its new address, not the first router', () => {
-  const t = reconnectTargets(['router/ub/address', 'brandText'], ROUTERS, routerDisplay, (uid) => NEW[uid]);
+  const t = reconnectTargets(['router/ub/address', 'hiddenDsts'], ROUTERS, routerDisplay, (uid) => NEW[uid]);
   assert.deepEqual(t, [{ uid: 'ub', name: 'B Stage 2', address: '10.0.0.12:8910' }]);
   assert.deepEqual(reconnectQuestion(t, true), { title: 'Save and reconnect B Stage 2 to 10.0.0.12:8910?', lines: [] });
 });

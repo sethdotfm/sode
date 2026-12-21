@@ -13,6 +13,7 @@ import {
   labelNode,
   tallyText,
   routerData,
+  isDefaultRouter,
   routerOfItem,
   routerKnown,
   itemsKnown,
@@ -32,6 +33,7 @@ import { onMyRights } from './editorrights.js';
 import { nextAfter, nextAdd } from './boxlist.js';
 import { strong, destPart, takeQuestion, planItemHead } from './confirmtext.js';
 import { noteSent, noteOwn } from './stepback.js';
+import { tone } from './tones.js';
 export { showResult, resultNode } from './banner.js';
 export { nameStem } from './boxlist.js';
 
@@ -145,7 +147,7 @@ export function presetPlan(preset, defaults) {
       level: (u, router) => !routerGone(router) && routerData(router).levelBy.has(u),
       tie: (id) => tieIds.has(id) && !marked('tie', id),
     },
-    (router) => (routerData(router).first ? defaults : parseLevels('', false, router) || []),
+    (router) => (isDefaultRouter(routerData(router)) ? defaults : parseLevels('', false, router) || []),
   );
   // The Broken banner (brokenbanner.js) names a marked part.
   const what = (m) => {
@@ -328,7 +330,7 @@ export function planBlocked(plan) {
   const down = notLinked(plan);
   if (down != null) {
     // With two or more routers the text names the router, the first one too.
-    const named = down || (S.routers.length > 1 && S.ws && S.wsState === 'up');
+    const named = S.routers.length > 1 && S.ws && S.wsState === 'up';
     const text = named ? `Sode is not connected to Router ${routerData(down).prefix}.` : 'Sode is not connected to the router.';
     return { block: { kind: 'error', title: 'Not connected', text }, prot };
   }
@@ -375,7 +377,7 @@ export function planBlocked(plan) {
   };
 }
 
-// notLinked gives the router of the plan that has no link ('' for the first router), or null when every one has.
+// notLinked gives the router of the plan that has no link ('' when the page has no socket), or null when every one has.
 function notLinked(plan) {
   if (!S.ws || S.wsState !== 'up') return '';
   const uids = plan.items.length ? new Set(plan.items.map((i) => routerOfItem(i.dst))) : new Set(['']);
@@ -449,24 +451,24 @@ function itemSummary(item, boxed, prot, since) {
   const before = bySource(item.dst.n, all, uid).map((r) => srcRow(r.levels, tallyText(r.src, uid), null, null, uid));
   return [
     ...item.groups.map((g) => routeRow(g.levels, labelNode(g.src), labelNode(item.dst), uid)),
-    item.via ? el('div', 'sode__route', el('span', 'pb-badge', `Via ${item.via}`)) : null,
+    item.via ? el('div', 'sode__route', el('span', 'bl-badge', `Via ${item.via}`)) : null,
     ...(since ? changedSince(item) : []).map((r) =>
       el(
         'div',
         'sode__route',
         levelBar(r.levels, uid),
-        el('span', 'pb-badge pb-badge--warn', 'Changed since'),
+        el('span', tone('warn', 'badge'), 'Changed since'),
         `now ${tallyText(r.src, uid)}; undo will replace it`,
       ),
     ),
-    alreadyThere(item) ? el('div', 'sode__route', el('span', 'pb-badge', 'Already there')) : null,
+    alreadyThere(item) ? el('div', 'sode__route', el('span', 'bl-badge', 'Already there')) : null,
     prot ? el('div', 'sode__route', levelBar(prot.levels, uid), ...prot.holds.map(holdBadge), 'will be refused') : null,
-    ...undoNotes(item).map((t) => el('div', 'sode__hist-note', t)),
+    ...undoNotes(item).map((t) => el('div', 'bl-text-muted sode__hist-note', t)),
     ...(!before.length
       ? []
       : boxed
-        ? [el('div', 'sode__plan-before', el('div', 'sode__label', 'Replacing'), ...before)]
-        : [el('div', 'sode__label', 'Replacing'), ...before]),
+        ? [el('div', 'sode__plan-before', el('div', 'bl-label sode__label', 'Replacing'), ...before)]
+        : [el('div', 'bl-label sode__label', 'Replacing'), ...before]),
   ].filter(Boolean);
 }
 
@@ -475,12 +477,12 @@ export function planSummary(plan, { prot = new Map(), spaceHint = false } = {}) 
   // Restore goes back past newer changes on purpose; other undos warn.
   const since = plan.verb === 'undo' && !plan.at;
   const head = [
-    plan.title ? el('div', 'sode__label', plan.title) : null,
+    plan.title ? el('div', 'bl-label sode__label', plan.title) : null,
     plan.warnings?.length
       ? el(
           'div',
-          'pb-alert pb-alert--warn',
-          el('div', null, el('div', 'pb-alert__title', `${plan.warnings.length} left out`), ...plan.warnings.map((l) => el('div', null, l))),
+          tone('warn', 'alert'),
+          el('div', null, el('div', 'bl-alert__title', `${plan.warnings.length} left out`), ...plan.warnings.map((l) => el('div', null, l))),
         )
       : null,
   ];
@@ -496,7 +498,7 @@ export function planSummary(plan, { prot = new Map(), spaceHint = false } = {}) 
 }
 
 function planItemBox(item, count, prot, since, badge = null) {
-  return el('section', 'sode__plan-item', planItemHead(count, item.dst, badge), ...itemSummary(item, true, prot, since));
+  return el('section', 'sode-role sode-role--dst sode__plan-item', planItemHead(count, item.dst, badge), ...itemSummary(item, true, prot, since));
 }
 
 // One Take with staged routes and the patch boxes' route (gridPlan, mixed). The boxes' route shows first, under its own
@@ -511,13 +513,13 @@ function mixedParts(plan, prot) {
   const itemBox = (x, n) => {
     const p = shown.has(x.i) ? null : prot.get(x.i);
     shown.add(x.i);
-    const badge = x.staged ? el('span', 'pb-badge sode__plan-staged', 'Staged') : null;
+    const badge = x.staged ? el('span', `${tone('staged', 'badge')} sode__plan-staged`, 'Staged') : null;
     return planItemBox({ ...x.i, groups: x.groups }, `${n + 1}/${total}`, p, false, badge);
   };
   return [
-    box.length ? el('div', 'sode__label', 'Patch boxes') : null,
+    box.length ? el('div', 'bl-label sode__label', 'Patch boxes') : null,
     ...box.map((x, n) => itemBox(x, n)),
-    staged.length ? el('div', 'sode__label', staged.flatMap((x) => x.groups).length === 1 ? 'Staged route' : 'Staged routes') : null,
+    staged.length ? el('div', 'bl-label sode__label', staged.flatMap((x) => x.groups).length === 1 ? 'Staged route' : 'Staged routes') : null,
     ...staged.map((x, n) => itemBox(x, box.length + n)),
   ];
 }
@@ -529,13 +531,13 @@ function extraBox(plan, spaceHint) {
   const names = x.items.map((i) => i.dst.label);
   // label: the put-back offer of a tie take's Undo (tieundorules.js), else the External follow entries.
   const text = x.label || `Also undo ${n} External follow ${n === 1 ? 'entry' : 'entries'}: ${names.slice(0, 3).join(', ')}${n > 3 ? ', …' : ''}`;
-  const c = el('input', 'pb-check__input');
+  const c = el('input', 'bl-check__input');
   c.type = 'checkbox';
   c.checked = x.on;
   c.addEventListener('change', () => {
     x.on = c.checked;
   });
-  return el('label', 'pb-check sode__plan-extra', c, el('span', 'pb-check__label', `${text}${spaceHint ? ' (Space)' : ''}`));
+  return el('label', 'bl-check sode__plan-extra', c, el('span', 'bl-check__label', `${text}${spaceHint ? ' (Space)' : ''}`));
 }
 
 // This browser's last patch as numbers, so names stay current. Null until it makes one: History
@@ -580,8 +582,8 @@ export function lastFromPlan(p) {
   const last = { src: [src.n, src.name], dsts: gs.map(({ dst }) => [dst.n, dst.name]), levels: lv };
   // Last names its router, the first router too, so a reorder of the routers cannot move it. A route across routers
   // (Tie line picker) also names the router of its destinations; Last keeps the typed ends, not the hops.
-  const uid = routerOfItem(src) || routerData('').uid;
-  const dstUid = routerOfItem(gs[0].dst) || routerData('').uid;
+  const uid = routerOfItem(src);
+  const dstUid = routerOfItem(gs[0].dst);
   return { ...last, ...(uid ? { router: uid } : {}), ...(dstUid !== uid ? { dstRouter: dstUid } : {}) };
 }
 
@@ -663,6 +665,11 @@ function nextOf(it, by) {
 
 const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 
+// A Last or Next chip of box k is the small Sode chip with the role bar of its box. Levels have no role. It is also
+// the kit's button for its hover and focus, as History's ends are.
+const LAST_ROLE = { src: ' sode-chip--src', dst: ' sode-chip--dst', lvl: '' };
+export const lastClass = (k) => `bl-btn sode-chip sode-chip--sm${LAST_ROLE[k]} sode__last`;
+
 // false when the box already has it. For levels, also false when they are the default.
 export function lastChip(t, state) {
   if (!t) return { src: false, dst: false, lvl: false };
@@ -705,7 +712,9 @@ export function sendTakes(p) {
     for (const g of it.groups) {
       const id = ++takeSeq;
       const msg = { id, src: g.src.n, dst: it.dst.n, levels: g.levels };
-      if (routerOfItem(it.dst)) msg.router = routerOfItem(it.dst);
+      // The default router's UID too, so a reorder of the routers cannot move the route (blank only before a hello).
+      const uid = routerOfItem(it.dst);
+      if (uid) msg.router = uid;
       if (it.undo) msg.undo = it.undo.id;
       if (it.putBack) msg.putBack = true;
       if (it.retry) msg.retry = it.retry.id;
@@ -741,7 +750,7 @@ export const applyMyRights = (r) => {
   emit('myRights');
 };
 // rightsRouter: the UID that a Rights check compares for a route end; Rights store the first router's UID too.
-export const rightsRouter = (end) => routerOfItem(end) || routerData('').uid;
+export const rightsRouter = routerOfItem;
 export const rightsOff = (kind, end) => !allowed(S.myRights, kind, end.n, rightsRouter(end));
 // editorrights.js owns the message on every page, so the Palette reads the same Rights.
 onMyRights(applyMyRights);

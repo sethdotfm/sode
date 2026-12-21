@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // ints: Rights levels of the one router; Normalize fills the router.
@@ -32,6 +33,11 @@ func rightsApp(t *testing.T, r config.Rights) (*App, *fakeRouter, *client) {
 func takeResults(t *testing.T, a *App, c *client, items []routeReq) []routeResult {
 	t.Helper()
 	a.take(c, items)
+	return sentResults(c)
+}
+
+// sentResults reads the takeResults that c got until none comes for a short time.
+func sentResults(c *client) []routeResult {
 	var out []routeResult
 	for {
 		select {
@@ -128,7 +134,7 @@ func TestRightsPreset(t *testing.T) {
 func TestRightsUndoSkipsBeforeSource(t *testing.T) {
 	a, f, c := rightsApp(t, config.Rights{Sources: nums(7), Dsts: nums(5)})
 	f.seed(5, 1, 0)
-	a.record(&Entry{Src: 7, Dst: 5, Levels: []int{1}, Prev: [][2]int{{1, 1}}, OK: true})
+	a.record(&logstore.Entry{Src: 7, Dst: 5, Levels: []int{1}, Prev: [][2]int{{1, 1}}, OK: true})
 	undo := 0
 	// Undo restores source 1, which is outside the rights.
 	if rs := takeResults(t, a, c, []routeReq{{ID: 1, Src: 1, Dst: 5, Levels: []int{1}, Undo: &undo}}); len(rs) != 1 || !rs[0].OK {
@@ -146,7 +152,7 @@ func TestRightsUndoSkipsBeforeSource(t *testing.T) {
 func TestRightsForgedUndoTagStillChecksSource(t *testing.T) {
 	a, f, c := rightsApp(t, config.Rights{Sources: nums(7), Dsts: nums(5)})
 	f.seed(5, 1, 0)
-	a.record(&Entry{Src: 7, Dst: 5, Levels: []int{1}, Prev: [][2]int{{1, 1}}, OK: true})
+	a.record(&logstore.Entry{Src: 7, Dst: 5, Levels: []int{1}, Prev: [][2]int{{1, 1}}, OK: true})
 	id, missing := 0, 12345
 	for name, it := range map[string]routeReq{
 		"other source":  {Src: 3, Dst: 5, Levels: []int{1}, Undo: &id},
@@ -209,10 +215,26 @@ func TestRightsAPICaller(t *testing.T) {
 	f := newFakeRouter(t, a)
 	f.seed(5, 1, 0)
 	act := Actor{Kind: actorClient, Name: "PanelsBot", Key: "Panel 43"}
-	c := &client{ip: "10.0.0.3", send: make(chan []byte, 8), api: &apiCtx{Actor: act, Rights: config.Rights{Dsts: nums(5)}}}
-	register(a, c)
-	allFailed(t, takeResults(t, a, c, []routeReq{{ID: 1, Src: 7, Dst: 6, Levels: []int{1}}}), 1, "destination 7")
-	rs := takeResults(t, a, c, []routeReq{{ID: 2, Src: 7, Dst: 5, Levels: []int{1}}})
+	cl := &apiCtx{Actor: act, Rights: config.Rights{Dsts: nums(5)}, IP: "10.0.0.3"}
+	// As the page path runs a take (routersOfTake; the API resolves with routeUnits): the routers resolved, the rights check, then the take. Each result
+	// goes to a store by ID.
+	take := func(items []routeReq) []routeResult {
+		store := &resultStore{by: map[int]routeResult{}}
+		k := apiTakeCaller(cl, store.add)
+		items = a.routersOfTake(k, items)
+		if a.rightsPass(a.r(), k, items) == "" {
+			a.takeAllowed(k, items)
+		}
+		var out []routeResult
+		for _, it := range items {
+			if rr, ok := store.get(it.ID); ok {
+				out = append(out, rr)
+			}
+		}
+		return out
+	}
+	allFailed(t, take([]routeReq{{ID: 1, Src: 7, Dst: 6, Levels: []int{1}}}), 1, "destination 7")
+	rs := take([]routeReq{{ID: 2, Src: 7, Dst: 5, Levels: []int{1}}})
 	if len(rs) != 1 || !rs[0].OK {
 		t.Fatalf("results %+v", rs)
 	}
@@ -247,7 +269,7 @@ func TestRightsBrowserBatchParity(t *testing.T) {
 	if f.sends() != n {
 		t.Fatal("sent")
 	}
-	var api *Sent
+	var api *logstore.Sent
 	for _, e := range waitLogged(t, a, 2) {
 		if e.Kind == kindAPI {
 			api = &e
@@ -262,11 +284,12 @@ func TestRightsBrowserBatchParity(t *testing.T) {
 func TestRightsRefusalHidesNumbersFromHiddenCaller(t *testing.T) {
 	a, _, _ := rightsApp(t, config.Rights{})
 	rt := a.r()
+	uid := rt.cfg.Routers[0].UID
 	hidden := config.Rights{Sources: nums(1), Dsts: nums(5), Presets: &[]string{"id-Show"}, Visibility: config.VisHidden}
 	for name, it := range map[string]routeReq{
-		"source":      {Src: 42, Dst: 5, Levels: []int{1}},
-		"destination": {Src: 1, Dst: 41, Levels: []int{1}},
-		"preset":      {Src: 1, Dst: 5, Levels: []int{1}, Preset: "Secret mix"},
+		"source":      {Src: 42, Dst: 5, Levels: []int{1}, Router: uid},
+		"destination": {Src: 1, Dst: 41, Levels: []int{1}, Router: uid},
+		"preset":      {Src: 1, Dst: 5, Levels: []int{1}, Preset: "Secret mix", Router: uid},
 	} {
 		msg := a.outsideRights(rt, hidden, []routeReq{it})
 		if msg == "" || strings.ContainsAny(msg, "0123456789") || strings.Contains(msg, "Secret") {
@@ -275,7 +298,7 @@ func TestRightsRefusalHidesNumbersFromHiddenCaller(t *testing.T) {
 	}
 	readOnly := hidden
 	readOnly.Visibility = ""
-	if msg := a.outsideRights(rt, readOnly, []routeReq{{Src: 42, Dst: 5, Levels: []int{1}}}); !strings.Contains(msg, "source 43") {
+	if msg := a.outsideRights(rt, readOnly, []routeReq{{Src: 42, Dst: 5, Levels: []int{1}, Router: uid}}); !strings.Contains(msg, "source 43") {
 		t.Errorf("read-only caller: %q", msg)
 	}
 }
@@ -284,7 +307,7 @@ func TestRightsRefusalHidesNumbersFromHiddenCaller(t *testing.T) {
 // entry stays not undone.
 func TestUndoTagRecordedOnlyWhenItRestores(t *testing.T) {
 	a, f, c := rightsApp(t, config.Rights{})
-	f.seed(5, 3, a.r().levelsOf("").byUI[1].Wire)
+	f.seed(5, 3, a.r().levelsOf(a.r().cfg.Routers[0].UID).byUI[1].Wire)
 	rs := takeResults(t, a, c, []routeReq{{ID: 1, Src: 1, Dst: 5, Levels: []int{1}}})
 	if len(rs) != 1 || rs[0].Entry == nil {
 		t.Fatalf("take %+v", rs)

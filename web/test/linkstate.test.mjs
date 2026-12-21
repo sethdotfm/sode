@@ -53,7 +53,7 @@ test('wholeState: Healthy, Degraded and Down', () => {
 
 test('Degraded: the one Routers icon is amber and counts the down router', () => {
   const m = barMark([link('A', 'up'), link('B', 'down')]);
-  assert.deepEqual([m.word, m.state], ['1 of 2 down', 'warn']);
+  assert.deepEqual([m.word, m.state], ['1 of 2 down', 'error']);
 });
 
 test('the Degraded note names the router and its destinations', () => {

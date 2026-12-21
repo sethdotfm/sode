@@ -1,6 +1,6 @@
 // Pure, no imports.
 
-// A change from the server's SavedField (internal/app/savelog.go): secrets show only as changed.
+// A change from the server's SavedField (internal/logstore/savelog.go): secrets show only as changed.
 export function changeText(f) {
   const v = (x) => (typeof x === 'string' ? x : JSON.stringify(x));
   const parts = [];

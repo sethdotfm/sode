@@ -1,6 +1,6 @@
 // The chip and Clear button beside a Grid panel's Take button. The words come from pickNote
 // (gridpanelphone.js); Clear does what Esc does (gridpanelkeys.js clearAction).
-import { el } from './core.js';
+import { el, setTip } from './core.js';
 
 const setText = (n, t) => {
   if (n.firstChild.data !== t) n.firstChild.data = t;
@@ -9,15 +9,14 @@ const setText = (n, t) => {
 
 // host is the Levels box; before is the node they go in front of (the Take button). onClear runs on a press.
 export function clearNote(host, before, onClear) {
-  const chip = el('span', 'pb-badge sode-gridpanel__chip', document.createTextNode(''));
+  const chip = el('span', 'sode-chip sode-chip--sm sode-gridpanel__chip', document.createTextNode(''));
   const note = el('div', 'sode-gridpanel__note', chip);
   note.setAttribute('role', 'status');
-  const clear = el('button', 'pb-btn sode-gridpanel__clear', 'Clear');
+  const clear = el('button', 'bl-btn sode-gridpanel__clear', 'Clear');
   clear.type = 'button';
   clear.id = 'panel-clear';
   clear.setAttribute('aria-keyshortcuts', 'Escape');
-  clear.classList.add('pb-tip--end');
-  clear.dataset.pbTip = 'Esc. One route: right-click, Alt-click or Delete';
+  setTip(clear, 'Esc. One route: right-click, Alt-click or Delete', 'end');
   clear.addEventListener('click', onClear);
   // A press keeps focus where it was, so the grid keeps its keys.
   clear.addEventListener('mousedown', (e) => e.preventDefault());
@@ -27,6 +26,8 @@ export function clearNote(host, before, onClear) {
     // n is pickNote's words; can is true when Clear has something to drop.
     paint(n, can) {
       setText(chip, n);
+      // Staged routes are orange on a panel page (docs/color-roles.md); picks stay neutral.
+      chip.classList.toggle('sode-chip--staged', / staged$/.test(n));
       if (clear.disabled === can) clear.disabled = !can;
     },
     remove() {

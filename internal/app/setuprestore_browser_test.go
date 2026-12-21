@@ -51,7 +51,7 @@ func TestChromeSetupRestore(t *testing.T) {
 		const shown = (id) => { const n = document.getElementById(id); return !n.hidden && !!n.offsetParent; };
 		const back = document.getElementById('setup-back').getBoundingClientRect();
 		const next = document.getElementById('setup-next').getBoundingClientRect();
-		return shown('setup-back') && shown('setup-next') && !shown('setup-restore') && !document.querySelector('#setup-body button.pb-btn:not(.sode__pinshow-btn)')
+		return shown('setup-back') && shown('setup-next') && !shown('setup-restore') && !document.querySelector('#setup-body button.bl-btn:not(.sode__pinshow-btn)')
 			&& document.getElementById('setup-back').textContent === 'Back' && document.getElementById('setup-next').textContent === 'Restore'
 			&& back.right < next.left && !document.querySelector('#setup-steps [data-go]');
 	})()`)

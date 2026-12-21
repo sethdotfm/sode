@@ -87,7 +87,7 @@ func (a *App) apiPanelReload(w http.ResponseWriter, r *http.Request, cl *apiCtx)
 		failWith(w, err)
 		return
 	}
-	p, ok := a.panels.get(r.PathValue("id"))
+	p, ok := a.panels.Get(r.PathValue("id"))
 	if !ok || !validPanelID(p.ID) {
 		apiFail(w, http.StatusNotFound, "not_found", "no panel "+r.PathValue("id"))
 		return

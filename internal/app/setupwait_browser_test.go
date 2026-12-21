@@ -74,18 +74,17 @@ func TestChromeSetupTakeControlKeepsAnswers(t *testing.T) {
 
 	a.open(srv.URL + "/")
 	a.waitFor("A runs setup", wizard)
-	type_(a, "setup-brandText", "Studio B")
 	type_(a, "setup-name", "Ada")
 	type_(a, "setup-pin", "2468")
 	type_(a, "setup-pin2", "2468")
 	a.waitFor("A keeps its answers in this tab, with no PIN", `(() => {
 		const k = JSON.parse(sessionStorage.getItem('sode-setup-answers') || 'null');
-		return k?.name === 'Ada' && k.brandText === 'Studio B' && !('pin' in k) && !('pin2' in k);
+		return k?.name === 'Ada' && !('pin' in k) && !('pin2' in k);
 	})()`)
 
 	b.open(srv.URL + "/")
 	b.waitFor("B waits", `document.getElementById('setup-wait-title').textContent === 'Setup is running in another browser' && !!document.getElementById('setup-take')?.offsetParent`)
-	b.waitFor("the Take control tip says nothing is lost", `document.getElementById('setup-take').dataset.pbTip === 'The other browser keeps its answers'`)
+	b.waitFor("the Take control tip says nothing is lost", `document.getElementById('setup-take').dataset.sodeTip === 'The other browser keeps its answers'`)
 	b.eval(`document.getElementById('setup-take').click(); true`)
 	b.waitFor("B runs setup with its own answers", wizard+` && document.getElementById('setup-name').value === ''`)
 
@@ -93,7 +92,7 @@ func TestChromeSetupTakeControlKeepsAnswers(t *testing.T) {
 		&& document.getElementById('setup-wait-title').textContent === 'Setup is running in another browser'`)
 	a.eval(`document.getElementById('setup-take').click(); true`)
 	a.waitFor("A gets its answers back, and no PIN", wizard+` && document.getElementById('setup-name').value === 'Ada'
-		&& document.getElementById('setup-brandText').value === 'Studio B' && document.getElementById('setup-pin').value === ''`)
+		&& document.getElementById('setup-pin').value === ''`)
 	a.check()
 	b.check()
 }

@@ -90,7 +90,7 @@ func TestKeylessRowsAreNeverStoredFromASavedRead(t *testing.T) {
 		t.Fatalf("save the read back: %d %s", rec.Code, rec.Body.String())
 	}
 	outputOnly := []string{"keyless", "instancesOnline", "instancesKnown", "hiddenInstances", "watchingInstances", "rights"}
-	got, _ := a.panels.get(id)
+	got, _ := a.panels.Get(id)
 	for _, k := range outputOnly {
 		if _, ok := got.Extra[k]; ok {
 			t.Errorf("stored %s: %v", k, got.Extra[k])
@@ -107,7 +107,7 @@ func TestKeylessRowsAreNeverStoredFromASavedRead(t *testing.T) {
 	if err := os.WriteFile(path, raw, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	again, _ := loadPanels(a.cfgPath).get(id)
+	again, _ := loadPanels(a.cfgPath).Get(id)
 	if _, ok := again.Extra["keyless"]; ok || again.Extra["rights"] != nil || again.Extra["future"] != 7 {
 		t.Fatalf("reload kept %v", again.Extra)
 	}
@@ -123,7 +123,7 @@ func TestKeylessRowsInAnOldLayoutAreNotStored(t *testing.T) {
 	if _, _, err := a.panels.pushLayout(id, lay, "Cy", "test", nil); err != nil {
 		t.Fatal(err)
 	}
-	got, _ := a.panels.get(id)
+	got, _ := a.panels.Get(id)
 	if _, ok := got.Extra["keyless"]; ok || got.Extra["future"] != 7 {
 		t.Fatalf("stored %v", got.Extra)
 	}

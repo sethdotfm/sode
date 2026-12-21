@@ -1,10 +1,11 @@
 // The phone's History rows: swipe left to show Undo, right to show Redo (Retry for failed takes).
-import { $, el, on, labelNode, toggle, routerData } from './core.js';
+import { $, el, on, labelNode, toggle, routerData, commitLook } from './core.js';
 import { levelBar } from './levelview.js';
 import { viaWordMark } from './viaview.js';
 import { fmtTime } from './device.js';
 import { entryNote, undoneBadge, historyPager, statusNode, groupLevels, groupRouter, stackBefore, routeNote, followNames } from './history.js';
 import { layout } from './layout.js';
+import { endShow } from './routes.js';
 import { emptyNote } from './searchbox.js';
 import { rowView, disclosureAria, followersHead } from './historyrows.js';
 import { picking, isPicked, pickBox, bindPick, pickBar } from './historypick.js';
@@ -22,11 +23,12 @@ export function closeSwipes(except) {
   }
 }
 
-// r: rowView's route. A lead (a Protect chip) stands where the source is, with no arrow.
-const strong = (x) => el('strong', null, typeof x === 'string' ? x : labelNode(x));
+// r: rowView's route. A lead (a Protect chip) stands where the source is, with no arrow. The ends are the route-end
+// chips of the desktop History (owner: one chip style everywhere); they only show, as the card takes the press.
+const end = (k, x) => endShow(k, typeof x === 'string' ? x : x instanceof Node ? x : labelNode(x));
 const routeNodes = (r) => [
-  ...(r.lead ? [r.lead, ' '] : [strong(r.src), ...(r.via ? [' ', viaWordMark(r.via)] : []), ' → ']),
-  strong(r.dst),
+  ...(r.lead ? [r.lead, ' '] : [end('src', r.src), ...(r.via ? [' ', viaWordMark(r.via)] : []), ' → ']),
+  end('dst', r.dst),
   routeNote(r.notes),
 ];
 
@@ -38,8 +40,8 @@ export function mobileHistory({ sheetFor, pickSrc }) {
   const openFollowers = new Set();
   const openChanges = new Set();
 
-  const undoBtn = (plan, label, text = 'Undo') => undoButton(plan, label, sheetFor, { text, cls: 'sode-m__undo' });
-  const redoBtn = (plan, label) => againButton(plan, label, sheetFor, { placeholder: false, cls: 'sode-m__redo' });
+  const undoBtn = (plan, label, text = 'Undo') => commitLook(undoButton(plan, label, sheetFor, { text, cls: 'bl-btn bl-btn--commit sode-m__undo' }), true);
+  const redoBtn = (plan, label) => commitLook(againButton(plan, label, sheetFor, { placeholder: false, cls: 'bl-btn bl-btn--commit sode-m__redo' }), true);
 
   function historyRow(e) {
     const view = rowView({ e });
@@ -64,17 +66,17 @@ export function mobileHistory({ sheetFor, pickSrc }) {
     }
     const face = el(
       'div',
-      'sode-m__recent-face',
+      'bl-panel sode-m__recent-face',
       el(
         'div',
         'sode-m__recent-top',
-        el('span', 'sode__hist-time', fmtTime(e.time)),
+        el('span', 'bl-num bl-text-muted sode__hist-time', fmtTime(e.time)),
         el('span', 'sode-m__recent-status', status, ...(picking() ? [pickBox(`e${e.id}`)] : []), disc),
       ),
       el(
         'div',
         'sode-m__recent-route',
-        ...(e.chain ? [el('span', 'sode__hist-note', stackBefore(e).text), ' to '] : []),
+        ...(e.chain ? [el('span', 'bl-text-muted sode__hist-note', stackBefore(e).text), ' to '] : []),
         ...routeNodes(view.route(e)),
         entryNote(e),
         undoneBadge(e.undone),
@@ -82,7 +84,7 @@ export function mobileHistory({ sheetFor, pickSrc }) {
       ),
       changes,
       ...(picking() ? [] : putBackButtons(acts.putBack, sheetFor)),
-      e.follows && !open ? el('div', 'sode__hint', followNames(e)) : null,
+      e.follows && !open ? el('div', 'bl-hint sode__hint', followNames(e)) : null,
       levelBar(
         e.levels.filter((u) => routerData(e.router).levelBy.has(u)),
         e.router,
@@ -91,7 +93,7 @@ export function mobileHistory({ sheetFor, pickSrc }) {
     if (disc) clickToToggle(face, disc, '.sode-m__changes');
     const row = el(
       'li',
-      'sode-m__recent-row' + (arrived.entry(e) ? ' sode--enter' : '') + (isPicked(`e${e.id}`) ? ' sode-m__recent-row--picked' : ''),
+      'sode-m__recent-row' + (arrived.entry(e) ? ' bl-enter' : '') + (isPicked(`e${e.id}`) ? ' sode-m__recent-row--picked' : ''),
       undo,
       ...(retry ? [retry] : []),
       face,
@@ -118,11 +120,11 @@ export function mobileHistory({ sheetFor, pickSrc }) {
 
     const face = el(
       'div',
-      'sode-m__recent-face',
+      'bl-panel sode-m__recent-face',
       el(
         'div',
         'sode-m__recent-top',
-        el('span', 'sode__hist-time', fmtTime(f.entries[0].time)),
+        el('span', 'bl-num bl-text-muted sode__hist-time', fmtTime(f.entries[0].time)),
         el('span', 'sode-m__recent-status', statusNode({ f }), ...(picking() ? [pickBox(`f${f.group}`)] : []), disc),
       ),
       el('div', 'sode-m__recent-route', ...title, undoneBadge(f.undone), byLabel(f)),
@@ -132,7 +134,7 @@ export function mobileHistory({ sheetFor, pickSrc }) {
     clickToToggle(face, disc);
     const row = el(
       'li',
-      'sode-m__recent-row' + (arrived.group(f, open) ? ' sode--enter' : '') + (isPicked(`f${f.group}`) ? ' sode-m__recent-row--picked' : ''),
+      'sode-m__recent-row' + (arrived.group(f, open) ? ' bl-enter' : '') + (isPicked(`f${f.group}`) ? ' sode-m__recent-row--picked' : ''),
       undo,
       ...(retry ? [retry] : []),
       face,
@@ -156,7 +158,7 @@ export function mobileHistory({ sheetFor, pickSrc }) {
     disc.setAttribute('aria-label', aria);
     const face = el(
       'div',
-      'sode-m__recent-face',
+      'bl-panel sode-m__recent-face',
       el('div', 'sode-m__recent-top', el('strong', null, 'External follow entries'), el('span', 'sode-m__recent-status', disc)),
     );
     clickToToggle(face, disc);

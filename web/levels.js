@@ -109,20 +109,29 @@ export const levelInputOf = (list, levels, numbering, mode) => runsText(list, le
 // and the Default levels box show it.
 export const levelsTextAs = (list, mode) => runsText(list, [], mode, '-', ', ', mode);
 
-// A configured #rrggbb is one color for both themes: its number gets black or white by WCAG luminance.
+// A configured #rrggbb is one color for both themes: its number gets black or white, the one with more APCA contrast
+// (SAPC 0.0.98G). WCAG 2 ratios pick black on mid greens and blues (levels 7, 13, 14, 16), where it does not read.
 function inkFor(hex) {
-  const lin = (i) => {
-    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  };
-  const y = 0.2126 * lin(1) + 0.7152 * lin(3) + 0.0722 * lin(5);
-  return (y + 0.05) / 0.05 > 1.05 / (y + 0.05) ? '#000' : '#fff';
+  const lin = (i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.4;
+  const clamp = (y) => (y < 0.022 ? y + (0.022 - y) ** 1.414 : y);
+  const y = clamp(0.2126729 * lin(1) + 0.7151522 * lin(3) + 0.072175 * lin(5));
+  const black = y ** 0.56 - clamp(0) ** 0.57;
+  const white = 1 - y ** 0.65;
+  return black >= white ? '#000' : '#fff';
 }
+
+// The default color of a level: level 1 takes the video color (the first of the hello's levelDefaults). Past 17 it
+// starts the 16 audio colors again, in step with the swatches, as config.LevelMapOf does.
+export const levelDefaultOf = (defaults, ui) => {
+  if (!defaults.length) return '';
+  if (ui <= 1 || defaults.length === 1) return defaults[0];
+  return defaults[1 + ((ui - 2) % (defaults.length - 1))];
+};
 
 // ink null: the swatch token carries its own ink.
 export function levelStyle(l) {
   if (l.color) return { color: l.color, ink: inkFor(l.color) };
-  return { color: `var(--pb-signal-${l.swatch})`, ink: null };
+  return { color: `var(--bl-signal-${l.swatch})`, ink: null };
 }
 
 // The router of a route's typed levels. That is the router of its first destination, else the router that the

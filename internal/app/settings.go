@@ -1,6 +1,7 @@
 package app
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -12,62 +13,6 @@ import (
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
-// One save at a time. msg decodes over a copy of the live config, so a key an old page lacks keeps its live value.
-// Lists replace; null clears a list.
-func (a *App) saveSettings(c *client, msg json.RawMessage) error {
-	a.cfgMu.Lock()
-	defer a.cfgMu.Unlock()
-	if err := a.guardSave(c, config.RoleTrusted); err != nil {
-		return err
-	}
-	// A Trusted user must not change the fields an Administrator guards.
-	admin := a.role(c) == config.RoleAdministrator
-	toggled, now := false, false
-	was := a.r().cfg
-	err := a.applyConfig(a.critical(c, func(cur *config.Config) error {
-		// cur is a copy of live. Only the form's fields come from msg (configKeys), so a
-		// stale browser copy cannot undo users, lists or anything else saved apart.
-		live := *cur
-		sent := live.Clone()
-		if err := json.Unmarshal(msg, &sent); err != nil {
-			return err
-		}
-		cfg := live.Clone()
-		x := &saveCtx{}
-		for _, key := range configKeys() {
-			if err := setField(&cfg, key, fieldJSON(sent, key), x); err != nil {
-				return err
-			}
-		}
-		if !admin {
-			if err := trustedMayNotChange(live, cfg); err != nil {
-				return err
-			}
-		}
-		// A connection that is not secure must not turn it on: that locks this page out (ADR 0005).
-		if toggled, now = cfg.RequireHTTPS != live.RequireHTTPS, cfg.RequireHTTPS; toggled && now && !c.secure {
-			return errInsecureSave
-		}
-		*cur = cfg
-		return nil
-	}))
-	if err != nil {
-		return err
-	}
-	if toggled {
-		a.auditRequireHTTPS(connActor(c), !now, now)
-	}
-	after := a.r().cfg
-	var keys []string
-	for _, k := range configKeys() {
-		if string(fieldJSON(was, k)) != string(fieldJSON(after, k)) {
-			keys = append(keys, k)
-		}
-	}
-	a.recordSave(connActor(c), "save", a.savedFields(was, after, keys, &saveCtx{}), len(criticalEdits(was, after, config.User{})) > 0)
-	return nil
-}
-
 var errInsecureSave = errors.New("to turn on Require HTTPS, save from a request that came over HTTPS through a trusted proxy. This stops a lock-out. Open Sode through your HTTPS address and save again")
 
 // A set keeps its id through a rename, so bookmarks keep their key and only the stored label follows.
@@ -77,17 +22,18 @@ func (a *App) SaveFilterSets(c *client, sets []config.FilterSet) error {
 		cur.FilterSets = config.WithFilterSetExtras(sets, cur.FilterSets)
 		cur.Bookmarks = config.RenamedSetBookmarks(cur.Bookmarks, "global", was, cur.FilterSets)
 		return nil
-	}, func(cfg config.Config) any {
-		return filterSetsMsg{T: "filterSets", Sets: cfg.FilterSets, Bookmarks: cfg.Bookmarks}
 	})
 }
 
-// updateWith: mutate edits a copy, then Normalize, Validate, build a runtime and, if save, write it.
-// Stores nothing; the caller swaps the runtime under mu. Caller holds cfgMu.
-func (a *App) updateWith(mutate func(*config.Config) error, save bool) (old, nw *runtime, err error) {
+// nextRuntime: mutate edits a copy, then Normalize, Validate, build a runtime and, if write, write it.
+// Stores nothing; commit swaps the runtime under mu (swapMu), then runs settleTokens. Caller holds cfgMu.
+func (a *App) nextRuntime(mutate func(*config.Config) error, write bool) (old, nw *runtime, err error) {
 	old = a.r()
 	cfg := old.cfg.Clone()
 	if err := mutate(&cfg); err != nil {
+		return nil, nil, err
+	}
+	if err := requestRouters(&cfg); err != nil {
 		return nil, nil, err
 	}
 	dropOwnerless(&cfg)
@@ -103,44 +49,104 @@ func (a *App) updateWith(mutate func(*config.Config) error, save bool) (old, nw 
 	if err != nil {
 		return nil, nil, err
 	}
-	if a.cfgPath != "" && save {
+	if a.cfgPath != "" && write {
 		if err := config.Save(a.cfgPath, cfg); err != nil {
 			return nil, nil, fmt.Errorf("saving %s: %w", a.cfgPath, err)
 		}
 	}
-	promoted := a.tokens.promoteTabs(old.cfg, cfg, a.openTokens())
-	a.mu.Lock()
-	a.promoted = promoted
-	a.mu.Unlock()
-	// Revocation is durable: prune deletes the tokens that are not valid, so an undo of the
-	// change cannot revive them.
-	a.tokens.prune(cfg)
+	// Key creates check and insert under cfgMu, so no ask that read the old config can add a key after this.
 	a.pruneKeys(old.cfg, cfg)
 	return old, nw, nil
 }
 
-// commit: update, then swap the runtime under mu and run after (nil: nothing) while still
-// holding it. The one config commit; side effects that must not see a half-swapped state
-// go in after. Caller holds cfgMu and has done its own guard check.
-func (a *App) commit(mutate func(*config.Config) error, after func(old, nr *runtime)) error {
-	return a.commitWith(mutate, after, true)
+// swapMu stores nr. When the change ticks Never sign out, the tab tokens that open pages hold
+// become ordinary tokens in the same step. Thus no request reads the new config while such a
+// token is still a tab token. Memory only: settleTokens writes the file. True when a token changed.
+// Caller holds mu.
+func (a *App) swapMu(old, nr *runtime) bool {
+	a.rt.Store(nr)
+	a.promoted = a.tokens.promoteTabs(old.cfg, nr.cfg, a.openTokensMu())
+	return len(a.promoted) > 0
 }
 
-func (a *App) commitWith(mutate func(*config.Config) error, after func(old, nr *runtime), save bool) error {
-	old, nr, err := a.updateWith(mutate, save)
+// settleTokens runs after swapMu. A sign-in that read the old config before the swap can
+// write a token for the old user record. Thus the prune comes after the swap. Revocation is
+// durable: prune deletes the tokens that are not valid, so an undo of the change cannot
+// revive them. Session keys are judged after the promote, so a promoted token keeps its keys.
+// Never with mu held (writes the files).
+func (a *App) settleTokens(now config.Config, promoted bool) {
+	if promoted {
+		a.tokens.save()
+	}
+	a.tokens.prune(now)
+	a.endSessionKeysAt(now)
+}
+
+// commitOpts: what only the caller of commit knows. Add a named option when a caller needs an effect that commit
+// cannot work out from the old and new config. There is no free hook: a hook is how callers came to copy effects.
+type commitOpts struct {
+	noWrite bool    // setup wizard: swap the runtime, do not write config.yaml
+	actor   *client // stays signed in when the change is to its own user record
+}
+
+// commit is the one config change. mutate edits a copy of the live config; an error from it writes nothing and
+// sends nothing. commit then writes the file and swaps the runtime. It works out each effect from the old and new
+// config: the router units, and a hello when the settings part of the hello changed. Without a hello, it sends a
+// message for each list saved apart that changed. Then the access sync and the session catch-up run. Caller holds
+// cfgMu and has done its own guard check.
+func (a *App) commit(mutate func(*config.Config) error, o commitOpts) error {
+	old, nr, err := a.nextRuntime(mutate, !o.noWrite)
 	if err != nil {
 		return err
 	}
+	// The History read stays outside mu, so the hello is decided before mu.
+	var page *helloPage
+	if a.helloDue(old, nr) {
+		p := a.readHello()
+		page = &p
+	}
+	if a.swapHook != nil {
+		a.swapHook()
+	}
+	type target struct {
+		u  *routerUnit
+		rc config.Router
+	}
+	var moved []target
 	a.mu.Lock()
-	a.rt.Store(nr)
+	promoted := a.swapMu(old, nr)
 	a.stepOutsOnSaveMu(old.cfg, nr.cfg)
 	a.endDeadHeldMu()
 	a.renameSignedInMu()
 	a.refreshStreams(nr.cfg)
 	a.forgetMovedTieLines(old, nr)
-	if after != nil {
-		after(old, nr)
+	if o.actor != nil {
+		if nu, ok := nr.cfg.FindUserByID(o.actor.userID()); ok {
+			o.actor.u.user.Store(&nu)
+		}
 	}
+	added, gone := a.syncUnitsMu(nr)
+	a.endRouterStreamsMu(gone)
+	// Each router that changed starts again; takes in flight on the others go on.
+	for _, u := range a.unitsInOrder(nr) {
+		if slices.Contains(added, u) {
+			continue
+		}
+		rc := nr.routerOf(u.uid())
+		if config.RouterReconnectChanged(old.routerOf(u.uid()), rc) {
+			a.reconnectMu(u, rc.Address)
+			moved = append(moved, target{u, rc})
+		}
+	}
+	if page != nil {
+		hello := a.hello(*page)
+		for cl := range a.clients {
+			a.deliver(cl, hello)
+		}
+	} else {
+		a.commitListsMu(old.cfg, nr.cfg)
+	}
+	a.syncAccessAllMu() // it is possible that locks, users, rights or PINs changed
 	// Open pages hold typed text and stored items with the old prefix, so each one starts again.
 	if prefixMoved(old.cfg, nr.cfg) {
 		reload, _ := json.Marshal(simpleMsg{T: "reload"})
@@ -149,6 +155,7 @@ func (a *App) commitWith(mutate func(*config.Config) error, after func(old, nr *
 		}
 	}
 	a.mu.Unlock()
+	a.settleTokens(nr.cfg, promoted)
 	// After the swap, so an ask that read the old config cannot leave a key behind (endStreams locks mu).
 	if old.cfg.PublicPanels && !nr.cfg.PublicPanels {
 		a.endEveryPublicKey()
@@ -159,7 +166,48 @@ func (a *App) commitWith(mutate func(*config.Config) error, after func(old, nr *
 	if !old.cfg.Locks.Panel && nr.cfg.Locks.Panel {
 		a.endNoPinSessionKeys()
 	}
+	a.catchUpSessions() // it is possible that this change ticked Never sign out or changed a PIN
+	for _, u := range gone {
+		endUnit(u)
+	}
+	var again []string
+	for _, m := range moved {
+		m.u.sw.SetTarget(m.rc.Address, probe(m.rc))
+		again = append(again, a.routerName(m.u))
+	}
+	switch {
+	case len(again) > 0:
+		log.Printf("config: applied; connecting again to %s", strings.Join(again, ", "))
+	case page != nil:
+		log.Printf("config: applied")
+	}
 	return nil
+}
+
+// commitListsMu sends a message for each list saved apart that changed, when no hello went. A filter set or preset
+// rename moves the label of Everyone's bookmarks on it. Thus those two messages carry the bookmarks. A bookmarks
+// message goes only when neither of them went. Caller holds mu.
+func (a *App) commitListsMu(old, nw config.Config) {
+	changed := func(x, y any) bool {
+		bx, _ := json.Marshal(x)
+		by, _ := json.Marshal(y)
+		return !bytes.Equal(bx, by)
+	}
+	marks := false
+	if changed(old.FilterSets, nw.FilterSets) {
+		a.broadcast(filterSetsMsg{T: "filterSets", Sets: nw.FilterSets, Bookmarks: nw.Bookmarks})
+		marks = true
+	}
+	if changed(old.Presets, nw.Presets) {
+		a.broadcast(presetsMsg{T: "presets", Presets: nw.Presets, Bookmarks: nw.Bookmarks})
+		marks = true
+	}
+	if !marks && changed(old.Bookmarks, nw.Bookmarks) {
+		a.broadcast(bookmarksMsg{T: "bookmarks", Bookmarks: nw.Bookmarks})
+	}
+	if changed(old.TieLines, nw.TieLines) {
+		a.broadcast(tieLinesMsg{T: "tieLines", TieLines: nw.TieLines})
+	}
 }
 
 // prefixMoved: a router that both settings have has a new prefix.
@@ -210,83 +258,4 @@ func (a *App) reconnectMu(u *routerUnit, addr string) {
 	ch := event(kindLink, "", "", "changed")
 	ch.Note = addr
 	a.logEvent(ch)
-}
-
-func (a *App) applyConfig(mutate func(*config.Config) error) error {
-	return a.applyConfigWith(mutate, true)
-}
-
-func (a *App) applyConfigWith(mutate func(*config.Config) error, save bool) error {
-	page := a.readHello() // history read stays outside mu
-	type target struct {
-		u  *routerUnit
-		rc config.Router
-	}
-	var moved []target
-	var gone []*routerUnit
-	err := a.commitWith(mutate, func(oldRt, nr *runtime) {
-		var added []*routerUnit
-		added, gone = a.syncUnitsMu(nr)
-		a.endRouterStreamsMu(gone)
-		// Each router that changed starts again; takes in flight on the others go on.
-		for _, u := range a.unitsInOrder(nr) {
-			if slices.Contains(added, u) {
-				continue
-			}
-			rc := nr.routerOf(u.uid())
-			if config.RouterReconnectChanged(oldRt.routerOf(u.uid()), rc) {
-				a.reconnectMu(u, rc.Address)
-				moved = append(moved, target{u, rc})
-			}
-		}
-		hello := a.hello(page)
-		for cl := range a.clients {
-			a.deliver(cl, hello)
-		}
-		a.syncAccessAllMu() // it is possible that locks or users changed
-	}, save)
-	if err != nil {
-		return err
-	}
-	a.catchUpSessions() // it is possible that this save ticked Never sign out
-	for _, u := range gone {
-		endUnit(u)
-	}
-	var again []string
-	for _, m := range moved {
-		m.u.sw.SetTarget(m.rc.Address, probe(m.rc))
-		again = append(again, a.routerName(m.u))
-	}
-	if len(again) == 0 {
-		log.Printf("config: applied")
-	} else {
-		log.Printf("config: applied; connecting again to %s", strings.Join(again, ", "))
-	}
-	return nil
-}
-
-// guardedErr is a roleErr, so the page shows it and asks for no PIN.
-type guardedErr struct{}
-
-func (guardedErr) Error() string {
-	return "a change to these settings needs an Administrator signed in on this browser: Level colors, Confirm and results, the Routers topic, Access and Server"
-}
-func (guardedErr) As(target any) bool {
-	if r, ok := target.(*roleErr); ok {
-		*r = roleErr{need: config.RoleAdministrator}
-		return true
-	}
-	return false
-}
-
-// The config message keeps the one Save's section rule (onesave.go). next is compared normalized.
-func trustedMayNotChange(live, next config.Config) error {
-	n := next.Clone()
-	n.Normalize()
-	for key, sec := range saveFields {
-		if fieldRefusal(config.RoleTrusted, sec) != "" && string(fieldJSON(live, key)) != string(fieldJSON(n, key)) {
-			return guardedErr{}
-		}
-	}
-	return nil
 }

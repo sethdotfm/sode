@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/tieplan"
 )
 
@@ -131,7 +132,7 @@ func (a *App) tieInID(rt *runtime, t apiTieIn, r *tieRoute) (string, *apiProblem
 
 // hopOneOffAgain gives the tie line id of hop h for a Retry or a Redo. An Other route goes into r.oneOffs from
 // the two ends that History keeps, so it works after Sode let it go. Its id can differ after a restart.
-func (a *App) hopOneOffAgain(rt *runtime, h TieHop, r *tieRoute) string {
+func (a *App) hopOneOffAgain(rt *runtime, h logstore.TieHop, r *tieRoute) string {
 	if h.OneOff == nil {
 		return h.Tie
 	}
@@ -257,8 +258,8 @@ func (a *App) tieLinesNow(rt *runtime) ([]tieplan.Tie, map[string]string) {
 }
 
 // tieRef names tie line id for an answer: an Other route says so.
-func tieRef(id string, names map[string]string) apiTieRef {
-	return apiTieRef{ID: id, Name: names[id], OneOff: isOneOff(id)}
+func tieRef(id string, names map[string]string) logstore.TieRef {
+	return logstore.TieRef{ID: id, Name: names[id], OneOff: isOneOff(id)}
 }
 
 // withOneOffs adds the Other routes of routes that in does not have yet: those that a take or a plan states.
@@ -287,10 +288,10 @@ func (t *tieTake) oneOffs() []oneOffTie {
 
 // hopOneOff gives the History record of tie line id when route r states it as an Other route, or nil. Caller
 // holds mu. tieTakeBegin sets By.
-func (a *App) hopOneOff(r tieRoute, id string) *TieOneOff {
+func (a *App) hopOneOff(r tieRoute, id string) *logstore.TieOneOff {
 	for _, o := range r.oneOffs {
 		if o.tie.ID == id {
-			return &TieOneOff{From: TieEnd(a.namedEnd(o.tie.From, true)), To: TieEnd(a.namedEnd(o.tie.To, false))}
+			return &logstore.TieOneOff{From: logstore.TieEnd(a.namedEnd(o.tie.From, true)), To: logstore.TieEnd(a.namedEnd(o.tie.To, false))}
 		}
 	}
 	return nil
@@ -304,14 +305,6 @@ type apiOneOffOut struct {
 	To   apiTieEnd `json:"to"`
 }
 
-// TieOneOff is the Other route of a hop, as History keeps it. It has the two stated ends, with the names that
-// Sode had for them, and who stated them.
-type TieOneOff struct {
-	From TieEnd `json:"from"`
-	To   TieEnd `json:"to"`
-	By   string `json:"by"`
-}
-
 // oneOffListMsg is the reply to oneOffTieLines (Settings > Routers > Tie lines, Administrator only). It has each
 // Other route that Sode keeps now, with the names of its ends.
 type oneOffListMsg struct {
@@ -321,11 +314,11 @@ type oneOffListMsg struct {
 }
 
 type oneOffItem struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
-	From TieEnd `json:"from"`
-	To   TieEnd `json:"to"`
-	By   string `json:"by"`
+	ID   string          `json:"id"`
+	Name string          `json:"name"`
+	From logstore.TieEnd `json:"from"`
+	To   logstore.TieEnd `json:"to"`
+	By   string          `json:"by"`
 }
 
 func (a *App) oneOffList(id int) oneOffListMsg {
@@ -340,8 +333,8 @@ func (a *App) oneOffList(id int) oneOffListMsg {
 }
 
 // namedEnd gives e with the name that Sode has for it now. Caller holds mu.
-func (a *App) namedEnd(e tieplan.End, dst bool) TieEnd {
-	out := TieEnd{Router: e.Router, N: e.N}
+func (a *App) namedEnd(e tieplan.End, dst bool) logstore.TieEnd {
+	out := logstore.TieEnd{Router: e.Router, N: e.N}
 	if u, ok := a.unit(e.Router); ok {
 		out.Name = u.router.name(dst, e.N)
 	}

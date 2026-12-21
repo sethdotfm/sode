@@ -11,23 +11,24 @@ export function askPasteEdge(choices, outside, back) {
   shown?.close(null);
   const answer = (v) => () => q.close(v);
   const row = [
-    btn('pb-btn--outline', 'Clip', answer('clip'), 'ed-edge-clip'),
-    btn('pb-btn--outline', 'Wrap', answer('wrap'), 'ed-edge-wrap'),
-    btn('pb-btn--outline', 'Cancel', answer(null), 'ed-edge-cancel'),
+    btn('', 'Clip', answer('clip'), 'ed-edge-clip'),
+    btn('', 'Wrap', answer('wrap'), 'ed-edge-wrap'),
+    btn('bl-btn--outline', 'Cancel', answer(null), 'ed-edge-cancel'),
   ];
   const q = (shown = question({
     back,
     titleId: 'ed-edge-title',
+    cls: 'bl-modal--md',
     title: 'Paste past the edge',
     rootId: 'ed-edge',
     describedBy: 'ed-edge-body',
     body: el(
       'div',
-      { class: 'pb-modal__body', id: 'ed-edge-body' },
-      el('p', 'sode__hint', `${outside === 1 ? '1 cell runs' : `${outside} cells run`} past the edge of the grid.`),
+      { class: 'bl-modal__body', id: 'ed-edge-body' },
+      el('p', 'bl-hint sode__hint', `${outside === 1 ? '1 cell runs' : `${outside} cells run`} past the edge of the grid.`),
       el('p', null, choices.clip.text),
       el('p', null, choices.wrap.text),
-      el('p', 'sode__hint', `Fill order: ${choices.orderName}`),
+      el('p', 'bl-hint sode__hint', `Fill order: ${choices.orderName}`),
     ),
     foot: row,
   }));

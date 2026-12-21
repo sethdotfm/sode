@@ -18,7 +18,7 @@ globalThis.WebSocket = class {
 };
 globalThis.setInterval = () => 0;
 
-const { S, connect, routerData, routerOfText, routerOfItem, srcItem, dstItem, sameEnd } = await import('../core.js');
+const { S, connect, routerData, isDefaultRouter, routerOfText, routerOfItem, srcItem, dstItem, sameEnd } = await import('../core.js');
 const { bySource, fedBy } = await import('../routes.js');
 const { planBlocked, patchPlan, applyMyRights, rightsOff, lastFromPlan, noteLast, lastTake } = await import('../plans.js');
 
@@ -65,7 +65,7 @@ test('the hello gives each router its own names, tally, levels and link through 
   const a = routerData(''),
     b = routerData('bbb');
   assert.equal(routerData('aaa'), a, 'the first router by its UID');
-  assert.equal(a.first, true);
+  assert.equal(isDefaultRouter(a), true);
   assert.deepEqual([a.uid, a.prefix, a.title, a.levels.length, a.link], ['aaa', 'A', 'Main', 2, 'up'], 'the first router comes from the list');
   assert.deepEqual([a.dstBy.get(2).label, b.dstBy.get(2).label], ['A.3 MON 3', 'B.2 B MON'], 'with two routers, the first router shows its prefix too');
   assert.deepEqual([a.tally.get(2).get(1), b.tally.get(2).get(1)], [0, 4]);
@@ -101,8 +101,8 @@ test('tally, names and status messages go to the router they name', () => {
 test('items know their router, and a typed prefix picks the router', () => {
   const b = srcItem(4, '', 'bbb');
   assert.deepEqual([b.router, b.prefix, b.num, routerOfItem(b)], ['bbb', 'B', '4', 'bbb']);
-  assert.equal(routerOfItem(srcItem(0)), '');
-  assert.equal(routerOfItem(srcItem(0, '', 'aaa')), '', 'the first router sends no UID');
+  assert.equal(routerOfItem(srcItem(0)), 'aaa');
+  assert.equal(routerOfItem(srcItem(0, '', 'aaa')), 'aaa', 'the default router sends its UID');
   assert.equal(sameEnd(dstItem(2), dstItem(2, '', 'bbb')), false);
   assert.equal(sameEnd(dstItem(2, '', 'bbb'), dstItem(2, 'x', 'bbb')), true);
   assert.deepEqual([routerOfText('B.4'), routerOfText('A.4'), routerOfText('4'), routerOfText('C.4')], ['bbb', '', '', '']);
@@ -148,7 +148,7 @@ test('a take across routers is Last with its typed ends: the source on A, the de
   assert.deepEqual(lastFromPlan(plan), { src: [0, 'CAM 1'], dsts: [[2, 'B MON']], levels: [1], router: 'aaa', dstRouter: 'bbb' });
   assert.ok(noteLast(plan));
   const t = lastTake();
-  assert.equal(routerOfItem(t.src), '');
+  assert.equal(routerOfItem(t.src), 'aaa');
   assert.ok(sameEnd(t.dsts[0], bDst));
   // Last names one router for its destinations: a take with destinations on A and B is no Last.
   assert.equal(lastFromPlan(patchPlan(srcItem(0), [bDst, dstItem(2)], [1])), null);

@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -31,8 +32,6 @@ func TestValidate(t *testing.T) {
 		"bad numbering":     func(c *Config) { c.Routers[0].LevelNumbering = "2" },
 		"bad router show":   func(c *Config) { c.RouterShow = "ip" },
 		"long router name":  func(c *Config) { c.Routers[0].Title = strings.Repeat("x", 33) },
-		"long brand text":   func(c *Config) { c.BrandText = strings.Repeat("x", 25) },
-		"bad brand border":  func(c *Config) { c.BrandBorder = "red" },
 		"long hidden dsts":  func(c *Config) { c.HiddenDsts = strings.Repeat("x", 501) },
 		"bad theme":         func(c *Config) { c.DeviceDefaults.Theme = "blue" },
 		"bad layout":        func(c *Config) { c.DeviceDefaults.Layout = "tablet" },
@@ -112,13 +111,13 @@ func TestDeviceDefaults(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "config.yaml")
 	os.WriteFile(path, []byte("format: 2\nrouters: [{address: 10.0.0.5:8910}]\n"), 0o644)
 	c, _, err := Load(path)
-	want := DeviceDefaults{Theme: "system", Layout: "auto", Clock: "24", ScrollTop: true, SetStack: "and", NextMode: "number", StackGap: "30", PaletteChar: ">"}
+	want := DeviceDefaults{Theme: "system", Scale: "100", Density: "2", Layout: "auto", Clock: "24", ScrollTop: true, SetStack: "and", NextMode: "number", StackGap: "30", PaletteChar: ">"}
 	if err != nil || !reflect.DeepEqual(c.DeviceDefaults, want) {
 		t.Fatalf("old file: %+v %v", c.DeviceDefaults, err)
 	}
-	os.WriteFile(path, []byte("format: 2\nrouters: [{address: 10.0.0.5:8910}]\nbrowserDefaults:\n  theme: ' Dark '\n  flip: true\n  compact: true\n"), 0o644)
+	os.WriteFile(path, []byte("format: 2\nrouters: [{address: 10.0.0.5:8910}]\nbrowserDefaults:\n  theme: ' Dark '\n  flip: true\n  scale: '130'\n  density: 1\n"), 0o644)
 	c, _, err = Load(path)
-	want = DeviceDefaults{Theme: "dark", Layout: "auto", Clock: "24", Flip: true, ScrollTop: true, SetStack: "and", NextMode: "number", StackGap: "30", Compact: true, PaletteChar: ">"}
+	want = DeviceDefaults{Theme: "dark", Scale: "130", Density: "1", Layout: "auto", Clock: "24", Flip: true, ScrollTop: true, SetStack: "and", NextMode: "number", StackGap: "30", PaletteChar: ">"}
 	if err != nil || !reflect.DeepEqual(c.DeviceDefaults, want) {
 		t.Fatalf("partial block: %+v %v", c.DeviceDefaults, err)
 	}
@@ -128,7 +127,7 @@ func TestDeviceDefaults(t *testing.T) {
 		t.Fatalf("blank block: %+v %v", c.DeviceDefaults, err)
 	}
 	b, _ := json.Marshal(Defaults())
-	if !strings.Contains(string(b), `"browserDefaults":{"theme":"system","layout":"auto","clock":"24","flip":false,"scrollTop":true,"searchFilters":false,"setStack":"and","nextMode":"number","stackGap":"30","compact":false,"paletteChar":"\u003e"}`) {
+	if !strings.Contains(string(b), `"browserDefaults":{"theme":"system","scale":"100","density":"2","layout":"auto","clock":"24","flip":false,"hideHistory":false,"scrollTop":true,"searchFilters":false,"setStack":"and","nextMode":"number","stackGap":"30","paletteChar":"\u003e"}`) {
 		t.Fatalf("json: %s", b)
 	}
 }
@@ -150,6 +149,28 @@ func TestLevelColors(t *testing.T) {
 	}
 	if want := []string{"#aabbcc", DefaultLevelColors[1], "#3a7bd5"}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("level colors %q, want %q", got, want)
+	}
+}
+
+// A level past the 17 defaults takes the 16 audio colors again, in step with its swatch. So every level has a hex
+// color, its number gets readable ink (levels.js inkFor), and only level 1 has the video color. levels.js
+// levelDefaultOf takes the hello's levelDefaults in the same way.
+func TestLevelColorsGoRoundPastTheDefaults(t *testing.T) {
+	c := Defaults()
+	c.Routers[0].Levels = 36
+	c.LevelColors = []string{}
+	c.Normalize()
+	ls := c.LevelMap()
+	for ui, want := range map[int]string{1: DefaultLevelColors[0], 2: DefaultLevelColors[1], 17: DefaultLevelColors[16],
+		18: DefaultLevelColors[1], 19: DefaultLevelColors[2], 33: DefaultLevelColors[16], 34: DefaultLevelColors[1]} {
+		if ls[ui-1].Color != want {
+			t.Errorf("level %d color %q, want %q", ui, ls[ui-1].Color, want)
+		}
+	}
+	for _, l := range ls {
+		if n, _ := strconv.Atoi(l.Swatch); l.UI > 1 && l.Color != DefaultLevelColors[n] {
+			t.Errorf("level %d color %q is not the default color of swatch %s", l.UI, l.Color, l.Swatch)
+		}
 	}
 }
 
@@ -216,24 +237,26 @@ func TestNameRereadFromEnv(t *testing.T) {
 	}
 }
 
-// Retired page border colors still load and draw, but are not offered.
-func TestRetiredBrandColorsStillLoad(t *testing.T) {
-	for _, name := range []string{"green", "amber", "pink", "sky", "slate"} {
-		c := Defaults()
-		c.Routers[0].Address = "10.0.0.5:8910"
-		c.BrandBorder = name
-		c.Normalize()
+// v2 removed the Branding settings. A file that still has them loads, names no unknown key, and no later write
+// carries them.
+func TestBrandingKeysAreDropped(t *testing.T) {
+	for _, border := range []string{"teal", "green", "'#a1b2c3'", "red"} {
+		c, err := Parse([]byte("format: 2\nrouters: [{address: 10.0.0.5:8910}]\nbrandText: Studio B\nbrandBorder: " + border + "\n"))
+		if err != nil {
+			t.Fatalf("%s: %v", border, err)
+		}
 		if err := c.Validate(); err != nil {
-			t.Errorf("%s: %v", name, err)
+			t.Fatalf("%s: %v", border, err)
 		}
-		if _, ok := BrandHex(name); !ok {
-			t.Errorf("%s: no hex", name)
+		if k := c.UnknownKeys(); len(k) != 0 {
+			t.Fatalf("%s: unknown %q", border, k)
 		}
-		if slices.Contains(BrandNames(), name) {
-			t.Errorf("%s is offered", name)
+		p := filepath.Join(t.TempDir(), "config.yaml")
+		if err := Save(p, c); err != nil {
+			t.Fatal(err)
 		}
-	}
-	if got := strings.Join(BrandNames(), " "); got != "blue teal violet lilac" {
-		t.Errorf("offered %q", got)
+		if b, _ := os.ReadFile(p); strings.Contains(string(b), "brand") {
+			t.Fatalf("%s: a write carries a Branding key:\n%s", border, b)
+		}
 	}
 }

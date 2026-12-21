@@ -4,19 +4,19 @@ import { trapDialog } from './dialogkeys.js';
 
 export const dialogAttrs = (titleId) => ({ role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId, tabIndex: -1 });
 
-// body is a list of nodes for a pb-modal__body (none: no body), or one node used as it is. A modal built per open calls
+// body is a list of nodes for a bl-modal__body (none: no body), or one node used as it is. A modal built per open calls
 // remove() when it closes, so nothing it holds outlives it.
 export function modal({ titleId, title, cls = '', rootCls = '', rootId, dialogId, head = [], headCls = '', body = [], foot = [], onEsc, describedBy }) {
-  const titleEl = el('span', { class: 'pb-modal__title', id: titleId }, title);
+  const titleEl = el('span', { class: 'bl-modal__title', id: titleId }, title);
   const dialog = el(
     'div',
-    { class: `pb-modal ${cls}`.trim(), id: dialogId, ...dialogAttrs(titleId), 'aria-describedby': describedBy },
-    el('div', `pb-modal__header ${headCls}`.trim(), titleEl, ...head),
-    ...(Array.isArray(body) ? (body.length ? [el('div', 'pb-modal__body', ...body)] : []) : [body]),
-    // Cancel first, the confirm last; a lone button goes right (base.css .pb-modal__footer > :only-child).
-    el('div', 'pb-modal__footer', ...foot),
+    { class: `bl-modal ${cls}`.trim(), id: dialogId, ...dialogAttrs(titleId), 'aria-describedby': describedBy },
+    el('div', `bl-modal__header ${headCls}`.trim(), titleEl, ...head),
+    ...(Array.isArray(body) ? (body.length ? [el('div', 'bl-modal__body sode-modal-body', ...body)] : []) : [body]),
+    // Cancel first, the confirm last; a lone button goes right (base.css .bl-modal__footer > :only-child).
+    el('div', 'bl-modal__footer sode-foot', ...foot),
   );
-  const root = el('div', { class: `pb-modal-backdrop sode__scrim ${rootCls}`.trim(), id: rootId, hidden: true }, dialog);
+  const root = el('div', { class: `bl-modal-backdrop sode__scrim ${rootCls}`.trim(), id: rootId, hidden: true }, dialog);
   document.body.append(root);
   const { show, hide } = trapDialog(root, dialog, onEsc);
   return {

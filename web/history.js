@@ -1,7 +1,7 @@
 // History as the views show it: rows and Groups from S.hist. Owns the rows memo (histRows),
 // dropped when anything it reads changes.
 
-import { el, S, on, onFirst, onMsg, emit, wsSend, srcItem, dstItem, tallyText, routerData } from './core.js';
+import { el, S, on, onFirst, onMsg, emit, wsSend, srcItem, dstItem, tallyText, routerData, loadingLook } from './core.js';
 import { levelText, levelsPhrase, oneLevel } from './levelview.js';
 import { filterFn } from './filter.js';
 import { filterAllows } from './filterstore.js';
@@ -10,6 +10,7 @@ import { entryChip, protectFoldOpts } from './protectrules.js';
 import { mergeRuns } from './historyruns.js';
 import { undoIndex, markFor, groupMark, takeMark, takeLevels } from './undone.js';
 import { statusText } from './statustext.js';
+import { setTone } from './tones.js';
 import { isHop, typedEnds, soloTies, hopEntriesOf, stackVia } from './tiehistoryrules.js';
 import { forgetSteps } from './stepback.js';
 
@@ -259,6 +260,8 @@ export function statusNode(row) {
         ? extStatus(row.e.found)
         : { tone: row.e.ok ? 'ok' : 'error', text: row.e.ok ? 'OK' : 'Failed' };
   const node = statusText(st.tone, el('span', 'sode__status-text', st.text));
+  // Only Failed has a color: red words (G10). The other statuses are plain words.
+  if (st.tone === 'error') setTone(node, 'failed', 'text');
   if (row.e && !row.e.ok) node.title = row.e.err || '';
   if (st.title) node.title = st.title;
   node.dataset.hint = node.title ? `${st.text}: ${node.title}` : st.text;
@@ -266,7 +269,7 @@ export function statusNode(row) {
 }
 
 // The words in brackets after a row's route (rowView's route notes); null for none.
-export const routeNote = (notes) => (notes.length ? el('span', 'sode__hist-note', ` (${notes.join('; ')})`) : null);
+export const routeNote = (notes) => (notes.length ? el('span', 'bl-text-muted sode__hist-note', ` (${notes.join('; ')})`) : null);
 
 // The entries a Group can show as rows: hop entries go in the row of their destination entry.
 export const groupRowEntries = (f) => {
@@ -335,9 +338,10 @@ export function historyPager(step, visible = () => true) {
     },
     button() {
       if (!S.hist.length || !pg.hasMore()) return null;
-      const b = el('button', 'pb-btn pb-btn--outline', S.histLoading ? 'Loading…' : 'Load more');
+      const b = el('button', 'bl-btn bl-btn--async', 'Load more');
       b.type = 'button';
       b.disabled = S.histLoading;
+      loadingLook(b, S.histLoading);
       b.addEventListener('click', pg.more);
       return b;
     },
@@ -411,7 +415,7 @@ export function putEntry(e, hist = S, update = false) {
 }
 
 // The Undone mark's badge (words, not color alone); null for no mark. m is a row's mark or a Group's.
-export const undoneBadge = (m) => (m ? el('span', 'pb-badge sode__status-badge', m.text) : null);
+export const undoneBadge = (m) => (m ? el('span', 'bl-badge sode__status-badge', m.text) : null);
 
 // uid: the router of the entry, whose levels the mark names.
 export const undoneNote = (m, uid) => {
@@ -440,7 +444,7 @@ export function entryNote(e) {
   const why = failureGroups(e);
   if (why.length) parts.push(why.map((g) => `${levelsPhrase(g.levels, e.router)} ${g.text}`).join('; '));
   else if (!e.ok && !e.ext && e.err) parts.push(e.err);
-  return parts.length ? el('span', 'sode__hist-note', ` (${parts.join('; ')})`) : null;
+  return parts.length ? el('span', 'bl-text-muted sode__hist-note', ` (${parts.join('; ')})`) : null;
 }
 
 export function liveEntry(m) {

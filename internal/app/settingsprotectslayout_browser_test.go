@@ -35,6 +35,12 @@ func TestChromeSettingsProtectsLayout(t *testing.T) {
 		t.Errorf("the Protects list has %.1fpx of blank space under its rows", blank)
 	}
 
+	// The kit table: a sticky head, no bl-grid frame, the Free buttons in one column.
+	if got := text(`(() => { const g = document.getElementById('protects-list'); return g.classList.contains('bl-grid-body') && !g.closest('.bl-grid') && !!g.querySelector(':scope > table.bl-table > thead th') ? getComputedStyle(g.querySelector('thead th')).position : 'no kit table'; })()`); got != "sticky" {
+		t.Errorf("the Protects list is not a kit table with a sticky head: %s", got)
+	}
+	b.sameLeft("Free buttons", `#protects-list [data-act="free"]`)
+
 	// B1-26: one heading, counts with nouns, Sode's device number said as a sentence, All for every level.
 	routersShot(b, "B1-26", "#protects-tools", ".sode__pgroup-head")
 	if n := b.eval(`document.querySelectorAll('fieldset[data-section="protects"] .sode__label').length`); n != 0.0 {
@@ -60,20 +66,21 @@ func TestChromeSettingsProtectsLayout(t *testing.T) {
 
 	// B1-25: Protect off: the note and the link on one line, the link a normal outline button.
 	a.cfgMu.Lock()
-	err := a.applyConfig(func(c *config.Config) error { c.Routers[1].ProtectDevice = 0; return nil })
+	err := a.commit(func(c *config.Config) error { c.Routers[1].ProtectDevice = 0; return nil }, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)
 	}
-	link := `#protects-list [data-act="router-settings-` + uids[1] + `"]`
+	link := `#protects-off [data-act="router-settings-` + uids[1] + `"]`
 	b.waitFor("Protect off on router B", `!!document.querySelector('`+link+`')`)
-	routersShot(b, "B1-25", `.sode__pgroup[data-router="`+uids[1]+`"] .sode__pgroup-head`, "")
+	routersShot(b, "B1-25", `#protects-off`, "")
 	want("the link", `document.querySelector('`+link+`').textContent`, "Open router settings")
 	want("the note", `document.querySelector('`+link+`').previousElementSibling.textContent`, "Protect is off for this router, because Sode's device number is 0.")
-	if cls := text(`document.querySelector('` + link + `').className`); cls != "pb-btn pb-btn--outline" {
-		t.Errorf("the link is %q, want a normal outline button", cls)
+	// Every button is the kit's as it is (ADR 0014): a link that opens something is the plain bl-btn.
+	if cls := text(`document.querySelector('` + link + `').className`); cls != "bl-btn" {
+		t.Errorf("the link is %q, want the kit's plain button", cls)
 	}
-	b.sameMiddle("the note and its link", `.sode__pgroup[data-router="`+uids[1]+`"] .sode__pgroup-notes > *`)
+	b.sameMiddle("the note and its link", `#protects-off .sode__pnote > *`)
 	b.check()
 }
 
@@ -95,7 +102,7 @@ func TestChromeSettingsRouterFilterWidth(t *testing.T) {
 	routersShot(b, "B1-27", "#protects-tools", "")
 	max := b.tokenPx("#protects-tools", "20rem")
 	for _, id := range []string{"protects-router", "tielines-router"} {
-		if w := b.eval(`document.getElementById('` + id + `').closest('.pb-select-wrap').getBoundingClientRect().width`).(float64); w > max+layoutTol {
+		if w := b.eval(`document.getElementById('` + id + `').closest('.bl-select-wrap').getBoundingClientRect().width`).(float64); w > max+layoutTol {
 			t.Errorf("#%s is %.1fpx wide, want at most %.1fpx", id, w, max)
 		}
 	}

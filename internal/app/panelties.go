@@ -28,17 +28,9 @@ type PanelTies struct {
 // reserving: the panel's setting is Reserved.
 func (t *PanelTies) reserving() bool { return t != nil && t.Mode == panelTiesReserved }
 
-// linkKey is one one-way link: the router of the upstream end, then the router of the downstream end. A blank
-// router is the first router.
-func linkKey(cfg config.Config, t config.TieLine) [2]string {
-	uid := func(r string) string {
-		if r == "" {
-			return cfg.DefaultRouter().UID
-		}
-		return r
-	}
-	return [2]string{uid(t.From.Router), uid(t.To.Router)}
-}
+// linkKey is one one-way link: the router of the upstream end, then the router of the downstream end. The settings
+// refuse a tie line end with no router.
+func linkKey(t config.TieLine) [2]string { return [2]string{t.From.Router, t.To.Router} }
 
 // cleanPanelTies checks the setting against the tie lines that Sode has. Off becomes no setting, and Reserved keeps
 // its list in the order sent. An id that is no tie line goes. One link gets one tie line.
@@ -61,7 +53,7 @@ func cleanPanelTies(cfg config.Config, t *PanelTies) (*PanelTies, error) {
 		if i < 0 || slices.Contains(out.Reserved, id) {
 			continue
 		}
-		k := linkKey(cfg, cfg.TieLines[i])
+		k := linkKey(cfg.TieLines[i])
 		if other, ok := links[k]; ok {
 			return nil, fmt.Errorf("tieLines.reserved: %s and %s join the same two routers in the same direction; Reserve one tie line for each link", tieLineName(cfg, other), cfg.TieLines[i].Name)
 		}
@@ -85,7 +77,7 @@ func (s *panelStore) tieClashLocked(p Panel) (string, Panel, bool) {
 		return "", Panel{}, false
 	}
 	for _, id := range p.TieLines.Reserved {
-		for _, q := range s.by {
+		for _, q := range s.AllLocked() {
 			if q.ID != p.ID && q.TieLines.reserving() && slices.Contains(q.TieLines.Reserved, id) {
 				return id, q, true
 			}
@@ -110,9 +102,9 @@ func (a *App) checkPanelTies(p *Panel) error {
 		return err
 	}
 	p.TieLines = t
-	a.panels.mu.Lock()
+	a.panels.Lock()
 	id, q, clash := a.panels.tieClashLocked(*p)
-	a.panels.mu.Unlock()
+	a.panels.Unlock()
 	if clash {
 		return errTieReserved(tieLineName(cfg, id), q.Name)
 	}
@@ -124,8 +116,8 @@ func (a *App) dropTieClash(p *Panel) {
 	if !p.TieLines.reserving() {
 		return
 	}
-	a.panels.mu.Lock()
-	defer a.panels.mu.Unlock()
+	a.panels.Lock()
+	defer a.panels.Unlock()
 	keep := &PanelTies{Mode: panelTiesReserved, Reserved: []string{}}
 	for _, id := range p.TieLines.Reserved {
 		one := Panel{ID: p.ID, TieLines: &PanelTies{Mode: panelTiesReserved, Reserved: []string{id}}}
@@ -183,7 +175,7 @@ func (a *App) panelTieRule(rt *runtime, cl *apiCtx, routes []tieRoute) (*panelTi
 	if cl == nil || cl.Actor.panel == "" {
 		return nil, nil
 	}
-	p, ok := a.panels.get(cl.Actor.panel)
+	p, ok := a.panels.Get(cl.Actor.panel)
 	if !ok || !p.TieLines.reserving() {
 		name := cl.Actor.panel
 		if ok {

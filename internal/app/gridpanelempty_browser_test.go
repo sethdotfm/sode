@@ -18,7 +18,7 @@ func TestChromeGridPanelEmpty(t *testing.T) {
 	b.waitFor("the grid says it shows nothing and links to the editor", `(() => {
 		const e = document.querySelector('.sode-gridpanel__empty');
 		const edit = e?.querySelector('a[href="panels/editor?panel=`+id+`"]');
-		return !!e && !e.hidden && e.querySelector('.pb-empty__title').textContent === 'This panel has no sources or destinations.' &&
+		return !!e && !e.hidden && e.querySelector('.bl-empty__title').textContent === 'This panel has no sources or destinations.' &&
 			!!edit && !edit.hidden && e.getBoundingClientRect().height > 0 && !document.querySelector('.sode-gridpanel__xp:not([hidden])');
 	})()`)
 

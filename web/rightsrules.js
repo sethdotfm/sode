@@ -1,8 +1,9 @@
 // Rights rules, pure (only pure imports) so Node tests them. Rights on the wire: {sources, dsts, levels, presets, protect,
 // tieLines, visibility}.
 // A missing list means all and [] means none. Sources and dsts are router references {router, n, name}.
-// n is the router's own number, with no numberOffset, as in plan items' .n. The editor sends {n}, never a bare
-// number; the server fills the router and the name.
+// n is the router's own number, with no numberOffset, as in plan items' .n. The editor sends {n, router}, never a bare
+// number, and the server fills the name. It names the router also with one router: with two or more, the server
+// refuses an item with no router.
 // Levels are UI levels 1..N by router UID (routerlevels.js). Presets are preset ids. Keep in step with config.Rights.
 import { levelsOn, putLevels } from './routerlevels.js';
 
@@ -81,8 +82,8 @@ const NUMBERED = [
 
 // presets: [{id, name}] the editor can name. The draft shows names. An id it cannot name stays in keep
 // and goes back on save: a deleted preset, or one it does not list.
-// router: the UID of the router whose levels the Levels list edits (the first router). The levels of other routers
-// stay in d.levels.kept and go back on save.
+// router: the UID of the router whose levels, sources and destinations the lists edit (the first router). Those of
+// other routers stay in d.levels.kept and d[kind].kept, and go back on save.
 export function draftOf(rights, off, presets = [], router = '') {
   const r = rights || {};
   // protect: '' leaves the Protect right unset (a user's Role decides; off for an API client and Guest).
@@ -94,7 +95,9 @@ export function draftOf(rights, off, presets = [], router = '') {
   };
   for (const [kind, , shifted] of NUMBERED) {
     const list = kind === 'levels' ? levelsOn(r.levels, router) : r[kind];
-    d[kind] = { all: !Array.isArray(list), text: Array.isArray(list) ? listText(list, shifted ? off : 0) : '' };
+    const mine = Array.isArray(list) ? list.filter((x) => sameRouter(x, router)) : [];
+    d[kind] = { all: !Array.isArray(list), text: Array.isArray(list) ? listText(mine, shifted ? off : 0) : '' };
+    if (kind !== 'levels') d[kind].kept = Array.isArray(list) ? list.filter((x) => !sameRouter(x, router)) : [];
   }
   Object.assign(d.levels, { router, kept: r.levels ?? null });
   const ids = Array.isArray(r.presets) ? r.presets : [];
@@ -129,7 +132,7 @@ export function rightsOf(d, off, levels, presets = []) {
     const p = parseList(d[kind].text, shifted ? off : 0);
     if (p.error) return { error: `${name}: ${p.error}` };
     if (kind === 'levels' && p.list.some((u) => u < 1 || u > levels)) return { error: `Levels: use 1-${levels}` };
-    if (kind !== 'levels') rights[kind] = shifted ? p.list.map((n) => ({ n })) : p.list;
+    if (kind !== 'levels') rights[kind] = [...p.list.map((n) => (d.levels.router ? { n, router: d.levels.router } : { n })), ...(d[kind].kept || [])];
   }
   const lv = d.levels.all ? putLevels(d.levels.kept, d.levels.router, null) : putLevels(d.levels.kept, d.levels.router, parseList(d.levels.text, 0).list);
   if (lv) rights.levels = lv;

@@ -23,5 +23,4 @@ routers:
     fireMode: native
     salvoGroup: 3
     protectDevice: 7
-brandText: Desk
 hiddenDstsRouter: b2b2b2b2b2b2b2b2

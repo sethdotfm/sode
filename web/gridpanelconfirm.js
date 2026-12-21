@@ -8,8 +8,9 @@
 import { el, S, labelNode } from './core.js';
 import { strong, takeQuestion, planItemHead, nameList } from './confirmtext.js';
 import { keyConfirm } from './keyconfirm.js';
-import { levelColor } from './levelbox.js';
+import { levelSlot } from './levelbox.js';
 import { levelTextOf } from './levels.js';
+import { tone } from './tones.js';
 
 // The main page's level bar (levelview.js levelBar) with the levels passed in: a fixed slot per level.
 function levelBar(tally, on) {
@@ -19,9 +20,9 @@ function levelBar(tally, on) {
     'span',
     'sode__bar',
     ...levels.map((l) => {
-      const slot = el('span', 'sode__slot' + (set.has(l.level) ? ' sode__slot--on' : ''), l.label);
+      const slot = levelSlot(l, set.has(l.level));
       slot.dataset.hint = `Level ${l.label}`;
-      return levelColor(slot, l);
+      return slot;
     }),
   );
   const odd = levels.length % 2;
@@ -34,15 +35,17 @@ function levelBar(tally, on) {
 
 // An end as Home's Confirm shows it: number and name, or the plain name for an end with no label item.
 const endText = (label, name) => (label ? labelNode(label) : name);
+// The main page's route end (routes.js endShow): the Sode chip of its role.
+const end = (k, kid) => el('span', `sode-chip sode-chip--${k} sode__end sode__end--${k}`, el('span', 'bl-truncate', kid));
 
 function routeRow(tally, g, item) {
   return el(
     'div',
     'sode__route',
     levelBar(tally, g.levels),
-    el('span', 'sode__end sode__end--src', endText(g.srcLabel, g.srcName)),
+    end('src', endText(g.srcLabel, g.srcName)),
     el('span', 'sode__arrow', '→'),
-    el('span', 'sode__end sode__end--dst', endText(item.dstLabel, item.dstName)),
+    end('dst', endText(item.dstLabel, item.dstName)),
   );
 }
 
@@ -51,8 +54,8 @@ function routeRow(tally, g, item) {
 function nowRows(tally, item, boxed) {
   if (!item.now?.length) return [];
   const rows = [
-    el('div', 'sode__label', 'Replacing'),
-    ...item.now.map((r) => el('div', 'sode__route', levelBar(tally, r.levels), el('span', 'sode__end sode__end--src', endText(r.srcLabel, r.srcName)))),
+    el('div', 'bl-label sode__label', 'Replacing'),
+    ...item.now.map((r) => el('div', 'sode__route', levelBar(tally, r.levels), end('src', endText(r.srcLabel, r.srcName)))),
   ];
   return boxed ? [el('div', 'sode__plan-before', ...rows)] : rows;
 }
@@ -106,14 +109,14 @@ export function gridSummary(plan, tally) {
     ? [
         el(
           'div',
-          'pb-alert pb-alert--warn',
-          el('div', null, el('div', 'pb-alert__title', `${plan.warnings.length} left out`), ...plan.warnings.map((l) => el('div', null, l))),
+          tone('warn', 'alert'),
+          el('div', null, el('div', 'bl-alert__title', `${plan.warnings.length} left out`), ...plan.warnings.map((l) => el('div', null, l))),
         ),
       ]
     : [];
   if (plan.verb === 'undo') left.push(el('div', null, "Undo of this instance's last take."));
   // A take across routers names its Reserved tie lines and the Affected destinations (docs/tielines-design.md, Panels).
-  if (plan.also?.length) left.push(el('div', 'sode__plan-also', el('div', 'sode__label', 'Tie lines'), ...plan.also.map((l) => el('div', null, l))));
+  if (plan.also?.length) left.push(el('div', 'sode__plan-also', el('div', 'bl-label sode__label', 'Tie lines'), ...plan.also.map((l) => el('div', null, l))));
   if (plan.verb !== 'undo') return [...left, ...takeRows(tally, plan)];
   if (n === 1) return [...left, question, ...plan.items[0].groups.map((g) => routeRow(tally, g, plan.items[0])), ...nowRows(tally, plan.items[0], false)];
   return [
@@ -122,7 +125,7 @@ export function gridSummary(plan, tally) {
     ...plan.items.map((item, i) =>
       el(
         'section',
-        'sode__plan-item',
+        'sode-role sode-role--dst sode__plan-item',
         planItemHead(`${i + 1}/${n}`, label(item.dstLabel, item.dstName)),
         ...item.groups.map((g) => routeRow(tally, g, item)),
         ...nowRows(tally, item, true),

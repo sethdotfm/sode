@@ -1,0 +1,6 @@
+- Changed: A level swatch has one size and one look on every screen. It is the main page's square swatch, with room round its number. An open History row shows its levels once.
+- Changed: In keyboard mode the key of a box is the kit's key cap at its own size, in the middle of the box. The Bookmarks and filter set rows use the kit's separator.
+- Changed: A badge shows the kit's dot and its words, with no second icon.
+- Changed: The chosen tie line in the Tie line picker has no fill; its dot marks it. The "Affected destinations" badge on the tie confirm page is as wide as its words.
+- Changed: The /log uptime key uses the kit's status dots.
+- Changed: The Palette's category counts sit beside their arrow, and its key hint is in the dialog's footer. A Grid name keeps "device 99" on one line.

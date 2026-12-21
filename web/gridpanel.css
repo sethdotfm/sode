@@ -5,25 +5,24 @@
 .sode-panel__grid.sode-gridpanel {
   display: block;
   /* The Grid's sizes. These values are the spec: the owner accepted them after the design review, and no branch or
-     prototype overrides them. At the Grid page's 90% root (base.css): 64.8 px crosspoints, a 187 by 101 px corner.
+     prototype overrides them. At scale 100 they give 72 px crosspoints and a 208 by 112 px corner. The page had a
+     smaller root size before. When that rule went, the owner chose to keep this larger Grid. The page follows the
+     viewer's scale and density, with no root size of its own.
      Scripts read them through the probe (gridpanelnodes.js gridFrame) and keep no copy. TestChromeGridPanelDesign
      pins them. The scroll bars are Sode's own big ones (bigscroll.js), the same on both axes; the phone scrolls by
      touch and keeps thin native ones. */
   --sode-xp: 4.5rem;
   --sode-name-w: 13rem;
   --sode-name-h: 7rem;
-  --sode-line: color-mix(in oklab, var(--pb-text) 22%, transparent);
-  /* The patch field: light in a light theme, dark in a dark one, with no per-theme CSS. */
-  --sode-patch-field: var(--pb-surface-sunken);
-  /* A drag across names or crosspoints never selects text; Safari still needs the prefix. */
-  -webkit-user-select: none;
+  /* A drag across names or crosspoints never selects text (Safari's prefix: gridpanelnodes.js gridFrame). */
   user-select: none;
 }
-/* The phone layout: 56 px crosspoints, over the 44 pt touch minimum, and narrow names so more of them show. */
+/* The phone layout: 56 px crosspoints, over the 44 pt touch minimum, and narrow names so more of them show. The
+   corner is high enough for its two words, the Destinations word on two lines, and their ranges (gridpanelphone.css). */
 :root[data-layout="phone"] .sode-panel__grid.sode-gridpanel {
   --sode-xp: 3.5rem;
   --sode-name-w: 6rem;
-  --sode-name-h: 4.5rem;
+  --sode-name-h: 6rem;
 }
 /* A double-tap on a name is a jump, not a zoom (gridpanelgesture.js). */
 .sode-gridpanel__src,
@@ -36,9 +35,6 @@ html:has(.sode-gridpanel) {
 }
 .sode-gridpanel__frame {
   max-height: calc(100dvh - 12rem);
-  /* base.css doubles patchbay's edge for the controls. The grid's frame, lines, crosshairs and cursor are sized from
-     it, so the grid keeps patchbay's 1px. */
-  --pb-border-w: 1px;
 }
 /* On both layouts the page is one viewport high: the header and the Levels box are bands, the grid fills the rest
    edge to edge, and the page does not scroll. The bottom padding stays clear for the Panels link; the phone's
@@ -57,7 +53,6 @@ html:has(.sode-gridpanel) {
   min-height: 0;
 }
 .sode-gridpanel .sode-gridpanel__frame {
-  border-inline: 0;
   max-height: none;
 }
 .sode-gridpanel__scroll {
@@ -65,16 +60,9 @@ html:has(.sode-gridpanel) {
   min-height: 0;
 }
 /* Lines and boxes between the bands have no padding of their own. A kiosk fixes the foot to the bottom instead. */
-.sode-panels:has(.sode-gridpanel) > :is(.sode__hint, .sode-panel__device, .pb-btn),
+.sode-panels:has(.sode-gridpanel) > :is(.sode__hint, .sode-panel__device, .bl-btn),
 :root:not([data-sode-kiosk]) .sode-panels:has(.sode-gridpanel) > .sode-panel__foot {
-  margin: var(--pb-space-4) var(--pb-space-5);
-}
-:root:not([data-layout="phone"]):has(.sode-panels .sode-gridpanel) .sode-lock__who {
-  background: transparent;
-}
-:root:not([data-layout="phone"]) .sode-panels:has(.sode-gridpanel) .sode-panels__title {
-  font-size: calc(2 * var(--pb-text-md));
-  line-height: 1.1;
+  margin: var(--bl-space-4) var(--bl-space-5);
 }
 .sode-gridpanel__scroll {
   overscroll-behavior: none;
@@ -107,41 +95,11 @@ html:has(.sode-gridpanel) {
 :root[data-layout="phone"] .sode-gridpanel__pins {
   display: none;
 }
-/* The phone keeps thin native bars, always shown: auto here lets the ::-webkit-scrollbar rules apply (Chrome ignores
-   them when either property is set). */
-:root[data-layout="phone"] .sode-gridpanel__scroll {
-  scrollbar-color: auto;
-  scrollbar-width: auto;
-}
-:root[data-layout="phone"] .sode-gridpanel__scroll::-webkit-scrollbar {
-  height: 0.88rem;
-  width: 0.88rem;
-}
-:root[data-layout="phone"] .sode-gridpanel__scroll::-webkit-scrollbar-track,
-:root[data-layout="phone"] .sode-gridpanel__scroll::-webkit-scrollbar-corner {
-  background: var(--pb-surface-control);
-}
-:root[data-layout="phone"] .sode-gridpanel__scroll::-webkit-scrollbar-thumb {
-  background-color: color-mix(in oklab, var(--pb-text) 40%, var(--pb-surface-control));
-  border: 0.15rem solid var(--pb-surface-control);
-}
-/* With 2500 sources a thumb in scale would be a few px; Chrome and Safari read its least length from these. */
-:root[data-layout="phone"] .sode-gridpanel__scroll::-webkit-scrollbar-thumb:horizontal {
-  min-width: 6rem;
-}
-:root[data-layout="phone"] .sode-gridpanel__scroll::-webkit-scrollbar-thumb:vertical {
-  min-height: 6rem;
-}
-:root[data-layout="phone"] .sode-gridpanel__scroll::-webkit-scrollbar-thumb:hover,
-:root[data-layout="phone"] .sode-gridpanel__scroll::-webkit-scrollbar-thumb:active {
-  background-color: var(--pb-text-muted);
-}
-@supports not selector(::-webkit-scrollbar) {
-  :root[data-layout="phone"] .sode-gridpanel__scroll {
-    scrollbar-color: color-mix(in oklab, var(--pb-text) 40%, var(--pb-surface-control)) var(--pb-surface-control);
-  }
-}
 .sode-gridpanel__field {
+  /* The patch field (O5): sunken, light in a light theme and dark in a dark one, with a thin crosshair through each
+     crosspoint. */
+  --sode-line: color-mix(in oklab, var(--bl-text) 22%, transparent);
+  --sode-patch-field: var(--bl-surface-sunken);
   display: grid;
   grid-template: 100% / 100%;
   height: calc(var(--sode-name-h) + var(--sode-rows) * var(--sode-xp));
@@ -150,26 +108,9 @@ html:has(.sode-gridpanel) {
 .sode-gridpanel__layer {
   grid-area: 1 / 1;
 }
-/* One crosshair per crosspoint, drawn once on the body under transparent crosspoints, so a fast scroll past the
-   drawn window still shows the lines. The tiles start where the bars end. */
+/* The sunken patch field. Each crosspoint draws its own crosshair (below). */
 .sode-gridpanel__body {
   background-color: var(--sode-patch-field);
-  background-image: linear-gradient(
-      to right,
-      transparent 50%,
-      var(--sode-line) 50%,
-      var(--sode-line) calc(50% + var(--pb-border-w)),
-      transparent calc(50% + var(--pb-border-w))
-    ),
-    linear-gradient(
-      to bottom,
-      transparent 50%,
-      var(--sode-line) 50%,
-      var(--sode-line) calc(50% + var(--pb-border-w)),
-      transparent calc(50% + var(--pb-border-w))
-    );
-  background-position: var(--sode-name-w) var(--sode-name-h);
-  background-size: var(--sode-xp) var(--sode-xp);
   position: relative;
 }
 /* The Drawn line layer: content coordinates, under the sticky bands. The cursor is apart (below). */
@@ -194,7 +135,7 @@ html:has(.sode-gridpanel) {
 }
 .sode-gridpanel__corner {
   align-self: start;
-  background: var(--pb-surface-base);
+  background: var(--bl-surface-base);
   height: calc(var(--sode-name-h) + var(--sode-row-pins) * var(--sode-xp));
   justify-self: start;
   left: 0;
@@ -203,10 +144,11 @@ html:has(.sode-gridpanel) {
   width: calc(var(--sode-name-w) + var(--sode-col-pins) * var(--sode-xp));
   z-index: 4;
 }
-/* A band hides what scrolls under it only where it draws. Only the name bar is opaque here; a pinned crosspoint draws its own field. */
+/* A band hides what scrolls under it only where it draws: the name bar and the corner have the page's fill
+   (web/test/kitlook.test.mjs ALLOW), and a pinned crosspoint draws its own field. */
 .sode-gridpanel__top::before,
 .sode-gridpanel__side::before {
-  background: var(--pb-surface-base);
+  background: var(--bl-surface-base);
   content: "";
   left: 0;
   position: absolute;
@@ -220,30 +162,25 @@ html:has(.sode-gridpanel) {
   height: 100%;
   width: var(--sode-name-w);
 }
-/* A line marks the end of the pinned rows and of the pinned columns. With no pins it has no size. */
-.sode-gridpanel__top::after,
-.sode-gridpanel__side::after,
-.sode-gridpanel__corner::before,
-.sode-gridpanel__corner::after {
-  background: var(--pb-text-muted);
-  content: "";
+/* A rule (bl-divider) marks the end of the pinned rows and of the pinned columns (gridpanelnodes.js gridFrame). With
+   no pins it has no size. */
+.sode-gridpanel__pinrule {
+  margin: 0;
   pointer-events: none;
   position: absolute;
   z-index: 1;
 }
-.sode-gridpanel__top::after,
-.sode-gridpanel__corner::after {
-  height: calc(min(var(--sode-row-pins), 1) * var(--pb-state-border-w));
+.sode-gridpanel__pinrule--y {
+  height: calc(min(var(--sode-row-pins), 1) * var(--bl-state-border-w));
   left: 0;
-  top: calc(var(--sode-name-h) + var(--sode-row-pins) * var(--sode-xp) - var(--pb-state-border-w));
+  top: calc(var(--sode-name-h) + var(--sode-row-pins) * var(--sode-xp) - var(--bl-state-border-w));
   width: 100%;
 }
-.sode-gridpanel__side::after,
-.sode-gridpanel__corner::before {
+.sode-gridpanel__pinrule--x {
   height: 100%;
-  left: calc(var(--sode-name-w) + var(--sode-col-pins) * var(--sode-xp) - var(--pb-state-border-w));
+  left: calc(var(--sode-name-w) + var(--sode-col-pins) * var(--sode-xp) - var(--bl-state-border-w));
   top: 0;
-  width: calc(min(var(--sode-col-pins), 1) * var(--pb-state-border-w));
+  width: calc(min(var(--sode-col-pins), 1) * var(--bl-state-border-w));
 }
 /* A pinned band's box and the box in it that moves by the part of a pin (gridpanelnodes.js bandBox). Each is the size
    of its layer, so a pin is placed as it is in the layer. The boxes take no press; the pins do. A band that scrolls
@@ -257,18 +194,27 @@ html:has(.sode-gridpanel) {
 .sode-gridpanel__shift > * {
   pointer-events: auto;
 }
-.sode-gridpanel__field[data-band-y] .sode-gridpanel__clip--y {
-  clip-path: inset(var(--sode-name-h) 0 0 0);
-}
-.sode-gridpanel__field[data-band-x] .sode-gridpanel__clip--x {
-  clip-path: inset(0 0 0 var(--sode-name-w));
-}
+.sode-gridpanel__field[data-band-y] .sode-gridpanel__clip--y,
+.sode-gridpanel__field[data-band-x] .sode-gridpanel__clip--x,
 .sode-gridpanel__field:is([data-band-x], [data-band-y]) .sode-gridpanel__clip--xy {
-  clip-path: inset(var(--sode-name-h) 0 0 var(--sode-name-w));
+  overflow: hidden;
 }
-.sode-gridpanel__field[data-band-x] :is(.sode-gridpanel__side, .sode-gridpanel__corner) .sode-gridpanel__shift,
-.sode-gridpanel__field[data-band-y] :is(.sode-gridpanel__top, .sode-gridpanel__corner) .sode-gridpanel__shift {
-  will-change: transform;
+.sode-gridpanel__field[data-band-y] .sode-gridpanel__clip--y,
+.sode-gridpanel__field:is([data-band-x], [data-band-y]) .sode-gridpanel__clip--xy {
+  top: var(--sode-name-h);
+}
+.sode-gridpanel__field[data-band-x] .sode-gridpanel__clip--x,
+.sode-gridpanel__field:is([data-band-x], [data-band-y]) .sode-gridpanel__clip--xy {
+  left: var(--sode-name-w);
+}
+/* The box in a clip keeps the layer's place, so a pin is placed as it is in the layer. */
+.sode-gridpanel__field[data-band-y] .sode-gridpanel__clip--y > .sode-gridpanel__shift,
+.sode-gridpanel__field:is([data-band-x], [data-band-y]) .sode-gridpanel__clip--xy > .sode-gridpanel__shift {
+  top: calc(-1 * var(--sode-name-h));
+}
+.sode-gridpanel__field[data-band-x] .sode-gridpanel__clip--x > .sode-gridpanel__shift,
+.sode-gridpanel__field:is([data-band-x], [data-band-y]) .sode-gridpanel__clip--xy > .sode-gridpanel__shift {
+  left: calc(-1 * var(--sode-name-w));
 }
 .sode-gridpanel__probe {
   height: var(--sode-name-h);
@@ -289,51 +235,46 @@ html:has(.sode-gridpanel) {
   position: absolute;
   top: 0;
 }
-/* Names look like patchbay buttons: medium weight, button tracking, the role color mixed into a control with a role
-   bar at the grid edge. */
+/* Names are flat bar tiles (O5, gridpanelnodes.js makeName): the role color mixed into a control, square corners, a
+   gap line in the page fill between names and a role bar on the grid edge (bottom for sources, left for
+   destinations). Hover keeps the fill. A long name wraps. */
 .sode-gridpanel__src,
 .sode-gridpanel__dst {
   align-items: center;
-  border: var(--pb-border-w) solid var(--pb-surface-base);
-  color: var(--pb-text-strong);
+  border: var(--bl-border-w) solid var(--bl-surface-base);
+  box-sizing: border-box;
+  color: var(--bl-text-strong);
   display: flex;
-  font-size: var(--pb-text-sm);
-  font-weight: var(--pb-weight-medium);
+  font-size: var(--bl-text-sm);
+  font-weight: var(--bl-weight-medium);
   justify-content: center;
-  letter-spacing: var(--pb-tracking-button);
-  line-height: var(--pb-leading-tight);
+  letter-spacing: var(--bl-tracking-button);
+  line-height: var(--bl-leading-tight);
+  min-width: 0;
   overflow: hidden;
   overflow-wrap: anywhere;
-  padding: var(--pb-space-1);
+  padding: var(--bl-space-1);
   text-align: center;
-}
-/* As the names: text-sm. */
-:root:not([data-layout="phone"]) .sode-gridpanel__find-input {
-  font-size: var(--pb-text-sm);
-}
-.sode-gridpanel__src,
-.sode-gridpanel__src:hover {
-  background-color: color-mix(in oklab, var(--pb-source) 45%, var(--pb-surface-control));
-  box-shadow: inset 0 calc(var(--pb-rolebar-w) * -1) 0 var(--pb-source);
-}
-.sode-gridpanel__dst,
-.sode-gridpanel__dst:hover {
-  background-color: color-mix(in oklab, var(--pb-dest) 45%, var(--pb-surface-control));
-  box-shadow: inset var(--pb-rolebar-w) 0 0 var(--pb-dest);
+  white-space: normal;
 }
 .sode-gridpanel__src {
+  background-color: color-mix(in oklab, var(--bl-source) 45%, var(--bl-surface-control));
+  box-shadow: inset 0 calc(var(--bl-rolebar-w) * -1) 0 var(--bl-source);
   height: var(--sode-name-h);
-  transform: translateX(calc(var(--sode-name-w) + var(--sode-j) * var(--sode-xp)));
+  left: calc(var(--sode-name-w) + var(--sode-j) * var(--sode-xp));
   width: var(--sode-xp);
 }
 .sode-gridpanel__dst {
+  background-color: color-mix(in oklab, var(--bl-dest) 45%, var(--bl-surface-control));
+  box-shadow: inset var(--bl-rolebar-w) 0 0 var(--bl-dest);
   flex-direction: column;
   height: var(--sode-xp);
   justify-content: center;
-  transform: translateY(calc(var(--sode-name-h) + var(--sode-i) * var(--sode-xp)));
+  top: calc(var(--sode-name-h) + var(--sode-i) * var(--sode-xp));
   width: var(--sode-name-w);
 }
-/* The router number before the name, as in the main page's lists (.sode__num). A pseudo-element, so the name's text is the name alone. Desktop only: phone names are narrow. A destination's number shares the name's line. A source's number has its own line. */
+/* The router number before the name, as in the main page's lists (.sode__num). A span after the name's text, drawn first
+   (order), so the name's first child is the name alone. Desktop only: phone names are narrow. A destination's number shares the name's line. A source's number has its own line. */
 :root:not([data-layout="phone"]) .sode-gridpanel__dst {
   align-content: center;
   flex-direction: row;
@@ -348,24 +289,25 @@ html:has(.sode-gridpanel) {
 :root:not([data-layout="phone"])
   .sode-gridpanel__dst[data-num]:not([data-hide-text])
   > :is(.sode-gridpanel__prot, .sode-gridpanel__held, .sode-gridpanel__other) {
-  padding-inline-start: calc(var(--sode-num-ch, 5) * 0.6 * var(--pb-text-sm) + var(--pb-space-3));
+  padding-inline-start: calc(var(--sode-num-ch, 5) * 0.6 * var(--bl-text-sm) + var(--bl-space-3));
 }
-:root:not([data-layout="phone"]) :is(.sode-gridpanel__src, .sode-gridpanel__dst)[data-num]::before {
-  color: var(--pb-text-muted);
-  content: attr(data-num);
+/* The router number (gridpanelnodes.js makeName) reads before the name. */
+.sode-gridpanel__num {
   flex: none;
-  font-family: var(--pb-font-num);
-  font-weight: var(--pb-weight-normal);
-  letter-spacing: normal;
-  margin-inline-end: var(--pb-space-3);
+  margin-inline-end: var(--bl-space-3);
+  order: -2;
+}
+:root[data-layout="phone"] .sode-gridpanel__num,
+.sode-gridpanel__num:empty {
+  display: none;
 }
 /* Destination names start at one x: the rows start at the bar's edge, and each number is a right-aligned column wide
    enough for most router numbers. */
 :root:not([data-layout="phone"]) .sode-gridpanel__dst {
   justify-content: flex-start;
-  padding-inline-start: var(--pb-space-4);
+  padding-inline-start: var(--bl-space-4);
 }
-:root:not([data-layout="phone"]) .sode-gridpanel__dst[data-num]::before {
+:root:not([data-layout="phone"]) .sode-gridpanel__dst > .sode-gridpanel__num {
   min-width: calc(var(--sode-num-ch, 5) * 1ch);
   text-align: end;
 }
@@ -373,34 +315,31 @@ html:has(.sode-gridpanel) {
   align-content: center;
   flex-wrap: wrap;
 }
-:root:not([data-layout="phone"]) .sode-gridpanel__src[data-num]::before {
+:root:not([data-layout="phone"]) .sode-gridpanel__src > .sode-gridpanel__num {
   flex-basis: 100%;
   margin: 0;
-}
-/* Hide text hides the whole name, its number too; the artwork stands for it. */
-:root:not([data-layout="phone"]) :is(.sode-gridpanel__src, .sode-gridpanel__dst)[data-num][data-hide-text]::before {
-  content: none;
 }
 /* Protected, or the current sources the grid does not show (gridpanelnodes.js paintDstMarks). */
 .sode-gridpanel__prot,
 .sode-gridpanel__other {
   align-items: center;
-  color: var(--pb-text);
+  color: var(--bl-text);
   display: flex;
-  font-size: var(--pb-text-xs);
-  gap: var(--pb-space-1);
+  font-size: var(--bl-text-xs);
+  gap: var(--bl-space-1);
 }
 .sode-gridpanel__prot[hidden],
 .sode-gridpanel__held[hidden],
 .sode-gridpanel__other[hidden] {
   display: none;
 }
-/* The word under a destination with a staged route. A staged route is a change that waits for Take, so it is caution
-   (amber, as Take), with the word. A pick's wash keeps it. */
+/* The word under a destination with a staged route: orange, as a staged destination is on every page (G8,
+   docs/color-roles.md). Amber is Take only. A pick's fill keeps it in the name's ink. */
 .sode-gridpanel__held {
-  color: var(--pb-status-warn);
-  font-size: var(--pb-text-sm);
-  font-weight: var(--pb-weight-bold);
+  color: var(--bl-view);
+  flex: none;
+  font-size: var(--bl-text-sm);
+  font-weight: var(--bl-weight-bold);
 }
 .sode-gridpanel__dst[data-picked] > .sode-gridpanel__held {
   color: inherit;
@@ -408,10 +347,9 @@ html:has(.sode-gridpanel) {
 /* Artwork beside a name (gridpanelnodes.js makeArt). It is the last child but reads first. */
 .sode-gridpanel__art {
   align-items: center;
-  color: var(--pb-text-strong);
   display: inline-flex;
   flex: 0 0 auto;
-  gap: var(--pb-space-1);
+  gap: var(--bl-space-1);
   height: 1.5rem;
   order: -1;
 }
@@ -429,58 +367,61 @@ html:has(.sode-gridpanel) {
   mask-repeat: no-repeat;
   mask-size: contain;
 }
-.sode-gridpanel__art-b {
-  font-family: var(--pb-font-num);
-  font-weight: var(--pb-weight-bold);
-  line-height: 1;
-}
-/* Hide text (gridpanelnodes.js paintArt): the name's Text child has no box of its own, so it goes to no size and stays
-   for screen readers. The artwork grows into the room; the marks keep their size. */
-:is(.sode-gridpanel__src, .sode-gridpanel__dst)[data-hide-text] {
-  font-size: 0;
-}
+/* Hide text (gridpanelnodes.js paintArt): the name's words are bl-sr-only, so they stay for screen readers. The
+   artwork grows into the room; the marks keep their size. */
 [data-hide-text] > .sode-gridpanel__art {
-  font-size: var(--pb-text-lg);
   height: 2.25rem;
 }
 [data-hide-text] > .sode-gridpanel__art .sode-gridpanel__art-a {
   width: 2.25rem;
 }
+/* A crosspoint is a bare button on the patch field (O5, gridpanelnodes.js makeXp), the whole crosspoint's room. No
+   hover wash: the cursor ring marks the one under the pointer. */
 .sode-gridpanel__xp {
-  background: transparent;
+  background-color: transparent;
   border: 0;
   cursor: pointer;
   display: grid;
+  /* One cell the size of the button, so the pie's % has room. */
+  grid-template: 100% / 100%;
   height: var(--sode-xp);
+  left: calc(var(--sode-name-w) + var(--sode-j) * var(--sode-xp));
+  min-width: 0;
   padding: 0;
   place-items: center;
-  transform: translate(calc(var(--sode-name-w) + var(--sode-j) * var(--sode-xp)), calc(var(--sode-name-h) + var(--sode-i) * var(--sode-xp)));
+  top: calc(var(--sode-name-h) + var(--sode-i) * var(--sode-xp));
   width: var(--sode-xp);
 }
-/* No hover wash on a crosspoint: the cursor ring already marks the one under the pointer. */
-/* A pinned crosspoint sits in a sticky band over what scrolls, so it draws the field and its own crosshair. */
-:is(.sode-gridpanel__top, .sode-gridpanel__side, .sode-gridpanel__corner) .sode-gridpanel__xp {
-  background-color: var(--sode-patch-field);
+/* Each crosspoint draws its own crosshair, so only the crosspoints that show are drawn. A crosshair tiled across the
+   whole field body cost about 8 times the raster time of a Find glide at 2500 by 750 (a mask or one repeating gradient
+   cost as much). */
+.sode-gridpanel__xp {
   background-image: linear-gradient(var(--sode-line), var(--sode-line)), linear-gradient(var(--sode-line), var(--sode-line));
   background-position: center;
   background-repeat: no-repeat;
   background-size:
-    var(--pb-border-w) 100%,
-    100% var(--pb-border-w);
+    var(--bl-border-w) 100%,
+    100% var(--bl-border-w);
+}
+/* A pinned crosspoint sits in a sticky band over what scrolls, so it draws the field too. */
+:is(.sode-gridpanel__top, .sode-gridpanel__side, .sode-gridpanel__corner) .sode-gridpanel__xp {
+  background-color: var(--sode-patch-field);
 }
 /* A source that tie lines feed: the short Via mark in the corner, with the chain in the tip (gridpanelnodes.js). Tie
-   lines use --pb-tieline only (docs/color-roles.md). A press preview's number and the Skip word take the place while
+   lines use --bl-tieline only (docs/color-roles.md). A press preview's number and the Skip word take the place while
    they show. */
 .sode-gridpanel__xp[data-tie-via]:not([data-n], [data-skip])::after {
-  border: var(--pb-border-w) solid var(--pb-tieline);
-  color: var(--pb-text-strong);
+  border: var(--bl-border-w) solid var(--bl-tieline);
+  color: var(--bl-text-strong);
   content: "Via";
-  font-size: var(--pb-text-xs);
-  inset: auto var(--pb-space-1) var(--pb-space-1) auto;
+  font-size: var(--bl-text-xs);
+  inset: auto var(--bl-space-1) var(--bl-space-1) auto;
   line-height: 1;
-  padding: 0 var(--pb-space-1);
+  padding: 0 var(--bl-space-1);
   position: absolute;
 }
+/* A routed crosspoint is its pie alone on the field. The kit's routed tint (--bl-current-idle) has the source sage's
+   hue in both themes (OKLCH 163 against 167, 168 against 169), so it would read as a source. */
 /* Two thirds of the crosspoint. */
 .sode-gridpanel__pie {
   clip-path: circle(50%);
@@ -494,7 +435,7 @@ html:has(.sode-gridpanel) {
   animation: none;
 }
 .sode-gridpanel__xp[data-s="staged"] {
-  animation: sode-panel-pulse var(--panel-pulse-s) ease-in-out infinite;
+  animation: sode-panel-pulse 2s ease-in-out infinite;
 }
 /* The row and the column of a staged route (gridpanelnodes.js paintXp): a band through the middle of each crosspoint in
    the role color, so the eye goes from the staged ring to its names. This band is the spec, as the owner accepted it:
@@ -511,16 +452,16 @@ html:has(.sode-gridpanel) {
   width: 100%;
 }
 .sode-gridpanel__xp[data-staged-row]:not([data-s="staged"])::before {
-  background-image: linear-gradient(color-mix(in oklab, var(--pb-dest) 55%, transparent), color-mix(in oklab, var(--pb-dest) 55%, transparent));
+  background-image: linear-gradient(color-mix(in oklab, var(--bl-dest) 55%, transparent), color-mix(in oklab, var(--bl-dest) 55%, transparent));
   background-size: 100% 30%;
 }
 .sode-gridpanel__xp[data-staged-col]:not([data-s="staged"])::before {
-  background-image: linear-gradient(color-mix(in oklab, var(--pb-source) 55%, transparent), color-mix(in oklab, var(--pb-source) 55%, transparent));
+  background-image: linear-gradient(color-mix(in oklab, var(--bl-source) 55%, transparent), color-mix(in oklab, var(--bl-source) 55%, transparent));
   background-size: 30% 100%;
 }
 .sode-gridpanel__xp[data-staged-row][data-staged-col]:not([data-s="staged"])::before {
-  background-image: linear-gradient(color-mix(in oklab, var(--pb-dest) 55%, transparent), color-mix(in oklab, var(--pb-dest) 55%, transparent)),
-    linear-gradient(color-mix(in oklab, var(--pb-source) 55%, transparent), color-mix(in oklab, var(--pb-source) 55%, transparent));
+  background-image: linear-gradient(color-mix(in oklab, var(--bl-dest) 55%, transparent), color-mix(in oklab, var(--bl-dest) 55%, transparent)),
+    linear-gradient(color-mix(in oklab, var(--bl-source) 55%, transparent), color-mix(in oklab, var(--bl-source) 55%, transparent));
   background-size:
     100% 30%,
     30% 100%;
@@ -528,11 +469,11 @@ html:has(.sode-gridpanel) {
 /* The staged ring: a full ring 4 px wide in the strong text color with a light wash, 80% of the crosspoint, so a staged
    crosspoint reads from across the room whatever its levels. The bands leave its own crosspoint to it. */
 .sode-gridpanel__xp[data-s="staged"]::before {
-  /* A gradient, not a border: patchbay has no round corners. The cursor ring is drawn the same way. */
+  /* A gradient, not a border: Sode draws no round corners (web/test/rules.test.mjs). The cursor ring is drawn the same way. */
   background: radial-gradient(
     closest-side,
-    color-mix(in oklab, var(--pb-text-strong) 12%, transparent) calc(100% - 4 * var(--pb-border-w)),
-    var(--pb-text-strong) calc(100% - 4 * var(--pb-border-w))
+    color-mix(in oklab, var(--bl-text-strong) 12%, transparent) calc(100% - 4 * var(--bl-border-w)),
+    var(--bl-text-strong) calc(100% - 4 * var(--bl-border-w))
   );
   clip-path: circle(50%);
   content: "";
@@ -546,10 +487,9 @@ html:has(.sode-gridpanel) {
    their own. */
 .sode-gridpanel__stage {
   display: none;
-  height: calc(80% - 8 * var(--pb-border-w));
-  mask: radial-gradient(circle closest-side, transparent 60%, var(--pb-text-strong) 61%, var(--pb-text-strong) 100%, transparent 100%);
-  opacity: 1;
-  width: calc(80% - 8 * var(--pb-border-w));
+  height: calc(80% - 8 * var(--bl-border-w));
+  mask: radial-gradient(circle closest-side, transparent 60%, var(--bl-text-strong) 61%, var(--bl-text-strong) 100%, transparent 100%);
+  width: calc(80% - 8 * var(--bl-border-w));
 }
 .sode-gridpanel__xp[data-s="staged"]::before,
 .sode-gridpanel__xp[data-s="staged"] > .sode-gridpanel__stage {
@@ -562,22 +502,16 @@ html:has(.sode-gridpanel) {
 .sode-gridpanel__stage {
   grid-area: 1 / 1;
 }
-/* A protected destination's crosspoints refuse a press. They are a grey field with the grid lines drawn again on it, so
+/* A protected destination's crosspoints refuse a press. They are a grey band of the field with their crosshairs, so
    the row reads as part of the grid and not as a hole in it. */
 .sode-gridpanel__xp[aria-disabled="true"] {
-  background-color: color-mix(in oklab, var(--pb-text) 8%, var(--sode-patch-field));
-  background-image: linear-gradient(var(--sode-line), var(--sode-line)), linear-gradient(var(--sode-line), var(--sode-line));
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size:
-    var(--pb-border-w) 100%,
-    100% var(--pb-border-w);
+  background-color: color-mix(in oklab, var(--bl-text) 8%, var(--sode-patch-field));
   cursor: not-allowed;
 }
 /* A staged route left out of the take (gridpanelrights.js): a still dashed ring, no pulse. */
 .sode-gridpanel__xp[data-s="left-out"] {
-  outline: var(--pb-border-w) dashed var(--pb-text-strong);
-  outline-offset: calc(var(--pb-space-2) * -1);
+  outline: var(--bl-border-w) dashed var(--bl-text-strong);
+  outline-offset: calc(var(--bl-space-2) * -1);
 }
 /* The cursor (gridpanelcursor.js): one node moved by transform, never eased. On a crosspoint it is a ring that grows
    and shrinks; on a bar it is an outline. With the overlay it is under the sticky bands; on a bar or pinned item it is
@@ -596,14 +530,14 @@ html:has(.sode-gridpanel) {
 }
 /* The box on a bar shows only after a key move (data-keys, gridpanelrun.js setCursor), never for the pointer. */
 .sode-gridpanel__cursor[data-keys][data-bar] {
-  outline: calc(var(--pb-border-w) * 3) solid var(--pb-accent);
-  outline-offset: calc(var(--pb-border-w) * -3);
+  outline: calc(var(--bl-border-w) * 3) solid var(--bl-accent);
+  outline-offset: calc(var(--bl-border-w) * -3);
 }
 /* The ring runs the panel pulse itself, so it grows and shrinks in one phase with the staged rings and the armed
    Take (gridpanelnodes.js joinPulse). */
 .sode-gridpanel__ring {
-  animation: sode-panel-pulse var(--panel-pulse-s) ease-in-out infinite;
-  background: radial-gradient(closest-side, transparent calc(100% - 0.25rem), var(--pb-accent) calc(100% - 0.25rem));
+  animation: sode-panel-pulse 2s ease-in-out infinite;
+  background: radial-gradient(closest-side, transparent calc(100% - 0.25rem), var(--bl-accent) calc(100% - 0.25rem));
   clip-path: circle(50%);
   height: 92%;
   scale: calc(0.82 + var(--pulse) * 0.18);
@@ -623,35 +557,36 @@ html:has(.sode-gridpanel) {
     animation: none;
   }
 }
-/* Picked names (gridpanelpick.js): a wash and a bar, so a pick reads apart from a target outline. */
+/* Picked names (gridpanelpick.js): the solid role color and a ring, so a pick reads apart from a target outline. */
 .sode-gridpanel__src,
 .sode-gridpanel__dst {
   cursor: pointer;
 }
 .sode-gridpanel__src[data-picked] {
-  background-color: var(--pb-source);
-  box-shadow: inset 0 0 0 calc(var(--pb-border-w) * 2) var(--pb-text-strong);
+  background-color: var(--bl-source);
+  box-shadow: inset 0 0 0 calc(var(--bl-border-w) * 2) var(--bl-text-strong);
 }
 .sode-gridpanel__dst[data-picked] {
-  background-color: var(--pb-dest);
-  box-shadow: inset 0 0 0 calc(var(--pb-border-w) * 2) var(--pb-text-strong);
+  background-color: var(--bl-dest);
+  box-shadow: inset 0 0 0 calc(var(--bl-border-w) * 2) var(--bl-text-strong);
 }
-/* Find matches (gridpanelfind.js): an amber wash and bar, apart from a pick's accent. Picked wins where both apply. */
+/* Find matches (gridpanelfind.js): an accent wash and bar, since a found result is the accent's job
+   (docs/color-roles.md). Amber stays for Take and staged routes. Picked wins where both apply. */
 .sode-gridpanel__src[data-found]:not([data-picked]),
 .sode-gridpanel__dst[data-found]:not([data-picked]) {
-  background-color: color-mix(in oklab, var(--pb-status-warn-fill) 35%, var(--pb-surface-raised));
-  box-shadow: inset 0 calc(var(--pb-border-w) * -4) 0 var(--pb-status-warn-fill);
+  background-color: color-mix(in oklab, var(--bl-accent) 35%, var(--bl-surface-raised));
+  box-shadow: inset 0 calc(var(--bl-border-w) * -4) 0 var(--bl-accent);
 }
 .sode-gridpanel__dst[data-found]:not([data-picked]) {
-  box-shadow: inset calc(var(--pb-border-w) * 4) 0 0 var(--pb-status-warn-fill);
+  box-shadow: inset calc(var(--bl-border-w) * 4) 0 0 var(--bl-accent);
 }
 /* What Find or a jump went to pulses (gridpanelview.js goTo; HIT_MS there is 3 x 0.45s): a ring in the strong text
    color round each name and round the crosspoint, with no change to their own colors. Two equal animations, so a
    new hit restarts the pulse on a node that has the last one. All parts get the attribute at once, so one phase. */
 .sode-gridpanel__src[data-hit],
 .sode-gridpanel__dst[data-hit] {
-  outline: calc(var(--pb-border-w) * 3) solid transparent;
-  outline-offset: calc(var(--pb-border-w) * -3);
+  outline: calc(var(--bl-border-w) * 3) solid transparent;
+  outline-offset: calc(var(--bl-border-w) * -3);
 }
 .sode-gridpanel__src[data-hit="0"],
 .sode-gridpanel__dst[data-hit="0"] {
@@ -663,17 +598,17 @@ html:has(.sode-gridpanel) {
 }
 @keyframes sode-gridpanel-hit-a {
   50% {
-    outline-color: var(--pb-text-strong);
+    outline-color: var(--bl-text-strong);
   }
 }
 @keyframes sode-gridpanel-hit-b {
   50% {
-    outline-color: var(--pb-text-strong);
+    outline-color: var(--bl-text-strong);
   }
 }
 /* On the crosspoint the ring is the staged ring's shape (.sode-gridpanel__stage), in the strong text color. */
 .sode-gridpanel__xp[data-hit] > .sode-gridpanel__stage {
-  background: var(--pb-text-strong);
+  background: var(--bl-text-strong);
   display: block;
   opacity: 0;
 }
@@ -697,7 +632,7 @@ html:has(.sode-gridpanel) {
   .sode-gridpanel__src[data-hit],
   .sode-gridpanel__dst[data-hit] {
     animation: none;
-    outline-color: var(--pb-text-strong);
+    outline-color: var(--bl-text-strong);
   }
   .sode-gridpanel__xp[data-hit] > .sode-gridpanel__stage {
     animation: none;
@@ -708,12 +643,12 @@ html:has(.sode-gridpanel) {
 .sode-gridpanel__head {
   box-sizing: border-box;
   display: grid;
-  gap: var(--pb-space-1);
+  gap: var(--bl-space-1);
   grid-template-columns: minmax(0, 1fr) auto auto;
   grid-template-rows: 1fr auto auto;
   height: var(--sode-name-h);
   left: 0;
-  padding: var(--pb-space-1);
+  padding: var(--bl-space-1);
   position: absolute;
   top: 0;
   width: var(--sode-name-w);
@@ -721,7 +656,7 @@ html:has(.sode-gridpanel) {
 .sode-gridpanel__find {
   align-items: center;
   display: flex;
-  gap: var(--pb-space-1);
+  gap: var(--bl-space-1);
   grid-column: 1 / 3;
 }
 .sode-gridpanel__head > .sode-gridpanel__label {
@@ -738,13 +673,23 @@ html:has(.sode-gridpanel) {
 .sode-gridpanel__head:has(> .sode-gridpanel__find-mode) > .sode-gridpanel__label--dst {
   grid-column: 1;
 }
-/* Read from the bottom up, as a spine label is. */
+/* At the corner's top end, next to the Source bar. */
 .sode-gridpanel__head > .sode-gridpanel__label--src {
+  align-self: start;
+  grid-column: 1 / -1;
+  grid-row: 1;
+  justify-self: end;
+}
+/* On the desktop the Sources word runs up the corner's right edge, beside the Source bar, read from the bottom up as a
+   spine label is. sideways-lr keeps the arrow glyph pointing along the bar; a browser without it reads top down. */
+:root:not([data-layout="phone"]) .sode-gridpanel__head > .sode-gridpanel__label--src {
+  align-self: stretch;
   grid-column: 3;
   grid-row: 1 / -1;
+  justify-self: stretch;
   min-height: 0;
-  rotate: 180deg;
   writing-mode: vertical-rl;
+  writing-mode: sideways-lr;
 }
 .sode-gridpanel__find-field {
   flex: 1;
@@ -752,33 +697,28 @@ html:has(.sode-gridpanel) {
   position: relative;
 }
 .sode-gridpanel__find-input {
-  font-size: var(--pb-text-sm);
   height: 1.8rem;
-  padding-inline-end: var(--pb-space-9);
+  padding-inline-end: var(--bl-space-9);
   text-overflow: ellipsis;
-  -webkit-user-select: text;
   user-select: text;
   width: 100%;
 }
 .sode-gridpanel__find-count,
 .sode-gridpanel__find-key {
+  height: max-content;
+  inset-block: 0;
+  margin-block: auto;
   pointer-events: none;
   position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
 }
 .sode-gridpanel__find-key {
-  opacity: 0.7;
-  right: var(--pb-space-2);
+  right: var(--bl-space-2);
 }
 .sode-gridpanel__find-count {
-  color: var(--pb-text);
-  font-family: var(--pb-font-num);
-  font-size: var(--pb-text-xs);
-  right: var(--pb-space-9);
+  right: var(--bl-space-9);
 }
 .sode-gridpanel__find[data-counted] .sode-gridpanel__find-input {
-  padding-inline-end: calc(var(--pb-space-10) * 2 + var(--pb-space-5));
+  padding-inline-end: calc(var(--bl-space-10) * 2 + var(--bl-space-5));
 }
 .sode-gridpanel__find-step {
   flex: none;
@@ -793,68 +733,52 @@ html:has(.sode-gridpanel) {
 /* On the desktop the step buttons sit inside the box, between the count and the key, so a box with text keeps the
    width of an empty one and the boxes keep one right edge. */
 :root:not([data-layout="phone"]) .sode-gridpanel__find {
-  /* The steps end past the key (about 1rem wide at --pb-space-2 from the edge). */
-  --sode-steps-end: calc(var(--pb-space-8) + var(--pb-space-1));
+  /* The steps end past the key (about 1.3rem wide at --bl-space-2 from the edge). */
+  --sode-steps-end: var(--bl-space-9);
   --sode-step-w: 1.5rem;
   position: relative;
 }
 :root:not([data-layout="phone"]) .sode-gridpanel__find-step {
   inset-inline-end: var(--sode-steps-end);
+  margin-block: auto;
   position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
+  inset-block: 0;
   width: var(--sode-step-w);
 }
 :root:not([data-layout="phone"]) .sode-gridpanel__find-step[data-dir="-1"] {
   inset-inline-end: calc(var(--sode-steps-end) + var(--sode-step-w));
 }
 :root:not([data-layout="phone"]) .sode-gridpanel__find[data-counted] .sode-gridpanel__find-count {
-  right: calc(var(--sode-steps-end) + 2 * var(--sode-step-w) + var(--pb-space-1));
+  right: calc(var(--sode-steps-end) + 2 * var(--sode-step-w) + var(--bl-space-1));
 }
 :root:not([data-layout="phone"]) .sode-gridpanel__find[data-counted] .sode-gridpanel__find-input {
-  padding-inline-end: calc(var(--sode-steps-end) + 2 * var(--sode-step-w) + var(--pb-space-10) + var(--pb-space-9));
+  padding-inline-end: calc(var(--sode-steps-end) + 2 * var(--sode-step-w) + var(--bl-space-10) + var(--bl-space-9));
 }
 /* Find or Filter (gridpanelfindbox.js): Find, the switch, Filter. The mode now on has the strong word. Its own
    cell in the band; in the grid's corner when the run has no band. */
 .sode-gridpanel__find-mode {
   align-items: center;
   display: flex;
-  font-size: var(--pb-text-xs);
-  gap: var(--pb-space-2);
+  flex: 1 1 auto;
+  gap: var(--bl-space-2);
   grid-column: 2;
   grid-row: 3;
   min-height: 0;
 }
 /* A wider track; base.css centres the knob. */
-.sode-gridpanel__find-mode > .pb-switch__input {
+.sode-gridpanel__find-mode > .bl-switch__input {
   --sode-switch-w: 2.5rem;
 }
 .sode-gridpanel__find-side {
-  color: var(--pb-text-muted);
   cursor: pointer;
-  display: inline-grid;
-  line-height: 1.2;
   text-align: center;
-}
-/* A hidden bold copy of the word keeps its width, so the band does not move when the word goes bold. */
-.sode-gridpanel__find-side::after {
-  content: attr(data-word);
-  font-weight: var(--pb-weight-bold);
-  height: 0;
-  overflow: hidden;
-  visibility: hidden;
-}
-.sode-gridpanel__find-mode[data-mode="find"] > [data-side="find"],
-.sode-gridpanel__find-mode[data-mode="filter"] > [data-side="filter"] {
-  color: var(--pb-text-strong);
-  font-weight: var(--pb-weight-bold);
 }
 /* A phone has no keys to show. */
 :root[data-layout="phone"] .sode-gridpanel__find-key {
   display: none;
 }
 :root[data-layout="phone"] .sode-gridpanel__find-input {
-  padding-inline-end: var(--pb-space-3);
+  padding-inline-end: var(--bl-space-3);
 }
 /* The cursor shows where focus is. Chrome gives a clicked crosspoint or name :focus-visible at the next key, which draws a second, box-shaped cursor. */
 .sode-gridpanel__scroll:focus,
@@ -862,64 +786,65 @@ html:has(.sode-gridpanel) {
   outline: none;
 }
 /* The names and numbered crosspoints that the press under the pointer stages. A crosspoint is absolute, so its
-   number needs no position of its own. */
-.sode-gridpanel__src[data-target],
-.sode-gridpanel__dst[data-target] {
-  outline: calc(var(--pb-border-w) * 3) solid var(--pb-text-strong);
-  outline-offset: calc(var(--pb-border-w) * -3);
+   number needs no position of its own. The Grid popup marks its names with the one cursor look (gridpopup.css). */
+:is(.sode-gridpanel__src, .sode-gridpanel__dst)[data-target]:not(.sode-gridpop *) {
+  outline: calc(var(--bl-border-w) * 3) solid var(--bl-text-strong);
+  outline-offset: calc(var(--bl-border-w) * -3);
 }
 /* The names of the crosspoint under the cursor, while no press preview outlines targets (gridpanelview.js). */
-:root:not([data-layout="phone"]) .sode-gridpanel__field:not([data-marked], [data-touch]) :is(.sode-gridpanel__src, .sode-gridpanel__dst)[data-cue] {
-  outline: calc(var(--pb-border-w) * 3) solid var(--pb-text-strong);
-  outline-offset: calc(var(--pb-border-w) * -3);
+:root:not([data-layout="phone"])
+  .sode-gridpanel__field:not([data-marked], [data-touch])
+  :is(.sode-gridpanel__src, .sode-gridpanel__dst)[data-cue]:not(.sode-gridpop *) {
+  outline: calc(var(--bl-border-w) * 3) solid var(--bl-text-strong);
+  outline-offset: calc(var(--bl-border-w) * -3);
 }
 .sode-gridpanel__xp[data-n]::before {
-  --sode-mark: var(--pb-text-strong);
+  --sode-mark: var(--bl-text-strong);
   background: radial-gradient(
     circle closest-side,
-    color-mix(in oklab, var(--pb-text-strong) 12%, transparent) calc(100% - 0.2rem),
+    color-mix(in oklab, var(--bl-text-strong) 12%, transparent) calc(100% - 0.2rem),
     var(--sode-mark) calc(100% - 0.2rem) 100%,
     transparent 100%
   );
   content: "";
-  inset: var(--pb-space-3);
+  inset: var(--bl-space-3);
   position: absolute;
 }
 .sode-gridpanel__xp[data-n]::after {
-  color: var(--pb-text-strong);
+  color: var(--bl-text-strong);
   content: attr(data-n);
-  font-family: var(--pb-font-num);
-  font-size: var(--pb-text-xs);
-  font-weight: var(--pb-weight-bold);
-  inset: var(--pb-space-1) auto auto var(--pb-space-2);
+  font-family: var(--bl-font-num);
+  font-size: var(--bl-text-xs);
+  font-weight: var(--bl-weight-bold);
+  inset: var(--bl-space-1) auto auto var(--bl-space-2);
   line-height: 1;
   position: absolute;
   z-index: 1;
 }
 /* Past the 128 cap the press stages nothing, so its targets show in the error color. */
 .sode-gridpanel__field[data-over] .sode-gridpanel__xp[data-n]::before {
-  --sode-mark: var(--pb-status-error);
+  --sode-mark: var(--bl-status-error);
 }
 .sode-gridpanel__field[data-over] [data-target] {
-  outline-color: var(--pb-status-error);
+  outline-color: var(--bl-status-error);
 }
 .sode-gridpanel__field[data-over] .sode-gridpanel__xp[data-n]::after {
-  color: var(--pb-status-error);
+  color: var(--bl-status-error);
 }
 /* A previewed name carries its crosspoint's number in the same look (gridpanelnodes.js pairNumbers). */
 :is(.sode-gridpanel__src, .sode-gridpanel__dst)[data-n]::after {
-  color: var(--pb-text-strong);
+  color: var(--bl-text-strong);
   content: attr(data-n);
-  font-family: var(--pb-font-num);
-  font-size: var(--pb-text-xs);
-  font-weight: var(--pb-weight-bold);
-  inset: var(--pb-space-1) auto auto var(--pb-space-2);
+  font-family: var(--bl-font-num);
+  font-size: var(--bl-text-xs);
+  font-weight: var(--bl-weight-bold);
+  inset: var(--bl-space-1) auto auto var(--bl-space-2);
   letter-spacing: normal;
   line-height: 1;
   position: absolute;
 }
 .sode-gridpanel__field[data-over] :is(.sode-gridpanel__src, .sode-gridpanel__dst)[data-n]::after {
-  color: var(--pb-status-error);
+  color: var(--bl-status-error);
 }
 /* A Drawn line (gridpanelline.js), in content px over the crosspoints and under the sticky bands. */
 .sode-gridpanel__lines {
@@ -933,29 +858,25 @@ html:has(.sode-gridpanel) {
   display: none;
 }
 .sode-gridpanel__line {
-  stroke: var(--pb-accent);
+  stroke: var(--bl-accent);
   stroke-linecap: round;
   stroke-width: 0.25rem;
 }
 .sode-gridpanel__field[data-over] .sode-gridpanel__line {
-  stroke: var(--pb-status-error);
+  stroke: var(--bl-status-error);
 }
 /* A protected row that a line passes over: skipped, with the word, as a mark alone could read as a target. */
 .sode-gridpanel__xp[data-skip] {
-  outline: calc(var(--pb-border-w) * 2) dashed var(--pb-status-warn);
-  outline-offset: calc(var(--pb-border-w) * -3);
+  outline: calc(var(--bl-border-w) * 2) dashed var(--bl-status-warn);
+  outline-offset: calc(var(--bl-border-w) * -3);
 }
 .sode-gridpanel__xp[data-skip]::after {
-  color: var(--pb-status-warn);
+  color: var(--bl-status-warn);
   content: "Skip";
-  font-size: var(--pb-text-xs);
-  inset: auto auto var(--pb-space-1) var(--pb-space-1);
+  font-size: var(--bl-text-xs);
+  inset: auto auto var(--bl-space-1) var(--bl-space-1);
   line-height: 1;
   position: absolute;
-}
-/* A long-press on touch starts a line, so no callout or magnifier. */
-.sode-gridpanel__scroll {
-  -webkit-touch-callout: none;
 }
 
 /* The Levels box (levelbox.js): input above, chips in two rows with V two rows high as on the main page (base.css). */
@@ -963,42 +884,26 @@ html:has(.sode-gridpanel) {
    is no taller than the picks. */
 .sode-gridpanel__levels {
   /* The height of the two rows of picks. All, Clear and Take use it, so they line up with the picks. */
-  --sode-pick: calc(var(--pb-space-10) + var(--pb-space-1));
-  --sode-picks-h: calc(2 * var(--sode-pick) + var(--pb-space-1));
+  --sode-pick: calc(var(--bl-space-10) + var(--bl-space-1));
+  --sode-picks-h: calc(2 * var(--sode-pick) + var(--bl-space-1));
+  --sode-level-size: var(--sode-pick);
   align-items: start;
-  column-gap: var(--pb-space-2);
+  column-gap: var(--bl-space-2);
   display: grid;
   grid-template-columns: auto auto;
   justify-content: start;
-  margin-bottom: var(--pb-space-3);
-  row-gap: var(--pb-space-1);
+  margin-bottom: var(--bl-space-3);
+  row-gap: var(--bl-space-1);
 }
-.sode-gridpanel__levels .sode__pick {
-  font-size: var(--pb-text-md);
-  height: var(--sode-pick);
-  min-width: var(--sode-pick);
-}
-/* A disabled pick (an empty panel, gridpanelempty.js) has patchbay's disabled button look (.pb-btn:disabled). */
-.sode-gridpanel__levels .sode__pick:disabled {
-  background-color: var(--pb-surface-control);
-  box-shadow: none;
-  border-color: var(--pb-text-disabled);
-  color: var(--pb-text-disabled);
-  cursor: not-allowed;
-}
-.sode-gridpanel__levels .pb-btn.sode__all {
+.sode-gridpanel__levels .bl-btn.sode__all {
   height: var(--sode-picks-h);
-  padding: 0 var(--pb-space-3);
+  padding: 0 var(--bl-space-3);
 }
 /* A narrow mouse window keeps the main page's pick sizes, so the picks fit. */
 @media (max-width: 48rem) {
-  .sode-gridpanel__levels .sode__pick {
-    font-size: var(--pb-text-xs);
-    height: calc(var(--pb-space-8) + var(--pb-space-1));
-    min-width: calc(var(--pb-space-8) + var(--pb-space-1));
-  }
   .sode-gridpanel__levels {
-    --sode-picks-h: calc(2 * (var(--pb-space-8) + var(--pb-space-1)) + var(--pb-space-1));
+    --sode-pick: calc(var(--bl-space-8) + var(--bl-space-1));
+    --sode-picks-h: calc(2 * (var(--bl-space-8) + var(--bl-space-1)) + var(--bl-space-1));
   }
 }
 .sode-gridpanel__levels[hidden] {
@@ -1020,8 +925,6 @@ html:has(.sode-gridpanel) {
 }
 .sode-gridpanel__take {
   align-self: end;
-  font-family: var(--pb-font-num);
-  font-variant-numeric: tabular-nums;
   grid-column: 3;
   grid-row: 1 / 4;
   justify-self: end;
@@ -1039,15 +942,15 @@ html:has(.sode-gridpanel) {
 .sode-gridpanel__note {
   display: flex;
   flex-direction: column;
-  font-size: var(--pb-text-xs);
-  gap: var(--pb-space-1);
+  gap: var(--bl-space-1);
   grid-column: 1 / 3;
   grid-row: 4;
   min-width: 0;
 }
 .sode-gridpanel__chip {
   align-self: start;
-  font-size: var(--pb-text-xs);
+  /* The full chip's end padding: the small chip's is so narrow that the words seem to touch the rim. */
+  padding-inline-end: var(--bl-space-3);
 }
 /* The note keeps its height as its words change, so the grid below does not move: one line, and an empty chip
    keeps its room. */
@@ -1061,19 +964,15 @@ html:has(.sode-gridpanel) {
   display: inline-flex;
   visibility: hidden;
 }
-/* A zero-width space gives an empty chip its line height. */
-.sode-gridpanel__chip::before {
-  content: "\200b";
-}
 .sode-gridpanel__take[hidden] {
   display: none;
 }
 /* Outside the grid, so it runs the pulse itself, in step with the staged crosspoints (gridpaneltake.js). */
 .sode-gridpanel__take.sode-panel__take--armed {
-  animation: sode-panel-pulse var(--panel-pulse-s) ease-in-out infinite;
-  background-color: color-mix(in oklab, var(--pb-commit-hover) calc(var(--pulse) * 100%), var(--pb-commit));
+  animation: sode-panel-pulse 2s ease-in-out infinite;
+  background-color: color-mix(in oklab, var(--bl-commit-fill-hover) calc(var(--pulse) * 100%), var(--bl-commit-fill));
   box-shadow: none;
-  color: var(--pb-text-on-accent);
+  color: var(--bl-text-on-commit);
 }
 @media (prefers-reduced-motion: reduce) {
   .sode-gridpanel__take.sode-panel__take--armed {
@@ -1085,12 +984,11 @@ html:has(.sode-gridpanel) {
   /* The column beside the picks is what is left of a narrow phone, so Take fills it and does not cover All. */
   justify-self: stretch;
   min-width: 0;
-  padding-inline: var(--pb-space-3);
+  padding-inline: var(--bl-space-3);
 }
 /* The phone keeps a plain one-line Levels box, as its main page does. */
 :root[data-layout="phone"] .sode-gridpanel__levels > .sode__input {
-  font-size: var(--pb-text-sm);
-  height: var(--pb-control-h);
+  height: var(--bl-control-h);
 }
 .sode-gridpanel__levels > .sode__input {
   max-width: 20rem;
@@ -1104,13 +1002,13 @@ html:has(.sode-gridpanel) {
   align-items: baseline;
   display: flex;
   flex: 1 1 auto;
-  gap: var(--pb-space-5);
+  gap: var(--bl-space-5);
   min-width: 0;
 }
 .sode-gridpanel__name {
   align-items: baseline;
   display: flex;
-  gap: var(--pb-space-4);
+  gap: var(--bl-space-4);
   min-width: 0;
 }
 /* The note beside Take counts the staged routes, so the header leaves the count out. */
@@ -1118,8 +1016,12 @@ html:has(.sode-gridpanel) {
 .sode-gridpanel__id > [hidden] {
   display: none;
 }
-/* A Grid panel is always full width, and Kiosk mode is a panel setting, so the header has neither button. */
+/* A Grid panel is always full width, and Kiosk mode is a panel setting, so the header has neither button.
+   The page is the deck's query container: a media query's rem is always 16 px, but a container query's rem is the
+   root's, so the deck's narrow-window steps follow the viewer's Scale. The page is as wide as the window. The steps
+   are a ninth wider than when the page's root was 90%, since the owner kept the larger Grid. */
 .sode-panels:has(.sode-gridpanel) {
+  container: sode-gridpage / inline-size;
   max-width: none;
 }
 .sode-panels:has(.sode-gridpanel) :is(#panel-full, #panel-kiosk) {
@@ -1127,8 +1029,9 @@ html:has(.sode-gridpanel) {
 }
 /* The main page's status block, at the header row's right end here. Kiosk mode hides it with the header. */
 .sode-gridpanel__headrow > .sode__conn {
-  background: none;
-  flex: none;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  min-width: 0;
   inset: auto;
   padding: 0;
   position: relative;
@@ -1145,35 +1048,19 @@ html:has(.sode-gridpanel) {
 }
 /* In the header buttons (panelfull.js), the Panels link is a header button, not the fixed footer, so the page needs no strip. */
 :root:not([data-layout="phone"]) :is(.sode-panels__head, .sode-gridpanel__tools) .sode-panels__home {
-  background: none;
   padding: 0;
   position: static;
 }
 :root:not([data-layout="phone"]) .sode-panels:has(.sode-gridpanel__deck .sode-panels__home) {
   padding-bottom: 0;
 }
-/* At the top of the deck the link's tip opens below it, not above the window. */
-.sode-gridpanel__tools .sode-panels__home .pb-tip--top[data-pb-tip]::after {
-  bottom: auto;
-  top: calc(100% + var(--pb-space-2));
-}
 
+/* The axis words: the kit's label with a role bar (gridpanelnodes.js gridFrame). */
 .sode-gridpanel__label {
   align-items: center;
-  color: var(--pb-text-strong);
   display: inline-flex;
-  font-size: var(--pb-text-xs);
-  font-weight: var(--pb-weight-bold);
-  gap: var(--pb-space-2);
-  letter-spacing: var(--pb-tracking-label);
-  padding: calc(var(--pb-space-1) / 2) var(--pb-space-2);
-  text-transform: uppercase;
-}
-.sode-gridpanel__label--src {
-  background: var(--pb-source);
-}
-.sode-gridpanel__label--dst {
-  background: var(--pb-dest);
+  gap: var(--bl-space-2);
+  padding: calc(var(--bl-space-1) / 2) var(--bl-space-2);
 }
 /* The phone's Sources word reads across, so it has no arrow. */
 :root[data-layout="phone"] .sode-gridpanel__label--src > svg {
@@ -1182,30 +1069,32 @@ html:has(.sode-gridpanel) {
 
 /* Picked rows and columns (gridpanelnodes.js paintXp): a role color wash, translucent so the crosshairs still show. */
 .sode-gridpanel__xp[data-row] {
-  background-color: color-mix(in oklab, var(--pb-dest) 30%, transparent);
+  background-color: color-mix(in oklab, var(--bl-dest) 30%, transparent);
 }
 .sode-gridpanel__xp[data-col] {
-  background-color: color-mix(in oklab, var(--pb-source) 30%, transparent);
+  background-color: color-mix(in oklab, var(--bl-source) 30%, transparent);
 }
 .sode-gridpanel__xp[data-row][data-col] {
-  background-color: color-mix(in oklab, var(--pb-text) 18%, transparent);
+  background-color: color-mix(in oklab, var(--bl-text) 18%, transparent);
 }
 :is(.sode-gridpanel__top, .sode-gridpanel__side, .sode-gridpanel__corner) .sode-gridpanel__xp[data-row] {
-  background-color: color-mix(in oklab, var(--pb-dest) 30%, var(--sode-patch-field));
+  background-color: color-mix(in oklab, var(--bl-dest) 30%, var(--sode-patch-field));
 }
 :is(.sode-gridpanel__top, .sode-gridpanel__side, .sode-gridpanel__corner) .sode-gridpanel__xp[data-col] {
-  background-color: color-mix(in oklab, var(--pb-source) 30%, var(--sode-patch-field));
+  background-color: color-mix(in oklab, var(--bl-source) 30%, var(--sode-patch-field));
 }
 :is(.sode-gridpanel__top, .sode-gridpanel__side, .sode-gridpanel__corner) .sode-gridpanel__xp[data-row][data-col] {
-  background-color: color-mix(in oklab, var(--pb-text) 18%, var(--sode-patch-field));
+  background-color: color-mix(in oklab, var(--bl-text) 18%, var(--sode-patch-field));
 }
 /* A protected crosspoint keeps its own look in a picked row or column. */
 .sode-gridpanel__xp[aria-disabled="true"]:is([data-row], [data-col]) {
-  background-color: color-mix(in oklab, var(--pb-text) 8%, var(--sode-patch-field));
+  background-color: color-mix(in oklab, var(--bl-text) 8%, var(--sode-patch-field));
 }
 /* The deck (gridpanelheadview.js): one raised band over the grid. The Levels box and the search slot are display: contents, so their parts are cells of one grid. Each column whose words change has a fixed width. */
 .sode-gridpanel__deck {
   display: contents;
+  /* bl-panel lets a flex item shrink to nothing; the deck keeps its height. */
+  flex: none;
 }
 .sode-gridpanel__rule {
   display: none;
@@ -1213,9 +1102,9 @@ html:has(.sode-gridpanel) {
 /* The phone: the two boxes one over the other, with the Filter switch beside them. */
 .sode-gridpanel__finds {
   display: grid;
-  gap: var(--pb-space-1);
+  gap: var(--bl-space-1);
   grid-template-columns: minmax(0, 1fr) auto;
-  margin-bottom: var(--pb-space-3);
+  margin-bottom: var(--bl-space-3);
 }
 .sode-gridpanel__finds > .sode-gridpanel__find-mode {
   grid-column: 2;
@@ -1228,33 +1117,29 @@ html:has(.sode-gridpanel) {
   align-items: center;
   display: flex;
   flex: none;
-  gap: var(--pb-space-2);
-}
-/* One raised band over the grid: the panel page's deck, and the main page's Grid popup band (gridpopup.css). */
-:root:not([data-layout="phone"]) :is(.sode-gridpanel__deck, .sode-gridpop__band) {
-  background: var(--pb-surface-raised);
-  border-bottom: var(--pb-border-w) solid var(--pb-edge-light);
+  gap: var(--bl-space-2);
 }
 :root:not([data-layout="phone"]) .sode-gridpanel__deck {
   /* One pick (--sode-pick): the picks, the search boxes, Clear and Take line up with it. The Levels box is four
      picks wide, with Select all under it. */
   --sode-pick: 2.6rem;
-  --sode-lvl-w: calc(4 * var(--sode-pick) + 3 * var(--pb-space-1));
+  --sode-lvl-w: calc(4 * var(--sode-pick) + 3 * var(--bl-space-1));
   --sode-all-h: var(--sode-pick);
   align-items: stretch;
-  column-gap: var(--pb-space-2);
+  column-gap: var(--bl-space-2);
   display: grid;
   grid-template-areas:
     "top   top   top  top  top  top  top  top   top"
-    "lab   lab   .    .    .    .    note note  note"
+    "lab   lab   .    .    .    note note note  note"
     "picks input r1   fsrc mode .    r2   clear take"
     "picks input r1   fdst mode .    r2   clear take";
-  /* The search boxes are as wide as their words need; the room left is the empty column before Clear and Take. */
+  /* The search boxes are as wide as their words need; the room left is the empty column before Clear and Take. The
+     note also takes that column, so its words stay whole above a narrow Take. */
   grid-template-columns: auto var(--sode-lvl-w) auto minmax(8rem, 14rem) auto 1fr auto 5rem 12rem;
   grid-template-rows: auto auto var(--sode-pick) var(--sode-pick);
   /* The top matches the Lock chip's, so the title lines up with the chip's button. */
-  padding: var(--pb-space-4) var(--pb-space-5) var(--pb-space-3);
-  row-gap: var(--pb-space-1);
+  padding: var(--bl-space-4) var(--bl-space-5) var(--bl-space-3);
+  row-gap: var(--bl-space-1);
 }
 :root:not([data-layout="phone"]) .sode-gridpanel__deck :is(.sode-gridpanel__levels:not([hidden]), .sode-gridpanel__finds) {
   display: contents;
@@ -1262,25 +1147,26 @@ html:has(.sode-gridpanel) {
 :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-panels__spacer {
   display: none;
 }
-/* The header row: the header and the status block, with a line under it. In the Live Editor the slot between them sets
-   its height, so a message that shows or goes moves nothing. */
+/* The header row: the header and the status block, in the kit's app toolbar (bl-toolbar) across the top of the deck.
+   It wraps where it is narrow. */
+/* The kit toolbar reaches the deck's edges. Its row starts at the Lock chip's top and is the chip's height (lock.css
+   .sode-lock__who), so the title and the buttons are on the chip's centre line. */
 :root:not([data-layout="phone"]) .sode-gridpanel__headrow {
   align-items: center;
-  border-bottom: var(--pb-border-w) solid var(--pb-edge-soft);
-  display: flex;
-  gap: var(--pb-space-5);
+  column-gap: var(--bl-space-5);
   grid-area: top;
-  margin-bottom: var(--pb-space-2);
+  margin: calc(-1 * var(--bl-space-4)) calc(-1 * var(--bl-space-5)) var(--bl-space-2);
+  min-height: calc(var(--bl-space-4) + var(--bl-control-h-sm) + var(--bl-space-2) * 3);
   min-width: 0;
-  padding-bottom: var(--pb-space-2);
+  padding-top: var(--bl-space-4);
 }
 /* The title block and the buttons after it, at the left; the room past them goes to the slot. */
 :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-panels__head:not([hidden]) {
   align-items: center;
   display: flex;
   flex: 0 1 auto;
-  flex-wrap: nowrap;
-  gap: var(--pb-space-4);
+  flex-wrap: wrap;
+  gap: var(--bl-space-4);
   min-width: 0;
 }
 :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__id {
@@ -1293,12 +1179,11 @@ html:has(.sode-gridpanel) {
   align-items: center;
   display: flex;
   flex: 1 1 0;
-  height: calc(var(--pb-control-h-sm) + var(--pb-space-3) * 2);
+  height: calc(var(--bl-control-h-sm) + var(--bl-space-3) * 2);
   justify-content: end;
   min-width: 0;
 }
 :root:not([data-layout="phone"]) .sode-gridpanel__slot > .sode-panel__status {
-  font-size: var(--pb-text-sm);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1310,27 +1195,26 @@ html:has(.sode-gridpanel) {
   max-width: 48rem;
   min-width: 0;
 }
-:root:not([data-layout="phone"]) .sode-gridpanel__slot > .sode-panel__update > .pb-alert {
+:root:not([data-layout="phone"]) .sode-gridpanel__slot > .sode-panel__update > .bl-alert {
   align-items: center;
   flex-wrap: nowrap;
-  gap: var(--pb-space-3);
-  padding: var(--pb-space-1) var(--pb-space-3);
+  gap: var(--bl-space-3);
+  padding: var(--bl-space-1) var(--bl-space-3);
 }
 :root:not([data-layout="phone"]) .sode-gridpanel__slot .sode__banner-body {
-  font-size: var(--pb-text-sm);
-  line-height: var(--pb-leading-tight);
   white-space: nowrap;
 }
-:root:not([data-layout="phone"]) .sode-gridpanel__slot .sode__banner-body > .pb-alert__title {
+:root:not([data-layout="phone"]) .sode-gridpanel__slot .sode__banner-body > .sode__banner-title {
   margin: 0;
 }
 /* As tall as the Lock chip's bar (lock.css), so the title is level with its button. */
 :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__name {
   align-items: center;
-  min-height: calc(var(--pb-control-h-sm) + var(--pb-space-2) * 2);
+  min-height: calc(var(--bl-control-h-sm) + var(--bl-space-2) * 2);
 }
+/* The page title is the largest words in the header (O5), above the user name beside it. */
 :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__name > .sode-panels__title {
-  font-size: var(--pb-text-xl);
+  font-size: var(--bl-text-lg);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1338,7 +1222,7 @@ html:has(.sode-gridpanel) {
 }
 :root:not([data-layout="phone"]) .sode-gridpanel__rule {
   display: block;
-  margin: 0 var(--pb-space-3);
+  margin: 0 var(--bl-space-3);
 }
 .sode-gridpanel__rule--1 {
   grid-area: r1;
@@ -1358,15 +1242,9 @@ html:has(.sode-gridpanel) {
    again on it. */
 :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__levels {
   --sode-pick: 2.6rem;
-  --sode-picks-h: calc(2 * var(--sode-pick) + var(--pb-space-1));
+  --sode-picks-h: calc(2 * var(--sode-pick) + var(--bl-space-1));
 }
-:root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__levels .sode__pick {
-  font-family: var(--pb-font-num);
-}
-/* No text under text-sm on the desktop: the deck's note and chip, and the words in the grid's corner. */
-:root:not([data-layout="phone"]) :is(.sode-gridpanel__deck .sode-gridpanel__note, .sode-gridpanel__deck .sode-gridpanel__chip, .sode-gridpanel__label) {
-  font-size: var(--pb-text-sm);
-}
+
 /* As on the main page: the Levels box with large words, one pick high, with Select all one pick high under it, so its rows meet where the search boxes' do. */
 :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__levels > .sode__input {
   align-self: start;
@@ -1380,10 +1258,10 @@ html:has(.sode-gridpanel) {
 :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__levels .sode__all {
   align-self: end;
   flex-direction: row;
-  font-size: var(--pb-text-sm);
-  gap: var(--pb-space-2);
+  gap: var(--bl-space-2);
   grid-area: input;
   height: var(--sode-all-h);
+  justify-self: stretch;
   min-width: 0;
   white-space: nowrap;
 }
@@ -1391,12 +1269,13 @@ html:has(.sode-gridpanel) {
 :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__note > .sode-gridpanel__chip {
   align-self: end;
 }
-/* One badge high whether the chip shows or not, so its row never grows. */
+/* One chip high whether the chip shows or not, so its row never grows. The margin keeps the chip off Take's edge. */
 :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__note {
   align-items: end;
   align-self: end;
-  height: calc(var(--pb-text-sm) + 2 * var(--pb-space-2) + 2 * var(--pb-border-w));
+  height: var(--bl-control-h-sm);
   justify-content: end;
+  margin-bottom: var(--bl-space-3);
   grid-area: note;
   min-width: 100%;
   width: 0;
@@ -1409,11 +1288,9 @@ html:has(.sode-gridpanel) {
 }
 :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__take {
   align-self: stretch;
-  font-size: var(--pb-text-xl);
   grid-area: take;
   height: auto;
   justify-self: stretch;
-  letter-spacing: var(--pb-tracking-label);
   min-height: 0;
   min-width: 0;
 }
@@ -1429,40 +1306,32 @@ html:has(.sode-gridpanel) {
 :root:not([data-layout="phone"]) :is(.sode-gridpanel__deck, .sode-gridpop__band) :is(.sode-gridpanel__find-input, .sode-gridpanel__find-step) {
   height: 100%;
 }
-/* In the band the switch has a box as tall as the two search boxes. Its column is auto: the words keep their width. */
+/* In the band the switch is as tall as the two search boxes. Its column is auto: the words keep their width. */
 :root:not([data-layout="phone"]) :is(.sode-gridpanel__deck, .sode-gridpop__band) .sode-gridpanel__find-mode {
-  background: var(--pb-surface-control);
-  border: var(--pb-border-w) solid var(--pb-edge);
-  font-size: var(--pb-text-sm);
-  gap: var(--pb-space-3);
-  grid-area: mode;
+  gap: var(--bl-space-3);
   justify-content: center;
-  padding: 0 var(--pb-space-3);
+  padding: 0 var(--bl-space-3);
 }
-/* On the panel page the switch has no box: a box read as a button. */
-:root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__find-mode {
-  background: none;
-  border: 0;
+:root:not([data-layout="phone"]) :is(.sode-gridpanel__deck, .sode-gridpop__band) .sode-gridpanel__find-mode {
+  grid-area: mode;
 }
 /* The switch's cell is never narrower than its words, so a word never goes over the switch or a search box. */
 :root:not([data-layout="phone"]) :is(.sode-gridpanel__deck, .sode-gridpop__band) .sode-gridpanel__find-mode {
   min-width: max-content;
 }
-/* Below 1024 px the words go; the switch keeps its tip, which names both modes. */
-@media (max-width: 63.9rem) {
-  :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__find-side {
-    display: none;
+/* Below 71rem (1136 px at scale 100) the switch keeps its words with less room round them; the search boxes give
+   way, down to their least width. */
+@container sode-gridpage (max-width: 70.9rem) {
+  :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__find-mode {
+    gap: var(--bl-space-2);
+    padding: 0 var(--bl-space-1);
   }
-}
-/* On, the switch's box takes the accent edge, so the mode shows from across the room. */
-:root:not([data-layout="phone"]) :is(.sode-gridpanel__deck, .sode-gridpop__band) .sode-gridpanel__find-mode:has(> :checked) {
-  border-color: var(--pb-accent);
 }
 /* The panel page (gridpanelheadview.js): messages fill the gap between the search boxes and Clear. contain: size, so a message never moves the grid. The gap keeps 10rem for the banner. */
 :root:not([data-layout="phone"]) .sode-gridpanel__deck:has(> .sode-gridpanel__msg) {
   grid-template-areas:
     "top   top   top  top  top  top  top  top  top   top"
-    "lab   lab   .    .    .    .    .    note note  note"
+    "lab   lab   .    .    .    .    note note note  note"
     "picks input r1   fsrc mode r3   msg  r2   clear take"
     "picks input r1   fdst mode r3   msg  r2   clear take";
   grid-template-columns: auto var(--sode-lvl-w) auto minmax(8rem, 14rem) auto auto minmax(10rem, 1fr) auto 5rem 12rem;
@@ -1489,7 +1358,7 @@ html:has(.sode-gridpanel) {
   display: flex;
   flex-direction: column;
 }
-:root:not([data-layout="phone"]) .sode-gridpanel__res .pb-alert {
+:root:not([data-layout="phone"]) .sode-gridpanel__res .bl-alert {
   align-items: center;
   flex: 1 1 auto;
   min-height: 0;
@@ -1497,16 +1366,11 @@ html:has(.sode-gridpanel) {
 :root:not([data-layout="phone"]) .sode-gridpanel__msg > .sode-panel__update {
   align-self: center;
 }
-/* The result line is the largest text in its box, which is the deck's largest free box. */
-:root:not([data-layout="phone"]) .sode-gridpanel__msg .sode-gridpanel__res .pb-alert {
-  font-size: var(--pb-text-md);
-}
 /* The count of messages held back (bannerStep), in the box's bottom corner, over the result. */
 .sode-gridpanel__msg-held {
   align-self: end;
-  font-size: var(--pb-text-sm);
   justify-self: end;
-  margin: var(--pb-space-1);
+  margin: var(--bl-space-1);
   z-index: 1;
 }
 .sode-gridpanel__msg-held[hidden] {
@@ -1515,22 +1379,20 @@ html:has(.sode-gridpanel) {
 .sode-gridpanel__msg:has(.sode__banner:not(.sode__banner--out)) > .sode-panel__update {
   visibility: hidden;
 }
-:root:not([data-layout="phone"]) .sode-gridpanel__msg .pb-alert {
-  font-size: var(--pb-text-sm);
-  gap: var(--pb-space-1) var(--pb-space-2);
-  line-height: var(--pb-leading-tight);
+/* A tight line, so three lines of alert and the buttons fit the box (KIT-FEEDBACK.md). */
+:root:not([data-layout="phone"]) .sode-gridpanel__msg .bl-alert {
+  gap: var(--bl-space-1) var(--bl-space-2);
+  line-height: var(--bl-leading-tight);
   margin: 0;
-  padding: var(--pb-space-2);
+  padding: var(--bl-space-2);
 }
-:root:not([data-layout="phone"]) .sode-gridpanel__msg .pb-btn {
-  padding-inline: var(--pb-space-2);
+:root:not([data-layout="phone"]) .sode-gridpanel__msg .bl-btn {
+  padding-inline: var(--bl-space-2);
 }
-:root:not([data-layout="phone"]) .sode-gridpanel__msg .pb-alert__title {
-  -webkit-box-orient: vertical;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
+/* The message box is two lines of band high, so a long title stops at three lines: the kit's bl-clamp-3
+   (gridpanelheadview.js). */
+:root:not([data-layout="phone"]) .sode-gridpanel__msg .sode__banner-title {
   margin: 0;
-  overflow: hidden;
   overflow-wrap: anywhere;
 }
 /* The banner's words take the first line, Snooze and Apply now the next. */
@@ -1542,7 +1404,7 @@ html:has(.sode-gridpanel) {
 :root:not([data-layout="phone"]) .sode-gridpanel__deck--live {
   grid-template-areas:
     "live  live  live live live live live live  live"
-    "lab   lab   .    .    .    .    note note  note"
+    "lab   lab   .    .    .    note note note  note"
     "picks input r1   fsrc mode .    r2   clear take"
     "picks input r1   fdst mode .    r2   clear take";
   grid-template-columns: auto var(--sode-lvl-w) auto minmax(8rem, 14rem) auto 1fr auto 5rem 12rem;
@@ -1551,8 +1413,6 @@ html:has(.sode-gridpanel) {
 /* In the Live Editor the Filter switch sits beside the two search boxes at one box's height, with no box of its own. */
 :root:not([data-layout="phone"]) .sode-gridpanel__deck--live .sode-gridpanel__find-mode {
   align-self: center;
-  background: none;
-  border: 0;
   height: var(--sode-pick);
   justify-content: flex-start;
 }
@@ -1566,11 +1426,17 @@ html:has(.sode-gridpanel) {
 }
 .sode-gridpanel__deck > .sode-live__bar {
   grid-area: live;
-  margin: 0 calc(-1 * var(--pb-space-5)) var(--pb-space-2);
+  margin: 0 calc(-1 * var(--bl-space-5)) var(--bl-space-2);
 }
 /* Less room above and below, so the words and the buttons fit in the Find box's height. */
-:root:not([data-layout="phone"]) .sode-gridpanel__msg > .sode-panel__update .pb-alert {
-  padding-block: var(--pb-space-1);
+:root:not([data-layout="phone"]) .sode-gridpanel__msg > .sode-panel__update .bl-alert {
+  padding-block: var(--bl-space-1);
+}
+/* Snooze and Apply now are one line of text high, so a title and two lines of words still fit over them when the box
+   is narrow. */
+:root:not([data-layout="phone"]) .sode-gridpanel__msg > .sode-panel__update .bl-btn {
+  height: auto;
+  padding-block: var(--bl-space-1);
 }
 /* The header row on the panel page: the header, the buttons out of it, then the status block at the right end. Kiosk
    mode has no header row, so the grid moves up. */
@@ -1584,7 +1450,7 @@ html:has(.sode-gridpanel) {
   display: contents;
 }
 :root:not([data-layout="phone"]) :is(.sode-gridpanel__namerule, .sode-gridpanel__toolrule) {
-  margin: var(--pb-space-2) var(--pb-space-1);
+  margin: var(--bl-space-2) var(--bl-space-1);
 }
 /* A rule right of the Lock chip's "Signed in as". The chip floats (lock.css), so the rule takes the clearance that the
    header and the buttons have on the other pages (panels.css). */
@@ -1594,17 +1460,18 @@ html:has(.sode-gridpanel) {
 [data-sode-chip]:not([data-layout="phone"], [data-sode-kiosk]) .sode-gridpanel__whorule {
   display: block;
   flex: none;
-  margin: var(--pb-space-2) 0 var(--pb-space-2) calc(var(--sode-who-w, 0px) + var(--pb-space-2));
+  margin: var(--bl-space-2) 0 var(--bl-space-2) calc(var(--sode-who-w, 0px) + var(--bl-space-2));
 }
 [data-sode-chip]:not([data-layout="phone"], [data-sode-kiosk]) .sode-gridpanel__whorule ~ .sode-panels__head {
   padding-inline-start: 0;
 }
 .sode-gridpanel__tools:has(> :is(#panel-screen, #ed-live-screen)[hidden]) > .sode-gridpanel__toolrule,
-:root[data-layout="phone"] :is(.sode-gridpanel__namerule, .sode-gridpanel__toolrule, .sode-gridpanel__edit, .sode-gridpanel__copy, .sode-gridpanel__msg) {
+:root[data-layout="phone"] :is(.sode-gridpanel__namerule, .sode-gridpanel__toolrule, .sode-gridpanel__msg),
+:root[data-layout="phone"] :is(.sode-gridpanel__edit, .sode-gridpanel__copy) {
   display: none;
 }
-/* Below 1440 px Take is narrower than its 12rem, so the message box keeps room for the banner. */
-@media (max-width: 89.9rem) {
+/* Below 100rem (1600 px at scale 100) Take is narrower than its 12rem, so the message box keeps room for the banner. */
+@container sode-gridpage (max-width: 99.9rem) {
   :root:not([data-layout="phone"]) .sode-gridpanel__deck {
     grid-template-columns: auto var(--sode-lvl-w) auto minmax(8rem, 14rem) auto 1fr auto 5rem 7rem;
   }
@@ -1612,26 +1479,32 @@ html:has(.sode-gridpanel) {
     grid-template-columns: auto var(--sode-lvl-w) auto minmax(8rem, 14rem) auto auto minmax(10rem, 1fr) auto 5rem 7rem;
   }
 }
-/* Below 1280 px the controls row is tight: a smaller gap and Take, and a Levels box that gives way past the search
-   boxes' least width (5rem), with smaller words so the placeholder still fits. */
-@media (max-width: 79.9rem) {
+/* Below 89rem (1424 px at scale 100) the controls row is tight: a smaller gap and Take, and a Levels box that gives way past the search
+   boxes' least width (5rem), with smaller words so the placeholder still fits. The message box keeps 11.5rem, the
+   room of the "This panel was changed" banner with its two buttons, and the Levels box gives the search boxes room
+   past 7rem, so their placeholders fit. */
+@container sode-gridpage (max-width: 88.9rem) {
   :root:not([data-layout="phone"]) .sode-gridpanel__deck {
-    column-gap: var(--pb-space-1);
+    column-gap: var(--bl-space-1);
     grid-template-columns: auto minmax(5rem, var(--sode-lvl-w)) auto minmax(5rem, 14rem) max-content 1fr auto 5rem 6.4rem;
   }
   :root:not([data-layout="phone"]) .sode-gridpanel__deck:has(> .sode-gridpanel__msg) {
-    grid-template-columns: auto minmax(5rem, var(--sode-lvl-w)) auto minmax(5rem, 14rem) max-content auto minmax(6rem, 1fr) auto 5rem 6.4rem;
-  }
-  :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__levels > .sode__input {
-    font-size: var(--pb-text-lg);
+    grid-template-columns: auto minmax(5rem, 7rem) auto minmax(5rem, 14rem) max-content auto minmax(11.5rem, 1fr) auto 5rem 6.4rem;
   }
   :root:not([data-layout="phone"]) .sode-gridpanel__rule {
-    margin: 0 var(--pb-space-2);
+    margin: 0 var(--bl-space-2);
   }
 }
-/* Below 1152 px the status shows only its dots and the router: the main page's words do not fit beside the title. */
-@media (max-width: 71.9rem) {
-  :root:not([data-layout="phone"]) .sode-gridpanel__headrow > .sode__conn .pb-status > :not(.sode__state) {
+/* Below 71rem (1136 px at scale 100) the message box gives way first, down to none, so Clear and Take stay in the
+   window down to 60rem (960 px at scale 100; also 1280 px at scale 130 and 1440 px at scale 150). */
+@container sode-gridpage (max-width: 70.9rem) {
+  :root:not([data-layout="phone"]) .sode-gridpanel__deck:has(> .sode-gridpanel__msg) {
+    grid-template-columns: auto minmax(5rem, 7rem) auto minmax(5rem, 14rem) max-content auto minmax(0, 1fr) auto 5rem 6.4rem;
+  }
+}
+/* Below 80rem (1280 px at scale 100) the status shows only its dots and the router: the main page's words do not fit beside the title. */
+@container sode-gridpage (max-width: 79.9rem) {
+  :root:not([data-layout="phone"]) .sode-gridpanel__headrow > .sode__conn .bl-status > :not(.sode__state) {
     display: none;
   }
 }
@@ -1647,7 +1520,7 @@ html:has(.sode-gridpanel) {
 /* With the Title bar setting off, the buttons start the header row, so they clear the Lock bar as the header does
    (panels.css). */
 [data-sode-chip]:not([data-layout="phone"], [data-sode-kiosk]) .sode-panels__head[hidden] + .sode-gridpanel__tools {
-  margin-inline-start: calc(var(--sode-who-w, 0px) + var(--pb-space-4));
+  margin-inline-start: calc(var(--sode-who-w, 0px) + var(--bl-space-4));
 }
 [data-sode-chip]:not([data-layout="phone"], [data-sode-kiosk]) .sode-gridpanel__whorule ~ .sode-panels__head[hidden] + .sode-gridpanel__tools {
   margin-inline-start: 0;
@@ -1655,6 +1528,13 @@ html:has(.sode-gridpanel) {
 /* The key list (panel.html): one long key row wraps, so the short rows keep their words near their keys. */
 #keys-dialog .sode__keys {
   grid-template-columns: fit-content(12rem) 1fr;
+}
+/* The two forms of a mode word share one place (gridpanelfindbox.js side). */
+.sode-gridpanel__find-side {
+  display: inline-grid;
+}
+.sode-gridpanel__find-side > * {
+  grid-area: 1 / 1;
 }
 /* With no item on either axis, the corner's words name nothing (gridpanelempty.js). */
 .sode-gridpanel__head[data-empty] {
@@ -1665,5 +1545,62 @@ html:has(.sode-gridpanel) {
 .sode-gridpanel__plan-row {
   align-items: center;
   display: flex;
-  gap: var(--pb-space-4);
+  gap: var(--bl-space-4);
+}
+
+/* Below 60rem (960 px at Scale 100, 1440 px at Scale 150) the controls row does not fit: the deck stacks into one
+   column, with Clear and Take side by side at its end, so every control stays in the window down to 320 px at Scale
+   150. The picks take as many whole columns as fit. The message box grows with its banner here (no size containment),
+   and the rules between the groups go. */
+@container sode-gridpage (max-width: 59.9rem) {
+  :root:not([data-layout="phone"]) .sode-gridpanel__deck,
+  :root:not([data-layout="phone"]) .sode-gridpanel__deck:has(> .sode-gridpanel__msg) {
+    grid-template-areas:
+      "top   top"
+      "lab   lab"
+      "picks picks"
+      "input input"
+      "all   all"
+      "fsrc  fsrc"
+      "fdst  fdst"
+      "mode  mode"
+      "note  note"
+      "msg   msg"
+      "clear take";
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: none;
+    row-gap: var(--bl-space-2);
+  }
+  :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__levels .sode__levels {
+    grid-template-columns: repeat(auto-fill, var(--sode-pick));
+    max-width: 100%;
+  }
+  :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__levels .sode__all {
+    grid-area: all;
+  }
+  :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__rule,
+  :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__rule--3 {
+    display: none;
+  }
+  :root:not([data-layout="phone"]) .sode-gridpanel__msg {
+    contain: none;
+  }
+  /* The grid keeps room for a few rows under the deck; the page scrolls to it. */
+  :root:not([data-layout="phone"]) .sode-gridpanel__frame {
+    min-height: 20rem;
+  }
+  :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__take,
+  :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__clear {
+    height: var(--sode-pick);
+  }
+}
+/* In that column the header row goes under the floating Lock chip, as on a Buttons panel page (panels.css), so the
+   title never sits under it. The rule beside the chip goes. Keep the top in step with .sode-lock__who-bar. */
+@container sode-gridpage (max-width: 59.9rem) {
+  [data-sode-chip]:not([data-layout="phone"], [data-sode-kiosk]) .sode-gridpanel__whorule {
+    display: none;
+  }
+  [data-sode-chip]:not([data-layout="phone"], [data-sode-kiosk]) .sode-gridpanel__headrow {
+    padding-top: calc(var(--bl-space-4) + var(--bl-control-h-sm) + var(--bl-space-2) * 2 + var(--bl-space-3));
+  }
 }

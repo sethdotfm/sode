@@ -71,7 +71,7 @@ func (s *staticFiles) get(name string) *staticFile {
 func compressible(ctype string) bool {
 	t, _, _ := strings.Cut(ctype, ";")
 	switch t {
-	case "application/javascript", "text/javascript", "application/json", "image/svg+xml", "application/manifest+json":
+	case "application/javascript", "text/javascript", "application/json", "image/svg+xml", "application/manifest+json", "font/ttf":
 		return true
 	}
 	return strings.HasPrefix(t, "text/")

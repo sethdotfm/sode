@@ -2,7 +2,7 @@
 // Home's part. Pure, so the Node tests run it.
 
 // As chord() (keys.js) names it: the physical H through e.code, so macOS Option+Shift+H (which types Ó) still matches.
-// Browsers keep Ctrl+H, Ctrl+Shift+H and Alt+Home, so the key follows Alt+Shift+k and Alt+Shift+c.
+// Browsers keep Ctrl+H, Ctrl+Shift+H and Alt+Home, so the key follows Alt+Shift+k.
 export const HOME_CHORD = 'alt+shift+h';
 
 // What the key does. refusal is the Palette's own (paletteRefusal in palette.js, without unsaved edits): under the Lock,

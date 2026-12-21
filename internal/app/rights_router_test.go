@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 const (
@@ -77,17 +78,16 @@ func TestRightsMatchRouterAndNumber(t *testing.T) {
 	}
 
 	// A take from a page names its router; the source alone on B is refused too.
-	cl := &apiCtx{Actor: Actor{Kind: actorClient, Name: "PanelsBot"}, Rights: a.r().cfg.APIClients[0].Rights, sink: func([]byte) {}}
-	c := cl.client()
+	cl := &apiCtx{Actor: Actor{Kind: actorClient, Name: "PanelsBot"}, Rights: a.r().cfg.APIClients[0].Rights}
 	for _, it := range []routeReq{
 		{ID: 1, Src: 5, Dst: 5, Levels: []int{1}, Router: rightsUIDB},
 		{ID: 1, Src: 5, Dst: 5, Levels: []int{1}, Router: rightsUIDB, Preset: "On B", PresetID: "on-b"},
 	} {
-		if msg := a.take(c, []routeReq{it}); !strings.Contains(msg, "outside your rights") {
+		if msg := apiCallerTake(a, cl, []routeReq{it}); !strings.Contains(msg, "outside your rights") {
 			t.Errorf("take %+v on B: %q", it, msg)
 		}
 	}
-	if msg := a.outsideRights(a.r(), c.api.Rights, []routeReq{{Src: 5, Dst: 5, Levels: []int{1}, PresetID: "on-a"}}); msg != "" {
+	if msg := a.outsideRights(a.r(), cl.Rights, []routeReq{{Src: 5, Dst: 5, Levels: []int{1}, PresetID: "on-a"}}); msg != "" {
 		t.Errorf("A.5 with a blank router: %q", msg)
 	}
 }
@@ -95,7 +95,7 @@ func TestRightsMatchRouterAndNumber(t *testing.T) {
 // An Undo with no router goes to the router of its entry, so the Rights check uses that router.
 func TestRightsUndoUsesTheRouterOfItsEntry(t *testing.T) {
 	a, _, _, _, _ := rightsTwoRouters(t, "")
-	e := Entry{Src: 6, Dst: 5, Levels: []int{1}, Prev: [][2]int{{1, 5}}, OK: true, Router: rightsUIDB}
+	e := logstore.Entry{Src: 6, Dst: 5, Levels: []int{1}, Prev: [][2]int{{1, 5}}, OK: true, Router: rightsUIDB}
 	a.record(&e)
 	rt := a.r().cfg.APIClients[0].Rights
 	if msg := a.outsideRights(a.r(), rt, []routeReq{{Src: 5, Dst: 5, Levels: []int{1}, Undo: &e.ID}}); !strings.Contains(msg, "destination") {
@@ -130,7 +130,7 @@ func TestHiddenRightsMatchRouterAndNumber(t *testing.T) {
 		t.Errorf("presets %v, want only On A", ids)
 	}
 
-	for _, e := range []Entry{
+	for _, e := range []logstore.Entry{
 		{Src: 5, Dst: 5, Levels: []int{1}, OK: true, Router: rightsUIDA},
 		{Src: 5, Dst: 5, Levels: []int{1}, OK: true, Router: b.uid()},
 	} {
@@ -185,17 +185,16 @@ func TestRightsUndoTagOutsideItsEntryChecksSource(t *testing.T) {
 	a, fa, fb, _, _ := rightsTwoRouters(t, "")
 	rt := config.Rights{Sources: &[]config.Ref{{Router: rightsUIDA, N: 5}, {Router: rightsUIDB, N: 5}},
 		Dsts: &[]config.Ref{{Router: rightsUIDA, N: 5}, {Router: rightsUIDB, N: 5}}}
-	cl := &apiCtx{Actor: Actor{Kind: actorClient, Name: "PanelsBot"}, Rights: rt, sink: func([]byte) {}}
-	c := cl.client()
+	cl := &apiCtx{Actor: Actor{Kind: actorClient, Name: "PanelsBot"}, Rights: rt}
 	// Level 2 was source 6 before too, but the entry took level 1 only.
-	e := Entry{Src: 5, Dst: 5, Levels: []int{1}, Prev: [][2]int{{1, 6}, {2, 6}}, OK: true, Router: rightsUIDA}
+	e := logstore.Entry{Src: 5, Dst: 5, Levels: []int{1}, Prev: [][2]int{{1, 6}, {2, 6}}, OK: true, Router: rightsUIDA}
 	a.record(&e)
 	for name, it := range map[string]routeReq{
 		"other router": {ID: 1, Src: 6, Dst: 5, Levels: []int{1}, Router: rightsUIDB, Undo: &e.ID},
 		"other level":  {ID: 1, Src: 6, Dst: 5, Levels: []int{2}, Router: rightsUIDA, Undo: &e.ID},
 	} {
 		na, nb := fa.sends(), fb.sends()
-		if msg := a.take(c, []routeReq{it}); !strings.Contains(msg, "source 7") {
+		if msg := apiCallerTake(a, cl, []routeReq{it}); !strings.Contains(msg, "source 7") {
 			t.Errorf("%s: undo of source 6 outside the Rights: %q, want a refusal of source 7", name, msg)
 		}
 		if fa.sends() != na || fb.sends() != nb {
@@ -203,7 +202,18 @@ func TestRightsUndoTagOutsideItsEntryChecksSource(t *testing.T) {
 		}
 	}
 	// The control: the true undo of the entry goes through.
-	if msg := a.take(c, []routeReq{{ID: 1, Src: 6, Dst: 5, Levels: []int{1}, Router: rightsUIDA, Undo: &e.ID}}); msg != "" {
+	if msg := apiCallerTake(a, cl, []routeReq{{ID: 1, Src: 6, Dst: 5, Levels: []int{1}, Router: rightsUIDA, Undo: &e.ID}}); msg != "" {
 		t.Errorf("the undo of the entry: %q", msg)
 	}
+}
+
+// apiCallerTake runs items for API caller cl as the API path does: the rights check, then the take. It gives back the
+// refusal of the rights check.
+func apiCallerTake(a *App, cl *apiCtx, items []routeReq) string {
+	k := apiTakeCaller(cl, func(routeResult) {})
+	msg := a.rightsPass(a.r(), k, items)
+	if msg == "" {
+		a.takeAllowed(k, items)
+	}
+	return msg
 }

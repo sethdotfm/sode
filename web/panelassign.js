@@ -1,17 +1,18 @@
 // The Assign to modal on the panels page. The server checks who can (a Trusted user or higher) and sends the key to the instance alone.
-import { el, icon } from './core.js';
+import { el, icon, whyTip } from './core.js';
 import { btn, segmented } from './formbits.js';
 import { question } from './modal.js';
 import { assignRows, assignWays, rankAssign, curRow, stepRow, enterRow, clashOf, assignNameProblem, assignFacts } from './panelassignrules.js';
 import { MON_POLL_MS } from './panelsmon.js';
 import { INSTANCE_MAX } from './panelkeyrules.js';
 import { resultStep } from './keys.js';
+import { tone } from './tones.js';
 
 // The name clash dialog, over the Assign to modal or the panels page's rename. go(name) sends again under the edited suggestion.
 export function askName(panel, clashed, suggest, go, kind = 'assign') {
   const renaming = kind === 'rename';
   const input = el('input', {
-    class: 'pb-input',
+    class: 'bl-input',
     id: 'assign-name',
     autocomplete: 'off',
     spellcheck: false,
@@ -19,7 +20,7 @@ export function askName(panel, clashed, suggest, go, kind = 'assign') {
     maxLength: INSTANCE_MAX,
     'aria-label': `Instance name on ${panel.name}`,
   });
-  const err = el('div', { class: 'pb-note pb-note--error', role: 'alert', hidden: true });
+  const err = el('div', { class: tone('error', 'note'), role: 'alert', hidden: true });
   function submit() {
     const problem = assignNameProblem(input.value, clashed);
     err.textContent = problem;
@@ -31,11 +32,12 @@ export function askName(panel, clashed, suggest, go, kind = 'assign') {
   const q = question({
     back: document.activeElement,
     titleId: 'assign-name-title',
+    cls: 'bl-modal--md',
     title: `Name taken on ${panel.name}`,
     body: [input, err],
     foot: [
-      btn('pb-btn--outline', 'Cancel', () => q.close(null)),
-      btn('sode-btn--primary', [icon(renaming ? 'text-cursor-input' : 'send'), renaming ? ' Rename' : ' Assign'], submit, 'assign-name-go'),
+      btn('bl-btn--outline', 'Cancel', () => q.close(null)),
+      btn('bl-btn--ok', [icon(renaming ? 'text-cursor-input' : 'send'), renaming ? ' Rename' : ' Assign'], submit, 'assign-name-go'),
     ],
   });
   input.addEventListener('keydown', (e) => {
@@ -50,12 +52,13 @@ export function askName(panel, clashed, suggest, go, kind = 'assign') {
 
 // Answers true for Send anyway; Cancel, Escape and the Lock answer null.
 function askAnyway(panel, row) {
-  const cancel = btn('pb-btn--outline', 'Cancel', () => q.close(null));
+  const cancel = btn('bl-btn--outline', 'Cancel', () => q.close(null));
   const q = question({
     back: document.activeElement,
     titleId: 'assign-anyway-title',
+    cls: 'bl-modal--md',
     title: `${panel.name} is not shared with ${row.user}`,
-    body: [el('p', 'sode__hint', `${row.device} is signed in as ${row.user}. It will show no panel.`)],
+    body: [el('p', 'bl-hint sode__hint', `${row.device} is signed in as ${row.user}. It will show no panel.`)],
     foot: [cancel, btn('', [icon('send'), ' Send anyway'], () => q.close(true), 'assign-anyway')],
   });
   cancel.focus();
@@ -66,10 +69,10 @@ function askAnyway(panel, row) {
 export function openAssign(panel, ctx) {
   const opener = document.activeElement;
   let busy = false;
-  const note = el('span', { class: 'sode__hint', role: 'status' });
+  const note = el('span', { class: 'bl-hint sode__hint', role: 'status' });
   const say = (t) => (note.textContent = t);
   const find = el('input', {
-    class: 'pb-input',
+    class: 'bl-input',
     type: 'search',
     id: 'assign-find',
     placeholder: 'Find an instance',
@@ -81,7 +84,7 @@ export function openAssign(panel, ctx) {
 
   const ways = assignWays(panel);
   let way = ways[0];
-  const intro = el('p', 'sode__hint');
+  const intro = el('p', 'bl-hint sode__hint');
   const sayIntro = () =>
     (intro.textContent =
       way === 'user'
@@ -119,26 +122,34 @@ export function openAssign(panel, ctx) {
     if (!force && now === shown) return;
     shown = now;
     list.replaceChildren();
-    if (!rows.length) return list.append(el('p', 'sode__hint', all.length ? 'No instance matches.' : 'No panel page open in the last 24 hours.'));
+    if (!rows.length) return list.append(el('p', 'bl-hint sode__hint', all.length ? 'No instance matches.' : 'No panel page open in the last 24 hours.'));
     for (const r of rows) {
-      const b = el('button', 'pb-btn pb-btn--outline pb-btn--sm', icon('send'), ' Assign');
+      const b = el('button', 'bl-btn bl-btn--ok bl-btn--sm', icon('send'), ' Assign');
       b.type = 'button';
       b.dataset.row = r.key;
       b.dataset.from = r.panel;
       b.dataset.instance = r.device;
       if (r.keyless) b.dataset.keyless = r.keyless;
       b.disabled = busy || !r.assignable;
+      const why = busy ? '' : r.here ? 'This page shows this panel already.' : r.timedOut ? 'This page is not connected now.' : '';
+      if (why) whyTip(b, why);
       const facts = assignFacts(r);
       const who = el(
         'span',
-        `sode-ov__who${r.assignable ? '' : ' sode-ov__muted'}`,
-        el('span', null, el('strong', null, r.device), el('span', 'sode__hint', ` on ${r.panelName}`)),
-        el('span', 'sode__hint', facts),
+        `sode-ov__who${r.assignable ? '' : ' bl-text-muted sode-ov__muted'}`,
+        el('span', null, el('strong', null, r.device), el('span', 'bl-hint sode__hint', ` on ${r.panelName}`)),
+        el('span', 'bl-hint sode__hint', facts),
+        // A disabled button says why (GUIDE.md rule 2): in its tip, and in the row where a touch cannot hover.
+        ...(why ? [el('span', 'bl-hint sode__hint', why)] : []),
       );
-      if (r.notShared) who.append(el('span', null, el('span', 'pb-badge pb-badge--warn', `Not shared with ${r.user}`)));
-      const item = el('div', 'sode-ov__cp', who, b);
+      if (r.notShared) who.append(el('span', null, el('span', tone('warn', 'badge'), `Not shared with ${r.user}`)));
+      const item = el('div', 'bl-menu__item sode-ov__cp', who, b);
       item.dataset.key = r.key;
-      if (r.key === cur) item.setAttribute('aria-current', 'true');
+      // The row that Enter assigns is the keyboard cursor (O7), as on the panel list (panelslist.js).
+      if (r.key === cur) {
+        item.setAttribute('aria-current', 'true');
+        item.classList.add('sode-cursor');
+      }
       list.append(item);
     }
   }
@@ -147,9 +158,9 @@ export function openAssign(panel, ctx) {
     back: opener,
     titleId: 'assign-title',
     title: `Assign to ${panel.name}`,
-    cls: 'sode-ov__share',
+    cls: 'bl-modal--md sode-ov__share',
     body: [intro, ...(choice ? [choice.node] : []), find, list],
-    foot: [note, btn('pb-btn--outline', 'Close', () => q.close(null))],
+    foot: [note, btn('', 'Close', () => q.close(null))],
   });
   const { root } = q;
   const timer = setInterval(() => paint(false), MON_POLL_MS);

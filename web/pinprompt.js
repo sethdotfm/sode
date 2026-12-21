@@ -1,9 +1,10 @@
 // The PIN prompts (Step in, Approval, PIN recheck): an optional name, a PIN and an error line. Enter in the PIN sends.
-import { el, S, on, sentence, LINK_DOWN } from './core.js';
+import { el, S, on, sentence, LINK_DOWN, commitLook } from './core.js';
 import { btn } from './formbits.js';
 import { namePicker } from './namepick.js';
 import { modal } from './modal.js';
 import { pinShow, hidePin } from './pinshow.js';
+import { tone } from './tones.js';
 
 // name: {placeholder, label, missing} adds a name picker. send(pin, name) returns false when it could not send; the
 // caller then calls fail or close. onClose(sent) runs on every close. dropCloses: a socket drop loses the answer.
@@ -21,16 +22,16 @@ export function pinPrompt({ id, title, go: goText, name, pin: pinProps, extra = 
       e.stopPropagation();
     });
   }
-  const pin = el('input', { class: 'pb-input', type: 'password', inputMode: 'numeric', id: `${id}-pin`, autocomplete: 'off', ...pinProps });
+  const pin = el('input', { class: 'bl-input', type: 'password', inputMode: 'numeric', id: `${id}-pin`, autocomplete: 'off', ...pinProps });
   const why = el('p', { class: 'sode__pinprompt-why', hidden: true });
-  const err = el('div', { class: 'pb-note pb-note--error', role: 'alert', hidden: true });
-  const go = btn('sode-btn--primary', goText, submit, `${id}-go`);
+  const err = el('div', { class: tone('error', 'note'), role: 'alert', hidden: true });
+  const go = btn('bl-btn--ok', goText, submit, `${id}-go`);
   const m = modal({
     titleId: `${id}-title`,
     title,
-    cls: 'sode__filters sode__pinprompt',
+    cls: 'bl-modal--sm sode__filters sode__pinprompt',
     body: [why, ...(picker ? [picker.root] : []), pinShow(pin), err, ...extra],
-    foot: [btn('pb-btn--outline', 'Cancel', () => close(false), `${id}-cancel`), go],
+    foot: [btn('bl-btn--outline', 'Cancel', () => close(false), `${id}-cancel`), go],
     onEsc: () => close(false),
   });
   pin.addEventListener('keydown', (e) => {
@@ -47,6 +48,7 @@ export function pinPrompt({ id, title, go: goText, name, pin: pinProps, extra = 
     hidePin(pin);
     err.hidden = true;
     go.disabled = false;
+    commitLook(go);
     if (back?.isConnected) back.focus();
     back = null;
     onClose(ok);
@@ -56,6 +58,7 @@ export function pinPrompt({ id, title, go: goText, name, pin: pinProps, extra = 
   function fail(text, field = pin) {
     if (!open) return;
     go.disabled = false;
+    commitLook(go);
     err.textContent = sentence(text);
     err.hidden = false;
     field.focus();
@@ -69,6 +72,7 @@ export function pinPrompt({ id, title, go: goText, name, pin: pinProps, extra = 
     err.hidden = true;
     if (!send(pin.value, who)) return fail(LINK_DOWN);
     go.disabled = true;
+    commitLook(go);
   }
 
   if (dropCloses)
@@ -77,9 +81,12 @@ export function pinPrompt({ id, title, go: goText, name, pin: pinProps, extra = 
     });
 
   return {
-    // label: the button's words for this ask, else the go text.
-    open(text = '', label = goText) {
+    // label: the button's words for this ask, else the go text. applies: the button saves unsaved changes, so it is
+    // the kit's amber commit; else it finishes a task in green (kit GUIDE.md).
+    open(text = '', label = goText, applies = false) {
       go.textContent = label;
+      go.classList.toggle('bl-btn--ok', !applies);
+      commitLook(go, applies);
       back ||= document.activeElement;
       open = true;
       why.textContent = text;

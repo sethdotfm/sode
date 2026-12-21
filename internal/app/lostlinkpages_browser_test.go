@@ -1,16 +1,19 @@
 package app
 
 import (
+	"context"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/sethdotfm/sode/web"
 )
 
-// /log and /panels show the same Lost link banner as the main page when the Sode server stops. On /log the Load older
+// /log, /panels and the panel editor show the main page's Lost link banner and offline window state (.sode__frame)
+// when the Sode server stops. On /log the Load older
 // and Download buttons stay off while the link is down, and the header starts below the banner. All comes back
 // when Sode answers again.
 func TestChromeLostLinkOnEveryPage(t *testing.T) {
@@ -25,29 +28,12 @@ func TestChromeLostLinkOnEveryPage(t *testing.T) {
 	// The page's Sode: the same address each time it starts, as a restarted Sode has. seamServer runs the app.
 	addr := strings.TrimPrefix(srv.URL, "http://")
 	srv.Close()
-	var live *httptest.Server
-	up := func() {
-		l, err := net.Listen("tcp", addr)
-		if err != nil {
-			t.Fatal(err)
-		}
-		live = &httptest.Server{Listener: l, Config: &http.Server{Handler: a.Handler(web.FS)}}
-		live.Start()
-	}
-	// A hijacked socket outlives Close, so the page drops its own (keepSockets); its next try finds no Sode.
-	down := func() {
-		live.CloseClientConnections()
-		live.Close()
-		b.eval(`(window.sodeSockets || []).forEach((s) => s.close()); true`)
-	}
-	up()
-	t.Cleanup(func() { live.CloseClientConnections(); live.Close() })
-	b.call("Page.addScriptToEvaluateOnNewDocument", map[string]any{"source": keepSockets})
+	up, down := restartable(t, b, a, addr)
 	base := "http://" + addr
 
 	const banner = `!document.getElementById('conn-down').hidden && document.querySelector('#conn-down .sode__down-title')?.textContent === 'Lost link: the Server link is down'
-		&& document.documentElement.dataset.conn === 'down'`
-	const noBanner = `document.getElementById('conn-down').hidden && document.documentElement.dataset.conn === 'up'`
+		&& document.documentElement.dataset.conn === 'down' && document.querySelector('.sode__frame')?.classList.contains('bl-state-offline')`
+	const noBanner = `document.getElementById('conn-down').hidden && document.documentElement.dataset.conn === 'up' && document.querySelector('.sode__frame')?.className === 'sode__frame'`
 	const buttons = `['log-older', 'log-download-rows', 'log-download-full'].map((id) => document.getElementById(id).disabled)`
 
 	b.open(base + "/log")
@@ -67,6 +53,13 @@ func TestChromeLostLinkOnEveryPage(t *testing.T) {
 	b.waitFor("the /panels header starts below the banner", `document.querySelector('.sode-panels__head').getBoundingClientRect().top >= document.getElementById('conn-down').getBoundingClientRect().bottom`)
 	up()
 	b.waitFor("/panels goes back with no banner", noBanner)
+
+	b.open(base + "/panels/editor")
+	b.waitFor("the panel editor runs with no banner", `!document.documentElement.dataset.sodeLock && !!document.getElementById('ed-save') && `+noBanner)
+	down()
+	b.waitFor("the panel editor shows the Lost link banner and the offline window state", banner)
+	up()
+	b.waitFor("the panel editor goes back with no banner", noBanner)
 
 	// A phone: the banner takes at most a quarter of the screen and the page does not scroll sideways. The phone keeps
 	// native scroll bars, so nothing here draws one.
@@ -96,4 +89,35 @@ func TestChromeLostLinkOnEveryPage(t *testing.T) {
 			t.Errorf("page error: %s", e)
 		}
 	}
+}
+
+// restartable gives up and down for a Sode at addr. up starts it. down stops it as cmd/sode stops on a stop signal:
+// Shutdown lets each reply that has started come to its end. An abrupt close cut the body of a reply that was on its
+// way, such as the panel editor's read of names. The page then logged ERR_INCOMPLETE_CHUNKED_ENCODING, which a Sode
+// that stops never gives. A hijacked socket outlives both, so the page drops its own (keepSockets); its next try finds
+// no Sode.
+func restartable(t *testing.T, b *tab, a *App, addr string) (up, down func()) {
+	t.Helper()
+	var live *httptest.Server
+	up = func() {
+		l, err := net.Listen("tcp", addr)
+		if err != nil {
+			t.Fatal(err)
+		}
+		live = &httptest.Server{Listener: l, Config: &http.Server{Handler: a.Handler(web.FS)}}
+		live.Start()
+	}
+	down = func() {
+		// The same time limit as cmd/sode. Nothing that these pages open holds a reply open.
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		_ = live.Config.Shutdown(ctx)
+		live.CloseClientConnections()
+		live.Close()
+		b.eval(`(window.sodeSockets || []).forEach((s) => s.close()); true`)
+	}
+	up()
+	t.Cleanup(func() { live.CloseClientConnections(); live.Close() })
+	b.call("Page.addScriptToEvaluateOnNewDocument", map[string]any{"source": keepSockets})
+	return up, down
 }

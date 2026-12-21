@@ -1,6 +1,6 @@
 // Stages the preset as unsaved changes; the one Save sends them (docs/agents/settings-saves.md).
 
-import { $, el, on, emit } from './core.js';
+import { $, el, on, emit, whyTip } from './core.js';
 import { modal } from './modal.js';
 import { btn, check, segmented } from './formbits.js';
 import { form } from './settingsform.js';
@@ -8,6 +8,7 @@ import { markPreset } from './settingssave.js';
 import { stageUserFlags, stageGuestTieLines } from './users.js';
 import { stageKeyless } from './apisettings.js';
 import { presetTarget } from './accesspresetrules.js';
+import { focusBox } from './dialogkeys.js';
 
 const open = $('cfg-apply-preset');
 let presets = [];
@@ -17,24 +18,24 @@ let pick = '';
 
 const pickBox = el('div', 'sode__field');
 const rows = el('div', { class: 'sode__preset-users', role: 'group', 'aria-labelledby': 'preset-users-label' });
-const tickAll = btn('pb-btn--outline', 'Tick all', () => {
+const tickAll = btn('', 'Tick all', () => {
   for (const b of rows.querySelectorAll('input')) b.checked = true;
 });
 const userBox = el(
   'div',
-  'sode__field',
-  el('span', { class: 'sode__field-label', id: 'preset-users-label' }, 'Also change these users'),
-  el('span', 'sode__hint', 'The preset sets their Never sign out and No auto-lock.'),
+  'bl-field sode__field',
+  el('span', { class: 'bl-field__label sode__field-label', id: 'preset-users-label' }, 'Also change these users'),
+  el('span', 'bl-hint sode__hint', 'The preset sets their Never sign out and No auto-lock.'),
   el('div', null, tickAll),
   rows,
 );
-const applyBtn = btn('sode-btn--primary', 'Stage changes', apply);
+const applyBtn = btn('', 'Stage changes', apply);
 const dlg = modal({
   titleId: 'preset-apply-title',
   title: 'Apply an Access preset',
-  cls: 'pb-modal--md',
+  cls: 'bl-modal--md',
   body: [el('div', 'sode__preset-body', pickBox, userBox)],
-  foot: [btn('pb-btn--outline', 'Cancel', close), applyBtn],
+  foot: [btn('bl-btn--outline', 'Cancel', close), applyBtn],
   onEsc: close,
 });
 let back = null;
@@ -47,9 +48,10 @@ function fillPick() {
     (v) => {
       pick = v;
       applyBtn.disabled = false;
+      whyTip(applyBtn, '');
     },
   );
-  pickBox.replaceChildren(el('span', 'sode__field-label', 'Access preset'), seg.node);
+  pickBox.replaceChildren(el('span', 'bl-field__label sode__field-label', 'Access preset'), seg.node);
   seg.set(pick);
 }
 
@@ -58,7 +60,7 @@ function fillUsers() {
     ...users.map((u) => {
       const c = check(u.name);
       c.input.dataset.uid = u.id;
-      if (u.id === me) c.label.append(el('span', 'pb-badge', 'You'));
+      if (u.id === me) c.label.append(el('span', 'bl-badge', 'You'));
       return c.label;
     }),
   );
@@ -69,10 +71,11 @@ function show() {
   back = document.activeElement;
   pick = '';
   applyBtn.disabled = true;
+  whyTip(applyBtn, 'Pick an Access preset first.');
   fillPick();
   fillUsers();
   dlg.show();
-  dlg.dialog.focus();
+  focusBox(dlg.dialog);
 }
 
 function close() {

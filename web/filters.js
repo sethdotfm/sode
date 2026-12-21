@@ -1,6 +1,6 @@
 // History's Filters dialog, for both layouts. The filter applies while you type. filterstore.js keeps it per browser.
 
-import { $, el, S, on, nameProblem } from './core.js';
+import { $, el, S, on, nameProblem, setTip, commitLook } from './core.js';
 import { readStr, writeStr } from './store.js';
 import {
   filterState,
@@ -36,6 +36,7 @@ import { STATUS_TEXT } from './brokenrules.js';
 import { replaceBox } from './filterreplace.js';
 import { inboxUser } from './inbox.js';
 import { sendCopy } from './sendcopy.js';
+import { focusBox } from './dialogkeys.js';
 
 const SCOPE_GROUPS = scopeIds(true).map((id) => [id, scopeLabel(id)]);
 const root = $('filters');
@@ -97,7 +98,8 @@ function renderButtons() {
   const { text, count, on: lit, aria } = buttonState();
   for (const b of document.querySelectorAll('[data-filters]')) {
     b.replaceChildren(text, ...(count ? [el('span', 'sode__filters-count', count)] : []));
-    b.classList.toggle('sode__filters-btn--on', lit);
+    // Active filters are a value, so the kit's latched look (never the accent).
+    b.classList.toggle('bl-btn--selected', lit);
     b.setAttribute('aria-label', aria);
   }
   // * marks a single active set whose filter changed after it was picked.
@@ -106,14 +108,13 @@ function renderButtons() {
   const chip = (s) => {
     const on = s.scope === 'all' ? !!a && a.scope === 'all' : isActive(s.scope, s.id);
     const edited = on && !!a && a.scope !== 'all' && a.edited;
-    const b = el('button', 'pb-chip sode__set', s.name + (edited ? '*' : ''));
+    const b = el('button', 'bl-btn sode-chip sode__set', el('span', 'bl-truncate', s.name + (edited ? '*' : '')));
     const badge = s.scope === 'all' ? null : statusBadge(setStatus(s).status);
     if (badge) b.append(badge);
     b.type = 'button';
     b.setAttribute('aria-pressed', String(on));
     if (edited) b.setAttribute('aria-label', `${s.name} (edited)`);
-    b.dataset.pbTip = filterSummary(s.f) + (edited ? ' (edited)' : '');
-    b.classList.add('pb-tip--end');
+    setTip(b, filterSummary(s.f) + (edited ? ' (edited)' : ''), 'end');
     b.addEventListener('click', () => {
       toggleSet(s.scope, s.id);
       if (filtersOpen()) reload();
@@ -126,7 +127,7 @@ function renderButtons() {
     if (sets.length > 1) {
       for (const [label, g] of groups) {
         if (kids.length) {
-          const bar = el('span', 'sode__sets-sep', '|');
+          const bar = el('span', 'bl-toolbar__sep sode__sets-sep');
           bar.setAttribute('aria-hidden', 'true');
           kids.push(bar);
         }
@@ -156,7 +157,7 @@ export function openFilters() {
   deleting = false;
   renderSetBar();
   dlg.show();
-  dialog.focus();
+  focusBox(dialog);
 }
 
 // A set write has landed: Cancel must not roll the filter back past it.
@@ -177,15 +178,15 @@ function closeFilters(flush = true) {
   if (back?.isConnected) back.focus();
 }
 
-const tName = el('input', 'pb-input');
+const tName = el('input', 'bl-input');
 tName.maxLength = 32;
 tName.placeholder = 'Name';
 tName.autocomplete = 'off';
 tName.setAttribute('aria-label', 'Set name');
-const tNote = el('span', 'sode__hint');
+const tNote = el('span', 'bl-hint sode__hint');
 tNote.setAttribute('role', 'status');
 tNote.setAttribute('aria-live', 'polite');
-const tSave = el('button', 'pb-btn sode-btn--primary', 'Save');
+const tSave = el('button', 'bl-btn', 'Save');
 tSave.type = 'button';
 const tBar = el('div', 'sode__filters-set', labeled('Name', tName), tNote);
 tBar.hidden = true;
@@ -207,7 +208,8 @@ function chrome() {
   $('filters-title').textContent = target.title;
   tName.value = target.name;
   tNoteSet('');
-  tName.classList.remove('pb-input--invalid');
+  tName.classList.remove('bl-input--invalid');
+  paintSave();
 }
 
 const tgtSaver = profileSaver({
@@ -217,6 +219,7 @@ const tgtSaver = profileSaver({
   failTitle: 'Filter set not saved',
   render: () => {
     tSave.disabled = tgtSaver.busy();
+    commitLook(tSave);
   },
 });
 
@@ -224,12 +227,12 @@ function saveTarget() {
   flushEds();
   const { err, list } = target.build(tName.value.trim());
   if (err) {
-    tName.classList.add('pb-input--invalid');
+    tName.classList.add('bl-input--invalid');
     tNoteSet(err, true);
     tName.focus();
     return;
   }
-  tName.classList.remove('pb-input--invalid');
+  tName.classList.remove('bl-input--invalid');
   saveIn('user', list, closeFilters);
 }
 tSave.addEventListener('click', saveTarget);
@@ -251,11 +254,12 @@ on('openFilterEditor', (m) => {
   if (!t) return;
   back = document.activeElement;
   target = profileFilters(t, { normalize: (f) => normFilter(f || FILTER_DEFAULT), saver: tgtSaver });
+  targetStart = JSON.stringify(curF());
   chrome();
   renderMode();
   loadDialog(target.filter());
   dlg.show();
-  dialog.focus();
+  focusBox(dialog);
 });
 
 for (const b of document.querySelectorAll('[data-filters]')) b.addEventListener('click', openFilters);
@@ -303,7 +307,20 @@ let deleting = false;
 let nameDirty = false;
 let moveTo = null;
 
+// Save is the kit's commit only while it has an edit to save (saveSet's test). With none it is a plain button, so an
+// idle dialog shows no amber. A profile target's Save compares with the draft as it opened.
+let targetStart = '';
+function paintSave() {
+  const a = activeSet();
+  $('flt-save').classList.toggle('bl-btn--commit', !!a && a.scope !== 'all' && !!(a.edited || nameDirty || moveTo));
+  commitLook(tSave, !target.own && (JSON.stringify(curF()) !== targetStart || tName.value.trim() !== target.name));
+}
+root.addEventListener('input', () => queueMicrotask(paintSave));
+root.addEventListener('change', () => queueMicrotask(paintSave));
+root.addEventListener('click', () => queueMicrotask(paintSave));
+
 function renderSetBar() {
+  queueMicrotask(paintSave);
   const a = activeSet();
   const stack = activeStack();
   const select = $('flt-set');
@@ -401,7 +418,7 @@ $('flt-set').addEventListener('change', (e) => {
 $('flt-set-cur').addEventListener('input', () => {
   const a = activeSet();
   nameDirty = !!a && $('flt-set-cur').value.trim() !== a.name;
-  $('flt-set-cur').classList.remove('pb-input--invalid');
+  $('flt-set-cur').classList.remove('bl-input--invalid');
   renderSetBar();
 });
 $('flt-set-cur-scope').addEventListener('change', () => {
@@ -441,7 +458,7 @@ function saveSet(done = () => {}) {
       .map((x) => x.name);
     const err = nameProblem(name, taken, { noun: 'filter set', old: moving ? '' : a.name, reserved: 'all' });
     if (err) {
-      box.classList.add('pb-input--invalid');
+      box.classList.add('bl-input--invalid');
       setNote(err, true);
       return box.focus();
     }
@@ -515,7 +532,7 @@ function askName() {
   const f = $('flt-set-name');
   const named = a && a.scope !== 'all';
   f.value = !named ? '' : saveAsName(a.name, a.scope);
-  f.classList.remove('pb-input--invalid');
+  f.classList.remove('bl-input--invalid');
   const sel = $('flt-set-scope');
   sel.replaceChildren(...scopeOptions(!!profileName()).map(([id, label]) => new Option(label, id)));
   sel.value = 'local';
@@ -531,7 +548,7 @@ function saveName() {
   const name = f.value.trim().slice(0, 32);
   const scope = $('flt-set-scope').value;
   const bad = (msg) => {
-    f.classList.add('pb-input--invalid');
+    f.classList.add('bl-input--invalid');
     setNote(msg, true);
     f.focus();
   };

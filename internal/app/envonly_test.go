@@ -90,7 +90,7 @@ func TestSetupWizardHelloNamesEnvFilledFields(t *testing.T) {
 		t.Fatalf("the router address is not in the hello: %v", rs)
 	}
 
-	if err := os.WriteFile(a.cfgPath, []byte("brandText: x\n"), 0o600); err != nil {
+	if err := os.WriteFile(a.cfgPath, []byte("confirmLockoutMs: 700\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	setup, _ = helloMap(t, a)["setup"].(map[string]any)

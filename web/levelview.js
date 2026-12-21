@@ -1,16 +1,16 @@
 // Levels on screen and in boxes (reads S). The pure parts, with levels and numbering as arguments, are in levels.js.
 
-import { el, S, on, routerData } from './core.js';
+import { el, S, on, routerData, isDefaultRouter } from './core.js';
 import { levelLabelOf, levelInputOf, levelTextOf, parseLevelsIn, levelsBoxShown } from './levels.js';
-import { levelColor, levelPicks } from './levelbox.js';
+import { levelColor, levelSlot, levelPicks } from './levelbox.js';
 
-export { levelColor };
+export { levelColor, levelSlot };
 
 // Levels belong to a router: uid is its routerData UID, blank for the first router. Typed levels of a route are levels
 // of the router of its destination.
 
 // What levelBox reads: null before the hello has the config. prev is the first router's numbering before the last hello.
-export const levelSource = (uid = '') => (S.cfg ? { ...parseCtx(uid), prev: routerData(uid).first ? S.prevNumbering : null } : null);
+export const levelSource = (uid = '') => (S.cfg ? { ...parseCtx(uid), prev: isDefaultRouter(routerData(uid)) ? S.prevNumbering : null } : null);
 
 export const allLevels = (uid = '') => routerData(uid).levels.map((l) => l.ui);
 
@@ -60,9 +60,9 @@ export function levelBar(on, uid = '') {
     'span',
     'sode__bar',
     ...levels.map((l) => {
-      const slot = el('span', 'sode__slot' + (set.has(l.ui) ? ' sode__slot--on' : ''), l.label);
+      const slot = levelSlot(l, set.has(l.ui));
       slot.dataset.hint = `Level ${rt}${l.label}`; // where the slot is too small for its label
-      return levelColor(slot, l);
+      return slot;
     }),
   );
   // Two equal rows; an odd first level (0 or V) stands on its own to the left.

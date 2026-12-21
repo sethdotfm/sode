@@ -22,7 +22,8 @@ import (
 
 const apiBase = "/api/v1"
 
-// apiAuth resolves it one time. Actor goes in History and the log, and the take path reads Rights through client().
+// apiAuth resolves it one time. Actor goes in History and the log. The take path reads the Actor and the Rights
+// through its caller (caller.go).
 type apiCtx struct {
 	Actor  Actor
 	Rights config.Rights
@@ -31,8 +32,6 @@ type apiCtx struct {
 	Panel  string  // "" unless this is a panel's own API client
 	IP     string
 
-	// sink gets every reply of this request's take, not a.clients: a REST request must not see broadcasts.
-	sink func([]byte)
 	// page: the browser connection that a main page tieTake runs for (tiepage.go). Its take is recorded as a take of
 	// that page, not of an API caller.
 	page *client
@@ -54,9 +53,6 @@ func (c *apiCtx) missing(scopes string) string {
 	}
 	return ""
 }
-
-// The take path's view of this caller (rights.go). It has no send channel: deliver answers through sink.
-func (c *apiCtx) client() *client { return &client{ip: c.IP, api: c, forPage: c.page} }
 
 type apiHandler func(a *App, w http.ResponseWriter, r *http.Request, cl *apiCtx)
 
@@ -191,14 +187,19 @@ func (a *App) mountAPI(mux *http.ServeMux) {
 	})
 }
 
-// The router parameter is the router UID, never a prefix, since a prefix can change.
+// The router parameter is the router UID, never a prefix, since a prefix can change. An unknown UID is refused here.
+// No router passes: a call about every router needs none, and a call about one router refuses it (apiReadUnit).
 func (a *App) routerOK(w http.ResponseWriter, r *http.Request) bool {
 	uid := r.URL.Query().Get("router")
-	if a.knownRouter(uid) {
+	if _, err := routerUIDOf(a.r().cfg, uid); !errors.Is(err, errNoSuchRouter) {
 		return true
 	}
-	apiFail(w, http.StatusNotFound, "unknown_router", fmt.Sprintf("no router with UID %q; GET %s/routers lists them", uid, apiBase))
+	apiUnknownRouter(w, uid)
 	return false
+}
+
+func apiUnknownRouter(w http.ResponseWriter, uid string) {
+	apiFail(w, http.StatusNotFound, "unknown_router", fmt.Sprintf("no router with UID %q; GET %s/routers lists them", uid, apiBase))
 }
 
 // A {name} segment matches any one segment.

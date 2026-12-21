@@ -1,6 +1,6 @@
 // A panel page has no data-inbox, so no button and no toast. The phone keeps Decline only.
 
-import { el, icon, off, on } from './core.js';
+import { el, icon, off, on, whyTip } from './core.js';
 import { modal } from './modal.js';
 import { makeTabs } from './tabs.js';
 import { btn } from './formbits.js';
@@ -10,6 +10,7 @@ import { desktopOnly } from './desktoponly.js';
 import { inbox, ask, showToasts } from './inbox.js';
 import { choicesFor, missingText } from './importrules.js';
 import * as R from './inboxrules.js';
+import { focusBox } from './dialogkeys.js';
 
 const CAT_TEXT = { presets: 'Presets', filterSets: 'Filter sets', panels: 'Panels' };
 const when = (ms) => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
@@ -18,8 +19,8 @@ let signedIn = false;
 const buttons = [];
 
 function headButton(slot) {
-  const count = el('span', 'pb-badge sode-inbox__count');
-  const b = el('button', 'pb-btn pb-btn--ghost sode-inbox__btn', icon('inbox', false), el('span', 'sode-inbox__word', 'Inbox'), count);
+  const count = el('span', 'bl-badge sode-inbox__count');
+  const b = el('button', 'bl-btn bl-btn--ghost sode-inbox__btn', icon('inbox', false), el('span', 'sode-inbox__word', 'Inbox'), count);
   b.type = 'button';
   b.dataset.inboxButton = '';
   b.addEventListener('click', () => openDialog());
@@ -44,15 +45,15 @@ const inboxPanel = el('div', null, cardList);
 const sentPanel = el('div', null, sentList);
 const review = el('div', { class: 'sode-inbox__review', hidden: true });
 const phoneNote = el('div');
-const note = el('span', { class: 'sode__hint', id: 'inbox-note', role: 'status' });
-const acceptBtn = btn('sode-btn--primary', 'Accept', () => accept(), 'inbox-accept');
-const backBtn = btn('pb-btn--outline', 'Back', () => endReview());
+const note = el('span', { class: 'bl-hint sode__hint', id: 'inbox-note', role: 'status' });
+const acceptBtn = btn('', 'Accept', () => accept(), 'inbox-accept');
+const backBtn = btn('', 'Back', () => endReview());
 acceptBtn.hidden = backBtn.hidden = true;
 // base.css .sode__foot-end: Close is on the right alone and left of Back and Accept in a review.
 const footActs = el(
   'span',
   'sode__foot-end',
-  btn('pb-btn--outline', 'Close', () => close()),
+  btn('', 'Close', () => close()),
   backBtn,
   acceptBtn,
 );
@@ -85,8 +86,8 @@ async function answer(m, ok) {
 
 function cardRow(c) {
   const acts = el('span', 'sode-inbox__acts');
-  if (!phone()) acts.append(btn('sode-btn--primary pb-btn--sm', 'Accept…', () => startReview(c)));
-  const decline = btn('pb-btn--outline pb-btn--sm', 'Decline', () => answer({ t: 'inboxDecline', inbox: { card: c.id } }, 'Declined.'));
+  if (!phone()) acts.append(btn('bl-btn--sm', 'Accept…', () => startReview(c)));
+  const decline = btn('bl-btn--sm', 'Decline', () => answer({ t: 'inboxDecline', inbox: { card: c.id } }, 'Declined.'));
   decline.dataset.decline = c.id;
   acts.append(decline);
   const row = el(
@@ -96,19 +97,18 @@ function cardRow(c) {
       'div',
       'sode-inbox__what',
       el('strong', null, R.fromText(c)),
-      el('span', 'sode__hint', `${R.itemsText(c.items || [])} · sent ${when(c.at)} · expires ${when(c.expires)}`),
+      el('span', 'bl-hint sode__hint', `${R.itemsText(c.items || [])} · sent ${when(c.at)} · expires ${when(c.expires)}`),
     ),
     acts,
   );
   row.dataset.card = c.id;
-  if (c.items?.length) row.append(el('span', 'sode__hint sode-inbox__names', c.items.map((it) => it.name).join(', ')));
+  if (c.items?.length) row.append(el('span', 'bl-hint sode__hint sode-inbox__names', c.items.map((it) => it.name).join(', ')));
   return row;
 }
 
 function sentRow(c) {
-  const acts = el('span', 'sode-inbox__acts', el('span', 'pb-badge sode-inbox__state', R.stateText(c)));
-  if (c.state === 'waiting' && !phone())
-    acts.append(btn('pb-btn--outline pb-btn--sm', 'Withdraw', () => answer({ t: 'inboxWithdraw', inbox: { card: c.id } }, 'Withdrawn.')));
+  const acts = el('span', 'sode-inbox__acts', el('span', 'bl-badge sode-inbox__state', R.stateText(c)));
+  if (c.state === 'waiting' && !phone()) acts.append(btn('bl-btn--sm', 'Withdraw', () => answer({ t: 'inboxWithdraw', inbox: { card: c.id } }, 'Withdrawn.')));
   const row = el(
     'div',
     'sode-inbox__row',
@@ -116,7 +116,7 @@ function sentRow(c) {
       'div',
       'sode-inbox__what',
       el('strong', null, `To ${c.to}`),
-      el('span', 'sode__hint', `${c.count} ${c.count === 1 ? 'item' : 'items'} · sent ${when(c.at)}`),
+      el('span', 'bl-hint sode__hint', `${c.count} ${c.count === 1 ? 'item' : 'items'} · sent ${when(c.at)}`),
     ),
     acts,
   );
@@ -127,10 +127,10 @@ function sentRow(c) {
 function drawLists() {
   if (!open || reviewing) return;
   const cards = inbox.cards.map(cardRow);
-  cardList.replaceChildren(...(cards.length ? cards : [el('p', 'sode__hint', 'Inbox is empty')]));
+  cardList.replaceChildren(...(cards.length ? cards : [el('p', 'bl-hint sode__hint', 'Inbox is empty')]));
   // Newest first, as the server sends them oldest first.
   const sent = [...inbox.sent].reverse().map(sentRow);
-  sentList.replaceChildren(...(sent.length ? sent : [el('p', 'sode__hint', 'None sent (30 days)')]));
+  sentList.replaceChildren(...(sent.length ? sent : [el('p', 'bl-hint sode__hint', 'None sent (30 days)')]));
   phoneNote.replaceChildren(phone() ? desktopOnly('accept a copy or withdraw one') : '');
 }
 
@@ -185,12 +185,15 @@ function drawReview() {
   for (const cat of R.CARD_CATS) {
     const c = plan.categories[cat];
     if (!c) continue;
-    rows.push(el('div', 'sode__xi-head', el('strong', null, CAT_TEXT[cat]), el('span', `sode__hint${c.refused ? ' sode__error-text' : ''}`, c.refused || '')));
+    rows.push(
+      el('div', 'sode__xi-head', el('strong', null, CAT_TEXT[cat]), el('span', `bl-hint sode__hint${c.refused ? ' sode__error-text' : ''}`, c.refused || '')),
+    );
     rows.push(el('div', 'sode__xi-items', ...c.items.map((it, i) => itemRow(cat, c, it, i))));
   }
   keepFocus(review, () => review.replaceChildren(el('p', null, R.fromText(card)), el('div', 'sode__xi-cats', ...rows)));
   showReview(true);
   acceptBtn.disabled = !R.pickedCount(pick);
+  whyTip(acceptBtn, acceptBtn.disabled ? 'Tick at least one item to accept.' : '');
 }
 
 function showReview(on) {
@@ -231,7 +234,7 @@ export function openDialog() {
   drawLists();
   ask({ t: 'inboxList' });
   dlg.show();
-  dlg.dialog.focus();
+  focusBox(dlg.dialog);
 }
 
 function close() {
@@ -247,8 +250,8 @@ if (slots.length) {
   dlg = modal({
     titleId: 'inbox-title',
     title: 'Inbox',
-    cls: 'pb-modal--md sode-inbox',
-    body: el('div', 'pb-modal__body sode-inbox__body', tabs.node, phoneNote, inboxPanel, sentPanel, review),
+    cls: 'bl-modal--md sode-inbox',
+    body: el('div', 'bl-modal__body sode-inbox__body', tabs.node, phoneNote, inboxPanel, sentPanel, review),
     foot: [note, footActs],
     onEsc: close,
   });

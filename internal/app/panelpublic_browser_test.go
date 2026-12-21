@@ -81,8 +81,8 @@ func TestChromePublicPanel(t *testing.T) {
 	b.waitFor("idle letter Lock", `document.querySelector('.sode-lock__letter-line')?.offsetParent && !`+padShown)
 	b.shot("public-idle")
 	b.eval(`Date.now = window.realNow`)
-	b.waitFor("Dismiss ready", `document.querySelector('.sode-lock .sode-btn--primary')?.disabled === false`)
-	b.eval(`document.querySelector('.sode-lock .sode-btn--primary').click()`)
+	b.waitFor("Dismiss ready", `document.querySelector('.sode-lock .sode__letter-go')?.disabled === false`)
+	b.eval(`document.querySelector('.sode-lock .sode__letter-go').click()`)
 	b.waitFor("letter Lock dismissed", `!document.documentElement.dataset.sodeLock`)
 
 	desk := makePanel(t, a, ana, `{"name":"Desk","cells":[{"r":1,"c":1,"kind":"take"}]}`)
@@ -123,7 +123,7 @@ func TestChromeEditorPublic(t *testing.T) {
 	}
 	b.eval(`document.querySelector('.sode-lock__key[data-key="enter"]').click()`)
 	b.waitFor("lock gone", `!document.documentElement.dataset.sodeLock`)
-	b.waitFor("panel loaded", `document.getElementById('ed-name').value === 'Foyer' && !!document.querySelector('#ed-side .pb-tab')`)
+	b.waitFor("panel loaded", `document.getElementById('ed-name').value === 'Foyer' && !!document.querySelector('#ed-side .bl-tab')`)
 
 	access := `document.getElementById('panel-ed-access').innerText`
 	b.eval(`document.getElementById('tab-ed-access').click(); true`)
@@ -143,7 +143,7 @@ func TestChromeEditorPublic(t *testing.T) {
 	}
 
 	b.eval(`document.getElementById('ed-share').click(); true`)
-	keyTab := `[...document.querySelectorAll('.sode-ov__share .pb-tab')].find((x) => x.textContent === 'Link with key')`
+	keyTab := `[...document.querySelectorAll('.sode-ov__share .bl-tab')].find((x) => x.textContent === 'Link with key')`
 	b.waitFor("Link with key is muted", keyTab+`?.getAttribute('aria-disabled') === 'true'`)
 	b.eval(keyTab + `.click(); true`)
 	b.waitFor("the tab shows the Item link", `/\/panels\/`+id+`#install=[0-9a-f]{16}$/.test(document.querySelector('.sode-ov__keytab .sode-linkrow__text')?.value)`)

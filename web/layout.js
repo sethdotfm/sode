@@ -24,8 +24,8 @@ function applyLayout() {
   const next = p === 'auto' ? (narrowTouch.matches ? 'phone' : 'desktop') : p;
   if (root.dataset.layout === next) return;
   root.dataset.layout = next;
-  if (next === 'phone') root.dataset.pbLayout = 'phone';
-  else delete root.dataset.pbLayout;
+  if (next === 'phone') root.dataset.blLayout = 'phone';
+  else delete root.dataset.blLayout;
   for (const fn of listeners) fn(next);
 }
 

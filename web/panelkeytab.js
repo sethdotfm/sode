@@ -1,5 +1,5 @@
 // The Link with key tab of the Share modal (panelshare.js). Server side: internal/app/panelkey.go.
-import { el, icon } from './core.js';
+import { el, icon, commitLook, whyTip } from './core.js';
 import { btn, check, field } from './formbits.js';
 import { confirmBox } from './confirmbox.js';
 import { qrNode, secretNode } from './keyview.js';
@@ -38,7 +38,11 @@ export function keyTab({ panel, api }) {
     // Greyed, still readable: a Session panel has no key, and a Public panel's plain link needs none.
     tab.muted = true;
     const pub = isPublic(panel);
-    root.append(el('p', 'sode__hint', pub ? PUBLIC_KEY_NOTE : SESSION_WARNING), linkRow(panel), el('p', 'sode__hint', pub ? PUBLIC_NEXT : SESSION_NEXT));
+    root.append(
+      el('p', 'bl-hint sode__hint', pub ? PUBLIC_KEY_NOTE : SESSION_WARNING),
+      linkRow(panel),
+      el('p', 'bl-hint sode__hint', pub ? PUBLIC_NEXT : SESSION_NEXT),
+    );
     return tab;
   }
 
@@ -50,21 +54,22 @@ export function keyTab({ panel, api }) {
   let revealed = false;
   let busy = false;
 
-  const note = el('p', 'sode__hint');
+  const note = el('p', 'bl-hint sode__hint');
   note.setAttribute('role', 'status');
   const say = (text) => {
     note.textContent = text;
   };
 
-  const status = el('p', 'sode__hint');
+  const status = el('p', 'bl-hint sode__hint');
   const list = el('ul', 'sode-ov__keys');
-  const modes = el('div', 'pb-btn-group');
+  const modes = el('div', 'bl-btn-group');
   modes.setAttribute('role', 'radiogroup');
   modes.setAttribute('aria-label', 'Kind of link');
   const actions = el('div', 'sode-ov__keyrow');
   const guard = confirmBox(root);
+  guard.node.classList.add('bl-panel');
   const linkBox = el('div', 'sode-ov__keylink');
-  const nameIn = el('input', 'pb-input');
+  const nameIn = el('input', 'bl-input');
   nameIn.id = 'key-instance';
   nameIn.autocomplete = 'off';
   nameIn.placeholder = 'Lobby tablet';
@@ -81,7 +86,7 @@ export function keyTab({ panel, api }) {
     list.replaceChildren(
       ...keys.map((k) => {
         const row = keyRow(k, now);
-        const rotate = btn('pb-btn--outline pb-btn--sm', 'Rotate', () => {
+        const rotate = btn('bl-btn--sm', 'Rotate', () => {
           nameIn.value = k.name;
           mode = 'key';
           paintTop();
@@ -89,15 +94,15 @@ export function keyTab({ panel, api }) {
         });
         rotate.hidden = !!k.setup;
         rotate.disabled = busy;
-        const revoke = btn('pb-btn--outline pb-btn--sm', 'Revoke', () => ask('revoke', () => revokeKey(k.name)));
+        const revoke = btn('bl-btn--sm', 'Revoke', () => ask('revoke', () => revokeKey(k.name)));
         revoke.disabled = busy;
         rotate.setAttribute('aria-label', `Rotate ${k.name}`);
         revoke.setAttribute('aria-label', `Revoke ${k.name}`);
         return el(
           'li',
-          'sode-ov__keyitem',
-          el('span', 'sode-ov__keyname', el('strong', null, k.name), el('span', 'sode-ov__muted', ` ${row.state.text}`)),
-          el('span', 'sode-ov__muted', `${row.created}. ${row.used}.`),
+          'bl-panel sode-ov__keyitem',
+          el('span', 'sode-ov__keyname', el('strong', null, k.name), el('span', 'bl-text-muted sode-ov__muted', ` ${row.state.text}`)),
+          el('span', 'bl-text-muted sode-ov__muted', `${row.created}. ${row.used}.`),
           el('span', 'sode-ov__keyrow', rotate, revoke),
         );
       }),
@@ -108,25 +113,27 @@ export function keyTab({ panel, api }) {
     status.replaceChildren(`${keys.length} instances of ${max} at most`);
     modes.replaceChildren(
       ...MODES.flatMap(([m, text]) => {
-        const r = el('input', 'pb-btn-check');
+        const r = el('input', 'bl-btn-check');
         r.type = 'radio';
         r.name = 'key-mode';
         r.id = `key-mode-${m}`;
         r.dataset.mode = m;
         r.checked = mode === m;
-        const l = el('label', 'pb-btn pb-btn--outline', text);
+        const l = el('label', 'bl-btn', text);
         l.htmlFor = r.id;
         return [r, l];
       }),
     );
     const c = check1();
     const act = makeAction(mode, c.held);
-    const make = btn(c.held && mode === 'key' ? 'pb-btn--outline' : 'sode-btn--primary', act.label, () =>
+    const make = btn(c.held && mode === 'key' ? '' : 'bl-btn--ok', act.label, () =>
       act.confirm ? ask(confirmKind(mode, 'make'), () => makeLink(c.name, mode === 'setup')) : makeLink(c.name, mode === 'setup'),
     );
     make.disabled = busy || !!c.error;
+    // With a name the hint beside it says why; with none, the tip does.
+    whyTip(make, !busy && c.error && !nameIn.value ? c.error : '');
     actions.replaceChildren(make);
-    if (c.error && nameIn.value) actions.append(el('span', 'sode__hint', c.error));
+    if (c.error && nameIn.value) actions.append(el('span', 'bl-hint sode__hint', c.error));
     panel.hasKey = keys.some((k) => !k.setup);
   }
 
@@ -140,7 +147,8 @@ export function keyTab({ panel, api }) {
 
   function ask(kind, run) {
     const verb = kind === 'revoke' ? 'Revoke' : kind === 'setup' ? 'Replace the key' : 'Rotate';
-    guard.ask(CONFIRM_TEXT, verb).then((ok) => (ok ? run() : paintTop()));
+    // Each one stops the old key for good, so it is the kit's cannot-undo button.
+    guard.ask(CONFIRM_TEXT, verb, 'bl-btn--danger').then((ok) => (ok ? run() : paintTop()));
   }
 
   async function call(path, init) {
@@ -199,14 +207,14 @@ export function keyTab({ panel, api }) {
 
   // Removed on close, so the secret lives no longer than the modal; a Lock closes it too.
   function showKey(name, secret) {
-    const closeBtn = btn('pb-btn--outline', 'Close', () => q.close(null));
+    const closeBtn = btn('', 'Close', () => q.close(null));
     const q = question({
       back: document.activeElement,
       titleId: 'key-show-title',
       title: `API key for ${name}`,
-      cls: 'sode-ov__keyshow',
+      cls: 'bl-modal--md sode-ov__keyshow',
       body: [
-        el('p', 'sode__hint', 'The link already holds this key. Use the key on its own where an app asks for one, in an Authorization: Bearer header.'),
+        el('p', 'bl-hint sode__hint', 'The link already holds this key. Use the key on its own where an app asks for one, in an Authorization: Bearer header.'),
         secretNode(secret),
       ],
       foot: [closeBtn],
@@ -217,7 +225,7 @@ export function keyTab({ panel, api }) {
   function paintLink() {
     linkBox.replaceChildren();
     if (!made) return;
-    const input = el('input', 'pb-input sode__secret-key');
+    const input = el('input', 'bl-input bl-text-mono sode__secret-key');
     input.readOnly = true;
     input.spellcheck = false;
     input.value = revealed ? made.link : maskLink(made.link);
@@ -230,7 +238,7 @@ export function keyTab({ panel, api }) {
         paintLink();
       },
     });
-    const copy = el('button', 'pb-btn pb-btn--outline', icon('copy'), 'Copy link');
+    const copy = el('button', 'bl-btn', icon('copy'), 'Copy link');
     copy.type = 'button';
     copy.addEventListener('click', async () => {
       try {
@@ -244,7 +252,7 @@ export function keyTab({ panel, api }) {
         say('Copy failed. The link is selected: copy it by hand.');
       }
     });
-    const view = el('div', 'pb-btn-group');
+    const view = el('div', 'bl-btn-group');
     view.setAttribute('role', 'radiogroup');
     view.setAttribute('aria-label', 'How the link opens');
     view.replaceChildren(
@@ -252,13 +260,13 @@ export function keyTab({ panel, api }) {
         ['regular', 'Regular'],
         ['kiosk', 'Kiosk'],
       ].flatMap(([v, text]) => {
-        const r = el('input', 'pb-btn-check');
+        const r = el('input', 'bl-btn-check');
         r.type = 'radio';
         r.name = 'key-view';
         r.id = `key-view-${v}`;
         r.dataset.view = v;
         r.checked = (v === 'kiosk') === kioskLink;
-        const l = el('label', 'pb-btn pb-btn--outline', text);
+        const l = el('label', 'bl-btn', text);
         l.htmlFor = r.id;
         return [r, l];
       }),
@@ -274,7 +282,7 @@ export function keyTab({ panel, api }) {
       paintLink();
     });
     linkBox.append(
-      el('p', 'sode__hint', `Link for ${made.name}. Shown one time.`),
+      el('p', 'bl-hint sode__hint', `Link for ${made.name}. Shown one time.`),
       el('div', 'sode__secret-row', input, reveal.label),
       view,
       el('div', 'sode-ov__keyrow', copy),
@@ -282,17 +290,17 @@ export function keyTab({ panel, api }) {
     );
     if (revealed) {
       const qr = qrNode(made.link);
-      linkBox.append(qr || el('p', 'sode__hint', 'Too long for a QR code.'));
+      linkBox.append(qr || el('p', 'bl-hint sode__hint', 'Too long for a QR code.'));
     }
   }
 
-  const nets = el('textarea', 'pb-textarea');
+  const nets = el('textarea', 'bl-textarea');
   nets.id = 'key-networks';
   nets.rows = 2;
   nets.spellcheck = false;
   nets.placeholder = '192.168.1.0/24';
   nets.value = networksText(panel.clientNetworks);
-  const netSave = btn('pb-btn--outline', 'Save networks', async () => {
+  const netSave = btn('', 'Save networks', async () => {
     const res = await call(`api/v1/panels/${panel.id}/networks`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
@@ -304,15 +312,19 @@ export function keyTab({ panel, api }) {
     syncNets();
     say(res.networks.length ? 'Saved. Every key works only from these networks.' : 'Saved. Keys work from any address.');
   });
+  // Amber only while the list has edits to save (kit GUIDE.md: bl-btn--commit applies unsaved changes).
   const syncNets = () => {
-    netSave.disabled = busy || !networksChanged(panel.clientNetworks, nets.value);
+    const changed = networksChanged(panel.clientNetworks, nets.value);
+    netSave.disabled = busy || !changed;
+    whyTip(netSave, !busy && !changed ? 'No changes to save.' : '');
+    commitLook(netSave, changed);
   };
   nets.addEventListener('input', syncNets);
   const netBox = el(
     'div',
     'sode-ov__keynets',
     Object.assign(el('label', null, 'Allowed networks'), { htmlFor: 'key-networks' }),
-    el('span', 'sode__hint', 'One on each line. Empty lets all addresses in.'),
+    el('span', 'bl-hint sode__hint', 'One on each line. Empty lets all addresses in.'),
     nets,
     netSave,
   );

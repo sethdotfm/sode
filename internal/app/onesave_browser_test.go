@@ -30,14 +30,14 @@ func TestChromeOneSaveReview(t *testing.T) {
 		b.t.Helper()
 		b.eval(`(() => { const f = document.getElementById('` + id + `'); ` + js + `; f.dispatchEvent(new Event('input', { bubbles: true })); f.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`)
 	}
-	set("cfg-brandtext", `f.value = 'Truck 4'`)
+	set("cfg-hidden", `f.value = 'Truck 4'`)
 	set("cfg-rt-address", `f.value = '127.0.0.1:1'`)
 	b.eval(`document.getElementById('settings-save').click(); true`)
 	b.waitFor("review lists both changes by section", `(() => {
 		const d = document.getElementById('review');
 		if (!d?.offsetParent) return false;
 		const t = d.textContent;
-		return t.includes('Look and feel') && t.includes('Branding') && t.includes('Truck 4') && t.includes('Routers')
+		return t.includes('Look and feel') && t.includes('History') && t.includes('Truck 4') && t.includes('Routers')
 			&& t.includes('127.0.0.1:1') && t.includes('Reconnects the router')
 			&& document.getElementById('review-save').textContent === 'Save 2 changes';
 	})()`)
@@ -48,13 +48,13 @@ func TestChromeOneSaveReview(t *testing.T) {
 	b.waitFor("back on the review", `document.getElementById('review-back').textContent === 'Keep editing'`)
 	b.eval(`document.getElementById('review-back').click(); true`)
 	b.waitFor("review closed", `!document.getElementById('review').offsetParent`)
-	if cfg := a.r().cfg; cfg.BrandText == "Truck 4" || cfg.Routers[0].Address == "127.0.0.1:1" {
-		t.Fatalf("Back sent the save: brand %q, router %q", cfg.BrandText, cfg.Routers[0].Address)
+	if cfg := a.r().cfg; cfg.HiddenDsts == "Truck 4" || cfg.Routers[0].Address == "127.0.0.1:1" {
+		t.Fatalf("Back sent the save: hidden destinations %q, router %q", cfg.HiddenDsts, cfg.Routers[0].Address)
 	}
 
 	set("cfg-rt-address", `f.value = '`+sim+`'`)
 	a.cfgMu.Lock()
-	err := a.applyConfig(func(c *config.Config) error { c.ConfirmLockoutMs = 700; return nil })
+	err := a.commit(func(c *config.Config) error { c.ConfirmLockoutMs = 700; return nil }, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)
@@ -68,10 +68,10 @@ func TestChromeOneSaveReview(t *testing.T) {
 	b.waitFor("refused fields marked", `(() => {
 		const m = (k) => document.querySelector('.sode__refused[data-refused="' + k + '"]')?.textContent || '';
 		return m('confirmLockoutMs').includes('Someone else saved "700"') && m('requireHttps').startsWith('Not saved.')
-			&& !m('brandText') && !document.getElementById('settings-err').hidden;
+			&& !m('hiddenDsts') && !document.getElementById('settings-err').hidden;
 	})()`)
-	if got := a.r().cfg; got.BrandText != "Truck 4" || got.ConfirmLockoutMs != 700 || got.RequireHTTPS {
-		t.Fatalf("after the partial save: brand %q, lockout %d, requireHttps %v", got.BrandText, got.ConfirmLockoutMs, got.RequireHTTPS)
+	if got := a.r().cfg; got.HiddenDsts != "Truck 4" || got.ConfirmLockoutMs != 700 || got.RequireHTTPS {
+		t.Fatalf("after the partial save: hidden destinations %q, lockout %d, requireHttps %v", got.HiddenDsts, got.ConfirmLockoutMs, got.RequireHTTPS)
 	}
 
 	b.eval(`document.getElementById('settings-save').click(); true`)
@@ -84,7 +84,7 @@ func TestChromeOneSaveReview(t *testing.T) {
 	b.eval(`document.getElementById('settings-exit').click(); true`)
 	b.waitFor("exit warning names the sections", `(() => {
 		const n = document.getElementById('settings-unsaved');
-		return !n.hidden && n.textContent.includes('Confirm and results') && n.textContent.includes('Proxy') && !n.textContent.includes('Branding');
+		return !n.hidden && n.textContent.includes('Confirm and results') && n.textContent.includes('Proxy') && !n.textContent.includes('History');
 	})()`)
 	if txt, _ := b.eval(`document.getElementById('settings-unsaved').textContent`).(string); !strings.Contains(txt, " unsaved changes. Save, or press Discard and exit.") {
 		t.Fatalf("exit warning: %q", txt)

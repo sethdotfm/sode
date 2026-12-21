@@ -19,9 +19,10 @@ export function createTieField(ed) {
       ['reserved', 'Reserved'],
     ],
     (v) => set(v === 'reserved' ? { mode: 'reserved', reserved: ed.fields().tieLines?.reserved || [] } : { mode: 'off' }),
+    { full: true },
   );
   const links = el('div', 'sode-side__ties');
-  const hint = el('span', 'sode__hint');
+  const hint = el('span', 'bl-hint sode__hint');
   hint.id = 'ed-ties-note';
   const node = el('div', 'sode__field', el('span', 'sode__field-label', 'Tie lines'), mode.node, hint, links);
 
@@ -45,9 +46,9 @@ export function createTieField(ed) {
     links.hidden = !on;
     if (!on || !list) return;
     const all = linksOf(list);
-    if (!all.length) links.append(el('span', 'sode__hint', 'Sode has no tie lines.'));
+    if (!all.length) links.append(el('span', 'bl-hint sode__hint', 'Sode has no tie lines.'));
     for (const link of all) {
-      const s = el('select', 'pb-select');
+      const s = el('select', 'bl-select');
       s.id = `ed-ties-${link.from}-${link.to}`;
       s.disabled = ro;
       s.append(Object.assign(el('option', null, 'None'), { value: '' }));
@@ -59,7 +60,7 @@ export function createTieField(ed) {
       s.value = reservedOn(setting, link);
       s.addEventListener('change', () => set(setReserve(ed.fields().tieLines, link, s.value)));
       const label = Object.assign(el('label', null, `${routerWord(link.from)} to ${routerWord(link.to)}`), { htmlFor: s.id });
-      links.append(el('div', 'sode__field', label, el('span', 'pb-select-wrap', s)));
+      links.append(el('div', 'sode__field', label, el('span', 'bl-select-wrap', s)));
     }
   }
 

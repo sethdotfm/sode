@@ -4,7 +4,7 @@ Details that the README leaves out. The README has the quickstart.
 
 ## Deployment
 
-The page is themed with [patchbay](https://github.com/sethdotfm/patchbay). The patchbay files and the IBM Plex fonts (`web/vendor/fonts`, SIL Open Font License) are vendored and embedded. So the page fetches nothing from outside and draws with no internet connection.
+The page uses [Belay Lab UI](https://github.com/belaylab/ui) 0.2.2 (ADR 0014). Its files and fonts (`web/vendor/belay-ui`, fonts under the SIL Open Font License) are vendored and embedded. So the page fetches nothing from outside and draws with no internet connection.
 
 Each web file has an `ETag` and `Cache-Control: no-cache`. A browser keeps its copy and asks again on each load: an unchanged file costs one `304`, and a new build shows at once. Text files (HTML, JS, CSS, SVG) go gzip-compressed to a browser that accepts gzip. Sode compresses each file once, at its first request.
 
@@ -16,7 +16,7 @@ Require HTTPS (Settings > Proxy, `requireHttps`, an advanced setting) refuses ev
 
 ### Install as an app
 
-Sode is a web app. Use *Install* in Chrome or Edge, or *Add to Home Screen* in Safari on an iPhone or iPad, and it opens in its own window. Chrome and Edge only offer Install over HTTPS or on localhost, so put your TLS proxy in front first. The app name and icon follow **Logo text** and **Theme color** in Settings, so several instances stay apart on a home screen. Android and desktop Chrome pick up a changed name or icon on their own. On iOS, remove the app and add it again. The app still needs the server to work. On a secure origin, a page that the device opened once also opens while Sode is down (README). It shows its Offline state and connects when Sode comes back.
+Sode is a web app. Use *Install* in Chrome or Edge, or *Add to Home Screen* in Safari on an iPhone or iPad, and it opens in its own window. Chrome and Edge only offer Install over HTTPS or on localhost, so put your TLS proxy in front first. The app name is Sode, with the Sode icon. The app still needs the server to work. On a secure origin, a page that the device opened once also opens while Sode is down (README). It shows its Offline state and connects when Sode comes back.
 
 ## Using it
 
@@ -60,9 +60,13 @@ When one destination gets several changes on the same levels, each within 30 sec
 
 Alt+Shift+h (⌥⇧h on a Mac) is the Home key. It works on every page and from inside a box or a dialog. On another page it opens Home in the same tab. On Home it closes the Palette, the Grid popup, the open dialog and Settings, then puts the focus in the Source box. It does not clear the patch boxes or the staged routes: Esc does that. Unsaved changes in Settings, the panel editor, the preset editor or the Bookmarks editor get the usual warning on the first press. The second press discards them. Under the Lock, on a Kiosk panel and during setup it does nothing.
 
-### Compact view
+### Scale and Density
 
-Alt+Shift+c (⌥⇧c on a Mac) turns Compact view on or off on the desktop main page. It hides History and centres the title, the patch boxes and a smaller Presets row in the window. Results show under Presets and do not move the boxes. The Settings and Sode Panels buttons (bottom left), the Lock bar (top left) and the Server and Router status (top right) fade out. They come back while pointed at or focused, and keep their place. The status fades only while both links are up: any other state, and the Lost link banner, always show. The key works from inside the patch boxes too, so on a Mac Option+Shift+c toggles Compact view there and does not type Ç. It sets This browser; Settings can also set it for your profile or for Everyone. With History hidden there is no keyboard mode, and Esc only clears the boxes. While you use the preset editor's **Add from History…** to pick takes, History shows again. The phone layout ignores Compact view.
+Settings > This browser has **Scale** (100, 115, 130 or 150%) and **Density** (1, 2 or 3). Scale makes the whole page bigger or smaller. Density sets the size of the controls: 1 is small, 2 is the default and 3 is large, for touch screens. Your profile and Everyone's defaults can set them too, as for Theme. Panel pages follow the Scale and Density of the person who looks at them. The Palette has **Next scale step** and **Next density step**.
+
+### Hide History
+
+Settings > This browser > **Hide History** hides History on the desktop main page. The patch boxes and Presets then sit in the middle of the window, below the page header and any banner. Results show under Presets and do not move the boxes. There is no keyboard mode while History is hidden: Esc with empty boxes only clears them, and Alt+Shift+k does nothing. When a preset adds takes from History, History shows until the pick ends. Your profile and Everyone's defaults can set it too, as for Theme. The Palette has **Hide History** or **Show History**, which changes it for This browser. The phone layout ignores it.
 
 ### Search and filters
 
@@ -128,8 +132,6 @@ statusLabel: address
 
 Settings-only keys (no seed var):
 
-- `brandText`: replaces "Sode" in the header and page title, up to 24 characters.
-- `brandBorder` (`blue`, `teal`, `violet`, `lilac`, or a custom `#rrggbb`), the Theme color: a border round the window, off by default. Sode makes the accent from it (docs/color-roles.md). `green`, `amber`, `pink`, `sky` and `slate` are retired: Settings does not offer them. A config that has one still loads, and green, amber and pink show a caution note in Settings.
 - `title` (router): the router title, up to 32 characters.
 - `statusLabel` (`address`, `name` or `none`): the text next to the Routers icon in the status bar, one setting for every router. It is Status label at the top of Settings > Routers > Routers. It exports in the `routers` group of settings.yaml. Older releases kept it on each router. A file with no top-level `statusLabel` takes the first router's, and Sode does not write the router's key again.
 - `routers`: every router, in the order of the list in Settings > Routers. The first router is the default router (GLOSSARY.md). The one Save key `routers/order` (a list of router UIDs) changes the order.
@@ -137,7 +139,7 @@ Settings-only keys (no seed var):
 - `filterSets`
 - `tieLines`: the tie lines of Settings > Routers > Tie lines (Administrator). Each has a hidden `id` and a `name`, the Tie line name (unique, up to 32 characters). `from` is a destination, `{router, n}`, and `to` is a source on another router. Each end also keeps its router `name` from the save. Sode fills a blank `name` from the source name. The section saves each change at once, apart from the Save button, and needs two or more routers.
 - `hiddenDsts`
-- `browserDefaults`: what a browser uses until it chooses its own under Settings > This browser. It holds theme, layout, clock, flip, scrollTop, searchFilters, setStack (`and` or `or`), nextMode (`number` or `fuzzy`), stackGap and compact. The stackGap field is a number of seconds written as text: `0` (off), `10`, `30` (the default), `60`, `120` or `300`. The compact field is Compact view, off by default (see Compact view above). The paletteChar field is the Palette character: one of `>~!/;:=#@$%^&*|?<_()[]{}§°¬£€¤`, or `off` for no character. The default is `>`.
+- `browserDefaults`: what a browser uses until it chooses its own under Settings > This browser. It holds theme, scale (`100`, `115`, `130` or `150`), density (`1`, `2` or `3`) and layout. It also holds clock, flip, hideHistory, scrollTop, searchFilters, setStack (`and` or `or`), nextMode (`number` or `fuzzy`) and stackGap. The stackGap field is a number of seconds written as text: `0` (off), `10`, `30` (the default), `60`, `120` or `300`. Scale and density are text, `100` and `2` by default (see Scale and Density above). The paletteChar field is the Palette character: one of `>~!/;:=#@$%^&*|?<_()[]{}§°¬£€¤`, or `off` for no character. The default is `>`.
 
 Process settings stay in env. They are `SODE_LISTEN` (`:8080`), `SODE_CONFIG` (`/data/config.yaml` in the image), `SODE_HISTORY` (`/data/history.jsonl`), `SODE_COMMLOG` (`/data/sent.jsonl`), `SODE_COMMLOG_MB` (`64`), `SODE_UPTIME` (`/data/uptime.jsonl`) and `SODE_DEBUG=true`, which hex-dumps all SW-P-08 traffic. `SODE_SETTINGS_SAVES` (`/data/settings-saves.jsonl`) holds the Settings saves record. Without `SODE_UPTIME`, the router uptime is kept in memory only.
 
@@ -161,7 +163,7 @@ docker compose exec sode /sode -make-administrator "NAME" && docker compose rest
 
 It asks for a new PIN on the terminal, and the PIN does not show as you type it (Linux and macOS). The user named NAME (any case) becomes an Administrator with that PIN. A name that no user has adds a new Administrator, if Sode has fewer than 12 users. At 12 users, give the name of a user that exists. The command refuses a PIN that breaks the PIN rules. To pipe the PIN in, use `echo 1234 | docker compose exec -T sode /sode -make-administrator "NAME"`. Restart Sode at once: until the restart, the running server keeps its old user list, and a save from it writes the old list back. That user's API keys end at the restart, as for any PIN change.
 
-A config with users and no Administrator still starts. Sode refuses every Administrator action and names the command in the refusal. The main page shows a banner with the command.
+A config with users and no Administrator still starts. Sode refuses every Administrator action and names the command in the refusal. The main page shows a banner with the command. The phone layout of the main page does not show the banner, but Settings on the phone shows it.
 
 Every save keeps the file it replaces as `/data/config.yaml.prev`, and the first start of each release keeps the file as `/data/config.yaml.before-<version>` (for a rollback). Both hold PIN hashes, so they are mode 0600 like `config.yaml`; copy them with the same care. A failed backup is logged and never blocks a save or startup. If the file has keys that this release does not know (a rollback from a newer release), Sode first keeps a copy of it. The copy is `/data/config.yaml.unknown-<UTC time>`, mode 0600. It does this at startup and on `-make-administrator` or `-reset-https`, unless the newest such copy is the same. Sode never removes these copies.
 

@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
@@ -116,9 +117,9 @@ func (r *shutdownRig) stop(t *testing.T, within time.Duration) {
 	}
 }
 
-func takeEntries(a *App) []Entry {
+func takeEntries(a *App) []logstore.Entry {
 	es, _ := a.hist.Page(-1, 50)
-	var out []Entry
+	var out []logstore.Entry
 	for _, e := range es {
 		if !e.Ext {
 			out = append(out, e)
@@ -209,12 +210,12 @@ func TestShutdownRefusesNewTakes(t *testing.T) {
 	}
 }
 
-// A save that starts nothing (no config in it) still ends its count, so shutdown does not
+// A save that starts nothing (no fields in it) still ends its count, so shutdown does not
 // wait the limit for it.
 func TestShutdownNotHeldByEmptySave(t *testing.T) {
 	r := newShutdownRig(t, 0)
 	r.a.drainLimit = 3 * time.Second
-	r.send(t, map[string]any{"t": "config"})
+	r.send(t, map[string]any{"t": "settingsSave", "id": 1})
 	r.take(t, 2, 4, 6) // handled after the save, in order: its result means the save was too
 	if res := r.readResult(t, 2); res.Err != "" {
 		t.Fatalf("take %+v", res)

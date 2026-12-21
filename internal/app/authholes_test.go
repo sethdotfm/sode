@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 func pinHashesIn(t *testing.T, zipBody []byte) int {
@@ -76,7 +77,7 @@ func v1upgradedApp(t *testing.T, code string) *App {
 	if err != nil || exists {
 		t.Fatalf("load after the move: exists %v, %v", exists, err)
 	}
-	hist, _ := OpenHistory("")
+	hist, _ := logstore.OpenHistory("")
 	a, err := New(cfg, path, hist, nil, false)
 	if err != nil {
 		t.Fatal(err)
@@ -274,7 +275,7 @@ func TestNoPinUserGetsNoLastingPanelKey(t *testing.T) {
 	// A panel an Administrator gave Cy: Cy still makes no key for it.
 	ada := userKey(t, a, "Ada")
 	id := makePanel(t, a, ada, apiPanel+`}`)
-	p, _ := a.panels.get(id)
+	p, _ := a.panels.Get(id)
 	p.Owner = idOf(a, "Cy")
 	if _, err := a.panels.replace(p); err != nil {
 		t.Fatal(err)

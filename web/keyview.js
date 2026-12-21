@@ -4,6 +4,7 @@
 import { el, icon } from './core.js';
 import { keyFacts } from './keyrules.js';
 import { qrMatrix, qrPath } from './qr.js';
+import { tone } from './tones.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -53,15 +54,15 @@ async function copyText(text, field) {
 
 // The key, shown one time. Nothing keeps it: drop the node and it is gone.
 export function secretNode(secret) {
-  const field = el('input', 'pb-input sode__secret-key');
+  const field = el('input', 'bl-input bl-text-mono sode__secret-key');
   field.readOnly = true;
   field.value = secret;
   field.spellcheck = false;
   field.setAttribute('aria-label', 'API key');
   field.addEventListener('focus', () => field.select());
-  const say = el('span', 'sode__hint');
+  const say = el('span', 'bl-hint sode__hint');
   say.setAttribute('role', 'status');
-  const copy = el('button', 'pb-btn pb-btn--outline pb-btn--sm', icon('copy'), 'Copy');
+  const copy = el('button', 'bl-btn bl-btn--sm', icon('copy'), 'Copy');
   copy.type = 'button';
   copy.addEventListener('click', async () => {
     say.textContent = (await copyText(secret, field)) ? 'Copied.' : 'Copy failed: key selected.';
@@ -70,7 +71,7 @@ export function secretNode(secret) {
   return el(
     'div',
     'sode__secret',
-    el('p', 'pb-note pb-note--warn', 'Copy this key now. Sode does not show it again.'),
+    el('p', tone('warn', 'note'), 'Copy this key now. Sode does not show it again.'),
     el('div', 'sode__secret-row', field, copy, say),
     ...(qr ? [qr] : []),
   );
@@ -79,18 +80,19 @@ export function secretNode(secret) {
 // One key. onRevoke is armed by a first press, as the Remove button of a user is.
 export function keyRow(k, now, onRevoke) {
   const f = keyFacts(k, now);
-  const rm = el('button', 'pb-btn pb-btn--ghost pb-btn--sm', 'Revoke');
+  const rm = el('button', 'bl-btn bl-btn--ghost bl-btn--sm', 'Revoke');
   rm.type = 'button';
   const disarm = () => {
     rm.dataset.armed = '';
     rm.textContent = 'Revoke';
-    rm.classList.replace('pb-btn--outline', 'pb-btn--ghost');
+    rm.classList.remove('bl-btn--danger');
+    rm.classList.add('bl-btn--ghost');
   };
   rm.addEventListener('click', () => {
     if (!rm.dataset.armed) {
       rm.dataset.armed = '1';
       rm.textContent = 'Confirm revoke';
-      rm.classList.replace('pb-btn--ghost', 'pb-btn--outline');
+      rm.classList.replace('bl-btn--ghost', 'bl-btn--danger');
       return;
     }
     rm.disabled = true;
@@ -101,7 +103,7 @@ export function keyRow(k, now, onRevoke) {
   return el(
     'div',
     'sode__key-row',
-    el('div', 'sode__key-main', el('strong', null, f.name), el('span', f.expired ? 'sode__hint sode__error-text' : 'sode__hint', facts)),
+    el('div', 'sode__key-main', el('strong', null, f.name), el('span', f.expired ? 'bl-hint sode__hint sode__error-text' : 'bl-hint sode__hint', facts)),
     rm,
   );
 }

@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // The recovery command's tests live here, not in config, for the cheap test PIN hashes
@@ -116,7 +117,7 @@ func TestNoAdministratorStartsAndRefusesAdministratorActions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	hist, _ := OpenHistory("")
+	hist, _ := logstore.OpenHistory("")
 	a, err := New(cfg, path, hist, nil, false)
 	if err != nil {
 		t.Fatalf("start: %v", err)

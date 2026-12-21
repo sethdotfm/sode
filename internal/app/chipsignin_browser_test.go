@@ -50,7 +50,7 @@ func startSignInPage(t *testing.T) *tab {
 func TestChromeChipSignInForGuest(t *testing.T) {
 	b := startSignInPage(t)
 	b.waitFor("Sign in beside the lock button", `(() => {
-		const s = document.getElementById('lock-chip-signin'), l = document.querySelector('.sode-lock__who-slot > .pb-btn');
+		const s = document.getElementById('lock-chip-signin'), l = document.getElementById('lock-chip-more');
 		if (!s?.offsetParent || s.textContent !== 'Sign in') return false;
 		const a = s.getBoundingClientRect(), c = l.getBoundingClientRect();
 		return a.left >= c.right && Math.abs((a.top + a.bottom) / 2 - (c.top + c.bottom) / 2) < 2;
@@ -68,7 +68,7 @@ func TestChromeSignInAsFromLockFocusesName(t *testing.T) {
 	b.waitFor("Home is open", `!!document.getElementById('lock-chip-signin')?.offsetParent`)
 	b.call("Input.dispatchKeyEvent", map[string]any{"type": "keyDown", "key": "l", "code": "KeyL", "windowsVirtualKeyCode": 76, "modifiers": 2})
 	b.call("Input.dispatchKeyEvent", map[string]any{"type": "keyUp", "key": "l", "code": "KeyL", "windowsVirtualKeyCode": 76, "modifiers": 2})
-	signInAs := `[...document.querySelectorAll('.sode-lock__foot .pb-btn')].find((x) => x.textContent === 'Sign in as…')`
+	signInAs := `[...document.querySelectorAll('.sode-lock__foot .bl-btn')].find((x) => x.textContent === 'Sign in as…')`
 	b.waitFor("the Lock with Sign in as…", `!!document.querySelector('.sode-lock.is-on') && !!(`+signInAs+`)?.offsetParent`)
 	b.eval(`(` + signInAs + `).id = 'test-sign-in-as'`)
 	realClick(b, "#test-sign-in-as")

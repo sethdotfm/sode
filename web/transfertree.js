@@ -3,18 +3,19 @@
 import { el, icon } from './core.js';
 import { btn, segmented } from './formbits.js';
 import { sizeText } from './exportrules.js';
+import { tone } from './tones.js';
 
 export function tick(key, text, { checked = false, mixed = false, disabled = false, onChange }) {
-  const box = el('input', { class: 'pb-check__input', type: 'checkbox', checked, indeterminate: mixed, disabled, 'data-key': key });
+  const box = el('input', { class: 'bl-check__input', type: 'checkbox', checked, indeterminate: mixed, disabled, 'data-key': key });
   box.addEventListener('change', () => onChange(box.checked));
-  return el('label', 'pb-check', box, el('span', 'pb-check__label', text));
+  return el('label', 'bl-check', box, el('span', 'bl-check__label', text));
 }
 
-export const sizeEl = (n) => el('span', 'sode__xi-size', n == null ? '' : sizeText(n));
+export const sizeEl = (n) => el('span', 'bl-text-muted bl-num sode__xi-size', n == null ? '' : sizeText(n));
 
 export function caret(expanded, cat, text, redraw) {
   const open = expanded.has(cat);
-  const b = btn('pb-btn--ghost pb-btn--icon pb-btn--sm sode__xi-caret', icon(open ? 'chevron-down' : 'chevron-right'), () => {
+  const b = btn('bl-btn--ghost bl-btn--icon sode__xi-caret', icon(open ? 'chevron-down' : 'chevron-right'), () => {
     if (open) expanded.delete(cat);
     else expanded.add(cat);
     redraw();
@@ -27,7 +28,7 @@ export function caret(expanded, cat, text, redraw) {
 
 // lead: the caret, or null for a blank slot that keeps the columns.
 export function catHead(cat, lead, box, hint = '', size = null, hintCls = '') {
-  const head = el('div', 'sode__xi-head', lead || el('span'), box, el('span', `sode__hint ${hintCls}`.trim(), hint), sizeEl(size));
+  const head = el('div', 'sode__xi-head', lead || el('span'), box, el('span', `bl-hint sode__hint ${hintCls}`.trim(), hint), sizeEl(size));
   head.dataset.cat = cat;
   return head;
 }
@@ -41,7 +42,7 @@ export function planRow({ cat, it, ticked, disabled, onTick, broken, hint, size,
     'div',
     { class: 'sode__xi-item', 'data-item': it.key },
     tick(`item:${cat}:${it.key}`, it.name, { checked: ticked, disabled, onChange: onTick }),
-    el('span', 'sode__hint', ...(broken ? [el('span', 'pb-badge pb-badge--error', 'Broken'), ' '] : []), hint),
+    el('span', 'bl-hint sode__hint', ...(broken ? [el('span', tone('error', 'badge'), 'Broken'), ' '] : []), hint),
     ...(size == null ? [] : [sizeEl(size)]),
   );
   if (choice) {
@@ -49,9 +50,9 @@ export function planRow({ cat, it, ticked, disabled, onTick, broken, hint, size,
     seg.set(choice.value);
     for (const r of seg.node.querySelectorAll('input')) r.dataset.key = `choice:${cat}:${it.key}:${r.value}`;
     seg.node.classList.add('sode__xi-choice');
-    row.append(el('div', 'sode__xi-sub', ...(choice.lead ? [el('span', 'sode__hint', choice.lead)] : []), seg.node));
+    row.append(el('div', 'sode__xi-sub', ...(choice.lead ? [el('span', 'bl-hint sode__hint', choice.lead)] : []), seg.node));
   }
-  if (missing) row.append(el('span', 'sode__hint sode__xi-sub sode__error-text', `Missing ${missing}`));
+  if (missing) row.append(el('span', 'bl-hint sode__hint sode__xi-sub sode__error-text', `Missing ${missing}`));
   return row;
 }
 

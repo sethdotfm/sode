@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // Request approval (GLOSSARY.md, docs/agents/users-locks.md). Cards follow state: cardsSyncMu runs after every access
@@ -28,7 +29,7 @@ type approvalRequest struct {
 	what   string
 	msg    inMsg // frozen; the result goes back with its ID
 	// card content, worked out one time when sent
-	changes []SavedField
+	changes []logstore.SavedField
 	stops   []string
 	until   time.Time
 	timer   *time.Timer
@@ -36,14 +37,14 @@ type approvalRequest struct {
 }
 
 type approvalCardMsg struct {
-	T             string       `json:"t"`
-	Request       string       `json:"request"`
-	What          string       `json:"what"`
-	From          string       `json:"from"`
-	Browser       string       `json:"browser"`
-	Changes       []SavedField `json:"changes,omitempty"`
-	Interruptions []string     `json:"interruptions,omitempty"`
-	Left          int64        `json:"left"` // ms
+	T             string                `json:"t"`
+	Request       string                `json:"request"`
+	What          string                `json:"what"`
+	From          string                `json:"from"`
+	Browser       string                `json:"browser"`
+	Changes       []logstore.SavedField `json:"changes,omitempty"`
+	Interruptions []string              `json:"interruptions,omitempty"`
+	Left          int64                 `json:"left"` // ms
 }
 
 type approvalWaitingMsg struct {
@@ -76,11 +77,11 @@ var approvalWhat = map[string]string{"settingsSave": "Saving these changes", "cl
 func (a *App) askWhat(act *inMsg) string {
 	if act.T == "protectClear" {
 		reqs, _ := act.Protect.reqs()
-		dsts := make([]int, len(reqs))
+		labels := make([]string, len(reqs))
 		for i, q := range reqs {
-			dsts[i] = q.Dst
+			labels[i] = a.dstLabelsOn(q.Router, q.Dst)[0]
 		}
-		return freeWhat(a.dstLabels(dsts...))
+		return freeWhat(labels)
 	}
 	return approvalWhat[act.T]
 }
@@ -100,17 +101,19 @@ func freeWhat(labels []string) string {
 
 const freeShown = 5
 
-// dstLabels: "4 DSM2" for each destination of the first router, the number as the page shows it and the router's
-// name.
-func (a *App) dstLabels(dsts ...int) []string { return a.dstLabelsOn("", dsts...) }
-
-// dstLabelsOn is dstLabels for the router with this UID. A router after the first puts its prefix on the number
-// ("B.4 DSM2").
+// dstLabelsOn: "4 DSM2" for each destination of the router with this UID (routerUIDOf), the number as the page shows
+// it and the router's name. A router after the first puts its prefix on the number ("B.4 DSM2"). A router that
+// routerUIDOf refuses gives the bare numbers, never the default router's names.
 func (a *App) dstLabelsOn(uid string, dsts ...int) []string {
 	r := a.r()
+	uid, err := routerUIDOf(r.cfg, uid)
 	u, _ := a.unitOfRouter(r.cfg, uid)
-	if u == nil {
-		u = a.firstUnit()
+	if err != nil || u == nil {
+		out := make([]string, len(dsts))
+		for i, d := range dsts {
+			out[i] = strconv.Itoa(d)
+		}
+		return out
 	}
 	rc := r.routerOf(u.uid())
 	pre := ""
@@ -153,7 +156,7 @@ func askNeed(act *inMsg, rl rule, role string) string {
 }
 
 // Fields outside role's view are left out: the save refuses them, and the approver must not see their values.
-func (a *App) askChanges(fields map[string]fieldEdit, role string) ([]SavedField, []string) {
+func (a *App) askChanges(fields map[string]fieldEdit, role string) ([]logstore.SavedField, []string) {
 	a.cfgMu.Lock()
 	defer a.cfgMu.Unlock()
 	live := a.r().cfg
@@ -194,7 +197,7 @@ func (a *App) approvalAsk(c *client, act *inMsg, id int) error {
 			return err
 		}
 	}
-	var changes []SavedField
+	var changes []logstore.SavedField
 	var stops []string
 	if act.T == "settingsSave" {
 		changes, stops = a.askChanges(act.Fields, a.role(c))
@@ -238,7 +241,7 @@ func (r *approvalRequest) left() int64 { return max(time.Until(r.until).Millisec
 func (a *App) qualifiesMu(q *client, r *approvalRequest) bool {
 	cfg := a.r().cfg
 	switch {
-	case q == r.from, q.api != nil, !q.u.cards:
+	case q == r.from, !q.u.cards:
 		return false
 	case r.from.u.sess != nil && q.u.sess == r.from.u.sess: // the same sign-in in another tab
 		return false
@@ -329,9 +332,6 @@ func (a *App) cardsSyncMu() {
 		}
 	}
 	for c := range a.clients {
-		if c.api != nil {
-			continue
-		}
 		m := approversMsg{T: "approvers",
 			Trusted:       a.anyApproverMu(&approvalRequest{from: c, need: config.RoleTrusted}),
 			Administrator: a.anyApproverMu(&approvalRequest{from: c, need: config.RoleAdministrator})}

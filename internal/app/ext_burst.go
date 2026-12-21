@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
@@ -63,13 +64,13 @@ func (b *burst) flush(now time.Time, awaits func(pending map[int]map[int]*extLev
 // entries: one per destination, source and found, levels ending where they began dropped,
 // earliest first. Followers name their take; the rest share a group when more than one,
 // found apart. Group ids come from at. Caller holds mu.
-func (b *burst) entries(name func(dst bool, n int) string, changes map[int]map[int]*extLevel, at time.Time, followed func(src, dst int, t time.Time) *cause) []*Entry {
+func (b *burst) entries(name func(dst bool, n int) string, changes map[int]map[int]*extLevel, at time.Time, followed func(src, dst int, t time.Time) *cause) []*logstore.Entry {
 	type key struct {
 		dst, src int
 		found    bool
 	}
 	type out struct {
-		e     *Entry
+		e     *logstore.Entry
 		first time.Time
 	}
 	byKey := map[key]*out{}
@@ -82,7 +83,7 @@ func (b *burst) entries(name func(dst bool, n int) string, changes map[int]map[i
 			k := key{dst, l.src, l.found}
 			o := byKey[k]
 			if o == nil {
-				o = &out{e: &Entry{Src: l.src, Dst: dst, Prev: [][2]int{}, OK: true, Ext: true, Found: l.found,
+				o = &out{e: &logstore.Entry{Src: l.src, Dst: dst, Prev: [][2]int{}, OK: true, Ext: true, Found: l.found,
 					SrcName: name(false, l.src), DstName: name(true, dst)}, first: l.first}
 				byKey[k] = o
 				outs = append(outs, o)
@@ -107,8 +108,8 @@ func (b *burst) entries(name func(dst bool, n int) string, changes map[int]map[i
 		}
 		return !a.e.Found && b.e.Found
 	})
-	es := make([]*Entry, len(outs))
-	var takes, found []*Entry
+	es := make([]*logstore.Entry, len(outs))
+	var takes, found []*logstore.Entry
 	for i, o := range outs {
 		e := o.e
 		e.Time = o.first
@@ -130,7 +131,7 @@ func (b *burst) entries(name func(dst bool, n int) string, changes map[int]map[i
 		}
 		es[i] = e
 	}
-	for p, g := range map[string][]*Entry{"x": takes, "f": found} {
+	for p, g := range map[string][]*logstore.Entry{"x": takes, "f": found} {
 		if len(g) < 2 {
 			continue
 		}

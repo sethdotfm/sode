@@ -88,30 +88,6 @@ func (a *App) servePinRecheck(c *client, m *inMsg) {
 	a.reply(c, opResultFor("pinRecheck", &m.ID, err))
 }
 
-func (a *App) critical(c *client, mutate func(*config.Config) error) func(*config.Config) error {
-	return func(cur *config.Config) error {
-		live := cur.Clone()
-		if err := mutate(cur); err != nil {
-			return err
-		}
-		next := cur.Clone()
-		next.Normalize()
-		a.mu.Lock()
-		defer a.mu.Unlock()
-		if a.recheckedMu(c) {
-			return nil
-		}
-		var actor config.User
-		if u := c.u.user.Load(); u != nil {
-			actor, _ = live.FindUserByID(u.ID)
-		}
-		if what := criticalEdits(live, next, actor); len(what) > 0 {
-			return recheckErr{what: what}
-		}
-		return nil
-	}
-}
-
 // Every field config.AccessValues writes is Critical (TestPresetFieldsAreCritical).
 var presetFields = []struct {
 	what    string

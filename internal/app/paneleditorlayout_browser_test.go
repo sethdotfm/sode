@@ -12,7 +12,7 @@ func TestChromePanelEditorButtonsLayout(t *testing.T) {
 		{"r":1,"c":1,"rs":1,"cs":1,"kind":"info"},
 		{"r":1,"c":2,"rs":1,"cs":1,"kind":"source","n":1}]}]}`)
 	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 1920, "height": 1080, "deviceScaleFactor": 1, "mobile": false})
-	b.waitFor("the sidebar", `!!document.querySelector('#ed-side .pb-tab') && document.getElementById('ed-name').value === 'Studio A' && !!document.querySelector('#ed-pages .sode-pages__row')`)
+	b.waitFor("the sidebar", `!!document.querySelector('#ed-side .bl-tab') && document.getElementById('ed-name').value === 'Studio A' && !!document.querySelector('#ed-pages .sode-pages__row')`)
 	b.eval(`document.activeElement.blur(); true`)
 	text := func(js string) string {
 		v, _ := b.eval(js).(string)
@@ -25,9 +25,9 @@ func TestChromePanelEditorButtonsLayout(t *testing.T) {
 	near := func(a, c float64) bool { return a-c < layoutTol && c-a < layoutTol }
 	b.shot("editor")
 
-	// The first Page row and the grid start on one line.
-	if r, g := px(`document.querySelector('#ed-pages .sode-pages__row').getBoundingClientRect().top`), px(`document.getElementById('ed-grid').getBoundingClientRect().top`); !near(r, g) {
-		t.Errorf("the first Page row starts at %.1f, the grid at %.1f", r, g)
+	// The rim of the Pages box and the grid's rim start on one line.
+	if r, g := px(`document.querySelector('#ed-pages .sode-pages__box').getBoundingClientRect().top`), px(`document.getElementById('ed-grid').getBoundingClientRect().top`); !near(r, g) {
+		t.Errorf("the Pages box starts at %.1f, the grid at %.1f", r, g)
 	}
 
 	// One sidebar width on every tab, and the same room above as at the sides.
@@ -89,7 +89,7 @@ func TestChromePanelEditorButtonsLayout(t *testing.T) {
 
 	// The Access tab.
 	tabTo("ed-access")
-	b.waitFor("the client table", `!!document.querySelector('#panel-ed-access .sode-side__table th')`)
+	b.waitFor("the client Rights", `!!document.querySelector('#panel-ed-access .sode-side__kv dt')`)
 	b.eval(`document.activeElement.blur(); true`)
 	b.shotOf("access", "#ed-side")
 	accessText := text(`document.getElementById('panel-ed-access').textContent`)
@@ -102,14 +102,14 @@ func TestChromePanelEditorButtonsLayout(t *testing.T) {
 		t.Errorf("one sharing choice shows as a list of %v", n)
 	}
 	// The values start one gap after the longest label's words.
-	if gap, want := px(`(() => { const t = document.querySelector('#panel-ed-access .sode-side__table'), r = document.createRange();
-		const ends = [...t.querySelectorAll('th')].map((th) => { r.selectNodeContents(th); return r.getBoundingClientRect().right; });
-		return t.querySelector('td').getBoundingClientRect().left - Math.max(...ends); })()`), b.tokenPx("#panel-ed-access .sode-side__table", "--pb-space-5"); !near(gap, want) {
+	if gap, want := px(`(() => { const t = document.querySelector('#panel-ed-access .sode-side__kv'), r = document.createRange();
+		const ends = [...t.querySelectorAll('dt')].map((dt) => { r.selectNodeContents(dt); return r.getBoundingClientRect().right; });
+		return t.querySelector('dd').getBoundingClientRect().left - Math.max(...ends); })()`), b.tokenPx("#panel-ed-access .sode-side__kv", "--bl-space-5"); !near(gap, want) {
 		t.Errorf("the Rights values start %.1f px after the longest label, want %.1f", gap, want)
 	}
-	b.sameLeft("Rights values on one edge", "#panel-ed-access .sode-side__table td")
-	b.sameLeft("Rights labels on the text edge", "#panel-ed-access .sode-side__rights", "#panel-ed-access .sode-side__table th")
-	if w := px(`parseFloat(getComputedStyle(document.querySelector('#panel-ed-access .sode-side__table td')).borderBottomWidth)`); w != 0 {
+	b.sameLeft("Rights values on one edge", "#panel-ed-access .sode-side__kv dd")
+	b.sameLeft("Rights labels on the text edge", "#panel-ed-access .sode-side__rights", "#panel-ed-access .sode-side__kv dt")
+	if w := px(`parseFloat(getComputedStyle(document.querySelector('#panel-ed-access .sode-side__kv dd')).borderBottomWidth)`); w != 0 {
 		t.Errorf("a Rights value has a %v px rule under it", w)
 	}
 
@@ -142,7 +142,7 @@ func TestChromePanelEditorButtonsLayout(t *testing.T) {
 	if got := text(`document.getElementById('ed-live-title').textContent`); got != "Live Editor" {
 		t.Errorf("Live Editor title %q", got)
 	}
-	if got := text(`[...document.querySelectorAll('#ed-live-bar .pb-badge--warn')].map((x) => x.textContent).join('|')`); got != "Live: takes change the router" {
+	if got := text(`[...document.querySelectorAll('#ed-live-bar .bl-badge--warn')].map((x) => x.textContent).join('|')`); got != "Live: takes change the router" {
 		t.Errorf("Live Editor badge %q", got)
 	}
 	if got := text(`document.getElementById('ed-live-back').textContent`); got != "Back to the editor" {

@@ -262,6 +262,9 @@ func (r Rights) WithRouter(uid string) Rights {
 }
 
 func (r *Rights) fillRouter(uid string) {
+	if uid == "" {
+		return
+	}
 	RefWalk{Fn: func(_ string, x Ref) []Ref {
 		if x.Router != "" {
 			return nil
@@ -272,12 +275,22 @@ func (r *Rights) fillRouter(uid string) {
 	r.Levels = r.Levels.withRouter(uid)
 }
 
+// oneRouter is the router that a blank router UID names: the one router, or "" with two or more routers. Only a request
+// leaves a router out. App's requestRouters fills it or refuses it before Normalize. Thus this fill is only a backstop.
+// It never names the default router of two or more routers.
+func (c Config) oneRouter() string {
+	if len(c.Routers) == 1 {
+		return c.Routers[0].UID
+	}
+	return ""
+}
+
 func (c *Config) normalizeAPI() {
 	c.GuestRights.Visibility = strings.ToLower(strings.TrimSpace(c.GuestRights.Visibility))
-	c.GuestRights.fillRouter(c.DefaultRouter().UID)
+	c.GuestRights.fillRouter(c.oneRouter())
 	for i := range c.Users {
 		c.Users[i].Rights.Visibility = strings.ToLower(strings.TrimSpace(c.Users[i].Rights.Visibility))
-		c.Users[i].Rights.fillRouter(c.DefaultRouter().UID)
+		c.Users[i].Rights.fillRouter(c.oneRouter())
 	}
 	if c.GuestAPIScopes == nil {
 		c.GuestAPIScopes = slices.Clone(DefaultGuestScopes)
@@ -286,7 +299,7 @@ func (c *Config) normalizeAPI() {
 		a := &c.APIClients[i]
 		a.Name = strings.TrimSpace(a.Name)
 		a.Rights.Visibility = strings.ToLower(strings.TrimSpace(a.Rights.Visibility))
-		a.Rights.fillRouter(c.DefaultRouter().UID)
+		a.Rights.fillRouter(c.oneRouter())
 		if a.Scopes == nil {
 			a.Scopes = []string{}
 		}

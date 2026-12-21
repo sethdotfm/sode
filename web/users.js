@@ -2,7 +2,7 @@
 // it closes and save with Settings' one Save (usersstage.js).
 // Each saved user has a Profile... button (bus 'openProfile'), also in a Settings list for a Trusted user. The server holds every rule.
 
-import { $, el, S, on, onMsg, emit, wsSend, sentence, LINK_DOWN, routerData } from './core.js';
+import { $, el, S, on, onMsg, emit, wsSend, sentence, LINK_DOWN, routerData, setTip } from './core.js';
 import { diffRows } from './savereviewrules.js';
 import { makeUsersSource } from './usersstage.js';
 import { trusted } from './trusted.js';
@@ -16,12 +16,14 @@ import { pinShow } from './pinshow.js';
 import { makeRightsTab } from './usersrights.js';
 import { makeClientsTab } from './usersclients.js';
 import { ROLES, ownerChoices, pinPlaceholder } from './usersrules.js';
+import { focusBox } from './dialogkeys.js';
+import { tone } from './tones.js';
 
 const manage = $('users-manage');
 const people = $('users-people');
 
 const number = (id) => {
-  const i = el('input', 'pb-input');
+  const i = el('input', 'bl-input');
   i.type = 'number';
   i.id = id;
   return i;
@@ -31,22 +33,27 @@ const rows = el('div', 'sode__users-list');
 const maxInput = number('usr-maxpin');
 maxInput.min = '4';
 maxInput.max = '12';
-const err = el('div', { class: 'pb-note pb-note--error', role: 'alert', hidden: true });
-const note = el('span', { class: 'sode__hint', role: 'status', 'aria-live': 'polite' });
+const err = el('div', { class: tone('error', 'note'), role: 'alert', hidden: true });
+const note = el('span', { class: 'bl-hint sode__hint', role: 'status', 'aria-live': 'polite' });
 
 const roleSelect = (roles, value, label) => {
-  const s = el('select', 'pb-select');
+  const s = el('select', 'bl-select');
   for (const r of roles) s.append(Object.assign(el('option', null, r.label), { value: r.value }));
   s.value = value;
   s.setAttribute('aria-label', label);
   return s;
 };
-const table = el('div', 'sode__users-table', el('div', 'sode__users-head', el('span', null, 'Name'), el('span', null, 'PIN'), el('span', null, 'Role')), rows);
+const table = el(
+  'div',
+  'sode__users-table',
+  el('div', 'bl-label sode__users-head', el('span', null, 'Name'), el('span', null, 'PIN'), el('span', null, 'Role')),
+  rows,
+);
 // A removed user's panels need a new owner in the same save (the server refuses it otherwise).
 const owners = el('div', 'sode__users-opts');
 owners.hidden = true;
 
-const addBtn = btn('pb-btn--outline', 'Add user', () => {
+const addBtn = btn('', 'Add user', () => {
   addRow().focus();
   touched();
 });
@@ -59,7 +66,7 @@ const usersPanel = el(
   table,
   el('div', 'sode__users-acts', addBtn),
   owners,
-  el('div', 'sode__users-opts', formField('usr-maxpin', 'Longest PIN (digits)', el('span', 'pb-number-wrap', maxInput))),
+  el('div', 'sode__users-opts', formField('usr-maxpin', 'Longest PIN (digits)', el('span', 'bl-number-wrap sode-number', maxInput))),
 );
 // The rights editor and the API clients tab read the live rows, and hand back their drafts on save.
 const userList = () =>
@@ -87,7 +94,7 @@ const dlg = modal({
   title: 'Manage users',
   cls: 'sode__filters sode__users-dlg',
   body: [tabs.node, usersPanel, clientsTab.node, rightsPanel.node, err],
-  foot: [note, btn('pb-btn--outline', 'Close', () => closeUsers())],
+  foot: [note, btn('', 'Close', () => closeUsers())],
   onEsc: () => closeUsers(),
 });
 
@@ -126,14 +133,14 @@ function paintOwners(r = readRows()) {
   owners.hidden = !asks.length;
   owners.replaceChildren(
     ...asks.map((a) => {
-      const s = el('select', 'pb-select');
+      const s = el('select', 'bl-select');
       s.id = `usr-owner-${a.id}`;
       s.dataset.owner = a.id;
       for (const k of a.kept) s.append(Object.assign(el('option', null, k.name), { value: k.id }));
       s.value = a.kept.some((k) => k.id === ownerPick.get(a.id)) ? ownerPick.get(a.id) : a.pick;
       s.addEventListener('change', () => ownerPick.set(a.id, s.value));
       const what = a.panels === 1 ? '1 panel' : `${a.panels} panels`;
-      return formField(s.id, `New owner of ${a.name}'s ${what}`, el('span', 'pb-select-wrap', s));
+      return formField(s.id, `New owner of ${a.name}'s ${what}`, el('span', 'bl-select-wrap', s));
     }),
   );
 }
@@ -145,13 +152,13 @@ function fail(text) {
 
 function addRow(u = { name: '', len: 0 }) {
   const rid = ++ridSeq;
-  const name = el('input', 'pb-input');
+  const name = el('input', 'bl-input');
   name.value = u.name;
   name.spellcheck = false;
   name.autocomplete = 'off';
   name.setAttribute('aria-label', 'Name');
   name.dataset.field = 'name';
-  const pin = el('input', 'pb-input');
+  const pin = el('input', 'bl-input');
   pin.type = 'password';
   pin.inputMode = 'numeric';
   pin.autocomplete = 'new-password';
@@ -174,9 +181,9 @@ function addRow(u = { name: '', len: 0 }) {
   const disarm = () => {
     rm.dataset.armed = '';
     rm.textContent = 'Remove';
-    rm.classList.replace('pb-btn--outline', 'pb-btn--ghost');
+    rm.classList.replace('bl-btn--danger', 'bl-btn--ghost');
   };
-  const rm = btn('pb-btn--ghost pb-btn--sm sode__users-rm', 'Remove', () => {
+  const rm = btn('bl-btn--ghost bl-btn--sm sode__users-rm', 'Remove', () => {
     if (!row.dataset.was) {
       row.remove();
       touched();
@@ -185,7 +192,7 @@ function addRow(u = { name: '', len: 0 }) {
     if (!rm.dataset.armed) {
       rm.dataset.armed = '1';
       rm.textContent = 'Confirm remove';
-      rm.classList.replace('pb-btn--ghost', 'pb-btn--outline');
+      rm.classList.replace('bl-btn--ghost', 'bl-btn--danger');
       setNote(`Save removes "${row.dataset.was}", their PIN and their Profile.`);
       return;
     }
@@ -195,7 +202,7 @@ function addRow(u = { name: '', len: 0 }) {
   });
   rm.addEventListener('blur', disarm);
   const out = saved
-    ? btn('pb-btn--outline pb-btn--sm', 'Sign out all', () => {
+    ? btn('bl-btn--sm', 'Sign out all', () => {
         err.hidden = true;
         setNote('');
         const id = ++outSeq;
@@ -204,15 +211,14 @@ function addRow(u = { name: '', len: 0 }) {
         signing.set(id, { out, name: u.name });
       })
     : el('span'); // a new row has none; the span keeps the columns in line
-  if (saved) out.dataset.pbTip = 'Signs this user out of every browser';
-  const prof = btn('pb-btn--outline pb-btn--sm', 'Edit profile', () => emit('openProfile', { name: row.dataset.was }));
+  if (saved) setTip(out, 'Signs this user out of every browser');
+  const prof = btn('bl-btn--sm', 'Edit profile', () => emit('openProfile', { name: row.dataset.was }));
   prof.setAttribute('aria-haspopup', 'dialog');
   const paintProf = () => {
     prof.disabled = profileButtonOff(row.dataset.was, name.value);
-    if (prof.disabled) prof.dataset.pbTip = 'Save the user first';
-    else delete prof.dataset.pbTip;
+    setTip(prof, prof.disabled ? 'Save the user first' : '');
   };
-  const rights = btn('pb-btn--outline pb-btn--sm', 'Edit rights', () => {
+  const rights = btn('bl-btn--sm', 'Edit rights', () => {
     const t = rightsTab(rid);
     tabs.select(t.tab);
     rightsPanel.show(t.pick);
@@ -221,8 +227,8 @@ function addRow(u = { name: '', len: 0 }) {
     'div',
     'sode__users-row',
     el('div', 'sode__users-in', name),
-    el('div', { class: 'sode__users-in', ...(own ? { 'data-pb-tip': 'Change your own PIN in My user' } : {}) }, pinShow(pin)),
-    el('span', 'pb-select-wrap', role),
+    el('div', { class: 'sode__users-in', ...(own ? { tip: 'Change your own PIN in My user' } : {}) }, pinShow(pin)),
+    el('span', 'bl-select-wrap', role),
     noPin.label,
     never.label,
     prof,
@@ -282,9 +288,11 @@ function paintPeople() {
   const show = canSeeProfiles(names, trusted());
   people.hidden = !show;
   if (!show) return people.replaceChildren();
+  // A shown caption, so the list does not read as part of New user defaults above it; the group keeps its aria-label.
   people.replaceChildren(
+    el('span', { class: 'bl-field__label', 'aria-hidden': 'true' }, 'Profiles'),
     ...names.map((n) => {
-      const b = btn('pb-btn--outline', 'Edit profile', () => emit('openProfile', { name: n }));
+      const b = btn('', 'Edit profile', () => emit('openProfile', { name: n }));
       b.setAttribute('aria-haspopup', 'dialog');
       b.setAttribute('aria-label', `Edit profile of ${n}`);
       return el('div', 'sode__names', el('span', null, n), b);
@@ -338,7 +346,7 @@ function openUsers() {
   if (!staged()) load();
   tabs.select('users');
   dlg.show();
-  dlg.dialog.focus();
+  focusBox(dlg.dialog);
 }
 
 // Closing keeps the edits: they are unsaved changes of Settings until its Save or exit.

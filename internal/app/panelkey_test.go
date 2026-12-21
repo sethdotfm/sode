@@ -106,7 +106,7 @@ func TestPanelKeyRevokeLeavesTheClient(t *testing.T) {
 		t.Fatalf("%d %s", rec.Code, rec.Body.String())
 	}
 	wantErr(t, apiSend(a, "GET", "/api/v1/tally", secret, ""), 401, "key_revoked")
-	p, _ := a.panels.get(id)
+	p, _ := a.panels.Get(id)
 	if _, ok := clientOfPanel(a.r().cfg, p); !ok || p.Acts != panelActsAPI {
 		t.Fatal("revoke removed the client")
 	}

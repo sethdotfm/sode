@@ -23,7 +23,7 @@ type protectReq struct {
 type protectDst struct {
 	Dst  int  `json:"dst"`
 	Undo *int `json:"undo"`
-	// Router: the UID of the router of Dst, from the hello's routers list; blank is the first router.
+	// Router: the UID of the router of Dst, from the hello's routers list. protectManyIn resolves it (routerUIDOf).
 	Router string `json:"router,omitempty"`
 }
 
@@ -201,9 +201,12 @@ func recName(cfg config.Config, rec protectRec) string {
 
 // It sends the router's pending hold changes too, so the page has the state with the entry and History's Undo
 // follows at once. Caller holds mu.
-// uid names the router (blank: the first).
+// uid names the router (blank: the first). A router that left the settings sends nothing.
 func (a *App) broadcastProtectsMu(uid string) {
-	u := a.unitOrFirst(uid)
+	u := a.unitOf(uid)
+	if u == nil {
+		return
+	}
 	ch := u.router.pendProt
 	if ch == nil {
 		ch = []protChange{}
@@ -230,7 +233,7 @@ func (a *App) serveProtect(c *client, m *inMsg, set bool) {
 		if !set {
 			why = "protectClear"
 		}
-		outs := a.protectMany(c, reqs, set, m.approver)
+		outs := a.protectMany(a.pageCaller(c), reqs, set, m.approver)
 		for i, o := range outs {
 			if o.Err != nil {
 				a.command(c, why, outcome(o.Err), approvedNote(m.approver, "destination "+a.dstLabelsOn(reqs[i].Router, reqs[i].Dst)[0]), o.Err)
@@ -261,7 +264,7 @@ func refuseProtect(a *App, c *client, m *inMsg, err error) {
 func (a *App) serveProtectClearAll(c *client, m *inMsg) {
 	go func() {
 		defer m.finish()
-		n, still, per, err := a.clearSodeProtects(c, m.Routers)
+		n, still, per, err := a.clearSodeProtects(a.pageCaller(c), m.Routers)
 		res := protectClearAllResultMsg{T: "protectClearAllResult", ID: m.ID, OK: err == nil && len(still) == 0, Cleared: n, Routers: per}
 		note := fmt.Sprintf("%d freed", n)
 		if err == nil && len(still) > 0 {

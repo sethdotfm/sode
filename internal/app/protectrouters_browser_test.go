@@ -42,7 +42,7 @@ func TestChromeProtectSecondRouter(t *testing.T) {
 		&& document.getElementById('confirm').textContent.includes('Stage Mon')`)
 	b.waitFor("Confirm unlocks", `!document.getElementById('confirm-ok').disabled`)
 	b.eval(`document.getElementById('confirm-ok').click(); true`)
-	b.waitFor("Protected by you on B.4", `[...document.querySelectorAll('#dst-under .pb-badge')].some((n) => n.textContent === 'Protected by you' && n.dataset.owner === 'you')`)
+	b.waitFor("Protected by you on B.4", `[...document.querySelectorAll('#dst-under .bl-badge')].some((n) => n.textContent === 'Protected by you' && n.dataset.owner === 'you')`)
 	b.waitFor("Free Protect offered", `!!document.querySelector('#dst-under [data-protect="clear"]')`)
 	if n := sodeRows(); n == 0 {
 		t.Fatal("no Protect of Sode on router B")

@@ -67,24 +67,25 @@ export function createAccessTab(ed, ctx) {
       // A switch with no Confirm still says what it kept.
       actsNote.textContent = refused || (sw.confirm ? actsSavedNote(want) : `Saved. ${sw.text}`);
     },
+    { full: true },
   );
   let asking = null; // the mode an open Confirm is for; update() shows it until the answer
   let askedFor; // the panel it was asked on: opening another panel cancels it
   const guard = confirmBox(node);
-  const actsNote = el('p', 'sode__hint');
+  const actsNote = el('p', 'bl-hint sode__hint');
   actsNote.setAttribute('role', 'status');
-  const publicWarn = el('p', 'sode__hint', PUBLIC_WARNING);
+  const publicWarn = el('p', 'bl-hint sode__hint', PUBLIC_WARNING);
   const actsField = el('div', 'sode__field', el('span', 'sode__field-label', 'Authentication mode'), acts.node, guard.node, actsNote, publicWarn);
 
   const clientBox = el('div', 'sode-side__sec');
-  const current = el('p', 'sode-side__rights');
-  const table = el('table', 'pb-table pb-table--compact sode-side__table');
+  const current = el('p', 'bl-hint sode-side__rights');
+  const table = el('dl', 'bl-kv bl-kv--inline sode-side__kv');
   const limit = check('Limit the Rights of this panel', { id: 'ed-limit' });
-  const note = el('p', 'sode__hint');
+  const note = el('p', 'bl-hint sode__hint');
   note.setAttribute('role', 'status');
   const lists = LISTS.map(([kind, name, hint]) => {
     const all = check(`Only some ${name}`, { id: `ed-rl-${kind}` });
-    const text = el(kind === 'presets' ? 'textarea' : 'input', 'pb-input');
+    const text = el(kind === 'presets' ? 'textarea' : 'input', 'bl-input');
     text.setAttribute('aria-label', `${name} allowed`);
     text.placeholder = hint;
     if (kind === 'presets') text.rows = 3;
@@ -101,13 +102,13 @@ export function createAccessTab(ed, ctx) {
   limits.hidden = true;
   clientBox.append(current, table, limit.label, limits, note);
 
-  const shareLine = el('p', 'sode__hint');
+  const shareLine = el('p', 'bl-hint sode__hint');
   const shareList = el('ul', 'sode-side__people');
   const shareBtn = $('ed-share'); // in the toolbar
   shareBtn.addEventListener('click', () => {
     openShare(ed.panel(), { api, onSaved: (p) => ed.replaceLoaded(p) });
   });
-  const share = el('section', 'sode-side__sec', el('h3', 'sode-side__h', 'Sharing'), shareLine, shareList);
+  const share = el('section', 'sode-side__sec', el('h3', 'bl-section__title sode-side__h', 'Sharing'), shareLine, shareList);
   node.append(el('section', 'sode-side__sec', actsField), clientBox, share);
 
   // Typing a list sends the Rights as written. A bad list keeps the last good Rights and says why.
@@ -162,7 +163,7 @@ export function createAccessTab(ed, ctx) {
         table.hidden = !had;
         if (had) {
           const rows = rightsRows(f.clientRights || p.clientRights);
-          table.replaceChildren(el('tbody', null, ...rows.map(([k, v]) => el('tr', null, el('th', null, k), el('td', null, v)))));
+          table.replaceChildren(...rows.map(([k, v]) => el('div', 'bl-kv__item', el('dt', 'bl-kv__key', k), el('dd', 'bl-kv__val', v))));
         }
         limit.input.disabled = ro;
         limit.input.checked = !!f.clientRights;

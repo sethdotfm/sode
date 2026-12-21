@@ -73,7 +73,7 @@ export function drops(data) {
   return n;
 }
 
-// Percentage rounds down, so it only reads 100% when nothing was down.
+// Counts recorded time only (the bar shows unrecorded time too). Rounds down, so it only reads 100% when nothing was down.
 export function summary(data) {
   const ss = slots(data);
   const known = ss.reduce((t, s) => t + s.knownMs, 0);
@@ -83,7 +83,7 @@ export function summary(data) {
   const d = drops(data),
     bad = ss.reduce((t, s) => t + s.bad, 0),
     slow = ss.reduce((t, s) => t + s.slow, 0);
-  const parts = [`${pct}% up`, `${d} ${d === 1 ? 'drop' : 'drops'}`];
+  const parts = [`${pct}% up in the recorded time`, `${d} ${d === 1 ? 'drop' : 'drops'}`];
   if (bad) parts.push(`${bad} failed`);
   if (slow) parts.push(`${slow} slow`);
   return parts.join(', ');
@@ -113,3 +113,11 @@ export function rangeFor(preset, rangeFrom, rangeTo, now) {
   const from = rangeFrom ?? to - 7 * DAY;
   return from < to ? { custom: true, from, to } : null;
 }
+
+// One uptime ask for one router. It always names the router UID, the first router's too: with two or more routers
+// the server refuses an ask with no router.
+export const uptimeAsk = (id, uid, r, slot) => ({ t: 'uptime', id, router: uid, from: r.from, to: r.to, slot });
+
+// The key of each uptime line on /log is the router UID that its ask sends, in router order. Before the hello names
+// the routers, the one line of the page has the key ''.
+export const uptimeLineKeys = (list) => (list.length ? list.map((r) => r.uid) : ['']);

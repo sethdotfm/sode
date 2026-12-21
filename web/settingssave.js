@@ -2,9 +2,11 @@
 // savereview.js. A change is a difference from the form as opened or last saved. Each save source (savesources.js,
 // and formSource here for the form) gives its own changes. data-apart inputs are not counted.
 
-import { $, el, S, on, onMsg, wsSend, sentence, labelText, LINK_DOWN } from './core.js';
+import { $, el, S, on, onMsg, wsSend, sentence, labelText, LINK_DOWN, commitLook } from './core.js';
 import { fmtTime } from './device.js';
 import { layout } from './layout.js';
+import { setWindowState } from './windowstate.js';
+import { tone, setTone } from './tones.js';
 import { askRecheck } from './recheck.js';
 import { askApproval } from './approval.js';
 import { requesting, cancelRequest } from './approvalcards.js';
@@ -29,8 +31,6 @@ import { noteAuthors, rowId, splitSeen, sentKeys, unseenNotes, namesAuthors } fr
 import { sectionView, approvalWho } from './settingsrolerules.js';
 import { presetMarks, presetGaps, gapText } from './accesspresetrules.js';
 import { form, isOpen, readSettings, formProblem } from './settingsform.js';
-
-const saving = () => $('settings-save').disabled;
 
 let base = {}; // the fields as last opened or saved
 let versions = {}; // each field's version as loaded
@@ -100,7 +100,7 @@ const fieldset = (key) =>
   topFieldset(srcOf(key).node?.(key)) || topFieldset(keyNode(key)) || form.querySelector(`:scope > fieldset[data-section="${sectionOfKey(key)}"]`);
 const sections = () => [...form.querySelectorAll(':scope > fieldset[data-section]')];
 const sectionName = (fs) => fs.querySelector(':scope > legend').firstChild.textContent.trim();
-const checkText = (node) => labelText(node?.closest('.pb-check')?.querySelector('.pb-check__label'));
+const checkText = (node) => labelText(node?.closest('.bl-check')?.querySelector('.bl-check__label'));
 const forText = (node) => node && labelText(form.querySelector(`label[for="${node.id}"]`));
 
 function place(r) {
@@ -159,6 +159,10 @@ const formSource = {
 // A read section (Shown) saves through an Approval, so its rows are sent.
 const kept = (r) => (sectionView(sectionOfKey(r.key), role, layout() === 'phone') === 'hidden' ? 'your Role is not allowed to change this' : '');
 
+// A change that needs an Approval waits for one: not a failure, so it has no red. Any other refusal is a failure, in
+// the field's note and in the save bar alike.
+const refusedKind = (r) => (r.reason === 'needs Approval' ? 'waiting' : 'refused');
+
 function paintMarks() {
   for (const m of form.querySelectorAll('.sode__refused, .sode__preset-mark')) m.remove();
   paintPresetMarks();
@@ -171,9 +175,9 @@ function paintMarks() {
     const row = { key, sub: null };
     const note = refusalNote(r, (v) => show(row, v));
     const node = srcOf(key).node?.(key);
-    const mark = el('div', 'pb-note pb-note--warn sode__refused', node ? note : `${label(row)}: ${note}`);
+    const mark = el('div', `${tone(refusedKind(r), 'note')} sode__refused`, node ? note : `${label(row)}: ${note}`);
     mark.dataset.refused = key;
-    if (node) (node.closest('.sode__field') || node.closest('.pb-check') || node).after(mark);
+    if (node) (node.closest('.sode__field') || node.closest('.bl-check') || node).after(mark);
     else fieldset(key).append(mark);
   }
 }
@@ -184,14 +188,13 @@ function paintPresetMarks() {
   for (const r of changes()) {
     const name = markOf(r);
     const src = srcOf(r.key);
-    const at = name && (src.node ? src.node(r.key)?.closest('.sode__field, .pb-check') : fieldset(r.key));
+    const at = name && (src.node ? src.node(r.key)?.closest('.sode__field, .bl-check') : fieldset(r.key));
     if (!at || done.has(at)) continue;
     done.add(at);
-    const mark = el('span', 'pb-badge sode__preset-mark', name);
+    const mark = el('span', 'bl-badge sode__preset-mark', name);
     // In the label: next to a field or a check, the badge would be one more grid or flex item and break the row.
-    const host = src.node
-      ? (at.matches('.pb-check') ? at.querySelector('.pb-check__label') : at.querySelector(':scope > label, :scope > .sode__label')) || at
-      : at;
+    const label = ':scope > :is(label, .sode__label, .sode__field-label), :scope > .sode__label-help > .sode__field-label';
+    const host = src.node ? (at.matches('.bl-check') ? at.querySelector('.bl-check__label') : at.querySelector(label)) || at : at;
     host.append(mark);
   }
 }
@@ -233,23 +236,44 @@ export function unwarn() {
   renderSaveState();
 }
 
-function renderSaveState() {
-  // The bdi keeps the path in its own order inside the code's right-to-left cut (base.css #settings-path).
-  const path = S.configPath ? el('code', { 'data-pb-tip': S.configPath }, el('bdi', { dir: 'ltr' }, S.configPath)) : null;
-  // The hint stays while the Exit warning shows, so the bar keeps its shape.
-  $('settings-path').classList.toggle('sode__path-shown', !dirty() && !!path);
-  $('settings-path').replaceChildren(
-    ...(dirty()
-      ? ['Unsaved changes']
-      : !path
-        ? [savedAt ? `Applied ${fmtTime(savedAt)}. Not saved to the file: ` : 'Not saved: ', el('code', null, 'SODE_CONFIG'), ' unset']
-        : savedAt
-          ? [`Saved ${fmtTime(savedAt)} to `, path]
-          : ['Saved to ', path]),
-  );
+// The one save state of Settings. Each row gives the hint words, the Save button's class and the kit's window state.
+// Unsaved edits are the commit frame. A Save takes it off and shows busy until the server answers (GUIDE.md). The hint
+// says each one in words.
+const SAVE_STATES = {
+  saving: { hint: () => ['Saving…'], button: 'bl-btn--commit', frame: 'busy' },
+  unsaved: { hint: () => ['Unsaved changes'], button: 'bl-btn--commit', frame: 'commit' },
+  saved: { hint: (path) => (savedAt ? [`Saved ${fmtTime(savedAt)} to `, path] : ['Saved to ', path]), button: '', frame: '' },
+  unfiled: {
+    hint: () => [savedAt ? `Applied ${fmtTime(savedAt)}. Not saved to the file: ` : 'Not saved: ', el('code', null, 'SODE_CONFIG'), ' unset'],
+    button: '',
+    frame: '',
+  },
+};
+const saveState = () => (pending ? 'saving' : dirty() ? 'unsaved' : S.configPath ? 'saved' : 'unfiled');
+
+// The only writer of Settings' window state. Closed Settings frames nothing; a Save in flight goes on at the server.
+export function frameSaveState() {
+  const frame = isOpen() ? SAVE_STATES[saveState()].frame : '';
+  setWindowState('commit', frame === 'commit');
+  setWindowState('busy', frame === 'busy');
 }
 
-export function showSaveErr(text) {
+function renderSaveState() {
+  const state = saveState();
+  const row = SAVE_STATES[state];
+  frameSaveState();
+  $('settings-save').disabled = state === 'saving';
+  commitLook($('settings-save'), row.button === 'bl-btn--commit');
+  // The bdi keeps the path in its own order inside the code's right-to-left cut (base.css #settings-path).
+  const path = S.configPath ? el('code', { tip: S.configPath }, el('bdi', { dir: 'ltr' }, S.configPath)) : null;
+  // The hint stays while the Exit warning shows, so the bar keeps its shape.
+  $('settings-path').classList.toggle('sode__path-shown', state === 'saved');
+  $('settings-path').replaceChildren(...row.hint(path));
+}
+
+// kind is a tones.js kind: refused, or waiting while every change that is left only waits for an Approval.
+export function showSaveErr(text, kind = 'refused') {
+  setTone($('settings-err'), kind, 'note');
   $('settings-err').textContent = text;
   $('settings-err').hidden = false;
 }
@@ -277,7 +301,7 @@ function sendFields(keys, sent, retried, approval = null, answer = null) {
     return false;
   }
   pending = { id, sent, retried, answer };
-  $('settings-save').disabled = true;
+  renderSaveState();
   return true;
 }
 
@@ -310,7 +334,7 @@ function settingsSaveResult(m) {
   if (!pending || m.id !== pending.id) return;
   const p = pending;
   pending = null;
-  $('settings-save').disabled = false;
+  renderSaveState();
   settled(m, p);
 }
 
@@ -336,7 +360,7 @@ function settled(m, p) {
     if (r.status === 'saved') saved++;
   }
   if (again.length) {
-    askRecheck('Saving these changes', 'Save').then((ok) => {
+    askRecheck('Saving these changes', 'Save', true).then((ok) => {
       if (ok) sendFields(again, p.sent, true);
       else done(saved);
     });
@@ -357,7 +381,8 @@ function done(saved) {
   paintMarks();
   const gaps = applied ? presetGaps(applied.target, liveNow()) : [];
   if (refused.size) {
-    showSaveErr(`${refused.size} ${refused.size === 1 ? 'change' : 'changes'} not saved.`);
+    const kind = [...refused.values()].every((r) => refusedKind(r) === 'waiting') ? 'waiting' : 'refused';
+    showSaveErr(`${refused.size} ${refused.size === 1 ? 'change' : 'changes'} not saved.`, kind);
     if (gaps.length) $('settings-err').append(stillDiffers(gaps));
   } else $('settings-err').hidden = true;
   if (!gaps.length || !refused.size) applied = null;
@@ -454,7 +479,7 @@ export function initSave(toc) {
   });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    if (saving()) return;
+    if (pending) return;
     review(toc);
   });
   on('access', (a) => {
@@ -463,9 +488,16 @@ export function initSave(toc) {
   });
   on('wsclose', () => {
     pending = null;
+    renderSaveState();
   });
   // Manage users is a dialog outside the form, so its edits come as this bus event.
   on('saveSourceChanged', () => isOpen() && edited());
   onMsg('settingsSaveResult', settingsSaveResult);
   initInterruptions();
+  // base.css reads it as the page's scroll-padding-bottom. Thus a field that takes focus stops above the sticky Save
+  // bar, also while the bar holds a note.
+  const bar = form.querySelector('.bl-savebar');
+  if (bar && typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => document.documentElement.style.setProperty('--sode-savebar-h', `${bar.offsetHeight}px`)).observe(bar);
+  }
 }

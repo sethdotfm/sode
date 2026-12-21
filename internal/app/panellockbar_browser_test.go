@@ -28,7 +28,7 @@ func TestChromePanelLockBarFloats(t *testing.T) {
 
 	const geo = `(() => {
 		const r = (s) => { const e = document.querySelector(s); const x = e.getBoundingClientRect(); return [x.left, x.top, x.width, x.height].map(Math.round).join(','); };
-		return [document.documentElement.scrollHeight, innerHeight, r('#panel-grid'), r('#panel-home'), r('#panel-foot')].join('|');
+		return [document.documentElement.scrollHeight, innerHeight, r('#panel-grid'), r('#panel-foot')].join('|');
 	})()`
 
 	b.open(srv.URL + "/panels/" + id)
@@ -77,7 +77,16 @@ func TestChromePanelLockBarFloats(t *testing.T) {
 	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 400, "height": 800, "deviceScaleFactor": 1, "mobile": true})
 	b.call("Emulation.setTouchEmulationEnabled", map[string]any{"enabled": true, "maxTouchPoints": 5})
 	b.waitFor("the phone layout", `document.documentElement.dataset.layout === 'phone'`)
-	if pad := b.eval(`getComputedStyle(document.querySelector('.sode-panels__head')).paddingInlineStart`); pad != "0px" {
+	// The header keeps the kit toolbar's own padding there, with no room for the Lock bar.
+	if pad := b.eval(`(() => {
+		const h = getComputedStyle(document.querySelector('.sode-panels__head')).paddingInlineStart;
+		const k = document.createElement('div');
+		k.className = 'bl-toolbar';
+		document.body.append(k);
+		const want = getComputedStyle(k).paddingInlineStart;
+		k.remove();
+		return h === want ? 'kit' : h + ', kit ' + want;
+	})()`); pad != "kit" {
 		t.Fatalf("the phone header clears the Lock bar: padding %v", pad)
 	}
 	b.check()

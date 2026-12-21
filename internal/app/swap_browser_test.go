@@ -21,7 +21,7 @@ func TestChromeSwap(t *testing.T) {
 		c.Presets = []config.Preset{{ID: "p1", Name: "Studio", Items: []config.PresetItem{{
 			Src: config.Ref{Router: uid, N: 0}, Dsts: []config.Ref{{Router: uid, N: 2}}}}}}
 		return nil
-	}, nil)
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)
@@ -82,10 +82,10 @@ func TestChromeSwapTieLines(t *testing.T) {
 	a := simRoutersApp(t, []string{simA, simB}, func(c *config.Config) { c.Users[0].Role = config.RoleAdministrator })
 	uids := routerUIDs(a)
 	a.cfgMu.Lock()
-	err := a.applyConfig(func(c *config.Config) error {
+	err := a.commit(func(c *config.Config) error {
 		c.TieLines = []config.TieLine{{ID: "t3", Name: "TIE 3", From: config.Ref{Router: uids[0], N: 2}, To: config.Ref{Router: uids[1], N: 4}}}
 		return nil
-	})
+	}, commitOpts{})
 	a.cfgMu.Unlock()
 	if err != nil {
 		t.Fatal(err)

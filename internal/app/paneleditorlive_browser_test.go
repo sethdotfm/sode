@@ -18,7 +18,7 @@ func TestChromeEditorLive(t *testing.T) {
 		}
 	}
 	b.waitFor("Share in the toolbar", `!!document.getElementById('ed-share')?.closest('.sode-ed__bar')`)
-	b.waitFor("no Share in the sidebar", `![...document.querySelectorAll('#ed-side .pb-btn')].some(x => x.textContent === 'Share')`)
+	b.waitFor("no Share in the sidebar", `![...document.querySelectorAll('#ed-side .bl-btn')].some(x => x.textContent === 'Share')`)
 
 	b.eval(`window.opened = 0; window.open = () => { window.opened++ }; document.getElementById('ed-live').click()`)
 	b.waitFor("live view shown, editor body hidden", `!document.getElementById('ed-live-view').hidden && document.querySelector('.sode-ed__body').hidden`)

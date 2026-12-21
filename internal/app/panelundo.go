@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // The Undo cell: each press undoes the newest take of the calling panel instance that nothing has undone yet.
@@ -39,7 +40,7 @@ type undoRoute struct {
 // take's newest History entry, which GET hands out and POST can send back to undo only that take.
 type undoTarget struct {
 	ID      int
-	Entries []Entry
+	Entries []logstore.Entry
 	Plan    *takePlan
 	// Tie: the Undo of a tie take that cannot go as it is (tieundo.go). The cell has no confirm that could offer a
 	// put-back or the picker, so it refuses.
@@ -75,7 +76,7 @@ func (a *App) panelUndoTarget(cl *apiCtx, panelID string) *undoTarget {
 			if e.Ext || undone[e.ID] || e.PanelID != panelID || !strings.EqualFold(e.Instance, instance) || (e.Group != "" && e.Group == skip) {
 				continue
 			}
-			take := []Entry{e}
+			take := []logstore.Entry{e}
 			if e.Group != "" {
 				skip = e.Group
 				rest := page[i+1:]
@@ -111,7 +112,7 @@ func (a *App) panelUndoTarget(cl *apiCtx, panelID string) *undoTarget {
 	return nil
 }
 
-func groupCount(es []Entry, group string) int {
+func groupCount(es []logstore.Entry, group string) int {
 	n := 0
 	for _, e := range es {
 		if e.Group == group {
@@ -123,8 +124,8 @@ func groupCount(es []Entry, group string) int {
 
 // undoPlanOf joins the undo of each entry of one take, oldest first; nil when none is visible or none restores anything.
 // The Undo of a tie take puts back the destinations asked for, never a tie line (tieundo.go), so hop entries are out.
-func undoPlanOf(rt *runtime, v apiView, take []Entry) ([]Entry, *takePlan) {
-	var es []Entry
+func undoPlanOf(rt *runtime, v apiView, take []logstore.Entry) ([]logstore.Entry, *takePlan) {
+	var es []logstore.Entry
 	p := &takePlan{}
 	for i := len(take) - 1; i >= 0; i-- {
 		e, ok := v.Entry(take[i])
@@ -161,8 +162,7 @@ func (a *App) apiPanelUndoNext(w http.ResponseWriter, r *http.Request, cl *apiCt
 	for i, it := range u.Plan.Items {
 		routes[i] = undoRoute{it.Src, it.Dst, it.Levels, a.rightsUID(rt, it.Router)}
 	}
-	_, rights := a.callerOf(cl.client())
-	reason := a.outsideRights(rt, rights, u.Plan.Items)
+	reason := a.outsideRights(rt, cl.Rights, u.Plan.Items)
 	if u.Tie != nil {
 		reason = u.Tie.Msg
 	}

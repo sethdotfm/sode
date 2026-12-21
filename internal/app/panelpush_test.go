@@ -205,7 +205,7 @@ func TestCheckpointsSurviveRestart(t *testing.T) {
 		t.Fatal(err)
 	}
 	again := loadPanels(dir + "/config.yaml")
-	if len(again.by) != 1 {
+	if len(again.list()) != 1 {
 		t.Fatalf("the checkpoint file was loaded as a panel: %v", again.problems())
 	}
 	if cps, _ := again.checkpoints(p.ID); len(cps) != 1 || cps[0].Layout.Rows != 1 {

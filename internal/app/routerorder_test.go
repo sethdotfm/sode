@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
@@ -55,8 +56,8 @@ func TestRoutersOrderKeepsUnits(t *testing.T) {
 	if a.firstUnit() != units[2] {
 		t.Errorf("first unit %s, want router C", a.firstUnit().uid())
 	}
-	if u, _ := a.unit(""); u != units[2] || a.unitOrFirst("") != units[2] {
-		t.Error("a blank UID is not the new first router")
+	if _, ok := a.unit(""); ok || a.unitOf(a.r().cfg.Routers[0].UID) != units[2] {
+		t.Error("a blank UID has a unit, or the default UID is not the new first router")
 	}
 	for i, u := range units {
 		if got, _ := a.unit(uids[i]); got != u {
@@ -120,7 +121,7 @@ func TestRemoveFirstRouter(t *testing.T) {
 	if got := a.r().cfg.RouterUIDs(); !slices.Equal(got, uids[1:]) {
 		t.Fatalf("routers %v", got)
 	}
-	if a.firstUnit() != b || a.unitOrFirst("") != b {
+	if a.firstUnit() != b || a.unitOf(a.r().cfg.Routers[0].UID) != b {
 		t.Errorf("first unit %s, want router B", a.firstUnit().uid())
 	}
 	if _, ok := a.units()[uids[0]]; ok || len(a.units()) != 2 {
@@ -153,10 +154,10 @@ func TestUptimeFileFollowsItsRouter(t *testing.T) {
 	uids := a.r().cfg.RouterUIDs()
 	dir := t.TempDir()
 	path := filepath.Join(dir, "uptime.jsonl")
-	if err := os.WriteFile(uptimeRouterPath(path), []byte(uids[1]+"\n"), 0o600); err != nil {
+	if err := os.WriteFile(path+".router", []byte(uids[1]+"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	up, err := OpenUptime(path)
+	up, err := logstore.OpenUptime(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -170,10 +171,10 @@ func TestUptimeFileFollowsItsRouter(t *testing.T) {
 	if err := os.WriteFile(path2, []byte(`{"t":1,"s":"up"}`+"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(uptimeRouterPath(path2), []byte("gone0000gone0000\n"), 0o600); err != nil {
+	if err := os.WriteFile(path2+".router", []byte("gone0000gone0000\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	up2, err := OpenUptime(path2)
+	up2, err := logstore.OpenUptime(path2)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -181,13 +182,12 @@ func TestUptimeFileFollowsItsRouter(t *testing.T) {
 	if a2.firstUnit().up != up2 {
 		t.Error("the file of a gone router did not go to the first router")
 	}
-	up2.mu.Lock()
-	n := len(up2.trans)
-	up2.mu.Unlock()
+	trans, _, _ := up2.Snapshot()
+	n := len(trans)
 	if n != 1 {
 		t.Errorf("the history of a gone router stays: %d transitions", n)
 	}
-	if b, _ := os.ReadFile(uptimeRouterPath(path2)); strings.TrimSpace(string(b)) != a2.firstUnit().uid() {
+	if b, _ := os.ReadFile(path2 + ".router"); strings.TrimSpace(string(b)) != a2.firstUnit().uid() {
 		t.Errorf("router file %q", b)
 	}
 }

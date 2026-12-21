@@ -1,5 +1,6 @@
 import { el, emit, icon, on, onMsg, request } from './core.js';
 import { toastText } from './inboxrules.js';
+import { tone } from './tones.js';
 
 const TOAST_MS = 20000;
 
@@ -24,23 +25,23 @@ export function showToasts(open) {
 let stack = null;
 function toast(c) {
   // The toast goes in panelwatch.js's stack if this page has one.
-  stack ||= document.querySelector('.pb-toast-stack');
+  stack ||= document.querySelector('.bl-toast-stack');
   if (!stack) {
-    stack = el('div', 'pb-toast-stack');
+    stack = el('div', 'bl-toast-stack sode-toasts');
     stack.setAttribute('aria-live', 'polite');
     document.body.append(stack);
   }
-  const title = el('button', 'pb-btn pb-btn--ghost pb-btn--sm sode-inbox__toast-open', 'Open Inbox');
+  const title = el('button', 'bl-btn bl-btn--ghost bl-btn--sm sode-inbox__toast-open', 'Open Inbox');
   title.type = 'button';
-  const close = el('button', 'pb-btn pb-btn--ghost pb-btn--icon pb-btn--sm pb-toast__close sode__toast-timed', icon('x'));
+  const close = el('button', 'bl-btn bl-btn--ghost bl-btn--icon bl-btn--sm bl-toast__close sode__toast-timed', icon('x'));
   close.type = 'button';
   close.setAttribute('aria-label', 'Dismiss');
   close.style.setProperty('--toast-ms', `${TOAST_MS}ms`);
   const node = el(
     'div',
-    'pb-toast',
-    el('span', 'pb-toast__icon', icon('inbox')),
-    el('div', 'pb-toast__body', el('div', 'pb-toast__title', 'New copy in your Inbox'), el('div', 'pb-toast__msg', toastText(c)), title),
+    tone('info', 'toast'),
+    el('span', 'bl-toast__icon', icon('inbox')),
+    el('div', 'bl-toast__body', el('div', 'bl-toast__title', 'New copy in your Inbox'), el('div', 'bl-toast__msg', toastText(c)), title),
     close,
   );
   node.dataset.inboxToast = c.id;

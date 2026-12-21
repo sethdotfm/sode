@@ -1,7 +1,7 @@
 import { $, emit } from './core.js';
 import { chord, modChord, undoKey, redoKey, ctrlChar, browseStep } from './keys.js';
 import { layout } from './layout.js';
-import { flipped, toggleCompact } from './device.js';
+import { flipped } from './device.js';
 import { levelsShown } from './levelview.js';
 
 // A box with text keeps the OS text-undo and text-redo chords for its typing.
@@ -80,15 +80,9 @@ export function desktopKeys({
       }
       return;
     }
-    // Compact view, also from a box: preventDefault keeps macOS Option+Shift+C from typing Ç.
-    if (chord(e) === 'alt+shift+c') {
-      e.preventDefault();
-      if (!e.repeat) toggleCompact();
-      return;
-    }
     // Keyboard mode's own key works also from a box. Esc with nothing to clear starts it too (below). A second press goes
-    // back to Source. Compact view has no keyboard mode: History is hidden. preventDefault keeps macOS Option+Shift+K
-    // from typing a character.
+    // back to Source. Hide History has no keyboard mode. preventDefault keeps macOS Option+Shift+K from typing a
+    // character.
     if (chord(e) === 'alt+shift+k') {
       e.preventDefault();
       if (e.repeat || !historyShown()) return;
@@ -146,7 +140,7 @@ export function desktopKeys({
       const got = b && wantsMatch(k) ? b.cb.accept() : true;
       if (got !== true) {
         e.preventDefault();
-        if (!got) b.input.classList.add('pb-input--invalid');
+        if (!got) b.input.classList.add('bl-input--invalid');
         return;
       }
       if (inBox) {
@@ -159,7 +153,7 @@ export function desktopKeys({
       }
       return;
     }
-    // Compact view has no keyboard mode: History is hidden.
+    // Hide History has no keyboard mode: History is hidden.
     if ((e.target === histList || e.target === document.body) && historyShown()) {
       if (onListKey(e)) e.preventDefault();
       return;

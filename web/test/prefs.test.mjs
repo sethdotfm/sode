@@ -31,15 +31,17 @@ test('built-in defaults match the old behaviour', () => {
   const d = Object.fromEntries(Object.keys(PREFS).map((k) => [k, resolve(k, null, null, null)]));
   assert.deepEqual(d, {
     theme: 'system',
+    scale: '100',
+    density: '2',
     layout: 'auto',
     clock: '24',
     flip: 'off',
+    hideHistory: 'off',
     scrollTop: 'on',
     searchFilters: 'off',
     setStack: 'and',
     stackGap: '30',
     nextMode: 'number',
-    compact: 'off',
     paletteChar: '>',
   });
 });

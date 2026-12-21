@@ -7,9 +7,10 @@ import (
 	"github.com/sethdotfm/sode/internal/config"
 )
 
-// The Protect state under Destination at 1920x1080. A Router lock and a Sode Protect have one layout: the badge
-// beside its level strip, its top on the strip's top. Protect and Free are text buttons, and Free sits under the badge
-// of the Protect it frees, on its left edge.
+// The Protect state under Destination at 1920x1080. A Router lock and a Sode Protect have one layout. The badge is
+// beside its level strip, with its top on the strip's top. When its words do not fit there, it is under the strip on
+// its left edge. The badge is never cut. Protect and Free are text buttons, and Free sits under the badge of the
+// Protect it frees, on its left edge.
 func TestChromeProtectUnderDestination(t *testing.T) {
 	b := startBrowser(t)
 	sim := startSim(t)
@@ -34,15 +35,18 @@ func TestChromeProtectUnderDestination(t *testing.T) {
 	}
 	oneLine := func(what string) {
 		t.Helper()
-		xs := b.boxes(`#dst-under .sode__hold > .sode__bar`, `#dst-under .sode__hold .pb-badge[data-owner]`)
-		if len(xs) != 2 || xs[1].Left <= xs[0].Right || math.Abs(xs[1].Top-xs[0].Top) > layoutTol {
-			t.Errorf("%s: strip and badge at %v, want the badge beside the strip, tops on one line", what, xs)
+		xs := b.boxes(`#dst-under .sode__hold > .sode__bar`, `#dst-under .sode__hold .bl-badge[data-owner]`)
+		beside := len(xs) == 2 && xs[1].Left > xs[0].Right && math.Abs(xs[1].Top-xs[0].Top) <= layoutTol
+		under := len(xs) == 2 && xs[1].Top >= xs[0].Bottom && math.Abs(xs[1].Left-xs[0].Left) <= layoutTol
+		if !beside && !under {
+			t.Errorf("%s: strip and badge at %v, want the badge beside the strip with tops on one line, or under it on its left edge", what, xs)
 		}
+		b.noClip(what+" badge", `#dst-under .sode__hold .bl-badge[data-owner]`)
 	}
 
 	// The simulator holds a Router lock on Rec B (0-based 12).
 	dst("Rec B")
-	b.waitFor("the Router lock", `[...document.querySelectorAll('#dst-under .pb-badge[data-owner]')].some((n) => n.textContent.startsWith('Router lock'))`)
+	b.waitFor("the Router lock", `[...document.querySelectorAll('#dst-under .bl-badge[data-owner]')].some((n) => n.textContent.startsWith('Router lock'))`)
 	b.shot("router-lock")
 	oneLine("Router lock")
 
@@ -54,8 +58,8 @@ func TestChromeProtectUnderDestination(t *testing.T) {
 	b.waitFor("Free offered as text", `document.querySelector('#dst-under [data-protect="clear"]')?.textContent.trim() === 'Free'`)
 	b.shot("sode-protect")
 	oneLine("Sode Protect")
-	b.sameLeft("Free under its badge", `#dst-under .pb-badge[data-owner="you"]`, `#dst-under [data-protect="clear"]`)
-	b.gapY("Free under its badge", "--pb-space-2", `#dst-under .pb-badge[data-owner="you"]`, `#dst-under [data-protect="clear"]`)
+	b.sameLeft("Free under its badge", `#dst-under .bl-badge[data-owner="you"]`, `#dst-under [data-protect="clear"]`)
+	b.gapY("Free under its badge", "--bl-space-2", `#dst-under .bl-badge[data-owner="you"]`, `#dst-under [data-protect="clear"]`)
 	b.noClip("Free", `#dst-under [data-protect="clear"]`)
 	b.check()
 }

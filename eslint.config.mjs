@@ -120,8 +120,8 @@ export default [
         {
           patterns: [
             {
-              regex: '^(?!\\./(tooltip|sprite|fuzzy|buildrules|routerprefix|routerlinkrules|elrules)\\.js$)',
-              message: 'core.js imports only ./tooltip.js, ./sprite.js, ./fuzzy.js, ./buildrules.js, ./routerprefix.js, ./routerlinkrules.js and ./elrules.js.',
+              regex: '^(?!\\./(tooltip|tiphost|sprite|fuzzy|buildrules|routerprefix|routerlinkrules|elrules)\\.js$)',
+              message: 'core.js imports only ./tooltip.js, ./tiphost.js, ./sprite.js, ./fuzzy.js, ./buildrules.js, ./routerprefix.js, ./routerlinkrules.js and ./elrules.js.',
             },
           ],
         },

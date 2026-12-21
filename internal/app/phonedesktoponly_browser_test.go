@@ -22,7 +22,7 @@ func TestChromePhoneDesktopOnly(t *testing.T) {
 	row := `document.querySelector('[data-id="` + id + `"].sode-ov__item')`
 	b.waitFor("the panel in the list", `!!`+row)
 	b.eval(row + `.click(); true`)
-	b.waitFor("Launch stays", `!!document.querySelector('#panels-detail a.sode-btn--primary')?.offsetParent`)
+	b.waitFor("Launch stays", `!!document.querySelector('#panels-detail .sode-ov__acts-main > a.bl-btn:first-child')?.offsetParent`)
 	b.waitFor("the desktop-only message in place of the editor, Assign to, keys and sharing", `(() => {
 		const m = document.querySelector('#panels-detail .sode__desktop-only');
 		return !!m?.offsetParent && m.textContent.includes('Open Sode on a computer to edit, share, assign or delete panels and manage their keys.')
@@ -31,12 +31,14 @@ func TestChromePhoneDesktopOnly(t *testing.T) {
 			&& !document.getElementById('panels-new').offsetParent;
 	})()`)
 	b.shot("phone-panels")
+	b.noClip("the phone's page name on /panels", ".sode-bar__name")
 
 	b.open(srv.URL + "/panels/editor?panel=" + id)
 	b.waitFor("the editor page says to use a computer", `(() => {
 		const m = document.querySelector('.sode-ed > .sode__desktop-only');
 		return !!m?.offsetParent && m.textContent.includes('Open Sode on a computer to edit panels.') && !document.getElementById('ed-grid').offsetParent;
 	})()`)
+	b.noClip("the phone's page name in the editor", ".sode-bar__name")
 
 	b.open(srv.URL + "/#settings")
 	b.waitFor("Settings open", `document.documentElement.dataset.view === 'settings'`)

@@ -30,7 +30,7 @@ func backupOf(t *testing.T, pins bool) (*App, []byte) {
 	a, tok := exportApp(t)
 	seedEverything(t, a)
 	seedPanelExtras(t, a)
-	lifeCommit(t, a, func(c *config.Config) { c.BrandText, c.Routers[0].Title, c.Routers[0].Prefix = "Truck A", "Main", "B" })
+	lifeCommit(t, a, func(c *config.Config) { c.HiddenDsts, c.Routers[0].Title, c.Routers[0].Prefix = "Truck A", "Main", "B" })
 	a.mu.Lock()
 	a.firstUnit().router.namesAt = time.Date(2026, 11, 18, 9, 30, 0, 0, time.UTC)
 	a.mu.Unlock()

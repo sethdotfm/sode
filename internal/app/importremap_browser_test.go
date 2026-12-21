@@ -89,14 +89,14 @@ func TestChromeImportRemap(t *testing.T) {
 	b.eval(`document.querySelector(".sode__xi-names").scrollIntoView(); true`)
 	b.shot("rows")
 	b.eval(row + `.querySelector('select').value = 'other'; ` + row + `.querySelector('select').dispatchEvent(new Event('change')); true`)
-	b.eval(fmt.Sprintf(`(() => { const i = %s.querySelector('input'); i.value = '%d'; i.dispatchEvent(new Event('change')); return true; })()`, row, simSrc+3+off))
+	b.eval(fmt.Sprintf(`(() => { const i = %s.querySelector('input:not([type=checkbox])'); i.value = '%d'; i.dispatchEvent(new Event('change')); return true; })()`, row, simSrc+3+off))
 	b.waitFor("the choice holds", row+fmt.Sprintf(`?.querySelector('select').value === 'n:%d'`, simSrc+3))
 
 	b.eval(`document.getElementById('xi-review').click(); true`)
 	b.waitFor("review counts the pair", `/1 moved automatically, 1 chosen by hand, 0 skipped/.test(document.querySelector('.sode__xi-pairs')?.textContent || '')`)
 	b.shot("review")
 	b.eval(`document.getElementById('xi-import').click(); true`)
-	b.waitFor("imported", `/^Imported/.test(document.querySelector('.sode__xi .pb-alert')?.textContent || '')`)
+	b.waitFor("imported", `/^Imported/.test(document.querySelector('.sode__xi .bl-alert')?.textContent || '')`)
 	show, _ := presetNamed(t, a, "Show")
 	open, _ := presetNamed(t, a, "Open")
 	if len(show.Items) == 0 || show.Items[0].Src.N != moved || len(open.Items) == 0 || open.Items[0].Src.N != simSrc+3 || len(show.Broken)+len(open.Broken) != 0 {

@@ -16,12 +16,12 @@ export function createShowBoxes({ ed, patch }) {
     boxes.clear();
     list.replaceChildren(
       ...SHOW_PARTS[k].map((part) => {
-        const box = el('input', 'pb-check__input');
+        const box = el('input', 'bl-check__input');
         box.type = 'checkbox';
         box.dataset.part = part;
         box.addEventListener('change', () => patch({ show: SHOW_PARTS[kind].filter((p) => boxes.get(p).checked) }));
         boxes.set(part, box);
-        return el('label', 'pb-check', box, el('span', 'pb-check__label', PART_WORDS[part]));
+        return el('label', 'bl-check', box, el('span', 'bl-check__label', PART_WORDS[part]));
       }),
     );
   }

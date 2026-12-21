@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // Server -> browser messages. t names the kind (web/core.js switches on it); keys and
@@ -50,19 +51,18 @@ type deltaMsg struct {
 
 // helloMsg: every key always sent (none omitempty).
 type helloMsg struct {
-	T             string        `json:"t"` // "hello"
-	Recent        []Entry       `json:"history"`
-	More          bool          `json:"more"`
-	LevelDefaults []string      `json:"levelDefaults"`
-	Cfg           config.Config `json:"cfg"`
+	T             string           `json:"t"` // "hello"
+	Recent        []logstore.Entry `json:"history"`
+	More          bool             `json:"more"`
+	LevelDefaults []string         `json:"levelDefaults"`
+	Cfg           config.Config    `json:"cfg"`
 	// Versions: each one Save field's version (onesave.go); a save sends back the one it loaded.
 	Versions map[string]string `json:"versions"`
 	// Users: the sign-in list. It reaches locked pages, so it holds each name and PIN length (0 for
 	// none) and never more; cfg.users stays empty.
-	Users       []helloUser         `json:"users"`
-	ConfigPath  string              `json:"configPath"`
-	Version     string              `json:"version"`
-	BrandColors []config.BrandColor `json:"brandColors"`
+	Users      []helloUser `json:"users"`
+	ConfigPath string      `json:"configPath"`
+	Version    string      `json:"version"`
 	// InstallUID: pages compare it with an Item link's install. Never shown.
 	InstallUID string `json:"installUid"`
 	// NoAdministrator: users and no Administrator (a hand-edited file). The page shows the
@@ -168,16 +168,16 @@ type routeResult struct {
 }
 
 type recentMsg struct {
-	T      string `json:"t"` // "entry"
-	E      *Entry `json:"e"`
-	Update bool   `json:"update,omitempty"`
+	T      string          `json:"t"` // "entry"
+	E      *logstore.Entry `json:"e"`
+	Update bool            `json:"update,omitempty"`
 }
 
 type historyMsg struct {
-	T       string  `json:"t"` // "history"
-	Before  int     `json:"before"`
-	Entries []Entry `json:"entries"`
-	More    bool    `json:"more"`
+	T       string           `json:"t"` // "history"
+	Before  int              `json:"before"`
+	Entries []logstore.Entry `json:"entries"`
+	More    bool             `json:"more"`
 }
 
 type opResult struct {
@@ -192,30 +192,30 @@ type opResult struct {
 }
 
 type sentAddMsg struct {
-	T       string `json:"t"` // "logAdd"
-	Entries []Sent `json:"entries"`
-	Total   int64  `json:"total"`
-	Lost    int64  `json:"lost"`
+	T       string          `json:"t"` // "logAdd"
+	Entries []logstore.Sent `json:"entries"`
+	Total   int64           `json:"total"`
+	Lost    int64           `json:"lost"`
 }
 
 type sentPageMsg struct {
-	T       string `json:"t"` // "logPage"
-	Before  int64  `json:"before"`
-	Entries []Sent `json:"entries"`
-	More    bool   `json:"more"`
-	Total   int64  `json:"total"`
-	Lost    int64  `json:"lost"`
+	T       string          `json:"t"` // "logPage"
+	Before  int64           `json:"before"`
+	Entries []logstore.Sent `json:"entries"`
+	More    bool            `json:"more"`
+	Total   int64           `json:"total"`
+	Lost    int64           `json:"lost"`
 }
 
 type uptimeMsg struct {
-	T      string        `json:"t"` // "uptimeResult"
-	ID     int           `json:"id"`
-	Router string        `json:"router,omitempty"` // the router UID of the range
-	From   int64         `json:"from"`
-	To     int64         `json:"to"`
-	Slot   int64         `json:"slot"`
-	Now    int64         `json:"now"`
-	Start  string        `json:"start"` // the state at from; "" = nothing recorded
-	Trans  []UptimeTrans `json:"trans"`
-	Counts []UptimeSlot  `json:"counts"`
+	T      string                 `json:"t"` // "uptimeResult"
+	ID     int                    `json:"id"`
+	Router string                 `json:"router,omitempty"` // the router UID of the range
+	From   int64                  `json:"from"`
+	To     int64                  `json:"to"`
+	Slot   int64                  `json:"slot"`
+	Now    int64                  `json:"now"`
+	Start  string                 `json:"start"` // the state at from; "" = nothing recorded
+	Trans  []logstore.UptimeTrans `json:"trans"`
+	Counts []logstore.UptimeSlot  `json:"counts"`
 }

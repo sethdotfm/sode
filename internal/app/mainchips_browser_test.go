@@ -35,23 +35,31 @@ func TestChromeMainChips(t *testing.T) {
 	b.waitFor("History has the take", `!!document.querySelector('#history .sode__end--dst.sode__end--pick')`)
 	b.waitFor("Last destination chip", `!!document.querySelector('[data-last="dst"] button.sode__last:not(.sode__next)')`)
 
-	// Last is an action chip (--sode-h-action) with the full edge of every other chip, and no key hint. Both boxes
-	// end Last and Next at the box's right edge. History's route ends are compact chips too.
+	// Last is the small Sode chip (--bl-control-h-sm), so it is much smaller than the tall box under it. It is the
+	// destination's Sode chip with its role strip (sodeparts.css) and no fill (ADR 0015, O3), as History's ends, with no key hint. Both boxes end Last and
+	// Next at the box's right edge. History's route ends are the kit's control height (Density 2 here).
 	if got := b.eval(`(() => {
 		const last = document.querySelector('[data-last="dst"] button.sode__last:not(.sode__next)');
 		const c = getComputedStyle(last);
 		const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), r = last.getBoundingClientRect();
-		const edge = ['Top', 'Right', 'Bottom', 'Left'].every((s) => c['border' + s + 'Style'] === 'solid' && parseFloat(c['border' + s + 'Width']) >= 2 && c['border' + s + 'Color'] !== 'rgba(0, 0, 0, 0)');
+		const tint = Object.assign(document.createElement('i'), { style: 'color: var(--bl-dest)' });
+		document.body.append(tint);
+		const edge = last.matches('.bl-btn.sode-chip.sode-chip--dst') && c.backgroundImage.includes(getComputedStyle(tint).color) &&
+			[...document.querySelectorAll('#history .sode__end--pick')].every((n) => n.matches('.bl-btn.sode-chip'));
+		tint.remove();
 		const ends = ['src', 'dst'].map((k) => {
 			const slot = document.querySelector('[data-last="' + k + '"]').getBoundingClientRect();
 			return Math.round(document.querySelector('.sode__box--' + k).getBoundingClientRect().right - slot.right);
 		});
 		const hist = [...document.querySelectorAll('#history .sode__end')].map((n) => n.getBoundingClientRect().height);
-		const compact = (h) => Math.abs(h - 2 * rem) < 0.5;
-		const ok = edge && Math.abs(r.height - 2.5 * rem) < 0.5 && hist.length > 0 && hist.every(compact) && !last.querySelector('kbd') && ends[0] === ends[1];
-		return ok || [c.borderTopColor, c.borderTopWidth, r.height, hist.join('/'), !!last.querySelector('kbd'), ends].join(' ');
+		const kitH = (h) => Math.abs(h - 2.25 * rem) < 0.5;
+		const probe = document.querySelector('.sode__boxes').appendChild(Object.assign(document.createElement('div'), { style: 'height: var(--bl-control-h-sm)' }));
+		const small = probe.getBoundingClientRect().height;
+		probe.remove();
+		const ok = edge && Math.abs(r.height - small) < 0.5 && hist.length > 0 && hist.every(kitH) && !last.querySelector('kbd') && ends[0] === ends[1];
+		return ok || [last.className, c.backgroundImage, r.height, hist.join('/'), !!last.querySelector('kbd'), ends].join(' ');
 	})()`); got != true {
-		t.Fatalf("Last chip is not an action chip, or a History chip not a compact chip, with a full edge, or the boxes end Last apart: %v", got)
+		t.Fatalf("Last chip is not the small destination Sode chip, or a History end not a Sode chip at the control height, or the boxes end Last apart: %v", got)
 	}
 
 	// Ctrl-click: a click with ctrlKey, or on a Mac the contextmenu that a Ctrl-click fires instead.
@@ -85,7 +93,7 @@ func TestChromeMainChips(t *testing.T) {
 	// The group's own chip, not an earlier row: History redraws one time per frame, so the chip can come a frame late.
 	folderChip := `[...document.querySelectorAll('#history .sode__hist-route button.sode__end--dst')].find((n) => /destinations/.test(n.textContent))`
 	b.waitFor("History has the folder", `!!`+folderChip)
-	b.eval(`document.querySelectorAll('#dst-chips .pb-chip__remove').forEach((x) => x.click()); true`)
+	b.eval(`document.querySelectorAll('#dst-chips .bl-chip__remove').forEach((x) => x.click()); true`)
 	b.waitFor("chips empty", chips+` === ''`)
 	b.eval(folderChip + `.click(); true`)
 	b.waitFor("the folder chip adds all three", chips+`.includes('DSM1') && `+chips+`.includes('DSM2') && `+chips+`.includes('DSM3')`)

@@ -67,6 +67,7 @@ func TestChromePanelFullWidthFits(t *testing.T) {
 		b.shot(fmt.Sprintf("square-%dx%d", s[0], s[1]))
 		b.waitFor(at+": no page scroll", noScroll)
 		b.waitFor(at+": the grid is centred and narrower than the page", `(() => { const f = `+frame+`; return f.g.right - f.g.left < f.r - f.l - 10 && Math.abs((f.g.left - f.l) - (f.r - f.g.right)) < 1; })()`)
+		b.waitFor(at+": the header's last button ends where the grid ends", `(() => { const f = `+frame+`; const n = [...document.querySelectorAll('.sode-panels__head button')].filter((x) => x.offsetParent).at(-1); return !!n && Math.abs(n.getBoundingClientRect().right - f.g.right) < 1; })()`)
 	}
 
 	sizeTo(b, 1920, 1080)
@@ -106,7 +107,7 @@ func TestChromePanelTitleLine(t *testing.T) {
 	b.sameMiddle("the title is on the chip's centre line", ".sode-lock__who-bar", "#panel-title")
 	// --sode-who-w is the chip's width rounded up, so the gap is space-4 plus less than 1 px.
 	x := b.boxes(".sode-lock__who", "#panel-title")
-	if gap, want := x[1].Left-x[0].Right, b.tokenPx("#panel-title", "--pb-space-4"); gap < want-layoutTol || gap > want+1 {
+	if gap, want := x[1].Left-x[0].Right, b.tokenPx("#panel-title", "--bl-space-4"); gap < want-layoutTol || gap > want+1 {
 		t.Errorf("the title is %.2f px from the chip, want %.2f", gap, want)
 	}
 
@@ -114,9 +115,9 @@ func TestChromePanelTitleLine(t *testing.T) {
 	b.waitFor("normal width", `!document.querySelector('.sode-panels--full') && `+settled)
 	b.shot("normal")
 	b.sameMiddle("the title is on the chip's centre line in Normal width", ".sode-lock__who-bar", "#panel-title")
-	// At 1920 px the column starts 1 px right of the chip, so the title moves only by what space-4 from the chip needs.
+	// At 1920 px the chip reaches into the column, so the title moves only by what space-4 from the chip needs.
 	x = b.boxes(".sode-lock__who", "#panel-title", "#panel-grid")
-	if x[1].Left < x[0].Right+b.tokenPx("#panel-title", "--pb-space-4")-layoutTol || x[1].Left > x[2].Left+b.tokenPx("#panel-title", "--pb-space-4") {
+	if clear := x[0].Right + b.tokenPx("#panel-title", "--bl-space-4"); x[1].Left < clear-layoutTol || x[1].Left > max(x[2].Left, clear)+1 {
 		t.Errorf("Normal width at 1920: the title starts at %.2f, the chip ends at %.2f and the grid starts at %.2f", x[1].Left, x[0].Right, x[2].Left)
 	}
 	sizeTo(b, 2560, 1440)
@@ -203,7 +204,7 @@ func TestChromePanelArmedContrastAndFailedTake(t *testing.T) {
 	b.waitFor("the take fails", failed)
 	b.waitFor("the failure has words on a line of its own", `(() => {
 		const r = document.querySelector('`+deadCell+` .sode-panel__result--failed');
-		return !!r && r.parentElement.matches('.sode-panel__cell') && r.textContent.trim().startsWith('Failed') && !document.querySelector('`+deadCell+` span > .pb-icon');
+		return !!r && r.parentElement.matches('.sode-panel__cell') && r.textContent.trim().startsWith('Failed') && !document.querySelector('`+deadCell+` span > .bl-icon');
 	})()`)
 	b.eval(`window.failedAt = performance.now(); true`)
 	b.waitFor("3 s later", `performance.now() - window.failedAt > 3000`)

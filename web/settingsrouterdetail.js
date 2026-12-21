@@ -5,14 +5,15 @@
 // router/<uid>/<attribute>, Add router (router/new:<n>/add) and Remove router (router/<uid>/remove). Rules in
 // routerdetailrules.js.
 
-import { $, S, el, emit, on, icon, request, linkList, routerData } from './core.js';
+import { $, S, el, emit, on, icon, request, linkList, routerData, setTip, loadingLook, whyTip } from './core.js';
 import { fmtTime } from './device.js';
 import { addSaveSource } from './savesources.js';
 import { diffRows } from './savereviewrules.js';
 import { namesTimeText } from './settingsrules.js';
 import { rereadNames } from './rereadnames.js';
 import { everyHold } from './protects.js';
-import { levelColor } from './levelbox.js';
+import { levelSlot } from './levelbox.js';
+import { levelDefaultOf } from './levels.js';
 import { tryRouterAddress } from './routertry.js';
 import {
   LIST_KEY,
@@ -49,6 +50,7 @@ import {
   tiesText,
   valueText,
 } from './routerdetailrules.js';
+import { tone } from './tones.js';
 
 const MODES = ['1', '0', 'va'];
 // The most level chips the detail view draws.
@@ -174,17 +176,19 @@ function paintError(attr, text) {
   const f = fieldOf(attr);
   if (!f) return;
   let note = f.querySelector(':scope > .sode__field-err');
+  // The kit's error field: a red rim and red hints.
+  f.classList.toggle('bl-field--error', !!text);
   if (!text) {
     note?.remove();
-    inputOf(attr)?.classList.remove('pb-input--invalid');
+    inputOf(attr)?.classList.remove('bl-input--invalid');
     return;
   }
   if (!note) {
-    note = el('p', { class: 'sode__field-err', role: 'alert' });
+    note = el('p', { class: 'bl-hint sode__field-err', role: 'alert' });
     f.append(note);
   }
   note.replaceChildren(icon('circle-x'), el('span', null, text));
-  inputOf(attr)?.classList.add('pb-input--invalid');
+  inputOf(attr)?.classList.add('bl-input--invalid');
 }
 
 function paintErrors(x) {
@@ -207,10 +211,10 @@ function paintLevels(x) {
   const chips = Array.from({ length: count }, (_, i) => {
     const ui = i + 1;
     const label = levelLabel(ui, v.levelNumbering);
-    const chip = el('span', `sode__slot${on.has(ui) ? ' sode__slot--on' : ''}`, label);
-    chip.dataset.pbTip = `Level ${label}: color ${ui}`;
-    const c = /^#[0-9a-f]{6}$/i.test(colors[i] || '') ? colors[i] : S.levelDefaults?.[i] || '';
-    return levelColor(chip, { swatch: ui === 1 ? 'video' : String(((ui - 2) % 16) + 1).padStart(2, '0'), color: c });
+    const color = /^#[0-9a-f]{6}$/i.test(colors[i] || '') ? colors[i] : levelDefaultOf(S.levelDefaults || [], ui);
+    const chip = levelSlot({ label, swatch: ui === 1 ? 'video' : String(((ui - 2) % 16) + 1).padStart(2, '0'), color }, on.has(ui));
+    setTip(chip, `Level ${label}: color ${ui}`);
+    return chip;
   });
   const box = $('router-chips');
   // One chip width for the row, from its widest label (routers.css): levels go to 256.
@@ -233,11 +237,11 @@ function paintHead(x) {
   $('router-detail-name').textContent = x.isNew ? `${nameOf(x)} (new)` : nameOf(x);
   const link = $('router-detail-link');
   if (x.isNew) {
-    link.replaceChildren(el('span', 'sode__hint', 'Sode connects to this router after you save.'));
+    link.replaceChildren(el('span', 'bl-hint sode__hint', 'Sode connects to this router after you save.'));
   } else {
     const s = linkOfRouter(x);
     const r = linkOf(x);
-    link.replaceChildren(...(s ? [stateNode(s)] : []), ...(s && s.key !== 'connected' && r?.err ? [el('span', 'sode__hint sode__code', r.err)] : []));
+    link.replaceChildren(...(s ? [stateNode(s)] : []), ...(s && s.key !== 'connected' && r?.err ? [el('span', 'bl-hint sode__hint sode__code', r.err)] : []));
   }
   $('router-swap').hidden = !admin || x.isNew || x.removed;
   $('router-log').hidden = x.isNew;
@@ -249,6 +253,8 @@ function paintHead(x) {
   $('router-up').hidden = $('router-down').hidden = !admin || x.isNew || x.removed || loaded.length < 2;
   $('router-up').disabled = at <= 0;
   $('router-down').disabled = at < 0 || at >= loaded.length - 1;
+  whyTip($('router-up'), at === 0 ? 'This router is first already.' : '');
+  whyTip($('router-down'), at >= 0 && at === loaded.length - 1 ? 'This router is last already.' : '');
   rm.textContent = x.isNew ? 'Cancel' : 'Remove…';
   $('router-detail').classList.toggle('sode__rdetail--removed', !!x.removed);
   tryRouterAddress(x.uid, valuesOf(x), x.isNew ? '' : base[listKey(x.uid, 'address')] || '', admin && !x.removed);
@@ -258,7 +264,9 @@ function paintHead(x) {
 
 // The link state as an icon and words (linkState). Connected has no color.
 export function stateNode(s) {
-  const n = el('span', 'sode__rstate', icon(s.glyph), el('span', null, s.word));
+  // A state that is not healthy also gets the kit's dot; Connected has none (dark cockpit).
+  const dot = s.state ? [el('span', { class: `bl-dot bl-dot--${s.state}`, 'aria-hidden': 'true' })] : [];
+  const n = el('span', 'sode__rstate', ...dot, icon(s.glyph), el('span', null, s.word));
   if (s.state) n.dataset.state = s.state;
   return n;
 }
@@ -276,7 +284,7 @@ function paintFacts(x) {
   } else {
     $('router-names-count').textContent = `${rd.srcs.length} sources, ${rd.dsts.length} destinations.`;
     $('router-names-at').textContent = namesTimeText({ at: rd.namesAt, savedAt: rd.namesSavedAt }, fmtTime);
-    if (reread.textContent !== 'Re-reading…') reread.disabled = !up;
+    if (!reread.classList.contains('bl-btn--loading')) reread.disabled = !up;
     $('router-names-why').textContent = up ? 'Re-reads the names of every router.' : 'Sode cannot read the names while the Router link is down.';
   }
   const v = valuesOf(x);
@@ -308,12 +316,12 @@ function paintNote(x) {
   const box = $('router-remove-note');
   const prefix = valuesOf(x).prefix;
   if (x.removed) {
-    const keep = button(`Keep router ${prefix}`, 'pb-btn--outline', () => setRemoved(x, false));
+    const keep = button(`Keep router ${prefix}`, 'bl-btn--outline', () => setRemoved(x, false));
     const { head, lines } = usesNote(prefix, x.uses || []);
     box.replaceChildren(
       el(
         'div',
-        'pb-note pb-note--warn',
+        tone('warn', 'note'),
         el('p', null, `Router ${prefix} is removed when you save. Save asks for your PIN again.`),
         el('p', null, head),
         ...(lines.length ? [el('ul', 'sode__routers-uses', ...lines.map((t) => el('li', null, t)))] : []),
@@ -322,12 +330,12 @@ function paintNote(x) {
     );
     return;
   }
-  if (x.note === 'asking') return void box.replaceChildren(el('p', 'sode__hint', `Looking for items that use router ${prefix}…`));
-  if (x.note === 'error') return void box.replaceChildren(el('div', 'pb-note pb-note--warn', x.err || 'The list did not load.'));
+  if (x.note === 'asking') return void box.replaceChildren(el('p', 'bl-hint sode__hint', `Looking for items that use router ${prefix}…`));
+  if (x.note === 'error') return void box.replaceChildren(el('div', tone('warn', 'note'), x.err || 'The list did not load.'));
   if (x.note === 'list') {
     const { head, lines } = usesNote(prefix, x.uses || []);
-    const go = button(`Remove router ${prefix}`, 'pb-btn--outline', () => setRemoved(x, true));
-    const keep = button(`Keep router ${prefix}`, 'pb-btn--outline', () => {
+    const go = button(`Remove router ${prefix}`, '', () => setRemoved(x, true));
+    const keep = button(`Keep router ${prefix}`, 'bl-btn--outline', () => {
       const now = itemOf(x.uid);
       if (!now) return;
       now.note = '';
@@ -336,10 +344,10 @@ function paintNote(x) {
     box.replaceChildren(
       el(
         'div',
-        'pb-note pb-note--warn',
+        tone('warn', 'note'),
         el('p', null, head),
         ...(lines.length ? [el('ul', 'sode__routers-uses', ...lines.map((t) => el('li', null, t)))] : []),
-        el('div', 'sode__racts', go, keep),
+        el('div', 'sode__racts', keep, go),
       ),
     );
     return;
@@ -348,7 +356,7 @@ function paintNote(x) {
 }
 
 function button(text, cls, fn) {
-  const b = el('button', `pb-btn pb-btn--sm ${cls}`, text);
+  const b = el('button', `bl-btn ${cls}`.trim(), text);
   b.type = 'button';
   b.addEventListener('click', fn);
   return b;
@@ -472,7 +480,7 @@ $('router-remove').addEventListener('click', () => selected() && askRemove(selec
 $('router-names-reread').addEventListener('click', (e) => {
   if (rereadNames()) {
     e.currentTarget.disabled = true;
-    e.currentTarget.textContent = 'Re-reading…';
+    loadingLook(e.currentTarget, true);
   }
 });
 $('router-protects-show').addEventListener('click', () => {
@@ -553,7 +561,7 @@ for (const ev of ['names', 'namesChecked', 'protectedRows', 'tieLines'])
   on(ev, () => {
     const x = selected();
     if (!x) return;
-    if (ev !== 'protectedRows' && ev !== 'tieLines') $('router-names-reread').textContent = 'Re-read now';
+    if (ev !== 'protectedRows' && ev !== 'tieLines') loadingLook($('router-names-reread'), false);
     paintFacts(x);
   });
 on('access', (a) => {

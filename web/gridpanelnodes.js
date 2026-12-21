@@ -1,5 +1,6 @@
 // The Grid panel's nodes. Each is made one time and moves between crosspoints and names as the grid scrolls
-// (gridpanelview.js). So a paint changes attributes and Text data, never childList.
+// (gridpanelview.js). So a paint changes attributes and Text data, never childList. A tip is the node's own
+// data-sode-tip (tooltip.js), so a paint sets it as an attribute.
 import { el, icon } from './core.js';
 import { iconHref } from './sprite.js';
 import { pieFill } from './gridpanellevels.js';
@@ -38,27 +39,29 @@ export const pick = (n, on) => {
   const a = on ? 'true' : 'false';
   if (n.getAttribute('aria-selected') !== a) n.setAttribute('aria-selected', a);
 };
+// A blank tip is no attribute, so no empty bubble shows.
+const tipOn = (n, t) => setData(n, 'sodeTip', t || undefined);
 export const setVar = (n, k, v) => {
   const s = String(v);
   if (n.style.getPropertyValue(k) !== s) n.style.setProperty(k, s);
+};
+
+// The browser rewrites a style it reads back, so the last fill set is kept in data-fill.
+const paintFill = (n, fill) => {
+  if ((n.dataset.fill ?? '') === fill) return;
+  setData(n, 'fill', fill || undefined);
+  n.style.background = fill;
 };
 
 export function paintXp(xp, s, d, view) {
   const on = view.pie(s, d);
   const fill = pieFill(view.levels, on);
   const [pie, ring] = xp.children;
-  // The browser rewrites a style it reads back, so the last value set is kept on the node.
-  if (pie._fill !== fill) {
-    pie._fill = fill;
-    pie.style.background = fill;
-  }
+  paintFill(pie, fill);
   // data-s staged is the attribute the panel pulse watches (panels.css). A route left out does not pulse.
   const staged = view.staged(s, d);
   const ringFill = staged.length ? pieFill(view.levels, staged) : '';
-  if (ring._fill !== ringFill) {
-    ring._fill = ringFill;
-    ring.style.background = ringFill;
-  }
+  paintFill(ring, ringFill);
   // A picked row or column is washed in its role color (gridpanel.css).
   setData(xp, 'row', view.picked('dsts', d) ? '' : undefined);
   setData(xp, 'col', view.picked('srcs', s) ? '' : undefined);
@@ -77,27 +80,50 @@ export function paintXp(xp, s, d, view) {
   const viaWords = via ? view.viaText(via) : '';
   const viaPart = viaWords && `, ${viaWords}`;
   setData(xp, 'tieVia', via ? '' : undefined);
-  setData(xp, 'pbTip', via ? viaWords : undefined);
+  tipOn(xp, viaWords);
   const marked = !!view.marks?.xps.has(`${s},${d}`);
   setData(xp, 'mark', marked ? '' : undefined);
+  // A protected destination's crosspoints are the field's grey band, keyed off aria-disabled (gridpanel.css).
   if (xp.getAttribute('aria-disabled') !== String(prot)) xp.setAttribute('aria-disabled', String(prot));
   const state = out ? ', staged, left out of the take' : staged.length ? ', staged. Right-click or Alt-click to unstage' : '';
   const label = `${view.names.source(s)} to ${view.names.destination(d)}${on.length ? `, levels ${view.levelText(on)}` : ''}${viaPart}${prot ? ', protected' : ''}${state}${marked ? view.marks.words.route : ''}`;
   if (xp.getAttribute('aria-label') !== label) xp.setAttribute('aria-label', label);
 }
 
+// A class toggle that touches the class list only on a change, as setData does for attributes.
+const turn = (n, cls, on) => {
+  if (n.classList.contains(cls) !== on) n.classList.toggle(cls, on);
+};
+
+// A crosspoint is a bare button on the patch field (O5), so the field's crosshair shows through it. The pie and the
+// staged ring are drawn in it (gridpanel.css).
 export const makeXp = () => {
   const xp = el('button', 'sode-gridpanel__xp', el('span', 'sode-gridpanel__pie'), el('span', 'sode-gridpanel__stage'));
   xp.type = 'button';
   xp.tabIndex = -1;
   return xp;
 };
-// No header role: the grid is not an ARIA grid, so a columnheader or rowheader here has no valid parent.
+// A name is a flat bar tile with its role bar on the edge (gridpanel.css). Its first child holds the name's one Text,
+// its second the router number (bl-num, before the name by CSS order). No header role: the grid is not an ARIA grid, so
+// a columnheader or rowheader here has no valid parent.
 const makeName = (cls) => () => {
-  const n = el('div', `pb-xpt ${cls}`);
-  n.append(document.createTextNode(''));
+  const n = el(
+    'div',
+    cls,
+    el('span', 'sode-gridpanel__text', document.createTextNode('')),
+    el('span', 'bl-num bl-text-muted sode-gridpanel__num', document.createTextNode('')),
+  );
+  n.lastChild.setAttribute('aria-hidden', 'true');
   return n;
 };
+// The name's words and its router number.
+export const setName = (n, t, num) => {
+  setText(n.firstChild, t);
+  setText(n.childNodes[1], num ?? '');
+  setData(n, 'num', num);
+};
+// A picked name: data-picked (gridpanel.css).
+export const pickName = (n, on) => pick(n, on);
 // Icon A (a sprite icon, an image, or a mask: a library SVG in the text color), then Icon B. All four exist from the
 // start, so a scroll never changes childList. The name's last child; CSS order puts it before the text.
 const makeArt = () => {
@@ -107,27 +133,28 @@ const makeArt = () => {
     icon('circle', false),
     el('img', 'sode-gridpanel__art-a'),
     el('span', 'sode-gridpanel__art-a sode-gridpanel__art-mask'),
-    el('span', 'sode-gridpanel__art-b', document.createTextNode('')),
+    el('span', 'bl-num bl-text-strong sode-gridpanel__art-b', document.createTextNode('')),
   );
   row.setAttribute('aria-hidden', 'true');
   row.hidden = true;
   const [svg, img, mask] = row.children;
-  svg.setAttribute('class', 'pb-icon sode-gridpanel__art-a');
+  svg.setAttribute('class', 'bl-icon sode-gridpanel__art-a');
   img.hidden = mask.hidden = true;
   svg.setAttribute('hidden', '');
   img.alt = '';
   return row;
 };
 export const makeSrc = () => {
-  const n = makeName('pb-xpt--source sode-gridpanel__src')();
+  const n = makeName('sode-gridpanel__src')();
   n.append(makeArt());
   return n;
 };
 // After the name's Text: the protected mark (its icon never stands alone) and the staged word. Then the current
 // sources the grid does not show, then the artwork.
 export const makeDst = () => {
-  const n = makeName('pb-xpt--dest sode-gridpanel__dst')();
+  const n = makeName('sode-gridpanel__dst')();
   const prot = el('small', 'sode-gridpanel__prot', icon('shield'), document.createTextNode(''));
+  // The staged word, orange as a staged destination is (G8, docs/color-roles.md).
   const held = el('small', 'sode-gridpanel__held', document.createTextNode(''));
   const other = el('small', 'sode-gridpanel__other', document.createTextNode(''));
   prot.hidden = held.hidden = other.hidden = true;
@@ -160,24 +187,29 @@ export function paintArt(row, art) {
   }
   const any = !!(art && (art.icon || art.url || art.mask || art.b));
   show(row, any);
-  setData(row.parentNode, 'hideText', any && art.hide ? '' : undefined);
+  const hide = !!(any && art.hide);
+  setData(row.parentNode, 'hideText', hide ? '' : undefined);
+  // Hidden words stay for screen readers.
+  turn(row.parentNode.firstChild, 'bl-sr-only', hide);
+  turn(row.parentNode.childNodes[1], 'bl-sr-only', hide);
 }
 
 // A mark not shown is hidden and has empty text, so the node's text is the name alone.
 export function paintDstMarks(n, d, view) {
-  const [, prot, held, other] = n.childNodes;
+  const [, , prot, held, other] = n.childNodes;
   const p = view.protected(d);
-  n.classList.toggle('pb-xpt--protected', p);
+  setData(n, 'protected', p ? '' : undefined);
   if (prot.hidden === p) prot.hidden = !p;
   // With a hold from the host, the mark names the owner, and its icon and tip say the rest; else a shield and Protected.
+  // A no-break space keeps the last word with the one before it, so "99" of "device 99" never wraps alone.
   const hold = p ? view.hold?.(d) : null;
-  const word = p ? ` ${hold?.text || 'Protected'}` : '';
+  const word = p ? ` ${hold?.text || 'Protected'}`.replace(/ (?=\S+$)/, '\u00a0') : '';
   if (prot.lastChild.data !== word) prot.lastChild.data = word;
   const href = iconHref(hold?.icon || 'shield');
   const use = prot.firstChild.firstChild;
   if (use.getAttribute('href') !== href) use.setAttribute('href', href);
   setData(prot, 'owner', hold?.owner);
-  setData(prot, 'pbTip', hold?.tip);
+  tipOn(prot, hold?.tip);
   // Protected wins: a protected destination has nothing staged. Then a press policy's mark (gridpaneladd.js).
   const marked = !p && !view.held(d) && !!view.marks?.dsts.has(d);
   const heldText = p ? '' : marked ? view.marks.words.name : view.held(d) ? 'Staged' : '';
@@ -188,7 +220,7 @@ export function paintDstMarks(n, d, view) {
   const o = view.other(d);
   setText(other, o.text);
   if (other.hidden !== !o.text) other.hidden = !o.text;
-  setData(other, 'pbTip', o.tip || undefined);
+  tipOn(other, o.tip);
 }
 
 // A pool draws the cells of one layer: a key per cell, nodes reused for cells that come into view.
@@ -249,9 +281,12 @@ export function gridFrame(host) {
   const side = layer('sode-gridpanel__side');
   const corner = layer('sode-gridpanel__corner');
   // Where the bars meet. The run puts the search boxes (gridpanelfindbox.js) first, so the Destinations word stays next
-  // to the Destination bar. The Sources label is turned 180 degrees (gridpanel.css), so arrow-left points along its bar.
-  const label = (kind, word, arrow) => el('span', `sode-gridpanel__label sode-gridpanel__label--${kind}`, el('span', null, word), icon(arrow));
-  const head = el('div', 'sode-gridpanel__head', label('src', 'Sources', 'arrow-left'), label('dst', 'Destinations', 'arrow-down'));
+  // to the Destination bar. The Sources word is at the corner's top end, next to the Source bar, and its arrow points
+  // along the bar.
+  const label = (kind, role, word, arrow) =>
+    el('span', `bl-label bl-rolebar--${role} sode-gridpanel__label sode-gridpanel__label--${kind}`, el('span', null, word), icon(arrow));
+  // A soft hyphen: the phone's narrow corner breaks the word there (gridpanelphone.css) and never cuts it.
+  const head = el('div', 'sode-gridpanel__head', label('src', 'source', 'Sources', 'arrow-right'), label('dst', 'dest', 'Destina\u00adtions', 'arrow-down'));
   corner.append(head);
   // A pinned band's pins sit in a box that moves by the part of a pin (bandVars). It is in a box that clips at the
   // band's edges (gridpanel.css). So a band scroll moves one node and restyles no pin. axes is 'x', 'y' or 'xy'.
@@ -261,6 +296,15 @@ export function gridFrame(host) {
     return box;
   };
   const bands = { top: bandBox(top, 'y'), side: bandBox(side, 'x'), corner: bandBox(corner, 'xy'), srcs: bandBox(corner, 'x'), dsts: bandBox(corner, 'y') };
+  // A rule marks the end of the pinned rows and of the pinned columns. With no pins it has no size (gridpanel.css).
+  const pinRule = (axis) => {
+    const r = el('div', `bl-divider sode-gridpanel__pinrule sode-gridpanel__pinrule--${axis}`);
+    r.setAttribute('aria-hidden', 'true');
+    return r;
+  };
+  top.append(pinRule('y'));
+  side.append(pinRule('x'));
+  corner.append(pinRule('y'), pinRule('x'));
   // The cursor (gridpanelcursor.js) is one node, moved by transform only. It is not in the overlay: on a bar or a
   // pinned item it must draw above the sticky bands.
   const cursor = el('div', 'sode-gridpanel__cursor', el('span', 'sode-gridpanel__ring'));
@@ -278,14 +322,19 @@ export function gridFrame(host) {
   const field = el('div', 'sode-gridpanel__field', body, overlay, side, top, corner, cursor);
   field.setAttribute('role', 'group');
   field.setAttribute('aria-label', 'Crosspoints');
+
   // The probe is the Destination bar width by the Source bar height, with one crosspoint inside. CSS sets the
   // sizes in rem, and the window maths needs px.
   const probeXp = el('div', 'sode-gridpanel__probe-xp');
   const probe = el('div', 'sode-gridpanel__probe', probeXp);
-  const scroll = el('div', 'pb-grid-body sode-gridpanel__scroll', field, probe);
+  const scroll = el('div', 'bl-grid-body sode-gridpanel__scroll', field, probe);
+  // A drag across names or crosspoints never selects text, and a long-press on touch starts a line, so no callout or
+  // magnifier. Safari reads only the prefixed properties; Sode CSS keeps layout only, so they are set here.
+  field.style.webkitUserSelect = 'none';
+  scroll.style.webkitTouchCallout = 'none';
   // Focus goes back here from a search box, so an embedded run (which needs focus in the grid) gets its keys.
   scroll.tabIndex = -1;
-  const frameNode = el('div', 'pb-grid sode-gridpanel__frame', scroll);
+  const frameNode = el('div', 'bl-grid sode-gridpanel__frame', scroll);
   host.append(frameNode);
   return { body, overlay, top, side, corner, head, bands, cursor, svg, lineNode, field, probeXp, probe, scroll, frameNode };
 }

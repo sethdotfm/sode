@@ -3,11 +3,11 @@
 // major GC. So a panel that redrew a tick each second climbed past 4 GB (TestChromeRunPageHoldsNoMemory). Imports nothing.
 // A `sode-` name comes from sodeicons.svg, the owner-approved Sode-owned icons (AGENTS.md); all others from Lucide.
 
-const SPRITE = 'vendor/patchbay/icons/lucide.svg';
+const SPRITE = 'vendor/belay-ui/icons/lucide.svg';
 const OWN_SPRITE = 'sodeicons.svg';
 const OWN = 'sode-';
 const NS = 'http://www.w3.org/2000/svg';
-const PREFIX = 'pb-i-'; // the page's own ids never collide with an icon name
+const PREFIX = 'bl-i-'; // the page's own ids never collide with an icon name
 
 export const localHref = (name) => `#${PREFIX}${name}`;
 export const nameOfHref = (href) => (String(href).startsWith(`#${PREFIX}`) ? String(href).slice(PREFIX.length + 1) : '');
@@ -59,7 +59,7 @@ export function iconHref(name, doc = document) {
   return localHref(name);
 }
 
-// Static markup (index.html) writes <use href="#pb-i-name">; this brings in its symbols.
+// Static markup (index.html) writes <use href="#bl-i-<name>">; this brings in its symbols.
 export function adoptIcons(root = document) {
   for (const u of root.querySelectorAll(`use[href^="#${PREFIX}"]`)) iconHref(nameOfHref(u.getAttribute('href')), root.ownerDocument || root);
 }

@@ -54,6 +54,7 @@ import { gridEmpty } from './gridpanelempty.js';
 import { gridTake } from './gridpaneltake.js';
 import { gridParts } from './gridpanelmode.js';
 import { placeOf, tallyAt } from './routerids.js';
+import { setTone } from './tones.js';
 
 const NOTE_MS = 4000;
 const UNDO_MOVED = 'The Undo target changed. Press u again.';
@@ -110,7 +111,7 @@ export function gridBody(ctx, first) {
   let gest = null;
   let pos = null; // the phone's position strips (gridpanelpos.js)
   // "N staged" in the header: staged routes can be scrolled out of view.
-  const count = el('span', 'pb-badge sode-gridpanel__count');
+  const count = el('span', 'sode-chip sode-chip--sm sode-gridpanel__count');
   count.id = 'panel-staged';
   count.hidden = true;
   // The panel page's header has its own boxes (gridpanelheadview.js); the Live Editor keeps its own.
@@ -231,6 +232,7 @@ export function gridBody(ctx, first) {
     const banner = head?.say({ text, kind: ok ? 'ok' : 'error', key: held || `${note.at}`, held: !!held, behind });
     showNote(ui.status, banner ? '' : text);
     ui.status.classList.toggle('sode-panel__status--ok', ok);
+    setTone(ui.status, ok ? 'info' : 'error', 'text');
   };
   // The page's Copy: the same copy as /panels and the editor's Save a copy, then the editor opens on it.
   async function copyPanel() {
@@ -722,8 +724,10 @@ export function gridBody(ctx, first) {
     if (confirm?.isOpen()) return confirm.key(e);
     if (ctx.asking?.()) return;
     if (keyList?.shown()) return listKey(e);
-    // A dialog over the run (the editor's Icon library) keeps its keys; dialogkeys.js stops them only at its root.
-    if (e.target.closest?.('.pb-modal-backdrop:not([hidden])')) return;
+    // A dialog over the run (the editor's Icon library) keeps its keys; dialogkeys.js stops them only at its root. The
+    // Grid popup is itself the kit's backdrop, so its own run is not under a dialog.
+    const over = e.target.closest?.('.bl-modal-backdrop:not([hidden])');
+    if (over && !over.contains(ui.grid)) return;
     // The page lock's sign-in and dialogs handle their keys first.
     if (e.defaultPrevented) return;
     // The Live Editor's own keys (editorlivemenu.js): editor undo, the rows clipboard and the Smart menu win over the run's.

@@ -79,7 +79,7 @@ func TestChromeEditorImageIconBBadge(t *testing.T) {
 	b.eval(badgeIn)
 	b.waitFor("the image fills the merged square with Icon B a corner badge", `badgeIn(`+sq+`.querySelector('.sode-panel__art'))`)
 	b.eval(`const s = ` + sq + `; const r = s.getBoundingClientRect(); s.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.x + 4, clientY: r.y + 4 }));
-		[...document.querySelectorAll('#panel-ed-cell .pb-btn')].find((x) => x.textContent === 'Choose icon').click(); true`)
+		[...document.querySelectorAll('#panel-ed-cell .bl-btn')].find((x) => x.textContent === 'Choose icon').click(); true`)
 	b.waitFor("the picker keeps its Icon B column", `!!document.querySelector('.sode-side__icons[aria-label="Icon B"]')?.offsetParent`)
 	b.waitFor("the preview draws the badge too", `!!document.querySelector('.sode-side__art .sode-panel__art-b--badge')`)
 	b.shot("image-badge")
@@ -118,7 +118,7 @@ func TestChromeEditorFailuresSaySomething(t *testing.T) {
 	b.waitFor("the pad says the PIN was wrong", `/Incorrect/.test(document.querySelector('.sode-lock__body')?.textContent || '')`)
 	b.eval(`[...document.querySelectorAll('.sode-lock__body button')].find((x) => x.textContent === 'Cancel').click(); true`)
 	b.waitFor("cancelled: a note and Sign in", `!`+note+`.hidden && /Sign in with your PIN/.test(`+note+`.textContent) && !`+signin+`.hidden && `+signin+`.textContent === 'Sign in'`)
-	b.waitFor("and the page is built while it waits", `!!document.querySelector('#ed-side .pb-tab')`)
+	b.waitFor("and the page is built while it waits", `!!document.querySelector('#ed-side .bl-tab')`)
 
 	b.eval(signin + `.click(); true`)
 	b.waitFor("PIN pad again", `!!document.querySelector('.sode-lock__key[data-key="1"]')?.offsetParent`)

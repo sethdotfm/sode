@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // PanelsBot's rights allow source 1 and destination 2 only. The router also has source 5 and destination 7.
@@ -115,12 +116,12 @@ func TestReadOnlyRightsStillSeeEverything(t *testing.T) {
 
 func TestHiddenRightsDropHistoryEntries(t *testing.T) {
 	a, key := viewApp(t, config.VisHidden)
-	ok := Entry{Src: 1, SrcName: "CAM 1", Dst: 2, DstName: "MON 2", Levels: []int{1}, Prev: [][2]int{{1, 1}}, OK: true}
-	hiddenDst := Entry{Src: 1, Dst: 7, Levels: []int{1}, Prev: [][2]int{{1, -1}}, OK: true}
-	hiddenSrc := Entry{Src: 5, SrcName: "SECRET SRC", Dst: 2, Levels: []int{1}, OK: true}
-	partial := Entry{Src: 1, Dst: 2, Levels: []int{1, 2}, Prev: [][2]int{{1, 1}, {2, 5}}, Failed: []int{2}, Now: [][2]int{{2, 5}}, OK: false,
+	ok := logstore.Entry{Src: 1, SrcName: "CAM 1", Dst: 2, DstName: "MON 2", Levels: []int{1}, Prev: [][2]int{{1, 1}}, OK: true}
+	hiddenDst := logstore.Entry{Src: 1, Dst: 7, Levels: []int{1}, Prev: [][2]int{{1, -1}}, OK: true}
+	hiddenSrc := logstore.Entry{Src: 5, SrcName: "SECRET SRC", Dst: 2, Levels: []int{1}, OK: true}
+	partial := logstore.Entry{Src: 1, Dst: 2, Levels: []int{1, 2}, Prev: [][2]int{{1, 1}, {2, 5}}, Failed: []int{2}, Now: [][2]int{{2, 5}}, OK: false,
 		Preset: "Secret mix", Group: "g", GroupN: 3}
-	for _, e := range []Entry{ok, hiddenDst, hiddenSrc, partial} {
+	for _, e := range []logstore.Entry{ok, hiddenDst, hiddenSrc, partial} {
 		e := e
 		a.record(&e)
 	}
@@ -143,11 +144,11 @@ func TestHiddenRightsDropHistoryEntries(t *testing.T) {
 
 func TestViewEntryIsTheCheckForUndoPlans(t *testing.T) {
 	hid := apiView{rights: viewRights(config.VisHidden)}
-	if _, ok := hid.Entry(Entry{Src: 1, Dst: 7, Levels: []int{1}}); ok {
+	if _, ok := hid.Entry(logstore.Entry{Src: 1, Dst: 7, Levels: []int{1}}); ok {
 		t.Error("hidden destination entry is visible")
 	}
 	open := apiView{rights: viewRights("")}
-	e, ok := open.Entry(Entry{Src: 5, Dst: 7, Levels: []int{1}})
+	e, ok := open.Entry(logstore.Entry{Src: 5, Dst: 7, Levels: []int{1}})
 	if !ok || e.Dst != 7 {
 		t.Error("read-only rights hide an entry")
 	}

@@ -62,7 +62,7 @@ func TestChromePanelOfflineAndFullWidth(t *testing.T) {
 	b.eval(cell("destination") + `.click()`)
 	b.waitFor("Current names the destination", cell("current")+`?.querySelector('small')?.textContent === 'DSM1 is currently:'`)
 
-	b.waitFor("Take solid", cell("take")+`.disabled && getComputedStyle(`+cell("take")+`).opacity === '1'`)
+	b.waitFor("Take off, with the kit's faded look", cell("take")+`.disabled && Number(getComputedStyle(`+cell("take")+`).opacity) < 1`)
 	b.eval(cell("source") + `.click()`)
 	b.waitFor("Take pulses", cell("take")+`.classList.contains('sode-panel__take--armed')`)
 	b.eval(cell("take") + `.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))`)
@@ -80,7 +80,10 @@ func TestChromePanelOfflineAndFullWidth(t *testing.T) {
 
 	down.Store(true)
 	b.waitFor("Offline when Sode is gone", offline+` && document.getElementById('panel-offline-detail').textContent === 'The Server link is down. Presses do nothing.'`)
-	b.waitFor("the grid is blurred", `getComputedStyle(document.getElementById('panel-grid')).filter.includes('blur')`)
+	b.waitFor("the kit's scrim covers the grid", `(() => {
+		const o = document.getElementById('panel-offline'), r = o.getBoundingClientRect(), g = document.getElementById('panel-grid').getBoundingClientRect();
+		return o.classList.contains('bl-modal-backdrop') && getComputedStyle(o).backgroundColor !== 'rgba(0, 0, 0, 0)' && r.left <= g.left && r.top <= g.top && r.right >= g.right && r.bottom >= g.bottom;
+	})()`)
 	b.shot("offline-sode")
 	down.Store(false)
 	b.waitFor("Offline clears when Sode is back", `document.getElementById('panel-offline').hidden && !document.querySelector('.sode-panels').classList.contains('sode-panels--offline')`)
