@@ -524,6 +524,24 @@ export const ALLOW = [
     why: 'In the Grid popup the names have the role bar only (G1), with the picked and staged washes; a picked, targeted or cursor name gets the one cursor look (O7)',
     ref: 'audit/spec.md G1; KIT-FEEDBACK.md: Routed source class',
   },
+  {
+    name: 'Role colors: kit tokens',
+    file: /^sodecolors\.css$/,
+    sel: /^:root\[data-sode-(source|destination|take)\]$/,
+    prop: /^--bl-(source|dest|commit)(-fill)?(-hover)?$|^--bl-text-on-commit$/,
+    max: 9,
+    why: "The Administrator's Source, Destination and Take colors take the place of the kit's role and commit colors on every page, only while one is set",
+    ref: 'ADR 0014 addendum 2026-12-20 (owner: Sode may set --bl-source, --bl-dest and --bl-commit); AGENTS.md',
+  },
+  {
+    name: 'Role colors: fills and ink',
+    file: /^sodecolors\.css$/,
+    sel: /^:root\[data-sode-(source|destination|preset)\] /,
+    prop: /^(color|background-(color|image|position|repeat|size))$/,
+    max: 14,
+    why: 'Words on a chosen Source, Destination or Preset color take black or white ink at 4.5:1; Preset squares and preset bookmarks carry the Preset color',
+    ref: 'ADR 0014 addendum 2026-12-20; KIT-FEEDBACK.md: Role colors chosen by the user',
+  },
 ];
 export const allowOf = (d) => ALLOW.find((a) => a.file.test(d.file ?? '') && a.sel.test(`${d.at} ${d.sel}`.trim()) && a.prop.test(d.prop));
 

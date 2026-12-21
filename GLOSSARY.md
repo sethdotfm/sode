@@ -497,7 +497,7 @@ A top-level group of Settings sections, with a heading band on the page and a br
 The Settings topic for a person's own choices, saved to This browser or Me. It holds This browser and My user. Every role sees it.
 
 **Look and feel**:
-The Settings topic for how Sode looks and acts on every browser: Everyone's defaults, History, Level colors and Confirm and results.
+The Settings topic for how Sode looks and acts on every browser: Everyone's defaults, History, Level colors, Role colors and Confirm and results.
 
 **Routers** / **Access** / **Server**:
 The other three Settings topics. Routers holds the Routers list and one block of sections for each router. Access holds the locks, users, API and panel sign-in. Server holds the proxy, Export & Import and the setup wizard.

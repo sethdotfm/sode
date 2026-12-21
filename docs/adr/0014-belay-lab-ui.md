@@ -63,6 +63,19 @@ New `ALLOW` entries in `web/test/kitlook.test.mjs`, the "main page composer" fam
 
 Considered: keep "Kit wins everywhere" as it is. Rejected by the owner: without it, nothing on the main page shows a user where to start.
 
+## Owner decision (2026-12-20): Role colors set kit tokens
+
+The owner asked for Sode-wide colors for Source, Destination, Preset and Take ("Only adding globals, Sode wide for Source, Dest, Preset, and Take"). An Administrator sets them in Settings > Look and feel > Role colors (`sourceColor`, `destinationColor`, `presetColor`, `takeColor`). The owner confirmed two calls:
+
+1. **The Take color also colors an unsaved Save.** docs/color-roles.md gives every Take and an unsaved Save one role, the kit's commit color.
+2. **Sode may set the kit's `--bl-source`, `--bl-dest` and `--bl-commit` tokens** from these settings. This is the one exception to "Sode never sets a kit token". The rules are in `web/sodecolors.css` only, and they apply only while a color is set (a `data-sode-<kind>` mark on `<html>`, put there by `web/rolecolors.js`). They set the tokens and their hover, fill and ink tokens. A blank color takes the mark away, so the kit's own look shows again.
+
+Preset has no kit token: it is a Sode property (`--sode-preset-c`). An idle Preset square fills with it, and a preset bookmark carries it as its role strip. Words on a chosen fill take black or white ink at 4.5:1 or more (`web/rolecolorrules.js`). Grid names fill with the chosen color itself, since the kit's mix of the role color into the surface can leave too little contrast for the words. State colors (failed, caution, routed, the view orange) do not change.
+
+New `ALLOW` entries in `web/test/kitlook.test.mjs`, with exact counts: "Role colors: kit tokens" (the nine token declarations) and "Role colors: fills and ink". `web/test/kitseams.test.mjs` lets `sodecolors.css` set these nine tokens and no other. KIT-FEEDBACK.md: Role colors chosen by the user.
+
+Considered: one color per item or per profile, named sets and name rules. Rejected by the owner: one color per kind only.
+
 ## What does not change
 
 - The dark cockpit: a normal, healthy state shows no color.

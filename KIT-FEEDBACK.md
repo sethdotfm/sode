@@ -630,3 +630,13 @@ Types:
 - **Workaround:** A straight background strip in the state color, `--bl-status-override` rings (owner 2026-12-19), and the arrow turned 90 degrees when the composer stacks (owner 2026-12-19).
 - **Found by:** person
 - **Reported:** no
+
+### 2026-12-21 · gap · Role colors chosen by the user
+
+- **Kit version:** 0.2.2
+- **Where:** web/sodecolors.css, web/rolecolors.js, web/rolecolorrules.js
+- **What happened:** An Administrator chooses one color each for Source, Destination, Preset and Take (owner 2026-12-20). The kit has no way for an app to set its role and commit colors at run time with the hover shades and an ink that reads on them, and it has no preset role color. Its crosspoint ink is for its own muted role colors, and its Grid-style mix of a role color into the surface can leave too little contrast with a bright chosen color.
+- **What was expected:** A documented set of role and commit tokens an app may set, from which the kit works out the hover, fill and ink tokens. A preset role token beside `--bl-source` and `--bl-dest`.
+- **Workaround:** web/sodecolors.css sets `--bl-source`, `--bl-dest`, `--bl-commit` and their hover, fill and ink tokens while `<html>` has a `data-sode-<kind>` mark (ADR 0014 addendum, 2026-12-20). `--sode-preset-c` is the preset color. rolecolorrules.js works out the hover shade and a black or white ink at 4.5:1 or more.
+- **Found by:** agent
+- **Reported:** no
