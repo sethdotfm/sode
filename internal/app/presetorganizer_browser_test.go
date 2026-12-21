@@ -36,39 +36,46 @@ func TestChromePresetOrganizerRowsHaveRoom(t *testing.T) {
 		b.eval(`import('./device.js').then((m) => { m.setPref('density', '` + d + `'); return true; })`)
 		b.waitFor("Density "+d, `document.documentElement.dataset.density === '`+d+`'`)
 		b.shot("density-" + d)
-		// rem: the root font size. control: the kit's control height. pitch: one row top to the next.
-		// gap: from the end of the name's button to the start of its details (the scope). inset: the name from the row's edge.
-		m, _ := b.eval(`(() => {
-			const rows = [...document.querySelectorAll('.sode__preset-pop .sode__preset-item')];
-			const box = (x) => x.getBoundingClientRect();
-			const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-			const control = parseFloat(getComputedStyle(rows[0].querySelector('.sode__preset-main')).height);
-			let gap = Infinity, line = 0, inset = Infinity;
-			for (const r of rows) {
-				const name = box(r.querySelector('strong'));
-				const hint = r.querySelector('.sode__preset-scope');
-				const scope = box(hint);
-				const text = scope.left + parseFloat(getComputedStyle(hint).paddingLeft);
-				gap = Math.min(gap, text - box(r.querySelector('.sode__preset-main')).right);
-				line = Math.max(line, Math.abs(scope.top + scope.height / 2 - (name.top + name.height / 2)));
-				inset = Math.min(inset, name.left - box(r).left);
-			}
-			return { rem, control, pitch: box(rows[1]).top - box(rows[0]).top, gap, line, inset };
-		})()`).(map[string]any)
-		rem, control, pitch, gap, line, inset := m["rem"].(float64), m["control"].(float64), m["pitch"].(float64), m["gap"].(float64), m["line"].(float64), m["inset"].(float64)
-		t.Logf("Density %s: control %.1f, pitch %.1f, room %.1f, name to scope %.1f, name inset %.1f", d, control, pitch, pitch-control, gap, inset)
-		if pitch-control < 0.7*rem {
-			t.Errorf("Density %s: a row is %.1f px from the next, %.1f px over the control height; want at least %.1f px over", d, pitch, pitch-control, 0.7*rem)
-		}
-		if gap < rem {
-			t.Errorf("Density %s: the scope is %.1f px from the name; want at least %.1f px", d, gap, rem)
-		}
-		if inset < rem/2 {
-			t.Errorf("Density %s: a name is %.1f px from its row's edge; want at least %.1f px", d, inset, rem/2)
-		}
-		if line > 1 {
-			t.Errorf("Density %s: the scope is not on the name's line (%.1f px apart)", d, line)
-		}
+		organizerRoom(t, b, "Density "+d)
 	}
 	b.check()
+}
+
+// organizerRoom checks the open Preset Organizer. Rows have room between them and round each name. A name has room
+// before its scope, and the scope is on the name's line. what names the state in a failure.
+func organizerRoom(t *testing.T, b *tab, what string) {
+	t.Helper()
+	// rem: the root font size. control: the kit's control height. pitch: one row top to the next.
+	// gap: from the end of the name's button to the start of its details (the scope). inset: the name from the row's edge.
+	m, _ := b.eval(`(() => {
+		const rows = [...document.querySelectorAll('.sode__preset-pop .sode__preset-item')];
+		const box = (x) => x.getBoundingClientRect();
+		const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+		const control = parseFloat(getComputedStyle(rows[0].querySelector('.sode__preset-main')).height);
+		let gap = Infinity, line = 0, inset = Infinity;
+		for (const r of rows) {
+			const name = box(r.querySelector('strong'));
+			const hint = r.querySelector('.sode__preset-scope');
+			const scope = box(hint);
+			const text = scope.left + parseFloat(getComputedStyle(hint).paddingLeft);
+			gap = Math.min(gap, text - box(r.querySelector('.sode__preset-main')).right);
+			line = Math.max(line, Math.abs(scope.top + scope.height / 2 - (name.top + name.height / 2)));
+			inset = Math.min(inset, name.left - box(r).left);
+		}
+		return { rem, control, pitch: box(rows[1]).top - box(rows[0]).top, gap, line, inset };
+	})()`).(map[string]any)
+	rem, control, pitch, gap, line, inset := m["rem"].(float64), m["control"].(float64), m["pitch"].(float64), m["gap"].(float64), m["line"].(float64), m["inset"].(float64)
+	t.Logf("%s: control %.1f, pitch %.1f, room %.1f, name to scope %.1f, name inset %.1f", what, control, pitch, pitch-control, gap, inset)
+	if pitch-control < 0.7*rem {
+		t.Errorf("%s: a row is %.1f px from the next, %.1f px over the control height; want at least %.1f px over", what, pitch, pitch-control, 0.7*rem)
+	}
+	if gap < rem {
+		t.Errorf("%s: the scope is %.1f px from the name; want at least %.1f px", what, gap, rem)
+	}
+	if inset < rem/2 {
+		t.Errorf("%s: a name is %.1f px from its row's edge; want at least %.1f px", what, inset, rem/2)
+	}
+	if line > 1 {
+		t.Errorf("%s: the scope is not on the name's line (%.1f px apart)", what, line)
+	}
 }
