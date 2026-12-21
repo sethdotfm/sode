@@ -1,0 +1,1 @@
+- Changed: The Preset Organizer rows have more space between lines, names and details.

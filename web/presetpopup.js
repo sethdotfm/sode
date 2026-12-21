@@ -83,7 +83,7 @@ function draw() {
         'button',
         'bl-btn bl-btn--ghost sode__preset-main',
         el('strong', null, s.name),
-        el('span', 'bl-hint sode__hint', ` ${scopeText(s)}`),
+        el('span', 'bl-hint sode__hint', scopeText(s)),
         statusBadge(presetStatus(s).status) || '',
       );
       main.type = 'button';

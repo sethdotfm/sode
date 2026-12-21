@@ -701,17 +701,20 @@ html[data-alt] .sode__chip-key {
 .sode__preset-list {
   display: flex;
   flex-direction: column;
+  gap: var(--bl-space-1);
   margin-top: var(--bl-space-3);
   max-height: 50vh;
   overflow-y: auto;
 }
+/* The kit's menu row spacing (bl-menu__item): its height and side padding, its gap between parts. */
 .sode__preset-item {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--bl-space-2);
+  gap: var(--bl-space-3);
   justify-content: space-between;
-  padding: var(--bl-space-2);
+  min-height: var(--bl-control-h);
+  padding: var(--bl-space-1) var(--bl-space-4);
 }
 
 .sode__preset-item[draggable="true"] {
@@ -732,6 +735,7 @@ html[data-alt] .sode__chip-key {
 .sode__preset-main {
   cursor: pointer;
   flex: 1;
+  gap: var(--bl-space-3);
   justify-content: flex-start;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -741,7 +745,7 @@ html[data-alt] .sode__chip-key {
 .sode__preset-tools {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--bl-space-2);
+  gap: var(--bl-space-3);
 }
 [data-bl-layout="phone"] .sode__scrim > .sode__preset-pop {
   height: 100%;
