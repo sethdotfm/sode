@@ -23,7 +23,8 @@ func assistantKey(t *testing.T, a *App, user string, scopes []string) string {
 	return secret
 }
 
-const directorPanel = `{"name":"Director","slug":"director","acts":"public","rows":2,"cols":4,"settings":{"mode":"instant"}}`
+const directorPanel = `{"name":"Director","slug":"director","acts":"public","rows":2,"cols":4,"settings":{"mode":"instant"},
+	"pages":[{"name":"Main","cells":[{"r":1,"c":1,"kind":"source","n":1},{"r":2,"c":1,"kind":"destination","n":2}]}]}`
 
 func TestAssistantKeyMakesPanelsButCannotTake(t *testing.T) {
 	a := panelsApp(t)

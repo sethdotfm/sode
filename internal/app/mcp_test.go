@@ -60,7 +60,7 @@ func TestMCPMakesTheDirectorPanel(t *testing.T) {
 	var body map[string]any
 	json.Unmarshal([]byte(directorPanel), &body)
 	text, isErr := toolText(t, mcpSend(t, a, key, "tools/call", map[string]any{"name": "sode_create_panel", "arguments": map[string]any{"panel": body}}))
-	if isErr || !strings.Contains(text, `"slug":"director"`) {
+	if isErr || !strings.Contains(text, `"slug":"director"`) || !strings.Contains(text, `"name":"CAM 1"`) {
 		t.Fatalf("create: %s", text)
 	}
 	text, isErr = toolText(t, mcpSend(t, a, key, "tools/call", map[string]any{"name": "sode_panel_link",
