@@ -44,10 +44,10 @@ func TestChromeSettingsTieLinesLayout(t *testing.T) {
 
 	// B1-04: Accept and Dismiss are two columns at the right edge of the list, whatever the name.
 	b.shot("suggestions")
-	b.sameLeft("Accept buttons", `#tielines-suggest-list [aria-label^="Accept"]`)
-	b.sameLeft("Dismiss buttons", `#tielines-suggest-list [aria-label^="Dismiss"]`)
-	b.sameMiddle("a suggestion row", `#tielines-suggest-list > li:first-child > *`)
-	if d, l := b.boxes(`#tielines-suggest-list [aria-label^="Dismiss"]`), b.boxes(`#tielines-suggest-list`); len(d) > 0 && len(l) == 1 && d[0].Right != l[0].Right {
+	b.sameLeft("Accept buttons", `#tielines-suggest-list [data-ends] [aria-label^="Accept"]`)
+	b.sameLeft("Dismiss buttons", `#tielines-suggest-list [data-ends] [aria-label^="Dismiss"]`)
+	b.sameMiddle("a suggestion row", `#tielines-suggest-list [data-ends]:first-child > *`)
+	if d, l := b.boxes(`#tielines-suggest-list [data-ends] [aria-label^="Dismiss"]`), b.boxes(`#tielines-suggest-list`); len(d) > 0 && len(l) == 1 && d[0].Right != l[0].Right {
 		b.layoutFail(fmt.Sprintf("Dismiss ends at %.2f, the list at %.2f", d[0].Right, l[0].Right))
 	}
 

@@ -10,7 +10,7 @@ import { $, el, S, on, onMsg, emit, request, routerData, errorIcon, tallyText } 
 import { btn, opt } from './formbits.js';
 import { confirmBox } from './confirmbox.js';
 import { readJSON, writeJSON } from './store.js';
-import { suggest, suggestSig, acceptName } from './tielinesuggest.js';
+import { suggest, suggestGroups, placesOf, suggestSig, acceptName, acceptMany } from './tielinesuggest.js';
 import { tieEditor } from './tielineedit.js';
 import {
   listProblem,
@@ -40,7 +40,9 @@ const newBtn = $('tieline-new');
 const status = $('tielines-status');
 const suggestBox = $('tielines-suggest');
 const suggestList = $('tielines-suggest-list');
-const suggestMore = $('tielines-suggest-more');
+const pickAll = $('tielines-suggest-all');
+const acceptPicked = $('tielines-suggest-accept');
+const dismissPicked = $('tielines-suggest-dismiss');
 const otherRouteBox = $('tielines-oneoffs');
 const otherRouteList = $('tielines-oneoffs-list');
 
@@ -192,34 +194,150 @@ async function askRemove(t) {
 const DISMISS_KEY = 'sode-tieline-dismissed';
 const dismissed = () => new Set(Array.isArray(readJSON(DISMISS_KEY, [])) ? readJSON(DISMISS_KEY, []) : []);
 
+// The groups that show now. places keeps each row in its place from one build to the next (suggestGroups).
+let groups = [];
 function suggestions() {
   const names = (m) => [...m].map(([n, v]) => [n, v?.name || '']);
   const routers = S.routers.map((r) => ({ uid: r.uid, dst: names(routerData(r.uid).dstBy), src: names(routerData(r.uid).srcBy) }));
-  return suggest(routers, tieLines(), dismissed());
+  return suggestGroups(suggest(routers, tieLines(), dismissed()), placesOf(groups));
+}
+
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const dismiss = (keys) => writeJSON(DISMISS_KEY, [...dismissed(), ...keys]);
+
+// The checked rows, by key. A row that goes is no longer checked.
+const picked = new Set();
+// After one Accept or Dismiss the next suggestion comes into the same row: {pair, at, act, top}. When the list is
+// built again, the page scrolls by what that row moved (an Accept adds a row to the table above). The focus goes to
+// the same button. So a person can click or press Enter again and again.
+let still = null;
+
+function keepStill(li, act) {
+  const box = li.closest('[data-pair]');
+  const b = li.querySelector(`[data-act="${act}"]`);
+  still = { pair: box.dataset.pair, at: [...li.parentNode.children].indexOf(li), act, top: b.getBoundingClientRect().top };
+}
+
+function scroller(node) {
+  for (let n = node.parentElement; n; n = n.parentElement) {
+    const o = getComputedStyle(n).overflowY;
+    if ((o === 'auto' || o === 'scroll') && n.scrollHeight > n.clientHeight) return n;
+  }
+  return document.scrollingElement;
+}
+
+function restoreStill() {
+  const was = still;
+  still = null;
+  if (!was) return;
+  const rows = suggestList.querySelector(`[data-pair="${CSS.escape(was.pair)}"] ul`)?.children || [];
+  const b = (rows[was.at] || rows[rows.length - 1])?.querySelector(`[data-act="${was.act}"]`);
+  if (!b) {
+    if (!suggestBox.hidden) pickAll.focus({ preventScroll: true });
+    return;
+  }
+  const moved = b.getBoundingClientRect().top - was.top;
+  if (moved) scroller(b).scrollTop += moved;
+  b.focus({ preventScroll: true });
 }
 
 function suggestRow(s) {
+  const pick = el('input', 'bl-check__input');
+  pick.type = 'checkbox';
+  pick.checked = picked.has(s.key);
+  pick.addEventListener('change', () => {
+    if (pick.checked) picked.add(s.key);
+    else picked.delete(s.key);
+    showPicked();
+  });
   const accept = btn('bl-btn--sm', 'Accept', async () => {
     const name = acceptName(s.name, tieLines());
-    await save(upsert(tieLines(), { id: '', name, from: s.from, to: s.to }), `Added ${name}.`);
+    keepStill(li, 'accept');
+    if (await save(upsert(tieLines(), { id: '', name, from: s.from, to: s.to }), `Added ${name}.`)) still = null;
   });
   accept.setAttribute('aria-label', `Accept ${s.name}`);
-  const dismiss = btn('bl-btn--sm', 'Dismiss', () => {
-    writeJSON(DISMISS_KEY, [...dismissed(), s.key]);
+  accept.dataset.act = 'accept';
+  const no = btn('bl-btn--sm', 'Dismiss', () => {
+    keepStill(li, 'dismiss');
+    dismiss([s.key]);
     draw();
   });
-  dismiss.setAttribute('aria-label', `Dismiss ${s.name}`);
+  no.setAttribute('aria-label', `Dismiss ${s.name}`);
+  no.dataset.act = 'dismiss';
   const li = el(
     'li',
     'sode__tielines-row',
-    el('strong', null, s.name),
+    el('label', 'bl-check', pick, el('span', 'bl-check__label', el('strong', null, s.name))),
     el('span', 'bl-hint sode__hint', `${endText(s.from, 'dst')} feeds ${endText(s.to, 'src')}`),
     accept,
-    dismiss,
+    no,
   );
   li.dataset.ends = s.key;
   return li;
 }
+
+// A group of one link direction: the heading with Accept all, the rows, and how many more there are.
+function suggestGroup(g) {
+  const r = (uid) => S.routers.find((x) => x.uid === uid) || { prefix: '?', title: '' };
+  const from = r(g.from);
+  const to = r(g.to);
+  const pair = `${from.prefix} to ${to.prefix}`;
+  const all = btn('bl-btn--sm', 'Accept all', () => {
+    const now = groups.find((x) => x.key === g.key) || g;
+    save(acceptMany(tieLines(), now.all), `Added ${plural(now.total, 'tie line', 'tie lines')}.`);
+  });
+  all.setAttribute('aria-label', `Accept all ${plural(g.total, 'suggestion', 'suggestions')} from ${pair}`);
+  const head = el(
+    'div',
+    'sode__pgroup-head',
+    el('strong', 'sode__pgroup-name', `${pair}, ${plural(g.total, 'suggestion', 'suggestions')}`),
+    el('span', 'bl-hint sode__hint', `${from.title || `Router ${from.prefix}`} to ${to.title || `Router ${to.prefix}`}`),
+    el('span', 'sode__pgroup-gap'),
+    all,
+  );
+  const box = el('div', { role: 'group', 'aria-label': pair }, head, el('ul', 'sode__tielines', ...g.shown.map(suggestRow)));
+  if (g.more)
+    box.append(el('p', 'bl-hint sode__hint', `${plural(g.more, 'more suggestion', 'more suggestions')}. Accept or dismiss a suggestion to show the next one.`));
+  box.dataset.pair = g.key;
+  return box;
+}
+
+const shownKeys = () => groups.flatMap((g) => g.shown.map((s) => s.key));
+
+// Select all, Accept selected and Dismiss selected show the checked rows.
+function showPicked() {
+  const n = shownKeys().filter((k) => picked.has(k)).length;
+  pickAll.checked = n > 0 && n === shownKeys().length;
+  pickAll.indeterminate = n > 0 && !pickAll.checked;
+  acceptPicked.disabled = dismissPicked.disabled = !n;
+}
+
+pickAll.addEventListener('change', () => {
+  for (const k of shownKeys()) {
+    if (pickAll.checked) picked.add(k);
+    else picked.delete(k);
+  }
+  for (const c of suggestList.querySelectorAll('[data-ends] .bl-check__input')) c.checked = pickAll.checked;
+  showPicked();
+});
+
+const pickedRows = () => groups.flatMap((g) => g.shown.filter((s) => picked.has(s.key)));
+
+acceptPicked.addEventListener('click', async () => {
+  const rows = pickedRows();
+  if (!rows.length) return;
+  if (!(await save(acceptMany(tieLines(), rows), `Added ${plural(rows.length, 'tie line', 'tie lines')}.`))) picked.clear();
+  showPicked();
+});
+
+dismissPicked.addEventListener('click', () => {
+  const rows = pickedRows();
+  if (!rows.length) return;
+  dismiss(rows.map((s) => s.key));
+  picked.clear();
+  draw();
+  status.textContent = `Dismissed ${plural(rows.length, 'suggestion', 'suggestions')}.`;
+});
 
 // Other routes in use: the server keeps each one while its downstream source is routed. Save as tie line fills
 // the Tie line name from the name of the downstream source, as Accept does.
@@ -275,12 +393,15 @@ const askLater = () => {
 let shownSig = '';
 function showSuggestions(found) {
   const sig = suggestSig(found, (s) => `${endText(s.from, 'dst')}|${endText(s.to, 'src')}`);
+  groups = found;
   if (sig === shownSig) return;
   shownSig = sig;
-  suggestBox.hidden = !found.shown.length;
-  suggestList.replaceChildren(...found.shown.map(suggestRow));
-  suggestMore.hidden = !found.more;
-  suggestMore.textContent = `${found.more} more ${found.more === 1 ? 'suggestion' : 'suggestions'}. Accept or dismiss a suggestion to show the next one.`;
+  const keys = new Set(shownKeys());
+  for (const k of picked) if (!keys.has(k)) picked.delete(k);
+  suggestBox.hidden = !found.length;
+  suggestList.replaceChildren(...found.map(suggestGroup));
+  showPicked();
+  restoreStill();
 }
 
 // Saves the whole list. Gives '' when it saved, else why not, also in the status line. own: the caller shows why not

@@ -1,0 +1,1 @@
+- Changed: Settings > Routers > Suggested tie lines shows a group for each link direction (A to B, B to A), each with Accept all. A check box on each row, Select all, Accept selected and Dismiss selected act on many suggestions at once. After one Accept or Dismiss, the next suggestion comes into the same row. The focus stays on its button and the other rows do not move.

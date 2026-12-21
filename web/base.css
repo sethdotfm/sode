@@ -876,7 +876,11 @@
   margin: 0 0 var(--bl-space-4);
   padding: 0;
 }
-/* The name, the ends, then the buttons in fixed columns at the right edge: Accept and Dismiss line up from row to row
+/* Suggested tie lines: Select all, Accept selected and Dismiss selected, then a group for each link direction. */
+.sode__tsuggest-tools {
+  margin-block: var(--bl-space-3);
+}
+/* The check box and name, the ends, then the buttons in fixed columns at the right edge: Accept and Dismiss line up from row to row
    whatever the names. A row with one button (an Other route) puts it in the last column. */
 .sode__tielines-row {
   align-items: center;
