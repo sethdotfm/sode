@@ -4,9 +4,9 @@
 
 Date: 2026-11-28. Each entry in the findings files now has a status line.
 
-- Done: 190
+- Done: 191
 - Dropped: 7 (A1-16, A1-27, A2-21, B1-16, B2-27, C2-37, C2-39)
-- Open: 1 (C2-33: the Cell to Artwork tab rename is not done)
+- Open: 0
 
 Total: 198 entries.
 
