@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"testing"
 	"time"
+
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // pageTieTake sends the main page's tieTake for routes and gives its answer.
@@ -145,12 +147,31 @@ func TestPageTieTakeActsAsThePage(t *testing.T) {
 					t.Errorf("entry %d: client %q actor %+v browserOf %q, want %q as a plain take", e.ID, e.Client, e.Actor, e.BrowserOf, want)
 				}
 			}
+			// The log also has a link row for each router, written before the take rows. So wait for the
+			// take rows themselves; a row count can pass before they are written.
+			isSent := func(r logstore.Sent) bool { return r.Kind == kindCommand && r.Why == "take" && r.Result == "sent" }
+			var rows []logstore.Sent
+			for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+				rows = logged(t, a)
+				sent := 0
+				for _, r := range rows {
+					if isSent(r) {
+						sent++
+					}
+				}
+				if sent >= 2 {
+					break
+				}
+				if time.Now().After(deadline) {
+					t.Fatalf("%d sent take rows, want one for each take: %+v", sent, rows)
+				}
+			}
 			sent := 0
-			for _, r := range waitLogged(t, a, 2) {
+			for _, r := range rows {
 				if r.Kind == kindAPI {
 					t.Errorf("api row %+v", r)
 				}
-				if r.Kind == kindCommand && r.Why == "take" && r.Result == "sent" {
+				if isSent(r) {
 					sent++
 					if r.By != want {
 						t.Errorf("row by %q, want %q", r.By, want)
