@@ -113,3 +113,13 @@ test('Preferences labels are the PREFS labels', async () => {
   assert.equal(found.length, 2 * Object.keys(PREFS).length);
   for (const [, , text, key] of found) assert.equal(text, PREF_LABELS[key], key);
 });
+
+test('router group headings and sub-headings are the kit section title, not the small label', () => {
+  const heads = [...view.matchAll(/<p class="([^"]*)"[^>]*>(?:<span[^>]*>)?([^<]+)/g)].filter((m) => /sode__(rgroup-head|subhead)/.test(m[1]));
+  assert.ok(heads.length >= 9, `found ${heads.length}`);
+  for (const [, cls, text] of heads) {
+    assert.match(cls, /\bbl-section__title\b/, text);
+    assert.doesNotMatch(cls, /\bbl-label\b/, text);
+  }
+  assert.doesNotMatch(view, /<span class="bl-label">Connection<\/span>/);
+});

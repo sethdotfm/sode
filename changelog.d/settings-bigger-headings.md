@@ -1,0 +1,1 @@
+- Changed: In Settings, the group headings of a router are bigger. These are Router, Connection, Levels, Router names, Takes, Protects and Tie lines. The Tie lines sub-headings are bigger too. They use the kit's section title, one step up from the small label.
