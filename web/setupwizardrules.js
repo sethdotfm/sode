@@ -1,7 +1,7 @@
 // The setup wizard's rules (pure): its steps, what each step needs before Next, and the Finish
 // message. setupwizard.js draws them; internal/app/setup.go checks the answers again.
 import { levelLabelOf, levelDefaultOf } from './levels.js';
-import { numberingRange } from './routerdetailrules.js';
+import { numberingRange, protectFill, PROTECT_MAX } from './routerdetailrules.js';
 
 export const STEPS = [
   ['welcome', 'User'],
@@ -31,6 +31,7 @@ const GROUP = 127; // the router's last group, which other control systems seldo
 // The wizard's fields from the hello's config, which SODE_* filled. Multi destination and its group use the config's value only when SODE_* set it (setup.env).
 export function startAnswers(cfg = {}, setup = {}) {
   const env = setup.env || {};
+  const group = String(env.group && cfg.salvoGroup != null ? cfg.salvoGroup : GROUP);
   return {
     name: '',
     pin: '',
@@ -42,7 +43,10 @@ export function startAnswers(cfg = {}, setup = {}) {
     levelNumbering: cfg.levelNumbering || '1',
     numberOffset: String(cfg.numberOffset ?? 1),
     fireMode: (env.fireMode && cfg.fireMode) || 'sequential',
-    group: String(env.group && cfg.salvoGroup != null ? cfg.salvoGroup : GROUP),
+    group,
+    // Sode's device number for Protects: protectOf gives the group until the person types a number (protectTyped).
+    protect: '',
+    protectTyped: false,
     preset: setup.preset || 'standard',
   };
 }
@@ -51,17 +55,29 @@ export function startAnswers(cfg = {}, setup = {}) {
 // control again. sessionStorage, not localStorage: two tabs of one browser share localStorage, and a shared machine
 // would keep a name and a router address. Never the PINs.
 export const KEPT_KEY = 'sode-setup-answers';
-const KEPT = ['name', 'routerTitle', 'router', 'levels', 'levelNumbering', 'numberOffset', 'fireMode', 'group', 'preset'];
+const KEPT = ['name', 'routerTitle', 'router', 'levels', 'levelNumbering', 'numberOffset', 'fireMode', 'group', 'protect', 'preset'];
 
-export const keptAnswers = (d) => Object.fromEntries(KEPT.map((k) => [k, d[k]]));
+// Only a typed device number is kept, so a kept one is typed.
+export const keptAnswers = (d) => Object.fromEntries(KEPT.map((k) => [k, k === 'protect' && !d.protectTyped ? undefined : d[k]]));
 
 // The start answers with each kept answer put back; anything that is not a kept string is left out.
 export function refillAnswers(d, kept) {
   const out = { ...d };
   if (!kept || typeof kept !== 'object') return out;
   for (const k of KEPT) if (typeof kept[k] === 'string') out[k] = kept[k];
+  if (typeof kept.protect === 'string') out.protectTyped = true;
   return out;
 }
+
+// protectOf: the text of Sode's device number. Until the person types one it is protectFill: the Router salvo group in
+// Router salvo mode (owner). A typed number stays, also when it is the same as the group or 0.
+export const protectOf = (d) => (d.protectTyped ? d.protect : protectFill({ fireMode: d.fireMode, ['salvoGroup']: d.group }));
+
+// The hint under Sode's device number.
+export const protectHint = (d) =>
+  d.protectTyped
+    ? 'Sode sets Protects with this number. 0 is off.'
+    : 'Sode sets Protects with this number. It is the Router salvo group until you type a number. 0 is off.';
 
 // The Router step's Connection heading. Run setup again edits the router that is there, so it adds no first router.
 export const connectionTitle = (again) => (again ? 'Connection' : 'Connection: Add your first router');
@@ -110,6 +126,7 @@ export function stepProblem(d, i, max = 8) {
       if (!d.router.trim()) return 'Enter the router address.';
       if (!wholeIn(d.levels, 1, 256)) return 'Levels is a number from 1 to 256.';
       if (d.fireMode === 'native' && !wholeIn(d.group, 0, 127)) return 'Router salvo group is a number from 0 to 127.';
+      if (d.fireMode === 'native' && !wholeIn(protectOf(d), 0, PROTECT_MAX)) return `Sode's device number is a number from 0 to ${PROTECT_MAX}.`;
       return '';
   }
   return '';
@@ -138,7 +155,8 @@ export function problemIsMistake(d, i, max = 8) {
       if ([...(d.routerTitle || '').trim()].length > TITLE_MAX) return true;
       if (!d.router.trim()) return false;
       if (!wholeIn(d.levels, 1, 256)) return has(d.levels);
-      return has(d.group);
+      if (!wholeIn(d.group, 0, 127)) return has(d.group);
+      return has(protectOf(d));
   }
   return false;
 }
@@ -192,6 +210,7 @@ export function finishMessage(d, id) {
       numberOffset: +d.numberOffset,
       fireMode: d.fireMode,
       group: d.fireMode === 'native' ? +d.group : GROUP,
+      protectDevice: d.fireMode === 'native' ? +protectOf(d) : 0,
       preset: d.preset,
     },
   };

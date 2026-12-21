@@ -81,6 +81,7 @@ type setupReq struct {
 	NumberOffset   int    `json:"numberOffset"`
 	FireMode       string `json:"fireMode"`
 	SalvoGroup     int    `json:"group"`
+	ProtectDevice  int    `json:"protectDevice"` // Sode's device number; the wizard starts it as the group
 	Preset         string `json:"preset"`
 }
 
@@ -89,7 +90,7 @@ type setupReq struct {
 var setupKeys = []string{"locks", "autoLockMinutes", "guestRole", "pinWaits", "publicPanels",
 	"api", "guestApiScopes", "newPanelActs", "newUserDefaults"}
 
-var setupRouterAttrs = []string{"title", "address", "levels", "levelNumbering", "numberOffset", "fireMode", "salvoGroup"}
+var setupRouterAttrs = []string{"title", "address", "levels", "levelNumbering", "numberOffset", "fireMode", "salvoGroup", "protectDevice"}
 
 // setupHold: the one browser that runs setup. addr is the address before its Router step moved
 // the link. Sode puts it back when that browser closes or loses control, since its answers go.
@@ -276,7 +277,7 @@ func (a *App) setupFinish(c *client, s setupReq) (config.User, error) {
 			r.DefaultLevels = "" // blank: every level of the new count
 		}
 		r.Levels, r.LevelNumbering, r.NumberOffset = s.Levels, s.LevelNumbering, s.NumberOffset
-		r.FireMode, r.SalvoGroup = s.FireMode, s.SalvoGroup
+		r.FireMode, r.SalvoGroup, r.ProtectDevice = s.FireMode, s.SalvoGroup, s.ProtectDevice
 		preset.Apply(cfg)
 		u.Persistent, u.NoAutoLock = cfg.NewUserDefaults.Persistent, cfg.NewUserDefaults.NoAutoLock
 		cfg.Users = []config.User{u}

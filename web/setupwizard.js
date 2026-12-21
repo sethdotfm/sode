@@ -31,7 +31,10 @@ import {
   connectionTitle,
   doneParts,
   FIRE_MODE_TIP,
+  protectOf,
+  protectHint,
 } from './setupwizardrules.js';
+import { PROTECT_MAX } from './routerdetailrules.js';
 import { readTab, writeTab } from './store.js';
 import { setTone } from './tones.js';
 
@@ -278,7 +281,7 @@ const VIEW = {
                 { type: 'number', min: '0', max: '127' },
                 hint('group', 'Use a group that nothing else on the router uses.'),
               ),
-              el('div'),
+              field('setup-protect', "Sode's device number", protectOf(d), { type: 'number', min: '0', max: String(PROTECT_MAX) }, protectHint(d)),
             ),
           ]
         : []),
@@ -326,11 +329,12 @@ function renderSteps() {
     const done = chipDone(i, at, reached);
     const go = chipGoes(i, at, reached, finished);
     // The kit's breadcrumbs show the steps in order. A step you can go back to is a ghost button. The step you are on
-    // is strong text with aria-current, and a later step is muted text. A done step has a check before its number.
+    // is strong text with aria-current, and a later step is muted text. The open number sits in a plain kit badge. A
+    // done step shows a check before its number. A later number has no badge.
     const num = String(i + 1 - first());
     const kids = [
       ...(done ? [el('span', { class: 'sode-setup__dot' }, icon('check'))] : []),
-      el('span', { class: done ? 'bl-num' : 'bl-num sode-setup__dot' }, num),
+      el('span', { class: done ? 'bl-num' : `bl-num sode-setup__dot${now ? ' bl-badge' : ''}` }, num),
       el('span', { class: 'sode-setup__label' }, name),
     ];
     const chip = go
@@ -349,6 +353,7 @@ const KEYS = {
   'setup-router': 'router',
   'setup-levels': 'levels',
   'setup-group': 'group',
+  'setup-protect': 'protect',
 };
 
 function render(focus) {
@@ -413,6 +418,13 @@ $('setup-body').addEventListener('input', (e) => {
   if (!d || !k) return;
   if (t.type === 'radio' && !t.checked) return;
   d[k] = t.value;
+  // Sode's device number follows the group until the person types a number; then its hint stops saying so.
+  const p = $('setup-protect');
+  if (k === 'protect' && !d.protectTyped) {
+    d.protectTyped = true;
+    const h = p?.parentElement.querySelector('.bl-hint');
+    if (h) h.textContent = protectHint(d);
+  } else if (k === 'group' && p && !d.protectTyped) p.value = protectOf(d);
   keep();
   if (k === 'router') {
     tryRouter();

@@ -10,7 +10,8 @@ import { $, el, S, on, onMsg, emit, request, routerData, errorIcon, tallyText } 
 import { btn, opt } from './formbits.js';
 import { confirmBox } from './confirmbox.js';
 import { readJSON, writeJSON } from './store.js';
-import { suggest, suggestSig, acceptName } from './tielinesuggest.js';
+import { suggest, suggestGroups, placesOf, acceptName } from './tielinesuggest.js';
+import { suggestView } from './tielinesuggestview.js';
 import { tieEditor } from './tielineedit.js';
 import {
   listProblem,
@@ -38,9 +39,6 @@ const countEl = $('tielines-count');
 const addBox = $('tielines-add-box');
 const newBtn = $('tieline-new');
 const status = $('tielines-status');
-const suggestBox = $('tielines-suggest');
-const suggestList = $('tielines-suggest-list');
-const suggestMore = $('tielines-suggest-more');
 const otherRouteBox = $('tielines-oneoffs');
 const otherRouteList = $('tielines-oneoffs-list');
 
@@ -192,33 +190,17 @@ async function askRemove(t) {
 const DISMISS_KEY = 'sode-tieline-dismissed';
 const dismissed = () => new Set(Array.isArray(readJSON(DISMISS_KEY, [])) ? readJSON(DISMISS_KEY, []) : []);
 
-function suggestions() {
+const dismiss = (keys) => {
+  writeJSON(DISMISS_KEY, [...dismissed(), ...keys]);
+  draw();
+};
+const suggestions = suggestView({ save, tieLines, endText, dismiss, say: (text) => (status.textContent = text) });
+
+// The suggestions now, each row in the place it had (suggestGroups).
+function suggestGroupsNow() {
   const names = (m) => [...m].map(([n, v]) => [n, v?.name || '']);
   const routers = S.routers.map((r) => ({ uid: r.uid, dst: names(routerData(r.uid).dstBy), src: names(routerData(r.uid).srcBy) }));
-  return suggest(routers, tieLines(), dismissed());
-}
-
-function suggestRow(s) {
-  const accept = btn('bl-btn--sm', 'Accept', async () => {
-    const name = acceptName(s.name, tieLines());
-    await save(upsert(tieLines(), { id: '', name, from: s.from, to: s.to }), `Added ${name}.`);
-  });
-  accept.setAttribute('aria-label', `Accept ${s.name}`);
-  const dismiss = btn('bl-btn--sm', 'Dismiss', () => {
-    writeJSON(DISMISS_KEY, [...dismissed(), s.key]);
-    draw();
-  });
-  dismiss.setAttribute('aria-label', `Dismiss ${s.name}`);
-  const li = el(
-    'li',
-    'sode__tielines-row',
-    el('strong', null, s.name),
-    el('span', 'bl-hint sode__hint', `${endText(s.from, 'dst')} feeds ${endText(s.to, 'src')}`),
-    accept,
-    dismiss,
-  );
-  li.dataset.ends = s.key;
-  return li;
+  return suggestGroups(suggest(routers, tieLines(), dismissed()), placesOf(suggestions.shown()));
 }
 
 // Other routes in use: the server keeps each one while its downstream source is routed. Save as tie line fills
@@ -270,18 +252,6 @@ const askLater = () => {
     askOtherRoutes();
   }, 300);
 };
-
-// A names or hello event that changes no suggestion keeps the rows, and the focus on them.
-let shownSig = '';
-function showSuggestions(found) {
-  const sig = suggestSig(found, (s) => `${endText(s.from, 'dst')}|${endText(s.to, 'src')}`);
-  if (sig === shownSig) return;
-  shownSig = sig;
-  suggestBox.hidden = !found.shown.length;
-  suggestList.replaceChildren(...found.shown.map(suggestRow));
-  suggestMore.hidden = !found.more;
-  suggestMore.textContent = `${found.more} more ${found.more === 1 ? 'suggestion' : 'suggestions'}. Accept or dismiss a suggestion to show the next one.`;
-}
 
 // Saves the whole list. Gives '' when it saved, else why not, also in the status line. own: the caller shows why not
 // (the open editor), so the status line stays blank and the error shows once.
@@ -477,7 +447,7 @@ function draw() {
   countEl.textContent = countLine(rows, F);
   if (toolAct) tools.querySelector(`[data-act="${toolAct}"]`)?.focus({ preventScroll: true });
   if (focusAct && !asking) list.querySelector(`[data-id="${CSS.escape(focusId || '')}"] [data-act="${focusAct}"]`)?.focus({ preventScroll: true });
-  showSuggestions(suggestions());
+  suggestions.show(suggestGroupsNow());
 }
 
 // Only the State cells change on a tally or a link change: the editor and the focus stay.

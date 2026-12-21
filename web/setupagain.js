@@ -17,6 +17,7 @@ const STEP_KEYS = {
   numberOffset: 'numberOffset',
   fireMode: 'fireMode',
   salvoGroup: 'salvoGroup',
+  protectDevice: 'protectDevice',
 };
 
 const open = $('setup-again-open');

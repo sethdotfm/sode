@@ -36,7 +36,7 @@ func TestChromeSettingsTieLineSuggestions(t *testing.T) {
 		t.Fatalf("a dismissal saved %d tie lines", got)
 	}
 
-	b.eval(`document.querySelector('#tielines-suggest-list [aria-label^="Accept"]').click(); true`)
+	b.eval(`document.querySelector('#tielines-suggest-list [data-ends] [aria-label^="Accept"]').click(); true`)
 	b.waitFor("accepted", `document.getElementById('tielines-status').textContent === 'Added from stage 1.' && document.querySelectorAll('#tielines-list [data-id]').length === 1 && !document.getElementById('tielines-suggest').offsetParent`)
 	got := a.r().cfg.TieLines
 	if len(got) != 1 || got[0].Name != "from stage 1" || got[0].From.Router != uids[0] || got[0].From.N != 3 || got[0].To.Router != uids[1] || got[0].To.N != 4 {

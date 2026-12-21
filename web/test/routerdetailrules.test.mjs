@@ -208,3 +208,26 @@ test('problemText: the Save error names the router and the setting, then says wh
   // A router with no title shows "Router B": no doubled word.
   assert.ok(problemText([{ ...addr, name: 'Router B' }]).startsWith('Router B, Address: enter'));
 });
+
+test("Sode's device number starts as the Router salvo group only in Router salvo mode", async () => {
+  const { protectFill, protectNote } = await import('../routerdetailrules.js');
+  assert.equal(protectFill({ fireMode: 'native', salvoGroup: '12' }), '12');
+  assert.equal(protectFill({ fireMode: 'native', salvoGroup: ' 012 ' }), '12');
+  assert.equal(protectFill({ fireMode: 'sequential', salvoGroup: '12' }), '0');
+  // A group that does not read gives no number: Protect stays off.
+  assert.equal(protectFill({ fireMode: 'native', salvoGroup: '' }), '0');
+  assert.equal(protectFill({ fireMode: 'native', salvoGroup: '200' }), '0');
+  assert.match(protectNote('12'), /Router salvo group/);
+  assert.equal(protectNote('0'), '');
+});
+
+test('a filled device number alone is not an edit; with another change, or typed, it is', async () => {
+  const { protectHeld } = await import('../routerdetailrules.js');
+  const attrs = ['title', 'salvoGroup', 'protectDevice'];
+  const was = { title: 'A', salvoGroup: 12, protectDevice: 0 };
+  assert.equal(protectHeld({ ...was, protectDevice: 12 }, was, false, attrs), true);
+  assert.equal(protectHeld({ ...was, title: 'B', protectDevice: 12 }, was, false, attrs), false);
+  assert.equal(protectHeld({ ...was, protectDevice: 12 }, was, true, attrs), false);
+  // A saved number other than 0 is never filled.
+  assert.equal(protectHeld({ ...was, protectDevice: 12 }, { ...was, protectDevice: 5 }, false, attrs), false);
+});

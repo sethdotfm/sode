@@ -679,7 +679,7 @@
 }
 /* One pattern for every Settings section (fieldset.sode__group): legend, the section's help under it, fields, the
    filter and count rows, notes, table, status. A field's help is under its control; a sub-group's help is under its
-   caption (routers.css .sode__rgroup-head). */
+   heading (routers.css .sode__rgroup-head). */
 .sode__group {
   display: flex;
   flex-direction: column;
@@ -876,7 +876,35 @@
   margin: 0 0 var(--bl-space-4);
   padding: 0;
 }
-/* The name, the ends, then the buttons in fixed columns at the right edge: Accept and Dismiss line up from row to row
+/* Suggested tie lines (tielinesuggestview.js): Select all, Accept selected and Dismiss selected on one row that wraps,
+   then a group for each link direction. Its own classes, so the Protects list can change alone. */
+.sode__tsuggest-tools {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bl-space-3) var(--bl-space-4);
+  margin-block: var(--bl-space-3);
+}
+.sode__tsuggest {
+  display: flex;
+  flex-direction: column;
+}
+/* A group's heading row: the name, the routers and the buttons on one line that wraps. */
+.sode__tsuggest-head {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bl-space-2) var(--bl-space-4);
+  padding-block: var(--bl-space-2);
+}
+.sode__tsuggest-gap {
+  flex: 1;
+}
+/* The place of a suggestion that went with nothing to fill it: as tall as a row, so the rows below do not move. */
+.sode__tsuggest-empty {
+  visibility: hidden;
+}
+/* The check box and name, the ends, then the buttons in fixed columns at the right edge: Accept and Dismiss line up from row to row
    whatever the names. A row with one button (an Other route) puts it in the last column. */
 .sode__tielines-row {
   align-items: center;

@@ -178,6 +178,12 @@ func TestChromeSetupWizard(t *testing.T) {
 		return lis.map((li) => li.className || '-').join(' ') === 'is-now is-done - -'
 			&& lis[2].querySelector('.sode-setup__dot').textContent === '3' && !!lis[1].querySelector('.sode-setup__dot .bl-icon');
 	})()`)
+	b.waitFor("the open, done and later steps each look different", `(() => {
+		const lis = [...document.querySelectorAll('#setup-steps li')];
+		const badge = (li) => (li.querySelector('.bl-num').classList.contains('bl-badge') ? 'badge' : li.querySelector('.bl-icon') ? 'check' : 'plain');
+		return lis.map(badge).join(' ') === 'badge check plain plain'
+			&& lis[0].querySelector('[aria-current="step"]') !== null && document.querySelectorAll('#setup-steps [aria-current]').length === 1;
+	})()`)
 	b.waitFor("a done chip's check is 1rem, the weight of a digit", `(() => {
 		const r = document.querySelector('#setup-steps .is-done .sode-setup__dot .bl-icon').getBoundingClientRect();
 		const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
@@ -336,5 +342,56 @@ func TestChromeSetupFireModeHelp(t *testing.T) {
 	b.waitFor("Settings > Routers", `document.documentElement.dataset.view === 'settings' && !!document.getElementById('cfg-rt-fireMode')?.offsetParent`)
 	b.waitFor("the help button sits after the Multi destination label", `document.querySelector('label[for="cfg-rt-fireMode"]').nextElementSibling?.id === 'cfg-rt-fireMode-help'`)
 	helpOK("Settings", "cfg-rt-fireMode-help", `[document.getElementById('cfg-rt-fireMode')]`)
+	b.check()
+}
+
+// In the wizard, Router salvo shows Sode's device number. It is the group and changes with it until the person types a
+// number; a typed number stays. Finish saves it (a new install's default is the group).
+func TestChromeSetupProtectFill(t *testing.T) {
+	b := startBrowser(t)
+	sim := startSim(t)
+	a := setupApp(t, func(c *config.Config) { c.Routers[0].Address = sim })
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { a.Run(ctx); close(done) }()
+	srv := httptest.NewServer(a.Handler(web.FS))
+	t.Cleanup(func() {
+		srv.CloseClientConnections()
+		srv.Close()
+		cancel()
+		<-done
+	})
+	type_ := func(id, text string) {
+		b.eval(`(() => { const i = document.getElementById('` + id + `'); i.focus(); i.value = '` + text + `'; i.dispatchEvent(new Event('input', {bubbles: true})); return true; })()`)
+	}
+	next := `document.getElementById('setup-next')`
+	b.open(srv.URL + "/")
+	b.waitFor("Welcome", `document.getElementById('setup-title')?.textContent === 'Set up Sode'`)
+	b.eval(`sessionStorage.clear(); true`)
+	type_("setup-name", "Ada")
+	type_("setup-pin", "2468")
+	type_("setup-pin2", "2468")
+	b.waitFor("Next", `!`+next+`.disabled`)
+	b.eval(next + `.click(); true`)
+	b.waitFor("Router", `!!document.getElementById('setup-router') && !`+next+`.disabled`)
+	b.waitFor("no device number for One after another", `!document.getElementById('setup-protect')`)
+	b.eval(`document.getElementById('setup-fireMode-native').click(); true`)
+	b.waitFor("Router salvo shows the device number 127 with its hint", `document.getElementById('setup-protect')?.value === '127'
+		&& document.getElementById('setup-protect').parentElement.querySelector('.sode__hint')?.textContent.includes('until you type a number')`)
+	type_("setup-group", "12")
+	b.waitFor("the device number changes with the group", `document.getElementById('setup-protect').value === '12' && !`+next+`.disabled`)
+	// A typed number stays, also when it is the same as the group, and the hint stops saying it follows the group.
+	type_("setup-protect", "12")
+	type_("setup-group", "30")
+	b.waitFor("the typed number stays", `document.getElementById('setup-protect').value === '12'
+		&& !document.getElementById('setup-protect').parentElement.querySelector('.sode__hint').textContent.includes('salvo group')`)
+	type_("setup-group", "12")
+	b.eval(next + `.click(); true`)
+	b.waitFor("Access", next+`.textContent === 'Finish' && !`+next+`.disabled`)
+	b.eval(next + `.click(); true`)
+	b.waitFor("Done", `document.getElementById('setup-title').textContent === 'Sode is set up'`)
+	if r := a.r().cfg.Routers[0]; r.FireMode != "native" || r.SalvoGroup != 12 || r.ProtectDevice != 12 {
+		t.Fatalf("router after Finish: fireMode %q group %d protectDevice %d", r.FireMode, r.SalvoGroup, r.ProtectDevice)
+	}
 	b.check()
 }

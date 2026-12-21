@@ -20,6 +20,8 @@ import {
   restoreRefused,
   keptAnswers,
   refillAnswers,
+  protectOf,
+  protectHint,
   connectionTitle,
   doneParts,
   FIRE_MODE_TIP,
@@ -286,4 +288,33 @@ test('the restore page lists the items the plan refused', () => {
   assert.deepEqual(restoreRefused(out), ['On B: it holds router references', 'u: no name']);
   assert.deepEqual(restoreRefused({}), []);
   assert.deepEqual(restoreRefused(null), []);
+});
+
+test("Sode's device number follows the Router salvo group until typed, and is sent only for Router salvo", () => {
+  const d = startAnswers({ fireMode: 'native', salvoGroup: 12 }, { env: { fireMode: 'SODE_FIRE_MODE', group: 'SODE_SALVO_GROUP' } });
+  assert.equal(protectOf(d), '12');
+  assert.equal(protectOf({ ...d, group: '20' }), '20', 'follows the group');
+  assert.equal(protectOf({ ...startAnswers({}, {}), fireMode: 'native' }), '127');
+  assert.equal(protectOf(startAnswers({}, {})), '0', 'sequential: off');
+  // A typed number stays, also 0 and also a number equal to the group.
+  assert.equal(protectOf({ ...d, protect: '0', protectTyped: true, group: '20' }), '0');
+  assert.equal(protectOf({ ...d, protect: '12', protectTyped: true, group: '20' }), '12');
+  assert.match(protectHint(d), /until you type/);
+  assert.ok(!protectHint({ ...d, protectTyped: true }).includes('salvo group'));
+  const base = { ...filled(), fireMode: 'native', group: '12' };
+  assert.equal(finishMessage(base, 1).setup.protectDevice, 12);
+  assert.equal(finishMessage({ ...base, protect: '40', protectTyped: true }, 1).setup.protectDevice, 40);
+  assert.equal(finishMessage({ ...base, protect: '0', protectTyped: true }, 1).setup.protectDevice, 0);
+  assert.equal(finishMessage({ ...base, fireMode: 'sequential' }, 1).setup.protectDevice, 0);
+  const native = { ...filled(), router: '10.0.0.5:8910', levels: '17', fireMode: 'native', group: '12' };
+  const router = STEPS.findIndex(([k]) => k === 'router');
+  assert.equal(stepProblem({ ...native, protect: '4096', protectTyped: true }, router), "Sode's device number is a number from 0 to 4095.");
+  assert.equal(stepProblem({ ...native, protect: '0', protectTyped: true }, router), '');
+  assert.equal(stepProblem({ ...native, fireMode: 'sequential', protect: 'x', protectTyped: true }, router), '');
+  // Only a typed number is kept, and a kept one comes back typed.
+  assert.equal(keptAnswers(d).protect, undefined);
+  const kept = JSON.parse(JSON.stringify(keptAnswers({ ...d, protect: '0', protectTyped: true })));
+  const back = refillAnswers(d, kept);
+  assert.equal(back.protectTyped, true);
+  assert.equal(protectOf(back), '0');
 });

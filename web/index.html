@@ -445,7 +445,7 @@
           </div>
           <div class="sode__rnote" id="router-remove-note"></div>
           <div class="sode__rgroup" data-group="router">
-            <p class="bl-label sode__rgroup-head">Router</p>
+            <h4 class="bl-section__title sode__rgroup-head">Router</h4>
             <div class="bl-fields sode__fields">
               <div class="bl-field sode__field" id="cfg-rt-prefix-field">
                 <label for="cfg-rt-prefix">Prefix</label>
@@ -459,7 +459,7 @@
             </div>
           </div>
           <div class="sode__rgroup" data-group="connection">
-            <p class="sode__rgroup-head"><span class="bl-label">Connection</span> <span class="bl-hint sode__hint">A change here reconnects only this router.</span></p>
+            <h4 class="bl-section__title sode__rgroup-head"><span>Connection</span> <span class="bl-hint sode__hint">A change here reconnects only this router.</span></h4>
             <div class="bl-fields sode__fields">
               <div class="bl-field sode__field sode__field--full">
                 <label for="cfg-rt-address">Address</label>
@@ -481,7 +481,7 @@
             </div>
           </div>
           <div class="sode__rgroup" data-group="levels">
-            <p class="bl-label sode__rgroup-head">Levels</p>
+            <h4 class="bl-section__title sode__rgroup-head">Levels</h4>
             <div class="bl-fields sode__fields">
               <div class="bl-field sode__field">
                 <label for="cfg-rt-levels">Levels</label>
@@ -511,7 +511,7 @@
             <span class="bl-hint sode__hint">Colors come from Look and feel &gt; Level colors, by position. They are the same for every router.</span>
           </div>
           <div class="sode__rgroup" data-group="names">
-            <p class="bl-label sode__rgroup-head">Router names</p>
+            <h4 class="bl-section__title sode__rgroup-head">Router names</h4>
             <div class="bl-fields sode__fields">
               <div class="bl-field sode__field">
                 <label for="cfg-rt-numberOffset">Source and destination numbers</label>
@@ -531,7 +531,7 @@
             </div>
           </div>
           <div class="sode__rgroup" data-group="takes">
-            <p class="bl-label sode__rgroup-head">Takes</p>
+            <h4 class="bl-section__title sode__rgroup-head">Takes</h4>
             <div class="bl-fields sode__fields">
               <div class="bl-field sode__field">
                 <span class="sode__label-help"><label class="bl-field__label sode__field-label" for="cfg-rt-fireMode">Multi destination</label><button data-sode-tip="One after another: Sode sends each route alone, about 16 ms apart. Router salvo: the router holds all the routes and switches them together. The router must have router salvos, and the router salvo group must be free." type="button" class="bl-btn bl-btn--ghost bl-btn--icon sode__help" id="cfg-rt-fireMode-help" aria-label="About Multi destination" aria-describedby="cfg-rt-fireMode-help-text"><svg class="bl-icon bl-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-circle-help"/></svg><span class="bl-sr-only" id="cfg-rt-fireMode-help-text">One after another: Sode sends each route alone, about 16 ms apart. Router salvo: the router holds all the routes and switches them together. The router must have router salvos, and the router salvo group must be free.</span></button></span>
@@ -550,12 +550,13 @@
             </div>
           </div>
           <div class="sode__rgroup" data-group="protects">
-            <p class="bl-label sode__rgroup-head">Protects</p>
+            <h4 class="bl-section__title sode__rgroup-head">Protects</h4>
             <div class="bl-fields sode__fields">
               <div class="bl-field sode__field">
                 <label for="cfg-rt-protectDevice">Sode's device number</label>
                 <span class="bl-number-wrap sode-number"><input type="number" id="cfg-rt-protectDevice" class="bl-input" min="0" max="4095"></span>
                 <span class="bl-hint sode__hint">0 is off. Panels use the same numbers, so pick a number that no panel uses.</span>
+                <span class="bl-hint sode__hint" id="cfg-rt-protect-note" hidden></span>
               </div>
             </div>
             <div class="sode__rfacts">
@@ -564,7 +565,7 @@
             </div>
           </div>
           <div class="sode__rgroup" data-group="tie-lines" id="router-ties-group">
-            <p class="bl-label sode__rgroup-head">Tie lines</p>
+            <h4 class="bl-section__title sode__rgroup-head">Tie lines</h4>
             <div class="sode__rfacts">
               <span id="router-ties-count"></span>
               <button type="button" class="bl-btn" id="router-ties-show">Show in Tie lines</button>
@@ -594,13 +595,17 @@
         <div class="bl-panel sode__tgrid"><div class="bl-grid-body sode__tlist" id="tielines-list" role="region" aria-label="Tie lines"></div></div>
         <p class="sode__presult" id="tielines-status" role="status" aria-live="polite"></p>
         <div id="tielines-suggest" hidden>
-          <p class="bl-label sode__subhead">Suggested tie lines</p>
+          <h4 class="bl-section__title sode__subhead">Suggested tie lines</h4>
           <p class="bl-hint sode__hint">A destination and a source on different routers have the same name. Sode uses a suggestion only after you accept it.</p>
-          <ul class="sode__tielines" id="tielines-suggest-list" aria-label="Suggested tie lines"></ul>
-          <p class="bl-hint sode__hint" id="tielines-suggest-more" hidden></p>
+          <div class="sode__tsuggest-tools">
+            <label class="bl-check"><input type="checkbox" class="bl-check__input" id="tielines-suggest-all"><span class="bl-check__label">Select all</span></label>
+            <button type="button" class="bl-btn bl-btn--sm" id="tielines-suggest-accept" disabled>Accept selected</button>
+            <button type="button" class="bl-btn bl-btn--sm" id="tielines-suggest-dismiss" disabled>Dismiss selected</button>
+          </div>
+          <div class="sode__tsuggest" id="tielines-suggest-list" role="group" aria-label="Suggested tie lines"></div>
         </div>
         <div id="tielines-oneoffs" hidden>
-          <p class="bl-label sode__subhead">Other routes in use</p>
+          <h4 class="bl-section__title sode__subhead">Other routes in use</h4>
           <p class="bl-hint sode__hint">A person stated each one in the Tie line picker for one take. Sode keeps it only while its source is routed to a destination. Save it to keep it.</p>
           <ul class="sode__tielines" id="tielines-oneoffs-list" aria-label="Other routes in use"></ul>
         </div>
