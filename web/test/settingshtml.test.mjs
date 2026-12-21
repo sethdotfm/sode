@@ -88,7 +88,7 @@ test('the Users section holds Manage users, New user defaults (saved with the fo
 test('the API section holds its fields and no Save of its own: they save with the one Save', () => {
   const g = group('API');
   assert.doesNotMatch(g.attrs, /data-apart/);
-  for (const id of ['api-guest', 'api-scopes', 'api-log-reads', 'api-rate', 'api-cap']) {
+  for (const id of ['api-guest', 'api-scopes', 'api-log-reads', 'api-assistant-takes', 'api-rate', 'api-cap']) {
     assert.match(g.body, new RegExp(`id="${id}"`));
   }
   assert.doesNotMatch(g.body, /id="api-save"/);

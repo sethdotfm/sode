@@ -3,6 +3,8 @@
 
 import { el, icon } from './core.js';
 import { keyFacts } from './keyrules.js';
+import { scopesText } from './assistantrules.js';
+import { aiBadge } from './aibadge.js';
 import { qrMatrix, qrPath } from './qr.js';
 import { tone } from './tones.js';
 
@@ -100,10 +102,19 @@ export function keyRow(k, now, onRevoke) {
   });
   rm.addEventListener('blur', disarm);
   const facts = `Created ${f.created}, ${f.used}, ${f.expires}.`;
+  const name = k.assistant
+    ? el('span', 'sode__key-name', el('strong', null, f.name), aiBadge('', 'Assistant key, for an AI assistant'))
+    : el('strong', null, f.name);
   return el(
     'div',
     'sode__key-row',
-    el('div', 'sode__key-main', el('strong', null, f.name), el('span', f.expired ? 'bl-hint sode__hint sode__error-text' : 'bl-hint sode__hint', facts)),
+    el(
+      'div',
+      'sode__key-main',
+      name,
+      el('span', f.expired ? 'bl-hint sode__hint sode__error-text' : 'bl-hint sode__hint', facts),
+      k.assistant ? el('span', 'bl-hint sode__hint', `Scopes: ${scopesText(k.scopes)}.`) : null,
+    ),
     rm,
   );
 }

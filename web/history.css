@@ -257,6 +257,9 @@
   flex: none;
   white-space: nowrap;
 }
+.sode__hist-ai:not(:first-child) {
+  margin-inline-start: var(--bl-space-2);
+}
 .sode-m__recent-route > .sode__hist-by {
   display: block;
   flex-basis: 100%;
