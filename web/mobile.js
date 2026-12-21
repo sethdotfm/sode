@@ -12,7 +12,6 @@ import {
   linked,
   setLinkDisabled,
   renderDown,
-  setDot,
   boxSearch,
   sameEnd,
   dstItem,
@@ -28,7 +27,7 @@ import { levelBox } from './levelbox.js';
 import { levelRouterOf } from './levels.js';
 import { fedBy, currentlyNodes, fedThroughTies } from './routes.js';
 import { flipped } from './device.js';
-import { paintRouters } from './connview.js';
+import { paintServer, paintRouters } from './connview.js';
 import { barMark } from './routerlinkrules.js';
 import { statusInfo } from './statusinfo.js';
 import { renderDegraded } from './degradedview.js';
@@ -97,11 +96,11 @@ const active = () => layout() === 'phone' && document.documentElement.dataset.vi
 
 function renderConn() {
   const c = connState();
-  setDot($('m-ws-dot'), $('m-ws-text'), [c.ws[0], 'Server'], { base: 'server', label: c.ws[1] });
-  $('m-ws-text').parentElement.title = c.ws[1];
+  const srv = paintServer($('m-ws-dot'), $('m-ws-text'), c);
   const list = linkList();
-  // One Routers icon at any router count, so the header always fits. A press opens the router list.
-  statusInfo($('m-routers').closest('header'), paintRouters($('m-routers'), barMark(list)));
+  // One Routers icon at any router count, so the header always fits. A press on it or on the Server status opens the
+  // router list.
+  statusInfo($('m-routers').closest('header'), paintRouters($('m-routers'), barMark(list)), srv);
   const [label, isName] = list.length === 1 ? routerTitle() : ['', false];
   $('m-rt-addr').textContent = label;
   $('m-rt-addr').title = label;

@@ -87,8 +87,9 @@ func TestChromeMainPatchRow(t *testing.T) {
 	b.eval(`document.getElementById('probe-off').remove(); document.getElementById('probe-commit-off').remove(); document.getElementById('patch').disabled = false; true`)
 
 	// The top bar.
-	if got, want := b.eval(`getComputedStyle(document.querySelector('.sode-inbox__word')).fontSize`), b.eval(`getComputedStyle(document.getElementById('conn-srv-text')).fontSize`); got != want {
-		t.Errorf("Inbox text is %v, the status text %v", got, want)
+	// The Server and Routers statuses are the same kit button, so their words have one size.
+	if got, want := b.eval(`getComputedStyle(document.getElementById('conn-srv-text')).fontSize`), b.eval(`getComputedStyle(document.querySelector('#conn-routers .bl-status > span:last-child')).fontSize`); got != want {
+		t.Errorf("Server text is %v, the Router text %v", got, want)
 	}
 	b.sameHeight("Inbox icon and status icons", "[data-inbox-button] .bl-icon", "#conn .sode__state > .bl-icon")
 

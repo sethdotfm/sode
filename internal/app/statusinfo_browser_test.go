@@ -70,7 +70,7 @@ func TestChromeStatusInfoWithLogRights(t *testing.T) {
 			&& !!open && open.contains(st[1]) && open.getAttribute('aria-expanded') === 'false' && !document.getElementById('conn').hasAttribute('title');
 	})()`)
 	b.waitFor("the hover box is shut", `!(`+hoverBoxOpen+`)`)
-	pointAt(b, "#conn > .bl-status")
+	pointAt(b, "#conn .sode__conn-srv")
 	b.waitFor("a hover on the Server status shows the hover box", hoverBoxOpen+` && !(`+routerListOpen+`)`)
 	b.waitFor("Server run time from api/health", `/Server run time\s*\d+ (second|minute)/.test(`+hoverBoxText+`)`)
 	b.waitFor("Router link and address", `/Router link\s*Connected/.test(`+hoverBoxText+`) && /Address\s*127\.0\.0\.1:/.test(`+hoverBoxText+`)`)
@@ -135,7 +135,7 @@ func TestChromeStatusInfoWithLogRights(t *testing.T) {
 // uptime, since a refused ask writes a locked row to the Communication Log.
 func TestChromeStatusInfoWithoutLogRights(t *testing.T) {
 	b := statusInfoPage(t, config.Locks{Log: true})
-	pointAt(b, "#conn > .bl-status")
+	pointAt(b, "#conn .sode__conn-srv")
 	b.waitFor("hover box open", hoverBoxOpen)
 	b.waitFor("Server run time and Router link in the hover box", `/Server run time\s*\d+ (second|minute)/.test(`+hoverBoxText+`) && /Router link\s*Connected/.test(`+hoverBoxText+`)`)
 	b.eval(`new Promise((r) => setTimeout(r, 500))`)
@@ -153,6 +153,54 @@ func TestChromeStatusInfoWithoutLogRights(t *testing.T) {
 	if got := b.eval(`[document.querySelectorAll('.sode-statusinfo .sode-up__bar').length, sent.filter((m) => m.t === 'uptime').length]`).([]any); got[0] != float64(0) || got[1] != float64(0) {
 		t.Fatalf("bars, uptime asks = %v, want none", got)
 	}
+	b.check()
+}
+
+// The Server status acts as the Routers icon does. Each is the kit's ghost button. A hover on either shows the hover
+// box. A click on either opens the router list, which starts with the Server link and its run time. Escape gives
+// focus back to the button that opened the list. On the phone a press on the Server status opens the list too, and it
+// has no native title.
+func TestChromeStatusInfoServerActsAsRouters(t *testing.T) {
+	b := statusInfoPage(t, config.Locks{})
+	const srv, rt = "#conn .sode__conn-srv", "#conn-routers > .sode__conn-open"
+	b.waitFor("the Server status is the kit's ghost button, as the Routers icon is", `(() => {
+		const s = document.querySelector('`+srv+`'), r = document.querySelector('`+rt+`');
+		return !!s && s.tagName === 'BUTTON' && s.type === 'button' && ['bl-btn', 'bl-btn--ghost', 'bl-btn--sm'].every((c) => s.classList.contains(c) && r.classList.contains(c))
+			&& s.contains(document.getElementById('conn-srv-dot')) && s.textContent === 'Server' && s.getAttribute('aria-label') === 'Server connected. Router list'
+			&& s.getAttribute('aria-expanded') === 'false' && s.getAttribute('aria-controls') === r.getAttribute('aria-controls')
+			&& s.getAttribute('aria-describedby') === document.querySelector('#conn > .sode-statusinfo--hover').id;
+	})()`)
+	b.sameHeight("Server and Routers buttons", srv, rt)
+	pointAt(b, srv)
+	b.waitFor("a hover on the Server status shows the hover box", hoverBoxOpen+` && !(`+routerListOpen+`)`)
+	realClick(b, srv)
+	b.waitFor("a click on the Server status opens the router list and the hover box goes", routerListOpen+` && !(`+hoverBoxOpen+`)
+		&& document.querySelector('`+srv+`').getAttribute('aria-expanded') === 'true' && document.querySelector('`+rt+`').getAttribute('aria-expanded') === 'false'`)
+	b.waitFor("the list starts with the Server rows", `/Server link\s*Connected/.test(`+routerListText+`) && /Server run time\s*\d+ (second|minute)/.test(`+routerListText+`)`)
+	b.key("Escape", "Escape", 27, "")
+	b.waitFor("Escape closes it and gives focus back to the Server status", `!(`+routerListOpen+`) && document.activeElement === document.querySelector('`+srv+`')
+		&& document.querySelector('`+srv+`').getAttribute('aria-expanded') === 'false'`)
+	realClick(b, srv)
+	b.waitFor("a click opens it again", routerListOpen)
+	realClick(b, srv)
+	b.waitFor("a second click closes it", `!(`+routerListOpen+`)`)
+	realClick(b, rt)
+	b.waitFor("a click on the Routers icon opens the same list", routerListOpen+` && document.querySelector('`+rt+`').getAttribute('aria-expanded') === 'true'
+		&& document.querySelector('`+srv+`').getAttribute('aria-expanded') === 'false'`)
+	realClick(b, srv)
+	b.waitFor("a click on the other status closes it", `!(`+routerListOpen+`)`)
+
+	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 390, "height": 844, "deviceScaleFactor": 1, "mobile": true})
+	b.call("Emulation.setTouchEmulationEnabled", map[string]any{"enabled": true, "maxTouchPoints": 5})
+	b.open(b.eval(`location.href`).(string))
+	b.waitFor("the phone's Server status is a button with no native title", `(() => {
+		if (document.documentElement.dataset.layout !== 'phone' || document.getElementById('m-ws-dot').dataset.state !== 'ok') return false;
+		const s = document.querySelector('.sode-m__head .sode__conn-srv');
+		return !!s && s.tagName === 'BUTTON' && s.contains(document.getElementById('m-ws-dot')) && !document.querySelector('.sode-m__head [title]:has(#m-ws-dot), .sode-m__head .sode__conn-srv[title]');
+	})()`)
+	b.eval(`document.querySelector('.sode-m__head .sode__conn-srv').click(); true`)
+	b.waitFor("a press opens the router list", `document.querySelector('.sode-m__head > .sode-statusinfo:not(.sode-statusinfo--hover)')?.hidden === false
+		&& /Server run time/.test(document.querySelector('.sode-m__head > .sode-statusinfo:not(.sode-statusinfo--hover)').innerText)`)
 	b.check()
 }
 
