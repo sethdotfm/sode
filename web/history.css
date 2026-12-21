@@ -192,7 +192,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* When the column is narrow (a large Density or scale), the note and "by" go to a second line, not under an ellipsis. */
+/* When the column is narrow (a large Density or scale), the note goes to a second line, not under an ellipsis. "By" stays after the route and wraps only when it must. */
 .sode__hist-route--boxes {
   align-items: center;
   display: flex;
@@ -234,11 +234,7 @@
 .sode__hist-route--boxes > .bl-badge {
   flex: none;
 }
-/* Who made the route is always on its own line, so it never sits beside an end that went to the next line. */
-.sode__hist-route--boxes > .sode__hist-by {
-  flex-basis: 100%;
-}
-/* A phone card's route: the route-end chips and the arrow on one line that wraps, and who made it on its own line. */
+/* A phone card's route: the route-end chips and the arrow on one line that wraps, and who made it after them. */
 .sode-m__recent-route {
   align-items: center;
   display: flex;
@@ -256,10 +252,6 @@
 .sode__hist-by {
   flex: none;
   white-space: nowrap;
-}
-.sode-m__recent-route > .sode__hist-by {
-  display: block;
-  flex-basis: 100%;
 }
 .sode__hist-more {
   display: flex;
