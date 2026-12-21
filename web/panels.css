@@ -871,6 +871,16 @@ body {
 .sode-ed__menu li:focus-within > .sode-find {
   display: flex;
 }
+/* Hover intent (editormenu.js aimFlyouts): the held item keeps its flyout, and no other item opens one by hover. */
+.sode-ed__menu li[data-held] > .bl-menu__sub {
+  display: block;
+}
+.sode-ed__menu li[data-held] > .sode-find {
+  display: flex;
+}
+.sode-ed__menu[data-aim] li:not([data-held], :focus-within):hover > :is(.bl-menu__sub, .sode-find) {
+  display: none;
+}
 .sode-find__chips {
   display: flex;
   flex-wrap: wrap;

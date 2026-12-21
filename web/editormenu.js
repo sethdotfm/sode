@@ -7,6 +7,51 @@
 import { el, icon } from './core.js';
 import { mac } from './keys.js';
 import { placeMenu, subSide, flyoutShift, menuChord, chordText, EDGE_GAP as GAP } from './editorrules.js';
+import { aiming, AIM_REST_MS } from './menuaimrules.js';
+
+// Hover intent (menuaimrules.js): while the pointer heads from an item to its open flyout, items it crosses do not open
+// theirs. data-held on the item and data-aim on the menu keep that flyout shown (panels.css). Returns the release.
+function aimFlyouts(root) {
+  let open = null; // { li, rect }: the item under the pointer, outside its shown flyout
+  let held = null; // { li, apex, rect }
+  let last = null;
+  let timer = 0;
+  const itemAt = (t) => (t instanceof Node && root.contains(t) ? [...root.children].find((li) => li.contains(t)) : null);
+  const release = () => {
+    clearTimeout(timer);
+    if (held) delete held.li.dataset.held;
+    delete root.dataset.aim;
+    held = null;
+  };
+  const rest = () => {
+    clearTimeout(timer);
+    timer = setTimeout(release, AIM_REST_MS);
+  };
+  document.addEventListener('pointermove', (e) => {
+    if (root.hidden || e.pointerType === 'touch') {
+      open = last = null;
+      return void release();
+    }
+    const p = { x: e.clientX, y: e.clientY };
+    const li = itemAt(e.target);
+    if (held) {
+      if (li !== held.li && aiming(held.apex, p, held.rect)) rest();
+      else release();
+    } else if (open && li !== open.li && last && aiming(last, p, open.rect)) {
+      held = { li: open.li, apex: last, rect: open.rect };
+      held.li.dataset.held = '';
+      root.dataset.aim = '';
+      rest();
+    }
+    open = null;
+    if (!held && li?._sub && !li._sub.contains(e.target)) {
+      const rect = li._sub.getBoundingClientRect();
+      if (rect.width) open = { li, rect };
+    }
+    last = p;
+  });
+  return release;
+}
 
 const viewport = () => ({ left: 0, top: 0, right: document.documentElement.clientWidth, bottom: document.documentElement.clientHeight });
 
@@ -27,8 +72,10 @@ export function createSmartMenu(host, { onEscape, area = viewport, place = place
   };
 
   const buttons = () => [...root.querySelectorAll(':scope > li > .bl-menu__item')];
+  const releaseAim = aimFlyouts(root);
 
   root.addEventListener('keydown', (e) => {
+    releaseAim();
     const list = buttons();
     const i = list.indexOf(document.activeElement);
     if (e.key === 'Escape') {
@@ -142,6 +189,7 @@ export function createSmartMenu(host, { onEscape, area = viewport, place = place
       if (!box || !items.length) return void this.hide();
       const focused = root.contains(document.activeElement) ? [...root.querySelectorAll('.bl-menu__item')].findIndex((n) => n === document.activeElement) : -1;
       current = items;
+      releaseAim();
       root.hidden = false;
       root.style.visibility = '';
       bounds = area();
@@ -154,6 +202,7 @@ export function createSmartMenu(host, { onEscape, area = viewport, place = place
       if (focused >= 0) root.querySelectorAll('.bl-menu__item')[focused]?.focus();
     },
     hide() {
+      releaseAim();
       current = [];
       root.hidden = true;
     },
