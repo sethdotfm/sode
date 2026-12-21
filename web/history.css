@@ -45,19 +45,30 @@
 }
 /* The bar never scrolls in its cell, so no row has a scroll bar under its levels. A router with many levels widens the
    column; the width steps make the bar small before the table is wider than its panel. */
-/* --sode-hist-level is set only in the small-squares step; elsewhere the bar keeps the one swatch size. A var() with
-   no value and no fallback would not inherit, so the cell passes the inherited size down as the fallback. */
+/* The two rows of swatches together are one control high, so the levels never make a row taller than its Undo
+   button. --sode-hist-level is set only in the small-squares step; elsewhere the bar keeps this size. A var() with no
+   value and no fallback would not inherit, so the cell passes the size down as the fallback. */
 .sode__hist-bar {
-  --sode-hist-base: var(--sode-level-size);
+  --sode-hist-base: calc((var(--bl-control-h) - var(--bl-space-1)) / 2);
 }
 .sode__hist-bar > .sode__bar {
   --sode-level-size: var(--sode-hist-level, var(--sode-hist-base));
   max-width: none;
   overflow-x: visible;
 }
+/* No side room, so a two-figure number still fits a square. */
+.sode__hist-bar .sode-level {
+  padding-inline: 0;
+}
 .sode__hist-toggle {
   gap: var(--bl-space-2);
   justify-self: start;
+}
+/* In the table, Before and the Group counts keep only a little room round the chevron and the word, so the column
+   stays narrow. The height stays the kit's small control. */
+.sode__hist .sode__hist-toggle {
+  gap: var(--bl-space-1);
+  padding-inline: var(--bl-space-1);
 }
 .sode__placeholder {
   visibility: hidden;
