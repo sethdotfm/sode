@@ -1,1 +1,1 @@
-- The setup wizard's step header now shows the open step, the done steps and the later steps in three different ways.
+- Changed: The setup wizard's step header now shows the open step, the done steps and the later steps in three different ways.

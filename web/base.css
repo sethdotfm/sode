@@ -679,7 +679,7 @@
 }
 /* One pattern for every Settings section (fieldset.sode__group): legend, the section's help under it, fields, the
    filter and count rows, notes, table, status. A field's help is under its control; a sub-group's help is under its
-   caption (routers.css .sode__rgroup-head). */
+   heading (routers.css .sode__rgroup-head). */
 .sode__group {
   display: flex;
   flex-direction: column;

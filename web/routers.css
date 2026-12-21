@@ -158,7 +158,7 @@
 .sode__rfacts > [hidden] {
   display: none;
 }
-/* The kit's caption (bl-label), with its hint on the line under it (base.css .sode__group). */
+/* The kit's section title on an h4, with its hint on the line under it (base.css .sode__group). */
 .sode__rgroup-head {
   align-items: flex-start;
   display: flex;

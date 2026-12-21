@@ -202,9 +202,9 @@ export function makeClientsTab({ users, touched, adopt }) {
         touched();
       }),
     ),
-    el('h3', 'sode__profiles-h', 'All keys'),
+    el('h3', 'bl-section__title sode__profiles-h', 'All keys'),
     keyHost,
-    el('h3', 'sode__profiles-h', 'Make a key'),
+    el('h3', 'bl-section__title sode__profiles-h', 'Make a key'),
     el(
       'div',
       'sode__keys-new',
