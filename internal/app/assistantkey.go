@@ -46,7 +46,7 @@ func (r *assistantReq) scopes() ([]string, error) {
 	return out, nil
 }
 
-// assistantScopes: what an assistant key may use now. The stored list is cut to a user key's scopes, so a scope a
+// assistantScopes: what an assistant key can use now. The stored list is cut to a user key's scopes, so a scope a
 // user key loses later is gone here too.
 func assistantScopes(stored []string, takes bool) []string {
 	out := []string{}

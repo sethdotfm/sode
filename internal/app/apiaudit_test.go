@@ -71,7 +71,7 @@ func TestEntryActorNeverRendersAsAddress(t *testing.T) {
 // History keeps its own form of the actor. For an actor with every field set, the two forms have the same JSON. A
 // persisted field added to one type only fails here.
 func TestHistoryActorMatchesActorJSON(t *testing.T) {
-	act := Actor{Kind: actorClient, Name: "Wall", User: "u1", Key: "Panel 21", Owner: "Seth", Via: "desk",
+	act := Actor{Kind: actorClient, Name: "Wall", User: "u1", Key: "Panel 21", Owner: "Seth", Via: "desk", Assistant: true,
 		panel: "p1", instance: "Front", panelSaid: true}
 	v := reflect.ValueOf(act)
 	for i := range v.NumField() {

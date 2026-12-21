@@ -14,7 +14,7 @@ import (
 )
 
 // The MCP endpoint (ADR 0016): Model Context Protocol over Streamable HTTP, JSON answers only, no server stream.
-// Only an assistant key may use it. Each tool is one call to a /api/v1 route with the same key, so the route's
+// Only an assistant key can use it. Each tool is one call to a /api/v1 route with the same key, so the route's
 // scope, Rights and rate checks apply unchanged. The tool list follows the key's scopes only to keep the
 // assistant from offering what Sode would refuse.
 
@@ -72,7 +72,7 @@ func (a *App) serveMCP(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 	}
 	body, err := io.ReadAll(io.LimitReader(r.Body, mcpBodyMax+1))
 	if err != nil || len(body) > mcpBodyMax {
-		apiFail(w, http.StatusRequestEntityTooLarge, "bad_request", "the MCP message is too large")
+		apiFail(w, http.StatusRequestEntityTooLarge, "too_large", "the MCP message is too large")
 		return
 	}
 	var req mcpReq
@@ -127,9 +127,10 @@ func mcpInit(params json.RawMessage) map[string]any {
 
 const mcpInstructions = `Sode controls one or more SW-P-08 video routers. You hold an assistant key: you act as its user, ` +
 	`with only the scopes that user gave you. Look up names with sode_names before you build a panel; never guess numbers. ` +
-	`A panel route is a router reference {"router": "<uid>", "n": <number>}, and numbers in Sode's API start at 0 for both ends. ` +
+	`An item is a router reference {"router": "<uid>", "n": <number>}. Item numbers in the API start at 0. ` +
 	`Tell the user what you will change before you change a panel that already exists. ` +
-	`Takes and Protects change live video: use sode_take only when the user asks for that route by name, and say what it will change first.`
+	`Takes and Protects change live video. Use sode_take only when the user asks for that route by name. ` +
+	`Say what it will change first.`
 
 func toolsFor(cl *apiCtx) []mcpTool {
 	out := []mcpTool{}
@@ -149,8 +150,8 @@ func toolNamed(name string) (mcpTool, bool) {
 	return mcpTools[i], true
 }
 
-// A refusal from Sode is a tool result with isError, so the assistant reads the reason; a JSON-RPC error is only for
-// a call that names no tool or sends no object.
+// A refusal from Sode is a tool result with isError, so the assistant reads the reason. A JSON-RPC error is only
+// for a call that names no tool or sends no object.
 func (a *App) mcpCall(r *http.Request, cl *apiCtx, params json.RawMessage) (any, *mcpErr) {
 	var p struct {
 		Name      string         `json:"name"`
@@ -351,9 +352,10 @@ var mcpTools = []mcpTool{
 	},
 	{
 		Name: "sode_create_panel", scope: config.ScopePanelsManage,
-		Description: "Make a panel owned by this key's user. The body is the POST /api/v1/panels body: " +
-			`{"name", "slug", "acts": "session"|"api"|"both"|"public", "rows", "cols", "settings": {"mode": "instant"|"take"}, ` +
-			`"pages": [{"name", "cells": [{"r", "c", "kind": "source"|"destination"|"preset", "n", "router"}]}]} (r and c count from 1). ` +
+		Description: "Make a panel owned by this key's user. Send the body of POST /api/v1/panels. " +
+			`Its fields: {"name", "slug", "acts": "session"|"api"|"both"|"public", "rows", "cols", "settings": {"mode": "instant"|"take"}, "pages"}. ` +
+			`Each page: {"name", "cells": [{"r", "c", "kind": "source"|"destination"|"preset", "n", "router"}]}. ` +
+			`Cell rows (r) and columns (c) start at 1. ` +
 			`settings.mode "instant" routes on one press with no confirmation; "take" needs a Take press. ` +
 			`acts "public" opens for anyone with the link and no sign-in. GET /api/v1/openapi.yaml has the full shape.`,
 		InputSchema: obj(map[string]any{"panel": map[string]any{"type": "object", "description": "The panel body"}}, "panel"),
