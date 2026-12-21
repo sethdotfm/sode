@@ -463,11 +463,17 @@
   border-color: var(--bl-edge);
   color: var(--bl-text-disabled);
 }
-/* On a Take button the cap is the button's key: smaller, so it fits the button's height. */
+/* On a Take button the cap is the button's key: smaller, so it fits the button's height. Its colors are the button's
+   own, swapped, so it reads in both themes and with a Take color. */
 .bl-btn > .sode__key {
   font-size: var(--bl-text-xl);
   margin-left: var(--bl-space-2);
   padding: 0 var(--bl-space-3);
+}
+.bl-btn > .sode__key:not(.sode__key--locked) {
+  background: var(--bl-text-on-commit);
+  border-color: var(--bl-text-on-commit);
+  color: var(--bl-commit-fill);
 }
 
 /* The bar scrolls sideways past its container (scrollbar style in desktop.css). Its swatches and gap are the main
@@ -1155,11 +1161,13 @@
   display: flex;
   gap: var(--bl-space-3);
 }
-.sode__color .bl-input {
+.sode__colorgroup {
   flex: 1 1 auto;
   min-width: 0;
 }
+/* The addon holds the palette button, not unit text, so the button fills it (KIT-FEEDBACK.md: Button in an input group). */
 .sode__colorpick-wrap {
+  padding: 0;
   position: relative;
 }
 .sode__colorpick-under {

@@ -114,8 +114,8 @@ export const ALLOW = [
     file: /^base\.css$/,
     sel: /\.sode__key\b|\.sode__confirm-ok/,
     prop: /^(background|border(-color)?|color|font-(family|size|weight)|line-height)$/,
-    max: 13,
-    why: 'The churning-letter confirm and its lockout guard each Take in place of guard.js; its key cap sits on the Take button (owner decisions)',
+    max: 16,
+    why: 'The churning-letter confirm and its lockout guard each Take in place of guard.js; its key cap sits on the Take button in the colors of the button, swapped (owner decisions)',
     ref: 'KIT-FEEDBACK.md: Churning-letter confirm in place of guard.js for Takes',
   },
   {
