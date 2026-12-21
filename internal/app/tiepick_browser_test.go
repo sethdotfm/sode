@@ -29,14 +29,8 @@ func TestChromeTiePickerTakesByMouse(t *testing.T) {
 
 	b.open(srv.URL + "/")
 	b.waitFor("Source box", `!!document.getElementById('src')`)
-	pick := func(id, text, want string) {
-		b.waitFor(id+" match for "+text, `(() => { const t = document.getElementById('`+id+`'); t.focus(); t.value = '`+text+`'; t.dispatchEvent(new Event('input', {bubbles: true}));
-			return (document.getElementById('`+id+`-opt-0')?.textContent || '').replace(/\s/g, '') === '`+strings.ReplaceAll(want, " ", "")+`'; })()`)
-		b.eval(`document.getElementById('` + id + `').dispatchEvent(new KeyboardEvent('keydown', {key: 'Tab', code: 'Tab', bubbles: true, cancelable: true})); true`)
-		b.waitFor(id+" picked", `document.activeElement.id !== '`+id+`'`)
-	}
-	pick("src", simSrcName, "A.11 "+simSrcName)
-	pick("dst", "B4", "B.4 Stage Mon")
+	boxPick(b, "src", simSrcName, "A.11 "+simSrcName)
+	boxPick(b, "dst", "B4", "B.4 Stage Mon")
 	press := func() {
 		b.eval(`(() => { const t = document.getElementById('lvl'); t.value = '1'; t.dispatchEvent(new Event('input', {bubbles: true})); document.getElementById('patch').click(); return true; })()`)
 		b.waitFor("the picker opens with TIE 1", `!document.getElementById('tiepick').hidden && !!document.querySelector('.sode-tiepick__choice[data-tie="`+tie+`"]')`)
@@ -92,14 +86,8 @@ func TestChromeTiePickerLiveUpdate(t *testing.T) {
 
 	b.open(srv.URL + "/")
 	b.waitFor("Source box", `!!document.getElementById('src')`)
-	pick := func(id, text, want string) {
-		b.waitFor(id+" match for "+text, `(() => { const t = document.getElementById('`+id+`'); t.focus(); t.value = '`+text+`'; t.dispatchEvent(new Event('input', {bubbles: true}));
-			return (document.getElementById('`+id+`-opt-0')?.textContent || '').replace(/\s/g, '') === '`+strings.ReplaceAll(want, " ", "")+`'; })()`)
-		b.eval(`document.getElementById('` + id + `').dispatchEvent(new KeyboardEvent('keydown', {key: 'Tab', code: 'Tab', bubbles: true, cancelable: true})); true`)
-		b.waitFor(id+" picked", `document.activeElement.id !== '`+id+`'`)
-	}
-	pick("src", simSrcName, "A.11 "+simSrcName)
-	pick("dst", "B4", "B.4 Stage Mon")
+	boxPick(b, "src", simSrcName, "A.11 "+simSrcName)
+	boxPick(b, "dst", "B4", "B.4 Stage Mon")
 	b.eval(`(() => { const t = document.getElementById('lvl'); t.value = '1'; t.dispatchEvent(new Event('input', {bubbles: true})); document.getElementById('patch').click(); return true; })()`)
 	row := `document.querySelector('.sode-tiepick__choice[data-tie="` + tie + `"]')`
 	shows := func(n int) string {
@@ -144,8 +132,9 @@ func TestChromeTiePickerLiveUpdate(t *testing.T) {
 	b.check()
 }
 
-// Two simulators. The main page's Grid popup is not a panel, so a press across routers stages as a typed route does. The popup's Take opens the Tie line picker, not a refusal about a panel's Tie lines setting,
-// and the take lands on both simulators.
+// Two simulators. The main page's Grid popup is not a panel, so a press across routers stages as a typed route does.
+// The popup's Take opens the Tie line picker, not a refusal about a panel's Tie lines setting, and the take lands
+// on both simulators.
 func TestChromeGridPopupTiePicker(t *testing.T) {
 	b := startBrowser(t)
 	simA := startSim(t)

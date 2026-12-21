@@ -68,7 +68,7 @@ Each phase is one PR into `integration/style-repair` (off integration/overnight)
 
 ### Phase 2: screens (after their parts)
 
-- **Grid field (O5, can start at once).** gridpanelnodes.js and gridpanel.css: restore the patch field, crosshairs, flat names with role bars, vertical SOURCES label, 26 columns at 1920, unbroken staged bands, amber "Staged" word as orange per G8. Keep the kit Take, find inputs, switch and result banner. Grid popup per G1.
+- **Grid field (O5, can start at once).** gridpanelnodes.js and gridpanel.css: restore the patch field, crosshairs, names with role bars and the kit control radius (owner, 2026-12-20), vertical SOURCES label, 26 columns at 1920, unbroken staged bands, amber "Staged" word as orange per G8. Keep the kit Take, find inputs, switch and result banner. Grid popup per G1.
 - **Buttons panel colors.** Viewed destination not red in light; staged source not green; staged and routed distinct by more than the check mark. Split ALLOW entry 11.
 - **Tables.** One kit table look; no `bl-grid` frame round a `bl-table`. History rows on a column grid with heads; no scroll bar under each level strip. Tie lines head not clipped.
 - **Page shell.** One header for main, Settings, /log, /panels, editor and panel pages: same wordmark, title, width, Lock chip position (stays in the header when locked). Unknown-panel page gets the shell and a way back. Goes alone (six HTML files).

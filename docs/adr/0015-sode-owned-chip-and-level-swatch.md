@@ -30,3 +30,7 @@ The owner looked at the style repair and found kit defaults that break O1 and th
 - **Cursor marks in the override color.** The kit's active menu item uses `--bl-current`, the location color. The owner asked for the kit's override color on a keyboard cursor, so `sode-cursor` draws it in `--bl-status-override`. The tie picker ring, the Grid popup's picked header rings and the uptime bar rings use it too. The Grid panel's own cursor keeps its look (O5).
 - **Selection marks on the left.** The kit's vertical tab marks the right edge. `sode-here` draws a straight bar on the left, inside the round corners.
 - **Rounded table heads.** A table head or block with a fill sits in a `bl-panel`, which has the panel radius, so it has no square corners next to rounded parts.
+
+## Addendum (owner, 2026-12-20): Grid names use the kit control radius
+
+The Grid panel's name bars have the kit's control corners (`--bl-radius-control`), not square corners. This replaces the square corners of decision O5 for the names only. The axis words are a kit part and stay as the kit draws them.
