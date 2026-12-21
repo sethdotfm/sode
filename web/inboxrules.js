@@ -17,6 +17,10 @@ export const fromText = (c) => `From ${c.from || 'a removed user'}`;
 
 export const countLabel = (n) => (n ? `Inbox, ${n} ${n === 1 ? 'card' : 'cards'} waiting` : 'Inbox');
 
+// The header button shows only while the Inbox has a task. A task is a card that waits for this user, or a sent card
+// that waits for an answer (they can withdraw it). The Palette's Inbox row opens the Inbox at any time.
+export const buttonShown = (box) => box.cards.length > 0 || box.sent.some((c) => c.state === 'waiting');
+
 export function itemsText(items) {
   const parts = [];
   for (const cat of CARD_CATS) {

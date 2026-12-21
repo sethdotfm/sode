@@ -490,6 +490,7 @@ function runHere(row) {
   if (id === 'reread') rereadNames();
   else if (id === 'shortcuts') emit('openShortcuts');
   else if (id === 'lock') emit('localLock');
+  else if (id === 'inbox') emit('openInbox');
   else if (id === 'signIn') emit('login');
   // The Settings Sign out button's own path (lock.js signOutNow).
   else if (id === 'signOut') emit('logout');

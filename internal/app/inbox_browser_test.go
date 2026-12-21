@@ -33,9 +33,10 @@ func TestChromeInboxButton(t *testing.T) {
 		}
 	}
 	const btn = `[...document.querySelectorAll('[data-inbox-button]')].find((x) => x.offsetParent)`
+	// An Inbox with nothing to do shows no button.
 	count := func(n int) string {
 		if n == 0 {
-			return fmt.Sprintf(`!!%s && %s.querySelector('.sode-inbox__count').hidden`, btn, btn)
+			return `!(` + btn + `)`
 		}
 		return fmt.Sprintf(`!!%s && %s.querySelector('.sode-inbox__count').textContent === '%d' && %s.getAttribute('aria-label').startsWith('Inbox, %d')`, btn, btn, n, btn, n)
 	}
@@ -46,7 +47,15 @@ func TestChromeInboxButton(t *testing.T) {
 		t.Fatal("an Inbox button shows with nobody signed in")
 	}
 	signInSettings(b)
-	b.waitFor("the button in Settings, no count", count(0))
+	b.waitFor("an empty Inbox shows no button", `!(`+btn+`) && document.querySelector('[data-inbox-button]').hidden`)
+	b.eval(`document.activeElement.blur(); true`)
+	b.eval(ctrlShiftP)
+	b.waitFor("Palette open", paletteShown)
+	paletteFind(b, "inbox", "action:inbox")
+	paletteKey(b, "Enter", false)
+	b.waitFor("the Palette's Inbox row opens the empty Inbox", `!!document.querySelector('.sode-inbox')?.offsetParent && document.getElementById('inbox-cards').textContent === 'Inbox is empty'`)
+	b.eval(`document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); true`)
+	b.waitFor("Esc closes it", `!document.querySelector('.sode-inbox')?.offsetParent`)
 	send()
 	b.waitFor("the count goes up live", count(1))
 	b.waitFor("one toast for the new card", `document.querySelectorAll('[data-inbox-toast]').length === 1 && document.querySelector('[data-inbox-toast]').textContent.includes('Bo sent you 1 preset.')`)
@@ -78,7 +87,7 @@ func TestChromeInboxButton(t *testing.T) {
 	b.gapX("Close, Back and Accept in a row", "--bl-space-3", ".sode-inbox .bl-modal__footer button")
 	footAt(b, "Inbox review", ".sode-inbox", "#inbox-accept", true)
 	b.eval(`document.getElementById('inbox-accept').click(); true`)
-	b.waitFor("Accept clears the count", count(0)+` && document.getElementById('inbox-note').textContent === 'Accepted.'`)
+	b.waitFor("Accept empties the Inbox and hides its button", count(0)+` && document.getElementById('inbox-note').textContent === 'Accepted.'`)
 	if p := a.r().cfg.Users[0].Profile.Presets; len(p) != 1 || p[0].Name != "Show" {
 		t.Fatalf("Ana's presets after Accept: %+v", p)
 	}
@@ -97,7 +106,7 @@ func TestChromeInboxButton(t *testing.T) {
 	})()`)
 	b.shot("inbox-phone")
 	b.eval(`document.querySelector('#inbox-cards [data-decline]').click(); true`)
-	b.waitFor("the last Decline clears the count", count(0))
+	b.waitFor("the last Decline hides the button", count(0))
 	declined := func(k inboxCard) bool { return k.State == cardDeclined }
 	for deadline := time.Now().Add(5 * time.Second); len(a.inbox.cards(declined)) != 2; time.Sleep(50 * time.Millisecond) {
 		if time.Now().After(deadline) {

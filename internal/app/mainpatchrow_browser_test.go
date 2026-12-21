@@ -13,12 +13,26 @@ import (
 // gap to Take. Select All ends under Clear on one line. The boxes keep no key note room out of keyboard mode. A
 // disabled Clear has the kit's disabled look, as a disabled Take has. The routes under Source and under Destination
 // start on one line. In the top bar, Inbox has the text and icon size of the status. The status ends on the bar's right
-// edge. When the link is lost, the rule before the status goes too. At 3840x2160 the Levels text box stops at 18rem.
+// edge. A card waits for Ana, so Inbox shows. When the link is lost, the rule before the status goes too. At 3840x2160 the Levels text box stops at 18rem.
 func TestChromeMainPatchRow(t *testing.T) {
 	b := startBrowser(t)
 	sim, stopSim := startSimStoppable(t)
-	a := simApp(t, sim, func(c *config.Config) { c.Routers[0].LevelNumbering = "0" })
+	show := mePreset("Show", 1, 2)
+	a := simApp(t, sim, func(c *config.Config) {
+		c.Routers[0].LevelNumbering = "0"
+		bo := mkUser(t, "Bo", "5678")
+		bo.Profile.Presets = []config.Preset{show}
+		c.Users = append(c.Users, bo)
+	})
 	srv := seamServer(t, a)
+	// A card waits for Ana, so her Inbox button shows (an empty Inbox hides it).
+	bo := &client{ip: "10.0.0.9", send: make(chan []byte, 1<<14)}
+	if err := a.UserUnlock(bo, "5678"); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := a.SendCopy(bo, inboxReq{To: []string{"Ana"}, Presets: []cardPresetReq{{Scope: scopeMe, ID: show.ID}}}); err != nil {
+		t.Fatal(err)
+	}
 	waitNamesAndTally(t, a, userKey(t, a, "Ana"))
 	size := func(w, h int) {
 		b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": w, "height": h, "deviceScaleFactor": 1, "mobile": false})
