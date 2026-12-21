@@ -45,14 +45,14 @@ import { shortcutList } from './shortcuts.js';
 import { restPoint, tapMods, pickNote } from './gridpanelphone.js';
 import { onLayout } from './layout.js';
 import { gridHead } from './gridpanelheadview.js';
-import { tiesOn, crossing, affectedLines } from './paneltierules.js';
+import { crossing, affectedLines } from './paneltierules.js';
 import { emptyText } from './gridpanelhead.js';
 import { gridPosition } from './gridpanelpos.js';
 import { gridArtwork } from './gridpanelartwork.js';
 import { gridLevelBox } from './gridpanellevelbox.js';
 import { gridEmpty } from './gridpanelempty.js';
 import { gridTake } from './gridpaneltake.js';
-import { gridParts } from './gridpanelmode.js';
+import { gridParts, crossOk } from './gridpanelmode.js';
 import { placeOf, tallyAt } from './routerids.js';
 import { setTone } from './tones.js';
 
@@ -840,7 +840,7 @@ export function gridBody(ctx, first) {
       dirty = true;
       dataSig = sig;
       tally = t;
-      env = envFrom(t, prot, {}, panel.rights, tiesOn(panel));
+      env = envFrom(t, prot, {}, panel.rights, crossOk(parts, panel));
       const renamed = nmSig !== namesSig;
       if (renamed) {
         namesSig = nmSig;

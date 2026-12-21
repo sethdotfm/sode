@@ -144,6 +144,60 @@ func TestChromeTiePickerLiveUpdate(t *testing.T) {
 	b.check()
 }
 
+// Two simulators. The main page's Grid popup is not a panel, so a press across routers stages as a typed route does. The popup's Take opens the Tie line picker, not a refusal about a panel's Tie lines setting,
+// and the take lands on both simulators.
+func TestChromeGridPopupTiePicker(t *testing.T) {
+	b := startBrowser(t)
+	simA := startSim(t)
+	simB := startSim(t, simNames(t, "src 11 From A", "dst 3 Stage Mon"))
+	a := simRoutersApp(t, []string{simA, simB})
+	srv := seamServer(t, a)
+	ana := userKey(t, a, "Ana")
+	uids := routerUIDs(a)
+	waitRouterRead(t, a, ana, uids[0], "DSM1")
+	waitRouterRead(t, a, ana, uids[1], "Stage Mon")
+	const tie = "aaaaaaaaaaaaaaa1"
+	lifeCommit(t, a, func(c *config.Config) {
+		c.TieLines = []config.TieLine{{ID: tie, Name: "TIE 1", From: config.Ref{Router: uids[0], N: 5}, To: config.Ref{Router: uids[1], N: 11}}}
+	})
+	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 1440, "height": 900, "deviceScaleFactor": 1, "mobile": false})
+	b.open(srv.URL + "/")
+	b.waitFor("Source box", `!!document.getElementById('src')`)
+
+	// The boxes hold the pair, so the popup opens on its crosspoint. Router B's items are 0x10000 + n (routerids.js).
+	boxPick(b, "src", simSrcName, "A.11 "+simSrcName)
+	boxPick(b, "dst", "B4", "B.4 Stage Mon")
+	realKeyMods(b, "e", "KeyE", 69, modCtrl)
+	b.waitFor("Ctrl+e opens the Grid popup", `!document.getElementById('grid-pop').hidden`)
+	xp := gridXp(simSrc, 0x10000+3)
+	b.waitFor("the crosspoint across routers is drawn", xp+` !== null`)
+	b.eval(xp + `.click(); true`)
+	b.waitFor("the press stages the route", xp+`?.dataset.s === 'staged'`)
+	if msg := b.eval(`document.querySelector('#grid-pop .sode-panel__status').textContent`).(string); strings.Contains(msg, "Tie lines") {
+		t.Fatalf("the press across routers shows %q", msg)
+	}
+
+	realClick(b, "#grid-pop .sode-gridpop__take")
+	b.waitFor("Take opens the Tie line picker with TIE 1", `!document.getElementById('tiepick').hidden && !!document.querySelector('.sode-tiepick__choice[data-tie="`+tie+`"]')`)
+	b.eval(`document.querySelector('.sode-tiepick__choice[data-tie="` + tie + `"] .sode-tiepick__wire').click(); true`)
+	b.waitFor("Take unlocks after the lockout", `!document.getElementById('tiepick-take').disabled`)
+	b.eval(`document.getElementById('tiepick-take').click(); true`)
+	b.waitFor("the picker closes", `document.getElementById('tiepick').hidden`)
+	b.tieConfirm()
+	routerTallyHas(t, a, ana, uids[0], 5, simSrc)
+	routerTallyHas(t, a, ana, uids[1], 3, 11)
+	b.check()
+}
+
+// boxPick types text into patch box id, waits for want as the first match and takes it with Tab.
+func boxPick(b *tab, id, text, want string) {
+	b.t.Helper()
+	b.waitFor(id+" match for "+text, `(() => { const t = document.getElementById('`+id+`'); t.focus(); t.value = '`+text+`'; t.dispatchEvent(new Event('input', {bubbles: true}));
+		return (document.getElementById('`+id+`-opt-0')?.textContent || '').replace(/\s/g, '') === '`+strings.ReplaceAll(want, " ", "")+`'; })()`)
+	b.eval(`document.getElementById('` + id + `').dispatchEvent(new KeyboardEvent('keydown', {key: 'Tab', code: 'Tab', bubbles: true, cancelable: true})); true`)
+	b.waitFor(id+" picked", `document.activeElement.id !== '`+id+`'`)
+}
+
 // tieConfirm answers the tie confirm page (tieconfirm.js): it waits for the lockout and presses the churning letter.
 func (b *tab) tieConfirm() {
 	b.waitFor("the tie confirm page unlocks", `document.getElementById('tieconfirm')?.hidden === false && !document.getElementById('tieconfirm-take').disabled`)
