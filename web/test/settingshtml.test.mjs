@@ -44,7 +44,7 @@ test('each topic holds its sections in order', () => {
   for (const g of groups) (byTopic[g.topic] ||= []).push(g.slug);
   assert.deepEqual(byTopic, {
     preferences: ['this-browser', 'my-user'],
-    'look-and-feel': ['everyone-defaults', 'history', 'level-colors', 'confirm'],
+    'look-and-feel': ['everyone-defaults', 'history', 'level-colors', 'role-colors', 'confirm'],
     routers: ['routers', 'tie-lines', 'protects'],
     access: ['locks', 'users', 'api', 'panels'],
     server: ['proxy', 'export-import', 'run-setup-again'],

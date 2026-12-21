@@ -40,6 +40,8 @@ export function fillForm() {
     else f.value = v ?? '';
   }
   renderColors(S.cfg.levelColors || []);
+  for (const f of roleColorFields()) f.classList.remove('bl-input--invalid');
+  renderRoleColorsError();
   for (const page of ['main', 'log', 'panel']) $(`cfg-lock-${page}`).checked = !!S.cfg.locks?.[page];
   $('cfg-new-persistent').checked = !!S.cfg.newUserDefaults?.persistent;
   $('cfg-new-no-auto-lock').checked = !!S.cfg.newUserDefaults?.noAutoLock;
@@ -79,6 +81,8 @@ export function readSettings() {
 export function formProblem(c) {
   const badColor = [...$('cfg-colors').querySelectorAll('input.bl-input')].find((f) => f.value.trim() && !HEX.test(f.value.trim()));
   if (badColor) return { text: `${badColor.getAttribute('aria-label')} must be hex, like #3a7bd5.`, node: badColor };
+  const badRole = roleColorFields().find((f) => f.value.trim() && !HEX.test(f.value.trim()));
+  if (badRole) return { text: `${colorName(badRole)} must be hex, like #3a7bd5.`, node: badRole };
   const hidden = hiddenProblem(c.hiddenDsts, c.hiddenDstsRouter, S.routers.length);
   if (hidden) return { text: `Hidden destinations in History: ${hidden.text}`, node: $(hidden.router ? 'cfg-hidden-router' : 'cfg-hidden') };
   const bad = [...fields()].find((f) => intProblem([{ key: f.dataset.key, type: f.dataset.type, value: f.value }]));
@@ -107,13 +111,16 @@ function defaultHex(ui) {
   return hex;
 }
 
+// A hex box's name: its aria-label (a Level colors slot), else its label.
+const colorName = (f) => f.getAttribute('aria-label') || labelText(form.querySelector(`label[for="${f.id}"]`));
+
 // The native picker for a hex box. The color input stays in layout (invisible) so the picker opens at the button.
 function colorPick(f) {
   const pick = el('input', { type: 'color', class: 'sode__colorpick-under', tabIndex: -1, 'aria-hidden': 'true' });
   const b = el('button', 'bl-btn bl-btn--icon', icon('palette'));
   b.type = 'button';
   setTip(b, 'Pick a color');
-  b.setAttribute('aria-label', `Pick ${f.getAttribute('aria-label').toLowerCase()}`);
+  b.setAttribute('aria-label', `Pick ${colorName(f).toLowerCase()}`);
   b.addEventListener('click', () => {
     const v = f.value.trim() || f.placeholder;
     pick.value = HEX.test(v) ? toHex(v) : '#000000';
@@ -190,3 +197,19 @@ $('cfg-colors-reset').addEventListener('click', () => {
     f.dispatchEvent(new Event('input'));
   }
 });
+
+// Role colors (Source, Destination, Preset and Take): plain one Save fields with a picker each. Blank is the kit's
+// color. rolecolors.js shows a saved color on every page.
+const roleColorFields = () => [...form.querySelectorAll('input[data-role-color]')];
+function renderRoleColorsError() {
+  const bad = roleColorFields().find((f) => f.classList.contains('bl-input--invalid'));
+  $('cfg-role-colors-err').hidden = !bad;
+  $('cfg-role-colors-err').textContent = bad ? `${colorName(bad)} must be hex, like #3a7bd5.` : '';
+}
+for (const f of roleColorFields()) {
+  f.after(colorPick(f));
+  f.addEventListener('input', () => {
+    f.classList.toggle('bl-input--invalid', f.value.trim() !== '' && !HEX.test(f.value.trim()));
+    renderRoleColorsError();
+  });
+}

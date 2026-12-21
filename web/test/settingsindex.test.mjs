@@ -213,7 +213,7 @@ test('every result names its topic', () => {
 
 test("a topic name finds that topic's sections", () => {
   const hits = find(buildIndex(sections()), 'look and feel');
-  assert.equal(hits.length, 4);
+  assert.equal(hits.length, 5);
   assert.ok(hits.every((h) => h.topic === 'Look and feel'));
 });
 

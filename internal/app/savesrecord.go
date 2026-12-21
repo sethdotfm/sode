@@ -20,6 +20,7 @@ var sectionNames = map[string]string{
 	"everyone-defaults": "Everyone's defaults",
 	"history":           "History",
 	"level-colors":      "Level colors",
+	"role-colors":       "Role colors",
 	"confirm":           "Confirm and results",
 	"routers":           "Routers",
 	"tie-lines":         "Tie lines",

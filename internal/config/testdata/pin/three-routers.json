@@ -12,6 +12,10 @@
   "tieLines": [],
   "tieHopWeight": 1,
   "levelColors": [],
+  "sourceColor": "",
+  "destinationColor": "",
+  "presetColor": "",
+  "takeColor": "",
   "pinWaits": true,
   "browserDefaults": {
     "theme": "system",

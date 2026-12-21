@@ -52,6 +52,7 @@ export const DICT = {
   ],
   'everyone-defaults': ['global', 'everyone', 'default', 'defaults', 'all devices', 'all browsers', 'shared', 'shared settings', 'appearance', 'preferences'],
   'level-colors': ['level colours', 'colour', 'color', 'colors', 'palette', 'hex', 'swatch', 'level', 'levels', 'rgb'],
+  'role-colors': ['role colours', 'colour', 'color', 'colors', 'hex', 'rgb', 'source', 'destination', 'preset', 'take', 'commit', 'amber', 'theme'],
   protects: ['protect', 'protects', 'protected', 'router lock', 'free', 'clear', 'hold'],
   confirm: ['confirm', 'confirm dialog', 'lockout', 'letter', 'enter', 'delay', 'safety', 'result', 'success', 'banner', 'dismiss'],
   routers: [

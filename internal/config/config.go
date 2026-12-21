@@ -44,6 +44,12 @@ type Config struct {
 	TieHopWeight int `yaml:"tieHopWeight" json:"tieHopWeight"`
 	// LevelColors[i] is #rrggbb for UI level i+1; "" keeps the default; entries past Levels are unused.
 	LevelColors []string `yaml:"levelColors" json:"levelColors"`
+	// The Role colors: #rrggbb for every page and panel, or "" for the kit's own color (web/rolecolors.js). Source,
+	// Destination and Take take the place of the kit's role and commit colors; Preset has no kit color.
+	SourceColor      string `yaml:"sourceColor,omitempty" json:"sourceColor"`
+	DestinationColor string `yaml:"destinationColor,omitempty" json:"destinationColor"`
+	PresetColor      string `yaml:"presetColor,omitempty" json:"presetColor"`
+	TakeColor        string `yaml:"takeColor,omitempty" json:"takeColor"`
 	// PinWaits is the Wait after wrong PINs switch. Administrator names wait whatever it says.
 	PinWaits       bool           `yaml:"pinWaits" json:"pinWaits"`
 	DeviceDefaults DeviceDefaults `yaml:"browserDefaults" json:"browserDefaults"`
@@ -308,10 +314,28 @@ func (c *Config) Normalize() {
 	for i, v := range c.LevelColors {
 		c.LevelColors[i] = normColor(v)
 	}
+	for _, p := range c.roleColors() {
+		*p.v = normColor(*p.v)
+	}
 	// Drop trailing blanks so an all-default list saves as [].
 	for len(c.LevelColors) > 0 && c.LevelColors[len(c.LevelColors)-1] == "" {
 		c.LevelColors = c.LevelColors[:len(c.LevelColors)-1]
 	}
+}
+
+type roleColor struct {
+	name string
+	v    *string
+}
+
+func (c *Config) roleColors() []roleColor {
+	return []roleColor{{"source", &c.SourceColor}, {"destination", &c.DestinationColor}, {"preset", &c.PresetColor}, {"take", &c.TakeColor}}
+}
+
+// hexColor: "" or #rrggbb in lower case, as normColor writes it.
+func hexColor(v string) bool {
+	h, ok := strings.CutPrefix(v, "#")
+	return v == "" || ok && len(h) == 6 && strings.Trim(h, "0123456789abcdef") == ""
 }
 
 func normColor(v string) string {

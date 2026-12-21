@@ -13,6 +13,10 @@
   "levelColors": [
     "#ff0000"
   ],
+  "sourceColor": "",
+  "destinationColor": "",
+  "presetColor": "",
+  "takeColor": "",
   "pinWaits": true,
   "browserDefaults": {
     "theme": "system",

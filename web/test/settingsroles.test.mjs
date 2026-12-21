@@ -21,7 +21,7 @@ test('the tags are the agreed table', () => {
   assert.deepEqual(by, {
     'anyone shown': ['this-browser', 'my-user'],
     'trusted shown': ['everyone-defaults', 'history'],
-    'administrator shown': ['level-colors', 'confirm', 'routers'],
+    'administrator shown': ['level-colors', 'role-colors', 'confirm', 'routers'],
     'administrator hidden': ['tie-lines', 'protects', 'locks', 'users', 'api', 'panels', 'proxy', 'export-import', 'run-setup-again'],
   });
 });
@@ -35,14 +35,14 @@ const pick = (v, want) =>
 test('a Standard user sees Shown sections read-only and does not see Access or Server', () => {
   const v = views('standard');
   assert.deepEqual(pick(v, 'edit'), ['this-browser', 'my-user']);
-  assert.deepEqual(pick(v, 'read'), ['everyone-defaults', 'history', 'level-colors', 'confirm', 'routers']);
+  assert.deepEqual(pick(v, 'read'), ['everyone-defaults', 'history', 'level-colors', 'role-colors', 'confirm', 'routers']);
   assert.deepEqual(pick(v, 'hidden'), ['tie-lines', 'protects', 'locks', 'users', 'api', 'panels', 'proxy', 'export-import', 'run-setup-again']);
 });
 
 test('a Trusted user edits Everyone’s defaults and History, and reads the Administrator Shown sections', () => {
   const v = views('trusted');
   assert.deepEqual(pick(v, 'edit'), ['this-browser', 'my-user', 'everyone-defaults', 'history']);
-  assert.deepEqual(pick(v, 'read'), ['level-colors', 'confirm', 'routers']);
+  assert.deepEqual(pick(v, 'read'), ['level-colors', 'role-colors', 'confirm', 'routers']);
   assert.deepEqual(pick(v, 'hidden'), ['tie-lines', 'protects', 'locks', 'users', 'api', 'panels', 'proxy', 'export-import', 'run-setup-again']);
 });
 
