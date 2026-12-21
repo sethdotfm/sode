@@ -235,13 +235,15 @@ html:has(.sode-gridpanel) {
   position: absolute;
   top: 0;
 }
-/* Names are flat bar tiles (O5, gridpanelnodes.js makeName): the role color mixed into a control, square corners, a
-   gap line in the page fill between names and a role bar on the grid edge (bottom for sources, left for
-   destinations). Hover keeps the fill. A long name wraps. */
+/* Names are bar tiles (O5, gridpanelnodes.js makeName): the role color mixed into a control, the kit's control
+   corners, a gap line in the page fill between names and a role bar on the grid edge (bottom for sources, left for
+   destinations). The role bar is an inset shadow, so it follows the corners. Hover keeps the fill. A long name
+   wraps. */
 .sode-gridpanel__src,
 .sode-gridpanel__dst {
   align-items: center;
   border: var(--bl-border-w) solid var(--bl-surface-base);
+  border-radius: var(--bl-radius-control);
   box-sizing: border-box;
   color: var(--bl-text-strong);
   display: flex;

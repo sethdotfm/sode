@@ -510,9 +510,9 @@ export const ALLOW = [
     name: 'Grid name bars',
     file: /^gridpanel\.css$/,
     sel: /\.sode-gridpanel__(src|dst|held|prot|other)\b|\.sode-gridpanel__name > \.sode-panels__title$|\.sode-gridpanel__label--src$/,
-    prop: /^(background-color|border|box-shadow|color|font-(size|weight)|letter-spacing|line-height|writing-mode)$/,
-    max: 23,
-    why: 'Flat name bars with a role bar on the edge and a picked fill, the orange Staged word (G8), the Sources word up the corner and the larger page title',
+    prop: /^(background-color|border(-radius)?|box-shadow|color|font-(size|weight)|letter-spacing|line-height|writing-mode)$/,
+    max: 24,
+    why: "Name bars with a role bar on the edge and a picked fill, the orange Staged word (G8), the Sources word up the corner and the larger page title. The names and their role bars have the kit's control corners (--bl-radius-control), 1 border-radius of the 24 (owner, #995, 2026-12-20: use the kit radius tokens)",
     ref: 'audit/spec.md O5, G8; KIT-FEEDBACK.md: Routed source class',
   },
   {
