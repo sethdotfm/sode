@@ -142,8 +142,8 @@ func TestChromePanelEditorButtonsLayout(t *testing.T) {
 	if got := text(`document.getElementById('ed-live-title').textContent`); got != "Live Editor" {
 		t.Errorf("Live Editor title %q", got)
 	}
-	if got := text(`[...document.querySelectorAll('#ed-live-bar .bl-badge--warn')].map((x) => x.textContent).join('|')`); got != "Live: takes change the router" {
-		t.Errorf("Live Editor badge %q", got)
+	if got := text(`[...document.querySelectorAll('#ed-live-bar .bl-badge')].map((x) => x.textContent).join('|')`); got != "" {
+		t.Errorf("Live Editor badge %q, want none", got)
 	}
 	if got := text(`document.getElementById('ed-live-back').textContent`); got != "Back to the editor" {
 		t.Errorf("Back button %q", got)

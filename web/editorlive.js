@@ -11,7 +11,6 @@ import { makeTabs } from './tabs.js';
 import { btn } from './formbits.js';
 import { createLiveArt } from './editorliveart.js';
 import { createLiveMenu } from './editorlivemenu.js';
-import { tone } from './tones.js';
 
 // host holds the live panel, body is the editor it replaces, button is the toolbar's Live Editor button. ed is
 // { save, dirty, readOnly, edges, lists, cellTab, edgeLists, leave, editor }. editor is runEditor's seams, for the
@@ -61,12 +60,13 @@ export function createLive(host, body, button, ed) {
   return api;
 }
 
-// The bar over a run: "Live Editor", the badge that says takes change the router, then end, all from the left.
+// The bar over a run: "Live Editor", then end, all from the left. The title says the run is live; it has no badge
+// (owner decision).
 // liveUi (panelmount.js) adds Back to the editor.
 function liveBar(...end) {
   const title = el('h2', 'bl-toolbar__title sode-live__title', 'Live Editor');
   title.id = 'ed-live-title';
-  const bar = el('div', 'bl-banner sode-live__bar', title, el('span', tone('live', 'badge'), 'Live: takes change the router'), ...end);
+  const bar = el('div', 'bl-banner sode-live__bar', title, ...end);
   bar.id = 'ed-live-bar';
   bar.setAttribute('role', 'toolbar');
   bar.setAttribute('aria-labelledby', title.id);
