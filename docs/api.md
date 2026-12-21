@@ -11,6 +11,7 @@ The API is always on. An Administrator sets these in Settings > Access > API:
 - *Keyless API*: lets a call with no key in. Such a call gets only the *Keyless scopes* and Guest Rights. Guest role never applies to it.
 - *Keyless scopes*: what a call with no key can use. A change is a Critical action, so it needs a PIN recheck.
 - *Log API reads*: one Communication Log row for every read. Off keeps the log to commands, refusals and key events.
+- *Assistant takes*: lets an assistant key use the `take` and `protect` scopes that it holds. Off (the default) keeps every assistant key away from takes and Protects.
 
 ## Keys
 

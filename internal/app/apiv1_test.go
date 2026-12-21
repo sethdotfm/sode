@@ -451,9 +451,11 @@ func TestAPISettingsMessage(t *testing.T) {
 	}
 	mustRefuse(t, a, &client{ip: "10.0.0.9"}, api(func(s *config.APISettings) { s.GuestEnabled = true }))
 	c := adminClient(t, a)
-	mustSave(t, a, c, api(func(s *config.APISettings) { s.RateLimit, s.GuestEnabled, s.LogReads = 50, true, true }))
+	mustSave(t, a, c, api(func(s *config.APISettings) {
+		s.RateLimit, s.GuestEnabled, s.LogReads, s.AssistantTakes = 50, true, true, true
+	}))
 	got := a.r().cfg.API
-	if got.RateLimit != 50 || !got.GuestEnabled || !got.LogReads || got.TakeCap != config.DefaultTakeCap {
+	if got.RateLimit != 50 || !got.GuestEnabled || !got.LogReads || !got.AssistantTakes || got.TakeCap != config.DefaultTakeCap {
 		t.Fatalf("settings %+v", got)
 	}
 	mustRefuse(t, a, c, api(func(s *config.APISettings) { s.TakeCap = 0 }))
@@ -461,13 +463,16 @@ func TestAPISettingsMessage(t *testing.T) {
 		t.Error("refused save changed settings")
 	}
 	mustSave(t, a, c, api(func(s *config.APISettings) { s.LogReads = false }))
+	if !a.r().cfg.API.AssistantTakes {
+		t.Error("a save of another API setting turned Assistant takes off")
+	}
 	var whys []string
-	for _, e := range waitLogged(t, a, 4) {
+	for _, e := range waitLogged(t, a, 5) {
 		if e.Kind == kindAPI {
 			whys = append(whys, e.Why+":"+e.Result)
 		}
 	}
-	for _, want := range []string{"guestApi:on", "logApiReads:on", "logApiReads:off"} {
+	for _, want := range []string{"guestApi:on", "logApiReads:on", "assistantTakes:on", "logApiReads:off"} {
 		if !apiHas(whys, want) {
 			t.Errorf("no row %q in %v", want, whys)
 		}
