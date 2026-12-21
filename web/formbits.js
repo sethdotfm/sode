@@ -55,11 +55,12 @@ export const segmented = (id, text, options, onChange, { full = false } = {}) =>
   };
 };
 
-// The native picker for a hex box (Settings and the panel editor): a palette button and an invisible color input. The
-// color input stays in layout so the picker opens at the button. A pick goes in the box and fires its input event.
-export function colorPicker(box, { label, id, ghost = false }) {
+// The native picker for a hex box (Settings and the panel editor): a kit input group, the box with a palette button at
+// its end. The invisible color input stays in the addon so the picker opens at the button. A pick goes in the box and
+// fires its input event. The group takes the box's place in the page, if it has one.
+export function colorPicker(box, { label, id }) {
   const pick = el('input', { type: 'color', class: 'sode__colorpick-under', tabIndex: -1, 'aria-hidden': 'true' });
-  const b = el('button', { class: ghost ? 'bl-btn bl-btn--ghost bl-btn--icon' : 'bl-btn bl-btn--icon', type: 'button', id }, icon('palette'));
+  const b = el('button', { class: 'bl-btn bl-btn--ghost bl-btn--icon sode__colorpick', type: 'button', id }, icon('palette'));
   setTip(b, 'Pick a color');
   b.setAttribute('aria-label', label);
   b.addEventListener('click', () => {
@@ -74,5 +75,8 @@ export function colorPicker(box, { label, id, ghost = false }) {
     box.value = pick.value;
     box.dispatchEvent(new Event('input'));
   });
-  return { node: el('span', 'sode__colorpick-wrap', b, pick), button: b };
+  const group = el('span', 'bl-input-group sode__colorgroup');
+  box.replaceWith(group);
+  group.append(box, el('span', 'bl-input-group__addon sode__colorpick-wrap', b, pick));
+  return { node: group, button: b };
 }

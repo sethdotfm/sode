@@ -1,29 +1,27 @@
 // The lock screen's site name: its flight from the page's own heading and its fit on a phone (lock.js).
 import { layout } from './layout.js';
-import { liftFrom, shouldFly, brandFrames } from './lockrules.js';
+import { liftFrom, shouldFly, brandFrames, OUT_FACTOR } from './lockrules.js';
 
 // A page header's title flies from its site name (panelsbar.js barTitle), not from the whole title.
 const logo = () =>
-  [...document.querySelectorAll('.sode-m__mark, .sode-bar__site, .sode-panels__title:not(:has(.sode-bar__site))')].find(
+  [...document.querySelectorAll('.sode__mark, .sode-m__mark, .sode-bar__site, .sode-panels__title:not(:has(.sode-bar__site))')].find(
     (e) => e.getBoundingClientRect().width > 0,
   );
-// The kit's arrival and exit times (0 under reduced motion) time the Lock's way in and its way out (lock.css).
+// The Lock's own time (lock.css --sode-lock-motion, 0 under reduced motion); the way out is OUT_FACTOR times as long.
 const calmMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const token = (name) => (calmMotion.matches ? 0 : parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0);
-export const motionMs = () => token('--bl-motion-enter');
-export const exitMs = () => token('--bl-motion-exit');
+export const motionMs = () => (calmMotion.matches ? 0 : parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sode-lock-motion')) || 0);
 
 // Every run starts from the brand at rest with its own keyframes, so it restarts reliably. A CSS transition
 // measured during the last run does not. Flies only when shouldFly, else the logo fades with the overlay.
 export function moveBrand(brand, dir) {
   for (const a of brand.getAnimations()) a.cancel();
-  const ms = dir === 'in' ? motionMs() : exitMs();
+  const ms = motionMs();
   if (!ms || !brand.animate) return;
   const from = logo()?.getBoundingClientRect();
   const fly = !logo()?.closest('.sode-log__title') && shouldFly(from, window.scrollY, window.innerHeight); // /log's heading is text: it fades, not scales
   const t = fly ? liftFrom(from, brand.getBoundingClientRect()) : { x: 0, y: 0, scale: 1 };
   brand.animate(brandFrames(dir, fly, t), {
-    duration: ms,
+    duration: dir === 'in' ? ms : ms * OUT_FACTOR,
     easing: dir === 'in' ? 'cubic-bezier(0.2, 0, 0, 1)' : 'cubic-bezier(0.4, 0, 0.2, 1)',
     fill: dir === 'out' ? 'forwards' : 'none',
   });

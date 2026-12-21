@@ -8,16 +8,32 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 // Items drawn past each end of the view, so a fast scroll shows fewer blank items.
 export const OVER = 4;
 
-// The scrolling items to draw as [lo, hi). Pinned items are drawn apart, so lo is never under pins.
-export function axisSpan({ n, pins, size, head, offset, view, over = 0 }) {
-  const lo = Math.floor(offset / size) + pins - over;
-  const hi = Math.ceil((offset + view - head) / size) + over;
+// The scrolling items to draw as [lo, hi). Pinned items are drawn apart, so lo is never under pins. lead (leadOf)
+// replaces over on the side the scroll moves to. Its sign gives the side.
+export function axisSpan({ n, pins, size, head, offset, view, over = 0, lead = 0 }) {
+  const lo = Math.floor(offset / size) + pins - Math.max(over, -lead);
+  const hi = Math.ceil((offset + view - head) / size) + Math.max(over, lead);
   return { lo: clamp(lo, pins, n), hi: clamp(hi, pins, n) };
 }
 
-// The most items axisSpan gives at any offset: those past the pinned band, a part item more, over each side.
-export function spanMax({ n, pins, size, head, view, over = 0 }) {
-  return clamp(Math.ceil((view - head) / size) - pins + 1 + 2 * over, 0, n - pins);
+// The most items axisSpan gives at any offset with a lead up to |lead|. That is the items past the pinned band, a
+// part item more, and the overscan each side.
+export function spanMax({ n, pins, size, head, view, over = 0, lead = 0 }) {
+  return clamp(Math.ceil((view - head) / size) - pins + 1 + over + Math.max(over, Math.abs(lead)), 0, n - pins);
+}
+
+// A trackpad fling scrolls on the compositor, some frames ahead of the scroll events that draw. So while the grid
+// moves, it draws ahead the items it will pass in LEAD_MS. The most is the larger of the view and LEAD_PX.
+export const LEAD_MS = 200;
+export const LEAD_PX = 1200;
+
+// The most items a lead draws on one side.
+export const leadMax = ({ size, view }) => Math.ceil(Math.max(view, LEAD_PX) / size);
+
+// The signed lead for axisSpan at v px per ms, 0 when over already covers LEAD_MS of travel.
+export function leadOf(v, { size, view, over = 0 }) {
+  const k = Math.ceil((Math.abs(v) * LEAD_MS) / size);
+  return k <= over ? 0 : Math.sign(v) * Math.min(k, leadMax({ size, view }));
 }
 
 // The item under px, a point measured from the view's start; -1 on the name bar or past the last item.

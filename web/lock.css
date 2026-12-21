@@ -1,32 +1,84 @@
-/* The Lock (lock.js): the kit's scrim (bl-modal-backdrop) over the whole window. The Lock has no color job in
-   docs/color-roles.md. Offline, lock.js puts the kit's bl-state-offline frame on it, and it says "Offline, locked". */
+/* The Lock (lock.js): the pre-refresh Lock, an owner exception to "kit wins everywhere" (ADR 0014 addendum
+   2026-12-21). A frosted overlay over the whole window in a frame of the selection color, no dialog box. Sizes are the old
+   Lock's in rem, so Density does not change them; Scale does. The keys are the kit's buttons with its corners and
+   shadow. The root keeps bl-modal-backdrop only so key handlers that skip a backdrop (gridpanelrun.js, presetkeys.js)
+   skip the Lock. Offline, lock.js adds the kit's bl-state-offline, the frame goes red and it says "Offline, locked". */
+
+/* One class (is-on) grows the frame and the blur, so the same transitions run backwards on the way out. The way out is
+   1.5 times as long (OUT_FACTOR in lockrules.js). lockbrand.js reads --sode-lock-motion. */
+:root {
+  --sode-lock-frame: 0.75rem;
+  --sode-who-pad-y: var(--bl-space-3); /* the chip's bar under the Lock: the Lock keeps its row clear */
+  --sode-lock-motion: 700ms;
+  --sode-lock-out: calc(var(--sode-lock-motion) * 1.5);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --sode-lock-motion: 0ms;
+    --sode-lock-out: 0ms;
+  }
+}
 
 .sode-lock {
+  --sode-lock-w: min(17rem, calc(100vw - 4.5rem)); /* the pad and the Name box: a 24-character name fits. Not a %: the column is as wide as its content */
+  -webkit-backdrop-filter: blur(0);
+  backdrop-filter: blur(0);
   align-items: center;
+  background: transparent;
+  border: 0 solid var(--bl-status-override); /* the list cursor's color (sodeparts.css sode-cursor): owner 2026-12-21 */
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   height: 100vh;
   height: 100dvh; /* the visible height: a phone's address bar does not hide the foot */
   inset: 0 0 auto 0;
-  justify-content: flex-start; /* the scrim centres; a Lock taller than the window must scroll from its top */
+  justify-content: flex-start; /* bl-modal-backdrop centres; a Lock taller than the window must scroll from its top */
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--bl-space-9);
-  padding-top: calc(var(--bl-space-9) + var(--sode-down-h, 0px));
-  padding-bottom: calc(var(--bl-space-4) + env(safe-area-inset-bottom, 0px));
+  padding: 1.5rem;
+  padding-top: calc(1.5rem + var(--sode-down-h, 0px));
+  padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
   position: fixed;
+  transition:
+    background var(--sode-lock-out) var(--bl-ease),
+    backdrop-filter var(--sode-lock-out) var(--bl-ease),
+    -webkit-backdrop-filter var(--sode-lock-out) var(--bl-ease),
+    border-width var(--sode-lock-out) var(--bl-ease);
   z-index: var(--bl-z-toast);
 }
 .sode-lock[hidden] {
   display: none;
 }
+.sode-lock:not(.is-on) {
+  pointer-events: none; /* on the way out the page under it takes clicks */
+}
+.sode-lock.is-on {
+  -webkit-backdrop-filter: blur(0.75rem);
+  backdrop-filter: blur(0.75rem);
+  background: color-mix(in srgb, var(--bl-surface-base) 78%, transparent);
+  border-width: var(--sode-lock-frame);
+  transition:
+    background var(--sode-lock-motion) var(--bl-ease),
+    backdrop-filter var(--sode-lock-motion) var(--bl-ease),
+    -webkit-backdrop-filter var(--sode-lock-motion) var(--bl-ease),
+    border-width var(--sode-lock-motion) var(--bl-ease);
+}
+/* The chip's row inside the frame is kept clear, so the title never goes under it: on a phone, in a narrow window or
+   with a long site name. */
+[data-sode-chip] .sode-lock {
+  padding-top: calc(var(--bl-space-4) * 2 + var(--bl-control-h-sm) + var(--sode-who-pad-y) * 2 + var(--sode-down-h, 0px));
+}
+/* Offline wins over the Lock's frame, in either order; it stays still. */
+[data-conn="down"] .sode-lock {
+  border-color: var(--bl-status-error);
+}
 /* The lock's site name starts where the page's site name is, so the page's own copy hides while the overlay is on.
    visibility keeps its box, which lockbrand.js measures for the way out. */
-[data-sode-lock-on] :is(.sode-m__mark, .sode-bar__site) {
+[data-sode-lock-on] :is(.sode__mark, .sode-m__mark, .sode-bar__site) {
   visibility: hidden;
 }
 .sode-lock__offline {
+  font-size: var(--bl-text-lg);
   margin: 0;
 }
 .sode-lock__offline[hidden] {
@@ -34,29 +86,22 @@
 }
 /* Step in mode: the pad acts for this tab only (lock.js). */
 .sode-lock__mode {
+  font-size: var(--bl-text-lg);
   margin: 0;
   text-align: center;
 }
 .sode-lock__mode[hidden] {
   display: none;
 }
-/* The scrim, the box and the pad come and go as one, so no empty box shows. The way out is the kit's exit time, shorter
-   than the way in; lock.js hides the root after it (both tokens are 0 under reduced motion). Only opacity and transform
-   move, so a focus set as it opens lands. */
-.sode-lock {
-  transition: opacity calc(var(--bl-motion-enter) * 0.5) var(--bl-ease);
-}
-.sode-lock__main {
-  transition: transform var(--bl-motion-enter) cubic-bezier(0.2, 0, 0, 1);
-}
-.sode-lock:not(.is-on) {
+/* The pad, the mode line and the foot fade in after the frame has grown, and out at once with it. Only the opacity
+   moves: the pad is there at once, so a focus set as it opens lands. */
+.sode-lock :is(.sode-lock__mode, .sode-lock__body, .sode-lock__foot) {
   opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--bl-motion-exit) var(--bl-ease);
+  transition: opacity calc(var(--sode-lock-motion) * 0.5) var(--bl-ease);
 }
-.sode-lock:not(.is-on) .sode-lock__main {
-  transform: scale(0.97);
-  transition: transform var(--bl-motion-exit) var(--bl-ease);
+.sode-lock.is-on :is(.sode-lock__mode, .sode-lock__body, .sode-lock__foot) {
+  opacity: 1;
+  transition-delay: calc(var(--sode-lock-motion) * 0.5);
 }
 
 /* The pad shrinks (to keys of --sode-h-action) before the Lock scrolls, so a short window still shows it whole.
@@ -65,28 +110,27 @@
   align-items: center;
   display: flex;
   flex-direction: column;
-  gap: var(--bl-space-7);
+  gap: 1rem;
   margin-block: auto;
-  max-height: none; /* the Lock scrolls, not its box: every key stays reachable at Scale 150 */
   max-width: 100%;
   min-height: 0;
-  min-width: 0;
-  overflow: visible;
-  padding: var(--bl-space-7);
-  width: min(100%, calc(var(--bl-control-h-lg) * 11 + var(--bl-space-7) * 2)); /* the box sets the width of the pad and the name box */
 }
 
 .sode-lock__body {
   align-items: center;
-  align-self: stretch;
   display: flex;
   flex-direction: column;
-  gap: var(--bl-space-7);
+  gap: 1rem;
   min-height: 0;
 }
 
 .sode-lock__brand {
+  color: var(--bl-text-strong);
+  font-size: 4.125rem;
+  font-weight: var(--bl-weight-bold);
+  letter-spacing: var(--bl-tracking-label);
   margin: 0;
+  padding-inline-start: var(--bl-tracking-label); /* letter-spacing also follows the last letter: this centres the text */
   white-space: nowrap;
 }
 /* Phone: lock.js scales a long site name to one line (fitBrand); one too long even then wraps, centred. */
@@ -98,7 +142,9 @@
 }
 /* The words ("Incorrect", "Welcome, <name>") carry the status. */
 .sode-lock__dots.is-text {
+  letter-spacing: normal;
   max-width: 100%;
+  padding-inline-start: 0;
   text-align: center;
 }
 
@@ -107,13 +153,14 @@
   flex-direction: column;
   flex: none;
   gap: var(--bl-space-2);
-  width: 100%;
+  width: var(--sode-lock-w);
 }
 .sode-lock__namefield[hidden] {
   display: none;
 }
 .sode-lock__name {
-  height: var(--bl-control-h-lg);
+  font-size: 1.375rem;
+  height: 3.5rem;
 }
 /* On the Lock the list drops over the pad, as in a dialog, so no key moves between the pick and the first digit.
    A pick closes it, so it never covers a key the user needs. */
@@ -153,8 +200,11 @@
 .sode-lock__dots {
   align-items: center;
   display: flex;
-  height: calc(var(--bl-text-xl) * 1.6);
+  font-size: 1.375rem;
+  height: 2.2rem;
   justify-content: center;
+  letter-spacing: 0.5rem;
+  padding-inline-start: 0.5rem; /* as the site name's: the dots are centred */
 }
 .sode-lock__msg {
   margin: 0;
@@ -169,14 +219,20 @@
 .sode-lock__pad {
   display: grid;
   flex: 0 1 auto;
-  gap: var(--bl-space-5);
+  gap: 0.75rem;
   grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(5, minmax(var(--sode-h-action), calc(var(--bl-control-h-lg) * 1.6)));
-  min-height: calc(var(--sode-h-action) * 5 + var(--bl-space-5) * 4);
-  width: 100%;
+  grid-template-rows: repeat(5, minmax(var(--sode-h-action), 4rem));
+  min-height: calc(var(--sode-h-action) * 5 + 0.75rem * 4);
+  width: var(--sode-lock-w);
 }
+/* The kit's button with its own corners and shadow; the old Lock's large digits. */
 .sode-lock__key {
+  font-size: 1.375rem;
+  font-weight: var(--bl-weight-medium);
   height: auto;
+}
+.sode-lock__key--word {
+  font-size: 0.875rem;
 }
 .sode-lock__key--go {
   grid-column: 1 / -1;
@@ -226,8 +282,11 @@
 .sode-lock__who-slot > * {
   grid-area: 1 / 1;
   transition:
-    opacity var(--bl-motion-normal) var(--bl-ease),
-    visibility var(--bl-motion-normal);
+    opacity var(--sode-lock-out) var(--bl-ease),
+    visibility var(--sode-lock-out);
+}
+[data-sode-lock-on] .sode-lock__who-slot > * {
+  transition-duration: var(--sode-lock-motion);
 }
 /* Under the Lock (is-hand) the status icon takes the button's place; the button keeps its box, so the name holds still. */
 .sode-lock__who:not(.is-hand) .sode-lock__who-ico,
@@ -321,29 +380,62 @@
   display: none;
 }
 /* data-sode-lock-on is set and cleared with the overlay's is-on; data-sode-lock stays until the overlay is hidden and
-   keeps the chip above it. Only a floating chip moves: one still in a page header keeps its place until dockChip
-   measures it. */
-[data-sode-lock-on] body > .sode-lock__who {
-  left: calc(var(--bl-space-5) + var(--bl-space-4));
-  top: calc(var(--bl-space-5) + var(--bl-space-4) + var(--sode-down-h, 0px));
+   keeps the chip above it. Under the Lock the chip is top left inside the frame. A chip still in a page header keeps its
+   place until dockChip measures it. The phone's chip shows only under a Lock, so it stays there on the way out too. */
+[data-sode-lock-on] body > .sode-lock__who,
+[data-sode-lock][data-layout="phone"] body > .sode-lock__who {
+  left: calc(var(--sode-lock-frame) + var(--bl-space-4));
+  max-width: calc(100% - (var(--sode-lock-frame) + var(--bl-space-4)) * 2);
+  top: calc(var(--sode-lock-frame) + var(--bl-space-4) + var(--sode-down-h, 0px));
 }
-/* Out of a page header under a Lock, it stays on the header's spot with the header's padding (lock.js dockChip). */
-[data-sode-lock] .sode-lock__who.sode-lock__who--held {
+/* The chip slides with the frame. The transition is on only while data-sode-lock is set, so the lost-link banner's move
+   (--sode-down-h) jumps. Its button takes no hover while it slides under a still pointer. */
+[data-sode-lock] body > .sode-lock__who {
+  transition:
+    left var(--sode-lock-out) var(--bl-ease),
+    top var(--sode-lock-out) var(--bl-ease);
+}
+[data-sode-lock-on] body > .sode-lock__who {
+  animation: sode-chip-quiet var(--sode-lock-motion) linear;
+  transition:
+    left var(--sode-lock-motion) var(--bl-ease),
+    top var(--sode-lock-motion) var(--bl-ease);
+}
+@keyframes sode-chip-quiet {
+  from,
+  to {
+    pointer-events: none;
+  }
+}
+[data-sode-lock] body > .sode-lock__who .sode-lock__who-bar {
+  transition: padding var(--sode-lock-out) var(--bl-ease);
+}
+/* Out of a page header, the chip starts and ends on the header's spot with the header's padding (lock.js dockChip).
+   dockChip moves it to the body in the same frame as the Lock comes on, so its slide starts from @starting-style. */
+[data-sode-lock]:not([data-sode-lock-on]) .sode-lock__who--held {
   left: var(--sode-who-left);
   top: var(--sode-who-top);
 }
-[data-sode-lock] .sode-lock__who--held .sode-lock__who-bar {
+[data-sode-lock]:not([data-sode-lock-on]) .sode-lock__who--held .sode-lock__who-bar {
   min-height: 0;
   padding: 0;
+}
+@starting-style {
+  [data-sode-lock-on] body > .sode-lock__who--held {
+    left: var(--sode-who-left);
+    top: var(--sode-who-top);
+  }
+  [data-sode-lock-on] body > .sode-lock__who--held .sode-lock__who-bar {
+    min-height: 0;
+    padding: 0;
+  }
 }
 [data-sode-lock]:not([data-sode-lock-on]) .sode-lock__who {
   pointer-events: none;
 }
-[data-sode-lock-on][data-layout="phone"] body > .sode-lock__who {
-  top: calc(var(--sode-head-h, 3rem) + var(--bl-space-3) + var(--sode-down-h, 0px));
-}
 [data-sode-lock-on] body > .sode-lock__who .sode-lock__who-bar {
-  padding: var(--bl-space-2) var(--bl-space-4);
+  padding: var(--sode-who-pad-y) var(--bl-space-5);
+  transition: padding var(--sode-lock-motion) var(--bl-ease);
 }
 .sode-lock__pin-form {
   display: flex;

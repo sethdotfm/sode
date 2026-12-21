@@ -554,8 +554,8 @@ Types:
 ### 2026-12-17 · gap · No color field
 
 - **Kit version:** 0.2.2
-- **Where:** web/settingsform.js (`colorPick`), web/base.css (`.sode__colorpick-under`), Settings > Look and feel > Level colors
-- **What happened:** The kit has no color field. Level colors is a hex box with a palette button. The browser's color input opens its picker, so it stays in the page under the button with opacity 0, and the button calls `showPicker()`.
+- **Where:** web/formbits.js (`colorPicker`), web/base.css (`.sode__colorpick-under`), Settings > Look and feel (Level colors, Role colors), the panel editor's Cell tab
+- **What happened:** The kit has no color field. A color is a hex box in a `bl-input-group` with a palette button in its addon (`colorPicker` in web/formbits.js), in Settings and the panel editor. The browser's color input opens its picker, so it stays in the addon under the button with opacity 0, and the button calls `showPicker()`.
 - **What was expected:** A kit color field (`bl-input` with a swatch and a picker button), or a rule for a hidden native color input.
 - **Workaround:** `.sode__colorpick-under` sets opacity 0 on the native input. It is the one look of the old level color family left in the guard's ALLOW list.
 - **Found by:** agent
@@ -649,4 +649,24 @@ Types:
 - **What was expected:** A documented custom property on `bl-panel` or `bl-btn` for a fill color, from which the kit works out a muted fill and a black or white ink for the theme in use.
 - **Workaround:** cellcolor.js puts `--sode-cell-c` and `data-tone` on the cell. sodecolors.css mixes the muted fill and works out its ink from the fill's linear channels with relative color syntax. A Saturated fill (stored as `solid`) takes the role colors' ink. The owner accepted its kitlook `ALLOW` entry ("Cell colors") on 2026-12-21 (ADR 0014 addendum).
 - **Found by:** agent
+- **Reported:** no
+
+### 2026-12-21 · gap · Button in an input group
+
+- **Kit version:** 0.2.2
+- **Where:** web/formbits.js (`colorPicker`), web/base.css (`.sode__colorpick-wrap`)
+- **What happened:** The owner asked for the Pick a color button inside its hex box. bl.css says an input group holds "a unit or button", but llms.txt gives only `bl-input + bl-input-group__addon`, and the addon is made for unit text: side padding and a small muted font.
+- **What was expected:** Markup for a button at the end of an input group, for example `bl-input-group__addon` holding a `bl-btn--ghost bl-btn--icon`, or a `bl-btn` as a direct child with the group's corners.
+- **Workaround:** The addon holds a ghost icon button, as the Show PIN eye does (web/pinshow.js). `.sode__colorpick-wrap` sets the addon's padding to 0 and `.sode__colorpick` gives the button the box's inner height, so the button fills the addon.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-21 · gap · The Lock is not a dialog
+
+- **Kit version:** 0.2.2
+- **Where:** web/lock.css, web/lock.js
+- **What happened:** The owner wants the Lock as it was before the kit (owner 2026-12-21). It is a frosted overlay over the whole window in an accent frame that grows in, with a large title and a PIN pad. The kit has a dialog on a scrim, but no lock screen and no PIN pad.
+- **What was expected:** A lock screen part: a full-window overlay with a frame and its motion, a title, and a PIN pad of kit buttons, with an offline state.
+- **Workaround:** lock.css draws the overlay, the frame, the motion and the sizes on Sode classes. The keys stay kit buttons. The root keeps `bl-modal-backdrop` for key handling. Its kitlook `ALLOW` entry is "Pre-refresh Lock" (ADR 0014 addendum, 2026-12-21).
+- **Found by:** person
 - **Reported:** no

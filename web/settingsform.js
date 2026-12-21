@@ -134,7 +134,7 @@ function renderColors(vals) {
       f.classList.toggle('bl-input--invalid', f.value.trim() !== '' && !isTypedHex(f.value));
       renderColorsError();
     });
-    rows.push(el('div', 'sode__color', slot, f, colorPick(f)));
+    rows.push(el('div', 'sode__color', slot, colorPick(f)));
   }
   $('cfg-colors').replaceChildren(...rows);
   renderColorsError();
@@ -183,7 +183,7 @@ function renderRoleColorsError() {
   $('cfg-role-colors-err').textContent = bad ? `${colorName(bad)} must be hex, like #3a7bd5.` : '';
 }
 for (const f of roleColorFields()) {
-  f.after(colorPick(f));
+  colorPick(f);
   f.addEventListener('input', () => {
     f.classList.toggle('bl-input--invalid', f.value.trim() !== '' && !isTypedHex(f.value));
     renderRoleColorsError();

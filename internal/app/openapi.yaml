@@ -184,7 +184,7 @@ paths:
                   routes: { type: array, items: { $ref: "#/components/schemas/Route" } }
               example:
                 router: "3f9c0a7d"
-                levels: [{ level: 1, label: "1", swatch: video, color: "#7ae85a" }]
+                levels: [{ level: 1, label: "1", swatch: video, color: "#7ef962" }]
                 levelNumbering: "1"
                 defaultLevels: "1-17"
                 routes: [{ dst: 0, level: 1, src: 3 }]
@@ -2514,7 +2514,7 @@ paths:
         Example frames:
 
             {"t":"hello","data":{"v":1,"topics":["tally"],"numberOffset":1}}
-            {"t":"snapshot","topic":"tally","data":{"levels":[{"level":1,"label":"1","swatch":"video","color":"#7ae85a"}],"levelNumbering":"1","defaultLevels":"1-17","routes":[{"dst":0,"level":1,"src":3}]}}
+            {"t":"snapshot","topic":"tally","data":{"levels":[{"level":1,"label":"1","swatch":"video","color":"#7ef962"}],"levelNumbering":"1","defaultLevels":"1-17","routes":[{"dst":0,"level":1,"src":3}]}}
             {"t":"tally","topic":"tally","data":{"routes":[{"dst":0,"level":1,"src":1}]}}
 
         Visibility. Under hidden rights nothing about an out-of-rights source or destination

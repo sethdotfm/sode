@@ -463,11 +463,17 @@
   border-color: var(--bl-edge);
   color: var(--bl-text-disabled);
 }
-/* On a Take button the cap is the button's key: smaller, so it fits the button's height. */
+/* On a Take button the cap is the button's key: smaller, so it fits the button's height. Its colors are the button's
+   own, swapped, so it reads in both themes and with a Take color. */
 .bl-btn > .sode__key {
   font-size: var(--bl-text-xl);
   margin-left: var(--bl-space-2);
   padding: 0 var(--bl-space-3);
+}
+.bl-btn > .sode__key:not(.sode__key--locked) {
+  background: var(--bl-text-on-commit);
+  border-color: var(--bl-text-on-commit);
+  color: var(--bl-commit-fill);
 }
 
 /* The bar scrolls sideways past its container (scrollbar style in desktop.css). Its swatches and gap are the main
@@ -1155,18 +1161,27 @@
   display: flex;
   gap: var(--bl-space-3);
 }
-.sode__color .bl-input {
+.sode__colorgroup {
   flex: 1 1 auto;
   min-width: 0;
 }
+/* The addon holds the palette button, not unit text, so the button fills it (KIT-FEEDBACK.md: Button in an input group). */
 .sode__colorpick-wrap {
+  padding: 0;
   position: relative;
 }
+/* The addon's edge already adds to the box height, so the button takes the box's inner height, not a control height. */
+.sode__colorpick {
+  align-self: stretch;
+  height: auto;
+}
 .sode__colorpick-under {
+  height: 100%;
   inset: 0;
   opacity: 0;
   pointer-events: none;
   position: absolute;
+  width: 100%;
 }
 /* settingssave.js puts a refused note after its field, so in a .sode__fields grid it takes a whole row. */
 .sode__fields > .sode__refused {
@@ -1988,12 +2003,24 @@ button.sode-up__bar:not(:disabled):hover {
 .sode-bigscroll--little.sode-bigscroll--x {
   height: var(--sode-littlescroll-w);
 }
+/* The page bar starts under the lost-link banner and the page header (bar.css), and keeps inside the window frame and
+   the step-in frame while they show, so no edge or control covers it. */
 .sode-bigscroll--page {
-  bottom: 0;
+  --sode-page-bar-in: 0px;
+  bottom: var(--sode-page-bar-in);
   position: fixed;
-  right: 0;
-  top: 0;
+  right: var(--sode-page-bar-in);
+  top: calc(var(--sode-down-h, 0px) + var(--sode-bar-h, 0px));
   z-index: var(--bl-z-sticky);
+}
+:root:has(> body > .sode__frame[class*="bl-state-"]) .sode-bigscroll--page {
+  --sode-page-bar-in: var(--bl-state-border-w);
+}
+:root:has(> body > .sode__stepframe:not([hidden])) .sode-bigscroll--page {
+  --sode-page-bar-in: var(--bl-space-3);
+}
+:root:has(> body > .sode__frame[class*="bl-state-"]):has(> body > .sode__stepframe:not([hidden])) .sode-bigscroll--page {
+  --sode-page-bar-in: calc(var(--bl-state-border-w) + var(--bl-space-3));
 }
 /* Where two bars meet (axis 'xy'), so what scrolls under them does not show between their ends. */
 .sode-bigscroll__corner {

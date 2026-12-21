@@ -19,6 +19,8 @@ import {
   bandCentre,
   wheelBand,
   OVER,
+  leadOf,
+  leadMax,
 } from './gridpanelwindow.js';
 import { pinBars } from './gridpanelpins.js';
 import {
@@ -245,6 +247,7 @@ export function buildGridPanel(host, axes, { onPress, onName, onPoint, onJump })
     return { srcs: one(ax.srcPins || 0, px.w, m.cw, band.srcs), dsts: one(ax.dstPins || 0, px.h, m.ch, band.dsts) };
   };
   const sameBands = (b) => ['srcs', 'dsts'].every((k) => b[k].pins === band[k].pins && b[k].slots === band[k].slots);
+  let lead = { x: 0, y: 0 }; // items past the view on the side each axis moves to (steer)
   const axis = (cols, m = metricsNow()) => ({
     n: (cols ? ax.srcs.length : ax.dsts.length) - (cols ? band.srcs : band.dsts).pins + (cols ? band.srcs : band.dsts).slots,
     pins: (cols ? band.srcs : band.dsts).slots,
@@ -253,6 +256,7 @@ export function buildGridPanel(host, axes, { onPress, onName, onPoint, onJump })
     offset: cols ? m.left : m.top,
     view: cols ? m.cw : m.ch,
     over: OVER,
+    lead: cols ? lead.x : lead.y,
   });
   const spans = (m = metricsNow()) => ({ rows: axisSpan(axis(false, m)), cols: axisSpan(axis(true, m)) });
   // A client point in scroller px, from its padding edge.
@@ -296,12 +300,16 @@ export function buildGridPanel(host, axes, { onPress, onName, onPoint, onJump })
 
   const reserve = () => {
     const m = metricsNow();
-    const r = spanMax(axis(false, m));
-    const c = spanMax(axis(true, m));
+    const ra = axis(false, m);
+    const ca = axis(true, m);
+    // At rest and with the most lead. Only one axis leads at a time (steer), so the body holds the larger of the two.
+    const [r0, c0] = [spanMax({ ...ra, lead: 0 }), spanMax({ ...ca, lead: 0 })];
+    const r = spanMax({ ...ra, lead: leadMax(ra) });
+    const c = spanMax({ ...ca, lead: leadMax(ca) });
     // A band that can scroll draws a part pin past its slots at some starts and not at its end, so it is reserved.
     const rp = band.dsts.slots + (band.dsts.pins > band.dsts.slots ? 1 : 0);
     const cp = band.srcs.slots + (band.srcs.pins > band.srcs.slots ? 1 : 0);
-    pools.body.reserve(r * c);
+    pools.body.reserve(Math.max(r * c0, r0 * c));
     pools.top.reserve(rp * c);
     pools.side.reserve(r * cp);
     pools.corner.reserve(rp * cp);
@@ -392,7 +400,39 @@ export function buildGridPanel(host, axes, { onPress, onName, onPoint, onJump })
     }
   }
 
-  const onScroll = () => draw();
+  // The lead (gridpanelwindow.js leadOf) on each axis, from the speed between scroll events. A gap over MOVE_MS
+  // starts a new move, so a jump (Home, a Find) gives no lead. SETTLE_MS after the last scroll event the lead goes.
+  const MOVE_MS = 100;
+  const SETTLE_MS = 150;
+  const moving = { x: { at: 0, t: -Infinity }, y: { at: 0, t: -Infinity }, timer: 0 };
+  const speed = (a, at, t) => {
+    const dt = t - a.t;
+    const v = dt > 0 && dt < MOVE_MS ? (at - a.at) / dt : 0;
+    a.at = at;
+    a.t = t;
+    return v;
+  };
+  const settle = () => {
+    lead = { x: 0, y: 0 };
+    draw();
+  };
+  // Only the faster axis leads: a fling is almost always along one axis, and reserve holds nodes for one lead.
+  const steer = (t, m) => {
+    const vx = speed(moving.x, m.left, t);
+    const vy = speed(moving.y, m.top, t);
+    lead = Math.abs(vx) >= Math.abs(vy) ? { x: leadOf(vx, axis(true, m)), y: 0 } : { x: 0, y: leadOf(vy, axis(false, m)) };
+    clearTimeout(moving.timer);
+    if (lead.x || lead.y) moving.timer = setTimeout(settle, SETTLE_MS);
+  };
+  const onScroll = (e) => {
+    frame = read();
+    try {
+      steer(e.timeStamp, frame);
+      drawIn();
+    } finally {
+      frame = null;
+    }
+  };
   // Moves a band's start to v (pins, with the part of a pin) and draws it again; mark is false when its bar moved it.
   // Past a whole pin, the sync gives the pin that left its node for the pin that came in (no node is made).
   const setBand = (kind, v, mark = true) => {
@@ -680,6 +720,7 @@ export function buildGridPanel(host, axes, { onPress, onName, onPoint, onJump })
       scroll.removeEventListener('pointermove', onMove);
       scroll.removeEventListener('wheel', onWheel);
       if (hitEnd) clearTimeout(hitEnd.timer);
+      clearTimeout(moving.timer);
       listeners.clear();
     },
   };

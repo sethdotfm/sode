@@ -11,6 +11,7 @@ import {
   padKey,
   idleLock,
   pingDue,
+  OUT_FACTOR,
   pageType,
   dots,
   wrongFeedback,
@@ -64,7 +65,7 @@ import { askSignOut } from './signoutask.js';
 import { layout, onLayout } from './layout.js';
 import { namePicker } from './namepick.js';
 import { listedUser } from './namepickrules.js';
-import { motionMs, exitMs, moveBrand, fitBrand } from './lockbrand.js';
+import { motionMs, moveBrand, fitBrand } from './lockbrand.js';
 import { tone } from './tones.js';
 
 let heldUser = heldUserKept();
@@ -117,8 +118,8 @@ let lastState = null;
 let offlineLine, offlineText;
 const DOTS = 'bl-text-strong bl-num sode-lock__dots';
 
-// Offline wins over the Lock: html[data-conn="down"] (desktop.js, panelrun.js) gives the Lock the kit's offline frame,
-// and the Lock names both states.
+// Offline wins over the Lock: html[data-conn="down"] (desktop.js, panelrun.js) gives the Lock the kit's offline frame
+// and turns its own frame red (lock.css). The Lock names both states.
 function sayOffline() {
   if (!root) return;
   const off = document.documentElement.dataset.conn === 'down';
@@ -154,7 +155,7 @@ function build() {
 
   const digits = el('div', 'sode-lock__pad');
   const key = (label, k, cls = '') => {
-    const b = el('button', `bl-btn bl-btn--lg sode-lock__key ${cls}`, label);
+    const b = el('button', `bl-btn sode-lock__key ${cls}`, label);
     b.type = 'button';
     b.dataset.key = k;
     b.addEventListener('click', () => press(k));
@@ -166,7 +167,7 @@ function build() {
   checkKey.append(icon('check'), goWord);
   checkKey.disabled = true;
   // Cancel shares the last row with the Sign in key, so a sign-in adds no row to the Lock.
-  cancelBtn = el('button', 'bl-btn bl-btn--outline bl-btn--lg sode-lock__key sode-lock__key--word sode-lock__cancel', 'Cancel');
+  cancelBtn = el('button', 'bl-btn bl-btn--outline sode-lock__key sode-lock__key--word sode-lock__cancel', 'Cancel');
   cancelBtn.type = 'button';
   cancelBtn.hidden = true;
   cancelBtn.addEventListener('click', cancelSignIn);
@@ -223,11 +224,11 @@ function build() {
   letterBody.hidden = true;
   letterFoot = el('div', 'sode-lock__foot', signOutBtn, signInAsBtn);
   letterFoot.hidden = true;
-  // The kit's dialog box on the kit's scrim. The foot is its last row, in flow, so it cannot land on the pad.
+  // The pre-refresh Lock: no dialog box (lock.css). The foot is the column's last row, in flow, so it cannot land on the pad.
   root = el(
     'div',
     { class: 'bl-modal-backdrop sode-lock', ...dialogAttrs(), 'aria-label': 'Locked', hidden: true },
-    el('div', 'bl-modal sode-lock__main', brand, modeLine, offlineLine, padBody, letterBody, letterFoot),
+    el('div', 'sode-lock__main', brand, modeLine, offlineLine, padBody, letterBody, letterFoot),
   );
   document.body.append(root);
   sayOffline();
@@ -423,8 +424,8 @@ function hideLock() {
   delete document.documentElement.dataset.sodeLockOn;
   chip?.setLocked(false);
   pin = '';
-  // The root is hidden after the fade out (lock.css) and the site name's flight are over.
-  const out = exitMs();
+  // The way out is slower (OUT_FACTOR); the root is hidden after the site name's flight is over.
+  const out = motionMs() * OUT_FACTOR;
   if (wasOn) moveBrand(brand, 'out');
   clearTimeout(hideTimer);
   hideTimer = setTimeout(() => {

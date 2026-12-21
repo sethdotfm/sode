@@ -90,11 +90,11 @@ func TestChromePanelCellColor(t *testing.T) {
 	pressSquare(b, 1, 6, false)
 	b.waitFor("a Source cell has no Color", `document.getElementById('ed-cell-kind').textContent.startsWith('Source') && `+field+`.hidden`)
 	pressSquare(b, 1, 5, false)
-	b.waitFor("a Panel Name cell has Color, with no color and the tone off", `!`+field+`.hidden && document.getElementById('ed-cell-color').value === '' && document.getElementById('ed-cell-tone-solid').disabled`)
+	b.waitFor("a Panel Name cell has Color, with no color and the tone off", `!`+field+`.hidden && document.getElementById('ed-cell-color').value === '' && document.getElementById('ed-cell-tone').disabled`)
 	b.eval(`const f = document.getElementById('ed-cell-color'); f.value = '#3A7BD5'; f.dispatchEvent(new Event('input', { bubbles: true })); true`)
-	b.waitFor("the square is muted in the color", `document.querySelector('`+sq(5)+`').dataset.tone === 'muted' && !document.getElementById('ed-cell-tone-solid').disabled`)
-	b.eval(`document.getElementById('ed-cell-tone-solid').click(); true`)
-	b.waitFor("the square is solid", `document.querySelector('`+sq(5)+`').dataset.tone === 'solid'`)
+	b.waitFor("the square is muted in the color", `document.querySelector('`+sq(5)+`').dataset.tone === 'muted' && !document.getElementById('ed-cell-tone').disabled`)
+	b.eval(`document.getElementById('ed-cell-tone').click(); true`)
+	b.waitFor("the square is solid and the switch is on", `document.querySelector('`+sq(5)+`').dataset.tone === 'solid' && document.getElementById('ed-cell-tone').checked`)
 	if got, want := rgbOf(sq(5)), hexRGB(t, "#3a7bd5"); got != want {
 		t.Errorf("a solid square fills with %s, want %s", got, want)
 	}

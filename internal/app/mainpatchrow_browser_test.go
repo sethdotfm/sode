@@ -95,9 +95,9 @@ func TestChromeMainPatchRow(t *testing.T) {
 	look := `((n) => { const c = getComputedStyle(n); return [c.backgroundColor, c.borderTopColor, c.color, c.opacity].join(' '); })`
 	b.eval(`(() => { const p = Object.assign(document.createElement('button'), { className: 'bl-btn', disabled: true, id: 'probe-off' }); const q = Object.assign(document.createElement('button'), { className: 'bl-btn bl-btn--commit', disabled: true, id: 'probe-commit-off' }); document.getElementById('patch').after(p, q); document.getElementById('patch').disabled = true; return true; })()`)
 	b.waitFor("Take's color change ends", `document.getElementById('patch').getAnimations().length === 0`)
-	// The kit keeps a commit button's amber edge while it is off, so Take is held to an off commit button.
-	if probe, commit, clear, take := b.eval(look+`(document.getElementById('probe-off'))`), b.eval(look+`(document.getElementById('probe-commit-off'))`), b.eval(look+`(document.getElementById('clear-all'))`), b.eval(look+`(document.getElementById('patch'))`); clear != probe || take != commit {
-		t.Errorf("disabled looks: Clear %v, Take %v, want the kit's %v and %v", clear, take, probe, commit)
+	// With empty boxes Take is a plain button (amber only with a route), so off it has the kit's plain disabled look.
+	if probe, commit, clear, take := b.eval(look+`(document.getElementById('probe-off'))`), b.eval(look+`(document.getElementById('probe-commit-off'))`), b.eval(look+`(document.getElementById('clear-all'))`), b.eval(look+`(document.getElementById('patch'))`); clear != probe || take != probe {
+		t.Errorf("disabled looks: Clear %v, Take %v, want the kit's %v (an off commit is %v)", clear, take, probe, commit)
 	}
 	b.eval(`document.getElementById('probe-off').remove(); document.getElementById('probe-commit-off').remove(); document.getElementById('patch').disabled = false; true`)
 

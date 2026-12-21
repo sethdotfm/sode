@@ -358,14 +358,16 @@ body {
   display: none;
 }
 
-/* Look: font size scales from the panel's --panel-fs and the cell's --cell-fs (both multipliers). Artwork sits
-   dimmed behind the caption so the state color still reads; it is only ever an <img> or a CSS background. */
+/* Look: font size scales from the panel's --panel-fs and the cell's --cell-fs (both multipliers). --sode-big lifts a
+   cell's text over the kit's scale so a panel reads from afar (owner). Artwork sits dimmed behind the caption so the
+   state color still reads; it is only ever an <img> or a CSS background. */
 .sode-panel__grid {
   font-size: calc(var(--bl-text-md) * var(--panel-fs, 1));
 }
 .sode-panel__cell {
-  --sode-grow: 6.5; /* text grows past its font size with the cell: 6.5cqi is 14px in a 215px cell */
-  font-size: calc(var(--bl-text-md) * var(--panel-fs, 1) * var(--cell-fs, 1));
+  --sode-big: 1.15; /* more would push a pending cell of three 16-character names out of a 120 px cell */
+  --sode-grow: 11; /* text grows past its font size with the cell: 11cqi is 24px in a 215px cell */
+  font-size: calc(var(--bl-text-md) * var(--sode-big) * var(--panel-fs, 1) * var(--cell-fs, 1));
   isolation: isolate;
   overflow: hidden;
   position: relative;
@@ -373,7 +375,10 @@ body {
 .sode-panel__cell small,
 .sode-panel__staged {
   font-size: min(
-    max(calc(var(--bl-text-xs) * var(--panel-fs, 1) * var(--cell-fs, 1)), calc(var(--sode-grow) * 0.8cqi * var(--panel-fs, 1) * var(--cell-fs, 1))),
+    max(
+      calc(var(--bl-text-xs) * var(--sode-big) * var(--panel-fs, 1) * var(--cell-fs, 1)),
+      calc(var(--sode-grow) * 0.8cqi * var(--panel-fs, 1) * var(--cell-fs, 1))
+    ),
     14cqi
   );
 }
@@ -397,11 +402,14 @@ body {
   font-size: min(max(1em, calc(var(--sode-grow) * 1cqi * var(--panel-fs, 1) * var(--cell-fs, 1))), 20cqi);
 }
 /* A staged destination: the staged source is smaller than the name, and the present source above it is struck through
-   (panelview.js). */
+   (panelview.js). Its cap is under the name's, so three long lines still fit a small cell at Scale 130. */
 .sode-panel__cell span.sode-panel__staged {
   font-size: min(
-    max(calc(var(--bl-text-sm) * var(--panel-fs, 1) * var(--cell-fs, 1)), calc(var(--sode-grow) * 0.93cqi * var(--panel-fs, 1) * var(--cell-fs, 1))),
-    20cqi
+    max(
+      calc(var(--bl-text-sm) * var(--sode-big) * var(--panel-fs, 1) * var(--cell-fs, 1)),
+      calc(var(--sode-grow) * 0.93cqi * var(--panel-fs, 1) * var(--cell-fs, 1))
+    ),
+    17cqi
   );
 }
 /* On the phone a panel of 8 columns has cells about 40 px wide, where the 14cqi and 20cqi caps give text of 4 to 6 px.
@@ -412,20 +420,33 @@ body {
 [data-layout="phone"] .sode-panel__cell small {
   font-size: max(
     var(--bl-text-2xs),
-    min(max(calc(var(--bl-text-xs) * var(--panel-fs, 1) * var(--cell-fs, 1)), calc(var(--sode-grow) * 0.8cqi * var(--panel-fs, 1) * var(--cell-fs, 1))), 14cqi)
+    min(
+      max(
+        calc(var(--bl-text-xs) * var(--sode-big) * var(--panel-fs, 1) * var(--cell-fs, 1)),
+        calc(var(--sode-grow) * 0.8cqi * var(--panel-fs, 1) * var(--cell-fs, 1))
+      ),
+      14cqi
+    )
   );
 }
 [data-layout="phone"] .sode-panel__cell span.sode-panel__staged {
   font-size: max(
     var(--bl-text-2xs),
-    min(max(calc(var(--bl-text-sm) * var(--panel-fs, 1) * var(--cell-fs, 1)), calc(var(--sode-grow) * 0.93cqi * var(--panel-fs, 1) * var(--cell-fs, 1))), 20cqi)
+    min(
+      max(
+        calc(var(--bl-text-sm) * var(--sode-big) * var(--panel-fs, 1) * var(--cell-fs, 1)),
+        calc(var(--sode-grow) * 0.93cqi * var(--panel-fs, 1) * var(--cell-fs, 1))
+      ),
+      20cqi
+    )
   );
 }
 [data-layout="phone"] .sode-panel__cell {
   padding: var(--bl-space-1);
 }
+/* As thick as a bold stroke of the text: the font's own line is a hairline. */
 .sode-panel__replaced {
-  text-decoration: line-through;
+  text-decoration: line-through 0.1em;
 }
 .sode-panel__take {
   --sode-grow: 10; /* the Take word is text-xl, about 1.6 times text-md */
@@ -1733,7 +1754,7 @@ body {
 .sode-side__sizerow {
   flex-wrap: wrap;
 }
-/* The Cell tab's Color row (editorcolor.js): the hex box, the picker and No color wrap in a narrow sidebar. */
+/* The Cell tab's Color row under the hex box (editorcolor.js): No color and the Saturated switch wrap in a narrow sidebar. */
 .sode-side__colorrow {
   align-items: center;
   display: flex;
