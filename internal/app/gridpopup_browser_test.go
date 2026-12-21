@@ -187,7 +187,8 @@ func TestChromeMainGridPopup(t *testing.T) {
 	b.waitFor("the search box holds the text", `document.querySelector('#grid-pop .sode-gridpanel__find-input').value === 'src 1'`)
 	b.eval(`document.querySelector('#grid-pop .sode-gridpanel__scroll').focus(); true`)
 	left := b.eval(`new Promise((r) => setTimeout(() => r(document.querySelector('#grid-pop .sode-gridpanel__scroll').scrollLeft), 1600))`).(float64)
-	realKey(b, "Escape", "Escape", 27)
+	// Ctrl+E, since Esc clears the search before it closes.
+	realKeyMods(b, "e", "KeyE", 69, modCtrl)
 	b.waitFor("closed", `document.getElementById('grid-pop').hidden`)
 	for _, id := range []string{"src", "dst"} {
 		b.eval(`document.getElementById('` + id + `').focus(); true`)
@@ -201,8 +202,15 @@ func TestChromeMainGridPopup(t *testing.T) {
 	if got := b.eval(`document.querySelector('#grid-pop .sode-gridpanel__scroll').scrollLeft`).(float64); got != left {
 		t.Errorf("reopened at scrollLeft %v, want %v as left", got, left)
 	}
+	popBox := `document.querySelector('#grid-pop .sode-gridpanel__find-input')`
+	b.eval(popBox + `.focus(); true`)
 	realKey(b, "Escape", "Escape", 27)
-	b.waitFor("closed again", `document.getElementById('grid-pop').hidden`)
+	b.waitFor("Esc in the box goes to the grid's keys and keeps the search", `!document.getElementById('grid-pop').hidden && `+popBox+`.value === 'src 1' && `+
+		`document.activeElement === document.querySelector('#grid-pop .sode-gridpanel__scroll')`)
+	realKey(b, "Escape", "Escape", 27)
+	b.waitFor("the next Esc clears the search", `!document.getElementById('grid-pop').hidden && `+popBox+`.value === ''`)
+	realKey(b, "Escape", "Escape", 27)
+	b.waitFor("the next Esc closes", `document.getElementById('grid-pop').hidden`)
 
 	// With the boxes empty, a press stages at the main page's levels and the main Take sends it.
 	b.eval(`(() => { const i = document.getElementById('lvl'); i.focus(); i.value = '3'; i.dispatchEvent(new Event('input', { bubbles: true })); i.blur(); return true; })()`)

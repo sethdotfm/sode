@@ -321,13 +321,20 @@ export function gridBody(ctx, first) {
     else if (act === 'prevMatch') findStep(kind, -1);
     else if (act === 'mode') findMode();
     else if (act === 'swap') boxes.input(kind === 'srcs' ? 'dsts' : 'srcs').focus();
-    else if (act === 'clear') {
-      find = clearFind(find, kind);
-      rebuild();
-      render();
-      // Back to the cursor. An embedded run gets its keys only with focus in the grid.
+    else if (act === 'leave') {
+      // Keyboard mode on the found names. An embedded run gets its keys only with focus in the grid.
+      keyed = true;
       g.scroll.focus({ preventScroll: true });
+      setCursor(cur);
     }
+  }
+
+  // The cursor keeps its item (arrange), which a Filter's end can move far out of view.
+  function unfind() {
+    find = clearFind(clearFind(find, 'srcs'), 'dsts');
+    rebuild();
+    render();
+    g?.reveal(cur);
   }
 
   // plan is what the confirm showed, or what Take sends with the box off (left: what it left out). An Undo goes to
@@ -732,7 +739,7 @@ export function gridBody(ctx, first) {
     if (e.defaultPrevented) return;
     // The Live Editor's own keys (editorlivemenu.js): editor undo, the rows clipboard and the Smart menu win over the run's.
     if (ui.editKey?.(e, { bar: barOf(cur), inControl: inControl(ui.grid), line: !!line })) return;
-    // A search box's own keys come before the grid's, so Esc there clears the box and does not drop picks.
+    // A search box's own keys come before the grid's, so Esc there leaves the box and does not drop picks.
     const box = boxes?.kindOf(e.target);
     if (box) {
       const boxAct = findBoxAction(e);
@@ -787,6 +794,7 @@ export function gridBody(ctx, first) {
       document.activeElement.blur();
       g?.scroll.focus({ preventScroll: true });
     } else if (act === 'unline' || act === 'unpick' || act === 'drop') clearStep(act);
+    else if (act === 'unfind') unfind();
     else if (act === 'unstage') {
       const xp = pointOf(cur, axes);
       if (xp && canStage()) unstageAt(xp);

@@ -1,0 +1,1 @@
+- Changed: on a Grid panel and in the Grid popup, Esc in a search box keeps the text and gives the keys to the grid. The next Esc clears the search, and in the popup the Esc after that closes it.

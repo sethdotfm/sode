@@ -223,6 +223,8 @@ func TestChromeGridPanelScale(t *testing.T) {
 	if glide["shown"] != true {
 		t.Error("after the glide SRC 2400 is not in view")
 	}
+	// The first Esc leaves the box, the second clears the search.
+	realKey(b, "Escape", "Escape", 27)
 	realKey(b, "Escape", "Escape", 27)
 	b.eval(`(() => { const sc = document.querySelector('.sode-gridpanel__scroll'); sc.scrollLeft = sc.scrollWidth; sc.scrollTop = sc.scrollHeight; return true; })()`)
 	b.waitFor("back at the far corner", gridXp(2499, 749)+` !== null`)

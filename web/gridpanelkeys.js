@@ -24,8 +24,9 @@ const ACTIONS = {
   enter: (c) => (c.canSend === false ? ACTIONS[' '](c) : c.staged && !c.inControl ? 'confirm' : null),
   f: free('levels'),
   // With nothing to clear, Kiosk mode's own Esc works. In a field (the Levels box) Esc only leaves it, so typing
-  // there never drops picks or staged routes.
-  escape: (c) => (c.inField ? 'leave' : clearAction(c)),
+  // there never drops picks or staged routes. A search (from a box's Esc, which leaves it) goes after the line and
+  // before the picks, so Esc steps box, search, then close (owner).
+  escape: (c) => (c.inField ? 'leave' : c.line ? 'unline' : c.finding ? 'unfind' : clearAction(c)),
   v: free('line'),
   ' ': (c) => (c.inControl || c.bar === 'corner' ? null : onBar(c) ? 'pick' : 'press'),
   x: named('add'),
@@ -91,12 +92,13 @@ export function gridKeyAction(e, ctx, isMac) {
   return ctx.line && act && !MOVES.has(act) && !LINE_KEEPS.has(act) ? null : act;
 }
 
-// Keys in a Source bar or Destination bar search box. Any other key is typing. Ctrl+Tab cannot be used: browsers
+// Keys in a Source bar or Destination bar search box. Any other key is typing. Esc leaves the box with its text and
+// gives the keys to the grid; the grid's next Esc clears the search ('unfind' above). Ctrl+Tab cannot be used: browsers
 // keep it, so Ctrl+/ switches the mode. Ctrl+J and Ctrl+K step as in every other list (listStep in keys.js).
 const BOX = {
   enter: 'nextMatch',
   'shift+enter': 'prevMatch',
-  escape: 'clear',
+  escape: 'leave',
   tab: 'swap',
   'shift+tab': 'swap',
   'ctrl+/': 'mode',
