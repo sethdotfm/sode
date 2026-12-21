@@ -1,7 +1,9 @@
 // Settings form fields: fill from S.cfg, read back for the one Save, check before save, and the live notes and
 // previews beside the fields. settingssave.js wraps the form as formSource, a save source of the one Save.
 
-import { $, el, S, icon, routerData, labelText, setTip } from './core.js';
+import { $, el, S, routerData, labelText, setTip } from './core.js';
+import { colorPicker } from './formbits.js';
+import { isTypedHex, toHex } from './hexcolor.js';
 import { levelColor, levelSlot } from './levelview.js';
 import { levelDefaultOf } from './levels.js';
 import { resolve, toGlobal } from './prefs.js';
@@ -79,9 +81,9 @@ export function readSettings() {
 // The router settings check themselves (settingsrouterdetail.js).
 
 export function formProblem(c) {
-  const badColor = [...$('cfg-colors').querySelectorAll('input.bl-input')].find((f) => f.value.trim() && !HEX.test(f.value.trim()));
+  const badColor = [...$('cfg-colors').querySelectorAll('input.bl-input')].find((f) => f.value.trim() && !isTypedHex(f.value));
   if (badColor) return { text: `${badColor.getAttribute('aria-label')} must be hex, like #3a7bd5.`, node: badColor };
-  const badRole = roleColorFields().find((f) => f.value.trim() && !HEX.test(f.value.trim()));
+  const badRole = roleColorFields().find((f) => f.value.trim() && !isTypedHex(f.value));
   if (badRole) return { text: `${colorName(badRole)} must be hex, like #3a7bd5.`, node: badRole };
   const hidden = hiddenProblem(c.hiddenDsts, c.hiddenDstsRouter, S.routers.length);
   if (hidden) return { text: `Hidden destinations in History: ${hidden.text}`, node: $(hidden.router ? 'cfg-hidden-router' : 'cfg-hidden') };
@@ -90,16 +92,10 @@ export function formProblem(c) {
   return null;
 }
 
-const HEX = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i;
-const toHex = (v) => {
-  const h = v.trim().replace(/^#/, '').toLowerCase();
-  return '#' + (h.length === 3 ? [...h].map((c) => c + c).join('') : h);
-};
-
 const swatchOf = (ui) => (ui === 1 ? 'video' : String(((ui - 2) % 16) + 1).padStart(2, '0'));
 // The slot of a position in the color its box gives now, else its default. Every level pick, slot and Grid pie of that
 // position shows this color.
-const shownLevel = (ui, v) => ({ label: String(ui), swatch: swatchOf(ui), color: HEX.test(v.trim()) ? toHex(v) : levelDefaultOf(S.levelDefaults, ui) });
+const shownLevel = (ui, v) => ({ label: String(ui), swatch: swatchOf(ui), color: toHex(v) || levelDefaultOf(S.levelDefaults, ui) });
 
 function defaultHex(ui) {
   if (levelDefaultOf(S.levelDefaults, ui)) return levelDefaultOf(S.levelDefaults, ui);
@@ -114,28 +110,8 @@ function defaultHex(ui) {
 // A hex box's name: its aria-label (a Level colors slot), else its label.
 const colorName = (f) => f.getAttribute('aria-label') || labelText(form.querySelector(`label[for="${f.id}"]`));
 
-// The native picker for a hex box. The color input stays in layout (invisible) so the picker opens at the button.
-function colorPick(f) {
-  const pick = el('input', { type: 'color', class: 'sode__colorpick-under', tabIndex: -1, 'aria-hidden': 'true' });
-  const b = el('button', 'bl-btn bl-btn--icon', icon('palette'));
-  b.type = 'button';
-  setTip(b, 'Pick a color');
-  b.setAttribute('aria-label', `Pick ${colorName(f).toLowerCase()}`);
-  b.addEventListener('click', () => {
-    const v = f.value.trim() || f.placeholder;
-    pick.value = HEX.test(v) ? toHex(v) : '#000000';
-    try {
-      pick.showPicker();
-    } catch {
-      pick.click();
-    }
-  });
-  pick.addEventListener('input', () => {
-    f.value = pick.value;
-    f.dispatchEvent(new Event('input'));
-  });
-  return el('span', 'sode__colorpick-wrap', b, pick);
-}
+// The native picker for a hex box.
+const colorPick = (f) => colorPicker(f, { label: `Pick ${colorName(f).toLowerCase()}` }).node;
 
 // Each slot is a position: level 1 of every router takes slot 1, whatever its numbering shows.
 function renderColors(vals) {
@@ -155,7 +131,7 @@ function renderColors(vals) {
     if (tip) f.setAttribute('aria-description', tip);
     f.addEventListener('input', () => {
       levelColor(slot, shownLevel(ui, f.value));
-      f.classList.toggle('bl-input--invalid', f.value.trim() !== '' && !HEX.test(f.value.trim()));
+      f.classList.toggle('bl-input--invalid', f.value.trim() !== '' && !isTypedHex(f.value));
       renderColorsError();
     });
     rows.push(el('div', 'sode__color', slot, f, colorPick(f)));
@@ -209,7 +185,7 @@ function renderRoleColorsError() {
 for (const f of roleColorFields()) {
   f.after(colorPick(f));
   f.addEventListener('input', () => {
-    f.classList.toggle('bl-input--invalid', f.value.trim() !== '' && !HEX.test(f.value.trim()));
+    f.classList.toggle('bl-input--invalid', f.value.trim() !== '' && !isTypedHex(f.value));
     renderRoleColorsError();
   });
 }

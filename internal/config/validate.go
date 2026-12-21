@@ -38,12 +38,12 @@ func (c Config) Validate() error {
 		}
 	}
 	for i, v := range c.LevelColors {
-		if !hexColor(v) {
+		if !HexColor(v) {
 			bad("level %d color %q must be a hex color like #3a7bd5", i+1, v)
 		}
 	}
 	for _, p := range c.roleColors() {
-		if !hexColor(*p.v) {
+		if !HexColor(*p.v) {
 			bad("the %s color %q must be a hex color like #3a7bd5", p.name, *p.v)
 		}
 	}

@@ -9,7 +9,8 @@ import { KINDS, PRESET_SCOPES } from './panelrules.js';
 import { artOf, ART_B_CHOICES } from './panellook.js';
 import { SHOW_PARTS } from './pagecells.js';
 import { FONT_MIN, FONT_MAX } from './sidebarrules.js';
-import { CELL_COLOR, CELL_TONES } from './cellcolor.js';
+import { CELL_TONES } from './cellcolor.js';
+import { isHex } from './hexcolor.js';
 
 export const CLIP_MARK = 'sode-panel-cells';
 export const CLIP_VERSION = 1;
@@ -46,7 +47,7 @@ const CELL_FIELDS = {
   artB: (v) => ART_B_CHOICES.includes(v),
   hideText: (v) => typeof v === 'boolean',
   fontSize: (v) => Number.isInteger(v) && v >= FONT_MIN && v <= FONT_MAX,
-  color: (v) => typeof v === 'string' && CELL_COLOR.test(v),
+  color: isHex,
   tone: (v) => CELL_TONES.includes(v),
 };
 

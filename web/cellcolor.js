@@ -4,15 +4,15 @@
 // own color always wins.
 import { SHOW_KINDS } from './panelrules.js';
 import { inkOn } from './rolecolorrules.js';
+import { isHex } from './hexcolor.js';
 
-// Keep in step with cellColorRe and checkCellColors in internal/app/panelpagelist.go.
-export const CELL_COLOR = /^#[0-9a-f]{6}$/i;
+// Keep in step with checkCellColors in internal/app/panelpagelist.go.
 export const CELL_TONES = ['muted', 'solid'];
 
 // { c, tone, ink } or null for the kit look. A solid fill is the same in both themes, so its ink is worked out here
 // (the role colors' ink). A muted fill mixes into the theme's control fill, so sodecolors.css works out its ink.
 export function cellColorOf(cell) {
-  if (!SHOW_KINDS.includes(cell?.kind) || !CELL_COLOR.test(cell.color ?? '')) return null;
+  if (!SHOW_KINDS.includes(cell?.kind) || !isHex(cell.color)) return null;
   const c = cell.color.toLowerCase();
   const tone = cell.tone === 'solid' ? 'solid' : 'muted';
   return { c, tone, ink: tone === 'solid' ? inkOn(c) : null };
@@ -20,7 +20,7 @@ export function cellColorOf(cell) {
 
 // The cell fields for the Cell tab's choice. Muted is the default, so it is not stored; no color takes the tone with it.
 export function colorPatch({ color = '', tone = 'muted' }) {
-  const c = CELL_COLOR.test(color) ? color.toLowerCase() : undefined;
+  const c = isHex(color) ? color.toLowerCase() : undefined;
   return { color: c, tone: c && tone === 'solid' ? 'solid' : undefined };
 }
 

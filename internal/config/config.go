@@ -332,8 +332,9 @@ func (c *Config) roleColors() []roleColor {
 	return []roleColor{{"source", &c.SourceColor}, {"destination", &c.DestinationColor}, {"preset", &c.PresetColor}, {"take", &c.TakeColor}}
 }
 
-// hexColor: "" or #rrggbb in lower case, as normColor writes it.
-func hexColor(v string) bool {
+// HexColor: "" or #rrggbb in lower case, as normColor writes it. The one hex check for config colors and a panel cell's
+// color; keep in step with web/hexcolor.js.
+func HexColor(v string) bool {
 	h, ok := strings.CutPrefix(v, "#")
 	return v == "" || ok && len(h) == 6 && strings.Trim(h, "0123456789abcdef") == ""
 }

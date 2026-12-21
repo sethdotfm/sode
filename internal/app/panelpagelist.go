@@ -11,6 +11,8 @@ import (
 	"unicode/utf8"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/sethdotfm/sode/internal/config"
 )
 
 // A panel's Pages (ADR 0007, GLOSSARY.md Page). A Page's number is its place in the list; its id never changes,
@@ -130,8 +132,6 @@ func checkPages(pages []PanelPage, rows, cols int) ([]PanelPage, error) {
 // SHOW_KINDS in web/panelrules.js.
 var colorCellKinds = []string{"current", "panelName", "instanceName", "pageName", "info"}
 
-var cellColorRe = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
-
 // checkCellColors judges a display cell's `color` (#rrggbb, stored in lowercase) and `tone` (muted, the default, or
 // solid). A tone needs a color. pages is checkPages' copy: a changed cell is a copy, since the map can be a stored
 // panel's.
@@ -150,7 +150,7 @@ func checkCellColors(pages []PanelPage) error {
 				return fmt.Errorf("only a Current Source, Panel Name, Instance Name, Page Name or Info cell has a color, not a %s cell", kind)
 			case !hasColor:
 				return errors.New("a cell's tone needs a color")
-			case !cellColorRe.MatchString(color):
+			case color == "" || !config.HexColor(strings.ToLower(color)):
 				return errors.New("a cell's color is hex, like #3a7bd5")
 			case hasTone && t != "muted" && t != "solid":
 				return errors.New(`a cell's tone is "muted" or "solid"`)

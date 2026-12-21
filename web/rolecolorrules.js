@@ -2,6 +2,7 @@
 // colors). Pure, Node-tested. rolecolors.js puts the result on <html>; sodecolors.css maps it onto the kit's tokens.
 
 import { inkFor } from './levels.js';
+import { isHex } from './hexcolor.js';
 
 // kind: the name in the --sode-<kind>-* properties and the data-sode-<kind> mark; key: the config key.
 export const ROLE_KINDS = Object.freeze([
@@ -11,7 +12,6 @@ export const ROLE_KINDS = Object.freeze([
   { kind: 'take', key: 'takeColor' },
 ]);
 
-const HEX6 = /^#[0-9a-f]{6}$/;
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const lum = (hex) => {
   const [r, g, b] = rgb(hex).map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
@@ -47,7 +47,7 @@ export function roleColorVars(cfg) {
   const out = {};
   for (const { kind, key } of ROLE_KINDS) {
     const c = String(cfg?.[key] || '').toLowerCase();
-    if (!HEX6.test(c)) continue;
+    if (!isHex(c)) continue;
     const ink = inkOn(c);
     out[kind] = { c, hover: mix(c, ink === '#fff' ? '#000000' : '#ffffff', 0.15), ink };
   }
