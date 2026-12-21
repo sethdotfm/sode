@@ -221,6 +221,12 @@ const subsequence = (text, word) => {
   return false;
 };
 
+// A kind with a list behind it matches its kind word ("Preset", "Presets"), so the word lists every item of that kind.
+// The start of the word matches from KIND_MIN letters. A name hit ranks above a kind hit.
+const KIND_MIN = 3;
+const KIND_WORD = Object.fromEntries(CHIP_CATEGORIES.map((c) => [c, CATEGORY_LABEL[c].toLowerCase()]));
+const KIND_SCORE = 30;
+
 // How well one word matches an entry: 0 is no match. A typed number matches the number a person sees.
 export function wordScore(e, word) {
   const label = e.label.toLowerCase();
@@ -231,6 +237,7 @@ export function wordScore(e, word) {
   else if (label.includes(word)) best = 40;
   else if (word.length > 1 && subsequence(label, word)) best = 15;
   if (e.alias?.includes(word)) best = Math.max(best, 40);
+  if (word.length >= KIND_MIN && KIND_WORD[e.category]?.startsWith(word)) best = Math.max(best, KIND_SCORE);
   if (e.num !== undefined && String(e.num).toLowerCase() === word) best = Math.max(best, 70);
   if (/^\d+$/.test(word) && e.num !== undefined) {
     // A prefixed number (B.12) matches its digits too.

@@ -374,3 +374,27 @@ test('the pair also takes two merged cells, or a merged cell and an empty square
     [1, 3, 1, 1, 'nextPage'],
   ]);
 });
+
+test('a kind word lists every item of that kind, also while it is typed, and a name hit ranks first', () => {
+  const list = [
+    ...findEntries({ ...names, sources: [...names.sources, { n: 3, name: 'Presenter' }] }, presets, null),
+    ...pageEntries([{ id: 'aa', name: 'Studio' }]),
+  ];
+  const of = (q, category) =>
+    rankFind(list, q)
+      .filter((e) => e.category === category)
+      .map((e) => e.label);
+  assert.deepEqual(of('Preset', 'preset'), ['Night', 'Show open']);
+  assert.deepEqual(of('presets', 'preset'), ['Night', 'Show open']);
+  assert.deepEqual(of('pres', 'preset'), ['Night', 'Show open'], 'a kind word matches as it is typed');
+  assert.equal(rankFind(list, 'pres')[0].label, 'Presenter', 'a name hit ranks above a kind hit');
+  assert.deepEqual(of('Source', 'source'), ['Camera 1', 'Camera 2', 'Graphics', 'Presenter']);
+  assert.deepEqual(of('destination', 'destination'), ['Monitor A', 'Monitor B']);
+  assert.deepEqual(of('page', 'page'), ['Studio']);
+  assert.deepEqual(
+    rankFind(list, 'source cam').map((e) => e.label),
+    ['Camera 1', 'Camera 2'],
+    'a kind word and a name word narrow together',
+  );
+  assert.deepEqual(of('pr', 'preset'), [], 'two letters are too few to match a kind');
+});
