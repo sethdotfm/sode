@@ -133,7 +133,8 @@ func TestChromeLockPadLayout(t *testing.T) {
 			t.Errorf("%s (top %.1f) is not under %s (bottom %.1f)", order[i], down.Top, order[i-1], up.Bottom)
 		}
 	}
-	b.gapY("the site name to the Name box is the column's gap", "--bl-space-7", ".sode-lock__brand", ".sode-lock__namefield")
+	// The pre-refresh Lock's own gap (lock.css, ADR 0014 addendum 2026-12-21).
+	b.gapY("the site name to the Name box is the column's gap", "1rem", ".sode-lock__brand", ".sode-lock__namefield")
 	// A1-12: Sign in in words with the check icon, as high as a digit, the kit's own disabled look.
 	if got := b.eval(`(() => { const k = document.querySelector('.sode-lock__key[data-key="enter"]'); return [k.textContent.trim(), k.hasAttribute('aria-label'), !!k.querySelector('svg.bl-icon use[href="#bl-i-check"]'), k.disabled]; })()`).([]any); fmt.Sprint(got) != "[Sign in false true true]" {
 		t.Errorf("the last key (text, its own aria-label, check icon, off) is %v", got)

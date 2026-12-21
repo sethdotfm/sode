@@ -121,7 +121,6 @@ const SIZE = /^bl-modal--(xs|sm|md|lg|fit)$/;
 const UNSIZED = {
   'index.html': { n: 1, why: "the phone's bottom sheet spans the screen (mobile.css .sode-m__sheet)" },
   'gridpopup.js': { n: 1, why: 'the Grid popup fills the window but for a margin (gridpopup.css)' },
-  'lock.js': { n: 1, why: "the Lock's pad box sits on the full-page Lock, not on a scrim (lock.css)" },
   'palette.js': { n: 1, why: 'the Palette is wider than bl-modal--lg, in step with the window (palette.css)' },
   'tiepicker.js': { n: 1, why: 'the Tie line picker and its confirm page are one large box (tiepicker.css)' },
   'tieconfirm.js': { n: 1, why: 'the tie confirm page has the size of the Tie line picker (tiepicker.css)' },

@@ -660,3 +660,13 @@ Types:
 - **Workaround:** The addon holds a ghost icon button, as the Show PIN eye does (web/pinshow.js). `.sode__colorpick-wrap` sets the addon's padding to 0 and `.sode__colorpick` gives the button the box's inner height, so the button fills the addon.
 - **Found by:** agent
 - **Reported:** no
+
+### 2026-12-21 · gap · The Lock is not a dialog
+
+- **Kit version:** 0.2.2
+- **Where:** web/lock.css, web/lock.js
+- **What happened:** The owner wants the Lock as it was before the kit (owner 2026-12-21). It is a frosted overlay over the whole window in an accent frame that grows in, with a large title and a PIN pad. The kit has a dialog on a scrim, but no lock screen and no PIN pad.
+- **What was expected:** A lock screen part: a full-window overlay with a frame and its motion, a title, and a PIN pad of kit buttons, with an offline state.
+- **Workaround:** lock.css draws the overlay, the frame, the motion and the sizes on Sode classes. The keys stay kit buttons. The root keeps `bl-modal-backdrop` for key handling. Its kitlook `ALLOW` entry is "Pre-refresh Lock" (ADR 0014 addendum, 2026-12-21).
+- **Found by:** person
+- **Reported:** no

@@ -78,6 +78,18 @@ Considered: one color per item or per profile, named sets and name rules. Reject
 
 Cell colors: the owner asked for a color of its own on each display cell of a Buttons panel (2026-12-20). A fill cannot be drawn without a look, so this needs an `ALLOW` entry, "Cell colors" (3). The owner accepted it on 2026-12-21, and also the fills and ink of "Role colors: fills and ink" (15).
 
+## Owner decision (2026-12-21): The pre-refresh Lock
+
+The owner did not like the Lock as a kit dialog: "I don't like the new lock screen, can we use the old one? Like pre UI refresh." After a look at the old Lock, the owner added: "if we just update the shadows and round the keys a bit we will be in good shape." This exception is for the Lock and its PIN pad only (`web/lock.js`, `web/lock.css`, `web/lockbrand.js`).
+
+- A frosted overlay covers the whole window, with no dialog box. The root keeps `bl-modal-backdrop`, so that key handlers skip it.
+- A frame in the accent goes round the window. Offline, the frame is red and the kit's `bl-state-offline` stays on. This is the one place where a locked state shows a color.
+- The old motion comes back. The frame and the blur grow in over 700ms, then the pad fades in, and the chip slides with the frame. The way out takes 1.5 times as long.
+- The old sizes and spacing come back, in rem, so Density does not change them. The pad is a little wider than before, so a 24-character name fits.
+- The keys are the kit's buttons with the kit's corners and shadow. Sign in is `bl-btn--ok` and Cancel is `bl-btn--outline`. The old keys were one grey.
+
+New `ALLOW` entry in `web/test/kitlook.test.mjs`: "Pre-refresh Lock" (40). The Lock's motion moved there from "Motion restored". KIT-FEEDBACK.md: The Lock is not a dialog.
+
 ## What does not change
 
 - The dark cockpit: a normal, healthy state shows no color.

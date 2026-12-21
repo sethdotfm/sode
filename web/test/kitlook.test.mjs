@@ -479,12 +479,21 @@ export const ALLOW = [
     ref: 'KIT-FEEDBACK.md: No motion for a part that opens on hover',
   },
   {
+    name: 'Pre-refresh Lock',
+    file: /^lock\.css$/,
+    sel: /sode-lock|:root$/,
+    prop: /^(--sode-lock-(motion|out)|-webkit-backdrop-filter|backdrop-filter|background|border(-color|-width)?|color|font-(size|weight)|letter-spacing|opacity|transition(-delay|-duration)?|animation)$/,
+    max: 40,
+    why: 'owner 2026-12-21: the pre-refresh Lock. A frosted overlay whose accent frame and blur grow in, red offline, its pad fading in after; the chip slides with the frame. A large spaced "Sode", a tall Name box and large digits on the kit\'s keys',
+    ref: 'ADR 0014 addendum 2026-12-21; KIT-FEEDBACK.md: The Lock is not a dialog',
+  },
+  {
     name: 'Motion restored',
     file: /^(base|history|lock|mobile)\.css$/,
     sel: /sode-fade-out|^:root$|sode__banner\b|sode-banner-in|sode-lock|sode__chip-key|sode-m__[a-z]+-face|sode-shake|sode-m__shake/,
     prop: /^(--sode-motion-out|animation|opacity|transform|transition(-delay)?)$/,
-    max: 27,
-    why: 'owner 2026-12-19: motion restored. A popup fades as it closes, a result opens and closes its row, the Lock fades its scrim, box and pad in and out as one (owner 2026-12-21) and turns its chevron, a Bookmark key hint fades in, a phone card slides and a refused entry shakes. The kit has motion tokens but no classes for these',
+    max: 18,
+    why: 'owner 2026-12-19: motion restored. A popup fades as it closes, a result opens and closes its row, the Lock bar turns its chevron, a Bookmark key hint fades in, a phone card slides and a refused entry shakes. The kit has motion tokens but no classes for these',
     ref: 'KIT-FEEDBACK.md: No motion for a part that opens on hover',
   },
   {
