@@ -1,0 +1,1 @@
+- Changed: Buttons panel cells show larger text. The struck-through source of a staged route has a thicker line that agrees with the bold text.
