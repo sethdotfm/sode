@@ -21,7 +21,7 @@ func gridConfirm(b *tab) {
 	b.waitFor("the take confirm", `!document.getElementById('confirm').hidden`)
 	b.waitFor("the confirm lockout ends", `!document.getElementById('confirm-ok').disabled`)
 	b.eval(`(() => {
-		const k = /\((\w)\)/.exec(document.getElementById('confirm-ok').textContent)[1].toLowerCase();
+		const k = document.querySelector('#confirm-ok .sode__key').textContent.toLowerCase();
 		document.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
 	})()`)
 	b.waitFor("the confirm closes", `document.getElementById('confirm').hidden`)

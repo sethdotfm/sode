@@ -743,7 +743,7 @@ func (au *audit) answerConfirm() bool {
 	if !au.wait("the confirm unlocks", `!document.getElementById('confirm').hidden && !document.getElementById('confirm-ok').disabled`) {
 		return false
 	}
-	au.js(`(() => { const k = /\((\w)\)/.exec(document.getElementById('confirm-ok').textContent)?.[1]?.toLowerCase();
+	au.js(`(() => { const k = /^\w$/.exec(document.querySelector('#confirm-ok .sode__key')?.textContent)?.[0]?.toLowerCase();
 		if (k) document.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })); else document.getElementById('confirm-ok').click(); return true; })()`)
 	return au.wait("the confirm closes", `document.getElementById('confirm').hidden`)
 }

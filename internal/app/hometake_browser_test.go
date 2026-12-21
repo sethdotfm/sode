@@ -128,9 +128,9 @@ func TestChromeMainOneTake(t *testing.T) {
 	if body := b.eval(`document.getElementById('confirm-body').textContent`).(string); !strings.Contains(body, "3 destinations") || !strings.Contains(body, "DSM1") {
 		t.Fatalf("the confirm says %q, want the 2 staged routes and the boxes' route", body)
 	}
-	// The letter shows only in the sentence and on the button: the take Confirm has no key cap.
+	// The sentence names the letter; the key cap is on the button only, not in the body.
 	if capped := b.eval(`!!document.querySelector('#confirm-body .sode__key, #confirm-body kbd')`); capped != false {
-		t.Fatalf("the confirm draws a key cap, want the letter in the sentence and on the button only")
+		t.Fatalf("the confirm draws a key cap, want the letter in the sentence and the cap on the button")
 	}
 	// The Confirm keeps the boxes' route apart from the staged routes, which each say Staged, and names every
 	// destination in its question.

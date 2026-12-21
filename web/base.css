@@ -463,6 +463,12 @@
   border-color: var(--bl-edge);
   color: var(--bl-text-disabled);
 }
+/* On a Take button the cap is the button's key: smaller, so it fits the button's height. */
+.bl-btn > .sode__key {
+  font-size: var(--bl-text-xl);
+  margin-left: var(--bl-space-2);
+  padding: 0 var(--bl-space-3);
+}
 
 /* The bar scrolls sideways past its container (scrollbar style in desktop.css). Its swatches and gap are the main
    page picks', so a level has one look on every screen (O2). */

@@ -104,10 +104,10 @@ func TestChromeSeamRoleColors(t *testing.T) {
 	b.waitFor("the Confirm", `!document.getElementById('confirm').hidden`)
 	b.waitFor("the Confirm lockout ends", `!document.getElementById('confirm-ok').disabled`)
 	has("the Confirm button shows the Take color", "#confirm-ok", "backgroundColor", take)
-	if capped := b.eval(`!!document.querySelector('#confirm kbd, #confirm .sode__key')`); capped != false {
-		t.Error("the Confirm draws a key cap, want the letter only in the sentence and on the button")
+	if capped := b.eval(`!!document.querySelector('#confirm-body kbd, #confirm-body .sode__key')`); capped != false {
+		t.Error("the Confirm body draws a key cap, want the letter in the sentence and the cap on the button")
 	}
-	if got := b.eval(`(() => { const k = /\((\w)\)/.exec(document.getElementById('confirm-ok').textContent)?.[1];
+	if got := b.eval(`(() => { const k = document.querySelector('#confirm-ok .sode__key')?.textContent;
 		return !!k && [...document.querySelectorAll('#confirm-body .sode__prompt strong')].some((s) => s.textContent === k); })()`); got != true {
 		t.Error("the Confirm sentence does not name the button's letter in bold")
 	}

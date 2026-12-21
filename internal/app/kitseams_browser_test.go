@@ -171,7 +171,7 @@ const noGuard = `(!performance.getEntriesByType('resource').some((e) => /\/guard
 
 // takeConfirm waits for the churning-letter confirm, checks its letter, and answers it.
 func takeConfirm(b *tab, where string) {
-	b.waitFor(where+": the confirm asks for its churning letter", `!document.getElementById('confirm').hidden && /\(\w\)/.test(document.getElementById('confirm-ok').textContent) && document.getElementById('confirm-ok').classList.contains('bl-btn--commit')`)
+	b.waitFor(where+": the confirm asks for its churning letter", `!document.getElementById('confirm').hidden && /^\w$/.test(document.querySelector('#confirm-ok .sode__key')?.textContent) && document.getElementById('confirm-ok').classList.contains('bl-btn--commit')`)
 	gridConfirm(b)
 }
 

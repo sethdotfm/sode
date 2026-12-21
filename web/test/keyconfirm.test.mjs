@@ -54,7 +54,7 @@ const key = (k, extra = {}) => ({ key: k, preventDefault() {}, stopPropagation()
 const shownKey = () =>
   dom
     .get('confirm-ok')
-    .textContent.match(/\((\w)\)$/)[1]
+    .textContent.match(/ (\w)$/)[1]
     .toLowerCase();
 
 function setup(S, opts = {}) {
@@ -114,7 +114,7 @@ test('keyConfirm: Esc closes with the plan; Enter takes only when the caller all
   const plan = { verb: 'undo', items: [] };
   c.open(plan);
   assert.equal(dom.get('confirm-title').textContent, 'Confirm undo');
-  assert.match(dom.get('confirm-ok').textContent, /^Undo \([A-Z]\)$/);
+  assert.match(dom.get('confirm-ok').textContent, /^Undo [A-Z]$/);
   c.key(key('Escape'));
   assert.deepEqual(got.close, [[plan, true]]);
   c.open(plan);

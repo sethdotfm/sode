@@ -1,1 +1,1 @@
-- Changed: The Confirm dialog no longer draws the big white key cap. The sentence and the button still show the letter, and the lockout still applies.
+- Changed: The take Confirm and the tie confirm show the confirm letter as a key cap on the Take button, in place of "(X)". The sentence names the letter in bold, and the lockout still applies.

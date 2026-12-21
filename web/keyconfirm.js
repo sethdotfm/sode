@@ -46,12 +46,14 @@ export function keyConfirm({ prompt, verb: verbOf, summary, enter = () => false,
       if (!cur && a && a !== document.body && !$('confirm').contains(a)) back = a;
       const key = churnKey(lastKey);
       lastKey = key;
-      // The letter is bold text in the sentence and shows on the button; this Confirm has no key cap.
+      // The letter is bold text in the sentence; its key cap is on the button.
       const keyEl = el('strong', null, key.toUpperCase());
+      const cap = el('kbd', 'sode__key sode__key--locked', key.toUpperCase());
       const verb = verbOf(plan);
       $('confirm-title').textContent = `Confirm ${verb}`;
       $('confirm-body').replaceChildren(...summary(plan, { prot, spaceHint }), el('div', 'sode__prompt', ...prompt(keyEl, plan)));
-      $('confirm-ok').textContent = `${verb[0].toUpperCase()}${verb.slice(1)} (${key.toUpperCase()})`;
+      $('confirm-ok').replaceChildren(`${verb[0].toUpperCase()}${verb.slice(1)} `, cap);
+      $('confirm-ok').setAttribute('aria-keyshortcuts', key.toUpperCase());
       $('confirm-ok').disabled = true;
       commitLook($('confirm-ok'));
       $('confirm').hidden = false;
@@ -63,6 +65,7 @@ export function keyConfirm({ prompt, verb: verbOf, summary, enter = () => false,
         prot,
         key,
         lock: lockout(() => {
+          cap.classList.remove('sode__key--locked');
           $('confirm-ok').disabled = false;
           commitLook($('confirm-ok'));
         }, cfg()),

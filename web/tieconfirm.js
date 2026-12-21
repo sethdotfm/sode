@@ -71,20 +71,23 @@ export function reviewTake(o) {
   cur?.lock.cancel();
   const key = churnKey(lastKey);
   lastKey = key;
-  const keyEl = el('kbd', 'sode__key sode__key--locked', key.toUpperCase());
+  // The letter is bold text in the sentence; its key cap is on the button, as in the take Confirm.
+  const keyEl = el('strong', null, key.toUpperCase());
+  const cap = el('kbd', 'sode__key sode__key--locked', key.toUpperCase());
   const n = o.picks.reduce((a, p) => a + p.names.length, 0);
   ui.count.textContent = [o.head, `${n} ${n === 1 ? 'tie line' : 'tie lines'}`].filter(Boolean).join(': ');
   const hint = o.back ? 'Esc goes back to the tie lines and keeps your choices.' : 'Esc cancels.';
   ui.body.replaceChildren(...o.picks.flatMap(routeNodes), el('div', 'sode__prompt', 'Press ', keyEl, ' to take.', el('span', 'bl-hint sode__hint', hint)));
   ui.back.hidden = !o.back;
-  ui.take.textContent = `Take (${key.toUpperCase()})`;
+  ui.take.replaceChildren('Take ', cap);
+  ui.take.setAttribute('aria-keyshortcuts', key.toUpperCase());
   ui.take.disabled = true;
   commitLook(ui.take, true);
   cur = {
     o,
     key,
     lock: lockout(() => {
-      keyEl.classList.remove('sode__key--locked');
+      cap.classList.remove('sode__key--locked');
       ui.take.disabled = false;
       commitLook(ui.take);
     }),
