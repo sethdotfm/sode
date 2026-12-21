@@ -449,12 +449,17 @@
 }
 [data-layout="phone"] .sode-preview__table,
 [data-layout="phone"] .sode-preview__table > tbody,
-[data-layout="phone"] .sode-preview__table > tbody > tr,
-[data-layout="phone"] .sode-preview__table > tbody > tr > td {
+[data-layout="phone"] .sode-preview__table > tbody > tr {
   display: block;
   min-width: 0;
-  overflow-wrap: anywhere;
   width: auto;
+}
+/* A cell is a one-cell table box: the kit's cell height is then its least height, so a cell of many swatches grows. */
+[data-layout="phone"] .sode-preview__table > tbody > tr > td {
+  display: table;
+  overflow-wrap: anywhere;
+  table-layout: fixed;
+  width: 100%;
 }
 [data-layout="phone"] .sode-preview__table > thead {
   display: none;
