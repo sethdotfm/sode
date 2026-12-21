@@ -215,8 +215,17 @@ These carry no word from an `_Avoid_` line, so nothing is owed.
   - `settings.haptics`: read-only legacy. It is ignored, so an old file still loads.
   - `settings.fullscreen`, `settings.landscape`.
   - Cell `art`, `artB`, `fontSize` and `hideText`.
+  - Cell `color` and `tone` on a display cell (`current`, `panelName`, `instanceName`, `pageName` or `info`): `color` is `#rrggbb` in lower case. `tone` is `solid` (Saturated in the Cell tab) or absent for Muted, and it needs a color. Push, Copy, a copied block, export and import keep both.
 
   `hideText` is true to hide the text under artwork, false only to show it against the item's Default artwork, and removed to follow the default. Level subsets show as lit level buttons in the editor (the main page's picker), and the stored `levels` stay as before (removed for every level). `art` holds `icon:<name>`, `lib:<id>` (an Icon library icon; an id the library does not hold saves and draws nothing) or an artwork id. `artB` is Icon B, one of `0` to `16` or `A` to `Z`, drawn beside Icon A. It is removed when cleared, and a cell without it loads as before.
+
+## Role colors (new, no retired word)
+
+Settings > Look and feel > Role colors (ADR 0014 addendum, 2026-12-20).
+
+- Config keys `sourceColor`, `destinationColor`, `presetColor` and `takeColor` in `config.yaml` and the hello: `#rrggbb` in lower case, or empty for the kit's color. They save with the one Save.
+- `localStorage` key `sode-role-colors`: a JSON copy of the four keys from the last hello, so the first paint shows the chosen colors (`web/rolecolors.js`).
+- Page marks `data-sode-source`, `data-sode-destination`, `data-sode-preset` and `data-sode-take` on `<html>`, with the custom properties `--sode-<kind>-c`, `--sode-<kind>-hover` and `--sode-<kind>-ink`. Nothing stores them.
 
 ## Enforcement
 

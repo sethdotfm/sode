@@ -332,7 +332,10 @@ The Levels box (see Patch boxes) as a Grid panel shows it, in the band over the 
 The two modes of a Grid panel's search boxes. Find marks the names that match and moves to them; Filter shows only the names that match. A switch beside the boxes changes the mode. Not the same as a History Filter.
 
 **Cell color**:
-A display cell's own color on a Buttons panel, set in the editor's Cell tab. The display cells are Current Source, Panel Name, Instance Name, Page Name and Info. Muted mixes it into the control fill and Solid fills the cell with it. A Role color never replaces it.
+A display cell's own color on a Buttons panel, set in the editor's Cell tab. The display cells are Current Source, Panel Name, Instance Name, Page Name and Info. Muted mixes it into the control fill and Saturated fills the cell with it. A Role color never replaces it.
+
+**Role colors**:
+The Settings section in Look and feel where an Administrator chooses one color each for Source, Destination, Preset and Take, for every page and panel. A blank color keeps the kit's color. The Take color is also the color of an unsaved Save. Not the same as a Level color or a Cell color.
 
 **Currently**:
 The source that a destination has now, as the take confirm and the Current Source cell show it.
