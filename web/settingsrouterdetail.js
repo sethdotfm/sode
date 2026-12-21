@@ -54,6 +54,7 @@ import {
   valueText,
 } from './routerdetailrules.js';
 import { tone } from './tones.js';
+import { isHex } from './hexcolor.js';
 
 const MODES = ['1', '0', 'va'];
 // The most level chips the detail view draws.
@@ -227,7 +228,7 @@ function paintLevels(x) {
   const chips = Array.from({ length: count }, (_, i) => {
     const ui = i + 1;
     const label = levelLabel(ui, v.levelNumbering);
-    const color = /^#[0-9a-f]{6}$/i.test(colors[i] || '') ? colors[i] : levelDefaultOf(S.levelDefaults || [], ui);
+    const color = isHex(colors[i]) ? colors[i] : levelDefaultOf(S.levelDefaults || [], ui);
     const chip = levelSlot({ label, swatch: ui === 1 ? 'video' : String(((ui - 2) % 16) + 1).padStart(2, '0'), color }, on.has(ui));
     setTip(chip, `Level ${label}: color ${ui}`);
     return chip;

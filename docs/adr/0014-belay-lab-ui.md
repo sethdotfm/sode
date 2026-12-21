@@ -76,7 +76,7 @@ New `ALLOW` entries in `web/test/kitlook.test.mjs`, with exact counts: "Role col
 
 Considered: one color per item or per profile, named sets and name rules. Rejected by the owner: one color per kind only.
 
-Pending (owner to confirm): the "Cell colors" `ALLOW` entry (4). The owner asked for a color of its own on each display cell of a Buttons panel (2026-12-20). Its ticket also says that a new `ALLOW` entry needs the owner, and a fill cannot be drawn without a look. So the entry is in place, and its reason says that it waits for the owner. If the owner refuses it, the Cell tab's Color goes and the entry goes with it.
+Pending (owner to confirm): the "Cell colors" `ALLOW` entry (3). The owner asked for a color of its own on each display cell of a Buttons panel (2026-12-20). Its ticket also says that a new `ALLOW` entry needs the owner, and a fill cannot be drawn without a look. So the entry is in place, and its reason says that it waits for the owner. If the owner refuses it, the Cell tab's Color goes and the entry goes with it.
 
 ## What does not change
 

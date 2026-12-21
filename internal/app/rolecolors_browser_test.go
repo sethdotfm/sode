@@ -10,6 +10,16 @@ import (
 // roleRGB is a JS function that turns any CSS color into "r,g,b" through a canvas.
 const roleRGB = `((c) => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data].slice(0, 3).join(','); })`
 
+// hexRGB is a #rrggbb color as roleRGB gives it: "r,g,b".
+func hexRGB(t *testing.T, hex string) string {
+	t.Helper()
+	var r, g, bl int
+	if _, err := fmt.Sscanf(hex, "#%02x%02x%02x", &r, &g, &bl); err != nil {
+		t.Fatal(err)
+	}
+	return fmt.Sprintf("%d,%d,%d", r, g, bl)
+}
+
 // Role colors (Settings > Look and feel > Role colors). An Administrator's colors show on the main page: patch box
 // strips, History chips, a preset bookmark, Take and the Confirm button. They show on a Buttons panel (squares) and
 // on a Grid panel (names, the chosen color mixed into the control fill as the kit's is). A Preset square with no
@@ -43,14 +53,6 @@ func TestChromeRoleColors(t *testing.T) {
 	if rec := apiSend(a, "POST", "/api/v1/takes", ana, fmt.Sprintf(`{"routes":[{"src":%d,"dst":%d}]}`, simSrc, simDst+1)); rec.Code != 200 {
 		t.Fatalf("take: %d %s", rec.Code, rec.Body.String())
 	}
-	rgb := func(hex string) string {
-		t.Helper()
-		var r, g, bl int
-		if _, err := fmt.Sscanf(hex, "#%02x%02x%02x", &r, &g, &bl); err != nil {
-			t.Fatal(err)
-		}
-		return fmt.Sprintf("%d,%d,%d", r, g, bl)
-	}
 	// prop of the first element sel finds, as "r,g,b": a color in any CSS form goes through the canvas.
 	shown := func(sel, prop string) string {
 		return fmt.Sprint(b.eval(`(() => {
@@ -62,14 +64,14 @@ func TestChromeRoleColors(t *testing.T) {
 	mixed := func(what, sel, hex string) {
 		t.Helper()
 		b.waitFor(what, `(() => { const n = document.querySelector(`+fmt.Sprintf("%q", sel)+`); if (!n) return false;
-			const p = document.createElement('i'); p.style.backgroundColor = 'color-mix(in oklab, `+hex+` 45%, var(--bl-surface-control))';
+			const p = document.createElement('i'); p.style.backgroundColor = 'color-mix(in oklab, `+hex+` ' + getComputedStyle(n).getPropertyValue('--sode-name-mix') + ', var(--bl-surface-control))';
 			document.body.append(p); const want = getComputedStyle(p).backgroundColor; p.remove();
 			return getComputedStyle(n).backgroundColor === want; })()`)
 	}
 	has := func(what, sel, prop, hex string) {
 		t.Helper()
 		b.waitFor(what, `(() => { const n = document.querySelector(`+fmt.Sprintf("%q", sel)+`); if (!n) return false;
-			const m = /rgba?\([^)]*\)/.exec(getComputedStyle(n)[`+fmt.Sprintf("%q", prop)+`]); return !!m && `+roleRGB+`(m[0]) === '`+rgb(hex)+`'; })()`)
+			const m = /rgba?\([^)]*\)/.exec(getComputedStyle(n)[`+fmt.Sprintf("%q", prop)+`]); return !!m && `+roleRGB+`(m[0]) === '`+hexRGB(t, hex)+`'; })()`)
 	}
 	readable := func(what, sel string) {
 		t.Helper()
@@ -152,7 +154,7 @@ func TestChromeRoleColors(t *testing.T) {
 		has("a panel Destination square fills with the Destination color", ".sode-panel__cell--destination", "backgroundColor", set.destination)
 		has("a panel Preset square fills with the Preset color", ".sode-panel__cell--preset", "backgroundColor", set.preset)
 		b.waitFor("the Preset square with no preset is disabled", `!!document.querySelector('.sode-panel__cell--preset:disabled')`)
-		if got := shown(".sode-panel__cell--preset:disabled", "backgroundColor"); got == rgb(set.preset) {
+		if got := shown(".sode-panel__cell--preset:disabled", "backgroundColor"); got == hexRGB(t, set.preset) {
 			t.Errorf("%s colors: a Preset square with no preset has the Preset fill %s, want the kit's disabled look", set.name, got)
 		}
 		for _, c := range []struct{ what, sel string }{

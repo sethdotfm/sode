@@ -93,6 +93,28 @@ func waitLoggedWhy(t *testing.T, a *App, why string) logstore.Sent {
 	return logstore.Sent{}
 }
 
+// waitLoggedMatch waits for n rows that match and gives the whole log. Other rows (a link row for each router) can be
+// written before the rows under test, so a plain count can pass too early.
+func waitLoggedMatch(t *testing.T, a *App, n int, match func(logstore.Sent) bool) []logstore.Sent {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		rows, got := logged(t, a), 0
+		for _, r := range rows {
+			if match(r) {
+				got++
+			}
+		}
+		if got >= n {
+			return rows
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("log has %d matching rows, want %d: %+v", got, n, rows)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
 func results(rows []logstore.Sent, kind string) string {
 	var out []string
 	for _, e := range rows {

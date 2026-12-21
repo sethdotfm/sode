@@ -3,11 +3,14 @@ package app
 import (
 	"fmt"
 	"testing"
+
+	"github.com/sethdotfm/sode/internal/config"
 )
 
 // A display cell's own color (editor Cell tab > Color). The panel page and the editor draw a light and a dark color in
 // both tones, the same way. The words read at 4.5:1 or more in light and dark. A cell with no color keeps the kit
-// look. The Cell tab shows Color only for display cells, sets a color and a tone, and No color clears both.
+// look. The Cell tab shows Color only for display cells, sets a color and a tone, and No color clears both. Each Role
+// color is set, and a cell's own color still wins: no Role color applies to a display cell.
 func TestChromePanelCellColor(t *testing.T) {
 	const (
 		light = "#ffe680"
@@ -15,7 +18,9 @@ func TestChromePanelCellColor(t *testing.T) {
 	)
 	b := startBrowser(t)
 	sim := startSim(t)
-	a := simApp(t, sim)
+	a := simApp(t, sim, func(c *config.Config) {
+		c.SourceColor, c.DestinationColor, c.PresetColor, c.TakeColor = "#1e3a8a", "#7ae85a", "#d946ef", "#2d1b69"
+	})
 	srv := seamServer(t, a)
 	ana := userKey(t, a, "Ana")
 	waitNamesAndTally(t, a, ana)
@@ -50,13 +55,13 @@ func TestChromePanelCellColor(t *testing.T) {
 				}
 				fills[theme][c] = got
 			}
-			if got, want := rgbOf(sel(2)), roleRGBOf(light); got != want {
+			if got, want := rgbOf(sel(2)), hexRGB(t, light); got != want {
 				t.Errorf("%s, %s theme: a solid light cell fills with %s, want %s", where, theme, got, want)
 			}
-			if got, want := rgbOf(sel(4)), roleRGBOf(dark); got != want {
+			if got, want := rgbOf(sel(4)), hexRGB(t, dark); got != want {
 				t.Errorf("%s, %s theme: a solid dark cell fills with %s, want %s", where, theme, got, want)
 			}
-			if rgbOf(sel(1)) == roleRGBOf(light) || rgbOf(sel(3)) == roleRGBOf(dark) {
+			if rgbOf(sel(1)) == hexRGB(t, light) || rgbOf(sel(3)) == hexRGB(t, dark) {
 				t.Errorf("%s, %s theme: a muted cell fills with its full color", where, theme)
 			}
 		}
@@ -67,6 +72,7 @@ func TestChromePanelCellColor(t *testing.T) {
 	signInOnPad(b)
 	cell := func(c int) string { return fmt.Sprintf("#panel-grid > .sode-panel__cell:nth-child(%d)", c) }
 	b.waitFor("the panel is drawn", `!document.documentElement.dataset.sodeLock && document.querySelectorAll('#panel-grid > .sode-panel__cell').length === 6`)
+	b.waitFor("the Role colors are set", `['source', 'destination', 'preset', 'take'].every((k) => document.documentElement.hasAttribute('data-sode-' + k))`)
 	look("panel page", cell)
 	if v := b.eval(`document.querySelector('` + cell(5) + `').hasAttribute('data-tone')`); v != false {
 		t.Error("a Panel Name cell with no color has a tone mark")
@@ -89,7 +95,7 @@ func TestChromePanelCellColor(t *testing.T) {
 	b.waitFor("the square is muted in the color", `document.querySelector('`+sq(5)+`').dataset.tone === 'muted' && !document.getElementById('ed-cell-tone-solid').disabled`)
 	b.eval(`document.getElementById('ed-cell-tone-solid').click(); true`)
 	b.waitFor("the square is solid", `document.querySelector('`+sq(5)+`').dataset.tone === 'solid'`)
-	if got, want := rgbOf(sq(5)), roleRGBOf("#3a7bd5"); got != want {
+	if got, want := rgbOf(sq(5)), hexRGB(t, "#3a7bd5"); got != want {
 		t.Errorf("a solid square fills with %s, want %s", got, want)
 	}
 	b.shot("editor")
@@ -108,11 +114,4 @@ func TestChromePanelCellColor(t *testing.T) {
 		t.Errorf("the new color is stored as %v, want #3a7bd5 solid", fifth)
 	}
 	b.check()
-}
-
-// roleRGBOf is a #rrggbb color as roleRGB gives it: "r,g,b".
-func roleRGBOf(hex string) string {
-	var r, g, bl int
-	fmt.Sscanf(hex, "#%02x%02x%02x", &r, &g, &bl)
-	return fmt.Sprintf("%d,%d,%d", r, g, bl)
 }

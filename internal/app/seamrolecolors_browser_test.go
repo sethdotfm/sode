@@ -8,11 +8,11 @@ import (
 )
 
 // Role colors where they meet the other parts changed in the same pass. The check uses a chosen Source, Destination,
-// Preset and Take color. The Grid names on the main page and on a Grid panel keep the kit's control corners. Their
-// role bars show the chosen colors, and so does a Grid panel name's fill. A History chip's role bar has the Source color, and the level swatches in
-// History and the level picks keep the Level colors. The Confirm button has the Take color, and the Confirm draws no
-// key cap. A preset bookmark has the Preset color and its words fit. A panel Preset square fills with the Preset
-// color. The Preset Organizer rows keep their room.
+// Preset and Take color. The Grid names on the main page and on a Grid panel keep the kit's control corners. Their role
+// bars show the chosen colors, and so does a Grid panel name's fill. A History chip's role bar has the Source color,
+// and the level swatches in History and the level picks keep the Level colors. The Confirm button has the Take color,
+// and the Confirm draws no key cap. A preset bookmark has the Preset color and its words fit. A panel Preset square
+// fills with the Preset color. The Preset Organizer rows keep their room.
 func TestChromeSeamRoleColors(t *testing.T) {
 	const (
 		source      = "#1e3a8a"
@@ -42,20 +42,12 @@ func TestChromeSeamRoleColors(t *testing.T) {
 	if rec := apiSend(a, "POST", "/api/v1/takes", ana, fmt.Sprintf(`{"routes":[{"src":%d,"dst":%d,"levels":[1,2]}]}`, simSrc, simDst+1)); rec.Code != 200 {
 		t.Fatalf("take: %d %s", rec.Code, rec.Body.String())
 	}
-	rgb := func(hex string) string {
-		t.Helper()
-		var r, g, bl int
-		if _, err := fmt.Sscanf(hex, "#%02x%02x%02x", &r, &g, &bl); err != nil {
-			t.Fatal(err)
-		}
-		return fmt.Sprintf("%d,%d,%d", r, g, bl)
-	}
 	q := func(s string) string { return fmt.Sprintf("%q", s) }
 	// The first color in prop of the first element sel finds is hex.
 	has := func(what, sel, prop, hex string) {
 		t.Helper()
 		b.waitFor(what, `(() => { const n = document.querySelector(`+q(sel)+`); if (!n) return false;
-			const m = /rgba?\([^)]*\)/.exec(getComputedStyle(n)[`+q(prop)+`]); return !!m && `+roleRGB+`(m[0]) === '`+rgb(hex)+`'; })()`)
+			const m = /rgba?\([^)]*\)/.exec(getComputedStyle(n)[`+q(prop)+`]); return !!m && `+roleRGB+`(m[0]) === '`+hexRGB(t, hex)+`'; })()`)
 	}
 	// A Grid name: the kit's control corners and a role bar in the chosen color. On a Grid panel its fill is the Grid's
 	// mix of the chosen color (gridpanel.css); the main page Grid's names have the control fill (gridpopup.css).
@@ -63,7 +55,7 @@ func TestChromeSeamRoleColors(t *testing.T) {
 		t.Helper()
 		if mix {
 			b.waitFor(what+": the chosen color in the Grid mix", `(() => { const n = document.querySelector(`+q(sel)+`); if (!n) return false;
-			const p = document.createElement('i'); p.style.backgroundColor = 'color-mix(in oklab, `+hex+` 45%, var(--bl-surface-control))';
+			const p = document.createElement('i'); p.style.backgroundColor = 'color-mix(in oklab, `+hex+` ' + getComputedStyle(n).getPropertyValue('--sode-name-mix') + ', var(--bl-surface-control))';
 			document.body.append(p); const want = getComputedStyle(p).backgroundColor; p.remove();
 			return getComputedStyle(n).backgroundColor === want; })()`)
 		}
@@ -78,7 +70,7 @@ func TestChromeSeamRoleColors(t *testing.T) {
 	swatch := func(what, sel, num, hex string) {
 		t.Helper()
 		b.waitFor(what, `(() => { const s = [...document.querySelectorAll(`+q(sel)+`)].find((s) => s.offsetParent && s.querySelector('.sode-level__num')?.textContent.trim() === '`+num+`');
-			return !!s && `+roleRGB+`(getComputedStyle(s.querySelector('.sode-level__mark')).backgroundColor) === '`+rgb(hex)+`'; })()`)
+			return !!s && `+roleRGB+`(getComputedStyle(s.querySelector('.sode-level__mark')).backgroundColor) === '`+hexRGB(t, hex)+`'; })()`)
 	}
 
 	sizeTo(b, 1440, 900)
@@ -145,10 +137,11 @@ func TestChromeSeamRoleColors(t *testing.T) {
 	b.check()
 }
 
-// Settings x colors: the Role colors fields sit under their section heading. The heading has the size of the other
-// section headings and is bigger than a field label. The check uses Scale 150 on a desktop and on a 320 px phone with
-// Use desktop layout. Each field, its color value and its color button stay inside the screen. The phone layout keeps
-// Look and feel for a computer.
+// Settings x colors: the Role colors section heading has the kit's section title look. It has the same font size and
+// weight as a Settings > Routers group heading (the bigger Settings headings). The four fields sit under it. Each field, its
+// color value and its color button stay inside the screen. In Settings > Routers no field runs past its group. The
+// check uses Scale 150 on a desktop and in a 320 px window. The phone layout hides Look and feel, since it is for a
+// computer, so the 320 px window uses Use desktop layout.
 func TestChromeSeamRoleColorFields(t *testing.T) {
 	b := startBrowser(t)
 	a := simApp(t, startSim(t), func(c *config.Config) {
@@ -171,8 +164,11 @@ func TestChromeSeamRoleColorFields(t *testing.T) {
 		if (fields.length !== 4) return fields.length + ' fields, want 4';
 		const label = fields[0].querySelector('label');
 		if (size(leg) <= size(label)) return 'the heading is ' + size(leg) + ' px, not bigger than a label at ' + size(label) + ' px';
-		const other = document.querySelector('[data-section="history"] > legend');
-		if (size(leg) !== size(other)) return 'the heading is ' + size(leg) + ' px, the History heading ' + size(other) + ' px';
+		const head = document.querySelector('#router-detail .sode__rgroup > h4.bl-section__title');
+		if (!head) return 'no Routers group heading';
+		for (const p of ['fontSize', 'fontWeight']) {
+			if (getComputedStyle(leg)[p] !== getComputedStyle(head)[p]) return 'the heading ' + p + ' is ' + getComputedStyle(leg)[p] + ', a Routers group heading ' + getComputedStyle(head)[p];
+		}
 		if (!leg.textContent.trim().startsWith('Role colors')) return 'the heading says ' + leg.textContent;
 		for (const f of fields) {
 			const r = box(f), input = f.querySelector('input[data-role-color]'), btn = f.querySelector('.sode__colorpick-wrap .bl-btn');
@@ -192,12 +188,30 @@ func TestChromeSeamRoleColorFields(t *testing.T) {
 		}
 		return '';
 	})()`
+	// groups gives "" or the first field in Settings > Routers that runs past its group.
+	const groups = `(() => {
+		const gs = [...document.querySelectorAll('#router-detail .sode__rgroup')].filter((g) => g.offsetParent);
+		if (!gs.length) return 'no Routers group is shown';
+		for (const g of gs) {
+			const gr = g.getBoundingClientRect();
+			for (const f of g.querySelectorAll('.sode__fields > .bl-field')) {
+				if (!f.offsetParent) continue;
+				const r = f.getBoundingClientRect();
+				if (r.left < gr.left - 0.5 || r.right > gr.right + 0.5) return 'the ' + (f.querySelector('label')?.textContent ?? 'field') + ' field runs past the ' + g.dataset.group + ' group (' + r.left.toFixed(1) + ' to ' + r.right.toFixed(1) + ', the group ' + gr.left.toFixed(1) + ' to ' + gr.right.toFixed(1) + ')';
+			}
+		}
+		return '';
+	})()`
 	look := func(what string, root float64) {
 		t.Helper()
 		rootIs(b, what, root)
 		b.waitFor(what+": the Role colors fields", `!!document.getElementById('cfg-role-take')?.offsetParent && document.getElementById('cfg-role-source').value === '#1e3a8a'`)
 		b.eval(`document.querySelector('[data-section="role-colors"]').scrollIntoView({ block: 'start' }); true`)
 		if msg := fmt.Sprint(b.eval(fit)); msg != "" {
+			t.Errorf("%s: %s", what, msg)
+		}
+		b.eval(`document.querySelector('[data-section="routers"]').scrollIntoView({ block: 'start' }); true`)
+		if msg := fmt.Sprint(b.eval(groups)); msg != "" {
 			t.Errorf("%s: %s", what, msg)
 		}
 	}
