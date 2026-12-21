@@ -1170,11 +1170,18 @@
   padding: 0;
   position: relative;
 }
+/* The addon's edge already adds to the box height, so the button takes the box's inner height, not a control height. */
+.sode__colorpick {
+  align-self: stretch;
+  height: auto;
+}
 .sode__colorpick-under {
+  height: 100%;
   inset: 0;
   opacity: 0;
   pointer-events: none;
   position: absolute;
+  width: 100%;
 }
 /* settingssave.js puts a refused note after its field, so in a .sode__fields grid it takes a whole row. */
 .sode__fields > .sode__refused {

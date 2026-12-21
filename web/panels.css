@@ -1754,7 +1754,7 @@ body {
 .sode-side__sizerow {
   flex-wrap: wrap;
 }
-/* The Cell tab's Color row (editorcolor.js): the hex box, the picker and No color wrap in a narrow sidebar. */
+/* The Cell tab's Color row under the hex box (editorcolor.js): No color and the Saturated switch wrap in a narrow sidebar. */
 .sode-side__colorrow {
   align-items: center;
   display: flex;

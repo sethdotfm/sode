@@ -95,10 +95,6 @@ const ICON_ALLOW = {
   'orderedlist.js': { n: 1, why: 'row tools of the windowed editor lists: a taller row shows fewer rows' },
   'editorgridlist.js': { n: 1, why: 'the tool bar of the Grid editor lists, in step with their rows' },
   'editorrouterlist.js': { n: 1, why: 'the tool bar of the Grid editor router list, in step with its rows' },
-  'formbits.js': {
-    n: 1,
-    why: 'the Settings color picker (Level colors, Role colors) beside its hex box: a raised button, as the + beside a patch box, since it is no toolbar icon',
-  },
 };
 
 test('an icon-only button is bl-btn--ghost bl-btn--icon, with no size modifier', () => {

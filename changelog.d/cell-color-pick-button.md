@@ -1,1 +1,0 @@
-- Fixed: The panel editor's Pick a color button has the kit's button edge, so it reads as a button.
