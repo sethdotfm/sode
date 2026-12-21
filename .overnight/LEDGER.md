@@ -2,9 +2,9 @@
 
 | # | stream | status | branch | notes |
 |---|---|---|---|---|
-| #1017 | 1 preview | todo | | brief 2026-12-21 in body |
-| #750 | 1 preview | todo | | brief 2026-12-21 in comment; blocked by #1017 |
-| #1018 | 2 save-for | todo | | brief 2026-12-21 in body |
+| #1017 | 1 preview | merged | presets/preview (76e5572, review fix cb0cbe86) | brief 2026-12-21 in body; draft PR #1021 |
+| #750 | 1 preview | merged | presets/preview (59f9694b, review fix cb0cbe86) | brief 2026-12-21 in comment; draft PR #1021 |
+| #1018 | 2 save-for | merged | presets/save-for (7e4ad3f, review fix c97fad6) | brief 2026-12-21 in body; draft PR #1019 |
 | #990 | - | deferred | | built in draft PR #1015 (first run); owner reviewing |
 | #991 | - | deferred | | built in draft PR #1015 (first run); owner reviewing |
 | #992 | - | deferred | | built in draft PR #1015 (first run); owner reviewing |
