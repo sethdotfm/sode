@@ -6,7 +6,7 @@
 // caption?, levels? } with r and c from 1) and always have whole spans inside the grid. A source or destination
 // cell with no n is unassigned: stored, shown dashed, and left out of a live panel by cellsIn. sel is
 // { anchor, head } squares, or null. Rectangles are { r1, c1, r2, c2 }.
-import { KINDS, cellsIn } from './panelrules.js';
+import { KINDS, SHOW_KINDS, cellsIn } from './panelrules.js';
 
 export const ROWS_MAX = 24; // keep in step with panelRowsMax and panelColsMax in internal/app/panelstore.go
 export const COLS_MAX = 24;
@@ -132,9 +132,11 @@ const selectRect = (g, q) => ({ ...g, sel: { anchor: { r: q.r1, c: q.c1 }, head:
 
 // Fields that describe the router item and so do not survive a change of kind.
 const ITEM_FIELDS = ['n', 'router', 'scope', 'id', 'name', 'page', 'show'];
-const dropItem = (c) => {
+// A cell's own color is only for display kinds (cellcolor.js), so it goes on a change to any other kind.
+const COLOR_FIELDS = ['color', 'tone'];
+const dropItem = (c, kind) => {
   const out = { ...c };
-  for (const f of ITEM_FIELDS) delete out[f];
+  for (const f of [...ITEM_FIELDS, ...(SHOW_KINDS.includes(kind) ? [] : COLOR_FIELDS)]) delete out[f];
   return out;
 };
 
@@ -152,7 +154,7 @@ export function setKind(g, kind) {
         )
       : g;
   if (!KINDS.includes(kind)) return g;
-  const cells = g.cells.map((x) => (hit.includes(x) && x.kind !== kind ? { ...dropItem(x), kind } : x));
+  const cells = g.cells.map((x) => (hit.includes(x) && x.kind !== kind ? { ...dropItem(x, kind), kind } : x));
   for (let r = q.r1; r <= q.r2; r++) for (let c = q.c1; c <= q.c2; c++) if (!cellAt(g, r, c)) cells.push({ r, c, rs: 1, cs: 1, kind });
   return withCells(g, cells);
 }
@@ -253,7 +255,7 @@ export function fillPlan(g, { kind, items, order = 'across', keep = false }) {
 function place(g, kind, slots) {
   const cells = g.cells.map((x) => {
     const s = slots.find((y) => y.r === x.r && y.c === x.c);
-    return s ? { ...dropItem(x), kind, n: s.n } : x;
+    return s ? { ...dropItem(x, kind), kind, n: s.n } : x;
   });
   for (const s of slots) if (!cellAt(g, s.r, s.c)) cells.push({ r: s.r, c: s.c, rs: 1, cs: 1, kind, n: s.n });
   return withCells(g, cells);

@@ -30,6 +30,7 @@
 <link rel="stylesheet" href="gridpopup.css">
 <link rel="stylesheet" href="tiepicker.css">
 <link rel="stylesheet" href="routers.css">
+<link rel="stylesheet" href="sodecolors.css">
 </head>
 <body>
 
@@ -387,6 +388,34 @@
       <div class="sode__names">
         <button type="button" class="bl-btn" id="cfg-colors-reset">Reset to default</button>
       </div>
+    </fieldset>
+
+    <fieldset class="sode__group bl-section" data-section="role-colors" data-topic="look-and-feel">
+      <legend>Role colors</legend>
+      <p class="bl-hint sode__hint">One color for each kind, on every page and panel. Blank keeps the default color. Text on a colored fill is black or white, whichever reads better.</p>
+      <div class="bl-fields sode__fields">
+        <div class="bl-field sode__field">
+          <label for="cfg-role-source">Source color</label>
+          <span class="sode__color"><input type="text" id="cfg-role-source" class="bl-input" data-key="sourceColor" data-role-color placeholder="Default" spellcheck="false"></span>
+          <span class="bl-hint sode__hint">Role bars, role strips, Source squares and Grid source names.</span>
+        </div>
+        <div class="bl-field sode__field">
+          <label for="cfg-role-destination">Destination color</label>
+          <span class="sode__color"><input type="text" id="cfg-role-destination" class="bl-input" data-key="destinationColor" data-role-color placeholder="Default" spellcheck="false"></span>
+          <span class="bl-hint sode__hint">Role bars, role strips, Destination squares and Grid destination names.</span>
+        </div>
+        <div class="bl-field sode__field">
+          <label for="cfg-role-preset">Preset color</label>
+          <span class="sode__color"><input type="text" id="cfg-role-preset" class="bl-input" data-key="presetColor" data-role-color placeholder="Default" spellcheck="false"></span>
+          <span class="bl-hint sode__hint">Preset squares on panels and the role strip of a preset bookmark.</span>
+        </div>
+        <div class="bl-field sode__field">
+          <label for="cfg-role-take">Take color</label>
+          <span class="sode__color"><input type="text" id="cfg-role-take" class="bl-input" data-key="takeColor" data-role-color placeholder="Default" spellcheck="false"></span>
+          <span class="bl-hint sode__hint">Every Take, the Confirm button and Save while it has unsaved changes.</span>
+        </div>
+      </div>
+      <p class="bl-hint sode__hint sode__error-text" id="cfg-role-colors-err" role="status" hidden></p>
     </fieldset>
 
     <fieldset class="sode__group bl-section" data-section="confirm" data-topic="look-and-feel">

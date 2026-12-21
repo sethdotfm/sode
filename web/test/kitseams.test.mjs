@@ -104,9 +104,22 @@ test('kit parts inside a Sode container do not grow', () => {
 // The kit says to set a token in app CSS (llms.txt): these three are Sode's, each with its reason where it is set.
 // Any other kit token is read, never set.
 const TOKENS = new Set(['--bl-font-num', '--bl-border-w', '--bl-accent-bar-w']);
-test('Sode CSS sets no kit token but the three it owns', () => {
+// The Role colors set the kit's role and commit colors, in sodecolors.css only (ADR 0014 addendum, 2026-12-20).
+const ROLE_TOKENS = new Set([
+  '--bl-source',
+  '--bl-source-hover',
+  '--bl-dest',
+  '--bl-dest-hover',
+  '--bl-commit',
+  '--bl-commit-hover',
+  '--bl-commit-fill',
+  '--bl-commit-fill-hover',
+  '--bl-text-on-commit',
+]);
+const owned = (f, t) => TOKENS.has(t) || (f.endsWith('sodecolors.css') && ROLE_TOKENS.has(t));
+test('Sode CSS sets no kit token but the three it owns and the Role colors', () => {
   const set = css.flatMap(([f, s]) =>
-    s.split('\n').flatMap((l, i) => [...l.matchAll(/(--bl-[\w-]+)\s*:/g)].filter((m) => !TOKENS.has(m[1])).map((m) => `${f}:${i + 1} ${m[1]}`)),
+    s.split('\n').flatMap((l, i) => [...l.matchAll(/(--bl-[\w-]+)\s*:/g)].filter((m) => !owned(f, m[1])).map((m) => `${f}:${i + 1} ${m[1]}`)),
   );
   assert.deepEqual(set, []);
 });

@@ -28,6 +28,8 @@ The style-repair phases bring the code to these rules. Where the code differs no
 
 The Communication Log (`/log`) and later monitoring pages show no identity fills, only state colors. A level swatch with its label is the one exception.
 
+An Administrator can choose the Source, Destination and Take colors and a Preset color in Look and feel > Role colors (ADR 0014 addendum, 2026-12-20). A chosen Source, Destination or Take color takes the place of the kit's token wherever that token shows. So the roles above stay the same: Take is still every Take and an unsaved Save. A chosen Preset color fills an idle Preset square on the panel pages and is the role strip of a preset bookmark. Words on a chosen fill are black or white, whichever reads at 4.5:1 or more. Grid names keep the Grid's mix of the role color into the control fill, now with the chosen color. They take the ink for that fill. A blank color keeps the kit's look. State colors do not change: a viewed square or name keeps `--bl-view`, and a current or routed one keeps `--bl-confirm`, whatever the Role colors are. A Preset square with no preset keeps the kit's disabled look.
+
 Level colors are identity, and level 1's default green is a stated exception to "Green is routed only" (decision G4). A level color is not a state, so a green level 1 does not say that anything is routed.
 
 ## State

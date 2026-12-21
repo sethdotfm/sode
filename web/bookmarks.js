@@ -73,7 +73,13 @@ function chip(b, i, rows) {
   const off = v.state === 'missing' || v.state === 'noAccess';
   const c = el(
     'button',
-    { type: 'button', class: `bl-btn sode-chip sode__set${off ? ' bl-text-disabled sode__set--off' : ''}`, 'data-bookmark': i, 'data-state': v.state },
+    {
+      type: 'button',
+      // sode-chip--preset: a preset's chip carries the Preset color as its role strip, when one is set (sodecolors.css).
+      class: `bl-btn sode-chip sode__set${v.row?.kind === 'preset' ? ' sode-chip--preset' : ''}${off ? ' bl-text-disabled sode__set--off' : ''}`,
+      'data-bookmark': i,
+      'data-state': v.state,
+    },
     v.label,
   );
   if (b.url && b.newTab) c.append(icon('external-link'));

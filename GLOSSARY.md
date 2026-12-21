@@ -331,6 +331,12 @@ The Levels box (see Patch boxes) as a Grid panel shows it, in the band over the 
 **Find** / **Filter** (Grid panel):
 The two modes of a Grid panel's search boxes. Find marks the names that match and moves to them; Filter shows only the names that match. A switch beside the boxes changes the mode. Not the same as a History Filter.
 
+**Cell color**:
+A display cell's own color on a Buttons panel, set in the editor's Cell tab. The display cells are Current Source, Panel Name, Instance Name, Page Name and Info. Muted mixes it into the control fill and Saturated fills the cell with it. A Role color never replaces it.
+
+**Role colors**:
+The Settings section in Look and feel where an Administrator chooses one color each for Source, Destination, Preset and Take, for every page and panel. A blank color keeps the kit's color. The Take color is also the color of an unsaved Save. Not the same as a Level color or a Cell color.
+
 **Currently**:
 The source that a destination has now, as the take confirm and the Current Source cell show it.
 
@@ -497,7 +503,7 @@ A top-level group of Settings sections, with a heading band on the page and a br
 The Settings topic for a person's own choices, saved to This browser or Me. It holds This browser and My user. Every role sees it.
 
 **Look and feel**:
-The Settings topic for how Sode looks and acts on every browser: Everyone's defaults, History, Level colors and Confirm and results.
+The Settings topic for how Sode looks and acts on every browser: Everyone's defaults, History, Level colors, Role colors and Confirm and results.
 
 **Routers** / **Access** / **Server**:
 The other three Settings topics. Routers holds the Routers list and one block of sections for each router. Access holds the locks, users, API and panel sign-in. Server holds the proxy, Export & Import and the setup wizard.

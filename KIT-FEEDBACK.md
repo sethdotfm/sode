@@ -630,3 +630,23 @@ Types:
 - **Workaround:** A straight background strip in the state color, `--bl-status-override` rings (owner 2026-12-19), and the arrow turned 90 degrees when the composer stacks (owner 2026-12-19).
 - **Found by:** person
 - **Reported:** no
+
+### 2026-12-21 · gap · Role colors chosen by the user
+
+- **Kit version:** 0.2.2
+- **Where:** web/sodecolors.css, web/rolecolors.js, web/rolecolorrules.js
+- **What happened:** An Administrator chooses one color each for Source, Destination, Preset and Take (owner 2026-12-20). The kit has no way for an app to set its role and commit colors at run time with the hover shades and an ink that reads on them, and it has no preset role color. Its crosspoint ink is for its own muted role colors, and its Grid-style mix of a role color into the surface needs an ink worked out for each chosen color.
+- **What was expected:** A documented set of role and commit tokens an app may set, from which the kit works out the hover, fill and ink tokens. A preset role token beside `--bl-source` and `--bl-dest`.
+- **Workaround:** web/sodecolors.css sets `--bl-source`, `--bl-dest`, `--bl-commit` and their hover, fill and ink tokens while `<html>` has a `data-sode-<kind>` mark (ADR 0014 addendum, 2026-12-20). `--sode-preset-c` is the preset color. rolecolorrules.js works out the hover shade and a black or white ink at 4.5:1 or more. For a Grid name, sodecolors.css works out the ink on the Grid's mixed fill in the page.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-21 · gap · Cell colors chosen by the user
+
+- **Kit version:** 0.2.2
+- **Where:** web/sodecolors.css, web/cellcolor.js
+- **What happened:** A panel's display cells (Current Source, Panel Name, Instance Name, Page Name, Info) can have a color of the user's choice, muted into the control fill or solid (owner 2026-12-20). The kit has no part or modifier that takes a color at run time with an ink that reads on it in both themes.
+- **What was expected:** A documented custom property on `bl-panel` or `bl-btn` for a fill color, from which the kit works out a muted fill and a black or white ink for the theme in use.
+- **Workaround:** cellcolor.js puts `--sode-cell-c` and `data-tone` on the cell. sodecolors.css mixes the muted fill and works out its ink from the fill's linear channels with relative color syntax. A Saturated fill (stored as `solid`) takes the role colors' ink. Its kitlook `ALLOW` entry ("Cell colors") waits for the owner's confirmation (ADR 0014 addendum 2026-12-20, Pending).
+- **Found by:** agent
+- **Reported:** no

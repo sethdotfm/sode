@@ -1723,6 +1723,13 @@ body {
 .sode-side__sizerow {
   flex-wrap: wrap;
 }
+/* The Cell tab's Color row (editorcolor.js): the hex box, the picker and No color wrap in a narrow sidebar. */
+.sode-side__colorrow {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bl-space-2);
+}
 .sode__field.sode-side__inline {
   flex-direction: row;
 }
