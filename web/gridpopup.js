@@ -43,6 +43,7 @@ import { onBackdropPress } from './dialogkeys.js';
 import { presetAdd } from './presetadd.js';
 import { addPolicy } from './gridpaneladd.js';
 import { tone } from './tones.js';
+import { SAVE_WORD, paintSaveButton } from './presetsave.js';
 
 // The panel the body runs: every item of every router, Take mode, the person's own Rights. It is never saved and has
 // no id. The body works on item numbers (routerids.js); srcOf and dstOf give the main page's items for them.
@@ -95,7 +96,7 @@ function build() {
   const status = el('p', { class: `${tone('error', 'note')} sode-panel__status`, role: 'status', hidden: true });
   const note = el('div', 'sode-panels__spacer sode-gridpop__note', status);
   const acts = actions();
-  const head = el('div', 'sode-gridpop__band', finds, note, acts.rows, acts.clear, acts.take, acts.done, close);
+  const head = el('div', 'sode-gridpop__band', finds, note, acts.rows, acts.clear, acts.save, acts.take, acts.done, close);
   // While a preset adds patches (presetadd.js): a click adds to the preset, Take is Add.
   const adding = el(
     'div',
@@ -163,7 +164,9 @@ function actions() {
       true,
     ),
   );
-  return { rows, clear, take, done };
+  // Save as preset saves what Take would take (desktop.js saveAsPreset); the phone's popup has its own Take.
+  const save = act('sode-gridpop__save', SAVE_WORD, '', () => boxHost()?.save?.(save));
+  return { rows, clear, save, take, done };
 }
 
 // The press policy while a preset adds patches (presetadd.js): a press adds to the preset and nothing is sent.
@@ -417,6 +420,9 @@ export function paintTake() {
   else setTip(take, tip);
   clear.disabled = !stagedCount();
   whyTip(clear, clear.disabled ? 'Nothing to clear: no route is staged.' : '');
+  const host = boxHost();
+  pop.acts.save.hidden = presetAdd.active() || !host?.save;
+  paintSaveButton(pop.acts.save, host?.saveWhy?.() ?? '');
 }
 
 // As a History row's route chips: a press puts the end in its patch box, Ctrl+click adds a destination. A chip of

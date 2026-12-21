@@ -18,3 +18,7 @@ export const scopeIds = (withAll = false) => [...(withAll ? [DEFAULT] : []), ...
 export const usableScopes = (hasUser) => SCOPES.filter((s) => s.id !== 'user' || hasUser).map((s) => s.id);
 
 export const scopeOptions = (hasUser) => ['local', ...usableScopes(hasUser).filter((id) => id !== 'local')].map((id) => [id, scopeLabel(id)]);
+
+// Save for of a new preset or preset copy: the person's own list. A filter set copy starts on This browser
+// (askName in filters.js).
+export const presetScope = (hasUser) => (hasUser ? 'user' : 'local');

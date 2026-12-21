@@ -380,6 +380,14 @@
 #confirm .bl-modal__footer {
   align-items: center;
 }
+/* The Save as preset dialog (presetsave.js) shows the same preview table: as in the take Confirm, the table scrolls in
+   its panel and never makes the dialog wider than the window. */
+.sode__scrim > .bl-modal.sode-presetsave {
+  min-width: 0;
+}
+.sode-presetsave .sode-preview__head {
+  margin-top: var(--bl-space-4);
+}
 /* Dialog footers (modal.js) follow the kit: Cancel left, confirm right. The kit's space-between puts a lone button on
    the left, so a lone Close or confirm goes to the right here, in every dialog, with no empty span before it. */
 .sode-foot > :only-child {

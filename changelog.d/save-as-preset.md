@@ -1,0 +1,1 @@
+- Save as preset makes a preset from the routes that a Take would send. It is beside Take on the main page, on the phone and in the Grid popup, and on a History Group (its Redo). One small dialog shows a suggested name, Save for and the preview table. Enter saves. The patch boxes keep their routes, and nothing goes to the router.

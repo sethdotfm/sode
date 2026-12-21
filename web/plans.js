@@ -518,6 +518,9 @@ const PREVIEW_DRAW = {
   words: (levels, row) => `Level${levels.length === 1 ? '' : 's'} ${levelText(levels, row.uid)}`,
 };
 
+// The preview table of a take plan, with no question: the Save as preset dialog shows it (presetsave.js).
+export const planPreview = (plan) => previewNodes(takePreview(plan), PREVIEW_DRAW);
+
 export function planSummary(plan, { prot = new Map(), spaceHint = false } = {}) {
   if (plan.protect) return protectSummary(plan);
   const title = plan.title ? el('div', 'bl-label sode__label', plan.title) : null;

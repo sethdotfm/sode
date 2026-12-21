@@ -37,6 +37,7 @@ import { kbdUp } from './keyboard.js';
 import { presetHost } from './presets.js';
 import { lastFill } from './historyrows.js';
 import { presetAdd } from './presetadd.js';
+import { savePreset } from './presetsave.js';
 import { combobox, feeding } from './widgets.js';
 import { mobileHistory, closeSwipes } from './mobilehistory.js';
 import { mobileConfirm } from './mobileconfirm.js';
@@ -120,6 +121,7 @@ function syncGo() {
 const takeState = () => ({ word: presetAdd.active() ? 'Add' : 'Go', ok: presetAdd.active(), disabled: false });
 function paintGo() {
   const last = M.step === 'lvl';
+  $('m-save').hidden = !last || presetAdd.active();
   const t = takeState();
   $('m-go').textContent = last ? t.word : 'Next';
   commitLook($('m-go'), last && !t.ok);
@@ -515,9 +517,17 @@ inputs.lvl.addEventListener('beforeinput', (e) => {
   i.setRangeText('', m.index, i.selectionStart, 'end');
   i.dispatchEvent(new Event('input'));
 });
-for (const id of ['m-go', 'm-add']) $(id).addEventListener('pointerdown', (e) => e.preventDefault());
+for (const id of ['m-go', 'm-add', 'm-save']) $(id).addEventListener('pointerdown', (e) => e.preventDefault());
 $('m-go').addEventListener('click', advance);
 $('m-add').addEventListener('click', plus);
+// Save as preset beside Go: the take that Go would confirm, as the dialog's routes (presetsave.js). It sends nothing.
+$('m-save').addEventListener('click', () => {
+  const missing = order().find((k) => (k === 'src' ? !M.sel.src : k === 'dst' && !M.dsts.length));
+  if (missing) return setStep(missing);
+  const levels = lvl.levels();
+  if (!levels) return shake(inputs.lvl);
+  savePreset(patchPlan(M.sel.src, M.dsts, levels), $('m-save'));
+});
 $('m-cancel').addEventListener('click', () => {
   reset();
   document.activeElement?.blur();
