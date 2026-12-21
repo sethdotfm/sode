@@ -12,7 +12,7 @@ Issue content comes from `.scratch/overnight/issues/<n>.json` or `gh issue view 
 
 - Talk to subagents through pointers (issue numbers, branches, file paths). Paste no issue bodies.
 - You run the `implement-spec` roles yourself: implementers (each in its own worktree, each driving `tdd`), mergers and reviewers are all your direct children.
-- Implementers work in other worktrees, so give them absolute paths: the main checkout's `.claude/skills/overnight/IMPLEMENTER.md`, the main checkout's `.scratch/overnight/issues/` and `.scratch/overnight/PLAN.md`, plus the issue number, stream branch and test commands from the plan. Reviewers get PLAN.md too: its per-issue note overrides the issue brief, so a review checks against both.
+- Implementers work in other worktrees, so give them absolute paths: `~/.claude/skills/overnight/IMPLEMENTER.md`, the main checkout's `.scratch/overnight/issues/` and `.scratch/overnight/PLAN.md`, plus the issue number, stream branch and test commands from the plan. Reviewers get PLAN.md too: its per-issue note overrides the issue brief, so a review checks against both.
 - Merges run one at a time in the main checkout. Afterwards switch the main checkout back to the base, so no stream branch stays checked out there.
 - Models: opus for large tickets, sonnet for small fixes and tests, haiku for lookups, fable for review.
 - At most 4 implementers at once, and never two on the same stream or on issues touching the same files.
@@ -25,7 +25,7 @@ Issue content comes from `.scratch/overnight/issues/<n>.json` or `gh issue view 
 1. Read `.scratch/overnight/PLAN.md` with the Read tool, as its own call. Its contents in your transcript are the proof a goal check looks for.
 2. Confirm `git status` is clean and on the plan's base branch.
 3. `mkdir -p .scratch/overnight/issues`, then cache every ledger issue: `gh issue view <n> --json number,title,body,comments,labels,state > .scratch/overnight/issues/<n>.json`. Read blockers from the native blocked-by links.
-4. Run `python3 -I .claude/skills/overnight/check.py`. A missing row means an issue gained the label after planning: add it as `todo` in the stream whose files it touches, or as `skipped` with the question for the user. `deferred` is the user's word only. Rerun until it exits 0.
+4. Run `python3 -I ~/.claude/skills/overnight/check.py`. A missing row means an issue gained the label after planning: add it as `todo` in the stream whose files it touches, or as `skipped` with the question for the user. `deferred` is the user's word only. Rerun until it exits 0.
 5. Create and push one integration branch per stream off the base.
 
 ## Phase 1: streams
@@ -59,4 +59,4 @@ Write `.scratch/overnight/REPORT.md`:
 - Every PR URL: each stream's, `integration/overnight`'s and any the plan asks for.
 - The order to merge the PRs.
 
-Then run `python3 -I .claude/skills/overnight/check.py --stop` and fix what it names until it exits 0. Then stop.
+Then run `python3 -I ~/.claude/skills/overnight/check.py --stop` and fix what it names until it exits 0. Then stop.

@@ -23,7 +23,7 @@ Plan tonight's run with the user, then hand them a start prompt for a fresh orch
 5. **Agree the shape with the user.** The base branch, the streams (groups of issues that touch disjoint files, in blocked-by order), the seams where streams meet, and which issues to defer tonight and why. Done when the user has approved it.
 
 6. **Write the plan and the ledger.**
-   - `.scratch/overnight/PLAN.md`: base branch, guardrails taken from the repo's AGENTS.md and memory (test commands, environments that are off limits, commit and push rules), the streams table, per-issue notes that point at where the brief lives, the seam probes, any phase 3 issues, and the deadline. It points at `.claude/skills/overnight/RUN.md` for the process rather than restating it.
+   - `.scratch/overnight/PLAN.md`: base branch, guardrails taken from the repo's AGENTS.md and memory (test commands, environments that are off limits, commit and push rules), the streams table, per-issue notes that point at where the brief lives, the seam probes, any phase 3 issues, and the deadline. It points at `~/.claude/skills/overnight/RUN.md` for the process rather than restating it.
    - `.scratch/overnight/LEDGER.md` with the table below, one row per candidate, status `todo` or `deferred`. A deferred row's notes give the user's reason, and cite the issue's Agent Brief as `brief <date>` when it has one.
 
    ```markdown
@@ -32,13 +32,13 @@ Plan tonight's run with the user, then hand them a start prompt for a fresh orch
    | #189 | 2 lock | todo | | brief in comment 1 |
    ```
 
-7. **Run the coverage check.** `python3 -I .claude/skills/overnight/check.py`. Done when it exits 0. A failure names missing rows and deferrals that skip over a brief; fix them and rerun. Show the user its `not built:` lines verbatim and get their OK on each.
+7. **Run the coverage check.** `python3 -I ~/.claude/skills/overnight/check.py`. Done when it exits 0. A failure names missing rows and deferrals that skip over a brief; fix them and rerun. Show the user its `not built:` lines verbatim and get their OK on each.
 
 8. **Hand over.** Give the user the start prompt in a `text` block, to paste into a fresh session at the repo root in auto mode, plus the keep-awake reminder (sleep stops the run):
 
    ```text
-   /goal `python3 -I .claude/skills/overnight/check.py --stop` exits 0
-   Read .claude/skills/overnight/RUN.md, then run tonight's overnight batch from .scratch/overnight/PLAN.md.
+   /goal `python3 -I ~/.claude/skills/overnight/check.py --stop` exits 0
+   Read ~/.claude/skills/overnight/RUN.md, then run tonight's overnight batch from .scratch/overnight/PLAN.md.
    ```
 
    Check the `/goal` syntax in `/help` first if it has changed.
