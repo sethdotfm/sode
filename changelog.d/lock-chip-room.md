@@ -1,0 +1,1 @@
+- Changed: Under the Lock, the "Signed in as" chip has more padding and sits inside the frame, on a phone too.
