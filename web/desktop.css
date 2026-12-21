@@ -10,7 +10,8 @@
   font-weight: var(--bl-weight-bold);
   letter-spacing: var(--bl-tracking-label);
   line-height: 1.2;
-  margin: 0;
+  /* Margin, not padding: the lock overlay lines its name up with this box (lockbrand.js). */
+  margin: var(--bl-space-10) 0 0;
   text-align: center;
 }
 

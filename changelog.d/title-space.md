@@ -1,0 +1,1 @@
+- Changed: The large "Sode" title on the main page has more space above it.
