@@ -34,8 +34,8 @@ function isThere(r) {
   return r.will.length > 0 && r.will.every((g) => g.id != null && g.levels.length > 0 && g.levels.every((l) => on.get(l) === g.id));
 }
 
-// A destination counts once: a left-out part of a destination that also has a route makes it partly left out, and
-// the left-out parts of one destination with no route count as one.
+// A destination counts once. A left-out part of a destination with a route makes it partly left out. The left-out
+// parts of one destination with no route count as one.
 export function previewModel({ routes, out = [] }) {
   const rows = [
     ...out.map((o) => ({ ...o, state: 'out' })),

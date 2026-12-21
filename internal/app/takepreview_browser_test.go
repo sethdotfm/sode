@@ -66,10 +66,20 @@ func TestChromeTakePreview(t *testing.T) {
 	if heads := b.eval(`[...document.querySelectorAll('#confirm-body .sode-preview thead th')].map((h) => h.textContent).join('|')`).(string); heads != "Destination|Currently|Will get" {
 		t.Errorf("the column heads are %q", heads)
 	}
-	rows := b.eval(`JSON.stringify([...document.querySelectorAll('#confirm-body .sode-preview tbody tr')].map((r) => ({
-		dst: r.querySelector('.sode-preview__name').textContent, state: r.dataset.state, grey: r.classList.contains('bl-text-muted'),
-		bar: !!r.cells[0].querySelector('.sode-preview__levels'), now: r.cells[1].textContent, will: r.cells[2].textContent,
-	})))`).(string)
+	if n := b.eval(`document.querySelectorAll('#confirm-body .sode-preview__head .bl-num').length`).(float64); n != 3 {
+		t.Errorf("the head line has %v numbers in bl-num, want 3", n)
+	}
+	if !b.eval(`(() => { const s = document.querySelector('#confirm-body .sode-preview__scroll'); return s.tabIndex === 0 && s.getAttribute('role') === 'region'; })()`).(bool) {
+		t.Error("the table's scroll region takes no focus")
+	}
+	// A cell's text without its phone head (sode-preview__cellhead, hidden on the desktop).
+	rows := b.eval(`(() => {
+		const text = (c) => [...c.childNodes].filter((n) => !n.classList?.contains('sode-preview__cellhead')).map((n) => n.textContent).join('');
+		return JSON.stringify([...document.querySelectorAll('#confirm-body .sode-preview tbody tr')].map((r) => ({
+			dst: r.querySelector('.sode-preview__name').textContent, state: r.dataset.state, grey: r.classList.contains('bl-text-muted'),
+			bar: !!r.cells[0].querySelector('.sode-preview__levels'), now: text(r.cells[1]), will: text(r.cells[2]),
+		})));
+	})()`).(string)
 	for _, want := range []string{
 		`{"dst":"3 DSM1","state":"change","grey":false,"bar":true,`,
 		`{"dst":"4 DSM2","state":"there","grey":true,"bar":true,"now":"14 CAM 2","will":"14 CAM 2Already there"}`,
@@ -129,39 +139,48 @@ func TestChromeTakePreview(t *testing.T) {
 	cancel()
 	b.check()
 
-	// The phone's Confirm sheet shows the same table at 390 px.
-	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 390, "height": 844, "deviceScaleFactor": 1, "mobile": true})
+	// The phone's Confirm sheet shows the same table at 320 px and 390 px. Each row is a stack of its cells, so rows
+	// wrap at Scale 150 too and nothing scrolls sideways (WCAG 1.4.10).
 	b.call("Emulation.setTouchEmulationEnabled", map[string]any{"enabled": true, "maxTouchPoints": 5})
-	b.open(srv.URL + "/")
-	b.waitFor("the phone layout", `document.documentElement.dataset.blLayout === 'phone'`)
-	b.waitFor("names", `document.getElementById('m-ws-dot').dataset.state === 'ok'`)
-	for _, scale := range []string{"100", "150"} {
-		b.eval(`import('./device.js').then((m) => { m.setPref('scale', '` + scale + `'); return true; })`)
-		b.waitFor("the page takes the Scale", `document.documentElement.dataset.scale === '`+scale+`'`)
-		// The sheet's own module draws it, with a plan as the phone's Take gives it.
-		b.eval(`Promise.all([import('./core.js'), import('./plans.js'), import('./mobileconfirm.js')]).then(([c, p, m]) => {
-			const r = c.routerData('');
-			const src = [...r.srcBy.values()].find((i) => i.name === 'CAM 2');
-			m.mobileConfirm(() => {}).open(p.patchPlan(src, [...r.dstBy.values()].slice(19, 59), r.levels.map((l) => l.ui)));
-			return true;
-		})`)
-		b.waitFor("the sheet shows 40 rows", `!document.getElementById('m-sheet').hidden && document.querySelectorAll('#m-sheet-body .sode-preview tbody tr').length === 40`)
-		// At Scale 100 the rows wrap and the table fits. At Scale 150 the table can scroll sideways inside its panel, as WCAG
-		// 1.4.10 lets a data table do. The sheet and the panel stay in the window.
-		phone := `(() => {
-			const s = document.querySelector('#m-sheet-body .sode-preview__scroll');
-			const w = document.documentElement.clientWidth;
-			const out = [];
-			if (` + fmt.Sprint(scale == "100") + ` && s.scrollWidth > s.clientWidth + 1) out.push('the table scrolls sideways: ' + s.scrollWidth + ' > ' + s.clientWidth);
-			if (s.getBoundingClientRect().right > w + 1) out.push('the table panel goes past the window');
-			if (document.getElementById('m-sheet-body').getBoundingClientRect().right > w + 1) out.push('the sheet goes past the window');
-			return out.join('; ');
-		})()`
-		if got := b.eval(phone).(string); got != "" {
-			t.Errorf("phone at Scale %s: %s", scale, got)
+	for _, w := range []int{390, 320} {
+		b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": w, "height": 844, "deviceScaleFactor": 1, "mobile": true})
+		b.open(srv.URL + "/")
+		b.waitFor("the phone layout", `document.documentElement.dataset.blLayout === 'phone'`)
+		b.waitFor("names", `document.getElementById('m-ws-dot').dataset.state === 'ok'`)
+		for _, scale := range []string{"100", "150"} {
+			b.eval(`import('./device.js').then((m) => { m.setPref('scale', '` + scale + `'); return true; })`)
+			b.waitFor("the page takes the Scale", `document.documentElement.dataset.scale === '`+scale+`'`)
+			// The sheet's own module draws it, with a plan as the phone's Take gives it.
+			b.eval(`Promise.all([import('./core.js'), import('./plans.js'), import('./mobileconfirm.js')]).then(([c, p, m]) => {
+				const r = c.routerData('');
+				const src = [...r.srcBy.values()].find((i) => i.name === 'CAM 2');
+				m.mobileConfirm(() => {}).open(p.patchPlan(src, [...r.dstBy.values()].slice(19, 59), r.levels.map((l) => l.ui)));
+				return true;
+			})`)
+			b.waitFor("the sheet shows 40 rows", `!document.getElementById('m-sheet').hidden && document.querySelectorAll('#m-sheet-body .sode-preview tbody tr').length === 40`)
+			phone := `(() => {
+				const s = document.querySelector('#m-sheet-body .sode-preview__scroll');
+				const w = document.documentElement.clientWidth;
+				const out = [];
+				if (s.scrollWidth > s.clientWidth + 1) out.push('the table scrolls sideways: ' + s.scrollWidth + ' > ' + s.clientWidth);
+				if (s.getBoundingClientRect().right > w + 1) out.push('the table panel goes past the window');
+				if (document.getElementById('m-sheet-body').getBoundingClientRect().right > w + 1) out.push('the sheet goes past the window');
+				const p = s.getBoundingClientRect();
+				for (const c of s.querySelectorAll('td')) {
+					const r = c.getBoundingClientRect();
+					if (r.right > p.right + 1) { out.push('a cell goes past the panel'); break; }
+				}
+				const head = s.querySelector('tbody tr .sode-preview__cellhead');
+				if (!head?.offsetParent) out.push('a cell has no head');
+				return out.join('; ');
+			})()`
+			if got := b.eval(phone).(string); got != "" {
+				t.Errorf("phone at %d px, Scale %s: %s", w, scale, got)
+			}
+			b.shot(fmt.Sprintf("phone-%d-%s", w, scale))
+			b.eval(`document.getElementById('m-sheet-cancel').click(); true`)
+			b.waitFor("the sheet closes", `document.getElementById('m-sheet').hidden`)
 		}
-		b.eval(`document.getElementById('m-sheet-cancel').click(); true`)
-		b.waitFor("the sheet closes", `document.getElementById('m-sheet').hidden`)
 	}
 	b.eval(`import('./device.js').then((m) => { m.setPref('scale', ''); return true; })`)
 	b.check()

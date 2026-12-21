@@ -491,17 +491,17 @@ function itemSummary(item, boxed, prot, since) {
   ].filter(Boolean);
 }
 
-// What a destination of router uid has now on levels, as a preview route's now. via is true when a source through a
-// tie line is not known here (the tie confirm reads the destination's own router).
-export const nowOf = (n, levels, uid, via = false) =>
+// What a destination of router uid has now on levels, as a preview route's now. With tie true, a source through a tie
+// line is not known here (the tie confirm reads the destination's own router).
+export const nowOf = (n, levels, uid, tie = false) =>
   nowRows(
     bySource(n, levels, uid),
-    (r) => (via && r.via ? null : `${uid} ${r.src}`),
+    (r) => (tie && r.via ? null : `${uid} ${r.src}`),
     (r) => tallyText(r.src, uid),
   );
 
-// The left-out parts of a plan as preview rows: its own (out: a preset or the Grid popup names each destination), else
-// one row for each warning.
+// The left-out parts of a plan as preview rows. A preset or the Grid popup gives its own (out), which name each
+// destination. Else each warning is a row.
 const leftOutParts = (plan) => (plan.out ? plan.out.map((o) => ({ ...o })) : (plan.warnings || []).map((reason) => ({ reason })));
 
 // A take as the preview table wants it (preview.js): the plan's warnings and its protected levels are left out, the rest

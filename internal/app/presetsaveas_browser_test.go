@@ -10,7 +10,8 @@ import (
 // Save as preset beside Take: from full patch boxes, a click and Enter save the boxes' routes as a preset in Me. It has
 // the suggested name. The dialog shows the preview table, the boxes keep their plan and nothing goes to the router. A
 // name in use is refused with a hint and saves nothing. The button and the dialog fit at 1000 px, Density 3 and
-// Scale 150. On a 390 px phone the button sits beside Go and hides no other control.
+// Scale 150. On a 390 px and a 320 px phone the button sits beside Go and hides no other control. The dialog's table
+// is the take Confirm's table, and Enter saves from anywhere in the dialog.
 func TestChromePresetSaveAs(t *testing.T) {
 	b := startBrowser(t)
 	sim := startSim(t)
@@ -54,6 +55,27 @@ func TestChromePresetSaveAs(t *testing.T) {
 	if rows := b.eval(`document.querySelectorAll('#preset-save .sode-preview tbody tr').length`).(float64); rows != 1 {
 		t.Errorf("the preview has %v rows", rows)
 	}
+	if !b.eval(`(() => { const g = document.getElementById('preset-save-go'); return g.classList.contains('bl-btn--commit') && g.classList.contains('bl-btn--async') && !g.disabled; })()`).(bool) {
+		t.Error("the dialog's Save is not a live commit button with the async look")
+	}
+	// The Save dialog's table is the take Confirm's table for the same boxes, and opening it changed nothing in them.
+	saveTable := b.eval(`document.querySelector('#preset-save .sode-preview__head').outerHTML + document.querySelector('#preset-save .sode-preview__table').outerHTML`).(string)
+	b.eval(`document.getElementById('preset-save-cancel').click(); true`)
+	b.waitFor("Cancel closes the dialog", `!document.getElementById('preset-save')`)
+	if bad := b.eval(`[...document.querySelectorAll('#patch-view .bl-input--invalid')].map((i) => i.id).join(' ')`).(string); bad != "" {
+		t.Errorf("Save as preset marked a box: %s", bad)
+	}
+	b.eval(`document.getElementById('patch').click(); true`)
+	b.waitFor("the confirm opens", `!document.getElementById('confirm').hidden`)
+	if got := b.eval(`document.querySelector('#confirm-body .sode-preview__head').outerHTML + document.querySelector('#confirm-body .sode-preview__table').outerHTML`).(string); got != saveTable {
+		t.Errorf("the Save table is\n%s\nthe Confirm table is\n%s", saveTable, got)
+	}
+	b.eval(`document.getElementById('confirm-cancel').click(); true`)
+	b.waitFor("the confirm closes", `document.getElementById('confirm').hidden`)
+	b.eval(`document.getElementById('save-preset').click(); true`)
+	b.waitFor("the dialog opens", `!!document.getElementById('preset-save-name')?.offsetParent`)
+	// Enter saves from anywhere in the dialog, Save for too.
+	b.eval(`document.getElementById('preset-save-scope').focus(); true`)
 	realKey(b, "Enter", "Enter", 13)
 	b.waitFor("the dialog closes", `!document.getElementById('preset-save')`)
 	b.waitFor("the result names the preset", `document.getElementById('result').textContent.includes('CAM 2 to DSM1')`)
@@ -193,7 +215,10 @@ func TestChromePresetSaveAs(t *testing.T) {
 	b.open(srv.URL + "/")
 	b.waitFor("the phone layout", `document.documentElement.dataset.blLayout === 'phone'`)
 	b.waitFor("names", `document.getElementById('m-ws-dot').dataset.state === 'ok'`)
-	b.waitFor("no Save on the Source step", `document.getElementById('m-save').hidden`)
+	b.waitFor("Save is off on the Source step", `(() => { const s = document.getElementById('m-save'); return !s.hidden && s.disabled && (s.dataset.sodeTip || '').startsWith('Nothing to save'); })()`)
+	if cls := b.eval(`document.getElementById('m-save').className`).(string); strings.Contains(cls, "bl-btn--ghost") || !strings.Contains(cls, "bl-btn--icon") {
+		t.Errorf("the phone's Save as preset is not the kit's default icon button: %q", cls)
+	}
 	step := func(id, text string) {
 		b.eval(`document.getElementById('` + id + `').focus(); true`)
 		b.call("Input.insertText", map[string]any{"text": text})
@@ -201,8 +226,13 @@ func TestChromePresetSaveAs(t *testing.T) {
 	}
 	step("m-src", "CAM 2")
 	step("m-dst", "DSM 1")
-	b.waitFor("the Levels step shows Save", `!document.getElementById('m-save').hidden`)
-	for _, scale := range []string{"100", "150"} {
+	b.waitFor("the Levels step has Save on", `!document.getElementById('m-save').disabled`)
+	for _, c := range []struct {
+		w     int
+		scale string
+	}{{390, "100"}, {390, "150"}, {320, "150"}} {
+		scale := c.scale
+		b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": c.w, "height": 844, "deviceScaleFactor": 1, "mobile": true})
 		b.eval(`import('./device.js').then((m) => { m.setPref('scale', '` + scale + `'); return true; })`)
 		b.waitFor("the page takes the Scale", `document.documentElement.dataset.scale === '`+scale+`'`)
 		phone := `(() => {
@@ -217,10 +247,11 @@ func TestChromePresetSaveAs(t *testing.T) {
 			return out.join('; ');
 		})()`
 		if got := b.eval(phone).(string); got != "" {
-			t.Errorf("phone at Scale %s: %s", scale, got)
+			t.Errorf("phone at %d px, Scale %s: %s", c.w, scale, got)
 		}
 	}
-	// The dialog stays in the window at Scale 150: the table scrolls in its panel.
+	// The dialog stays in the window at 390 px and Scale 150: the table's rows wrap.
+	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 390, "height": 844, "deviceScaleFactor": 1, "mobile": true})
 	b.eval(`document.getElementById('m-save').click(); true`)
 	b.waitFor("the dialog opens on the phone", `!!document.getElementById('preset-save-name')?.offsetParent`)
 	if n := b.eval(`document.getElementById('preset-save-name').value`).(string); !strings.HasPrefix(n, "CAM 2 to DSM1") {
@@ -229,7 +260,8 @@ func TestChromePresetSaveAs(t *testing.T) {
 	b.waitFor("the dialog fits the phone", `(() => {
 		const w = document.documentElement.clientWidth;
 		const d = document.querySelector('#preset-save .bl-modal').getBoundingClientRect();
-		return d.left >= -1 && d.right <= w + 1 && document.getElementById('preset-save-go').getBoundingClientRect().right <= w + 1;
+		const s = document.querySelector('#preset-save .sode-preview__scroll');
+		return d.left >= -1 && d.right <= w + 1 && document.getElementById('preset-save-go').getBoundingClientRect().right <= w + 1 && s.scrollWidth <= s.clientWidth + 1;
 	})()`)
 	b.shot("phone-dialog")
 	b.eval(`document.getElementById('preset-save-cancel').click(); true`)

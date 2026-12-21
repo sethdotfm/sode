@@ -25,7 +25,7 @@ const setNote = (text, error = false) => {
 };
 const isOpen = () => !!shown;
 const FAIL = 'Preset not saved';
-// Save is off while a save is on its way, with the kit's pending look and aria-busy until the server answers; a
+// Save is off while a save is on its way, with the kit's pending look and aria-busy until the server answers. A
 // refused or lost save keeps the dialog open with the reason in its note. Save is amber only while it is live
 // (docs/color-roles.md, Buttons).
 const render = () => {
