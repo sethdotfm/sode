@@ -85,7 +85,7 @@ func TestChromeGridPanelFind(t *testing.T) {
 	realKey(b, "n", "KeyN", 78)
 	gridCursorOn(b, "n on the grid steps the search", -1, 100)
 	realKey(b, "Escape", "Escape", 27)
-	b.waitFor("the next Esc clears the search", gridFindBox("srcs")+`.value === '' && !document.querySelector('.sode-gridpanel__src[data-found]')`)
+	b.waitFor("the next Esc clears the search", gridFindBox("srcs")+`.value === '' && !document.querySelector('.sode-gridpanel__src[data-found]:not([hidden])')`)
 	realKey(b, "s", "KeyS", 83)
 	b.waitFor("s goes back to the empty box", `document.activeElement === `+gridFindBox("srcs")+` && document.activeElement.value === ''`)
 	b.call("Input.insertText", map[string]any{"text": "cam 1"})

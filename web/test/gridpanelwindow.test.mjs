@@ -18,6 +18,10 @@ import {
   bandFor,
   bandCentre,
   wheelBand,
+  leadOf,
+  leadMax,
+  LEAD_MS,
+  LEAD_PX,
 } from '../gridpanelwindow.js';
 
 // 2500 sources of 70 px after a 220 px name column, in a 1060 px wide view: 12 to 13 columns show.
@@ -203,4 +207,42 @@ test('a wheel over a band that scrolls moves the band; elsewhere, or with no mor
   assert.equal(wheel(300, 600, 0, 25), null);
   assert.equal(wheel(500, 230, 0, 30, { ctrlKey: true }), null);
   assert.equal(wheelBand({ clientX: 500, clientY: 230, deltaX: 0, deltaY: 30, deltaMode: 0 }, box, { ...bands, dsts: { pins: 2, slots: 2, at: 0 } }), null);
+});
+
+test('at rest or at a slow speed there is no lead, so the span is the overscan each side', () => {
+  const a = ax({ offset: 7000, over: 4 });
+  assert.equal(leadOf(0, a), 0);
+  assert.equal(leadOf((4 * 70) / LEAD_MS, a), 0);
+  assert.deepEqual(axisSpan({ ...a, lead: leadOf(0, a) }), axisSpan(a));
+  assert.deepEqual(axisSpan({ ...a, lead: 0 }), { lo: 96, hi: 120 });
+});
+
+test('a fast scroll draws ahead on the side it moves to, and keeps the overscan behind', () => {
+  const a = ax({ offset: 7000, over: 4 });
+  const v = 3; // px per ms: 600 px in LEAD_MS, so 9 items of 70 px
+  assert.equal(leadOf(v, a), 9);
+  assert.equal(leadOf(-v, a), -9);
+  assert.deepEqual(axisSpan({ ...a, lead: 9 }), { lo: 96, hi: 125 });
+  assert.deepEqual(axisSpan({ ...a, lead: -9 }), { lo: 91, hi: 120 });
+});
+
+test('the lead stops at the larger of the view and LEAD_PX', () => {
+  assert.equal(leadOf(100, ax({ over: 4, view: 300 })), Math.ceil(LEAD_PX / 70));
+  assert.equal(leadOf(-100, ax({ over: 4, view: 2500 })), -Math.ceil(2500 / 70));
+  assert.equal(leadMax(ax({ view: 300 })), Math.ceil(LEAD_PX / 70));
+});
+
+test('spanMax with the most lead is the longest span at any offset and either side', () => {
+  for (const over of [{ over: 4 }, { pins: 3, over: 2 }, { n: 9, over: 4 }, { view: 1000, size: 53, over: 4 }]) {
+    const a = ax(over);
+    const most = leadMax(a);
+    let long = 0;
+    for (const lead of [most, -most, 5, -5])
+      for (let offset = 0; offset < 4000; offset += 7) {
+        const { lo, hi } = axisSpan({ ...a, offset, lead });
+        long = Math.max(long, hi - lo);
+      }
+    assert.ok(spanMax({ ...a, lead: most }) >= long, `${JSON.stringify(over)}: ${spanMax({ ...a, lead: most })} < ${long}`);
+    assert.ok(spanMax({ ...a, lead: most }) <= long + 1, `${JSON.stringify(over)}: well over ${long}`);
+  }
 });
