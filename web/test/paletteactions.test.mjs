@@ -85,6 +85,15 @@ test('catalogue: Sign out only when signed in, Step out only when stepped in', (
   assert.equal(rowByKey(stepped, 'action:stepIn'), null);
 });
 
+test('catalogue: Inbox for a signed-in user, also stepped in, on each page with an Inbox', () => {
+  for (const page of ['main', 'log', 'panels', 'editor']) assert.ok(rowByKey(catalogue(src({ page })), 'action:inbox'), page);
+  assert.ok(rowByKey(catalogue(src({ who: who({ user: 'Bo', stepped: true }) })), 'action:inbox'));
+  assert.ok(rowByKey(catalogue(src({ who: who({ phone: true }) })), 'action:inbox'), 'the phone has an Inbox too');
+  assert.equal(rowByKey(catalogue(src({ who: who({ user: '' }) })), 'action:inbox'), null);
+  assert.equal(rowByKey(catalogue(src({ page: 'panel' })), 'action:inbox'), null, 'a panel page has no Inbox');
+  assert.equal(view(catalogue(src()), 'inbox')[0], 'action:inbox');
+});
+
 test('catalogue: an action and its Settings button show as one row', () => {
   for (const [w, query, action] of [
     [who(), 'sign out', 'action:signOut'],

@@ -1,11 +1,11 @@
 // The status details of the status bar, in two parts, one set per status root.
-// - The hover box: hover or focus on the Server and Router status shows it. It gives the Server link and run time.
+// - The hover box: hover or focus on the Server or Router status shows it. It gives the Server link and run time.
 //   Then it gives one line per router with its 24-hour strip (Log rights), lost routers first (statusinforules.js
 //   hoverRows). It never scrolls, since it closes when the pointer leaves it: past HOVER_ROWS routers, its last line
 //   points to the router list. Kit tips hold text only, so this is its own element. It sits inside the status, so
 //   the pointer can move onto it. The phone has no hover box.
-// - The router list: a click or a press on the Routers icon (connview.js paintRouters) opens it. It stays open until
-//   Escape, a click outside it or a second click on the icon. It gives the Server link and its run time, then one line
+// - The router list: a click or a press on the Routers icon or the Server status (connview.js) opens it. It stays open
+//   until Escape, a click outside it or a second click on either. It gives the Server link and its run time, then one line
 //   per router, lost routers first (routerlinkrules.js listRows). A line opens to show the address and the error. With
 //   Log rights it also shows the last 24 hours. Each line has links to Router settings and the Communication Log. A
 //   find box shows from FIND_FROM routers. The Degraded note's Show routers button opens the list with the bus event
@@ -39,11 +39,12 @@ let seq = 0;
 let nextId = ID_BASE;
 const boxes = new WeakMap();
 
-// One router list per status root. open is the Routers button that opens it; a paint can give it again.
-export function statusInfo(root, open) {
+// One router list per status root. open is the Routers button and server the Server button; each opens it. A paint
+// can give them again.
+export function statusInfo(root, open, server) {
   let b = boxes.get(root);
   if (!b) boxes.set(root, (b = makeBox(root)));
-  b.trigger(open);
+  b.trigger(open, server);
   return b;
 }
 
@@ -149,7 +150,10 @@ function makeBox(root) {
   const none = el('p', 'bl-hint sode-routerlist__none', 'No router matches.');
   pop.append(server, find, el('hr', 'bl-divider sode-routerlist__rule'), list, none);
   root.append(pop);
-  let btn = null;
+  // The Routers button, the buttons that open the list, and the one that opened it, which gets the focus back.
+  let routersBtn = null;
+  const btns = new Set();
+  let opener = null;
   const hover = makeHover(root, () => !pop.hidden);
   let health = null;
   let tick = 0;
@@ -232,8 +236,9 @@ function makeBox(root) {
     none.hidden = want.length > 0;
   }
 
-  function show() {
+  function show(from = routersBtn) {
     if (isOpen()) return;
+    opener = from;
     hover.listOpened();
     health = null;
     ups.clear();
@@ -247,7 +252,7 @@ function makeBox(root) {
     paint();
     pop.classList.remove('sode-statusinfo--start');
     pop.hidden = false;
-    btn?.setAttribute('aria-expanded', 'true');
+    opener?.setAttribute('aria-expanded', 'true');
     // A status with no room on its left (the setup wizard's bar) opens the list rightward.
     if (pop.getBoundingClientRect().left < 0) pop.classList.add('sode-statusinfo--start');
     tick = setInterval(paint, 30_000);
@@ -255,15 +260,15 @@ function makeBox(root) {
     (find.hidden || layout() === 'phone' ? list.querySelector('.sode-routerlist__head') : find)?.focus({ preventScroll: true });
   }
 
-  // back: focus goes back to the Routers button.
+  // back: focus goes back to the button that opened the list.
   function close(back) {
     if (!isOpen()) return;
     clearInterval(tick);
     wants.clear();
     pop.hidden = true;
-    btn?.setAttribute('aria-expanded', 'false');
+    opener?.setAttribute('aria-expanded', 'false');
     hover.listClosed(back);
-    if (back) btn?.focus();
+    if (back) opener?.focus();
   }
 
   // Up and Down move between the find box and the rows.
@@ -285,14 +290,14 @@ function makeBox(root) {
   find.addEventListener('input', paint);
   // A click outside the list and its button closes it, and focus stays where the click put it.
   document.addEventListener('pointerdown', (e) => {
-    if (isOpen() && !pop.contains(e.target) && !btn?.contains(e.target)) close(false);
+    if (isOpen() && !pop.contains(e.target) && ![...btns].some((b) => b.contains(e.target))) close(false);
   });
   // Escape with focus outside the list closes it and still does its usual job.
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && isOpen() && !pop.contains(document.activeElement)) close(false);
   });
   on('routerListOpen', () => {
-    if (btn?.getClientRects().length) show();
+    if (routersBtn?.getClientRects().length) show();
   });
   on('uptimeResult', (m) => {
     if (!isOpen() || !wants.has(m.id)) return;
@@ -306,15 +311,20 @@ function makeBox(root) {
     paint();
   });
 
-  const toggle = () => (isOpen() ? close(false) : show());
+  const toggle = (e) => (isOpen() ? close(false) : show(e.currentTarget));
+  const add = (b) => {
+    if (!b || btns.has(b)) return;
+    btns.add(b);
+    hover.describe(b);
+    b.setAttribute('aria-controls', pop.id);
+    b.setAttribute('aria-expanded', String(isOpen() && b === opener));
+    b.addEventListener('click', toggle);
+  };
   return {
-    trigger(open) {
-      if (!open || open === btn) return;
-      btn = open;
-      hover.describe(btn);
-      btn.setAttribute('aria-controls', pop.id);
-      btn.setAttribute('aria-expanded', String(isOpen()));
-      btn.addEventListener('click', toggle);
+    trigger(open, server) {
+      if (open) routersBtn = open;
+      add(open);
+      add(server);
     },
   };
 }
@@ -324,7 +334,7 @@ function makeHover(root, listOpen) {
   const tip = el('div', { class: 'bl-menu sode-statusinfo sode-statusinfo--hover', id: `sode-statushover-${seq}`, role: 'tooltip' });
   tip.hidden = true;
   root.append(tip);
-  let btn = null;
+  const btns = new Set();
   let open = false;
   // Escape or the router list closed it: it stays closed until the pointer and the focus leave the status.
   let shut = false;
@@ -394,10 +404,11 @@ function makeHover(root, listOpen) {
   }
 
   function sync() {
-    if (phone()) {
-      close();
-      btn?.removeAttribute('aria-describedby');
-    } else btn?.setAttribute('aria-describedby', tip.id);
+    if (phone()) close();
+    for (const b of btns) {
+      if (phone()) b.removeAttribute('aria-describedby');
+      else b.setAttribute('aria-describedby', tip.id);
+    }
   }
 
   // Mouse only: a tap on a touch screen opens the router list, and the box would only flash before it.
@@ -440,14 +451,14 @@ function makeHover(root, listOpen) {
 
   return {
     describe(b) {
-      btn = b;
+      btns.add(b);
       sync();
     },
     listOpened() {
       shut = true;
       close();
     },
-    // The focus that the list gives back to the Routers icon, or the pointer still on it, must not open the box.
+    // The focus that the list gives back to its button, or the pointer still on it, must not open the box.
     listClosed(back) {
       shut = back || hovered();
     },

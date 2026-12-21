@@ -28,11 +28,13 @@ function headButton(slot) {
   return b;
 }
 
-// The slot hides with its button, so a page header's rule beside it goes too (bar.css).
+// The slot hides with its button, so a page header's rule beside it goes too (bar.css). An Inbox with nothing to do
+// hides the button too; the Palette's Inbox row still opens it.
 function drawButtons() {
   const n = inbox.cards.length;
+  const shown = signedIn && R.buttonShown(inbox);
   for (const { b, count, slot } of buttons) {
-    slot.hidden = b.hidden = !signedIn;
+    slot.hidden = b.hidden = !shown;
     count.textContent = String(n);
     count.hidden = !n;
     b.setAttribute('aria-label', R.countLabel(n));
@@ -241,7 +243,8 @@ function close() {
   open = false;
   reviewing = null;
   dlg.hide();
-  if (back?.isConnected) back.focus();
+  // The Inbox button hides when its last card goes, and a hidden button takes no focus.
+  if (back?.isConnected && !back.closest('[hidden]')) back.focus();
 }
 
 let dlg = null;
@@ -257,6 +260,7 @@ if (slots.length) {
   });
   for (const s of slots) s.append(headButton(s));
   showToasts(openDialog);
+  on('openInbox', () => openDialog());
   drawButtons();
   on('inbox', () => {
     drawButtons();

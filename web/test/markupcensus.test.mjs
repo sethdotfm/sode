@@ -97,7 +97,7 @@ test('route ends only through sode-chip', () => {
 // keep a native title, each with its reason.
 const TITLE = {
   'history.js': { n: 2, why: 'the reason of a History status (the error, or what an External row is), also its accessible description' },
-  'mobile.js': { n: 2, why: 'the phone header: the full server state and router name of a cut line, also its accessible description' },
+  'mobile.js': { n: 1, why: 'the phone header: the full router name of a cut line, also its accessible description' },
   'searchbox.js': { n: 1, why: 'the error of a filter expression on its History search box, also its accessible description' },
   'routerdetailrules.js': { n: 1, why: 'not a native title: the error of the Title field in the field error map' },
   'panelslist.js': { n: 2, why: 'the full name and line of a cut panel row on /panels (a panel page)' },

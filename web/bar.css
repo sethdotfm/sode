@@ -103,8 +103,9 @@
   padding-inline-start: calc((var(--bl-icon-btn-w) - var(--bl-icon-size)) / 2);
   position: relative;
 }
-/* The Routers icon is the kit's ghost button that opens the router list (connview.js paintRouters). A lost router of
-   several is the kit's bl-conn--error chip with its words. */
+/* The Server status and the Routers icon are the kit's ghost buttons that open the router list (connview.js). A lost
+   router of several is the kit's bl-conn--error chip with its words. */
+.sode__conn-srv,
 .sode__conn-open {
   align-items: center;
   display: inline-flex;

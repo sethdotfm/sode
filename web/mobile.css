@@ -15,7 +15,7 @@
   top: var(--vvt, 0);
 }
 /* The header wraps, so at a large Scale on a narrow screen the buttons go to a second row and no action is off the
-   screen (WCAG 1.4.10). */
+   screen (WCAG 1.4.10). The Server and Routers buttons hold their own room, so the gap is small. */
 .sode-m__head {
   align-items: center;
   height: auto;
@@ -23,15 +23,14 @@
   display: flex;
   flex: 0 0 auto;
   flex-wrap: wrap;
-  gap: var(--bl-space-3);
-  row-gap: var(--bl-space-2);
+  gap: var(--bl-space-2);
 }
 /* The kit's actions row, kept whole: the buttons go to the second row as one group. */
 .sode-m__head-actions {
   flex: none;
 }
 /* The status keeps its size and its words (status always with text); the address gives way first. */
-.sode-m__head :is(.bl-status, .sode__conn-routers) {
+.sode-m__head :is(.bl-status, .sode__conn-srv, .sode__conn-routers) {
   flex: none;
 }
 /* A link that is not healthy leaves the address no room; the Lost link banner and the Router list name it. */

@@ -1,6 +1,7 @@
 // The Server and Router status with the router's address. The main page's top right (index.html #conn, desktop.js),
 // the page bar (panelsbar.js) and the Grid panel's header (gridpanelheadview.js) draw this one block. The phone header
-// (mobile.js) uses paintRouters.
+// (mobile.js) uses paintServer and paintRouters. The two statuses act the same: each is a button that opens the router
+// list (statusinfo.js), and a hover on either shows the hover box.
 import { el, connState, setDot, routerTitle, routerIcon, linkList } from './core.js';
 import { statusInfo } from './statusinfo.js';
 import { barMark } from './routerlinkrules.js';
@@ -9,7 +10,7 @@ import { barMark } from './routerlinkrules.js';
 export function paintConn(n) {
   const c = connState();
   const list = linkList();
-  setDot(n.srvDot, n.srvText, [c.ws[0], 'Server'], { base: 'server', label: c.ws[1] });
+  const srv = paintServer(n.srvDot, n.srvText, c);
   const open = paintRouters(n.routers, barMark(list));
   // Status label (statusLabel of the first router, one setting for the bar) picks the text beside the icon. It names
   // one router, so it shows only while there is one router.
@@ -18,8 +19,17 @@ export function paintConn(n) {
   n.addr.classList.toggle('sode__conn-addr--name', isName);
   n.root.classList.toggle('sode__conn--ok', c.ok);
   n.root.classList.toggle('sode__conn--degraded', c.degraded.length > 0);
-  statusInfo(n.root, open);
+  statusInfo(n.root, open, srv);
   return c;
+}
+
+// The Server status: a button (index.html, connBox) that opens the router list, as the Routers icon does. c is
+// connState(). Returns the button.
+export function paintServer(dot, text, c) {
+  setDot(dot, text, [c.ws[0], 'Server'], { base: 'server', label: c.ws[1] });
+  const open = dot.closest('.sode__conn-srv');
+  listLabel(open, c.ws[1]);
+  return open;
 }
 
 // The one Routers icon in box, as a button that opens the router list (statusinfo.js). Kept in place between paints.
@@ -28,8 +38,7 @@ export function paintRouters(box, mark) {
   let open = box.querySelector(':scope > .sode__conn-open');
   if (!open) {
     const s = status('Router');
-    open = el('button', 'bl-btn bl-btn--ghost bl-btn--sm sode__conn-open', s.box);
-    open.type = 'button';
+    open = listButton('sode__conn-open', s.box);
     box.replaceChildren(open);
   }
   const s = open.firstElementChild;
@@ -39,8 +48,20 @@ export function paintRouters(box, mark) {
   // window's bl-state-offline (desktop.js), not this.
   open.classList.toggle('bl-conn', mark.down > 0);
   open.classList.toggle('bl-conn--error', mark.down > 0);
-  open.setAttribute('aria-label', `${mark.aria}. Router list`);
+  listLabel(open, mark.aria);
   return open;
+}
+
+// The Server and Routers buttons: kit ghost buttons that open the router list. The label is the state, then what
+// the button opens.
+function listButton(cls, ...kids) {
+  const b = el('button', `bl-btn bl-btn--ghost bl-btn--sm ${cls}`, ...kids);
+  b.type = 'button';
+  return b;
+}
+
+function listLabel(b, state) {
+  b.setAttribute('aria-label', `${state}. Router list`);
 }
 
 // The Server word is bold, as the Router word is in its button: the two links have one weight.
@@ -55,6 +76,6 @@ export function connBox() {
   const srv = status('Server');
   const routers = el('span', 'sode__conn-routers', status('Router').box);
   const addr = el('span', 'sode__conn-addr');
-  const root = el('div', 'sode__conn', srv.box, routers, addr);
+  const root = el('div', 'sode__conn', listButton('sode__conn-srv', srv.box), routers, addr);
   return { root, srvDot: srv.dot, srvText: srv.text, routers, addr };
 }

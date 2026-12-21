@@ -12,13 +12,28 @@ import (
 // head has one height. The space from Source to Destination is the space from + to Levels, and Levels has the row's
 // gap to Take. Select All ends under Clear on one line. The boxes keep no key note room out of keyboard mode. A
 // disabled Clear has the kit's disabled look, as a disabled Take has. The routes under Source and under Destination
-// start on one line. In the top bar, Inbox has the text and icon size of the status. The status ends on the bar's right
-// edge. When the link is lost, the rule before the status goes too. At 3840x2160 the Levels text box stops at 18rem.
+// start on one line. In the top bar, the Server and Router words have one size, and the Inbox icon has the status
+// icons' size. The status ends on the bar's right edge. When the link is lost, the rule before the status goes too.
+// At 3840x2160 the Levels text box stops at 18rem.
 func TestChromeMainPatchRow(t *testing.T) {
 	b := startBrowser(t)
 	sim, stopSim := startSimStoppable(t)
-	a := simApp(t, sim, func(c *config.Config) { c.Routers[0].LevelNumbering = "0" })
+	show := mePreset("Show", 1, 2)
+	a := simApp(t, sim, func(c *config.Config) {
+		c.Routers[0].LevelNumbering = "0"
+		bo := mkUser(t, "Bo", "5678")
+		bo.Profile.Presets = []config.Preset{show}
+		c.Users = append(c.Users, bo)
+	})
 	srv := seamServer(t, a)
+	// A card waits for Ana, so her Inbox button shows (an empty Inbox hides it).
+	bo := &client{ip: "10.0.0.9", send: make(chan []byte, 1<<14)}
+	if err := a.UserUnlock(bo, "5678"); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := a.SendCopy(bo, inboxReq{To: []string{"Ana"}, Presets: []cardPresetReq{{Scope: scopeMe, ID: show.ID}}}); err != nil {
+		t.Fatal(err)
+	}
 	waitNamesAndTally(t, a, userKey(t, a, "Ana"))
 	size := func(w, h int) {
 		b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": w, "height": h, "deviceScaleFactor": 1, "mobile": false})
@@ -87,8 +102,9 @@ func TestChromeMainPatchRow(t *testing.T) {
 	b.eval(`document.getElementById('probe-off').remove(); document.getElementById('probe-commit-off').remove(); document.getElementById('patch').disabled = false; true`)
 
 	// The top bar.
-	if got, want := b.eval(`getComputedStyle(document.querySelector('.sode-inbox__word')).fontSize`), b.eval(`getComputedStyle(document.getElementById('conn-srv-text')).fontSize`); got != want {
-		t.Errorf("Inbox text is %v, the status text %v", got, want)
+	// The Server and Routers statuses are the same kit button, so their words have one size.
+	if got, want := b.eval(`getComputedStyle(document.getElementById('conn-srv-text')).fontSize`), b.eval(`getComputedStyle(document.querySelector('#conn-routers .bl-status > span:last-child')).fontSize`); got != want {
+		t.Errorf("Server text is %v, the Router text %v", got, want)
 	}
 	b.sameHeight("Inbox icon and status icons", "[data-inbox-button] .bl-icon", "#conn .sode__state > .bl-icon")
 
