@@ -33,7 +33,7 @@ export function rowMenu(host, act) {
     if (!menu.contains(e.target) && e.target !== from && !from?.contains(e.target)) close();
   }
 
-  // state: { pinned, bookmarked, canBookmark }. button: the ⋯ button, which the menu hangs under.
+  // state: { pinned, bookmarked, canBookmark }. button: the ⋯ button, which the menu sits at.
   function open(button, r, { pinned, bookmarked, canBookmark }) {
     if (isOpen() && from === button) return close();
     close();
@@ -45,13 +45,21 @@ export function rowMenu(host, act) {
     );
     menu.hidden = false;
     button.setAttribute('aria-expanded', 'true');
-    // Under the button, right edges in line; above it when the host has no room below.
+    // Right edges in line, under the button; above it when the window has no room below. The kit's menu pins to the
+    // host's start edge (inset-inline-start), so the left edge is set here; it stays inside the window.
     const h = host.getBoundingClientRect();
     const b = button.getBoundingClientRect();
-    const top = b.bottom - h.top;
-    const up = top + menu.offsetHeight > host.clientHeight && b.top - h.top >= menu.offsetHeight;
-    menu.style.top = `${up ? b.top - h.top - menu.offsetHeight : top}px`;
-    menu.style.right = `${h.right - b.right}px`;
+    const w = menu.offsetWidth;
+    const mh = menu.offsetHeight;
+    const gap = 4;
+    const edge = 8;
+    const left = Math.max(edge, Math.min(b.right - w, window.innerWidth - w - edge));
+    const below = b.bottom + gap;
+    const up = below + mh > window.innerHeight - edge && b.top - gap - mh >= edge;
+    const top = up ? b.top - gap - mh : Math.max(edge, Math.min(below, window.innerHeight - mh - edge));
+    menu.style.insetInlineStart = 'auto';
+    menu.style.left = `${left - h.left}px`;
+    menu.style.top = `${top - h.top}px`;
     document.addEventListener('pointerdown', outside, true);
   }
 
