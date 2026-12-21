@@ -126,7 +126,7 @@ func TestChromeGridPanelTake(t *testing.T) {
 	if h := b.eval(`document.querySelector('#confirm-body .sode-preview__head').textContent`).(string); h != "2 routes, 2 change" {
 		t.Errorf("the preview's head line is %q", h)
 	}
-	rows := b.eval(`[...document.querySelectorAll('#confirm-body .sode-preview tbody tr')].map((r) => [r.querySelector('.sode-preview__name').textContent, ...[...r.cells].slice(1).map((c) => c.textContent)].join(';') + (r.querySelector('.sode-preview__levels') ? ';bar' : '')).join('|')`).(string)
+	rows := b.eval(`[...document.querySelectorAll('#confirm-body .sode-preview tbody tr')].map((r) => [r.querySelector('.sode-preview__name').textContent, ...[...r.cells].slice(1).map((c) => [...c.childNodes].filter((n) => !n.classList?.contains('sode-preview__cellhead')).map((n) => n.textContent).join(''))].join(';') + (r.querySelector('.sode-preview__levels') ? ';bar' : '')).join('|')`).(string)
 	if lines := strings.Split(rows, "|"); len(lines) != 2 || !strings.HasPrefix(lines[0], "3 DSM1;") || !strings.HasPrefix(lines[1], "4 DSM2;") || !strings.HasSuffix(lines[0], ";bar") {
 		t.Errorf("the preview's rows are %q", rows)
 	}
@@ -403,7 +403,7 @@ func TestChromeGridPanelProtected(t *testing.T) {
 	a.mu.Unlock()
 	b.waitFor("the staged route that became protected is marked", gridXp(3, 5)+`.dataset.s === 'left-out' && `+protShown(5))
 	gridKey(b, "Enter")
-	b.waitFor("the confirm leaves it out with the reason", `document.getElementById('confirm-body').textContent.includes('1 left out') && document.getElementById('confirm-body').textContent.includes('is protected')`)
+	b.waitFor("the confirm leaves it out with the reason", `document.getElementById('confirm-body').textContent.includes('1 left out') && !!document.querySelector('#confirm-body tr[data-state="out"] .sode-preview__name')?.textContent.trim() && document.getElementById('confirm-body').textContent.includes(': Protected')`)
 	b.shot("confirm")
 	gridConfirm(b)
 	tallyHas(t, a, ana, 6, 4)
@@ -426,7 +426,7 @@ func TestChromeGridPanelProtected(t *testing.T) {
 	b.waitFor("the destination outside the Rights goes", axes(20, 8))
 	b.waitFor("the status says why the staged route is left out", gridMessage+`.includes("outside this panel's Rights")`)
 	gridKey(b, "Enter")
-	b.waitFor("the confirm leaves it out", `document.getElementById('confirm-body').textContent.includes('1 left out') && document.getElementById('confirm-body').textContent.includes("outside this panel's Rights")`)
+	b.waitFor("the confirm leaves it out", `document.getElementById('confirm-body').textContent.includes('1 left out') && document.getElementById('confirm-body').textContent.includes("Outside this panel's Rights")`)
 	gridConfirm(b)
 	tallyHas(t, a, ana, 7, 7)
 	b.check()
