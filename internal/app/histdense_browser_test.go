@@ -11,35 +11,32 @@ import (
 // level swatches are no taller than the row's Undo button, so the levels do not set the row height. Each swatch number
 // shows in full inside its swatch. The Before control holds its chevron and its word with little room round them.
 const histDenseJS = `(() => {
+	` + textBoxJS + `
 	const out = [];
-	const r = (n) => n.getBoundingClientRect();
+	const box = (n) => n.getBoundingClientRect();
 	const rows = [...document.querySelectorAll('#history .sode__hist-row')].filter((x) => x.getClientRects().length);
 	if (!rows.length) return ['no History rows'];
 	let bars = 0, befores = 0;
 	for (const row of rows) {
 		const key = row.dataset.key;
-		const act = row.querySelector('.sode__hist-actions .bl-btn');
+		const button = row.querySelector('.sode__hist-actions .bl-btn');
 		const bar = row.querySelector('.sode__hist-bar > .sode__bar:not(.sode__bar--all)');
-		if (act && bar) {
+		if (button && bar) {
 			bars++;
-			if (r(bar).height > r(act).height + 0.5) out.push(key + ': levels ' + r(bar).height.toFixed(1) + ' px tall, the button ' + r(act).height.toFixed(1));
-			for (const s of bar.querySelectorAll('.sode__slot')) {
-				const n = s.querySelector('.sode-level__num');
+			if (box(bar).height > box(button).height + 0.5) out.push(key + ': levels ' + box(bar).height.toFixed(1) + ' px tall, the button ' + box(button).height.toFixed(1));
+			for (const slot of bar.querySelectorAll('.sode__slot')) {
+				const n = slot.querySelector('.sode-level__num');
 				if (!n || !n.getClientRects().length) { out.push(key + ': a swatch has no number'); continue; }
-				const rg = document.createRange();
-				rg.selectNodeContents(n);
-				const t = r(rg), b = r(s);
-				if (t.top < b.top - 0.5 || t.bottom > b.bottom + 0.5 || t.left < b.left - 0.5 || t.right > b.right + 0.5) out.push(key + ': number ' + n.textContent + ' is out of its swatch');
+				const text = textBox(n), square = box(slot);
+				if (text.top < square.top - 0.5 || text.bottom > square.bottom + 0.5 || text.left < square.left - 0.5 || text.right > square.right + 0.5) out.push(key + ': number ' + n.textContent + ' is out of its swatch');
 			}
 		}
-		const tog = row.querySelector('.sode__hist-toggle');
-		if (tog && tog.textContent.trim() === 'Before') {
+		const before = row.querySelector('.sode__hist-toggle');
+		if (before && before.textContent.trim() === 'Before') {
 			befores++;
-			const rg = document.createRange();
-			rg.selectNodeContents(tog.lastChild);
-			const used = r(tog.querySelector('svg')).width + r(rg).width;
-			if (r(tog).width - used > 8) out.push(key + ': Before is ' + r(tog).width.toFixed(1) + ' px wide for ' + used.toFixed(1) + ' px of content');
-			if (act && r(tog).height > r(act).height) out.push(key + ': Before is taller than the button');
+			const used = box(before.querySelector('svg')).width + textBox(before.lastChild).width;
+			if (box(before).width - used > 8) out.push(key + ': Before is ' + box(before).width.toFixed(1) + ' px wide for ' + used.toFixed(1) + ' px of content');
+			if (button && box(before).height > box(button).height) out.push(key + ': Before is taller than the button');
 		}
 	}
 	if (!bars) out.push('no row with a level bar');

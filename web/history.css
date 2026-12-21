@@ -46,19 +46,18 @@
 /* The bar never scrolls in its cell, so no row has a scroll bar under its levels. A router with many levels widens the
    column; the width steps make the bar small before the table is wider than its panel. */
 /* The two rows of swatches together are one control high, so the levels never make a row taller than its Undo
-   button. --sode-hist-level is set only in the small-squares step; elsewhere the bar keeps this size. A var() with no
-   value and no fallback would not inherit, so the cell passes the size down as the fallback. */
+   button. Only the desktop table draws a level bar (desktophistory.js); the phone cards have none. --sode-hist-level
+   is set only in the small-squares step; elsewhere the bar keeps this size. A var() with no value and no fallback
+   would not inherit, so the cell passes the size down as the fallback. The swatches have no side room, so a two-digit
+   number still fits a square. */
 .sode__hist-bar {
   --sode-hist-base: calc((var(--bl-control-h) - var(--bl-space-1)) / 2);
 }
 .sode__hist-bar > .sode__bar {
   --sode-level-size: var(--sode-hist-level, var(--sode-hist-base));
+  --sode-level-pad: 0;
   max-width: none;
   overflow-x: visible;
-}
-/* No side room, so a two-figure number still fits a square. */
-.sode__hist-bar .sode-level {
-  padding-inline: 0;
 }
 .sode__hist-toggle {
   gap: var(--bl-space-2);

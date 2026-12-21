@@ -88,7 +88,6 @@ const LEVEL_ALLOW = {
   'desktop.css .sode__box--levels .sode__lpick min-width': "a main page pick is the pick width, which is the box's --sode-level-size",
   'desktop.css .sode__box--levels .sode__lpick width': 'the pick stays square when its label has two digits',
   'desktop.css .sode__picker .sode__levels--odd > .sode__lpick:first-child height': 'the tall cell of an odd level count (O2)',
-  'history.css .sode__hist-bar .sode-level padding-inline': 'a History square is small, so a two-digit number fits only with no side room',
   'mobile.css .sode-m__picks .sode__lpick min-width': 'a phone pick is a touch target as wide as its column',
   'mobile.css .sode-m__picks .sode__lpick width': 'a phone pick is a touch target as wide as its column',
   'mobile.css .sode-m__picks.sode__levels--odd > .sode__lpick:first-child height': 'the tall cell of an odd level count (O2)',
@@ -104,7 +103,8 @@ test('only sodeparts.css sets the size, fill and ink of a level swatch, but for 
 const SIZE_ALLOW = {
   'desktop.css .sode__box--levels .sode__levels': 'the main page composer (a kept look): the pick size of the tall boxes',
   'gridpanel.css .sode-gridpanel__levels': 'the Grid panel picks, two rows as high as Take beside them',
-  'history.css .sode__hist-bar > .sode__bar': 'a History level strip: two rows one control high, and at a narrow width a small mark with no number',
+  'history.css .sode__hist-bar > .sode__bar':
+    'a History level strip: two rows one control high with no side room (--sode-level-pad), and at a narrow width a small mark with no number',
   'log.css .sode-log__table': "a Communication Log row is the kit's compact row: the swatch keeps a space above and below it",
   'mobile.css .sode-m__picks': 'a phone pick is a touch target, as high as a control',
 };

@@ -46,7 +46,7 @@ export function keyConfirm({ prompt, verb: verbOf, summary, enter = () => false,
       if (!cur && a && a !== document.body && !$('confirm').contains(a)) back = a;
       const key = churnKey(lastKey);
       lastKey = key;
-      // The sentence names the letter in plain text; the button shows it too, so no key cap is drawn.
+      // The letter is bold text in the sentence and shows on the button; this Confirm has no key cap.
       const keyEl = el('strong', null, key.toUpperCase());
       const verb = verbOf(plan);
       $('confirm-title').textContent = `Confirm ${verb}`;
