@@ -1,0 +1,1 @@
+- Changed: The number in a level swatch is now in the middle of the square, in bold.
