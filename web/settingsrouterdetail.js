@@ -47,6 +47,7 @@ import {
   renumberDefault,
   groupNote,
   protectFill,
+  protectHeld,
   protectNote,
   textsOf,
   tiesText,
@@ -60,8 +61,9 @@ const CHIPS_MAX = 64;
 
 let admin = false;
 // One item per router, in list order: the routers of the hello, then the routers to add. text: the input text of each
-// setting. fill: Sode's device number is protectFill until a person types one. removed: Remove on Save. uses: the
-// routerUses answer of a removal, note: what the remove note shows.
+// setting. typed: a person typed Sode's device number (or Run setup again staged it); until then a saved 0 shows
+// protectFill (follows). removed: Remove on Save. uses: the routerUses answer of a removal, note: what the remove note
+// shows.
 let items = [];
 let base = {}; // {key: value} as loaded or saved
 let vers = {};
@@ -81,7 +83,15 @@ const defaultAfter = () => items.find((x) => !x.isNew && !x.removed) || null;
 const staying = () => items.filter((x) => !x.removed);
 const loadedOrder = () => items.filter((x) => !x.isNew).map((x) => x.uid);
 const valuesOf = (x) => readValues(x.text);
-// The shown name: prefix and Router title with two or more routers, else the title.
+// The saved values of a router, by attribute.
+const savedOf = (x) => Object.fromEntries(DETAIL_ATTRS.map((a) => [a, base[listKey(x.uid, a)]]));
+// follows: Sode's device number shows protectFill and changes with the group, since no person typed one.
+const follows = (x) => !x.typed && (x.isNew || base[listKey(x.uid, 'protectDevice')] === 0);
+// The values that count as edits and that Save sends: a filled number alone is not an edit (protectHeld).
+function sentOf(x) {
+  const v = valuesOf(x);
+  return !x.isNew && protectHeld(v, savedOf(x), x.typed, DETAIL_ATTRS) ? { ...v, protectDevice: 0 } : v;
+} // The shown name: prefix and Router title with two or more routers, else the title.
 export const many = () => items.length > 1;
 const nameOf = (x) => (many() ? routerDisplay(valuesOf(x)) : valuesOf(x).title || 'Router');
 // The name of a key's router as loaded, for the review: a rename shows under the old name.
@@ -115,7 +125,7 @@ function now() {
       out[addKey(x.n)] = valuesOf(x);
       continue;
     }
-    const v = valuesOf(x);
+    const v = sentOf(x);
     // A staged removal sends no edits of that router.
     for (const a of DETAIL_ATTRS) out[listKey(x.uid, a)] = x.removed ? base[listKey(x.uid, a)] : v[a];
     out[removeKey(x.uid)] = x.removed;
@@ -130,7 +140,7 @@ const edited = () => items.some((x) => x.isNew) || diffRows(base, now()).length 
 export const routerEdited = (x) =>
   !x.isNew &&
   (loadedOrder().indexOf(x.uid) !== (base[ORDER_KEY] || []).indexOf(x.uid) ||
-    DETAIL_ATTRS.some((a) => JSON.stringify(valuesOf(x)[a] ?? null) !== JSON.stringify(base[listKey(x.uid, a)] ?? null)));
+    DETAIL_ATTRS.some((a) => JSON.stringify(sentOf(x)[a] ?? null) !== JSON.stringify(base[listKey(x.uid, a)] ?? null)));
 
 // routerItems: the routers in list order, for the list (settingsrouterlist.js), each {uid, isNew, removed, first, text}.
 // first: the default router after the save, which the list marks Default.
@@ -209,7 +219,7 @@ function paintLevels(x) {
   $('cfg-rt-default-note').textContent = v.defaultLevels === null ? '' : defaultNote(v);
   $('cfg-rt-salvo-note').textContent = groupNote(v.fireMode);
   const pn = $('cfg-rt-protect-note');
-  pn.textContent = x.fill ? protectNote(x.text.protectDevice) : '';
+  pn.textContent = follows(x) ? protectNote(x.text.protectDevice) : '';
   pn.hidden = !pn.textContent;
   const count = Number.isInteger(v.levels) ? Math.min(Math.max(v.levels, 0), CHIPS_MAX) : 0;
   const on = new Set(v.defaultLevels === '' ? Array.from({ length: count }, (_, i) => i + 1) : levelsIn(v));
@@ -462,10 +472,11 @@ function onInput(e) {
   changed();
 }
 
-// refill: Sode's device number changes with Multi destination and the Router salvo group until a person types one.
+// refill: Sode's device number changes with Multi destination and the Router salvo group until a person types one. A
+// typed number stays, also when it is the same as the group or 0.
 function refill(x, attr) {
-  if (attr === 'protectDevice') x.fill = false;
-  if (!x.fill || (attr !== 'fireMode' && attr !== 'salvoGroup')) return;
+  if (attr === 'protectDevice') x.typed = true;
+  if (!follows(x) || (attr !== 'fireMode' && attr !== 'salvoGroup')) return;
   x.text.protectDevice = protectFill(x.text);
   if (sel === x.uid) inputOf('protectDevice').value = x.text.protectDevice;
 }
@@ -508,7 +519,7 @@ $('router-ties-show').addEventListener('click', () => emit('tieLinesFor', sel));
 export function addRouter() {
   const n = ++addSeq;
   const prefix = freePrefix(items.map((x) => valuesOf(x).prefix));
-  const x = { uid: `new:${n}`, n, isNew: true, text: { ...NEW_ROUTER, prefix, title: `Router ${prefix}` }, fill: true, removed: false, note: '' };
+  const x = { uid: `new:${n}`, n, isNew: true, text: { ...NEW_ROUTER, prefix, title: `Router ${prefix}` }, typed: false, removed: false, note: '' };
   items.push(x);
   sel = x.uid;
   paint();
@@ -548,14 +559,15 @@ function load(force = false) {
     base[removeKey(r.uid)] = false;
     vers[removeKey(r.uid)] = S.versions?.[removeKey(r.uid)];
     const old = was.get(r.uid);
-    // A saved 0 is the base, so the filled number shows as an edit and the one Save writes it.
-    const fill = text.protectDevice === '0';
-    if (fill) text.protectDevice = protectFill(text);
+    // A saved 0 shows the filled number, but it is not an edit (sentOf). So a hello still moves this router. Save writes
+    // the number only with another change to the router. A typed number stays typed while the page is open.
+    const typed = !!old?.typed;
+    if (!typed && v.protectDevice === 0) text.protectDevice = protectFill(text);
     return {
       uid: r.uid,
       isNew: false,
       text,
-      fill,
+      typed,
       removed: false,
       note: old?.note === 'list' || old?.note === 'error' ? old.note : '',
       uses: old?.uses,
@@ -661,12 +673,9 @@ addSaveSource({
     } else {
       base[key] = value;
       if (r.version) vers[key] = r.version;
-      // A saved number is the person's: it no longer changes with the group.
+      // A saved number other than 0 no longer follows the group, so its hint goes.
       const x = attr === 'protectDevice' ? itemOf(keyRouter(key)) : null;
-      if (x) {
-        x.fill = false;
-        if (sel === x.uid) paintLevels(x);
-      }
+      if (x && sel === x.uid) paintLevels(x);
     }
     // The hello with the new list came before this answer, so the rows follow it once the other fields are saved.
     if (attr === 'add' || attr === 'remove') queueMicrotask(() => load());

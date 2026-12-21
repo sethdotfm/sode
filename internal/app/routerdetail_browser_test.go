@@ -118,8 +118,9 @@ func TestChromeSettingsRouterDetailOne(t *testing.T) {
 	b.check()
 }
 
-// A router in Router salvo mode with Sode's device number 0 shows its Router salvo group there, with a hint. The
-// server keeps 0 until the one Save writes the number. A router that sends one route after another shows 0.
+// A router in Router salvo mode with Sode's device number 0 shows its Router salvo group there, with a hint. The filled
+// number alone is not an edit: no Edited mark and nothing unsaved, and the server keeps 0. A save with another change to
+// that router writes the number. A typed 0 stays 0. A router that sends one route after another shows 0.
 func TestChromeSettingsRouterProtectFill(t *testing.T) {
 	b := startBrowser(t)
 	simA, simB := startSim(t), startSim(t)
@@ -130,15 +131,20 @@ func TestChromeSettingsRouterProtectFill(t *testing.T) {
 	})
 	srv := seamServer(t, a)
 	uids := routerUIDs(a)
+	edited := func(uid string) string {
+		return `document.querySelector('#routers-list [data-router="` + uid + `"]').textContent.includes('Edited')`
+	}
+	setFire := func(v string) {
+		b.eval(`(() => { const f = document.getElementById('cfg-rt-fireMode'); f.value = '` + v + `'; f.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`)
+	}
 	b.open(srv.URL + "/#settings")
 	b.waitFor("Settings open", `document.documentElement.dataset.view === 'settings'`)
 	signInSettings(b)
 	pickRouter(b, uids[0])
-	b.waitFor("router A shows 12 with the hint, and is Edited", `(() => {
+	b.waitFor("router A shows 12 with the hint, not Edited and nothing unsaved", `(() => {
 		const n = document.getElementById('cfg-rt-protect-note');
-		const r = document.querySelector('#routers-list [data-router="`+uids[0]+`"]');
-		return document.getElementById('cfg-rt-protectDevice').value === '12' && !n.hidden && n.textContent.startsWith('Filled from the Router salvo group')
-			&& r.textContent.includes('Edited');
+		return document.getElementById('cfg-rt-protectDevice').value === '12' && !n.hidden && n.textContent.includes('Router salvo group')
+			&& !`+edited(uids[0])+` && document.getElementById('settings-unsaved').hidden;
 	})()`)
 	if p := a.r().cfg.Routers[0].ProtectDevice; p != 0 {
 		t.Fatalf("server protectDevice %d before a save, want 0", p)
@@ -146,29 +152,40 @@ func TestChromeSettingsRouterProtectFill(t *testing.T) {
 	pickRouter(b, uids[1])
 	b.waitFor("router B shows 0 and no hint", `document.getElementById('cfg-rt-protectDevice').value === '0' && document.getElementById('cfg-rt-protect-note').hidden`)
 	// The number changes with Multi destination until a person types one.
-	b.eval(`(() => { const f = document.getElementById('cfg-rt-fireMode'); f.value = 'native'; f.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`)
+	setFire("native")
 	b.waitFor("router B takes its group 127", `document.getElementById('cfg-rt-protectDevice').value === '127' && !document.getElementById('cfg-rt-protect-note').hidden`)
-	b.eval(`(() => { const f = document.getElementById('cfg-rt-fireMode'); f.value = 'sequential'; f.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`)
-	b.waitFor("router B back to 0", `document.getElementById('cfg-rt-protectDevice').value === '0' && !document.querySelector('#routers-list [data-router="`+uids[1]+`"]').textContent.includes('Edited')`)
+	setFire("sequential")
+	b.waitFor("router B back to 0", `document.getElementById('cfg-rt-protectDevice').value === '0' && !`+edited(uids[1]))
+	// A typed 0 stays 0 when the group shows again, and its hint goes.
+	setFire("native")
+	typeField(b, "cfg-rt-protectDevice", "0")
+	setFire("sequential")
+	setFire("native")
+	b.waitFor("router B keeps the typed 0 with no hint", `document.getElementById('cfg-rt-protectDevice').value === '0' && document.getElementById('cfg-rt-protect-note').hidden && `+edited(uids[1]))
+	// Another change to router A: the filled number is saved with it.
+	pickRouter(b, uids[0])
+	typeField(b, "cfg-rt-title", "Studio")
+	b.waitFor("router A Edited", edited(uids[0]))
 
 	b.eval(`document.getElementById('settings-save').click(); true`)
-	b.waitFor("the review has router A's device number", `(() => {
+	b.waitFor("the review has router A's device number and not router B's", `(() => {
 		const d = document.getElementById('review');
 		if (!d?.offsetParent) return false;
 		const rows = [...d.querySelectorAll('tbody tr')].map((r) => r.cells[0]?.textContent || '');
 		return rows.filter((t) => t.endsWith(": Sode's device number")).join('|') === "Router A: Sode's device number";
 	})()`)
 	b.eval(`document.getElementById('review-save').click(); true`)
-	for deadline := time.Now().Add(10 * time.Second); a.r().cfg.Routers[0].ProtectDevice != 12; time.Sleep(50 * time.Millisecond) {
+	for deadline := time.Now().Add(10 * time.Second); a.r().cfg.Routers[0].ProtectDevice != 12 || a.r().cfg.Routers[1].FireMode != "native"; time.Sleep(50 * time.Millisecond) {
 		if time.Now().After(deadline) {
-			t.Fatalf("router A %+v", a.r().cfg.Routers[0])
+			t.Fatalf("router A %+v, router B %+v", a.r().cfg.Routers[0], a.r().cfg.Routers[1])
 		}
 	}
 	if p := a.r().cfg.Routers[1].ProtectDevice; p != 0 {
-		t.Errorf("router B protectDevice %d, want 0", p)
+		t.Errorf("router B protectDevice %d, want the typed 0", p)
 	}
 	b.waitFor("nothing left unsaved", `document.getElementById('settings-unsaved').hidden`)
-	pickRouter(b, uids[0])
 	b.waitFor("router A shows its saved 12 with no hint", `document.getElementById('cfg-rt-protectDevice').value === '12' && document.getElementById('cfg-rt-protect-note').hidden`)
+	pickRouter(b, uids[1])
+	b.waitFor("router B still shows its typed 0", `document.getElementById('cfg-rt-protectDevice').value === '0' && document.getElementById('cfg-rt-protect-note').hidden`)
 	b.check()
 }

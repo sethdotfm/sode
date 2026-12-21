@@ -345,8 +345,8 @@ func TestChromeSetupFireModeHelp(t *testing.T) {
 	b.check()
 }
 
-// In the wizard, Router salvo shows Sode's device number, which starts as the group and changes with it until the person
-// types another number. Finish saves it. One after another saves 0 (Protect off).
+// In the wizard, Router salvo shows Sode's device number. It is the group and changes with it until the person types a
+// number; a typed number stays. Finish saves it (a new install's default is the group).
 func TestChromeSetupProtectFill(t *testing.T) {
 	b := startBrowser(t)
 	sim := startSim(t)
@@ -377,9 +377,15 @@ func TestChromeSetupProtectFill(t *testing.T) {
 	b.waitFor("no device number for One after another", `!document.getElementById('setup-protect')`)
 	b.eval(`document.getElementById('setup-fireMode-native').click(); true`)
 	b.waitFor("Router salvo shows the device number 127 with its hint", `document.getElementById('setup-protect')?.value === '127'
-		&& document.getElementById('setup-protect').parentElement.querySelector('.sode__hint')?.textContent.includes('It starts as the Router salvo group')`)
+		&& document.getElementById('setup-protect').parentElement.querySelector('.sode__hint')?.textContent.includes('until you type a number')`)
 	type_("setup-group", "12")
 	b.waitFor("the device number changes with the group", `document.getElementById('setup-protect').value === '12' && !`+next+`.disabled`)
+	// A typed number stays, also when it is the same as the group, and the hint stops saying it follows the group.
+	type_("setup-protect", "12")
+	type_("setup-group", "30")
+	b.waitFor("the typed number stays", `document.getElementById('setup-protect').value === '12'
+		&& !document.getElementById('setup-protect').parentElement.querySelector('.sode__hint').textContent.includes('salvo group')`)
+	type_("setup-group", "12")
 	b.eval(next + `.click(); true`)
 	b.waitFor("Access", next+`.textContent === 'Finish' && !`+next+`.disabled`)
 	b.eval(next + `.click(); true`)

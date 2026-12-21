@@ -163,15 +163,27 @@ export const groupNote = (fireMode) => (fireMode === 'native' ? 'Pick a group th
 
 const whole = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
 
-// protectFill: the text of Sode's device number for a router whose number is 0 (Protect off). In Router salvo mode it
-// starts as the Router salvo group (owner). Only the form fills it: a saved 0 stays 0 until a person saves the router.
+export const PROTECT_MAX = 4095; // config.MaxProtectDevice
+
+// protectFill: the text of Sode's device number for a router whose number is 0 (Protect off) and that no person typed.
+// In Router salvo mode it is the Router salvo group (owner), else 0. Settings > Routers, the setup wizard and Run setup
+// again all use it. Only the form fills it: a saved 0 stays 0 until the person saves another change to that router.
 export function protectFill(t) {
   const g = String(t.salvoGroup ?? '').trim();
   return t.fireMode === 'native' && /^\d+$/.test(g) && whole(Number(g), 0, 127) ? String(Number(g)) : '0';
 }
 
-// The hint under Sode's device number while it shows the filled number.
-export const protectNote = (fill) => (fill && fill !== '0' ? 'Filled from the Router salvo group. Save to turn Protect on with this number.' : '');
+// The hint under Sode's device number while it shows the filled number, before a person types one.
+export const protectNote = (fill) =>
+  fill && fill !== '0' ? 'This number comes from the Router salvo group. Sode saves it with your next change to this router.' : '';
+
+// protectHeld: Sode's device number shows the fill, but it is not an edit yet. No person typed it, the saved number is 0
+// and no other setting of the router changed. Then the router is not Edited and Save sends the saved 0. v: the values
+// now; was: the saved values; attrs: the settings to compare.
+export function protectHeld(v, was, typed, attrs) {
+  if (typed || was.protectDevice !== 0) return false;
+  return attrs.every((a) => a === 'protectDevice' || JSON.stringify(v[a] ?? null) === JSON.stringify(was[a] ?? null));
+}
 
 const ADDRESS = /^(\[[^\]\s]+\]|[^\s:[\]]+):(\d{1,5})$/;
 
@@ -198,7 +210,7 @@ export function fieldErrors(v, others = []) {
   if (!whole(v.nameRereadSeconds, 0, 86400) || (v.nameRereadSeconds > 0 && v.nameRereadSeconds < 10)) e.nameRereadSeconds = 'Enter 0 (off) or 10 to 86400.';
   if (!whole(v.salvoGroup, 0, 127)) e.salvoGroup = 'Enter a whole number from 0 to 127.';
   if (!whole(v.tallyResyncSeconds, 0, 86400) || (v.tallyResyncSeconds > 0 && v.tallyResyncSeconds < 30)) e.tallyResyncSeconds = 'Enter 0 (off) or 30 to 86400.';
-  if (!whole(v.protectDevice, 0, 4095)) e.protectDevice = 'Enter 0 (off) or a number to 4095.';
+  if (!whole(v.protectDevice, 0, PROTECT_MAX)) e.protectDevice = `Enter 0 (off) or a number to ${PROTECT_MAX}.`;
   return e;
 }
 
