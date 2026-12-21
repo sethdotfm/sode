@@ -79,7 +79,7 @@ export const ACTIONS = Object.freeze([
   },
   { id: 'density', label: 'Next density step', icon: 'rows-3', words: ['density', 'spacing', 'control size', 'smaller controls'] },
   { id: 'shortcuts', label: 'Keyboard shortcuts', icon: 'keyboard', home: true, desktop: true, words: ['keys', 'help', 'shortcut list'] },
-  // user: any signed-in user, stepped in too. noPanel: a panel page has no Inbox (inboxdialog.js).
+  // user: any signed-in user, stepped in too (signedIn leaves out a stepped-in user). noPanel: a panel page has no Inbox (inboxdialog.js).
   { id: 'inbox', label: 'Inbox', icon: 'inbox', user: true, noPanel: true, words: ['copies', 'send a copy', 'cards', 'accept', 'decline'] },
   { id: 'lock', label: 'Lock', icon: 'lock', words: ['lock screen', 'away'] },
   { id: 'signIn', label: 'Sign in', icon: 'key-round', signedOut: true, words: ['pin', 'user', 'log in', 'login'] },
@@ -127,8 +127,9 @@ export function buttonMode(id) {
   return 'locate';
 }
 
-// Whether the browser's own sign-in has the action at all.
-function actionApplies(a, who) {
+// Whether the browser's own sign-in on this page has the action at all.
+function actionApplies(a, who, page) {
+  if (a.noPanel && page === 'panel') return false;
   if (a.desktop && who.phone) return false;
   if (a.signedOut && (who.user || !(who.users || []).some((u) => u.len > 0))) return false;
   if (a.signedIn && (!who.user || who.stepped)) return false;
@@ -190,7 +191,7 @@ export function catalogue(src) {
   });
 
   for (const a of ACTIONS) {
-    if (!actionApplies(a, who) || (a.noPanel && src.page === 'panel')) continue;
+    if (!actionApplies(a, who, src.page)) continue;
     const own = a.id === 'shortcuts' && src.page !== 'main' && src.keyList;
     const hint = a.home && !own && src.page !== 'main' ? 'Opens Home' : '';
     add({

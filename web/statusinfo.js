@@ -153,7 +153,7 @@ function makeBox(root) {
   // The Routers button, the buttons that open the list, and the one that opened it, which gets the focus back.
   let routersBtn = null;
   const btns = new Set();
-  let btn = null;
+  let opener = null;
   const hover = makeHover(root, () => !pop.hidden);
   let health = null;
   let tick = 0;
@@ -238,7 +238,7 @@ function makeBox(root) {
 
   function show(from = routersBtn) {
     if (isOpen()) return;
-    btn = from;
+    opener = from;
     hover.listOpened();
     health = null;
     ups.clear();
@@ -252,7 +252,7 @@ function makeBox(root) {
     paint();
     pop.classList.remove('sode-statusinfo--start');
     pop.hidden = false;
-    btn?.setAttribute('aria-expanded', 'true');
+    opener?.setAttribute('aria-expanded', 'true');
     // A status with no room on its left (the setup wizard's bar) opens the list rightward.
     if (pop.getBoundingClientRect().left < 0) pop.classList.add('sode-statusinfo--start');
     tick = setInterval(paint, 30_000);
@@ -266,9 +266,9 @@ function makeBox(root) {
     clearInterval(tick);
     wants.clear();
     pop.hidden = true;
-    btn?.setAttribute('aria-expanded', 'false');
+    opener?.setAttribute('aria-expanded', 'false');
     hover.listClosed(back);
-    if (back) btn?.focus();
+    if (back) opener?.focus();
   }
 
   // Up and Down move between the find box and the rows.
@@ -317,7 +317,7 @@ function makeBox(root) {
     btns.add(b);
     hover.describe(b);
     b.setAttribute('aria-controls', pop.id);
-    b.setAttribute('aria-expanded', String(isOpen() && b === btn));
+    b.setAttribute('aria-expanded', String(isOpen() && b === opener));
     b.addEventListener('click', toggle);
   };
   return {

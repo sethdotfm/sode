@@ -113,6 +113,21 @@ func TestChromeInboxButton(t *testing.T) {
 			t.Fatalf("declined cards: %+v", a.inbox.cards(func(inboxCard) bool { return true }))
 		}
 	}
+	// A copy that Ana sent waits for an answer, and she can withdraw it. Thus it is a task, and the button shows with
+	// no count. Bo's Decline ends it and the button goes.
+	ana := &client{ip: "10.0.0.8", send: make(chan []byte, 1<<14)}
+	if err := a.UserUnlock(ana, "1234"); err != nil {
+		t.Fatal(err)
+	}
+	sent, _, err := a.SendCopy(ana, inboxReq{To: []string{"Bo"}, Presets: []cardPresetReq{{Scope: scopeMe, ID: a.r().cfg.Users[0].Profile.Presets[0].ID}}})
+	if err != nil || len(sent) != 1 {
+		t.Fatalf("Ana's copy to Bo: %+v, %v", sent, err)
+	}
+	b.waitFor("a sent copy that waits shows the button with no count", `!!`+btn+` && `+btn+`.querySelector('.sode-inbox__count').hidden`)
+	if _, err := a.answerCard(bo, sent[0].ID, cardDeclined); err != nil {
+		t.Fatal(err)
+	}
+	b.waitFor("Bo's Decline hides the button", count(0))
 
 	id := makePanel(t, a, userKey(t, a, "Ana"), `{"name":"Desk panel"}`)
 	b.open(srv.URL + "/panels/" + id)

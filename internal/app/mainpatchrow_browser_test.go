@@ -12,8 +12,9 @@ import (
 // head has one height. The space from Source to Destination is the space from + to Levels, and Levels has the row's
 // gap to Take. Select All ends under Clear on one line. The boxes keep no key note room out of keyboard mode. A
 // disabled Clear has the kit's disabled look, as a disabled Take has. The routes under Source and under Destination
-// start on one line. In the top bar, Inbox has the text and icon size of the status. The status ends on the bar's right
-// edge. A card waits for Ana, so Inbox shows. When the link is lost, the rule before the status goes too. At 3840x2160 the Levels text box stops at 18rem.
+// start on one line. In the top bar, the Server and Router words have one size, and the Inbox icon has the status
+// icons' size. The status ends on the bar's right edge. When the link is lost, the rule before the status goes too.
+// At 3840x2160 the Levels text box stops at 18rem.
 func TestChromeMainPatchRow(t *testing.T) {
 	b := startBrowser(t)
 	sim, stopSim := startSimStoppable(t)
