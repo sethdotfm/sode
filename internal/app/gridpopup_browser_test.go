@@ -121,11 +121,11 @@ func TestChromeMainGridPopup(t *testing.T) {
 	b.waitFor("Ctrl+e opens the popup", shown)
 	b.waitFor("the cursor is on the row's crosspoint", cursor+` === '6,2'`)
 	b.waitFor("reopened, the routes still show as staged", staged(2, 6))
-	b.waitFor("no help line, its keys in the dialog's description; at the right the staged badge, Clear, Take and Close", `(() => {
+	b.waitFor("no help line, its keys in the dialog's description; at the right the staged badge, Clear, Save as preset, Take and Close", `(() => {
 		const q = (s) => document.querySelector('#grid-pop ' + s);
 		if (q('.sode-gridpop__help') || !/^Esc or .+ closes the grid\./.test(q('[role=dialog]').getAttribute('aria-description'))) return false;
-		const [n, c, k, x] = ['#panel-staged', '.sode-gridpop__clear', '.sode-gridpop__take', '.sode-gridpop__close'].map((s) => q(s).getBoundingClientRect());
-		return n.right <= c.left && c.right <= k.left && k.right <= x.left && x.left - n.right < 300;
+		const [n, c, v, k, x] = ['#panel-staged', '.sode-gridpop__clear', '.sode-gridpop__save', '.sode-gridpop__take', '.sode-gridpop__close'].map((s) => q(s).getBoundingClientRect());
+		return n.right <= c.left && c.right <= v.left && v.right <= k.left && k.right <= x.left && x.left - n.right - v.width < 300;
 	})()`)
 	// The count is the small Sode chip (ADR 0015).
 	b.waitFor("the count is the Sode chip, on Take's centre line", `(() => {

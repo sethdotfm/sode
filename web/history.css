@@ -89,6 +89,12 @@
   justify-content: center;
   width: 100%;
 }
+/* Save as preset (presetsave.js) is an icon button. Where the buttons wrap (the two-line rows) it takes no button's
+   least width, so Redo and Undo keep their room in a Group's row. */
+:root[data-layout="desktop"] .sode__hist-actions > .bl-btn.bl-btn--icon.sode__hist-save {
+  min-width: 0;
+  width: auto;
+}
 .sode-m__recent-status {
   align-items: center;
   display: flex;
