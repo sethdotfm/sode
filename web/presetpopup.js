@@ -79,19 +79,21 @@ function draw() {
   hi = Math.max(0, Math.min(hi, shownList.length - 1));
   list.replaceChildren(
     ...shownList.map((s, i) => {
-      const main = el(
-        'button',
-        'bl-btn bl-btn--ghost sode__preset-main',
-        el('strong', null, s.name),
-        el('span', 'bl-hint sode__hint', ` ${scopeText(s)}`),
-        statusBadge(presetStatus(s).status) || '',
-      );
+      const main = el('button', 'bl-btn bl-btn--ghost sode__preset-main', el('strong', null, s.name));
       main.type = 'button';
       setTip(main, `${keyLabel('shift')}: fill the patch boxes`);
       main.tabIndex = -1;
       main.addEventListener('click', (e) => pressPreset(s, e.shiftKey));
       const tools = inboxUser() ? [rowBtn('Send a copy', 'send', '', () => sendCopy({ presets: [s] }, s.name))] : [];
-      const row = el('div', `bl-menu__item sode__preset-item${i === hi ? ' is-hi active sode-cursor' : ''}`, main, el('span', 'sode__preset-tools', ...tools));
+      // The details are the kit's trailing menu hint, so they keep the kit's room from the name.
+      const row = el(
+        'div',
+        `bl-menu__item sode__preset-item${i === hi ? ' is-hi active sode-cursor' : ''}`,
+        main,
+        statusBadge(presetStatus(s).status) || '',
+        el('span', 'bl-menu__hint sode__preset-scope', scopeText(s)),
+        el('span', 'sode__preset-tools', ...tools),
+      );
       row.id = `preset-pop-${i}`;
       row.setAttribute('role', 'option');
       row.setAttribute('aria-selected', String(i === hi));

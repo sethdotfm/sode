@@ -701,17 +701,15 @@ html[data-alt] .sode__chip-key {
 .sode__preset-list {
   display: flex;
   flex-direction: column;
+  gap: var(--bl-space-2);
   margin-top: var(--bl-space-3);
   max-height: 50vh;
   overflow-y: auto;
 }
+/* A row is the kit's menu item (its height, side room and gap) with room above and below, and a narrow row wraps. */
 .sode__preset-item {
-  align-items: center;
-  display: flex;
   flex-wrap: wrap;
-  gap: var(--bl-space-2);
-  justify-content: space-between;
-  padding: var(--bl-space-2);
+  padding-block: var(--bl-space-2);
 }
 
 .sode__preset-item[draggable="true"] {
