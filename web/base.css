@@ -1089,10 +1089,12 @@
   align-self: flex-start;
   flex-wrap: wrap;
 }
+/* A column is never wider than the group, so at a large Scale in a narrow window a field takes one column and stays
+   inside it (WCAG 1.4.10). */
 .sode__fields {
   display: grid;
   gap: var(--bl-space-5);
-  grid-template-columns: repeat(auto-fit, minmax(11.25rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(11.25rem, 100%), 1fr));
 }
 .sode__field {
   display: flex;
