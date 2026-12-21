@@ -19,10 +19,7 @@ test('scopes: labels, order, and Me only with a user', () => {
   );
 });
 
-test('scopes: a new preset starts on Me for a user, on This browser for a Guest; a saved one keeps its own', () => {
+test('scopes: a new preset starts on Me for a user, on This browser for a Guest', () => {
   assert.equal(presetScope(true), 'user');
   assert.equal(presetScope(false), 'local');
-  assert.equal(presetScope(true, 'local'), 'local');
-  assert.equal(presetScope(true, 'global'), 'global');
-  assert.equal(presetScope(false, 'global'), 'global');
 });

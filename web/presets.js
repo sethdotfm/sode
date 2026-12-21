@@ -136,6 +136,7 @@ nameIn.autocomplete = 'off';
 const scopeIn = el('select', 'bl-select');
 scopeIn.setAttribute('aria-label', 'Save for');
 const scopeOpts = () => scopeOptions(!!profileName()).map(([id, label]) => new Option(label, id));
+const startScope = () => presetScope(!!profileName());
 scopeIn.append(...scopeOpts());
 const rowsBox = el('div', 'sode__preset-rows');
 const noteEl = el('span', 'bl-hint sode__hint');
@@ -301,8 +302,8 @@ function load(s) {
   dirty = false;
   discard = false;
   cur = s
-    ? { id: s.id, was: s.items, scope: presetScope(!!profileName(), s.scope), from: s.scope, old: s.name, name: s.name, items: s.items.map(rowFromItem) }
-    : { id: '', was: [], scope: presetScope(!!profileName()), from: '', old: '', name: '', items: [blankRow()] };
+    ? { id: s.id, was: s.items, scope: s.scope, from: s.scope, old: s.name, name: s.name, items: s.items.map(rowFromItem) }
+    : { id: '', was: [], scope: startScope(), from: '', old: '', name: '', items: [blankRow()] };
   renderEditor();
 }
 
@@ -657,7 +658,7 @@ function saveThere(b) {
 
 function askSaveAs() {
   asScope.replaceChildren(...scopeOpts());
-  asScope.value = presetScope(!!profileName());
+  asScope.value = startScope();
   asName.value = saveAsName(cur.name, cur.old ? cur.from : '');
   asName.classList.remove('bl-input--invalid');
   asRow.hidden = false;

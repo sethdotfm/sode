@@ -7,7 +7,7 @@ import (
 )
 
 // A new preset and a preset copy start on Me for a signed-in user, on This browser for a Guest. A saved preset keeps
-// its scope, and a new filter set copy still starts on This browser.
+// its scope, and a new filter set copy starts on This browser.
 func TestChromePresetSaveFor(t *testing.T) {
 	b := startBrowser(t)
 	a := simApp(t, startSim(t), func(cfg *config.Config) {
@@ -20,28 +20,28 @@ func TestChromePresetSaveFor(t *testing.T) {
 	click := func(text string) {
 		b.eval(`[...document.querySelectorAll('button')].find((x) => x.offsetParent && x.textContent === '` + text + `').click(); true`)
 	}
-	open := func(args string) {
+	openEditor := func(args string) {
 		b.eval(`import('/presets.js').then((m) => (m.openPresets(` + args + `), true))`)
 	}
-	close := func() { click("Cancel") }
+	cancelEditor := func() { click("Cancel") }
 
 	b.waitFor("Sign in offered", `!document.getElementById('account-login').hidden`)
-	open("")
+	openEditor("")
 	b.waitFor("a Guest's new preset is for This browser", saveFor+` === 'local'`)
-	close()
+	cancelEditor()
 
 	b.eval(`document.getElementById('settings-open').click(); document.getElementById('account-login').click(); true`)
 	signInAs(b, "Ana", "1234")
 	b.eval(`document.getElementById('settings-back').click(); true`)
 	b.waitFor("Home", `document.documentElement.dataset.view !== 'settings'`)
-	open("")
+	openEditor("")
 	b.waitFor("a new preset is for Me", saveFor+` === 'user'`)
 	click("Save as…")
 	b.waitFor("a preset copy is for Me", copyFor+` === 'user'`)
-	close()
-	open("'global', 'All'")
+	cancelEditor()
+	openEditor("'global', 'All'")
 	b.waitFor("a saved preset keeps Everyone", saveFor+` === 'global'`)
-	close()
+	cancelEditor()
 
 	// The filter set copy keeps its own start.
 	b.eval(`document.querySelector('[data-filters]').click(); true`)
