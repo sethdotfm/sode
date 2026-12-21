@@ -1,0 +1,1 @@
+- Changed: The Lock and the PIN sign-in box are wider, and they fade in and out as one, with a shorter way out.

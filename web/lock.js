@@ -12,7 +12,6 @@ import {
   idleLock,
   pingDue,
   pageType,
-  OUT_FACTOR,
   dots,
   wrongFeedback,
   WELCOME_MS,
@@ -65,7 +64,7 @@ import { askSignOut } from './signoutask.js';
 import { layout, onLayout } from './layout.js';
 import { namePicker } from './namepick.js';
 import { listedUser } from './namepickrules.js';
-import { motionMs, moveBrand, fitBrand } from './lockbrand.js';
+import { motionMs, exitMs, moveBrand, fitBrand } from './lockbrand.js';
 import { tone } from './tones.js';
 
 let heldUser = heldUserKept();
@@ -424,9 +423,8 @@ function hideLock() {
   delete document.documentElement.dataset.sodeLockOn;
   chip?.setLocked(false);
   pin = '';
-  // The way out is slower (OUT_FACTOR); the root is hidden after the site name's flight is over.
-  const ms = motionMs();
-  const out = ms * OUT_FACTOR;
+  // The root is hidden after the fade out (lock.css) and the site name's flight are over.
+  const out = exitMs();
   if (wasOn) moveBrand(brand, 'out');
   clearTimeout(hideTimer);
   hideTimer = setTimeout(() => {

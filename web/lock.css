@@ -2,7 +2,6 @@
    docs/color-roles.md. Offline, lock.js puts the kit's bl-state-offline frame on it, and it says "Offline, locked". */
 
 .sode-lock {
-  --sode-lock-w: min(100%, calc(var(--bl-control-h-lg) * 8.5)); /* the pad and the name box: a 24-character name fits */
   align-items: center;
   box-sizing: border-box;
   display: flex;
@@ -41,18 +40,23 @@
 .sode-lock__mode[hidden] {
   display: none;
 }
-/* The pad fades in after the site name has flown in (lockbrand.js reads the same --bl-motion-enter, which is 0 under
-   reduced motion). Only the opacity moves: the pad is visible at once, so a focus set as it opens lands. On the way
-   out the pad is gone at once. */
-.sode-lock :is(.sode-lock__mode, .sode-lock__body, .sode-lock__foot) {
+/* The scrim, the box and the pad come and go as one, so no empty box shows. The way out is the kit's exit time, shorter
+   than the way in; lock.js hides the root after it (both tokens are 0 under reduced motion). Only opacity and transform
+   move, so a focus set as it opens lands. */
+.sode-lock {
   transition: opacity calc(var(--bl-motion-enter) * 0.5) var(--bl-ease);
 }
-.sode-lock.is-on :is(.sode-lock__mode, .sode-lock__body, .sode-lock__foot) {
-  transition-delay: calc(var(--bl-motion-enter) * 0.5);
+.sode-lock__main {
+  transition: transform var(--bl-motion-enter) cubic-bezier(0.2, 0, 0, 1);
 }
-.sode-lock:not(.is-on) :is(.sode-lock__mode, .sode-lock__body, .sode-lock__foot) {
+.sode-lock:not(.is-on) {
   opacity: 0;
-  visibility: hidden;
+  pointer-events: none;
+  transition: opacity var(--bl-motion-exit) var(--bl-ease);
+}
+.sode-lock:not(.is-on) .sode-lock__main {
+  transform: scale(0.97);
+  transition: transform var(--bl-motion-exit) var(--bl-ease);
 }
 
 /* The pad shrinks (to keys of --sode-h-action) before the Lock scrolls, so a short window still shows it whole.
@@ -69,10 +73,12 @@
   min-width: 0;
   overflow: visible;
   padding: var(--bl-space-7);
+  width: min(100%, calc(var(--bl-control-h-lg) * 11 + var(--bl-space-7) * 2)); /* the box sets the width of the pad and the name box */
 }
 
 .sode-lock__body {
   align-items: center;
+  align-self: stretch;
   display: flex;
   flex-direction: column;
   gap: var(--bl-space-7);
@@ -101,7 +107,7 @@
   flex-direction: column;
   flex: none;
   gap: var(--bl-space-2);
-  width: var(--sode-lock-w);
+  width: 100%;
 }
 .sode-lock__namefield[hidden] {
   display: none;
@@ -167,7 +173,7 @@
   grid-template-columns: repeat(3, 1fr);
   grid-template-rows: repeat(5, minmax(var(--sode-h-action), calc(var(--bl-control-h-lg) * 1.6)));
   min-height: calc(var(--sode-h-action) * 5 + var(--bl-space-5) * 4);
-  width: var(--sode-lock-w);
+  width: 100%;
 }
 .sode-lock__key {
   height: auto;

@@ -106,8 +106,6 @@ export function brandFrames(dir, fly, t) {
       ];
 }
 
-export const OUT_FACTOR = 1.5;
-
 export const WRONG_MS = 1000;
 export const WELCOME_MS = 600;
 
