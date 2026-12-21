@@ -46,7 +46,8 @@ export function keyConfirm({ prompt, verb: verbOf, summary, enter = () => false,
       if (!cur && a && a !== document.body && !$('confirm').contains(a)) back = a;
       const key = churnKey(lastKey);
       lastKey = key;
-      const keyEl = el('kbd', 'sode__key sode__key--locked', key.toUpperCase());
+      // The sentence names the letter in plain text; the button shows it too, so no key cap is drawn.
+      const keyEl = el('strong', null, key.toUpperCase());
       const verb = verbOf(plan);
       $('confirm-title').textContent = `Confirm ${verb}`;
       $('confirm-body').replaceChildren(...summary(plan, { prot, spaceHint }), el('div', 'sode__prompt', ...prompt(keyEl, plan)));
@@ -62,7 +63,6 @@ export function keyConfirm({ prompt, verb: verbOf, summary, enter = () => false,
         prot,
         key,
         lock: lockout(() => {
-          keyEl.classList.remove('sode__key--locked');
           $('confirm-ok').disabled = false;
           commitLook($('confirm-ok'));
         }, cfg()),

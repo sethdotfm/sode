@@ -1,0 +1,1 @@
+- The Confirm dialog no longer draws the big white key cap. The sentence and the button still show the letter, and the lockout still applies.
