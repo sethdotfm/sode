@@ -88,6 +88,8 @@ func TestChromeBigScroll(t *testing.T) {
 	b.waitFor("the page's big bar shows", page+` && !`+page+`.hidden && document.documentElement.hasAttribute('data-bigscroll-on')`)
 	b.waitFor("it sits at the right edge, full height", page+`.getBoundingClientRect().right === innerWidth && `+page+`.offsetHeight === innerHeight`)
 	b.waitFor("no native bar on the page", `innerWidth === document.documentElement.clientWidth`)
+	// The bar re-measures on the next frame after the resize, so a press before it drags with the old thumb.
+	b.waitFor("the thumb fits the 400 px window", `(() => { const p = `+page+`; return Math.abs(p.firstElementChild.offsetHeight - Math.max(48, Math.round(p.clientHeight * innerHeight / document.scrollingElement.scrollHeight))) <= 1; })()`)
 	x, y = at(page + `.firstElementChild`)
 	mouse("mousePressed", x, y)
 	mouse("mouseMoved", x, y+100)
