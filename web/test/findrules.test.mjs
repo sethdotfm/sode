@@ -375,9 +375,9 @@ test('the pair also takes two merged cells, or a merged cell and an empty square
   ]);
 });
 
-test('a kind word lists every item of that kind, also while it is typed, and a name hit ranks first', () => {
+test('a kind word lists every item of that kind, also while it is typed, and a name match ranks first', () => {
   const list = [
-    ...findEntries({ ...names, sources: [...names.sources, { n: 3, name: 'Presenter' }] }, presets, null),
+    ...findEntries({ ...names, sources: [...names.sources, { n: 3, name: 'Presenter' }, { n: 4, name: 'Prime Studio' }] }, presets, null),
     ...pageEntries([{ id: 'aa', name: 'Studio' }]),
   ];
   const of = (q, category) =>
@@ -387,8 +387,12 @@ test('a kind word lists every item of that kind, also while it is typed, and a n
   assert.deepEqual(of('Preset', 'preset'), ['Night', 'Show open']);
   assert.deepEqual(of('presets', 'preset'), ['Night', 'Show open']);
   assert.deepEqual(of('pres', 'preset'), ['Night', 'Show open'], 'a kind word matches as it is typed');
-  assert.equal(rankFind(list, 'pres')[0].label, 'Presenter', 'a name hit ranks above a kind hit');
-  assert.deepEqual(of('Source', 'source'), ['Camera 1', 'Camera 2', 'Graphics', 'Presenter']);
+  assert.deepEqual(
+    rankFind(list, 'pres').map((e) => e.label),
+    ['Presenter', 'Prime Studio', 'Previous Page', 'Night', 'Show open'],
+    'a name match ranks above a kind match, a loose name match too',
+  );
+  assert.deepEqual(of('Source', 'source'), ['Camera 1', 'Camera 2', 'Graphics', 'Presenter', 'Prime Studio']);
   assert.deepEqual(of('destination', 'destination'), ['Monitor A', 'Monitor B']);
   assert.deepEqual(of('page', 'page'), ['Studio']);
   assert.deepEqual(

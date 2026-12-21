@@ -1,1 +1,1 @@
-- Changed: Find in the panel editor matches a kind word. "Preset" lists every Preset, and the same for Source, Destination and Page.
+- Changed: Find in the panel editor matches a kind word. "Preset" lists every Preset, and the same for Source, Destination and Page. Items whose name matches come first.
