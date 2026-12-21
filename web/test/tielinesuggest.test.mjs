@@ -84,7 +84,7 @@ test('after one accept or dismissal the next suggestion takes the same place, an
   assert.deepEqual(next[1], first[1]);
 });
 
-test('a group with no more suggestions closes the gap', () => {
+test('a place with nothing left to fill it stays as an empty row, and an empty group keeps its place', () => {
   const routers = [
     {
       uid: 'a',
@@ -106,10 +106,34 @@ test('a group with no more suggestions closes the gap', () => {
   const first = suggestGroups(suggest(routers, [], new Set()));
   const next = suggestGroups(suggest(routers, [], new Set([first[0].shown[0].key])), placesOf(first));
   assert.deepEqual(
-    next[0].shown.map((s) => s.name),
-    ['Y'],
+    next[0].shown.map((s) => s?.name ?? null),
+    [null, 'Y'],
   );
+  assert.equal(next[0].more, 0);
+  // The empty row stays from one build to the next, and a new suggestion fills it.
+  assert.deepEqual(suggestGroups(suggest(routers, [], new Set([first[0].shown[0].key])), placesOf(next)), next);
+  assert.deepEqual(
+    suggestGroups(suggest(routers, [], new Set()), placesOf(next))[0].shown.map((s) => s.name),
+    ['X', 'Y'],
+  );
+  // With nothing left anywhere there are no groups.
   assert.deepEqual(suggestGroups(suggest(routers, [], new Set(first[0].shown.map((s) => s.key))), placesOf(first)), []);
+  // A group with nothing left keeps its place while another group has suggestions.
+  const two = [...routers, { uid: 'c', dst: [], src: [[0, 'X']] }];
+  const start = suggestGroups(suggest(two, [], new Set()));
+  assert.deepEqual(
+    start.map((g) => g.key),
+    ['a>b', 'a>c'],
+  );
+  const ab = start[0].shown.map((s) => s.key);
+  const after = suggestGroups(suggest(two, [], new Set(ab)), placesOf(start));
+  assert.deepEqual(
+    after.map((g) => [g.key, g.total, g.shown.length]),
+    [
+      ['a>b', 0, 2],
+      ['a>c', 1, 1],
+    ],
+  );
 });
 
 test('the same suggestions give the same signature, so the list is not built again', () => {

@@ -45,36 +45,39 @@ export function suggest(routers, tieLines, dismissed) {
 }
 
 // The suggestions of suggest() in groups by link direction (from router > to router), in the same order. A group is
-// {key, from, to, all, total, shown, more}. all has every suggestion of the group. shown has at most SUGGEST_MAX, and
-// more counts the others. places (placesOf the groups shown before) keeps the rows still. A row that stays keeps its
-// place. The first suggestion that did not show takes the place of one that went. So after an Accept or a Dismiss the
-// next one comes under the pointer.
+// {key, from, to, all, total, shown, more}. all has every suggestion of the group. shown has at most SUGGEST_MAX rows,
+// and more counts the suggestions that do not show. places (placesOf the groups shown before) keeps the rows still. A
+// row that stays keeps its place. The first suggestion that did not show takes the place of one that went. So after an
+// Accept or a Dismiss the next one comes under the pointer. A place with no suggestion left to fill it is null (an
+// empty row). A group that showed before keeps its place with total 0. So the rows below never move. When no
+// group has a suggestion, there are no groups.
 export function suggestGroups(all, places = new Map()) {
-  const by = new Map();
+  const by = new Map([...places].map(([key, p]) => [key, { key, from: p.from, to: p.to, all: [] }]));
   for (const s of all) {
     const key = `${s.from.router}>${s.to.router}`;
     if (!by.has(key)) by.set(key, { key, from: s.from.router, to: s.to.router, all: [] });
     by.get(key).all.push(s);
   }
-  return [...by.values()].map(({ key, from, to, all: list }) => {
-    const at = new Map(list.map((s) => [s.key, s]));
-    const slots = (places.get(key) || []).map((k) => at.get(k) || null);
+  const out = [...by.values()].map((g) => {
+    const at = new Map(g.all.map((s) => [s.key, s]));
+    const slots = (places.get(g.key)?.keys || []).map((k) => at.get(k) || null);
     const kept = new Set(slots.filter(Boolean).map((s) => s.key));
-    const fresh = list.filter((s) => !kept.has(s.key));
-    const filled = slots.map((s) => s || fresh.shift() || null).filter(Boolean);
-    while (filled.length < SUGGEST_MAX && fresh.length) filled.push(fresh.shift());
-    const shown = filled.slice(0, SUGGEST_MAX);
-    return { key, from, to, all: list, total: list.length, shown, more: list.length - shown.length };
+    const fresh = g.all.filter((s) => !kept.has(s.key));
+    const rows = slots.map((s) => s || fresh.shift() || null);
+    while (rows.length < SUGGEST_MAX && fresh.length) rows.push(fresh.shift());
+    const shown = rows.slice(0, SUGGEST_MAX);
+    return { ...g, total: g.all.length, shown, more: g.all.length - shown.filter(Boolean).length };
   });
+  return out.some((g) => g.total) ? out : [];
 }
 
-// The places of the rows that show, for the next suggestGroups.
-export const placesOf = (groups) => new Map(groups.map((g) => [g.key, g.shown.map((s) => s.key)]));
+// The places of the rows that show, for the next suggestGroups: {from, to, keys} by group, null for an empty row.
+export const placesOf = (groups) => new Map(groups.map((g) => [g.key, { from: g.from, to: g.to, keys: g.shown.map((s) => s?.key ?? null) }]));
 
 // One string for what the list shows. text(s) adds what a row shows beside the suggestion (the end names). The same
 // string means that the list need not be built again.
 export function suggestSig(groups, text = () => '') {
-  return JSON.stringify(groups.map((g) => [g.key, g.total, g.shown.map((s) => [s.key, s.name, text(s)])]));
+  return JSON.stringify(groups.map((g) => [g.key, g.total, g.shown.map((s) => s && [s.key, s.name, text(s)])]));
 }
 
 // The tie lines with one more for each accepted suggestion, each with its own name (acceptName).
