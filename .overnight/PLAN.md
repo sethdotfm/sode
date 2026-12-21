@@ -1,20 +1,20 @@
-# Overnight plan, 2026-12-20
+# Run plan, 2026-12-21: presets phase 1
 
 Process: `~/.claude/skills/overnight/RUN.md`. This plan wins where they differ.
 
 ## Base and targets
 
-- Base branch: `main` at or after bf59b82c (#987 merged: the style repair and the overnight work).
-- This run is in a cloud session. The main checkout is the session's clone of `sethdotfm/sode`; give implementers its absolute path. The session starts on the plan branch, which holds only `.overnight/` and the skills in `.claude/skills/`: never merge it anywhere. Stream branches come off `origin/main`.
-- Setup before phase 0: `mkdir -p .scratch/overnight ~/.claude/skills && cp .overnight/PLAN.md .overnight/LEDGER.md .scratch/overnight/ && cp -r .claude/skills/overnight .claude/skills/implement-spec .claude/skills/tdd .claude/skills/code-review ~/.claude/skills/`. Then `git fetch origin && git checkout --detach origin/main` in the main checkout. If a skill is not offered by the Skill tool, read its SKILL.md and follow it.
+- Base branch: `integration/overnight` (draft PR #1015, the first run's six streams). Never `main`.
+- This run is in a cloud session. The main checkout is the session's clone; give implementers its absolute path. The session starts on the plan branch `overnight/plan-2026-12-21`, which holds only `.overnight/` and the skills in `.claude/skills/`: never merge it anywhere.
+- Setup before phase 0: `mkdir -p .scratch/overnight ~/.claude/skills && cp .overnight/PLAN.md .overnight/LEDGER.md .scratch/overnight/ && cp -r .claude/skills/overnight .claude/skills/implement-spec .claude/skills/tdd .claude/skills/code-review ~/.claude/skills/`. Then `git fetch origin && git checkout --detach origin/integration/overnight`. If a skill is not offered by the Skill tool, read its SKILL.md and follow it.
+- Stream branches `presets/<stream>` come off `origin/integration/overnight`; their draft PRs go into `integration/overnight`. Phase 2's branch is `integration/presets-p1` (not `integration/overnight`, which is the base), with one draft PR into `integration/overnight`. Never push to `integration/overnight` or `main`, never touch tags, leave auto-merge off, leave issues open.
 - No one is watching. Never ask the owner a question mid-run; a ticket that needs one is `skipped` with the question in its notes.
-- Stream PRs: drafts into `main`. Phase 2: `integration/overnight` off `main`, one draft PR into `main`.
-- `main` and tags stay untouched. Issues stay open. Auto-merge stays off.
-- Deadline: start no new ticket after **07:00 America/Los_Angeles on 2026-12-21 (15:00 UTC)**. Then let running implementers finish, do phase 2 and write the report. At 07:00 set each unstarted row to `skipped` with notes "not started: deadline; question: run it next night?". Cite `brief <date>` on #994, #1005 and #1006 if they are skipped.
+- Deadline: start no new ticket after **17:30 America/Los_Angeles on 2026-12-21 (01:30 UTC 2026-12-22)**. The draft PRs and the report must be pushed by **19:00 America/Los_Angeles (03:00 UTC)**; cut scope, not checks, to make it.
+- Headless Chrome: the browser checks need Chrome. If the environment has none and it cannot be installed, skip local `TestChrome*` runs, rely on CI, and say so in REPORT.md.
 
 ## Spec
 
-`docs/specs/owner-pass-2026-12-20.md` on main joins these issues: order, shared rules, owner decisions. Each issue's brief is the contract for that issue.
+The #989 decision record (comment on #989, "Decisions", "Design", "Phases") is the design; each issue's `## Agent Brief` is the contract. `docs/specs/owner-pass-2026-12-20.md` stream F gives phase 1's order. Read docs/agents/presets.md before any preset change.
 
 ## Guardrails (from AGENTS.md and owner rules)
 
@@ -36,47 +36,28 @@ Process: `~/.claude/skills/overnight/RUN.md`. This plan wins where they differ.
 
 ## Streams
 
-Six streams. At most 4 implementers at once, one per stream. Start streams 1 to 4 first; start 6 when one finishes; start 5 when stream 4 has merged #995.
-
 | Stream | Branch | Issues, in order | Starts |
 |---|---|---|---|
-| 1 main | `overnight/main` | 997, 998, 1003, 1002 | now |
-| 2 header | `overnight/header` | 1000, 1001 | now |
-| 3 settings | `overnight/settings` | 992, 996, 993, 994 | now |
-| 4 grid | `overnight/grid` | 999, 995 | now |
-| 5 colors | `overnight/colors` | 1006, 1005 | after #995 merges in stream 4: branch from `overnight/grid` at that commit |
-| 6 presets | `overnight/presets` | 990, 991 | when a slot frees |
+| 1 preview | `presets/preview` | 1017, 750 | now |
+| 2 save-for | `presets/save-for` | 1018 | now |
 
-Stream 5's draft PR says its first commits belong to the grid PR, and its code-review runs against the #995 merge commit.
+#750 is blocked by #1017: it reuses the preview table. #750 and #1018 both touch `web/presets.js`; stream 2 is small, so merge it first in phase 2.
 
 ## Per-issue notes
 
-- #990, #991, #992, #993, #995, #996, #997, #998, #999, #1000, #1001, #1002, #1003: the issue body is the brief.
-- #994, #1005, #1006: `## Agent Brief` comment, brief 2026-12-21.
-- #998 after #997: both change level swatch sizes.
-- #1002: the churning letter and the lockout stay (AGENTS.md, Confirm dialog). Only the white key cap goes.
-- #1003: the Levels box Select All / Select None on the main page; fix its size for both word sets at every Scale and Density.
-- #999: the refusal text comes from `acrossOffText` (web/paneltierules.js) on the main page Grid. Use the main page's Tie line picker path, as a typed route does.
-- #995: only the Grid's source and destination names and role bars; crosspoints, grid lines and 72 px cells stay. Grid look spec: web/gridpanel.css.
-- #1006: the owner confirmed both calls on 2026-12-20: (1) the Take color also colors an unsaved Save; (2) Sode sets `--bl-source`, `--bl-dest` and `--bl-commit` from these settings. Record (2) as an ADR 0014 addendum and an AGENTS.md exception, with exact-count ALLOW entries.
-- #1005: a cell's own color wins over #1006's colors. Only display cell kinds (`SHOW_KINDS`).
-- #993: after one Accept or Dismiss the next suggestion takes the same place; check with 64 suggestions (two simulators with 32 tie line names each way: SIM_NAMES_FILE, see cmd/swp08sim).
-- #994: prefill only in the form (Settings > Routers and the setup wizard); a stored `protectDevice: 0` stays 0 until a save.
-- #990, #991 are part of #989 phase 1 (decision record on #989). Build only these two; the rest of #989 is not in this run.
+- #1017, #1018: brief in the body (2026-12-21).
+- #750: `## Agent Brief` comment, brief 2026-12-21. It wins over the older proposal in the body and the old spec link.
+- Open forks in #989 "Still open" stay open: no Ctrl+S, no keys or strip, no Share. Rows already in place are grey and still sent.
 
 ## Seam probes (phase 2)
 
-Write a probe only where both sides landed. Name the skipped ones in REPORT.md.
-
-1. Grid x colors: with a custom Source and Destination color, the rounded Grid names (#995) show the custom colors, and the kitlook ALLOW counts still match.
-2. Main x colors: a History chip's role bar shows the custom Source color; level swatches (#997, #998) keep the level colors.
-3. Confirm x colors: the Confirm dialog's button shows the custom Take color, and there is no key cap (#1002).
-4. Settings x colors: the new color fields in Look and feel sit under the bigger section headings (#996), at Scale 150 and on the phone.
-5. Presets x colors: a preset chip and a panel Preset cell show the Preset color; the organizer (#990) spacing holds.
+1. Save as preset x Save for: a signed-in user's Save as preset starts on Me; a Guest's on This browser.
+2. Save as preset x preview: the Save dialog's table matches the take Confirm's table for the same boxes.
+3. Preview x first run: the table's level swatches follow #997 and #998 (swatch size, centred bold number) and the Confirm has no key cap (#1002).
 
 ## Phase 2 merge order
 
-Into `integration/overnight` (off `main`): `overnight/presets`, `overnight/header`, `overnight/settings`, `overnight/main`, `overnight/grid`, `overnight/colors`. Full checks: lint, `go test ./... -timeout 10m` in the background, `node --test 'web/test/*.test.mjs'`. After each draft PR and the `integration/overnight` push, watch CI and fix red or flaky checks before the report.
+Into `integration/presets-p1` (off `integration/overnight`): `presets/save-for`, `presets/preview`. Full checks: lint, `go test ./... -timeout 10m` in the background, `node --test 'web/test/*.test.mjs'`. Watch CI on the draft PRs and fix red or flaky checks before the report.
 
 ## Phase 3
 
@@ -84,4 +65,9 @@ None.
 
 ## Deferred
 
+- #990 to #1006 (16 issues): built by the first run in draft PR #1015, which the owner is reviewing. They close when it merges.
 - #606: the v2 release. The owner says it is not close (release gates not met).
+
+## At the end
+
+Copy `REPORT.md` and `LEDGER.md` into `.overnight/` on `overnight/plan-2026-12-21` and push it. Post the report as a comment on the `integration/presets-p1` draft PR, first line the disclosure badge.
