@@ -96,6 +96,10 @@ test('router connection fields reconnect; others do not', () => {
   for (const k of ['router/ua/title', 'router/ua/fireMode', 'routerShow', 'hiddenDsts', 'locks', 'routers/order']) assert.ok(!reconnects(k), k);
   // A new order reconnects no router and is not Critical.
   assert.ok(!critical('routers/order'));
+  // Inside api, the keyless API and Assistant takes are Critical; the rate limit is not.
+  assert.ok(critical('api', 'assistantTakes'));
+  assert.ok(critical('api', 'guestEnabled'));
+  assert.ok(!critical('api', 'rateLimit'));
   // The flat keys of the first router are gone: router/<uid>/<attribute> names every router.
   for (const k of ['router', 'matrix', 'levels']) assert.ok(!reconnects(k), k);
 });

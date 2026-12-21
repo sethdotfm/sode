@@ -439,8 +439,8 @@ async function review({ focusField }) {
     label,
     show,
     // A row that goes through an Approval needs no recheck of this browser's user: an Administrator approver's counts.
-    critical: (r) => critical(r.key) && sectionView(sectionOfKey(r.key), role) === 'edit',
-    criticalAction: (r) => critical(r.key),
+    critical: (r) => critical(r.key, r.sub) && sectionView(sectionOfKey(r.key), role) === 'edit',
+    criticalAction: (r) => critical(r.key, r.sub),
     role,
     reconnects: (r) => reconnects(r.key),
     question: (saves) =>
