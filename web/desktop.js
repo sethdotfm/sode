@@ -577,7 +577,8 @@ function paintTakes() {
   whyTip($('clear-all'), none ? 'Nothing to clear: the boxes are empty and no route is staged.' : '');
   const t = takeState();
   if ($('patch').textContent !== t.word) $('patch').textContent = t.word;
-  commitLook($('patch'), !t.ok);
+  // Amber only with something to take (owner); empty, it stays live but plain, so a press still marks the box to fill.
+  commitLook($('patch'), !t.ok && !t.disabled);
   $('patch').classList.toggle('bl-btn--ok', t.ok);
   paintTake();
 }

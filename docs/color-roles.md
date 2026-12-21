@@ -103,7 +103,7 @@ Every button is a Belay Lab UI button as it is (ADR 0014, "Kit wins everywhere",
 | Job | Class | Rule |
 |---|---|---|
 | Main action of a form or dialog | `bl-btn` | The default plate |
-| Take | `bl-btn--commit` | Every Take, and Save while edits are unsaved. Never on a disabled button |
+| Take | `bl-btn--commit` | Every Take with a route to take, and Save while edits are unsaved. Never on a disabled button. The main page's Take with empty boxes is a plain `bl-btn` (owner, 2026-12-21) |
 | Positive finish of a task | `bl-btn--ok` | Only for a finish, such as Approve, Send or Finish |
 | Irreversible action | `bl-btn--danger` | Only for an action that cannot be undone |
 | Cancel | `bl-btn--outline` | Cancel only |

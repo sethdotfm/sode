@@ -35,7 +35,8 @@ test('each bl-btn--danger is an action that cannot be undone, named in docs/colo
 
 test('every Take control is amber, never the red button', () => {
   const takes = [
-    [/class="bl-btn bl-btn--commit sode__patch" data-commit/, 'index.html'],
+    // The page's Take starts plain: desktop.js makes it amber once it has a route to take.
+    [/class="bl-btn sode__patch" id="patch"/, 'index.html'],
     [/class="bl-btn bl-btn--commit sode__confirm-ok" data-commit id="confirm-ok">Take/, 'index.html'],
     // A Take is a commit, not a device state, so its Confirm's head is the kit's plain head (warn is device state).
     [/bl-modal__header"><span class="bl-modal__title" id="confirm-title">Confirm take/, 'index.html'],
@@ -45,7 +46,7 @@ test('every Take control is amber, never the red button', () => {
     [/commitLook\(btn\('bl-btn--commit', 'Take', null, 'confirm-ok'\), true\)/, 'panelmount.js'],
     [/'bl-btn bl-btn--commit bl-btn--lg sode-panel__take sode-gridpanel__take'/, 'gridpaneltake.js'],
     [/act\('bl-btn--commit bl-btn--lg sode-gridpop__take'/, 'gridpopup.js'],
-    [/commitLook\(\$\('patch'\), !t\.ok\)/, 'desktop.js'],
+    [/commitLook\(\$\('patch'\), !t\.ok && !t\.disabled\)/, 'desktop.js'],
     [/commitLook\(\$\('m-go'\), last && !t\.ok\)/, 'mobile.js'],
   ];
   for (const [re, f] of takes) assert.match(src.get(f), re, f);
