@@ -65,3 +65,29 @@ func TestPanelCellColorSurvivesPushAndCopy(t *testing.T) {
 		t.Errorf("copied cell %v", c)
 	}
 }
+
+// Export and import (Server > Export & Import) keep a display cell's color and tone.
+func TestPanelCellColorSurvivesExportAndImport(t *testing.T) {
+	a, _, tok := importApp(t)
+	if _, err := a.panels.create(Panel{Name: "Wall", Owner: userID(t, a, "Ana"), Rows: 1, Cols: 2, Pages: []PanelPage{{ID: "pg-1", Enabled: true,
+		Cells: []map[string]any{
+			{"r": 1, "c": 1, "kind": "info", "color": "#3a7bd5", "tone": "solid"},
+			{"r": 1, "c": 2, "kind": "pageName", "color": "#ffe680"},
+		}}}}); err != nil {
+		t.Fatal(err)
+	}
+	file := exported(t, a, tok, exportReq{Categories: []string{catPanels}})
+	b, _, tok2 := importApp(t)
+	applied(t, postApply(t, b, tok2, file, importReq{Mode: importAdd}))
+	ps := b.panels.list()
+	if len(ps) != 1 || len(ps[0].Pages) != 1 || len(ps[0].Pages[0].Cells) != 2 {
+		t.Fatalf("imported panels: %+v", ps)
+	}
+	cells := ps[0].Pages[0].Cells
+	if c := cells[0]; c["color"] != "#3a7bd5" || c["tone"] != "solid" {
+		t.Errorf("a Saturated cell after import: %v", c)
+	}
+	if c := cells[1]; c["color"] != "#ffe680" || c["tone"] != nil {
+		t.Errorf("a Muted cell after import: %v", c)
+	}
+}

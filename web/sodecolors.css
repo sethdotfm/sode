@@ -34,8 +34,9 @@
 }
 
 /* Preset is an identity color with no kit token: an idle Preset square fills with it, as a Source square fills with its
-   color. A staged preset keeps the staged look (panels.css). */
-:root[data-sode-preset] :is(.sode-panel__cell--preset[data-s="idle"], .sode-ed__sq--preset) {
+   color. A staged preset keeps the staged look (panels.css), and a Preset square with no preset (disabled) keeps the
+   kit's disabled look. */
+:root[data-sode-preset] :is(.sode-panel__cell--preset[data-s="idle"]:not(:disabled), .sode-ed__sq--preset) {
   background-color: var(--sode-preset-c);
   color: var(--sode-preset-ink);
 }
@@ -51,18 +52,31 @@
   padding-inline-start: calc(var(--sode-role-pad, var(--bl-space-3)) + var(--sode-role-w));
 }
 
-/* Grid names: the kit's names mix the role color into the control surface, which can leave too little contrast for
-   the words with a chosen color. So a name fills with the chosen color itself and takes its ink. A Find match keeps
-   its accent look and the Grid popup its own names (gridpanel.css, gridpopup.css). */
-:root[data-sode-source] .sode-gridpanel__src:not([data-found]:not([data-picked]), .sode-gridpop *) {
-  background-color: var(--sode-source-c);
+/* Grid names keep the Grid's own fill (gridpanel.css): the role color, now the chosen one, mixed into the control fill,
+   and solid when picked. Their words take black or white ink, as the kit's ink is for its own role colors. The mix
+   is the one in gridpanel.css (keep in step). Its ink is worked out as a muted cell color's is (below), and a picked
+   name takes the chosen color's ink. A Find match keeps its accent look and the Grid popup its own names
+   (gridpanel.css, gridpopup.css). The number, the marks and the staged word under a name inherit the ink. */
+:root[data-sode-source] .sode-gridpanel__src:not([data-found], [data-picked], .sode-gridpop *) {
+  --sode-name-fill: color-mix(in oklab, var(--bl-source) 45%, var(--bl-surface-control));
+}
+:root[data-sode-destination] .sode-gridpanel__dst:not([data-found], [data-picked], .sode-gridpop *) {
+  --sode-name-fill: color-mix(in oklab, var(--bl-dest) 45%, var(--bl-surface-control));
+}
+:root[data-sode-source] .sode-gridpanel__src:not([data-found], [data-picked], .sode-gridpop *),
+:root[data-sode-destination] .sode-gridpanel__dst:not([data-found], [data-picked], .sode-gridpop *) {
+  color: color(
+    from var(--sode-name-fill) srgb-linear calc(clamp(0, (0.1791 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1))
+      calc(clamp(0, (0.1791 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1))
+      calc(clamp(0, (0.1791 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1))
+  );
+}
+:root[data-sode-source] .sode-gridpanel__src[data-picked]:not(.sode-gridpop *) {
   color: var(--sode-source-ink);
 }
-:root[data-sode-destination] .sode-gridpanel__dst:not([data-found]:not([data-picked]), .sode-gridpop *) {
-  background-color: var(--sode-destination-c);
+:root[data-sode-destination] .sode-gridpanel__dst[data-picked]:not(.sode-gridpop *) {
   color: var(--sode-destination-ink);
 }
-/* The number, the marks and the staged word under a name take the name's ink too. */
 :root[data-sode-source] .sode-gridpanel__src:not([data-found]:not([data-picked]), .sode-gridpop *) > .sode-gridpanel__num,
 :root[data-sode-destination]
   .sode-gridpanel__dst:not([data-found]:not([data-picked]), .sode-gridpop *)
@@ -70,12 +84,14 @@
   color: inherit;
 }
 
-/* A display cell's own color (editor Cell tab > Color; owner 2026-12-20). cellcolor.js puts --sode-cell-c and a
-   data-tone mark on a Current Source, Panel Name, Instance Name, Page Name or Info square, on the panel page and in the
-   editor. Muted mixes the color into the control fill, as the kit's idle colors do. Its ink is black or white, the one
-   with more WCAG contrast on the mixed fill in the theme in use (4.58:1 or more): the relative luminance of the fill,
-   from its linear channels, against 0.1791, where the two inks have the same contrast. Solid fills with the color and
-   takes the ink that cellcolor.js works out. No Role color applies to these kinds, so a cell's own color always wins. */
+/* A display cell's own color (editor Cell tab > Color; owner 2026-12-20; its kitlook ALLOW entry waits for the owner's
+   confirmation). cellcolor.js puts --sode-cell-c and a data-tone mark on a Current Source, Panel Name, Instance Name,
+   Page Name or Info square, on the panel page and in the editor. Muted mixes the color into the control fill, as the
+   kit's idle colors do. Its ink is black or white, the one with more WCAG contrast on the mixed fill in the theme in
+   use (4.58:1 or more): the relative luminance of the fill, from its linear channels, against 0.1791, where the two
+   inks have the same contrast (the Grid names above use the same rule; keep in step). Saturated (stored as solid)
+   fills with the color and takes the ink that cellcolor.js works out. No Role color applies to these kinds, so a
+   cell's own color always wins. */
 :is(.sode-panel__cell, .sode-ed__sq)[data-tone] {
   --sode-cell-fill: color-mix(in oklab, var(--sode-cell-c) 26%, var(--bl-surface-control));
   background-color: var(--sode-cell-fill);

@@ -2,7 +2,6 @@ package app
 
 import (
 	"fmt"
-	"strings"
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
@@ -13,9 +12,10 @@ const roleRGB = `((c) => { const x = document.createElement('canvas').getContext
 
 // Role colors (Settings > Look and feel > Role colors). An Administrator's colors show on the main page: patch box
 // strips, History chips, a preset bookmark, Take and the Confirm button. They show on a Buttons panel (squares) and
-// on a Grid panel (names). Words on each fill read at 4.5:1 or more in light and dark, with
-// a dark and a light chosen color. A save reaches an open page with no reload, and a cleared color gives the kit's look
-// back. An unsaved Save shows the Take color.
+// on a Grid panel (names, the chosen color mixed into the control fill as the kit's is). A Preset square with no
+// preset keeps the kit's disabled look. Words on each fill read at 4.5:1 or more in light and dark. Source,
+// Destination and Preset each have a dark and a light chosen color. A save reaches an open page with no reload, and a
+// cleared color gives the kit's look back. An unsaved Save shows the Take color, and its words read in both themes.
 func TestChromeRoleColors(t *testing.T) {
 	const (
 		source      = "#1e3a8a" // dark: white ink
@@ -33,9 +33,10 @@ func TestChromeRoleColors(t *testing.T) {
 	})
 	srv := seamServer(t, a)
 	ana := userKey(t, a, "Ana")
-	buttons := makePanel(t, a, ana, fmt.Sprintf(`{"name":"Colors","rows":1,"cols":4,"cells":[
+	buttons := makePanel(t, a, ana, fmt.Sprintf(`{"name":"Colors","rows":1,"cols":5,"cells":[
 		{"r":1,"c":1,"kind":"destination","n":%d},{"r":1,"c":2,"kind":"source","n":%d},
-		{"r":1,"c":3,"kind":"preset","scope":"everyone","name":"Studio In"},{"r":1,"c":4,"kind":"take"}]}`, simDst, simSrc))
+		{"r":1,"c":3,"kind":"preset","scope":"everyone","name":"Studio In"},{"r":1,"c":4,"kind":"take"},
+		{"r":1,"c":5,"kind":"preset","scope":"everyone","name":"Gone"}]}`, simDst, simSrc))
 	grid := makePanel(t, a, ana, `{"name":"Color grid","type":"grid","settings":{"mode":"takeOnly","levels":[1]}}`)
 	waitNamesAndTally(t, a, ana)
 	// A take to another destination, for a History row; DSM1 keeps its source, so the panel can stage Zoom 1 to it.
@@ -50,15 +51,20 @@ func TestChromeRoleColors(t *testing.T) {
 		}
 		return fmt.Sprintf("%d,%d,%d", r, g, bl)
 	}
-	// prop of the first element sel finds, as "r,g,b"; a background image gives its first color.
+	// prop of the first element sel finds, as "r,g,b": a color in any CSS form goes through the canvas.
 	shown := func(sel, prop string) string {
 		return fmt.Sprint(b.eval(`(() => {
 			const n = document.querySelector(` + fmt.Sprintf("%q", sel) + `);
-			if (!n) return 'none';
-			const v = getComputedStyle(n)[` + fmt.Sprintf("%q", prop) + `];
-			const m = /rgba?\([^)]*\)/.exec(v);
-			return m ? ` + roleRGB + `(m[0]) : v;
+			return n ? ` + roleRGB + `(getComputedStyle(n)[` + fmt.Sprintf("%q", prop) + `]) : 'none';
 		})()`))
+	}
+	// A Grid name's fill is the Grid's own mix (gridpanel.css) of the chosen color into the control fill.
+	mixed := func(what, sel, hex string) {
+		t.Helper()
+		b.waitFor(what, `(() => { const n = document.querySelector(`+fmt.Sprintf("%q", sel)+`); if (!n) return false;
+			const p = document.createElement('i'); p.style.backgroundColor = 'color-mix(in oklab, `+hex+` 45%, var(--bl-surface-control))';
+			document.body.append(p); const want = getComputedStyle(p).backgroundColor; p.remove();
+			return getComputedStyle(n).backgroundColor === want; })()`)
 	}
 	has := func(what, sel, prop, hex string) {
 		t.Helper()
@@ -88,6 +94,7 @@ func TestChromeRoleColors(t *testing.T) {
 	has("a History destination chip has the Destination color as its role bar", ".sode__end--dst", "backgroundImage", destination)
 	has("a preset bookmark has the Preset color as its role bar", ".sode-chip--preset", "backgroundImage", preset)
 	readable("main page Take", "#patch")
+	readable("Confirm button", "#confirm-ok")
 	b.shot("main")
 
 	// A save reaches the open page with no reload; a cleared color gives the kit's look back.
@@ -97,6 +104,7 @@ func TestChromeRoleColors(t *testing.T) {
 	}
 	has("a saved Take color shows at once", "#patch", "backgroundColor", "#ffcc00")
 	readable("main page Take in a light color", "#patch")
+	readable("Confirm button in a light color", "#confirm-ok")
 	if _, err := a.saveKeys(adminClient(t, a), map[string]any{"takeColor": "", "sourceColor": ""}); err != nil {
 		t.Fatal(err)
 	}
@@ -117,24 +125,58 @@ func TestChromeRoleColors(t *testing.T) {
 	b.waitFor("Settings", `!!document.getElementById('cfg-role-take')?.offsetParent`)
 	b.eval(`(() => { const f = document.getElementById('cfg-hidden'); f.value = '9'; f.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`)
 	has("an unsaved Save shows the Take color", "#settings-save", "backgroundColor", take)
+	readable("unsaved Save", "#settings-save")
 	b.eval(`document.getElementById('cfg-role-take').scrollIntoView({ block: 'center' }); true`)
 	b.shot("settings")
 	if v := fmt.Sprint(b.eval(`document.getElementById('cfg-role-source').value`)); v != source {
 		t.Errorf("the Source color field shows %q, want %q", v, source)
 	}
 
-	b.open(srv.URL + "/panels/" + buttons)
-	signInOnPad(b)
-	b.waitFor("the panel is drawn", `!document.documentElement.dataset.sodeLock && document.querySelector('.sode-panel__cell--destination span')?.textContent === 'DSM1' && !document.querySelector('.sode-panel__cell--preset').disabled`)
-	has("a panel Source square fills with the Source color", ".sode-panel__cell--source", "backgroundColor", source)
-	has("a panel Destination square fills with the Destination color", ".sode-panel__cell--destination", "backgroundColor", destination)
-	has("a panel Preset square fills with the Preset color", ".sode-panel__cell--preset", "backgroundColor", preset)
-	for _, c := range []struct{ what, sel string }{
-		{"Source square", ".sode-panel__cell--source"}, {"Destination square", ".sode-panel__cell--destination"},
-		{"Preset square", ".sode-panel__cell--preset"},
-	} {
-		readable(c.what, c.sel)
+	// Each fill with a dark and a light chosen color: the first set is the config's, the second turns each one round.
+	sets := []struct{ name, source, destination, preset string }{
+		{"first", source, destination, preset},
+		{"second", "#ffe680", "#3b0764", "#fff1f8"},
 	}
+	for i, set := range sets {
+		if i > 0 {
+			if _, err := a.saveKeys(adminClient(t, a), map[string]any{"sourceColor": set.source, "destinationColor": set.destination, "presetColor": set.preset}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		b.open(srv.URL + "/panels/" + buttons)
+		if i == 0 {
+			signInOnPad(b)
+		}
+		b.waitFor("the panel is drawn", `!document.documentElement.dataset.sodeLock && document.querySelector('.sode-panel__cell--destination span')?.textContent === 'DSM1' && !document.querySelector('.sode-panel__cell--preset').disabled`)
+		has("a panel Source square fills with the Source color", ".sode-panel__cell--source", "backgroundColor", set.source)
+		has("a panel Destination square fills with the Destination color", ".sode-panel__cell--destination", "backgroundColor", set.destination)
+		has("a panel Preset square fills with the Preset color", ".sode-panel__cell--preset", "backgroundColor", set.preset)
+		b.waitFor("the Preset square with no preset is disabled", `!!document.querySelector('.sode-panel__cell--preset:disabled')`)
+		if got := shown(".sode-panel__cell--preset:disabled", "backgroundColor"); got == rgb(set.preset) {
+			t.Errorf("%s colors: a Preset square with no preset has the Preset fill %s, want the kit's disabled look", set.name, got)
+		}
+		for _, c := range []struct{ what, sel string }{
+			{"Source square", ".sode-panel__cell--source"}, {"Destination square", ".sode-panel__cell--destination"},
+			{"Preset square", ".sode-panel__cell--preset"},
+		} {
+			readable(set.name+" colors: "+c.what, c.sel)
+		}
+		if i == 0 {
+			continue
+		}
+		b.open(srv.URL + "/panels/" + grid + "?instance=Desk")
+		b.waitFor("the grid", `!document.querySelector('.sode-lock.is-on') && !!`+gridXp(3, 3))
+		mixed("a Grid source name mixes the Source color", ".sode-gridpanel__src:not([hidden])", set.source)
+		mixed("a Grid destination name mixes the Destination color", ".sode-gridpanel__dst:not([hidden])", set.destination)
+		readable(set.name+" colors: Grid source name", ".sode-gridpanel__src:not([hidden])")
+		readable(set.name+" colors: Grid destination name", ".sode-gridpanel__dst:not([hidden])")
+	}
+	if _, err := a.saveKeys(adminClient(t, a), map[string]any{"sourceColor": source, "destinationColor": destination, "presetColor": preset}); err != nil {
+		t.Fatal(err)
+	}
+	b.open(srv.URL + "/panels/" + buttons)
+	b.waitFor("the panel is drawn", `!document.documentElement.dataset.sodeLock && document.querySelector('.sode-panel__cell--destination span')?.textContent === 'DSM1' && !document.querySelector('.sode-panel__cell--preset').disabled`)
+	has("the first colors are back", ".sode-panel__cell--source", "backgroundColor", source)
 	b.shot("buttons")
 	// The Take cell is grey until a route is staged; armed, it swells to the Take color with its ring in it.
 	b.eval(`document.querySelector('.sode-panel__cell--destination').click(); document.querySelector('.sode-panel__cell--source').click(); true`)
@@ -148,13 +190,15 @@ func TestChromeRoleColors(t *testing.T) {
 
 	b.open(srv.URL + "/panels/" + grid + "?instance=Desk")
 	b.waitFor("the grid", `!document.querySelector('.sode-lock.is-on') && !!`+gridXp(3, 3))
-	has("a Grid source name has the Source color", ".sode-gridpanel__src:not([hidden])", "backgroundColor", source)
-	has("a Grid destination name has the Destination color", ".sode-gridpanel__dst:not([hidden])", "backgroundColor", destination)
-	has("a Grid destination number takes the name's ink", ".sode-gridpanel__dst:not([hidden]) > .sode-gridpanel__num", "color", "#000000")
+	mixed("a Grid source name mixes the Source color", ".sode-gridpanel__src:not([hidden])", source)
+	mixed("a Grid destination name mixes the Destination color", ".sode-gridpanel__dst:not([hidden])", destination)
 	readable("Grid source name", ".sode-gridpanel__src:not([hidden])")
 	readable("Grid destination name", ".sode-gridpanel__dst:not([hidden])")
 	b.shot("grid")
-	if s := shown(".sode-gridpanel__src:not([hidden])", "color"); !strings.Contains("255,255,255", s) {
-		t.Errorf("Grid source name ink %s, want white on a dark color", s)
+	if n, name := shown(".sode-gridpanel__dst:not([hidden]) > .sode-gridpanel__num", "color"), shown(".sode-gridpanel__dst:not([hidden])", "color"); n != name {
+		t.Errorf("a Grid destination number has ink %s, want the name's %s", n, name)
+	}
+	if s := shown(".sode-gridpanel__src:not([hidden])", "color"); s != "255,255,255" {
+		t.Errorf("Grid source name ink %s in the dark theme, want white on a dark color", s)
 	}
 }
