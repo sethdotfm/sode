@@ -26,7 +26,7 @@ import { allowed, planOutside } from './rightsrules.js';
 import { bySource, srcRow, routeRow } from './routes.js';
 import { fmtClock, pref } from './device.js';
 import { failureGroups } from './history.js';
-import { resolvePreset } from './presetstore.js';
+import { resolvePreset, missingDsts } from './presetstore.js';
 import { showResult, setResult } from './banner.js';
 import { writeJSON, writeStr } from './store.js';
 import { onMyRights } from './editorrights.js';
@@ -165,7 +165,24 @@ export function presetPlan(preset, defaults) {
     return routerKnown(m.router) ? `${what(m)}: not on the router` : 'A route on a router that is not in Sode';
   };
   const warnings = [...new Set(r.missing.map(why))];
+  // The preview names each destination a missing part takes away from (missingDsts), so a destination with a route
+  // too counts once. A part with no destination keeps a row of its own.
+  const out = [];
+  const seen = new Set();
+  for (const m of r.missing) {
+    const dsts = missingDsts(preset, m);
+    if (!dsts.length) out.push({ reason: why(m) });
+    for (const d of dsts) {
+      const dst = dstItem(d.dst, '', routerOfItem({ router: d.router }));
+      const key = `${routerOfItem(dst)} ${dst.n}`;
+      const reason = why(m);
+      if (seen.has(`${key}|${reason}`)) continue;
+      seen.add(`${key}|${reason}`);
+      out.push({ dst, key, dstShow: labelNode(dst), reason });
+    }
+  }
   return {
+    out,
     verb: 'preset',
     preset: preset.name,
     presetId: preset.id,
@@ -529,8 +546,9 @@ export const PREVIEW_DRAW = {
   words: (levels, row) => `Level${levels.length === 1 ? '' : 's'} ${levelText(levels, row.uid)}`,
 };
 
-// The preview table of a take plan, with no question: the Save as preset dialog shows it (presetsave.js).
-export const planPreview = (plan) => previewNodes(takePreview(plan), PREVIEW_DRAW);
+// The preview table of a take plan, with no question: the Save as preset dialog shows it (presetsave.js). It reads the
+// same protected levels as the take Confirm (planBlocked), so the two tables are the same for the same plan.
+export const planPreview = (plan) => previewNodes(takePreview(plan, planBlocked(plan).prot), PREVIEW_DRAW);
 
 export function planSummary(plan, { prot = new Map(), spaceHint = false } = {}) {
   if (plan.protect) return protectSummary(plan);

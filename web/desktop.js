@@ -62,7 +62,7 @@ import { combobox } from './widgets.js';
 import { desktopHistory } from './desktophistory.js';
 import { desktopKeys } from './desktopkeys.js';
 import { hideHistoryCentre } from './hidehistory.js';
-import { gridShown, toggleGrid, stagedCount, takeStaged, dropStaged, takeRoutes, paintTake } from './gridpopup.js';
+import { gridShown, toggleGrid, stagedCount, takeStaged, stagedPlan, dropStaged, takeRoutes, paintTake } from './gridpopup.js';
 import { takeWord } from './gridpanelphone.js';
 import { protectKey } from './protects.js';
 import { tieTake } from './tieflow.js';
@@ -585,19 +585,20 @@ function paintTakes() {
   paintTake();
 }
 
-// Save as preset (presetsave.js) saves what Take would take: the plan that Take gives openConfirm goes to the Save dialog
-// in place of the Confirm. It sends nothing and the boxes keep their plan. saveWhy is why there is nothing to save.
-let saveInstead = null;
+// Save as preset (presetsave.js) saves what Take would take: the plan Take would confirm, from what the boxes hold now
+// and the staged routes. It sends nothing, picks no typed match, marks no box and moves no focus, so the boxes keep
+// their plan. saveWhy is why there is nothing to save.
 const saveWhy = () =>
   presetAdd.active() ? 'Take adds to the preset now.' : takeState().disabled ? 'Nothing to save: the boxes are empty and no route is staged.' : '';
+function takePlan() {
+  const box = boxRoute();
+  const staged = stagedCount() ? stagedPlan(box) : null;
+  return staged || (box && patchPlan(box.src, box.dsts, box.levels));
+}
 function saveAsPreset(back = $('save-preset')) {
   if (saveWhy()) return;
-  saveInstead = (plan) => savePreset(plan, back);
-  try {
-    patchNow(false);
-  } finally {
-    saveInstead = null;
-  }
+  const plan = takePlan();
+  if (plan) savePreset(plan, back);
 }
 
 function tryConfirm() {
@@ -621,11 +622,6 @@ function tryConfirm() {
 }
 
 function openConfirm(plan) {
-  if (saveInstead) {
-    const save = saveInstead;
-    saveInstead = null;
-    return save(plan);
-  }
   // The Undo of a tie take asks the server first (tieundo.js); it comes back here with the plan to confirm.
   if (guardTieUndo(plan, openConfirm)) return;
   const { block, prot, tie } = planBlocked(plan);

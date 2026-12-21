@@ -18,6 +18,7 @@ import {
   srcItem,
   dstItem,
   labelNode,
+  routerOfItem,
   routerData,
   protectsOf,
   endSrcLabel,
@@ -298,17 +299,37 @@ let asked = false; // the last openConfirm of the body reached confirmRoutes
 // patch boxes' route (host.route, desktop only) when the boxes hold one. Then a send clears the boxes too (resets), and
 // the boxes' route becomes Last, as a patch of the boxes makes it (lastOf). The staged routes never make a Last: they
 // can have many sources, so Last and Next would guess.
-function confirmRoutes(routes, { warnings, onSent }) {
+function confirmRoutes(routes, { warnings, out, onSent }) {
   const host = boxHost();
   if (!host) return;
   asked = true;
-  const box = host.route?.();
-  if (!box) return host.confirm({ ...gridPlan(routes, warnings, { src: srcOf, dst: dstOf }), onSent });
+  host.confirm({ ...stagedPlanOf(routes, warnings, out, host.route?.()), onSent });
+}
+
+// The plan of the staged routes (routes) and the boxes' route (box, or null). A route from the boxes' source to a box
+// destination is the boxes' route, and a same staged route joins it. The Confirm shows it apart from the staged ones.
+// out gives the left-out parts (leftOutPart, gridpanelrights.js) as the main page's preview rows.
+function stagedPlanOf(routes, warnings, out = [], box = null) {
+  const parts = out.map((o) => {
+    const dst = dstOf(o.dst);
+    const uid = routerOfItem(dst);
+    return { dst, key: `${uid} ${dst.n}`, dstShow: labelNode(dst), levels: o.levels, uid, reason: o.reason };
+  });
+  const ends = { src: srcOf, dst: dstOf };
+  if (!box) return { ...gridPlan(routes, warnings, ends), out: parts };
   const b = boxNumbers(box);
-  // A route from the boxes' source to a box destination is the boxes' route, and a same staged route joins it. The
-  // Confirm shows it apart from the staged ones.
   const all = withBoxRoute(routes, b).map((r) => ({ ...r, box: r.src === b.src && b.dsts.includes(r.dst) }));
-  host.confirm({ ...gridPlan(all, warnings, { src: srcOf, dst: dstOf }), onSent, resets: true, lastOf: patchPlan(box.src, box.dsts, box.levels) });
+  return { ...gridPlan(all, warnings, ends), out: parts, resets: true, lastOf: patchPlan(box.src, box.dsts, box.levels) };
+}
+
+// The plan the main page's Take would confirm with staged routes, with nothing opened or changed: Save as preset
+// (desktop.js). box is host.route(). Null when no staged route applies and box is null.
+export function stagedPlan(box) {
+  if (!body) return null;
+  push();
+  const { routes, warnings, out } = body.peek();
+  if (!routes) return null;
+  return stagedPlanOf(routes, warnings, out, box);
 }
 
 const boxNumbers = (box) => ({ src: idOf(box.src), dsts: box.dsts.map(idOf), levels: box.levels });

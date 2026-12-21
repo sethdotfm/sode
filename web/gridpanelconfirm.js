@@ -9,6 +9,7 @@ import { $, el, S, labelNode } from './core.js';
 import { bigScroll } from './bigscroll.js';
 import { strong, takeQuestion, planItemHead } from './confirmtext.js';
 import { previewNodes, levelSwatches } from './preview.js';
+import { nowRows as previewNow } from './previewrules.js';
 import { keyConfirm } from './keyconfirm.js';
 import { levelSlot } from './levelbox.js';
 import { levelTextOf } from './levels.js';
@@ -70,11 +71,20 @@ const routeCount = (n) => (n === 1 ? '1 route' : `${n} routes`);
 // without the tally has no Currently.
 export function gridPreview(plan) {
   const routes = plan.items.map((item) => ({
+    key: item.dst,
     dstShow: endText(item.dstLabel, item.dstName),
     will: item.groups.map((g) => ({ id: g.src, levels: g.levels, show: endText(g.srcLabel, g.srcName) })),
-    now: (item.now || []).map((r) => ({ id: r.src == null || r.src < 0 ? null : r.src, levels: r.levels, show: endText(r.srcLabel, r.srcName) })),
+    now: previewNow(
+      item.now,
+      (r) => r.src,
+      (r) => endText(r.srcLabel, r.srcName),
+    ),
   }));
-  return { routes, out: (plan.warnings || []).map((reason) => ({ reason })) };
+  // A left-out part (leftOutPart, gridpanelrights.js) names its destination; a plan with warnings only has no part.
+  const out = plan.out
+    ? plan.out.map((o) => ({ key: o.dst, dstShow: endText(o.dstLabel, o.dstName), levels: o.levels, reason: o.reason }))
+    : (plan.warnings || []).map((reason) => ({ reason }));
+  return { routes, out };
 }
 
 // The preview's swatches of the levels in on, from the tally's levels.
@@ -84,14 +94,16 @@ const gridSwatches = (tally, on) =>
     `Levels ${levelTextOf(on, tally.levels, tally.levelNumbering)}`,
   );
 
-// A take: "Take 2 routes?", then the preview table. The question counts each source on each destination.
+// A route is one destination, so the question counts what the preview's head line counts.
+export const takeTitle = (plan) => `Take ${routeCount(plan.items.length)}?`;
+
+// A take: "Take 2 routes?", then the preview table.
 function takeRows(tally, plan) {
-  const lines = plan.items.reduce((n, item) => n + item.groups.length, 0);
   const draw = {
     bar: (levels) => gridSwatches(tally, levels),
     words: (levels) => `${levels.length === 1 ? 'Level' : 'Levels'} ${levelTextOf(levels, tally.levels, tally.levelNumbering)}`,
   };
-  return [el('div', null, `Take ${routeCount(lines)}?`), ...previewNodes(gridPreview(plan), draw)];
+  return [el('div', null, takeTitle(plan)), ...previewNodes(gridPreview(plan), draw)];
 }
 
 // plan is planOf (gridpanelplan.js); tally() is the last GET /tally answer. A plan with verb 'undo' is this instance's

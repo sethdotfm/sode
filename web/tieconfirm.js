@@ -111,11 +111,17 @@ function tiePreview(picks) {
     const dst = dstOf(route.dst);
     const uid = routerOfItem(dst);
     const levels = [...route.levels].sort((a, b) => a - b);
-    return { dst, key: `${uid} ${dst.n}`, dstShow: labelNode(dst), uid, will: [{ id: `${routerOfItem(src)} ${src.n}`, levels, show: labelNode(src) }], now: nowOf(dst.n, levels, uid, true) };
+    return {
+      dst,
+      key: `${uid} ${dst.n}`,
+      dstShow: labelNode(dst),
+      uid,
+      will: [{ id: `${routerOfItem(src)} ${src.n}`, levels, show: labelNode(src) }],
+      now: nowOf(dst.n, levels, uid, true),
+    };
   });
   return { routes };
 }
-
 
 // routeNodes: one route as a chain of chips, then what its take changes, then each Reserved tie line by name.
 function routeNodes(pick) {
