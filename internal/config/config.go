@@ -352,9 +352,9 @@ func normColor(v string) string {
 }
 
 var DefaultLevelColors = []string{
-	"#7ae85a", "#4c69fd", "#e5483b", "#f5e663", "#3f8a8c", "#d946ef",
-	"#4a8639", "#67e8f9", "#a061a5", "#f0963e", "#b5efcb", "#e287e8",
-	"#5b86f0", "#8a8a35", "#a5e3f7", "#4fa03a", "#f29bb0",
+	"#7ef962", "#8dafff", "#ff9083", "#f8e95a", "#3bcfcf", "#ef89ff",
+	"#00d456", "#66e9ff", "#c1a5ff", "#ffa153", "#a4f2cf", "#ecb7fd",
+	"#9cd1ff", "#ccae4e", "#b6e6ff", "#b1e070", "#ffa0be",
 }
 
 type Level struct {
