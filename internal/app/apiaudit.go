@@ -26,6 +26,8 @@ type Actor struct {
 	// Owner is who made a panel's own API client. It only adds a person's name to the client's name.
 	Owner string `json:"owner,omitempty"`
 	Via   string `json:"via,omitempty"`
+	// Assistant: the call came with an assistant key (ADR 0016).
+	Assistant bool `json:"assistant,omitempty"`
 
 	// For Communication Log rows only; unexported, so History keeps its own names. A panel's own key proves panel.
 	// panelSaid marks a panel that a page with a user's key named in `X-Sode-Panel`. instance is the page's
@@ -101,7 +103,7 @@ func (a Actor) String() string {
 // setActor puts a on e as History keeps it: the fields with a JSON name, and no request state. Client carries the
 // actor's text, so nothing that reads it shows an address.
 func setActor(e *logstore.Entry, a Actor) {
-	e.Actor = &logstore.Actor{Kind: a.Kind, Name: a.Name, Key: a.Key, Owner: a.Owner, Via: a.Via}
+	e.Actor = &logstore.Actor{Kind: a.Kind, Name: a.Name, Key: a.Key, Owner: a.Owner, Via: a.Via, Assistant: a.Assistant}
 	e.Client = a.String()
 }
 
@@ -116,6 +118,7 @@ func redactKeys(s string) string { return keyShape.ReplaceAllString(s, "[key]") 
 // or PIN.
 func (a *App) apiEvent(act Actor, why, result, note string, err error) {
 	e := event(kindAPI, why, redactKeys(act.String()), result)
+	e.Assistant = act.Assistant
 	e.Note = redactKeys(note)
 	add := func(s string) {
 		if e.Note != "" {
@@ -157,6 +160,9 @@ func (a *App) auditAPISettings(act Actor, wasCfg, nowCfg config.Config) {
 	}
 	if was.LogReads != now.LogReads {
 		a.apiEvent(act, "logApiReads", onOff(now.LogReads), "", nil)
+	}
+	if was.AssistantTakes != now.AssistantTakes {
+		a.apiEvent(act, "assistantTakes", onOff(now.AssistantTakes), "", nil)
 	}
 	if was.RateLimit != now.RateLimit || was.TakeCap != now.TakeCap {
 		a.apiEvent(act, "apiLimits", "ok", fmt.Sprintf("rate limit %d a minute, take cap %d", now.RateLimit, now.TakeCap), nil)

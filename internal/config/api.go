@@ -234,11 +234,13 @@ type APIClient struct {
 }
 
 type APISettings struct {
-	RateLimit    int            `yaml:"rateLimit" json:"rateLimit"` // per key per minute, 0 = none
-	TakeCap      int            `yaml:"takeCap" json:"takeCap"`
-	GuestEnabled bool           `yaml:"guestEnabled" json:"guestEnabled"`
-	LogReads     bool           `yaml:"logReads" json:"logReads"`
-	Extra        map[string]any `yaml:",inline" json:"-"`
+	RateLimit    int  `yaml:"rateLimit" json:"rateLimit"` // per key per minute, 0 = none
+	TakeCap      int  `yaml:"takeCap" json:"takeCap"`
+	GuestEnabled bool `yaml:"guestEnabled" json:"guestEnabled"`
+	LogReads     bool `yaml:"logReads" json:"logReads"`
+	// AssistantTakes lets an assistant key use the take and protect scopes it holds (ADR 0016).
+	AssistantTakes bool           `yaml:"assistantTakes" json:"assistantTakes"`
+	Extra          map[string]any `yaml:",inline" json:"-"`
 }
 
 func DefaultAPISettings() APISettings {

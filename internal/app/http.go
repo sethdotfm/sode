@@ -440,6 +440,7 @@ type inMsg struct {
 	New          string             `json:"new"`
 	Remove       bool               `json:"remove"`   // userSetPin: remove my PIN
 	KeyName      string             `json:"keyName"`  // keyCreate, keyCreateFor
+	Assistant    *assistantReq      `json:"assistant"` // keyCreate: make an assistant key
 	KeyID        string             `json:"keyId"`    // keyRevoke, keyRevokeAny
 	Expires      int64              `json:"expires"`  // key expiry, unix ms; 0 = never
 	Owner        *keyOwner          `json:"owner"`    // keyCreateFor, keyRevokeAll
