@@ -10,6 +10,7 @@ import { createArtControl } from './editorart.js';
 import { createDefaultRow } from './editordefault.js';
 import { createPageTarget } from './editorpagetarget.js';
 import { createShowBoxes } from './editorshow.js';
+import { createColorField } from './editorcolor.js';
 import { defaultFor, withDefault } from './panellook.js';
 import { isGridPanel } from './gridpaneledges.js';
 import { artToolPlan, applyArtTool, leftNote } from './arttoolrules.js';
@@ -76,8 +77,9 @@ export function createCellTab(ed, { picked }) {
   const deflt = createDefaultRow({ ed, patch, done: () => update() });
   const target = createPageTarget({ ed, patch });
   const show = createShowBoxes({ ed, patch });
-  const cellOnly = [captionField, sizeRow, levelField, target.node, show.node];
-  form.append(kindLine, target.node, show.node, captionField, sizeRow, levelField, art.node, artNote, deflt.node);
+  const color = createColorField({ ed, patch });
+  const cellOnly = [captionField, sizeRow, levelField, target.node, show.node, color.node];
+  form.append(kindLine, target.node, show.node, captionField, sizeRow, color.node, levelField, art.node, artNote, deflt.node);
   node.append(hint, form);
 
   // The cells the fields edit: the one cell, or every whole cell in the selection.
@@ -203,6 +205,7 @@ export function createCellTab(ed, { picked }) {
       target.update(first);
       show.update(first);
     }
+    color.update(cs, fresh);
     at = key;
     for (const i of [caption, size]) i.disabled = ed.readOnly();
     // Hide text shows as drawn, so a default that hides the text reads as hidden.

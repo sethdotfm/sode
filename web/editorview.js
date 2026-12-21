@@ -8,6 +8,7 @@ import { cellScale, textHidden, withDefault } from './panellook.js';
 import { goToState, navText } from './panelnav.js';
 import { PAGE_KINDS, pageCellText } from './pagecells.js';
 import { CATEGORY_ICON } from './findrules.js';
+import { paintCellColor } from './cellcolor.js';
 
 // A cell's text in the editor: the caption, else the router name, else what is still to be chosen. pages is the
 // panel's Page list, for a Go to Page cell's target; page is the id of the Page the cell sits on.
@@ -108,6 +109,7 @@ export function createEditorGrid(host, on) {
             const art = artNode(drawn, artSource);
             if (art) b.append(art);
             if (cell.fontSize) b.style.setProperty('--cell-fs', cellScale(cell));
+            paintCellColor(b, cell);
             if (textHidden(drawn)) b.dataset.hideText = '1'; // the square hides its words as the panel page will (panels.css)
             b.append(icon(CATEGORY_ICON[cell.kind] || 'square-dashed'), el('span', 'bl-clamp-3 sode-ed__text', cellText(cell, names, pages, page)));
           }

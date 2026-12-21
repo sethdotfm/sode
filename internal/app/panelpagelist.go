@@ -120,7 +120,49 @@ func checkPages(pages []PanelPage, rows, cols int) ([]PanelPage, error) {
 	if err := checkShowParts(out); err != nil {
 		return nil, err
 	}
+	if err := checkCellColors(out); err != nil {
+		return nil, err
+	}
 	return out, nil
+}
+
+// The display cell kinds, which a press does not act on: only they take a color of their own. Keep in step with
+// SHOW_KINDS in web/panelrules.js.
+var colorCellKinds = []string{"current", "panelName", "instanceName", "pageName", "info"}
+
+var cellColorRe = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+
+// checkCellColors judges a display cell's `color` (#rrggbb, stored in lowercase) and `tone` (muted, the default, or
+// solid). A tone needs a color. pages is checkPages' copy: a changed cell is a copy, since the map can be a stored
+// panel's.
+func checkCellColors(pages []PanelPage) error {
+	for _, g := range pages {
+		for i, c := range g.Cells {
+			v, hasColor := c["color"]
+			t, hasTone := c["tone"]
+			if !hasColor && !hasTone {
+				continue
+			}
+			kind, _ := c["kind"].(string)
+			color, _ := v.(string)
+			switch {
+			case !slices.Contains(colorCellKinds, kind):
+				return fmt.Errorf("only a Current Source, Panel Name, Instance Name, Page Name or Info cell has a color, not a %s cell", kind)
+			case !hasColor:
+				return errors.New("a cell's tone needs a color")
+			case !cellColorRe.MatchString(color):
+				return errors.New("a cell's color is hex, like #3a7bd5")
+			case hasTone && t != "muted" && t != "solid":
+				return errors.New(`a cell's tone is "muted" or "solid"`)
+			}
+			if lower := strings.ToLower(color); lower != color {
+				c = maps.Clone(c)
+				c["color"] = lower
+				g.Cells[i] = c
+			}
+		}
+	}
+	return nil
 }
 
 // cellShowParts is what a Page Name or Info cell's `show` can name; keep in step with SHOW_PARTS in web/pagecells.js.

@@ -331,6 +331,9 @@ The Levels box (see Patch boxes) as a Grid panel shows it, in the band over the 
 **Find** / **Filter** (Grid panel):
 The two modes of a Grid panel's search boxes. Find marks the names that match and moves to them; Filter shows only the names that match. A switch beside the boxes changes the mode. Not the same as a History Filter.
 
+**Cell color**:
+A display cell's own color on a Buttons panel, set in the editor's Cell tab. The display cells are Current Source, Panel Name, Instance Name, Page Name and Info. Muted mixes it into the control fill and Solid fills the cell with it. A Role color never replaces it.
+
 **Currently**:
 The source that a destination has now, as the take confirm and the Current Source cell show it.
 

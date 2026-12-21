@@ -1,6 +1,7 @@
 // Holds no state of its own: paintGrid is called after every change.
 import { el, icon, commitLook, whyTip } from './core.js';
 import { artOf, artBOf, artBBadge, cellScale, textHidden } from './panellook.js';
+import { paintCellColor } from './cellcolor.js';
 import { currentLabel, nameCellText, presetKey, presetName, SHOW_KINDS, cellDown } from './panelrules.js';
 import { PAGE_KINDS, pageCellText } from './pagecells.js';
 import { cellStatus, STATUS_TEXT } from './brokenrules.js';
@@ -135,6 +136,7 @@ export function buildGrid(host, panel, cells, onPress, hold, art) {
     const b = el(label ? 'div' : 'button', `sode-panel__cell sode-panel__cell--${cell.kind} ${CELL_CLASS[cell.kind] || 'bl-btn'}`);
     if (!label) b.type = 'button';
     if (cell.fontSize) b.style.setProperty('--cell-fs', cellScale(cell));
+    paintCellColor(b, cell);
     b._art = artNode(cell, art);
     if (b._art) b.append(b._art);
     b._status = statusIcon(cellStatus(panel, cell));

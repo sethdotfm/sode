@@ -27,7 +27,7 @@ export function contrastRatio(a, b) {
 const full = (ink) => (ink === '#fff' ? '#ffffff' : '#000000');
 // The level swatches' ink (levels.js inkFor, APCA), unless it reads under 4.5:1 there: then the other one, which
 // always reads at 4.5:1 or more.
-function inkOn(hex) {
+export function inkOn(hex) {
   const ink = inkFor(hex);
   if (contrastRatio(full(ink), hex) >= 4.5) return ink;
   return ink === '#fff' ? '#000' : '#fff';

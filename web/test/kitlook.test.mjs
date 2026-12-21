@@ -542,6 +542,15 @@ export const ALLOW = [
     why: 'Words on a chosen Source, Destination or Preset color take black or white ink at 4.5:1; Preset squares and preset bookmarks carry the Preset color',
     ref: 'ADR 0014 addendum 2026-12-20; KIT-FEEDBACK.md: Role colors chosen by the user',
   },
+  {
+    name: 'Cell colors',
+    file: /^sodecolors\.css$/,
+    sel: /^:is\(\.sode-panel__cell, \.sode-ed__sq\)\[data-tone(="solid")?\]$/,
+    prop: /^(--sode-cell-fill|background-color|color)$/,
+    max: 4,
+    why: 'A display cell (Current Source, Panel Name, Instance Name, Page Name, Info) fills with its own color, muted into the control fill or solid, and its words take black or white ink at 4.5:1 (owner 2026-12-20: a color for each square on square types with no global color)',
+    ref: 'docs/panels-design.md, Cell color; KIT-FEEDBACK.md: Cell colors chosen by the user',
+  },
 ];
 export const allowOf = (d) => ALLOW.find((a) => a.file.test(d.file ?? '') && a.sel.test(`${d.at} ${d.sel}`.trim()) && a.prop.test(d.prop));
 
