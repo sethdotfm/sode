@@ -5,8 +5,8 @@
 // numbered ends and Replacing. Levels and labels come from the adapter's GET /tally,
 // since the panel page reads no levels from the hello. Its lockout and Enter come from the panel read. The socket's hello fills
 // S.cfg late, or never when the socket is blocked.
-import { $, el, S, labelNode } from './core.js';
-import { bigScroll } from './bigscroll.js';
+import { el, S, labelNode } from './core.js';
+import { bigScroll, SCROLLERS } from './bigscroll.js';
 import { strong, takeQuestion, planItemHead } from './confirmtext.js';
 import { previewNodes, levelSwatches } from './preview.js';
 import { nowRows as previewNow } from './previewrules.js';
@@ -157,10 +157,19 @@ export function gridConfirm({ tally, settings, onTake, onClose }) {
     const c = settings();
     return c ? { confirmLockoutMs: c.lockoutMs, confirmEnter: c.enter } : S.cfg;
   };
-  const api = keyConfirm({
+  // A panel page runs no bigScrollAll (panelpage.js), so the preview's table gets its big scroll bar here, as SCROLLERS
+  // gives it. The last one stops first, so a closed Confirm holds no observer.
+  let bar = null;
+  const [sel, axis, size] = SCROLLERS.find(([s]) => s === '.sode-preview__scroll');
+  return keyConfirm({
     cfg,
     verb: (plan) => plan.verb,
     summary: (plan) => gridSummary(plan, tally()),
+    onOpen(body) {
+      bar?.stop();
+      const scroller = body.querySelector(sel);
+      bar = scroller ? bigScroll(scroller, axis, size) : null;
+    },
     // As on the main page (desktop.js): Enter also confirms when the setting says so.
     enter: () => !!cfg()?.confirmEnter,
     refocus: true,
@@ -168,15 +177,4 @@ export function gridConfirm({ tally, settings, onTake, onClose }) {
     onTake: (plan) => onTake(plan),
     onClose: (plan) => onClose(plan),
   });
-  // A panel page runs no bigScrollAll (panelpage.js), so the preview's table gets its big scroll bar here. The last
-  // one stops first, so a closed Confirm holds no observer.
-  let bar = null;
-  const open = api.open;
-  api.open = (...args) => {
-    bar?.stop();
-    open(...args);
-    const scroller = $('confirm-body').querySelector('.sode-preview__scroll');
-    bar = scroller ? bigScroll(scroller, 'xy') : null;
-  };
-  return api;
 }

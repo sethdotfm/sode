@@ -94,7 +94,11 @@ const ICON_ALLOW = {
   'inbox.js': { n: 1, why: "the kit's toast close (llms.txt Toast) is small" },
   'panelwatch.js': { n: 1, why: "the kit's toast close (llms.txt Toast) is small" },
   'gridpanelfindbox.js': { n: 1, why: 'the find steps inside the Grid field find input' },
-  'index.html': { n: 2, why: 'the raised + of the patch boxes (desktop and phone), in line with Take and Clear' },
+  'index.html': {
+    n: 3,
+    why: "the raised + of the patch boxes (desktop and phone), in line with Take and Clear; the phone's Save as preset, the kit's default button beside Go",
+  },
+  'presetsave.js': { n: 1, why: "a History Group's Save as preset: Save as preset is the kit's default button in each place (owner's brief)" },
   'panel.html': { n: 3, why: "the panel page's Kiosk, Full screen and Full width: the bar stays as high as the Lock chip, so the title is on its centre line" },
   'pinshow.js': { n: 1, why: 'the Show PIN eye fits inside the input group of a PIN box' },
   'orderedlist.js': { n: 1, why: 'row tools of the windowed editor lists: a taller row shows fewer rows' },

@@ -200,7 +200,7 @@ test('keyConfirm: a main-page plan of 128 routes lists every one', async () => {
   assert.match(body, /Source Cam 1 to 128 destinations: (Mon \d+, ){6}Mon 7 and 121 more\?/, 'the question names the first ones');
   assert.ok(body.includes('128 routes, 128 change'), 'the head line counts the routes');
   assert.ok(body.includes('DestinationCurrentlyWill get'), 'the preview table has its column heads');
-  for (const i of [1, 64, 128]) assert.match(body, new RegExp(` Mon ${i}unknown Cam 1( |Press|$)`), `route ${i} listed`);
+  for (const i of [1, 64, 128]) assert.match(body, new RegExp(` Mon ${i}CurrentlyunknownWill get Cam 1( |Press|$)`), `route ${i} listed`);
   c.key(key(shownKey()));
   assert.equal(got.take[0], plan);
   assert.equal(got.take[0].items.length, 128);

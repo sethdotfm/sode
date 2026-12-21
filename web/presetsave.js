@@ -3,7 +3,7 @@
 // Each gives the plan its Take, Redo or Go would confirm. The save goes the preset editor's way (presets.js), with the
 // same store, checks and messages. So Rights, scopes and the server checks stay as they are. It sends no take, and the
 // patch boxes keep their plan. The pure parts are presetsaverules.js.
-import { el, icon, routerOfItem, nameProblem, setTip, whyTip } from './core.js';
+import { el, icon, routerOfItem, nameProblem, setTip, whyTip, commitLook, loadingLook } from './core.js';
 import { btn, labeled } from './formbits.js';
 import { question } from './modal.js';
 import { showResult, planPreview } from './plans.js';
@@ -25,9 +25,15 @@ const setNote = (text, error = false) => {
 };
 const isOpen = () => !!shown;
 const FAIL = 'Preset not saved';
-// Save is off while a save is on its way; a refused or lost save keeps the dialog open with the reason in its note.
+// Save is off while a save is on its way, with the kit's pending look and aria-busy until the server answers; a
+// refused or lost save keeps the dialog open with the reason in its note. Save is amber only while it is live
+// (docs/color-roles.md, Buttons).
 const render = () => {
-  if (shown) shown.go.disabled = global.busy() || user.busy();
+  if (!shown) return;
+  const busy = global.busy() || user.busy();
+  shown.go.disabled = busy;
+  loadingLook(shown.go, busy);
+  commitLook(shown.go);
 };
 const global = globalSaver({ t: 'presets', resultT: 'presetsResult', setNote, isOpen, failTitle: FAIL, render });
 const user = profileSaver({ setNote, isOpen, failTitle: FAIL, render });
@@ -49,7 +55,7 @@ export function paintSaveButton(b, why) {
 
 // saveButton: the icon button of a History Group, for the routes its Redo or Retry takes (plan, historyrows.js).
 export function saveButton(plan) {
-  const b = el('button', { class: 'bl-btn bl-btn--ghost bl-btn--icon sode__hist-save', type: 'button', 'aria-label': SAVE_WORD }, icon('save'));
+  const b = el('button', { class: 'bl-btn bl-btn--icon sode__hist-save', type: 'button', 'aria-label': SAVE_WORD }, icon('save'));
   setTip(b, 'Save the routes of this take as a preset. Nothing goes to the router.', 'end');
   paintSaveButton(b, plan.items.length ? '' : 'Nothing to save: this take has no route to take again.');
   b.addEventListener('click', () => savePreset(plan, b));
@@ -85,13 +91,11 @@ export function savePreset(plan, back = document.activeElement) {
     suggest();
     setNote('');
   });
-  nameIn.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter' || e.isComposing) return;
-    e.preventDefault();
-    save();
-  });
   const note = el('span', { class: 'bl-hint sode__hint', id: 'preset-save-note', 'aria-live': 'polite' });
-  const go = btn('bl-btn--commit', 'Save', () => save(), 'preset-save-go');
+  const go = commitLook(
+    btn('bl-btn--commit bl-btn--async', 'Save', () => save(), 'preset-save-go'),
+    true,
+  );
   const q = question({
     back,
     titleId: 'preset-save-title',
@@ -109,6 +113,12 @@ export function savePreset(plan, back = document.activeElement) {
       ...planPreview(plan),
     ],
     foot: [note, btn('bl-btn--outline', 'Cancel', () => q.close(null), 'preset-save-cancel'), go],
+  });
+  // Enter saves from anywhere in the dialog. On a button it presses that button, so Enter on Cancel cancels.
+  q.root.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.isComposing || e.target.closest?.('button')) return;
+    e.preventDefault();
+    save();
   });
   const mine = (shown = { q, note, go });
   q.answer.then(() => {

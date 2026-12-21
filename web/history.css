@@ -72,7 +72,7 @@
 .sode__placeholder {
   visibility: hidden;
 }
-/* Each button has a track of one least width, so Redo and Undo each make one column down the list whatever the Undo
+/* Each button with words has one least width, so Redo and Undo each make one column down the list whatever the Undo
    words ("Undo", "Undo 3", "Undo all"). A longer label ("Undo all 12", "Put TIE 1 back") widens its column instead of
    being cut. In a one-line row the buttons are side by side, as the route wraps first; in a two-line row they wrap
    only when line 2 has no room. */
@@ -80,20 +80,17 @@
   --sode-act-min: calc(3.2 * var(--bl-control-h));
   display: grid;
   gap: var(--bl-space-3);
-  grid-auto-columns: minmax(var(--sode-act-min), max-content);
+  grid-auto-columns: max-content;
   grid-auto-flow: column;
   justify-content: end;
   min-width: max-content;
 }
-.sode__hist-actions .bl-btn {
+/* An icon button (Save as preset, presetsave.js) keeps the kit's own size; only the buttons with words get the least
+   width. */
+.sode__hist-actions .bl-btn:not(.bl-btn--icon) {
   justify-content: center;
+  min-width: var(--sode-act-min);
   width: 100%;
-}
-/* Save as preset (presetsave.js) is an icon button. Where the buttons wrap (the two-line rows) it takes no button's
-   least width, so Redo and Undo keep their room in a Group's row. */
-:root[data-layout="desktop"] .sode__hist-actions > .bl-btn.bl-btn--icon.sode__hist-save {
-  min-width: 0;
-  width: auto;
 }
 .sode-m__recent-status {
   align-items: center;
@@ -1089,7 +1086,7 @@ html[data-alt] .sode__chip-key {
     justify-content: flex-end;
     min-width: 0;
   }
-  :root[data-layout="desktop"][data-density="1"] .sode__hist-actions .bl-btn {
+  :root[data-layout="desktop"][data-density="1"] .sode__hist-actions .bl-btn:not(.bl-btn--icon) {
     min-width: var(--sode-act-min);
     width: auto;
   }
@@ -1181,7 +1178,7 @@ html[data-alt] .sode__chip-key {
     justify-content: flex-end;
     min-width: 0;
   }
-  :root[data-layout="desktop"][data-density="2"] .sode__hist-actions .bl-btn {
+  :root[data-layout="desktop"][data-density="2"] .sode__hist-actions .bl-btn:not(.bl-btn--icon) {
     min-width: var(--sode-act-min);
     width: auto;
   }
@@ -1273,7 +1270,7 @@ html[data-alt] .sode__chip-key {
     justify-content: flex-end;
     min-width: 0;
   }
-  :root[data-layout="desktop"][data-density="3"] .sode__hist-actions .bl-btn {
+  :root[data-layout="desktop"][data-density="3"] .sode__hist-actions .bl-btn:not(.bl-btn--icon) {
     min-width: var(--sode-act-min);
     width: auto;
   }

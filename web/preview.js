@@ -18,13 +18,17 @@ export function levelSwatches(levels, label) {
   return el('span', { class: 'sode-preview__levels', role: 'img', 'aria-label': label }, ...levels.map((l) => levelSlot(l, true)));
 }
 
+// The phone layout shows each cell under its column's head, since its rows are stacks (base.css).
+const cellHead = (text) => el('span', 'bl-label sode-preview__cellhead', text);
+
 // One source on all the row's levels shows its name; more than one also say their levels.
-function sourcesCell(groups, row, words) {
-  if (!groups?.length) return el('td', 'bl-text-muted', 'Not known');
+function sourcesCell(groups, row, words, head) {
+  if (!groups?.length) return el('td', 'bl-text-muted', cellHead(head), 'Not known');
   const one = groups.length === 1;
   return el(
     'td',
     'sode-preview__srcs',
+    cellHead(head),
     ...groups.map((g) => el('div', null, g.show, one ? null : el('span', 'bl-hint sode-preview__lv', words(g.levels, row)), g.badge || null)),
   );
 }
@@ -39,9 +43,9 @@ function rowNode(row, { bar, words }) {
     return el('tr', { 'data-state': 'out' }, dstCell(row, bar), reason);
   }
   const there = row.state === 'there';
-  const will = sourcesCell(row.will, row, words);
+  const will = sourcesCell(row.will, row, words, HEADS[2]);
   if (there) will.append(el('span', 'bl-badge sode-preview__badge', 'Already there'));
-  return el('tr', { class: there ? 'bl-text-muted' : null, 'data-state': row.state }, dstCell(row, bar), sourcesCell(row.now, row, words), will);
+  return el('tr', { class: there ? 'bl-text-muted' : null, 'data-state': row.state }, dstCell(row, bar), sourcesCell(row.now, row, words, HEADS[1]), will);
 }
 
 // previewNodes: the head line and the table, for a take given as previewModel takes it.

@@ -37,7 +37,7 @@ import { kbdUp } from './keyboard.js';
 import { presetHost } from './presets.js';
 import { lastFill } from './historyrows.js';
 import { presetAdd } from './presetadd.js';
-import { savePreset } from './presetsave.js';
+import { savePreset, paintSaveButton } from './presetsave.js';
 import { combobox, feeding } from './widgets.js';
 import { mobileHistory, closeSwipes } from './mobilehistory.js';
 import { mobileConfirm } from './mobileconfirm.js';
@@ -121,7 +121,7 @@ function syncGo() {
 const takeState = () => ({ word: presetAdd.active() ? 'Add' : 'Go', ok: presetAdd.active(), disabled: false });
 function paintGo() {
   const last = M.step === 'lvl';
-  $('m-save').hidden = !last || presetAdd.active();
+  paintSave();
   const t = takeState();
   $('m-go').textContent = last ? t.word : 'Next';
   commitLook($('m-go'), last && !t.ok);
@@ -129,6 +129,15 @@ function paintGo() {
   syncGo();
 }
 on('presetAdd', paintGo);
+
+// Save as preset is on every step, off with the reason in its tip until there is a route to save.
+function saveWhy() {
+  if (presetAdd.active()) return 'Go adds to the preset now.';
+  return !M.sel.src || !M.dsts.length ? 'Nothing to save: choose a source and a destination.' : '';
+}
+function paintSave() {
+  paintSaveButton($('m-save'), saveWhy());
+}
 
 function setStep(step, focus = true) {
   unshake();
@@ -390,6 +399,7 @@ function summary() {
 function renderThread() {
   followLevels();
   paintArmed();
+  paintSave();
   if (!S.cfg) return;
   const end = atEnd();
   const nodes = [];
@@ -522,8 +532,7 @@ $('m-go').addEventListener('click', advance);
 $('m-add').addEventListener('click', plus);
 // Save as preset beside Go: the take that Go would confirm, as the dialog's routes (presetsave.js). It sends nothing.
 $('m-save').addEventListener('click', () => {
-  const missing = order().find((k) => (k === 'src' ? !M.sel.src : k === 'dst' && !M.dsts.length));
-  if (missing) return setStep(missing);
+  if (saveWhy()) return;
   const levels = lvl.levels();
   if (!levels) return shake(inputs.lvl);
   savePreset(patchPlan(M.sel.src, M.dsts, levels), $('m-save'));

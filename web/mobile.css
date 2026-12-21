@@ -388,7 +388,7 @@
   display: flex;
   gap: var(--bl-space-2);
 }
-.bl-btn:is(.sode-m__add, .sode-m__save)[hidden] {
+.bl-btn.sode-m__add[hidden] {
   display: none;
 }
 .bl-btn.sode-m__go {

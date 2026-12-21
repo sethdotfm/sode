@@ -436,10 +436,31 @@
   max-height: clamp(8rem, 45vh, 36rem);
   overflow: auto;
 }
-/* The panel never makes its dialog or sheet wider: at a phone width and a large Scale the table scrolls sideways in
-   it, as WCAG 1.4.10 allows for a data table. */
+/* The panel never makes its dialog or sheet wider. On the phone layout each row is a stack of its cells, each cell
+   under its own head (sode-preview__cellhead), so a row wraps and nothing scrolls sideways (WCAG 1.4.10). */
 .sode-preview {
   min-width: 0;
+}
+.sode-preview__cellhead {
+  display: none;
+}
+[data-layout="phone"] .sode-preview__scroll {
+  overflow-x: hidden;
+}
+[data-layout="phone"] .sode-preview__table,
+[data-layout="phone"] .sode-preview__table > tbody,
+[data-layout="phone"] .sode-preview__table > tbody > tr,
+[data-layout="phone"] .sode-preview__table > tbody > tr > td {
+  display: block;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  width: auto;
+}
+[data-layout="phone"] .sode-preview__table > thead {
+  display: none;
+}
+[data-layout="phone"] .sode-preview__cellhead {
+  display: block;
 }
 .sode-preview__dst {
   display: flex;
