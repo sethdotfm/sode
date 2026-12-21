@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
@@ -56,8 +57,12 @@ func TestChromeBrokenBanner(t *testing.T) {
 	if n := b.eval(banner + `.querySelectorAll('.sode__broken-item').length`); n != float64(1) {
 		t.Fatalf("banner entries after two fires = %v, want 1", n)
 	}
-	if got := b.eval(`document.getElementById('confirm-body').textContent.includes('left out')`); got != false {
-		t.Fatalf("the confirm still lists the Broken part")
+	// The preview lists the Broken part first, as left out, with the reason.
+	if got := b.eval(`(() => {
+		const r = document.querySelector('#confirm-body .sode-preview tbody tr');
+		return r?.dataset.state + ' ' + r?.textContent;
+	})()`).(string); !strings.HasPrefix(got, "out ") || !strings.Contains(got, "Broken") || !strings.Contains(got, "Left out") {
+		t.Fatalf("the preview's first row is %q, want the Broken part left out", got)
 	}
 	b.eval(`location.hash = '#settings'; true`)
 	b.waitFor("Settings open", `document.documentElement.dataset.view === 'settings'`)

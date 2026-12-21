@@ -139,7 +139,7 @@ test('a preset on a router that the server marks Broken gives no route', () => {
   const preset = { id: 'p', name: 'On B', items: [{ src: 0, dsts: [2], levels: [1], router: 'bbb' }], broken: [{ kind: 'router', ref: { router: 'bbb' } }] };
   const p = presetPlan(preset, [1]);
   assert.deepEqual(p.items, []);
-  assert.deepEqual(p.warnings, [], 'the Broken banner names it');
+  assert.deepEqual(p.warnings, ['A route on a router that is Broken'], 'the preview lists it as left out');
 });
 
 // A counts from 1 with levels 1-4; B counts from 0 with levels 0-3.

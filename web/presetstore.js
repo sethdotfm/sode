@@ -278,6 +278,27 @@ export function resolvePreset(preset, has, defaults) {
   return { routes: [...byDst.values()], missing };
 }
 
+// missingDsts: the destinations that a missing part (resolvePreset's missing) takes away from, as [{ dst, router }]
+// with router the destination's router. A missing destination is itself; a level counts each item on its router that
+// has it, or has the default levels.
+export function missingDsts(preset, m) {
+  const out = new Map();
+  const add = (d, router) => out.set(`${router} ${d}`, { dst: d, router });
+  if (m.kind === 'destination') add(m.n, m.router || '');
+  for (const it of m.kind === 'destination' ? [] : preset.items) {
+    const router = it.router || '';
+    const at = it.dstRouter || router;
+    const hit =
+      m.kind === 'source'
+        ? it.src === m.n && router === (m.router || '')
+        : m.kind === 'level'
+          ? at === (m.router || '') && (!it.levels.length || it.levels.includes(m.n))
+          : across(it) && (it.ties || []).includes(m.n);
+    if (hit) for (const d of it.dsts) add(d, at);
+  }
+  return [...out.values()];
+}
+
 // What Shift-click fills: the first take that still exists, built on resolvePreset so the rules
 // match a fire. { fill, partial, many, missing }: levels [] = default. partial: something of
 // that take is gone. many: more takes than the boxes hold. missing: what the router lacks,
