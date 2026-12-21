@@ -14,7 +14,7 @@ export function createColorField({ ed, patch }) {
   input.autocomplete = 'off';
   input.placeholder = 'No color';
   input.setAttribute('aria-label', 'Cell color');
-  const picker = colorPicker(input, { label: 'Pick a cell color', id: 'ed-cell-color-pick', ghost: true });
+  const picker = colorPicker(input, { label: 'Pick a cell color', id: 'ed-cell-color-pick' });
   const clear = el('button', 'bl-btn', 'No color');
   clear.type = 'button';
   clear.id = 'ed-cell-color-clear';

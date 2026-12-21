@@ -57,9 +57,9 @@ export const segmented = (id, text, options, onChange, { full = false } = {}) =>
 
 // The native picker for a hex box (Settings and the panel editor): a palette button and an invisible color input. The
 // color input stays in layout so the picker opens at the button. A pick goes in the box and fires its input event.
-export function colorPicker(box, { label, id, ghost = false }) {
+export function colorPicker(box, { label, id }) {
   const pick = el('input', { type: 'color', class: 'sode__colorpick-under', tabIndex: -1, 'aria-hidden': 'true' });
-  const b = el('button', { class: ghost ? 'bl-btn bl-btn--ghost bl-btn--icon' : 'bl-btn bl-btn--icon', type: 'button', id }, icon('palette'));
+  const b = el('button', { class: 'bl-btn bl-btn--icon', type: 'button', id }, icon('palette'));
   setTip(b, 'Pick a color');
   b.setAttribute('aria-label', label);
   b.addEventListener('click', () => {
