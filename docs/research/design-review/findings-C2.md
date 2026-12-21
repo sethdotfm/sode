@@ -320,7 +320,7 @@ Grid speed at 2900 x 990: 120 scroll steps of 400 px across and 150 px down gave
 - **Change:** `editorgridlist.js`: when the edge follows the router, do not make the up, down and remove buttons (keep their columns empty so pin stays in place) and hide the toolbar's move and remove groups.
 
 ### C2-33: Empty Grid editor text
-- **Status:** Open: the Cell to Artwork tab rename is not done. The rest is in d08fe5a3.
+- **Status:** Done in d08fe5a3 and 6e53118d (the Cell tab is now Artwork).
 - **Where:** `77-editor-grid-empty-1080.png`, `73-…-crop-side-4k2x.png`; `editorgridlist.js:78`, `editorcell.js:145`, `editorrouterlist.js:25`
 - **Kind:** text
 - **Severity:** low
