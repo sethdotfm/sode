@@ -247,6 +247,17 @@
   height: calc(2 * var(--sode-level-size) + var(--bl-space-1));
   padding: 0 var(--bl-space-3);
 }
+.sode__allword {
+  display: inline-grid;
+  justify-items: center;
+}
+/* The word that is not shown sizes the button, so Select All and Select None are one size. */
+.sode__allword > span {
+  grid-area: 1 / 1;
+}
+.sode__allword-ghost {
+  visibility: hidden;
+}
 .sode__picker .sode__levels--odd > .sode__pick:first-child {
   align-self: stretch;
   grid-row: span 2;

@@ -73,7 +73,12 @@ export function levelBox(input, picker, allBtn, source, { hold = 'mousedown', on
     input.placeholder = none ? 'none' : placeholder(src);
     for (const b of picker.children) b.setAttribute('aria-pressed', String(on.has(+b.dataset.ui)));
     const full = shown(src).every((l) => on.has(uiOf(l)));
-    allBtn.replaceChildren(el('span', null, 'Select'), el('span', null, full ? 'None' : 'All'));
+    // Both words sit in one grid cell and the one not shown is invisible, so the button has the longer word's size
+    // whichever it shows.
+    const [now, other] = full ? ['None', 'All'] : ['All', 'None'];
+    const ghost = el('span', 'sode__allword-ghost', other);
+    ghost.setAttribute('aria-hidden', 'true');
+    allBtn.replaceChildren(el('span', null, 'Select'), el('span', 'sode__allword', el('span', null, now), ghost));
     const def = (!none && parseLevelsIn('', src)) || [];
     const isDefault = !none && !!list && list.length === def.length && list.every((u, i) => u === def[i]);
     input.closest('.sode__keyed')?.classList.toggle('sode__keyed--default', isDefault);
