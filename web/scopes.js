@@ -18,3 +18,7 @@ export const scopeIds = (withAll = false) => [...(withAll ? [DEFAULT] : []), ...
 export const usableScopes = (hasUser) => SCOPES.filter((s) => s.id !== 'user' || hasUser).map((s) => s.id);
 
 export const scopeOptions = (hasUser) => ['local', ...usableScopes(hasUser).filter((id) => id !== 'local')].map((id) => [id, scopeLabel(id)]);
+
+// Where the preset editor starts: a saved preset on its own scope (own), a new one on the person's own list.
+// Filter sets still start on This browser.
+export const presetScope = (hasUser, own = '') => own || (hasUser ? 'user' : 'local');

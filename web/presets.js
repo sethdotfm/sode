@@ -14,7 +14,7 @@ import { labeled } from './widgets.js';
 import { modal } from './modal.js';
 import { itemLinkBox } from './itemlinkview.js';
 import { saveAsName } from './exportfmt.js';
-import { scopeLabel, scopeOptions } from './scopes.js';
+import { scopeLabel, scopeOptions, presetScope } from './scopes.js';
 import { carryNames } from './presetref.js';
 import { presetStatus } from './brokenview.js';
 import { STATUS_TEXT } from './brokenrules.js';
@@ -301,8 +301,8 @@ function load(s) {
   dirty = false;
   discard = false;
   cur = s
-    ? { id: s.id, was: s.items, scope: s.scope, from: s.scope, old: s.name, name: s.name, items: s.items.map(rowFromItem) }
-    : { id: '', was: [], scope: 'local', from: '', old: '', name: '', items: [blankRow()] };
+    ? { id: s.id, was: s.items, scope: presetScope(!!profileName(), s.scope), from: s.scope, old: s.name, name: s.name, items: s.items.map(rowFromItem) }
+    : { id: '', was: [], scope: presetScope(!!profileName()), from: '', old: '', name: '', items: [blankRow()] };
   renderEditor();
 }
 
@@ -657,7 +657,7 @@ function saveThere(b) {
 
 function askSaveAs() {
   asScope.replaceChildren(...scopeOpts());
-  asScope.value = 'local';
+  asScope.value = presetScope(!!profileName());
   asName.value = saveAsName(cur.name, cur.old ? cur.from : '');
   asName.classList.remove('bl-input--invalid');
   asRow.hidden = false;
