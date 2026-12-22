@@ -19,7 +19,7 @@ globalThis.WebSocket = class {
 globalThis.setInterval = () => 0;
 const { connect, srcItem, dstItem, routerOfItem } = await import('../core.js');
 const { patchPlan, gridPlan, againPlan } = await import('../plans.js');
-const { planItems, suggestName } = await import('../presetsaverules.js');
+const { planItems, suggestName, intoPreset } = await import('../presetsaverules.js');
 
 const lv = (n) => Array.from({ length: n }, (_, i) => ({ ui: i + 1, wire: i, label: String(i + 1) }));
 const router = (uid, prefix) => ({
@@ -85,6 +85,15 @@ test('planItems: a route across routers keeps both routers and its tie lines', (
     items: [{ dst: { n: 2, router: 'bbb' }, groups: [{ src: { n: 0, router: 'aaa' }, levels: [1], ties: ['t1'] }] }],
   };
   assert.deepEqual(items(plan), [{ src: 0, dsts: [2], levels: [1], router: 'aaa', dstRouter: 'bbb', ties: ['t1'] }]);
+});
+
+test('intoPreset: adds what the preset does not have, replaces its routes, and says why it cannot', () => {
+  const row = (src, dsts, levels) => ({ src, dsts, levels, router: 'aaa' });
+  const s = { id: 'p1', name: 'Studio', items: [row(0, [2], [1])] };
+  assert.deepEqual(intoPreset(s, [row(0, [2], [1]), row(1, [3], [1])], false), { preset: { ...s, items: [row(0, [2], [1]), row(1, [3], [1])] }, err: '' });
+  assert.deepEqual(intoPreset(s, [row(1, [2], [1])], true), { preset: { ...s, items: [row(1, [2], [1])] }, err: '' });
+  assert.match(intoPreset(s, [row(0, [2], [1])], false).err, /already/);
+  assert.match(intoPreset(s, [row(1, [2], [1])], false).err, /gets both source/);
 });
 
 const end = (name, n = 0, router = 'aaa') => ({ n, name, router, label: `${n + 1} ${name}` });

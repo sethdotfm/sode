@@ -652,14 +652,17 @@ export function buildGridPanel(host, axes, { onPress, onName, onPoint, onJump })
       goTo({ [cols ? 'left' : 'top']: to }, { srcs: cols ? ax.srcs[k] : null, dsts: cols ? null : ax.dsts[k] });
     },
     // A jump: scrolls so display cell { i, j } is in the middle on both axes, smoothly, then pulses the crosspoint and
-    // its two names. A bar (-1) keeps that axis where it is.
-    jump({ i, j }) {
+    // its two names. A bar (-1) keeps that axis where it is. So does held ('srcs' or 'dsts'): the axis of the name under
+    // the pointer, so the next right-click there is on the same name.
+    jump({ i, j }, held = '') {
       const m = read();
       const to = {};
-      if (j >= 0) showPin('srcs', j, bandCentre);
-      if (i >= 0) showPin('dsts', i, bandCentre);
-      if (j >= 0) to.left = centreFor(slotOf(j, band.srcs), axis(true, m));
-      if (i >= 0) to.top = centreFor(slotOf(i, band.dsts), axis(false, m));
+      const left = j >= 0 && held !== 'srcs';
+      const top = i >= 0 && held !== 'dsts';
+      if (left) showPin('srcs', j, bandCentre);
+      if (top) showPin('dsts', i, bandCentre);
+      if (left) to.left = centreFor(slotOf(j, band.srcs), axis(true, m));
+      if (top) to.top = centreFor(slotOf(i, band.dsts), axis(false, m));
       goTo(to, { srcs: j >= 0 ? ax.srcs[j] : null, dsts: i >= 0 ? ax.dsts[i] : null });
     },
     // The crosspoint under a client point, or null on a name, a gap, a scroll bar or outside.

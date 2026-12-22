@@ -120,12 +120,12 @@ func TestChromeSeamScaleDensityAndHeldTheme(t *testing.T) {
 	if rec := apiPost(a, "/api/v1/takes", ana, `{"routes":[{"src":5,"dst":2,"levels":[1]}]}`, nil); rec.Code != 200 {
 		t.Fatalf("take: %d %s", rec.Code, rec.Body)
 	}
-	b.waitFor("a History row with Undo", `!!document.querySelector('#history .sode__hist-actions > :last-child.bl-btn')`)
+	b.waitFor("a History row with Undo", `!!document.querySelector('#history .sode__hist-actions > :nth-last-child(2).bl-btn')`)
 	pick, small := b.boxes("#lvl-pick > button:nth-child(2)")[0], b.tokenPx("#lvl-pick", "--bl-control-h-sm")
 	if h := pick.Bottom - pick.Top; math.Abs(h-small) > 0.5 {
 		t.Errorf("at Density 3 a level pick is %.1f px high, want control-h-sm (%.1f px)", h, small)
 	}
-	undo, ctl := b.boxes("#history .sode__hist-actions > :last-child")[0], b.tokenPx("#history", "--bl-control-h")
+	undo, ctl := b.boxes("#history .sode__hist-actions > :nth-last-child(2)")[0], b.tokenPx("#history", "--bl-control-h")
 	if h := undo.Bottom - undo.Top; math.Abs(h-ctl) > 0.5 {
 		t.Errorf("at Density 3 Undo is %.1f px high, want control-h (%.1f px)", h, ctl)
 	}

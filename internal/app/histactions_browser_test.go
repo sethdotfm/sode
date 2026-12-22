@@ -5,8 +5,8 @@ import (
 	"testing"
 )
 
-// History at 1920x1080 with an "Undo" row, an "Undo 3" stacked row and an "Undo all" Group. The Redo buttons share
-// a left edge down the list. The Undo buttons share a right edge, also the Undo buttons of an open Group's takes.
+// History at 1920x1080 with an "Undo" row, an "Undo 3" stacked row and an "Undo all" Group. The three dots buttons
+// share a left edge down the list. The Undo buttons share a right edge, also the Undo buttons of an open Group's takes.
 func TestChromeHistoryActionsColumn(t *testing.T) {
 	b := startBrowser(t)
 	sim := startSim(t)
@@ -28,13 +28,13 @@ func TestChromeHistoryActionsColumn(t *testing.T) {
 	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 1920, "height": 1080, "deviceScaleFactor": 1, "mobile": false})
 	b.open(srv.URL + "/")
 	acts := `#history > tbody > .sode__hist-row:first-child .sode__hist-actions`
-	b.waitFor("three rows: Undo, Undo 3 and Undo all", `[...document.querySelectorAll('`+acts+` > :last-child')].map((n) => n.textContent).join('|') === 'Undo|Undo 3|Undo all'`)
+	b.waitFor("three rows: Undo, Undo 3 and Undo all", `[...document.querySelectorAll('`+acts+` > :nth-last-child(2)')].map((n) => n.textContent).join('|') === 'Undo|Undo 3|Undo all'`)
 	b.waitFor("fonts loaded", `document.fonts.status === 'loaded'`)
 	b.eval(`[...document.querySelectorAll('#history > tbody > .sode__hist-row:first-child')].at(-1).querySelector('[aria-controls^="hist-folder-"]').click(); true`)
 	b.waitFor("the Group is open", `document.querySelectorAll('#history .sode__hist-row--kid').length === 2`)
 	b.eval(`document.getElementById('history').scrollIntoView({ block: 'start' }); true`)
 	b.shot("history")
-	b.sameLeft("Redo down the list", acts+` > :nth-last-child(2)`)
+	b.sameLeft("the three dots down the list", acts+` > :last-child`)
 	// Column heads over the rows' own columns (Status spans Before), hidden from the a11y tree and with no tab stop, and no row's levels scroll.
 	if got := b.eval(`(() => { const h = document.querySelector('#history > thead'); const r = document.querySelector('#history > tbody > .sode__hist-row');
 		if (!h || h.getAttribute('aria-hidden') !== 'true' || h.querySelector('[tabindex], button, a')) return 'no hidden head';
@@ -49,7 +49,7 @@ func TestChromeHistoryActionsColumn(t *testing.T) {
 		return ths.length + ' heads over ' + col + ' columns, ' + off + ' off, ' + scroll.length + ' scroll'; })()`); got != "6 heads over 7 columns, 0 off, 0 scroll" {
 		t.Errorf("History heads: %v", got)
 	}
-	undo := []string{acts + ` > :last-child`, `#history .sode__hist-row--kid .sode__hist-actions > :last-child`}
+	undo := []string{acts + ` > :nth-last-child(2)`, `#history .sode__hist-row--kid .sode__hist-actions > :nth-last-child(2)`}
 	xs := b.boxes(undo...)
 	if len(xs) != 5 {
 		t.Fatalf("%d Undo buttons, want 5", len(xs))

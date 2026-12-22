@@ -142,6 +142,15 @@ export function levelBox(input, picker, allBtn, source, { hold = 'mousedown', on
     set,
     render,
     empty: () => !input.value && !none,
+    // What the box holds, for a second box of the same levels (gridpopup.js). It is 'default', 'none', the levels, or null
+    // while its text is no list of levels. put writes a value.
+    value: () => (none ? 'none' : input.value.trim() ? levels() : 'default'),
+    put(v) {
+      if (v === 'none') return set([]);
+      if (v !== 'default') return set(v);
+      this.clear();
+      onChange();
+    },
     clear() {
       input.value = '';
       none = false;

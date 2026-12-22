@@ -69,10 +69,7 @@
   gap: var(--bl-space-1);
   padding-inline: var(--bl-space-1);
 }
-.sode__placeholder {
-  visibility: hidden;
-}
-/* Each button with words has one least width, so Redo and Undo each make one column down the list whatever the Undo
+/* Each button with words has one least width, so Undo makes one column down the list whatever the Undo
    words ("Undo", "Undo 3", "Undo all"). A longer label ("Undo all 12", "Put TIE 1 back") widens its column instead of
    being cut. In a one-line row the buttons are side by side, as the route wraps first; in a two-line row they wrap
    only when line 2 has no room. */
@@ -85,12 +82,16 @@
   justify-content: end;
   min-width: max-content;
 }
-/* An icon button (Save as preset, presetsave.js) keeps the kit's own size; only the buttons with words get the least
-   width. */
+/* The three dots button keeps the kit's own size; only the buttons with words get the least width. */
 .sode__hist-actions .bl-btn:not(.bl-btn--icon) {
   justify-content: center;
   min-width: var(--sode-act-min);
   width: 100%;
+}
+/* A row's three dots menu is on the body, over the page (menubutton.js gives left and top). */
+.sode-more__menu.bl-menu {
+  inset: 0 auto auto 0;
+  position: fixed;
 }
 .sode-m__recent-status {
   align-items: center;
@@ -1340,4 +1341,8 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note 
 /* The routes of a preset: each cell starts on the line of its destination, so Currently, Will get and Remove read with it. */
 .sode-presets .sode-preview__table td {
   vertical-align: top;
+}
+/* The Failed badge is a button, so it is at least 1.5rem (24 px, WCAG 2.5.8) high. */
+.sode__failed {
+  min-height: 1.5rem;
 }

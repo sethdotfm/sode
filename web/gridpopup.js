@@ -32,7 +32,8 @@ import { gridBody } from './gridpanelrun.js';
 import { levelsBox } from './panelmount.js';
 import { boxHost } from './presets.js';
 import { confirmShown } from './keyconfirm.js';
-import { levelBar } from './levelview.js';
+import { levelBar, levelsShown } from './levelview.js';
+import { layout, onLayout } from './layout.js';
 import { routesOf } from './gridpanelstage.js';
 import { endButton } from './routes.js';
 import { gridShield } from './gridpopshield.js';
@@ -68,6 +69,8 @@ let pop = null; // { root, shield, adding, acts, ui }, made on the first open
 let body = null;
 let opened = false; // this tab opened the popup before, so a reopen with no valid pair comes back as left
 let shown = false;
+let toldLevels = null; // the value both Levels boxes had last, as text
+let pulling = false;
 let staged = []; // the body's staged entries, { dst, level, src }
 let back = null; // what had focus before the popup opened
 let scroll = null; // { left, top } of the grid when it closed
@@ -79,9 +82,10 @@ let version = 0;
 
 const scroller = () => pop?.ui.grid.querySelector('.sode-gridpanel__scroll');
 
-// The popup only fills the staged list under the patch boxes. So on the desktop layout it is the grid and its search
-// boxes. A press stages at the main page's levels, and the main page's Take sends it. The phone has no staged list, so
-// there the Levels box, Take and Clear show (gridpopup.css).
+// The popup only fills the staged list under the patch boxes. So on the desktop layout it is the grid and the band over
+// it: the search boxes, the Levels box, Clear and Take. The Levels box is the main page's: a change in one is in the other
+// (pullLevels, pushLevels). A press stages at its levels. The phone has no staged list, so there the Levels box is over
+// the grid, with the popup's own Take and Clear (gridpopup.css).
 function build() {
   const close = el(
     'button',
@@ -137,6 +141,36 @@ function build() {
   root.addEventListener('keyup', (e) => !e.target.closest?.('input') && shield.cursor());
   document.body.append(root);
   return { root, shield, adding, acts, ui: { main: box, head, finds, status, grid, levels, onPicks: (p) => shield.picks(p) } };
+}
+
+// The Levels box is in the band on the desktop layout, between the band and the grid on the phone. A move keeps its text.
+function placeLevels() {
+  if (!pop) return;
+  const { levels, finds, head } = pop.ui;
+  const before = layout() === 'phone' ? head : finds;
+  if (before.nextSibling !== levels) before.after(levels);
+  pop.root.toggleAttribute('data-one-level', !levelsShown());
+}
+onLayout(placeLevels);
+
+// The main page's Levels box to the popup's: at each open, and after a Clear or a take empties the boxes (paintTake).
+function pullLevels() {
+  const read = boxHost()?.levels;
+  if (!shown || !body || !read || pulling) return;
+  const v = read() ?? 'default';
+  const key = JSON.stringify(v);
+  if (key === toldLevels) return;
+  toldLevels = key;
+  pulling = true;
+  body.levels(v);
+  pulling = false;
+}
+// The popup's to the main page's. Text that is no list of levels yet stays here only.
+function pushLevels(v) {
+  const host = boxHost();
+  if (!shown || pulling || v == null || !host?.setLevels) return;
+  toldLevels = JSON.stringify(v);
+  host.setLevels(v);
 }
 
 // The main page's Clear and Take for the mouse (desktop only, gridpopup.css), through the layout's host (presets.js
@@ -350,6 +384,7 @@ const adapter = () => ({
   asking: () => confirmShown() || !$('m-sheet').hidden,
   shown: () => shown,
   undo: () => emit('undoLast'),
+  onLevels: pushLevels,
   pressMode: () => (presetAdd.active() ? adds : null),
   // The main page holds the Protects of the first router only.
   holdOf: (d) => (placeOf(d) ? null : gridHold(d)),
@@ -376,11 +411,14 @@ export function showGrid() {
   if (!shown) back = document.activeElement;
   pop.root.hidden = false;
   shown = true;
+  placeLevels();
   body ||= gridBody(adapter(), panelOf());
   push();
   paintMode();
-  // The desktop popup has no Levels box of its own: a press stages at the main page's levels.
-  if (aim?.levels || document.documentElement.dataset.layout !== 'phone') body.levels(p.levels);
+  // The desktop popup shows the main page's Levels box. The phone's has its own.
+  toldLevels = null;
+  if (host.levels) pullLevels();
+  else if (aim?.levels) body.levels(p.levels);
   const sc = scroller();
   if (!aim && scroll && sc) sc.scrollTo(scroll.left, scroll.top);
   opened = true;
@@ -430,6 +468,7 @@ function paintList() {
 // whenever there is something to send or add, Clear while routes are staged. desktop.js paintTakes calls it too.
 export function paintTake() {
   if (!pop) return;
+  pullLevels();
   const { take, clear } = pop.acts;
   const t = boxHost()?.takeState() || { word: 'Take', ok: false, disabled: true };
   if (take.textContent !== t.word) take.textContent = t.word;

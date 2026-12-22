@@ -21,6 +21,7 @@ export function desktopKeys({
   select,
   addDst,
   useLast,
+  focusBox,
   wantsMatch,
   patchNow,
   clearEverything,
@@ -86,7 +87,7 @@ export function desktopKeys({
     if (chord(e) === 'alt+shift+k') {
       e.preventDefault();
       if (e.repeat || !historyShown()) return;
-      if (keyMode()) boxes.src.input.focus();
+      if (keyMode()) focusBox(boxes.src.input);
       else enterKeys();
       return;
     }

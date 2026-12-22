@@ -378,19 +378,12 @@ export function putBackButtons(list, onClick, cls = 'bl-btn bl-btn--sm') {
   });
 }
 
-// Retry (failed) or Redo (other) by plan.verb: one button, one slot. With nothing to offer an
-// invisible placeholder keeps columns lined up (null with placeholder false).
-export function againButton(plan, label, onClick, { placeholder = true, cls = 'bl-btn bl-btn--sm' } = {}) {
-  const none = !plan.items.length;
-  if (none && !placeholder) return null;
+// Retry (failed) or Redo (other) by plan.verb. null with nothing to offer.
+export function againButton(plan, label, onClick, { cls = 'bl-btn bl-btn--sm' } = {}) {
+  if (!plan.items.length) return null;
   const redo = plan.verb !== 'retry';
-  const b = el('button', `${cls}${none ? ' sode__placeholder' : ''}`, redo ? icon('redo-2') : null, redo ? 'Redo' : 'Retry');
+  const b = el('button', cls, redo ? icon('redo-2') : null, redo ? 'Redo' : 'Retry');
   b.type = 'button';
-  if (none) {
-    b.tabIndex = -1;
-    b.setAttribute('aria-hidden', 'true');
-    return b;
-  }
   const many = plan.items.length > 1;
   setTip(b, redo ? `Send ${many ? 'these changes' : 'this change'} again` : `Send the Failed ${many ? 'routes' : 'route'} again`, 'end');
   needsLink(b);

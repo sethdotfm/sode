@@ -1,0 +1,9 @@
+- Added: The Grid popup has the Levels box in its top bar. It is the same as the main page's: a change in one is in the other.
+- Added: A three dots menu on each History row, with Redo and Save as preset. Retry stays on a Failed row.
+- Added: Save as preset can save into a preset that is there. It adds the routes, or replaces the routes of the preset.
+- Added: The Last chip of Levels shows the levels' color bar.
+- Added: A Failed take in History shows Resolved, in plain words, after a Retry goes through.
+- Changed: A Failed row in History is red, with a red badge. A click on the badge takes the red off the row and keeps the badge.
+- Changed: A level pick that is off has a pale wash of its color, on the main page and in the Grid.
+- Changed: Keyboard mode scrolls down to History, and a move back to the boxes scrolls to the top.
+- Fixed: A right-click on a destination in the Grid, or `g`, steps through all the sources of a breakaway.

@@ -1,13 +1,15 @@
 // History as the views show it: rows and Groups from S.hist. Owns the rows memo (histRows),
 // dropped when anything it reads changes.
 
-import { el, S, on, onFirst, onMsg, emit, wsSend, srcItem, dstItem, tallyText, routerData, loadingLook } from './core.js';
+import { el, S, on, onFirst, onMsg, emit, wsSend, srcItem, dstItem, tallyText, routerData, loadingLook, setTip } from './core.js';
 import { levelText, levelsPhrase, oneLevel } from './levelview.js';
 import { filterFn } from './filter.js';
 import { filterAllows } from './filterstore.js';
 import { pref } from './device.js';
 import { entryChip, protectFoldOpts } from './protectrules.js';
 import { mergeRuns } from './historyruns.js';
+import { isSeen, toggleSeen } from './failedseen.js';
+import { resolvedIndex, isOpenFailure } from './resolved.js';
 import { undoIndex, markFor, groupMark, takeMark, takeLevels } from './undone.js';
 import { statusText } from './statustext.js';
 import { setTone } from './tones.js';
@@ -154,12 +156,14 @@ function buildRows(list) {
   for (const e of list) if (isHop(e) && solos.has(e.group)) attached.add(e);
   // The Undone mark reads every loaded entry, so a hidden undo row still marks its take (undone.js).
   const undone = undoIndex(list);
+  const resolved = resolvedIndex(list);
   const items = list.map((orig) => {
     const mark = orig.protect ? null : takeMark(orig, undone);
     let e =
       followsOf.has(orig.id) || mark
         ? { ...orig, ...(followsOf.has(orig.id) ? { follows: followsOf.get(orig.id) } : {}), ...(mark ? { undone: mark } : {}) }
         : orig;
+    if (resolved.has(orig.id)) e = { ...e, resolved: resolved.get(orig.id) };
     if (orig.origin && groupOf.has(orig.group)) {
       const hopEntries = hopEntriesOf(orig, groupOf.get(orig.group));
       // An undone tie take: its Undo left the tie lines as they were, unless a put-back undid a hop too.
@@ -231,7 +235,7 @@ const IN_FLIGHT_MS = 30000;
 
 function groupStatus(f) {
   const got = f.entries.length;
-  const bad = f.entries.filter((e) => !e.ok).length;
+  const bad = f.entries.filter(isOpenFailure).length;
   if (got < f.n && Date.now() - Date.parse(f.entries[0].time) < IN_FLIGHT_MS) {
     return { tone: bad ? 'warn' : 'info', text: `${got}/${f.n} done…` };
   }
@@ -241,15 +245,43 @@ function groupStatus(f) {
       f.entries.every((e) => e.found),
       title,
     );
-  if (!bad) return { tone: 'ok', text: 'OK', title };
-  if (bad === got) return { tone: 'error', text: 'Failed', title };
-  return { tone: 'warn', text: `${bad}/${got} failed`, title };
+  if (!bad) return { tone: 'ok', text: f.entries.some((e) => e.resolved) ? RESOLVED : 'OK', title };
+  if (bad === got) return { tone: 'error', text: 'Failed', title, failed: true };
+  return { tone: 'warn', text: `${bad}/${got} failed`, title, failed: true };
 }
+
+const RESOLVED = 'Resolved';
 
 const extStatus = (found, title = '') =>
   found
     ? { tone: 'warn', text: 'Found', title: title || 'External with no announcement. Sode found it at a re-read.' }
     : { tone: 'info', text: 'External', title: title || 'A change on the router that Sode did not make' };
+
+// The Failed takes of a row that no Retry resolved. The row has the red strip and wash until a person has seen them all.
+const openFailures = (row) => (row.f ? row.f.entries : [row.e]).filter((e) => !e.ext && isOpenFailure(e));
+export const failedClass = (row) => (openFailures(row).some((e) => !isSeen(e)) ? ' sode-role--failed' : '');
+
+// The red badge of a Failed row. A click takes the strip and wash off the row, or brings them back.
+function failedBadge(row, text) {
+  const open = openFailures(row);
+  const seen = open.every(isSeen);
+  const b = el('button', { class: 'sode__status-badge sode__failed', type: 'button', 'aria-pressed': String(seen) }, el('span', 'sode__status-text', text));
+  setTone(b, 'failed', 'badge');
+  setTip(b, seen ? 'Highlight this row again' : 'Stop highlighting this row');
+  b.addEventListener('click', () => {
+    const list = b.closest('table, #m-recent-list');
+    const key = b.closest('[data-key]')?.dataset.key;
+    const had = document.activeElement === b;
+    toggleSeen(open);
+    emit('history');
+    // The draw is in the next frame and makes new buttons, so the focus goes to the new one of the row.
+    if (had && key)
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => list?.querySelector(`[data-key="${CSS.escape(key)}"] .sode__failed`)?.focus({ preventScroll: true })),
+      );
+  });
+  return b;
+}
 
 export function statusNode(row) {
   const st = row.f
@@ -258,10 +290,13 @@ export function statusNode(row) {
       ? { tone: 'info', text: 'External follow', title: 'Changed with this take, probably because of it' }
       : row.e.ext
         ? extStatus(row.e.found)
-        : { tone: row.e.ok ? 'ok' : 'error', text: row.e.ok ? 'OK' : 'Failed' };
-  const node = statusText(st.tone, el('span', 'sode__status-text', st.text));
-  // Only Failed has a color: red words (G10). The other statuses are plain words.
-  if (st.tone === 'error') setTone(node, 'failed', 'text');
+        : row.e.resolved
+          ? { tone: 'ok', text: RESOLVED, title: `Failed, then a Retry went through (${row.e.resolved.map((id) => `#${id}`).join(', ')})` }
+          : row.e.ok
+            ? { tone: 'ok', text: 'OK' }
+            : { tone: 'error', text: 'Failed', failed: true };
+  // Only a failure has a color: a red badge (owner, 2026-12-22). The other statuses are plain words.
+  const node = statusText(st.tone, st.failed ? failedBadge(row, st.text) : el('span', 'sode__status-text', st.text));
   if (row.e && !row.e.ok) node.title = row.e.err || '';
   if (st.title) node.title = st.title;
   node.dataset.hint = node.title ? `${st.text}: ${node.title}` : st.text;
@@ -439,6 +474,7 @@ export function entryNote(e) {
   if (e.undone) parts.push(undoneNote(e.undone, e.router));
   if (e.undone && e.tiesKept) parts.push('tie lines left as they are');
   if (e.retry != null) parts.push(`retry of #${e.retry}`);
+  if (e.resolved) parts.push(`resolved by ${e.resolved.map((id) => `#${id}`).join(', ')}`);
   if (e.already?.length) parts.push(`${oneLevel(e.router) ? 'all levels' : levelText(e.already, e.router)} already`);
   if (e.late?.length) parts.push(`${levelsPhrase(e.late, e.router)} confirmed late`);
   const why = failureGroups(e);

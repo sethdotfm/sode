@@ -28,9 +28,35 @@ test('g on the Source bar or the corner does nothing', () => {
 
 test('g says why when it cannot go', () => {
   assert.deepEqual(sourceJump({ i: 0, j: 0 }, axes, envOf([]), []), { why: 'levels' });
-  assert.deepEqual(sourceJump({ i: 0, j: 0 }, axes, envOf([[3, 2, 0]]), [1]), { why: 'none', dst: 3, level: 1 });
   assert.deepEqual(sourceJump({ i: 0, j: 0 }, axes, envOf([[3, 1, -1]]), [1]), { why: 'none', dst: 3, level: 1 });
   assert.deepEqual(sourceJump({ i: 0, j: 0 }, axes, envOf([[3, 1, 9]]), [1]), { why: 'other', dst: 3, src: 9 });
+});
+
+test('g again steps through the sources of a breakaway, the levels in the box first, and wraps', () => {
+  const env = envOf([
+    [1, 1, 2],
+    [1, 2, 0],
+    [1, 3, 2],
+    [1, 4, 1],
+  ]);
+  // Sources 2, 0 and 1 are columns 0, 1 and 2.
+  const steps = (levels, n) => {
+    const out = [];
+    for (let c = { i: 1, j: -1 }; out.length < n; out.push(axes.srcs[c.j])) c = sourceJump(c, axes, env, levels).c;
+    return out;
+  };
+  assert.deepEqual(steps([1, 2, 3, 4], 4), [2, 0, 1, 2]);
+  assert.deepEqual(steps([2], 4), [0, 2, 1, 0]);
+  assert.deepEqual(sourceJump({ i: 1, j: -1 }, axes, env, [1], axes.srcs, 0), { c: { i: 1, j: 2 } }, 'from takes the place of the cursor');
+});
+
+test('g passes over a source that does not show while another one shows', () => {
+  const env = envOf([
+    [3, 1, 9],
+    [3, 2, 0],
+  ]);
+  assert.deepEqual(sourceJump({ i: 0, j: -1 }, axes, env, [1]), { c: { i: 0, j: 1 } });
+  assert.deepEqual(sourceJump({ i: 0, j: 1 }, axes, env, [1]), { c: { i: 0, j: 1 } });
 });
 
 test('g to a source the Filter hides says so, not that it is off the panel', () => {

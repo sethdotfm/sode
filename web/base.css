@@ -414,6 +414,17 @@
   min-width: 0;
 }
 /* The note takes the room between Cancel and Save, so its words move neither. */
+/* Its four fields are two even rows of two; one column where the window is narrow. */
+.sode-presetsave .sode__filters-set {
+  display: grid;
+  gap: var(--bl-space-4) var(--bl-space-5);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+.sode-presetsave__fill {
+  max-width: none;
+  min-width: 0;
+  width: 100%;
+}
 .sode-presetsave .sode-foot > .sode__hint {
   align-self: center;
   flex: 1 1 0;
@@ -1608,6 +1619,30 @@
   padding-block: var(--bl-space-1);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* The Last chip of Levels: the levels' color bar along the bottom edge, one mark for each level. A level that is off is
+   blank. It takes no room from the text, and the chip keeps the one width of all Last and Next chips. */
+.sode__last--bar {
+  position: relative;
+}
+.sode__last--bar > .sode__bar.sode__bar {
+  --sode-level-pad: 0;
+  --sode-level-size: var(--bl-space-2);
+  bottom: var(--bl-space-1);
+  display: flex;
+  gap: 1px;
+  left: var(--bl-space-3);
+  max-width: none;
+  overflow: hidden;
+  position: absolute;
+  right: var(--bl-space-3);
+}
+.sode__last--bar .sode-level {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.sode__last--bar .sode-level__mark {
+  display: none;
 }
 /* Rows that toggle on a click anywhere (clickToToggle). Their open panels do not. */
 .sode--tap {

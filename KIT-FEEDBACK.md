@@ -96,6 +96,16 @@ Types:
 - **Found by:** person
 - **Reported:** no
 
+### 2026-12-22 · gap · No table row for a failure
+
+- **Kit version:** 0.2.2
+- **Where:** web/sodeparts.css (`sode-role--failed`)
+- **What happened:** `bl-table` has a selected row only. A row that failed has no look, so it does not stand out in a long list.
+- **What was expected:** A row class with the error color: a bar on the left and a faint wash.
+- **Workaround:** `sode-role--failed` on the row, from `--bl-status-error` (ADR 0015 addendum, owner).
+- **Found by:** user
+- **Reported:** no
+
 ### 2026-12-16 · look · The role bar squares the corners of an input
 
 - **Kit version:** 0.2.2

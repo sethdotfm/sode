@@ -311,7 +311,7 @@ function renderLast() {
       ? []
       : (k === 'lvl' ? ['Last'] : ['Last', 'Next']).map((name) => {
           const next = name === 'Next';
-          const b = lastButton(k, name, values[name][k]);
+          const b = lastButton(k, name, values[name][k], k === 'lvl' ? values[name].lvlBar : null);
           b.id = `${name.toLowerCase()}-${k}`;
           setTip(b, `${name} ${what} (${keyLabel(`ctrl+${next ? 'shift+' : ''}${key}`)})${b.disabled ? '. Nothing to fill now.' : ''}`);
           b.addEventListener('click', () => useLast(k, next));
@@ -681,9 +681,14 @@ function focusBox(input) {
 for (const input of [boxes.src.input, boxes.dst.input, lvlInput]) {
   input.addEventListener('focus', () => {
     input.select();
-    // Not while the Lock goes up or away: the page keeps its scroll.
-    if (active() && scrollTopPref() && window.scrollY > 0 && !document.documentElement.dataset.sodeLock) {
-      window.scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
+    // Not while the Lock goes up or away: the page keeps its scroll. At the top too, as this stops a scroll down to
+    // History that started a moment ago (desktophistory.js toHistory).
+    if (active() && scrollTopPref() && !document.documentElement.dataset.sodeLock) {
+      const up = () => window.scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
+      const atTop = window.scrollY === 0;
+      up();
+      // A scroll down that started a moment ago can be some pixels on while scrollY is still 0. Then the page stops there.
+      if (atTop) requestAnimationFrame(() => requestAnimationFrame(() => document.activeElement === input && window.scrollY > 0 && up()));
     }
   });
 }
@@ -698,6 +703,7 @@ desktopKeys({
   select,
   addDst,
   useLast,
+  focusBox,
   wantsMatch,
   patchNow,
   clearEverything,
@@ -764,6 +770,9 @@ presetHost({
   confirm: openConfirm,
   patch: () => boxPatch(sel.src, allDsts(), lvl),
   picks: () => ({ src: sel.src, dsts: allDsts(), levels: lvl.empty() ? [] : lvl.levels() || [] }),
+  // The Grid popup's Levels box is this one (gridpopup.js pullLevels).
+  levels: () => lvl.value(),
+  setLevels: (v) => lvl.put(v),
   clear: clearAll,
   // The Grid popup's Take and Clear (gridpopup.js), with no focus move: the boxes are under the popup.
   take: () => patchNow(false),

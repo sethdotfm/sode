@@ -7,7 +7,7 @@ export const PARTLY = 'Partly undone';
 const DEPTH = 50; // a retry chain this long is not real; it guards a loop
 
 // Levels of an entry that the router confirmed. A failed take lists the levels it did not confirm.
-const confirmed = (x) => (x.ok ? x.levels : x.levels.filter((u) => !(x.failed || x.levels).includes(u)));
+export const confirmed = (x) => (x.ok ? x.levels : x.levels.filter((u) => !(x.failed || x.levels).includes(u)));
 
 // The levels a take's mark is judged on: the ones it confirmed. An undo of a failed take leaves out the levels the router
 // answered for (untouchedLevels in plans.js), so the full levels would never reach Undone. A take that confirmed none

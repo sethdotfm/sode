@@ -398,6 +398,19 @@ func TestChromeButtonsStayInPlaceMain(t *testing.T) {
 			p.call("Input.insertText", map[string]any{"text": "Studio"})
 			p.eval(`(() => { const s = document.getElementById('preset-save-scope'); s.value = 'global'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`)
 		}, "#preset-save", "#preset-save-go", `document.getElementById('preset-save-note').textContent !== ''`},
+		{"Save as preset, an existing preset", stillPresetSave, "#preset-save", "#preset-save-into", `true`},
+		{"Grid popup level pick", stillGrid, ".sode-gridpop__band", "#panel-lvl-pick > button:nth-child(3)", `document.getElementById('panel-lvl').value !== ''`},
+		{"Grid popup Select All", stillGrid, ".sode-gridpop__band", "#panel-lvl-all", `true`},
+		{"History three dots", func(p stillPage) { p.home(false) }, "#patch-view", "#history .sode__hist-more-btn", `!!document.querySelector('.sode-more__menu')`},
+		{"History Failed badge", func(p stillPage) {
+			p.home(false)
+			p.eval(`Promise.all([import('/history.js'), import('/core.js')]).then(([h, c]) => {
+				h.putEntry({ id: 99999, time: new Date().toISOString(), src: 1, srcName: 'A', dst: 2, dstName: 'B', levels: [1], prev: [], ok: false, err: 'no answer' });
+				c.emit('history');
+				return true;
+			})`)
+			p.waitFor("the Failed row", `!!document.querySelector('#history .sode__failed')`)
+		}, "#patch-view", "#history .sode__failed", `!document.querySelector('#history .sode-role--failed')`},
 		{"Grid button", stillMain, ".sode__boxes", "#grid-open", stillGridShown},
 		{"Pick bar Add", stillPickBoxes, ".sode__pickbar", "#patch", `document.querySelector('.sode__pickbar-note').textContent !== ''`},
 		{"Pick bar Add, the boxes", stillPickBoxes, ".sode__boxes", "#patch", `document.querySelector('.sode__pickbar-note').textContent !== ''`},

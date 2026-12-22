@@ -95,6 +95,19 @@
   padding-inline-start: calc(var(--sode-role-pad, var(--bl-space-3)) + var(--sode-role-w));
 }
 
+/* A History row that Failed and that no Retry resolved (owner, 2026-12-22): a red strip on the row's left edge and a
+   faint red wash, on the desktop row and on the phone's. It is before the cursor's rule, so the cursor shows there. */
+:is(.bl-table tbody tr, .bl-panel).sode-role--failed {
+  --sode-role-c: var(--bl-status-error);
+  background-image: linear-gradient(var(--sode-role-c), var(--sode-role-c)),
+    linear-gradient(color-mix(in srgb, var(--sode-role-c) 10%, transparent), color-mix(in srgb, var(--sode-role-c) 10%, transparent));
+  background-position: left center;
+  background-repeat: no-repeat;
+  background-size:
+    var(--bl-rolebar-w) 100%,
+    100% 100%;
+}
+
 /* ---- Cursor and location marks (owner 2026-12-19, O7) -------------------------------------------------------------
    One keyboard cursor everywhere a key moves through a list (sode-cursor beside the kit's .active, and the Sode lists
    named here): a full-height bar of the role strip's width on the left and a faint wash, both the kit's override color.
@@ -137,6 +150,7 @@
    One look for a level pick (a button with aria-pressed) and a level slot (a span, sode-level--on when on): square,
    flat, no rim, no corners. On is a fill in the level's color (--sode-c) with black or white ink by contrast
    (--sode-ink, levels.js inkFor). Off is a stripe in that color, so on against off is a shape, not only a color.
+   A pick that is off also has a pale wash of its color (owner, 2026-12-22). A slot has none, so a table stays calm.
    --sode-level-size is the one size, the main page pick's; a place that needs another size sets it on a container.
    A container with a small size can also set --sode-level-pad, the side room, to 0, so a two-digit number fits.
    The number is centered both ways, over the stripe, so it keeps one place when the swatch turns on. levelbox.js builds it. */
@@ -202,8 +216,11 @@
 button.sode-level {
   cursor: pointer;
 }
+button.sode-level:not([aria-pressed="true"], :disabled) {
+  background: color-mix(in srgb, var(--sode-c) var(--sode-level-wash, 40%), var(--bl-surface-control));
+}
 button.sode-level:not([aria-pressed="true"], :disabled):hover {
-  background: var(--bl-surface-hover);
+  --sode-level-wash: 60%;
 }
 button.sode-level:disabled {
   color: var(--bl-text-disabled);

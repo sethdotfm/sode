@@ -1,17 +1,18 @@
-// Save as preset: one small dialog that saves the routes a place would take as a new preset. The places are the phone
-// (beside Go, mobile.js), a History Group (desktophistory.js) and the Grid popup (gridpopup.js).
+// Save as preset: one small dialog that saves the routes a place would take. It makes a new preset, or it saves in a preset
+// that is there: it adds the routes to it or replaces its routes. The places are the phone
+// (beside Go, mobile.js), the menu of a History row (desktophistory.js) and the Grid popup (gridpopup.js).
 // Each gives the plan its Take, Redo or Go would confirm. The save goes the preset editor's way (presets.js), with the
 // same store, checks and messages. So Rights, scopes and the server checks stay as they are. It sends no take, and the
 // patch boxes keep their plan. The pure parts are presetsaverules.js.
-import { el, icon, routerOfItem, nameProblem, setTip, whyTip, commitLook, loadingLook } from './core.js';
-import { btn, labeled } from './formbits.js';
+import { el, routerOfItem, nameProblem, setTip, whyTip, commitLook, loadingLook } from './core.js';
+import { btn, labeled, opt } from './formbits.js';
 import { question } from './modal.js';
 import { showResult, planPreview } from './plans.js';
 import { profileName } from './profile.js';
 import { scopeLabel, scopeOptions, presetScope } from './scopes.js';
 import { globalSaver, profileSaver, scopeWriter } from './globalsave.js';
 import { presetsIn, normPreset, presetProblem, presetsProblem, replacePreset, saveLocalPreset, deleteLocalPreset, saved } from './presetstore.js';
-import { planItems, suggestName } from './presetsaverules.js';
+import { planItems, suggestName, intoPreset } from './presetsaverules.js';
 import { NAME_MAX } from './exportfmt.js';
 import { newPresetId } from './presetref.js';
 import { keyLabel } from './keys.js';
@@ -57,27 +58,18 @@ export function paintSaveButton(b, why) {
   whyTip(b, why);
 }
 
-// saveButton: the icon button of a History Group, for the routes its Redo or Retry takes (plan, historyrows.js).
-export function saveButton(plan) {
-  const b = el('button', { class: 'bl-btn bl-btn--icon sode__hist-save', type: 'button', 'aria-label': SAVE_WORD }, icon('save'));
-  setTip(b, 'Save the routes of this take as a preset. Nothing goes to the router.', 'end');
-  paintSaveButton(b, plan.items.length ? '' : 'Nothing to save: this take has no route to take again.');
-  b.addEventListener('click', () => savePreset(plan, b));
-  return b;
-}
-
 // savePreset opens the dialog on plan, a take plan (plans.js). back gets focus when it closes.
 export function savePreset(plan, back = document.activeElement) {
   shown?.q.close(null);
   const items = planItems(plan, routerOfItem);
   if (!items.length) return showResult('info', FAIL, 'There are no routes to save.');
   const hasUser = !!profileName();
-  const scopeIn = el('select', { class: 'bl-select', id: 'preset-save-scope' });
+  const scopeIn = el('select', { class: 'bl-select sode-presetsave__fill', id: 'preset-save-scope' });
   scopeIn.append(...scopeOptions(hasUser).map(([id, label]) => new Option(label, id)));
   scopeIn.value = presetScope(hasUser);
   // The page makes the id, so the strip order can name the preset when the save lands.
   const id = newPresetId();
-  const nameIn = el('input', { class: 'bl-input', id: 'preset-save-name', maxLength: NAME_MAX, autocomplete: 'off', spellcheck: false });
+  const nameIn = el('input', { class: 'bl-input sode-presetsave__fill', id: 'preset-save-name', maxLength: NAME_MAX, autocomplete: 'off', spellcheck: false });
   // The suggested name is free in the scope that Save for shows; a change of scope keeps a typed name.
   let typed = false;
   const suggest = () => {
@@ -88,12 +80,45 @@ export function savePreset(plan, back = document.activeElement) {
       );
   };
   suggest();
+  // Preset: a new one, or one of the scope that Save for shows. A preset that is there keeps its name, so Name is off.
+  // Routes is on only for it. Each field keeps its place.
+  const intoIn = el('select', { class: 'bl-select sode-presetsave__fill', id: 'preset-save-into' });
+  const howIn = el(
+    'select',
+    { class: 'bl-select sode-presetsave__fill', id: 'preset-save-how' },
+    opt('add', 'Add to its routes'),
+    opt('replace', 'Replace its routes'),
+  );
+  const target = () => presetsIn(scopeIn.value).find((s) => s.id === intoIn.value);
+  const fillInto = () => intoIn.replaceChildren(opt('', 'New preset'), ...presetsIn(scopeIn.value).map((s) => opt(s.id, s.name)));
+  const paintInto = () => {
+    const s = target();
+    nameIn.disabled = !!s;
+    howIn.disabled = !s;
+    whyTip(nameIn, s ? 'The preset keeps its name.' : '');
+    whyTip(howIn, s ? '' : 'Only for a preset that is there already.');
+    nameIn.classList.remove('bl-input--invalid');
+    setNote('');
+  };
+  let own = ''; // the name for a new preset, while Name shows the name of one that is there
+  intoIn.addEventListener('change', () => {
+    const s = target();
+    if (!nameIn.disabled) own = nameIn.value;
+    nameIn.value = s ? s.name : own;
+    paintInto();
+  });
+  howIn.addEventListener('change', () => setNote(''));
+  fillInto();
+  paintInto();
   nameIn.addEventListener('input', () => {
     typed = true;
     nameIn.classList.remove('bl-input--invalid');
     setNote('');
   });
   scopeIn.addEventListener('change', () => {
+    if (nameIn.disabled) nameIn.value = own;
+    fillInto();
+    paintInto();
     suggest();
   });
   const note = el('span', { class: 'bl-hint sode__hint', id: 'preset-save-note', 'aria-live': 'polite' });
@@ -113,7 +138,9 @@ export function savePreset(plan, back = document.activeElement) {
         'div',
         'sode__filters-set',
         labeled('preset-save-name', 'Name', nameIn),
-        labeled('preset-save-scope', 'Save for', el('span', 'bl-select-wrap', scopeIn)),
+        labeled('preset-save-scope', 'Save for', el('span', 'bl-select-wrap sode-presetsave__fill', scopeIn)),
+        labeled('preset-save-into', 'Preset', el('span', 'bl-select-wrap sode-presetsave__fill', intoIn)),
+        labeled('preset-save-how', 'Routes', el('span', 'bl-select-wrap sode-presetsave__fill', howIn)),
       ),
       ...planPreview(plan),
     ],
@@ -135,6 +162,7 @@ export function savePreset(plan, back = document.activeElement) {
   function save() {
     if (go.disabled) return;
     const scope = scopeIn.value;
+    if (intoIn.value) return saveInto(scope);
     const list = presetsIn(scope);
     const s = normPreset({ id, name: nameIn.value, items });
     const err =
@@ -161,6 +189,28 @@ export function savePreset(plan, back = document.activeElement) {
     };
     if (scope === 'local') {
       saveLocalPreset(s);
+      return done();
+    }
+    saveIn(scope, next, done);
+  }
+  // Into the preset that Preset shows, as it is now: another page can have changed or removed it since the dialog opened.
+  function saveInto(scope) {
+    const was = target();
+    if (!was) return setNote('This preset is not there now. Choose another one.', true);
+    const got = intoPreset(was, items, howIn.value === 'replace');
+    const next = got.err ? null : replacePreset(presetsIn(scope), got.preset, was.name);
+    const bad = got.err || presetsProblem(next);
+    if (bad) return setNote(bad, true);
+    const done = () => {
+      q.close(was.name);
+      showResult(
+        'done',
+        'Preset saved',
+        `${was.name}, for ${scopeLabel(scope)}. ${howIn.value === 'replace' ? 'Its routes were replaced.' : 'The routes were added.'}`,
+      );
+    };
+    if (scope === 'local') {
+      saveLocalPreset(got.preset, was.name);
       return done();
     }
     saveIn(scope, next, done);

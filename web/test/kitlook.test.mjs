@@ -412,7 +412,7 @@ export const ALLOW = [
     sel: /^(button)?\.sode-level(__mark)?\b/,
     prop: /^(appearance|background|border|color|font-family|font-size|font-variant-numeric|font-weight|letter-spacing|line-height|text-box)$/,
     max: 18,
-    why: "sode-level, the one level swatch: square, flat, no rim, in the level's color from the Level colors setting when on and a stripe when off, its number in black or white ink by contrast. sode-level--sm, the small swatch of a preset route in view, is regular weight in a smaller size, its digits trimmed to their cap height so they sit in the middle; a two-digit number there has its digits drawn closer (owner, 2026-12-22)",
+    why: "sode-level, the one level swatch: square, flat, no rim, in the level's color from the Level colors setting when on and a stripe when off, its number in black or white ink by contrast. A pick that is off has a pale wash of its color (owner, 2026-12-22). sode-level--sm, the small swatch of a preset route in view, is regular weight in a smaller size, its digits trimmed to their cap height so they sit in the middle; a two-digit number there has its digits drawn closer (owner, 2026-12-22)",
     ref: 'ADR 0015, Sode owns two visual parts (O2); KIT-FEEDBACK.md: No level button, and no ink token for text on a signal color; owner 2026-12-22: the small level chips are off center, drop the bold',
   },
   {
@@ -429,8 +429,8 @@ export const ALLOW = [
     file: /^sodeparts\.css$/,
     sel: /sode-role|^\.sode-chip--(tie|staged)$/,
     prop: /^(--sode-role-c|background-(image|position|repeat|size))$/,
-    max: 10,
-    why: "One role strip for a chip and an input: a background inside the rim in the role's color, so the rim and the focus ring go all the way round with four round corners (owner 2026-12-19)",
+    max: 15,
+    why: "One role strip for a chip and an input, and since 2026-12-22 for a Failed History row, with a faint red wash (owner: make Failed rows more obvious): a background inside the rim in the role's color, so the rim and the focus ring go all the way round with four round corners (owner 2026-12-19)",
     ref: 'KIT-FEEDBACK.md: The role bar squares the corners of an input',
   },
   {

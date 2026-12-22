@@ -246,10 +246,10 @@ func TestChromePresetSaveAs(t *testing.T) {
 	b.waitFor("three DSM rows", `document.querySelectorAll('#dst-menu [role="option"]').length === 3`)
 	realKey(b, "Enter", "Enter", 13)
 	gridConfirm(b)
-	b.waitFor("the Group's Save as preset", `!!document.querySelector('.sode__hist-group .sode__hist-save:not([disabled])')?.offsetParent`)
+	b.waitFor("the Group's menu button", `!!document.querySelector('.sode__hist-group .sode__hist-more-btn:not([disabled])')?.offsetParent`)
 	b.eval(`document.querySelector(".sode__hist-group").scrollIntoView({ block: "center" }); true`)
 	b.shot("history")
-	b.eval(`document.querySelector('.sode__hist-group .sode__hist-save').click(); true`)
+	histMenu(b, ".sode__hist-group", "save")
 	b.waitFor("the dialog opens on the Group", `!!document.getElementById('preset-save-name')?.offsetParent`)
 	if n := b.eval(`document.getElementById('preset-save-name').value`).(string); n != "CAM 2 to 3 destinations" {
 		t.Errorf("the Group's suggested name is %q", n)

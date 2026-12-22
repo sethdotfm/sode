@@ -85,6 +85,7 @@ const LEVEL_PROPS = (p) =>
 const LEVEL_ALLOW = {
   'base.css .sode__picker .sode__levels--odd > .sode__pick:first-child height': 'the tall cell of an odd level count (0 or V), two rows high (O2)',
   'base.css .sode__bar--odd > .sode__slot:first-child height': 'the tall cell of an odd level count in a level bar (O2)',
+  'base.css .sode__last--bar .sode-level min-width': 'the marks of the Last chip of Levels share the width of the chip',
   'desktop.css .sode__group--levels .sode__lpick min-width':
     'a main page pick gets narrower than the swatch, down to 1.5rem, so the picks fit under the Levels box',
   'desktop.css .sode__picker .sode__levels--odd > .sode__lpick:first-child height': 'the tall cell of an odd level count (O2)',
@@ -103,6 +104,7 @@ test('only sodeparts.css sets the size, fill and ink of a level swatch, but for 
 const SIZE_ALLOW = {
   'base.css .sode-preview__levels':
     'a route in a take Confirm, the Save as preset dialog or a preset: small swatches in even rows, the History strip size (owner, 2026-12-22)',
+  'base.css .sode__last--bar > .sode__bar.sode__bar': 'the Last chip of Levels: thin marks with no number along the bottom edge (owner, 2026-12-22)',
   'gridpanel.css .sode-gridpanel__levels': 'the Grid panel picks, two rows as high as Take beside them',
   'history.css .sode__hist-bar > .sode__bar':
     'a History level strip: two rows one control high with no side room (--sode-level-pad), and at a narrow width a small mark with no number',
