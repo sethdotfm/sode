@@ -96,11 +96,11 @@ A saved plan that can be fired in one confirm, also from its Preset key. It is S
 _Avoid_: salvo
 
 **Preset key**:
-One of Alt+1 to Alt+9 (Option on a Mac). Each fires one of the first nine presets on the Presets strip, by position: Alt+1 the first. A preset has no key of its own, so a change of the strip order changes the keys.
+One of Alt+1 to Alt+9 (Option on a Mac). Each fires one of the nine presets on the Presets strip, by position: Alt+1 the first. A preset has no key of its own, so a change of the strip order changes the keys.
 _Avoid_: bookmark, pinned preset, preset pin
 
 **Presets strip order**:
-Each person's order of the presets on the Presets strip, and which presets are on it. A person drags the presets in the Presets dialog, or moves one with Alt+Up and Alt+Down, and ticks Show on the strip. A preset that the order does not name is on the strip, after the named ones. A new preset goes on the strip at the end. A signed-in user's order is in the profile, so the user has it in each browser. A Guest's order is kept in the browser.
+Each person's order of the presets. The Presets strip shows the first nine. A person drags the presets in the Presets dialog, or moves one with Alt+Up and Alt+Down. A preset that the order does not name comes after the named ones. A new preset goes at the end. A signed-in user's order is in the profile, so the user has it in each browser. A Guest's order is kept in the browser.
 
 **Salvo**:
 The router's own stored group of routes, fired by number on the router. Sode does not use this word for anything of its own, so "fire salvo 12" always means the router's.

@@ -486,16 +486,13 @@
 /* Pick mode: historypick.js exports the bar and mobilehistory.js places it. */
 [data-layout="phone"] .sode-m > .sode__pickbar {
   flex: 0 0 auto;
-  gap: var(--bl-space-2) var(--bl-space-4);
   padding: var(--bl-space-3) var(--bl-space-5);
   position: static;
 }
-[data-layout="phone"] .sode__pickbar-controls {
+/* The note keeps its line while it is empty, so the first add does not move the page under the bar. */
+[data-layout="phone"] .sode__pickbar > :is(.sode__pickbar-controls, .sode__pickbar-note) {
   flex: 1 1 100%;
-  margin-left: 0;
-}
-[data-layout="phone"] .sode__pickbar-controls .sode__hint {
-  flex: 1 1 auto;
+  min-height: 1lh;
 }
 
 /* The Save bar's server path: the phone has no room for it, and a person cannot act on it there. The hint without the

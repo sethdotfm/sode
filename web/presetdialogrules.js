@@ -53,21 +53,20 @@ export function listMove(at, step, n) {
   return (at + step + n) % n;
 }
 
-// presetRows: the list's rows. keyOf(preset) is its Preset key digit, or 0. on: the refs on the strip
-// (preset:<scope>:<id>), in the person's order. With no search the strip comes first in that order, then the rest; a
-// search keeps the rank order of list.
-export function presetRows(list, { keyOf, on, searching }) {
+// presetRows: the list's rows. keyOf(preset) is its Preset key digit, or 0. order: every preset's ref
+// (preset:<scope>:<id>), in the person's order. With no search the rows are in that order; a search keeps the rank order
+// of list.
+export function presetRows(list, { keyOf, order, searching }) {
   const rows = list.map((s) => ({
     scope: s.scope,
     id: s.id,
     name: s.name,
     key: keyOf(s),
     ref: `${s.scope}:${s.id}`,
-    on: on.includes(`preset:${s.scope}:${s.id}`),
   }));
   if (searching) return rows;
-  const at = (r) => on.indexOf(`preset:${r.ref}`);
-  return [...rows.filter((r) => r.on).sort((a, b) => at(a) - at(b)), ...rows.filter((r) => !r.on)];
+  const at = (r) => order.indexOf(`preset:${r.ref}`);
+  return rows.sort((a, b) => at(a) - at(b));
 }
 
 // The columns of a preset route's level swatches. It finds the fewest rows of at most nine, then puts the same count in

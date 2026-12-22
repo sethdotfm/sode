@@ -37,7 +37,7 @@ func TestPresetOrderCases(t *testing.T) {
 	}
 	long := make([]PresetOrderEntry, MaxPresetOrder+1)
 	for i := range long {
-		long[i] = PresetOrderEntry{Preset: fmt.Sprintf("preset:local:p%d", i), Strip: true}
+		long[i] = PresetOrderEntry{Preset: fmt.Sprintf("preset:local:p%d", i)}
 	}
 	if got, want := PresetOrderProblem(long), fmt.Sprintf("the strip order holds at most %d entries", MaxPresetOrder); got != want {
 		t.Errorf("long order: got %q, want %q", got, want)
@@ -46,9 +46,9 @@ func TestPresetOrderCases(t *testing.T) {
 
 // The profile keeps the person's strip order: trimmed, never nil, and a bad one is refused on save.
 func TestProfilePresetOrder(t *testing.T) {
-	p := Profile{PresetOrder: []PresetOrderEntry{{Preset: " preset:global:a ", Strip: true}, {Preset: "preset:user:b"}}}
+	p := Profile{PresetOrder: []PresetOrderEntry{{Preset: " preset:global:a "}, {Preset: "preset:user:b"}}}
 	got := p.Normalized().PresetOrder
-	if len(got) != 2 || got[0].Preset != "preset:global:a" || !got[0].Strip || got[1].Strip {
+	if len(got) != 2 || got[0].Preset != "preset:global:a" {
 		t.Fatalf("order %+v", got)
 	}
 	if p.Empty() {
@@ -63,7 +63,7 @@ func TestProfilePresetOrder(t *testing.T) {
 	if err := c.Validate(); err == nil {
 		t.Fatal("a bad strip order saved")
 	}
-	c.Users[0].Profile.PresetOrder = []PresetOrderEntry{{Preset: "preset:global:gone", Strip: false}}
+	c.Users[0].Profile.PresetOrder = []PresetOrderEntry{{Preset: "preset:global:gone"}}
 	c.Normalize()
 	if err := c.Validate(); err != nil {
 		t.Fatalf("an entry on a gone preset is kept until the person saves the order again: %v", err)
@@ -93,5 +93,35 @@ users:
 	}
 	if b, _ := os.ReadFile(p); strings.Contains(string(b), "presetKeys") {
 		t.Fatalf("a write carries the removed key maps:\n%s", b)
+	}
+}
+
+// The strip flag (on or off the strip) was removed before a release. An order that holds it loads with its order kept,
+// and the next write drops the flag.
+func TestRetiredStripFlagDrops(t *testing.T) {
+	c, err := Parse([]byte(`format: 2
+routers: [{uid: r1, address: 127.0.0.1:8910}]
+users:
+  - name: a
+    profile:
+      presetOrder:
+        - {preset: "preset:global:b", strip: true}
+        - {preset: "preset:user:c", strip: false}
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := c.UnknownKeys(); len(got) != 0 {
+		t.Fatalf("UnknownKeys = %q, want none", got)
+	}
+	if got := c.Users[0].Profile.PresetOrder; len(got) != 2 || got[0].Preset != "preset:global:b" || got[1].Preset != "preset:user:c" {
+		t.Fatalf("order %+v", got)
+	}
+	p := filepath.Join(t.TempDir(), "config.yaml")
+	if err := Save(p, c); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(p); strings.Contains(string(b), "strip:") {
+		t.Fatalf("a write carries the removed flag:\n%s", b)
 	}
 }

@@ -13,13 +13,13 @@ const presetChips = `[...document.querySelectorAll('#patch-view [data-presets] [
 // stripNames: the strip's chips as "key name", in strip order.
 const stripNames = presetChips + `.map((c) => c.querySelector('.sode__chip-key').textContent + ' ' + c.textContent.slice(1).trim()).join(' | ')`
 
-// dialogStrip: the Presets dialog's rows on the strip, by name, in list order.
-const dialogStrip = `[...document.querySelectorAll('#presets-list [data-strip="on"] .sode-presets__name')].map((n) => n.textContent).join(' | ')`
+// dialogStrip: the Presets dialog's rows that a drag can move, by name, in list order.
+const dialogStrip = `[...document.querySelectorAll('#presets-list [draggable="true"] .sode-presets__name')].map((n) => n.textContent).join(' | ')`
 
-// dragStripRow drags the strip row named from onto the half of the row named to (after: the lower half), with the
+// dragStripRow drags the row named from onto the half of the row named to (after: the lower half), with the
 // events a browser sends.
 const dragStripRowJS = `window.dragStripRow = (from, to, after) => {
-	const row = (n) => [...document.querySelectorAll('#presets-list [data-strip="on"]')].find((r) => r.querySelector('.sode-presets__name').textContent === n);
+	const row = (n) => [...document.querySelectorAll('#presets-list [draggable="true"]')].find((r) => r.querySelector('.sode-presets__name').textContent === n);
 	const a = row(from), b = row(to), r = b.getBoundingClientRect();
 	const y = after ? r.bottom - 2 : r.top + 2;
 	const dt = new DataTransfer();
@@ -61,8 +61,7 @@ func stripOrderApp(t *testing.T, edit func(*config.Config)) (*tab, *App, string)
 }
 
 // The Presets strip follows the person's strip order (GLOSSARY.md). A drag in the Presets dialog and Alt+Up/Down move
-// a preset, and the strip follows. Untick takes a preset off the strip; its row goes under the divider. Alt+digit goes
-// to the preset at that place. A Guest's order survives a reload, and Save as preset puts a new preset at the end.
+// a preset, and the strip follows. Alt+digit goes to the preset at that place. A Guest's order survives a reload, and Save as preset puts a new preset at the end.
 func TestChromePresetStripOrder(t *testing.T) {
 	b, _, url := stripOrderApp(t, nil)
 	b.open(url)
@@ -89,17 +88,9 @@ func TestChromePresetStripOrder(t *testing.T) {
 		t.Errorf("the selection moved to %v, want Alpha", got)
 	}
 
-	// Untick Show on the strip, then Save.
-	b.waitFor("Alpha is on the strip", `document.getElementById('presets-strip').checked`)
-	b.eval(`document.getElementById('presets-strip').click(); true`)
-	b.waitFor("Save shows for the change", `!document.getElementById('presets-save').hidden`)
-	b.eval(`document.getElementById('presets-save').click(); true`)
-	b.waitFor("untick takes Alpha off the strip", stripNames+` === '1 Charlie | 2 Bravo' && `+dialogStrip+` === 'Charlie | Bravo'`)
-	b.waitFor("Alpha is under the divider", `document.querySelector('#presets-list .sode-strip__divider + [data-strip="off"] .sode-presets__name')?.textContent === 'Alpha'`)
-
 	// A search keeps the rank order and has no drag.
 	b.eval(`(() => { const s = document.getElementById('presets-search'); s.value = 'a'; s.dispatchEvent(new Event('input')); return true })()`)
-	b.waitFor("no grip and no divider while a search shows", `!document.querySelector('#presets-list [draggable="true"], #presets-list .sode-strip__divider')`)
+	b.waitFor("no drag while a search shows", `!document.querySelector('#presets-list [draggable="true"]')`)
 	b.eval(`document.getElementById('presets-close').click(); true`)
 	b.waitFor("the dialog closes", presetsShut)
 
@@ -112,7 +103,7 @@ func TestChromePresetStripOrder(t *testing.T) {
 
 	// A Guest's order is in this browser: a reload keeps it.
 	b.open(url)
-	b.waitFor("the order survives a reload", stripNames+` === '1 Charlie | 2 Bravo'`)
+	b.waitFor("the order survives a reload", stripNames+` === '1 Charlie | 2 Bravo | 3 Alpha'`)
 
 	// Save as preset: a new preset goes on the strip at the end.
 	popTyped(b, "src", "CAM 2")
@@ -123,7 +114,7 @@ func TestChromePresetStripOrder(t *testing.T) {
 	b.eval(`document.getElementById('preset-save-name').focus(); true`)
 	realKey(b, "Enter", "Enter", 13)
 	b.waitFor("the dialog closes", `!document.getElementById('preset-save')`)
-	b.waitFor("the new preset is at the end of the strip", stripNames+` === '1 Charlie | 2 Bravo | 3 CAM 2 to DSM1'`)
+	b.waitFor("the new preset is at the end of the strip", stripNames+` === '1 Charlie | 2 Bravo | 3 Alpha | 4 CAM 2 to DSM1'`)
 	b.check()
 }
 
@@ -188,6 +179,10 @@ func TestChromePresetsDialogLongList(t *testing.T) {
 	b.waitFor("30 rows", `document.querySelectorAll('#presets-list [role="option"]').length === 30`)
 	b.eval(`document.getElementById('presets-new').click(); true`)
 	b.waitFor("the new preset's row", `!!document.querySelector('#presets-list [data-ref="new"] .bl-badge')`)
+	// It has no grip and no key, so its name starts near the row's edge and keeps the room.
+	if got := b.eval(`(() => { const r = document.querySelector('#presets-list [data-ref="new"]'), n = r.querySelector('.sode-presets__name'); return n.getBoundingClientRect().left - r.getBoundingClientRect().left <= 20 && n.scrollWidth <= n.clientWidth; })()`); got != true {
+		t.Error("the new preset's name does not start at the row's normal padding, or it is cut")
+	}
 	for _, d := range []string{"1", "2", "3"} {
 		b.eval(`import('./device.js').then((m) => { m.setPref('density', '` + d + `'); return true; })`)
 		b.waitFor("Density "+d, `document.documentElement.dataset.density === '`+d+`'`)

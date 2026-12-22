@@ -3,3 +3,6 @@
 - Changed: Save keeps the dialog open. With unsaved changes, a move to another preset, New preset or Close warns in the note, and a second try discards the changes. Duplicate (it was Save as…) saves a copy named "<name> 2" for you. Enter takes the selected preset through the take Confirm, and Shift+Enter fills the Patch boxes.
 - Changed: Below a Trusted user, a preset for Everyone shows with its fields off and a reason. Duplicate makes a copy that you can change.
 - Removed: The Preset Organizer and Preset Editor buttons, the preset picker of the editor and Save as…. The rows of text no longer show at all times.
+- Changed: No button of the Presets dialog moves or changes size on a press. The dialog has one height, and a button that has nothing to do is off in its place. Save is a plain button, so only Take is amber.
+- Fixed: The bar that adds routes to a preset covers the page header from edge to edge. Its buttons are beside its text, and they stay in place when the count changes.
+- Fixed: In the Presets dialog list, the name of a preset that is not saved yet starts at the left and is not cut early.

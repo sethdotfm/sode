@@ -68,6 +68,12 @@ func TestChromePresetAddFromGrid(t *testing.T) {
 		const p = document.getElementById('patch');
 		return p.textContent === 'Add' && p.classList.contains('bl-btn--ok') && !p.classList.contains('bl-btn--commit') && !!p.offsetParent && Math.abs(p.getBoundingClientRect().width - `+fmt.Sprint(takeW)+`) < 1;
 	})()`)
+	b.waitFor("the bar covers the page header edge to edge, at its height", `(() => {
+		const p = document.querySelector('.sode__pickbar').getBoundingClientRect(), h = document.querySelector('.sode-bar').getBoundingClientRect();
+		return p.left === 0 && Math.abs(p.right - innerWidth) < 1 && Math.abs(p.height - h.height) < 1;
+	})()`)
+	doneAt := `(() => { const r = [...document.querySelectorAll('.sode__pickbar .bl-btn')].find((x) => x.textContent === 'Done').getBoundingClientRect(); return Math.round(r.left) + ' ' + Math.round(r.top); })()`
+	doneWas := b.eval(doneAt)
 	settle(b)
 	b.shot("bar-light")
 	b.call("Emulation.setEmulatedMedia", map[string]any{"features": []map[string]string{{"name": "prefers-color-scheme", "value": "dark"}}})
@@ -81,6 +87,10 @@ func TestChromePresetAddFromGrid(t *testing.T) {
 	popTyped(b, "dst", "DSM1")
 	b.eval(`document.getElementById('patch').click(); true`)
 	b.waitFor("Add adds a row", `document.querySelector('.sode__pickbar [role=status]').textContent === 'Added 1 row' && document.getElementById('src').value === ''`)
+
+	if got := b.eval(doneAt); got != doneWas {
+		t.Errorf("Done moved from %v to %v when the note came", doneWas, got)
+	}
 
 	// The bar covers the page's Grid button, so it has its own: Switch to grid view opens the popup. It says it adds to
 	// the preset; its Take is Add and Done ends the mode.
