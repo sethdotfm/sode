@@ -15,7 +15,7 @@ function iconButton(cls, id, name, label) {
   return n;
 }
 
-// In index.html, in the title's row over the patch boxes.
+// In index.html, at the left of the patch boxes.
 const grid = $('grid-open');
 setTip(grid, `Grid popup (${keyLabel('ctrl+e')})`);
 // The patch boxes keep focus, as for Take.

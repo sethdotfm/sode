@@ -1,1 +1,1 @@
-- Changed: The button that opens the Grid popup is now a large Grid button over the Source box, beside the Sode title. It is no longer a small icon in the header. Ctrl+e opens the Grid popup as before.
+- Changed: The button that opens the Grid popup is now a tall icon at the left of the first patch box. It is no longer a small icon in the header. Ctrl+e opens the Grid popup as before.

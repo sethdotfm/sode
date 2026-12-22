@@ -3,6 +3,9 @@ package app
 import (
 	"context"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
@@ -11,10 +14,10 @@ import (
 
 // mainWithLast opens the desktop main page at 1920 by 1080 after one take from Zoom 1 to DSM1. Then Last and Next
 // show in the Source and Destination boxes.
-func mainWithLast(t *testing.T) *tab {
+func mainWithLast(t *testing.T, env ...string) *tab {
 	t.Helper()
 	b := startBrowser(t)
-	sim := startSim(t)
+	sim := startSim(t, env...)
 	a := simApp(t, sim)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
@@ -43,11 +46,18 @@ func mainWithLast(t *testing.T) *tab {
 	return b
 }
 
+// longSrcName is the source after simSrcName, the one that Next offers: 12 characters, all that the router sends.
+const longSrcName = "WMWMWMWMWMWM"
+
 // The Last and Next chips show no key hint: the key is in the tooltip and the keys list. Each has a fixed slot (owner,
 // 2026-12-22). A hover, Shift, a press and an empty value move and resize neither. A chip with nothing to fill is
 // disabled in its place. A cut name shows whole in a tip.
 func TestChromeMainNextChipKeepsItsPlace(t *testing.T) {
-	b := mainWithLast(t)
+	names := filepath.Join(t.TempDir(), "names")
+	if err := os.WriteFile(names, []byte("src 11 "+longSrcName+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	b := mainWithLast(t, "SIM_NAMES_FILE="+names)
 	if got := b.eval(`document.querySelectorAll('[data-last] kbd').length`); got != float64(0) {
 		t.Fatalf("Last and Next chips hold %v kbd, want none", got)
 	}
@@ -62,6 +72,9 @@ func TestChromeMainNextChipKeepsItsPlace(t *testing.T) {
 			t.Errorf("%s: the chips are at %v, want %v", when, got, want)
 		}
 	}
+	if got := b.eval(`new Set([...document.querySelectorAll('[data-last] button')].map((n) => Math.round(n.getBoundingClientRect().width * 10))).size + ' ' + document.querySelectorAll('[data-last] button').length`); got != "1 5" {
+		t.Errorf("widths and chips are %v, want 1 width for 5 chips", got)
+	}
 	mouseTo(b, "#next-dst")
 	b.eval(`document.documentElement.dataset.shift = ''; new Promise((r) => setTimeout(() => r(true), 400))`)
 	same("hover and Shift")
@@ -74,10 +87,19 @@ func TestChromeMainNextChipKeepsItsPlace(t *testing.T) {
 	b.waitFor("Last has nothing more to fill", `document.getElementById('last-src').disabled`)
 	same("a press on Last")
 
-	b.eval(`document.querySelector('#next-src .sode__last-text').textContent = 'A very long source name that has no room in the slot'; true`)
-	same("a long name")
+	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 1300, "height": 1000, "deviceScaleFactor": 1, "mobile": false})
+	b.waitFor("the narrower window", `innerWidth === 1300`)
+	laidOut(b)
+	// The name is the router's own, so a chip that is drawn again keeps it.
+	if got := b.eval(`(() => {
+		const n = document.querySelector('#next-src .sode__last-text'), r = n.getBoundingClientRect();
+		const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+		return JSON.stringify({ cut: n.scrollWidth > n.clientWidth + 1, off: n.closest('button').disabled, free: n.contains(top), text: n.textContent });
+	})()`).(string); !strings.Contains(got, `"cut":true,"off":false,"free":true`) || !strings.Contains(got, longSrcName) {
+		t.Fatalf("the Next chip with a long name: %s", got)
+	}
 	mouseTo(b, "#next-src .sode__last-text")
-	b.waitFor("the whole name in a tip", `[...document.querySelectorAll('.bl-tip')].some((n) => !n.hidden && n.textContent.includes('no room in the slot'))`)
+	b.waitFor("the whole name in a tip", `[...document.querySelectorAll('.bl-tip')].some((n) => !n.hidden && n.textContent.includes('`+longSrcName+`'))`)
 	b.check()
 }
 

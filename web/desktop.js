@@ -54,7 +54,7 @@ import { layout } from './layout.js';
 import { presetHost } from './presets.js';
 import { lastFill } from './historyrows.js';
 import { presetAdd } from './presetadd.js';
-import { savePreset, paintSaveButton } from './presetsave.js';
+import { savePreset } from './presetsave.js';
 import { keyConfirm } from './keyconfirm.js';
 import { showAll } from './showall.js';
 import { shortcutList } from './shortcuts.js';
@@ -405,7 +405,6 @@ function renderTally() {
     srcUnder.replaceChildren();
     return dstUnder.replaceChildren();
   }
-  const at = $('band').scrollTop;
   if (sel.src) {
     const uid = routerOfItem(sel.src);
     const levels = lvl.levels() || allLevels(uid);
@@ -440,7 +439,6 @@ function renderTally() {
       el('div', 'sode__under-list', ...ds.flatMap((d) => currentlyNodes(d, pickSrc, routeView() ? openConfirm : null))),
     );
   } else dstUnder.replaceChildren();
-  $('band').scrollTop = at;
 }
 
 const historyView = desktopHistory({
@@ -570,12 +568,11 @@ function paintTakes() {
   // Amber only with something to take (owner); empty, it stays live but plain, so a press still marks the box to fill.
   commitLook($('patch'), !t.ok && !t.disabled);
   $('patch').classList.toggle('bl-btn--ok', t.ok);
-  paintSaveButton($('save-preset'), saveWhy());
   paintTake();
 }
 
-// Save as preset (presetsave.js) saves what Take would take: the plan Take would confirm, from what the boxes hold now
-// and the staged routes. It sends nothing, picks no typed match, marks no box and moves no focus, so the boxes keep
+// The Grid popup's Save as preset (presetsave.js) saves the plan that Take would confirm, from what the boxes
+// hold now and the staged routes. It sends nothing, picks no typed match, marks no box and moves no focus, so the boxes keep
 // their plan. saveWhy is why there is nothing to save.
 const saveWhy = () =>
   presetAdd.active() ? 'Take adds to the preset now.' : takeState().disabled ? 'Nothing to save: the boxes are empty and no route is staged.' : '';
@@ -584,7 +581,7 @@ function takePlan() {
   const staged = stagedCount() ? stagedPlan(box) : null;
   return staged || (box && patchPlan(box.src, box.dsts, box.levels));
 }
-function saveAsPreset(back = $('save-preset')) {
+function saveAsPreset(back) {
   if (saveWhy()) return;
   const plan = takePlan();
   if (plan) savePreset(plan, back);
@@ -713,7 +710,6 @@ $('dst-add').addEventListener('click', () => addDst());
 setTip($('dst-add'), `Add destination (+, ${keyLabel('mod+enter')})`);
 $('patch').addEventListener('mousedown', (e) => e.preventDefault()); // keep focus where it was
 $('patch').addEventListener('click', () => patchNow());
-$('save-preset').addEventListener('click', () => saveAsPreset());
 $('clear-all').addEventListener('mousedown', (e) => e.preventDefault());
 $('clear-all').addEventListener('click', () => clearEverything());
 on('staged', paintTakes);
@@ -761,10 +757,7 @@ on('history', redrawHistory);
 on('protectedRows', redrawHistory);
 on('myRights', redrawHistory);
 on('conn', redrawHistory);
-on('result', (r) => {
-  $('result').replaceChildren(resultNode(r));
-  $('band').scrollTop = 0; // the result is the band's first part
-});
+on('result', (r) => $('result').replaceChildren(resultNode(r)));
 
 presetHost({
   active,

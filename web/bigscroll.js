@@ -12,7 +12,6 @@ export const SCROLLERS = [
   ['.sode-namepick__list', 'y', 'little'],
   ['.sode__menu', 'y'],
   ['.sode__found', 'y'],
-  ['.sode__band', 'y'],
   // The Protects and Tie lines tables: the kit's table has a floor width, so a narrow window scrolls them sideways.
   ['.sode__plist', 'xy'],
   ['.sode__tlist', 'xy'],

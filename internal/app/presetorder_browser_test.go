@@ -108,9 +108,7 @@ func TestChromePresetStripOrder(t *testing.T) {
 	// Save as preset: a new preset goes on the strip at the end.
 	popTyped(b, "src", "CAM 2")
 	popTyped(b, "dst", "DSM 1")
-	b.waitFor("Save as preset is on", `!document.getElementById('save-preset').disabled`)
-	b.eval(`document.getElementById('save-preset').click(); true`)
-	b.waitFor("the dialog opens", `!!document.getElementById('preset-save-name')?.offsetParent`)
+	savePresetOpen(b)
 	b.eval(`document.getElementById('preset-save-name').focus(); true`)
 	realKey(b, "Enter", "Enter", 13)
 	b.waitFor("the dialog closes", `!document.getElementById('preset-save')`)
