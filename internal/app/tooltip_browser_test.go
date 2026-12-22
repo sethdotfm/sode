@@ -74,10 +74,10 @@ func TestChromeTipsOverModalEdge(t *testing.T) {
 	b.eval(`document.getElementById('setup-take').click(); true`)
 	b.waitFor("the wizard", `!!document.getElementById('setup-dialog').offsetParent && document.getElementById('setup-wait').hidden`)
 	first.until("setupTaken")
-	// A row at the end of the wizard's modal body, with the tip lined up with the right edge of its button.
+	// A row at the end of the wizard's body, taller than the body's fixed height, so the body scrolls to it, with the tip lined up with the right edge of its button.
 	b.eval(`(() => {
 		const row = document.createElement('div');
-		row.style.cssText = 'display: flex; justify-content: flex-end';
+		row.style.cssText = 'align-items: flex-end; display: flex; height: 60rem; justify-content: flex-end';
 		row.innerHTML = '<button type="button" class="bl-btn bl-btn--outline" id="tip-last" data-sode-tip="Tip in the last row" data-sode-tip-pos="end">Last row</button>';
 		document.getElementById('setup-body').append(row);
 		row.scrollIntoView({ block: 'end' });

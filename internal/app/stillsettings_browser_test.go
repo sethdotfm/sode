@@ -37,6 +37,8 @@ func (p stillPage) stillAct(what, root, act, until string) {
 	p.t.Helper()
 	const boxes = `JSON.stringify([...document.querySelectorAll('%s')].flatMap((r) => [...r.querySelectorAll('button, input, select, a.bl-btn')])
 		.filter((e) => e.checkVisibility({ visibilityProperty: true })).map((e) => { const r = e.getBoundingClientRect(); return [e.id || e.textContent.trim().slice(0, 30), Math.round(r.left), Math.round(r.top + scrollY), Math.round(r.width), Math.round(r.height)].join(' '); }))`
+	// The side list is sticky, so a page that still scrolls to a pick moves it.
+	p.waitFor("the page holds still", `new Promise((r) => { const y = scrollY; setTimeout(() => r(y === scrollY), 200); })`)
 	was := p.eval(fmt.Sprintf(boxes, root))
 	p.eval(act)
 	p.waitFor(what, until)

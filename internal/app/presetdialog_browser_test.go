@@ -66,6 +66,9 @@ func TestChromePresetsDialogOpensOnBrokenEdit(t *testing.T) {
 	b.check()
 }
 
+// presetsSaved: the server has the preset. Save is also disabled while the save is on its way (aria-busy).
+const presetsSaved = `(document.getElementById('presets-save').disabled && !document.getElementById('presets-save').hasAttribute('aria-busy'))`
+
 // A click on a row edits it in place; Enter applies it to the table and Save writes it, with the dialog still open.
 // Remove and Type a route change the table too.
 func TestChromePresetsDialogEditRowAndSave(t *testing.T) {
@@ -94,7 +97,7 @@ func TestChromePresetsDialogEditRowAndSave(t *testing.T) {
 	realKey(b, "Enter", "Enter", 13)
 	b.waitFor("two routes", presetsRows+`.length === 2`)
 	b.eval(`document.getElementById('presets-save').click(); true`)
-	b.waitFor("saved, still open", `document.getElementById('presets-save').disabled && `+presetsOpen)
+	b.waitFor("saved, still open", presetsSaved+` && `+presetsOpen)
 	p, ok := savedPreset(a, "p2")
 	if !ok || len(p.Items) != 2 || len(p.Items[0].Dsts) != 1 || p.Items[0].Dsts[0].N != 4 || p.Items[1].Src.N != 1 || p.Items[1].Dsts[0].N != 6 {
 		t.Fatalf("Wall saved as %+v", p.Items)
@@ -103,7 +106,7 @@ func TestChromePresetsDialogEditRowAndSave(t *testing.T) {
 	b.eval(presetsRows + `[1].querySelector('.sode-preview__tail button').click(); true`)
 	b.waitFor("one route left", presetsRows+`.length === 1`)
 	b.eval(`document.getElementById('presets-save').click(); true`)
-	b.waitFor("saved again", `document.getElementById('presets-save').disabled`)
+	b.waitFor("saved again", presetsSaved)
 	if p, _ := savedPreset(a, "p2"); len(p.Items) != 1 {
 		t.Fatalf("Wall has %d items after Remove, want 1", len(p.Items))
 	}
