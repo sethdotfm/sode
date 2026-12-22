@@ -122,6 +122,10 @@ The order of the routers is the one Save key `routers/order` (section `routers`)
 
 - The Communication Log CSV download (`LOG_COLS` in `web/logfile.js`) names its reason column `reason`. Before the design review it was `for`. The owner kept the rename (2026-11-28). A script that reads the old `for` column must use `reason`.
 
+## Communication Log address (new, no retired word)
+
+- The `/log` page keeps its view in its query, so a bookmark opens the same view (`web/logurl.js`). The names are `show` (kind ids of the Show chips), `problems` (`1`), `source`, `destination` and `routers` (router UIDs). `range` is an uptime window id: `1h`, `6h`, `24h`, `7d` or `30d`. `from` and `to` are local times, as the From and To boxes show them. A `range` moves with the clock, so it has no `from` or `to`. A rename breaks old bookmarks.
+
 ## Close names that are not retired
 
 These carry no word from an `_Avoid_` line, so nothing is owed.
