@@ -69,3 +69,11 @@ export function presetRows(list, { keyOf, on, searching }) {
   const at = (r) => on.indexOf(`preset:${r.ref}`);
   return [...rows.filter((r) => r.on).sort((a, b) => at(a) - at(b)), ...rows.filter((r) => !r.on)];
 }
+
+// The columns of a preset route's level swatches. It finds the fewest rows of at most nine, then puts the same count in
+// each row. So 17 levels are 9 and 8, not 13 and 4.
+export const SWATCH_ROW_MAX = 9;
+export function evenCols(n, max = SWATCH_ROW_MAX) {
+  if (n <= 1) return 1;
+  return Math.ceil(n / Math.ceil(n / max));
+}

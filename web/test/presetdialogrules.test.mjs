@@ -1,7 +1,7 @@
 // The Presets dialog (presetdialog.js): its pure parts.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { freeName, dropRoute, unsavedGate, listMove, presetRows, NEW_NAME } from '../presetdialogrules.js';
+import { freeName, dropRoute, unsavedGate, listMove, presetRows, evenCols, NEW_NAME } from '../presetdialogrules.js';
 
 test('freeName: the name, else the name with 2, 3 and so on, case ignored and at most 32 characters', () => {
   assert.equal(freeName('Studio', []), 'Studio');
@@ -77,4 +77,16 @@ test('presetRows: a search keeps the rank order', () => {
       ['user:b', true],
     ],
   );
+});
+
+test('evenCols: rows of swatches split as evenly as they can, at most nine to a row', () => {
+  assert.equal(evenCols(0), 1);
+  assert.equal(evenCols(1), 1);
+  assert.equal(evenCols(9), 9);
+  assert.equal(evenCols(10), 5);
+  assert.equal(evenCols(16), 8);
+  assert.equal(evenCols(17), 9);
+  assert.equal(evenCols(18), 9);
+  assert.equal(evenCols(19), 7);
+  assert.equal(evenCols(64), 8);
 });

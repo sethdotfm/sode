@@ -1,6 +1,7 @@
 package app
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -149,5 +150,67 @@ func TestChromePresetsDialogShiftEnterFills(t *testing.T) {
 	b.waitFor("Studio", presetsName+` === 'Studio'`)
 	realKeyMods(b, "Enter", "Enter", 13, modShift)
 	b.waitFor("the boxes hold Studio's route", presetsShut+` && document.getElementById('src').value.includes('`+simSrcName+`') && document.getElementById('confirm').hidden`)
+	b.check()
+}
+
+// A route row in view shows its levels as small swatches, the History bar's size, and each number still fits its
+// swatch. The main page's level picks keep their full size.
+func TestChromePresetsDialogSmallLevels(t *testing.T) {
+	b, _ := presetsDialogApp(t)
+	openPresetsMore(b)
+	b.waitFor("Studio selected", presetsName+` === 'Studio'`)
+	if n := b.eval(`document.querySelectorAll('#presets .sode-presets__routes .sode-level').length`); n == float64(0) {
+		t.Fatalf("no level swatches in the row: %v", b.eval(presetsRows+`[0].outerHTML`))
+	}
+	b.shot("view")
+	var got struct {
+		Swatch, Pick float64
+		Cut          int
+	}
+	raw := b.eval(`JSON.stringify((() => {
+		const sw = [...document.querySelectorAll('#presets .sode-presets__routes .sode-level')];
+		const pick = document.querySelector('#patch-view .sode-level');
+		return {
+			swatch: sw[0].getBoundingClientRect().width,
+			pick: pick ? pick.getBoundingClientRect().width : 0,
+			cut: sw.filter((s) => s.scrollWidth > s.clientWidth + 1).length,
+		};
+	})())`)
+	if err := json.Unmarshal([]byte(raw.(string)), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Pick == 0 || got.Swatch >= got.Pick*0.75 {
+		t.Errorf("a view swatch is %.1f px wide and a main page pick %.1f px; want the swatch clearly smaller", got.Swatch, got.Pick)
+	}
+	if got.Cut > 0 {
+		t.Errorf("%d swatch numbers do not fit their swatch", got.Cut)
+	}
+	// Wall takes all 17 levels: two even rows, 9 and 8, each number in the middle of its swatch.
+	b.eval(`[...document.querySelectorAll('#presets-list [role="option"]')].find((r) => r.textContent.includes('Wall')).click(); true`)
+	b.waitFor("Wall's swatches", presetsName+` === 'Wall' && document.querySelectorAll('#presets .sode-presets__routes tbody tr:first-child .sode-level').length === 17`)
+	var wall struct {
+		Rows   []int
+		OffMid float64
+	}
+	raw = b.eval(`JSON.stringify((() => {
+		const sw = [...document.querySelectorAll('#presets .sode-presets__routes tbody tr:first-child .sode-level')];
+		const rows = new Map();
+		let off = 0;
+		for (const s of sw) {
+			const r = s.getBoundingClientRect(), n = s.querySelector('.sode-level__num').getBoundingClientRect();
+			rows.set(Math.round(r.top), (rows.get(Math.round(r.top)) || 0) + 1);
+			off = Math.max(off, Math.abs((n.top - r.top) - (r.bottom - n.bottom)));
+		}
+		return { rows: [...rows.values()], offMid: off };
+	})())`)
+	if err := json.Unmarshal([]byte(raw.(string)), &wall); err != nil {
+		t.Fatal(err)
+	}
+	if len(wall.Rows) != 2 || wall.Rows[0] != 9 || wall.Rows[1] != 8 {
+		t.Errorf("17 swatches in rows %v, want [9 8]", wall.Rows)
+	}
+	if wall.OffMid > 1 {
+		t.Errorf("a swatch number is %.1f px off the middle", wall.OffMid)
+	}
 	b.check()
 }

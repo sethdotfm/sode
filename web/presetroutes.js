@@ -8,6 +8,7 @@ import { el, icon, setTip, routerData } from './core.js';
 import { btn, labeled } from './formbits.js';
 import { parseLevels } from './levelview.js';
 import { presetPlan, planBlocked, takePreview, PREVIEW_DRAW } from './plans.js';
+import { evenCols } from './presetdialogrules.js';
 import { previewEditNodes } from './preview.js';
 import { across } from './presetref.js';
 import { rowFromItem, parseRow, chooseTies, blankRow, levelRange, SRC_EXAMPLE, DST_EXAMPLE } from './presetrow.js';
@@ -17,6 +18,19 @@ let seq = 0;
 
 // hooks: note(text, error), changed() after each change of the items, readOnly(), focusOut() when the editor should
 // give focus back (an Esc).
+// The routes in view show their levels as small swatches (sode-level--sm) in even rows: 17 levels are 9 and 8, not
+// 13 and 4. A router with one level shows the words "All levels", which stay as they are.
+const ROUTE_DRAW = {
+  ...PREVIEW_DRAW,
+  bar: (levels, row) => {
+    const bar = PREVIEW_DRAW.bar(levels, row);
+    if (!bar.classList.contains('sode-preview__levels')) return bar;
+    bar.style.setProperty('--sode-swatch-cols', String(evenCols(bar.children.length)));
+    for (const s of bar.children) s.classList.add('sode-level--sm');
+    return bar;
+  },
+};
+
 export function routesView({ note, changed, readOnly }) {
   const id = `sode-presets-routes-${++seq}`;
   const node = el('div', { class: 'sode-presets__routes', id });
@@ -50,7 +64,7 @@ export function routesView({ note, changed, readOnly }) {
     if (editing?.fresh) parts.push({ i: items.length, take: { routes: [], out: [] } });
     const ro = readOnly();
     node.replaceChildren(
-      ...previewEditNodes(takeOf(planOf(items)), parts, PREVIEW_DRAW, {
+      ...previewEditNodes(takeOf(planOf(items)), parts, ROUTE_DRAW, {
         label: 'Routes of the preset',
         edit: (part) => (editing && editing.i === part.i ? editorRow() : null),
         tail: (row, part) => (ro ? '' : removeBtn(row, part)),

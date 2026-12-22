@@ -758,6 +758,14 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note 
 .sode-presets__row {
   cursor: pointer;
 }
+/* A route in view shows its levels as small swatches, the History bar's size, so a long preset stays easy to scan.
+   presetroutes.js gives the column count (--sode-swatch-cols) so the rows are even; a narrow cell still wraps more.
+   The row in edit has the typed Levels box and no swatches. */
+.sode-presets__routes .sode-preview__levels {
+  --sode-level-size: calc((var(--bl-control-h) - var(--bl-space-1)) / 2);
+  --sode-level-pad: 0;
+  max-width: calc(var(--sode-swatch-cols, 9) * var(--sode-level-size) + (var(--sode-swatch-cols, 9) - 1) * var(--bl-space-1));
+}
 .sode-preview__tail {
   text-align: end;
   white-space: nowrap;

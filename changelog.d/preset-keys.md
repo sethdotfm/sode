@@ -3,3 +3,4 @@
 - Changed: Alt+1 to 9 (Option on a Mac) open the confirm of the first nine presets on the strip, by position. Enter takes. Alt+Shift+1 to 9 fill the boxes from it. The tip of a preset chip shows the routes it will change.
 - Changed: The Presets dialog list has one short line for each preset, so a long list is easy to read. The dialog's fields, footer and routes line up.
 - Fixed: On a Mac, Option with a digit on an empty key types its character again.
+- Changed: In the Presets dialog, a route shows its levels as small swatches in even rows, with the numbers in the middle and not bold.
