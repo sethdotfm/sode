@@ -124,7 +124,7 @@ The order of the routers is the one Save key `routers/order` (section `routers`)
 
 ## Communication Log address (new, no retired word)
 
-- The `/log` page keeps its view in its query, so a bookmark opens the same view (`web/logurl.js`). The names are `show` (kind ids of the Show chips), `problems` (`1`), `source`, `destination` and `routers` (router UIDs). `range` is an uptime window id: `1h`, `6h`, `24h`, `7d` or `30d`. `from` and `to` are local times, as the From and To boxes show them. A `range` moves with the clock, so it has no `from` or `to`. A rename breaks old bookmarks.
+- The `/log` page keeps its view in its query, so a saved address opens the same view (`web/logurl.js`). The names are `show` (kind ids of the Show chips), `problems` (`1`), `source`, `destination` and `routers` (router UIDs). `range` is an uptime window id: `1h`, `6h`, `24h`, `7d` or `30d`. `from` and `to` are local times, as the From and To boxes show them. A `range` moves with the clock, so it has no `from` or `to`. A rename breaks old saved addresses.
 
 ## Close names that are not retired
 
@@ -222,6 +222,28 @@ These carry no word from an `_Avoid_` line, so nothing is owed.
   - Cell `color` and `tone` on a display cell (`current`, `panelName`, `instanceName`, `pageName` or `info`): `color` is `#rrggbb` in lower case. `tone` is `solid` (Saturated in the Cell tab) or absent for Muted, and it needs a color. Push, Copy, a copied block, export and import keep both.
 
   `hideText` is true to hide the text under artwork, false only to show it against the item's Default artwork, and removed to follow the default. Level subsets show as lit level buttons in the editor (the main page's picker), and the stored `levels` stay as before (removed for every level). `art` holds `icon:<name>`, `lib:<id>` (an Icon library icon; an id the library does not hold saves and draws nothing) or an artwork id. `artB` is Icon B, one of `0` to `16` or `A` to `Z`, drawn beside Icon A. It is removed when cleared, and a cell without it loads as before.
+
+## Preset keys (new, no retired word)
+
+The owner approved `presetKeys` and `sode-preset-keys` on the Presets rework (phase 2). GLOSSARY.md, Preset key. Some names below follow from that change, but the owner did not name them. These are `presetKeysResult`, the Communication Log reason `presetKeys`, and `presetKeys` in presets.yaml and browser.yaml. They wait for the owner to confirm them.
+
+- Config key `presetKeys` in `config.yaml`, the hello and the `presets` message: Everyone's key map, a list of `key` (1 to 9) and `preset` (`preset:<scope>:<id>`). The same key on the profile (`Profile.presetKeys`, users.yaml and the `profile` message) is the Me map. A Me map is never in the hello.
+- Socket message `presetKeys` both ways (Everyone's map, a Trusted user or an Administrator), its answer `presetKeysResult`, and `presetKeys` on `profileSave`. The Communication Log reason `presetKeys`.
+- `localStorage` key `sode-preset-keys`: This browser's key map, in the same form.
+- Export file: `presetKeys` in presets.yaml (Everyone's, for the presets in the file), in the profile (Me) and in browser.yaml (This browser).
+
+## Removed lists of links
+
+The owner approved these removals on the Presets rework (phase 2). Two of them follow from the approved removals, but the owner did not name them. These are the export file category and the key in the `filterSets` message. They wait for the owner to confirm them. Preset keys took the place of the three lists (GLOSSARY.md, Preset key). v2 reads no old value, so nothing converts them. Web addresses in the lists have no new place yet.
+
+| Removed name | Where | What happens to an old value |
+| --- | --- | --- |
+| `bookmarks` | `config.yaml`, the hello's `cfg`, the `presets` and `filterSets` messages | `config.yaml` loads it as nothing and no later write carries it (`retiredKeys` in `internal/config/keepextra.go`) |
+| `bookmarks` of a profile | `config.yaml` (`users[].profile`), the `profile` message, `profileSave` | as the config key (`retiredProfileKeys`) |
+| `bookmarks`, `bookmarksResult` | socket messages | the server has no rule for them; the Communication Log reason `bookmarks` goes too |
+| `sode-bookmarks` | `localStorage` | `prepaint.js` removes it |
+| `bookmarks.yaml`, the `bookmarks` category | the export file | an import names `bookmarks.yaml` as unknown and reads nothing from it (`retiredEntries` in `internal/app/exportload.go`) |
+| `bookmarks` of a profile, and of browser.yaml | the export file | an import drops it: an unknown key of users.yaml, and a key of browser.yaml that the page does not read |
 
 ## Role colors (new, no retired word)
 

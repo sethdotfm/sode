@@ -246,14 +246,14 @@ func TestChromeLogPhoneLayout(t *testing.T) {
 	b.check()
 }
 
-// The view is in the address (logurl.js). A bookmark opens the same filters and range. Each change goes to the
+// The view is in the address (logurl.js). A saved address opens the same filters and range. Each change goes to the
 // address, so a reload keeps it. A bare /log then uses this browser's saved filter and writes it to the address.
 func TestChromeLogViewInAddress(t *testing.T) {
 	b := startBrowser(t)
 	url := logTableURL(t)
 	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 1920, "height": 1080, "deviceScaleFactor": 1, "mobile": false})
 	b.open(url + "/log?show=link,api&problems=1&source=1-4&range=6h")
-	b.waitFor("the bookmark's view", `(() => {
+	b.waitFor("the saved address's view", `(() => {
 		const on = [...document.querySelectorAll('#log-kinds [aria-pressed="true"], #log-uptime-presets [aria-pressed="true"]')].map((x) => x.textContent).join();
 		return on === '6 hours,API,Router link,Problems only' && document.getElementById('log-src').value === '1-4' && !!document.getElementById('log-from').value
 			&& /, 6 hours: Recorded /.test(document.getElementById('log-uptime-bars').getAttribute('aria-label') || '');

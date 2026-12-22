@@ -8,7 +8,6 @@ export const CATEGORIES = [
   ['users', 'Users'],
   ['presets', 'Presets'],
   ['filterSets', 'Filter sets'],
-  ['bookmarks', 'Bookmarks'],
   ['panels', 'Panels'],
   ['artwork', 'Artwork'],
   ['apiClients', 'API clients'],
@@ -21,8 +20,7 @@ export const OWN_CATEGORIES = [
   ['presets', 'Presets'],
   ['filterSets', 'Filter sets'],
 ];
-// Greyed in the own dialog. The keys are the file's categories, so presets, filterSets and bookmarks here are
-// Everyone's.
+// Greyed in the own dialog. The keys are the file's categories, so presets and filterSets here are Everyone's.
 export const ADMIN_ONLY = [
   ['settings', 'Settings'],
   ['routers', 'Routers'],
@@ -30,7 +28,6 @@ export const ADMIN_ONLY = [
   ['users', 'Users'],
   ['presets', 'Everyone presets'],
   ['filterSets', 'Everyone filter sets'],
-  ['bookmarks', 'Everyone bookmarks'],
   ['panels', 'Panels'],
   ['artwork', 'Artwork'],
   ['apiClients', 'API clients'],
@@ -63,8 +60,8 @@ export function ownBody(pick) {
   return body;
 }
 
-// Everyone bookmarks has one item, the whole list, with the id 'bookmarks'. Tie lines are picked by id.
-export const ITEM_CATS = ['tieLines', 'users', 'presets', 'filterSets', 'bookmarks', 'panels', 'artwork', 'apiClients'];
+// Tie lines are picked by id.
+export const ITEM_CATS = ['tieLines', 'users', 'presets', 'filterSets', 'panels', 'artwork', 'apiClients'];
 
 export const KIND_LABEL = { panel: 'Panel', template: 'Template', checkpointSet: 'Checkpoint set', default: 'Default artwork', icon: 'Icon' };
 

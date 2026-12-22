@@ -69,9 +69,9 @@ const CHIP_PROPS = (p, v) =>
 const CHIP_ALLOW = {
   'gridpopup.css .sode-gridpop__band .sode-gridpop__act:not(.bl-btn--lg) height':
     "the Grid popup's staged count chip is as high as the band's buttons beside it",
-  'history.css .sode__presets .sode__set min-height': 'a Bookmark chip is pressed live, so it is as high as a button',
+  'history.css .sode__presets .sode__set min-height': 'a preset chip is pressed live, so it is as high as a button',
   'history.css :where(:root:not([data-layout="phone"]) #patch-view) :is(.sode__presets, .sode__sets-bar) .sode__set min-height':
-    'on the desktop patch page the Bookmark and filter set chips are as high as the action buttons beside them',
+    'on the desktop patch page the preset and filter set chips are as high as the action buttons beside them',
   'log.css [data-bl-layout="phone"] .sode-log__chip min-height': 'a /log filter chip on the phone is a touch target, as high as a control',
 };
 test('only sodeparts.css sets the height, rim and radius of a chip, but for CHIP_ALLOW', () => {

@@ -12,7 +12,19 @@ func (a *App) SavePresets(c *client, presets []config.Preset) error {
 	return a.saveList(c, func(cur *config.Config) error {
 		was := cur.Presets
 		cur.Presets = a.namePresets(*cur, cur.DefaultRouter().UID, config.WithPresetExtras(presets, cur.Presets))
-		cur.Bookmarks = config.RenamedPresetBookmarks(cur.Bookmarks, "global", was, cur.Presets)
+		cur.PresetKeysAfterEveryoneSave(was, c.userID())
+		return nil
+	})
+}
+
+// SavePresetKeys saves Everyone's key map (GLOSSARY.md, Preset key) for a Trusted user or an Administrator. A
+// user's Me map rides profileSave. config.Validate refuses a bad one (PresetKeysProblem).
+func (a *App) SavePresetKeys(c *client, list []config.PresetKey) error {
+	if list == nil {
+		list = []config.PresetKey{}
+	}
+	return a.saveList(c, func(cur *config.Config) error {
+		cur.PresetKeys = config.ClonePresetKeys(list)
 		return nil
 	})
 }

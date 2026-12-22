@@ -7,7 +7,6 @@
       "takeCap": 4
     },
     "autoLockMinutes": 0,
-    "bookmarks": [],
     "browserDefaults": {
       "clock": "24",
       "density": "2",
@@ -43,6 +42,7 @@
     },
     "pinWaits": true,
     "presetColor": "",
+    "presetKeys": [],
     "presets": [],
     "publicPanels": true,
     "requireHttps": false,

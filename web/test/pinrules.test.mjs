@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { PINS_MAX, pinsProblem, cleanPins, addPin, removePin, togglePin, movePin, pinRows, missingRow } from '../pinrules.js';
+import { PINS_MAX, rowKeyOK, pinsProblem, cleanPins, addPin, removePin, togglePin, movePin, pinRows, missingRow } from '../pinrules.js';
 
 // The Go tests read the same cases (internal/config/palette_test.go).
 const cases = JSON.parse(readFileSync(new URL('./pin_cases.json', import.meta.url), 'utf8')).cases;
@@ -72,4 +72,13 @@ test('pinRows: the saved order; a gone row is a grey Missing row once the rows a
     ['page:log', 'preset:global:a1'],
   );
   assert.equal(missingRow('filterSet:user:f1').label, 'Filter set');
+});
+
+test('rowKeyOK: a known kind, a colon and at most 120 characters', () => {
+  assert.equal(rowKeyOK('page:log'), true);
+  assert.equal(rowKeyOK('log'), false);
+  assert.equal(rowKeyOK('secret:x'), false);
+  assert.equal(rowKeyOK(`page:${'x'.repeat(115)}`), true);
+  assert.equal(rowKeyOK(`page:${'x'.repeat(116)}`), false);
+  assert.equal(rowKeyOK(7), false);
 });

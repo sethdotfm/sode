@@ -428,7 +428,7 @@ type inMsg struct {
 	Prefs        map[string]string  `json:"prefs"`
 	FilterSets   []config.FilterSet `json:"filterSets"`
 	Presets      []config.Preset    `json:"presets"`
-	Bookmarks    []config.Bookmark  `json:"bookmarks"`    // bookmarks (Everyone), profileSave (Me)
+	PresetKeys   []config.PresetKey `json:"presetKeys"`   // presetKeys (Everyone), profileSave (Me)
 	TieLines     []config.TieLine   `json:"tieLines"`     // tieLines: the whole list
 	PalettePicks []string           `json:"palettePicks"` // profileSave: the Palette's last picks
 	PalettePins  []string           `json:"palettePins"`  // profileSave: the Palette pins in Me

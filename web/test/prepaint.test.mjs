@@ -97,6 +97,14 @@ test('prepaint sets no accent and drops the kept accent of the removed page bord
   }
 });
 
+test('prepaint drops sode-bookmarks, a removed key, on every page', () => {
+  for (const only of [undefined, 'theme']) {
+    const ds = run({ own: { 'sode-bookmarks': '[{"url":"https://example.com/","label":"Docs"}]', 'sode-palette-pins': '["page:log"]' }, only });
+    assert.equal(ds.store.has('sode-bookmarks'), false);
+    assert.equal(ds.store.has('sode-palette-pins'), true);
+  }
+});
+
 // The kit's prefs.js sets them on <html>, also on a page with data-only="theme". Sode puts only the theme there first,
 // since the kit changes it after the first frame.
 test('prepaint gives the kit the theme, scale and density, on every page', () => {

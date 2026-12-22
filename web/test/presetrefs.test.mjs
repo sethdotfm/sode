@@ -91,7 +91,7 @@ test('an item across routers keeps its tie lines', async () => {
   assert.deepEqual(itemPlain(stored.items[0]), { src: 1, dsts: [3], levels: [1], ties: ['t1'] });
 });
 
-test('a rename keeps the id, so a bookmark key still finds the preset', async () => {
+test('a rename keeps the id, so a row key still finds the preset', async () => {
   const m = await setup();
   m.saveLocalPreset({ name: 'Mine', items: [{ src: 0, dsts: [0], levels: [] }] });
   const mine = m.findPreset('local', 'Mine');

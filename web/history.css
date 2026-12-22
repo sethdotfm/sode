@@ -577,20 +577,9 @@
 html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note {
   display: none !important;
 }
-/* The Option+number of a Bookmark: it shows after the name while Option is held (html[data-alt]). The chip keeps its
-   room, so it does not change size. */
+/* The digit of a Preset key: always shown, before the preset's name (presetstrip.js). */
 .sode__chip-key {
-  margin-inline-start: var(--bl-space-2);
-  opacity: 0;
   pointer-events: none;
-  transition:
-    opacity var(--bl-motion-normal) var(--bl-ease),
-    visibility var(--bl-motion-normal);
-  visibility: hidden;
-}
-html[data-alt] .sode__chip-key {
-  opacity: 1;
-  visibility: visible;
 }
 
 :is(.sode__keyed, .sode__search-box):has(> .sode__key-note) > .bl-input {
@@ -628,8 +617,8 @@ html[data-alt] .sode__chip-key {
   margin: var(--bl-space-3) 0;
   width: 100%;
 }
-/* The heading is the kit's section title, on a row of its own over the rule, as History's is. Under it, one row: Edit,
-   All presets, then the bookmark chips, which take the rest of the row. */
+/* The heading is the kit's section title, on a row of its own over the rule, as History's is. Under it, one row: the
+   preset chips, then More, which never scrolls out of sight. */
 #patch-view .sode__presets {
   flex-wrap: wrap;
   row-gap: 0;
@@ -647,7 +636,7 @@ html[data-alt] .sode__chip-key {
 .sode__presets .sode__set {
   min-height: var(--bl-control-h);
 }
-/* The bookmark chips and filter set chips are pressed live, so on the desktop patch page they are an action high, as
+/* The preset chips and filter set chips are pressed live, so on the desktop patch page they are an action high, as
    the buttons beside them are (base.css). One text size for the chips and those buttons. */
 :where(:root:not([data-layout="phone"]) #patch-view) :is(.sode__presets, .sode__sets-bar) .sode__set {
   min-height: var(--sode-h-action);
@@ -894,129 +883,6 @@ html[data-alt] .sode__chip-key {
 }
 .sode__set .sode__status-badge {
   margin-inline-start: var(--bl-space-1);
-}
-.sode-bm__add {
-  display: flex;
-  flex-direction: column;
-  gap: var(--bl-space-3);
-}
-.sode-bm__add-row {
-  align-items: flex-end;
-  display: flex;
-  gap: var(--bl-space-2);
-}
-.sode-bm__add[hidden],
-.sode-bm__add-row[hidden],
-.sode-bm__count[hidden] {
-  display: none;
-}
-.sode-bm__add-row > .sode-bm__url {
-  flex: 2 1 16em;
-}
-.sode-bm__add-row > .sode-bm__scope {
-  flex: 0 1 20em;
-}
-.sode-bm__add > .sode__hint {
-  margin: 0;
-}
-.sode-bm__pick {
-  align-items: flex-start;
-  flex: none;
-}
-.sode-bm__count {
-  align-self: center;
-  margin-inline-start: auto;
-}
-/* One grid for all rows (subgrid), so the ticks and buttons line up from row to row. */
-.sode-bm__list {
-  column-gap: var(--bl-space-3);
-  display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr) max-content auto auto auto;
-  list-style: none;
-  margin: 0;
-  padding: var(--bl-space-2) 0 0;
-}
-.sode-bm__row {
-  align-items: center;
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  min-height: var(--bl-control-h);
-  padding: var(--bl-space-1) var(--bl-space-2);
-}
-
-.sode-bm__empty {
-  grid-column: 1 / -1;
-  padding: var(--bl-space-2);
-}
-.sode-bm__opts,
-.sode-bm__tools {
-  display: contents;
-}
-.sode-bm__row[draggable="true"] {
-  cursor: grab;
-}
-
-.sode-bm__grip {
-  display: inline-flex;
-}
-.sode-bm__grip svg {
-  pointer-events: none;
-}
-.sode-bm__main {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--bl-space-1) var(--bl-space-2);
-  min-width: 0;
-}
-.sode-bm__name {
-  overflow-wrap: anywhere;
-}
-.sode-bm__name.bl-input {
-  flex: 1 1 12em;
-  min-width: 0;
-}
-.sode-bm__what {
-  flex-basis: 100%;
-  overflow-wrap: anywhere;
-}
-@media (max-width: 599.98px) {
-  .sode-bm__add-row {
-    flex-wrap: wrap;
-  }
-  .sode-bm__list {
-    display: flex;
-    flex-direction: column;
-  }
-  .sode-bm__row {
-    column-gap: var(--bl-space-2);
-    grid-template-areas: "grip key main tools" ". . opts opts";
-    grid-template-columns: auto auto minmax(0, 1fr) auto;
-    row-gap: var(--bl-space-1);
-  }
-  .sode-bm__grip {
-    grid-area: grip;
-  }
-  .sode-bm__row > .sode__preset-key {
-    grid-area: key;
-  }
-  .sode-bm__main {
-    grid-area: main;
-  }
-  .sode-bm__opts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--bl-space-2) var(--bl-space-4);
-    grid-area: opts;
-  }
-  .sode-bm__opts > :empty {
-    display: none;
-  }
-  .sode-bm__tools {
-    display: flex;
-    grid-area: tools;
-  }
 }
 
 /* History width steps. Each Density has two, in rem, so they hold at every Scale (a container query's rem is the

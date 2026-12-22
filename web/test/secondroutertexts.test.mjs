@@ -34,7 +34,7 @@ const level = (ui, from = 1) => ({ ui, wire: ui - 1, label: String(ui - 1 + from
 const hello = {
   t: 'hello',
   version: '',
-  cfg: { filterSets: [], presets: [], bookmarks: [] },
+  cfg: { filterSets: [], presets: [] },
   routers: [
     {
       uid: 'aaa',

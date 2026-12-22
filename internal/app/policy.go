@@ -167,11 +167,11 @@ var policy = map[string]rule{
 			a.replyOp(c, "filterSets", id, len(sets), "set", a.SaveFilterSets(c, sets))
 		}(m.Sets, m.ID)
 	}},
-	"bookmarks": {crit: critNever, role: config.RoleTrusted, op: "bookmarks", write: true, handle: func(a *App, c *client, m *inMsg) {
-		go func(list []config.Bookmark, id int) {
+	"presetKeys": {crit: critNever, role: config.RoleTrusted, op: "presetKeys", write: true, handle: func(a *App, c *client, m *inMsg) {
+		go func(list []config.PresetKey, id int) {
 			defer m.finish()
-			a.replyOp(c, "bookmarks", id, len(list), "bookmark", a.SaveBookmarks(c, list))
-		}(m.Bookmarks, m.ID)
+			a.replyOp(c, "presetKeys", id, len(list), "preset key", a.SavePresetKeys(c, list))
+		}(m.PresetKeys, m.ID)
 	}},
 	// Settings > Routers > Tie lines (tielines.go): the whole list, Administrator only.
 	"tieLines": {crit: critNever, role: config.RoleAdministrator, op: "tieLines", write: true, handle: func(a *App, c *client, m *inMsg) {

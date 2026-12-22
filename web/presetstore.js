@@ -1,10 +1,12 @@
-// In memory items are numbers (UI levels, [] = default levels). The hidden id survives a rename, so bookmarks name a preset by it.
+// In memory items are numbers (UI levels, [] = default levels). The hidden id survives a rename, so Preset keys name a preset by it.
 
 import { S, on, onMsg, emit, off, search, routerData } from './core.js';
 import { readJSON, writeJSON } from './store.js';
 import { profile, profileName } from './profile.js';
 import { itemNums, itemPlain, itemRefs, newPresetId, storedItemNums, across } from './presetref.js';
 import { typedPrefix, prefixOf } from './routerprefix.js';
+import { resolveKeys, withNewKey, followMove, dropKeys, presetRef, refScope } from './presetkeyrules.js';
+import { localKeys, putLocalKeys, keysIn, ownKeyScope, keyMapOf, refRules } from './presetkeymaps.js';
 
 // Limits the server enforces too (internal/config/presets.go); test/preset_cases.json keeps the
 // two from drifting.
@@ -128,11 +130,15 @@ export function replacePreset(list, s, old = '') {
 }
 
 export function saveLocalPreset(s, old = '') {
-  writeJSON(KEY, replacePreset(localPresets(), s, old).map(withId));
+  const was = new Set(localPresets().map((x) => x.id));
+  const list = replacePreset(localPresets(), s, old).map(withId);
+  writeJSON(KEY, list);
+  const added = list.find((x) => !was.has(x.id));
+  if (added) keyNewLocal(added.id);
   emit('presets');
 }
 // As the server's WithPresetExtras: an entry without an id gets the id of this browser's preset
-// of its name. That id must be free in the list. So a Replace import keeps its bookmarks.
+// of its name. That id must be free in the list. So a Replace import keeps its Preset keys.
 export function putLocalPresets(list) {
   const was = localPresets();
   const taken = new Set(list.map((s) => s.id).filter(Boolean));
@@ -144,14 +150,38 @@ export function putLocalPresets(list) {
     return { ...s, id: old.id };
   });
   writeJSON(KEY, kept.length ? kept.map(saved).map(withId) : null);
+  const ids = new Set(localPresets().map((x) => x.id));
+  putLocalKeys(localKeys().filter((k) => refScope(k.preset)?.scope !== 'local' || ids.has(refScope(k.preset).id)));
   emit('presets');
 }
 export function deleteLocalPreset(name) {
+  const gone = localPresets().find((s) => s.name.toLowerCase() === name.toLowerCase());
   const list = localPresets()
     .filter((s) => s.name.toLowerCase() !== name.toLowerCase())
     .map(saved);
   writeJSON(KEY, list.length ? list : null);
+  if (gone) keyGoneLocal(gone.id);
   emit('presets');
+}
+
+// This browser's Preset keys follow its presets (presetkeyrules.js). A move copies first and deletes after, so a
+// preset with the same id in another scope is the same preset.
+const otherScope = (id) => ['global', 'user'].find((scope) => presetsIn(scope).some((p) => p.id === id));
+// A new preset takes the lowest free key, unless the person is signed in and sees no This browser keys. One moved in
+// keeps the key it had.
+function keyNewLocal(id) {
+  const ref = presetRef('local', id);
+  const from = otherScope(id);
+  const { exists, live } = refRules(presetsIn);
+  if (from) return putLocalKeys(followMove(localKeys(), keysIn(from), exists, presetRef(from, id), ref));
+  if (!keyMapOf('local')) return;
+  putLocalKeys(withNewKey(localKeys(), resolveKeys(keysIn(ownKeyScope()), keysIn('global'), live), exists, ref));
+}
+// A delete takes its key away; a move out takes the key with it.
+function keyGoneLocal(id) {
+  const ref = presetRef('local', id);
+  const to = otherScope(id);
+  putLocalKeys(to ? followMove(localKeys(), [], refRules(presetsIn).exists, ref, presetRef(to, id)) : dropKeys(localKeys(), ref));
 }
 
 // Matches keep their order among equal scores.
@@ -338,8 +368,12 @@ export function itemsFromEntries(entries) {
 }
 
 onMsg('presets', (m) => {
-  // A rename changes the names of Everyone's bookmarks on the preset in the same save.
-  S.cfg = { ...S.cfg, presets: m.presets, ...(Array.isArray(m.bookmarks) ? { bookmarks: m.bookmarks } : {}) };
+  // A new or deleted preset changes Everyone's Preset keys in the same save.
+  S.cfg = {
+    ...S.cfg,
+    presets: m.presets,
+    ...(Array.isArray(m.presetKeys) ? { presetKeys: m.presetKeys } : {}),
+  };
   emit('presets');
 });
 on('helloData', () => emit('presets'));

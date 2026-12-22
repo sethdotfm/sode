@@ -41,7 +41,6 @@ const ALLOW = {
   'tiepicker.js': { commit: 2, why: 'the Take of the Tie line picker' },
   'tieconfirm.js': { commit: 2, why: 'the Take of the tie confirm page' },
   'mobilehistory.js': { commit: 2, why: "the phone's Undo and Redo sheet buttons (an Undo swipe is amber)" },
-  'bookmarkeditor.js': { commit: 1, why: 'Save while the Bookmarks have unsaved edits' },
   'presets.js': { commit: 2, why: 'Save while a preset has unsaved edits; Save of a copy' },
   'presetsave.js': { commit: 1, why: 'Save in the Save as preset dialog' },
   'filters.js': { commit: 2, why: 'Save while a filter set has unsaved edits' },

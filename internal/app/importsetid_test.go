@@ -32,7 +32,7 @@ func TestImportMatchesFilterSetByID(t *testing.T) {
 		t.Fatalf("another install matches by name: %+v", it)
 	}
 
-	// Use new on a renamed set writes the file's set over it and keeps its id, so bookmarks on it still work.
+	// Use new on a renamed set writes the file's set over it and keeps its id, so what names it still works.
 	lifeCommit(t, a, func(cfg *config.Config) {
 		cfg.FilterSets = []config.FilterSet{{ID: "set1", Name: "Cameras", Src: "CAM 2"}, {ID: "set2", Name: "Desk", Src: "VT"}}
 	})

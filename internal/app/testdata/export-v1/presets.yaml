@@ -5,3 +5,5 @@ presets:
       - src: {router: A, n: 0, shown: "1", name: CAM 1}
         dsts: [{n: 0, shown: "1", name: MON 1}]
         levels: [1, 2]
+presetKeys:
+  - {key: 2, preset: "preset:global:pr-0001"}

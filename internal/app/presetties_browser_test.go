@@ -34,7 +34,7 @@ func TestChromePresetTieConfirm(t *testing.T) {
 		}
 		c.Presets = []config.Preset{{ID: "far", Name: "Far", Items: []config.PresetItem{{
 			Src: config.Ref{Router: uids[0], N: simSrc}, Dsts: []config.Ref{{Router: uids[1], N: 2}}, Levels: []int{1}, Ties: []string{tie2}}}}}
-		c.Bookmarks = []config.Bookmark{{Key: "preset:global:far", Label: "Far"}}
+		c.PresetKeys = []config.PresetKey{{Key: 1, Preset: "preset:global:far"}}
 	})
 	// TIE 2 carries source 1 on every level of A, and someone Protects its upstream destination.
 	body := fmt.Sprintf(`{"routes":[{"src":{"router":%q,"n":1},"dst":{"router":%q,"n":6},"levels":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17]}]}`, uids[0], uids[0])
@@ -47,7 +47,7 @@ func TestChromePresetTieConfirm(t *testing.T) {
 	}
 
 	b.open(srv.URL + "/")
-	const chip = `[...document.querySelectorAll('#patch-view [data-presets] .sode__set')].find((c) => c.textContent.startsWith('Far'))`
+	const chip = `[...document.querySelectorAll('#patch-view [data-presets] .sode__set')].find((c) => c.textContent.includes('Far'))`
 	choice := func(id string) string {
 		return `document.querySelector('.sode-tiepick__choice[data-tie="` + id + `"]')`
 	}

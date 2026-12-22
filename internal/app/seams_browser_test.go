@@ -261,7 +261,7 @@ func TestChromeSeamLostLinkEveryPage(t *testing.T) {
 	}
 }
 
-// Seam probe: no standalone button keeps bl-btn--sm in the Settings Routers head or on the main page (Bookmarks,
+// Seam probe: no standalone button keeps bl-btn--sm in the Settings Routers head or on the main page (Presets strip,
 // Filters, Clear filters, Show all).
 func TestChromeSeamNoSmallStandaloneButtons(t *testing.T) {
 	b := startBrowser(t)
@@ -272,7 +272,7 @@ func TestChromeSeamNoSmallStandaloneButtons(t *testing.T) {
 	sizeTo(b, 1920, 1080)
 
 	b.open(srv.URL + "/")
-	b.waitFor("the Bookmarks strip and Filters", `!!document.querySelector('[data-presets] .sode__presets-all')?.offsetParent && !!document.querySelector('[data-filters]')?.offsetParent`)
+	b.waitFor("the Presets strip and Filters", `!!document.querySelector('[data-presets] .sode__presets-all')?.offsetParent && !!document.querySelector('[data-filters]')?.offsetParent`)
 	small := func(what, js string) {
 		t.Helper()
 		if got, _ := b.eval(js).(string); got != "" {
@@ -280,7 +280,7 @@ func TestChromeSeamNoSmallStandaloneButtons(t *testing.T) {
 		}
 	}
 	const list = `.filter((x) => x.classList.contains('bl-btn--sm') && !x.classList.contains('bl-btn--icon')).map((x) => x.textContent.trim()).join(', ')`
-	small("Bookmarks strip buttons", `[...document.querySelectorAll('[data-presets] .bl-btn')]`+list)
+	small("Presets strip buttons", `[...document.querySelectorAll('[data-presets] .bl-btn')]`+list)
 	small("Filters buttons", `[...document.querySelectorAll('[data-filters]')]`+list)
 	small("Show all buttons", `[...document.querySelectorAll('#src-all .bl-btn, #dst-all .bl-btn')]`+list)
 	// Clear filters shows under History when the filter sets hide every entry; emptyNote draws it.
