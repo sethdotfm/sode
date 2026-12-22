@@ -81,7 +81,7 @@ func TestChromeMainHideHistory(t *testing.T) {
 	b.waitFor("confirm unlocks", `!document.getElementById('confirm').hidden && !document.getElementById('confirm-ok').disabled`)
 	b.eval(`document.getElementById('confirm-ok').click(); true`)
 	b.waitFor("failed take shows", `[...document.querySelectorAll('#result .bl-alert--error')].some((n) => n.textContent.includes('Take failed'))`)
-	b.waitFor("the result is under Presets", `document.getElementById('result').getBoundingClientRect().top >= document.querySelector('#patch-view [data-presets]').getBoundingClientRect().bottom`)
+	b.waitFor("the result is between the boxes and Presets", `document.getElementById('result').getBoundingClientRect().top >= document.getElementById('patch').getBoundingClientRect().bottom && document.getElementById('band').getBoundingClientRect().bottom <= document.querySelector('#patch-view [data-presets]').getBoundingClientRect().top`)
 	if got := b.eval(boxesTop); got != top {
 		t.Fatalf("the failed take moved the boxes: top %v, was %v", got, top)
 	}

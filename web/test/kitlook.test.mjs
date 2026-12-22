@@ -443,15 +443,6 @@ export const ALLOW = [
     ref: 'KIT-FEEDBACK.md: The menu and vertical tab marks',
   },
   {
-    name: 'Next chip motion',
-    file: /^base\.css$/,
-    sel: /sode__next|sode__last/,
-    prop: /^(opacity|transition(-delay)?)$/,
-    max: 6,
-    why: 'owner 2026-12-19: Next chip animation restored. The Next chip grows open out of its tag while Last fades; the kit has no motion class for a part that opens on hover',
-    ref: 'KIT-FEEDBACK.md: No motion for a part that opens on hover',
-  },
-  {
     name: 'Lost link wires',
     file: /^base\.css$/,
     sel: /sode__down-link--(ok|idle|error)|sode-down-flow/,

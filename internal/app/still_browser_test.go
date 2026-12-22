@@ -18,7 +18,7 @@ import (
 var stillLists = []string{
 	"[role=listbox]", "[role=menu]", "[data-still-list]",
 	"#history", "#m-recent-list", ".sode__sets-run", ".sode__staged-list",
-	".sode__under",      // the routes under the patch boxes
+	".sode__band",       // the result, the staged routes and the routes under the patch boxes
 	".sode__filters-ed", // the rules in the Filters dialog
 	".sode-presets__routes",
 }
@@ -160,6 +160,13 @@ func stillMain(p stillPage) {
 	popTyped(p.tab, "src", "CAM 2")
 	popTyped(p.tab, "dst", "DSM 1")
 	p.waitFor("the route under the boxes", `!document.getElementById('save-preset').disabled && !!document.querySelector('#src-under .sode__bar')`)
+}
+
+// stillLast makes one take, so Last and Next show, and leaves the boxes empty. The result banner is still up.
+func stillLast(p stillPage) {
+	stillConfirm(p)
+	p.click("#confirm-ok")
+	p.waitFor("Last, and the result", `!!document.querySelector('#last-dst:enabled') && !!document.querySelector('#result .sode__banner')`)
 }
 
 func stillConfirm(p stillPage) {
@@ -359,7 +366,6 @@ func stillRun(t *testing.T, cases []stillCase) {
 
 func TestChromeButtonsStayInPlaceMain(t *testing.T) {
 	stillRun(t, []stillCase{
-		// First, before a take: the Last and Next chips beside the box go when their value is in it (the owner decides).
 		{"Add destination", stillAddDst, ".sode__boxes", "#dst-add", `document.querySelectorAll('#dst-chips .sode__dst-chip').length === 1 && !document.getElementById('dst-menu').hidden`},
 		{"main level pick", stillMain, ".sode__boxes", "#lvl-pick > button:nth-child(3)", `document.getElementById('lvl').value !== ''`},
 		{"main select all", stillMain, ".sode__boxes", "#lvl-all", `true`},
@@ -381,6 +387,27 @@ func TestChromeButtonsStayInPlaceMain(t *testing.T) {
 		{"Pick bar Add, the boxes", stillPickBoxes, ".sode__boxes", "#patch", `document.querySelector('.sode__pickbar-note').textContent !== ''`},
 		{"Pick bar Switch to grid view", stillPickBoxes, ".sode__pickbar", ".sode__pickbar-grid", stillGridShown},
 		{"Pick bar, choose an entry", stillPickHistory, ".sode__pickbar", "#history .sode__pickbox", `!document.querySelector('.sode__pickbar-add').disabled`},
+		// The whole page: Presets and History stay under a band of one height, and Last and Next keep their slots.
+		{"page Clear", stillMain, "#patch-view", "#clear-all", `document.getElementById('src').value === ''`},
+		{"page Clear, staged routes", func(p stillPage) {
+			stillGrid(p)
+			p.click("#grid-pop .sode-gridpop__close")
+			p.wait("#grid-staged")
+		}, "#patch-view", "#clear-all", `document.getElementById('grid-staged').hidden`},
+		{"page Take", stillConfirm, "#patch-view", "#confirm-ok", `!!document.querySelector('#result .sode__banner')`},
+		{"page Dismiss", stillLast, "#patch-view", "#result .sode__banner-x", `!document.querySelector('#result .sode__banner')`},
+		{"page Last source", stillLast, "#patch-view", "#last-src", `document.getElementById('last-src').disabled`},
+		{"page Next destination", stillLast, "#patch-view", "#next-dst", `document.getElementById('dst').value !== ''`},
+		{"page Next source", stillLast, "#patch-view", "#next-src", `document.getElementById('src').value !== ''`},
+		{"page Add destination", stillMain, "#patch-view", "#dst-add", `!document.getElementById('dst-chips').hidden`},
+		{"page Show all destinations", stillLast, "#patch-view", "#dst-all button", `!document.getElementById('dst-menu').hidden`},
+		{"page Remove destination", func(p stillPage) {
+			stillMain(p)
+			p.click("#dst-add")
+			p.wait("#dst-chips .bl-chip__remove")
+			realKey(p.tab, "Escape", "Escape", 27)
+			p.waitFor("the list closes", `document.getElementById('dst-menu').hidden`)
+		}, "#patch-view", "#dst-chips .bl-chip__remove", `document.getElementById('dst-chips').hidden`},
 	})
 }
 
@@ -450,6 +477,13 @@ func TestChromeButtonsStayInPlacePhone(t *testing.T) {
 		{"Phone Destination, Add", stillPhone("dst"), "#m-bar .sode-m__actions", "#m-add", `document.getElementById('m-dst').value === ''`},
 		{"Phone Levels, pick", stillPhone("lvl"), ".sode-m__composer", "#m-picks > button:nth-child(3)", `document.getElementById('m-lvl').value !== ''`},
 		{"Phone Levels, Go", stillPhone("lvl"), ".sode-m__composer", "#m-go", `!document.getElementById('m-sheet').hidden`},
+		{"Phone Destination, Next chip", func(p stillPage) {
+			stillLast(p)
+			p.home(true)
+			p.waitFor("Next source", `!!document.querySelector('#m-next-chip:enabled')`)
+			p.click("#m-next-chip")
+			p.waitFor("the Destination step", `document.getElementById('m-bar').dataset.step === 'dst' && !!document.querySelector('#m-next-chip:enabled')`)
+		}, "", "#m-next-chip", `document.getElementById('m-bar').dataset.step === 'lvl'`},
 		// Last, since the Scale stays.
 		{"Phone Destination, Next at Scale 150 on 320 px", func(p stillPage) {
 			stillPhone("dst")(p)

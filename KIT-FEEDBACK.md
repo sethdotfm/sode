@@ -89,10 +89,10 @@ Types:
 ### 2026-12-19 · gap · No motion for a part that opens on hover
 
 - **Kit version:** 0.2.2
-- **Where:** web/base.css (`.sode__next-open`, `.sode__last`)
-- **What happened:** The kit's motion classes (`bl-enter`, `bl-toast--leaving`) are for an arrival and a leave. The Next chip grows open from its tag on hover or Shift while the Last chip fades, and no kit class gives that motion.
+- **Where:** web/base.css (`sode__hist-more`, `sode-fade-out`, `sode__banner`)
+- **What happened:** The kit's motion classes (`bl-enter`, `bl-toast--leaving`) are for an arrival and a leave. A result that opens its row, a Load more button that fills and a popup that fades out get no motion from them.
 - **What was expected:** A kit class or a documented pattern for a part that grows open in place, with the motion tokens.
-- **Workaround:** A `grid-template-columns` and `opacity` transition on `--bl-motion-normal` in web/base.css (kitlook ALLOW "Next chip motion", owner 2026-12-19).
+- **Workaround:** Sode's own transitions and keyframes on the kit's motion tokens (kitlook ALLOW "Motion restored" and "Pull to load", owner 2026-12-19).
 - **Found by:** person
 - **Reported:** no
 

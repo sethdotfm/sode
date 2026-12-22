@@ -128,13 +128,11 @@
             <div class="sode__menu-all" id="dst-all"><button type="button" class="bl-btn bl-btn--ghost" tabindex="-1"><span class="bl-truncate">Show all destinations</span></button></div>
           </div>
           <button type="button" class="bl-btn bl-btn--ghost sode__box-router" id="dst-router" tabindex="-1" hidden></button>
-          <div class="sode__chips" id="dst-chips" role="list" aria-label="Destinations of this plan" hidden></div>
         </div>
         <div class="sode__box sode__box--add">
           <div class="sode__box-head" aria-hidden="true"><span class="bl-label sode__label">&nbsp;</span></div>
           <button type="button" class="bl-btn bl-btn--icon sode__add" data-sode-tip-pos="end" id="dst-add" tabindex="-1" aria-label="Add destination"><svg class="bl-icon sode__glyph" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-plus"/></svg></button>
         </div>
-        <div class="sode__under sode__under--dst" id="dst-under" aria-live="polite"></div>
       </div>
       <div class="sode__group sode__group--levels">
         <div class="sode__box sode__box--levels">
@@ -158,18 +156,26 @@
           </div>
         </div>
       </div>
-      <div class="sode__under sode__under--src" id="src-under" aria-live="polite"></div>
+      <!-- The band has one height (desktop.css), so nothing under the boxes moves with what it holds. More scrolls in it. -->
+      <div class="sode__band" id="band">
+        <div class="sode__result" id="result" aria-live="polite"></div>
+        <!-- The Grid popup's staged routes (gridpopup.js), kept in this page's memory only. -->
+        <section class="sode__staged" id="grid-staged" aria-labelledby="grid-staged-head" hidden>
+          <div class="sode__staged-head">
+            <span class="bl-label sode__label" id="grid-staged-head">Staged</span>
+            <span class="bl-hint sode__hint" id="grid-staged-count"></span>
+          </div>
+          <ul class="sode__staged-list" id="grid-staged-list" aria-label="Staged routes"></ul>
+        </section>
+        <div class="sode__under sode__under--src" id="src-under" aria-live="polite"></div>
+        <div class="sode__under sode__under--dst">
+          <div class="sode__chips" id="dst-chips" role="list" aria-label="Destinations of this plan" hidden></div>
+          <div class="sode__under-routes" id="dst-under" aria-live="polite"></div>
+        </div>
+      </div>
     </form>
 
-    <!-- The Grid popup's staged routes (gridpopup.js), kept in this page's memory only. -->
-    <section class="sode__staged" id="grid-staged" aria-labelledby="grid-staged-head" hidden>
-      <div class="sode__staged-head">
-        <span class="bl-label sode__label" id="grid-staged-head">Staged</span>
-        <span class="bl-hint sode__hint" id="grid-staged-count"></span>
-      </div>
-      <ul class="sode__staged-list" id="grid-staged-list" aria-label="Staged routes"></ul>
-    </section>
-    <div class="sode__result" id="result" aria-live="polite"></div>
+
     <!-- The Broken banner (brokenbanner.js). The phone view has its own copy. -->
     <div class="bl-alert bl-alert--warn sode__broken" data-broken role="status" hidden></div>
 

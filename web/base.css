@@ -281,11 +281,12 @@
   gap: var(--bl-space-4);
 }
 /* A Protect or Router lock (protects.js): the badge is beside its level strip when its words fit on one line, else
-   under the strip. In a narrow column the badge beside the strip had one word on each line, and its pill made a
+   over the strip, so the words show first in the band under the boxes. In a narrow column the badge beside the strip had one word on each line, and its pill made a
    circle that cut the words. Its words wrap only when the badge is alone on its line. Free sits under the badge, on
    its left edge. */
 .sode__route.sode__hold {
-  align-items: flex-start;
+  align-items: flex-end;
+  flex-wrap: wrap-reverse;
 }
 .sode__hold > .sode__bar {
   flex: none;
@@ -1522,132 +1523,46 @@
   top: 100%;
   z-index: var(--bl-z-dropdown, 10);
 }
-/* The label is never cut. Last and Next cut their names first; with less than 6rem left beside the label they go to a
-   line of their own (a narrow window at a large Scale). */
+/* The label is never cut. Last and Next cut their names. */
 .sode__box-head {
   flex-wrap: wrap;
 }
 .sode__box-head > .sode__label {
   flex: none;
 }
-.sode__box-head > [data-last] {
-  display: flex;
-  gap: var(--bl-space-5);
-  min-width: 0;
-}
 /* Last and Next are the kit's small button (bl-btn--sm) in both layouts: on the phone they fit beside the box name, and
    on the desktop they are much smaller than the tall box under them, so they do not look like a second box. */
-/* The kit's button does not shrink (flex: none), so without flex-shrink a long Last chip ran over the box's label. It
-   stops at its tag and an ellipsis (below), so the rim never cuts a letter. */
 .sode__last {
-  flex-shrink: 1;
   gap: var(--bl-space-2);
-  max-width: 100%;
   min-width: 0;
   padding: 0 var(--bl-space-3);
+  text-align: left;
 }
-/* On the desktop Last and Next take the free width of the row (a long name is cut only when the row is full), and both
-   boxes end them at the box's right edge. */
+/* Two slots of one width, whatever they hold, so a press on Last or Next moves and resizes neither. Both boxes end them
+   at the box's right edge. */
 :root:not([data-layout="phone"]) .sode__box-head > [data-last] {
-  flex: 1 1 6rem;
+  display: grid;
+  flex: 1 1 10rem;
   gap: var(--bl-space-3);
-  justify-content: safe flex-end;
+  grid-template-columns: repeat(2, minmax(0, 12rem));
+  justify-content: end;
+  min-height: var(--bl-control-h-sm);
 }
-/* Where the row has no room for the label, a tag and an ellipsis, Last and Next go under the label (owner 2026-12-19). */
-:root:not([data-layout="phone"]) .sode__box-head > [data-last] {
-  min-width: min-content;
-}
-/* A grid, so the chip's least width is its tag and an ellipsis while its widest is the whole name. */
-.sode__last:not(.sode__next, .sode__next-size) {
-  min-width: min-content;
-  display: inline-grid;
-  grid-auto-flow: column;
-  grid-template-columns: auto minmax(2.5ch, max-content);
+/* The name takes the room that is left, and an ellipsis cuts it. The tip has all of it (cutOff, tooltip.js). */
+.sode__last {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
 }
 /* The kit's button line is as high as its text, so the cut for the ellipsis would cut the tops and tails of the letters.
    Padding in the cut, taken back by the margin, keeps them whole. */
-/* Room for a digit and the ellipsis at the least, so a cut never falls inside a letter. */
 .sode__last-text {
   margin-block: calc(var(--bl-space-1) * -1);
-  min-width: 2.5ch;
+  min-width: 0;
   overflow: hidden;
   padding-block: var(--bl-space-1);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The slot is the hover target, not the chip: the slot keeps its size while the chip opens. The open chip is inside
-   the slot, so a pointer on its new room still holds it open. A hover on the chip itself made it strobe when a part of
-   it hid as it opened and its edge moved off the pointer. */
-.sode__next-slot {
-  flex: none;
-  position: relative;
-}
-.sode__next-size {
-  visibility: hidden;
-}
-/* The closed chip is as wide as its ghost (the same chip with the tag only): no flex gap before the closed value. */
-.sode__last.sode__next {
-  gap: 0;
-  max-width: 18rem;
-}
-/* The closed chip is over its ghost. */
-.sode__next-slot > .sode__next {
-  bottom: 0;
-  position: absolute;
-  right: 0;
-  top: 0;
-  z-index: 1;
-}
-.sode__next {
-  flex: none;
-  width: max-content;
-}
-/* The open Next chip grows out of its tag while Last fades (owner: the Next chip moves). visibility goes in the same
-   transition, so a fade out ends before the part hides. The kit's motion tokens are 0 under reduced motion. */
-[data-last] .sode__last:not(.sode__next) {
-  transition:
-    opacity var(--bl-motion-normal) var(--bl-ease),
-    visibility var(--bl-motion-normal);
-}
-[data-last]:has(.sode__next-slot:hover, .sode__next:focus-visible) .sode__last:not(.sode__next),
-html[data-shift] [data-last]:has(.sode__next) .sode__last:not(.sode__next) {
-  opacity: 0;
-  visibility: hidden;
-}
-.sode__next-open {
-  display: grid;
-  grid-template-columns: 0fr;
-  min-width: 0;
-  opacity: 0;
-  transition:
-    grid-template-columns var(--bl-motion-normal) var(--bl-ease),
-    opacity var(--bl-motion-normal) var(--bl-ease),
-    visibility var(--bl-motion-normal);
-  visibility: hidden;
-}
-.sode__next-in {
-  align-items: center;
-  display: flex;
-  gap: var(--bl-space-2);
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-}
-.sode__next-in > .sode__last-text {
-  padding-left: var(--bl-space-2);
-}
-:is(.sode__next-slot:hover .sode__next, .sode__next:focus-visible) > .sode__next-open,
-html[data-shift] .sode__next > .sode__next-open {
-  grid-template-columns: 1fr;
-  opacity: 1;
-  visibility: visible;
-}
-/* The growth starts a moment late, so a pointer that only passes over does not flash it. visibility has no delay, so
-   the chip is open to a held pointer at once (mainnextchip_browser_test.go). */
-:is(.sode__next-slot:hover .sode__next, .sode__next:focus-visible) > .sode__next-open {
-  transition-delay: var(--bl-motion-fast), var(--bl-motion-fast), 0s;
-}
-
 /* Rows that toggle on a click anywhere (clickToToggle). Their open panels do not. */
 .sode--tap {
   cursor: pointer;

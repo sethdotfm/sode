@@ -14,8 +14,9 @@ import (
 // with the whole name in a tip (K15, base.css). The text of a box (its value, or its placeholder) fits its box. The
 // level picks do not scroll sideways. Parts that share a line have one top, and so do the box names over them. A level
 // strip under a box keeps its shape. It has two rows and a tall first cell for an odd count. Its cells are square with
-// room round the number. No two parts overlap, and the page does not scroll sideways. The composer holds no blank band
-// wider than the kit's space-6 between its parts. No button is wider than its label and the kit's padding, but Take
+// room round the number. No two parts overlap, and the page does not scroll sideways. The boxes hold no blank band
+// wider than the kit's space-6 between their parts; the band under them is blank with nothing in the boxes. It keeps
+// one height, and a wider part scrolls in it. No button is wider than its label and the kit's padding, but Take
 // and Clear in one column.
 const composerFitJS = `(() => {
 	const out = [];
@@ -70,7 +71,7 @@ const composerFitJS = `(() => {
 	// A blank band across the whole composer: the space between the parts, top to bottom, is never over the kit's space-6.
 	const tok = (v) => { const t = getComputedStyle(form).getPropertyValue(v).trim(); return parseFloat(t) * (t.endsWith('rem') ? parseFloat(getComputedStyle(document.documentElement).fontSize) : 1); };
 	const space = tok('--bl-space-6');
-	const spans = [...form.querySelectorAll('.sode__box-head:not([aria-hidden]) > .sode__label, [data-last] > *, .sode__input, #flip, #dst-add, #save-preset, #patch, #clear-all, #lvl-pick, #lvl-all, .sode__menu-all > .bl-btn, .sode__box-router, .sode__under, .sode__chips')]
+	const spans = [...form.querySelectorAll('.sode__box-head:not([aria-hidden]) > .sode__label, [data-last], .sode__input, #flip, #dst-add, #save-preset, #patch, #clear-all, #lvl-pick, #lvl-all, .sode__menu-all > .bl-btn, .sode__box-router, #band')]
 		.filter(shown).map(r).sort((a, b) => a.top - b.top);
 	let low = spans.length ? spans[0].bottom : 0;
 	for (const b of spans) {
@@ -118,7 +119,7 @@ const composerFitJS = `(() => {
 		const room = r(bar.closest('.sode__under'));
 		if (rc.some((b) => b.right > room.right + 0.5)) out.push(at + ': strip runs past its column');
 	}
-	const parts = [...form.querySelectorAll('.sode__box-head:not([aria-hidden]) > .sode__label, [data-last] .sode__last:not(.sode__next, .sode__next-size), [data-last] .sode__next-slot, .sode__input, #flip, #dst-add, #save-preset, #patch, #clear-all, #lvl-all, #lvl-pick, .sode__menu-all > .bl-btn, .sode__box-router, .sode__under')].filter(shown);
+	const parts = [...form.querySelectorAll('.sode__box-head:not([aria-hidden]) > .sode__label, [data-last] .sode__last, .sode__input, #flip, #dst-add, #save-preset, #patch, #clear-all, #lvl-all, #lvl-pick, .sode__menu-all > .bl-btn, .sode__box-router, #band')].filter(shown);
 	const meet = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
 	for (const [k, a] of parts.entries()) for (const b of parts.slice(k + 1)) {
 		if (!a.contains(b) && !b.contains(a) && meet(r(a), r(b))) out.push(name(a) + ' overlaps ' + name(b));
@@ -168,12 +169,12 @@ func composerFitSetup(t *testing.T, b *tab) *App {
 }
 
 // composerHeads waits for the boxes that give each head its most chips: Last and Next over Destination. It starts
-// Keyboard mode, where each box keeps room for its key note. Shift stays held, so Next is open over Last.
+// Keyboard mode, where each box keeps room for its key note.
 func composerHeads(b *tab) {
 	b.eval(`document.getElementById('clear-all').click(); true`)
 	popTyped(b, "src", "11")
 	popTyped(b, "dst", "DSM4")
-	b.waitFor("Last and Next in the Destination head", `!!document.querySelector('[data-last="dst"] .sode__next-slot') && !!document.querySelector('[data-last="dst"] .sode__last:not(.sode__next)')`)
+	b.waitFor("Last and Next in the Destination head", `!!document.querySelector('[data-last="dst"] #next-dst:enabled') && !!document.querySelector('[data-last="dst"] #last-dst:enabled')`)
 	b.eval(`document.getElementById('src').focus(); true`)
 	realKeyMods(b, "K", "KeyK", 75, modAlt|modShift)
 	b.waitFor("Keyboard mode", `document.documentElement.hasAttribute('data-keys-on')`)
@@ -189,7 +190,7 @@ func composerStrips(b *tab) {
 }
 
 // headChips names the chips in each box head, for the log.
-const headChips = `['src', 'dst', 'lvl'].map((k) => k + ': ' + [...document.querySelectorAll('[data-last="' + k + '"] .sode__last:not(.sode__next-size)')].map((c) => c.textContent.trim()).join(', ')).join(' | ')`
+const headChips = `['src', 'dst', 'lvl'].map((k) => k + ': ' + [...document.querySelectorAll('[data-last="' + k + '"] .sode__last')].map((c) => c.textContent.trim()).join(', ')).join(' | ')`
 
 // setComposerPrefs sets Density and Scale and waits for the kit to apply them.
 func setComposerPrefs(b *tab, density, scale string) {
@@ -250,10 +251,7 @@ func TestChromeComposerFitsEverySize(t *testing.T) {
 	for _, st := range []struct {
 		name string
 		set  func(b *tab)
-	}{{"strips", composerStrips}, {"heads, Shift held", composerHeads}, {"heads", func(b *tab) {
-		b.call("Input.dispatchKeyEvent", map[string]any{"type": "keyUp", "key": "Shift", "code": "ShiftLeft", "windowsVirtualKeyCode": 16})
-		b.waitFor("Shift let go", `!document.documentElement.hasAttribute('data-shift')`)
-	}}, {"two routers", func(b *tab) {
+	}{{"strips", composerStrips}, {"heads", composerHeads}, {"two routers", func(b *tab) {
 		// A second router puts a router button under each box, on a line of its own under Show all.
 		simB := startSim(t)
 		if err := a.commit(func(c *config.Config) error {
@@ -281,8 +279,8 @@ func TestChromeComposerFitsEverySize(t *testing.T) {
 	b.waitFor("flipped", `document.documentElement.hasAttribute('data-flip')`)
 	sweep("2", "130", ", strips, flipped")
 	sweep("3", "100", ", strips, flipped")
-	// With no Last or Next in any head, no head keeps a blank line for them. A page that has made no take shows this;
-	// here the chips are taken out of the page, at a sample of the sizes.
+	// A page that has made no take has empty slots, and the boxes stand where they do with chips. Here the chips are
+	// taken out of the page, at a sample of the sizes.
 	b.eval(`document.getElementById('flip').click(); true`)
 	b.waitFor("not flipped", `!document.documentElement.hasAttribute('data-flip')`)
 	for _, d := range []string{"1", "2", "3"} {
@@ -291,8 +289,14 @@ func TestChromeComposerFitsEverySize(t *testing.T) {
 			for _, w := range []int{700, 900, 1100, 1340, 1920} {
 				sizeTo(b, w, 1000)
 				b.waitFor(fmt.Sprint(w, " px"), fmt.Sprintf(`innerWidth === %d`, w))
+				laidOut(b)
+				tops := `['src', 'dst', 'lvl', 'band'].map((id) => Math.round(document.getElementById(id).getBoundingClientRect().top)).join()`
+				was := b.eval(tops)
 				b.eval(`document.querySelectorAll('[data-last]').forEach((e) => e.replaceChildren()); true`)
 				laidOut(b)
+				if got := b.eval(tops); got != was {
+					t.Errorf("Density %s, Scale %s, %d px: with no chips the boxes are at %v, with chips at %v", d, s, w, got, was)
+				}
 				if f := readComposerFit(b); len(f.Faults) > 0 {
 					t.Errorf("Density %s, Scale %s, no chips, %d px (%s): %d faults:\n  %s", d, s, w, f.Mode, len(f.Faults), strings.Join(f.Faults, "\n  "))
 				}

@@ -27,7 +27,7 @@ func TestChromeMainShowAllBelowChips(t *testing.T) {
 	// The Source box has autofocus. The browser can run it after #dst is parsed, and later on a slow machine. Thus each
 	// try blurs again.
 	for _, k := range []string{"src", "dst"} {
-		b.waitFor("Show all "+k+" shown with no focus", `document.activeElement?.blur(), !document.getElementById('`+k+`-all').hidden && !!document.querySelector('#`+k+`-all button').offsetParent && document.activeElement !== document.getElementById('`+k+`')`)
+		b.waitFor("Show all "+k+" shown with no focus", `document.activeElement?.blur(), !document.querySelector('#`+k+`-all button').disabled && !!document.querySelector('#`+k+`-all button').offsetParent && document.activeElement !== document.getElementById('`+k+`')`)
 	}
 	names := []string{"PGM", "PVW", "DSM1", "DSM2", "DSM3", "DSM4", "DSM5", "Rec B", "MV 2", "TX 1", "TX 2", "Rec A"}
 	const pos = `(() => {
@@ -36,16 +36,16 @@ func TestChromeMainShowAllBelowChips(t *testing.T) {
 		return [Math.round((box.right - all.right) * 10) / 10, Math.round((all.top - box.top) * 10) / 10].join(',');
 	})()`
 	shown := func(label string) string {
-		b.waitFor("Show all destinations shown "+label, `(() => { const t = document.getElementById('dst'); t.blur(); t.focus(); return !document.getElementById('dst-all').hidden && !!document.querySelector('#dst-all button').offsetParent; })()`)
+		b.waitFor("Show all destinations shown "+label, `(() => { const t = document.getElementById('dst'); t.blur(); t.focus(); return !document.querySelector('#dst-all button').disabled && !!document.querySelector('#dst-all button').offsetParent; })()`)
 		return b.eval(pos).(string)
 	}
 	b.waitFor("fonts loaded", `document.fonts.status === 'loaded'`)
 	// The server has the names before the page does. Ctrl+J in a box with no names opens no list, so wait for them here.
 	b.waitFor("names on the page", `(() => { const t = document.getElementById('dst'); t.value = 'PGM'; t.dispatchEvent(new Event('input', {bubbles: true})); const ok = !!document.getElementById('dst-opt-0'); t.value = ''; t.dispatchEvent(new Event('input', {bubbles: true})); return ok; })()`)
 	b.eval(`document.activeElement?.blur(); document.querySelector('#src-all button').click(); true`)
-	b.waitFor("a click on Show all sources with no focus lists the sources", `!document.getElementById('src-menu').hidden && document.activeElement === document.getElementById('src') && document.getElementById('src-all').hidden`)
+	b.waitFor("a click on Show all sources with no focus lists the sources", `!document.getElementById('src-menu').hidden && document.activeElement === document.getElementById('src') && document.querySelector('#src-all button').disabled`)
 	realKeyMods(b, "Escape", "Escape", 27, 0)
-	b.waitFor("source list closed and Show all sources back", `document.getElementById('src-menu').hidden && !document.getElementById('src-all').hidden`)
+	b.waitFor("source list closed and Show all sources back", `document.getElementById('src-menu').hidden && !document.querySelector('#src-all button').disabled`)
 	want := shown("with no destinations added")
 	// Ctrl+J and Ctrl+K open Show all in an empty box, as the arrows do.
 	for _, k := range []struct {

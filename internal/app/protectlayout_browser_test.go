@@ -8,7 +8,7 @@ import (
 )
 
 // The Protect state under Destination at 1920x1080. A Router lock and a Sode Protect have one layout. The badge is
-// beside its level strip, with its top on the strip's top. When its words do not fit there, it is under the strip on
+// beside its level strip, with its top on the strip's top. When its words do not fit there, it is over the strip on
 // its left edge. The badge is never cut. Protect and Free are text buttons, and Free sits under the badge of the
 // Protect it frees, on its left edge.
 func TestChromeProtectUnderDestination(t *testing.T) {
@@ -37,9 +37,9 @@ func TestChromeProtectUnderDestination(t *testing.T) {
 		t.Helper()
 		xs := b.boxes(`#dst-under .sode__hold > .sode__bar`, `#dst-under .sode__hold .bl-badge[data-owner]`)
 		beside := len(xs) == 2 && xs[1].Left > xs[0].Right && math.Abs(xs[1].Top-xs[0].Top) <= layoutTol
-		under := len(xs) == 2 && xs[1].Top >= xs[0].Bottom && math.Abs(xs[1].Left-xs[0].Left) <= layoutTol
-		if !beside && !under {
-			t.Errorf("%s: strip and badge at %v, want the badge beside the strip with tops on one line, or under it on its left edge", what, xs)
+		over := len(xs) == 2 && xs[1].Bottom <= xs[0].Top && math.Abs(xs[1].Left-xs[0].Left) <= layoutTol
+		if !beside && !over {
+			t.Errorf("%s: strip and badge at %v, want the badge beside the strip with tops on one line, or over it on its left edge", what, xs)
 		}
 		b.noClip(what+" badge", `#dst-under .sode__hold .bl-badge[data-owner]`)
 	}
@@ -56,6 +56,8 @@ func TestChromeProtectUnderDestination(t *testing.T) {
 	b.waitFor("Confirm unlocks", `!document.getElementById('confirm').hidden && !document.getElementById('confirm-ok').disabled`)
 	b.eval(`document.getElementById('confirm-ok').click(); true`)
 	b.waitFor("Free offered as text", `document.querySelector('#dst-under [data-protect="clear"]')?.textContent.trim() === 'Free'`)
+	b.eval(`document.querySelector('#result .sode__banner-x').click(); true`)
+	b.waitFor("the result goes", `!document.querySelector('#result .sode__banner')`)
 	b.shot("sode-protect")
 	oneLine("Sode Protect")
 	b.sameLeft("Free under its badge", `#dst-under .bl-badge[data-owner="you"]`, `#dst-under [data-protect="clear"]`)

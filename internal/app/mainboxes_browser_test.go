@@ -59,7 +59,7 @@ func TestChromeMainBoxesLayout(t *testing.T) {
 
 	// Show all sources hangs off the Source box as Show all destinations does off the Destination box.
 	place := func(k string) []any {
-		b.waitFor("Show all "+k+" shown", `(() => { const t = document.getElementById('`+k+`'); t.blur(); t.focus(); return !document.getElementById('`+k+`-all').hidden && !!document.querySelector('#`+k+`-all button').offsetParent; })()`)
+		b.waitFor("Show all "+k+" shown", `(() => { const t = document.getElementById('`+k+`'); t.blur(); t.focus(); return !document.querySelector('#`+k+`-all button').disabled && !!document.querySelector('#`+k+`-all button').offsetParent; })()`)
 		return b.eval(`(() => {
 			const all = document.querySelector('#` + k + `-all button').getBoundingClientRect();
 			const box = document.querySelector('.sode__box--` + k + `').getBoundingClientRect();
