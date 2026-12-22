@@ -61,11 +61,29 @@ body {
   padding-inline: calc(var(--sode-panel-x) + var(--sode-head-start, var(--bl-space-5))) calc(var(--sode-panel-x) + var(--sode-head-end, var(--bl-space-5)));
   padding-top: calc(var(--bl-space-2) + var(--bl-space-4));
 }
-/* One row at any width of the Lock chip, so a sign-in or a sign-out moves and resizes no cell: the names are cut. */
-:root:not([data-layout="phone"]) .sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) > .sode-panels__head:not(.sode-bar) {
-  flex-wrap: nowrap;
+/* A narrower desktop window has no room for one row, so its header wraps and cuts nothing (WCAG 1.4.10). */
+@media (min-width: 720px) {
+  /* One row at any width of the Lock chip, so a sign-in or a sign-out moves and resizes no cell: the names are cut. */
+  :root:not([data-layout="phone"]) .sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) > .sode-panels__head:not(.sode-bar) {
+    flex-wrap: nowrap;
+  }
+  .sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) > .sode-panels__head > :is(#panel-title, #panel-instance) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* The user name has one width on a panel page, also with nobody signed in, so a sign-in or a sign-out moves nothing in
+     the header beside the Lock bar. */
+  :root:not([data-layout="phone"]) body:has(> .sode-panels:not(.sode-ov, .sode-ed)) .sode-lock__who-name {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    width: 12rem;
+  }
 }
-.sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) > .sode-panels__head > :is(#panel-title, #panel-instance) {
+:root[data-layout="phone"] .sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) > .sode-panels__head > :is(#panel-title, #panel-instance) {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -75,15 +93,6 @@ body {
    --sode-panel-x on every side there. */
 :root[data-layout="phone"] .sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) > .sode-panels__head:not(.sode-bar) {
   margin: calc(-1 * var(--sode-panel-x)) calc(-1 * var(--sode-panel-x)) 0;
-}
-/* The user name has one width on a panel page, also with nobody signed in, so a sign-in or a sign-out moves nothing in
-   the header beside the Lock bar. */
-:root:not([data-layout="phone"]) body:has(> .sode-panels:not(.sode-ov, .sode-ed)) .sode-lock__who-name {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  width: 12rem;
 }
 [data-sode-kiosk] .sode-lock__who {
   display: none;
