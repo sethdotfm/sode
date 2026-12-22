@@ -120,7 +120,7 @@ test('n and N step the matches only while a box has text, so the keys are otherw
 test('in a search box: Enter and Shift+Enter step, Esc clears, Tab and Shift+Tab go to the other box, Ctrl+/ switches the mode', () => {
   assert.equal(findBoxAction(key('Enter')), 'nextMatch');
   assert.equal(findBoxAction(key('Enter', { shiftKey: true })), 'prevMatch');
-  assert.equal(findBoxAction(key('Escape')), 'clear');
+  assert.equal(findBoxAction(key('Escape')), 'leave');
   assert.equal(findBoxAction(key('Tab')), 'swap');
   assert.equal(findBoxAction(key('Tab', { shiftKey: true })), 'swap');
   assert.equal(findBoxAction(key('/', { code: 'Slash', ctrlKey: true })), 'mode');
@@ -161,6 +161,16 @@ test('Esc drops the line first, then picks, then staged routes', () => {
   assert.equal(gridKeyAction(code('Escape'), ctx({ line: true, picks: 2 })), 'unline');
   assert.equal(gridKeyAction(code('Escape'), ctx({ line: true, staged: 0 })), 'unline');
   assert.equal(gridKeyAction(code('Escape'), ctx({ picks: 2 })), 'unpick');
+});
+
+test('Esc steps out of a search: the box leaves to the grid, the next Esc clears the search, then the rest', () => {
+  assert.equal(findBoxAction(key('Escape')), 'leave');
+  assert.equal(gridKeyAction(code('Escape'), ctx({ finding: true, picks: 2 })), 'unfind');
+  assert.equal(gridKeyAction(code('Escape'), ctx({ finding: true, staged: 0 })), 'unfind');
+  assert.equal(gridKeyAction(code('Escape'), ctx({ finding: true, line: true })), 'unline');
+  assert.equal(gridKeyAction(code('Escape'), ctx({ finding: true, inControl: true, inField: true })), 'leave');
+  // Nothing left: the Grid popup or Kiosk mode gets Esc and closes.
+  assert.equal(gridKeyAction(code('Escape'), ctx({ finding: false, staged: 0 })), null);
 });
 
 const bar = (b, over = {}) => ctx({ staged: 0, bar: b, ...over });

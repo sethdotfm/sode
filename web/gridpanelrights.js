@@ -16,7 +16,8 @@ export function otherSources(env, dst, shown) {
 }
 
 // Any protected level protects the whole destination, as on a Buttons panel. A source and a destination on two routers
-// need the panel's tie line setting Reserved (env.ties). null when the press can stage.
+// need env.ties (crossOk in gridpanelmode.js). On a panel, its Tie lines setting must be Reserved. null when the press
+// can stage.
 export const pressRefusal = ({ src, dst }, env) =>
   env.protectedDsts.has(dst) ? { code: 'protected', dst } : acrossRouters(src, dst) && !env.ties ? { code: 'across-routers', src, dst } : null;
 
@@ -82,6 +83,21 @@ const WHY = {
   rights: () => "it is outside this panel's Rights",
   gone: () => 'the router does not report it',
 };
+
+// The reason of a left-out part in the preview table, whose row names the destination (leftOutPart).
+const WHY_PART = {
+  protected: () => 'Protected',
+  rights: () => "Outside this panel's Rights",
+  gone: () => 'The router does not report it',
+};
+
+// leftOutPart: a staged route left out as a row of the preview table: its destination, levels and why.
+export const leftOutPart = (r, names) => ({
+  dst: r.dst,
+  dstName: names.destination(r.dst),
+  levels: r.levels,
+  reason: `${names.source(r.src)}: ${WHY_PART[r.why]()}`,
+});
 
 export const leftOutLine = (r, names) => `${names.source(r.src)} to ${names.destination(r.dst)}, since ${WHY[r.why](r, names)}`;
 

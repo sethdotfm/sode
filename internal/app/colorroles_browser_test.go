@@ -48,7 +48,8 @@ func TestChromeColorRoles(t *testing.T) {
 				for (const [k, v] of Object.entries(state)) if (c === v && !(k === 'info' && c === accent)) hits.push(k + ':' + p + ':' + (n.id || n.getAttribute('class')));
 			}
 		}
-		if (take && rgb(getComputedStyle(take).backgroundColor) !== token('--bl-commit-fill')) hits.push('Take is not --bl-commit-fill');
+		// With empty boxes Take has nothing to take, so it is a plain button, not amber (owner).
+		if (take && rgb(getComputedStyle(take).backgroundColor) === token('--bl-commit-fill')) hits.push('Take is amber with nothing to take');
 		return hits.slice(0, 6).join(' | ');
 	})()`
 	quiet := func(page, ready string) {
@@ -62,7 +63,7 @@ func TestChromeColorRoles(t *testing.T) {
 				time.Sleep(100 * time.Millisecond)
 			}
 			if got != "" {
-				t.Fatalf("%s %s: a green, red or blue state color shows, or amber off Take: %v", page, theme, got)
+				t.Fatalf("%s %s: a green, red or blue state color shows, or an idle Take is amber: %v", page, theme, got)
 			}
 		}
 	}
@@ -70,9 +71,9 @@ func TestChromeColorRoles(t *testing.T) {
 	quiet("/panels", `!!document.getElementById('panels-new')`)
 	quiet("/", `document.documentElement.dataset.conn === 'up' && document.getElementById('conn').classList.contains('sode__conn--ok')`)
 
-	b.waitFor("Take is amber with its word, never the red button", `(() => {
+	b.waitFor("idle Take is plain with its word, never the red button", `(() => {
 		const t = document.getElementById('patch');
-		return t.classList.contains('bl-btn--commit') && !t.classList.contains('bl-btn--danger') && /^Take/.test(t.textContent);
+		return !t.classList.contains('bl-btn--commit') && !t.classList.contains('bl-btn--danger') && /^Take/.test(t.textContent);
 	})()`)
 	b.waitFor("the Server and Router states have their glyph and spoken words", `(() => { const l = [...document.querySelectorAll('#conn .sode__state')]; return l.length === 2 && l.every((d) => d.dataset.state === 'ok' && !!d.querySelector('.sode__state-badge use') && /connected/.test(d.getAttribute('aria-label'))); })()`)
 

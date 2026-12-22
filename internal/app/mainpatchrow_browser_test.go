@@ -12,13 +12,28 @@ import (
 // head has one height. The space from Source to Destination is the space from + to Levels, and Levels has the row's
 // gap to Take. Select All ends under Clear on one line. The boxes keep no key note room out of keyboard mode. A
 // disabled Clear has the kit's disabled look, as a disabled Take has. The routes under Source and under Destination
-// start on one line. In the top bar, Inbox has the text and icon size of the status. The status ends on the bar's right
-// edge. When the link is lost, the rule before the status goes too. At 3840x2160 the Levels text box stops at 18rem.
+// start on one line. In the top bar, the Server and Router words have one size, and the Inbox icon has the status
+// icons' size. The status ends on the bar's right edge. When the link is lost, the rule before the status goes too.
+// At 3840x2160 the Levels text box stops at 18rem.
 func TestChromeMainPatchRow(t *testing.T) {
 	b := startBrowser(t)
 	sim, stopSim := startSimStoppable(t)
-	a := simApp(t, sim, func(c *config.Config) { c.Routers[0].LevelNumbering = "0" })
+	show := mePreset("Show", 1, 2)
+	a := simApp(t, sim, func(c *config.Config) {
+		c.Routers[0].LevelNumbering = "0"
+		bo := mkUser(t, "Bo", "5678")
+		bo.Profile.Presets = []config.Preset{show}
+		c.Users = append(c.Users, bo)
+	})
 	srv := seamServer(t, a)
+	// A card waits for Ana, so her Inbox button shows (an empty Inbox hides it).
+	bo := &client{ip: "10.0.0.9", send: make(chan []byte, 1<<14)}
+	if err := a.UserUnlock(bo, "5678"); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := a.SendCopy(bo, inboxReq{To: []string{"Ana"}, Presets: []cardPresetReq{{Scope: scopeMe, ID: show.ID}}}); err != nil {
+		t.Fatal(err)
+	}
 	waitNamesAndTally(t, a, userKey(t, a, "Ana"))
 	size := func(w, h int) {
 		b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": w, "height": h, "deviceScaleFactor": 1, "mobile": false})
@@ -39,12 +54,12 @@ func TestChromeMainPatchRow(t *testing.T) {
 
 	// Last and Next chips.
 	for _, k := range []string{"src", "dst"} {
-		slot := `[data-last="` + k + `"]`
-		b.gapX(k+": Last to Next", "--bl-space-3", slot+" > .sode__last", slot+" .sode__next")
-		// The ghost that sizes the slot is visibility: hidden by design.
-		b.layoutFail(sameLeftErr(k+": the closed Next chip fills its slot", append(b.boxesAny(slot+" .sode__next-size"), b.boxes(slot+" .sode__next")...)))
+		b.gapX(k+": Last to Next", "--bl-space-3", "#last-"+k, "#next-"+k)
+		if x := b.boxes("#last-"+k, "#next-"+k); len(x) != 2 || math.Abs((x[0].Right-x[0].Left)-(x[1].Right-x[1].Left)) > layoutTol {
+			t.Errorf("%s: the slots of Last and Next are not one width: %v", k, x)
+		}
 	}
-	chips := `[data-last] .sode__last:not(.sode__next-size)`
+	chips := `[data-last] .sode__last`
 	for _, x := range b.boxes(chips) {
 		if h, want := x.height(), b.tokenPx(".sode__boxes", "--bl-control-h-sm"); math.Abs(h-want) > layoutTol {
 			t.Errorf("%s is %.2f px high, want --bl-control-h-sm (%.2f px)", x.Name, h, want)
@@ -80,15 +95,16 @@ func TestChromeMainPatchRow(t *testing.T) {
 	look := `((n) => { const c = getComputedStyle(n); return [c.backgroundColor, c.borderTopColor, c.color, c.opacity].join(' '); })`
 	b.eval(`(() => { const p = Object.assign(document.createElement('button'), { className: 'bl-btn', disabled: true, id: 'probe-off' }); const q = Object.assign(document.createElement('button'), { className: 'bl-btn bl-btn--commit', disabled: true, id: 'probe-commit-off' }); document.getElementById('patch').after(p, q); document.getElementById('patch').disabled = true; return true; })()`)
 	b.waitFor("Take's color change ends", `document.getElementById('patch').getAnimations().length === 0`)
-	// The kit keeps a commit button's amber edge while it is off, so Take is held to an off commit button.
-	if probe, commit, clear, take := b.eval(look+`(document.getElementById('probe-off'))`), b.eval(look+`(document.getElementById('probe-commit-off'))`), b.eval(look+`(document.getElementById('clear-all'))`), b.eval(look+`(document.getElementById('patch'))`); clear != probe || take != commit {
-		t.Errorf("disabled looks: Clear %v, Take %v, want the kit's %v and %v", clear, take, probe, commit)
+	// With empty boxes Take is a plain button (amber only with a route), so off it has the kit's plain disabled look.
+	if probe, commit, clear, take := b.eval(look+`(document.getElementById('probe-off'))`), b.eval(look+`(document.getElementById('probe-commit-off'))`), b.eval(look+`(document.getElementById('clear-all'))`), b.eval(look+`(document.getElementById('patch'))`); clear != probe || take != probe {
+		t.Errorf("disabled looks: Clear %v, Take %v, want the kit's %v (an off commit is %v)", clear, take, probe, commit)
 	}
 	b.eval(`document.getElementById('probe-off').remove(); document.getElementById('probe-commit-off').remove(); document.getElementById('patch').disabled = false; true`)
 
 	// The top bar.
-	if got, want := b.eval(`getComputedStyle(document.querySelector('.sode-inbox__word')).fontSize`), b.eval(`getComputedStyle(document.getElementById('conn-srv-text')).fontSize`); got != want {
-		t.Errorf("Inbox text is %v, the status text %v", got, want)
+	// The Server and Routers statuses are the same kit button, so their words have one size.
+	if got, want := b.eval(`getComputedStyle(document.getElementById('conn-srv-text')).fontSize`), b.eval(`getComputedStyle(document.querySelector('#conn-routers .bl-status > span:last-child')).fontSize`); got != want {
+		t.Errorf("Server text is %v, the Router text %v", got, want)
 	}
 	b.sameHeight("Inbox icon and status icons", "[data-inbox-button] .bl-icon", "#conn .sode__state > .bl-icon")
 

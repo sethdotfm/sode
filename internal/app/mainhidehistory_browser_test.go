@@ -51,9 +51,9 @@ func TestChromeMainHideHistory(t *testing.T) {
 	b.waitFor("no banner shows", `(() => { const l = [...document.querySelectorAll('#no-admin, #conn-degraded, [data-notsaved]')]; return l.length >= 3 && l.every((n) => n.hidden); })()`)
 	b.waitFor("the status keeps its look", `getComputedStyle(document.getElementById('conn')).opacity === '1'`)
 
-	// Centred: the three groups, from Source's left edge to Clear's right edge, at the height of the boxes, sit at the
+	// Centred: the composer, from the Grid button's left edge to Clear's right edge, at the height of the boxes, sit at the
 	// viewport's centre.
-	const boxes = `(() => { const a = document.getElementById('src').getBoundingClientRect(), z = document.getElementById('clear-all').getBoundingClientRect(); return [(a.left + z.right) / 2 - innerWidth / 2, (a.top + a.bottom) / 2 - innerHeight / 2]; })()`
+	const boxes = `(() => { const g = document.getElementById('grid-open').getBoundingClientRect(), a = document.getElementById('src').getBoundingClientRect(), z = document.getElementById('clear-all').getBoundingClientRect(); return [(g.left + z.right) / 2 - innerWidth / 2, (a.top + a.bottom) / 2 - innerHeight / 2]; })()`
 	const centred = `(() => { const [x, y] = ` + boxes + `; return Math.abs(x) <= 1 && Math.abs(y) <= 1; })()`
 	b.waitFor("boxes at the viewport centre", centred)
 	const presets = `(() => { const p = document.querySelector('#patch-view [data-presets]'), k = [...p.children].filter((c) => c.getBoundingClientRect().width > 0).map((c) => c.getBoundingClientRect()); return (Math.min(...k.map((r) => r.left)) + Math.max(...k.map((r) => r.right))) / 2 - innerWidth / 2; })()`
@@ -77,6 +77,11 @@ func TestChromeMainHideHistory(t *testing.T) {
 		b.eval(key("src", "Key"+strings.ToUpper(c), c, "ctrlKey: true"))
 	}
 	b.waitFor("boxes filled from Last", `document.getElementById('src').value.includes('`+simSrcName+`') && document.getElementById('lvl').value !== ''`)
+	b.waitFor("routes under the boxes", `!!document.querySelector('.sode__below .sode__bar')`)
+	laidOut(b)
+	if got := b.eval(boxesTop); got != top {
+		t.Fatalf("the routes under the boxes moved the boxes: top %v, was %v", got, top)
+	}
 	b.eval(`document.getElementById('lvl').focus(); document.getElementById('lvl').dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', code: 'Enter', bubbles: true, cancelable: true})); true`)
 	b.waitFor("confirm unlocks", `!document.getElementById('confirm').hidden && !document.getElementById('confirm-ok').disabled`)
 	b.eval(`document.getElementById('confirm-ok').click(); true`)

@@ -758,6 +758,10 @@ export function loadingLook(b, on) {
   else b.removeAttribute('aria-busy');
 }
 
+// A part that comes and goes on a press keeps its room (AGENTS.md, Buttons stay in place). The kit's [hidden] gives the
+// room away, so base.css has [data-slot-off] in its place.
+export const showSlot = (node, on) => node.toggleAttribute('data-slot-off', !on);
+
 // docs/color-roles.md: bl-btn--commit is never on a disabled button (the kit keeps its amber rim). data-commit holds
 // the wish; call again after each change to disabled. want undefined keeps the wish.
 export function commitLook(b, want) {

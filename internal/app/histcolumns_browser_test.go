@@ -89,17 +89,15 @@ const histColumnsJS = `(() => {
 		const need = r(next).width + gap;
 		if (left + spare >= need + 0.5) out.push(row.dataset.key + ': the route wraps at "' + next.textContent.trim() + '" (' + need.toFixed(1) + ' px) with ' + left.toFixed(1) + ' px left on its line and ' + spare.toFixed(1) + ' px free in other columns');
 	}
-	// A one-line row's levels are the one swatch size, square, with their numbers shown (O2), and the first level is
-	// two rows high. The size comes from a box sized by the root's --sode-level-size.
+	// A one-line row's levels are squares of one size, with their numbers shown (O2), and the first level is two rows
+	// high. History's squares are smaller than the main page picks (histdense_browser_test.go).
 	if (rows[0] && !card) {
-		const probe = document.body.appendChild(document.createElement('div'));
-		probe.style.cssText = 'position: absolute; width: var(--sode-level-size); height: var(--sode-level-size)';
-		const side = r(probe).width;
-		probe.remove();
 		for (const row of rows) {
 			const bar = row.querySelector('.sode__hist-bar > .sode__bar:not(.sode__bar--all)');
 			if (!bar) continue;
 			const cells = [...bar.children].filter(shown);
+			if (cells.length < 2) continue;
+			const side = r(cells[1]).height;
 			const bad = cells.slice(1).find((c) => Math.abs(r(c).width - side) > 0.5 || Math.abs(r(c).height - side) > 0.5);
 			if (bad) out.push(row.dataset.key + ': a level swatch is ' + r(bad).width.toFixed(1) + ' by ' + r(bad).height.toFixed(1) + ', the one size is ' + side.toFixed(1));
 			const num = cells.map((c) => c.querySelector('.sode-level__num')).find((n) => !shown(n));

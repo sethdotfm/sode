@@ -1,0 +1,7 @@
+- Changed: Uptime strips use the dark cockpit lamp colors. Up is grey, partly down is yellow, down is red and no record is purple. Partly down and down bars are filled higher than the others, so a drop shows without its color.
+- Added: Each uptime strip says how much of its time has a record ("Recorded 2 h 24 min of 24 h") and has a time axis under it that ends at now. The Communication Log has a 6 hours range.
+- Changed: With no range picked, an uptime strip picks its own range. It is the longest of 1, 6 and 24 hours that the record fills.
+- Fixed: A Connected router shows the grey dot, not purple.
+- Fixed: The router list shows the same address, error and uptime strip as the hover box. Up to 8 routers, its rows start open.
+- Fixed: The uptime strips update every 30 seconds and when a link changes. A drop shows without a reload.
+- Added: The Communication Log keeps its filters and range in the page address, so a bookmark or a reload opens the same view.

@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -21,6 +22,16 @@ func paletteValues() []string {
 		out = append(out, string(r))
 	}
 	return append(out, PaletteOff)
+}
+
+// The kinds of Palette row that a row key can name (palettecatalogue.js).
+var rowKinds = []string{"action", "preset", "page", "panel", "filterSet", "setting"}
+
+// RowKeyOK says if key can name a Palette row: a known kind, a colon, and at most MaxPaletteKey runes, as rowKeyOK in
+// web/pinrules.js does.
+func RowKeyOK(key string) bool {
+	kind, _, ok := strings.Cut(key, ":")
+	return ok && slices.Contains(rowKinds, kind) && len([]rune(key)) <= MaxPaletteKey
 }
 
 // PaletteHomeKey is Home's row key; Home is first in the empty Palette, so it is never a pin (HOME_KEY in

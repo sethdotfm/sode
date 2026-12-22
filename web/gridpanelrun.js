@@ -1,7 +1,7 @@
 // The Grid panel body of a panel run (panelrun.js). It reads and sends only through ctx, the run's /api/v1 adapter.
 // So another adapter can drive the same view. ctx is panelrun.js's: { ui, art, embedded, page, id, call, callJSON, post,
 // poll, ready, instance, keyed, touched }. The main page's Grid popup (gridpopup.js) is an adapter with no saved panel.
-// It gives confirm(routes, { warnings, onSent }), asking(), shown(), undo() and onStage(staged) in place of an id and post.
+// It gives confirm(routes, { warnings, out, onSent }), asking(), shown(), undo() and onStage(staged) in place of an id and post.
 // gridpanelmode.js says which parts the body then has. An adapter's optional pressMode() gives a press policy
 // (gridpaneladd.js) or null. A policy takes the presses, and then nothing is staged or sent.
 // The rules are pure modules (gridpanel*.js); this file joins them to the DOM.
@@ -25,7 +25,7 @@ import {
 import { createPicks, pickName, pickCount, dropPicks, diagonal, extendPick, dragPick, enterGrid } from './gridpanelpick.js';
 import { pieOn, otherRouterLevels } from './gridpanellevels.js';
 import { viaOn, viaText } from './viarules.js';
-import { otherSources, otherText, stageable, skippedText, refusalText, leftOut, keepLive, leftOutText, leftOutLine } from './gridpanelrights.js';
+import { otherSources, otherText, stageable, skippedText, refusalText, leftOut, keepLive, leftOutText, leftOutLine, leftOutPart } from './gridpanelrights.js';
 import { gridKeyAction, findBoxAction, clearAction } from './gridpanelkeys.js';
 import { sourceJump, holderJump, jumpText } from './gridpaneljump.js';
 import { stageUndo, leaveUndo, afterUndo, undoText } from './gridpanelundo.js';
@@ -45,14 +45,14 @@ import { shortcutList } from './shortcuts.js';
 import { restPoint, tapMods, pickNote } from './gridpanelphone.js';
 import { onLayout } from './layout.js';
 import { gridHead } from './gridpanelheadview.js';
-import { tiesOn, crossing, affectedLines } from './paneltierules.js';
+import { crossing, affectedLines } from './paneltierules.js';
 import { emptyText } from './gridpanelhead.js';
 import { gridPosition } from './gridpanelpos.js';
 import { gridArtwork } from './gridpanelartwork.js';
 import { gridLevelBox } from './gridpanellevelbox.js';
 import { gridEmpty } from './gridpanelempty.js';
 import { gridTake } from './gridpaneltake.js';
-import { gridParts } from './gridpanelmode.js';
+import { gridParts, crossOk } from './gridpanelmode.js';
 import { placeOf, tallyAt } from './routerids.js';
 import { setTone } from './tones.js';
 
@@ -321,13 +321,20 @@ export function gridBody(ctx, first) {
     else if (act === 'prevMatch') findStep(kind, -1);
     else if (act === 'mode') findMode();
     else if (act === 'swap') boxes.input(kind === 'srcs' ? 'dsts' : 'srcs').focus();
-    else if (act === 'clear') {
-      find = clearFind(find, kind);
-      rebuild();
-      render();
-      // Back to the cursor. An embedded run gets its keys only with focus in the grid.
+    else if (act === 'leave') {
+      // Keyboard mode on the found names. An embedded run gets its keys only with focus in the grid.
+      keyed = true;
       g.scroll.focus({ preventScroll: true });
+      setCursor(cur);
     }
+  }
+
+  // The cursor keeps its item (arrange), which a Filter's end can move far out of view.
+  function unfind() {
+    find = clearFind(clearFind(find, 'srcs'), 'dsts');
+    rebuild();
+    render();
+    g?.reveal(cur);
   }
 
   // plan is what the confirm showed, or what Take sends with the box off (left: what it left out). An Undo goes to
@@ -438,7 +445,8 @@ export function gridBody(ctx, first) {
     st = keepLive(st, world());
     const routes = confirmRoutes(st);
     if (routes && !ask) return send({ routes, left: leftOutText(was, names) });
-    if (routes) openTake({ ...planOf(routes, names, tally), routes, warnings: was.map((r) => leftOutLine(r, names)) });
+    if (routes)
+      openTake({ ...planOf(routes, names, tally), routes, warnings: was.map((r) => leftOutLine(r, names)), out: was.map((r) => leftOutPart(r, names)) });
     else if (was.length) note = noteOf(leftOutText(was, names));
     render();
   }
@@ -470,6 +478,7 @@ export function gridBody(ctx, first) {
       const sent = st.staged;
       ctx.confirm(routes, {
         warnings: was.map((r) => leftOutLine(r, names)),
+        out: was.map((r) => leftOutPart(r, names)),
         onSent() {
           if (st.staged !== sent) return;
           st = afterTake(st, null);
@@ -732,7 +741,7 @@ export function gridBody(ctx, first) {
     if (e.defaultPrevented) return;
     // The Live Editor's own keys (editorlivemenu.js): editor undo, the rows clipboard and the Smart menu win over the run's.
     if (ui.editKey?.(e, { bar: barOf(cur), inControl: inControl(ui.grid), line: !!line })) return;
-    // A search box's own keys come before the grid's, so Esc there clears the box and does not drop picks.
+    // A search box's own keys come before the grid's, so Esc there leaves the box and does not drop picks.
     const box = boxes?.kindOf(e.target);
     if (box) {
       const boxAct = findBoxAction(e);
@@ -787,6 +796,7 @@ export function gridBody(ctx, first) {
       document.activeElement.blur();
       g?.scroll.focus({ preventScroll: true });
     } else if (act === 'unline' || act === 'unpick' || act === 'drop') clearStep(act);
+    else if (act === 'unfind') unfind();
     else if (act === 'unstage') {
       const xp = pointOf(cur, axes);
       if (xp && canStage()) unstageAt(xp);
@@ -840,7 +850,7 @@ export function gridBody(ctx, first) {
       dirty = true;
       dataSig = sig;
       tally = t;
-      env = envFrom(t, prot, {}, panel.rights, tiesOn(panel));
+      env = envFrom(t, prot, {}, panel.rights, crossOk(parts, panel));
       const renamed = nmSig !== namesSig;
       if (renamed) {
         namesSig = nmSig;
@@ -880,6 +890,12 @@ export function gridBody(ctx, first) {
       render();
     },
     openConfirm,
+    // What the page's Confirm would get now, with nothing changed: { routes, warnings, out }, routes null when no
+    // staged route applies (Save as preset, gridpopup.js).
+    peek() {
+      const was = leftOut(st, world());
+      return { routes: confirmRoutes(keepLive(st, world())), warnings: was.map((r) => leftOutLine(r, names)), out: was.map((r) => leftOutPart(r, names)) };
+    },
     say,
     drop() {
       clearStep('drop');

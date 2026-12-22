@@ -1,7 +1,6 @@
 // The main page's page header: the kit's app toolbar, the same bar as /panels and /log (panelsbar.js). It shows over
-// the Home and the Settings view. Home needs no Home link, so the Grid popup takes its place. Settings switches the view in this page, so
-// Settings' unsaved-edits rule still applies. The ids grid-open and settings-open are what other code and the browser
-// checks press.
+// the Home and the Settings view. Home needs no Home link. Settings switches the view in this page, so Settings' unsaved-edits
+// rule still applies. The ids grid-open and settings-open are what other code and the browser checks press.
 import { $, el, icon, emit, setTip } from './core.js';
 import { keyLabel } from './keys.js';
 import { panelsBar } from './panelsbar.js';
@@ -16,15 +15,12 @@ function iconButton(cls, id, name, label) {
   return n;
 }
 
-function gridButton() {
-  const n = iconButton('sode-bar__grid', 'grid-open', 'sode-grid', 'Grid popup');
-  n.setAttribute('aria-keyshortcuts', 'Control+E');
-  setTip(n, `Grid popup (${keyLabel('ctrl+e')})`);
-  // The patch boxes keep focus, as for Take.
-  n.addEventListener('mousedown', (e) => e.preventDefault());
-  n.addEventListener('click', () => showGrid());
-  return n;
-}
+// In index.html, at the left of the patch boxes.
+const grid = $('grid-open');
+setTip(grid, `Grid popup (${keyLabel('ctrl+e')})`);
+// The patch boxes keep focus, as for Take.
+grid.addEventListener('mousedown', (e) => e.preventDefault());
+grid.addEventListener('click', () => showGrid());
 
 // Opening Settings again would refill the form and lose unsaved edits.
 function settingsButton() {
@@ -36,4 +32,4 @@ function settingsButton() {
 }
 
 const bar = $('home-bar');
-panelsBar(bar, { panels: true, first: gridButton(), settings: settingsButton(), conn: $('conn') });
+panelsBar(bar, { panels: true, first: false, settings: settingsButton(), conn: $('conn') });

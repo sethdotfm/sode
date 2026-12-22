@@ -181,7 +181,7 @@ function makeDoor(seg, ui, embedded, given, run) {
         if (e.status === undefined) throw e;
         // A 404 forgets too: a short name that moved to another panel must not keep sending the old panel's key.
         if ((e.status === 401 || e.status === 404) && d.stored && d.key) forgetKey(seg);
-        // A stale key on a panel that is now Public: an old bookmark still opens it.
+        // A stale key on a panel that is now Public: an old saved address still opens it.
         const pub = e.status === 401 && d.key && !d.keyIsPublic && !embedded ? await askPublicAtOpen(seg) : '';
         if (d.ended) return null;
         if (pub) {

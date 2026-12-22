@@ -174,7 +174,11 @@ func (a *App) resolveKey(cfg config.Config, k apiKey, ip string) *apiCtx {
 			return nil
 		}
 		_, rights := cfg.ActsAs(u)
-		return &apiCtx{Actor: Actor{Kind: actorUser, Name: u.Name, User: u.ID, Key: k.Name}, Rights: rights, Scopes: userKeyScopes, Key: &kc, IP: ip}
+		cl := &apiCtx{Actor: Actor{Kind: actorUser, Name: u.Name, User: u.ID, Key: k.Name}, Rights: rights, Scopes: userKeyScopes, Key: &kc, IP: ip}
+		if k.Assistant {
+			cl.Actor.Assistant, cl.Scopes = true, assistantScopes(k.Scopes, cfg.API.AssistantTakes)
+		}
+		return cl
 	case actorClient:
 		c, ok := cfg.FindAPIClient(k.Owner.Name)
 		if !ok {

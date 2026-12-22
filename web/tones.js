@@ -60,8 +60,6 @@ const KINDS = {
   routerDown: FAILURE,
   noData: NO_DATA,
   staged: STAGED,
-  // The Live Editor: its takes change the router. A warning.
-  live: CAUTION,
   // How many messages a higher one holds back.
   held: NEUTRAL,
 };

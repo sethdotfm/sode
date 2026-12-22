@@ -11,8 +11,7 @@ import (
 
 // Palette pins on Home. A Guest's Alt+P and the ⋯ menu pin to This browser, and the empty Palette lists Pinned in the
 // saved order. Alt+arrows reorder them, and the order survives a reload. A pin whose preset is gone shows Missing and
-// Alt+P unpins it. The 25th pin is refused. Alt+B toggles a bookmark in the person's own list and never changes
-// Everyone's. Signed in, only Me pins show; after sign-out This browser's come back.
+// Alt+P unpins it. The 25th pin is refused. Signed in, only Me pins show; after sign-out This browser's come back.
 func TestChromePalettePins(t *testing.T) {
 	b := startBrowser(t)
 	sim := startSim(t)
@@ -21,7 +20,6 @@ func TestChromePalettePins(t *testing.T) {
 		c.Presets = []config.Preset{
 			{ID: "p-in", Name: "Studio In", Items: []config.PresetItem{presetItem(simSrc, []int{1}, simDst)}},
 		}
-		c.Bookmarks = []config.Bookmark{{Key: "page:log", Label: "Log"}}
 	})
 	srv := seamServer(t, a)
 	waitNamesAndTally(t, a, userKey(t, a, "Ana"))
@@ -60,10 +58,10 @@ func TestChromePalettePins(t *testing.T) {
 	altKey("p", "KeyP")
 	b.waitFor("Alt+P pins to This browser for a Guest", note+` === 'Studio In: pinned in This browser.' && `+local+` === '["preset:global:p-in"]'`)
 
-	// The ⋯ menu: Pin and Bookmark, each with an icon, its text and its key.
+	// The ⋯ menu: Pin, with an icon, its text and its key.
 	paletteFind(b, "Communication Log", "page:log")
 	b.eval(`document.querySelector('#palette-list [aria-selected="true"] [data-mark]').click(); true`)
-	b.waitFor("the menu offers Pin and Bookmark", `(() => { const m = document.getElementById('palette-menu'); const it = [...m.querySelectorAll('.bl-menu__item')]; return !m.hidden && it.map((x) => x.querySelector('span').textContent).join() === 'Pin,Bookmark' && it.length === 2 && it.every((x) => x.querySelector('svg') && x.querySelector('.bl-menu__hint').textContent); })()`)
+	b.waitFor("the menu offers Pin", `(() => { const m = document.getElementById('palette-menu'); const it = [...m.querySelectorAll('.bl-menu__item')]; return !m.hidden && it.map((x) => x.querySelector('span').textContent).join() === 'Pin' && it.length === 1 && it.every((x) => x.querySelector('svg') && x.querySelector('.bl-menu__hint').textContent); })()`)
 	b.eval(`document.querySelector('#palette-menu [data-act="pin"]').click(); true`)
 	b.waitFor("the menu pins", note+` === 'Communication Log: pinned in This browser.'`)
 	b.eval(`document.querySelector('#palette-list [aria-selected="true"] [data-mark]').click(); true`)
@@ -71,13 +69,10 @@ func TestChromePalettePins(t *testing.T) {
 	paletteKey(b, "Escape", false)
 	b.waitFor("Esc closes the menu first", `document.getElementById('palette-menu').hidden && document.querySelector('.sode-palette__q').value === 'Communication Log'`)
 
-	// Alt+B: the row is only in Everyone's list, so it adds to This browser and leaves Everyone's alone. Again removes it.
+	// Alt+B is no Palette key now: the note and the stored lists stay as they were.
 	altKey("b", "KeyB")
-	b.waitFor("Alt+B bookmarks in This browser", note+` === 'Communication Log: bookmarked in This browser.' && JSON.parse(localStorage.getItem('sode-bookmarks'))[0].key === 'page:log'`)
-	altKey("b", "KeyB")
-	b.waitFor("Alt+B again removes it", note+` === 'Communication Log: bookmark removed from This browser.' && !localStorage.getItem('sode-bookmarks')`)
-	if got := a.r().cfg.Bookmarks; len(got) != 1 || got[0].Key != "page:log" {
-		t.Errorf("Everyone's bookmarks changed: %+v", got)
+	if got := b.eval(note); got != "Communication Log: pinned in This browser." {
+		t.Errorf("Alt+B changed the note: %v", got)
 	}
 
 	clearQuery()

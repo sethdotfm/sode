@@ -23,3 +23,11 @@ test('Type from Preset to another kind drops the preset it named and keeps the c
   const c = cellAt(g, 1, 1);
   assert.deepEqual([c.scope, c.name, c.caption], [undefined, undefined, 'Open']);
 });
+
+test('Type keeps a cell color between display kinds and drops it on a kind that a press acts on', () => {
+  const colored = grid([{ r: 1, c: 1, kind: 'info', color: '#3a7bd5', tone: 'solid' }]);
+  const shown = cellAt(setKind(select(colored, 1, 1), 'panelName'), 1, 1);
+  assert.deepEqual([shown.color, shown.tone], ['#3a7bd5', 'solid']);
+  const pressed = cellAt(setKind(select(colored, 1, 1), 'source'), 1, 1);
+  assert.deepEqual([pressed.color, pressed.tone], [undefined, undefined]);
+});

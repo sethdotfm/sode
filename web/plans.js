@@ -26,7 +26,7 @@ import { allowed, planOutside } from './rightsrules.js';
 import { bySource, srcRow, routeRow } from './routes.js';
 import { fmtClock, pref } from './device.js';
 import { failureGroups } from './history.js';
-import { resolvePreset } from './presetstore.js';
+import { resolvePreset, missingDsts } from './presetstore.js';
 import { showResult, setResult } from './banner.js';
 import { writeJSON, writeStr } from './store.js';
 import { onMyRights } from './editorrights.js';
@@ -34,6 +34,8 @@ import { nextAfter, nextAdd } from './boxlist.js';
 import { strong, destPart, takeQuestion, planItemHead } from './confirmtext.js';
 import { noteSent, noteOwn } from './stepback.js';
 import { tone } from './tones.js';
+import { previewNodes, levelSwatches } from './preview.js';
+import { nowRows } from './previewrules.js';
 export { showResult, resultNode } from './banner.js';
 export { nameStem } from './boxlist.js';
 
@@ -149,21 +151,38 @@ export function presetPlan(preset, defaults) {
     },
     (router) => (isDefaultRouter(routerData(router)) ? defaults : parseLevels('', false, router) || []),
   );
-  // The Broken banner (brokenbanner.js) names a marked part.
+  // The Broken banner (brokenbanner.js) names a marked part with these words too.
   const what = (m) => {
     if (m.kind === 'level') return `Level ${m.n}`;
     if (m.kind === 'tie') return 'A route across routers: its tie line';
     const it = m.kind === 'source' ? srcItem(m.n, '', m.router) : dstItem(m.n, '', m.router);
     return `${m.kind[0].toUpperCase()}${m.kind.slice(1)} ${numText(it)}`;
   };
-  const warnings = [
-    ...new Set(
-      r.missing
-        .filter((m) => !marked(m.kind, m.n, m.router) && !routerMarked(m.router))
-        .map((m) => (routerKnown(m.router) ? `${what(m)}: not on the router` : 'A route on a router that is not in Sode')),
-    ),
-  ];
+  // A part the server marks Broken is left out too, and the preview says so (the Broken banner also names it).
+  const why = (m) => {
+    if (routerMarked(m.router)) return 'A route on a router that is Broken';
+    if (marked(m.kind, m.n, m.router)) return `${what(m)}: Broken`;
+    return routerKnown(m.router) ? `${what(m)}: not on the router` : 'A route on a router that is not in Sode';
+  };
+  const warnings = [...new Set(r.missing.map(why))];
+  // The preview names each destination a missing part takes away from (missingDsts), so a destination with a route
+  // too counts once. A part with no destination keeps a row of its own.
+  const out = [];
+  const seen = new Set();
+  for (const m of r.missing) {
+    const dsts = missingDsts(preset, m);
+    if (!dsts.length) out.push({ reason: why(m) });
+    for (const d of dsts) {
+      const dst = dstItem(d.dst, '', routerOfItem({ router: d.router }));
+      const key = `${routerOfItem(dst)} ${dst.n}`;
+      const reason = why(m);
+      if (seen.has(`${key}|${reason}`)) continue;
+      seen.add(`${key}|${reason}`);
+      out.push({ dst, key, dstShow: labelNode(dst), reason });
+    }
+  }
   return {
+    out,
     verb: 'preset',
     preset: preset.name,
     presetId: preset.id,
@@ -400,7 +419,7 @@ function planQuestion(plan) {
     return el('div', null, 'Undo the take of ', srcs.length === 1 ? strong(labelNode(srcs[0])) : `${srcs.length} sources`, ' to ', ...to, '?');
   }
   const srcs = uniq(plan.items.flatMap((i) => i.groups.map((g) => g.src)));
-  // A mixed plan names the destinations in the order mixedParts shows them: the boxes' destinations first.
+  // A mixed plan names the destinations in the order the preview shows them (takePreview): the boxes' destinations first.
   const boxed = (i) => i.groups.some((g) => !g.staged);
   const order = plan.mixed ? [...plan.items.filter(boxed), ...plan.items.filter((i) => !boxed(i))] : plan.items;
   return takeQuestion(
@@ -472,12 +491,75 @@ function itemSummary(item, boxed, prot, since) {
   ].filter(Boolean);
 }
 
+// What a destination of router uid has now on levels, as a preview route's now. With tie true, a source through a tie
+// line is not known here (the tie confirm reads the destination's own router).
+export const nowOf = (n, levels, uid, tie = false) =>
+  nowRows(
+    bySource(n, levels, uid),
+    (r) => (tie && r.via ? null : `${uid} ${r.src}`),
+    (r) => tallyText(r.src, uid),
+  );
+
+// The left-out parts of a plan as preview rows. A preset or the Grid popup gives its own (out), which name each
+// destination. Else each warning is a row.
+const leftOutParts = (plan) => (plan.out ? plan.out.map((o) => ({ ...o })) : (plan.warnings || []).map((reason) => ({ reason })));
+
+// A take as the preview table wants it (preview.js): the plan's warnings and its protected levels are left out, the rest
+// are its routes. A mixed plan lists the boxes' destinations first, as planQuestion names them; a staged group says so.
+export function takePreview(plan, prot = new Map()) {
+  const boxed = (i) => i.groups.some((g) => !g.staged);
+  const items = plan.mixed ? [...plan.items.filter(boxed), ...plan.items.filter((i) => !boxed(i))] : plan.items;
+  const out = leftOutParts(plan);
+  const routes = [];
+  for (const i of items) {
+    const uid = routerOfItem(i.dst);
+    const key = `${uid} ${i.dst.n}`;
+    const p = prot.get(i);
+    const held = new Set(p?.levels || []);
+    if (p) out.push({ dst: i.dst, key, dstShow: labelNode(i.dst), levels: p.levels, uid, reason: protectedText(p) });
+    const will = i.groups
+      .map((g) => ({
+        id: `${routerOfItem(g.src)} ${g.src.n}`,
+        levels: g.levels.filter((u) => !held.has(u)),
+        show: labelNode(g.src),
+        badge: g.staged ? el('span', `${tone('staged', 'badge')} sode__plan-staged`, 'Staged') : i.via ? el('span', 'bl-badge', `Via ${i.via}`) : null,
+      }))
+      .filter((g) => g.levels.length || !i.groups.some((x) => x.levels.length));
+    if (!will.length) continue;
+    const all = [...new Set(will.flatMap((g) => g.levels))].sort((a, b) => a - b);
+    routes.push({ dst: i.dst, key, dstShow: labelNode(i.dst), will, now: nowOf(i.dst.n, all, uid), uid });
+  }
+  return { routes, out };
+}
+
+// A router with one level has its routes on all levels, so the cell is words, as in levelBar.
+export function previewLevels(levels, uid) {
+  const rd = routerData(uid);
+  if (rd.levels.length === 1) return el('span', null, 'All levels');
+  const rt = S.routers.length > 1 ? `${rd.prefix}: ` : '';
+  return levelSwatches(levels.map((u) => rd.levelBy.get(u)).filter(Boolean), `Levels ${rt}${levelText(levels, uid)}`);
+}
+
+// How the main page draws a preview's levels; the tie confirm (tieconfirm.js) uses it too.
+export const PREVIEW_DRAW = {
+  bar: (levels, row) => previewLevels(levels, row.uid),
+  words: (levels, row) => `Level${levels.length === 1 ? '' : 's'} ${levelText(levels, row.uid)}`,
+};
+
+// The preview table of a take plan, with no question: the Save as preset dialog shows it (presetsave.js). It reads the
+// same protected levels as the take Confirm (planBlocked), so the two tables are the same for the same plan.
+export const planPreview = (plan) => previewNodes(takePreview(plan, planBlocked(plan).prot), PREVIEW_DRAW);
+
 export function planSummary(plan, { prot = new Map(), spaceHint = false } = {}) {
   if (plan.protect) return protectSummary(plan);
+  const title = plan.title ? el('div', 'bl-label sode__label', plan.title) : null;
+  // A take shows the preview table, which lists what it leaves out; an undo keeps its own items and notes.
+  if (plan.verb !== 'undo')
+    return [title, planQuestion(plan), ...previewNodes(takePreview(plan, prot), PREVIEW_DRAW), extraBox(plan, spaceHint)].filter(Boolean);
   // Restore goes back past newer changes on purpose; other undos warn.
-  const since = plan.verb === 'undo' && !plan.at;
+  const since = !plan.at;
   const head = [
-    plan.title ? el('div', 'bl-label sode__label', plan.title) : null,
+    title,
     plan.warnings?.length
       ? el(
           'div',
@@ -486,7 +568,6 @@ export function planSummary(plan, { prot = new Map(), spaceHint = false } = {}) 
         )
       : null,
   ];
-  if (plan.mixed) return [...head, planQuestion(plan), ...mixedParts(plan, prot)].filter(Boolean);
   if (plan.items.length === 1)
     return [...head, planQuestion(plan), ...itemSummary(plan.items[0], false, prot.get(plan.items[0]), since), extraBox(plan, spaceHint)].filter(Boolean);
   return [
@@ -497,31 +578,8 @@ export function planSummary(plan, { prot = new Map(), spaceHint = false } = {}) 
   ].filter(Boolean);
 }
 
-function planItemBox(item, count, prot, since, badge = null) {
-  return el('section', 'sode-role sode-role--dst sode__plan-item', planItemHead(count, item.dst, badge), ...itemSummary(item, true, prot, since));
-}
-
-// One Take with staged routes and the patch boxes' route (gridPlan, mixed). The boxes' route shows first, under its own
-// label. Then each staged route shows with a Staged badge. A destination in both shows in both parts, each with what it
-// replaces on its own levels. Its protected levels show once, in the first part.
-function mixedParts(plan, prot) {
-  const part = (staged) => plan.items.map((i) => ({ i, staged, groups: i.groups.filter((g) => !!g.staged === staged) })).filter((x) => x.groups.length);
-  const box = part(false);
-  const staged = part(true);
-  const total = box.length + staged.length;
-  const shown = new Set();
-  const itemBox = (x, n) => {
-    const p = shown.has(x.i) ? null : prot.get(x.i);
-    shown.add(x.i);
-    const badge = x.staged ? el('span', `${tone('staged', 'badge')} sode__plan-staged`, 'Staged') : null;
-    return planItemBox({ ...x.i, groups: x.groups }, `${n + 1}/${total}`, p, false, badge);
-  };
-  return [
-    box.length ? el('div', 'bl-label sode__label', 'Patch boxes') : null,
-    ...box.map((x, n) => itemBox(x, n)),
-    staged.length ? el('div', 'bl-label sode__label', staged.flatMap((x) => x.groups).length === 1 ? 'Staged route' : 'Staged routes') : null,
-    ...staged.map((x, n) => itemBox(x, box.length + n)),
-  ];
+function planItemBox(item, count, prot, since) {
+  return el('section', 'sode-role sode-role--dst sode__plan-item', planItemHead(count, item.dst), ...itemSummary(item, true, prot, since));
 }
 
 function extraBox(plan, spaceHint) {
@@ -668,7 +726,18 @@ const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]
 // A Last or Next chip of box k is the small Sode chip with the role bar of its box. Levels have no role. It is also
 // the kit's button for its hover and focus, as History's ends are.
 const LAST_ROLE = { src: ' sode-chip--src', dst: ' sode-chip--dst', lvl: '' };
-export const lastClass = (k) => `bl-btn sode-chip sode-chip--sm${LAST_ROLE[k]} sode__last`;
+// value is what lastChip gives: false makes a disabled chip with its tag only, which keeps the chip's place.
+export function lastButton(k, name, value) {
+  const b = el(
+    'button',
+    `bl-btn sode-chip sode-chip--sm${LAST_ROLE[k]} sode__last${name === 'Next' ? ' sode__next' : ''}`,
+    el('span', 'sode__tag', name),
+    el('span', 'sode__last-text', ...(value || [])),
+  );
+  b.type = 'button';
+  b.disabled = !value;
+  return b;
+}
 
 // false when the box already has it. For levels, also false when they are the default.
 export function lastChip(t, state) {

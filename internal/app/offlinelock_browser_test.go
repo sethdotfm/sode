@@ -10,8 +10,8 @@ import (
 	"github.com/sethdotfm/sode/web"
 )
 
-// While the page is offline, the Lock takes the kit's offline frame (bl-state-offline) and says "Offline, locked", in
-// either order. The main page (desktop and phone) and a panel page each get one order.
+// While the page is offline, the Lock takes the kit's offline frame (bl-state-offline), its own frame goes red and it
+// says "Offline, locked", in either order. The main page (desktop and phone) and a panel page each get one order.
 func TestChromeOfflineLocked(t *testing.T) {
 	b := startBrowser(t)
 	sim1, stop1 := startSimStoppable(t)
@@ -39,7 +39,8 @@ func TestChromeOfflineLocked(t *testing.T) {
 		b.waitFor(where+": the Lock is up", `!!document.querySelector('.sode-lock.is-on') || (import('./core.js').then((m) => m.emit('localLock')), false)`)
 	}
 	offlineLook := func(where string) {
-		b.waitFor(where+": the Lock has the offline frame", `document.querySelector('.sode-lock').classList.contains('bl-state-offline') && `+lockColor+` === `+red)
+		b.waitFor(where+": the Lock has the offline frame", `document.querySelector('.sode-lock').classList.contains('bl-state-offline') && `+lockColor+` === `+red+
+			` && getComputedStyle(document.querySelector('.sode-lock')).borderTopColor === `+red)
 		b.waitFor(where+": the Lock says Offline, locked", offlineText)
 	}
 
@@ -47,7 +48,7 @@ func TestChromeOfflineLocked(t *testing.T) {
 	b.open(srv.URL + "/")
 	b.waitFor("online", `document.documentElement.dataset.conn === 'up'`)
 	lockUp("main page")
-	// The Lock has no color job (docs/color-roles.md), so online it has no frame of its own: a healthy state shows no color.
+	// Online the Lock has no kit state frame; its accent frame is the pre-refresh look (ADR 0014 addendum 2026-12-21).
 	if locked := b.eval(lockColor); locked != false {
 		t.Fatalf("the Lock's own frame is %v, want none", locked)
 	}

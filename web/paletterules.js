@@ -454,7 +454,7 @@ export const emptyBackspace = (path) => (path.length ? 'up' : 'none');
 
 // Where the cursor starts, or -1 for no row: then Enter does nothing. It is never a weak row (rankMatches), and never a
 // grey row while a different row can be picked. With no query (empty), only a category or a Settings section can be
-// first. So Enter on an empty Palette never fires a bookmarked preset.
+// first. So Enter on an empty Palette never fires a preset.
 export function firstIndex(items, { empty = false } = {}) {
   if (empty) {
     const i = items.findIndex((it) => it.type !== 'head');

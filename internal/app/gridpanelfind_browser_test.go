@@ -79,6 +79,13 @@ func TestChromeGridPanelFind(t *testing.T) {
 	b.noClip("the count is whole", ".sode-gridpanel__find-count")
 	b.shot("find-best")
 	realKey(b, "Escape", "Escape", 27)
+	b.waitFor("Esc leaves the box with its text, in keyboard mode", `document.activeElement === document.querySelector('.sode-gridpanel__scroll') && `+
+		gridFindBox("srcs")+`.value === 'src 1' && document.querySelector('.sode-gridpanel__cursor').dataset.keys === ''`)
+	gridCursorOn(b, "the cursor stays on the match", -1, 99)
+	realKey(b, "n", "KeyN", 78)
+	gridCursorOn(b, "n on the grid steps the search", -1, 100)
+	realKey(b, "Escape", "Escape", 27)
+	b.waitFor("the next Esc clears the search", gridFindBox("srcs")+`.value === '' && !document.querySelector('.sode-gridpanel__src[data-found]:not([hidden])')`)
 	realKey(b, "s", "KeyS", 83)
 	b.waitFor("s goes back to the empty box", `document.activeElement === `+gridFindBox("srcs")+` && document.activeElement.value === ''`)
 	b.call("Input.insertText", map[string]any{"text": "cam 1"})
@@ -136,9 +143,9 @@ func TestChromeGridPanelFind(t *testing.T) {
 	realKey(b, "s", "KeyS", 83)
 	// A blank makes this box the one typed in last.
 	b.call("Input.insertText", map[string]any{"text": " "})
+	b.waitFor("a blank box shows every source", cols+` === '200'`)
 	realKey(b, "Escape", "Escape", 27)
-	b.waitFor("Esc clears the box and leaves it", ``+gridFindBox("srcs")+`.value === '' && document.activeElement !== `+gridFindBox("srcs"))
-	b.waitFor("every source shows again", cols+` === '200'`)
+	b.waitFor("Esc leaves the box", `document.activeElement !== `+gridFindBox("srcs"))
 	gridCursorOn(b, "the cursor stays on the source it was on", 0, 12)
 	b.waitFor("the box keeps Filter for the visit", `document.querySelector('.sode-gridpanel__find[data-kind="srcs"]').dataset.mode === 'filter'`)
 	b.waitFor("the Destination bar keeps its Filter", rows+` === '5'`)
@@ -152,7 +159,9 @@ func TestChromeGridPanelFind(t *testing.T) {
 	b.waitFor("a Filter with no match shows no sources and says so", cols+` === '0' && `+
 		`document.querySelector('.sode-gridpanel__find[data-kind="srcs"]').textContent.includes('No match')`)
 	realKey(b, "Escape", "Escape", 27)
-	b.waitFor("Esc shows every source again", cols+` === '200'`)
+	b.waitFor("Esc leaves the box and keeps the Filter", cols+` === '0' && document.activeElement !== `+gridFindBox("srcs"))
+	realKey(b, "Escape", "Escape", 27)
+	b.waitFor("the next Esc clears both boxes and shows every source again", cols+` === '200' && `+gridFindBox("srcs")+`.value === '' && `+gridFindBox("dsts")+`.value === ''`)
 
 	b.open(srv.URL + "/panels/" + id + "?instance=Desk")
 	b.waitFor("the grid after a load", gridXp(3, 2)+` !== null && `+cols+` === '200'`)

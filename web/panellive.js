@@ -1,5 +1,5 @@
 // Polled because a browser cannot send Bearer on an event stream. Calls apply(panel) when panelupdate.js says so.
-import { el } from './core.js';
+import { el, showSlot } from './core.js';
 import { createUpdate, noticeRev, snooze, canSnooze, applyNow, updateStep, applied, bannerLine, revOf } from './panelupdate.js';
 
 const CHECK_MS = 5000;
@@ -33,7 +33,7 @@ export function watchPanel({ id, panel, get, state, apply, ui }) {
     const text = s.step === 'banner' ? bannerLine(s) : '';
     ui.update.hidden = !text;
     ui.updateText.textContent = text;
-    ui.snooze.hidden = !canSnooze(u);
+    showSlot(ui.snooze, canSnooze(u));
     showBar(s);
   };
 

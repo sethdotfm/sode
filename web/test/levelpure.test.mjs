@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { contrastRatio } from '../rolecolorrules.js';
 import { levelLabelOf, levelStyle, levelDefaultOf, parseLevelsIn, levelInputOf, levelTextOf, relabelLevelsFor, levelRouterOf } from '../levels.js';
 
 const apiLevels = (n, mode = '1') => Array.from({ length: n }, (_, i) => ({ level: i + 1, label: levelLabelOf([], mode, i + 1), swatch: 'x' }));
@@ -25,7 +26,7 @@ test('levelStyle: a hex color gets black or white ink, a swatch gets a token', (
   assert.deepEqual(levelStyle({ swatch: '03' }), { color: 'var(--bl-signal-03)', ink: null });
 });
 
-// The mid greens, blues and olive of the default colors (levels 7, 13, 14, 16) did not read with black in the dark theme.
+// A mid green, blue or olive that a user sets does not read with black in the dark theme.
 test('levelStyle: mid-tone fills get white ink, light fills black', () => {
   for (const c of ['#4a8639', '#5b86f0', '#8a8a35', '#4fa03a']) assert.equal(levelStyle({ color: c }).ink, '#fff', c);
   for (const c of ['#7ae85a', '#f5e663', '#67e8f9', '#b5efcb']) assert.equal(levelStyle({ color: c }).ink, '#000', c);
@@ -36,7 +37,7 @@ const DEFAULTS = readFileSync(new URL('../../internal/config/config.go', import.
   .match(/var DefaultLevelColors = \[\]string\{([^}]*)\}/)[1]
   .match(/#[0-9a-f]{6}/g);
 // APCA lightness contrast |Lc| (SAPC 0.0.98G) of ink on a fill. The guard uses the measure the ink is chosen by. WCAG 2
-// ratios rank black first on mid-tone fills, where black does not read (levels 7 and 13 in the dark theme).
+// ratios rank black first on mid-tone fills, where black does not read in the dark theme.
 const apca = (ink, fill) => {
   const y = (hex) => {
     const lin = (i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.4;
@@ -70,6 +71,14 @@ test('every default level color gives its number the better ink and at least Lc 
     const lc = apca(long(ink), color);
     const other = apca(ink === '#000' ? '#ffffff' : '#000000', color);
     assert.ok(lc >= 55 && lc >= other, `level ${ui} ${color} with ${ink}: Lc ${lc.toFixed(0)}, other ink Lc ${other.toFixed(0)}`);
+  }
+});
+
+// Owner: every default swatch has the same ink, so all the numbers are one color.
+test('every default level color takes black ink at 4.5:1 or more', () => {
+  for (const [i, color] of DEFAULTS.entries()) {
+    assert.equal(levelStyle({ color }).ink, '#000', `level ${i + 1} ${color}`);
+    assert.ok(contrastRatio('#000000', color) >= 4.5, `level ${i + 1} ${color}: ${contrastRatio('#000000', color).toFixed(2)}`);
   }
 });
 

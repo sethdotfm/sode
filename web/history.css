@@ -45,13 +45,17 @@
 }
 /* The bar never scrolls in its cell, so no row has a scroll bar under its levels. A router with many levels widens the
    column; the width steps make the bar small before the table is wider than its panel. */
-/* --sode-hist-level is set only in the small-squares step; elsewhere the bar keeps the one swatch size. A var() with
-   no value and no fallback would not inherit, so the cell passes the inherited size down as the fallback. */
+/* The two rows of swatches together are one control high, so the levels never make a row taller than its Undo
+   button. Only the desktop table draws a level bar (desktophistory.js); the phone cards have none. --sode-hist-level
+   is set only in the small-squares step; elsewhere the bar keeps this size. A var() with no value and no fallback
+   would not inherit, so the cell passes the size down as the fallback. The swatches have no side room, so a two-digit
+   number still fits a square. */
 .sode__hist-bar {
-  --sode-hist-base: var(--sode-level-size);
+  --sode-hist-base: calc((var(--bl-control-h) - var(--bl-space-1)) / 2);
 }
 .sode__hist-bar > .sode__bar {
   --sode-level-size: var(--sode-hist-level, var(--sode-hist-base));
+  --sode-level-pad: 0;
   max-width: none;
   overflow-x: visible;
 }
@@ -59,10 +63,16 @@
   gap: var(--bl-space-2);
   justify-self: start;
 }
+/* In the table, Before and the Group counts keep only a little room round the chevron and the word, so the column
+   stays narrow. The height stays the kit's small control. */
+.sode__hist .sode__hist-toggle {
+  gap: var(--bl-space-1);
+  padding-inline: var(--bl-space-1);
+}
 .sode__placeholder {
   visibility: hidden;
 }
-/* Each button has a track of one least width, so Redo and Undo each make one column down the list whatever the Undo
+/* Each button with words has one least width, so Redo and Undo each make one column down the list whatever the Undo
    words ("Undo", "Undo 3", "Undo all"). A longer label ("Undo all 12", "Put TIE 1 back") widens its column instead of
    being cut. In a one-line row the buttons are side by side, as the route wraps first; in a two-line row they wrap
    only when line 2 has no room. */
@@ -70,13 +80,16 @@
   --sode-act-min: calc(3.2 * var(--bl-control-h));
   display: grid;
   gap: var(--bl-space-3);
-  grid-auto-columns: minmax(var(--sode-act-min), max-content);
+  grid-auto-columns: max-content;
   grid-auto-flow: column;
   justify-content: end;
   min-width: max-content;
 }
-.sode__hist-actions .bl-btn {
+/* An icon button (Save as preset, presetsave.js) keeps the kit's own size; only the buttons with words get the least
+   width. */
+.sode__hist-actions .bl-btn:not(.bl-btn--icon) {
   justify-content: center;
+  min-width: var(--sode-act-min);
   width: 100%;
 }
 .sode-m__recent-status {
@@ -182,7 +195,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* When the column is narrow (a large Density or scale), the note and "by" go to a second line, not under an ellipsis. */
+/* When the column is narrow (a large Density or scale), the note goes to a second line, not under an ellipsis. "By" stays after the route and wraps only when it must. */
 .sode__hist-route--boxes {
   align-items: center;
   display: flex;
@@ -224,11 +237,7 @@
 .sode__hist-route--boxes > .bl-badge {
   flex: none;
 }
-/* Who made the route is always on its own line, so it never sits beside an end that went to the next line. */
-.sode__hist-route--boxes > .sode__hist-by {
-  flex-basis: 100%;
-}
-/* A phone card's route: the route-end chips and the arrow on one line that wraps, and who made it on its own line. */
+/* A phone card's route: the route-end chips and the arrow on one line that wraps, and who made it after them. */
 .sode-m__recent-route {
   align-items: center;
   display: flex;
@@ -239,17 +248,12 @@
 .sode-m__recent-route > .bl-badge {
   margin-inline-start: var(--bl-space-2);
 }
-.sode__presets-dlg .bl-modal__footer > .sode__hint {
-  flex: 1;
-  text-align: right;
-}
 .sode__hist-by {
   flex: none;
   white-space: nowrap;
 }
-.sode-m__recent-route > .sode__hist-by {
-  display: block;
-  flex-basis: 100%;
+.sode__hist-ai:not(:first-child) {
+  margin-inline-start: var(--bl-space-2);
 }
 .sode__hist-more {
   display: flex;
@@ -281,6 +285,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--bl-space-5);
+}
+/* data-bigscroll-room (bigscroll.js): a new rule can start the scroll bar, and no field above it changes width. */
+:root:not([data-layout="phone"]) .sode__filters-body {
+  padding-right: calc(var(--bl-space-5) + var(--sode-bigscroll-w));
 }
 .sode__filters-show {
   display: flex;
@@ -454,6 +462,17 @@
   flex-wrap: wrap;
   gap: var(--bl-space-2);
 }
+/* The copy's row and the note keep their room, and the dialog its height, so a press moves no control. The rules
+   are a list: they grow in the body, which scrolls. */
+#flt-set-note {
+  min-height: 1lh;
+}
+#flt-set-del {
+  min-width: 8.5rem;
+}
+.sode__filters#filters-dialog {
+  height: 54rem;
+}
 .sode__filters-set[hidden] {
   display: none;
 }
@@ -572,20 +591,9 @@
 html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note {
   display: none !important;
 }
-/* The Option+number of a Bookmark: it shows after the name while Option is held (html[data-alt]). The chip keeps its
-   room, so it does not change size. */
+/* The digit of a Preset key: always shown, before the preset's name (presetstrip.js). */
 .sode__chip-key {
-  margin-inline-start: var(--bl-space-2);
-  opacity: 0;
   pointer-events: none;
-  transition:
-    opacity var(--bl-motion-normal) var(--bl-ease),
-    visibility var(--bl-motion-normal);
-  visibility: hidden;
-}
-html[data-alt] .sode__chip-key {
-  opacity: 1;
-  visibility: visible;
 }
 
 :is(.sode__keyed, .sode__search-box):has(> .sode__key-note) > .bl-input {
@@ -623,8 +631,8 @@ html[data-alt] .sode__chip-key {
   margin: var(--bl-space-3) 0;
   width: 100%;
 }
-/* The heading is the kit's section title, on a row of its own over the rule, as History's is. Under it, one row: Edit,
-   All presets, then the bookmark chips, which take the rest of the row. */
+/* The heading is the kit's section title, on a row of its own over the rule, as History's is. Under it, one row: the
+   preset chips, then More, which never scrolls out of sight. */
 #patch-view .sode__presets {
   flex-wrap: wrap;
   row-gap: 0;
@@ -642,7 +650,7 @@ html[data-alt] .sode__chip-key {
 .sode__presets .sode__set {
   min-height: var(--bl-control-h);
 }
-/* The bookmark chips and filter set chips are pressed live, so on the desktop patch page they are an action high, as
+/* The preset chips and filter set chips are pressed live, so on the desktop patch page they are an action high, as
    the buttons beside them are (base.css). One text size for the chips and those buttons. */
 :where(:root:not([data-layout="phone"]) #patch-view) :is(.sode__presets, .sode__sets-bar) .sode__set {
   min-height: var(--sode-h-action);
@@ -652,40 +660,16 @@ html[data-alt] .sode__chip-key {
   align-items: flex-start;
 }
 
-.sode__preset-rows {
-  display: flex;
-  flex-direction: column;
-  gap: var(--bl-space-3);
-}
-.sode__preset-row {
-  align-items: end;
-  display: grid;
-  gap: var(--bl-space-2);
-  grid-template-columns: 1fr 1.4fr 0.6fr auto;
-}
-.sode__preset-row > .bl-input {
-  min-width: 0;
-}
-.sode__preset-hint {
-  grid-column: 1 / -1;
-  overflow-wrap: anywhere;
-}
-.sode__preset-row--bare .sode__fld > .sode__label {
-  display: none;
-}
+/* At the far end, so a saved or deleted preset does not move it. The block margin is the run's padding, so the row has
+   one height with and without chips. */
 .sode__presets-all {
   align-items: center;
   display: inline-flex;
   gap: var(--bl-space-2);
+  margin-block: var(--bl-space-1);
+  margin-inline-start: auto;
 }
 @media (max-width: 599.98px) {
-  .sode__scrim > .sode__presets-dlg {
-    min-width: 0;
-    width: 100%;
-  }
-  .sode__preset-row {
-    grid-template-columns: 1fr 1fr;
-  }
   .sode__presets {
     flex-wrap: wrap;
   }
@@ -694,61 +678,222 @@ html[data-alt] .sode__chip-key {
     order: 3;
   }
 }
-.sode__preset-pop {
-  display: flex;
-  flex-direction: column;
+/* The Presets dialog (presetdialog.js): the list on the left, the selected preset on the right. The phone and a narrow
+   window stack them: the list, then the preset with Back. */
+/* One height for every preset, so a press that changes the routes, the note or the list moves no button. The list and the
+   routes scroll in it; New, the search, the fields and Add routes stay in place. */
+:root:not([data-layout="phone"]) .sode__scrim > .sode-presets {
+  height: min(44rem, calc(100vh - var(--bl-space-8) * 2 - var(--sode-down-h, 0px)));
 }
-.sode__preset-list {
+.sode-presets__body {
+  display: grid;
+  gap: var(--bl-space-6);
+  grid-template-columns: minmax(14rem, 20rem) minmax(0, 1fr);
+  grid-template-rows: minmax(16rem, 1fr);
+}
+.sode-presets[data-mode="profile"] .sode-presets__body {
+  grid-template-columns: minmax(0, 1fr);
+}
+.sode-presets__side,
+.sode-presets__main,
+.sode-presets__preset {
   display: flex;
   flex-direction: column;
-  margin-top: var(--bl-space-3);
-  max-height: 50vh;
+  gap: var(--bl-space-3);
+  min-width: 0;
+}
+.sode-presets__main,
+.sode-presets__preset {
+  gap: var(--bl-space-4);
+}
+.sode-presets__side[hidden],
+.sode-presets__main > [hidden] {
+  display: none;
+}
+.sode-presets__side,
+.sode-presets__main,
+.sode-presets__preset {
+  min-height: 0;
+}
+.sode-presets__preset {
+  flex: 1 1 0;
+}
+.sode-presets__new {
+  align-self: flex-start;
+}
+.sode-presets__list {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
   overflow-y: auto;
 }
-.sode__preset-item {
-  align-items: center;
+.sode-presets__scroll {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--bl-space-2);
-  justify-content: space-between;
-  padding: var(--bl-space-2);
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--bl-space-4);
+  min-height: 0;
+  overflow-y: auto;
 }
-
-.sode__preset-item[draggable="true"] {
+/* The routes table takes the height that is there and scrolls in it, so its column heads stay. The Item link under it
+   can ask for more, and then the box around both scrolls. */
+:root:not([data-layout="phone"]) .sode-presets__routes,
+:root:not([data-layout="phone"]) .sode-presets__routes > .sode-preview {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+:root:not([data-layout="phone"]) .sode-presets__routes {
+  min-height: 7rem;
+}
+:root:not([data-layout="phone"]) .sode-presets__routes .sode-preview__scroll {
+  max-height: none;
+  min-height: 0;
+}
+/* A strip list row (striplist.js) is one line at the kit's menu item height: grip, key, name, badge and scope. A long
+   name ends in an ellipsis, so 30 rows read as a list. The key keeps its room when it is empty, so the names of the
+   saved rows line up. */
+.sode-strip__item {
+  flex: none;
+  gap: var(--bl-space-2);
+  padding-inline: var(--bl-space-2) var(--bl-space-3);
+}
+.sode-strip__item[draggable="true"] {
   cursor: grab;
 }
-
-.sode__preset-grip {
+/* A row not saved yet has no grip and no key, so its name starts past the cursor mark. */
+.sode-strip__item--draft {
+  padding-inline-start: var(--bl-space-5);
+}
+.sode-strip__grip,
+.sode-presets__key {
+  align-items: center;
   display: inline-flex;
-}
-.sode__preset-grip svg {
-  pointer-events: none;
-}
-.sode__preset-key {
   flex: none;
-  min-width: 3ch;
+  justify-content: center;
 }
-/* Left, as every list row: the kit button centres its label, which put the name far from the row's cursor bar. */
-.sode__preset-main {
-  cursor: pointer;
-  flex: 1;
-  justify-content: flex-start;
+.sode-strip__grip {
+  width: 1rem;
+}
+.sode-presets__key {
+  width: 1.5rem;
+}
+.sode-presets__name {
+  flex: 1 1 auto;
   min-width: 0;
-  overflow-wrap: anywhere;
-  padding: 0;
-  text-align: left;
 }
-.sode__preset-tools {
+.sode-strip__item > .bl-badge {
+  flex: none;
+  white-space: nowrap;
+}
+.sode-presets__scope {
+  flex: none;
+  padding-inline-start: var(--bl-space-2);
+  white-space: nowrap;
+}
+.sode-presets__back {
+  align-self: flex-start;
+  display: none;
+}
+.sode-presets__fields > :first-child {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+.sode-presets__fields > :first-child > .bl-input {
+  width: 100%;
+}
+.sode-presets__tools {
   display: flex;
   flex-wrap: wrap;
   gap: var(--bl-space-2);
 }
-[data-bl-layout="phone"] .sode__scrim > .sode__preset-pop {
+.sode-presets__row {
+  cursor: pointer;
+}
+.sode-preview__tail {
+  text-align: end;
+  white-space: nowrap;
+}
+/* A row in edit: Source, Destinations, Levels and Tie lines on one line, the row's reading under them. */
+.sode-presets__edit {
+  align-items: end;
+  display: grid;
+  gap: var(--bl-space-2);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 0.6fr) auto;
+}
+.sode-presets__edit > [hidden] {
+  display: none;
+}
+.sode-presets__edit-hint {
+  grid-column: 1 / -1;
+  overflow-wrap: anywhere;
+}
+.sode-presets .bl-modal__footer {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--bl-space-2);
+  justify-content: flex-end;
+}
+/* The note has the footer's first row and keeps one line while it is empty. The footer ends at the dialog's bottom, so a
+   longer note grows up and moves no button. */
+.sode-presets__note {
+  flex: 1 1 100%;
+  min-height: 1lh;
+  min-width: 0;
+}
+/* As wide as Confirm delete, its other label. */
+.sode-presets__delete {
+  margin-inline-end: auto;
+  min-width: 9.5rem;
+}
+@media (max-width: 599.98px) {
+  .sode-presets__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sode-presets[data-view="list"] .sode-presets__main,
+  .sode-presets[data-view="preset"] .sode-presets__side {
+    display: none;
+  }
+  .sode-presets__back {
+    display: inline-flex;
+  }
+  .sode-presets__edit {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+/* The phone scrolls the body as one: its window is too low for a scroller in it. */
+[data-bl-layout="phone"] .sode-presets__body {
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto;
+}
+[data-bl-layout="phone"] .sode-presets[data-view="list"] .sode-presets__main,
+[data-bl-layout="phone"] .sode-presets[data-view="preset"] .sode-presets__side {
+  display: none;
+}
+[data-bl-layout="phone"] .sode-presets__back {
+  display: inline-flex;
+}
+[data-bl-layout="phone"] :is(.sode-presets__preset, .sode-presets__list, .sode-presets__scroll) {
+  flex: none;
+  overflow: visible;
+}
+/* The rows of buttons fill the width. */
+[data-bl-layout="phone"] .sode-presets .bl-modal__footer > .bl-btn {
+  flex: 1 1 auto;
+  margin-inline-end: 0;
+}
+[data-bl-layout="phone"] .sode-presets .bl-modal__footer > .sode-presets__delete {
+  flex-basis: 9.5rem;
+}
+[data-bl-layout="phone"] .sode__scrim > .sode-presets {
   height: 100%;
   max-height: none;
 }
-[data-bl-layout="phone"] .sode__preset-list {
-  max-height: none;
+[data-bl-layout="phone"] .sode-presets__edit {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 .sode__rv-sec {
   display: flex;
@@ -828,33 +973,51 @@ html[data-alt] .sode__chip-key {
   margin-top: var(--bl-space-6);
 }
 
-/* Pick mode (historypick.js): the bar says what the next click does; patch boxes and presets wait. */
+/* Pick mode (historypick.js): the bar says what the next click does; patch boxes and presets wait. It covers the page
+   header (bar.css) edge to edge, at the header's own height. */
 .sode__pickbar {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--bl-space-3) var(--bl-space-7);
+  column-gap: var(--bl-space-6);
   left: 0;
-  padding: var(--bl-space-4) var(--bl-space-6);
+  min-height: var(--sode-bar-h, var(--bl-toolbar-h));
   position: fixed;
-  right: var(--sode-page-bar);
+  right: 0;
   top: var(--sode-down-h, 0px);
-  z-index: var(--bl-z-sticky);
+  /* Over the page's big scroll bar, which starts under the header, when the bar wraps to two rows. */
+  z-index: calc(var(--bl-z-sticky) + 1);
 }
 .sode__pickbar[hidden] {
   display: none;
 }
+/* The least width is fixed, so the window's width puts the controls on a second row, and never the text. */
 .sode__pickbar-title {
-  display: flex;
-  flex-direction: column;
-}
-
-.sode__pickbar-controls {
   align-items: center;
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--bl-space-3) var(--bl-space-5);
-  margin-left: auto;
+  flex: 1 1 28rem;
+  gap: var(--bl-space-5);
+  min-width: 0;
+}
+/* The hint and the note are in one cell. It gives up width before the preset's name does. */
+.sode__pickbar-status {
+  display: grid;
+  flex: 0 4 auto;
+  min-width: 14rem;
+}
+.sode__pickbar-status > * {
+  align-self: center;
+  grid-area: 1 / 1;
+}
+.sode__pickbar-controls {
+  flex: 0 1 auto;
+  gap: var(--bl-space-3);
+  justify-content: flex-end;
+  margin-inline-start: auto;
+}
+.sode__pickbar-follows {
+  margin-inline-end: var(--bl-space-4);
+}
+/* Room for the count, so Cancel stays in place as entries are chosen. */
+.sode__pickbar-add {
+  min-width: 6rem;
 }
 
 [data-sode-pick=""] .sode-m__composer {
@@ -877,143 +1040,15 @@ html[data-alt] .sode__chip-key {
   text-align: center;
 }
 
-.sode__head-link {
-  margin-left: auto;
-}
-[data-layout="phone"] .sode__head-link {
-  display: none;
-}
-.sode__preset-flag {
-  margin-inline-start: var(--bl-space-2);
+/* Room for "Filters 12 sets", so a filter that goes on or off moves nothing in the row. */
+.sode__filters-btn {
+  min-width: 8rem;
 }
 .sode__filters-count {
   margin-inline-start: var(--bl-space-2);
 }
 .sode__set .sode__status-badge {
   margin-inline-start: var(--bl-space-1);
-}
-.sode-bm__add {
-  display: flex;
-  flex-direction: column;
-  gap: var(--bl-space-3);
-}
-.sode-bm__add-row {
-  align-items: flex-end;
-  display: flex;
-  gap: var(--bl-space-2);
-}
-.sode-bm__add[hidden],
-.sode-bm__add-row[hidden],
-.sode-bm__count[hidden] {
-  display: none;
-}
-.sode-bm__add-row > .sode-bm__url {
-  flex: 2 1 16em;
-}
-.sode-bm__add-row > .sode-bm__scope {
-  flex: 0 1 20em;
-}
-.sode-bm__add > .sode__hint {
-  margin: 0;
-}
-.sode-bm__pick {
-  align-items: flex-start;
-  flex: none;
-}
-.sode-bm__count {
-  align-self: center;
-  margin-inline-start: auto;
-}
-/* One grid for all rows (subgrid), so the ticks and buttons line up from row to row. */
-.sode-bm__list {
-  column-gap: var(--bl-space-3);
-  display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr) max-content auto auto auto;
-  list-style: none;
-  margin: 0;
-  padding: var(--bl-space-2) 0 0;
-}
-.sode-bm__row {
-  align-items: center;
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  min-height: var(--bl-control-h);
-  padding: var(--bl-space-1) var(--bl-space-2);
-}
-
-.sode-bm__empty {
-  grid-column: 1 / -1;
-  padding: var(--bl-space-2);
-}
-.sode-bm__opts,
-.sode-bm__tools {
-  display: contents;
-}
-.sode-bm__row[draggable="true"] {
-  cursor: grab;
-}
-
-.sode-bm__grip {
-  display: inline-flex;
-}
-.sode-bm__grip svg {
-  pointer-events: none;
-}
-.sode-bm__main {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--bl-space-1) var(--bl-space-2);
-  min-width: 0;
-}
-.sode-bm__name {
-  overflow-wrap: anywhere;
-}
-.sode-bm__name.bl-input {
-  flex: 1 1 12em;
-  min-width: 0;
-}
-.sode-bm__what {
-  flex-basis: 100%;
-  overflow-wrap: anywhere;
-}
-@media (max-width: 599.98px) {
-  .sode-bm__add-row {
-    flex-wrap: wrap;
-  }
-  .sode-bm__list {
-    display: flex;
-    flex-direction: column;
-  }
-  .sode-bm__row {
-    column-gap: var(--bl-space-2);
-    grid-template-areas: "grip key main tools" ". . opts opts";
-    grid-template-columns: auto auto minmax(0, 1fr) auto;
-    row-gap: var(--bl-space-1);
-  }
-  .sode-bm__grip {
-    grid-area: grip;
-  }
-  .sode-bm__row > .sode__preset-key {
-    grid-area: key;
-  }
-  .sode-bm__main {
-    grid-area: main;
-  }
-  .sode-bm__opts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--bl-space-2) var(--bl-space-4);
-    grid-area: opts;
-  }
-  .sode-bm__opts > :empty {
-    display: none;
-  }
-  .sode-bm__tools {
-    display: flex;
-    grid-area: tools;
-  }
 }
 
 /* History width steps. Each Density has two, in rem, so they hold at every Scale (a container query's rem is the
@@ -1083,7 +1118,7 @@ html[data-alt] .sode__chip-key {
     justify-content: flex-end;
     min-width: 0;
   }
-  :root[data-layout="desktop"][data-density="1"] .sode__hist-actions .bl-btn {
+  :root[data-layout="desktop"][data-density="1"] .sode__hist-actions .bl-btn:not(.bl-btn--icon) {
     min-width: var(--sode-act-min);
     width: auto;
   }
@@ -1175,7 +1210,7 @@ html[data-alt] .sode__chip-key {
     justify-content: flex-end;
     min-width: 0;
   }
-  :root[data-layout="desktop"][data-density="2"] .sode__hist-actions .bl-btn {
+  :root[data-layout="desktop"][data-density="2"] .sode__hist-actions .bl-btn:not(.bl-btn--icon) {
     min-width: var(--sode-act-min);
     width: auto;
   }
@@ -1267,7 +1302,7 @@ html[data-alt] .sode__chip-key {
     justify-content: flex-end;
     min-width: 0;
   }
-  :root[data-layout="desktop"][data-density="3"] .sode__hist-actions .bl-btn {
+  :root[data-layout="desktop"][data-density="3"] .sode__hist-actions .bl-btn:not(.bl-btn--icon) {
     min-width: var(--sode-act-min);
     width: auto;
   }
@@ -1301,4 +1336,8 @@ html[data-alt] .sode__chip-key {
   :root[data-layout="desktop"][data-density="3"] .sode__hist-bar .sode-level__num {
     display: none;
   }
+}
+/* The routes of a preset: each cell starts on the line of its destination, so Currently, Will get and Remove read with it. */
+.sode-presets .sode-preview__table td {
+  vertical-align: top;
 }

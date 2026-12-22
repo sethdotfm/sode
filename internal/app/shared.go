@@ -14,7 +14,7 @@ func (a *App) guardSave(c *client, need string) error {
 	return a.needRoleMu(c, need)
 }
 
-// saveList writes a shared list (filter sets, presets, bookmarks) for a Trusted user. The commit sends the list's
+// saveList writes a shared list (filter sets, presets, Preset keys) for a Trusted user. The commit sends the list's
 // own message, not a full hello, so History is not reset.
 func (a *App) saveList(c *client, mutate func(*config.Config) error) error {
 	a.cfgMu.Lock()

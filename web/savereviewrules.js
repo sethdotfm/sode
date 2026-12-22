@@ -8,6 +8,10 @@ export const SAVE_FIELDS = Object.freeze({
   hiddenDsts: 'history',
   hiddenDstsRouter: 'history',
   levelColors: 'level-colors',
+  sourceColor: 'role-colors',
+  destinationColor: 'role-colors',
+  presetColor: 'role-colors',
+  takeColor: 'role-colors',
   confirmLockoutMs: 'confirm',
   resultDismissSeconds: 'confirm',
   confirmEnter: 'confirm',
@@ -85,7 +89,10 @@ export function reconnectQuestion(targets, many) {
 const CRITICAL = new Set(['locks', 'autoLockMinutes', 'guestRole', 'pinWaits', 'publicPanels', 'newPanelActs', 'newUserDefaults', 'guestApiScopes']);
 // Rights are Critical only when wider than the saver's own, which the server decides.
 const CRITICAL_ATTRS = /^user\/.+\/(role|pin|persistent|noAutoLock|remove|add)$/;
-export const critical = (key) => CRITICAL.has(key) || CRITICAL_ATTRS.test(key) || ROUTER_RECONNECT.test(key) || ROUTER_COUNT.test(key);
+// Critical fields inside a section object such as api: `key/sub`.
+const CRITICAL_SUBS = new Set(['api/guestEnabled', 'api/assistantTakes']);
+export const critical = (key, sub) =>
+  CRITICAL.has(key) || CRITICAL_SUBS.has(`${key}/${sub}`) || CRITICAL_ATTRS.test(key) || ROUTER_RECONNECT.test(key) || ROUTER_COUNT.test(key);
 
 // Lists that read as one row per item.
 const INDEXED = new Set(['levelColors']);

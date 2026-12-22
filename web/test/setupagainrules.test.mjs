@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { againAnswers, againStage } from '../setupagainrules.js';
-import { stepProblem } from '../setupwizardrules.js';
+import { stepProblem, protectOf } from '../setupwizardrules.js';
 
 const standard = {
   key: 'standard',
@@ -33,6 +33,7 @@ const now = () => ({
   numberOffset: 0,
   fireMode: 'native',
   ['salvoGroup']: 12,
+  protectDevice: 12,
   ...structuredClone(standard.fields),
   // The API section's whole object: only guestEnabled is a preset's.
   api: { guestEnabled: true, keyCap: 50 },
@@ -102,4 +103,19 @@ test('the Router title stages as the first router title, trimmed; a blank title 
   const blank = againAnswers({ ...now(), routerTitle: '' }, presets);
   assert.equal(blank.routerTitle, '', 'no default title: Finish would stage a change nobody made');
   assert.deepEqual(againStage(blank, { ...now(), routerTitle: '' }, presets).fields, {});
+});
+
+test("Run setup again keeps Sode's device number, and stages a filled one only with another router change", () => {
+  const off = { ...now(), protectDevice: 0 };
+  const filledD = againAnswers(off, presets);
+  assert.equal(protectOf(filledD), '12');
+  assert.equal(filledD.protectTyped, false);
+  assert.deepEqual(againStage(filledD, off).fields, {}, 'a filled number alone stages nothing');
+  assert.deepEqual(againStage({ ...filledD, levels: '9' }, off).fields, { levels: 9, protectDevice: 12 });
+  assert.deepEqual(againStage({ ...filledD, protect: '0', protectTyped: true, group: '20' }, off).fields, { ['salvoGroup']: 20 });
+  assert.deepEqual(againStage({ ...filledD, protect: '12', protectTyped: true }, off).fields, { protectDevice: 12 });
+  assert.equal(protectOf(againAnswers({ ...now(), protectDevice: 40 }, presets)), '40');
+  const d = { ...againAnswers({ ...now(), protectDevice: 12 }, presets), protect: '30' };
+  assert.deepEqual(againStage(d, { ...now(), protectDevice: 12 }).fields, { protectDevice: 30 });
+  assert.deepEqual(againStage({ ...d, fireMode: 'sequential' }, { ...now(), protectDevice: 12 }).fields, { fireMode: 'sequential' });
 });

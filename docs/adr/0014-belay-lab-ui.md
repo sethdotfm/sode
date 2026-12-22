@@ -63,6 +63,33 @@ New `ALLOW` entries in `web/test/kitlook.test.mjs`, the "main page composer" fam
 
 Considered: keep "Kit wins everywhere" as it is. Rejected by the owner: without it, nothing on the main page shows a user where to start.
 
+## Owner decision (2026-12-20): Role colors set kit tokens
+
+The owner asked for Sode-wide colors for Source, Destination, Preset and Take ("Only adding globals, Sode wide for Source, Dest, Preset, and Take"). An Administrator sets them in Settings > Look and feel > Role colors (`sourceColor`, `destinationColor`, `presetColor`, `takeColor`). The owner confirmed two calls:
+
+1. **The Take color also colors an unsaved Save.** docs/color-roles.md gives every Take and an unsaved Save one role, the kit's commit color.
+2. **Sode may set the kit's `--bl-source`, `--bl-dest` and `--bl-commit` tokens** from these settings. This is the one exception to "Sode never sets a kit token". The rules are in `web/sodecolors.css` only, and they apply only while a color is set (a `data-sode-<kind>` mark on `<html>`, put there by `web/rolecolors.js`). They set the tokens and their hover, fill and ink tokens. A blank color takes the mark away, so the kit's own look shows again.
+
+Preset has no kit token: it is a Sode property (`--sode-preset-c`). An idle Preset square fills with it, and a preset chip carries it as its role strip. Words on a chosen fill take black or white ink at 4.5:1 or more (`web/rolecolorrules.js`). Grid names keep the Grid's own mix of the role color into the control fill, so their hover and picked shades come from the chosen color as they do from the kit's. Their words take the black or white ink with more contrast on the mixed fill. State colors (failed, caution, routed, the view orange) do not change: viewed and current squares and names keep `--bl-view` and `--bl-confirm`.
+
+New `ALLOW` entries in `web/test/kitlook.test.mjs`, with exact counts: "Role colors: kit tokens" (9, the token declarations) and "Role colors: fills and ink" (15). `web/test/kitseams.test.mjs` lets `sodecolors.css` set these nine tokens and no other. KIT-FEEDBACK.md: Role colors chosen by the user.
+
+Considered: one color per item or per profile, named sets and name rules. Rejected by the owner: one color per kind only.
+
+Cell colors: the owner asked for a color of its own on each display cell of a Buttons panel (2026-12-20). A fill cannot be drawn without a look, so this needs an `ALLOW` entry, "Cell colors" (3). The owner accepted it on 2026-12-21, and also the fills and ink of "Role colors: fills and ink" (15).
+
+## Owner decision (2026-12-21): The pre-refresh Lock
+
+The owner did not like the Lock as a kit dialog: "I don't like the new lock screen, can we use the old one? Like pre UI refresh." After a look at the old Lock, the owner added: "if we just update the shadows and round the keys a bit we will be in good shape." This exception is for the Lock and its PIN pad only (`web/lock.js`, `web/lock.css`, `web/lockbrand.js`).
+
+- A frosted overlay covers the whole window, with no dialog box. The root keeps `bl-modal-backdrop`, so that key handlers skip it.
+- A frame goes round the window in the color of the list cursor (`--bl-status-override`, sodeparts.css). The owner asked for the selected color. Offline, the frame is red and the kit's `bl-state-offline` stays on. This is the one place where a locked state shows a color.
+- The old motion comes back. The frame and the blur grow in over 700ms, then the pad fades in, and the chip slides with the frame. The way out takes 1.5 times as long.
+- The old sizes and spacing come back, in rem, so Density does not change them. The pad is a little wider than before, so a 24-character name fits.
+- The keys are the kit's buttons with the kit's corners and shadow. Sign in is `bl-btn--ok` and Cancel is `bl-btn--outline`. The old keys were one grey.
+
+New `ALLOW` entry in `web/test/kitlook.test.mjs`: "Pre-refresh Lock" (40). The Lock's motion moved there from "Motion restored". KIT-FEEDBACK.md: The Lock is not a dialog.
+
 ## What does not change
 
 - The dark cockpit: a normal, healthy state shows no color.

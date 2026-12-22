@@ -46,6 +46,12 @@ test('createReq carries the key name, the PIN and the expiry', () => {
   assert.deepEqual(createReq({ name: ' Panel 21 ', pin: '1234', expires: 0, id: 3 }), { t: 'keyCreate', id: 3, keyName: 'Panel 21', pin: '1234', expires: 0 });
 });
 
+test('createReq with scopes asks for an assistant key, and an empty list is still one', () => {
+  assert.deepEqual(createReq({ name: 'Claude', pin: '1234', expires: 0, id: 4, scopes: ['names', 'panels'] }).assistant, { scopes: ['names', 'panels'] });
+  assert.deepEqual(createReq({ name: 'Claude', pin: '1234', expires: 0, id: 5, scopes: [] }).assistant, { scopes: [] });
+  assert.equal('assistant' in createReq({ name: 'Desk', pin: '1234', expires: 0, id: 6 }), false);
+});
+
 test('ownerText names a user or an API client, and keysByOwner groups for the admin list', () => {
   assert.equal(ownerText({ kind: 'user', name: 'Ana' }), 'Ana (user)');
   assert.equal(ownerText({ kind: 'client', name: 'PanelsBot' }), 'PanelsBot (API client)');

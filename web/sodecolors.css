@@ -1,0 +1,103 @@
+/* Role colors (Settings > Look and feel > Role colors; ADR 0014 addendum, 2026-12-20). An Administrator sets one
+   Sode-wide color each for Source, Destination, Preset and Take. rolecolors.js puts it on <html> as --sode-<kind>-c,
+   -hover and -ink (black or white, 4.5:1 or more on both shades) with a data-sode-<kind> mark, and only while it is
+   set. These rules are the one place where Sode sets a kit token (AGENTS.md): the kit's role and commit colors, so every
+   part that reads them follows. A blank color takes the mark away and the kit's own tokens show again.
+   kitlook.test.mjs allows exactly these rules. Keep this file the last stylesheet of each page. */
+
+/* Source and Destination take the place of the kit's role colors: role bars and strips, crosspoint fills, Grid bars. */
+:root[data-sode-source] {
+  --bl-source: var(--sode-source-c);
+  --bl-source-hover: var(--sode-source-hover);
+}
+:root[data-sode-destination] {
+  --bl-dest: var(--sode-destination-c);
+  --bl-dest-hover: var(--sode-destination-hover);
+}
+/* Take takes the place of the commit color: every Take, the Confirm button and Save while changes are unsaved. The kit's
+   rim and fill are one color here, and the ink is the one worked out for it. */
+:root[data-sode-take] {
+  --bl-commit: var(--sode-take-c);
+  --bl-commit-hover: var(--sode-take-hover);
+  --bl-commit-fill: var(--sode-take-c);
+  --bl-commit-fill-hover: var(--sode-take-hover);
+  --bl-text-on-commit: var(--sode-take-ink);
+}
+
+/* The words on an idle Source or Destination square (panel page and editor) take the ink of their fill: the kit's
+   crosspoint ink is for its own muted colors. */
+:root[data-sode-source] :is(.sode-panel__cell--source[data-s="idle"], .sode-ed__sq--source) {
+  color: var(--sode-source-ink);
+}
+:root[data-sode-destination] :is(.sode-panel__cell--destination[data-s="idle"], .sode-ed__sq--destination) {
+  color: var(--sode-destination-ink);
+}
+
+/* Preset is an identity color with no kit token: an idle Preset square fills with it, as a Source square fills with its
+   color. A staged preset keeps the staged look (panels.css), and a Preset square with no preset (disabled) keeps the
+   kit's disabled look. */
+:root[data-sode-preset] :is(.sode-panel__cell--preset[data-s="idle"]:not(:disabled), .sode-ed__sq--preset) {
+  background-color: var(--sode-preset-c);
+  color: var(--sode-preset-ink);
+}
+:root[data-sode-preset] :is(.sode-panel__cell--preset[data-s="idle"], .sode-ed__sq--preset):is(:hover, :active):not(:disabled) {
+  background-color: var(--sode-preset-hover);
+}
+/* A preset chip carries the Preset color as its role strip (sodeparts.css, The role strip). */
+:root[data-sode-preset] .sode-chip--preset {
+  background-image: linear-gradient(var(--sode-preset-c), var(--sode-preset-c));
+  background-position: left;
+  background-repeat: no-repeat;
+  background-size: var(--sode-role-w) 100%;
+  padding-inline-start: calc(var(--sode-role-pad, var(--bl-space-3)) + var(--sode-role-w));
+}
+
+/* Grid names keep the Grid's own fill (gridpanel.css): the role color, now the chosen one, mixed into the control fill
+   by --sode-name-mix, and solid when picked. Their words take black or white ink (below), as the kit's ink is for its
+   own role colors, and a picked name takes the chosen color's ink. A Find match keeps its accent look and the Grid
+   popup its own names (gridpanel.css, gridpopup.css). The number, the marks and the staged word under a name inherit
+   the ink. */
+:root[data-sode-source] .sode-gridpanel__src:not([data-found], [data-picked], .sode-gridpop *) {
+  --sode-fill: color-mix(in oklab, var(--bl-source) var(--sode-name-mix), var(--bl-surface-control));
+}
+:root[data-sode-destination] .sode-gridpanel__dst:not([data-found], [data-picked], .sode-gridpop *) {
+  --sode-fill: color-mix(in oklab, var(--bl-dest) var(--sode-name-mix), var(--bl-surface-control));
+}
+:root[data-sode-source] .sode-gridpanel__src[data-picked]:not(.sode-gridpop *) {
+  color: var(--sode-source-ink);
+}
+:root[data-sode-destination] .sode-gridpanel__dst[data-picked]:not(.sode-gridpop *) {
+  color: var(--sode-destination-ink);
+}
+:root[data-sode-source] .sode-gridpanel__src:not([data-found]:not([data-picked]), .sode-gridpop *) > .sode-gridpanel__num,
+:root[data-sode-destination]
+  .sode-gridpanel__dst:not([data-found]:not([data-picked]), .sode-gridpop *)
+  > :is(.sode-gridpanel__num, .sode-gridpanel__prot, .sode-gridpanel__other, .sode-gridpanel__held) {
+  color: inherit;
+}
+
+/* A display cell's own color (editor Cell tab > Color; owner 2026-12-20; the owner accepted its kitlook ALLOW entry on
+   2026-12-21). cellcolor.js puts --sode-cell-c and a data-tone mark on a Current Source, Panel Name, Instance Name,
+   Page Name or Info square, on the panel page and in the editor. Muted mixes the color into the control fill, as the
+   kit's idle colors do, and takes the ink below. Saturated (stored as solid) fills with the color and takes the ink
+   that cellcolor.js works out. No Role color applies to these kinds, so a cell's own color always wins. */
+:is(.sode-panel__cell, .sode-ed__sq)[data-tone] {
+  --sode-fill: color-mix(in oklab, var(--sode-cell-c) 26%, var(--bl-surface-control));
+  background-color: var(--sode-fill);
+}
+/* The ink on a mixed fill (--sode-fill): black or white, the one with more WCAG contrast on the fill in the theme in use
+   (4.58:1 or more). The relative luminance of the fill, from its linear channels, is compared with 0.1791, where the
+   two inks have the same contrast. */
+:root[data-sode-source] .sode-gridpanel__src:not([data-found], [data-picked], .sode-gridpop *),
+:root[data-sode-destination] .sode-gridpanel__dst:not([data-found], [data-picked], .sode-gridpop *),
+:is(.sode-panel__cell, .sode-ed__sq)[data-tone] {
+  color: color(
+    from var(--sode-fill) srgb-linear calc(clamp(0, (0.1791 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1))
+      calc(clamp(0, (0.1791 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1))
+      calc(clamp(0, (0.1791 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1))
+  );
+}
+:is(.sode-panel__cell, .sode-ed__sq)[data-tone="solid"] {
+  --sode-fill: var(--sode-cell-c);
+  color: var(--sode-cell-ink);
+}

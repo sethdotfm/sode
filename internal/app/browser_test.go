@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -79,6 +80,11 @@ type tab struct {
 	next    int
 	pending map[int]chan cdpReply
 	errs    []string
+	leave   atomic.Bool // answer the page's leave warning with Leave; else it holds the next navigation
+	warned  atomic.Bool // the leave warning is open
+	// patience is more time for each answer and each wait. It costs nothing on a page that answers.
+	patience time.Duration
+	quit     func() // stops Chrome, also one that no longer answers
 }
 
 // startBrowser skips the test when no Chrome is installed.
@@ -93,6 +99,7 @@ func startBrowser(t *testing.T, flags ...string) *tab {
 	// Chrome sometimes exits at start-up when other Chrome processes are busy, so a missing port gets a fresh
 	// profile and process, up to three times.
 	var port string
+	var quit func()
 	var ctx context.Context
 	var cancel context.CancelFunc
 	for try := 0; try < 3 && port == ""; try++ {
@@ -111,7 +118,8 @@ func startBrowser(t *testing.T, flags ...string) *tab {
 		stopWatch := watchChrome(cmd.Process.Pid)
 		exited := make(chan struct{})
 		go func() { _ = cmd.Wait(); close(exited) }()
-		t.Cleanup(func() { c(); <-exited; stopWatch() })
+		quit = func() { c(); <-exited }
+		t.Cleanup(func() { quit(); stopWatch() })
 
 		// Chrome writes the port it chose into the profile directory. A first start on a fresh CI runner can last more than 6 s. Each retry is cold again, so a try stops early only when Chrome exits.
 		started := time.Now()
@@ -160,7 +168,7 @@ func startBrowser(t *testing.T, flags ...string) *tab {
 		t.Fatal(err)
 	}
 	conn.SetReadLimit(32 << 20)
-	b := &tab{t: t, conn: conn, pending: map[int]chan cdpReply{}}
+	b := &tab{t: t, conn: conn, pending: map[int]chan cdpReply{}, quit: quit}
 	t.Cleanup(func() { conn.CloseNow() })
 	go b.read(ctx)
 	// Page.bringToFront: since Chrome 157 a background tab's requestFullscreen fails "not granted", even
@@ -216,6 +224,21 @@ func (b *tab) event(method string, params json.RawMessage) {
 	_ = json.Unmarshal(params, &p)
 	var msg string
 	switch method {
+	case "Page.javascriptDialogOpening":
+		if b.leave.Load() {
+			b.warned.Store(true)
+			// One lost reply would hold the page, and each call after it, for good.
+			go func() {
+				for try := 0; try < 60 && b.warned.Load(); try++ {
+					b.post("Page.handleJavaScriptDialog", map[string]any{"accept": true})
+					time.Sleep(500 * time.Millisecond)
+				}
+			}()
+		}
+		return
+	case "Page.javascriptDialogClosed":
+		b.warned.Store(false)
+		return
 	case "Runtime.exceptionThrown":
 		msg = "exception: " + p.ExceptionDetails.Text + " " + p.ExceptionDetails.Exception.Description
 	case "Runtime.consoleAPICalled":
@@ -259,7 +282,7 @@ func (b *tab) send(method string, params any) (json.RawMessage, string) {
 	b.pending[id] = ch
 	b.mu.Unlock()
 	data, _ := json.Marshal(map[string]any{"id": id, "method": method, "params": params})
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second+b.patience)
 	defer cancel()
 	if err := b.conn.Write(ctx, websocket.MessageText, data); err != nil {
 		b.t.Fatalf("%s: %v", method, err)
@@ -274,6 +297,18 @@ func (b *tab) send(method string, params any) (json.RawMessage, string) {
 		b.t.Fatalf("%s: no answer", method)
 	}
 	return nil, ""
+}
+
+// post sends a command and drops its answer, so it is safe outside the test's goroutine, where Fatalf is not.
+func (b *tab) post(method string, params any) {
+	b.mu.Lock()
+	b.next++
+	id := b.next
+	b.mu.Unlock()
+	data, _ := json.Marshal(map[string]any{"id": id, "method": method, "params": params})
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	_ = b.conn.Write(ctx, websocket.MessageText, data)
 }
 
 func (b *tab) open(url string) {
@@ -344,7 +379,7 @@ func (b *tab) evalTry(expr string) (any, string) {
 func (b *tab) waitFor(what, expr string) {
 	b.t.Helper()
 	var last string
-	for deadline := time.Now().Add(15 * time.Second); time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
+	for deadline := time.Now().Add(15*time.Second + b.patience); time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
 		// A poll that lands mid-navigation throws or gets a CDP error; keep polling.
 		v, exc := b.evalTry(expr)
 		if exc != "" {

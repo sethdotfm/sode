@@ -28,6 +28,32 @@ Types:
 
 ## Entries
 
+### 2026-12-21 · gap · Uptime history bar: dark cockpit, second cue, axis
+
+- **Kit version:** 0.2.2
+- **Where:** web/base.css (`.sode-up__*`), web/uptime.js (`fullSummary`, `fitPreset`, `axisLabels`), web/uptimebars.js (`uptimeAxis`), web/statusinfo.js (`strip`)
+- **What happened:** GUIDE.md section 4 names the dark cockpit colors, but the kit has no history bar, so Sode filled these gaps itself:
+  - Fills are the lamp tokens: ok `--bl-lamp-ok` (grey), warn `--bl-lamp-warn`, error `--bl-lamp-error`, no record `--bl-lamp-idle` (purple). No `data-bl-status="traditional"`.
+  - Second cue: warn and error fill the whole bar, ok and no record fill only the lower 55% (`--sode-up-low`). The cue is a fill height, not a box height: a shorter box moved its tip and its click target, so each box stays full height and paints a `linear-gradient`.
+  - Axis: the kit has no axis part. `sode-up__axis` is three `bl-hint bl-num` spans in a grid (start, middle, "now"), hidden from screen readers since the strip's label has the times.
+  - `role="img"`: the status box and /panels strips are images with the summary as their label. On /log each bar is a button that opens its slot, and `role="img"` would hide those buttons from screen readers. There the strip is `role="group"` with the same summary in its `aria-label`.
+  - Window: the strip picks 1 h, 6 h or 24 h, the longest that the record fills, once per page load. It never picks 7 or 30 days by itself, since a long bar hides a short drop. A record shorter than 1 h still shows some purple, and the "Recorded … of 1 h" text says why. The status box has no window chips (it closes when the pointer leaves it), so it uses only the picked window.
+  - The hover box with two or more routers leaves out the axis and uses a one-line summary, since that box must never scroll. The router list shows both.
+- **What was expected:** A kit history bar with lamp fills, a non-color cue for warn and error, a time axis and an image or group pattern for screen readers.
+- **Workaround:** the `sode-up__*` classes above (web/test/kitlook.test.mjs ALLOW, Uptime graph).
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-21 · doc · Connected dot was idle purple
+
+- **Kit version:** 0.2.2
+- **Where:** web/statusinfo.js (`paintState`)
+- **What happened:** A Connected router had no status word color, and the code fell back to `bl-dot--idle`, so Connected showed purple. GUIDE.md says only that ok is grey; it does not say that a dot for a normal state is `bl-dot--ok` and never idle.
+- **What was expected:** GUIDE.md section 4 says a normal state's dot is `bl-dot--ok`, and idle is only for "no data" or "not known".
+- **Workaround:** `paintState` falls back to `bl-dot--ok`.
+- **Found by:** person
+- **Reported:** no
+
 ### 2026-12-17 · gap · No chip with a role bar
 
 - **Kit version:** 0.2.2
@@ -63,10 +89,10 @@ Types:
 ### 2026-12-19 · gap · No motion for a part that opens on hover
 
 - **Kit version:** 0.2.2
-- **Where:** web/base.css (`.sode__next-open`, `.sode__last`)
-- **What happened:** The kit's motion classes (`bl-enter`, `bl-toast--leaving`) are for an arrival and a leave. The Next chip grows open from its tag on hover or Shift while the Last chip fades, and no kit class gives that motion.
+- **Where:** web/base.css (`sode__hist-more`, `sode-fade-out`, `sode__banner`)
+- **What happened:** The kit's motion classes (`bl-enter`, `bl-toast--leaving`) are for an arrival and a leave. A result that opens its row, a Load more button that fills and a popup that fades out get no motion from them.
 - **What was expected:** A kit class or a documented pattern for a part that grows open in place, with the motion tokens.
-- **Workaround:** A `grid-template-columns` and `opacity` transition on `--bl-motion-normal` in web/base.css (kitlook ALLOW "Next chip motion", owner 2026-12-19).
+- **Workaround:** Sode's own transitions and keyframes on the kit's motion tokens (kitlook ALLOW "Motion restored" and "Pull to load", owner 2026-12-19).
 - **Found by:** person
 - **Reported:** no
 
@@ -144,7 +170,7 @@ Types:
 
 - **Kit version:** 0.2.2
 - **Where:** web/base.css (`.sode-up__bar`)
-- **What happened:** The Communication Log and /panels show a link's uptime as a row of bars, one for each time slice, in the status colors. The kit has no bar graph.
+- **What happened:** The Communication Log, the status box and /panels show a link's uptime as a row of bars, one for each time slice, in the lamp colors. The kit has no bar graph. The 2026-12-21 entry gives the rest.
 - **What was expected:** A strip of status bars that reads the status tokens, with a selected bar and a "no data" bar.
 - **Workaround:** `sode-up__bar` in Sode CSS (web/test/kitlook.test.mjs ALLOW).
 - **Found by:** agent
@@ -554,8 +580,8 @@ Types:
 ### 2026-12-17 · gap · No color field
 
 - **Kit version:** 0.2.2
-- **Where:** web/settingsform.js (`colorPick`), web/base.css (`.sode__colorpick-under`), Settings > Look and feel > Level colors
-- **What happened:** The kit has no color field. Level colors is a hex box with a palette button. The browser's color input opens its picker, so it stays in the page under the button with opacity 0, and the button calls `showPicker()`.
+- **Where:** web/formbits.js (`colorPicker`), web/base.css (`.sode__colorpick-under`), Settings > Look and feel (Level colors, Role colors), the panel editor's Cell tab
+- **What happened:** The kit has no color field. A color is a hex box in a `bl-input-group` with a palette button in its addon (`colorPicker` in web/formbits.js), in Settings and the panel editor. The browser's color input opens its picker, so it stays in the addon under the button with opacity 0, and the button calls `showPicker()`.
 - **What was expected:** A kit color field (`bl-input` with a swatch and a picker button), or a rule for a hidden native color input.
 - **Workaround:** `.sode__colorpick-under` sets opacity 0 on the native input. It is the one look of the old level color family left in the guard's ALLOW list.
 - **Found by:** agent
@@ -628,5 +654,45 @@ Types:
 - **What happened:** An inset shadow on a round part bends into a bracket at the corners, and a ring in `--bl-text-strong` reads as a location mark, not as the item a key or press acts on.
 - **What was expected:** A straight state strip inside the rim, as the role strip is, and a ring for a cursor or a pick in the cursor color. An arrow icon that can point down when a row of boxes stacks.
 - **Workaround:** A straight background strip in the state color, `--bl-status-override` rings (owner 2026-12-19), and the arrow turned 90 degrees when the composer stacks (owner 2026-12-19).
+- **Found by:** person
+- **Reported:** no
+
+### 2026-12-21 · gap · Role colors chosen by the user
+
+- **Kit version:** 0.2.2
+- **Where:** web/sodecolors.css, web/rolecolors.js, web/rolecolorrules.js
+- **What happened:** An Administrator chooses one color each for Source, Destination, Preset and Take (owner 2026-12-20). The kit has no way for an app to set its role and commit colors at run time with the hover shades and an ink that reads on them, and it has no preset role color. Its crosspoint ink is for its own muted role colors, and its Grid-style mix of a role color into the surface needs an ink worked out for each chosen color.
+- **What was expected:** A documented set of role and commit tokens an app may set, from which the kit works out the hover, fill and ink tokens. A preset role token beside `--bl-source` and `--bl-dest`.
+- **Workaround:** web/sodecolors.css sets `--bl-source`, `--bl-dest`, `--bl-commit` and their hover, fill and ink tokens while `<html>` has a `data-sode-<kind>` mark (ADR 0014 addendum, 2026-12-20). `--sode-preset-c` is the preset color. rolecolorrules.js works out the hover shade and a black or white ink at 4.5:1 or more. For a Grid name, sodecolors.css works out the ink on the Grid's mixed fill in the page.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-21 · gap · Cell colors chosen by the user
+
+- **Kit version:** 0.2.2
+- **Where:** web/sodecolors.css, web/cellcolor.js
+- **What happened:** A panel's display cells (Current Source, Panel Name, Instance Name, Page Name, Info) can have a color of the user's choice, muted into the control fill or solid (owner 2026-12-20). The kit has no part or modifier that takes a color at run time with an ink that reads on it in both themes.
+- **What was expected:** A documented custom property on `bl-panel` or `bl-btn` for a fill color, from which the kit works out a muted fill and a black or white ink for the theme in use.
+- **Workaround:** cellcolor.js puts `--sode-cell-c` and `data-tone` on the cell. sodecolors.css mixes the muted fill and works out its ink from the fill's linear channels with relative color syntax. A Saturated fill (stored as `solid`) takes the role colors' ink. The owner accepted its kitlook `ALLOW` entry ("Cell colors") on 2026-12-21 (ADR 0014 addendum).
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-21 · gap · Button in an input group
+
+- **Kit version:** 0.2.2
+- **Where:** web/formbits.js (`colorPicker`), web/base.css (`.sode__colorpick-wrap`)
+- **What happened:** The owner asked for the Pick a color button inside its hex box. bl.css says an input group holds "a unit or button", but llms.txt gives only `bl-input + bl-input-group__addon`, and the addon is made for unit text: side padding and a small muted font.
+- **What was expected:** Markup for a button at the end of an input group, for example `bl-input-group__addon` holding a `bl-btn--ghost bl-btn--icon`, or a `bl-btn` as a direct child with the group's corners.
+- **Workaround:** The addon holds a ghost icon button, as the Show PIN eye does (web/pinshow.js). `.sode__colorpick-wrap` sets the addon's padding to 0 and `.sode__colorpick` gives the button the box's inner height, so the button fills the addon.
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-21 · gap · The Lock is not a dialog
+
+- **Kit version:** 0.2.2
+- **Where:** web/lock.css, web/lock.js
+- **What happened:** The owner wants the Lock as it was before the kit (owner 2026-12-21). It is a frosted overlay over the whole window in an accent frame that grows in, with a large title and a PIN pad. The kit has a dialog on a scrim, but no lock screen and no PIN pad.
+- **What was expected:** A lock screen part: a full-window overlay with a frame and its motion, a title, and a PIN pad of kit buttons, with an offline state.
+- **Workaround:** lock.css draws the overlay, the frame, the motion and the sizes on Sode classes. The keys stay kit buttons. The root keeps `bl-modal-backdrop` for key handling. Its kitlook `ALLOW` entry is "Pre-refresh Lock" (ADR 0014 addendum, 2026-12-21).
 - **Found by:** person
 - **Reported:** no

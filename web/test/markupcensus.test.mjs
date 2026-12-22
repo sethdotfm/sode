@@ -97,7 +97,7 @@ test('route ends only through sode-chip', () => {
 // keep a native title, each with its reason.
 const TITLE = {
   'history.js': { n: 2, why: 'the reason of a History status (the error, or what an External row is), also its accessible description' },
-  'mobile.js': { n: 2, why: 'the phone header: the full server state and router name of a cut line, also its accessible description' },
+  'mobile.js': { n: 1, why: 'the phone header: the full router name of a cut line, also its accessible description' },
   'searchbox.js': { n: 1, why: 'the error of a filter expression on its History search box, also its accessible description' },
   'routerdetailrules.js': { n: 1, why: 'not a native title: the error of the Title field in the field error map' },
   'panelslist.js': { n: 2, why: 'the full name and line of a cut panel row on /panels (a panel page)' },
@@ -121,7 +121,6 @@ const SIZE = /^bl-modal--(xs|sm|md|lg|fit)$/;
 const UNSIZED = {
   'index.html': { n: 1, why: "the phone's bottom sheet spans the screen (mobile.css .sode-m__sheet)" },
   'gridpopup.js': { n: 1, why: 'the Grid popup fills the window but for a margin (gridpopup.css)' },
-  'lock.js': { n: 1, why: "the Lock's pad box sits on the full-page Lock, not on a scrim (lock.css)" },
   'palette.js': { n: 1, why: 'the Palette is wider than bl-modal--lg, in step with the window (palette.css)' },
   'tiepicker.js': { n: 1, why: 'the Tie line picker and its confirm page are one large box (tiepicker.css)' },
   'tieconfirm.js': { n: 1, why: 'the tie confirm page has the size of the Tie line picker (tiepicker.css)' },

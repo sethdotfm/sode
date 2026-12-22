@@ -12,7 +12,6 @@ import {
   linked,
   setLinkDisabled,
   renderDown,
-  setDot,
   boxSearch,
   sameEnd,
   dstItem,
@@ -28,16 +27,17 @@ import { levelBox } from './levelbox.js';
 import { levelRouterOf } from './levels.js';
 import { fedBy, currentlyNodes, fedThroughTies } from './routes.js';
 import { flipped } from './device.js';
-import { paintRouters } from './connview.js';
+import { paintServer, paintRouters } from './connview.js';
 import { barMark } from './routerlinkrules.js';
 import { statusInfo } from './statusinfo.js';
 import { renderDegraded } from './degradedview.js';
-import { resultNode, patchPlan, rightsOff, lastTake, nextTake, armedAdd, boxPatch, lastChip, lastClass } from './plans.js';
+import { resultNode, patchPlan, rightsOff, lastTake, nextTake, armedAdd, boxPatch, lastChip, lastButton } from './plans.js';
 import { layout, onLayout } from './layout.js';
 import { kbdUp } from './keyboard.js';
 import { presetHost } from './presets.js';
 import { lastFill } from './historyrows.js';
 import { presetAdd } from './presetadd.js';
+import { savePreset, paintSaveButton } from './presetsave.js';
 import { combobox, feeding } from './widgets.js';
 import { mobileHistory, closeSwipes } from './mobilehistory.js';
 import { mobileConfirm } from './mobileconfirm.js';
@@ -97,11 +97,11 @@ const active = () => layout() === 'phone' && document.documentElement.dataset.vi
 
 function renderConn() {
   const c = connState();
-  setDot($('m-ws-dot'), $('m-ws-text'), [c.ws[0], 'Server'], { base: 'server', label: c.ws[1] });
-  $('m-ws-text').parentElement.title = c.ws[1];
+  const srv = paintServer($('m-ws-dot'), $('m-ws-text'), c);
   const list = linkList();
-  // One Routers icon at any router count, so the header always fits. A press opens the router list.
-  statusInfo($('m-routers').closest('header'), paintRouters($('m-routers'), barMark(list)));
+  // One Routers icon at any router count, so the header always fits. A press on it or on the Server status opens the
+  // router list.
+  statusInfo($('m-routers').closest('header'), paintRouters($('m-routers'), barMark(list), true), srv);
   const [label, isName] = list.length === 1 ? routerTitle() : ['', false];
   $('m-rt-addr').textContent = label;
   $('m-rt-addr').title = label;
@@ -121,6 +121,7 @@ function syncGo() {
 const takeState = () => ({ word: presetAdd.active() ? 'Add' : 'Go', ok: presetAdd.active(), disabled: false });
 function paintGo() {
   const last = M.step === 'lvl';
+  paintSave();
   const t = takeState();
   $('m-go').textContent = last ? t.word : 'Next';
   commitLook($('m-go'), last && !t.ok);
@@ -128,6 +129,15 @@ function paintGo() {
   syncGo();
 }
 on('presetAdd', paintGo);
+
+// Save as preset is on every step, off with the reason in its tip until there is a route to save.
+function saveWhy() {
+  if (presetAdd.active()) return 'Go adds to the preset now.';
+  return !M.sel.src || !M.dsts.length ? 'Nothing to save: choose a source and a destination.' : '';
+}
+function paintSave() {
+  paintSaveButton($('m-save'), saveWhy());
+}
 
 function setStep(step, focus = true) {
   unshake();
@@ -137,7 +147,7 @@ function setStep(step, focus = true) {
   $('m-step').textContent = PROMPT[step];
   $('m-step').htmlFor = inputs[step].id;
   paintGo();
-  $('m-add').hidden = step !== 'dst';
+  $('m-add').disabled = step !== 'dst';
   $('m-picker').hidden = step !== 'lvl';
   $('m-ops').hidden = step !== 'lvl';
   matches.refresh();
@@ -180,7 +190,7 @@ function advance() {
   }
   if (step === 'dst') {
     if (!inputs.dst.value.trim() && !M.dsts.length && !M.sel.src) return setStep('src');
-    if (inputs.dst.value.trim() || !M.dsts.length) {
+    if (inputs.dst.value.trim() || matches.moved || !M.dsts.length) {
       const it = matches.current();
       if (!it) return shake(inputs.dst);
       addDst(it);
@@ -203,11 +213,13 @@ function addBoxes() {
   return r;
 }
 
-// + empties the box after the add, as the desktop does, so the next digits start a new search. On the empty box, +
+// + empties the box after the add, as the desktop does, so the next digits start a new search. The matches that are
+// left stay open for the next add. On the empty box, +
 // adds the next add (nextAdd, boxlist.js), which the box shows (paintArmed).
 function plus() {
   if (M.step !== 'dst') return;
-  const it = matches.current() || (!inputs.dst.value.trim() && armed());
+  const typed = inputs.dst.value.trim();
+  const it = typed || matches.moved ? matches.current() : armed();
   if (!it) return shake(inputs.dst);
   addDst(it, true);
   inputs.dst.focus();
@@ -238,7 +250,7 @@ function addDst(it, plus = false) {
   inputs.dst.value = '';
   lastAdd = plus ? it : null;
   renderThread();
-  matches.close();
+  if (!plus || !matches.drop((d) => M.dsts.some((x) => sameEnd(x, d)))) matches.close();
 }
 
 function editDst(i) {
@@ -260,29 +272,24 @@ function reset() {
   setStep(order()[0], false);
 }
 
-// "Last:" chip as on desktop: tap fills the step from the last take. Hidden when the step has
-// it, and for default levels.
+// Last and Next as on the desktop, each in its own place; a tap fills the step. With no take yet the slot is empty.
 const boxState = () => ({ src: M.sel.src, dsts: M.dsts, levels: lvl.levels() || [] });
 
 function renderLast() {
-  const slot = $('m-last');
   const k = M.step;
   const state = S.cfg && boxState();
   const what = { src: 'source', dst: 'destinations', lvl: 'levels' }[k];
-  slot.replaceChildren(
-    ...['', 'Next']
-      .filter((n) => state && (!n || k !== 'lvl'))
-      .map((n) => {
-        const v = lastChip(n ? nextTake(state) : lastTake(), state)[k];
-        if (!v) return null;
-        const b = el('button', lastClass(k), el('span', 'sode__tag', n || 'Last'), el('span', 'sode__last-text', ...v));
-        b.type = 'button';
-        b.setAttribute('aria-label', n ? `Next: use the ${what} after the last take's` : `Use the last take's ${what}`);
-        b.addEventListener('pointerdown', (e) => e.preventDefault());
-        b.addEventListener('click', () => useLast(k, !!n));
-        return b;
-      })
-      .filter(Boolean),
+  const last = state && lastTake();
+  $('m-last').replaceChildren(
+    ...(!last ? [] : k === 'lvl' ? ['Last'] : ['Last', 'Next']).map((name) => {
+      const next = name === 'Next';
+      const b = lastButton(k, name, lastChip(next ? nextTake(state) : last, state)[k]);
+      b.id = `m-${name.toLowerCase()}-chip`;
+      b.setAttribute('aria-label', next ? `Next: use the ${what} after the last take's` : `Use the last take's ${what}`);
+      b.addEventListener('pointerdown', (e) => e.preventDefault());
+      b.addEventListener('click', () => useLast(k, next));
+      return b;
+    }),
   );
 }
 
@@ -389,6 +396,7 @@ function summary() {
 function renderThread() {
   followLevels();
   paintArmed();
+  paintSave();
   if (!S.cfg) return;
   const end = atEnd();
   const nodes = [];
@@ -516,9 +524,16 @@ inputs.lvl.addEventListener('beforeinput', (e) => {
   i.setRangeText('', m.index, i.selectionStart, 'end');
   i.dispatchEvent(new Event('input'));
 });
-for (const id of ['m-go', 'm-add']) $(id).addEventListener('pointerdown', (e) => e.preventDefault());
+for (const id of ['m-go', 'm-add', 'm-save']) $(id).addEventListener('pointerdown', (e) => e.preventDefault());
 $('m-go').addEventListener('click', advance);
 $('m-add').addEventListener('click', plus);
+// Save as preset beside Go: the take that Go would confirm, as the dialog's routes (presetsave.js). It sends nothing.
+$('m-save').addEventListener('click', () => {
+  if (saveWhy()) return;
+  const levels = lvl.levels();
+  if (!levels) return shake(inputs.lvl);
+  savePreset(patchPlan(M.sel.src, M.dsts, levels), $('m-save'));
+});
 $('m-cancel').addEventListener('click', () => {
   reset();
   document.activeElement?.blur();

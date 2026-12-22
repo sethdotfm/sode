@@ -106,6 +106,7 @@ export function brandFrames(dir, fly, t) {
       ];
 }
 
+// The Lock's way out is this many times its way in (lock.css --sode-lock-out).
 export const OUT_FACTOR = 1.5;
 
 export const WRONG_MS = 1000;

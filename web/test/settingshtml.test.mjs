@@ -44,7 +44,7 @@ test('each topic holds its sections in order', () => {
   for (const g of groups) (byTopic[g.topic] ||= []).push(g.slug);
   assert.deepEqual(byTopic, {
     preferences: ['this-browser', 'my-user'],
-    'look-and-feel': ['everyone-defaults', 'history', 'level-colors', 'confirm'],
+    'look-and-feel': ['everyone-defaults', 'history', 'level-colors', 'role-colors', 'confirm'],
     routers: ['routers', 'tie-lines', 'protects'],
     access: ['locks', 'users', 'api', 'panels'],
     server: ['proxy', 'export-import', 'run-setup-again'],
@@ -88,7 +88,7 @@ test('the Users section holds Manage users, New user defaults (saved with the fo
 test('the API section holds its fields and no Save of its own: they save with the one Save', () => {
   const g = group('API');
   assert.doesNotMatch(g.attrs, /data-apart/);
-  for (const id of ['api-guest', 'api-scopes', 'api-log-reads', 'api-rate', 'api-cap']) {
+  for (const id of ['api-guest', 'api-scopes', 'api-log-reads', 'api-assistant-takes', 'api-rate', 'api-cap']) {
     assert.match(g.body, new RegExp(`id="${id}"`));
   }
   assert.doesNotMatch(g.body, /id="api-save"/);
@@ -112,4 +112,17 @@ test('Preferences labels are the PREFS labels', async () => {
   const found = [...html.matchAll(/<label for="([\w-]+)">([^<]+)<\/label>\s*<span class="bl-select-wrap"><select id="\1"[^>]*data-g?pref="(\w+)"/g)];
   assert.equal(found.length, 2 * Object.keys(PREFS).length);
   for (const [, , text, key] of found) assert.equal(text, PREF_LABELS[key], key);
+});
+
+test('router group headings and sub-headings are the kit section title, not the small label', () => {
+  const heads = [...view.matchAll(/<(?:p|h\d) class="([^"]*)"[^>]*>(?:<span[^>]*>)?([^<]+)/g)].filter((m) => /sode__(rgroup-head|subhead)/.test(m[1]));
+  assert.ok(heads.length >= 9, `found ${heads.length}`);
+  for (const [, cls, text] of heads) {
+    assert.match(cls, /\bbl-section__title\b/, text);
+    assert.doesNotMatch(cls, /\bbl-label\b/, text);
+  }
+  assert.doesNotMatch(view, /<span class="bl-label">Connection<\/span>/);
+  // A heading, one step under the topic band (h3), and never a paragraph.
+  assert.doesNotMatch(view, /<p class="[^"]*\bbl-section__title\b/);
+  for (const [m] of heads) assert.match(m, /^<h4 /, m);
 });

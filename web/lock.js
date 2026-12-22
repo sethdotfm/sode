@@ -11,8 +11,8 @@ import {
   padKey,
   idleLock,
   pingDue,
-  pageType,
   OUT_FACTOR,
+  pageType,
   dots,
   wrongFeedback,
   WELCOME_MS,
@@ -118,8 +118,8 @@ let lastState = null;
 let offlineLine, offlineText;
 const DOTS = 'bl-text-strong bl-num sode-lock__dots';
 
-// Offline wins over the Lock: html[data-conn="down"] (desktop.js, panelrun.js) gives the Lock the kit's offline frame,
-// and the Lock names both states.
+// Offline wins over the Lock: html[data-conn="down"] (desktop.js, panelrun.js) gives the Lock the kit's offline frame
+// and turns its own frame red (lock.css). The Lock names both states.
 function sayOffline() {
   if (!root) return;
   const off = document.documentElement.dataset.conn === 'down';
@@ -155,7 +155,7 @@ function build() {
 
   const digits = el('div', 'sode-lock__pad');
   const key = (label, k, cls = '') => {
-    const b = el('button', `bl-btn bl-btn--lg sode-lock__key ${cls}`, label);
+    const b = el('button', `bl-btn sode-lock__key ${cls}`, label);
     b.type = 'button';
     b.dataset.key = k;
     b.addEventListener('click', () => press(k));
@@ -167,7 +167,7 @@ function build() {
   checkKey.append(icon('check'), goWord);
   checkKey.disabled = true;
   // Cancel shares the last row with the Sign in key, so a sign-in adds no row to the Lock.
-  cancelBtn = el('button', 'bl-btn bl-btn--outline bl-btn--lg sode-lock__key sode-lock__key--word sode-lock__cancel', 'Cancel');
+  cancelBtn = el('button', 'bl-btn bl-btn--outline sode-lock__key sode-lock__key--word sode-lock__cancel', 'Cancel');
   cancelBtn.type = 'button';
   cancelBtn.hidden = true;
   cancelBtn.addEventListener('click', cancelSignIn);
@@ -224,11 +224,11 @@ function build() {
   letterBody.hidden = true;
   letterFoot = el('div', 'sode-lock__foot', signOutBtn, signInAsBtn);
   letterFoot.hidden = true;
-  // The kit's dialog box on the kit's scrim. The foot is its last row, in flow, so it cannot land on the pad.
+  // The pre-refresh Lock: no dialog box (lock.css). The foot is the column's last row, in flow, so it cannot land on the pad.
   root = el(
     'div',
     { class: 'bl-modal-backdrop sode-lock', ...dialogAttrs(), 'aria-label': 'Locked', hidden: true },
-    el('div', 'bl-modal sode-lock__main', brand, modeLine, offlineLine, padBody, letterBody, letterFoot),
+    el('div', 'sode-lock__main', brand, modeLine, offlineLine, padBody, letterBody, letterFoot),
   );
   document.body.append(root);
   sayOffline();
@@ -248,19 +248,19 @@ function build() {
   on('barMade', dockChip);
 }
 
-// The Lock bar is a group of the page header (a kit toolbar, panelsbar.js), after the title, while no Lock covers the
-// page. Under a Lock it goes to the body, where lock.css puts it inside the overlay's border. A page with no such header
+// The Lock bar is a group of the page header (a kit toolbar, panelsbar.js), after the icon links, while no Lock covers
+// the page. So the name in it moves no icon. Under a Lock it goes to the body, where lock.css puts it inside the overlay's border. A page with no such header
 // (a panel page) keeps it on the body, where it floats (lock.css).
 // While it is away, an empty box of its size keeps its place, so the rest of the header does not move under the Lock.
 let chipRoom = null;
 function dockChip() {
   if (!chip) return;
   const bar = document.documentElement.hasAttribute('data-sode-lock') ? null : document.querySelector('.sode-bar');
-  const title = bar?.querySelector(':scope > .sode-panels__title');
-  if (title) {
+  const tools = bar?.querySelector(':scope > .sode-bar__tools');
+  if (tools) {
     chipRoom?.remove();
     chipRoom = null;
-    if (title.nextElementSibling !== chip.root) title.after(chip.root);
+    if (tools.nextElementSibling !== chip.root) tools.after(chip.root);
     chip.root.classList.remove('sode-lock__who--held');
   } else if (chip.root.parentElement !== document.body) {
     const r = chip.root.parentElement?.classList.contains('sode-bar') ? chip.root.getBoundingClientRect() : null;
@@ -425,8 +425,7 @@ function hideLock() {
   chip?.setLocked(false);
   pin = '';
   // The way out is slower (OUT_FACTOR); the root is hidden after the site name's flight is over.
-  const ms = motionMs();
-  const out = ms * OUT_FACTOR;
+  const out = motionMs() * OUT_FACTOR;
   if (wasOn) moveBrand(brand, 'out');
   clearTimeout(hideTimer);
   hideTimer = setTimeout(() => {

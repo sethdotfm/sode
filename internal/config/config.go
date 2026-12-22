@@ -36,14 +36,18 @@ type Config struct {
 	HiddenDstsRouter string      `yaml:"hiddenDstsRouter,omitempty" json:"hiddenDstsRouter,omitempty"`
 	FilterSets       []FilterSet `yaml:"filterSets,omitempty" json:"filterSets"`
 	Presets          []Preset    `yaml:"presets,omitempty" json:"presets"`
-	// Bookmarks is Everyone's list (GLOSSARY.md, Bookmark).
-	Bookmarks []Bookmark `yaml:"bookmarks,omitempty" json:"bookmarks"`
 	// TieLines: Settings > Routers > Tie lines (tielines.go). An Administrator saves the list apart from the form.
 	TieLines []TieLine `yaml:"tieLines,omitempty" json:"tieLines"`
 	// TieHopWeight is the cost of each hop that a route through tie lines sends upstream (internal/tieplan).
 	TieHopWeight int `yaml:"tieHopWeight" json:"tieHopWeight"`
 	// LevelColors[i] is #rrggbb for UI level i+1; "" keeps the default; entries past Levels are unused.
 	LevelColors []string `yaml:"levelColors" json:"levelColors"`
+	// The Role colors: #rrggbb for every page and panel, or "" for the kit's own color (web/rolecolors.js). Source,
+	// Destination and Take take the place of the kit's role and commit colors; Preset has no kit color.
+	SourceColor      string `yaml:"sourceColor,omitempty" json:"sourceColor"`
+	DestinationColor string `yaml:"destinationColor,omitempty" json:"destinationColor"`
+	PresetColor      string `yaml:"presetColor,omitempty" json:"presetColor"`
+	TakeColor        string `yaml:"takeColor,omitempty" json:"takeColor"`
 	// PinWaits is the Wait after wrong PINs switch. Administrator names wait whatever it says.
 	PinWaits       bool           `yaml:"pinWaits" json:"pinWaits"`
 	DeviceDefaults DeviceDefaults `yaml:"browserDefaults" json:"browserDefaults"`
@@ -117,7 +121,7 @@ var deviceEnums = []struct {
 }
 
 // Router: as HiddenDstsRouter, blank is no router, never the default router. With one router its number and range
-// terms mean that router; with two or more they match on no router. ID is hidden and stays through a rename, as a preset's does. Bookmarks and the
+// terms mean that router; with two or more they match on no router. ID is hidden and stays through a rename, as a preset's does. Palette pins and the
 // active set name a set by it.
 type FilterSet struct {
 	ID     string         `yaml:"id" json:"id"`
@@ -245,7 +249,6 @@ func (c Config) Clone() Config {
 	c.LevelColors = slices.Clone(c.LevelColors)
 	c.FilterSets = slices.Clone(c.FilterSets)
 	c.Presets = ClonePresets(c.Presets)
-	c.Bookmarks = CloneBookmarks(c.Bookmarks)
 	c.TieLines = CloneTieLines(c.TieLines)
 	c.Users = slices.Clone(c.Users)
 	for i := range c.Users {
@@ -298,7 +301,6 @@ func (c *Config) Normalize() {
 	c.HiddenDsts = strings.TrimSpace(c.HiddenDsts)
 	c.FilterSets = normalizeFilterSets(c.FilterSets)
 	c.normalizePresets()
-	c.Bookmarks = normalizeBookmarks(c.Bookmarks)
 	c.TieLines = normalizeTieLines(c.TieLines)
 	c.normalizeProfiles()
 	markPresetTies(c.Presets, c.TieLines)
@@ -308,10 +310,29 @@ func (c *Config) Normalize() {
 	for i, v := range c.LevelColors {
 		c.LevelColors[i] = normColor(v)
 	}
+	for _, p := range c.roleColors() {
+		*p.v = normColor(*p.v)
+	}
 	// Drop trailing blanks so an all-default list saves as [].
 	for len(c.LevelColors) > 0 && c.LevelColors[len(c.LevelColors)-1] == "" {
 		c.LevelColors = c.LevelColors[:len(c.LevelColors)-1]
 	}
+}
+
+type roleColor struct {
+	name string
+	v    *string
+}
+
+func (c *Config) roleColors() []roleColor {
+	return []roleColor{{"source", &c.SourceColor}, {"destination", &c.DestinationColor}, {"preset", &c.PresetColor}, {"take", &c.TakeColor}}
+}
+
+// HexColor: "" or #rrggbb in lower case, as normColor writes it. The one hex check for config colors and a panel cell's
+// color; keep in step with web/hexcolor.js.
+func HexColor(v string) bool {
+	h, ok := strings.CutPrefix(v, "#")
+	return v == "" || ok && len(h) == 6 && strings.Trim(h, "0123456789abcdef") == ""
 }
 
 func normColor(v string) string {
@@ -327,9 +348,9 @@ func normColor(v string) string {
 }
 
 var DefaultLevelColors = []string{
-	"#7ae85a", "#4c69fd", "#e5483b", "#f5e663", "#3f8a8c", "#d946ef",
-	"#4a8639", "#67e8f9", "#a061a5", "#f0963e", "#b5efcb", "#e287e8",
-	"#5b86f0", "#8a8a35", "#a5e3f7", "#4fa03a", "#f29bb0",
+	"#7ef962", "#8dafff", "#ff9083", "#f8e95a", "#3bcfcf", "#ef89ff",
+	"#00d456", "#66e9ff", "#c1a5ff", "#ffa153", "#a4f2cf", "#ecb7fd",
+	"#9cd1ff", "#ccae4e", "#b6e6ff", "#b1e070", "#ffa0be",
 }
 
 type Level struct {

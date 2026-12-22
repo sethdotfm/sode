@@ -1,14 +1,18 @@
 // Palette pin rules (GLOSSARY.md, Palette pin): pure, so Node tests load them. A pin is a Palette row key
 // (palettecatalogue.js), never a web address. Pins show first, in their saved order, when the Palette opens with nothing
-// typed. They are apart from Bookmarks. The server checks the same list (internal/config/palette.go
+// typed. The server checks the same list (internal/config/palette.go
 // PalettePinsProblem); web/test/pin_cases.json holds the cases that both read.
 
 import { rowByKey } from './palettecatalogue.js';
-import { rowKeyOK, moveBookmark } from './bookmarkrules.js';
 import { keyLabel } from './keys.js';
 
-// Keep in step with MaxPalettePins in internal/config/palette.go.
+// Keep in step with MaxPalettePins and MaxPaletteKey in internal/config/palette.go.
 export const PINS_MAX = 24;
+const KEY_MAX = 120;
+const KINDS = ['action', 'preset', 'page', 'panel', 'filterSet', 'setting'];
+
+// A key that can name a Palette row: a known kind, a colon, at most KEY_MAX characters. As config.RowKeyOK.
+export const rowKeyOK = (key) => typeof key === 'string' && key.includes(':') && KINDS.includes(key.split(':')[0]) && [...key].length <= KEY_MAX;
 
 // Home is first in the empty Palette on every page but Home, so it is never a pin. Keep in step with palette.go.
 export const HOME_KEY = 'page:home';
@@ -85,5 +89,19 @@ export function pinRows(list, rows, { ready = true } = {}) {
   return out;
 }
 
-// Alt+arrows ({ by }) or a drag ({ before }), as the Bookmarks editor moves its rows. null when nothing moves.
-export const movePin = (list, i, where) => moveBookmark(list, i, where);
+// Alt+arrows ({ by }) or a drag ({ before }). null when nothing moves.
+export function movePin(list, i, where) {
+  if (i < 0 || i >= list.length) return null;
+  let to;
+  if ('by' in where) {
+    to = i + where.by;
+    if (to < 0 || to >= list.length) return null;
+  } else {
+    to = where.before > i ? where.before - 1 : where.before;
+    if (to === i || to < 0 || to >= list.length) return null;
+  }
+  const next = list.slice();
+  const [k] = next.splice(i, 1);
+  next.splice(to, 0, k);
+  return next;
+}

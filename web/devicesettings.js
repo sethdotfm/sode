@@ -1,7 +1,7 @@
 // The This browser selects and the Everyone default selects offer the same choices (prefs.js). A This browser select
 // applies immediately; a default saves with the form.
 
-import { $, el, on, emit, S, setTip } from './core.js';
+import { $, el, on, emit, S, setTip, whyTip } from './core.js';
 import { listedUser } from './namepickrules.js';
 import { ownPref, defaultPref, myPref, setPref, pref } from './device.js';
 import { myDefaultButtons } from './mydefaults.js';
@@ -51,7 +51,7 @@ export function initDeviceSettings({ form, reindex }) {
       const text = btn === save ? `My default for ${what} is ${PREFS[name].values[prefs[name]]} now.` : `${what} uses Everyone's default now.`;
       save.disabled = clear.disabled = true;
       const r = await saveProfile({ prefs });
-      save.disabled = clear.disabled = false;
+      renderPrefs();
       note.hidden = r.ok;
       note.textContent = r.ok ? '' : r.err || 'Could not save.';
       if (!r.ok) return;
@@ -102,8 +102,11 @@ export function initDeviceSettings({ form, reindex }) {
       const mb = myButtons.get(name) || (user ? myButton(s) : null);
       if (!mb) continue;
       const show = myDefaultButtons(pref(name), myPref(name));
-      mb.save.hidden = !user || !show.save;
-      mb.clear.hidden = !user || !show.clear;
+      // Side by side at all times, so a second press never finds the other one in its place.
+      mb.save.disabled = !show.save;
+      mb.clear.disabled = !show.clear;
+      whyTip(mb.save, show.save ? '' : 'This is your default already.');
+      whyTip(mb.clear, show.clear ? '' : 'You have no default of your own.');
       mb.row.hidden = !user;
       if (!user) mb.note.hidden = true;
     }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { stateText, fromText, countLabel, itemsText, acceptPick, acceptReq, sendBody, toastText } from '../inboxrules.js';
+import { stateText, fromText, countLabel, itemsText, acceptPick, acceptReq, sendBody, toastText, buttonShown } from '../inboxrules.js';
 
 test('Sent list states', () => {
   assert.equal(stateText({ state: 'waiting', count: 5 }), 'Waiting');
@@ -21,6 +21,13 @@ test('the button label says the count', () => {
   assert.equal(countLabel(0), 'Inbox');
   assert.equal(countLabel(1), 'Inbox, 1 card waiting');
   assert.equal(countLabel(3), 'Inbox, 3 cards waiting');
+});
+
+test('the button shows only with a waiting card or a send that waits', () => {
+  assert.equal(buttonShown({ cards: [], sent: [] }), false);
+  assert.equal(buttonShown({ cards: [], sent: [{ state: 'accepted' }, { state: 'declined' }, { state: 'withdrawn' }, { state: 'expired' }] }), false);
+  assert.equal(buttonShown({ cards: [{ id: 'a' }], sent: [] }), true);
+  assert.equal(buttonShown({ cards: [], sent: [{ state: 'declined' }, { state: 'waiting' }] }), true);
 });
 
 test('items of a card', () => {

@@ -99,3 +99,6 @@ export function newPresetId() {
   globalThis.crypto.getRandomValues(b);
   return [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
+
+// A preset's row key, preset:<scope>:<id>. A rename keeps it; Palette pins and the strip order name a preset by it.
+export const presetRef = (scope, id) => `preset:${scope}:${id}`;

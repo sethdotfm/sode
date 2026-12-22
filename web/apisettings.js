@@ -6,6 +6,7 @@ import { apiProblem, SCOPES } from './apirules.js';
 const guest = $('api-guest');
 const scopeBox = $('api-scopes');
 const logReads = $('api-log-reads');
+const assistantTakes = $('api-assistant-takes');
 const rate = $('api-rate');
 const cap = $('api-cap');
 
@@ -26,7 +27,13 @@ let base = {}; // api, and guestApiScopes after a usersList gives them
 let vers = {};
 let scopes = null; // the last usersList's {list, version}
 
-const apiNow = () => ({ rateLimit: Number(rate.value), takeCap: Number(cap.value), guestEnabled: guest.checked, logReads: logReads.checked });
+const apiNow = () => ({
+  rateLimit: Number(rate.value),
+  takeCap: Number(cap.value),
+  guestEnabled: guest.checked,
+  logReads: logReads.checked,
+  assistantTakes: assistantTakes.checked,
+});
 
 function now() {
   if (!('api' in base)) return {};
@@ -39,10 +46,11 @@ const edited = (key) => diffRows({ [key]: base[key] }, { [key]: now()[key] }).le
 function fillApi() {
   const a = S.cfg?.api;
   if (!a) return;
-  base.api = { rateLimit: a.rateLimit, takeCap: a.takeCap, guestEnabled: !!a.guestEnabled, logReads: !!a.logReads };
+  base.api = { rateLimit: a.rateLimit, takeCap: a.takeCap, guestEnabled: !!a.guestEnabled, logReads: !!a.logReads, assistantTakes: !!a.assistantTakes };
   vers.api = S.versions?.api;
   guest.checked = base.api.guestEnabled;
   logReads.checked = base.api.logReads;
+  assistantTakes.checked = base.api.assistantTakes;
   rate.value = String(base.api.rateLimit);
   cap.value = String(base.api.takeCap);
 }
@@ -67,7 +75,7 @@ on('usersListed', (m) => {
   if (first || !edited('guestApiScopes')) fillScopes();
 });
 
-const LABELS = { rateLimit: 'api-rate', takeCap: 'api-cap', guestEnabled: 'api-guest', logReads: 'api-log-reads' };
+const LABELS = { rateLimit: 'api-rate', takeCap: 'api-cap', guestEnabled: 'api-guest', logReads: 'api-log-reads', assistantTakes: 'api-assistant-takes' };
 function label(r) {
   if (r.key === 'guestApiScopes') return $('api-scopes-label').textContent;
   const f = $(LABELS[r.sub]);

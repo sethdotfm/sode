@@ -31,6 +31,7 @@ var sectionRoles = map[string]sectionTag{
 	"everyone-defaults": {config.RoleTrusted, true},
 	"history":           {config.RoleTrusted, true},
 	"level-colors":      {config.RoleAdministrator, true},
+	"role-colors":       {config.RoleAdministrator, true},
 	"confirm":           {config.RoleAdministrator, true},
 	"routers":           {config.RoleAdministrator, true},
 	"tie-lines":         {config.RoleAdministrator, false},

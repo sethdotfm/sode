@@ -122,6 +122,10 @@ The order of the routers is the one Save key `routers/order` (section `routers`)
 
 - The Communication Log CSV download (`LOG_COLS` in `web/logfile.js`) names its reason column `reason`. Before the design review it was `for`. The owner kept the rename (2026-11-28). A script that reads the old `for` column must use `reason`.
 
+## Communication Log address (new, no retired word)
+
+- The `/log` page keeps its view in its query, so a saved address opens the same view (`web/logurl.js`). The names are `show` (kind ids of the Show chips), `problems` (`1`), `source`, `destination` and `routers` (router UIDs). `range` is an uptime window id: `1h`, `6h`, `24h`, `7d` or `30d`. `from` and `to` are local times, as the From and To boxes show them. A `range` moves with the clock, so it has no `from` or `to`. A rename breaks old saved addresses.
+
 ## Close names that are not retired
 
 These carry no word from an `_Avoid_` line, so nothing is owed.
@@ -215,8 +219,50 @@ These carry no word from an `_Avoid_` line, so nothing is owed.
   - `settings.haptics`: read-only legacy. It is ignored, so an old file still loads.
   - `settings.fullscreen`, `settings.landscape`.
   - Cell `art`, `artB`, `fontSize` and `hideText`.
+  - Cell `color` and `tone` on a display cell (`current`, `panelName`, `instanceName`, `pageName` or `info`): `color` is `#rrggbb` in lower case. `tone` is `solid` (Saturated in the Cell tab) or absent for Muted, and it needs a color. Push, Copy, a copied block, export and import keep both.
 
   `hideText` is true to hide the text under artwork, false only to show it against the item's Default artwork, and removed to follow the default. Level subsets show as lit level buttons in the editor (the main page's picker), and the stored `levels` stay as before (removed for every level). `art` holds `icon:<name>`, `lib:<id>` (an Icon library icon; an id the library does not hold saves and draws nothing) or an artwork id. `artB` is Icon B, one of `0` to `16` or `A` to `Z`, drawn beside Icon A. It is removed when cleared, and a cell without it loads as before.
+
+## Presets strip order (new, no retired word)
+
+The owner chose "Pinned + order, as Nov 4" and "each person's order" on the Presets rework (2026-12-22). GLOSSARY.md, Presets strip order. The names below follow from that choice, but the owner did not name them. They wait for the owner to confirm them.
+
+- Profile key `presetOrder` (`Profile.presetOrder` in `config.yaml` `users[].profile`, users.yaml, the `profile` message and `profileSave`): a signed-in user's strip order. It is a list of `preset` (`preset:<scope>:<id>`). It is never in the hello. An entry can still hold `strip`, from a build before the release. Sode ignores it and drops it at the next write.
+- `localStorage` key `sode-preset-order`: a Guest's strip order, in the same form. The v1 key of that name held another form, and the first v2 load clears it.
+- Export file: `presetOrder` goes in the profile, in users.yaml and in the own export's Profile. browser.yaml does not carry a Guest's order.
+
+## Removed preset key maps
+
+The owner removed the preset key maps on the Presets rework (2026-12-22), before a release. The Presets strip order took their place. Nothing converts an old value.
+
+| Removed name | Where | What happens to an old value |
+| --- | --- | --- |
+| `presetKeys` | `config.yaml`, the hello's `cfg`, the `presets` message | `config.yaml` loads it as nothing and no later write carries it (`retiredKeys` in `internal/config/keepextra.go`) |
+| `presetKeys` of a profile | `config.yaml` (`users[].profile`), the `profile` message, `profileSave` | as the config key (`retiredProfileKeys`) |
+| `presetKeys`, `presetKeysResult` | socket messages | the server has no rule for them; the Communication Log reason `presetKeys` goes too |
+| `sode-preset-keys` | `localStorage` | nothing reads it |
+| `presetKeys` in presets.yaml, browser.yaml and a profile | the export file | an import drops it: an unknown key of presets.yaml or users.yaml, and a key of browser.yaml that the page does not read |
+
+## Removed lists of links
+
+The owner approved these removals on the Presets rework (phase 2). Two of them follow from the approved removals, but the owner did not name them. These are the export file category and the key in the `filterSets` message. They wait for the owner to confirm them. The Presets strip took the place of the three lists (GLOSSARY.md, Presets strip order). v2 reads no old value, so nothing converts them. Web addresses in the lists have no new place yet.
+
+| Removed name | Where | What happens to an old value |
+| --- | --- | --- |
+| `bookmarks` | `config.yaml`, the hello's `cfg`, the `presets` and `filterSets` messages | `config.yaml` loads it as nothing and no later write carries it (`retiredKeys` in `internal/config/keepextra.go`) |
+| `bookmarks` of a profile | `config.yaml` (`users[].profile`), the `profile` message, `profileSave` | as the config key (`retiredProfileKeys`) |
+| `bookmarks`, `bookmarksResult` | socket messages | the server has no rule for them; the Communication Log reason `bookmarks` goes too |
+| `sode-bookmarks` | `localStorage` | `prepaint.js` removes it |
+| `bookmarks.yaml`, the `bookmarks` category | the export file | an import names `bookmarks.yaml` as unknown and reads nothing from it (`retiredEntries` in `internal/app/exportload.go`) |
+| `bookmarks` of a profile, and of browser.yaml | the export file | an import drops it: an unknown key of users.yaml, and a key of browser.yaml that the page does not read |
+
+## Role colors (new, no retired word)
+
+Settings > Look and feel > Role colors (ADR 0014 addendum, 2026-12-20).
+
+- Config keys `sourceColor`, `destinationColor`, `presetColor` and `takeColor` in `config.yaml` and the hello: `#rrggbb` in lower case, or empty for the kit's color. They save with the one Save.
+- `localStorage` key `sode-role-colors`: a JSON copy of the four keys from the last hello, so the first paint shows the chosen colors (`web/rolecolors.js`).
+- Page marks `data-sode-source`, `data-sode-destination`, `data-sode-preset` and `data-sode-take` on `<html>`, with the custom properties `--sode-<kind>-c`, `--sode-<kind>-hover` and `--sode-<kind>-ink`. Nothing stores them.
 
 ## Enforcement
 

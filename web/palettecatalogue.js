@@ -1,5 +1,5 @@
 // The catalogue of Palette rows: everything a person can use, with a check of their Rights and Role. Pure (no DOM, no
-// storage), so Node tests build it. The Palette (palette.js) lists the rows. Bookmarks reuse the same rows and keys.
+// storage), so Node tests build it. The Palette (palette.js) lists the rows. Palette pins and the Presets strip order use the same keys.
 //
 // catalogue(src) gives Row[]. The fields of src:
 // - page: 'main', 'log', 'panels', 'editor' or 'panel', the page the Palette is on (pageOf).
@@ -16,7 +16,7 @@
 //   else it opens Home and says so.
 //
 // The fields of a Row:
-// - key: stable text that names the row, '<kind>:<target>'. Last picks and Bookmarks keep it. rowByKey finds it.
+// - key: stable text that names the row, '<kind>:<target>'. Last picks and Palette pins keep it. rowByKey finds it.
 // - kind: 'action', 'preset', 'page', 'panel', 'filterSet', 'setting' or 'settingsButton'.
 // - cat: a CATEGORIES id (paletterules.js).
 // - target: what the row opens. An action has { id }, a preset { scope, id, name }, a page or panel { href }.
@@ -29,7 +29,7 @@
 //   offer lists what can still get it: 'stepIn' (v2's Step in) or 'approval' (its Save asks for v2's Approval).
 //   lock: the page asks for a sign-in first, and the row leads there.
 // - alias: true for a Settings button that does the same as an action (Sign out). It is that action under the Settings
-//   key, so a bookmark of the button keeps working. The Palette lists only the action (paletteView).
+//   key, so a pin of the button keeps working. The Palette lists only the action (paletteView).
 import { allowed } from './rightsrules.js';
 import { sectionView, SECTION_ROLES, ROLE_WHO } from './settingsrolerules.js';
 import { stepInOffered } from './stepinrules.js';
@@ -52,9 +52,7 @@ export function pageOf(rel) {
 // the socket, so it runs on every page.
 export const ACTIONS = Object.freeze([
   { id: 'reread', label: 'Re-read router names', icon: 'refresh-cw', words: ['refresh', 'names', 'reload'] },
-  { id: 'undo', label: 'Undo the last take from this tab', icon: 'undo-2', home: true, desktop: true, words: ['undo', 'back'] },
-  { id: 'redo', label: 'Redo the last undone take from this tab', icon: 'redo-2', home: true, desktop: true, words: ['redo', 'forward'] },
-  { id: 'presets', label: 'All presets', icon: 'list', home: true, words: ['presets popup', 'fire'] },
+  { id: 'presets', label: 'Presets', icon: 'list', home: true, words: ['presets dialog', 'all presets', 'edit presets', 'fire'] },
   { id: 'filters', label: 'Filters', icon: 'filter', home: true, words: ['history', 'filter sets'] },
   // The Protect picker (protectpick.js): pick destinations to protect or clear, then the Confirm. protect: needs the
   // Protect right.
@@ -68,7 +66,7 @@ export const ACTIONS = Object.freeze([
   },
   { id: 'theme', label: 'Dark or light theme', icon: 'moon', words: ['theme', 'dark', 'light', 'colour', 'color'] },
   { id: 'scale', label: 'Next scale step', icon: 'zoom-in', words: ['scale', 'size', 'bigger', 'smaller', 'zoom', 'text size'] },
-  // labelOn: the label while src.hideHistory is 'on'. The key stays one, so a Bookmark keeps working.
+  // labelOn: the label while src.hideHistory is 'on'. The key stays one, so a pin keeps working.
   {
     id: 'hideHistory',
     label: 'Hide History',
@@ -79,6 +77,8 @@ export const ACTIONS = Object.freeze([
   },
   { id: 'density', label: 'Next density step', icon: 'rows-3', words: ['density', 'spacing', 'control size', 'smaller controls'] },
   { id: 'shortcuts', label: 'Keyboard shortcuts', icon: 'keyboard', home: true, desktop: true, words: ['keys', 'help', 'shortcut list'] },
+  // user: any signed-in user, stepped in too (signedIn leaves out a stepped-in user). noPanel: a panel page has no Inbox (inboxdialog.js).
+  { id: 'inbox', label: 'Inbox', icon: 'inbox', user: true, noPanel: true, words: ['copies', 'send a copy', 'cards', 'accept', 'decline'] },
   { id: 'lock', label: 'Lock', icon: 'lock', words: ['lock screen', 'away'] },
   { id: 'signIn', label: 'Sign in', icon: 'key-round', signedOut: true, words: ['pin', 'user', 'log in', 'login'] },
   // Signed in, a search for sign in finds the ways to change the user: Sign out and Step in.
@@ -91,6 +91,9 @@ export const ACTIONS = Object.freeze([
   },
   { id: 'stepIn', label: 'Step in', icon: 'user', home: true, desktop: true, words: ['step in', 'pin', 'user', 'sign in', 'log in', 'login', 'switch user'] },
   { id: 'stepOut', label: 'Step out', icon: 'door-open', stepped: true, words: ['step out', 'user', 'back'] },
+  // Last: a second press on the Actions category must not reach a row that sends a take.
+  { id: 'undo', label: 'Undo the last take from this tab', icon: 'undo-2', home: true, desktop: true, words: ['undo', 'back'] },
+  { id: 'redo', label: 'Redo the last undone take from this tab', icon: 'redo-2', home: true, desktop: true, words: ['redo', 'forward'] },
 ]);
 
 // The Settings buttons that do the same as an action. Settings > My user shows each one only when its action applies.
@@ -125,12 +128,14 @@ export function buttonMode(id) {
   return 'locate';
 }
 
-// Whether the browser's own sign-in has the action at all.
-function actionApplies(a, who) {
+// Whether the browser's own sign-in on this page has the action at all.
+function actionApplies(a, who, page) {
+  if (a.noPanel && page === 'panel') return false;
   if (a.desktop && who.phone) return false;
   if (a.signedOut && (who.user || !(who.users || []).some((u) => u.len > 0))) return false;
   if (a.signedIn && (!who.user || who.stepped)) return false;
   if (a.stepped && !who.stepped) return false;
+  if (a.user && !who.user) return false;
   if (a.id === 'stepIn' && !stepOffer(who).length) return false;
   return true;
 }
@@ -187,7 +192,7 @@ export function catalogue(src) {
   });
 
   for (const a of ACTIONS) {
-    if (!actionApplies(a, who)) continue;
+    if (!actionApplies(a, who, src.page)) continue;
     const own = a.id === 'shortcuts' && src.page !== 'main' && src.keyList;
     const hint = a.home && !own && src.page !== 'main' ? 'Opens Home' : '';
     add({
@@ -308,7 +313,7 @@ export function catalogue(src) {
   return rows;
 }
 
-// Settings keys from before Settings > Routers had one detail view for every router. A pin or Bookmark that holds one
+// Settings keys from before Settings > Routers had one detail view for every router. A pin that holds one
 // finds the setting at its new place, under its old key, so unpinning it still works.
 const RENAMED = {
   'router-matrix/cfg-router': 'routers/cfg-rt-address',

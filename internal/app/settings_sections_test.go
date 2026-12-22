@@ -53,6 +53,10 @@ func TestEverySettingsSectionSaves(t *testing.T) {
 		"hiddenDsts":           "65",
 		"hiddenDstsRouter":     "", // the app's router, set below
 		"levelColors":          []string{"#abcdef"},
+		"sourceColor":          "#123456",
+		"destinationColor":     "#abcdef",
+		"presetColor":          "#7a3ff0",
+		"takeColor":            "#ffcc00",
 		"confirmLockoutMs":     900,
 		"resultDismissSeconds": 9,
 		"tieHopWeight":         3,

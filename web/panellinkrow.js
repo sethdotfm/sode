@@ -1,4 +1,5 @@
 import { el, icon, once, S } from './core.js';
+import { keyLabel } from './keys.js';
 import { linkFor, pathFor } from './panellink.js';
 import { panelLink } from './itemlink.js';
 import { qrNode } from './keyview.js';
@@ -50,7 +51,7 @@ export function linkRow(panel, { withHost = true } = {}) {
     } else {
       input.value = link;
       input.select();
-      note.textContent = 'Copy failed. The link is selected: copy it by hand.';
+      note.textContent = `Copy failed. Press ${keyLabel('mod+c')}.`;
     }
   });
   const qrBox = el('div', 'sode-linkrow__qr');

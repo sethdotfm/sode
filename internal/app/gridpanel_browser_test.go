@@ -21,7 +21,7 @@ func gridConfirm(b *tab) {
 	b.waitFor("the take confirm", `!document.getElementById('confirm').hidden`)
 	b.waitFor("the confirm lockout ends", `!document.getElementById('confirm-ok').disabled`)
 	b.eval(`(() => {
-		const k = /\((\w)\)/.exec(document.getElementById('confirm-ok').textContent)[1].toLowerCase();
+		const k = document.querySelector('#confirm-ok .sode__key').textContent.toLowerCase();
 		document.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
 	})()`)
 	b.waitFor("the confirm closes", `document.getElementById('confirm').hidden`)
@@ -118,15 +118,17 @@ func TestChromeGridPanelTake(t *testing.T) {
 		b.call("Input.dispatchKeyEvent", map[string]any{"type": typ, "key": "Enter", "code": "Enter", "windowsVirtualKeyCode": 13})
 	}
 	b.waitFor("the confirm asks for both routes", `!document.getElementById('confirm').hidden`)
-	// The question counts the routes. Each route is one line of text in destination number order: the destination,
-	// the new source, what it replaces and the levels. Both routes have the same levels, so no level bar shows.
+	// The question counts the routes. The preview table has one row for each destination, in destination number order.
+	// A row gives the destination, its levels, what it has now and the source it will get.
 	if q := b.eval(`document.querySelector('#confirm-body > div').textContent`).(string); q != "Take 2 routes?" {
 		t.Errorf("the confirm asks %q", q)
 	}
-	rows := b.eval(`[...document.querySelectorAll('#confirm-body .sode-gridpanel__plan-row')].map((r) => r.textContent).join('|')`).(string)
-	if lines := strings.Split(rows, "|"); len(lines) != 2 || !strings.HasPrefix(lines[0], "3 DSM1: ") || !strings.HasPrefix(lines[1], "4 DSM2: ") ||
-		!strings.Contains(rows, " replaces ") || !strings.Contains(lines[0], " on level") || b.eval(`!!document.querySelector('#confirm-body .sode__bar')`) != false {
-		t.Errorf("the confirm's routes are %q", rows)
+	if h := b.eval(`document.querySelector('#confirm-body .sode-preview__head').textContent`).(string); h != "2 routes, 2 change" {
+		t.Errorf("the preview's head line is %q", h)
+	}
+	rows := b.eval(`[...document.querySelectorAll('#confirm-body .sode-preview tbody tr')].map((r) => [r.querySelector('.sode-preview__name').textContent, ...[...r.cells].slice(1).map((c) => [...c.childNodes].filter((n) => !n.classList?.contains('sode-preview__cellhead')).map((n) => n.textContent).join(''))].join(';') + (r.querySelector('.sode-preview__levels') ? ';bar' : '')).join('|')`).(string)
+	if lines := strings.Split(rows, "|"); len(lines) != 2 || !strings.HasPrefix(lines[0], "3 DSM1;") || !strings.HasPrefix(lines[1], "4 DSM2;") || !strings.HasSuffix(lines[0], ";bar") {
+		t.Errorf("the preview's rows are %q", rows)
 	}
 	if p := b.eval(`document.querySelector('#confirm-body .sode__prompt').textContent`).(string); !strings.HasSuffix(p, " to take. Press Esc to cancel.") {
 		t.Errorf("the confirm's foot is %q", p)
@@ -401,7 +403,7 @@ func TestChromeGridPanelProtected(t *testing.T) {
 	a.mu.Unlock()
 	b.waitFor("the staged route that became protected is marked", gridXp(3, 5)+`.dataset.s === 'left-out' && `+protShown(5))
 	gridKey(b, "Enter")
-	b.waitFor("the confirm leaves it out with the reason", `document.getElementById('confirm-body').textContent.includes('1 left out') && document.getElementById('confirm-body').textContent.includes('is protected')`)
+	b.waitFor("the confirm leaves it out with the reason", `document.getElementById('confirm-body').textContent.includes('1 left out') && !!document.querySelector('#confirm-body tr[data-state="out"] .sode-preview__name')?.textContent.trim() && document.getElementById('confirm-body').textContent.includes(': Protected')`)
 	b.shot("confirm")
 	gridConfirm(b)
 	tallyHas(t, a, ana, 6, 4)
@@ -424,7 +426,7 @@ func TestChromeGridPanelProtected(t *testing.T) {
 	b.waitFor("the destination outside the Rights goes", axes(20, 8))
 	b.waitFor("the status says why the staged route is left out", gridMessage+`.includes("outside this panel's Rights")`)
 	gridKey(b, "Enter")
-	b.waitFor("the confirm leaves it out", `document.getElementById('confirm-body').textContent.includes('1 left out') && document.getElementById('confirm-body').textContent.includes("outside this panel's Rights")`)
+	b.waitFor("the confirm leaves it out", `document.getElementById('confirm-body').textContent.includes('1 left out') && document.getElementById('confirm-body').textContent.includes("Outside this panel's Rights")`)
 	gridConfirm(b)
 	tallyHas(t, a, ana, 7, 7)
 	b.check()
@@ -461,7 +463,7 @@ func TestChromeGridPanelLevels(t *testing.T) {
 	b.eval(gridXp(12, 4) + `.click()`)
 	b.waitFor("a press stages", gridXp(12, 4)+`.dataset.s === 'staged'`)
 	gridKey(b, "Enter")
-	b.waitFor("the confirm shows the typed levels", `!document.getElementById('confirm').hidden && document.querySelector('#confirm-body .sode-gridpanel__plan-row')?.textContent.endsWith(' on levels 3, 5')`)
+	b.waitFor("the confirm shows the typed levels", `!document.getElementById('confirm').hidden && document.querySelector('#confirm-body .sode-preview tbody .sode-preview__levels')?.getAttribute('aria-label') === 'Levels 3, 5'`)
 	b.shot("levels-confirm")
 	gridConfirm(b)
 	b.check()

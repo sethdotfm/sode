@@ -110,8 +110,8 @@ export const levelInputOf = (list, levels, numbering, mode) => runsText(list, le
 export const levelsTextAs = (list, mode) => runsText(list, [], mode, '-', ', ', mode);
 
 // A configured #rrggbb is one color for both themes: its number gets black or white, the one with more APCA contrast
-// (SAPC 0.0.98G). WCAG 2 ratios pick black on mid greens and blues (levels 7, 13, 14, 16), where it does not read.
-function inkFor(hex) {
+// (SAPC 0.0.98G). WCAG 2 ratios pick black on mid greens and blues, where it does not read. The defaults all take black.
+export function inkFor(hex) {
   const lin = (i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.4;
   const clamp = (y) => (y < 0.022 ? y + (0.022 - y) ** 1.414 : y);
   const y = clamp(0.2126729 * lin(1) + 0.7151522 * lin(3) + 0.072175 * lin(5));

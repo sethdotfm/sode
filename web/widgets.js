@@ -1,6 +1,8 @@
 // Widgets both layouts build the same way; each layout passes its own elements.
 
 import { byText } from './lockrules.js';
+import { byAssistant } from './assistantrules.js';
+import { aiBadge } from './aibadge.js';
 import { el, S, needsLink, numText, srcItem, dstItem, tallyText, chevron, icon, routerData, setTip } from './core.js';
 import { viaMark } from './viaview.js';
 import { listStep, addClick, pickOrAdd, keyLabel } from './keys.js';
@@ -213,6 +215,7 @@ export function combobox(
   }
   function choose(i) {
     hi = i;
+    browsing = false;
     onPick(matches[i]);
   }
 
@@ -251,7 +254,29 @@ export function combobox(
     close() {
       show([], 0, false);
     },
+    // The open list after an add: the same rows without those that gone() finds. It is a browse list, so Enter with an
+    // empty box picks no row. False with no row left.
+    drop(gone) {
+      const left = matches.filter((it) => !it.hint && !gone(it));
+      if (!left.length) return false;
+      const at = matches.slice(0, hi).filter((it) => left.includes(it)).length;
+      const top = menu.scrollTop;
+      const { total = matches.length } = matches;
+      const drawn = browsed ? matches.slice(win.lo, win.hi).filter((it) => left.includes(it)).length : left.length;
+      const lo = browsed ? matches.slice(0, win.lo).filter((it) => left.includes(it)).length : 0;
+      matches = Object.assign(left, { total: total - (matches.length - left.length) });
+      note = '';
+      all = false;
+      browsed = browsing = true;
+      hi = Math.min(at, left.length - 1);
+      win = { lo, hi: lo + drawn };
+      render();
+      menu.scrollTop = top;
+      return true;
+    },
     accept,
+    // What accept() would pick, with nothing picked: every row of a typed list, else the row Enter takes.
+    picks: () => (all ? [...matches] : matches[hi] && !browsing ? [matches[hi]] : []),
     current: () => matches[hi],
     get open() {
       return matches.length > 0 || !!note;
@@ -596,7 +621,9 @@ export { lockout } from './lockout.js';
 export { trapDialog } from './dialogkeys.js';
 
 // Who made a take: a configured user (never an address; ext and found entries have none) and the panel page.
+// An assistant key's take also gets the AI badge.
 export function byLabel(x) {
   const text = byText(x, S.userNames);
-  return text ? el('span', 'bl-hint sode__hist-by', text) : null;
+  const ai = byAssistant(x) ? aiBadge('sode__hist-ai') : null;
+  return text || ai ? el('span', 'bl-hint sode__hist-by', text || null, ai) : null;
 }

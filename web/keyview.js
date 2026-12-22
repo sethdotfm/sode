@@ -3,8 +3,11 @@
 
 import { el, icon } from './core.js';
 import { keyFacts } from './keyrules.js';
+import { scopesText } from './assistantrules.js';
+import { aiBadge } from './aibadge.js';
 import { qrMatrix, qrPath } from './qr.js';
 import { tone } from './tones.js';
+import { guardNext } from './pressguard.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -80,7 +83,7 @@ export function secretNode(secret) {
 // One key. onRevoke is armed by a first press, as the Remove button of a user is.
 export function keyRow(k, now, onRevoke) {
   const f = keyFacts(k, now);
-  const rm = el('button', 'bl-btn bl-btn--ghost bl-btn--sm', 'Revoke');
+  const rm = el('button', 'bl-btn bl-btn--ghost bl-btn--sm sode__two-press', 'Revoke');
   rm.type = 'button';
   const disarm = () => {
     rm.dataset.armed = '';
@@ -88,8 +91,9 @@ export function keyRow(k, now, onRevoke) {
     rm.classList.remove('bl-btn--danger');
     rm.classList.add('bl-btn--ghost');
   };
-  rm.addEventListener('click', () => {
+  rm.addEventListener('click', (e) => {
     if (!rm.dataset.armed) {
+      guardNext(e);
       rm.dataset.armed = '1';
       rm.textContent = 'Confirm revoke';
       rm.classList.replace('bl-btn--ghost', 'bl-btn--danger');
@@ -100,10 +104,19 @@ export function keyRow(k, now, onRevoke) {
   });
   rm.addEventListener('blur', disarm);
   const facts = `Created ${f.created}, ${f.used}, ${f.expires}.`;
+  const name = k.assistant
+    ? el('span', 'sode__key-name', el('strong', null, f.name), aiBadge('', 'Assistant key, for an AI assistant'))
+    : el('strong', null, f.name);
   return el(
     'div',
     'sode__key-row',
-    el('div', 'sode__key-main', el('strong', null, f.name), el('span', f.expired ? 'bl-hint sode__hint sode__error-text' : 'bl-hint sode__hint', facts)),
+    el(
+      'div',
+      'sode__key-main',
+      name,
+      el('span', f.expired ? 'bl-hint sode__hint sode__error-text' : 'bl-hint sode__hint', facts),
+      k.assistant ? el('span', 'bl-hint sode__hint', `Scopes: ${scopesText(k.scopes)}.`) : null,
+    ),
     rm,
   );
 }

@@ -8,10 +8,13 @@
   "hiddenDstsRouter": "b2b2b2b2b2b2b2b2",
   "filterSets": [],
   "presets": [],
-  "bookmarks": [],
   "tieLines": [],
   "tieHopWeight": 1,
   "levelColors": [],
+  "sourceColor": "",
+  "destinationColor": "",
+  "presetColor": "",
+  "takeColor": "",
   "pinWaits": true,
   "browserDefaults": {
     "theme": "system",
@@ -44,7 +47,8 @@
     "rateLimit": 600,
     "takeCap": 4,
     "guestEnabled": false,
-    "logReads": false
+    "logReads": false,
+    "assistantTakes": false
   },
   "guestRole": "standard",
   "publicPanels": true,

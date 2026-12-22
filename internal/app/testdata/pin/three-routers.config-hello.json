@@ -1,13 +1,13 @@
 {
   "cfg": {
     "api": {
+      "assistantTakes": false,
       "guestEnabled": false,
       "logReads": false,
       "rateLimit": 600,
       "takeCap": 4
     },
     "autoLockMinutes": 0,
-    "bookmarks": [],
     "browserDefaults": {
       "clock": "24",
       "density": "2",
@@ -25,6 +25,7 @@
     },
     "confirmEnter": false,
     "confirmLockoutMs": 500,
+    "destinationColor": "",
     "filterSets": [],
     "guestRole": "standard",
     "hiddenDsts": "Desk",
@@ -41,11 +42,14 @@
       "persistent": false
     },
     "pinWaits": true,
+    "presetColor": "",
     "presets": [],
     "publicPanels": true,
     "requireHttps": false,
     "resultDismissSeconds": 8,
     "routerShow": "name",
+    "sourceColor": "",
+    "takeColor": "",
     "tieHopWeight": 1,
     "tieLines": [],
     "trustedProxies": [],
@@ -55,23 +59,23 @@
   "history": [],
   "installUid": "c0ffee0000000001",
   "levelDefaults": [
-    "#7ae85a",
-    "#4c69fd",
-    "#e5483b",
-    "#f5e663",
-    "#3f8a8c",
-    "#d946ef",
-    "#4a8639",
-    "#67e8f9",
-    "#a061a5",
-    "#f0963e",
-    "#b5efcb",
-    "#e287e8",
-    "#5b86f0",
-    "#8a8a35",
-    "#a5e3f7",
-    "#4fa03a",
-    "#f29bb0"
+    "#7ef962",
+    "#8dafff",
+    "#ff9083",
+    "#f8e95a",
+    "#3bcfcf",
+    "#ef89ff",
+    "#00d456",
+    "#66e9ff",
+    "#c1a5ff",
+    "#ffa153",
+    "#a4f2cf",
+    "#ecb7fd",
+    "#9cd1ff",
+    "#ccae4e",
+    "#b6e6ff",
+    "#b1e070",
+    "#ffa0be"
   ],
   "more": false,
   "notSaved": true,
@@ -86,21 +90,21 @@
       "levelWireOffset": -1,
       "levels": [
         {
-          "color": "#7ae85a",
+          "color": "#7ef962",
           "label": "1",
           "swatch": "video",
           "ui": 1,
           "wire": 0
         },
         {
-          "color": "#4c69fd",
+          "color": "#8dafff",
           "label": "2",
           "swatch": "01",
           "ui": 2,
           "wire": 1
         },
         {
-          "color": "#e5483b",
+          "color": "#ff9083",
           "label": "3",
           "swatch": "02",
           "ui": 3,
@@ -147,14 +151,14 @@
       "levelWireOffset": -1,
       "levels": [
         {
-          "color": "#7ae85a",
+          "color": "#7ef962",
           "label": "1",
           "swatch": "video",
           "ui": 1,
           "wire": 0
         },
         {
-          "color": "#4c69fd",
+          "color": "#8dafff",
           "label": "2",
           "swatch": "01",
           "ui": 2,
@@ -201,28 +205,28 @@
       "levelWireOffset": -1,
       "levels": [
         {
-          "color": "#7ae85a",
+          "color": "#7ef962",
           "label": "V",
           "swatch": "video",
           "ui": 1,
           "wire": 0
         },
         {
-          "color": "#4c69fd",
+          "color": "#8dafff",
           "label": "1",
           "swatch": "01",
           "ui": 2,
           "wire": 1
         },
         {
-          "color": "#e5483b",
+          "color": "#ff9083",
           "label": "2",
           "swatch": "02",
           "ui": 3,
           "wire": 2
         },
         {
-          "color": "#f5e663",
+          "color": "#f8e95a",
           "label": "3",
           "swatch": "03",
           "ui": 4,
@@ -264,11 +268,12 @@
   "users": [],
   "version": "*",
   "versions": {
-    "api": "fc5cc2998fed3c75",
+    "api": "e86e61ed7cd5033e",
     "autoLockMinutes": "af63ad4c86019caf",
     "browserDefaults": "e9bf8c83b0adf251",
     "confirmEnter": "b5fae2c14238b978",
     "confirmLockoutMs": "22c30b18047d0590",
+    "destinationColor": "07cc7607b4949e25",
     "guestRole": "ed21bedaab14d05e",
     "hiddenDsts": "4094e3f476b2b8ae",
     "hiddenDstsRouter": "07cc7607b4949e25",
@@ -278,6 +283,7 @@
     "newPanelActs": "15ffc83607774f66",
     "newUserDefaults": "dcd3910b1a90162f",
     "pinWaits": "5b5c98ef514dbfa5",
+    "presetColor": "07cc7607b4949e25",
     "publicPanels": "5b5c98ef514dbfa5",
     "requireHttps": "b5fae2c14238b978",
     "resultDismissSeconds": "af63b54c8601aa47",
@@ -334,6 +340,8 @@
     "router/c3c3c3c3c3c3c3c3/title": "07cc7607b4949e25",
     "routerShow": "18b3b613123c71ec",
     "routers/order": "9d93037f9abb5441",
+    "sourceColor": "07cc7607b4949e25",
+    "takeColor": "07cc7607b4949e25",
     "tieHopWeight": "af63ac4c86019afc",
     "trustedProxies": "09612b07b5ecb5a5"
   }

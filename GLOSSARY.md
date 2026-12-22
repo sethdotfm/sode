@@ -92,12 +92,15 @@ What Sode intends to send but has not yet sent. A plan becomes a take when a per
 _Avoid_: pending take
 
 **Preset**:
-A saved plan that can be fired in one confirm and bookmarked. It is Sode's own feature.
+A saved plan that can be fired in one confirm, also from its Preset key. It is Sode's own feature.
 _Avoid_: salvo
 
-**Bookmark**:
-A saved link that opens a Palette row or an outside web address. A Palette row can be a preset, a filter set, a page, a Settings button or a setting. The Bookmarks strip shows them. Bookmarks are saved to Me, This browser or Everyone, and the strip shows one list: This browser's, else Me, else Everyone. A bookmark that the user cannot use shows No access, and one whose target is gone shows Missing.
-_Avoid_: pinned preset, preset pin
+**Preset key**:
+One of Alt+1 to Alt+9 (Option on a Mac). Each fires one of the nine presets on the Presets strip, by position: Alt+1 the first. A preset has no key of its own, so a change of the strip order changes the keys.
+_Avoid_: bookmark, pinned preset, preset pin
+
+**Presets strip order**:
+Each person's order of the presets. The Presets strip shows the first nine. A person drags the presets in the Presets dialog, or moves one with Alt+Up and Alt+Down. A preset that the order does not name comes after the named ones. A new preset goes at the end. A signed-in user's order is in the profile, so the user has it in each browser. A Guest's order is kept in the browser.
 
 **Salvo**:
 The router's own stored group of routes, fired by number on the router. Sode does not use this word for anything of its own, so "fire salvo 12" always means the router's.
@@ -140,7 +143,7 @@ An Entry that a later undo put back. Undone means that the router confirmed the 
 One rule on Source or Destination that limits which entries History shows.
 
 **Filter set**:
-A named, savable group of filters, scoped to Me, This browser or Everyone. Several sets can be stacked, and Stacked filters behavior says whether an entry must match all of them or any one. Each set has a hidden id that stays through a rename, as a preset has. So a bookmark on a set still works after a rename.
+A named, savable group of filters, scoped to Me, This browser or Everyone. Several sets can be stacked, and Stacked filters behavior says whether an entry must match all of them or any one. Each set has a hidden id that stays through a rename, as a preset has. So a Palette pin on a set still works after a rename.
 
 **Communication Log**:
 The page that shows every command and the raw messages Sode sent to the router, plus a router uptime graph.
@@ -174,6 +177,9 @@ _Avoid_: log in, log out, unlock (for a user's session)
 
 **API client**:
 A named, non-person actor that uses Sode's API with an API key, such as a button panel app. Its name is what History shows in place of a user's name. Managing API clients is an advanced setting.
+
+**Assistant key**:
+A user's API key for an AI assistant. It acts as its user, but has only the scopes that the user ticked. By default it can read and change panels, and cannot take or protect. Take and Protect also need Assistant takes in Settings. History and the Communication Log mark what it does with an AI badge. Only an assistant key can use the MCP endpoint.
 
 **API key**:
 The secret an API client or a user sends over the API to prove who it is. Sode shows it one time, when it is created, and keeps only a hash. Each key has a key name, such as "Panel 21", and History shows the actor with it, like "Seth (Panel 21)". A user's key dies with their PIN. A session token is a different thing: it belongs to a user's sign-in.
@@ -331,6 +337,12 @@ The Levels box (see Patch boxes) as a Grid panel shows it, in the band over the 
 **Find** / **Filter** (Grid panel):
 The two modes of a Grid panel's search boxes. Find marks the names that match and moves to them; Filter shows only the names that match. A switch beside the boxes changes the mode. Not the same as a History Filter.
 
+**Cell color**:
+A display cell's own color on a Buttons panel, set in the editor's Cell tab. The display cells are Current Source, Panel Name, Instance Name, Page Name and Info. Muted mixes it into the control fill and Saturated fills the cell with it. A Role color never replaces it.
+
+**Role colors**:
+The Settings section in Look and feel where an Administrator chooses one color each for Source, Destination, Preset and Take, for every page and panel. A blank color keeps the kit's color. The Take color is also the color of an unsaved Save. Not the same as a Level color or a Cell color.
+
 **Currently**:
 The source that a destination has now, as the take confirm and the Current Source cell show it.
 
@@ -485,7 +497,7 @@ A search list of the actions, presets, pages, panels, filter sets and settings a
 _Avoid_: command palette
 
 **Palette pin**:
-A Palette row that a person pins to show first, in their own order, when the Palette opens with nothing typed. Pins are kept in Me for a signed-in user, else in This browser. They are apart from Bookmarks.
+A Palette row that a person pins to show first, in their own order, when the Palette opens with nothing typed. Pins are kept in Me for a signed-in user, else in This browser.
 
 **Palette character**:
 The character that opens the Palette when it is the first one typed in an empty Source or Destination box. It is a setting for Everyone, Me or This browser, and no character turns it off. Type it twice to search for the character itself.
@@ -497,7 +509,7 @@ A top-level group of Settings sections, with a heading band on the page and a br
 The Settings topic for a person's own choices, saved to This browser or Me. It holds This browser and My user. Every role sees it.
 
 **Look and feel**:
-The Settings topic for how Sode looks and acts on every browser: Everyone's defaults, History, Level colors and Confirm and results.
+The Settings topic for how Sode looks and acts on every browser: Everyone's defaults, History, Level colors, Role colors and Confirm and results.
 
 **Routers** / **Access** / **Server**:
 The other three Settings topics. Routers holds the Routers list and one block of sections for each router. Access holds the locks, users, API and panel sign-in. Server holds the proxy, Export & Import and the setup wizard.

@@ -74,6 +74,8 @@ function paintTip(text) {
   const look = tipLook(tipFor);
   if (!look || !text.trim()) return void (tip.hidden = true);
   tip.textContent = text;
+  // A tip of more than one line (a preset chip's preview) keeps its line breaks.
+  tip.classList.toggle('sode__tip--lines', text.includes('\n'));
   tip.style.width = look.width;
   tip.hidden = false;
   const gap = gapPx();

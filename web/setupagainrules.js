@@ -1,6 +1,7 @@
 // Run setup again (Settings > Server; docs/agents/settings-saves.md). Pure, Node-tested. now: the Settings values
 // with unsaved edits (readSettings plus each save source); presets: usersListResult.accessPresets.
 import { presetGaps, presetTarget } from './accesspresetrules.js';
+import { protectOf } from './setupwizardrules.js';
 
 const GROUP_KEY = 'salvoGroup'; // the router's own salvo group, a Config JSON key
 
@@ -23,6 +24,9 @@ export function againAnswers(now, presets) {
     numberOffset: String(now.numberOffset ?? 1),
     fireMode: now.fireMode || 'sequential',
     group: String(now[GROUP_KEY] ?? 127),
+    // A saved number counts as typed. A saved 0 (Protect off) shows the group (protectOf), as in Settings > Routers.
+    protect: now.protectDevice > 0 ? String(now.protectDevice) : '',
+    protectTyped: now.protectDevice > 0,
     preset: was,
   };
 }
@@ -37,10 +41,13 @@ export function againStage(d, now, presets = []) {
     numberOffset: +d.numberOffset,
     fireMode: d.fireMode,
   };
-  // Sequential does not use the group, so a saved one stays.
+  // Sequential does not use the group, so a saved one stays, and so does Sode's device number.
   if (d.fireMode === 'native') want[GROUP_KEY] = +d.group;
   const fields = {};
   for (const [k, v] of Object.entries(want)) if (v !== now[k]) fields[k] = v;
+  // A device number the person did not type is staged only with another change to the router, as in Settings > Routers.
+  const protect = +protectOf(d);
+  if (d.fireMode === 'native' && (d.protectTyped || Object.keys(fields).length) && protect !== now.protectDevice) fields.protectDevice = protect;
   const preset = d.preset && d.preset !== d.was ? presets.find((p) => p.key === d.preset) || null : null;
   return { fields, preset };
 }

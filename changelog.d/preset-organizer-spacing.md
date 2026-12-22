@@ -1,0 +1,1 @@
+- Fixed: The Preset Organizer (All presets) rows are no longer cramped. Each row has more room above and below. The scope shows at the end of the row, apart from the name.

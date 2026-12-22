@@ -1,5 +1,6 @@
 // API key lists and requests, pure (no imports) so Node tests them. A key record is what keyserve.go sends:
 // {id, owner: {kind: 'user'|'client', user (a user's id), name}, name (the key name), created, lastUsed, count, expires}.
+// An assistant key's record also has assistant: true and scopes.
 // Go sends the zero time (year 1) for "never", so any date before 1970 means unset.
 
 const UNSET = (iso) => !iso || Date.parse(iso) < 0;
@@ -48,7 +49,15 @@ export function expiryFrom(text, now) {
 
 export const keyNameProblem = (name) => (name.trim() ? '' : 'Give the key a key name, such as "Panel 21".');
 
-export const createReq = ({ name, pin, expires, id }) => ({ t: 'keyCreate', id, keyName: name.trim(), pin, expires });
+// scopes: a list makes an assistant key with those scopes; undefined makes a plain key.
+export const createReq = ({ name, pin, expires, id, scopes }) => ({
+  t: 'keyCreate',
+  id,
+  keyName: name.trim(),
+  pin,
+  expires,
+  ...(scopes ? { assistant: { scopes } } : {}),
+});
 
 export const ownerText = (o) => `${o.name} (${o.kind === 'client' ? 'API client' : 'user'})`;
 

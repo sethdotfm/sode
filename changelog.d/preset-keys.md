@@ -1,0 +1,6 @@
+- Added: The Presets strip shows your first nine presets in your own order, each with its digit. More, at the end, opens the Presets dialog. A narrow window never hides More. The strip no longer shows bookmarks, and it has no Edit button.
+- Added: The Presets dialog lists the presets in your order. Drag one, or press Alt+Up or Alt+Down, to move it. A new preset goes at the end. When you are signed in, you have your order in each browser. A Guest's order stays in the browser.
+- Changed: Alt+1 to 9 (Option on a Mac) open the confirm of the nine presets on the strip, by position. Enter takes. Alt+Shift+1 to 9 fill the boxes from it. The tip of a preset chip shows the routes it will change.
+- Changed: The Presets dialog list has one short line for each preset, so a long list is easy to read. The dialog's fields, footer and routes line up.
+- Fixed: On a Mac, Option with a digit on an empty key types its character again.
+- Changed: In the Presets dialog, a route shows its levels as small swatches in even rows, with the numbers in the middle and not bold. A two-digit number has its digits closer together. An odd count puts the first level alone on the left, two rows high, as on the main page.

@@ -150,6 +150,7 @@ func criticalEdits(live, next config.Config, actor config.User) []string {
 		add(!ok, "the user list")
 	}
 	add(wider(live.GuestRights, next.GuestRights), "Guest Rights wider than yours")
+	add(live.API.AssistantTakes != next.API.AssistantTakes, "Assistant takes")
 	for _, cl := range next.APIClients {
 		i := slices.IndexFunc(live.APIClients, func(o config.APIClient) bool { return o.Name == cl.Name })
 		was := config.Rights{Sources: &[]config.Ref{}} // a new client is an edit from nothing

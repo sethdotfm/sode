@@ -184,7 +184,7 @@ paths:
                   routes: { type: array, items: { $ref: "#/components/schemas/Route" } }
               example:
                 router: "3f9c0a7d"
-                levels: [{ level: 1, label: "1", swatch: video, color: "#7ae85a" }]
+                levels: [{ level: 1, label: "1", swatch: video, color: "#7ef962" }]
                 levelNumbering: "1"
                 defaultLevels: "1-17"
                 routes: [{ dst: 0, level: 1, src: 3 }]
@@ -371,6 +371,38 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        default: { $ref: "#/components/responses/Error" }
+  /mcp:
+    post:
+      operationId: postMCP
+      tags: [reads]
+      summary: Model Context Protocol for an AI assistant
+      description: |
+        Needs an assistant key (403 `assistant_key_needed` for any other key). Make one in My user. The
+        body is one JSON-RPC 2.0 message of the Model Context Protocol (Streamable HTTP, JSON answers
+        only, no batches). Methods are `initialize`, `ping`, `tools/list` and `tools/call`. A message
+        with no `id` gets 202 with no body. Each tool sends one call to another route of this API with
+        the same key. So that route's scope, Rights and rate limit apply. A refusal comes back as a tool
+        result with `isError` and Sode's answer as its text. `tools/list` lists only the tools whose
+        scope the key has. `sode_take` also needs Assistant takes on in Settings > Access > API. ADR 0016
+        has the rules.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        "200":
+          description: The JSON-RPC answer
+          content:
+            application/json:
+              schema: { type: object }
+        "202":
+          description: A notification, with no answer
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "413": { $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
         default: { $ref: "#/components/responses/Error" }
   /routers:
@@ -2482,7 +2514,7 @@ paths:
         Example frames:
 
             {"t":"hello","data":{"v":1,"topics":["tally"],"numberOffset":1}}
-            {"t":"snapshot","topic":"tally","data":{"levels":[{"level":1,"label":"1","swatch":"video","color":"#7ae85a"}],"levelNumbering":"1","defaultLevels":"1-17","routes":[{"dst":0,"level":1,"src":3}]}}
+            {"t":"snapshot","topic":"tally","data":{"levels":[{"level":1,"label":"1","swatch":"video","color":"#7ef962"}],"levelNumbering":"1","defaultLevels":"1-17","routes":[{"dst":0,"level":1,"src":3}]}}
             {"t":"tally","topic":"tally","data":{"routes":[{"dst":0,"level":1,"src":1}]}}
 
         Visibility. Under hidden rights nothing about an out-of-rights source or destination
@@ -2692,6 +2724,7 @@ components:
                 - key_expired
                 - rate_limited
                 - scope
+                - assistant_key_needed
                 - https_required
                 - bad_request
                 - too_large

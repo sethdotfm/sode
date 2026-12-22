@@ -4,13 +4,15 @@
 // choices, so a person who chose wrong loses nothing. A Reserved tie line is named here, so the picker does not ask
 // about it a second time (asksReserve).
 
-import { el, on, icon, routerData, commitLook } from './core.js';
+import { el, on, icon, routerData, routerOfItem, commitLook, labelNode } from './core.js';
 import { focusBox } from './dialogkeys.js';
 import { modal } from './modal.js';
 import { lockout } from './lockout.js';
 import { churnKey } from './lockrules.js';
 import { keyLabel } from './keys.js';
 import { levelsPhrase } from './levelview.js';
+import { PREVIEW_DRAW, nowOf } from './plans.js';
+import { previewNodes } from './preview.js';
 import { srcOf, dstOf, chainText, endChip, viaChip, hitsOf } from './tiepicker.js';
 import { tone } from './tones.js';
 
@@ -71,20 +73,27 @@ export function reviewTake(o) {
   cur?.lock.cancel();
   const key = churnKey(lastKey);
   lastKey = key;
-  const keyEl = el('kbd', 'sode__key sode__key--locked', key.toUpperCase());
+  // The letter is bold text in the sentence; its key cap is on the button, as in the take Confirm.
+  const keyEl = el('strong', null, key.toUpperCase());
+  const cap = el('kbd', 'sode__key sode__key--locked', key.toUpperCase());
   const n = o.picks.reduce((a, p) => a + p.names.length, 0);
   ui.count.textContent = [o.head, `${n} ${n === 1 ? 'tie line' : 'tie lines'}`].filter(Boolean).join(': ');
   const hint = o.back ? 'Esc goes back to the tie lines and keeps your choices.' : 'Esc cancels.';
-  ui.body.replaceChildren(...o.picks.flatMap(routeNodes), el('div', 'sode__prompt', 'Press ', keyEl, ' to take.', el('span', 'bl-hint sode__hint', hint)));
+  ui.body.replaceChildren(
+    ...previewNodes(tiePreview(o.picks), PREVIEW_DRAW),
+    ...o.picks.flatMap(routeNodes),
+    el('div', 'sode__prompt', 'Press ', keyEl, ' to take.', el('span', 'bl-hint sode__hint', hint)),
+  );
   ui.back.hidden = !o.back;
-  ui.take.textContent = `Take (${key.toUpperCase()})`;
+  ui.take.replaceChildren('Take ', cap);
+  ui.take.setAttribute('aria-keyshortcuts', key.toUpperCase());
   ui.take.disabled = true;
   commitLook(ui.take, true);
   cur = {
     o,
     key,
     lock: lockout(() => {
-      keyEl.classList.remove('sode__key--locked');
+      cap.classList.remove('sode__key--locked');
       ui.take.disabled = false;
       commitLook(ui.take);
     }),
@@ -92,6 +101,26 @@ export function reviewTake(o) {
   ui.trap.show();
   ui.body.scrollTop = 0;
   focusBox(ui.dialog, { preventScroll: true });
+}
+
+// The preview table (preview.js) above the tie line rows: each destination with what it has now and the typed source it
+// will show. The destination's own router names Currently, so a tie route never reads as already there.
+function tiePreview(picks) {
+  const routes = picks.map(({ route }) => {
+    const src = srcOf(route.src);
+    const dst = dstOf(route.dst);
+    const uid = routerOfItem(dst);
+    const levels = [...route.levels].sort((a, b) => a - b);
+    return {
+      dst,
+      key: `${uid} ${dst.n}`,
+      dstShow: labelNode(dst),
+      uid,
+      will: [{ id: `${routerOfItem(src)} ${src.n}`, levels, show: labelNode(src) }],
+      now: nowOf(dst.n, levels, uid, true),
+    };
+  });
+  return { routes };
 }
 
 // routeNodes: one route as a chain of chips, then what its take changes, then each Reserved tie line by name.

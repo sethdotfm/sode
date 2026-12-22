@@ -1,0 +1,1 @@
+- Changed: The main page's Take is amber only when it has a route to take. With empty boxes it is a plain button.

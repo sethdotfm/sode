@@ -84,9 +84,18 @@ func TestChromeGridPanelLiveUpdate(t *testing.T) {
 	b.waitFor("the pick stays", dst(3)+`.dataset.picked === ''`)
 	b.shot("after-updates")
 
-	// Esc drops the pick first, so the press stages one route.
+	// Esc steps out: the first clears the search and keeps the pick (owner), the next drops the pick, so the press
+	// stages one route.
+	gridKey(b, "Escape")
+	b.waitFor("the first Esc clears the search", gridFindBox("srcs")+`.value === ''`)
+	b.waitFor("the pick stays after the first Esc", dst(3)+`.dataset.picked === ''`)
 	gridKey(b, "Escape")
 	b.waitFor("the pick goes", `!document.querySelector('.sode-gridpanel__dst[data-picked]:not([hidden])')`)
+	// The search again, for the checks below. The cursor is already in CAM 1's column, so Find keeps it there.
+	realKey(b, "s", "KeyS", 83)
+	b.call("Input.insertText", map[string]any{"text": "cam 1"})
+	b.eval(`document.activeElement.blur(); true`)
+	kept("the search typed again", 0)
 	b.waitFor("crosspoint CAM 1, destination 2", gridXp(12, 2)+` !== null && !`+gridXp(12, 2)+`.hidden`)
 	b.eval(gridXp(12, 2) + `.click(); true`)
 	b.waitFor("a route staged", gridXp(12, 2)+`.dataset.s === 'staged'`)

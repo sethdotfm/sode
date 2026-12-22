@@ -69,27 +69,23 @@ export function shiftEnterDoes(row) {
 }
 
 // The key hint for the item under the cursor: only the keys that do something there. item is a paletteView item, a
-// hidden line ({ type: 'hidden', act }) or undefined. pick: the Bookmarks editor's Add. why: a grey row's reason shows.
-// pinned and bookmarked: the row is in the person's own pin or bookmark list, so Alt+P and Alt+B take it out.
-export function footKeys(item, { query = '', path = [], pick = false, why = false, pinned = false, bookmarked = false } = {}) {
+// hidden line ({ type: 'hidden', act }) or undefined. why: a grey row's reason shows. pinned: the row is in the
+// person's own pins, so Alt+P takes it out.
+export function footKeys(item, { query = '', path = [], why = false, pinned = false } = {}) {
   const keys = [['↑↓', 'move']];
   if (why) return [['Esc', 'back']];
   if (item?.type === 'cat') keys.push(['Enter', 'open']);
   else if (item?.type === 'hidden' && item.act) keys.push(['Enter', item.act === 'signIn' ? 'sign in' : 'step in']);
   else if (item?.type === 'row') {
     const row = item.row;
-    if (pick) keys.push(['Enter', 'add']);
+    if (row.access?.ok === false) keys.push(['Enter', 'why']);
     else {
-      if (row.access?.ok === false) keys.push(['Enter', 'why']);
-      else {
-        keys.push(['Enter', row.kind === 'action' || row.kind === 'settingsButton' ? 'do' : 'open']);
-        const shift = shiftEnterDoes(row);
-        if (shift) keys.push(['⇧Enter', shift]);
-      }
-      keys.push([keyLabel('alt+p'), pinned ? 'unpin' : 'pin']);
-      if (!row.missing || bookmarked) keys.push([keyLabel('alt+b'), bookmarked ? 'remove bookmark' : 'bookmark']);
-      if (item.pinned && !query) keys.push([`${keyLabel('alt+up')}↓`, 'move']);
+      keys.push(['Enter', row.kind === 'action' || row.kind === 'settingsButton' ? 'do' : 'open']);
+      const shift = shiftEnterDoes(row);
+      if (shift) keys.push(['⇧Enter', shift]);
     }
+    keys.push([keyLabel('alt+p'), pinned ? 'unpin' : 'pin']);
+    if (item.pinned && !query) keys.push([`${keyLabel('alt+up')}↓`, 'move']);
   }
   keys.push(['Esc', query ? 'clear' : path.length ? 'back' : 'close']);
   return keys;

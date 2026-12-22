@@ -45,9 +45,21 @@
   position: relative;
   z-index: auto;
 }
+/* The header is a stacking context with the Not saved banner's z-index, and the banner comes later. So the header lifts
+   while the Lock menu is open. */
+.sode-bar:has(> .sode-lock__who.is-menu) {
+  z-index: var(--bl-z-dropdown);
+}
 .sode-bar .sode-lock__who-bar {
   min-height: 0;
   padding: 0;
+}
+/* As high as the bar's other buttons. The floating chip (lock.css) keeps the small height. */
+.sode-bar .sode-lock__who-slot > .sode-lock__more {
+  height: var(--bl-control-h);
+}
+.sode-bar .sode-lock__who-slot > .sode-lock__who-ico {
+  align-self: center;
 }
 .sode-bar__tools {
   flex: none;
@@ -92,19 +104,18 @@
 .sode__conn-routers {
   display: contents;
 }
-/* The start pad matches an icon button's room around its icon, so the rule has the same space on both sides. It
-   shrinks and wraps only when it alone is wider than a row (320 px at Scale 150). */
+/* It shrinks and wraps only when it alone is wider than a row (320 px at Scale 150). */
 .sode-bar > .sode__conn {
   flex: 0 1 auto;
   flex-wrap: wrap;
   min-width: 0;
   inset: auto;
   padding: 0;
-  padding-inline-start: calc((var(--bl-icon-btn-w) - var(--bl-icon-size)) / 2);
   position: relative;
 }
-/* The Routers icon is the kit's ghost button that opens the router list (connview.js paintRouters). A lost router of
-   several is the kit's bl-conn--error chip with its words. */
+/* The Server status and the Routers icon are the kit's ghost buttons that open the router list (connview.js). A lost
+   router of several is the kit's bl-conn--error chip with its words. */
+.sode__conn-srv,
 .sode__conn-open {
   align-items: center;
   display: inline-flex;

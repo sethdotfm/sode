@@ -40,8 +40,8 @@
 .sode__conn {
   align-items: center;
   display: flex;
-  /* Wider than the kit's gap in a status (bl-status), so Server and Router read as two items. */
-  gap: var(--bl-space-7);
+  /* As the links in the kit's toolbar group: each button has its own room at its sides. */
+  gap: var(--bl-space-1);
   padding: var(--bl-space-2) var(--bl-space-3);
   position: absolute;
   right: calc(var(--bl-space-5) + var(--sode-page-bar));
@@ -213,6 +213,10 @@
 .bl-tip.sode__tip {
   width: max-content;
 }
+.bl-tip.sode__tip--lines {
+  text-align: start;
+  white-space: pre-line;
+}
 /* The main page's Source, Destination and Levels boxes; a Grid panel's Levels box is the same box (gridpanel.css). */
 .bl-input.sode__input {
   height: var(--sode-h-field);
@@ -247,6 +251,17 @@
   height: calc(2 * var(--sode-level-size) + var(--bl-space-1));
   padding: 0 var(--bl-space-3);
 }
+.sode__allword {
+  display: inline-grid;
+  justify-items: center;
+}
+/* The word that is not shown sizes the button, so Select All and Select None are one size. */
+.sode__allword > span {
+  grid-area: 1 / 1;
+}
+.sode__allword-ghost {
+  visibility: hidden;
+}
 .sode__picker .sode__levels--odd > .sode__pick:first-child {
   align-self: stretch;
   grid-row: span 2;
@@ -266,11 +281,12 @@
   gap: var(--bl-space-4);
 }
 /* A Protect or Router lock (protects.js): the badge is beside its level strip when its words fit on one line, else
-   under the strip. In a narrow column the badge beside the strip had one word on each line, and its pill made a
-   circle that cut the words. Its words wrap only when the badge is alone on its line. Free sits under the badge, on
+   over the strip, so the words show first. In a narrow column the badge beside the strip had one word on each line, and
+   its pill made a circle that cut the words. Its words wrap only when the badge is alone on its line. Free sits under the badge, on
    its left edge. */
 .sode__route.sode__hold {
-  align-items: flex-start;
+  align-items: flex-end;
+  flex-wrap: wrap-reverse;
 }
 .sode__hold > .sode__bar {
   flex: none;
@@ -328,6 +344,25 @@
   height: min(44rem, calc(100vh - 8vh - var(--bl-space-8) * 2 - var(--sode-down-h, 0px)));
   margin-top: 8vh;
 }
+/* My API keys, My API clients and Swap have lists and parts that come and go, so they have one place and one height too. */
+:root:not([data-layout="phone"]) .sode__scrim > :is(.sode__keys-dlg, .sode__swap) {
+  align-self: flex-start;
+  height: min(40rem, calc(100vh - 8vh - var(--bl-space-8) * 2 - var(--sode-down-h, 0px)));
+  margin-top: 8vh;
+}
+:is(.sode__keys-dlg, .sode__swap) > .sode-modal-body {
+  flex: 1 1 auto;
+}
+/* data-bigscroll-room (modal.js barRoom). */
+:root:not([data-layout="phone"]) .sode-modal-body[data-bigscroll-room] {
+  padding-inline-end: calc(var(--bl-space-5) + var(--sode-bigscroll-w));
+}
+/* The error is between the footer's buttons and keeps its room there. */
+.sode-foot > .sode__keys-note {
+  align-self: center;
+  flex: 1 1 0;
+  min-width: 0;
+}
 /* In that one height the open tab fills the body. A tab with a list (Push, Restore) gives the list the room left, so
    the tab's button sits at the foot and an empty list's note in the middle, not a line of text over an empty box.
    A tall tab still scrolls the body. */
@@ -368,6 +403,24 @@
 }
 #confirm .bl-modal__footer {
   align-items: center;
+}
+/* showSlot (core.js): out of sight and out of reach, with its room kept. */
+[data-slot-off] {
+  visibility: hidden;
+}
+/* The Save as preset dialog (presetsave.js) shows the same preview table: as in the take Confirm, the table scrolls in
+   its panel and never makes the dialog wider than the window. */
+.sode__scrim > .bl-modal.sode-presetsave {
+  min-width: 0;
+}
+/* The note takes the room between Cancel and Save, so its words move neither. */
+.sode-presetsave .sode-foot > .sode__hint {
+  align-self: center;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.sode-presetsave .sode-preview__head {
+  margin-top: var(--bl-space-4);
 }
 /* Dialog footers (modal.js) follow the kit: Cancel left, confirm right. The kit's space-between puts a lone button on
    the left, so a lone Close or confirm goes to the right here, in every dialog, with no empty span before it. */
@@ -411,6 +464,71 @@
   flex-direction: column;
   gap: var(--bl-space-5);
 }
+/* The take preview (preview.js) in every take Confirm: the table scrolls in its panel with a big scroll bar, so the head
+   line and the prompt stay in view. Cells wrap, so a long name cuts nothing off. */
+.sode-preview__scroll {
+  max-height: clamp(8rem, 45vh, 36rem);
+  overflow: auto;
+}
+/* The panel never makes its dialog or sheet wider. On the phone layout each row is a stack of its cells, each cell
+   under its own head (sode-preview__cellhead), so a row wraps and nothing scrolls sideways (WCAG 1.4.10). */
+.sode-preview {
+  min-width: 0;
+}
+.sode-preview__cellhead {
+  display: none;
+}
+[data-layout="phone"] .sode-preview__scroll {
+  overflow-x: hidden;
+}
+[data-layout="phone"] .sode-preview__table,
+[data-layout="phone"] .sode-preview__table > tbody,
+[data-layout="phone"] .sode-preview__table > tbody > tr {
+  display: block;
+  min-width: 0;
+  width: auto;
+}
+/* A cell is a one-cell table box: the kit's cell height is then its least height, so a cell of many swatches grows. */
+[data-layout="phone"] .sode-preview__table > tbody > tr > td {
+  display: table;
+  overflow-wrap: anywhere;
+  table-layout: fixed;
+  width: 100%;
+}
+[data-layout="phone"] .sode-preview__table > thead {
+  display: none;
+}
+[data-layout="phone"] .sode-preview__cellhead {
+  display: block;
+}
+.sode-preview__dst {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bl-space-2);
+}
+/* Small swatches, the History bar's size, so a long take stays easy to scan. preview.js gives the column count
+   (--sode-swatch-cols), so the rows are even. A cell with less room (a phone at Scale 150) wraps them sooner. */
+.sode-preview__levels {
+  --sode-level-size: calc((var(--bl-control-h) - var(--bl-space-1)) / 2);
+  --sode-level-pad: 0;
+  display: grid;
+  gap: var(--bl-space-1);
+  grid-template-columns: repeat(auto-fit, var(--sode-level-size));
+  max-width: 100%;
+  width: calc((var(--sode-level-size) + var(--bl-space-1)) * var(--sode-swatch-cols, 9) - var(--bl-space-1));
+}
+.sode-preview__srcs > div {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bl-space-2) var(--bl-space-3);
+}
+.sode-preview__badge {
+  margin-right: var(--bl-space-3);
+}
+.sode-preview__srcs .sode-preview__badge {
+  margin-right: 0;
+}
 /* A plan item in the take confirm; a Grid panel's confirm uses them too. */
 .sode__plan-item {
   display: flex;
@@ -451,6 +569,18 @@
   background: transparent;
   border-color: var(--bl-edge);
   color: var(--bl-text-disabled);
+}
+/* On a Take button the cap is the button's key: smaller, so it fits the button's height. Its colors are the button's
+   own, swapped, so it reads in both themes and with a Take color. */
+.bl-btn > .sode__key {
+  font-size: var(--bl-text-xl);
+  margin-left: var(--bl-space-2);
+  padding: 0 var(--bl-space-3);
+}
+.bl-btn > .sode__key:not(.sode__key--locked) {
+  background: var(--bl-text-on-commit);
+  border-color: var(--bl-text-on-commit);
+  color: var(--bl-commit-fill);
 }
 
 /* The bar scrolls sideways past its container (scrollbar style in desktop.css). Its swatches and gap are the main
@@ -547,6 +677,10 @@
   position: sticky;
   top: var(--sode-down-h, 0px);
   z-index: 1;
+}
+/* The list is inside this stacking context, so it lifts over the Not saved banner and the Save bar while it is open. */
+.sode__toc:has(.sode__found:not([hidden]), #settings-find-none:not([hidden])) {
+  z-index: var(--bl-z-dropdown);
 }
 .sode__find {
   position: relative;
@@ -679,7 +813,7 @@
 }
 /* One pattern for every Settings section (fieldset.sode__group): legend, the section's help under it, fields, the
    filter and count rows, notes, table, status. A field's help is under its control; a sub-group's help is under its
-   caption (routers.css .sode__rgroup-head). */
+   heading (routers.css .sode__rgroup-head). */
 .sode__group {
   display: flex;
   flex-direction: column;
@@ -775,6 +909,12 @@
 .sode__ptools > .bl-select-wrap {
   max-width: 20rem;
   width: 100%;
+}
+/* Room for the largest count, so a filter changes no button's width. */
+.sode__ptools .sode__pcount {
+  display: inline-block;
+  min-width: calc(var(--sode-pcount-ch, 1) * 1ch);
+  text-align: center;
 }
 /* A row of filter chips has one gap everywhere (the Log's kinds, the Protect picker). */
 .sode__pseg {
@@ -876,7 +1016,35 @@
   margin: 0 0 var(--bl-space-4);
   padding: 0;
 }
-/* The name, the ends, then the buttons in fixed columns at the right edge: Accept and Dismiss line up from row to row
+/* Suggested tie lines (tielinesuggestview.js): Select all, Accept selected and Dismiss selected on one row that wraps,
+   then a group for each link direction. Its own classes, so the Protects list can change alone. */
+.sode__tsuggest-tools {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bl-space-3) var(--bl-space-4);
+  margin-block: var(--bl-space-3);
+}
+.sode__tsuggest {
+  display: flex;
+  flex-direction: column;
+}
+/* A group's heading row: the name, the routers and the buttons on one line that wraps. */
+.sode__tsuggest-head {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bl-space-2) var(--bl-space-4);
+  padding-block: var(--bl-space-2);
+}
+.sode__tsuggest-gap {
+  flex: 1;
+}
+/* The place of a suggestion that went with nothing to fill it: as tall as a row, so the rows below do not move. */
+.sode__tsuggest-empty {
+  visibility: hidden;
+}
+/* The check box and name, the ends, then the buttons in fixed columns at the right edge: Accept and Dismiss line up from row to row
    whatever the names. A row with one button (an Other route) puts it in the last column. */
 .sode__tielines-row {
   align-items: center;
@@ -1013,6 +1181,10 @@
   display: flex;
   gap: var(--bl-space-4);
 }
+/* As wide as the marked entry (sodeparts.css sode-here), so the mark changes no width. */
+.sode__toc :is(.sode__toc-topic, .sode__toc-sec, .sode__toc-router) {
+  margin-inline-end: var(--bl-space-2);
+}
 /* In the side column each level indents 8px past the one above: topic 16px (.bl-tab), section 24px, router 32px. */
 .sode__toc .bl-tabs--vertical > .sode__toc-sec {
   padding-inline-start: var(--bl-space-9);
@@ -1050,10 +1222,12 @@
   align-self: flex-start;
   flex-wrap: wrap;
 }
+/* A column is never wider than the group, so at a large Scale in a narrow window a field takes one column and stays
+   inside it (WCAG 1.4.10). */
 .sode__fields {
   display: grid;
   gap: var(--bl-space-5);
-  grid-template-columns: repeat(auto-fit, minmax(11.25rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(11.25rem, 100%), 1fr));
 }
 .sode__field {
   display: flex;
@@ -1108,25 +1282,40 @@
   display: flex;
   gap: var(--bl-space-3);
 }
-.sode__color .bl-input {
+.sode__colorgroup {
   flex: 1 1 auto;
   min-width: 0;
 }
+/* The addon holds the palette button, not unit text, so the button fills it (KIT-FEEDBACK.md: Button in an input group). */
 .sode__colorpick-wrap {
+  padding: 0;
   position: relative;
 }
+/* The addon's edge already adds to the box height, so the button takes the box's inner height, not a control height. */
+.sode__colorpick {
+  align-self: stretch;
+  height: auto;
+}
 .sode__colorpick-under {
+  height: 100%;
   inset: 0;
   opacity: 0;
   pointer-events: none;
   position: absolute;
+  width: 100%;
 }
 /* settingssave.js puts a refused note after its field, so in a .sode__fields grid it takes a whole row. */
 .sode__fields > .sode__refused {
   grid-column: 1 / -1;
 }
-#cfg-colors-err {
+/* Its room is kept, or it is beside Reset to default, so a refused color moves nothing. */
+.sode__colors-err {
+  flex: 1 1 0;
   margin: 0;
+  min-height: 1lh;
+}
+#cfg-hidden-note {
+  min-height: 1lh;
 }
 .sode__preset-mark {
   margin-inline-start: var(--bl-space-3);
@@ -1379,132 +1568,47 @@
   top: 100%;
   z-index: var(--bl-z-dropdown, 10);
 }
-/* The label is never cut. Last and Next cut their names first; with less than 6rem left beside the label they go to a
-   line of their own (a narrow window at a large Scale). */
+/* The label is never cut. Last and Next cut their names. */
 .sode__box-head {
   flex-wrap: wrap;
 }
 .sode__box-head > .sode__label {
   flex: none;
 }
-.sode__box-head > [data-last] {
-  display: flex;
-  gap: var(--bl-space-5);
-  min-width: 0;
-}
 /* Last and Next are the kit's small button (bl-btn--sm) in both layouts: on the phone they fit beside the box name, and
    on the desktop they are much smaller than the tall box under them, so they do not look like a second box. */
-/* The kit's button does not shrink (flex: none), so without flex-shrink a long Last chip ran over the box's label. It
-   stops at its tag and an ellipsis (below), so the rim never cuts a letter. */
 .sode__last {
-  flex-shrink: 1;
   gap: var(--bl-space-2);
-  max-width: 100%;
   min-width: 0;
   padding: 0 var(--bl-space-3);
+  text-align: left;
 }
-/* On the desktop Last and Next take the free width of the row (a long name is cut only when the row is full), and both
-   boxes end them at the box's right edge. */
+/* Every slot of the row has one width (--sode-last-w, desktop.css), whatever it holds, so a press on Last or Next moves
+   and resizes nothing. Each box ends its slots at its right edge. */
 :root:not([data-layout="phone"]) .sode__box-head > [data-last] {
-  flex: 1 1 6rem;
+  display: grid;
+  flex: none;
   gap: var(--bl-space-3);
-  justify-content: safe flex-end;
-}
-/* Where the row has no room for the label, a tag and an ellipsis, Last and Next go under the label (owner 2026-12-19). */
-:root:not([data-layout="phone"]) .sode__box-head > [data-last] {
-  min-width: min-content;
-}
-/* A grid, so the chip's least width is its tag and an ellipsis while its widest is the whole name. */
-.sode__last:not(.sode__next, .sode__next-size) {
-  min-width: min-content;
-  display: inline-grid;
+  grid-auto-columns: var(--sode-last-w);
   grid-auto-flow: column;
-  grid-template-columns: auto minmax(2.5ch, max-content);
+  margin-left: auto;
+  min-height: var(--bl-control-h-sm);
+}
+/* The name takes the room that is left, and an ellipsis cuts it. The tip has all of it (cutOff, tooltip.js). */
+.sode__last {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
 }
 /* The kit's button line is as high as its text, so the cut for the ellipsis would cut the tops and tails of the letters.
    Padding in the cut, taken back by the margin, keeps them whole. */
-/* Room for a digit and the ellipsis at the least, so a cut never falls inside a letter. */
 .sode__last-text {
   margin-block: calc(var(--bl-space-1) * -1);
-  min-width: 2.5ch;
+  min-width: 0;
   overflow: hidden;
   padding-block: var(--bl-space-1);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The slot is the hover target, not the chip: the slot keeps its size while the chip opens. The open chip is inside
-   the slot, so a pointer on its new room still holds it open. A hover on the chip itself made it strobe when a part of
-   it hid as it opened and its edge moved off the pointer. */
-.sode__next-slot {
-  flex: none;
-  position: relative;
-}
-.sode__next-size {
-  visibility: hidden;
-}
-/* The closed chip is as wide as its ghost (the same chip with the tag only): no flex gap before the closed value. */
-.sode__last.sode__next {
-  gap: 0;
-  max-width: 18rem;
-}
-/* The closed chip is over its ghost. */
-.sode__next-slot > .sode__next {
-  bottom: 0;
-  position: absolute;
-  right: 0;
-  top: 0;
-  z-index: 1;
-}
-.sode__next {
-  flex: none;
-  width: max-content;
-}
-/* The open Next chip grows out of its tag while Last fades (owner: the Next chip moves). visibility goes in the same
-   transition, so a fade out ends before the part hides. The kit's motion tokens are 0 under reduced motion. */
-[data-last] .sode__last:not(.sode__next) {
-  transition:
-    opacity var(--bl-motion-normal) var(--bl-ease),
-    visibility var(--bl-motion-normal);
-}
-[data-last]:has(.sode__next-slot:hover, .sode__next:focus-visible) .sode__last:not(.sode__next),
-html[data-shift] [data-last]:has(.sode__next) .sode__last:not(.sode__next) {
-  opacity: 0;
-  visibility: hidden;
-}
-.sode__next-open {
-  display: grid;
-  grid-template-columns: 0fr;
-  min-width: 0;
-  opacity: 0;
-  transition:
-    grid-template-columns var(--bl-motion-normal) var(--bl-ease),
-    opacity var(--bl-motion-normal) var(--bl-ease),
-    visibility var(--bl-motion-normal);
-  visibility: hidden;
-}
-.sode__next-in {
-  align-items: center;
-  display: flex;
-  gap: var(--bl-space-2);
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-}
-.sode__next-in > .sode__last-text {
-  padding-left: var(--bl-space-2);
-}
-:is(.sode__next-slot:hover .sode__next, .sode__next:focus-visible) > .sode__next-open,
-html[data-shift] .sode__next > .sode__next-open {
-  grid-template-columns: 1fr;
-  opacity: 1;
-  visibility: visible;
-}
-/* The growth starts a moment late, so a pointer that only passes over does not flash it. visibility has no delay, so
-   the chip is open to a held pointer at once (mainnextchip_browser_test.go). */
-:is(.sode__next-slot:hover .sode__next, .sode__next:focus-visible) > .sode__next-open {
-  transition-delay: var(--bl-motion-fast), var(--bl-motion-fast), 0s;
-}
-
 /* Rows that toggle on a click anywhere (clickToToggle). Their open panels do not. */
 .sode--tap {
   cursor: pointer;
@@ -1522,9 +1626,8 @@ html[data-shift] .sode__next > .sode__next-open {
 }
 .sode__my-default {
   align-self: flex-start;
-  flex: 1 1 0;
-  max-width: max-content;
-  min-width: 0;
+  flex: none;
+  max-width: 100%;
   padding: 0 var(--bl-space-3);
 }
 .sode__my-defaults > .sode__hint {
@@ -1673,6 +1776,23 @@ html[data-shift] .sode__next > .sode__next-open {
   white-space: nowrap;
 }
 /* A long path is cut at its start, so the file name shows. The bdi inside keeps the path's own order. */
+/* Room for one line of a warning or an error. At the page's end the bar is not stuck, so a note with no room of its own
+   would push Exit and Save down under the pointer. */
+.sode__savebar-note {
+  min-height: 1.5rem;
+}
+/* The warning is two lines on a phone. */
+[data-layout="phone"] .sode__savebar-note {
+  min-height: 3rem;
+}
+/* In a narrow window at a large Scale, Save goes under Exit, at the same edge. */
+.sode__savebar-acts {
+  justify-content: flex-end;
+}
+/* Room for "Discard and exit" (settingssave.js), so the second press finds Exit where the first one was. */
+#settings-exit {
+  min-width: 9.5rem;
+}
 #settings-path code {
   direction: rtl;
   min-width: 0;
@@ -1704,7 +1824,8 @@ html[data-shift] .sode__next > .sode__next-open {
 :root:not([data-layout="phone"]) .sode__prefgrid {
   align-items: center;
   gap: var(--bl-space-3) var(--bl-space-5);
-  grid-template-columns: max-content minmax(0, 22rem) 1fr;
+  /* The last column holds both buttons side by side. */
+  grid-template-columns: max-content minmax(0, 22rem) minmax(14rem, 1fr);
 }
 :root:not([data-layout="phone"]) .sode__prefgrid > .sode__field {
   align-items: center;
@@ -1825,13 +1946,17 @@ html:has(.sode__scrim:not([hidden])) > body {
   width: 1.25rem;
 }
 
-/* Uptime strip: the router on /log and each instance on /panels (uptimebars.js). */
+/* Uptime strip: the router on /log, the status box and each instance on /panels (uptimebars.js). Dark cockpit: up is
+   the grey ok lamp and no record the idle purple (GUIDE.md section 4). Warn and error bars are filled to the top and
+   ok and no record only to --sode-up-low, so a drop shows without its color. Each bar box stays full height, so its
+   tip, its ring and its click target do not move. */
 .sode-up__bars {
   display: flex;
   gap: calc(var(--bl-border-w) / 2);
   height: var(--bl-space-8);
 }
 .sode-up__bar {
+  --sode-up-low: 55%;
   background: var(--bl-surface-control);
   border: 0;
   flex: 1 1 0;
@@ -1841,7 +1966,7 @@ html:has(.sode__scrim:not([hidden])) > body {
 button.sode-up__bar:not(:disabled) {
   cursor: pointer;
 }
-/* A short strip under each instance on /panels. */
+/* A short strip under each instance on /panels and in the status box. */
 .sode-up__bars--sm {
   height: var(--bl-space-4);
 }
@@ -1859,21 +1984,40 @@ button.sode-up__bar:not(:disabled):hover {
   z-index: 1;
 }
 .sode-up__bar--ok {
-  background: var(--bl-text-muted);
+  background: linear-gradient(to top, var(--bl-lamp-ok) var(--sode-up-low), transparent 0);
 }
 .sode-up__bar--warn {
-  background: var(--bl-status-warn-fill);
+  background: var(--bl-lamp-warn);
 }
 .sode-up__bar--error {
-  background: var(--bl-status-error);
+  background: var(--bl-lamp-error);
 }
-/* No data is the kit's idle purple (GUIDE rule 3); time not come yet is only a base line. */
 .sode-up__bar--none {
-  background: var(--bl-status-idle);
+  background: linear-gradient(to top, var(--bl-lamp-idle) var(--sode-up-low), transparent 0);
 }
+/* Time not come yet is only a base line. */
 .sode-up__bar--future {
   background: transparent;
   box-shadow: inset 0 calc(var(--bl-border-w) * -1) 0 0 var(--bl-edge-soft);
+}
+/* The time axis under a strip: start, middle and now. */
+.sode-up__axis {
+  display: grid;
+  gap: var(--bl-space-2);
+  grid-template-columns: 1fr auto 1fr;
+  margin-block-start: var(--bl-space-1);
+}
+.sode-up__axis > * {
+  white-space: nowrap;
+}
+.sode-up__axis > :nth-child(1) {
+  text-align: start;
+}
+.sode-up__axis > :nth-child(2) {
+  text-align: center;
+}
+.sode-up__axis > :nth-child(3) {
+  text-align: end;
 }
 
 /* The key list: the main page and a Grid panel use it. */
@@ -1941,12 +2085,24 @@ button.sode-up__bar:not(:disabled):hover {
 .sode-bigscroll--little.sode-bigscroll--x {
   height: var(--sode-littlescroll-w);
 }
+/* The page bar starts under the lost-link banner and the page header (bar.css), and keeps inside the window frame and
+   the step-in frame while they show, so no edge or control covers it. */
 .sode-bigscroll--page {
-  bottom: 0;
+  --sode-page-bar-in: 0px;
+  bottom: var(--sode-page-bar-in);
   position: fixed;
-  right: 0;
-  top: 0;
+  right: var(--sode-page-bar-in);
+  top: calc(var(--sode-down-h, 0px) + var(--sode-bar-h, 0px));
   z-index: var(--bl-z-sticky);
+}
+:root:has(> body > .sode__frame[class*="bl-state-"]) .sode-bigscroll--page {
+  --sode-page-bar-in: var(--bl-state-border-w);
+}
+:root:has(> body > .sode__stepframe:not([hidden])) .sode-bigscroll--page {
+  --sode-page-bar-in: var(--bl-space-3);
+}
+:root:has(> body > .sode__frame[class*="bl-state-"]):has(> body > .sode__stepframe:not([hidden])) .sode-bigscroll--page {
+  --sode-page-bar-in: calc(var(--bl-state-border-w) + var(--bl-space-3));
 }
 /* Where two bars meet (axis 'xy'), so what scrolls under them does not show between their ends. */
 .sode-bigscroll__corner {
@@ -2053,7 +2209,7 @@ button.sode-up__bar:not(:disabled):hover {
   gap: var(--bl-space-2);
   padding-block: var(--bl-space-2);
 }
-/* An empty Bookmarks strip: the kit's empty note on the strip's one row, not a centred block. */
+/* An empty Presets strip: the kit's empty note on the strip's one row, not a centred block. */
 .sode__sets-empty {
   align-items: flex-start;
   margin: 0 auto 0 0;

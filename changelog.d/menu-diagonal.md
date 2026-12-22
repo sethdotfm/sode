@@ -1,0 +1,1 @@
+- Changed: In the panel editor's menu, the pointer can move on a diagonal from an item to its open flyout (Type, Find, Artwork, Insert). The items it crosses on the way do not close the flyout or open their own.

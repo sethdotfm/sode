@@ -18,6 +18,7 @@ import {
   srcItem,
   dstItem,
   labelNode,
+  routerOfItem,
   routerData,
   protectsOf,
   endSrcLabel,
@@ -43,6 +44,7 @@ import { onBackdropPress } from './dialogkeys.js';
 import { presetAdd } from './presetadd.js';
 import { addPolicy } from './gridpaneladd.js';
 import { tone } from './tones.js';
+import { SAVE_WORD, paintSaveButton } from './presetsave.js';
 
 // The panel the body runs: every item of every router, Take mode, the person's own Rights. It is never saved and has
 // no id. The body works on item numbers (routerids.js); srcOf and dstOf give the main page's items for them.
@@ -88,14 +90,16 @@ function build() {
   );
   close.classList.add('sode-gridpop__close');
   close.addEventListener('click', () => hideGrid());
-  // The body puts the search boxes in finds and its "N staged" badge before the spacer; gridpopup.css moves the badge
+  // The body puts the search boxes in finds and its "N staged" badge before the first spacer; gridpopup.css moves it
   // next to Clear, Take and Close. The take result shows only on the main page. A refusal shows in the band's spacer, so
   // the grid never moves.
   const finds = el('div', 'sode-gridpanel__finds');
   const status = el('p', { class: `${tone('error', 'note')} sode-panel__status`, role: 'status', hidden: true });
   const note = el('div', 'sode-panels__spacer sode-gridpop__note', status);
   const acts = actions();
-  const head = el('div', 'sode-gridpop__band', finds, note, acts.rows, acts.clear, acts.take, acts.done, close);
+  // The badge goes into a slot that keeps its room, so the first staged route and a Clear move no button.
+  const staged = el('div', 'sode-gridpop__staged', el('span', 'sode-panels__spacer'));
+  const head = el('div', 'sode-gridpop__band', finds, staged, note, acts.rows, acts.clear, acts.save, acts.take, acts.done, close);
   // While a preset adds patches (presetadd.js): a click adds to the preset, Take is Add.
   const adding = el(
     'div',
@@ -163,7 +167,9 @@ function actions() {
       true,
     ),
   );
-  return { rows, clear, take, done };
+  // Save as preset saves what Take would take (desktop.js saveAsPreset); the phone's popup has its own Take.
+  const save = act('sode-gridpop__save', SAVE_WORD, '', () => boxHost()?.save?.(save));
+  return { rows, clear, save, take, done };
 }
 
 // The press policy while a preset adds patches (presetadd.js): a press adds to the preset and nothing is sent.
@@ -295,17 +301,37 @@ let asked = false; // the last openConfirm of the body reached confirmRoutes
 // patch boxes' route (host.route, desktop only) when the boxes hold one. Then a send clears the boxes too (resets), and
 // the boxes' route becomes Last, as a patch of the boxes makes it (lastOf). The staged routes never make a Last: they
 // can have many sources, so Last and Next would guess.
-function confirmRoutes(routes, { warnings, onSent }) {
+function confirmRoutes(routes, { warnings, out, onSent }) {
   const host = boxHost();
   if (!host) return;
   asked = true;
-  const box = host.route?.();
-  if (!box) return host.confirm({ ...gridPlan(routes, warnings, { src: srcOf, dst: dstOf }), onSent });
+  host.confirm({ ...stagedPlanOf(routes, warnings, out, host.route?.()), onSent });
+}
+
+// The plan of the staged routes (routes) and the boxes' route (box, or null). A route from the boxes' source to a box
+// destination is the boxes' route, and a same staged route joins it. The Confirm shows it apart from the staged ones.
+// out gives the left-out parts (leftOutPart, gridpanelrights.js) as the main page's preview rows.
+function stagedPlanOf(routes, warnings, out = [], box = null) {
+  const parts = out.map((o) => {
+    const dst = dstOf(o.dst);
+    const uid = routerOfItem(dst);
+    return { dst, key: `${uid} ${dst.n}`, dstShow: labelNode(dst), levels: o.levels, uid, reason: o.reason };
+  });
+  const ends = { src: srcOf, dst: dstOf };
+  if (!box) return { ...gridPlan(routes, warnings, ends), out: parts };
   const b = boxNumbers(box);
-  // A route from the boxes' source to a box destination is the boxes' route, and a same staged route joins it. The
-  // Confirm shows it apart from the staged ones.
   const all = withBoxRoute(routes, b).map((r) => ({ ...r, box: r.src === b.src && b.dsts.includes(r.dst) }));
-  host.confirm({ ...gridPlan(all, warnings, { src: srcOf, dst: dstOf }), onSent, resets: true, lastOf: patchPlan(box.src, box.dsts, box.levels) });
+  return { ...gridPlan(all, warnings, ends), out: parts, resets: true, lastOf: patchPlan(box.src, box.dsts, box.levels) };
+}
+
+// The plan the main page's Take would confirm with staged routes, with nothing opened or changed: Save as preset
+// (desktop.js). box is host.route(). Null when no staged route applies and box is null.
+export function stagedPlan(box) {
+  if (!body) return null;
+  push();
+  const { routes, warnings, out } = body.peek();
+  if (!routes) return null;
+  return stagedPlanOf(routes, warnings, out, box);
 }
 
 const boxNumbers = (box) => ({ src: idOf(box.src), dsts: box.dsts.map(idOf), levels: box.levels });
@@ -417,6 +443,9 @@ export function paintTake() {
   else setTip(take, tip);
   clear.disabled = !stagedCount();
   whyTip(clear, clear.disabled ? 'Nothing to clear: no route is staged.' : '');
+  const host = boxHost();
+  pop.acts.save.hidden = presetAdd.active() || !host?.save;
+  paintSaveButton(pop.acts.save, host?.saveWhy?.() ?? '');
 }
 
 // As a History row's route chips: a press puts the end in its patch box, Ctrl+click adds a destination. A chip of

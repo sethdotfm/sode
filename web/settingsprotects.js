@@ -218,6 +218,7 @@ function filterButton(text, count, on, act, fn) {
 }
 
 function drawTools(all, rts) {
+  tools.style.setProperty('--sode-pcount-ch', String(String(all.length).length));
   const kc = kindCounts(all, F);
   const kinds = el(
     'span',

@@ -70,6 +70,15 @@ func (a *App) ownUser(c *client) (config.User, error) {
 // CreateOwnKey makes a key that acts as c's user. It asks the user's own PIN, counted toward their
 // name's wait, so an unattended signed-in browser cannot mint a lasting key.
 func (a *App) CreateOwnKey(c *client, pin, keyName string, expiresMs int64) (string, apiKey, error) {
+	return a.createOwnKey(c, pin, keyName, expiresMs, nil)
+}
+
+// With as set, the key is an assistant key (assistantkey.go).
+func (a *App) createOwnKey(c *client, pin, keyName string, expiresMs int64, as *assistantReq) (string, apiKey, error) {
+	scopes, err := as.scopes()
+	if err != nil {
+		return "", apiKey{}, err
+	}
 	u, err := a.ownUser(c)
 	if err != nil {
 		return "", apiKey{}, err
@@ -91,6 +100,9 @@ func (a *App) CreateOwnKey(c *client, pin, keyName string, expiresMs int64) (str
 	if nu, ok := cur.FindUserByID(u.ID); !ok || nu.Pin != u.Pin {
 		return "", apiKey{}, errors.New("your PIN changed; unlock again")
 	}
+	if as != nil {
+		return a.keys.createAssistant(userOwner(u), keyName, exp, userKeyMax, pinFP(u.Pin), scopes)
+	}
 	return a.keys.createCapped(userOwner(u), keyName, exp, userKeyMax, pinFP(u.Pin))
 }
 
@@ -108,7 +120,7 @@ func (a *App) replyKeyCreate(c *client, t string, id int, secret string, rec api
 }
 
 func (a *App) serveKeyCreate(c *client, m *inMsg) {
-	secret, rec, err := a.CreateOwnKey(c, m.Pin, m.KeyName, m.Expires)
+	secret, rec, err := a.createOwnKey(c, m.Pin, m.KeyName, m.Expires, m.Assistant)
 	a.replyKeyCreate(c, "keyCreateResult", m.ID, secret, rec, err)
 }
 

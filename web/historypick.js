@@ -1,7 +1,7 @@
 // Pick mode for History (the preset editor's "Add from History..."): rows get check boxes, and a bar says what Add does.
 // Mode 'boxes' is the same bar for the Add from Patch Boxes session (presetadd.js); the patch boxes stay live.
 // Each layout asks picking()/pickBox() while it builds rows, redraws on 'pick' and calls bindPick(list) one time.
-import { el, on, emit, S, icon, setTip } from './core.js';
+import { el, on, emit, S, icon, setTip, showSlot } from './core.js';
 import { histRows } from './history.js';
 import { presetAdd } from './presetadd.js';
 
@@ -117,25 +117,28 @@ on('presetAdd', () => {
 });
 const add = () => st && MODES[st.mode].add(st);
 
-const msg = el('strong', 'sode__pickbar-msg');
-const sub = el('span', 'sode__pickbar-sub');
-const count = el('span', 'bl-hint sode__hint');
+const msg = el('strong', 'bl-truncate sode__pickbar-msg');
+const sub = el('span', 'bl-text-muted sode__pickbar-sub');
+const count = el('span', 'sode__pickbar-note');
 count.setAttribute('role', 'status');
 const followsIn = el('input', 'bl-check__input');
 followsIn.type = 'checkbox';
-const followsBox = el('label', 'bl-check', followsIn, el('span', 'bl-check__label', 'Include External follow entries'));
+const followsBox = el('label', 'bl-check sode__pickbar-follows', followsIn, el('span', 'bl-check__label', 'Include External follow entries'));
 setTip(followsBox, "Adds each chosen entry's External follow entries");
-const addBtn = el('button', 'bl-btn bl-btn--ok bl-btn--sm', 'Add');
+const addBtn = el('button', 'bl-btn bl-btn--ok sode__pickbar-add', 'Add');
 addBtn.type = 'button';
-const cancelBtn = el('button', 'bl-btn bl-btn--outline bl-btn--sm', 'Cancel');
+const cancelBtn = el('button', 'bl-btn bl-btn--outline', 'Cancel');
 cancelBtn.type = 'button';
-// The bar covers the page's top bar and its Grid button, so it has its own (gridpopup.js opens on 'gridOpen').
-const gridBtn = el('button', 'bl-btn bl-btn--sm sode__pickbar-grid', icon('sode-grid'), 'Switch to grid view');
+// The page's Grid button hides while the bar shows, so the bar has its own (gridpopup.js opens on 'gridOpen').
+const gridBtn = el('button', 'bl-btn sode__pickbar-grid', icon('sode-grid'), 'Switch to grid view');
 gridBtn.type = 'button';
 gridBtn.addEventListener('mousedown', (e) => e.preventDefault());
 gridBtn.addEventListener('click', () => emit('gridOpen'));
-const controls = el('div', 'sode__pickbar-controls', followsBox, count, addBtn, gridBtn, cancelBtn);
-const bar = el('div', 'bl-banner sode__pickbar', el('div', 'sode__pickbar-title', msg, sub), controls);
+// The kit's toolbar, as the page header it covers. The controls are at the right end, so the note at the left can grow
+// and move no button. The hint and the note share one place, with room for the longer of the two.
+const controls = el('div', 'bl-toolbar__group sode__pickbar-controls', followsBox, gridBtn, cancelBtn, addBtn);
+const title = el('div', 'sode__pickbar-title', msg, el('div', 'sode__pickbar-status', sub, count));
+const bar = el('div', 'bl-toolbar sode__pickbar', title, controls);
 bar.setAttribute('role', 'region');
 bar.setAttribute('aria-label', 'Choose entries from History');
 bar.hidden = true;
@@ -164,6 +167,7 @@ function update() {
     cancelBtn.textContent = m.cancelText;
     clearChip();
     count.textContent = m.count(st, t);
+    showSlot(sub, !count.textContent);
     addBtn.hidden = m.addShown === false;
     if (!addBtn.hidden) {
       addBtn.textContent = m.addText(st, t);
@@ -174,8 +178,8 @@ function update() {
   emit('pick');
 }
 
-// The title starts at the page content's left edge and Done ends at its right edge, as the boxes below them. The lock
-// chip at the left can push the title further in, where it floats (lock.js dockChip: not in the page header).
+// The title starts at the page content's left edge and the controls end at its right edge, as the boxes below them. The
+// lock chip at the left can push the title further in, where it floats (lock.js dockChip: not in the page header).
 function clearChip() {
   const chip = document.querySelector('body > .sode-lock__who');
   const r = chip && !chip.hidden ? chip.getBoundingClientRect() : null;

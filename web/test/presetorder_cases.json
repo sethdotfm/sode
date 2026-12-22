@@ -1,0 +1,11 @@
+{
+  "why": "The strip order (GLOSSARY.md, Presets strip order): the shape that both web/striporder.js (orderProblem) and internal/config/presetorder.go (PresetOrderProblem) refuse.",
+  "problems": [
+    { "why": "an empty order", "order": [], "problem": "" },
+    { "why": "each scope; the retired strip flag counts for nothing", "order": [{ "preset": "preset:global:a" }, { "preset": "preset:user:b", "strip": false }, { "preset": "preset:local:c" }], "problem": "" },
+    { "why": "a scope Sode does not know", "order": [{ "preset": "preset:team:a" }], "problem": "an entry in the strip order needs a preset" },
+    { "why": "no id", "order": [{ "preset": "preset:global:" }], "problem": "an entry in the strip order needs a preset" },
+    { "why": "not a preset", "order": [{ "preset": "filterSet:global:a" }], "problem": "an entry in the strip order needs a preset" },
+    { "why": "a repeat", "order": [{ "preset": "preset:global:a" }, { "preset": "preset:global:a" }], "problem": "the strip order has a preset two times" }
+  ]
+}

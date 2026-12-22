@@ -7,10 +7,10 @@ import (
 	"github.com/sethdotfm/sode/internal/config"
 )
 
-// The Bookmarks strip and the History tools, desktop at 1920x1080 and phone at 375x812 with touch. On the desktop
+// The Presets strip and the History tools, desktop at 1920x1080 and phone at 375x812 with touch. On the desktop
 // every control in the two rows is an action high, with one text size. The filter boxes, their clear button and
 // Filters share a centre line. On the phone the filter boxes and their clear button have one height and centre line.
-// Edit sits beside All presets at the right of the Bookmarks head.
+// The phone strip shows More.
 func TestChromeHistoryToolsOneHeight(t *testing.T) {
 	b := startBrowser(t)
 	sim := startSim(t)
@@ -20,7 +20,6 @@ func TestChromeHistoryToolsOneHeight(t *testing.T) {
 			{ID: "p-in", Name: "Studio In", Items: []config.PresetItem{presetItem(simSrc, []int{1}, simDst)}},
 			{ID: "p-out", Name: "Studio Out", Items: []config.PresetItem{presetItem(simSrc, []int{1}, simDst+1)}},
 		}
-		c.Bookmarks = []config.Bookmark{{Key: "preset:global:p-in", Label: "Studio In"}, {Key: "preset:global:p-out", Label: "Studio Out"}}
 		c.FilterSets = []config.FilterSet{{ID: "s1", Name: "Cams", Src: "1-20", Sode: true, Ext: true}, {ID: "s2", Name: "Monitors", Dst: "1-9", Sode: true, Ext: true}}
 	})
 	srv := seamServer(t, a)
@@ -32,7 +31,7 @@ func TestChromeHistoryToolsOneHeight(t *testing.T) {
 
 	size(1920, 1080, false)
 	b.open(srv.URL + "/")
-	b.waitFor("bookmarks and filter sets", `document.querySelectorAll('#patch-view [data-presets] .sode__set').length === 2 && document.querySelectorAll('#patch-view [data-sets] .sode__set').length === 3`)
+	b.waitFor("preset chips and filter sets", `document.querySelectorAll('#patch-view [data-presets] .sode__set').length === 2 && document.querySelectorAll('#patch-view [data-sets] .sode__set').length === 3`)
 	b.waitFor("fonts loaded", `document.fonts.status === 'loaded'`)
 	b.shot("desktop")
 	// One height in each row, an action high.
@@ -40,7 +39,7 @@ func TestChromeHistoryToolsOneHeight(t *testing.T) {
 	row := append(append([]string{}, search...), "#patch-view [data-filters]")
 	b.sameMiddle("filter boxes, their clear button and Filters", row...)
 	live := append(append([]string{}, row...), "#patch-view [data-sets] .sode__set", "#patch-view [data-presets] .sode__set", "#patch-view [data-presets] .sode__chipbtn")
-	b.sameHeight("History tools and Bookmarks controls", live...)
+	b.sameHeight("History tools and Presets controls", live...)
 	want := b.tokenPx("#history-search", "--sode-h-action")
 	for _, x := range b.boxes(live...) {
 		if math.Abs(x.height()-want) > layoutTol {
@@ -61,7 +60,7 @@ func TestChromeHistoryToolsOneHeight(t *testing.T) {
 	size(375, 812, true)
 	b.open(srv.URL + "/")
 	b.waitFor("phone layout", `document.documentElement.dataset.layout === 'phone' && !!document.querySelector('#m-recent [data-search-clear]')?.getClientRects().length`)
-	b.waitFor("phone bookmarks", `document.querySelectorAll('#m-thread > [data-presets] .sode__set').length === 2`)
+	b.waitFor("phone preset chips", `document.querySelectorAll('#m-thread > [data-presets] .sode__set').length === 2`)
 	b.eval(`document.querySelector('#m-recent .sode__search').scrollIntoView({ block: 'center' }); true`)
 	b.shot("phone")
 	phone := []string{"#m-recent .sode__search-box > .bl-input", "#m-recent [data-search-clear]"}
@@ -69,7 +68,6 @@ func TestChromeHistoryToolsOneHeight(t *testing.T) {
 	// The two boxes stack on the phone (mobile.css), and Clear sits at the first box's end.
 	b.sameMiddle("phone first filter box and its clear button", "#m-recent .sode__search-box:first-of-type > .bl-input", "#m-recent [data-search-clear]")
 	b.waitFor("the phone's second filter box is under the first, as wide", `(() => { const [a, c] = [...document.querySelectorAll('#m-recent .sode__search-box > .bl-input')].map((n) => n.getBoundingClientRect()); return c.top >= a.bottom && Math.abs(a.width - c.width) < 1; })()`)
-	head := `#m-thread > [data-presets]`
-	b.gapX("phone Edit beside All presets", "--bl-space-3", head+` > .sode__chipbtn:not(.sode__presets-all)`, head+` > .sode__presets-all`)
+	b.waitFor("phone More in the strip", `!!document.querySelector('#m-thread > [data-presets] .sode__presets-all')?.getClientRects().length`)
 	b.check()
 }

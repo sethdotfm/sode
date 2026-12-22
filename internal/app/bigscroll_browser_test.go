@@ -25,6 +25,9 @@ func TestChromeBigScroll(t *testing.T) {
 	t.Cleanup(func() { srv.CloseClientConnections(); srv.Close() })
 	waitNamesAndTally(t, a, userKey(t, a, "Ana"))
 
+	// The track press below is near the list's bottom edge, under 800 px. Some Chrome builds give a 1280,800 window
+	// only 600 px of view, so the press lands outside the page and closes the list. The view size is set here.
+	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false})
 	b.open(srv.URL + "/")
 	b.waitFor("Source box", `!!document.getElementById('src')`)
 	b.waitFor("a long Source match list", `(() => { const t = document.getElementById('src'); t.focus(); t.value = 's'; t.dispatchEvent(new Event('input', {bubbles: true})); const m = document.getElementById('src-menu'); return !m.hidden && m.scrollHeight > 2 * m.clientHeight; })()`)
@@ -86,7 +89,12 @@ func TestChromeBigScroll(t *testing.T) {
 	b.eval(`document.getElementById('src').blur(); true`)
 	page := `document.querySelector('.sode-bigscroll--page')`
 	b.waitFor("the page's big bar shows", page+` && !`+page+`.hidden && document.documentElement.hasAttribute('data-bigscroll-on')`)
-	b.waitFor("it sits at the right edge, full height", page+`.getBoundingClientRect().right === innerWidth && `+page+`.offsetHeight === innerHeight`)
+	b.waitFor("it sits at the right edge, from under the page header to the bottom", `(() => { const r = `+page+`.getBoundingClientRect(), h = document.querySelector('.sode-home-bar').getBoundingClientRect(); return h.height > 0 && r.right === innerWidth && r.bottom === innerHeight && Math.abs(r.top - h.bottom) < 0.5; })()`)
+	// The window frame's outline is over the bar, so the bar keeps inside it while it shows.
+	b.eval(`document.querySelector('.sode__frame').classList.add('bl-state-offline'); true`)
+	b.waitFor("it keeps inside the offline frame", `(() => { const r = `+page+`.getBoundingClientRect(), w = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bl-state-border-w')); return w > 0 && Math.abs(innerWidth - r.right - w) < 0.5 && Math.abs(innerHeight - r.bottom - w) < 0.5; })()`)
+	b.eval(`document.querySelector('.sode__frame').classList.remove('bl-state-offline'); true`)
+	b.waitFor("it goes back to the window's edge", page+`.getBoundingClientRect().right === innerWidth`)
 	b.waitFor("no native bar on the page", `innerWidth === document.documentElement.clientWidth`)
 	// The bar re-measures on the next frame after the resize, so a press before it drags with the old thumb.
 	b.waitFor("the thumb fits the 400 px window", `(() => { const p = `+page+`; return Math.abs(p.firstElementChild.offsetHeight - Math.max(48, Math.round(p.clientHeight * innerHeight / document.scrollingElement.scrollHeight))) <= 1; })()`)

@@ -128,16 +128,18 @@ func TestChromeMainOneTake(t *testing.T) {
 	if body := b.eval(`document.getElementById('confirm-body').textContent`).(string); !strings.Contains(body, "3 destinations") || !strings.Contains(body, "DSM1") {
 		t.Fatalf("the confirm says %q, want the 2 staged routes and the boxes' route", body)
 	}
-	// The Confirm keeps the boxes' route apart from the staged routes, which each say Staged, and names every
-	// destination in its question.
+	// The sentence names the letter; the key cap is on the button only, not in the body.
+	if capped := b.eval(`!!document.querySelector('#confirm-body .sode__key, #confirm-body kbd')`); capped != false {
+		t.Fatalf("the confirm draws a key cap, want the letter in the sentence and the cap on the button")
+	}
+	// The Confirm's preview lists the boxes' route first, then the staged routes, which each say Staged. Its question
+	// names every destination.
 	parts := b.eval(`(() => {
-		const body = document.getElementById('confirm-body');
-		const items = [...body.querySelectorAll('.sode__plan-item')].map((s) => [s.querySelector('.sode__plan-head strong').textContent, s.querySelector('.sode__plan-staged')?.textContent || '']);
-		const labels = [...body.children].filter((n) => n.classList.contains('sode__label')).map((n) => n.textContent);
-		return JSON.stringify({ q: body.firstElementChild.textContent, items, labels });
+		const rows = [...document.querySelectorAll('#confirm-body .sode-preview tbody tr')];
+		return JSON.stringify(rows.map((r) => [r.querySelector('.sode-preview__name').textContent, r.querySelector('.sode__plan-staged')?.textContent || '']));
 	})()`).(string)
-	if !strings.Contains(parts, `"labels":["Patch boxes","Staged routes"]`) || !strings.Contains(parts, `DSM1",""],[`) || strings.Count(parts, `"Staged"]`) != 2 {
-		t.Fatalf("the confirm parts are %s, want the boxes' route first with no badge, then 2 routes marked Staged", parts)
+	if !strings.HasPrefix(parts, `[["`) || !strings.Contains(parts, `DSM1",""],[`) || strings.Count(parts, `"Staged"]`) != 2 {
+		t.Fatalf("the preview rows are %s, want the boxes' route first with no badge, then 2 routes marked Staged", parts)
 	}
 	if q := b.eval(`document.getElementById('confirm-body').firstElementChild.textContent`).(string); !strings.Contains(q, "DSM1") || strings.Count(q, ",")+strings.Count(q, " and ") < 2 {
 		t.Fatalf("the question is %q, want each destination by name", q)

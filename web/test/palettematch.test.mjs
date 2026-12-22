@@ -145,16 +145,14 @@ test('key hint: only the keys that apply to the row and the level', () => {
   assert.ok(keys(theme, { query: 'th' }).includes('Esc clear'));
   assert.ok(keys({ type: 'cat', id: 'settings' }, { path: ['settings'] }).includes('Esc back'));
   assert.ok(keys({ type: 'hidden', act: 'signIn' }).includes('Enter sign in'));
-  assert.ok(keys(preset).some((k) => k.endsWith(' bookmark')));
   assert.ok(keys(preset).some((k) => k.endsWith(' pin')));
-  assert.ok(!keys(preset, { pick: true }).some((k) => k.endsWith(' bookmark') || k.endsWith(' pin')));
-  assert.ok(keys(preset, { pinned: true, bookmarked: true }).some((k) => k.endsWith(' unpin')));
-  assert.ok(keys(preset, { pinned: true, bookmarked: true }).some((k) => k.endsWith(' remove bookmark')));
+  assert.ok(!keys(preset).some((k) => k.startsWith(keyLabel('alt+b'))), 'Alt+B is no Palette key');
+  assert.ok(keys(preset, { pinned: true }).some((k) => k.endsWith(' unpin')));
   const altMove = `${keyLabel('alt+up')}↓ move`;
   assert.ok(!keys(preset).includes(altMove), 'only a row in the Pinned section moves');
   assert.ok(keys({ ...preset, pinned: true }).includes(altMove));
   assert.ok(!keys({ ...preset, pinned: true }, { query: 'st' }).includes(altMove));
-  // A grey pin can be unpinned; a Missing one has no Bookmark.
+  // A grey pin can be unpinned.
   const gone = { type: 'row', pinned: true, row: { key: 'preset:global:gone', kind: 'missing', missing: true, access: { ok: false } } };
   assert.deepEqual(
     keys(gone, { pinned: true }).filter((k) => !k.startsWith('↑↓') && !k.startsWith('Esc')),

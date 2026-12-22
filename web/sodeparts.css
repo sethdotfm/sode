@@ -2,7 +2,7 @@
    KIT-FEEDBACK.md; when the kit ships it, its block goes. kitlook.test.mjs allows exactly these rules. */
 
 /* ---- sode-chip: one chip look (O1, G6) ------------------------------------------------------------------------------
-   A route end, a Last or Next chip, a bookmark, a filter set, a filter: 8px corners, a 1px rim with the composer boxes' bright resting edge (desktop.css, owner 2026-12-19), the base fill and,
+   A route end, a Last or Next chip, a preset chip, a filter set, a filter: 8px corners, a 1px rim with the composer boxes' bright resting edge (desktop.css, owner 2026-12-19), the base fill and,
    for a route end, a role strip inside the rim on the left (the role strip, below). A pressable chip is also bl-btn, so the kit's hover, press, latched
    (aria-pressed) and disabled rules, which are more specific, show that it can be pressed; at rest it looks the same as
    a chip that only shows. The label is prose, so it is in the text font (G5). Put the label in bl-truncate. The ink
@@ -138,7 +138,8 @@
    flat, no rim, no corners. On is a fill in the level's color (--sode-c) with black or white ink by contrast
    (--sode-ink, levels.js inkFor). Off is a stripe in that color, so on against off is a shape, not only a color.
    --sode-level-size is the one size, the main page pick's; a place that needs another size sets it on a container.
-   The number sits over the stripe's room, so it keeps one place when the swatch turns on. levelbox.js builds it. */
+   A container with a small size can also set --sode-level-pad, the side room, to 0, so a two-digit number fits.
+   The number is centered both ways, over the stripe, so it keeps one place when the swatch turns on. levelbox.js builds it. */
 :root,
 [data-density] {
   --sode-level-size: var(--bl-control-h-sm);
@@ -162,7 +163,7 @@
   margin: 0;
   min-height: 0;
   min-width: var(--sode-level-size);
-  padding: 0 var(--bl-space-1) var(--bl-space-2);
+  padding: 0 var(--sode-level-pad, var(--bl-space-1));
   position: relative;
   white-space: nowrap;
 }
@@ -182,6 +183,21 @@
 .sode-level:is(.sode-level--on, [aria-pressed="true"]) > .sode-level__mark {
   height: auto;
   top: 0;
+}
+/* A small swatch (a route in a take Confirm or a preset): regular weight and a smaller size, so a two-digit number keeps room on both
+   sides. The cap trim sets the digits' box to their height, so they sit in the middle of the square (owner, 2026-12-22). */
+.sode-level--sm {
+  font-size: var(--bl-text-2xs);
+  font-weight: var(--bl-weight-normal);
+  text-box: trim-both cap alphabetic;
+}
+/* A two-digit number in a small swatch has little room, so its digits are drawn closer. The thin 1 and the heavy 0 then
+   look right of the middle, so the number moves back by 0.1em (measured on the ink at 2x, owner, 2026-12-22). */
+.sode-level--sm.sode-level--two > .sode-level__num {
+  left: -0.1em;
+  letter-spacing: -0.08em;
+  margin-right: -0.08em;
+  position: relative;
 }
 button.sode-level {
   cursor: pointer;

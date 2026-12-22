@@ -9,6 +9,7 @@ import { fetchProfile, saveProfile, profile, profileName } from './profile.js';
 import { prefFields, prefsWith, withParts, setSummary, presetSummary, without, canSeeProfiles, PROFILE_NOTICE } from './profilesrules.js';
 import { focusBox } from './dialogkeys.js';
 import { tone } from './tones.js';
+import { guardNext } from './pressguard.js';
 
 const err = el('div', { class: tone('error', 'note'), role: 'alert', hidden: true });
 const note = el('span', { class: 'bl-hint sode__hint', role: 'status', 'aria-live': 'polite' });
@@ -20,7 +21,7 @@ swapBtn.setAttribute('aria-haspopup', 'dialog');
 const mineSec = el(
   'section',
   { class: 'sode__profiles-sec', hidden: true },
-  el('h3', 'bl-label sode__profiles-h', 'Broken and Name moved'),
+  el('h3', 'bl-section__title sode__profiles-h', 'Broken and Name moved'),
   brokenBox,
   el('div', 'sode__profiles-swap', swapBtn),
 );
@@ -32,10 +33,8 @@ const dlg = modal({
   body: [body, err],
   foot: [note, btn('', 'Close', () => closeDialog())],
   onEsc() {
-    if (removing) {
-      removing = null;
-      paint();
-    } else closeDialog();
+    if (armed) armed();
+    else closeDialog();
   },
 });
 const { title, dialog } = dlg;
@@ -45,7 +44,7 @@ let back = null;
 let who = ''; // the user shown.
 let prof = null; // their profile, as last read.
 let token = 0; // answers to an older read are ignored.
-let removing = null; // { kind, i } waiting for its confirm.
+let armed = null; // turns off the Remove that waits for its second press.
 let saving = 0; // this dialog's own saves in flight
 
 const own = () => !!who && who === profileName();
@@ -60,25 +59,29 @@ function fail(text) {
 function line(kind, i, name, summary) {
   const editEv = kind === 'filterSets' ? 'openFilterEditor' : 'openPresetEditor';
   const text = el('span', 'sode__profiles-item', el('strong', null, name), el('span', 'bl-hint sode__hint', summary));
-  if (removing && removing.kind === kind && removing.i === i) {
-    return el(
-      'li',
-      'bl-panel sode__profiles-row',
-      text,
-      el('span', tone('warn', 'note'), `Remove “${name}”?`),
-      btn('bl-btn--sm', 'Remove', () => doRemove(kind, i)),
-      btn('bl-btn--outline bl-btn--sm', 'Cancel', () => {
-        removing = null;
-        paint();
-      }),
-    );
-  }
-  const rm = btn('bl-btn--ghost bl-btn--sm', 'Remove', () => {
-    removing = { kind, i };
-    paint();
-  });
-  rm.setAttribute('aria-label', `Remove ${name}`);
   const ed = btn('bl-btn--sm', 'Edit', () => emit(editEv, { user: who, name, profile: prof }));
+  const rm = btn('bl-btn--ghost bl-btn--sm sode__two-press', 'Remove', () => {
+    // The next row's Remove can come under the pointer too.
+    guardNext();
+    if (armed === disarm) return doRemove(kind, i);
+    armed?.();
+    armed = disarm;
+    look(true);
+  });
+  // Edit keeps its place, off, so the second press finds Confirm remove where the first one was.
+  const look = (on) => {
+    ed.disabled = on;
+    rm.textContent = on ? 'Confirm remove' : 'Remove';
+    rm.setAttribute('aria-label', `${rm.textContent} ${name}`);
+    rm.classList.toggle('bl-btn--danger', on);
+    rm.classList.toggle('bl-btn--ghost', !on);
+  };
+  const disarm = () => {
+    armed = null;
+    look(false);
+  };
+  look(false);
+  rm.addEventListener('blur', () => armed === disarm && disarm());
   ed.setAttribute('aria-label', `Edit ${name}`);
   return el('li', 'bl-panel sode__profiles-row', text, ed, rm);
 }
@@ -104,13 +107,14 @@ function listSection(heading, rows, empty, addText, ev) {
   return el(
     'section',
     'sode__profiles-sec',
-    el('h3', 'bl-label sode__profiles-h', heading),
+    el('h3', 'bl-section__title sode__profiles-h', heading),
     rows.length ? el('ul', 'sode__profiles-list', ...rows) : el('p', 'bl-hint sode__hint', empty),
     el('div', null, add),
   );
 }
 
 function paint() {
+  armed = null;
   mineSec.hidden = !prof || !own();
   title.textContent = who ? `Profile: ${who}` : 'Profile';
   if (!prof) {
@@ -122,7 +126,7 @@ function paint() {
     el(
       'section',
       'sode__profiles-sec sode__profiles-sec--prefs',
-      el('h3', 'bl-label sode__profiles-h', 'User defaults'),
+      el('h3', 'bl-section__title sode__profiles-h', 'User defaults'),
       el('p', 'bl-hint sode__hint', "Not set: Everyone's default applies."),
       el('div', 'bl-fields sode__fields', ...prefFields(prof.prefs).map(prefLine)),
     ),
@@ -147,7 +151,6 @@ function paint() {
 async function load(name) {
   const mine = ++token;
   who = name;
-  removing = null;
   err.hidden = true;
   setNote('');
   if (own()) {
@@ -170,7 +173,6 @@ async function load(name) {
 async function doSave(parts, done) {
   if (!prof) return;
   const mine = ++token;
-  removing = null;
   err.hidden = true;
   setNote('');
   // Apply now: a second change before this answer must build on it (only the latest answer is shown).
@@ -210,7 +212,7 @@ function closeDialog() {
   token++;
   who = '';
   prof = null;
-  removing = null;
+  armed = null;
   dlg.hide();
   if (back?.isConnected) back.focus();
 }

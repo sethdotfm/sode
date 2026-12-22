@@ -161,12 +161,12 @@ function otherRouteForm() {
   use.type = 'button';
   use.id = 'tiepick-oneoff-use';
   use.textContent = 'Use';
-  const why = el('p', 'bl-hint sode__hint');
+  const why = el('p', 'bl-hint sode__hint sode-tiepick__oneoff-why');
   why.id = 'tiepick-oneoff-why';
   why.setAttribute('role', 'status');
   const form = el(
     'div',
-    'sode-tiepick__oneoff-form',
+    'bl-panel sode-tiepick__oneoff-form',
     el('p', 'bl-hint sode__hint', 'Sode does not know what this cable feeds on the far router, so the Affected destinations there show as unknown.'),
     el('div', 'bl-fields sode__fields', from.node, to.node),
     use,
@@ -174,11 +174,12 @@ function otherRouteForm() {
   );
   form.id = 'tiepick-oneoff-form';
   form.hidden = true;
+  // The form floats over the map, above the button, so the button and the map keep their places in a low window too.
   toggle.setAttribute('aria-expanded', 'false');
   toggle.setAttribute('aria-controls', form.id);
   toggle.addEventListener('click', () => showOtherRoute(form.hidden));
   use.addEventListener('click', () => useOtherRoute());
-  return { node: el('div', 'sode-tiepick__oneoff', toggle, form), toggle, form, from, to, why };
+  return { node: el('div', 'sode-tiepick__oneoff', form, toggle), toggle, form, from, to, why };
 }
 
 function showOtherRoute(show) {

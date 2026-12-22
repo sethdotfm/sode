@@ -186,6 +186,8 @@ func TestSavePathsAskRecheckForCriticalFields(t *testing.T) {
 	wantSaved(t, p.saveLive(a, 1, api(func(s *config.APISettings) { s.RateLimit = 7 })), "api")
 	keyless := func(s *config.APISettings) { s.GuestEnabled = !s.GuestEnabled }
 	wantRefused(t, p.saveLive(a, 2, api(keyless)), "api", reasonRecheck)
+	assistant := func(s *config.APISettings) { s.AssistantTakes = true }
+	wantRefused(t, p.saveLive(a, 14, api(assistant)), "api", reasonRecheck)
 
 	addBob := map[string]any{"user/new:0/add": map[string]any{"name": "Bob", "pin": "1357"}}
 	wantSaved(t, p.saveLive(a, 3, map[string]any{"maxPinLen": 9}), "maxPinLen")
@@ -194,6 +196,10 @@ func TestSavePathsAskRecheckForCriticalFields(t *testing.T) {
 	passed(t, "recheck", p.recheck("2468"))
 	wantSaved(t, p.saveLive(a, 5, map[string]any{aKey(a, "address"): "127.0.0.1:9"}), aKey(a, "address"))
 	wantSaved(t, p.saveLive(a, 6, api(keyless)), "api")
+	wantSaved(t, p.saveLive(a, 15, api(assistant)), "api")
+	if !a.r().cfg.API.AssistantTakes {
+		t.Fatal("Assistant takes did not save after the recheck")
+	}
 	wantSaved(t, p.saveLive(a, 7, addBob), "user/new:0/add")
 	if _, ok := a.r().cfg.FindUserByName("Bob"); !ok {
 		t.Fatal("Bob was not added")

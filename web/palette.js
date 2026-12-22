@@ -6,13 +6,11 @@
 // never reaches them. Some rows run on Home: a preset, a filter set or a setting. On Home, palettehome.js gives
 // setHomeRunner. Another page puts the row in sessionStorage and opens Home.
 //
-// Bookmarks (bookmarks.js) open their rows through runRow, and a grey one through explainRow. The empty query lists
-// Home, Pinned, Last picks and Categories. Pinned has the person's Palette pins in their saved order (pinstore.js). They
+// The Presets strip opens a grey row through explainRow. The empty query lists Home, Pinned, Last picks and
+// Categories. Pinned has the person's Palette pins in their saved order (pinstore.js). They
 // are Me for a signed-in user, else This browser, at most 24. A grey row (outside the Rights or Role) shows only as a
 // pin, and a pin whose row is gone shows Missing. Alt+arrows or a drag in the Pinned section put the pins in order.
-// Each row's ⋯ menu (palettemenu.js), or Alt+P and Alt+B, pins or unpins the row and adds or removes its bookmark. They
-// change only the person's own list, never Everyone's. A bookmark list holds at most 24 too. openPalette({ pick }) hands the picked row to pick
-// instead (the Bookmarks editor's Add).
+// Each row's ⋯ menu (palettemenu.js), or Alt+P, pins or unpins the row in the person's own list.
 import { $, el, S, on, emit, icon, request, sentence, LINK_DOWN, protectsOf } from './core.js';
 import { chord, listStep } from './keys.js';
 import { modal, fadeOut, stopFade } from './modal.js';
@@ -54,8 +52,6 @@ import {
 import { hiddenCounts, hiddenLine, numberHint, footKeys } from './palettehints.js';
 import { hasKeyList } from './shortcuts.js';
 import { rereadNames } from './rereadnames.js';
-import { bookmarksIn, saveBookmarks } from './bookmarkstore.js';
-import { ownScope, addBookmark, fromRow } from './bookmarkrules.js';
 import { ownPins, savePins, pinScope } from './pinstore.js';
 import { pinRows, togglePin, movePin } from './pinrules.js';
 import { rowMenu } from './palettemenu.js';
@@ -93,8 +89,6 @@ let path = [];
 let origin = null; // the patch box that opened the Palette
 let back = null;
 let picked = null; // the grey row whose why shows
-let pickFn = null; // openPalette({ pick }): Enter hands the row here
-let pickCancel = null; // ...and a close with no row runs this
 
 // Last picks: Me for a signed-in user, else This browser.
 const picks = () => cleanPicks(profileName() ? profile().palettePicks : readJSON(PICKS_KEY, []));
@@ -151,7 +145,7 @@ export function paletteRows() {
   });
 }
 
-// The rows with the settings and panels read: Bookmarks and Home's handoff use it, since the Palette reads them only on
+// The rows with the settings and panels read: Home's handoff uses it, since the Palette reads them only on
 // open.
 export async function paletteRowsReady() {
   settings = await settingsRows();
@@ -173,7 +167,7 @@ export function paletteRefusal() {
   return pageRefusal() || (unsavedEdits() ? 'unsaved' : '');
 }
 
-// A dialog or view with edits answers through the bus (settingssave.js, presets.js, filters.js, bookmarkeditor.js).
+// A dialog or view with edits answers through the bus (settingssave.js, presets.js, filters.js).
 export function unsavedEdits() {
   const ask = { unsaved: false };
   emit('unsavedAsk', ask);
@@ -217,7 +211,7 @@ const dlg = modal({
 });
 // A panel page draws no bars of its own (bigScrollAll), so the list gets one here.
 bigScroll(list);
-const menu = rowMenu(dlg.dialog.querySelector('.sode-palette__body'), (what, row) => (what === 'pin' ? pinRow(row) : bookmarkRow(row)));
+const menu = rowMenu(dlg.dialog.querySelector('.sode-palette__body'), (what, row) => what === 'pin' && pinRow(row));
 
 const tagText = (row) => (row.missing ? 'Missing' : row.access.why.startsWith('Outside your Rights') ? 'Outside your Rights' : 'Outside your Role');
 
@@ -240,35 +234,33 @@ function rowNode(row, i, pinned) {
   );
   if (row.access.lock) li.append(el('span', 'bl-hint sode-palette__tag', icon('lock'), 'Sign in'));
   if (off) li.append(el('span', 'bl-hint sode-palette__tag', tagText(row)));
-  if (!pickFn && row.kind !== 'url')
-    li.append(
-      el(
-        'button',
-        {
-          type: 'button',
-          tabindex: -1,
-          class: 'bl-btn bl-btn--ghost bl-btn--icon sode-palette__mark',
-          'aria-label': `More for ${row.label}`,
-          'aria-haspopup': 'menu',
-          'aria-expanded': 'false',
-          tip: 'Pin and Bookmark',
-          tipPos: 'end',
-          'data-mark': '',
-        },
-        icon('ellipsis'),
-      ),
-    );
+  li.append(
+    el(
+      'button',
+      {
+        type: 'button',
+        tabindex: -1,
+        class: 'bl-btn bl-btn--ghost bl-btn--icon sode-palette__mark',
+        'aria-label': `More for ${row.label}`,
+        'aria-haspopup': 'menu',
+        'aria-expanded': 'false',
+        tip: 'Pin',
+        tipPos: 'end',
+        'data-mark': '',
+      },
+      icon('ellipsis'),
+    ),
+  );
   return li;
 }
 
 const pinnedKey = (key) => ownPins().includes(key);
-const bookmarkedKey = (key) => bookmarksIn(ownScope(!!profileName())).some((b) => b.key === key);
 
 function draw(keep = false) {
   menu.close();
   rows = paletteRows();
-  const pins = pickFn ? [] : pinRows(ownPins(), rows, { ready });
-  items = [...paletteView(rows, { path, query: input.value, last: pickFn ? [] : picks(), pins, uses: pickFn ? {} : uses() }), ...extraLines(pins)];
+  const pins = pinRows(ownPins(), rows, { ready });
+  items = [...paletteView(rows, { path, query: input.value, last: picks(), pins, uses: uses() }), ...extraLines(pins)];
   if (!keep || !items[cur] || items[cur].type === 'head') cur = firstIndex(items, { empty: !input.value.trim() });
   where.textContent = pathText(path, rows, input.value);
   where.hidden = !where.textContent;
@@ -309,7 +301,7 @@ function extraLines(pins) {
   const out = [];
   const hint = path.length ? '' : numberHint(input.value, PAGE);
   if (hint) out.push({ type: 'head', note: true, label: hint });
-  if (pickFn || path.length) return out;
+  if (path.length) return out;
   const w = who();
   const line = hiddenLine(hiddenCounts(rows, input.value, { pins, panels: panelsHidden }), {
     signedIn: !!w.user,
@@ -322,8 +314,7 @@ function extraLines(pins) {
 
 function mark() {
   const key = items[cur]?.type === 'row' ? items[cur].row.key : '';
-  const own = { pinned: !!key && pinnedKey(key), bookmarked: !!key && bookmarkedKey(key) };
-  foot.replaceChildren(...footOf(footKeys(items[cur], { query: input.value, path, pick: !!pickFn, why: !!picked, ...own })));
+  foot.replaceChildren(...footOf(footKeys(items[cur], { query: input.value, path, why: !!picked, pinned: !!key && pinnedKey(key) })));
   // The row under the cursor has the cursor mark (sodeparts.css).
   for (const n of list.querySelectorAll('[role="option"]')) {
     n.setAttribute('aria-selected', String(+n.dataset.i === cur));
@@ -367,16 +358,8 @@ function hideWhy() {
   mark();
 }
 
-// An outside web address. A new tab never gets this page as its opener.
-export function openUrl(url, newTab) {
-  if (newTab) window.open(url, '_blank', 'noopener,noreferrer');
-  else location.assign(url);
-}
-
-// Pages and panels open in this tab, or in a new one (newTab, from a bookmark). Home's rows run here on Home, else go
-// to Home with the row. A row of kind 'url' is a bookmark's web address. press: a bookmark also presses a Settings
-// button that the Palette only shows (palettehome.js).
-export function runRow(row, { fill = false, offer = '', newTab = false, press = false } = {}) {
+// Pages and panels open in this tab. Home's rows run here on Home, else go to Home with the row.
+function runRow(row, { fill = false, offer = '' } = {}) {
   // Off Home there is often no result banner, so the Palette stays open and shows the result itself.
   if (row.key === 'action:reread' && PAGE !== 'main' && dlg.shown()) {
     notePick(row.key);
@@ -390,48 +373,27 @@ export function runRow(row, { fill = false, offer = '', newTab = false, press = 
     lastFirst = null;
     return say(HELD_THEME);
   }
-  close(false);
-  if (row.kind === 'url') return openUrl(row.target.url, row.target.newTab);
+  close();
   if (!offer) notePick(row.key);
   if (offer === 'stepIn' && !homeRunner) return toHome({ key: 'action:stepIn' });
   if (row.kind === 'action' && !row.home) return runHere(row);
   if ((row.kind === 'page' || row.kind === 'panel') && !row.home) {
     const to = new URL(row.target.href, appRoot());
-    return newTab ? window.open(to, '_blank', 'noopener') : location.assign(to);
+    return location.assign(to);
   }
-  if (homeRunner) return homeRunner(row, { fill, offer, press });
-  toHome({ key: row.key, fill, offer, press });
+  if (homeRunner) return homeRunner(row, { fill, offer });
+  toHome({ key: row.key, fill, offer });
 }
 
-// A grey row from outside the Palette (a bookmark with No access): the Palette opens with its why and offers.
+// A grey row from outside the Palette (a preset chip with No access): the Palette opens with its why and offers.
 export function explainRow(row) {
   openPalette();
   showWhy(row);
 }
 
-// The row's Bookmark toggle, in the person's own list: Me for a signed-in user, else This browser. A row bookmarked only
-// in Everyone shows Bookmark, and this adds it to the own list. Everyone's list does not change here.
-async function bookmarkRow(row) {
-  if (!row || row.kind === 'url') return;
-  const scope = ownScope(!!profileName());
-  const list = bookmarksIn(scope);
-  const had = list.some((b) => b.key === row.key);
-  if (!had && row.missing) return;
-  let next = list.filter((b) => b.key !== row.key);
-  if (!had) {
-    const r = addBookmark(list, fromRow(row));
-    if (r.err) return say(sentence(r.err));
-    next = r.list;
-  }
-  const res = await saveBookmarks(scope, next);
-  const where = SCOPE_NAME[scope];
-  say(res.ok ? `${row.label}: ${had ? `bookmark removed from ${where}` : `bookmarked in ${where}`}.` : sentence(res.err) || 'Bookmark not saved.');
-  if (dlg.shown()) mark();
-}
-
 // The row's Pin toggle (Alt+P, the ⋯ menu), in the person's own pins.
 async function pinRow(row) {
-  if (!row || row.kind === 'url') return;
+  if (!row) return;
   const where = SCOPE_NAME[pinScope()];
   const r = togglePin(ownPins(), row.key);
   if (r.err) return say(sentence(r.err));
@@ -490,6 +452,7 @@ function runHere(row) {
   if (id === 'reread') rereadNames();
   else if (id === 'shortcuts') emit('openShortcuts');
   else if (id === 'lock') emit('localLock');
+  else if (id === 'inbox') emit('openInbox');
   else if (id === 'signIn') emit('login');
   // The Settings Sign out button's own path (lock.js signOutNow).
   else if (id === 'signOut') emit('logout');
@@ -521,12 +484,6 @@ function pick(fill = false) {
     return;
   }
   if (it.type !== 'row') return;
-  if (pickFn) {
-    const fn = pickFn;
-    pickCancel = null;
-    close(false);
-    return fn(it.row);
-  }
   if (!it.row.access.ok) return showWhy(it.row);
   runRow(it.row, { fill });
 }
@@ -539,7 +496,7 @@ function signInFromLine(act) {
   const step = rows.find((r) => r.key === 'action:stepIn');
   reopen = { query: input.value, user: lockState().user || '', at: Date.now() };
   if (act === 'stepIn' && step) return runRow(step);
-  close(false);
+  close();
   emit('login');
 }
 on('access', () => {
@@ -571,7 +528,7 @@ function back1() {
     draw();
     return;
   }
-  close(true);
+  close();
 }
 
 input.addEventListener('input', () => draw());
@@ -592,9 +549,9 @@ input.addEventListener('keydown', (e) => {
     return;
   }
   const c = chord(e);
-  if (c === 'alt+b' || c === 'alt+p') {
+  if (c === 'alt+p') {
     e.preventDefault();
-    if (!e.repeat && !pickFn && items[cur]?.type === 'row') (c === 'alt+p' ? pinRow : bookmarkRow)(items[cur].row);
+    if (!e.repeat && items[cur]?.type === 'row') pinRow(items[cur].row);
     return;
   }
   if ((c === 'alt+up' || c === 'alt+down') && items[cur]?.pinned && !input.value.trim()) {
@@ -615,7 +572,7 @@ input.addEventListener('keydown', (e) => {
   if (origin && !path.length && opensPalette({ value: input.value, key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey }, ch)) {
     e.preventDefault();
     const box = origin;
-    close(false);
+    close();
     box.value = ch;
     box.dispatchEvent(new Event('input', { bubbles: true }));
     box.focus();
@@ -635,7 +592,7 @@ list.addEventListener('click', (e) => {
   if (more) {
     mark();
     const row = items[cur]?.row;
-    if (row) menu.open(more, row, { pinned: pinnedKey(row.key), bookmarked: bookmarkedKey(row.key), canBookmark: !row.missing || bookmarkedKey(row.key) });
+    if (row) menu.open(more, row, { pinned: pinnedKey(row.key) });
     return;
   }
   pick(e.shiftKey);
@@ -688,15 +645,11 @@ function enter() {
   d.classList.add('bl-enter');
 }
 
-// pick(row): the Bookmarks editor's Add. Enter hands the row there and runs nothing. Grey rows do not show. cancel() runs when
-// the Palette closes with no row.
-export function openPalette({ from = null, pick = null, cancel = null } = {}) {
+export function openPalette({ from = null } = {}) {
   if (dlg.shown()) return;
   stopWatch();
   undoFirstPick();
   origin = from;
-  pickFn = pick;
-  pickCancel = pick ? cancel : null;
   back = document.activeElement;
   path = [];
   input.value = '';
@@ -716,23 +669,17 @@ export function openPalette({ from = null, pick = null, cancel = null } = {}) {
   });
 }
 
-// toBox: Esc from the top. The box that opened the Palette gets focus again, empty.
-function close(toBox) {
+// The box that opened the Palette gets focus again.
+function close() {
   if (!dlg.shown()) return;
   dlg.hide();
   fadeOut(dlg.root);
   why.hidden = true;
   picked = null;
-  const picking = !!pickFn;
-  pickFn = null;
   const to = origin || back;
   origin = back = null;
-  const cancel = pickCancel;
-  pickCancel = null;
-  if (cancel) return cancel();
-  // A picked row's action runs after this, so it can move the focus again: to a dialog or a field. A row picked for
-  // the Bookmarks editor leaves the focus to the editor.
-  if (toBox || !picking) giveBack(to);
+  // A picked row's action runs after this, so it can move the focus again: to a dialog or a field.
+  giveBack(to);
 }
 
 // Focus goes back to where it was before the Palette opened, else to Source on Home. So after an action the next keys
@@ -781,10 +728,10 @@ function giveBack(to) {
   document.addEventListener('keydown', keyOutside, true);
 }
 export const paletteOpen = () => dlg.shown();
-export const closePalette = () => close(false);
+export const closePalette = () => close();
 
 function togglePalette() {
-  if (dlg.shown()) return close(true);
+  if (dlg.shown()) return close();
   if (paletteRefusal()) return;
   closeOpenConfirm();
   closeShown();
@@ -821,9 +768,8 @@ document.addEventListener('keydown', (e) => boxKey(e, e.key), true);
 // A phone keyboard often names no key in keydown; the text it inserts is still known here.
 document.addEventListener('beforeinput', (e) => e.inputType === 'insertText' && boxKey(e, e.data), true);
 
-on('locking', () => close(false));
+on('locking', () => close());
 on('access', () => dlg.shown() && draw(true));
 on('presets', () => dlg.shown() && draw(true));
 on('filters', () => dlg.shown() && draw(true));
-on('bookmarks', () => dlg.shown() && mark());
 on('pins', () => dlg.shown() && draw(true));

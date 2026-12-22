@@ -1,6 +1,7 @@
-// Imports nothing, so tests can load it alone. chord(e) names a keystroke the same way everywhere; one set of listeners tracks html[data-shift] and html[data-alt].
+// Imports nothing, so tests can load it alone. chord(e) names a keystroke the same way everywhere.
 
-export const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+export const isMacPlatform = () => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+export const mac = isMacPlatform();
 
 // Letters and digits by e.code (Option+P is 'p', not 'π').
 function keyName(e) {
@@ -105,16 +106,4 @@ export function pickOrAdd(b, pick, add) {
     e.preventDefault();
     add();
   });
-}
-
-// Window blur clears both: the key-up of an Alt-Tab never arrives.
-const HELD = { shift: 'shiftKey', alt: 'altKey' };
-function held(e) {
-  const root = document.documentElement;
-  for (const [name, prop] of Object.entries(HELD)) root.toggleAttribute(`data-${name}`, !!e?.[prop]);
-}
-if (typeof document !== 'undefined' && document.addEventListener) {
-  document.addEventListener('keydown', held, true);
-  document.addEventListener('keyup', held, true);
-  globalThis.addEventListener?.('blur', () => held(null));
 }

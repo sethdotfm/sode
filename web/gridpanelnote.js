@@ -1,15 +1,19 @@
 // The chip and Clear button beside a Grid panel's Take button. The words come from pickNote
 // (gridpanelphone.js); Clear does what Esc does (gridpanelkeys.js clearAction).
 import { el, setTip } from './core.js';
+import { chipParts } from './gridpanelphone.js';
 
 const setText = (n, t) => {
-  if (n.firstChild.data !== t) n.firstChild.data = t;
+  const [shown, rest] = chipParts(t, document.documentElement.dataset.layout === 'phone');
+  if (n.firstChild.data !== shown) n.firstChild.data = shown;
+  if (n.lastChild.textContent !== rest) n.lastChild.textContent = rest;
+  setTip(n, rest && t);
   if (n.hidden === !!t) n.hidden = !t;
 };
 
 // host is the Levels box; before is the node they go in front of (the Take button). onClear runs on a press.
 export function clearNote(host, before, onClear) {
-  const chip = el('span', 'sode-chip sode-chip--sm sode-gridpanel__chip', document.createTextNode(''));
+  const chip = el('span', 'sode-chip sode-chip--sm sode-gridpanel__chip', document.createTextNode(''), el('span', 'bl-sr-only'));
   const note = el('div', 'sode-gridpanel__note', chip);
   note.setAttribute('role', 'status');
   const clear = el('button', 'bl-btn sode-gridpanel__clear', 'Clear');

@@ -1,0 +1,1 @@
+- Changed: History rows are lower. The level swatches in the Levels column are smaller, and the Before control is narrower, at each Density.

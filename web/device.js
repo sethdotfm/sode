@@ -3,6 +3,7 @@
 import { el, on, emit } from './core.js';
 import { PREFS, CACHE_KEY, PROFILE_CACHE_KEY, resolve, own, mine, cachedProfile } from './prefs.js';
 import { readJSON, writeJSON, readStr, writeStr, readTab } from './store.js';
+import './rolecolors.js';
 
 let globals = readJSON(CACHE_KEY);
 // {user, prefs} of the signed-in user, cached until the profile arrives. Used only while a session token is kept

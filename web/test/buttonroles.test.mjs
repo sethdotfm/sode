@@ -31,14 +31,18 @@ const ALLOW = {
   'gridpaneltake.js': { commit: 2, why: "the Grid panel's Take" },
   'panelview.js': { commit: 2, why: 'the Take cell of a Buttons panel' },
   'editorview.js': { commit: 1, why: "the panel editor's picture of a Take cell" },
-  'index.html': { commit: 3, danger: 1, why: 'Take, the Confirm take, Save of a filter set name; Clear History for everyone' },
+  'index.html': {
+    commit: 2,
+    danger: 1,
+    why: 'the Confirm take, Save of a filter set name; Clear History for everyone (the page Take is amber from desktop.js)',
+  },
   'panel.html': { commit: 1, why: 'the Confirm take of a panel page' },
   'panelmount.js': { commit: 1, why: 'the Confirm take of a panel page that has no panel.html markup' },
   'tiepicker.js': { commit: 2, why: 'the Take of the Tie line picker' },
   'tieconfirm.js': { commit: 2, why: 'the Take of the tie confirm page' },
   'mobilehistory.js': { commit: 2, why: "the phone's Undo and Redo sheet buttons (an Undo swipe is amber)" },
-  'bookmarkeditor.js': { commit: 1, why: 'Save while the Bookmarks have unsaved edits' },
-  'presets.js': { commit: 2, why: 'Save while a preset has unsaved edits; Save of a copy' },
+  'presetdialog.js': { commit: 1, danger: 1, why: 'Take of the selected preset (its Save is plain, owner 2026-12-21); the armed Delete of a preset' },
+  'presetsave.js': { commit: 1, why: 'Save in the Save as preset dialog' },
   'filters.js': { commit: 2, why: 'Save while a filter set has unsaved edits' },
   'settingssave.js': { commit: 3, why: 'Save while Settings has unsaved edits' },
   'savereview.js': { commit: 5, why: 'Save and Save and reconnect in the Settings save review' },
@@ -64,6 +68,7 @@ const ALLOW = {
   'editorpagebar.js': { danger: 1, why: 'Delete a page and its cells' },
   'keyview.js': { danger: 2, why: 'the armed Revoke of an API key' },
   'panelslist.js': { danger: 1, why: 'the armed Delete of a panel' },
+  'profiles.js': { danger: 1, why: 'the armed Remove of a preset or a filter set in a Profile' },
   'users.js': { danger: 2, why: 'the armed Remove of a user' },
 };
 
@@ -89,13 +94,16 @@ const ICON_ALLOW = {
   'inbox.js': { n: 1, why: "the kit's toast close (llms.txt Toast) is small" },
   'panelwatch.js': { n: 1, why: "the kit's toast close (llms.txt Toast) is small" },
   'gridpanelfindbox.js': { n: 1, why: 'the find steps inside the Grid field find input' },
-  'index.html': { n: 2, why: 'the raised + of the patch boxes (desktop and phone), in line with Take and Clear' },
+  'index.html': {
+    n: 4,
+    why: "the raised Grid button and + of the patch boxes (+ on the phone too), in line with Take and Clear; the phone's Save as preset, the kit's default button beside Go",
+  },
+  'presetsave.js': { n: 1, why: "a History Group's Save as preset: Save as preset is the kit's default button in each place (owner's brief)" },
   'panel.html': { n: 3, why: "the panel page's Kiosk, Full screen and Full width: the bar stays as high as the Lock chip, so the title is on its centre line" },
   'pinshow.js': { n: 1, why: 'the Show PIN eye fits inside the input group of a PIN box' },
   'orderedlist.js': { n: 1, why: 'row tools of the windowed editor lists: a taller row shows fewer rows' },
   'editorgridlist.js': { n: 1, why: 'the tool bar of the Grid editor lists, in step with their rows' },
   'editorrouterlist.js': { n: 1, why: 'the tool bar of the Grid editor router list, in step with its rows' },
-  'settingsform.js': { n: 1, why: 'the Level colors picker beside its hex box: a raised button, as the + beside a patch box, since it is no toolbar icon' },
 };
 
 test('an icon-only button is bl-btn--ghost bl-btn--icon, with no size modifier', () => {

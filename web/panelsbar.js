@@ -7,6 +7,7 @@ import { connBox, paintConn } from './connview.js';
 import { keyLabel, ariaKeys } from './keys.js';
 import { HOME_CHORD } from './homekeyrules.js';
 import { setOffline } from './windowstate.js';
+import { guardNext } from './pressguard.js';
 
 // core.js's on() has no unsubscribe, so one subscription paints every bar's status. A page whose bar makes its own
 // status also gets the Lost link banner, #conn-down, and the offline window state. Home draws its own banner
@@ -51,7 +52,9 @@ function panelsLink() {
 function guard(a, leave) {
   a.addEventListener('click', (e) => {
     if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-    if (!leave(a.getAttribute('href'))) e.preventDefault();
+    if (leave(a.getAttribute('href'))) return;
+    e.preventDefault();
+    guardNext(e);
   });
 }
 
@@ -75,8 +78,8 @@ function paletteButton() {
   return n;
 }
 
-// The bar's buttons in display order: first, Panels (with panels), Palette, settings. first is Home's Grid button, else
-// the Home link. settings is Home's own button, else a link (settings.js opens the view at #settings). leave is the
+// The bar's buttons in display order: first, Panels (with panels), Palette, settings. first is false on Home, else the
+// Home link. settings is Home's own button, else a link (settings.js opens the view at #settings). leave is the
 // page's unsaved-edits rule (paneleditor.js); it guards only the links made here.
 export function barLinks({ panels = false, leave = null, first = null, settings = null } = {}) {
   const link = (a) => {

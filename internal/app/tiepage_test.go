@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"testing"
 	"time"
+
+	"github.com/sethdotfm/sode/internal/logstore"
 )
 
 // pageTieTake sends the main page's tieTake for routes and gives its answer.
@@ -145,12 +147,14 @@ func TestPageTieTakeActsAsThePage(t *testing.T) {
 					t.Errorf("entry %d: client %q actor %+v browserOf %q, want %q as a plain take", e.ID, e.Client, e.Actor, e.BrowserOf, want)
 				}
 			}
+			isSent := func(r logstore.Sent) bool { return r.Kind == kindCommand && r.Why == "take" && r.Result == "sent" }
+			rows := waitLoggedMatch(t, a, 2, isSent)
 			sent := 0
-			for _, r := range waitLogged(t, a, 2) {
+			for _, r := range rows {
 				if r.Kind == kindAPI {
 					t.Errorf("api row %+v", r)
 				}
-				if r.Kind == kindCommand && r.Why == "take" && r.Result == "sent" {
+				if isSent(r) {
 					sent++
 					if r.By != want {
 						t.Errorf("row by %q, want %q", r.By, want)

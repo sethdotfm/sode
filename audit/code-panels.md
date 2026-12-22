@@ -137,7 +137,7 @@ Files: `git diff 793cbb4b origin/integration/overnight -- web/gridpanel.css web/
 
 What "restore the old Grid look" means concretely (O5):
 1. Bring back the patch field: sunken fill and the crosshair gradients on `.sode-gridpanel__body`, and make crosspoints transparent and borderless again (no kit button chrome). A crosspoint must stop being `bl-btn`, or a Grid-owned class must strip the kit's fill, rim, radius and shadow on it. The pinned-band redraw rules come back too.
-2. Names: flat tile, role color mixed 45% into the control surface, 1px base-color gap border, square corners, role bar by inset shadow (bottom for sources, left for destinations), `text-sm` medium. Today the markup gives solid role fills and 8px corners.
+2. Names: flat tile, role color mixed 45% into the control surface, 1px base-color gap border, corners of the kit control radius (owner, 2026-12-20, replaces square), role bar by inset shadow (bottom for sources, left for destinations), `text-sm` medium. Today the markup gives solid role fills and 8px corners.
 3. Corner labels: solid role fill, uppercase, bold xs, source word read bottom-up.
 4. Picked: solid role color with a 2px strong ring (replaces `bl-btn--selected`). Found: the old amber, unless color-roles now says accent (comment in gridpanel.css:530 says accent on purpose).
 5. Deck: raised fill and light rule under it.

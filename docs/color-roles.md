@@ -28,6 +28,8 @@ The style-repair phases bring the code to these rules. Where the code differs no
 
 The Communication Log (`/log`) and later monitoring pages show no identity fills, only state colors. A level swatch with its label is the one exception.
 
+An Administrator can choose the Source, Destination and Take colors and a Preset color in Look and feel > Role colors (ADR 0014 addendum, 2026-12-20). A chosen Source, Destination or Take color takes the place of the kit's token wherever that token shows. So the roles above stay the same: Take is still every Take and an unsaved Save. A chosen Preset color fills an idle Preset square on the panel pages and is the role strip of a preset chip. Words on a chosen fill are black or white, whichever reads at 4.5:1 or more. Grid names keep the Grid's mix of the role color into the control fill, now with the chosen color. They take the ink for that fill. A blank color keeps the kit's look. State colors do not change: a viewed square or name keeps `--bl-view`, and a current or routed one keeps `--bl-confirm`, whatever the Role colors are. A Preset square with no preset keeps the kit's disabled look. A display square on a Buttons panel can have a Cell color of its own (the editor's Cell tab). The display squares are Current Source, Panel Name, Instance Name, Page Name and Info. Muted mixes it into the control fill and Saturated fills with it, with black or white words. No Role color applies to these squares, so their own color always wins. The owner accepted this on 2026-12-21 (ADR 0014 addendum).
+
 Level colors are identity, and level 1's default green is a stated exception to "Green is routed only" (decision G4). A level color is not a state, so a green level 1 does not say that anything is routed.
 
 ## State
@@ -101,7 +103,7 @@ Every button is a Belay Lab UI button as it is (ADR 0014, "Kit wins everywhere",
 | Job | Class | Rule |
 |---|---|---|
 | Main action of a form or dialog | `bl-btn` | The default plate |
-| Take | `bl-btn--commit` | Every Take, and Save while edits are unsaved. Never on a disabled button |
+| Take | `bl-btn--commit` | Every Take with a route to take, and Save while edits are unsaved (not the Presets dialog's Save, see below). Never on a disabled button. The main page's Take with empty boxes is a plain `bl-btn` (owner, 2026-12-21) |
 | Positive finish of a task | `bl-btn--ok` | Only for a finish, such as Approve, Send or Finish |
 | Irreversible action | `bl-btn--danger` | Only for an action that cannot be undone |
 | Cancel | `bl-btn--outline` | Cancel only |
@@ -112,7 +114,7 @@ Every button is a Belay Lab UI button as it is (ADR 0014, "Kit wins everywhere",
 
 - `bl-btn` (raised grey): the default. A button that only opens something, steps through a flow or saves nothing.
 - `bl-btn--outline`: Cancel.
-- `bl-btn--commit` (amber): applies unsaved changes, and every Take. It is never on a disabled button. A Save is `bl-btn--commit` while changes are unsaved and a plain `bl-btn` when nothing is unsaved (Settings, Presets, Bookmarks, the Filters dialog). The panel editor's Save and Retry save are `bl-btn--commit` whenever they take a press. A failed save shows in red in the note, not on the button.
+- `bl-btn--commit` (amber): applies unsaved changes, and every Take. It is never on a disabled button. A Save is `bl-btn--commit` while changes are unsaved and a plain `bl-btn` when nothing is unsaved (Settings, the Filters dialog). The Presets dialog's Save is always a plain `bl-btn`, because it is beside Take and sends nothing (owner, 2026-12-21). The panel editor's Save and Retry save are `bl-btn--commit` whenever they take a press. A failed save shows in red in the note, not on the button.
 - `bl-btn--ok` (green, `--bl-confirm`): completes a task. Examples are Approve, Add (a preset from History or the patch boxes), Make key, Send, Export, Copy, Copied and Assign. Open Sode at the end of setup is green too. Finish in the setup wizard and the Lock's Sign in key are green too. The owner must confirm this second job for green (ADR 0014 addendum).
 - `bl-btn--danger` (red): an action that cannot be undone. The owner must confirm this second job for red (ADR 0014 addendum). The files that use it:
   - `web/editorlib.js`: Delete an icon from the library.
@@ -121,6 +123,8 @@ Every button is a Belay Lab UI button as it is (ADR 0014, "Kit wins everywhere",
   - `web/panelslist.js`: the armed Delete of a panel (Press again to delete).
   - `web/keyview.js`: Confirm revoke of an API key.
   - `web/myclients.js`: Confirm remove of one of My API clients (it deletes the client and its keys at once).
+  - `web/presetdialog.js`: Delete a preset in the Presets dialog (the armed Delete, Confirm delete).
+  - `web/profiles.js`: Confirm remove of a preset or a filter set in a Profile.
   - `web/users.js`: Confirm remove of a user in Manage users (the armed Remove).
   - `web/index.html`: Clear History for everyone (Settings > Look and feel > History).
 - `bl-btn--ghost`: a quiet button with no plate, such as an icon in a toolbar.
@@ -139,7 +143,7 @@ Panel pages (`/panels/<id>`, the Grid panel and the panel editor) keep their col
 | Staged destination, pending source | The pulse from `--bl-view-idle` to half `--bl-view`, with a `--bl-view` ring and the text color. A staged source is orange as its destination is, never routed green, so staged and routed differ by color and not only by the check mark | The ring, "staged" |
 | Grid popup on the main page | Not a panel page: names with role bars and no fills (decision G1) | The names and the role bars |
 | Grid panel crosspoints | Bare crosspoints on the sunken patch field with a thin crosshair, no role color at rest (decision O5). A Via has the `--bl-tieline` mark. A routed crosspoint is its pie alone: the `--bl-current-idle` tint has the source sage's hue, so it is not used. A protected destination's row is a grey band of the field | The crosspoint's routing marks; the pie of a routed crosspoint |
-| Grid panel source and destination bars | Flat bars: the role color (`--bl-source`, `--bl-dest`) mixed into the control fill, with a role bar on the grid edge. A picked name is the solid role color with a ring. The corner words have `bl-rolebar--source` and `bl-rolebar--dest` | The bar's words, "Sources" and "Destinations" |
+| Grid panel source and destination bars | Bars with the kit control radius (owner, 2026-12-20): the role color (`--bl-source`, `--bl-dest`) mixed into the control fill, with a role bar on the grid edge. A picked name is the solid role color with a ring. The corner words have `bl-rolebar--source` and `bl-rolebar--dest` | The bar's words, "Sources" and "Destinations" |
 | Panel editor's selected squares | The accent ring (`--bl-accent`), inside the square | The Cell tab's heading, such as "3 Source cells selected" |
 | Take cell and Take button | `--bl-commit` (amber), with the armed pulse | The word Take |
 | Grid panel level pie | The Level colors setting, as the level picks | The level picks' labels |

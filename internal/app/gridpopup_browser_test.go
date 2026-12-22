@@ -121,11 +121,11 @@ func TestChromeMainGridPopup(t *testing.T) {
 	b.waitFor("Ctrl+e opens the popup", shown)
 	b.waitFor("the cursor is on the row's crosspoint", cursor+` === '6,2'`)
 	b.waitFor("reopened, the routes still show as staged", staged(2, 6))
-	b.waitFor("no help line, its keys in the dialog's description; at the right the staged badge, Clear, Take and Close", `(() => {
+	b.waitFor("no help line, its keys in the dialog's description; at the right the staged badge, Clear, Save as preset, Take and Close", `(() => {
 		const q = (s) => document.querySelector('#grid-pop ' + s);
 		if (q('.sode-gridpop__help') || !/^Esc or .+ closes the grid\./.test(q('[role=dialog]').getAttribute('aria-description'))) return false;
-		const [n, c, k, x] = ['#panel-staged', '.sode-gridpop__clear', '.sode-gridpop__take', '.sode-gridpop__close'].map((s) => q(s).getBoundingClientRect());
-		return n.right <= c.left && c.right <= k.left && k.right <= x.left && x.left - n.right < 300;
+		const [n, c, v, k, x] = ['#panel-staged', '.sode-gridpop__clear', '.sode-gridpop__save', '.sode-gridpop__take', '.sode-gridpop__close'].map((s) => q(s).getBoundingClientRect());
+		return n.right <= c.left && c.right <= v.left && v.right <= k.left && k.right <= x.left && x.left - n.right - v.width < 300;
 	})()`)
 	// The count is the small Sode chip (ADR 0015).
 	b.waitFor("the count is the Sode chip, on Take's centre line", `(() => {
@@ -187,7 +187,8 @@ func TestChromeMainGridPopup(t *testing.T) {
 	b.waitFor("the search box holds the text", `document.querySelector('#grid-pop .sode-gridpanel__find-input').value === 'src 1'`)
 	b.eval(`document.querySelector('#grid-pop .sode-gridpanel__scroll').focus(); true`)
 	left := b.eval(`new Promise((r) => setTimeout(() => r(document.querySelector('#grid-pop .sode-gridpanel__scroll').scrollLeft), 1600))`).(float64)
-	realKey(b, "Escape", "Escape", 27)
+	// Ctrl+E, since Esc clears the search before it closes.
+	realKeyMods(b, "e", "KeyE", 69, modCtrl)
 	b.waitFor("closed", `document.getElementById('grid-pop').hidden`)
 	for _, id := range []string{"src", "dst"} {
 		b.eval(`document.getElementById('` + id + `').focus(); true`)
@@ -201,8 +202,15 @@ func TestChromeMainGridPopup(t *testing.T) {
 	if got := b.eval(`document.querySelector('#grid-pop .sode-gridpanel__scroll').scrollLeft`).(float64); got != left {
 		t.Errorf("reopened at scrollLeft %v, want %v as left", got, left)
 	}
+	popBox := `document.querySelector('#grid-pop .sode-gridpanel__find-input')`
+	b.eval(popBox + `.focus(); true`)
 	realKey(b, "Escape", "Escape", 27)
-	b.waitFor("closed again", `document.getElementById('grid-pop').hidden`)
+	b.waitFor("Esc in the box goes to the grid's keys and keeps the search", `!document.getElementById('grid-pop').hidden && `+popBox+`.value === 'src 1' && `+
+		`document.activeElement === document.querySelector('#grid-pop .sode-gridpanel__scroll')`)
+	realKey(b, "Escape", "Escape", 27)
+	b.waitFor("the next Esc clears the search", `!document.getElementById('grid-pop').hidden && `+popBox+`.value === ''`)
+	realKey(b, "Escape", "Escape", 27)
+	b.waitFor("the next Esc closes", `document.getElementById('grid-pop').hidden`)
 
 	// With the boxes empty, a press stages at the main page's levels and the main Take sends it.
 	b.eval(`(() => { const i = document.getElementById('lvl'); i.focus(); i.value = '3'; i.dispatchEvent(new Event('input', { bubbles: true })); i.blur(); return true; })()`)

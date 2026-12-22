@@ -19,6 +19,7 @@ import {
   ownerSections,
 } from './panelpushrules.js';
 import { focusBox } from './dialogkeys.js';
+import { guardNext } from './pressguard.js';
 
 const JSON_HEAD = { 'Content-Type': 'application/json' };
 const post = (api, path, body) => api(path, { method: 'POST', headers: JSON_HEAD, body: JSON.stringify(body ?? {}) });
@@ -40,8 +41,9 @@ export function openPush(panel, ctx) {
   const say = (t) => (note.textContent = t);
 
   const targets = el('div', 'sode-ov__people');
-  const pushBtn = btn('', [icon('send'), ' Push']);
+  const pushBtn = btn('sode-ov__push', [icon('send'), ' Push']);
   const pushHint = el('p', 'bl-hint sode__hint');
+  pushHint.setAttribute('role', 'status');
   const pushTab = el(
     'div',
     'sode-ov__tabbody',
@@ -91,7 +93,7 @@ export function openPush(panel, ctx) {
   const setSel = el('select', 'bl-select');
   setSel.setAttribute('aria-label', 'Checkpoint set');
   const setPush = btn('', [icon('send'), ' Push set']);
-  const setDel = btn('bl-btn--ghost', [icon('trash-2'), ' Delete set']);
+  const setDel = btn('bl-btn--ghost sode-ov__delete-set', [icon('trash-2'), ' Delete set']);
   const setHint = el('p', 'bl-hint sode__hint');
   const nameIn = el('input', 'bl-input');
   nameIn.setAttribute('aria-label', 'Set name');
@@ -250,8 +252,9 @@ export function openPush(panel, ctx) {
       ctx.onDone(text);
     }),
   );
-  setDel.addEventListener('click', () => {
+  setDel.addEventListener('click', (e) => {
     if (!armed) {
+      guardNext(e);
       armed = true;
       return sync();
     }

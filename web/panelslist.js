@@ -31,6 +31,7 @@ import { sendCopy } from './sendcopy.js';
 import { layout, onLayout } from './layout.js';
 import { desktopOnly } from './desktoponly.js';
 import { statusBadge, panelStatus } from './brokenbadge.js';
+import { guardNext } from './pressguard.js';
 
 const DISARM_MS = 5000;
 const S = { panels: [], cur: '', armed: '', filter: '', me: '', trusted: false, loaded: false };
@@ -315,11 +316,12 @@ async function load(pick) {
   draw();
 }
 
-async function act(kind, id) {
+async function act(kind, id, e) {
   try {
     if (kind === 'delete') {
       const step = deleteStep(S.armed, id);
       S.armed = step.armed;
+      if (step.armed) guardNext(e);
       clearTimeout(disarm);
       if (step.armed) disarm = setTimeout(() => ((S.armed = ''), draw()), DISARM_MS);
       if (!step.go) return draw();
@@ -412,7 +414,7 @@ export function runPanelsList() {
       return draw();
     }
     const b = e.target.closest('[data-act]');
-    if (b) act(b.dataset.act, b.dataset.id);
+    if (b) act(b.dataset.act, b.dataset.id, e);
   });
   on('access', (a) => {
     S.me = a.user || '';

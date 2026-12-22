@@ -1,0 +1,1 @@
+- Fixed: The Select All button in the Levels box keeps one size when its words change to Select None, at every Scale and Density.

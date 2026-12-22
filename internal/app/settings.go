@@ -15,12 +15,10 @@ import (
 
 var errInsecureSave = errors.New("to turn on Require HTTPS, save from a request that came over HTTPS through a trusted proxy. This stops a lock-out. Open Sode through your HTTPS address and save again")
 
-// A set keeps its id through a rename, so bookmarks keep their key and only the stored label follows.
+// A set keeps its id through a rename, so what names it keeps working.
 func (a *App) SaveFilterSets(c *client, sets []config.FilterSet) error {
 	return a.saveList(c, func(cur *config.Config) error {
-		was := cur.FilterSets
 		cur.FilterSets = config.WithFilterSetExtras(sets, cur.FilterSets)
-		cur.Bookmarks = config.RenamedSetBookmarks(cur.Bookmarks, "global", was, cur.FilterSets)
 		return nil
 	})
 }
@@ -184,26 +182,18 @@ func (a *App) commit(mutate func(*config.Config) error, o commitOpts) error {
 	return nil
 }
 
-// commitListsMu sends a message for each list saved apart that changed, when no hello went. A filter set or preset
-// rename moves the label of Everyone's bookmarks on it. Thus those two messages carry the bookmarks. A bookmarks
-// message goes only when neither of them went. Caller holds mu.
+// commitListsMu sends a message for each list saved apart that changed, when no hello went. Caller holds mu.
 func (a *App) commitListsMu(old, nw config.Config) {
 	changed := func(x, y any) bool {
 		bx, _ := json.Marshal(x)
 		by, _ := json.Marshal(y)
 		return !bytes.Equal(bx, by)
 	}
-	marks := false
 	if changed(old.FilterSets, nw.FilterSets) {
-		a.broadcast(filterSetsMsg{T: "filterSets", Sets: nw.FilterSets, Bookmarks: nw.Bookmarks})
-		marks = true
+		a.broadcast(filterSetsMsg{T: "filterSets", Sets: nw.FilterSets})
 	}
 	if changed(old.Presets, nw.Presets) {
-		a.broadcast(presetsMsg{T: "presets", Presets: nw.Presets, Bookmarks: nw.Bookmarks})
-		marks = true
-	}
-	if !marks && changed(old.Bookmarks, nw.Bookmarks) {
-		a.broadcast(bookmarksMsg{T: "bookmarks", Bookmarks: nw.Bookmarks})
+		a.broadcast(presetsMsg{T: "presets", Presets: nw.Presets})
 	}
 	if changed(old.TieLines, nw.TieLines) {
 		a.broadcast(tieLinesMsg{T: "tieLines", TieLines: nw.TieLines})

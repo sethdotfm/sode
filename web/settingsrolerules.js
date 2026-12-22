@@ -12,6 +12,7 @@ export const SECTION_ROLES = Object.freeze({
   'everyone-defaults': TRUSTED,
   history: TRUSTED,
   'level-colors': ADMIN_SHOWN,
+  'role-colors': ADMIN_SHOWN,
   confirm: ADMIN_SHOWN,
   routers: ADMIN_SHOWN,
   'tie-lines': ADMIN_HIDDEN,
