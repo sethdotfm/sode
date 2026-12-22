@@ -2,9 +2,10 @@
 
 | # | stream | status | branch | notes |
 |---|---|---|---|---|
-| #1023 | 1 keys | todo | | brief 2026-12-21 in body |
-| #1024 | 1 keys | todo | | brief 2026-12-21 in body; blocked by #1023 |
-| #1025 | 1 keys | todo | | brief 2026-12-21 in body; blocked by #1024 |
+| #1023 | 1 keys | merged | presets/keys | brief 2026-12-21 in body; b6bc4085 |
+| #1024 | 1 keys | merged | presets/keys | brief 2026-12-21 in body; a28b117c |
+| #1025 | 1 keys | merged | presets/keys | brief 2026-12-21 in body; 91e9d034 |
+| #1029 | - | skipped | presets/dialog | brief body; labelled after planning (03:44 UTC) and already being built by another session in draft PR #1030 on presets/dialog, so not started here. Question for the owner: should #1030 continue as is, given it builds on #1024's Key field? |
 | #1017 | - | deferred | | built in #1022, merged into integration/overnight; brief body |
 | #750 | - | deferred | | built in #1022, merged into integration/overnight; brief 2026-12-21 |
 | #1018 | - | deferred | | built in #1022, merged into integration/overnight; brief body |
