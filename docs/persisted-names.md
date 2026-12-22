@@ -223,18 +223,29 @@ These carry no word from an `_Avoid_` line, so nothing is owed.
 
   `hideText` is true to hide the text under artwork, false only to show it against the item's Default artwork, and removed to follow the default. Level subsets show as lit level buttons in the editor (the main page's picker), and the stored `levels` stay as before (removed for every level). `art` holds `icon:<name>`, `lib:<id>` (an Icon library icon; an id the library does not hold saves and draws nothing) or an artwork id. `artB` is Icon B, one of `0` to `16` or `A` to `Z`, drawn beside Icon A. It is removed when cleared, and a cell without it loads as before.
 
-## Preset keys (new, no retired word)
+## Presets strip order (new, no retired word)
 
-The owner approved `presetKeys` and `sode-preset-keys` on the Presets rework (phase 2). GLOSSARY.md, Preset key. Some names below follow from that change, but the owner did not name them. These are `presetKeysResult`, the Communication Log reason `presetKeys`, and `presetKeys` in presets.yaml and browser.yaml. They wait for the owner to confirm them.
+The owner chose "Pinned + order, as Nov 4" and "each person's order" on the Presets rework (2026-12-22). GLOSSARY.md, Presets strip order. The names below follow from that choice, but the owner did not name them. They wait for the owner to confirm them.
 
-- Config key `presetKeys` in `config.yaml`, the hello and the `presets` message: Everyone's key map, a list of `key` (1 to 9) and `preset` (`preset:<scope>:<id>`). The same key on the profile (`Profile.presetKeys`, users.yaml and the `profile` message) is the Me map. A Me map is never in the hello.
-- Socket message `presetKeys` both ways (Everyone's map, a Trusted user or an Administrator), its answer `presetKeysResult`, and `presetKeys` on `profileSave`. The Communication Log reason `presetKeys`.
-- `localStorage` key `sode-preset-keys`: This browser's key map, in the same form.
-- Export file: `presetKeys` in presets.yaml (Everyone's, for the presets in the file), in the profile (Me) and in browser.yaml (This browser).
+- Profile key `presetOrder` (`Profile.presetOrder` in `config.yaml` `users[].profile`, users.yaml, the `profile` message and `profileSave`): a signed-in user's strip order. It is a list of `preset` (`preset:<scope>:<id>`) and `strip` (true or false). It is never in the hello.
+- `localStorage` key `sode-preset-order`: a Guest's strip order, in the same form. The v1 key of that name held another form, and the first v2 load clears it.
+- Export file: `presetOrder` goes in the profile, in users.yaml and in the own export's Profile. browser.yaml does not carry a Guest's order.
+
+## Removed preset key maps
+
+The owner removed the preset key maps on the Presets rework (2026-12-22), before a release. The Presets strip order took their place. Nothing converts an old value.
+
+| Removed name | Where | What happens to an old value |
+| --- | --- | --- |
+| `presetKeys` | `config.yaml`, the hello's `cfg`, the `presets` message | `config.yaml` loads it as nothing and no later write carries it (`retiredKeys` in `internal/config/keepextra.go`) |
+| `presetKeys` of a profile | `config.yaml` (`users[].profile`), the `profile` message, `profileSave` | as the config key (`retiredProfileKeys`) |
+| `presetKeys`, `presetKeysResult` | socket messages | the server has no rule for them; the Communication Log reason `presetKeys` goes too |
+| `sode-preset-keys` | `localStorage` | nothing reads it |
+| `presetKeys` in presets.yaml, browser.yaml and a profile | the export file | an import drops it: an unknown key of presets.yaml or users.yaml, and a key of browser.yaml that the page does not read |
 
 ## Removed lists of links
 
-The owner approved these removals on the Presets rework (phase 2). Two of them follow from the approved removals, but the owner did not name them. These are the export file category and the key in the `filterSets` message. They wait for the owner to confirm them. Preset keys took the place of the three lists (GLOSSARY.md, Preset key). v2 reads no old value, so nothing converts them. Web addresses in the lists have no new place yet.
+The owner approved these removals on the Presets rework (phase 2). Two of them follow from the approved removals, but the owner did not name them. These are the export file category and the key in the `filterSets` message. They wait for the owner to confirm them. The Presets strip took the place of the three lists (GLOSSARY.md, Presets strip order). v2 reads no old value, so nothing converts them. Web addresses in the lists have no new place yet.
 
 | Removed name | Where | What happens to an old value |
 | --- | --- | --- |
