@@ -1,7 +1,7 @@
 // The Grid panel body of a panel run (panelrun.js). It reads and sends only through ctx, the run's /api/v1 adapter.
 // So another adapter can drive the same view. ctx is panelrun.js's: { ui, art, embedded, page, id, call, callJSON, post,
 // poll, ready, instance, keyed, touched }. The main page's Grid popup (gridpopup.js) is an adapter with no saved panel.
-// It gives confirm(routes, { warnings, onSent }), asking(), shown(), undo() and onStage(staged) in place of an id and post.
+// It gives confirm(routes, { warnings, out, onSent }), asking(), shown(), undo() and onStage(staged) in place of an id and post.
 // gridpanelmode.js says which parts the body then has. An adapter's optional pressMode() gives a press policy
 // (gridpaneladd.js) or null. A policy takes the presses, and then nothing is staged or sent.
 // The rules are pure modules (gridpanel*.js); this file joins them to the DOM.
@@ -25,7 +25,7 @@ import {
 import { createPicks, pickName, pickCount, dropPicks, diagonal, extendPick, dragPick, enterGrid } from './gridpanelpick.js';
 import { pieOn, otherRouterLevels } from './gridpanellevels.js';
 import { viaOn, viaText } from './viarules.js';
-import { otherSources, otherText, stageable, skippedText, refusalText, leftOut, keepLive, leftOutText, leftOutLine } from './gridpanelrights.js';
+import { otherSources, otherText, stageable, skippedText, refusalText, leftOut, keepLive, leftOutText, leftOutLine, leftOutPart } from './gridpanelrights.js';
 import { gridKeyAction, findBoxAction, clearAction } from './gridpanelkeys.js';
 import { sourceJump, holderJump, jumpText } from './gridpaneljump.js';
 import { stageUndo, leaveUndo, afterUndo, undoText } from './gridpanelundo.js';
@@ -445,7 +445,8 @@ export function gridBody(ctx, first) {
     st = keepLive(st, world());
     const routes = confirmRoutes(st);
     if (routes && !ask) return send({ routes, left: leftOutText(was, names) });
-    if (routes) openTake({ ...planOf(routes, names, tally), routes, warnings: was.map((r) => leftOutLine(r, names)) });
+    if (routes)
+      openTake({ ...planOf(routes, names, tally), routes, warnings: was.map((r) => leftOutLine(r, names)), out: was.map((r) => leftOutPart(r, names)) });
     else if (was.length) note = noteOf(leftOutText(was, names));
     render();
   }
@@ -477,6 +478,7 @@ export function gridBody(ctx, first) {
       const sent = st.staged;
       ctx.confirm(routes, {
         warnings: was.map((r) => leftOutLine(r, names)),
+        out: was.map((r) => leftOutPart(r, names)),
         onSent() {
           if (st.staged !== sent) return;
           st = afterTake(st, null);
@@ -888,6 +890,12 @@ export function gridBody(ctx, first) {
       render();
     },
     openConfirm,
+    // What the page's Confirm would get now, with nothing changed: { routes, warnings, out }, routes null when no
+    // staged route applies (Save as preset, gridpopup.js).
+    peek() {
+      const was = leftOut(st, world());
+      return { routes: confirmRoutes(keepLive(st, world())), warnings: was.map((r) => leftOutLine(r, names)), out: was.map((r) => leftOutPart(r, names)) };
+    },
     say,
     drop() {
       clearStep('drop');

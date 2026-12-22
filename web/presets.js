@@ -13,8 +13,8 @@ import { browserPresets, profilePresets } from './editortargets.js';
 import { labeled } from './widgets.js';
 import { modal } from './modal.js';
 import { itemLinkBox } from './itemlinkview.js';
-import { saveAsName } from './exportfmt.js';
-import { scopeLabel, scopeOptions } from './scopes.js';
+import { saveAsName, NAME_MAX } from './exportfmt.js';
+import { scopeLabel, scopeOptions, presetScope } from './scopes.js';
 import { carryNames } from './presetref.js';
 import { presetStatus } from './brokenview.js';
 import { STATUS_TEXT } from './brokenrules.js';
@@ -131,11 +131,12 @@ on('presets', () => {
 const pick = el('select', 'bl-select');
 pick.setAttribute('aria-label', 'Preset');
 const nameIn = el('input', 'bl-input');
-nameIn.maxLength = 32;
+nameIn.maxLength = NAME_MAX;
 nameIn.autocomplete = 'off';
 const scopeIn = el('select', 'bl-select');
 scopeIn.setAttribute('aria-label', 'Save for');
 const scopeOpts = () => scopeOptions(!!profileName()).map(([id, label]) => new Option(label, id));
+const startScope = () => presetScope(!!profileName());
 scopeIn.append(...scopeOpts());
 const rowsBox = el('div', 'sode__preset-rows');
 const noteEl = el('span', 'bl-hint sode__hint');
@@ -145,7 +146,7 @@ const saveBtn = btn('', 'Save', () => save());
 const linkUI = itemLinkBox();
 const saveAsBtn = btn('', 'Save as…', () => askSaveAs());
 const asName = el('input', 'bl-input');
-asName.maxLength = 32;
+asName.maxLength = NAME_MAX;
 asName.autocomplete = 'off';
 const asScope = el('select', 'bl-select');
 asScope.setAttribute('aria-label', 'Save the copy for');
@@ -302,7 +303,7 @@ function load(s) {
   discard = false;
   cur = s
     ? { id: s.id, was: s.items, scope: s.scope, from: s.scope, old: s.name, name: s.name, items: s.items.map(rowFromItem) }
-    : { id: '', was: [], scope: 'local', from: '', old: '', name: '', items: [blankRow()] };
+    : { id: '', was: [], scope: startScope(), from: '', old: '', name: '', items: [blankRow()] };
   renderEditor();
 }
 
@@ -657,7 +658,7 @@ function saveThere(b) {
 
 function askSaveAs() {
   asScope.replaceChildren(...scopeOpts());
-  asScope.value = 'local';
+  asScope.value = startScope();
   asName.value = saveAsName(cur.name, cur.old ? cur.from : '');
   asName.classList.remove('bl-input--invalid');
   asRow.hidden = false;
@@ -668,7 +669,7 @@ function closeSaveAs() {
   saveAsBtn.focus();
 }
 function saveAs() {
-  const name = asName.value.trim().slice(0, 32);
+  const name = asName.value.trim().slice(0, NAME_MAX);
   const dest = asScope.value;
   const bad = (msg) => {
     asName.classList.add('bl-input--invalid');

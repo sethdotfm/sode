@@ -70,7 +70,7 @@ const composerFitJS = `(() => {
 	// A blank band across the whole composer: the space between the parts, top to bottom, is never over the kit's space-6.
 	const tok = (v) => { const t = getComputedStyle(form).getPropertyValue(v).trim(); return parseFloat(t) * (t.endsWith('rem') ? parseFloat(getComputedStyle(document.documentElement).fontSize) : 1); };
 	const space = tok('--bl-space-6');
-	const spans = [...form.querySelectorAll('.sode__box-head:not([aria-hidden]) > .sode__label, [data-last] > *, .sode__input, #flip, #dst-add, #patch, #clear-all, #lvl-pick, #lvl-all, .sode__menu-all > .bl-btn, .sode__box-router, .sode__under, .sode__chips')]
+	const spans = [...form.querySelectorAll('.sode__box-head:not([aria-hidden]) > .sode__label, [data-last] > *, .sode__input, #flip, #dst-add, #save-preset, #patch, #clear-all, #lvl-pick, #lvl-all, .sode__menu-all > .bl-btn, .sode__box-router, .sode__under, .sode__chips')]
 		.filter(shown).map(r).sort((a, b) => a.top - b.top);
 	let low = spans.length ? spans[0].bottom : 0;
 	for (const b of spans) {
@@ -118,7 +118,7 @@ const composerFitJS = `(() => {
 		const room = r(bar.closest('.sode__under'));
 		if (rc.some((b) => b.right > room.right + 0.5)) out.push(at + ': strip runs past its column');
 	}
-	const parts = [...form.querySelectorAll('.sode__box-head:not([aria-hidden]) > .sode__label, [data-last] .sode__last:not(.sode__next, .sode__next-size), [data-last] .sode__next-slot, .sode__input, #flip, #dst-add, #patch, #clear-all, #lvl-all, #lvl-pick, .sode__menu-all > .bl-btn, .sode__box-router, .sode__under')].filter(shown);
+	const parts = [...form.querySelectorAll('.sode__box-head:not([aria-hidden]) > .sode__label, [data-last] .sode__last:not(.sode__next, .sode__next-size), [data-last] .sode__next-slot, .sode__input, #flip, #dst-add, #save-preset, #patch, #clear-all, #lvl-all, #lvl-pick, .sode__menu-all > .bl-btn, .sode__box-router, .sode__under')].filter(shown);
 	const meet = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
 	for (const [k, a] of parts.entries()) for (const b of parts.slice(k + 1)) {
 		if (!a.contains(b) && !b.contains(a) && meet(r(a), r(b))) out.push(name(a) + ' overlaps ' + name(b));

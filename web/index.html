@@ -145,7 +145,8 @@
           </div>
         </div>
         <div class="sode__box sode__box--take">
-          <div class="sode__box-head" aria-hidden="true"><span class="bl-label sode__label">&nbsp;</span></div>
+          <!-- Save as preset sits over Take in the head row, so it takes no width from the picks (presetsave.js). -->
+          <div class="sode__box-head"><button type="button" class="bl-btn bl-btn--sm sode__save-preset" id="save-preset" disabled>Save as preset</button></div>
           <!-- The one Take and the one Clear: both act on the boxes and the staged routes (desktop.js). -->
           <div class="sode__takes">
             <button type="button" class="bl-btn sode__patch" id="patch" tabindex="-1">Take</button>
@@ -856,6 +857,7 @@
         <input id="m-lvl" aria-label="Levels" class="bl-input sode-m__input" enterkeyhint="go" inputmode="decimal" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" hidden>
         <span class="sode-m__actions">
           <button type="button" class="bl-btn bl-btn--icon sode-m__add" id="m-add" aria-label="Add destination" hidden><svg class="bl-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-plus"/></svg></button>
+          <button type="button" class="bl-btn bl-btn--icon sode-m__save" id="m-save" aria-label="Save as preset" disabled><svg class="bl-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-save"/></svg></button>
           <button type="button" class="bl-btn sode-m__go" id="m-go">Next</button>
         </span>
         <div class="sode-m__ops" id="m-ops" role="group" aria-label="Level words" hidden>

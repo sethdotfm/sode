@@ -937,9 +937,6 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
     grid-column: 1;
     grid-row: 2;
   }
-  :root[data-layout="desktop"][data-density="1"] .sode__box--take > .sode__box-head {
-    display: none;
-  }
   :root[data-layout="desktop"][data-density="1"] .sode__takes {
     flex-wrap: wrap;
   }
@@ -1019,9 +1016,6 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
   :root[data-layout="desktop"][data-density="2"] .sode__group--levels > .sode__box--take {
     grid-column: 1;
     grid-row: 2;
-  }
-  :root[data-layout="desktop"][data-density="2"] .sode__box--take > .sode__box-head {
-    display: none;
   }
   :root[data-layout="desktop"][data-density="2"] .sode__takes {
     flex-wrap: wrap;
@@ -1108,9 +1102,6 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
   :root[data-layout="desktop"][data-density="3"] .sode__group--levels > .sode__box--take {
     grid-column: 1;
     grid-row: 2;
-  }
-  :root[data-layout="desktop"][data-density="3"] .sode__box--take > .sode__box-head {
-    display: none;
   }
   :root[data-layout="desktop"][data-density="3"] .sode__takes {
     flex-wrap: wrap;

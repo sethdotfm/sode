@@ -54,6 +54,7 @@ import { layout } from './layout.js';
 import { presetHost } from './presets.js';
 import { lastFill } from './historyrows.js';
 import { presetAdd } from './presetadd.js';
+import { savePreset, paintSaveButton } from './presetsave.js';
 import { keyConfirm } from './keyconfirm.js';
 import { showAll } from './showall.js';
 import { shortcutList } from './shortcuts.js';
@@ -61,7 +62,7 @@ import { combobox } from './widgets.js';
 import { desktopHistory } from './desktophistory.js';
 import { desktopKeys } from './desktopkeys.js';
 import { hideHistoryCentre } from './hidehistory.js';
-import { gridShown, toggleGrid, stagedCount, takeStaged, dropStaged, takeRoutes, paintTake } from './gridpopup.js';
+import { gridShown, toggleGrid, stagedCount, takeStaged, stagedPlan, dropStaged, takeRoutes, paintTake } from './gridpopup.js';
 import { takeWord } from './gridpanelphone.js';
 import { protectKey } from './protects.js';
 import { tieTake } from './tieflow.js';
@@ -580,7 +581,24 @@ function paintTakes() {
   // Amber only with something to take (owner); empty, it stays live but plain, so a press still marks the box to fill.
   commitLook($('patch'), !t.ok && !t.disabled);
   $('patch').classList.toggle('bl-btn--ok', t.ok);
+  paintSaveButton($('save-preset'), saveWhy());
   paintTake();
+}
+
+// Save as preset (presetsave.js) saves what Take would take: the plan Take would confirm, from what the boxes hold now
+// and the staged routes. It sends nothing, picks no typed match, marks no box and moves no focus, so the boxes keep
+// their plan. saveWhy is why there is nothing to save.
+const saveWhy = () =>
+  presetAdd.active() ? 'Take adds to the preset now.' : takeState().disabled ? 'Nothing to save: the boxes are empty and no route is staged.' : '';
+function takePlan() {
+  const box = boxRoute();
+  const staged = stagedCount() ? stagedPlan(box) : null;
+  return staged || (box && patchPlan(box.src, box.dsts, box.levels));
+}
+function saveAsPreset(back = $('save-preset')) {
+  if (saveWhy()) return;
+  const plan = takePlan();
+  if (plan) savePreset(plan, back);
 }
 
 function tryConfirm() {
@@ -706,6 +724,7 @@ $('dst-add').addEventListener('click', () => addDst());
 setTip($('dst-add'), `Add destination (+, ${keyLabel('mod+enter')})`);
 $('patch').addEventListener('mousedown', (e) => e.preventDefault()); // keep focus where it was
 $('patch').addEventListener('click', () => patchNow());
+$('save-preset').addEventListener('click', () => saveAsPreset());
 $('clear-all').addEventListener('mousedown', (e) => e.preventDefault());
 $('clear-all').addEventListener('click', () => clearEverything());
 on('staged', paintTakes);
@@ -765,6 +784,9 @@ presetHost({
   take: () => patchNow(false),
   clearAll: () => clearEverything(false),
   takeState,
+  // The Grid popup's Save as preset: what its Take would take.
+  save: (back) => saveAsPreset(back),
+  saveWhy,
   focus: () => boxes.src.input.focus(),
   // Back from the Grid popup: the first empty box, else Levels, so the next Enter takes (owner's rule).
   entry: () => (!sel.src ? focusBox(boxes.src.input) : !allDsts().length ? focusBox(boxes.dst.input) : toLevels()),
