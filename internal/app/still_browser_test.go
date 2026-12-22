@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
 )
@@ -19,7 +20,7 @@ var stillLists = []string{
 	"#history", "#m-recent-list", ".sode__sets-run", ".sode__staged-list",
 	".sode__under",      // the routes under the patch boxes
 	".sode__filters-ed", // the rules in the Filters dialog
-
+	".sode-presets__routes",
 }
 
 // stillJS starts window.__still, a record of each button and field shown in root. It measures them again in every
@@ -213,9 +214,71 @@ func stillGrid(p stillPage) {
 func stillEditor(p stillPage) {
 	p.home(false)
 	p.open(p.url + "/panels/editor?panel=" + p.panel)
-	p.waitFor("the panel", `!!document.getElementById('ed-templates')?.offsetParent && !!document.getElementById('ed-name')?.value && !document.documentElement.dataset.sodeLock && document.fonts.status === 'loaded'`)
+	// The page starts as a blank panel that has a name too, and the load then writes over an early edit.
+	p.waitFor("the loaded panel", `!!document.getElementById('ed-templates')?.offsetParent && document.getElementById('ed-state').textContent === 'Saved' && !document.documentElement.dataset.sodeLock && document.fonts.status === 'loaded'`)
 	p.eval(`(() => { const f = document.getElementById('ed-name'); f.value += 'x'; f.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`)
 	p.waitFor("an unsaved panel", `!document.getElementById('ed-save').disabled`)
+}
+
+const stillGridShown = `!!document.querySelector('#grid-pop .sode-gridpanel__xp:not([hidden])')`
+
+// stillPresets opens the Presets dialog on the Everyone preset name.
+func stillPresets(p stillPage, name string, phone bool) {
+	p.home(phone)
+	p.waitFor("the presets of the hello", fmt.Sprintf(`import('/presetstore.js').then((m) => !!m.findPreset('global', %q))`, name))
+	p.eval(fmt.Sprintf(`import('/presetdialog.js').then((m) => { m.openPresets('global', %q); return true; })`, name))
+	p.waitFor("the Presets dialog", fmt.Sprintf(`!!document.getElementById('presets-name').offsetParent && document.getElementById('presets-name').value === %q`, name))
+}
+
+func stillPreset(name string) func(stillPage) {
+	return func(p stillPage) { stillPresets(p, name, false) }
+}
+
+func stillPresetEdited(phone bool) func(stillPage) {
+	return func(p stillPage) {
+		stillPresets(p, "Studio", phone)
+		// The scope stays, and so does the name for the next case: Save writes "Studio" again.
+		p.eval(`(() => { const f = document.getElementById('presets-name'); f.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`)
+		p.waitFor("an unsaved preset", `!document.getElementById('presets-save').disabled`)
+	}
+}
+
+// stillPick starts a pick from the Presets dialog. item is the id of its row in the Add routes menu.
+func stillPick(p stillPage, item string) {
+	stillPresets(p, "Studio", false)
+	p.click("#presets-add")
+	p.click(fmt.Sprintf(`#presets [data-item="%s"]`, item))
+	p.wait(".sode__pickbar")
+}
+
+func stillPickBoxes(p stillPage) {
+	stillPick(p, "boxes")
+	popTyped(p.tab, "src", "CAM 2")
+	popTyped(p.tab, "dst", "DSM 1")
+	p.waitFor("Add", `!document.getElementById('patch').disabled`)
+}
+
+func stillPickHistory(p stillPage) {
+	stillConfirm(p)
+	p.click("#confirm-ok")
+	p.wait("#history .sode__hist-actions")
+	stillPick(p, "history")
+	p.wait("#history .sode__pickbox")
+}
+
+func stillAddDst(p stillPage) {
+	p.home(false)
+	popTyped(p.tab, "src", "CAM 2")
+	p.eval(`document.getElementById('dst').focus(); true`)
+	p.call("Input.insertText", map[string]any{"text": "DSM"})
+	p.waitFor("the matches", `!document.getElementById('dst-menu').hidden`)
+}
+
+func stillProfile(p stillPage) {
+	stillSettings(p)
+	p.waitFor("a filter set in Ana's Profile", `import('/profile.js').then((m) => m.saveProfile({ filterSets: [{ id: 'm1', name: 'Mine', src: '1-20', sode: true, ext: true }] })).then((r) => r.ok)`)
+	p.click("#account-profile")
+	p.wait(".sode__profiles-row")
 }
 
 func stillPhone(step string) func(stillPage) {
@@ -237,83 +300,191 @@ func stillPhone(step string) func(stillPage) {
 	}
 }
 
-// stillCases is the table of the rule. root is the container whose buttons and fields must stay. press is the control
-// that takes a real click, and until is the page's answer to it.
-var stillCases = []struct {
+// stillCase is one line of the tables below. root is the container whose buttons and fields must stay. press is the
+// control that takes a real click, and until is the page's answer to it.
+type stillCase struct {
 	name        string
 	open        func(stillPage)
 	root, press string
 	until       string
-}{
-	{"main level pick", stillMain, ".sode__boxes", "#lvl-pick > button:nth-child(3)", `document.getElementById('lvl').value !== ''`},
-	{"main select all", stillMain, ".sode__boxes", "#lvl-all", `true`},
-	{"main Take", stillMain, ".sode__boxes", "#patch", `!document.getElementById('confirm').hidden`},
-	{"main Clear", stillMain, ".sode__boxes", "#clear-all", `document.getElementById('src').value === ''`},
-	{"main Save as preset", stillMain, ".sode__boxes", "#save-preset", `!!document.getElementById('preset-save-name')?.offsetParent`},
-	{"Confirm Cancel", stillConfirm, "#confirm", "#confirm-cancel", `document.getElementById('confirm').hidden`},
-	{"Confirm Take", stillConfirm, "#confirm", "#confirm-ok", `document.getElementById('confirm').hidden`},
-	{"Confirm Take, the page", stillConfirm, ".sode__boxes", "#confirm-ok", `!!document.querySelector('.sode__banner')`},
-	{"Save as preset Cancel", stillPresetSave, "#preset-save", "#preset-save-cancel", `!document.getElementById('preset-save')`},
-	{"Save as preset Save", stillPresetSave, "#preset-save", "#preset-save-go", `!document.getElementById('preset-save')`},
-	{"Save as preset, name in use", func(p stillPage) {
-		stillPresetSave(p)
-		p.call("Input.insertText", map[string]any{"text": "Studio"})
-		p.eval(`(() => { const s = document.getElementById('preset-save-scope'); s.value = 'global'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`)
-	}, "#preset-save", "#preset-save-go", `document.getElementById('preset-save-note').textContent !== ''`},
-	{"Filters Save as", stillFilters, "#filters", "#flt-set-saveas", `!document.getElementById('flt-set-name-row').hasAttribute('data-slot-off')`},
-	{"Filters Code", stillFilters, "#filters", "#flt-code", `document.getElementById('flt-code').getAttribute('aria-pressed') === 'true'`},
-	{"Filters Delete", stillFilters, "#filters", "#flt-set-del", `document.getElementById('flt-set-del').textContent === 'Confirm delete'`},
-	{"Filters Add rule", stillFilters, "#filters", ".sode__filters-add", `document.querySelectorAll('#flt-src .sode__filters-rule').length === 2`},
-	{"Filters Clear all", stillFilters, "#filters", "#flt-clear", `true`},
-	{"Filters Save", stillFilters, "#filters", "#flt-save", `document.getElementById('filters').hidden`},
-	{"Settings Save", stillSettingsEdited, "#settings-view", "#settings-save", `!!document.getElementById('review')?.offsetParent`},
-	{"Settings Save, the review", func(p stillPage) {
-		stillSettingsEdited(p)
-		p.click("#settings-save")
-		p.wait("#review-save")
-	}, "#settings-view", "#review-save", `!/Unsaved|Saving/.test(document.getElementById('settings-path').textContent)`},
-	{"Settings Exit with unsaved edits", stillSettingsEdited, ".sode__savebar", "#settings-exit", `!document.getElementById('settings-unsaved').hidden`},
-	{"Settings Exit at the page's end", func(p stillPage) {
-		stillSettingsEdited(p)
-		p.eval(`scrollTo({ top: 1e6, behavior: 'instant' }); true`)
-	}, ".sode__savebar", "#settings-exit", `!document.getElementById('settings-unsaved').hidden`},
-	{"Clear History armed", stillSettings, "#settings-view", "#clear-history", `!document.getElementById('clear-step2').hidden`},
-	{"Users Remove armed", stillUsers, ".sode__users-dlg", ".sode__users-row:nth-of-type(2) .sode__users-rm", `!!document.querySelector('.sode__users-rm.bl-btn--danger')`},
-	{"Grid popup Clear", stillGrid, "#grid-pop", ".sode-gridpop__clear", `document.querySelector('.sode-gridpop__clear').disabled`},
-	{"Grid popup Take", stillGrid, "#grid-pop", ".sode-gridpop__take", `!document.getElementById('confirm').hidden`},
-	{"Grid popup Save as preset", stillGrid, "#grid-pop", ".sode-gridpop__save", `!!document.getElementById('preset-save-name')?.offsetParent`},
-	{"Panel editor Save", stillEditor, "main", "#ed-save", `document.getElementById('ed-state').textContent === 'Saved'`},
-	{"Panel editor Share", stillEditor, "main", "#ed-share", `true`},
-	{"Phone Source, Next", stillPhone("src"), "#m-bar .sode-m__actions", "#m-go", `document.getElementById('m-bar').dataset.step === 'dst'`},
-	{"Phone Destination, Next", stillPhone("dst"), "", "#m-go", `document.getElementById('m-bar').dataset.step === 'lvl'`},
-	{"Phone Destination, Add", stillPhone("dst"), "#m-bar .sode-m__actions", "#m-add", `document.getElementById('m-dst').value === ''`},
-	{"Phone Levels, pick", stillPhone("lvl"), ".sode-m__composer", "#m-picks > button:nth-child(3)", `document.getElementById('m-lvl').value !== ''`},
-	{"Phone Levels, Go", stillPhone("lvl"), ".sode-m__composer", "#m-go", `true`},
 }
 
-func TestChromeButtonsStayInPlace(t *testing.T) {
-	b := startBrowser(t)
-	b.leave.Store(true) // a case can leave unsaved edits
+// stillRun runs one table on one app. A failed case can leave a page that no longer answers, so the next case then gets
+// a new browser. A browser on a busy machine gets more time.
+func stillRun(t *testing.T, cases []stillCase) {
+	browserTest(t)
 	a := simApp(t, startSim(t), func(c *config.Config) {
 		c.Users = append(c.Users, mkUser(t, "Bo", "4321"))
 		c.Users[0].Role, c.Users[1].Role = config.RoleAdministrator, config.RoleStandard
-		c.Presets = []config.Preset{{ID: "p1", Name: "Studio", Items: []config.PresetItem{presetItem(simSrc, []int{1}, simDst)}}}
+		for _, s := range [][2]string{{"p1", "Studio"}, {"p2", "Stage"}, {"p3", "Old"}} {
+			c.Presets = append(c.Presets, config.Preset{ID: s[0], Name: s[1], Items: []config.PresetItem{presetItem(simSrc, []int{1}, simDst)}})
+		}
 		c.FilterSets = []config.FilterSet{{ID: "s1", Name: "Cams", Src: "1-20", Sode: true, Ext: true}}
 	})
 	srv := seamServer(t, a)
 	ana := userKey(t, a, "Ana")
 	waitNamesAndTally(t, a, ana)
-	p := stillPage{tab: b, url: srv.URL, panel: makePanel(t, a, ana, `{"name":"Still","cells":[]}`)}
-	p.home(false)
-	p.click("#settings-open")
-	signInSettings(b)
-	for _, c := range stillCases {
-		t.Run(c.name, func(sub *testing.T) {
+	panel := makePanel(t, a, ana, `{"name":"Still","cells":[]}`)
+	start := func() stillPage {
+		b := startBrowser(t)
+		b.patience = 60 * time.Second
+		b.leave.Store(true) // a case can leave unsaved edits
+		return stillPage{tab: b, url: srv.URL, panel: panel}
+	}
+	var p stillPage
+	for _, c := range cases {
+		fresh := p.tab == nil
+		if fresh {
+			p = start()
+		}
+		ok := t.Run(c.name, func(sub *testing.T) {
+			b := p.tab
 			b.t = sub
 			defer func() { b.t = t }()
+			if fresh {
+				p.home(false)
+				p.click("#settings-open")
+				signInSettings(b)
+			}
 			c.open(p)
 			b.pressHoldsStill(c.name, c.root, c.press, c.until)
+			b.check()
 		})
+		if !ok {
+			p.quit()
+			p.tab = nil
+		}
+	}
+}
+
+func TestChromeButtonsStayInPlaceMain(t *testing.T) {
+	stillRun(t, []stillCase{
+		// First, before a take: the Last and Next chips beside the box go when their value is in it (the owner decides).
+		{"Add destination", stillAddDst, ".sode__boxes", "#dst-add", `document.querySelectorAll('#dst-chips .sode__dst-chip').length === 1 && !document.getElementById('dst-menu').hidden`},
+		{"main level pick", stillMain, ".sode__boxes", "#lvl-pick > button:nth-child(3)", `document.getElementById('lvl').value !== ''`},
+		{"main select all", stillMain, ".sode__boxes", "#lvl-all", `true`},
+		{"main Take", stillMain, ".sode__boxes", "#patch", `!document.getElementById('confirm').hidden`},
+		{"main Clear", stillMain, ".sode__boxes", "#clear-all", `document.getElementById('src').value === ''`},
+		{"main Save as preset", stillMain, ".sode__boxes", "#save-preset", `!!document.getElementById('preset-save-name')?.offsetParent`},
+		{"Confirm Cancel", stillConfirm, "#confirm", "#confirm-cancel", `document.getElementById('confirm').hidden`},
+		{"Confirm Take", stillConfirm, "#confirm", "#confirm-ok", `document.getElementById('confirm').hidden`},
+		{"Confirm Take, the page", stillConfirm, ".sode__boxes", "#confirm-ok", `!!document.querySelector('.sode__banner')`},
+		{"Save as preset Cancel", stillPresetSave, "#preset-save", "#preset-save-cancel", `!document.getElementById('preset-save')`},
+		{"Save as preset Save", stillPresetSave, "#preset-save", "#preset-save-go", `!document.getElementById('preset-save')`},
+		{"Save as preset, name in use", func(p stillPage) {
+			stillPresetSave(p)
+			p.call("Input.insertText", map[string]any{"text": "Studio"})
+			p.eval(`(() => { const s = document.getElementById('preset-save-scope'); s.value = 'global'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`)
+		}, "#preset-save", "#preset-save-go", `document.getElementById('preset-save-note').textContent !== ''`},
+		{"Grid button", stillMain, ".sode__title-row", "#grid-open", stillGridShown},
+		{"Pick bar Add", stillPickBoxes, ".sode__pickbar", "#patch", `document.querySelector('.sode__pickbar-note').textContent !== ''`},
+		{"Pick bar Add, the boxes", stillPickBoxes, ".sode__boxes", "#patch", `document.querySelector('.sode__pickbar-note').textContent !== ''`},
+		{"Pick bar Switch to grid view", stillPickBoxes, ".sode__pickbar", ".sode__pickbar-grid", stillGridShown},
+		{"Pick bar, choose an entry", stillPickHistory, ".sode__pickbar", "#history .sode__pickbox", `!document.querySelector('.sode__pickbar-add').disabled`},
+	})
+}
+
+func TestChromeButtonsStayInPlaceFilters(t *testing.T) {
+	stillRun(t, []stillCase{
+		{"Filters Save as", stillFilters, "#filters", "#flt-set-saveas", `!document.getElementById('flt-set-name-row').hasAttribute('data-slot-off')`},
+		{"Filters Code", stillFilters, "#filters", "#flt-code", `document.getElementById('flt-code').getAttribute('aria-pressed') === 'true'`},
+		{"Filters Delete", stillFilters, "#filters", "#flt-set-del", `document.getElementById('flt-set-del').textContent === 'Confirm delete'`},
+		{"Filters Add rule", stillFilters, "#filters", ".sode__filters-add", `document.querySelectorAll('#flt-src .sode__filters-rule').length === 2`},
+		{"Filters Clear all", stillFilters, "#filters", "#flt-clear", `true`},
+		{"Filters Save", stillFilters, "#filters", "#flt-save", `document.getElementById('filters').hidden`},
+	})
+}
+
+func TestChromeButtonsStayInPlacePresets(t *testing.T) {
+	stillRun(t, []stillCase{
+		{"Presets Save", stillPresetEdited(false), "#presets", "#presets-save", `/^Saved/.test(document.getElementById('presets-note').textContent)`},
+		{"Presets Close with unsaved edits", stillPresetEdited(false), "#presets", "#presets-close", `document.getElementById('presets-note').textContent !== ''`},
+		{"Presets Duplicate", stillPreset("Studio"), "#presets", "#presets-duplicate", `/^Saved a copy/.test(document.getElementById('presets-note').textContent)`},
+		{"Presets Item link", stillPreset("Studio"), "#presets", "#presets-link", `!!document.querySelector('#presets .sode__itemlink')?.offsetParent`},
+		{"Presets Add routes", stillPreset("Studio"), "#presets", "#presets-add", `!!document.querySelector('.sode-menubtn__menu:not([hidden])')`},
+		{"Presets New preset", stillPreset("Studio"), "#presets", "#presets-new", `document.getElementById('presets-name').value === 'New preset'`},
+		{"Presets, choose another", stillPreset("Studio"), "#presets", `#presets-list [data-ref="global:p2"]`, `document.getElementById('presets-name').value === 'Stage'`},
+		{"Presets Delete", stillPreset("Old"), "#presets", "#presets-delete", `document.getElementById('presets-delete').textContent === 'Confirm delete'`},
+		{"Presets Delete, confirmed", func(p stillPage) {
+			stillPresets(p, "Old", false)
+			p.click("#presets-delete")
+		}, "#presets", "#presets-delete", `document.getElementById('presets-note').textContent === 'Deleted Old.'`},
+		{"Phone Presets Save", stillPresetEdited(true), "#presets", "#presets-save", `/^Saved/.test(document.getElementById('presets-note').textContent)`},
+		{"Phone Presets Delete", func(p stillPage) { stillPresets(p, "Studio", true) }, "#presets", "#presets-delete", `document.getElementById('presets-delete').textContent === 'Confirm delete'`},
+	})
+}
+
+func TestChromeButtonsStayInPlaceSettings(t *testing.T) {
+	stillRun(t, []stillCase{
+		{"Settings Save", stillSettingsEdited, "#settings-view", "#settings-save", `!!document.getElementById('review')?.offsetParent`},
+		{"Settings Save, the review", func(p stillPage) {
+			stillSettingsEdited(p)
+			p.click("#settings-save")
+			p.wait("#review-save")
+		}, "#settings-view", "#review-save", `!/Unsaved|Saving/.test(document.getElementById('settings-path').textContent)`},
+		{"Settings Exit with unsaved edits", stillSettingsEdited, ".sode__savebar", "#settings-exit", `!document.getElementById('settings-unsaved').hidden`},
+		{"Settings Exit at the page's end", func(p stillPage) {
+			stillSettingsEdited(p)
+			p.eval(`scrollTo({ top: 1e6, behavior: 'instant' }); true`)
+		}, ".sode__savebar", "#settings-exit", `!document.getElementById('settings-unsaved').hidden`},
+		{"Clear History armed", stillSettings, "#settings-view", "#clear-history", `!document.getElementById('clear-step2').hidden`},
+		{"Users Remove armed", stillUsers, ".sode__users-dlg", ".sode__users-row:nth-of-type(2) .sode__users-rm", `!!document.querySelector('.sode__users-rm.bl-btn--danger')`},
+		{"Profile Remove", stillProfile, ".sode__profiles-dlg", `.sode__profiles-row [aria-label^="Remove"]`, `!!document.querySelector('.sode__profiles-row .bl-btn--danger')`},
+	})
+}
+
+func TestChromeButtonsStayInPlaceGridEditor(t *testing.T) {
+	stillRun(t, []stillCase{
+		{"Grid popup Clear", stillGrid, "#grid-pop", ".sode-gridpop__clear", `document.querySelector('.sode-gridpop__clear').disabled`},
+		{"Grid popup Take", stillGrid, "#grid-pop", ".sode-gridpop__take", `!document.getElementById('confirm').hidden`},
+		{"Grid popup Save as preset", stillGrid, "#grid-pop", ".sode-gridpop__save", `!!document.getElementById('preset-save-name')?.offsetParent`},
+		{"Panel editor Save", stillEditor, "main", "#ed-save", `document.getElementById('ed-state').textContent === 'Saved'`},
+		{"Panel editor Share", stillEditor, "main", "#ed-share", `true`},
+	})
+}
+
+func TestChromeButtonsStayInPlacePhone(t *testing.T) {
+	stillRun(t, []stillCase{
+		{"Phone Source, Next", stillPhone("src"), "#m-bar .sode-m__actions", "#m-go", `document.getElementById('m-bar').dataset.step === 'dst'`},
+		{"Phone Destination, Next", stillPhone("dst"), "#m-bar .sode-m__actions", "#m-go", `document.getElementById('m-bar').dataset.step === 'lvl'`},
+		{"Phone Destination, Add", stillPhone("dst"), "#m-bar .sode-m__actions", "#m-add", `document.getElementById('m-dst').value === ''`},
+		{"Phone Levels, pick", stillPhone("lvl"), ".sode-m__composer", "#m-picks > button:nth-child(3)", `document.getElementById('m-lvl').value !== ''`},
+		{"Phone Levels, Go", stillPhone("lvl"), ".sode-m__composer", "#m-go", `!document.getElementById('m-sheet').hidden`},
+		// Last, since the Scale stays.
+		{"Phone Destination, Next at Scale 150 on 320 px", func(p stillPage) {
+			stillPhone("dst")(p)
+			p.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 320, "height": 640, "deviceScaleFactor": 1, "mobile": true})
+			p.eval(`import('/device.js').then((m) => { m.setPref('scale', '150'); return true; })`)
+			p.waitFor("Scale 150, all in the screen", `parseFloat(getComputedStyle(document.documentElement).fontSize) >= 24 && document.getElementById('m-go').getBoundingClientRect().right <= innerWidth`)
+		}, "#m-bar .sode-m__actions", "#m-go", `document.getElementById('m-bar').dataset.step === 'lvl'`},
+	})
+}
+
+// Next and Go share one place on the phone, so a quick second tap on Next is a tap on Go. It must send no take: Go opens
+// the Confirm sheet, which sends on a slide only.
+func TestChromePhoneNextTappedAgainSendsNothing(t *testing.T) {
+	b := startBrowser(t)
+	b.patience = 60 * time.Second
+	a := simApp(t, startSim(t))
+	srv := seamServer(t, a)
+	waitNamesAndTally(t, a, userKey(t, a, "Ana"))
+	stillPhone("dst")(stillPage{tab: b, url: srv.URL})
+	b.stillBoxes("#m-go")
+	xy := b.eval(`(() => { const r = document.getElementById('m-go').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`).([]any)
+	for range 4 {
+		for _, kind := range []string{"mousePressed", "mouseReleased"} {
+			b.call("Input.dispatchMouseEvent", map[string]any{"type": kind, "x": xy[0], "y": xy[1], "button": "left", "clickCount": 1})
+		}
+	}
+	b.waitFor("the Confirm sheet", `!document.getElementById('m-sheet').hidden`)
+	b.shot("sheet")
+	// Longer than the lockout, so a take that waits for it would show.
+	b.eval(`new Promise((r) => setTimeout(() => r(true), 1000))`)
+	if n := evalNum(b, `import('/core.js').then((m) => m.S.hist.length)`); n != 0 {
+		t.Errorf("four taps on Next made %v History entries, want 0", n)
+	}
+	if b.eval(`document.getElementById('m-sheet').hidden`) == true {
+		t.Error("the Confirm sheet closed on a tap")
 	}
 	b.check()
 }
