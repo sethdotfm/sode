@@ -34,7 +34,7 @@ const prefsBox = el('div', 'sode__rv-sec');
 const rowsBox = el('div', 'sode__rv-sec');
 const sumEl = el('span', { class: 'bl-hint sode__hint', 'aria-live': 'polite' });
 const noteEl = el('span', { class: 'bl-hint sode__hint', 'aria-live': 'polite' });
-const applyBtn = btn('', 'Apply', () => apply());
+const applyBtn = btn('sode__review-apply', 'Apply', () => apply());
 const dlg = modal({
   titleId: 'rv-title',
   title: 'Review import',

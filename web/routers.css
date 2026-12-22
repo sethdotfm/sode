@@ -148,6 +148,7 @@
   display: none;
 }
 .sode__rgroup {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--bl-space-4);
@@ -193,6 +194,15 @@
   gap: var(--bl-space-2);
 }
 /* The kit's hint in an error field (bl-field--error, settingsrouterdetail.js). */
+/* The heading's line has the free room, so an error of a field moves nothing. One error at a time. */
+.sode__rgroup-err {
+  inset-block-start: 0;
+  inset-inline: 9rem 0;
+  position: absolute;
+}
+.sode__field-err ~ .sode__field-err {
+  display: none;
+}
 .sode__field-err {
   align-items: center;
   display: flex;

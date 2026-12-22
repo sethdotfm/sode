@@ -67,6 +67,7 @@ import { takeWord } from './gridpanelphone.js';
 import { protectKey } from './protects.js';
 import { tieTake } from './tieflow.js';
 import { guardTieUndo } from './tieundo.js';
+import { guardNext } from './pressguard.js';
 
 const sel = { src: null, dst: null };
 let dsts = [];
@@ -277,7 +278,8 @@ function renderChips() {
       x.tabIndex = -1;
       x.setAttribute('aria-label', `Remove ${d.label}`);
       x.addEventListener('mousedown', (e) => e.preventDefault());
-      x.addEventListener('click', () => {
+      x.addEventListener('click', (e) => {
+        guardNext(e);
         dsts.splice(i, 1);
         lastAdd = null;
         renderChips();

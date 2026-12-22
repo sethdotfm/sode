@@ -18,6 +18,7 @@ import { makeClientsTab } from './usersclients.js';
 import { ROLES, ownerChoices, pinPlaceholder } from './usersrules.js';
 import { focusBox } from './dialogkeys.js';
 import { tone } from './tones.js';
+import { guardNext } from './pressguard.js';
 
 const manage = $('users-manage');
 const people = $('users-people');
@@ -183,7 +184,9 @@ function addRow(u = { name: '', len: 0 }) {
     rm.textContent = 'Remove';
     rm.classList.replace('bl-btn--danger', 'bl-btn--ghost');
   };
-  const rm = btn('bl-btn--ghost bl-btn--sm sode__two-press sode__users-rm', 'Remove', () => {
+  const rm = btn('bl-btn--ghost bl-btn--sm sode__two-press sode__users-rm', 'Remove', (e) => {
+    // The next row's Remove comes to the same place.
+    guardNext(e);
     if (!row.dataset.was) {
       row.remove();
       touched();

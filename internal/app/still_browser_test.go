@@ -289,6 +289,26 @@ var stillCases = []struct {
 	{"Phone Destination, Add", stillPhone("dst"), "#m-bar .sode-m__actions", "#m-add", `document.getElementById('m-dst').value === ''`},
 	{"Phone Levels, pick", stillPhone("lvl"), ".sode-m__composer", "#m-picks > button:nth-child(3)", `document.getElementById('m-lvl').value !== ''`},
 	{"Phone Levels, Go", stillPhone("lvl"), ".sode-m__composer", "#m-go", `true`},
+
+	// Settings, the bar and the dialogs of Settings. The cases with two routers are in stillsettings_browser_test.go.
+	{"Bar icons, open Settings", func(p stillPage) { p.home(false) }, "#home-bar .sode-bar__tools", "#settings-open", `document.documentElement.dataset.view === 'settings'`},
+	{"Save for me", stillSettingsAt("this-browser"), "#settings-view", "#my-default-theme", `document.getElementById('my-default-theme').disabled`},
+	{"Clear mine", stillSettingsAt("this-browser"), "#settings-view", "#my-default-clear-theme", `document.getElementById('my-default-clear-theme').disabled`},
+	{"Clear History, Cancel", func(p stillPage) {
+		stillSettings(p)
+		p.click("#clear-history")
+		p.wait("#clear-step2")
+	}, "#settings-view .sode__savebar", "#clear-step2 .bl-btn--outline", `document.getElementById('clear-step2').hidden`},
+	{"Settings contents list, a topic", stillSettings, "#settings-toc", `.sode__toc-topic[data-topic="server"]`, `document.querySelector('.sode__toc-topic[data-topic="server"]').getAttribute('aria-expanded') === 'true'`},
+	{"Phone Settings Exit with unsaved edits", func(p stillPage) {
+		p.home(true)
+		p.open(p.url + "/#settings")
+		p.wait("#settings-exit")
+		p.eval(`(() => { const f = document.getElementById('cfg-hidden'); f.value += '1'; f.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`)
+	}, ".sode__savebar", "#settings-exit", `!document.getElementById('settings-unsaved').hidden`},
+	{"My API keys, a wrong PIN", stillDialog("#account-keys", ".sode__keys-dlg #mykey-name"), ".sode__keys-dlg", ".sode__keys-dlg:has(#mykey-name) .sode-foot > :last-child", `!document.querySelector(".sode__keys-dlg:has(#mykey-name) .sode__keys-note").hasAttribute("data-slot-off")`},
+	{"My API keys, the Assistant switch", stillDialog("#account-keys", ".sode__keys-dlg #mykey-name"), ".sode__keys-dlg:has(#mykey-name)", "#mykey-assistant", `document.getElementById("mykey-assistant").checked`},
+	{"My API clients, no name", stillDialog("#account-clients", ".sode__keys-dlg #myclient-name"), ".sode__keys-dlg:has(#myclient-name)", ".sode__keys-dlg:has(#myclient-name) .sode__keys-new .bl-btn", `true`},
 }
 
 func TestChromeButtonsStayInPlace(t *testing.T) {

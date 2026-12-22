@@ -37,7 +37,7 @@ export function transferDialog({ id, cls, own = false, api, newPick, bodyOf, dra
     exportBtn.disabled = !x.list || !body();
     whyTip(exportBtn, x.list && !body() ? 'Tick at least one item to export.' : '');
   };
-  const exportBtn = btn('bl-btn--ok', 'Export', () => download(() => downloadZip(body(), api, around)), `${id}-export`);
+  const exportBtn = btn('bl-btn--ok sode__xi-export', 'Export', () => download(() => downloadZip(body(), api, around)), `${id}-export`);
   const backupBtn = backupFile && btn('', 'Back up everything', () => download(() => backupFile(around)), `${id}-backup`);
   const exportActs = el('span', 'sode__xi-acts', ...(backupBtn ? [backupBtn] : []), exportBtn);
   const importer = importTab({
@@ -86,9 +86,9 @@ export function transferDialog({ id, cls, own = false, api, newPick, bodyOf, dra
   function sizeLater() {
     clearTimeout(sizeTimer);
     const seq = ++sizeSeq;
-    exportBtn.textContent = 'Export';
     const b = body();
-    if (!b) return;
+    // The last size stays until the new one comes.
+    if (!b) return void (exportBtn.textContent = 'Export');
     sizeTimer = setTimeout(async () => {
       try {
         const { size } = await (await post(`${api}/size`, b)).json();

@@ -457,6 +457,14 @@
 .sode__scrim > .sode__filters.sode__users-dlg {
   width: min(76rem, calc(100vw - var(--bl-space-8) * 2));
 }
+/* One top edge and room for one error line, so a wrong PIN moves neither the fields nor the buttons. */
+:root:not([data-layout="phone"]) .sode__scrim > .sode__pinprompt {
+  align-self: flex-start;
+  margin-top: 12vh;
+}
+.sode__pinprompt-err {
+  min-height: 1lh;
+}
 .sode__pinprompt .bl-modal__body {
   display: flex;
   flex-direction: column;

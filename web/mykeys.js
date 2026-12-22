@@ -1,6 +1,6 @@
 // My API keys. A key acts as its user and ends with a PIN change (ADR 0003). Sode shows it one time and does not keep it.
 
-import { el, on, onMsg, wsSend, sentence, LINK_DOWN } from './core.js';
+import { el, on, onMsg, wsSend, sentence, LINK_DOWN, showSlot } from './core.js';
 import { modal } from './modal.js';
 import { createReq, expiryFrom, keyNameProblem } from './keyrules.js';
 import { keyRow, secretNode } from './keyview.js';
@@ -19,7 +19,7 @@ const pinIn = make('mykey-pin', 'password', 'current-password');
 pinIn.inputMode = 'numeric';
 const list = el('div', 'sode__key-list');
 const shown = el('div');
-const note = el('div', { class: tone('error', 'note'), role: 'alert', hidden: true });
+const note = el('div', { class: `${tone('error', 'note')} sode__keys-note`, role: 'alert' });
 const makeBtn = btn('bl-btn--ok', 'Make key');
 
 // An assistant key (ADR 0016). The scopes go back to the strict default when the dialog closes or makes a key.
@@ -73,10 +73,8 @@ const dlg = modal({
       assistant.label,
       scopeGroup,
     ),
-    note,
-    ,
   ],
-  foot: [btn('', 'Close', () => closeKeys()), makeBtn],
+  foot: [btn('', 'Close', () => closeKeys()), note, makeBtn],
   onEsc: () => closeKeys(),
 });
 
@@ -86,8 +84,10 @@ let seq = 0;
 let listSeq = 0;
 const say = (text) => {
   note.textContent = sentence(text);
-  note.hidden = !text;
+  showSlot(note, !!text);
 };
+
+say('');
 
 function load() {
   if (!wsSend({ t: 'keyListOwn', id: ++listSeq })) say(LINK_DOWN);

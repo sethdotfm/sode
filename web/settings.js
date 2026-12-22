@@ -29,6 +29,7 @@ import './swap.js';
 import './settingsprotects.js';
 import './settingstielines.js';
 import { askBrokenCounts } from './brokencount.js';
+import { guardNext } from './pressguard.js';
 
 const root = document.documentElement;
 
@@ -42,7 +43,8 @@ function showView() {
 }
 
 function exitSettings() {
-  if (!warnUnsaved()) closeSettings();
+  if (warnUnsaved()) guardNext();
+  else closeSettings();
 }
 
 // Bus 'settingsClose' {discard}: another module closes Settings when the form would be stale

@@ -143,7 +143,6 @@ function renderColors(vals) {
 // The focus ring hides the invalid outline and the slot falls back to the default, so a bad color says so at once.
 function renderColorsError() {
   const bad = $('cfg-colors').querySelector('input.bl-input--invalid');
-  $('cfg-colors-err').hidden = !bad;
   $('cfg-colors-err').textContent = bad ? `${bad.getAttribute('aria-label')} must be hex, like #3a7bd5.` : '';
 }
 
@@ -179,7 +178,6 @@ $('cfg-colors-reset').addEventListener('click', () => {
 const roleColorFields = () => [...form.querySelectorAll('input[data-role-color]')];
 function renderRoleColorsError() {
   const bad = roleColorFields().find((f) => f.classList.contains('bl-input--invalid'));
-  $('cfg-role-colors-err').hidden = !bad;
   $('cfg-role-colors-err').textContent = bad ? `${colorName(bad)} must be hex, like #3a7bd5.` : '';
 }
 for (const f of roleColorFields()) {

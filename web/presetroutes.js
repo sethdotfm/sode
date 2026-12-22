@@ -13,6 +13,7 @@ import { previewEditNodes } from './preview.js';
 import { across } from './presetref.js';
 import { rowFromItem, parseRow, chooseTies, blankRow, levelRange, SRC_EXAMPLE, DST_EXAMPLE } from './presetrow.js';
 import { dropRoute } from './presetdialogrules.js';
+import { guardNext } from './pressguard.js';
 
 let seq = 0;
 
@@ -102,7 +103,10 @@ export function routesView({ note, changed, readOnly }) {
     const name = row.dst?.label || row.dst?.name || 'this route';
     const b = el('button', { class: 'bl-btn bl-btn--ghost bl-btn--icon', type: 'button', tabIndex: -1, 'aria-label': `Remove ${name}` }, icon('x'));
     setTip(b, 'Remove this route from the preset (Delete)');
-    b.addEventListener('click', () => remove(part.i, row.dst ? row.dst.n : null));
+    b.addEventListener('click', (e) => {
+      guardNext(e);
+      remove(part.i, row.dst ? row.dst.n : null);
+    });
     return b;
   }
 

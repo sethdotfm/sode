@@ -54,6 +54,7 @@ import {
   valueText,
 } from './routerdetailrules.js';
 import { tone } from './tones.js';
+import { guardNext } from './pressguard.js';
 import { isHex } from './hexcolor.js';
 
 const MODES = ['1', '0', 'va'];
@@ -185,24 +186,40 @@ function fieldOf(attr) {
   return n?.closest('.sode__field') || null;
 }
 
-// The error under a field. It shows once the person left the field, or for a refused Save.
+// The error line of a field's group. It is on the heading's line, beside the heading, so an error moves no field.
+// With more than one error, CSS shows the first.
+function errorLine(f) {
+  const group = f.closest('.sode__rgroup');
+  let line = group.querySelector(':scope > .sode__rgroup-err');
+  if (!line) {
+    line = el('div', { class: 'sode__rgroup-err', role: 'alert' });
+    group.querySelector('.sode__rgroup-head').after(line);
+  }
+  return line;
+}
+
+// The error of a field. It shows once the person left the field, or for a refused Save.
 function paintError(attr, text) {
   const f = fieldOf(attr);
   if (!f) return;
-  let note = f.querySelector(':scope > .sode__field-err');
+  const line = errorLine(f);
+  let note = line.querySelector(`[data-attr="${attr}"]`);
   // The kit's error field: a red rim and red hints.
   f.classList.toggle('bl-field--error', !!text);
   if (!text) {
     note?.remove();
     inputOf(attr)?.classList.remove('bl-input--invalid');
+    inputOf(attr)?.removeAttribute('aria-describedby');
     return;
   }
   if (!note) {
-    note = el('p', { class: 'bl-hint sode__field-err', role: 'alert' });
-    f.append(note);
+    note = el('p', { class: 'bl-hint sode__error-text sode__field-err', id: `cfg-rt-${attr}-err` });
+    note.dataset.attr = attr;
+    line.append(note);
   }
-  note.replaceChildren(icon('circle-x'), el('span', null, text));
+  note.replaceChildren(icon('circle-x'), el('span', { class: 'bl-truncate', tip: text }, text));
   inputOf(attr)?.classList.add('bl-input--invalid');
+  inputOf(attr)?.setAttribute('aria-describedby', note.id);
 }
 
 function paintErrors(x) {
@@ -392,6 +409,8 @@ function setRemoved(was, on) {
 
 async function askRemove(x) {
   if (x.isNew) {
+    // Cancel was in the place of Remove….
+    guardNext();
     const i = items.indexOf(x);
     items = items.filter((y) => y !== x);
     sel = (items[i - 1] || items[0])?.uid || '';

@@ -49,6 +49,7 @@ import {
   saved,
   rankPresets,
 } from './presetstore.js';
+import { guardNext } from './pressguard.js';
 
 const UNSAVED = 'Unsaved changes. Do it again to discard them, or Save.';
 const READ_ONLY = 'Only a Trusted user or an Administrator can change a preset for Everyone. Duplicate makes a copy that you can change.';
@@ -275,9 +276,15 @@ function drawList() {
   } else search.removeAttribute('aria-activedescendant');
 }
 
+// The first try to leave unsaved changes.
+function warnUnsaved() {
+  guardNext();
+  setNote(UNSAVED, true);
+}
+
 function pickRow(r) {
   if (r.ref === selRef()) return showView('preset');
-  if (!gate.pass(dirty)) return setNote(UNSAVED, true);
+  if (!gate.pass(dirty)) return warnUnsaved();
   load(r.s);
   showView('preset');
 }
@@ -287,7 +294,7 @@ function moveSel(step) {
   const at = shownRows.findIndex((r) => r.ref === selRef());
   const r = shownRows[listMove(at, step, shownRows.length)];
   if (r.ref === selRef()) return;
-  if (!gate.pass(dirty)) return setNote(UNSAVED, true);
+  if (!gate.pass(dirty)) return warnUnsaved();
   if (r.draft) return;
   load(r.s);
 }
@@ -296,7 +303,7 @@ function moveSel(step) {
 function takeSel(fill) {
   const p = savedCur();
   if (!p) return setNote(isNew() ? 'Save the preset first.' : 'Select a preset first.', true);
-  if (!gate.pass(dirty)) return setNote(UNSAVED, true);
+  if (!gate.pass(dirty)) return warnUnsaved();
   closeNow();
   if (fill) fillBoxes(p.scope, p.name);
   else fire(p.scope, p.name);
@@ -357,7 +364,7 @@ function load(s) {
 
 // New: an empty preset on Mine, and the Add routes menu open.
 function newPreset() {
-  if (!gate.pass(dirty)) return setNote(UNSAVED, true);
+  if (!gate.pass(dirty)) return warnUnsaved();
   const scope = startScope();
   const id = newPresetId();
   cur = {
@@ -542,6 +549,7 @@ function duplicate() {
 function deleteClick() {
   if (!cur?.old || readOnly()) return;
   if (!deleting) {
+    guardNext();
     deleting = true;
     paint();
     return;
@@ -588,7 +596,7 @@ function openDialog(at = null) {
 const findAt = (at) => (at.id ? allPresets().find((s) => s.scope === at.scope && s.id === at.id) : at.name ? findPreset(at.scope, at.name) : null);
 
 function close() {
-  if (!gate.pass(dirty)) return setNote(UNSAVED, true);
+  if (!gate.pass(dirty)) return warnUnsaved();
   closeNow();
 }
 

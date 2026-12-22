@@ -7,6 +7,7 @@ import { connBox, paintConn } from './connview.js';
 import { keyLabel, ariaKeys } from './keys.js';
 import { HOME_CHORD } from './homekeyrules.js';
 import { setOffline } from './windowstate.js';
+import { guardNext } from './pressguard.js';
 
 // core.js's on() has no unsubscribe, so one subscription paints every bar's status. A page whose bar makes its own
 // status also gets the Lost link banner, #conn-down, and the offline window state. Home draws its own banner
@@ -51,7 +52,9 @@ function panelsLink() {
 function guard(a, leave) {
   a.addEventListener('click', (e) => {
     if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-    if (!leave(a.getAttribute('href'))) e.preventDefault();
+    if (leave(a.getAttribute('href'))) return;
+    e.preventDefault();
+    guardNext(e);
   });
 }
 
