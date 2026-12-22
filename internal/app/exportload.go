@@ -63,6 +63,7 @@ type exportBundle struct {
 	Names       map[string]namesTable // by router UID
 	Users       []config.User
 	Presets     []config.Preset
+	PresetKeys  []config.PresetKey // Everyone's, with the presets
 	FilterSets  []config.FilterSet
 	Bookmarks   []config.Bookmark // Everyone bookmarks
 	Panels      exportPanels
@@ -335,7 +336,7 @@ func loadExportV1(dir string) (*exportBundle, error) {
 		}
 	}
 	out.Routers, out.Users, out.Presets, out.FilterSets, out.APIClients = routers.Routers, users.Users, presets.Presets, sets.FilterSets, clients.APIClients
-	out.Bookmarks, out.TieLines = bookmarks.Bookmarks, ties.TieLines
+	out.Bookmarks, out.TieLines, out.PresetKeys = bookmarks.Bookmarks, ties.TieLines, presets.PresetKeys
 	seen := map[string]bool{}
 	for _, r := range out.Routers {
 		switch {

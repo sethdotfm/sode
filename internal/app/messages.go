@@ -151,6 +151,8 @@ type presetsMsg struct {
 	Presets []config.Preset `json:"presets"`
 	// Bookmarks: Everyone's list after the save, since a rename changes the bookmarks' names.
 	Bookmarks []config.Bookmark `json:"bookmarks"`
+	// PresetKeys: Everyone's key map after the save, since a new or deleted preset changes it.
+	PresetKeys []config.PresetKey `json:"presetKeys"`
 }
 
 type simpleMsg struct {

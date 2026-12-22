@@ -186,7 +186,8 @@ func (a *App) commit(mutate func(*config.Config) error, o commitOpts) error {
 
 // commitListsMu sends a message for each list saved apart that changed, when no hello went. A filter set or preset
 // rename moves the label of Everyone's bookmarks on it. Thus those two messages carry the bookmarks. A bookmarks
-// message goes only when neither of them went. Caller holds mu.
+// message goes only when neither of them went. The presets message carries Everyone's preset keys, and a presetKeys
+// message goes when the keys changed without the presets. Caller holds mu.
 func (a *App) commitListsMu(old, nw config.Config) {
 	changed := func(x, y any) bool {
 		bx, _ := json.Marshal(x)
@@ -199,8 +200,10 @@ func (a *App) commitListsMu(old, nw config.Config) {
 		marks = true
 	}
 	if changed(old.Presets, nw.Presets) {
-		a.broadcast(presetsMsg{T: "presets", Presets: nw.Presets, Bookmarks: nw.Bookmarks})
+		a.broadcast(presetsMsg{T: "presets", Presets: nw.Presets, Bookmarks: nw.Bookmarks, PresetKeys: nw.PresetKeys})
 		marks = true
+	} else if changed(old.PresetKeys, nw.PresetKeys) {
+		a.broadcast(presetKeysMsg{T: "presetKeys", PresetKeys: nw.PresetKeys})
 	}
 	if !marks && changed(old.Bookmarks, nw.Bookmarks) {
 		a.broadcast(bookmarksMsg{T: "bookmarks", Bookmarks: nw.Bookmarks})

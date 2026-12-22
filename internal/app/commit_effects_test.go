@@ -26,8 +26,8 @@ func watcher(a *App, ip string) func() []map[string]any {
 	return registerAll(a, &client{ip: ip})
 }
 
-// listKinds are the messages of the four lists saved apart.
-var listKinds = []string{"filterSets", "presets", "bookmarks", "tieLines"}
+// listKinds are the messages of the lists saved apart.
+var listKinds = []string{"filterSets", "presets", "bookmarks", "presetKeys", "tieLines"}
 
 func countLists(msgs []map[string]any) int {
 	n := 0
@@ -393,6 +393,14 @@ func TestCommitCallers(t *testing.T) {
 			c := ada(t, a)
 			watch(a)
 			must(t, a.SaveBookmarks(c, []config.Bookmark{{URL: "https://example.com/", Label: "Docs"}}))
+			return a
+		}, 0, 1, 1},
+		{"preset keys", func(t *testing.T) *App {
+			a := userApp(t, false)
+			c := ada(t, a)
+			must(t, a.SavePresets(c, []config.Preset{testPreset("P")}))
+			watch(a)
+			must(t, a.SavePresetKeys(c, []config.PresetKey{{Key: 5, Preset: "preset:global:" + a.r().cfg.Presets[0].ID}}))
 			return a
 		}, 0, 1, 1},
 		{"tie lines", func(t *testing.T) *App {

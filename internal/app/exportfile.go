@@ -11,6 +11,7 @@ import (
 	"path"
 	"reflect"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
@@ -101,8 +102,10 @@ type exportUsers struct {
 	Users []config.User `yaml:"users"`
 }
 
+// exportPresets: PresetKeys is Everyone's key map on the presets in the file (GLOSSARY.md, Preset key).
 type exportPresets struct {
-	Presets []config.Preset `yaml:"presets"`
+	Presets    []config.Preset    `yaml:"presets"`
+	PresetKeys []config.PresetKey `yaml:"presetKeys,omitempty"`
 }
 
 type exportFilterSets struct {
@@ -222,6 +225,11 @@ func (a *App) buildExport(req exportReq) ([]byte, error) {
 		for _, p := range cfg.Presets {
 			if picked(req.Pick, catPresets, p.ID) {
 				out.Presets = append(out.Presets, p)
+			}
+		}
+		for _, k := range cfg.PresetKeys {
+			if id, ok := strings.CutPrefix(k.Preset, "preset:global:"); ok && picked(req.Pick, catPresets, id) {
+				out.PresetKeys = append(out.PresetKeys, k)
 			}
 		}
 		if err := add(catPresets, &out); err != nil {

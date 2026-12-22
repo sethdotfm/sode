@@ -38,6 +38,8 @@ type Config struct {
 	Presets          []Preset    `yaml:"presets,omitempty" json:"presets"`
 	// Bookmarks is Everyone's list (GLOSSARY.md, Bookmark).
 	Bookmarks []Bookmark `yaml:"bookmarks,omitempty" json:"bookmarks"`
+	// PresetKeys is Everyone's key map (GLOSSARY.md, Preset key).
+	PresetKeys []PresetKey `yaml:"presetKeys,omitempty" json:"presetKeys"`
 	// TieLines: Settings > Routers > Tie lines (tielines.go). An Administrator saves the list apart from the form.
 	TieLines []TieLine `yaml:"tieLines,omitempty" json:"tieLines"`
 	// TieHopWeight is the cost of each hop that a route through tie lines sends upstream (internal/tieplan).
@@ -252,6 +254,7 @@ func (c Config) Clone() Config {
 	c.FilterSets = slices.Clone(c.FilterSets)
 	c.Presets = ClonePresets(c.Presets)
 	c.Bookmarks = CloneBookmarks(c.Bookmarks)
+	c.PresetKeys = ClonePresetKeys(c.PresetKeys)
 	c.TieLines = CloneTieLines(c.TieLines)
 	c.Users = slices.Clone(c.Users)
 	for i := range c.Users {
@@ -307,6 +310,7 @@ func (c *Config) Normalize() {
 	c.Bookmarks = normalizeBookmarks(c.Bookmarks)
 	c.TieLines = normalizeTieLines(c.TieLines)
 	c.normalizeProfiles()
+	c.dropGonePresetKeys()
 	markPresetTies(c.Presets, c.TieLines)
 	for i := range c.Users {
 		markPresetTies(c.Users[i].Profile.Presets, c.TieLines)

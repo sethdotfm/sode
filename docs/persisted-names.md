@@ -223,6 +223,15 @@ These carry no word from an `_Avoid_` line, so nothing is owed.
 
   `hideText` is true to hide the text under artwork, false only to show it against the item's Default artwork, and removed to follow the default. Level subsets show as lit level buttons in the editor (the main page's picker), and the stored `levels` stay as before (removed for every level). `art` holds `icon:<name>`, `lib:<id>` (an Icon library icon; an id the library does not hold saves and draws nothing) or an artwork id. `artB` is Icon B, one of `0` to `16` or `A` to `Z`, drawn beside Icon A. It is removed when cleared, and a cell without it loads as before.
 
+## Preset keys (new, no retired word)
+
+The owner approved these names on the Presets rework (phase 2). GLOSSARY.md, Preset key.
+
+- Config key `presetKeys` in `config.yaml`, the hello and the `presets` message: Everyone's key map, a list of `key` (1 to 9) and `preset` (`preset:<scope>:<id>`). The same key on the profile (`Profile.presetKeys`, users.yaml and the `profile` message) is the Me map. A Me map is never in the hello.
+- Socket message `presetKeys` both ways (Everyone's map, a Trusted user or an Administrator), its answer `presetKeysResult`, and `presetKeys` on `profileSave`. The Communication Log reason `presetKeys`.
+- `localStorage` key `sode-preset-keys`: This browser's key map, in the same form.
+- Export file: `presetKeys` in presets.yaml (Everyone's, for the presets in the file), in the profile (Me) and in browser.yaml (This browser).
+
 ## Role colors (new, no retired word)
 
 Settings > Look and feel > Role colors (ADR 0014 addendum, 2026-12-20).

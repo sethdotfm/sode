@@ -78,6 +78,7 @@ export const WHY_LABEL = {
   settingsSave: 'Settings saved',
   settingsReview: 'Settings review',
   bookmarks: 'Bookmarks saved',
+  presetKeys: 'Preset keys saved',
   tieLines: 'Tie lines saved',
   profileSave: 'Profile saved',
   profileGet: 'Profile read',

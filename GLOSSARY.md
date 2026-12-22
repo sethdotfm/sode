@@ -95,6 +95,9 @@ _Avoid_: pending take
 A saved plan that can be fired in one confirm and bookmarked. It is Sode's own feature.
 _Avoid_: salvo
 
+**Preset key**:
+One of the keys 1 to 9 that fires a preset. Each owner has a key map: Everyone, Me and This browser. Sode resolves each key alone: the person's own key (Me when signed in, else This browser), else Everyone's. A key changes only when a person sets it. A new preset takes the lowest free key. A delete, a rename or a move between scopes changes no other key.
+
 **Bookmark**:
 A saved link that opens a Palette row or an outside web address. A Palette row can be a preset, a filter set, a page, a Settings button or a setting. The Bookmarks strip shows them. Bookmarks are saved to Me, This browser or Everyone, and the strip shows one list: This browser's, else Me, else Everyone. A bookmark that the user cannot use shows No access, and one whose target is gone shows Missing.
 _Avoid_: pinned preset, preset pin

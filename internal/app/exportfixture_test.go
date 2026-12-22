@@ -90,6 +90,12 @@ func TestExportFormat1Fixture(t *testing.T) {
 	if bm := b.Bookmarks; len(bm) != 2 || bm[0].Key != "preset:global:pr-0001" || bm[1].URL != "https://example.com/run" || !bm[1].NewTab {
 		t.Errorf("bookmarks: %+v", bm)
 	}
+	if k := b.PresetKeys; len(k) != 1 || k[0].Key != 2 || k[0].Preset != "preset:global:pr-0001" {
+		t.Errorf("Everyone's preset keys: %+v", k)
+	}
+	if k, _ := b.Browser["presetKeys"].([]any); len(k) != 1 {
+		t.Errorf("browser preset keys: %v", b.Browser["presetKeys"])
+	}
 	if pins, _ := b.Browser["palettePins"].([]any); len(pins) != 2 || pins[0] != "page:log" {
 		t.Errorf("browser pins: %v", b.Browser["palettePins"])
 	}

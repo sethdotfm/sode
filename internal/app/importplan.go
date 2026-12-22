@@ -292,8 +292,8 @@ func planImport(live config.Config, names liveNameSet, lv importLive, b *exportB
 	}{
 		{catSettings, nil, p.planSettings},
 		{catRouters, nil, p.planRouters},
-		{catTieLines, []string{"tieLines"}, p.planTieLines}, // after Routers, so a tie line checks against them
-		{catPresets, []string{"presets"}, p.planPresets},    // before Users and API clients, whose Rights map preset ids
+		{catTieLines, []string{"tieLines"}, p.planTieLines},            // after Routers, so a tie line checks against them
+		{catPresets, []string{"presets", "presetKeys"}, p.planPresets}, // before Users and API clients, whose Rights map preset ids
 		{catUsers, []string{"users"}, p.planUsers},
 		{catFilterSets, []string{"filterSets"}, p.planFilterSets},
 		{catBookmarks, []string{"bookmarks"}, p.planBookmarks}, // after Presets, whose ids its keys can hold
@@ -656,7 +656,34 @@ func (p *importPlanner) planPresets(cand *config.Config, cat *importCat) error {
 		}
 		cat.Items = append(cat.Items, it)
 	}
+	p.presetKeysHere(cand)
 	return nil
+}
+
+// presetKeysHere puts the file's Everyone keys in for the presets that this import brings. A key goes in where it is
+// free here: no entry, or an entry on a preset that is not here. Replace import puts the file's key over the live one.
+// A preset that has a key here keeps it.
+func (p *importPlanner) presetKeysHere(cand *config.Config) {
+	here := map[string]bool{}
+	for _, s := range cand.Presets {
+		here["preset:global:"+s.ID] = true
+	}
+	for _, k := range p.b.PresetKeys {
+		id, ok := strings.CutPrefix(k.Preset, "preset:global:")
+		if !ok || p.presets[id] == "" {
+			continue
+		}
+		ref := "preset:global:" + p.presets[id]
+		if slices.ContainsFunc(cand.PresetKeys, func(x config.PresetKey) bool { return x.Preset == ref }) {
+			continue
+		}
+		switch at := slices.IndexFunc(cand.PresetKeys, func(x config.PresetKey) bool { return x.Key == k.Key }); {
+		case at < 0:
+			cand.PresetKeys = append(cand.PresetKeys, config.PresetKey{Key: k.Key, Preset: ref})
+		case p.replace || !here[cand.PresetKeys[at].Preset]:
+			cand.PresetKeys[at].Preset = ref
+		}
+	}
 }
 
 func (p *importPlanner) planFilterSets(cand *config.Config, cat *importCat) error {
