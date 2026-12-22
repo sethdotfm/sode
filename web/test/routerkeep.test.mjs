@@ -28,7 +28,7 @@ const { canRedo, planBlocked, patchPlan, presetPlan, noteLast, lastTake, sendTak
 const { sendProtect, protectPlan } = await import('../protects.js');
 const { filterAllows, setFilter } = await import('../filterstore.js');
 const { setSearch, histRows } = await import('../history.js');
-const { rowFromItem, parseRow } = await import('../presets.js');
+const { rowFromItem, parseRow } = await import('../presetrow.js');
 const { rereadNames } = await import('../rereadnames.js');
 const { presetAdd } = await import('../presetadd.js');
 
@@ -44,7 +44,7 @@ const r = (uid, prefix, more = {}) => ({
   ...more,
 });
 const send = (m) => sock.onmessage({ data: JSON.stringify(m) });
-const cfg = { filterSets: [], presets: [], bookmarks: [] };
+const cfg = { filterSets: [], presets: [] };
 const hello = (...routers) => send({ t: 'hello', version: '', cfg, routers });
 // A new page starts with no first router, so a hello that reorders the routers is read as after the reload.
 const reload = () => (routerData('').prefix = '');
@@ -139,7 +139,7 @@ test('a preset on a router that the server marks Broken gives no route', () => {
   const preset = { id: 'p', name: 'On B', items: [{ src: 0, dsts: [2], levels: [1], router: 'bbb' }], broken: [{ kind: 'router', ref: { router: 'bbb' } }] };
   const p = presetPlan(preset, [1]);
   assert.deepEqual(p.items, []);
-  assert.deepEqual(p.warnings, [], 'the Broken banner names it');
+  assert.deepEqual(p.warnings, ['A route on a router that is Broken'], 'the preview lists it as left out');
 });
 
 // A counts from 1 with levels 1-4; B counts from 0 with levels 0-3.

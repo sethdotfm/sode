@@ -410,10 +410,10 @@ export const ALLOW = [
     name: 'Level swatch',
     file: /^sodeparts\.css$/,
     sel: /^(button)?\.sode-level(__mark)?\b/,
-    prop: /^(appearance|background|border|color|font-family|font-size|font-variant-numeric|font-weight|line-height)$/,
-    max: 14,
-    why: "sode-level, the one level swatch: square, flat, no rim, in the level's color from the Level colors setting when on and a stripe when off, its number in black or white ink by contrast",
-    ref: 'ADR 0015, Sode owns two visual parts (O2); KIT-FEEDBACK.md: No level button, and no ink token for text on a signal color',
+    prop: /^(appearance|background|border|color|font-family|font-size|font-variant-numeric|font-weight|letter-spacing|line-height|text-box)$/,
+    max: 18,
+    why: "sode-level, the one level swatch: square, flat, no rim, in the level's color from the Level colors setting when on and a stripe when off, its number in black or white ink by contrast. sode-level--sm, the small swatch of a preset route in view, is regular weight in a smaller size, its digits trimmed to their cap height so they sit in the middle; a two-digit number there has its digits drawn closer (owner, 2026-12-22)",
+    ref: 'ADR 0015, Sode owns two visual parts (O2); KIT-FEEDBACK.md: No level button, and no ink token for text on a signal color; owner 2026-12-22: the small level chips are off center, drop the bold',
   },
   {
     name: 'Sode chip',
@@ -490,10 +490,10 @@ export const ALLOW = [
   {
     name: 'Motion restored',
     file: /^(base|history|lock|mobile)\.css$/,
-    sel: /sode-fade-out|^:root$|sode__banner\b|sode-banner-in|sode-lock|sode__chip-key|sode-m__[a-z]+-face|sode-shake|sode-m__shake/,
+    sel: /sode-fade-out|^:root$|sode__banner\b|sode-banner-in|sode-lock|sode-m__[a-z]+-face|sode-shake|sode-m__shake/,
     prop: /^(--sode-motion-out|animation|opacity|transform|transition(-delay)?)$/,
-    max: 18,
-    why: 'owner 2026-12-19: motion restored. A popup fades as it closes, a result opens and closes its row, the Lock bar turns its chevron, a Bookmark key hint fades in, a phone card slides and a refused entry shakes. The kit has motion tokens but no classes for these',
+    max: 15,
+    why: 'owner 2026-12-19: motion restored. A popup fades as it closes, a result opens and closes its row, the Lock bar turns its chevron, a phone card slides and a refused entry shakes. The kit has motion tokens but no classes for these',
     ref: 'KIT-FEEDBACK.md: No motion for a part that opens on hover',
   },
   {
@@ -548,7 +548,7 @@ export const ALLOW = [
     sel: /^:root\[data-sode-(source|destination|preset)\] /,
     prop: /^(color|background-(color|image|position|repeat|size)|--sode-fill)$/,
     max: 15,
-    why: 'Words on a chosen Source, Destination or Preset color, and on a Grid name with the chosen color mixed in, take black or white ink at 4.5:1; Preset squares and preset bookmarks carry the Preset color (owner accepted 2026-12-21)',
+    why: 'Words on a chosen Source, Destination or Preset color, and on a Grid name with the chosen color mixed in, take black or white ink at 4.5:1; Preset squares and preset chips carry the Preset color (owner accepted 2026-12-21)',
     ref: 'ADR 0014 addendum 2026-12-20; KIT-FEEDBACK.md: Role colors chosen by the user',
   },
   {

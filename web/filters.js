@@ -25,7 +25,6 @@ import { saveAsName } from './exportfmt.js';
 import { scopeIds, scopeLabel, scopeOptions } from './scopes.js';
 import { globalSaver, profileSaver, scopeWriter } from './globalsave.js';
 import { profileName, editTarget } from './profile.js';
-import { relabelLocalBookmarks } from './bookmarkstore.js';
 import { newPresetId } from './presetref.js';
 import { browserFilters, profileFilters } from './editortargets.js';
 import { FILTER_DEFAULT, normFilter, snapshot, restore } from './filterstore.js';
@@ -464,7 +463,7 @@ function saveSet(done = () => {}) {
     }
   }
   flushEds();
-  // The set keeps its id through a rename and a move, so a rename moves no bookmark.
+  // The set keeps its id through a rename and a move, so a rename moves no Palette pin.
   if (moving) {
     const to = moveTo,
       from = a.scope;
@@ -488,8 +487,6 @@ function saveSet(done = () => {}) {
   if (a.scope === 'local') {
     nameDirty = false;
     saveLocalSet(name, a.id);
-    // The key stays; only the stored label follows, as for a preset.
-    if (renamed) relabelLocalBookmarks(`filterSet:local:${a.id}`, name);
     landed();
     return done();
   }

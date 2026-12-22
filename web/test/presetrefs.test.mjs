@@ -91,7 +91,7 @@ test('an item across routers keeps its tie lines', async () => {
   assert.deepEqual(itemPlain(stored.items[0]), { src: 1, dsts: [3], levels: [1], ties: ['t1'] });
 });
 
-test('a rename keeps the id, so a bookmark key still finds the preset', async () => {
+test('a rename keeps the id, so a row key still finds the preset', async () => {
   const m = await setup();
   m.saveLocalPreset({ name: 'Mine', items: [{ src: 0, dsts: [0], levels: [] }] });
   const mine = m.findPreset('local', 'Mine');
@@ -158,4 +158,26 @@ test('readSide reads router prefixes in an editor row', async () => {
   assert.deepEqual(m.readSide('C.1, nope', { routers, at: 'a', lookup }), { router: 'a', ns: [], bad: ['C.1', 'nope'], mixed: false });
   // With one router a bare A12 is a name, as in the patch boxes.
   assert.deepEqual(m.readSide('A12', { routers: [routers[0]], at: 'a', lookup }).bad, ['A12']);
+});
+
+test('missingDsts: the destinations each missing part takes away from', async () => {
+  const m = await import('./all.mjs');
+  const preset = {
+    items: [
+      { src: 1, dsts: [4, 5], levels: [1, 2] },
+      { src: 2, dsts: [6], levels: [] },
+      { src: 3, dsts: [7], levels: [1], router: 'A', dstRouter: 'B', ties: ['t1'] },
+    ],
+  };
+  assert.deepEqual(m.missingDsts(preset, { kind: 'source', n: 1 }), [
+    { dst: 4, router: '' },
+    { dst: 5, router: '' },
+  ]);
+  assert.deepEqual(m.missingDsts(preset, { kind: 'level', n: 2 }), [
+    { dst: 4, router: '' },
+    { dst: 5, router: '' },
+    { dst: 6, router: '' },
+  ]);
+  assert.deepEqual(m.missingDsts(preset, { kind: 'destination', n: 9, router: 'B' }), [{ dst: 9, router: 'B' }]);
+  assert.deepEqual(m.missingDsts(preset, { kind: 'tie', n: 't1' }), [{ dst: 7, router: 'B' }]);
 });

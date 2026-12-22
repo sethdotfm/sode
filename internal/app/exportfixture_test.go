@@ -42,8 +42,8 @@ func TestExportFormat1Fixture(t *testing.T) {
 	}
 	slices.Sort(b.Unknown)
 	// A router of format 1 had its own statusLabel. An import no longer reads it: the status label is one setting. v2
-	// removed the Branding section, so its keys are unknown too.
-	if want := []string{"routers[0].statusLabel", "settings.branding", "settings.confirm.confirmSound", "settings.weather", "users[0].shoeSize"}; !slices.Equal(b.Unknown, want) {
+	// removed the Branding section, so its keys are unknown too. bookmarks.yaml holds the removed Everyone list.
+	if want := []string{"bookmarks.yaml", "routers[0].statusLabel", "settings.branding", "settings.confirm.confirmSound", "settings.weather", "users[0].shoeSize"}; !slices.Equal(b.Unknown, want) {
 		t.Errorf("unknown keys %v, want %v", b.Unknown, want)
 	}
 	if len(b.Users) != 2 || b.Users[0].Extra != nil || b.Users[0].Pin == "" || b.Users[0].Role != config.RoleAdministrator {
@@ -87,13 +87,10 @@ func TestExportFormat1Fixture(t *testing.T) {
 	if n := b.Names[uid]; len(n.Sources) != 2 || n.Destinations[0].Name != "MON 1" {
 		t.Errorf("names: %+v", n)
 	}
-	if bm := b.Bookmarks; len(bm) != 2 || bm[0].Key != "preset:global:pr-0001" || bm[1].URL != "https://example.com/run" || !bm[1].NewTab {
-		t.Errorf("bookmarks: %+v", bm)
-	}
 	if pins, _ := b.Browser["palettePins"].([]any); len(pins) != 2 || pins[0] != "page:log" {
 		t.Errorf("browser pins: %v", b.Browser["palettePins"])
 	}
-	if bl, _ := b.Browser["bookmarks"].([]any); b.Browser["theme"] != "light" || len(bl) != 1 {
+	if b.Browser["theme"] != "light" {
 		t.Errorf("browser: %v", b.Browser)
 	}
 }

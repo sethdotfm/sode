@@ -36,11 +36,13 @@ Ctrl-click a destination in History, in a Followed by list or in the Destination
 
 ### Presets
 
-A preset is a saved plan of sources to destinations, fired in one confirm. **Edit**, or **Presets…** when there are none, opens the editor. Each entry in a preset is a source, destinations and levels. Levels can be numbers or names, and blank levels mean the default levels. **Add from Patch Boxes…** and **Add from History…** add entries for you. Save for **This browser** or **Everyone**. Everyone needs a Trusted user or an Administrator, as filter sets do.
+A preset is a saved plan of sources to destinations, fired in one confirm. **Edit**, or **Presets…** when there are none, opens the editor. Each entry in a preset is a source, destinations and levels. Levels can be numbers or names, and blank levels mean the default levels. **Add from Patch Boxes…** and **Add from History…** add entries for you. Save for **Me**, **This browser** or **Everyone**. A new preset starts on **Me** when you are signed in, else on **This browser**. Everyone needs a Trusted user or an Administrator, as filter sets do.
+
+**Save as preset** makes a preset from the routes that a Take would send, and sends nothing. It is beside Take, on a History Group and in the Grid popup. Its Save for starts as in the editor.
 
 Sode stores presets as numbers, so a rename on the router changes nothing. A number the router no longer has is left out and listed in the confirm. A preset fires as one take, so it is one Group in History, marked "Preset: name", and Undo all undoes it. Quick search finds it by that name too.
 
-The Bookmarks strip above History holds your bookmarks: presets, pages, filter sets, settings or web addresses. Alt+1 to 9 open the first nine. Ctrl+g (⌘g on a Mac, **Show all** on the strip) opens a popup that lists all presets with a search box. Arrows or Ctrl+j/k move, Enter fires through the usual confirm, and Esc closes. In keyboard mode, `p` jumps to the bookmarks.
+The Presets strip above History shows the first nine presets on your strip, in your order, each with its digit. Alt+1 to 9 (Option on a Mac) open the confirm of the preset at that place, and Enter takes. An empty key does nothing. To change the order, drag a preset in the Presets dialog, or press Alt+Up or Alt+Down. Show on the strip puts a preset on the strip or takes it off. A new preset goes on the strip at the end. A signed-in user has the same order in each browser; a Guest's order stays in the browser. Ctrl+g (⌘g on a Mac, **More** on the strip) opens a popup that lists all presets with a search box. Arrows or Ctrl+j/k move, Enter fires through the usual confirm, and Esc closes. In keyboard mode, `p` jumps to the preset chips.
 
 A preset is one confirm of several routes. So Sode sends it the way the **Multi destination** setting of the router says (Settings > Routers, the Takes group). See `SODE_FIRE_MODE` in the settings table below.
 
@@ -58,7 +60,7 @@ When one destination gets several changes on the same levels, each within 30 sec
 
 ### Home key
 
-Alt+Shift+h (⌥⇧h on a Mac) is the Home key. It works on every page and from inside a box or a dialog. On another page it opens Home in the same tab. On Home it closes the Palette, the Grid popup, the open dialog and Settings, then puts the focus in the Source box. It does not clear the patch boxes or the staged routes: Esc does that. Unsaved changes in Settings, the panel editor, the preset editor or the Bookmarks editor get the usual warning on the first press. The second press discards them. Under the Lock, on a Kiosk panel and during setup it does nothing.
+Alt+Shift+h (⌥⇧h on a Mac) is the Home key. It works on every page and from inside a box or a dialog. On another page it opens Home in the same tab. On Home it closes the Palette, the Grid popup, the open dialog and Settings, then puts the focus in the Source box. It does not clear the patch boxes or the staged routes: Esc does that. Unsaved changes in Settings, the panel editor, or the preset editor get the usual warning on the first press. The second press discards them. Under the Lock, on a Kiosk panel and during setup it does nothing.
 
 ### Scale and Density
 
@@ -136,7 +138,7 @@ Settings-only keys (no seed var):
 - `statusLabel` (`address`, `name` or `none`): the text next to the Routers icon in the status bar, one setting for every router. It is Status label at the top of Settings > Routers > Routers. It exports in the `routers` group of settings.yaml. Older releases kept it on each router. A file with no top-level `statusLabel` takes the first router's, and Sode does not write the router's key again.
 - `routers`: every router, in the order of the list in Settings > Routers. The first router is the default router (GLOSSARY.md). The one Save key `routers/order` (a list of router UIDs) changes the order.
 - `levelColors`
-- `sourceColor`, `destinationColor`, `presetColor`, `takeColor`: the Role colors of Settings > Look and feel > Role colors (Administrator), each `#rrggbb` or blank. A blank color is not written and keeps the kit's color. Source, Destination and Take take the place of the kit's role and commit colors on every page and panel. Preset fills Preset squares and the role strip of a preset bookmark. Words on a chosen fill are black or white, at 4.5:1 or more.
+- `sourceColor`, `destinationColor`, `presetColor`, `takeColor`: the Role colors of Settings > Look and feel > Role colors (Administrator), each `#rrggbb` or blank. A blank color is not written and keeps the kit's color. Source, Destination and Take take the place of the kit's role and commit colors on every page and panel. Preset fills Preset squares and the role strip of a preset chip. Words on a chosen fill are black or white, at 4.5:1 or more.
 - `filterSets`
 - `tieLines`: the tie lines of Settings > Routers > Tie lines (Administrator). Each has a hidden `id` and a `name`, the Tie line name (unique, up to 32 characters). `from` is a destination, `{router, n}`, and `to` is a source on another router. Each end also keeps its router `name` from the save. Sode fills a blank `name` from the source name. The section saves each change at once, apart from the Save button, and needs two or more routers.
 - `hiddenDsts`

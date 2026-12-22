@@ -36,8 +36,6 @@ type Config struct {
 	HiddenDstsRouter string      `yaml:"hiddenDstsRouter,omitempty" json:"hiddenDstsRouter,omitempty"`
 	FilterSets       []FilterSet `yaml:"filterSets,omitempty" json:"filterSets"`
 	Presets          []Preset    `yaml:"presets,omitempty" json:"presets"`
-	// Bookmarks is Everyone's list (GLOSSARY.md, Bookmark).
-	Bookmarks []Bookmark `yaml:"bookmarks,omitempty" json:"bookmarks"`
 	// TieLines: Settings > Routers > Tie lines (tielines.go). An Administrator saves the list apart from the form.
 	TieLines []TieLine `yaml:"tieLines,omitempty" json:"tieLines"`
 	// TieHopWeight is the cost of each hop that a route through tie lines sends upstream (internal/tieplan).
@@ -123,7 +121,7 @@ var deviceEnums = []struct {
 }
 
 // Router: as HiddenDstsRouter, blank is no router, never the default router. With one router its number and range
-// terms mean that router; with two or more they match on no router. ID is hidden and stays through a rename, as a preset's does. Bookmarks and the
+// terms mean that router; with two or more they match on no router. ID is hidden and stays through a rename, as a preset's does. Palette pins and the
 // active set name a set by it.
 type FilterSet struct {
 	ID     string         `yaml:"id" json:"id"`
@@ -251,7 +249,6 @@ func (c Config) Clone() Config {
 	c.LevelColors = slices.Clone(c.LevelColors)
 	c.FilterSets = slices.Clone(c.FilterSets)
 	c.Presets = ClonePresets(c.Presets)
-	c.Bookmarks = CloneBookmarks(c.Bookmarks)
 	c.TieLines = CloneTieLines(c.TieLines)
 	c.Users = slices.Clone(c.Users)
 	for i := range c.Users {
@@ -304,7 +301,6 @@ func (c *Config) Normalize() {
 	c.HiddenDsts = strings.TrimSpace(c.HiddenDsts)
 	c.FilterSets = normalizeFilterSets(c.FilterSets)
 	c.normalizePresets()
-	c.Bookmarks = normalizeBookmarks(c.Bookmarks)
 	c.TieLines = normalizeTieLines(c.TieLines)
 	c.normalizeProfiles()
 	markPresetTies(c.Presets, c.TieLines)

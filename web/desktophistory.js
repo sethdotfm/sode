@@ -14,6 +14,7 @@ import { openFilters } from './filters.js';
 import { emptyNote } from './searchbox.js';
 import { rowView, rowActions, disclosureAria, followersHead } from './historyrows.js';
 import { isPicked, picking, pickBox, togglePick, bindPick } from './historypick.js';
+import { saveButton } from './presetsave.js';
 import {
   byLabel,
   disclosure,
@@ -211,7 +212,14 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
       [null, el('span', 'sode__hist-route sode__hist-route--boxes', ...routeNodes(view.route(f)), undoneBadge(f.undone), byLabel(f))],
       [null, statusNode({ f })],
       [null, disc],
-      [null, el('span', 'sode__hist-actions', ...(picking() ? [pickBox(`f${f.group}`)] : [...putBackButtons(acts.putBack, openConfirm, ACT), retry, undo]))],
+      [
+        null,
+        el(
+          'span',
+          'sode__hist-actions',
+          ...(picking() ? [pickBox(`f${f.group}`)] : [...putBackButtons(acts.putBack, openConfirm, ACT), saveButton(acts.again.plan), retry, undo]),
+        ),
+      ],
     ]);
     row.dataset.key = `f${f.group}`;
     picked(row, `f${f.group}`);

@@ -90,9 +90,10 @@
     density: pick('sode-density', 'density', ['1', '2', '3'], '2'),
     held: '',
   });
-  // The accent is always the kit's. A browser can still keep the accent of the removed page border color.
+  // A v2 browser can still hold these removed keys (docs/persisted-names.md). sode-accent is the accent of the removed
+  // page border color. sode-bookmarks and sode-preset-keys are lists that the Presets strip order replaced.
   try {
-    localStorage.removeItem('sode-accent');
+    for (const k of ['sode-accent', 'sode-bookmarks', 'sode-preset-keys']) localStorage.removeItem(k);
   } catch {}
   if (themeOnly) return;
   let layout = pick('sode-layout', 'layout', ['auto', 'phone', 'desktop'], 'auto');

@@ -77,7 +77,6 @@ export const WHY_LABEL = {
   download: 'Communication Log downloaded',
   settingsSave: 'Settings saved',
   settingsReview: 'Settings review',
-  bookmarks: 'Bookmarks saved',
   tieLines: 'Tie lines saved',
   profileSave: 'Profile saved',
   profileGet: 'Profile read',

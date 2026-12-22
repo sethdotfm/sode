@@ -11,8 +11,8 @@ import (
 // Preset and Take color. The Grid names on the main page and on a Grid panel keep the kit's control corners. Their role
 // bars show the chosen colors, and so does a Grid panel name's fill. A History chip's role bar has the Source color,
 // and the level swatches in History and the level picks keep the Level colors. The Confirm button has the Take color,
-// and the Confirm draws no key cap. A preset bookmark has the Preset color and its words fit. A panel Preset square
-// fills with the Preset color. The Preset Organizer rows keep their room.
+// and the Confirm draws no key cap. A preset chip has the Preset color and its words fit. A panel Preset square
+// fills with the Preset color. The Presets dialog's list rows keep their room.
 func TestChromeSeamRoleColors(t *testing.T) {
 	const (
 		source      = "#1e3a8a"
@@ -31,7 +31,6 @@ func TestChromeSeamRoleColors(t *testing.T) {
 			{ID: "p-out", Name: "Studio Out", Items: []config.PresetItem{presetItem(simSrc, []int{1}, simDst+1)}},
 			{ID: "p-long", Name: "Evening news studio B with every monitor wall", Items: []config.PresetItem{presetItem(simSrc, []int{1}, simDst+2)}},
 		}
-		c.Bookmarks = []config.Bookmark{{Key: "preset:global:p-in", Label: "Studio In"}}
 	})
 	srv := seamServer(t, a)
 	ana := userKey(t, a, "Ana")
@@ -75,7 +74,7 @@ func TestChromeSeamRoleColors(t *testing.T) {
 
 	sizeTo(b, 1440, 900)
 	b.open(srv.URL + "/")
-	b.waitFor("the page is up with History and the bookmark", `document.documentElement.dataset.conn === 'up' && !!document.querySelector('#history .sode__end--src') && !!document.querySelector('[data-bookmark]')`)
+	b.waitFor("the page is up with History and the preset chip", `document.documentElement.dataset.conn === 'up' && !!document.querySelector('#history .sode__end--src') && !!document.querySelector('[data-preset-key]')`)
 
 	// Main x colors.
 	has("a History source chip has the Source color as its role bar", "#history .sode__end--src", "backgroundImage", source)
@@ -85,9 +84,9 @@ func TestChromeSeamRoleColors(t *testing.T) {
 	swatch("level pick 1 keeps level color 1", "#lvl-pick > .sode-level", "1", level1)
 	swatch("level pick 2 keeps level color 2", "#lvl-pick > .sode-level", "2", level2)
 
-	// Presets x colors: the bookmark.
-	has("a preset bookmark has the Preset color as its role bar", ".sode-chip--preset", "backgroundImage", preset)
-	b.noClip("the preset bookmark's words, past its role strip", ".sode-chip--preset")
+	// Presets x colors: the preset chip.
+	has("a preset chip has the Preset color as its role bar", ".sode-chip--preset", "backgroundImage", preset)
+	b.noClip("the preset chip's words, past its role strip", ".sode-chip--preset")
 
 	// Grid x colors: the main page Grid.
 	b.eval(`document.getElementById('grid-open').click(); true`)
@@ -115,12 +114,12 @@ func TestChromeSeamRoleColors(t *testing.T) {
 	b.eval(`document.getElementById('confirm-cancel').click(); true`)
 	b.waitFor("the Confirm closes", `document.getElementById('confirm').hidden`)
 
-	// Presets x colors: the Preset Organizer keeps its room.
+	// Presets x colors: the Presets dialog's list keeps its room.
 	b.open(srv.URL + "/#preset=p-out&install=" + a.r().cfg.InstallUID)
-	b.waitFor("the Preset Organizer", `!document.querySelector('.sode__preset-pop').closest('.bl-modal-backdrop').hidden && document.querySelectorAll('.sode__preset-pop .sode__preset-item').length === 3`)
+	b.waitFor("the Presets dialog", `!document.getElementById('presets').hidden && document.querySelectorAll('#presets-list [role="option"]').length === 3`)
 	b.waitFor("the Preset color is set", `document.documentElement.hasAttribute('data-sode-preset')`)
-	organizerRoom(t, b, "Preset Organizer with a Preset color")
-	b.shot("organizer")
+	presetsListOneLine(t, b, "Presets dialog with a Preset color")
+	b.shot("presets-dialog")
 
 	// Presets x colors: a panel Preset square.
 	b.open(srv.URL + "/panels/" + buttons)

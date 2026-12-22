@@ -1,6 +1,6 @@
 // The uptime strip's bars, shared by the router graph on /log and each instance on /panels. CSS is in base.css.
 import { el, setTip } from './core.js';
-import { slots, slotText } from './uptime.js';
+import { slots, slotText, axisLabels } from './uptime.js';
 
 // data is what slots() reads. With pick, the bars are buttons (the /log strip opens a slot). Without it they are plain
 // marks, since the panels page rebuilds its list every poll and a focused button would hold that rebuild off.
@@ -44,4 +44,11 @@ export function roveBars(strip) {
     for (const b of bars) b.tabIndex = b === to ? 0 : -1;
     to.focus();
   });
+}
+
+// The time axis under a strip. Screen readers skip it: the strip's own label has the times.
+export function uptimeAxis(data, fmt) {
+  const axis = el('div', 'bl-hint bl-num sode-up__axis', ...axisLabels(data, fmt).map((t) => el('span', null, t)));
+  axis.setAttribute('aria-hidden', 'true');
+  return axis;
 }

@@ -11,7 +11,21 @@ import { initDownloads } from './logdownload.js';
 import { routerName } from './routerlinkrules.js';
 import { fieldText, saveSummary } from './logsaves.js';
 import { statusText } from './statustext.js';
-import { PRESETS, DEFAULT_PRESET, MAX_SLOTS, slotLabel, rangeFor, slotFor, summary, uptimeAsk, uptimeLineKeys } from './uptime.js';
+import {
+  PRESETS,
+  DEFAULT_PRESET,
+  MAX_SLOTS,
+  slotLabel,
+  rangeFor,
+  slotFor,
+  fullSummary,
+  uptimeAsk,
+  uptimeLineKeys,
+  fitPreset,
+  recordStart,
+  axisLabels,
+} from './uptime.js';
+import { hasLogState, readLogState, writeLogState } from './logurl.js';
 import { uptimeBars, roveBars } from './uptimebars.js';
 import { lockState } from './lock.js';
 import { lockCovers } from './lockrules.js';
@@ -33,10 +47,15 @@ panelsBar(document.querySelector('.sode-log__head'));
 const TIME_SLACK = 30_000;
 const FILTER_KEY = 'sode-log-filter';
 
+const DEFAULT_KINDS = ['connect', 'command', 'api', 'link', 'settings'];
+// The address's view (logurl.js), when it names one. It wins over the saved filter.
+const fromUrl = hasLogState(location.search) ? readLogState(location.search, { kinds: DEFAULT_KINDS }) : null;
+
 function loadFilter() {
+  if (fromUrl) return fromUrl.filter;
   const f = readJSON(FILTER_KEY) || {};
   return {
-    kinds: Array.isArray(f.kinds) ? normalizeKinds(addNewKinds(f.kinds, f.known), []) : ['connect', 'command', 'api', 'link', 'settings'],
+    kinds: Array.isArray(f.kinds) ? normalizeKinds(addNewKinds(f.kinds, f.known), []) : DEFAULT_KINDS.slice(),
     problems: !!f.problems,
     src: typeof f.src === 'string' ? f.src : '',
     dst: typeof f.dst === 'string' ? f.dst : '',
@@ -50,12 +69,19 @@ let dstOk = filterFn(filter.dst) || anything;
 
 function saveFilter() {
   writeJSON(FILTER_KEY, { ...filter, known: KIND_IDS });
+  syncUrl();
+}
+
+// The view goes to the address on each change (replaceState: no Back step for each chip).
+function syncUrl() {
+  const q = writeLogState({ filter, range: chipOn, from: $('log-from').value, to: $('log-to').value });
+  history.replaceState(history.state, '', `${location.pathname}?${q}${location.hash}`);
 }
 
 const off = () => routerData('').off;
 
-// Not kept: a range far back means reading the log back to it, which should not happen on every
-// open.
+// Kept only in the address (logurl.js), not in the saved filter. A range far back means reading the log back to it,
+// and that must not happen on every open.
 const range = { from: null, to: null };
 
 // What the page shows, and what Download filtered rows keeps of the whole log.
@@ -124,6 +150,7 @@ function initFilters() {
     render();
     fill();
     refreshUptime();
+    syncUrl();
   };
   const byHand = (e) => {
     if (e.isTrusted) {
@@ -486,6 +513,9 @@ const fmtDay = (t) => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 };
 
+// The axis is short so it fits the phone: the clock for a day or less, else the month and day too.
+const fmtAxis = (span) => (t) => (span <= 86_400_000 ? fmtDay(t).slice(11) : fmtDay(t).slice(5));
+
 // A change of any router's link state asks the uptime again.
 let routerWas = null;
 on('conn', () => {
@@ -497,9 +527,17 @@ on('conn', () => {
   if (S.wsState !== 'up') pager.close();
   renderMore();
 });
-// Uptime graph: its chips set the log's time range (From = that long ago, no To) and move with the clock. No times set = the last 24 hours. Only the newest reply is drawn.
+// Uptime graph: its chips set the log's time range (From = that long ago, no To) and move with the clock. With no chip
+// and no times, the strip picks its window. The first reply picks the longest window that the record fills (fitPreset).
+// This happens one time for each page load, so the pressed chip never changes on a refresh. Only the newest reply is
+// drawn.
 
 let chipOn = null;
+// The window that the strip picked by itself; null until the first reply.
+let autoPreset = null;
+const autoOn = () => autoPreset || DEFAULT_PRESET;
+// The strips ask again this often, so the newest bar keeps up with the clock and with each failed message.
+const REFRESH_MS = 30_000;
 // Slot mode: a bar was clicked and the log shows only its slot. The strip keeps its window (view)
 // so neighbouring bars stay clickable; what was set before (prev) comes back with Back.
 let slotMode = null;
@@ -518,7 +556,14 @@ roveBars(upBars);
 // One uptime line for each router: { head, bars, sum, name }, keyed by uptimeLineKeys. The first router's line
 // uses #log-uptime-bars. With one router it has no head, and its summary is #log-uptime-sum. With two or more, each
 // line has a head with the router's name and its own summary.
-const firstLine = { head: $('log-uptime-first'), bars: upBars, sum: el('span', 'bl-text-strong bl-num sode-log__up-sum'), name: 'Router' };
+const upAxis = () => el('div', 'bl-hint bl-num sode-up__axis', ...['', '', ''].map(() => el('span')));
+const firstLine = {
+  head: $('log-uptime-first'),
+  bars: upBars,
+  axis: $('log-uptime-axis'),
+  sum: el('span', 'bl-text-strong bl-num sode-log__up-sum'),
+  name: 'Router',
+};
 let upLines = new Map([['', firstLine]]);
 function syncUpLines() {
   const list = linkList();
@@ -529,6 +574,7 @@ function syncUpLines() {
     if (l === firstLine || keys.slice(1).includes(key)) continue;
     l.head.remove();
     l.bars.remove();
+    l.axis.remove();
     upLines.delete(key);
   }
   upLines = new Map([[keys[0], firstLine], ...[...upLines].filter(([, l]) => l !== firstLine)]);
@@ -538,8 +584,9 @@ function syncUpLines() {
       const bars = el('div', 'sode-up__bars');
       bars.setAttribute('role', 'group');
       roveBars(bars);
-      l = { head: el('div', 'sode-log__up-router'), bars, sum: el('span', 'bl-text-strong bl-num sode-log__up-sum') };
-      $('log-uptime-more').append(l.head, l.bars);
+      l = { head: el('div', 'sode-log__up-router'), bars, axis: upAxis(), sum: el('span', 'bl-text-strong bl-num sode-log__up-sum') };
+      l.axis.setAttribute('aria-hidden', 'true');
+      $('log-uptime-more').append(l.head, l.bars, l.axis);
       upLines.set(keys[i], l);
     }
     l.bars.dataset.router = r.uid;
@@ -575,7 +622,7 @@ function initUptime() {
   // In a bar's view the chip of the strip's range stays pressed.
   syncPresets = () => {
     const prev = slotMode?.prev;
-    const on = chipOn || (prev ? prev.chip || (prev.from || prev.to ? null : DEFAULT_PRESET) : customTimes() ? null : DEFAULT_PRESET);
+    const on = chipOn || (prev ? prev.chip || (prev.from || prev.to ? null : autoOn()) : customTimes() ? null : autoOn());
     const max = maxBars();
     for (const c of chips) {
       c.b.setAttribute('aria-pressed', String(c.id === on));
@@ -591,10 +638,13 @@ function refreshUptime() {
   if (!customTimes()) chipOn = null;
   syncPresets();
   const now = Date.now();
-  const r = slotMode ? slotMode.view : chipOn ? rangeFor(chipOn, null, null, now) : rangeFor(DEFAULT_PRESET, range.from, range.to, now);
+  const r = slotMode ? slotMode.view : chipOn ? rangeFor(chipOn, null, null, now) : rangeFor(autoOn(), range.from, range.to, now);
   syncUpLines();
   if (!r) {
-    for (const l of upLines.values()) l.bars.replaceChildren();
+    for (const l of upLines.values()) {
+      l.bars.replaceChildren();
+      for (const t of l.axis.children) t.textContent = '';
+    }
     upSum.hidden = false;
     upSum.textContent = 'From is after To.';
     return;
@@ -658,7 +708,13 @@ on('uptimeResult', (m) => {
   const l = upWant.has(m.id) && upLines.get(upWant.get(m.id));
   if (!l) return;
   const data = { start: m.start, trans: m.trans, counts: m.counts, from: m.from, to: m.to, slot: m.slot, now: m.now };
-  const text = summary(data);
+  // The first reply of the strip's own window picks it. A shorter one is asked for before anything is drawn.
+  if (autoPreset == null && l === firstLine && !chipOn && !slotMode && !customTimes()) {
+    autoPreset = fitPreset(recordStart(data), data.now);
+    if (autoPreset !== DEFAULT_PRESET) return refreshUptime();
+    syncPresets();
+  }
+  const text = fullSummary(data);
   upLast = { from: m.from, to: m.to };
   // A refresh replaces the bars; the focus stays on the bar in the same place.
   const at = [...l.bars.children].indexOf(document.activeElement);
@@ -673,13 +729,14 @@ on('uptimeResult', (m) => {
     slotMode || chipOn || !customTimes()
       ? slotMode
         ? `${fmtDay(m.from)} to ${fmtDay(m.to)}`
-        : PRESETS.find((p) => p.id === (chipOn || DEFAULT_PRESET)).label
+        : PRESETS.find((p) => p.id === (chipOn || autoOn())).label
       : `${fmtDay(m.from)} to ${fmtDay(m.to)}`;
   l.bars.setAttribute('aria-label', `${l.name} uptime, ${label}: ${text}`);
+  axisLabels(data, fmtAxis(data.to - data.from)).forEach((t, i) => (l.axis.children[i].textContent = t));
   (upSum.hidden ? l.sum : upSum).textContent = text;
 });
 
-setInterval(() => lockCovers(lockState()) || refreshUptime(), 60_000);
+setInterval(() => lockCovers(lockState()) || refreshUptime(), REFRESH_MS);
 // A resize or a turn of the phone changes how many bars fit, so the strip and the chip tips follow.
 let barsAt = 0;
 let resizeTimer = 0;
@@ -694,6 +751,13 @@ addEventListener('resize', () => {
 
 initFilters();
 initUptime();
+// The address's range or times, set as a chip press or a typed time would set them; then the address shows the view.
+if (fromUrl?.range) $('log-uptime-presets').children[PRESETS.findIndex((p) => p.id === fromUrl.range)].click();
+else if (fromUrl?.from || fromUrl?.to) {
+  $('log-from').value = fromUrl.from;
+  $('log-to').value = fromUrl.to;
+  $('log-from').dispatchEvent(new Event('change'));
+} else syncUrl();
 bigScrollAll();
 showApprovalCards();
 connect();

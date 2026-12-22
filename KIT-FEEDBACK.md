@@ -28,6 +28,32 @@ Types:
 
 ## Entries
 
+### 2026-12-21 · gap · Uptime history bar: dark cockpit, second cue, axis
+
+- **Kit version:** 0.2.2
+- **Where:** web/base.css (`.sode-up__*`), web/uptime.js (`fullSummary`, `fitPreset`, `axisLabels`), web/uptimebars.js (`uptimeAxis`), web/statusinfo.js (`strip`)
+- **What happened:** GUIDE.md section 4 names the dark cockpit colors, but the kit has no history bar, so Sode filled these gaps itself:
+  - Fills are the lamp tokens: ok `--bl-lamp-ok` (grey), warn `--bl-lamp-warn`, error `--bl-lamp-error`, no record `--bl-lamp-idle` (purple). No `data-bl-status="traditional"`.
+  - Second cue: warn and error fill the whole bar, ok and no record fill only the lower 55% (`--sode-up-low`). The cue is a fill height, not a box height: a shorter box moved its tip and its click target, so each box stays full height and paints a `linear-gradient`.
+  - Axis: the kit has no axis part. `sode-up__axis` is three `bl-hint bl-num` spans in a grid (start, middle, "now"), hidden from screen readers since the strip's label has the times.
+  - `role="img"`: the status box and /panels strips are images with the summary as their label. On /log each bar is a button that opens its slot, and `role="img"` would hide those buttons from screen readers. There the strip is `role="group"` with the same summary in its `aria-label`.
+  - Window: the strip picks 1 h, 6 h or 24 h, the longest that the record fills, once per page load. It never picks 7 or 30 days by itself, since a long bar hides a short drop. A record shorter than 1 h still shows some purple, and the "Recorded … of 1 h" text says why. The status box has no window chips (it closes when the pointer leaves it), so it uses only the picked window.
+  - The hover box with two or more routers leaves out the axis and uses a one-line summary, since that box must never scroll. The router list shows both.
+- **What was expected:** A kit history bar with lamp fills, a non-color cue for warn and error, a time axis and an image or group pattern for screen readers.
+- **Workaround:** the `sode-up__*` classes above (web/test/kitlook.test.mjs ALLOW, Uptime graph).
+- **Found by:** agent
+- **Reported:** no
+
+### 2026-12-21 · doc · Connected dot was idle purple
+
+- **Kit version:** 0.2.2
+- **Where:** web/statusinfo.js (`paintState`)
+- **What happened:** A Connected router had no status word color, and the code fell back to `bl-dot--idle`, so Connected showed purple. GUIDE.md says only that ok is grey; it does not say that a dot for a normal state is `bl-dot--ok` and never idle.
+- **What was expected:** GUIDE.md section 4 says a normal state's dot is `bl-dot--ok`, and idle is only for "no data" or "not known".
+- **Workaround:** `paintState` falls back to `bl-dot--ok`.
+- **Found by:** person
+- **Reported:** no
+
 ### 2026-12-17 · gap · No chip with a role bar
 
 - **Kit version:** 0.2.2
@@ -144,7 +170,7 @@ Types:
 
 - **Kit version:** 0.2.2
 - **Where:** web/base.css (`.sode-up__bar`)
-- **What happened:** The Communication Log and /panels show a link's uptime as a row of bars, one for each time slice, in the status colors. The kit has no bar graph.
+- **What happened:** The Communication Log, the status box and /panels show a link's uptime as a row of bars, one for each time slice, in the lamp colors. The kit has no bar graph. The 2026-12-21 entry gives the rest.
 - **What was expected:** A strip of status bars that reads the status tokens, with a selected bar and a "no data" bar.
 - **Workaround:** `sode-up__bar` in Sode CSS (web/test/kitlook.test.mjs ALLOW).
 - **Found by:** agent

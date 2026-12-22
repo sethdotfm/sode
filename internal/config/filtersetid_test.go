@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// A filter set has a hidden id, as a preset has. Bookmarks and active sets name a set by it, so a rename moves
+// A filter set has a hidden id, as a preset has. Palette pins and active sets name a set by it, so a rename moves
 // nothing.
 func TestNormalizeGivesFilterSetsIDs(t *testing.T) {
 	c := Defaults()
@@ -45,16 +45,6 @@ func TestFilterSetListSaveKeepsIDs(t *testing.T) {
 	}
 	if got[0].Extra["x"] != 1 || len(got[0].Broken) != 1 || got[1].Extra["y"] != 2 || got[2].Extra != nil || got[2].Broken != nil {
 		t.Fatalf("extras follow the id: %+v", got)
-	}
-}
-
-func TestRenamedSetBookmarks(t *testing.T) {
-	was := []FilterSet{{ID: "s1", Name: "Cams"}, {ID: "s2", Name: "Same"}}
-	now := []FilterSet{{ID: "s1", Name: "Cameras"}, {ID: "s2", Name: "Same"}}
-	bm := []Bookmark{{Key: "filterSet:global:s1", Label: "Cams"}, {Key: "filterSet:user:s1", Label: "Cams"}}
-	got := RenamedSetBookmarks(bm, "global", was, now)
-	if got[0].Key != "filterSet:global:s1" || got[0].Label != "Cameras" || got[1].Label != "Cams" {
-		t.Fatalf("set rename %+v", got)
 	}
 }
 

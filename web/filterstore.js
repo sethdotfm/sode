@@ -65,7 +65,7 @@ export function setFilter(next) {
 
 // Named sets: the built-in All, global (cfg.filterSets) and this browser's own. The active set keeps the filter it had when picked (base).
 // So a global set that changes in Settings moves each browser that did not edit it.
-// Each set has a hidden id, as a preset has (config.FilterSet). The active set, a stack and bookmarks name a set by
+// Each set has a hidden id, as a preset has (config.FilterSet). The active set, a stack and Palette pins name a set by
 // it, so a rename moves nothing. The server makes the id of an Everyone or Me set sent without one.
 
 const SETS_KEY = 'sode-filter-sets';
@@ -94,7 +94,7 @@ export const setRef = (scope, id) => (scope === 'user' ? { scope, user: profileN
 const findSet = (scope, id, user) => allSets().find((s) => s.scope === scope && s.id === id && (scope !== 'user' || s.user === user));
 const sameName = (a, b) => a.toLowerCase() === b.toLowerCase();
 // As the server's WithFilterSetExtras: a set without an id gets the id of this browser's set of its name, else a new
-// one. So a Replace import keeps the bookmarks on it.
+// one. So a Replace import keeps the pins on it.
 function saveLocals(list) {
   const was = localSets();
   const taken = new Set();
@@ -336,8 +336,7 @@ on('profile', () => {
   emit('history');
 });
 onMsg('filterSets', (m) => {
-  // A rename changes the stored label of Everyone's bookmarks on the set in the same save, so the message carries them.
-  S.cfg = { ...S.cfg, filterSets: m.sets, ...(Array.isArray(m.bookmarks) ? { bookmarks: m.bookmarks } : {}) };
+  S.cfg = { ...S.cfg, filterSets: m.sets };
   followGlobal();
   emit('filters');
   emit('history');

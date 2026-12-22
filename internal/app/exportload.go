@@ -26,15 +26,21 @@ var (
 	exportMaxTotal int64 = 2 * exportMaxUpload
 )
 
-// exportEntryRe is every entry name a file can hold: the fixed names and the art and names directories, built on
-// the stores' own id forms. Anything else, such as "..", a backslash or an absolute path, is refused.
+// exportEntryRe is every entry name a file can hold: the fixed names, the retired names, and the art and names
+// directories. The directories use the stores' own id forms. Sode refuses anything else, such as "..", a backslash or
+// an absolute path.
 var exportEntryRe = regexp.MustCompile(`^(?:manifest\.yaml` +
-	`|(?:settings|routers|tielines|users|presets|filtersets|bookmarks|panels|artwork|apiclients|browser)\.yaml` +
+	`|(?:settings|routers|tielines|users|presets|filtersets|panels|artwork|apiclients|browser)\.yaml` +
+	`|` + strings.ReplaceAll(strings.Join(retiredEntries, "|"), ".", `\.`) +
 	`|names/[A-Za-z0-9_-]{1,64}\.yaml` +
 	`|art/panels/p-[0-9a-f]{8}/a-[0-9a-f]{8}\.(?:png|jpg|gif|svg)` +
 	`|art/defaults/d-[0-9a-f]{8}\.(?:png|jpg|gif|svg)` +
 	`|art/icons/[0-9a-f]{8}\.(?:png|svg)` +
 	`|(?:names|art|art/panels|art/defaults|art/icons|art/panels/p-[0-9a-f]{8})/)$`)
+
+// retiredEntries are files that a format 1 file can hold and this release does not read. The check names each one it
+// drops as unknown. bookmarks.yaml held Everyone's list of the removed Bookmarks (docs/persisted-names.md).
+var retiredEntries = []string{"bookmarks.yaml"}
 
 type exportErr struct {
 	status int
@@ -64,7 +70,6 @@ type exportBundle struct {
 	Users       []config.User
 	Presets     []config.Preset
 	FilterSets  []config.FilterSet
-	Bookmarks   []config.Bookmark // Everyone bookmarks
 	Panels      exportPanels
 	Artwork     exportArtwork
 	APIClients  []config.APIClient
@@ -307,7 +312,6 @@ func loadExportV1(dir string) (*exportBundle, error) {
 	var users exportUsers
 	var presets exportPresets
 	var sets exportFilterSets
-	var bookmarks exportBookmarks
 	var clients exportAPIClients
 	var routers exportRouters
 	var ties exportTieLines
@@ -317,7 +321,6 @@ func loadExportV1(dir string) (*exportBundle, error) {
 		{"users.yaml", pruneAs(reflect.TypeFor[exportUsers]()), &users},
 		{"presets.yaml", pruneAs(reflect.TypeFor[exportPresets]()), &presets},
 		{"filtersets.yaml", pruneAs(reflect.TypeFor[exportFilterSets]()), &sets},
-		{"bookmarks.yaml", pruneAs(reflect.TypeFor[exportBookmarks]()), &bookmarks},
 		{"panels.yaml", pruneAs(reflect.TypeFor[exportPanels]()), &out.Panels},
 		{"artwork.yaml", pruneAs(reflect.TypeFor[exportArtwork]()), &out.Artwork},
 		{"apiclients.yaml", pruneAs(reflect.TypeFor[exportAPIClients]()), &clients},
@@ -335,7 +338,12 @@ func loadExportV1(dir string) (*exportBundle, error) {
 		}
 	}
 	out.Routers, out.Users, out.Presets, out.FilterSets, out.APIClients = routers.Routers, users.Users, presets.Presets, sets.FilterSets, clients.APIClients
-	out.Bookmarks, out.TieLines = bookmarks.Bookmarks, ties.TieLines
+	out.TieLines = ties.TieLines
+	for _, name := range retiredEntries {
+		if _, err := os.Stat(filepath.Join(dir, name)); err == nil {
+			out.Unknown = append(out.Unknown, name)
+		}
+	}
 	seen := map[string]bool{}
 	for _, r := range out.Routers {
 		switch {

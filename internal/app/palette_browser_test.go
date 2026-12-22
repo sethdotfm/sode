@@ -120,7 +120,7 @@ func TestChromePaletteMain(t *testing.T) {
 	// A Palette pin keeps its grey row, with the reason and the offers. Bo is signed in, so his pins are in Me.
 	b.eval(`import('./pinstore.js').then((m) => m.savePins(['preset:global:p-out'])).then((r) => r.ok)`)
 	paletteFind(b, "Studio Out", "preset:global:p-out")
-	b.waitFor("a bookmarked preset outside Bo's Rights is grey", `document.querySelector('#palette-list [data-key="preset:global:p-out"]').matches('.sode-palette__row--off') && document.querySelector('#palette-list [data-key="preset:global:p-out"]').textContent.includes('Outside your Rights')`)
+	b.waitFor("a preset outside Bo's Rights is grey", `document.querySelector('#palette-list [data-key="preset:global:p-out"]').matches('.sode-palette__row--off') && document.querySelector('#palette-list [data-key="preset:global:p-out"]').textContent.includes('Outside your Rights')`)
 	paletteKey(b, "Enter", false)
 	b.waitFor("picking it says why and offers Step in", `!document.querySelector('.sode-palette__why').hidden && document.querySelector('.sode-palette__why').textContent.includes('Step in')`)
 	if b.eval(`document.getElementById('confirm').hidden`) != true {
@@ -130,7 +130,7 @@ func TestChromePaletteMain(t *testing.T) {
 	b.eval(`import('./pinstore.js').then((m) => m.savePins(['setting:history/cfg-hidden'])).then((r) => r.ok)`)
 	paletteFind(b, "Hidden destinations in", "setting:history/cfg-hidden")
 	paletteKey(b, "Enter", false)
-	b.waitFor("a bookmarked setting outside Bo's Role offers the Approval flow", `document.querySelector('.sode-palette__why').textContent.includes('Approval')`)
+	b.waitFor("a setting outside Bo's Role offers the Approval flow", `document.querySelector('.sode-palette__why').textContent.includes('Approval')`)
 	b.eval(`document.querySelector('.sode-palette__q').focus(); document.querySelector('.sode-palette__q').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); true`)
 	b.eval(`import('./pinstore.js').then((m) => m.savePins([])).then((r) => r.ok)`)
 

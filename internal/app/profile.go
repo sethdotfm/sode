@@ -29,7 +29,8 @@ type profileReq struct {
 	Prefs      map[string]string
 	FilterSets []config.FilterSet
 	Presets    []config.Preset
-	Bookmarks  []config.Bookmark
+	// PresetOrder: the strip order (config.Profile.PresetOrder).
+	PresetOrder []config.PresetOrderEntry
 	// PalettePicks: the Palette's last picks (config.Profile.PalettePicks).
 	PalettePicks []string
 	// PalettePins: the Palette pins in Me (config.Profile.PalettePins).
@@ -94,7 +95,7 @@ func (a *App) pushProfileMu(c *client) {
 }
 
 func (a *App) ProfileSave(c *client, req profileReq) (int, error) {
-	n := len(req.Prefs) + len(req.FilterSets) + len(req.Presets) + len(req.Bookmarks) + len(req.PalettePicks) + len(req.PalettePins)
+	n := len(req.Prefs) + len(req.FilterSets) + len(req.Presets) + len(req.PresetOrder) + len(req.PalettePicks) + len(req.PalettePins)
 	a.cfgMu.Lock()
 	defer a.cfgMu.Unlock()
 	if err := a.guardProfile(c, req.Name); err != nil {
@@ -119,18 +120,14 @@ func (a *App) applyProfileReq(cfg *config.Config, u *config.User, req profileReq
 	if req.Prefs != nil {
 		u.Profile.Prefs = config.WithUnknownPrefs(req.Prefs, u.Profile.Prefs)
 	}
-	if req.Bookmarks != nil {
-		u.Profile.Bookmarks = config.CloneBookmarks(req.Bookmarks)
+	if req.PresetOrder != nil {
+		u.Profile.PresetOrder = slices.Clone(req.PresetOrder)
 	}
 	if req.FilterSets != nil {
-		was := u.Profile.FilterSets
 		u.Profile.FilterSets = config.WithFilterSetExtras(req.FilterSets, u.Profile.FilterSets)
-		u.Profile.Bookmarks = config.RenamedSetBookmarks(u.Profile.Bookmarks, "user", was, u.Profile.FilterSets)
 	}
 	if req.Presets != nil {
-		was := u.Profile.Presets
 		u.Profile.Presets = a.namePresets(*cfg, cfg.DefaultRouter().UID, config.WithPresetExtras(req.Presets, u.Profile.Presets))
-		u.Profile.Bookmarks = config.RenamedPresetBookmarks(u.Profile.Bookmarks, "user", was, u.Profile.Presets)
 	}
 	if req.PalettePicks != nil {
 		u.Profile.PalettePicks = slices.Clone(req.PalettePicks)
@@ -142,7 +139,7 @@ func (a *App) applyProfileReq(cfg *config.Config, u *config.User, req profileReq
 
 // Logs whose profile and how many things, never a value.
 func (a *App) serveProfileSave(c *client, m *inMsg) {
-	n, err := a.ProfileSave(c, profileReq{Name: m.Name, Prefs: m.Prefs, FilterSets: m.FilterSets, Presets: m.Presets, Bookmarks: m.Bookmarks, PalettePicks: m.PalettePicks, PalettePins: m.PalettePins})
+	n, err := a.ProfileSave(c, profileReq{Name: m.Name, Prefs: m.Prefs, FilterSets: m.FilterSets, Presets: m.Presets, PresetOrder: m.PresetOrder, PalettePicks: m.PalettePicks, PalettePins: m.PalettePins})
 	note := fmt.Sprintf("%s: %d %s", cleanPresetName(m.Name), n, plural(n, "item", "items"))
 	a.replyOpNote(c, "profileSave", m.ID, note, err)
 }

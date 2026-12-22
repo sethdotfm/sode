@@ -416,6 +416,8 @@
   flex-direction: column;
   max-height: 90%;
   max-width: none;
+  /* A wide table in the body (the take preview) scrolls in the sheet and never makes the sheet wider. */
+  min-width: 0;
   padding-bottom: env(safe-area-inset-bottom);
   width: 100%;
 }
@@ -506,7 +508,7 @@
   margin-left: calc((var(--bl-space-5) + var(--bl-border-w)) * -1);
 }
 
-/* Edit and All presets sit together at the right of the Bookmarks head, not Edit alone in the middle. */
+/* The Presets caption starts its row, so the chips and More follow it. */
 [data-layout="phone"] .sode__presets > .sode__label {
   margin-inline-end: auto;
 }

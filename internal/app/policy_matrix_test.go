@@ -67,7 +67,7 @@ var policyExpect = map[string][nStates]error{
 	// the handler lists by the panel page lock and the reach of the sign-in (palette_test.go)
 	"palettePanels": openRule,
 
-	"filterSets": trustedRule, "presets": trustedRule, "bookmarks": trustedRule,
+	"filterSets": trustedRule, "presets": trustedRule,
 	"profileGet": trustedRule, "profileSave": selfRule,
 
 	"clearHistory": adminRule, "protectClearAll": adminRule,

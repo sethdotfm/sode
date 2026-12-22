@@ -9,7 +9,8 @@ import { focusBox } from './dialogkeys.js';
 // verb(plan) is the word for the title and button; summary(plan, { prot, spaceHint }) the body nodes; prompt(key, plan)
 // the foot's nodes. spaceHint: the
 // undo's follows box says Space ticks it. enter(): Enter also confirms. cfg(): settings with confirmLockoutMs, else
-// S.cfg. viaKeys: answered from the keyboard. refocus: a close puts focus back where it was.
+// S.cfg. viaKeys: answered from the keyboard. refocus: a close puts focus back where it was. onOpen(body) runs after the
+// body is drawn.
 // The open confirm, which a Lock closes.
 let shown = null;
 on('locking', () => shown?.close());
@@ -18,7 +19,18 @@ export const closeOpenConfirm = () => shown?.close();
 // The Grid popup leaves its keys to an open confirm.
 export const confirmShown = () => shown != null;
 
-export function keyConfirm({ prompt, verb: verbOf, summary, enter = () => false, cfg = () => undefined, spaceHint = false, refocus = false, onTake, onClose }) {
+export function keyConfirm({
+  prompt,
+  verb: verbOf,
+  summary,
+  enter = () => false,
+  cfg = () => undefined,
+  spaceHint = false,
+  refocus = false,
+  onTake,
+  onClose,
+  onOpen,
+}) {
   let cur = null; // { plan, prot, key, lock }
   let lastKey = '';
   let back = null; // what had focus before the dialog opened
@@ -52,6 +64,7 @@ export function keyConfirm({ prompt, verb: verbOf, summary, enter = () => false,
       const verb = verbOf(plan);
       $('confirm-title').textContent = `Confirm ${verb}`;
       $('confirm-body').replaceChildren(...summary(plan, { prot, spaceHint }), el('div', 'sode__prompt', ...prompt(keyEl, plan)));
+      onOpen?.($('confirm-body'));
       $('confirm-ok').replaceChildren(`${verb[0].toUpperCase()}${verb.slice(1)} `, cap);
       $('confirm-ok').setAttribute('aria-keyshortcuts', key.toUpperCase());
       $('confirm-ok').disabled = true;

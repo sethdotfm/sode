@@ -8,6 +8,7 @@ const SLOTS = [MIN, 5 * MIN, 15 * MIN, 30 * MIN, HOUR, 3 * HOUR, 6 * HOUR, 12 * 
 export const MAX_SLOTS = 200;
 export const PRESETS = [
   { id: '1h', label: '1 hour', span: HOUR },
+  { id: '6h', label: '6 hours', span: 6 * HOUR },
   { id: '24h', label: '24 hours', span: DAY },
   { id: '7d', label: '7 days', span: 7 * DAY },
   { id: '30d', label: '30 days', span: 30 * DAY },
@@ -83,10 +84,67 @@ export function summary(data) {
   const d = drops(data),
     bad = ss.reduce((t, s) => t + s.bad, 0),
     slow = ss.reduce((t, s) => t + s.slow, 0);
-  const parts = [`${pct}% up in the recorded time`, `${d} ${d === 1 ? 'drop' : 'drops'}`];
+  const parts = [`${pct}% up in the recorded time`, d ? `${d} ${d === 1 ? 'drop' : 'drops'}` : 'no drops'];
   if (bad) parts.push(`${bad} failed`);
   if (slow) parts.push(`${slow} slow`);
   return parts.join(', ');
+}
+
+// Time in whole minutes as the uptime strip shows it: "45 min", "2 h 24 min", "24 h", "3 d 4 h". Days start at 48 hours,
+// so the 24-hour window reads in hours as its chip does.
+export function spanWords(ms) {
+  const m = Math.floor(ms / MIN);
+  const d = m >= 2880 ? Math.floor(m / 1440) : 0,
+    h = Math.floor((m - d * 1440) / 60),
+    mm = m % 60;
+  if (d) return h ? `${d} d ${h} h` : `${d} d`;
+  if (h) return mm ? `${h} h ${mm} min` : `${h} h`;
+  return ms > 0 && !mm ? 'under 1 min' : `${mm} min`;
+}
+
+// How much of the strip's time has a record, beside the bars: "Recorded 2 h 24 min of 24 h".
+export function recordedText(data) {
+  const known = slots(data).reduce((t, s) => t + s.knownMs, 0);
+  return `Recorded ${spanWords(known)} of ${spanWords(data.to - data.from)}`;
+}
+
+// The bar's summary in one line: the recorded time, then summary(). The strip's aria-label says the same.
+export const fullSummary = (data) => {
+  const text = summary(data);
+  return text === 'No record for this time' ? text : `${recordedText(data)}. ${text}`;
+};
+
+// The same in one short line, for a box with many strips: "Recorded 2 h 24 min of 24 h, 99.8% up, 1 drop".
+export function shortSummary(data) {
+  const text = summary(data);
+  if (text === 'No record for this time') return text;
+  return `${recordedText(data)}, ${text.replace(' in the recorded time', '')}`;
+}
+
+// When the record of a reply starts: its from when a state was known at from, else the first change. null: no record.
+export function recordStart(data) {
+  if (data.start) return data.from;
+  return data.trans?.length ? data.trans[0].t : null;
+}
+
+// The windows that the strip picks by itself, shortest first. Longer ones are only by hand: a 7-day default would make
+// each bar an hour wide and hide a short drop.
+const AUTO = ['1h', '6h', '24h'];
+
+// The longest window that the record fills, so no-record purple does not fill most of the strip. A record shorter than
+// the shortest window gets the shortest; no record at all gets the default.
+export function fitPreset(start, now) {
+  if (start == null) return DEFAULT_PRESET;
+  const have = now - start;
+  const fits = AUTO.filter((id) => PRESETS.find((p) => p.id === id).span <= have);
+  return fits.at(-1) || AUTO[0];
+}
+
+// The time axis under a strip: its start, its middle and its end. The end is "now" when the strip runs to now. The page
+// asks up to its own clock and the server answers a little later with its own, so a minute counts as now.
+export function axisLabels(data, fmt) {
+  const mid = data.from + (data.to - data.from) / 2;
+  return [fmt(data.from), fmt(mid), data.now - data.to < MIN ? 'now' : fmt(data.to)];
 }
 
 // words name the thing that is up: the router on /log, an instance on /panels.

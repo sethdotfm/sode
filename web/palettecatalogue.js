@@ -1,5 +1,5 @@
 // The catalogue of Palette rows: everything a person can use, with a check of their Rights and Role. Pure (no DOM, no
-// storage), so Node tests build it. The Palette (palette.js) lists the rows. Bookmarks reuse the same rows and keys.
+// storage), so Node tests build it. The Palette (palette.js) lists the rows. Palette pins and the Presets strip order use the same keys.
 //
 // catalogue(src) gives Row[]. The fields of src:
 // - page: 'main', 'log', 'panels', 'editor' or 'panel', the page the Palette is on (pageOf).
@@ -16,7 +16,7 @@
 //   else it opens Home and says so.
 //
 // The fields of a Row:
-// - key: stable text that names the row, '<kind>:<target>'. Last picks and Bookmarks keep it. rowByKey finds it.
+// - key: stable text that names the row, '<kind>:<target>'. Last picks and Palette pins keep it. rowByKey finds it.
 // - kind: 'action', 'preset', 'page', 'panel', 'filterSet', 'setting' or 'settingsButton'.
 // - cat: a CATEGORIES id (paletterules.js).
 // - target: what the row opens. An action has { id }, a preset { scope, id, name }, a page or panel { href }.
@@ -29,7 +29,7 @@
 //   offer lists what can still get it: 'stepIn' (v2's Step in) or 'approval' (its Save asks for v2's Approval).
 //   lock: the page asks for a sign-in first, and the row leads there.
 // - alias: true for a Settings button that does the same as an action (Sign out). It is that action under the Settings
-//   key, so a bookmark of the button keeps working. The Palette lists only the action (paletteView).
+//   key, so a pin of the button keeps working. The Palette lists only the action (paletteView).
 import { allowed } from './rightsrules.js';
 import { sectionView, SECTION_ROLES, ROLE_WHO } from './settingsrolerules.js';
 import { stepInOffered } from './stepinrules.js';
@@ -54,7 +54,7 @@ export const ACTIONS = Object.freeze([
   { id: 'reread', label: 'Re-read router names', icon: 'refresh-cw', words: ['refresh', 'names', 'reload'] },
   { id: 'undo', label: 'Undo the last take from this tab', icon: 'undo-2', home: true, desktop: true, words: ['undo', 'back'] },
   { id: 'redo', label: 'Redo the last undone take from this tab', icon: 'redo-2', home: true, desktop: true, words: ['redo', 'forward'] },
-  { id: 'presets', label: 'All presets', icon: 'list', home: true, words: ['presets popup', 'fire'] },
+  { id: 'presets', label: 'Presets', icon: 'list', home: true, words: ['presets dialog', 'all presets', 'edit presets', 'fire'] },
   { id: 'filters', label: 'Filters', icon: 'filter', home: true, words: ['history', 'filter sets'] },
   // The Protect picker (protectpick.js): pick destinations to protect or clear, then the Confirm. protect: needs the
   // Protect right.
@@ -68,7 +68,7 @@ export const ACTIONS = Object.freeze([
   },
   { id: 'theme', label: 'Dark or light theme', icon: 'moon', words: ['theme', 'dark', 'light', 'colour', 'color'] },
   { id: 'scale', label: 'Next scale step', icon: 'zoom-in', words: ['scale', 'size', 'bigger', 'smaller', 'zoom', 'text size'] },
-  // labelOn: the label while src.hideHistory is 'on'. The key stays one, so a Bookmark keeps working.
+  // labelOn: the label while src.hideHistory is 'on'. The key stays one, so a pin keeps working.
   {
     id: 'hideHistory',
     label: 'Hide History',
@@ -312,7 +312,7 @@ export function catalogue(src) {
   return rows;
 }
 
-// Settings keys from before Settings > Routers had one detail view for every router. A pin or Bookmark that holds one
+// Settings keys from before Settings > Routers had one detail view for every router. A pin that holds one
 // finds the setting at its new place, under its old key, so unpinning it still works.
 const RENAMED = {
   'router-matrix/cfg-router': 'routers/cfg-rt-address',

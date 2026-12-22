@@ -42,7 +42,7 @@ func Load(path string) (c Config, exists bool, err error) {
 	return c, true, nil
 }
 
-// Pins, bookmarks and other items name a preset, a filter set or a tie line by its id. So Load writes back each id that
+// Pins, Preset keys and other items name a preset, a filter set or a tie line by its id. So Load writes back each id that
 // it made.
 func hasPresetIDs(b []byte, c Config) bool {
 	var ids []string

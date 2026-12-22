@@ -72,7 +72,7 @@
 .sode__placeholder {
   visibility: hidden;
 }
-/* Each button has a track of one least width, so Redo and Undo each make one column down the list whatever the Undo
+/* Each button with words has one least width, so Redo and Undo each make one column down the list whatever the Undo
    words ("Undo", "Undo 3", "Undo all"). A longer label ("Undo all 12", "Put TIE 1 back") widens its column instead of
    being cut. In a one-line row the buttons are side by side, as the route wraps first; in a two-line row they wrap
    only when line 2 has no room. */
@@ -80,13 +80,16 @@
   --sode-act-min: calc(3.2 * var(--bl-control-h));
   display: grid;
   gap: var(--bl-space-3);
-  grid-auto-columns: minmax(var(--sode-act-min), max-content);
+  grid-auto-columns: max-content;
   grid-auto-flow: column;
   justify-content: end;
   min-width: max-content;
 }
-.sode__hist-actions .bl-btn {
+/* An icon button (Save as preset, presetsave.js) keeps the kit's own size; only the buttons with words get the least
+   width. */
+.sode__hist-actions .bl-btn:not(.bl-btn--icon) {
   justify-content: center;
+  min-width: var(--sode-act-min);
   width: 100%;
 }
 .sode-m__recent-status {
@@ -244,10 +247,6 @@
 }
 .sode-m__recent-route > .bl-badge {
   margin-inline-start: var(--bl-space-2);
-}
-.sode__presets-dlg .bl-modal__footer > .sode__hint {
-  flex: 1;
-  text-align: right;
 }
 .sode__hist-by {
   flex: none;
@@ -577,20 +576,9 @@
 html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note {
   display: none !important;
 }
-/* The Option+number of a Bookmark: it shows after the name while Option is held (html[data-alt]). The chip keeps its
-   room, so it does not change size. */
+/* The digit of a Preset key: always shown, before the preset's name (presetstrip.js). */
 .sode__chip-key {
-  margin-inline-start: var(--bl-space-2);
-  opacity: 0;
   pointer-events: none;
-  transition:
-    opacity var(--bl-motion-normal) var(--bl-ease),
-    visibility var(--bl-motion-normal);
-  visibility: hidden;
-}
-html[data-alt] .sode__chip-key {
-  opacity: 1;
-  visibility: visible;
 }
 
 :is(.sode__keyed, .sode__search-box):has(> .sode__key-note) > .bl-input {
@@ -628,8 +616,8 @@ html[data-alt] .sode__chip-key {
   margin: var(--bl-space-3) 0;
   width: 100%;
 }
-/* The heading is the kit's section title, on a row of its own over the rule, as History's is. Under it, one row: Edit,
-   All presets, then the bookmark chips, which take the rest of the row. */
+/* The heading is the kit's section title, on a row of its own over the rule, as History's is. Under it, one row: the
+   preset chips, then More, which never scrolls out of sight. */
 #patch-view .sode__presets {
   flex-wrap: wrap;
   row-gap: 0;
@@ -647,7 +635,7 @@ html[data-alt] .sode__chip-key {
 .sode__presets .sode__set {
   min-height: var(--bl-control-h);
 }
-/* The bookmark chips and filter set chips are pressed live, so on the desktop patch page they are an action high, as
+/* The preset chips and filter set chips are pressed live, so on the desktop patch page they are an action high, as
    the buttons beside them are (base.css). One text size for the chips and those buttons. */
 :where(:root:not([data-layout="phone"]) #patch-view) :is(.sode__presets, .sode__sets-bar) .sode__set {
   min-height: var(--sode-h-action);
@@ -657,40 +645,12 @@ html[data-alt] .sode__chip-key {
   align-items: flex-start;
 }
 
-.sode__preset-rows {
-  display: flex;
-  flex-direction: column;
-  gap: var(--bl-space-3);
-}
-.sode__preset-row {
-  align-items: end;
-  display: grid;
-  gap: var(--bl-space-2);
-  grid-template-columns: 1fr 1.4fr 0.6fr auto;
-}
-.sode__preset-row > .bl-input {
-  min-width: 0;
-}
-.sode__preset-hint {
-  grid-column: 1 / -1;
-  overflow-wrap: anywhere;
-}
-.sode__preset-row--bare .sode__fld > .sode__label {
-  display: none;
-}
 .sode__presets-all {
   align-items: center;
   display: inline-flex;
   gap: var(--bl-space-2);
 }
 @media (max-width: 599.98px) {
-  .sode__scrim > .sode__presets-dlg {
-    min-width: 0;
-    width: 100%;
-  }
-  .sode__preset-row {
-    grid-template-columns: 1fr 1fr;
-  }
   .sode__presets {
     flex-wrap: wrap;
   }
@@ -699,59 +659,180 @@ html[data-alt] .sode__chip-key {
     order: 3;
   }
 }
-.sode__preset-pop {
-  display: flex;
-  flex-direction: column;
+/* The Presets dialog (presetdialog.js): the list on the left, the selected preset on the right. The phone and a narrow
+   window stack them: the list, then the preset with Back. */
+.sode-presets__body {
+  align-items: start;
+  display: grid;
+  gap: var(--bl-space-6);
+  grid-template-columns: minmax(14rem, 20rem) minmax(0, 1fr);
 }
-.sode__preset-list {
+.sode-presets[data-mode="profile"] .sode-presets__body {
+  grid-template-columns: minmax(0, 1fr);
+}
+.sode-presets__side,
+.sode-presets__main,
+.sode-presets__preset {
   display: flex;
   flex-direction: column;
-  gap: var(--bl-space-2);
-  margin-top: var(--bl-space-3);
-  max-height: 50vh;
+  gap: var(--bl-space-3);
+  min-width: 0;
+}
+.sode-presets__main,
+.sode-presets__preset {
+  gap: var(--bl-space-4);
+}
+.sode-presets__side[hidden],
+.sode-presets__main > [hidden] {
+  display: none;
+}
+.sode-presets__new {
+  align-self: flex-start;
+}
+.sode-presets__list {
+  display: flex;
+  flex-direction: column;
+  max-height: 55vh;
   overflow-y: auto;
 }
-/* A row is the kit's menu item (its height, side room and gap) with room above and below, and a narrow row wraps. */
-.sode__preset-item {
-  flex-wrap: wrap;
-  padding-block: var(--bl-space-2);
+/* A strip list row (striplist.js) is one line at the kit's menu item height: grip, key, name, badge and scope. A long
+   name ends in an ellipsis, so 30 rows read as a list. The grip and the key keep their room when they are empty, so
+   the names line up. */
+.sode-strip__item {
+  flex: none;
+  gap: var(--bl-space-2);
+  padding-inline: var(--bl-space-2) var(--bl-space-3);
 }
-
-.sode__preset-item[draggable="true"] {
+.sode-strip__item[draggable="true"] {
   cursor: grab;
 }
-
-.sode__preset-grip {
-  display: inline-flex;
-}
-.sode__preset-grip svg {
-  pointer-events: none;
-}
-.sode__preset-key {
+.sode-strip__divider {
   flex: none;
-  min-width: 3ch;
 }
-/* Left, as every list row: the kit button centres its label, which put the name far from the row's cursor bar. */
-.sode__preset-main {
-  cursor: pointer;
-  flex: 1;
-  justify-content: flex-start;
+.sode-strip__grip,
+.sode-presets__key {
+  align-items: center;
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+}
+.sode-strip__grip {
+  width: 1rem;
+}
+.sode-presets__key {
+  width: 1.5rem;
+}
+.sode-presets__name {
+  flex: 1 1 auto;
   min-width: 0;
-  overflow-wrap: anywhere;
-  padding: 0;
-  text-align: left;
 }
-.sode__preset-tools {
+.sode-strip__item > .bl-badge {
+  flex: none;
+  white-space: nowrap;
+}
+.sode-presets__scope {
+  flex: none;
+  padding-inline-start: var(--bl-space-2);
+  white-space: nowrap;
+}
+/* Show on the strip sits on the line of the Name and Save for boxes, as high as they are. */
+.sode-presets__strip {
+  align-items: center;
+  display: flex;
+  flex: none;
+  min-height: var(--bl-control-h);
+}
+.sode-presets__back {
+  align-self: flex-start;
+  display: none;
+}
+.sode-presets__fields > :first-child {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+.sode-presets__fields > :first-child > .bl-input {
+  width: 100%;
+}
+.sode-presets__tools {
   display: flex;
   flex-wrap: wrap;
   gap: var(--bl-space-2);
 }
-[data-bl-layout="phone"] .sode__scrim > .sode__preset-pop {
+.sode-presets__row {
+  cursor: pointer;
+}
+/* A route in view shows its levels as small swatches, the History bar's size, so a long preset stays easy to scan.
+   presetroutes.js gives the column count (--sode-swatch-cols) so the rows are even. An odd count in two rows has a
+   tall first swatch (sode__bar--odd, base.css), as on the main page.
+   The row in edit has the typed Levels box and no swatches. */
+.sode-presets__routes .sode-preview__levels {
+  --sode-level-size: calc((var(--bl-control-h) - var(--bl-space-1)) / 2);
+  --sode-level-pad: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--sode-swatch-cols, 9), var(--sode-level-size));
+}
+.sode-preview__tail {
+  text-align: end;
+  white-space: nowrap;
+}
+/* A row in edit: Source, Destinations, Levels and Tie lines on one line, the row's reading under them. */
+.sode-presets__edit {
+  align-items: end;
+  display: grid;
+  gap: var(--bl-space-2);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 0.6fr) auto;
+}
+.sode-presets__edit > [hidden] {
+  display: none;
+}
+.sode-presets__edit-hint {
+  grid-column: 1 / -1;
+  overflow-wrap: anywhere;
+}
+.sode-presets .bl-modal__footer {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--bl-space-2);
+  justify-content: flex-end;
+}
+.sode-presets__note {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+@media (max-width: 599.98px) {
+  .sode-presets__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sode-presets[data-view="list"] :is(.sode-presets__main, .sode-presets__onpreset),
+  .sode-presets[data-view="preset"] .sode-presets__side {
+    display: none;
+  }
+  .sode-presets__back {
+    display: inline-flex;
+  }
+  .sode-presets__edit {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+[data-bl-layout="phone"] .sode-presets__body {
+  grid-template-columns: minmax(0, 1fr);
+}
+[data-bl-layout="phone"] .sode-presets[data-view="list"] :is(.sode-presets__main, .sode-presets__onpreset),
+[data-bl-layout="phone"] .sode-presets[data-view="preset"] .sode-presets__side {
+  display: none;
+}
+[data-bl-layout="phone"] .sode-presets__back {
+  display: inline-flex;
+}
+[data-bl-layout="phone"] .sode-presets__list {
+  max-height: none;
+}
+[data-bl-layout="phone"] .sode__scrim > .sode-presets {
   height: 100%;
   max-height: none;
 }
-[data-bl-layout="phone"] .sode__preset-list {
-  max-height: none;
+[data-bl-layout="phone"] .sode-presets__edit {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 .sode__rv-sec {
   display: flex;
@@ -880,143 +961,11 @@ html[data-alt] .sode__chip-key {
   text-align: center;
 }
 
-.sode__head-link {
-  margin-left: auto;
-}
-[data-layout="phone"] .sode__head-link {
-  display: none;
-}
-.sode__preset-flag {
-  margin-inline-start: var(--bl-space-2);
-}
 .sode__filters-count {
   margin-inline-start: var(--bl-space-2);
 }
 .sode__set .sode__status-badge {
   margin-inline-start: var(--bl-space-1);
-}
-.sode-bm__add {
-  display: flex;
-  flex-direction: column;
-  gap: var(--bl-space-3);
-}
-.sode-bm__add-row {
-  align-items: flex-end;
-  display: flex;
-  gap: var(--bl-space-2);
-}
-.sode-bm__add[hidden],
-.sode-bm__add-row[hidden],
-.sode-bm__count[hidden] {
-  display: none;
-}
-.sode-bm__add-row > .sode-bm__url {
-  flex: 2 1 16em;
-}
-.sode-bm__add-row > .sode-bm__scope {
-  flex: 0 1 20em;
-}
-.sode-bm__add > .sode__hint {
-  margin: 0;
-}
-.sode-bm__pick {
-  align-items: flex-start;
-  flex: none;
-}
-.sode-bm__count {
-  align-self: center;
-  margin-inline-start: auto;
-}
-/* One grid for all rows (subgrid), so the ticks and buttons line up from row to row. */
-.sode-bm__list {
-  column-gap: var(--bl-space-3);
-  display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr) max-content auto auto auto;
-  list-style: none;
-  margin: 0;
-  padding: var(--bl-space-2) 0 0;
-}
-.sode-bm__row {
-  align-items: center;
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  min-height: var(--bl-control-h);
-  padding: var(--bl-space-1) var(--bl-space-2);
-}
-
-.sode-bm__empty {
-  grid-column: 1 / -1;
-  padding: var(--bl-space-2);
-}
-.sode-bm__opts,
-.sode-bm__tools {
-  display: contents;
-}
-.sode-bm__row[draggable="true"] {
-  cursor: grab;
-}
-
-.sode-bm__grip {
-  display: inline-flex;
-}
-.sode-bm__grip svg {
-  pointer-events: none;
-}
-.sode-bm__main {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--bl-space-1) var(--bl-space-2);
-  min-width: 0;
-}
-.sode-bm__name {
-  overflow-wrap: anywhere;
-}
-.sode-bm__name.bl-input {
-  flex: 1 1 12em;
-  min-width: 0;
-}
-.sode-bm__what {
-  flex-basis: 100%;
-  overflow-wrap: anywhere;
-}
-@media (max-width: 599.98px) {
-  .sode-bm__add-row {
-    flex-wrap: wrap;
-  }
-  .sode-bm__list {
-    display: flex;
-    flex-direction: column;
-  }
-  .sode-bm__row {
-    column-gap: var(--bl-space-2);
-    grid-template-areas: "grip key main tools" ". . opts opts";
-    grid-template-columns: auto auto minmax(0, 1fr) auto;
-    row-gap: var(--bl-space-1);
-  }
-  .sode-bm__grip {
-    grid-area: grip;
-  }
-  .sode-bm__row > .sode__preset-key {
-    grid-area: key;
-  }
-  .sode-bm__main {
-    grid-area: main;
-  }
-  .sode-bm__opts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--bl-space-2) var(--bl-space-4);
-    grid-area: opts;
-  }
-  .sode-bm__opts > :empty {
-    display: none;
-  }
-  .sode-bm__tools {
-    display: flex;
-    grid-area: tools;
-  }
 }
 
 /* History width steps. Each Density has two, in rem, so they hold at every Scale (a container query's rem is the
@@ -1086,7 +1035,7 @@ html[data-alt] .sode__chip-key {
     justify-content: flex-end;
     min-width: 0;
   }
-  :root[data-layout="desktop"][data-density="1"] .sode__hist-actions .bl-btn {
+  :root[data-layout="desktop"][data-density="1"] .sode__hist-actions .bl-btn:not(.bl-btn--icon) {
     min-width: var(--sode-act-min);
     width: auto;
   }
@@ -1178,7 +1127,7 @@ html[data-alt] .sode__chip-key {
     justify-content: flex-end;
     min-width: 0;
   }
-  :root[data-layout="desktop"][data-density="2"] .sode__hist-actions .bl-btn {
+  :root[data-layout="desktop"][data-density="2"] .sode__hist-actions .bl-btn:not(.bl-btn--icon) {
     min-width: var(--sode-act-min);
     width: auto;
   }
@@ -1270,7 +1219,7 @@ html[data-alt] .sode__chip-key {
     justify-content: flex-end;
     min-width: 0;
   }
-  :root[data-layout="desktop"][data-density="3"] .sode__hist-actions .bl-btn {
+  :root[data-layout="desktop"][data-density="3"] .sode__hist-actions .bl-btn:not(.bl-btn--icon) {
     min-width: var(--sode-act-min);
     width: auto;
   }
@@ -1304,4 +1253,8 @@ html[data-alt] .sode__chip-key {
   :root[data-layout="desktop"][data-density="3"] .sode__hist-bar .sode-level__num {
     display: none;
   }
+}
+/* The routes of a preset: each cell starts on the line of its destination, so Currently, Will get and Remove read with it. */
+.sode-presets .sode-preview__table td {
+  vertical-align: top;
 }

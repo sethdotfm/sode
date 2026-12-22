@@ -10,9 +10,7 @@ import (
 // A fired preset is an ordinary take and needs no PIN.
 func (a *App) SavePresets(c *client, presets []config.Preset) error {
 	return a.saveList(c, func(cur *config.Config) error {
-		was := cur.Presets
 		cur.Presets = a.namePresets(*cur, cur.DefaultRouter().UID, config.WithPresetExtras(presets, cur.Presets))
-		cur.Bookmarks = config.RenamedPresetBookmarks(cur.Bookmarks, "global", was, cur.Presets)
 		return nil
 	})
 }

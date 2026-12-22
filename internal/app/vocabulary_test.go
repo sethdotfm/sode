@@ -79,6 +79,7 @@ var retiredWords = []retiredWord{
 	{Terms: []string{"Test it live"}, Re: wordRe(`(?i)test it live`)},
 	{Terms: []string{"open panel"}, Why: "an open panel page is any panel page that is open, so a scan cannot tell it from a Public panel; a reviewer judges it by hand"},
 	{Terms: []string{"pinned preset", "preset pin"}, Re: wordRe(`(?i)pinned presets?|preset pins?`)},
+	{Terms: []string{"bookmark"}, Re: wordRe(`(?i)bookmark(?:s|ed|ing)?`)},
 	{Terms: []string{"server uptime"}, Re: wordRe(`(?i)server uptimes?`)},
 	// The hyphen keeps it to text: the `oneOff` wire and API names are kept for the v2 API.
 	{Terms: []string{"one-off"}, Re: wordRe(`(?i)one[- ]?offs?`)},
@@ -114,6 +115,9 @@ var vocabAllow = []allowEntry{
 	{"", "docs/vocabulary-plan.md", `^\|`, "the checklist tables quote the old words by design"},
 	{"", "docs/persisted-names.md", `^\|`, "the audit tables name each kept name and the retired word it carries"},
 	{"salvo", "AGENTS.md", "^  - (?:Config and env|`salvoGroup`)", "the kept-names list names legacy keys and the router's own salvo"},
+	{"bookmark", "docs/agents/profiles.md", "`bookmarks\\.yaml`", "a removed export entry, quoted where the doc says what an old file can hold"},
+	{"bookmark", "docs/specs/preset-workflow.md", ".", "a spec of the flow before Preset keys replaced the lists; it records the old design"},
+	{"bookmark", "docs/specs/owner-pass-2026-12-20.md", ".", "the owner's decisions that removed the lists, in the words of that day"},
 }
 
 // identAllow exempts web identifiers only, so a UI string or a doc line gets no pass. Wire message

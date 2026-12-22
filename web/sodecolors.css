@@ -43,7 +43,7 @@
 :root[data-sode-preset] :is(.sode-panel__cell--preset[data-s="idle"], .sode-ed__sq--preset):is(:hover, :active):not(:disabled) {
   background-color: var(--sode-preset-hover);
 }
-/* A preset bookmark carries the Preset color as its role strip (sodeparts.css, The role strip). */
+/* A preset chip carries the Preset color as its role strip (sodeparts.css, The role strip). */
 :root[data-sode-preset] .sode-chip--preset {
   background-image: linear-gradient(var(--sode-preset-c), var(--sode-preset-c));
   background-position: left;

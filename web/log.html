@@ -40,12 +40,13 @@
          others in #log-uptime-more. -->
     <div class="sode-log__up-router" id="log-uptime-first" hidden></div>
     <div class="sode-up__bars" id="log-uptime-bars" role="group" aria-label="Router uptime: loading"></div>
+    <div class="bl-hint bl-num sode-up__axis" id="log-uptime-axis" aria-hidden="true"><span></span><span></span><span></span></div>
     <div class="sode-log__up-more" id="log-uptime-more"></div>
     <p class="bl-hint sode__hint sode-log__legend">
       <span class="bl-status"><span class="bl-dot bl-dot--ok" aria-hidden="true"></span>Up</span>
       <span class="bl-status" data-sode-tip="Down for part of the bar's time, or messages failed or were slow"><span class="bl-dot bl-dot--warn" aria-hidden="true"></span>Partial</span>
       <span class="bl-status" data-sode-tip="Router down, or Sode not running"><span class="bl-dot bl-dot--error" aria-hidden="true"></span>Down</span>
-      <span class="bl-status"><span class="bl-dot bl-dot--idle" aria-hidden="true"></span>No data</span>
+      <span class="bl-status" data-sode-tip="No record: before Sode started, or not recorded"><span class="bl-dot bl-dot--idle" aria-hidden="true"></span>No data</span>
     </p>
   </section>
 

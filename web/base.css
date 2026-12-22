@@ -213,6 +213,10 @@
 .bl-tip.sode__tip {
   width: max-content;
 }
+.bl-tip.sode__tip--lines {
+  text-align: start;
+  white-space: pre-line;
+}
 /* The main page's Source, Destination and Levels boxes; a Grid panel's Levels box is the same box (gridpanel.css). */
 .bl-input.sode__input {
   height: var(--sode-h-field);
@@ -380,6 +384,14 @@
 #confirm .bl-modal__footer {
   align-items: center;
 }
+/* The Save as preset dialog (presetsave.js) shows the same preview table: as in the take Confirm, the table scrolls in
+   its panel and never makes the dialog wider than the window. */
+.sode__scrim > .bl-modal.sode-presetsave {
+  min-width: 0;
+}
+.sode-presetsave .sode-preview__head {
+  margin-top: var(--bl-space-4);
+}
 /* Dialog footers (modal.js) follow the kit: Cancel left, confirm right. The kit's space-between puts a lone button on
    the left, so a lone Close or confirm goes to the right here, in every dialog, with no empty span before it. */
 .sode-foot > :only-child {
@@ -421,6 +433,65 @@
   display: flex;
   flex-direction: column;
   gap: var(--bl-space-5);
+}
+/* The take preview (preview.js) in every take Confirm: the table scrolls in its panel with a big scroll bar, so the head
+   line and the prompt stay in view. Cells wrap, so a long name cuts nothing off. */
+.sode-preview__scroll {
+  max-height: clamp(8rem, 45vh, 36rem);
+  overflow: auto;
+}
+/* The panel never makes its dialog or sheet wider. On the phone layout each row is a stack of its cells, each cell
+   under its own head (sode-preview__cellhead), so a row wraps and nothing scrolls sideways (WCAG 1.4.10). */
+.sode-preview {
+  min-width: 0;
+}
+.sode-preview__cellhead {
+  display: none;
+}
+[data-layout="phone"] .sode-preview__scroll {
+  overflow-x: hidden;
+}
+[data-layout="phone"] .sode-preview__table,
+[data-layout="phone"] .sode-preview__table > tbody,
+[data-layout="phone"] .sode-preview__table > tbody > tr {
+  display: block;
+  min-width: 0;
+  width: auto;
+}
+/* A cell is a one-cell table box: the kit's cell height is then its least height, so a cell of many swatches grows. */
+[data-layout="phone"] .sode-preview__table > tbody > tr > td {
+  display: table;
+  overflow-wrap: anywhere;
+  table-layout: fixed;
+  width: 100%;
+}
+[data-layout="phone"] .sode-preview__table > thead {
+  display: none;
+}
+[data-layout="phone"] .sode-preview__cellhead {
+  display: block;
+}
+.sode-preview__dst {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bl-space-2);
+}
+.sode-preview__levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bl-space-1);
+}
+.sode-preview__srcs > div {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bl-space-2) var(--bl-space-3);
+}
+.sode-preview__badge {
+  margin-right: var(--bl-space-3);
+}
+.sode-preview__srcs .sode-preview__badge {
+  margin-right: 0;
 }
 /* A plan item in the take confirm; a Grid panel's confirm uses them too. */
 .sode__plan-item {
@@ -1887,13 +1958,17 @@ html:has(.sode__scrim:not([hidden])) > body {
   width: 1.25rem;
 }
 
-/* Uptime strip: the router on /log and each instance on /panels (uptimebars.js). */
+/* Uptime strip: the router on /log, the status box and each instance on /panels (uptimebars.js). Dark cockpit: up is
+   the grey ok lamp and no record the idle purple (GUIDE.md section 4). Warn and error bars are filled to the top and
+   ok and no record only to --sode-up-low, so a drop shows without its color. Each bar box stays full height, so its
+   tip, its ring and its click target do not move. */
 .sode-up__bars {
   display: flex;
   gap: calc(var(--bl-border-w) / 2);
   height: var(--bl-space-8);
 }
 .sode-up__bar {
+  --sode-up-low: 55%;
   background: var(--bl-surface-control);
   border: 0;
   flex: 1 1 0;
@@ -1903,7 +1978,7 @@ html:has(.sode__scrim:not([hidden])) > body {
 button.sode-up__bar:not(:disabled) {
   cursor: pointer;
 }
-/* A short strip under each instance on /panels. */
+/* A short strip under each instance on /panels and in the status box. */
 .sode-up__bars--sm {
   height: var(--bl-space-4);
 }
@@ -1921,21 +1996,40 @@ button.sode-up__bar:not(:disabled):hover {
   z-index: 1;
 }
 .sode-up__bar--ok {
-  background: var(--bl-text-muted);
+  background: linear-gradient(to top, var(--bl-lamp-ok) var(--sode-up-low), transparent 0);
 }
 .sode-up__bar--warn {
-  background: var(--bl-status-warn-fill);
+  background: var(--bl-lamp-warn);
 }
 .sode-up__bar--error {
-  background: var(--bl-status-error);
+  background: var(--bl-lamp-error);
 }
-/* No data is the kit's idle purple (GUIDE rule 3); time not come yet is only a base line. */
 .sode-up__bar--none {
-  background: var(--bl-status-idle);
+  background: linear-gradient(to top, var(--bl-lamp-idle) var(--sode-up-low), transparent 0);
 }
+/* Time not come yet is only a base line. */
 .sode-up__bar--future {
   background: transparent;
   box-shadow: inset 0 calc(var(--bl-border-w) * -1) 0 0 var(--bl-edge-soft);
+}
+/* The time axis under a strip: start, middle and now. */
+.sode-up__axis {
+  display: grid;
+  gap: var(--bl-space-2);
+  grid-template-columns: 1fr auto 1fr;
+  margin-block-start: var(--bl-space-1);
+}
+.sode-up__axis > * {
+  white-space: nowrap;
+}
+.sode-up__axis > :nth-child(1) {
+  text-align: start;
+}
+.sode-up__axis > :nth-child(2) {
+  text-align: center;
+}
+.sode-up__axis > :nth-child(3) {
+  text-align: end;
 }
 
 /* The key list: the main page and a Grid panel use it. */
@@ -2127,7 +2221,7 @@ button.sode-up__bar:not(:disabled):hover {
   gap: var(--bl-space-2);
   padding-block: var(--bl-space-2);
 }
-/* An empty Bookmarks strip: the kit's empty note on the strip's one row, not a centred block. */
+/* An empty Presets strip: the kit's empty note on the strip's one row, not a centred block. */
 .sode__sets-empty {
   align-items: flex-start;
   margin: 0 auto 0 0;

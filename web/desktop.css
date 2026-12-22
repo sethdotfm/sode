@@ -10,7 +10,8 @@
   font-weight: var(--bl-weight-bold);
   letter-spacing: var(--bl-tracking-label);
   line-height: 1.2;
-  margin: 0;
+  /* Margin, not padding: the lock overlay lines its name up with this box (lockbrand.js). */
+  margin: var(--bl-space-10) 0 0;
   text-align: center;
 }
 
@@ -505,7 +506,7 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
   top: 100%;
   width: 100%;
 }
-/* Label and bookmark chips sit together in the middle, under the centred boxes. */
+/* Label, preset chips and More sit together in the middle, under the centred boxes. */
 :root[data-layout="desktop"][data-sode-hide-history]:not([data-sode-pick=""]) #patch-view .sode__presets {
   justify-content: center;
   margin: 0;
@@ -513,10 +514,6 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
 :root[data-layout="desktop"][data-sode-hide-history]:not([data-sode-pick=""]) #patch-view .sode__presets > .sode__sets {
   flex: 0 1 auto;
   justify-content: center;
-}
-/* With no chips the empty run would still take a gap and pull the group off centre. */
-:root[data-layout="desktop"][data-sode-hide-history]:not([data-sode-pick=""]) #patch-view .sode__presets > .sode__sets:not(:has(.sode__set)) {
-  display: none;
 }
 
 /* Positioned in the bar; inset drops .sode__conn's own corner offsets. */
@@ -936,9 +933,6 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
     grid-column: 1;
     grid-row: 2;
   }
-  :root[data-layout="desktop"][data-density="1"] .sode__box--take > .sode__box-head {
-    display: none;
-  }
   :root[data-layout="desktop"][data-density="1"] .sode__takes {
     flex-wrap: wrap;
   }
@@ -1018,9 +1012,6 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
   :root[data-layout="desktop"][data-density="2"] .sode__group--levels > .sode__box--take {
     grid-column: 1;
     grid-row: 2;
-  }
-  :root[data-layout="desktop"][data-density="2"] .sode__box--take > .sode__box-head {
-    display: none;
   }
   :root[data-layout="desktop"][data-density="2"] .sode__takes {
     flex-wrap: wrap;
@@ -1107,9 +1098,6 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
   :root[data-layout="desktop"][data-density="3"] .sode__group--levels > .sode__box--take {
     grid-column: 1;
     grid-row: 2;
-  }
-  :root[data-layout="desktop"][data-density="3"] .sode__box--take > .sode__box-head {
-    display: none;
   }
   :root[data-layout="desktop"][data-density="3"] .sode__takes {
     flex-wrap: wrap;
