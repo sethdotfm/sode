@@ -51,12 +51,14 @@ func pointAt(b *tab, sel string) {
 	b.call("Input.dispatchMouseEvent", map[string]any{"type": "mouseMoved", "x": xy[0], "y": xy[1]})
 }
 
-// One router: one Routers icon, a button. A hover on the Server status shows the hover box: Server run time, Router
-// link, address and the 24-hour strip (Log rights). Escape closes it and the pointer leaving closes it. Focus on the
-// Routers icon shows it too. Enter opens the router list, which stays open, and the hover box goes. A row opens with
-// Enter to show the address, the 24-hour strip and a Communication Log link. A person who is not an Administrator sees
-// no Router settings link. Escape closes the list and gives focus back to the button, with no hover box. A click
-// outside closes it.
+// One router: one Routers icon, a button. A hover on the Server status shows the hover box: Server run time, the
+// Router's grey Connected dot, address and the uptime strip (Log rights). The record is new, so the strip asks 24 hours
+// and then picks 1 hour, which the record fills. The strip is an image with the summary as its label and a time axis
+// that ends at now. Escape closes it and the pointer leaving closes it. Focus on the Routers icon shows it too. Enter
+// opens the router list, which stays open, and the hover box goes. Its row starts open with what the hover box showed:
+// the address, the same window's strip and a Communication Log link. A person who is not an Administrator sees no
+// Router settings link. Enter closes the row. Escape closes the list and gives focus back to the button, with no hover
+// box. A click outside closes it.
 func TestChromeStatusInfoWithLogRights(t *testing.T) {
 	b := statusInfoPage(t, config.Locks{})
 	b.waitFor("a Server icon and one Router icon in a button, each with its state badge, spoken name and visible word", `(() => {
@@ -73,9 +75,18 @@ func TestChromeStatusInfoWithLogRights(t *testing.T) {
 	pointAt(b, "#conn .sode__conn-srv")
 	b.waitFor("a hover on the Server status shows the hover box", hoverBoxOpen+` && !(`+routerListOpen+`)`)
 	b.waitFor("Server run time from api/health", `/Server run time\s*\d+ (second|minute)/.test(`+hoverBoxText+`)`)
-	b.waitFor("Router link and address", `/Router link\s*Connected/.test(`+hoverBoxText+`) && /Address\s*127\.0\.0\.1:/.test(`+hoverBoxText+`)`)
-	b.waitFor("the 24-hour strip", `document.querySelectorAll('#conn > .sode-statusinfo--hover .sode-up__bar').length > 0 && /Router link up for/.test(`+hoverBoxText+`) && /Last 24 hours:/.test(`+hoverBoxText+`)`)
-	b.waitFor("one uptime ask for the router, above log.js's ids", `sent.filter((m) => m.t === 'uptime').length === 1 && sent.find((m) => m.t === 'uptime').id >= 1e9 && !!sent.find((m) => m.t === 'uptime').router`)
+	b.waitFor("Router, its grey Connected dot and address", `/Router\s*Connected/.test(`+hoverBoxText+`) && /Address\s*127\.0\.0\.1:/.test(`+hoverBoxText+`)
+		&& !!document.querySelector('#conn > .sode-statusinfo--hover .sode-routerlist__state > .bl-dot.bl-dot--ok')`)
+	b.waitFor("the 1-hour strip, an image with its summary, over a time axis", `(() => {
+		const box = document.querySelector('#conn > .sode-statusinfo--hover'), bars = box.querySelector('.sode-up__bars');
+		return !!bars && bars.querySelectorAll('.sode-up__bar').length > 0 && bars.getAttribute('role') === 'img'
+			&& /^Router uptime, last 1 hour: Recorded .+ of 1 h\. [\d.]+% up in the recorded time, no drops$/.test(bars.getAttribute('aria-label'))
+			&& /Router link up for/.test(box.innerText) && /Last 1 hour: Recorded /.test(box.innerText) && box.querySelector('.sode-up__axis').innerText.trim().endsWith('now');
+	})()`)
+	b.waitFor("a 24-hour ask, then a 1-hour ask, above log.js's ids", `(() => {
+		const up = sent.filter((m) => m.t === 'uptime');
+		return up.length === 2 && up.every((m) => m.id >= 1e9 && !!m.router) && up.map((m) => (m.to - m.from) / 3600000).join() === '24,1';
+	})()`)
 	if !b.eval(hoverBoxFits).(bool) {
 		t.Fatal("the hover box scrolls or runs off the window")
 	}
@@ -100,18 +111,19 @@ func TestChromeStatusInfoWithLogRights(t *testing.T) {
 		const st = rows[0]?.querySelector('.sode-routerlist__state');
 		return rows.length === 1 && st.textContent === 'Connected' && !st.dataset.state && document.querySelector('#conn .sode-routerlist__find').hidden;
 	})()`)
-	b.eval(`new Promise((r) => setTimeout(r, 300))`)
-	if b.eval(`sent.some((m) => m.t === 'uptime')`).(bool) {
-		t.Fatal("an uptime ask before a row opened")
-	}
-	b.key("Enter", "Enter", 13, "\r")
-	b.waitFor("the row opens: address, strip and Communication Log, no Router settings", `(() => {
-		const body = document.querySelector('#conn .sode-routerlist__body');
+	b.waitFor("the row starts open as the hover box was: address, 1-hour strip and Communication Log, no Router settings", `(() => {
+		const head = document.querySelector('#conn .sode-routerlist__head'), body = document.querySelector('#conn .sode-routerlist__body');
 		const links = [...body.querySelectorAll('a')].map((a) => a.textContent + ' ' + a.getAttribute('href'));
-		return !body.hidden && /Address\s*127\.0\.0\.1:/.test(body.innerText) && body.querySelectorAll('.sode-up__bar').length > 0
-			&& /Router link up for/.test(body.innerText) && links.join('|') === 'Communication Log log';
+		return head.getAttribute('aria-expanded') === 'true' && !body.hidden && /Address\s*127\.0\.0\.1:/.test(body.innerText)
+			&& body.querySelectorAll('.sode-up__bar').length > 0 && /Router link up for/.test(body.innerText) && /Last 1 hour: Recorded /.test(body.innerText)
+			&& links.join('|') === 'Communication Log log';
 	})()`)
-	b.waitFor("one uptime ask, above log.js's ids", `sent.filter((m) => m.t === 'uptime').length === 1 && sent.find((m) => m.t === 'uptime').id >= 1e9`)
+	b.waitFor("one uptime ask, for the window that the hover box picked", `(() => {
+		const up = sent.filter((m) => m.t === 'uptime');
+		return up.length === 1 && up[0].id >= 1e9 && up[0].to - up[0].from === 3600000;
+	})()`)
+	b.key("Enter", "Enter", 13, "\r")
+	b.waitFor("Enter closes the row", `document.querySelector('#conn .sode-routerlist__head').getAttribute('aria-expanded') === 'false' && document.querySelector('#conn .sode-routerlist__body').hidden`)
 	b.call("Input.dispatchMouseEvent", map[string]any{"type": "mouseMoved", "x": 700, "y": 600})
 	b.eval(`new Promise((r) => setTimeout(r, 400))`)
 	if !b.eval(routerListOpen).(bool) {
@@ -137,7 +149,7 @@ func TestChromeStatusInfoWithoutLogRights(t *testing.T) {
 	b := statusInfoPage(t, config.Locks{Log: true})
 	pointAt(b, "#conn .sode__conn-srv")
 	b.waitFor("hover box open", hoverBoxOpen)
-	b.waitFor("Server run time and Router link in the hover box", `/Server run time\s*\d+ (second|minute)/.test(`+hoverBoxText+`) && /Router link\s*Connected/.test(`+hoverBoxText+`)`)
+	b.waitFor("Server run time and Router in the hover box", `/Server run time\s*\d+ (second|minute)/.test(`+hoverBoxText+`) && /Router\s*Connected/.test(`+hoverBoxText+`)`)
 	b.eval(`new Promise((r) => setTimeout(r, 500))`)
 	if got := b.eval(`[document.querySelectorAll('.sode-statusinfo .sode-up__bar').length, sent.filter((m) => m.t === 'uptime').length]`).([]any); got[0] != float64(0) || got[1] != float64(0) {
 		t.Fatalf("hover box: bars, uptime asks = %v, want none", got)
@@ -147,8 +159,7 @@ func TestChromeStatusInfoWithoutLogRights(t *testing.T) {
 	b.eval(`document.querySelector('#conn .sode__conn-open').click(); true`)
 	b.waitFor("list open", routerListOpen)
 	b.waitFor("Server run time", `/Server run time\s*\d+ (second|minute)/.test(`+routerListText+`)`)
-	b.eval(`document.querySelector('#conn .sode-routerlist__head').click(); true`)
-	b.waitFor("the row opens", `/Address/.test(document.querySelector('#conn .sode-routerlist__body').innerText)`)
+	b.waitFor("the row starts open", `/Address/.test(document.querySelector('#conn .sode-routerlist__body').innerText)`)
 	b.eval(`new Promise((r) => setTimeout(r, 500))`)
 	if got := b.eval(`[document.querySelectorAll('.sode-statusinfo .sode-up__bar').length, sent.filter((m) => m.t === 'uptime').length]`).([]any); got[0] != float64(0) || got[1] != float64(0) {
 		t.Fatalf("bars, uptime asks = %v, want none", got)
@@ -344,8 +355,8 @@ func TestChromeRouterListManyRouters(t *testing.T) {
 }
 
 // The router list at 1920x1080 with two routers. It has a kit divider over the list and under each router. The router names
-// start on the left edge of the Server labels, and each state is in their value column. An open router's rows use the
-// same two columns. No text is cut.
+// start on the left edge of the Server labels, and each state is in their value column. Each row starts open, and its
+// rows use the same two columns. No text is cut.
 func TestChromeRouterListLines(t *testing.T) {
 	b := startBrowser(t)
 	a := simRoutersApp(t, []string{startSim(t), startSim(t)})
@@ -374,8 +385,7 @@ func TestChromeRouterListLines(t *testing.T) {
 	}
 	b.noClip("list text", server+" > * > *", "#conn .sode-routerlist__name", "#conn .sode-routerlist__state")
 
-	b.eval(`document.querySelector('#conn .sode-routerlist__head').click(); true`)
-	b.waitFor("router A's row opens", `/Address\s*127\.0\.0\.1:/.test(document.querySelector('#conn .sode-routerlist__body').innerText)`)
+	b.waitFor("router A's row starts open", `/Address\s*127\.0\.0\.1:/.test(document.querySelector('#conn .sode-routerlist__body').innerText)`)
 	body := "#conn .sode-routerlist__body > .sode-statusinfo__rows"
 	b.sameLeft("the open row's labels on the same edge", server+" .sode-statusinfo__label", body+" .sode-statusinfo__label", "#conn .sode-routerlist__name")
 	b.sameLeft("the open row's values in the same column", server+" .sode-statusinfo__value", body+" .sode-statusinfo__value", "#conn .sode-routerlist__state")

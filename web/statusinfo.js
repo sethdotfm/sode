@@ -12,7 +12,7 @@
 //   'routerListOpen'.
 import { el, S, on, emit, wsSend, linkList } from './core.js';
 import { layout, onLayout } from './layout.js';
-import { PRESETS, slotFor, fullSummary, uptimeAsk, fitPreset, recordStart } from './uptime.js';
+import { PRESETS, slotFor, fullSummary, shortSummary, uptimeAsk, fitPreset, recordStart } from './uptime.js';
 import { uptimeBars, uptimeAxis } from './uptimebars.js';
 import { logReadable, spanText, routerUpSince, hoverRows, moreText, errText, HOVER_ROWS } from './statusinforules.js';
 import { listRows, FIND_FROM } from './routerlinkrules.js';
@@ -87,13 +87,14 @@ on('hello', () => {
   });
 });
 
-// The uptime strip of one router. x is a row of listRows, n the number of routers. since: the "link up for" line.
-// No bar is a button here, so the strip is an image, and its label says what the summary line says.
-function strip(data, x, n, since = true) {
+// The uptime strip of one router. x is a row of listRows, n the number of routers. full: the "link up for" line, the
+// time axis and the long summary. The hover box leaves them out with two or more routers so that it never scrolls. No bar is a button
+// here, so the strip is an image, and its label says what the summary line says.
+function strip(data, x, n, full = true) {
   const nodes = [];
   const name = n === 1 ? 'Router' : `Router ${x.r.prefix}`;
   const span = PRESETS.find((p) => p.span === data.to - data.from)?.label || '24 hours';
-  const up = since && x.r.link === 'up' ? routerUpSince(data) : null;
+  const up = full && x.r.link === 'up' ? routerUpSince(data) : null;
   if (up)
     nodes.push(
       el('div', 'sode-statusinfo__since', up.over ? `${name} link up for more than ${span}` : `${name} link up for ${spanText((data.now - up.since) / 1000)}`),
@@ -103,7 +104,8 @@ function strip(data, x, n, since = true) {
   bars.dataset.router = x.r.uid;
   bars.setAttribute('role', 'img');
   bars.setAttribute('aria-label', `${name} uptime, last ${span}: ${text}`);
-  nodes.push(bars, uptimeAxis(data, fmtTime), el('div', 'bl-hint sode-statusinfo__sum', `Last ${span}: ${text}`));
+  const sum = el('div', 'bl-hint sode-statusinfo__sum', full ? `Last ${span}: ${text}` : shortSummary(data));
+  nodes.push(bars, ...(full ? [uptimeAxis(data, fmtTime)] : []), sum);
   return el('div', 'sode-statusinfo__strip', ...nodes);
 }
 
@@ -136,25 +138,27 @@ const linkSig = () =>
 const uptimeOf = (m) => ({ start: m.start, trans: m.trans, counts: m.counts, from: m.from, to: m.to, slot: m.slot, now: m.now });
 
 // What the hover box and an open router list line both show for one router: its address, its error, what to do and
-// its strip. The hover box never scrolls (bar.css): it cuts the error to one line (cut), and with two or more routers
-// it leaves out the address and the "link up for" line (compact). The list has the full text.
+// its strip. The hover box never scrolls (bar.css), so it cuts the error to one line (cut). With two or more routers it
+// also leaves out the address, the note, the "link up for" line and the time axis (compact). The list has them all.
 function routerFacts(x, n, data, { cut = false, compact = false } = {}) {
   const kids = [];
   const facts = [];
   if (x.r.addr && !compact) facts.push(row('Address', el('span', 'bl-num', x.r.addr)));
   if (x.r.err) facts.push(row('Error', cut ? el('span', 'sode-statusinfo__err', errText(x.r.err)) : x.r.err));
   if (facts.length) kids.push(el('div', 'sode-statusinfo__rows', ...facts));
-  if (x.note) kids.push(el('p', 'sode-routerlist__note', x.note));
+  if (x.note && !compact) kids.push(el('p', 'sode-routerlist__note', x.note));
   if (data && S.wsState === 'up') kids.push(strip(data, x, n, !compact));
   return kids;
 }
 
-// The uptime asks of one box. The first ask for a router is 24 hours. Its reply picks the window that the record fills
-// (fitPreset), and a shorter window is asked for before anything is drawn. take(m) gives { uid, data } to draw, or null
-// when the reply is not this box's or a second ask went out.
+// The window of each router by its UID, for the whole page. The first ask for a router is 24 hours. Its reply picks the
+// window that the record fills (fitPreset). The hover box and the list share it, so both show one window.
+const wins = new Map();
+
+// The uptime asks of one box. A shorter window than the first ask is asked for before anything is drawn. take(m) gives
+// { uid, data } to draw, or null when the reply is not this box's or a second ask went out.
 function uptimeAsks() {
   const wants = new Map();
-  const wins = new Map();
   const ask = (uid) => {
     if (!logReadable(access, S.cfg?.locks)) return;
     const win = wins.get(uid);
@@ -174,7 +178,8 @@ function uptimeAsks() {
       wants.delete(m.id);
       const data = uptimeOf(m);
       if (w.fit) {
-        const win = fitPreset(recordStart(data), data.now);
+        // The other box can pick it while this ask is out.
+        const win = wins.get(w.uid) ?? fitPreset(recordStart(data), data.now);
         wins.set(w.uid, win);
         if (win !== '24h') {
           ask(w.uid);

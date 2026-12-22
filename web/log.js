@@ -79,8 +79,8 @@ function syncUrl() {
 
 const off = () => routerData('').off;
 
-// Kept only in the address (logurl.js), not in the saved filter: a range far back means reading the log back to it,
-// which should not happen on every open.
+// Kept only in the address (logurl.js), not in the saved filter. A range far back means reading the log back to it,
+// and that must not happen on every open.
 const range = { from: null, to: null };
 
 // What the page shows, and what Download filtered rows keeps of the whole log.
@@ -522,9 +522,10 @@ on('conn', () => {
   if (S.wsState !== 'up') pager.close();
   renderMore();
 });
-// Uptime graph: its chips set the log's time range (From = that long ago, no To) and move with the clock. With no
-// chip and no times the strip picks its window: the first reply picks the longest one that the record fills
-// (fitPreset), one time for each page load, so the pressed chip never flips on a refresh. Only the newest reply is drawn.
+// Uptime graph: its chips set the log's time range (From = that long ago, no To) and move with the clock. With no chip
+// and no times, the strip picks its window. The first reply picks the longest window that the record fills (fitPreset).
+// This happens one time for each page load, so the pressed chip never changes on a refresh. Only the newest reply is
+// drawn.
 
 let chipOn = null;
 // The window that the strip picked by itself; null until the first reply.

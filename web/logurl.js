@@ -12,8 +12,8 @@ export const hasLogState = (search) => KEYS.some((k) => new URLSearchParams(sear
 
 const list = (v) => (v ? v.split(',').filter(Boolean) : []);
 
-// filter is what log.js keeps ({kinds, problems, src, dst, routers}); range a preset id or null; from and to are the
-// From and To boxes' values. Anything not valid is left out, so a hand-made address cannot break the page.
+// filter is what log.js keeps ({kinds, problems, src, dst, routers}). range is a preset id or null. from and to are the
+// values of the From and To boxes. A value that is not valid is left out, so a hand-made address cannot break the page.
 export function readLogState(search, dflt) {
   const q = new URLSearchParams(search);
   const stamp = (k) => (STAMP.test(q.get(k) || '') ? q.get(k) : '');

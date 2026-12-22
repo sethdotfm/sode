@@ -4,6 +4,7 @@ import {
   slots,
   summary,
   fullSummary,
+  shortSummary,
   recordedText,
   recordStart,
   fitPreset,
@@ -178,13 +179,16 @@ test('every uptime line on /log is keyed by its router UID', () => {
   assert.deepEqual(uptimeLineKeys([]), ['']);
 });
 
-test('spanWords: whole minutes, hours and days', () => {
+test('spanWords: whole minutes, hours, and days from 48 hours', () => {
   assert.equal(spanWords(45 * MIN + 59_000), '45 min');
   assert.equal(spanWords(2 * HOUR + 24 * MIN), '2 h 24 min');
-  assert.equal(spanWords(DAY), '1 d');
+  assert.equal(spanWords(DAY), '24 h');
+  assert.equal(spanWords(30 * HOUR), '30 h');
+  assert.equal(spanWords(7 * DAY), '7 d');
   assert.equal(spanWords(24 * HOUR - MIN), '23 h 59 min');
   assert.equal(spanWords(3 * DAY + 4 * HOUR + 5 * MIN), '3 d 4 h');
   assert.equal(spanWords(0), '0 min');
+  assert.equal(spanWords(20_000), 'under 1 min');
 });
 
 test('recordedText counts only the time with a record', () => {
@@ -192,6 +196,8 @@ test('recordedText counts only the time with a record', () => {
   assert.equal(recordedText(d), 'Recorded 2 h 24 min of 4 h');
   assert.equal(fullSummary(d), 'Recorded 2 h 24 min of 4 h. 100% up in the recorded time, no drops');
   assert.equal(fullSummary(base({ start: '' })), 'No record for this time');
+  assert.equal(shortSummary(d), 'Recorded 2 h 24 min of 4 h, 100% up, no drops');
+  assert.equal(shortSummary(base({ start: '' })), 'No record for this time');
 });
 
 test('recordStart: from when a state was known at from, else the first change, else null', () => {

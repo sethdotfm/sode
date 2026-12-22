@@ -90,15 +90,16 @@ export function summary(data) {
   return parts.join(', ');
 }
 
-// Time in whole minutes as the uptime strip shows it: "45 min", "2 h 24 min", "3 d 4 h".
+// Time in whole minutes as the uptime strip shows it: "45 min", "2 h 24 min", "24 h", "3 d 4 h". Days start at 48 hours,
+// so the 24-hour window reads in hours as its chip does.
 export function spanWords(ms) {
   const m = Math.floor(ms / MIN);
-  const d = Math.floor(m / 1440),
-    h = Math.floor((m % 1440) / 60),
+  const d = m >= 2880 ? Math.floor(m / 1440) : 0,
+    h = Math.floor((m - d * 1440) / 60),
     mm = m % 60;
   if (d) return h ? `${d} d ${h} h` : `${d} d`;
   if (h) return mm ? `${h} h ${mm} min` : `${h} h`;
-  return `${mm} min`;
+  return ms > 0 && !mm ? 'under 1 min' : `${mm} min`;
 }
 
 // How much of the strip's time has a record, beside the bars: "Recorded 2 h 24 min of 24 h".
@@ -112,6 +113,13 @@ export const fullSummary = (data) => {
   const text = summary(data);
   return text === 'No record for this time' ? text : `${recordedText(data)}. ${text}`;
 };
+
+// The same in one short line, for a box with many strips: "Recorded 2 h 24 min of 24 h, 99.8% up, 1 drop".
+export function shortSummary(data) {
+  const text = summary(data);
+  if (text === 'No record for this time') return text;
+  return `${recordedText(data)}, ${text.replace(' in the recorded time', '')}`;
+}
 
 // When the record of a reply starts: its from when a state was known at from, else the first change. null: no record.
 export function recordStart(data) {
@@ -132,8 +140,8 @@ export function fitPreset(start, now) {
   return fits.at(-1) || AUTO[0];
 }
 
-// The time axis under a strip: its start, its middle and its end. The end is "now" when the strip runs to now: the
-// page asks up to its own clock and the server answers with its own a little later, so a minute counts as now.
+// The time axis under a strip: its start, its middle and its end. The end is "now" when the strip runs to now. The page
+// asks up to its own clock and the server answers a little later with its own, so a minute counts as now.
 export function axisLabels(data, fmt) {
   const mid = data.from + (data.to - data.from) / 2;
   return [fmt(data.from), fmt(mid), data.now - data.to < MIN ? 'now' : fmt(data.to)];

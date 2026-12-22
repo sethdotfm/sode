@@ -1955,33 +1955,28 @@ html:has(.sode__scrim:not([hidden])) > body {
 }
 
 /* Uptime strip: the router on /log, the status box and each instance on /panels (uptimebars.js). Dark cockpit: up is
-   the grey ok lamp and no record the idle purple (GUIDE.md section 4). Warn and error bars are full height and the
-   others are shorter, so a drop shows without its color. */
+   the grey ok lamp and no record the idle purple (GUIDE.md section 4). Warn and error bars are filled to the top and
+   ok and no record only to --sode-up-low, so a drop shows without its color. Each bar box stays full height, so its
+   tip, its ring and its click target do not move. */
 .sode-up__bars {
-  align-items: end;
   display: flex;
   gap: calc(var(--bl-border-w) / 2);
   height: var(--bl-space-8);
 }
 .sode-up__bar {
+  --sode-up-low: 55%;
   background: var(--bl-surface-control);
   border: 0;
   flex: 1 1 0;
-  height: 55%;
   min-width: 1px;
   padding: 0;
-}
-.sode-up__bar--warn,
-.sode-up__bar--error,
-.sode-up__bar--future {
-  height: 100%;
 }
 button.sode-up__bar:not(:disabled) {
   cursor: pointer;
 }
 /* A short strip under each instance on /panels and in the status box. */
 .sode-up__bars--sm {
-  height: var(--bl-space-5);
+  height: var(--bl-space-4);
 }
 /* The pointer's bar and the picked bar have the override ring of what a press acts on, as every cursor does
    (sodeparts.css, Cursor and location marks). */
@@ -1997,7 +1992,7 @@ button.sode-up__bar:not(:disabled):hover {
   z-index: 1;
 }
 .sode-up__bar--ok {
-  background: var(--bl-lamp-ok);
+  background: linear-gradient(to top, var(--bl-lamp-ok) var(--sode-up-low), transparent 0);
 }
 .sode-up__bar--warn {
   background: var(--bl-lamp-warn);
@@ -2006,7 +2001,7 @@ button.sode-up__bar:not(:disabled):hover {
   background: var(--bl-lamp-error);
 }
 .sode-up__bar--none {
-  background: var(--bl-lamp-idle);
+  background: linear-gradient(to top, var(--bl-lamp-idle) var(--sode-up-low), transparent 0);
 }
 /* Time not come yet is only a base line. */
 .sode-up__bar--future {
