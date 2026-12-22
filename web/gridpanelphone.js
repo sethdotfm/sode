@@ -39,3 +39,12 @@ export function pickNote({ srcs, dsts, staged }) {
   if (srcs || dsts) return `${[dsts && plural(dsts, 'destination'), srcs && plural(srcs, 'source')].filter(Boolean).join(', ')} picked`;
   return staged ? `${staged} staged` : '';
 }
+
+// The chip's words as [shown, for screen readers]. The phone's band has room for a number only: the count of staged
+// routes, or of picked names.
+export function chipParts(words, phone) {
+  if (!phone || !words) return [words, ''];
+  if (words.endsWith(' staged')) return [words.slice(0, -' staged'.length), ' staged'];
+  const n = words.match(/\d+/g).reduce((sum, x) => sum + Number(x), 0);
+  return [String(n), `: ${words}`];
+}

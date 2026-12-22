@@ -7,16 +7,17 @@ import (
 )
 
 // PresetOrderEntry is one entry of a person's strip order (GLOSSARY.md, Presets strip order). A signed-in user's
-// order is Profile.PresetOrder; a Guest's is in localStorage. The entries on the strip come first on the strip, in
-// list order. A preset with no entry is on the strip, after them. Strip false keeps a preset off the strip. The page
-// holds the rules (web/striporder.js); the server checks only the shape, with the same words
+// order is Profile.PresetOrder; a Guest's is in localStorage. A preset with no entry comes after the listed ones. The
+// page holds the rules (web/striporder.js); the server checks only the shape, with the same words
 // (web/test/presetorder_cases.json).
 type PresetOrderEntry struct {
 	// Preset is the preset's row key, preset:<scope>:<id>, with scope global, user or local. A rename keeps it.
 	Preset string         `yaml:"preset" json:"preset"`
-	Strip  bool           `yaml:"strip" json:"strip"`
 	Extra  map[string]any `yaml:",inline" json:"-"`
 }
+
+// retiredOrderKeys: strip put a preset on or off the strip. A saved list has the presets that were off at its end.
+var retiredOrderKeys = []string{"strip"}
 
 // MaxPresetOrder caps a strip order (ORDER_MAX in web/striporder.js). Three scopes of presets fit in it.
 const MaxPresetOrder = 200
@@ -37,6 +38,7 @@ func normalizePresetOrder(in []PresetOrderEntry) []PresetOrderEntry {
 	out := make([]PresetOrderEntry, len(in))
 	for i, e := range in {
 		e.Preset = strings.TrimSpace(e.Preset)
+		e.Extra = withoutRetired(e.Extra, retiredOrderKeys)
 		out[i] = e
 	}
 	return out

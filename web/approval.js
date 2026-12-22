@@ -2,7 +2,7 @@
 // send returns false when it could not send; the caller then calls answer.fail or answer.done.
 // req: req.action() is the message the server holds for Request approval (approvalcards.js); req.onEnd hears the end.
 
-import { el, on, setTip } from './core.js';
+import { el, on, setTip, showSlot } from './core.js';
 import { btn } from './formbits.js';
 import { pinPrompt } from './pinprompt.js';
 import { requestApproval, canApprove } from './approvalcards.js';
@@ -40,7 +40,7 @@ async function sendRequest() {
   if (!err) return prompt.close();
   paintRequest();
   prompt.err.textContent = err;
-  prompt.err.hidden = false;
+  showSlot(prompt.err, true);
 }
 
 // what names the action, for example 'Saving these changes'; who names the Role it needs.

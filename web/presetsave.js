@@ -117,7 +117,7 @@ export function savePreset(plan, back = document.activeElement) {
       ),
       ...planPreview(plan),
     ],
-    foot: [note, btn('bl-btn--outline', 'Cancel', () => q.close(null), 'preset-save-cancel'), go],
+    foot: [btn('bl-btn--outline', 'Cancel', () => q.close(null), 'preset-save-cancel'), note, go],
   });
   // Enter saves from anywhere in the dialog. On a button it presses that button, so Enter on Cancel cancels.
   q.root.addEventListener('keydown', (e) => {

@@ -337,33 +337,32 @@
   grid-row: span 2;
   height: auto;
 }
+/* The buttons go under the box where the row has no room for both (a large Scale on a narrow phone), on each step alike. */
 .sode-m__bar {
   align-items: center;
   flex: 0 0 auto;
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--bl-space-2) var(--bl-space-3);
-  grid-template-columns: 1fr auto;
   padding: var(--bl-space-3) var(--bl-space-5) var(--bl-space-4);
 }
 .sode-m__bar-head {
   align-items: center;
   display: flex;
+  flex: 1 0 100%;
   flex-wrap: wrap;
   gap: var(--bl-space-3);
-  grid-column: 1 / -1;
 }
-/* Last and Next get a row of their own under the step name and Cancel, so a source name can be read. A chip cuts its
-   name only when it is wider than the row. */
+/* Last and Next have a row of their own under the step name and Cancel, so a source name can be read. Each has a fixed
+   half of it, and the row keeps its height when it is empty, so no control moves with what the chips hold. */
 .sode-m__last {
-  display: flex;
+  display: grid;
   flex-basis: 100%;
-  flex-wrap: wrap;
   gap: var(--bl-space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-height: var(--bl-control-h-sm);
   min-width: 0;
   order: 1;
-}
-.sode-m__last:empty {
-  display: none;
 }
 .bl-btn.sode-m__cancel {
   margin-left: auto;
@@ -371,9 +370,9 @@
 }
 .sode-m__ops {
   display: flex;
+  flex: 1 0 100%;
   gap: var(--bl-space-2);
-  grid-column: 1 / -1;
-  margin-top: var(--bl-space-3);
+  margin-bottom: var(--bl-space-3);
 }
 .sode-m__ops[hidden] {
   display: none;
@@ -384,15 +383,26 @@
 .bl-input.sode-m__input[hidden] {
   display: none;
 }
+.bl-input.sode-m__input {
+  flex: 1 1 5rem;
+  min-width: 5rem;
+  width: auto;
+}
 .sode-m__actions {
   display: flex;
+  flex: 0 1 auto;
   gap: var(--bl-space-2);
+  margin-left: auto;
+  min-width: 0;
 }
-.bl-btn.sode-m__add[hidden] {
-  display: none;
+.sode-m__actions > :is(.sode-m__add, .sode-m__save) {
+  flex: none;
 }
+/* One width for Next, Go and Add, not the width of the word. */
 .bl-btn.sode-m__go {
-  min-width: calc(var(--bl-control-h) * 2.2);
+  flex: 0 1 auto;
+  min-width: min-content;
+  width: calc(var(--bl-control-h) * 2.2);
 }
 .sode-m__nomatch[hidden] {
   display: none;
@@ -486,16 +496,13 @@
 /* Pick mode: historypick.js exports the bar and mobilehistory.js places it. */
 [data-layout="phone"] .sode-m > .sode__pickbar {
   flex: 0 0 auto;
-  gap: var(--bl-space-2) var(--bl-space-4);
   padding: var(--bl-space-3) var(--bl-space-5);
   position: static;
 }
-[data-layout="phone"] .sode__pickbar-controls {
+/* The note keeps its line while it is empty, so the first add does not move the page under the bar. */
+[data-layout="phone"] .sode__pickbar > :is(.sode__pickbar-controls, .sode__pickbar-note) {
   flex: 1 1 100%;
-  margin-left: 0;
-}
-[data-layout="phone"] .sode__pickbar-controls .sode__hint {
-  flex: 1 1 auto;
+  min-height: 1lh;
 }
 
 /* The Save bar's server path: the phone has no room for it, and a person cannot act on it there. The hint without the

@@ -1,6 +1,6 @@
 // A client gets a copy of the user's Rights, stays capped by them and goes with the user. Its keys outlive the user's PIN.
 
-import { el, on, onMsg, wsSend, sentence, LINK_DOWN } from './core.js';
+import { el, on, onMsg, wsSend, sentence, LINK_DOWN, showSlot } from './core.js';
 import { modal } from './modal.js';
 import { expiryFrom, keyNameProblem } from './keyrules.js';
 import { keyRow, secretNode } from './keyview.js';
@@ -9,6 +9,7 @@ import { pinShow, hidePin } from './pinshow.js';
 import { OWN_SCOPES, clientNameProblem, saveReq, keyReq } from './myclientrules.js';
 import { focusBox } from './dialogkeys.js';
 import { tone } from './tones.js';
+import { guardNext } from './pressguard.js';
 
 const input = (id, type, auto) => el('input', { class: 'bl-input', id, type, autocomplete: auto, spellcheck: false });
 
@@ -45,12 +46,13 @@ const keyBox = el(
 
 const list = el('div', 'sode__key-list');
 const shown = el('div');
-const note = el('div', { class: tone('error', 'note'), role: 'alert', hidden: true });
+const note = el('div', { class: `${tone('error', 'note')} sode__keys-note`, role: 'alert' });
 
 const dlg = modal({
   titleId: 'myclients-title',
   title: 'My API clients',
   cls: 'bl-modal--md sode__filters sode__keys-dlg',
+  barRoom: true,
   body: [
     list,
     shown,
@@ -65,10 +67,8 @@ const dlg = modal({
     el('h3', 'bl-section__title sode__profiles-h', 'Make a key'),
     keyFirst,
     keyBox,
-    note,
-    ,
   ],
-  foot: [btn('', 'Close', () => closeClients())],
+  foot: [note, btn('', 'Close', () => closeClients())],
   onEsc: () => closeClients(),
 });
 
@@ -80,8 +80,9 @@ let listSeq = 0;
 let mine = [];
 const say = (text) => {
   note.textContent = sentence(text);
-  note.hidden = !text;
+  showSlot(note, !!text);
 };
+say('');
 const send = (m) => wsSend(m) || (say(LINK_DOWN), false);
 const load = () => send({ t: 'myClients', id: ++listSeq });
 
@@ -105,9 +106,10 @@ const scopeText = (ids) =>
 
 // Remove deletes the client and its keys at once, so it asks two times, as Revoke does (keyview.js).
 function removeBtn(onRemove) {
-  const rm = btn('bl-btn--ghost bl-btn--sm', 'Remove');
-  rm.addEventListener('click', () => {
+  const rm = btn('bl-btn--ghost bl-btn--sm sode__two-press', 'Remove');
+  rm.addEventListener('click', (e) => {
     if (!rm.dataset.armed) {
+      guardNext(e);
       rm.dataset.armed = '1';
       rm.textContent = 'Confirm remove';
       rm.classList.replace('bl-btn--ghost', 'bl-btn--danger');

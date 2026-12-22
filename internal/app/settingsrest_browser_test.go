@@ -129,22 +129,22 @@ func TestChromeSettingsRest(t *testing.T) {
 	}
 	b.eval(`(() => { const f = document.getElementById('cfg-color-1'); f.value = '#zzz'; f.dispatchEvent(new Event('input')); return true; })()`)
 	b.shot("level-colors")
-	if got := text(`(() => { const e = document.getElementById('cfg-colors-err'); return e && !e.hidden ? e.textContent : ''; })()`); got != "Position 1 color must be hex, like #3a7bd5." {
+	if got := text(`(() => { const e = document.getElementById('cfg-colors-err'); return e?.textContent; })()`); got != "Position 1 color must be hex, like #3a7bd5." {
 		t.Errorf("level color error %q", got)
 	}
 	b.eval(`(() => { const f = document.getElementById('cfg-color-1'); f.value = ''; f.dispatchEvent(new Event('input')); return true; })()`)
-	if b.eval(`document.getElementById('cfg-colors-err')?.hidden !== false`) != true {
+	if b.eval(`document.getElementById('cfg-colors-err').textContent === ''`) != true {
 		t.Error("level color error stays after the color is cleared")
 	}
 
-	// B2-24: the my-default buttons are plain kit buttons (outline is for Cancel only) with short words, and Clear mine shows once a default is mine.
+	// B2-24: the my-default buttons are plain kit buttons (outline is for Cancel only) with short words. Clear mine comes on once a default is mine.
 	view(`[data-section="this-browser"]`)
 	b.waitFor("my-default buttons", `!!document.getElementById('my-default-theme')?.offsetParent`)
 	if got := text(`(() => { const s = document.getElementById('my-default-theme'); return [s.textContent, s.classList.contains('bl-btn--outline'), s.classList.contains('bl-btn--sm'), s.dataset.sodeTip].join('|'); })()`); got != "Save for me|false|false|Save as my default in every browser" {
 		t.Errorf("Save button %q", got)
 	}
 	b.eval(`document.getElementById('my-default-theme').click(); true`)
-	b.waitFor("Clear mine shown", `!!document.getElementById('my-default-clear-theme')?.offsetParent`)
+	b.waitFor("Clear mine on", `!document.getElementById('my-default-clear-theme').disabled`)
 	b.shot("this-browser")
 	if got := text(`(() => { const s = document.getElementById('my-default-clear-theme'); return [s.textContent, s.classList.contains('bl-btn--outline')].join('|'); })()`); got != "Clear mine|false" {
 		t.Errorf("Clear button %q", got)

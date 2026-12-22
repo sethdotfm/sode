@@ -1,5 +1,5 @@
 // The PIN prompts (Step in, Approval, PIN recheck): an optional name, a PIN and an error line. Enter in the PIN sends.
-import { el, S, on, sentence, LINK_DOWN, commitLook } from './core.js';
+import { el, S, on, sentence, LINK_DOWN, commitLook, showSlot } from './core.js';
 import { btn } from './formbits.js';
 import { namePicker } from './namepick.js';
 import { modal } from './modal.js';
@@ -24,7 +24,7 @@ export function pinPrompt({ id, title, go: goText, name, pin: pinProps, extra = 
   }
   const pin = el('input', { class: 'bl-input', type: 'password', inputMode: 'numeric', id: `${id}-pin`, autocomplete: 'off', ...pinProps });
   const why = el('p', { class: 'sode__pinprompt-why', hidden: true });
-  const err = el('div', { class: tone('error', 'note'), role: 'alert', hidden: true });
+  const err = el('div', { class: `${tone('error', 'note')} sode__pinprompt-err`, role: 'alert' });
   const go = btn('bl-btn--ok', goText, submit, `${id}-go`);
   const m = modal({
     titleId: `${id}-title`,
@@ -40,13 +40,15 @@ export function pinPrompt({ id, title, go: goText, name, pin: pinProps, extra = 
     submit();
   });
 
+  showSlot(err, false);
+
   function close(ok) {
     if (!open) return;
     open = false;
     m.hide();
     pin.value = '';
     hidePin(pin);
-    err.hidden = true;
+    showSlot(err, false);
     go.disabled = false;
     commitLook(go);
     if (back?.isConnected) back.focus();
@@ -60,7 +62,7 @@ export function pinPrompt({ id, title, go: goText, name, pin: pinProps, extra = 
     go.disabled = false;
     commitLook(go);
     err.textContent = sentence(text);
-    err.hidden = false;
+    showSlot(err, true);
     field.focus();
     if (field === pin) pin.select();
   }
@@ -69,7 +71,7 @@ export function pinPrompt({ id, title, go: goText, name, pin: pinProps, extra = 
     if (go.disabled) return;
     const who = picker ? picker.value().trim() : '';
     if (picker && !who) return fail(name.missing, picker.input);
-    err.hidden = true;
+    showSlot(err, false);
     if (!send(pin.value, who)) return fail(LINK_DOWN);
     go.disabled = true;
     commitLook(go);
@@ -91,7 +93,7 @@ export function pinPrompt({ id, title, go: goText, name, pin: pinProps, extra = 
       open = true;
       why.textContent = text;
       why.hidden = !text;
-      err.hidden = true;
+      showSlot(err, false);
       picker?.set('');
       m.show();
       (picker ? picker.input : pin).focus();

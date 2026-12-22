@@ -286,6 +286,10 @@
   flex-direction: column;
   gap: var(--bl-space-5);
 }
+/* data-bigscroll-room (bigscroll.js): a new rule can start the scroll bar, and no field above it changes width. */
+:root:not([data-layout="phone"]) .sode__filters-body {
+  padding-right: calc(var(--bl-space-5) + var(--sode-bigscroll-w));
+}
 .sode__filters-show {
   display: flex;
   flex-direction: column;
@@ -457,6 +461,17 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--bl-space-2);
+}
+/* The copy's row and the note keep their room, and the dialog its height, so a press moves no control. The rules
+   are a list: they grow in the body, which scrolls. */
+#flt-set-note {
+  min-height: 1lh;
+}
+#flt-set-del {
+  min-width: 8.5rem;
+}
+.sode__filters#filters-dialog {
+  height: 54rem;
 }
 .sode__filters-set[hidden] {
   display: none;
@@ -645,10 +660,14 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note 
   align-items: flex-start;
 }
 
+/* At the far end, so a saved or deleted preset does not move it. The block margin is the run's padding, so the row has
+   one height with and without chips. */
 .sode__presets-all {
   align-items: center;
   display: inline-flex;
   gap: var(--bl-space-2);
+  margin-block: var(--bl-space-1);
+  margin-inline-start: auto;
 }
 @media (max-width: 599.98px) {
   .sode__presets {
@@ -661,11 +680,16 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note 
 }
 /* The Presets dialog (presetdialog.js): the list on the left, the selected preset on the right. The phone and a narrow
    window stack them: the list, then the preset with Back. */
+/* One height for every preset, so a press that changes the routes, the note or the list moves no button. The list and the
+   routes scroll in it; New, the search, the fields and Add routes stay in place. */
+:root:not([data-layout="phone"]) .sode__scrim > .sode-presets {
+  height: min(44rem, calc(100vh - var(--bl-space-8) * 2 - var(--sode-down-h, 0px)));
+}
 .sode-presets__body {
-  align-items: start;
   display: grid;
   gap: var(--bl-space-6);
   grid-template-columns: minmax(14rem, 20rem) minmax(0, 1fr);
+  grid-template-rows: minmax(16rem, 1fr);
 }
 .sode-presets[data-mode="profile"] .sode-presets__body {
   grid-template-columns: minmax(0, 1fr);
@@ -686,18 +710,51 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note 
 .sode-presets__main > [hidden] {
   display: none;
 }
+.sode-presets__side,
+.sode-presets__main,
+.sode-presets__preset {
+  min-height: 0;
+}
+.sode-presets__preset {
+  flex: 1 1 0;
+}
 .sode-presets__new {
   align-self: flex-start;
 }
 .sode-presets__list {
   display: flex;
+  flex: 1 1 0;
   flex-direction: column;
-  max-height: 55vh;
+  min-height: 0;
   overflow-y: auto;
 }
+.sode-presets__scroll {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--bl-space-4);
+  min-height: 0;
+  overflow-y: auto;
+}
+/* The routes table takes the height that is there and scrolls in it, so its column heads stay. The Item link under it
+   can ask for more, and then the box around both scrolls. */
+:root:not([data-layout="phone"]) .sode-presets__routes,
+:root:not([data-layout="phone"]) .sode-presets__routes > .sode-preview {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+:root:not([data-layout="phone"]) .sode-presets__routes {
+  min-height: 7rem;
+}
+:root:not([data-layout="phone"]) .sode-presets__routes .sode-preview__scroll {
+  max-height: none;
+  min-height: 0;
+}
 /* A strip list row (striplist.js) is one line at the kit's menu item height: grip, key, name, badge and scope. A long
-   name ends in an ellipsis, so 30 rows read as a list. The grip and the key keep their room when they are empty, so
-   the names line up. */
+   name ends in an ellipsis, so 30 rows read as a list. The key keeps its room when it is empty, so the names of the
+   saved rows line up. */
 .sode-strip__item {
   flex: none;
   gap: var(--bl-space-2);
@@ -706,8 +763,9 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note 
 .sode-strip__item[draggable="true"] {
   cursor: grab;
 }
-.sode-strip__divider {
-  flex: none;
+/* A row not saved yet has no grip and no key, so its name starts past the cursor mark. */
+.sode-strip__item--draft {
+  padding-inline-start: var(--bl-space-5);
 }
 .sode-strip__grip,
 .sode-presets__key {
@@ -734,13 +792,6 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note 
   flex: none;
   padding-inline-start: var(--bl-space-2);
   white-space: nowrap;
-}
-/* Show on the strip sits on the line of the Name and Save for boxes, as high as they are. */
-.sode-presets__strip {
-  align-items: center;
-  display: flex;
-  flex: none;
-  min-height: var(--bl-control-h);
 }
 .sode-presets__back {
   align-self: flex-start;
@@ -795,15 +846,23 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note 
   gap: var(--bl-space-2);
   justify-content: flex-end;
 }
+/* The note has the footer's first row and keeps one line while it is empty. The footer ends at the dialog's bottom, so a
+   longer note grows up and moves no button. */
 .sode-presets__note {
-  flex: 1 1 10rem;
+  flex: 1 1 100%;
+  min-height: 1lh;
   min-width: 0;
+}
+/* As wide as Confirm delete, its other label. */
+.sode-presets__delete {
+  margin-inline-end: auto;
+  min-width: 9.5rem;
 }
 @media (max-width: 599.98px) {
   .sode-presets__body {
     grid-template-columns: minmax(0, 1fr);
   }
-  .sode-presets[data-view="list"] :is(.sode-presets__main, .sode-presets__onpreset),
+  .sode-presets[data-view="list"] .sode-presets__main,
   .sode-presets[data-view="preset"] .sode-presets__side {
     display: none;
   }
@@ -814,18 +873,30 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note 
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
+/* The phone scrolls the body as one: its window is too low for a scroller in it. */
 [data-bl-layout="phone"] .sode-presets__body {
+  align-content: start;
   grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto;
 }
-[data-bl-layout="phone"] .sode-presets[data-view="list"] :is(.sode-presets__main, .sode-presets__onpreset),
+[data-bl-layout="phone"] .sode-presets[data-view="list"] .sode-presets__main,
 [data-bl-layout="phone"] .sode-presets[data-view="preset"] .sode-presets__side {
   display: none;
 }
 [data-bl-layout="phone"] .sode-presets__back {
   display: inline-flex;
 }
-[data-bl-layout="phone"] .sode-presets__list {
-  max-height: none;
+[data-bl-layout="phone"] :is(.sode-presets__preset, .sode-presets__list, .sode-presets__scroll) {
+  flex: none;
+  overflow: visible;
+}
+/* The rows of buttons fill the width. */
+[data-bl-layout="phone"] .sode-presets .bl-modal__footer > .bl-btn {
+  flex: 1 1 auto;
+  margin-inline-end: 0;
+}
+[data-bl-layout="phone"] .sode-presets .bl-modal__footer > .sode-presets__delete {
+  flex-basis: 9.5rem;
 }
 [data-bl-layout="phone"] .sode__scrim > .sode-presets {
   height: 100%;
@@ -912,33 +983,34 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note 
   margin-top: var(--bl-space-6);
 }
 
-/* Pick mode (historypick.js): the bar says what the next click does; patch boxes and presets wait. */
+/* Pick mode (historypick.js): the bar says what the next click does; patch boxes and presets wait. It covers the page
+   header (bar.css) edge to edge, at the header's own height. */
 .sode__pickbar {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--bl-space-3) var(--bl-space-7);
+  column-gap: var(--bl-space-6);
   left: 0;
-  padding: var(--bl-space-4) var(--bl-space-6);
+  min-height: var(--sode-bar-h, var(--bl-toolbar-h));
   position: fixed;
-  right: var(--sode-page-bar);
+  right: 0;
   top: var(--sode-down-h, 0px);
-  z-index: var(--bl-z-sticky);
+  /* Over the page's big scroll bar, which starts under the header, when the bar wraps to two rows. */
+  z-index: calc(var(--bl-z-sticky) + 1);
 }
 .sode__pickbar[hidden] {
   display: none;
 }
 .sode__pickbar-title {
+  align-items: baseline;
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  gap: 0 var(--bl-space-4);
 }
 
 .sode__pickbar-controls {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--bl-space-3) var(--bl-space-5);
-  margin-left: auto;
+  gap: var(--bl-space-3);
+}
+/* Room for the count, so Cancel stays in place as entries are chosen. */
+.sode__pickbar-add {
+  min-width: 6rem;
 }
 
 [data-sode-pick=""] .sode-m__composer {
@@ -961,6 +1033,10 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note 
   text-align: center;
 }
 
+/* Room for "Filters 12 sets", so a filter that goes on or off moves nothing in the row. */
+.sode__filters-btn {
+  min-width: 8rem;
+}
 .sode__filters-count {
   margin-inline-start: var(--bl-space-2);
 }

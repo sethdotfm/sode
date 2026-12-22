@@ -4,7 +4,6 @@ import (
 	"context"
 	"net/http/httptest"
 	"testing"
-	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
 	"github.com/sethdotfm/sode/web"
@@ -44,101 +43,46 @@ func mainWithLast(t *testing.T) *tab {
 	return b
 }
 
-// The Last and Next chips show no key hint: the key is in the tooltip and the keys list. The open Next chip is as
-// wide as its tag and its value, and no wider.
-func TestChromeMainNextChipNoKeys(t *testing.T) {
+// The Last and Next chips show no key hint: the key is in the tooltip and the keys list. Each has a fixed slot (owner,
+// 2026-12-22). A hover, Shift, a press and an empty value move and resize neither. A chip with nothing to fill is
+// disabled in its place. A cut name shows whole in a tip.
+func TestChromeMainNextChipKeepsItsPlace(t *testing.T) {
 	b := mainWithLast(t)
-	b.shot("closed")
-	b.eval(`document.documentElement.dataset.shift = ''; true`)
-	// The open part grows over the normal motion time; 400 ms is past its end.
-	b.eval(`new Promise((r) => setTimeout(() => r(true), 400))`)
-	b.shot("open")
-
 	if got := b.eval(`document.querySelectorAll('[data-last] kbd').length`); got != float64(0) {
 		t.Fatalf("Last and Next chips hold %v kbd, want none", got)
 	}
 	if got := b.eval(`[...document.querySelectorAll('[data-last] button')].every((n) => /\((Ctrl|⌃)/.test(n.dataset.sodeTip || ''))`); got != true {
 		t.Fatal("a Last or Next chip has no key in its tooltip")
 	}
-	if got := b.eval(`(() => {
-		const n = document.querySelector('[data-last="dst"] .sode__next');
-		const c = getComputedStyle(n);
-		const w = (s) => n.querySelector(s).getBoundingClientRect().width;
-		const frame = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'].reduce((s, k) => s + parseFloat(c[k]), 0);
-		const room = w('.sode__tag') + w('.sode__last-text') + frame + 2 * parseFloat(c.columnGap || c.gap || 0);
-		const r = n.getBoundingClientRect().width;
-		return r <= room + 1 || [r, room].join(' > ');
-	})()`); got != true {
-		t.Fatalf("the open Next chip is wider than its tag and its value: %v", got)
+	rects := `[...document.querySelectorAll('[data-last] button')].map((n) => { const r = n.getBoundingClientRect(); return [n.id, r.left, r.top, r.width, r.height].join(' '); }).join('|')`
+	want := b.eval(rects)
+	same := func(when string) {
+		t.Helper()
+		if got := b.eval(rects); got != want {
+			t.Errorf("%s: the chips are at %v, want %v", when, got, want)
+		}
 	}
+	mouseTo(b, "#next-dst")
+	b.eval(`document.documentElement.dataset.shift = ''; new Promise((r) => setTimeout(() => r(true), 400))`)
+	same("hover and Shift")
+	b.eval(`delete document.documentElement.dataset.shift; true`)
+	for range 3 {
+		realClick(b, "#next-dst")
+		same("a press on Next")
+	}
+	realClick(b, "#last-src")
+	b.waitFor("Last has nothing more to fill", `document.getElementById('last-src').disabled`)
+	same("a press on Last")
+
+	b.eval(`document.querySelector('#next-src .sode__last-text').textContent = 'A very long source name that has no room in the slot'; true`)
+	same("a long name")
+	mouseTo(b, "#next-src .sode__last-text")
+	b.waitFor("the whole name in a tip", `[...document.querySelectorAll('.bl-tip')].some((n) => !n.hidden && n.textContent.includes('no room in the slot'))`)
 	b.check()
 }
 
-// A pointer held still for 1 s on the Next chip keeps it open: it does not open and close over and over. On alpha the
-// centre strobed, and on main the left edge did. Opening only adds room on the left, so the chip never moves its edge
-// away from the pointer. With reduced motion the chip opens and closes with no transition.
-func TestChromeMainNextChipHoldsOpen(t *testing.T) {
-	b := mainWithLast(t)
-	r := b.eval(`(() => { const r = document.querySelector('[data-last="dst"] .sode__next').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })()`).([]any)
-	l, tp, rt, bt := r[0].(float64), r[1].(float64), r[2].(float64), r[3].(float64)
-	cy := (tp + bt) / 2
-	move := func(x, y float64) {
-		b.call("Input.dispatchMouseEvent", map[string]any{"type": "mouseMoved", "x": x, "y": y})
-	}
-	// Open is what the person sees: the chip's value shows. The kit chip gives the Next and Last tags one color.
-	state := `(() => getComputedStyle(document.querySelector('[data-last="dst"] .sode__next > .sode__next-open')).visibility === 'visible' ? 'open' : 'shut')()`
-	for _, p := range []struct {
-		name string
-		x, y float64
-	}{{"centre", (l + rt) / 2, cy}, {"left edge", l + 0.5, cy}} {
-		move(10, 700)
-		b.waitFor("the chip is shut", state+` === 'shut'`)
-		move(p.x, p.y)
-		var seq []string
-		for start := time.Now(); time.Since(start) < time.Second; time.Sleep(25 * time.Millisecond) {
-			seq = append(seq, b.eval(state).(string))
-		}
-		// The first samples can come before the hover lands. After the chip opens it must stay open.
-		opened := -1
-		for i, s := range seq {
-			if s == "open" && opened < 0 {
-				opened = i
-			}
-			if s != "open" && opened >= 0 {
-				t.Fatalf("pointer still on the %s: the chip opened at sample %d, then sample %d of %d is %q: %v", p.name, opened, i, len(seq), s, seq)
-			}
-		}
-		if opened < 0 || opened > 4 {
-			t.Fatalf("pointer still on the %s: the chip opened at sample %d of %d, want in the first 100 ms: %v", p.name, opened, len(seq), seq)
-		}
-	}
-	if got := b.eval(`document.querySelector('[data-last="dst"] .sode__next .sode__last-text').getBoundingClientRect().width > 0`); got != true {
-		t.Fatal("the held chip does not show its value")
-	}
-	// A history entry or update that comes while the pointer is on the chip draws the chips again. A new chip is not
-	// hovered until the next frame, which can be late on a busy computer: the chip shut, then grew open again.
-	if got := b.eval(`import('./core.js').then((c) => {
-		const was = document.querySelector('[data-last="dst"] .sode__next');
-		c.emit('history');
-		return (was === document.querySelector('[data-last="dst"] .sode__next') && ` + state + ` === 'open') || ` + state + `;
-	})`); got != true {
-		t.Fatalf("a history update under the held pointer shuts the Next chip: %v", got)
-	}
-
-	move(10, 700)
-	b.call("Emulation.setEmulatedMedia", map[string]any{"features": []map[string]string{{"name": "prefers-reduced-motion", "value": "reduce"}}})
-	if got := b.eval(`(() => {
-		const q = (s) => getComputedStyle(document.querySelector('[data-last="dst"] ' + s)).transitionDuration.split(',').every((d) => parseFloat(d) === 0);
-		return q('.sode__next-open') && q('button.sode__last:not(.sode__next)');
-	})()`); got != true {
-		t.Fatal("with reduced motion, the Next chip or Last still has a transition")
-	}
-	b.check()
-}
-
-// The Last chip of the Levels box shows "Last 0–10" whole with two routers, also on a narrow window. In a row it can run
-// on past the text box over the blank head of Take and Clear. It never goes over the Levels label or past Clear. A press on that part still
-// reaches the chip.
+// The Last chip of the Levels box shows "Last 0–10" whole with two routers, also on a narrow window. It never goes over
+// the Levels label or past Clear, and a press at its end reaches it.
 func TestChromeMainLevelsLastFits(t *testing.T) {
 	b := startBrowser(t)
 	a := simRoutersApp(t, []string{startSim(t), startSim(t)}, func(c *config.Config) { c.Routers[0].LevelNumbering = "0" })
@@ -175,7 +119,7 @@ func TestChromeMainLevelsLastFits(t *testing.T) {
 			const box = document.querySelector('.sode__box--levels').getBoundingClientRect();
 			const bad = [];
 			if (text.scrollWidth > text.clientWidth) bad.push('the text is cut: ' + text.clientWidth + ' of ' + text.scrollWidth + ' px');
-			if (c.left < label.right) bad.push('the chip is over the Levels label');
+			if (c.left < label.right && c.top < label.bottom && label.top < c.bottom) bad.push('the chip is over the Levels label');
 			if (c.right > box.right + 0.5) bad.push('the chip runs past the Levels box');
 			const at = document.elementFromPoint(c.right - 4, (c.top + c.bottom) / 2);
 			if (!chip.contains(at)) bad.push('a press at its right end reaches ' + (at?.className || at?.tagName));

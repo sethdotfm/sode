@@ -45,7 +45,7 @@ import {
   armedAdd,
   boxPatch,
   lastChip,
-  lastClass,
+  lastButton,
   VERBS,
   planVerb,
   planSummary,
@@ -67,6 +67,7 @@ import { takeWord } from './gridpanelphone.js';
 import { protectKey } from './protects.js';
 import { tieTake } from './tieflow.js';
 import { guardTieUndo } from './tieundo.js';
+import { guardNext } from './pressguard.js';
 
 const sel = { src: null, dst: null };
 let dsts = [];
@@ -214,22 +215,26 @@ function addDst(pick) {
     pick = armed();
     if (!pick) return;
   }
-  if (pick) return addAll([pick]);
-  if (sel.dst) return addAll([sel.dst]);
+  if (pick) return addAll([pick], true);
+  if (sel.dst) return addAll([sel.dst], true);
   if (!b.cb.open) b.cb.refresh();
-  // A typed list adds all its destinations through onPickAll; a match comes back as sel.dst.
-  if (!b.cb.accept()) b.input.classList.add('bl-input--invalid');
-  else if (sel.dst) addAll([sel.dst]);
+  const picks = b.cb.picks();
+  if (!picks.length) b.input.classList.add('bl-input--invalid');
+  else if (picks[0].hint) typeRouter('dst', picks[0].prefix);
+  else addAll(picks, true);
 }
 
-function addAll(items) {
+// more: the list stays open for the next add (#dst-add, a row's +, + and Ctrl+Enter). With no match left, or no list
+// open, it is the whole list at the next add.
+function addAll(items, more = false) {
   const b = boxes.dst;
   for (const d of items) if (!chosen(d)) dsts.push(d);
   sel.dst = null;
   b.input.value = '';
   b.input.classList.remove('bl-input--invalid');
-  b.cb.close();
   lastAdd = items.reduce((a, d) => (!a || d.n > a.n ? d : a), null);
+  if (!more) b.cb.close();
+  else if (!b.cb.drop(chosen)) b.cb.browse(b.list(routerData(routerOfItem(lastAdd))), armed()?.n);
   renderChips();
   renderTally();
 }
@@ -273,7 +278,8 @@ function renderChips() {
       x.tabIndex = -1;
       x.setAttribute('aria-label', `Remove ${d.label}`);
       x.addEventListener('mousedown', (e) => e.preventDefault());
-      x.addEventListener('click', () => {
+      x.addEventListener('click', (e) => {
+        guardNext(e);
         dsts.splice(i, 1);
         lastAdd = null;
         renderChips();
@@ -288,46 +294,32 @@ function renderChips() {
   $('dst-label').textContent = n > 1 ? `Destinations (${n})` : 'Destination';
 }
 
-// Last chip does what Ctrl+S/D/F do; the Next chip (Ctrl+Shift+S/D) opens over it on hover,
-// focus or Shift (data-shift). Hidden when the box has it, and for default levels.
+// Last does what Ctrl+S/D/F do, and Next what Ctrl+Shift+S/D do. Each has a fixed slot: with nothing to give it stays
+// there, disabled. A browser with no take yet has empty slots.
 const boxState = () => ({ src: sel.src, dsts: allDsts(), levels: lvl.levels() || [] });
 
 function renderLast() {
   if (!S.cfg) return;
   const state = boxState();
-  const last = lastChip(lastTake(), state);
-  const next = lastChip(nextTake(state), state);
+  const last = lastTake();
+  const values = { Last: lastChip(last, state), Next: lastChip(nextTake(state), state) };
   for (const k of ['src', 'dst', 'lvl']) {
     const slot = document.querySelector(`[data-last="${k}"]`);
     const key = { src: 's', dst: 'd', lvl: 'f' }[k];
     const what = { src: 'source', dst: 'destination', lvl: 'levels' }[k];
-    const chips = [];
-    if (last[k]) {
-      const b = el('button', lastClass(k), el('span', 'sode__tag', 'Last'), el('span', 'sode__last-text', ...last[k]));
-      setTip(b, `Last ${what} (${keyLabel(`ctrl+${key}`)})`);
-      b.addEventListener('click', () => useLast(k));
-      chips.push(b);
-    }
-    if (k !== 'lvl' && next[k]) {
-      const b = el(
-        'button',
-        `${lastClass(k)} sode__next`,
-        el('span', 'sode__tag', 'Next'),
-        el('span', 'sode__next-open', el('span', 'sode__next-in', el('span', 'sode__last-text', ...next[k]))),
-      );
-      setTip(b, `Next ${what} (${keyLabel(`ctrl+shift+${key}`)})`);
-      b.addEventListener('click', () => useLast(k, true));
-      // The closed chip's room stays in the slot so nothing in the row moves.
-      chips.push(el('span', 'sode__next-slot', el('span', `${lastClass(k)} sode__next-size`, el('span', 'sode__tag', 'Next')), b));
-    }
-    for (const b of chips.flatMap((c) => (c.matches('button') ? [c] : [...c.querySelectorAll('button')]))) {
-      b.type = 'button';
-      b.tabIndex = -1;
-      b.addEventListener('mousedown', (e) => e.preventDefault());
-    }
-    // Each new history entry or update draws the chips again. A new chip under a still pointer is not hovered until
-    // the next frame. Thus the open Next chip shut and grew open again. The same chips stay as they are.
-    // The handlers read the boxes when pressed, so the old ones are still correct.
+    const chips = !last
+      ? []
+      : (k === 'lvl' ? ['Last'] : ['Last', 'Next']).map((name) => {
+          const next = name === 'Next';
+          const b = lastButton(k, name, values[name][k]);
+          b.id = `${name.toLowerCase()}-${k}`;
+          setTip(b, `${name} ${what} (${keyLabel(`ctrl+${next ? 'shift+' : ''}${key}`)})${b.disabled ? '. Nothing to fill now.' : ''}`);
+          b.addEventListener('click', () => useLast(k, next));
+          b.tabIndex = -1;
+          b.addEventListener('mousedown', (e) => e.preventDefault());
+          return b;
+        });
+    // The handlers read the boxes when pressed, so a chip that did not change stays, with its hover and its tip.
     if (chips.length === slot.children.length && chips.every((c, i) => c.isEqualNode(slot.children[i]))) continue;
     slot.replaceChildren(...chips);
   }
@@ -413,7 +405,7 @@ function renderTally() {
     srcUnder.replaceChildren();
     return dstUnder.replaceChildren();
   }
-  const scrolled = [srcUnder, dstUnder].map((u) => u.querySelector('.sode__scroll')?.scrollTop || 0);
+  const at = $('band').scrollTop;
   if (sel.src) {
     const uid = routerOfItem(sel.src);
     const levels = lvl.levels() || allLevels(uid);
@@ -430,7 +422,7 @@ function renderTally() {
     const n = fed.length + through.length;
     srcUnder.replaceChildren(
       underHead(n ? `Sending to ${n}` : 'Sending'),
-      n ? el('div', 'sode__scroll', ...fed, ...through) : el('div', 'bl-hint sode__hint', 'Not sending to any destination on these levels'),
+      n ? el('div', 'sode__under-list', ...fed, ...through) : el('div', 'bl-hint sode__hint', 'Not sending to any destination on these levels'),
     );
   } else srcUnder.replaceChildren();
   const ds = allDsts();
@@ -445,13 +437,10 @@ function renderTally() {
     );
     dstUnder.replaceChildren(
       underHead(srcs.size ? `Receiving from ${srcs.size}` : 'Receiving', true),
-      el('div', 'sode__scroll', ...ds.flatMap((d) => currentlyNodes(d, pickSrc, routeView() ? openConfirm : null))),
+      el('div', 'sode__under-list', ...ds.flatMap((d) => currentlyNodes(d, pickSrc, routeView() ? openConfirm : null))),
     );
   } else dstUnder.replaceChildren();
-  [srcUnder, dstUnder].forEach((u, i) => {
-    const box = u.querySelector('.sode__scroll');
-    if (box) box.scrollTop = scrolled[i];
-  });
+  $('band').scrollTop = at;
 }
 
 const historyView = desktopHistory({
@@ -772,7 +761,10 @@ on('history', redrawHistory);
 on('protectedRows', redrawHistory);
 on('myRights', redrawHistory);
 on('conn', redrawHistory);
-on('result', (r) => $('result').replaceChildren(resultNode(r)));
+on('result', (r) => {
+  $('result').replaceChildren(resultNode(r));
+  $('band').scrollTop = 0; // the result is the band's first part
+});
 
 presetHost({
   active,

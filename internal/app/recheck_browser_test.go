@@ -26,8 +26,8 @@ func TestChromeClearHistoryAsksRecheck(t *testing.T) {
 	signInSettings(b)
 	b.eval(`document.getElementById('clear-history').click(); document.getElementById('clear-confirm').click(); true`)
 	b.waitFor("PIN recheck asked", `!!document.getElementById('recheck-pin')?.offsetParent`)
-	b.eval(`document.getElementById('recheck-pin').value = '0000'; document.getElementById('recheck-go').click(); true`)
-	b.waitFor("wrong PIN shown", `!!document.querySelector('.sode__pinshow:has(#recheck-pin) ~ .bl-note--error:not([hidden])')`)
+	b.eval(`document.getElementById('recheck-pin').value = '0000'; true`)
+	b.pressHoldsStill("a wrong PIN", ".sode__pinprompt:has(#recheck-pin)", "#recheck-go", `!!document.querySelector('.sode__pinshow:has(#recheck-pin) ~ .bl-note--error:not([data-slot-off])')`)
 	b.eval(`document.getElementById('recheck-pin').value = '1234'; document.getElementById('recheck-go').click(); true`)
 	b.waitFor("History cleared", `document.body.textContent.includes('History cleared')`)
 	if b.eval(`!!document.getElementById('recheck-pin').offsetParent`) == true {

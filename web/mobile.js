@@ -31,7 +31,7 @@ import { paintServer, paintRouters } from './connview.js';
 import { barMark } from './routerlinkrules.js';
 import { statusInfo } from './statusinfo.js';
 import { renderDegraded } from './degradedview.js';
-import { resultNode, patchPlan, rightsOff, lastTake, nextTake, armedAdd, boxPatch, lastChip, lastClass } from './plans.js';
+import { resultNode, patchPlan, rightsOff, lastTake, nextTake, armedAdd, boxPatch, lastChip, lastButton } from './plans.js';
 import { layout, onLayout } from './layout.js';
 import { kbdUp } from './keyboard.js';
 import { presetHost } from './presets.js';
@@ -101,7 +101,7 @@ function renderConn() {
   const list = linkList();
   // One Routers icon at any router count, so the header always fits. A press on it or on the Server status opens the
   // router list.
-  statusInfo($('m-routers').closest('header'), paintRouters($('m-routers'), barMark(list)), srv);
+  statusInfo($('m-routers').closest('header'), paintRouters($('m-routers'), barMark(list), true), srv);
   const [label, isName] = list.length === 1 ? routerTitle() : ['', false];
   $('m-rt-addr').textContent = label;
   $('m-rt-addr').title = label;
@@ -147,7 +147,7 @@ function setStep(step, focus = true) {
   $('m-step').textContent = PROMPT[step];
   $('m-step').htmlFor = inputs[step].id;
   paintGo();
-  $('m-add').hidden = step !== 'dst';
+  $('m-add').disabled = step !== 'dst';
   $('m-picker').hidden = step !== 'lvl';
   $('m-ops').hidden = step !== 'lvl';
   matches.refresh();
@@ -190,7 +190,7 @@ function advance() {
   }
   if (step === 'dst') {
     if (!inputs.dst.value.trim() && !M.dsts.length && !M.sel.src) return setStep('src');
-    if (inputs.dst.value.trim() || !M.dsts.length) {
+    if (inputs.dst.value.trim() || matches.moved || !M.dsts.length) {
       const it = matches.current();
       if (!it) return shake(inputs.dst);
       addDst(it);
@@ -213,11 +213,13 @@ function addBoxes() {
   return r;
 }
 
-// + empties the box after the add, as the desktop does, so the next digits start a new search. On the empty box, +
+// + empties the box after the add, as the desktop does, so the next digits start a new search. The matches that are
+// left stay open for the next add. On the empty box, +
 // adds the next add (nextAdd, boxlist.js), which the box shows (paintArmed).
 function plus() {
   if (M.step !== 'dst') return;
-  const it = matches.current() || (!inputs.dst.value.trim() && armed());
+  const typed = inputs.dst.value.trim();
+  const it = typed || matches.moved ? matches.current() : armed();
   if (!it) return shake(inputs.dst);
   addDst(it, true);
   inputs.dst.focus();
@@ -248,7 +250,7 @@ function addDst(it, plus = false) {
   inputs.dst.value = '';
   lastAdd = plus ? it : null;
   renderThread();
-  matches.close();
+  if (!plus || !matches.drop((d) => M.dsts.some((x) => sameEnd(x, d)))) matches.close();
 }
 
 function editDst(i) {
@@ -270,29 +272,24 @@ function reset() {
   setStep(order()[0], false);
 }
 
-// "Last:" chip as on desktop: tap fills the step from the last take. Hidden when the step has
-// it, and for default levels.
+// Last and Next as on the desktop, each in its own place; a tap fills the step. With no take yet the slot is empty.
 const boxState = () => ({ src: M.sel.src, dsts: M.dsts, levels: lvl.levels() || [] });
 
 function renderLast() {
-  const slot = $('m-last');
   const k = M.step;
   const state = S.cfg && boxState();
   const what = { src: 'source', dst: 'destinations', lvl: 'levels' }[k];
-  slot.replaceChildren(
-    ...['', 'Next']
-      .filter((n) => state && (!n || k !== 'lvl'))
-      .map((n) => {
-        const v = lastChip(n ? nextTake(state) : lastTake(), state)[k];
-        if (!v) return null;
-        const b = el('button', lastClass(k), el('span', 'sode__tag', n || 'Last'), el('span', 'sode__last-text', ...v));
-        b.type = 'button';
-        b.setAttribute('aria-label', n ? `Next: use the ${what} after the last take's` : `Use the last take's ${what}`);
-        b.addEventListener('pointerdown', (e) => e.preventDefault());
-        b.addEventListener('click', () => useLast(k, !!n));
-        return b;
-      })
-      .filter(Boolean),
+  const last = state && lastTake();
+  $('m-last').replaceChildren(
+    ...(!last ? [] : k === 'lvl' ? ['Last'] : ['Last', 'Next']).map((name) => {
+      const next = name === 'Next';
+      const b = lastButton(k, name, lastChip(next ? nextTake(state) : last, state)[k]);
+      b.id = `m-${name.toLowerCase()}-chip`;
+      b.setAttribute('aria-label', next ? `Next: use the ${what} after the last take's` : `Use the last take's ${what}`);
+      b.addEventListener('pointerdown', (e) => e.preventDefault());
+      b.addEventListener('click', () => useLast(k, next));
+      return b;
+    }),
   );
 }
 

@@ -136,7 +136,8 @@ func (b *tab) boxes(sels ...string) []box {
 
 // stillBoxes is boxes, read once the page holds still. No animation runs, and the boxes and all scroll positions
 // are the same in two frames in a row. A smooth scroll or a reflow after a resize moves an element between two
-// reads. So give all sels to this one call.
+// reads. So give all sels to this one call. A result's countdown bar runs for seconds and moves no control, so it does
+// not count.
 func (b *tab) stillBoxes(sels ...string) []box {
 	b.t.Helper()
 	arg, _ := json.Marshal(sels)
@@ -149,7 +150,7 @@ func (b *tab) stillBoxes(sels ...string) []box {
 		for (const end = performance.now() + 5000; performance.now() < end; ) {
 			await frame();
 			const now = shot();
-			const moving = document.getAnimations().some((x) => x.playState === 'running' && x.effect?.getTiming().iterations !== Infinity);
+			const moving = document.getAnimations().some((x) => x.playState === 'running' && x.animationName !== 'sode-countdown' && x.effect?.getTiming().iterations !== Infinity);
 			same = now === last && !moving ? same + 1 : 0;
 			if (same >= 2) return true;
 			last = now;

@@ -76,7 +76,7 @@ func TestChromeSettingsRouterDetail(t *testing.T) {
 	// The page checks Matrix against Name requests when a person leaves the field.
 	typeField(b, "cfg-rt-matrix", "20")
 	b.eval(`document.getElementById('cfg-rt-matrix').dispatchEvent(new FocusEvent('focusout', { bubbles: true })); true`)
-	b.waitFor("the error under Matrix", `document.getElementById('cfg-rt-matrix').closest('.sode__field').querySelector('.sode__field-err')?.textContent.startsWith('Standard name requests allow matrix 0 to 15')`)
+	b.waitFor("Matrix's error beside its group's heading", `document.getElementById('cfg-rt-matrix').closest('.sode__rgroup').querySelector('.sode__field-err')?.textContent.startsWith('Standard name requests allow matrix 0 to 15')`)
 	typeField(b, "cfg-rt-matrix", "0")
 	b.eval(`document.getElementById('cfg-rt-matrix').dispatchEvent(new FocusEvent('focusout', { bubbles: true })); true`)
 	b.waitFor("the error goes", `!document.querySelector('#router-detail .sode__field-err')`)

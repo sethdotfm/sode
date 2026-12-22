@@ -36,7 +36,6 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 1.5rem;
-  padding-top: calc(1.5rem + var(--sode-down-h, 0px));
   padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
   position: fixed;
   transition:
@@ -64,8 +63,8 @@
     border-width var(--sode-lock-motion) var(--bl-ease);
 }
 /* The chip's row inside the frame is kept clear, so the title never goes under it: on a phone, in a narrow window or
-   with a long site name. */
-[data-sode-chip] .sode-lock {
+   with a long site name. It is kept with no chip too, since a sign-in shows the chip while the pad fades out. */
+.sode-lock {
   padding-top: calc(var(--bl-space-4) * 2 + var(--bl-control-h-sm) + var(--sode-who-pad-y) * 2 + var(--sode-down-h, 0px));
 }
 /* Offline wins over the Lock's frame, in either order; it stays still. */
@@ -449,13 +448,21 @@
 }
 .sode-lock__pin-note {
   margin: 0;
-  min-height: 1.5em;
+  min-height: 1.6em; /* the line height of the kit's note */
 }
 
 /* Wider than the kit's largest size (bl-modal--lg), so a user row does not wrap and the PIN box shows its longest
    placeholder ("no PIN after Save", usersrules.js) in full. */
 .sode__scrim > .sode__filters.sode__users-dlg {
   width: min(76rem, calc(100vw - var(--bl-space-8) * 2));
+}
+/* One top edge and room for one error line, so a wrong PIN moves neither the fields nor the buttons. */
+:root:not([data-layout="phone"]) .sode__scrim > :is(.sode__pinprompt, .sode-lock__pin-dlg) {
+  align-self: flex-start;
+  margin-top: 12vh;
+}
+.sode__pinprompt-err {
+  min-height: 1lh;
 }
 .sode__pinprompt .bl-modal__body {
   display: flex;
@@ -513,8 +520,8 @@
 .sode__users-row .bl-btn {
   white-space: nowrap;
 }
-/* Room for "Confirm remove", so the second click finds the button where the first one was. */
-.sode__users-rm {
+/* Room for "Confirm remove" and "Confirm revoke", so the second click finds the button where the first one was. */
+.sode__two-press {
   min-width: 8rem;
 }
 .sode__users-in {

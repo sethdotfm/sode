@@ -10,10 +10,9 @@ import { thumbFor, thumbAt, dragTo, pageDir, wheelPx } from './bigscrollrules.js
 export const SCROLLERS = [
   ['.sode__search .sode__menu', 'y', 'little'],
   ['.sode-namepick__list', 'y', 'little'],
-  ['.sode__staged-list', 'y', 'little'],
   ['.sode__menu', 'y'],
   ['.sode__found', 'y'],
-  ['.sode__scroll', 'y'],
+  ['.sode__band', 'y'],
   // The Protects and Tie lines tables: the kit's table has a floor width, so a narrow window scrolls them sideways.
   ['.sode__plist', 'xy'],
   ['.sode__tlist', 'xy'],
@@ -27,7 +26,9 @@ export const SCROLLERS = [
   // The take preview's table (preview.js), inside a Confirm's body.
   ['.sode-preview__scroll', 'xy'],
   ['.bl-modal__body', 'y'],
+  ['.sode-setup__body', 'y'],
   ['.sode-presets__list', 'y'],
+  ['.sode-presets__scroll', 'y'],
   ['.sode__key-list', 'y', 'little'],
   ['[data-sets] > .sode__sets-run', 'x', 'little'],
   ['.sode__sets-run', 'x'],

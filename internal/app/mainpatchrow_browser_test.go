@@ -54,12 +54,12 @@ func TestChromeMainPatchRow(t *testing.T) {
 
 	// Last and Next chips.
 	for _, k := range []string{"src", "dst"} {
-		slot := `[data-last="` + k + `"]`
-		b.gapX(k+": Last to Next", "--bl-space-3", slot+" > .sode__last", slot+" .sode__next")
-		// The ghost that sizes the slot is visibility: hidden by design.
-		b.layoutFail(sameLeftErr(k+": the closed Next chip fills its slot", append(b.boxesAny(slot+" .sode__next-size"), b.boxes(slot+" .sode__next")...)))
+		b.gapX(k+": Last to Next", "--bl-space-3", "#last-"+k, "#next-"+k)
+		if x := b.boxes("#last-"+k, "#next-"+k); len(x) != 2 || math.Abs((x[0].Right-x[0].Left)-(x[1].Right-x[1].Left)) > layoutTol {
+			t.Errorf("%s: the slots of Last and Next are not one width: %v", k, x)
+		}
 	}
-	chips := `[data-last] .sode__last:not(.sode__next-size)`
+	chips := `[data-last] .sode__last`
 	for _, x := range b.boxes(chips) {
 		if h, want := x.height(), b.tokenPx(".sode__boxes", "--bl-control-h-sm"); math.Abs(h-want) > layoutTol {
 			t.Errorf("%s is %.2f px high, want --bl-control-h-sm (%.2f px)", x.Name, h, want)

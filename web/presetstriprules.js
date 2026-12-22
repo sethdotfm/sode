@@ -3,10 +3,10 @@
 
 export const STRIP_KEYS = 9;
 
-// The strip's chips: the first nine refs of on (the strip, in the person's order) that live(ref) allows, each with its
-// key. A preset outside the person's Rights takes no place.
-export const stripSlots = (on, live) =>
-  on
+// The strip's chips: the first nine refs of order (every preset, in the person's order) that live(ref) allows, each with
+// its key. A preset outside the person's Rights takes no place.
+export const stripSlots = (order, live) =>
+  order
     .filter(live)
     .slice(0, STRIP_KEYS)
     .map((ref, i) => ({ key: i + 1, ref }));

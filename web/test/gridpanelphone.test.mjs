@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createPicks, pickName } from '../gridpanelpick.js';
-import { restPoint, takeButton, takeWord, tapMods, pickNote } from '../gridpanelphone.js';
+import { restPoint, takeButton, takeWord, tapMods, pickNote, chipParts } from '../gridpanelphone.js';
 
 const axes = { srcs: [30, 10, 20, 40, 50], dsts: [7, 3, 5, 9, 1, 2] };
 const picked = (srcs, dsts) => ({ ...createPicks(), srcs, dsts });
@@ -66,4 +66,11 @@ test('the chip beside Clear counts picks first, then staged routes, and has no h
   assert.equal(at({ srcs: 3 }), '3 sources picked');
   assert.equal(at({ staged: 2 }), '2 staged');
   assert.equal(at({}), '');
+});
+
+test('the phone chip shows a number only, and a screen reader gets the words', () => {
+  assert.deepEqual(chipParts('100 staged', true), ['100', ' staged']);
+  assert.deepEqual(chipParts('2 destinations, 1 source picked', true), ['3', ': 2 destinations, 1 source picked']);
+  assert.deepEqual(chipParts('', true), ['', '']);
+  assert.deepEqual(chipParts('100 staged', false), ['100 staged', '']);
 });

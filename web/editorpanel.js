@@ -186,9 +186,10 @@ export function createPanelTab(ed) {
   const device = section(
     'Device and feedback',
     wake,
-    fullscreenField,
     toggle('landscape', 'Keep the page in landscape', LANDSCAPE_HINT),
     toggle('askInstanceName', 'Ask users to set an instance name'),
+    // Last, since Keep the page in landscape shows and hides its note.
+    fullscreenField,
   );
 
   node.append(identity, router, appearance, behavior, device);

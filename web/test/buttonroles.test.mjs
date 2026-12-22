@@ -41,7 +41,7 @@ const ALLOW = {
   'tiepicker.js': { commit: 2, why: 'the Take of the Tie line picker' },
   'tieconfirm.js': { commit: 2, why: 'the Take of the tie confirm page' },
   'mobilehistory.js': { commit: 2, why: "the phone's Undo and Redo sheet buttons (an Undo swipe is amber)" },
-  'presetdialog.js': { commit: 2, danger: 1, why: 'Take of the selected preset; Save while it has unsaved edits; the armed Delete of a preset' },
+  'presetdialog.js': { commit: 1, danger: 1, why: 'Take of the selected preset (its Save is plain, owner 2026-12-21); the armed Delete of a preset' },
   'presetsave.js': { commit: 1, why: 'Save in the Save as preset dialog' },
   'filters.js': { commit: 2, why: 'Save while a filter set has unsaved edits' },
   'settingssave.js': { commit: 3, why: 'Save while Settings has unsaved edits' },
@@ -68,6 +68,7 @@ const ALLOW = {
   'editorpagebar.js': { danger: 1, why: 'Delete a page and its cells' },
   'keyview.js': { danger: 2, why: 'the armed Revoke of an API key' },
   'panelslist.js': { danger: 1, why: 'the armed Delete of a panel' },
+  'profiles.js': { danger: 1, why: 'the armed Remove of a preset or a filter set in a Profile' },
   'users.js': { danger: 2, why: 'the armed Remove of a user' },
 };
 

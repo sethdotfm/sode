@@ -10,6 +10,14 @@
   display: flex;
   gap: var(--bl-space-3);
 }
+/* Room for "Export 99.9 MB". */
+.sode__xi-export {
+  min-width: 9.5rem;
+}
+/* Copy, Move and Apply have one width. */
+.sode__review-apply {
+  min-width: 5rem;
+}
 .sode__xi-cats {
   margin-top: var(--bl-space-3);
 }

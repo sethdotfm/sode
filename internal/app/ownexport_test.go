@@ -184,7 +184,7 @@ func TestOwnImportTouchesOnlyOwnProfile(t *testing.T) {
 			if cfg.Users[i].Name == "Ana" {
 				cfg.Users[i].Profile.Prefs = map[string]string{"theme": "light"}
 				cfg.Users[i].Profile.PalettePins = []string{"page:log"}
-				cfg.Users[i].Profile.PresetOrder = []config.PresetOrderEntry{{Preset: "preset:user:" + cfg.Users[i].Profile.Presets[0].ID, Strip: false}}
+				cfg.Users[i].Profile.PresetOrder = []config.PresetOrderEntry{{Preset: "preset:user:" + cfg.Users[i].Profile.Presets[0].ID}}
 				cfg.Users[i].Profile.FilterSets = append(cfg.Users[i].Profile.FilterSets, config.FilterSet{Name: "Mons", Dst: "MON", Sode: true})
 			}
 		}
@@ -197,7 +197,7 @@ func TestOwnImportTouchesOnlyOwnProfile(t *testing.T) {
 			if cfg.Users[i].Name == "Ana" {
 				cfg.Users[i].Profile.Prefs = map[string]string{"theme": "dark", "clock": "12", "flip": "on"}
 				cfg.Users[i].Profile.PalettePins = []string{"page:panels", "action:lock"}
-				cfg.Users[i].Profile.PresetOrder = []config.PresetOrderEntry{{Preset: "preset:global:x", Strip: true}}
+				cfg.Users[i].Profile.PresetOrder = []config.PresetOrderEntry{{Preset: "preset:global:x"}}
 			}
 		}
 	})
@@ -229,7 +229,7 @@ func TestOwnImportTouchesOnlyOwnProfile(t *testing.T) {
 	if !slices.Equal(ana.PalettePins, []string{"page:log"}) {
 		t.Errorf("Me pins do not go with the profile: %q", ana.PalettePins)
 	}
-	if len(ana.PresetOrder) != 1 || ana.PresetOrder[0].Strip {
+	if len(ana.PresetOrder) != 1 || ana.PresetOrder[0].Preset == "preset:global:x" {
 		t.Errorf("the strip order does not go with the profile: %+v", ana.PresetOrder)
 	}
 	if len(ana.FilterSets) != 2 {

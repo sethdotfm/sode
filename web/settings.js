@@ -29,6 +29,7 @@ import './swap.js';
 import './settingsprotects.js';
 import './settingstielines.js';
 import { askBrokenCounts } from './brokencount.js';
+import { guardNext } from './pressguard.js';
 
 const root = document.documentElement;
 
@@ -42,7 +43,8 @@ function showView() {
 }
 
 function exitSettings() {
-  if (!warnUnsaved()) closeSettings();
+  if (warnUnsaved()) guardNext();
+  else closeSettings();
 }
 
 // Bus 'settingsClose' {discard}: another module closes Settings when the form would be stale
@@ -114,11 +116,11 @@ on('showRouter', (uid) => {
 });
 
 function resetClear() {
-  $('clear-step1').hidden = false;
+  $('clear-history').disabled = false;
   $('clear-step2').hidden = true;
 }
 $('clear-history').addEventListener('click', () => {
-  $('clear-step1').hidden = true;
+  $('clear-history').disabled = true;
   $('clear-step2').hidden = false;
   $('clear-cancel').focus();
 });
