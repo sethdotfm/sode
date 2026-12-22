@@ -8,7 +8,7 @@ import (
 	"github.com/sethdotfm/sode/internal/config"
 )
 
-// presetsDialogApp: two Everyone presets, Studio and Wall, both on the strip, and a Guest who can change them
+// presetsDialogApp: two Everyone presets, Studio and Wall, and a Guest who can change them
 // (Trusted). It waits for the names, so a take and a fill can read them.
 func presetsDialogApp(t *testing.T) (*tab, *App) {
 	t.Helper()
@@ -24,6 +24,8 @@ func presetsDialogApp(t *testing.T) (*tab, *App) {
 	waitNamesAndTally(t, a, userKey(t, a, "Ana"))
 	b.open(srv.URL + "/")
 	b.waitFor("the Presets strip", `!!document.querySelector('#patch-view [data-presets] .sode__presets-all')?.offsetParent`)
+	// More shows before the presets come.
+	b.waitFor("its two presets", presetChips+`.length === 2`)
 	return b, a
 }
 
@@ -92,7 +94,7 @@ func TestChromePresetsDialogEditRowAndSave(t *testing.T) {
 	realKey(b, "Enter", "Enter", 13)
 	b.waitFor("two routes", presetsRows+`.length === 2`)
 	b.eval(`document.getElementById('presets-save').click(); true`)
-	b.waitFor("saved, still open", `document.getElementById('presets-save').hidden && `+presetsOpen)
+	b.waitFor("saved, still open", `document.getElementById('presets-save').disabled && `+presetsOpen)
 	p, ok := savedPreset(a, "p2")
 	if !ok || len(p.Items) != 2 || len(p.Items[0].Dsts) != 1 || p.Items[0].Dsts[0].N != 4 || p.Items[1].Src.N != 1 || p.Items[1].Dsts[0].N != 6 {
 		t.Fatalf("Wall saved as %+v", p.Items)
@@ -101,7 +103,7 @@ func TestChromePresetsDialogEditRowAndSave(t *testing.T) {
 	b.eval(presetsRows + `[1].querySelector('.sode-preview__tail button').click(); true`)
 	b.waitFor("one route left", presetsRows+`.length === 1`)
 	b.eval(`document.getElementById('presets-save').click(); true`)
-	b.waitFor("saved again", `document.getElementById('presets-save').hidden`)
+	b.waitFor("saved again", `document.getElementById('presets-save').disabled`)
 	if p, _ := savedPreset(a, "p2"); len(p.Items) != 1 {
 		t.Fatalf("Wall has %d items after Remove, want 1", len(p.Items))
 	}

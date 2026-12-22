@@ -103,7 +103,7 @@ Every button is a Belay Lab UI button as it is (ADR 0014, "Kit wins everywhere",
 | Job | Class | Rule |
 |---|---|---|
 | Main action of a form or dialog | `bl-btn` | The default plate |
-| Take | `bl-btn--commit` | Every Take with a route to take, and Save while edits are unsaved. Never on a disabled button. The main page's Take with empty boxes is a plain `bl-btn` (owner, 2026-12-21) |
+| Take | `bl-btn--commit` | Every Take with a route to take, and Save while edits are unsaved (not the Presets dialog's Save, see below). Never on a disabled button. The main page's Take with empty boxes is a plain `bl-btn` (owner, 2026-12-21) |
 | Positive finish of a task | `bl-btn--ok` | Only for a finish, such as Approve, Send or Finish |
 | Irreversible action | `bl-btn--danger` | Only for an action that cannot be undone |
 | Cancel | `bl-btn--outline` | Cancel only |
@@ -114,7 +114,7 @@ Every button is a Belay Lab UI button as it is (ADR 0014, "Kit wins everywhere",
 
 - `bl-btn` (raised grey): the default. A button that only opens something, steps through a flow or saves nothing.
 - `bl-btn--outline`: Cancel.
-- `bl-btn--commit` (amber): applies unsaved changes, and every Take. It is never on a disabled button. A Save is `bl-btn--commit` while changes are unsaved and a plain `bl-btn` when nothing is unsaved (Settings, Presets, the Filters dialog). The panel editor's Save and Retry save are `bl-btn--commit` whenever they take a press. A failed save shows in red in the note, not on the button.
+- `bl-btn--commit` (amber): applies unsaved changes, and every Take. It is never on a disabled button. A Save is `bl-btn--commit` while changes are unsaved and a plain `bl-btn` when nothing is unsaved (Settings, the Filters dialog). The Presets dialog's Save is always a plain `bl-btn`, because it is beside Take and sends nothing (owner, 2026-12-21). The panel editor's Save and Retry save are `bl-btn--commit` whenever they take a press. A failed save shows in red in the note, not on the button.
 - `bl-btn--ok` (green, `--bl-confirm`): completes a task. Examples are Approve, Add (a preset from History or the patch boxes), Make key, Send, Export, Copy, Copied and Assign. Open Sode at the end of setup is green too. Finish in the setup wizard and the Lock's Sign in key are green too. The owner must confirm this second job for green (ADR 0014 addendum).
 - `bl-btn--danger` (red): an action that cannot be undone. The owner must confirm this second job for red (ADR 0014 addendum). The files that use it:
   - `web/editorlib.js`: Delete an icon from the library.

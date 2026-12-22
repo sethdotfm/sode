@@ -28,6 +28,7 @@ export const SCROLLERS = [
   ['.sode-preview__scroll', 'xy'],
   ['.bl-modal__body', 'y'],
   ['.sode-presets__list', 'y'],
+  ['.sode-presets__scroll', 'y'],
   ['.sode__key-list', 'y', 'little'],
   ['[data-sets] > .sode__sets-run', 'x', 'little'],
   ['.sode__sets-run', 'x'],

@@ -1,7 +1,6 @@
-// A strip list: the rows of a listbox in two parts. First the items on the strip in the person's order, then a quiet
-// divider, then the rest (striporder.js). A row on the strip has a drag grip, and a drag or Alt+Up/Down on the selected
-// row moves it. The caller draws each row's body and keeps the selection; a search turns the drag off. Generic, so
-// another list of items with a strip can use it. The Presets dialog is the first user.
+// A strip list: the rows of a listbox in the person's order (striporder.js). A saved row has a drag grip, and a drag or
+// Alt+Up/Down on the selected row moves it. The caller draws each row's body and keeps the selection; a search turns
+// the drag off. Generic, so another list of items with a strip can use it. The Presets dialog is the first user.
 import { el, icon, setTip } from './core.js';
 import { keyLabel } from './keys.js';
 
@@ -9,16 +8,16 @@ import { keyLabel } from './keys.js';
 const ROW_TYPE = 'application/x-sode-strip-row';
 
 // listEl: the listbox. idPrefix names the rows (idPrefix + index). pick(ref) selects a row; move(from, to) moves the
-// strip row at place from to place to.
+// saved row at place from to place to.
 export function stripList({ listEl, idPrefix, pick, move }) {
   let dragFrom = -1;
-  let shown = []; // [{ ref, on }] as drawn, strip rows first
+  let shown = []; // the saved rows' refs, as drawn
 
-  // While the pointer goes over the strip rows, the dragged row moves in the list. So the row itself shows where it
+  // While the pointer goes over the rows, the dragged row moves in the list. So the row itself shows where it
   // goes, and no drop mark is needed. A drag that ends with no drop puts it back.
   let dragged = null;
   let home = null; // [parent, next sibling] at the start
-  const stripRows = () => [...listEl.querySelectorAll('[data-strip="on"]')];
+  const saved = () => [...listEl.querySelectorAll('[draggable="true"]')];
 
   function dragRow(row, i) {
     row.draggable = true;
@@ -52,41 +51,41 @@ export function stripList({ listEl, idPrefix, pick, move }) {
     if (dragFrom < 0 || !e.dataTransfer?.types.includes(ROW_TYPE)) return;
     e.preventDefault();
     const from = dragFrom;
-    const to = stripRows().indexOf(dragged);
+    const to = saved().indexOf(dragged);
     dragFrom = -1;
     home = null;
     if (to >= 0 && to !== from) move(from, to);
   });
 
-  // rows: [{ ref, on, body: [nodes] }], strip rows first in order. sel: the selected ref. drag: the strip can move
-  // (no search text). Answers the row of sel, or null.
+  // rows: [{ ref, draft, body: [nodes] }] in order. draft: a row not saved yet, which has no place to move. sel: the
+  // selected ref. drag: the rows can move (no search text). Answers the row of sel, or null.
   function draw(rows, sel, drag) {
-    shown = rows.map((r) => ({ ref: r.ref, on: r.on }));
+    shown = rows.filter((r) => !r.draft).map((r) => r.ref);
     let at = null;
     const nodes = [];
-    let strip = 0;
+    let place = 0;
     rows.forEach((r, i) => {
-      if (i && rows[i - 1].on && !r.on) nodes.push(el('div', { class: 'bl-menu__divider sode-strip__divider', 'aria-hidden': 'true' }));
       const on = r.ref === sel;
-      const grip = el('span', 'sode-strip__grip', drag && r.on ? icon('grip-vertical') : '');
+      const moves = drag && !r.draft;
+      const grip = el('span', 'sode-strip__grip', moves ? icon('grip-vertical') : '');
       grip.setAttribute('aria-hidden', 'true');
-      if (drag && r.on) setTip(grip, `Drag to move, or ${keyLabel('alt+up')} and ${keyLabel('alt+down')}`, 'start');
+      if (moves) setTip(grip, `Drag to move, or ${keyLabel('alt+up')} and ${keyLabel('alt+down')}`, 'start');
       const row = el(
         'div',
         {
-          class: `bl-menu__item sode-strip__item${on ? ' active sode-cursor' : ''}`,
+          class: `bl-menu__item sode-strip__item${r.draft ? ' sode-strip__item--draft' : ''}${on ? ' active sode-cursor' : ''}`,
           id: `${idPrefix}${i}`,
           role: 'option',
           'aria-selected': String(on),
           'data-ref': r.ref,
-          'data-strip': r.on ? 'on' : 'off',
         },
-        grip,
+        // A search keeps the grip's room, so the names do not move. A row not saved yet has no grip and no key.
+        ...(r.draft ? [] : [grip]),
         ...r.body,
       );
       row.addEventListener('click', () => pick(r.ref));
-      if (drag && r.on) dragRow(row, strip);
-      if (r.on) strip++;
+      if (moves) dragRow(row, place);
+      if (!r.draft) place++;
       if (on) at = row;
       nodes.push(row);
     });
@@ -96,11 +95,10 @@ export function stripList({ listEl, idPrefix, pick, move }) {
 
   // Alt+Up/Down on the selected row: true when the key was a move key, so the caller stops it.
   function nudge(sel, step, drag) {
-    const strip = shown.filter((r) => r.on).map((r) => r.ref);
-    const i = strip.indexOf(sel);
+    const i = shown.indexOf(sel);
     if (!drag || i < 0) return false;
     const j = i + step;
-    if (j >= 0 && j < strip.length) move(i, j);
+    if (j >= 0 && j < shown.length) move(i, j);
     return true;
   }
 

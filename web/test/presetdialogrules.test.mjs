@@ -49,18 +49,18 @@ test('listMove: wraps, and an empty list stays at -1', () => {
   assert.equal(listMove(0, 1, 0), -1);
 });
 
-test('presetRows: the strip first in the person’s order, then the rest; each row has its key digit or 0', () => {
+test('presetRows: every preset in the person’s order; each row has its key digit or 0', () => {
   const list = [
     { scope: 'global', id: 'a', name: 'A' },
     { scope: 'user', id: 'b', name: 'B' },
     { scope: 'local', id: 'c', name: 'C' },
   ];
   const keyOf = (s) => (s.id === 'b' ? 1 : 0);
-  const on = ['preset:user:b', 'preset:local:c'];
-  assert.deepEqual(presetRows(list, { keyOf, on, searching: false }), [
-    { scope: 'user', id: 'b', name: 'B', key: 1, ref: 'user:b', on: true },
-    { scope: 'local', id: 'c', name: 'C', key: 0, ref: 'local:c', on: true },
-    { scope: 'global', id: 'a', name: 'A', key: 0, ref: 'global:a', on: false },
+  const order = ['preset:user:b', 'preset:local:c', 'preset:global:a'];
+  assert.deepEqual(presetRows(list, { keyOf, order, searching: false }), [
+    { scope: 'user', id: 'b', name: 'B', key: 1, ref: 'user:b' },
+    { scope: 'local', id: 'c', name: 'C', key: 0, ref: 'local:c' },
+    { scope: 'global', id: 'a', name: 'A', key: 0, ref: 'global:a' },
   ]);
 });
 
@@ -69,13 +69,10 @@ test('presetRows: a search keeps the rank order', () => {
     { scope: 'global', id: 'a', name: 'A' },
     { scope: 'user', id: 'b', name: 'B' },
   ];
-  const rows = presetRows(list, { keyOf: () => 0, on: ['preset:user:b'], searching: true });
+  const rows = presetRows(list, { keyOf: () => 0, order: ['preset:user:b', 'preset:global:a'], searching: true });
   assert.deepEqual(
-    rows.map((r) => [r.ref, r.on]),
-    [
-      ['global:a', false],
-      ['user:b', true],
-    ],
+    rows.map((r) => r.ref),
+    ['global:a', 'user:b'],
   );
 });
 

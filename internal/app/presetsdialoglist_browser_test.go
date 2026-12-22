@@ -42,8 +42,8 @@ func TestChromePresetsDialogListOneLine(t *testing.T) {
 }
 
 // presetsListOneLine checks the list of the open Presets dialog. Each row is one line at the kit's menu item height.
-// The parts of a row share its centre line, and a name ends before its scope. The names start on one line down the
-// list. what names the state in a failure.
+// The parts of a row share its centre line, and a name ends before its scope. The names of the saved rows start on
+// one line down the list. what names the state in a failure.
 func presetsListOneLine(t *testing.T, b *tab, what string) {
 	t.Helper()
 	got := b.eval(`(() => {
@@ -64,7 +64,7 @@ func presetsListOneLine(t *testing.T, b *tab, what string) {
 			const scope = r.querySelector('.sode-presets__scope');
 			if (box(name).right > box(scope).left + 0.5) bad.push(r.dataset.ref + ' name runs into the scope');
 		}
-		const lefts = new Set(rows.map((r) => Math.round(box(r.querySelector('.sode-presets__name')).left)));
+		const lefts = new Set(rows.filter((r) => r.dataset.ref !== 'new').map((r) => Math.round(box(r.querySelector('.sode-presets__name')).left)));
 		if (lefts.size !== 1) bad.push('the names start at ' + [...lefts].join(', '));
 		return bad.join('; ') || 'ok';
 	})()`)

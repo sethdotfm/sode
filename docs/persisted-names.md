@@ -227,7 +227,7 @@ These carry no word from an `_Avoid_` line, so nothing is owed.
 
 The owner chose "Pinned + order, as Nov 4" and "each person's order" on the Presets rework (2026-12-22). GLOSSARY.md, Presets strip order. The names below follow from that choice, but the owner did not name them. They wait for the owner to confirm them.
 
-- Profile key `presetOrder` (`Profile.presetOrder` in `config.yaml` `users[].profile`, users.yaml, the `profile` message and `profileSave`): a signed-in user's strip order. It is a list of `preset` (`preset:<scope>:<id>`) and `strip` (true or false). It is never in the hello.
+- Profile key `presetOrder` (`Profile.presetOrder` in `config.yaml` `users[].profile`, users.yaml, the `profile` message and `profileSave`): a signed-in user's strip order. It is a list of `preset` (`preset:<scope>:<id>`). It is never in the hello. An entry can still hold `strip`, from a build before the release. Sode ignores it and drops it at the next write.
 - `localStorage` key `sode-preset-order`: a Guest's strip order, in the same form. The v1 key of that name held another form, and the first v2 load clears it.
 - Export file: `presetOrder` goes in the profile, in users.yaml and in the own export's Profile. browser.yaml does not carry a Guest's order.
 

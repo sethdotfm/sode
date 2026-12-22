@@ -1,7 +1,7 @@
 // The Presets strip above History in both layouts ([data-presets]). It has a chip for each of the first nine presets
 // on the strip, in the person's strip order (presetorder.js stripChips). Then More opens the Presets dialog (Ctrl+G).
 // A preset outside the person's Rights takes no place. Each chip shows its digit, and Alt+1-9
-// (presetkeys.js) open the same presets. The person drags the order and ticks Show on the strip in the dialog.
+// (presetkeys.js) open the same presets. The person drags the order in the dialog.
 //
 // A chip asks for the preset's take Confirm (fire), and with Shift it fills the boxes (fillBoxes).
 
@@ -78,11 +78,7 @@ export function renderStrips() {
     // The main page's strip is a section with the kit's rule and title, as History is under it. The phone keeps the kit's
     // caption.
     const head = box.closest('#patch-view') ? el('h2', 'bl-section__title sode__label', 'Presets') : el('span', 'bl-label sode__label', 'Presets');
-    const empty = el(
-      'p',
-      'bl-empty sode__sets-empty',
-      el('span', 'bl-empty__msg', 'No presets on the strip. Save a preset, or tick Show on the strip in Presets.'),
-    );
+    const empty = el('p', 'bl-empty sode__sets-empty', el('span', 'bl-empty__msg', 'No presets yet. Save a preset to put it here.'));
     const run = el('div', 'sode__sets-run', ...chips.map(chip));
     box.replaceChildren(head, el('div', 'sode__sets', chips.length ? run : empty, more));
   }

@@ -103,7 +103,7 @@ func TestChromePresetTieConfirm(t *testing.T) {
 	b.waitFor("the row says Via TIE 1", `document.getElementById('tiepick').hidden && `+hint+`.includes('Via TIE 1')`)
 	// Enter applies the row, and Save writes the copy.
 	b.eval(`document.querySelector('#presets [data-editing] input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); true`)
-	b.waitFor("the row is applied", `!document.querySelector('#presets [data-editing]') && !document.getElementById('presets-save').hidden`)
+	b.waitFor("the row is applied", `!document.querySelector('#presets [data-editing]') && !document.getElementById('presets-save').disabled`)
 	b.eval(`document.getElementById('presets-save').click(); true`)
 	b.waitFor("the copy stores TIE 1", `(() => { const s = JSON.parse(localStorage.getItem('sode-presets') || '[]').find((p) => p.name === 'Far 2');
 		return !!s && JSON.stringify(s.items[0].ties) === '["`+tie1+`"]' && s.items[0].dsts[0].router === '`+uids[1]+`'; })()`)
