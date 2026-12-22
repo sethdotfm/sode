@@ -1,11 +1,12 @@
 /* The Sode Communication Log page (/log). Load after base.css. */
 
 .sode-log {
-  /* One label column for the filter rows: "Router uptime" is the widest label, and it stays on one line. */
-  --sode-log-label-w: 9.5rem;
+  /* The filter rows' label column ("Routers" is the widest label), and the space between a label and its field. */
+  --sode-log-label-w: 4.5rem;
+  --sode-log-label-gap: var(--bl-space-4);
   display: flex;
   flex-direction: column;
-  gap: var(--bl-space-5);
+  gap: var(--bl-space-6);
   container: sode-log / inline-size;
   margin: 0 auto;
   max-width: var(--sode-page-w);
@@ -38,24 +39,23 @@
   margin: 0;
   padding: 0;
 }
-.sode-log__kinds > legend {
-  float: left;
+/* The label column is the row's start padding, so controls that wrap stay in their own column. A legend is no flex
+   item, and out of the flow it lines up as the other labels do. */
+.sode-log__filters > .sode-log__line {
+  padding-inline-start: calc(var(--sode-log-label-w) + var(--sode-log-label-gap));
+  position: relative;
+}
+.sode-log__kinds > legend,
+.sode-log__row-label,
+.sode-log__when:first-child > .sode__label {
+  align-items: center;
+  display: flex;
+  height: var(--bl-control-h);
+  inset: 0 auto auto 0;
   margin: 0;
   padding: 0;
-  width: auto;
-}
-.sode-log__uptime > .sode-log__line > h2,
-.sode-log__kinds > legend,
-.sode-log__when:first-child > .sode__label {
-  flex: none;
+  position: absolute;
   width: var(--sode-log-label-w);
-}
-/* With the fieldset's gap, the legend ends the same space before the first chip as the other rows. */
-.sode-log__kinds > legend {
-  margin-right: calc(var(--bl-space-6) - var(--bl-space-3));
-}
-.sode-log__when:first-child {
-  gap: var(--bl-space-6);
 }
 /* The filter chips are latching buttons (bl-btn with aria-pressed): the kit's pressed chip takes the accent, which is
    for focus and the cursor, not for a filter that is on (KIT-FEEDBACK.md). */
@@ -67,10 +67,17 @@
   flex: 0 1 16rem;
   min-width: 10rem;
 }
+/* The two downloads wrap as one group and keep the row's right edge. */
+.sode-log__downloads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bl-space-4);
+  margin-inline-start: auto;
+}
 .sode-log__when {
   align-items: center;
   display: flex;
-  gap: var(--bl-space-3);
+  gap: var(--sode-log-label-gap);
   margin: 0;
 }
 .sode-log__when > .bl-input {
@@ -192,13 +199,29 @@
   }
 }
 
-/* A narrow desktop window (320 px at Scale 150): the label column goes, so the range buttons, the dates and the
-   download buttons wrap within the row. A container query's rem is the root's, so the step follows the Scale. */
+/* A narrow desktop window (320 px at Scale 150) and the phone: the label column goes. "Show" takes a line of its own,
+   and a date goes under its label only when it does not fit beside it. A container query's rem is the root's, so the
+   step follows the Scale. */
 @container sode-log (max-width: 30rem) {
-  .sode-log__uptime > .sode-log__line > h2,
+  .sode-log__filters > .sode-log__line {
+    padding-inline-start: 0;
+  }
   .sode-log__kinds > legend,
   .sode-log__when:first-child > .sode__label {
+    height: auto;
+    position: static;
+  }
+  .sode-log__kinds > legend {
+    margin-block-end: var(--bl-space-2);
     width: auto;
+  }
+  .sode-log__when > .sode__label,
+  .sode-log__when:first-child > .sode__label {
+    flex: none;
+    width: 3rem;
+  }
+  .sode-log__row-label {
+    display: none;
   }
   #log-uptime-presets {
     flex-wrap: wrap;
@@ -210,13 +233,23 @@
   }
   #log-from,
   #log-to {
-    flex: 1 1 auto;
+    flex: 1 1 13rem;
     min-width: 0;
-    width: 100%;
   }
   .sode-log__expr {
     flex: 1 1 100%;
     min-width: 0;
+  }
+  /* Full width, and one over the other where the two labels do not fit in one row. */
+  .sode-log__downloads {
+    flex: 1 0 100%;
+  }
+  .sode-log__downloads > .bl-btn {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: var(--bl-control-h);
+    min-width: 0;
+    white-space: normal;
   }
 }
 
@@ -232,40 +265,12 @@
 [data-bl-layout="phone"] .sode-log__line {
   column-gap: var(--bl-space-4);
 }
-[data-bl-layout="phone"] .sode-log__when {
-  flex: 1 0 100%;
-}
-[data-bl-layout="phone"] .sode-log__when > .sode__label,
-[data-bl-layout="phone"] .sode-log__when:first-child > .sode__label {
-  flex: none;
-  width: 3rem;
-}
-[data-bl-layout="phone"] .sode-log__when:first-child {
-  gap: var(--bl-space-3);
-}
-[data-bl-layout="phone"] .sode-log__when > .bl-input,
-[data-bl-layout="phone"] .sode-log__expr {
-  flex: 1 1 auto;
-  max-width: none;
-  min-width: 0;
-  width: auto;
-}
-[data-bl-layout="phone"] .sode-log__expr {
-  flex-basis: 100%;
-}
 [data-bl-layout="phone"] .sode-log__chip,
 [data-bl-layout="phone"] .sode-log__filters .bl-btn {
   min-height: var(--bl-control-h);
 }
 [data-bl-layout="phone"] #log-count {
   flex: 1 0 100%;
-}
-[data-bl-layout="phone"] .sode-log__filters .sode-log__spacer {
-  display: none;
-}
-[data-bl-layout="phone"] #log-download-rows,
-[data-bl-layout="phone"] #log-download-full {
-  flex: 1 1 0;
 }
 [data-bl-layout="phone"] .sode-log__sep {
   display: none;

@@ -176,12 +176,12 @@ func TestChromeStatusInfoServerActsAsRouters(t *testing.T) {
 	const srv, rt = "#conn .sode__conn-srv", "#conn-routers > .sode__conn-open"
 	b.waitFor("the Server status is the kit's ghost button, as the Routers icon is", `(() => {
 		const s = document.querySelector('`+srv+`'), r = document.querySelector('`+rt+`');
-		return !!s && s.tagName === 'BUTTON' && s.type === 'button' && ['bl-btn', 'bl-btn--ghost', 'bl-btn--sm'].every((c) => s.classList.contains(c) && r.classList.contains(c))
+		return !!s && s.tagName === 'BUTTON' && s.type === 'button' && ['bl-btn', 'bl-btn--ghost'].every((c) => s.classList.contains(c) && r.classList.contains(c)) && ![s, r].some((n) => n.classList.contains('bl-btn--sm'))
 			&& s.contains(document.getElementById('conn-srv-dot')) && s.textContent === 'Server' && s.getAttribute('aria-label') === 'Server connected. Router list'
 			&& s.getAttribute('aria-expanded') === 'false' && s.getAttribute('aria-controls') === r.getAttribute('aria-controls')
 			&& s.getAttribute('aria-describedby') === document.querySelector('#conn > .sode-statusinfo--hover').id;
 	})()`)
-	b.sameHeight("Server and Routers buttons", srv, rt)
+	b.sameHeight("status buttons and the bar's other buttons", srv, rt, ".sode-bar__settings", ".sode-lock__more")
 	pointAt(b, srv)
 	b.waitFor("a hover on the Server status shows the hover box", hoverBoxOpen+` && !(`+routerListOpen+`)`)
 	realClick(b, srv)

@@ -121,12 +121,15 @@ func TestChromeLogTableLayout(t *testing.T) {
 	}
 
 	// The filter rows share one label column: each row's first control starts on one edge.
-	b.sameLeft("first control of each filter row", "#log-uptime-presets > :first-child", "#log-kinds > button:first-of-type",
-		"#log-routers > button:first-of-type", "#log-from")
+	b.sameLeft("first control of each filter row", "#log-kinds > button:first-of-type",
+		"#log-routers > button:first-of-type", "#log-from", "#log-src")
+	b.sameLeft("filter labels", "#log-uptime-title", "#log-kinds > legend", "#log-routers > legend", ".sode-log__when:first-child > .sode__label", ".sode-log__row-label")
+	b.sameMiddle("Show label and chips", "#log-kinds > legend", "#log-kinds > button:first-of-type")
+	b.sameMiddle("From label and field", ".sode-log__when:first-child > .sode__label", "#log-from")
 	if b.boxes("#log-routers > button") == nil {
 		t.Error("no Routers chips")
 	}
-	b.noClip("filter labels", "#log-uptime-title", "#log-kinds > legend", ".sode-log__when > .sode__label")
+	b.noClip("filter labels", "#log-uptime-title", "#log-kinds > legend", ".sode-log__when > .sode__label", ".sode-log__row-label")
 
 	// The divider before Problems only is the kit's vertical line as high as the chips, not a typed character.
 	if bad := b.eval(`(() => {
