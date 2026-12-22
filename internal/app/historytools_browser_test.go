@@ -20,7 +20,6 @@ func TestChromeHistoryToolsOneHeight(t *testing.T) {
 			{ID: "p-in", Name: "Studio In", Items: []config.PresetItem{presetItem(simSrc, []int{1}, simDst)}},
 			{ID: "p-out", Name: "Studio Out", Items: []config.PresetItem{presetItem(simSrc, []int{1}, simDst+1)}},
 		}
-		c.PresetKeys = []config.PresetKey{{Key: 1, Preset: "preset:global:p-in"}, {Key: 2, Preset: "preset:global:p-out"}}
 		c.FilterSets = []config.FilterSet{{ID: "s1", Name: "Cams", Src: "1-20", Sode: true, Ext: true}, {ID: "s2", Name: "Monitors", Dst: "1-9", Sode: true, Ext: true}}
 	})
 	srv := seamServer(t, a)

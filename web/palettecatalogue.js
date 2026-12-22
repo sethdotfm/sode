@@ -1,5 +1,5 @@
 // The catalogue of Palette rows: everything a person can use, with a check of their Rights and Role. Pure (no DOM, no
-// storage), so Node tests build it. The Palette (palette.js) lists the rows. Palette pins and Preset keys use the same keys.
+// storage), so Node tests build it. The Palette (palette.js) lists the rows. Palette pins and the Presets strip order use the same keys.
 //
 // catalogue(src) gives Row[]. The fields of src:
 // - page: 'main', 'log', 'panels', 'editor' or 'panel', the page the Palette is on (pageOf).

@@ -18,8 +18,8 @@ type Profile struct {
 	Prefs      map[string]string `yaml:"prefs,omitempty" json:"prefs"`
 	FilterSets []FilterSet       `yaml:"filterSets,omitempty" json:"filterSets"`
 	Presets    []Preset          `yaml:"presets,omitempty" json:"presets"`
-	// PresetKeys is the user's Me key map (GLOSSARY.md, Preset key).
-	PresetKeys []PresetKey `yaml:"presetKeys,omitempty" json:"presetKeys"`
+	// PresetOrder is the user's strip order (GLOSSARY.md, Presets strip order).
+	PresetOrder []PresetOrderEntry `yaml:"presetOrder,omitempty" json:"presetOrder"`
 	// PalettePicks holds the keys of the user's last Palette picks, newest first.
 	PalettePicks []string `yaml:"palettePicks,omitempty" json:"palettePicks"`
 	// PalettePins is the user's Me pin list (GLOSSARY.md, Palette pin): row keys in the user's order.
@@ -45,11 +45,11 @@ var PrefValues = map[string][]string{
 }
 
 func (p Profile) Empty() bool {
-	return len(p.Prefs) == 0 && len(p.FilterSets) == 0 && len(p.Presets) == 0 && len(p.PresetKeys) == 0 && len(p.PalettePicks) == 0 && len(p.PalettePins) == 0
+	return len(p.Prefs) == 0 && len(p.FilterSets) == 0 && len(p.Presets) == 0 && len(p.PresetOrder) == 0 && len(p.PalettePicks) == 0 && len(p.PalettePins) == 0
 }
 
 func (p Profile) Clone() Profile {
-	return Profile{Prefs: maps.Clone(p.Prefs), FilterSets: slices.Clone(p.FilterSets), Presets: ClonePresets(p.Presets), PresetKeys: ClonePresetKeys(p.PresetKeys), PalettePicks: slices.Clone(p.PalettePicks), PalettePins: slices.Clone(p.PalettePins), Extra: p.Extra}
+	return Profile{Prefs: maps.Clone(p.Prefs), FilterSets: slices.Clone(p.FilterSets), Presets: ClonePresets(p.Presets), PresetOrder: slices.Clone(p.PresetOrder), PalettePicks: slices.Clone(p.PalettePicks), PalettePins: slices.Clone(p.PalettePins), Extra: p.Extra}
 }
 
 func knownPref(k string) bool {
@@ -82,7 +82,7 @@ func (p Profile) Normalized() Profile {
 	maps.DeleteFunc(p.Prefs, func(k, _ string) bool { return !knownPref(k) })
 	p.FilterSets = normalizeFilterSets(p.FilterSets)
 	p.Presets = normalizePresets(p.Presets, "")
-	p.PresetKeys = normalizePresetKeys(p.PresetKeys)
+	p.PresetOrder = normalizePresetOrder(p.PresetOrder)
 	p.PalettePicks = normalizePalettePicks(p.PalettePicks)
 	p.PalettePins = normalizePalettePins(p.PalettePins)
 	return p
@@ -119,8 +119,8 @@ func validateProfile(owner string, p Profile) []error {
 	for _, e := range tmp.validatePresets() {
 		bad("%v", e)
 	}
-	for _, e := range validatePresetKeys("user", p.PresetKeys) {
-		bad("%v", e)
+	if why := PresetOrderProblem(p.PresetOrder); why != "" {
+		bad("strip order: %s", why)
 	}
 	if why := PalettePinsProblem(p.PalettePins); why != "" {
 		bad("Palette pins: %s", why)

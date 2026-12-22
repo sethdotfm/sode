@@ -69,7 +69,6 @@ type exportBundle struct {
 	Names       map[string]namesTable // by router UID
 	Users       []config.User
 	Presets     []config.Preset
-	PresetKeys  []config.PresetKey // Everyone's, with the presets
 	FilterSets  []config.FilterSet
 	Panels      exportPanels
 	Artwork     exportArtwork
@@ -339,7 +338,7 @@ func loadExportV1(dir string) (*exportBundle, error) {
 		}
 	}
 	out.Routers, out.Users, out.Presets, out.FilterSets, out.APIClients = routers.Routers, users.Users, presets.Presets, sets.FilterSets, clients.APIClients
-	out.TieLines, out.PresetKeys = ties.TieLines, presets.PresetKeys
+	out.TieLines = ties.TieLines
 	for _, name := range retiredEntries {
 		if _, err := os.Stat(filepath.Join(dir, name)); err == nil {
 			out.Unknown = append(out.Unknown, name)

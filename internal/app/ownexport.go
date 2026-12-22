@@ -16,7 +16,7 @@ import (
 // The import writes only the importer's profile: no Replace import, nothing global, never Critical.
 
 const (
-	catProfile          = "profile" // prefs, Palette pins and Me preset keys, one item overwritten whole
+	catProfile          = "profile" // prefs, Palette pins and the strip order, one item overwritten whole
 	noteReplacesProfile = "Replaces your profile"
 )
 
@@ -40,7 +40,7 @@ func ownFileUser(u config.User, req exportReq) config.User {
 	if want(catProfile) {
 		out.Profile.Prefs = maps.Clone(u.Profile.Prefs)
 		out.Profile.PalettePins = slices.Clone(u.Profile.PalettePins)
-		out.Profile.PresetKeys = config.ClonePresetKeys(u.Profile.PresetKeys)
+		out.Profile.PresetOrder = slices.Clone(u.Profile.PresetOrder)
 	}
 	if want(catPresets) {
 		for _, p := range u.Profile.Presets {
@@ -133,7 +133,7 @@ func (a *App) serveOwnExportItems(w http.ResponseWriter, r *http.Request) {
 		c.Size += len(b)
 	}
 	prof := exportListCat{Name: catProfile}
-	add(&prof, catProfile, "Profile", config.Profile{Prefs: u.Profile.Prefs, PalettePins: u.Profile.PalettePins, PresetKeys: u.Profile.PresetKeys})
+	add(&prof, catProfile, "Profile", config.Profile{Prefs: u.Profile.Prefs, PalettePins: u.Profile.PalettePins, PresetOrder: u.Profile.PresetOrder})
 	presets := exportListCat{Name: catPresets}
 	for _, p := range u.Profile.Presets {
 		add(&presets, p.ID, p.Name, &exportPresets{Presets: []config.Preset{p}})
@@ -207,7 +207,7 @@ func (a *App) planOwn(id string, b *exportBundle, req importReq) (*cardPlanner, 
 	}
 	p.file, p.same, p.plan.SameInstall = true, same, same
 	var profile func(*config.Config, *importCat) error
-	if len(from.Profile.Prefs) > 0 || len(from.Profile.PalettePins) > 0 || len(from.Profile.PresetKeys) > 0 {
+	if len(from.Profile.Prefs) > 0 || len(from.Profile.PalettePins) > 0 || len(from.Profile.PresetOrder) > 0 {
 		profile = p.planProfile(from.Profile)
 	}
 	p.run(profile)
@@ -222,12 +222,12 @@ func (p *cardPlanner) planProfile(from config.Profile) func(*config.Config, *imp
 		}
 		prof := p.profile(cand)
 		it := importItem{Key: catProfile, Name: "Profile", Note: noteReplacesProfile}
-		if maps.Equal(prof.Prefs, from.Prefs) && slices.Equal(prof.PalettePins, from.PalettePins) && sameYAML(prof.PresetKeys, from.PresetKeys) {
+		if maps.Equal(prof.Prefs, from.Prefs) && slices.Equal(prof.PalettePins, from.PalettePins) && sameYAML(prof.PresetOrder, from.PresetOrder) {
 			it.Same = true
 		} else {
 			prof.Prefs = maps.Clone(from.Prefs)
 			prof.PalettePins = slices.Clone(from.PalettePins)
-			prof.PresetKeys = config.ClonePresetKeys(from.PresetKeys)
+			prof.PresetOrder = slices.Clone(from.PresetOrder)
 		}
 		cat.Items = append(cat.Items, it)
 		return nil
@@ -294,7 +294,7 @@ func (a *App) serveOwnImportApply(w http.ResponseWriter, r *http.Request) {
 			}
 			to := &cur.Users[i].Profile
 			if writes(catProfile) {
-				to.Prefs, to.PalettePins, to.PresetKeys = next.Prefs, next.PalettePins, next.PresetKeys
+				to.Prefs, to.PalettePins, to.PresetOrder = next.Prefs, next.PalettePins, next.PresetOrder
 			}
 			if writes(catPresets) {
 				to.Presets = next.Presets

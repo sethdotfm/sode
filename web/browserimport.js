@@ -2,7 +2,6 @@
 
 import { PREFS } from './prefs.js';
 import { cleanPins } from './pinrules.js';
-import { cleanPresetKeys } from './presetkeyrules.js';
 
 export function browserPrefs(file) {
   const out = {};
@@ -27,21 +26,4 @@ export function browserPins(file, replace) {
   if (!Array.isArray(file?.palettePins)) return null;
   const list = cleanPins(file.palettePins);
   return list.length || replace ? list : null;
-}
-
-// This browser's Preset keys. null: keep this browser's map. Replace import takes the file's map. Add import puts a
-// file key in where it is free here: no entry, or one on a preset that is not here (exists(ref) false). A preset that
-// has a key here keeps it.
-export function browserPresetKeys(file, replace, now, exists) {
-  if (!Array.isArray(file?.presetKeys)) return null;
-  const list = cleanPresetKeys(file.presetKeys);
-  if (replace) return list;
-  const out = [...now];
-  for (const k of list) {
-    if (out.some((x) => x.preset === k.preset)) continue;
-    const at = out.findIndex((x) => x.key === k.key);
-    if (at < 0) out.push(k);
-    else if (!exists(out[at].preset)) out[at] = k;
-  }
-  return out.sort((a, b) => a.key - b.key);
 }

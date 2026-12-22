@@ -1,5 +1,7 @@
 // The Presets dialog: every preset in one place (docs/agents/presets.md, Presets dialog). The list with its search is on
-// the left, the selected preset on the right. The preset shows Name, Save for and Key, then its routes in the take
+// the left, the selected preset on the right. The list has the presets on the strip first, in the person's strip
+// order, then the rest (striplist.js); a drag or Alt+Up/Down moves one. The preset shows Name, Save for and Show on the
+// strip, then its routes in the take
 // Confirm's table (presetroutes.js), edited in place. One Add routes menu adds from the patch boxes, from History or as text
 // (presetadders.js). The footer has Delete, Duplicate, Item link, Send a copy, Close, Take and Save. Save stays open.
 // With unsaved changes, a move to another preset, New or a close warns once in the note; a second try discards them.
@@ -9,7 +11,7 @@
 
 import { el, on, emit, icon, nameProblem, setTip, whyTip, commitLook, loadingLook } from './core.js';
 import { btn, labeled } from './formbits.js';
-import { chord, listStep } from './keys.js';
+import { chord, listStep, keyLabel } from './keys.js';
 import { parseLevels } from './levelview.js';
 import { presetPlan } from './plans.js';
 import { fire, fillBoxes } from './presets.js';
@@ -21,9 +23,9 @@ import { itemLinkBox } from './itemlinkview.js';
 import { NAME_MAX } from './exportfmt.js';
 import { scopeLabel, scopeOptions, presetScope } from './scopes.js';
 import { carryNames, newPresetId } from './presetref.js';
-import { presetRef } from './presetkeyrules.js';
-import { keyField } from './presetkeyfield.js';
-import { shownKey } from './presetkeystore.js';
+import { presetRef } from './presetref.js';
+import { stripOrder, keyOfRef, moveOnStrip, setOnStrip, addToStrip, movedTo } from './presetorder.js';
+import { stripList } from './striplist.js';
 import { statusBadge, presetStatus } from './brokenview.js';
 import { inboxUser } from './inbox.js';
 import { sendCopy } from './sendcopy.js';
@@ -74,6 +76,16 @@ const search = el('input', {
 });
 const listEl = el('div', { class: 'sode-presets__list', id: 'presets-list', role: 'listbox', 'aria-label': 'Presets' });
 const side = el('div', 'sode-presets__side', newBtn, search, listEl);
+const strip = stripList({
+  listEl,
+  idPrefix: 'presets-opt-',
+  pick: (ref) => {
+    const r = shownRows.find((x) => x.ref === ref);
+    if (r) pickRow(r);
+    if (search.offsetParent && !dialog.contains(document.activeElement)) search.focus({ preventScroll: true });
+  },
+  move: (from, to) => moveOnStrip(from, to),
+});
 
 // The selected preset.
 const backBtn = btn('bl-btn--ghost sode-presets__back', [icon('chevron-left'), 'Back'], () => showView('list'), 'presets-back');
@@ -83,10 +95,12 @@ const scopeOpts = () => scopeOptions(!!profileName()).map(([id, label]) => new O
 const startScope = () => presetScope(!!profileName());
 scopeIn.append(...scopeOpts());
 const scopeWrap = labeled('presets-scope', 'Save for', el('span', 'bl-select-wrap', scopeIn));
-// The preset's Preset key (presetkeyfield.js). Only for the person's own presets, not another user's profile.
-const keyIn = keyField('presets-key');
-const keyWrap = labeled('presets-key', 'Key', el('span', 'bl-select-wrap', keyIn.sel));
-const fields = el('div', 'sode__filters-set sode-presets__fields', labeled('presets-name', 'Name', nameIn), scopeWrap, keyWrap);
+// Show on the strip: the person's own strip order (presetorder.js), so it is on also for a preset the person cannot
+// change. Save applies it. Not for another user's profile.
+const stripIn = el('input', { type: 'checkbox', class: 'bl-check__input', id: 'presets-strip' });
+// Beside the boxes, on their line: the fields row ends its items at the bottom.
+const stripWrap = el('div', 'sode-presets__strip', el('label', 'bl-check', stripIn, el('span', 'bl-check__label', 'Show on the strip')));
+const fields = el('div', 'sode__filters-set sode-presets__fields', labeled('presets-name', 'Name', nameIn), scopeWrap, stripWrap);
 const noteEl = el('span', { class: 'bl-hint sode__hint sode-presets__note', id: 'presets-note', 'aria-live': 'polite' });
 const routes = routesView({ note: setNote, changed: () => routesChanged(), readOnly: () => readOnly() });
 const adders = presetAdders({
@@ -230,43 +244,39 @@ const savedCur = () => (cur?.old ? findPreset(cur.from, cur.old) : null);
 const canGlobal = () => role === 'administrator' || role === 'trusted';
 // An Everyone preset is read-only below a Trusted user (the server refuses the save).
 const readOnly = () => !!cur && target.own && cur.from === 'global' && !canGlobal();
-const keyOf = (s) => shownKey(presetRef(s.scope, s.id)).key || 0;
+const keyOf = (s) => keyOfRef(presetRef(s.scope, s.id));
+// The check box as loaded, so Save knows whether to write the strip order.
+let stripWas = true;
 const isNew = () => !!cur && !cur.old;
 const selRef = () => (!cur ? '' : isNew() ? 'new' : `${cur.from}:${cur.id}`);
 
 // --- The list ---------------------------------------------------------------------------------------------------
 
 function drawList() {
+  const searching = !!search.value.trim();
   const ranked = rankPresets(allPresets(), search.value);
-  shownRows = presetRows(ranked, keyOf).map((r, i) => ({ ...r, s: ranked[i] }));
-  if (isNew()) shownRows.unshift({ ref: 'new', key: +keyIn.sel.value || 0, name: cur.name || NEW_NAME, scope: cur.scope, draft: true });
+  const on = stripOrder().on;
+  shownRows = presetRows(ranked, { keyOf, on, searching }).map((r) => ({ ...r, s: ranked.find((x) => x.scope === r.scope && x.id === r.id) }));
+  if (isNew()) shownRows.unshift({ ref: 'new', key: 0, name: cur.name || NEW_NAME, scope: cur.scope, draft: true, on: false });
   const at = selRef();
-  listEl.replaceChildren(
-    ...shownRows.map((r, i) => {
-      const on = r.ref === at;
-      const row = el(
-        'div',
-        {
-          class: `bl-menu__item sode-presets__item${on ? ' active sode-cursor' : ''}`,
-          id: `presets-opt-${i}`,
-          role: 'option',
-          'aria-selected': String(on),
-          'data-ref': r.ref,
-        },
-        el('span', 'sode-presets__key', r.key ? el('kbd', null, String(r.key)) : ''),
-        el('strong', 'sode-presets__name', r.name),
-        r.draft ? el('span', 'bl-badge', 'Not saved') : statusBadge(presetStatus(r.s).status) || '',
+  const row = strip.draw(
+    shownRows.map((r) => ({
+      ref: r.ref,
+      on: r.on && !searching,
+      body: [
+        el('span', 'sode-presets__key', r.key ? el('kbd', { 'aria-label': keyLabel(`alt+${r.key}`) }, String(r.key)) : ''),
+        el('strong', 'bl-truncate sode-presets__name', r.name),
+        r.draft ? el('span', 'bl-badge sode-presets__badge', 'Not saved') : statusBadge(presetStatus(r.s).status) || '',
         el('span', 'bl-menu__hint sode-presets__scope', scopeLabel(r.scope)),
-      );
-      row.addEventListener('click', () => pickRow(r));
-      return row;
-    }),
+      ],
+    })),
+    at,
+    !searching,
   );
   if (!shownRows.length && allPresets().length) listEl.append(el('p', 'bl-hint sode__hint sode-presets__nomatch', 'No preset matches.'));
-  const i = shownRows.findIndex((r) => r.ref === at);
-  if (i >= 0) {
-    search.setAttribute('aria-activedescendant', `presets-opt-${i}`);
-    listEl.children[i].scrollIntoView({ block: 'nearest' });
+  if (row) {
+    search.setAttribute('aria-activedescendant', row.id);
+    row.scrollIntoView({ block: 'nearest' });
   } else search.removeAttribute('aria-activedescendant');
 }
 
@@ -298,8 +308,9 @@ function takeSel(fill) {
 }
 
 // The search keeps focus; the list moves under it (combobox with listbox).
+// A press on a strip row must not stop its drag, so that row gives focus back to the search after the click.
 listEl.addEventListener('mousedown', (e) => {
-  if (!e.target.closest('button')) e.preventDefault();
+  if (!e.target.closest('button, [draggable="true"]')) e.preventDefault();
 });
 search.addEventListener('input', () => {
   // A clean preset follows the search to its first match; unsaved changes keep theirs.
@@ -309,6 +320,11 @@ search.addEventListener('input', () => {
 });
 side.addEventListener('keydown', (e) => {
   const c = chord(e);
+  // Alt+Up/Down moves the selected preset on the strip.
+  if ((c === 'alt+up' || c === 'alt+down') && strip.nudge(selRef(), c === 'alt+up' ? -1 : 1, !search.value.trim())) {
+    e.preventDefault();
+    return;
+  }
   const step = { down: 1, up: -1 }[c] || listStep(e);
   if (step) {
     e.preventDefault();
@@ -338,14 +354,15 @@ function load(s) {
     nameIn.value = cur.name;
     scopeIn.replaceChildren(...scopeOpts());
     scopeIn.value = [...scopeIn.options].some((o) => o.value === cur.scope) ? cur.scope : 'local';
-    if (target.own) keyIn.load(cur.scope, presetRef(cur.scope, cur.id), { saved: true });
+    stripWas = stripOrder().on.includes(presetRef(cur.scope, cur.id));
+    stripIn.checked = stripWas;
     routes.set(s.items, cur);
   }
   setNote(cur && readOnly() ? READ_ONLY : '');
   paint();
 }
 
-// New: an empty preset on Mine with the lowest free key, and the Add routes menu open.
+// New: an empty preset on Mine, on the strip, and the Add routes menu open.
 function newPreset() {
   if (!gate.pass(dirty)) return setNote(UNSAVED, true);
   const scope = startScope();
@@ -369,7 +386,8 @@ function newPreset() {
   nameIn.value = cur.name;
   scopeIn.replaceChildren(...scopeOpts());
   scopeIn.value = scope;
-  keyIn.load(scope, presetRef(scope, id));
+  stripWas = true;
+  stripIn.checked = true;
   routes.set([], cur);
   setNote('');
   showView('preset');
@@ -398,14 +416,12 @@ nameIn.addEventListener('input', () => {
 });
 scopeIn.addEventListener('change', () => {
   cur.scope = scopeIn.value;
-  // A new preset starts on the lowest free key of the new scope. A saved one keeps its key when it moves.
-  if (isNew()) keyIn.load(cur.scope, presetRef(cur.scope, cur.id), { keep: true });
   touch();
   setNote(isNew() || cur.scope === cur.from ? '' : `Save moves it from ${scopeLabel(cur.from)} to ${scopeLabel(cur.scope)}.`);
 });
-keyIn.sel.addEventListener('change', () => {
+stripIn.addEventListener('change', () => {
   touch();
-  setNote(keyIn.note());
+  setNote('');
 });
 
 // What shows, and what is on, follows cur, the Rights and the target.
@@ -420,10 +436,9 @@ function paint() {
   editBox.hidden = !has;
   titleEl.textContent = own ? 'Presets' : target.title;
   scopeWrap.hidden = !own;
-  keyWrap.hidden = !own;
-  for (const c of [nameIn, scopeIn, keyIn.sel, addMenu.button]) {
-    if (ro) c.disabled = true;
-    else if (c !== keyIn.sel) c.disabled = false;
+  stripWrap.hidden = !own;
+  for (const c of [nameIn, scopeIn, addMenu.button]) {
+    c.disabled = ro;
     whyTip(c, ro ? READ_ONLY : '');
   }
   const onServer = has && !isNew() && (cur.from === 'global' || cur.from === 'user');
@@ -437,7 +452,7 @@ function paint() {
   whyTip(takeBtn, isNew() ? 'Save the preset first.' : '');
   commitLook(takeBtn);
   const b = busy();
-  saveBtn.hidden = !has || ro || !(dirty || b);
+  saveBtn.hidden = !has || (ro && stripIn.checked === stripWas) || !(dirty || b);
   saveBtn.disabled = b;
   loadingLook(saveBtn, b);
   commitLook(saveBtn);
@@ -464,13 +479,29 @@ function build(name, list, { dupes, old, replace, id = cur.id }) {
 }
 
 function save() {
-  if (!cur || busy() || readOnly()) return;
+  if (!cur || busy()) return;
+  // A preset the person cannot change: Save writes only the strip order, which is the person's own.
+  if (readOnly()) {
+    applyStrip(presetRef(cur.from, cur.id), false);
+    dirty = false;
+    stripWas = stripIn.checked;
+    setNote(stripIn.checked ? 'It is on your strip.' : 'It is not on your strip.');
+    return paint();
+  }
   const moving = !isNew() && cur.scope !== cur.from;
   const list = target.list(cur.scope);
   const old = moving ? '' : cur.old;
   const b = build(cur.name, list, { dupes: list.map((x) => x.name), old, replace: old });
   if (b.err) return setNote(b.err, true);
   target.save(b, moving);
+}
+
+// Writes the check box to the person's strip order. A new preset goes on the strip at the end.
+function applyStrip(ref, fresh) {
+  if (fresh) {
+    if (stripIn.checked) addToStrip(ref);
+    else setOnStrip(ref, false);
+  } else if (stripIn.checked !== stripWas) setOnStrip(ref, stripIn.checked);
 }
 
 // Saves the built preset into This browser, Everyone's or Me, and moves it when the scope changed. It stays open.
@@ -486,7 +517,8 @@ function saveHere(b, moving) {
     removeIn(from, was, finish);
   };
   const finish = () => {
-    if (fresh || keyIn.picked()) keyIn.apply(presetRef(to, id));
+    if (moving) movedTo(presetRef(from, id), presetRef(to, id));
+    applyStrip(presetRef(to, id), fresh);
     dirty = false;
     const now = presetsIn(to).find((s) => s.id === id) || findPreset(to, b.s.name);
     if (now && cur?.id === id) load(now);
@@ -549,9 +581,14 @@ function deleteClick() {
   });
 }
 
+// The first row of the list: the first preset on the strip, else the first of the rest.
+function firstPreset() {
+  const r = presetRows(allPresets(), { keyOf, on: stripOrder().on, searching: false })[0];
+  return (r && allPresets().find((x) => x.scope === r.scope && x.id === r.id)) || null;
+}
+
 function selectFirst() {
-  const first = rankPresets(allPresets(), '')[0] || null;
-  load(first);
+  load(firstPreset());
 }
 
 // --- Open and close ---------------------------------------------------------------------------------------------------
@@ -569,7 +606,7 @@ function openDialog(at = null) {
   open = true;
   search.value = '';
   const s = at && findAt(at);
-  load(s || rankPresets(allPresets(), '')[0] || null);
+  load(s || firstPreset());
   showView(s ? 'preset' : 'list');
   dlg.show();
   search.focus();
@@ -634,7 +671,7 @@ function listsChanged() {
   }
   paint();
 }
-for (const ev of ['presets', 'profile', 'presetKeys']) on(ev, listsChanged);
+for (const ev of ['presets', 'profile', 'presetOrder']) on(ev, listsChanged);
 
 // A lock closes the dialog without the unsaved-changes warning (the page is covered).
 // The Palette does not open over unsaved edits.

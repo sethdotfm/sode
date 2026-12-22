@@ -3,5 +3,4 @@ presets:
   - {name: Here, items: [{src: {n: 1}, dsts: [{n: 0}]}]}
 bookmarks:
   - {url: "https://example.com/rota", label: Rota, newTab: true}
-presetKeys: [{key: 1, preset: "preset:local:p-1"}]
 palettePins: [page:log, preset:local:p-1]

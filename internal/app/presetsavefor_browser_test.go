@@ -59,15 +59,6 @@ func TestChromePresetSaveFor(t *testing.T) {
 	if got := saveAsPreset(); got != "user" {
 		t.Errorf("a signed-in user's Save as preset starts on %q, want Me", got)
 	}
-	// Signed in, a This browser preset gets no key: the Key field is off with None.
-	b.eval(`document.getElementById('save-preset').click(); true`)
-	b.waitFor("the Save dialog opens again", `!!document.getElementById('preset-save-key')?.offsetParent`)
-	b.eval(`(() => { const s = document.getElementById('preset-save-scope'); s.value = 'local'; s.dispatchEvent(new Event('change')); return true; })()`)
-	b.waitFor("This browser: the Key field is off with None", `(() => { const k = document.getElementById('preset-save-key'); return k.disabled && k.value === '0'; })()`)
-	b.eval(`(() => { const s = document.getElementById('preset-save-scope'); s.value = 'user'; s.dispatchEvent(new Event('change')); return true; })()`)
-	b.waitFor("Me: the Key field is on with a key", `(() => { const k = document.getElementById('preset-save-key'); return !k.disabled && k.value !== '0'; })()`)
-	b.eval(`document.getElementById('preset-save-cancel').click(); true`)
-	b.waitFor("Cancel closes the dialog", `!document.getElementById('preset-save')`)
 	openEditor("")
 	b.waitFor("a new preset is for Me", saveFor+` === 'user'`)
 	cancelEditor()

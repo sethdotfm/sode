@@ -31,7 +31,6 @@ func TestChromeSeamRoleColors(t *testing.T) {
 			{ID: "p-out", Name: "Studio Out", Items: []config.PresetItem{presetItem(simSrc, []int{1}, simDst+1)}},
 			{ID: "p-long", Name: "Evening news studio B with every monitor wall", Items: []config.PresetItem{presetItem(simSrc, []int{1}, simDst+2)}},
 		}
-		c.PresetKeys = []config.PresetKey{{Key: 1, Preset: "preset:global:p-in"}}
 	})
 	srv := seamServer(t, a)
 	ana := userKey(t, a, "Ana")
@@ -117,9 +116,9 @@ func TestChromeSeamRoleColors(t *testing.T) {
 
 	// Presets x colors: the Presets dialog's list keeps its room.
 	b.open(srv.URL + "/#preset=p-out&install=" + a.r().cfg.InstallUID)
-	b.waitFor("the Presets dialog", `!document.getElementById('presets').hidden && document.querySelectorAll('#presets .sode-presets__item').length === 3`)
+	b.waitFor("the Presets dialog", `!document.getElementById('presets').hidden && document.querySelectorAll('#presets-list [role="option"]').length === 3`)
 	b.waitFor("the Preset color is set", `document.documentElement.hasAttribute('data-sode-preset')`)
-	presetsListRoom(t, b, "Presets dialog with a Preset color")
+	presetsListOneLine(t, b, "Presets dialog with a Preset color")
 	b.shot("presets-dialog")
 
 	// Presets x colors: a panel Preset square.

@@ -1,42 +1,26 @@
-// The Presets strip above History in both layouts ([data-presets]). It has a chip for each Preset key (GLOSSARY.md)
-// that has a preset, in key order. Then More opens the Presets popup (Ctrl+G). The person's own key wins, per key
-// (presetkeystore.js stripChips). Each chip always shows its digit. Alt+1-9 (presetkeys.js) open the same presets.
+// The Presets strip above History in both layouts ([data-presets]). It has a chip for each of the first nine presets
+// on the strip, in the person's strip order (presetorder.js stripChips). Then More opens the Presets dialog (Ctrl+G).
+// A preset outside the person's Rights takes no place. Each chip shows its digit, and Alt+1-9
+// (presetkeys.js) open the same presets. The person drags the order and ticks Show on the strip in the dialog.
 //
-// A chip asks for the preset's take Confirm (fire), and with Shift it fills the boxes (fillBoxes). A chip outside the
-// Rights shows No access and opens the Palette on its why (explainRow), with Step in or Approval.
+// A chip asks for the preset's take Confirm (fire), and with Shift it fills the boxes (fillBoxes).
 
 import { el, on, emit, icon, setTip, routerData } from './core.js';
 import { keyLabel, ariaKeys } from './keys.js';
 import { presetPlan, planBlocked, takePreview } from './plans.js';
 import { previewModel } from './previewrules.js';
 import { parseLevels } from './levelview.js';
-import { paletteRows, explainRow } from './palette.js';
-import { stripChips, presetOfRef } from './presetkeystore.js';
+import { stripChips } from './presetorder.js';
 import { fire, fillBoxes } from './presets.js';
 import { statusBadge, presetStatus } from './brokenview.js';
-import { tone } from './tones.js';
 
-const NO_ACCESS = 'No access';
-
-// The Palette row of a reference: its why for No access.
-const rowOf = (ref) => paletteRows().find((r) => r.key === ref);
-
-// The key's chip as it is now: { key, preset (the preset), state } or null.
-export function chipAt(key) {
-  const c = stripChips()[key - 1];
-  const p = c && presetOfRef(c.preset);
-  return p ? { key, state: c.state, preset: p, ref: c.preset } : null;
-}
+// The key's chip as it is now: { key, preset, ref } or null.
+export const chipAt = (key) => stripChips().find((c) => c.key === key) || null;
 
 // fill: Shift-click or Alt+Shift+1-9. Nothing happens on a key with no chip.
 export function openKey(key, fill = false) {
   const c = chipAt(key);
   if (!c) return;
-  if (c.state === 'noAccess') {
-    if (fill) return;
-    const row = rowOf(c.ref);
-    return row && explainRow(row);
-  }
   if (fill) fillBoxes(c.preset.scope, c.preset.name);
   else fire(c.preset.scope, c.preset.name);
 }
@@ -53,7 +37,6 @@ function rowLine(r) {
 }
 function previewTip(c) {
   const head = `${c.preset.name} (${keyLabel(`alt+${c.key}`)})`;
-  if (c.state === 'noAccess') return `${head}\n${NO_ACCESS}: ${rowOf(c.ref)?.access?.why || 'outside your Rights'}`;
   if (!routerData('').srcBy.size) return `${head}\nRouter names not read yet.`;
   const plan = presetPlan(c.preset, parseLevels('') || []);
   const m = previewModel(takePreview(plan, planBlocked(plan).prot));
@@ -63,21 +46,18 @@ function previewTip(c) {
 }
 
 function chip(c) {
-  const off = c.state === 'noAccess';
   const b = el(
     'button',
     {
       type: 'button',
       // sode-chip--preset: the Preset color as its role strip, when one is set (sodecolors.css).
-      class: `bl-btn sode-chip sode__set sode-chip--preset${off ? ' bl-text-disabled sode__set--off' : ''}`,
+      class: 'bl-btn sode-chip sode__set sode-chip--preset',
       'data-preset-key': c.key,
-      'data-state': c.state,
       'aria-keyshortcuts': ariaKeys(`alt+${c.key}`),
     },
     el('kbd', { class: 'sode__chip-key', 'aria-hidden': 'true' }, String(c.key)),
     c.preset.name,
   );
-  if (off) b.append(el('span', `${tone('info', 'badge')} sode__status-badge`, NO_ACCESS));
   const broken = statusBadge(presetStatus(c.preset).status);
   if (broken) b.append(broken);
   // Names change (a re-read, a late load): the tip is worked out when the pointer or focus arrives.
@@ -89,9 +69,7 @@ function chip(c) {
 }
 
 export function renderStrips() {
-  const chips = stripChips()
-    .map((c) => c && chipAt(c.key))
-    .filter(Boolean);
+  const chips = stripChips();
   for (const box of document.querySelectorAll('[data-presets]')) {
     // More is outside the run, which scrolls sideways: a narrow window never hides it.
     const more = el('button', { type: 'button', class: 'bl-btn sode__chipbtn sode__presets-all', 'aria-haspopup': 'dialog' }, icon('list'), 'More');
@@ -100,11 +78,15 @@ export function renderStrips() {
     // The main page's strip is a section with the kit's rule and title, as History is under it. The phone keeps the kit's
     // caption.
     const head = box.closest('#patch-view') ? el('h2', 'bl-section__title sode__label', 'Presets') : el('span', 'bl-label sode__label', 'Presets');
-    const empty = el('p', 'bl-empty sode__sets-empty', el('span', 'bl-empty__msg', 'No preset keys. Save a preset to give it a key.'));
+    const empty = el(
+      'p',
+      'bl-empty sode__sets-empty',
+      el('span', 'bl-empty__msg', 'No presets on the strip. Save a preset, or tick Show on the strip in Presets.'),
+    );
     const run = el('div', 'sode__sets-run', ...chips.map(chip));
     box.replaceChildren(head, el('div', 'sode__sets', chips.length ? run : empty, more));
   }
 }
 
-for (const ev of ['presetKeys', 'presets', 'names', 'access']) on(ev, renderStrips);
+for (const ev of ['presetOrder', 'names']) on(ev, renderStrips);
 renderStrips();

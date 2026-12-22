@@ -36,8 +36,6 @@ type Config struct {
 	HiddenDstsRouter string      `yaml:"hiddenDstsRouter,omitempty" json:"hiddenDstsRouter,omitempty"`
 	FilterSets       []FilterSet `yaml:"filterSets,omitempty" json:"filterSets"`
 	Presets          []Preset    `yaml:"presets,omitempty" json:"presets"`
-	// PresetKeys is Everyone's key map (GLOSSARY.md, Preset key).
-	PresetKeys []PresetKey `yaml:"presetKeys,omitempty" json:"presetKeys"`
 	// TieLines: Settings > Routers > Tie lines (tielines.go). An Administrator saves the list apart from the form.
 	TieLines []TieLine `yaml:"tieLines,omitempty" json:"tieLines"`
 	// TieHopWeight is the cost of each hop that a route through tie lines sends upstream (internal/tieplan).
@@ -251,7 +249,6 @@ func (c Config) Clone() Config {
 	c.LevelColors = slices.Clone(c.LevelColors)
 	c.FilterSets = slices.Clone(c.FilterSets)
 	c.Presets = ClonePresets(c.Presets)
-	c.PresetKeys = ClonePresetKeys(c.PresetKeys)
 	c.TieLines = CloneTieLines(c.TieLines)
 	c.Users = slices.Clone(c.Users)
 	for i := range c.Users {
@@ -306,7 +303,6 @@ func (c *Config) Normalize() {
 	c.normalizePresets()
 	c.TieLines = normalizeTieLines(c.TieLines)
 	c.normalizeProfiles()
-	c.dropGonePresetKeys()
 	markPresetTies(c.Presets, c.TieLines)
 	for i := range c.Users {
 		markPresetTies(c.Users[i].Profile.Presets, c.TieLines)

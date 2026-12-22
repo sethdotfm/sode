@@ -126,11 +126,11 @@ func NameKeys(keys []string) string {
 }
 
 // settingsPin: a v1 key; v2 gates on Roles (ADR 0010). brandText and brandBorder: the Branding settings, which v2
-// removed. bookmarks: Everyone's and Me lists of the removed Bookmarks; Preset keys took their place
-// (docs/persisted-names.md). Clone shares Extra, hence the copy.
+// removed. bookmarks: Everyone's and Me lists of the removed Bookmarks. presetKeys: Everyone's and Me key maps, which
+// the strip order took the place of before a release (docs/persisted-names.md). Clone shares Extra, hence the copy.
 var (
-	retiredKeys        = []string{"settingsPin", "brandText", "brandBorder", "bookmarks"}
-	retiredProfileKeys = []string{"bookmarks"}
+	retiredKeys        = []string{"settingsPin", "brandText", "brandBorder", "bookmarks", "presetKeys"}
+	retiredProfileKeys = []string{"bookmarks", "presetKeys"}
 )
 
 func (c *Config) dropRetiredKeys() { c.Extra = withoutRetired(c.Extra, retiredKeys) }

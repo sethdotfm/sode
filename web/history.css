@@ -662,7 +662,7 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note 
   align-items: start;
   display: grid;
   gap: var(--bl-space-6);
-  grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr);
+  grid-template-columns: minmax(14rem, 20rem) minmax(0, 1fr);
 }
 .sode-presets[data-mode="profile"] .sode-presets__body {
   grid-template-columns: minmax(0, 1fr);
@@ -689,32 +689,62 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note 
 .sode-presets__list {
   display: flex;
   flex-direction: column;
-  gap: var(--bl-space-2);
   max-height: 55vh;
   overflow-y: auto;
 }
-/* A row is the kit's menu item with room above and below, and a long name wraps on its own side of the scope. */
-.sode-presets__item {
-  cursor: pointer;
-  min-height: calc(var(--bl-control-h) + var(--bl-space-5));
-  padding-block: var(--bl-space-2);
+/* A strip list row (striplist.js) is one line at the kit's menu item height: grip, key, name, badge and scope. A long
+   name ends in an ellipsis, so 30 rows read as a list. The grip and the key keep their room when they are empty, so
+   the names line up. */
+.sode-strip__item {
+  flex: none;
+  gap: var(--bl-space-2);
+  padding-inline: var(--bl-space-2) var(--bl-space-3);
+}
+.sode-strip__item[draggable="true"] {
+  cursor: grab;
+}
+.sode-strip__divider {
+  flex: none;
+}
+.sode-strip__grip,
+.sode-presets__key {
+  align-items: center;
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+}
+.sode-strip__grip {
+  width: 1rem;
 }
 .sode-presets__key {
-  flex: none;
-  min-width: 2ch;
+  width: 1.5rem;
 }
 .sode-presets__name {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
-  overflow-wrap: anywhere;
-  white-space: normal;
+}
+.sode-strip__item > .bl-badge {
+  flex: none;
+  white-space: nowrap;
+}
+.sode-presets__scope {
+  flex: none;
+  padding-inline-start: var(--bl-space-2);
+  white-space: nowrap;
+}
+/* Show on the strip sits on the line of the Name and Save for boxes, as high as they are. */
+.sode-presets__strip {
+  align-items: center;
+  display: flex;
+  flex: none;
+  min-height: var(--bl-control-h);
 }
 .sode-presets__back {
   align-self: flex-start;
   display: none;
 }
 .sode-presets__fields > :first-child {
-  flex: 1 1 14rem;
+  flex: 1 1 10rem;
   min-width: 0;
 }
 .sode-presets__fields > :first-child > .bl-input {
@@ -727,6 +757,16 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note 
 }
 .sode-presets__row {
   cursor: pointer;
+}
+/* A route in view shows its levels as small swatches, the History bar's size, so a long preset stays easy to scan.
+   presetroutes.js gives the column count (--sode-swatch-cols) so the rows are even. An odd count in two rows has a
+   tall first swatch (sode__bar--odd, base.css), as on the main page.
+   The row in edit has the typed Levels box and no swatches. */
+.sode-presets__routes .sode-preview__levels {
+  --sode-level-size: calc((var(--bl-control-h) - var(--bl-space-1)) / 2);
+  --sode-level-pad: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--sode-swatch-cols, 9), var(--sode-level-size));
 }
 .sode-preview__tail {
   text-align: end;
@@ -747,6 +787,7 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note 
   overflow-wrap: anywhere;
 }
 .sode-presets .bl-modal__footer {
+  align-items: center;
   flex-wrap: wrap;
   gap: var(--bl-space-2);
   justify-content: flex-end;
@@ -1209,4 +1250,8 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note 
   :root[data-layout="desktop"][data-density="3"] .sode__hist-bar .sode-level__num {
     display: none;
   }
+}
+/* The routes of a preset: each cell starts on the line of its destination, so Currently, Will get and Remove read with it. */
+.sode-presets .sode-preview__table td {
+  vertical-align: top;
 }

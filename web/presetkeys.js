@@ -1,10 +1,10 @@
-// Page-level keys of the Presets strip. Alt+1-9 (Option on a Mac) open the preset on that Preset key. With Shift
+// Page-level keys of the Presets strip. Alt+1-9 (Option on a Mac) open the preset on that Preset key, by position. With Shift
 // they fill the boxes from it. Ctrl/Cmd+G opens the Presets popup. Windows/Linux bare-Alt cancel.
 
 import { S, emit } from './core.js';
 import { chord, modChord, mac } from './keys.js';
 import { presetShown } from './presets.js';
-import { altDigit } from './presetkeyrules.js';
+import { altDigit } from './presetstriprules.js';
 import { chipAt, openKey } from './presetstrip.js';
 
 // Modal, Settings, setup wizard, lock screen, phone sheet or pick bar (html[data-sode-pick]) over the page. The Grid

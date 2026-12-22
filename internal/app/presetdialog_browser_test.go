@@ -1,14 +1,14 @@
 package app
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
 )
 
-// presetsDialogApp: two Everyone presets, Studio on key 1 and Wall with no key, and a Guest who can change them
+// presetsDialogApp: two Everyone presets, Studio and Wall, both on the strip, and a Guest who can change them
 // (Trusted). It waits for the names, so a take and a fill can read them.
 func presetsDialogApp(t *testing.T) (*tab, *App) {
 	t.Helper()
@@ -19,7 +19,6 @@ func presetsDialogApp(t *testing.T) (*tab, *App) {
 			{ID: "p1", Name: "Studio", Items: []config.PresetItem{presetItem(simSrc, []int{1}, simDst)}},
 			{ID: "p2", Name: "Wall", Items: []config.PresetItem{presetItem(3, nil, 4, 5)}},
 		}
-		c.PresetKeys = []config.PresetKey{{Key: 1, Preset: "preset:global:p1"}}
 	})
 	srv := seamServer(t, a)
 	waitNamesAndTally(t, a, userKey(t, a, "Ana"))
@@ -66,27 +65,11 @@ func TestChromePresetsDialogOpensOnBrokenEdit(t *testing.T) {
 }
 
 // A click on a row edits it in place; Enter applies it to the table and Save writes it, with the dialog still open.
-// Remove and Type a route change the table too, and the Key changes in four actions from the closed page.
+// Remove and Type a route change the table too.
 func TestChromePresetsDialogEditRowAndSave(t *testing.T) {
 	b, a := presetsDialogApp(t)
 	openPresetsMore(b)
 	b.waitFor("Studio is first and selected", presetsOnRef+` === 'global:p1' && `+presetsName+` === 'Studio'`)
-	// Key: Alt+1 to Alt+2, then Save. More, pick (Studio is selected), Key, Save.
-	b.eval(`(() => { const k = document.getElementById('presets-key'); k.value = '2'; k.dispatchEvent(new Event('change')); return true })()`)
-	b.waitFor("Save shows for the change", `!document.getElementById('presets-save').hidden`)
-	b.eval(`document.getElementById('presets-save').click(); true`)
-	b.waitFor("the key moved to 2", `document.getElementById('presets-save').hidden && `+presetsOpen)
-	for i := 0; ; i++ {
-		ks := a.r().cfg.PresetKeys
-		if len(ks) == 1 && ks[0].Key == 2 {
-			break
-		}
-		if i > 100 {
-			t.Fatalf("preset keys %+v, want Studio on 2", ks)
-		}
-		time.Sleep(50 * time.Millisecond)
-	}
-
 	// Wall: edit its row in place.
 	b.eval(`[...document.querySelectorAll('#presets-list [role="option"]')].find((r) => r.textContent.includes('Wall')).click(); true`)
 	b.waitFor("Wall selected", presetsName+` === 'Wall'`)
@@ -167,5 +150,76 @@ func TestChromePresetsDialogShiftEnterFills(t *testing.T) {
 	b.waitFor("Studio", presetsName+` === 'Studio'`)
 	realKeyMods(b, "Enter", "Enter", 13, modShift)
 	b.waitFor("the boxes hold Studio's route", presetsShut+` && document.getElementById('src').value.includes('`+simSrcName+`') && document.getElementById('confirm').hidden`)
+	b.check()
+}
+
+// A route row in view shows its levels as small swatches, the History bar's size, and each number still fits its
+// swatch. The main page's level picks keep their full size.
+func TestChromePresetsDialogSmallLevels(t *testing.T) {
+	b, _ := presetsDialogApp(t)
+	openPresetsMore(b)
+	b.waitFor("Studio selected", presetsName+` === 'Studio'`)
+	if n := b.eval(`document.querySelectorAll('#presets .sode-presets__routes .sode-level').length`); n == float64(0) {
+		t.Fatalf("no level swatches in the row: %v", b.eval(presetsRows+`[0].outerHTML`))
+	}
+	b.shot("view")
+	var got struct {
+		Swatch, Pick float64
+		Cut          int
+	}
+	raw := b.eval(`JSON.stringify((() => {
+		const sw = [...document.querySelectorAll('#presets .sode-presets__routes .sode-level')];
+		const pick = document.querySelector('#patch-view .sode-level');
+		return {
+			swatch: sw[0].getBoundingClientRect().width,
+			pick: pick ? pick.getBoundingClientRect().width : 0,
+			cut: sw.filter((s) => s.scrollWidth > s.clientWidth + 1).length,
+		};
+	})())`)
+	if err := json.Unmarshal([]byte(raw.(string)), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Pick == 0 || got.Swatch >= got.Pick*0.75 {
+		t.Errorf("a view swatch is %.1f px wide and a main page pick %.1f px; want the swatch clearly smaller", got.Swatch, got.Pick)
+	}
+	if got.Cut > 0 {
+		t.Errorf("%d swatch numbers do not fit their swatch", got.Cut)
+	}
+	// Wall takes all 17 levels: level 1 alone on the left, two rows high as on the main page, then two rows of 8. Each
+	// number is in the middle of its swatch.
+	b.eval(`[...document.querySelectorAll('#presets-list [role="option"]')].find((r) => r.textContent.includes('Wall')).click(); true`)
+	b.waitFor("Wall's swatches", presetsName+` === 'Wall' && document.querySelectorAll('#presets .sode-presets__routes tbody tr:first-child .sode-level').length === 17`)
+	var wall struct {
+		Rows   []int
+		OffMid float64
+		Tall   float64
+		Other  float64
+	}
+	raw = b.eval(`JSON.stringify((() => {
+		const sw = [...document.querySelectorAll('#presets .sode-presets__routes tbody tr:first-child .sode-level')];
+		const rows = new Map();
+		let off = 0;
+		for (const s of sw) {
+			const r = s.getBoundingClientRect(), n = s.querySelector('.sode-level__num').getBoundingClientRect();
+			rows.set(Math.round(r.top), (rows.get(Math.round(r.top)) || 0) + 1);
+			off = Math.max(off, Math.abs((n.top - r.top) - (r.bottom - n.bottom)));
+		}
+		return { rows: [...rows.values()], offMid: off, tall: sw[0].getBoundingClientRect().height, other: sw[1].getBoundingClientRect().height };
+	})())`)
+	if err := json.Unmarshal([]byte(raw.(string)), &wall); err != nil {
+		t.Fatal(err)
+	}
+	if len(wall.Rows) != 2 || wall.Rows[0] != 9 || wall.Rows[1] != 8 {
+		t.Errorf("17 swatches in rows %v, want [9 8]", wall.Rows)
+	}
+	if wall.Tall < 2*wall.Other {
+		t.Errorf("level 1 is %.1f px high and the others %.1f px; want it two rows high", wall.Tall, wall.Other)
+	}
+	if n := b.eval(`[...document.querySelectorAll('#presets .sode-presets__routes tbody tr:first-child .sode-level')].filter((s) => (s.textContent.length > 1) !== s.classList.contains('sode-level--two')).length`); n != float64(0) {
+		t.Errorf("%v swatches have the two-digit mark wrong", n)
+	}
+	if wall.OffMid > 1 {
+		t.Errorf("a swatch number is %.1f px off the middle", wall.OffMid)
+	}
 	b.check()
 }

@@ -105,6 +105,8 @@ const SIZE_ALLOW = {
   'gridpanel.css .sode-gridpanel__levels': 'the Grid panel picks, two rows as high as Take beside them',
   'history.css .sode__hist-bar > .sode__bar':
     'a History level strip: two rows one control high with no side room (--sode-level-pad), and at a narrow width a small mark with no number',
+  'history.css .sode-presets__routes .sode-preview__levels':
+    'a preset route in view in the Presets dialog: small swatches in even rows, the History strip size (owner, 2026-12-22)',
   'log.css .sode-log__table': "a Communication Log row is the kit's compact row: the swatch keeps a space above and below it",
   'mobile.css .sode-m__picks': 'a phone pick is a touch target, as high as a control',
 };

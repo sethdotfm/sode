@@ -1,11 +1,10 @@
 // Writes a file's values to this browser; pure parts are in browserimport.js.
 
-import { browserPins, browserPrefs, browserPresetKeys, mergeByName } from './browserimport.js';
+import { browserPins, browserPrefs, mergeByName } from './browserimport.js';
 import { setPref } from './device.js';
 import { localSets, normFilter, putLocalSets } from './filterstore.js';
 import { localPresets, putLocalPresets, storedPreset } from './presetstore.js';
 import { putLocalPins } from './pinstore.js';
-import { liveRef, localKeys, savePresetKeys } from './presetkeystore.js';
 
 export function applyBrowser(values, replace) {
   for (const [name, v] of Object.entries(browserPrefs(values))) setPref(name, v);
@@ -14,8 +13,6 @@ export function applyBrowser(values, replace) {
   putLocalSets(mergeByName(localSets(), sets, replace));
   const presets = list(values?.presets).map((s) => ({ scope: 'local', ...storedPreset(s) }));
   putLocalPresets(mergeByName(localPresets(), presets, replace));
-  const keys = browserPresetKeys(values, replace, localKeys(), liveRef);
-  if (keys) savePresetKeys('local', keys);
   const pins = browserPins(values, replace);
   if (pins) putLocalPins(pins);
 }
