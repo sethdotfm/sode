@@ -1,10 +1,13 @@
-# Ledger, 2026-12-21
+# Ledger, 2026-12-22
 
 | # | stream | status | branch | notes |
 |---|---|---|---|---|
-| #1017 | 1 preview | merged | presets/preview (76e5572, review fix cb0cbe86) | brief 2026-12-21 in body; draft PR #1021 |
-| #750 | 1 preview | merged | presets/preview (59f9694b, review fix cb0cbe86) | brief 2026-12-21 in comment; draft PR #1021 |
-| #1018 | 2 save-for | merged | presets/save-for (7e4ad3f, review fix c97fad6) | brief 2026-12-21 in body; draft PR #1019 |
+| #1023 | 1 keys | todo | | brief 2026-12-21 in body |
+| #1024 | 1 keys | todo | | brief 2026-12-21 in body; blocked by #1023 |
+| #1025 | 1 keys | todo | | brief 2026-12-21 in body; blocked by #1024 |
+| #1017 | - | deferred | | built in #1022, merged into integration/overnight; brief body |
+| #750 | - | deferred | | built in #1022, merged into integration/overnight; brief 2026-12-21 |
+| #1018 | - | deferred | | built in #1022, merged into integration/overnight; brief body |
 | #990 | - | deferred | | built in draft PR #1015 (first run); owner reviewing |
 | #991 | - | deferred | | built in draft PR #1015 (first run); owner reviewing |
 | #992 | - | deferred | | built in draft PR #1015 (first run); owner reviewing |

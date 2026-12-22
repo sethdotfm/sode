@@ -1,20 +1,20 @@
-# Run plan, 2026-12-21: presets phase 1
+# Run plan, 2026-12-22: presets phase 2 (nine keys)
 
 Process: `~/.claude/skills/overnight/RUN.md`. This plan wins where they differ.
 
 ## Base and targets
 
-- Base branch: `integration/overnight` (draft PR #1015, the first run's six streams). Never `main`.
-- This run is in a cloud session. The main checkout is the session's clone; give implementers its absolute path. The session starts on the plan branch `overnight/plan-2026-12-21`, which holds only `.overnight/` and the skills in `.claude/skills/`: never merge it anywhere.
+- Base branch: `integration/overnight` (draft PR #1015; presets phase 1 is merged into it as #1022). Never `main`.
+- This run is in a cloud session. The main checkout is the session's clone; give implementers its absolute path. The session starts on the plan branch `overnight/plan-2026-12-22`, which holds only `.overnight/` and the skills in `.claude/skills/`: never merge it anywhere.
 - Setup before phase 0: `mkdir -p .scratch/overnight ~/.claude/skills && cp .overnight/PLAN.md .overnight/LEDGER.md .scratch/overnight/ && cp -r .claude/skills/overnight .claude/skills/implement-spec .claude/skills/tdd .claude/skills/code-review ~/.claude/skills/`. Then `git fetch origin && git checkout --detach origin/integration/overnight`. If a skill is not offered by the Skill tool, read its SKILL.md and follow it.
-- Stream branches `presets/<stream>` come off `origin/integration/overnight`; their draft PRs go into `integration/overnight`. Phase 2's branch is `integration/presets-p1` (not `integration/overnight`, which is the base), with one draft PR into `integration/overnight`. Never push to `integration/overnight` or `main`, never touch tags, leave auto-merge off, leave issues open.
-- No one is watching. Never ask the owner a question mid-run; a ticket that needs one is `skipped` with the question in its notes.
-- Deadline: start no new ticket after **17:30 America/Los_Angeles on 2026-12-21 (01:30 UTC 2026-12-22)**. The draft PRs and the report must be pushed by **19:00 America/Los_Angeles (03:00 UTC)**; cut scope, not checks, to make it.
-- Headless Chrome: the browser checks need Chrome. If the environment has none and it cannot be installed, skip local `TestChrome*` runs, rely on CI, and say so in REPORT.md.
+- One stream, branch `presets/keys` off `origin/integration/overnight`, one draft PR into `integration/overnight`. The three tickets go on it in order, one implementer at a time. Never push to `integration/overnight` or `main`, never touch tags, leave auto-merge off, leave issues open.
+- No one is watching. Never ask the owner a question mid-run; a ticket that needs one is `skipped` with the question in its notes. A decision the brief leaves open is yours: pick the option nearest the #989 decision record and list it under "Decisions for the owner" in REPORT.md.
+- Deadline: start no new ticket after **05:30 America/Los_Angeles on 2026-12-22 (13:30 UTC)**. The draft PR and the report must be pushed by **07:00 America/Los_Angeles (15:00 UTC)**; cut scope, not checks, to make it.
+- `gh issue` and `gh pr` may be blocked in the cloud session. If so, use the REST API through `gh api` or curl with the session's token, as the last run did; do not change check.py.
 
 ## Spec
 
-The #989 decision record (comment on #989, "Decisions", "Design", "Phases") is the design; each issue's `## Agent Brief` is the contract. `docs/specs/owner-pass-2026-12-20.md` stream F gives phase 1's order. Read docs/agents/presets.md before any preset change.
+The #989 decision record (comment on #989: "Decisions", "Design", "Phases") and the owner's phase 2 approvals (later comment on #989) are the design; each issue's `## Agent Brief` is the contract. Read docs/agents/presets.md and docs/agents/profiles.md before any change.
 
 ## Guardrails (from AGENTS.md and owner rules)
 
@@ -32,32 +32,34 @@ The #989 decision record (comment on #989, "Decisions", "Design", "Phases") is t
 - Commit and push each finished change to its branch. The harness writes commit trailers.
 - Anything posted on GitHub (PR bodies, comments) starts with `[![DISCLOSURE: This was written by an LLM.](https://seth.fm/badges/written-by-ai.svg)](https://seth.fm/blog/ai-policy)`.
 - No studio, facility or client names in docs, tests or examples. Public repo.
-- No renames of persisted or sent names beyond what a ticket states. New persisted names (#1005, #1006) follow GLOSSARY.md.
+- No renames of persisted or sent names beyond what a ticket states. The owner approved the phase 2 changes on #989: remove `cfg.bookmarks`, `Profile.bookmarks`, `sode-bookmarks`, the `bookmarks` and `bookmarksResult` messages and `bookmarks.yaml`; add `presetKeys` (and `sode-preset-keys` for a Guest).
 
 ## Streams
 
 | Stream | Branch | Issues, in order | Starts |
 |---|---|---|---|
-| 1 preview | `presets/preview` | 1017, 750 | now |
-| 2 save-for | `presets/save-for` | 1018 | now |
+| 1 keys | `presets/keys` | 1023, 1024, 1025 | now |
 
-#750 is blocked by #1017: it reuses the preview table. #750 and #1018 both touch `web/presets.js`; stream 2 is small, so merge it first in phase 2.
+Each is blocked by the one before: #1023 adds the key maps, #1024 makes the strip use them, #1025 removes Bookmarks once nothing reads them.
 
 ## Per-issue notes
 
-- #1017, #1018: brief in the body (2026-12-21).
-- #750: `## Agent Brief` comment, brief 2026-12-21. It wins over the older proposal in the body and the old spec link.
-- Open forks in #989 "Still open" stay open: no Ctrl+S, no keys or strip, no Share. Rows already in place are grey and still sent.
+- #1023, #1024, #1025: brief in the body (2026-12-21).
+- #1026 is the owner's Windows keyboard check (`ready-for-human`): not this run's. Say in the report what it should check.
+- Mind the 1000-line web module cap (`imports.test.mjs`): presets.js and the strip are near it. Split before crossing.
+- Golden pins in `internal/app/testdata/pin` and `internal/config/testdata/pin` change with the hello and config shape; update them on purpose and say so in the commit.
 
-## Seam probes (phase 2)
+## Seam probes (after #1025)
 
-1. Save as preset x Save for: a signed-in user's Save as preset starts on Me; a Guest's on This browser.
-2. Save as preset x preview: the Save dialog's table matches the take Confirm's table for the same boxes.
-3. Preview x first run: the table's level swatches follow #997 and #998 (swatch size, centred bold number) and the Confirm has no key cap (#1002).
+1. Save as preset (#750) gives a new preset the lowest free key, and its chip shows at once with its digit.
+2. A signed-in user's own key beats Everyone's on the same digit; a Guest's This browser key does the same.
+3. Deleting a preset on key 3 leaves keys 1, 2 and 4 to 9 where they were.
+4. An export and import round trip keeps all three key maps; an old export with `bookmarks.yaml` still imports and drops it.
+5. On a Mac (`navigator.platform` stubbed in the node test), Option+digit on an empty key is not prevented.
 
 ## Phase 2 merge order
 
-Into `integration/presets-p1` (off `integration/overnight`): `presets/save-for`, `presets/preview`. Full checks: lint, `go test ./... -timeout 10m` in the background, `node --test 'web/test/*.test.mjs'`. Watch CI on the draft PRs and fix red or flaky checks before the report.
+One stream: no merges. On `presets/keys` after #1025, run the full checks: lint, `go test ./... -timeout 10m` in the background, `node --test 'web/test/*.test.mjs'`. Watch CI on the draft PR and fix red or flaky checks before the report.
 
 ## Phase 3
 
@@ -65,9 +67,10 @@ None.
 
 ## Deferred
 
-- #990 to #1006 (16 issues): built by the first run in draft PR #1015, which the owner is reviewing. They close when it merges.
+- #750, #1017, #1018: built in #1022 (merged into `integration/overnight`); they close when #1015 merges.
+- #990 to #1006 (16 issues): built by the first run in draft PR #1015, which the owner is reviewing.
 - #606: the v2 release. The owner says it is not close (release gates not met).
 
 ## At the end
 
-Copy `REPORT.md` and `LEDGER.md` into `.overnight/` on `overnight/plan-2026-12-21` and push it. Post the report as a comment on the `integration/presets-p1` draft PR, first line the disclosure badge.
+Copy `REPORT.md` and `LEDGER.md` into `.overnight/` on `overnight/plan-2026-12-22` and push it. Post the report as a comment on the `presets/keys` draft PR, first line the disclosure badge.
