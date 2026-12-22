@@ -660,10 +660,14 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note 
   align-items: flex-start;
 }
 
+/* At the far end, so a saved or deleted preset does not move it. The block margin is the run's padding, so the row has
+   one height with and without chips. */
 .sode__presets-all {
   align-items: center;
   display: inline-flex;
   gap: var(--bl-space-2);
+  margin-block: var(--bl-space-1);
+  margin-inline-start: auto;
 }
 @media (max-width: 599.98px) {
   .sode__presets {
