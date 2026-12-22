@@ -74,7 +74,7 @@ export function browserPresets({ list, note, save, onClose }) {
     own: true,
     edit: null,
     saver: null,
-    title: 'Edit Presets',
+    title: 'Presets',
     list,
     note,
     save,

@@ -95,8 +95,8 @@ export function renderStrips() {
   for (const box of document.querySelectorAll('[data-presets]')) {
     // More is outside the run, which scrolls sideways: a narrow window never hides it.
     const more = el('button', { type: 'button', class: 'bl-btn sode__chipbtn sode__presets-all', 'aria-haspopup': 'dialog' }, icon('list'), 'More');
-    setTip(more, document.documentElement.dataset.blLayout === 'phone' ? '' : `All presets (${keyLabel('mod+g')})`);
-    more.addEventListener('click', () => emit('presetPopup'));
+    setTip(more, document.documentElement.dataset.blLayout === 'phone' ? '' : `Presets (${keyLabel('mod+g')})`);
+    more.addEventListener('click', () => emit('presetsOpen'));
     // The main page's strip is a section with the kit's rule and title, as History is under it. The phone keeps the kit's
     // caption.
     const head = box.closest('#patch-view') ? el('h2', 'bl-section__title sode__label', 'Presets') : el('span', 'bl-label sode__label', 'Presets');

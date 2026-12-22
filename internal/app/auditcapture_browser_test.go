@@ -970,10 +970,10 @@ func auditMain(au *audit) {
 		}
 	}
 
-	au.last = "preset editor"
-	au.js(`import('/presets.js').then((m) => (m.openPresets(), true))`)
-	if au.wait("the preset editor", `[...document.querySelectorAll('button')].some((x) => x.offsetParent && x.textContent === 'Add from Patch Boxes…')`) {
-		au.snap("main", "preset-editor", "presets.js openPresets() (Presets entry)")
+	au.last = "presets dialog"
+	au.js(`import('/presetdialog.js').then((m) => (m.openPresets(), true))`)
+	if au.wait("the Presets dialog", `!!document.getElementById('presets-search')?.offsetParent`) {
+		au.snap("main", "presets-dialog", "presetdialog.js openPresets() (More)")
 	}
 	au.open(srv.URL+"/", auditMainReady)
 

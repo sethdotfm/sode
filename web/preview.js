@@ -48,6 +48,14 @@ function rowNode(row, { bar, words }) {
   return el('tr', { class: there ? 'bl-text-muted' : null, 'data-state': row.state }, dstCell(row, bar), sourcesCell(row.now, row, words, HEADS[1]), will);
 }
 
+// Each count is a number (bl-num); the commas and words are text.
+const headNode = (m) =>
+  el(
+    'div',
+    'bl-text-strong sode-preview__head',
+    ...m.parts.flatMap(([n, words], i) => [i ? ', ' : null, el('span', 'bl-num', String(n)), ` ${words}`]).filter(Boolean),
+  );
+
 // previewNodes: the head line and the table, for a take given as previewModel takes it.
 export function previewNodes(take, draw) {
   const m = previewModel(take);
@@ -57,11 +65,38 @@ export function previewNodes(take, draw) {
     el('thead', null, el('tr', null, ...HEADS.map((h) => el('th', { scope: 'col' }, h)))),
     el('tbody', null, ...m.rows.map((r) => rowNode(r, draw))),
   );
-  // Each count is a number (bl-num); the commas and words are text.
-  const head = m.parts.flatMap(([n, words], i) => [i ? ', ' : null, el('span', 'bl-num', String(n)), ` ${words}`]).filter(Boolean);
   // Nothing in the table takes focus, so the region does: a keyboard scrolls it (llms.txt, bl-grid-body).
   return [
-    el('div', 'bl-text-strong sode-preview__head', ...head),
+    headNode(m),
     el('div', 'bl-panel sode-preview', el('div', { class: 'sode-preview__scroll', role: 'region', tabindex: '0', 'aria-label': 'Routes of the take' }, table)),
   ];
+}
+
+// previewEditNodes: the same head line and table, for the Presets dialog (presetroutes.js), which edits a preset in it.
+// take gives the head line, as the take Confirm counts it. parts are the preset's items, each with its own take: each
+// part is a tbody of its rows, so a row belongs to one item. edit(part) gives a row that edits the part in place, or
+// null. tail(row, part) gives the node of the last column (the remove button); act(tr, row, part) makes the row live.
+export function previewEditNodes(take, parts, draw, { edit, tail, act, label }) {
+  const m = previewModel(take);
+  const body = (part) => {
+    const ed = edit(part);
+    if (ed) return el('tbody', { class: 'sode-preview__part', 'data-editing': '' }, ed);
+    return el(
+      'tbody',
+      'sode-preview__part',
+      ...previewModel(part.take).rows.map((r) => {
+        const tr = rowNode(r, draw);
+        tr.append(el('td', 'sode-preview__tail', tail(r, part)));
+        act(tr, r, part);
+        return tr;
+      }),
+    );
+  };
+  const table = el(
+    'table',
+    'bl-table bl-table--compact sode-preview__table',
+    el('thead', null, el('tr', null, ...HEADS.map((h) => el('th', { scope: 'col' }, h)), el('th', { scope: 'col' }, el('span', 'bl-sr-only', 'Remove')))),
+    ...parts.map(body),
+  );
+  return [headNode(m), el('div', 'bl-panel sode-preview', el('div', { class: 'sode-preview__scroll', role: 'region', 'aria-label': label }, table))];
 }

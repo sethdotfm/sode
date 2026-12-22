@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// The preset editor's Add from Patch Boxes at 1440 by 900, signed in. The bar's controls sit on the accent with no box
+// The Presets dialog's Add routes from patch boxes at 1440 by 900, signed in. The bar's controls sit on the accent with no box
 // behind them, and its title starts at the content's left edge. Take reads Add at the same width, adds the boxes'
 // patch and sends nothing. The Grid popup says it adds: a crosspoint click adds that route and a destination name adds
 // the source it has now. No take reaches the router.
@@ -43,9 +43,12 @@ func TestChromePresetAddFromGrid(t *testing.T) {
 	tallyBefore := apiDo(a, "GET", "/api/v1/tally", ana, nil).Body.String()
 	takeW := b.eval(`document.getElementById('patch').getBoundingClientRect().width`).(float64)
 
-	b.eval(`import('/presets.js').then((m) => (m.openPresets(), true))`)
-	b.waitFor("the preset editor", `[...document.querySelectorAll('button')].some((x) => x.offsetParent && x.textContent === 'Add from Patch Boxes…')`)
-	b.eval(`[...document.querySelectorAll('button')].find((x) => x.offsetParent && x.textContent === 'Add from Patch Boxes…').click(); true`)
+	b.eval(`import('/presetdialog.js').then((m) => (m.openPresets(), true))`)
+	b.waitFor("the Presets dialog", `!!document.getElementById('presets-new')?.offsetParent`)
+	// New opens the Add routes menu.
+	b.eval(`document.getElementById('presets-new').click(); true`)
+	b.waitFor("the Add routes menu", `!!document.querySelector('#presets [data-item="boxes"]')?.offsetParent`)
+	b.eval(`document.querySelector('#presets [data-item="boxes"]').click(); true`)
 	b.waitFor("the add bar", `document.documentElement.dataset.sodePick === 'boxes' && !document.querySelector('.sode__pickbar').hidden`)
 
 	b.waitFor("the bar's controls have no box behind them, and Done is an outline on the accent", `(() => {
@@ -142,7 +145,19 @@ func TestChromePresetAddFromGrid(t *testing.T) {
 	b.eval(`document.querySelector('#grid-pop .sode-gridpop__done').click(); true`)
 	b.waitFor("Done closes the popup and ends the mode", `document.getElementById('grid-pop').hidden && !document.documentElement.dataset.sodePick && document.getElementById('patch').textContent === 'Take'`)
 
-	rows := b.eval(`[...document.querySelectorAll('.sode__preset-row')].map((r) => [...r.querySelectorAll('input')].map((i) => i.value).join(' | ')).join('\n')`).(string)
+	b.waitFor("the dialog is back", `!!document.getElementById('presets-name')?.offsetParent`)
+	// Each row of the table edits its item in place: its text, then Esc reverts it.
+	rows := b.eval(`(() => {
+		const out = [];
+		const parts = [...new Set([...document.querySelectorAll('#presets .sode-presets__row')].map((r) => r.dataset.part))];
+		for (const p of parts) {
+			document.querySelector('#presets .sode-presets__row[data-part="' + p + '"]').click();
+			const ins = [...document.querySelectorAll('#presets [data-editing] input')];
+			out.push(ins.map((i) => i.value).join(' | '));
+			ins[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+		}
+		return out.join('\n');
+	})()`).(string)
 	// Display numbers (router number + 1). A crosspoint stores no levels, as the boxes' Add does with an empty Levels
 	// box; a name stores the levels its route has now.
 	if want := "5 | 8 | \n1 | 1 | \n4 | 6 | 1-17"; !strings.HasSuffix(rows, "\n"+want) || strings.Count(rows, "\n") != 3 {
@@ -155,10 +170,9 @@ func TestChromePresetAddFromGrid(t *testing.T) {
 		t.Fatal("the router's tally changed while adding to the preset")
 	}
 	// The spy sees a real take: Take again takes.
-	// The rows are unsaved, so Cancel warns once and closes on the second press.
-	cancel := `[...document.querySelectorAll('.sode__presets-dlg button')].find((x) => x.textContent === 'Cancel').click()`
-	b.eval(cancel + `; ` + cancel + `; true`)
-	b.waitFor("the editor closes", `!document.querySelector('.sode__presets-dlg')?.offsetParent`)
+	// The rows are unsaved, so Close warns once and closes on the second press.
+	b.eval(`document.getElementById('presets-close').click(); document.getElementById('presets-close').click(); true`)
+	b.waitFor("the dialog closes", `document.getElementById('presets').hidden`)
 	popTyped(b, "src", "CAM 1")
 	popTyped(b, "dst", "DSM1")
 	b.eval(`document.getElementById('patch').click(); true`)

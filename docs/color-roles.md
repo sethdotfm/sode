@@ -123,6 +123,7 @@ Every button is a Belay Lab UI button as it is (ADR 0014, "Kit wins everywhere",
   - `web/panelslist.js`: the armed Delete of a panel (Press again to delete).
   - `web/keyview.js`: Confirm revoke of an API key.
   - `web/myclients.js`: Confirm remove of one of My API clients (it deletes the client and its keys at once).
+  - `web/presetdialog.js`: Delete a preset in the Presets dialog (the armed Delete, Confirm delete).
   - `web/users.js`: Confirm remove of a user in Manage users (the armed Remove).
   - `web/index.html`: Clear History for everyone (Settings > Look and feel > History).
 - `bl-btn--ghost`: a quiet button with no plate, such as an icon in a toolbar.

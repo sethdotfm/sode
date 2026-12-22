@@ -147,7 +147,9 @@ test('the status tone table: one color per kind, read by the builders', async ()
 test('unsaved work is amber, never red, and a clean Save has no state color', () => {
   // The Exit warning is plain strong text: the commit frame and the amber Save carry the meaning, and warn is device state.
   assert.match(src.get('index.html'), /class="bl-note bl-text-strong" id="settings-unsaved"/);
-  assert.match(src.get('presets.js'), /commitLook\(saveBtn, dirty\)/);
+  // The Presets dialog's Save shows only while something is unsaved, and then it is amber.
+  assert.match(src.get('presetdialog.js'), /commitLook\(saveBtn, true\)/);
+  assert.match(src.get('presetdialog.js'), /saveBtn\.hidden = [^;\n]*dirty/);
   // Settings: the kit's commit frame and an amber Save while edits are unsaved, busy while a Save waits.
   // One save state, with one table row each, and one writer of the frame (frameSaveState).
   const save = src.get('settingssave.js');

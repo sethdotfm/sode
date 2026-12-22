@@ -9,8 +9,8 @@ import (
 	"github.com/sethdotfm/sode/web"
 )
 
-// The Preset Organizer (All presets) rows keep room between rows and between a name and its details, at each Density.
-func TestChromePresetOrganizerRowsHaveRoom(t *testing.T) {
+// The Presets dialog's list rows keep room between rows and between a name and its details, at each Density.
+func TestChromePresetsDialogListHasRoom(t *testing.T) {
 	b := startBrowser(t)
 	sim := startSim(t)
 	a := simApp(t, sim, func(c *config.Config) {
@@ -31,34 +31,38 @@ func TestChromePresetOrganizerRowsHaveRoom(t *testing.T) {
 	waitNamesAndTally(t, a, userKey(t, a, "Ana"))
 
 	b.open(srv.URL + "/#preset=pshow&install=" + a.r().cfg.InstallUID)
-	b.waitFor("the Preset Organizer", `!document.querySelector('.sode__preset-pop').closest('.bl-modal-backdrop').hidden && document.querySelectorAll('.sode__preset-pop .sode__preset-item').length === 5`)
+	b.waitFor("the Presets dialog", `!document.getElementById('presets').hidden && document.querySelectorAll('#presets .sode-presets__item').length === 5`)
 	for _, d := range []string{"1", "2", "3"} {
 		b.eval(`import('./device.js').then((m) => { m.setPref('density', '` + d + `'); return true; })`)
 		b.waitFor("Density "+d, `document.documentElement.dataset.density === '`+d+`'`)
 		b.shot("density-" + d)
-		organizerRoom(t, b, "Density "+d)
+		presetsListRoom(t, b, "Density "+d)
 	}
 	b.check()
 }
 
-// organizerRoom checks the open Preset Organizer. Rows have room between them and round each name. A name has room
+// presetsListRoom checks the list of the open Presets dialog. Rows have room between them and round each name. A name has room
 // before its scope, and the scope is on the name's line. what names the state in a failure.
-func organizerRoom(t *testing.T, b *tab, what string) {
+func presetsListRoom(t *testing.T, b *tab, what string) {
 	t.Helper()
 	// rem: the root font size. control: the kit's control height. pitch: one row top to the next.
-	// gap: from the end of the name's button to the start of its details (the scope). inset: the name from the row's edge.
+	// gap: from the end of the name's text to the start of its details (the scope). inset: the name from the row's edge.
 	m, _ := b.eval(`(() => {
-		const rows = [...document.querySelectorAll('.sode__preset-pop .sode__preset-item')];
+		const rows = [...document.querySelectorAll('#presets .sode-presets__item')];
 		const box = (x) => x.getBoundingClientRect();
 		const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-		const control = parseFloat(getComputedStyle(rows[0].querySelector('.sode__preset-main')).height);
+		const control = parseFloat(getComputedStyle(document.getElementById('presets-search')).height);
 		let gap = Infinity, line = 0, inset = Infinity;
 		for (const r of rows) {
-			const name = box(r.querySelector('strong'));
-			const hint = r.querySelector('.sode__preset-scope');
+			const strong = r.querySelector('.sode-presets__name');
+			const name = box(strong);
+			const range = document.createRange();
+			range.selectNodeContents(strong);
+			const words = [...range.getClientRects()];
+			const hint = r.querySelector('.sode-presets__scope');
 			const scope = box(hint);
 			const text = scope.left + parseFloat(getComputedStyle(hint).paddingLeft);
-			gap = Math.min(gap, text - box(r.querySelector('.sode__preset-main')).right);
+			gap = Math.min(gap, text - Math.max(...words.map((w) => w.right)));
 			line = Math.max(line, Math.abs(scope.top + scope.height / 2 - (name.top + name.height / 2)));
 			inset = Math.min(inset, name.left - box(r).left);
 		}
