@@ -9,10 +9,26 @@ import (
 	"github.com/sethdotfm/sode/internal/config"
 )
 
-// Save as preset beside Take: from full patch boxes, a click and Enter save the boxes' routes as a preset in Me. It has
+// savePresetOpen opens the Save as preset dialog on what the boxes hold. The Grid popup has the button; the dialog opens
+// over it, and the popup stays open under it.
+func savePresetOpen(b *tab) {
+	b.t.Helper()
+	b.eval(`(() => { const p = document.getElementById('grid-pop'); if (!p || p.hidden) document.getElementById('grid-open').click(); return true; })()`)
+	b.waitFor("the popup's Save as preset is on", `(() => { const s = document.querySelector('#grid-pop .sode-gridpop__save'); return !!s?.offsetParent && !s.disabled; })()`)
+	b.eval(`document.querySelector('#grid-pop .sode-gridpop__save').click(); true`)
+	b.waitFor("the dialog opens", `!!document.getElementById('preset-save-name')?.offsetParent`)
+}
+
+// savePresetHome closes the popup under a closed Save as preset dialog.
+func savePresetHome(b *tab) {
+	b.t.Helper()
+	b.eval(`document.querySelector('#grid-pop .sode-gridpop__close').click(); true`)
+	b.waitFor("the popup closes", `document.getElementById('grid-pop').hidden`)
+}
+
+// Save as preset in the Grid popup: from full patch boxes, a click and Enter save the boxes' routes as a preset in Me. It has
 // the suggested name. The dialog shows the preview table, the boxes keep their plan and nothing goes to the router. A
-// name in use is refused with a hint and saves nothing. The button and the dialog fit at 1000 px, Density 3 and
-// Scale 150. On a 390 px and a 320 px phone the button sits beside Go and hides no other control. The dialog's table
+// name in use is refused with a hint and saves nothing. The dialog fits at 1000 px, Density 3 and Scale 150. On a 390 px and a 320 px phone the button sits beside Go and hides no other control. The dialog's table
 // is the take Confirm's table, and Enter saves from anywhere in the dialog.
 func TestChromePresetSaveAs(t *testing.T) {
 	b := startBrowser(t)
@@ -28,19 +44,19 @@ func TestChromePresetSaveAs(t *testing.T) {
 	b.eval(`document.getElementById('settings-back').click(); true`)
 	b.waitFor("Home", `document.documentElement.dataset.view !== 'settings'`)
 	b.waitFor("17 level picks", `document.querySelectorAll('#lvl-pick > button').length === 17`)
-	b.waitFor("Save as preset is off with empty boxes", `document.getElementById('save-preset').disabled`)
-	if tip := b.eval(`document.getElementById('save-preset').dataset.sodeTip`).(string); !strings.HasPrefix(tip, "Nothing to save") {
+	b.eval(`document.getElementById('grid-open').click(); true`)
+	b.waitFor("Save as preset is off with empty boxes", `document.querySelector('#grid-pop .sode-gridpop__save')?.disabled`)
+	if tip := b.eval(`document.querySelector('#grid-pop .sode-gridpop__save').dataset.sodeTip`).(string); !strings.HasPrefix(tip, "Nothing to save") {
 		t.Errorf("the tip of the off button is %q", tip)
 	}
+	savePresetHome(b)
 
 	popTyped(b, "src", "CAM 2")
 	popTyped(b, "dst", "DSM 1")
-	b.waitFor("Save as preset is on", `!document.getElementById('save-preset').disabled`)
-	if cls := b.eval(`document.getElementById('save-preset').className`).(string); strings.Contains(cls, "bl-btn--commit") {
+	savePresetOpen(b)
+	if cls := b.eval(`document.querySelector('#grid-pop .sode-gridpop__save').className`).(string); strings.Contains(cls, "bl-btn--commit") {
 		t.Errorf("Save as preset sends nothing, so it is not a Take: %q", cls)
 	}
-	b.eval(`document.getElementById('save-preset').click(); true`)
-	b.waitFor("the dialog opens", `!!document.getElementById('preset-save-name')?.offsetParent`)
 	name := b.eval(`document.getElementById('preset-save-name').value`).(string)
 	if name != "CAM 2 to DSM1" {
 		t.Errorf("the suggested name is %q", name)
@@ -64,6 +80,7 @@ func TestChromePresetSaveAs(t *testing.T) {
 	saveTable := b.eval(`document.querySelector('#preset-save .sode-preview__head').outerHTML + document.querySelector('#preset-save .sode-preview__table').outerHTML`).(string)
 	b.eval(`document.getElementById('preset-save-cancel').click(); true`)
 	b.waitFor("Cancel closes the dialog", `!document.getElementById('preset-save')`)
+	savePresetHome(b)
 	if bad := b.eval(`[...document.querySelectorAll('#patch-view .bl-input--invalid')].map((i) => i.id).join(' ')`).(string); bad != "" {
 		t.Errorf("Save as preset marked a box: %s", bad)
 	}
@@ -74,12 +91,12 @@ func TestChromePresetSaveAs(t *testing.T) {
 	}
 	b.eval(`document.getElementById('confirm-cancel').click(); true`)
 	b.waitFor("the confirm closes", `document.getElementById('confirm').hidden`)
-	b.eval(`document.getElementById('save-preset').click(); true`)
-	b.waitFor("the dialog opens", `!!document.getElementById('preset-save-name')?.offsetParent`)
+	savePresetOpen(b)
 	// Enter saves from anywhere in the dialog, Save for too.
 	b.eval(`document.getElementById('preset-save-scope').focus(); true`)
 	realKey(b, "Enter", "Enter", 13)
 	b.waitFor("the dialog closes", `!document.getElementById('preset-save')`)
+	savePresetHome(b)
 	b.waitFor("the result names the preset", `document.getElementById('result').textContent.includes('CAM 2 to DSM1')`)
 	var presets []string
 	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
@@ -102,8 +119,7 @@ func TestChromePresetSaveAs(t *testing.T) {
 	}
 
 	// A name in use in Me is refused with the editor's hint, and nothing is saved.
-	b.eval(`document.getElementById('save-preset').click(); true`)
-	b.waitFor("the dialog opens", `!!document.getElementById('preset-save-name')?.offsetParent`)
+	savePresetOpen(b)
 	if n := b.eval(`document.getElementById('preset-save-name').value`).(string); n != "CAM 2 to DSM1 2" {
 		t.Errorf("the second suggested name is %q", n)
 	}
@@ -119,6 +135,7 @@ func TestChromePresetSaveAs(t *testing.T) {
 
 	b.eval(`document.getElementById('preset-save-cancel').click(); true`)
 	b.waitFor("Cancel closes the dialog", `!document.getElementById('preset-save')`)
+	savePresetHome(b)
 
 	// With more than one route and one left out (DSM 2 is Protected), the two tables are still the same.
 	ana := userKey(t, a, "Ana")
@@ -134,18 +151,18 @@ func TestChromePresetSaveAs(t *testing.T) {
 	b.call("Input.insertText", map[string]any{"text": "DSM 1-3"})
 	b.waitFor("three DSM rows", `document.querySelectorAll('#dst-menu [role="option"]').length === 3`)
 	realKey(b, "Tab", "Tab", 9)
-	b.waitFor("Save as preset is on", `!document.getElementById('save-preset').disabled`)
+	b.waitFor("Take is on", `document.getElementById('patch').classList.contains('bl-btn--commit')`)
 	table := func(root string) string {
 		return b.eval(`[...document.querySelectorAll('` + root + ` .sode-preview__head, ` + root + ` .sode-preview__table')].map((n) => n.outerHTML).join('')`).(string)
 	}
-	b.eval(`document.getElementById('save-preset').click(); true`)
-	b.waitFor("the dialog opens", `!!document.getElementById('preset-save-name')?.offsetParent`)
+	savePresetOpen(b)
 	several := table("#preset-save")
 	if rows := b.eval(`[...document.querySelectorAll('#preset-save .sode-preview tbody tr')].map((r) => r.dataset.state).join()`).(string); rows != "out,change,change" {
 		t.Errorf("the preview rows are %q, want the left-out row and two routes", rows)
 	}
 	b.eval(`document.getElementById('preset-save-cancel').click(); true`)
 	b.waitFor("Cancel closes the dialog", `!document.getElementById('preset-save')`)
+	savePresetHome(b)
 	b.eval(`document.getElementById('patch').click(); true`)
 	b.waitFor("the confirm opens", `!document.getElementById('confirm').hidden`)
 	if got := table("#confirm-body"); got != several {
@@ -162,7 +179,7 @@ func TestChromePresetSaveAs(t *testing.T) {
 	b.waitFor("Esc clears the boxes", `!document.getElementById('src').value`)
 	popTyped(b, "src", "CAM 2")
 	popTyped(b, "dst", "DSM 1")
-	b.waitFor("Save as preset is on", `!document.getElementById('save-preset').disabled`)
+	b.waitFor("Take is on", `document.getElementById('patch').classList.contains('bl-btn--commit')`)
 
 	// The Grid popup's Save as preset, beside its Take, opens the dialog over the popup on what Take would take.
 	b.eval(`document.getElementById('src').focus(); true`)
@@ -185,9 +202,8 @@ func TestChromePresetSaveAs(t *testing.T) {
 	realKey(b, "Escape", "Escape", 27)
 	b.waitFor("Esc closes the popup", `document.getElementById('grid-pop').hidden`)
 
-	// The dialog and the button fit at 1000 px, Density 3 and Scale 150.
-	b.eval(`document.getElementById('save-preset').click(); true`)
-	b.waitFor("the dialog opens", `!!document.getElementById('preset-save-name')?.offsetParent`)
+	// The dialog fits at 1000 px, Density 3 and Scale 150.
+	savePresetOpen(b)
 	fits := `(() => {
 		const out = [];
 		const w = document.documentElement.clientWidth;
@@ -196,12 +212,6 @@ func TestChromePresetSaveAs(t *testing.T) {
 		if (d.left < -1 || d.right > w + 1) out.push('the dialog goes past the window');
 		for (const id of ['preset-save-name', 'preset-save-scope', 'preset-save-go', 'preset-save-cancel'])
 			if (box(id).right > d.right + 1) out.push(id + ' goes past the dialog');
-		const s = box('save-preset'), p = box('patch'), c = box('clear-all');
-		if (s.right > w + 1 || p.right > w + 1 || c.right > w + 1) out.push('a button goes past the window');
-		const over = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
-		if (over(s, p) || over(s, c)) out.push('Save as preset covers Take or Clear');
-		const sp = document.getElementById('save-preset');
-		if (sp.scrollWidth > sp.clientWidth + 1) out.push('the button cuts its label');
 		if (document.documentElement.scrollWidth > w + 1) out.push('the page scrolls sideways');
 		return out.join('; ');
 	})()`
@@ -222,6 +232,7 @@ func TestChromePresetSaveAs(t *testing.T) {
 	}
 	b.eval(`document.getElementById('preset-save-cancel').click(); true`)
 	b.waitFor("Cancel closes the dialog", `!document.getElementById('preset-save')`)
+	savePresetHome(b)
 	b.eval(`import('./device.js').then((m) => { m.setPref('scale', ''); m.setPref('density', ''); return true; })`)
 
 	// A History Group's Save as preset saves the routes its Redo takes.

@@ -3,6 +3,7 @@ package app
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"strings"
 	"testing"
 	"time"
@@ -18,7 +19,7 @@ import (
 var stillLists = []string{
 	"[role=listbox]", "[role=menu]", "[data-still-list]",
 	"#history", "#m-recent-list", ".sode__sets-run", ".sode__staged-list",
-	".sode__band",       // the result, the staged routes and the routes under the patch boxes
+	"#result", ".sode__below", // the result and the routes under the patch boxes
 	".sode__filters-ed", // the rules in the Filters dialog
 	".sode-presets__routes",
 }
@@ -161,7 +162,7 @@ func stillMain(p stillPage) {
 	p.home(false)
 	popTyped(p.tab, "src", "CAM 2")
 	popTyped(p.tab, "dst", "DSM 1")
-	p.waitFor("the route under the boxes", `!document.getElementById('save-preset').disabled && !!document.querySelector('#src-under .sode__bar')`)
+	p.waitFor("the route under the boxes", `document.getElementById('patch').classList.contains('bl-btn--commit') && !!document.querySelector('#src-under .sode__bar')`)
 }
 
 // stillLast makes one take, so Last and Next show, and leaves the boxes empty. The result banner is still up.
@@ -179,8 +180,7 @@ func stillConfirm(p stillPage) {
 
 func stillPresetSave(p stillPage) {
 	stillMain(p)
-	p.click("#save-preset")
-	p.wait("#preset-save-name")
+	savePresetOpen(p.tab)
 }
 
 func stillPickCams(p stillPage) {
@@ -388,7 +388,6 @@ func TestChromeButtonsStayInPlaceMain(t *testing.T) {
 		{"main select all", stillMain, ".sode__boxes", "#lvl-all", `true`},
 		{"main Take", stillMain, ".sode__boxes", "#patch", `!document.getElementById('confirm').hidden`},
 		{"main Clear", stillMain, ".sode__boxes", "#clear-all", `document.getElementById('src').value === ''`},
-		{"main Save as preset", stillMain, ".sode__boxes", "#save-preset", `!!document.getElementById('preset-save-name')?.offsetParent`},
 		{"Confirm Cancel", stillConfirm, "#confirm", "#confirm-cancel", `document.getElementById('confirm').hidden`},
 		{"Confirm Take", stillConfirm, "#confirm", "#confirm-ok", `document.getElementById('confirm').hidden`},
 		{"Confirm Take, the page", stillConfirm, ".sode__boxes", "#confirm-ok", `!!document.querySelector('.sode__banner')`},
@@ -399,34 +398,98 @@ func TestChromeButtonsStayInPlaceMain(t *testing.T) {
 			p.call("Input.insertText", map[string]any{"text": "Studio"})
 			p.eval(`(() => { const s = document.getElementById('preset-save-scope'); s.value = 'global'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`)
 		}, "#preset-save", "#preset-save-go", `document.getElementById('preset-save-note').textContent !== ''`},
-		{"Grid button", stillMain, ".sode__title-row", "#grid-open", stillGridShown},
+		{"Grid button", stillMain, ".sode__boxes", "#grid-open", stillGridShown},
 		{"Pick bar Add", stillPickBoxes, ".sode__pickbar", "#patch", `document.querySelector('.sode__pickbar-note').textContent !== ''`},
 		{"Pick bar Add, the boxes", stillPickBoxes, ".sode__boxes", "#patch", `document.querySelector('.sode__pickbar-note').textContent !== ''`},
 		{"Pick bar Switch to grid view", stillPickBoxes, ".sode__pickbar", ".sode__pickbar-grid", stillGridShown},
 		{"Main page, a filter set", func(p stillPage) { p.home(false) }, "#patch-view", `[data-sets] .sode__sets-run .sode__set:last-child`, `document.querySelector('[data-filters]').classList.contains('bl-btn--selected')`},
 		{"Pick bar, choose an entry", stillPickHistory, ".sode__pickbar", "#history .sode__pickbox", `!document.querySelector('.sode__pickbar-add').disabled`},
-		// The whole page: Presets and History stay under a band of one height, and Last and Next keep their slots.
-		{"page Clear", stillMain, "#patch-view", "#clear-all", `document.getElementById('src').value === ''`},
-		{"page Clear, staged routes", func(p stillPage) {
-			stillGrid(p)
-			p.click("#grid-pop .sode-gridpop__close")
-			p.wait("#grid-staged")
-		}, "#patch-view", "#clear-all", `document.getElementById('grid-staged').hidden`},
-		{"page Take", stillConfirm, "#patch-view", "#confirm-ok", `!!document.querySelector('#result .sode__banner')`},
-		{"page Dismiss", stillLast, "#patch-view", "#result .sode__banner-x", `!document.querySelector('#result .sode__banner')`},
-		{"page Last source", stillLast, "#patch-view", "#last-src", `document.getElementById('last-src').disabled`},
-		{"page Next destination", stillLast, "#patch-view", "#next-dst", `document.getElementById('dst').value !== ''`},
-		{"page Next source", stillLast, "#patch-view", "#next-src", `document.getElementById('src').value !== ''`},
-		{"page Add destination", stillMain, "#patch-view", "#dst-add", `!document.getElementById('dst-chips').hidden`},
-		{"page Show all destinations", stillLast, "#patch-view", "#dst-all button", `!document.getElementById('dst-menu').hidden`},
-		{"page Remove destination", func(p stillPage) {
-			stillMain(p)
-			p.click("#dst-add")
-			p.wait("#dst-chips .bl-chip__remove")
-			realKey(p.tab, "Escape", "Escape", 27)
-			p.waitFor("the list closes", `document.getElementById('dst-menu').hidden`)
-		}, "#patch-view", "#dst-chips .bl-chip__remove", `document.getElementById('dst-chips').hidden`},
 	})
+}
+
+// The boxes row in its three layouts (the width of the window): one row, two rows and one column. What is under the
+// boxes grows and shrinks (owner, 2026-12-22), but it never moves a control of the row.
+func TestChromeButtonsStayInPlaceComposer(t *testing.T) {
+	var cases []stillCase
+	for _, w := range []int{1440, 1000, 520} {
+		at := func(open func(stillPage)) func(stillPage) {
+			return func(p stillPage) {
+				open(p)
+				sizeTo(p.tab, w, 900)
+				p.waitFor("the width", fmt.Sprintf(`innerWidth === %d`, w))
+				settle(p.tab)
+			}
+		}
+		for _, c := range []stillCase{
+			{"Clear", stillMain, "", "#clear-all", `document.getElementById('src').value === ''`},
+			{"Clear, staged routes", func(p stillPage) {
+				stillGrid(p)
+				p.click("#grid-pop .sode-gridpop__close")
+				p.wait("#grid-staged")
+			}, "", "#clear-all", `document.getElementById('grid-staged').hidden`},
+			{"Last source", stillLast, "", "#last-src", `document.getElementById('last-src').disabled`},
+			{"Next destination", stillLast, "", "#next-dst", `document.getElementById('dst').value !== ''`},
+			{"Next source", stillLast, "", "#next-src", `document.getElementById('src').value !== ''`},
+			{"Add destination", stillMain, "", "#dst-add", `!document.getElementById('dst-chips').hidden`},
+			{"Show all destinations", stillLast, "", "#dst-all button", `!document.getElementById('dst-menu').hidden`},
+			{"Remove destination", func(p stillPage) {
+				stillMain(p)
+				p.click("#dst-add")
+				p.wait("#dst-chips .bl-chip__remove")
+				realKey(p.tab, "Escape", "Escape", 27)
+				p.waitFor("the list closes", `document.getElementById('dst-menu').hidden`)
+			}, "", "#dst-chips .bl-chip__remove", `document.getElementById('dst-chips').hidden`},
+		} {
+			cases = append(cases, stillCase{fmt.Sprintf("%d px, %s", w, c.name), at(c.open), ".sode__boxes", c.press, c.until})
+		}
+	}
+	stillRun(t, cases)
+}
+
+// Presets and History are under the boxes' own area, which is as high as what it holds. So a press moves them up and
+// down, never sideways, and an empty area takes no room.
+func TestChromeUnderBoxesMovesOnlyDown(t *testing.T) {
+	b := startBrowser(t)
+	composerFitSetup(t, b)
+	sizeTo(b, 1440, 900)
+	b.waitFor("the results go", `!document.querySelector('#result .sode__banner') || (document.querySelector('#result .sode__banner-x').click(), false)`)
+	b.eval(`(() => { const c = document.getElementById('clear-all'); if (!c.disabled) c.click(); return true; })()`)
+	places := func(when string) (sides string, top float64) {
+		b.t.Helper()
+		laidOut(b)
+		r := b.eval(`(() => {
+			const all = ['#patch-view [data-presets]', '#history-bar', '#history'].map((s) => document.querySelector(s).getBoundingClientRect());
+			return [all.map((r) => r.left.toFixed(1) + '+' + r.width.toFixed(1)).join(), all[0].top + scrollY];
+		})()`).([]any)
+		return r[0].(string), r[1].(float64)
+	}
+	sides, empty := places("empty")
+	if gap := b.eval(`document.querySelector('#patch-view [data-presets]').getBoundingClientRect().top - document.querySelector('.sode__boxes').getBoundingClientRect().bottom`).(float64); gap > 4*16 {
+		t.Errorf("with empty boxes there is a blank band of %.1f px over Presets", gap)
+	}
+	pickBoth(b)
+	for i := range 3 {
+		got, top := places("filled")
+		if got != sides {
+			t.Errorf("%d destinations added: Presets and History are at %s, want %s", i, got, sides)
+		}
+		if top <= empty {
+			t.Errorf("%d destinations added: Presets are at %.1f px, want under the routes, below %.1f px", i, top, empty)
+		}
+		popTyped(b, "dst", []string{"DSM4", "DSM5", "TX 2"}[i])
+		b.eval(`document.getElementById('dst-add').click(); true`)
+		b.waitFor("one more destination", fmt.Sprintf(`document.querySelectorAll('#dst-chips .bl-chip__remove').length === %d`, i+1))
+		realKey(b, "Escape", "Escape", 27)
+		b.waitFor("the list closes", `document.getElementById('dst-menu').hidden`)
+	}
+	if got := b.eval(`(() => { const u = [...document.querySelectorAll('.sode__below, .sode__below *:not(.sode__bar, .sode__bar *)')]; return u.filter((n) => /auto|scroll/.test(getComputedStyle(n).overflowY)).length; })()`); got != 0.0 {
+		t.Errorf("%v parts under the boxes scroll", got)
+	}
+	b.eval(`document.getElementById('clear-all').click(); true`)
+	if got, top := places("cleared"); got != sides || math.Abs(top-empty) > 0.5 {
+		t.Errorf("after Clear, Presets are at %s, %.1f px, want %s, %.1f px", got, top, sides, empty)
+	}
+	b.check()
 }
 
 func TestChromeButtonsStayInPlaceFilters(t *testing.T) {

@@ -1,7 +1,7 @@
 // The Presets dialog (presetdialog.js): its pure parts.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { freeName, dropRoute, unsavedGate, listMove, presetRows, evenCols, swatchGrid, NEW_NAME } from '../presetdialogrules.js';
+import { freeName, dropRoute, unsavedGate, listMove, presetRows, NEW_NAME } from '../presetdialogrules.js';
 
 test('freeName: the name, else the name with 2, 3 and so on, case ignored and at most 32 characters', () => {
   assert.equal(freeName('Studio', []), 'Studio');
@@ -74,25 +74,4 @@ test('presetRows: a search keeps the rank order', () => {
     rows.map((r) => r.ref),
     ['global:a', 'user:b'],
   );
-});
-
-test('evenCols: rows of swatches split as evenly as they can, at most nine to a row', () => {
-  assert.equal(evenCols(0), 1);
-  assert.equal(evenCols(1), 1);
-  assert.equal(evenCols(9), 9);
-  assert.equal(evenCols(10), 5);
-  assert.equal(evenCols(16), 8);
-  assert.equal(evenCols(17), 9);
-  assert.equal(evenCols(18), 9);
-  assert.equal(evenCols(19), 7);
-  assert.equal(evenCols(64), 8);
-});
-
-test('swatchGrid: an odd count in two rows puts the first swatch alone, two rows high, as on the main page', () => {
-  assert.deepEqual(swatchGrid(17), { cols: 9, odd: true }, '1 tall, then 8 and 8');
-  assert.deepEqual(swatchGrid(11), { cols: 6, odd: true });
-  assert.deepEqual(swatchGrid(16), { cols: 8, odd: false });
-  assert.deepEqual(swatchGrid(9), { cols: 9, odd: false }, 'one row: no tall swatch');
-  assert.deepEqual(swatchGrid(1), { cols: 1, odd: false });
-  assert.deepEqual(swatchGrid(19), { cols: 7, odd: false }, 'three rows: no tall swatch');
 });

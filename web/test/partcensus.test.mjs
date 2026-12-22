@@ -85,8 +85,8 @@ const LEVEL_PROPS = (p) =>
 const LEVEL_ALLOW = {
   'base.css .sode__picker .sode__levels--odd > .sode__pick:first-child height': 'the tall cell of an odd level count (0 or V), two rows high (O2)',
   'base.css .sode__bar--odd > .sode__slot:first-child height': 'the tall cell of an odd level count in a level bar (O2)',
-  'desktop.css .sode__box--levels .sode__lpick min-width': "a main page pick is the pick width, which is the box's --sode-level-size",
-  'desktop.css .sode__box--levels .sode__lpick width': 'the pick stays square when its label has two digits',
+  'desktop.css .sode__group--levels .sode__lpick min-width':
+    'a main page pick gets narrower than the swatch, down to 1.5rem, so the picks fit under the Levels box',
   'desktop.css .sode__picker .sode__levels--odd > .sode__lpick:first-child height': 'the tall cell of an odd level count (O2)',
   'mobile.css .sode-m__picks .sode__lpick min-width': 'a phone pick is a touch target as wide as its column',
   'mobile.css .sode-m__picks .sode__lpick width': 'a phone pick is a touch target as wide as its column',
@@ -101,12 +101,11 @@ test('only sodeparts.css sets the size, fill and ink of a level swatch, but for 
 
 // The places that give the swatch another size: each is a container, and its size is a kit length.
 const SIZE_ALLOW = {
-  'desktop.css .sode__box--levels .sode__levels': 'the main page composer (a kept look): the pick size of the tall boxes',
+  'base.css .sode-preview__levels':
+    'a route in a take Confirm, the Save as preset dialog or a preset: small swatches in even rows, the History strip size (owner, 2026-12-22)',
   'gridpanel.css .sode-gridpanel__levels': 'the Grid panel picks, two rows as high as Take beside them',
   'history.css .sode__hist-bar > .sode__bar':
     'a History level strip: two rows one control high with no side room (--sode-level-pad), and at a narrow width a small mark with no number',
-  'history.css .sode-presets__routes .sode-preview__levels':
-    'a preset route in view in the Presets dialog: small swatches in even rows, the History strip size (owner, 2026-12-22)',
   'log.css .sode-log__table': "a Communication Log row is the kit's compact row: the swatch keeps a space above and below it",
   'mobile.css .sode-m__picks': 'a phone pick is a touch target, as high as a control',
 };

@@ -193,12 +193,15 @@
 }
 .sode-lock__state {
   margin: 0;
+  flex: none;
   min-height: 1.5em; /* the digit count appears without moving the pad */
 }
-/* One height for the dots and for the words that take their place, so the pad never moves. */
+/* One height for the dots and for the words that take their place, so the pad never moves.
+   Only the pad gives up height in a short window: a line that shrinks has another height with words in it. */
 .sode-lock__dots {
   align-items: center;
   display: flex;
+  flex: none;
   font-size: 1.375rem;
   height: 2.2rem;
   justify-content: center;
@@ -206,6 +209,7 @@
   padding-inline-start: 0.5rem; /* as the site name's: the dots are centred */
 }
 .sode-lock__msg {
+  flex: none;
   margin: 0;
   min-height: max(1.5em, 1lh); /* a line of text in it does not move the pad */
 }
@@ -253,6 +257,9 @@
   position: fixed;
   top: calc(var(--bl-space-4) + var(--sode-down-h, 0px));
   z-index: var(--bl-z-sticky);
+}
+.sode-lock__who.is-menu {
+  z-index: var(--bl-z-dropdown);
 }
 [data-layout="phone"] .sode-lock__who {
   top: calc(var(--sode-head-h, 3rem) + var(--bl-space-3) + var(--sode-down-h, 0px));

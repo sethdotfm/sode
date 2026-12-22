@@ -231,7 +231,7 @@
   order: 3;
 }
 
-/* The staged list is in the band under the patch boxes, which scrolls it (desktop.css). */
+/* The staged list under the patch boxes. */
 .sode__staged {
   align-self: stretch;
   display: flex;

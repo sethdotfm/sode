@@ -1,4 +1,4 @@
-// Hide History centres the patch row (the three groups, Source to Clear) on the viewport (docs/agents/web-layout.md).
+// Hide History centres the patch row (the Grid button to Clear) on the viewport (docs/agents/web-layout.md).
 import { centreNudge } from './hidehistoryrules.js';
 
 const root = document.documentElement;
@@ -18,7 +18,7 @@ function floorOf(sode, view) {
 function update() {
   const sode = document.querySelector('.sode');
   const view = document.getElementById('patch-view');
-  const row = document.querySelector('.sode__boxes');
+  const row = document.querySelector('.sode__composer');
   const src = document.getElementById('src');
   if (!sode || !view || !row || !src) return;
   const cs = getComputedStyle(view);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { previewModel, headParts, plural, nowRows } from '../previewrules.js';
+import { previewModel, headParts, plural, nowRows, evenCols, swatchGrid } from '../previewrules.js';
 
 // A route as an adapter gives it: ends are ids, the rest is what the table shows.
 const route = (dst, will, now) => ({ dst, key: dst, will, now });
@@ -115,4 +115,25 @@ test('nowRows: a source not known or nothing routed has no id', () => {
       { id: null, levels: [3], show: 'Snull' },
     ],
   );
+});
+
+test('evenCols: rows of swatches split as evenly as they can, at most nine to a row', () => {
+  assert.equal(evenCols(0), 1);
+  assert.equal(evenCols(1), 1);
+  assert.equal(evenCols(9), 9);
+  assert.equal(evenCols(10), 5);
+  assert.equal(evenCols(16), 8);
+  assert.equal(evenCols(17), 9);
+  assert.equal(evenCols(18), 9);
+  assert.equal(evenCols(19), 7);
+  assert.equal(evenCols(64), 8);
+});
+
+test('swatchGrid: an odd count in two rows puts the first swatch alone, two rows high, as on the main page', () => {
+  assert.deepEqual(swatchGrid(17), { cols: 9, odd: true }, '1 tall, then 8 and 8');
+  assert.deepEqual(swatchGrid(11), { cols: 6, odd: true });
+  assert.deepEqual(swatchGrid(16), { cols: 8, odd: false });
+  assert.deepEqual(swatchGrid(9), { cols: 9, odd: false }, 'one row: no tall swatch');
+  assert.deepEqual(swatchGrid(1), { cols: 1, odd: false });
+  assert.deepEqual(swatchGrid(19), { cols: 7, odd: false }, 'three rows: no tall swatch');
 });

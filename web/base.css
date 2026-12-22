@@ -281,8 +281,8 @@
   gap: var(--bl-space-4);
 }
 /* A Protect or Router lock (protects.js): the badge is beside its level strip when its words fit on one line, else
-   over the strip, so the words show first in the band under the boxes. In a narrow column the badge beside the strip had one word on each line, and its pill made a
-   circle that cut the words. Its words wrap only when the badge is alone on its line. Free sits under the badge, on
+   over the strip, so the words show first. In a narrow column the badge beside the strip had one word on each line, and
+   its pill made a circle that cut the words. Its words wrap only when the badge is alone on its line. Free sits under the badge, on
    its left edge. */
 .sode__route.sode__hold {
   align-items: flex-end;
@@ -506,10 +506,16 @@
   flex-direction: column;
   gap: var(--bl-space-2);
 }
+/* Small swatches, the History bar's size, so a long take stays easy to scan. preview.js gives the column count
+   (--sode-swatch-cols), so the rows are even. A cell with less room (a phone at Scale 150) wraps them sooner. */
 .sode-preview__levels {
-  display: flex;
-  flex-wrap: wrap;
+  --sode-level-size: calc((var(--bl-control-h) - var(--bl-space-1)) / 2);
+  --sode-level-pad: 0;
+  display: grid;
   gap: var(--bl-space-1);
+  grid-template-columns: repeat(auto-fit, var(--sode-level-size));
+  max-width: 100%;
+  width: calc((var(--sode-level-size) + var(--bl-space-1)) * var(--sode-swatch-cols, 9) - var(--bl-space-1));
 }
 .sode-preview__srcs > div {
   align-items: center;
@@ -671,6 +677,10 @@
   position: sticky;
   top: var(--sode-down-h, 0px);
   z-index: 1;
+}
+/* The list is inside this stacking context, so it lifts over the Not saved banner and the Save bar while it is open. */
+.sode__toc:has(.sode__found:not([hidden]), #settings-find-none:not([hidden])) {
+  z-index: var(--bl-z-dropdown);
 }
 .sode__find {
   position: relative;
@@ -1573,14 +1583,15 @@
   padding: 0 var(--bl-space-3);
   text-align: left;
 }
-/* Two slots of one width, whatever they hold, so a press on Last or Next moves and resizes neither. Both boxes end them
-   at the box's right edge. */
+/* Every slot of the row has one width (--sode-last-w, desktop.css), whatever it holds, so a press on Last or Next moves
+   and resizes nothing. Each box ends its slots at its right edge. */
 :root:not([data-layout="phone"]) .sode__box-head > [data-last] {
   display: grid;
-  flex: 1 1 10rem;
+  flex: none;
   gap: var(--bl-space-3);
-  grid-template-columns: repeat(2, minmax(0, 12rem));
-  justify-content: end;
+  grid-auto-columns: var(--sode-last-w);
+  grid-auto-flow: column;
+  margin-left: auto;
   min-height: var(--bl-control-h-sm);
 }
 /* The name takes the room that is left, and an ellipsis cuts it. The tip has all of it (cutOff, tooltip.js). */
