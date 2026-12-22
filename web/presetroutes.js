@@ -29,7 +29,10 @@ const ROUTE_DRAW = {
     bar.style.setProperty('--sode-swatch-cols', String(g.cols));
     // The level bar's odd rule (base.css sode__bar--odd): the first swatch is two rows high.
     bar.classList.toggle('sode__bar--odd', g.odd);
-    for (const s of bar.children) s.classList.add('sode-level--sm');
+    for (const s of bar.children) {
+      s.classList.add('sode-level--sm');
+      s.classList.toggle('sode-level--two', s.textContent.length > 1);
+    }
     return bar;
   },
 };

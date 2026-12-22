@@ -215,6 +215,9 @@ func TestChromePresetsDialogSmallLevels(t *testing.T) {
 	if wall.Tall < 2*wall.Other {
 		t.Errorf("level 1 is %.1f px high and the others %.1f px; want it two rows high", wall.Tall, wall.Other)
 	}
+	if n := b.eval(`[...document.querySelectorAll('#presets .sode-presets__routes tbody tr:first-child .sode-level')].filter((s) => (s.textContent.length > 1) !== s.classList.contains('sode-level--two')).length`); n != float64(0) {
+		t.Errorf("%v swatches have the two-digit mark wrong", n)
+	}
 	if wall.OffMid > 1 {
 		t.Errorf("a swatch number is %.1f px off the middle", wall.OffMid)
 	}

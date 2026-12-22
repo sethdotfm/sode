@@ -410,9 +410,9 @@ export const ALLOW = [
     name: 'Level swatch',
     file: /^sodeparts\.css$/,
     sel: /^(button)?\.sode-level(__mark)?\b/,
-    prop: /^(appearance|background|border|color|font-family|font-size|font-variant-numeric|font-weight|line-height|text-box)$/,
-    max: 17,
-    why: "sode-level, the one level swatch: square, flat, no rim, in the level's color from the Level colors setting when on and a stripe when off, its number in black or white ink by contrast. sode-level--sm, the small swatch of a preset route in view, is regular weight in a smaller size, its digits trimmed to their cap height so they sit in the middle (owner, 2026-12-22)",
+    prop: /^(appearance|background|border|color|font-family|font-size|font-variant-numeric|font-weight|letter-spacing|line-height|text-box)$/,
+    max: 18,
+    why: "sode-level, the one level swatch: square, flat, no rim, in the level's color from the Level colors setting when on and a stripe when off, its number in black or white ink by contrast. sode-level--sm, the small swatch of a preset route in view, is regular weight in a smaller size, its digits trimmed to their cap height so they sit in the middle; a two-digit number there has its digits drawn closer (owner, 2026-12-22)",
     ref: 'ADR 0015, Sode owns two visual parts (O2); KIT-FEEDBACK.md: No level button, and no ink token for text on a signal color; owner 2026-12-22: the small level chips are off center, drop the bold',
   },
   {

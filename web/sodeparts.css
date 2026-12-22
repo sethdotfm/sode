@@ -191,6 +191,14 @@
   font-weight: var(--bl-weight-normal);
   text-box: trim-both cap alphabetic;
 }
+/* A two-digit number in a small swatch has little room, so its digits are drawn closer. The thin 1 and the heavy 0 then
+   look right of the middle, so the number moves back by 0.1em (measured on the ink at 2x, owner, 2026-12-22). */
+.sode-level--sm.sode-level--two > .sode-level__num {
+  left: -0.1em;
+  letter-spacing: -0.08em;
+  margin-right: -0.08em;
+  position: relative;
+}
 button.sode-level {
   cursor: pointer;
 }
