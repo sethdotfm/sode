@@ -438,16 +438,17 @@ type inMsg struct {
 	Name         string                    `json:"name"`         // userSignOutAll, profileSave, profileGet
 	Old          string                    `json:"old"`
 	New          string                    `json:"new"`
-	Remove       bool                      `json:"remove"`   // userSetPin: remove my PIN
-	KeyName      string                    `json:"keyName"`  // keyCreate, keyCreateFor
-	KeyID        string                    `json:"keyId"`    // keyRevoke, keyRevokeAny
-	Expires      int64                     `json:"expires"`  // key expiry, unix ms; 0 = never
-	Owner        *keyOwner                 `json:"owner"`    // keyCreateFor, keyRevokeAll
-	Panel        string                    `json:"panel"`    // panelAlarm: the panel id
-	Action       string                    `json:"action"`   // panelAlarm: clear | stop
-	Instance     string                    `json:"instance"` // panelAlarm: the watched device, empty for a whole panel
-	MyClient     *myClientReq              `json:"client"`   // myClientSave
-	Approval     *approvalReq              `json:"approval"` // an Approval in person for this one message
+	Remove       bool                      `json:"remove"`    // userSetPin: remove my PIN
+	KeyName      string                    `json:"keyName"`   // keyCreate, keyCreateFor
+	Assistant    *assistantReq             `json:"assistant"` // keyCreate: make an assistant key
+	KeyID        string                    `json:"keyId"`     // keyRevoke, keyRevokeAny
+	Expires      int64                     `json:"expires"`   // key expiry, unix ms; 0 = never
+	Owner        *keyOwner                 `json:"owner"`     // keyCreateFor, keyRevokeAll
+	Panel        string                    `json:"panel"`     // panelAlarm: the panel id
+	Action       string                    `json:"action"`    // panelAlarm: clear | stop
+	Instance     string                    `json:"instance"`  // panelAlarm: the watched device, empty for a whole panel
+	MyClient     *myClientReq              `json:"client"`    // myClientSave
+	Approval     *approvalReq              `json:"approval"`  // an Approval in person for this one message
 	approver     *config.User              // approve sets it after it checks the Approval's PIN
 	Router       string                    `json:"router"`  // setupRouter: the address typed; routerUses and uptime: the router UID
 	Routers      []string                  `json:"routers"` // protectClearAll: the router UIDs to act on; none is every router

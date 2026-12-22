@@ -252,6 +252,9 @@
   flex: none;
   white-space: nowrap;
 }
+.sode__hist-ai:not(:first-child) {
+  margin-inline-start: var(--bl-space-2);
+}
 .sode__hist-more {
   display: flex;
   justify-content: center;

@@ -133,6 +133,7 @@ export const WHY_LABEL = {
   guestApi: 'Guest API access changed',
   keylessScopes: 'Keyless API access changed',
   logApiReads: 'Log reads through the API changed',
+  assistantTakes: 'Assistant takes changed',
   apiLimits: 'API limits changed',
   requireHttps: 'Require HTTPS changed',
   panelCreate: 'Panel made',

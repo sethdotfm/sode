@@ -36,6 +36,7 @@ import './homekey.js';
 import './themekey.js';
 import { bigScrollAll } from './bigscroll.js';
 import { pullToLoad } from './widgets.js';
+import { aiBadge } from './aibadge.js';
 import { panelsBar } from './panelsbar.js';
 
 panelsBar(document.querySelector('.sode-log__head'));
@@ -389,6 +390,7 @@ function row(e, fresh = false) {
       'td',
       'sode-log__why',
       why ? el('span', 'sode-log__why-text', why) : '',
+      e.assistant ? aiBadge('sode-log__why-part') : '',
       e.by ? el('span', 'bl-text-muted sode-log__why-part', e.by) : '',
       e.note ? el('span', 'bl-text-muted sode-log__why-part', e.note) : '',
       e.kind === 'server' && e.err ? el('span', 'bl-text-muted sode-log__why-part', e.err) : '',

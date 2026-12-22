@@ -114,7 +114,10 @@ type apiKey struct {
 	LastUsed time.Time `json:"lastUsed,omitzero"`
 	Count    int       `json:"count"`
 	Expires  time.Time `json:"expires,omitzero"` // zero = never
-	public   bool      // a Public panel's page key (panelpublic.go): its name says nothing about the instance
+	// Assistant marks a user's assistant key (assistantkey.go): it acts as the user with Scopes only.
+	Assistant bool     `json:"assistant,omitempty"`
+	Scopes    []string `json:"scopes,omitempty"`
+	public    bool     // a Public panel's page key (panelpublic.go): its name says nothing about the instance
 }
 
 func (k *apiKey) subject() string { return "key:" + k.ID }
@@ -310,6 +313,11 @@ func (s *keyStore) create(o keyOwner, name string, expires time.Time, max int, f
 }
 
 func (s *keyStore) createWith(secret string, o keyOwner, name string, expires time.Time, max int, fp, sess string) (string, apiKey, error) {
+	return s.createWithRec(secret, o, name, expires, max, fp, sess, nil)
+}
+
+// set, if not nil, fills more of the record before it is stored.
+func (s *keyStore) createWithRec(secret string, o keyOwner, name string, expires time.Time, max int, fp, sess string, set func(*apiKey)) (string, apiKey, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
 		return "", apiKey{}, errors.New("a key needs a key name")
@@ -342,6 +350,9 @@ func (s *keyStore) createWith(secret string, o keyOwner, name string, expires ti
 		return "", apiKey{}, fmt.Errorf("%s already has %d keys, the most %s can have. Revoke a key first", o.Name, max, who)
 	}
 	k := apiKey{ID: hex.EncodeToString(id), Owner: o, Name: name, Created: time.Now().UTC(), Expires: expires}
+	if set != nil {
+		set(&k)
+	}
 	s.recs = append(s.recs, keyRec{apiKey: k, Hash: keyHash(secret), PinFP: fp, Sess: sess})
 	s.mu.Unlock()
 	s.save()

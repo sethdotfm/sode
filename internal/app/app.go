@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"maps"
+	"net/http"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -21,6 +22,9 @@ import (
 // stays; clients get a new hello, since the address is in it.
 // Fields from mu down to sessionsAt are guarded by mu, as are the fields of each router unit.
 type App struct {
+	// mcpMux: the /api/v1 routes that MCP tools call (mcp.go apiMux).
+	mcpOnce sync.Once
+	mcpMux  http.Handler
 	// first: the unit of the first router of the settings, the default router (routerunit.go firstUnit). A reorder, or a
 	// removal of the first router, points it at the unit of the new first router (syncUnitsMu). A restore can give the
 	// first router a new UID; then that unit takes the UID (renameFirstMu). routers: every router unit

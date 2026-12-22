@@ -34,6 +34,8 @@ type Sent struct {
 	Hex     string    `json:"hex"`
 	Note    string    `json:"note,omitempty"`  // events: the detail (a count, an address)
 	AckMs   float64   `json:"ackMs,omitempty"` // how long the router took to ACK
+	// Assistant: an `api` row an assistant key caused (ADR 0016).
+	Assistant bool `json:"assistant,omitempty"`
 	// Router messages and link events only; as on Entry.
 	Router      string `json:"router,omitempty"`
 	RouterTitle string `json:"routerTitle,omitempty"`

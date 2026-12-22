@@ -48,7 +48,8 @@
     "rateLimit": 600,
     "takeCap": 4,
     "guestEnabled": false,
-    "logReads": false
+    "logReads": false,
+    "assistantTakes": false
   },
   "guestRole": "standard",
   "publicPanels": true,

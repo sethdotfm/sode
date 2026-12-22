@@ -58,6 +58,7 @@ api:
     takeCap: 4
     guestEnabled: false
     logReads: false
+    assistantTakes: false
 guestRole: standard
 guestApiScopes:
     - names

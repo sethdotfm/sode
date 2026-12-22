@@ -178,6 +178,9 @@ _Avoid_: log in, log out, unlock (for a user's session)
 **API client**:
 A named, non-person actor that uses Sode's API with an API key, such as a button panel app. Its name is what History shows in place of a user's name. Managing API clients is an advanced setting.
 
+**Assistant key**:
+A user's API key for an AI assistant. It acts as its user, but has only the scopes that the user ticked. By default it can read and change panels, and cannot take or protect. Take and Protect also need Assistant takes in Settings. History and the Communication Log mark what it does with an AI badge. Only an assistant key can use the MCP endpoint.
+
 **API key**:
 The secret an API client or a user sends over the API to prove who it is. Sode shows it one time, when it is created, and keeps only a hash. Each key has a key name, such as "Panel 21", and History shows the actor with it, like "Seth (Panel 21)". A user's key dies with their PIN. A session token is a different thing: it belongs to a user's sign-in.
 

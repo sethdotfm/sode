@@ -23,6 +23,8 @@ type Actor struct {
 	Key   string `json:"key,omitempty"`
 	Owner string `json:"owner,omitempty"`
 	Via   string `json:"via,omitempty"`
+	// Assistant: the key was an assistant key (ADR 0016).
+	Assistant bool `json:"assistant,omitempty"`
 }
 
 // Entry is one History entry: a take, an External or a Protect.

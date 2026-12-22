@@ -1,6 +1,7 @@
 {
   "cfg": {
     "api": {
+      "assistantTakes": false,
       "guestEnabled": false,
       "logReads": false,
       "rateLimit": 600,
@@ -282,7 +283,7 @@
   "users": [],
   "version": "*",
   "versions": {
-    "api": "fc5cc2998fed3c75",
+    "api": "e86e61ed7cd5033e",
     "autoLockMinutes": "af63ad4c86019caf",
     "browserDefaults": "e9bf8c83b0adf251",
     "confirmEnter": "b5fae2c14238b978",

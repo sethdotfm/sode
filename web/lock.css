@@ -628,6 +628,13 @@
   flex-direction: column;
   min-width: 0;
 }
+.sode__key-name {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bl-space-2);
+  min-width: 0;
+}
 .sode__secret {
   display: flex;
   flex-direction: column;

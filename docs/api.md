@@ -11,6 +11,7 @@ The API is always on. An Administrator sets these in Settings > Access > API:
 - *Keyless API*: lets a call with no key in. Such a call gets only the *Keyless scopes* and Guest Rights. Guest role never applies to it.
 - *Keyless scopes*: what a call with no key can use. A change is a Critical action, so it needs a PIN recheck.
 - *Log API reads*: one Communication Log row for every read. Off keeps the log to commands, refusals and key events.
+- *Assistant takes*: lets an assistant key use the `take` and `protect` scopes that it holds. Off (the default) keeps every assistant key away from takes and Protects.
 
 ## Keys
 
@@ -21,6 +22,7 @@ History and the Communication Log show the actor with the key name, for example 
 Two kinds of owner:
 
 - **A user's key** acts as that user, with that user's rights and Me presets, and no narrowing. A user makes it in Settings > My user > **My API keys**, a dialog next to Change my PIN. It asks for the user's own PIN, in the same pool and with the same waits as Change my PIN. It dies when the user changes their PIN, is renamed or is removed (ADR 0003), the same moment their session tokens die. Revoke and expiry end it too.
+- **An assistant key** is a user's key for an AI assistant. It acts as that user, with the user's rights, but has only the scopes that the user ticked when they made it (ADR 0016). The default is `names`, `tally`, `protected`, `status`, `presets`, `history`, `layouts`, `panels` and `panelsmanage`. `take` and `protect` work only while Assistant takes (`api.assistantTakes`, Settings > Access > API) is on. It is off by default. History entries have `actor.assistant` and `api` log rows have `assistant` when an assistant key made them. It dies with its user's PIN, as a user's key does. Only an assistant key can use `POST /mcp`.
 - **An API client's key** carries the client's own rights and scopes. An administrator makes a client and its keys in Manage users, on the API clients tab. Changing a user's PIN does not touch it. It ends on revoke, expiry, or removing or renaming its client.
 
 Per owner, a user can hold 50 keys and an API client 200. One more is refused with a message that names the cap; revoke a key first. No setting or preset changes these caps. An administrator lists every key and revokes one or all keys of an owner. Sode closes a stream open on a key that is revoked, expires or loses its owner. The Communication Log's disconnect row says why.
@@ -189,6 +191,29 @@ Panels use the same scopes, rate limit and errors as every other call. A panel t
 
 There are no settings, users, keys or lock endpoints.
 
+## MCP
+
+`POST /mcp` speaks the Model Context Protocol (Streamable HTTP) for an AI assistant. It needs an assistant key: any other key gets 403 `assistant_key_needed`. Send one JSON-RPC 2.0 message for each request. Sode answers with JSON and never opens a stream. A message with no `id` gets 202 with no body. The methods are `initialize`, `ping`, `tools/list` and `tools/call`.
+
+Each tool sends one call to another route of this API with the same key. So the scope, Rights and rate limit of that route apply. A refusal is a tool result with `isError` true and Sode's answer as its text. `tools/list` gives only the tools whose scope the key has.
+
+| Tool | Route | Scope |
+|---|---|---|
+| `sode_status` | `GET /status` | `status` |
+| `sode_routers` | `GET /routers` | any |
+| `sode_names` | `GET /names` | `names` |
+| `sode_tally` | `GET /tally` | `tally` |
+| `sode_presets` | `GET /presets` | `presets` |
+| `sode_history` | `GET /history` | `history` |
+| `sode_list_panels`, `sode_get_panel` | `GET /panels`, `GET /panels/{id}` | `panels` |
+| `sode_create_panel`, `sode_update_panel` | `POST /panels`, `PUT /panels/{id}` | `panelsmanage` |
+| `sode_panel_link` | `GET /panels/{id}` | `panels` |
+| `sode_take` | `POST /takes` | `take`, and Assistant takes on |
+
+`sode_panel_link` gives `<base>/panels/<slug or id>`. Without `base`, it uses the address that the MCP request came to. When that is localhost, send the address that phones and tablets use.
+
+To connect Claude Code: `claude mcp add --transport http sode https://<Sode address>/api/v1/mcp --header "Authorization: Bearer <assistant key>"`. Other AI apps take the same address and header in their connector settings. Put the key in those settings, never in a chat.
+
 ## Errors
 
 `GET /names`, `/tally`, `/protected` and `/panels/{id}` send an `ETag` (a hash of the body that caller gets). Send it as `If-None-Match` and an unchanged answer is 304 with no body.
@@ -206,6 +231,7 @@ Every error is `{"error":{"code","message"}}`. A 401 carries `WWW-Authenticate: 
 | 401 | `invalid_setup` | A setup link that was used, expired or replaced | Make a new setup link |
 | 403 | `network_not_allowed` | A panel's key used from outside its allowed networks | Use the key from an allowed network, or change the list |
 | 403 | `scope` | The key lacks the scope this path needs | Add the scope to the client |
+| 403 | `assistant_key_needed` | A call to `POST /mcp` with a key that is not an assistant key | Make an assistant key in My user |
 | 403 | `cross_site` | A call with no key, not a GET, that another site could send: `Sec-Fetch-Site: cross-site`, an `Origin` of another host, or a body that is not `application/json` | Send `Content-Type: application/json` from an app or from Sode's own pages |
 | 403 | `outside_rights` | A route or preset is outside the key's rights; nothing was sent | Change the request or the rights |
 | 403 | `host_not_allowed` | `SODE_ALLOWED_HOSTS` is set and the request named another host | Use one of the allowed host names |

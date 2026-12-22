@@ -4,7 +4,8 @@ import { el, on, onMsg, wsSend, sentence, LINK_DOWN } from './core.js';
 import { modal } from './modal.js';
 import { createReq, expiryFrom, keyNameProblem } from './keyrules.js';
 import { keyRow, secretNode } from './keyview.js';
-import { btn, field } from './formbits.js';
+import { btn, field, check } from './formbits.js';
+import { ASSISTANT_SCOPES, ASSISTANT_DEFAULT, mcpAddress, scopesProblem } from './assistantrules.js';
 import { pinShow, hidePin } from './pinshow.js';
 import { focusBox } from './dialogkeys.js';
 import { tone } from './tones.js';
@@ -20,6 +21,36 @@ const list = el('div', 'sode__key-list');
 const shown = el('div');
 const note = el('div', { class: tone('error', 'note'), role: 'alert', hidden: true });
 const makeBtn = btn('bl-btn--ok', 'Make key');
+
+// An assistant key (ADR 0016). The scopes go back to the strict default when the dialog closes or makes a key.
+const scopeChecks = ASSISTANT_SCOPES.map((s) => {
+  const c = check(s.text);
+  c.input.dataset.scope = s.id;
+  return c;
+});
+const scopeGroup = el(
+  'div',
+  { hidden: true, id: 'mykey-assistant-scopes' },
+  el(
+    'div',
+    'bl-field sode__field',
+    el('span', { class: 'bl-field__label sode__label', id: 'mykey-scopes-label' }, 'Assistant scopes'),
+    el('div', { class: 'sode__scopes', role: 'group', 'aria-labelledby': 'mykey-scopes-label' }, ...scopeChecks.map((c) => c.label)),
+    el(
+      'span',
+      'bl-hint sode__hint',
+      `Put the key and the MCP (Model Context Protocol) address ${mcpAddress(location.origin)} in the connector settings of the AI app. Do not put the key in a chat. The Take and Protect scopes also need Assistant takes in Settings > Access > API.`,
+    ),
+  ),
+);
+const assistant = check('Assistant key (for an AI assistant)', { id: 'mykey-assistant', onChange: (on) => (scopeGroup.hidden = !on) });
+const ticked = () => scopeChecks.filter((c) => c.input.checked).map((c) => c.input.dataset.scope);
+function resetAssistant() {
+  assistant.input.checked = false;
+  scopeGroup.hidden = true;
+  for (const c of scopeChecks) c.input.checked = ASSISTANT_DEFAULT.includes(c.input.dataset.scope);
+}
+resetAssistant();
 
 const dlg = modal({
   titleId: 'mykeys-title',
@@ -39,6 +70,8 @@ const dlg = modal({
       field('mykey-name', 'Key name', nameIn),
       field('mykey-expires', 'Expires (optional)', expIn),
       field('mykey-pin', 'Your PIN', pinShow(pinIn)),
+      assistant.label,
+      scopeGroup,
     ),
     note,
     ,
@@ -64,6 +97,7 @@ function closeKeys() {
   isOpen = false;
   shown.replaceChildren(); // the one-time key goes with the dialog
   for (const i of [nameIn, expIn, pinIn]) i.value = '';
+  resetAssistant();
   hidePin(pinIn);
   say('');
   seq++;
@@ -96,11 +130,13 @@ makeBtn.addEventListener('click', () => {
   say('');
   const problem = keyNameProblem(nameIn.value);
   if (problem) return say(problem);
+  const scopes = assistant.input.checked ? ticked() : undefined;
+  if (scopes && scopesProblem(scopes)) return say(scopesProblem(scopes));
   if (!pinIn.value) return say('Enter your PIN.');
   const exp = expiryFrom(expIn.value, Date.now());
   if (exp.error) return say(exp.error);
   const id = ++seq;
-  if (!wsSend(createReq({ name: nameIn.value, pin: pinIn.value, expires: exp.ms, id }))) return say(LINK_DOWN);
+  if (!wsSend(createReq({ name: nameIn.value, pin: pinIn.value, expires: exp.ms, id, scopes }))) return say(LINK_DOWN);
   makeBtn.disabled = true;
 });
 onMsg('keyCreateResult', (m) => {
@@ -109,6 +145,7 @@ onMsg('keyCreateResult', (m) => {
   pinIn.value = '';
   if (!m.ok) return say(m.err);
   nameIn.value = expIn.value = '';
+  resetAssistant();
   shown.replaceChildren(secretNode(m.key));
   load();
 });

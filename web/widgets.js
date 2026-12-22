@@ -1,6 +1,8 @@
 // Widgets both layouts build the same way; each layout passes its own elements.
 
 import { byText } from './lockrules.js';
+import { byAssistant } from './assistantrules.js';
+import { aiBadge } from './aibadge.js';
 import { el, S, needsLink, numText, srcItem, dstItem, tallyText, chevron, icon, routerData, setTip } from './core.js';
 import { viaMark } from './viaview.js';
 import { listStep, addClick, pickOrAdd, keyLabel } from './keys.js';
@@ -596,7 +598,9 @@ export { lockout } from './lockout.js';
 export { trapDialog } from './dialogkeys.js';
 
 // Who made a take: a configured user (never an address; ext and found entries have none) and the panel page.
+// An assistant key's take also gets the AI badge.
 export function byLabel(x) {
   const text = byText(x, S.userNames);
-  return text ? el('span', 'bl-hint sode__hist-by', text) : null;
+  const ai = byAssistant(x) ? aiBadge('sode__hist-ai') : null;
+  return text || ai ? el('span', 'bl-hint sode__hist-by', text || null, ai) : null;
 }
