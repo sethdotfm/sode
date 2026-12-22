@@ -63,8 +63,8 @@ func TestChromeGridPanelPhone(t *testing.T) {
 	})()`).(string)
 	var top, cols, rows int
 	fmt.Sscanf(shown, "%d,%d,%d", &top, &cols, &rows)
-	if top > 104 || cols < 5 || rows < 10 {
-		t.Errorf("grid at top %dpx shows %d by %d crosspoints, want the title and one band over it and at least 5 by 10", top, cols, rows)
+	if top > 120 || cols < 5 || rows < 10 {
+		t.Errorf("grid at top %dpx shows %d by %d crosspoints, want the title, one band and the status row over it and at least 5 by 10", top, cols, rows)
 	}
 	b.waitFor("the title shows with More closed", `(() => { const t = document.getElementById('panel-title'); const r = t.getBoundingClientRect(); return t.textContent === 'Phone grid' && r.height > 0 && r.bottom <= document.querySelector('.sode-gridpanel__scroll').getBoundingClientRect().top; })()`)
 	cursorShown := `getComputedStyle(document.querySelector('.sode-gridpanel__cursor')).display !== 'none'`
@@ -80,6 +80,7 @@ func TestChromeGridPanelPhone(t *testing.T) {
 	b.waitFor("every field in the band is 16 px or more", `document.querySelectorAll('.sode-gridpanel__deck input:not([type=checkbox], [type=radio])').length > 0 && [...document.querySelectorAll('.sode-gridpanel__deck input:not([type=checkbox], [type=radio])')].every((i) => !i.offsetParent || parseFloat(getComputedStyle(i).fontSize) >= 16)`)
 	b.waitFor("Find and Filter are two named choices, with no switch", `!!document.getElementById('panel-find-mode').offsetParent && !document.querySelector('.sode-gridpanel__find-mode').offsetParent && document.getElementById('panel-find-mode-find').checked`)
 	b.shot("phone-more")
+	b.waitFor("the level picks are under the Levels box", `document.getElementById('panel-lvl').getBoundingClientRect().bottom <= document.getElementById('panel-lvl-pick').getBoundingClientRect().top`)
 	tap(b, `document.querySelector('label[for="panel-find-mode-filter"]')`)
 	b.waitFor("a tap on Filter sets Filter, and focus stays out of the boxes", `document.getElementById('panel-find-mode-filter').checked && document.querySelector('.sode-gridpanel__find-input').placeholder === 'Filter sources' && !document.activeElement.matches('input[type=text]')`)
 	tap(b, `document.querySelector('label[for="panel-find-mode-find"]')`)

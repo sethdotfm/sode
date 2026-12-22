@@ -23,13 +23,13 @@
 :root[data-layout="phone"] .sode-gridpanel__deck :is(.sode-gridpanel__more, .sode-gridpanel__lv) {
   display: inline-flex;
 }
-/* Row 1 is the title, row 2 the band. Rows 3 on show only while More is open. */
+/* Row 1 is the title, row 2 the band, and row 3 the band's wrap. Rows 4 on show only while More is open. */
 :root[data-layout="phone"]
   .sode-gridpanel__deck
   :is(.sode-gridpanel__more, .sode-gridpanel__lv, .sode-gridpanel__note, .sode-gridpanel__clear, .sode-gridpanel__take) {
   grid-row: 2;
 }
-/* The status line's room is the line alone, so the grid keeps its rows. */
+/* The status row's room is the row alone, so the grid keeps its rows. */
 :root[data-layout="phone"]:not([data-sode-kiosk]) .sode-panels:has(.sode-gridpanel) > .sode-panel__foot {
   margin-block: 0;
 }
@@ -58,8 +58,27 @@
   align-self: center;
   grid-column: 5;
   min-height: var(--bl-control-h);
-  /* Room for "Take 999", or for "Take 9" at a large Scale on a narrow screen. */
-  min-width: min(7.7rem, 34vw);
+  /* Room for "Take 999". */
+  min-width: 7.7rem;
+}
+/* At a large Scale on a narrow screen the band wraps: the levels and the count go under it. */
+:root[data-layout="phone"] .sode-panels:has(.sode-gridpanel) {
+  container: sode-phonegrid / inline-size;
+}
+@container sode-phonegrid (max-width: 22.8rem) {
+  :root[data-layout="phone"] .sode-gridpanel__deck .sode-gridpanel__lv {
+    flex-direction: row;
+    gap: var(--bl-space-1);
+    grid-column: 1 / 5;
+    grid-row: 3;
+    justify-self: start;
+    min-height: var(--bl-control-h-sm);
+    width: 8rem;
+  }
+  :root[data-layout="phone"] .sode-gridpanel__deck .sode-gridpanel__note {
+    grid-column: 5;
+    grid-row: 3;
+  }
 }
 /* The title row: one line, cut off with an ellipsis. Its buttons wait for More. */
 :root[data-layout="phone"] .sode-gridpanel__deck .sode-panels__head {
@@ -97,22 +116,22 @@
   min-width: 0;
 }
 :root[data-layout="phone"] .sode-gridpanel__deck[data-open] .sode__box-head {
-  grid-row: 3;
+  grid-row: 4;
 }
 :root[data-layout="phone"] .sode-gridpanel__deck[data-open] .sode__input {
-  grid-row: 4;
+  grid-row: 5;
 }
 :root[data-layout="phone"] .sode-gridpanel__deck[data-open] .sode__levels {
   grid-column: 1 / 5;
-  grid-row: 5;
+  grid-row: 6;
   overflow-x: auto;
 }
 :root[data-layout="phone"] .sode-gridpanel__deck[data-open] .sode__all {
   grid-column: 5;
-  grid-row: 5;
+  grid-row: 6;
 }
 :root[data-layout="phone"] .sode-gridpanel__deck[data-open] .sode-gridpanel__finds {
-  grid-row: 6;
+  grid-row: 7;
 }
 /* iOS zooms in when a field under 16 px takes focus; the kit's touch field size (--bl-field-text-min) keeps it out. */
 :root[data-layout="phone"] .sode-gridpanel__deck :is(.sode__input, .sode-gridpanel__find-input) {
