@@ -1,10 +1,11 @@
-// Page-level keys of the strip: Alt+1-9 open the first nine bookmarks, and with Shift a preset bookmark fills the
-// boxes. Ctrl/Cmd+G opens the Presets popup. Windows/Linux bare-Alt cancel. The chip reveal is in keys.js.
+// Page-level keys of the Presets strip. Alt+1-9 (Option on a Mac) open the preset on that Preset key. With Shift
+// they fill the boxes from it. Ctrl/Cmd+G opens the Presets popup. Windows/Linux bare-Alt cancel.
 
 import { S, emit } from './core.js';
 import { chord, modChord, mac } from './keys.js';
 import { presetShown } from './presets.js';
-import { openSlot } from './bookmarks.js';
+import { altDigit } from './presetkeyrules.js';
+import { chipAt, openKey } from './presetstrip.js';
 
 // Modal, Settings, setup wizard, lock screen, phone sheet or pick bar (html[data-sode-pick]) over the page. The Grid
 // popup is the kit's backdrop too, but presets work over it.
@@ -19,11 +20,12 @@ const usable = () => S.cfg && presetShown();
 document.addEventListener('keydown', (e) => {
   if (e.repeat || e.defaultPrevented || !usable()) return;
   const c = chord(e);
-  const slot = /^alt\+(shift\+)?([1-9])$/.exec(c);
-  if (slot) {
-    // Alt+1-9 must not reach the browser (Firefox switches tabs), even with no bookmark in the slot or while blocked.
-    e.preventDefault();
-    if (!blocked()) openSlot(+slot[2] - 1, !!slot[1]);
+  const k = altDigit(c, { isMac: mac, filled: (n) => !blocked() && !!chipAt(n) });
+  if (k) {
+    // Windows and Linux: Alt+1-9 must not reach the browser (Firefox switches tabs), even on an empty key or while
+    // blocked. A Mac lets Option+digit type its character unless the key opens a preset.
+    if (k.prevent) e.preventDefault();
+    if (!blocked()) openKey(k.key, k.fill);
   } else if (modChord(e) === 'mod+g') {
     e.preventDefault();
     if (!blocked()) emit('presetPopup');

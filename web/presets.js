@@ -1,5 +1,5 @@
-// Presets in the page: firing, filling the boxes and the editor dialog. The strip above History is the Bookmarks
-// strip (bookmarks.js). Storage and pure parts are presetstore.js, the plan is plans.js.
+// Presets in the page: firing, filling the boxes and the editor dialog. The strip above History is the Presets
+// strip (presetstrip.js). Storage and pure parts are presetstore.js, the plan is plans.js.
 
 import { el, S, on, emit, search, srcItem, dstItem, nameProblem, routerData, routerOfItem, numText, setTip, commitLook } from './core.js';
 import { btn } from './formbits.js';
@@ -15,7 +15,9 @@ import { modal } from './modal.js';
 import { itemLinkBox } from './itemlinkview.js';
 import { saveAsName, NAME_MAX } from './exportfmt.js';
 import { scopeLabel, scopeOptions, presetScope } from './scopes.js';
-import { carryNames } from './presetref.js';
+import { carryNames, newPresetId } from './presetref.js';
+import { presetRef } from './presetkeyrules.js';
+import { keyField } from './presetkeyfield.js';
 import { presetStatus } from './brokenview.js';
 import { STATUS_TEXT } from './brokenrules.js';
 import { relabelLocalBookmarks } from './bookmarkstore.js';
@@ -102,7 +104,7 @@ export function fillBoxes(scope, name) {
   if (notes.length) showResult('info', `Preset ${s.name}`, notes.join(' '));
 }
 
-// Keyboard mode `p` (desktop): first bookmark chip, ←/→ in DOM order (Edit, All presets, chips);
+// Keyboard mode `p` (desktop): first preset chip, ←/→ in DOM order (chips, More);
 // Enter presses, Esc goes back to Source.
 on('presetStrip', () => {
   const b =
@@ -173,6 +175,13 @@ const pickRow = el(
   btn('', 'New', () => load(null)),
 );
 const scopeWrap = labeled('Save for', el('span', 'bl-select-wrap', scopeIn), 'sode__filters-scope');
+// The preset's Preset key (presetkeyfield.js). Only for the person's own presets, not another user's profile.
+const keyIn = keyField('presets-key');
+const keyWrap = labeled('Key', el('span', 'bl-select-wrap', keyIn.sel), 'sode__filters-scope');
+keyIn.sel.addEventListener('change', () => {
+  touch();
+  setNote(keyIn.note());
+});
 const organizerBtn = btn('bl-btn--sm sode__head-link', 'Preset Organizer', () => {
   closePresets();
   if (!open) emit('presetPopup');
@@ -186,7 +195,14 @@ const dlg = modal({
   body: el(
     'div',
     'bl-modal__body sode__filters-body',
-    el('div', 'sode__filters-sets', pickRow, el('div', 'sode__filters-set', labeled('Name', nameIn), scopeWrap, saveAsBtn, linkBtn, delBtn), asRow, linkUI.box),
+    el(
+      'div',
+      'sode__filters-sets',
+      pickRow,
+      el('div', 'sode__filters-set', labeled('Name', nameIn), scopeWrap, keyWrap, saveAsBtn, linkBtn, delBtn),
+      asRow,
+      linkUI.box,
+    ),
     el(
       'div',
       'sode__filters-set',
@@ -303,8 +319,9 @@ function load(s) {
   discard = false;
   cur = s
     ? { id: s.id, was: s.items, scope: s.scope, from: s.scope, old: s.name, name: s.name, items: s.items.map(rowFromItem) }
-    : { id: '', was: [], scope: startScope(), from: '', old: '', name: '', items: [blankRow()] };
+    : { id: newPresetId(), was: [], scope: startScope(), from: '', old: '', name: '', items: [blankRow()] };
   renderEditor();
+  keyIn.load(cur.scope, presetRef(cur.scope, cur.id), { saved: !!s });
 }
 
 // The levels example of a row: the first router's levels, first to last.
@@ -462,6 +479,7 @@ function renderHead(keep = false) {
   const own = target.own;
   pickRow.hidden = !own;
   scopeWrap.hidden = !own;
+  keyWrap.hidden = !own;
   saveAsBtn.hidden = !own;
   delBtn.hidden ||= !own;
   linkBtn.hidden ||= !own;
@@ -493,7 +511,8 @@ nameIn.addEventListener('input', () => {
 });
 scopeIn.addEventListener('change', () => {
   cur.scope = scopeIn.value;
-  if (!cur.old) return;
+  // A new preset starts on the lowest free key of the new scope. A saved one keeps its key when it moves.
+  if (!cur.old) return keyIn.load(cur.scope, presetRef(cur.scope, cur.id), { keep: true });
   touch();
   setNote(cur.scope === cur.from ? scopeLabel(cur.from) : `Save moves it from ${scopeLabel(cur.from)} to ${scopeLabel(cur.scope)}.`);
 });
@@ -621,7 +640,8 @@ function save() {
 function saveHere(b, moving) {
   const from = cur.from,
     was = cur.old,
-    to = cur.scope;
+    to = cur.scope,
+    fresh = !was;
   // Copy first, remove after: a refused or lost save never loses the preset.
   const landed = () => {
     cur.from = to;
@@ -637,6 +657,7 @@ function saveHere(b, moving) {
     });
   };
   const finish = () => {
+    if (fresh || keyIn.picked()) keyIn.apply(to, presetRef(to, cur.id));
     dirty = false;
     closePresets();
   };

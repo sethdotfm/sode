@@ -169,7 +169,7 @@
     <!-- The Broken banner (brokenbanner.js). The phone view has its own copy. -->
     <div class="bl-alert bl-alert--warn sode__broken" data-broken role="status" hidden></div>
 
-    <div class="sode__recent-head sode__presets" data-presets role="group" aria-label="Bookmarks"></div>
+    <div class="sode__recent-head sode__presets" data-presets role="group" aria-label="Presets"></div>
 
     <section class="sode__history" aria-labelledby="history-head">
       <div class="sode__recent-head" id="history-bar">
@@ -408,7 +408,7 @@
         <div class="bl-field sode__field">
           <label for="cfg-role-preset">Preset color</label>
           <span class="sode__color"><input type="text" id="cfg-role-preset" class="bl-input" data-key="presetColor" data-role-color placeholder="Default" spellcheck="false"></span>
-          <span class="bl-hint sode__hint">Preset squares on panels and the role strip of a preset bookmark.</span>
+          <span class="bl-hint sode__hint">Preset squares on panels and the role strip of a preset chip.</span>
         </div>
         <div class="bl-field sode__field">
           <label for="cfg-role-take">Take color</label>
@@ -810,7 +810,7 @@
 
     <div class="sode-m__stage">
     <div class="sode-m__thread" id="m-thread">
-      <div class="sode__recent-head sode__presets" data-presets role="group" aria-label="Bookmarks"></div>
+      <div class="sode__recent-head sode__presets" data-presets role="group" aria-label="Presets"></div>
       <section class="sode-m__recent" id="m-recent" aria-labelledby="m-recent-head">
         <div class="sode__recent-head">
           <span class="bl-label sode__label" id="m-recent-head">History</span>
@@ -962,13 +962,13 @@
         <dt><kbd>Enter</kbd> <kbd>Tab</kbd></dt><dd>Pick the highlighted match</dd>
         <dt><kbd>PgUp</kbd> <kbd>PgDn</kbd></dt><dd>A page at a time</dd>
       </dl>
-      <div class="bl-label sode__label">Bookmarks and presets</div>
+      <div class="bl-label sode__label">Presets</div>
       <dl>
-        <dt><kbd data-key="alt+1">Alt+1</kbd> to <kbd data-key="alt+9">Alt+9</kbd></dt><dd>Open bookmark 1 to 9. A preset still asks for a Confirm</dd>
-        <dt><kbd data-key="alt+shift+1">Alt+Shift+1</kbd> to <kbd data-key="alt+shift+9">Alt+Shift+9</kbd></dt><dd>Fill the Patch boxes from a preset bookmark, no take</dd>
-        <dt><kbd data-key="mod+g">Ctrl+g</kbd></dt><dd>Presets popup</dd>
+        <dt><kbd data-key="alt+1">Alt+1</kbd> to <kbd data-key="alt+9">Alt+9</kbd></dt><dd>Open the Confirm of the preset on key 1 to 9. Enter takes. An empty key does nothing</dd>
+        <dt><kbd data-key="alt+shift+1">Alt+Shift+1</kbd> to <kbd data-key="alt+shift+9">Alt+Shift+9</kbd></dt><dd>Fill the Patch boxes from the preset on that key, no take</dd>
+        <dt><kbd data-key="mod+g">Ctrl+g</kbd></dt><dd>Presets popup (More)</dd>
         <dt><kbd>⇧</kbd>+click</dt><dd>Fill the Patch boxes from a preset, no take</dd>
-        <dt><kbd>p</kbd></dt><dd>In Keyboard mode: the bookmarks (← → to move, Enter opens, Esc back)</dd>
+        <dt><kbd>p</kbd></dt><dd>In Keyboard mode: the preset chips (← → to move, Enter opens, Esc back)</dd>
       </dl>
       <div class="bl-label sode__label">Bookmarks editor</div>
       <dl>

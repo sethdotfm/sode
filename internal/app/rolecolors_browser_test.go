@@ -21,7 +21,7 @@ func hexRGB(t *testing.T, hex string) string {
 }
 
 // Role colors (Settings > Look and feel > Role colors). An Administrator's colors show on the main page: patch box
-// strips, History chips, a preset bookmark, Take and the Confirm button. They show on a Buttons panel (squares) and
+// strips, History chips, a preset chip, Take and the Confirm button. They show on a Buttons panel (squares) and
 // on a Grid panel (names, the chosen color mixed into the control fill as the kit's is). A Preset square with no
 // preset keeps the kit's disabled look. Words on each fill read at 4.5:1 or more in light and dark. Source,
 // Destination and Preset each have a dark and a light chosen color. A save reaches an open page with no reload, and a
@@ -39,7 +39,7 @@ func TestChromeRoleColors(t *testing.T) {
 		withAdministrator(c)
 		c.SourceColor, c.DestinationColor, c.PresetColor, c.TakeColor = source, destination, preset, take
 		c.Presets = []config.Preset{{ID: "p-in", Name: "Studio In", Items: []config.PresetItem{presetItem(simSrc, []int{1}, simDst)}}}
-		c.Bookmarks = []config.Bookmark{{Key: "preset:global:p-in", Label: "Studio In"}}
+		c.PresetKeys = []config.PresetKey{{Key: 1, Preset: "preset:global:p-in"}}
 	})
 	srv := seamServer(t, a)
 	ana := userKey(t, a, "Ana")
@@ -87,7 +87,7 @@ func TestChromeRoleColors(t *testing.T) {
 
 	sizeTo(b, 1440, 900)
 	b.open(srv.URL + "/")
-	b.waitFor("the page is up with History and the bookmark", `document.documentElement.dataset.conn === 'up' && !!document.querySelector('.sode__end--src') && !!document.querySelector('[data-bookmark]')`)
+	b.waitFor("the page is up with History and the preset chip", `document.documentElement.dataset.conn === 'up' && !!document.querySelector('.sode__end--src') && !!document.querySelector('[data-preset-key]')`)
 	// The main page Take is amber only with a route to take (owner), so the boxes get one first.
 	popTyped(b, "src", "Zoom 1")
 	popTyped(b, "dst", "DSM1")
@@ -98,7 +98,7 @@ func TestChromeRoleColors(t *testing.T) {
 	has("the Destination box strip shows the Destination color", "#dst", "backgroundImage", destination)
 	has("a History source chip has the Source color as its role bar", ".sode__end--src", "backgroundImage", source)
 	has("a History destination chip has the Destination color as its role bar", ".sode__end--dst", "backgroundImage", destination)
-	has("a preset bookmark has the Preset color as its role bar", ".sode-chip--preset", "backgroundImage", preset)
+	has("a preset chip has the Preset color as its role bar", ".sode-chip--preset", "backgroundImage", preset)
 	readable("main page Take", "#patch")
 	readable("Confirm button", "#confirm-ok")
 	b.shot("main")

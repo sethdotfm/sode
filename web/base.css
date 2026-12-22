@@ -213,6 +213,10 @@
 .bl-tip.sode__tip {
   width: max-content;
 }
+.bl-tip.sode__tip--lines {
+  text-align: start;
+  white-space: pre-line;
+}
 /* The main page's Source, Destination and Levels boxes; a Grid panel's Levels box is the same box (gridpanel.css). */
 .bl-input.sode__input {
   height: var(--sode-h-field);
@@ -2217,7 +2221,7 @@ button.sode-up__bar:not(:disabled):hover {
   gap: var(--bl-space-2);
   padding-block: var(--bl-space-2);
 }
-/* An empty Bookmarks strip: the kit's empty note on the strip's one row, not a centred block. */
+/* An empty Presets strip: the kit's empty note on the strip's one row, not a centred block. */
 .sode__sets-empty {
   align-items: flex-start;
   margin: 0 auto 0 0;

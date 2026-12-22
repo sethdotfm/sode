@@ -13,7 +13,7 @@ import { openItemLinks } from './itemlinkopen.js';
 import './mobile.js';
 import './presetpopup.js';
 import './presetkeys.js';
-import './bookmarks.js';
+import './presetstrip.js';
 import './bookmarkeditor.js';
 import './palette.js';
 import './homekey.js';

@@ -9,7 +9,7 @@ import { profile, profileName, saveProfile } from './profile.js';
 import { allPresets, LOCAL_KEYS } from './presetstore.js';
 import { myRights } from './editorrights.js';
 import { allowed } from './rightsrules.js';
-import { cleanPresetKeys, resolveKeys, refScope } from './presetkeyrules.js';
+import { cleanPresetKeys, resolveKeys, refScope, stripKeys, withNewKey, keyOf } from './presetkeyrules.js';
 
 export const localKeys = () => cleanPresetKeys(readJSON(LOCAL_KEYS, []));
 export const userKeys = () => (profileName() ? cleanPresetKeys(profile().presetKeys) : []);
@@ -20,14 +20,27 @@ export const keysIn = (scope) => (MAPS[scope] || (() => []))();
 // The person's own map: Me when signed in, else This browser.
 export const ownKeyScope = () => (profileName() ? 'user' : 'local');
 
-// A reference resolves when its preset is there and in the person's Rights.
-export function liveRef(ref) {
+// The preset a reference names, or null.
+export function presetOfRef(ref) {
   const r = refScope(ref);
-  return !!r && allPresets().some((p) => p.scope === r.scope && p.id === r.id) && allowed(myRights(), 'presets', r.id);
+  return (r && allPresets().find((p) => p.scope === r.scope && p.id === r.id)) || null;
 }
+const existsRef = (ref) => !!presetOfRef(ref);
+
+// A reference resolves when its preset is there and in the person's Rights.
+export const liveRef = (ref) => existsRef(ref) && allowed(myRights(), 'presets', refScope(ref).id);
 
 // The preset of each key, [0] for key 1, as { scope, id } or null. The person's own key wins, per key.
 export const resolvedKeys = () => resolveKeys(keysIn(ownKeyScope()), globalKeys(), liveRef).map((ref) => (ref ? refScope(ref) : null));
+
+// The strip's chip of each key, [0] for key 1, or null (presetkeyrules.js stripKeys).
+export const stripChips = () => stripKeys(keysIn(ownKeyScope()), globalKeys(), liveRef, existsRef);
+
+// The key a new preset ref in scope gets: the lowest free key, as the save gives it (withNewKey), or 0 for none.
+export function freeKey(scope, ref) {
+  const resolved = resolveKeys(keysIn(ownKeyScope()), globalKeys(), liveRef);
+  return keyOf(withNewKey(keysIn(scope), resolved, existsRef, ref), ref);
+}
 
 // Saves a whole map. Answers { ok, err }. This browser's is written at once.
 export function savePresetKeys(scope, list) {

@@ -1,7 +1,9 @@
-// Preset key rules (GLOSSARY.md, Preset key): pure, so Node tests load them. A map links keys 1 to 9 to presets, as a
+// Preset key rules (GLOSSARY.md, Preset key): pure, so Node tests load them (keys.js imports nothing). A map links keys 1 to 9 to presets, as a
 // list of { key, preset }. preset is the preset's Palette row key, preset:<scope>:<id>. Everyone's map is
 // cfg.presetKeys, Me is Profile.presetKeys and This browser's is localStorage sode-preset-keys. The server checks the
 // same things (internal/config/presetkeys.go); web/test/presetkey_cases.json holds the cases that both read.
+
+import { isMacPlatform } from './keys.js';
 
 // Keep in step with MaxPresetKeys in internal/config/presetkeys.go.
 export const PRESET_KEYS_MAX = 9;
@@ -86,3 +88,41 @@ export function followMove(own, everyone, exists, from, to) {
 
 // A delete takes away the entries on the preset. No other key moves.
 export const dropKeys = (list, ref) => list.filter((k) => k.preset !== ref);
+
+// The chip of each key on the strip, [0] for key 1, or null for none: { key, preset, state }. state 'ok' is a preset
+// that resolves (resolveKeys). Where no entry resolves, an entry outside the Rights (exists, not live) shows as
+// 'noAccess'. The person's own comes first, else Everyone's. An entry whose preset is gone shows nothing.
+export function stripKeys(own, everyone, live, exists) {
+  const ok = resolveKeys(own, everyone, live);
+  const at = (m, n) => (m || []).find((k) => k.key === n && exists(k.preset))?.preset || '';
+  return ok.map((ref, i) => {
+    const key = i + 1;
+    if (ref) return { key, preset: ref, state: 'ok' };
+    const locked = at(own, key) || at(everyone, key);
+    return locked ? { key, preset: locked, state: 'noAccess' } : null;
+  });
+}
+
+// The key of a preset in a map, or 0 for none.
+export const keyOf = (list, ref) => list.find((k) => k.preset === ref)?.key || 0;
+
+// The other preset on key in a map, which loses the key when ref takes it, or ''.
+export const keyHolder = (list, key, ref) => list.find((k) => k.key === key && k.preset !== ref)?.preset || '';
+
+// A key picked for a preset (the Key field): the preset has that key only, and the preset that had the key has none.
+// Key 0 is None. No other entry changes.
+export function setKey(list, ref, key) {
+  const out = list.filter((k) => k.preset !== ref && k.key !== key);
+  if (key) out.push({ key, preset: ref });
+  return out.sort(byKey);
+}
+
+// Alt+1 to 9 (Option on a Mac), with Shift to fill the boxes: { key, fill, prevent } for chord (keys.js chord), else
+// null. filled(n): key n has a chip. A Mac prevents only a key with a chip, so Option+digit on an empty key types its
+// character. Windows and Linux prevent each one, since Firefox switches tabs on Alt+digit.
+export function altDigit(chord, { isMac = isMacPlatform(), filled }) {
+  const m = /^alt\+(shift\+)?([1-9])$/.exec(chord);
+  if (!m) return null;
+  const key = +m[2];
+  return { key, fill: !!m[1], prevent: !isMac || filled(key) };
+}

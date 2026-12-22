@@ -13,6 +13,10 @@ import { globalSaver, profileSaver, scopeWriter } from './globalsave.js';
 import { presetsIn, normPreset, presetProblem, presetsProblem, replacePreset, saveLocalPreset, deleteLocalPreset, saved } from './presetstore.js';
 import { planItems, suggestName } from './presetsaverules.js';
 import { NAME_MAX } from './exportfmt.js';
+import { newPresetId } from './presetref.js';
+import { keyLabel } from './keys.js';
+import { presetRef } from './presetkeyrules.js';
+import { keyField } from './presetkeyfield.js';
 
 export const SAVE_WORD = 'Save as preset';
 const SAVE_TIP = 'Save these routes as a preset. Nothing goes to the router.';
@@ -71,6 +75,11 @@ export function savePreset(plan, back = document.activeElement) {
   const scopeIn = el('select', { class: 'bl-select', id: 'preset-save-scope' });
   scopeIn.append(...scopeOptions(hasUser).map(([id, label]) => new Option(label, id)));
   scopeIn.value = presetScope(hasUser);
+  // The page makes the id, so the Key field can name the preset before the save lands.
+  const id = newPresetId();
+  const key = keyField('preset-save-key');
+  key.load(scopeIn.value, presetRef(scopeIn.value, id));
+  key.sel.addEventListener('change', () => setNote(key.note()));
   const nameIn = el('input', { class: 'bl-input', id: 'preset-save-name', maxLength: NAME_MAX, autocomplete: 'off', spellcheck: false });
   // The suggested name is free in the scope that Save for shows; a change of scope keeps a typed name.
   let typed = false;
@@ -89,7 +98,8 @@ export function savePreset(plan, back = document.activeElement) {
   });
   scopeIn.addEventListener('change', () => {
     suggest();
-    setNote('');
+    key.load(scopeIn.value, presetRef(scopeIn.value, id), { keep: true });
+    setNote(key.note());
   });
   const note = el('span', { class: 'bl-hint sode__hint', id: 'preset-save-note', 'aria-live': 'polite' });
   const go = commitLook(
@@ -109,6 +119,7 @@ export function savePreset(plan, back = document.activeElement) {
         'sode__filters-set',
         labeled('preset-save-name', 'Name', nameIn),
         labeled('preset-save-scope', 'Save for', el('span', 'bl-select-wrap', scopeIn)),
+        labeled('preset-save-key', 'Key', el('span', 'bl-select-wrap', key.sel)),
       ),
       ...planPreview(plan),
     ],
@@ -131,7 +142,7 @@ export function savePreset(plan, back = document.activeElement) {
     if (go.disabled) return;
     const scope = scopeIn.value;
     const list = presetsIn(scope);
-    const s = normPreset({ id: '', name: nameIn.value, items });
+    const s = normPreset({ id, name: nameIn.value, items });
     const err =
       nameProblem(
         s.name,
@@ -147,8 +158,10 @@ export function savePreset(plan, back = document.activeElement) {
       return;
     }
     const done = () => {
+      key.apply(scope, presetRef(scope, id));
       q.close(s.name);
-      showResult('done', 'Preset saved', `${s.name}, for ${scopeLabel(scope)}.`);
+      const k = +key.sel.value;
+      showResult('done', 'Preset saved', `${s.name}, for ${scopeLabel(scope)}${k ? `, on ${keyLabel(`alt+${k}`)}` : ''}.`);
     };
     if (scope === 'local') {
       saveLocalPreset(s);

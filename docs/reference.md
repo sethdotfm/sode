@@ -42,7 +42,7 @@ A preset is a saved plan of sources to destinations, fired in one confirm. **Edi
 
 Sode stores presets as numbers, so a rename on the router changes nothing. A number the router no longer has is left out and listed in the confirm. A preset fires as one take, so it is one Group in History, marked "Preset: name", and Undo all undoes it. Quick search finds it by that name too.
 
-The Bookmarks strip above History holds your bookmarks: presets, pages, filter sets, settings or web addresses. Alt+1 to 9 open the first nine. Ctrl+g (⌘g on a Mac, **Show all** on the strip) opens a popup that lists all presets with a search box. Arrows or Ctrl+j/k move, Enter fires through the usual confirm, and Esc closes. In keyboard mode, `p` jumps to the bookmarks.
+The Presets strip above History shows the presets on the nine preset keys, each with its digit. Alt+1 to 9 (Option on a Mac) open the confirm of the preset on that key, and Enter takes. An empty key does nothing. Save as preset and the preset editor have a Key field. A new preset gets the lowest free key, and you can pick another key or None. Your own key wins over Everyone's on the same digit. Ctrl+g (⌘g on a Mac, **More** on the strip) opens a popup that lists all presets with a search box. Arrows or Ctrl+j/k move, Enter fires through the usual confirm, and Esc closes. In keyboard mode, `p` jumps to the preset chips.
 
 A preset is one confirm of several routes. So Sode sends it the way the **Multi destination** setting of the router says (Settings > Routers, the Takes group). See `SODE_FIRE_MODE` in the settings table below.
 

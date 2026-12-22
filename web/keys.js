@@ -1,6 +1,7 @@
 // Imports nothing, so tests can load it alone. chord(e) names a keystroke the same way everywhere; one set of listeners tracks html[data-shift] and html[data-alt].
 
-export const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+export const isMacPlatform = () => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+export const mac = isMacPlatform();
 
 // Letters and digits by e.code (Option+P is 'p', not 'π').
 function keyName(e) {

@@ -820,6 +820,7 @@ func auditMain(au *audit) {
 			{Key: "preset:global:gone", Label: "Gone show"},
 			{URL: "https://example.com/rundown", Label: "Rundown", NewTab: true},
 		}
+		c.PresetKeys = []config.PresetKey{{Key: 1, Preset: "preset:global:p-in"}, {Key: 2, Preset: "preset:global:p-out"}}
 	})
 	srv := au.serve(a)
 	ana := userKey(t, a, "Ana")
@@ -975,15 +976,6 @@ func auditMain(au *audit) {
 		}
 	}
 
-	au.last = "bookmark editor"
-	if au.click("#patch-view [data-presets] .sode__chipbtn") && au.wait("the bookmark editor", `!!document.getElementById('bm-dialog')?.offsetParent`) {
-		au.snap("main", "bookmarks-editor", "edit button at the end of the Bookmarks strip")
-		au.esc()
-		if !au.wait("the bookmark editor closes", `!document.getElementById('bm-dialog')?.offsetParent`) {
-			au.b.reload()
-		}
-	}
-
 	au.last = "preset editor"
 	au.js(`import('/presets.js').then((m) => (m.openPresets(), true))`)
 	if au.wait("the preset editor", `[...document.querySelectorAll('button')].some((x) => x.offsetParent && x.textContent === 'Add from Patch Boxes…')`) {
@@ -1011,7 +1003,7 @@ func auditMain(au *audit) {
 	}
 	au.pref("density", "")
 
-	// Last, since the new preset and its chip change the Bookmarks strip of every shot after it.
+	// Last, since the new preset and its chip change the Presets strip of every shot after it.
 	au.last = "broken preset"
 	uid := a.r().cfg.Routers[0].UID
 	gone := config.Ref{Router: uid, N: 2, Name: "GONE 3"}
@@ -1020,15 +1012,16 @@ func auditMain(au *audit) {
 			Src: config.Ref{Router: uid, N: 0}, Dsts: []config.Ref{{Router: uid, N: 1}, gone}}},
 			Broken: []config.Missing{{Kind: config.MissingDestination, Ref: gone}}})
 		c.Bookmarks = append(append([]config.Bookmark(nil), c.Bookmarks...), config.Bookmark{Key: "preset:global:p-broken", Label: "Broken show"})
+		c.PresetKeys = append(config.ClonePresetKeys(c.PresetKeys), config.PresetKey{Key: 3, Preset: "preset:global:p-broken"})
 	})
-	chip := `[...document.querySelectorAll('#patch-view [data-presets] .sode__set')].find((c) => c.textContent.startsWith('Broken show'))`
+	chip := `[...document.querySelectorAll('#patch-view [data-presets] .sode__set')].find((c) => c.textContent.includes('Broken show'))`
 	if au.wait("the Broken show chip", `!!`+chip) {
 		au.js(chip + `.click(); true`)
 		if au.wait("the confirm", `!document.getElementById('confirm').hidden`) {
 			au.js(`document.getElementById('confirm-cancel').click(); true`)
 			if au.wait("the Broken banner", `document.querySelector('#patch-view [data-broken]')?.hidden === false`) {
 				au.park()
-				au.snap("main", "broken-preset-banner", "a preset with a Broken destination fired from its Bookmarks chip, then Cancel")
+				au.snap("main", "broken-preset-banner", "a preset with a Broken destination fired from its preset chip, then Cancel")
 			}
 		}
 	}

@@ -577,20 +577,9 @@
 html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note {
   display: none !important;
 }
-/* The Option+number of a Bookmark: it shows after the name while Option is held (html[data-alt]). The chip keeps its
-   room, so it does not change size. */
+/* The digit of a Preset key: always shown, before the preset's name (presetstrip.js). */
 .sode__chip-key {
-  margin-inline-start: var(--bl-space-2);
-  opacity: 0;
   pointer-events: none;
-  transition:
-    opacity var(--bl-motion-normal) var(--bl-ease),
-    visibility var(--bl-motion-normal);
-  visibility: hidden;
-}
-html[data-alt] .sode__chip-key {
-  opacity: 1;
-  visibility: visible;
 }
 
 :is(.sode__keyed, .sode__search-box):has(> .sode__key-note) > .bl-input {
@@ -628,8 +617,8 @@ html[data-alt] .sode__chip-key {
   margin: var(--bl-space-3) 0;
   width: 100%;
 }
-/* The heading is the kit's section title, on a row of its own over the rule, as History's is. Under it, one row: Edit,
-   All presets, then the bookmark chips, which take the rest of the row. */
+/* The heading is the kit's section title, on a row of its own over the rule, as History's is. Under it, one row: the
+   preset chips, then More, which never scrolls out of sight. */
 #patch-view .sode__presets {
   flex-wrap: wrap;
   row-gap: 0;
@@ -647,7 +636,7 @@ html[data-alt] .sode__chip-key {
 .sode__presets .sode__set {
   min-height: var(--bl-control-h);
 }
-/* The bookmark chips and filter set chips are pressed live, so on the desktop patch page they are an action high, as
+/* The preset chips and filter set chips are pressed live, so on the desktop patch page they are an action high, as
    the buttons beside them are (base.css). One text size for the chips and those buttons. */
 :where(:root:not([data-layout="phone"]) #patch-view) :is(.sode__presets, .sode__sets-bar) .sode__set {
   min-height: var(--sode-h-action);
