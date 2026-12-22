@@ -137,7 +137,7 @@ func TestChromeSettingsRest(t *testing.T) {
 		t.Error("level color error stays after the color is cleared")
 	}
 
-	// B2-24: the my-default buttons are plain kit buttons (outline is for Cancel only) with short words, and Clear mine comes on once a default is mine.
+	// B2-24: the my-default buttons are plain kit buttons (outline is for Cancel only) with short words. Clear mine comes on once a default is mine.
 	view(`[data-section="this-browser"]`)
 	b.waitFor("my-default buttons", `!!document.getElementById('my-default-theme')?.offsetParent`)
 	if got := text(`(() => { const s = document.getElementById('my-default-theme'); return [s.textContent, s.classList.contains('bl-btn--outline'), s.classList.contains('bl-btn--sm'), s.dataset.sodeTip].join('|'); })()`); got != "Save for me|false|false|Save as my default in every browser" {

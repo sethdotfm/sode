@@ -31,19 +31,7 @@ func stillDialog(open, shows string) func(stillPage) {
 	}
 }
 
-// stillType puts text in a field, and stillLeave also leaves it, which shows its error.
-func (p stillPage) stillType(id, text string) {
-	p.t.Helper()
-	typeField(p.tab, id, text)
-}
-
-func (p stillPage) stillLeave(id, text string) {
-	p.t.Helper()
-	p.stillType(id, text)
-	p.eval(fmt.Sprintf(`document.getElementById(%q).dispatchEvent(new FocusEvent('focusout', { bubbles: true })); true`, id))
-}
-
-// stillAct is pressHoldsStill for a change that is no press on a control: act runs in the page, and each button and
+// stillAct is pressHoldsStill for a change that is no press on a control. act runs in the page, and each button and
 // field in root keeps its place and size. It presses nothing, so a refused value can be checked too.
 func (p stillPage) stillAct(what, root, act, until string) {
 	p.t.Helper()
@@ -228,8 +216,8 @@ func TestChromeSettingsDialogsStayInPlace(t *testing.T) {
 		{"My API clients, no name", stillDialog("#account-clients", ".sode__keys-dlg #myclient-name"), ".sode__keys-dlg:has(#myclient-name)", ".sode__keys-dlg:has(#myclient-name) .sode__keys-new .bl-btn", `true`},
 		{"Copy this browser, Keep", stillDialog("#account-copy", "#rv-keep"), ".bl-modal:has(#rv-keep) .sode-foot", "#rv-keep", `document.querySelector('.sode__review-apply').textContent === (document.getElementById('rv-keep').checked ? 'Copy' : 'Move')`},
 		{"Export, a category", func(p stillPage) {
-			stillDialog("#account-transfer", ".sode__xi-export")(p)
-			p.waitFor("the size", `[...document.querySelectorAll('.sode__xi-export')].some((b) => b.offsetParent && /\d/.test(b.textContent))`)
-		}, ".bl-modal:has(.sode__xi-export):not([hidden] *) .sode-foot", ".bl-modal:has(.sode__xi-export):not([hidden] *) .sode__xi-cats input[type=checkbox]", `true`},
+			stillDialog("#account-transfer", "#own-xi-export")(p)
+			p.waitFor("the size", `/\d/.test(document.getElementById('own-xi-export').textContent)`)
+		}, ".bl-modal:has(#own-xi-export) .sode-foot", ".bl-modal:has(#own-xi-export) .sode__xi-cats input[type=checkbox]", `true`},
 	})
 }
