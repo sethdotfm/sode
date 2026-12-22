@@ -2,7 +2,9 @@ package app
 
 import (
 	"fmt"
+	"strings"
 	"testing"
+	"time"
 )
 
 // The panel part of the strict owner rule in AGENTS.md, with the check and the table form of still_browser_test.go.
@@ -120,4 +122,140 @@ func TestChromePanelSignInKeepsCells(t *testing.T) {
 			}
 		}
 	}, "main", stillSource, stillRefused}})
+}
+
+const panelBoxes = `JSON.stringify([...document.querySelectorAll('.sode-panel__cell, #panel-take, #panel-clear, .sode-gridpanel__scroll')].filter((n) => n.getClientRects().length).map((n) => { const r = n.getBoundingClientRect(); return [n.id, r.x, r.y, r.width, r.height].map((v) => typeof v === 'number' ? Math.round(v * 2) / 2 : v).join(' '); }))`
+
+// The row of the update banner holds it whole and covers nothing that takes a press.
+const bannerClear = `(() => {
+	const u = document.getElementById('panel-update').getBoundingClientRect();
+	const cut = ['panel-snooze', 'panel-apply'].filter((id) => { const r = document.getElementById(id).getBoundingClientRect(); return r.width < 1 || r.left < u.left || r.right > u.right + 1 || r.top < u.top || r.bottom > u.bottom + 1 || r.right > innerWidth; });
+	const over = [...document.querySelectorAll('.sode-panel__cell, #panel-take, #panel-clear, .sode-gridpanel__scroll')].filter((n) => { const r = n.getBoundingClientRect(); return r.width && r.left < u.right && r.right > u.left && r.top < u.bottom - 0.5 && r.bottom > u.top + 0.5; }).map((n) => n.id || n.className);
+	return [...cut, ...over].join(', ');
+})()`
+
+// TestChromePanelBannerKeepsCells: "This panel was changed" shows, counts, snoozes and applies with no cell moved.
+func TestChromePanelBannerKeepsCells(t *testing.T) {
+	b := startBrowser(t)
+	b.patience = 60 * time.Second
+	a := simApp(t, startSim(t))
+	srv := seamServer(t, a)
+	ana := userKey(t, a, "Ana")
+	waitNamesAndTally(t, a, ana)
+	buttons := func(name string) string {
+		cells := make([]string, 0, 32)
+		for i := range 32 {
+			kind := fmt.Sprintf(`"kind":"source","n":%d`, i+1)
+			if i == 1 {
+				kind = fmt.Sprintf(`"kind":"destination","n":%d`, simDst)
+			} else if i == 30 {
+				kind = `"kind":"clear"`
+			} else if i == 31 {
+				kind = `"kind":"take"`
+			}
+			cells = append(cells, fmt.Sprintf(`{"r":%d,"c":%d,%s}`, i/8+1, i%8+1, kind))
+		}
+		return fmt.Sprintf(`{"name":%q,"rows":4,"cols":8,"cells":[%s],"settings":{"mode":"take","askInstanceName":false}}`, name, strings.Join(cells, ","))
+	}
+	grid := func(name string) string {
+		return fmt.Sprintf(`{"name":%q,"type":"grid","sources":{"members":"all"},"destinations":{"members":"all"},"settings":{"mode":"takeOnly","askInstanceName":false}}`, name)
+	}
+	signed := false
+	for _, c := range []struct {
+		name  string
+		body  func(string) string
+		w, h  int
+		phone bool
+		prep  string
+	}{
+		{"Buttons", buttons, 1440, 900, false, ""},
+		{"Buttons, low window", buttons, 1000, 480, false, ""},
+		{"Buttons, kiosk", buttons, 1440, 700, false, "#panel-kiosk"},
+		{"Buttons, phone", buttons, 375, 812, true, ""},
+		{"Grid, phone", grid, 375, 812, true, ""},
+	} {
+		t.Run(c.name, func(sub *testing.T) {
+			b.t = sub
+			defer func() { b.t = t }()
+			id := makePanel(t, a, ana, c.body("Before"))
+			p := stillPage{tab: b, url: srv.URL}
+			p.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": c.w, "height": c.h, "deviceScaleFactor": 1, "mobile": c.phone})
+			p.call("Emulation.setTouchEmulationEnabled", map[string]any{"enabled": c.phone, "maxTouchPoints": 5})
+			p.open(p.url + "/panels/" + id)
+			if !signed {
+				signInOnPad(b)
+				signed = true
+			}
+			p.waitFor("the panel", `document.getElementById('panel-title').textContent === 'Before' && !document.documentElement.hasAttribute('data-sode-lock') && !!document.querySelector('.sode-panel__cell--source, .sode-gridpanel__xp:not([hidden])') && document.fonts.status === 'loaded'`)
+			if c.prep != "" {
+				p.click(c.prep)
+				p.waitFor("the kiosk", `document.documentElement.hasAttribute('data-sode-kiosk')`)
+			}
+			p.eval(`new Promise((r) => setTimeout(() => r(true), 300))`)
+			was := p.eval(panelBoxes).(string)
+			same := func(when string) {
+				sub.Helper()
+				p.eval(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))`)
+				if now := p.eval(panelBoxes).(string); now != was {
+					sub.Errorf("%s moved the cells\nwas %s\nnow %s", when, was, now)
+				}
+			}
+			if rec := apiSend(a, "PUT", "/api/v1/panels/"+id, ana, c.body("After")); rec.Code != 200 {
+				sub.Fatalf("save: %d %s", rec.Code, rec.Body.String())
+			}
+			p.waitFor("the banner", `!document.getElementById('panel-update').hidden`)
+			same("the banner")
+			if bad := p.eval(bannerClear).(string); bad != "" {
+				sub.Errorf("the banner cuts or covers: %s", bad)
+			}
+			b.shot("banner")
+			apply := `document.getElementById('panel-apply').getBoundingClientRect().x`
+			x := p.eval(apply)
+			p.click("#panel-snooze")
+			p.waitFor("the snooze", `getComputedStyle(document.getElementById('panel-snooze')).visibility === 'hidden'`)
+			same("Snooze")
+			if now := p.eval(apply); now != x {
+				sub.Errorf("Snooze moved Apply now from %v to %v", x, now)
+			}
+			p.click("#panel-apply")
+			p.waitFor("the new copy", `document.getElementById('panel-title').textContent === 'After' && document.getElementById('panel-update').hidden`)
+			same("Apply now")
+		})
+	}
+	b.check()
+}
+
+// TestChromeGridPanelPhoneTakeCount: Take and Clear hold still on the phone up to a count of three digits, at each Scale.
+func TestChromeGridPanelPhoneTakeCount(t *testing.T) {
+	stillRun(t, []stillCase{{"levels at Scale 130", func(p stillPage) {
+		for _, scale := range []string{"100", "115", "150", "130"} {
+			p.home(false)
+			p.eval(`import('/device.js').then((m) => { m.setPref('scale', '` + scale + `'); return true; })`)
+			p.run(p.grid, 375, 812, true)
+			p.shot("scale-" + scale)
+			if bad := p.eval(`(() => {
+				const take = document.getElementById('panel-take'), clear = document.getElementById('panel-clear');
+				const at = () => [take, clear].map((n) => { const r = n.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].join(' '); }).join(' | ');
+				const was = at(), html = take.innerHTML, bad = [];
+				for (const word of ['Take 2', 'Take 20', 'Take 100']) {
+					const w = document.createTreeWalker(take, NodeFilter.SHOW_TEXT);
+					for (let n = w.nextNode(); n; n = w.nextNode()) if (/Take/.test(n.data)) n.data = word;
+					if (at() !== was) bad.push(word + ': ' + was + ' to ' + at());
+					take.innerHTML = html;
+				}
+				const chip = document.querySelector('.sode-gridpanel__chip'), num = chip.firstChild.data;
+				chip.hidden = false;
+				chip.firstChild.data = '100';
+				if (chip.scrollWidth > chip.clientWidth || chip.getBoundingClientRect().width < 20 || chip.getBoundingClientRect().right > chip.parentNode.getBoundingClientRect().right + 0.5) bad.push('the chip cuts 100');
+				if (at() !== was) bad.push('the chip moved Take');
+				chip.firstChild.data = num;
+				chip.hidden = !num;
+				if (take.getBoundingClientRect().right > innerWidth) bad.push('Take is past the screen');
+				if (clear.scrollWidth > clear.clientWidth + 2) bad.push('Clear is cut');
+				return bad.join('; ');
+			})()`).(string); bad != "" {
+				p.t.Errorf("Scale %s: %s", scale, bad)
+			}
+		}
+	}, "main", `.sode-gridpanel__xp[data-src="2"][data-dst="1"]`, `document.querySelector('.sode-gridpanel__chip').textContent === '1 staged' && !document.getElementById('panel-take').disabled`}})
 }

@@ -162,15 +162,16 @@ body {
   }
 }
 
-/* The status line and the update banner share one box between the header and the grid. The box always has room for one
-   line, so a refusal moves no cell (AGENTS.md, Buttons stay in place). A Grid panel shows both in its deck on the
-   desktop layout, so it needs no box there. A kiosk fixes the box to the bottom of the viewport instead, and shows it
-   only with something in it (TestChromePanelKioskAndRefusal). */
+/* The status line and the update banner share one row between the header and the grid. The row is always one control
+   high, so neither moves a cell (AGENTS.md, Buttons stay in place). A Grid panel shows both in its deck on the desktop
+   layout, so it needs no row there. A kiosk fixes the row to the bottom of the viewport and pads the page for it, so
+   it covers no cell (TestChromePanelKioskAndRefusal). */
 .sode-panel__foot {
+  align-items: center;
   display: flex;
-  flex-direction: column;
+  flex: none;
   gap: var(--bl-space-3);
-  min-height: 1lh;
+  height: var(--bl-control-h);
 }
 [data-sode-kiosk] .sode-panel__foot:not(:has(> :not([hidden]))),
 :root:not([data-layout="phone"]) :is(.sode-panels, .sode-live):has(.sode-gridpanel) > .sode-panel__foot:not(:has(> :not([hidden]))) {
@@ -179,19 +180,28 @@ body {
 [data-sode-kiosk] .sode-panel__foot {
   bottom: 0;
   left: 0;
-  padding: var(--bl-space-3) var(--bl-space-4);
+  padding: 0 var(--bl-space-4);
   position: fixed;
   right: 0;
   z-index: var(--bl-z-sticky);
 }
+[data-sode-kiosk] .sode-panels:has(> .sode-panel__foot):not(:has(.sode-gridpanel)),
+[data-sode-kiosk][data-layout="phone"] .sode-panels:has(> .sode-panel__foot) {
+  padding-bottom: var(--bl-control-h);
+}
 .sode-panel__status {
   margin: 0;
 }
-/* One line, as its room: tooltip.js shows cut text in full. A kiosk's box covers no room, so it wraps there. */
-:root:not([data-sode-kiosk]) .sode-panel__foot > .sode-panel__status {
+/* Cut to the row: tooltip.js shows cut text in full. */
+.sode-panel__foot > .sode-panel__status,
+.sode-panel__foot > .sode-panel__update .sode__banner-body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.sode-panel__foot > :is(.sode-panel__status, .sode-panel__update) {
+  flex: 1 1 0;
+  min-width: 0;
 }
 .sode-panel__update[hidden],
 .sode-panel__update .sode__banner-time[hidden] {
@@ -200,6 +210,40 @@ body {
 .sode-panel__update .bl-alert {
   align-items: center;
   flex-wrap: wrap;
+}
+.sode-panel__foot > .sode-panel__update {
+  position: relative;
+}
+.sode-panel__foot > .sode-panel__update > .bl-alert {
+  box-sizing: border-box;
+  flex-wrap: nowrap;
+  gap: var(--bl-space-2);
+  height: var(--bl-control-h);
+  margin: 0;
+  padding: 0 var(--bl-space-1) 0 var(--bl-space-3);
+}
+.sode-panel__foot > .sode-panel__update .bl-btn {
+  flex: none;
+}
+.sode-panel__foot > .sode-panel__update .sode__banner-title {
+  display: inline;
+  margin: 0;
+  margin-inline-end: var(--bl-space-3);
+}
+/* The countdown runs on the row's bottom edge. */
+.sode-panel__foot > .sode-panel__update > .sode__banner-time {
+  bottom: 0;
+  height: var(--bl-space-1);
+  inset-inline: var(--bl-radius-panel);
+  position: absolute;
+  width: auto;
+}
+/* A phone's row has no room for two texts beside the buttons, and a refusal is the one to read. */
+:root[data-layout="phone"] .sode-panel__foot > .sode-panel__status:not([hidden]) + .sode-panel__update {
+  flex: none;
+}
+:root[data-layout="phone"] .sode-panel__foot > .sode-panel__status:not([hidden]) + .sode-panel__update .sode__banner-body {
+  display: none;
 }
 .sode-panel__grid {
   aspect-ratio: var(--sode-ratio, auto);
