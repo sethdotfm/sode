@@ -252,7 +252,7 @@ func TestChromeComposerFitsEverySize(t *testing.T) {
 		set  func(b *tab)
 	}{{"strips", composerStrips}, {"heads, Shift held", composerHeads}, {"heads", func(b *tab) {
 		b.call("Input.dispatchKeyEvent", map[string]any{"type": "keyUp", "key": "Shift", "code": "ShiftLeft", "windowsVirtualKeyCode": 16})
-		b.waitFor("Shift let go", `!document.documentElement.hasAttribute('data-shift') && !document.documentElement.hasAttribute('data-alt')`)
+		b.waitFor("Shift let go", `!document.documentElement.hasAttribute('data-shift')`)
 	}}, {"two routers", func(b *tab) {
 		// A second router puts a router button under each box, on a line of its own under Show all.
 		simB := startSim(t)

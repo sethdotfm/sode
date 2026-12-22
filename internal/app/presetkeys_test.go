@@ -186,6 +186,45 @@ func TestPresetKeysInTheHelloAndPresetsMessage(t *testing.T) {
 	}
 }
 
+// The hello reaches a page before its PIN. Its presetKeys entries hold the key and the preset reference, and nothing
+// that a stored entry carries beside them, as TestUsernamesStayOutOfPublicMessages does for users.
+func TestPresetKeysInTheHelloHoldOnlyKeyAndPreset(t *testing.T) {
+	a := userApp(t, true)
+	ada := adminClient(t, a)
+	if err := a.SavePresets(ada, []config.Preset{testPreset("A")}); err != nil {
+		t.Fatal(err)
+	}
+	lifeCommit(t, a, func(c *config.Config) {
+		c.PresetKeys[0].Extra = map[string]any{"owner": "Ana", "role": "administrator"}
+	})
+	if a.r().cfg.PresetKeys[0].Extra["owner"] != "Ana" {
+		t.Fatal("the stored extra did not stay, so this test checks nothing")
+	}
+	a.mu.Lock()
+	b := a.hello(helloPage{})
+	a.mu.Unlock()
+	var h struct {
+		Cfg struct {
+			PresetKeys []map[string]any `json:"presetKeys"`
+		} `json:"cfg"`
+	}
+	if err := json.Unmarshal(b, &h); err != nil {
+		t.Fatal(err)
+	}
+	if len(h.Cfg.PresetKeys) != 1 {
+		t.Fatalf("hello presetKeys %v", h.Cfg.PresetKeys)
+	}
+	for _, k := range h.Cfg.PresetKeys {
+		ref, _ := k["preset"].(string)
+		if len(k) != 2 || k["key"] != 1.0 || !strings.HasPrefix(ref, "preset:global:") {
+			t.Fatalf("hello presetKeys entry %v", k)
+		}
+	}
+	if strings.Contains(string(b), `"owner"`) {
+		t.Fatalf("the hello holds a stored extra of a key: %s", b)
+	}
+}
+
 // Everyone's keys go with Everyone's presets in presets.yaml. An import puts a key in where it is free here.
 func TestExportImportKeepsEveryonePresetKeys(t *testing.T) {
 	a, _, tok := importApp(t)

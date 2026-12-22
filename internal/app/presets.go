@@ -29,11 +29,6 @@ func (a *App) SavePresetKeys(c *client, list []config.PresetKey) error {
 	})
 }
 
-type presetKeysMsg struct {
-	T          string             `json:"t"` // "presetKeys"
-	PresetKeys []config.PresetKey `json:"presetKeys"`
-}
-
 // The file keeps the save-time name for import and Broken checks; a number with no router name keeps its stored name.
 // A blank router is routerUIDOf's answer for the request: with two or more routers it stays blank, and requestRouters
 // refuses the save. cfg is the settings of the save: before renameFirstMu, its first router's UID is the first unit. A

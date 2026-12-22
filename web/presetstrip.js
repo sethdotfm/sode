@@ -18,6 +18,9 @@ import { tone } from './tones.js';
 
 const NO_ACCESS = 'No access';
 
+// The Palette row of a reference: its why for No access.
+const rowOf = (ref) => paletteRows().find((r) => r.key === ref);
+
 // The key's chip as it is now: { key, preset (the preset), state } or null.
 export function chipAt(key) {
   const c = stripChips()[key - 1];
@@ -31,7 +34,7 @@ export function openKey(key, fill = false) {
   if (!c) return;
   if (c.state === 'noAccess') {
     if (fill) return;
-    const row = paletteRows().find((r) => r.key === c.ref);
+    const row = rowOf(c.ref);
     return row && explainRow(row);
   }
   if (fill) fillBoxes(c.preset.scope, c.preset.name);
@@ -50,7 +53,7 @@ function rowLine(r) {
 }
 function previewTip(c) {
   const head = `${c.preset.name} (${keyLabel(`alt+${c.key}`)})`;
-  if (c.state === 'noAccess') return `${head}\n${NO_ACCESS}: ${paletteRows().find((r) => r.key === c.ref)?.access?.why || 'outside your Rights'}`;
+  if (c.state === 'noAccess') return `${head}\n${NO_ACCESS}: ${rowOf(c.ref)?.access?.why || 'outside your Rights'}`;
   if (!routerData('').srcBy.size) return `${head}\nRouter names not read yet.`;
   const plan = presetPlan(c.preset, parseLevels('') || []);
   const m = previewModel(takePreview(plan, planBlocked(plan).prot));

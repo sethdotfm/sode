@@ -158,7 +158,7 @@ export function savePreset(plan, back = document.activeElement) {
       return;
     }
     const done = () => {
-      key.apply(scope, presetRef(scope, id));
+      key.apply(presetRef(scope, id));
       q.close(s.name);
       const k = +key.sel.value;
       showResult('done', 'Preset saved', `${s.name}, for ${scopeLabel(scope)}${k ? `, on ${keyLabel(`alt+${k}`)}` : ''}.`);

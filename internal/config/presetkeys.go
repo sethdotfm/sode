@@ -190,6 +190,18 @@ func presetIDs(ps []Preset) map[string]bool {
 	return out
 }
 
+// addedPresetIDs gives the ids in ps that was does not hold, in list order: the new presets of a save.
+func addedPresetIDs(ps, was []Preset) []string {
+	old := presetIDs(was)
+	var out []string
+	for _, p := range ps {
+		if !old[p.ID] {
+			out = append(out, p.ID)
+		}
+	}
+	return out
+}
+
 // presetExists: is the preset a reference names there, for user u (nil for a Guest)?
 func (c *Config) presetExists(u *User) func(string) bool {
 	global := presetIDs(c.Presets)
@@ -213,14 +225,10 @@ func (c *Config) PresetKeysAfterEveryoneSave(was []Preset, userID string) {
 	if i := slices.IndexFunc(c.Users, func(x User) bool { return userID != "" && x.ID == userID }); i >= 0 {
 		u = &c.Users[i]
 	}
-	old := presetIDs(was)
-	for _, p := range c.Presets {
-		if old[p.ID] {
-			continue
-		}
-		ref := presetKeyRef("global", p.ID)
-		if u != nil && presetIDs(u.Profile.Presets)[p.ID] {
-			u.Profile.PresetKeys = FollowPresetMove(u.Profile.PresetKeys, nil, c.presetExists(u), presetKeyRef("user", p.ID), ref)
+	for _, id := range addedPresetIDs(c.Presets, was) {
+		ref := presetKeyRef("global", id)
+		if u != nil && presetIDs(u.Profile.Presets)[id] {
+			u.Profile.PresetKeys = FollowPresetMove(u.Profile.PresetKeys, nil, c.presetExists(u), presetKeyRef("user", id), ref)
 			continue
 		}
 		var own []PresetKey
@@ -238,15 +246,12 @@ func (c *Config) PresetKeysAfterEveryoneSave(was []Preset, userID string) {
 func (c *Config) PresetKeysAfterProfileSave(u *User, was []Preset) {
 	p := &u.Profile
 	p.Presets = c.givePresetIDs(p.Presets)
-	old, global := presetIDs(was), presetIDs(c.Presets)
-	for _, s := range p.Presets {
-		if old[s.ID] {
-			continue
-		}
-		ref := presetKeyRef("user", s.ID)
+	global := presetIDs(c.Presets)
+	for _, id := range addedPresetIDs(p.Presets, was) {
+		ref := presetKeyRef("user", id)
 		exists := c.presetExists(u)
-		if global[s.ID] {
-			p.PresetKeys = FollowPresetMove(p.PresetKeys, c.PresetKeys, exists, presetKeyRef("global", s.ID), ref)
+		if global[id] {
+			p.PresetKeys = FollowPresetMove(p.PresetKeys, c.PresetKeys, exists, presetKeyRef("global", id), ref)
 			continue
 		}
 		p.PresetKeys = WithNewPresetKey(p.PresetKeys, ResolvePresetKeys(p.PresetKeys, c.PresetKeys, exists), exists, ref)

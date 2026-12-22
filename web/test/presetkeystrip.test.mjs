@@ -78,14 +78,3 @@ test('altDigit: Windows and Linux swallow every Alt+digit, also on an empty key 
 test('altDigit: other chords are not preset keys', () => {
   for (const c of ['alt+0', '4', 'ctrl+alt+4', 'alt+meta+4', 'alt+a', 'shift+4']) assert.equal(altDigit(c, { isMac: false, filled: () => true }), null, c);
 });
-
-test('altDigit: with no isMac it reads the platform at the key press (keys.js isMacPlatform)', async () => {
-  const was = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
-  Object.defineProperty(globalThis, 'navigator', { value: { platform: 'MacIntel' }, configurable: true });
-  try {
-    assert.equal(altDigit('alt+2', { filled: () => false }).prevent, false);
-  } finally {
-    if (was) Object.defineProperty(globalThis, 'navigator', was);
-    else delete globalThis.navigator;
-  }
-});

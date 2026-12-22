@@ -1,5 +1,5 @@
 - Added: Preset keys. Keys 1 to 9 each open one preset. Everyone, Me and This browser each have their own keys, and your own key wins over Everyone's on the same digit. A new preset gets the lowest free key. A delete, a rename or a move between scopes changes no other key. The export file keeps all three.
 - Changed: The strip above History is the Presets strip. It shows the presets on the nine keys in key order, each with its digit, and then More, which opens the Presets popup. A narrow window never hides More. The strip no longer shows bookmarks, and it has no Edit button.
 - Changed: Alt+1 to 9 (Option on a Mac) open the confirm of the preset on that key, not a place in a list. Enter takes. Alt+Shift+1 to 9 fill the boxes from it. The tip of a preset chip shows the routes it will change.
-- Added: Save as preset and the preset editor have a Key field. Pick a key or None. A key that another preset has moves to this preset, and the field says which preset loses it.
+- Added: Save as preset and the preset editor have a Key field. Pick a key or None. A This browser preset has no key while you are signed in. A key that another preset has moves to this preset, and the field says which preset loses it.
 - Fixed: On a Mac, Option with a digit on an empty key types its character again.

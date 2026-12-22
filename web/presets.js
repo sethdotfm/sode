@@ -656,7 +656,7 @@ function saveHere(b, moving) {
     });
   };
   const finish = () => {
-    if (fresh || keyIn.picked()) keyIn.apply(to, presetRef(to, cur.id));
+    if (fresh || keyIn.picked()) keyIn.apply(presetRef(to, cur.id));
     dirty = false;
     closePresets();
   };

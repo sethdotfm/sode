@@ -225,7 +225,7 @@ These carry no word from an `_Avoid_` line, so nothing is owed.
 
 ## Preset keys (new, no retired word)
 
-The owner approved these names on the Presets rework (phase 2). GLOSSARY.md, Preset key.
+The owner approved `presetKeys` and `sode-preset-keys` on the Presets rework (phase 2). GLOSSARY.md, Preset key. Some names below follow from that change, but the owner did not name them. These are `presetKeysResult`, the Communication Log reason `presetKeys`, and `presetKeys` in presets.yaml and browser.yaml. They wait for the owner to confirm them.
 
 - Config key `presetKeys` in `config.yaml`, the hello and the `presets` message: Everyone's key map, a list of `key` (1 to 9) and `preset` (`preset:<scope>:<id>`). The same key on the profile (`Profile.presetKeys`, users.yaml and the `profile` message) is the Me map. A Me map is never in the hello.
 - Socket message `presetKeys` both ways (Everyone's map, a Trusted user or an Administrator), its answer `presetKeysResult`, and `presetKeys` on `profileSave`. The Communication Log reason `presetKeys`.
@@ -234,7 +234,7 @@ The owner approved these names on the Presets rework (phase 2). GLOSSARY.md, Pre
 
 ## Removed lists of links
 
-The owner approved these removals on the Presets rework (phase 2). Preset keys took the place of the three lists (GLOSSARY.md, Preset key). v2 reads no old value, so nothing converts them. Web addresses in the lists have no new place yet.
+The owner approved these removals on the Presets rework (phase 2). Two of them follow from the approved removals, but the owner did not name them. These are the export file category and the key in the `filterSets` message. They wait for the owner to confirm them. Preset keys took the place of the three lists (GLOSSARY.md, Preset key). v2 reads no old value, so nothing converts them. Web addresses in the lists have no new place yet.
 
 | Removed name | Where | What happens to an old value |
 | --- | --- | --- |

@@ -1,9 +1,7 @@
-// Preset key rules (GLOSSARY.md, Preset key): pure, so Node tests load them (keys.js imports nothing). A map links keys 1 to 9 to presets, as a
+// Preset key rules (GLOSSARY.md, Preset key): pure, so Node tests load them. A map links keys 1 to 9 to presets, as a
 // list of { key, preset }. preset is the preset's Palette row key, preset:<scope>:<id>. Everyone's map is
 // cfg.presetKeys, Me is Profile.presetKeys and This browser's is localStorage sode-preset-keys. The server checks the
 // same things (internal/config/presetkeys.go); web/test/presetkey_cases.json holds the cases that both read.
-
-import { isMacPlatform } from './keys.js';
 
 // Keep in step with MaxPresetKeys in internal/config/presetkeys.go.
 export const PRESET_KEYS_MAX = 9;
@@ -118,9 +116,9 @@ export function setKey(list, ref, key) {
 }
 
 // Alt+1 to 9 (Option on a Mac), with Shift to fill the boxes: { key, fill, prevent } for chord (keys.js chord), else
-// null. filled(n): key n has a chip. A Mac prevents only a key with a chip, so Option+digit on an empty key types its
+// null. isMac: the caller's platform (keys.js mac). filled(n): key n has a chip. A Mac prevents only a key with a chip, so Option+digit on an empty key types its
 // character. Windows and Linux prevent each one, since Firefox switches tabs on Alt+digit.
-export function altDigit(chord, { isMac = isMacPlatform(), filled }) {
+export function altDigit(chord, { isMac, filled }) {
   const m = /^alt\+(shift\+)?([1-9])$/.exec(chord);
   if (!m) return null;
   const key = +m[2];

@@ -151,6 +151,12 @@ type presetsMsg struct {
 	PresetKeys []config.PresetKey `json:"presetKeys"`
 }
 
+// presetKeysMsg is Everyone's Preset key map, sent to every connection when it changes.
+type presetKeysMsg struct {
+	T          string             `json:"t"` // "presetKeys"
+	PresetKeys []config.PresetKey `json:"presetKeys"`
+}
+
 type simpleMsg struct {
 	T string `json:"t"`
 }

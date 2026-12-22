@@ -5,9 +5,8 @@ import { readJSON, writeJSON } from './store.js';
 import { profile, profileName } from './profile.js';
 import { itemNums, itemPlain, itemRefs, newPresetId, storedItemNums, across } from './presetref.js';
 import { typedPrefix, prefixOf } from './routerprefix.js';
-import { cleanPresetKeys, resolveKeys, withNewKey, followMove, dropKeys, presetRef, refScope } from './presetkeyrules.js';
-import { myRights } from './editorrights.js';
-import { allowed } from './rightsrules.js';
+import { resolveKeys, withNewKey, followMove, dropKeys, presetRef, refScope } from './presetkeyrules.js';
+import { localKeys, putLocalKeys, keysIn, ownKeyScope, keyMapOf, refRules } from './presetkeymaps.js';
 
 // Limits the server enforces too (internal/config/presets.go); test/preset_cases.json keeps the
 // two from drifting.
@@ -20,8 +19,6 @@ const MAX_LEVEL = 64;
 const MAX_TIES = 8;
 export const MAX_BYTES = 48 * 1024;
 const KEY = 'sode-presets';
-// This browser's Preset key map (presetkeystore.js reads it). Its changes for This browser's presets are here.
-export const LOCAL_KEYS = 'sode-preset-keys';
 
 export const normPreset = (s, read = itemNums) => ({
   id: typeof s?.id === 'string' ? s.id.trim() : '',
@@ -169,29 +166,22 @@ export function deleteLocalPreset(name) {
 
 // This browser's Preset keys follow its presets (presetkeyrules.js). A move copies first and deletes after, so a
 // preset with the same id in another scope is the same preset.
-const localKeys = () => cleanPresetKeys(readJSON(LOCAL_KEYS, []));
-const putLocalKeys = (list) => writeJSON(LOCAL_KEYS, list.length ? list : null);
-const keyMaps = () => ({ global: cleanPresetKeys(S.cfg?.presetKeys), user: profileName() ? cleanPresetKeys(profile().presetKeys) : [] });
 const otherScope = (id) => ['global', 'user'].find((scope) => presetsIn(scope).some((p) => p.id === id));
-function presetExists(ref) {
-  const r = refScope(ref);
-  return !!r && presetsIn(r.scope).some((p) => p.id === r.id);
-}
-// A new preset takes the lowest free key; one moved in keeps the key it had.
+// A new preset takes the lowest free key, unless the person is signed in and sees no This browser keys. One moved in
+// keeps the key it had.
 function keyNewLocal(id) {
   const ref = presetRef('local', id);
   const from = otherScope(id);
-  const maps = keyMaps();
-  if (from) return putLocalKeys(followMove(localKeys(), maps[from], presetExists, presetRef(from, id), ref));
-  const live = (r) => presetExists(r) && allowed(myRights(), 'presets', refScope(r).id);
-  const resolved = resolveKeys(profileName() ? maps.user : localKeys(), maps.global, live);
-  putLocalKeys(withNewKey(localKeys(), resolved, presetExists, ref));
+  const { exists, live } = refRules(presetsIn);
+  if (from) return putLocalKeys(followMove(localKeys(), keysIn(from), exists, presetRef(from, id), ref));
+  if (!keyMapOf('local')) return;
+  putLocalKeys(withNewKey(localKeys(), resolveKeys(keysIn(ownKeyScope()), keysIn('global'), live), exists, ref));
 }
 // A delete takes its key away; a move out takes the key with it.
 function keyGoneLocal(id) {
   const ref = presetRef('local', id);
   const to = otherScope(id);
-  putLocalKeys(to ? followMove(localKeys(), [], presetExists, ref, presetRef(to, id)) : dropKeys(localKeys(), ref));
+  putLocalKeys(to ? followMove(localKeys(), [], refRules(presetsIn).exists, ref, presetRef(to, id)) : dropKeys(localKeys(), ref));
 }
 
 // Matches keep their order among equal scores.

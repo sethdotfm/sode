@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
@@ -119,6 +120,57 @@ func TestChromePresetKeys(t *testing.T) {
 	b.waitFor("a click shows the Palette's why", paletteShown+` && !document.querySelector('.sode-palette__why').hidden && document.querySelector('.sode-palette__why').textContent.includes('Outside your Rights')`)
 	if b.eval(`document.getElementById('confirm').hidden`) != true {
 		t.Error("a No access chip opened the Confirm")
+	}
+	b.check()
+}
+
+// Nine chips with long names in a narrow window and on a 390 px phone. The strip keeps all nine in key order. More
+// stays whole inside the window after them, and the chips scroll sideways in their run. The phone page does not
+// scroll sideways.
+func TestChromePresetKeysNineChipsFit(t *testing.T) {
+	b := startBrowser(t)
+	sim := startSim(t)
+	a := simApp(t, sim, func(c *config.Config) {
+		for i := 1; i <= 9; i++ {
+			id := fmt.Sprintf("p-%d", i)
+			c.Presets = append(c.Presets, config.Preset{ID: id, Name: fmt.Sprintf("Studio %d evening long name", i), Items: []config.PresetItem{presetItem(simSrc, []int{1}, simDst)}})
+			c.PresetKeys = append(c.PresetKeys, config.PresetKey{Key: i, Preset: "preset:global:" + id})
+		}
+	})
+	srv := seamServer(t, a)
+	const shown = `[...document.querySelectorAll('[data-presets]')].find((x) => x.offsetParent)`
+	fits := `(() => {
+		const box = ` + shown + `;
+		if (!box) return 'no strip';
+		const chips = [...box.querySelectorAll('[data-preset-key]')];
+		if (chips.map((c) => c.dataset.presetKey).join('') !== '123456789') return 'keys ' + chips.map((c) => c.dataset.presetKey).join('');
+		const more = box.querySelector('.sode__presets-all'), run = box.querySelector('.sode__sets-run');
+		const m = more.getBoundingClientRect(), r = run.getBoundingClientRect();
+		if (!more.offsetParent || m.width < 1 || m.left < 0 || m.right > innerWidth) return 'More is not whole in the window';
+		if (m.left < r.right - 1) return 'More is not after the run';
+		if (run.scrollWidth <= run.clientWidth) return 'the run does not scroll';
+		return 'ok';
+	})()`
+	for _, w := range []struct {
+		name  string
+		width int
+		phone bool
+	}{{"narrow window", 760, false}, {"phone", 390, true}} {
+		b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": w.width, "height": 844, "deviceScaleFactor": 1, "mobile": w.phone})
+		b.call("Emulation.setTouchEmulationEnabled", map[string]any{"enabled": w.phone, "maxTouchPoints": 5})
+		b.open(srv.URL + "/")
+		layout := "desktop"
+		if w.phone {
+			layout = "phone"
+		}
+		b.waitFor(w.name+": the "+layout+" layout", `document.documentElement.dataset.layout === '`+layout+`'`)
+		b.waitFor(w.name+": nine chips, then More, whole", fits+` === 'ok'`)
+		if w.phone {
+			if got := b.eval(`document.documentElement.scrollWidth <= innerWidth`); got != true {
+				t.Errorf("%s: the page scrolls sideways", w.name)
+			}
+		}
+		b.shot("preset-keys-nine-" + layout)
 	}
 	b.check()
 }

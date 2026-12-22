@@ -115,7 +115,7 @@ var vocabAllow = []allowEntry{
 	{"", "docs/vocabulary-plan.md", `^\|`, "the checklist tables quote the old words by design"},
 	{"", "docs/persisted-names.md", `^\|`, "the audit tables name each kept name and the retired word it carries"},
 	{"salvo", "AGENTS.md", "^  - (?:Config and env|`salvoGroup`)", "the kept-names list names legacy keys and the router's own salvo"},
-	{"bookmark", "", "`[^`]*bookmarks[^`]*`", "removed persisted names, quoted where the docs say what an old file can hold"},
+	{"bookmark", "docs/agents/profiles.md", "`bookmarks\\.yaml`", "a removed export entry, quoted where the doc says what an old file can hold"},
 	{"bookmark", "docs/specs/preset-workflow.md", ".", "a spec of the flow before Preset keys replaced the lists; it records the old design"},
 	{"bookmark", "docs/specs/owner-pass-2026-12-20.md", ".", "the owner's decisions that removed the lists, in the words of that day"},
 }
