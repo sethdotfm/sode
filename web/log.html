@@ -64,15 +64,17 @@
     <div class="sode-log__line">
       <label class="sode-log__when"><span class="bl-label sode__label">From</span><input type="datetime-local" step="1" class="bl-input" id="log-from"></label>
       <label class="sode-log__when"><span class="bl-label sode__label">To</span><input type="datetime-local" step="1" class="bl-input" id="log-to"></label>
-      <button type="button" class="bl-btn bl-btn--ghost bl-btn--sm" id="log-range-clear" hidden>Clear times</button>
+      <button type="button" class="bl-btn bl-btn--ghost" id="log-range-clear" hidden>Clear times</button>
     </div>
     <div class="sode-log__line">
+      <span class="bl-label sode__label sode-log__row-label" aria-hidden="true">Route</span>
       <input class="bl-input sode-log__expr" id="log-src" placeholder="Filter by Source" aria-label="Filter by source" spellcheck="false">
       <input class="bl-input sode-log__expr" id="log-dst" placeholder="Filter by Destination" aria-label="Filter by destination" spellcheck="false">
       <span class="bl-hint bl-num sode__hint" id="log-count" aria-live="polite"></span>
-      <span class="sode-log__spacer"></span>
-      <button data-sode-tip="One CSV file: the rows that match these filters in the whole log, in this order" type="button" class="bl-btn bl-btn--sm bl-btn--async" id="log-download-rows">Download filtered rows</button>
-      <button data-sode-tip="One zip file: all Log rows, oldest first, and the uptime record" type="button" class="bl-btn bl-btn--sm bl-btn--async" id="log-download-full">Download full log</button>
+      <div class="sode-log__downloads">
+        <button data-sode-tip="One CSV file: the rows that match these filters in the whole log, in this order" type="button" class="bl-btn bl-btn--async" id="log-download-rows">Download filtered rows</button>
+        <button data-sode-tip="One zip file: all Log rows, oldest first, and the uptime record" type="button" class="bl-btn bl-btn--async" id="log-download-full">Download full log</button>
+      </div>
     </div>
   </form>
   <div class="bl-note bl-note--error" id="log-download-err" role="alert" hidden></div>

@@ -33,12 +33,14 @@ export function paintServer(dot, text, c) {
 }
 
 // The one Routers icon in box, as a button that opens the router list (statusinfo.js). Kept in place between paints.
-// mark is barMark(linkList()). Returns the button.
-export function paintRouters(box, mark) {
+// mark is barMark(linkList()). small is the phone header, which has no room for the full size on one line. Returns the
+// button.
+export function paintRouters(box, mark, small = false) {
   let open = box.querySelector(':scope > .sode__conn-open');
   if (!open) {
     const s = status('Router');
     open = listButton('sode__conn-open', s.box);
+    open.classList.toggle('bl-btn--sm', small);
     box.replaceChildren(open);
   }
   const s = open.firstElementChild;
@@ -55,7 +57,7 @@ export function paintRouters(box, mark) {
 // The Server and Routers buttons: kit ghost buttons that open the router list. The label is the state, then what
 // the button opens.
 function listButton(cls, ...kids) {
-  const b = el('button', `bl-btn bl-btn--ghost bl-btn--sm ${cls}`, ...kids);
+  const b = el('button', `bl-btn bl-btn--ghost ${cls}`, ...kids);
   b.type = 'button';
   return b;
 }

@@ -213,15 +213,15 @@ func TestChromeLogPhoneLayout(t *testing.T) {
 		t.Errorf("the page scrolls sideways by %.1f px", w)
 	}
 	b.noClip("page title", ".sode-log__title")
-	// One right edge for the time fields and the text filters.
+	// One right edge for the time fields, the text filters and the downloads.
 	if bad := b.eval(`(() => {
-		const r = ['#log-from', '#log-to', '#log-src', '#log-dst'].map((s) => [s, document.querySelector(s).getBoundingClientRect().right]);
+		const r = ['#log-from', '#log-to', '#log-src', '#log-dst', '#log-download-rows', '#log-download-full'].map((s) => [s, document.querySelector(s).getBoundingClientRect().right]);
 		return r.some(([, x]) => Math.abs(x - r[0][1]) > 0.5) ? r.map(([s, x]) => s + ' ' + x.toFixed(1)).join(', ') : '';
 	})()`).(string); bad != "" {
 		t.Errorf("right edges: %s", bad)
 	}
 	b.sameLeft("time fields", "#log-from", "#log-to")
-	b.sameMiddle("download buttons", "#log-download-rows", "#log-download-full")
+	b.sameLeft("download buttons", "#log-src", "#log-download-rows", "#log-download-full")
 	h := b.tokenPx(".sode-log__filters", "--bl-control-h")
 	if bad := b.eval(`[...document.querySelectorAll('.sode-log__chip, .sode-log__filters .bl-btn')].filter((x) => x.getClientRects().length && x.getBoundingClientRect().height < ` + fmt.Sprint(h) + ` - 0.5).map((x) => x.textContent + ' ' + x.getBoundingClientRect().height.toFixed(1)).join(', ')`).(string); bad != "" {
 		t.Errorf("controls under %.1f px high: %s", h, bad)

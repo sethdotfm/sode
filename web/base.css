@@ -40,8 +40,8 @@
 .sode__conn {
   align-items: center;
   display: flex;
-  /* Wider than the kit's gap in a status (bl-status), so Server and Router read as two items. */
-  gap: var(--bl-space-7);
+  /* As the links in the kit's toolbar group: each button has its own room at its sides. */
+  gap: var(--bl-space-1);
   padding: var(--bl-space-2) var(--bl-space-3);
   position: absolute;
   right: calc(var(--bl-space-5) + var(--sode-page-bar));

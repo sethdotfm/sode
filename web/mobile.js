@@ -101,7 +101,7 @@ function renderConn() {
   const list = linkList();
   // One Routers icon at any router count, so the header always fits. A press on it or on the Server status opens the
   // router list.
-  statusInfo($('m-routers').closest('header'), paintRouters($('m-routers'), barMark(list)), srv);
+  statusInfo($('m-routers').closest('header'), paintRouters($('m-routers'), barMark(list), true), srv);
   const [label, isName] = list.length === 1 ? routerTitle() : ['', false];
   $('m-rt-addr').textContent = label;
   $('m-rt-addr').title = label;
