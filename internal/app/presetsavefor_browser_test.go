@@ -35,12 +35,11 @@ func TestChromePresetSaveFor(t *testing.T) {
 		b.waitFor("Esc clears the boxes", `!document.getElementById('src').value`)
 		popTyped(b, "src", "CAM 2")
 		popTyped(b, "dst", "DSM 1")
-		b.waitFor("Save as preset is on", `!document.getElementById('save-preset').disabled`)
-		b.eval(`document.getElementById('save-preset').click(); true`)
-		b.waitFor("the Save dialog opens", `!!document.getElementById('preset-save-scope')?.offsetParent`)
+		savePresetOpen(b)
 		scope := b.eval(`document.getElementById('preset-save-scope').value`).(string)
 		b.eval(`document.getElementById('preset-save-cancel').click(); true`)
 		b.waitFor("Cancel closes the dialog", `!document.getElementById('preset-save')`)
+		savePresetHome(b)
 		return scope
 	}
 

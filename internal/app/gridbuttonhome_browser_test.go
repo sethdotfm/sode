@@ -1,9 +1,12 @@
 package app
 
-import "testing"
+import (
+	"fmt"
+	"testing"
+)
 
-// The main page's Grid button is in the title's row over Source, clear of Take, at each width. A mouse press opens the
-// popup, and the button is in the same place after it closes. While a preset adds patches, only the bar has the button.
+// The main page's Grid button is an icon at the left of the first box, as tall as the boxes, also when they are flipped.
+// In one column it is over the first box. A mouse press opens the popup, and the button is in the same place after it closes. While a preset adds patches, only the bar has the button.
 func TestChromeGridButtonHome(t *testing.T) {
 	b := startBrowser(t)
 	sim := startSim(t)
@@ -21,16 +24,21 @@ func TestChromeGridButtonHome(t *testing.T) {
 	}
 
 	placed := `(() => {
-		const r = (n) => n.getBoundingClientRect(), g = document.getElementById('grid-open'), b = r(g), s = r(document.getElementById('src')), k = r(document.getElementById('patch'));
-		const m = document.createRange();
-		m.selectNodeContents(document.querySelector('.sode__mark'));
-		const w = m.getBoundingClientRect(), apart = (x, y) => x.right <= y.left || y.right <= x.left || x.bottom <= y.top || y.bottom <= x.top;
-		return g.textContent === 'Grid' && !!g.querySelector('use[href$="sode-grid"]') && b.height >= 40 && b.width >= 80 &&
-			Math.abs(b.left - s.left) <= 1 && b.bottom < s.top && b.right <= innerWidth && apart(b, w) && k.top - b.bottom > 40;
+		const r = (id) => document.getElementById(id).getBoundingClientRect(), g = r('grid-open');
+		const first = [r('src'), r('dst')].sort((a, b) => a.left - b.left || a.top - b.top)[0];
+		const beside = Math.abs(g.top - first.top) <= 0.5 && Math.abs(g.bottom - first.bottom) <= 0.5 && first.left - g.right > 0 && first.left - g.right < 12;
+		const over = g.bottom <= first.top && Math.abs(g.left - first.left) <= 0.5;
+		const n = document.getElementById('grid-open');
+		return n.textContent.trim() === '' && !!n.querySelector('use[href$="sode-grid"]') && n.getAttribute('aria-label') === 'Grid popup' && n.dataset.sodeTip.startsWith('Grid popup') &&
+			g.width >= 24 && g.height >= 24 && g.left >= 0 && document.documentElement.scrollWidth <= innerWidth && (innerWidth < 560 ? over : beside);
 	})()`
-	for _, w := range []int{320, 460, 700, 1024, 1440} {
-		size(w)
-		b.waitFor("the Grid button is over Source, clear of the title and Take", placed)
+	for _, flipped := range []bool{true, false} {
+		b.eval(`document.getElementById('flip').click(); true`)
+		b.waitFor("the order", fmt.Sprintf(`document.documentElement.hasAttribute('data-flip') === %v`, flipped))
+		for _, w := range []int{320, 460, 700, 1024, 1440} {
+			size(w)
+			b.waitFor(fmt.Sprintf("the Grid button at the first box, %d px, flipped %v", w, flipped), placed)
+		}
 	}
 	settle(b)
 

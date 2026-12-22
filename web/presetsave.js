@@ -1,5 +1,5 @@
-// Save as preset: one small dialog that saves the routes a place would take as a new preset. The places are the main
-// page (beside Take, desktop.js and mobile.js), a History Group (desktophistory.js) and the Grid popup (gridpopup.js).
+// Save as preset: one small dialog that saves the routes a place would take as a new preset. The places are the phone
+// (beside Go, mobile.js), a History Group (desktophistory.js) and the Grid popup (gridpopup.js).
 // Each gives the plan its Take, Redo or Go would confirm. The save goes the preset editor's way (presets.js), with the
 // same store, checks and messages. So Rights, scopes and the server checks stay as they are. It sends no take, and the
 // patch boxes keep their plan. The pure parts are presetsaverules.js.

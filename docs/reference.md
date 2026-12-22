@@ -38,7 +38,7 @@ Ctrl-click a destination in History, in a Followed by list or in the Destination
 
 A preset is a saved plan of sources to destinations, fired in one confirm. **Edit**, or **Presets…** when there are none, opens the editor. Each entry in a preset is a source, destinations and levels. Levels can be numbers or names, and blank levels mean the default levels. **Add from Patch Boxes…** and **Add from History…** add entries for you. Save for **Me**, **This browser** or **Everyone**. A new preset starts on **Me** when you are signed in, else on **This browser**. Everyone needs a Trusted user or an Administrator, as filter sets do.
 
-**Save as preset** makes a preset from the routes that a Take would send, and sends nothing. It is beside Take, on a History Group and in the Grid popup. Its Save for starts as in the editor.
+**Save as preset** makes a preset from the routes that a Take would send, and sends nothing. It is in the Grid popup and on a History Group. On the phone it is beside Go. Its Save for starts as in the editor.
 
 Sode stores presets as numbers, so a rename on the router changes nothing. A number the router no longer has is left out and listed in the confirm. A preset fires as one take, so it is one Group in History, marked "Preset: name", and Undo all undoes it. Quick search finds it by that name too.
 
@@ -68,7 +68,7 @@ Settings > This browser has **Scale** (100, 115, 130 or 150%) and **Density** (1
 
 ### Hide History
 
-Settings > This browser > **Hide History** hides History on the desktop main page. The patch boxes and Presets then sit in the middle of the window, below the page header and any banner. Results show between the boxes and Presets and do not move the boxes. There is no keyboard mode while History is hidden: Esc with empty boxes only clears them, and Alt+Shift+k does nothing. When a preset adds takes from History, History shows until the pick ends. Your profile and Everyone's defaults can set it too, as for Theme. The Palette has **Hide History** or **Show History**, which changes it for This browser. The phone layout ignores it.
+Settings > This browser > **Hide History** hides History on the desktop main page. The patch boxes and Presets then sit in the middle of the window, below the page header and any banner. Results show under Presets and do not move the boxes. There is no keyboard mode while History is hidden: Esc with empty boxes only clears them, and Alt+Shift+k does nothing. When a preset adds takes from History, History shows until the pick ends. Your profile and Everyone's defaults can set it too, as for Theme. The Palette has **Hide History** or **Show History**, which changes it for This browser. The phone layout ignores it.
 
 ### Search and filters
 

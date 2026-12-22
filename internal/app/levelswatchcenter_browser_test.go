@@ -79,8 +79,7 @@ func TestChromeLevelSwatchNumberCentered(t *testing.T) {
 	}
 	b.eval(`document.getElementById('confirm-cancel').click(); true`)
 	b.waitFor("the confirm closes", `document.getElementById('confirm').hidden`)
-	b.waitFor("Save as preset is on", `!document.getElementById('save-preset').disabled`)
-	b.eval(`document.getElementById('save-preset').click(); true`)
+	savePresetOpen(b)
 	b.waitFor("Save dialog preview swatches centered", probe(`#preset-save .sode-preview__levels .sode-level`, 400))
 	oneSize("Save dialog", `#preset-save .sode-preview__levels .sode-level`)
 	if capped := b.eval(`!!document.querySelector('#preset-save kbd, #preset-save .sode__key')`).(bool); capped {
