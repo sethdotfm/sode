@@ -74,7 +74,8 @@ func TestChromeTipsOverModalEdge(t *testing.T) {
 	b.eval(`document.getElementById('setup-take').click(); true`)
 	b.waitFor("the wizard", `!!document.getElementById('setup-dialog').offsetParent && document.getElementById('setup-wait').hidden`)
 	first.until("setupTaken")
-	// A row at the end of the wizard's body, taller than the body's fixed height, so the body scrolls to it, with the tip lined up with the right edge of its button.
+	// A row at the end of the wizard's body. It is taller than the body, so the body scrolls to it. Its tip lines up with
+	// the right edge of its button.
 	b.eval(`(() => {
 		const row = document.createElement('div');
 		row.style.cssText = 'align-items: flex-end; display: flex; height: 60rem; justify-content: flex-end';

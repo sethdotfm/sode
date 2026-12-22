@@ -1,1 +1,1 @@
-- The take Confirm shows levels as small swatches in two even rows, with a tall first swatch for an odd count, as the Presets dialog does.
+- The take Confirm shows levels as small swatches in even rows, as the Presets dialog does. An odd count in two rows has a tall first swatch.
