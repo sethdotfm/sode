@@ -82,7 +82,7 @@ func TestChromePresetAddFromGrid(t *testing.T) {
 	b.eval(`document.getElementById('patch').click(); true`)
 	b.waitFor("Add adds a row", `document.querySelector('.sode__pickbar [role=status]').textContent === 'Added 1 row' && document.getElementById('src').value === ''`)
 
-	// The bar covers the page's Grid button, so it has its own: Switch to grid view opens the popup. It says it adds to
+	// The page's Grid button hides while the bar shows, so the bar has its own: Switch to grid view opens the popup. It says it adds to
 	// the preset; its Take is Add and Done ends the mode.
 	b.waitFor("Switch to grid view on the bar, before Done", `(() => {
 		const g = document.querySelector('.sode__pickbar .sode__pickbar-grid'), d = [...document.querySelectorAll('.sode__pickbar .bl-btn')].find((x) => x.textContent === 'Done');
