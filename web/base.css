@@ -384,9 +384,19 @@
 #confirm .bl-modal__footer {
   align-items: center;
 }
+/* showSlot (core.js): out of sight and out of reach, with its room kept. */
+[data-slot-off] {
+  visibility: hidden;
+}
 /* The Save as preset dialog (presetsave.js) shows the same preview table: as in the take Confirm, the table scrolls in
    its panel and never makes the dialog wider than the window. */
 .sode__scrim > .bl-modal.sode-presetsave {
+  min-width: 0;
+}
+/* The note takes the room between Cancel and Save, so its words move neither. */
+.sode-presetsave .sode-foot > .sode__hint {
+  align-self: center;
+  flex: 1 1 0;
   min-width: 0;
 }
 .sode-presetsave .sode-preview__head {
@@ -1806,6 +1816,15 @@ html[data-shift] .sode__next > .sode__next-open {
   white-space: nowrap;
 }
 /* A long path is cut at its start, so the file name shows. The bdi inside keeps the path's own order. */
+/* Room for one line of a warning or an error. At the page's end the bar is not stuck, so a note with no room of its own
+   would push Exit and Save down under the pointer. */
+.sode__savebar-note {
+  min-height: 1.5rem;
+}
+/* Room for "Discard and exit" (settingssave.js), so the second press finds Exit where the first one was. */
+#settings-exit {
+  min-width: 9.5rem;
+}
 #settings-path code {
   direction: rtl;
   min-width: 0;

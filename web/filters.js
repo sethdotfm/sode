@@ -1,6 +1,6 @@
 // History's Filters dialog, for both layouts. The filter applies while you type. filterstore.js keeps it per browser.
 
-import { $, el, S, on, nameProblem, setTip, commitLook } from './core.js';
+import { $, el, S, on, nameProblem, setTip, commitLook, showSlot } from './core.js';
 import { readStr, writeStr } from './store.js';
 import {
   filterState,
@@ -152,7 +152,7 @@ export function openFilters() {
   chrome();
   renderMode();
   loadDialog(filterState());
-  $('flt-set-name-row').hidden = true;
+  showSlot($('flt-set-name-row'), false);
   deleting = false;
   renderSetBar();
   dlg.show();
@@ -362,7 +362,7 @@ function renderSetBar() {
   scopeBox.disabled = busy || !named;
   $('flt-set-saveas').disabled = busy || stack.length > 0;
   $('flt-set-del').disabled = busy || !named;
-  $('flt-set-del').textContent = deleting && named ? `Delete “${a.name}”?` : 'Delete';
+  $('flt-set-del').textContent = deleting && named ? 'Confirm delete' : 'Delete';
   // The saved set goes, not unsaved edits.
   $('flt-set-send').hidden = !inboxUser();
   $('flt-set-send').disabled = busy || !named;
@@ -533,11 +533,11 @@ function askName() {
   const sel = $('flt-set-scope');
   sel.replaceChildren(...scopeOptions(!!profileName()).map(([id, label]) => new Option(label, id)));
   sel.value = 'local';
-  $('flt-set-name-row').hidden = false;
+  showSlot($('flt-set-name-row'), true);
   f.select();
 }
 function closeName() {
-  $('flt-set-name-row').hidden = true;
+  showSlot($('flt-set-name-row'), false);
   $('flt-set-saveas').focus();
 }
 function saveName() {

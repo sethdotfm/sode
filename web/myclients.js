@@ -105,7 +105,7 @@ const scopeText = (ids) =>
 
 // Remove deletes the client and its keys at once, so it asks two times, as Revoke does (keyview.js).
 function removeBtn(onRemove) {
-  const rm = btn('bl-btn--ghost bl-btn--sm', 'Remove');
+  const rm = btn('bl-btn--ghost bl-btn--sm sode__two-press', 'Remove');
   rm.addEventListener('click', () => {
     if (!rm.dataset.armed) {
       rm.dataset.armed = '1';

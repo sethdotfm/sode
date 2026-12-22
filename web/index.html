@@ -371,12 +371,13 @@
         <span class="bl-hint sode__hint">Name terms match on every router</span>
       </div>
       <div class="bl-field sode__field" data-find="clear-history" data-label="Clear History">
-        <div class="sode__names" id="clear-step1">
+        <!-- Clear History keeps its place, off, while the second step asks (settings.js). -->
+        <div class="sode__names sode__names--start">
           <button type="button" class="bl-btn" id="clear-history">Clear History</button>
-        </div>
-        <div class="sode__names sode__names--start" id="clear-step2" hidden>
-          <button type="button" class="bl-btn bl-btn--outline" id="clear-cancel">Cancel</button>
-          <button data-sode-tip="Cannot be undone" type="button" class="bl-btn bl-btn--danger" id="clear-confirm">Clear History for everyone</button>
+          <div class="sode__names sode__names--start" id="clear-step2" hidden>
+            <button type="button" class="bl-btn bl-btn--outline" id="clear-cancel">Cancel</button>
+            <button data-sode-tip="Cannot be undone" type="button" class="bl-btn bl-btn--danger" id="clear-confirm">Clear History for everyone</button>
+          </div>
         </div>
       </div>
     </fieldset>
@@ -775,8 +776,10 @@
     </fieldset>
 
     <div class="bl-savebar sode__savebar">
-      <div class="bl-note bl-note--error" id="settings-err" role="alert" hidden></div>
-      <div class="bl-note bl-text-strong" id="settings-unsaved" role="alert" hidden>Unsaved changes</div>
+      <div class="sode__savebar-note">
+        <div class="bl-note bl-note--error" id="settings-err" role="alert" hidden></div>
+        <div class="bl-note bl-text-strong" id="settings-unsaved" role="alert" hidden>Unsaved changes</div>
+      </div>
       <div class="bl-savebar__row">
         <span class="bl-hint sode__hint" id="settings-path" role="status"></span>
         <span class="bl-row bl-push">
@@ -886,7 +889,7 @@
 <div class="bl-modal-backdrop sode__scrim" id="filters" hidden>
   <div class="bl-modal bl-modal--md sode__filters" role="dialog" aria-modal="true" aria-labelledby="filters-title" tabindex="-1" id="filters-dialog">
     <div class="bl-modal__header"><span class="bl-modal__title" id="filters-title">Filters</span></div>
-    <div class="bl-modal__body sode__filters-body">
+    <div class="bl-modal__body sode__filters-body" data-bigscroll-room>
       <div class="sode__filters-sets">
         <div class="sode__filters-set">
           <label class="sode__fld"><span class="bl-label sode__label">Filter set</span><span class="bl-select-wrap"><select id="flt-set" class="bl-select" aria-label="Filter set"></select></span></label>
@@ -898,13 +901,13 @@
           <button type="button" class="bl-btn" id="flt-set-del">Delete</button>
           <button type="button" class="bl-btn" id="flt-set-send" hidden>Send a copy…</button>
         </div>
-        <div class="sode__filters-set" id="flt-set-name-row" hidden>
+        <span class="bl-hint sode__hint" id="flt-set-note" aria-live="polite"></span>
+        <div class="sode__filters-set" id="flt-set-name-row" data-slot-off>
           <label class="sode__fld"><span class="bl-label sode__label">Name of the copy</span><input class="bl-input" id="flt-set-name" maxlength="32" placeholder="Name" aria-label="Filter set name" autocomplete="off"></label>
           <label class="sode__fld sode__filters-scope" id="flt-set-scope-wrap"><span class="bl-label sode__label">Save the copy for</span><span class="bl-select-wrap"><select class="bl-select" id="flt-set-scope" aria-label="Save for"><option value="local">This browser</option><option value="global">Everyone</option></select></span></label>
           <button type="button" class="bl-btn bl-btn--commit" id="flt-set-name-ok">Save</button>
           <button type="button" class="bl-btn bl-btn--outline" id="flt-set-name-cancel">Cancel</button>
         </div>
-        <span class="bl-hint sode__hint" id="flt-set-note" aria-live="polite"></span>
       </div>
       <fieldset class="sode__filters-show">
         <legend class="bl-label sode__label">Show</legend>

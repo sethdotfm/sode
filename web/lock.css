@@ -513,8 +513,8 @@
 .sode__users-row .bl-btn {
   white-space: nowrap;
 }
-/* Room for "Confirm remove", so the second click finds the button where the first one was. */
-.sode__users-rm {
+/* Room for "Confirm remove" and "Confirm revoke", so the second click finds the button where the first one was. */
+.sode__two-press {
   min-width: 8rem;
 }
 .sode__users-in {
