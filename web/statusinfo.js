@@ -1,24 +1,25 @@
 // The status details of the status bar, in two parts, one set per status root.
 // - The hover box: hover or focus on the Server or Router status shows it. It gives the Server link and run time.
-//   Then it gives one line per router with its 24-hour strip (Log rights), lost routers first (statusinforules.js
+//   Then it gives one line per router with its uptime strip (Log rights), lost routers first (statusinforules.js
 //   hoverRows). It never scrolls, since it closes when the pointer leaves it: past HOVER_ROWS routers, its last line
 //   points to the router list. Kit tips hold text only, so this is its own element. It sits inside the status, so
 //   the pointer can move onto it. The phone has no hover box.
 // - The router list: a click or a press on the Routers icon or the Server status (connview.js) opens it. It stays open
 //   until Escape, a click outside it or a second click on either. It gives the Server link and its run time, then one line
-//   per router, lost routers first (routerlinkrules.js listRows). A line opens to show the address and the error. With
-//   Log rights it also shows the last 24 hours. Each line has links to Router settings and the Communication Log. A
+//   per router, lost routers first (routerlinkrules.js listRows). An open line shows what the hover box shows for that
+//   router (routerFacts), so a click never shows less than a hover. Up to HOVER_ROWS routers, the lines start open. Each line has links to Router settings and the Communication Log. A
 //   find box shows from FIND_FROM routers. The Degraded note's Show routers button opens the list with the bus event
 //   'routerListOpen'.
 import { el, S, on, emit, wsSend, linkList } from './core.js';
 import { layout, onLayout } from './layout.js';
-import { slotFor, summary, uptimeAsk } from './uptime.js';
-import { uptimeBars } from './uptimebars.js';
-import { logReadable, spanText, routerUpSince, hoverRows, moreText, errText } from './statusinforules.js';
+import { PRESETS, slotFor, fullSummary, uptimeAsk, fitPreset, recordStart } from './uptime.js';
+import { uptimeBars, uptimeAxis } from './uptimebars.js';
+import { logReadable, spanText, routerUpSince, hoverRows, moreText, errText, HOVER_ROWS } from './statusinforules.js';
 import { listRows, FIND_FROM } from './routerlinkrules.js';
 import { readTab, writeTab } from './store.js';
 
-const DAY = 86_400_000;
+// An open box asks the uptime again this often, so a drop shows without a reopen.
+const TICK_MS = 30_000;
 // Above log.js's ids, which count up from 1, so the two uptimeResult readers on /log never take each other's reply.
 const ID_BASE = 1_000_000_000;
 // Router settings from a page other than Home: Home reads this after its hello and goes to that router's row.
@@ -86,30 +87,33 @@ on('hello', () => {
   });
 });
 
-// The 24-hour strip of one router. x is a row of listRows, n the number of routers. since: the "link up for" line.
+// The uptime strip of one router. x is a row of listRows, n the number of routers. since: the "link up for" line.
+// No bar is a button here, so the strip is an image, and its label says what the summary line says.
 function strip(data, x, n, since = true) {
   const nodes = [];
   const name = n === 1 ? 'Router' : `Router ${x.r.prefix}`;
+  const span = PRESETS.find((p) => p.span === data.to - data.from)?.label || '24 hours';
   const up = since && x.r.link === 'up' ? routerUpSince(data) : null;
   if (up)
     nodes.push(
-      el('div', 'sode-statusinfo__since', up.over ? `${name} link up for more than 24 hours` : `${name} link up for ${spanText((data.now - up.since) / 1000)}`),
+      el('div', 'sode-statusinfo__since', up.over ? `${name} link up for more than ${span}` : `${name} link up for ${spanText((data.now - up.since) / 1000)}`),
     );
-  const text = summary(data);
+  const text = fullSummary(data);
   const bars = el('div', 'sode-up__bars sode-up__bars--sm', ...uptimeBars(data, { fmt: fmtTime }));
   bars.dataset.router = x.r.uid;
   bars.setAttribute('role', 'img');
-  bars.setAttribute('aria-label', `${name} uptime, last 24 hours: ${text}`);
-  nodes.push(bars, el('div', 'bl-hint sode-statusinfo__sum', `Last 24 hours: ${text}`));
+  bars.setAttribute('aria-label', `${name} uptime, last ${span}: ${text}`);
+  nodes.push(bars, uptimeAxis(data, fmtTime), el('div', 'bl-hint sode-statusinfo__sum', `Last ${span}: ${text}`));
   return el('div', 'sode-statusinfo__strip', ...nodes);
 }
 
 const row = (label, ...kids) =>
   el('div', 'sode-statusinfo__row', el('span', 'bl-text-muted sode-statusinfo__label', label), el('span', 'sode-statusinfo__value', ...kids));
 
-// A router's link state: the kit's status, a dot and the word. Connected is the grey ok dot (dark cockpit).
+// A router's link state: the kit's status, a dot and the word. Connected has no word color (rowState gives ''), and its
+// dot is the grey ok lamp. Purple idle is only a state that is not known (dark cockpit).
 function paintState(node, word, state) {
-  const dot = el('span', `bl-dot bl-dot--${state || 'idle'}`);
+  const dot = el('span', `bl-dot bl-dot--${state || 'ok'}`);
   dot.setAttribute('aria-hidden', 'true');
   node.replaceChildren(dot, word);
   if (state) node.dataset.state = state;
@@ -123,15 +127,64 @@ const serverRows = (health) => {
   return el('div', 'sode-statusinfo__rows', row('Server link', srv), row('Server run time', run));
 };
 
+// The link state of every router, to tell a conn event that changed one from the others.
+const linkSig = () =>
+  linkList()
+    .map((r) => `${r.uid}:${r.link}`)
+    .join(' ');
+
 const uptimeOf = (m) => ({ start: m.start, trans: m.trans, counts: m.counts, from: m.from, to: m.to, slot: m.slot, now: m.now });
 
-// One uptime ask for one router. wants maps the ask's id to the router, since the reply only echoes the id.
-function askUptime(wants, uid) {
-  if (!logReadable(access, S.cfg?.locks)) return;
-  const now = Date.now();
-  const id = ++nextId;
-  wants.set(id, uid);
-  wsSend(uptimeAsk(id, uid, { from: now - DAY, to: now }, slotFor(now - DAY, now)));
+// What the hover box and an open router list line both show for one router: its address, its error, what to do and
+// its strip. The hover box never scrolls (bar.css): it cuts the error to one line (cut), and with two or more routers
+// it leaves out the address and the "link up for" line (compact). The list has the full text.
+function routerFacts(x, n, data, { cut = false, compact = false } = {}) {
+  const kids = [];
+  const facts = [];
+  if (x.r.addr && !compact) facts.push(row('Address', el('span', 'bl-num', x.r.addr)));
+  if (x.r.err) facts.push(row('Error', cut ? el('span', 'sode-statusinfo__err', errText(x.r.err)) : x.r.err));
+  if (facts.length) kids.push(el('div', 'sode-statusinfo__rows', ...facts));
+  if (x.note) kids.push(el('p', 'sode-routerlist__note', x.note));
+  if (data && S.wsState === 'up') kids.push(strip(data, x, n, !compact));
+  return kids;
+}
+
+// The uptime asks of one box. The first ask for a router is 24 hours. Its reply picks the window that the record fills
+// (fitPreset), and a shorter window is asked for before anything is drawn. take(m) gives { uid, data } to draw, or null
+// when the reply is not this box's or a second ask went out.
+function uptimeAsks() {
+  const wants = new Map();
+  const wins = new Map();
+  const ask = (uid) => {
+    if (!logReadable(access, S.cfg?.locks)) return;
+    const win = wins.get(uid);
+    const span = PRESETS.find((p) => p.id === (win || '24h')).span;
+    const now = Date.now();
+    const id = ++nextId;
+    wants.set(id, { uid, fit: !win });
+    wsSend(uptimeAsk(id, uid, { from: now - span, to: now }, slotFor(now - span, now)));
+  };
+  return {
+    ask: (uids) => {
+      for (const uid of uids) ask(uid);
+    },
+    take(m) {
+      const w = wants.get(m.id);
+      if (!w) return null;
+      wants.delete(m.id);
+      const data = uptimeOf(m);
+      if (w.fit) {
+        const win = fitPreset(recordStart(data), data.now);
+        wins.set(w.uid, win);
+        if (win !== '24h') {
+          ask(w.uid);
+          return null;
+        }
+      }
+      return { uid: w.uid, data };
+    },
+    clear: () => wants.clear(),
+  };
 }
 
 function makeBox(root) {
@@ -157,12 +210,19 @@ function makeBox(root) {
   const hover = makeHover(root, () => !pop.hidden);
   let health = null;
   let tick = 0;
-  // The row of each router by its UID, the open rows, the uptime of each router and the router of each uptime ask.
+  // The row of each router by its UID, the rows the user opened or closed, the uptime of each router and its asks.
   const rows = new Map();
-  const opened = new Set();
+  const toggled = new Map();
   const ups = new Map();
-  const wants = new Map();
+  const asks = uptimeAsks();
+  let links = '';
   const isOpen = () => !pop.hidden;
+  // A line starts open while the list is no longer than the hover box, so a click shows what a hover showed.
+  const isOn = (uid, n) => toggled.get(uid) ?? n <= HOVER_ROWS;
+  const askOpen = () => {
+    const all = linkList();
+    asks.ask(all.filter((r) => isOn(r.uid, all.length)).map((r) => r.uid));
+  };
 
   const paintServer = () => server.replaceChildren(...serverRows(health).childNodes);
 
@@ -173,11 +233,9 @@ function makeBox(root) {
     const body = el('div', { class: 'sode-routerlist__body', id: `${pop.id}-r${rows.size}` });
     head.setAttribute('aria-controls', body.id);
     head.addEventListener('click', () => {
-      if (opened.has(uid)) opened.delete(uid);
-      else {
-        opened.add(uid);
-        askUptime(wants, uid);
-      }
+      const on = !isOn(uid, linkList().length);
+      toggled.set(uid, on);
+      if (on) asks.ask([uid]);
       paint();
     });
     // The kit's divider under each router, and one over the list.
@@ -188,14 +246,7 @@ function makeBox(root) {
   }
 
   function paintBody(r, x, n) {
-    const kids = [];
-    const facts = [];
-    if (x.r.addr) facts.push(row('Address', el('span', 'bl-num', x.r.addr)));
-    if (x.r.err) facts.push(row('Error', x.r.err));
-    if (facts.length) kids.push(el('div', 'sode-statusinfo__rows', ...facts));
-    if (x.note) kids.push(el('p', 'sode-routerlist__note', x.note));
-    const data = ups.get(x.r.uid);
-    if (data && S.wsState === 'up') kids.push(strip(data, x, n));
+    const kids = routerFacts(x, n, ups.get(x.r.uid));
     const links = [];
     // Settings > Routers needs an Administrator and a computer (the phone has no Routers topic).
     if (admin() && layout() !== 'phone') {
@@ -220,7 +271,7 @@ function makeBox(root) {
       const r = rows.get(x.r.uid) || makeRow(x.r.uid);
       r.name.textContent = x.name;
       paintState(r.state, x.word, x.state);
-      const on = opened.has(x.r.uid);
+      const on = isOn(x.r.uid, all.length);
       r.head.setAttribute('aria-expanded', String(on));
       r.body.hidden = !on;
       if (on) paintBody(r, x, all.length);
@@ -242,20 +293,24 @@ function makeBox(root) {
     hover.listOpened();
     health = null;
     ups.clear();
-    wants.clear();
+    asks.clear();
     askHealth().then((h) => {
       health = h;
       if (isOpen()) paintServer();
     });
     // Uptime only for an open row.
-    for (const uid of opened) askUptime(wants, uid);
+    links = linkSig();
+    askOpen();
     paint();
     pop.classList.remove('sode-statusinfo--start');
     pop.hidden = false;
     opener?.setAttribute('aria-expanded', 'true');
     // A status with no room on its left (the setup wizard's bar) opens the list rightward.
     if (pop.getBoundingClientRect().left < 0) pop.classList.add('sode-statusinfo--start');
-    tick = setInterval(paint, 30_000);
+    tick = setInterval(() => {
+      askOpen();
+      paint();
+    }, TICK_MS);
     // The phone gets no focus in the find box, since that opens the on-screen keyboard over the list.
     (find.hidden || layout() === 'phone' ? list.querySelector('.sode-routerlist__head') : find)?.focus({ preventScroll: true });
   }
@@ -264,7 +319,7 @@ function makeBox(root) {
   function close(back) {
     if (!isOpen()) return;
     clearInterval(tick);
-    wants.clear();
+    asks.clear();
     pop.hidden = true;
     opener?.setAttribute('aria-expanded', 'false');
     hover.listClosed(back);
@@ -300,11 +355,17 @@ function makeBox(root) {
     if (routersBtn?.getClientRects().length) show();
   });
   on('uptimeResult', (m) => {
-    if (!isOpen() || !wants.has(m.id)) return;
-    ups.set(wants.get(m.id), uptimeOf(m));
+    const got = isOpen() && asks.take(m);
+    if (!got) return;
+    ups.set(got.uid, got.data);
     paint();
   });
-  on('conn', () => isOpen() && paint());
+  on('conn', () => {
+    if (!isOpen()) return;
+    // A link that changed asks again, so its drop is in the strip at once.
+    if (links !== (links = linkSig())) askOpen();
+    paint();
+  });
   on('access', () => {
     if (!isOpen()) return;
     if (!logReadable(access, S.cfg?.locks)) ups.clear();
@@ -341,10 +402,11 @@ function makeHover(root, listOpen) {
   let leaveTimer = 0;
   let tick = 0;
   let health = null;
-  // The uptime of each router by its UID, the router of each uptime ask by its id, and the routers asked for.
+  // The uptime of each router by its UID, and its asks.
   const ups = new Map();
-  const wants = new Map();
-  const asked = new Set();
+  const asks = uptimeAsks();
+  let links = '';
+  const askShown = () => asks.ask(hoverRows(linkList()).rows.map((x) => x.r.uid));
 
   const phone = () => layout() === 'phone';
   const hovered = () => root.matches(':hover');
@@ -357,18 +419,9 @@ function makeHover(root, listOpen) {
     const parts = [serverRows(health)];
     for (const x of rows) {
       const state = paintState(el('span', 'bl-status sode-routerlist__state'), x.word, x.state);
-      const own = [row(all.length === 1 ? 'Router link' : x.name, state)];
-      if (all.length === 1 && x.r.addr) own.push(row('Address', el('span', 'bl-num', x.r.addr)));
-      if (x.r.err) own.push(row('Error', el('span', 'sode-statusinfo__err', errText(x.r.err))));
-      const box = el('div', 'sode-statusinfo__router', el('div', 'sode-statusinfo__rows', ...own));
+      const facts = routerFacts(x, all.length, ups.get(x.r.uid), { cut: true, compact: all.length > 1 });
+      const box = el('div', 'sode-statusinfo__router', el('div', 'sode-statusinfo__rows', row(x.name, state)), ...facts);
       box.dataset.router = x.r.uid;
-      if (!asked.has(x.r.uid)) {
-        asked.add(x.r.uid);
-        askUptime(wants, x.r.uid);
-      }
-      const data = ups.get(x.r.uid);
-      // With more than one router, no "link up for" line: the box must stay short enough to never scroll.
-      if (data && S.wsState === 'up') box.append(strip(data, x, all.length, all.length === 1));
       parts.push(box);
     }
     if (more) parts.push(el('p', 'bl-hint sode-statusinfo__more', moreText(more)));
@@ -381,25 +434,29 @@ function makeHover(root, listOpen) {
     open = true;
     health = null;
     ups.clear();
-    wants.clear();
-    asked.clear();
+    asks.clear();
     askHealth().then((h) => {
       health = h;
       if (open) render();
     });
+    links = linkSig();
+    askShown();
     render();
     tip.classList.remove('sode-statusinfo--start');
     tip.hidden = false;
     // A status with no room on its left (the setup wizard's bar) opens the box rightward.
     if (tip.getBoundingClientRect().left < 0) tip.classList.add('sode-statusinfo--start');
-    tick = setInterval(render, 30_000);
+    tick = setInterval(() => {
+      askShown();
+      render();
+    }, TICK_MS);
   }
 
   function close() {
     clearTimeout(leaveTimer);
     clearInterval(tick);
     open = false;
-    wants.clear();
+    asks.clear();
     tip.hidden = true;
   }
 
@@ -437,11 +494,16 @@ function makeHover(root, listOpen) {
     close();
   });
   on('uptimeResult', (m) => {
-    if (!open || !wants.has(m.id)) return;
-    ups.set(wants.get(m.id), uptimeOf(m));
+    const got = open && asks.take(m);
+    if (!got) return;
+    ups.set(got.uid, got.data);
     render();
   });
-  on('conn', () => open && render());
+  on('conn', () => {
+    if (!open) return;
+    if (links !== (links = linkSig())) askShown();
+    render();
+  });
   on('access', () => {
     if (!open) return;
     if (!logReadable(access, S.cfg?.locks)) ups.clear();

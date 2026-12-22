@@ -1,6 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { slots, summary, drops, slotFor, slotText, rangeFor, presetId, slotLabel, PRESETS, MAX_SLOTS, uptimeAsk, uptimeLineKeys } from '../uptime.js';
+import {
+  slots,
+  summary,
+  fullSummary,
+  recordedText,
+  recordStart,
+  fitPreset,
+  axisLabels,
+  spanWords,
+  drops,
+  slotFor,
+  slotText,
+  rangeFor,
+  presetId,
+  slotLabel,
+  PRESETS,
+  MAX_SLOTS,
+  uptimeAsk,
+  uptimeLineKeys,
+} from '../uptime.js';
 
 const MIN = 60_000,
   HOUR = 60 * MIN,
@@ -64,7 +83,7 @@ test('Sode being off counts as down', () => {
 });
 
 test('summary: rounds down, counts drops, and always has text', () => {
-  assert.equal(summary(base()), '100% up in the recorded time, 0 drops');
+  assert.equal(summary(base()), '100% up in the recorded time, no drops');
   const d = base({
     trans: [
       { t: HOUR, s: 'down' },
@@ -157,4 +176,43 @@ test('an uptime ask names its router, the first router too', () => {
 test('every uptime line on /log is keyed by its router UID', () => {
   assert.deepEqual(uptimeLineKeys([{ uid: 'a0a0a0a0' }, { uid: 'b0b0b0b0' }]), ['a0a0a0a0', 'b0b0b0b0']);
   assert.deepEqual(uptimeLineKeys([]), ['']);
+});
+
+test('spanWords: whole minutes, hours and days', () => {
+  assert.equal(spanWords(45 * MIN + 59_000), '45 min');
+  assert.equal(spanWords(2 * HOUR + 24 * MIN), '2 h 24 min');
+  assert.equal(spanWords(DAY), '1 d');
+  assert.equal(spanWords(24 * HOUR - MIN), '23 h 59 min');
+  assert.equal(spanWords(3 * DAY + 4 * HOUR + 5 * MIN), '3 d 4 h');
+  assert.equal(spanWords(0), '0 min');
+});
+
+test('recordedText counts only the time with a record', () => {
+  const d = base({ start: '', trans: [{ t: HOUR + 36 * MIN, s: 'up' }] });
+  assert.equal(recordedText(d), 'Recorded 2 h 24 min of 4 h');
+  assert.equal(fullSummary(d), 'Recorded 2 h 24 min of 4 h. 100% up in the recorded time, no drops');
+  assert.equal(fullSummary(base({ start: '' })), 'No record for this time');
+});
+
+test('recordStart: from when a state was known at from, else the first change, else null', () => {
+  assert.equal(recordStart(base()), 0);
+  assert.equal(recordStart(base({ start: '', trans: [{ t: 5, s: 'up' }] })), 5);
+  assert.equal(recordStart(base({ start: '' })), null);
+});
+
+test('fitPreset: the longest auto window that the record fills, never past 24 hours', () => {
+  const now = 10 * DAY;
+  assert.equal(fitPreset(null, now), '24h');
+  assert.equal(fitPreset(now - 20 * MIN, now), '1h');
+  assert.equal(fitPreset(now - 2 * HOUR - 24 * MIN, now), '1h');
+  assert.equal(fitPreset(now - 6 * HOUR, now), '6h');
+  assert.equal(fitPreset(now - 23 * HOUR, now), '6h');
+  assert.equal(fitPreset(now - 9 * DAY, now), '24h');
+});
+
+test('axisLabels: start, middle, and now at the live end, else the end time', () => {
+  const fmt = (t) => String(t / HOUR);
+  assert.deepEqual(axisLabels(base(), fmt), ['0', '2', 'now']);
+  assert.deepEqual(axisLabels(base({ now: 9 * HOUR }), fmt), ['0', '2', '4']);
+  assert.deepEqual(axisLabels(base({ now: 4 * HOUR + 30_000 }), fmt), ['0', '2', 'now']);
 });

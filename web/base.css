@@ -1954,8 +1954,11 @@ html:has(.sode__scrim:not([hidden])) > body {
   width: 1.25rem;
 }
 
-/* Uptime strip: the router on /log and each instance on /panels (uptimebars.js). */
+/* Uptime strip: the router on /log, the status box and each instance on /panels (uptimebars.js). Dark cockpit: up is
+   the grey ok lamp and no record the idle purple (GUIDE.md section 4). Warn and error bars are full height and the
+   others are shorter, so a drop shows without its color. */
 .sode-up__bars {
+  align-items: end;
   display: flex;
   gap: calc(var(--bl-border-w) / 2);
   height: var(--bl-space-8);
@@ -1964,15 +1967,21 @@ html:has(.sode__scrim:not([hidden])) > body {
   background: var(--bl-surface-control);
   border: 0;
   flex: 1 1 0;
+  height: 55%;
   min-width: 1px;
   padding: 0;
+}
+.sode-up__bar--warn,
+.sode-up__bar--error,
+.sode-up__bar--future {
+  height: 100%;
 }
 button.sode-up__bar:not(:disabled) {
   cursor: pointer;
 }
-/* A short strip under each instance on /panels. */
+/* A short strip under each instance on /panels and in the status box. */
 .sode-up__bars--sm {
-  height: var(--bl-space-4);
+  height: var(--bl-space-5);
 }
 /* The pointer's bar and the picked bar have the override ring of what a press acts on, as every cursor does
    (sodeparts.css, Cursor and location marks). */
@@ -1988,21 +1997,37 @@ button.sode-up__bar:not(:disabled):hover {
   z-index: 1;
 }
 .sode-up__bar--ok {
-  background: var(--bl-text-muted);
+  background: var(--bl-lamp-ok);
 }
 .sode-up__bar--warn {
-  background: var(--bl-status-warn-fill);
+  background: var(--bl-lamp-warn);
 }
 .sode-up__bar--error {
-  background: var(--bl-status-error);
+  background: var(--bl-lamp-error);
 }
-/* No data is the kit's idle purple (GUIDE rule 3); time not come yet is only a base line. */
 .sode-up__bar--none {
-  background: var(--bl-status-idle);
+  background: var(--bl-lamp-idle);
 }
+/* Time not come yet is only a base line. */
 .sode-up__bar--future {
   background: transparent;
   box-shadow: inset 0 calc(var(--bl-border-w) * -1) 0 0 var(--bl-edge-soft);
+}
+/* The time axis under a strip: start, middle and now. */
+.sode-up__axis {
+  display: grid;
+  gap: var(--bl-space-2);
+  grid-template-columns: 1fr auto 1fr;
+  margin-block-start: var(--bl-space-1);
+}
+.sode-up__axis > :nth-child(1) {
+  text-align: start;
+}
+.sode-up__axis > :nth-child(2) {
+  text-align: center;
+}
+.sode-up__axis > :nth-child(3) {
+  text-align: end;
 }
 
 /* The key list: the main page and a Grid panel use it. */
