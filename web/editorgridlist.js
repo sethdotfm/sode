@@ -72,6 +72,7 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
   list.id = `ed-${key}-list`;
   // The scroll bar's room is kept while the list is too short to scroll, so the rows' buttons stay under the bar's.
   list.toggleAttribute('data-bigscroll-room', true);
+  list.toggleAttribute('data-still-list', true);
   list.tabIndex = 0;
   list.setAttribute('aria-label', `${Whats} on the panel, ${side}`);
   // A grid, not a listbox: each row holds buttons, and an option cannot. Rows carry aria-selected, and the
@@ -153,7 +154,7 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
   const head = el('div', 'sode-edge__head', el('h2', 'sode-edge__h', Whats, count), pinsBtn, el('span', 'sode-panels__spacer'), clear);
   const on = el('section', 'sode-edge__part sode-edge__on', acts, outside, list, empty);
   on.setAttribute('aria-label', `${Whats} on the panel`);
-  const node = el('section', 'sode-edge', head, following, on, routerList.node);
+  const node = el('section', 'sode-edge', head, el('div', 'bl-hint sode-edge__noteslot', following), on, routerList.node);
   node.id = `ed-${key}-col`;
 
   let shown = [];
@@ -214,8 +215,7 @@ export function createEdgeList(ed, { key, rights, what, side, onPick, onArt, cli
     // While the router sets the order, Move and Remove do nothing, so they hide. Move up, Move down and Remove keep
     // their place, so Pin stays over the rows' Pin.
     for (const b of [selRemove, ...moves]) b.disabled = ro || !n || fixed;
-    moves[0].hidden = moves[3].hidden = moveSep.hidden = fixed;
-    for (const b of [selRemove, moves[1], moves[2]]) b.classList.toggle('sode-edge__gone', fixed);
+    for (const b of [selRemove, moveSep, ...moves]) b.classList.toggle('sode-edge__gone', fixed);
     for (const li of made.values()) markRow(li);
   }
   function markRow(li) {
