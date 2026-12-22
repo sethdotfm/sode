@@ -91,9 +91,9 @@
     held: '',
   });
   // A v2 browser can still hold these removed keys (docs/persisted-names.md). sode-accent is the accent of the removed
-  // page border color. sode-bookmarks is a list that Preset keys replaced.
+  // page border color. sode-bookmarks and sode-preset-keys are lists that the Presets strip order replaced.
   try {
-    for (const k of ['sode-accent', 'sode-bookmarks']) localStorage.removeItem(k);
+    for (const k of ['sode-accent', 'sode-bookmarks', 'sode-preset-keys']) localStorage.removeItem(k);
   } catch {}
   if (themeOnly) return;
   let layout = pick('sode-layout', 'layout', ['auto', 'phone', 'desktop'], 'auto');

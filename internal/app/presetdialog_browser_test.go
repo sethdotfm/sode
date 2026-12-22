@@ -3,12 +3,11 @@ package app
 import (
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
 )
 
-// presetsDialogApp: two Everyone presets, Studio on key 1 and Wall with no key, and a Guest who can change them
+// presetsDialogApp: two Everyone presets, Studio and Wall, both on the strip, and a Guest who can change them
 // (Trusted). It waits for the names, so a take and a fill can read them.
 func presetsDialogApp(t *testing.T) (*tab, *App) {
 	t.Helper()
@@ -19,7 +18,6 @@ func presetsDialogApp(t *testing.T) (*tab, *App) {
 			{ID: "p1", Name: "Studio", Items: []config.PresetItem{presetItem(simSrc, []int{1}, simDst)}},
 			{ID: "p2", Name: "Wall", Items: []config.PresetItem{presetItem(3, nil, 4, 5)}},
 		}
-		c.PresetKeys = []config.PresetKey{{Key: 1, Preset: "preset:global:p1"}}
 	})
 	srv := seamServer(t, a)
 	waitNamesAndTally(t, a, userKey(t, a, "Ana"))
@@ -66,27 +64,11 @@ func TestChromePresetsDialogOpensOnBrokenEdit(t *testing.T) {
 }
 
 // A click on a row edits it in place; Enter applies it to the table and Save writes it, with the dialog still open.
-// Remove and Type a route change the table too, and the Key changes in four actions from the closed page.
+// Remove and Type a route change the table too.
 func TestChromePresetsDialogEditRowAndSave(t *testing.T) {
 	b, a := presetsDialogApp(t)
 	openPresetsMore(b)
 	b.waitFor("Studio is first and selected", presetsOnRef+` === 'global:p1' && `+presetsName+` === 'Studio'`)
-	// Key: Alt+1 to Alt+2, then Save. More, pick (Studio is selected), Key, Save.
-	b.eval(`(() => { const k = document.getElementById('presets-key'); k.value = '2'; k.dispatchEvent(new Event('change')); return true })()`)
-	b.waitFor("Save shows for the change", `!document.getElementById('presets-save').hidden`)
-	b.eval(`document.getElementById('presets-save').click(); true`)
-	b.waitFor("the key moved to 2", `document.getElementById('presets-save').hidden && `+presetsOpen)
-	for i := 0; ; i++ {
-		ks := a.r().cfg.PresetKeys
-		if len(ks) == 1 && ks[0].Key == 2 {
-			break
-		}
-		if i > 100 {
-			t.Fatalf("preset keys %+v, want Studio on 2", ks)
-		}
-		time.Sleep(50 * time.Millisecond)
-	}
-
 	// Wall: edit its row in place.
 	b.eval(`[...document.querySelectorAll('#presets-list [role="option"]')].find((r) => r.textContent.includes('Wall')).click(); true`)
 	b.waitFor("Wall selected", presetsName+` === 'Wall'`)

@@ -53,5 +53,19 @@ export function listMove(at, step, n) {
   return (at + step + n) % n;
 }
 
-// presetRows: the list's rows. keyOf(preset) is its Preset key digit, or 0.
-export const presetRows = (list, keyOf) => list.map((s) => ({ scope: s.scope, id: s.id, name: s.name, key: keyOf(s), ref: `${s.scope}:${s.id}` }));
+// presetRows: the list's rows. keyOf(preset) is its Preset key digit, or 0. on: the refs on the strip
+// (preset:<scope>:<id>), in the person's order. With no search the strip comes first in that order, then the rest; a
+// search keeps the rank order of list.
+export function presetRows(list, { keyOf, on, searching }) {
+  const rows = list.map((s) => ({
+    scope: s.scope,
+    id: s.id,
+    name: s.name,
+    key: keyOf(s),
+    ref: `${s.scope}:${s.id}`,
+    on: on.includes(`preset:${s.scope}:${s.id}`),
+  }));
+  if (searching) return rows;
+  const at = (r) => on.indexOf(`preset:${r.ref}`);
+  return [...rows.filter((r) => r.on).sort((a, b) => at(a) - at(b)), ...rows.filter((r) => !r.on)];
+}

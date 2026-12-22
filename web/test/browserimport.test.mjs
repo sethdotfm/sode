@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { browserPins, browserPrefs, browserPresetKeys, mergeByName } from '../browserimport.js';
+import { browserPins, browserPrefs, mergeByName } from '../browserimport.js';
 import { choicesFor } from '../importrules.js';
 
 test('only known preferences with known values come from a file', () => {
@@ -29,28 +29,4 @@ test('Default artwork offers no Rename, since it is one per item', () => {
     ['new', 'current', 'skip'],
   );
   assert.equal(choicesFor('artwork', { kind: 'icon' }).length, 4);
-});
-
-test('This browser Preset keys: Add import puts a key in where it is free, Replace import takes the file', () => {
-  const file = {
-    presetKeys: [
-      { key: 1, preset: 'preset:local:a' },
-      { key: 2, preset: 'preset:local:b' },
-      { key: 3, preset: 'preset:local:c' },
-      { key: 12, preset: 'preset:local:d' },
-    ],
-  };
-  const now = [
-    { key: 1, preset: 'preset:local:x' },
-    { key: 2, preset: 'preset:local:gone' },
-    { key: 5, preset: 'preset:local:c' },
-  ];
-  const exists = (ref) => ref !== 'preset:local:gone';
-  assert.deepEqual(browserPresetKeys(file, false, now, exists), [
-    { key: 1, preset: 'preset:local:x' },
-    { key: 2, preset: 'preset:local:b' },
-    { key: 5, preset: 'preset:local:c' },
-  ]);
-  assert.deepEqual(browserPresetKeys(file, true, now, exists), file.presetKeys.slice(0, 3));
-  assert.equal(browserPresetKeys({ theme: 'dark' }, true, now, exists), null);
 });
