@@ -726,7 +726,18 @@ const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]
 // A Last or Next chip of box k is the small Sode chip with the role bar of its box. Levels have no role. It is also
 // the kit's button for its hover and focus, as History's ends are.
 const LAST_ROLE = { src: ' sode-chip--src', dst: ' sode-chip--dst', lvl: '' };
-export const lastClass = (k) => `bl-btn sode-chip sode-chip--sm${LAST_ROLE[k]} sode__last`;
+// value is what lastChip gives: false makes a disabled chip with its tag only, which keeps the chip's place.
+export function lastButton(k, name, value) {
+  const b = el(
+    'button',
+    `bl-btn sode-chip sode-chip--sm${LAST_ROLE[k]} sode__last${name === 'Next' ? ' sode__next' : ''}`,
+    el('span', 'sode__tag', name),
+    el('span', 'sode__last-text', ...(value || [])),
+  );
+  b.type = 'button';
+  b.disabled = !value;
+  return b;
+}
 
 // false when the box already has it. For levels, also false when they are the default.
 export function lastChip(t, state) {

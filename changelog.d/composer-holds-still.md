@@ -1,0 +1,4 @@
+- Changed: On the main page, the space under the patch boxes keeps one height. Clear, Take, a result and its Dismiss, and an added or removed destination no longer move Presets or History. When there is more to show, that space scrolls.
+- Changed: Under a destination, a Protect or a Router lock now shows before the current route.
+- Changed: The Last and Next chips keep their places, and Next always shows its value. A chip with nothing to fill stays there, off. A cut name shows in full in its tooltip.
+- Fixed: "Show all sources" and "Show all destinations" stay in place, off, while their list is open, so the router button under the box no longer jumps.

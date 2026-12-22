@@ -51,6 +51,7 @@ Without SODE_CONFIG, config comes from SODE_* env and is not persisted. The web 
 - **Buttons stay in place (strict owner rule, 2026-12-21).** A press never changes the shape or the place of a button or a field. The press that causes the change can be anywhere on the screen. The reason: a press on Save moved Take under the pointer, and the next press was a take.
   - Keep the room of a control that does not apply now, and disable the control. Do not remove it. `showSlot` (core.js) keeps the room of a row that comes and goes.
   - Give a button the width of its longest label ("Confirm remove", "Take 999"). Give a note or an error its room before it shows.
+  - On the main page, the band under the boxes (`.sode__band`) has one height, empty or full, and more scrolls inside it. Last and Next each have a fixed slot, and one with nothing to fill is disabled in it (owner, 2026-12-22).
   - Lists are the only exception: their rows can come, go and move. A button beside a list is not in the list.
   - A press can close a dialog or open the next step. Then no Take and no Delete is under the pointer.
   - A button that asks for a second press in the same place calls `guardNext()` (pressguard.js) when it arms. So does a Remove whose next row comes under the pointer. A second press then does nothing for 400 ms.
