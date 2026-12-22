@@ -214,22 +214,26 @@ function addDst(pick) {
     pick = armed();
     if (!pick) return;
   }
-  if (pick) return addAll([pick]);
-  if (sel.dst) return addAll([sel.dst]);
+  if (pick) return addAll([pick], true);
+  if (sel.dst) return addAll([sel.dst], true);
   if (!b.cb.open) b.cb.refresh();
-  // A typed list adds all its destinations through onPickAll; a match comes back as sel.dst.
-  if (!b.cb.accept()) b.input.classList.add('bl-input--invalid');
-  else if (sel.dst) addAll([sel.dst]);
+  const picks = b.cb.picks();
+  if (!picks.length) b.input.classList.add('bl-input--invalid');
+  else if (picks[0].hint) typeRouter('dst', picks[0].prefix);
+  else addAll(picks, true);
 }
 
-function addAll(items) {
+// more: the list stays open for the next add (#dst-add, a row's +, + and Ctrl+Enter). With no match left, or no list
+// open, it is the whole list at the next add.
+function addAll(items, more = false) {
   const b = boxes.dst;
   for (const d of items) if (!chosen(d)) dsts.push(d);
   sel.dst = null;
   b.input.value = '';
   b.input.classList.remove('bl-input--invalid');
-  b.cb.close();
   lastAdd = items.reduce((a, d) => (!a || d.n > a.n ? d : a), null);
+  if (!more) b.cb.close();
+  else if (!b.cb.drop(chosen)) b.cb.browse(b.list(routerData(routerOfItem(lastAdd))), armed()?.n);
   renderChips();
   renderTally();
 }

@@ -190,7 +190,7 @@ function advance() {
   }
   if (step === 'dst') {
     if (!inputs.dst.value.trim() && !M.dsts.length && !M.sel.src) return setStep('src');
-    if (inputs.dst.value.trim() || !M.dsts.length) {
+    if (inputs.dst.value.trim() || matches.moved || !M.dsts.length) {
       const it = matches.current();
       if (!it) return shake(inputs.dst);
       addDst(it);
@@ -213,11 +213,13 @@ function addBoxes() {
   return r;
 }
 
-// + empties the box after the add, as the desktop does, so the next digits start a new search. On the empty box, +
+// + empties the box after the add, as the desktop does, so the next digits start a new search. The matches that are
+// left stay open for the next add. On the empty box, +
 // adds the next add (nextAdd, boxlist.js), which the box shows (paintArmed).
 function plus() {
   if (M.step !== 'dst') return;
-  const it = matches.current() || (!inputs.dst.value.trim() && armed());
+  const typed = inputs.dst.value.trim();
+  const it = typed || matches.moved ? matches.current() : armed();
   if (!it) return shake(inputs.dst);
   addDst(it, true);
   inputs.dst.focus();
@@ -248,7 +250,7 @@ function addDst(it, plus = false) {
   inputs.dst.value = '';
   lastAdd = plus ? it : null;
   renderThread();
-  matches.close();
+  if (!plus || !matches.drop((d) => M.dsts.some((x) => sameEnd(x, d)))) matches.close();
 }
 
 function editDst(i) {
