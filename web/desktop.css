@@ -38,9 +38,9 @@
     margin-top: var(--bl-space-3);
   }
 }
-/* The pick bar has its own grid button (historypick.js). */
+/* The pick bar has its own grid button (historypick.js). The place stays, so the boxes do not move. */
 [data-sode-pick] .sode__grid-open {
-  display: none;
+  visibility: hidden;
 }
 
 /* The three boxes, the arrow, +, Take and Clear are one tall height. */

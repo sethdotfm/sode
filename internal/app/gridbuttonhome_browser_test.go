@@ -57,8 +57,11 @@ func TestChromeGridButtonHome(t *testing.T) {
 	}
 
 	b.eval(`document.documentElement.dataset.sodePick = 'boxes'; true`)
-	if b.eval(`!!document.getElementById('grid-open').offsetParent`).(bool) {
-		t.Fatal("the Grid button shows under the pick bar, which has its own")
+	if got := b.eval(`getComputedStyle(document.getElementById('grid-open')).visibility`); got != "hidden" {
+		t.Fatalf("the Grid button shows under the pick bar, which has its own: %v", got)
+	}
+	if got := b.eval(rect); got != before {
+		t.Fatalf("the hidden button's place changed: %v, want %v", got, before)
 	}
 	b.check()
 }
