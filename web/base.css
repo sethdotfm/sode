@@ -506,10 +506,16 @@
   flex-direction: column;
   gap: var(--bl-space-2);
 }
+/* Small swatches, the History bar's size, so a long take stays easy to scan. preview.js gives the column count
+   (--sode-swatch-cols), so the rows are even. A cell with less room (a phone at Scale 150) wraps them sooner. */
 .sode-preview__levels {
-  display: flex;
-  flex-wrap: wrap;
+  --sode-level-size: calc((var(--bl-control-h) - var(--bl-space-1)) / 2);
+  --sode-level-pad: 0;
+  display: grid;
   gap: var(--bl-space-1);
+  grid-template-columns: repeat(auto-fit, var(--sode-level-size));
+  max-width: 100%;
+  width: calc((var(--sode-level-size) + var(--bl-space-1)) * var(--sode-swatch-cols, 9) - var(--bl-space-1));
 }
 .sode-preview__srcs > div {
   align-items: center;

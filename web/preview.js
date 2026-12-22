@@ -6,16 +6,28 @@
 // A group can carry badge, a node after its name (Staged, Via).
 import { el } from './core.js';
 import { tone } from './tones.js';
-import { previewModel } from './previewrules.js';
+import { previewModel, swatchGrid } from './previewrules.js';
 import { levelSlot } from './levelbox.js';
 
 // The levels sit under the destination's name, not in a column of their own, so a phone at Scale 100 fits the table.
 const HEADS = ['Destination', 'Currently', 'Will get'];
 
-// levelSwatches: the swatch of each level a row takes, and no others. So a row of many levels wraps in its cell and
-// never pushes the table wider. levels are level objects (levelbox.js); label names them for a screen reader.
+// levelSwatches: the swatch of each level a row takes, and no others, as small swatches in even rows (owner, 2026-12-22).
+// 17 levels are a tall first swatch, then two rows of 8, as on the main page (base.css sode__bar--odd). levels are level
+// objects (levelbox.js); label names them for a screen reader.
 export function levelSwatches(levels, label) {
-  return el('span', { class: 'sode-preview__levels', role: 'img', 'aria-label': label }, ...levels.map((l) => levelSlot(l, true)));
+  const g = swatchGrid(levels.length);
+  const bar = el(
+    'span',
+    { class: `sode-preview__levels${g.odd ? ' sode__bar--odd' : ''}`, role: 'img', 'aria-label': label },
+    ...levels.map((l) => {
+      const s = levelSlot(l, true);
+      s.className += s.textContent.length > 1 ? ' sode-level--sm sode-level--two' : ' sode-level--sm';
+      return s;
+    }),
+  );
+  bar.style.setProperty('--sode-swatch-cols', String(g.cols));
+  return bar;
 }
 
 // The phone layout shows each cell under its column's head, since its rows are stacks (base.css).

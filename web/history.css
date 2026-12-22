@@ -812,16 +812,6 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note 
 .sode-presets__row {
   cursor: pointer;
 }
-/* A route in view shows its levels as small swatches, the History bar's size, so a long preset stays easy to scan.
-   presetroutes.js gives the column count (--sode-swatch-cols) so the rows are even. An odd count in two rows has a
-   tall first swatch (sode__bar--odd, base.css), as on the main page.
-   The row in edit has the typed Levels box and no swatches. */
-.sode-presets__routes .sode-preview__levels {
-  --sode-level-size: calc((var(--bl-control-h) - var(--bl-space-1)) / 2);
-  --sode-level-pad: 0;
-  display: grid;
-  grid-template-columns: repeat(var(--sode-swatch-cols, 9), var(--sode-level-size));
-}
 .sode-preview__tail {
   text-align: end;
   white-space: nowrap;

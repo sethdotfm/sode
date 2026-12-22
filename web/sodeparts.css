@@ -184,7 +184,7 @@
   height: auto;
   top: 0;
 }
-/* A small swatch (a preset route in view): regular weight and a smaller size, so a two-digit number keeps room on both
+/* A small swatch (a route in a take Confirm or a preset): regular weight and a smaller size, so a two-digit number keeps room on both
    sides. The cap trim sets the digits' box to their height, so they sit in the middle of the square (owner, 2026-12-22). */
 .sode-level--sm {
   font-size: var(--bl-text-2xs);
