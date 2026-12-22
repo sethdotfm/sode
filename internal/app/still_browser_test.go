@@ -126,6 +126,8 @@ func (b *tab) pressHoldsStill(what, root, press, until string) {
 type stillPage struct {
 	*tab
 	url, panel string
+	// A Buttons and a Grid panel with cells (still_panels_browser_test.go).
+	buttons, grid string
 }
 
 func (p stillPage) click(sel string) {
@@ -181,13 +183,24 @@ func stillPresetSave(p stillPage) {
 	p.wait("#preset-save-name")
 }
 
+func stillPickCams(p stillPage) {
+	p.eval(`(() => { const s = document.getElementById('flt-set'); const o = [...s.options].find((x) => x.textContent.includes('Cams')); s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`)
+	p.waitFor("the set's name", `document.getElementById('flt-set-cur').value === 'Cams'`)
+}
+
 func stillFilters(p stillPage) {
 	p.home(false)
 	p.click("#patch-view [data-filters]")
 	p.wait("#filters-dialog")
 	p.click("#flt-visual") // a case can leave Code on
-	p.eval(`(() => { const s = document.getElementById('flt-set'); const o = [...s.options].find((x) => x.textContent.includes('Cams')); s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`)
-	p.waitFor("the set's name", `document.getElementById('flt-set-cur').value === 'Cams'`)
+	stillPickCams(p)
+}
+
+func stillFiltersPhone(p stillPage) {
+	p.home(true)
+	p.eval(`[...document.querySelectorAll('[data-filters]')].find((b) => b.offsetParent)?.click(); true`)
+	p.wait("#filters-dialog")
+	stillPickCams(p)
 }
 
 func stillSettings(p stillPage) {
@@ -332,11 +345,15 @@ func stillRun(t *testing.T, cases []stillCase) {
 	ana := userKey(t, a, "Ana")
 	waitNamesAndTally(t, a, ana)
 	panel := makePanel(t, a, ana, `{"name":"Still","cells":[]}`)
+	buttons := makePanel(t, a, ana, fmt.Sprintf(`{"name":"Still buttons","rows":4,"cols":8,"cells":[
+		{"r":1,"c":1,"kind":"source","n":%d},{"r":1,"c":2,"kind":"destination","n":%d},{"r":4,"c":7,"kind":"clear"},{"r":4,"c":8,"kind":"take"}],
+		"settings":{"mode":"take","askInstanceName":false}}`, simSrc, simDst))
+	grid := makePanel(t, a, ana, `{"name":"Still grid","type":"grid","sources":{"members":"all"},"destinations":{"members":"all"},"settings":{"mode":"takeOnly","askInstanceName":false}}`)
 	start := func() stillPage {
 		b := startBrowser(t)
 		b.patience = 60 * time.Second
 		b.leave.Store(true) // a case can leave unsaved edits
-		return stillPage{tab: b, url: srv.URL, panel: panel}
+		return stillPage{tab: b, url: srv.URL, panel: panel, buttons: buttons, grid: grid}
 	}
 	var p stillPage
 	for _, c := range cases {
@@ -386,6 +403,7 @@ func TestChromeButtonsStayInPlaceMain(t *testing.T) {
 		{"Pick bar Add", stillPickBoxes, ".sode__pickbar", "#patch", `document.querySelector('.sode__pickbar-note').textContent !== ''`},
 		{"Pick bar Add, the boxes", stillPickBoxes, ".sode__boxes", "#patch", `document.querySelector('.sode__pickbar-note').textContent !== ''`},
 		{"Pick bar Switch to grid view", stillPickBoxes, ".sode__pickbar", ".sode__pickbar-grid", stillGridShown},
+		{"Main page, a filter set", func(p stillPage) { p.home(false) }, "#patch-view", `[data-sets] .sode__sets-run .sode__set:last-child`, `document.querySelector('[data-filters]').classList.contains('bl-btn--selected')`},
 		{"Pick bar, choose an entry", stillPickHistory, ".sode__pickbar", "#history .sode__pickbox", `!document.querySelector('.sode__pickbar-add').disabled`},
 		// The whole page: Presets and History stay under a band of one height, and Last and Next keep their slots.
 		{"page Clear", stillMain, "#patch-view", "#clear-all", `document.getElementById('src').value === ''`},
@@ -418,6 +436,12 @@ func TestChromeButtonsStayInPlaceFilters(t *testing.T) {
 		{"Filters Delete", stillFilters, "#filters", "#flt-set-del", `document.getElementById('flt-set-del').textContent === 'Confirm delete'`},
 		{"Filters Add rule", stillFilters, "#filters", ".sode__filters-add", `document.querySelectorAll('#flt-src .sode__filters-rule').length === 2`},
 		{"Filters Clear all", stillFilters, "#filters", "#flt-clear", `true`},
+		{"Filters on the phone, Add rule", func(p stillPage) {
+			stillFiltersPhone(p)
+		}, "", ".sode__filters-add", `document.querySelectorAll('#flt-src .sode__filters-rule').length === 2`},
+		{"Filters on the phone, Save as", func(p stillPage) {
+			stillFiltersPhone(p)
+		}, "#filters", "#flt-set-saveas", `!document.getElementById('flt-set-name-row').hasAttribute('data-slot-off')`},
 		{"Filters Save", stillFilters, "#filters", "#flt-save", `document.getElementById('filters').hidden`},
 	})
 }
@@ -462,6 +486,13 @@ func TestChromeButtonsStayInPlaceSettings(t *testing.T) {
 
 func TestChromeButtonsStayInPlaceGridEditor(t *testing.T) {
 	stillRun(t, []stillCase{
+		{"Grid popup, the first crosspoint", func(p stillPage) {
+			stillMain(p)
+			p.click("#clear-all")
+			realKeyMods(p.tab, "e", "KeyE", 69, modCtrl)
+			p.waitFor("the grid draws", `!!document.querySelector('#grid-pop .sode-gridpanel__xp:not([hidden])')`)
+			gridShow(p.tab, 1, 5)
+		}, "#grid-pop", `#grid-pop .sode-gridpanel__xp[data-src="2"][data-dst="6"]`, `!document.querySelector('.sode-gridpop__take').disabled`},
 		{"Grid popup Clear", stillGrid, "#grid-pop", ".sode-gridpop__clear", `document.querySelector('.sode-gridpop__clear').disabled`},
 		{"Grid popup Take", stillGrid, "#grid-pop", ".sode-gridpop__take", `!document.getElementById('confirm').hidden`},
 		{"Grid popup Save as preset", stillGrid, "#grid-pop", ".sode-gridpop__save", `!!document.getElementById('preset-save-name')?.offsetParent`},

@@ -52,8 +52,6 @@ export function pageOf(rel) {
 // the socket, so it runs on every page.
 export const ACTIONS = Object.freeze([
   { id: 'reread', label: 'Re-read router names', icon: 'refresh-cw', words: ['refresh', 'names', 'reload'] },
-  { id: 'undo', label: 'Undo the last take from this tab', icon: 'undo-2', home: true, desktop: true, words: ['undo', 'back'] },
-  { id: 'redo', label: 'Redo the last undone take from this tab', icon: 'redo-2', home: true, desktop: true, words: ['redo', 'forward'] },
   { id: 'presets', label: 'Presets', icon: 'list', home: true, words: ['presets dialog', 'all presets', 'edit presets', 'fire'] },
   { id: 'filters', label: 'Filters', icon: 'filter', home: true, words: ['history', 'filter sets'] },
   // The Protect picker (protectpick.js): pick destinations to protect or clear, then the Confirm. protect: needs the
@@ -93,6 +91,9 @@ export const ACTIONS = Object.freeze([
   },
   { id: 'stepIn', label: 'Step in', icon: 'user', home: true, desktop: true, words: ['step in', 'pin', 'user', 'sign in', 'log in', 'login', 'switch user'] },
   { id: 'stepOut', label: 'Step out', icon: 'door-open', stepped: true, words: ['step out', 'user', 'back'] },
+  // Last: a second press on the Actions category must not reach a row that sends a take.
+  { id: 'undo', label: 'Undo the last take from this tab', icon: 'undo-2', home: true, desktop: true, words: ['undo', 'back'] },
+  { id: 'redo', label: 'Redo the last undone take from this tab', icon: 'redo-2', home: true, desktop: true, words: ['redo', 'forward'] },
 ]);
 
 // The Settings buttons that do the same as an action. Settings > My user shows each one only when its action applies.

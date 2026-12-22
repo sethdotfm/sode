@@ -1,8 +1,8 @@
 // The editor's Pages bar, left of the grid: the kit's vertical tabs, a row per Page. The Page's tab (number and name)
 // opens it, and the focused Page is the kit's current tab (.active). The On switch is beside the tab.
 // One row of icons below holds rename, Copy to, Move up, Move down and Delete Page. Cards are dragged to reorder, and Add
-// Page ends the list. Rules are editorpagerules.js; orderedlist.js draws the rows' order controls; paneleditor.js holds the list and does each act.
-import { el, icon, setTip } from './core.js';
+// Page is over the list. Rules are editorpagerules.js; orderedlist.js draws the rows' order controls; paneleditor.js holds the list and does each act.
+import { el, icon, setTip, showSlot } from './core.js';
 import { btn } from './formbits.js';
 import { confirmBox } from './confirmbox.js';
 import { pageLabel, PAGE_MAX, PAGE_NAME_MAX } from './panelpages.js';
@@ -19,7 +19,8 @@ export function createPageBar(host, act) {
   const ask = confirmBox(host);
   // The kit's vertical tabs have square bottom corners; the panel gives the list one rounded rim (O8).
   const box = el('div', 'bl-panel sode-pages__box', list);
-  host.append(el('h2', 'bl-label sode-pages__title', 'Pages'), box, add, full, ask.node);
+  // Add Page is over the list, so a list that grows does not move it.
+  host.append(el('div', 'sode-pages__bar', el('h2', 'bl-label sode-pages__title', 'Pages'), add), box, full, ask.node);
   let renaming = -1;
   let drawn = '';
   let last = null;
@@ -93,13 +94,16 @@ export function createPageBar(host, act) {
     on.addEventListener('change', () => {
       if (act.enable(i, on.checked) === false) on.checked = true;
     });
-    const head = el('div', 'sode-pages__head', open, el('label', 'bl-check sode-pages__on', on, el('span', 'bl-check__label', 'On')));
+    // The rename field lies over the name, which keeps its room, so the row's buttons stay where they are.
+    showSlot(open, renaming !== i);
+    const place = el('div', 'sode-pages__place', open, renaming === i ? nameField(p, i) : null);
+    const head = el('div', 'sode-pages__head', place, el('label', 'bl-check sode-pages__on', on, el('span', 'bl-check__label', 'On')));
     const li = rows.row({
       i,
       n,
       id: p.id,
       readOnly: s.readOnly,
-      body: [head, renaming === i ? nameField(p, i) : null],
+      body: [head],
       actions: [
         {
           icon: 'text-cursor-input',

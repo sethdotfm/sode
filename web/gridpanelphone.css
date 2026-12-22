@@ -29,15 +29,23 @@
   :is(.sode-gridpanel__more, .sode-gridpanel__lv, .sode-gridpanel__note, .sode-gridpanel__clear, .sode-gridpanel__take) {
   grid-row: 2;
 }
+/* The status line's room is the line alone, so the grid keeps its rows. */
+:root[data-layout="phone"]:not([data-sode-kiosk]) .sode-panels:has(.sode-gridpanel) > .sode-panel__foot {
+  margin-block: 0;
+}
 :root[data-layout="phone"] .sode-gridpanel__more {
   grid-column: 1;
 }
+/* Two lines at one width, so a change of levels moves nothing and Take has room for its count. */
 :root[data-layout="phone"] .sode-gridpanel__lv {
-  gap: var(--bl-space-1);
+  flex-direction: column;
+  gap: 0;
   grid-column: 2;
-  max-width: 7rem;
+  height: auto;
+  min-height: var(--bl-control-h);
   overflow: hidden;
   white-space: nowrap;
+  width: 4.25rem;
 }
 :root[data-layout="phone"] .sode-gridpanel__deck .sode-gridpanel__note {
   grid-column: 3;
@@ -50,7 +58,8 @@
   align-self: center;
   grid-column: 5;
   min-height: var(--bl-control-h);
-  min-width: 5.5rem;
+  /* Room for "Take 999", or for "Take 9" at a large Scale on a narrow screen. */
+  min-width: min(7.7rem, 34vw);
 }
 /* The title row: one line, cut off with an ellipsis. Its buttons wait for More. */
 :root[data-layout="phone"] .sode-gridpanel__deck .sode-panels__head {

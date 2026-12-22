@@ -1,0 +1,4 @@
+- On a panel page and in the Live Editor, a note no longer moves the cells, Take or Clear. The status has its own line above the cells at all times, and a long status is cut with its full text in the tooltip. A sign-in and a sign-out no longer move or resize cells: the header stays one row, and the user name has a fixed width.
+- In the panel editor, Add Page is over the Page list, and a Page name is edited in its own place. Copy link, Follow the router, Font size and the landscape switch no longer move the fields around them. The template list has one height.
+- The Filters button keeps its width when a filter goes on or off. On a Grid panel on the phone, the Levels button has two lines and one width, and Take has room for its count.
+- In the Palette, "Undo the last take from this tab" and Redo are at the end of the Actions category, so a double-click on Actions does not reach them.

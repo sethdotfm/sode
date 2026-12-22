@@ -43,6 +43,7 @@ export function openPush(panel, ctx) {
   const targets = el('div', 'sode-ov__people');
   const pushBtn = btn('sode-ov__push', [icon('send'), ' Push']);
   const pushHint = el('p', 'bl-hint sode__hint');
+  pushHint.setAttribute('role', 'status');
   const pushTab = el(
     'div',
     'sode-ov__tabbody',
