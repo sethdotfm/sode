@@ -344,6 +344,25 @@
   height: min(44rem, calc(100vh - 8vh - var(--bl-space-8) * 2 - var(--sode-down-h, 0px)));
   margin-top: 8vh;
 }
+/* My API keys, My API clients and Swap have lists and parts that come and go, so they have one place and one height too. */
+:root:not([data-layout="phone"]) .sode__scrim > :is(.sode__keys-dlg, .sode__swap) {
+  align-self: flex-start;
+  height: min(40rem, calc(100vh - 8vh - var(--bl-space-8) * 2 - var(--sode-down-h, 0px)));
+  margin-top: 8vh;
+}
+:is(.sode__keys-dlg, .sode__swap) > .sode-modal-body {
+  flex: 1 1 auto;
+}
+/* data-bigscroll-room (modal.js barRoom). */
+:root:not([data-layout="phone"]) .sode-modal-body[data-bigscroll-room] {
+  padding-inline-end: calc(var(--bl-space-5) + var(--sode-bigscroll-w));
+}
+/* The error is between the footer's buttons and keeps its room there. */
+.sode-foot > .sode__keys-note {
+  align-self: center;
+  flex: 1 1 0;
+  min-width: 0;
+}
 /* In that one height the open tab fills the body. A tab with a list (Push, Restore) gives the list the room left, so
    the tab's button sits at the foot and an empty list's note in the middle, not a line of text over an empty box.
    A tall tab still scrolls the body. */
@@ -881,6 +900,12 @@
   max-width: 20rem;
   width: 100%;
 }
+/* Room for the largest count, so a filter changes no button's width. */
+.sode__ptools .sode__pcount {
+  display: inline-block;
+  min-width: calc(var(--sode-pcount-ch, 1) * 1ch);
+  text-align: center;
+}
 /* A row of filter chips has one gap everywhere (the Log's kinds, the Protect picker). */
 .sode__pseg {
   display: inline-flex;
@@ -1146,6 +1171,10 @@
   display: flex;
   gap: var(--bl-space-4);
 }
+/* As wide as the marked entry (sodeparts.css sode-here), so the mark changes no width. */
+.sode__toc :is(.sode__toc-topic, .sode__toc-sec, .sode__toc-router) {
+  margin-inline-end: var(--bl-space-2);
+}
 /* In the side column each level indents 8px past the one above: topic 16px (.bl-tab), section 24px, router 32px. */
 .sode__toc .bl-tabs--vertical > .sode__toc-sec {
   padding-inline-start: var(--bl-space-9);
@@ -1269,8 +1298,14 @@
 .sode__fields > .sode__refused {
   grid-column: 1 / -1;
 }
-#cfg-colors-err {
+/* Its room is kept, or it is beside Reset to default, so a refused color moves nothing. */
+.sode__colors-err {
+  flex: 1 1 0;
   margin: 0;
+  min-height: 1lh;
+}
+#cfg-hidden-note {
+  min-height: 1lh;
 }
 .sode__preset-mark {
   margin-inline-start: var(--bl-space-3);
@@ -1580,9 +1615,8 @@
 }
 .sode__my-default {
   align-self: flex-start;
-  flex: 1 1 0;
-  max-width: max-content;
-  min-width: 0;
+  flex: none;
+  max-width: 100%;
   padding: 0 var(--bl-space-3);
 }
 .sode__my-defaults > .sode__hint {
@@ -1736,6 +1770,14 @@
 .sode__savebar-note {
   min-height: 1.5rem;
 }
+/* The warning is two lines on a phone. */
+[data-layout="phone"] .sode__savebar-note {
+  min-height: 3rem;
+}
+/* In a narrow window at a large Scale, Save goes under Exit, at the same edge. */
+.sode__savebar-acts {
+  justify-content: flex-end;
+}
 /* Room for "Discard and exit" (settingssave.js), so the second press finds Exit where the first one was. */
 #settings-exit {
   min-width: 9.5rem;
@@ -1771,7 +1813,8 @@
 :root:not([data-layout="phone"]) .sode__prefgrid {
   align-items: center;
   gap: var(--bl-space-3) var(--bl-space-5);
-  grid-template-columns: max-content minmax(0, 22rem) 1fr;
+  /* The last column holds both buttons side by side. */
+  grid-template-columns: max-content minmax(0, 22rem) minmax(14rem, 1fr);
 }
 :root:not([data-layout="phone"]) .sode__prefgrid > .sode__field {
   align-items: center;

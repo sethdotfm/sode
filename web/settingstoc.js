@@ -29,6 +29,9 @@ export function initToc({ form, sections, toc, isOpen, pickRouter }) {
   // Sections the Role or the phone leaves out (settingsroles.js): no entry, no anchor, no step.
   let off = new Set();
   const shown = (i) => !off.has(i);
+  // The topics that a press in the side column left open, so a press moves no entry above it. They close at the next
+  // scroll with the pointer off the column.
+  const opened = new Set();
 
   // Phone: one section at a time; the page is the list, Back returns. Only CSS keyed on data-page hides (base.css).
   const phone = () => layout() === 'phone';
@@ -51,6 +54,7 @@ export function initToc({ form, sections, toc, isOpen, pickRouter }) {
   // i: the section to mark; node: what to scroll to (a band or the section).
   function go(i, instant, node = sections[i]) {
     if (phone()) return showPage(i);
+    opened.add(topicOf(tree, marked));
     picked = i;
     stepping = instant;
     mark(i);
@@ -88,19 +92,21 @@ export function initToc({ form, sections, toc, isOpen, pickRouter }) {
   function mark(cur) {
     marked = cur;
     const at = topicOf(tree, cur);
+    const column = toc.classList.contains('bl-tabs--vertical') && !phone();
+    const isOpenTopic = (k) => k === at || (column && opened.has(k));
     branches.forEach((b, k) => {
-      const open = k === at;
+      const open = isOpenTopic(k);
       const t = tree[k];
       b.head.hidden = !t.sections.some(shown);
       b.head.setAttribute('aria-expanded', String(open));
       b.head.classList.toggle('sode__toc-open', open);
       // The topic that holds the current section gets the muted location mark (sodeparts.css). In the strip the
       // topic row is apart from its sections' row, so the open topic takes the kit's selected tab look.
-      b.head.classList.toggle('sode-within', open && !phone());
-      b.head.classList.toggle('active', open && !phone() && !toc.classList.contains('bl-tabs--vertical'));
+      b.head.classList.toggle('sode-within', k === at && !phone());
+      b.head.classList.toggle('active', k === at && !phone() && !column);
       for (const kid of b.kids) kid.hidden = !shown(secBtns.indexOf(kid)) || (!open && !phone());
     });
-    const routersOpen = routersAt >= 0 && shown(routersAt) && !phone() && topicOf(tree, routersAt) === at;
+    const routersOpen = routersAt >= 0 && shown(routersAt) && !phone() && isOpenTopic(topicOf(tree, routersAt));
     for (const b of routerBtns) b.hidden = !routersOpen;
     secBtns.forEach((b, i) => {
       b.classList.toggle('active', i === cur);
@@ -119,6 +125,7 @@ export function initToc({ form, sections, toc, isOpen, pickRouter }) {
   function markSection() {
     tocTick = false;
     if (!isOpen() || picked >= 0) return;
+    if (!toc.matches(':hover')) opened.clear();
     // Last section whose top reached the window top (its scroll margin down). At the very bottom, the last section: it can be too short to reach it.
     const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
     const line = (s) => parseFloat(getComputedStyle(s).scrollMarginTop) + 8;

@@ -148,6 +148,7 @@
   display: none;
 }
 .sode__rgroup {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--bl-space-4);
@@ -170,6 +171,7 @@
   max-width: 6rem;
 }
 .sode__rchips {
+  min-height: var(--sode-level-size);
   display: flex;
   flex-wrap: wrap;
   gap: var(--bl-space-1);
@@ -192,7 +194,30 @@
   display: inline-flex;
   gap: var(--bl-space-2);
 }
-/* The kit's hint in an error field (bl-field--error, settingsrouterdetail.js). */
+/* Room for the longest of the Protects lines, so Show in Protects keeps its place while a person types. */
+#router-protects-count {
+  flex: 0 1 27rem;
+  min-width: 0;
+}
+/* The heading's line has the free room, so an error of a field moves nothing. One error at a time. */
+.sode__rgroup-err {
+  /* The space over the heading, then the line itself. */
+  inset-block-start: calc(var(--bl-space-4) + 1rem);
+  inset-inline: 9rem 0;
+  position: absolute;
+}
+/* No room beside the heading: the error takes its own line, whole. */
+@media (max-width: 60rem) {
+  .sode__rgroup-err {
+    position: static;
+  }
+  .sode__field-err > .bl-truncate {
+    white-space: normal;
+  }
+}
+.sode__field-err ~ .sode__field-err {
+  display: none;
+}
 .sode__field-err {
   align-items: center;
   display: flex;
@@ -235,6 +260,7 @@
 }
 /* The Address field's try (routertry.js): the wizard's words, then why a try failed. */
 .sode__rtry {
+  min-height: 1lh;
   align-items: center;
   display: flex;
   flex-wrap: wrap;

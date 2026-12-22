@@ -32,8 +32,23 @@
   max-width: 100%;
   width: 58rem;
 }
+/* A finished step is a small button, so the row has that height from the start. */
+#setup-steps {
+  min-height: var(--bl-control-h-sm);
+}
+/* One height on every step, so Next keeps its place. A long step scrolls in the body. */
+#setup-dialog:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  height: min(46rem, calc(100vh - var(--sode-bar-h, var(--bl-toolbar-h)) - var(--sode-down-h, 0px) - 12rem));
+}
 .sode-setup__foot {
   flex: none;
+}
+#setup-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 .sode-setup__body {
   padding-top: var(--bl-space-5);

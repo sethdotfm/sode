@@ -248,19 +248,19 @@ function build() {
   on('barMade', dockChip);
 }
 
-// The Lock bar is a group of the page header (a kit toolbar, panelsbar.js), after the title, while no Lock covers the
-// page. Under a Lock it goes to the body, where lock.css puts it inside the overlay's border. A page with no such header
+// The Lock bar is a group of the page header (a kit toolbar, panelsbar.js), after the icon links, while no Lock covers
+// the page. So the name in it moves no icon. Under a Lock it goes to the body, where lock.css puts it inside the overlay's border. A page with no such header
 // (a panel page) keeps it on the body, where it floats (lock.css).
 // While it is away, an empty box of its size keeps its place, so the rest of the header does not move under the Lock.
 let chipRoom = null;
 function dockChip() {
   if (!chip) return;
   const bar = document.documentElement.hasAttribute('data-sode-lock') ? null : document.querySelector('.sode-bar');
-  const title = bar?.querySelector(':scope > .sode-panels__title');
-  if (title) {
+  const tools = bar?.querySelector(':scope > .sode-bar__tools');
+  if (tools) {
     chipRoom?.remove();
     chipRoom = null;
-    if (title.nextElementSibling !== chip.root) title.after(chip.root);
+    if (tools.nextElementSibling !== chip.root) tools.after(chip.root);
     chip.root.classList.remove('sode-lock__who--held');
   } else if (chip.root.parentElement !== document.body) {
     const r = chip.root.parentElement?.classList.contains('sode-bar') ? chip.root.getBoundingClientRect() : null;

@@ -44,6 +44,8 @@ export function confirmBox(root) {
   }
 
   root.addEventListener('keydown', (e) => {
+    // A letter typed in a field of root is text, not an answer.
+    if (e.target.matches?.('input, select, textarea')) return;
     if (!cur || e.ctrlKey || e.metaKey || e.altKey || e.key.toLowerCase() !== cur.key) return;
     e.preventDefault();
     e.stopPropagation();

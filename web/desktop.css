@@ -532,13 +532,9 @@ html[data-keys-on] .sode__boxes .sode__keyed:has(> .sode__key-note) > .sode__inp
   inset: auto;
   position: relative;
 }
-/* The big title shows the name on Home, so the toolbar does not (Settings and setup keep it). The toolbar keeps the kit's
-   own padding, as on every other page, so it does not move when Settings opens. */
-:root[data-layout="desktop"]:not([data-view="settings"], [data-sode-setup]) .sode-home-bar > .sode-panels__title {
-  display: none;
-}
-/* With no site name and no Lock bar, nothing is left of the start rule. */
-:root[data-layout="desktop"]:not([data-view="settings"], [data-sode-setup], [data-sode-chip]) .sode-home-bar > .sode-bar__rule--start {
+/* The big title shows the name on Home, so the toolbar does not. Settings opens in the same page and leaves it out too,
+   so the icons keep their place (setup keeps it). The start rule goes with it. */
+:root[data-layout="desktop"]:not([data-sode-setup]) .sode-home-bar > :is(.sode-panels__title, .sode-bar__rule--start) {
   display: none;
 }
 /* The page starts below the bar (panelsbar.js measures its height, which grows when it wraps). */

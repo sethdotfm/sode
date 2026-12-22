@@ -37,7 +37,7 @@ func TestChromeTiePickerOneOff(t *testing.T) {
 	b.waitFor("the picker opens with no path and Take off", `!document.getElementById('tiepick').hidden && document.getElementById('tiepick').textContent.includes('No tie line from router A to router B')
 		&& document.getElementById('tiepick-take').disabled`)
 
-	b.eval(`document.getElementById('tiepick-oneoff').click(); true`)
+	b.pressHoldsStill("Other route", "#tiepick", "#tiepick-oneoff", `!document.getElementById('tiepick-oneoff-form').hidden`)
 	b.waitFor("the form names the routers", `!document.getElementById('tiepick-oneoff-form').hidden && document.getElementById('tiepick-oneoff-form').textContent.includes('Destination on Router A')
 		&& document.getElementById('tiepick-oneoff-form').textContent.includes('Source on Router B')`)
 	const typeIn = `((id, v) => { const i = document.getElementById(id); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); return true; })`

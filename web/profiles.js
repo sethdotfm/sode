@@ -9,6 +9,7 @@ import { fetchProfile, saveProfile, profile, profileName } from './profile.js';
 import { prefFields, prefsWith, withParts, setSummary, presetSummary, without, canSeeProfiles, PROFILE_NOTICE } from './profilesrules.js';
 import { focusBox } from './dialogkeys.js';
 import { tone } from './tones.js';
+import { guardNext } from './pressguard.js';
 
 const err = el('div', { class: tone('error', 'note'), role: 'alert', hidden: true });
 const note = el('span', { class: 'bl-hint sode__hint', role: 'status', 'aria-live': 'polite' });
@@ -60,6 +61,8 @@ function line(kind, i, name, summary) {
   const text = el('span', 'sode__profiles-item', el('strong', null, name), el('span', 'bl-hint sode__hint', summary));
   const ed = btn('bl-btn--sm', 'Edit', () => emit(editEv, { user: who, name, profile: prof }));
   const rm = btn('bl-btn--ghost bl-btn--sm sode__two-press', 'Remove', () => {
+    // The next row's Remove can come under the pointer too.
+    guardNext();
     if (armed === disarm) return doRemove(kind, i);
     armed?.();
     armed = disarm;

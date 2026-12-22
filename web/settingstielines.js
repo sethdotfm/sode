@@ -28,6 +28,7 @@ import {
   carries,
 } from './tielinerules.js';
 import { tone } from './tones.js';
+import { guardNext } from './pressguard.js';
 
 const section = $('tielines-app').closest('fieldset');
 const app = $('tielines-app');
@@ -166,7 +167,6 @@ const removedNode = () => wideRow('bl-hint sode__hint sode__tielines-removed', r
 async function askRemove(t) {
   removed = null;
   asking = t.id;
-  closeEditor(false);
   draw();
   const ok = await confirm.ask(removeQuestion(t, `${endText(t.from, 'dst')} feeds ${endText(t.to, 'src')}`, S.cfg?.presets || []), 'Remove');
   if (asking !== t.id) return;
@@ -181,6 +181,9 @@ async function askRemove(t) {
   const drawn = [...list.querySelectorAll('.sode__trow[data-id]')].map((n) => n.dataset.id);
   const at = drawn.indexOf(t.id);
   if (await save(without(tieLines(), t.id), text)) return draw();
+  if (editor?.id === t.id) closeEditor(false);
+  // The next row's Remove can come under the pointer.
+  guardNext();
   // The removed row's place: after the next row, which takes its place, else as the last row of its group.
   removed = { after: drawn[at + 1] || '', text };
   draw();
@@ -305,6 +308,8 @@ function openEditor(t) {
 // focusBack: put focus back on the button that opened the editor.
 function closeEditor(focusBack) {
   if (!editor) return;
+  // The rows move up, so a Remove can come under the pointer.
+  guardNext();
   const id = editor.id;
   editor = null;
   addBox.hidden = true;
@@ -326,6 +331,7 @@ function filterButton(text, count, on, act, fn) {
 const routerList = () => S.routers.map((r) => ({ uid: r.uid, prefix: r.prefix, title: r.title }));
 
 function drawTools(rows, rts) {
+  tools.style.setProperty('--sode-pcount-ch', String(String(rows.length).length));
   const rc = routerCounts(rows, rts, F);
   const pick = (uid) => () => {
     F.router = uid;

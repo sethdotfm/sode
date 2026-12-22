@@ -2,7 +2,7 @@
 // the one Save (savesources.js). A user opens it from their own Profile dialog, and it saves their own items at once. Rules in
 // swaprules.js. With two or more routers the Router select picks the router whose numbers swap; each number is shown
 // in that router's own numbering.
-import { S, el, emit, on, onMsg, srcItem, dstItem, wsSend, sentence, LINK_DOWN, routerData, whyTip } from './core.js';
+import { S, el, emit, on, onMsg, srcItem, dstItem, wsSend, sentence, LINK_DOWN, routerData, whyTip, showSlot } from './core.js';
 import { routerDisplay } from './routerlistrules.js';
 import { btn } from './formbits.js';
 import { modal } from './modal.js';
@@ -78,7 +78,7 @@ function paintNames() {
 
 function fail(text) {
   ui.err.textContent = text ? sentence(text) : '';
-  ui.err.hidden = !text;
+  showSlot(ui.err, !!text);
 }
 
 // The value for the list on screen, or null while the numbers differ from the ones it was found for.
@@ -195,9 +195,10 @@ function build() {
   const to = numberBox('swap-to', 'New number');
   const broken = el('input', { class: 'bl-check__input', type: 'checkbox', id: 'swap-broken' });
   const list = el('div', { class: 'sode__swap-list', 'aria-label': 'Items that use the old number' });
-  const err = el('div', { class: tone('error', 'note'), role: 'alert', hidden: true });
+  const err = el('div', { class: `${tone('error', 'note')} sode__keys-note`, role: 'alert', 'data-slot-off': '' });
   const go = btn('', '', done, 'swap-go');
   const dlg = modal({
+    barRoom: true,
     titleId: 'swap-title',
     title: 'Swap',
     cls: 'bl-modal--md sode__filters sode__swap',
@@ -210,9 +211,8 @@ function build() {
         el('label', 'bl-check', broken, el('span', 'bl-check__label', 'Only Broken')),
       ),
       list,
-      err,
     ],
-    foot: [btn('bl-btn--outline', 'Cancel', close, 'swap-cancel'), go],
+    foot: [btn('bl-btn--outline', 'Cancel', close, 'swap-cancel'), err, go],
     onEsc: close,
   });
   ui = { dlg, title: dlg.title, router, routerField, side, from, to, broken, list, err, go };

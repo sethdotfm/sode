@@ -19,6 +19,7 @@ import {
   ownerSections,
 } from './panelpushrules.js';
 import { focusBox } from './dialogkeys.js';
+import { guardNext } from './pressguard.js';
 
 const JSON_HEAD = { 'Content-Type': 'application/json' };
 const post = (api, path, body) => api(path, { method: 'POST', headers: JSON_HEAD, body: JSON.stringify(body ?? {}) });
@@ -250,8 +251,9 @@ export function openPush(panel, ctx) {
       ctx.onDone(text);
     }),
   );
-  setDel.addEventListener('click', () => {
+  setDel.addEventListener('click', (e) => {
     if (!armed) {
+      guardNext(e);
       armed = true;
       return sync();
     }
