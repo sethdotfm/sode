@@ -16,7 +16,7 @@ import (
 // show in the Source and Destination boxes.
 func mainWithLast(t *testing.T, env ...string) *tab {
 	t.Helper()
-	b := startBrowser(t)
+	b := startBrowser(t, mouseFlags...)
 	sim := startSim(t, env...)
 	a := simApp(t, sim)
 	ctx, cancel := context.WithCancel(context.Background())

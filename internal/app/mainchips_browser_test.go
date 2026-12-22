@@ -36,8 +36,8 @@ func TestChromeMainChips(t *testing.T) {
 	b.waitFor("Last destination chip", `!!document.querySelector('[data-last="dst"] button.sode__last:not(.sode__next)')`)
 
 	// Last is the small Sode chip (--bl-control-h-sm), so it is much smaller than the tall box under it. It is the
-	// destination's Sode chip with its role strip (sodeparts.css) and no fill (ADR 0015, O3), as History's ends, with no key hint. Both boxes end Last and
-	// Next at the box's right edge. History's route ends are the kit's control height (Density 2 here).
+	// destination's Sode chip with its role strip (sodeparts.css) and no fill (ADR 0015, O3), as History's ends, with no key hint. Last and
+	// Next end at the right edge of the Source box, and of the + button beside the Destination box. History's route ends are the kit's control height (Density 2 here).
 	if got := b.eval(`(() => {
 		const last = document.querySelector('[data-last="dst"] button.sode__last:not(.sode__next)');
 		const c = getComputedStyle(last);
@@ -49,14 +49,14 @@ func TestChromeMainChips(t *testing.T) {
 		tint.remove();
 		const ends = ['src', 'dst'].map((k) => {
 			const slot = document.querySelector('[data-last="' + k + '"]').getBoundingClientRect();
-			return Math.round(document.querySelector('.sode__box--' + k).getBoundingClientRect().right - slot.right);
+			return Math.round(document.querySelector(k === 'dst' ? '.sode__group--dst' : '.sode__box--src').getBoundingClientRect().right - slot.right);
 		});
 		const hist = [...document.querySelectorAll('#history .sode__end')].map((n) => n.getBoundingClientRect().height);
 		const kitH = (h) => Math.abs(h - 2.25 * rem) < 0.5;
 		const probe = document.querySelector('.sode__boxes').appendChild(Object.assign(document.createElement('div'), { style: 'height: var(--bl-control-h-sm)' }));
 		const small = probe.getBoundingClientRect().height;
 		probe.remove();
-		const ok = edge && Math.abs(r.height - small) < 0.5 && hist.length > 0 && hist.every(kitH) && !last.querySelector('kbd') && ends[0] === ends[1];
+		const ok = edge && Math.abs(r.height - small) < 0.5 && hist.length > 0 && hist.every(kitH) && !last.querySelector('kbd') && ends[0] === 0 && ends[1] === 0;
 		return ok || [last.className, c.backgroundImage, r.height, hist.join('/'), !!last.querySelector('kbd'), ends].join(' ');
 	})()`); got != true {
 		t.Fatalf("Last chip is not the small destination Sode chip, or a History end not a Sode chip at the control height, or the boxes end Last apart: %v", got)
