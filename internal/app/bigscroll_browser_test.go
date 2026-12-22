@@ -25,6 +25,9 @@ func TestChromeBigScroll(t *testing.T) {
 	t.Cleanup(func() { srv.CloseClientConnections(); srv.Close() })
 	waitNamesAndTally(t, a, userKey(t, a, "Ana"))
 
+	// The track press below is near the list's bottom edge, under 800 px. Some Chrome builds give a 1280,800 window
+	// only 600 px of view, so the press lands outside the page and closes the list. The view size is set here.
+	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false})
 	b.open(srv.URL + "/")
 	b.waitFor("Source box", `!!document.getElementById('src')`)
 	b.waitFor("a long Source match list", `(() => { const t = document.getElementById('src'); t.focus(); t.value = 's'; t.dispatchEvent(new Event('input', {bubbles: true})); const m = document.getElementById('src-menu'); return !m.hidden && m.scrollHeight > 2 * m.clientHeight; })()`)

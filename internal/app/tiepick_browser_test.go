@@ -159,7 +159,9 @@ func TestChromeGridPopupTiePicker(t *testing.T) {
 	realKeyMods(b, "e", "KeyE", 69, modCtrl)
 	b.waitFor("Ctrl+e opens the Grid popup", `!document.getElementById('grid-pop').hidden`)
 	xp := gridXp(simSrc, 0x10000+3)
-	b.waitFor("the crosspoint across routers is drawn", xp+` !== null`)
+	// The popup aims at the pair with a smooth scroll, which moves the drawn nodes to other items. The pulse comes after
+	// the scroll ends, so a click before it can find no node.
+	b.waitFor("the aim at the crosspoint across routers ends", xp+`?.dataset.hit !== undefined`)
 	b.eval(xp + `.click(); true`)
 	b.waitFor("the press stages the route", xp+`?.dataset.s === 'staged'`)
 	if msg := b.eval(`document.querySelector('#grid-pop .sode-panel__status').textContent`).(string); strings.Contains(msg, "Tie lines") {
