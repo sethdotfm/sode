@@ -27,7 +27,7 @@ func watcher(a *App, ip string) func() []map[string]any {
 }
 
 // listKinds are the messages of the lists saved apart.
-var listKinds = []string{"filterSets", "presets", "presetKeys", "tieLines"}
+var listKinds = []string{"filterSets", "presets", "tieLines"}
 
 func countLists(msgs []map[string]any) int {
 	n := 0
@@ -384,14 +384,6 @@ func TestCommitCallers(t *testing.T) {
 			cfg := a.r().cfg
 			watch(a)
 			must(t, a.SavePresets(c, []config.Preset{{Name: "P", Items: []config.PresetItem{{Src: cfg.SourceRef(1, ""), Dsts: []config.Ref{cfg.DestinationRef(2, "")}}}}}))
-			return a
-		}, 0, 1, 1},
-		{"preset keys", func(t *testing.T) *App {
-			a := userApp(t, false)
-			c := ada(t, a)
-			must(t, a.SavePresets(c, []config.Preset{testPreset("P")}))
-			watch(a)
-			must(t, a.SavePresetKeys(c, []config.PresetKey{{Key: 5, Preset: "preset:global:" + a.r().cfg.Presets[0].ID}}))
 			return a
 		}, 0, 1, 1},
 		{"tie lines", func(t *testing.T) *App {

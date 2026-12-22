@@ -39,7 +39,6 @@ func TestChromeRoleColors(t *testing.T) {
 		withAdministrator(c)
 		c.SourceColor, c.DestinationColor, c.PresetColor, c.TakeColor = source, destination, preset, take
 		c.Presets = []config.Preset{{ID: "p-in", Name: "Studio In", Items: []config.PresetItem{presetItem(simSrc, []int{1}, simDst)}}}
-		c.PresetKeys = []config.PresetKey{{Key: 1, Preset: "preset:global:p-in"}}
 	})
 	srv := seamServer(t, a)
 	ana := userKey(t, a, "Ana")

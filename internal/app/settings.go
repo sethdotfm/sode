@@ -182,9 +182,7 @@ func (a *App) commit(mutate func(*config.Config) error, o commitOpts) error {
 	return nil
 }
 
-// commitListsMu sends a message for each list saved apart that changed, when no hello went. The presets message
-// carries Everyone's preset keys, and a presetKeys message goes when the keys changed without the presets. Caller
-// holds mu.
+// commitListsMu sends a message for each list saved apart that changed, when no hello went. Caller holds mu.
 func (a *App) commitListsMu(old, nw config.Config) {
 	changed := func(x, y any) bool {
 		bx, _ := json.Marshal(x)
@@ -195,9 +193,7 @@ func (a *App) commitListsMu(old, nw config.Config) {
 		a.broadcast(filterSetsMsg{T: "filterSets", Sets: nw.FilterSets})
 	}
 	if changed(old.Presets, nw.Presets) {
-		a.broadcast(presetsMsg{T: "presets", Presets: nw.Presets, PresetKeys: nw.PresetKeys})
-	} else if changed(old.PresetKeys, nw.PresetKeys) {
-		a.broadcast(presetKeysMsg{T: "presetKeys", PresetKeys: nw.PresetKeys})
+		a.broadcast(presetsMsg{T: "presets", Presets: nw.Presets})
 	}
 	if changed(old.TieLines, nw.TieLines) {
 		a.broadcast(tieLinesMsg{T: "tieLines", TieLines: nw.TieLines})

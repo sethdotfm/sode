@@ -415,55 +415,55 @@ type inMsg struct {
 	Slot   int64                `json:"slot"`   // ...and its slot length, ms
 	Fields map[string]fieldEdit `json:"fields"` // settingsSave, settingsReview: changed fields only
 	// AccessPreset: settingsSave, the Access preset staged into it, for the Settings saves row.
-	AccessPreset string             `json:"accessPreset"`
-	Pin          string             `json:"pin"`
-	User         string             `json:"user"` // userSignIn: the user's name (name and PIN mode)
-	ID           int                `json:"id"`   // echoed by save replies
-	Items        []routeReq         `json:"items"`
-	Routes       json.RawMessage    `json:"routes"`   // tieTake: the routes of POST /takes
-	Entries      []int              `json:"entries"`  // tieUndo: the History ids whose Undo the page checks
-	Preset       string             `json:"preset"`   // take: the preset that was fired, if any
-	PresetID     string             `json:"presetId"` // ...and its hidden id
-	Sets         []config.FilterSet `json:"sets"`
-	Prefs        map[string]string  `json:"prefs"`
-	FilterSets   []config.FilterSet `json:"filterSets"`
-	Presets      []config.Preset    `json:"presets"`
-	PresetKeys   []config.PresetKey `json:"presetKeys"`   // presetKeys (Everyone), profileSave (Me)
-	TieLines     []config.TieLine   `json:"tieLines"`     // tieLines: the whole list
-	PalettePicks []string           `json:"palettePicks"` // profileSave: the Palette's last picks
-	PalettePins  []string           `json:"palettePins"`  // profileSave: the Palette pins in Me
-	Page         string             `json:"page"`         // hi: main | log
-	Token        string             `json:"token"`        // hi: session token of a persistent user or a tab sign-in
-	Tab          bool               `json:"tab"`          // userSignIn: no lock on, wants a tab session token
-	Name         string             `json:"name"`         // userSignOutAll, profileSave, profileGet
-	Old          string             `json:"old"`
-	New          string             `json:"new"`
-	Remove       bool               `json:"remove"`   // userSetPin: remove my PIN
-	KeyName      string             `json:"keyName"`  // keyCreate, keyCreateFor
-	KeyID        string             `json:"keyId"`    // keyRevoke, keyRevokeAny
-	Expires      int64              `json:"expires"`  // key expiry, unix ms; 0 = never
-	Owner        *keyOwner          `json:"owner"`    // keyCreateFor, keyRevokeAll
-	Panel        string             `json:"panel"`    // panelAlarm: the panel id
-	Action       string             `json:"action"`   // panelAlarm: clear | stop
-	Instance     string             `json:"instance"` // panelAlarm: the watched device, empty for a whole panel
-	MyClient     *myClientReq       `json:"client"`   // myClientSave
-	Approval     *approvalReq       `json:"approval"` // an Approval in person for this one message
-	approver     *config.User       // approve sets it after it checks the Approval's PIN
-	Router       string             `json:"router"`  // setupRouter: the address typed; routerUses and uptime: the router UID
-	Routers      []string           `json:"routers"` // protectClearAll: the router UIDs to act on; none is every router
-	Setup        *setupReq          `json:"setup"`   // setupFinish
-	TakeOver     bool               `json:"take"`    // setupClaim: Take control from the browser that runs setup
-	SetupCode    string             `json:"code"`    // setupClaim: the setup code, when Sode has one (setup.go)
-	For          *inMsg             `json:"for"`     // approvalAsk: the action to approve
-	Request      string             `json:"request"` // approvalAnswer
-	Approve      bool               `json:"approve"` // approvalAnswer: false denies
-	On           bool               `json:"on"`      // approvalCards
-	asRole       string             // Request approval: the requester's Role when sent (approvalrequest.go)
-	Inbox        *inboxReq          `json:"inbox"`   // the inbox messages (inboxsend.go)
-	Swap         *swapReq           `json:"swap"`    // swapList, swapMine (swap.go)
-	Mine         bool               `json:"mine"`    // brokenCount: only the user's own items
-	Protect      *protectReq        `json:"protect"` // protectSet, protectClear
-	Try          *routerTryReq      `json:"try"`     // routerTry (routertry.go)
+	AccessPreset string                    `json:"accessPreset"`
+	Pin          string                    `json:"pin"`
+	User         string                    `json:"user"` // userSignIn: the user's name (name and PIN mode)
+	ID           int                       `json:"id"`   // echoed by save replies
+	Items        []routeReq                `json:"items"`
+	Routes       json.RawMessage           `json:"routes"`   // tieTake: the routes of POST /takes
+	Entries      []int                     `json:"entries"`  // tieUndo: the History ids whose Undo the page checks
+	Preset       string                    `json:"preset"`   // take: the preset that was fired, if any
+	PresetID     string                    `json:"presetId"` // ...and its hidden id
+	Sets         []config.FilterSet        `json:"sets"`
+	Prefs        map[string]string         `json:"prefs"`
+	FilterSets   []config.FilterSet        `json:"filterSets"`
+	Presets      []config.Preset           `json:"presets"`
+	PresetOrder  []config.PresetOrderEntry `json:"presetOrder"`  // profileSave: the strip order
+	TieLines     []config.TieLine          `json:"tieLines"`     // tieLines: the whole list
+	PalettePicks []string                  `json:"palettePicks"` // profileSave: the Palette's last picks
+	PalettePins  []string                  `json:"palettePins"`  // profileSave: the Palette pins in Me
+	Page         string                    `json:"page"`         // hi: main | log
+	Token        string                    `json:"token"`        // hi: session token of a persistent user or a tab sign-in
+	Tab          bool                      `json:"tab"`          // userSignIn: no lock on, wants a tab session token
+	Name         string                    `json:"name"`         // userSignOutAll, profileSave, profileGet
+	Old          string                    `json:"old"`
+	New          string                    `json:"new"`
+	Remove       bool                      `json:"remove"`   // userSetPin: remove my PIN
+	KeyName      string                    `json:"keyName"`  // keyCreate, keyCreateFor
+	KeyID        string                    `json:"keyId"`    // keyRevoke, keyRevokeAny
+	Expires      int64                     `json:"expires"`  // key expiry, unix ms; 0 = never
+	Owner        *keyOwner                 `json:"owner"`    // keyCreateFor, keyRevokeAll
+	Panel        string                    `json:"panel"`    // panelAlarm: the panel id
+	Action       string                    `json:"action"`   // panelAlarm: clear | stop
+	Instance     string                    `json:"instance"` // panelAlarm: the watched device, empty for a whole panel
+	MyClient     *myClientReq              `json:"client"`   // myClientSave
+	Approval     *approvalReq              `json:"approval"` // an Approval in person for this one message
+	approver     *config.User              // approve sets it after it checks the Approval's PIN
+	Router       string                    `json:"router"`  // setupRouter: the address typed; routerUses and uptime: the router UID
+	Routers      []string                  `json:"routers"` // protectClearAll: the router UIDs to act on; none is every router
+	Setup        *setupReq                 `json:"setup"`   // setupFinish
+	TakeOver     bool                      `json:"take"`    // setupClaim: Take control from the browser that runs setup
+	SetupCode    string                    `json:"code"`    // setupClaim: the setup code, when Sode has one (setup.go)
+	For          *inMsg                    `json:"for"`     // approvalAsk: the action to approve
+	Request      string                    `json:"request"` // approvalAnswer
+	Approve      bool                      `json:"approve"` // approvalAnswer: false denies
+	On           bool                      `json:"on"`      // approvalCards
+	asRole       string                    // Request approval: the requester's Role when sent (approvalrequest.go)
+	Inbox        *inboxReq                 `json:"inbox"`   // the inbox messages (inboxsend.go)
+	Swap         *swapReq                  `json:"swap"`    // swapList, swapMine (swap.go)
+	Mine         bool                      `json:"mine"`    // brokenCount: only the user's own items
+	Protect      *protectReq               `json:"protect"` // protectSet, protectClear
+	Try          *routerTryReq             `json:"try"`     // routerTry (routertry.go)
 }
 
 func plural(n int, one, many string) string {

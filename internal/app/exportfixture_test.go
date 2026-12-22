@@ -87,12 +87,6 @@ func TestExportFormat1Fixture(t *testing.T) {
 	if n := b.Names[uid]; len(n.Sources) != 2 || n.Destinations[0].Name != "MON 1" {
 		t.Errorf("names: %+v", n)
 	}
-	if k := b.PresetKeys; len(k) != 1 || k[0].Key != 2 || k[0].Preset != "preset:global:pr-0001" {
-		t.Errorf("Everyone's preset keys: %+v", k)
-	}
-	if k, _ := b.Browser["presetKeys"].([]any); len(k) != 1 {
-		t.Errorf("browser preset keys: %v", b.Browser["presetKeys"])
-	}
 	if pins, _ := b.Browser["palettePins"].([]any); len(pins) != 2 || pins[0] != "page:log" {
 		t.Errorf("browser pins: %v", b.Browser["palettePins"])
 	}

@@ -22,7 +22,6 @@ func TestChromeBrokenBanner(t *testing.T) {
 		c.Presets = []config.Preset{{ID: "p1", Name: "Studio", Items: []config.PresetItem{{
 			Src: config.Ref{Router: uid, N: 0}, Dsts: []config.Ref{{Router: uid, N: 1}, gone}}},
 			Broken: []config.Missing{{Kind: config.MissingDestination, Ref: gone}}}}
-		c.PresetKeys = []config.PresetKey{{Key: 1, Preset: "preset:global:p1"}}
 		return nil
 	}, commitOpts{})
 	a.cfgMu.Unlock()
