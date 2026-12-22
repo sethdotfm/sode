@@ -1,8 +1,9 @@
 // Save as preset (presetsave.js): pure parts. A take plan (plans.js) is what the place would take. That is the
-// boxes and staged routes of the main page or the Grid popup, or the Redo of a History Group.
+// boxes and staged routes of the main page or the Grid popup, or the Redo of a History row.
 
 import { NAME_MAX } from './exportfmt.js';
 import { plural } from './previewrules.js';
+import { itemsToAdd, presetProblem } from './presetstore.js';
 
 const runes = (s) => [...s];
 const cut = (s, max) => runes(s).slice(0, max).join('').trimEnd();
@@ -51,4 +52,16 @@ export function suggestName(plan, taken) {
     const name = cut(base, NAME_MAX - suffix.length) + suffix;
     if (!used.has(name.toLowerCase())) return name;
   }
+}
+
+// intoPreset: preset s with items added to its rows, or in the place of them (replace): { preset, err }. err says why it
+// cannot be saved. Rows that s has already are not added again.
+export function intoPreset(s, items, replace) {
+  if (replace) {
+    const preset = { ...s, items };
+    return { preset, err: presetProblem(preset) };
+  }
+  const { items: fresh, err } = itemsToAdd(s.items, items);
+  if (!err && !fresh.length) return { preset: s, err: 'The preset has these routes already.' };
+  return { preset: { ...s, items: [...s.items, ...fresh] }, err };
 }

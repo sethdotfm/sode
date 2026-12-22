@@ -26,6 +26,7 @@ import { allowed, planOutside } from './rightsrules.js';
 import { bySource, srcRow, routeRow } from './routes.js';
 import { fmtClock, pref } from './device.js';
 import { failureGroups } from './history.js';
+import { isOpenFailure } from './resolved.js';
 import { resolvePreset, missingDsts } from './presetstore.js';
 import { showResult, setResult } from './banner.js';
 import { writeJSON, writeStr } from './store.js';
@@ -94,12 +95,12 @@ const tieAgainItem = (e) =>
     },
   ]);
 const againItem = (e) =>
-  e.origin && e.ok
+  e.origin && !isOpenFailure(e)
     ? tieAgainItem(e)
     : routeItem(
         dstItem(e.dst, e.dstName, e.router),
         [{ src: srcItem(e.src, e.srcName, e.router), levels: e.levels.filter((u) => routerData(e.router).levelBy.has(u)).sort((a, b) => a - b) }],
-        e.ok ? null : e,
+        isOpenFailure(e) ? e : null,
       );
 
 // The Grid popup's staged routes (routesOf, gridpanelstage.js) as one take: one item for each destination, one group
@@ -214,15 +215,15 @@ export const groupUndoPlan = (f) =>
     { verb: 'undo', items: f.entries.filter((e) => !e.protect && !(e.tie && !e.ext)).map(undoItem) },
     f.entries.flatMap((e) => e.follows || []),
   );
-// A group with failed takes retries only those; otherwise it redoes every redoable take. Empty
+// A Group with Failed takes that no Retry resolved retries only those; otherwise it redoes every redoable take. Empty
 // items = nothing to offer. ofUndo marks a redo of an undo row, which leaves Last alone.
 // Tie takes: the Retry of the destination entry (origin) runs the hops again on the server. Thus a hop entry (tie)
 // gets no Retry of its own. Redo of a tie take is a route from the typed source with its tie lines (tieAgainItem), so
 // the confirm opens the picker on it.
 export function againPlan(row) {
   const es = (row.f ? row.f.entries : [row.e]).filter((e) => e && !e.tie && !e.protect);
-  const failed = es.filter((e) => !e.ok);
-  const use = (failed.length ? failed : es).filter((e) => (e.origin && e.ok ? e.levels.length > 0 : canRedo(e)));
+  const failed = es.filter(isOpenFailure);
+  const use = (failed.length ? failed : es).filter((e) => (e.origin && !isOpenFailure(e) ? e.levels.length > 0 : canRedo(e)));
   const plan = { verb: failed.length ? 'retry' : 'redo', items: use.map(againItem) };
   return use.some((e) => e.undo) ? { ...plan, ofUndo: true } : plan;
 }
@@ -727,13 +728,20 @@ const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]
 // the kit's button for its hover and focus, as History's ends are.
 const LAST_ROLE = { src: ' sode-chip--src', dst: ' sode-chip--dst', lvl: '' };
 // value is what lastChip gives: false makes a disabled chip with its tag only, which keeps the chip's place.
-export function lastButton(k, name, value) {
+// bar is lastChip's lvlBar: the color bar of the levels, along the bottom edge. The text says the same, so it is only for the eye.
+export function lastButton(k, name, value, bar = null) {
   const b = el(
     'button',
     `bl-btn sode-chip sode-chip--sm${LAST_ROLE[k]} sode__last${name === 'Next' ? ' sode__next' : ''}`,
     el('span', 'sode__tag', name),
     el('span', 'sode__last-text', ...(value || [])),
   );
+  if (value && bar && !oneLevel(bar.uid)) {
+    const row = levelBar(bar.levels, bar.uid);
+    row.setAttribute('aria-hidden', 'true');
+    b.classList.add('sode__last--bar');
+    b.append(row);
+  }
   b.type = 'button';
   b.disabled = !value;
   return b;
@@ -748,6 +756,7 @@ export function lastChip(t, state) {
     src: t.src && !(state.src && state.src.n === t.src.n) && [labelNode(t.src)],
     dst: !t.dsts.every((d) => state.dsts.some((x) => x.n === d.n)) && [labelNode(t.dsts[t.dsts.length - 1]), t.dsts.length > 1 ? ` +${t.dsts.length - 1}` : ''],
     lvl: t.levels.length > 0 && !sameList(state.levels, t.levels) && !sameList(t.levels, parseLevels('', false, uid) || []) && [levelText(t.levels, uid)],
+    lvlBar: t.levels.length > 0 ? { levels: t.levels, uid } : null,
   };
 }
 

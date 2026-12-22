@@ -6,7 +6,19 @@ import { levelBar, levelsShown } from './levelview.js';
 import { srcRow, endShow, endButton } from './routes.js';
 import { viaWordMark } from './viaview.js';
 import { timeNodes, hideHistoryOn } from './device.js';
-import { historyPager, beforeGroups, attachFollows, entryNote, undoneBadge, statusNode, groupLevels, groupRouter, groupIds, routeNote } from './history.js';
+import {
+  historyPager,
+  beforeGroups,
+  attachFollows,
+  entryNote,
+  undoneBadge,
+  statusNode,
+  failedClass,
+  groupLevels,
+  groupRouter,
+  groupIds,
+  routeNote,
+} from './history.js';
 import { planEmpty, showResult } from './plans.js';
 import { backStep, forwardStep, ownTakes, redoSteps, keepRedo, entryKey } from './stepback.js';
 import { layout } from './layout.js';
@@ -14,7 +26,8 @@ import { openFilters } from './filters.js';
 import { emptyNote } from './searchbox.js';
 import { rowView, rowActions, disclosureAria, followersHead } from './historyrows.js';
 import { isPicked, picking, pickBox, togglePick, bindPick } from './historypick.js';
-import { saveButton } from './presetsave.js';
+import { SAVE_WORD, savePreset } from './presetsave.js';
+import { moreButton, moreOpen } from './menubutton.js';
 import {
   byLabel,
   disclosure,
@@ -81,7 +94,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
 
     const acts = view.actions(e);
     const btn = undoButton(acts.undo.plan, acts.undo.label, openConfirm, { text: acts.undo.text, tip: acts.undo.tip, cls: ACT });
-    const retry = againButton(acts.again.plan, acts.again.label, openConfirm, { cls: ACT });
+    const retry = retryButton(acts.again);
 
     const open = expanded.has(e.id);
     const detailId = `hist-before-${e.id}`;
@@ -92,26 +105,36 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     });
     if (e.chain) disc.setAttribute('aria-label', disclosureAria(open, e.chain.length, 'changes'));
 
-    const row = tableRow('sode__hist-row' + (kid ? ' sode__hist-row--kid' : '') + (arrived.entry(e) ? ' bl-enter' : '') + curClass(`e${e.id}`), [
-      ['bl-num bl-text-muted sode__hist-id', e.chain ? `#${e.chain[e.chain.length - 1].id}–#${e.id}` : `#${e.id}`],
-      histTime(e.time),
-      ['sode__hist-bar', levelBar(known, e.router)],
+    const row = tableRow(
+      'sode__hist-row' + (kid ? ' sode__hist-row--kid' : '') + (arrived.entry(e) ? ' bl-enter' : '') + failedClass({ e }) + curClass(`e${e.id}`),
       [
-        null,
-        el(
-          'span',
-          'sode__hist-route sode__hist-route--boxes',
-          ...(e.chain ? stackFrom(e, useRowSrc) : []),
-          ...routeNodes(r),
-          entryNote(e),
-          undoneBadge(e.undone),
-          byLabel(e),
-        ),
+        ['bl-num bl-text-muted sode__hist-id', e.chain ? `#${e.chain[e.chain.length - 1].id}–#${e.id}` : `#${e.id}`],
+        histTime(e.time),
+        ['sode__hist-bar', levelBar(known, e.router)],
+        [
+          null,
+          el(
+            'span',
+            'sode__hist-route sode__hist-route--boxes',
+            ...(e.chain ? stackFrom(e, useRowSrc) : []),
+            ...routeNodes(r),
+            entryNote(e),
+            undoneBadge(e.undone),
+            byLabel(e),
+          ),
+        ],
+        [null, statusNode({ e })],
+        [null, disc],
+        [
+          null,
+          el(
+            'span',
+            'sode__hist-actions',
+            ...(picking() ? [pickBox(`e${e.id}`)] : [...putBackButtons(acts.putBack, openConfirm, ACT), retry, btn, moreOf(`#${e.id}`, acts.again)]),
+          ),
+        ],
       ],
-      [null, statusNode({ e })],
-      [null, disc],
-      [null, el('span', 'sode__hist-actions', ...(picking() ? [pickBox(`e${e.id}`)] : [...putBackButtons(acts.putBack, openConfirm, ACT), retry, btn]))],
-    ]);
+    );
     row.dataset.key = `e${e.id}`;
     picked(row, `e${e.id}`);
     clickToToggle(row, disc);
@@ -137,6 +160,46 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
       rows.push(detailRow(detail));
     }
     return rows;
+  }
+
+  // Retry of a Failed take stays on the row. Redo is in the row's menu.
+  const retryButton = (again) => (again.plan.verb === 'retry' ? againButton(again.plan, again.label, openConfirm, { cls: ACT }) : null);
+
+  // The three dots menu of a row: Redo, and Save as preset of the routes that its Redo or Retry takes. name: the row's
+  // number, for the button's name.
+  function moreOf(name, { plan, label }) {
+    const none = plan.items.length ? '' : 'This row has no route to take again.';
+    const redo = {
+      id: 'redo',
+      text: 'Redo',
+      ic: 'redo-2',
+      label,
+      tip: 'Send the routes of this row again',
+      why: none,
+      link: true,
+      run: () => openConfirm(plan),
+    };
+    const save = {
+      id: 'save',
+      text: SAVE_WORD,
+      ic: 'save',
+      tip: 'Save the routes of this row in a preset. Nothing goes to the router.',
+      why: none,
+      run: (back) => savePreset(plan, back),
+    };
+    return moreButton(`More actions for ${name}`, plan.verb === 'retry' ? [save] : [redo, save], { cls: 'sode__hist-more-btn', none, onClose: drawWaiting });
+  }
+  // A draw while a row's menu is open waits for its close, so no row moves under the menu. The draw makes new buttons, so
+  // the focus goes to the new one of its row.
+  let waiting = false;
+  function drawWaiting() {
+    if (!waiting) return;
+    requestAnimationFrame(() => {
+      if (!waiting || moreOpen()) return;
+      const had = document.activeElement?.closest?.('.sode__hist-more-btn')?.closest('[data-key]')?.dataset.key;
+      renderHistory();
+      if (had) histList.querySelector(`[data-key="${CSS.escape(had)}"] .sode__hist-more-btn`)?.focus({ preventScroll: true });
+    });
   }
 
   // A preset's pick of a row: the kit's selected row, and its Add box ticked.
@@ -196,7 +259,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     const view = rowView({ f });
     const acts = view.actions(f);
     const undo = undoButton(acts.undo.plan, acts.undo.label, openConfirm, { text: acts.undo.text, tip: acts.undo.tip, cls: ACT });
-    const retry = againButton(acts.again.plan, acts.again.label, openConfirm, { cls: ACT });
+    const retry = retryButton(acts.again);
 
     const disc = disclosure(open, `${f.shown.length}`, kidsId, () => {
       toggle(openGroups, f.group);
@@ -205,7 +268,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     });
     disc.setAttribute('aria-label', disclosureAria(open, f.shown.length, view.noun));
 
-    const row = tableRow('sode__hist-row' + (arrived.group(f, open) ? ' bl-enter' : '') + curClass(`f${f.group}`), [
+    const row = tableRow('sode__hist-row' + (arrived.group(f, open) ? ' bl-enter' : '') + failedClass({ f }) + curClass(`f${f.group}`), [
       ['bl-num bl-text-muted sode__hist-id', groupIds(f)],
       histTime(f.entries[0].time),
       ['sode__hist-bar', levelBar(groupLevels(f), groupRouter(f))],
@@ -217,7 +280,7 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
         el(
           'span',
           'sode__hist-actions',
-          ...(picking() ? [pickBox(`f${f.group}`)] : [...putBackButtons(acts.putBack, openConfirm, ACT), saveButton(acts.again.plan), retry, undo]),
+          ...(picking() ? [pickBox(`f${f.group}`)] : [...putBackButtons(acts.putBack, openConfirm, ACT), retry, undo, moreOf(groupIds(f), acts.again)]),
         ),
       ],
     ]);
@@ -276,6 +339,8 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
 
   // scroll: only when the cursor moved; other redraws leave the page where it is.
   function renderHistory(scroll = false) {
+    waiting = moreOpen();
+    if (waiting) return;
     const list = pager.list();
     if (cursor && !stops(list).some((x) => x.key === cursor)) {
       // Its row left the page: drop the cursor and close the Groups it opened.
@@ -345,7 +410,8 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
   }
   const curStop = (list = stops()) => list.find((x) => x.key === cursor);
 
-  function moveTo(s) {
+  // still: the page does not scroll to the row.
+  function moveTo(s, still = false) {
     const group = s.f?.group ?? s.in?.group;
     let redraw = false;
     for (const g of autoOpen) {
@@ -364,11 +430,11 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
     const from = row(cursor),
       to = row(s.key);
     cursor = s.key;
-    if (redraw || !to) return renderHistory(true);
+    if (redraw || !to) return renderHistory(!still);
     from?.classList.remove('sode__hist-row--cur');
     to.classList.add('sode__hist-row--cur');
     paintCur();
-    if (keyMode()) to.scrollIntoView({ block: 'nearest' });
+    if (keyMode() && !still) to.scrollIntoView({ block: 'nearest' });
   }
 
   function loadMore() {
@@ -434,11 +500,23 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
   function enterKeys(key) {
     if (!historyShown()) return;
     setKeys(true);
-    histList.focus();
+    histList.focus({ preventScroll: true });
     const list = stops();
     const to = (key && list.find((x) => x.key === key)) || list.find((x) => x.key === cursor) || list[0];
-    if (to) moveTo(to);
+    if (to) moveTo(to, true);
     else renderHistory();
+    toHistory();
+  }
+  // Keyboard mode puts History at the top of the window, or its cursor row on the screen when that is further down. It
+  // only scrolls down here. A focus on a box scrolls back up (desktop.js). With History at the top already, only a
+  // cursor row out of view scrolls.
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  function toHistory() {
+    const row = histList.querySelector('.sode__hist-row--cur');
+    const low = row ? row.getBoundingClientRect().bottom - document.documentElement.clientHeight : 0;
+    const by = Math.max(histList.closest('.sode__history').getBoundingClientRect().top, low);
+    if (by > 0) window.scrollBy({ top: by, behavior: calm.matches ? 'auto' : 'smooth' });
+    else row?.scrollIntoView({ block: 'nearest' });
   }
 
   const BOXES = { s: 'src', d: 'dst', f: 'lvl' };

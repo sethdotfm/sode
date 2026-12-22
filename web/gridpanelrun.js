@@ -404,7 +404,10 @@ export function gridBody(ctx, first) {
     ui,
     () => tally,
     () => panel,
-    () => paintLevels(),
+    () => {
+      paintLevels();
+      ctx.onLevels?.(box.value());
+    },
   );
   const paintLevels = () => head?.paintLevels(levelTextOf(pressLevels(), tally?.levels || [], tally?.levelNumbering));
   const pressLevels = () => box.levels();
@@ -644,31 +647,38 @@ export function gridBody(ctx, first) {
   }
 
   const dims = () => ({ rows: axes.dsts.length, cols: axes.srcs.length, page: g.page() });
-  // A jump moves the cursor as a key does. r is from gridpaneljump.js.
-  function jumped(r) {
+  // A jump moves the cursor as a key does. r is from gridpaneljump.js. held: the axis that does not scroll (g.jump).
+  function jumped(r, held) {
     if (!r || !g) return;
     if (r.c) {
       ptr = null;
       setCursor(r.c);
-      g.jump(r.c);
+      g.jump(r.c, held);
     } else {
       note = noteOf(jumpText(r, names, tally?.levels || []));
       render();
     }
   }
-  const jumpFrom = (c) => sourceJump(c, axes, env, pressLevels(), full.srcs);
+  const jumpFrom = (c, from) => sourceJump(c, axes, env, pressLevels(), full.srcs, from);
 
-  // Right-clicks on one source step on from the last one. The pointer on the name moves the cursor off that row.
-  let lastStep = null; // { src, dst } of the last right-click step
+  // Right-clicks on one name step on from the last one: a source through its destinations, a destination through its
+  // sources. The pointer on the name moves the cursor off that crosspoint. The name stays under the pointer.
+  let lastStep = null; // { kind, src, dst } of the last right-click step
   function onJump(kind, n) {
     // A right-click on a staged crosspoint unstages it, as Alt-click does; anywhere else it jumps.
     if (kind === 'xp' && view.staged(n.src, n.dst).length) return canStage() && unstageAt(n);
-    if (kind === 'xp') return jumped(jumpFrom({ i: axes.dsts.indexOf(n.dst), j: axes.srcs.indexOf(n.src) }));
-    if (kind === 'dsts') return jumped(jumpFrom({ i: axes.dsts.indexOf(n), j: -1 }));
+    const step = (r, held) => {
+      lastStep = r?.c ? { kind: held, src: axes.srcs[r.c.j], dst: axes.dsts[r.c.i] } : null;
+      jumped(r, held);
+    };
+    if (kind !== 'srcs') {
+      const dst = kind === 'xp' ? n.dst : n;
+      const from = lastStep?.kind === 'dsts' && lastStep.dst === dst ? lastStep.src : null;
+      return step(jumpFrom({ i: axes.dsts.indexOf(dst), j: kind === 'xp' ? axes.srcs.indexOf(n.src) : -1 }, from), 'dsts');
+    }
     const j = axes.srcs.indexOf(n);
-    const r = holderJump({ i: lastStep?.src === n ? axes.dsts.indexOf(lastStep.dst) : cur.j === j ? cur.i : -1, j }, axes, env);
-    lastStep = r?.c ? { src: n, dst: axes.dsts[r.c.i] } : null;
-    jumped(r);
+    const on = lastStep?.kind === 'srcs' && lastStep.src === n;
+    step(holderJump({ i: on ? axes.dsts.indexOf(lastStep.dst) : cur.j === j ? cur.i : -1, j }, axes, env), 'srcs');
   }
 
   function moveTo(move) {
@@ -878,7 +888,7 @@ export function gridBody(ctx, first) {
     },
     renamed: render,
     // The Grid popup's seams (gridpopup.js). aim puts the cursor on a { src, dst } and scrolls to it; a null on one
-    // axis keeps that axis. levels fills the Levels box ([] is the default levels).
+    // axis keeps that axis. levels fills the Levels box ([] is the default levels, or levelbox.js value()).
     aim({ src, dst }) {
       const c = { i: dst == null ? -1 : axes.dsts.indexOf(dst), j: src == null ? -1 : axes.srcs.indexOf(src) };
       if (c.i < 0 && c.j < 0) return;

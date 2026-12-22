@@ -63,13 +63,12 @@ export function gridLevelBox(ui, tally, panel, onChange) {
       const p = panel();
       return lvl ? lvl.empty() : !boxFill(p.settings, t, p.rights);
     },
-    // The Grid popup fills the box from the main page's Level box. An empty list is an empty box: the default levels.
-    fill(list) {
-      if (!lvl) return;
-      if (list?.length) return lvl.set(list);
-      lvl.clear();
-      onChange();
+    // The Grid popup fills the box from the main page's Level box: levels or a value(). An empty list is an empty box:
+    // the default levels.
+    fill(v) {
+      lvl?.put(v?.length ? v : 'default');
     },
+    value: () => lvl?.value() ?? null,
     stop() {
       if (boxNode) boxNode.hidden = true;
     },

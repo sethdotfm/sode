@@ -156,7 +156,7 @@ func TestChromeRedoOfRemovedRouter(t *testing.T) {
 	b.waitFor("Source box", `!!document.getElementById('src')`)
 	a.takeResolved(&client{ip: "10.0.0.1"}, []routeReq{{ID: 1, Src: simSrc, Dst: 3, Levels: []int{1}, Router: uids[1]}})
 	routerTallyHas(t, a, ana, uids[1], 3, simSrc)
-	redo := `[...document.querySelectorAll('.sode__hist-row button')].filter((x) => x.textContent.trim() === 'Redo' && !x.classList.contains('sode__placeholder')).length`
+	redo := `document.querySelectorAll('.sode__hist-more-btn:not(:disabled)').length`
 	b.waitFor("the row of router B offers Redo", redo+` === 1`)
 	if err := a.commit(func(c *config.Config) error { c.Routers = c.Routers[:1]; return nil }, commitOpts{}); err != nil {
 		t.Fatal(err)

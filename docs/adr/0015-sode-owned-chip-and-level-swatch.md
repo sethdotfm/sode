@@ -34,3 +34,8 @@ The owner looked at the style repair and found kit defaults that break O1 and th
 ## Addendum (owner, 2026-12-20): Grid names use the kit control radius
 
 The Grid panel's name bars have the kit's control corners (`--bl-radius-control`), not square corners. This replaces the square corners of decision O5 for the names only. The axis words are a kit part and stay as the kit draws them.
+
+## Addendum (owner, 2026-12-22): two-tone level picks and Failed rows
+
+- **Level picks.** A pick that is off has a pale wash of its color over the stripe. It is the same on the main page, in the Grid popup and on every other page with level picks. A level slot, for example in History, keeps the plain fill, so a table stays calm.
+- **Failed History rows.** `sode-role--failed` draws the role strip in the error color on the left of the row, with a faint wash. It goes when a Retry goes through or when a person clicks the Failed badge.

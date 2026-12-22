@@ -36,7 +36,7 @@ func lastGroup(t *testing.T, a *App, key string, n int) {
 }
 
 // The Grid popup on the main page. Ctrl+e opens it centred on the patch boxes. It is the grid and its search band, with
-// no Levels box, Take or Clear. A Diagonal stages four routes that stay in the staged list, and the crosshair fills the
+// the Levels box. A Diagonal stages four routes that stay in the staged list, and the crosshair fills the
 // boxes from a row. One confirm sends one Group, and Ctrl+Z prepares its undo. The main Take sends the staged routes
 // with the boxes' route, at the main page's levels.
 func TestChromeMainGridPopup(t *testing.T) {
@@ -66,7 +66,7 @@ func TestChromeMainGridPopup(t *testing.T) {
 	b.waitFor("and on CAM 1", `(() => { const j = `+cursor+`.split(',')[1]; return document.querySelector('#grid-pop .sode-gridpanel__src[data-src="' + j + '"]')?.firstChild.textContent === 'CAM 1'; })()`)
 	b.waitFor("the popup fills the window but for a small margin", `(() => { const r = document.querySelector('.sode-gridpop__box').getBoundingClientRect(); return r.width > innerWidth * 0.9 && r.right < innerWidth && r.height > innerHeight * 0.9 && r.bottom < innerHeight; })()`)
 	b.waitFor("no title, and the dialog keeps its name", `!document.querySelector('#grid-pop .bl-modal__title') && document.querySelector('#grid-pop [role=dialog]').getAttribute('aria-label') === 'Grid'`)
-	b.waitFor("no Levels box, Take or Clear", `!document.getElementById('panel-levels').offsetParent && !document.getElementById('panel-take')?.offsetParent && !document.getElementById('panel-clear')?.offsetParent`)
+	b.waitFor("the Levels box is in the band, and no Take or Clear of its own", `!!document.querySelector('.sode-gridpop__band > #panel-levels')?.offsetParent && !document.getElementById('panel-take')?.offsetParent && !document.getElementById('panel-clear')?.offsetParent`)
 	b.waitFor("the search boxes are side by side in the band, out of the corner", `(() => {
 		const f = (k) => document.querySelector('#grid-pop .sode-gridpop__band .sode-gridpanel__find[data-kind="' + k + '"]')?.getBoundingClientRect();
 		const s = f('srcs'), d = f('dsts');

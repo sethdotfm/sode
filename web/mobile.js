@@ -283,7 +283,8 @@ function renderLast() {
   $('m-last').replaceChildren(
     ...(!last ? [] : k === 'lvl' ? ['Last'] : ['Last', 'Next']).map((name) => {
       const next = name === 'Next';
-      const b = lastButton(k, name, lastChip(next ? nextTake(state) : last, state)[k]);
+      const chip = lastChip(next ? nextTake(state) : last, state);
+      const b = lastButton(k, name, chip[k], k === 'lvl' ? chip.lvlBar : null);
       b.id = `m-${name.toLowerCase()}-chip`;
       b.setAttribute('aria-label', next ? `Next: use the ${what} after the last take's` : `Use the last take's ${what}`);
       b.addEventListener('pointerdown', (e) => e.preventDefault());

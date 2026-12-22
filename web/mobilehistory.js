@@ -3,7 +3,7 @@ import { $, el, on, labelNode, toggle, routerData, commitLook } from './core.js'
 import { levelBar } from './levelview.js';
 import { viaWordMark } from './viaview.js';
 import { fmtTime } from './device.js';
-import { entryNote, undoneBadge, historyPager, statusNode, groupLevels, groupRouter, stackBefore, routeNote, followNames } from './history.js';
+import { entryNote, undoneBadge, historyPager, statusNode, failedClass, groupLevels, groupRouter, stackBefore, routeNote, followNames } from './history.js';
 import { layout } from './layout.js';
 import { endShow } from './routes.js';
 import { emptyNote } from './searchbox.js';
@@ -41,7 +41,7 @@ export function mobileHistory({ sheetFor, pickSrc }) {
   const openChanges = new Set();
 
   const undoBtn = (plan, label, text = 'Undo') => commitLook(undoButton(plan, label, sheetFor, { text, cls: 'bl-btn bl-btn--commit sode-m__undo' }), true);
-  const redoBtn = (plan, label) => commitLook(againButton(plan, label, sheetFor, { placeholder: false, cls: 'bl-btn bl-btn--commit sode-m__redo' }), true);
+  const redoBtn = (plan, label) => commitLook(againButton(plan, label, sheetFor, { cls: 'bl-btn bl-btn--commit sode-m__redo' }), true);
 
   function historyRow(e) {
     const view = rowView({ e });
@@ -66,7 +66,7 @@ export function mobileHistory({ sheetFor, pickSrc }) {
     }
     const face = el(
       'div',
-      'bl-panel sode-m__recent-face',
+      'bl-panel sode-m__recent-face' + failedClass({ e }),
       el(
         'div',
         'sode-m__recent-top',
@@ -120,7 +120,7 @@ export function mobileHistory({ sheetFor, pickSrc }) {
 
     const face = el(
       'div',
-      'bl-panel sode-m__recent-face',
+      'bl-panel sode-m__recent-face' + failedClass({ f }),
       el(
         'div',
         'sode-m__recent-top',

@@ -1,18 +1,25 @@
 // Jumps on a Grid panel. Pure. c is a cursor (gridpanelcursor.js), axes is gridAxes, env is envFrom's (panelrules.js).
 // A result is { c } (the new cursor), { why, ... } for a note, or null when the key does nothing there.
 
-// g: from a crosspoint or the Destination bar, along the row to the source on the lowest level in the Levels box.
-// full is the panel's sources before a Filter, so a source the Filter hides is not called off the panel.
-export function sourceJump(c, axes, env, levels, full = axes.srcs) {
+// g: from a crosspoint or the Destination bar, along the row to its current source. The order is the levels in the Levels
+// box, lowest first, then the other levels, so a breakaway has each of its sources in turn. A cursor on one of them goes
+// to the next, and to the first after the last. from, when set, is the source to go on from in place of the cursor's.
+// full is the panel's sources before a Filter, so a source the Filter hides is not called off the panel. A source that
+// does not show is passed over while another one shows.
+export function sourceJump(c, axes, env, levels, full = axes.srcs, from = null) {
   if (c.i < 0) return null;
   if (!levels.length) return { why: 'levels' };
   const dst = axes.dsts[c.i];
-  const level = Math.min(...levels);
-  const src = env.tally.get(dst)?.get(level);
-  if (src === undefined || src < 0) return { why: 'none', dst, level };
-  const j = axes.srcs.indexOf(src);
-  if (j >= 0) return { c: { i: c.i, j } };
-  return { why: full.includes(src) ? 'filtered' : 'other', dst, src };
+  const row = env.tally.get(dst) || new Map();
+  const up = (a, b) => a - b;
+  const box = [...levels].sort(up);
+  const rest = [...row.keys()].filter((l) => !box.includes(l)).sort(up);
+  const srcs = [...new Set([...box, ...rest].map((l) => row.get(l)).filter((s) => s >= 0))];
+  if (!srcs.length) return { why: 'none', dst, level: box[0] };
+  const shown = srcs.filter((s) => axes.srcs.includes(s));
+  if (!shown.length) return { why: full.includes(srcs[0]) ? 'filtered' : 'other', dst, src: srcs[0] };
+  const src = shown[(shown.indexOf(from ?? axes.srcs[c.j]) + 1) % shown.length];
+  return { c: { i: c.i, j: axes.srcs.indexOf(src) } };
 }
 
 // G: down the source's column to the next destination that has it on any level, back to the top after the last.

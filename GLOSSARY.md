@@ -133,6 +133,9 @@ A Result where the router already had that source on that destination, so nothin
 **Failed**:
 A Result where the router did not confirm the change, or refused it. Retry prepares a plan for the Failed destinations.
 
+**Resolved**:
+A Failed take whose Retries the router confirmed on every level that failed. It needs no more attention.
+
 **Late**:
 A Result that the router confirmed after Sode had stopped waiting. Sode amends the Entry when the Result arrives.
 
