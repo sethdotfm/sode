@@ -31,7 +31,7 @@ import { paintServer, paintRouters } from './connview.js';
 import { barMark } from './routerlinkrules.js';
 import { statusInfo } from './statusinfo.js';
 import { renderDegraded } from './degradedview.js';
-import { resultNode, patchPlan, rightsOff, lastTake, nextTake, armedAdd, boxPatch, lastChip, lastClass } from './plans.js';
+import { resultNode, patchPlan, rightsOff, lastTake, nextTake, armedAdd, boxPatch, lastChip, lastButton } from './plans.js';
 import { layout, onLayout } from './layout.js';
 import { kbdUp } from './keyboard.js';
 import { presetHost } from './presets.js';
@@ -272,29 +272,24 @@ function reset() {
   setStep(order()[0], false);
 }
 
-// "Last:" chip as on desktop: tap fills the step from the last take. Hidden when the step has
-// it, and for default levels.
+// Last and Next as on the desktop, each in its own place; a tap fills the step. With no take yet the slot is empty.
 const boxState = () => ({ src: M.sel.src, dsts: M.dsts, levels: lvl.levels() || [] });
 
 function renderLast() {
-  const slot = $('m-last');
   const k = M.step;
   const state = S.cfg && boxState();
   const what = { src: 'source', dst: 'destinations', lvl: 'levels' }[k];
-  slot.replaceChildren(
-    ...['', 'Next']
-      .filter((n) => state && (!n || k !== 'lvl'))
-      .map((n) => {
-        const v = lastChip(n ? nextTake(state) : lastTake(), state)[k];
-        if (!v) return null;
-        const b = el('button', lastClass(k), el('span', 'sode__tag', n || 'Last'), el('span', 'sode__last-text', ...v));
-        b.type = 'button';
-        b.setAttribute('aria-label', n ? `Next: use the ${what} after the last take's` : `Use the last take's ${what}`);
-        b.addEventListener('pointerdown', (e) => e.preventDefault());
-        b.addEventListener('click', () => useLast(k, !!n));
-        return b;
-      })
-      .filter(Boolean),
+  const last = state && lastTake();
+  $('m-last').replaceChildren(
+    ...(!last ? [] : k === 'lvl' ? ['Last'] : ['Last', 'Next']).map((name) => {
+      const next = name === 'Next';
+      const b = lastButton(k, name, lastChip(next ? nextTake(state) : last, state)[k]);
+      b.id = `m-${name.toLowerCase()}`;
+      b.setAttribute('aria-label', next ? `Next: use the ${what} after the last take's` : `Use the last take's ${what}`);
+      b.addEventListener('pointerdown', (e) => e.preventDefault());
+      b.addEventListener('click', () => useLast(k, next));
+      return b;
+    }),
   );
 }
 

@@ -352,18 +352,16 @@
   gap: var(--bl-space-3);
   grid-column: 1 / -1;
 }
-/* Last and Next get a row of their own under the step name and Cancel, so a source name can be read. A chip cuts its
-   name only when it is wider than the row. */
+/* Last and Next have a row of their own under the step name and Cancel, so a source name can be read. Each has a fixed
+   half of it, and the row keeps its height when it is empty, so no control moves with what the chips hold. */
 .sode-m__last {
-  display: flex;
+  display: grid;
   flex-basis: 100%;
-  flex-wrap: wrap;
   gap: var(--bl-space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-height: var(--bl-control-h-sm);
   min-width: 0;
   order: 1;
-}
-.sode-m__last:empty {
-  display: none;
 }
 .bl-btn.sode-m__cancel {
   margin-left: auto;
