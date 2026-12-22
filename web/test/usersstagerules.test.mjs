@@ -62,6 +62,12 @@ test('a new row is one add key; a removed user names the new owner of their pane
   assert.deepEqual(keys({ users, owners: { 'u-1': 'u-2' } }), ['user/u-1/remove', 'user/new:7/add']);
 });
 
+test('API clients: scopes in another order are no edit', () => {
+  const l = { ...listed, apiClients: [{ name: 'Desk', scopes: ['protect', 'protected'], rights: {} }] };
+  const st = { users: [], clients: [{ was: 'Desk', name: 'Desk', scopes: ['protected', 'protect'], rights: {} }], maxPinLen: 8 };
+  assert.deepEqual(stageFields(l, st)['client/Desk/scopes'], listedFields(l)['client/Desk/scopes']);
+});
+
 test('API clients: scopes change, a rename is a remove and an add, a missing one is removed', () => {
   assert.deepEqual(keys({ clients: [{ was: 'Desk', name: 'Desk', scopes: ['names', 'tally'], rights: {} }] }), ['client/Desk/scopes']);
   assert.deepEqual(keys({ clients: [{ was: 'Desk', name: 'Wall 2', scopes: ['names'], rights: {} }] }), ['client/Desk/remove', 'client/Wall 2/add']);

@@ -3,7 +3,7 @@
 
 import { S, emit } from './core.js';
 import { addSaveSource } from './savesources.js';
-import { listedFields, splitKey, stageFields, stageLabel, stageShow } from './usersstagerules.js';
+import { listedFields, scopeSet, splitKey, stageFields, stageLabel, stageShow } from './usersstagerules.js';
 
 // hooks: filled() is true when the dialog holds a list. state() is the dialog as stageFields reads it, or {error}.
 // refill() fills it again. pinSaved, userAdded and clientAdded update a row after its field saved.
@@ -88,7 +88,7 @@ export function makeUsersSource(hooks) {
     saved,
     conflict(key, r) {
       vers[key] = r.version;
-      if (r.value !== undefined) base[key] = r.value;
+      if (r.value !== undefined) base[key] = splitKey(key)?.attr === 'scopes' ? scopeSet(r.value) : r.value;
     },
     reset: () => hooks.refill(),
   };

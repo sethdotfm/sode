@@ -22,8 +22,11 @@ export function listedFields(list) {
   return out;
 }
 
+// Scopes are a set: the config file and the form list them in different orders, and an order is no edit.
+export const scopeSet = (scopes) => [...(scopes || [])].sort();
+
 function clientBase(out, name, c) {
-  out[`client/${name}/scopes`] = c.scopes || [];
+  out[`client/${name}/scopes`] = scopeSet(c.scopes);
   out[`client/${name}/rights`] = c.rights || {};
   out[`client/${name}/remove`] = false;
 }
@@ -68,7 +71,7 @@ export function stageFields(list, st) {
   }
   for (const r of st.clients) {
     if (r.was && same(r.was, r.name)) continue;
-    out[`client/${r.name.trim()}/add`] = { scopes: r.scopes || [], rights: r.rights || {} };
+    out[`client/${r.name.trim()}/add`] = { scopes: scopeSet(r.scopes), rights: r.rights || {} };
   }
   return out;
 }
