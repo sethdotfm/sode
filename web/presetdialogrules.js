@@ -77,3 +77,11 @@ export function evenCols(n, max = SWATCH_ROW_MAX) {
   if (n <= 1) return 1;
   return Math.ceil(n / Math.ceil(n / max));
 }
+
+// The grid of a route's level swatches. An odd count in two rows puts the first swatch alone on the left, two rows high,
+// as the main page does. Then both rows have the same count.
+export function swatchGrid(n) {
+  const cols = evenCols(n);
+  const odd = n % 2 === 1 && Math.ceil(n / SWATCH_ROW_MAX) === 2;
+  return { cols, odd };
+}

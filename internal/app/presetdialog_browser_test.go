@@ -185,12 +185,15 @@ func TestChromePresetsDialogSmallLevels(t *testing.T) {
 	if got.Cut > 0 {
 		t.Errorf("%d swatch numbers do not fit their swatch", got.Cut)
 	}
-	// Wall takes all 17 levels: two even rows, 9 and 8, each number in the middle of its swatch.
+	// Wall takes all 17 levels: level 1 alone on the left, two rows high as on the main page, then two rows of 8. Each
+	// number is in the middle of its swatch.
 	b.eval(`[...document.querySelectorAll('#presets-list [role="option"]')].find((r) => r.textContent.includes('Wall')).click(); true`)
 	b.waitFor("Wall's swatches", presetsName+` === 'Wall' && document.querySelectorAll('#presets .sode-presets__routes tbody tr:first-child .sode-level').length === 17`)
 	var wall struct {
 		Rows   []int
 		OffMid float64
+		Tall   float64
+		Other  float64
 	}
 	raw = b.eval(`JSON.stringify((() => {
 		const sw = [...document.querySelectorAll('#presets .sode-presets__routes tbody tr:first-child .sode-level')];
@@ -201,13 +204,16 @@ func TestChromePresetsDialogSmallLevels(t *testing.T) {
 			rows.set(Math.round(r.top), (rows.get(Math.round(r.top)) || 0) + 1);
 			off = Math.max(off, Math.abs((n.top - r.top) - (r.bottom - n.bottom)));
 		}
-		return { rows: [...rows.values()], offMid: off };
+		return { rows: [...rows.values()], offMid: off, tall: sw[0].getBoundingClientRect().height, other: sw[1].getBoundingClientRect().height };
 	})())`)
 	if err := json.Unmarshal([]byte(raw.(string)), &wall); err != nil {
 		t.Fatal(err)
 	}
 	if len(wall.Rows) != 2 || wall.Rows[0] != 9 || wall.Rows[1] != 8 {
 		t.Errorf("17 swatches in rows %v, want [9 8]", wall.Rows)
+	}
+	if wall.Tall < 2*wall.Other {
+		t.Errorf("level 1 is %.1f px high and the others %.1f px; want it two rows high", wall.Tall, wall.Other)
 	}
 	if wall.OffMid > 1 {
 		t.Errorf("a swatch number is %.1f px off the middle", wall.OffMid)
