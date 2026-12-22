@@ -59,7 +59,7 @@ func menusOnTop(b *tab, where string, cases []menuCase) int {
 // An open menu, list or tip is over each banner and sticky bar. The Not saved, Broken, routers down and result banners
 // are up. The Lost link banner stays over the menus (base.css).
 func TestChromeMenusOverBanners(t *testing.T) {
-	b := startBrowser(t)
+	b := startBrowser(t, mouseFlags...)
 	b.leave.Store(true)
 	a := simRoutersApp(t, []string{startSim(t), startSim(t), "127.0.0.1:1"}, func(c *config.Config) {
 		c.Users[0].Role = config.RoleAdministrator
@@ -200,7 +200,7 @@ func TestChromeMenusOverBanners(t *testing.T) {
 
 // The same for the other pages: the panels list, both editors, a panel page of each type and the log.
 func TestChromeMenusOverBarsOnPages(t *testing.T) {
-	b := startBrowser(t)
+	b := startBrowser(t, mouseFlags...)
 	b.leave.Store(true)
 	base, pages := overflowSetup(t, b, func(*config.Config) {})
 	lock := menuCase{"Lock menu", "#lock-chip-menu", func() { b.eval(`document.getElementById('lock-chip-more').click(); true`) }}
