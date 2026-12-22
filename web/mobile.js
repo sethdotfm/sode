@@ -147,7 +147,7 @@ function setStep(step, focus = true) {
   $('m-step').textContent = PROMPT[step];
   $('m-step').htmlFor = inputs[step].id;
   paintGo();
-  $('m-add').hidden = step !== 'dst';
+  $('m-add').disabled = step !== 'dst';
   $('m-picker').hidden = step !== 'lvl';
   $('m-ops').hidden = step !== 'lvl';
   matches.refresh();
@@ -284,7 +284,7 @@ function renderLast() {
     ...(!last ? [] : k === 'lvl' ? ['Last'] : ['Last', 'Next']).map((name) => {
       const next = name === 'Next';
       const b = lastButton(k, name, lastChip(next ? nextTake(state) : last, state)[k]);
-      b.id = `m-${name.toLowerCase()}`;
+      b.id = `m-${name.toLowerCase()}-chip`;
       b.setAttribute('aria-label', next ? `Next: use the ${what} after the last take's` : `Use the last take's ${what}`);
       b.addEventListener('pointerdown', (e) => e.preventDefault());
       b.addEventListener('click', () => useLast(k, next));

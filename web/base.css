@@ -281,11 +281,12 @@
   gap: var(--bl-space-4);
 }
 /* A Protect or Router lock (protects.js): the badge is beside its level strip when its words fit on one line, else
-   under the strip. In a narrow column the badge beside the strip had one word on each line, and its pill made a
+   over the strip, so the words show first in the band under the boxes. In a narrow column the badge beside the strip had one word on each line, and its pill made a
    circle that cut the words. Its words wrap only when the badge is alone on its line. Free sits under the badge, on
    its left edge. */
 .sode__route.sode__hold {
-  align-items: flex-start;
+  align-items: flex-end;
+  flex-wrap: wrap-reverse;
 }
 .sode__hold > .sode__bar {
   flex: none;

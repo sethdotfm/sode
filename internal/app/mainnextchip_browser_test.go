@@ -44,7 +44,7 @@ func mainWithLast(t *testing.T) *tab {
 }
 
 // The Last and Next chips show no key hint: the key is in the tooltip and the keys list. Each has a fixed slot (owner,
-// 2026-12-22): a hover, Shift, a press and an empty value move and resize neither, and a chip with nothing to fill is
+// 2026-12-22). A hover, Shift, a press and an empty value move and resize neither. A chip with nothing to fill is
 // disabled in its place. A cut name shows whole in a tip.
 func TestChromeMainNextChipKeepsItsPlace(t *testing.T) {
 	b := mainWithLast(t)

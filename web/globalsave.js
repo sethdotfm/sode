@@ -22,7 +22,7 @@ function onResult(resultT, fn) {
 }
 
 // how.send returns false if the request could not go out, else calls settle(result).
-function makeSaver({ how, setNote, isOpen, failTitle, render = () => {}, okNote = '' }) {
+function makeSaver({ how, setNote, isOpen, failTitle, render = () => {} }) {
   let pending = null; // { done, sent, id }
 
   function change(payload, done) {
@@ -55,7 +55,6 @@ function makeSaver({ how, setNote, isOpen, failTitle, render = () => {}, okNote 
     if (open) {
       render();
       if (!r.ok) setNote(sentence(r.err) || 'Not saved.', true);
-      else if (okNote) setNote(okNote);
       return;
     }
     // The dialog closed before the answer: say if the save failed.
@@ -94,7 +93,8 @@ function makeSaver({ how, setNote, isOpen, failTitle, render = () => {}, okNote 
 }
 
 // t: message sent (a payload's own t wins); resultT: the answer. isOpen(): after close a failure becomes a result banner.
-// okNote: shown after a save; failTitle: banner title if a save fails after close.
+// failTitle: banner title if a save fails after close. done() writes the note after a save: only the caller knows if it
+// was a save, a copy or a delete.
 export function globalSaver({ t, resultT, ...rest }) {
   return makeSaver({
     ...rest,

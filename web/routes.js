@@ -76,5 +76,8 @@ export function currentlyNodes(dst, onPick, confirm = null) {
   const rows = bySource(dst.n, all, uid).flatMap((r) =>
     r.via ? viaRow(r.levels, r.via, onPick, uid) : [srcRow(r.levels, tallyText(r.src, uid), r.src, pick, uid)],
   );
-  return [el('div', 'bl-label sode__label', `Currently on ${dst.label}`), ...rows, ...protectNodes(dst, confirm)];
+  // A hold is first: a lock must show without a scroll of the band under the boxes. The offer of a Protect is last.
+  const nodes = protectNodes(dst, confirm);
+  const isHold = (n) => n.classList.contains('sode__hold');
+  return [el('div', 'bl-label sode__label', `Currently on ${dst.label}`), ...nodes.filter(isHold), ...rows, ...nodes.filter((n) => !isHold(n))];
 }
