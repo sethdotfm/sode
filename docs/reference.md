@@ -60,7 +60,7 @@ When one destination gets several changes on the same levels, each within 30 sec
 
 ### Home key
 
-Alt+Shift+h (⌥⇧h on a Mac) is the Home key. It works on every page and from inside a box or a dialog. On another page it opens Home in the same tab. On Home it closes the Palette, the Grid popup, the open dialog and Settings, then puts the focus in the Source box. It does not clear the patch boxes or the staged routes: Esc does that. Unsaved changes in Settings, the panel editor, the preset editor or the Bookmarks editor get the usual warning on the first press. The second press discards them. Under the Lock, on a Kiosk panel and during setup it does nothing.
+Alt+Shift+h (⌥⇧h on a Mac) is the Home key. It works on every page and from inside a box or a dialog. On another page it opens Home in the same tab. On Home it closes the Palette, the Grid popup, the open dialog and Settings, then puts the focus in the Source box. It does not clear the patch boxes or the staged routes: Esc does that. Unsaved changes in Settings, the panel editor, or the preset editor get the usual warning on the first press. The second press discards them. Under the Lock, on a Kiosk panel and during setup it does nothing.
 
 ### Scale and Density
 
@@ -138,7 +138,7 @@ Settings-only keys (no seed var):
 - `statusLabel` (`address`, `name` or `none`): the text next to the Routers icon in the status bar, one setting for every router. It is Status label at the top of Settings > Routers > Routers. It exports in the `routers` group of settings.yaml. Older releases kept it on each router. A file with no top-level `statusLabel` takes the first router's, and Sode does not write the router's key again.
 - `routers`: every router, in the order of the list in Settings > Routers. The first router is the default router (GLOSSARY.md). The one Save key `routers/order` (a list of router UIDs) changes the order.
 - `levelColors`
-- `sourceColor`, `destinationColor`, `presetColor`, `takeColor`: the Role colors of Settings > Look and feel > Role colors (Administrator), each `#rrggbb` or blank. A blank color is not written and keeps the kit's color. Source, Destination and Take take the place of the kit's role and commit colors on every page and panel. Preset fills Preset squares and the role strip of a preset bookmark. Words on a chosen fill are black or white, at 4.5:1 or more.
+- `sourceColor`, `destinationColor`, `presetColor`, `takeColor`: the Role colors of Settings > Look and feel > Role colors (Administrator), each `#rrggbb` or blank. A blank color is not written and keeps the kit's color. Source, Destination and Take take the place of the kit's role and commit colors on every page and panel. Preset fills Preset squares and the role strip of a preset chip. Words on a chosen fill are black or white, at 4.5:1 or more.
 - `filterSets`
 - `tieLines`: the tie lines of Settings > Routers > Tie lines (Administrator). Each has a hidden `id` and a `name`, the Tie line name (unique, up to 32 characters). `from` is a destination, `{router, n}`, and `to` is a source on another router. Each end also keeps its router `name` from the save. Sode fills a blank `name` from the source name. The section saves each change at once, apart from the Save button, and needs two or more routers.
 - `hiddenDsts`

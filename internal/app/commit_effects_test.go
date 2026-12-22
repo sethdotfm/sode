@@ -27,7 +27,7 @@ func watcher(a *App, ip string) func() []map[string]any {
 }
 
 // listKinds are the messages of the lists saved apart.
-var listKinds = []string{"filterSets", "presets", "bookmarks", "presetKeys", "tieLines"}
+var listKinds = []string{"filterSets", "presets", "presetKeys", "tieLines"}
 
 func countLists(msgs []map[string]any) int {
 	n := 0
@@ -83,7 +83,6 @@ func TestHelloSettingsMatchesHello(t *testing.T) {
 	lifeCommit(t, a, func(cfg *config.Config) {
 		cfg.Routers = append(cfg.Routers, moreRouter("B", "Second", "127.0.0.1:2", 2))
 		cfg.FilterSets = []config.FilterSet{{Name: "Set"}}
-		cfg.Bookmarks = []config.Bookmark{{URL: "https://example.com/", Label: "Docs"}}
 	})
 	a.mu.Lock()
 	a.firstUnit().router.srcNames[1] = "CAM 2"
@@ -326,7 +325,6 @@ func TestListSaveCutsNoTake(t *testing.T) {
 	lifeCommit(t, a, func(cfg *config.Config) {
 		cfg.FilterSets = []config.FilterSet{{Name: "Set"}}
 		cfg.Presets = []config.Preset{{Name: "P", Items: []config.PresetItem{{Src: cfg.SourceRef(1, ""), Dsts: []config.Ref{cfg.DestinationRef(2, "")}}}}}
-		cfg.Bookmarks = []config.Bookmark{{URL: "https://example.com/", Label: "Docs"}}
 	})
 	a.mu.Lock()
 	waiting, same := len(a.firstUnit().waiters), a.firstUnit().router == state
@@ -386,13 +384,6 @@ func TestCommitCallers(t *testing.T) {
 			cfg := a.r().cfg
 			watch(a)
 			must(t, a.SavePresets(c, []config.Preset{{Name: "P", Items: []config.PresetItem{{Src: cfg.SourceRef(1, ""), Dsts: []config.Ref{cfg.DestinationRef(2, "")}}}}}))
-			return a
-		}, 0, 1, 1},
-		{"bookmarks", func(t *testing.T) *App {
-			a := userApp(t, false)
-			c := ada(t, a)
-			watch(a)
-			must(t, a.SaveBookmarks(c, []config.Bookmark{{URL: "https://example.com/", Label: "Docs"}}))
 			return a
 		}, 0, 1, 1},
 		{"preset keys", func(t *testing.T) *App {

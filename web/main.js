@@ -14,7 +14,6 @@ import './mobile.js';
 import './presetpopup.js';
 import './presetkeys.js';
 import './presetstrip.js';
-import './bookmarkeditor.js';
 import './palette.js';
 import './homekey.js';
 import './themekey.js';

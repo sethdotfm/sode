@@ -40,7 +40,7 @@ const router = (uid, prefix) => ({
 });
 connect();
 sock.onopen();
-sock.onmessage({ data: JSON.stringify({ t: 'hello', version: '', cfg: { filterSets: [], presets: [], bookmarks: [] }, routers: [router('aaa', 'A')] }) });
+sock.onmessage({ data: JSON.stringify({ t: 'hello', version: '', cfg: { filterSets: [], presets: [] }, routers: [router('aaa', 'A')] }) });
 
 const items = (plan) => planItems(plan, routerOfItem);
 

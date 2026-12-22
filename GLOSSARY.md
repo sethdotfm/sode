@@ -92,15 +92,12 @@ What Sode intends to send but has not yet sent. A plan becomes a take when a per
 _Avoid_: pending take
 
 **Preset**:
-A saved plan that can be fired in one confirm and bookmarked. It is Sode's own feature.
+A saved plan that can be fired in one confirm, also from its Preset key. It is Sode's own feature.
 _Avoid_: salvo
 
 **Preset key**:
 One of the keys 1 to 9 that fires a preset. Each owner has a key map: Everyone, Me and This browser. Sode resolves each key alone: the person's own key (Me when signed in, else This browser), else Everyone's. A key changes only when a person sets it. A new preset takes the lowest free key. A delete, a rename or a move between scopes changes no other key.
-
-**Bookmark**:
-A saved link that opens a Palette row or an outside web address. A Palette row can be a preset, a filter set, a page, a Settings button or a setting. The strip above History shows Preset keys, not bookmarks. Bookmarks are saved to Me, This browser or Everyone, and the strip shows one list: This browser's, else Me, else Everyone. A bookmark that the user cannot use shows No access, and one whose target is gone shows Missing.
-_Avoid_: pinned preset, preset pin
+_Avoid_: bookmark, pinned preset, preset pin
 
 **Salvo**:
 The router's own stored group of routes, fired by number on the router. Sode does not use this word for anything of its own, so "fire salvo 12" always means the router's.
@@ -143,7 +140,7 @@ An Entry that a later undo put back. Undone means that the router confirmed the 
 One rule on Source or Destination that limits which entries History shows.
 
 **Filter set**:
-A named, savable group of filters, scoped to Me, This browser or Everyone. Several sets can be stacked, and Stacked filters behavior says whether an entry must match all of them or any one. Each set has a hidden id that stays through a rename, as a preset has. So a bookmark on a set still works after a rename.
+A named, savable group of filters, scoped to Me, This browser or Everyone. Several sets can be stacked, and Stacked filters behavior says whether an entry must match all of them or any one. Each set has a hidden id that stays through a rename, as a preset has. So a Palette pin on a set still works after a rename.
 
 **Communication Log**:
 The page that shows every command and the raw messages Sode sent to the router, plus a router uptime graph.
@@ -494,7 +491,7 @@ A search list of the actions, presets, pages, panels, filter sets and settings a
 _Avoid_: command palette
 
 **Palette pin**:
-A Palette row that a person pins to show first, in their own order, when the Palette opens with nothing typed. Pins are kept in Me for a signed-in user, else in This browser. They are apart from Bookmarks.
+A Palette row that a person pins to show first, in their own order, when the Palette opens with nothing typed. Pins are kept in Me for a signed-in user, else in This browser.
 
 **Palette character**:
 The character that opens the Palette when it is the first one typed in an empty Source or Destination box. It is a setting for Everyone, Me or This browser, and no character turns it off. Type it twice to search for the character itself.

@@ -142,15 +142,11 @@ type namesMsg struct {
 type filterSetsMsg struct {
 	T    string             `json:"t"` // "filterSets"
 	Sets []config.FilterSet `json:"sets"`
-	// Bookmarks: Everyone's list after the save, since a rename moves the bookmarks on the set.
-	Bookmarks []config.Bookmark `json:"bookmarks"`
 }
 
 type presetsMsg struct {
 	T       string          `json:"t"` // "presets"
 	Presets []config.Preset `json:"presets"`
-	// Bookmarks: Everyone's list after the save, since a rename changes the bookmarks' names.
-	Bookmarks []config.Bookmark `json:"bookmarks"`
 	// PresetKeys: Everyone's key map after the save, since a new or deleted preset changes it.
 	PresetKeys []config.PresetKey `json:"presetKeys"`
 }

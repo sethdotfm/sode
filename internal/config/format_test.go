@@ -146,7 +146,7 @@ func TestSettingsPinIsDropped(t *testing.T) {
 	}
 }
 
-// Bookmarks replaced preset pins with no migration (v2 is a clean install). A file from before still loads: the
+// Preset keys replaced preset pins with no migration (v2 is a clean install). A file from before still loads: the
 // preset and the profile keep everything else, and the pin keys are only unknown keys.
 func TestPresetPinsFromAnOldFileLoad(t *testing.T) {
 	c, err := Parse([]byte(`format: 2
@@ -172,5 +172,35 @@ presets:
 	want := []string{"presets[0].pinned", "users[0].profile.pinOrder"}
 	if got := c.UnknownKeys(); !slices.Equal(got, want) {
 		t.Fatalf("UnknownKeys = %q, want %q", got, want)
+	}
+}
+
+// v2 removed the Everyone and Me lists of the removed Bookmarks (docs/persisted-names.md). A file that still has them
+// loads, and no later write carries them.
+func TestRemovedLinkListsAreDropped(t *testing.T) {
+	c, err := Parse([]byte(`format: 2
+routers: [{uid: r1, address: 127.0.0.1:8910}]
+bookmarks: [{url: "https://example.com/", label: Docs}]
+users:
+  - name: a
+    profile:
+      bookmarks: [{key: "page:log", label: Log}]
+      palettePins: [page:log]
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := c.UnknownKeys(); len(got) != 0 {
+		t.Fatalf("UnknownKeys = %q, want none", got)
+	}
+	if pins := c.Users[0].Profile.PalettePins; !slices.Equal(pins, []string{"page:log"}) {
+		t.Fatalf("pins %q", pins)
+	}
+	p := filepath.Join(t.TempDir(), "config.yaml")
+	if err := Save(p, c); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(p); strings.Contains(string(b), "bookmarks") {
+		t.Fatalf("a write carries the removed lists:\n%s", b)
 	}
 }

@@ -28,8 +28,7 @@ function runAction(id) {
 
 // A Settings button (buttonMode in palettecatalogue.js) is pressed, so its own guards run, such as the PIN of a dialog
 // or the Clear History confirm. 'run' presses it over this view; 'settings' opens Settings at it first. A button that
-// cannot be pressed now (disabled, or hidden for this user) is shown in Settings, which tells why. press (a bookmark)
-// also presses a 'locate' button.
+// cannot be pressed now (disabled, or hidden for this user) is shown in Settings, which tells why.
 // A my default button that a row pressed: its save gives a result banner (devicesettings.js emits myDefaultDone).
 let myDefaultPressed = '';
 on('myDefaultDone', (d) => {
@@ -40,8 +39,8 @@ on('myDefaultDone', (d) => {
   if (!document.activeElement || document.activeElement === document.body) $(d.field)?.focus({ preventScroll: true });
 });
 
-function pressButton(t, press) {
-  const mode = t.mode === 'locate' && press ? 'settings' : t.mode;
+function pressButton(t) {
+  const mode = t.mode;
   if (/^my-default-/.test(t.button)) myDefaultPressed = t.button;
   if (mode !== 'run' && mode !== 'settings') return openSettingsAt(t);
   const b = document.getElementById(t.button);
@@ -52,7 +51,7 @@ function pressButton(t, press) {
 
 // fill: Shift+Enter. A preset fills the Patch boxes and sends nothing; a filter set adds to the stack. A preset fires
 // only through the usual Confirm (fire opens it).
-function runRow(row, { fill = false, offer = '', press = false } = {}) {
+function runRow(row, { fill = false, offer = '' } = {}) {
   if (offer === 'stepIn') return runAction('stepIn');
   const t = row.target;
   if (row.kind === 'preset') {
@@ -61,7 +60,7 @@ function runRow(row, { fill = false, offer = '', press = false } = {}) {
     return (fill ? fillBoxes : fire)(p.scope, p.name);
   }
   if (row.kind === 'filterSet') return (fill && t.scope !== 'all' ? toggleSet : pickSet)(t.scope, t.id);
-  if (row.kind === 'settingsButton') return pressButton(t, press);
+  if (row.kind === 'settingsButton') return pressButton(t);
   if (row.kind === 'setting') return openSettingsAt(t);
   if (row.key === 'page:settings') return openSettingsAt(null);
   if (row.key === 'page:home') return emit('homeKey');

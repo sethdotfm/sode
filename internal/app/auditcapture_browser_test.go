@@ -814,12 +814,6 @@ func auditMain(au *audit) {
 			{ID: "p-in", Name: "Studio In", Items: []config.PresetItem{presetItem(simSrc, []int{1}, simDst)}},
 			{ID: "p-out", Name: "Studio Out", Items: []config.PresetItem{presetItem(simSrc, []int{1}, simDst+1)}},
 		}
-		c.Bookmarks = []config.Bookmark{
-			{Key: "preset:global:p-in", Label: "Studio In"},
-			{Key: "preset:global:p-out", Label: "Studio Out"},
-			{Key: "preset:global:gone", Label: "Gone show"},
-			{URL: "https://example.com/rundown", Label: "Rundown", NewTab: true},
-		}
 		c.PresetKeys = []config.PresetKey{{Key: 1, Preset: "preset:global:p-in"}, {Key: 2, Preset: "preset:global:p-out"}}
 	})
 	srv := au.serve(a)
@@ -1011,7 +1005,6 @@ func auditMain(au *audit) {
 		c.Presets = append(config.ClonePresets(c.Presets), config.Preset{ID: "p-broken", Name: "Broken show", Items: []config.PresetItem{{
 			Src: config.Ref{Router: uid, N: 0}, Dsts: []config.Ref{{Router: uid, N: 1}, gone}}},
 			Broken: []config.Missing{{Kind: config.MissingDestination, Ref: gone}}})
-		c.Bookmarks = append(append([]config.Bookmark(nil), c.Bookmarks...), config.Bookmark{Key: "preset:global:p-broken", Label: "Broken show"})
 		c.PresetKeys = append(config.ClonePresetKeys(c.PresetKeys), config.PresetKey{Key: 3, Preset: "preset:global:p-broken"})
 	})
 	chip := `[...document.querySelectorAll('#patch-view [data-presets] .sode__set')].find((c) => c.textContent.includes('Broken show'))`

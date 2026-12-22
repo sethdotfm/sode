@@ -261,7 +261,7 @@ func TestChromeSeamLostLinkEveryPage(t *testing.T) {
 	}
 }
 
-// Seam probe: no standalone button keeps bl-btn--sm in the Settings Routers head or on the main page (Bookmarks,
+// Seam probe: no standalone button keeps bl-btn--sm in the Settings Routers head or on the main page (Presets strip,
 // Filters, Clear filters, Show all).
 func TestChromeSeamNoSmallStandaloneButtons(t *testing.T) {
 	b := startBrowser(t)

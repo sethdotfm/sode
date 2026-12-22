@@ -1,4 +1,4 @@
-// Presets popup (Ctrl+G / Cmd+G): every preset with search; Enter fires through presets.js. The Bookmarks strip and
+// Presets popup (Ctrl+G / Cmd+G): every preset with search; Enter fires through presets.js. The Presets strip and
 // the Palette hold the presets a person uses most.
 
 import { el, on, icon, setTip } from './core.js';

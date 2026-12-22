@@ -50,8 +50,7 @@ type importReq struct {
 }
 
 // importItem is one file item. Key is the key in pick and choices. Users, presets and panels use the hidden
-// id, filter sets and API clients the name. Settings use the section name, Routers the UID, and Everyone
-// bookmarks its category name.
+// id, filter sets and API clients the name. Settings use the section name and Routers the UID.
 type importItem struct {
 	Key    string           `json:"key"`
 	Name   string           `json:"name"`
@@ -245,7 +244,6 @@ type importPlanner struct {
 	removed    importRemovals
 	users      map[string]string // file user id → live id, "" when skipped
 	presets    map[string]string // file preset id → live id, "" when skipped
-	sets       map[string]string // file filter set id → live id, "" when skipped
 	icons      map[string]string // file icon id → live id, "" when skipped
 	panelIDs   map[string]string // file panel id → live id; a new panel's is added when it is stored
 	ties       map[string]string // file tie line id → live id, "" when skipped
@@ -272,7 +270,7 @@ func planImport(live config.Config, names liveNameSet, lv importLive, b *exportB
 	p := &importPlanner{
 		planBase: newPlanBase(live, names, req, b.Manifest.Install != "" && b.Manifest.Install == live.InstallUID),
 		b:        b, actor: actor, secure: secure,
-		liveNames: names, livePanels: lv.Panels, users: map[string]string{}, presets: map[string]string{}, sets: map[string]string{},
+		liveNames: names, livePanels: lv.Panels, users: map[string]string{}, presets: map[string]string{},
 		icons: map[string]string{}, panelIDs: map[string]string{}, ties: map[string]string{},
 		liveTemplates: lv.Templates, liveSets: lv.Sets, liveIcons: lv.Icons, liveDefaults: lv.Defaults, liveIconFile: lv.IconFile,
 	}
@@ -296,7 +294,6 @@ func planImport(live config.Config, names liveNameSet, lv importLive, b *exportB
 		{catPresets, []string{"presets", "presetKeys"}, p.planPresets}, // before Users and API clients, whose Rights map preset ids
 		{catUsers, []string{"users"}, p.planUsers},
 		{catFilterSets, []string{"filterSets"}, p.planFilterSets},
-		{catBookmarks, []string{"bookmarks"}, p.planBookmarks}, // after Presets, whose ids its keys can hold
 		{catAPIClients, []string{"apiClients"}, p.planAPIClients},
 		{catArtwork, nil, p.planArtwork},
 		{catPanels, nil, p.planPanelsAll},
@@ -371,8 +368,6 @@ func (p *importPlanner) refused(cat string) {
 		p.presets = map[string]string{}
 	case catTieLines:
 		p.ties = map[string]string{}
-	case catFilterSets:
-		p.sets = map[string]string{}
 	case catArtwork:
 		p.icons, p.iconWrites, p.defaultWrites = map[string]string{}, nil, nil
 		p.removed.icons, p.removed.defaults = nil, nil
@@ -392,10 +387,9 @@ func (p *importPlanner) wanted(cat string) bool {
 	return slices.Contains(p.req.Categories, cat)
 }
 
-// presetTo and setTo give the id here of a file preset or filter set, as this import maps it. Else a file from this
-// install keeps the id and another gets "".
+// presetTo gives the id here of a file preset, as this import maps it. Else a file from this install keeps the id and
+// another gets "".
 func (p *importPlanner) presetTo(id string) string { return p.idHere(p.presets, id) }
-func (p *importPlanner) setTo(id string) string    { return p.idHere(p.sets, id) }
 
 func (p *importPlanner) idHere(m map[string]string, id string) string {
 	to, mapped := m[id]
@@ -695,7 +689,7 @@ func (p *importPlanner) planFilterSets(cand *config.Config, cat *importCat) erro
 		s.Broken = p.check.filterSetBroken(s)
 		it := importItem{Key: s.ID, Name: s.Name, Broken: s.Broken}
 		if it.Refused = p.dropNote("filterSet//" + fileID); it.Refused != "" {
-			it.Broken, p.sets[fileID] = nil, ""
+			it.Broken = nil
 			cat.Items = append(cat.Items, it)
 			continue
 		}
@@ -708,11 +702,8 @@ func (p *importPlanner) planFilterSets(cand *config.Config, cat *importCat) erro
 			}
 			s.ID = lf.ID
 			p.removed.keep(lf.ID)
-			switch out = p.settle(&it, catFilterSets, lf.Name, sameYAML(s, lf), namesIn(cand.FilterSets, setName)); out {
-			case keepLive:
-				p.sets[fileID] = it.liveID(lf.ID)
-			case overwrite:
-				cand.FilterSets[i], p.sets[fileID] = s, lf.ID
+			if out = p.settle(&it, catFilterSets, lf.Name, sameYAML(s, lf), namesIn(cand.FilterSets, setName)); out == overwrite {
+				cand.FilterSets[i] = s
 			}
 		}
 		if out == addItem {
@@ -722,7 +713,6 @@ func (p *importPlanner) planFilterSets(cand *config.Config, cat *importCat) erro
 			}
 			cand.FilterSets = append(cand.FilterSets, s)
 			p.removed.keep(s.ID)
-			p.sets[fileID] = s.ID
 		}
 		cat.Items = append(cat.Items, it)
 	}

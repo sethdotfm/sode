@@ -124,7 +124,7 @@ The order of the routers is the one Save key `routers/order` (section `routers`)
 
 ## Communication Log address (new, no retired word)
 
-- The `/log` page keeps its view in its query, so a bookmark opens the same view (`web/logurl.js`). The names are `show` (kind ids of the Show chips), `problems` (`1`), `source`, `destination` and `routers` (router UIDs). `range` is an uptime window id: `1h`, `6h`, `24h`, `7d` or `30d`. `from` and `to` are local times, as the From and To boxes show them. A `range` moves with the clock, so it has no `from` or `to`. A rename breaks old bookmarks.
+- The `/log` page keeps its view in its query, so a saved address opens the same view (`web/logurl.js`). The names are `show` (kind ids of the Show chips), `problems` (`1`), `source`, `destination` and `routers` (router UIDs). `range` is an uptime window id: `1h`, `6h`, `24h`, `7d` or `30d`. `from` and `to` are local times, as the From and To boxes show them. A `range` moves with the clock, so it has no `from` or `to`. A rename breaks old saved addresses.
 
 ## Close names that are not retired
 
@@ -231,6 +231,19 @@ The owner approved these names on the Presets rework (phase 2). GLOSSARY.md, Pre
 - Socket message `presetKeys` both ways (Everyone's map, a Trusted user or an Administrator), its answer `presetKeysResult`, and `presetKeys` on `profileSave`. The Communication Log reason `presetKeys`.
 - `localStorage` key `sode-preset-keys`: This browser's key map, in the same form.
 - Export file: `presetKeys` in presets.yaml (Everyone's, for the presets in the file), in the profile (Me) and in browser.yaml (This browser).
+
+## Removed lists of links
+
+The owner approved these removals on the Presets rework (phase 2). Preset keys took the place of the three lists (GLOSSARY.md, Preset key). v2 reads no old value, so nothing converts them. Web addresses in the lists have no new place yet.
+
+| Removed name | Where | What happens to an old value |
+| --- | --- | --- |
+| `bookmarks` | `config.yaml`, the hello's `cfg`, the `presets` and `filterSets` messages | `config.yaml` loads it as nothing and no later write carries it (`retiredKeys` in `internal/config/keepextra.go`) |
+| `bookmarks` of a profile | `config.yaml` (`users[].profile`), the `profile` message, `profileSave` | as the config key (`retiredProfileKeys`) |
+| `bookmarks`, `bookmarksResult` | socket messages | the server has no rule for them; the Communication Log reason `bookmarks` goes too |
+| `sode-bookmarks` | `localStorage` | `prepaint.js` removes it |
+| `bookmarks.yaml`, the `bookmarks` category | the export file | an import names `bookmarks.yaml` as unknown and reads nothing from it (`retiredEntries` in `internal/app/exportload.go`) |
+| `bookmarks` of a profile, and of browser.yaml | the export file | an import drops it: an unknown key of users.yaml, and a key of browser.yaml that the page does not read |
 
 ## Role colors (new, no retired word)
 

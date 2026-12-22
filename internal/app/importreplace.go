@@ -156,11 +156,6 @@ func (p *importPlanner) emptyRest(cat string, cand *config.Config, c *importCat)
 			}
 			return !keep[x.ID]
 		})
-	case catBookmarks:
-		if len(c.Items) == 0 && len(cand.Bookmarks) > 0 {
-			cand.Bookmarks = nil
-			removeItem(c, catBookmarks, everyoneBookmarksName, "")
-		}
 	case catFilterSets:
 		keep := p.keptIDs(nil)
 		cand.FilterSets = slices.DeleteFunc(cand.FilterSets, func(x config.FilterSet) bool {

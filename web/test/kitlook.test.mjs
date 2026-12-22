@@ -548,7 +548,7 @@ export const ALLOW = [
     sel: /^:root\[data-sode-(source|destination|preset)\] /,
     prop: /^(color|background-(color|image|position|repeat|size)|--sode-fill)$/,
     max: 15,
-    why: 'Words on a chosen Source, Destination or Preset color, and on a Grid name with the chosen color mixed in, take black or white ink at 4.5:1; Preset squares and preset bookmarks carry the Preset color (owner accepted 2026-12-21)',
+    why: 'Words on a chosen Source, Destination or Preset color, and on a Grid name with the chosen color mixed in, take black or white ink at 4.5:1; Preset squares and preset chips carry the Preset color (owner accepted 2026-12-21)',
     ref: 'ADR 0014 addendum 2026-12-20; KIT-FEEDBACK.md: Role colors chosen by the user',
   },
   {

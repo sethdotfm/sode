@@ -20,7 +20,6 @@ import { presetRef } from './presetkeyrules.js';
 import { keyField } from './presetkeyfield.js';
 import { presetStatus } from './brokenview.js';
 import { STATUS_TEXT } from './brokenrules.js';
-import { relabelLocalBookmarks } from './bookmarkstore.js';
 import {
   allPresets,
   presetsIn,
@@ -663,8 +662,6 @@ function saveHere(b, moving) {
   };
   if (to === 'local') {
     saveLocalPreset(b.s, moving ? '' : cur.old);
-    // The server renames Everyone's and Me bookmarks in its own save.
-    if (!moving && was && was !== b.s.name) relabelLocalBookmarks(`preset:local:${cur.id}`, b.s.name);
     return landed();
   }
   saveIn(to, b.next, landed);

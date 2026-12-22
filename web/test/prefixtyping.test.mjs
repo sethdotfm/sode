@@ -41,7 +41,7 @@ const aSrcs = [
 const hello = (routers) => ({
   t: 'hello',
   version: '',
-  cfg: { filterSets: [], presets: [], bookmarks: [] },
+  cfg: { filterSets: [], presets: [] },
   routers,
 });
 const send = (m) => sock.onmessage({ data: JSON.stringify(m) });

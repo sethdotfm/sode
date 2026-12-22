@@ -21,7 +21,7 @@ func backupReq(pins bool) exportReq {
 	return exportReq{
 		Categories:  everyCategory,
 		IncludePins: pins,
-		Browser:     json.RawMessage(`{"theme":"dark","filterSets":[{"name":"Mine","src":"CAM"}],"presets":[],"bookmarks":[{"url":"https://example.com/","label":"Docs"}]}`),
+		Browser:     json.RawMessage(`{"theme":"dark","filterSets":[{"name":"Mine","src":"CAM"}],"presets":[],"palettePins":["page:log"]}`),
 	}
 }
 

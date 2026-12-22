@@ -34,8 +34,8 @@ func TestSavePresets(t *testing.T) {
 }
 
 func TestPresetMessageShapes(t *testing.T) {
-	b, _ := json.Marshal(presetsMsg{T: "presets", Presets: []config.Preset{}, Bookmarks: []config.Bookmark{}, PresetKeys: []config.PresetKey{}})
-	if string(b) != `{"t":"presets","presets":[],"bookmarks":[],"presetKeys":[]}` {
+	b, _ := json.Marshal(presetsMsg{T: "presets", Presets: []config.Preset{}, PresetKeys: []config.PresetKey{}})
+	if string(b) != `{"t":"presets","presets":[],"presetKeys":[]}` {
 		t.Fatalf("presets message %s", b)
 	}
 	var m struct {

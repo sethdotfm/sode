@@ -18,8 +18,6 @@ type Profile struct {
 	Prefs      map[string]string `yaml:"prefs,omitempty" json:"prefs"`
 	FilterSets []FilterSet       `yaml:"filterSets,omitempty" json:"filterSets"`
 	Presets    []Preset          `yaml:"presets,omitempty" json:"presets"`
-	// Bookmarks is the user's Me list (GLOSSARY.md, Bookmark).
-	Bookmarks []Bookmark `yaml:"bookmarks,omitempty" json:"bookmarks"`
 	// PresetKeys is the user's Me key map (GLOSSARY.md, Preset key).
 	PresetKeys []PresetKey `yaml:"presetKeys,omitempty" json:"presetKeys"`
 	// PalettePicks holds the keys of the user's last Palette picks, newest first.
@@ -47,11 +45,11 @@ var PrefValues = map[string][]string{
 }
 
 func (p Profile) Empty() bool {
-	return len(p.Prefs) == 0 && len(p.FilterSets) == 0 && len(p.Presets) == 0 && len(p.Bookmarks) == 0 && len(p.PresetKeys) == 0 && len(p.PalettePicks) == 0 && len(p.PalettePins) == 0
+	return len(p.Prefs) == 0 && len(p.FilterSets) == 0 && len(p.Presets) == 0 && len(p.PresetKeys) == 0 && len(p.PalettePicks) == 0 && len(p.PalettePins) == 0
 }
 
 func (p Profile) Clone() Profile {
-	return Profile{Prefs: maps.Clone(p.Prefs), FilterSets: slices.Clone(p.FilterSets), Presets: ClonePresets(p.Presets), Bookmarks: CloneBookmarks(p.Bookmarks), PresetKeys: ClonePresetKeys(p.PresetKeys), PalettePicks: slices.Clone(p.PalettePicks), PalettePins: slices.Clone(p.PalettePins), Extra: p.Extra}
+	return Profile{Prefs: maps.Clone(p.Prefs), FilterSets: slices.Clone(p.FilterSets), Presets: ClonePresets(p.Presets), PresetKeys: ClonePresetKeys(p.PresetKeys), PalettePicks: slices.Clone(p.PalettePicks), PalettePins: slices.Clone(p.PalettePins), Extra: p.Extra}
 }
 
 func knownPref(k string) bool {
@@ -84,7 +82,6 @@ func (p Profile) Normalized() Profile {
 	maps.DeleteFunc(p.Prefs, func(k, _ string) bool { return !knownPref(k) })
 	p.FilterSets = normalizeFilterSets(p.FilterSets)
 	p.Presets = normalizePresets(p.Presets, "")
-	p.Bookmarks = normalizeBookmarks(p.Bookmarks)
 	p.PresetKeys = normalizePresetKeys(p.PresetKeys)
 	p.PalettePicks = normalizePalettePicks(p.PalettePicks)
 	p.PalettePins = normalizePalettePins(p.PalettePins)
@@ -97,6 +94,7 @@ func (c *Config) normalizeProfiles() {
 		p.Presets = normalizePresets(p.Presets, c.oneRouter())
 		// Normalized is what the browser gets; the file keeps prefs a newer release wrote.
 		p.Prefs = WithUnknownPrefs(p.Prefs, c.Users[i].Profile.Prefs)
+		p.Extra = withoutRetired(p.Extra, retiredProfileKeys)
 		if p.Empty() {
 			p = Profile{Extra: p.Extra}
 		}
@@ -119,9 +117,6 @@ func validateProfile(owner string, p Profile) []error {
 	}
 	tmp := Config{Presets: p.Presets}
 	for _, e := range tmp.validatePresets() {
-		bad("%v", e)
-	}
-	for _, e := range validateBookmarks(p.Bookmarks) {
 		bad("%v", e)
 	}
 	for _, e := range validatePresetKeys("user", p.PresetKeys) {

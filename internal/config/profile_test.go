@@ -138,16 +138,3 @@ func TestPrefTable(t *testing.T) {
 		}
 	}
 }
-
-func TestProfileBookmarksNormalized(t *testing.T) {
-	p := Profile{Bookmarks: []Bookmark{{Key: " page:log ", Label: " Log "}}}
-	if got := p.Normalized().Bookmarks; len(got) != 1 || got[0].Key != "page:log" || got[0].Label != "Log" {
-		t.Fatalf("bookmarks %+v", got)
-	}
-	if p.Empty() {
-		t.Fatal("a profile with only bookmarks is not empty")
-	}
-	if n := (Profile{}).Normalized().Bookmarks; n == nil || len(n) != 0 {
-		t.Fatalf("no bookmarks must be [] not %v", n)
-	}
-}

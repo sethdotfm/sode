@@ -1,9 +1,9 @@
-// The /log page's filters and uptime window in its address, so a bookmark or a reload opens the same view. Pure.
+// The /log page's filters and uptime window in its address, so a saved address or a reload opens the same view. Pure.
 // The address wins over this browser's saved filter (sode-log-filter); a bare /log uses the saved one.
 import { normalizeKinds } from './logkinds.js';
 import { presetId } from './uptime.js';
 
-// The query names. They are a bookmark's words, so a rename breaks old bookmarks (docs/persisted-names.md).
+// The query names. They are part of a saved address, so a rename breaks old saved addresses (docs/persisted-names.md).
 const KEYS = ['show', 'problems', 'source', 'destination', 'routers', 'range', 'from', 'to'];
 // A datetime-local value: local time, seconds optional.
 const STAMP = /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?$/;

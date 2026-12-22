@@ -143,7 +143,7 @@ test('facts of the Protects and Tie lines groups', () => {
   assert.equal(tiesText(2, 1), '3 tie lines: 2 from this router, 1 to this router.');
 });
 
-test('a pin or Bookmark of a setting that moved finds its new place under its old key', () => {
+test('a pin of a setting that moved finds its new place under its old key', () => {
   assert.equal(settingKeyNow('setting:router-matrix/cfg-router'), 'setting:routers/cfg-rt-address');
   assert.equal(settingKeyNow('setting:takes/cfg-firemode'), 'setting:routers/cfg-rt-fireMode');
   assert.equal(settingKeyNow('setting:protects/cfg-protectdevice'), 'setting:routers/cfg-rt-protectDevice');

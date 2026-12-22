@@ -137,7 +137,7 @@ test('a renamed set stays active and stacked: the hidden id names it', () => {
     m.activeStack().map((s) => s.name),
     ['Cameras', 'Ours'],
   );
-  // This browser: a save under a new name keeps the id, so the active set and bookmarks follow.
+  // This browser: a save under a new name keeps the id, so the active set and pins follow.
   m.pickSet('all', 'All');
   const id = m.saveLocalSet('Desk');
   assert.ok(id);

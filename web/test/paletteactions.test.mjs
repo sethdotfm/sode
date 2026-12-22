@@ -108,7 +108,7 @@ test('catalogue: an action and its Settings button show as one row', () => {
     const label = rowByKey(rows, action).label;
     assert.equal(found.filter((k) => rowByKey(rows, k)?.label === label).length, 1, `one ${label}`);
   }
-  // The button's key stays, so a bookmark of it keeps working: it is the action.
+  // The button's key stays, so a pin of it keeps working: it is the action.
   const rows = catalogue(src());
   const alias = rowByKey(rows, 'setting:my-user/account-logout');
   assert.deepEqual([alias.kind, alias.target.id, alias.alias, alias.home], ['action', 'signOut', true, false]);

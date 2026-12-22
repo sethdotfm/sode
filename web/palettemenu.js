@@ -1,11 +1,10 @@
-// A Palette row's ⋯ menu (palette.js): Pin or Unpin (Alt+P) and Bookmark or Remove bookmark (Alt+B). Each item shows an
-// icon, its text and its key. The keys work on the selected row without the menu. The focus stays in the search box,
+// A Palette row's ⋯ menu (palette.js): Pin or Unpin (Alt+P). Each item shows an icon, its text and its key. The keys work on the selected row without the menu. The focus stays in the search box,
 // so the menu's buttons take no focus, and Esc closes the menu before it clears the search.
 
 import { el, icon } from './core.js';
 import { keyLabel } from './keys.js';
 
-// host: the element the menu sits in (position: relative). act(what, row): what is 'pin' or 'bookmark'.
+// host: the element the menu sits in (position: relative). act(what, row): what is 'pin'.
 export function rowMenu(host, act) {
   const menu = el('ul', { class: 'bl-menu sode-palette__menu', id: 'palette-menu', role: 'menu', 'aria-label': 'Row actions', hidden: true });
   host.append(menu);
@@ -33,16 +32,13 @@ export function rowMenu(host, act) {
     if (!menu.contains(e.target) && e.target !== from && !from?.contains(e.target)) close();
   }
 
-  // state: { pinned, bookmarked, canBookmark }. button: the ⋯ button, which the menu sits at.
-  function open(button, r, { pinned, bookmarked, canBookmark }) {
+  // state: { pinned }. button: the ⋯ button, which the menu sits at.
+  function open(button, r, { pinned }) {
     if (isOpen() && from === button) return close();
     close();
     row = r;
     from = button;
-    menu.replaceChildren(
-      item('pin', pinned ? 'pin-off' : 'pin', pinned ? 'Unpin' : 'Pin', 'alt+p'),
-      ...(canBookmark ? [item('bookmark', bookmarked ? 'bookmark-minus' : 'bookmark-plus', bookmarked ? 'Remove bookmark' : 'Bookmark', 'alt+b')] : []),
-    );
+    menu.replaceChildren(item('pin', pinned ? 'pin-off' : 'pin', pinned ? 'Unpin' : 'Pin', 'alt+p'));
     menu.hidden = false;
     button.setAttribute('aria-expanded', 'true');
     // Right edges in line, under the button; above it when the window has no room below. The kit's menu pins to the

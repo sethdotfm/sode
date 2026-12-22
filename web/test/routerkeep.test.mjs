@@ -44,7 +44,7 @@ const r = (uid, prefix, more = {}) => ({
   ...more,
 });
 const send = (m) => sock.onmessage({ data: JSON.stringify(m) });
-const cfg = { filterSets: [], presets: [], bookmarks: [] };
+const cfg = { filterSets: [], presets: [] };
 const hello = (...routers) => send({ t: 'hello', version: '', cfg, routers });
 // A new page starts with no first router, so a hello that reorders the routers is read as after the reload.
 const reload = () => (routerData('').prefix = '');

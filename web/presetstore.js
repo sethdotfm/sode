@@ -1,4 +1,4 @@
-// In memory items are numbers (UI levels, [] = default levels). The hidden id survives a rename, so bookmarks name a preset by it.
+// In memory items are numbers (UI levels, [] = default levels). The hidden id survives a rename, so Preset keys name a preset by it.
 
 import { S, on, onMsg, emit, off, search, routerData } from './core.js';
 import { readJSON, writeJSON } from './store.js';
@@ -141,7 +141,7 @@ export function saveLocalPreset(s, old = '') {
   emit('presets');
 }
 // As the server's WithPresetExtras: an entry without an id gets the id of this browser's preset
-// of its name. That id must be free in the list. So a Replace import keeps its bookmarks.
+// of its name. That id must be free in the list. So a Replace import keeps its Preset keys.
 export function putLocalPresets(list) {
   const was = localPresets();
   const taken = new Set(list.map((s) => s.id).filter(Boolean));
@@ -378,12 +378,10 @@ export function itemsFromEntries(entries) {
 }
 
 onMsg('presets', (m) => {
-  // A rename changes the names of Everyone's bookmarks on the preset in the same save.
   // A new or deleted preset changes Everyone's Preset keys in the same save.
   S.cfg = {
     ...S.cfg,
     presets: m.presets,
-    ...(Array.isArray(m.bookmarks) ? { bookmarks: m.bookmarks } : {}),
     ...(Array.isArray(m.presetKeys) ? { presetKeys: m.presetKeys } : {}),
   };
   emit('presets');

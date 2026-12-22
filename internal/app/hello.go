@@ -61,7 +61,7 @@ func (a *App) helloOf(r *runtime) helloMsg {
 // helloRouters: a live field that is not taken out here sends a hello on each commit. Caller holds cfgMu.
 func (a *App) helloSettings(r *runtime) []byte {
 	m := a.helloOf(r)
-	m.Cfg.FilterSets, m.Cfg.Presets, m.Cfg.Bookmarks, m.Cfg.PresetKeys, m.Cfg.TieLines = nil, nil, nil, nil, nil
+	m.Cfg.FilterSets, m.Cfg.Presets, m.Cfg.PresetKeys, m.Cfg.TieLines = nil, nil, nil, nil
 	seen := map[string]bool{}
 	for _, rc := range append([]config.Router{r.cfg.DefaultRouter()}, r.cfg.Routers...) {
 		if !seen[rc.UID] {
