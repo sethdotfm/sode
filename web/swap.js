@@ -198,6 +198,7 @@ function build() {
   const err = el('div', { class: `${tone('error', 'note')} sode__keys-note`, role: 'alert', 'data-slot-off': '' });
   const go = btn('', '', done, 'swap-go');
   const dlg = modal({
+    barRoom: true,
     titleId: 'swap-title',
     title: 'Swap',
     cls: 'bl-modal--md sode__filters sode__swap',

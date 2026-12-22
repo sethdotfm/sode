@@ -36,7 +36,6 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 1.5rem;
-  padding-top: calc(1.5rem + var(--sode-down-h, 0px));
   padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
   position: fixed;
   transition:
@@ -64,8 +63,8 @@
     border-width var(--sode-lock-motion) var(--bl-ease);
 }
 /* The chip's row inside the frame is kept clear, so the title never goes under it: on a phone, in a narrow window or
-   with a long site name. */
-[data-sode-chip] .sode-lock {
+   with a long site name. It is kept with no chip too, since a sign-in shows the chip while the pad fades out. */
+.sode-lock {
   padding-top: calc(var(--bl-space-4) * 2 + var(--bl-control-h-sm) + var(--sode-who-pad-y) * 2 + var(--sode-down-h, 0px));
 }
 /* Offline wins over the Lock's frame, in either order; it stays still. */

@@ -56,6 +56,7 @@ const dlg = modal({
   titleId: 'mykeys-title',
   title: 'My API keys',
   cls: 'bl-modal--md sode__filters sode__keys-dlg',
+  barRoom: true,
   body: [
     el(
       'p',

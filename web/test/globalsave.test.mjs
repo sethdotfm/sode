@@ -18,7 +18,6 @@ const make = async () => {
     setNote: (t, e) => notes.push([t, !!e]),
     isOpen: () => true,
     failTitle: 'x',
-    okNote: 'Saved.',
     render: () => {
       renders++;
     },

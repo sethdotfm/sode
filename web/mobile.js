@@ -147,7 +147,7 @@ function setStep(step, focus = true) {
   $('m-step').textContent = PROMPT[step];
   $('m-step').htmlFor = inputs[step].id;
   paintGo();
-  $('m-add').hidden = step !== 'dst';
+  $('m-add').disabled = step !== 'dst';
   $('m-picker').hidden = step !== 'lvl';
   $('m-ops').hidden = step !== 'lvl';
   matches.refresh();

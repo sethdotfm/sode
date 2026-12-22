@@ -455,16 +455,20 @@
   padding-inline-start: var(--bl-space-6);
 }
 .sode-tiepick__oneoff {
-  align-items: flex-start;
-  display: flex;
+  align-self: flex-start;
   flex: none;
-  flex-direction: column;
-  gap: var(--bl-space-3);
+  position: relative;
 }
 .sode-tiepick__oneoff-form {
   display: flex;
   flex-direction: column;
   gap: var(--bl-space-3);
+  inset-block-end: calc(100% + var(--bl-space-2));
+  inset-inline-start: 0;
+  padding: var(--bl-space-4) var(--bl-space-5);
+  position: absolute;
+  width: min(42rem, 80vw);
+  z-index: 3;
 }
 .sode-tiepick__oneoff-why {
   min-height: 1lh;

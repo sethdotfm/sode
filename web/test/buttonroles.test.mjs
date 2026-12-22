@@ -68,6 +68,7 @@ const ALLOW = {
   'editorpagebar.js': { danger: 1, why: 'Delete a page and its cells' },
   'keyview.js': { danger: 2, why: 'the armed Revoke of an API key' },
   'panelslist.js': { danger: 1, why: 'the armed Delete of a panel' },
+  'profiles.js': { danger: 1, why: 'the armed Remove of a preset or a filter set in a Profile' },
   'users.js': { danger: 2, why: 'the armed Remove of a user' },
 };
 

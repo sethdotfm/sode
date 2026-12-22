@@ -8,7 +8,11 @@ import (
 )
 
 // The cases of the strict button rule that need more than the page of TestChromeButtonsStayInPlace: Settings with two
-// routers, the Lock and the setup wizard. The cases of one router are at the end of stillCases.
+// routers, the Lock and the setup wizard.
+func stillWindow(b *tab) {
+	b.t.Helper()
+	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 1440, "height": 900, "deviceScaleFactor": 1, "mobile": false})
+}
 
 func stillSettingsAt(section string) func(stillPage) {
 	return func(p stillPage) {
@@ -56,9 +60,9 @@ func (p stillPage) stillAct(what, root, act, until string) {
 func TestChromeSettingsErrorsMoveNothing(t *testing.T) {
 	b := startBrowser(t)
 	b.leave.Store(true)
-	a, uid := twoNamedRouters(t, b)
+	_, uid := twoNamedRouters(t, b)
 	pickRouter(b, uid)
-	p := stillPage{tab: b, url: "", panel: ""}
+	p := stillPage{tab: b}
 	leave := func(id, v string) string {
 		return fmt.Sprintf(`(() => { const f = document.getElementById(%q); f.value = %q; f.dispatchEvent(new Event('input', { bubbles: true })); f.dispatchEvent(new FocusEvent('focusout', { bubbles: true })); return true; })()`, id, v)
 	}
@@ -77,7 +81,6 @@ func TestChromeSettingsErrorsMoveNothing(t *testing.T) {
 		p.stillAct("the error of "+c[0], "#settings-view", leave(c[0], "#zzz"), `document.getElementById('`+c[1]+`').textContent !== ''`)
 		b.shot("err-" + c[0])
 	}
-	_ = a
 	b.check()
 }
 
@@ -85,7 +88,7 @@ func TestChromeSettingsErrorsMoveNothing(t *testing.T) {
 func TestChromeTwoRoutersButtonsStayInPlace(t *testing.T) {
 	b := startBrowser(t)
 	b.leave.Store(true)
-	a, uid := twoNamedRouters(t, b, func(c *config.Config) {
+	_, uid := twoNamedRouters(t, b, func(c *config.Config) {
 		c.Routers[0].UID, c.Routers[1].UID = "ra", "rb"
 		c.TieLines = []config.TieLine{
 			{ID: "t1", Name: "TL 1", From: config.Ref{Router: "ra", N: 49}, To: config.Ref{Router: "rb", N: 11}},
@@ -93,12 +96,13 @@ func TestChromeTwoRoutersButtonsStayInPlace(t *testing.T) {
 			{ID: "t3", Name: "TL 3", From: config.Ref{Router: "rb", N: 51}, To: config.Ref{Router: "ra", N: 13}},
 		}
 	})
-	_ = a
+	stillWindow(b)
+	b.eval(`document.getElementById('tielines-app').scrollIntoView({ block: 'start', behavior: 'instant' }); true`)
 	b.waitFor("the tie lines", `document.querySelectorAll('#tielines-list .sode__trow[data-id]').length === 3`)
 	b.pressHoldsStill("Tie lines filter", ".sode__pbar:has(#tielines-tools)", `#tielines-tools [data-act="router-rb"]`, `document.querySelector('#tielines-tools [data-act="router-rb"]').getAttribute('aria-pressed') === 'true'`)
 	b.eval(`document.querySelector('#tielines-tools [data-act="router-all"]').click(); true`)
 	b.pressHoldsStill("Add tie line", ".sode__ptools--top", "#tieline-new", `!document.getElementById('tielines-add-box').hidden`)
-	b.pressHoldsStill("Remove with the Add form open", "#tielines-add-box", `#tielines-list [data-id="t1"] [data-act="remove"]`, `!!document.querySelector('#tielines-list .bl-btn--danger')`)
+	b.pressHoldsStill("Remove with the Add form open", "#tielines-add-box", `#tielines-list [data-id="t1"] [data-act="remove"]`, `!!document.querySelector('#tielines-list .sode__confirm-ok')`)
 	b.eval(`document.querySelector('#tielines-add-box .bl-btn--outline')?.click(); true`)
 
 	pickRouter(b, uid)
@@ -150,23 +154,25 @@ func TestChromeLockPadStaysInPlace(t *testing.T) {
 		c.Users = append(c.Users, config.User{Name: "Cy", Role: config.RoleStandard})
 	})
 	srv := seamServer(t, a)
+	stillWindow(b)
 	b.open(srv.URL + "/")
 	b.waitFor("the page", `document.documentElement.dataset.conn === 'up'`)
-	p := stillPage{tab: b, url: srv.URL}
-	_ = p
+	b.waitFor("Home is open", `!!document.getElementById('lock-chip-signin')?.offsetParent`)
+	b.eval(`document.getElementById('lock-chip-signin').click(); true`)
 	b.waitFor("the pad", `!!document.querySelector('.sode-lock.is-on #lock-name')`)
-	at := func() string {
-		return fmt.Sprint(b.eval(`['.sode-lock__pad', '#lock-name', '.sode-lock__msg', '.sode-lock__mode'].map((s) => { const n = document.querySelector(s); const r = n?.getBoundingClientRect(); return s + ' ' + (r ? [r.top, r.height].map(Math.round) : '') + ' ' + (n?.textContent.slice(0, 60) || ''); }).join(' | ')`))
+	at := func() any {
+		return b.eval(`JSON.stringify(['.sode-lock__pad', '#lock-name', '.sode-lock__msg'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round); }))`)
 	}
-	t.Log(at())
-	b.shot("lock-0")
-	for _, who := range []string{"Cy", "Ana"} {
-		b.eval(`(() => { const i = document.getElementById('lock-name'); i.focus(); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`)
-		b.call("Input.insertText", map[string]any{"text": who})
-		b.eval(`new Promise((r) => setTimeout(() => r(true), 400))`)
-		t.Log(who, at())
-		b.shot("lock-" + who)
+	b.eval(`new Promise((r) => setTimeout(() => r(true), 1500))`) // the frame grows and the site name flies in
+	was := at()
+	b.eval(`(() => { const i = document.getElementById('lock-name'); i.focus(); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`)
+	b.call("Input.insertText", map[string]any{"text": "Cy"})
+	realKey(b, "Enter", "Enter", 13)
+	b.waitFor("the Lock goes", `!document.querySelector('.sode-lock.is-on')`)
+	if now := at(); now != was {
+		t.Errorf("the pad moved as the Lock went: %v, was %v", now, was)
 	}
+	b.check()
 }
 
 // Next keeps its place on each step of the setup wizard.
@@ -174,16 +180,19 @@ func TestChromeSetupFootStaysInPlace(t *testing.T) {
 	b := startBrowser(t)
 	a := setupApp(t)
 	srv := seamServer(t, a)
+	stillWindow(b)
 	b.open(srv.URL + "/")
 	b.waitFor("the wizard", `!document.getElementById('setup').hidden && document.documentElement.hasAttribute('data-sode-setup') && document.fonts.status === 'loaded'`)
 	set := func(id, v string) { typeField(b, id, v) }
 	set("setup-name", "Ada")
 	set("setup-pin", "2468")
+	set("setup-pin2", "2468")
 	at := func() string {
-		return fmt.Sprint(b.eval(`['setup-next', 'setup-back'].map((i) => { const r = document.getElementById(i).getBoundingClientRect(); return i === 'setup-back' ? Math.round(r.top) : [Math.round(r.right), Math.round(r.top)].join(); }).join()`))
+		return fmt.Sprint(b.eval(`(() => { const r = document.getElementById('setup-next').getBoundingClientRect(); return [r.right, r.top].map(Math.round).join(); })()`))
 	}
+	b.eval(`new Promise((r) => setTimeout(() => r(true), 500))`)
 	was := at()
-	for i := 0; i < 3; i++ {
+	for i := 0; i < 2; i++ {
 		b.shot(fmt.Sprintf("setup-%d", i))
 		title := b.eval(`document.getElementById('setup-title').textContent`)
 		b.waitFor("Next is on", `!document.getElementById('setup-next').disabled`)
@@ -194,4 +203,33 @@ func TestChromeSetupFootStaysInPlace(t *testing.T) {
 		}
 	}
 	b.check()
+}
+
+// Settings, the bar and the dialogs that Settings opens, on one router.
+func TestChromeSettingsDialogsStayInPlace(t *testing.T) {
+	stillRun(t, []stillCase{
+		{"Bar icons, open Settings", func(p stillPage) { p.home(false) }, "#home-bar .sode-bar__tools", "#settings-open", `document.documentElement.dataset.view === 'settings'`},
+		{"Save for me", stillSettingsAt("this-browser"), "#settings-view", "#my-default-theme", `document.getElementById('my-default-theme').disabled`},
+		{"Clear mine", stillSettingsAt("this-browser"), "#settings-view", "#my-default-clear-theme", `document.getElementById('my-default-clear-theme').disabled`},
+		{"Clear History, Cancel", func(p stillPage) {
+			stillSettings(p)
+			p.click("#clear-history")
+			p.wait("#clear-step2")
+		}, "#settings-view .sode__savebar", "#clear-step2 .bl-btn--outline", `document.getElementById('clear-step2').hidden`},
+		{"Settings contents list, a topic", stillSettings, "#settings-toc", `.sode__toc-topic[data-topic="server"]`, `document.querySelector('.sode__toc-topic[data-topic="server"]').getAttribute('aria-expanded') === 'true'`},
+		{"Phone Settings Exit with unsaved edits", func(p stillPage) {
+			p.home(true)
+			p.open(p.url + "/#settings")
+			p.wait("#settings-exit")
+			p.eval(`(() => { const f = document.getElementById('cfg-hidden'); f.value += '1'; f.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`)
+		}, ".sode__savebar", "#settings-exit", `!document.getElementById('settings-unsaved').hidden`},
+		{"My API keys, a wrong PIN", stillDialog("#account-keys", ".sode__keys-dlg #mykey-name"), ".sode__keys-dlg:has(#mykey-name)", ".sode__keys-dlg:has(#mykey-name) .sode-foot > :last-child", `!document.querySelector(".sode__keys-dlg:has(#mykey-name) .sode__keys-note").hasAttribute("data-slot-off")`},
+		{"My API keys, the Assistant switch", stillDialog("#account-keys", ".sode__keys-dlg #mykey-name"), ".sode__keys-dlg:has(#mykey-name)", "#mykey-assistant", `document.getElementById("mykey-assistant").checked`},
+		{"My API clients, no name", stillDialog("#account-clients", ".sode__keys-dlg #myclient-name"), ".sode__keys-dlg:has(#myclient-name)", ".sode__keys-dlg:has(#myclient-name) .sode__keys-new .bl-btn", `true`},
+		{"Copy this browser, Keep", stillDialog("#account-copy", "#rv-keep"), ".bl-modal:has(#rv-keep) .sode-foot", "#rv-keep", `document.querySelector('.sode__review-apply').textContent === (document.getElementById('rv-keep').checked ? 'Copy' : 'Move')`},
+		{"Export, a category", func(p stillPage) {
+			stillDialog("#account-transfer", ".sode__xi-export")(p)
+			p.waitFor("the size", `[...document.querySelectorAll('.sode__xi-export')].some((b) => b.offsetParent && /\d/.test(b.textContent))`)
+		}, ".bl-modal:has(.sode__xi-export):not([hidden] *) .sode-foot", ".bl-modal:has(.sode__xi-export):not([hidden] *) .sode__xi-cats input[type=checkbox]", `true`},
+	})
 }

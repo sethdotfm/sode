@@ -52,6 +52,7 @@ const dlg = modal({
   titleId: 'myclients-title',
   title: 'My API clients',
   cls: 'bl-modal--md sode__filters sode__keys-dlg',
+  barRoom: true,
   body: [
     list,
     shown,

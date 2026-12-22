@@ -352,6 +352,10 @@
 :is(.sode__keys-dlg, .sode__swap) > .sode-modal-body {
   flex: 1 1 auto;
 }
+/* data-bigscroll-room (modal.js barRoom). */
+:root:not([data-layout="phone"]) .sode-modal-body[data-bigscroll-room] {
+  padding-inline-end: calc(var(--bl-space-5) + var(--sode-bigscroll-w));
+}
 /* The error is between the footer's buttons and keeps its room there. */
 .sode-foot > .sode__keys-note {
   align-self: center;
@@ -1696,9 +1700,8 @@ html[data-shift] .sode__next > .sode__next-open {
 }
 .sode__my-default {
   align-self: flex-start;
-  flex: 1 1 0;
-  max-width: max-content;
-  min-width: 0;
+  flex: none;
+  max-width: 100%;
   padding: 0 var(--bl-space-3);
 }
 .sode__my-defaults > .sode__hint {
@@ -1852,6 +1855,10 @@ html[data-shift] .sode__next > .sode__next-open {
 .sode__savebar-note {
   min-height: 1.5rem;
 }
+/* The warning is two lines on a phone. */
+[data-layout="phone"] .sode__savebar-note {
+  min-height: 3rem;
+}
 /* Room for "Discard and exit" (settingssave.js), so the second press finds Exit where the first one was. */
 #settings-exit {
   min-width: 9.5rem;
@@ -1887,7 +1894,8 @@ html[data-shift] .sode__next > .sode__next-open {
 :root:not([data-layout="phone"]) .sode__prefgrid {
   align-items: center;
   gap: var(--bl-space-3) var(--bl-space-5);
-  grid-template-columns: max-content minmax(0, 22rem) 1fr;
+  /* The last column holds both buttons side by side. */
+  grid-template-columns: max-content minmax(0, 22rem) minmax(14rem, 1fr);
 }
 :root:not([data-layout="phone"]) .sode__prefgrid > .sode__field {
   align-items: center;

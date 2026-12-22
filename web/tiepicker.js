@@ -166,7 +166,7 @@ function otherRouteForm() {
   why.setAttribute('role', 'status');
   const form = el(
     'div',
-    'sode-tiepick__oneoff-form',
+    'bl-panel sode-tiepick__oneoff-form',
     el('p', 'bl-hint sode__hint', 'Sode does not know what this cable feeds on the far router, so the Affected destinations there show as unknown.'),
     el('div', 'bl-fields sode__fields', from.node, to.node),
     use,
@@ -174,7 +174,7 @@ function otherRouteForm() {
   );
   form.id = 'tiepick-oneoff-form';
   form.hidden = true;
-  // The form opens over the button, which stays at the foot of the body.
+  // The form floats over the map, above the button, so the button and the map keep their places in a low window too.
   toggle.setAttribute('aria-expanded', 'false');
   toggle.setAttribute('aria-controls', form.id);
   toggle.addEventListener('click', () => showOtherRoute(form.hidden));

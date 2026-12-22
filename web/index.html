@@ -79,7 +79,7 @@
     </section>
     <section class="bl-panel sode-setup__dialog" id="setup-dialog" aria-labelledby="setup-title">
       <div class="bl-header"><span class="sode-setup__title" id="setup-title" role="heading" aria-level="2"></span></div>
-      <div class="bl-body sode-setup__body" id="setup-body"></div>
+      <div class="bl-body sode-setup__body" id="setup-body" data-bigscroll-room></div>
       <div class="bl-body bl-row bl-row--wrap sode-foot sode-setup__foot" id="setup-foot">
         <button type="button" class="bl-btn" id="setup-back">Back</button>
         <button type="button" class="bl-btn" id="setup-restore">Restore from a backup</button>
@@ -856,6 +856,12 @@
         <button type="button" class="bl-btn bl-btn--sm" id="m-all" tabindex="-1"><span>Select</span><span>All</span></button>
       </div>
       <div class="sode-m__bar" id="m-bar" data-step="src">
+        <!-- Over the box: the composer grows up, so the boxes and Next or Go keep one place on each step. -->
+        <div class="sode-m__ops" id="m-ops" role="group" aria-label="Level words" hidden>
+          <button type="button" class="bl-btn bl-btn--sm sode-m__key" data-op="not" tabindex="-1">not</button>
+          <button type="button" class="bl-btn bl-btn--sm sode-m__key" data-op="and" tabindex="-1">and</button>
+          <button type="button" class="bl-btn bl-btn--sm sode-m__key" data-op="through" tabindex="-1">through</button>
+        </div>
         <div class="sode-m__bar-head">
           <label class="bl-label sode-m__step" id="m-step" for="m-src">Source</label>
           <span class="sode-m__last" id="m-last"></span>
@@ -866,15 +872,10 @@
         <input id="m-dst" aria-label="Destination" class="bl-input sode-role sode-role--dst sode-m__input" placeholder="Destination" enterkeyhint="next" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" hidden>
         <input id="m-lvl" aria-label="Levels" class="bl-input sode-m__input" enterkeyhint="go" inputmode="decimal" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" hidden>
         <span class="sode-m__actions">
-          <button type="button" class="bl-btn bl-btn--icon sode-m__add" id="m-add" aria-label="Add destination" hidden><svg class="bl-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-plus"/></svg></button>
+          <button type="button" class="bl-btn bl-btn--icon sode-m__add" id="m-add" aria-label="Add destination" disabled><svg class="bl-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-plus"/></svg></button>
           <button type="button" class="bl-btn bl-btn--icon sode-m__save" id="m-save" aria-label="Save as preset" disabled><svg class="bl-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-save"/></svg></button>
           <button type="button" class="bl-btn sode-m__go" id="m-go">Next</button>
         </span>
-        <div class="sode-m__ops" id="m-ops" role="group" aria-label="Level words" hidden>
-          <button type="button" class="bl-btn bl-btn--sm sode-m__key" data-op="not" tabindex="-1">not</button>
-          <button type="button" class="bl-btn bl-btn--sm sode-m__key" data-op="and" tabindex="-1">and</button>
-          <button type="button" class="bl-btn bl-btn--sm sode-m__key" data-op="through" tabindex="-1">through</button>
-        </div>
       </div>
     </div>
   </div>

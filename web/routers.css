@@ -171,6 +171,7 @@
   max-width: 6rem;
 }
 .sode__rchips {
+  min-height: var(--sode-level-size);
   display: flex;
   flex-wrap: wrap;
   gap: var(--bl-space-1);
@@ -193,10 +194,16 @@
   display: inline-flex;
   gap: var(--bl-space-2);
 }
-/* The kit's hint in an error field (bl-field--error, settingsrouterdetail.js). */
+/* Room for the longest of the Protects lines, so Show in Protects keeps its place while a person types. */
+#router-protects-count {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 27rem;
+}
 /* The heading's line has the free room, so an error of a field moves nothing. One error at a time. */
 .sode__rgroup-err {
-  inset-block-start: 0;
+  /* The space over the heading, then the line itself. */
+  inset-block-start: calc(var(--bl-space-4) + 1rem);
   inset-inline: 9rem 0;
   position: absolute;
 }
@@ -245,6 +252,7 @@
 }
 /* The Address field's try (routertry.js): the wizard's words, then why a try failed. */
 .sode__rtry {
+  min-height: 1lh;
   align-items: center;
   display: flex;
   flex-wrap: wrap;

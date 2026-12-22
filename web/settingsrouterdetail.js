@@ -192,7 +192,7 @@ function errorLine(f) {
   const group = f.closest('.sode__rgroup');
   let line = group.querySelector(':scope > .sode__rgroup-err');
   if (!line) {
-    line = el('div', { class: 'sode__rgroup-err', role: 'alert' });
+    line = el('div', { class: 'bl-field--error sode__rgroup-err', role: 'alert' });
     group.querySelector('.sode__rgroup-head').after(line);
   }
   return line;
@@ -213,7 +213,7 @@ function paintError(attr, text) {
     return;
   }
   if (!note) {
-    note = el('p', { class: 'bl-hint sode__error-text sode__field-err', id: `cfg-rt-${attr}-err` });
+    note = el('p', { class: 'bl-hint sode__field-err', id: `cfg-rt-${attr}-err` });
     note.dataset.attr = attr;
     line.append(note);
   }

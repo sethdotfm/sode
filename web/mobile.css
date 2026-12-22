@@ -337,20 +337,21 @@
   grid-row: span 2;
   height: auto;
 }
+/* The buttons go under the box where the row has no room for both (a large Scale on a narrow phone), on each step alike. */
 .sode-m__bar {
   align-items: center;
   flex: 0 0 auto;
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--bl-space-2) var(--bl-space-3);
-  grid-template-columns: 1fr auto;
   padding: var(--bl-space-3) var(--bl-space-5) var(--bl-space-4);
 }
 .sode-m__bar-head {
   align-items: center;
   display: flex;
+  flex: 1 0 100%;
   flex-wrap: wrap;
   gap: var(--bl-space-3);
-  grid-column: 1 / -1;
 }
 /* Last and Next get a row of their own under the step name and Cancel, so a source name can be read. A chip cuts its
    name only when it is wider than the row. */
@@ -371,9 +372,9 @@
 }
 .sode-m__ops {
   display: flex;
+  flex: 1 0 100%;
   gap: var(--bl-space-2);
-  grid-column: 1 / -1;
-  margin-top: var(--bl-space-3);
+  margin-bottom: var(--bl-space-3);
 }
 .sode-m__ops[hidden] {
   display: none;
@@ -384,15 +385,26 @@
 .bl-input.sode-m__input[hidden] {
   display: none;
 }
+.bl-input.sode-m__input {
+  flex: 1 1 5rem;
+  min-width: 5rem;
+  width: auto;
+}
 .sode-m__actions {
   display: flex;
+  flex: 0 1 auto;
   gap: var(--bl-space-2);
+  margin-left: auto;
+  min-width: 0;
 }
-.bl-btn.sode-m__add[hidden] {
-  display: none;
+.sode-m__actions > :is(.sode-m__add, .sode-m__save) {
+  flex: none;
 }
+/* One width for Next, Go and Add, not the width of the word. */
 .bl-btn.sode-m__go {
-  min-width: calc(var(--bl-control-h) * 2.2);
+  flex: 0 1 auto;
+  min-width: min-content;
+  width: calc(var(--bl-control-h) * 2.2);
 }
 .sode-m__nomatch[hidden] {
   display: none;

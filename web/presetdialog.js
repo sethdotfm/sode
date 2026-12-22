@@ -184,10 +184,9 @@ const saver = globalSaver({
   setNote,
   isOpen: () => open,
   failTitle: 'Preset not saved',
-  okNote: 'Saved for Everyone.',
   render: () => paint(),
 });
-const profSaver = profileSaver({ setNote, isOpen: () => open, failTitle: 'Preset not saved', okNote: 'Saved for Me.', render: () => paint() });
+const profSaver = profileSaver({ setNote, isOpen: () => open, failTitle: 'Preset not saved', render: () => paint() });
 const browser = browserPresets({
   list: (scope) => presetsIn(scope),
   note: () => '',
@@ -203,7 +202,6 @@ const tgtSaver = profileSaver({
   setNote,
   isOpen: () => open && !!target.edit,
   failTitle: 'Preset not saved',
-  okNote: 'Saved.',
   render: () => paint(),
 });
 const { saveIn, removeIn } = scopeWriter({
