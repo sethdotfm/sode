@@ -45,6 +45,11 @@
   position: relative;
   z-index: auto;
 }
+/* The header is a stacking context with the Not saved banner's z-index, and the banner comes later. So the header lifts
+   while the Lock menu is open. */
+.sode-bar:has(> .sode-lock__who.is-menu) {
+  z-index: var(--bl-z-dropdown);
+}
 .sode-bar .sode-lock__who-bar {
   min-height: 0;
   padding: 0;

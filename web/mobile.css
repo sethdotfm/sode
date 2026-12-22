@@ -499,10 +499,24 @@
   padding: var(--bl-space-3) var(--bl-space-5);
   position: static;
 }
-/* The note keeps its line while it is empty, so the first add does not move the page under the bar. */
-[data-layout="phone"] .sode__pickbar > :is(.sode__pickbar-controls, .sode__pickbar-note) {
+/* The name, the status and the controls are three rows. The status row keeps the hint's height, so the first add does not
+   move the page under the bar. */
+[data-layout="phone"] .sode__pickbar-title {
+  align-items: stretch;
   flex: 1 1 100%;
-  min-height: 1lh;
+  flex-direction: column;
+  gap: 0;
+}
+[data-layout="phone"] .sode__pickbar-controls {
+  flex: 1 1 100%;
+}
+[data-layout="phone"] .sode__pickbar-status > * {
+  align-self: start;
+}
+/* A row of its own, so Cancel and Add are side by side at each Scale. */
+[data-layout="phone"] .sode__pickbar-follows {
+  flex: 1 1 100%;
+  margin-inline-end: 0;
 }
 
 /* The Save bar's server path: the phone has no room for it, and a person cannot act on it there. The hint without the

@@ -1,0 +1,1 @@
+- Fixed: The Lock menu opens over the Not saved banner. In Settings, the Search settings list opens over that banner and over the Save bar.

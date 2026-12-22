@@ -258,6 +258,9 @@
   top: calc(var(--bl-space-4) + var(--sode-down-h, 0px));
   z-index: var(--bl-z-sticky);
 }
+.sode-lock__who.is-menu {
+  z-index: var(--bl-z-dropdown);
+}
 [data-layout="phone"] .sode-lock__who {
   top: calc(var(--sode-head-h, 3rem) + var(--bl-space-3) + var(--sode-down-h, 0px));
 }
