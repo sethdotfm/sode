@@ -739,6 +739,8 @@ export function lastButton(k, name, value, bar = null) {
   if (value && bar && !oneLevel(bar.uid)) {
     const row = levelBar(bar.levels, bar.uid);
     row.setAttribute('aria-hidden', 'true');
+    // The marks have no numbers, so the text of the chip is only its words.
+    row.querySelectorAll('.sode-level__num').forEach((n) => n.remove());
     b.classList.add('sode__last--bar');
     b.append(row);
   }

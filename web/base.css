@@ -1641,7 +1641,7 @@
   flex: 1 1 0;
   min-width: 0;
 }
-.sode__last--bar :is(.sode-level__num, .sode-level__mark) {
+.sode__last--bar .sode-level__mark {
   display: none;
 }
 /* Rows that toggle on a click anywhere (clickToToggle). Their open panels do not. */
