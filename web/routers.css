@@ -196,9 +196,8 @@
 }
 /* Room for the longest of the Protects lines, so Show in Protects keeps its place while a person types. */
 #router-protects-count {
-  box-sizing: border-box;
-  max-width: 100%;
-  min-width: 27rem;
+  flex: 0 1 27rem;
+  min-width: 0;
 }
 /* The heading's line has the free room, so an error of a field moves nothing. One error at a time. */
 .sode__rgroup-err {
@@ -206,6 +205,15 @@
   inset-block-start: calc(var(--bl-space-4) + 1rem);
   inset-inline: 9rem 0;
   position: absolute;
+}
+/* No room beside the heading: the error takes its own line, whole. */
+@media (max-width: 60rem) {
+  .sode__rgroup-err {
+    position: static;
+  }
+  .sode__field-err > .bl-truncate {
+    white-space: normal;
+  }
 }
 .sode__field-err ~ .sode__field-err {
   display: none;

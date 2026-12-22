@@ -214,6 +214,10 @@ func TestChromeSettingsDialogsStayInPlace(t *testing.T) {
 		{"My API keys, a wrong PIN", stillDialog("#account-keys", ".sode__keys-dlg #mykey-name"), ".sode__keys-dlg:has(#mykey-name)", ".sode__keys-dlg:has(#mykey-name) .sode-foot > :last-child", `!document.querySelector(".sode__keys-dlg:has(#mykey-name) .sode__keys-note").hasAttribute("data-slot-off")`},
 		{"My API keys, the Assistant switch", stillDialog("#account-keys", ".sode__keys-dlg #mykey-name"), ".sode__keys-dlg:has(#mykey-name)", "#mykey-assistant", `document.getElementById("mykey-assistant").checked`},
 		{"My API clients, no name", stillDialog("#account-clients", ".sode__keys-dlg #myclient-name"), ".sode__keys-dlg:has(#myclient-name)", ".sode__keys-dlg:has(#myclient-name) .sode__keys-new .bl-btn", `true`},
+		{"Change my PIN, a short PIN", func(p stillPage) {
+			stillDialog("#account-pin", "#sode-pin-new")(p)
+			typeField(p.tab, "sode-pin-new", "12")
+		}, ".sode-lock__pin-dlg", ".sode-lock__pin-dlg [type=submit]", `document.querySelector('#sode-pin-form > .bl-note--error')?.textContent !== ''`},
 		{"Copy this browser, Keep", stillDialog("#account-copy", "#rv-keep"), ".bl-modal:has(#rv-keep) .sode-foot", "#rv-keep", `document.querySelector('.sode__review-apply').textContent === (document.getElementById('rv-keep').checked ? 'Copy' : 'Move')`},
 		{"Export, a category", func(p stillPage) {
 			stillDialog("#account-transfer", "#own-xi-export")(p)

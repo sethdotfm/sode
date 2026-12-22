@@ -1774,6 +1774,10 @@
 [data-layout="phone"] .sode__savebar-note {
   min-height: 3rem;
 }
+/* In a narrow window at a large Scale, Save goes under Exit, at the same edge. */
+.sode__savebar-acts {
+  justify-content: flex-end;
+}
 /* Room for "Discard and exit" (settingssave.js), so the second press finds Exit where the first one was. */
 #settings-exit {
   min-width: 9.5rem;

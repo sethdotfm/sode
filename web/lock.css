@@ -448,7 +448,7 @@
 }
 .sode-lock__pin-note {
   margin: 0;
-  min-height: 1.5em;
+  min-height: 1.6em; /* the line height of the kit's note */
 }
 
 /* Wider than the kit's largest size (bl-modal--lg), so a user row does not wrap and the PIN box shows its longest
@@ -457,7 +457,7 @@
   width: min(76rem, calc(100vw - var(--bl-space-8) * 2));
 }
 /* One top edge and room for one error line, so a wrong PIN moves neither the fields nor the buttons. */
-:root:not([data-layout="phone"]) .sode__scrim > .sode__pinprompt {
+:root:not([data-layout="phone"]) .sode__scrim > :is(.sode__pinprompt, .sode-lock__pin-dlg) {
   align-self: flex-start;
   margin-top: 12vh;
 }
