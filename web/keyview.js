@@ -82,7 +82,7 @@ export function secretNode(secret) {
 // One key. onRevoke is armed by a first press, as the Remove button of a user is.
 export function keyRow(k, now, onRevoke) {
   const f = keyFacts(k, now);
-  const rm = el('button', 'bl-btn bl-btn--ghost bl-btn--sm', 'Revoke');
+  const rm = el('button', 'bl-btn bl-btn--ghost bl-btn--sm sode__two-press', 'Revoke');
   rm.type = 'button';
   const disarm = () => {
     rm.dataset.armed = '';

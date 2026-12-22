@@ -90,14 +90,16 @@ function build() {
   );
   close.classList.add('sode-gridpop__close');
   close.addEventListener('click', () => hideGrid());
-  // The body puts the search boxes in finds and its "N staged" badge before the spacer; gridpopup.css moves the badge
+  // The body puts the search boxes in finds and its "N staged" badge before the first spacer; gridpopup.css moves it
   // next to Clear, Take and Close. The take result shows only on the main page. A refusal shows in the band's spacer, so
   // the grid never moves.
   const finds = el('div', 'sode-gridpanel__finds');
   const status = el('p', { class: `${tone('error', 'note')} sode-panel__status`, role: 'status', hidden: true });
   const note = el('div', 'sode-panels__spacer sode-gridpop__note', status);
   const acts = actions();
-  const head = el('div', 'sode-gridpop__band', finds, note, acts.rows, acts.clear, acts.save, acts.take, acts.done, close);
+  // The badge goes into a slot that keeps its room, so the first staged route and a Clear move no button.
+  const staged = el('div', 'sode-gridpop__staged', el('span', 'sode-panels__spacer'));
+  const head = el('div', 'sode-gridpop__band', finds, staged, note, acts.rows, acts.clear, acts.save, acts.take, acts.done, close);
   // While a preset adds patches (presetadd.js): a click adds to the preset, Take is Add.
   const adding = el(
     'div',

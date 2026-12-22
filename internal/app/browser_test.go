@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -79,6 +80,7 @@ type tab struct {
 	next    int
 	pending map[int]chan cdpReply
 	errs    []string
+	leave   atomic.Bool // answer the page's leave warning with Leave; else it holds the next navigation
 }
 
 // startBrowser skips the test when no Chrome is installed.
@@ -216,6 +218,11 @@ func (b *tab) event(method string, params json.RawMessage) {
 	_ = json.Unmarshal(params, &p)
 	var msg string
 	switch method {
+	case "Page.javascriptDialogOpening":
+		if b.leave.Load() {
+			go b.send("Page.handleJavaScriptDialog", map[string]any{"accept": true})
+		}
+		return
 	case "Runtime.exceptionThrown":
 		msg = "exception: " + p.ExceptionDetails.Text + " " + p.ExceptionDetails.Exception.Description
 	case "Runtime.consoleAPICalled":

@@ -638,6 +638,11 @@ body {
   justify-self: end;
   min-width: min(12.5rem, 100%);
 }
+/* Room for "Push to 99 panels" and "Press again to delete" (panelpush.js). */
+.sode-ov__push,
+.sode-ov__delete-set {
+  min-width: 12.5rem;
+}
 .sode-ov__kbd {
   margin-inline-start: var(--bl-space-2);
 }

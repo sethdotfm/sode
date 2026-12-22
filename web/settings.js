@@ -114,11 +114,11 @@ on('showRouter', (uid) => {
 });
 
 function resetClear() {
-  $('clear-step1').hidden = false;
+  $('clear-history').disabled = false;
   $('clear-step2').hidden = true;
 }
 $('clear-history').addEventListener('click', () => {
-  $('clear-step1').hidden = true;
+  $('clear-history').disabled = true;
   $('clear-step2').hidden = false;
   $('clear-cancel').focus();
 });

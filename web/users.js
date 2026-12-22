@@ -183,7 +183,7 @@ function addRow(u = { name: '', len: 0 }) {
     rm.textContent = 'Remove';
     rm.classList.replace('bl-btn--danger', 'bl-btn--ghost');
   };
-  const rm = btn('bl-btn--ghost bl-btn--sm sode__users-rm', 'Remove', () => {
+  const rm = btn('bl-btn--ghost bl-btn--sm sode__two-press sode__users-rm', 'Remove', () => {
     if (!row.dataset.was) {
       row.remove();
       touched();

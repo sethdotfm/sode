@@ -286,6 +286,10 @@
   flex-direction: column;
   gap: var(--bl-space-5);
 }
+/* data-bigscroll-room (bigscroll.js): a new rule can start the scroll bar, and no field above it changes width. */
+:root:not([data-layout="phone"]) .sode__filters-body {
+  padding-right: calc(var(--bl-space-5) + var(--sode-bigscroll-w));
+}
 .sode__filters-show {
   display: flex;
   flex-direction: column;
@@ -457,6 +461,17 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--bl-space-2);
+}
+/* The copy's row and the note keep their room, and the dialog its height, so a press moves no control. The rules
+   are a list: they grow in the body, which scrolls. */
+#flt-set-note {
+  min-height: 1lh;
+}
+#flt-set-del {
+  min-width: 8.5rem;
+}
+.sode__filters#filters-dialog {
+  height: 54rem;
 }
 .sode__filters-set[hidden] {
   display: none;
