@@ -672,6 +672,10 @@
   top: var(--sode-down-h, 0px);
   z-index: 1;
 }
+/* The list is inside this stacking context, so it lifts over the Not saved banner and the Save bar while it is open. */
+.sode__toc:has(.sode__found:not([hidden]), #settings-find-none:not([hidden])) {
+  z-index: var(--bl-z-dropdown);
+}
 .sode__find {
   position: relative;
 }

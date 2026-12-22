@@ -998,15 +998,32 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note 
 .sode__pickbar[hidden] {
   display: none;
 }
+/* The least width is fixed, so the window's width puts the controls on a second row, and never the text. */
 .sode__pickbar-title {
-  align-items: baseline;
+  align-items: center;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--bl-space-4);
+  flex: 1 1 28rem;
+  gap: var(--bl-space-5);
+  min-width: 0;
 }
-
+/* The hint and the note are in one cell. It gives up width before the preset's name does. */
+.sode__pickbar-status {
+  display: grid;
+  flex: 0 4 auto;
+  min-width: 14rem;
+}
+.sode__pickbar-status > * {
+  align-self: center;
+  grid-area: 1 / 1;
+}
 .sode__pickbar-controls {
+  flex: 0 1 auto;
   gap: var(--bl-space-3);
+  justify-content: flex-end;
+  margin-inline-start: auto;
+}
+.sode__pickbar-follows {
+  margin-inline-end: var(--bl-space-4);
 }
 /* Room for the count, so Cancel stays in place as entries are chosen. */
 .sode__pickbar-add {
