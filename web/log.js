@@ -511,6 +511,9 @@ const fmtDay = (t) => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 };
 
+// The axis is short so it fits the phone: the clock for a day or less, else the month and day too.
+const fmtAxis = (span) => (t) => (span <= 86_400_000 ? fmtDay(t).slice(11) : fmtDay(t).slice(5));
+
 // A change of any router's link state asks the uptime again.
 let routerWas = null;
 on('conn', () => {
@@ -727,7 +730,7 @@ on('uptimeResult', (m) => {
         : PRESETS.find((p) => p.id === (chipOn || autoOn())).label
       : `${fmtDay(m.from)} to ${fmtDay(m.to)}`;
   l.bars.setAttribute('aria-label', `${l.name} uptime, ${label}: ${text}`);
-  axisLabels(data, fmtDay).forEach((t, i) => (l.axis.children[i].textContent = t));
+  axisLabels(data, fmtAxis(data.to - data.from)).forEach((t, i) => (l.axis.children[i].textContent = t));
   (upSum.hidden ? l.sum : upSum).textContent = text;
 });
 
