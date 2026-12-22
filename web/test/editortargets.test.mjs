@@ -128,7 +128,7 @@ test('browser presets: own scope lists, scope note, saves where it was told', ()
   assert.equal(t.own, true);
   assert.equal(t.edit, null);
   assert.equal(t.saver, null);
-  assert.equal(t.title, 'Edit Presets');
+  assert.equal(t.title, 'Presets');
   assert.deepEqual(t.list('local'), ['local']);
   assert.equal(t.note({ from: 'global' }), 'from global');
   t.save('b', true);

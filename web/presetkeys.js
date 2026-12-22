@@ -28,7 +28,7 @@ document.addEventListener('keydown', (e) => {
     if (!blocked()) openKey(k.key, k.fill);
   } else if (modChord(e) === 'mod+g') {
     e.preventDefault();
-    if (!blocked()) emit('presetPopup');
+    if (!blocked()) emit('presetsOpen');
   }
 });
 

@@ -28,7 +28,7 @@ const { canRedo, planBlocked, patchPlan, presetPlan, noteLast, lastTake, sendTak
 const { sendProtect, protectPlan } = await import('../protects.js');
 const { filterAllows, setFilter } = await import('../filterstore.js');
 const { setSearch, histRows } = await import('../history.js');
-const { rowFromItem, parseRow } = await import('../presets.js');
+const { rowFromItem, parseRow } = await import('../presetrow.js');
 const { rereadNames } = await import('../rereadnames.js');
 const { presetAdd } = await import('../presetadd.js');
 

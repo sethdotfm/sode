@@ -1,0 +1,62 @@
+// The Presets dialog (presetdialog.js): its pure parts.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { freeName, dropRoute, unsavedGate, listMove, presetRows, NEW_NAME } from '../presetdialogrules.js';
+
+test('freeName: the name, else the name with 2, 3 and so on, case ignored and at most 32 characters', () => {
+  assert.equal(freeName('Studio', []), 'Studio');
+  assert.equal(freeName('Studio', ['studio']), 'Studio 2');
+  assert.equal(freeName('Studio', ['Studio', 'Studio 2']), 'Studio 3');
+  assert.equal(freeName('Studio', ['Studio'], 2), 'Studio 2', 'a copy starts at 2');
+  assert.equal(freeName('Studio', [], 2), 'Studio 2');
+  const long = 'x'.repeat(32);
+  assert.equal(freeName(long, [long]), `${'x'.repeat(30)} 2`);
+  assert.equal(freeName(NEW_NAME, [NEW_NAME]), 'New preset 2');
+});
+
+test('dropRoute: one destination goes from its item, and an item with none left goes', () => {
+  const items = [
+    { src: 1, dsts: [4, 5], levels: [] },
+    { src: 2, dsts: [6], levels: [1] },
+  ];
+  assert.deepEqual(dropRoute(items, 0, 4), [
+    { src: 1, dsts: [5], levels: [] },
+    { src: 2, dsts: [6], levels: [1] },
+  ]);
+  assert.deepEqual(dropRoute(items, 1, 6), [{ src: 1, dsts: [4, 5], levels: [] }]);
+  assert.deepEqual(dropRoute(items, 0, null), [{ src: 2, dsts: [6], levels: [1] }], 'no destination: the whole item');
+  assert.deepEqual(items[0].dsts, [4, 5], 'the input stays as it was');
+  assert.deepEqual(dropRoute(items, 0, 99), [{ src: 2, dsts: [6], levels: [1] }], 'a destination the item does not have: the whole item');
+});
+
+test('unsavedGate: the first try with unsaved changes warns, the second goes, an edit arms it again', () => {
+  const g = unsavedGate();
+  assert.equal(g.pass(false), true, 'nothing unsaved goes');
+  assert.equal(g.pass(true), false);
+  assert.equal(g.pass(true), true);
+  assert.equal(g.pass(true), false, 'after a pass it warns again');
+  g.pass(true);
+  g.edited();
+  assert.equal(g.pass(true), false, 'an edit after the warning warns again');
+});
+
+test('listMove: wraps, and an empty list stays at -1', () => {
+  assert.equal(listMove(0, 1, 3), 1);
+  assert.equal(listMove(2, 1, 3), 0);
+  assert.equal(listMove(0, -1, 3), 2);
+  assert.equal(listMove(-1, 1, 3), 0);
+  assert.equal(listMove(-1, -1, 3), 2);
+  assert.equal(listMove(0, 1, 0), -1);
+});
+
+test('presetRows: each row has its key digit or 0, its name and its scope id', () => {
+  const list = [
+    { scope: 'global', id: 'a', name: 'A' },
+    { scope: 'user', id: 'b', name: 'B' },
+  ];
+  const keyOf = (s) => (s.id === 'b' ? 3 : 0);
+  assert.deepEqual(presetRows(list, keyOf), [
+    { scope: 'global', id: 'a', name: 'A', key: 0, ref: 'global:a' },
+    { scope: 'user', id: 'b', name: 'B', key: 3, ref: 'user:b' },
+  ]);
+});

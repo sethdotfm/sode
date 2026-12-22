@@ -25,7 +25,7 @@ function tryOpen() {
   link = null;
   if (r.step === 'other') return showResult('warn', 'Item link', OTHER_INSTALL);
   if (r.step === 'missing') return showResult('warn', 'Item link', MISSING_PRESET);
-  emit('presetPopup', { scope: r.preset.scope, id: r.preset.id });
+  emit('presetsOpen', { scope: r.preset.scope, id: r.preset.id });
 }
 
 function takeLink() {

@@ -12,7 +12,7 @@ import (
 // bars show the chosen colors, and so does a Grid panel name's fill. A History chip's role bar has the Source color,
 // and the level swatches in History and the level picks keep the Level colors. The Confirm button has the Take color,
 // and the Confirm draws no key cap. A preset chip has the Preset color and its words fit. A panel Preset square
-// fills with the Preset color. The Preset Organizer rows keep their room.
+// fills with the Preset color. The Presets dialog's list rows keep their room.
 func TestChromeSeamRoleColors(t *testing.T) {
 	const (
 		source      = "#1e3a8a"
@@ -115,12 +115,12 @@ func TestChromeSeamRoleColors(t *testing.T) {
 	b.eval(`document.getElementById('confirm-cancel').click(); true`)
 	b.waitFor("the Confirm closes", `document.getElementById('confirm').hidden`)
 
-	// Presets x colors: the Preset Organizer keeps its room.
+	// Presets x colors: the Presets dialog's list keeps its room.
 	b.open(srv.URL + "/#preset=p-out&install=" + a.r().cfg.InstallUID)
-	b.waitFor("the Preset Organizer", `!document.querySelector('.sode__preset-pop').closest('.bl-modal-backdrop').hidden && document.querySelectorAll('.sode__preset-pop .sode__preset-item').length === 3`)
+	b.waitFor("the Presets dialog", `!document.getElementById('presets').hidden && document.querySelectorAll('#presets .sode-presets__item').length === 3`)
 	b.waitFor("the Preset color is set", `document.documentElement.hasAttribute('data-sode-preset')`)
-	organizerRoom(t, b, "Preset Organizer with a Preset color")
-	b.shot("organizer")
+	presetsListRoom(t, b, "Presets dialog with a Preset color")
+	b.shot("presets-dialog")
 
 	// Presets x colors: a panel Preset square.
 	b.open(srv.URL + "/panels/" + buttons)

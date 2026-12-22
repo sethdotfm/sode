@@ -6,7 +6,7 @@ import (
 	"github.com/sethdotfm/sode/internal/config"
 )
 
-// A new preset and a preset copy start on Me for a signed-in user, on This browser for a Guest. Save as preset beside
+// A new preset and a preset copy (Duplicate) start on Me for a signed-in user, on This browser for a Guest. Save as preset beside
 // Take starts the same way. A saved preset keeps its scope, and a new filter set copy starts on This browser.
 func TestChromePresetSaveFor(t *testing.T) {
 	b := startBrowser(t)
@@ -15,15 +15,19 @@ func TestChromePresetSaveFor(t *testing.T) {
 	})
 	b.open(seamServer(t, a).URL + "/")
 
-	saveFor := `[...document.querySelectorAll('select[aria-label="Save for"]')].find((x) => x.offsetParent)?.value`
-	copyFor := `[...document.querySelectorAll('select[aria-label="Save the copy for"]')].find((x) => x.offsetParent)?.value`
-	click := func(text string) {
-		b.eval(`[...document.querySelectorAll('button')].find((x) => x.offsetParent && x.textContent === '` + text + `').click(); true`)
-	}
+	saveFor := `document.getElementById('presets-scope')?.offsetParent && document.getElementById('presets-scope').value`
+	// openEditor opens the Presets dialog on a preset, or with no args on a new one (New).
 	openEditor := func(args string) {
-		b.eval(`import('/presets.js').then((m) => (m.openPresets(` + args + `), true))`)
+		b.eval(`import('/presetdialog.js').then((m) => (m.openPresets(` + args + `), true))`)
+		b.waitFor("the Presets dialog", `!!document.getElementById('presets-search')?.offsetParent`)
+		if args == "" {
+			b.eval(`document.getElementById('presets-new').click(); true`)
+		}
 	}
-	cancelEditor := func() { click("Cancel") }
+	cancelEditor := func() {
+		b.eval(`document.getElementById('presets-close').click(); true`)
+		b.waitFor("the dialog closes", `document.getElementById('presets').hidden`)
+	}
 	// saveAsPreset fills the boxes, opens Save as preset beside Take and gives where Save for starts, then cancels.
 	saveAsPreset := func() string {
 		b.eval(`document.getElementById('src').focus(); true`)
@@ -66,11 +70,12 @@ func TestChromePresetSaveFor(t *testing.T) {
 	b.waitFor("Cancel closes the dialog", `!document.getElementById('preset-save')`)
 	openEditor("")
 	b.waitFor("a new preset is for Me", saveFor+` === 'user'`)
-	click("Save as…")
-	b.waitFor("a preset copy is for Me", copyFor+` === 'user'`)
 	cancelEditor()
 	openEditor("'global', 'All'")
 	b.waitFor("a saved preset keeps Everyone", saveFor+` === 'global'`)
+	// Duplicate saves a copy named "All 2" on Me, and selects it.
+	b.eval(`document.getElementById('presets-duplicate').click(); true`)
+	b.waitFor("a preset copy is for Me", saveFor+` === 'user' && document.getElementById('presets-name').value === 'All 2'`)
 	cancelEditor()
 
 	// The filter set copy keeps its own start.

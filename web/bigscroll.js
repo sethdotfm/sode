@@ -27,7 +27,7 @@ export const SCROLLERS = [
   // The take preview's table (preview.js), inside a Confirm's body.
   ['.sode-preview__scroll', 'xy'],
   ['.bl-modal__body', 'y'],
-  ['.sode__preset-list', 'y'],
+  ['.sode-presets__list', 'y'],
   ['.sode__key-list', 'y', 'little'],
   ['[data-sets] > .sode__sets-run', 'x', 'little'],
   ['.sode__sets-run', 'x'],
