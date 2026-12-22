@@ -91,7 +91,11 @@
   </div>
 
   <div class="sode__view" id="patch-view">
-    <h1 class="sode__mark">Sode</h1>
+    <!-- The Grid popup's button (homebar.js) is over Source, at the far end of the row from Take. -->
+    <div class="sode__title-row">
+      <h1 class="sode__mark">Sode</h1>
+      <button type="button" class="bl-btn bl-btn--lg sode__grid-open" id="grid-open" aria-label="Grid popup" aria-keyshortcuts="Control+E"><svg class="bl-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-sode-grid"/></svg>Grid</button>
+    </div>
 
     <form class="sode__boxes" autocomplete="off">
       <div class="sode__box sode__box--src">

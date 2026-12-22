@@ -14,6 +14,34 @@
   margin: var(--bl-space-10) 0 0;
   text-align: center;
 }
+/* The title and the Grid button share one cell, so the button takes no room from the title. The title's box stays as
+   wide as its word, since lockbrand.js measures it. */
+.sode__title-row {
+  display: grid;
+  width: 100%;
+}
+.sode__title-row > * {
+  grid-area: 1 / 1;
+}
+.sode__title-row > .sode__mark {
+  justify-self: center;
+}
+.sode__title-row > .sode__grid-open {
+  align-self: center;
+  justify-self: start;
+  margin-top: var(--bl-space-10);
+}
+/* A narrow window has no room for the button beside the centred title, so the button goes under it. */
+@container sode-patch (width <= 26rem) {
+  .sode__title-row > .sode__grid-open {
+    grid-row: 2;
+    margin-top: var(--bl-space-3);
+  }
+}
+/* The pick bar has its own grid button (historypick.js). */
+[data-sode-pick] .sode__grid-open {
+  display: none;
+}
 
 /* The three boxes, the arrow, +, Take and Clear are one tall height. */
 .sode__boxes .bl-input.sode__input,
