@@ -48,4 +48,4 @@ Known limits:
 - `GET /tielines` does not list Other routes. When a destination feeds only an Other route, Sode does not warn. When Sode reads a router that an Other route feeds, the answer says that it is unknown.
 - The count of hidden destinations is known only for a route across routers. For a route on one router, the answer says that some items are hidden. The MCP layer reads the visibility of the key for that.
 
-Every `DELETE` route with the `panelsmanage` scope refuses an assistant key, so a new one does too. Routes that overwrite stay open, since a panel edit needs them: a panel edit, Push, restore of a checkpoint, and a new key in place of the old one.
+Every `DELETE` route with the `panelsmanage` scope refuses an assistant key, so a new one does too. Routes that overwrite stay open, since a panel edit needs them: a panel edit, Push, restore of a checkpoint, and a new key in place of the old one. A key that an assistant key makes for a panel can take with the rights of that panel, also when Assistant takes is off. The owner has not decided on this.

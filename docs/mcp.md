@@ -15,7 +15,7 @@ An AI app, such as Claude, can connect to Sode and work as you. MCP (Model Conte
 
 **It never gets more than you have.** It has your Rights, and it cannot see what is hidden from you.
 
-**"Never" is a rule in Sode, not only for the assistant.** The key cannot do these things on the [REST API](api.md) either. But there the key can do more than the tools, such as push a layout to other panels or make a key for a panel. So keep it as safe as a password.
+**"Never" is a rule in Sode, not only for the assistant.** The key cannot do these things on the [REST API](api.md) either. But there the key can do more than the tools, such as push a layout to other panels. It can also make a key for a panel, and that key can take, also when Assistant takes is off. So keep it as safe as a password.
 
 ## How permission works
 
