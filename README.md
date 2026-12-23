@@ -72,6 +72,7 @@ If no Administrator knows their PIN, run `docker compose exec sode /sode -make-a
 ## More documentation
 
 - [docs/api.md](docs/api.md) is the guide to the API: keys, scopes, rights, endpoints, the stream and timeouts.
+- [docs/mcp.md](docs/mcp.md) tells you how to connect an AI assistant such as Claude, and what it can do.
 - [docs/reference.md](docs/reference.md) has the full settings table, the SW-P-08 protocol notes, and proxy and app-install notes. It also has details on levels, presets, History, filters, users and locks, profiles, monitoring, the Communication Log, the simulator and image tags.
 - [RELEASING.md](RELEASING.md) has the release steps, and [CHANGELOG.md](CHANGELOG.md) lists what changed in each release.
 

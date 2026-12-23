@@ -193,6 +193,8 @@ There are no settings, users, keys or lock endpoints.
 
 ## MCP
 
+To set up an AI assistant, read [mcp.md](mcp.md). This section is for people who write a client.
+
 `POST /mcp` speaks the Model Context Protocol (Streamable HTTP) for an AI assistant. It needs an assistant key: any other key gets 403 `assistant_key_needed`. Send one JSON-RPC 2.0 message for each request. Sode answers with JSON and never opens a stream. A message with no `id` gets 202 with no body. The methods are `initialize`, `ping`, `tools/list` and `tools/call`.
 
 A tool sends one or more calls to other routes of this API with the same key. So the scope, Rights and rate limit of those routes apply, and each call counts toward the rate limit. The tool finds, joins and cuts only what those routes answered. `tools/list` gives only the tools whose scope the key has.
