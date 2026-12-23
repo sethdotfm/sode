@@ -44,27 +44,39 @@ body {
 :root:not([data-layout="phone"]) .sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) {
   padding-top: calc(var(--bl-space-4) + var(--sode-down-h, 0px));
 }
-/* A Buttons panel page's header spans the window from its top, as the page header of the other pages does (bar.css). The
-   margins take the box out to the window and the padding adds the same back. The title starts on the page's content
-   edge, and never nearer to the window than the kit toolbar's own padding. */
+/* A Buttons panel page's header spans the window from its top, arranged as Home's header (bar.css): the Panels link and
+   the Lock bar at the left, the buttons at the right. Its names are in the middle of the window. The margins take the box
+   out to the window. */
 :root:not([data-layout="phone"]) .sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) > .sode-panels__head:not(.sode-bar) {
   gap: var(--bl-space-3);
   margin: calc(-1 * var(--bl-space-4)) calc(-1 * var(--sode-panel-x)) 0;
-  padding-inline: max(var(--sode-panel-x), var(--bl-space-5)) calc(var(--sode-panel-x) + var(--sode-head-end, var(--bl-space-5)));
+  padding-inline: var(--bl-space-5);
 }
 .sode-panels__head--chip > :is(.sode-panels__title, .sode-panels__home) {
   margin: 0;
 }
-/* The Lock bar is in the row after the Panels link (lock.js dockChip), and it takes the row's free width. So a sign-in, a
-   sign-out or a longer user name moves nothing beside it: the name is cut. The empty box keeps its place under a Lock. */
+/* The Lock bar is in the row after the Panels link (lock.js dockChip). It and the spacer take the free width in equal
+   parts, and its basis is what the right end has more than the left: two buttons and their gaps. So the names are
+   centered, and a sign-in, a sign-out or a longer user name moves nothing: the user name is cut. The empty box keeps the
+   place under a Lock, and so does a Lock bar that does not show. */
 .sode-panels__head--chip > :is(.sode-lock__who, .sode-bar__chip-room) {
-  flex: 1 1 0;
+  flex: 1 1 calc((var(--bl-icon-btn-w) + var(--bl-space-3)) * 2);
   min-width: 8rem;
+}
+.sode-panels__head--chip:has(> #panel-screen[hidden]) > :is(.sode-lock__who, .sode-bar__chip-room) {
+  flex-basis: calc(var(--bl-icon-btn-w) + var(--bl-space-3));
+}
+.sode-panels__head--chip > .sode-panels__spacer {
+  flex: 1 1 0;
 }
 .sode-panels__head--chip > .sode-lock__who {
   inset: auto;
   max-width: none;
   position: relative;
+}
+:root:not([data-layout="phone"]) .sode-panels__head--chip > .sode-lock__who[hidden] {
+  display: flex;
+  visibility: hidden;
 }
 .sode-panels__head--chip .sode-lock__who-bar {
   flex: 1 1 0;
@@ -77,26 +89,43 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.sode-panels__head--chip > :is(.sode-lock__who, .sode-bar__chip-room) ~ .sode-panels__spacer {
-  flex: 0 0 0;
-}
 /* What each name in a Buttons panel's header is. Not on a phone or in a narrow window, where the names need the room. */
 .sode-panels__tag {
   display: none;
 }
+#panel-instance:not([hidden]):has(> .sode-panels__device-name) {
+  align-items: center;
+  display: flex;
+}
+.sode-panels__device-name {
+  cursor: pointer;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A word's space is between a tag and its name, as in "Signed in as", and one wide gap is between the pairs and at each
+   side of them. The empty edges of the Rename button are taken out, so the gaps that show are even. */
 @media (min-width: 720px) {
   :root:not([data-layout="phone"]) .sode-panels__head[data-sode-named] > .sode-panels__tag:not(:has(+ [hidden])) {
     display: block;
     flex: none;
-    margin: 0;
+    margin-inline: calc(var(--bl-space-9) - var(--bl-space-3)) calc(var(--bl-space-2) - var(--bl-space-3));
     white-space: nowrap;
   }
-  /* The row's gap alone is between a tag and its name: the title's own padding and the Rename button's go. */
-  :root:not([data-layout="phone"]) .sode-panels__head[data-sode-named] > .sode-panels__title {
-    padding-inline-start: 0;
+  :root:not([data-layout="phone"]) .sode-panels__head[data-sode-named] > .sode-panels__spacer {
+    margin-inline-start: calc(var(--bl-space-9) - var(--bl-space-3));
   }
-  :root:not([data-layout="phone"]) .sode-panels__head[data-sode-named] > #panel-instance {
-    margin-inline-start: calc(-1 * var(--bl-space-3));
+  :root:not([data-layout="phone"]) .sode-panels__head[data-sode-named] > .sode-panels__title {
+    padding: 0;
+  }
+  /* The name cuts itself, so the box does not cut the button's focus ring. */
+  :root:not([data-layout="phone"]) .sode-panels__head[data-sode-named] > #panel-instance:has(> .sode-panels__device-name) {
+    overflow: visible;
+  }
+  /* The icon's empty edges in its square button. */
+  :root:not([data-layout="phone"]) .sode-panels__head[data-sode-named] > #panel-instance > button {
+    margin-inline: calc(var(--bl-space-2) - (var(--bl-icon-btn-w) - var(--bl-icon-size-sm)) / 2) calc((var(--bl-icon-size-sm) - var(--bl-icon-btn-w)) / 2);
   }
 }
 /* A narrower desktop window has no room for one row, so its header wraps and cuts nothing (WCAG 1.4.10). */
@@ -327,11 +356,6 @@ body {
 :root:not([data-layout="phone"]) .sode-panels > .sode-panel__grid:not(.sode-gridpanel) {
   margin-inline: auto;
   max-width: calc((100dvh - var(--sode-panel-chrome, 6rem)) * var(--sode-cols) / var(--sode-rows));
-}
-/* The header's buttons end where that grid ends: the header keeps the room the centred grid leaves at the right.
-   panelview.js puts --sode-cols and --sode-rows on the page as well. */
-:root:not([data-layout="phone"]) .sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) > .sode-panels__head:not(.sode-bar) {
-  --sode-head-end: max(0px, (100% - min(100%, (100dvh - var(--sode-panel-chrome, 6rem)) * var(--sode-cols, 1) / var(--sode-rows, 1))) / 2);
 }
 .sode-panel__cell {
   flex-direction: column;
@@ -782,9 +806,6 @@ body {
 .sode-ov__push,
 .sode-ov__delete-set {
   min-width: 12.5rem;
-}
-.sode-ov__kbd {
-  margin-inline-start: var(--bl-space-2);
 }
 .sode-ov__kv {
   display: grid;

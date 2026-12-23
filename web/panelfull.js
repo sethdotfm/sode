@@ -86,15 +86,15 @@ export function initChrome(ui) {
     const kiosk = !!panel && kioskOf(location.hash, panel);
     ui.head.hidden = headHidden(kiosk, titleBar);
     ui.home.hidden = kiosk;
-    // The Panels link is in the header while it shows, as on the other pages. On a Buttons panel it goes after the
-    // title, on a Grid panel in ui.tools (gridpanelheadview.js). ui.toolsShown is set where that group can show with the
+    // The Panels link is in the header while it shows, as on the other pages. On a Buttons panel it goes
+    // first, on a Grid panel in ui.tools (gridpanelheadview.js). ui.toolsShown is set where that group can show with the
     // header hidden. With no header it is the fixed link at the bottom left.
     const box = ui.tools || ui.head;
     const inHead = grid && ui.toolsShown ? ui.toolsShown(kiosk) : !ui.head.hidden;
     if (inHead !== box.contains(ui.home)) {
       if (!inHead) ui.main.append(ui.home);
       else if (grid) box.append(ui.home);
-      else ui.head.querySelector('.sode-panels__spacer').before(ui.home);
+      else ui.head.prepend(ui.home);
     }
     // A Buttons panel's header holds the Lock bar after the link (lock.js dockChip).
     ui.head.classList.toggle('sode-panels__head--chip', inHead && !grid);

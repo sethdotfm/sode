@@ -1,6 +1,6 @@
 // The panels page (/panels): a list on the left, the chosen panel on the right. Calls go over /api/v1
 // with the user's session key. The server decides what a user can see and change (canEdit).
-import { $, el, icon, on } from './core.js';
+import { $, el, icon, on, setTip } from './core.js';
 import { sizeText } from './gridmodel.js';
 import { sessionFetch, jsonCall, startSession, signInAgain, onSessionKey } from './sessionkey.js';
 import { paintOnline, paintOpenNow, openNow, watchBox, MON_POLL_MS } from './panelsmon.js';
@@ -20,7 +20,7 @@ import {
   stepPanel,
   emptyText,
 } from './panelsrules.js';
-import { resultStep, mac, keyLabel } from './keys.js';
+import { resultStep, mac, keyLabel, ariaKeys } from './keys.js';
 import { openShare } from './panelshare.js';
 import { openPush } from './panelpush.js';
 import { artLeftOut, SIGN_IN_ENDED } from './panelrules.js';
@@ -150,7 +150,10 @@ function button(label, ico, cls, act, id) {
 function link(label, ico, cls, href, key) {
   const a = el('a', `bl-btn ${cls}`.trim(), icon(ico), ` ${label}`);
   a.href = href;
-  if (key) a.append(el('kbd', 'sode-ov__kbd', key));
+  if (key) {
+    setTip(a, `${label} (${keyLabel(key)})`);
+    a.setAttribute('aria-keyshortcuts', ariaKeys(key));
+  }
   return a;
 }
 
@@ -162,8 +165,8 @@ function detail(p) {
   const phone = layout() === 'phone';
   const acts = phone ? [] : actionsFor(p);
   const main = el('div', 'sode-ov__acts-main');
-  main.append(link('Launch', 'play', '', launchHref(p.id), keyLabel('mod+enter')));
-  if (acts.includes('edit')) main.append(link('Edit', 'pencil', '', editHref(p.id), keyLabel('mod+e')));
+  main.append(link('Launch', 'play', '', launchHref(p.id), 'mod+enter'));
+  if (acts.includes('edit')) main.append(link('Edit', 'pencil', '', editHref(p.id), 'mod+e'));
   if (acts.includes('copy')) main.append(button('Save a copy', 'copy', '', 'copy', p.id));
   if (acts.includes('delete')) {
     const armed = S.armed === p.id;

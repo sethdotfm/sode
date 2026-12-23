@@ -6,11 +6,21 @@ export function initName(box, rename) {
   const draw = (name, editable) => {
     box.hidden = false;
     if (!editable) return box.replaceChildren(el('span', 'bl-text-muted sode-panels__device', name));
-    const b = el('button', 'bl-btn bl-btn--ghost bl-btn--sm sode-panels__device', name, icon('text-cursor-input'));
+    const named = !!box.closest('[data-sode-named]');
+    const mark = icon('text-cursor-input');
+    const b = named
+      ? el('button', 'bl-btn bl-btn--ghost bl-btn--icon sode-panels__device', mark)
+      : el('button', 'bl-btn bl-btn--ghost bl-btn--sm sode-panels__device', name, mark);
     b.type = 'button';
     b.setAttribute('aria-label', `Instance name ${name}. Rename`);
     b.addEventListener('click', () => edit(name));
     box.replaceChildren(b);
+    if (named) {
+      // The kit's button has a tighter line, which puts text a pixel lower than the label beside it.
+      const text = el('strong', 'bl-text-strong sode-panels__device-name', name);
+      text.addEventListener('click', () => edit(name));
+      b.before(text);
+    }
     setTip(b, 'Rename');
   };
   function edit(name) {

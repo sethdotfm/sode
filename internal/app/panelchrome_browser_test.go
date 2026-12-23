@@ -58,11 +58,11 @@ func TestChromePanelHeaderChrome(t *testing.T) {
 			const home = document.querySelector('.sode-panels__head #panel-home a');
 			return sameSize && ordered && icons && !!home && home.getBoundingClientRect().right <= r[0].left;
 		})()`)
-	b.waitFor("the Panels link is an icon in the header after the title, as on the other pages",
+	b.waitFor("the Panels link is an icon in the header before the title, as on the other pages",
 		`(() => {
 			const home = document.querySelector('#panel-home a');
 			const r = home.getBoundingClientRect(), t = document.getElementById('panel-title').getBoundingClientRect();
-			return !!home.querySelector('.sode-logo') && home.getAttribute('href') === 'panels' && home.dataset.sodeTip === 'Panels' && getComputedStyle(document.getElementById('panel-home')).position === 'static' && r.left >= t.right && r.top < t.bottom && r.bottom > t.top;
+			return !!home.querySelector('.sode-logo') && home.getAttribute('href') === 'panels' && home.dataset.sodeTip === 'Panels' && getComputedStyle(document.getElementById('panel-home')).position === 'static' && r.right <= t.left && r.top < t.bottom && r.bottom > t.top;
 		})()`)
 	b.shot("chrome-buttons")
 
