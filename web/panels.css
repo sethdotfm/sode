@@ -80,6 +80,25 @@ body {
 .sode-panels__head--chip > :is(.sode-lock__who, .sode-bar__chip-room) ~ .sode-panels__spacer {
   flex: 0 0 0;
 }
+/* What each name in a Buttons panel's header is. Not on a phone or in a narrow window, where the names need the room. */
+.sode-panels__tag {
+  display: none;
+}
+@media (min-width: 720px) {
+  :root:not([data-layout="phone"]) .sode-panels__head[data-sode-named] > .sode-panels__tag:not(:has(+ [hidden])) {
+    display: block;
+    flex: none;
+    margin: 0;
+    white-space: nowrap;
+  }
+  /* The row's gap alone is between a tag and its name: the title's own padding and the Rename button's go. */
+  :root:not([data-layout="phone"]) .sode-panels__head[data-sode-named] > .sode-panels__title {
+    padding-inline-start: 0;
+  }
+  :root:not([data-layout="phone"]) .sode-panels__head[data-sode-named] > #panel-instance {
+    margin-inline-start: calc(-1 * var(--bl-space-3));
+  }
+}
 /* A narrower desktop window has no room for one row, so its header wraps and cuts nothing (WCAG 1.4.10). */
 @media (min-width: 720px) {
   /* One row at any width of the Lock chip, so a sign-in or a sign-out moves and resizes no cell: the names are cut. */
@@ -336,20 +355,38 @@ body {
   position: absolute;
   white-space: nowrap;
 }
-/* The check fills the room under the name, so it reads from afar. The empty box above takes the same room, so the name
-   stays in the middle when the check shows. */
-.sode-panel__cell > .sode-panel__mark,
-.sode-panel__cell:has(> .sode-panel__mark)::before {
-  flex: 1 1 0;
-  min-height: 0;
-  width: 100%;
+/* The check of a change that landed (panelview.js showLanded): it draws itself in the corner, stays RESULT_MS and fades. A
+   destination's Result is the same mark (paintResult). The
+   path is about 23 units long, and the negative offset draws it from its left end. At the bottom when Icon B's badge has
+   the top corner. */
+.sode-panel__mark {
+  height: clamp(1rem, 15cqi, 2.25rem);
+  inset-block-start: var(--bl-space-2);
+  inset-inline-end: var(--bl-space-2);
+  opacity: 0;
+  pointer-events: none;
+  position: absolute;
+  stroke-dasharray: 23;
+  stroke-dashoffset: -23;
+  stroke-width: 2.5;
+  transform: scale(0.8);
+  transition:
+    opacity var(--bl-motion-exit) var(--bl-ease),
+    transform var(--bl-motion-exit) var(--bl-ease),
+    stroke-dashoffset 0s var(--bl-motion-exit);
+  width: clamp(1rem, 15cqi, 2.25rem);
 }
-.sode-panel__cell > .sode-panel__mark {
-  height: auto;
-  min-height: 1em;
+.sode-panel__cell[data-landed] > .sode-panel__mark {
+  opacity: 1;
+  stroke-dashoffset: 0;
+  transform: none;
+  transition:
+    opacity var(--bl-motion-fast) var(--bl-ease),
+    transform var(--bl-motion-enter) var(--bl-ease),
+    stroke-dashoffset var(--bl-motion-enter) var(--bl-ease);
 }
-.sode-panel__cell:has(> .sode-panel__mark)::before {
-  content: "";
+.sode-panel__cell:has(.sode-panel__art-b--badge) > .sode-panel__mark {
+  inset-block: auto var(--bl-space-2);
 }
 /* A Broken or Name moved cell (panelview.js statusIcon), and a cell on a down router (paintDown). */
 .sode-panel__status-mark {
@@ -363,7 +400,7 @@ body {
 
 /* Cell states (docs/color-roles.md, Panels). Solid --bl-view is a dark rust in light that reads as failure red, so no
    cell fill passes half of it. Viewed destination: the orange tint with an orange ring. Current source: solid routed
-   green with its check mark. A staged route, its destination and its source (pending, also a preset or an Undo that
+   green, with a check for a short time after a change. A staged route, its destination and its source (pending, also a preset or an Undo that
    is staged) alike: the ring plus a fill that swells from the tint to half orange, so staged never looks routed. An idle cell keeps the kit's crosspoint fill for its role (bl-xpt--source or
    bl-xpt--dest, panelview.js). */
 .sode-panel__cell[data-s="view"] {
@@ -481,8 +518,7 @@ body {
   overflow: hidden;
   position: relative;
 }
-.sode-panel__cell small,
-.sode-panel__staged {
+.sode-panel__cell small {
   font-size: min(
     max(
       calc(var(--bl-text-xs) * var(--sode-big) * var(--panel-fs, 1) * var(--cell-fs, 1)),
@@ -510,16 +546,27 @@ body {
 .sode-panel__cell span.sode-panel__text {
   font-size: min(max(1em, calc(var(--sode-grow) * 1cqi * var(--panel-fs, 1) * var(--cell-fs, 1))), 20cqi);
 }
-/* A staged destination: the staged source is smaller than the name, and the present source above it is struck through
-   (panelview.js). Its cap is under the name's, so three long lines still fit a small cell at Scale 130. */
-.sode-panel__cell span.sode-panel__staged {
-  font-size: min(
-    max(
-      calc(var(--bl-text-sm) * var(--sode-big) * var(--panel-fs, 1) * var(--cell-fs, 1)),
-      calc(var(--sode-grow) * 0.93cqi * var(--panel-fs, 1) * var(--cell-fs, 1))
-    ),
-    17cqi
-  );
+/* A staged destination: the staged source under the present one, both the same size and centered. The arrow hangs at its
+   left, out of the centering, and the width keeps the arrow's room on both sides. */
+.sode-panel__cell > .sode-panel__staged {
+  max-inline-size: calc(100% - 2.6em);
+  position: relative;
+}
+.sode-panel__arrow {
+  align-items: center;
+  display: flex;
+  inset-block: 0;
+  inset-inline-end: 100%;
+  padding-inline-end: 0.3em;
+  position: absolute;
+}
+/* A phone's cell is too narrow for that room, so the arrow is in the line. */
+[data-layout="phone"] .sode-panel__cell > .sode-panel__staged {
+  max-inline-size: 100%;
+}
+[data-layout="phone"] .sode-panel__arrow {
+  display: inline;
+  position: static;
 }
 /* On the phone a panel of 8 columns has cells about 40 px wide, where the 14cqi and 20cqi caps give text of 4 to 6 px.
    The phone keeps the text at text-2xs or more; it breaks onto more lines in the cell's height instead. */
@@ -538,24 +585,8 @@ body {
     )
   );
 }
-[data-layout="phone"] .sode-panel__cell span.sode-panel__staged {
-  font-size: max(
-    var(--bl-text-2xs),
-    min(
-      max(
-        calc(var(--bl-text-sm) * var(--sode-big) * var(--panel-fs, 1) * var(--cell-fs, 1)),
-        calc(var(--sode-grow) * 0.93cqi * var(--panel-fs, 1) * var(--cell-fs, 1))
-      ),
-      20cqi
-    )
-  );
-}
 [data-layout="phone"] .sode-panel__cell {
   padding: var(--bl-space-1);
-}
-/* As thick as a bold stroke of the text: the font's own line is a hairline. */
-.sode-panel__replaced {
-  text-decoration: line-through 0.1em;
 }
 .sode-panel__take {
   --sode-grow: 10; /* the Take word is text-xl, about 1.6 times text-md */

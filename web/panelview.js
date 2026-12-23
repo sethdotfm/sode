@@ -1,4 +1,4 @@
-// Holds no state of its own: paintGrid is called after every change.
+// paintGrid is called after every change. The grid holds one state: the last current source it painted (showLanded).
 import { el, icon, commitLook, whyTip } from './core.js';
 import { artOf, artBOf, artBBadge, cellScale, textHidden } from './panellook.js';
 import { paintCellColor } from './cellcolor.js';
@@ -11,6 +11,9 @@ import {
   presetState,
   currentOfDestination,
   currentSource,
+  seenSource,
+  landedSource,
+  RESULT_MS,
   armed,
   resultShown,
   guardWaiting,
@@ -72,7 +75,7 @@ export function artImage(cls, art, id, lib) {
 // Replaces a cell's children apart from its artwork, and only when they differ from the last paint. So the one-second
 // redraw does not touch an idle cell.
 function fill(b, ...kids) {
-  const now = [...b.childNodes].filter((n) => n !== b._art && n !== b._status && n !== b._down);
+  const now = [...b.childNodes].filter((n) => n !== b._art && n !== b._status && n !== b._down && n !== b._mark);
   if (now.length === kids.length && now.every((n, i) => n.isEqualNode(kids[i]))) return;
   for (const n of now) n.remove();
   b.append(...kids);
@@ -141,6 +144,7 @@ export function buildGrid(host, panel, cells, onPress, hold, art) {
     if (b._art) b.append(b._art);
     b._status = statusIcon(cellStatus(panel, cell));
     if (b._status) b.append(b._status);
+    if (cell.kind === 'source' || cell.kind === 'destination') b.append((b._mark = markIcon()));
     if (textHidden(cell)) b.dataset.hideText = '1';
     b.style.gridArea = `${cell.r} / ${cell.c} / span ${cell.rs} / span ${cell.cs}`;
     if (!label) b.addEventListener('click', () => onPress(cell));
@@ -184,7 +188,24 @@ const markIcon = () => {
 function paintSource(b, cell, { st, env, names }) {
   const s = sourceState(st, cell.n, env);
   b.dataset.s = s;
-  fill(b, el('span', 'sode-panel__text', names.of(cell)), ...(s === 'current' ? [markIcon()] : []));
+  if (s === 'current') b.setAttribute('aria-current', 'true');
+  else b.removeAttribute('aria-current');
+  fill(b, el('span', 'sode-panel__text', names.of(cell)));
+}
+
+// The mark keeps its icon while it fades. aria-label is set only while it shows.
+function paintResult(b, good) {
+  const m = b._mark;
+  if (good && m.dataset.result !== good.result) {
+    m.replaceChildren(...icon(RESULT_ICON[good.result]).childNodes);
+    m.dataset.result = good.result;
+  }
+  b.toggleAttribute('data-landed', !!good);
+  m.setAttribute('aria-hidden', String(!good));
+  if (good) {
+    m.setAttribute('role', 'img');
+    m.setAttribute('aria-label', good.word);
+  }
 }
 
 function paintDestination(b, cell, { st, env, names, now }) {
@@ -193,24 +214,17 @@ function paintDestination(b, cell, { st, env, names, now }) {
   b.classList.toggle('bl-xpt--protected', env.protectedDsts.has(cell.n));
   const name = el('span', '', el('span', 'sode-panel__text', names.of(cell)));
   const shown = resultShown(st, cell.n, now);
-  const mark = shown && icon(RESULT_ICON[shown.result]);
-  // A failure is a line of its own with its words, so the name does not move. Other Results sit after the name.
-  let failed = null;
-  if (shown?.result === 'failed') {
-    failed = el('small', 'sode-panel__result sode-panel__result--failed sode-panel__text', mark, ' ', shown.text);
-  } else if (shown) {
-    mark.removeAttribute('aria-hidden');
-    mark.setAttribute('role', 'img');
-    mark.setAttribute('aria-label', shown.word);
-    name.append(' ', mark);
-    if (shown.text) name.append(' ', el('small', 'sode-panel__result sode-panel__text', shown.text));
-  }
+  // A failure is a line of its own with its words. Other Results are the mark in the corner, so the name does not move.
+  const good = shown && shown.result !== 'failed' ? shown : null;
+  const failed = shown && !good && el('small', 'sode-panel__result sode-panel__result--failed sode-panel__text', icon(RESULT_ICON.failed), ' ', shown.text);
+  paintResult(b, good);
+  if (good?.text) name.append(' ', el('small', 'sode-panel__result sode-panel__text', good.text));
   b.dataset.result = shown?.result || '';
   const cur = currentOfDestination(st, env, cell);
   const under = env.protectedDsts.has(cell.n) ? 'Protected' : cur >= 0 ? names.source(cur) : '';
   const staged = st.staged.find((x) => x.dst === cell.n);
-  const kids = [name, el('small', `sode-panel__text${staged && cur >= 0 && under !== 'Protected' ? ' sode-panel__replaced' : ''}`, under)];
-  if (staged) kids.push(el('span', 'sode-panel__staged sode-panel__text', `→ ${names.source(staged.src)}`));
+  const kids = [name, el('small', 'sode-panel__text', under)];
+  if (staged) kids.push(el('small', 'sode-panel__staged sode-panel__text', el('span', 'sode-panel__arrow', '→ '), names.source(staged.src)));
   if (failed) kids.push(failed);
   fill(b, ...kids);
 }
@@ -266,7 +280,22 @@ function takeWhy(st, env, on) {
   return 'A staged route has no levels.';
 }
 
+// The check shows on the source that a change put on the viewed destination, from here or from anywhere else. It goes
+// after RESULT_MS, or at once when the source is no longer current.
+function showLanded(grid, { st, env }) {
+  const is = seenSource(env, st);
+  const src = landedSource(grid.seen, is);
+  const moved = grid.seen?.dst !== is.dst || grid.seen?.src !== is.src;
+  grid.seen = is;
+  if (!moved) return;
+  clearTimeout(grid.landedTimer);
+  const mark = (n) => grid.cells.forEach((c, i) => c.kind === 'source' && grid.nodes[i].toggleAttribute('data-landed', n >= 0 && c.n === n));
+  mark(src);
+  if (src >= 0) grid.landedTimer = setTimeout(mark, RESULT_MS, -1);
+}
+
 export function paintGrid(grid, ctx) {
+  showLanded(grid, ctx);
   const on = armed(ctx.st, ctx.env);
   grid.cells.forEach((cell, i) => {
     const b = grid.nodes[i];

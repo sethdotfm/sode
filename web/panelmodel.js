@@ -6,7 +6,8 @@ import { navTarget } from './panelnav.js';
 import { levelsOn } from './routerlevels.js';
 import { acrossRouters, placeOf } from './routerids.js';
 
-export const RESULT_MS = 1500;
+// How long a good Result shows on its destination, and the check of a change that landed on its source.
+export const RESULT_MS = 5000;
 export const ERROR_MS = 4000;
 export const GUARD_DOUBLE_MS = 1500;
 export const GUARD_HOLD_MS = 800;
@@ -76,6 +77,12 @@ export function currentOfDestination(st, all, cell) {
 }
 
 export const currentSource = (env, st) => (st.view ? currentOfDestination(st, env, { n: st.view.dst, levels: st.view.levels }) : -1);
+
+// The current source as the last paint saw it. known: a tally came, so a first tally is not a change.
+export const seenSource = (env, st) => ({ dst: st.view?.dst ?? -1, src: currentSource(env, st), known: !!st.view && !!env.tally.get(st.view.dst)?.size });
+
+// The source that a change put on the viewed destination, or -1. Another viewed destination is not a change.
+export const landedSource = (was, is) => (was?.known && was.dst === is.dst && was.src !== is.src ? is.src : -1);
 
 // The router already has the route on every level it sends; a level with no tally yet counts as different.
 const routed = (env, x) => x.levels.every((l) => env.tally.get(x.dst)?.get(l) === x.src);
@@ -313,7 +320,9 @@ export function destinationState(st, n) {
 
 export function resultOf(st, dst, now) {
   const r = st.results[dst];
-  return r && (r.result === 'failed' || now - r.at <= RESULT_MS) ? r.result : null;
+  if (r?.result === 'failed') return r.result;
+  // A route staged since then has the cell's marks.
+  return r && now - r.at < RESULT_MS && !st.staged.some((x) => x.dst === dst) ? r.result : null;
 }
 
 const RESULT_WORD = { connected: 'Connected', already: 'Already', failed: 'Failed' };

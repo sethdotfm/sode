@@ -85,7 +85,7 @@ func TestChromePanelFullWidthFits(t *testing.T) {
 }
 
 // The header's row: the title, the Panels link and the Lock bar, one kit toolbar gap apart and on one centre line. In
-// Normal width the title starts on the grid's left edge.
+// Normal width the row starts on the grid's left edge.
 func TestChromePanelTitleLine(t *testing.T) {
 	b := startBrowser(t)
 	sim := startSim(t)
@@ -105,6 +105,7 @@ func TestChromePanelTitleLine(t *testing.T) {
 	b.waitFor("full width", `!!document.querySelector('.sode-panels--full') && !!document.querySelector('.sode-lock__who')?.offsetWidth && `+settled)
 	b.shot("full")
 	b.sameMiddle("the title is on the chip's centre line", ".sode-lock__who-bar", "#panel-title")
+	b.waitFor("Panel is before the title, and no Instance shows without a name", `(() => { const t = [...document.querySelectorAll('.sode-panels__tag')].filter((n) => n.getClientRects().length); return t.length === 1 && t[0].textContent === 'Panel' && t[0].getBoundingClientRect().right <= document.getElementById('panel-title').getBoundingClientRect().left; })()`)
 	b.sameMiddle("the row is on one centre line", "#panel-title", "#panel-home a", "#panel-full")
 	x := b.boxes("#panel-title", "#panel-home", ".sode-lock__who")
 	want := b.tokenPx("#panel-title", "--bl-space-3")
@@ -118,10 +119,10 @@ func TestChromePanelTitleLine(t *testing.T) {
 	b.waitFor("normal width", `!document.querySelector('.sode-panels--full') && `+settled)
 	b.shot("normal")
 	b.sameMiddle("the title is on the chip's centre line in Normal width", ".sode-lock__who-bar", "#panel-title")
-	b.sameLeft("the title and the grid start on one edge at 1920", "#panel-title", "#panel-grid")
+	b.sameLeft("the header and the grid start on one edge at 1920", ".sode-panels__tag", "#panel-grid")
 	sizeTo(b, 2560, 1440)
 	b.waitFor("2560x1440", `innerWidth === 2560 && `+settled)
-	b.sameLeft("the title, the instance name and the grid start on one edge", "#panel-title", "#panel-device", "#panel-grid")
+	b.sameLeft("the header, the instance name and the grid start on one edge", ".sode-panels__tag", "#panel-device", "#panel-grid")
 	b.check()
 }
 

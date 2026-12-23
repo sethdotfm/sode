@@ -1,1 +1,1 @@
-- Changed: The header of a Buttons panel has even spacing. The panel name comes first, then the instance name, the Panels link and the Lock bar, as on the other pages.
+- Changed: The header of a Buttons panel has even spacing. The panel name comes first, then the instance name, the Panels link and the Lock bar, as on the other pages. A small Panel and Instance label is before each name.

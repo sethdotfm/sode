@@ -243,6 +243,7 @@ test('a connected result clears the stage and shows a result icon for a short wh
   assert.equal(done.staged.length, 0);
   assert.equal(resultOf(done, 0, T0 + 60), 'connected');
   assert.equal(resultOf(done, 0, T0 + 50 + RESULT_MS + 1), null);
+  assert.equal(resultOf({ ...done, staged: [{ dst: 0, src: 5, levels: [1] }] }, 0, T0 + 60), null, 'a new staged route takes the marks');
   assert.equal(resultOf(done, 1, T0 + 60), null);
 });
 

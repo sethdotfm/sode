@@ -99,6 +99,7 @@ export function initChrome(ui) {
     // A Buttons panel's header holds the Lock bar after the link (lock.js dockChip).
     ui.head.classList.toggle('sode-panels__head--chip', inHead && !grid);
     emit('barMade');
+    ui.head.toggleAttribute('data-sode-named', !!panel && !grid);
     // In the header it is as small as the other header buttons.
     ui.home.firstElementChild.classList.toggle('bl-btn--sm', inHead);
     document.documentElement.toggleAttribute('data-sode-kiosk', kiosk); // hides the Lock bar too (panels.css)

@@ -1,1 +1,1 @@
-- Changed: On a Buttons panel, the check on the current source is much larger. It fills the room under the name.
+- Changed: On a Buttons panel, a check shows in the corner of a source when a change puts it on the viewed destination. The Result of a take shows in the same corner of its destination. Each goes after 5 seconds, and the source stays green.
