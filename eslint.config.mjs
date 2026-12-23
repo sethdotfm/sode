@@ -17,6 +17,7 @@ const browser = Object.fromEntries(
     'requestAnimationFrame',
     'cancelAnimationFrame',
     'queueMicrotask',
+    'reportError',
     'fetch',
     'WebSocket',
     'URL',

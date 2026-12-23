@@ -2,7 +2,7 @@
 import { $, on, S, routerData } from './core.js';
 import { newPanelActs, actsSavedNote } from './panelsrules.js';
 import { sessionFetch, jsonCall, startSession } from './sessionkey.js';
-import { namesFrom, cellNamesFrom, fixedDestsOf, artLeftOut } from './panelrules.js';
+import { namesFrom, NO_NAMES, cellNamesFrom, fixedDestsOf, artLeftOut } from './panelrules.js';
 import { defaultsBy } from './panellook.js';
 import { createGrid, cellsLost, resize, select, deselect, selectAll, rectOf, clearSelection, setAside, putBack, heldThatFit, saved } from './gridmodel.js';
 import { editorTarget, newPanel, saveBody, isDirty, menuArea, saveChord, openFailNote, editorAccess } from './editorrules.js';
@@ -56,7 +56,7 @@ export async function runEditor() {
   let focus = '';
   let open = [''];
   let list = [];
-  let names = namesFrom({});
+  let names = namesFrom(NO_NAMES);
   let routerNames = {}; // GET /names as read, for the Grid panel's list tabs
   let places = makePlaces(); // the routers of item numbers (routerids.js), from GET /routers.
   let discardAsked = ''; // the panel the user tried to leave unsaved; a second try discards.

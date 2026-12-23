@@ -13,6 +13,7 @@ import { parseLevels } from './levelview.js';
 import { stripChips } from './presetorder.js';
 import { fire, fillBoxes } from './presets.js';
 import { statusBadge, presetStatus } from './brokenview.js';
+import { onMyRights } from './editorrights.js';
 
 // The key's chip as it is now: { key, preset, ref } or null.
 export const chipAt = (key) => stripChips().find((c) => c.key === key) || null;
@@ -68,6 +69,14 @@ function chip(c) {
   return b;
 }
 
+// The person's presets come after the sign-in, before myRights.
+let known = false;
+onMyRights((rights) => {
+  if (known || !rights) return;
+  known = true;
+  renderStrips();
+});
+
 export function renderStrips() {
   const chips = stripChips();
   for (const box of document.querySelectorAll('[data-presets]')) {
@@ -78,7 +87,7 @@ export function renderStrips() {
     // The main page's strip is a section with the kit's rule and title, as History is under it. The phone keeps the kit's
     // caption.
     const head = box.closest('#patch-view') ? el('h2', 'bl-section__title sode__label', 'Presets') : el('span', 'bl-label sode__label', 'Presets');
-    const empty = el('p', 'bl-empty sode__sets-empty', el('span', 'bl-empty__msg', 'No presets yet.'));
+    const empty = el('p', 'bl-empty sode__sets-empty', el('span', 'bl-empty__msg', known ? 'No presets yet.' : '\u00a0'));
     const run = el('div', 'sode__sets-run', ...chips.map(chip));
     box.replaceChildren(head, el('div', 'sode__sets', chips.length ? run : empty, more));
   }

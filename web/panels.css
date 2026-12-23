@@ -15,6 +15,7 @@ body {
 }
 /* /panels and the editor start under their header (bar.css .sode-bar), which is out of the flow. */
 .sode-panels:is(.sode-ov, .sode-ed) {
+  position: relative; /* the header's place is worked out from this column (bar.css) */
   padding-top: calc(var(--sode-bar-h, var(--bl-toolbar-h)) + var(--bl-space-6) + var(--sode-down-h, 0px));
 }
 .sode-panel__open-panels {

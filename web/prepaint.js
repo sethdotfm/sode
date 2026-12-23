@@ -1,5 +1,5 @@
-// Classic script in <head> (blocks) so there is no flash. Every page gets the theme, scale and density. The main page
-// also gets layout, flip and Hide History; other pages pass data-only="theme".
+// Classic script in <head> (blocks) so there is no flash. Every page gets the theme, scale, density and
+// layout. The main page also gets flip and Hide History; other pages pass data-only="theme".
 // Repeats prefs.js resolve() and cachedProfile() inline; web/test/prepaint.test.mjs fails if they disagree.
 (() => {
   const root = document.documentElement;
@@ -95,11 +95,11 @@
   try {
     for (const k of ['sode-accent', 'sode-bookmarks', 'sode-preset-keys']) localStorage.removeItem(k);
   } catch {}
-  if (themeOnly) return;
   let layout = pick('sode-layout', 'layout', ['auto', 'phone', 'desktop'], 'auto');
   if (layout === 'auto') layout = matchMedia('(max-width: 700px) and (pointer: coarse)').matches ? 'phone' : 'desktop';
   root.dataset.layout = layout;
   if (layout === 'phone') root.dataset.blLayout = 'phone';
+  if (themeOnly) return;
   if (pick('sode-flip', 'flip', ['on', 'off'], 'off') === 'on') root.dataset.flip = '';
   if (pick('sode-hide-history', 'hideHistory', ['on', 'off'], 'off') === 'on') root.dataset.sodeHideHistory = '';
 })();

@@ -29,7 +29,7 @@ const ALLOW = {
   'mobile.js': { commit: 1, ok: 1, why: "the phone's Go (Take); Add while a preset adds patches" },
   'gridpopup.js': { commit: 2, ok: 1, why: "the Grid popup's Take; Add while a preset adds patches" },
   'gridpaneltake.js': { commit: 2, why: "the Grid panel's Take" },
-  'panelview.js': { commit: 2, why: 'the Take cell of a Buttons panel' },
+  'panelview.js': { commit: 3, why: 'the Take cell of a Buttons panel' },
   'editorview.js': { commit: 1, why: "the panel editor's picture of a Take cell" },
   'index.html': {
     commit: 2,

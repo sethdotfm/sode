@@ -1,0 +1,2 @@
+- Changed: moves between the main page, Panels and a panel are much faster. The browser keeps Sode's files until Sode changes, and does not ask for each one again on every page.
+- Fixed: the parts of a page no longer move or change their words while the page loads. The patch boxes stay in place. History does not say that it is empty before Sode reads it. A panel does not show "Source 10" before the real name.

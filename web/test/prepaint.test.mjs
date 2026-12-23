@@ -81,9 +81,9 @@ test('prepaint ignores a cached profile with no user or no prefs object', () => 
   }
 });
 
-test('prepaint with data-only=theme sets only the theme, scale and density', () => {
+test('prepaint with data-only=theme sets the theme, scale, density and layout, and no other pref', () => {
   const ds = run({ global: { theme: 'dark', scale: '130', density: '3', layout: 'phone', flip: true, hideHistory: true }, only: 'theme' });
-  assert.deepEqual({ ...ds }, { theme: 'dark' });
+  assert.deepEqual({ ...ds }, { theme: 'dark', layout: 'phone', blLayout: 'phone' });
   assert.deepEqual(ds.kit, { theme: 'dark', scale: '130', density: '3' });
 });
 
