@@ -4,3 +4,4 @@
 - Added: My API keys shows a command that adds Sode to Claude Code. The command asks for the key and does not hold it.
 - Fixed: The MCP address in My API keys keeps the path when Sode is behind a proxy with a path.
 - Fixed: Copy in My API keys stays in place when the result shows.
+- Fixed: The AI badge in History has a gap after the name. A long key name in My API keys wraps inside the dialog.

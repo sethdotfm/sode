@@ -85,6 +85,9 @@ func TestChromeAssistantBadgeInHistoryAndLog(t *testing.T) {
 	if got := b.eval(`[...document.querySelectorAll('#history .sode__hist-row')].map((r) => r.querySelector('.sode__hist-ai')?.textContent || 'none').join()`); got != "none,AI" {
 		t.Errorf("History badges, newest first: %v, want none,AI", got)
 	}
+	if gap := evalNum(b, `(() => { const ai = document.querySelector('#history .sode__hist-ai'), r = document.createRange(); r.selectNode(ai.previousSibling); return ai.getBoundingClientRect().left - r.getBoundingClientRect().right; })()`); gap < 2 {
+		t.Errorf("the AI badge is %.1f px from the name before it, want a gap", gap)
+	}
 	b.shot("history")
 	b.open(srv.URL + "/log")
 	const rows = `[...document.querySelectorAll('#log-rows tr')].filter((r) => /take/i.test(r.textContent) && /API/.test(r.textContent))`

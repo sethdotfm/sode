@@ -629,6 +629,9 @@
   max-height: 20rem;
   overflow-y: auto;
 }
+.sode__keys-dlg .sode__key-list {
+  margin-top: var(--bl-space-5);
+}
 .sode__key-row {
   align-items: center;
   display: flex;
