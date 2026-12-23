@@ -14,7 +14,7 @@ import (
 // drawWatch keeps each place that a part had, from its first frame on. A page's scripts come late (drawSlow), so its
 // first frames show the HTML alone.
 const drawWatch = `(() => {
-	const parts = ['.sode__box--src', '.sode__box--levels', '#patch', '#clear-all', '.sode-panels__head', '.sode-log__head', '.sode__history', '.sode-ov__find'];
+	const parts = ['#home-bar', '.sode__box--src', '.sode__box--levels', '#patch', '#clear-all', '.sode-panels__head', '.sode-log__head', '.sode__history', '.sode-ov__find'];
 	window.sodePlaces = {};
 	window.sodeWords = [];
 	const look = () => {
