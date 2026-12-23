@@ -31,7 +31,7 @@ A take from the assistant needs all of these:
 
 **Sode cannot check that it asked.** This is an instruction to the assistant, not a lock. Many AI apps can ask you before each tool call. Keep that on for `sode_take`, `sode_take_preset` and `sode_undo`.
 
-**Tie lines have one more check.** It applies to a take, a preset and an Undo that change a tie line, also when the route is on one router. Sode first gives the assistant every destination that will change, and sends nothing. It goes only when the assistant sends that answer back, and only if nothing changed in between. When Sode cannot see all that will change, it says so.
+**Tie lines have one more check.** It applies to a take, a preset and an Undo that change a tie line, also when the route is on one router. Sode first gives the assistant every destination that will change, and sends nothing. It goes only when the assistant sends that answer back, and only if nothing changed in between. When Sode cannot see all that will change, it says so. One case gets no warning: a destination that feeds only an Other route.
 
 **A panel can take, also when the assistant cannot.** An assistant can make a Public panel. Anyone with the link can then take on that panel, with no sign-in. To prevent this, an Administrator turns off Settings > Access > Panels > **Public panels allowed**.
 
