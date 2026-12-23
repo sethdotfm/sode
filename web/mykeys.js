@@ -3,9 +3,9 @@
 import { el, on, onMsg, wsSend, sentence, LINK_DOWN, showSlot } from './core.js';
 import { modal } from './modal.js';
 import { createReq, expiryFrom, keyNameProblem } from './keyrules.js';
-import { keyRow, secretNode } from './keyview.js';
+import { keyRow, secretNode, copyRow } from './keyview.js';
 import { btn, field, check } from './formbits.js';
-import { ASSISTANT_SCOPES, ASSISTANT_DEFAULT, mcpAddress, scopesProblem } from './assistantrules.js';
+import { ASSISTANT_SCOPES, ASSISTANT_DEFAULT, connectCommand, mcpAddress, scopesProblem } from './assistantrules.js';
 import { pinShow, hidePin } from './pinshow.js';
 import { focusBox } from './dialogkeys.js';
 import { tone } from './tones.js';
@@ -21,6 +21,23 @@ const list = el('div', 'sode__key-list');
 const shown = el('div');
 const note = el('div', { class: `${tone('error', 'note')} sode__keys-note`, role: 'alert' });
 const makeBtn = btn('bl-btn--ok', 'Make key');
+
+// The command for Claude Code. It shows again with a new assistant key, since that is when the user needs it.
+const address = mcpAddress(document.baseURI);
+function commandNode(id) {
+  const text = connectCommand(address);
+  return el(
+    'div',
+    'sode__secret',
+    el('span', 'bl-field__label sode__label', 'Command for Claude Code'),
+    el(
+      'span',
+      'bl-hint sode__hint',
+      'Make the key first. Then paste this command in a terminal and press Enter. The command waits for the key and does not show it. Paste the key and press Enter. On Windows, put the address and the key in the connector settings by hand.',
+    ),
+    ...copyRow(text, el('code', 'bl-code sode__command', text), { id, what: 'command' }),
+  );
+}
 
 // An assistant key (ADR 0016). The scopes go back to the strict default when the dialog closes or makes a key.
 const scopeChecks = ASSISTANT_SCOPES.map((s) => {
@@ -39,9 +56,10 @@ const scopeGroup = el(
     el(
       'span',
       'bl-hint sode__hint',
-      `Put the key and the MCP (Model Context Protocol) address ${mcpAddress(location.origin)} in the connector settings of the AI app. Do not put the key in a chat. The Take and Protect scopes also need Assistant takes in Settings > Access > API.`,
+      `Put the key and the MCP (Model Context Protocol) address ${address} in the connector settings of the AI app. Do not put the key in a chat. The Take and Protect scopes also need Assistant takes in Settings > Access > API.`,
     ),
   ),
+  commandNode('mykey-command-copy'),
 );
 const assistant = check('Assistant key (for an AI assistant)', { id: 'mykey-assistant', onChange: (on) => (scopeGroup.hidden = !on) });
 const ticked = () => scopeChecks.filter((c) => c.input.checked).map((c) => c.input.dataset.scope);
@@ -82,6 +100,7 @@ const dlg = modal({
 let isOpen = false;
 let back = null;
 let seq = 0;
+let forAssistant = false;
 let listSeq = 0;
 const say = (text) => {
   note.textContent = sentence(text);
@@ -138,6 +157,7 @@ makeBtn.addEventListener('click', () => {
   if (exp.error) return say(exp.error);
   const id = ++seq;
   if (!wsSend(createReq({ name: nameIn.value, pin: pinIn.value, expires: exp.ms, id, scopes }))) return say(LINK_DOWN);
+  forAssistant = !!scopes;
   makeBtn.disabled = true;
 });
 onMsg('keyCreateResult', (m) => {
@@ -147,7 +167,7 @@ onMsg('keyCreateResult', (m) => {
   if (!m.ok) return say(m.err);
   nameIn.value = expIn.value = '';
   resetAssistant();
-  shown.replaceChildren(secretNode(m.key));
+  shown.replaceChildren(secretNode(m.key), ...(forAssistant ? [commandNode('mykey-command-copy-new')] : []));
   load();
 });
 
