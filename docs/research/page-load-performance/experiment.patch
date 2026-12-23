@@ -1,0 +1,356 @@
+EXPERIMENT, not product code. Applies to 1157f64 with git apply. SODE_X=v|p|b|s switches the parts (internal/app/static.go); the panel page's parallel reads are always on.
+
+diff --git a/internal/app/http.go b/internal/app/http.go
+index a92fc01..1308d83 100644
+--- a/internal/app/http.go
++++ b/internal/app/http.go
+@@ -77,6 +77,12 @@ func (a *App) Handler(static fs.FS) http.Handler {
+ 			}
+ 		}
+ 	}
++	// EXPERIMENT: the files of this build. The address changes with any file, so a browser can keep each for good.
++	mux.HandleFunc("GET /_b/{build}/{name...}", func(w http.ResponseWriter, r *http.Request) {
++		if r.PathValue("build") != cached.build() || !cached.serve(immutable{w}, r, r.PathValue("name")) {
++			http.NotFound(w, r)
++		}
++	})
+ 	mux.HandleFunc("/log", page("log.html"))
+ 	// {id} is any segment; the editor's pattern is more specific, so it wins.
+ 	mux.HandleFunc("/panels", page("panels.html"))
+@@ -520,3 +526,11 @@ func (l keepAliveLn) Accept() (net.Conn, error) {
+ 	}
+ 	return c, err
+ }
++
++// EXPERIMENT
++type immutable struct{ http.ResponseWriter }
++
++func (w immutable) WriteHeader(c int) {
++	w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
++	w.ResponseWriter.WriteHeader(c)
++}
+diff --git a/internal/app/static.go b/internal/app/static.go
+index d2f6767..80e6314 100644
+--- a/internal/app/static.go
++++ b/internal/app/static.go
+@@ -8,7 +8,10 @@ import (
+ 	"io/fs"
+ 	"mime"
+ 	"net/http"
++	"os"
+ 	"path"
++	"regexp"
++	"sort"
+ 	"strings"
+ 	"sync"
+ 	"time"
+@@ -21,6 +24,9 @@ import (
+ type staticFiles struct {
+ 	fsys  fs.FS
+ 	files sync.Map // name -> *staticFile
++
++	buildOnce sync.Once
++	buildID   string
+ }
+ 
+ type staticFile struct {
+@@ -45,6 +51,10 @@ func (s *staticFiles) get(name string) *staticFile {
+ 			return
+ 		}
+ 		sum := sha256.Sum256(b)
++		if path.Ext(name) == ".html" {
++			b = s.expHTML(b)
++			sum = sha256.Sum256(b)
++		}
+ 		f.ok, f.body = true, b
+ 		f.etag = `"` + hex.EncodeToString(sum[:12]) + `"`
+ 		f.ctype = mime.TypeByExtension(path.Ext(name))
+@@ -114,3 +124,80 @@ func acceptsGzip(r *http.Request) bool {
+ 	}
+ 	return false
+ }
++
++// EXPERIMENT (page-load investigation). SODE_X holds letters:
++// v: the HTML names its files under /_b/<build>/, which never change, so the browser keeps them with no request.
++// p: the HTML lists every module of the page's import graph as modulepreload.
++// b: first paint waits until the modules have run.
++// s: a head script opens the WebSocket before the modules load (core.js takes it over).
++func expOn(c string) bool { return strings.Contains(os.Getenv("SODE_X"), c) }
++
++func (s *staticFiles) build() string {
++	s.buildOnce.Do(func() {
++		sum := sha256.New()
++		_ = fs.WalkDir(s.fsys, ".", func(name string, d fs.DirEntry, err error) error {
++			if err == nil && !d.IsDir() {
++				b, _ := fs.ReadFile(s.fsys, name)
++				sum.Write([]byte(name))
++				sum.Write(b)
++			}
++			return nil
++		})
++		s.buildID = hex.EncodeToString(sum.Sum(nil)[:6])
++	})
++	return s.buildID
++}
++
++var (
++	expAsset  = regexp.MustCompile(`(<script[^>]* src="|<link rel="stylesheet" href=")([\w./-]+)"`)
++	expModule = regexp.MustCompile(`<script type="module" src="([\w./-]+)"></script>\n?`)
++	expImport = regexp.MustCompile(`(?m)^\s*(?:import|export|\})[^;'"]*?(?:from\s*)?'\./([\w.-]+\.js)';`)
++)
++
++func (s *staticFiles) graph(entry string) []string {
++	seen := map[string]bool{entry: true}
++	for q := []string{entry}; len(q) > 0; q = q[1:] {
++		b, _ := fs.ReadFile(s.fsys, q[0])
++		for _, m := range expImport.FindAllSubmatch(b, -1) {
++			if n := string(m[1]); !seen[n] {
++				seen[n] = true
++				q = append(q, n)
++			}
++		}
++	}
++	var out []string
++	for n := range seen {
++		out = append(out, n)
++	}
++	sort.Strings(out)
++	return out
++}
++
++func (s *staticFiles) expHTML(b []byte) []byte {
++	pre := ""
++	if expOn("v") {
++		pre = "_b/" + s.build() + "/"
++	}
++	head := ""
++	if m := expModule.FindSubmatch(b); m != nil {
++		if expOn("p") {
++			for _, n := range s.graph(string(m[1])) {
++				head += `<link rel="modulepreload" href="` + pre + n + "\">\n"
++			}
++			head += `<link rel="preload" as="fetch" crossorigin="anonymous" href="` + pre + "vendor/belay-ui/icons/lucide.svg\">\n"
++			head += `<link rel="preload" as="font" type="font/ttf" crossorigin href="` + pre + "vendor/belay-ui/fonts/AtkinsonHyperlegibleNext.ttf\">\n"
++		}
++		if expOn("b") {
++			b = bytes.Replace(b, m[0], nil, 1)
++			head += `<script type="module" blocking="render" src="` + string(m[1]) + "\"></script>\n"
++		}
++	}
++	if expOn("s") {
++		b = bytes.Replace(b, []byte("<script src=\"prepaint.js\""), []byte("<script src=\"early.js\"></script>\n<script src=\"prepaint.js\""), 1)
++	}
++	b = bytes.Replace(b, []byte("</head>"), []byte(head+"</head>"), 1)
++	if pre != "" {
++		b = expAsset.ReplaceAll(b, []byte("${1}"+pre+"${2}\""))
++	}
++	return b
++}
+diff --git a/web/approvalcards.js b/web/approvalcards.js
+index 56813df..58b0b31 100644
+--- a/web/approvalcards.js
++++ b/web/approvalcards.js
+@@ -9,7 +9,7 @@ import { tone } from './tones.js';
+ {
+   const css = document.createElement('link');
+   css.rel = 'stylesheet';
+-  css.href = 'approvalcards.css';
++  css.href = new URL('approvalcards.css', import.meta.url).href;
+   document.head.append(css);
+ }
+ 
+diff --git a/web/core.js b/web/core.js
+index abd8c05..be64a73 100644
+--- a/web/core.js
++++ b/web/core.js
+@@ -366,7 +366,9 @@ function drop(ws) {
+ export function connect() {
+   const url = new URL('ws', document.baseURI);
+   url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+-  const ws = new WebSocket(url);
++  const early = globalThis.sodeEarly;
++  globalThis.sodeEarly = null;
++  const ws = early && early.ws.readyState <= 1 ? early.ws : new WebSocket(url);
+   S.ws = ws;
+   S.wsState = 'connecting';
+   emit('conn');
+@@ -397,6 +399,16 @@ export function connect() {
+     ws.lastRx = Date.now();
+     handle(JSON.parse(e.data));
+   };
++  if (early?.ws === ws && ws.readyState === WebSocket.OPEN) {
++    ws.onopen();
++    for (const e of early.kept) ws.onmessage(e);
++  } else if (early?.ws === ws) {
++    const open = ws.onopen;
++    ws.onopen = () => {
++      open();
++      for (const e of early.kept) ws.onmessage(e);
++    };
++  }
+ }
+ 
+ export function wsSend(m) {
+diff --git a/web/early.js b/web/early.js
+new file mode 100644
+index 0000000..dbccdab
+--- /dev/null
++++ b/web/early.js
+@@ -0,0 +1,9 @@
++// EXPERIMENT: opens the WebSocket while the modules load, and keeps what comes until core.js takes it over.
++(() => {
++  const url = new URL('ws', document.baseURI);
++  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
++  const ws = new WebSocket(url);
++  const kept = [];
++  ws.onmessage = (e) => kept.push(e);
++  globalThis.sodeEarly = { ws, kept };
++})();
+diff --git a/web/lock.js b/web/lock.js
+index af7ad6b..d81eee6 100644
+--- a/web/lock.js
++++ b/web/lock.js
+@@ -74,7 +74,7 @@ const page = pageType(location.pathname);
+ {
+   const css = document.createElement('link');
+   css.rel = 'stylesheet';
+-  css.href = 'lock.css';
++  css.href = new URL('lock.css', import.meta.url).href;
+   document.head.append(css);
+ }
+ 
+diff --git a/web/panelrun.js b/web/panelrun.js
+index 74bf674..7402f5a 100644
+--- a/web/panelrun.js
++++ b/web/panelrun.js
+@@ -48,6 +48,7 @@ function takeKey() {
+   return `panel-${Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('')}`;
+ }
+ 
++const FAST = new URLSearchParams(location.search).get('x') !== '0'; // EXPERIMENT
+ const endedCode = (code) => code === 'key_revoked' || code === 'key_expired';
+ 
+ // Returns { stop, show } at once; stop ends every timer, for an embedded run that goes away. show(patch) draws the
+@@ -69,6 +70,7 @@ function makeDoor(seg, ui, embedded, given, run) {
+   const d = { ended: false, id: seg, instance: '', key: null, keyIsPublic: false, stored: false, linked: false, keyless: null, backTimer: 0 };
+   // The routers in the order of GET /routers, for item numbers (routerids.js). Read one time, before the panel.
+   d.places = makePlaces();
++  d.early = new Map(); // EXPERIMENT
+   let placesRead = false;
+   // lock.js drops the page lock's PIN pad for a Public panel, never for the editor's live test.
+   d.tellLock = (on) => embedded || emit('publicPanel', { on });
+@@ -123,6 +125,11 @@ function makeDoor(seg, ui, embedded, given, run) {
+     if (d.stored) key = storedKey(seg);
+     // The page cannot read the mode without a key, so with none it asks whether the panel is Public before a session.
+     if (!key && !embedded) {
++      // EXPERIMENT: the session key is asked for at the same time as the Public ask, not after it.
++      if (FAST) {
++        nameSessionKey(`Panel ${seg}`);
++        startSession();
++      }
+       key = await askPublicAtOpen(seg);
+       if (d.ended) return null;
+       d.keyIsPublic = !!key;
+@@ -152,11 +159,16 @@ function makeDoor(seg, ui, embedded, given, run) {
+ 
+     for (;;) {
+       try {
++        // EXPERIMENT: the router list, the panel and the first poll's reads go out together.
++        const together = FAST ? d.callJSON(`api/v1/panels/${seg}`) : null;
++        together?.catch(() => {});
++        if (FAST && !embedded) for (const p of ['tally', 'protected', 'names', 'presets', 'status']) d.early.set(`api/v1/${p}`, d.callJSON(`api/v1/${p}`));
++        for (const p of d.early.values()) p.catch(() => {});
+         if (!placesRead) {
+           const r = await d.callJSON('api/v1/routers').catch(() => null);
+           if (r?.routers) [d.places, placesRead] = [makePlaces(r.routers), true];
+         }
+-        const read = await d.callJSON(`api/v1/panels/${seg}`);
++        const read = await (together || d.callJSON(`api/v1/panels/${seg}`));
+         if (d.ended) return null;
+         // Without the router list, an item of another router would read and take as the first router's. The panel
+         // read comes first, so a refused key still gets its own note.
+@@ -274,6 +286,12 @@ function tallyFeed({ door, body, ui, rights, used, showOffline, onFail }) {
+     return used().some((p) => l.routers?.find((r) => r.uid === door.places.uid(p))?.routerUp);
+   };
+   const shownData = (nm) => ({ tally: tallyOf(feed.shown, parts('tally')), prot: protOf(prot, parts('prot')), nm });
++  // EXPERIMENT: the first poll takes the reads that went out with the panel.
++  const callJSON = (path) => {
++    const e = door.early.get(path);
++    door.early.delete(path);
++    return e || door.callJSON(path);
++  };
+   async function poll() {
+     if (door.ended) return;
+     if (polling) {
+@@ -289,18 +307,17 @@ function tallyFeed({ door, body, ui, rights, used, showOffline, onFail }) {
+       const wantNames = Date.now() - namesAt > NAMES_MS;
+       const rest = others();
+       const [tally, p, nm, pr, l, read] = await Promise.all([
+-        readTally ? door.callJSON(`api/v1/tally${q(0)}`) : null,
+-        door.callJSON(`api/v1/protected${q(0)}`),
+-        wantNames ? door.callJSON(`api/v1/names${q(0)}`) : null,
++        readTally ? callJSON(`api/v1/tally${q(0)}`) : null,
++        callJSON(`api/v1/protected${q(0)}`),
++        wantNames ? callJSON(`api/v1/names${q(0)}`) : null,
+         // A key without the presets scope gets 403: its Preset cells then show as unavailable.
+         wantNames
+-          ? door
+-              .callJSON('api/v1/presets')
++          ? callJSON('api/v1/presets')
+               .then((r) => presetsIn(r, door.places))
+               .catch(() => ({}))
+           : null,
+         // A key without the status scope gets 403: the router link is then unknown, not down.
+-        door.callJSON('api/v1/status').catch((e) => {
++        callJSON('api/v1/status').catch((e) => {
+           if (e.status === undefined || e.status >= 500) throw e;
+           return null;
+         }),
+@@ -417,7 +434,8 @@ async function start(seg, { ui = pageUi(), call: given, embedded = !!given, page
+     clearTimeout(door.backTimer);
+   };
+ 
+-  if (!embedded) await waitForSode(ui, () => door.ended);
++  // EXPERIMENT: no wait for healthz before the first call. A real fix keeps the Offline cover for a failed first call.
++  if (!embedded && !FAST) await waitForSode(ui, () => door.ended);
+   let panel = await door.open();
+   if (!panel) return;
+   const { call, id } = door;
+diff --git a/web/sprite.js b/web/sprite.js
+index d0c22b0..c767510 100644
+--- a/web/sprite.js
++++ b/web/sprite.js
+@@ -3,8 +3,8 @@
+ // major GC. So a panel that redrew a tick each second climbed past 4 GB (TestChromeRunPageHoldsNoMemory). Imports nothing.
+ // A `sode-` name comes from sodeicons.svg, the owner-approved Sode-owned icons (AGENTS.md); all others from Lucide.
+ 
+-const SPRITE = 'vendor/belay-ui/icons/lucide.svg';
+-const OWN_SPRITE = 'sodeicons.svg';
++const SPRITE = new URL('vendor/belay-ui/icons/lucide.svg', import.meta.url).href;
++const OWN_SPRITE = new URL('sodeicons.svg', import.meta.url).href;
+ const OWN = 'sode-';
+ const NS = 'http://www.w3.org/2000/svg';
+ const PREFIX = 'bl-i-'; // the page's own ids never collide with an icon name
+diff --git a/web/sw.js b/web/sw.js
+index a483bae..90cc4a2 100644
+--- a/web/sw.js
++++ b/web/sw.js
+@@ -19,6 +19,7 @@ function shellKind(path, method) {
+   if (method !== 'GET') return '';
+   if (path === '' || /^panels\/?$/.test(path) || /^panels\/[^/]+$/.test(path)) return 'page';
+   if (/^(api\/|ws$|healthz$|sw\.js$)/.test(path)) return '';
++  if (/^_b\//.test(path)) return 'kept'; // EXPERIMENT
+   if (/^vendor\/[\w./-]+$/.test(path) || /^[\w-]+\.(js|css|svg|png|woff2)$/.test(path)) return 'file';
+   return '';
+ }
+@@ -93,5 +94,10 @@ self.addEventListener('activate', (e) => {
+ self.addEventListener('fetch', (e) => {
+   const kind = kindOf(e.request.url, e.request.method, scope());
+   if (!kind) return;
++  // EXPERIMENT: a file of a build never changes, so the kept copy answers first.
++  if (kind === 'kept')
++    return e.respondWith(
++      caches.open(CACHE).then((c) => c.match(e.request, { ignoreVary: true }).then((hit) => hit || fetch(e.request).then((r) => (r.ok && e.waitUntil(c.put(e.request, r.clone())), r)))),
++    );
+   e.respondWith(networkFirst(e.request, cacheKey(e.request.url, kind), (p) => e.waitUntil(p)));
+ });
