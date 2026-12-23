@@ -27,39 +27,58 @@ body {
   flex-wrap: wrap;
   gap: var(--bl-space-4);
 }
-/* lock.css fixes the Lock bar top left, over the page, so it adds no height. It sits beside the header row (bar bottom
-   = the page's top padding plus one control), never over the grid: the header clears its width (--sode-who-w, set by
-   lockchip.js). Keep in step with .sode-lock__who and its bar; a kiosk hides it. */
-[data-sode-chip]:not([data-layout="phone"], [data-sode-kiosk]) .sode-panels__head:not(.sode-bar) {
+/* On a Grid panel lock.css fixes the Lock bar top left, over the page, so its header clears the bar's width (--sode-who-w,
+   set by lockchip.js). A Buttons panel holds the bar in its header (below); a kiosk hides it.
+   :where, so gridpanel.css can override it. */
+[data-sode-chip]:not([data-layout="phone"], [data-sode-kiosk]) :where(.sode-panels:has(.sode-gridpanel)) .sode-panels__head:not(.sode-bar) {
   padding-inline-start: calc(var(--sode-who-w, 0px) + var(--bl-space-4));
 }
-/* A Buttons panel page pads its header only by what the chip covers, so the title starts on the grid's edge when the
-   chip is outside the page's column. --sode-panel-x is the left of the page's content: the centred --sode-page-w column plus
-   its padding, or the Full width padding. The chip's right edge is its left (lock.css) plus --sode-who-w. */
+/* --sode-panel-x is the left of a Buttons panel page's content: the centred --sode-page-w column plus its padding, or the
+   Full width padding. */
 .sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) {
   --sode-panel-x: max(var(--bl-space-8), (100vw - var(--sode-page-w)) / 2 + var(--bl-space-8));
 }
 .sode-panels--full:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) {
   --sode-panel-x: var(--bl-space-3);
 }
-[data-sode-chip]:not([data-layout="phone"], [data-sode-kiosk]) .sode-panels:not(:has(.sode-gridpanel)) > .sode-panels__head:not(.sode-bar) {
-  --sode-head-start: max(0px, var(--bl-space-5) + var(--sode-who-w, 0px) + var(--bl-space-4) - var(--sode-panel-x));
-}
-/* The header row has the chip's top and height, so the title is on the chip's centre line (lock.css .sode-lock__who). */
 :root:not([data-layout="phone"]) .sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) {
   padding-top: calc(var(--bl-space-4) + var(--sode-down-h, 0px));
 }
-:root:not([data-layout="phone"]) .sode-panels:not(:has(.sode-gridpanel)) > .sode-panels__head:not(.sode-bar) {
-  min-height: calc(var(--bl-control-h-sm) + var(--bl-space-2) * 2);
-}
-/* A Buttons panel page's header spans the window from its top, as the page header of the other pages does (bar.css),
-   with the Lock bar inside it. Its content keeps its place: the margins take the box out to the window and the padding
-   adds the same back. */
+/* A Buttons panel page's header spans the window from its top, as the page header of the other pages does (bar.css). The
+   margins take the box out to the window and the padding adds the same back. The title starts on the page's content
+   edge, and never nearer to the window than the kit toolbar's own padding. */
 :root:not([data-layout="phone"]) .sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) > .sode-panels__head:not(.sode-bar) {
+  gap: var(--bl-space-3);
   margin: calc(-1 * var(--bl-space-4)) calc(-1 * var(--sode-panel-x)) 0;
-  min-height: calc(var(--bl-control-h-sm) + var(--bl-space-2) * 2 + var(--bl-space-4));
-  padding-inline: calc(var(--sode-panel-x) + var(--sode-head-start, var(--bl-space-5))) calc(var(--sode-panel-x) + var(--sode-head-end, var(--bl-space-5)));
-  padding-top: calc(var(--bl-space-2) + var(--bl-space-4));
+  padding-inline: max(var(--sode-panel-x), var(--bl-space-5)) calc(var(--sode-panel-x) + var(--sode-head-end, var(--bl-space-5)));
+}
+.sode-panels__head--chip > :is(.sode-panels__title, .sode-panels__home) {
+  margin: 0;
+}
+/* The Lock bar is in the row after the Panels link (lock.js dockChip), and it takes the row's free width. So a sign-in, a
+   sign-out or a longer user name moves nothing beside it: the name is cut. The empty box keeps its place under a Lock. */
+.sode-panels__head--chip > :is(.sode-lock__who, .sode-bar__chip-room) {
+  flex: 1 1 0;
+  min-width: 8rem;
+}
+.sode-panels__head--chip > .sode-lock__who {
+  inset: auto;
+  max-width: none;
+  position: relative;
+}
+.sode-panels__head--chip .sode-lock__who-bar {
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+}
+.sode-panels__head--chip .sode-lock__who-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sode-panels__head--chip > :is(.sode-lock__who, .sode-bar__chip-room) ~ .sode-panels__spacer {
+  flex: 0 0 0;
 }
 /* A narrower desktop window has no room for one row, so its header wraps and cuts nothing (WCAG 1.4.10). */
 @media (min-width: 720px) {
@@ -73,9 +92,9 @@ body {
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  /* The user name has one width on a panel page, also with nobody signed in, so a sign-in or a sign-out moves nothing in
-     the header beside the Lock bar. */
-  :root:not([data-layout="phone"]) body:has(> .sode-panels:not(.sode-ov, .sode-ed)) .sode-lock__who-name {
+  /* The user name has one width on a Grid panel page, also with nobody signed in, so a sign-in or a sign-out moves nothing
+     in the header beside the Lock bar. */
+  :root:not([data-layout="phone"]) body:has(> .sode-panels .sode-gridpanel) .sode-lock__who-name {
     display: block;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -317,11 +336,20 @@ body {
   position: absolute;
   white-space: nowrap;
 }
-.sode-panel__mark {
-  inset-block-end: var(--bl-space-2);
-  inset-inline: 0;
-  margin-inline: auto;
-  position: absolute;
+/* The check fills the room under the name, so it reads from afar. The empty box above takes the same room, so the name
+   stays in the middle when the check shows. */
+.sode-panel__cell > .sode-panel__mark,
+.sode-panel__cell:has(> .sode-panel__mark)::before {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+}
+.sode-panel__cell > .sode-panel__mark {
+  height: auto;
+  min-height: 1em;
+}
+.sode-panel__cell:has(> .sode-panel__mark)::before {
+  content: "";
 }
 /* A Broken or Name moved cell (panelview.js statusIcon), and a cell on a down router (paintDown). */
 .sode-panel__status-mark {
@@ -2139,17 +2167,4 @@ body {
 .sode-ed__menu[data-away] {
   pointer-events: none;
   visibility: hidden;
-}
-
-/* A Buttons panel page in a narrow window (320 px at Scale 150): the Lock chip leaves no room beside it, so the header
-   row goes under the chip, on the page's left edge. A container query's rem is the root's, so the step follows the
-   Scale. Keep the top in step with the header's padding and the chip's height above (lock.css .sode-lock__who-bar). */
-.sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) {
-  container: sode-panelpage / inline-size;
-}
-@container sode-panelpage (max-width: 30rem) {
-  [data-sode-chip]:not([data-layout="phone"], [data-sode-kiosk]) .sode-panels:not(:has(.sode-gridpanel)) > .sode-panels__head:not(.sode-bar) {
-    --sode-head-start: var(--bl-space-5);
-    padding-top: calc(var(--bl-space-2) * 3 + var(--bl-space-4) + var(--bl-control-h-sm) + var(--bl-space-3));
-  }
 }

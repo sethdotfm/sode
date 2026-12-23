@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { kioskNow, headHidden, leavesKiosk, fullscreenWords, kioskWords } from '../panelchromerules.js';
+import { headHidden, fullscreenWords, withKiosk } from '../panelchromerules.js';
 
-test('a press on the Kiosk button wins over the panel setting and the link; none follows them', () => {
-  assert.equal(kioskNow(null, true), true);
-  assert.equal(kioskNow(null, false), false);
-  assert.equal(kioskNow(true, false), true);
-  assert.equal(kioskNow(false, true), false);
+test('the Kiosk button adds its flag to the address and keeps the rest', () => {
+  assert.equal(withKiosk(''), '#kiosk=1');
+  assert.equal(withKiosk('#'), '#kiosk=1');
+  assert.equal(withKiosk('#key=abc'), '#key=abc&kiosk=1');
+  assert.equal(withKiosk('#kiosk=1&x=2'), '#kiosk=1&x=2');
+  assert.equal(withKiosk('#kiosk=0'), '#kiosk=0&kiosk=1');
 });
 
 test('the header hides for a kiosk or a panel without a title bar', () => {
@@ -15,16 +16,7 @@ test('the header hides for a kiosk or a panel without a title bar', () => {
   assert.equal(headHidden(false, false), true);
 });
 
-test('Escape leaves a kiosk unless something already took the key', () => {
-  assert.equal(leavesKiosk({ key: 'Escape', defaultPrevented: false }, true), true);
-  assert.equal(leavesKiosk({ key: 'Escape', defaultPrevented: true }, true), false);
-  assert.equal(leavesKiosk({ key: 'Escape', defaultPrevented: false }, false), false);
-  assert.equal(leavesKiosk({ key: 'Enter', defaultPrevented: false }, true), false);
-});
-
 test('the buttons name what the next press does', () => {
   assert.deepEqual(fullscreenWords(false), { icon: 'maximize', label: 'Full screen' });
   assert.deepEqual(fullscreenWords(true), { icon: 'minimize', label: 'Leave full screen' });
-  assert.deepEqual(kioskWords(false), { icon: 'monitor', label: 'Kiosk mode' });
-  assert.deepEqual(kioskWords(true), { icon: 'monitor-off', label: 'Leave kiosk mode' });
 });

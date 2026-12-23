@@ -1,0 +1,1 @@
+- Changed: On a Buttons panel, the check on the current source is much larger. It fills the room under the name.

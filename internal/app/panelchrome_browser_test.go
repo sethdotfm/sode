@@ -70,14 +70,21 @@ func TestChromePanelHeaderChrome(t *testing.T) {
 	b.waitFor("Kiosk hides the header and the Panels link",
 		kiosk+` && document.querySelector('.sode-panels__head').getClientRects().length === 0 && document.getElementById('panel-home').getClientRects().length === 0 && document.querySelector('.sode-lock__who').getClientRects().length === 0`)
 	b.shot("chrome-kiosk")
-	pressEsc()
-	b.waitFor("Esc leaves the kiosk", `!(`+kiosk+`) && document.querySelector('.sode-panels__head').getClientRects().length > 0 && document.getElementById('panel-home').getClientRects().length > 0`)
-
-	b.open(srv.URL + "/panels/" + id + "#kiosk=1")
-	b.eval(`location.reload(); true`)
-	b.waitFor("link kiosk is on", kiosk+` && document.querySelectorAll('.sode-panel__cell').length > 0`)
-	pressEsc()
-	b.waitFor("Esc leaves the link's kiosk", `!(`+kiosk+`) && document.querySelector('.sode-panels__head').getClientRects().length > 0`)
+	b.waitFor("the button puts the flag in the address", `location.hash === '#kiosk=1' && location.pathname.startsWith('/panels/')`)
+	stays := func(what string) {
+		pressEsc()
+		// Two frames, so a handler of the key has painted.
+		b.eval(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))`)
+		if on, _ := b.eval(kiosk).(bool); !on {
+			t.Errorf("Esc left kiosk mode after %s", what)
+		}
+	}
+	stays("a press on the button")
+	b.eval(`window.__old = true; location.reload(); true`)
+	b.waitFor("a reload keeps kiosk mode", `!window.__old && `+kiosk+` && document.querySelectorAll('.sode-panel__cell').length > 0`)
+	stays("a reload")
+	b.eval(`location.hash = ''; true`)
+	b.waitFor("without the flag the header is back", `!(`+kiosk+`) && document.querySelector('.sode-panels__head').getClientRects().length > 0 && document.getElementById('panel-home').getClientRects().length > 0 && !!document.querySelector('.sode-panels__head > .sode-lock__who')?.getClientRects().length`)
 
 	// A browser grants full screen only after a user gesture, which a plain script click is not.
 	b.call("Runtime.evaluate", map[string]any{"expression": `document.getElementById('panel-screen').click()`, "userGesture": true})

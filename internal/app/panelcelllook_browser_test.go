@@ -45,3 +45,37 @@ func TestChromePanelCellLook(t *testing.T) {
 	}
 	b.check()
 }
+
+// The current source's check is large, clears the name, stays in the cell, and does not move the name.
+func TestChromePanelCurrentCheckIsLarge(t *testing.T) {
+	b := startBrowser(t)
+	sim := startSim(t)
+	a := simApp(t, sim)
+	srv := seamServer(t, a)
+	ana := userKey(t, a, "Ana")
+	id := makePanel(t, a, ana, fmt.Sprintf(`{"name":"Check panel","rows":2,"cols":4,"cells":[
+		{"r":1,"c":1,"kind":"destination","n":%d},{"r":1,"c":2,"kind":"source","n":%d},
+		{"r":1,"c":3,"cs":2,"kind":"source","n":%d},
+		{"r":2,"c":1,"kind":"source","n":%d,"caption":"Long camera name on three lines"},{"r":2,"c":4,"kind":"take"}]}`, simDst, simDst, simDst, simDst))
+	waitNamesAndTally(t, a, ana)
+
+	sizeTo(b, 1920, 1080)
+	b.open(srv.URL + "/panels/" + id)
+	signInOnPad(b)
+	b.waitFor("the lock screen goes", `!document.documentElement.dataset.sodeLock`)
+	b.waitFor("the grid is drawn", `document.querySelector('.sode-panel__cell--destination span')?.textContent === 'DSM1' && `+settledJS)
+	const tops = `[...document.querySelectorAll('.sode-panel__cell--source > .sode-panel__text')].map((n) => n.getBoundingClientRect().top)`
+	b.eval(`window.nameTops = ` + tops + `; document.querySelector('.sode-panel__cell--destination').click(); true`)
+	b.waitFor("three checks show", `document.querySelectorAll('.sode-panel__mark').length === 3 && `+settledJS)
+	b.shot("check")
+	b.waitFor("the names did not move", tops+`.every((y, i) => Math.abs(y - window.nameTops[i]) < 1)`)
+	const clear = `[...document.querySelectorAll('.sode-panel__mark')].every((m) => {
+		const r = m.getBoundingClientRect(), c = m.parentElement.getBoundingClientRect(), n = m.parentElement.querySelector('.sode-panel__text').getBoundingClientRect();
+		return r.height > 0 && r.top >= n.bottom - 1 && r.bottom <= c.bottom + 1; })`
+	b.waitFor("each check is under its name and in its cell", clear)
+	b.waitFor("the check is a quarter of the cell or more", `(() => { const m = document.querySelector('.sode-panel__mark'); return m.getBoundingClientRect().height >= m.parentElement.clientHeight / 4; })()`)
+	sizeTo(b, 390, 844)
+	b.waitFor("the checks clear the names on a phone", clear+` && `+settledJS)
+	b.shot("check-phone")
+	b.check()
+}

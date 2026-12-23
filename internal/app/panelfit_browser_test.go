@@ -84,8 +84,8 @@ func TestChromePanelFullWidthFits(t *testing.T) {
 	b.check()
 }
 
-// The panel title is on the Lock chip's centre line. In Full width it clears the chip by one space-4. In Normal width it
-// starts on the grid's left edge when the chip is outside the page's column.
+// The header's row: the title, the Panels link and the Lock bar, one kit toolbar gap apart and on one centre line. In
+// Normal width the title starts on the grid's left edge.
 func TestChromePanelTitleLine(t *testing.T) {
 	b := startBrowser(t)
 	sim := startSim(t)
@@ -105,21 +105,20 @@ func TestChromePanelTitleLine(t *testing.T) {
 	b.waitFor("full width", `!!document.querySelector('.sode-panels--full') && !!document.querySelector('.sode-lock__who')?.offsetWidth && `+settled)
 	b.shot("full")
 	b.sameMiddle("the title is on the chip's centre line", ".sode-lock__who-bar", "#panel-title")
-	// --sode-who-w is the chip's width rounded up, so the gap is space-4 plus less than 1 px.
-	x := b.boxes(".sode-lock__who", "#panel-title")
-	if gap, want := x[1].Left-x[0].Right, b.tokenPx("#panel-title", "--bl-space-4"); gap < want-layoutTol || gap > want+1 {
-		t.Errorf("the title is %.2f px from the chip, want %.2f", gap, want)
+	b.sameMiddle("the row is on one centre line", "#panel-title", "#panel-home a", "#panel-full")
+	x := b.boxes("#panel-title", "#panel-home", ".sode-lock__who")
+	want := b.tokenPx("#panel-title", "--bl-space-3")
+	for i, what := range []string{"the title and the Panels link", "the Panels link and the Lock bar"} {
+		if gap := x[i+1].Left - x[i].Right; gap < want-layoutTol || gap > want+layoutTol {
+			t.Errorf("%s are %.2f px apart, want %.2f", what, gap, want)
+		}
 	}
 
 	b.eval(`document.getElementById('panel-full').click(); true`)
 	b.waitFor("normal width", `!document.querySelector('.sode-panels--full') && `+settled)
 	b.shot("normal")
 	b.sameMiddle("the title is on the chip's centre line in Normal width", ".sode-lock__who-bar", "#panel-title")
-	// At 1920 px the chip reaches into the column, so the title moves only by what space-4 from the chip needs.
-	x = b.boxes(".sode-lock__who", "#panel-title", "#panel-grid")
-	if clear := x[0].Right + b.tokenPx("#panel-title", "--bl-space-4"); x[1].Left < clear-layoutTol || x[1].Left > max(x[2].Left, clear)+1 {
-		t.Errorf("Normal width at 1920: the title starts at %.2f, the chip ends at %.2f and the grid starts at %.2f", x[1].Left, x[0].Right, x[2].Left)
-	}
+	b.sameLeft("the title and the grid start on one edge at 1920", "#panel-title", "#panel-grid")
 	sizeTo(b, 2560, 1440)
 	b.waitFor("2560x1440", `innerWidth === 2560 && `+settled)
 	b.sameLeft("the title, the instance name and the grid start on one edge", "#panel-title", "#panel-device", "#panel-grid")
