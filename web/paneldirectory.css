@@ -14,10 +14,6 @@
   gap: var(--bl-space-2);
   min-width: 0;
 }
-/* Under the picture and the name, over the width of the row. */
-.sode-ov__item > .sode-ptags {
-  grid-column: 1 / -1;
-}
 .sode-pub__top {
   align-items: center;
   display: flex;

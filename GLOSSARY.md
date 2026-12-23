@@ -370,7 +370,7 @@ The page at `/panels/public`, shown as Public panels. It lists the Public panels
 A panel setting, off by default, that leaves a Public panel out of the public directory. The panel's plain link still opens it.
 
 **Panel chip**:
-A built-in property of a panel that Sode reads from its settings, such as Kiosk mode or Stays awake. The panels page and the public directory show it on each panel and use it to filter the list. Users cannot make their own.
+A built-in property of a panel that Sode reads from its settings, such as Kiosk mode or Stays awake. The panels page and the public directory show it on a panel and use it to filter the list. Users cannot make their own.
 
 **Authentication mode**:
 Which of those a panel uses: User (Session mode), API, Both or Public. The editor's Access tab sets it, `acts` carries it over the API, and the panels list still calls it Acts as.

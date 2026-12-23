@@ -99,12 +99,11 @@ func TestChromePublicDirectory(t *testing.T) {
 }
 
 func TestChromePanelChips(t *testing.T) {
-	b, _, url, _, ids := directoryBrowser(t, 0)
+	b, _, url, _, _ := directoryBrowser(t, 0)
 	b.open(url + "/panels")
 	b.signInAna()
 	all := `'Backstage|Desk|Lobby|Studio wall|Truck'`
 	b.waitFor("the panels", listNames+` === `+all)
-	b.waitFor("the tags of a row", `[...document.querySelectorAll('[data-id="`+ids["Truck"]+`"].sode-ov__item .bl-badge')].map((x) => x.textContent).join() === 'Kiosk mode,Full screen'`)
 	chip := func(id string) string { return `document.querySelector('#panels-chips [data-chip="` + id + `"]')` }
 	title := `document.querySelector('#panels-detail h1')?.firstChild.textContent`
 	b.waitFor("the first panel is open", title+` === 'Backstage'`)
@@ -114,6 +113,7 @@ func TestChromePanelChips(t *testing.T) {
 	b.eval(`document.getElementById('panels-find').focus(); true`)
 	b.key("ArrowDown", "ArrowDown", 40, "")
 	b.waitFor("a step goes to the first shown panel", title+` === 'Truck'`)
+	b.waitFor("the tags of the open panel", `[...document.querySelectorAll('#panels-detail .sode-ov__big .bl-badge')].map((x) => x.textContent).join() === 'Kiosk mode,Full screen'`)
 	b.eval(chip("fullscreen") + `.click(); ` + chip("kiosk") + `.click(); true`)
 	b.waitFor("Kiosk mode", listNames+` === 'Desk|Studio wall|Truck'`)
 	b.eval(chip("fullscreen") + `.click(); ` + chip("wake") + `.click(); true`)

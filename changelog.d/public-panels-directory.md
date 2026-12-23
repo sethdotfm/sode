@@ -1,4 +1,4 @@
 - Added: The Public panels page at `/panels/public`. It lists the Public panels as tiles, and a click opens the panel. It needs no sign-in, also when the Panel pages lock is on. After this upgrade it lists every Public panel that you have now. To leave one out, use Hide from public directory.
 - Added: Hide from public directory, a panel setting on the panel editor's Access tab. It is off by default. The panel's plain link still opens a hidden panel.
-- Added: Chips on the panels page and the Public panels page for Kiosk mode, Full screen, Landscape, Stays awake, Instant and Grid panel. Each panel shows its own, and a press on a chip filters the list.
+- Added: Chips on the panels page and the Public panels page for Kiosk mode, Full screen, Landscape, Stays awake, Instant and Grid panel. The open panel and each public tile show their own, and a press on a chip filters the list.
 - Changed: `public` is now a reserved short name. A panel that has it loses it at the upgrade. The panel stays, and its link by id still opens it. Give it a new short name in the panel editor.

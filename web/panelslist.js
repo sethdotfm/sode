@@ -74,7 +74,7 @@ function row(p) {
   );
   const badge = statusBadge(panelStatus(p));
   if (badge) who.append(badge);
-  b.append(thumb(p, true), who, online, panelTags(p) || '');
+  b.append(thumb(p, true), who, online);
   return b;
 }
 
@@ -159,7 +159,7 @@ function detail(p) {
     el(
       'div',
       'sode-ov__big',
-      el('div', '', thumb(p), el('p', 'bl-hint', isGridPanel(p) ? gridSize(p) : sizeText(p.rows, p.cols))),
+      el('div', '', thumb(p), el('p', 'bl-hint', isGridPanel(p) ? gridSize(p) : sizeText(p.rows, p.cols)), panelTags(p)),
       el(
         'div',
         'sode-ov__pane',
