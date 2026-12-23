@@ -13,3 +13,17 @@ Sode speaks the Model Context Protocol at `POST /api/v1/mcp`, so a person adds S
 Considered: a separate program beside the AI app that calls the API. It is one more thing to install and keep at the same version. Also considered: a skill file alone, with curl. It gives the assistant the user's full key. Also considered: capping a new panel client's scopes at the scopes of the key that made it. Then the director panel cannot route until the user gives the assistant `take`, which the owner did not want.
 
 Consequences: an assistant key dies with its user's PIN, like any user's key (ADR 0003). The key goes into the AI app's connector settings, never into a chat. A link that the assistant gives uses the address that the AI app called. When Sode is open as localhost, the assistant must ask for the address that phones use.
+
+## Addendum (2026-12-23): Tools for large routers
+
+On two routers of 2500 sources and 750 destinations, the answer with all names was about 96 KB and the tally was about 411 KB. An AI app cut them, so the assistant could not find an item. These rules replace "Each tool sends one call".
+
+- A tool can send more than one call to the API, all with the same key. Each call has the scope check, Rights and rate limit of its route, and each counts toward the rate limit. The tools still add no permission.
+- A tool finds, joins and cuts only what the routes answered to its key. It never reads the state of Sode. So an item that is hidden from the user stays hidden, also in a refusal that lists candidates.
+- The MCP layer reads the context of the key itself: its user, name and scopes. `sode_whoami`, the tool list and the scope refusal use it. When a scope is missing, the MCP layer writes the `refused` row that the route would write.
+- No answer is over 16 KiB. A list stops before that, and then says `more` and how to narrow the search. A tool that changes something answers a summary, so the limit never hides a change that was made.
+- A panel cell or a take can give a name. The name must be exact, but case and extra spaces do not count. Sode refuses a name that is on no item or on two, and a name that does not agree with the number. The refusal lists candidates, and a person chooses.
+- `sode_update_panel` changes only what it is sent. The assistant reads a short form of a panel. Sent back as the whole panel, that form would remove Rights, artwork and confirm settings.
+- `sode_take` refuses a route that needs a tie line. A person chooses tie lines on the Sode page.
+
+The REST API does not change. Considered: search and limit parameters on the REST routes. They would change the caches and the contract of all API clients for the need of one.
