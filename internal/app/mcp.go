@@ -9,14 +9,12 @@ import (
 	"net/url"
 	"slices"
 	"strings"
-
-	"github.com/sethdotfm/sode/internal/config"
 )
 
 // The MCP endpoint (ADR 0016): Model Context Protocol over Streamable HTTP, JSON answers only, no server stream.
-// Only an assistant key can use it. Each tool is one call to a /api/v1 route with the same key, so the route's
-// scope, Rights and rate checks apply unchanged. The tool list follows the key's scopes only to keep the
-// assistant from offering what Sode would refuse.
+// Only an assistant key can use it. A tool sends one or more calls to /api/v1 routes with the same key, so each
+// route's scope, Rights and rate checks apply unchanged. A tool filters, joins and cuts only what those routes
+// answered. The tool list follows the key's scopes only to keep the assistant from offering what Sode would refuse.
 
 const mcpPath = apiBase + "/mcp"
 
@@ -55,11 +53,23 @@ const (
 
 type mcpTool struct {
 	Name        string         `json:"name"`
+	Title       string         `json:"title"`
 	Description string         `json:"description"`
 	InputSchema map[string]any `json:"inputSchema"`
+	Annotations mcpHints       `json:"annotations"`
 	scope       string
-	call        func(a *App, r *http.Request, args map[string]any) (int, []byte)
+	call        func(x *mcpRun, args map[string]any) (any, error)
 }
+
+// mcpHints: the client's defaults are the unsafe ones (destructive, open world), so every hint is always sent.
+type mcpHints struct {
+	ReadOnly    bool `json:"readOnlyHint"`
+	Destructive bool `json:"destructiveHint"`
+	Idempotent  bool `json:"idempotentHint"`
+	OpenWorld   bool `json:"openWorldHint"`
+}
+
+var mcpReads = mcpHints{ReadOnly: true, Idempotent: true}
 
 func init() {
 	registerAPI(apiRoute{"POST", mcpPath, "", (*App).serveMCP})
@@ -126,10 +136,16 @@ func mcpInit(params json.RawMessage) map[string]any {
 }
 
 const mcpInstructions = `Sode controls one or more SW-P-08 video routers. You hold an assistant key: you act as its user, ` +
-	`with only the scopes that user gave you. Look up names with sode_names before you build a panel; never guess numbers. ` +
-	`An item is a router reference {"router": "<uid>", "n": <number>}. Item numbers in the API start at 0. ` +
+	`with only the scopes that user gave you. sode_whoami says what this key can do. ` +
+	`Find items by name with sode_names; never guess a number. Send the name in panels and takes, and Sode checks it. ` +
+	`"router" is a router UID from sode_routers, never a title. "n" is the router number and starts at 0. ` +
+	`"shown" is the number that people see: use it when you talk to the user, and never send it as n. ` +
+	`For levels, send "level", never "label". ` +
+	`When a name fits two or more items, ask the user which one. ` +
+	`When an answer has "more", it is not complete: narrow the search as its note says. ` +
+	`To see what feeds a destination or where a source goes, use sode_tally. ` +
 	`Tell the user what you will change before you change a panel that already exists. ` +
-	`Takes and Protects change live video. Use sode_take only when the user asks for that route by name. ` +
+	`Takes and Protects change live video. Use sode_take only when the user asks for that route. ` +
 	`Say what it will change first.`
 
 func toolsFor(cl *apiCtx) []mcpTool {
@@ -167,21 +183,58 @@ func (a *App) mcpCall(r *http.Request, cl *apiCtx, params json.RawMessage) (any,
 	if p.Arguments == nil {
 		p.Arguments = map[string]any{}
 	}
-	code, body := t.call(a, r, p.Arguments)
-	text := string(body)
-	if code >= 300 {
-		text = fmt.Sprintf("Sode answered %d: %s", code, body)
+	x := &mcpRun{a: a, r: r, cl: cl, tool: t}
+	out, err := x.run(p.Arguments)
+	text, isErr := mcpText(t, out, err)
+	return map[string]any{"content": []map[string]any{{"type": "text", "text": text}}, "isError": isErr}, nil
+}
+
+// mcpRun is one tools/call. It reads the router list and each name list one time.
+type mcpRun struct {
+	a       *App
+	r       *http.Request
+	cl      *apiCtx
+	tool    mcpTool
+	routers []apiRouter
+	names   map[string]*mcpNames
+}
+
+func (x *mcpRun) run(args map[string]any) (any, error) {
+	if missing := x.cl.missing(x.tool.scope); missing != "" {
+		// The row that apiWrap writes for a route.
+		x.a.apiEvent(x.cl.Actor, "refused", "refused", http.MethodPost+" "+mcpPath+" "+x.tool.Name, fmt.Errorf("this key lacks the %q scope", missing))
+		return nil, x.scopeRefusal(missing)
 	}
-	return map[string]any{"content": []map[string]any{{"type": "text", "text": text}}, "isError": code >= 300}, nil
+	if err := checkArgs(x.tool.InputSchema, args); err != nil {
+		return nil, err
+	}
+	return x.tool.call(x, args)
+}
+
+// send gives the body of a 2xx answer, else the refusal in the words of the tools.
+func (x *mcpRun) send(method, path string, query url.Values, body any) ([]byte, error) {
+	rec := x.a.apiInner(x.r, method, path, query, body)
+	if rec.code >= 300 {
+		return nil, x.refusalOf(rec)
+	}
+	return rec.buf.Bytes(), nil
+}
+
+func (x *mcpRun) get(path string, query url.Values, into any) error {
+	b, err := x.send(http.MethodGet, path, query, nil)
+	if err != nil {
+		return err
+	}
+	return json.Unmarshal(b, into)
 }
 
 // apiInner sends one /api/v1 request with the MCP request's key and address, through the same route table.
-func (a *App) apiInner(outer *http.Request, method, path string, query url.Values, body any) (int, []byte) {
+func (a *App) apiInner(outer *http.Request, method, path string, query url.Values, body any) *innerWriter {
 	var rd io.Reader
 	if body != nil {
 		b, err := json.Marshal(body)
 		if err != nil {
-			return http.StatusBadRequest, []byte(err.Error())
+			return innerFail(err)
 		}
 		rd = bytes.NewReader(b)
 	}
@@ -191,7 +244,7 @@ func (a *App) apiInner(outer *http.Request, method, path string, query url.Value
 	}
 	r, err := http.NewRequestWithContext(outer.Context(), method, target, rd)
 	if err != nil {
-		return http.StatusBadRequest, []byte(err.Error())
+		return innerFail(err)
 	}
 	r.RemoteAddr = outer.RemoteAddr
 	r.Host = outer.Host
@@ -205,7 +258,13 @@ func (a *App) apiInner(outer *http.Request, method, path string, query url.Value
 	}
 	rec := &innerWriter{h: http.Header{}, code: http.StatusOK}
 	a.apiMux().ServeHTTP(rec, r)
-	return rec.code, rec.buf.Bytes()
+	return rec
+}
+
+func innerFail(err error) *innerWriter {
+	w := &innerWriter{h: http.Header{}}
+	apiFail(w, http.StatusBadRequest, "bad_request", err.Error())
+	return w
 }
 
 type innerWriter struct {
@@ -240,20 +299,6 @@ func (a *App) apiMux() http.Handler {
 	return a.mcpMux
 }
 
-// Argument helpers. A missing or wrong-typed argument reads as empty, and the route refuses it.
-func argStr(args map[string]any, k string) string {
-	s, _ := args[k].(string)
-	return strings.TrimSpace(s)
-}
-
-func routerQuery(args map[string]any) url.Values {
-	q := url.Values{}
-	if u := argStr(args, "router"); u != "" {
-		q.Set("router", u)
-	}
-	return q
-}
-
 func obj(props map[string]any, required ...string) map[string]any {
 	s := map[string]any{"type": "object", "properties": props}
 	if len(required) > 0 {
@@ -262,154 +307,34 @@ func obj(props map[string]any, required ...string) map[string]any {
 	return s
 }
 
+func strArg(desc string) map[string]any { return map[string]any{"type": "string", "description": desc} }
+
+func intArg(low, high int, desc string) map[string]any {
+	m := map[string]any{"type": "integer", "minimum": low, "description": desc}
+	if high > 0 {
+		m["maximum"] = high
+	}
+	return m
+}
+
+// limitArg names its default in the schema only: limitOf reads it from there.
+func limitArg(high, def int) map[string]any {
+	m := intArg(1, high, "Most rows in a list")
+	m["default"] = def
+	return m
+}
+
+func arrArg(items map[string]any, desc string) map[string]any {
+	return map[string]any{"type": "array", "items": items, "description": desc}
+}
+
 var (
-	routerArg = map[string]any{"type": "string", "description": "Router UID from sode_routers. Needed when Sode has two or more routers."}
-	panelArg  = map[string]any{"type": "string", "description": "Panel id (p-xxxxxxxx) or its slug"}
+	routerArg = strArg("Router UID from sode_routers. Leave it out to search every router.")
+	panelArg  = strArg("Panel id (p-xxxxxxxx) or its slug, from sode_list_panels")
 )
 
-func mcpGet(path string, q func(map[string]any) url.Values) func(*App, *http.Request, map[string]any) (int, []byte) {
-	return func(a *App, r *http.Request, args map[string]any) (int, []byte) {
-		var qs url.Values
-		if q != nil {
-			qs = q(args)
-		}
-		return a.apiInner(r, http.MethodGet, path, qs, nil)
-	}
-}
-
-// panelID: slugs read on GET only (panelIDOf), so a write first turns a slug into the id.
-func (a *App) panelID(r *http.Request, ref string) (string, int, []byte) {
-	if validPanelID(ref) {
-		return ref, 0, nil
-	}
-	code, body := a.apiInner(r, http.MethodGet, "/panels/"+url.PathEscape(ref), nil, nil)
-	if code != http.StatusOK {
-		return "", code, body
-	}
-	var p struct {
-		ID string `json:"id"`
-	}
-	json.Unmarshal(body, &p)
-	return p.ID, 0, nil
-}
-
-var mcpTools = []mcpTool{
-	{
-		Name: "sode_status", scope: config.ScopeStatus,
-		Description: "Sode's state and the link state of each router.",
-		InputSchema: obj(map[string]any{}),
-		call:        mcpGet("/status", nil),
-	},
-	{
-		Name: "sode_routers", scope: "",
-		Description: "The routers Sode controls, each with its UID, prefix and title.",
-		InputSchema: obj(map[string]any{}),
-		call:        mcpGet("/routers", nil),
-	},
-	{
-		Name: "sode_names", scope: config.ScopeNames,
-		Description: "Source and destination names of one router, with their numbers (from 0). Use them to find items such as cameras or monitors by name.",
-		InputSchema: obj(map[string]any{"router": routerArg}),
-		call:        mcpGet("/names", routerQuery),
-	},
-	{
-		Name: "sode_tally", scope: config.ScopeTally,
-		Description: "What each destination of one router is routed from now, per level, and the router's levels.",
-		InputSchema: obj(map[string]any{"router": routerArg}),
-		call:        mcpGet("/tally", routerQuery),
-	},
-	{
-		Name: "sode_presets", scope: config.ScopePresets,
-		Description: "The presets this key can see.",
-		InputSchema: obj(map[string]any{}),
-		call:        mcpGet("/presets", nil),
-	},
-	{
-		Name: "sode_history", scope: config.ScopeHistory,
-		Description: "Recent History entries (takes, Protects and changes seen on the router), newest first.",
-		InputSchema: obj(map[string]any{"limit": map[string]any{"type": "integer", "minimum": 1, "maximum": 200}}),
-		call: mcpGet("/history", func(args map[string]any) url.Values {
-			q := url.Values{}
-			if n, ok := args["limit"].(float64); ok {
-				q.Set("limit", fmt.Sprint(int(n)))
-			}
-			return q
-		}),
-	},
-	{
-		Name: "sode_list_panels", scope: config.ScopePanels,
-		Description: "The panels this key's user owns or can use.",
-		InputSchema: obj(map[string]any{}),
-		call:        mcpGet("/panels", nil),
-	},
-	{
-		Name: "sode_get_panel", scope: config.ScopePanels,
-		Description: "One panel in full: its pages and cells, settings, mode and slug.",
-		InputSchema: obj(map[string]any{"panel": panelArg}, "panel"),
-		call: func(a *App, r *http.Request, args map[string]any) (int, []byte) {
-			return a.apiInner(r, http.MethodGet, "/panels/"+url.PathEscape(argStr(args, "panel")), nil, nil)
-		},
-	},
-	{
-		Name: "sode_create_panel", scope: config.ScopePanelsManage,
-		Description: "Make a panel owned by this key's user. Send the body of POST /api/v1/panels. " +
-			`Its fields: {"name", "slug", "acts": "session"|"api"|"both"|"public", "rows", "cols", "settings": {"mode": "instant"|"take"}, "pages"}. ` +
-			`Each page: {"name", "cells": [{"r", "c", "kind": "source"|"destination"|"preset", "n", "router"}]}. ` +
-			`Cell rows (r) and columns (c) start at 1. ` +
-			`settings.mode "instant" routes on one press with no confirmation; "take" needs a Take press. ` +
-			`acts "public" opens for anyone with the link and no sign-in. GET /api/v1/openapi.yaml has the full shape.`,
-		InputSchema: obj(map[string]any{"panel": map[string]any{"type": "object", "description": "The panel body"}}, "panel"),
-		call: func(a *App, r *http.Request, args map[string]any) (int, []byte) {
-			return a.apiInner(r, http.MethodPost, "/panels", nil, args["panel"])
-		},
-	},
-	{
-		Name: "sode_update_panel", scope: config.ScopePanelsManage,
-		Description: "Replace a panel with the PUT /api/v1/panels/{id} body. Read it with sode_get_panel first and send it back changed.",
-		InputSchema: obj(map[string]any{"panel": panelArg, "body": map[string]any{"type": "object"}}, "panel", "body"),
-		call: func(a *App, r *http.Request, args map[string]any) (int, []byte) {
-			id, code, body := a.panelID(r, argStr(args, "panel"))
-			if id == "" {
-				return code, body
-			}
-			return a.apiInner(r, http.MethodPut, "/panels/"+id, nil, args["body"])
-		},
-	},
-	{
-		Name: "sode_panel_link", scope: config.ScopePanels,
-		Description: "The address of a panel to give to a person. Pass base, the address that phones and tablets use to reach Sode, when Sode is opened here as localhost.",
-		InputSchema: obj(map[string]any{"panel": panelArg, "base": map[string]any{"type": "string", "description": "For example https://sode.studio.lan"}}, "panel"),
-		call: func(a *App, r *http.Request, args map[string]any) (int, []byte) {
-			code, body := a.apiInner(r, http.MethodGet, "/panels/"+url.PathEscape(argStr(args, "panel")), nil, nil)
-			if code != http.StatusOK {
-				return code, body
-			}
-			var p struct {
-				ID, Slug, Acts string
-			}
-			json.Unmarshal(body, &p)
-			short := p.Slug
-			if short == "" {
-				short = p.ID
-			}
-			base := strings.TrimRight(argStr(args, "base"), "/")
-			if base == "" {
-				base = outerBase(r)
-			}
-			out, _ := json.Marshal(map[string]string{"link": base + "/panels/" + short, "acts": p.Acts})
-			return http.StatusOK, out
-		},
-	},
-	{
-		Name: "sode_take", scope: config.ScopeTake,
-		Description: "Route sources to destinations now, on the live router. Only when the user asks for this route. " +
-			`The body is the POST /api/v1/takes body: {"routes": [{"src": {"router", "n"}, "dst": {"router", "n"}, "levels": [1]}]}.`,
-		InputSchema: obj(map[string]any{"take": map[string]any{"type": "object"}}, "take"),
-		call: func(a *App, r *http.Request, args map[string]any) (int, []byte) {
-			return a.apiInner(r, http.MethodPost, "/takes", nil, args["take"])
-		},
-	},
-}
+// mcpTools in the order that tools/list gives.
+var mcpTools = slices.Concat(mcpBasicTools, mcpNameTools, mcpTallyTools, mcpHistoryTools, mcpPanelTools, mcpTakeTools)
 
 // outerBase: the address the MCP request came to. Behind the user's proxy, its forwarded scheme counts.
 func outerBase(r *http.Request) string {
