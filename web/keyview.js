@@ -46,13 +46,24 @@ async function copyText(text, field) {
     await navigator.clipboard.writeText(text);
     return true;
   } catch {
-    field.select();
+    if (field.select) field.select();
+    else getSelection().selectAllChildren(field);
     try {
       return document.execCommand('copy');
     } catch {
       return false;
     }
   }
+}
+
+// field with its Copy button. The result has its own line, which keeps its room, so Copy does not move.
+export function copyRow(text, field, { id, what }) {
+  const say = el('span', { class: 'bl-hint sode__hint', role: 'status' }, '\u00a0');
+  const copy = el('button', { class: 'bl-btn bl-btn--sm', type: 'button', id }, icon('copy'), 'Copy');
+  copy.addEventListener('click', async () => {
+    say.textContent = (await copyText(text, field)) ? 'Copied.' : `Copy failed: ${what} selected.`;
+  });
+  return [el('div', 'sode__secret-row', field, copy), say];
 }
 
 // The key, shown one time. Nothing keeps it: drop the node and it is gone.
@@ -63,19 +74,12 @@ export function secretNode(secret) {
   field.spellcheck = false;
   field.setAttribute('aria-label', 'API key');
   field.addEventListener('focus', () => field.select());
-  const say = el('span', 'bl-hint sode__hint');
-  say.setAttribute('role', 'status');
-  const copy = el('button', 'bl-btn bl-btn--sm', icon('copy'), 'Copy');
-  copy.type = 'button';
-  copy.addEventListener('click', async () => {
-    say.textContent = (await copyText(secret, field)) ? 'Copied.' : 'Copy failed: key selected.';
-  });
   const qr = qrNode(secret);
   return el(
     'div',
     'sode__secret',
     el('p', tone('warn', 'note'), 'Copy this key now. Sode does not show it again.'),
-    el('div', 'sode__secret-row', field, copy, say),
+    ...copyRow(secret, field, { what: 'key' }),
     ...(qr ? [qr] : []),
   );
 }

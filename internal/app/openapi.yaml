@@ -382,10 +382,11 @@ paths:
         Needs an assistant key (403 `assistant_key_needed` for any other key). Make one in My user. The
         body is one JSON-RPC 2.0 message of the Model Context Protocol (Streamable HTTP, JSON answers
         only, no batches). Methods are `initialize`, `ping`, `tools/list` and `tools/call`. A message
-        with no `id` gets 202 with no body. Each tool sends one call to another route of this API with
-        the same key. So that route's scope, Rights and rate limit apply. A refusal comes back as a tool
-        result with `isError` and Sode's answer as its text. `tools/list` lists only the tools whose
-        scope the key has. `sode_take` also needs Assistant takes on in Settings > Access > API. ADR 0016
+        with no `id` gets 202 with no body. A tool sends one or more calls to other routes of this API
+        with the same key. So the scope, Rights and rate limit of those routes apply. No tool answer is
+        over 16 KiB: a longer list has `more` and says how to narrow the search. A refusal comes back as
+        a tool result with `isError`, and its text is JSON with `error` and `message`. `tools/list`
+        lists only the tools whose scope the key has. `sode_take` also needs Assistant takes on in Settings > Access > API. ADR 0016
         has the rules.
       requestBody:
         required: true
