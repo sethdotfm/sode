@@ -80,8 +80,9 @@ function paletteButton() {
 
 // The bar's buttons in display order: first, Panels (with panels), Palette, settings. first is false on Home, else the
 // Home link. settings is Home's own button, else a link (settings.js opens the view at #settings). leave is the
-// page's unsaved-edits rule (paneleditor.js); it guards only the links made here.
-export function barLinks({ panels = false, leave = null, first = null, settings = null } = {}) {
+// page's unsaved-edits rule (paneleditor.js); it guards only the links made here. own false leaves out Palette and Settings,
+// for a page that needs no sign-in (/panels/public).
+export function barLinks({ panels = false, leave = null, first = null, settings = null, own = true } = {}) {
   const link = (a) => {
     if (leave) guard(a, leave);
     return a;
@@ -89,8 +90,8 @@ export function barLinks({ panels = false, leave = null, first = null, settings 
   return [
     first ?? link(homeLink()),
     panels && link(panelsLink()),
-    paletteButton(),
-    settings ?? link(iconLink('sode-bar__settings', 'settings', 'Settings', './#settings')),
+    own && paletteButton(),
+    own && (settings ?? link(iconLink('sode-bar__settings', 'settings', 'Settings', './#settings'))),
   ].filter(Boolean);
 }
 

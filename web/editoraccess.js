@@ -75,7 +75,13 @@ export function createAccessTab(ed, ctx) {
   const actsNote = el('p', 'bl-hint sode__hint');
   actsNote.setAttribute('role', 'status');
   const publicWarn = el('p', 'bl-hint sode__hint', PUBLIC_WARNING);
-  const actsField = el('div', 'sode__field', el('span', 'sode__field-label', 'Authentication mode'), acts.node, guard.node, actsNote, publicWarn);
+  // Over the notes that come and go, and shown in every mode, so a press never moves it.
+  const hide = check('Hide from public directory', { id: 'ed-hide-directory', onChange: (on) => ed.setFields({ hideFromDirectory: on }) });
+  const hideHint = el('span', 'bl-hint sode__hint', 'Leaves this panel out of the Public panels page. Its plain link still opens it. Only for a Public panel.');
+  hideHint.id = 'ed-hide-directory-note';
+  hide.input.setAttribute('aria-describedby', hideHint.id);
+  const hideField = el('div', 'sode__field', hide.label, hideHint);
+  const actsField = el('div', 'sode__field', el('span', 'sode__field-label', 'Authentication mode'), acts.node, hideField, guard.node, actsNote, publicWarn);
 
   const clientBox = el('div', 'sode-side__sec');
   const current = el('p', 'bl-hint sode-side__rights');
@@ -154,6 +160,8 @@ export function createAccessTab(ed, ctx) {
       acts.set(asking ?? f.acts);
       acts.disable(ro);
       publicWarn.hidden = !isPublic(f);
+      hide.input.checked = !!f.hideFromDirectory;
+      hide.input.disabled = ro || !isPublic(f);
       clientBox.hidden = !hasClient(f);
       if (hasClient(f)) {
         const had = hasClient(p) && p.client;

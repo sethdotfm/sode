@@ -956,6 +956,31 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
         default: { $ref: "#/components/responses/Error" }
+  /public-panels:
+    get:
+      operationId: listPublicPanels
+      tags: [panels]
+      summary: The public directory
+      security: []
+      description: |
+        Needs no key (route scope `none`). The Public panels that the caller's address can open now,
+        by name: those for which `POST /panels/{id}/public` gives a key. A panel with
+        `hideFromDirectory` is left out, and nothing says so. With Public panels allowed off the list
+        is empty. It carries only what a tile shows. Each address can read it 120 times a minute
+        (fewer when the API rate limit is lower), then gets 429 `rate_limited`. It does not use up
+        the asks for a Public key.
+      responses:
+        "200":
+          description: The panels
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [panels]
+                properties:
+                  panels: { type: array, items: { $ref: "#/components/schemas/DirectoryPanel" } }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        default: { $ref: "#/components/responses/Error" }
   /default-artwork:
     get:
       operationId: listDefaultArtwork
@@ -2885,8 +2910,8 @@ components:
           pattern: "^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$"
           description: |
             Optional short name. The panel also opens at `/panels/<slug>` and is read at
-            `GET /panels/<slug>`. Unique across panels (409 `conflict`), never `editor` or shaped
-            like an id. Leaving it out of a save clears it. A change or a clear stops every link
+            `GET /panels/<slug>`. Unique across panels (409 `conflict`), never `editor`, `public` or
+            shaped like an id. Leaving it out of a save clears it. A change or a clear stops every link
             that used the old one; links by id keep working. A copy starts without one.
         type:
           type: string
@@ -2900,6 +2925,13 @@ components:
         destinations: { $ref: "#/components/schemas/GridEdge" }
         acts: { type: string, enum: [session, api, both, public], default: session }
         share: { $ref: "#/components/schemas/PanelShare" }
+        hideFromDirectory:
+          type: boolean
+          default: false
+          description: |
+            Leave a Public panel out of `GET /public-panels` and the page at `/panels/public`. Its
+            plain link still opens it. A save with no value keeps the stored one. It is not part of
+            the layout: Push, templates, checkpoints and Checkpoint sets leave it out.
         rows: { type: integer, minimum: 0, maximum: 24, default: 4, description: "1 to 24 on a Buttons panel; a Grid panel reads 0 and ignores it" }
         cols: { type: integer, minimum: 0, maximum: 24, default: 8, description: "1 to 24 on a Buttons panel; a Grid panel reads 0 and ignores it" }
         pages:
@@ -3049,6 +3081,43 @@ components:
         hideText: { type: boolean }
         panel: { type: string, description: The panel an `a-` artwork id is on. Its image is copied }
         pin: { type: string, description: "Ignored: no PIN opens this. Never stored" }
+    DirectoryPanel:
+      type: object
+      required: [id, name, type, settings]
+      properties:
+        id: { type: string, pattern: "^p-[0-9a-f]{8}$" }
+        name: { type: string }
+        type: { type: string, enum: [buttons, grid] }
+        settings:
+          type: object
+          description: Only the settings below, each only when it is on.
+          properties:
+            kiosk: { type: boolean }
+            fullscreen: { type: boolean }
+            landscape: { type: boolean }
+            wake: { type: boolean }
+            mode: { type: string, enum: [instant] }
+        rows: { type: integer, description: "On a Buttons panel" }
+        cols: { type: integer, description: "On a Buttons panel" }
+        picture:
+          type: array
+          description: "On a Buttons panel: the place and kind of each cell on Page 1, with no contents."
+          items:
+            type: object
+            required: [r, c, kind]
+            properties:
+              r: { type: integer }
+              c: { type: integer }
+              rs: { type: integer }
+              cs: { type: integer }
+              kind: { type: string }
+        sources: { $ref: "#/components/schemas/DirectoryEdge" }
+        destinations: { $ref: "#/components/schemas/DirectoryEdge" }
+    DirectoryEdge:
+      type: object
+      description: "On a Grid panel: how many names the edge holds. Empty when it follows the router."
+      properties:
+        count: { type: integer }
     Panel:
       allOf:
         - $ref: "#/components/schemas/PanelIn"

@@ -58,7 +58,7 @@ func TestChromeSeamPagesLoadClean(t *testing.T) {
 	srv := seamServer(t, a)
 	ana := userKey(t, a, "Ana")
 	waitNamesAndTally(t, a, ana)
-	buttons := makePanel(t, a, ana, fmt.Sprintf(`{"name":"Desk buttons","rows":2,"cols":4,"cells":[
+	buttons := makePanel(t, a, ana, fmt.Sprintf(`{"name":"Desk buttons","acts":"public","rows":2,"cols":4,"cells":[
 		{"r":1,"c":1,"kind":"destination","n":%d},{"r":1,"c":2,"kind":"source","n":%d},{"r":1,"c":3,"kind":"take"}],"settings":{"mode":"take"}}`, simDst, simSrc))
 	grid := makePanel(t, a, ana, `{"name":"Studio grid","type":"grid","settings":{"mode":"take","levels":[1,2]}}`)
 	sizeTo(b, 1440, 900)
@@ -75,6 +75,7 @@ func TestChromeSeamPagesLoadClean(t *testing.T) {
 		{"Settings", "/#settings", `document.documentElement.dataset.view === 'settings' && document.getElementById('account-login').hidden`},
 		{"Communication Log", "/log", `document.querySelectorAll('.sode-log tbody tr, .sode-log__row').length > 0`},
 		{"panels page", "/panels", `!!document.getElementById('panels-new') && !!document.querySelector('.sode-ov__item')`},
+		{"public directory", "/panels/public", `document.querySelectorAll('.sode-pub__tile').length === 1`},
 		{"Buttons panel", "/panels/" + buttons + "?instance=Desk", `document.title === 'Desk buttons' && document.querySelector('.sode-panel__cell--destination span')?.textContent === 'DSM1'`},
 		{"Grid panel", "/panels/" + grid + "?instance=Desk", `document.title === 'Studio grid' && !!` + gridXp(3, 3)},
 	} {

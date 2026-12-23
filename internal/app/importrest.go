@@ -452,7 +452,7 @@ func (p *importPlanner) keepLivePanel(fp Panel) int {
 }
 
 // planPanels plans the panel writes; they happen after the config commit, so a preset the same import
-// adds is found. A new panel has no key link; Use new keeps the live panel's Authentication mode and key link.
+// adds is found. A new panel has no key link; Use new keeps the live panel's Authentication mode, key link and Hide from public directory.
 func (p *importPlanner) planPanels(cand *config.Config, cat *importCat) error {
 	adds := 0
 	slugTaken := func(fp Panel, self string) bool {
@@ -469,6 +469,10 @@ func (p *importPlanner) planPanels(cand *config.Config, cat *importCat) error {
 		fp.Broken = p.check.panelBroken(&fp, *cand, p.presetTo)
 		fp.Rev, fp.Client = 0, ""
 		fp.Share.Users = p.shareNames(*cand, fp.Share.Users)
+		// A file from before the public directory had this address (loadPanels does the same).
+		if fp.Slug == panelDirectoryPage {
+			fp.Slug = ""
+		}
 		it := importItem{Key: fileID, Name: fp.Name, Broken: fp.Broken, Kind: kindPanel}
 		cps := p.planCheckpoints(fileID)
 		i := p.keepLivePanel(fp)
@@ -488,7 +492,7 @@ func (p *importPlanner) planPanels(cand *config.Config, cat *importCat) error {
 		out := addItem
 		if i >= 0 {
 			lp := p.livePanels[i]
-			fp.ID, fp.Acts, fp.Client, fp.Rev = lp.ID, lp.Acts, lp.Client, lp.Rev
+			fp.ID, fp.Acts, fp.Client, fp.Rev, fp.HideFromDirectory = lp.ID, lp.Acts, lp.Client, lp.Rev, lp.HideFromDirectory
 			switch out = p.settle(&it, catPanels, lp.Name, sameYAML(fp, lp), namesIn(p.livePanels, panelName)); out {
 			case keepLive:
 				if it.Choice != useSkip {

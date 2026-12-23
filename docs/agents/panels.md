@@ -45,6 +45,13 @@ All beside the config, under `/data` in the image.
   - In the page, `askPublic` returns '' only for Sode's `{"public": false}` and throws on anything else. So a lockout or a lost link during a renewal reads as lost contact, and the next call asks again. Only the first ask at open (`askPublicAtOpen`) falls back to a session.
 - Page lock on a Public panel: no PIN pad, only the idle letter Lock (docs/panels-design.md). This is page-only. `panelrun.js` emits `publicPanel` {on}, and `lock.js` rereads the last `lockState` through `pinFreeView`. It never emits it from the editor's live test, and emits off again when the page stops or a live update leaves Public. The server's `lockState` for the panel page stays locked with no names. So do not lift the pad by letting the connection in on the server (`TestPageLockLeavesThePublicKeyAndSendsNoNames`, `TestChromePublicPanel`).
 
+## Public directory
+
+- `GET /api/v1/public-panels` (`paneldirectory.go`) needs no key. It lists a panel only when `publicClient` (`panelpublic.go`) gives its client for the caller's address. The ask for a Public key uses the same function, so change the conditions only there. A hidden panel is left out.
+- `directoryPanel` is the whole answer for one panel. Before you add a field, read the addendum of ADR 0008. `TestDirectorySaysOnlyWhatATileNeeds` names each field.
+- A cell's contents never go out, so `drawnCell` drops the cells that `cellsIn` (`panelrules.js`) would not draw. Keep the two in step.
+- `HideFromDirectory` is a pointer: nil in a `PUT` body keeps the stored value. It is not part of `panelLayout`.
+
 ## Browser session key
 
 A Session-mode page trades its signed-in session for a user key over the socket: message `sessionKey`, answer `sessionKeyResult` (`internal/app/sessionkey.go`, `web/sessionkey.js`, rules in `sessionkeyrules.js`). The key is memory only, ends with the session, and `sessionFetch` adds the Bearer header. A refused `sessionKeyResult` reaches `onSessionKey` watchers as step `refused` with the server's reason as a third argument. Without it, a page waits for a key forever and shows nothing (the editor's old blank page). Use `sessionFetch` for every `/api/v1` call from a Sode page; never build the header by hand.
@@ -160,6 +167,9 @@ ADR 0011 and the Grid panels section of docs/panels-design.md say what a Grid pa
 - `TestChromeGridPanelLook` runs at 1440 by 900. It checks the deck, one band clear of the Lock chip. The band holds the header with the main page's status, the Levels box, the search boxes and the Filter switch. Nothing in it moves as words change. It checks the corner's axis words, the scroll bar sizes, the picked names (role fill and ring) and the staged ring. It checks the place of Select all, Clear and Take, and the red Take. It checks the band at 1280 by 800 and 1920 by 1080, and 50 pins per edge at 1280 by 800. The cursor ring, a staged ring and Take must pulse in one phase. It also checks the grid down to the bottom and the panels page's Grid picture. Then it checks the V pick, the staged word, the chip, Clear and the search box placeholders. `TestChromeGridPanelScrollBars` checks Sode's own scroll bars on both axes (see browser-checks.md).
 
 ### Panels page
+
+- Panel chips: `PANEL_CHIPS` (`panelchips.js`) is the one list for `/panels` and `/panels/public`. A new chip that reads a setting also needs it in `directorySettings` (`paneldirectory.go`). Go sends only listed settings, and `panelchips.test.mjs` fails when one is missing.
+- `S.stay` in `panelslist.js` keeps the open panel after a chip press, also when the list no longer has it. A pick, a step or a Find word clears it.
 
 - The panels page draws a Grid panel from `gridThumb` (`panelsrules.js`), and the words are `gridSize`. The picture has three sizes, `small`, `medium` and `large` (`GRID_SQUARES`), with one square size (`--sode-ov-sq`), so a picture grows with its square count. The list's square size makes the Large picture 6rem, and a margin pads the others to that width. They are chosen from the larger edge by `GRID_MEDIUM_FROM` (13) and `GRID_LARGE_FROM` (65). Each count has one tile per character (`sode-ov__tile`) in the Source bar and the Destination bar, centred. With an odd number of spare squares a tile in a list picture moves half a square (`--half`). The large preview does not move it, so each character keeps its own square. The Destination bar reads from the bottom up, as the Grid page's Sources label does. Its tiles turn 90 degrees, and the first character is the lowest. The picture has no "N × M" label. A Buttons panel's picture has none either: its size is the caption under the large picture only. An "all" edge reads "all" and counts as `GRID_ALL_ITEMS`, so it is Large, since the page reads no names.
 

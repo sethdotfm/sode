@@ -14,7 +14,7 @@ func slugPut(a *App, key, id, body string) int {
 func TestPanelSlugValidation(t *testing.T) {
 	a := panelsApp(t)
 	ana := userKey(t, a, "Ana")
-	for _, bad := range []string{"Studio", "a b", "-x", "x-", "a_b", "editor", "p-0123abcd", strings.Repeat("a", 33), "é"} {
+	for _, bad := range []string{"Studio", "a b", "-x", "x-", "a_b", "editor", "public", "p-0123abcd", strings.Repeat("a", 33), "é"} {
 		rec := apiSend(a, "POST", "/api/v1/panels", ana, `{"name":"X","slug":"`+bad+`"}`)
 		if rec.Code != 400 {
 			t.Errorf("slug %q: %d %s", bad, rec.Code, rec.Body.String())

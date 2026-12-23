@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- As panels.html: ../ is Sode's root. -->
+<base href="../">
+<title>Sode Public panels</title>
+<link rel="icon" type="image/svg+xml" href="panels-logo.svg">
+<link rel="icon" type="image/png" href="icon.png?s=192">
+<meta name="color-scheme" content="light dark">
+<script src="vendor/belay-ui/js/prefs.js"></script>
+<script src="prepaint.js" data-only="theme"></script>
+<link rel="stylesheet" href="vendor/belay-ui/fonts/belay.css">
+<link rel="stylesheet" href="vendor/belay-ui/css/bl.tokens.css">
+<link rel="stylesheet" href="vendor/belay-ui/css/bl.css">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="sodeparts.css">
+<link rel="stylesheet" href="bar.css">
+<link rel="stylesheet" href="palette.css">
+<link rel="stylesheet" href="panels.css">
+<link rel="stylesheet" href="paneldirectory.css">
+<link rel="stylesheet" href="touch.css">
+<link rel="stylesheet" href="sodecolors.css">
+</head>
+<body>
+<div class="bl-banner bl-banner--error sode__down" id="conn-down" role="alert" hidden></div>
+
+<main class="sode-panels sode-ov">
+  <header class="bl-toolbar sode-panels__head">
+    <!-- The links and the status join it (panelsbar.js). It has no Inbox and no Settings: the page needs no sign-in. -->
+    <span class="bl-toolbar__title sode-panels__title" role="heading" aria-level="1" data-page="Public panels">Sode Public panels</span>
+    <span class="bl-toolbar__spacer sode-panels__spacer"></span>
+  </header>
+  <div class="sode-pub__top">
+    <input class="bl-input sode-pub__find" id="public-find" type="search" placeholder="Find a panel" aria-label="Find a panel" autocomplete="off">
+    <div class="sode-pchips" id="public-chips" role="group" aria-label="Show only panels with"></div>
+  </div>
+  <!-- One line, also while it is empty, so a note moves no tile. -->
+  <p class="bl-hint sode-pub__note" id="public-note" role="status"></p>
+  <div id="public-list" data-still-list></div>
+</main>
+
+<div class="sode__frame" aria-hidden="true"></div>
+<script type="module" src="panelpage.js"></script>
+<script src="vendor/belay-ui/js/number.js"></script>
+</body>
+</html>

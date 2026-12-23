@@ -225,6 +225,7 @@ func (p *cardPlanner) planPanels(cand *config.Config, cat *importCat) error {
 			lp := own[i]
 			if out = p.settle(&it, catPanels, lp.Name, false, namesIn(own, panelName)); out == overwrite {
 				fp.ID, fp.Name, fp.Acts, fp.Client, fp.Share, fp.Slug, fp.Rev = lp.ID, lp.Name, lp.Acts, lp.Client, lp.Share, lp.Slug, lp.Rev+1
+				fp.HideFromDirectory = lp.HideFromDirectory
 				p.panels = append(p.panels, plannedPanel{P: fp, FileID: key, Live: &lp})
 			}
 		}

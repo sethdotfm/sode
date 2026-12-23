@@ -2,6 +2,9 @@
 
 export const SLUG_MAX = 32;
 
+// The pages beside /panels/<slug>. Keep in step with panelPageNames (internal/app/panelstore.go).
+export const PAGE_NAMES = ['editor', 'public'];
+
 // Typing is forgiving: capitals fold down, spaces and underscores become dashes, anything else is dropped.
 export const cleanSlug = (text) =>
   String(text || '')
@@ -14,6 +17,6 @@ export const cleanSlug = (text) =>
 export function slugProblem(slug) {
   if (!slug) return '';
   if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(slug)) return 'Start and end with a letter or digit.';
-  if (slug === 'editor' || /^p-[0-9a-f]{8}$/.test(slug)) return 'That name is reserved. Pick another.';
+  if (PAGE_NAMES.includes(slug) || /^p-[0-9a-f]{8}$/.test(slug)) return 'That name is reserved. Pick another.';
   return '';
 }

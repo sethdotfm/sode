@@ -26,6 +26,7 @@ main.js wires modules then calls connect(). core.js is state/socket/bus (S, WebS
   - devicesettings.js (Settings' This browser section, my-default buttons, signed-in user block)
   - pressguard.js (`guardNext`: a second press at the same place, or by a held key, does nothing for 400 ms. Every two-press button and every Remove in a row uses it)
   - settingstoc.js (Settings' sidebar tree and phone pages), about.js (the Settings bottom row), settingsroles.js (role tags and the phone's Preferences-only view)
+  - panelchips.js (rules) and panelchiprow.js (the row, the tags, `holdHeight`), panelthumb.js (a panel's picture): shared by `/panels` (panelslist.js) and `/panels/public` (paneldirectory.js, paneldirectory.css)
   - desktoponly.js (`desktopOnly(action, lead)`: the phone's "Open Sode on a computer to <action>" with Use desktop layout, which sets This browser's layout. Use it for every phone desktop-only place. `/panels` shows it in place of every action but Launch and Open now. `/panels/editor` shows it in place of the editor and reloads on a layout change)
   - shortcuts.js, keyboard.js (kbdUp), showall.js, settings.js (builds #settings-toc; its parts are in docs/agents/settings-saves.md), filters.js (the Filters dialog and set bar)
   - filtereditor.js (one filter's rule editor, editor(key, {read, write, mode})), searchbox.js (History's quick search boxes and emptyNote), filter.js

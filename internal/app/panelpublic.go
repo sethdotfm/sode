@@ -8,6 +8,8 @@ import (
 	"slices"
 	"sync"
 	"time"
+
+	"github.com/sethdotfm/sode/internal/config"
 )
 
 // A Public panel (`acts: public`) hands a short-lived key for its own client to any page that
@@ -172,6 +174,21 @@ func (a *App) endEveryPublicKey() {
 	a.endStreams(a.public.dropWhere(func(keyRec) bool { return true }, false), "Public panels are off")
 }
 
+// publicClient is the client whose key p hands to a page at ip, and whether it hands one out. The public directory lists
+// by it too, so it never shows a panel that would not open.
+func publicClient(cfg config.Config, p Panel, ip string) (config.APIClient, bool) {
+	c, has := clientOfPanel(cfg, p)
+	return c, has && p.Acts == panelActsPublic && cfg.PublicPanels && networkAllowed(c.Networks, ip)
+}
+
+// openLimit is the requests a minute for a route with no key: limit, or the API rate limit if that is lower.
+func openLimit(cfg config.Config, limit int) int {
+	if rl := cfg.API.RateLimit; rl > 0 && rl < limit {
+		return rl
+	}
+	return limit
+}
+
 // apiPanelPublic answers a keyless page. Every keyless open of any panel asks here first (the page
 // cannot read the mode without a key). So nothing here counts as a failed key. Every answer but a
 // key is the same whatever the id, and the cap counts every ask. So the route says nothing about
@@ -186,17 +203,13 @@ func (a *App) apiPanelPublic(w http.ResponseWriter, r *http.Request, _ *apiCtx) 
 		apiRetry(w, wait, "too many failed attempts from this address; wait before trying again")
 		return
 	}
-	limit := publicAskMax
-	if rl := rt.cfg.API.RateLimit; rl > 0 && rl < limit {
-		limit = rl
-	}
-	if !a.apiRateOK(w, "pub:"+ip, limit, now) {
+	if !a.apiRateOK(w, "pub:"+ip, openLimit(rt.cfg, publicAskMax), now) {
 		return
 	}
 	p, ok := a.panels.Get(a.panelIDOf(r.PathValue("id")))
-	c, has := clientOfPanel(rt.cfg, p)
+	c, open := publicClient(rt.cfg, p, ip)
 	// A plain 200 also keeps the browser from logging every keyless open as an error.
-	if !ok || !has || p.Acts != panelActsPublic || !rt.cfg.PublicPanels || !networkAllowed(c.Networks, ip) {
+	if !ok || !open {
 		apiJSON(w, map[string]any{"public": false})
 		return
 	}

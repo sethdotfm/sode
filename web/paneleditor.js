@@ -83,6 +83,7 @@ export async function runEditor() {
     destinations: edits.destinations ?? loaded?.destinations ?? GRID_EDGE,
     // The tie line setting (editorties.js): beside the layout, so Push and templates leave it out.
     tieLines: edits.tieLines ?? loaded?.tieLines,
+    hideFromDirectory: edits.hideFromDirectory ?? loaded?.hideFromDirectory ?? false,
   });
   const fieldsChanged = () => fieldWatchers.forEach((fn) => fn());
 

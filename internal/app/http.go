@@ -82,6 +82,7 @@ func (a *App) Handler(static fs.FS) http.Handler {
 	mux.HandleFunc("/panels", page("panels.html"))
 	mux.HandleFunc("/panels/{$}", page("panels.html"))
 	mux.HandleFunc("/panels/editor", page("paneleditor.html"))
+	mux.HandleFunc("/panels/"+panelDirectoryPage, page("panelpublic.html"))
 	// Only a segment that could be an id or a short name reaches the page. Whether one exists is
 	// the panel read route's answer, which needs a key, so this route says nothing about panels.
 	panelPage := page("panel.html")

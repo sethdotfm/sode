@@ -349,9 +349,7 @@ test('a Grid panel on the list says how many sources and destinations it holds, 
   }
 });
 
-test('the empty list says no panels yet, apart from a Find with no hits', () => {
-  assert.equal(emptyText(false, false), '');
-  assert.equal(emptyText(true, false), 'No panels yet. Press New panel to make one.');
-  assert.equal(emptyText(true, true, 'zzz'), 'No panel has "zzz" in its name.');
-  assert.equal(emptyText(true, true, '  st a '), 'No panel has "st a" in its name.');
+test('the empty list says no panels yet, after it loads', () => {
+  assert.equal(emptyText(false), '');
+  assert.equal(emptyText(true), 'No panels yet. Press New panel to make one.');
 });
