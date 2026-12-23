@@ -284,11 +284,11 @@ func (x *mcpRun) cellPatch(in map[string]any, router, where string, pageIDs []st
 		if !x.cl.has(config.ScopePresets) {
 			return nil, x.scopeRefusal(config.ScopePresets)
 		}
-		id, scope, err := x.presetNamed(name, textOf(in["scope"]), where)
+		p, _, err := x.presetNamed(name, textOf(in["scope"]), where)
 		if err != nil {
 			return nil, err
 		}
-		out["id"], out["scope"] = id, scope
+		out["id"], out["scope"] = p.ID, p.Scope
 	case "goToPage":
 		if in["toPage"] == nil {
 			break
@@ -296,6 +296,9 @@ func (x *mcpRun) cellPatch(in map[string]any, router, where string, pageIDs []st
 		n, ok := whole(in["toPage"])
 		if !ok || n < 1 || n > len(pageIDs) {
 			return nil, badArg("%s: toPage is a Page number from 1 to %d.", where, len(pageIDs))
+		}
+		if pageIDs[n-1] == "" {
+			return nil, badArg("%s: toPage is Page %d, and this call removes it.", where, n)
 		}
 		out["page"] = pageIDs[n-1]
 	}
@@ -419,7 +422,7 @@ func (x *mcpRun) toolCreatePanel(args map[string]any) (any, error) {
 }
 
 func withCells(out map[string]any, cells []mcpCell, note string) map[string]any {
-	budget := mcpListMax
+	budget := min(mcpListMax, mcpAnswerMax-2000-len(mcpJSON(out)))
 	some, more := fit(cells, len(cells), &budget)
 	if out["cells"] = some; more > 0 {
 		out["more"] = more
@@ -432,12 +435,12 @@ func withCells(out map[string]any, cells []mcpCell, note string) map[string]any 
 var mcpSetKeys = []string{"name", "slug", "acts", "rows", "cols", "share", "settings"}
 
 func (x *mcpRun) toolUpdatePanel(args map[string]any) (any, error) {
-	set, cells := mapOf(args["set"]), []any(nil)
+	set, pages, cells := mapOf(args["set"]), mapOf(args["pages"]), []any(nil)
 	if args["cells"] != nil {
 		cells = args["cells"].([]any)
 	}
-	if len(set) == 0 && len(cells) == 0 {
-		return nil, badArg("Send set, cells or both. Without them there is nothing to change.")
+	if len(set) == 0 && len(cells) == 0 && len(pages) == 0 {
+		return nil, badArg("Send set, pages or cells. Without them there is nothing to change.")
 	}
 	if err := onlyKeys("set", set, mcpSetKeys...); err != nil {
 		return nil, err
@@ -447,8 +450,8 @@ func (x *mcpRun) toolUpdatePanel(args map[string]any) (any, error) {
 		return nil, err
 	}
 	grid := p["type"] == panelTypeGrid
-	if grid && (len(cells) > 0 || set["rows"] != nil || set["cols"] != nil) {
-		return nil, badArg("This is a Grid panel. It has no cells, rows or cols. Its lists change in the panel editor only.")
+	if grid && (len(cells) > 0 || len(pages) > 0 || set["rows"] != nil || set["cols"] != nil) {
+		return nil, badArg("This is a Grid panel. It has no Pages, cells, rows or cols. Its lists change in the panel editor only.")
 	}
 	was, _ := whole(p["rev"])
 	id := textOf(p["id"])
@@ -478,9 +481,16 @@ func (x *mcpRun) toolUpdatePanel(args map[string]any) (any, error) {
 	delete(p, "moved")
 	changed := []mcpCell{}
 	lost := 0
+	edit := &pageEdit{}
 	if !grid {
-		if changed, lost, err = x.mergeCells(p, cells, argStr(args, "router")); err != nil {
+		if edit, err = editPages(p, pages); err != nil {
 			return nil, err
+		}
+		if changed, lost, err = x.mergeCells(p, edit, cells, argStr(args, "router")); err != nil {
+			return nil, err
+		}
+		if len(pages) > 0 {
+			p["pages"] = edit.kept()
 		}
 	}
 	b, err := x.send(http.MethodPut, "/panels/"+id, nil, p)
@@ -501,6 +511,7 @@ func (x *mcpRun) toolUpdatePanel(args map[string]any) (any, error) {
 		out["cellsRemoved"] = lost
 		note = "Sode changed the panel. The new size removed the cells that do not fit it."
 	}
+	note = joinText(note, edit.report(out))
 	if now, _ := whole(after["rev"]); now != was+1 {
 		note = joinText(note, "Another person changed the panel at the same time. Read it with sode_get_panel and check it.")
 	}
@@ -518,9 +529,9 @@ func mergeKeys(into, patch map[string]any) {
 }
 
 // mergeCells changes only the named squares of p. A merged cell is stored one time, at its top left square. lost is
-// how many other cells a smaller size drops.
-func (x *mcpRun) mergeCells(p map[string]any, cells []any, router string) (changed []mcpCell, lost int, err error) {
-	pages, ids := pageMaps(p)
+// how many other cells a smaller size drops. The numbers in cells are those of e, and changed has the new ones.
+func (x *mcpRun) mergeCells(p map[string]any, e *pageEdit, cells []any, router string) (changed []mcpCell, lost int, err error) {
+	pages, ids := e.slots, e.ids
 	rows, okR := whole(p["rows"])
 	cols, okC := whole(p["cols"])
 	if !okR || !okC {
@@ -542,9 +553,14 @@ func (x *mcpRun) mergeCells(p map[string]any, cells []any, router string) (chang
 		if in["page"] != nil {
 			n, ok := whole(in["page"])
 			if !ok || n < 1 || n > len(pages) {
-				return nil, 0, badArg("%s: page is a Page number from 1 to %d. Pages are added in the panel editor.", where, len(pages))
+				return nil, 0, badArg("%s: page is a Page number from 1 to %d.", where, len(pages))
+			}
+			if pages[n-1] == nil {
+				return nil, 0, badArg("%s: this call removes Page %d. Every Page number is the number from before the call.", where, n)
 			}
 			page = n
+		} else if pages[0] == nil {
+			return nil, 0, badArg("%s: send page. This call removes Page 1.", where)
 		}
 		delete(in, "page")
 		if in["kind"] == nil {
@@ -619,7 +635,15 @@ func (x *mcpRun) mergeCells(p map[string]any, cells []any, router string) (chang
 		o.Page = page
 		changed = append(changed, o)
 	}
-	for _, g := range pages {
+	numbers := e.numbers()
+	for i := range changed {
+		o := &changed[i]
+		o.Page = numbers[o.Page-1]
+		if o.ToPage > 0 {
+			o.ToPage = numbers[o.ToPage-1]
+		}
+	}
+	for _, g := range e.kept() {
 		for _, c := range cellMaps(g) {
 			if s, ok := squareOf(c); ok && (s.r > rows || s.c > cols) {
 				lost++
@@ -641,7 +665,7 @@ func cellSchema(more map[string]any) map[string]any {
 		"caption": strArg("Text on the cell in place of the name"),
 		"levels":  arrArg(map[string]any{"type": "integer", "minimum": 1}, "level numbers, never labels"),
 		"scope":   strArg("For a preset: everyone or me"),
-		"toPage":  intArg(1, panelPageMax, "For goToPage: the Page number"),
+		"toPage":  intArg(1, 2*panelPageMax, "For goToPage: the Page number"),
 	}
 	maps.Copy(props, more)
 	return obj(props, "r", "c")
@@ -687,12 +711,15 @@ var mcpPanelTools = []mcpTool{
 		call: (*mcpRun).toolCreatePanel,
 	},
 	{
-		Name: "sode_update_panel", Title: "Change a panel", scope: config.ScopePanelsManage, Annotations: mcpHints{Destructive: true, Idempotent: true},
+		Name: "sode_update_panel", Title: "Change a panel", scope: config.ScopePanelsManage, Annotations: mcpHints{Destructive: true},
 		Description: "Change parts of a panel. Send only what changes: the rest stays as it is. " +
 			"set changes fields of the panel. The keys of set.settings merge one by one, and null removes a key. " +
+			"pages adds, renames and removes Pages. An added Page goes at the end. " +
+			"Every Page number in one call is the number from before the call. On a panel of 3 Pages, the first added Page is 4, also when the call removes a Page. " +
+			"Before you remove a Page, tell the user which cells go with it. " +
 			"cells changes squares by page, r and c. A cell that keeps its kind keeps its artwork, caption and size. " +
 			"A cell with only r and c clears the square. " + mcpModes +
-			"A smaller rows or cols removes the cells that do not fit. Pages are added and removed in the panel editor.",
+			"A smaller rows or cols removes the cells that do not fit. You cannot delete a panel: a person does that.",
 		InputSchema: obj(map[string]any{
 			"panel": panelArg,
 			"set": map[string]any{"type": "object", "properties": map[string]any{
@@ -700,7 +727,12 @@ var mcpPanelTools = []mcpTool{
 				"rows": intArg(1, panelRowsMax, "Rows"), "cols": intArg(1, panelColsMax, "Columns"),
 				"share": map[string]any{"type": "object"}, "settings": map[string]any{"type": "object"},
 			}},
-			"cells":  arrArg(cellSchema(map[string]any{"page": intArg(1, panelPageMax, "Page number, 1 when left out")}), "The squares to change"),
+			"pages": map[string]any{"type": "object", "properties": map[string]any{
+				"add":    arrArg(obj(map[string]any{"name": strArg("Page name")}), "New blank Pages, at the end"),
+				"rename": arrArg(obj(map[string]any{"page": intArg(1, panelPageMax, "Page number"), "name": strArg("New name")}, "page", "name"), "Pages that get a new name"),
+				"remove": arrArg(obj(map[string]any{"page": intArg(1, panelPageMax, "Page number"), "name": strArg("Name that the Page has now. Needed when it has one")}, "page"), "Pages to remove with all of their cells"),
+			}},
+			"cells":  arrArg(cellSchema(map[string]any{"page": intArg(1, 2*panelPageMax, "Page number, 1 when left out")}), "The squares to change"),
 			"router": strArg("Router UID for every cell that has no router of its own"),
 		}, "panel"),
 		call: (*mcpRun).toolUpdatePanel,

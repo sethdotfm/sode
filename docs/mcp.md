@@ -4,22 +4,34 @@ An AI app, such as Claude, can connect to Sode and work as you. MCP (Model Conte
 
 ## What it can do
 
-| Always, with a default key | Only with permission | Never |
+| Always, with a default key | Only with permission, and it must ask you first | Never |
 |---|---|---|
-| Find sources and destinations by name | Take routes, 50 at most in one request | Take a route that needs a tie line |
-| Say what feeds a destination and where a source goes | | Take a preset, or undo a take |
-| Read router status, presets and History | | Set or free Protects |
-| Make panels, and change panels that you can change | | Delete panels, or add and remove Pages |
-| Give you the link to a panel | | Change settings, users or keys |
+| Find sources and destinations by name | Take routes, 50 at most in one request | Set or free Protects |
+| Say what feeds a destination and where a source goes | Take a route through tie lines, after it tells you all that will change downstream | Delete a panel |
+| Read router status, presets and History | Take a preset | Change settings, users or keys |
+| Make panels, and change panels that you can change | Undo a take | |
+| Add, rename and remove the Pages of a panel | | |
+| Give you the link to a panel | | |
 
 **It never gets more than you have.** It has your Rights, and it cannot see what is hidden from you.
 
-**"Never" means that Sode gives the assistant no tool for it.** The key itself also works on the [REST API](api.md), within its scopes. There it can delete your panels, for example. So keep it as safe as a password.
+**"Never" is a rule in Sode, not only for the assistant.** The key cannot do these things on the [REST API](api.md) either. But there the key can do more than the tools, such as remove panel artwork, templates and panel sets. So keep it as safe as a password.
 
-**To let it take routes**, do both of these:
+## How permission works
 
-1. An Administrator turns on Settings > Access > API > **Assistant takes**. It is off by default.
-2. You tick **Takes, Undo, Redo and Retry** when you make the key. A key that you have already made cannot change.
+A take from the assistant needs all of these:
+
+1. **Your Rights.** You can take that source to that destination. For tie lines, you also have the Use tie lines right.
+2. **The key.** You ticked **Takes, Undo, Redo and Retry** when you made it. A key that you have already made cannot change.
+3. **The switch.** An Administrator turned on Settings > Access > API > **Assistant takes**. It is off by default, and it applies to all assistant keys.
+
+**This permission stands.** When all three are on, Sode does not ask you again for each take. To stop it, turn off the switch or revoke the key.
+
+**The assistant must ask you first.** Sode tells it to say what will change, and then to wait for your yes. "Take CAM 1 to MON 1" is not yet that yes. If you tell the assistant that it need not ask, it can go on.
+
+**Sode cannot check that it asked.** This is an instruction to the assistant, not a lock. Many AI apps can ask you before each tool call. Keep that on for `sode_take`, `sode_take_preset` and `sode_undo`.
+
+**Tie lines have one more check.** Sode first gives the assistant the paths and every destination that will change, and sends nothing. The take goes only for a path that the assistant names, and only if nothing changed in between. When Sode cannot see all that will change, it says so.
 
 **A panel can take, also when the assistant cannot.** An assistant can make a Public panel. Anyone with the link can then take on that panel, with no sign-in. To prevent this, an Administrator turns off Settings > Access > Panels > **Public panels allowed**.
 
@@ -57,6 +69,8 @@ Ask: "What can you do in Sode?" Then try:
 - "Where does CAM 3 go?"
 - "Make a panel with CAM 1 to 4 above and MON 1 to 4 below."
 - "On the director panel, swap CAM 1 and CAM 2."
+- "Add a Page with the name Audio to the director panel."
+- With permission: "Take CAM 1 to MON 1", then "Undo that."
 
 For better results in Claude, also add the skill in [assistant/sode-studio](../assistant/sode-studio/SKILL.md).
 
@@ -71,7 +85,7 @@ For better results in Claude, also add the skill in [assistant/sode-studio](../a
 | Problem | What to do |
 |---|---|
 | It cannot connect | Make sure that the key is an assistant key, is not revoked, and is newer than your last PIN change. |
-| It says that it cannot take | Do both steps in "To let it take routes". |
+| It says that it cannot take | Do all three steps in "How permission works". |
 | A panel link starts with `localhost` | Give the assistant the address that phones use to reach Sode. |
 | It cannot make a Public panel | Ask an Administrator about **Public panels allowed**. |
 

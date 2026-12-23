@@ -27,3 +27,18 @@ On two routers of 2500 sources and 750 destinations, the answer with all names w
 - `sode_take` refuses a route that needs a tie line. A person chooses tie lines on the Sode page.
 
 The REST API does not change. Considered: search and limit parameters on the REST routes. They would change the caches and the contract of all API clients for the need of one.
+
+## Addendum (2026-12-23): Live tools, tie lines, Pages, and what an assistant never does
+
+The owner decided that an assistant can do the normal work of a take, with permission. These rules replace "`sode_take` refuses a route that needs a tie line", and "A user can tick `take` or `protect`".
+
+- **Presets and Undo.** `sode_take_preset` and `sode_undo` have the same gate as `sode_take`: the `take` scope and Assistant takes. Each also needs the scope of what it reads, `presets` or `history`. There is no tool for Redo, Retry or Put back.
+- **Tie lines take two steps.** The assistant must explain the downstream effects before it uses a tie line. The first call sends nothing and gives each path with all that it changes. The second call names the path and sends back `seen`, a seal on those effects. Sode plans again and compares, then `POST /takes` does its own stale check under the tie locks. Sode never chooses the path, also when there is one only. What Sode cannot see is said to be unknown. Effects that do not fit in an answer are a refusal with a count, never a shorter list.
+- **The seal is stateless.** It is an HMAC over the key id, the route, the effects and the values for the stale check, with a secret that is new at each start. Considered: to send the effects back as values. The assistant would copy hundreds of numbers, and it could write values that it never got. Considered: a store of plans in Sode, which needs an age limit and a size limit.
+- **Pages.** An assistant can add, rename and remove Pages. All Page numbers in a call are from before the call, and a removal gives the name of the Page too. So a number that moved cannot remove the wrong Page.
+- **Never.** An assistant key cannot set or free Protects, cannot delete a panel and cannot change settings. Sode enforces this for the key, so it also applies to the REST API. A key made with `protect` before this rule does not get it. Settings have no API route.
+- **Ask first is guidance, not a guard.** The instructions and each live tool tell the assistant to say what will change and to wait for a yes. A request to take is not that yes. The user can tell the assistant that it need not ask. Sode cannot know if the assistant asked, so there is no `confirmed` argument, which would only look like a check. Permission stands from when the scope and the switch are on until one goes off. Many AI apps can ask before each tool call, and that is the stronger check.
+
+Known limits: a route on one router can feed a tie line, and the REST API has no plan that lists what it changes downstream. The tool tells the assistant to say so. The fire of a preset compares its tie lines under the lock, but not its Affected destinations. The MCP layer compares those immediately before the fire.
+
+Other REST routes that remove or overwrite things, such as those for artwork, panel templates and panel sets, stay open to an assistant key with `panelsmanage`. The owner has not decided on them.

@@ -386,8 +386,9 @@ paths:
         with the same key. So the scope, Rights and rate limit of those routes apply. No tool answer is
         over 16 KiB: a longer list has `more` and says how to narrow the search. A refusal comes back as
         a tool result with `isError`, and its text is JSON with `error` and `message`. `tools/list`
-        lists only the tools whose scope the key has. `sode_take` also needs Assistant takes on in Settings > Access > API. ADR 0016
-        has the rules.
+        lists only the tools whose scopes the key has. `sode_take`, `sode_take_preset` and `sode_undo` also
+        need Assistant takes on in Settings > Access > API. A take through tie lines needs two calls: the
+        first sends nothing and gives the effects. ADR 0016 has the rules.
       requestBody:
         required: true
         content:
@@ -1427,7 +1428,7 @@ paths:
       operationId: deletePanel
       tags: [panels]
       summary: Delete a panel
-      description: Scope `panelsmanage`. The owner, or a Trusted user for anyone's. Its artwork goes with it.
+      description: Scope `panelsmanage`. The owner, or a Trusted user for anyone's. Its artwork goes with it. An assistant key gets 403 `assistant_key_refused`.
       responses:
         "204": { description: Deleted }
         "401": { $ref: "#/components/responses/Unauthorized" }
@@ -2726,6 +2727,7 @@ components:
                 - rate_limited
                 - scope
                 - assistant_key_needed
+                - assistant_key_refused
                 - https_required
                 - bad_request
                 - too_large
@@ -2762,7 +2764,8 @@ components:
                 403 network_not_allowed (the key's address is outside the panel's allowed networks).
                 403 scope, outside_rights, https_required, not_owner (a panel the caller is allowed
                 only to use), user_required (a panel needs a user's key). 403 trusted_required (a Trusted
-                user is needed, as for an Everyone template). 403 administrator_only (only an
+                user is needed, as for an Everyone template). 403 assistant_key_refused (no assistant
+                key can do this, such as delete a panel). 403 administrator_only (only an
                 Administrator can make the change, in Settings, such as Rights wider than your own). 400
                 bad_request. 413 too_large (body over 64 KiB for a take, 4 MB for a panel or
                 template, 2 MB for artwork). 415 unsupported_type (artwork that is not a JPEG, PNG,
