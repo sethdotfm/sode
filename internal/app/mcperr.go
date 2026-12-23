@@ -34,11 +34,13 @@ type mcpRefusal struct {
 
 func (r *mcpRefusal) Error() string { return r.Code + ": " + r.Message }
 
-func refuse(code, format string, args ...any) *mcpRefusal {
+func toolRefuse(code, format string, args ...any) *mcpRefusal {
 	return &mcpRefusal{Code: code, Message: fmt.Sprintf(format, args...)}
 }
 
-func badArg(format string, args ...any) *mcpRefusal { return refuse("bad_argument", format, args...) }
+func badArg(format string, args ...any) *mcpRefusal {
+	return toolRefuse("bad_argument", format, args...)
+}
 
 // mcpJSON leaves <, > and & as they are: an escaped name is longer and harder to read.
 func mcpJSON(v any) []byte {
@@ -57,7 +59,7 @@ func mcpText(t mcpTool, out any, err error) (string, bool) {
 	if err != nil {
 		var r *mcpRefusal
 		if !errors.As(err, &r) {
-			r = refuse("internal", "Sode could not build the answer.")
+			r = toolRefuse("internal", "Sode could not build the answer.")
 		}
 		b := mcpJSON(r)
 		for len(b) > mcpRefusalMax && len(r.Routers)+len(r.Candidates) > 0 {
@@ -68,7 +70,7 @@ func mcpText(t mcpTool, out any, err error) (string, bool) {
 			b = mcpJSON(r)
 		}
 		if len(b) > mcpRefusalMax {
-			b = mcpJSON(refuse(r.Code, "%s", cut(r.Message, 1000)))
+			b = mcpJSON(toolRefuse(r.Code, "%s", cut(r.Message, 1000)))
 		}
 		return string(b), true
 	}
@@ -82,7 +84,7 @@ func mcpText(t mcpTool, out any, err error) (string, bool) {
 	if !t.Annotations.ReadOnly {
 		return string(mcpJSON(map[string]string{"note": "Sode made the change, but the answer is too long to show. Do not send it again. Read the result with the read tools."})), false
 	}
-	return string(mcpJSON(refuse("answer_too_long", "The answer is over %d KiB. Ask for less.", mcpAnswerMax>>10))), true
+	return string(mcpJSON(toolRefuse("answer_too_long", "The answer is over %d KiB. Ask for less.", mcpAnswerMax>>10))), true
 }
 
 func cut(s string, n int) string {
@@ -118,9 +120,9 @@ func (s *shares) giveBack(n int) { s.left += max(0, n) }
 
 func (x *mcpRun) scopeRefusal(scope string) *mcpRefusal {
 	if slices.Contains(assistantLiveScopes, scope) && x.cl.Key != nil && slices.Contains(x.cl.Key.Scopes, scope) {
-		return refuse("scope", "This key has the %q scope, but Assistant takes is off. An Administrator can turn it on in Settings > Access > API.", scope)
+		return toolRefuse("scope", "This key has the %q scope, but Assistant takes is off. An Administrator can turn it on in Settings > Access > API.", scope)
 	}
-	return refuse("scope", "This key does not have the %q scope. The user can make a new assistant key with it in Settings > My user > My API keys.", scope)
+	return toolRefuse("scope", "This key does not have the %q scope. The user can make a new assistant key with it in Settings > My user > My API keys.", scope)
 }
 
 func (x *mcpRun) refusalOf(rec *innerWriter) error {
@@ -128,22 +130,22 @@ func (x *mcpRun) refusalOf(rec *innerWriter) error {
 	json.Unmarshal(rec.buf.Bytes(), &b)
 	switch b.Error.Code {
 	case "":
-		return refuse("internal", "Sode answered %d with no reason.", rec.code)
+		return toolRefuse("internal", "Sode answered %d with no reason.", rec.code)
 	case "scope":
 		if _, s, ok := strings.Cut(b.Error.Message, `"`); ok {
 			s, _, _ = strings.Cut(s, `"`)
 			return x.scopeRefusal(s)
 		}
 	case "rate_limited":
-		return refuse("rate_limited", "Too many calls in one minute. Wait %s seconds, then try again.", rec.h.Get("Retry-After"))
+		return toolRefuse("rate_limited", "Too many calls in one minute. Wait %s seconds, then try again.", rec.h.Get("Retry-After"))
 	case "router_needed":
 		return x.routerRefusal("router_needed", "Sode has two or more routers. Send router with one of these UIDs.")
 	case "unknown_router":
 		return x.routerRefusal("unknown_router", "A router in the request is not a router UID of this Sode. Send one of these UIDs.")
 	case "tie_line_needed", "no_path", "tie_lines_off":
-		return refuse(b.Error.Code, "Nothing was sent. A route in this take goes from one router to another, and a person must choose its tie lines. Ask the user to make this take on the Sode page.")
+		return toolRefuse(b.Error.Code, "Nothing was sent. A route in this take goes from one router to another, and a person must choose its tie lines. Ask the user to make this take on the Sode page.")
 	}
-	return refuse(b.Error.Code, "%s", b.Error.Message)
+	return toolRefuse(b.Error.Code, "%s", b.Error.Message)
 }
 
 func (x *mcpRun) routerRefusal(code, msg string) error {
@@ -151,7 +153,7 @@ func (x *mcpRun) routerRefusal(code, msg string) error {
 	if err != nil {
 		return err
 	}
-	r := refuse(code, "%s", msg)
+	r := toolRefuse(code, "%s", msg)
 	r.Routers = list
 	return r
 }

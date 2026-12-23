@@ -323,13 +323,13 @@ func (x *mcpRun) itemNamed(routers []apiRouter, kind, name, where string) (mcpIt
 	case 1:
 		return exact[0], nil
 	case 0:
-		r := refuse("unknown_name", "%s: no %s has the name %s. Search with sode_names. If an item here can be the one, ask the user which one.", where, kind, quote(name))
+		r := toolRefuse("unknown_name", "%s: no %s has the name %s. Search with sode_names. If an item here can be the one, ask the user which one.", where, kind, quote(name))
 		if len(near) == 0 {
 			r.Message = where + ": no " + kind + " has the name " + quote(name) + ". Search with sode_names and fewer words."
 		}
 		return mcpItem{}, r.with(near)
 	}
-	return mcpItem{}, refuse("ambiguous_name", "%s: %d items have the name %s. Ask the user which one, then send its router and n.", where, len(exact), quote(name)).with(exact)
+	return mcpItem{}, toolRefuse("ambiguous_name", "%s: %d items have the name %s. Ask the user which one, then send its router and n.", where, len(exact), quote(name)).with(exact)
 }
 
 func (r *mcpRefusal) with(items []mcpItem) *mcpRefusal {
@@ -387,14 +387,14 @@ func (x *mcpRun) resolve(ref map[string]any, kind, router, where string) (it mcp
 	all, by := names.side(kind)
 	it = names.item(kind, n)
 	if _, known := by[n]; !known && len(all) > 0 {
-		return it, false, refuse("unknown_item", "%s: router %s has no %s with n %d. Find it with sode_names.", where, quote(r.Title), kind, n)
+		return it, false, toolRefuse("unknown_item", "%s: router %s has no %s with n %d. Find it with sode_names.", where, quote(r.Title), kind, n)
 	}
 	if name != "" && foldName(name) != foldName(it.Name) {
 		cands := []mcpItem{it}
 		for _, i := range names.numbered(kind, name) {
 			cands = append(cands, names.item(kind, i))
 		}
-		return it, false, refuse("name_disagrees", "%s: n %d is %s, not %s. Send n as sode_names gives it, never shown. If you are not sure, ask the user which one.",
+		return it, false, toolRefuse("name_disagrees", "%s: n %d is %s, not %s. Send n as sode_names gives it, never shown. If you are not sure, ask the user which one.",
 			where, n, quote(it.Name), quote(name)).with(cands)
 	}
 	return it, true, nil

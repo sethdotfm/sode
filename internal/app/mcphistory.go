@@ -240,9 +240,9 @@ func (x *mcpRun) presetNamed(name, scope, where string) (string, string, error) 
 	case 1:
 		return hits[0].ID, hits[0].Scope, nil
 	case 0:
-		return "", "", refuse("unknown_name", "%s: no preset has the name %s. Find it with sode_presets.", where, quote(name))
+		return "", "", toolRefuse("unknown_name", "%s: no preset has the name %s. Find it with sode_presets.", where, quote(name))
 	}
-	return "", "", refuse("ambiguous_name", `%s: two presets have the name %s. Send scope too: "everyone" or "me".`, where, quote(name))
+	return "", "", toolRefuse("ambiguous_name", `%s: two presets have the name %s. Send scope too: "everyone" or "me".`, where, quote(name))
 }
 
 var mcpHistoryTools = []mcpTool{

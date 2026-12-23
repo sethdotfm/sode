@@ -665,6 +665,18 @@
   flex: 1 1 16rem;
   min-width: 0;
 }
+/* A key name and the MCP address can have no space to wrap at. */
+.sode__key-main strong,
+.sode__keys-new .sode__hint {
+  overflow-wrap: anywhere;
+}
+.sode__command {
+  display: block;
+  flex: 1 1 16rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: var(--bl-space-3);
+}
 .sode__qr {
   align-self: flex-start;
   height: auto;

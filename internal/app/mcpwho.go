@@ -15,7 +15,7 @@ func mcpPass(path string) func(*mcpRun, map[string]any) (any, error) {
 var mcpBasicTools = []mcpTool{
 	{
 		Name: "sode_whoami", Title: "What this key can do", Annotations: mcpReads,
-		Description: "Who you act as, the scopes of this key, and if it can take or protect, with the reason when it cannot. " +
+		Description: "Who you act as, the scopes of this key, and if it can take or protect. When it cannot, the answer gives the reason. " +
 			"Use it first when a tool that you need is not in the list.",
 		InputSchema: obj(map[string]any{}),
 		call:        (*mcpRun).toolWhoami,
@@ -61,7 +61,7 @@ func (x *mcpRun) panelRead(ref string) (map[string]any, error) {
 	b, err := x.send("GET", "/panels/"+url.PathEscape(ref), nil, nil)
 	if err != nil {
 		if isNotFound(err) {
-			return nil, refuse("not_found", "No panel %s that this key can use. Find its id or slug with sode_list_panels.", quote(ref))
+			return nil, toolRefuse("not_found", "No panel %s that this key can use. Find its id or slug with sode_list_panels.", quote(ref))
 		}
 		return nil, err
 	}

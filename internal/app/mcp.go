@@ -139,7 +139,7 @@ const mcpInstructions = `Sode controls one or more SW-P-08 video routers. You ho
 	`with only the scopes that user gave you. sode_whoami says what this key can do. ` +
 	`Find items by name with sode_names; never guess a number. Send the name in panels and takes, and Sode checks it. ` +
 	`"router" is a router UID from sode_routers, never a title. "n" is the router number and starts at 0. ` +
-	`"shown" is the number that people see: use it when you talk to the user, and never send it as n. ` +
+	`"shown" is the number that people see. Use it when you talk to the user, and never send it as n. ` +
 	`For levels, send "level", never "label". ` +
 	`When a name fits two or more items, ask the user which one. ` +
 	`When an answer has "more", it is not complete: narrow the search as its note says. ` +

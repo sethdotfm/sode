@@ -1,0 +1,6 @@
+- Changed: The assistant tools at `/api/v1/mcp` work on large routers. The assistant can find sources and destinations by name, see what feeds a destination and where a source goes, and take by name. No answer is over 16 KiB. The arguments and answers of the tools are not the same as in earlier test builds.
+- Changed: An assistant changes only the parts of a panel that it sends. Rights, artwork, confirm settings and the other cells stay as they are.
+- Added: `sode_whoami` tells the assistant who it acts as and if it can take or protect, with the reason when it cannot.
+- Added: My API keys shows a command that adds Sode to Claude Code. The command asks for the key and does not hold it.
+- Fixed: The MCP address in My API keys keeps the path when Sode is behind a proxy with a path.
+- Fixed: Copy in My API keys stays in place when the result shows.

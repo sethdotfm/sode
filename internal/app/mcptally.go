@@ -66,7 +66,7 @@ type mcpPick struct {
 func (p *mcpPick) has(router string, n int) bool { return p.set[refKey{router, n}] }
 
 // pick reads the name argument key and the number argument key_n. An exact name wins over names that only have its
-// words, so an answer about MON 1 is not lost in MON 10 to MON 19.
+// words. So an answer about MON 1 is not lost in MON 10 to MON 19.
 func (x *mcpRun) pick(args map[string]any, key, kind string) (*mcpPick, error) {
 	find, uid := argStr(args, key), argStr(args, "router")
 	p := &mcpPick{set: map[refKey]bool{}}
@@ -106,7 +106,7 @@ func (x *mcpRun) pick(args map[string]any, key, kind string) (*mcpPick, error) {
 			p.refs, near = near, nil
 		}
 		if p.near = len(near); len(p.refs) == 0 {
-			return nil, refuse("unknown_name", "%s: no %s name has all of these words: %s. Search with sode_names and fewer words.", key, kind, quote(find))
+			return nil, toolRefuse("unknown_name", "%s: no %s name has all of these words: %s. Search with sode_names and fewer words.", key, kind, quote(find))
 		}
 	}
 	for _, r := range p.refs {
@@ -315,7 +315,7 @@ var mcpTallyTools = []mcpTool{{
 		"Each destination has its routes, one for each source, with the levels that this source feeds. " +
 		"src is on the router of the block. src null means nothing routed. " +
 		"An empty routes list means that Sode has no route that this key can see. " +
-		"via names the tie lines of a route that comes from another router, and origin is its first source. " +
+		`"via" names the tie lines of a route that comes from another router, and origin is its first source. ` +
 		"mixed means that the tie line carries different sources on different levels. " +
 		"levels gives the label that people see for each level. In other tools, send level, never label.",
 	InputSchema: obj(map[string]any{

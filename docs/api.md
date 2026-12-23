@@ -195,24 +195,42 @@ There are no settings, users, keys or lock endpoints.
 
 `POST /mcp` speaks the Model Context Protocol (Streamable HTTP) for an AI assistant. It needs an assistant key: any other key gets 403 `assistant_key_needed`. Send one JSON-RPC 2.0 message for each request. Sode answers with JSON and never opens a stream. A message with no `id` gets 202 with no body. The methods are `initialize`, `ping`, `tools/list` and `tools/call`.
 
-Each tool sends one call to another route of this API with the same key. So the scope, Rights and rate limit of that route apply. A refusal is a tool result with `isError` true and Sode's answer as its text. `tools/list` gives only the tools whose scope the key has.
+A tool sends one or more calls to other routes of this API with the same key. So the scope, Rights and rate limit of those routes apply, and each call counts toward the rate limit. The tool finds, joins and cuts only what those routes answered. `tools/list` gives only the tools whose scope the key has.
 
-| Tool | Route | Scope |
-|---|---|---|
-| `sode_status` | `GET /status` | `status` |
-| `sode_routers` | `GET /routers` | any |
-| `sode_names` | `GET /names` | `names` |
-| `sode_tally` | `GET /tally` | `tally` |
-| `sode_presets` | `GET /presets` | `presets` |
-| `sode_history` | `GET /history` | `history` |
-| `sode_list_panels`, `sode_get_panel` | `GET /panels`, `GET /panels/{id}` | `panels` |
-| `sode_create_panel`, `sode_update_panel` | `POST /panels`, `PUT /panels/{id}` | `panelsmanage` |
-| `sode_panel_link` | `GET /panels/{id}` | `panels` |
-| `sode_take` | `POST /takes` | `take`, and Assistant takes on |
+| Tool | Arguments | Routes | Scope |
+|---|---|---|---|
+| `sode_whoami` | none | `GET /routers` | any |
+| `sode_status` | none | `GET /status` | `status` |
+| `sode_routers` | none | `GET /routers` | any |
+| `sode_names` | `find`, `kind`, `router`, `limit` | `GET /names` | `names` |
+| `sode_tally` | `dst` or `dst_n`, `src` or `src_n`, `router`, `limit` | `GET /tally`, `GET /names` | `tally` |
+| `sode_presets` | `find`, `limit` | `GET /presets` | `presets` |
+| `sode_history` | `find`, `before`, `limit` | `GET /history` | `history` |
+| `sode_list_panels` | `find`, `limit` | `GET /panels` | `panels` |
+| `sode_get_panel` | `panel`, `page`, `from_row` | `GET /panels/{id}` | `panels` |
+| `sode_create_panel` | `panel`, `router` | `POST /panels` | `panelsmanage` |
+| `sode_update_panel` | `panel`, `set`, `cells`, `router` | `GET` and `PUT /panels/{id}` | `panelsmanage` |
+| `sode_panel_link` | `panel`, `base` | `GET /panels/{id}` | `panels` |
+| `sode_take` | `take`, `router` | `POST /takes` | `take`, and Assistant takes on |
+
+- **Numbers.** `router` is the UID of a router. `n` is the router number, from 0. `shown` is the number that people see. An answer can have both. A tool takes only `n`.
+- **Limit.** No answer is over 16 KiB. A list stops at `limit`, or before the answer is too long. Then it has `more` and a `note` that says how to narrow the search.
+- **Names.** A panel cell and a take can send `name` in place of `n`. The name must be exact, but case and extra spaces do not count. With `name` and `n`, both must be the same item. When a name is not clear, the refusal has `candidates` for the user to choose from.
+- **Tally.** `sode_tally` gives the sources that feed each destination, with their levels. A `src` of null means nothing routed. Without the `names` scope it gives numbers only.
+- **Change a panel.** `sode_update_panel` keeps all that it is not sent. `set` changes fields of the panel, and `cells` changes squares by `page`, `r` and `c`. A cell with no `kind` and no item clears the square. To add, remove or rename a Page, use the panel editor.
+- **Takes.** `sode_take` sends at most 50 routes. It refuses a route that needs a tie line. Send the user to the Sode page for that route.
+
+A refusal is a tool result with `isError` true. Its text is JSON with `error` (a code), `message`, and sometimes `routers` or `candidates`.
 
 `sode_panel_link` gives `<base>/panels/<slug or id>`. Without `base`, it uses the address that the MCP request came to. When that is localhost, send the address that phones and tablets use.
 
-To connect Claude Code: `claude mcp add --transport http sode https://<Sode address>/api/v1/mcp --header "Authorization: Bearer <assistant key>"`. Other AI apps take the same address and header in their connector settings. Put the key in those settings, never in a chat.
+To connect Claude Code on macOS or Linux, make an assistant key and copy the command that My API keys shows. It asks for the key and does not show it:
+
+```
+read -rs SODE_KEY && claude mcp add --transport http sode "https://<Sode address>/api/v1/mcp" --header "Authorization: Bearer $SODE_KEY"; unset SODE_KEY
+```
+
+Other AI apps take the same address and header in their connector settings. Use those settings on Windows too. Put the key in those settings, never in a chat.
 
 ## Errors
 

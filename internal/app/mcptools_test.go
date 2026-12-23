@@ -490,8 +490,8 @@ func TestSkillNamesRealTools(t *testing.T) {
 	}
 }
 
-// mcpLarge: two 2500 by 750 routers with a different source on each of 17 levels, 600 History entries, 40 panels, one
-// of them with 16 full Pages.
+// mcpLarge: two 2500 by 750 routers with a different source on each of 17 levels. It has 600 History entries and
+// 40 panels, one of them with 16 full Pages.
 func mcpLarge(t *testing.T) (a *App, key, uidA string) {
 	t.Helper()
 	a, uidA, _ = mcpTwoRouters(t, func(c *config.Config) {

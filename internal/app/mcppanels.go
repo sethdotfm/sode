@@ -13,8 +13,8 @@ import (
 	"github.com/sethdotfm/sode/internal/config"
 )
 
-// The panel tools. A change is a merge onto the raw GET answer, so what the assistant never saw (Rights, artwork,
-// a field of a newer Sode) goes back as it was.
+// The panel tools. A change is a merge onto the raw GET answer. So what the assistant never saw goes back as it was
+// (Rights, artwork, a field of a newer Sode).
 
 // mcpCellKinds: keep in step with KINDS in web/panelrules.js.
 var mcpCellKinds = []string{mcpSource, mcpDestination, "take", "preset", "clear", "undo", "current", "panelName", "instanceName", "pageName", "info",
@@ -647,7 +647,7 @@ func cellSchema(more map[string]any) map[string]any {
 	return obj(props, "r", "c")
 }
 
-const mcpModes = `settings.mode "instant" routes on one press with no confirmation; "take" needs a Take press and a confirm; "takeOnly" has no confirm. `
+const mcpModes = `settings.mode "instant" routes on one press with no confirmation. "take" needs a Take press and a confirm. "takeOnly" has no confirm. `
 
 var mcpActs = map[string]any{"type": "string", "enum": []string{panelActsSession, panelActsAPI, panelActsBoth, panelActsPublic},
 	"description": "session: people sign in. public: anyone with the link. api and both: a key in the link"}
