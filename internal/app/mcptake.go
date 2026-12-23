@@ -75,7 +75,7 @@ func (x *mcpRun) toolTake(args map[string]any) (any, error) {
 	}
 	body := make([]takeRoute, len(routes))
 	rows := make([]mcpTakeRow, len(routes))
-	across, named, sealed := 0, 0, 0
+	across := 0
 	for i, v := range routes {
 		where := fmt.Sprintf("take.routes[%d]", i)
 		ro, ok := v.(map[string]any)
@@ -102,23 +102,17 @@ func (x *mcpRun) toolTake(args map[string]any) (any, error) {
 		}
 		if b.across() {
 			across++
-		} else if len(b.Through) > 0 || b.seen != "" {
-			return nil, badArg("%s: tie_lines and seen are only for a route from one router to another.", where)
-		}
-		if len(b.Through) > 0 {
-			named++
-			if b.seen != "" {
-				sealed++
+			if b.seen != "" && len(b.Through) == 0 {
+				return nil, badArg("%s: send tie_lines with seen, to name the path.", where)
 			}
+		} else if len(b.Through) > 0 {
+			return nil, badArg("%s: tie_lines is only for a route from one router to another. Send seen alone.", where)
 		}
 		body[i] = b
 		rows[i] = mcpTakeRow{Src: mcpRef{Router: src.Router, N: src.N, Name: src.Name}, Dst: mcpRef{Router: dst.Router, N: dst.N, Name: dst.Name}}
 	}
-	if across > 0 {
-		look, err := x.tieLook(body, across, named, sealed)
-		if look != nil || err != nil {
-			return look, err
-		}
+	if look, err := x.takeLook(body, across); look != nil || err != nil {
+		return look, err
 	}
 	b, err := x.send(http.MethodPost, "/takes", nil, map[string]any{"routes": body})
 	if err != nil {
@@ -147,9 +141,6 @@ func tieArgs(ro map[string]any, where string) (ties []string, seen string, err e
 		if seen = textOf(v); seen == "" {
 			return nil, "", badArg("%s.seen is the seen text of the same path, from the first answer.", where)
 		}
-		if len(ties) == 0 {
-			return nil, "", badArg("%s: send tie_lines with seen, to name the path.", where)
-		}
 	}
 	return ties, seen, nil
 }
@@ -158,44 +149,75 @@ type mcpLook struct {
 	Sent   bool          `json:"sent"` // always false: a take answers mcpTakeAnswer
 	Next   string        `json:"next"`
 	Preset string        `json:"preset,omitempty"`
+	UndoOf *int          `json:"undoOf,omitempty"`
 	Routes []mcpTieRoute `json:"routes"`
 	Others string        `json:"otherRoutes,omitempty"`
 	Seen   string        `json:"seen,omitempty"`
 }
 
-// tieLook plans the routes across routers of body. It gives the first answer, or a refusal. With nil for both, each
-// route has a path with the effects that the assistant was shown. body then has them for POST /takes.
-func (x *mcpRun) tieLook(body []takeRoute, across, named, sealed int) (any, error) {
-	// With the chosen tie lines as `through`, the plan of each route counts the paths chosen for the routes before it.
-	plan, err := x.tieRead("/takes/plan", map[string]any{"routes": body})
-	if err != nil {
-		return nil, err
-	}
-	for _, r := range plan.Routes {
-		if named > 0 && len(r.Paths) == 0 && len(body[r.Route].Through) > 0 {
-			return nil, tieRefusal("tie_line_changed", fmt.Sprintf("Nothing was sent. The tie_lines of take.routes[%d] are not a path for this route now.", r.Route), nil, "")
+// takeLook works out the effects of each route of body that changes a tie line. It gives the first answer, or a
+// refusal. With nil for both, each of these routes has the effects that the assistant was shown. body then has them
+// for POST /takes.
+func (x *mcpRun) takeLook(body []takeRoute, across int) (any, error) {
+	var routes []mcpTieRoute
+	for i, b := range body {
+		if b.across() {
+			continue
+		}
+		ls, _ := b.Levels.([]any)
+		levels := make([]int, len(ls))
+		for j, l := range ls {
+			levels[j], _ = whole(l)
+		}
+		slices.Sort(levels)
+		r, err := x.feedRoute(i, []feedPart{{b.Src, slices.Compact(levels)}}, b.Dst)
+		if err != nil {
+			return nil, err
+		}
+		if r != nil {
+			routes = append(routes, *r)
+		} else if b.seen != "" {
+			return nil, tieMoved(nil, "")
 		}
 	}
-	if plan.Error.Code == "no_path" {
-		return nil, x.noPath(plan)
+	named := slices.ContainsFunc(body, func(b takeRoute) bool { return b.seen != "" || len(b.Through) > 0 })
+	if across > 0 {
+		// With the chosen tie lines as `through`, the plan of each route counts the paths chosen for the routes before it.
+		plan, err := x.tieRead("/takes/plan", map[string]any{"routes": body})
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range plan.Routes {
+			if len(r.Paths) == 0 && len(body[r.Route].Through) > 0 {
+				return nil, tieRefusal("tie_line_changed", fmt.Sprintf("Nothing was sent. The tie_lines of take.routes[%d] are not a path for this route now.", r.Route), nil, "")
+			}
+		}
+		if plan.Error.Code == "no_path" {
+			return nil, x.noPath(plan)
+		}
+		more, err := x.tieRoutesOf(plan)
+		if err != nil {
+			return nil, err
+		}
+		routes = append(routes, more...)
+		slices.SortStableFunc(routes, func(p, q mcpTieRoute) int { return cmp.Compare(p.Route, q.Route) })
 	}
-	routes, err := x.tieRoutesOf(plan)
-	if err != nil {
-		return nil, err
+	if len(routes) == 0 {
+		return nil, nil
 	}
-	if sealed < across && named > 0 && fitTieRoutes(routes, mcpRefusalMax-2000) {
-		return nil, tieRefusal("tie_confirm_needed", "Nothing was sent. Each route from one router to another needs tie_lines and seen of the path that the user said yes to.", routes, "")
-	}
-	// Also for tie_lines with no seen, when the effects are too long for a refusal.
-	if sealed < across {
+	if slices.ContainsFunc(routes, func(r mcpTieRoute) bool { return body[r.Route].seen == "" }) {
+		if named && fitTieRoutes(routes, mcpRefusalMax-2000) {
+			return nil, tieRefusal("tie_confirm_needed", "Nothing was sent. Each route here needs seen of the path that the user said yes to. A path with tie_lines needs those too.", routes, "")
+		}
+		// Also for a named path with no seen, when the effects are too long for a refusal.
 		if !fitTieRoutes(routes, mcpAnswerMax-2000) {
 			return nil, tooMany(routes, "Send fewer routes in one take. If this is one route, ask the user to take it on the Sode page.")
 		}
-		out := mcpLook{Routes: routes, Next: "Nothing was sent. Tell the user each path, and for a path every Affected destination and all that is unknown. " +
-			"Ask which path to use, also when there is only one, and wait for the yes. " +
-			"Then call sode_take again with the same routes. Add tie_lines and seen of the chosen path to each route here."}
-		if n := len(body) - across; n > 0 {
-			out.Others = fmt.Sprintf("%d %s of this take on one router also did not go. Send all of them again in the second call.", n, plural(n, "route", "routes"))
+		out := mcpLook{Routes: routes, Next: "Nothing was sent. For each route here, tell the user every Affected destination and all that is unknown. " +
+			"When its paths have tie_lines, tell each path and ask which one to use, also when there is only one. Wait for the yes. " +
+			"Then call sode_take again with the same routes. Add seen of the chosen path to each route here, and its tie_lines when it has them."}
+		if n := len(body) - len(routes); n > 0 {
+			out.Others = fmt.Sprintf("%d %s of this take that %s no tie line also did not go. Send all of them again in the second call.", n, plural(n, "route", "routes"), plural(n, "changes", "change"))
 		}
 		return out, nil
 	}
@@ -210,7 +232,9 @@ func (x *mcpRun) tieLook(body []takeRoute, across, named, sealed int) (any, erro
 		case r.Paths[i].Seen != b.seen:
 			return nil, tieMoved(routes, "")
 		}
-		b.Through, b.Ties, b.Affected = nil, r.Paths[i].ties, r.Paths[i].ends
+		if b.across() {
+			b.Through, b.Ties, b.Affected = nil, r.Paths[i].ties, r.Paths[i].ends
+		}
 	}
 	return nil, nil
 }
@@ -299,9 +323,10 @@ func bit(b bool) int {
 	return 0
 }
 
-// The REST API has no plan of what a route on one router changes through a tie line.
-const mcpFeedsTie = `Sode does not list effects for a route on one router. ` +
-	`If its destination feeds a tie line, everything downstream changes too: say so. `
+// mcpFeedsTie is for the three live tools: a route on one router has the two steps when it feeds a tie line.
+const mcpFeedsTie = `When a destination feeds a tie line (feedsTieLines in sode_tally), everything downstream changes too. ` +
+	`Then the first call sends nothing and gives these effects with seen. ` +
+	`Tell the user all of them, wait for the yes, and call again with seen. `
 
 const mcpTieSteps = `A route from one router to another goes through tie lines, and it needs two calls. ` +
 	`The first call sends nothing. It gives the paths, and for each path every destination downstream that will change. ` +
@@ -322,7 +347,7 @@ var mcpTakeTools = []mcpTool{{
 				"dst":       map[string]any{"description": "A destination name, {router, name} or {router, n}"},
 				"levels":    arrArg(map[string]any{"type": "integer", "minimum": 1}, "level numbers from sode_tally, never labels"),
 				"tie_lines": arrArg(map[string]any{"type": "string"}, "Second call only: tie_lines of the path that the user chose"),
-				"seen":      strArg("Second call only: seen of the same path, as the first answer gave it"),
+				"seen":      strArg("Second call only: seen of the path, as the first answer gave it. Also for a route on one router that feeds a tie line"),
 			}, "src", "dst"), "1 to 50 routes"),
 		}},
 		"router": strArg("Router UID for every src and dst that has no router of its own"),

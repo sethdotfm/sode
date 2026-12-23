@@ -57,7 +57,7 @@ func TestMCPTieTakeShowsTheEffectsAndSendsNothing(t *testing.T) {
 	if after, _ := a.hist.Page(-1, 1); len(after) != len(before) {
 		t.Fatal("the first call made a History entry")
 	}
-	if got["sent"] != false || got["results"] != nil || !strings.Contains(textOf(got["otherRoutes"]), "1 route") || !strings.Contains(textOf(got["next"]), "wait for the yes") {
+	if got["sent"] != false || got["results"] != nil || !strings.Contains(textOf(got["otherRoutes"]), "1 route") || !strings.Contains(textOf(got["next"]), "Wait for the yes") {
 		t.Fatalf("answer: %v", got)
 	}
 	r := mapOf(dig(got, "routes", 0))
@@ -230,7 +230,7 @@ func TestMCPTakePresetScopesAndSwitch(t *testing.T) {
 		t.Fatalf("no take scope: %v", m)
 	}
 	mcpRefused(t, a, key, "sode_take_preset", "unknown_name", map[string]any{"name": "Nope"})
-	mcpRefused(t, a, key, "sode_take_preset", "bad_argument", map[string]any{"name": "Desk / 1", "seen": "x"})
+	mcpRefused(t, a, key, "sode_take_preset", "tie_line_changed", map[string]any{"name": "Desk / 1", "seen": "x"})
 	mcpRefused(t, a, key, "sode_take_preset", "bad_argument", map[string]any{"name": "Desk / 1", "confirmed": true})
 	got := mcpDo(t, a, key, "sode_take_preset", args)
 	if got["ok"] != true || dig(got, "results", 0, "dst", "name") != "MON A003" || dig(got, "results", 0, "dst", "router") != uidA {

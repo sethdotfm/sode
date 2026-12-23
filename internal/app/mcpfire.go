@@ -3,6 +3,7 @@ package app
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/url"
 	"slices"
@@ -25,26 +26,32 @@ func (x *mcpRun) toolTakePreset(args map[string]any) (any, error) {
 		return nil, err
 	}
 	path := "/presets/" + url.PathEscape(p.Scope) + "/" + url.PathEscape(p.Name)
-	body := any(map[string]any{})
+	routes, err := x.presetFeeds(rec.Items)
+	if err != nil {
+		return nil, err
+	}
+	var look apiTieBody
 	if i := slices.IndexFunc(rec.Items, func(it config.PresetItem) bool { return len(it.Ties) > 0 }); i >= 0 {
 		// A tie line with no expect asks for the state of the tie lines. Sode never takes on it, also when the
 		// preset changed after the read above.
-		look, err := x.tieRead(path, map[string]any{"ties": []any{map[string]any{"id": rec.Items[i].Ties[0]}}})
-		switch {
-		case err == nil:
-			ties, out, err := x.presetLook(p, raw, look, seen, len(rec.Items))
-			if out != nil || err != nil {
-				return out, err
-			}
-			body = map[string]any{"ties": ties}
-		case !isBadRequest(err):
-			return nil, err
-		case seen != "":
-			return nil, tieMoved(nil, "")
-		}
+		look, err = x.tieRead(path, map[string]any{"ties": []any{map[string]any{"id": rec.Items[i].Ties[0]}}})
 		// Bad request: the routers have none of its routes across routers now, so the rest goes and leftOut names them.
-	} else if seen != "" {
-		return nil, badArg("This preset has no route through a tie line, so it takes no seen. Read it with sode_presets and tell the user what it will change.")
+		if err != nil && !isBadRequest(err) {
+			return nil, err
+		}
+	}
+	body := map[string]any{}
+	switch {
+	case len(look.Routes)+len(routes) > 0:
+		ties, out, err := x.presetLook(p, raw, look, routes, seen, len(rec.Items))
+		if out != nil || err != nil {
+			return out, err
+		}
+		if len(ties) > 0 {
+			body["ties"] = ties
+		}
+	case seen != "":
+		return nil, tieMoved(nil, "")
 	}
 	rc := x.a.apiInner(x.r, http.MethodPost, path, nil, body)
 	if rc.code >= 300 {
@@ -63,6 +70,48 @@ func (x *mcpRun) toolTakePreset(args map[string]any) (any, error) {
 	return a, nil
 }
 
+// presetFeeds gives the effects of the routes on one router that feed a tie line. As planPreset, the levels of the same
+// route merge.
+func (x *mcpRun) presetFeeds(items []config.PresetItem) ([]mcpTieRoute, error) {
+	type pair struct{ src, dst apiTieEnd }
+	var order []pair
+	parts := map[pair][]int{}
+	for _, it := range items {
+		for _, d := range it.Dsts {
+			p := pair{apiTieEnd{it.Src.Router, it.Src.N}, apiTieEnd{d.Router, d.N}}
+			if p.src.Router != p.dst.Router {
+				continue
+			}
+			lines, err := x.tieLines()
+			if err != nil {
+				return nil, err
+			}
+			if len(fedBy(lines, p.dst)) == 0 {
+				continue
+			}
+			by, err := x.tallyOfRouter(d.Router)
+			if err != nil {
+				return nil, err
+			}
+			if _, ok := parts[p]; !ok {
+				order = append(order, p)
+			}
+			ls := append(parts[p], by.levelsOf(it.Levels)...)
+			slices.Sort(ls)
+			parts[p] = slices.Compact(ls)
+		}
+	}
+	var out []mcpTieRoute
+	for i, p := range order {
+		r, err := x.feedRoute(i, []feedPart{{p.src, parts[p]}}, p.dst)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, *r)
+	}
+	return out, nil
+}
+
 func isBadRequest(err error) bool {
 	r, ok := err.(*mcpRefusal)
 	return ok && r.Code == "bad_request"
@@ -70,7 +119,7 @@ func isBadRequest(err error) bool {
 
 // presetLook gives the ties for the preset when seen is the seal of what it changes now, else the first answer or a
 // refusal. The seal has the whole preset, so an edit in between needs a new look.
-func (x *mcpRun) presetLook(p mcpPresetHead, raw json.RawMessage, look apiTieBody, seen string, items int) (ties []map[string]any, out any, err error) {
+func (x *mcpRun) presetLook(p mcpPresetHead, raw json.RawMessage, look apiTieBody, feeds []mcpTieRoute, seen string, items int) (ties []map[string]any, out any, err error) {
 	for _, r := range look.Routes {
 		if len(r.Paths) == 0 {
 			return nil, nil, x.noPath(look)
@@ -79,6 +128,10 @@ func (x *mcpRun) presetLook(p mcpPresetHead, raw json.RawMessage, look apiTieBod
 	routes, err := x.tieRoutesOf(look)
 	if err != nil {
 		return nil, nil, err
+	}
+	for _, r := range feeds {
+		r.Route = len(routes)
+		routes = append(routes, r)
 	}
 	for i := range routes {
 		path := &routes[i].Paths[0]
@@ -107,7 +160,7 @@ func (x *mcpRun) presetLook(p mcpPresetHead, raw json.RawMessage, look apiTieBod
 		return nil, nil, tooMany(routes, "Ask the user to take the preset on the Sode page.")
 	}
 	return nil, mcpLook{Preset: p.Name, Routes: routes, Seen: now,
-		Others: fmt.Sprintf("The preset has %d %s. This answer has only the routes through tie lines. Read the others with sode_presets.", items, plural(items, "source", "sources")),
+		Others: fmt.Sprintf("The preset has %d %s. This answer has only the routes that change a tie line. Read the others with sode_presets.", items, plural(items, "source", "sources")),
 		Next: "Nothing was sent. Tell the user every route of the preset. For each route here, tell every Affected destination and all that is unknown. " +
 			"Wait for the yes. Then call sode_take_preset again with this seen."}, nil
 }
@@ -170,7 +223,7 @@ func (x *mcpRun) presetRows(items []config.PresetItem, got apiTakeOut) ([]mcpTak
 }
 
 func (x *mcpRun) toolUndo(args map[string]any) (any, error) {
-	id := argInt(args, "entry", 0)
+	id, seen := argInt(args, "entry", 0), argStr(args, "seen")
 	var b struct {
 		Entries []logstore.Entry `json:"entries"`
 	}
@@ -187,6 +240,32 @@ func (x *mcpRun) toolUndo(args map[string]any) (any, error) {
 	case e.Tie != "":
 		// The REST Undo of a hop would switch the tie line with no word on what is downstream.
 		return nil, toolRefuse("conflict", "Nothing was sent. Entry %d changed a tie line for a route. Undo the entry of the destination of that route. A person can put the tie line back on the Sode page.", id)
+	}
+	if parts := undoParts(e); len(parts) > 0 {
+		r, err := x.feedRoute(0, parts, apiTieEnd{e.Router, e.Dst})
+		switch {
+		case err != nil:
+			return nil, err
+		case r == nil && seen != "":
+			return nil, tieMoved(nil, "")
+		case r == nil:
+		default:
+			// The seal is for this entry: two entries can put back the same source.
+			routes := []mcpTieRoute{*r}
+			now := x.seal("undo", id, r.Paths[0].Seen)
+			routes[0].Paths[0].Seen = ""
+			switch {
+			case seen == now:
+			case seen != "":
+				return nil, tieMoved(routes, now)
+			case !fitTieRoutes(routes, mcpAnswerMax-2000):
+				return nil, tooMany(routes, "Ask the user to undo it on the Sode page.")
+			default:
+				return mcpLook{UndoOf: &id, Routes: routes, Seen: now,
+					Next: "Nothing was sent. Tell the user which source comes back, every Affected destination and all that is unknown. " +
+						"Wait for the yes. Then call sode_undo again with the same entry and this seen."}, nil
+			}
+		}
 	}
 	rec := x.a.apiInner(x.r, http.MethodPost, fmt.Sprintf("/history/%d/undo", id), nil, nil)
 	if rec.code >= 300 {
@@ -224,17 +303,39 @@ func (x *mcpRun) toolUndo(args map[string]any) (any, error) {
 	return a, nil
 }
 
+// undoParts is what an Undo of e puts back: a source for each level. Keep in step with planUndo.
+func undoParts(e logstore.Entry) []feedPart {
+	stays := map[int]bool{}
+	if !e.OK {
+		for _, p := range e.Now {
+			stays[p[0]] = !slices.Contains(e.Late, p[0])
+		}
+	}
+	by := map[int][]int{}
+	for _, p := range e.Prev {
+		if p[1] >= 0 && !stays[p[0]] {
+			by[p[1]] = append(by[p[1]], p[0])
+		}
+	}
+	var out []feedPart
+	for _, s := range slices.Sorted(maps.Keys(by)) {
+		slices.Sort(by[s])
+		out = append(out, feedPart{apiTieEnd{e.Router, s}, by[s]})
+	}
+	return out
+}
+
 var mcpPresetTakeTools = []mcpTool{{
 	Name: "sode_take_preset", Title: "Take a preset", scope: config.ScopeTake + " " + config.ScopePresets, Annotations: mcpHints{Destructive: true},
 	Description: "Take a preset now, on the live router. It sends every route that the preset holds. " +
 		"Read the routes first: sode_presets with the name in find gives them in full. " + mcpAskFirst + mcpFeedsTie +
-		"If the preset has routes through tie lines, it needs two calls. The first call sends nothing. " +
+		"A route through stored tie lines also needs two calls. The first call sends nothing. " +
 		"It gives every destination downstream that will change, and seen. Tell the user all of these effects. " +
 		"After the yes, call again with seen. If anything changed in between, Sode refuses. Then explain the new effects and ask again.",
 	InputSchema: obj(map[string]any{
 		"name":  strArg("Exact preset name from sode_presets"),
 		"scope": map[string]any{"type": "string", "enum": []string{"everyone", "me"}, "description": "Only when two presets have the name"},
-		"seen":  strArg("Second call only, for a preset with tie lines: seen as the first answer gave it"),
+		"seen":  strArg("Second call only, for a preset that changes a tie line: seen as the first answer gave it"),
 	}, "name"),
 	call: (*mcpRun).toolTakePreset,
 }}
@@ -245,6 +346,7 @@ var mcpUndoTools = []mcpTool{{
 		"The destination of a History entry gets back the source from before that entry (was in sode_history). " +
 		mcpAskFirst + mcpFeedsTie + "Also say which source comes back, and if another person made the entry. " +
 		"A take of two or more routes has one entry for each destination.",
-	InputSchema: obj(map[string]any{"entry": intArg(0, 0, "Entry id from sode_history, or entry from the answer of a take")}, "entry"),
-	call:        (*mcpRun).toolUndo,
+	InputSchema: obj(map[string]any{"entry": intArg(0, 0, "Entry id from sode_history, or entry from the answer of a take"),
+		"seen": strArg("Second call only, when the destination feeds a tie line: seen as the first answer gave it")}, "entry"),
+	call: (*mcpRun).toolUndo,
 }}

@@ -205,7 +205,7 @@ A tool sends one or more calls to other routes of this API with the same key. So
 | `sode_status` | none | `GET /status` | `status` |
 | `sode_routers` | none | `GET /routers` | any |
 | `sode_names` | `find`, `kind`, `router`, `limit` | `GET /names` | `names` |
-| `sode_tally` | `dst` or `dst_n`, `src` or `src_n`, `router`, `limit` | `GET /tally`, `GET /names` | `tally` |
+| `sode_tally` | `dst` or `dst_n`, `src` or `src_n`, `router`, `limit` | `GET /tally`, `GET /tielines`, `GET /names` | `tally` |
 | `sode_presets` | `find`, `limit` | `GET /presets` | `presets` |
 | `sode_history` | `find`, `before`, `limit` | `GET /history` | `history` |
 | `sode_list_panels` | `find`, `limit` | `GET /panels` | `panels` |
@@ -215,12 +215,12 @@ A tool sends one or more calls to other routes of this API with the same key. So
 | `sode_panel_link` | `panel`, `base` | `GET /panels/{id}` | `panels` |
 | `sode_take` | `take`, `router` | `POST /takes`, `POST /takes/plan`, `GET /tielines`, `GET /tally` | `take`, and Assistant takes on |
 | `sode_take_preset` | `name`, `scope`, `seen` | `GET /presets`, `POST /presets/{scope}/{name}`, `GET /tielines`, `GET /tally` | `take` and `presets`, and Assistant takes on |
-| `sode_undo` | `entry` | `GET /history`, `POST /history/{id}/undo` | `take` and `history`, and Assistant takes on |
+| `sode_undo` | `entry`, `seen` | `GET /history`, `POST /history/{id}/undo`, `GET /tielines`, `GET /tally` | `take` and `history`, and Assistant takes on |
 
 - **Numbers.** `router` is the UID of a router. `n` is the router number, from 0. `shown` is the number that people see. An answer can have both. A tool takes only `n`.
 - **Limit.** No answer is over 16 KiB. A list stops at `limit`, or before the answer is too long. Then it has `more` and a `note` that says how to narrow the search.
 - **Names.** A panel cell and a take can send `name` in place of `n`. The name must be exact, but case and extra spaces do not count. With `name` and `n`, both must be the same item. When a name is not clear, the refusal has `candidates` for the user to choose from.
-- **Tally.** `sode_tally` gives the sources that feed each destination, with their levels. A `src` of null means nothing routed. Without the `names` scope it gives numbers only.
+- **Tally.** `sode_tally` gives the sources that feed each destination, with their levels. A `src` of null means nothing routed. `feedsTieLines` names the tie lines that a destination feeds. Without the `names` scope it gives numbers only.
 - **Change a panel.** `sode_update_panel` keeps all that it is not sent. `set` changes fields of the panel, and `cells` changes squares by `page`, `r` and `c`. A cell with no `kind` and no item clears the square.
 - **Pages.** `pages` is `{"add": [{"name"}], "rename": [{"page", "name"}], "remove": [{"page", "name"}]}`.
   - Every Page number in one call is the number from before the call, also in `cells` and `toPage`. An added Page goes at the end. On a panel of 3 Pages, the first added Page is 4.
@@ -232,22 +232,32 @@ A tool sends one or more calls to other routes of this API with the same key. So
 
 ### Takes through tie lines
 
-A route from one router to another needs two calls. The same rule applies to a preset with stored tie lines.
+A route that changes a tie line needs two calls. There are two kinds:
+
+- A route from one router to another.
+- A route on one router whose destination feeds a tie line. Everything downstream of that destination changes too.
+
+The same rule applies to a preset with such a route, and to an Undo of such a destination. All other takes need one call.
 
 1. Call `sode_take` with the routes only. No route of the take goes, and the answer has `"sent": false`. Each of its `routes` has `paths`, and each path has:
-   - `tie_lines`: the ids of its tie lines. `through` has their names and what they carry now.
+   - `tie_lines`: the ids of its tie lines. `through` has their names and what they carry now. A route on one router has one path with no `tie_lines`, and `feeds` names the tie lines that it changes.
    - `affected`: every Affected destination that the key can see, by router, with its levels and what it has now. All of them get `affectedWillGet`.
    - `unknown`: what Sode cannot tell, such as the number of hidden destinations or a router that is down.
    - `seen`: a seal on all of these. A path that cannot go has `cannotUse` in place of it.
-2. Send the same routes again. Add `tie_lines` and `seen` of one path to each route across routers.
+2. Send the same routes again. Add `seen` of one path to each route in the answer, and its `tie_lines` when it has them.
 
-Sode then plans again and compares. When an effect is not the same, it sends nothing and answers `tie_line_changed` with the new effects. When a route has no `tie_lines` or no `seen`, it answers `tie_confirm_needed`. Sode never chooses a path, also when there is only one. `POST /takes` then does its own check of the tie lines and the Affected destinations.
+Sode then plans again and compares. When an effect is not the same, it sends nothing and answers `tie_line_changed` with the new effects. When a route in the answer has no `seen`, or no `tie_lines` that it needs, it answers `tie_confirm_needed`. Sode never chooses a path, also when there is only one. For a route across routers, `POST /takes` then does its own check of the tie lines and the Affected destinations.
 
-For a preset, the first answer of `sode_take_preset` has one `seen` for the whole preset. Send it with the name. The seal also covers the routes that the preset holds.
+For a preset or an Undo, the first answer has one `seen` for all of it. Send it with the name or the entry. The seal of a preset also covers the routes that it holds.
 
 A seal is good for the key that got it, until Sode starts again. When the effects do not fit in one answer, Sode refuses with `too_many_effects` and gives the number that it left out. Then send fewer routes.
 
-A route on one router does not list effects, also when its destination feeds a tie line. The REST API has no plan for that.
+Limits of a route on one router:
+
+- The answer needs two calls also when no destination uses the tie line now.
+- The effects come from `GET /tielines` and `GET /tally`. Without the `tally` or `status` scope, `unknown` says what is missing. When Sode cannot read the tie lines, it sends nothing.
+- Sode compares the effects immediately before it sends. A change in that moment is not found.
+- `GET /tielines` does not list Other routes. Sode does not warn about a destination that feeds only an Other route.
 
 ### Refusals
 

@@ -93,7 +93,7 @@ Example. The user asks to swap the first two cameras:
 
 Before each of these calls:
 
-1. Read what is there now with `sode_tally`. For a preset, read its routes with `sode_presets`. For an Undo, read the entry with `sode_history`.
+1. Read what is there now with `sode_tally`. When it has `feedsTieLines`, everything downstream changes too: read "Tie lines" below. For a preset, read its routes with `sode_presets`. For an Undo, read the entry with `sode_history`.
 2. Tell the user exactly what will change: the source, the destination, the levels and what is on the destination now.
 3. Wait for the yes. A request to take is not yet that yes. If the user told you that you need not ask, go on.
 
@@ -107,18 +107,18 @@ Read the result: a route can fail when others work. Do not send it again unless 
 
 ### Tie lines
 
-A route from one router to another goes through tie lines. It can change other destinations downstream.
+A route from one router to another goes through tie lines. A route on one router can also feed a tie line, when `sode_tally` shows `feedsTieLines` for its destination. Both can change other destinations downstream, so both need two calls.
 
 1. Call `sode_take` with the routes only. Nothing goes. The answer has the `paths` of each route.
 2. Tell the user, for each path, every destination in `affected` with what it has now and what it will get. Also tell all of `unknown`. Never say that nothing else changes when `unknown` has something.
-3. Let the user choose the path, also when there is only one. Wait for the yes.
-4. Send all the routes again. Add `tie_lines` and `seen` of the chosen path to each route from one router to another. Copy them exactly.
+3. When the paths have `tie_lines`, let the user choose one, also when there is only one. Wait for the yes.
+4. Send all the routes again. Add `seen` of the chosen path to each route in the answer, and its `tie_lines` when it has them. Copy them exactly.
 
-For a preset with tie lines, the first `sode_take_preset` call gives the same effects and one `seen`. Call it again with `name` and `seen`.
+For a preset or an Undo that changes a tie line, the first call gives the same effects and one `seen`. After the yes, call again with `seen` and the same `name` or `entry`.
 
 When Sode answers `tie_line_changed`, something changed in between. Explain the new effects and ask again. Never send the new `seen` without a new yes, unless the user told you that you need not ask.
 
-A route on one router gives no list of effects. If its destination feeds a tie line, tell the user that everything downstream changes too.
+When the summary says that no destination uses the tie line now, tell the user that too. The take still needs the yes and the second call.
 
 ## When Sode refuses
 

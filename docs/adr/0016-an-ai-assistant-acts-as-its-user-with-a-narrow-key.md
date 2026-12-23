@@ -39,6 +39,13 @@ The owner decided that an assistant can do the normal work of a take, with permi
 - **Never.** An assistant key cannot set or free Protects, cannot delete a panel and cannot change settings. Sode enforces this for the key, so it also applies to the REST API. A key made with `protect` before this rule does not get it. Settings have no API route.
 - **Ask first is guidance, not a guard.** The instructions and each live tool tell the assistant to say what will change and to wait for a yes. A request to take is not that yes. The user can tell the assistant that it need not ask. Sode cannot know if the assistant asked, so there is no `confirmed` argument, which would only look like a check. Permission stands from when the scope and the switch are on until one goes off. Many AI apps can ask before each tool call, and that is the stronger check.
 
-Known limits: a route on one router can feed a tie line, and the REST API has no plan that lists what it changes downstream. The tool tells the assistant to say so. The fire of a preset compares its tie lines under the lock, but not its Affected destinations. The MCP layer compares those immediately before the fire.
+- **A route on one router can feed a tie line.** Its destination is then the upstream end, and everything downstream changes. The REST API has no plan for this. So the MCP layer works out the effects from `GET /tielines` and `GET /tally` with the same key, through each tie line in the chain. The same two steps apply to a take, a preset and an Undo. A tie line that nothing uses now still needs two calls, since someone can route it before the take goes. A tie line carries all levels and Sode does not map levels across it, so a change on one level counts for everything downstream. A route that feeds no tie line stays one call, and it costs one read of the tie lines.
+
+Known limits:
+
+- `POST /takes` and the Undo route have no stale check for the effects of a route on one router. The MCP layer compares them immediately before it sends, so a small window stays.
+- The fire of a preset has the same window for its Affected destinations. `POST /presets` compares only the tie lines under the lock.
+- `GET /tielines` does not list Other routes. When a destination feeds only an Other route, Sode does not warn. When Sode reads a router that an Other route feeds, the answer says that it is unknown.
+- The count of hidden destinations is known only for a route across routers. For a route on one router, the answer says that some items are hidden. The MCP layer reads the visibility of the key for that.
 
 Other REST routes that remove or overwrite things, such as those for artwork, panel templates and panel sets, stay open to an assistant key with `panelsmanage`. The owner has not decided on them.

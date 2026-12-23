@@ -204,7 +204,9 @@ type mcpRun struct {
 	tool    mcpTool
 	routers []apiRouter
 	names   map[string]*mcpNames
-	tallies map[string]map[int][]apiRouteRow // by router UID and destination
+	tallies map[string]*tallyBy // by router UID
+	links   map[string]string   // link state by router UID
+	lines   []apiTieLine        // nil until tieLines reads them
 }
 
 func (x *mcpRun) run(args map[string]any) (any, error) {

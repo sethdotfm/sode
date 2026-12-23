@@ -387,7 +387,7 @@ paths:
         over 16 KiB: a longer list has `more` and says how to narrow the search. A refusal comes back as
         a tool result with `isError`, and its text is JSON with `error` and `message`. `tools/list`
         lists only the tools whose scopes the key has. `sode_take`, `sode_take_preset` and `sode_undo` also
-        need Assistant takes on in Settings > Access > API. A take through tie lines needs two calls: the
+        need Assistant takes on in Settings > Access > API. A take, preset or Undo that changes a tie line needs two calls: the
         first sends nothing and gives the effects. ADR 0016 has the rules.
       requestBody:
         required: true

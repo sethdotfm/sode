@@ -14,6 +14,7 @@ import (
 	"sync"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/tieplan"
 )
 
@@ -22,6 +23,8 @@ import (
 // `seen`, a seal on those effects. Sode plans again, and it sends only when the effects are the same. Then POST
 // /takes compares the tie lines and the Affected destinations again, under the tie locks (tielock.go). No state
 // stays in Sode between the two calls.
+//
+// A route on one router that feeds a tie line has the same two steps (mcpfeeds.go).
 //
 // The plan does not give the levels of an Affected destination or what feeds it now. GET /tally and GET /tielines
 // give those to the same key. What they do not give is said to be unknown.
@@ -43,11 +46,12 @@ type mcpFeed struct {
 }
 
 type mcpTiePath struct {
-	TieLines  []string    `json:"tie_lines"`
+	TieLines  []string    `json:"tie_lines,omitempty"` // none for a route on one router
 	Seen      string      `json:"seen,omitempty"`
 	CannotUse string      `json:"cannotUse,omitempty"`
 	Summary   string      `json:"summary"`
 	Through   []mcpTieHop `json:"through,omitempty"`
+	Feeds     []string    `json:"feeds,omitempty"` // a route on one router: the tie lines from its destination
 	// Affected: every Affected destination that this key can see, by router, levels and what feeds it now.
 	Affected []mcpAffected `json:"affected,omitempty"`
 	Gets     string        `json:"affectedWillGet,omitempty"`
@@ -117,7 +121,7 @@ func tieRefusal(code, why string, routes []mcpTieRoute, seen string) *mcpRefusal
 		r.Message += " routes has the effects now. Explain all of them to the user again and wait for a new yes. Then call again with the new seen."
 		return r
 	}
-	r.Message += " Call again with no tie_lines and no seen to read the effects now. Explain them to the user again and wait for a new yes."
+	r.Message += " Call again with no seen and no tie_lines to read the effects now. Explain them to the user again and wait for a new yes."
 	if len(routes) > 0 {
 		r.Message += " They do not fit in this refusal. If they do not fit there, ask the user to take it on the Sode page."
 	}
@@ -126,12 +130,6 @@ func tieRefusal(code, why string, routes []mcpTieRoute, seen string) *mcpRefusal
 
 // tieRoutesOf turns the routes of a 409 body into what the assistant explains. Each path that can go gets its seal.
 func (x *mcpRun) tieRoutesOf(body apiTieBody) ([]mcpTieRoute, error) {
-	var lines struct {
-		TieLines []apiTieLine `json:"tieLines"`
-	}
-	if err := x.get("/tielines", nil, &lines); err != nil {
-		return nil, err
-	}
 	out := make([]mcpTieRoute, len(body.Routes))
 	for i, r := range body.Routes {
 		o := mcpTieRoute{Route: r.Route, Levels: r.Levels, Paths: make([]mcpTiePath, len(r.Paths)), More: r.More}
@@ -142,15 +140,15 @@ func (x *mcpRun) tieRoutesOf(body apiTieBody) ([]mcpTieRoute, error) {
 		if o.Dst, err = x.endText(mcpDestination, r.Dst); err != nil {
 			return nil, err
 		}
-		rows, err := x.tallyRows(r.Dst.Router, r.Dst.N)
+		by, err := x.tallyOfRouter(r.Dst.Router)
 		if err != nil {
 			return nil, err
 		}
-		if o.Now, err = x.feeds(r.Dst.Router, slices.DeleteFunc(slices.Clone(rows), func(t apiRouteRow) bool { return !slices.Contains(r.Levels, t.Level) })); err != nil {
+		if o.Now, err = x.feeds(r.Dst.Router, slices.DeleteFunc(slices.Clone(by.rows[r.Dst.N]), func(t apiRouteRow) bool { return !slices.Contains(r.Levels, t.Level) })); err != nil {
 			return nil, err
 		}
 		for j, p := range r.Paths {
-			if o.Paths[j], err = x.tiePathOf(r, p, lines.TieLines, o.Src); err != nil {
+			if o.Paths[j], err = x.tiePathOf(r, p, o.Src, o.Dst); err != nil {
 				return nil, err
 			}
 			op := &o.Paths[j]
@@ -165,21 +163,20 @@ func (x *mcpRun) tieRoutesOf(body apiTieBody) ([]mcpTieRoute, error) {
 	return out, nil
 }
 
-func (x *mcpRun) tiePathOf(r apiTieRouteOut, p apiTiePath, lines []apiTieLine, src string) (mcpTiePath, error) {
+func (x *mcpRun) tiePathOf(r apiTieRouteOut, p apiTiePath, src, dst string) (mcpTiePath, error) {
 	o := mcpTiePath{TieLines: []string{}, Loop: p.Loop, total: len(p.Affected) + p.Others, ends: []apiTieEnd{}}
-	whole := map[string]bool{} // tie lines that change on every level
-	typed := map[string]bool{} // tie lines from the destination asked for: they change on its levels only
-	from := func(router string, n int, into map[string]bool) {
-		for _, l := range lines {
-			if l.From != nil && l.From.Router == router && l.From.N == n {
-				into[l.ID] = true
-			}
-		}
+	lines, err := x.tieLines()
+	if err != nil {
+		return o, err
 	}
+	var starts []apiTieEnd
+	carried := map[string]bool{}
+	feedsOn := false
 	for i, h := range p.Hops {
 		if i == len(p.Hops)-1 {
 			if h.Sends && h.Dst != nil {
-				from(h.Router, h.Dst.N, typed)
+				last := apiTieEnd{h.Router, h.Dst.N}
+				starts, feedsOn = append(starts, last), len(fedBy(lines, last)) > 0
 			}
 			break
 		}
@@ -187,9 +184,9 @@ func (x *mcpRun) tiePathOf(r apiTieRouteOut, p apiTiePath, lines []apiTieLine, s
 			return o, toolRefuse("internal", "Sode could not read a path.")
 		}
 		if h.Sends {
-			whole[h.Tie.ID] = true
+			carried[h.Tie.ID] = true
 			if h.Dst != nil {
-				from(h.Router, h.Dst.N, whole)
+				starts = append(starts, apiTieEnd{h.Router, h.Dst.N})
 			}
 		}
 		now, err := x.chainText(h.Now)
@@ -209,15 +206,21 @@ func (x *mcpRun) tiePathOf(r apiTieRouteOut, p apiTiePath, lines []apiTieLine, s
 			o.CannotUse = "Sode does not know what " + h.Tie.Name + " carries now."
 		}
 	}
-	if err := x.affected(&o, r, p, whole, typed); err != nil {
+	at, err := x.reach(starts...)
+	if err != nil {
 		return o, err
 	}
-	for _, u := range p.Unknown {
-		text, err := x.unknownText(u, lines)
-		if err != nil {
+	for id := range carried { // also when this key cannot see the upstream end
+		at.ties[id] = true
+	}
+	for _, e := range p.Affected {
+		o.ends = append(o.ends, apiTieEnd{e.Router, e.N})
+		if err := x.addAffected(&o, at, e, &r); err != nil {
 			return o, err
 		}
-		o.Unknown = append(o.Unknown, text)
+	}
+	for _, u := range p.Unknown {
+		o.Unknown = append(o.Unknown, x.unknownText(u))
 	}
 	if p.Others > 0 {
 		o.Unknown = append(o.Unknown, fmt.Sprintf("%d more %s that this key cannot see will change.", p.Others, plural(p.Others, "destination", "destinations")))
@@ -234,60 +237,53 @@ func (x *mcpRun) tiePathOf(r apiTieRouteOut, p apiTiePath, lines []apiTieLine, s
 	if o.total > 0 && len(p.Unknown) > 0 {
 		o.Summary += " It is possible that more change, since Sode cannot see all of them."
 	}
+	if feedsOn && o.total > 0 {
+		o.Summary += " What is downstream of " + dst + " changes on " + levelText(r.Levels) + " of its tie lines only."
+	}
 	if o.Loop {
 		o.Summary += " The path makes a loop of tie lines."
 	}
 	return o, nil
 }
 
-// affected groups the Affected destinations of p. A tally row changes when its Via has a tie line that changes.
-func (x *mcpRun) affected(o *mcpTiePath, r apiTieRouteOut, p apiTiePath, whole, typed map[string]bool) error {
-	at := map[string]int{}
-	noLevels := false
-	for _, e := range p.Affected {
-		o.ends = append(o.ends, apiTieEnd{e.Router, e.N})
-		name, err := x.endText(mcpDestination, e)
-		if err != nil {
-			return err
-		}
-		rows, err := x.tallyRows(e.Router, e.N)
-		if err != nil {
-			return err
-		}
-		self := e.Router == r.Dst.Router && e.N == r.Dst.N
-		rows = slices.DeleteFunc(slices.Clone(rows), func(t apiRouteRow) bool {
-			asked := slices.Contains(r.Levels, t.Level)
-			for _, v := range t.Via {
-				if whole[v.ID] && !(self && asked) || typed[v.ID] && asked {
-					return false
-				}
-			}
-			return true
-		})
-		feeds, err := x.feeds(e.Router, rows)
-		if err != nil {
-			return err
-		}
-		if len(feeds) == 0 {
-			feeds, noLevels = []mcpFeed{{}}, true
-		}
-		for _, f := range feeds {
-			key := string(mcpJSON([]any{e.Router, f}))
-			i, ok := at[key]
-			if !ok {
-				i = len(o.Affected)
-				at[key] = i
-				o.Affected = append(o.Affected, mcpAffected{Router: x.routerTitle(e.Router), Levels: f.Levels, Now: f.Src})
-			}
-			o.Affected[i].Destinations = append(o.Affected[i].Destinations, name)
-		}
+// addAffected puts Affected destination e in the group of its router, levels and source now. asked is the route across
+// routers, whose destination counts only on the levels that the route does not switch.
+func (x *mcpRun) addAffected(o *mcpTiePath, at *tieReach, e apiTieEndOut, asked *apiTieRouteOut) error {
+	name, err := x.endText(mcpDestination, e)
+	if err != nil {
+		return err
 	}
-	if noLevels {
+	by, err := x.tallyOfRouter(e.Router)
+	if err != nil {
+		return err
+	}
+	self := asked != nil && e.Router == asked.Dst.Router && e.N == asked.Dst.N
+	feeds, err := x.feeds(e.Router, slices.DeleteFunc(slices.Clone(by.rows[e.N]), func(t apiRouteRow) bool {
+		return !at.changes(e.Router, t) || self && slices.Contains(asked.Levels, t.Level)
+	}))
+	if err != nil {
+		return err
+	}
+	if len(feeds) == 0 {
+		feeds = []mcpFeed{{}}
 		why := "Sode did not find the levels of some Affected destinations, or what they have now."
 		if !x.cl.has(config.ScopeTally) {
 			why = `This key does not have the "tally" scope, so the levels of the Affected destinations and their sources are unknown.`
 		}
-		o.Unknown = append(o.Unknown, why)
+		if !slices.Contains(o.Unknown, why) {
+			o.Unknown = append(o.Unknown, why)
+		}
+	}
+	router := x.routerTitle(e.Router)
+	for _, f := range feeds {
+		i := slices.IndexFunc(o.Affected, func(a mcpAffected) bool {
+			return a.Router == router && a.Now == f.Src && slices.Equal(a.Levels, f.Levels)
+		})
+		if i < 0 {
+			i = len(o.Affected)
+			o.Affected = append(o.Affected, mcpAffected{Router: router, Levels: f.Levels, Now: f.Src})
+		}
+		o.Affected[i].Destinations = append(o.Affected[i].Destinations, name)
 	}
 	return nil
 }
@@ -343,14 +339,14 @@ func (x *mcpRun) chainText(c *apiTieChain) (string, error) {
 	return x.endText(mcpSource, *c.Origin)
 }
 
-func (x *mcpRun) unknownText(u tieplan.Unknown, lines []apiTieLine) (string, error) {
+func (x *mcpRun) unknownText(u tieplan.Unknown) string {
 	switch u.Why {
 	case "one_off":
-		return "Sode does not know what is downstream of an Other route.", nil
+		return "Sode does not know what is downstream of an Other route."
 	case "down":
-		return "Router " + x.routerTitle(u.Router) + " is down, so Sode does not know what changes there.", nil
+		return "Router " + x.routerTitle(u.Router) + " is down, so Sode does not know what changes there."
 	}
-	return "Sode has no state of router " + x.routerTitle(u.Router) + ", so it does not know what changes there.", nil
+	return "Sode has no state of router " + x.routerTitle(u.Router) + ", so it does not know what changes there."
 }
 
 func (x *mcpRun) routerOf(uid string) apiRouter {
@@ -386,27 +382,56 @@ func (x *mcpRun) endText(kind string, e apiTieEndOut) (string, error) {
 	return strings.TrimSpace(x.routerOf(e.Router).Prefix + num + " " + cut(strings.TrimSpace(name), 40)), nil
 }
 
-// tallyRows gives the tally of one destination, or nothing when the key cannot read the tally.
-func (x *mcpRun) tallyRows(uid string, dst int) ([]apiRouteRow, error) {
-	if !x.cl.has(config.ScopeTally) {
-		return nil, nil
+type tieRefOf = logstore.TieRef
+
+type tallyBy struct {
+	rows     map[int][]apiRouteRow // by destination
+	levels   int
+	defaults string // as GET /tally: "" is every level
+	oneOff   bool   // an Other route feeds a destination
+}
+
+// levelsOf gives the levels that a route with levels ls switches. A router with one level cannot break away.
+func (t *tallyBy) levelsOf(ls []int) []int {
+	switch {
+	case t.levels == 1:
+		return []int{1}
+	case len(ls) > 0 || t.levels == 0:
+		return ls
+	case t.defaults != "":
+		if out, err := config.ParseLevels(t.defaults, t.levels); err == nil {
+			return out
+		}
 	}
-	by, ok := x.tallies[uid]
-	if !ok {
+	out := make([]int, t.levels)
+	for i := range out {
+		out[i] = i + 1
+	}
+	return out
+}
+
+// tallyOfRouter reads the tally of a router one time. It is blank when the key cannot read the tally.
+func (x *mcpRun) tallyOfRouter(uid string) (*tallyBy, error) {
+	if by, ok := x.tallies[uid]; ok {
+		return by, nil
+	}
+	by := &tallyBy{rows: map[int][]apiRouteRow{}}
+	if x.cl.has(config.ScopeTally) {
 		var t mcpTally
 		if err := x.get("/tally", map[string][]string{"router": {uid}}, &t); err != nil {
 			return nil, err
 		}
-		by = map[int][]apiRouteRow{}
+		by.levels, by.defaults = len(t.Levels), t.DefaultLevels
 		for _, r := range t.Routes {
-			by[r.Dst] = append(by[r.Dst], r)
+			by.rows[r.Dst] = append(by.rows[r.Dst], r)
+			by.oneOff = by.oneOff || slices.ContainsFunc(r.Via, func(v tieRefOf) bool { return v.OneOff })
 		}
-		if x.tallies == nil {
-			x.tallies = map[string]map[int][]apiRouteRow{}
-		}
-		x.tallies[uid] = by
 	}
-	return by[dst], nil
+	if x.tallies == nil {
+		x.tallies = map[string]*tallyBy{}
+	}
+	x.tallies[uid] = by
+	return by, nil
 }
 
 // feeds groups tally rows of router uid by the first source of each.
@@ -475,7 +500,7 @@ func tooMany(routes []mcpTieRoute, next string) *mcpRefusal {
 			n += r.Paths[0].total
 		}
 	}
-	return toolRefuse("too_many_effects", "Nothing was sent. The effects of this take do not fit in one answer. It has %d %s across routers, and this answer leaves out %d Affected %s. %s",
+	return toolRefuse("too_many_effects", "Nothing was sent. The effects of this take do not fit in one answer. It has %d %s through tie lines, and this answer leaves out %d Affected %s. %s",
 		len(routes), plural(len(routes), "route", "routes"), n, plural(n, "destination", "destinations"), next)
 }
 
