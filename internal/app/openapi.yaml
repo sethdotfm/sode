@@ -1017,6 +1017,7 @@ paths:
       tags: [panels]
       summary: Clear an item's Default artwork
       description: |
+        An assistant key gets 403 `assistant_key_refused`.
         Scope `panelsmanage`, with the same user rule as setting one. The body
         names the item (`kind` with `n`, or `scope` and `name`). 404 `not_found` when it has none.
       requestBody:
@@ -1222,6 +1223,7 @@ paths:
       tags: [panels]
       summary: Delete a library icon
       description: |
+        An assistant key gets 403 `assistant_key_refused`.
         Scope `panelsmanage`. Needs a user's key (403 `user_required`) whose user is a Trusted user or an
         Administrator (403 `trusted_required`). Sode ignores `pin`. Cells
         that name the icon are left as they are and draw no Icon A; their Icon B and text stay.
@@ -1349,7 +1351,7 @@ paths:
       operationId: deletePanelTemplate
       tags: [panels]
       summary: Delete a template
-      description: Scope `panelsmanage`. The user who saved it, or a Trusted user for an Everyone template (403 `not_owner` otherwise).
+      description: Scope `panelsmanage`. The user who saved it, or a Trusted user for an Everyone template (403 `not_owner` otherwise). An assistant key gets 403 `assistant_key_refused`.
       responses:
         "204": { description: Deleted }
         "401": { $ref: "#/components/responses/Unauthorized" }
@@ -1651,6 +1653,7 @@ paths:
       tags: [panels]
       summary: Delete a checkpoint set
       description: |
+        An assistant key gets 403 `assistant_key_refused`.
         Scope `panelsmanage`. The owner can delete a set. For an Everyone set, a Trusted user or
         an Administrator can too. Others get 403 `trusted_required`. Sode ignores `pin`.
       requestBody:
@@ -1762,6 +1765,7 @@ paths:
       tags: [panels]
       summary: Revoke one instance's key
       description: |
+        An assistant key gets 403 `assistant_key_refused`.
         Scope `panelsmanage`, owner or Trusted, a user's key. Ends the named instance's key, any
         pending setup link for it and its open streams. The panel, its API client and the other
         instances stay. Revoking an instance that has none is a 204 too.
@@ -2472,7 +2476,7 @@ paths:
       operationId: deletePanelArtwork
       tags: [panels]
       summary: Remove artwork
-      description: Scope `panelsmanage`, owner or Trusted.
+      description: Scope `panelsmanage`, owner or Trusted. An assistant key gets 403 `assistant_key_refused`.
       responses:
         "204": { description: Removed }
         "401": { $ref: "#/components/responses/Unauthorized" }

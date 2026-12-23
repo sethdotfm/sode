@@ -7,7 +7,7 @@ An AI app, such as Claude, can connect to Sode and work as you. MCP (Model Conte
 | Always, with a default key | Only with permission, and it must ask you first | Never |
 |---|---|---|
 | Find sources and destinations by name | Take routes, 50 at most in one request | Set or free Protects |
-| Say what feeds a destination and where a source goes | Take a route through tie lines, after it tells you all that will change downstream | Delete a panel |
+| Say what feeds a destination and where a source goes | Take a route through tie lines, after it tells you all that will change downstream | Delete a panel, or its artwork, templates, Checkpoint sets, icons and keys |
 | Read router status, presets and History | Take a preset | Change settings, users or keys |
 | Make panels, and change panels that you can change | Undo a take | |
 | Add, rename and remove the Pages of a panel | | |
@@ -15,7 +15,7 @@ An AI app, such as Claude, can connect to Sode and work as you. MCP (Model Conte
 
 **It never gets more than you have.** It has your Rights, and it cannot see what is hidden from you.
 
-**"Never" is a rule in Sode, not only for the assistant.** The key cannot do these things on the [REST API](api.md) either. But there the key can do more than the tools, such as remove panel artwork, templates and panel sets. So keep it as safe as a password.
+**"Never" is a rule in Sode, not only for the assistant.** The key cannot do these things on the [REST API](api.md) either. But there the key can do more than the tools, such as push a layout to other panels or make a key for a panel. So keep it as safe as a password.
 
 ## How permission works
 

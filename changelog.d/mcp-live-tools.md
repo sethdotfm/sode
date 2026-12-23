@@ -2,4 +2,4 @@
 - Added: An assistant can take a route that needs tie lines, in two steps. First Sode sends nothing and lists each path with every destination that will change. The take goes only when the assistant sends back the path and the same effects. A take, preset or Undo on one router that feeds a tie line has the same two steps.
 - Added: An assistant can add, rename and remove the Pages of a panel. The answer lists the cells that went with a removed Page.
 - Added: Sode tells the assistant to say what will change and to wait for your yes before each take, preset and Undo.
-- Changed: An assistant key can never set or free Protects, and can never delete a panel.
+- Changed: An assistant key can never set or free Protects, and can never delete a panel. The same goes for artwork, panel templates, Checkpoint sets, library icons and the keys of a panel.

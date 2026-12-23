@@ -426,10 +426,6 @@ func (a *App) panelClientChange(w http.ResponseWriter, cl *apiCtx, old Panel, p 
 }
 
 func (a *App) apiPanelDelete(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
-	// Before the lookup, so the answer is the same for every id.
-	if a.refuseAssistant(w, r, cl, "an assistant key cannot delete a panel; a person deletes it on the panels page") {
-		return
-	}
 	p, ok := a.panelFor(w, r, cl, true)
 	if !ok {
 		return

@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"maps"
 	"net/http"
 	"reflect"
 	"slices"
@@ -353,6 +354,35 @@ func TestAssistantKeyNeverDeletesAPanel(t *testing.T) {
 	fullPanel(t, a, owner, id)
 	if rec := apiSend(a, "DELETE", "/api/v1/panels/"+id, owner, ""); rec.Code >= 300 {
 		t.Fatalf("user key: %d %s", rec.Code, rec.Body)
+	}
+}
+
+func TestAssistantKeyNeverDeletesPanelParts(t *testing.T) {
+	a := panelsApp(t)
+	key, user := assistantKey(t, a, "Cy", nil), userKey(t, a, "Cy")
+	fill := strings.NewReplacer("{id}", "p-00000000", "{art}", "x", "{sid}", "x", "{icon}", "x")
+	refused := map[string]bool{}
+	for _, rt := range apiRoutes {
+		if rt.Method != "DELETE" || rt.Scope == config.ScopeProtect {
+			continue
+		}
+		path := strings.TrimPrefix(rt.Path, apiBase)
+		no := func(key string) bool {
+			rec := apiSend(a, "DELETE", fill.Replace(rt.Path), key, "")
+			return rec.Code == http.StatusForbidden && strings.Contains(rec.Body.String(), "assistant_key_refused")
+		}
+		refused[path] = no(key)
+		if no(user) {
+			t.Errorf("%s refuses a user's key", path)
+		}
+	}
+	want := map[string]bool{
+		"/panels/{id}": true, "/panels/{id}/artwork/{art}": true, "/panels/{id}/key": true, "/panel-sets/{sid}": true,
+		"/default-artwork": true, "/icon-library/{icon}": true, "/panel-templates/{id}": true,
+		"/panels/{id}/watch": false, "/panels/{id}/instances/hide": false,
+	}
+	if !maps.Equal(refused, want) {
+		t.Errorf("refused: %v, want %v", refused, want)
 	}
 }
 

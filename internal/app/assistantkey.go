@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
@@ -11,7 +12,7 @@ import (
 
 // Assistant keys (ADR 0016): a user's own key for an AI assistant. It acts as the user, so panels it makes are the
 // user's, but it holds only the scopes the user ticked. Take also needs Settings > Access > API > Assistant takes.
-// It never has protect, and it never deletes a panel. History entries and `api` rows it causes carry `assistant`.
+// It never has protect, and it never deletes a panel or a part of one. History entries and `api` rows it causes carry `assistant`.
 
 // assistantKeyScopes: all that an assistant key can hold. A user's key also has protect.
 var assistantKeyScopes = slices.DeleteFunc(slices.Clone(userKeyScopes), func(s string) bool { return s == config.ScopeProtect })
@@ -71,13 +72,9 @@ func (s *keyStore) createAssistant(o keyOwner, name string, expires time.Time, m
 	})
 }
 
-// refuseAssistant answers a call that no assistant key can make, whatever its scopes are. It writes the row that
-// apiWrap writes for a missing scope. Returns true when it refused.
-func (a *App) refuseAssistant(w http.ResponseWriter, r *http.Request, cl *apiCtx, msg string) bool {
-	if !cl.Actor.Assistant {
-		return false
-	}
-	a.apiEvent(cl.Actor, "refused", "refused", r.Method+" "+r.URL.Path, fmt.Errorf("%s", msg))
-	apiFail(w, http.StatusForbidden, "assistant_key_refused", msg)
-	return true
+// assistantNever: an assistant key never deletes a panel or a part of one, whatever its scopes are. It goes by the
+// route, so a delete that is added later is refused too. An unwatch and an unhide are DELETE with the panels scope: they
+// delete nothing.
+func assistantNever(rt apiRoute) bool {
+	return rt.Method == http.MethodDelete && slices.Contains(strings.Fields(rt.Scope), config.ScopePanelsManage)
 }
