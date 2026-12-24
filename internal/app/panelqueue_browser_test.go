@@ -35,7 +35,7 @@ func TestChromePanelInstantPressWhileTakeIsOut(t *testing.T) {
 	signInOnPad(b)
 	b.eval(`window.cell = (kind, i = 0) => document.querySelectorAll('.sode-panel__cell--' + kind)[i];
 		window.holdOn = () => (window.hold = new Promise((ok) => (window.release = () => { window.hold = null; ok(); }))); true`)
-	b.waitFor("the tally", `cell('destination')?.textContent.includes('DSM1') && !cell('source').disabled && cell('destination').querySelectorAll('small')[0]?.textContent !== ''`)
+	b.waitFor("the tally", `cell('destination')?.textContent.includes('DSM1') && !cell('source').disabled && cell('destination').querySelectorAll('small')[0]?.textContent.length > 0`)
 
 	// The Lock fades out over the page and takes a real press until then.
 	b.waitFor("the Lock is gone from over the cells", `(() => { const r = cell('source', 1).getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('.sode-panel__cell') === cell('source', 1); })()`)
