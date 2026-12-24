@@ -120,15 +120,15 @@ func (a *App) commit(mutate func(*config.Config) error, o commitOpts) error {
 	a.mu.Lock()
 	promoted := a.swapMu(old, nr)
 	a.stepOutsOnSaveMu(old.cfg, nr.cfg)
-	a.endDeadHeldMu()
-	a.renameSignedInMu()
-	a.refreshStreams(nr.cfg)
-	a.forgetMovedTieLines(old, nr)
 	if o.actor != nil {
 		if nu, ok := nr.cfg.FindUserByID(o.actor.userID()); ok {
 			o.actor.u.user.Store(&nu)
 		}
 	}
+	a.endDeadSignInsMu()
+	a.renameSignedInMu()
+	a.refreshStreams(nr.cfg)
+	a.forgetMovedTieLines(old, nr)
 	added, gone := a.syncUnitsMu(nr)
 	a.endRouterStreamsMu(gone)
 	// Each router that changed starts again; takes in flight on the others go on.

@@ -126,13 +126,14 @@ func (a *App) heldMu(c *client, cfg config.Config) bool {
 	return c.u.lockedMu() && a.userSameMu(c, cfg)
 }
 
-// endDeadHeldMu: a Lock with nobody left to resume it (the user was removed or changed
-// their PIN) ends, so the connection signs out. Run where a config change applies. Caller
-// holds mu. It sends nothing: commit syncs every connection after.
-func (a *App) endDeadHeldMu() {
+// endDeadSignInsMu: a sign-in, under the Lock or not, whose user was removed or has another PIN now ends. So nothing the
+// page does next acts as that user or names them. Run where a config change applies. Caller holds mu. It sends nothing:
+// commit syncs every connection after.
+func (a *App) endDeadSignInsMu() {
 	cfg := a.r().cfg
 	for cl := range a.clients {
-		if cl.u.lockedMu() && !a.userSameMu(cl, cfg) {
+		if cl.u.user.Load() != nil && !a.userSameMu(cl, cfg) {
+			cl.u.recheck = recheck{}
 			cl.u.user.Store(nil)
 			cl.u.sess = nil
 		}
