@@ -75,6 +75,7 @@ export const WHY_LABEL = {
   inboxWithdraw: 'Copy withdrawn',
   inboxExpired: 'Copy expired',
   download: 'Communication Log downloaded',
+  export: 'Export',
   settingsSave: 'Settings saved',
   settingsReview: 'Settings review',
   tieLines: 'Tie lines saved',

@@ -1,7 +1,9 @@
 package app
 
 import (
+	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
@@ -60,5 +62,58 @@ func TestRouterMessageRowsMarkAnAssistant(t *testing.T) {
 	}
 	if marked, all := take(userKey(t, a, "Cy")); all == 0 || marked != 0 {
 		t.Fatalf("%d of %d router messages of a person's take have the assistant mark", marked, all)
+	}
+}
+
+// An export can hold each PIN hash, so the log says who took what out of Sode, and who tried.
+func TestExportWritesARow(t *testing.T) {
+	a, tok := exportApp(t)
+	defer startLog(t, a)()
+	req := exportReq{Categories: []string{catUsers, catFilterSets}, IncludePins: true}
+
+	if rec := postExport(t, a, tok, req); rec.Code != 403 {
+		t.Fatalf("export of PIN hashes with no recheck: %d", rec.Code)
+	}
+	if e := lastRow(t, a, "export"); e.Kind != kindCommand || e.Result != "refused" || e.By != "Ada" || !strings.Contains(e.Err, "needs PIN recheck") {
+		t.Fatalf("row %+v", e)
+	}
+
+	b := exported(t, a, tok, req)
+	want := fmt.Sprintf("Users with PIN hashes, Filter sets, %d bytes", len(b))
+	if e := lastRow(t, a, "export", 2); e.Result != "ok" || e.By != "Ada" || e.Note != want {
+		t.Fatalf("row %+v, want note %q", e, want)
+	}
+
+	bo := &client{ip: "10.0.0.8"}
+	register(a, bo)
+	if err := a.UserUnlockAs(bo, "Bo", "567890"); err != nil {
+		t.Fatal(err)
+	}
+	postExport(t, a, a.issueSessionTab(bo, true), exportReq{Categories: []string{catSettings}})
+	if e := lastRow(t, a, "export", 3); e.Result != "refused" || e.By != "Bo" || e.Err == "" {
+		t.Fatalf("row %+v", e)
+	}
+}
+
+func TestOwnExportWritesARow(t *testing.T) {
+	a, tok := ownApp(t)
+	ownSetup(t, a)
+	defer startLog(t, a)()
+	b := ownExported(t, a, tok, exportReq{Categories: []string{catPresets}})
+	want := fmt.Sprintf("from My user: Presets, %d bytes", len(b))
+	if e := lastRow(t, a, "export"); e.By != "Ana" || e.Result != "ok" || e.Note != want {
+		t.Fatalf("row %+v, want note %q", e, want)
+	}
+}
+
+// With no users an export names the browser's address, as the other rows of that browser do.
+func TestExportWithNoUsersNamesTheAddress(t *testing.T) {
+	a := newTestApp(t)
+	defer startLog(t, a)()
+	if rec := postExport(t, a, "", exportReq{Categories: []string{catSettings}}); rec.Code != 200 {
+		t.Fatalf("export: %d %s", rec.Code, rec.Body)
+	}
+	if e := lastRow(t, a, "export"); e.By != "192.0.2.1" { // the address httptest gives
+		t.Fatalf("row %+v", e)
 	}
 }

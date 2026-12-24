@@ -39,8 +39,8 @@ func importFail(w http.ResponseWriter, err error) {
 
 func (a *App) importActor(r *http.Request) Actor {
 	u, ok := a.tokens.user(r.Header.Get(sessionHeader), a.r().cfg)
-	if !ok {
-		return Actor{Kind: actorUser, Name: "Administrator"}
+	if !ok { // no users: the address, as a page's rows have
+		return Actor{Kind: actorAddress, Name: clientIP(r, a.r().proxies)}
 	}
 	return Actor{Kind: actorUser, Name: u.Name, User: u.ID}
 }
@@ -142,7 +142,7 @@ func (a *App) readPlanAndFile(w http.ResponseWriter, r *http.Request, plan any, 
 }
 
 func (a *App) serveImportApply(w http.ResponseWriter, r *http.Request) {
-	if !a.httpAdmin(w, r) {
+	if !a.httpAdmin(w, r, "import") {
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, exportMaxUpload+exportReqMax+64<<10)
