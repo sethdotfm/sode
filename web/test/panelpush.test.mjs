@@ -4,7 +4,6 @@ import {
   groupKey,
   pushCandidates,
   pushGroups,
-  pushTargets,
   groupState,
   setGroup,
   pushBody,
@@ -47,17 +46,6 @@ test('panels group by name and a lone panel stands apart', () => {
 test('numbers sort as numbers inside a group', () => {
   const { groups } = pushGroups([P('a', 'EVS 10'), P('b', 'EVS 2')]);
   assert.deepEqual(groups[0].ids, ['b', 'a']);
-});
-
-test('EVS 1 to EVS 4: a group and one-by-one picks give each panel once', () => {
-  assert.deepEqual(pushTargets(wall, 'p-5', { groups: ['EVS'] }), ['p-1', 'p-2', 'p-3', 'p-4']);
-  assert.deepEqual(pushTargets(wall, 'p-5', { groups: ['evs'], ids: ['p-2', 'p-5'] }), ['p-1', 'p-2', 'p-3', 'p-4']);
-  assert.deepEqual(pushTargets(wall, 'p-1', { ids: ['p-3', 'p-2'] }), ['p-2', 'p-3']);
-});
-
-test('a target the caller cannot change, the source and unknown ids are never chosen', () => {
-  assert.deepEqual(pushTargets(wall, 'p-1', { groups: ['EVS'], ids: ['p-6', 'p-1', 'p-404'] }), ['p-2', 'p-3', 'p-4']);
-  assert.deepEqual(pushTargets(wall, 'p-1', {}), []);
 });
 
 test('a group box is all, some or none, and ticking it sets every panel', () => {

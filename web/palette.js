@@ -727,7 +727,6 @@ function giveBack(to) {
   document.addEventListener('pointerdown', stopWatch, true);
   document.addEventListener('keydown', keyOutside, true);
 }
-export const paletteOpen = () => dlg.shown();
 export const closePalette = () => close();
 
 function togglePalette() {

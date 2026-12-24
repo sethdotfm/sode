@@ -1037,10 +1037,6 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note 
   margin: 0;
 }
 
-.sode__pop-help {
-  text-align: center;
-}
-
 /* Room for "Filters 12 sets", so a filter that goes on or off moves nothing in the row. */
 .sode__filters-btn {
   min-width: 8rem;

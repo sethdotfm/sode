@@ -27,9 +27,6 @@ export function instanceCheck(text, keys, max) {
   return { name, held, error: '' };
 }
 
-// The server answers relative to Sode's root; both pages set <base href="../">, so this holds at /panels, /panels/ and behind a path prefix.
-export const absoluteLink = (link, base) => new URL(link, base).href;
-
 export const maskLink = (href) => href.replace(/(#(?:key|setup)=)[^&]+/, '$1••••••••');
 
 // A new link for a name that holds a key or a pending link ends that instance's, so it needs a Confirm.

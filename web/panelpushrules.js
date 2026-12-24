@@ -36,15 +36,6 @@ export function pushGroups(candidates) {
   return { groups, single };
 }
 
-// The ids to push to: every panel of a ticked group plus the panels ticked one by one. Each id comes
-// one time, in list order. The list never holds the source or a panel the caller cannot change.
-export function pushTargets(panels, srcId, { groups = [], ids = [] } = {}) {
-  const cand = pushCandidates(panels, srcId);
-  const keys = new Set(groups.map((g) => String(g).toLowerCase()));
-  const one = new Set(ids);
-  return cand.filter((p) => one.has(p.id) || keys.has(groupKey(p.name).toLowerCase())).map((p) => p.id);
-}
-
 // all, some or none of a group's panels are ticked, for the group's own box.
 export function groupState(selected, group) {
   const n = group.ids.filter((id) => selected.has(id)).length;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { nameArt, nameArtKey } from '../gridpanelart.js';
+import { nameArt } from '../gridpanelart.js';
 import { defaultsBy } from '../panellook.js';
 import { SPAN } from '../routerids.js';
 
@@ -30,7 +30,6 @@ test('Hide text is the item own true or false, else the default, and needs artwo
   assert.equal('hide' in nameArt(own, 'source', 3, defaults), false);
   assert.equal(nameArt(own, 'source', 4, defaults), null);
   assert.equal('hide' in nameArt(edge, 'source', 1, defaults), false);
-  assert.notEqual(nameArtKey({ a: null, b: '1', hide: true }), nameArtKey({ a: null, b: '1' }));
 });
 
 test('an item with neither gives null, whatever the edge or defaults are', () => {
@@ -41,13 +40,6 @@ test('an item with neither gives null, whatever the edge or defaults are', () =>
 
 test('a default is for its kind: a destination number is not a source number', () => {
   assert.equal(nameArt({ members: 'all' }, 'destination', 2, defaults), null);
-});
-
-test('the key changes with the artwork and only then', () => {
-  const k = nameArtKey(nameArt(edge, 'source', 1, defaults));
-  assert.equal(k, nameArtKey(nameArt(edge, 'source', 1, defaults)));
-  assert.notEqual(k, nameArtKey(nameArt(edge, 'source', 3, defaults)));
-  assert.equal(nameArtKey(null), '');
 });
 
 test('a name read with a router shows the Default artwork of that router', () => {

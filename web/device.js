@@ -17,7 +17,6 @@ let applied = resolveAll();
 
 export const pref = (name) => applied[name];
 export const ownPref = (name) => own(name, stored(name));
-export const globalPref = (name) => resolve(name, null, null, globals);
 export const defaultPref = (name) => resolve(name, null, mineMap, globals);
 export const myPref = (name) => mine(name, mineMap);
 

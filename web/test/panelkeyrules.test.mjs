@@ -9,7 +9,6 @@ import {
   firstShareTab,
   keyTabMuted,
   PUBLIC_KEY_NOTE,
-  absoluteLink,
   maskLink,
   makeAction,
   confirmKind,
@@ -29,14 +28,6 @@ test('a stale key leaves the address and the rest of the fragment stays', () => 
   assert.equal(withoutKey('#kiosk=1&key=abc'), '#kiosk=1');
   assert.equal(withoutKey('#key=abc&kiosk=1'), '#kiosk=1');
   assert.equal(withoutKey(''), '');
-});
-
-test('the link resolves the same from /panels and /panels/, at the root or behind a prefix', () => {
-  // Both pages set <base href="../">, which resolves to Sode's root.
-  assert.equal(absoluteLink('panels/p-1#key=sode_x', 'http://sode.lan:8080/'), 'http://sode.lan:8080/panels/p-1#key=sode_x');
-  assert.equal(absoluteLink('panels/p-1#key=sode_x', new URL('../', 'http://sode.lan/panels').href), 'http://sode.lan/panels/p-1#key=sode_x');
-  assert.equal(absoluteLink('panels/p-1#key=sode_x', new URL('../', 'http://sode.lan/panels/').href), 'http://sode.lan/panels/p-1#key=sode_x');
-  assert.equal(absoluteLink('panels/p-1#key=sode_x', new URL('../', 'http://sode.lan/studio/panels/').href), 'http://sode.lan/studio/panels/p-1#key=sode_x');
 });
 
 test('the mask hides the secret and keeps the rest', () => {

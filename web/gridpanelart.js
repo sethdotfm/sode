@@ -16,6 +16,3 @@ export function nameArt(edge, kind, n, defaults, routerOf = () => '') {
   if (!a && !b) return null;
   return textHidden(drawn) ? { a, b, hide: true } : { a, b };
 }
-
-// Equal for equal artwork, so a paint changes the node only when it must.
-export const nameArtKey = (art) => (art ? `${art.a ? (art.a.icon ? `i:${art.a.icon}` : art.a.id) : ''}|${art.b}|${art.hide ? 'h' : ''}` : '');
