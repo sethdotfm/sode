@@ -7,7 +7,7 @@
 | #1054 | 3 main page | running | fixes/main-page | brief in body; reviewed, fixed, PR open; left: Grid panel Confirms are not live; after #1053; merge conflict with two-routers in tworouters.test.mjs, both kept |
 | #1055 | 4 panels | running | fixes/panels | brief in body; reviewed, fixed, PR open |
 | #1056 | 5 takes | running | fixes/takes | brief in body; reviewed, fixed, PR open |
-| #1057 | 6 stores | running | fixes/stores | brief in body; built; part 1 reviewed, 10 findings fixed; part 2 in review; after #1052 and #1053 |
+| #1057 | 6 stores | running | fixes/stores | brief in body; built; part 1 reviewed, 10 findings fixed; part 2 reviewed, fixing 4 must-fix and the rest; after #1052 and #1053 |
 | #1058 | 7 ci | running | fixes/ci | brief in body; reviewed, fixed, PR open; when a slot is free |
 | #1059 | 8 rights | running | fixes/rights | brief in body; reviewed, fixed, PR open; after #1052 |
 | #885 | first run | merged | overnight/stress | in PR 1051, which waits for the owner |
@@ -36,3 +36,5 @@
 - rights and ci merged with no conflicts, before stores (a change of the plan order, to start the seam probes early). One stale sentence in docs/panels-design.md removed.
 - CI at 2fa87f27 (seven streams): green, no flaky warning.
 - stores merged locally at its built state; conflicts: the routerKeys comment in internal/app/importrouters.go (both named) and the import list in web/test/importrules.test.mjs (minus one export that ci removed). Vet, staticcheck, short Go, Node 2288, Prettier and ESLint pass. Its part 2 review fixes come next.
+- Seam probes 1 to 5 pass on the seven streams; probe 4 (files of the base) and the two new checks pass again with stores. `work/seams` merged.
+- Final review of the whole branch runs; the part 2 fixes of stores run beside it.
