@@ -125,7 +125,7 @@ func (a *App) lateConfirm(u *routerUnit, id int, uis []int) {
 	log.Printf("%s: LATE #%d src=%d %q dst=%d %q level %s confirmed after the take gave up (ok=%t)",
 		r.cfg.RouterName(rc), e.ID, e.Src+off, e.SrcName, e.Dst+off, e.DstName, levelList(r.levelsOf(e.Router), done), e.OK)
 	a.mu.Lock()
-	a.broadcast(recentMsg{T: "entry", E: &e, Update: true})
+	a.histChangedMu(recentMsg{T: "entry", E: &e, Update: true})
 	a.mu.Unlock()
 	if e.Tie != "" {
 		a.lateTieHop(e)

@@ -10,22 +10,31 @@ import (
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
+// helloPage is the History page of a hello, read outside mu. gen is App.histGen from before the read.
 type helloPage struct {
 	recent []logstore.Entry
 	more   bool
+	gen    int64
 }
 
 func (a *App) readHello() helloPage {
+	gen := a.histGen.Load()
 	recent, err := a.hist.Page(-1, historyPage)
 	if err != nil {
 		log.Printf("history: %v", err)
 	}
-	return helloPage{recent, morePages(recent)}
+	return helloPage{recent, morePages(recent), gen}
 }
 
 // The hello's routers list carries the settings, names, tally, levels, link and Protects of every router. Caller
 // holds mu.
+//
+// A hello replaces the History of a page. So when History changed after the read of p, p is read again here. An old p
+// takes the change away from the pages that got it, and a page that opens never gets it.
 func (a *App) hello(p helloPage) []byte {
+	if p.gen != a.histGen.Load() {
+		p = a.readHello()
+	}
 	r := a.r()
 	m := a.helloOf(r)
 	m.Recent, m.More, m.Routers = p.recent, p.more, a.helloRouters(r)

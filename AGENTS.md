@@ -10,6 +10,7 @@ Sode: keyboard-first web patching for one SW-P-08 router (Ross Ultrix). Settings
 go test -short ./...   (fast group, about 25s: run before every commit)
 go test ./internal/app -run TestName -v   (while editing)
 go test ./internal/app -run '^TestChromeName$' -v   (only the browser checks you added or changed; CI runs the rest)
+SODE_STRESS=quick go test ./internal/stress -run '^TestStress$' -v -count=1   (30 people and 20 agents, about a minute; `soak` and `limit` too, docs/research/stress-2026-12-24.md)
 go test ./...   (everything, several minutes: only when touching the browser harness, swp08sim or timing code; use run_in_background)
 ```
 
@@ -26,7 +27,7 @@ docker compose --profile sim up --build
 
 Format and lint run as a PostToolUse hook (.claude/settings.json, .claude/hooks/lint.sh). On .go: gofmt + go vet. On web/*.js, web/test/*.mjs, web/*.css: Prettier 3.3.3 through npx (config .prettierrc.json, no package.json) + node --check. On web/*.js and web/test/*.mjs: ESLint 10.14.0 through npx (eslint.config.mjs, `no-undef` and `no-unused-vars` only, browser globals listed by hand). CI's lint job fails on drift: `gofmt -l`, `prettier --check` on the same globs, and `npx --yes eslint@10.14.0 web`. Never `eslint .`, since .claude/worktrees holds a repo copy. The first npx run per machine downloads ESLint and can look hung. Exit 2 reports back. Do not hand-format. Web modules are capped at 1000 lines (imports.test.mjs); split a module before it crosses the cap.
 
-Test groups: fast is what `-short` runs. Browser checks are named `TestChrome*`, since CI selects them by name; browserTest fails any other name that starts Chrome. Leak checks are `TestChrome*HoldsNoMemory`. Slow non-browser tests call slowTest(t); add it to any test over about a second. internal/app's TestMain calls config.UseTestCosts (1000 PBKDF2 rounds, no fsync), so a test that needs a slow PIN check stores a full-cost hash itself (lock_held_test.go). CI (ci.yml): `lint`, `go` (all non-browser), `browser` (3 shards by `-list`, failures rerun once and reported as flaky), `leak`. PRs into integration/* and docs-only PRs run lint plus `-short`. `ci-ok main` is the one required check. A flaky warning in CI is a bug to fix, not to ignore.
+Test groups: fast is what `-short` runs. Browser checks are named `TestChrome*`, since CI selects them by name; browserTest fails any other name that starts Chrome. Leak checks are `TestChrome*HoldsNoMemory`. Slow non-browser tests call slowTest(t); add it to any test over about a second. internal/app's TestMain calls config.UseTestCosts (1000 PBKDF2 rounds, no fsync), so a test that needs a slow PIN check stores a full-cost hash itself (lock_held_test.go). CI (ci.yml): `lint`, `go` (all non-browser), `browser` (3 shards by `-list`, failures rerun once and reported as flaky), `leak`. Its `stress` job is the quick stress test with `-race`. PRs into integration/* and docs-only PRs run lint plus `-short`. `ci-ok main` is the one required check. A flaky warning in CI is a bug to fix, not to ignore.
 
 Without SODE_CONFIG, config comes from SODE_* env and is not persisted. The web UI is go:embed (web/web.go): restart after frontend edits.
 
