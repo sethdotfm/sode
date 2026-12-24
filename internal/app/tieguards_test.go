@@ -248,3 +248,43 @@ func TestAPITieTakeDownstreamOfMixedTieLine(t *testing.T) {
 		t.Errorf("connects %v", got)
 	}
 }
+
+// Two routes that put different sources on one level of one destination refuse the whole take, on one router and across
+// routers. The same source two times and different levels go.
+func TestTakeRefusesTwoSourcesForOneDestination(t *testing.T) {
+	a, fa, fb, key := tieApp(t, func(c *config.Config) {
+		c.TieLines = append(c.TieLines, config.TieLine{ID: "t2", Name: "TIE 4", From: config.Ref{Router: c.Routers[0].UID, N: 11}, To: config.Ref{Router: "b2b2b2b2", N: 6}})
+	})
+	uidA := a.r().cfg.Routers[0].UID
+	seedAll(a, fa, 11, 3)
+	log := connectLog(fa, fb)
+	across := func(src int, tie string) string {
+		return strings.Replace(strings.TrimSuffix(strings.TrimPrefix(tieRoutes(uidA, [2]int{src, 2}), `{"routes":[`), "]}"), `"t1"`, `"`+tie+`"`, 1)
+	}
+	routes := func(rs ...string) string { return `{"routes":[` + strings.Join(rs, ",") + `]}` }
+	for name, body := range map[string]string{
+		"one router":                 routes(plainB(7, 21), plainB(8, 21)),
+		"two tie lines":              routes(across(4, "t1"), across(6, "t2")),
+		"a tie line and a plain one": routes(across(4, "t1"), plainB(7, 2)),
+	} {
+		rec := apiPost(a, "/api/v1/takes", key, body, nil)
+		wantErr(t, rec, http.StatusConflict, "conflict")
+		if !strings.Contains(rec.Body.String(), "two sources") {
+			t.Errorf("%s: %s", name, rec.Body)
+		}
+	}
+	c := pageClient(a)
+	item := func(id, src int, levels ...int) routeReq {
+		return routeReq{ID: id, Src: src, Dst: 21, Levels: levels, Router: uidA}
+	}
+	rs := takeResults(t, a, c, []routeReq{item(1, 7, 1, 2), item(2, 8, 2, 3)})
+	if len(rs) != 2 || rs[0].OK || rs[1].OK || rs[0].Entry != nil || !strings.Contains(rs[0].Err, "two sources") {
+		t.Errorf("page %+v", rs)
+	}
+	if got := log(); len(got) != 0 {
+		t.Fatalf("connects %v", got)
+	}
+	if rs = takeResults(t, a, c, []routeReq{item(3, 7, 1), item(4, 8, 2), item(5, 7, 1)}); len(rs) != 3 || !rs[0].OK || !rs[1].OK || !rs[2].OK {
+		t.Errorf("a take with no conflict %+v", rs)
+	}
+}

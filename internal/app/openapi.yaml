@@ -584,7 +584,8 @@ paths:
         fails, Sode does not send the hops after it. Each hop makes its own History entry (with
         `tie`), and the take is one Group. The result of a route is the result of its last hop, with
         `hops`. Ties that make no path get 400 `bad_request`. A tie line that two routes of the take
-        need for two sources gets 409 `conflict`. A route on one router to the upstream destination
+        need for two sources gets 409 `conflict`. So do two routes that put different sources on one
+        destination level, with ties or without them. A route on one router to the upstream destination
         of a tie line that another route of the take goes through gets 409 `conflict`. A router down
         on the path gets 409 `no_path` or `tie_line_needed` with the paths that remain.
 

@@ -196,6 +196,16 @@ func (a *App) planTieTake(rt *runtime, v apiView, routes []tieRoute, ties map[in
 				}
 			}
 		}
+		// The last step of each route: two tie lines can bring two sources to one destination.
+		lasts := make([]routeReq, 0, len(t.routes))
+		for _, tr := range t.routes {
+			if n := len(tr.steps); n > 0 {
+				lasts = append(lasts, tr.steps[n-1].req)
+			}
+		}
+		if msg := twoSources(rt, lasts); msg != "" {
+			return problem(http.StatusConflict, "conflict", "%s", msg)
+		}
 		return nil
 	}(); prob != nil {
 		return nil, prob

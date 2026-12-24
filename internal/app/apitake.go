@@ -270,6 +270,9 @@ func (a *App) apiTakeRoutes(w http.ResponseWriter, r *http.Request, cl *apiCtx) 
 			p.Items = append(p.Items, routeReq{Src: ro.Src.N, Dst: ro.Dst.N, Levels: ls, Router: u.uid()})
 		}
 		if len(ties) == 0 && !bare {
+			if msg := twoSources(rt, p.Items); msg != "" {
+				return nil, problem(http.StatusConflict, "conflict", "%s", msg)
+			}
 			return p, nil
 		}
 		// Rights cover the typed ends only, and come first, so a caller learns no path for ends that it must not patch.

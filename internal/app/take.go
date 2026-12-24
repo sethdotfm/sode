@@ -47,15 +47,19 @@ const routeLimit = 8
 const bigTake = 6
 
 // take is the one entry point for every take from a page (browser plan, Undo, Redo, Retry, presets). Results go
-// to the socket of page pc. It returns the refusal when the rights of the caller do not cover every route; nothing
-// ran then. A Retry of a tie take runs as the API Retry does (pageTieRetry), and a put-back keeps only the levels
+// to the socket of page pc. It returns the refusal when the rights of the caller do not cover every route, or when two
+// routes conflict (twoSources). Nothing ran then. A Retry of a tie take runs as the API Retry does (pageTieRetry), and a put-back keeps only the levels
 // that its hop changed (putBackLevels). The Undo of a tie take is judged again at send (tieUndoesHold).
 func (a *App) take(pc *client, items []routeReq) (refused string) {
 	c := a.pageCaller(pc)
 	items = a.routersOfTake(c, items)
 	items, ties := a.tieRetries(items)
 	items = a.putBackLevels(c, items)
-	if msg := a.rightsPass(a.r(), c, items); msg != "" {
+	msg := a.rightsPass(a.r(), c, items)
+	if msg == "" {
+		msg = a.oneSourcePass(a.r(), c, items)
+	}
+	if msg != "" {
 		for _, it := range ties {
 			c.result(routeResult{T: "takeResult", ID: it.ID, Err: msg})
 		}
@@ -69,6 +73,51 @@ func (a *App) take(pc *client, items []routeReq) (refused string) {
 		a.takeAllowed(c, items)
 	}
 	return ""
+}
+
+// twoSources says which destination level gets two sources from items, or "". The router would keep one of them, so one
+// Result and its History entry would be false. An Undo does not count: Undo all of an External burst can hold two
+// entries of one destination. Each item names its router.
+func twoSources(rt *runtime, items []routeReq) string {
+	type at struct {
+		router     string
+		dst, level int
+	}
+	srcs := map[at]int{}
+	for _, it := range items {
+		if it.Undo != nil {
+			continue
+		}
+		lv := rt.levelsOf(it.Router)
+		// planRoute refuses a bad level.
+		uis, _ := lv.typed(it.Levels)
+		for _, l := range uis {
+			k := at{it.Router, it.Dst, l}
+			if s, ok := srcs[k]; ok && s != it.Src {
+				num := strconv.Itoa(it.Dst + lv.rc.NumberOffset)
+				if len(rt.cfg.RouterUIDs()) > 1 && lv.rc.Prefix != "" {
+					num = lv.rc.Prefix + "." + num
+				}
+				return fmt.Sprintf("this take has two sources for destination %s on level %s; nothing was sent", num, lv.label(l))
+			}
+			srcs[k] = it.Src
+		}
+	}
+	return ""
+}
+
+// oneSourcePass refuses a page's take when twoSources finds a conflict, as rightsPass does.
+func (a *App) oneSourcePass(r *runtime, c *caller, items []routeReq) string {
+	msg := twoSources(r, items)
+	if msg == "" {
+		return ""
+	}
+	for _, it := range items {
+		c.result(routeResult{T: "takeResult", ID: it.ID, Err: msg})
+	}
+	act, _ := a.rightsOf(c)
+	a.apiEvent(act, takeWhy(items), "refused", a.itemsNote("route", items), errors.New(msg))
+	return msg
 }
 
 // routersOfTake gives each route of a page's take an explicit router UID. A route with no router takes the router of
