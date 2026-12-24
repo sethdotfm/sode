@@ -167,10 +167,10 @@ func (a *App) serveSetupRestore(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	act := Actor{Kind: actorUser, Name: "Administrator"}
+	act := Actor{Kind: actorAddress, Name: clientIP(r, a.r().proxies)}
 	res, err := a.writeImport(p, act, importReplace, was, func(cur *config.Config) {
 		cur.Routers, cur.InstallUID = slices.Clone(live.Routers), live.InstallUID
-	})
+	}, "restore in the setup wizard")
 	if err != nil {
 		apiFail(w, http.StatusConflict, "refused", err.Error())
 		return

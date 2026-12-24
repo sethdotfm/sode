@@ -8,6 +8,7 @@ import (
 	"net/netip"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
 	"github.com/sethdotfm/sode/internal/logstore"
@@ -70,8 +71,41 @@ func networkAllowed(nets []string, ip string) bool {
 	return false
 }
 
-func refuseNetwork(w http.ResponseWriter, ip string) {
+// refuseNetwork refuses a key or setup link that works, from outside its panel's allowed networks. It can be a copied
+// key, so each address and client gives one `networkRefused` row per window.
+func (a *App) refuseNetwork(w http.ResponseWriter, ip, client string, now time.Time) {
+	s := &a.apiS
+	s.mu.Lock()
+	if s.outside == nil {
+		s.outside = map[outsideUse]*authFail{}
+	}
+	k := outsideUse{ip, client}
+	if _, ok := s.outside[k]; !ok && len(s.outside) >= apiTrackMax {
+		k = outsideUse{ip: "other"}
+	}
+	f := s.outside[k]
+	if f != nil && now.Sub(f.start) >= apiWindow {
+		a.writeOutside(k, f)
+		f = nil
+	}
+	if f == nil {
+		f = &authFail{start: now}
+		s.outside[k] = f
+	}
+	f.n++
+	s.mu.Unlock()
 	apiFail(w, http.StatusForbidden, "network_not_allowed", "this key is not allowed to be used from "+ip+": the panel's allowed networks do not include it")
+}
+
+// outsideUse: client is blank in the one count that takes the rest, past apiTrackMax.
+type outsideUse struct{ ip, client string }
+
+func (a *App) writeOutside(k outsideUse, f *authFail) {
+	note := fmt.Sprintf("%d %s in a minute with a key or a setup link", f.n, plural(f.n, "call", "calls"))
+	if k.client != "" {
+		note += " of " + k.client
+	}
+	a.apiEvent(Actor{Kind: actorAddress, Name: k.ip}, "networkRefused", "refused", note, nil)
 }
 
 // apiPanelNetworks replaces the list; an empty one lifts the limit. The caller's own address is

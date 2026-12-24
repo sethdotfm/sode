@@ -17,10 +17,15 @@ var errInsecureSave = errors.New("to turn on Require HTTPS, save from a request 
 
 // A set keeps its id through a rename, so what names it keeps working.
 func (a *App) SaveFilterSets(c *client, sets []config.FilterSet) error {
+	_, err := a.saveFilterSets(c, sets)
+	return err
+}
+
+func (a *App) saveFilterSets(c *client, sets []config.FilterSet) (note string, err error) {
 	return a.saveList(c, func(cur *config.Config) error {
 		cur.FilterSets = config.WithFilterSetExtras(sets, cur.FilterSets)
 		return nil
-	})
+	}, filterSetChanges)
 }
 
 // nextRuntime: mutate edits a copy, then Normalize, Validate, build a runtime and, if write, write it.

@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
@@ -91,12 +90,7 @@ func freeWhat(labels []string) string {
 	if len(labels) == 1 {
 		return "Freeing another user's Protect on " + labels[0]
 	}
-	shown := labels[:min(len(labels), freeShown)]
-	text := fmt.Sprintf("Freeing other users' Protects on %d destinations: %s", len(labels), strings.Join(shown, ", "))
-	if more := len(labels) - len(shown); more > 0 {
-		text += fmt.Sprintf(" and %d more", more)
-	}
-	return text
+	return fmt.Sprintf("Freeing other users' Protects on %d destinations: %s", len(labels), firstOf(labels))
 }
 
 const freeShown = 5
@@ -404,6 +398,7 @@ func (a *App) serveApprovalAnswer(c *client, m *inMsg) {
 	}
 	a.mu.Unlock()
 	if err := a.provePin(c, nil, &hit, m.Pin); err != nil {
+		a.command(c, "approvalAnswer", "refused", r.what+", for "+r.who, err)
 		reply(err)
 		return
 	}

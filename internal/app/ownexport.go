@@ -60,46 +60,47 @@ func ownFileUser(u config.User, req exportReq) config.User {
 }
 
 // false: it answered already.
-func (a *App) ownExport(w http.ResponseWriter, r *http.Request) ([]byte, bool) {
+func (a *App) ownExport(w http.ResponseWriter, r *http.Request) ([]byte, exportReq, bool) {
 	u, ok := a.httpOwn(w, r)
 	if !ok {
-		return nil, false
+		return nil, exportReq{}, false
 	}
 	body, ok := readBody(w, r, exportReqMax, "export request")
 	if !ok {
-		return nil, false
+		return nil, exportReq{}, false
 	}
 	var req exportReq
 	if err := json.Unmarshal(body, &req); err != nil {
 		apiFail(w, http.StatusBadRequest, "bad_request", "the export request is not valid JSON")
-		return nil, false
+		return nil, exportReq{}, false
 	}
 	if len(req.Categories) == 0 {
 		apiFail(w, http.StatusBadRequest, "bad_request", "pick at least one category")
-		return nil, false
+		return nil, exportReq{}, false
 	}
 	for _, c := range req.Categories {
 		if !slices.Contains(ownCategories, c) {
 			apiFail(w, http.StatusBadRequest, "bad_request", "from My user you export only your profile, presets and filter sets; "+c+" is for Administrators")
-			return nil, false
+			return nil, exportReq{}, false
 		}
 	}
 	b, err := a.buildExport(exportReq{Categories: []string{catUsers}, only: []config.User{ownFileUser(u, req)}})
 	if err != nil {
 		apiFail(w, http.StatusBadRequest, "bad_request", err.Error())
-		return nil, false
+		return nil, exportReq{}, false
 	}
-	return b, true
+	return b, req, true
 }
 
 func (a *App) serveOwnExport(w http.ResponseWriter, r *http.Request) {
-	if b, ok := a.ownExport(w, r); ok {
+	if b, req, ok := a.ownExport(w, r); ok {
+		a.commandBy(a.importActor(r).Name, "export", "ok", "from My user: "+exportNote(req, len(b)), nil)
 		writeExportZip(w, b)
 	}
 }
 
 func (a *App) serveOwnExportSize(w http.ResponseWriter, r *http.Request) {
-	if b, ok := a.ownExport(w, r); ok {
+	if b, _, ok := a.ownExport(w, r); ok {
 		apiJSON(w, struct {
 			Size int `json:"size"`
 		}{len(b)})
@@ -309,6 +310,6 @@ func (a *App) serveOwnImportApply(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	a.recordImport(a.importActor(r), req.Mode, &p.plan, nil)
+	a.recordImport(a.importActor(r), req.Mode, &p.plan, nil, "into My user")
 	apiJSON(w, importResult{Plan: p.plan})
 }

@@ -392,7 +392,7 @@ func TestProfileSaveLogsCommand(t *testing.T) {
 			row = e
 		}
 	}
-	if row.Result != "ok" || row.Note != "Ana: 2 items" || row.By != "Ana" {
+	if row.Result != "ok" || row.Note != "Ana: Preferences, 2 items" || row.By != "Ana" {
 		t.Fatalf("logged %+v", row)
 	}
 	if strings.Contains(row.Note, "dark") {

@@ -22,18 +22,28 @@ type tieLinesMsg struct {
 }
 
 func (a *App) SaveTieLines(c *client, list []config.TieLine) error {
+	_, err := a.saveTieLines(c, list)
+	return err
+}
+
+func (a *App) saveTieLines(c *client, list []config.TieLine) (note string, err error) {
 	if list == nil {
 		list = []config.TieLine{}
 	}
 	a.cfgMu.Lock()
 	defer a.cfgMu.Unlock()
 	if err := a.guardSave(c, config.RoleAdministrator); err != nil {
-		return err
+		return "", err
 	}
-	return a.commit(func(cur *config.Config) error {
+	was := a.r().cfg
+	err = a.commit(func(cur *config.Config) error {
 		cur.TieLines = a.nameTieLines(config.WithTieLineExtras(list, cur.TieLines), cur.TieLines)
 		return nil
 	}, commitOpts{})
+	if err != nil {
+		return "", err
+	}
+	return tieLineChanges(was, a.r().cfg), nil
 }
 
 // nameTieLines gives each end the name stored for the Name moved check (docs/tielines-design.md, Tie lines rule 8).

@@ -114,9 +114,23 @@ func (a *App) replyKeyCreate(c *client, t string, id int, secret string, rec api
 		a.apiEvent(act, "keyCreate", "refused", "", err)
 	} else {
 		res.Key, res.Rec = secret, &rec
-		a.apiEvent(act, "keyCreate", "ok", fmt.Sprintf("key %q made for %s", rec.Name, rec.Owner.Name), nil)
+		a.apiEvent(act, "keyCreate", "ok", a.keyMadeNote(rec), nil)
 	}
 	a.reply(c, res)
+}
+
+func (a *App) keyMadeNote(k apiKey) string {
+	note := fmt.Sprintf("key %q made for %s", k.Name, k.Owner.Name)
+	if k.Assistant {
+		note += ", assistant key"
+	}
+	switch {
+	case a.keys.sessionOf(k.ID) != "":
+		return note + ", ends with its session"
+	case k.Expires.IsZero():
+		return note + ", never expires"
+	}
+	return note + ", expires " + k.Expires.UTC().Format("2006-01-02 15:04") + " UTC"
 }
 
 func (a *App) serveKeyCreate(c *client, m *inMsg) {

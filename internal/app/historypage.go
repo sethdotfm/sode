@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"log"
 	"sync/atomic"
 	"time"
@@ -36,10 +37,11 @@ func (a *App) histChangedMu(m any) {
 
 const historyPage = 10
 
-func (a *App) ClearHistory(who string) {
-	if err := a.hist.Clear(); err != nil {
+func (a *App) ClearHistory(who string) (int, error) {
+	n, err := a.hist.Clear()
+	if err != nil {
 		log.Printf("history: clear: %v", err)
-		return
+		return 0, errors.New("the History file cannot be written, so nothing was cleared")
 	}
 	log.Printf("history: cleared by %s", who)
 	a.mu.Lock()
@@ -48,6 +50,7 @@ func (a *App) ClearHistory(who string) {
 	}
 	a.histChangedMu(simpleMsg{T: "historyCleared"})
 	a.mu.Unlock()
+	return n, nil
 }
 
 const historyMax = 500

@@ -3,6 +3,7 @@ package app
 import (
 	"cmp"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -73,23 +74,27 @@ func (a *App) httpSession(w http.ResponseWriter, r *http.Request, signIn string)
 }
 
 // httpAdmin passes an Administrator's session, as roleMu judges a socket. In env-only mode with no
-// users, every browser is an Administrator.
-func (a *App) httpAdmin(w http.ResponseWriter, r *http.Request) bool {
+// users, every browser is an Administrator. why: the command row of a refused Role, "" for none.
+func (a *App) httpAdmin(w http.ResponseWriter, r *http.Request, why string) bool {
 	u, cfg, ok := a.httpSession(w, r, "sign in as an Administrator on this browser first")
 	if !ok || len(cfg.Users) == 0 {
 		return ok
 	}
 	if role, _ := cfg.ActsAs(u); role != config.RoleAdministrator {
-		apiFail(w, http.StatusForbidden, "role", roleErr{need: config.RoleAdministrator}.Error())
+		err := roleErr{need: config.RoleAdministrator}
+		if why != "" {
+			a.commandBy(u.Name, why, "refused", "", err)
+		}
+		apiFail(w, http.StatusForbidden, "role", err.Error())
 		return false
 	}
 	return true
 }
 
 // false: it answered already.
-func (a *App) readExportReq(w http.ResponseWriter, r *http.Request) (exportReq, bool) {
+func (a *App) readExportReq(w http.ResponseWriter, r *http.Request, why string) (exportReq, bool) {
 	var req exportReq
-	if !a.httpAdmin(w, r) {
+	if !a.httpAdmin(w, r, why) {
 		return req, false
 	}
 	body, ok := readBody(w, r, exportReqMax, "export request")
@@ -107,22 +112,49 @@ func (a *App) readExportReq(w http.ResponseWriter, r *http.Request) (exportReq, 
 	return req, true
 }
 
+// catWords: the page's words for the categories, for log rows. Keep in step with CATEGORIES in web/exportrules.js.
+var catWords = map[string]string{catSettings: "Settings", catRouters: "Routers", catTieLines: "Tie lines", catUsers: "Users",
+	catPresets: "Presets", catFilterSets: "Filter sets", catPanels: "Panels", catArtwork: "Artwork", catAPIClients: "API clients",
+	catBrowser: "This browser", catProfile: "Profile"}
+
+// exportNote names what an export holds, each category once, never an item or a value.
+func exportNote(req exportReq, size int) string {
+	var parts []string
+	for _, c := range req.Categories {
+		word := catWords[c]
+		if c == catUsers && req.IncludePins {
+			word += " with PIN hashes"
+		}
+		if word != "" && !slices.Contains(parts, word) {
+			parts = append(parts, word)
+		}
+	}
+	if size > 0 {
+		parts = append(parts, fmt.Sprintf("%d bytes", size))
+	}
+	return strings.Join(parts, ", ")
+}
+
 func (a *App) serveExport(w http.ResponseWriter, r *http.Request) {
-	req, ok := a.readExportReq(w, r)
+	req, ok := a.readExportReq(w, r, "export")
 	if !ok {
 		return
 	}
+	by := a.importActor(r).Name
 	// PIN hashes can be attacked offline, so a browser left signed in does not hand them out. The size route
 	// answers a byte count only and needs no recheck.
 	if req.IncludePins && slices.Contains(req.Categories, catUsers) && !a.tokenRechecked(r.Header.Get(sessionHeader)) {
+		a.commandBy(by, "export", "refused", exportNote(req, 0), recheckErr{})
 		apiFail(w, http.StatusForbidden, "recheck", recheckErr{}.Error())
 		return
 	}
 	b, err := a.buildExport(req)
 	if err != nil {
+		a.commandBy(by, "export", "error", exportNote(req, 0), err)
 		apiFail(w, http.StatusBadRequest, "bad_request", err.Error())
 		return
 	}
+	a.commandBy(by, "export", "ok", exportNote(req, len(b)), nil)
 	writeExportZip(w, b)
 }
 
@@ -156,7 +188,7 @@ func (a *App) sweepStages() {
 }
 
 func (a *App) serveImportCheck(w http.ResponseWriter, r *http.Request) {
-	if !a.httpAdmin(w, r) {
+	if !a.httpAdmin(w, r, "") {
 		return
 	}
 	req := importReq{Mode: importAdd}

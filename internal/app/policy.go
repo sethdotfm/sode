@@ -2,6 +2,7 @@ package app
 
 import (
 	"errors"
+	"fmt"
 
 	"github.com/sethdotfm/sode/internal/config"
 )
@@ -124,10 +125,17 @@ var policy = map[string]rule{
 	}},
 	// A clear of History is more than a take, so it is always Critical.
 	"clearHistory": {crit: critAlways, role: config.RoleAdministrator, need: needMain, write: true, approvable: true, handle: func(a *App, c *client, m *inMsg) {
-		a.command(c, "clearHistory", "ok", approvedNote(m.approver, ""), nil)
 		go func() {
 			defer m.finish()
-			a.ClearHistory(c.who())
+			n, err := a.ClearHistory(c.who())
+			note := ""
+			if err == nil {
+				note = fmt.Sprintf("%d %s", n, plural(n, "entry", "entries"))
+			}
+			a.command(c, "clearHistory", outcome(err), approvedNote(m.approver, note), err)
+			if err != nil { // a clear that works answers with historyCleared
+				a.reply(c, opResultFor("clearHistory", nil, err))
+			}
 		}()
 	},
 		// The page waits for a result; a page lock answers with the lock state instead.
@@ -164,20 +172,23 @@ var policy = map[string]rule{
 	"filterSets": {crit: critNever, role: config.RoleTrusted, op: "filterSets", write: true, handle: func(a *App, c *client, m *inMsg) {
 		go func(sets []config.FilterSet, id int) {
 			defer m.finish()
-			a.replyOp(c, "filterSets", id, len(sets), "set", a.SaveFilterSets(c, sets))
+			note, err := a.saveFilterSets(c, sets)
+			a.replyList(c, "filterSets", id, len(sets), "set", note, err)
 		}(m.Sets, m.ID)
 	}},
 	// Settings > Routers > Tie lines (tielines.go): the whole list, Administrator only.
 	"tieLines": {crit: critNever, role: config.RoleAdministrator, op: "tieLines", write: true, handle: func(a *App, c *client, m *inMsg) {
 		go func(list []config.TieLine, id int) {
 			defer m.finish()
-			a.replyOp(c, "tieLines", id, len(list), "tie line", a.SaveTieLines(c, list))
+			note, err := a.saveTieLines(c, list)
+			a.replyList(c, "tieLines", id, len(list), "tie line", note, err)
 		}(m.TieLines, m.ID)
 	}},
 	"presets": {crit: critNever, role: config.RoleTrusted, op: "presets", write: true, handle: func(a *App, c *client, m *inMsg) {
 		go func(presets []config.Preset, id int) {
 			defer m.finish()
-			a.replyOp(c, "presets", id, len(presets), "preset", a.SavePresets(c, presets))
+			note, err := a.savePresets(c, presets)
+			a.replyList(c, "presets", id, len(presets), "preset", note, err)
 		}(m.Presets, m.ID)
 	}},
 	// A user saves their own profile; another's needs a Trusted user.
@@ -204,7 +215,8 @@ var policy = map[string]rule{
 	"userSignOutAll": {crit: critAlways, role: config.RoleAdministrator, op: "userSignOutAll", write: true, handle: func(a *App, c *client, m *inMsg) {
 		go func(name string, id int) {
 			defer m.finish()
-			a.replyOp(c, "userSignOutAll", id, 0, "", a.SignOutAll(c, name))
+			note := "every session of " + typedUser(a.r().cfg, name)
+			a.replyOpNote(c, "userSignOutAll", id, note, a.SignOutAll(c, name))
 		}(m.Name, m.ID)
 	}},
 	"keyListAll":   {crit: critNever, role: config.RoleAdministrator, op: "keyListAll", handle: func(a *App, c *client, m *inMsg) { a.serveKeyListAll(c, m) }},
@@ -284,11 +296,12 @@ func (a *App) refuse(c *client, t string, r rule, m *inMsg, err error) {
 	if why == "" {
 		why = t
 	}
+	note := a.refusedNote(m)
 	switch {
 	case r.op != "":
-		a.replyOp(c, r.op, m.ID, 0, "", err) // logs the command too
+		a.replyOpNote(c, r.op, m.ID, note, err) // logs the command too
 	default:
-		a.command(c, why, outcome(err), "", err)
+		a.command(c, why, outcome(err), note, err)
 		if r.onRefuse != nil {
 			r.onRefuse(a, c, m, err)
 		}

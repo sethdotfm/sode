@@ -94,7 +94,7 @@ func (a *App) apiPanelSetup(w http.ResponseWriter, r *http.Request, _ *apiCtx) {
 		return
 	}
 	if !networkAllowed(c.Networks, ip) {
-		refuseNetwork(w, ip)
+		a.refuseNetwork(w, ip, c.Name, now)
 		return
 	}
 	instance, won := a.keys.takeSetup(owner, req.Setup, now)
