@@ -1,14 +1,11 @@
 package app
 
 import (
-	"archive/zip"
-	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"path"
 	"reflect"
 	"slices"
 	"time"
@@ -140,13 +137,8 @@ type exportReq struct {
 
 var artExt = map[string]string{"image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/svg+xml": "svg"}
 
-type zipFile struct {
-	name string
-	data []byte
-}
-
 // Items name routers by prefix, so every UID is only in manifest.yaml, routers.yaml and the names/ file names.
-func (a *App) buildExport(req exportReq) ([]byte, error) {
+func (a *App) planExport(req exportReq) (*exportPlan, error) {
 	cfg := a.r().cfg
 	for _, c := range req.Categories {
 		if categoryFile(c) == "" {
@@ -166,11 +158,11 @@ func (a *App) buildExport(req exportReq) ([]byte, error) {
 	}
 	used := map[string]bool{}
 	brought := map[string]bool{} // Icon library ids that picked panels, templates and Default artwork use
-	var files []zipFile
+	plan := &exportPlan{made: exportNow()}
 	add := func(cat string, v any) error {
 		b, err := exportYAML(v, prefix, len(routers) == 1, used)
 		if err == nil {
-			files = append(files, zipFile{categoryFile(cat), b})
+			plan.add(categoryFile(cat), b)
 		}
 		return err
 	}
@@ -189,7 +181,7 @@ func (a *App) buildExport(req exportReq) ([]byte, error) {
 		if err != nil {
 			return nil, err
 		}
-		files = append(files, zipFile{categoryFile(catTieLines), b})
+		plan.add(categoryFile(catTieLines), b)
 	}
 	if want(catUsers) {
 		var out exportUsers
@@ -240,10 +232,7 @@ func (a *App) buildExport(req exportReq) ([]byte, error) {
 			}
 			p.Rev = 0
 			for _, art := range p.Art {
-				b, meta, ok := a.panels.artData(p.ID, art.ID)
-				if ext := artExt[meta.Type]; ok && ext != "" {
-					files = append(files, zipFile{"art/panels/" + p.ID + "/" + art.ID + "." + ext, b})
-				}
+				plan.addImage("panel "+p.Name, "art/panels/"+p.ID+"/"+art.ID, art.Type, &a.panels.art, artName(p.ID, art.ID))
 			}
 			for _, id := range libIcons(p.Pages, p.Sources, p.Destinations) {
 				brought[id] = true
@@ -283,10 +272,8 @@ func (a *App) buildExport(req exportReq) ([]byte, error) {
 			out.Defaults = append(out.Defaults, d)
 			if artDefaultIDRe.MatchString(d.Art) && !images[d.Art] {
 				images[d.Art] = true
-				b, meta, ok := a.artDefaults.image(d.Art)
-				if ext := artExt[meta.Type]; ok && ext != "" {
+				if meta, _ := a.artDefaults.imageMeta(d.Art); plan.addImage("Default artwork "+d.Name, "art/defaults/"+meta.ID, meta.Type, &a.artDefaults.images, meta.ID) {
 					out.DefaultImages = append(out.DefaultImages, meta)
-					files = append(files, zipFile{"art/defaults/" + meta.ID + "." + ext, b})
 				}
 			}
 		}
@@ -294,9 +281,8 @@ func (a *App) buildExport(req exportReq) ([]byte, error) {
 			if !brought[ic.ID] && (!want(catArtwork) || !picked(req.Pick, catArtwork, ic.ID)) {
 				continue
 			}
-			if b, ic, ok := a.icons.file(ic.ID); ok {
+			if plan.addImage("icon "+ic.Name, "art/icons/"+ic.ID, ic.Type, &a.icons.files, ic.fileName()) {
 				out.Icons = append(out.Icons, ic)
-				files = append(files, zipFile{"art/icons/" + ic.fileName(), b})
 			}
 		}
 		if err := add(catArtwork, &out); err != nil {
@@ -330,7 +316,7 @@ func (a *App) buildExport(req exportReq) ([]byte, error) {
 	}
 
 	// A router goes with every export that names it, ticked or not.
-	man := exportManifest{Format: exportFormat, Sode: BuildLabel(), Install: cfg.InstallUID, Made: exportNow().UTC().Truncate(time.Second)}
+	man := exportManifest{Format: exportFormat, Sode: BuildLabel(), Install: cfg.InstallUID, Made: plan.made.UTC().Truncate(time.Second)}
 	var withRouters []config.Router
 	for _, r := range routers {
 		if want(catRouters) && picked(req.Pick, catRouters, r.UID) || used[r.UID] {
@@ -351,7 +337,7 @@ func (a *App) buildExport(req exportReq) ([]byte, error) {
 			if err != nil {
 				return nil, err
 			}
-			files = append(files, zipFile{"names/" + r.UID + ".yaml", b})
+			plan.add("names/"+r.UID+".yaml", b)
 			man.Routers = append(man.Routers, exportRouter{
 				UID: r.UID, Prefix: r.Prefix, Title: r.Title, Matrix: r.Matrix, Levels: r.Levels,
 				LevelOffset: r.LevelWireOffset, LevelNumbering: r.LevelNumbering, NamesHash: namesHash(table),
@@ -359,7 +345,7 @@ func (a *App) buildExport(req exportReq) ([]byte, error) {
 		}
 	}
 	for _, c := range exportCategories {
-		if slices.ContainsFunc(files, func(f zipFile) bool { return f.name == c.File }) {
+		if slices.ContainsFunc(plan.files, func(f zipFile) bool { return f.name == c.File }) {
 			man.Categories = append(man.Categories, c.Name)
 		}
 	}
@@ -367,37 +353,8 @@ func (a *App) buildExport(req exportReq) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	zb, err := writeZip(append([]zipFile{{"manifest.yaml", mb}}, files...))
-	if err == nil && int64(len(zb)) > exportMaxUpload {
-		return nil, fmt.Errorf("export over %d MiB: pick fewer items", exportMaxUpload>>20)
-	}
-	return zb, err
-}
-
-// exportNow dates an export. Tests fix it, since the deflated manifest's length moves with the time's digits. A
-// size counted before an export can then differ from it by a byte.
-var exportNow = time.Now
-
-func writeZip(files []zipFile) ([]byte, error) {
-	var buf bytes.Buffer
-	zw := zip.NewWriter(&buf)
-	for _, f := range files {
-		method := zip.Deflate
-		if ext := path.Ext(f.name); ext == ".png" || ext == ".jpg" || ext == ".gif" {
-			method = zip.Store // already compressed
-		}
-		w, err := zw.CreateHeader(&zip.FileHeader{Name: f.name, Method: method, Modified: exportNow()})
-		if err != nil {
-			return nil, err
-		}
-		if _, err := w.Write(f.data); err != nil {
-			return nil, err
-		}
-	}
-	if err := zw.Close(); err != nil {
-		return nil, err
-	}
-	return buf.Bytes(), nil
+	plan.files = slices.Insert(plan.files, 0, zipFile{name: "manifest.yaml", data: mb, size: int64(len(mb))})
+	return plan, plan.fits()
 }
 
 func exportSettings(cfg config.Config, sections []string) (*yaml.Node, error) {

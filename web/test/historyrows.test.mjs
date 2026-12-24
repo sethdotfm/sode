@@ -257,3 +257,18 @@ test('histRows: a folded row keeps its id when a new action joins it, so an open
   m.emit('history');
   assert.equal(m.histRows([prot(3, 3, 5), ...g])[0].f.group, 'pA');
 });
+
+test('rowView: a destination that another system disconnected', async () => {
+  const { rowView, rowActions, canRedo } = await setup();
+  const e = take({ src: -1, srcName: '', ext: true, client: '', prev: [[1, 7]] });
+  assert.equal(rowView({ e }).route(e).src, 'nothing');
+  const f = { group: 'x1', entries: [e, { ...e, id: 2, dst: 4 }], shown: [], followers: [] };
+  assert.equal(rowView({ f }).route(f).src, 'nothing');
+  assert.equal(canRedo(e), false);
+  const a = rowActions({ e });
+  assert.equal(a.undo.label, 'Undo nothing to MON 6');
+  assert.deepEqual(
+    a.undo.plan.items[0].groups.map((g) => g.src.n),
+    [7],
+  );
+});

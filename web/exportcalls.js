@@ -63,7 +63,8 @@ async function postRechecked(path, b, around) {
   }
 }
 
-// Resolves { name, size } of the saved zip. path: api/own/export for My user's own items.
+// Resolves { name, size, leftOut } of the saved zip. leftOut: what the file does not hold (leftOutHeader in
+// internal/app/exportroute.go), or ''. path: api/own/export for My user's own items.
 export async function downloadZip(b, path = 'api/export', around = null) {
   const res = await postRechecked(path, b, around);
   const blob = await res.blob();
@@ -74,7 +75,7 @@ export async function downloadZip(b, path = 'api/export', around = null) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 0);
-  return { name: a.download, size: blob.size };
+  return { name: a.download, size: blob.size, leftOut: decodeURIComponent(res.headers.get('X-Sode-Left-Out') || '') };
 }
 
 export async function downloadBackup(around = null) {

@@ -102,7 +102,7 @@ func (a *App) stageOwn(body io.Reader, me config.User) (*exportBundle, error) {
 	}
 	a.ownImports.read.Lock()
 	defer a.ownImports.read.Unlock()
-	files, err := unpackUpload(dir, stageLimits{entry: ownMaxUnpacked, total: ownMaxUnpacked,
+	files, err := unpackUpload(dir, stageLimits{entry: ownMaxUnpacked, total: ownMaxUnpacked, entries: ownMaxEntries,
 		reads: func(name string) bool { return slices.Contains(ownReads, name) },
 		over:  ownTooLarge("The users and routers in the file are over %d MiB.", ownMaxUnpacked>>20)})
 	if err != nil {

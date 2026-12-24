@@ -1,0 +1,1 @@
+- Changed: The History files have a size limit, 128 MB together (`SODE_HISTORY_MB`), which is more than 400,000 entries. Over the limit the oldest entries go, and a row in the Communication Log says how many and up to which time. A take no longer waits while Sode writes a changed entry to a long History.

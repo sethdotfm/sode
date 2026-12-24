@@ -166,3 +166,26 @@ func TestRemoveNamesTable(t *testing.T) {
 		t.Fatalf("second remove: %v", err)
 	}
 }
+
+// A name that the router no longer has goes after two full reads that agree. One shorter read keeps it.
+func TestNamesThatTheRouterNoLongerHasGo(t *testing.T) {
+	a := futureApp(t, "routers: [{address: 127.0.0.1:1}]\n")
+	path := namesTablePath(a)
+	has := func() (shown, saved bool) {
+		a.mu.Lock()
+		_, shown = a.firstUnit().router.srcNames[2]
+		a.mu.Unlock()
+		b, _ := os.ReadFile(path)
+		return shown, strings.Contains(string(b), "CAM 3")
+	}
+	mons := []string{"MON 1", "MON 2"}
+	readNames(a, []string{"CAM 1", "CAM 2", "CAM 3"}, mons)
+	readNames(a, []string{"CAM 1", "CAM 2"}, mons)
+	if shown, saved := has(); !shown || !saved {
+		t.Errorf("one shorter read: shown %v, saved %v, want the name kept", shown, saved)
+	}
+	readNames(a, []string{"CAM 1", "CAM 2"}, mons)
+	if shown, saved := has(); shown || saved {
+		t.Errorf("two shorter reads: shown %v, saved %v, want the name gone", shown, saved)
+	}
+}

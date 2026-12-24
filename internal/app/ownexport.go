@@ -6,6 +6,7 @@ import (
 	"maps"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -95,7 +96,7 @@ func (a *App) ownExport(w http.ResponseWriter, r *http.Request) ([]byte, exportR
 
 func (a *App) serveOwnExport(w http.ResponseWriter, r *http.Request) {
 	if b, req, ok := a.ownExport(w, r); ok {
-		a.commandBy(a.importActor(r).Name, "export", "ok", "from My user: "+exportNote(req, len(b)), nil)
+		a.commandBy(a.importActor(r).Name, "export", "ok", "from My user: "+exportNote(req, int64(len(b))), nil)
 		writeExportZip(w, b)
 	}
 }
@@ -109,10 +110,15 @@ func (a *App) serveOwnExportSize(w http.ResponseWriter, r *http.Request) {
 }
 
 func writeExportZip(w http.ResponseWriter, b []byte) {
+	exportHeaders(w, int64(len(b)))
+	w.Write(b)
+}
+
+func exportHeaders(w http.ResponseWriter, size int64) {
 	w.Header().Set("Content-Type", "application/zip")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Content-Disposition", `attachment; filename="`+time.Now().Format("2006-01-02")+`-Sode-Export.zip"`)
-	w.Write(b)
+	w.Header().Set("Content-Length", strconv.FormatInt(size, 10))
 }
 
 func (a *App) serveOwnExportItems(w http.ResponseWriter, r *http.Request) {
@@ -148,7 +154,7 @@ func (a *App) serveOwnExportItems(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		var all []byte
 		all, err = a.buildExport(exportReq{Categories: []string{catUsers}, only: []config.User{ownFileUser(u, exportReq{Categories: ownCategories})}})
-		out.All = len(all)
+		out.All = int64(len(all))
 	}
 	if err != nil {
 		apiFail(w, http.StatusInternalServerError, "internal", err.Error())

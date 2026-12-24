@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"log"
 	"net/http"
-	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -128,6 +127,8 @@ type artDefaultStore struct {
 	path   string // "" = memory only
 	data   artDefaultsFileData
 	images filestore.BlobDir // named by image id
+
+	damaged damagedFiles
 }
 
 func loadArtDefaults(cfgPath string) *artDefaultStore {
@@ -137,16 +138,9 @@ func loadArtDefaults(cfgPath string) *artDefaultStore {
 	}
 	s.path = filepath.Join(filepath.Dir(cfgPath), artDefaultsFile)
 	s.images.SetDir(filepath.Join(filepath.Dir(cfgPath), artDefaultsDir))
-	b, err := os.ReadFile(s.path)
-	if err != nil {
-		if !os.IsNotExist(err) {
-			log.Printf("default artwork: %v", err)
-		}
-		return s
-	}
 	var d artDefaultsFileData
-	if err := yaml.Unmarshal(b, &d); err != nil {
-		log.Printf("default artwork: %s is not valid YAML, so no defaults were read: %v", s.path, err)
+	b, ok := s.damaged.read(s.path, "default artwork", "defaults", func(b []byte) error { return yaml.Unmarshal(b, &d) })
+	if !ok {
 		return s
 	}
 	seen := map[string]bool{}
@@ -167,6 +161,8 @@ func loadArtDefaults(cfgPath string) *artDefaultStore {
 		}
 		s.data.Images = append(s.data.Images, im)
 	}
+	s.damaged.keep(s.path, "default artwork", "defaults or images", b,
+		len(d.Defaults)-len(s.data.Defaults)+len(d.Images)-len(s.data.Images))
 	return s
 }
 
@@ -286,6 +282,16 @@ func (s *artDefaultStore) clear(d ArtDefault) (bool, error) {
 // x is a preset default stored by name with no id, for the preset that d names by id.
 func (d ArtDefault) replaces(x ArtDefault) bool {
 	return d.Kind == artKindPreset && d.ID != "" && x.Kind == artKindPreset && x.ID == "" && strings.EqualFold(x.Name, d.Name)
+}
+
+func (s *artDefaultStore) imageMeta(id string) (PanelArt, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	i := slices.IndexFunc(s.data.Images, func(im PanelArt) bool { return im.ID == id })
+	if i < 0 || !artDefaultIDRe.MatchString(id) {
+		return PanelArt{}, false
+	}
+	return s.data.Images[i], true
 }
 
 func (s *artDefaultStore) image(id string) ([]byte, PanelArt, bool) {

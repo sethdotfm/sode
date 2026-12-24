@@ -1,0 +1,2 @@
+- After an import, the dialog names each item that was not written and says why. The restore in the setup wizard does too. Both say when the storage of this browser is full, and so does a shared item that you save in this browser.
+- The router names step of an import now moves This browser's presets and filter sets too. With two or more routers, it shows each number as its own router counts.

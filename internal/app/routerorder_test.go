@@ -89,7 +89,7 @@ func TestRoutersOrderKeepsUnits(t *testing.T) {
 
 	// A save from the old order is a conflict.
 	stale, _ := json.Marshal(uids)
-	res, _, err = a.saveSettingsFields(adminClient(t, a), map[string]fieldEdit{routersOrderKey: {Value: stale, Version: fieldVersion(live, routersOrderKey)}}, nil, "", "")
+	res, _, _, err = a.saveSettingsFields(adminClient(t, a), map[string]fieldEdit{routersOrderKey: {Value: stale, Version: fieldVersion(live, routersOrderKey)}}, nil, "", "")
 	if err != nil || res[routersOrderKey].Reason != reasonConflict {
 		t.Errorf("stale order: %v %+v", err, res[routersOrderKey])
 	}
@@ -189,5 +189,68 @@ func TestUptimeFileFollowsItsRouter(t *testing.T) {
 	}
 	if b, _ := os.ReadFile(path2 + ".router"); strings.TrimSpace(string(b)) != a2.firstUnit().uid() {
 		t.Errorf("router file %q", b)
+	}
+}
+
+// Each router keeps its own uptime across a restart, also a router that a save adds. A removed router takes its file
+// with it. The first router goes on with its own record when the router of the SODE_UPTIME file is gone.
+func TestEveryRouterKeepsItsUptime(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "uptime.jsonl")
+	open := func(a *App) {
+		t.Helper()
+		up, err := logstore.OpenUptime(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		a.SetUptime(up)
+	}
+	ups := func(u *routerUnit) (n int) {
+		trans, _, _ := u.up.Snapshot()
+		for _, tr := range trans {
+			if tr.S == logstore.StateUp {
+				n++
+			}
+		}
+		return n
+	}
+	own := func() int {
+		m, _ := filepath.Glob(path + ".uid-*[a-z0-9]")
+		return len(slices.DeleteFunc(m, func(p string) bool { return strings.HasSuffix(p, ".alive") }))
+	}
+	a, _ := threeRouters(t)
+	cfg := a.r().cfg
+	uids := cfg.RouterUIDs()
+	open(a)
+	for _, u := range a.units() {
+		u.up.State(true)
+		u.up.Stop()
+	}
+
+	a = newTestApp(t, func(c *config.Config) { *c = cfg.Clone() })
+	open(a)
+	for _, uid := range uids {
+		if u, _ := a.unit(uid); ups(u) != 1 {
+			t.Errorf("router %s: %d up states after a restart, want 1", uid, ups(u))
+		}
+	}
+	if n := own(); n != 2 {
+		t.Fatalf("%d own files, want 2", n)
+	}
+
+	res, _ := a.saveKeys(adminClient(t, a), map[string]any{"router/" + uids[0] + "/remove": true, "router/" + uids[2] + "/remove": true})
+	if k, r := firstRefused(res); k != "" {
+		t.Fatalf("remove: %s %+v", k, r)
+	}
+	if n := own(); n != 1 {
+		t.Errorf("%d own files after router C went, want 1", n)
+	}
+	b, _ := a.unit(uids[1])
+	b.up.Stop()
+
+	last := a.r().cfg
+	a = newTestApp(t, func(c *config.Config) { *c = last.Clone() })
+	open(a)
+	if ups(a.firstUnit()) != 1 || own() != 0 {
+		t.Errorf("router B has %d up states and there are %d own files; want its record in the SODE_UPTIME file", ups(a.firstUnit()), own())
 	}
 }

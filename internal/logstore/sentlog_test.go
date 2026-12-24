@@ -180,3 +180,21 @@ func TestSentLogTotalMemory(t *testing.T) {
 		t.Fatalf("Total = %d, want 5", got)
 	}
 }
+
+// Total is read under App.mu, so it never waits for an Append that the disk holds.
+func TestSentLogTotalWaitsForNoWrite(t *testing.T) {
+	l, err := OpenSentLog(filepath.Join(t.TempDir(), "sent.jsonl"), 600)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 20 { // some rotations
+		if err := l.Append(&Sent{Kind: "connect"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	l.mu.Lock() // as Append holds it for its write
+	defer l.mu.Unlock()
+	if got, want := l.Total(), l.next-l.old.first; got != want || got < 2 || got >= 20 {
+		t.Fatalf("total %d, want %d", got, want)
+	}
+}

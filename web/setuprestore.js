@@ -4,6 +4,7 @@
 
 import { $, el, request } from './core.js';
 import { applyBrowser } from './browserapply.js';
+import { failedLines, lostText } from './importrules.js';
 import { restorePinProblem, pinMistake, restoreFailedText, restoreRefused } from './setupwizardrules.js';
 import { pinShow } from './pinshow.js';
 import { setTone } from './tones.js';
@@ -59,10 +60,10 @@ async function send(file, pin = '') {
       page?.check();
       return;
     }
-    applyBrowser(out?.browser, true);
-    const failed = Object.keys(out?.failed || {});
+    const lost = lostText(await applyBrowser(out?.browser, true));
+    const failed = out?.plan ? failedLines(out.plan, out.failed) : [];
     const refused = restoreRefused(out);
-    if (failed.length || refused.length) return showFailed(failed.length, refused);
+    if (failed.length || refused.length || lost) return showFailed(failed, refused, lost);
     location.reload();
   } catch (e) {
     busy = false;
@@ -93,15 +94,15 @@ function showPage(title, body, next, back = null) {
 
 // The restore is written, but some stores outside the config are not, or the plan refused some items. Setup cannot
 // run again, so say so before opening Sode.
-function showFailed(n, refused) {
+function showFailed(failed, refused, lost) {
   const body = [];
-  if (n) body.push(el('p', 'bl-text-muted sode-setup__lead', restoreFailedText(n)));
-  if (refused.length) {
-    body.push(el('p', 'bl-text-muted sode-setup__lead', 'The restore is complete, but Sode did not restore these items:'));
-    const list = el('ul', '');
-    for (const line of refused) list.append(el('li', '', line));
-    body.push(list);
-  }
+  const part = (text, lines = []) => {
+    body.push(el('p', 'bl-text-muted sode-setup__lead', text));
+    if (lines.length) body.push(el('ul', '', ...lines.map((t) => el('li', '', t))));
+  };
+  if (failed.length) part(restoreFailedText(failed.length), failed);
+  if (refused.length) part('The restore is complete, but Sode did not restore these items:', refused);
+  if (lost) part(lost);
   showPage('Restore from a backup', body, { label: 'Open Sode', go: () => location.reload() });
   $('setup-next').focus();
 }

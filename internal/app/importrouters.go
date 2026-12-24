@@ -35,9 +35,9 @@ func (m routerMap) unmapped(uid string) bool {
 
 // routerKeys visits each router UID in the file that is not a reference with a number. These are the keys of Rights
 // levels and panel level subsets (`settings.levels`), and the router of a cell with no number. Also the routers of Rights
-// `allSourcesOn` and `allDstsOn`, Settings
-// hiddenDstsRouter and the router of This browser's filter sets. References with a number go through refWalk. fn answers the UID to put there; false drops
-// a level list and a Rights router, and blanks the others. item has the form of refWalk's.
+// `allSourcesOn` and `allDstsOn`, and Settings hiddenDstsRouter. References with a number go through refWalk, and filter
+// sets through eachFileSet. fn answers the UID to put there; false drops a level list and a Rights router, and blanks the
+// others. item has the form of refWalk's.
 func routerKeys(b *exportBundle, fn func(item, uid string) (string, bool)) {
 	rights := func(item string, r *config.Rights) {
 		// Tidy first: it puts a list beside allSourcesOn, so Rights that lose their last router allow nothing.
@@ -135,20 +135,6 @@ func routerKeys(b *exportBundle, fn func(item, uid string) (string, bool)) {
 			layout("set/"+s.ID, &s.Entries[i].panelLayout)
 		}
 	}
-	sets, _ := b.Browser["filterSets"].([]any)
-	for _, s := range sets {
-		m, _ := s.(map[string]any)
-		uid, _ := m["router"].(string)
-		if uid == "" {
-			continue
-		}
-		name, _ := m["name"].(string)
-		to, keep := fn("browserSet/"+name, uid)
-		if !keep {
-			to = ""
-		}
-		m["router"] = to
-	}
 }
 
 // levelKeys gives settings with the router UIDs of its level subset as fn answers them.
@@ -229,17 +215,25 @@ func (p *importPlanner) rightsNote(item string) string {
 
 // dropBrowser removes This browser's presets and filter sets that use a router with no target.
 func (p *importPlanner) dropBrowser() {
-	for _, k := range []struct{ list, item string }{{"presets", "browser/"}, {"filterSets", "browserSet/"}} {
-		list, ok := p.b.Browser[k.list].([]any)
+	drop := func(list string, item func(i int, m map[string]any) string) {
+		was, ok := p.b.Browser[list].([]any)
 		if !ok {
-			continue
+			return
 		}
-		p.b.Browser[k.list] = slices.DeleteFunc(slices.Clone(list), func(x any) bool {
+		kept := []any{}
+		for i, x := range was {
 			m, _ := x.(map[string]any)
-			name, _ := m["name"].(string)
-			return len(p.drops[k.item+name]) > 0
-		})
+			if len(p.drops[item(i, m)]) == 0 {
+				kept = append(kept, x)
+			}
+		}
+		p.b.Browser[list] = kept
 	}
+	drop("presets", func(_ int, m map[string]any) string {
+		name, _ := m["name"].(string)
+		return "browser/" + name
+	})
+	drop("filterSets", func(i int, _ map[string]any) string { return "filterSet/" + browserSetKey(i) })
 }
 
 // dropMine leaves out the Me presets and filter sets of file user fileID that use a router with no target, and says

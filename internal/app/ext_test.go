@@ -1,6 +1,8 @@
 package app
 
 import (
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -320,5 +322,40 @@ func TestExtTallyOnOtherLevelOfAwaitedRoute(t *testing.T) {
 	}
 	if len(ext) != 1 || ext[0].Dst != 5 || ext[0].Src != 7 || len(ext[0].Levels) != 1 || ext[0].Levels[0] != 2 {
 		t.Fatalf("External entries %+v, want one of source 7 to destination 5 on level 2", ext)
+	}
+}
+
+// A level that another system disconnects gets an External entry with no source, and an Undo of it can put the source
+// back. The next route on it is a change from nothing.
+func TestExtDisconnect(t *testing.T) {
+	a, _, key := takerApp(t, nil)
+	u := a.firstUnit()
+	for l := range 2 {
+		a.onUnitMsg(u, swp08.ExtTally(0, l, 5, 1))
+		a.onUnitMsg(u, swp08.ExtConnected(0, l, 5, 0xFFFF))
+	}
+	endBurst(a)
+	a.onUnitMsg(u, swp08.ExtConnected(0, 0, 5, 3))
+	endBurst(a)
+	es, _ := a.hist.Page(-1, 10)
+	if len(es) != 2 {
+		t.Fatalf("entries %+v", es)
+	}
+	e := es[1]
+	if e.Src != -1 || e.SrcName != "" || !e.Ext || len(e.Levels) != 2 || len(e.Prev) != 2 || e.Prev[0] != [2]int{1, 1} {
+		t.Errorf("disconnect %+v", e)
+	}
+	if es[0].Src != 3 || len(es[0].Prev) != 1 || es[0].Prev[0] != [2]int{1, -1} {
+		t.Errorf("next route %+v", es[0])
+	}
+	if s := e.LogLine(1); !strings.Contains(s, "EXT src=nothing dst=6 ") {
+		t.Errorf("log line %s", s)
+	}
+	rec := apiPost(a, "/api/v1/history/"+strconv.Itoa(e.ID)+"/undo", key, ``, nil)
+	a.mu.Lock()
+	now := [2]int{u.router.tally[5][1], u.router.tally[5][2]}
+	a.mu.Unlock()
+	if rec.Code != 200 || now != [2]int{1, 1} {
+		t.Errorf("undo: %d %s, levels on %v", rec.Code, rec.Body, now)
 	}
 }

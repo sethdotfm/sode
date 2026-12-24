@@ -257,7 +257,16 @@ func (sw *swapper) onPanel(p *Panel, cfg config.Config, mine string, pick func(i
 }
 
 func (sw *swapper) panels(s *panelStore, cfg config.Config, mine string, pick func(id string) bool, hit swapHit) error {
-	return s.rewrite(func(p *Panel) bool { return sw.onPanel(p, cfg, mine, pick, hit) })
+	// hit counts a panel only after its write.
+	var on []swapItem
+	return s.rewriteEach(func(p *Panel) bool {
+		on = on[:0]
+		return sw.onPanel(p, cfg, mine, pick, func(it swapItem) { on = append(on, it) })
+	}, func() {
+		for _, it := range on {
+			hit(it)
+		}
+	})
 }
 
 var errSwapSide = errors.New("swap: side is source or destination")
@@ -388,21 +397,22 @@ func (a *App) swapCtx(live config.Config, edits map[string]fieldEdit) (*saveCtx,
 }
 
 // The Swap already ran on config. write false only counts, for a Request approval card.
-func (a *App) swapPanelsField(x *saveCtx, edits map[string]fieldEdit, now config.Config, write bool) logstore.SavedField {
+func (a *App) swapPanelsField(x *saveCtx, edits map[string]fieldEdit, now config.Config, write bool) (logstore.SavedField, error) {
 	req, _ := decodeJSON[swapReq](edits[swapKey].Value)
 	pick := pickOf(req.Items)
 	n := swapCounts{}
 	maps.Copy(n, x.swapped)
 	if write {
-		if err := x.swap.panels(a.panels, now, "", pick, n.add); err != nil {
+		err := x.swap.panels(a.panels, now, "", pick, n.add)
+		if err != nil {
 			log.Printf("swap: panels not all written: %v", err)
 		}
-		return x.swap.field(n)
+		return x.swap.field(n), err
 	}
 	for _, p := range a.panels.list() {
 		x.swap.onPanel(&p, now, "", pick, n.add)
 	}
-	return x.swap.field(n)
+	return x.swap.field(n), nil
 }
 
 type swapListResult struct {

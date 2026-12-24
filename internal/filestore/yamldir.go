@@ -7,7 +7,10 @@
 // Dir and Path take no lock, so they are safe with or without it. Init, SetDir and LoadDir are for
 // loading only. Every other method takes the lock itself, so never call one of them with the lock
 // held. A store that is still loading, before any other goroutine can see it, can call the Locked
-// methods without the lock. Never call a method that takes this lock with App.mu held.
+// methods without the lock.
+//
+// Get and Sorted take only the lock of the memory, which is never held for the disk. So they are safe with App.mu held,
+// and during a write they give the record from before it. Never call another method that takes a lock with App.mu held.
 //
 // BlobDir's lock guards only its memory map, so a store can write bytes outside its own lock.
 package filestore
@@ -38,7 +41,8 @@ type Spec[T any] struct {
 // directory ("" means memory only), the records by id, and the file work. Its zero value is not
 // ready: call Init first.
 type YAMLDir[T any] struct {
-	mu   sync.Mutex
+	mu   sync.Mutex   // held for a whole change, with its file work
+	mem  sync.RWMutex // held to change by, after mu, and by a reader that does not hold mu. Never held for the disk.
 	dir  string
 	by   map[string]T
 	spec Spec[T]
@@ -68,8 +72,8 @@ func (d *YAMLDir[T]) Lock()   { d.mu.Lock() }
 func (d *YAMLDir[T]) Unlock() { d.mu.Unlock() }
 
 func (d *YAMLDir[T]) Get(id string) (T, bool) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
+	d.mem.RLock()
+	defer d.mem.RUnlock()
 	return d.GetLocked(id)
 }
 
@@ -93,21 +97,29 @@ func (d *YAMLDir[T]) AllLocked() iter.Seq2[string, T] {
 }
 
 // SetLocked changes memory only. It writes no file.
-func (d *YAMLDir[T]) SetLocked(id string, v T) { d.by[id] = v }
+func (d *YAMLDir[T]) SetLocked(id string, v T) {
+	d.mem.Lock()
+	d.by[id] = v
+	d.mem.Unlock()
+}
 
 // DeleteLocked changes memory only. It removes no file.
-func (d *YAMLDir[T]) DeleteLocked(id string) { delete(d.by, id) }
+func (d *YAMLDir[T]) DeleteLocked(id string) {
+	d.mem.Lock()
+	delete(d.by, id)
+	d.mem.Unlock()
+}
 
 // Sorted is the records keep accepts, by lowercase name and then id.
 func (d *YAMLDir[T]) Sorted(keep func(T) bool) []T {
-	d.mu.Lock()
+	d.mem.RLock()
 	out := make([]T, 0, len(d.by))
 	for _, v := range d.by {
 		if keep == nil || keep(v) {
 			out = append(out, v)
 		}
 	}
-	d.mu.Unlock()
+	d.mem.RUnlock()
 	slices.SortFunc(out, func(a, b T) int {
 		if c := strings.Compare(strings.ToLower(d.spec.NameOf(a)), strings.ToLower(d.spec.NameOf(b))); c != 0 {
 			return c
@@ -164,7 +176,7 @@ func (d *YAMLDir[T]) Insert(v T, limit int, full error, vet func(T) error, save 
 	if err := save(&v); err != nil {
 		return zero, err
 	}
-	d.by[*d.spec.IDOf(&v)] = v
+	d.SetLocked(*d.spec.IDOf(&v), v)
 	return v, nil
 }
 
@@ -187,7 +199,7 @@ func (d *YAMLDir[T]) InsertAs(v T, limit int, full error, vet func(T) error, sav
 	if err := save(&v); err != nil {
 		return zero, err
 	}
-	d.by[*d.spec.IDOf(&v)] = v
+	d.SetLocked(*d.spec.IDOf(&v), v)
 	return v, nil
 }
 
@@ -200,7 +212,7 @@ func (d *YAMLDir[T]) PutLocked(v T) error {
 	if had && d.dir != "" && d.spec.PathOf != nil && d.spec.PathOf(d.dir, old) != d.spec.PathOf(d.dir, v) {
 		os.Remove(d.spec.PathOf(d.dir, old))
 	}
-	d.by[*d.spec.IDOf(&v)] = v
+	d.SetLocked(*d.spec.IDOf(&v), v)
 	return nil
 }
 
@@ -237,6 +249,6 @@ func (d *YAMLDir[T]) Remove(id string, also func(T)) (bool, error) {
 	if also != nil {
 		also(v)
 	}
-	delete(d.by, id)
+	d.DeleteLocked(id)
 	return true, nil
 }

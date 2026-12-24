@@ -1,0 +1,1 @@
+- Fixed: When another system disconnects a destination, History now has an External row for it ("nothing" to the destination), and Undo puts the source back. In the API, such an entry has `src` -1.

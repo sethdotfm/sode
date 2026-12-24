@@ -29,7 +29,7 @@ func (a *App) saveKeys(c *client, kv map[string]any) (map[string]fieldResult, er
 		}
 		edits[k] = fieldEdit{Value: b, Version: fieldVersion(live, k)}
 	}
-	res, _, err := a.saveSettingsFields(c, edits, nil, "", "")
+	res, _, _, err := a.saveSettingsFields(c, edits, nil, "", "")
 	return res, err
 }
 

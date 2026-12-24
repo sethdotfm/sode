@@ -141,10 +141,14 @@ export function backupBody(browser) {
   return { categories: CATEGORIES.map(([c]) => c), includePins: true, browser };
 }
 
+// got: what downloadZip resolves.
+export const savedText = (got) => `Saved ${got.name} (${sizeText(got.size)}).${got.leftOut ? ` ${got.leftOut}.` : ''}`;
+
 export function sizeText(bytes) {
   if (bytes < 1000) return `${bytes} B`;
   if (bytes < 1000_000) return `${(bytes / 1000).toFixed(bytes < 10_000 ? 1 : 0)} kB`;
-  return `${(bytes / 1000_000).toFixed(1)} MB`;
+  if (bytes < 1000_000_000) return `${(bytes / 1000_000).toFixed(1)} MB`;
+  return `${(bytes / 1000_000_000).toFixed(1)} GB`;
 }
 
 export function fileNameOf(disposition, today) {

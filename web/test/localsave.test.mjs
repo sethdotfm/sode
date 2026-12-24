@@ -78,3 +78,17 @@ test('a remove for This browser that did not land does not run done', () => {
   assert.equal(notes.length, 1);
   assert.equal(notes[0][1], true);
 });
+
+test('an import tells which lists this browser did not take', async () => {
+  const { applyBrowser } = await import('../browserapply.js');
+  const file = { theme: 'light', presets: [show], filterSets: [{ name: 'New', f: { src: 'cam' } }], palettePins: ['page:log'] };
+  full = true;
+  let lost;
+  try {
+    lost = await applyBrowser(file, false);
+  } finally {
+    full = false;
+  }
+  assert.deepEqual(lost, ['preferences', 'filter sets', 'presets', 'Palette pins']);
+  assert.deepEqual(await applyBrowser(file, false), []);
+});

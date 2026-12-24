@@ -180,7 +180,9 @@
       <ul class="sode__staged-list" id="grid-staged-list" aria-label="Staged routes"></ul>
     </section>
     <div class="sode__result" id="result" aria-live="polite"></div>
-    <!-- The Broken banner (brokenbanner.js). The phone view has its own copy. -->
+    <!-- The History is not saved banner (historyunsaved.js), then the Broken banner (brokenbanner.js). The phone view has
+         its own copies. -->
+    <div class="bl-alert bl-alert--error sode__unsaved" data-history-unsaved role="status" hidden></div>
     <div class="bl-alert bl-alert--warn sode__broken" data-broken role="status" hidden></div>
 
     <!-- presetstrip.js draws it again. This is the same height, so History does not move while the page loads. -->
@@ -830,6 +832,7 @@
       <a class="bl-btn bl-btn--outline" data-notsaved-fix target="_blank" rel="noopener">How to fix this</a>
     </div>
     <div class="sode-m__result" id="m-result" aria-live="polite"></div>
+    <div class="bl-alert bl-alert--error sode__unsaved" data-history-unsaved role="status" hidden></div>
     <div class="bl-alert bl-alert--warn sode__broken" data-broken role="status" hidden></div>
 
     <div class="sode-m__stage">

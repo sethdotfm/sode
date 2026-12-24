@@ -120,7 +120,19 @@ export function brokenItems(plan) {
   return out;
 }
 
-// offset: the shown number of source or destination 0.
+// One line for each item that the apply did not write. failed: item key → the server's reason.
+export function failedLines(plan, failed) {
+  const items = Object.values(plan.categories).flatMap((c) => c.items);
+  return Object.entries(failed || {}).map(([key, why]) => {
+    const it = items.find((x) => x.key === key);
+    return `${it?.as || it?.name || key}: ${why}`;
+  });
+}
+
+// What applyBrowser says it could not store.
+export const lostText = (lost) => (lost.length ? `The storage of this browser is full or blocked, so it did not take: ${lost.join(', ')}.` : '');
+
+// offset: the shown number of source or destination 0 of the reference's own router.
 export function missingText(m, offset) {
   const r = m.ref || {};
   switch (m.kind) {

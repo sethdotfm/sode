@@ -88,10 +88,12 @@ func (s *panelStore) cpsLocked(id string) []panelCheckpoint {
 	}
 	var c []panelCheckpoint
 	if s.Dir() != "" {
-		if b, err := os.ReadFile(s.cpPath(id)); err == nil {
-			if yaml.Unmarshal(b, &c) != nil {
-				c = nil
-			}
+		var kept damagedFiles // after the start row, so only the log has them
+		b, ok := kept.read(s.cpPath(id), "panels", "checkpoints", func(b []byte) error { return yaml.Unmarshal(b, &c) })
+		if !ok {
+			c = nil
+		} else {
+			n := len(c)
 			c = slices.DeleteFunc(c, func(cp panelCheckpoint) bool {
 				err := cp.Layout.noRouterProblem()
 				if err != nil {
@@ -99,6 +101,7 @@ func (s *panelStore) cpsLocked(id string) []panelCheckpoint {
 				}
 				return err != nil
 			})
+			kept.keep(s.cpPath(id), "panels", "checkpoints", b, n-len(c))
 		}
 	}
 	if s.cps == nil {
@@ -232,6 +235,7 @@ type panelSetFile struct {
 // Sets keep several records to a file, so only part of filestore.YAMLDir applies: no PathOf.
 type panelSetStore struct {
 	filestore.YAMLDir[PanelSet]
+	damaged damagedFiles
 }
 
 func loadPanelSets(cfgPath string) *panelSetStore {
@@ -250,26 +254,29 @@ func loadPanelSets(cfgPath string) *panelSetStore {
 		if !strings.HasSuffix(e.Name(), ".yaml") {
 			continue
 		}
-		b, err := os.ReadFile(filepath.Join(s.Dir(), e.Name()))
-		if err != nil {
-			continue
-		}
+		path := filepath.Join(s.Dir(), e.Name())
 		var f panelSetFile
-		if yaml.Unmarshal(b, &f) != nil {
+		b, ok := s.damaged.read(path, "panels", "Checkpoint sets", func(b []byte) error { return yaml.Unmarshal(b, &f) })
+		if !ok {
 			continue
 		}
+		skipped := 0
 	sets:
 		for _, set := range f.Sets {
 			for _, e := range set.Entries {
 				if err := e.panelLayout.noRouterProblem(); err != nil {
 					log.Printf("panels: skipped Checkpoint set %s: %v", set.ID, err)
+					skipped++
 					continue sets
 				}
 			}
-			if set.ID != "" {
-				s.SetLocked(set.ID, set)
+			if set.ID == "" {
+				skipped++
+				continue
 			}
+			s.SetLocked(set.ID, set)
 		}
+		s.damaged.keep(path, "panels", "Checkpoint sets", b, skipped)
 	}
 	return s
 }

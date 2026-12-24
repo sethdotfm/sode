@@ -12,22 +12,35 @@ import (
 
 // Watches live in panelwatch.yaml, never in a panel file, so a panel save cannot drop another user's watch.
 
-// Caller holds mu.
-func (m *panelMon) saveLocked() error {
-	if m.path == "" {
-		return nil
-	}
+// saveWatches runs change under mu. When change says that a watch is new or gone, it writes the file after it releases
+// mu. App.mu is taken before mu in some places, so mu is never held for the disk.
+func (m *panelMon) saveWatches(change func() bool) error {
+	m.fileMu.Lock()
+	defer m.fileMu.Unlock()
+	m.mu.Lock()
+	changed := change()
 	by := map[string][]string{}
 	for u, set := range m.watch {
 		if len(set) > 0 {
 			by[u] = slices.Sorted(maps.Keys(set))
 		}
 	}
+	m.mu.Unlock()
+	if !changed || m.path == "" {
+		return nil
+	}
 	b, err := yaml.Marshal(by)
 	if err != nil {
 		return err
 	}
 	return config.AtomicWrite(m.path, b)
+}
+
+// logWatches is saveWatches for a caller with no one to tell.
+func (m *panelMon) logWatches(change func() bool) {
+	if err := m.saveWatches(change); err != nil {
+		log.Printf("panels: watches not saved: %v", err)
+	}
 }
 
 // watchKey names one watch: a panel id alone for the whole panel, or "<id>/<device lowercased>" for
@@ -67,18 +80,18 @@ func (m *panelMon) watchedInstances(user, id string) []string {
 }
 
 func (m *panelMon) setWatchInst(user, id, inst string, on bool) error {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	u, k := strings.ToLower(user), watchKey(id, inst)
-	if on {
-		if m.watch[u] == nil {
-			m.watch[u] = map[string]bool{}
+	return m.saveWatches(func() bool {
+		u, k := strings.ToLower(user), watchKey(id, inst)
+		if on {
+			if m.watch[u] == nil {
+				m.watch[u] = map[string]bool{}
+			}
+			m.watch[u][k] = true
+		} else {
+			delete(m.watch[u], k)
 		}
-		m.watch[u][k] = true
-	} else {
-		delete(m.watch[u], k)
-	}
-	return m.saveLocked()
+		return true
+	})
 }
 
 // watchersOf maps, by lowercased name, who is told about a device of panel id. The value is true for
@@ -134,18 +147,13 @@ func (m *panelMon) unclearLocked(id, device string) {
 
 // Watches are keyed by user id, so a rename keeps them.
 func (m *panelMon) dropUsers(removed map[string]bool) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	changed := false
-	for id := range m.watch {
-		if removed[id] {
-			delete(m.watch, id)
-			changed = true
+	m.logWatches(func() (changed bool) {
+		for id := range m.watch {
+			if removed[id] {
+				delete(m.watch, id)
+				changed = true
+			}
 		}
-	}
-	if changed {
-		if err := m.saveLocked(); err != nil {
-			log.Printf("panels: watches not saved: %v", err)
-		}
-	}
+		return changed
+	})
 }

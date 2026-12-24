@@ -16,15 +16,22 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// Caps for an uploaded export file. Vars so tests can make them small. One entry can be as large as one
-// panel's or one store's artwork total.
+// Caps for an uploaded export file. Vars so tests can make them small. planExport refuses a file over one of them, so
+// each export that Sode makes also imports.
 var (
-	exportMaxUpload  int64 = 512 << 20
-	exportMaxEntries       = 20000
-	exportMaxEntry   int64 = panelArtTotal
-	// Images do not compress, so a real file unpacks to about its zip size; this stops a zip bomb.
-	exportMaxTotal int64 = 2 * exportMaxUpload
+	// All that the stores can hold: the artwork of every panel, the Icon library and Default artwork, and exportMaxTotal
+	// for the rest.
+	exportMaxUpload  int64 = panelMax*panelArtTotal + iconLibTotal + panelArtTotal + exportMaxTotal
+	exportMaxEntries       = 200_000
+	// One entry can be as large as one panel's or one store's artwork total.
+	exportMaxEntry int64 = panelArtTotal
+	// exportMaxTotal is what the entries can unpack to above the size of the zip. An export packs only its YAML, so this
+	// stops a zip bomb. An older Sode packed SVG images too, in a file of at most 512 MiB that unpacks to 1 GiB.
+	exportMaxTotal int64 = 1 << 30
 )
+
+// ownMaxEntries is for an own import, which every signed-in user has.
+const ownMaxEntries = 20_000
 
 // exportEntryRe is every entry name a file can hold: the fixed names, the retired names, and the art and names
 // directories. The directories use the stores' own id forms. Sode refuses anything else, such as "..", a backslash or
@@ -84,13 +91,16 @@ var exportLoaders = map[int]func(dir string) (*exportBundle, error){
 // stageLimits caps what stageExport unpacks. The sizes hold while an entry streams, whatever the zip header says.
 type stageLimits struct {
 	entry, total int64
+	entries      int
 	// reads picks the entries to unpack; nil is all. The name of an entry that is not read is still checked.
 	reads func(name string) bool
 	// over, when set, is the 413 for a file over a size. Else the answer is a bad_file that names the entry.
 	over error
 }
 
-func fullLimits() stageLimits { return stageLimits{entry: exportMaxEntry, total: exportMaxTotal} }
+func fullLimits(zipSize int64) stageLimits {
+	return stageLimits{entry: exportMaxEntry, total: exportMaxTotal + zipSize, entries: exportMaxEntries}
+}
 
 // dir must exist and be empty.
 func stageExport(zipPath, dir string, lim stageLimits) error {
@@ -99,8 +109,8 @@ func stageExport(zipPath, dir string, lim stageLimits) error {
 		return badExport("the file is not a zip file")
 	}
 	defer zr.Close()
-	if len(zr.File) > exportMaxEntries {
-		return badExport("the file holds %d entries; an export holds at most %d", len(zr.File), exportMaxEntries)
+	if len(zr.File) > lim.entries {
+		return badExport("the file holds %d entries; an export holds at most %d", len(zr.File), lim.entries)
 	}
 	seen := map[string]bool{}
 	left := lim.total
