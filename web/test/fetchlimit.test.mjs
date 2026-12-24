@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { limitFetch, withLimits, READ_LIMIT_MS, SEND_LIMIT_MS } from '../fetchlimit.js';
+import { limitFetch, withLimits, takeLimitMs, READ_LIMIT_MS, SEND_LIMIT_MS } from '../fetchlimit.js';
 import { guardFetch, jsonCall } from '../sessionkeyrules.js';
 
 // A fetch that never answers, and ends only when it is stopped.
@@ -60,4 +60,15 @@ test('a Retry-After wait does not count, and each method has its limit', async (
   await call('p', { method: 'POST' });
   await call('p', { limitMs: 5 });
   assert.deepEqual(got, [READ_LIMIT_MS, SEND_LIMIT_MS, 5]);
+});
+
+test("a take's limit is longer than the server's deadline for its routes", () => {
+  const server = (...waves) => waves.reduce((sum, n) => sum + 35000 * Math.ceil(n / 8) + 10000, 0);
+  const plain = (n) => Array.from({ length: n }, () => ({}));
+  for (const n of [1, 8, 9, 25, 200]) assert.ok(takeLimitMs(plain(n)) > server(n), `${n} routes`);
+  assert.equal(takeLimitMs(), takeLimitMs(plain(1)));
+  // Tie lines: one wave for each step of the longest chain.
+  const tied = (n, ties) => Array.from({ length: n }, () => ({ ties }));
+  assert.ok(takeLimitMs(tied(25, [{ id: 't-1' }])) > server(25, 25));
+  assert.ok(takeLimitMs(tied(1, [{ id: 't-1' }, { id: 't-2' }, { from: { n: 1 }, to: { n: 2 } }])) > server(1, 1, 1, 1));
 });

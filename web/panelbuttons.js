@@ -165,7 +165,7 @@ export function buttonsBody(ctx, first) {
     render();
     try {
       // Read st after the await: presses made while the POST is out change it.
-      const reply = await ctx.post(path, body);
+      const reply = await ctx.post(path, body, started.routes);
       st = finish(st, reply || {}, Date.now());
       // The page paints each second, so the Result would go up to a second late.
       clearTimeout(resultTimer);
@@ -180,7 +180,7 @@ export function buttonsBody(ctx, first) {
           : failTake(st, e.code || String(e.status), why || `Sode refused the ${word}`, Date.now());
     }
     // Instant mode: the presses made while this one was out.
-    const next = startQueued(st, env, Date.now(), ctx.ready() && !stopped);
+    const next = startQueued(st, env, Date.now(), ctx.ready() && !ctx.late() && !stopped);
     if (next) st = next.state;
     if (next?.started) {
       ctx.poll();

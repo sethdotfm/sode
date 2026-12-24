@@ -4,8 +4,26 @@
 
 // A read is small and Sode answers it from memory.
 export const READ_LIMIT_MS = 6000;
-// A take can wait for its turn and for the router. Longer than takeDeadline gives a take (internal/app/apitake.go).
-export const SEND_LIMIT_MS = 120000;
+// The names of a large router are some hundred KB, so they need longer on a slow link.
+export const NAMES_LIMIT_MS = 60000;
+
+// The parts of the server's own deadline for a take: takeDeadline in internal/app/apitake.go and the timers in
+// take.go. TestTakeLimitIsLongerThanTheServers keeps them in step.
+export const TAKE_WAVE_MS = 35000;
+export const TAKE_WAVE_ROUTES = 8;
+export const TAKE_MARGIN_MS = 10000;
+// The wait for a take of another caller, and the network.
+const TURN_MS = 60000;
+
+// The limit for a take of these routes, always longer than the server's deadline. The server runs the steps of routes
+// across routers in waves, one after the other. No chain of steps is longer than the tie lines of the take plus one.
+export function takeLimitMs(routes = []) {
+  const ties = routes.flatMap((r) => r.ties || []);
+  const waves = new Set(ties.map((t) => JSON.stringify(t.id || [t.from, t.to]))).size + 1;
+  const steps = Math.max(1, routes.length + ties.length);
+  return TURN_MS + waves * (TAKE_WAVE_MS + TAKE_MARGIN_MS) + Math.ceil((steps * TAKE_WAVE_MS) / TAKE_WAVE_ROUTES);
+}
+export const SEND_LIMIT_MS = takeLimitMs();
 
 const NO_BODY = [204, 205, 304];
 

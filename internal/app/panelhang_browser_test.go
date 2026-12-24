@@ -51,3 +51,40 @@ func TestChromePanelOfflineWhenSodeHangs(t *testing.T) {
 	b.waitFor("Offline clears when Sode answers", `document.getElementById('panel-offline').hidden`)
 	b.check()
 }
+
+// The names are large, so a slow link can need more than a read's limit for them. That alone is not Offline: the panel
+// runs with numbers until the names come.
+func TestChromePanelSlowNamesShowNoCover(t *testing.T) {
+	b := startBrowser(t)
+	b.patience = 20 * time.Second
+	b.call("Page.addScriptToEvaluateOnNewDocument", map[string]any{"source": `window.covered = 0;
+		setInterval(() => { const c = document.getElementById('panel-offline'); if (c && !c.hidden) window.covered++; }, 50);`})
+	a := simApp(t, startSim(t))
+	seamServer(t, a)
+	h := a.Handler(web.FS)
+	names := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/v1/names" {
+			select {
+			case <-names:
+			case <-r.Context().Done():
+				return
+			}
+		}
+		h.ServeHTTP(w, r)
+	}))
+	t.Cleanup(func() { srv.CloseClientConnections(); srv.Close() })
+	ana := userKey(t, a, "Ana")
+	waitNamesAndTally(t, a, ana)
+	id := makePanel(t, a, ana, fmt.Sprintf(`{"name":"Slow","rows":2,"cols":2,"cells":[{"r":1,"c":1,"kind":"destination","n":%d},{"r":1,"c":2,"kind":"source","n":%d}],"settings":{"askInstanceName":false}}`, simDst, simSrc))
+	b.open(srv.URL + "/panels/" + id)
+	signInOnPad(b)
+	b.waitFor("the panel runs with numbers", `document.querySelector('.sode-panel__cell--destination')?.textContent.includes('Destination ') && document.querySelector('.sode-panel__cell--source')?.disabled === false`)
+	b.eval(`new Promise((ok) => setTimeout(() => ok(true), 8000))`)
+	if n := b.eval(`covered`); n != 0.0 {
+		t.Errorf("the cover showed (%v times) for a slow names read", n)
+	}
+	close(names)
+	b.waitFor("the names", `document.querySelector('.sode-panel__cell--destination')?.textContent.includes('DSM1')`)
+	b.check()
+}

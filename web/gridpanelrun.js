@@ -349,7 +349,7 @@ export function gridBody(ctx, first) {
     render();
     let failed = null;
     try {
-      const reply = await (undo ? ctx.post(`api/v1/panels/${ctx.id}/undo`, { id: undoId }) : ctx.post('api/v1/takes', { routes, plan: plan.tie }));
+      const reply = await (undo ? ctx.post(`api/v1/panels/${ctx.id}/undo`, { id: undoId }, routes) : ctx.post('api/v1/takes', { routes, plan: plan.tie }));
       const bad = (reply?.results || []).filter((r) => !r.ok);
       const n = (reply?.results || routes).length;
       note = bad.length

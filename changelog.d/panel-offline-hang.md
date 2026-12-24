@@ -1,1 +1,2 @@
 - Fixed: A panel page goes Offline when Sode stops with no reset, such as a machine that hangs or a cut network. Before, the page showed the old routes with no hint.
+- Fixed: A slow read of the names on a slow link no longer shows a panel page as Offline. The cells show numbers until the names come.
