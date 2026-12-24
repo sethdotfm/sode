@@ -1,2 +1,4 @@
 - Added: The AI badge shows on each Communication Log row that an assistant key caused. Before, the Settings saves rows and the router messages of an assistant had no badge. The CSV says "made with an assistant key" in the note.
 - Added: The Communication Log has a row for each export, with who made it, the categories and if it holds PIN hashes. A refused export has a row too.
+- Added: A failed sign-in in the Communication Log says which user it was for, and if the try was at a Lock. A name that no user has is not written, since it can be a PIN.
+- Added: A refused take or Protect in the Communication Log names its destinations. A refused Approval names the approver, and a wrong PIN on an approval card has its own row.

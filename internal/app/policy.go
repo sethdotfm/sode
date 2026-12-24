@@ -284,11 +284,12 @@ func (a *App) refuse(c *client, t string, r rule, m *inMsg, err error) {
 	if why == "" {
 		why = t
 	}
+	note := a.refusedNote(m)
 	switch {
 	case r.op != "":
-		a.replyOp(c, r.op, m.ID, 0, "", err) // logs the command too
+		a.replyOpNote(c, r.op, m.ID, note, err) // logs the command too
 	default:
-		a.command(c, why, outcome(err), "", err)
+		a.command(c, why, outcome(err), note, err)
 		if r.onRefuse != nil {
 			r.onRefuse(a, c, m, err)
 		}

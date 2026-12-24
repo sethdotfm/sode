@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
 	"github.com/sethdotfm/sode/internal/swp08"
@@ -114,6 +115,97 @@ func TestExportWithNoUsersNamesTheAddress(t *testing.T) {
 		t.Fatalf("export: %d %s", rec.Code, rec.Body)
 	}
 	if e := lastRow(t, a, "export"); e.By != "192.0.2.1" { // the address httptest gives
+		t.Fatalf("row %+v", e)
+	}
+}
+
+// A row of a failed sign-in names the user it was for. A typed name that no user has can be a PIN in the wrong box,
+// so it never goes in a row.
+func TestFailedSignInRowNamesTheUserTried(t *testing.T) {
+	a := userApp(t, false)
+	shortTimers(a)
+	defer startLog(t, a)()
+	p := dialPeer(t, a)
+	p.ask("userSignIn", 1, map[string]any{"user": "ana", "pin": "9999"})
+	if e := lastRow(t, a, "userSignIn"); e.Result != "refused" || e.Note != "as Ana" {
+		t.Fatalf("row %+v", e)
+	}
+	p.ask("userSignIn", 2, map[string]any{"user": "135790", "pin": "9999"})
+	if e := lastRow(t, a, "userSignIn", 2); e.Note != "as a name that no user has" || strings.Contains(fmt.Sprintf("%+v", e), "135790") {
+		t.Fatalf("row %+v", e)
+	}
+	p.ask("userSignIn", 3, map[string]any{"user": "Ana", "pin": "1234"})
+	if e := lastRow(t, a, "userSignIn", 3); e.Result != "ok" || e.By != "Ana" || e.Note != "" {
+		t.Fatalf("row %+v", e)
+	}
+	// By is the holder of the Lock whoever types, so the row says where the PIN was typed.
+	p.send(map[string]any{"t": "userLock"})
+	waitLoggedWhy(t, a, "userLock")
+	p.ask("userSignIn", 4, map[string]any{"user": "Ana", "pin": "9999"})
+	if e := lastRow(t, a, "userSignIn", 4); e.Result != "refused" || e.By != "Ana" || e.Note != "at the Lock of Ana" {
+		t.Fatalf("row %+v", e)
+	}
+	time.Sleep(2 * a.pinFirstWait)
+	p.ask("userSignIn", 5, map[string]any{"user": "Ana", "pin": "1234"})
+	if e := lastRow(t, a, "userSignIn", 5); e.Result != "ok" || e.Note != "at the Lock of Ana" {
+		t.Fatalf("row %+v", e)
+	}
+}
+
+func TestRefusedApprovalRowNamesTheApproverTried(t *testing.T) {
+	a := userApp(t, false)
+	defer startLog(t, a)()
+	p := dialPeer(t, a)
+	p.signIn("Ana", "1234")
+	p.saveApproved(1, map[string]any{aKey(a, "address"): "127.0.0.1:9"}, "Ada", "9999")
+	if e := lastRow(t, a, "settingsSave"); e.By != "Ana" || e.Note != "Approval by Ada" || e.Err == "" {
+		t.Fatalf("row %+v", e)
+	}
+	p.saveApproved(2, map[string]any{aKey(a, "address"): "127.0.0.1:9"}, "135790", "9999")
+	if e := lastRow(t, a, "settingsSave", 2); e.Note != "Approval by a name that no user has" {
+		t.Fatalf("row %+v", e)
+	}
+}
+
+func TestWrongPinOnAnApprovalCardWritesARow(t *testing.T) {
+	a := userApp(t, false)
+	defer startLog(t, a)()
+	ana, ada := dialPeer(t, a), dialPeer(t, a)
+	ana.signIn("Ana", "1234")
+	ada.signIn("Ada", "2468")
+	ada.cardsOn()
+	asked(t, ana.askSave(1, map[string]any{aKey(a, "address"): "127.0.0.1:9"}))
+	card := ada.until("approvalCard")
+	if r := ada.answer(card["request"], true, "9999"); r["ok"] == true {
+		t.Fatalf("a wrong PIN approved: %v", r)
+	}
+	sent := lastRow(t, a, "approvalRequest")
+	if e := lastRow(t, a, "approvalAnswer"); e.By != "Ada" || e.Result != "refused" || e.Err == "" || !strings.HasSuffix(e.Note, ", for Ana") || !strings.HasPrefix(sent.Note, strings.TrimSuffix(e.Note, ", for Ana")) {
+		t.Fatalf("row %+v after %+v", e, sent)
+	}
+}
+
+// A take that a lock refused names its destinations: it can be a try at a destination on air.
+func TestRefusedTakeRowNamesTheDestinations(t *testing.T) {
+	a := userApp(t, true)
+	defer startLog(t, a)()
+	a.mu.Lock()
+	a.firstUnit().router.dstNames[4] = "PGM"
+	a.mu.Unlock()
+	p := dialPeer(t, a)
+	item := func(id, dst int) map[string]any {
+		return map[string]any{"id": id, "dst": dst, "src": 1, "levels": []int{1}}
+	}
+	p.send(map[string]any{"t": "take", "items": []any{item(1, 4), item(2, 5)}})
+	if e := lastRow(t, a, "take"); e.Result != "locked" || e.Note != "2 takes: 5 PGM, 6" {
+		t.Fatalf("row %+v", e)
+	}
+	p.send(map[string]any{"t": "take", "items": []any{item(1, 1), item(2, 2), item(3, 3), item(4, 4), item(5, 5), item(6, 6), item(7, 7)}})
+	if e := lastRow(t, a, "take", 2); e.Note != "7 takes: 2, 3, 4, 5 PGM, 6 and 2 more" {
+		t.Fatalf("row %+v", e)
+	}
+	p.send(map[string]any{"t": "protectClear", "id": 3, "protect": map[string]any{"dst": 4}})
+	if e := lastRow(t, a, "protectClear"); e.Note != "1 destination: 5 PGM" {
 		t.Fatalf("row %+v", e)
 	}
 }
