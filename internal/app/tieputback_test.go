@@ -154,6 +154,21 @@ func TestPutBackNeedsRightsOnTypedEnds(t *testing.T) {
 	if msg := a.outsideRights(rt, typed, []routeReq{it}); msg != "" {
 		t.Errorf("put back with Rights on the typed ends refused: %s", msg)
 	}
+	// Each typed end is needed. A caller with hidden visibility must see the destination entry too. The source before
+	// the take (B.7) hides it.
+	srcOnly, dstOnly, blind := typed, typed, typed
+	srcOnly.Dsts, dstOnly.Sources = &[]config.Ref{}, &[]config.Ref{}
+	blind.Visibility = config.VisHidden
+	sees := blind
+	sees.Sources = &[]config.Ref{{Router: uidA, N: 4}, {Router: "b2b2b2b2", N: 7}}
+	if msg := a.outsideRights(rt, sees, []routeReq{it}); msg != "" {
+		t.Errorf("put back by a caller who sees the entry refused: %s", msg)
+	}
+	for name, rights := range map[string]config.Rights{"the source only": srcOnly, "the destination only": dstOnly, "a hidden entry": blind} {
+		if msg := a.outsideRights(rt, rights, []routeReq{it}); msg != "put back is outside your rights" {
+			t.Errorf("put back with %s: %q", name, msg)
+		}
+	}
 	none := config.Rights{Sources: &[]config.Ref{}, Dsts: &[]config.Ref{}}
 	if msg := a.outsideRights(rt, none, []routeReq{it}); msg == "" {
 		t.Error("put back passed empty Rights")
