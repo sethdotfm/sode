@@ -4,6 +4,18 @@ const stack = []; // { root, onEsc, order }
 let shows = 0;
 let listening = false;
 
+// A held Esc is one Esc. Each step that Esc does needs a new press, so a held key does not close a Confirm and then clear
+// the boxes behind it. This comes before every other key handler of the page.
+globalThis.window?.addEventListener?.(
+  'keydown',
+  (e) => {
+    if (e.key !== 'Escape' || !e.repeat) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  },
+  true,
+);
+
 export function topDialog(entries) {
   let top = null;
   for (const e of entries) {
