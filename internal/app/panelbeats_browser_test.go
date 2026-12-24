@@ -2,15 +2,17 @@ package app
 
 import "testing"
 
-// Gives the test the keepalive's timer (15 s), and counts the keepalives that go out.
+// Gives the test the keepalive's timer (15 s), and counts the keepalives that go out (posts) and
+// the good answers to them (answered).
 const holdBeats = `(() => {
-	window.beats = []; window.posts = 0;
+	window.beats = []; window.posts = 0; window.answered = 0;
 	const timer = window.setInterval;
 	window.setInterval = (fn, ms, ...rest) => (ms === 15000 ? (window.beats.push(fn), 0) : timer(fn, ms, ...rest));
 	const real = window.fetch;
 	window.fetch = (url, init) => {
-		if (init?.method === 'POST' && String(url).endsWith('/instances')) window.posts++;
-		return real(url, init);
+		if (init?.method !== 'POST' || !String(url).endsWith('/instances')) return real(url, init);
+		window.posts++;
+		return real(url, init).then((r) => { if (r.ok) window.answered++; return r; });
 	};
 })();`
 
@@ -27,7 +29,8 @@ func TestChromePanelKeepalivesDoNotWaitUnderTheLock(t *testing.T) {
 	signInOnPad(b)
 	b.waitFor("the first keepalive", `posts === 1 && beats.length > 0`)
 	b.eval(`beats.at(-1)(); true`)
-	b.waitFor("a keepalive goes out while signed in", `posts === 2`)
+	// Answered too: Sode refuses one that is still on the way when the Lock lands, since the Lock ends its key.
+	b.waitFor("a keepalive goes out while signed in, and is answered", `posts === 2 && answered === 2`)
 
 	b.eval(`import('./core.js').then((m) => { m.emit('localLock'); return true; })`)
 	b.waitFor("the page's key is gone", `import('./sessionkey.js').then((m) => m.sessionKey() === '')`)
@@ -39,6 +42,6 @@ func TestChromePanelKeepalivesDoNotWaitUnderTheLock(t *testing.T) {
 		t.Errorf("%v keepalives went out at the sign-in", n.(float64)-2)
 	}
 	b.eval(`beats.at(-1)(); true`)
-	b.waitFor("the next keepalive goes out", `posts === 3`)
+	b.waitFor("the next keepalive goes out", `posts === 3 && answered === 3`)
 	b.check()
 }
