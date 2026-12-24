@@ -5,7 +5,7 @@
 import { routerData, routerOfItem, srcItem, dstItem, emit, on } from './core.js';
 import { parseLevels } from './levelview.js';
 import { showResult, presetPlan } from './plans.js';
-import { findPreset, fillFrom } from './presetstore.js';
+import { findPreset, fillFrom, presetNamesRead } from './presetstore.js';
 
 const hosts = [];
 // host: { active(), confirm(plan), patch(), picks(), clear(), focus(), take(), clearAll(), takeState(), fill?(take) }.
@@ -26,7 +26,7 @@ export function fire(scope, name) {
   const s = findPreset(scope, name);
   const host = shown();
   if (!s || !host) return;
-  if (!routerData('').srcBy.size) return showResult('warn', 'Preset not sent', 'Router names not read yet.');
+  if (!presetNamesRead(s)) return showResult('warn', 'Preset not sent', 'Router names not read yet.');
   const plan = presetPlan(s, parseLevels('') || []);
   emit('itemUsed', { kind: 'preset', scope: s.scope, id: s.id, name: s.name });
   if (!plan.items.length) {
@@ -42,7 +42,7 @@ export function fillBoxes(scope, name) {
   const host = shown();
   if (!s || !host) return;
   if (!host.fill) return showResult('info', `Preset ${s.name}`, 'Fill needs the desktop layout.');
-  if (!routerData('').srcBy.size) return showResult('warn', 'Preset not filled', 'Router names not read yet.');
+  if (!presetNamesRead(s)) return showResult('warn', 'Preset not filled', 'Router names not read yet.');
   const r = fillFrom(
     s,
     { src: (n, u) => routerData(u).srcBy.has(n), dst: (n, u) => routerData(u).dstBy.has(n), level: (l, u) => routerData(u).levelBy.has(l) },

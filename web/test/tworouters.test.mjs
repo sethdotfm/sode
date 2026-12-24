@@ -220,3 +220,17 @@ test('a pick of the History search finds the entries of its own router only', ()
   assert.deepEqual(ids({}), [2, 1]);
   m.S.hist = [];
 });
+
+test('a preset needs only the names of the routers that its routes name', () => {
+  const a = m.routerData('aaa');
+  const was = a.srcBy;
+  const p = (...items) => ({ items: items.map((it) => ({ src: 1, dsts: [2], levels: [1], ...it })) });
+  a.srcBy = new Map();
+  assert.equal(m.presetNamesRead(p({ router: 'bbb' })), true);
+  assert.equal(m.presetNamesRead(p({ router: 'aaa' })), false);
+  assert.equal(m.presetNamesRead(p({})), false, 'no router is the first router');
+  assert.equal(m.presetNamesRead(p({ router: 'bbb', dstRouter: 'aaa' })), false);
+  assert.equal(m.presetNamesRead(p({ router: 'bbb' }, { router: 'gone' })), true);
+  a.srcBy = was;
+  assert.equal(m.presetNamesRead(p({ router: 'aaa' })), true);
+});

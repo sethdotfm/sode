@@ -57,6 +57,13 @@ const PRESET_LISTS = { global: globalPresets, user: userPresets, local: localPre
 export const presetsIn = (scope) => (PRESET_LISTS[scope] || (() => []))();
 export const findPreset = (scope, name) => allPresets().find((s) => s.scope === scope && s.name.toLowerCase() === String(name).toLowerCase());
 
+// Whether the page has the names of each router that the preset's routes name. A router that Sode does not have never
+// gets names, and presetPlan says so.
+export const presetNamesRead = (p) => {
+  const uids = new Set((p.items || []).flatMap((it) => [it.router || '', it.dstRouter || it.router || '']));
+  return [...uids].every((uid) => !routerKnown(uid) || routerData(uid).srcBy.size > 0);
+};
+
 // A number in an error, as its router shows it.
 const numOf = (item, n, router) => numText(item(n, '', router || ''));
 
