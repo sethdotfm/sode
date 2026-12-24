@@ -26,6 +26,7 @@
 - PR 1063 panels: the first run was red on four Grid panel checks. Cause: the answer to a new panel had an old `rev`. Fixed (79bf73ad), CI runs again.
 - PR 1063 panels: green at 79bf73ad, flaky TestChromePanelKeepalivesDoNotWaitUnderTheLock (a race of the test, fixed in 45b436ad).
 - PR 1064 main page: green, no flaky warning (9134234d).
+- PR 1063 panels at 45b436ad: green. Flaky: TestChromeRouterListManyRouters (third time over the PRs). Cause not proven; the ci branch has a version of the check that logs it.
 
 ## Combined branch
 
