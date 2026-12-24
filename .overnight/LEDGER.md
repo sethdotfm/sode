@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | #1052 | 1 hardening | running | fixes/hardening | brief in body; reviewed, fixed, PR open; the item list is in the start prompt only |
 | #1053 | 2 two routers | running | fixes/two-routers | brief in body; reviewed, fixed, PR open |
-| #1054 | 3 main page | running | fixes/main-page | brief in body; built, in review; after #1053; merge conflict with two-routers in tworouters.test.mjs, both kept |
+| #1054 | 3 main page | running | fixes/main-page | brief in body; reviewed, fixing 4 findings; left: Grid panel Confirms are not live; after #1053; merge conflict with two-routers in tworouters.test.mjs, both kept |
 | #1055 | 4 panels | running | fixes/panels | brief in body; reviewed, fixed, PR open |
 | #1056 | 5 takes | running | fixes/takes | brief in body; reviewed, fixed, PR open |
 | #1057 | 6 stores | running | fixes/stores | brief in body; after #1052 and #1053 |
