@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"log"
 	"net/http"
-	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -62,6 +61,8 @@ type iconLib struct {
 	path   string     // "" = memory only
 	data   iconLibData
 	files  filestore.BlobDir // named by fileName
+
+	damaged damagedFiles
 }
 
 func loadIconLib(cfgPath string) *iconLib {
@@ -71,16 +72,9 @@ func loadIconLib(cfgPath string) *iconLib {
 	}
 	s.path = filepath.Join(filepath.Dir(cfgPath), iconLibFile)
 	s.files.SetDir(s.dir())
-	b, err := os.ReadFile(s.path)
-	if err != nil {
-		if !os.IsNotExist(err) {
-			log.Printf("icon library: %v", err)
-		}
-		return s
-	}
 	var d iconLibData
-	if err := yaml.Unmarshal(b, &d); err != nil {
-		log.Printf("icon library: %s is not valid YAML, so no icons were read: %v", s.path, err)
+	b, ok := s.damaged.read(s.path, "icon library", "icons", func(b []byte) error { return yaml.Unmarshal(b, &d) })
+	if !ok {
 		return s
 	}
 	s.data.Rev = d.Rev
@@ -96,6 +90,7 @@ func loadIconLib(cfgPath string) *iconLib {
 		}
 		s.data.Icons = append(s.data.Icons, ic)
 	}
+	s.damaged.keep(s.path, "icon library", "icons", b, len(d.Icons)-len(s.data.Icons))
 	return s
 }
 

@@ -2,9 +2,6 @@ package app
 
 import (
 	"encoding/json"
-	"errors"
-	"log"
-	"os"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -50,6 +47,8 @@ type protectStore struct {
 	fileMu sync.Mutex // held for a whole save, before mu
 	mu     sync.Mutex
 	recs   []protectRec
+
+	damaged damagedFiles
 }
 
 func loadProtects(cfgPath string) *protectStore {
@@ -58,16 +57,9 @@ func loadProtects(cfgPath string) *protectStore {
 		return s
 	}
 	s.path = filepath.Join(filepath.Dir(cfgPath), "protects.json")
-	b, err := os.ReadFile(s.path)
-	if err != nil {
-		if !errors.Is(err, os.ErrNotExist) {
-			log.Printf("protects: %v", err)
-		}
-		return s
-	}
 	var f protectFile
-	if err := json.Unmarshal(b, &f); err != nil {
-		log.Printf("protects: %s: %v", s.path, err)
+	b, ok := s.damaged.read(s.path, "protects", "Protect records", func(b []byte) error { return json.Unmarshal(b, &f) })
+	if !ok {
 		return s
 	}
 	for _, r := range f.Protects {
@@ -75,6 +67,7 @@ func loadProtects(cfgPath string) *protectStore {
 			s.recs = append(s.recs, r)
 		}
 	}
+	s.damaged.keep(s.path, "protects", "Protect records", b, len(f.Protects)-len(s.recs))
 	return s
 }
 

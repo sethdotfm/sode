@@ -10,7 +10,6 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -167,17 +166,7 @@ type keyStore struct {
 	lastW    time.Time
 	endSeq   uint64 // bumped under mu when endedAt changes
 	endWrote uint64 // last endSeq written (under fileMu)
-}
-
-// So the next write cannot overwrite the file and an administrator can repair it. The time has no colons:
-// some filesystems refuse them.
-func setAsideDamaged(path, prefix, what string, perr error) {
-	aside := path + ".damaged-" + time.Now().UTC().Format("20060102T150405Z")
-	if err := os.Rename(path, aside); err != nil {
-		log.Printf("%s: %s is damaged, %s forgotten, and setting it aside failed: %v (%v)", prefix, path, what, err, perr)
-		return
-	}
-	log.Printf("%s: %s is damaged, %s forgotten; the file is kept as %s: %v", prefix, path, what, aside, perr)
+	damaged  damagedFiles
 }
 
 // A damaged file is set aside and the store starts empty, as for tokens.
@@ -187,18 +176,12 @@ func loadKeys(cfgPath string) *keyStore {
 		return s
 	}
 	s.path = filepath.Join(filepath.Dir(cfgPath), "keys.json")
-	if b, err := os.ReadFile(s.path); err == nil {
-		if err := json.Unmarshal(b, &s.recs); err != nil {
-			setAsideDamaged(s.path, "api", "keys", err)
-			s.recs = nil
-		}
+	if _, ok := s.damaged.read(s.path, "api", "keys", func(b []byte) error { return json.Unmarshal(b, &s.recs) }); !ok {
+		s.recs = nil
 	}
 	var ended []endedKey
-	if b, err := os.ReadFile(s.endedPath()); err == nil {
-		if err := json.Unmarshal(b, &ended); err != nil {
-			setAsideDamaged(s.endedPath(), "api", "ended keys", err)
-			ended = nil
-		}
+	if _, ok := s.damaged.read(s.endedPath(), "api", "ended keys", func(b []byte) error { return json.Unmarshal(b, &ended) }); !ok {
+		ended = nil
 	}
 	for _, e := range ended {
 		s.noteEndedMu(e)

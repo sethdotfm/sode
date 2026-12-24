@@ -43,6 +43,7 @@ type tieChanges struct {
 	dirty   bool
 	writing bool      // due gave out a write that has not ended
 	retry   time.Time // no write before this, after one that failed
+	damaged damagedFiles
 }
 
 func loadTieChanges(cfgPath string) *tieChanges {
@@ -51,23 +52,20 @@ func loadTieChanges(cfgPath string) *tieChanges {
 		return s
 	}
 	s.path = filepath.Join(filepath.Dir(cfgPath), namesDir, tieChangesFile)
-	b, err := os.ReadFile(s.path)
-	if err != nil {
-		if !os.IsNotExist(err) {
-			log.Printf("tie line changes: %v", err)
-		}
-		return s
-	}
 	var d tieChangeDoc
-	if err := yaml.Unmarshal(b, &d); err != nil {
-		log.Printf("tie line changes: %s is not valid YAML, so it was not read: %v", s.path, err)
+	b, ok := s.damaged.read(s.path, "tie line changes", "changes", func(b []byte) error { return yaml.Unmarshal(b, &d) })
+	if !ok {
 		return s
 	}
+	skipped := 0
 	for _, r := range d.TieLines {
 		if r.ID != "" && !r.At.IsZero() {
 			s.stamp[r.ID] = tieStamp{r.At, r.Found}
+		} else {
+			skipped++
 		}
 	}
+	s.damaged.keep(s.path, "tie line changes", "changes", b, skipped)
 	return s
 }
 

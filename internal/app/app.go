@@ -7,6 +7,8 @@ import (
 	"log"
 	"maps"
 	"net/http"
+	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -22,6 +24,7 @@ import (
 // stays; clients get a new hello, since the address is in it.
 // Fields from mu down to sessionsAt are guarded by mu, as are the fields of each router unit.
 type App struct {
+	damaged []string // the store files that New found damaged, for the start row
 	// mcpMux: the /api/v1 routes that MCP tools call (mcp.go apiMux).
 	mcpOnce sync.Once
 	mcpMux  http.Handler
@@ -260,6 +263,8 @@ func New(cfg config.Config, cfgPath string, hist *logstore.History, sent *logsto
 	a.routers.Store(&units)
 	a.names = newNamesStore(cfgPath)
 	a.tieChanges = loadTieChanges(cfgPath)
+	a.damaged = slices.Concat(a.tokens.damaged.probs, a.keys.damaged.probs, a.panels.sets.damaged.probs, a.artDefaults.damaged.probs,
+		a.icons.damaged.probs, a.mon.damaged.probs, a.protects.damaged.probs, a.tieChanges.damaged.probs)
 	a.sweepStages()
 	for _, u := range a.units() {
 		if t, ok := a.names.load(u.uid()); ok {
@@ -291,8 +296,12 @@ func (a *App) r() *runtime { return a.rt.Load() }
 // The router link, logSent and uptime run on their own context, so the writes in flight at the end can still use them.
 func (a *App) Run(ctx context.Context) {
 	start := event(kindServer, "", "", "start")
-	start.Note = "Sode " + BuildLabel()        // which release made the rows after it
-	start.Err = a.r().cfg.UnknownKeysProblem() // Err files it under Problems
+	start.Note = "Sode " + BuildLabel() // which release made the rows after it
+	probs := slices.Clone(a.damaged)
+	if p := a.r().cfg.UnknownKeysProblem(); p != "" {
+		probs = append(probs, p)
+	}
+	start.Err = strings.Join(probs, "; ") // Err files it under Problems
 	a.logEvent(start)
 	link, cut := context.WithCancel(context.WithoutCancel(ctx))
 	a.lateQ = make(chan lateJob, 64)
