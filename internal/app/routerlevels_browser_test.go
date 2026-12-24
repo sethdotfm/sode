@@ -101,10 +101,18 @@ func TestChromeSettingsRouterLevels(t *testing.T) {
 	}
 	b.waitFor("nothing left unsaved", `document.getElementById('settings-unsaved').hidden && `+id("defaultLevels")+`.value === 'V-2'`)
 	rows := waitSaves(t, a, 1)
+	found := false
 	for _, f := range rows[len(rows)-1].Save.Fields {
-		if strings.HasSuffix(f.Key, "/defaultLevels") && string(f.New) != `"V, 1-2"` {
-			t.Errorf("the record shows %s, not as the review did", f.New)
+		if !strings.HasSuffix(f.Key, "/defaultLevels") {
+			continue
 		}
+		found = true // Old is blank: the record keeps the setting, and blank means every level.
+		if string(f.Old) != `""` || string(f.New) != `"V, 1-2"` {
+			t.Errorf("the record shows %s to %s, not as the review did", f.Old, f.New)
+		}
+	}
+	if !found {
+		t.Error("the record has no Default levels field")
 	}
 	b.check()
 }
