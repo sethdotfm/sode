@@ -264,7 +264,7 @@ Panel chips (as built) are under the Find box: Kiosk mode, Full screen, Landscap
 
 Proposed, not prototyped.
 
-- Each open panel page is an instance with a device name given the first time it opens. It sends a keepalive every 15 seconds. Sode keeps the last seen time and state for each instance, and a panel is online while at least one instance is.
+- Each open panel page is an instance with a device name given the first time it opens. It sends a keepalive every 15 seconds. A page with no key, under the Lock or signed out, sends none and keeps none for later. Sode keeps the last seen time and state for each instance, and a panel is online while at least one instance is.
 - A user can watch panels. A user can watch the panels they own, and a Trusted user can watch any panel. The watch list is a set of checkboxes in the editor and in the My panels page.
 - When a watched panel loses its last instance, or misses its keepalive for more than 45 seconds, every watcher is notified. (After its stream closes, the limit is 8 seconds; see the as-built notes below.) The notice is a toast and a badge in Sode, and a browser notification if the user allowed them. A second notice goes out when it comes back. The notice names the panel, the device and how long it was missing.
 - Open questions, decided below: no expected instance count, and no alert for a key used from somewhere new.
