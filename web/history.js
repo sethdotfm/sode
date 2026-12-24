@@ -174,7 +174,8 @@ function buildRows(list) {
     return { e, orig, span: [t, t], attached: attached.has(orig), shows: !attached.has(orig) && entryShows(e) };
   });
   const stacked = mergeRuns(items, {
-    lane: (r) => r.e.dst,
+    // A number on another router is another destination.
+    lane: (r) => `${r.e.router || ''} ${r.e.dst}`,
     // Found and announced do not mix; a tie row stacks only with a row through the same tie lines.
     key: (r) => (stacks(r.e) ? `${r.e.levels.join(',')}${r.e.found ? ' found' : ''}${stackVia(r.e)}` : ''),
     gapMs: gap,
