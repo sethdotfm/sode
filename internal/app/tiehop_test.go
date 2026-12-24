@@ -97,6 +97,36 @@ func TestAPITieTakeRefusesRouterLockOnLastHop(t *testing.T) {
 	}
 }
 
+// The Protect check covers every route before anything is sent, not only the first. The destination of the second route is
+// Protected here. Its own hop, to TIE 4, does not go.
+func TestAPITieTakeRefusesProtectOnSecondRoute(t *testing.T) {
+	a, fa, fb, key := tieApp(t, func(c *config.Config) {
+		c.TieLines = append(c.TieLines, config.TieLine{ID: "t2", Name: "TIE 4", From: config.Ref{Router: c.Routers[0].UID, N: 11}, To: config.Ref{Router: "b2b2b2b2", N: 6}})
+	})
+	uidA := a.r().cfg.Routers[0].UID
+	seedAll(a, fa, 11, 3)
+	ub, _ := a.unit("b2b2b2b2")
+	a.mu.Lock()
+	ub.router.protect[21] = map[int]protHold{1: {dev: 99, kind: swp08.KindProtect}}
+	a.mu.Unlock()
+	log := connectLog(fa, fb)
+	second := strings.TrimSuffix(strings.TrimPrefix(tieRoutes(uidA, [2]int{6, 21}), `{"routes":[`), "]}")
+	rec := apiPost(a, "/api/v1/takes", key, withRoute(tieRoutes(uidA, [2]int{4, 2}), strings.Replace(second, `"t1"`, `"t2"`, 1)), nil)
+	b := tieTakeAnswer(t, rec.Body)
+	if rec.Code != http.StatusOK || b.OK || len(b.Results) != 2 {
+		t.Fatalf("%d %s", rec.Code, rec.Body)
+	}
+	if r := b.Results[1]; r.OK || !strings.Contains(r.Error, "not sent: the destination is protected on levels 1") || r.Hops[0].Result != "failed" {
+		t.Errorf("second route %+v", r)
+	}
+	if !b.Results[0].OK {
+		t.Errorf("first route %+v", b.Results[0])
+	}
+	if got := log(); slices.Contains(got, "A 6>11") || slices.Contains(got, "B 6>21") || !slices.Contains(got, "B 5>2") {
+		t.Errorf("connects %v", got)
+	}
+}
+
 // In fireMode native, the steps of a tie take are ordinary connects: two routes on B in one wave stage nothing.
 func TestAPITieTakeNativeSendsConnects(t *testing.T) {
 	a, fa, fb, key := tieApp(t, func(c *config.Config) { c.Routers[0].FireMode = "native" })
