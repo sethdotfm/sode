@@ -600,7 +600,7 @@ on('hello', () => {
 const phone = () => layout() === 'phone';
 on('names', () => {
   readPicks();
-  matches.refresh();
+  matches.refresh(true);
   if (phone()) renderThread();
 });
 on('tally', () => phone() && renderThread());

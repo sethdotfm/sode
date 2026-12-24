@@ -108,3 +108,20 @@ func TestChromePhoneSheetKeysAndLock(t *testing.T) {
 	b.waitFor("the slider names the Protect", `!document.getElementById('m-sheet').hidden && document.getElementById('m-slide-handle').getAttribute('aria-label') === 'Slide to protect'`)
 	b.check()
 }
+
+// New names keep the highlight of an open match list on its row.
+func TestChromeNamesKeepTheMatch(t *testing.T) {
+	b, _ := confirmPage(t, false)
+	b.eval(`document.getElementById('src').focus(); true`)
+	b.call("Input.insertText", map[string]any{"text": "cam"})
+	b.waitFor("the matches", `document.querySelectorAll('#src-menu [role="option"]').length > 3`)
+	realKey(b, "ArrowDown", "ArrowDown", 40)
+	realKey(b, "ArrowDown", "ArrowDown", 40)
+	hi := `document.querySelector('#src-menu [aria-selected="true"]').textContent`
+	want := b.eval(hi).(string)
+	routerRenames(b, `dst.set(`+dstDSM1+`, 'NEW 1'); src.set([...src].find(([, name]) => name === 'BARS')?.[0] ?? 150, 'CAM 0');`)
+	if got := b.eval(hi).(string); got != want {
+		t.Errorf("the highlight went from %s to %s", want, got)
+	}
+	b.check()
+}

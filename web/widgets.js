@@ -232,12 +232,20 @@ export function combobox(
     render();
   }
 
+  // A row by what it names, since new names make new items.
+  const rowId = (it) => (it.hint ? `hint ${it.prefix}` : `${it.router || ''} ${it.n}`);
+
   return {
-    refresh() {
+    // keep: the source's items changed and the typed text did not, so the highlight and the scroll stay.
+    refresh(keep = false) {
+      const was = keep && matches[hi] && rowId(matches[hi]);
+      const top = menu.scrollTop;
       // start: the row Enter picks first; rows before it are hints (desktop.js router rows).
       const items = source(box().value);
-      show(items, items.start || 0, false);
-      menu.scrollTop = 0;
+      const at = was ? items.findIndex((it) => rowId(it) === was) : -1;
+      show(items, at < 0 ? items.start || 0 : at, false);
+      menu.scrollTop = at < 0 ? 0 : top;
+      if (at >= 0) rows[hi - win.lo]?.scrollIntoView({ block: 'nearest' });
     },
     browse(items, n, { keepMoved = false } = {}) {
       show(

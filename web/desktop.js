@@ -693,7 +693,7 @@ for (const k of ['src', 'dst']) {
 function showList(k, at, keepMoved = false) {
   const b = boxes[k];
   if (sel[k] || !b.input.value.trim()) b.cb.browse(b.list(), at, { keepMoved });
-  else b.cb.refresh();
+  else b.cb.refresh(keepMoved);
 }
 // A focus on a box scrolls to the top (Settings, This browser).
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
