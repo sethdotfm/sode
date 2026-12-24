@@ -7,7 +7,7 @@ import { shareLabel, hasClient, isPublic, actsSavedNote, actsSwitch, PUBLIC_WARN
 import { confirmBox } from './confirmbox.js';
 import { guardActs } from './actsguard.js';
 import { NUMBERED, draftOf, rightsOf } from './rightsrules.js';
-import { rightsRouters } from './rightsrouters.js';
+import { laterHint, rightsRouters } from './rightsrouters.js';
 import { rightsRows } from './sidebarrules.js';
 
 const EXAMPLES = { sources: '1-8, 12', dsts: '1-8, 12', levels: '1, 2' };
@@ -85,16 +85,18 @@ export function createAccessTab(ed) {
   const note = el('p', 'bl-hint sode__hint');
   note.setAttribute('role', 'status');
   let draft = null;
-  let lists = []; // the shown lists, each with its part of the draft: { part, only, text, node }
+  let lists = []; // the shown lists, each with its part of the draft: { part, only, text, example, node }
+  const later = laterHint();
   // router: its router with two or more, else null.
   function listField(part, kind, name, hint, router) {
     const all = check(`Only some ${name}`, { id: `ed-rl-${kind}${router ? `-${router.uid}` : ''}`, checked: !part.all });
     const text = el(kind === 'presets' ? 'textarea' : 'input', 'bl-input');
     text.setAttribute('aria-label', router ? `${router.name}: ${name} allowed` : `${name} allowed`);
-    text.placeholder = hint;
     text.value = part.text;
     if (kind === 'presets') text.rows = 3;
-    const l = { part, only: all.input, text, node: el('div', 'sode__field', all.label, text) };
+    // As in the Rights tab: with two or more routers, an empty list says None, and All shows no example.
+    const example = () => (!router ? hint : all.input.checked ? `None. Example: ${hint}` : '');
+    const l = { part, only: all.input, text, example, node: el('div', 'sode__field', all.label, text) };
     l.only.addEventListener('change', sendRights);
     l.text.addEventListener('input', sendRights);
     lists.push(l);
@@ -123,6 +125,7 @@ export function createAccessTab(ed) {
   // Typing a list sends the Rights as written. A bad list keeps the last good Rights and says why.
   function sendRights() {
     for (const l of lists) Object.assign(l.part, { all: !l.only.checked, text: l.text.value });
+    paintLists();
     draft.visibility = hidden.input.checked ? 'hidden' : 'readonly';
     const r = rightsOf(draft, presets);
     note.textContent = r.error || '';
@@ -138,6 +141,10 @@ export function createAccessTab(ed) {
       ed.setFields({ clientRights: undefined });
     }
   });
+  function paintLists() {
+    for (const l of lists) l.text.placeholder = l.example();
+    later.paint(draft);
+  }
   function fill() {
     lists = [];
     const many = draft.byRouter.length > 1;
@@ -146,8 +153,9 @@ export function createAccessTab(ed) {
       if (!many) return own;
       return [el('fieldset', 'bl-fieldset sode-side__router', el('legend', null, b.router.name), el('div', 'sode-side__form', ...own))];
     });
-    limitLists.replaceChildren(...nodes, listField(draft.presets, 'presets', 'Presets', 'One name per line'));
+    limitLists.replaceChildren(...nodes, ...(many ? [later.node] : []), listField(draft.presets, 'presets', 'Presets', 'One name per line'));
     hidden.input.checked = draft.visibility === 'hidden';
+    paintLists();
   }
 
   return {

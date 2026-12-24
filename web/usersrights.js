@@ -5,7 +5,7 @@
 
 import { el, S } from './core.js';
 import { entryKeys, newEntry, pickValid } from './rightsrules.js';
-import { rightsRouters } from './rightsrouters.js';
+import { laterHint, rightsRouters } from './rightsrouters.js';
 import { check, field, opt } from './formbits.js';
 
 const ROUTER_LISTS = [
@@ -59,8 +59,11 @@ export function makeRightsTab({ users, clients, touched }) {
   function draw() {
     const e = entryOf(pick);
     const [kind] = pick.split(':');
+    const later = laterHint();
+    later.paint(e.draft);
     const dirty = (field) => {
       e.dirty.add(field);
+      later.paint(e.draft);
       touched();
     };
     // One list as All or Only these. router: its router with two or more, else null.
@@ -104,6 +107,7 @@ export function makeRightsTab({ users, clients, touched }) {
       const lists = ROUTER_LISTS.map((l) => listBox(l, b[l.kind], many ? b.router : null, example(l, b.router)));
       return many ? [el('fieldset', 'bl-fieldset sode__rights-router', el('legend', null, b.router.name), el('div', 'sode__rights-body', ...lists))] : lists;
     });
+    if (many) parts.push(later.node);
     parts.push(listBox(PRESETS, e.draft.presets));
     const vis = select('rights-visibility', [opt('readonly', 'Read-only'), opt('hidden', 'Hidden from the API')]);
     vis.value = e.draft.visibility;

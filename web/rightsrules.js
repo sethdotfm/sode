@@ -166,6 +166,19 @@ function refsOf(d, kind, lists) {
   };
 }
 
+// What a router added later gets from the draft. The All of each router can be no limit (rightsOf saves none), or a limit
+// that names each router. Only this line tells the two apart.
+export const LATER_TEXTS = [
+  [true, true, 'A router added later gets all sources and all destinations.'],
+  [true, false, 'A router added later gets all sources and no destinations.'],
+  [false, true, 'A router added later gets no sources and all destinations.'],
+  [false, false, 'A router added later gets no sources and no destinations.'],
+];
+export const laterText = (d) => {
+  const open = (kind) => refsOf(d, kind, []) === null;
+  return LATER_TEXTS.find(([s, t]) => s === open('sources') && t === open('dsts'))[2];
+};
+
 // {rights} for the wire, or {error} naming the first bad list, with its router when there are two or more.
 export function rightsOf(d, presets = []) {
   const rights = {};

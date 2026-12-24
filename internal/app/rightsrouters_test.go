@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"reflect"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -71,12 +72,15 @@ func TestRemovedRouterNeverWidensRights(t *testing.T) {
 
 // A save names the items of every router, and the Settings saves row says which routers have every item.
 func TestSavedRightsNameItemsOfEveryRouter(t *testing.T) {
-	a, _, _, _, _ := rightsTwoRouters(t, "")
+	a, _, _, b, _ := rightsTwoRouters(t, "")
+	a.mu.Lock()
+	b.router.srcNames[6] = "VT 6"
+	a.mu.Unlock()
 	was := a.r().cfg
 	mustSave(t, a, adminClient(t, a), map[string]any{"client/PanelsBot/rights": config.Rights{
 		Sources: refsOn(rightsUIDB, 6), AllSourcesOn: []string{rightsUIDA}, Dsts: refsOn(rightsUIDA, 5)}})
 	r := a.r().cfg.APIClients[0].Rights
-	if got := (*r.Sources)[0].Name; got != "CAM 6" {
+	if got := (*r.Sources)[0].Name; got != "VT 6" {
 		t.Errorf("name of B.6: %q", got)
 	}
 	if !reflect.DeepEqual(r.AllSourcesOn, []string{rightsUIDA}) {
@@ -91,6 +95,15 @@ func TestSavedRightsNameItemsOfEveryRouter(t *testing.T) {
 	}
 	if !strings.Contains(row, rightsUIDA) || strings.Contains(row, "everything") {
 		t.Errorf("saves row %s", row)
+	}
+}
+
+func TestSaveRefusesAllOnOfAnUnknownRouter(t *testing.T) {
+	a, _, _, _, _ := rightsTwoRouters(t, "")
+	r := mustRefuse(t, a, adminClient(t, a), map[string]any{"client/PanelsBot/rights": config.Rights{
+		Sources: &[]config.Ref{}, AllSourcesOn: []string{"gone"}}})
+	if !strings.Contains(r.Err, "names a router Sode does not have") {
+		t.Errorf("refusal %+v", r)
 	}
 }
 
@@ -151,5 +164,32 @@ func TestImportMapsRoutersWithEveryItem(t *testing.T) {
 	}
 	if n := res.Plan.Categories[catAPIClients].Items[0].Note; !strings.Contains(n, "lose router") {
 		t.Errorf("note %q", n)
+	}
+}
+
+// A file with allSourcesOn and no list beside it. Its router has no target here, so the client gets no sources.
+func TestImportWithNoListAndNoTargetAllowsNoSource(t *testing.T) {
+	src, _, tok := importApp(t)
+	addRouter(t, src, fileRouterB, "B", map[int]string{7: "VT 7"}, map[int]string{8: "REC 8"})
+	lifeCommit(t, src, func(c *config.Config) {
+		c.APIClients = []config.APIClient{{Name: "Bot", Scopes: []string{config.ScopeNames},
+			Rights: config.Rights{AllSourcesOn: []string{fileRouterB}, AllDstsOn: []string{c.Routers[0].UID}}}}
+	})
+	files := map[string]string{}
+	cut := 0
+	for name, b := range unzipAll(t, foreign(t, exported(t, src, tok, exportReq{Categories: []string{catAPIClients}}))) {
+		noList := regexp.MustCompile(`(?m)^ *(sources|dsts): \[\]\n`)
+		cut += len(noList.FindAll(b, -1))
+		files[name] = noList.ReplaceAllString(string(b), "")
+	}
+	if cut != 2 {
+		t.Fatalf("took %d lists out of the file, want 2", cut)
+	}
+	a, _, tok2 := importApp(t)
+	applied(t, postApply(t, a, tok2, zipOf(t, files), importReq{Mode: importAdd}))
+	c, ok := a.r().cfg.FindAPIClient("Bot")
+	f := config.Ref{Router: a.r().cfg.Routers[0].UID, N: 2}
+	if !ok || c.Rights.Sources == nil || c.Rights.AllowsSource(f) || !c.Rights.AllowsDst(f) {
+		t.Errorf("Rights %+v", c.Rights)
 	}
 }

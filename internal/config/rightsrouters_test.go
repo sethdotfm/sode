@@ -2,6 +2,7 @@ package config
 
 import (
 	"encoding/json"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -116,6 +117,54 @@ func TestRightsWithinAndIntersectByRouter(t *testing.T) {
 	c.AllSourcesOn[0] = "z"
 	if limitedA.AllSourcesOn[0] != "b" {
 		t.Error("Clone shares allSourcesOn")
+	}
+}
+
+// everyoneAll is a config where Guest, a user and an API client have r.
+func everyoneAll(t *testing.T, r Rights) Config {
+	t.Helper()
+	c := Defaults()
+	c.Routers[0].Address = "127.0.0.1:1"
+	c.GuestRights = r.Clone()
+	c.Users = []User{{ID: "u1", Name: "Cy", Role: RoleStandard, Rights: r.Clone()}}
+	c.APIClients = []APIClient{{Name: "Bot", Rights: r.Clone()}}
+	c.Normalize()
+	return c
+}
+
+func holders(c Config) map[string]Rights {
+	return map[string]Rights{"Guest": c.GuestRights, "user": c.Users[0].Rights, "client": c.APIClients[0].Rights}
+}
+
+func TestNormalizePutsAListBesideAllOn(t *testing.T) {
+	for who, r := range holders(everyoneAll(t, Rights{AllSourcesOn: []string{"b", "a", "b"}, AllDstsOn: []string{"a"}})) {
+		if r.Sources == nil || r.Dsts == nil || !reflect.DeepEqual(r.AllSourcesOn, []string{"a", "b"}) {
+			t.Errorf("%s: %+v", who, r)
+		}
+	}
+}
+
+// A file can name a router that an older release removed. Sode starts, and those Rights allow nothing in its place.
+func TestLoadDropsAllOnOfAnUnknownRouter(t *testing.T) {
+	c := everyoneAll(t, Rights{AllSourcesOn: []string{"gone"}, AllDstsOn: []string{"gone", "here"}})
+	c.Routers[0].UID = "here"
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	if err := Save(path, c); err != nil {
+		t.Fatal(err)
+	}
+	got, _, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for who, r := range holders(got) {
+		if len(r.AllSourcesOn) != 0 || !reflect.DeepEqual(r.AllDstsOn, []string{"here"}) {
+			t.Errorf("%s: %+v", who, r)
+		}
+		for _, uid := range []string{"here", "gone", "later"} {
+			if f := (Ref{Router: uid, N: 1}); r.AllowsSource(f) || r.AllowsDst(f) != (uid == "here") {
+				t.Errorf("%s: source %v and destination %v on %s", who, r.AllowsSource(f), r.AllowsDst(f), uid)
+			}
+		}
 	}
 }
 

@@ -1,7 +1,7 @@
 // Each router has its own Sources, Destinations and Levels limit. Keep in step with internal/config/rightsrouters_test.go.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { allowed, draftOf, rightsOf, planOutside } from '../rightsrules.js';
+import { allowed, draftOf, laterText, rightsOf, planOutside } from '../rightsrules.js';
 import { rightsAllow } from '../panelrules.js';
 import { makePlaces, rightsIn, itemId } from '../routerids.js';
 import { rightsRows } from '../sidebarrules.js';
@@ -65,6 +65,28 @@ for (const [kind, on] of KINDS) {
     assert.deepEqual(rightsOf(d).rights, { [kind]: refs('a', 4) });
   });
 }
+
+test('the line about a router added later says what the saved Rights allow there', () => {
+  const says = (d) => /gets (\w+) sources and (\w+) destinations/.exec(laterText(d)).slice(1);
+  const byName = { sources: [], allSourcesOn: ['a', 'b'] };
+  for (const [rights, want] of [
+    [{}, ['all', 'all']],
+    [byName, ['no', 'all']],
+    [{ dsts: refs('a', 1), allDstsOn: ['b'] }, ['all', 'no']],
+    [{ ...byName, dsts: [] }, ['no', 'no']],
+  ]) {
+    const d = draftOf(rights, [A, B]);
+    assert.deepEqual(says(d), want);
+    const saved = rightsOf(d).rights;
+    assert.deepEqual(
+      [allowed(saved, 'sources', 1, 'c'), allowed(saved, 'dsts', 1, 'c')],
+      want.map((w) => w === 'all'),
+    );
+  }
+  const d = draftOf({}, [A, B]);
+  d.byRouter[1].dsts.all = false;
+  assert.deepEqual(says(d), ['all', 'no'], 'it follows an edit');
+});
 
 test('levels: each router has its own list and its own highest level', () => {
   const d = draftOf({ levels: { a: [1, 2] } }, [A, B]);

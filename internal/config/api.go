@@ -379,6 +379,25 @@ func (c *Config) normalizeAPI() {
 	}
 }
 
+// dropUnknownAllOn is for a file only: an older release removes a router and leaves its UID in allSourcesOn and
+// allDstsOn. Validate would then stop the start. Normalize ran first, so a list is beside them and this only narrows.
+// A save that names such a router is refused.
+func (c *Config) dropUnknownAllOn() {
+	unknown := func(uid string) bool {
+		return !slices.ContainsFunc(c.Routers, func(r Router) bool { return r.UID == uid })
+	}
+	drop := func(r *Rights) {
+		r.AllSourcesOn, r.AllDstsOn = slices.DeleteFunc(r.AllSourcesOn, unknown), slices.DeleteFunc(r.AllDstsOn, unknown)
+	}
+	drop(&c.GuestRights)
+	for i := range c.Users {
+		drop(&c.Users[i].Rights)
+	}
+	for i := range c.APIClients {
+		drop(&c.APIClients[i].Rights)
+	}
+}
+
 // routers: every router of the settings.
 func (r Rights) validate(who string, routers []Router, bad func(string, ...any)) {
 	uids := make([]string, len(routers))

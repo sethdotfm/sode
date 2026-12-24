@@ -52,7 +52,14 @@ func TestChromeButtonsStayInPlaceRights(t *testing.T) {
 		})()`)
 	}
 
+	// The line about a router added later that shows. later waits for it, and the still checks prove its room.
+	later := func(root, want string) {
+		t.Helper()
+		b.waitFor(root+": "+want, fmt.Sprintf(`[...document.querySelectorAll('%s .sode__later > *')].filter((x) => x.checkVisibility({ visibilityProperty: true })).map((x) => x.textContent).join() === 'A router added later gets %s.'`, root, want))
+	}
+
 	open()
+	later("#panel-rights", "no sources and all destinations")
 	if got := evalText(b, `[...document.querySelectorAll('#panel-rights legend')].map((x) => x.textContent).join(',')`); got != "Router A Studio A,Router B Stage 2" {
 		t.Errorf("router boxes %q", got)
 	}
@@ -61,6 +68,11 @@ func TestChromeButtonsStayInPlaceRights(t *testing.T) {
 	}
 	b.shot("rights-two-routers")
 	p.stillAct("All on router B", ".sode__users-dlg", setMode(ub, "all"), text(ub)+`.disabled`)
+	later("#panel-rights", "no sources and all destinations")
+	p.stillAct("All on router A too", ".sode__users-dlg", setMode(ua, "all"), text(ua)+`.disabled`)
+	later("#panel-rights", "all sources and all destinations")
+	p.stillAct("router A limited again", ".sode__users-dlg", setMode(ua, "only"), `!`+text(ua)+`.disabled`)
+	later("#panel-rights", "no sources and all destinations")
 	if got := evalText(b, text(ua)+`.value`); got != "1-3" {
 		t.Errorf("router A after a change of B: %q", got)
 	}
@@ -85,7 +97,16 @@ func TestChromeButtonsStayInPlaceRights(t *testing.T) {
 	b.waitFor("the client's Rights", `!!document.querySelector('#panel-ed-access .sode-side__kv dt')?.offsetParent`)
 	p.click("#ed-limit")
 	b.waitFor("the lists of router B", `!!document.getElementById('ed-rl-sources-`+ub+`')?.offsetParent`)
+	later("#panel-ed-access", "all sources and all destinations")
+	hintB := `document.getElementById('ed-rl-sources-` + ub + `').closest('.sode__field').querySelector('input.bl-input').placeholder`
+	if got := evalText(b, hintB); got != "" {
+		t.Errorf("All on router B shows the example %q", got)
+	}
 	b.pressHoldsStill("Only some Sources on router B", "#panel-ed-access", `label:has(#ed-rl-sources-`+ub+`)`, `document.getElementById('ed-rl-sources-`+ub+`').checked`)
+	later("#panel-ed-access", "no sources and all destinations")
+	if got := evalText(b, hintB); got != "None. Example: 1-8, 12" {
+		t.Errorf("no source on router B shows %q", got)
+	}
 	b.shot("access-two-routers")
 	if got := evalText(b, `document.querySelector('#panel-ed-access .sode-side__kv dd').textContent`); got != "A: All, B: None" {
 		t.Errorf("the client's Sources row %q", got)
