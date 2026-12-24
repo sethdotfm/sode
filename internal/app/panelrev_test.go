@@ -61,3 +61,41 @@ func TestPanelRevSurvivesReload(t *testing.T) {
 		t.Fatalf("reload %+v", got)
 	}
 }
+
+// Artwork and the owner are not part of what an open page draws or an editor sends, so they leave Rev as it is.
+// A name in Share is in the editor's copy, so it moves Rev.
+func TestPanelRevHoldsForArtworkAndOwner(t *testing.T) {
+	a := panelsApp(t)
+	ana := userKey(t, a, "Ana")
+	id := makePanel(t, a, ana, `{"name":"Wall","share":{"mode":"named","users":["Bo"]}}`)
+	want := 1
+	is := func(what string) {
+		t.Helper()
+		p, _ := a.panels.Get(id)
+		if p.Rev != want {
+			t.Errorf("%s: rev %d, want %d", what, p.Rev, want)
+		}
+		if disk, ok := loadPanels(a.cfgPath).Get(id); !ok || disk.Rev != p.Rev || len(disk.Art) != len(p.Art) || disk.Owner != p.Owner {
+			t.Errorf("%s: the file has %+v", what, disk)
+		}
+	}
+	made := apiBody(t, apiSendRaw(a, "POST", "/api/v1/panels/"+id+"/artwork", ana, b64(t, tinyPNG)))
+	art, _ := made["id"].(string)
+	if art == "" {
+		t.Fatalf("upload: %v", made)
+	}
+	is("an artwork upload")
+	if rec := apiSend(a, "DELETE", "/api/v1/panels/"+id+"/artwork/"+art, ana, ""); rec.Code != 204 {
+		t.Fatalf("delete: %d", rec.Code)
+	}
+	is("an artwork delete")
+	if n, err := a.panels.moveOwners(map[string]string{idOf(a, "Ana"): idOf(a, "Bo")}); n != 1 || err != nil {
+		t.Fatalf("moveOwners: %d %v", n, err)
+	}
+	is("a new owner")
+	if n, err := a.panels.followUsers(map[string]string{"bo": "Bob"}, nil); n != 1 || err != nil {
+		t.Fatalf("followUsers: %d %v", n, err)
+	}
+	want++
+	is("a renamed user in Share")
+}

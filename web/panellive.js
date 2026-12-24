@@ -1,6 +1,6 @@
 // Polled because a browser cannot send Bearer on an event stream. Calls apply(panel) when panelupdate.js says so.
 import { el, showSlot } from './core.js';
-import { createUpdate, noticeRev, snooze, canSnooze, applyNow, updateStep, applied, bannerLine, revOf } from './panelupdate.js';
+import { createUpdate, noticeRev, snooze, canSnooze, applyNow, updateStep, applied, bannerLine, revOf, sameDrawn } from './panelupdate.js';
 
 const CHECK_MS = 5000;
 
@@ -8,6 +8,7 @@ const CHECK_MS = 5000;
 // Returns a function that stops the watch; its seen(panel) marks a copy as shown.
 export function watchPanel({ id, panel, get, state, apply, ui }) {
   let u = createUpdate(revOf(panel));
+  let shown = panel; // the copy on screen
   let checking = false;
   let barAt = 0; // the deadline the bar on screen counts to
 
@@ -47,6 +48,7 @@ export function watchPanel({ id, panel, get, state, apply, ui }) {
       const fresh = latest;
       latest = null;
       u = applied(u, revOf(fresh));
+      shown = fresh;
       show(s);
       apply(fresh);
     } else show(s);
@@ -58,7 +60,9 @@ export function watchPanel({ id, panel, get, state, apply, ui }) {
     try {
       const p = await get(`api/v1/panels/${id}`);
       if (!(p?.rev < floor)) {
-        u = noticeRev(u, revOf(p), Date.now());
+        const rev = revOf(p);
+        // A user's new name in Share moves rev, and the page draws none of it.
+        u = rev !== undefined && rev !== u.seen && sameDrawn(shown, p) ? applied(u, rev) : noticeRev(u, rev, Date.now());
         latest = u.since ? p : null;
       }
     } catch {
@@ -84,6 +88,7 @@ export function watchPanel({ id, panel, get, state, apply, ui }) {
     const rev = revOf(p);
     if (rev === undefined) return;
     u = applied(u, rev);
+    shown = p;
     floor = p.rev;
     latest = null;
     show(updateStep(u, state(), Date.now()));

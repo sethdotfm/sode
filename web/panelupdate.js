@@ -1,5 +1,5 @@
-// When an open panel accepts a changed copy of itself. The server moves the panel's rev on every stored
-// change (a saved edit, a Push). The page polls it and asks this module what to do. No DOM and no
+// When an open panel accepts a changed copy of itself. The server moves the panel's rev on each change that a save
+// could undo (a saved edit, a Push, a new user name in Share). The page polls it and asks this module what to do. No DOM and no
 // clock, so the rules test directly (test/panelupdate.test.mjs). Every function returns a new state.
 export const COUNT_MS = 10000;
 export const SNOOZE_MS = 60000;
@@ -12,6 +12,40 @@ export const createUpdate = (rev) => ({ seen: rev, since: 0, from: 0, deadline: 
 // What the page compares: the panel's rev and the Default artwork its read carries, since a changed default moves no
 // panel rev. undefined for a server without rev.
 export const revOf = (p) => (typeof p?.rev === 'number' ? `${p.rev}|${JSON.stringify(p.artDefaults || [])}` : undefined);
+
+// What a panel read carries and the page does not draw. A copy that differs only here is no news.
+const NOT_DRAWN = new Set([
+  'rev',
+  'owner',
+  'share',
+  'art',
+  'client',
+  'clientRights',
+  'clientNetworks',
+  'hasKey',
+  'canEdit',
+  'hideFromDirectory',
+  'broken',
+  'moved',
+  'instances',
+  'keyless',
+  'online',
+  'watching',
+  'watchingInstances',
+  'instancesOnline',
+  'instancesKnown',
+  'hiddenInstances',
+  // Every read hands these to the page at once (panelrun.js).
+  'rights',
+  'confirm',
+]);
+const drawnOf = (p) =>
+  JSON.stringify(
+    Object.entries(p)
+      .filter(([k, v]) => !NOT_DRAWN.has(k) && v !== undefined)
+      .sort(([a], [b]) => (a < b ? -1 : 1)),
+  );
+export const sameDrawn = (a, b) => !!a && !!b && drawnOf(a) === drawnOf(b);
 
 // A server without rev sends none: nothing ever differs then.
 export function noticeRev(u, rev, now) {

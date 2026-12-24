@@ -3136,8 +3136,9 @@ components:
               type: integer
               minimum: 1
               description: |
-                Counts the panel's stored changes (a save, artwork, a Push). A panel page that is open
-                reads the panel every 5 seconds and updates itself when `rev` moves.
+                Counts the panel's stored changes (a save, a Push, a new user name in `share`). An artwork
+                upload or a new owner does not move it. A panel page that is open reads the panel every
+                5 seconds and updates itself when `rev` moves and what it draws changed.
             id: { type: string, pattern: "^p-[0-9a-f]{8}$" }
             owner: { type: string, description: The user who owns it }
             client: { type: string, description: The API client of a panel that acts as one }

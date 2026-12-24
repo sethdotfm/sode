@@ -403,10 +403,15 @@ func (s *panelStore) problem(format string, args ...any) {
 func (s *panelStore) list() []Panel { return s.Sorted(nil) }
 
 // writeLocked saves p before the map changes, so a failed write leaves memory as the file is.
-// Every stored change moves Rev, which open panels poll to know they are out of date.
+// Every change that an editor's save could undo moves Rev. Open panels poll it to know they are out of date.
 func (s *panelStore) writeLocked(p *Panel) error {
-	p.Extra = extraOwnFields(p.Extra)
 	p.Rev++
+	return s.writeQuietLocked(p)
+}
+
+// writeQuietLocked keeps Rev. It is for the fields that a save never sets and an open panel never draws: Art and Owner.
+func (s *panelStore) writeQuietLocked(p *Panel) error {
+	p.Extra = extraOwnFields(p.Extra)
 	return s.YAMLDir.WriteLocked(*p)
 }
 
@@ -542,7 +547,7 @@ func (s *panelStore) moveOwners(to map[string]string) (int, error) {
 		}
 		q := p
 		q.Owner = nw
-		if err := s.writeLocked(&q); err != nil {
+		if err := s.writeQuietLocked(&q); err != nil {
 			first = cmp.Or(first, err)
 			continue
 		}
