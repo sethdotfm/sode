@@ -154,7 +154,7 @@ func readPanelBody(w http.ResponseWriter, r *http.Request, allowEmpty bool) (Pan
 
 const panelSaveFail = "the panel could not be saved"
 
-func (a *App) checkPanel(w http.ResponseWriter, p *Panel) bool {
+func (a *App) checkPanel(w http.ResponseWriter, cl *apiCtx, p *Panel) bool {
 	err := a.blankLayoutRouter(layoutOf(*p))
 	if err == nil {
 		err = validatePanel(p)
@@ -166,7 +166,7 @@ func (a *App) checkPanel(w http.ResponseWriter, p *Panel) bool {
 		err = a.nameFixed(p.Settings)
 	}
 	if err == nil {
-		err = a.checkPanelTies(p)
+		err = a.checkPanelTies(cl, p)
 	}
 	if err != nil {
 		failWith(w, err)
@@ -279,7 +279,7 @@ func (a *App) apiPanelCreate(w http.ResponseWriter, r *http.Request, cl *apiCtx)
 	if p.Type == panelTypeGrid {
 		a.refEdges(&p, nil)
 	}
-	if !a.checkPanel(w, &p) {
+	if !a.checkPanel(w, cl, &p) {
 		return
 	}
 	if p.Type == panelTypeButtons {
@@ -382,7 +382,7 @@ func (a *App) readPanelUpdate(w http.ResponseWriter, r *http.Request, cl *apiCtx
 	if p.Type == panelTypeGrid {
 		a.refEdges(&p, &old)
 	}
-	if !a.checkPanel(w, &p) {
+	if !a.checkPanel(w, cl, &p) {
 		return p, nil, false
 	}
 	if p.Type == panelTypeButtons {
@@ -471,7 +471,7 @@ func (a *App) apiPanelCopy(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 	}
 	// The copy is no Reserve: one tie line is Reserved by one panel only.
 	c.Art, c.Rev, c.Slug, c.TieLines = nil, 0, "", nil
-	if !a.checkPanel(w, &c) {
+	if !a.checkPanel(w, cl, &c) {
 		return
 	}
 	var rights config.Rights

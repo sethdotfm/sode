@@ -452,7 +452,8 @@ paths:
         The router names of the two ends are not in the answer; read them with `GET /names`.
         A caller with hidden visibility gets null for an end that it cannot see, and `changed` null
         when it cannot see `from`. A change to the ends of a tie line removes its `changed`.
-        `reserve` names the panel that Reserves the tie line, if one does.
+        `reserve` names the panel that Reserves the tie line, if one does. For a panel that the
+        caller cannot read, its `id` is blank and its `name` is `(not shared with you)`.
       parameters:
         - { $ref: "#/components/parameters/IfNoneMatch" }
       responses:
@@ -477,7 +478,7 @@ paths:
                           required: [id, name]
                           description: The panel that Reserves the tie line. Left out when no panel does.
                           properties:
-                            id: { type: string, description: The panel id }
+                            id: { type: string, description: "The panel id, blank for a panel that the caller cannot read" }
                             name: { type: string, description: The panel name }
                         changed:
                           type: string
@@ -3367,7 +3368,7 @@ components:
         now: { $ref: "#/components/schemas/TieChain" }
         protect: { type: string, description: "Who holds a Protect on the upstream end of the tie line: the Sode user or API client that set it, or the device of another system" }
         protectSince: { type: string, format: date-time, description: "When Sode set that Protect. Absent for another system's Protect, and when `dst` is null" }
-        reserve: { type: string, description: "The panel that Reserved the tie line" }
+        reserve: { type: string, description: "The panel that Reserved the tie line. It is `(not shared with you)` for a panel that the caller cannot read" }
         changed: { type: string, format: date-time, description: "The last change of the tie line. Absent when `dst` is null" }
         before: { type: boolean, description: "Sode started after `changed`, so the tie line can have changed again" }
     TiePath:

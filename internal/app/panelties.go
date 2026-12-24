@@ -86,16 +86,30 @@ func (s *panelStore) tieClashLocked(p Panel) (string, Panel, bool) {
 	return "", Panel{}, false
 }
 
-// tieClash is tieClashLocked as a save error. The store gives the id; checkPanel names the tie line first.
+// tieClashErrLocked is tieClashLocked as a save error. The store does not know the caller, so it names no panel.
+// checkPanel comes first and gives the names.
 func (s *panelStore) tieClashErrLocked(p Panel) error {
-	if id, q, ok := s.tieClashLocked(p); ok {
-		return errTieReserved(id, q.Name)
+	if id, _, ok := s.tieClashLocked(p); ok {
+		return errTieReserved(id, unsharedPanel)
 	}
 	return nil
 }
 
-// checkPanelTies cleans p's setting and refuses a tie line that another panel Reserves, with the names.
-func (a *App) checkPanelTies(p *Panel) error {
+// unsharedPanel stands for the name of a panel that the caller cannot read.
+const unsharedPanel = "(not shared with you)"
+
+// panelNameFor is p's name for cl, which can be nil (no known caller).
+func (a *App) panelNameFor(cl *apiCtx, p Panel) string {
+	if cl != nil {
+		if read, _ := a.panelReach(cl, p); read {
+			return p.Name
+		}
+	}
+	return unsharedPanel
+}
+
+// checkPanelTies cleans p's setting and refuses a tie line that another panel Reserves, with the names that cl can read.
+func (a *App) checkPanelTies(cl *apiCtx, p *Panel) error {
 	cfg := a.r().cfg
 	t, err := cleanPanelTies(cfg, p.TieLines)
 	if err != nil {
@@ -106,7 +120,7 @@ func (a *App) checkPanelTies(p *Panel) error {
 	id, q, clash := a.panels.tieClashLocked(*p)
 	a.panels.Unlock()
 	if clash {
-		return errTieReserved(tieLineName(cfg, id), q.Name)
+		return errTieReserved(tieLineName(cfg, id), a.panelNameFor(cl, q))
 	}
 	return nil
 }
@@ -128,8 +142,21 @@ func (a *App) dropTieClash(p *Panel) {
 	p.TieLines = keep
 }
 
-// tieReserves: tie line id → the name of the panel that Reserves it, for the planner and GET /tielines. Read it
-// before mu: the panel store is never read under mu.
+// tieReservesFor is tieReserves for the caller of v. A panel that it cannot read has no id and no name, only the fact
+// that a panel Reserves the tie line.
+func (a *App) tieReservesFor(v apiView) map[string]panelRef {
+	out := a.tieReserves()
+	for id, ref := range out {
+		p, ok := a.panels.Get(ref.ID)
+		if name := a.panelNameFor(v.cl, p); !ok || name == unsharedPanel {
+			out[id] = panelRef{Name: unsharedPanel}
+		}
+	}
+	return out
+}
+
+// tieReserves: tie line id → the panel that Reserves it. An answer to a caller uses tieReservesFor. Read it before mu:
+// the panel store is never read under mu.
 func (a *App) tieReserves() map[string]panelRef {
 	out := map[string]panelRef{}
 	// cleanPanelTies runs only when a panel is saved, so a tie line deleted since stays in its file.
@@ -176,21 +203,23 @@ func (a *App) panelTieRule(rt *runtime, cl *apiCtx, routes []tieRoute) (*panelTi
 		return nil, nil
 	}
 	p, ok := a.panels.Get(cl.Actor.panel)
-	if !ok || !p.TieLines.reserving() {
-		name := cl.Actor.panel
-		if ok {
+	name := cl.Actor.panel
+	if ok {
+		if read, _ := a.panelReach(cl, p); read {
 			name = p.Name
 		}
+	}
+	if !ok || !p.TieLines.reserving() {
 		return nil, problem(http.StatusForbidden, "tie_lines_off", "panel %s has tie lines Off, so Sode cannot send a route across routers", name)
 	}
-	pt := &panelTies{panel: p.Name, only: map[string]bool{}}
+	pt := &panelTies{panel: name, only: map[string]bool{}}
 	for _, id := range p.TieLines.Reserved {
 		pt.only[id] = true
 	}
 	for _, r := range routes {
 		for _, id := range r.ties {
 			if !pt.only[id] {
-				return nil, problem(http.StatusConflict, "conflict", "%s is not Reserved by panel %s; the panel uses only its Reserved tie lines", tieNameOf(rt, id), p.Name)
+				return nil, problem(http.StatusConflict, "conflict", "%s is not Reserved by panel %s; the panel uses only its Reserved tie lines", tieNameOf(rt, id), name)
 			}
 		}
 	}

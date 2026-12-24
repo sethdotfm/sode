@@ -15,9 +15,15 @@ type apiView struct {
 	// first is the settings UID of the default router, for firstUnit before renameFirstMu (rightsUID). A blank router
 	// is no router, so a hidden caller sees none of its numbers.
 	first, firstUnit string
+	// cl is the caller, for the panels that it can read (tieReservesFor). nil from viewOf.
+	cl *apiCtx
 }
 
-func (a *App) view(c *apiCtx) apiView { return a.viewOf(c.Rights) }
+func (a *App) view(c *apiCtx) apiView {
+	v := a.viewOf(c.Rights)
+	v.cl = c
+	return v
+}
 
 // viewOf is the view of a caller with rights rt: an API caller, or a page (pageTieRetry).
 func (a *App) viewOf(rt config.Rights) apiView {

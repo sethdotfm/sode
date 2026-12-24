@@ -123,13 +123,14 @@ type apiTieLine struct {
 
 // The router names of the two ends stay out. A caller with hidden visibility gets null for an end that it cannot see.
 // It gets no change time when it cannot see the upstream destination, as GET /tally and History hide them. It keeps
-// the id and the Tie line name, which a take with `ties` names and a 409 body shows.
+// the id and the Tie line name, which a take with `ties` names and a 409 body shows. A panel that the caller cannot read
+// shows as a Reserve with no name (tieReservesFor).
 func (a *App) apiTieLines(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 	out := []apiTieLine{}
 	rt := a.r()
 	v := a.view(cl)
 	stamps := a.tieChanges.snapshot(rt.cfg.TieLines)
-	reserves := a.tieReserves()
+	reserves := a.tieReservesFor(v)
 	for _, t := range rt.cfg.TieLines {
 		l := apiTieLine{ID: t.ID, Name: t.Name}
 		if p, ok := reserves[t.ID]; ok {

@@ -254,7 +254,7 @@ Rights checks compare the router and the number of each reference. A right for s
 5. A path through more than one link needs a Reserved tie line on each link. If one is missing, the panel refuses the press.
 6. One tie line can be Reserved by one panel only. Sode checks this when the panel is saved.
 7. Push, templates, Save a copy, checkpoints and Checkpoint sets leave the tie line setting out, as they do fixed destinations.
-8. A Reserved tie line is not Protected. Everywhere else, it shows "Reserved by panel X". In the picker it sorts with the Protected tie lines. Any other user who chooses it confirms one more time.
+8. A Reserved tie line is not Protected. Everywhere else, it shows "Reserved by panel X". A person who cannot open that panel sees "(not shared with you)" in place of its name. In the picker it sorts with the Protected tie lines. Any other user who chooses it confirms one more time.
 9. If someone else Protected the Reserved tie line, the panel refuses the route and says who holds it.
 10. If one press needs two sources through one Reserved tie line, the panel refuses the whole press and says why. Fixed destination refusals work the same way.
 11. A panel in Take mode shows the Affected destinations in its confirm. A panel in Instant mode sends on its Reserved tie line with no confirm.

@@ -49,7 +49,7 @@ func (a *App) unitUID(rt *runtime, uid string) (string, bool) {
 
 // tieInput is the planner's input: every router, tie line and Protect as Sode has them now. The tie lines are the
 // saved ones and the Other routes that Sode keeps (tieLinesNow). The maps are the live ones, so the caller holds
-// mu while it plans. The caller adds the Reserves (tieReserves), since the panel store is not read under mu. The last
+// mu while it plans. The caller adds the Reserves (tieReservesFor), since the panel store is not read under mu. The last
 // change times are the stamps of tiechanges.go.
 func (a *App) tieInput(rt *runtime) tieplan.Input {
 	in := tieplan.Input{Now: time.Now(), Started: a.started, HopWeight: rt.cfg.TieHopWeight}
@@ -197,7 +197,7 @@ type tiePlanOpts struct {
 // apiTieProblemFor is apiTieProblem for a caller that can be a panel (panelTieRule). A panel gets the paths through
 // its Reserved tie lines only, and a no_path message that says why.
 func (a *App) apiTieProblemFor(rt *runtime, v apiView, routes []tieRoute, pt *panelTies) *apiProblem {
-	opts := tiePlanOpts{reserves: reserveNames(a.tieReserves()), panel: pt}
+	opts := tiePlanOpts{reserves: reserveNames(a.tieReservesFor(v)), panel: pt}
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	plans := a.planTieRoutes(rt, routes, opts)
