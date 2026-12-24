@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -282,5 +283,26 @@ func TestIconLibraryLoadDropsBadEntries(t *testing.T) {
 	}
 	if got := strings.Join(names, ","); got != "Good,Vector" {
 		t.Fatalf("icons %s", got)
+	}
+}
+
+// Use new on an icon of the same type writes over its file, so a failed index write puts the old image back.
+func TestIconPutKeepsTheOldImageWhenTheIndexFails(t *testing.T) {
+	dir := t.TempDir()
+	s := loadIconLib(filepath.Join(dir, "config.yaml"))
+	was, now := []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`), []byte(`<svg xmlns="http://www.w3.org/2000/svg"><g/></svg>`)
+	ic, err := s.add("Star", was, "image/svg+xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A directory in the index's place: the rename over it fails, also for root.
+	if err := errors.Join(os.Remove(s.path), os.MkdirAll(filepath.Join(s.path, "x"), 0o700)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.put(LibIcon{ID: ic.ID, Name: "Moon", Type: ic.Type}, now); err == nil {
+		t.Fatal("the index write did not fail")
+	}
+	if b, got, ok := s.file(ic.ID); !ok || got.Name != "Star" || !bytes.Equal(b, was) {
+		t.Fatalf("live icon %+v with image %s", got, b)
 	}
 }
