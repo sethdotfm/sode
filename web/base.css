@@ -1557,6 +1557,14 @@
 .sode__notsaved .bl-btn {
   white-space: nowrap;
 }
+/* On a phone the button goes under the text, so the text has the width of the screen. */
+[data-layout="phone"] .sode__notsaved {
+  flex-wrap: wrap;
+}
+[data-layout="phone"] .sode__notsaved > span {
+  flex-basis: 0;
+  min-width: 60%;
+}
 .sode__lock-help > p {
   margin: 0 0 var(--bl-space-3);
 }

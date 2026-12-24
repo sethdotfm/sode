@@ -1,6 +1,7 @@
 package app
 
 import (
+	"strings"
 	"testing"
 )
 
@@ -145,6 +146,32 @@ func TestChromeNamesKeepTheMatch(t *testing.T) {
 	routerRenames(b, `dst.set(`+dstDSM1+`, 'NEW 1'); src.set([...src].find(([, name]) => name === 'BARS')?.[0] ?? 150, 'CAM 0');`)
 	if got := b.eval(hi).(string); got != want {
 		t.Errorf("the highlight went from %s to %s", want, got)
+	}
+	b.check()
+}
+
+// A small phone at Scale 150: the Confirm sheet shows the whole route of one take before the slide, with one scroll bar
+// at most. The Not saved banner has its button under its text.
+func TestChromePhoneSheetSmallScreen(t *testing.T) {
+	b, _ := confirmPage(t, true)
+	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 320, "height": 640, "deviceScaleFactor": 1, "mobile": true})
+	b.eval(`window.blPrefs.set('scale', '150'); true`)
+	b.waitFor("Scale 150", `parseFloat(getComputedStyle(document.documentElement).fontSize) > 23`)
+	b.eval(`import('/core.js').then((m) => { m.S.notSaved = true; for (const n of document.querySelectorAll('[data-notsaved]')) n.hidden = false; return true; })`)
+	b.shot("banner")
+	banner := `document.querySelector('#mobile [data-notsaved], .sode-m [data-notsaved]')`
+	if got := b.eval(`(() => { const n = ` + banner + `, t = n.querySelector('span').getBoundingClientRect(), a = n.querySelector('a').getBoundingClientRect(); return [a.top >= t.bottom, Math.round(n.getBoundingClientRect().height)].join(' '); })()`).(string); !strings.HasPrefix(got, "true ") {
+		t.Errorf("the banner's button is beside its text (height %s)", got)
+	}
+	phonePick(b)
+	b.eval(`document.getElementById('m-go').click(); true`)
+	b.waitFor("the sheet", `!document.getElementById('m-sheet').hidden`)
+	b.shot("sheet")
+	if got := b.eval(`(() => {
+		const inner = document.querySelector('#m-sheet-body .sode-preview__scroll'), body = document.getElementById('m-sheet-body');
+		return [inner.scrollHeight <= inner.clientHeight + 1, body.scrollHeight, body.clientHeight, document.documentElement.scrollWidth <= 320].join(' ');
+	})()`).(string); !strings.HasPrefix(got, "true ") || !strings.HasSuffix(got, " true") {
+		t.Errorf("the preview scrolls in a box of its own, or the page scrolls sideways: %s", got)
 	}
 	b.check()
 }

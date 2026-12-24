@@ -1,0 +1,1 @@
+- Fixed: On a small phone with a large Scale, the Confirm sheet shows what the destination has now and what it will get. The Not saved banner is less high.
