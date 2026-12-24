@@ -25,7 +25,7 @@ func (a *App) view(c *apiCtx) apiView {
 	return v
 }
 
-// viewOf is the view of a caller with rights rt: an API caller, or a page (pageTieRetry).
+// viewOf is the view of a caller with rights rt: an API caller, or a page.
 func (a *App) viewOf(rt config.Rights) apiView {
 	v := apiView{rights: rt, first: a.r().cfg.DefaultRouter().UID}
 	if a.firstUnit() != nil {
