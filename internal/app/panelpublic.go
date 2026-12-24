@@ -5,6 +5,7 @@ import (
 	"crypto/subtle"
 	"encoding/hex"
 	"net/http"
+	"net/netip"
 	"slices"
 	"sync"
 	"time"
@@ -35,12 +36,26 @@ func init() {
 
 func newPublicSecret() string { return newShapedSecret(publicKeyPrefix) }
 
+// addrShare is ip as the limits per address count it. A network gives one device a whole IPv6 /64, so that is one
+// address.
+func addrShare(ip string) string {
+	a, err := netip.ParseAddr(ip)
+	if err != nil {
+		return ip
+	}
+	if a = a.Unmap().WithZone(""); a.Is4() {
+		return a.String()
+	}
+	p, _ := a.Prefix(64)
+	return p.String()
+}
+
 // isPublicShape: a secret only newPublicSecret makes.
 func isPublicShape(secret string) bool { return hasShape(secret, publicKeyPrefix) }
 
 type publicRec struct {
 	keyRec
-	addr string // the address that asked, for the share of each address past the cap
+	addr string // the address that asked (addrShare), for the share of each address past the cap
 }
 
 // publicKeys holds the Public panels' keys in memory only. An unauthenticated request must not
@@ -73,6 +88,7 @@ func (s *publicKeys) noteEndedMu(hash string, expired bool) {
 // keys, so one busy address never costs another page its key. When several have the most, the asker is the one, else the
 // one with the oldest key.
 func (s *publicKeys) issue(o keyOwner, addr string, now time.Time) (string, apiKey, []apiKey) {
+	addr = addrShare(addr)
 	secret := newPublicSecret()
 	id := make([]byte, 6)
 	rand.Read(id)

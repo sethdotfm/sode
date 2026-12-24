@@ -129,3 +129,33 @@ func TestPublicStreamsAreCountedApart(t *testing.T) {
 		t.Fatalf("frame %+v", m)
 	}
 }
+
+func TestAnIPv6NetworkIsOneAddress(t *testing.T) {
+	for ip, want := range map[string]string{
+		"2001:db8:1:2::7": "2001:db8:1:2::/64", "2001:db8:1:2:ffff::1": "2001:db8:1:2::/64", "2001:db8:1:3::7": "2001:db8:1:3::/64",
+		"fe80::1%eth0": "fe80::/64", "10.0.0.1": "10.0.0.1", "::ffff:10.0.0.1": "10.0.0.1", "": "",
+	} {
+		if got := addrShare(ip); got != want {
+			t.Errorf("addrShare(%q) = %q, want %q", ip, got, want)
+		}
+	}
+	a, _ := monApp(t)
+	const id = "p-00000001"
+	for i := range monPublicMax {
+		if _, err := a.mon.beat(id, fmt.Sprintf("x%d", i), fmt.Sprintf("k%d", i), fmt.Sprintf("2001:db8::%x", i+1)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := a.mon.beat(id, "Lobby", "lobby-key", "10.0.0.2"); err != nil {
+		t.Errorf("one network holds every slot: %v", err)
+	}
+	var s publicKeys
+	o := keyOwner{Kind: actorClient, Name: "Panel p-00000001"}
+	_, page, _ := s.issue(o, "10.0.0.2", time.Now())
+	for i := range publicKeyMax {
+		s.issue(o, fmt.Sprintf("2001:db8::%x", i+1), time.Now())
+	}
+	if !s.alive(page.ID) {
+		t.Error("one network pushed out the key of another page")
+	}
+}

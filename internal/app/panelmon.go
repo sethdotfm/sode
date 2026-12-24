@@ -41,7 +41,7 @@ var errMonCap = errors.New("too many devices on this panel")
 type monInst struct {
 	device      string
 	pubKey      string                 // the Public key that named it; "" once any other caller used the name
-	pubAddr     string                 // the address of that key's page
+	pubAddr     string                 // the address of that key's page (addrShare)
 	heldStreams                        // seen is the last keepalive, stream open or stream close
 	lost        bool                   // a lost notice went out
 	streamed    bool                   // it held a stream and no keepalive has come since the last one closed
@@ -340,7 +340,7 @@ func (m *panelMon) openStream(id, device, pubKey string, who streamWho, cancel c
 
 // A device that was lost yields "back".
 func (m *panelMon) touchLocked(id, device, pubKey, addr string) (*monInst, *monEvent, error) {
-	now := m.now()
+	now, addr := m.now(), addrShare(addr)
 	k := strings.ToLower(device)
 	set := m.inst[id]
 	if set == nil {
