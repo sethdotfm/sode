@@ -81,6 +81,8 @@ type History struct {
 	// The file keeps the blank.
 	oldRouter func() string
 	onDrop    func(n int, last time.Time)
+
+	clearStep func() // a test seam: after each step of Clear on the disk
 }
 
 // first and next are the id of the oldest entry and the id that the next one gets. Caller holds mu.
@@ -552,8 +554,8 @@ func (h *History) Update(id int, fn func(*Entry)) (Entry, bool) {
 	return e, true
 }
 
-// Clear gives the number of entries it cleared. It empties the file first, so a file that cannot be written keeps its
-// entries here too.
+// Clear gives the number of entries it cleared. The next id goes to .base first, and the oldest entries go first. So a
+// kill at any step brings no old entry back after a newer one went, and gives no id again.
 func (h *History) Clear() (int, error) {
 	h.fileMu.Lock()
 	defer h.fileMu.Unlock()
@@ -561,25 +563,36 @@ func (h *History) Clear() (int, error) {
 	first, next := h.first(), h.next()
 	h.mu.Unlock()
 	if h.path != "" {
+		step := func() {
+			if h.clearStep != nil {
+				h.clearStep()
+			}
+		}
+		based := h.writeBase(next)
+		step()
+		if err := os.Remove(rotatedPath(h.path)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return 0, err
+		}
+		h.mu.Lock()
+		if h.old != nil { // the entries are gone, also when the next step fails
+			h.old.f.Close()
+			h.old = nil
+		}
+		h.mu.Unlock()
+		step()
 		if err := h.cur.f.Truncate(0); err != nil {
 			return 0, err
 		}
-		if err := os.Remove(rotatedPath(h.path)); err != nil && !errors.Is(err, fs.ErrNotExist) {
-			log.Printf("history: clear: %v", err)
-			if err := h.old.f.Truncate(0); err != nil {
-				log.Printf("history: clear: the older entries come back at a restart: %v", err)
-			}
+		step()
+		if based != nil { // a full disk has room now
+			based = h.writeBase(next)
 		}
-		// After the truncate, which makes room on a full disk.
-		if err := config.AtomicWrite(basePath(h.path), []byte(strconv.Itoa(next)+"\n")); err != nil {
-			log.Printf("history: clear: %v", err)
+		if based != nil {
+			log.Printf("history: clear: %v", based)
 		}
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if h.old != nil {
-		h.old.f.Close()
-	}
 	h.mem = slices.Clone(h.mem[len(h.mem)-(h.next()-next):]) // what came during the clear
 	h.saved, h.torn = 0, false
 	h.old, h.cur = nil, &histSeg{f: h.cur.f, first: next}
@@ -589,6 +602,10 @@ func (h *History) Clear() (int, error) {
 		}
 	}
 	return next - first, nil
+}
+
+func (h *History) writeBase(next int) error {
+	return config.AtomicWrite(basePath(h.path), []byte(strconv.Itoa(next)+"\n"))
 }
 
 // Page is n entries older than before (< 0 = newest), newest first. A page that ends inside a group runs to the end of

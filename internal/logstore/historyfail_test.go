@@ -3,6 +3,7 @@ package logstore
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -231,4 +232,35 @@ func TestHistoryIDsGoOnAfterClearAndRestart(t *testing.T) {
 		t.Fatalf("the first entry after a clear and a restart has id %d", e.ID)
 	}
 	wantIDs(t, openHist(t, path, HistoryCap), 13, 14)
+}
+
+// A kill at any step of Clear gives no id again, and brings back no entry without all the newer ones.
+func TestHistoryKilledClear(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "h.jsonl")
+	h := openHist(t, path, 4000)
+	for h.First() == 0 {
+		h.Append(&Entry{Dst: h.Len()})
+	}
+	first, next := h.First(), h.First()+h.Len()
+	cur := h.cur.first
+	var lens []int
+	h.clearStep = func() {
+		killed := filepath.Join(t.TempDir(), "h.jsonl")
+		for _, from := range []func(string) string{basePath, rotatedPath, func(p string) string { return p }} {
+			if b, err := os.ReadFile(from(path)); err == nil {
+				os.WriteFile(from(killed), b, 0o600)
+			}
+		}
+		k := openHist(t, killed, 4000)
+		lens = append(lens, k.Len())
+		if k.First()+k.Len() != next {
+			t.Errorf("step %d: the next id is %d, want %d", len(lens), k.First()+k.Len(), next)
+		}
+	}
+	if _, err := h.Clear(); err != nil {
+		t.Fatal(err)
+	}
+	if want := []int{next - first, next - cur, 0}; !slices.Equal(lens, want) {
+		t.Fatalf("entries after each step %v, want %v", lens, want)
+	}
 }
