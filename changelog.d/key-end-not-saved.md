@@ -1,0 +1,1 @@
+- Fixed: When Sode cannot save the end of an API key, for example on a full disk, the revoke says so. The key stops at once, and Sode tries to save again every 10 seconds.

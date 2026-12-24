@@ -17,7 +17,7 @@ Every message written to the router, captured at the wire, plus event rows (#139
     - The take rows (`take`, and the refusals of the rights pass).
     - `keyCreate`: Note names the key and its owner, says `assistant key`, and gives the expiry.
     - `myClientSave`: Note names the client and the parts that changed, never a scope or a Right.
-    - `keyRevoke`, `keyEnded` (owner changed or PIN changed) and `keyExpired` (By is Sode).
+    - `keyRevoke` (result `error` when the key ended but the files could not be saved), `keyEnded` (owner changed or PIN changed) and `keyExpired` (By is Sode).
     - `streamConnect` and `streamDisconnect` (Note says why when a key's end closed the stream).
     - `panelLost` and `panelBack` (By is Sode). A panel device closed its stream and 8 s passed, or missed its keepalive for more than 45 s, or returned. Note is the panel tag, then the seconds, and says when no device is left online. One row per change, never per keepalive.
     - `panelSetup` (Note is the panel tag).

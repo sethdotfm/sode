@@ -160,11 +160,20 @@ func (a *App) RevokeOwnKey(c *client, id string) (apiKey, error) {
 		return apiKey{}, err
 	}
 	me := userOwner(u)
-	if gone := a.keys.dropWhere(func(r keyRec) bool { return r.ID == id && r.Owner.is(me) }); len(gone) > 0 {
-		a.endStreams(gone, "key revoked")
-		return gone[0], nil
+	return a.revokeOne(func(r keyRec) bool { return r.ID == id && r.Owner.is(me) })
+}
+
+// revokeOne ends the one key that match gives. With errEndNotSaved the key has ended too.
+func (a *App) revokeOne(match func(keyRec) bool) (apiKey, error) {
+	gone, err := a.keys.dropSaved(match)
+	a.endStreams(gone, "key revoked")
+	if len(gone) > 0 {
+		return gone[0], err
 	}
-	return apiKey{}, errors.New("no such key")
+	if err == nil {
+		err = errors.New("no such key")
+	}
+	return apiKey{}, err
 }
 
 func (a *App) serveKeyRevoke(c *client, m *inMsg) {
@@ -174,12 +183,15 @@ func (a *App) serveKeyRevoke(c *client, m *inMsg) {
 }
 
 func (a *App) logKeyRevoked(act Actor, ks []apiKey, err error) {
-	if err != nil {
+	unsaved := errors.Is(err, errEndNotSaved)
+	if err != nil && !unsaved {
 		a.apiEvent(act, "keyRevoke", "refused", "", err)
 		return
 	}
 	for _, k := range ks {
-		a.apiEvent(act, "keyRevoke", "ok", fmt.Sprintf("key %q of %s", k.Name, k.Owner.Name), nil)
+		if k.ID != "" {
+			a.apiEvent(act, "keyRevoke", outcome(err), fmt.Sprintf("key %q of %s", k.Name, k.Owner.Name), err)
+		}
 	}
 }
 
@@ -237,9 +249,9 @@ func (a *App) RevokeKeys(c *client, match func(keyRec) bool) ([]apiKey, error) {
 	if err := a.guardSave(c, config.RoleAdministrator); err != nil {
 		return nil, err
 	}
-	gone := a.keys.dropWhere(match)
+	gone, err := a.keys.dropSaved(match)
 	a.endStreams(gone, "key revoked")
-	return gone, nil
+	return gone, err
 }
 
 func (a *App) serveKeyRevokeAny(c *client, m *inMsg) {
@@ -290,6 +302,7 @@ func (a *App) expireKeys(now time.Time) {
 	a.endSessionKeys()
 	// Public keys end often and quietly: a row each would bury the log.
 	a.endStreams(a.public.expire(now), "key expired")
+	a.keys.retry()
 	exp := a.keys.expire(now)
 	a.endStreams(exp, "key expired")
 	for _, k := range exp {

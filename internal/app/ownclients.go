@@ -201,15 +201,10 @@ func (a *App) RevokeOwnClientKey(c *client, id string) (apiKey, error) {
 		return apiKey{}, err
 	}
 	cfg := a.r().cfg
-	gone := a.keys.dropWhere(func(r keyRec) bool {
+	return a.revokeOne(func(r keyRec) bool {
 		_, mine := ownedBy(cfg, u.ID, r.Owner.Name)
 		return r.ID == id && r.Owner.Kind == actorClient && mine
 	})
-	if len(gone) == 0 {
-		return apiKey{}, errors.New("no such key")
-	}
-	a.endStreams(gone, "key revoked")
-	return gone[0], nil
 }
 
 func (a *App) serveMyClientSave(c *client, m *inMsg) {

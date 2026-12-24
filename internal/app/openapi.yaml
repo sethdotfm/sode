@@ -1794,7 +1794,9 @@ paths:
         An assistant key gets 403 `assistant_key_refused`.
         Scope `panelsmanage`, owner or Trusted, a user's key. Ends the named instance's key, any
         pending setup link for it and its open streams. The panel, its API client and the other
-        instances stay. Revoking an instance that has none is a 204 too.
+        instances stay. Revoking an instance that has none is a 204 too. 500 `internal` means that the
+        key does not work now, but Sode could not save the change, so the key can work again after a
+        restart. Sode tries to save again every 10 seconds.
       parameters:
         - { name: instance, in: query, required: true, schema: { type: string, maxLength: 40 }, description: "The instance's name, ignoring case" }
       responses:
