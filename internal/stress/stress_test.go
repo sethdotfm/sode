@@ -9,6 +9,7 @@ import (
 	"os"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -589,8 +590,9 @@ func TestStress(t *testing.T) {
 // slowTake is where a take is too slow for a person at a live show.
 const slowTake = time.Second
 
-// limit adds callers until something gives. A failed check there is a bug and fails the test. A slow take is the
-// limit, and that is what the step looks for.
+// limit adds callers until something gives: a check fails or a take is slow. A failed check fails the test. Read it,
+// as it can be a bug or the limit. SODE_STRESS_FROM=4 starts at four times the busy crew. SODE_STRESS_PACE=0 takes the
+// pace of the router away, so the limit is that of Sode and the machine.
 func limit(t *testing.T, bin string, o waveOpts) {
 	o.cuts, o.length = false, envDuration("SODE_STRESS_TIME", 40*time.Second)
 	// Else a step finds the cost of many PIN checks at once and not the cost of the takes. SODE_STRESS_ARRIVE=0 is that.
@@ -599,7 +601,11 @@ func limit(t *testing.T, bin string, o waveOpts) {
 	}
 	paced := os.Getenv("SODE_STRESS_PACE") != "0"
 	var rows []string
-	for _, x := range []float64{1, 1.5, 2, 3, 4, 6, 8} {
+	from, _ := strconv.ParseFloat(os.Getenv("SODE_STRESS_FROM"), 64)
+	for _, x := range []float64{1, 1.5, 2, 3, 4, 6, 8, 12} {
+		if x < from {
+			continue
+		}
 		s := o
 		s.people, s.agents = int(float64(o.people)*x), int(float64(o.agents)*x)
 		r := measure(t, bin, paced, 1, s)

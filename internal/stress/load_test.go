@@ -692,6 +692,10 @@ func (g *agent) take(ws []want) {
 		g.p.mu.Unlock()
 		start = first // the twin can be the one that ran
 	}
+	if st == http.StatusTooManyRequests { // no room in 200 tries: past the limit
+		g.p.count(g.p.codes, "gave up: "+errCode(st, b))
+		return
+	}
 	if !allowed(g.a, ws) {
 		g.p.count(g.p.tried, "outside Rights, "+g.a.door)
 		if code := errCode(st, b); st != http.StatusForbidden || code != "outside_rights" {
@@ -723,7 +727,7 @@ func (g *agent) undo() {
 	case st == http.StatusOK:
 		g.p.count(g.p.sent, g.a.by)
 		g.ran(g.a, "undo", start, b, nil, true)
-	case code == "nothing_to_do", code == "outside_rights":
+	case code == "nothing_to_do", code == "outside_rights", st == http.StatusTooManyRequests:
 		g.p.count(g.p.codes, "undo: "+code)
 	default:
 		g.p.problem("%s: undo: %d %s", g.a.by, st, b)
@@ -787,11 +791,15 @@ func (g *agent) askTake(ws []want) {
 	switch may := allowed(g.a, ws); {
 	case err != nil:
 		g.p.problem("%s: sode_take: %v", g.a.by, err)
+	case !may && code == "rate_limited":
+		g.p.count(g.p.codes, "gave up: "+code)
 	case !may:
 		g.p.count(g.p.tried, "outside Rights, assistant")
 		if code != "outside_rights" {
 			g.p.problem("RIGHTS: %s: a take outside its Rights got %q %s", g.a.by, code, b)
 		}
+	case code == "take_cap", code == "rate_limited": // no room in 200 tries: past the limit
+		g.p.count(g.p.codes, "gave up: "+code)
 	case code != "":
 		g.p.problem("%s: sode_take: %s", g.a.by, code)
 	default:
