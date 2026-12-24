@@ -30,8 +30,8 @@ func (a *App) readHello() helloPage {
 // holds mu.
 //
 // A hello replaces the History of a page. So when History changed after the read of p, p is read again here. An old p
-// takes the change away from the pages that got it, and a page that opens never gets it. History keeps its newest
-// entries in memory, so this read under mu does not wait for the disk.
+// takes the change away from the pages that got it, and a page that opens never gets it. History keeps its newest 64
+// entries in memory, also after a start. So this read under mu waits for the disk only for a Group that is longer.
 func (a *App) hello(p helloPage) []byte {
 	if p.gen != a.histGen.Load() {
 		p = a.readHello()

@@ -323,3 +323,22 @@ func TestHistoryFlushWaitsForASlowDisk(t *testing.T) {
 		t.Fatalf("a silent disk held Flush for %v", d)
 	}
 }
+
+// After a start, the page of a hello comes from memory.
+func TestHistoryNewestEntriesAreInMemoryAfterAStart(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "h.jsonl")
+	h := openHist(t, path, 12_000)
+	for i := range 200 { // the newest ones are in both files
+		h.Append(&Entry{Dst: i})
+	}
+	h = openHist(t, path, 12_000)
+	if n := len(h.cur.offs); n >= histTail {
+		t.Fatalf("%d entries in the newest file: the test needs both files", n)
+	}
+	h.old.f.Close()
+	h.cur.f.Close()
+	page, err := h.Page(-1, histTail)
+	if err != nil || len(page) != histTail || page[0].Dst != 199 || page[histTail-1].Dst != 200-histTail {
+		t.Fatalf("%d entries, %v", len(page), err)
+	}
+}

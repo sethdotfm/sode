@@ -155,8 +155,28 @@ func OpenHistoryCap(path string, capBytes int64) (*History, error) {
 		h.lost = n
 		h.write()
 	}
+	h.loadTail()
 	log.Printf("history: %s, %d entries", path, h.next()-h.first())
 	return h, nil
+}
+
+// loadTail puts the newest entries in memory, for the first hello after a start. A line with no entry is lostEntry.
+func (h *History) loadTail() {
+	if h.lost > 0 { // mem starts after the lost ids
+		return
+	}
+	var tail []Entry
+	for id := max(h.first(), h.next()-histTail); id < h.next(); id++ {
+		e, err := h.load(id)
+		if err != nil {
+			if !errors.Is(err, errLost) {
+				log.Printf("history: entry %d skipped: %v", id, err)
+			}
+			e = Entry{ID: lostEntry}
+		}
+		tail = append(tail, e)
+	}
+	h.mem, h.saved = tail, len(tail)
 }
 
 // openHistSeg: only the current file is created if missing and has a torn last line cut off.
@@ -750,6 +770,9 @@ var (
 // maxLost: a damaged .base file must not fill the disk with empty lines.
 const maxLost = 1_000_000
 
+// lostEntry is the ID in mem of a line that holds no entry.
+const lostEntry = -1
+
 // load reads entry id. It reads the file with no lock held.
 func (h *History) load(id int) (Entry, error) {
 	for {
@@ -764,6 +787,9 @@ func (h *History) load(id int) (Entry, error) {
 		}
 		if i := id - (h.next() - len(h.mem)); i >= 0 {
 			defer h.mu.Unlock()
+			if h.mem[i].ID == lostEntry {
+				return Entry{}, errLost
+			}
 			return h.mem[i].Clone(), nil
 		}
 		s := h.cur
