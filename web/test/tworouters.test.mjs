@@ -157,3 +157,31 @@ test('a folded Protect row does not say its actions when each had one destinatio
   const entries = [entry(2, 'bbb', -1, 5, 0, { protect: 'set' }), entry(1, 'aaa', -1, 5, 0, { protect: 'set' })];
   assert.equal(m.foldedNote({ folded: 2, entries }), '');
 });
+
+test('Copy this browser keeps the router of each preset end, tie line and filter set', async () => {
+  const { copyDoc, copyRows } = await import('../browsercopyrules.js');
+  const { browserValues } = await import('../exportcalls.js');
+  const items = [
+    { src: { router: 'bbb', n: 1, name: 'CAM B2' }, dsts: [{ router: 'bbb', n: 5, name: 'MON B6' }], levels: [1] },
+    { src: { router: 'aaa', n: 1, name: 'CAM A2' }, dsts: [{ router: 'bbb', n: 5, name: 'MON B6' }], levels: [1], ties: ['t1'] },
+  ];
+  store.set('sode-presets', JSON.stringify([{ id: 'p1', name: 'News B', items }]));
+  store.set('sode-filter-sets', JSON.stringify([{ id: 's1', name: 'B only', f: { router: 'bbb', src: '1-10' } }]));
+  const rows = copyRows(copyDoc(browserValues()));
+  assert.deepEqual(
+    rows.map((r) => [r.kind, r.id, r.name]),
+    [
+      ['filter', 's1', 'B only'],
+      ['preset', 'p1', 'News B'],
+    ],
+  );
+  assert.deepEqual(rows[0].f, { router: 'bbb', src: '1-10', dst: '', sode: true, ext: true, hidden: false });
+  assert.deepEqual(m.saved(rows[1]).items, items);
+  store.delete('sode-presets');
+  store.delete('sode-filter-sets');
+});
+
+test('a reference to a router that Sode does not have keeps its stored name', () => {
+  const items = [{ src: { router: 'gone', n: 1, name: 'Old Cam' }, dsts: [{ router: 'gone', n: 5, name: 'Old Mon' }], levels: [] }];
+  assert.deepEqual(m.saved(m.storedPreset({ name: 'Old', items })).items, items);
+});

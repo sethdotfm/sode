@@ -1,6 +1,6 @@
 // In memory items are numbers (UI levels, [] = default levels). The hidden id survives a rename, so the strip order names a preset by it.
 
-import { S, on, onMsg, emit, search, routerData, routerOfItem, srcItem, dstItem, numText } from './core.js';
+import { S, on, onMsg, emit, search, routerData, routerKnown, routerOfItem, srcItem, dstItem, numText } from './core.js';
 import { readJSON, writeJSON } from './store.js';
 import { profile, profileName } from './profile.js';
 import { itemNums, itemRefs, newPresetId, storedItemNums, across } from './presetref.js';
@@ -30,7 +30,9 @@ export const normPreset = (s, read = itemNums) => ({
 // A stored preset (server, profile, This browser, a file): a bare number is no reference.
 export const storedPreset = (s) => normPreset(s, storedItemNums);
 
+// '' for a router that Sode does not have now, so its references keep their stored names.
 const liveName = (kind, n, router) => {
+  if (!routerKnown(router)) return '';
   const rt = routerData(router);
   return (kind === 'src' ? rt.srcBy : rt.dstBy)?.get(n)?.name || '';
 };
