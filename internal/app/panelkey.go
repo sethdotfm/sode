@@ -156,6 +156,10 @@ func (m *panelMon) deviceOnline(id, device string) bool {
 func (m *panelMon) forgetDevice(id, device string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	m.forgetDeviceLocked(id, device)
+}
+
+func (m *panelMon) forgetDeviceLocked(id, device string) {
 	k := strings.ToLower(device)
 	if in := m.inst[id][k]; in != nil {
 		for _, c := range in.conns {

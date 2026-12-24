@@ -57,6 +57,7 @@ type apiStream struct {
 	send   chan []byte
 	detail bool   // the caller has the log scope: status frames carry address and err
 	panel  bool   // the key is a panel's own: its instances share it, so the caps differ
+	public bool   // the key is a Public page's: its streams have an address cap of their own
 	keyID  string // "" for a keyless Guest call
 	ip     string
 	owner  keyOwner           // who the key acts as, re-read on every config commit
@@ -133,13 +134,13 @@ func (a *App) apiStreamServe(w http.ResponseWriter, r *http.Request, cl *apiCtx)
 	if a.streams == nil {
 		a.streams = map[*apiStream]struct{}{}
 	}
-	st.panel = cl.Panel != ""
+	st.panel, st.public = cl.Panel != "", publicKeyID(cl) != ""
 	perKey, perAddr := 0, 0
 	for o := range a.streams {
 		if st.keyID != "" && o.keyID == st.keyID {
 			perKey++
 		}
-		if o.ip == st.ip && o.panel == st.panel {
+		if o.ip == st.ip && o.panel == st.panel && o.public == st.public {
 			perAddr++
 		}
 	}
@@ -148,7 +149,7 @@ func (a *App) apiStreamServe(w http.ResponseWriter, r *http.Request, cl *apiCtx)
 	keyMax, addrMax := apiStreamMaxPerKey, apiStreamMaxPerAddr
 	if st.panel {
 		addrMax = apiStreamMaxPanelPerAddr
-		if publicKeyID(cl) == "" { // a Public page holds a key of its own
+		if !st.public { // a Public page holds a key of its own
 			keyMax = apiStreamMaxPerPanelKey
 		}
 	}

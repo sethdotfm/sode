@@ -155,7 +155,7 @@ func (a *App) apiPanelKeepalive(w http.ResponseWriter, r *http.Request, cl *apiC
 	if !ok {
 		return
 	}
-	ev, err := a.mon.beat(p.ID, device, publicKeyID(cl))
+	ev, err := a.mon.beat(p.ID, device, publicKeyID(cl), cl.IP)
 	if err != nil {
 		apiFail(w, http.StatusConflict, "conflict", err.Error())
 		return

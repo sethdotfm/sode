@@ -1992,7 +1992,9 @@ paths:
         notice for the panel's watchers. It raises a second notice when it returns (see the
         `panelNotice` frame of the Sode socket in docs/api.md). Sode keeps devices in memory only
         and tells them apart by name, ignoring case. So two open panel pages that share a name are
-        one instance. A panel holds at most 100 devices (409 `conflict`). Deleting the panel, and
+        one instance. A panel holds at most 100 devices, and 50 more
+        for the pages of a Public panel (409 `conflict`). When those 50 are in use, a new page can
+        take the place of a lost device, or of a device at the address that has the most. Deleting the panel, and
         making, rotating or revoking its key, forgets its devices without a notice. A blank or
         missing `device` is 400 `bad_request` while the panel's `askInstanceName` is on. With it
         off, a blank `device` is an unnamed instance and Sode names it by the caller's address.

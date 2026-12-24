@@ -18,7 +18,7 @@ import (
 
 const (
 	publicKeyTTL = 15 * time.Minute
-	publicKeyMax = 64 // per panel; past it the asking address's oldest key ends, else the panel's oldest
+	publicKeyMax = 64 // per panel; past it the address with the most keys loses its oldest (issue)
 	// Asks per address per minute, whatever the id and the API rate limit. Twice the key cap, so a
 	// wall of tablets behind one address that all reopen at once still gets its keys.
 	publicAskMax = 2 * publicKeyMax
@@ -40,7 +40,7 @@ func isPublicShape(secret string) bool { return hasShape(secret, publicKeyPrefix
 
 type publicRec struct {
 	keyRec
-	addr string // the address that asked, so past the cap it loses its own key first
+	addr string // the address that asked, for the share of each address past the cap
 }
 
 // publicKeys holds the Public panels' keys in memory only. An unauthenticated request must not
@@ -69,7 +69,9 @@ func (s *publicKeys) noteEndedMu(hash string, expired bool) {
 	}
 }
 
-// issue returns the new key and any key it pushed out past the cap.
+// issue returns the new key and any key it pushed out past the cap. That is the oldest key of the address with the most
+// keys, so one busy address never costs another page its key. When several have the most, the asker is the one, else the
+// one with the oldest key.
 func (s *publicKeys) issue(o keyOwner, addr string, now time.Time) (string, apiKey, []apiKey) {
 	secret := newPublicSecret()
 	id := make([]byte, 6)
@@ -77,24 +79,22 @@ func (s *publicKeys) issue(o keyOwner, addr string, now time.Time) (string, apiK
 	k := apiKey{ID: hex.EncodeToString(id), Owner: o, Name: publicKeyName, Created: now.UTC(), Expires: now.Add(publicKeyTTL).UTC(), public: true}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	n, gone, own := 0, -1, -1
-	for i, r := range s.recs {
-		if !r.Owner.is(o) {
-			continue
-		}
-		n++
-		if gone < 0 {
-			gone = i
-		}
-		if own < 0 && r.addr == addr {
-			own = i
+	n, by := 0, map[string]int{}
+	for _, r := range s.recs {
+		if r.Owner.is(o) {
+			n++
+			by[r.addr]++
 		}
 	}
 	var out []apiKey
 	if n >= publicKeyMax {
-		if own >= 0 {
-			gone = own
+		busy := addr
+		for _, r := range s.recs {
+			if r.Owner.is(o) && by[r.addr] > by[busy] {
+				busy = r.addr
+			}
 		}
+		gone := slices.IndexFunc(s.recs, func(r publicRec) bool { return r.Owner.is(o) && r.addr == busy })
 		out = append(out, s.recs[gone].apiKey)
 		s.noteEndedMu(s.recs[gone].Hash, false)
 		s.recs = slices.Delete(s.recs, gone, gone+1)

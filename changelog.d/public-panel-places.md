@@ -1,0 +1,1 @@
+- Changed: Pages of a Public panel have 50 places of their own in the list of instances, so they never use the places of signed-in pages. When the places are full, a new page takes the place of a lost instance, or one of the address that has the most.
