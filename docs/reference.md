@@ -84,6 +84,8 @@ The Source and Destination filters above History and the **Filters** button (`/`
 | `/^DSM\d/` | names matching the regex (any case unless flags are given) |
 | `!65`, `!PIP`, `not 'PIP'` | excludes |
 
+With two or more routers, a number or a range needs a router. Pick it in **Router for number terms** in the Filters dialog. Terms for a name match on every router.
+
 Commas separate terms. A name matches if it fits any plain term and no `!` term. A filter of only `!` terms matches everything but those.
 
 **Globally hidden destinations** (Settings > History) uses the same language to hide noisy destinations, such as a shader's monitor, from everyone's History. Sode still records them.

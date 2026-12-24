@@ -1,6 +1,6 @@
 // History's filter, per browser (filters.js edits it), and the named filter sets. hidden: show Externals on the destinations that Settings hides.
 
-import { S, on, onMsg, emit, srcItem, dstItem, routerData } from './core.js';
+import { S, on, onMsg, emit, srcItem, dstItem, routerData, routerKnown } from './core.js';
 import { filterFn, entryAllows, stackAllows } from './filter.js';
 import { pref } from './device.js';
 import { profile, profileName } from './profile.js';
@@ -278,6 +278,8 @@ function followProfile() {
 
 export function filterSummary(f) {
   const parts = [];
+  if (f.router && S.routers.length > 1 && (f.src.trim() || f.dst.trim()))
+    parts.push(routerKnown(f.router) ? `Router ${routerData(f.router).prefix}` : 'A router that is not in Sode');
   if (f.src.trim()) parts.push(`Src: ${f.src.trim()}`);
   if (f.dst.trim()) parts.push(`Dst: ${f.dst.trim()}`);
   if (!f.sode) parts.push('No Sode takes');
