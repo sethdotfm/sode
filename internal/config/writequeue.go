@@ -19,7 +19,12 @@ type WriteQueue struct {
 
 // Do queues write and waits for its end, diskWait at most. False: the write goes on without the caller. Never call it
 // with App.mu held.
-func (w *WriteQueue) Do(write func()) bool {
+func (w *WriteQueue) Do(write func()) bool { return w.do(write, diskWait, false) }
+
+// Wait is Do with a limit of its own. It also waits after a slow write.
+func (w *WriteQueue) Wait(limit time.Duration, write func()) bool { return w.do(write, limit, true) }
+
+func (w *WriteQueue) do(write func(), limit time.Duration, always bool) bool {
 	done := make(chan struct{})
 	w.mu.Lock()
 	w.q = append(w.q, func() { defer close(done); write() })
@@ -29,10 +34,10 @@ func (w *WriteQueue) Do(write func()) bool {
 	}
 	late := w.late
 	w.mu.Unlock()
-	if late {
+	if late && !always {
 		return false
 	}
-	t := time.NewTimer(diskWait)
+	t := time.NewTimer(limit)
 	defer t.Stop()
 	select {
 	case <-done:

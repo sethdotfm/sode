@@ -264,3 +264,23 @@ func TestHistoryKilledClear(t *testing.T) {
 		t.Fatalf("entries after each step %v, want %v", lens, want)
 	}
 }
+
+// Flush waits for a slow disk, also after an earlier write took too long.
+func TestHistoryFlushWaitsForASlowDisk(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "h.jsonl")
+	h := openHist(t, path, HistoryCap)
+	h.fileMu.Lock()
+	h.Append(&Entry{Dst: 0})
+	h.Append(&Entry{Dst: 1})
+	time.AfterFunc(600*time.Millisecond, h.fileMu.Unlock)
+	h.Flush(20 * time.Second)
+	wantIDs(t, openHist(t, path, HistoryCap), 0, 2)
+
+	h.fileMu.Lock()
+	defer h.fileMu.Unlock()
+	start := time.Now()
+	h.Flush(300 * time.Millisecond)
+	if d := time.Since(start); d < 200*time.Millisecond || d > 10*time.Second {
+		t.Fatalf("a silent disk held Flush for %v", d)
+	}
+}

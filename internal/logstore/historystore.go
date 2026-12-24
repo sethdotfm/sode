@@ -223,8 +223,12 @@ func (h *History) write() error {
 	return h.failed
 }
 
-// Flush writes what waits, at the end of Sode.
-func (h *History) Flush() { h.write() }
+// Flush writes what waits, at the end of Sode. It waits for the disk, but no longer than limit.
+func (h *History) Flush(limit time.Duration) {
+	if h.path != "" {
+		h.disk.Wait(limit, h.save)
+	}
+}
 
 func (h *History) save() {
 	h.fileMu.Lock()

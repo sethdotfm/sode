@@ -319,11 +319,13 @@ func (a *App) Run(ctx context.Context) {
 	a.mu.Unlock()
 	wg.Add(1)
 	go func() { defer wg.Done(); a.logSent(link) }()
+	var stopAt time.Time
 	defer func() {
 		cut()
 		wg.Wait()
 		a.unitRuns.Wait()
-		a.hist.Flush()
+		// What the drain left of drainLimit, and a second at least. main waits a little longer than both.
+		a.hist.Flush(max(a.drainLimit-time.Since(stopAt), time.Second))
 		for _, u := range a.units() {
 			u.up.Stop()
 		}
@@ -338,6 +340,7 @@ func (a *App) Run(ctx context.Context) {
 		select {
 		case <-stopping:
 			stopping = nil
+			stopAt = time.Now()
 			drained = a.writes.close()
 			lt := time.NewTimer(a.drainLimit)
 			defer lt.Stop()
