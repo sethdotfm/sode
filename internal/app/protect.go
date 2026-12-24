@@ -497,7 +497,7 @@ func (a *App) setOne(r *runtime, u *routerUnit, ext *extTracker, c *caller, act 
 	if rec != nil && len(failed) > 0 {
 		next.By, next.User, next.Client, next.At = rec.By, rec.User, rec.Client, rec.At
 	}
-	a.protectDone(next, e)
+	a.protectDone(c, next, e)
 	return e
 }
 
@@ -546,7 +546,7 @@ func (a *App) clearOne(r *runtime, u *routerUnit, ext *extTracker, c *caller, ds
 		next = *rec
 	}
 	next.Levels = failed
-	a.protectDone(next, e)
+	a.protectDone(c, next, e)
 	return e
 }
 
@@ -652,12 +652,33 @@ func (a *App) clearSodeProtects(c *caller, only []string) (cleared int, still []
 	return cleared, still, per, nil
 }
 
+// What a failed write of protects.json means after a restart, for a Protect and for a Free Protect.
+const (
+	protectNotSaved = "Sode could not save its record of this Protect on disk. After a restart, Sode does not know who set it"
+	freeNotSaved    = "Sode could not save on disk that this Protect is free. After a restart, its old record is back"
+)
+
 // protectDone writes Sode's record, tells the pages, then writes the History entry. The pages get the new state
-// first, so the entry's row draws with its Undo right.
-func (a *App) protectDone(rec protectRec, e *logstore.Entry) {
+// first, so the entry's row draws with its Undo right. A failed write of the record leaves OK as it is, since the
+// router did what was asked. The entry's Err and a Communication Log row say that the record is not on disk.
+func (a *App) protectDone(c *caller, rec protectRec, e *logstore.Entry) {
 	if err := a.protects.put(rec); err != nil {
 		r := a.r()
 		log.Printf("protects: %s: %v", r.cfg.RouterName(r.routerOf(rec.Router)), err)
+		why, msg := "protect", protectNotSaved
+		if e.Protect == "clear" {
+			why, msg = "protectClear", freeNotSaved
+		}
+		if e.Err != "" {
+			e.Err += "; "
+		}
+		e.Err += msg
+		note := "destination " + a.dstLabelsOn(e.Router, e.Dst)[0]
+		if c.page == nil {
+			a.apiEvent(a.actingOf(c).Actor, why, "failed", note, errors.New(msg))
+		} else {
+			a.command(c.page, why, "failed", note, errors.New(msg))
+		}
 	}
 	a.mu.Lock()
 	a.broadcastProtectsMu(rec.Router)

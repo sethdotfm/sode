@@ -3497,7 +3497,7 @@ components:
         levels: { type: array, items: { type: integer }, description: Every level of the destination }
         failed: { type: array, items: { type: integer }, description: Levels the router did not confirm }
         still: { type: array, items: { type: integer }, description: "Levels that Sode still holds after a failed Protect (its rollback failed too) or a failed clear" }
-        error: { type: string }
+        error: { type: string, description: "Why it failed. With `ok` true, Sode could not save its record of the Protect on disk" }
         entry: { type: integer, description: The History entry id }
     Preset:
       type: object

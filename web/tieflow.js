@@ -282,6 +282,9 @@ function answer(f, m, text, at) {
       // A Protect that failed leaves the take a success (docs/tielines-design.md, Protect in a tie take).
       const bad = protectFailures(m.body.protects);
       if (bad) return showResult('warn', 'Success, Protect failed', `${text}. ${bad}`);
+      // The router has the Protect, but the server could not save its record (protectDone in protect.go).
+      const unsaved = (m.body.protects || []).find((p) => p.error);
+      if (unsaved) return showResult('warn', 'Success, Protect not saved', `${text}. ${unsaved.tieName || unsaved.tie}: ${unsaved.error}.`);
       return showResult('ok', 'Success', text);
     }
     const bad = rs.flatMap((r, i) => (r.result === 'failed' ? [`${f.routes[at[i]].label}: ${failedText(r)}`] : []));

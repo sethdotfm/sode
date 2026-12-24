@@ -237,5 +237,8 @@ test('a row result is neutral when freed, and says why when refused', () => {
   assert.deepEqual(rowResult(false, 'the router did not confirm.'), { ok: false, text: 'Not freed: the router did not confirm.' });
   assert.deepEqual(rowResult(false, ''), { ok: false, text: 'Not freed: refused.' });
   assert.equal(rowStatus(true, 'B.7 TX 2'), 'Protect freed: B.7 TX 2, every level.');
+  // Freed, but the server could not save its record.
+  assert.deepEqual(rowResult(true, 'not on disk.'), { ok: true, text: 'Protect freed. not on disk.' });
+  assert.equal(rowStatus(true, 'B.7 TX 2', 'not on disk.'), 'Protect freed: B.7 TX 2, every level. not on disk.');
   assert.equal(rowStatus(false, 'B.7 TX 2', 'refused.'), 'Free Protect failed: B.7 TX 2: refused.');
 });

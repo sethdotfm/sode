@@ -248,6 +248,39 @@ func TestProtectStopsAtRouterChange(t *testing.T) {
 	}
 }
 
+// The disk refuses protects.json. The router has the Protect, so the entry stays OK. The entry, the reply to the page and
+// the Communication Log say that the record is not saved.
+func TestProtectSaysThatItsRecordIsNotSaved(t *testing.T) {
+	a, f := protectApp(t)
+	a.protects.path = filepath.Join(t.TempDir(), "gone", "protects.json")
+	ana := signedClient(t, a, "Ana", "1234")
+	for _, set := range []bool{true, false} {
+		why, want := "protect", protectNotSaved
+		o := protectOutcome{}
+		if set {
+			o = a.protectSet(ana, 4, nil)
+		} else {
+			why, want = "protectClear", freeNotSaved
+			o = a.protectClear(ana, 4, nil, nil)
+		}
+		e := protEntry(t, o)
+		if !e.OK || e.Err != want || (len(f.holdsOn(4)) == 3) != set {
+			t.Fatalf("entry %+v, holds %v", e, f.holdsOn(4))
+		}
+		if m := protectReplyOf(4, o); !m.OK || m.Err != "" || m.Warn != want {
+			t.Errorf("reply %+v", m)
+		}
+		found := false
+		for len(a.evq) > 0 {
+			ev := <-a.evq
+			found = found || ev.Kind == kindCommand && ev.Why == why && ev.By == "Ana" && ev.Result == "failed" && ev.Err == want && strings.Contains(ev.Note, "MON 4")
+		}
+		if !found {
+			t.Errorf("no Communication Log row for %s", why)
+		}
+	}
+}
+
 func TestProtectRefusals(t *testing.T) {
 	a, f := protectApp(t)
 	bo := signedClient(t, a, "Bo", "567890")

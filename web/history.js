@@ -479,7 +479,7 @@ export function entryNote(e) {
   if (e.late?.length) parts.push(`${levelsPhrase(e.late, e.router)} confirmed late`);
   const why = failureGroups(e);
   if (why.length) parts.push(why.map((g) => `${levelsPhrase(g.levels, e.router)} ${g.text}`).join('; '));
-  else if (!e.ok && !e.ext && e.err) parts.push(e.err);
+  else if ((!e.ok || e.protect) && !e.ext && e.err) parts.push(e.err); // a Protect that worked can say that its record is not saved
   return parts.length ? el('span', 'bl-text-muted sode__hist-note', ` (${parts.join('; ')})`) : null;
 }
 
