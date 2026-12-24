@@ -217,3 +217,45 @@ test('the result of a take counts one number on two routers as two destinations'
   assert.equal(m.S.result.title, 'Success: 2 destinations');
   delete sock.send;
 });
+
+// A document whose nodes keep their text and their listeners.
+function withNodes(fn) {
+  const was = globalThis.document;
+  const make = () => {
+    const e = {
+      kids: [],
+      on: {},
+      dataset: {},
+      style: { setProperty() {}, removeProperty() {} },
+      setAttribute() {},
+      hasAttribute: () => false,
+      getAttribute: () => null,
+      addEventListener: (t, f) => (e.on[t] = f),
+      append: (...k) => e.kids.push(...k),
+      classList: { add() {}, toggle() {} },
+      querySelectorAll: () => [],
+      get text() {
+        return e.kids.map((k) => k?.text ?? String(k)).join('');
+      },
+      find: (f) => e.kids.flatMap((k) => (k?.find ? [...(f(k) ? [k] : []), ...k.find(f)] : [])),
+    };
+    return e;
+  };
+  globalThis.document = { createElement: make, createElementNS: make, createTextNode: (t) => t, createDocumentFragment: make, getElementById: () => null };
+  try {
+    return fn();
+  } finally {
+    globalThis.document = was;
+  }
+}
+
+test('the question of an Undo names the source on its own router', () => {
+  const ask = (plan) => withNodes(() => m.planSummary(plan)[0].text);
+  const b = entry(2, 'bbb', 1, 5, 0);
+  assert.equal(ask(m.undoPlan(b)), 'Undo the take of B.2 CAM B2 to Destination B.6 MON B6?');
+  assert.equal(ask(m.groupUndoPlan({ entries: [b, entry(1, 'aaa', 1, 5, 0)] })), 'Undo the take of 2 sources to 2 destinations?');
+  assert.match(ask(m.restorePlan(b, entry(1, 'bbb', 3, 5, 0))), /^Go back to B\.4 CAM B4 on Destination B\.6 MON B6/);
+  // A tie take asked for its typed source, not for the end of the tie line.
+  const tied = { ...b, origin: { router: 'aaa', n: 4, name: 'CAM A5' }, hops: [] };
+  assert.equal(ask(m.undoPlan(tied)), 'Undo the take of A.5 CAM A5 to Destination B.6 MON B6?');
+});

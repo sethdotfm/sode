@@ -433,17 +433,28 @@ function notLinked(plan) {
   return null;
 }
 
+// The source that the take of History entry e asked for. A tie take keeps it as its origin, on the router of that source.
+const takenSrc = (e) => (e.origin ? srcItem(e.origin.n, e.origin.name || '', e.origin.router) : srcItem(e.src, e.srcName, e.router));
+
 function planQuestion(plan) {
   const to = destPart(plan.items.map((i) => i.dst));
   if (plan.at) {
-    return el('div', null, 'Go back to ', strong(labelNode(srcItem(plan.at.src, plan.at.srcName))), ' on ', ...to, `, as at ${fmtClock(plan.at.time)}?`);
+    return el(
+      'div',
+      null,
+      'Go back to ',
+      strong(labelNode(srcItem(plan.at.src, plan.at.srcName, plan.at.router))),
+      ' on ',
+      ...to,
+      `, as at ${fmtClock(plan.at.time)}?`,
+    );
   }
   const stack = plan.items.length === 1 && plan.items[0].undo?.chain;
   if (stack) {
     return el('div', null, `Undo ${stack.length} changes on `, ...to, `, back to before ${fmtClock(stack[stack.length - 1].time)}?`);
   }
   if (plan.verb === 'undo') {
-    const srcs = uniqueEnds(plan.items.map((i) => srcItem(i.undo.src, i.undo.srcName)));
+    const srcs = uniqueEnds(plan.items.map((i) => takenSrc(i.undo)));
     return el('div', null, 'Undo the take of ', srcs.length === 1 ? strong(labelNode(srcs[0])) : `${srcs.length} sources`, ' to ', ...to, '?');
   }
   const srcs = uniqueEnds(plan.items.flatMap((i) => i.groups.map((g) => g.src)));
