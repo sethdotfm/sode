@@ -7,7 +7,7 @@
 | #1054 | 3 main page | running | fixes/main-page | brief in body; reviewed, fixed, PR open; left: Grid panel Confirms are not live; after #1053; merge conflict with two-routers in tworouters.test.mjs, both kept |
 | #1055 | 4 panels | running | fixes/panels | brief in body; reviewed, fixed, PR open |
 | #1056 | 5 takes | running | fixes/takes | brief in body; reviewed, fixed, PR open |
-| #1057 | 6 stores | running | fixes/stores | brief in body; after #1052 and #1053 |
+| #1057 | 6 stores | running | fixes/stores | brief in body; part 1 (logs) built, in review, part 2 (stores, imports) running; after #1052 and #1053 |
 | #1058 | 7 ci | running | fixes/ci | brief in body; when a slot is free |
 | #1059 | 8 rights | running | fixes/rights | brief in body; built, in review; after #1052 |
 | #885 | first run | merged | overnight/stress | in PR 1051, which waits for the owner |
