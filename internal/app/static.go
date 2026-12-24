@@ -74,8 +74,9 @@ func (s *staticFiles) build() string {
 
 var pageAsset = regexp.MustCompile(`(<(?:script|link)\b[^>]*? (?:src|href)=")([\w./-]+)"`)
 
-// versioned gives the page's scripts, styles and icons their addresses of this build.
-func (s *staticFiles) versioned(html []byte) []byte {
+// versioned gives the page's scripts, styles and icons their addresses of this build. dir is the page's folder below
+// the root ("." for the root, "manual" for the manual). The page's addresses are relative to it.
+func (s *staticFiles) versioned(html []byte, dir string) []byte {
 	build := s.build()
 	if build == "" {
 		return html
@@ -85,10 +86,14 @@ func (s *staticFiles) versioned(html []byte) []byte {
 		if !shellExts[path.Ext(string(p[2]))] {
 			return m
 		}
-		if _, err := fs.Stat(s.fsys, string(p[2])); err != nil {
+		name, up := path.Join(dir, string(p[2])), ""
+		if dir != "." {
+			up = strings.Repeat("../", strings.Count(dir, "/")+1)
+		}
+		if _, err := fs.Stat(s.fsys, name); err != nil {
 			return m
 		}
-		return []byte(string(p[1]) + buildPath + build + "/" + string(p[2]) + `"`)
+		return []byte(string(p[1]) + up + buildPath + build + "/" + name + `"`)
 	})
 }
 
@@ -126,7 +131,7 @@ func (s *staticFiles) get(name string) *staticFile {
 			return
 		}
 		if path.Ext(name) == ".html" {
-			b = s.versioned(b)
+			b = s.versioned(b, path.Dir(name))
 		}
 		sum := sha256.Sum256(b)
 		f.ok, f.body = true, b

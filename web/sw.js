@@ -1,5 +1,5 @@
-// The service worker: it keeps the app shell, so a main page or panel page that this device opened also opens while
-// Sode is down. The page then shows its own Offline state and connects when Sode answers (docs/agents/web-layout.md,
+// The service worker: it keeps the app shell. So a main page, panel page or manual page that this device opened also
+// opens while Sode is down. The page then shows its own Offline state and connects when Sode answers (docs/agents/web-layout.md,
 // Service worker). A classic script, not a module, so every browser with service workers runs it. Node tests run it
 // in a vm (test/sw.test.mjs).
 //
@@ -22,9 +22,10 @@ const FILES = `_b/${BUILD.split(' ').pop()}/`;
 function shellKind(path, method) {
   if (method !== 'GET') return '';
   if (path === '' || /^panels\/?$/.test(path) || /^panels\/[^/]+$/.test(path)) return 'page';
+  if (/^manual\/([\w-]+\.html)?$/.test(path)) return 'page';
   if (/^(api\/|ws$|healthz$|sw\.js$)/.test(path)) return '';
   if (path.startsWith(FILES)) return 'build';
-  if (/^vendor\/[\w./-]+$/.test(path) || /^[\w-]+\.(js|css|svg|png|woff2)$/.test(path)) return 'file';
+  if (/^vendor\/[\w./-]+$/.test(path) || /^manual\/img\/[\w-]+\.webp$/.test(path) || /^[\w-]+\.(js|css|svg|png|woff2)$/.test(path)) return 'file';
   return '';
 }
 

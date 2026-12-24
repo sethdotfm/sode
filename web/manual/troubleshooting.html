@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en" class="bl-scroll bl-scroll--lg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Troubleshooting - Sode manual</title>
+<meta name="color-scheme" content="light dark">
+<script src="../vendor/belay-ui/js/prefs.js"></script>
+<link rel="stylesheet" href="../vendor/belay-ui/fonts/belay.css">
+<link rel="stylesheet" href="../vendor/belay-ui/css/bl.tokens.css">
+<link rel="stylesheet" href="../vendor/belay-ui/css/bl.css">
+<link rel="stylesheet" href="manual.css">
+</head>
+<body>
+<header class="bl-toolbar sode-manual__bar">
+<span class="bl-toolbar__title">Sode manual</span>
+<a class="bl-btn bl-btn--ghost" id="manual-sode" href="../" hidden>Open Sode</a>
+<span class="bl-toolbar__spacer"></span>
+<button type="button" class="bl-btn sode-manual__pages" id="manual-pages" aria-expanded="false" aria-controls="manual-list">Pages</button>
+<div class="bl-menu-wrap sode-manual__find" id="manual-find" role="search">
+<input type="search" class="bl-input" id="manual-search" placeholder="Search the manual" aria-label="Search the manual" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="manual-found" aria-autocomplete="list">
+<div class="bl-menu bl-menu--end sode-manual__found" id="manual-found" role="listbox" aria-label="Matching pages" hidden></div>
+<p class="bl-menu bl-menu--end bl-hint sode-manual__none" id="manual-none" role="status" hidden>No match. Try fewer letters or another word.</p>
+</div>
+</header>
+<div class="sode-manual">
+<nav class="bl-tabs bl-tabs--vertical sode-manual__list" id="manual-list" aria-label="Pages">
+<a class="bl-tab" href="index.html"><span class="sode-manual__name">What Sode is</span></a>
+<a class="bl-tab" href="setup.html"><span class="sode-manual__name">First setup</span></a>
+<a class="bl-tab" href="take.html"><span class="sode-manual__name">Take a route</span></a>
+<a class="bl-tab" href="keyboard.html"><span class="sode-manual__name">Keyboard</span></a>
+<a class="bl-tab" href="levels.html"><span class="sode-manual__name">Levels</span></a>
+<a class="bl-tab" href="presets.html"><span class="sode-manual__name">Presets</span></a>
+<a class="bl-tab" href="protect.html"><span class="sode-manual__name">Protect</span></a>
+<a class="bl-tab" href="history.html"><span class="sode-manual__name">History and Undo</span></a>
+<a class="bl-tab" href="buttons-panels.html"><span class="sode-manual__name">Buttons panels</span></a>
+<a class="bl-tab" href="grid-panels.html"><span class="sode-manual__name">Grid panels</span></a>
+<a class="bl-tab" href="users.html"><span class="sode-manual__name">Users and locks</span></a>
+<a class="bl-tab" href="routers.html"><span class="sode-manual__name">Routers and tie lines</span></a>
+<a class="bl-tab" href="settings.html"><span class="sode-manual__name">Settings</span></a>
+<a class="bl-tab" href="logs.html"><span class="sode-manual__name">Logs and status</span></a>
+<a class="bl-tab" href="assistants.html"><span class="sode-manual__name">AI assistants and the API</span></a>
+<a class="bl-tab active" href="troubleshooting.html" aria-current="page"><span class="sode-manual__name">Troubleshooting</span></a>
+<a class="bl-tab" href="glossary.html"><span class="sode-manual__name">Glossary</span></a>
+</nav>
+<main class="sode-manual__text" id="manual-text">
+<h1>Troubleshooting</h1>
+<p>The text comes next. An LLM wrote it.</p>
+</main>
+</div>
+<footer class="sode-manual__foot"><p class="bl-hint">An LLM wrote this draft of the manual. If the manual and Sode do not agree, trust Sode.</p></footer>
+<script src="search.js"></script>
+<script src="manual.js"></script>
+</body>
+</html>
