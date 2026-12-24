@@ -37,6 +37,7 @@ export const WHY_LABEL = {
   historyNotSaved: 'History is not saved',
   historySaved: 'History is saved again',
   historyCap: 'Oldest History entries removed: over the size limit',
+  historyLost: 'History entries lost: too many waited for the disk',
   approvalRequest: 'Request approval',
   stepIn: 'Step in',
   stepOut: 'Step out',

@@ -27,6 +27,8 @@ const (
 	histTail = 64
 	// histSlow: a write that takes longer counts as a disk that does not answer.
 	histSlow = 10 * time.Second
+	// histWaiting entries can wait in memory for the disk. After that the oldest of them go, some at a time.
+	histWaiting = 50_000
 )
 
 // logFileMode: History, the sent log and the Settings saves log hold names, addresses and settings, so only Sode's user
@@ -74,7 +76,9 @@ type History struct {
 	mem      []Entry  // the newest entries, oldest first
 	saved    int      // how many of mem are in the file too; 0 while lost is not
 	lost     int      // ids after the file and before mem whose entries are gone. The file gets an empty line for each.
-	writing  bool     // mem[saved] is on its way to the file
+	writing  bool     // mem[saved], or the first lost id when it went meanwhile, is on its way to the file
+	queued   bool     // a save waits in disk that has not begun
+	waiting  int      // histWaiting, but in tests
 	changed  map[int]*Entry
 	failed   error     // of the last write; nil when it was good
 	failedAt time.Time // when that was
@@ -83,7 +87,7 @@ type History struct {
 	// answer for a blank UID. That is the one router, or blank with two or more routers, so the entry is on no router.
 	// The file keeps the blank.
 	oldRouter func() string
-	onDrop    func(n int, last time.Time)
+	onDrop    func(n int, last time.Time, lost bool)
 
 	clearStep func() // a test seam: after each step of Clear on the disk
 }
@@ -105,7 +109,7 @@ func basePath(path string) string { return path + ".base" }
 func OpenHistory(path string) (*History, error) { return OpenHistoryCap(path, HistoryCap) }
 
 func OpenHistoryCap(path string, capBytes int64) (*History, error) {
-	h := &History{path: path, half: capBytes / 2, cur: &histSeg{}, changed: map[int]*Entry{}}
+	h := &History{path: path, half: capBytes / 2, waiting: histWaiting, cur: &histSeg{}, changed: map[int]*Entry{}}
 	if path == "" {
 		return h, nil
 	}
@@ -228,8 +232,35 @@ func (h *History) Append(e *Entry) error {
 	h.waitingMu()
 	e.ID = h.next()
 	h.mem = append(h.mem, e.Clone())
+	n, last, tell := h.loseMu()
 	h.mu.Unlock()
+	if n > 0 {
+		log.Printf("history: too many entries wait for the disk, so the oldest %d of them are lost", n)
+		if tell != nil {
+			tell(n, last, true)
+		}
+	}
 	return h.write()
+}
+
+// loseMu takes out the oldest entries that wait for the disk when there are too many. A tenth goes at one time, so
+// there are few rows about it. Caller holds mu.
+func (h *History) loseMu() (n int, last time.Time, tell func(int, time.Time, bool)) {
+	if h.path == "" || len(h.mem)-h.saved <= h.waiting {
+		return 0, last, nil
+	}
+	n = max(h.waiting/10, 1)
+	last = h.mem[h.saved+n-1].Time
+	from := h.next() - len(h.mem) + h.saved
+	for id := range h.changed {
+		if id >= from && id < from+n {
+			delete(h.changed, id)
+		}
+	}
+	h.mem = slices.Clone(h.mem[h.saved+n:])
+	h.saved = 0
+	h.lost += n
+	return n, last, h.onDrop
 }
 
 // waitingMu starts the clock of a write that comes now. Caller holds mu.
@@ -244,7 +275,14 @@ func (h *History) write() error {
 	if h.path == "" {
 		return nil
 	}
-	h.disk.Do(h.save)
+	h.mu.Lock()
+	// While the disk does not answer, one waiting save is enough: it writes all that is new.
+	skip := h.queued && h.disk.Late()
+	h.queued = true
+	h.mu.Unlock()
+	if !skip {
+		h.disk.Do(h.save)
+	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	return h.failed
@@ -276,6 +314,9 @@ func (h *History) Flush(limit time.Duration) {
 func (h *History) save() {
 	h.fileMu.Lock()
 	defer h.fileMu.Unlock()
+	h.mu.Lock()
+	h.queued = false
+	h.mu.Unlock()
 	err := h.saveNew()
 	if err == nil {
 		err = h.saveChanged()
@@ -337,7 +378,11 @@ func (h *History) saveNew() error {
 		if err == nil {
 			h.cur.offs = append(h.cur.offs, h.cur.size)
 			h.cur.size += int64(len(b))
-			h.saved++
+			if h.lost > 0 { // loseMu took it out during the write, as the first of the lost ones
+				h.lost--
+			} else {
+				h.saved++
+			}
 			h.since = time.Now()
 		}
 		h.mu.Unlock()
@@ -410,7 +455,7 @@ func (h *History) rotate() error {
 	gone.f.Close()
 	log.Printf("history: over the size cap, so the oldest %d entries went", len(gone.offs))
 	if tell != nil {
-		tell(len(gone.offs), last.Time)
+		tell(len(gone.offs), last.Time, false)
 	}
 	return nil
 }
@@ -502,7 +547,7 @@ func rewriteSeg(path, temp string, s *histSeg, lines map[int]*Entry) (*histSeg, 
 // Retry writes again after a failed write, when every has passed since then.
 func (h *History) Retry(every time.Duration) {
 	h.mu.Lock()
-	due := h.failed != nil && time.Since(h.failedAt) >= every
+	due := h.failed != nil && !h.disk.Late() && time.Since(h.failedAt) >= every
 	if due {
 		h.failedAt = time.Now()
 	}
@@ -718,8 +763,9 @@ func (h *History) SetOldRouter(fn func() string) {
 }
 
 // OnDrop sets the function that hears of the entries that the size cap took out: the count, and the time of the newest
-// one. It runs during a write, so it must not call h.
-func (h *History) OnDrop(fn func(n int, last time.Time)) {
+// one. lost: they never reached the file, and went since too many waited for the disk. It can run during a write, so it
+// must not call h.
+func (h *History) OnDrop(fn func(n int, last time.Time, lost bool)) {
 	if h == nil {
 		return
 	}

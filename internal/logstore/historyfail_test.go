@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -142,7 +143,7 @@ func TestHistoryCapTellsWhatItDrops(t *testing.T) {
 	at := time.Date(2026, 1, 2, 3, 0, 0, 0, time.UTC)
 	dropped := 0
 	var last time.Time
-	h.OnDrop(func(n int, l time.Time) { dropped += n; last = l })
+	h.OnDrop(func(n int, l time.Time, _ bool) { dropped += n; last = l })
 	const all = 1000
 	for i := 0; i < all; i++ {
 		if err := h.Append(&Entry{Dst: i, Time: at.Add(time.Duration(i) * time.Minute)}); err != nil {
@@ -198,7 +199,7 @@ func TestHistoryBigOldFileStays(t *testing.T) {
 		h.Append(&Entry{Dst: i})
 	}
 	h2 := openHist(t, path, 2000)
-	h2.OnDrop(func(n int, _ time.Time) { t.Errorf("dropped %d", n) })
+	h2.OnDrop(func(n int, _ time.Time, _ bool) { t.Errorf("dropped %d", n) })
 	h2.Append(&Entry{Dst: 500})
 	wantIDs(t, h2, 0, 501)
 	wantIDs(t, openHist(t, path, 2000), 0, 501)
@@ -340,5 +341,100 @@ func TestHistoryNewestEntriesAreInMemoryAfterAStart(t *testing.T) {
 	page, err := h.Page(-1, histTail)
 	if err != nil || len(page) != histTail || page[0].Dst != 199 || page[histTail-1].Dst != 200-histTail {
 		t.Fatalf("%d entries, %v", len(page), err)
+	}
+}
+
+// A disk that stays silent does not fill the memory. The oldest entries that wait go, and OnDrop hears of them. The ids
+// of the rest stay as they are.
+func TestHistoryWaitingEntriesHaveALimit(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "h.jsonl")
+	h := openHist(t, path, HistoryCap)
+	h.waiting = 100
+	gone := 0
+	var last time.Time
+	h.OnDrop(func(n int, at time.Time, lost bool) {
+		gone += n
+		last = at
+		if !lost {
+			t.Error("reads as the size cap")
+		}
+	})
+	at := time.Date(2026, 1, 2, 3, 0, 0, 0, time.UTC)
+	add := func(from, to int) {
+		for i := from; i < to; i++ {
+			e := &Entry{Dst: i, Time: at.Add(time.Duration(i) * time.Second)}
+			if h.Append(e); e.ID != i {
+				t.Fatalf("entry %d has id %d", i, e.ID)
+			}
+		}
+	}
+	add(0, 5)
+	h.fileMu.Lock()
+	add(5, 300)
+	h.mu.Lock()
+	waiting, queued := len(h.mem)-h.saved, h.queued
+	h.mu.Unlock()
+	if waiting > 100 || !queued || gone < 195 || !last.Equal(at.Add(time.Duration(4+gone)*time.Second)) {
+		t.Fatalf("%d wait, %d went, the last at %v", waiting, gone, last)
+	}
+	if _, ok := h.Get(10); ok {
+		t.Fatal("entry 10 is still there")
+	}
+	h.fileMu.Unlock()
+	h.Flush(20 * time.Second)
+	add(300, 302)
+	for _, x := range []*History{h, openHist(t, path, HistoryCap)} {
+		page, err := x.Page(-1, 1000)
+		if err != nil || len(page) != 302-gone || x.Len() != 302 {
+			t.Fatalf("%d entries of %d, %d went, %v", len(page), x.Len(), gone, err)
+		}
+		for _, e := range page {
+			if e.ID != e.Dst || (e.ID >= 5 && e.ID < 5+gone) {
+				t.Fatalf("entry %+v", e)
+			}
+		}
+	}
+}
+
+// An entry can go while its own write is under way. It is then in the file after all, and the others keep their ids.
+func TestHistoryEntryGoesDuringItsWrite(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "h.jsonl")
+	h := openHist(t, path, 4000)
+	h.waiting = 3
+	next, lost := 0, 0
+	var mid atomic.Bool
+	done := make(chan struct{})
+	add := func() {
+		next++
+		h.Append(&Entry{Dst: next - 1})
+	}
+	h.OnDrop(func(n int, _ time.Time, gone bool) {
+		if gone {
+			lost += n
+		} else if !mid.Swap(true) { // the size cap, in the middle of the write of the newest entry
+			for range 6 {
+				add()
+			}
+			close(done)
+		}
+	})
+	for !mid.Load() {
+		add()
+	}
+	<-done
+	h.Flush(20 * time.Second)
+	if lost != 4 {
+		t.Fatalf("%d went", lost)
+	}
+	for _, x := range []*History{h, openHist(t, path, 4000)} {
+		page, _ := x.Page(-1, 1000)
+		if x.First()+x.Len() != next || len(page) != x.Len()-lost+1 {
+			t.Fatalf("%d entries of %d, next %d", len(page), x.Len(), next)
+		}
+		for _, e := range page {
+			if e.ID != e.Dst {
+				t.Fatalf("entry %d has the id of another: %+v", e.Dst, e)
+			}
+		}
 	}
 }

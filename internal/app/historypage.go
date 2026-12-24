@@ -50,9 +50,13 @@ func (a *App) tellUnsaved() {
 	}
 }
 
-// historyDropped writes the row that says what the size cap of History took out.
-func (a *App) historyDropped(n int, last time.Time) {
+// historyDropped writes the row that says what the size cap of History took out. lost: these entries waited for the
+// disk, and too many did.
+func (a *App) historyDropped(n int, last time.Time, lost bool) {
 	e := event(kindServer, "historyCap", "", "ok")
+	if lost {
+		e = event(kindServer, "historyLost", "", "error")
+	}
 	e.Note = fmt.Sprintf("%d %s, up to %s", n, plural(n, "entry", "entries"), last.UTC().Format("2006-01-02 15:04 UTC"))
 	a.logEvent(e)
 }

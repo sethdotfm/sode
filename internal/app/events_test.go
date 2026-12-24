@@ -338,4 +338,8 @@ func TestHistoryCapWritesARow(t *testing.T) {
 	if e := lastRow(t, a, "historyCap"); e.Kind != kindServer || e.Note != want {
 		t.Fatalf("row %+v, want note %q", e, want)
 	}
+	a.historyDropped(2, at, true)
+	if e := lastRow(t, a, "historyLost"); e.Result != "error" || e.Note != "2 entries, up to 2026-03-04 05:06 UTC" {
+		t.Fatalf("row %+v", e)
+	}
 }

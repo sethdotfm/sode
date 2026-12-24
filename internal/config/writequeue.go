@@ -24,6 +24,13 @@ func (w *WriteQueue) Do(write func()) bool { return w.do(write, diskWait, false)
 // Wait is Do with a limit of its own. It also waits after a slow write.
 func (w *WriteQueue) Wait(limit time.Duration, write func()) bool { return w.do(write, limit, true) }
 
+// Late: a write took too long, and the queue is not empty yet.
+func (w *WriteQueue) Late() bool {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.late
+}
+
 func (w *WriteQueue) do(write func(), limit time.Duration, always bool) bool {
 	done := make(chan struct{})
 	w.mu.Lock()
