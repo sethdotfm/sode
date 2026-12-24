@@ -68,7 +68,7 @@ func TestChromeRunPageHoldsNoMemory(t *testing.T) {
 	b.waitFor("the artwork decoded", artDecoded+` !== ''`)
 	t.Logf("artwork: %v", b.eval(artDecoded))
 	b.eval(`document.querySelector('.sode-panel__cell--destination').click()`)
-	b.waitFor("the viewed destination's source is ticked", `!!document.querySelector('.sode-panel__cell--source[data-s="current"] > svg use')`)
+	b.waitFor("the viewed destination's source is current", `!!document.querySelector('.sode-panel__cell--source[data-s="current"] > svg use')`)
 	b.waitFor("the tick and the icon draw", `document.querySelectorAll('.sode-panel__cell use').length > 0 && [...document.querySelectorAll('.sode-panel__cell use')].every((u) => u.getBBox().width > 0)`)
 	if ext := b.eval(`[...document.querySelectorAll('use')].map((u) => u.getAttribute('href')).filter((h) => !h.startsWith('#')).join(' ')`); ext != "" {
 		t.Errorf("a <use> points outside the page: %v", ext)

@@ -1,6 +1,6 @@
 // The panels page (/panels): a list on the left, the chosen panel on the right. Calls go over /api/v1
 // with the user's session key. The server decides what a user can see and change (canEdit).
-import { $, el, icon, on } from './core.js';
+import { $, el, icon, on, setTip } from './core.js';
 import { sizeText } from './gridmodel.js';
 import { sessionFetch, jsonCall, startSession, signInAgain, onSessionKey } from './sessionkey.js';
 import { paintOnline, paintOpenNow, openNow, watchBox, MON_POLL_MS } from './panelsmon.js';
@@ -8,8 +8,6 @@ import {
   groupPanels,
   actionsFor,
   deleteStep,
-  thumbCells,
-  gridThumb,
   gridSize,
   actsText,
   actsShort,
@@ -20,7 +18,7 @@ import {
   stepPanel,
   emptyText,
 } from './panelsrules.js';
-import { resultStep, mac, keyLabel } from './keys.js';
+import { resultStep, mac, keyLabel, ariaKeys } from './keys.js';
 import { openShare } from './panelshare.js';
 import { openPush } from './panelpush.js';
 import { artLeftOut, SIGN_IN_ENDED } from './panelrules.js';
@@ -32,13 +30,17 @@ import { layout, onLayout } from './layout.js';
 import { desktopOnly } from './desktoponly.js';
 import { statusBadge, panelStatus } from './brokenbadge.js';
 import { guardNext } from './pressguard.js';
+import { thumb } from './panelthumb.js';
+import { withChips, noMatchText } from './panelchips.js';
+import { chipRow, panelTags, holdHeight, letGo } from './panelchiprow.js';
 
 const DISARM_MS = 5000;
-const S = { panels: [], cur: '', armed: '', filter: '', me: '', trusted: false, loaded: false };
+const S = { panels: [], cur: '', stay: false, armed: '', filter: '', me: '', trusted: false, loaded: false };
 let disarm = 0;
 // The list belongs to the user who loaded it: a sign-out or another user clears it, and the next key loads again.
 let keyed = false;
 let shownFor = null;
+let chips = null;
 
 const say = (text) => {
   const n = $('panels-note');
@@ -48,43 +50,8 @@ const say = (text) => {
 
 const api = jsonCall(sessionFetch, { failed: (s) => `Sode answered ${s}` });
 
-function thumb(p, small) {
-  const box = el('div', `sode-ov__thumb${small ? ' sode-ov__thumb--sm' : ''}`);
-  box.setAttribute('aria-hidden', 'true');
-  const grid = isGridPanel(p);
-  const g = grid ? gridThumb(p, small ? 'medium' : 'large') : null;
-  const { rows, cols } = g || p;
-  box.style.gridTemplate = `repeat(${rows}, minmax(0, 1fr)) / repeat(${cols}, minmax(0, 1fr))`;
-  box.style.aspectRatio = `${cols} / ${rows}`;
-  // A list picture is never higher than --sode-ov-thumb-h, so every row has one height.
-  if (small && !grid) box.style.width = `min(6rem, var(--sode-ov-thumb-h) * ${cols} / ${rows})`;
-  if (grid) {
-    box.classList.add('sode-ov__thumb--grid');
-    box.dataset.size = g.size;
-  }
-  for (let r = 1; r <= rows; r++) {
-    for (let c = 1; c <= cols; c++) {
-      if (grid && r === 1 && c === 1) continue;
-      const i = el('i');
-      i.style.gridArea = `${r} / ${c}`;
-      box.append(i);
-    }
-  }
-  for (const c of g ? g.cells : thumbCells(p)) {
-    const i = el('i', `sode-ov__k-${c.kind}`);
-    i.style.gridArea = `${c.r} / ${c.c} / span ${c.rs} / span ${c.cs}`;
-    box.append(i);
-  }
-  // A Grid panel's counts are tiles in its two bars. A Buttons panel's size is the caption under the large picture only.
-  for (const t of g ? g.tiles : []) {
-    const i = el('i', `sode-ov__k-${t.kind} sode-ov__tile sode-ov__tile--${t.kind}${t.half ? ' sode-ov__tile--half' : ''}`, t.label);
-    i.style.gridArea = `${t.r} / ${t.c} / span ${t.rs} / span ${t.cs}`;
-    box.append(i);
-  }
-  return box;
-}
-
-const shownIds = () => groupPanels(S.panels, S.me, S.trusted, S.filter).flatMap((g) => g.panels.map((p) => p.id));
+const groups = () => groupPanels(withChips(S.panels, chips.pressed()), S.me, S.trusted, S.filter);
+const shownIds = () => groups().flatMap((g) => g.panels.map((p) => p.id));
 
 const mine = (p) => p.owner.toLowerCase() === S.me.toLowerCase();
 const owner = (p) => (mine(p) ? 'You' : p.owner);
@@ -111,17 +78,18 @@ function row(p) {
   return b;
 }
 
-function list(groups) {
+function list() {
   const nav = $('panels-list');
+  const all = groups();
   nav.replaceChildren();
-  for (const g of groups) {
+  for (const g of all) {
     nav.append(el('h2', 'bl-label sode-ov__group', g.title));
     for (const p of g.panels) nav.append(row(p));
   }
-  if (groups.length) return;
-  const text = emptyText(S.loaded, S.panels.length > 0, S.filter);
+  if (all.length) return;
+  const text = S.panels.length ? noMatchText(S.filter, chips.pressed()) : emptyText(S.loaded);
   if (!text) return;
-  // The kit's empty state: its words, and Clear under them for a Find with no hits.
+  // The kit's empty state: its words, and Clear under them for a Find or chips with no hits.
   const empty = el('div', 'bl-empty sode-ov__empty', el('p', 'bl-empty__msg', text));
   if (S.loaded && S.panels.length) {
     const clear = el('button', 'bl-btn', 'Clear');
@@ -131,6 +99,7 @@ function list(groups) {
       const find = $('panels-find');
       find.value = '';
       S.filter = '';
+      chips.clear();
       draw();
       find.focus();
     });
@@ -150,7 +119,10 @@ function button(label, ico, cls, act, id) {
 function link(label, ico, cls, href, key) {
   const a = el('a', `bl-btn ${cls}`.trim(), icon(ico), ` ${label}`);
   a.href = href;
-  if (key) a.append(el('kbd', 'sode-ov__kbd', key));
+  if (key) {
+    setTip(a, `${label} (${keyLabel(key)})`);
+    a.setAttribute('aria-keyshortcuts', ariaKeys(key));
+  }
   return a;
 }
 
@@ -162,8 +134,8 @@ function detail(p) {
   const phone = layout() === 'phone';
   const acts = phone ? [] : actionsFor(p);
   const main = el('div', 'sode-ov__acts-main');
-  main.append(link('Launch', 'play', '', launchHref(p.id), keyLabel('mod+enter')));
-  if (acts.includes('edit')) main.append(link('Edit', 'pencil', '', editHref(p.id), keyLabel('mod+e')));
+  main.append(link('Launch', 'play', '', launchHref(p.id), 'mod+enter'));
+  if (acts.includes('edit')) main.append(link('Edit', 'pencil', '', editHref(p.id), 'mod+e'));
   if (acts.includes('copy')) main.append(button('Save a copy', 'copy', '', 'copy', p.id));
   if (acts.includes('delete')) {
     const armed = S.armed === p.id;
@@ -190,7 +162,7 @@ function detail(p) {
     el(
       'div',
       'sode-ov__big',
-      el('div', '', thumb(p), el('p', 'bl-hint', isGridPanel(p) ? gridSize(p) : sizeText(p.rows, p.cols))),
+      el('div', '', thumb(p), el('p', 'bl-hint', isGridPanel(p) ? gridSize(p) : sizeText(p.rows, p.cols)), panelTags(p)),
       el(
         'div',
         'sode-ov__pane',
@@ -206,12 +178,12 @@ function detail(p) {
 
 function draw() {
   $('panels-new').hidden = layout() === 'phone';
-  const groups = groupPanels(S.panels, S.me, S.trusted, S.filter);
-  const shown = groups.flatMap((g) => g.panels);
-  if (!shown.some((p) => p.id === S.cur)) S.cur = shown[0]?.id || '';
-  list(groups);
+  chips.show(S.panels);
+  const ids = shownIds();
+  if (!(S.stay && S.panels.some((p) => p.id === S.cur)) && !ids.includes(S.cur)) S.cur = ids[0] || '';
+  list();
   const act = document.activeElement?.closest('#panels-detail [data-act]')?.dataset.act;
-  detail(shown.find((p) => p.id === S.cur));
+  detail(S.panels.find((p) => p.id === S.cur));
   if (act) $('panels-detail').querySelector(`[data-act="${act}"]`)?.focus();
   paintOnline(S.panels);
 }
@@ -362,11 +334,35 @@ async function act(kind, id, e) {
   }
 }
 
+// A pick or a Find word chooses the open panel again. A chip press does not: it leaves the open panel and its buttons as they
+// are, also when the list no longer has that panel.
+function choose(id) {
+  S.cur = id;
+  S.stay = false;
+  S.armed = '';
+  draw();
+}
+
+// From a panel that the list does not have, a step goes to the first one.
+function move(step) {
+  const ids = shownIds();
+  choose(ids.includes(S.cur) ? stepPanel(ids, S.cur, step) : ids[0] || S.cur);
+  document.querySelector('.sode-ov__item[aria-current="true"]')?.scrollIntoView({ block: 'nearest' });
+}
+
 export function runPanelsList() {
+  chips = chipRow($('panels-chips'), () => {
+    S.stay = true;
+    holdHeight($('panels-list'));
+    list();
+    paintOnline(S.panels);
+  });
   $('panels-new').hidden = layout() === 'phone';
   $('panels-signin').addEventListener('click', signInAgain);
   $('panels-find').addEventListener('input', (e) => {
     S.filter = e.target.value;
+    S.stay = false;
+    letGo($('panels-list'));
     draw();
   });
   $('panels-find').addEventListener('keydown', (e) => {
@@ -374,13 +370,11 @@ export function runPanelsList() {
     const step = resultStep(e, ids.length > 0);
     if (step) {
       e.preventDefault();
-      S.cur = stepPanel(ids, S.cur, step);
-      S.armed = '';
-      draw();
-      document.querySelector('.sode-ov__item[aria-current="true"]')?.scrollIntoView({ block: 'nearest' });
+      move(step);
     } else if (e.key === 'Enter' && ids.length) {
       // The highlighted panel is already the chosen one; Enter hands the keyboard to Launch, so the next Enter opens it.
       e.preventDefault();
+      if (!ids.includes(S.cur)) choose(ids[0]);
       document.querySelector('#panels-detail a[href]')?.focus();
     }
   });
@@ -390,13 +384,8 @@ export function runPanelsList() {
     const what = listKey(e, mac);
     if (!what) return;
     if (what === 'next' || what === 'prev') {
-      const ids = shownIds();
       e.preventDefault();
-      S.cur = stepPanel(ids, S.cur, what === 'next' ? 1 : -1);
-      S.armed = '';
-      draw();
-      document.querySelector('.sode-ov__item[aria-current="true"]')?.scrollIntoView({ block: 'nearest' });
-      return;
+      return move(what === 'next' ? 1 : -1);
     }
     const p = S.panels.find((x) => x.id === S.cur);
     if (!p || (what === 'edit' && (layout() === 'phone' || !actionsFor(p).includes('edit')))) return;
@@ -408,11 +397,7 @@ export function runPanelsList() {
   });
   document.querySelector('.sode-ov').addEventListener('click', (e) => {
     const pick = e.target.closest('[data-id].sode-ov__item');
-    if (pick) {
-      S.cur = pick.dataset.id;
-      S.armed = '';
-      return draw();
-    }
+    if (pick) return choose(pick.dataset.id);
     const b = e.target.closest('[data-act]');
     if (b) act(b.dataset.act, b.dataset.id, e);
   });

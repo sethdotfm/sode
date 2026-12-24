@@ -113,13 +113,16 @@ type Panel struct {
 	Moved  []config.Missing `yaml:"moved,omitempty" json:"moved,omitempty"`
 	// TieLines is the tie line setting (panelties.go). It is not part of the layout.
 	TieLines *PanelTies `yaml:"tieLines,omitempty" json:"tieLines,omitempty"`
+	// HideFromDirectory leaves a Public panel out of /panels/public (paneldirectory.go). It goes with acts, not with the
+	// layout, so a Push cannot list a hidden panel. Stored as true or not at all. As sent, nil is a body without it.
+	HideFromDirectory *bool `yaml:"hideFromDirectory,omitempty" json:"hideFromDirectory,omitempty"`
 
 	Extra map[string]any `yaml:",inline" json:"-"`
 }
 
 // panelKnown are the JSON names the struct owns plus every output-only field a read adds (panelOut, monFields,
 // apiPanelRead). So a client that echoes a read back does not plant one in Extra. Keep in step with those.
-var panelKnown = []string{"id", "name", "type", "sources", "destinations", "owner", "acts", "client", "slug", "share", "rows", "cols", "pages", "cells", "settings", "art", "rev", "broken", "moved", "canEdit", "clientRights", "hasKey", "clientNetworks", "online", "watching", "instances", "artDefaults", "keyless", "instancesOnline", "instancesKnown", "hiddenInstances", "watchingInstances", "rights", "artSkipped", "confirm", "tieLines"}
+var panelKnown = []string{"id", "name", "type", "sources", "destinations", "owner", "acts", "client", "slug", "share", "rows", "cols", "pages", "cells", "settings", "art", "rev", "broken", "moved", "canEdit", "clientRights", "hasKey", "clientNetworks", "online", "watching", "instances", "artDefaults", "keyless", "instancesOnline", "instancesKnown", "hiddenInstances", "watchingInstances", "rights", "artSkipped", "confirm", "tieLines", "hideFromDirectory"}
 
 // extraOwnFields is extra without panelKnown names: old files, checkpoints and sets can hold one.
 // A copy, since a stored panel can share extra.
@@ -184,6 +187,9 @@ func (p *Panel) normalize() {
 	}
 	if p.Settings == nil {
 		p.Settings = map[string]any{}
+	}
+	if !p.hidden() {
+		p.HideFromDirectory = nil
 	}
 	if p.Type == panelTypeGrid {
 		p.normalGrid()
@@ -261,10 +267,15 @@ func actsHasClient(acts string) bool {
 	return acts == panelActsAPI || acts == panelActsBoth || acts == panelActsPublic
 }
 
-// validPanelSlug leaves out "editor" (its own page) and anything shaped like an id, so a slug never shadows either.
+// panelPageNames are the pages beside /panels/<slug>. Keep in step with PAGE_NAMES in web/slugrules.js.
+var panelPageNames = []string{"editor", panelDirectoryPage}
+
+// validPanelSlug leaves out panelPageNames and anything shaped like an id, so a slug never shadows either.
 func validPanelSlug(s string) bool {
-	return len(s) <= 32 && panelSlugRe.MatchString(s) && s != "editor" && !validPanelID(s)
+	return len(s) <= 32 && panelSlugRe.MatchString(s) && !slices.Contains(panelPageNames, s) && !validPanelID(s)
 }
+
+func (p Panel) hidden() bool { return p.HideFromDirectory != nil && *p.HideFromDirectory }
 
 func (s *panelStore) slugTakenLocked(slug, id string) bool {
 	if slug == "" {
@@ -359,6 +370,11 @@ func loadPanels(cfgPath string) *panelStore {
 			s.problem("%s: artwork id %q is not valid, so it was dropped", path, a.ID)
 			return true
 		})
+		// A slug from before the directory had this address. The panel still opens by its id.
+		if p.Slug == panelDirectoryPage {
+			s.problem("%s: %q is now the address of the public directory, so this short name was dropped; use /panels/%s", path, p.Slug, id)
+			p.Slug = ""
+		}
 		if p.Slug != "" && (!validPanelSlug(p.Slug) || slugSeen[p.Slug]) {
 			s.problem("%s: short name %q is not valid or is used by an earlier panel, so it was dropped", path, p.Slug)
 			p.Slug = ""

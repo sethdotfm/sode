@@ -46,7 +46,7 @@ func TestChromeServiceWorkerOpensWithSodeDown(t *testing.T) {
 	b.open(base + "/panels/" + id + "?instance=Hall#key=" + strings.TrimPrefix(secret, keyPrefix))
 	const cell = `document.querySelectorAll('.sode-panel__cell').length >= 1`
 	b.waitFor("the panel page runs", cell+` && document.getElementById('panel-offline').hidden`)
-	b.waitFor("the service worker has the page and its files", `navigator.serviceWorker.controller !== null && caches.match(location.pathname).then((r) => !!r) && caches.match('panelpage.js').then((r) => !!r)`)
+	b.waitFor("the service worker has the page and its files", `navigator.serviceWorker.controller !== null && caches.match(location.pathname).then((r) => !!r) && caches.match(document.querySelector('script[type=module]').src).then((r) => !!r)`)
 	b.open(base + "/")
 	b.waitFor("the main page runs", `document.documentElement.dataset.conn === 'up'`)
 	b.waitFor("the service worker has the main page", `caches.match('./').then((r) => !!r)`)

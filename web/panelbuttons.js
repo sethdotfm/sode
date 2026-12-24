@@ -1,7 +1,7 @@
 // The Buttons panel body of a panel run (panelrun.js): cells, the state model, the Undo cell and the hold guard.
 // ctx is the run's adapter: { ui, art, embedded, page, id, call, callJSON, post, poll, ready, instance, touched }.
 import { showNote } from './core.js';
-import { envFrom, namesFrom, drawnCells, errorText, undoneText, undoMoved, downPlaces, cellDown, routersDownText } from './panelrules.js';
+import { envFrom, namesFrom, NO_NAMES, drawnCells, errorText, undoneText, undoMoved, downPlaces, cellDown, routersDownText } from './panelrules.js';
 import {
   createState,
   pressDestination,
@@ -12,6 +12,7 @@ import {
   startTake,
   startInstant,
   finishTake,
+  RESULT_MS,
   failTake,
   pressUndo,
   finishUndo,
@@ -76,6 +77,7 @@ export function buttonsBody(ctx, first) {
   let presets = {};
   // The take this instance's Undo cell would undo (GET /panels/<id>/undo), asked for only while a Page has the cell.
   let undoNext;
+  let resultTimer = 0;
   let undoCells = hasUndo(panel);
   // A take across routers that waits for its second Take (askTies): the staged routes it was asked for, and its plan.
   let tieAsk = null; // { key, plan }
@@ -163,6 +165,9 @@ export function buttonsBody(ctx, first) {
       // Read st after the await: presses made while the POST is out change it.
       const reply = await ctx.post(path, body);
       st = finish(st, reply || {}, Date.now());
+      // The page paints each second, so the Result would go up to a second late.
+      clearTimeout(resultTimer);
+      resultTimer = setTimeout(render, RESULT_MS + 20);
       // History moved, so the old answer names an older take; Undo greys until askUndo answers.
       undoNext = undefined;
     } catch (e) {
@@ -252,6 +257,8 @@ export function buttonsBody(ctx, first) {
       // Each ask walks History, so none runs on a timer; it is possible that History moved while Sode was out of reach.
       if (undoMoved(was, env, undoNext) || first) askUndo();
     },
+    // The first names read failed: numbers, not blank cells.
+    noNames: () => (names = namesFrom(NO_NAMES)),
     pending: () => ({ staged: st.staged.length > 0, busy: st.busy }),
     // A newer saved copy: rebuild the grid and the state from it, and keep the viewed destination.
     apply(p) {
@@ -272,6 +279,7 @@ export function buttonsBody(ctx, first) {
     },
     stop() {
       stopped = true;
+      clearTimeout(resultTimer);
       clearTimeout(holdTimer);
       stopLayout();
       bars?.stop();

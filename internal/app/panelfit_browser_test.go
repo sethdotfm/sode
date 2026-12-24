@@ -67,7 +67,7 @@ func TestChromePanelFullWidthFits(t *testing.T) {
 		b.shot(fmt.Sprintf("square-%dx%d", s[0], s[1]))
 		b.waitFor(at+": no page scroll", noScroll)
 		b.waitFor(at+": the grid is centred and narrower than the page", `(() => { const f = `+frame+`; return f.g.right - f.g.left < f.r - f.l - 10 && Math.abs((f.g.left - f.l) - (f.r - f.g.right)) < 1; })()`)
-		b.waitFor(at+": the header's last button ends where the grid ends", `(() => { const f = `+frame+`; const n = [...document.querySelectorAll('.sode-panels__head button')].filter((x) => x.offsetParent).at(-1); return !!n && Math.abs(n.getBoundingClientRect().right - f.g.right) < 1; })()`)
+		b.waitFor(at+": the header's last button is at the window's end", `(() => { const f = `+frame+`; const n = [...document.querySelectorAll('.sode-panels__head button')].filter((x) => x.offsetParent).at(-1); return !!n && innerWidth - n.getBoundingClientRect().right < 20; })()`)
 	}
 
 	sizeTo(b, 1920, 1080)
@@ -84,8 +84,8 @@ func TestChromePanelFullWidthFits(t *testing.T) {
 	b.check()
 }
 
-// The panel title is on the Lock chip's centre line. In Full width it clears the chip by one space-4. In Normal width it
-// starts on the grid's left edge when the chip is outside the page's column.
+// The header is arranged as Home's: the Panels link, then the Lock bar, from the window's left edge. The names are in the
+// middle of the window, in each width, and the row is on one center line.
 func TestChromePanelTitleLine(t *testing.T) {
 	b := startBrowser(t)
 	sim := startSim(t)
@@ -105,24 +105,29 @@ func TestChromePanelTitleLine(t *testing.T) {
 	b.waitFor("full width", `!!document.querySelector('.sode-panels--full') && !!document.querySelector('.sode-lock__who')?.offsetWidth && `+settled)
 	b.shot("full")
 	b.sameMiddle("the title is on the chip's centre line", ".sode-lock__who-bar", "#panel-title")
-	// --sode-who-w is the chip's width rounded up, so the gap is space-4 plus less than 1 px.
-	x := b.boxes(".sode-lock__who", "#panel-title")
-	if gap, want := x[1].Left-x[0].Right, b.tokenPx("#panel-title", "--bl-space-4"); gap < want-layoutTol || gap > want+1 {
-		t.Errorf("the title is %.2f px from the chip, want %.2f", gap, want)
+	b.eval(`(() => { const i = document.getElementById('panel-device-name'); i.value = 'Desk'; i.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('#panel-device button').click(); return true; })()`)
+	b.waitFor("the instance name shows", `!!document.querySelector('#panel-instance button') && `+settled)
+	arranged := func(at string) {
+		b.sameMiddle(at+": the row is on one center line", "#panel-title", "#panel-home a", ".sode-lock__who-bar", "#panel-full")
+		b.waitFor(at+": one text size and one base line for the labels and names", `(() => {
+			const all = ['.sode-panels__tag', '#panel-title', '#panel-instance strong', '.sode-lock__who-name'].map((s) => document.querySelector(s));
+			const base = all.map((e) => { const m = document.createElement('span'); m.style.cssText = 'display:inline-block;width:0;height:0'; e.append(m); const y = m.getBoundingClientRect().bottom; m.remove(); return y; });
+			return new Set(all.map((e) => getComputedStyle(e).fontSize)).size === 1 && Math.max(...base) - Math.min(...base) < 0.6; })()`)
+		b.waitFor(at+": the names are in the middle of the window", `(() => { const l = document.querySelector('.sode-panels__tag').getBoundingClientRect().left, r = document.querySelector('#panel-instance svg').getBoundingClientRect().right; return Math.abs((l + r) / 2 - innerWidth / 2) < 4; })()`)
+		x := b.boxes("#panel-home", ".sode-lock__who")
+		if edge, gap := b.tokenPx("#panel-title", "--bl-space-5"), b.tokenPx("#panel-title", "--bl-space-3"); x[0].Left < edge-layoutTol || x[0].Left > edge+layoutTol || x[1].Left-x[0].Right > gap+layoutTol {
+			t.Errorf("%s: the Panels link is at %.2f and the Lock bar at %.2f, want Home's %.2f and one gap of %.2f", at, x[0].Left, x[1].Left, edge, gap)
+		}
 	}
+	arranged("Full width")
 
 	b.eval(`document.getElementById('panel-full').click(); true`)
 	b.waitFor("normal width", `!document.querySelector('.sode-panels--full') && `+settled)
 	b.shot("normal")
-	b.sameMiddle("the title is on the chip's centre line in Normal width", ".sode-lock__who-bar", "#panel-title")
-	// At 1920 px the chip reaches into the column, so the title moves only by what space-4 from the chip needs.
-	x = b.boxes(".sode-lock__who", "#panel-title", "#panel-grid")
-	if clear := x[0].Right + b.tokenPx("#panel-title", "--bl-space-4"); x[1].Left < clear-layoutTol || x[1].Left > max(x[2].Left, clear)+1 {
-		t.Errorf("Normal width at 1920: the title starts at %.2f, the chip ends at %.2f and the grid starts at %.2f", x[1].Left, x[0].Right, x[2].Left)
-	}
+	arranged("Normal width")
 	sizeTo(b, 2560, 1440)
 	b.waitFor("2560x1440", `innerWidth === 2560 && `+settled)
-	b.sameLeft("the title, the instance name and the grid start on one edge", "#panel-title", "#panel-device", "#panel-grid")
+	arranged("2560x1440")
 	b.check()
 }
 

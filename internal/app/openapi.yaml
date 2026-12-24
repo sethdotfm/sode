@@ -386,8 +386,9 @@ paths:
         with the same key. So the scope, Rights and rate limit of those routes apply. No tool answer is
         over 16 KiB: a longer list has `more` and says how to narrow the search. A refusal comes back as
         a tool result with `isError`, and its text is JSON with `error` and `message`. `tools/list`
-        lists only the tools whose scope the key has. `sode_take` also needs Assistant takes on in Settings > Access > API. ADR 0016
-        has the rules.
+        lists only the tools whose scopes the key has. `sode_take`, `sode_take_preset` and `sode_undo` also
+        need Assistant takes on in Settings > Access > API. A take, preset or Undo that changes a tie line needs two calls: the
+        first sends nothing and gives the effects. ADR 0016 has the rules.
       requestBody:
         required: true
         content:
@@ -957,6 +958,31 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
         default: { $ref: "#/components/responses/Error" }
+  /public-panels:
+    get:
+      operationId: listPublicPanels
+      tags: [panels]
+      summary: The public directory
+      security: []
+      description: |
+        Needs no key (route scope `none`). The Public panels that the caller's address can open now,
+        by name: those for which `POST /panels/{id}/public` gives a key. A panel with
+        `hideFromDirectory` is left out, and nothing says so. With Public panels allowed off the list
+        is empty. It carries only what a tile shows. Each address can read it 120 times a minute
+        (fewer when the API rate limit is lower), then gets 429 `rate_limited`. It does not use up
+        the asks for a Public key.
+      responses:
+        "200":
+          description: The panels
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [panels]
+                properties:
+                  panels: { type: array, items: { $ref: "#/components/schemas/DirectoryPanel" } }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        default: { $ref: "#/components/responses/Error" }
   /default-artwork:
     get:
       operationId: listDefaultArtwork
@@ -1016,6 +1042,7 @@ paths:
       tags: [panels]
       summary: Clear an item's Default artwork
       description: |
+        An assistant key gets 403 `assistant_key_refused`.
         Scope `panelsmanage`, with the same user rule as setting one. The body
         names the item (`kind` with `n`, or `scope` and `name`). 404 `not_found` when it has none.
       requestBody:
@@ -1221,6 +1248,7 @@ paths:
       tags: [panels]
       summary: Delete a library icon
       description: |
+        An assistant key gets 403 `assistant_key_refused`.
         Scope `panelsmanage`. Needs a user's key (403 `user_required`) whose user is a Trusted user or an
         Administrator (403 `trusted_required`). Sode ignores `pin`. Cells
         that name the icon are left as they are and draw no Icon A; their Icon B and text stay.
@@ -1348,7 +1376,7 @@ paths:
       operationId: deletePanelTemplate
       tags: [panels]
       summary: Delete a template
-      description: Scope `panelsmanage`. The user who saved it, or a Trusted user for an Everyone template (403 `not_owner` otherwise).
+      description: Scope `panelsmanage`. The user who saved it, or a Trusted user for an Everyone template (403 `not_owner` otherwise). An assistant key gets 403 `assistant_key_refused`.
       responses:
         "204": { description: Deleted }
         "401": { $ref: "#/components/responses/Unauthorized" }
@@ -1427,7 +1455,7 @@ paths:
       operationId: deletePanel
       tags: [panels]
       summary: Delete a panel
-      description: Scope `panelsmanage`. The owner, or a Trusted user for anyone's. Its artwork goes with it.
+      description: Scope `panelsmanage`. The owner, or a Trusted user for anyone's. Its artwork goes with it. An assistant key gets 403 `assistant_key_refused`.
       responses:
         "204": { description: Deleted }
         "401": { $ref: "#/components/responses/Unauthorized" }
@@ -1650,6 +1678,7 @@ paths:
       tags: [panels]
       summary: Delete a checkpoint set
       description: |
+        An assistant key gets 403 `assistant_key_refused`.
         Scope `panelsmanage`. The owner can delete a set. For an Everyone set, a Trusted user or
         an Administrator can too. Others get 403 `trusted_required`. Sode ignores `pin`.
       requestBody:
@@ -1761,6 +1790,7 @@ paths:
       tags: [panels]
       summary: Revoke one instance's key
       description: |
+        An assistant key gets 403 `assistant_key_refused`.
         Scope `panelsmanage`, owner or Trusted, a user's key. Ends the named instance's key, any
         pending setup link for it and its open streams. The panel, its API client and the other
         instances stay. Revoking an instance that has none is a 204 too.
@@ -2471,7 +2501,7 @@ paths:
       operationId: deletePanelArtwork
       tags: [panels]
       summary: Remove artwork
-      description: Scope `panelsmanage`, owner or Trusted.
+      description: Scope `panelsmanage`, owner or Trusted. An assistant key gets 403 `assistant_key_refused`.
       responses:
         "204": { description: Removed }
         "401": { $ref: "#/components/responses/Unauthorized" }
@@ -2726,6 +2756,7 @@ components:
                 - rate_limited
                 - scope
                 - assistant_key_needed
+                - assistant_key_refused
                 - https_required
                 - bad_request
                 - too_large
@@ -2762,7 +2793,8 @@ components:
                 403 network_not_allowed (the key's address is outside the panel's allowed networks).
                 403 scope, outside_rights, https_required, not_owner (a panel the caller is allowed
                 only to use), user_required (a panel needs a user's key). 403 trusted_required (a Trusted
-                user is needed, as for an Everyone template). 403 administrator_only (only an
+                user is needed, as for an Everyone template). 403 assistant_key_refused (no assistant
+                key can do this, such as delete a panel). 403 administrator_only (only an
                 Administrator can make the change, in Settings, such as Rights wider than your own). 400
                 bad_request. 413 too_large (body over 64 KiB for a take, 4 MB for a panel or
                 template, 2 MB for artwork). 415 unsupported_type (artwork that is not a JPEG, PNG,
@@ -2886,8 +2918,8 @@ components:
           pattern: "^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$"
           description: |
             Optional short name. The panel also opens at `/panels/<slug>` and is read at
-            `GET /panels/<slug>`. Unique across panels (409 `conflict`), never `editor` or shaped
-            like an id. Leaving it out of a save clears it. A change or a clear stops every link
+            `GET /panels/<slug>`. Unique across panels (409 `conflict`), never `editor`, `public` or
+            shaped like an id. Leaving it out of a save clears it. A change or a clear stops every link
             that used the old one; links by id keep working. A copy starts without one.
         type:
           type: string
@@ -2901,6 +2933,13 @@ components:
         destinations: { $ref: "#/components/schemas/GridEdge" }
         acts: { type: string, enum: [session, api, both, public], default: session }
         share: { $ref: "#/components/schemas/PanelShare" }
+        hideFromDirectory:
+          type: boolean
+          default: false
+          description: |
+            Leave a Public panel out of `GET /public-panels` and the page at `/panels/public`. Its
+            plain link still opens it. A save with no value keeps the stored one. It is not part of
+            the layout: Push, templates, checkpoints and Checkpoint sets leave it out.
         rows: { type: integer, minimum: 0, maximum: 24, default: 4, description: "1 to 24 on a Buttons panel; a Grid panel reads 0 and ignores it" }
         cols: { type: integer, minimum: 0, maximum: 24, default: 8, description: "1 to 24 on a Buttons panel; a Grid panel reads 0 and ignores it" }
         pages:
@@ -3050,6 +3089,43 @@ components:
         hideText: { type: boolean }
         panel: { type: string, description: The panel an `a-` artwork id is on. Its image is copied }
         pin: { type: string, description: "Ignored: no PIN opens this. Never stored" }
+    DirectoryPanel:
+      type: object
+      required: [id, name, type, settings]
+      properties:
+        id: { type: string, pattern: "^p-[0-9a-f]{8}$" }
+        name: { type: string }
+        type: { type: string, enum: [buttons, grid] }
+        settings:
+          type: object
+          description: Only the settings below, each only when it is on.
+          properties:
+            kiosk: { type: boolean }
+            fullscreen: { type: boolean }
+            landscape: { type: boolean }
+            wake: { type: boolean }
+            mode: { type: string, enum: [instant] }
+        rows: { type: integer, description: "On a Buttons panel" }
+        cols: { type: integer, description: "On a Buttons panel" }
+        picture:
+          type: array
+          description: "On a Buttons panel: the place and kind of each cell on Page 1, with no contents."
+          items:
+            type: object
+            required: [r, c, kind]
+            properties:
+              r: { type: integer }
+              c: { type: integer }
+              rs: { type: integer }
+              cs: { type: integer }
+              kind: { type: string }
+        sources: { $ref: "#/components/schemas/DirectoryEdge" }
+        destinations: { $ref: "#/components/schemas/DirectoryEdge" }
+    DirectoryEdge:
+      type: object
+      description: "On a Grid panel: how many names the edge holds. Empty when it follows the router."
+      properties:
+        count: { type: integer }
     Panel:
       allOf:
         - $ref: "#/components/schemas/PanelIn"

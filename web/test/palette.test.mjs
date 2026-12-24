@@ -406,6 +406,7 @@ test('search: user rows beat settings, and a scope lists its category first', ()
     'page:home',
     'page:log',
     'page:panels',
+    'page:public',
     'page:settings',
     'panel:x1',
     'panel:x2',
@@ -440,4 +441,11 @@ test('search: grey rows show only as Palette pins', () => {
 
 test('the Undo and Redo rows say they act on the takes of this tab only (stepback.js)', () => {
   for (const id of ['undo', 'redo']) assert.match(ACTIONS.find((a) => a.id === id).label, /from this tab$/, id);
+});
+
+test('the Public panels page opens for a Guest while Panels asks for a sign-in', () => {
+  const rows = catalogue(src({ who: who({ user: '', locks: { panel: true } }) }));
+  assert.equal(rowByKey(rows, 'page:public').access.lock, false);
+  assert.equal(rowByKey(rows, 'page:panels').access.lock, true);
+  assert.equal(pageOf('panels/public'), 'directory');
 });

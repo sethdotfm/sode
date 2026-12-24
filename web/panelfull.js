@@ -1,5 +1,6 @@
-import { icon, setTip } from './core.js';
-import { kioskNow, headHidden, leavesKiosk, fullscreenWords, kioskWords } from './panelchromerules.js';
+import { emit, icon, setTip } from './core.js';
+import { headHidden, fullscreenWords, withKiosk } from './panelchromerules.js';
+import { kioskOf } from './panelrules.js';
 import { enterFullscreen, exitFullscreen } from './panelfeel.js';
 
 // Remembered per browser. No value is Full width.
@@ -71,53 +72,53 @@ export function initScreen(button) {
   return () => document.removeEventListener('fullscreenchange', sync);
 }
 
-// Kiosk for this open page only. The panel setting and #kiosk=1 give the starting state, and a reload goes back to them.
+// The panel's setting or #kiosk=1 in the address turns kiosk mode on, and nothing on the page turns it off (owner). The
+// Kiosk button puts the flag in the address.
 // apply() alone hides the header, the Panels link and the Lock bar.
 export function initChrome(ui) {
   const width = initWidth(ui.full, () => apply());
   const fit = fitHeight(ui.main, ui.grid);
   initScreen(ui.screen);
-  let override = null;
-  let base = false;
+  let panel = null; // until it is read, there is no kiosk mode, so a refusal shows under the header
   let titleBar = true;
   let grid = false;
   const apply = () => {
-    const kiosk = kioskNow(override, base);
+    const kiosk = !!panel && kioskOf(location.hash, panel);
     ui.head.hidden = headHidden(kiosk, titleBar);
     ui.home.hidden = kiosk;
-    // The Panels link is in the header while it shows, as on the other pages. On a Buttons panel it goes after the
-    // title, on a Grid panel in ui.tools (gridpanelheadview.js). ui.toolsShown is set where that group can show with the
+    // The Panels link is in the header while it shows, as on the other pages. On a Buttons panel it goes
+    // first, on a Grid panel in ui.tools (gridpanelheadview.js). ui.toolsShown is set where that group can show with the
     // header hidden. With no header it is the fixed link at the bottom left.
     const box = ui.tools || ui.head;
     const inHead = grid && ui.toolsShown ? ui.toolsShown(kiosk) : !ui.head.hidden;
     if (inHead !== box.contains(ui.home)) {
       if (!inHead) ui.main.append(ui.home);
       else if (grid) box.append(ui.home);
-      else ui.head.querySelector('.sode-panels__spacer').before(ui.home);
+      else ui.head.prepend(ui.home);
     }
-    // In the header it is as small as the other header buttons, so the title stays on the Lock chip's centre line.
+    // A Buttons panel's header holds the Lock bar after the link (lock.js dockChip).
+    ui.head.classList.toggle('sode-panels__head--chip', inHead && !grid);
+    emit('barMade');
+    ui.head.toggleAttribute('data-sode-named', !!panel && !grid);
+    // In the header it is as small as the other header buttons.
     ui.home.firstElementChild.classList.toggle('bl-btn--sm', inHead);
     document.documentElement.toggleAttribute('data-sode-kiosk', kiosk); // hides the Lock bar too (panels.css)
-    setIcon(ui.kiosk, kioskWords(kiosk));
-    ui.kiosk.setAttribute('aria-pressed', String(kiosk));
     // Without the header there is no Full width button, so the page is full width.
     ui.main.classList.toggle('sode-panels--full', width.stored() || ui.head.hidden);
     fit();
     return kiosk;
   };
   width.set();
-  const toggle = () => {
-    override = !kioskNow(override, base);
+  setIcon(ui.kiosk, { icon: 'monitor', label: 'Kiosk mode: to leave, remove kiosk=1 from the address' });
+  ui.kiosk.addEventListener('click', () => {
+    // Not a new history entry, so Back does not leave kiosk mode. The full path, since the page has a <base>.
+    history.replaceState(history.state, '', location.pathname + location.search + withKiosk(location.hash));
     apply();
-  };
-  ui.kiosk.addEventListener('click', toggle);
-  document.addEventListener('keydown', (e) => {
-    if (leavesKiosk(e, kioskNow(override, base))) toggle();
   });
+  addEventListener('hashchange', apply);
   return {
-    // Called on each read of the panel's look, so a live update keeps a pressed Kiosk button's choice.
-    show(baseKiosk, titleBarOn, gridPanel = false) {
-      base = baseKiosk;
+    show(p, titleBarOn, gridPanel = false) {
+      panel = p;
       titleBar = titleBarOn;
       grid = gridPanel;
       return apply();

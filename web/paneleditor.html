@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-bigscroll="y">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -11,6 +11,8 @@
 <meta name="color-scheme" content="light dark">
 <script src="vendor/belay-ui/js/prefs.js"></script>
 <script src="prepaint.js" data-only="theme"></script>
+<script src="early.js"></script>
+<link rel="preload" as="font" type="font/ttf" crossorigin href="vendor/belay-ui/fonts/AtkinsonHyperlegibleNext.ttf">
 <link rel="stylesheet" href="vendor/belay-ui/fonts/belay.css">
 <link rel="stylesheet" href="vendor/belay-ui/css/bl.tokens.css">
 <link rel="stylesheet" href="vendor/belay-ui/css/bl.css">
@@ -29,7 +31,7 @@
 <div class="bl-banner bl-banner--error sode__down" id="conn-down" role="alert" hidden></div>
 
 <main class="sode-panels sode-ed">
-  <header class="bl-toolbar sode-panels__head">
+  <header class="bl-toolbar sode-bar sode-panels__head">
     <!-- The links and the status join it (panelsbar.js). -->
     <span class="bl-toolbar__title sode-panels__title" role="heading" aria-level="1" data-page="Panel Editor">Sode Panel Editor</span>
     <span class="bl-toolbar__spacer sode-panels__spacer"></span>

@@ -706,3 +706,13 @@ Types:
 - **Workaround:** lock.css draws the overlay, the frame, the motion and the sizes on Sode classes. The keys stay kit buttons. The root keeps `bl-modal-backdrop` for key handling. Its kitlook `ALLOW` entry is "Pre-refresh Lock" (ADR 0014 addendum, 2026-12-21).
 - **Found by:** person
 - **Reported:** no
+
+### 2026-12-23 · gap · No mark for a change that landed
+
+- **Kit version:** 0.2.2
+- **Where:** web/panels.css (`.sode-panel__mark`), web/panelview.js (`showLanded`)
+- **What happened:** The owner asked for a small check in the corner of a panel's source cell when a change lands. It must animate on, stay 5 seconds and animate off. The kit has `bl-enter` for a new row and an exit for a toast, but no mark that comes and goes on a button.
+- **What was expected:** A corner mark for a button or a crosspoint cell that shows a confirmed change for a set time, with its enter and exit motion.
+- **Workaround:** The kit's `check` icon sits in the corner of the cell. panels.css draws its stroke, scales it in and fades it out with the kit's motion tokens. Its kitlook `ALLOW` entry is "Buttons panel landed check".
+- **Found by:** person
+- **Reported:** no

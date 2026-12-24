@@ -15,7 +15,7 @@ func mcpPass(path string) func(*mcpRun, map[string]any) (any, error) {
 var mcpBasicTools = []mcpTool{
 	{
 		Name: "sode_whoami", Title: "What this key can do", Annotations: mcpReads,
-		Description: "Who you act as, the scopes of this key, and if it can take or protect. When it cannot, the answer gives the reason. " +
+		Description: "Who you act as, the scopes of this key, and if it can take. When it cannot, the answer gives the reason. " +
 			"Use it first when a tool that you need is not in the list.",
 		InputSchema: obj(map[string]any{}),
 		call:        (*mcpRun).toolWhoami,
@@ -40,18 +40,16 @@ func (x *mcpRun) toolWhoami(map[string]any) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	live := func(scope string) string {
-		switch {
-		case x.cl.has(scope):
-			return "on"
-		case slices.Contains(x.cl.Key.Scopes, scope):
-			return "off: Assistant takes is off in Settings > Access > API"
-		}
-		return "off: this key does not have the " + scope + " scope"
+	take := "off: this key does not have the take scope"
+	switch {
+	case x.cl.has(config.ScopeTake):
+		take = "on"
+	case slices.Contains(x.cl.Key.Scopes, config.ScopeTake):
+		take = "off: Assistant takes is off in Settings > Access > API"
 	}
 	return map[string]any{
 		"user": x.cl.Actor.Name, "key": x.cl.Actor.Key, "scopes": x.cl.Scopes,
-		"take": live(config.ScopeTake), "protect": live(config.ScopeProtect),
+		"take": take, "never": "set or free Protects, delete panels, change settings",
 		"routers": len(list), "answerLimitBytes": mcpAnswerMax,
 	}, nil
 }

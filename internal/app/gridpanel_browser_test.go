@@ -252,7 +252,8 @@ func TestChromeGridPanelDiagonal(t *testing.T) {
 	b.waitFor("the second Esc drops the staged routes", `!document.querySelector('.sode-gridpanel__xp[data-s="staged"]')`)
 	b.waitFor("and keeps Kiosk mode", kiosk)
 	pressEsc()
-	b.waitFor("a third Esc leaves Kiosk mode", `!(`+kiosk+`)`)
+	b.eval(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))`)
+	b.waitFor("a third Esc keeps Kiosk mode", kiosk)
 	b.check()
 }
 

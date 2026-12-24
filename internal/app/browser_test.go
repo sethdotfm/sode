@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	goruntime "runtime"
 	"strconv"
 	"strings"
@@ -349,10 +350,15 @@ func (b *tab) padName(name string) {
 	})()`)
 }
 
+// pageImport finds import('./core.js') in a check. The page's modules have versioned addresses (static.go), so the
+// plain address would load a second copy with its own state.
+var pageImport = regexp.MustCompile(`import\(['"]\.?/([\w-]+\.js)['"]\)`)
+
 // evalTry reports a page exception or a CDP error as a string instead of failing the test. Page.navigate answers
 // before the old document goes, so an evaluate right after it can get "Inspected target navigated or closed".
 func (b *tab) evalTry(expr string) (any, string) {
 	b.t.Helper()
+	expr = pageImport.ReplaceAllString(expr, `import(new URL('$1', document.querySelector('script[type=module]').src).href)`)
 	raw, err := b.send("Runtime.evaluate", map[string]any{"expression": expr, "returnByValue": true, "awaitPromise": true})
 	if err != "" {
 		return nil, err

@@ -182,7 +182,7 @@ _Avoid_: log in, log out, unlock (for a user's session)
 A named, non-person actor that uses Sode's API with an API key, such as a button panel app. Its name is what History shows in place of a user's name. Managing API clients is an advanced setting.
 
 **Assistant key**:
-A user's API key for an AI assistant. It acts as its user, but has only the scopes that the user ticked. By default it can read and change panels, and cannot take or protect. Take and Protect also need Assistant takes in Settings. History and the Communication Log mark what it does with an AI badge. Only an assistant key can use the MCP endpoint.
+A user's API key for an AI assistant. It acts as its user, but has only the scopes that the user ticked. By default it can read and change panels, and cannot take. Take also needs Assistant takes in Settings. It can never set or free Protects, or delete a panel. History and the Communication Log mark what it does with an AI badge. Only an assistant key can use the MCP endpoint.
 
 **API key**:
 The secret an API client or a user sends over the API to prove who it is. Sode shows it one time, when it is created, and keeps only a hash. Each key has a key name, such as "Panel 21", and History shows the actor with it, like "Seth (Panel 21)". A user's key dies with their PIN. A session token is a different thing: it belongs to a user's sign-in.
@@ -362,6 +362,15 @@ The panel editor's menu that opens by itself beside what is selected, with the a
 **Public panel**:
 A panel that anyone with its URL can use, with no sign-in, PIN or key in the link. It acts as its own API client, with that client's Rights, which a Trusted user sets within their own. History names the client.
 _Avoid_: anonymous panel, open panel (for a Public panel; an open panel page is any panel page that is open)
+
+**Public directory**:
+The page at `/panels/public`, shown as Public panels. It lists the Public panels that the viewer's address can open, as tiles, with no sign-in. It never edits a panel.
+
+**Hide from public directory**:
+A panel setting, off by default, that leaves a Public panel out of the public directory. The panel's plain link still opens it.
+
+**Panel chip**:
+A built-in property of a panel that Sode reads from its settings, such as Kiosk mode or Stays awake. The panels page and the public directory show it on a panel and use it to filter the list. Users cannot make their own.
 
 **Authentication mode**:
 Which of those a panel uses: User (Session mode), API, Both or Public. The editor's Access tab sets it, `acts` carries it over the API, and the panels list still calls it Acts as.

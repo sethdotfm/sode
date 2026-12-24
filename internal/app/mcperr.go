@@ -8,6 +8,7 @@ import (
 	"maps"
 	"math"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/sethdotfm/sode/internal/config"
@@ -30,6 +31,9 @@ type mcpRefusal struct {
 	Routers    []apiRouter `json:"routers,omitempty"`
 	Candidates []mcpItem   `json:"candidates,omitempty"`
 	More       int         `json:"more,omitempty"`
+	// Routes: what a take through tie lines would change now (mcpties.go), cut to fit before it comes here.
+	Routes []mcpTieRoute `json:"routes,omitempty"`
+	Seen   string        `json:"seen,omitempty"`
 }
 
 func (r *mcpRefusal) Error() string { return r.Code + ": " + r.Message }
@@ -118,11 +122,25 @@ func (s *shares) next() int {
 
 func (s *shares) giveBack(n int) { s.left += max(0, n) }
 
-func (x *mcpRun) scopeRefusal(scope string) *mcpRefusal {
-	if slices.Contains(assistantLiveScopes, scope) && x.cl.Key != nil && slices.Contains(x.cl.Key.Scopes, scope) {
-		return toolRefuse("scope", "This key has the %q scope, but Assistant takes is off. An Administrator can turn it on in Settings > Access > API.", scope)
+// scopeRefusal names each scope of need that the key cannot use now, so the user can put all of them right at once.
+func (x *mcpRun) scopeRefusal(need ...string) *mcpRefusal {
+	var lacks []string
+	off := ""
+	for _, s := range need {
+		switch {
+		case x.cl.has(s):
+		case slices.Contains(assistantLiveScopes, s) && x.cl.Key != nil && slices.Contains(x.cl.Key.Scopes, s):
+			off = fmt.Sprintf("This key has the %q scope, but Assistant takes is off. An Administrator can turn it on in Settings > Access > API.", s)
+		default:
+			lacks = append(lacks, strconv.Quote(s))
+		}
 	}
-	return toolRefuse("scope", "This key does not have the %q scope. The user can make a new assistant key with it in Settings > My user > My API keys.", scope)
+	no := ""
+	if len(lacks) > 0 {
+		no = fmt.Sprintf("This key does not have the %s %s. The user can make a new assistant key in Settings > My user > My API keys.",
+			strings.Join(lacks, " and "), plural(len(lacks), "scope", "scopes"))
+	}
+	return toolRefuse("scope", "%s", joinText(no, off))
 }
 
 func (x *mcpRun) refusalOf(rec *innerWriter) error {
@@ -142,8 +160,10 @@ func (x *mcpRun) refusalOf(rec *innerWriter) error {
 		return x.routerRefusal("router_needed", "Sode has two or more routers. Send router with one of these UIDs.")
 	case "unknown_router":
 		return x.routerRefusal("unknown_router", "A router in the request is not a router UID of this Sode. Send one of these UIDs.")
-	case "tie_line_needed", "no_path", "tie_lines_off":
-		return toolRefuse(b.Error.Code, "Nothing was sent. A route in this take goes from one router to another, and a person must choose its tie lines. Ask the user to make this take on the Sode page.")
+	case "tie_lines_off":
+		return toolRefuse("tie_lines_off", "Nothing was sent. A route goes from one router to another, and the user does not have the Use tie lines right. An Administrator can give it.")
+	case "tie_line_changed", "tie_confirm_needed":
+		return tieMoved(nil, "")
 	}
 	return toolRefuse(b.Error.Code, "%s", b.Error.Message)
 }

@@ -57,7 +57,7 @@ type mcpTool struct {
 	Description string         `json:"description"`
 	InputSchema map[string]any `json:"inputSchema"`
 	Annotations mcpHints       `json:"annotations"`
-	scope       string
+	scope       string         // as apiRoute.Scope: "" or one or more, separated by spaces
 	call        func(x *mcpRun, args map[string]any) (any, error)
 }
 
@@ -145,8 +145,15 @@ const mcpInstructions = `Sode controls one or more SW-P-08 video routers. You ho
 	`When an answer has "more", it is not complete: narrow the search as its note says. ` +
 	`To see what feeds a destination or where a source goes, use sode_tally. ` +
 	`Tell the user what you will change before you change a panel that already exists. ` +
-	`Takes and Protects change live video. Use sode_take only when the user asks for that route. ` +
-	`Say what it will change first.`
+	`sode_take, sode_take_preset and sode_undo change live video. ` + mcpAskFirst +
+	`You can never set or free Protects, delete a panel or change settings. A person does that in Sode.`
+
+// mcpAskFirst is in the instructions and in each live tool, since an AI app can show the assistant only one of them.
+// It is guidance: Sode cannot know if the assistant asked (ADR 0016, second addendum).
+const mcpAskFirst = `Ask first: before you call it, tell the user exactly what will change. ` +
+	`Say the source, the destination, the levels and what is on the destination now (sode_tally). ` +
+	`Then wait for the yes of the user. A request to take is not yet that yes. ` +
+	`If the user told you that you need not ask, go on. `
 
 func toolsFor(cl *apiCtx) []mcpTool {
 	out := []mcpTool{}
@@ -197,13 +204,16 @@ type mcpRun struct {
 	tool    mcpTool
 	routers []apiRouter
 	names   map[string]*mcpNames
+	tallies map[string]*tallyBy // by router UID
+	links   map[string]string   // link state by router UID
+	lines   []apiTieLine        // nil until tieLines reads them
 }
 
 func (x *mcpRun) run(args map[string]any) (any, error) {
 	if missing := x.cl.missing(x.tool.scope); missing != "" {
 		// The row that apiWrap writes for a route.
 		x.a.apiEvent(x.cl.Actor, "refused", "refused", http.MethodPost+" "+mcpPath+" "+x.tool.Name, fmt.Errorf("this key lacks the %q scope", missing))
-		return nil, x.scopeRefusal(missing)
+		return nil, x.scopeRefusal(strings.Fields(x.tool.scope)...)
 	}
 	if err := checkArgs(x.tool.InputSchema, args); err != nil {
 		return nil, err
@@ -230,7 +240,7 @@ func (x *mcpRun) get(path string, query url.Values, into any) error {
 
 // apiInner sends one /api/v1 request with the MCP request's key and address, through the same route table.
 func (a *App) apiInner(outer *http.Request, method, path string, query url.Values, body any) *innerWriter {
-	var rd io.Reader
+	rd := io.Reader(http.NoBody) // a handler reads the body also when there is none
 	if body != nil {
 		b, err := json.Marshal(body)
 		if err != nil {
@@ -334,7 +344,7 @@ var (
 )
 
 // mcpTools in the order that tools/list gives.
-var mcpTools = slices.Concat(mcpBasicTools, mcpNameTools, mcpTallyTools, mcpHistoryTools, mcpPanelTools, mcpTakeTools)
+var mcpTools = slices.Concat(mcpBasicTools, mcpNameTools, mcpTallyTools, mcpHistoryTools, mcpPanelTools, mcpTakeTools, mcpPresetTakeTools, mcpUndoTools)
 
 // outerBase: the address the MCP request came to. Behind the user's proxy, its forwarded scheme counts.
 func outerBase(r *http.Request) string {

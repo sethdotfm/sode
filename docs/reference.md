@@ -6,7 +6,7 @@ Details that the README leaves out. The README has the quickstart.
 
 The page uses [Belay Lab UI](https://github.com/belaylab/ui) 0.2.2 (ADR 0014). Its files and fonts (`web/vendor/belay-ui`, fonts under the SIL Open Font License) are vendored and embedded. So the page fetches nothing from outside and draws with no internet connection.
 
-Each web file has an `ETag` and `Cache-Control: no-cache`. A browser keeps its copy and asks again on each load: an unchanged file costs one `304`, and a new build shows at once. Text files (HTML, JS, CSS, SVG) go gzip-compressed to a browser that accepts gzip. Sode compresses each file once, at its first request.
+A page's HTML has an `ETag` and `Cache-Control: no-cache`, so the browser asks for it on each load and a new build shows at once. The HTML names its scripts, styles, fonts and icons under `/_b/<build>/`. `<build>` is a hash of all the web files. Those answers are `immutable`: the browser keeps them and asks for them again only when the build changes. An address of another build gives the file of this build with `no-store`. Text files (HTML, JS, CSS, SVG) go gzip-compressed to a browser that accepts gzip. Sode compresses each file once, at its first request.
 
 ### Behind a proxy
 
@@ -214,7 +214,7 @@ Sode checks each file as it checks an upload. It must be PNG or SVG, at most 2 M
 
 ## API
 
-`/api/v1` lets other apps read names, tally, History and status, and fire takes and presets. Apps can also undo, redo and retry History entries, and follow live changes on a WebSocket stream. The API is always on. *Keyless API* lets a call with no key in, with the *Keyless scopes* inside Guest Rights. *Log API reads* writes one `api` row per read. *Assistant takes* lets assistant keys use the `take` and `protect` scopes. Keys, scopes, rights, visibility and limits are in [api.md](api.md), and the contract is `/api/v1/openapi.yaml`, open with no key.
+`/api/v1` lets other apps read names, tally, History and status, and fire takes and presets. Apps can also undo, redo and retry History entries, and follow live changes on a WebSocket stream. The API is always on. *Keyless API* lets a call with no key in, with the *Keyless scopes* inside Guest Rights. *Log API reads* writes one `api` row per read. *Assistant takes* lets assistant keys use the `take` scope. Keys, scopes, rights, visibility and limits are in [api.md](api.md), and the contract is `/api/v1/openapi.yaml`, open with no key.
 
 ## Monitoring (Uptime Kuma)
 

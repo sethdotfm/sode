@@ -51,7 +51,7 @@ func (a *App) Handler(static fs.FS) http.Handler {
 	mux := http.NewServeMux()
 	files := http.FileServerFS(static)
 	cached := &staticFiles{fsys: static}
-	notFound := notFoundPage(static)
+	notFound := notFoundPage(cached)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		name := strings.TrimPrefix(r.URL.Path, "/")
 		if name == "" {
@@ -65,23 +65,25 @@ func (a *App) Handler(static fs.FS) http.Handler {
 			}
 		}
 		// FileServer keeps its redirects (/index.html to /) and folder answers.
-		if r.URL.Path == "/index.html" || !fs.ValidPath(name) || !cached.serve(w, r, name) {
+		if r.URL.Path == "/index.html" || !fs.ValidPath(name) || !cached.serve(w, r, name, cacheAsk) {
 			w.Header().Set("Cache-Control", "no-cache")
 			files.ServeHTTP(w, r)
 		}
 	})
 	page := func(name string) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
-			if !cached.serve(w, r, name) {
+			if !cached.serve(w, r, name, cacheAsk) {
 				notFound(w, r)
 			}
 		}
 	}
+	mux.HandleFunc("GET /"+buildPath+"{build}/{name...}", cached.serveBuild)
 	mux.HandleFunc("/log", page("log.html"))
 	// {id} is any segment; the editor's pattern is more specific, so it wins.
 	mux.HandleFunc("/panels", page("panels.html"))
 	mux.HandleFunc("/panels/{$}", page("panels.html"))
 	mux.HandleFunc("/panels/editor", page("paneleditor.html"))
+	mux.HandleFunc("/panels/"+panelDirectoryPage, page("panelpublic.html"))
 	// Only a segment that could be an id or a short name reaches the page. Whether one exists is
 	// the panel read route's answer, which needs a key, so this route says nothing about panels.
 	panelPage := page("panel.html")
@@ -122,11 +124,11 @@ func (a *App) Handler(static fs.FS) http.Handler {
 // notFoundPage answers a page path that does not exist with web/notfound.html, which links back to Sode. Its base
 // goes up one step for each segment of the path, so the link works behind a proxy path too. API paths and callers that
 // do not ask for HTML (scripts, curl) keep the plain reply.
-func notFoundPage(static fs.FS) http.HandlerFunc {
-	if static == nil {
+func notFoundPage(files *staticFiles) http.HandlerFunc {
+	if files.fsys == nil {
 		return http.NotFound
 	}
-	body, err := fs.ReadFile(static, "notfound.html")
+	body, err := fs.ReadFile(files.fsys, "notfound.html")
 	const base = `<base href="./">`
 	if err != nil || !bytes.Contains(body, []byte(base)) {
 		return http.NotFound
@@ -146,7 +148,7 @@ func notFoundPage(static fs.FS) http.HandlerFunc {
 		h.Set("Cache-Control", "no-cache")
 		w.WriteHeader(http.StatusNotFound)
 		if r.Method == http.MethodGet {
-			w.Write(bytes.Replace(body, []byte(base), []byte(`<base href="`+up+`">`), 1))
+			w.Write(bytes.Replace(files.versioned(body), []byte(base), []byte(`<base href="`+up+`">`), 1))
 		}
 	}
 }

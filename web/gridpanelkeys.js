@@ -23,7 +23,7 @@ const ACTIONS = {
   // With no sending there is no take to confirm, so Enter presses as Space does.
   enter: (c) => (c.canSend === false ? ACTIONS[' '](c) : c.staged && !c.inControl ? 'confirm' : null),
   f: free('levels'),
-  // With nothing to clear, Kiosk mode's own Esc works. In a field (the Levels box) Esc only leaves it, so typing
+  // In a field (the Levels box) Esc only leaves it, so typing
   // there never drops picks or staged routes. A search (from a box's Esc, which leaves it) goes after the line and
   // before the picks, so Esc steps box, search, then close (owner).
   escape: (c) => (c.inField ? 'leave' : c.line ? 'unline' : c.finding ? 'unfind' : clearAction(c)),

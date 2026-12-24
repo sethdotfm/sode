@@ -50,7 +50,7 @@ func TestChromePanelLockBarFloats(t *testing.T) {
 		const w = document.querySelector('.sode-lock__who').getBoundingClientRect();
 		if (!w.width) return false;
 		const hit = (e) => { const x = e.getBoundingClientRect(); return x.width && x.left < w.right && x.right > w.left && x.top < w.bottom && x.bottom > w.top; };
-		return ![...document.querySelectorAll('.sode-panel__cell, .sode-panels__head > *:not(.sode-panels__spacer):not([hidden])')].some(hit);
+		return ![...document.querySelectorAll('.sode-panel__cell, .sode-panels__head > *:not(.sode-panels__spacer, .sode-lock__who):not([hidden])')].some(hit);
 	})()`)
 	b.shot("lockbar")
 

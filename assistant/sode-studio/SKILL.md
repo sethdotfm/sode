@@ -1,6 +1,6 @@
 ---
 name: sode-studio
-description: Help with day-to-day studio work in Sode, a web patch panel for SW-P-08 video routers. Use when the user asks to make, change or share a Sode panel, find router sources or destinations by name, or check what is routed where. Needs the Sode MCP connector.
+description: Help with day-to-day studio work in Sode, a web patch panel for SW-P-08 video routers. Use when the user asks to make, change or share a Sode panel, find router sources or destinations by name, check what is routed where, or take a route or a preset. Needs the Sode MCP connector.
 ---
 
 # Sode studio work
@@ -13,12 +13,13 @@ Sode controls video routers. You reach it through the Sode MCP connector, with a
 - `n` is the router number, from 0. `shown` is the number that people see: use it when you talk to the user, and never send it as `n`. Send the exact `name` in panels and takes, and Sode finds the number.
 - When an answer has `more`, it is not complete. Narrow the search as its `note` says.
 - Before you change a panel that exists, read it with `sode_get_panel` and tell the user what will change.
-- A take changes live video. Use `sode_take` only when the user asks for that route in this conversation. Say the route first. If the tool is not in your list, the key cannot take: tell the user.
+- `sode_take`, `sode_take_preset` and `sode_undo` change live video. Ask first, each time: read "Take, preset and Undo" below. If a tool is not in your list, the key cannot do it: tell the user.
+- You can never set or free Protects, delete a panel or change settings. A person does that in Sode. Do not look for a way around it.
 - Never ask for or repeat a key. The key goes in the connector settings only.
 
 ## Find things
 
-- `sode_whoami`: who you act as, and if the key can take or protect. Use it first when you are not sure what you can do.
+- `sode_whoami`: who you act as, and if the key can take. Use it first when you are not sure what you can do.
 - `sode_routers` and `sode_status`: the routers and their links.
 - `sode_names`: send words from the name in `find`, such as `MON A00`. It searches every router. `kind` can be `source` or `destination`.
 - `sode_tally`: send `dst` to see what feeds a destination, or `src` to see where a source goes. When you name a level to the user, use its `label`. When you send a level to a tool, use its `level`.
@@ -74,11 +75,50 @@ Example. The user asks to swap the first two cameras:
 ]}
 ```
 
-To add, remove or rename a Page, the user opens the panel editor.
+`pages` adds, renames and removes Pages:
 
-## Take a route
+```json
+{"panel": "director", "pages": {
+  "add": [{"name": "Audio"}],
+  "rename": [{"page": 1, "name": "Main"}],
+  "remove": [{"page": 2, "name": "Old"}]
+}, "cells": [{"page": 4, "r": 1, "c": 1, "kind": "goToPage", "toPage": 1}]}
+```
 
-`sode_take` with `{"take": {"routes": [{"src": "CAM 1", "dst": "MON 1"}]}}`. Without `levels`, the Default levels go. Read the result: a route can fail when others work. A route from one router to another can need a tie line. Then the user makes it on the Sode page.
+- Every Page number in one call is the number from before the call. In this example the panel had 3 Pages, so the added Page is 4. The answer has the new numbers in `pageList`.
+- Before you remove a Page, read it, tell the user which cells go with it, and wait for a yes. `remove` needs the name that the Page has now.
+- A Go to Page cell of a removed Page does nothing. The answer lists these cells in `goToPageWithNoPage`: offer to change them.
+
+## Take, preset and Undo
+
+Before each of these calls:
+
+1. Read what is there now with `sode_tally`. When it has `feedsTieLines`, everything downstream changes too: read "Tie lines" below. For a preset, read its routes with `sode_presets`. For an Undo, read the entry with `sode_history`.
+2. Tell the user exactly what will change: the source, the destination, the levels and what is on the destination now.
+3. Wait for the yes. A request to take is not yet that yes. If the user told you that you need not ask, go on.
+
+Sode cannot check that you asked. The user trusts you to do it.
+
+- `sode_take` with `{"take": {"routes": [{"src": "CAM 1", "dst": "MON 1"}]}}`. Without `levels`, the Default levels go.
+- `sode_take_preset` with the exact `name`.
+- `sode_undo` with `entry`, the id from `sode_history` or from the answer of a take. The destination gets back what it had before that entry.
+
+Read the result: a route can fail when others work. Do not send it again unless the user asks.
+
+### Tie lines
+
+A route from one router to another goes through tie lines. A route on one router can also feed a tie line, when `sode_tally` shows `feedsTieLines` for its destination. Both can change other destinations downstream, so both need two calls.
+
+1. Call `sode_take` with the routes only. Nothing goes. The answer has the `paths` of each route.
+2. Tell the user, for each path, every destination in `affected` with what it has now and what it will get. Also tell all of `unknown`. Never say that nothing else changes when `unknown` has something.
+3. When the paths have `tie_lines`, let the user choose one, also when there is only one. Wait for the yes.
+4. Send all the routes again. Add `seen` of the chosen path to each route in the answer, and its `tie_lines` when it has them. Copy them exactly.
+
+For a preset or an Undo that changes a tie line, the first call gives the same effects and one `seen`. After the yes, call again with `seen` and the same `name` or `entry`.
+
+When Sode answers `tie_line_changed`, something changed in between. Explain the new effects and ask again. Never send the new `seen` without a new yes, unless the user told you that you need not ask.
+
+When the summary says that no destination uses the tie line now, tell the user that too. The take still needs the yes and the second call.
 
 ## When Sode refuses
 
@@ -90,4 +130,8 @@ The answer gives a code in `error`, and `message` says what to do.
 - `outside_rights`: the user cannot use that item.
 - `public_panels_off`: an administrator turned Public panels off.
 - `conflict` on a slug: another panel has it.
+- `tie_confirm_needed` and `tie_line_changed`: read "Tie lines" above.
+- `no_path` and `tie_lines_off`: the route cannot go. The message says why. Tell the user.
+- `too_many_effects`: send fewer routes, so that the user can read all that will change.
+- `nothing_to_do`: the entry has nothing to undo.
 - `rate_limited`: wait for the time that the message gives.

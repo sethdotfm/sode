@@ -1,5 +1,5 @@
 // What the panels page (/panels) groups, labels and offers. canEdit comes from the server, which alone decides who can change a panel.
-import { cellsIn } from './panelrules.js';
+import { cellsIn, placed } from './panelrules.js';
 import { wordScore } from './findrules.js';
 import { primary } from './keys.js';
 
@@ -48,11 +48,9 @@ export function groupPanels(panels, me, trusted, filter = '') {
   return out;
 }
 
-// The list's empty line: nothing yet differs from a Find with no hits. Blank until the list loads.
-export function emptyText(loaded, any, find = '') {
-  if (!loaded) return '';
-  return any ? `No panel has "${String(find).trim()}" in its name.` : 'No panels yet. Press New panel to make one.';
-}
+// The empty line of a list with no panel at all (noMatchText in panelchips.js has the filters' line). Blank until the
+// list loads.
+export const emptyText = (loaded) => (loaded ? 'No panels yet. Press New panel to make one.' : '');
 
 export const actionsFor = (p) => (p.canEdit ? ['launch', 'edit', 'share', 'push', 'delete'] : ['launch', 'copy']);
 
@@ -96,7 +94,8 @@ export function deleteStep(armed, id) {
   return armed === id ? { armed: '', go: true } : { armed: id, go: false };
 }
 
-export const thumbCells = (p) => cellsIn(p).map(({ r, c, rs, cs, kind }) => ({ r, c, rs, cs, kind }));
+// The public directory sends the cells as picture, with no contents (internal/app/paneldirectory.go).
+export const thumbCells = (p) => (p.picture ? placed(p.picture, p.rows, p.cols) : cellsIn(p)).map(({ r, c, rs, cs, kind }) => ({ r, c, rs, cs, kind }));
 
 // A Grid panel's picture: a Source bar at the top, a Destination bar at the side and a diagonal of routes, in three sizes.
 // The page reads no names, so an "all" edge counts as GRID_ALL_ITEMS, which is Large.
@@ -104,8 +103,10 @@ export const GRID_ALL_ITEMS = 256;
 export const GRID_MEDIUM_FROM = 13;
 export const GRID_LARGE_FROM = 65;
 export const GRID_SQUARES = { small: 3, medium: 5, large: 8 }; // keep in step with --sode-ov-cols in panels.css (squares + 1)
-export const gridEdgeCount = (edge) => (Array.isArray(edge?.members) ? edge.members.length : GRID_ALL_ITEMS);
-export const gridEdgeLabel = (edge) => (Array.isArray(edge?.members) ? String(edge.members.length) : 'ALL');
+// null for an "all" edge. The public directory sends an edge's count and no members.
+const edgeLength = (edge) => (Array.isArray(edge?.members) ? edge.members.length : (edge?.count ?? null));
+export const gridEdgeCount = (edge) => edgeLength(edge) ?? GRID_ALL_ITEMS;
+export const gridEdgeLabel = (edge) => String(edgeLength(edge) ?? 'ALL');
 export function pictureSize(n) {
   if (n >= GRID_LARGE_FROM) return 'large';
   return n >= GRID_MEDIUM_FROM ? 'medium' : 'small';

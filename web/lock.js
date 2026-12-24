@@ -74,7 +74,7 @@ const page = pageType(location.pathname);
 {
   const css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = 'lock.css';
+  css.href = new URL('lock.css', import.meta.url).href;
   document.head.append(css);
 }
 
@@ -248,37 +248,41 @@ function build() {
   on('barMade', dockChip);
 }
 
-// The Lock bar is a group of the page header (a kit toolbar, panelsbar.js), after the icon links, while no Lock covers
-// the page. So the name in it moves no icon. Under a Lock it goes to the body, where lock.css puts it inside the overlay's border. A page with no such header
-// (a panel page) keeps it on the body, where it floats (lock.css).
-// While it is away, an empty box of its size keeps its place, so the rest of the header does not move under the Lock.
+// The Lock bar is a group of the page header, after the icon links, while no Lock covers the page. So the name in it moves
+// no icon. The header is the kit toolbar of panelsbar.js, or a Buttons panel's own (panelfull.js). Under a Lock it goes to
+// the body, where lock.css puts it inside the overlay's border. A page with no such header (a Grid panel, or a panel with
+// no title bar) keeps it on the body, where it floats (lock.css).
+// While a Lock holds it, an empty box of its size keeps its place, so the rest of the header does not move.
 let chipRoom = null;
 function dockChip() {
   if (!chip) return;
-  const bar = document.documentElement.hasAttribute('data-sode-lock') ? null : document.querySelector('.sode-bar');
-  const tools = bar?.querySelector(':scope > .sode-bar__tools');
-  if (tools) {
+  const locked = document.documentElement.hasAttribute('data-sode-lock');
+  const spot = locked ? null : document.querySelector('.sode-bar > .sode-bar__tools, .sode-panels__head--chip > .sode-panels__home');
+  const root = chip.root;
+  if (!locked) {
     chipRoom?.remove();
     chipRoom = null;
-    if (tools.nextElementSibling !== chip.root) tools.after(chip.root);
-    chip.root.classList.remove('sode-lock__who--held');
-  } else if (chip.root.parentElement !== document.body) {
-    const r = chip.root.parentElement?.classList.contains('sode-bar') ? chip.root.getBoundingClientRect() : null;
+  }
+  if (spot) {
+    if (spot.nextElementSibling !== root) spot.after(root);
+    root.classList.remove('sode-lock__who--held');
+  } else if (root.parentElement !== document.body) {
+    const r = locked ? root.getBoundingClientRect() : null;
     if (r?.width) {
       chipRoom = el('span', 'sode-bar__chip-room');
       chipRoom.setAttribute('aria-hidden', 'true');
       chipRoom.style.width = `${r.width}px`;
       chipRoom.style.height = `${r.height}px`;
-      chip.root.before(chipRoom);
+      root.before(chipRoom);
       // On the screen it stays where it was in the header (lock.css); a header scrolled off the top leaves it floating.
       const held = r.top >= 0;
-      chip.root.classList.toggle('sode-lock__who--held', held);
+      root.classList.toggle('sode-lock__who--held', held);
       if (held) {
-        chip.root.style.setProperty('--sode-who-left', `${r.left}px`);
-        chip.root.style.setProperty('--sode-who-top', `${r.top}px`);
+        root.style.setProperty('--sode-who-left', `${r.left}px`);
+        root.style.setProperty('--sode-who-top', `${r.top}px`);
       }
     }
-    document.body.append(chip.root);
+    document.body.append(root);
   }
 }
 

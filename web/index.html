@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-bigscroll="y">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
@@ -12,6 +12,8 @@
 <meta name="color-scheme" content="light dark">
 <script src="vendor/belay-ui/js/prefs.js"></script>
 <script src="prepaint.js"></script>
+<script src="early.js"></script>
+<link rel="preload" as="font" type="font/ttf" crossorigin href="vendor/belay-ui/fonts/AtkinsonHyperlegibleNext.ttf">
 <link rel="stylesheet" href="vendor/belay-ui/fonts/belay.css">
 <link rel="stylesheet" href="vendor/belay-ui/css/bl.tokens.css">
 <link rel="stylesheet" href="vendor/belay-ui/css/bl.css">
@@ -152,7 +154,8 @@
           <div class="sode__box-head" aria-hidden="true"><span class="bl-label sode__label">&nbsp;</span></div>
           <!-- The one Take and the one Clear: both act on the boxes and the staged routes (desktop.js). -->
           <div class="sode__takes">
-            <button type="button" class="bl-btn sode__patch" id="patch" tabindex="-1">Take</button>
+            <!-- Off until the links are up (needsLink in core.js), so it does not change its look while the page loads. -->
+            <button type="button" class="bl-btn sode__patch disabled" id="patch" tabindex="-1" aria-disabled="true">Take</button>
             <button data-sode-tip="Clear the boxes and the staged routes (Esc)" data-sode-tip-pos="end" type="button" class="bl-btn sode__clear-all" id="clear-all" tabindex="-1" disabled>Clear</button>
           </div>
         </div>
@@ -180,7 +183,11 @@
     <!-- The Broken banner (brokenbanner.js). The phone view has its own copy. -->
     <div class="bl-alert bl-alert--warn sode__broken" data-broken role="status" hidden></div>
 
-    <div class="sode__recent-head sode__presets" data-presets role="group" aria-label="Presets"></div>
+    <!-- presetstrip.js draws it again. This is the same height, so History does not move while the page loads. -->
+    <div class="sode__recent-head sode__presets" data-presets role="group" aria-label="Presets">
+      <h2 class="bl-section__title sode__label">Presets</h2>
+      <div class="sode__sets"><p class="bl-empty sode__sets-empty"><span class="bl-empty__msg">&nbsp;</span></p><button type="button" class="bl-btn sode__chipbtn sode__presets-all" disabled><svg class="bl-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-list"/></svg>More</button></div>
+    </div>
 
     <section class="sode__history" aria-labelledby="history-head">
       <div class="sode__recent-head" id="history-bar">
@@ -731,7 +738,7 @@
         <label data-sode-tip="Off: commands, refusals and key events only" class="bl-check"><input type="checkbox" class="bl-check__input" id="api-log-reads"><span class="bl-check__label">Log API reads</span></label>
       </div>
       <div class="bl-field sode__field">
-        <label data-sode-tip="Off: assistant keys cannot take or protect, whatever scopes they hold" class="bl-check"><input type="checkbox" class="bl-check__input" id="api-assistant-takes"><span class="bl-check__label">Assistant takes</span></label>
+        <label data-sode-tip="Off: assistant keys cannot take or undo, whatever scopes they hold" class="bl-check"><input type="checkbox" class="bl-check__input" id="api-assistant-takes"><span class="bl-check__label">Assistant takes</span></label>
       </div>
       <div class="bl-field sode__field sode__field--half">
         <label for="api-rate">Rate limit (requests/min per key)</label>

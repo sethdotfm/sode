@@ -71,7 +71,7 @@ export const newPanel = (type) =>
       };
 
 // The editor's own fields of a panel, beside the grid. type is sent only for a new panel; the server keeps a stored one.
-const OWN_FIELDS = ['settings', 'acts', 'slug', 'clientRights', 'type', 'sources', 'destinations', 'tieLines'];
+const OWN_FIELDS = ['settings', 'acts', 'slug', 'clientRights', 'type', 'sources', 'destinations', 'tieLines', 'hideFromDirectory'];
 
 // One form for an edge, so an edit that left an empty items or hide reads as no change.
 const edgeKey = (e) => {
@@ -145,6 +145,7 @@ const shape = (name, g, f, pages) =>
     f.slug || '',
     f.clientRights ?? null,
     tiesKey(f.tieLines),
+    !!f.hideFromDirectory,
   ]);
 
 // A field not edited counts as what was loaded. clientRights has no loaded side here: any edit is a change.

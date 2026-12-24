@@ -1,0 +1,1 @@
+- Changed: The header of a Buttons panel is arranged as on Home, with the Panels link, the Lock and the user name at the left. The panel name and the instance name are in the middle, each with a label.

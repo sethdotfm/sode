@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-bigscroll="y">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -11,6 +11,8 @@
 <meta name="color-scheme" content="light dark">
 <script src="vendor/belay-ui/js/prefs.js"></script>
 <script src="prepaint.js" data-only="theme"></script>
+<script src="early.js"></script>
+<link rel="preload" as="font" type="font/ttf" crossorigin href="vendor/belay-ui/fonts/AtkinsonHyperlegibleNext.ttf">
 <link rel="stylesheet" href="vendor/belay-ui/fonts/belay.css">
 <link rel="stylesheet" href="vendor/belay-ui/css/bl.tokens.css">
 <link rel="stylesheet" href="vendor/belay-ui/css/bl.css">
@@ -19,6 +21,7 @@
 <link rel="stylesheet" href="bar.css">
 <link rel="stylesheet" href="palette.css">
 <link rel="stylesheet" href="panels.css">
+<link rel="stylesheet" href="paneldirectory.css">
 <link rel="stylesheet" href="panelmon.css">
 <link rel="stylesheet" href="touch.css">
 <link rel="stylesheet" href="sodecolors.css">
@@ -27,7 +30,7 @@
 <div class="bl-banner bl-banner--error sode__down" id="conn-down" role="alert" hidden></div>
 
 <main class="sode-panels sode-ov">
-  <header class="bl-toolbar sode-panels__head">
+  <header class="bl-toolbar sode-bar sode-panels__head">
     <!-- The links and the status join it (panelsbar.js). -->
     <span class="bl-toolbar__title sode-panels__title" role="heading" aria-level="1" data-page="Panels">Sode Panels</span>
     <span class="bl-toolbar__spacer sode-panels__spacer"></span>
@@ -41,7 +44,9 @@
         <input class="bl-input" id="panels-find" type="search" placeholder="Find a panel" aria-label="Find a panel" autocomplete="off">
         <button class="bl-btn" id="panels-new" type="button">New panel</button>
       </div>
-      <div id="panels-list"></div>
+      <div class="sode-pchips" id="panels-chips" role="group" aria-label="Show only panels with"></div>
+      <a class="bl-btn" id="panels-public" href="panels/public"><svg class="bl-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-globe"/></svg> Public panels</a>
+      <div id="panels-list" data-still-list></div>
     </nav>
     <section class="sode-ov__detail" id="panels-detail" aria-live="polite"></section>
   </div>

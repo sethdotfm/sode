@@ -1,0 +1,1 @@
+- Changed: On the Panels page, the keys of Launch and Edit are in the tooltips and not on the buttons.

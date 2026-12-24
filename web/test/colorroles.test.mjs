@@ -36,7 +36,7 @@ test('each bl-btn--danger is an action that cannot be undone, named in docs/colo
 test('every Take control is amber, never the red button', () => {
   const takes = [
     // The page's Take starts plain: desktop.js makes it amber once it has a route to take.
-    [/class="bl-btn sode__patch" id="patch"/, 'index.html'],
+    [/class="bl-btn sode__patch disabled" id="patch"/, 'index.html'],
     [/class="bl-btn bl-btn--commit sode__confirm-ok" data-commit id="confirm-ok">Take/, 'index.html'],
     // A Take is a commit, not a device state, so its Confirm's head is the kit's plain head (warn is device state).
     [/bl-modal__header"><span class="bl-modal__title" id="confirm-title">Confirm take/, 'index.html'],
@@ -176,7 +176,7 @@ test("window states are the kit's, with literal classes", () => {
   for (const f of ['desktop.js', 'panelsbar.js']) assert.match(src.get(f), /setOffline\(!!c\.down\)/, f);
   assert.match(src.get('panelwait.js'), /setOffline\(!!o\)/);
   for (const f of ['desktop.js', 'panelsbar.js', 'panelwait.js']) assert.doesNotMatch(src.get(f), /dataset\.conn =/, f);
-  for (const f of ['index.html', 'panels.html', 'paneleditor.html', 'log.html'])
+  for (const f of ['index.html', 'panels.html', 'paneleditor.html', 'panelpublic.html', 'log.html'])
     assert.match(src.get(f), /<div class="sode__frame" aria-hidden="true"><\/div>/, f);
   // One router of several lost is the conn chip's error, not the window's offline.
   assert.match(src.get('connview.js'), /toggle\('bl-conn--error', mark\.down > 0\)/);

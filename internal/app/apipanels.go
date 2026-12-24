@@ -85,6 +85,7 @@ func (a *App) panelOut(p Panel, edit bool) map[string]any {
 	m := map[string]any{}
 	json.Unmarshal(b, &m)
 	m["canEdit"] = edit
+	m["hideFromDirectory"] = p.hidden()
 	m["owner"] = a.r().cfg.UserName(p.Owner) // the id stays inside Sode
 	if s, _ := m["settings"].(map[string]any); s != nil {
 		s[panelAskNameKey] = asksName(p)
@@ -361,6 +362,10 @@ func (a *App) readPanelUpdate(w http.ResponseWriter, r *http.Request, cl *apiCtx
 	if p.Type != old.Type {
 		apiFail(w, http.StatusConflict, "conflict", "a panel's type is fixed when the panel is made")
 		return p, nil, false
+	}
+	// A client that does not know the setting must not list a hidden panel with its save.
+	if p.HideFromDirectory == nil {
+		p.HideFromDirectory = old.HideFromDirectory
 	}
 	if p.Type == panelTypeButtons && p.Pages == nil && p.LegacyCells != nil {
 		// A body with cells and no Pages changes Page 1 only, so a client that does not know Pages still saves.

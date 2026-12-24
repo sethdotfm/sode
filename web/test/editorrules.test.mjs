@@ -354,3 +354,14 @@ test('placeAbove puts the Live Editor menu over a Source bar name, else under it
   assert.deepEqual(placeAbove({ left: 100, top: 300, right: 160, bottom: 400 }, menu, area, 8), { side: 'above', left: 100, top: 142 });
   assert.deepEqual(placeAbove({ left: 900, top: 100, right: 960, bottom: 200 }, menu, area, 8), { side: 'below', left: 800, top: 208 });
 });
+
+test('Hide from public directory is an unsaved edit until it is saved, and off reads as not set', () => {
+  const p = { id: 'p-1', name: 'Lobby', acts: 'public', rows: 1, cols: 1, pages: [{ id: 'x', enabled: true, cells: [] }], settings: {} };
+  const g = createGrid({ rows: 1, cols: 1, cells: [] });
+  assert.equal(isDirty(p, 'Lobby', g, {}), false);
+  assert.equal(isDirty(p, 'Lobby', g, { hideFromDirectory: false }), false);
+  assert.equal(isDirty(p, 'Lobby', g, { hideFromDirectory: true }), true);
+  assert.equal(isDirty({ ...p, hideFromDirectory: true }, 'Lobby', g, { hideFromDirectory: false }), true);
+  assert.equal(saveBody(p, 'Lobby', g, { hideFromDirectory: true }).hideFromDirectory, true);
+  assert.equal(saveBody({ ...p, hideFromDirectory: true }, 'Lobby', g, { hideFromDirectory: false }).hideFromDirectory, false);
+});

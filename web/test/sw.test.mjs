@@ -43,6 +43,8 @@ test('pages and app shell files are kept; the API, the socket, healthz and the w
   ]) {
     assert.equal(kind(n), '', n);
   }
+  assert.equal(kind('_b/__SODE_BUILD__/main.js'), 'build');
+  assert.equal(kind('_b/another/main.js'), '', 'a file of another build is never kept');
   assert.equal(kind('main.js', 'POST'), '');
   assert.equal(kind(''), 'page');
   assert.equal(ctx.kindOf('http://other.test/main.js', 'GET', 'http://sode.test/'), '');
@@ -75,6 +77,17 @@ test('Sode answers first and its answer is kept; with Sode down the kept copy an
   up = false;
   assert.equal(await (await ctx.networkFirst({}, key)).text(), 'v1');
   await assert.rejects(ctx.networkFirst({}, 'http://sode.test/panels/never'), TypeError);
+});
+
+test('a file of this build comes from the kept copy, with no request; Sode answers only for a dropped copy', async () => {
+  let asked = 0;
+  const { ctx, store } = worker(async () => (asked++, basic(page('net'))));
+  const url = 'http://sode.test/_b/__SODE_BUILD__/main.js';
+  assert.equal(await (await ctx.keptFirst({ url })).text(), 'net');
+  assert.equal(store.size, 0, 'only install writes these');
+  store.set(url, page('kept'));
+  assert.equal(await (await ctx.keptFirst({ url })).text(), 'kept');
+  assert.equal(asked, 1);
 });
 
 test("a proxy's 5xx while Sode is down gives the kept copy", async () => {

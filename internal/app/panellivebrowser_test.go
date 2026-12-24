@@ -51,11 +51,11 @@ func TestChromePanelLiveUpdate(t *testing.T) {
 
 	b.waitFor("device form", `!document.getElementById('panel-device').hidden`)
 	b.eval(`const f = document.getElementById('panel-device'); f.querySelector('input').value = 'Lobby'; f.querySelector('button').click()`)
-	b.waitFor("name in the header", `document.querySelector('#panel-instance button')?.textContent.trim() === 'Lobby'`)
+	b.waitFor("name in the header", `document.querySelector('#panel-instance:has(button) strong')?.textContent.trim() === 'Lobby'`)
 	b.eval(`document.querySelector('#panel-instance button').click()`)
 	// Leaving the field saves it; the Lock overlay's capture handler swallows Enter in a headless tab.
 	b.eval(`const i = document.querySelector('#panel-instance input'); i.value = 'Bar'; i.dispatchEvent(new FocusEvent('blur'))`)
-	b.waitFor("renamed", `document.querySelector('#panel-instance button')?.textContent.trim() === 'Bar' && localStorage.getItem('sode-panel-device') === 'Bar'`)
+	b.waitFor("renamed", `document.querySelector('#panel-instance:has(button) strong')?.textContent.trim() === 'Bar' && localStorage.getItem('sode-panel-device') === 'Bar'`)
 
 	b.eval(dst + `.click()`)
 	b.eval(`document.querySelector('.sode-panel__cell--source').click()`)

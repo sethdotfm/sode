@@ -16,7 +16,8 @@ type mcpTally struct {
 		Level int    `json:"level"`
 		Label string `json:"label"`
 	} `json:"levels"`
-	Routes []apiRouteRow `json:"routes"`
+	DefaultLevels string        `json:"defaultLevels"`
+	Routes        []apiRouteRow `json:"routes"`
 }
 
 // mcpRoute is the levels of one destination that one source feeds through the same tie lines.
@@ -36,6 +37,8 @@ type mcpDest struct {
 	Shown  *int       `json:"shown,omitempty"`
 	Name   string     `json:"name,omitempty"`
 	Routes []mcpRoute `json:"routes"`
+	// FeedsTieLines: a change of this destination changes everything downstream of these tie lines.
+	FeedsTieLines []string `json:"feedsTieLines,omitempty"`
 	// OtherLevels: with a source filter, the levels that a different source feeds.
 	OtherLevels []int `json:"otherLevels,omitempty"`
 	MoreRoutes  int   `json:"moreRoutes,omitempty"`
@@ -142,6 +145,7 @@ func (x *mcpRun) toolTally(args map[string]any) (any, error) {
 			blocks = append(blocks, b)
 		}
 	}
+	_, noLines := x.tieLines()
 	kept := min(len(blocks), mcpListMax/2/mcpHeadRoom)
 	left := shares{left: mcpListMax - kept*mcpHeadRoom, lists: kept}
 	short := kept < len(blocks)
@@ -166,12 +170,15 @@ func (x *mcpRun) toolTally(args map[string]any) (any, error) {
 		Note    string           `json:"note,omitempty"`
 	}{Routers: blocks[:kept], More: len(blocks) - kept}
 	near := ""
+	if noLines != nil {
+		near = "Sode could not read the tie lines, so no destination here shows if it feeds one."
+	}
 	if dst != nil && dst.near > 0 || src != nil && src.near > 0 {
-		near = "This is only the exact name. Longer names have these words too: sode_names lists them."
+		near = joinText(near, "This is only the exact name. Longer names have these words too: sode_names lists them.")
 	}
 	switch {
 	case dst == nil && src == nil:
-		out.Note = "These are only the first destinations. Send dst to see what feeds a destination, or src to see where a source goes."
+		out.Note = joinText("These are only the first destinations. Send dst to see what feeds a destination, or src to see where a source goes.", near)
 	case short:
 		out.Note = joinText("The answer does not have every destination. Send a longer name, dst_n, router or a larger limit.", near)
 	case len(blocks) == 0:
@@ -278,6 +285,9 @@ func (x *mcpRun) cutDests(b *mcpTallyRouter, limit int, budget *int) ([]mcpDest,
 			return nil, err
 		}
 		d.Shown, d.Name = ref.Shown, strings.TrimSpace(ref.Name)
+		for _, l := range fedBy(x.lines, apiTieEnd{b.Router, d.N}) {
+			d.FeedsTieLines = append(d.FeedsTieLines, cut(l.Name, 40))
+		}
 		for i := range d.Routes {
 			ro := &d.Routes[i]
 			if ro.Src != nil {
@@ -317,6 +327,7 @@ var mcpTallyTools = []mcpTool{{
 		"An empty routes list means that Sode has no route that this key can see. " +
 		`"via" names the tie lines of a route that comes from another router, and origin is its first source. ` +
 		"mixed means that the tie line carries different sources on different levels. " +
+		"feedsTieLines names the tie lines that a destination feeds: a take there changes everything downstream. " +
 		"levels gives the label that people see for each level. In other tools, send level, never label.",
 	InputSchema: obj(map[string]any{
 		"dst":    strArg("Words from a destination name"),

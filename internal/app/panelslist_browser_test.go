@@ -57,7 +57,9 @@ func TestChromePanelsListKeys(t *testing.T) {
 	b.waitFor("Ctrl+J moves down", cur+` === '`+first+`'`)
 	key(find, "Enter", "Enter", false)
 	b.waitFor("Enter focuses Launch", `document.activeElement?.textContent.includes('Launch')`)
-	b.waitFor("hints on the buttons", `document.querySelector('#panels-detail a[href] kbd')?.textContent.endsWith('Enter') || document.querySelector('#panels-detail a[href] kbd')?.textContent === '⌘↵'`)
+	b.waitFor("the tips of Launch and Edit give their keys, and the buttons show no key cap", `(() => {
+		const [launch, edit] = document.querySelectorAll('#panels-detail a[href]');
+		return /^Launch \(.*Enter\)$/.test(launch?.dataset.sodeTip) && /^Edit \(.*e\)$/i.test(edit?.dataset.sodeTip) && !document.querySelector('#panels-detail kbd'); })()`)
 
 	b.eval(`document.activeElement.blur()`)
 	key(`document.body`, "e", "KeyE", true)

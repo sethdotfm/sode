@@ -62,8 +62,9 @@ type apiRoute struct {
 	Handle              apiHandler
 }
 
-// scopeOpen skips the key check, so the handler gets a nil apiCtx. Only the setup-link exchange (throttled by authWait)
-// and the keyless announcement (panelkeyless.go, bounded by keylessMax, grants nothing) use it.
+// scopeOpen skips the key check, so the handler gets a nil apiCtx. The setup-link exchange (throttled by authWait) and
+// the ask for a Public key (panelpublic.go) use it. So do the public directory (paneldirectory.go) and the keyless
+// announcement (panelkeyless.go, bounded by keylessMax), which grant nothing.
 const scopeOpen = "none"
 
 var apiRoutes []apiRoute
@@ -265,6 +266,12 @@ func (a *App) apiWrap(rt apiRoute) http.HandlerFunc {
 			msg := fmt.Sprintf("this key lacks the %q scope", missing)
 			a.apiEvent(cl.Actor, "refused", "refused", rt.Method+" "+r.URL.Path, fmt.Errorf("%s", msg))
 			apiFail(w, http.StatusForbidden, "scope", msg)
+			return
+		}
+		if cl.Actor.Assistant && assistantNever(rt) {
+			const msg = "an assistant key cannot delete this; a person deletes it in Sode"
+			a.apiEvent(cl.Actor, "refused", "refused", rt.Method+" "+r.URL.Path, errors.New(msg))
+			apiFail(w, http.StatusForbidden, "assistant_key_refused", msg)
 			return
 		}
 		if rt.Method == http.MethodGet && a.r().cfg.API.LogReads && r.URL.Path != apiBase+"/stream" { // the stream writes streamConnect

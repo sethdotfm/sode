@@ -1,9 +1,10 @@
-// Entry for /panels, /panels/editor and /panels/<id>.
+// Entry for /panels, /panels/public, /panels/editor and /panels/<id>.
 import { once, connect, S } from './core.js';
 import './lock.js';
 import './inboxdialog.js';
 import { runPanel } from './panelrun.js';
 import { runPanelsList } from './panelslist.js';
+import { runDirectory } from './paneldirectory.js';
 import { panelIdFrom } from './panelrules.js';
 import { runEditor } from './paneleditor.js';
 import { initFind } from './editorfind.js';
@@ -60,7 +61,10 @@ else if (document.getElementById('ed-grid'))
     initGrip(editor);
     initNameEdit(initSidebar(editor).renameField);
   });
-else {
+else if (document.getElementById('public-list')) {
+  panelsBar(document.querySelector('.sode-panels__head'), { panels: true, own: false });
+  runDirectory();
+} else {
   panelsBar(document.querySelector('.sode-panels__head'));
   runPanelsList();
 }
