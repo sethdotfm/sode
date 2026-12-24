@@ -25,6 +25,7 @@ type routeLevel struct {
 	unsent   bool        // the router link refused it
 	by       confirmedBy // how the router confirmed it (see decides one time)
 	at       time.Time
+	owned    bool // the take has a part in the own key of the level
 	native   bool // staged in the take's group salvo (fire.go): confirmed by a Connected or a tally
 	seen     bool // the router reported some other route for the level...
 	now      int  // ...this src (-1 = nothing routed), the latest report
@@ -132,12 +133,29 @@ func (w *waiter) register() {
 
 // Caller holds mu and has checked w.u.ext == w.ext.
 func (w *waiter) ownKeys() {
-	until := time.Now().Add(w.u.queueMax + ownFor)
+	now := time.Now()
+	until := now.Add(w.u.queueMax + ownFor)
 	for _, l := range w.levels {
-		if !l.same {
-			w.ext.own[ownKey{w.dst, l.wire, w.src}] = until
+		k := ownKey{w.dst, l.wire, w.src}
+		switch {
+		case l.same:
+		case l.owned: // a second call (unNative)
+			w.ext.own[k] = until
+		default:
+			l.owned = true
+			w.ext.share(k, until, now)
 		}
 	}
+}
+
+// ownedElsewhere: another take in flight waits for the answer to k. Caller holds mu.
+func (u *routerUnit) ownedElsewhere(k ownKey) bool {
+	for w := range u.waiters {
+		if w.dst == k.dst && w.src == k.src && slices.ContainsFunc(w.levels, func(l *routeLevel) bool { return l.owned && l.wire == k.wire }) {
+			return true
+		}
+	}
+	return false
 }
 
 // unregister: unconfirmed, unsent and tally-confirmed levels lose their own keys, which
@@ -153,9 +171,17 @@ func (w *waiter) unregister(mu *sync.Mutex, id int) {
 	x := w.ext
 	for _, l := range w.levels {
 		k := ownKey{w.dst, l.wire, w.src}
+		until, ok := x.own[k]
 		if !l.confirmed() || l.unsent || l.already() {
-			delete(x.own, k)
-		} else if until, ok := x.own[k]; ok && l.native && l.tallied() && !w.goAt.IsZero() && w.goAt.Add(salvoAnnounceFor).Before(until) {
+			if l.owned {
+				x.drop(k)
+			}
+		} else if ok && l.by == byConnected && !w.u.ownedElsewhere(k) {
+			// The Connected used up a key, so what is left is of a second take of this route.
+			if soon := time.Now().Add(sharedKeyFor); soon.Before(until) {
+				x.own[k] = soon
+			}
+		} else if ok && l.native && l.tallied() && !w.goAt.IsZero() && w.goAt.Add(salvoAnnounceFor).Before(until) {
 			// Set by a Go and confirmed by a tally. It is possible that a Connected follows up to
 			// about 340 ms later, or never, so the key waits salvoAnnounceFor.
 			x.own[k] = w.goAt.Add(salvoAnnounceFor)
