@@ -1,7 +1,6 @@
 package logstore
 
 import (
-	"bufio"
 	"context"
 	"encoding/json"
 	"log"
@@ -72,6 +71,9 @@ type Uptime struct {
 	pend  []byte // lines not yet in the file
 	size  int    // bytes
 	cap   int
+
+	fileMu sync.Mutex // held for a whole write, before mu
+	stale  bool       // the last write failed; under fileMu
 }
 
 func OpenUptime(path string) (*Uptime, error) {
@@ -86,30 +88,19 @@ func openUptimeCap(path string, now func() time.Time, capBytes int) (*Uptime, er
 	u := &Uptime{path: path, now: now, cap: capBytes}
 	t := now()
 	if path != "" {
-		f, err := os.Open(path)
-		if err != nil && !os.IsNotExist(err) {
+		if _, err := readLines("uptime", path, func(line []byte) bool {
+			var l uptimeLine
+			if json.Unmarshal(line, &l) != nil || (l.S == "" && l.M == 0) {
+				return false
+			}
+			if l.S != "" {
+				u.trans = append(u.trans, UptimeTrans{l.T, l.S})
+			} else {
+				u.mins = append(u.mins, UptimeMinute{l.M, l.Bad, l.Slow})
+			}
+			return true
+		}); err != nil {
 			return nil, err
-		}
-		if err == nil {
-			sc := bufio.NewScanner(f)
-			sc.Buffer(make([]byte, 0, 1<<16), 1<<20)
-			bad := 0
-			for sc.Scan() {
-				var l uptimeLine
-				if json.Unmarshal(sc.Bytes(), &l) != nil || (l.S == "" && l.M == 0) {
-					bad++
-					continue
-				}
-				if l.S != "" {
-					u.trans = append(u.trans, UptimeTrans{l.T, l.S})
-				} else {
-					u.mins = append(u.mins, UptimeMinute{l.M, l.Bad, l.Slow})
-				}
-			}
-			f.Close()
-			if bad > 0 {
-				log.Printf("uptime: skipped %d damaged lines in %s", bad, path)
-			}
 		}
 	}
 	sort.SliceStable(u.trans, func(i, j int) bool { return u.trans[i].T < u.trans[j].T })
@@ -306,29 +297,36 @@ func (u *Uptime) roll(force bool) {
 	u.cur = UptimeMinute{M: m}
 }
 
+// flush writes what is new. After a failed write, the next flush writes the whole file: the failed one can have left
+// part of a line, and its own lines are not in the file.
 func (u *Uptime) flush(final ...bool) {
+	u.fileMu.Lock()
+	defer u.fileMu.Unlock()
 	u.mu.Lock()
 	u.roll(len(final) > 0 && final[0])
 	b := u.pend
 	u.pend = nil
-	if len(b) == 0 || u.path == "" {
+	if u.path == "" || (len(b) == 0 && !u.stale) {
 		u.mu.Unlock()
 		return
 	}
 	u.size += len(b)
-	if u.size > u.cap { // disk is written outside mu, so State and Note never wait on it
+	whole := u.stale || u.size > u.cap
+	if whole { // disk is written outside mu, so State and Note never wait on it
 		u.prune(u.now())
-		all := u.lines()
-		u.mu.Unlock()
-		if err := config.AtomicWrite(u.path, all); err != nil {
-			log.Printf("uptime: not saved: %v", err)
-		}
-		return
+		b = u.lines()
 	}
 	u.mu.Unlock()
-	if err := appendFile(u.path, b); err != nil {
+	var err error
+	if whole {
+		err = config.AtomicWrite(u.path, b)
+	} else {
+		err = appendFile(u.path, b)
+	}
+	if err != nil && !u.stale {
 		log.Printf("uptime: not saved: %v", err)
 	}
+	u.stale = err != nil
 }
 
 func (u *Uptime) Stop() {

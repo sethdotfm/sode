@@ -3,6 +3,7 @@ package logstore
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -96,5 +97,52 @@ func TestUptimeDropsOldestOverSizeCap(t *testing.T) {
 	}
 	if n := len(v.trans); n < 3 || v.trans[n-1].S != StateDown {
 		t.Fatalf("kept %d changes", n)
+	}
+}
+
+// A row of any size loads again, and so do the rows after it. No id is given two times.
+func TestSaveLogLongRowHidesNothing(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings-saves.jsonl")
+	c := &clock{time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)}
+	l, _ := openSaveLog(path, c.now, 64<<20)
+	for i := range 3 {
+		e := saveRow("Ada")
+		e.Time, e.Seq = c.t, int64(i)
+		if i == 1 {
+			e.Note = strings.Repeat("x", 4<<20+10)
+		}
+		if err := l.Append(&e); err != nil {
+			t.Fatal(err)
+		}
+	}
+	l2, err := openSaveLog(path, c.now, 64<<20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e := saveRow("Bo")
+	if err := l2.Append(&e); err != nil || e.ID != 4 {
+		t.Fatalf("next id %d, %v", e.ID, err)
+	}
+	if n := len(l2.Between(-1, 100)); n != 4 {
+		t.Fatalf("%d rows, want 4", n)
+	}
+}
+
+// A last line cut short by a crash does not join the next row.
+func TestSaveLogMendsACutLastLine(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings-saves.jsonl")
+	c := &clock{time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)}
+	for i := range 3 {
+		l, err := openSaveLog(path, c.now, keepBytes)
+		if err != nil {
+			t.Fatal(err)
+		}
+		e := saveRow("Ada")
+		e.Time = c.t
+		if err := l.Append(&e); err != nil || e.ID != int64(i+1) {
+			t.Fatalf("id %d, %v", e.ID, err)
+		}
+		b := readFile(t, path)
+		os.WriteFile(path, []byte(strings.TrimSuffix(b, "\n")), 0o600)
 	}
 }
