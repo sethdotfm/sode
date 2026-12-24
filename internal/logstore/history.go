@@ -341,18 +341,20 @@ func (e Entry) Clone() Entry {
 	return e
 }
 
-// Clear truncates first, so a file that cannot be written keeps its entries here too.
-func (h *History) Clear() error {
+// Clear gives the number of entries it cleared. It truncates first, so a file that cannot be written keeps its entries
+// here too.
+func (h *History) Clear() (int, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.f != nil {
 		if err := h.f.Truncate(0); err != nil {
-			return err
+			return 0, err
 		}
 	}
-	h.base += max(len(h.mem), len(h.offs))
+	n := max(len(h.mem), len(h.offs))
+	h.base += n
 	h.mem, h.offs, h.size = nil, nil, 0
-	return nil
+	return n, nil
 }
 
 // A page that ends inside a group runs to the end of the group, so a confirm's takes come back together.

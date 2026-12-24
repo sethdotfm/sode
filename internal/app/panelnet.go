@@ -101,7 +101,7 @@ func (a *App) refuseNetwork(w http.ResponseWriter, ip, client string, now time.T
 type outsideUse struct{ ip, client string }
 
 func (a *App) writeOutside(k outsideUse, f *authFail) {
-	note := fmt.Sprintf("%d %s in a minute with a key", f.n, plural(f.n, "call", "calls"))
+	note := fmt.Sprintf("%d %s in a minute with a key or a setup link", f.n, plural(f.n, "call", "calls"))
 	if k.client != "" {
 		note += " of " + k.client
 	}

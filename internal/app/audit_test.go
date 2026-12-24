@@ -109,6 +109,13 @@ func TestOwnExportWritesARow(t *testing.T) {
 	}
 }
 
+// A category that the request lists two times is in the zip once, and in the row once.
+func TestExportNoteNamesEachCategoryOnce(t *testing.T) {
+	if got := exportNote(exportReq{Categories: []string{catPresets, catPresets, catFilterSets, catPresets}}, 0); got != "Presets, Filter sets" {
+		t.Fatalf("note %q", got)
+	}
+}
+
 // With no users an export names the browser's address, as the other rows of that browser do.
 func TestExportWithNoUsersNamesTheAddress(t *testing.T) {
 	a := newTestApp(t)
@@ -424,7 +431,7 @@ func TestKeyOutsideItsNetworksWritesARow(t *testing.T) {
 	a.flushAuthFails(time.Now().Add(3 * time.Minute))
 	c, _ := clientOfPanel(a.r().cfg, mustPanel(t, a, id))
 	e := lastRow(t, a, "networkRefused")
-	if e.Kind != "api" || e.Result != "refused" || e.By != "198.51.100.9" || e.Note != "3 calls in a minute with a key of "+c.Name {
+	if e.Kind != "api" || e.Result != "refused" || e.By != "198.51.100.9" || e.Note != "3 calls in a minute with a key or a setup link of "+c.Name {
 		t.Fatalf("row %+v", e)
 	}
 	if b, _ := json.Marshal(e); strings.Contains(string(b), secret) {

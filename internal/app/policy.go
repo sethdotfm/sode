@@ -128,7 +128,10 @@ var policy = map[string]rule{
 		go func() {
 			defer m.finish()
 			n, err := a.ClearHistory(c.who())
-			note := fmt.Sprintf("%d %s", n, plural(n, "entry", "entries"))
+			note := ""
+			if err == nil {
+				note = fmt.Sprintf("%d %s", n, plural(n, "entry", "entries"))
+			}
 			a.command(c, "clearHistory", outcome(err), approvedNote(m.approver, note), err)
 			if err != nil { // a clear that works answers with historyCleared
 				a.reply(c, opResultFor("clearHistory", nil, err))

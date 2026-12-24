@@ -117,7 +117,7 @@ var catWords = map[string]string{catSettings: "Settings", catRouters: "Routers",
 	catPresets: "Presets", catFilterSets: "Filter sets", catPanels: "Panels", catArtwork: "Artwork", catAPIClients: "API clients",
 	catBrowser: "This browser", catProfile: "Profile"}
 
-// exportNote names what an export holds, never an item or a value.
+// exportNote names what an export holds, each category once, never an item or a value.
 func exportNote(req exportReq, size int) string {
 	var parts []string
 	for _, c := range req.Categories {
@@ -125,7 +125,7 @@ func exportNote(req exportReq, size int) string {
 		if c == catUsers && req.IncludePins {
 			word += " with PIN hashes"
 		}
-		if word != "" {
+		if word != "" && !slices.Contains(parts, word) {
 			parts = append(parts, word)
 		}
 	}

@@ -31,11 +31,11 @@ func (a *App) record(e *logstore.Entry) {
 
 const historyPage = 10
 
-func (a *App) ClearHistory(who string) (n int, err error) {
-	n = a.hist.Len()
-	if err := a.hist.Clear(); err != nil {
+func (a *App) ClearHistory(who string) (int, error) {
+	n, err := a.hist.Clear()
+	if err != nil {
 		log.Printf("history: clear: %v", err)
-		return n, errors.New("the History file cannot be written, so nothing was cleared")
+		return 0, errors.New("the History file cannot be written, so nothing was cleared")
 	}
 	log.Printf("history: cleared by %s", who)
 	a.mu.Lock()

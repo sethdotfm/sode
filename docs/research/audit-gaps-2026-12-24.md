@@ -34,6 +34,7 @@ The address itself is right only when `trustedProxies` names the proxy (http.go:
 | 2 | Take of a preset | History `preset` take.go:241, `take` apitake.go:510 | Yes | Yes | Yes | Nothing |
 | 3 | Take across routers | `take` tiepage.go:26, History `ties` take.go:244 | Yes | Yes | Yes | Nothing |
 | 4 | Take by an API client or panel page | `take` apitake.go:528, History `actor` take.go:248 | Yes | Yes | Yes | Nothing |
+| 4a | Router salvo fire of a take (`fireMode` `native`) | `lock`, `release` and result rows, app/fire.go | Yes | Yes | Yes | Nothing |
 | 5 | Take by an assistant | The same rows | Partly | Yes | Yes | The router message rows have no AI badge (sent.go:149) |
 | 6 | Undo, Redo, Retry, Put back | History `undo` and `retry`, apitake.go:30, tieputback.go:24 | Yes | Yes | Yes | Nothing |
 | 7 | Take refused by Rights | `take` refused rights.go:172 | Yes | Yes | Yes | Nothing |
