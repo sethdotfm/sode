@@ -140,6 +140,8 @@ export const WHY_LABEL = {
   requireHttps: 'Require HTTPS changed',
   panelCreate: 'Panel made',
   panelUpdate: 'Panel saved',
+  panelArtAdd: 'Panel artwork added',
+  panelArtDelete: 'Panel artwork deleted',
   panelCopy: 'Panel copied',
   panelDelete: 'Panel deleted',
   panelPush: 'Panel Push',

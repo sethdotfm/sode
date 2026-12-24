@@ -124,3 +124,31 @@ Each one needs an owner decision, so nothing here is built.
 - **Tamper evidence.** Rows are plain JSON lines, and a person with the data folder can edit them. A SHA-256 chain (each row holds the hash of the row before) shows an edit in the middle. It does not stop a person who writes the whole file again. A copy off the server does more, so do that first.
 - **Export.** Send the event rows to syslog or to stdout as JSON, so that the site's own log server keeps the copy. `Download full log` stays as the export by hand.
 - **Changes on disk (65).** At start, compare a hash of `config.yaml` with the hash from the last save, and write a `start` row note when they differ.
+
+## What changed after the inventory
+
+Built in issue #886. Each fact is in an existing log. The tests are in `internal/app/audit_test.go`, `internal/app/audit_linux_test.go` and `web/test/logfile.test.mjs`.
+
+| Gap | Now | Test |
+|---|---|---|
+| 1 | `export` rows, also for a refusal | `TestExportWritesARow`, `TestOwnExportWritesARow`, `TestExportWithNoUsersNamesTheAddress` |
+| 2 | The user tried, the approver tried, an `approvalAnswer` row. A typed name that no user has is not written, since it can be a PIN | `TestFailedSignInRowNamesTheUserTried`, `TestRefusedApprovalRowNamesTheApproverTried`, `TestWrongPinOnAnApprovalCardWritesARow` |
+| 3 | The badge on both kinds of row | `TestSettingsSavesRowMarksAnAssistant`, `TestRouterMessageRowsMarkAnAssistant` |
+| 4 | Assistant key and expiry; client name and the parts that changed | `TestKeyRowSaysAssistantAndExpiry`, `TestMyClientSaveRowNamesTheClientAndWhatChanged` |
+| 5 | The user; `set a PIN` or `remove the PIN` | `TestSignOutAllRowNamesTheUser`, `TestPinRowTellsARemoveFromAChange` |
+| 6 | The outcome and the count. A failed clear keeps the entries and tells the page | `TestClearHistoryRowCountsTheEntries`, `TestClearHistoryRowTellsAFailure` |
+| 7 | The address, the place and the count of items not written | `TestRestoreRowSaysWhereItCameFrom`, `TestImportWithNoUsersNamesTheAddress`, `TestOwnImportRowSaysMyUser`, `TestImportRowCountsWhatWasNotWritten` |
+| 8 | The names added, changed and removed | `TestListRowsNameWhatChanged` |
+| 9 | The parts that changed | `TestPanelUpdateRowNamesWhatChanged` |
+| 10 | `networkRefused` rows, one for each address and client in a minute | `TestKeyOutsideItsNetworksWritesARow` |
+| 11 | The fields and reasons; the destinations | `TestSettingsSaveRowNamesTheRefusedFields`, `TestUnsavedNoteTakesAnyKey`, `TestRefusedTakeRowNamesTheDestinations` |
+| 12 | A `userLock` row with `auto-lock` | `TestAutoLockWritesARow` |
+| 13 | The build label on the `start` row | `TestStartRowNamesTheBuild` |
+| 14 | 16, 17, 26 and 27. A Push that stops part of the way has a row too | `TestProfileSaveRowNamesTheParts`, `TestPushAndArtworkRows` |
+
+Not built:
+
+- 19 (what a swap put where), 30 (which Default artwork) and 53 (the new owner of a removed user's panels). Each is a small fact that the state after it still shows.
+- 32 (a hidden instance) changes one user's own view only.
+- 46 for an idle session with no page open: nobody is there to lock out, and the sweep works on tokens, not on users.
+- 40 and 65 wait for the owner (Recommendations).

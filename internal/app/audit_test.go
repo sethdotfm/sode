@@ -498,3 +498,42 @@ func TestUnsavedNoteTakesAnyKey(t *testing.T) {
 		itemLabel(key, cfg, cfg)
 	}
 }
+
+func TestPushAndArtworkRows(t *testing.T) {
+	a := panelsApp(t)
+	key := userKey(t, a, "Ana")
+	body := `","type":"buttons","acts":"session","rows":2,"cols":2,"pages":[{"cells":[]}]}`
+	src, dst := makePanel(t, a, key, `{"name":"Desk`+body), makePanel(t, a, key, `{"name":"Truck`+body)
+	defer startLog(t, a)()
+	if rec := apiSend(a, "POST", "/api/v1/panels/"+src+"/push", key, `{"targets":["`+dst+`"]}`); rec.Code != 200 {
+		t.Fatalf("push: %d %s", rec.Code, rec.Body)
+	}
+	if e := lastRow(t, a, "panelPush"); e.Note != "panel "+src+" Desk to "+dst+" Truck" {
+		t.Fatalf("note %q", e.Note)
+	}
+	rec := apiSendRaw(a, "POST", "/api/v1/panels/"+src+"/artwork", key, []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`))
+	if rec.Code/100 != 2 {
+		t.Fatalf("artwork: %d %s", rec.Code, rec.Body)
+	}
+	art := apiBody(t, rec)["id"].(string)
+	if e := lastRow(t, a, "panelArtAdd"); e.By == "" || e.Note != "panel "+src+" Desk, image/svg+xml, 41 bytes" {
+		t.Fatalf("row %+v", e)
+	}
+	if rec := apiSend(a, "DELETE", "/api/v1/panels/"+src+"/artwork/"+art, key, ""); rec.Code/100 != 2 {
+		t.Fatalf("delete: %d", rec.Code)
+	}
+	if e := lastRow(t, a, "panelArtDelete"); e.Note != "panel "+src+" Desk" {
+		t.Fatalf("row %+v", e)
+	}
+}
+
+func TestProfileSaveRowNamesTheParts(t *testing.T) {
+	a := userApp(t, false)
+	defer startLog(t, a)()
+	p := dialPeer(t, a)
+	p.signIn("Ana", "1234")
+	passed(t, "profile", p.ask("profileSave", 1, map[string]any{"name": "Ana", "prefs": map[string]string{"theme": "dark"}, "presets": []any{}}))
+	if e := lastRow(t, a, "profileSave"); e.Note != "Ana: Preferences, Presets, 1 item" {
+		t.Fatalf("note %q", e.Note)
+	}
+}

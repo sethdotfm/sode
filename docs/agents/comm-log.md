@@ -10,6 +10,8 @@ Every message written to the router, captured at the wire, plus event rows (#139
     - `authFailed` (one row per address per minute, By = the address, Note = the count).
     - `endedKeyUsed` (the same, for calls with a key that ended).
     - `networkRefused` (the same, for a key or setup link that works but comes from outside the panel's allowed networks). Note names the API client.
+    - `panelArtAdd` and `panelArtDelete`: Note names the panel, and an add gives the type and the size.
+    - `panelPush`: Note names each target. A Push that stops part of the way writes an `error` row with the panels it changed.
     - `panelUpdate`: Note names the parts that changed (`panelChanges`). It never names a user or a Right.
     - `guestApi`, `keylessScopes`, `logApiReads`, `apiLimits`.
     - The take rows (`take`, and the refusals of the rights pass).
@@ -30,6 +32,7 @@ Every message written to the router, captured at the wire, plus event rows (#139
   - `settingsSave` names the fields it did not save, with the reason and no value (`unsavedNote`).
   - An auto-lock writes a `userLock` row with the Note `auto-lock` (idleSweep). An idle session with no page open writes none.
   - The `start` row has the build label in Note.
+  - `profileSave` names the parts that the page sent, then the count.
   - The `clearHistory` row comes after the clear, with its outcome and the count of entries. When the file cannot be written, the entries stay and the page gets the failure.
   - `userSignOutAll` names the user (`every session of Bo`). `userSetPin` says `set a PIN` or `remove the PIN`.
   - A message that the policy refused has a Note of what it asked for (`refusedNote`). It names the destinations of a take or a Protect, five at most, and the approver of an Approval in person. A wrong PIN on an approval card writes a refused `approvalAnswer` row by the approver.

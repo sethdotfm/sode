@@ -140,7 +140,17 @@ func (a *App) applyProfileReq(cfg *config.Config, u *config.User, req profileReq
 // Logs whose profile and how many things, never a value.
 func (a *App) serveProfileSave(c *client, m *inMsg) {
 	n, err := a.ProfileSave(c, profileReq{Name: m.Name, Prefs: m.Prefs, FilterSets: m.FilterSets, Presets: m.Presets, PresetOrder: m.PresetOrder, PalettePicks: m.PalettePicks, PalettePins: m.PalettePins})
-	note := fmt.Sprintf("%s: %d %s", cleanPresetName(m.Name), n, plural(n, "item", "items"))
+	var parts []string
+	for _, p := range []struct {
+		sent bool
+		word string
+	}{{m.Prefs != nil, "Preferences"}, {m.Presets != nil, "Presets"}, {m.PresetOrder != nil, "preset order"},
+		{m.FilterSets != nil, "Filter sets"}, {m.PalettePicks != nil, "Palette picks"}, {m.PalettePins != nil, "Palette pins"}} {
+		if p.sent {
+			parts = append(parts, p.word+", ")
+		}
+	}
+	note := fmt.Sprintf("%s: %s%d %s", cleanPresetName(m.Name), strings.Join(parts, ""), n, plural(n, "item", "items"))
 	a.replyOpNote(c, "profileSave", m.ID, note, err)
 }
 

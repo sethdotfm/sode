@@ -2,6 +2,8 @@ package app
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -116,21 +118,25 @@ func (a *App) apiPanelPush(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 		skipped := a.panels.copyArt(src, t.ID)
 		p, cp, err := a.panels.pushLayout(t.ID, lay, cl.Actor.Name, why, refer)
 		if err != nil {
+			a.apiEvent(cl.Actor, "panelPush", "error", pushNote(src, targets[:len(done)])+", stopped at "+t.ID+" "+t.Name, errors.New(panelSaveFail))
 			failStore(w, err, panelSaveFail)
 			return
 		}
 		done = append(done, pushedOne{t.ID, p.Rev, cp.ID, skipped})
 	}
-	a.apiEvent(cl.Actor, "panelPush", "ok", "panel "+src.ID+" "+src.Name+" to "+idList(targets), nil)
+	a.apiEvent(cl.Actor, "panelPush", "ok", pushNote(src, targets), nil)
 	apiJSON(w, map[string]any{"pushed": done})
 }
 
-func idList(ps []Panel) string {
-	ids := make([]string, len(ps))
-	for i, p := range ps {
-		ids[i] = p.ID
+func pushNote(src Panel, to []Panel) string {
+	out := make([]string, len(to))
+	for i, p := range to {
+		out[i] = p.ID + " " + p.Name
 	}
-	return strings.Join(ids, ", ")
+	if len(out) == 0 {
+		out = []string{"no panel"}
+	}
+	return "panel " + src.ID + " " + src.Name + " to " + strings.Join(out, ", ")
 }
 
 func checkpointOut(c panelCheckpoint) map[string]any {
@@ -385,6 +391,7 @@ func (a *App) apiSetPush(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 	for _, e := range live {
 		p, cp, err := a.panels.applyLayout(e.Panel, e.panelLayout, cl.Actor.Name, why, refer)
 		if err != nil {
+			a.apiEvent(cl.Actor, "panelSetPush", "error", fmt.Sprintf("set %s %s: %d of %d panels changed, stopped at %s", set.ID, set.Name, len(done), len(live), e.Panel), errors.New(panelSaveFail))
 			failStore(w, err, panelSaveFail)
 			return
 		}
