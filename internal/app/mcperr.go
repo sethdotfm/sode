@@ -168,6 +168,10 @@ func (x *mcpRun) refusalOf(rec *innerWriter) error {
 		return toolRefuse("tie_lines_off", "Nothing was sent. A route goes from one router to another, and the user does not have the Use tie lines right. An Administrator can give it.")
 	case "tie_line_changed", "tie_confirm_needed":
 		return tieMoved(nil, "")
+	case errPanelMoved.code:
+		if b.Error.Message == errPanelMoved.msg { // other conflicts have the same code
+			return toolRefuse(b.Error.Code, "Nothing was saved. Another change to the panel came first. Read the panel again with sode_get_panel, then send your change again.")
+		}
 	}
 	return toolRefuse(b.Error.Code, "%s", b.Error.Message)
 }

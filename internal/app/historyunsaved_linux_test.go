@@ -2,8 +2,10 @@ package app
 
 import (
 	"context"
+	"fmt"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
 	"github.com/sethdotfm/sode/internal/logstore"
@@ -141,6 +143,78 @@ func TestChromeHistoryNotSavedBanner(t *testing.T) {
 	b.shot("not-saved-small-typing")
 	b.eval(`localStorage.removeItem('sode-scale')`)
 	fix()
+	b.check()
+}
+
+// A take can show the banner, and the next write that works takes it away. The boxes row and the phone's composer hold
+// still through both (AGENTS.md, Buttons stay in place).
+func TestChromeButtonsStayInPlaceHistoryNotSaved(t *testing.T) {
+	b := startBrowser(t)
+	b.patience = 60 * time.Second
+	a := simApp(t, startSim(t))
+	path, fix := failingHistory(t, a)
+	fix()
+	p := stillPage{tab: b, url: seamServer(t, a).URL}
+	waitNamesAndTally(t, a, userKey(t, a, "Ana"))
+	const shows = `[...document.querySelectorAll('[data-history-unsaved]')].some((x) => x.getClientRects().length)`
+	const goes = `!` + shows
+	other := func() {
+		a.record(&logstore.Entry{Src: 1, SrcName: "CAM 2", Dst: 3, DstName: "MON 4", Levels: []int{1}, Prev: [][2]int{}, OK: true})
+	}
+	// With a route in the boxes, so Take and Clear are on.
+	both := func(what, root, control string) {
+		t.Helper()
+		b.waitFor(what+": no banner", goes)
+		readOnlyFrom(t, path)
+		b.eventHoldsStill(what+": the banner of another take", root, control, other, shows)
+		b.eventHoldsStill(what+": the banner goes", root, control, fix, goes)
+	}
+	// One row, two rows and one column.
+	for _, w := range []int{1440, 1000, 520} {
+		what := fmt.Sprintf("%d px", w)
+		stillConfirm(p)
+		sizeTo(b, w, 900)
+		b.waitFor("the width", fmt.Sprintf(`innerWidth === %d`, w))
+		settle(b)
+		readOnlyFrom(t, path)
+		b.pressHoldsStill(what+": Take", ".sode__boxes", "#confirm-ok", `!!document.querySelector('#result .sode__banner') && `+shows)
+		b.eventHoldsStill(what+": the banner goes after the take", ".sode__boxes", "#patch", fix, goes)
+		stillMain(p)
+		sizeTo(b, w, 900)
+		b.waitFor("the width", fmt.Sprintf(`innerWidth === %d`, w))
+		settle(b)
+		both(what, ".sode__boxes", "#patch")
+	}
+	// The slide of a phone take goes back to the Source step. So its composer is compared with the one after a take
+	// that Sode saved.
+	const composer = `[...document.querySelectorAll('.sode-m__composer button, .sode-m__composer input')].filter((e) => e.getClientRects().length).map((e) => {
+		const r = e.getBoundingClientRect();
+		return (e.id || e.textContent.trim()) + ' ' + [r.x, r.y, r.width, r.height].map((v) => v.toFixed(1)).join(' ');
+	}).join('\n')`
+	slide := func(until string) any {
+		t.Helper()
+		stillPhone("lvl")(p)
+		p.click("#m-go")
+		b.waitFor("the sheet", `!document.getElementById('m-sheet').hidden && !document.getElementById('m-slide').classList.contains('sode__slide--locked')`)
+		b.eval(`document.getElementById('m-slide-handle').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); true`)
+		b.waitFor("the phone take", `document.getElementById('m-sheet').hidden && document.getElementById('m-bar').dataset.step === 'src' && document.getElementById('m-result').childElementCount > 0 && `+until)
+		b.stillBoxes("#m-go")
+		b.shot("phone-take")
+		return b.eval(composer)
+	}
+	slide(goes) // The first take can add the Last chip.
+	was := slide(goes)
+	readOnlyFrom(t, path)
+	if now := slide(shows); now != was {
+		t.Errorf("phone: after a take with the banner the composer is\n%v\nwant\n%v", now, was)
+	}
+	b.eventHoldsStill("phone: the banner goes after the take", ".sode-m__composer", "#m-go", fix, goes)
+	p.home(true)
+	both("phone, Source", ".sode-m__composer", "#m-go")
+	stillPhone("lvl")(p)
+	// While a field of the composer has the focus, the matches have the room of the banner.
+	b.eval(`document.activeElement.blur(); true`)
+	both("phone, Levels", ".sode-m__composer", "#m-go")
 	b.check()
 }
 

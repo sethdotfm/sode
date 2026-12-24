@@ -2,7 +2,9 @@ package app
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"net/http/httptest"
 	"os"
 	"reflect"
 	"regexp"
@@ -409,6 +411,33 @@ func TestMCPUpdateKeepsTheRestOfThePanel(t *testing.T) {
 	mcpRefused(t, a, key, "sode_update_panel", "bad_argument", map[string]any{"panel": id, "body": map[string]any{}})
 	if m := mcpRefused(t, a, key, "sode_get_panel", "not_found", map[string]any{"panel": "nope"}); !strings.Contains(textOf(m["message"]), "sode_list_panels") {
 		t.Fatalf("missing: %v", m)
+	}
+}
+
+// Another save can land between the read and the save of the tool. The save is then refused, and the assistant is told
+// which tool reads the panel again.
+func TestMCPStaleSaveSaysReadAgain(t *testing.T) {
+	a := panelsApp(t)
+	owner := userKey(t, a, "Cy")
+	id := makePanel(t, a, owner, `{"name":"Desk","cells":[]}`)
+	r := httptest.NewRequest("POST", mcpPath, nil)
+	r.Header.Set("Authorization", "Bearer "+assistantKey(t, a, "Cy", nil))
+	x := &mcpRun{a: a, r: r}
+	p, err := x.panelRead(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rec := apiSend(a, "PUT", "/api/v1/panels/"+id, owner, `{"name":"Other","cells":[]}`); rec.Code != 200 {
+		t.Fatalf("the other save: %d %s", rec.Code, rec.Body)
+	}
+	p["name"] = "Mine"
+	_, err = x.send("PUT", "/panels/"+id, nil, p)
+	var no *mcpRefusal
+	if !errors.As(err, &no) || no.Code != "conflict" || !strings.Contains(no.Message, "Nothing was saved") || !strings.Contains(no.Message, "Read the panel again with sode_get_panel") {
+		t.Fatalf("stale save: %v", err)
+	}
+	if now := fullPanel(t, a, owner, id); now["name"] != "Other" {
+		t.Fatalf("the stale save changed the panel: %v", now["name"])
 	}
 }
 
