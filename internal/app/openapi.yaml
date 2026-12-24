@@ -1438,6 +1438,11 @@ paths:
         Only an Administrator widens a client past its creator, in Settings.
 
         A body with `cells` and no `pages` changes only Page 1's cells and keeps the other Pages.
+
+        Send the `rev` you read, and Sode refuses the save when the panel changed since (409
+        `conflict`, nothing stored). Then read the panel again and make your change on the new copy.
+        A body that asks for what is stored already is a 200, so you can send a save again after a
+        lost answer. A body with no `rev`, or with 0, always replaces the panel.
       requestBody:
         required: true
         content:
@@ -1453,6 +1458,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
         "413": { $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
         default: { $ref: "#/components/responses/Error" }
@@ -1538,8 +1544,10 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/PushStopped" }
+        "409": { $ref: "#/components/responses/PushStopped" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+        "500": { $ref: "#/components/responses/PushStopped" }
         default: { $ref: "#/components/responses/Error" }
   /panels/{id}/checkpoints:
     parameters:
@@ -1731,8 +1739,10 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/PushStopped" }
+        "409": { $ref: "#/components/responses/PushStopped" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+        "500": { $ref: "#/components/responses/PushStopped" }
         default: { $ref: "#/components/responses/Error" }
   /panels/{id}/key:
     parameters:
@@ -2663,6 +2673,14 @@ components:
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
+    PushStopped:
+      description: |
+        An error, with the reason in `error.code`. A Push that stopped part way also has `pushed`, the
+        panels that it changed before, and `failed`, the panel where it stopped. The panels after that
+        one stay as they were. An error with no `failed` changed no panel.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/PushStopped" }
     TiePaths:
       description: |
         An error, with the reason in `error.code`. For 409 `tie_line_needed` and 409 `no_path`,
@@ -2915,7 +2933,8 @@ components:
       type: object
       description: |
         A panel as sent. Unknown fields are kept and returned, so a newer client's data survives.
-        `id`, `owner`, `client`, `art`, `rev` and `canEdit` are ignored here. `clientRights` is for a
+        `id`, `owner`, `client`, `art` and `canEdit` are ignored here. `rev` is read only by
+        `PUT /panels/{id}`: it is the copy that the change was made on. `clientRights` is for a
         panel with `acts: api`, `acts: both` or `acts: public`.
       required: [name]
       additionalProperties: true
@@ -3145,8 +3164,9 @@ components:
               type: integer
               minimum: 1
               description: |
-                Counts the panel's stored changes (a save, artwork, a Push). A panel page that is open
-                reads the panel every 5 seconds and updates itself when `rev` moves.
+                Counts the panel's stored changes (a save, a Push, a new user name in `share`). An artwork
+                upload or a new owner does not move it. A panel page that is open reads the panel every
+                5 seconds and updates itself when `rev` moves and what it draws changed.
             id: { type: string, pattern: "^p-[0-9a-f]{8}$" }
             owner: { type: string, description: The user who owns it }
             client: { type: string, description: The API client of a panel that acts as one }
@@ -3245,6 +3265,14 @@ components:
                 levels: { $ref: "#/components/schemas/RightsLevels" }
                 presets: { type: array, items: { type: string }, description: Preset ids }
                 visibility: { type: string, enum: [readonly, hidden] }
+    PushStopped:
+      allOf:
+        - { $ref: "#/components/schemas/Error" }
+        - { $ref: "#/components/schemas/PushResult" }
+        - type: object
+          required: [failed]
+          properties:
+            failed: { type: string, description: The panel where Sode stopped }
     PushResult:
       type: object
       required: [pushed]

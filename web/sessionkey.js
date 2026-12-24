@@ -3,6 +3,7 @@
 // Held in memory only: a reload asks again and a sign-out drops it. lock.js owns the PIN pad.
 import { on, emit, onMsg, wsSend } from './core.js';
 import { sessionStep, sessionKeyReq, keyFrom, renewable, withKey, guardFetch, resendable } from './sessionkeyrules.js';
+import { limitFetch } from './fetchlimit.js';
 import { askRecheck } from './recheck.js';
 
 export { jsonCall } from './sessionkeyrules.js';
@@ -101,7 +102,7 @@ async function recheckAsked(res) {
 const keyReady = () => (key ? Promise.resolve(key) : new Promise((r) => waiting.push(r)));
 
 // Every call shares one Retry-After wait; the page's own stop is `ended` below.
-const send = guardFetch(fetch);
+const send = guardFetch(limitFetch(fetch));
 let worked = ''; // the last key Sode accepted.
 let ended = null; // the final answer, after a fresh key was refused too.
 
@@ -133,6 +134,7 @@ async function sendRead(path, init) {
 
 // fetch with the session key. A refused key is renewed one time. A fresh key that is refused before it ever
 // worked ends the page's calls for good. So a page never loops on a key Sode keeps ending.
+// init.limitMs: the longest time for one answer (fetchlimit.js); the wait for a sign-in does not count.
 // init.noWait: with no key now, answer 401 `signed_out` instead of waiting. A take must not wait for the next sign-in
 // and then go out under it: it is possible that the sign-in is someone else's.
 export async function sessionFetch(path, init = {}) {

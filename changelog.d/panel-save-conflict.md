@@ -1,0 +1,3 @@
+- Fixed: Two people who edit one panel no longer undo each other's save with no word. The panel editor joins changes to different parts of the panel. When both changed the same part, it asks which version to keep. Your edits stay until you choose.
+- Changed: `PUT /api/v1/panels/{id}` with an old `rev` answers 409 `conflict`. A body with no `rev` replaces the panel as before.
+- Fixed: The answer to a new panel or a copy that acts as an API client has the `rev` that Sode stored. Before, it was one behind.

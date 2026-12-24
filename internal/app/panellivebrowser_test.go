@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sethdotfm/sode/internal/config"
 	"github.com/sethdotfm/sode/web"
 )
 
@@ -101,4 +102,38 @@ func TestChromePanelLiveUpdate(t *testing.T) {
 	b.waitFor("a new update after the apply brings Snooze back", `!document.getElementById('panel-update').hidden && getComputedStyle(document.getElementById('panel-snooze')).visibility === 'visible'`)
 	b.check()
 	b.call("Page.close", nil) // ends the page's held instance stream, which would otherwise block the server's Close for a minute
+}
+
+// A change that the page does not draw starts no countdown, so the staged route and the banner stay as they are.
+func TestChromePanelUndrawnChangeShowsNoBanner(t *testing.T) {
+	b := startBrowser(t)
+	a := simApp(t, startSim(t), func(c *config.Config) { c.Users = append(c.Users, mkUser(t, "Bo", "4321")) })
+	srv := seamServer(t, a)
+	ana := userKey(t, a, "Ana")
+	waitNamesAndTally(t, a, ana)
+	id := makePanel(t, a, ana, fmt.Sprintf(`{"name":"Quiet","rows":4,"cols":8,"share":{"mode":"named","users":["Bo"]},"cells":[
+		{"r":1,"c":1,"kind":"destination","n":%d}],"settings":{"askInstanceName":false}}`, simDst))
+	b.open(srv.URL + "/panels/" + id)
+	signInOnPad(b)
+	b.waitFor("the panel", `document.querySelector('.sode-panel__cell--destination')?.textContent.includes('DSM1')`)
+	b.eval(`window.banners = 0; new MutationObserver(() => (window.banners += document.getElementById('panel-update').hidden ? 0 : 1)).observe(document.getElementById('panel-update'), { attributes: true });
+		true`)
+	if rec := apiSendRaw(a, "POST", "/api/v1/panels/"+id+"/artwork", ana, b64(t, tinyPNG)); rec.Code != 201 {
+		t.Fatalf("upload: %d", rec.Code)
+	}
+	if n, err := a.panels.followUsers(map[string]string{"bo": "Bob"}, nil); n != 1 || err != nil {
+		t.Fatalf("followUsers: %d %v", n, err)
+	}
+	// The update check runs each 5 s.
+	b.eval(`new Promise((ok) => setTimeout(() => ok(true), 7000))`)
+	if n := b.eval(`window.banners`); n != 0.0 {
+		t.Errorf("the banner showed %v times", n)
+	}
+	p, _ := a.panels.Get(id)
+	p.Name = "Quiet 2"
+	if _, err := a.panels.replace(p); err != nil {
+		t.Fatal(err)
+	}
+	b.waitFor("a drawn change still shows the banner", `!document.getElementById('panel-update').hidden`)
+	b.check()
 }

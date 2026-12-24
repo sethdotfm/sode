@@ -58,9 +58,10 @@ var (
 	panelSlugRe = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$`)
 	artIDRe     = regexp.MustCompile(`^a-[0-9a-f]{8}$`)
 
-	errPanelCap  = &panelClientFail{http.StatusConflict, "conflict", "too many panels"}
-	errSlugTaken = &panelClientFail{http.StatusConflict, "conflict", "another panel already has that short name"}
-	errArtCap    = &panelClientFail{http.StatusConflict, "conflict", "this panel's artwork would pass the 64 MB total; delete some artwork first"}
+	errPanelCap   = &panelClientFail{http.StatusConflict, "conflict", "too many panels"}
+	errSlugTaken  = &panelClientFail{http.StatusConflict, "conflict", "another panel already has that short name"}
+	errPanelMoved = &panelClientFail{http.StatusConflict, "conflict", "this panel changed after you read it; read it again and save your change on the new copy"}
+	errArtCap     = &panelClientFail{http.StatusConflict, "conflict", "this panel's artwork would pass the 64 MB total; delete some artwork first"}
 )
 
 // PanelShare: Mode is panelShareMe, panelShareNamed (Users) or panelShareAll. Everyone it
@@ -403,10 +404,15 @@ func (s *panelStore) problem(format string, args ...any) {
 func (s *panelStore) list() []Panel { return s.Sorted(nil) }
 
 // writeLocked saves p before the map changes, so a failed write leaves memory as the file is.
-// Every stored change moves Rev, which open panels poll to know they are out of date.
+// Every change that an editor's save could undo moves Rev. Open panels poll it to know they are out of date.
 func (s *panelStore) writeLocked(p *Panel) error {
-	p.Extra = extraOwnFields(p.Extra)
 	p.Rev++
+	return s.writeQuietLocked(p)
+}
+
+// writeQuietLocked keeps Rev. It is for the fields that a save never sets and an open panel never draws: Art and Owner.
+func (s *panelStore) writeQuietLocked(p *Panel) error {
+	p.Extra = extraOwnFields(p.Extra)
 	return s.YAMLDir.WriteLocked(*p)
 }
 
@@ -442,11 +448,20 @@ func (s *panelStore) replace(p Panel) (bool, error) {
 }
 
 // replaceBody stores an editor's save. Artwork, owner and Rev come from the stored copy under the lock.
-// So an upload, a Push or a Users rename that landed after the caller read the panel is kept.
-func (s *panelStore) replaceBody(p Panel) (bool, error) {
+// So an upload or a new owner that landed after the caller read the panel is kept.
+// from is the rev that the save was made on, and 0 is not known. When the panel moved since, the save is refused,
+// or it would undo the other change. again lets one through that asks for what is stored: a client whose first answer
+// was lost sends the same save twice.
+func (s *panelStore) replaceBody(p Panel, from int, again bool) (bool, error) {
 	s.Lock()
 	defer s.Unlock()
 	if cur, ok := s.GetLocked(p.ID); ok {
+		if from != 0 && from != cur.Rev {
+			if again && sameSaved(p, cur) {
+				return true, nil
+			}
+			return true, errPanelMoved
+		}
 		p.Art, p.Owner, p.Rev = cur.Art, cur.Owner, cur.Rev
 		// An editor sends no marks; the Broken check keeps them.
 		if p.Broken == nil {
@@ -457,6 +472,20 @@ func (s *panelStore) replaceBody(p Panel) (bool, error) {
 		}
 	}
 	return s.replaceLocked(p)
+}
+
+// sameSaved compares the fields that a save sets. Compared as stored, since a body and a file give one value as two Go types.
+func sameSaved(a, b Panel) bool {
+	file := func(p Panel) string {
+		p.Art, p.Owner, p.Rev, p.Broken, p.Moved, p.Extra = nil, "", 0, nil, nil, extraOwnFields(p.Extra)
+		b, err := yaml.Marshal(p)
+		if err != nil {
+			return "" // equal to nothing
+		}
+		return string(b)
+	}
+	x := file(a)
+	return x != "" && x == file(b)
 }
 
 func (s *panelStore) replaceLocked(p Panel) (bool, error) {
@@ -542,7 +571,7 @@ func (s *panelStore) moveOwners(to map[string]string) (int, error) {
 		}
 		q := p
 		q.Owner = nw
-		if err := s.writeLocked(&q); err != nil {
+		if err := s.writeQuietLocked(&q); err != nil {
 			first = cmp.Or(first, err)
 			continue
 		}

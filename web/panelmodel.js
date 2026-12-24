@@ -28,6 +28,10 @@ export function createState(settings = {}) {
     view: fixedView(fixed), // { dst, levels }: levels is the destination cell's own set, null for all
     staged: [], // [{ dst, src, levels }] in the order staged
     busy: false,
+    // The routes pressed while an Instant take is out (panelqueue.js). queuedAt is the newest press.
+    queue: [],
+    queuedAt: 0,
+    answerFailed: false, // the last take or undo failed, was refused or had no answer
     results: {}, // dst -> { result, at, error }
     error: null,
     undone: null, // the Undo cell's last finished undo: { routes, failed, at }.
@@ -61,7 +65,7 @@ function shared(st, all, srcLevels, dstLevels, dst) {
 const quiet = (env) => env.rights?.visibility === 'hidden';
 
 // The first route piece the Rights refuse, as an error, or null. Hidden Visibility makes it quiet.
-function outsideRights(env, src, dst) {
+export function outsideRights(env, src, dst) {
   const what = !rightsAllow(env.rights, 'dsts', dst) ? 'destination' : !rightsAllow(env.rights, 'sources', src) ? 'source' : '';
   return what ? { code: 'outside-rights', what, src, dst, quiet: quiet(env) } : null;
 }
@@ -99,10 +103,33 @@ const overUndo = (st, press) => {
   return next.error && st.undoId !== null ? { ...st, error: next.error } : next;
 };
 
+// The routes a cell shows as pending: what waits for its turn stands in front of what is on its way.
+export const pendingRoutes = (st) => (st.queue.length ? [...st.staged.filter((x) => !st.queue.some((q) => q.dst === x.dst)), ...st.queue] : st.staged);
+
+const queues = (st) => st.busy && st.mode === 'instant';
+
+// A Source or Preset press on an Instant panel whose take is still out. It waits in the queue, and the newest press
+// for a destination wins. The routes on their way stay as they are. For their destinations the tally still has the source from before the
+// take, so nothing there reads as routed already.
+function pressQueued(st, env, now, press) {
+  const tally = new Map(env.tally);
+  for (const x of st.staged) tally.delete(x.dst);
+  const next = press({ ...st, staged: [], undoId: null }, { ...env, tally });
+  const own = st.fixed || (st.view ? [st.view.dst] : []);
+  const drop = new Set(next.error ? own : [...next.staged.map((x) => x.dst), ...(next.staged.length ? [] : own)]);
+  const waiting = st.queue.filter((x) => !drop.has(x.dst));
+  if (next.error) return { ...st, queue: waiting, error: next.error };
+  const sameAs = (x) => (y) => y.dst === x.dst && y.src === x.src && String(y.levels) === String(x.levels);
+  const queue = [...waiting, ...next.staged.filter((x) => !st.staged.some(sameAs(x)))];
+  return { ...st, queue, queuedAt: now, view: next.view, error: null };
+}
+
 // The view and the staged routes have no clock: they stay until a press, a take or Clear ends them.
 export function pressDestination(st, cell) {
   st = dropFailed(st, cell.n);
-  const own = st.staged.some((x) => x.dst === cell.n);
+  const waits = (x) => x.dst === cell.n;
+  if (st.view?.dst === cell.n && st.queue.some(waits)) return { ...st, queue: st.queue.filter((x) => !waits(x)), error: null };
+  const own = !queues(st) && st.staged.some((x) => x.dst === cell.n);
   if (st.view?.dst === cell.n && own && st.undoId !== null) return dropUndo(st);
   if (st.view?.dst === cell.n && own) return unstage(st, cell.n);
   return { ...st, view: { dst: cell.n, levels: cell.levels || null }, error: null };
@@ -125,7 +152,8 @@ function pressSourceFixed(st, cell, env, now) {
   return { ...st, staged: routes, error: null };
 }
 
-export const pressSource = (st, cell, env, now) => overUndo(st, (s) => pressSourceOne(s, cell, env, now));
+export const pressSource = (st, cell, env, now) =>
+  queues(st) ? pressQueued(st, env, now, (s, e) => pressSourceOne(s, cell, e, now)) : overUndo(st, (s) => pressSourceOne(s, cell, env, now));
 
 function pressSourceOne(st, cell, env, now) {
   if (st.fixed) return pressSourceFixed(st, cell, env, now);
@@ -148,7 +176,8 @@ const presetItems = (st, items) =>
   st.fixed ? items.map((it) => ({ ...it, dsts: it.dsts.filter((d) => st.fixed.includes(d)) })).filter((it) => it.dsts.length) : items;
 
 // A Preset stages every route it holds or none: one refused route refuses the whole preset.
-export const pressPreset = (st, cell, env, now) => overUndo(st, (s) => pressPresetOne(s, cell, env, now));
+export const pressPreset = (st, cell, env, now) =>
+  queues(st) ? pressQueued(st, env, now, (s, e) => pressPresetOne(s, cell, e, now)) : overUndo(st, (s) => pressPresetOne(s, cell, env, now));
 
 function pressPresetOne(st, cell, env, now) {
   const name = presetName(env, cell);
@@ -188,6 +217,7 @@ export const clear = (st) => ({
   ...dropFailed(st),
   view: fixedView(st.fixed || []),
   staged: [],
+  queue: [],
   undoId: null,
   error: null,
   undone: null,
@@ -195,7 +225,7 @@ export const clear = (st) => ({
   holdAt: 0,
 });
 
-const valid = (st, env, x) => !env.protectedDsts.has(x.dst) && x.levels.length > 0;
+export const valid = (st, env, x) => !env.protectedDsts.has(x.dst) && x.levels.length > 0;
 
 const ready = (st, env) => !st.busy && st.staged.length > 0 && st.staged.every((x) => valid(st, env, x));
 
@@ -205,7 +235,11 @@ export const plan = (st) => st.staged.map((x) => ({ src: x.src, dst: x.dst, leve
 
 // The routes to send and the busy state, or null when a press must do nothing. undoId set means the plan is a staged
 // undo, sent as POST /panels/<id>/undo so the server marks the take undone.
-const start = (st) => ({ routes: plan(st), undoId: st.undoId, state: { ...dropFailed(st), busy: true, error: null, undone: null } });
+export const start = (st) => ({
+  routes: plan(st),
+  undoId: st.undoId,
+  state: { ...dropFailed(st), busy: true, answerFailed: false, error: null, undone: null },
+});
 
 export function startTake(st, env) {
   return armed(st, env) ? start(st) : null;
@@ -237,6 +271,8 @@ export const guardCancel = (st) => (st.holdAt ? { ...st, holdAt: 0 } : st);
 
 export const guardWaiting = (st, now) => st.guard === 'double' && st.guardAt > 0 && now - st.guardAt <= GUARD_DOUBLE_MS;
 
+const anyFailed = (reply) => (reply.results || []).some((r) => r.result === 'failed');
+
 // A take's and an undo's per-route results, as the /api/v1/takes answer gives them. A Late Result or a router
 // refusal arrives as failed.
 const resultsOf = (st, reply, now) => {
@@ -255,11 +291,22 @@ export function dropFailed(st, dst) {
 export function finishTake(st, reply, now) {
   // By destination and source: a press while the POST was out staged a new route to a destination the take sent.
   const gone = new Set((reply.results || []).filter((r) => r.result !== 'failed').map((r) => `${r.dst}:${r.src}`));
-  return { ...st, busy: false, results: resultsOf(st, reply, now), staged: st.staged.filter((x) => !gone.has(`${x.dst}:${x.src}`)) };
+  return {
+    ...st,
+    busy: false,
+    answerFailed: anyFailed(reply),
+    results: resultsOf(st, reply, now),
+    staged: st.staged.filter((x) => !gone.has(`${x.dst}:${x.src}`)),
+  };
 }
 
 // A refused or unanswered undo leaves no plan behind: it is possible that its id is stale, and another Undo press asks afresh.
-export const failTake = (st, reason, message, now) => ({ ...dropUndo(st), busy: false, error: { code: 'refused', reason, message, at: now } });
+export const failTake = (st, reason, message, now) => ({
+  ...dropUndo(st),
+  busy: false,
+  answerFailed: true,
+  error: { code: 'refused', reason, message, at: now, ...(st.busy && st.error?.unsent ? { unsent: true } : {}) },
+});
 
 // The Undo cell. next is GET /panels/<id>/undo's `undo`. It is null when this instance has nothing left to undo, and
 // undefined before an answer or when the key lacks the take scope.
@@ -269,6 +316,7 @@ export const undoReady = (st, next) => !st.busy && !!next?.allowed;
 // plan. The Take cell or, in instant mode, the press itself sends it. Pressed again before a Take, it stages the same
 // take, since the server marks a take undone only after its undo is sent.
 export function pressUndo(st, next, env, now) {
+  if (st.busy) return st;
   if (!next) return fail(st, { code: 'nothing-to-undo' }, now);
   if (!next.allowed) return fail(st, { code: 'refused', message: next.reason }, now);
   const dst = next.routes.find((r) => env.protectedDsts.has(r.dst))?.dst;
@@ -285,7 +333,7 @@ export const undoState = (st) => (st.undoId === null ? 'idle' : 'pending');
 export function finishUndo(st, reply, now) {
   const rs = reply.results || [];
   const undone = { routes: rs.map((r) => ({ src: r.src, dst: r.dst })), failed: rs.filter((r) => r.result === 'failed').map((r) => r.dst), at: now };
-  return { ...dropUndo(st), busy: false, results: resultsOf(st, reply, now), undone };
+  return { ...dropUndo(st), busy: false, answerFailed: anyFailed(reply), results: resultsOf(st, reply, now), undone };
 }
 
 export const undoneOf = (st, now) => (st.undone && now - st.undone.at <= ERROR_MS ? st.undone : null);
@@ -300,9 +348,11 @@ export function applyTally(st, env) {
 
 export function sourceState(st, n, env) {
   if (!st.view) return 'idle';
-  if (st.fixed && st.staged.some((x) => x.src === n)) return 'pending';
+  if (st.fixed && pendingRoutes(st).some((x) => x.src === n)) return 'pending';
+  // Before current: a press that goes back waits on the source that the tally still has.
+  if (st.queue.some((x) => x.dst === st.view.dst && x.src === n)) return 'pending';
   if (currentSource(env, st) === n) return 'current';
-  return st.staged.some((x) => x.dst === st.view.dst && x.src === n) ? 'pending' : 'idle';
+  return pendingRoutes(st).some((x) => x.dst === st.view.dst && x.src === n) ? 'pending' : 'idle';
 }
 
 // pending while the plan holds every route of the preset, so the cell says it is what is staged.
@@ -310,11 +360,11 @@ export function presetState(st, cell, env) {
   const all = env.presets?.get(presetKey(cell.scope, presetName(env, cell)));
   const items = all?.length ? presetItems(st, all) : [];
   if (!items.length) return 'idle';
-  return items.every((it) => it.dsts.every((d) => st.staged.some((x) => x.dst === d && x.src === it.src))) ? 'pending' : 'idle';
+  return items.every((it) => it.dsts.every((d) => pendingRoutes(st).some((x) => x.dst === d && x.src === it.src))) ? 'pending' : 'idle';
 }
 
 export function destinationState(st, n) {
-  if (st.staged.some((x) => x.dst === n)) return 'staged';
+  if (pendingRoutes(st).some((x) => x.dst === n)) return 'staged';
   return st.view?.dst === n ? 'view' : 'idle';
 }
 

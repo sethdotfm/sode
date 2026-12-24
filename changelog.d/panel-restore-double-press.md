@@ -1,0 +1,1 @@
+- Fixed: A double press on Restore in the Push dialog restores one time. Before, the second press put the panel back as it was.

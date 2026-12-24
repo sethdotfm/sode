@@ -25,6 +25,7 @@ import { createArt } from './panelart.js';
 import { createWake, enterFullscreen, featureNotes, wantsFullscreen } from './panelfeel.js';
 import { watchPanel } from './panellive.js';
 import { withEtag } from './etagfetch.js';
+import { limitFetch, withLimits, takeLimitMs, NAMES_LIMIT_MS } from './fetchlimit.js';
 import * as F from './paneltally.js';
 import { instanceFrom } from './panellink.js';
 import { isPublic } from './panelsrules.js';
@@ -40,6 +41,12 @@ const ROUTERS_RETRY_MS = 5000;
 // The header shows after this even if a read at open has no answer (panels.css data-opening).
 const OPEN_LIMIT_MS = 5000;
 const NAMES_MS = 30000;
+// The names come on their own clock (tallyFeed). After a failed read the page waits this long.
+const NAMES_RETRY_MS = 10000;
+// The first draw waits this long for the names, then shows numbers.
+const NAMES_WAIT_MS = 2000;
+// A poll with no answer for this long: Sode possibly hangs, so no queued press goes (panelbuttons.js).
+const LATE_MS = 2000;
 // Frames that come close together (a Group or a Preset) are drawn as one.
 const FRAME_MS = 30;
 const ID_BYTES = 8;
@@ -98,7 +105,8 @@ function makeDoor(seg, ui, embedded, given, run) {
   d.assigned = assigned;
   // Every call names its panel and instance for the Communication Log; the editor's live test is no instance.
   const tag = (init) => fromPanel(init, d.id, d.instance);
-  const sendKeyed = (path, init, k) => fetch(path, withKey(tag(init), k));
+  const limited = limitFetch(fetch);
+  const sendKeyed = (path, init, k) => limited(path, withKey(tag(init), k));
   const keyFetch = (k, pub) =>
     guardFetch(pub ? publicFetch(k, { ask: () => askPublic(seg), send: sendKeyed }) : (path, init) => sendKeyed(path, init, k), {
       final: (s) => s === 401,
@@ -137,7 +145,7 @@ function makeDoor(seg, ui, embedded, given, run) {
     d.call = given || (key ? (path, init = {}) => keyed(path, init) : (path, init = {}) => sessionFetch(path, tag(init)));
     // Only the reads that carry an ETag are kept and sent with If-None-Match; a 304 gives the same body again. The
     // tally, protected and names replies are only read, so a 304 gives the same object too.
-    d.callJSON = jsonCall(withEtag(d.call, (p) => /^api\/v1\/(tally|protected|names)(\?|$)/.test(p)));
+    d.callJSON = jsonCall(withLimits(withEtag(d.call, (p) => /^api\/v1\/(tally|protected|names)(\?|$)/.test(p))));
 
     if (!key && !embedded) {
       ui.signin.addEventListener('click', signInAgain);
@@ -248,20 +256,28 @@ function lookApplier(ui, embedded) {
 // kind on item numbers.
 function tallyFeed({ door, body, ui, rights, used, showOffline, onFail }) {
   const feeds = F.makeFeeds(S.wsState === 'up' && !!S.cfg, rights);
-  let namesAt = 0;
   let polling = false;
+  let pollAt = 0;
   // A take's answer asks for a poll; one already in flight can carry the tally from before the take.
   let again = false;
   let ready = false;
   let prot = null;
   let link = null;
   let rowsTimer = 0;
-  // The other routers' last answers: place -> { prot, names }.
+  // The other routers' last answers: place -> { prot }.
   let more = new Map();
-  let firstNames = null;
+  let presets = {};
+  // The names and the presets are the one large read, so they are not part of a poll. A slow link must not read as a
+  // hang. namesDue: when to read them next. namesRetry: no read before this. newNames: the body has not seen the last.
+  let namesDue = 0;
+  let namesRetry = 0;
+  let drawn = false;
+  let namesRead = null;
+  let newNames = false;
+  let names = new Map(); // place -> GET /names
   const q = (place) => (door.places.many ? `?router=${encodeURIComponent(door.places.uid(place))}` : '');
   const others = () => (door.places.many ? used().filter((p) => p > 0) : []);
-  const replyOf = (place, k) => (k === 'tally' ? feeds.of(place).shown : more.get(place)?.[k]);
+  const replyOf = (place, k) => (k === 'tally' ? feeds.of(place).shown : k === 'names' ? names.get(place) : more.get(place)?.[k]);
   const parts = (k) => others().flatMap((place) => (replyOf(place, k) ? [{ place, reply: replyOf(place, k) }] : []));
   // The place of the router with this UID, else -1. With one router, its UID can change (a setup restore), and the
   // reads name no router.
@@ -289,7 +305,49 @@ function tallyFeed({ door, body, ui, rights, used, showOffline, onFail }) {
     if (!door.places.many) return !!l.routers?.[0]?.routerUp;
     return used().some((p) => l.routers?.find((r) => r.uid === door.places.uid(p))?.routerUp);
   };
-  const shownData = (nm) => ({ tally: tallyOf(feeds.of(0).shown, parts('tally')), prot: protOf(prot, parts('prot')), nm });
+  // One answer for the body, with the names only when they are new.
+  const shown = (first) => {
+    const fresh = newNames;
+    newNames = false;
+    return {
+      tally: tallyOf(feeds.of(0).shown, parts('tally')),
+      prot: protOf(prot, parts('prot')),
+      nm: fresh ? namesOf(names.get(0), parts('names')) : null,
+      pr: fresh ? presets : null,
+      link,
+      first,
+    };
+  };
+  async function askNames(all) {
+    const limit = { limitMs: NAMES_LIMIT_MS };
+    const [pr, ...list] = await Promise.all([
+      // A key without the presets scope gets 403: its Preset cells then show as unavailable.
+      door
+        .callJSON('api/v1/presets', limit)
+        .then((r) => presetsIn(r, door.places))
+        .catch((e) => (e.status === undefined || e.status >= 500 ? presets : {})),
+      ...all.map((place) => door.callJSON(`api/v1/names${q(place)}`, limit)),
+    ]);
+    // sessionFetch gives null for a read that a sign-out stopped.
+    if (list.some((x) => !x)) throw new Error('no names');
+    presets = pr;
+    names = new Map(all.map((place, i) => [place, list[i]]));
+    newNames = true;
+  }
+  // A failed read shows nothing: the poll's own reads say when Sode is gone or the key has ended.
+  function readNames(all) {
+    const now = Date.now();
+    if (namesRead || (now < namesDue && (now < namesRetry || all.every((place) => names.has(place))))) return;
+    namesDue = now + NAMES_MS;
+    namesRead = askNames(all)
+      .catch(() => (namesDue = namesRetry = Date.now() + NAMES_RETRY_MS))
+      .finally(() => {
+        namesRead = null;
+        if (door.ended || !newNames || !ready) return;
+        body.data(shown(false));
+        body.render();
+      });
+  }
   async function poll() {
     if (door.ended) return;
     if (polling) {
@@ -297,6 +355,7 @@ function tallyFeed({ door, body, ui, rights, used, showOffline, onFail }) {
       return;
     }
     polling = true;
+    pollAt = Date.now();
     again = false;
     const rest = others();
     const all = [0, ...rest];
@@ -307,53 +366,34 @@ function tallyFeed({ door, body, ui, rights, used, showOffline, onFail }) {
     const hellos = new Map(all.map((place) => [place, feeds.of(place).hellos]));
     const readTally = (place) => (reads.get(place) ? door.callJSON(`api/v1/tally${q(place)}`) : null);
     try {
-      const wantNames = Date.now() - namesAt > NAMES_MS;
-      const [tally, p, nm, pr, l, read] = await Promise.all([
+      readNames(all);
+      const [tally, p, l, read] = await Promise.all([
         readTally(0),
         door.callJSON(`api/v1/protected${q(0)}`),
-        wantNames ? door.callJSON(`api/v1/names${q(0)}`) : null,
-        // A key without the presets scope gets 403: its Preset cells then show as unavailable.
-        wantNames
-          ? door
-              .callJSON('api/v1/presets')
-              .then((r) => presetsIn(r, door.places))
-              .catch(() => ({}))
-          : null,
         // A key without the status scope gets 403: the router link is then unknown, not down.
         door.callJSON('api/v1/status').catch((e) => {
           if (e.status === undefined || e.status >= 500) throw e;
           return null;
         }),
-        Promise.all(
-          rest.map((place) =>
-            Promise.all([
-              readTally(place),
-              door.callJSON(`api/v1/protected${q(place)}`),
-              wantNames || !more.get(place)?.names ? door.callJSON(`api/v1/names${q(place)}`) : null,
-            ]),
-          ),
-        ),
+        Promise.all(rest.map((place) => Promise.all([readTally(place), door.callJSON(`api/v1/protected${q(place)}`)]))),
       ]);
-      const next = new Map();
-      rest.forEach((place, i) => {
-        const [, pt, n] = read[i];
-        next.set(place, { prot: pt, names: n || more.get(place)?.names });
-      });
-      const renamed = !!nm || read.some((x) => !!x[2]);
-      more = next;
-      if (nm) [namesAt, firstNames] = [Date.now(), nm];
+      more = new Map(rest.map((place, i) => [place, { prot: read[i][1] }]));
       [prot, link] = [p, l];
       [tally, ...read.map((x) => x[0])].forEach((t, i) => {
         if (t) feeds.set(all[i], F.readCame(feeds.of(all[i]), t, hellos.get(all[i]), Date.now()));
       });
       const off = offlineOf({ failed: false, routerUp: anyUp(link) });
       showOffline(off);
-      body.data({ ...shownData(renamed && firstNames ? namesOf(firstNames, parts('names')) : null), pr, link, first: !ready && !off });
+      if (!drawn && namesRead) await Promise.race([namesRead, new Promise((ok) => setTimeout(ok, NAMES_WAIT_MS))]);
+      if (door.ended) return;
+      if (!drawn && !newNames) body.noNames();
+      drawn = true;
+      body.data(shown(!ready && !off));
       ready = !off;
       showNote(ui.note, door.feature);
     } catch (e) {
       ready = false;
-      if (!firstNames) body.noNames();
+      if (!names.size) body.noNames();
       if (!onFail(e) && (e.status === undefined || e.status >= 500)) showOffline(offlineOf({ failed: true, routerUp: true }));
     }
     polling = false;
@@ -364,7 +404,7 @@ function tallyFeed({ door, body, ui, rights, used, showOffline, onFail }) {
   const putRows = () => {
     rowsTimer = 0;
     if (!feeds.draw() || door.ended) return;
-    body.data({ ...shownData(null), pr: null, link, first: false });
+    body.data(shown(false));
     body.render();
   };
   let router = routerData('').link;
@@ -388,7 +428,7 @@ function tallyFeed({ door, body, ui, rights, used, showOffline, onFail }) {
     }),
     on('protectedRows', () => poll()),
     on('names', () => {
-      namesAt = 0;
+      namesDue = 0;
       poll();
     }),
     on('conn', () => {
@@ -400,6 +440,8 @@ function tallyFeed({ door, body, ui, rights, used, showOffline, onFail }) {
   return {
     poll,
     ready: () => ready,
+    // Whether the poll on its way has had no answer for LATE_MS.
+    late: () => polling && Date.now() - pollAt > LATE_MS,
     rights: (r) => feeds.each((f) => F.rightsCame(f, r)),
     stop() {
       offs.forEach((off) => off());
@@ -474,10 +516,12 @@ async function start(seg, { ui = pageUi(), call: given, embedded = !!given, page
     return plan;
   };
   // sent.plan is the plan that the confirm showed; without one (Instant mode, no confirm), the take asks it first.
-  const postTake = async (path, { plan, ...sent }, init) => {
-    if (path !== 'api/v1/takes' || !Array.isArray(sent.routes)) return callJSON(path, { ...init, body: JSON.stringify(sent) });
+  // An undo sends an id only, so its routes come apart (undoes), for the time limit.
+  const postTake = async (path, { plan, ...sent }, init, undoes) => {
+    if (path !== 'api/v1/takes' || !Array.isArray(sent.routes)) return callJSON(path, { ...init, limitMs: takeLimitMs(undoes), body: JSON.stringify(sent) });
     const ties = plan || (crossing(sent.routes) ? await tiePlan(sent.routes) : null);
-    const r = await callJSON(path, { ...init, body: JSON.stringify({ ...sent, routes: withTies(wireRoutes(bare(sent.routes), places), ties) }) });
+    const routes = withTies(wireRoutes(bare(sent.routes), places), ties);
+    const r = await callJSON(path, { ...init, limitMs: takeLimitMs(routes), body: JSON.stringify({ ...sent, routes }) });
     if (!Array.isArray(r?.results)) return r;
     return { ...r, results: r.results.map((x, i) => (sent.routes[i] ? { ...x, src: sent.routes[i].src, dst: sent.routes[i].dst } : x)) };
   };
@@ -507,16 +551,22 @@ async function start(seg, { ui = pageUi(), call: given, embedded = !!given, page
     callJSON,
     places: () => places,
     // Each confirm sends one POST with one Idempotency-Key.
-    post: (path, sent) =>
-      postTake(path, sent, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': takeKey() },
-        noWait: true,
-      }),
+    post: (path, sent, undoes) =>
+      postTake(
+        path,
+        sent,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Idempotency-Key': takeKey() },
+          noWait: true,
+        },
+        undoes,
+      ),
     // The plan of a take with a route across routers, for the confirm (affectedLines); null when it has none.
     tiePlan: (routes) => (crossing(routes) ? tiePlan(routes) : Promise.resolve(null)),
     poll: () => feed?.poll(),
     ready: () => !!feed?.ready(),
+    late: () => !!feed?.late(),
     instance: () => door.instance,
     keyed: () => !!door.key,
     touched() {

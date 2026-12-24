@@ -44,6 +44,7 @@ export const SCROLLERS = [
   ['.sode-find__list', 'y'],
   ['.sode-tpl__list', 'y'],
   ['.sode-ov__people', 'y'],
+  ['.sode-ov__answer', 'y', 'little'],
   ['.sode-ov__keys', 'y'],
   ['.sode-lock', 'y'],
   ['.sode-routerlist', 'y'],

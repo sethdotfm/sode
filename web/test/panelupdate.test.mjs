@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createUpdate, noticeRev, snooze, canSnooze, applyNow, updateStep, applied, bannerLine, COUNT_MS, SNOOZE_MS } from '../panelupdate.js';
+import { createUpdate, noticeRev, snooze, canSnooze, applyNow, updateStep, applied, bannerLine, sameDrawn, COUNT_MS, SNOOZE_MS } from '../panelupdate.js';
 
 const idle = { staged: false, busy: false };
 const staging = { staged: true, busy: false };
@@ -104,4 +104,29 @@ test('the banner line says what the refresh waits for, and when staged routes go
   assert.equal(bannerLine({ leftMs: 42000, wait: '', drops: true }), 'Applies in 42 s. Drops the staged routes.');
   assert.match(bannerLine({ leftMs: 0, wait: 'busy' }), /after the take/);
   assert.match(bannerLine({ leftMs: 0, wait: 'staged' }), /take or clear/);
+});
+
+test('a copy that differs only in what the page does not draw is no news', () => {
+  const p = {
+    id: 'p-1',
+    name: 'Wall',
+    rev: 3,
+    owner: 'Ana',
+    share: { mode: 'named', users: ['Bo'] },
+    art: [],
+    settings: { mode: 'take' },
+    pages: [],
+    artDefaults: [],
+  };
+  assert.equal(
+    sameDrawn(p, { ...p, rev: 4, owner: 'Bo', share: { mode: 'named', users: ['Bob'] }, art: [{ id: 'a-1' }], instances: [{ device: 'Desk' }] }),
+    true,
+  );
+  assert.equal(sameDrawn(p, { ...p, rev: 4, name: 'Wall 2' }), false);
+  assert.equal(sameDrawn(p, { ...p, rev: 4, settings: { mode: 'instant' } }), false);
+  assert.equal(sameDrawn(p, { ...p, artDefaults: [{ kind: 'source', n: 1 }] }), false);
+  assert.equal(sameDrawn(p, { ...p, later: 1 }), false);
+  assert.equal(sameDrawn(p, null), false);
+  // The server and a patched copy can give the same fields in another order.
+  assert.equal(sameDrawn({ name: 'A', rows: 1 }, { rows: 1, name: 'A' }), true);
 });

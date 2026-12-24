@@ -216,7 +216,13 @@ export const drawnCells = (panel, i = 0) => {
   return fixedDestsOf(panel).length ? cells.filter((c) => c.kind !== 'destination') : cells;
 };
 
+// unsent: the failure also ended a press that waited for its turn (panelqueue.js).
 export function errorText(err, names) {
+  const text = whyText(err, names);
+  return err?.unsent ? [text && (/[.?!]$/.test(text) ? text : `${text}.`), 'The last press was not sent.'].filter(Boolean).join(' ') : text;
+}
+
+function whyText(err, names) {
   switch (err?.code) {
     case 'nothing-to-undo':
       return 'Nothing to undo';

@@ -18,6 +18,8 @@ import { createLive } from './editorlive.js';
 import { copyBlock, blockText, readBlock, pastePlan, applyPaste, pasteNote } from './gridclip.js';
 import { writeClip, createPasteReader } from './editorclip.js';
 import { emptyUndo, record, undo, redo, sameCells, pageSnap, samePages, restorePages, rekeySaved, edgeSnap, sameEdges } from './gridundo.js';
+import { compareCopies, editsOn, CHANGED, CHANGED_NOTE, BOTH_KEPT } from './editorchangedrules.js';
+import { askChanged } from './editorchanged.js';
 import { edgeChoices, edgeNote } from './gridedge.js';
 import { askPasteEdge } from './editorpasteedge.js';
 import { pagesAfterSave, pagesOf, pageView, fitPages } from './panelpages.js';
@@ -510,6 +512,9 @@ export async function runEditor() {
     g = holdOrPutBack(createGrid(pageView(panel || newPanel()))).shown;
     nameBox.value = (panel || newPanel()).name;
     discardAsked = '';
+    toldRev = 0;
+    // The new copy is on screen, so an earlier refusal is over.
+    saveState.failed = '';
     say('ed-status', '');
     $('ed-pick').value = panel?.id || '';
     document.title = panel ? `${panel.name} (editor)` : 'Sode Panel Editor';
@@ -604,10 +609,8 @@ export async function runEditor() {
   async function saveNow() {
     saveState.busy = true;
     refresh();
-    const sentEdits = edits;
-    const sentName = nameBox.value;
-    const sentPages = livePages();
-    let body;
+    let sentEdits, sentName, sentPages, body, stored;
+    let joined = false; // a change made elsewhere is in the copy that this save sends
     const send = () =>
       edCall('The panel was not saved', 'Sode did not answer. Not saved.')(loaded ? `api/v1/panels/${loaded.id}` : 'api/v1/panels', {
         method: loaded ? 'PUT' : 'POST',
@@ -616,23 +619,35 @@ export async function runEditor() {
         // Signed out, a save is refused at once: waiting would send it under the next sign-in, maybe someone else's.
         noWait: true,
       });
-    let stored;
-    try {
-      if (!(await routersKnown())) throw new Error(UNKNOWN_ROUTER);
-      body = JSON.stringify(
-        saveBody(loaded || { ...newPanel(), acts: fields().acts }, sentName, firstGrid(), edits, sentPages, places.many ? places : routerData('').uid),
-      );
-      stored = await send().catch(async (e) => {
-        if (!loaded || (e.status !== 0 && !(e.status >= 500))) throw e;
-        await new Promise((ok) => setTimeout(ok, RETRY_MS));
-        return send();
-      });
-    } catch (e) {
-      saveState.busy = false;
-      saveState.failed = e.message;
-      say('ed-status', `${e.message} Changes kept.`);
-      refresh();
-      return e.message;
+    for (let tries = 1; !stored; tries++) {
+      sentEdits = edits;
+      sentName = nameBox.value;
+      sentPages = livePages();
+      try {
+        if (!(await routersKnown())) throw new Error(UNKNOWN_ROUTER);
+        body = JSON.stringify(
+          saveBody(loaded || { ...newPanel(), acts: fields().acts }, sentName, firstGrid(), sentEdits, sentPages, places.many ? places : routerData('').uid),
+        );
+        stored = await send().catch(async (e) => {
+          if (!loaded || (e.status !== 0 && !(e.status >= 500))) throw e;
+          await new Promise((ok) => setTimeout(ok, RETRY_MS));
+          return send();
+        });
+      } catch (e) {
+        const news = e.status === 409 ? await changedCopy() : null;
+        if (news && !news.both.length && tries < JOIN_TRIES) {
+          rebase(news);
+          joined = true;
+          continue;
+        }
+        const text = news ? CHANGED : e.message;
+        saveState.busy = false;
+        saveState.failed = text;
+        say('ed-status', `${text} Changes kept.`);
+        refresh();
+        if (news?.both.length) settleChanged(news);
+        return text;
+      }
     }
     const made = !loaded;
     loaded = edgesIn(stored, places);
@@ -658,6 +673,7 @@ export async function runEditor() {
     if (made) history.replaceState(null, '', `panels/editor?panel=${loaded.id}`);
     if (nameBox.value === sentName) nameBox.value = loaded.name;
     if (saveState.failed) say('ed-status', '');
+    if (joined) tell(BOTH_KEPT);
     // A new Public panel asks no Confirm, since it ends no keys, so its first save says who can open it.
     if (made && loaded.acts === 'public') say('ed-status', actsSavedNote('public'));
     saveState.busy = false;
@@ -668,6 +684,45 @@ export async function runEditor() {
     return '';
   }
   $('ed-save').addEventListener('click', save);
+
+  // The stored copy after a save was refused, with what each side changed (compareCopies). null when it is still the
+  // copy the editor read, or when it cannot be read: then the refusal stands as it is.
+  const JOIN_TRIES = 3; // saves in a row that another save can beat
+  const compare = (fresh) => ({ fresh, ...compareCopies(loaded, fresh, { name: nameBox.value, rows: g.rows, cols: g.cols, pages: livePages(), edits }) });
+  async function changedCopy() {
+    const was = loaded;
+    if (!was) return null;
+    const p = await edCall('', '')(`api/v1/panels/${was.id}`, { noWait: true }).catch(() => null);
+    return p && loaded === was && p.rev !== was.rev ? compare(edgesIn(p, places)) : null;
+  }
+
+  // Puts my changed parts on the new copy, which becomes the copy that the next save is made on.
+  function rebase({ fresh, mine, theirs }) {
+    const all = livePages();
+    const { rows, cols, sel } = g;
+    const ownLayout = mine.has('layout');
+    if (!mine.has('name')) nameBox.value = fresh.name;
+    edits = editsOn(mine, loaded, edits);
+    loaded = fresh;
+    // A step back would bring back the layout from before their change.
+    if (['layout', 'sources', 'destinations'].some((k) => theirs.has(k) && !mine.has(k))) steps = emptyUndo();
+    ({ pages, focus, open } = settle({ pages: ownLayout ? all : pagesOf(fresh), focus, open }));
+    g = ownLayout ? createGrid({ rows, cols }) : createGrid({ rows: fresh.rows, cols: fresh.cols });
+    showFocused();
+    if (ownLayout || !theirs.has('layout')) g = { ...g, sel };
+    changed();
+    fieldsChanged();
+  }
+
+  // Not awaited by the save: its callers wait for an answer now, and the edits stay whatever the user does.
+  async function settleChanged({ fresh, both }) {
+    const was = loaded;
+    const v = await askChanged(both, $('ed-save'));
+    if (!v || leaving || loaded !== was) return;
+    if (v === 'new') return openPanel(was.id, false);
+    rebase(compare(fresh));
+    save();
+  }
   // Capture, so it also works with focus in a field; the browser's own Save page never opens here.
   document.addEventListener(
     'keydown',
@@ -722,12 +777,18 @@ export async function runEditor() {
   });
   // A new owner keeps the user and the Role, and no message says so. So the page reads the open panel again when
   // access or Settings change, when the tab shows again, and every RECHECK_MS. The server refuses a save in any case.
+  let toldRev = 0;
   async function recheckEdit() {
     if (leaving || !loaded?.id || !loaded.canEdit) return;
+    const was = loaded;
     const r = await sessionFetch(`api/v1/panels/${loaded.id}`, { noWait: true }).catch(() => null);
     if (!r || r.status === 401) return; // offline, or a sign-out, which the access rule handles
     const now = r.ok ? await r.json().catch(() => null) : r.status === 403 || r.status === 404 ? {} : null;
-    if (now && !now.canEdit) leaveEditing();
+    if (now && !now.canEdit) return leaveEditing();
+    // Once for each new copy. An answer from before the editor's own save has an older rev.
+    if (!now || saving || loaded !== was || !(now.rev > Math.max(was.rev, toldRev))) return;
+    toldRev = now.rev;
+    if (compare(edgesIn(now, places)).theirs.size) tell(CHANGED_NOTE);
   }
   on('helloCfg', recheckEdit);
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && recheckEdit());
@@ -838,9 +899,12 @@ export async function runEditor() {
     // Editor undo (true) or redo (false), for the Grid lists and the Live Editor.
     step,
     fixedOn,
-    // A panel stored elsewhere (the Share modal): the grid and unsaved fields stay as they are.
+    // A panel stored elsewhere (the Share modal). My unsaved parts stay. When someone else changed one of them too, only
+    // the new sharing comes in and the old rev stays, so the next save asks.
     replaceLoaded(panel) {
-      loaded = edgesIn(panel, places);
+      const news = compare(edgesIn(panel, places));
+      if (news.both.length) loaded = { ...loaded, share: panel.share };
+      else rebase(news);
       loadList().catch(() => {});
       refresh();
       fieldsChanged();

@@ -10,6 +10,7 @@ import {
   pushBody,
   setTargets,
   pushSummary,
+  pushStopped,
   checkpointLabel,
   canSaveSet,
   ownerSections,
@@ -122,4 +123,15 @@ test('Push lists your panels first, then each other owner under a heading', () =
     'no heading when every panel is yours',
   );
   assert.deepEqual(ownerSections([], 'Ana'), []);
+});
+
+test('a Push that stopped part way names the panels it changed and the one that failed', () => {
+  const panels = [
+    { id: 'p-1', name: 'EVS 1' },
+    { id: 'p-2', name: 'EVS 2' },
+  ];
+  const e = { pushed: [{ panel: 'p-1' }], failed: 'p-2' };
+  assert.equal(pushStopped('disk full', e, panels), 'Stopped at EVS 2: disk full. Pushed to EVS 1. Checkpoints kept.');
+  assert.equal(pushStopped('disk full', { pushed: [], failed: 'p-2' }, panels), 'Stopped at EVS 2: disk full.');
+  assert.equal(pushStopped('no', { error: {} }, panels), 'no');
 });

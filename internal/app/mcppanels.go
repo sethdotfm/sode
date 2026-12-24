@@ -20,8 +20,8 @@ import (
 var mcpCellKinds = []string{mcpSource, mcpDestination, "take", "preset", "clear", "undo", "current", "panelName", "instanceName", "pageName", "info",
 	"goToPage", "nextPage", "previousPage"}
 
-// mcpCellKeys: keep in step with CELL_FIELDS in web/gridclip.js. toPage is this file's own: a Page number in place of
-// the Page id that a Go to Page cell stores in `page`.
+// mcpCellKeys: keep in step with CELL_FIELDS in web/gridclip.js (TestCellKeysMatchTheClipboard).
+// toPage is this file's own: a Page number in place of the Page id that a Go to Page cell stores in `page`.
 var mcpCellKeys = []string{"r", "c", "rs", "cs", "kind", "router", "n", "name", "levels", "caption", "scope", "id", "toPage", "show", "art", "artB",
 	"hideText", "fontSize", "color", "tone"}
 
