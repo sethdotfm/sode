@@ -1,23 +1,11 @@
 package app
 
 import (
-	"encoding/json"
 	"strings"
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
 )
-
-// pageGets gives the page a message as its socket does, so a check chooses the moment of a router change.
-func pageGets(b *tab, msg map[string]any) {
-	b.t.Helper()
-	raw, err := json.Marshal(msg)
-	if err != nil {
-		b.t.Fatal(err)
-	}
-	text, _ := json.Marshal(string(raw))
-	b.eval(`import('/core.js').then((m) => { m.S.ws.onmessage({ data: ` + string(text) + ` }); return true; })`)
-}
 
 // routerRenames sends the page the names it has, with the changes of edit. edit is JS over src and dst, two maps of number
 // to name.
