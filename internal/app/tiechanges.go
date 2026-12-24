@@ -35,11 +35,14 @@ type tieChangeDoc struct {
 	TieLines []tieChangeRow `yaml:"tieLines"`
 }
 
+// mu covers memory only, so every method but write is safe under App.mu while a write waits for the disk.
 type tieChanges struct {
-	mu    sync.Mutex
-	path  string // "" is memory only
-	stamp map[string]tieStamp
-	dirty bool
+	mu      sync.Mutex
+	path    string // "" is memory only
+	stamp   map[string]tieStamp
+	dirty   bool
+	writing bool      // due gave out a write that has not ended
+	retry   time.Time // no write before this, after one that failed
 }
 
 func loadTieChanges(cfgPath string) *tieChanges {
@@ -90,10 +93,15 @@ func (s *tieChanges) forget(ids []string) {
 	}
 }
 
-func (s *tieChanges) dirtyNow() bool {
+// due says that a write must run now. The caller then runs write one time.
+func (s *tieChanges) due() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.dirty
+	if !s.dirty || s.writing || time.Now().Before(s.retry) {
+		return false
+	}
+	s.writing = true
+	return true
 }
 
 // snapshot gives the stamps of the tie lines that still exist.
@@ -109,13 +117,16 @@ func (s *tieChanges) snapshot(ties []config.TieLine) map[string]tieStamp {
 	return out
 }
 
-// write saves the stamps when one changed since the last write. A stamp of a deleted tie line goes out here.
+// write saves the stamps when one changed since the last write. A stamp of a deleted tie line goes out here. Only one
+// write runs at a time (due).
 func (s *tieChanges) write(ties []config.TieLine) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	if s.path == "" || !s.dirty {
+		s.writing = false
+		s.mu.Unlock()
 		return
 	}
+	s.dirty = false // a change during the write sets it again
 	var d tieChangeDoc
 	for _, t := range ties {
 		if st, ok := s.stamp[t.ID]; ok {
@@ -127,17 +138,20 @@ func (s *tieChanges) write(ties []config.TieLine) {
 			delete(s.stamp, id)
 		}
 	}
+	s.mu.Unlock()
 	b, err := yaml.Marshal(d)
 	if err == nil {
 		if err = os.MkdirAll(filepath.Dir(s.path), 0o700); err == nil {
 			err = config.AtomicWrite(s.path, b)
 		}
 	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.writing = false
 	if err != nil {
 		log.Printf("tie line changes: %v", err)
-		return
+		s.dirty, s.retry = true, time.Now().Add(keyRetryEvery)
 	}
-	s.dirty = false
 }
 
 // stampTieLines marks each tie line that starts at destination dst of unit u as changed now. found is true for a

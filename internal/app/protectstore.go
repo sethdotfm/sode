@@ -43,12 +43,13 @@ type protectFile struct {
 	Protects []protectRec `json:"protects"`
 }
 
-// protectStore keeps every router's records, so a router change does not drop them. Its own lock; never take mu
-// while holding it.
+// protectStore keeps every router's records, so a router change does not drop them. mu covers memory only, so get and
+// list are safe under App.mu while a save waits for the disk. Never take App.mu while holding either lock.
 type protectStore struct {
-	path string
-	mu   sync.Mutex
-	recs []protectRec
+	path   string
+	fileMu sync.Mutex // held for a whole save, before mu
+	mu     sync.Mutex
+	recs   []protectRec
 }
 
 func loadProtects(cfgPath string) *protectStore {
@@ -105,35 +106,34 @@ func (s *protectStore) list(router string) []protectRec {
 // put replaces the record of rec's router and destination; with no levels it removes it. It writes the file before
 // it returns.
 func (s *protectStore) put(rec protectRec) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.recs = slices.DeleteFunc(s.recs, func(r protectRec) bool { return r.Router == rec.Router && r.Dst == rec.Dst })
-	if len(rec.Levels) > 0 {
-		sort.Ints(rec.Levels)
-		s.recs = append(s.recs, rec)
-	}
-	return s.writeMu()
+	return s.save(func() bool {
+		s.recs = slices.DeleteFunc(s.recs, func(r protectRec) bool { return r.Router == rec.Router && r.Dst == rec.Dst })
+		if len(rec.Levels) > 0 {
+			sort.Ints(rec.Levels)
+			s.recs = append(s.recs, rec)
+		}
+		return true
+	})
 }
 
 // dropRouter removes every record of a removed router.
 func (s *protectStore) dropRouter(uid string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	n := len(s.recs)
-	s.recs = slices.DeleteFunc(s.recs, func(r protectRec) bool { return r.Router == uid })
-	if len(s.recs) == n {
-		return nil
-	}
-	return s.writeMu()
+	return s.save(func() bool {
+		n := len(s.recs)
+		s.recs = slices.DeleteFunc(s.recs, func(r protectRec) bool { return r.Router == uid })
+		return len(s.recs) != n
+	})
 }
 
-// Caller holds mu.
-func (s *protectStore) writeMu() error {
-	if s.path == "" {
-		return nil
-	}
+// save runs change under mu. When change says that something is new, save writes the file after it releases mu.
+func (s *protectStore) save(change func() bool) error {
+	s.fileMu.Lock()
+	defer s.fileMu.Unlock()
+	s.mu.Lock()
+	changed := change()
 	b, err := json.MarshalIndent(protectFile{Protects: s.recs}, "", "  ")
-	if err != nil {
+	s.mu.Unlock()
+	if err != nil || !changed || s.path == "" {
 		return err
 	}
 	return config.AtomicWrite(s.path, b)

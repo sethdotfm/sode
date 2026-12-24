@@ -303,8 +303,8 @@ func (s *panelStore) bySlug(slug string) (Panel, bool) {
 }
 
 // panelStore: Panel values held here are never mutated in place; every change stores a new
-// one, so a copy returned by Get stays valid. Never call with App.mu held: changes write files under
-// the lock of filestore.YAMLDir.
+// one, so a copy returned by Get stays valid. Never change a panel with App.mu held: changes write files under
+// the lock of filestore.YAMLDir. Get and list only read memory.
 type panelStore struct {
 	filestore.YAMLDir[Panel]
 	art   filestore.BlobDir // "<id>.art/<artID>" under the panels folder
@@ -515,15 +515,7 @@ func (s *panelStore) followUsers(renames map[string]string, removed map[string]b
 }
 
 func (s *panelStore) ownedBy(user string) int {
-	s.Lock()
-	defer s.Unlock()
-	n := 0
-	for _, p := range s.AllLocked() {
-		if user != "" && p.Owner == user {
-			n++
-		}
-	}
-	return n
+	return len(s.Sorted(func(p Panel) bool { return user != "" && p.Owner == user }))
 }
 
 // A failed write skips that panel; the first error is returned.

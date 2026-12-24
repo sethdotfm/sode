@@ -114,7 +114,8 @@ type App struct {
 
 	uptime *logstore.Uptime // the SODE_UPTIME file; nil before SetUptime. Fixed after that.
 
-	unsaved historyUnsaved // what the pages know of tellUnsaved. Guarded by App.mu.
+	disk    config.WriteQueue // the saves of flush
+	unsaved historyUnsaved    // what the pages know of tellUnsaved. Guarded by App.mu.
 
 	histGen atomic.Int64 // counts the changes in History that the pages were told of (hello)
 

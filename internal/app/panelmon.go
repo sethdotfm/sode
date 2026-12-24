@@ -176,6 +176,8 @@ type monEvent struct {
 }
 
 type panelMon struct {
+	fileMu sync.Mutex // held for a whole save of the watches, before mu
+
 	mu    sync.Mutex
 	now   func() time.Time // a test seam
 	path  string           // "" = memory only
@@ -221,7 +223,25 @@ func loadPanelMon(cfgPath string) *panelMon {
 // on purpose, so the silence that follows is no alert.
 func (m *panelMon) forget(id string, watches bool) {
 	m.mu.Lock()
-	defer m.mu.Unlock()
+	m.forgetLocked(id)
+	m.mu.Unlock()
+	if !watches {
+		return
+	}
+	m.logWatches(func() (changed bool) {
+		for _, set := range m.watch {
+			for k := range set {
+				if wid, _ := splitWatchKey(k); wid == id {
+					delete(set, k)
+					changed = true
+				}
+			}
+		}
+		return changed
+	})
+}
+
+func (m *panelMon) forgetLocked(id string) {
 	for _, in := range m.inst[id] {
 		for _, c := range in.conns {
 			c.cancel()
@@ -230,23 +250,6 @@ func (m *panelMon) forget(id string, watches bool) {
 	delete(m.inst, id)
 	m.unclearLocked(id, "")
 	m.unhideLocked(id, "")
-	if !watches {
-		return
-	}
-	changed := false
-	for _, set := range m.watch {
-		for k := range set {
-			if wid, _ := splitWatchKey(k); wid == id {
-				delete(set, k)
-				changed = true
-			}
-		}
-	}
-	if changed {
-		if err := m.saveLocked(); err != nil {
-			log.Printf("panels: watches not saved: %v", err)
-		}
-	}
 }
 
 func (m *panelMon) onlineLocked(id string, now time.Time) bool {
