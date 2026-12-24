@@ -10,6 +10,7 @@ import { holdLabel, holdShort, holdLook } from './protectrules.js';
 import { protectPlan, sendProtect, clearSodeProtects, everyHold } from './protects.js';
 import { btn, opt } from './formbits.js';
 import { churnKey, lockoutMs } from './lockrules.js';
+import { isLetter } from './keys.js';
 import { dialogShown } from './dialogkeys.js';
 import {
   KINDS,
@@ -471,7 +472,7 @@ const typing = (t) => t instanceof HTMLElement && (t.isContentEditable || /^(INP
 document.addEventListener(
   'keydown',
   (e) => {
-    if (!ask || e.ctrlKey || e.metaKey || e.altKey || e.key.toLowerCase() !== ask.letter) return;
+    if (!ask || e.ctrlKey || e.metaKey || e.altKey || !isLetter(e, ask.letter)) return;
     if (document.documentElement.dataset.view !== 'settings' || dialogShown() || typing(e.target)) return;
     e.preventDefault();
     e.stopPropagation();

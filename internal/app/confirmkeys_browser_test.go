@@ -73,6 +73,29 @@ func TestChromeConfirmTabs(t *testing.T) {
 	b.check()
 }
 
+// The Confirm's letter answers by the place of its key when the layout has no Latin letters. A Latin letter answers as
+// typed.
+func TestChromeConfirmLetterOnOtherLayouts(t *testing.T) {
+	b, _ := confirmPage(t, false)
+	openConfirmOn(b)
+	b.eval(loadCore)
+	press := func(key, code string) {
+		b.eval(`document.dispatchEvent(new KeyboardEvent('keydown', { key: '` + key + `', code: '` + code + `', bubbles: true, cancelable: true })); true`)
+	}
+	letter := b.eval(`document.querySelector('#confirm-ok .sode__key').textContent`).(string)
+	other := "q"
+	if letter == "Q" {
+		other = "w"
+	}
+	press(other, "Key"+letter)
+	if b.eval(`document.getElementById('confirm').hidden`).(bool) {
+		t.Fatal("another Latin letter on the key of the letter confirmed")
+	}
+	press("ф", "Key"+letter)
+	b.waitFor("the letter's key takes", histCount+` === 1`)
+	b.check()
+}
+
 // The phone's sheet: focus goes to the slider, which names the action. Tab stays in the sheet, Esc closes it, and a Lock
 // closes it.
 func TestChromePhoneSheetKeysAndLock(t *testing.T) {

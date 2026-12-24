@@ -54,7 +54,7 @@ import {
 } from './lockrules.js';
 import { lockout } from './lockout.js';
 import { closeShown } from './dialogkeys.js';
-import { chord } from './keys.js';
+import { chord, isLetter } from './keys.js';
 import { dialogAttrs } from './modal.js';
 import { stepLock, noteStepState, steppedIn, sendStepIn, stepOut } from './stepin.js';
 import { stepActive, stepInOffered } from './stepinrules.js';
@@ -775,7 +775,7 @@ document.addEventListener(
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       if (e.key === 'Tab' || ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('button'))) return;
       e.preventDefault();
-      if (e.key.toLowerCase() === letterLock.key || (S.cfg?.confirmEnter && e.key === 'Enter')) dismissLocalLock();
+      if (isLetter(e, letterLock.key) || (S.cfg?.confirmEnter && e.key === 'Enter')) dismissLocalLock();
       return;
     }
     if (root && !root.hidden && root.classList.contains('is-on')) {

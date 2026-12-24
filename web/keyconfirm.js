@@ -4,6 +4,7 @@
 import { $, el, on, commitLook } from './core.js';
 import { lockout } from './lockout.js';
 import { churnKey } from './lockrules.js';
+import { isLetter } from './keys.js';
 import { focusBox, trapTab } from './dialogkeys.js';
 import { onRouterChange, drawnAs, pinFoot, unpin, redrawBody } from './confirmlive.js';
 
@@ -148,7 +149,7 @@ export function keyConfirm({
         $('confirm-body').querySelector('.sode__plan-extra input')?.click();
         return;
       }
-      if (e.key.toLowerCase() === cur.key || (e.key === 'Enter' && enter())) api.take(true);
+      if (isLetter(e, cur.key) || (e.key === 'Enter' && enter())) api.take(true);
     },
   };
 

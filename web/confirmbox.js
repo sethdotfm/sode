@@ -3,6 +3,7 @@
 import { el, S } from './core.js';
 import { btn } from './formbits.js';
 import { churnKey, lockoutMs } from './lockrules.js';
+import { isLetter } from './keys.js';
 
 // The letter answers while focus is anywhere inside root. ask resolves true on the Confirm and false on Cancel or when a
 // newer ask or cancel() replaces it.
@@ -46,7 +47,7 @@ export function confirmBox(root) {
   root.addEventListener('keydown', (e) => {
     // A letter typed in a field of root is text, not an answer.
     if (e.target.matches?.('input, select, textarea')) return;
-    if (!cur || e.ctrlKey || e.metaKey || e.altKey || e.key.toLowerCase() !== cur.key) return;
+    if (!cur || e.ctrlKey || e.metaKey || e.altKey || !isLetter(e, cur.key)) return;
     e.preventDefault();
     e.stopPropagation();
     cur.go();

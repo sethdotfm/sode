@@ -10,7 +10,7 @@ import { onRouterChange, drawnAs, pinFoot, unpin, redrawBody } from './confirmli
 import { modal } from './modal.js';
 import { lockout } from './lockout.js';
 import { churnKey } from './lockrules.js';
-import { keyLabel } from './keys.js';
+import { keyLabel, isLetter } from './keys.js';
 import { levelsPhrase } from './levelview.js';
 import { PREVIEW_DRAW, nowOf } from './plans.js';
 import { previewNodes } from './preview.js';
@@ -61,7 +61,7 @@ function onKey(e) {
   e.stopPropagation();
   if (e.key === 'Escape') return goBack();
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.key.toLowerCase() === cur.key) sendTake();
+  if (isLetter(e, cur.key)) sendTake();
 }
 
 // reviewTake opens the page. o:
