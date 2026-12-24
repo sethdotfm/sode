@@ -38,4 +38,4 @@
 - CI at 2fa87f27 (seven streams): green, no flaky warning.
 - stores merged locally at its built state; conflicts: the routerKeys comment in internal/app/importrouters.go (both named) and the import list in web/test/importrules.test.mjs (minus one export that ci removed). Vet, staticcheck, short Go, Node 2288, Prettier and ESLint pass. Its part 2 review fixes come next.
 - Seam probes 1 to 5 pass on the seven streams; probe 4 (files of the base) and the two new checks pass again with stores. `work/seams` merged.
-- Final review of the whole branch runs; the part 2 fixes of stores run beside it.
+- Final review of the whole branch: one must-fix (openapi.yaml lacked two Rights fields) and two optional findings, being fixed on `work/final`. The reviewer now covers access and five shared files that the first pass left. The part 2 fixes of stores run beside it.
