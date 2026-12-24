@@ -10,6 +10,9 @@ import (
 	"github.com/sethdotfm/sode/web"
 )
 
+// The Lock button bar floats top left over a panel page. Its removal moves nothing, and it covers no cell, no title and no
+// header control, in normal and full width. A sign-out and a sign-in leave the header row in place. A kiosk panel hides
+// the bar with the header. The phone layout gives the header no room for it.
 func TestChromePanelLockBarFloats(t *testing.T) {
 	b := startBrowser(t)
 	sim := startSim(t)
@@ -25,6 +28,7 @@ func TestChromePanelLockBarFloats(t *testing.T) {
 	ana := userKey(t, a, "Ana")
 	id := makePanel(t, a, ana, `{"name":"Wall","rows":2,"cols":4,"cells":[
 		{"r":1,"c":1,"kind":"take"},{"r":1,"c":2,"kind":"take"},{"r":2,"c":1,"kind":"take"}]}`)
+	kiosk := makePanel(t, a, ana, `{"name":"Kiosk bar","rows":2,"cols":2,"cells":[{"r":1,"c":1,"kind":"take"}],"settings":{"kiosk":true}}`)
 
 	const geo = `(() => {
 		const r = (s) => { const e = document.querySelector(s); const x = e.getBoundingClientRect(); return [x.left, x.top, x.width, x.height].map(Math.round).join(','); };
@@ -72,6 +76,28 @@ func TestChromePanelLockBarFloats(t *testing.T) {
 	if got := b.eval(head); got != headIn {
 		t.Fatalf("signing in again moved the header: first %v, again %v", headIn, got)
 	}
+
+	// Null-safe: right after a reload the elements are not drawn yet, and a throw would fail the check instead of trying again.
+	const shown = `(() => { const w = document.querySelector('.sode-lock__who'); return !!w && getComputedStyle(w).display !== 'none' && !w.hidden; })()`
+	// Overlap of the Lock bar with the title and the grid.
+	const covers = `(() => {
+		const bar = document.querySelector('.sode-lock__who-bar').getBoundingClientRect();
+		return [document.querySelector('.sode-panels__head .sode-panels__title'), document.getElementById('panel-grid')].some((n) => { const r = n.getBoundingClientRect(); return r.left < bar.right && r.right > bar.left && r.top < bar.bottom && r.bottom > bar.top; });
+	})()`
+	b.eval(`localStorage.setItem('sode-panel-full', '1'); location.reload(); true`)
+	b.waitFor("full width, with the Lock bar", `document.querySelector('.sode-panels--full') !== null && document.querySelectorAll('.sode-panel__cell').length > 0 && `+shown)
+	b.waitFor("nothing sits under the Lock bar in full width", `!`+covers)
+	b.shot("lockbar-full")
+	b.eval(`document.getElementById('panel-full').click(); true`)
+	b.waitFor("nothing sits under the Lock bar in normal width", `!document.querySelector('.sode-panels--full') && !`+covers)
+
+	b.open(srv.URL + "/panels/" + id + "#kiosk=1")
+	b.eval(`location.reload(); true`)
+	b.waitFor("kiosk by link hides the header and the Lock bar", `document.querySelector('.sode-panels__head')?.hidden === true && !(`+shown+`)`)
+	b.open(srv.URL + "/panels/" + kiosk)
+	b.waitFor("kiosk by setting hides the header and the Lock bar", `document.querySelector('.sode-panels__head')?.hidden === true && !(`+shown+`)`)
+	b.open(srv.URL + "/panels/" + id)
+	b.waitFor("the plain link shows the header and the Lock bar again", `document.querySelector('.sode-panels__head')?.hidden === false && `+shown)
 
 	// The phone layout leaves the header alone: the bar shows only under a lock screen there.
 	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 400, "height": 800, "deviceScaleFactor": 1, "mobile": true})

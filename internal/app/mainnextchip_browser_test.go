@@ -13,7 +13,7 @@ import (
 )
 
 // mainWithLast opens the desktop main page at 1920 by 1080 after one take from Zoom 1 to DSM1. Then Last and Next
-// show in the Source and Destination boxes.
+// show in the Source and Destination boxes. Before the take there is no chip.
 func mainWithLast(t *testing.T, env ...string) *tab {
 	t.Helper()
 	b := startBrowser(t, mouseFlags...)
@@ -30,6 +30,7 @@ func mainWithLast(t *testing.T, env ...string) *tab {
 	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 1920, "height": 1080, "deviceScaleFactor": 1, "mobile": false})
 	b.open(srv.URL + "/")
 	b.waitFor("Source box", `!!document.getElementById('src')`)
+	b.waitFor("no Last before any take", `document.querySelector('[data-last="src"]').childElementCount === 0`)
 	pick := func(id, text string) {
 		b.waitFor(id+" match list", `(() => { const t = document.getElementById('`+id+`'); t.focus(); t.value = '`+text+`'; t.dispatchEvent(new Event('input', {bubbles: true})); return !!document.getElementById('`+id+`-opt-0'); })()`)
 		b.eval(`document.getElementById('` + id + `').dispatchEvent(new KeyboardEvent('keydown', {key: 'Tab', code: 'Tab', bubbles: true, cancelable: true})); true`)
@@ -51,7 +52,8 @@ const longSrcName = "WMWMWMWMWMWM"
 
 // The Last and Next chips show no key hint: the key is in the tooltip and the keys list. Each has a fixed slot (owner,
 // 2026-12-22). A hover, Shift, a press and an empty value move and resize neither. A chip with nothing to fill is
-// disabled in its place. A cut name shows whole in a tip.
+// disabled in its place. A cut name shows whole in a tip. Last and Next come back after a reload, and Ctrl+S and
+// Ctrl+Shift+S fill Source from them.
 func TestChromeMainNextChipKeepsItsPlace(t *testing.T) {
 	names := filepath.Join(t.TempDir(), "names")
 	if err := os.WriteFile(names, []byte("src 11 "+longSrcName+"\n"), 0o600); err != nil {
@@ -100,6 +102,22 @@ func TestChromeMainNextChipKeepsItsPlace(t *testing.T) {
 	}
 	mouseTo(b, "#next-src .sode__last-text")
 	b.waitFor("the whole name in a tip", `[...document.querySelectorAll('.bl-tip')].some((n) => !n.hidden && n.textContent.includes('`+longSrcName+`'))`)
+
+	b.reload()
+	text := func(id string) string {
+		return `(document.querySelector('#` + id + ` .sode__last-text')?.textContent || '')`
+	}
+	b.waitFor("Last after a reload", text("last-src")+`.includes('`+simSrcName+`') && `+text("last-dst")+`.includes('DSM1')`)
+	b.waitFor("Next steps from Last after a reload", text("next-src")+`.includes('`+longSrcName+`') && `+text("next-dst")+`.includes('DSM2')`)
+	b.eval(`document.getElementById('src').focus(); true`)
+	realKeyMods(b, "s", "KeyS", 83, modCtrl)
+	b.waitFor("Ctrl+S fills Source from Last", `document.getElementById('src').value.includes('`+simSrcName+`')`)
+	b.eval(`document.getElementById('src').focus(); true`)
+	realKeyMods(b, "S", "KeyS", 83, modCtrl|modShift)
+	b.waitFor("Ctrl+Shift+S fills Source from Next", `document.getElementById('src').value.includes('`+longSrcName+`')`)
+	b.eval(`localStorage.setItem('sode-last-take', '{broken'); true`)
+	b.reload()
+	b.waitFor("a corrupt value is no Last", `document.documentElement.dataset.conn === 'up' && !!document.getElementById('src') && document.querySelector('[data-last="src"]').childElementCount === 0`)
 	b.check()
 }
 

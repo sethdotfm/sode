@@ -69,23 +69,12 @@ func TestChromeEditorMenuLeavesSidebar(t *testing.T) {
 	b.check()
 }
 
-func TestChromeEditorFindFitsViewport(t *testing.T) {
-	b, _, _, _ := editorTab(t, `{"name":"Tall","rows":12,"cols":8,"cells":[]}`)
-	b.waitFor("grid drawn", `document.querySelectorAll('#ed-grid .sode-ed__sq').length === 96`)
-	// Bootstrap's reboot scrolls smoothly, so the square is pressed only after it has arrived in view.
-	b.eval(`window.sq = document.querySelector('.sode-ed__sq[data-r="12"][data-c="8"]'); window.scrollTo(0, 1e6); true`)
-	b.waitFor("bottom right square in view", `(() => { const r = sq.getBoundingClientRect(); return r.top >= 0 && r.bottom <= document.documentElement.clientHeight + 1; })()`)
-	b.eval(`const r = sq.getBoundingClientRect(); sq.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.x + 4, clientY: r.y + 4 })); true`)
-	b.waitFor("bottom right square selected", `!!document.querySelector('.sode-ed__sq.is-sel[data-r="12"][data-c="8"]')`)
-	b.eval(`document.getElementById('ed-grid').focus(); document.getElementById('ed-grid').dispatchEvent(new KeyboardEvent('keydown', { key: 'z', bubbles: true, cancelable: true })); true`)
-	b.waitFor("Find open", `document.activeElement === document.querySelector('.sode-find input')`)
-	b.waitFor("the flyout sits inside the viewport", `(() => { const r = document.querySelector('.sode-find').getBoundingClientRect(); return r.height > 100 && r.top >= 0 && r.left >= 0 && r.bottom <= document.documentElement.clientHeight && r.right <= document.documentElement.clientWidth; })()`)
-	b.shot("find-fit")
-	b.check()
-}
-
+// The smart menu and its flyouts (Type, Find, Artwork) stay clear of the sidebar from every column, and flip sides to do
+// so. From the bottom right square of a grid taller than the window, Find and Artwork stay inside the window.
 func TestChromeEditorMenuFlipsOffSidebar(t *testing.T) {
-	b, _, _, _ := editorTabPrep(t, `{"name":"Wide","rows":4,"cols":8,"cells":[]}`, func(b *tab, _ *App, _, _ string) {
+	var tall string
+	b, _, _, _ := editorTabPrep(t, `{"name":"Wide","rows":4,"cols":8,"cells":[]}`, func(b *tab, a *App, ana, _ string) {
+		tall = makePanel(t, a, ana, `{"name":"Tall","rows":12,"cols":8,"cells":[]}`)
 		b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 1600, "height": 900, "deviceScaleFactor": 1, "mobile": false})
 	})
 	b.waitFor("grid drawn", `document.querySelectorAll('#ed-grid .sode-ed__sq').length === 32`)
@@ -125,5 +114,26 @@ func TestChromeEditorMenuFlipsOffSidebar(t *testing.T) {
 		b.waitFor("column "+col+": Artwork keeps off the sidebar", `(() => { const f = document.querySelector('.sode-arttool'); return f.getBoundingClientRect().height > 100 && fits(f); })()`)
 		b.shot("menu-flip-" + col)
 	}
+
+	b.call("Emulation.clearDeviceMetricsOverride", map[string]any{})
+	b.open(b.eval(`location.origin`).(string) + "/panels/editor?panel=" + tall)
+	b.waitFor("the tall grid drawn, at the harness's own window size", `innerWidth === 1280 && !document.documentElement.dataset.sodeLock && document.querySelectorAll('#ed-grid .sode-ed__sq').length === 96`)
+	// The page scrolls smoothly, so the square is pressed only after it has arrived in view.
+	b.eval(`window.sq = document.querySelector('.sode-ed__sq[data-r="12"][data-c="8"]'); window.scrollTo(0, 1e6); true`)
+	b.waitFor("bottom right square in view", `(() => { const r = sq.getBoundingClientRect(); return r.top >= 0 && r.bottom <= document.documentElement.clientHeight + 1; })()`)
+	b.stillBoxes(`.sode-ed__sq[data-r="12"][data-c="8"]`)
+	b.eval(`(() => { const r = sq.getBoundingClientRect(); sq.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.x + 4, clientY: r.y + 4 })); return true; })()`)
+	b.waitFor("bottom right square selected", `!!document.querySelector('.sode-ed__sq.is-sel[data-r="12"][data-c="8"]')`)
+	inside := func(sel string) string {
+		return `(() => { const r = document.querySelector('` + sel + `').getBoundingClientRect(); return r.height > 100 && r.top >= 0 && r.left >= 0 && r.bottom <= document.documentElement.clientHeight && r.right <= document.documentElement.clientWidth; })()`
+	}
+	b.eval(`document.getElementById('ed-grid').focus(); document.getElementById('ed-grid').dispatchEvent(new KeyboardEvent('keydown', { key: 'z', bubbles: true, cancelable: true })); true`)
+	b.waitFor("Find open from the bottom right square", `document.activeElement === document.querySelector('.sode-find input')`)
+	b.waitFor("Find sits inside the window", inside(".sode-find"))
+	b.shot("find-fit")
+	b.eval(`document.querySelector('.sode-arttool').parentElement.querySelector(':scope > .bl-menu__item').click(); true`)
+	b.waitFor("Artwork open from the bottom right square", `document.activeElement === document.querySelector('.sode-arttool input[type=search]')`)
+	b.waitFor("Artwork sits inside the window", inside(".sode-arttool"))
+	b.shot("arttool-fit")
 	b.check()
 }

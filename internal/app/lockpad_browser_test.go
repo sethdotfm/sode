@@ -23,6 +23,7 @@ func TestChromeLockPadLayout(t *testing.T) {
 	b := startBrowser(t)
 	sim := startSim(t)
 	a := simApp(t, sim, func(c *config.Config) {
+		c.PinWaits = true
 		for _, n := range lockPadNames {
 			c.Users = append(c.Users, mkUser(t, n, "5678"))
 		}
@@ -189,8 +190,26 @@ func TestChromeLockPadLayout(t *testing.T) {
 	size(1366, 768)
 	column("1366x768")
 	listDrops("1366x768", 5)
-	// A long wait ("Try again in 4 minutes 30 seconds") sits on the message line and moves nothing.
+	// The wait after too many wrong PINs shows in words (waitWords in pin.go) on the message line, and no key moves. The
+	// tries before it come from this browser's address, so the page needs only one.
+	b.eval(`(() => { const k = document.querySelector('.sode-lock__key[data-key="back"]'); k.click(); k.click(); return true; })()`)
+	b.padName("Ana")
+	b.waitFor("Ana's name and no dots", `document.getElementById('lock-name').value === 'Ana' && document.querySelector('.sode-lock__dots').textContent === ''`)
 	padTop, dotsH := one(".sode-lock__pad").Top, one(".sode-lock__dots").height()
+	const keys = `JSON.stringify([...document.querySelectorAll('.sode-lock__key')].map((k) => { const r = k.getBoundingClientRect(); return [Math.round(r.left * 2), Math.round(r.top * 2)]; }))`
+	keysAt := b.eval(keys)
+	for range pinFreeTries + 1 {
+		_ = a.UserUnlockAs(&client{ip: "127.0.0.1"}, "Ana", "0000")
+	}
+	// Ana's PIN has 4 digits, so the pad sends the fourth digit on its own.
+	for range 4 {
+		b.eval(`document.querySelector('.sode-lock__key[data-key="9"]').click()`)
+	}
+	b.waitFor("the wait in words on the message line", `(() => { const m = document.querySelector('.sode-lock__body .sode-lock__msg'); return /^Try again in \d+ seconds$/.test(m.textContent) && m.classList.contains('bl-note--error') && document.querySelector('.sode-lock__dots').textContent === 'Too many wrong PINs'; })()`)
+	if got := b.eval(keys); got != keysAt {
+		t.Errorf("1366x768: the wait moved the keys: %v, then %v", keysAt, got)
+	}
+	// A wait of minutes ("Try again in 4 minutes 30 seconds") moves nothing too.
 	b.eval(`(() => { document.querySelector('.sode-lock__dots').textContent = 'Too many wrong PINs'; document.querySelector('.sode-lock__dots').className = 'sode-lock__dots is-text is-bad'; document.querySelector('.sode-lock__msg').textContent = 'Try again in 4 minutes 30 seconds'; })()`)
 	near("1366x768: the pad's top with a wait shown", one(".sode-lock__pad").Top, padTop)
 	near("1366x768: the dots line's height with a wait shown", one(".sode-lock__dots").height(), dotsH)

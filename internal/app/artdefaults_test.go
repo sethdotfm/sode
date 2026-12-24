@@ -266,6 +266,44 @@ func TestArtDefaultNotFrozenByPushOrTemplate(t *testing.T) {
 	}
 }
 
+// A panel page on an instance key draws the artwork after a Push and a Copy: the key reads the Icon library icon and
+// the Default artwork, each with its Icon B.
+func TestInstanceKeyReadsArtworkAfterPushAndCopy(t *testing.T) {
+	a := panelsApp(t)
+	cy := userKey(t, a, "Cy")
+	ref := "lib:" + libIcon(t, a, cy, "Logo")
+	src := makePanel(t, a, cy, `{"name":"From"}`)
+	img := apiBody(t, apiSendRaw(a, "POST", "/api/v1/panels/"+src+"/artwork", cy, imgBytes("png", 64, 64)))["id"].(string)
+	if rec := apiSend(a, "PUT", "/api/v1/default-artwork", cy, `{"kind":"source","n":2,"art":"`+img+`","artB":"A","panel":"`+src+`"}`); rec.Code != 200 {
+		t.Fatalf("default: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := apiSend(a, "PUT", "/api/v1/panels/"+src, cy, `{"name":"From","acts":"api","cells":[{"r":1,"c":1,"kind":"source","n":1,"art":"`+ref+`","artB":"2"},{"r":1,"c":2,"kind":"source","n":2}]}`); rec.Code != 200 {
+		t.Fatalf("save: %d %s", rec.Code, rec.Body.String())
+	}
+	dst := makePanel(t, a, cy, `{"name":"To","acts":"api"}`)
+	if code, body := pushTo(a, cy, src, dst); code != 200 {
+		t.Fatalf("push: %d %v", code, body)
+	}
+	copied := apiBody(t, apiSend(a, "POST", "/api/v1/panels/"+src+"/copy", cy, ""))
+	for what, id := range map[string]string{"push": dst, "copy": copied["id"].(string)} {
+		key := instanceKey(t, a, id, cy, "Wall")
+		p := apiBody(t, apiDo(a, "GET", "/api/v1/panels/"+id, key, nil))
+		if c := page1Cells(p)[0].(map[string]any); c["art"] != ref || c["artB"] != "2" {
+			t.Errorf("%s: library cell %v", what, c)
+		}
+		ds, _ := p["artDefaults"].([]any)
+		if len(ds) != 1 || ds[0].(map[string]any)["artB"] != "A" {
+			t.Fatalf("%s: artDefaults %v", what, ds)
+		}
+		// The paths of artUrlPath (panellook.js), which the page fetches with its key.
+		for _, path := range []string{"icon-library/" + strings.TrimPrefix(ref, "lib:"), "default-artwork/images/" + ds[0].(map[string]any)["art"].(string)} {
+			if rec := apiDo(a, "GET", "/api/v1/"+path, key, nil); rec.Code != 200 || rec.Body.Len() == 0 {
+				t.Errorf("%s: %s: %d, %d bytes", what, path, rec.Code, rec.Body.Len())
+			}
+		}
+	}
+}
+
 // A Source default on router A and one for the same number on router B are two defaults. The key with no router (a
 // one-router Sode's key) names the first router's.
 func TestArtDefaultKeyNamesTheRouter(t *testing.T) {

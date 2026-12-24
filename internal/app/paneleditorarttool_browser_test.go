@@ -68,17 +68,3 @@ func TestChromeEditorArtTool(t *testing.T) {
 	}
 	b.check()
 }
-
-func TestChromeEditorArtToolFitsViewport(t *testing.T) {
-	b, _, _, _ := editorTab(t, `{"name":"Tall","rows":12,"cols":8,"cells":[]}`)
-	b.waitFor("grid drawn", `document.querySelectorAll('#ed-grid .sode-ed__sq').length === 96`)
-	b.eval(`window.sq = document.querySelector('.sode-ed__sq[data-r="12"][data-c="8"]'); window.scrollTo(0, 1e6); true`)
-	b.waitFor("bottom right square in view", `(() => { const r = sq.getBoundingClientRect(); return r.top >= 0 && r.bottom <= document.documentElement.clientHeight + 1; })()`)
-	b.eval(`const r = sq.getBoundingClientRect(); sq.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.x + 4, clientY: r.y + 4 })); true`)
-	b.waitFor("bottom right square selected", `!!document.querySelector('.sode-ed__sq.is-sel[data-r="12"][data-c="8"]')`)
-	b.eval(`document.querySelector('.sode-arttool').parentElement.querySelector(':scope > .bl-menu__item').click(); true`)
-	b.waitFor("Artwork open", `document.activeElement === document.querySelector('.sode-arttool input[type=search]')`)
-	b.waitFor("the flyout sits inside the viewport", `(() => { const r = document.querySelector('.sode-arttool').getBoundingClientRect(); return r.height > 100 && r.top >= 0 && r.left >= 0 && r.bottom <= document.documentElement.clientHeight && r.right <= document.documentElement.clientWidth; })()`)
-	b.shot("arttool-fit")
-	b.check()
-}

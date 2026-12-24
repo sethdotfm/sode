@@ -45,10 +45,12 @@ func startSignInPage(t *testing.T) *tab {
 	return b
 }
 
-// A guest on Home sees Sign in beside the lock button. It opens the same pad as Settings > My user > Sign in, with the
-// focus in the Name box. After the sign-in the button goes and the chip says who is signed in.
-func TestChromeChipSignInForGuest(t *testing.T) {
+// A guest signs in from Home by two ways, and each opens the pad with the focus in the Name box, so a typed name is not
+// lost. The first is Sign in beside the lock button. After it the button goes and the chip says who is signed in. The
+// second is Sign in as… on the Lock with nobody signed in.
+func TestChromeGuestSignInFocusesName(t *testing.T) {
 	b := startSignInPage(t)
+	const nameFocus = `!!document.getElementById('lock-name')?.offsetParent && document.activeElement?.id === 'lock-name'`
 	b.waitFor("Sign in beside the lock button", `(() => {
 		const s = document.getElementById('lock-chip-signin'), l = document.getElementById('lock-chip-more');
 		if (!s?.offsetParent || s.textContent !== 'Sign in') return false;
@@ -56,23 +58,21 @@ func TestChromeChipSignInForGuest(t *testing.T) {
 		return a.left >= c.right && Math.abs((a.top + a.bottom) / 2 - (c.top + c.bottom) / 2) < 2;
 	})()`)
 	realClick(b, "#lock-chip-signin")
-	b.waitFor("the pad is up with the focus in the Name box", `!!document.getElementById('lock-name')?.offsetParent && document.activeElement?.id === 'lock-name'`)
+	b.waitFor("the pad is up with the focus in the Name box", nameFocus)
 	typeNameThenPin(b)
 	b.waitFor("Signed in as, and no Sign in", `document.querySelector('.sode-lock__who-name').textContent === 'Signed in as Ana' && !document.getElementById('lock-chip-signin').offsetParent`)
-	b.check()
-}
 
-// The Lock with nobody signed in, then Sign in as…: the focus goes to the Name box, so the typed name is not lost.
-func TestChromeSignInAsFromLockFocusesName(t *testing.T) {
-	b := startSignInPage(t)
-	b.waitFor("Home is open", `!!document.getElementById('lock-chip-signin')?.offsetParent`)
+	// A new guest: the browser keeps no session and remembers no name.
+	b.eval(`localStorage.clear(); sessionStorage.clear(); true`)
+	b.open(b.eval(`location.origin`).(string) + "/")
+	b.waitFor("Home is open to a guest", `!!document.getElementById('lock-chip-signin')?.offsetParent`)
 	b.call("Input.dispatchKeyEvent", map[string]any{"type": "keyDown", "key": "l", "code": "KeyL", "windowsVirtualKeyCode": 76, "modifiers": 2})
 	b.call("Input.dispatchKeyEvent", map[string]any{"type": "keyUp", "key": "l", "code": "KeyL", "windowsVirtualKeyCode": 76, "modifiers": 2})
 	signInAs := `[...document.querySelectorAll('.sode-lock__foot .bl-btn')].find((x) => x.textContent === 'Sign in as…')`
 	b.waitFor("the Lock with Sign in as…", `!!document.querySelector('.sode-lock.is-on') && !!(`+signInAs+`)?.offsetParent`)
 	b.eval(`(` + signInAs + `).id = 'test-sign-in-as'`)
 	realClick(b, "#test-sign-in-as")
-	b.waitFor("the pad is up with the focus in the Name box", `!!document.getElementById('lock-name')?.offsetParent && document.activeElement?.id === 'lock-name'`)
+	b.waitFor("the pad is up from the Lock with the focus in the Name box", nameFocus)
 	typeNameThenPin(b)
 	b.check()
 }
