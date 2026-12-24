@@ -401,6 +401,16 @@
   max-height: calc(100vh - 12vh - var(--sode-down-h, 0px) - var(--bl-space-8));
   min-width: 0;
 }
+/* The router changed what the open Confirm shows (confirmlive.js pinFoot): its lower edge and its width stay, so no
+   button moves. A longer plan grows up, then scrolls. */
+:is(#confirm, #tieconfirm) > [role="dialog"][data-pinned] {
+  bottom: var(--sode-pin);
+  inset-inline: 0;
+  margin-inline: auto;
+  max-height: calc(100% - var(--sode-pin) - var(--bl-space-5));
+  position: absolute;
+  width: var(--sode-pin-w);
+}
 #confirm .bl-modal__footer {
   align-items: center;
 }
@@ -586,7 +596,9 @@
 .bl-btn > .sode__key {
   font-size: var(--bl-text-xl);
   margin-left: var(--bl-space-2);
+  min-width: 2em;
   padding: 0 var(--bl-space-3);
+  text-align: center;
 }
 .bl-btn > .sode__key:not(.sode__key--locked) {
   background: var(--bl-text-on-commit);

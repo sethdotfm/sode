@@ -342,11 +342,41 @@ function refreshResult() {
 }
 on('history', refreshResult);
 
+const crosses = (i) => i.groups.some((g) => routerOfItem(g.src) !== routerOfItem(i.dst));
+
+// The Protects of items. A route across routers goes on its tie lines, so the tie confirm page gives theirs.
+function protOf(items) {
+  const prot = new Map();
+  for (const i of items) {
+    if (!i.groups.length || crosses(i)) continue;
+    const levels = i.groups.flatMap((g) => g.levels);
+    const p = holdsAt(i.dst.n, levels, routerOfItem(i.dst));
+    if (p.levels.length) prot.set(i, p);
+  }
+  return prot;
+}
+
+// planNow reads the ends of an open Confirm's plan again (keyconfirm.js now), so it shows the names of now. It gives the
+// plan's prot of now. It changes the items in place: copies of the plan and prot share them. The numbers, levels and
+// routers stay, so the plan sends the same.
+export function planNow(plan) {
+  const src = (it) => srcItem(it.n, it.name, routerOfItem(it));
+  const dst = (it) => dstItem(it.n, it.name, routerOfItem(it));
+  for (const i of [...plan.items, ...(plan.extra?.items || [])]) {
+    i.dst = dst(i.dst);
+    for (const g of i.groups) g.src = src(g.src);
+  }
+  for (const d of plan.protect?.dsts || []) d.dst = dst(d.dst);
+  // A new node each time: the one before is in the page.
+  for (const o of plan.out || []) if (o.dst) o.dstShow = labelNode((o.dst = dst(o.dst)));
+  return protOf(plan.items);
+}
+
 // prot: each protected item's protection, keyed by the item itself, so copies of the plan must
 // stay shallow. Blocks only when every destination is protected; otherwise those are refused
 // and the rest go.
 export function planBlocked(plan) {
-  const prot = new Map();
+  let prot = new Map();
   // An item of a router that the page no longer has must not go to the first router (routerOfItem).
   const gone = plan.items.find((i) => !itemsKnown(i.dst, ...i.groups.map((g) => g.src)));
   if (gone) return { block: { kind: 'error', title: 'Router not in Sode', text: `${gone.dst.label}: its router is not in Sode now.` }, prot };
@@ -362,7 +392,6 @@ export function planBlocked(plan) {
   if (outside) return { block: { kind: 'error', title: 'Outside your Rights', text: outside }, prot };
   const live = plan.items.filter((i) => i.groups.length);
   // A take sends each route to the router of its destination, with the source number of that router.
-  const crosses = (i) => i.groups.some((g) => routerOfItem(g.src) !== routerOfItem(i.dst));
   const across = live.find(crosses);
   // Routes across routers open the Tie line picker for each (tieflow.js). A take with plain routes too then opens the
   // confirm. An item across routers has one route; undo, retry and put-back items go another way.
@@ -370,15 +399,7 @@ export function planBlocked(plan) {
   if (across && !tie) {
     return { block: { kind: 'error', title: 'Route across routers', text: `${across.dst.label}: a route across routers needs a tie line.` }, prot };
   }
-  for (const i of live) {
-    if (tie && crosses(i)) continue;
-    const p = holdsAt(
-      i.dst.n,
-      i.groups.flatMap((g) => g.levels),
-      routerOfItem(i.dst),
-    );
-    if (p.levels.length) prot.set(i, p);
-  }
+  prot = protOf(live);
   const hit = live.filter((i) => prot.has(i));
   if (tie) return { block: null, prot, tie };
   if (!hit.length || hit.length < live.length) return { block: null, prot };

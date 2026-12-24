@@ -38,6 +38,7 @@ import {
   showResult,
   patchPlan,
   planBlocked,
+  planNow,
   rightsOff,
   sendTakes,
   lastTake,
@@ -503,6 +504,7 @@ let confirmFromHist = false; // decided at open: rows get redrawn
 const confirm = keyConfirm({
   verb: planVerb,
   summary: planSummary,
+  now: planNow,
   enter: () => !!S.cfg?.confirmEnter,
   spaceHint: true,
   prompt: (key) => ['Press ', key, S.cfg.confirmEnter ? ' or Enter' : '', ' to confirm, Esc to cancel.'],

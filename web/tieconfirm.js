@@ -6,6 +6,7 @@
 
 import { el, on, icon, routerData, routerOfItem, commitLook, labelNode } from './core.js';
 import { focusBox } from './dialogkeys.js';
+import { onRouterChange, drawnAs, pinFoot, unpin, redrawBody } from './confirmlive.js';
 import { modal } from './modal.js';
 import { lockout } from './lockout.js';
 import { churnKey } from './lockrules.js';
@@ -17,7 +18,7 @@ import { srcOf, dstOf, chainText, endChip, viaChip, hitsOf } from './tiepicker.j
 import { tone } from './tones.js';
 
 let ui = null; // { root, dialog, count, body, back, cancel, take, trap }
-let cur = null; // { o, key, lock }
+let cur = null; // { o, text, key, lock }
 let lastKey = '';
 
 const prefix = (uid) => routerData(uid).prefix;
@@ -70,27 +71,35 @@ function onKey(e) {
 //   onTake(): send the take. onClose(): a cancel.
 export function reviewTake(o) {
   if (!ui) build();
+  const n = o.picks.reduce((a, p) => a + p.names.length, 0);
+  ui.count.textContent = [o.head, `${n} ${n === 1 ? 'tie line' : 'tie lines'}`].filter(Boolean).join(': ');
+  ui.back.hidden = !o.back;
+  draw(o, planNodes(o));
+  ui.trap.show();
+  ui.body.scrollTop = 0;
+  focusBox(ui.dialog, { preventScroll: true });
+}
+
+const planNodes = (o) => [...previewNodes(tiePreview(o.picks), PREVIEW_DRAW), ...o.picks.flatMap(routeNodes)];
+
+// draw puts nodes and a new letter on the page and starts the lockout.
+function draw(o, nodes) {
   cur?.lock.cancel();
+  const text = drawnAs(nodes);
   const key = churnKey(lastKey);
   lastKey = key;
   // The letter is bold text in the sentence; its key cap is on the button, as in the take Confirm.
   const keyEl = el('strong', null, key.toUpperCase());
   const cap = el('kbd', 'sode__key sode__key--locked', key.toUpperCase());
-  const n = o.picks.reduce((a, p) => a + p.names.length, 0);
-  ui.count.textContent = [o.head, `${n} ${n === 1 ? 'tie line' : 'tie lines'}`].filter(Boolean).join(': ');
   const hint = o.back ? 'Esc goes back to the tie lines and keeps your choices.' : 'Esc cancels.';
-  ui.body.replaceChildren(
-    ...previewNodes(tiePreview(o.picks), PREVIEW_DRAW),
-    ...o.picks.flatMap(routeNodes),
-    el('div', 'sode__prompt', 'Press ', keyEl, ' to take.', el('span', 'bl-hint sode__hint', hint)),
-  );
-  ui.back.hidden = !o.back;
+  ui.body.replaceChildren(...nodes, el('div', 'sode__prompt', 'Press ', keyEl, ' to take.', el('span', 'bl-hint sode__hint', hint)));
   ui.take.replaceChildren('Take ', cap);
   ui.take.setAttribute('aria-keyshortcuts', key.toUpperCase());
   ui.take.disabled = true;
   commitLook(ui.take, true);
   cur = {
     o,
+    text,
     key,
     lock: lockout(() => {
       cap.classList.remove('sode__key--locked');
@@ -98,10 +107,22 @@ export function reviewTake(o) {
       commitLook(ui.take);
     }),
   };
-  ui.trap.show();
-  ui.body.scrollTop = 0;
-  focusBox(ui.dialog, { preventScroll: true });
 }
+
+// The page shows each change of the router as the take Confirm does (keyconfirm.js): names and Currently. The server checks the tie
+// lines and the Affected destinations at the take (tie_line_changed). True when the page is drawn again.
+function changed() {
+  if (!cur) return false;
+  const { o, text } = cur;
+  const nodes = planNodes(o);
+  if (drawnAs(nodes) === text) return false;
+  const onTake = document.activeElement === ui.take;
+  pinFoot(ui.dialog);
+  const kept = redrawBody(ui.body, () => draw(o, nodes));
+  if (onTake || !kept) focusBox(ui.dialog, { preventScroll: true });
+  return true;
+}
+onRouterChange(changed);
 
 // The preview table (preview.js) above the tie line rows: each destination with what it has now and the typed source it
 // will show. The destination's own router names Currently, so a tie route never reads as already there.
@@ -170,6 +191,7 @@ function end() {
   const c = cur;
   c?.lock.cancel();
   cur = null;
+  unpin(ui.dialog);
   ui.trap.hide();
   return c;
 }
@@ -186,7 +208,7 @@ function close() {
 }
 
 function sendTake() {
-  if (!cur?.lock.ready()) return;
+  if (!cur?.lock.ready() || changed()) return;
   end().o.onTake();
 }
 

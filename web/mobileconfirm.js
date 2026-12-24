@@ -1,32 +1,52 @@
 // The phone's Confirm sheet: a bottom sheet with a slider to send.
 import { $ } from './core.js';
-import { planVerb, showResult, planBlocked, planSummary, sendTakes, VERBS } from './plans.js';
+import { planVerb, showResult, planBlocked, planNow, planSummary, sendTakes, VERBS } from './plans.js';
 import { lockout } from './widgets.js';
+import { onRouterChange, drawnAs, redrawBody } from './confirmlive.js';
 import { tieTake } from './tieflow.js';
 import { guardTieUndo } from './tieundo.js';
 
 // reset() clears the composer after a send whose verb resets the boxes.
 export function mobileConfirm(reset) {
-  let pending = null;
+  let pending = null; // { plan, text, lock }
 
   function openSheet(plan) {
     if (guardTieUndo(plan, openSheet)) return;
     const { block, prot, tie } = planBlocked(plan);
     if (block) return showResult(block.kind, block.title, block.text);
     if (tie) return tieTake(plan, prot, { onSent: (p) => VERBS[p.verb].resets && reset(), confirm: showSheet });
-    showSheet(plan, prot);
+    showSheet(plan);
   }
 
   // showSheet opens the sheet on plan. A take with tie routes opens it after its pickers (tieflow.js).
-  function showSheet(plan, prot) {
-    pending?.lock.cancel(); // one replaced: its lockout must not unlock this one
+  function showSheet(plan) {
+    draw(plan, planSummary(plan, { prot: planNow(plan) }));
     $('m-sheet-title').textContent = `Confirm ${planVerb(plan)}`;
-    $('m-sheet-body').replaceChildren(...planSummary(plan, { prot }));
     $('m-slide-label').textContent = `Slide to ${planVerb(plan)}`;
-    resetSlide(true);
     $('m-sheet').hidden = false;
-    pending = { ...plan, lock: lockout(() => $('m-slide').classList.remove('sode__slide--locked')) };
   }
+
+  // draw puts nodes in the sheet, the slider back at its start, and starts the lockout.
+  function draw(plan, nodes) {
+    pending?.lock.cancel(); // one replaced: its lockout must not unlock this one
+    const text = drawnAs(nodes);
+    $('m-sheet-body').replaceChildren(...nodes);
+    drag = null;
+    resetSlide(true);
+    pending = { plan, text, lock: lockout(() => $('m-slide').classList.remove('sode__slide--locked')) };
+  }
+
+  // The open sheet shows each change of the router (confirmlive.js). True when what it shows changed, so it is drawn again. The
+  // sheet stands on the lower edge of the screen, so its slider stays in place.
+  function changed() {
+    if (!pending) return false;
+    const { plan, text } = pending;
+    const nodes = planSummary(plan, { prot: planNow(plan) });
+    if (drawnAs(nodes) === text) return false;
+    redrawBody($('m-sheet-body'), () => draw(plan, nodes));
+    return true;
+  }
+  onRouterChange(changed);
 
   function closeSheet() {
     pending?.lock.cancel();
@@ -35,7 +55,8 @@ export function mobileConfirm(reset) {
   }
 
   function confirmSheet() {
-    const p = pending;
+    if (changed()) return;
+    const p = pending.plan;
     closeSheet();
     if (sendTakes(p) && VERBS[p.verb].resets) reset();
   }
