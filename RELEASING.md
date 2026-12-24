@@ -41,8 +41,8 @@ Automatic updaters should follow `latest` (or `X.Y`); only `promote.yml` moves t
   6. It runs a Trivy scan (no fixable CRITICAL).
   7. It makes a build-provenance attestation.
   8. It adds the **cosign signature**, so a signed image has passed everything above.
-  9. It moves `rc` to the image, if no higher candidate tag exists. A candidate that fails before this step leaves `rc` where it was.
-  10. It makes a GitHub pre-release with the CHANGELOG section.
+  9. It makes a GitHub pre-release with the CHANGELOG section.
+  10. It moves `rc` to the image, if `rc` does not name a higher candidate now. A candidate that fails before this step leaves `rc` where it was. If only this step fails, the candidate is complete. Run the failed step's command by hand, or leave `rc` to the next candidate.
 
   Trivy runs from its container image pinned by digest (`ghcr.io/aquasecurity/trivy@sha256:...`), because the trivy-action's installer failed to download the binary on the runners (rc.2 and rc.3). Dependabot does not track the digest: bump it by hand now and then. Dependabot does not track `go run` pins either, so bump the staticcheck pin in ci.yml's lint job (`go run honnef.co/go/tools/cmd/staticcheck@v0.8.2`) by hand too. 2025.1.1 and 2026.1 fail on Go 1.27.3 with "export data version 5 > max 2". 2026.2.2 (v0.8.2) is the first that works.
 - **`promote.yml`**: run by hand from `main`, with the rc tag and a *dry run* box. It never rebuilds. It does these steps in order:
