@@ -68,6 +68,7 @@ import { protectKey } from './protects.js';
 import { tieTake } from './tieflow.js';
 import { guardTieUndo } from './tieundo.js';
 import { guardNext } from './pressguard.js';
+import { picksNow, endNow, sayGone } from './picknow.js';
 
 const sel = { src: null, dst: null };
 let dsts = [];
@@ -191,6 +192,26 @@ function select(k, it) {
   b.router.paint();
   if (k === 'dst') renderChips();
   renderTally();
+}
+
+// New names or a new hello: each pick shows the name that its router has now, so the Confirm never asks with an old one.
+function readPicks() {
+  if (!sel.src && !sel.dst && !dsts.length) return;
+  const { src, dsts: ds, gone } = picksNow(sel.src, allDsts());
+  const dst = (sel.dst && ds.find((d) => sameEnd(d, sel.dst))) || null;
+  dsts = ds.filter((d) => d !== dst);
+  if (lastAdd) lastAdd = endNow('dst', lastAdd);
+  for (const [k, now] of Object.entries({ src, dst })) {
+    const { input, router } = boxes[k];
+    if (sel[k] === now) continue;
+    sel[k] = now;
+    const whole = document.activeElement === input && input.selectionStart === 0 && input.selectionEnd === input.value.length;
+    input.value = now ? now.label : '';
+    if (whole) input.select();
+    router.paint();
+  }
+  renderChips();
+  sayGone(gone);
 }
 
 const allDsts = () => (sel.dst && !chosen(sel.dst) ? [...dsts, sel.dst] : [...dsts]);
@@ -732,10 +753,12 @@ on('hello', () => {
     lvl.clear();
     if (document.activeElement === lvlInput) toLevels();
   }
+  readPicks();
   renderTally();
   renderHistory();
 });
 on('names', () => {
+  readPicks();
   for (const k of ['src', 'dst']) {
     const b = boxes[k];
     if (document.activeElement !== b.input || (!b.cb.open && (sel[k] || !b.input.value.trim()))) continue;
