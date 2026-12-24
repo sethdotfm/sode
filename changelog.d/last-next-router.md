@@ -1,0 +1,1 @@
+- Fixed: With two or more routers, Last and Next keep the router of each source and destination. The sources in the Changes of a History row do too.

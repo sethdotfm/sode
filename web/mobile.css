@@ -447,6 +447,32 @@
   min-height: 0;
   overflow-y: auto;
 }
+/* The body scrolls, so a small screen has no scroll box in a scroll box. */
+.sode-m__sheet-body > .sode-preview {
+  flex: none;
+}
+.sode-m__sheet-body .sode-preview__scroll {
+  max-height: none;
+}
+/* On a short screen the sheet takes the room beside it, for the rows of the preview. */
+@media (max-height: 44rem) {
+  .sode-m__scrim {
+    padding: var(--bl-space-3);
+  }
+  .bl-modal.sode-m__sheet {
+    max-height: 100%;
+  }
+  .sode-m__sheet-body {
+    padding-block: var(--bl-space-4);
+  }
+}
+/* On a phone screen the words of the slider keep clear of its handle at each Scale, and wrap when they must. */
+@media (max-width: 26rem) {
+  .sode-m__sheet .sode__slide-label {
+    margin-inline-start: var(--sode-h-field);
+    text-align: center;
+  }
+}
 
 /* Settings on the phone: each section is a page. */
 [data-layout="phone"] .sode__settings > .sode__group {

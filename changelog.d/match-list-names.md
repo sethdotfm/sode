@@ -1,0 +1,1 @@
+- Fixed: When the router sends new names, the highlight in an open match list stays on its row.

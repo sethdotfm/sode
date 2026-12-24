@@ -199,6 +199,7 @@ function review(f) {
   }
   reviewTake({
     picks,
+    plan: { ...f.plan, items: keptItems(f.plan.items, f.routes, f.picks) },
     head: f.plan.verb === 'preset' ? `Preset ${f.plan.preset}` : '',
     back: f.undo ? () => back(f) : null,
     onTake: () => send(f),

@@ -1,0 +1,1 @@
+- Fixed: When the router renames a source or destination that you picked, the boxes and the Confirm show the new name. A pick that the router no longer has leaves the boxes, with a note.

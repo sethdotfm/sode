@@ -205,6 +205,101 @@ test('a filter set whose Router alone changed is edited, and a browser that did 
   sendSets([]);
 });
 
+const boxed = (o = {}) => ({ src: null, dsts: [], levels: [], ...o });
+
+test('Last and Next compare and step on the router of each end', () => {
+  // A take from router A to router B, as the Tie line picker keeps it.
+  store.set('sode-last-take', JSON.stringify({ src: [1, 'CAM A2'], dsts: [[3, 'MON B4']], levels: [1], router: 'aaa', dstRouter: 'bbb' }));
+  m.resetNext();
+  const last = m.lastTake();
+  assert.ok(m.lastChip(last, boxed({ src: m.srcItem(1, '', 'bbb') })).src, 'B.2 in the box is not A.2');
+  assert.ok(m.lastChip(last, boxed({ dsts: [m.dstItem(3, '', 'aaa')] })).dst, 'A.4 in the box is not B.4');
+  assert.equal(m.lastChip(last, boxed({ src: m.srcItem(1, '', 'aaa') })).src, false);
+  assert.equal(m.lastChip(last, boxed({ dsts: [m.dstItem(3, '', 'bbb')] })).dst, false);
+
+  const next = m.nextTake(boxed());
+  assert.equal(next.src.label, 'A.3 CAM A3');
+  assert.deepEqual(
+    next.dsts.map((d) => d.label),
+    ['B.5 MON B5'],
+  );
+  // The run goes on only from the same end.
+  m.usedNext('src', next);
+  m.usedNext('dst', next);
+  assert.equal(m.nextTake(boxed({ src: m.srcItem(2, '', 'aaa') })).src.label, 'A.4 CAM A4');
+  assert.equal(m.nextTake(boxed({ src: m.srcItem(2, '', 'bbb') })).src.label, 'A.3 CAM A3');
+  assert.equal(m.nextTake(boxed({ dsts: [m.dstItem(4, '', 'aaa')] })).dsts[0].label, 'B.5 MON B5');
+  m.resetNext();
+  store.delete('sode-last-take');
+});
+
+test('the result of a take counts one number on two routers as two destinations', () => {
+  const plan = { verb: 'preset', items: ['aaa', 'bbb'].map((uid) => m.patchPlan(m.srcItem(1, '', uid), [m.dstItem(5, '', uid)], [1]).items[0]) };
+  const sent = [];
+  sock.send = (d) => sent.push(JSON.parse(d));
+  assert.equal(m.sendTakes(plan), true);
+  // The sources are A.2 and B.2, so the text names each route.
+  assert.match(String(m.S.result.text), /A\.2 CAM A2.*B\.2 CAM B2/s);
+  const ids = sent.find((x) => x.t === 'take').items.map((i) => i.id);
+  for (const id of ids) sock.onmessage({ data: JSON.stringify({ t: 'takeResult', id, ok: true }) });
+  assert.equal(m.S.result.title, 'Success: 2 destinations');
+  delete sock.send;
+});
+
+// A document whose nodes keep their text and their listeners.
+function withNodes(fn) {
+  const was = globalThis.document;
+  const make = () => {
+    const e = {
+      kids: [],
+      on: {},
+      dataset: {},
+      style: { setProperty() {}, removeProperty() {} },
+      setAttribute() {},
+      hasAttribute: () => false,
+      getAttribute: () => null,
+      addEventListener: (t, f) => (e.on[t] = f),
+      append: (...k) => e.kids.push(...k),
+      classList: { add() {}, toggle() {} },
+      querySelectorAll: () => [],
+      get text() {
+        return e.kids.map((k) => k?.text ?? String(k)).join('');
+      },
+      find: (f) => e.kids.flatMap((k) => (k?.find ? [...(f(k) ? [k] : []), ...k.find(f)] : [])),
+    };
+    return e;
+  };
+  globalThis.document = { createElement: make, createElementNS: make, createTextNode: (t) => t, createDocumentFragment: make, getElementById: () => null };
+  try {
+    return fn();
+  } finally {
+    globalThis.document = was;
+  }
+}
+
+test('a source of a stacked row keeps the router of the row', async () => {
+  const w = await import('../widgets.js');
+  const e = { ...entry(2, 'bbb', 3, 5, 1), chain: [entry(2, 'bbb', 3, 5, 2), entry(1, 'bbb', 2, 5, 1)] };
+  const pick = [];
+  const on = (it) => pick.push(it.label);
+  withNodes(() => {
+    for (const n of [...w.stackFrom(e, on), ...w.stackSteps(e, { restore() {}, pickSrc: on })])
+      for (const b of [n, ...(n.find?.(() => true) || [])]) if (b.on?.mousedown && b.on.click) b.on.click({ preventDefault() {}, stopPropagation() {} });
+  });
+  assert.deepEqual([...new Set(pick)].sort(), ['B.2 CAM B2', 'B.3 CAM B3', 'B.4 CAM B4']);
+});
+
+test('the question of an Undo names the source on its own router', () => {
+  const ask = (plan) => withNodes(() => m.planSummary(plan)[0].text);
+  const b = entry(2, 'bbb', 1, 5, 0);
+  assert.equal(ask(m.undoPlan(b)), 'Undo the take of B.2 CAM B2 to Destination B.6 MON B6?');
+  assert.equal(ask(m.groupUndoPlan({ entries: [b, entry(1, 'aaa', 1, 5, 0)] })), 'Undo the take of 2 sources to 2 destinations?');
+  assert.match(ask(m.restorePlan(b, entry(1, 'bbb', 3, 5, 0))), /^Go back to B\.4 CAM B4 on Destination B\.6 MON B6/);
+  // A tie take asked for its typed source, not for the end of the tie line.
+  const tied = { ...b, origin: { router: 'aaa', n: 4, name: 'CAM A5' }, hops: [] };
+  assert.equal(ask(m.undoPlan(tied)), 'Undo the take of A.5 CAM A5 to Destination B.6 MON B6?');
+});
+
 test('a pick of the History search finds the entries of its own router only', () => {
   const [a6, b6] = ['aaa', 'bbb'].map((uid) => m.dstItem(5, '', uid));
   m.S.hist = [entry(2, 'bbb', 1, 5, 0), entry(1, 'aaa', 1, 5, 0)];
@@ -233,4 +328,23 @@ test('a preset needs only the names of the routers that its routes name', () => 
   assert.equal(m.presetNamesRead(p({ router: 'bbb' }, { router: 'gone' })), true);
   a.srcBy = was;
   assert.equal(m.presetNamesRead(p({ router: 'aaa' })), true);
+});
+
+test('a Protect on a tie line stops its route in the Confirm of a mixed take', () => {
+  const [tied] = m.patchPlan(m.srcItem(1, '', 'aaa'), [m.dstItem(5, '', 'bbb')], [1]).items;
+  const [plain] = m.patchPlan(m.srcItem(2, '', 'bbb'), [m.dstItem(4, '', 'bbb')], [1]).items;
+  const hop = (uid, n, sends = true) => ({ router: uid, dst: { router: uid, n }, sends });
+  const planOf = (sends) => ({
+    verb: 'patch',
+    items: [{ ...tied, via: 'TIE 1', names: ['TIE 1'], path: { hops: [hop('aaa', 3, sends), hop('bbb', 5)] } }, plain],
+  });
+  const protect = (uid, n, kind) => sock.onmessage({ data: JSON.stringify({ t: 'protected', routerUid: uid, u: [[n, 2, 77, kind]] }) });
+  const plan = planOf(true);
+  assert.equal(m.planNow(plan).size, 0);
+  protect('aaa', 3, 1);
+  const prot = m.planNow(plan);
+  assert.deepEqual([prot.size, prot.get(plan.items[0]).levels], [1, [1]]);
+  assert.match(prot.get(plan.items[0]).text, /^TIE 1: Protected/);
+  // A tie line that already carries the source is not switched, so its Protect does not count (refuseHeld, tietake.go).
+  assert.equal(m.planNow(planOf(false)).size, 0);
 });

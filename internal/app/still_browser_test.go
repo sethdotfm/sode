@@ -178,6 +178,12 @@ func stillConfirm(p stillPage) {
 	p.waitFor("the confirm, past its lockout", `!document.getElementById('confirm').hidden && !document.getElementById('confirm-ok').disabled`)
 }
 
+// stillRouterChange gives each level of DSM1 another source at the next press, so the open Confirm gets longer.
+func stillRouterChange(p stillPage) {
+	p.eval(loadCore)
+	p.eval(`document.addEventListener('mousedown', () => { ` + routerRoutes("DSM1", `(l) => 40 + l`) + `; }, { once: true }); true`)
+}
+
 func stillPresetSave(p stillPage) {
 	stillMain(p)
 	savePresetOpen(p.tab)
@@ -390,6 +396,10 @@ func TestChromeButtonsStayInPlaceMain(t *testing.T) {
 		{"main Clear", stillMain, ".sode__boxes", "#clear-all", `document.getElementById('src').value === ''`},
 		{"Confirm Cancel", stillConfirm, "#confirm", "#confirm-cancel", `document.getElementById('confirm').hidden`},
 		{"Confirm Take", stillConfirm, "#confirm", "#confirm-ok", `document.getElementById('confirm').hidden`},
+		{"Confirm, the router changes", func(p stillPage) {
+			stillConfirm(p)
+			stillRouterChange(p)
+		}, "#confirm", "#confirm-title", `document.querySelectorAll('#confirm-body .sode-preview__srcs > div').length > 16 && !document.getElementById('confirm-ok').disabled`},
 		{"Confirm Take, the page", stillConfirm, ".sode__boxes", "#confirm-ok", `!!document.querySelector('.sode__banner')`},
 		{"Save as preset Cancel", stillPresetSave, "#preset-save", "#preset-save-cancel", `!document.getElementById('preset-save')`},
 		{"Save as preset Save", stillPresetSave, "#preset-save", "#preset-save-go", `!document.getElementById('preset-save')`},
@@ -612,6 +622,12 @@ func TestChromeButtonsStayInPlacePhone(t *testing.T) {
 		{"Phone Destination, Next", stillPhone("dst"), "#m-bar .sode-m__actions", "#m-go", `document.getElementById('m-bar').dataset.step === 'lvl'`},
 		{"Phone Destination, Add", stillPhone("dst"), "#m-bar .sode-m__actions", "#m-add", `document.getElementById('m-dst').value === ''`},
 		{"Phone Levels, pick", stillPhone("lvl"), ".sode-m__composer", "#m-picks > button:nth-child(3)", `document.getElementById('m-lvl').value !== ''`},
+		{"Phone Confirm, the router changes", func(p stillPage) {
+			stillPhone("lvl")(p)
+			p.click("#m-go")
+			p.waitFor("the sheet", `!document.getElementById('m-sheet').hidden && !document.getElementById('m-slide').classList.contains('sode__slide--locked')`)
+			stillRouterChange(p)
+		}, "#m-sheet", "#m-sheet-title", `document.querySelectorAll('#m-sheet-body .sode-preview__srcs > div').length > 16`},
 		{"Phone Levels, Go", stillPhone("lvl"), ".sode-m__composer", "#m-go", `!document.getElementById('m-sheet').hidden`},
 		{"Phone Destination, Next chip", func(p stillPage) {
 			stillLast(p)

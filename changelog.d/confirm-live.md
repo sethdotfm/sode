@@ -1,0 +1,1 @@
+- Fixed: An open Confirm shows what the router has now: names, the Currently column and Protects. When one of these changes, the letter changes and the lockout starts again. The buttons stay in place.
