@@ -4,8 +4,8 @@ import { S, el, icon, on, onMsg } from './core.js';
 
 export function unsavedText({ n, err }) {
   const count = n === 1 ? '1 entry is' : `${n} entries are`;
-  const lost = n === 1 ? 'that entry' : 'those entries';
-  return `Sode cannot write the History file: ${err}. ${count} only in memory, and a restart loses ${lost}. Takes still work, and Sode tries to write again every 10 seconds.`;
+  // Short: on a phone at Scale 150 it stands above the composer.
+  return `Takes still work. ${count} only in memory, and a restart loses ${n === 1 ? 'it' : 'them'} (${err}).`;
 }
 
 function render() {

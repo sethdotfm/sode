@@ -115,6 +115,32 @@ func TestChromeHistoryNotSavedBanner(t *testing.T) {
 			t.Errorf("%s: %s is at %v after the banner went, was at %v", c.name, c.control, now, was)
 		}
 	}
+	// The smallest phone at a large Scale: the banner fits above the composer and covers none of it.
+	readOnlyFrom(t, path)
+	a.record(&logstore.Entry{Src: 1, SrcName: "CAM 2", Dst: 3, DstName: "MON 4", Levels: []int{1}, Prev: [][2]int{}, OK: true})
+	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 320, "height": 568, "deviceScaleFactor": 1, "mobile": true})
+	b.call("Emulation.setTouchEmulationEnabled", map[string]any{"enabled": true, "maxTouchPoints": 5})
+	b.open(srv.URL + "/")
+	b.eval(`localStorage.setItem('sode-scale', '150')`)
+	b.open(srv.URL + "/")
+	b.waitFor("small: the banner", banner+` !== '' && document.fonts.status === 'loaded'`)
+	b.stillBoxes("#m-go")
+	b.shot("not-saved-small")
+	if got := b.eval(`(() => {
+		const shown = (s) => [...document.querySelectorAll(s)].find((x) => x.getClientRects().length).getBoundingClientRect();
+		const n = shown('[data-history-unsaved]'), c = shown('.sode-m__composer'), go = shown('#m-go');
+		const stage = document.querySelector('.sode-m__stage');
+		const held = stage.getBoundingClientRect().bottom <= c.top && getComputedStyle(stage).overflowY === 'hidden';
+		return held && n.bottom <= c.top && go.bottom <= innerHeight ? '' : `+"`banner ${n.top} to ${n.bottom}, composer from ${c.top}, Next to ${go.bottom}`"+`;
+	})()`); got != "" {
+		t.Errorf("small phone: %v", got)
+	}
+	// The matches get the room of the banner while the user types.
+	b.eval(`(() => { const i = document.getElementById('m-src'); i.focus(); i.value = 'CAM'; i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`)
+	b.waitFor("small: matches in the room of the banner", banner+` === '' && document.getElementById('m-matches').getBoundingClientRect().height > 100`)
+	b.shot("not-saved-small-typing")
+	b.eval(`localStorage.removeItem('sode-scale')`)
+	fix()
 	b.check()
 }
 

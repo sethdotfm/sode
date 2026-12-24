@@ -104,7 +104,19 @@
   flex: 1 1 0;
   flex-direction: column;
   min-height: 0;
+  /* On a small phone at a large Scale, a banner can take nearly all the room. The padding of the thread then does not
+     draw over the composer. */
+  overflow: hidden;
   position: relative;
+}
+/* The banner never pushes the composer off the screen. The matches need its room while the user types. */
+.sode-m .sode__unsaved {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.sode-m--typing .sode__unsaved {
+  display: none;
 }
 .sode-m__thread {
   display: flex;
