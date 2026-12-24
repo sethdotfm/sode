@@ -73,6 +73,18 @@ func (o *ownership) drop(k ownKey, l *routeLevel) {
 	o.askers[k] = slices.Delete(slices.Clone(o.askers[k]), i, i+1)
 }
 
+// endSoon shortens a key when each take that waits for it is over. A level of a native salvo keeps its own time
+// (unregister).
+func (o *ownership) endSoon(k ownKey) {
+	ls := o.askers[k]
+	if len(ls) == 0 || slices.ContainsFunc(ls, func(l *routeLevel) bool { return !l.over || l.native }) {
+		return
+	}
+	if soon := time.Now().Add(sharedKeyFor); soon.Before(o.own[k]) {
+		o.own[k] = soon
+	}
+}
+
 func (o *ownership) dropAll(k ownKey) {
 	delete(o.own, k)
 	delete(o.askers, k)

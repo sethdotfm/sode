@@ -102,7 +102,8 @@ func (a *App) commit(mutate func(*config.Config) error, o commitOpts) error {
 	if err != nil {
 		return err
 	}
-	// The History read stays outside mu, so the hello is decided before mu.
+	// The hello is decided before mu, so the History read is normally outside mu. hello reads it again under mu only
+	// when an entry came in between.
 	var page *helloPage
 	if a.helloDue(old, nr) {
 		p := a.readHello()

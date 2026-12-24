@@ -26,6 +26,7 @@ type routeLevel struct {
 	by       confirmedBy // how the router confirmed it (see decides one time)
 	at       time.Time
 	turn     int  // the order that the takes registered in (ownership)
+	over     bool // the take ended
 	left     bool // leftSrc made a key, one time only: the connect gets one answer
 	native   bool // staged in the take's group salvo (fire.go): confirmed by a Connected or a tally
 	seen     bool // the router reported some other route for the level...
@@ -175,20 +176,17 @@ func (w *waiter) unregister(mu *sync.Mutex, id int) {
 	}
 	x := w.ext
 	for _, l := range w.levels {
+		l.over = true
 		k := ownKey{w.dst, l.wire, w.src}
 		until, ok := x.own[k]
 		if !l.confirmed() || l.unsent || l.already() {
 			x.drop(k, l)
-		} else if ok && l.by == byConnected && len(x.askers[k]) == 1 && x.askers[k][0] == l {
-			// The Connected was the answer to another take of this route, and only this one still waits.
-			if soon := time.Now().Add(sharedKeyFor); soon.Before(until) {
-				x.own[k] = soon
-			}
 		} else if ok && l.native && l.tallied() && !w.goAt.IsZero() && w.goAt.Add(salvoAnnounceFor).Before(until) {
 			// Set by a Go and confirmed by a tally. It is possible that a Connected follows up to
 			// about 340 ms later, or never, so the key waits salvoAnnounceFor.
 			x.own[k] = w.goAt.Add(salvoAnnounceFor)
 		}
+		x.endSoon(k)
 		// A late interrogate answer or slow Connected is still ours; the entry gets amended.
 		if !l.confirmed() && !l.unsent {
 			until := time.Now().Add(lateFor)

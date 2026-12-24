@@ -1,6 +1,7 @@
 package app
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -148,5 +149,61 @@ func TestEndOfAnAnsweredTakeKeepsTheKeyOfTheOther(t *testing.T) {
 	endBurst(a)
 	if es, _ := a.hist.Page(-1, 5); len(es) != 0 {
 		t.Fatalf("the answer to Bo's take is an External: %+v", es[0])
+	}
+}
+
+// orders gives each order of n takes.
+func orders(n int) [][]int {
+	if n == 0 {
+		return [][]int{nil}
+	}
+	var out [][]int
+	for _, o := range orders(n - 1) {
+		for i := 0; i <= len(o); i++ {
+			out = append(out, slices.Insert(slices.Clone(o), i, n-1))
+		}
+	}
+	return out
+}
+
+// Many takes of one route get one answer when nothing comes between them. When the last of them ends, in any order, no
+// key waits for long. Else changes at a router panel are not in History.
+func TestManyTakesOfOneRouteHideNoPanelChange(t *testing.T) {
+	k := ownKey{5, 0, 7}
+	for n := 2; n <= 4; n++ {
+		for _, order := range orders(n) {
+			for _, failed := range []int{-1, 0, n - 1} { // the link refused the connect of this take
+				a := newTestApp(t)
+				a.onUnitMsg(a.firstUnit(), swp08.ExtTally(0, 0, 5, 1))
+				var ws []*waiter
+				for range n {
+					ws = append(ws, inFlight(t, a, 7))
+				}
+				if failed >= 0 {
+					a.mu.Lock()
+					ws[failed].levels[0].unsent = true
+					a.mu.Unlock()
+				}
+				a.onUnitMsg(a.firstUnit(), swp08.ExtConnected(0, 0, 5, 7))
+				for _, i := range order {
+					ws[i].unregister(&a.mu, i)
+				}
+				a.mu.Lock()
+				if until, ok := a.firstUnit().ext.own[k]; ok {
+					if d := time.Until(until); d > sharedKeyFor {
+						t.Fatalf("%d takes, ends %v, failed %d: the key waits %v", n, order, failed, d)
+					}
+					a.firstUnit().ext.own[k] = time.Now().Add(-time.Millisecond) // that time is over
+				}
+				a.mu.Unlock()
+				for i, src := range []int{1, 7, 1, 7} {
+					a.onUnitMsg(a.firstUnit(), swp08.ExtConnected(0, 0, 5, src))
+					endBurst(a)
+					if got := a.hist.Len(); got != i+1 {
+						t.Fatalf("%d takes, ends %v, failed %d: %d panel changes gave %d entries", n, order, failed, i+1, got)
+					}
+				}
+			}
+		}
 	}
 }
