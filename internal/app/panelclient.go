@@ -196,6 +196,10 @@ func (a *App) createPanelWithClient(by Actor, p Panel, rights *config.Rights, ne
 		_, err = a.panels.replace(made)
 	}
 	if err == nil {
+		// The second write moved Rev, and the caller's next save needs the stored one.
+		if now, ok := a.panels.Get(made.ID); ok {
+			made = now
+		}
 		return made, nil
 	}
 	a.panels.delete(made.ID)

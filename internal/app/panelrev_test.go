@@ -150,3 +150,36 @@ func TestPanelStaleRevIsRefused(t *testing.T) {
 	}
 	is("Zero", first+3)
 }
+
+// Each answer that carries a panel has the rev that is stored. With an older one, the caller's next save is refused as
+// a change of somebody else.
+func TestPanelAnswersCarryTheStoredRev(t *testing.T) {
+	a := panelsApp(t)
+	a.r().cfg.PublicPanels = true
+	ana := userKey(t, a, "Ana")
+	check := func(what string, rec *httptest.ResponseRecorder) string {
+		t.Helper()
+		p := apiBody(t, rec)
+		id, _ := p["id"].(string)
+		if stored := mustPanel(t, a, id).Rev; rec.Code/100 != 2 || p["rev"] != float64(stored) {
+			t.Errorf("%s: %d with rev %v, stored is %d", what, rec.Code, p["rev"], stored)
+		}
+		return id
+	}
+	for _, acts := range []string{"session", "api", "both", "public"} {
+		id := check("make "+acts, apiSend(a, "POST", "/api/v1/panels", ana, `{"name":"`+acts+`","acts":"`+acts+`"}`))
+		check("copy "+acts, apiSend(a, "POST", "/api/v1/panels/"+id+"/copy", ana, `{}`))
+		// The rev of the answer is good for a save, also one that changes the client.
+		for _, next := range []string{"api", "session", "both"} {
+			rev := strconv.Itoa(mustPanel(t, a, id).Rev)
+			check(acts+" to "+next, apiSend(a, "PUT", "/api/v1/panels/"+id, ana, `{"name":"`+acts+`","acts":"`+next+`","rev":`+rev+`}`))
+		}
+	}
+	src := makePanel(t, a, ana, `{"name":"Src"}`)
+	dst := makePanel(t, a, ana, `{"name":"Dst","acts":"api"}`)
+	if code, _ := pushTo(a, ana, src, dst); code != 200 {
+		t.Fatalf("push: %d", code)
+	}
+	cp := checkpointsOf(t, a, ana, dst)[0]["id"].(string)
+	check("restore", apiSend(a, "POST", "/api/v1/panels/"+dst+"/checkpoints/"+cp+"/restore", ana, ``))
+}
