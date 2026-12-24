@@ -68,6 +68,28 @@ func (b *BlobDir) Get(name string) ([]byte, bool) {
 	return d, err == nil
 }
 
+// Size opens the file, so ok says that Get can read it.
+func (b *BlobDir) Size(name string) (n int64, ok bool) {
+	if b.dir == "" {
+		d, ok := b.Get(name)
+		return int64(len(d)), ok
+	}
+	p, ok := b.path(name)
+	if !ok {
+		return 0, false
+	}
+	f, err := os.Open(p)
+	if err != nil {
+		return 0, false
+	}
+	defer f.Close()
+	fi, err := f.Stat()
+	if err != nil || !fi.Mode().IsRegular() {
+		return 0, false
+	}
+	return fi.Size(), true
+}
+
 // A name that is not there counts as deleted.
 func (b *BlobDir) Del(name string) error {
 	if b.dir == "" {

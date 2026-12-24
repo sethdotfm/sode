@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -118,7 +119,7 @@ var catWords = map[string]string{catSettings: "Settings", catRouters: "Routers",
 	catBrowser: "This browser", catProfile: "Profile"}
 
 // exportNote names what an export holds, each category once, never an item or a value.
-func exportNote(req exportReq, size int) string {
+func exportNote(req exportReq, size int64) string {
 	var parts []string
 	for _, c := range req.Categories {
 		word := catWords[c]
@@ -148,14 +149,22 @@ func (a *App) serveExport(w http.ResponseWriter, r *http.Request) {
 		apiFail(w, http.StatusForbidden, "recheck", recheckErr{}.Error())
 		return
 	}
-	b, err := a.buildExport(req)
+	plan, err := a.planExport(req)
+	var size int64
+	if err == nil {
+		size, err = plan.size()
+	}
 	if err != nil {
 		a.commandBy(by, "export", "error", exportNote(req, 0), err)
 		apiFail(w, http.StatusBadRequest, "bad_request", err.Error())
 		return
 	}
-	a.commandBy(by, "export", "ok", exportNote(req, len(b)), nil)
-	writeExportZip(w, b)
+	a.commandBy(by, "export", "ok", exportNote(req, size), nil)
+	exportHeaders(w, size)
+	if err := plan.write(w); err != nil {
+		a.commandBy(by, "export", "error", exportNote(req, 0), fmt.Errorf("the download stopped: %w", err))
+		panic(http.ErrAbortHandler) // a cut connection, so the browser never saves half a backup
+	}
 }
 
 type importCheck struct {
@@ -270,14 +279,14 @@ func sizeImport(plan *importPlan, b *exportBundle) {
 	for _, c := range b.APIClients {
 		put(catAPIClients, c.Name, c, 0)
 	}
-	for _, p := range b.Panels.Panels {
-		art := 0
-		for name, path := range b.Art {
-			if fi, err := os.Stat(path); err == nil && strings.HasPrefix(name, "art/panels/"+p.ID+"/") {
-				art += int(fi.Size())
-			}
+	artOf := map[string]int{} // by the entry's directory
+	for name, file := range b.Art {
+		if fi, err := os.Stat(file); err == nil {
+			artOf[path.Dir(name)] += int(fi.Size())
 		}
-		put(catPanels, p.ID, p, art)
+	}
+	for _, p := range b.Panels.Panels {
+		put(catPanels, p.ID, p, artOf["art/panels/"+p.ID])
 	}
 	for _, t := range b.Panels.Templates {
 		put(catPanels, t.ID, t, 0)
@@ -339,7 +348,11 @@ func stageInto(dir string, body io.Reader) (*exportBundle, error) {
 	if err := saveUpload(dir, body); err != nil {
 		return nil, err
 	}
-	files, err := unpackUpload(dir, fullLimits())
+	fi, err := os.Stat(filepath.Join(dir, "upload.zip"))
+	if err != nil {
+		return nil, err
+	}
+	files, err := unpackUpload(dir, fullLimits(fi.Size()))
 	if err != nil {
 		return nil, err
 	}

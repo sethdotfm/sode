@@ -1,0 +1,1 @@
+- **Back up everything** has no 512 MiB limit now, and the import and the restore in the setup wizard take a file of that size. Sode sends an export as it reads it, so a large one does not fill the memory. When the export stops before its end, the browser says that the download failed.

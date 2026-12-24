@@ -284,6 +284,16 @@ func (d ArtDefault) replaces(x ArtDefault) bool {
 	return d.Kind == artKindPreset && d.ID != "" && x.Kind == artKindPreset && x.ID == "" && strings.EqualFold(x.Name, d.Name)
 }
 
+func (s *artDefaultStore) imageMeta(id string) (PanelArt, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	i := slices.IndexFunc(s.data.Images, func(im PanelArt) bool { return im.ID == id })
+	if i < 0 || !artDefaultIDRe.MatchString(id) {
+		return PanelArt{}, false
+	}
+	return s.data.Images[i], true
+}
+
 func (s *artDefaultStore) image(id string) ([]byte, PanelArt, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

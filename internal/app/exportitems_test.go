@@ -199,7 +199,7 @@ func TestExportItemsRoundTripThroughPick(t *testing.T) {
 	}
 	all := exportReq{Categories: everyCategory, IncludePins: true}
 	defer recheckSession(a, tok)()
-	if want := len(postExport(t, a, tok, all).Body.Bytes()); list.All != want || postSize(t, a, tok, all) != want {
+	if want := len(postExport(t, a, tok, all).Body.Bytes()); int(list.All) != want || postSize(t, a, tok, all) != want {
 		t.Errorf("Back up everything is %d bytes, list says %d", want, list.All)
 	}
 }

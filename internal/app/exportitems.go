@@ -14,7 +14,7 @@ import (
 
 type exportList struct {
 	Categories []exportListCat `json:"categories"`
-	All        int             `json:"all"` // zip bytes of Back up everything without This browser
+	All        int64           `json:"all"` // zip bytes of Back up everything without This browser
 }
 
 type exportListCat struct {
@@ -84,18 +84,15 @@ func (a *App) exportList() (exportList, error) {
 		out.Categories = append(out.Categories, exportListCat{Name: name})
 		return &out.Categories[len(out.Categories)-1]
 	}
-	// item sizes v alone as its category file writes it, plus its image files.
+	// item sizes v alone as its category file writes it, plus the bytes of its image files.
 	var err error
-	item := func(c *exportListCat, id, name, kind string, v any, images ...[]byte) *exportListItem {
+	item := func(c *exportListCat, id, name, kind string, v any, images int64) *exportListItem {
 		used := map[string]bool{}
 		b, e := exportYAML(v, prefix, one, used)
 		if e != nil {
 			err = e
 		}
-		n := len(b)
-		for _, img := range images {
-			n += len(img)
-		}
+		n := len(b) + int(images)
 		var names []string
 		for _, r := range routers {
 			if used[r.UID] {
@@ -135,79 +132,80 @@ func (a *App) exportList() (exportList, error) {
 		if title == "" {
 			title = "Router " + r.Prefix
 		}
-		item(routerCat, r.UID, title, "", &exportRouters{Routers: []config.Router{r}}, names)
+		item(routerCat, r.UID, title, "", &exportRouters{Routers: []config.Router{r}}, int64(len(names)))
 	}
 
 	ties := cat(catTieLines)
 	for _, t := range cfg.TieLines {
-		item(ties, t.ID, t.Name, "", &exportTieLines{TieLines: []config.TieLine{t}})
+		item(ties, t.ID, t.Name, "", &exportTieLines{TieLines: []config.TieLine{t}}, 0)
 	}
 
 	users := cat(catUsers)
 	for _, u := range cfg.Users {
-		item(users, u.ID, u.Name, "", &exportUsers{Users: []config.User{u}}).Detail = u.Role
+		item(users, u.ID, u.Name, "", &exportUsers{Users: []config.User{u}}, 0).Detail = u.Role
 	}
 	presets := cat(catPresets)
 	for _, p := range cfg.Presets {
-		item(presets, p.ID, p.Name, "", &exportPresets{Presets: []config.Preset{p}})
+		item(presets, p.ID, p.Name, "", &exportPresets{Presets: []config.Preset{p}}, 0)
 	}
 	sets := cat(catFilterSets)
 	for _, s := range cfg.FilterSets {
-		item(sets, s.ID, s.Name, "", &exportFilterSets{FilterSets: []config.FilterSet{s}})
+		item(sets, s.ID, s.Name, "", &exportFilterSets{FilterSets: []config.FilterSet{s}}, 0)
 	}
 
 	panels := cat(catPanels)
 	for _, p := range a.panels.list() {
 		p.Rev = 0
-		var images [][]byte
+		var images int64
 		for _, art := range p.Art {
-			if b, meta, ok := a.panels.artData(p.ID, art.ID); ok && artExt[meta.Type] != "" {
-				images = append(images, b)
+			if n, ok := a.panels.art.Size(artName(p.ID, art.ID)); ok && artExt[art.Type] != "" {
+				images += n
 			}
 		}
 		one := exportPanels{Panels: []Panel{p}}
 		if cps, _ := a.panels.checkpoints(p.ID); len(cps) > 0 {
 			one.Checkpoints = map[string][]panelCheckpoint{p.ID: cps}
 		}
-		item(panels, p.ID, p.Name, "panel", &one, images...).Icons = libIcons(p.Pages, p.Sources, p.Destinations)
+		item(panels, p.ID, p.Name, "panel", &one, images).Icons = libIcons(p.Pages, p.Sources, p.Destinations)
 	}
 	for _, t := range a.templates.list() {
-		item(panels, t.ID, t.Name, "template", &exportPanels{Templates: []Template{t}}).Icons = libIcons(t.Pages)
+		item(panels, t.ID, t.Name, "template", &exportPanels{Templates: []Template{t}}, 0).Icons = libIcons(t.Pages)
 	}
 	for _, s := range a.panels.sets.Sorted(nil) {
-		item(panels, s.ID, s.Name, "checkpointSet", &exportPanels{CheckpointSets: []PanelSet{s}})
+		item(panels, s.ID, s.Name, "checkpointSet", &exportPanels{CheckpointSets: []PanelSet{s}}, 0)
 	}
 
 	artwork := cat(catArtwork)
 	for _, d := range a.artDefaults.list() {
 		one := exportArtwork{Defaults: []ArtDefault{d}}
-		var images [][]byte
-		if artDefaultIDRe.MatchString(d.Art) {
-			if b, meta, ok := a.artDefaults.image(d.Art); ok && artExt[meta.Type] != "" {
-				one.DefaultImages = []PanelArt{meta}
-				images = append(images, b)
+		var images int64
+		if meta, ok := a.artDefaults.imageMeta(d.Art); ok && artExt[meta.Type] != "" {
+			if n, ok := a.artDefaults.images.Size(meta.ID); ok {
+				one.DefaultImages, images = []PanelArt{meta}, n
 			}
 		}
-		item(artwork, d.key(), d.Name, "default", &one, images...).Icons = d.libIcons()
+		item(artwork, d.key(), d.Name, "default", &one, images).Icons = d.libIcons()
 	}
 	for _, ic := range a.icons.list() {
-		if b, ic, ok := a.icons.file(ic.ID); ok {
-			item(artwork, ic.ID, ic.Name, "icon", &exportArtwork{Icons: []LibIcon{ic}}, b)
+		if n, ok := a.icons.files.Size(ic.fileName()); ok {
+			item(artwork, ic.ID, ic.Name, "icon", &exportArtwork{Icons: []LibIcon{ic}}, n)
 		}
 	}
 
 	clients := cat(catAPIClients)
 	for _, c := range cfg.APIClients {
-		item(clients, c.Name, c.Name, "", &exportAPIClients{APIClients: []config.APIClient{c}})
+		item(clients, c.Name, c.Name, "", &exportAPIClients{APIClients: []config.APIClient{c}}, 0)
 	}
 	cat(catBrowser) // the page measures its own values
 	if err != nil {
 		return out, err
 	}
 
-	all, err := a.buildExport(exportReq{Categories: exportCategoryNames(), IncludePins: true})
-	out.All = len(all)
-	return out, err
+	// An error here is a file that is too large. The list still answers, so a person can pick fewer items.
+	if all, err := a.planExport(exportReq{Categories: exportCategoryNames(), IncludePins: true}); err == nil {
+		out.All, _ = all.size()
+	}
+	return out, nil
 }
 
 func exportCategoryNames() []string {
@@ -236,14 +234,18 @@ func (a *App) serveExportSize(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	b, err := a.buildExport(req)
+	plan, err := a.planExport(req)
+	var size int64
+	if err == nil {
+		size, err = plan.size()
+	}
 	if err != nil {
 		apiFail(w, http.StatusBadRequest, "bad_request", err.Error())
 		return
 	}
 	apiJSON(w, struct {
-		Size int `json:"size"`
-	}{len(b)})
+		Size int64 `json:"size"`
+	}{size})
 }
 
 // ExportSession: with no users every browser is an Administrator and needs no token.

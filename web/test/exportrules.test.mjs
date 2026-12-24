@@ -118,6 +118,7 @@ test('sizes and file names read short', () => {
   assert.equal(sizeText(1530), '1.5 kB');
   assert.equal(sizeText(25_400), '25 kB');
   assert.equal(sizeText(3_210_000), '3.2 MB');
+  assert.equal(sizeText(12_340_000_000), '12.3 GB');
   assert.equal(fileNameOf('attachment; filename="2026-11-18-Sode-Export.zip"', 'x'), '2026-11-18-Sode-Export.zip');
   assert.equal(fileNameOf(null, '2026-11-18'), '2026-11-18-Sode-Export.zip');
 });
