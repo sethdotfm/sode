@@ -2,6 +2,7 @@ package logstore
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -38,6 +39,7 @@ type histSeg struct {
 	offs  []int64
 	size  int64
 	first int
+	named bool // a line gave first; else the file has no entry
 }
 
 func (s *histSeg) end() int { return s.first + len(s.offs) }
@@ -70,7 +72,8 @@ type History struct {
 	half     int64
 	old, cur *histSeg // old is nil until the first rotation
 	mem      []Entry  // the newest entries, oldest first
-	saved    int      // how many of mem are in the file too
+	saved    int      // how many of mem are in the file too; 0 while lost is not
+	lost     int      // ids after the file and before mem whose entries are gone. The file gets an empty line for each.
 	writing  bool     // mem[saved] is on its way to the file
 	changed  map[int]*Entry
 	failed   error     // of the last write; nil when it was good
@@ -93,10 +96,10 @@ func (h *History) first() int {
 	return h.cur.first
 }
 
-func (h *History) next() int { return h.cur.end() + len(h.mem) - h.saved }
+func (h *History) next() int { return h.cur.end() + h.lost + len(h.mem) - h.saved }
 
-// basePath holds the next id at the last Clear. Thus an id from before a Clear never names a new entry, also after a
-// restart with an empty file.
+// basePath holds the next id at the last Clear, or at a stop of Sode with entries that the file did not take (Flush).
+// Thus an id that a caller has never names a new entry, also after a restart.
 func basePath(path string) string { return path + ".base" }
 
 func OpenHistory(path string) (*History, error) { return OpenHistoryCap(path, HistoryCap) }
@@ -127,14 +130,13 @@ func OpenHistoryCap(path string, capBytes int64) (*History, error) {
 		old.f.Close()
 		old = nil
 	}
+	b, _ := os.ReadFile(basePath(path))
+	base, _ := strconv.Atoi(strings.TrimSpace(string(b)))
 	switch {
-	case len(cur.offs) == 0 && old != nil:
+	case !cur.named && old != nil:
 		cur.first = old.end()
 	case len(cur.offs) == 0:
-		b, _ := os.ReadFile(basePath(path))
-		if n, err := strconv.Atoi(strings.TrimSpace(string(b))); err == nil && n > 0 {
-			cur.first = n
-		}
+		cur.first = max(base, 0)
 	case old != nil && old.end() != cur.first:
 		// A release with no .1 file cleared or started the ids again. An id must name one entry.
 		old.f.Close()
@@ -147,6 +149,12 @@ func OpenHistoryCap(path string, capBytes int64) (*History, error) {
 		old = nil
 	}
 	h.old, h.cur = old, cur
+	if n := base - cur.end(); n > maxLost {
+		log.Printf("history: %s gives %d as the next id, which is too far ahead; it goes on at %d", basePath(path), base, cur.end())
+	} else if n > 0 {
+		h.lost = n
+		h.write()
+	}
 	log.Printf("history: %s, %d entries", path, h.next()-h.first())
 	return h, nil
 }
@@ -164,7 +172,6 @@ func openHistSeg(path string, current bool) (*histSeg, error) {
 	f.Chmod(logFileMode) // a file an older release made 0644
 	s := &histSeg{f: f}
 	r := bufio.NewReader(f)
-	named := false
 	for {
 		line, err := r.ReadBytes('\n')
 		if err == io.EOF {
@@ -181,12 +188,12 @@ func openHistSeg(path string, current bool) (*histSeg, error) {
 			f.Close()
 			return nil, err
 		}
-		if !named { // the first good line gives the id of line 0
+		if !s.named { // the first good line gives the id of line 0
 			var e struct {
 				ID *int `json:"id"`
 			}
 			if json.Unmarshal(line, &e) == nil && e.ID != nil {
-				s.first, named = max(*e.ID-len(s.offs), 0), true
+				s.first, s.named = max(*e.ID-len(s.offs), 0), true
 			}
 		}
 		s.offs = append(s.offs, s.size)
@@ -223,11 +230,27 @@ func (h *History) write() error {
 	return h.failed
 }
 
-// Flush writes what waits, at the end of Sode. It waits for the disk, but no longer than limit.
+// Flush writes what waits, at the end of Sode. The ids of entries that the file does not take go to .base. It waits for
+// the disk, but no longer than limit.
 func (h *History) Flush(limit time.Duration) {
-	if h.path != "" {
-		h.disk.Wait(limit, h.save)
+	if h.path == "" {
+		return
 	}
+	h.disk.Wait(limit, func() {
+		h.save()
+		h.fileMu.Lock()
+		defer h.fileMu.Unlock()
+		h.mu.Lock()
+		next, end := h.next(), h.cur.end()
+		h.mu.Unlock()
+		if next == end {
+			return
+		}
+		log.Printf("history: %d entries did not reach the file", next-end)
+		if err := h.writeBase(next); err != nil {
+			log.Printf("history: %v", err)
+		}
+	})
 }
 
 func (h *History) save() {
@@ -259,6 +282,24 @@ func (h *History) saveNew() error {
 		if h.saved > 2*histTail { // no copy: a long backlog would copy itself again and again
 			h.mem, h.saved = h.mem[h.saved-histTail:], histTail
 		}
+		if h.old == nil && len(h.cur.offs) == 0 { // an empty line gives no id, so the first entry must
+			h.cur.first += h.lost
+			h.lost = 0
+		}
+		if n := h.lost; n > 0 {
+			h.mu.Unlock()
+			if err := h.put(bytes.Repeat([]byte("\n"), n)); err != nil {
+				return err
+			}
+			h.mu.Lock()
+			for range n {
+				h.cur.offs = append(h.cur.offs, h.cur.size)
+				h.cur.size++
+			}
+			h.lost -= n
+			h.mu.Unlock()
+			continue
+		}
 		if h.saved == len(h.mem) {
 			h.mu.Unlock()
 			return nil
@@ -286,7 +327,7 @@ func (h *History) saveNew() error {
 	}
 }
 
-// put writes one line at the end of the current file. Caller holds fileMu.
+// put writes b at the end of the current file. Caller holds fileMu.
 func (h *History) put(b []byte) error {
 	// A failed write can leave part of a line past size; cut it before the next line, as openHistSeg does.
 	if h.torn {
@@ -339,10 +380,12 @@ func (h *History) rotate() error {
 		return nil
 	}
 	var last Entry
-	off, n := gone.line(len(gone.offs) - 1)
-	b := make([]byte, n)
-	if _, err := gone.f.ReadAt(b, off); err == nil {
-		_ = json.Unmarshal(b, &last)
+	for i := len(gone.offs) - 1; i >= 0 && last.Time.IsZero(); i-- { // a lost entry has no time
+		off, n := gone.line(i)
+		b := make([]byte, n)
+		if _, err := gone.f.ReadAt(b, off); err == nil {
+			_ = json.Unmarshal(b, &last)
+		}
 	}
 	gone.f.Close()
 	log.Printf("history: over the size cap, so the oldest %d entries went", len(gone.offs))
@@ -465,7 +508,7 @@ func (h *History) reopen() {
 		off, size := s.line(n - 1)
 		b, e := make([]byte, size), Entry{ID: -1}
 		_, err := f.ReadAt(b, off)
-		ok = err == nil && json.Unmarshal(b, &e) == nil && e.ID == s.end()-1
+		ok = err == nil && (string(b) == "\n" || (json.Unmarshal(b, &e) == nil && e.ID == s.end()-1))
 	}
 	if !ok {
 		f.Close()
@@ -523,7 +566,7 @@ func (h *History) Update(id int, fn func(*Entry)) (Entry, bool) {
 	defer h.updMu.Unlock()
 	e, err := h.load(id)
 	if err != nil {
-		if !errors.Is(err, errNoEntry) {
+		if !errors.Is(err, errNoEntry) && !errors.Is(err, errLost) {
 			log.Printf("history: update %d: %v", id, err)
 		}
 		return Entry{}, false
@@ -597,8 +640,10 @@ func (h *History) Clear() (int, error) {
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	h.mem = slices.Clone(h.mem[len(h.mem)-(h.next()-next):]) // what came during the clear
-	h.saved, h.torn = 0, false
+	came := h.next() - next // during the clear
+	keep := min(came, len(h.mem))
+	h.mem = slices.Clone(h.mem[len(h.mem)-keep:])
+	h.saved, h.lost, h.torn = 0, came-keep, false
 	h.old, h.cur = nil, &histSeg{f: h.cur.f, first: next}
 	for id := range h.changed {
 		if id < next {
@@ -626,6 +671,9 @@ func (h *History) Page(before, n int) ([]Entry, error) {
 		e, err := h.read(id)
 		if errors.Is(err, errNoEntry) { // cleared or rotated away during the read
 			break
+		}
+		if errors.Is(err, errLost) {
+			continue
 		}
 		if err != nil { // one bad line must not hide all older entries
 			log.Printf("history: entry %d skipped: %v", id, err)
@@ -694,7 +742,13 @@ func (h *History) read(id int) (Entry, error) {
 	return e, nil
 }
 
-var errNoEntry = errors.New("no such History entry")
+var (
+	errNoEntry = errors.New("no such History entry")
+	errLost    = errors.New("this History entry did not reach the file") // its id has an empty line there
+)
+
+// maxLost: a damaged .base file must not fill the disk with empty lines.
+const maxLost = 1_000_000
 
 // load reads entry id. It reads the file with no lock held.
 func (h *History) load(id int) (Entry, error) {
@@ -716,8 +770,15 @@ func (h *History) load(id int) (Entry, error) {
 		if id < s.first {
 			s = h.old
 		}
+		if id >= h.cur.end() {
+			h.mu.Unlock()
+			return Entry{}, errLost
+		}
 		off, n := s.line(id - s.first)
 		h.mu.Unlock()
+		if n == 1 {
+			return Entry{}, errLost
+		}
 		b := make([]byte, n)
 		_, err := s.f.ReadAt(b, off)
 		h.mu.Lock()

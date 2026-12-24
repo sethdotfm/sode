@@ -265,6 +265,45 @@ func TestHistoryKilledClear(t *testing.T) {
 	}
 }
 
+// Entries that never reached the file are gone after a restart, and their ids go to no other entry.
+func TestHistoryLostIDsAreNotGivenAgain(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "h.jsonl")
+	h := openHist(t, path, HistoryCap)
+	h.Append(&Entry{Dst: 0})
+	h.cur.f.Close()
+	for i := 1; i < 5; i++ {
+		h.Append(&Entry{Dst: i})
+	}
+	h.Flush(time.Second)
+	for range 2 { // the empty lines load too
+		h = openHist(t, path, HistoryCap)
+		if _, ok := h.Get(3); ok || h.First() != 0 || h.Len() != 5 {
+			t.Fatalf("entry 3 %v, %d ids from %d", ok, h.Len(), h.First())
+		}
+		if page, err := h.Page(-1, 10); err != nil || len(page) != 1 || page[0].ID != 0 {
+			t.Fatalf("page %+v %v", page, err)
+		}
+	}
+	e := &Entry{Dst: 5}
+	h.Append(e)
+	h.Update(0, func(e *Entry) { e.Err = "late" }) // writes the file again
+	h = openHist(t, path, HistoryCap)
+	page, _ := h.Page(-1, 10)
+	if e.ID != 5 || len(page) != 2 || page[0].ID != 5 || page[1].Err != "late" {
+		t.Fatalf("id %d, page %+v", e.ID, page)
+	}
+
+	// With no entry in the file, the ids go on too.
+	path = filepath.Join(t.TempDir(), "h.jsonl")
+	h = openHist(t, path, HistoryCap)
+	h.cur.f.Close()
+	h.Append(&Entry{})
+	h.Flush(time.Second)
+	if h = openHist(t, path, HistoryCap); h.First() != 1 || h.Len() != 0 {
+		t.Fatalf("%d ids from %d", h.Len(), h.First())
+	}
+}
+
 // Flush waits for a slow disk, also after an earlier write took too long.
 func TestHistoryFlushWaitsForASlowDisk(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "h.jsonl")
