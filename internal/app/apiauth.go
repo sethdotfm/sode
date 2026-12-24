@@ -125,8 +125,8 @@ func (a *App) apiAuth(w http.ResponseWriter, r *http.Request) (*apiCtx, bool) {
 		apiFail(w, http.StatusUnauthorized, "invalid_key", "this key is not valid")
 		return nil, false
 	}
-	if c, ok := cfg.FindAPIClient(k.Owner.Name); ok && k.Owner.Kind == actorClient && !networkAllowed(c.Networks, ip) {
-		a.refuseNetwork(w, ip, c.Name, now) // the key is valid, so this is not a failed attempt
+	if !keyNetworkOK(cfg, k.Owner, ip) {
+		a.refuseNetwork(w, ip, k.Owner.Name, now) // the key is valid, so this is not a failed attempt
 		return nil, false
 	}
 	cl.Actor.Via = via

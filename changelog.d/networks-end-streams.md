@@ -1,0 +1,1 @@
+- Changed: When you change the allowed networks of a panel, each open stream from an address outside the new list ends.

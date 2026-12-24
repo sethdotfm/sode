@@ -166,7 +166,7 @@ Secure mode: `POST /panels/{id}/key` with `{"instance": "<name>", "setup": true}
 
 The token works one time. A used, expired or replaced token is 401 `invalid_setup`. Wrong tokens count against the same ten-per-minute address limit as wrong keys. A new key, a revoke for the same instance or a delete of the panel also ends a pending setup link. Sode never accepts a setup token as a Bearer key.
 
-Allowed networks: `PUT /panels/{id}/networks` replaces a list kept on the panel's API client (`networks` in the config). Each entry is a CIDR (`192.168.1.0/24`, `2001:db8::/32`) or a bare address for one host (`/32` or `/128`). Entries are stored masked, at most 16, and `[]` lifts the limit.
+Allowed networks: `PUT /panels/{id}/networks` replaces a list kept on the panel's API client (`networks` in the config). Each entry is a CIDR (`192.168.1.0/24`, `2001:db8::/32`) or a bare address for one host (`/32` or `/128`). Entries are stored masked, at most 16, and `[]` lifts the limit. An open stream whose address is no longer in the list ends: `/stream` at once, and `/panels/{id}/instances/stream` within 10 seconds.
 
 A request with the client's key from an address outside the list is 403 `network_not_allowed` before anything else runs, on every route. It does not count as a failed key. The address is the same one that the rate limit and the log use (`X-Forwarded-For` only through a trusted proxy). A setup exchange from outside is refused the same way and leaves the link usable. An open panel page whose key is refused stops polling and shows the message.
 

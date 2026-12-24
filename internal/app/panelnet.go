@@ -71,6 +71,15 @@ func networkAllowed(nets []string, ip string) bool {
 	return false
 }
 
+// keyNetworkOK: ip is inside the allowed networks of the API client that o names. A user's key has no such list.
+func keyNetworkOK(cfg config.Config, o keyOwner, ip string) bool {
+	if o.Kind != actorClient {
+		return true
+	}
+	c, ok := cfg.FindAPIClient(o.Name)
+	return !ok || networkAllowed(c.Networks, ip)
+}
+
 // refuseNetwork refuses a key or setup link that works, from outside its panel's allowed networks. It can be a copied
 // key, so each address and client gives one `networkRefused` row per window.
 func (a *App) refuseNetwork(w http.ResponseWriter, ip, client string, now time.Time) {
