@@ -27,6 +27,7 @@ func TestSlowDiskStopsNoTake(t *testing.T) {
 	a.protects.fileMu.Lock()
 	a.mon.fileMu.Lock()
 	a.panels.Lock()
+	a.inbox.Lock()
 	go a.disk.Do(func() { <-silent })
 	ended := make(chan struct{}, 3)
 	go func() { a.protects.put(protectRec{Router: uid, Dst: 4, Levels: []int{1}}); ended <- struct{}{} }()
@@ -43,7 +44,6 @@ func TestSlowDiskStopsNoTake(t *testing.T) {
 		a.panels.Get(p.ID)
 		a.panels.list()
 		a.inbox.cards(nil)
-		a.sent.Total()
 		a.mu.Unlock()
 		f.seed(3, 7, 0)
 		a.tieChanges.set("t1", time.Now(), false)
@@ -59,6 +59,7 @@ func TestSlowDiskStopsNoTake(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Error("a take waits for the disk")
 	}
+	a.inbox.Unlock()
 	a.panels.Unlock()
 	a.mon.fileMu.Unlock()
 	a.protects.fileMu.Unlock()
