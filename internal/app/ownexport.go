@@ -310,6 +310,6 @@ func (a *App) serveOwnImportApply(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	a.recordImport(a.importActor(r), req.Mode, &p.plan, nil)
+	a.recordImport(a.importActor(r), req.Mode, &p.plan, nil, "into My user")
 	apiJSON(w, importResult{Plan: p.plan})
 }

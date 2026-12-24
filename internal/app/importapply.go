@@ -3,6 +3,7 @@ package app
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log"
 	"maps"
@@ -168,7 +169,7 @@ func (a *App) serveImportApply(w http.ResponseWriter, r *http.Request) {
 		apiFail(w, http.StatusForbidden, "recheck", recheckErr{what: p.overwrites}.Error())
 		return
 	}
-	res, err := a.writeImport(p, act, req.Mode, live, nil)
+	res, err := a.writeImport(p, act, req.Mode, live, nil, "")
 	if err != nil {
 		apiFail(w, http.StatusConflict, "refused", err.Error())
 		return
@@ -178,7 +179,7 @@ func (a *App) serveImportApply(w http.ResponseWriter, r *http.Request) {
 
 // writeImport commits the plan, then writes the stores outside the config. more, when set, also runs in the
 // commit. Caller holds cfgMu.
-func (a *App) writeImport(p *importPlanner, act Actor, mode string, live config.Config, more func(*config.Config)) (importResult, error) {
+func (a *App) writeImport(p *importPlanner, act Actor, mode string, live config.Config, more func(*config.Config), note string) (importResult, error) {
 	if len(p.written) > 0 || more != nil {
 		fields := configFieldsByYAML()
 		err := a.commit(func(cur *config.Config) error {
@@ -211,7 +212,7 @@ func (a *App) writeImport(p *importPlanner, act Actor, mode string, live config.
 	a.auditRequireHTTPS(act, live.RequireHTTPS, now.RequireHTTPS)
 	a.auditAPISettings(act, live, now)
 	a.panelsFollowUsers(live.Users, now.Users)
-	a.recordImport(act, mode, &p.plan, failed)
+	a.recordImport(act, mode, &p.plan, failed, note)
 	return importResult{Plan: p.plan, Failed: failed}, nil
 }
 
@@ -271,7 +272,8 @@ func (a *App) storePanel(pp plannedPanel, create func(Panel) (Panel, error), art
 	return fp, nil
 }
 
-func (a *App) recordImport(by Actor, mode string, plan *importPlan, failed map[string]string) {
+// note is what the counts cannot say, as where the import went.
+func (a *App) recordImport(by Actor, mode string, plan *importPlan, failed map[string]string, note string) {
 	out := &logstore.ImportSave{Mode: mode}
 	for _, name := range slices.Sorted(maps.Keys(plan.Categories)) {
 		c := plan.Categories[name]
@@ -295,6 +297,13 @@ func (a *App) recordImport(by Actor, mode string, plan *importPlan, failed map[s
 		out.Categories = append(out.Categories, n)
 	}
 	e := event(logstore.KindSettings, "import", redactKeys(by.String()), "ok")
+	e.Note = note
+	if n := len(failed); n > 0 {
+		if e.Note != "" {
+			e.Note += "; "
+		}
+		e.Note += fmt.Sprintf("%d %s not written", n, plural(n, "item", "items"))
+	}
 	e.Save = &logstore.SettingsSave{Fields: []logstore.SavedField{}, Critical: plan.Critical, Import: out}
 	a.logEvent(e)
 }

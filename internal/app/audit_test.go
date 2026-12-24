@@ -295,3 +295,55 @@ func TestClearHistoryRowCountsTheEntries(t *testing.T) {
 		t.Fatalf("row %+v", e)
 	}
 }
+
+// importRow is the newest Settings saves row, which must be an import.
+func importRow(t *testing.T, a *App) logstore.Sent {
+	t.Helper()
+	e := waitSaves(t, a, 1)[0]
+	if e.Why != "import" {
+		t.Fatalf("row %+v", e)
+	}
+	return e
+}
+
+func TestRestoreRowSaysWhereItCameFrom(t *testing.T) {
+	_, file := backupOf(t, true)
+	b := setupApp(t)
+	defer startLog(t, b)()
+	_, key := restoreKey(t, b)
+	restored(t, postRestore(t, b, key, file, ""))
+	if e := importRow(t, b); e.By != "192.0.2.1" || e.Note != "restore in the setup wizard" {
+		t.Fatalf("row %+v", e)
+	}
+}
+
+func TestImportWithNoUsersNamesTheAddress(t *testing.T) {
+	a := newTestApp(t)
+	defer startLog(t, a)()
+	file := postExport(t, a, "", exportReq{Categories: []string{catSettings}}).Body.Bytes()
+	applied(t, postApply(t, a, "", file, importReq{Mode: importAdd, Categories: []string{catSettings}}))
+	if e := importRow(t, a); e.By != "192.0.2.1" {
+		t.Fatalf("row %+v", e)
+	}
+}
+
+func TestOwnImportRowSaysMyUser(t *testing.T) {
+	a, tok := ownApp(t)
+	ownSetup(t, a)
+	defer startLog(t, a)()
+	file := ownExported(t, a, tok, exportReq{Categories: []string{catPresets}})
+	ownApplied(t, a, tok, file, importReq{Mode: importAdd, Categories: []string{catPresets}})
+	if e := importRow(t, a); e.By != "Ana" || e.Note != "into My user" {
+		t.Fatalf("row %+v", e)
+	}
+}
+
+func TestImportRowCountsWhatWasNotWritten(t *testing.T) {
+	a := userApp(t, false)
+	defer startLog(t, a)()
+	plan := &importPlan{Categories: map[string]*importCat{catPanels: {Items: []importItem{{Key: "p1", Name: "Desk"}, {Key: "p2", Name: "Truck"}}}}}
+	a.recordImport(Actor{Kind: actorUser, Name: "Ada"}, importAdd, plan, map[string]string{"p1": "disk full"}, "")
+	if e := importRow(t, a); e.Note != "1 item not written" {
+		t.Fatalf("row %+v", e)
+	}
+}
