@@ -1,7 +1,7 @@
 - Added: The AI badge shows on each Communication Log row that an assistant key caused. Before, the Settings saves rows and the router messages of an assistant had no badge. The CSV says "made with an assistant key" in the note.
 - Added: The Communication Log has a row for each export, with who made it, the categories and if it holds PIN hashes. A refused export has a row too.
 - Added: A failed sign-in in the Communication Log says which user it was for, and if the try was at a Lock. A name that no user has is not written, since it can be a PIN.
-- Added: A refused take or Protect in the Communication Log names its destinations. A refused Approval names the approver, and a wrong PIN on an approval card has its own row.
+- Added: A take or Protect that a lock or Rights refuse names its destinations in the Communication Log. A refused Approval names the approver, and a wrong PIN on an approval card has its own row.
 - Added: The Communication Log says if a new API key is an assistant key, and when it expires. It names the API client that you saved. It names the user that Sign out everywhere was for, and tells a removed PIN from a changed one.
 - Fixed: Clear History says so when Sode cannot write the History file. The Communication Log row tells the outcome and how many entries went.
 - Added: The Settings saves row of an import says if it went into My user or was a restore. It also says how many items were not written.

@@ -37,7 +37,7 @@ The address itself is right only when `trustedProxies` names the proxy (http.go:
 | 4a | Router salvo fire of a take (`fireMode` `native`) | `lock`, `release` and result rows, app/fire.go | Yes | Yes | Yes | Nothing |
 | 5 | Take by an assistant | The same rows | Partly | Yes | Yes | The router message rows have no AI badge (sent.go:149) |
 | 6 | Undo, Redo, Retry, Put back | History `undo` and `retry`, apitake.go:30, tieputback.go:24 | Yes | Yes | Yes | Nothing |
-| 7 | Take refused by Rights | `take` refused rights.go:172 | Yes | Yes | Yes | Nothing |
+| 7 | Take refused by Rights | `take` refused, rights.go `rightsPass` | Yes | Yes | Yes | Nothing |
 | 8 | Take refused by a lock or a Role | policy.go:291 | Yes | No | Yes | Which routes, or how many |
 | 9 | Protect, Free Protect | History protect.go:244, router rows with the approver protect.go:519, `protect` apiprotect.go:92 | Yes | Yes | Yes | Nothing |
 | 10 | Free Sode's Protects | `protectClearAll` protectserve.go:276 | Yes | Yes | Yes | Nothing |
@@ -142,7 +142,7 @@ Built in issue #886. Each fact is in an existing log. The tests are in `internal
 | 8 | The names added, changed and removed | `TestListRowsNameWhatChanged` |
 | 9 | The parts that changed | `TestPanelUpdateRowNamesWhatChanged` |
 | 10 | `networkRefused` rows, one for each address and client in a minute | `TestKeyOutsideItsNetworksWritesARow` |
-| 11 | The fields and reasons; the destinations | `TestSettingsSaveRowNamesTheRefusedFields`, `TestUnsavedNoteTakesAnyKey`, `TestRefusedTakeRowNamesTheDestinations`, `TestRightsRefusalRowNamesTheDestinations` |
+| 11 | The fields and reasons; the destinations | `TestSettingsSaveRowNamesTheRefusedFields`, `TestUnsavedNoteTakesAnyKey`, `TestRefusedTakeRowNamesTheDestinations`, `TestRightsRefusalRowNamesTheDestinations`, `TestTieRightsRefusalRowNamesTheDestinations` |
 | 12 | A `userLock` row with `auto-lock` | `TestAutoLockWritesARow` |
 | 13 | The build label on the `start` row | `TestStartRowNamesTheBuild` |
 | 14 | 16, 17, 26 and 27. A Push that stops part of the way has a row too | `TestProfileSaveRowNamesTheParts`, `TestPushAndArtworkRows` |
