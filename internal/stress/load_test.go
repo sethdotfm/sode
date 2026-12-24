@@ -854,7 +854,7 @@ func (g *agent) askTie() {
 	for range 4 {
 		delete(r, "tie_lines")
 		delete(r, "seen")
-		b, code, start, err := g.askUntil(args)
+		b, code, _, err := g.askUntil(args)
 		var look struct {
 			Routes []struct {
 				Paths []struct {
@@ -884,6 +884,7 @@ func (g *agent) askTie() {
 			return
 		}
 		r["tie_lines"], r["seen"] = p.Ties, p.Seen
+		var start time.Time
 		b, code, start, err = g.askUntil(args)
 		if err != nil {
 			g.p.problem("%s: sode_take across routers: %v", g.a.by, err)
