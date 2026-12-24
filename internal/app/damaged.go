@@ -43,7 +43,7 @@ func (d *damagedFiles) read(path, prefix, what string, parse func([]byte) error)
 // cannotRead keeps the first cause. err names the file.
 func (d *damagedFiles) cannotRead(err error) {
 	if d.stop == nil {
-		d.stop = fmt.Errorf("Sode cannot read a data file, and it did not change the file: %w. Correct the cause, then start Sode again", err)
+		d.stop = fmt.Errorf("a data file cannot be read, and Sode did not change it: %w. Correct the cause, then start Sode again", err)
 	}
 }
 

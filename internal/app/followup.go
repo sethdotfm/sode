@@ -114,7 +114,7 @@ func (a *App) freeNames(live, next []config.User) error {
 	}
 	a.followUps.open = slices.DeleteFunc(a.followUps.open, followUp.empty)
 	if err := a.followUps.write(); err != nil {
-		return fmt.Errorf("Sode cannot write its data files: %w", err)
+		return fmt.Errorf("followup.json cannot be written: %w", err)
 	}
 	return nil
 }

@@ -116,7 +116,7 @@ func (s *panelStore) cpsLocked(id string) ([]panelCheckpoint, error) {
 	return c, nil
 }
 
-var errCheckpointsUnread = errors.New("Sode cannot read the checkpoints of this panel. The server log gives the cause")
+var errCheckpointsUnread = errors.New("the checkpoints of this panel cannot be read. The server log gives the cause")
 
 // Oldest first.
 func (s *panelStore) checkpoints(id string) ([]panelCheckpoint, error) {
