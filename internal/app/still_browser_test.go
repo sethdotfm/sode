@@ -92,10 +92,7 @@ func (b *tab) stillErr(root, press, until string) []string {
 	pointAt(b, press)
 	b.stillBoxes(press)
 	xy := b.eval(fmt.Sprintf(`(() => { const r = document.querySelector(%q).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`, press)).([]any)
-	lists, _ := json.Marshal(stillLists)
-	if msg := b.eval(fmt.Sprintf(stillJS+`(%q, %q, %s)`, stillTol, root, press, lists)); msg != "" {
-		b.t.Fatalf("buttons stay in place: %v", msg)
-	}
+	b.stillStart(root, press)
 	send := func(kind string, buttons int) {
 		b.call("Input.dispatchMouseEvent", map[string]any{"type": kind, "x": xy[0], "y": xy[1], "button": "left", "buttons": buttons, "clickCount": 1})
 	}
@@ -104,8 +101,22 @@ func (b *tab) stillErr(root, press, until string) []string {
 	b.eval(`new Promise((r) => setTimeout(() => r(true), 80))`)
 	send("mouseReleased", 0)
 	b.waitFor("the answer to the press on "+press, until)
-	b.waitFor("the page holds still after "+press, `!window.__still.open || window.__still.same > 15`)
-	raw, _ := json.Marshal(b.eval(fmt.Sprintf(`[...window.__still.stop(), window.__still.under(%v, %v)].filter(Boolean)`, xy[0], xy[1])))
+	return b.stillStop(fmt.Sprintf(`window.__still.under(%v, %v)`, xy[0], xy[1]))
+}
+
+func (b *tab) stillStart(root, press string) {
+	b.t.Helper()
+	lists, _ := json.Marshal(stillLists)
+	if msg := b.eval(fmt.Sprintf(stillJS+`(%q, %q, %s)`, stillTol, root, press, lists)); msg != "" {
+		b.t.Fatalf("buttons stay in place: %v", msg)
+	}
+}
+
+// stillStop waits until the page holds still, and gives the faults since stillStart and the one of the script more.
+func (b *tab) stillStop(more string) []string {
+	b.t.Helper()
+	b.waitFor("the page holds still", `!window.__still.open || window.__still.same > 15`)
+	raw, _ := json.Marshal(b.eval(`[...window.__still.stop(), ` + more + `].filter(Boolean)`))
 	var bad []string
 	if err := json.Unmarshal(raw, &bad); err != nil {
 		b.t.Fatalf("buttons stay in place: %v", err)
@@ -120,6 +131,21 @@ func (b *tab) pressHoldsStill(what, root, press, until string) {
 	b.shot("after")
 	if len(bad) > 0 {
 		b.t.Errorf("%s: a press on %s changed %d controls:\n  %s", what, press, len(bad), strings.Join(bad, "\n  "))
+	}
+}
+
+// eventHoldsStill is pressHoldsStill for a change that comes from the server, with no press. control is one that root
+// must show.
+func (b *tab) eventHoldsStill(what, root, control string, event func(), until string) {
+	b.t.Helper()
+	b.stillBoxes(control)
+	b.stillStart(root, control)
+	event()
+	b.waitFor(what, until)
+	bad := b.stillStop(`''`)
+	b.shot("after")
+	if len(bad) > 0 {
+		b.t.Errorf("%s changed %d controls:\n  %s", what, len(bad), strings.Join(bad, "\n  "))
 	}
 }
 
