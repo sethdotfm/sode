@@ -25,6 +25,7 @@ import { createArt } from './panelart.js';
 import { createWake, enterFullscreen, featureNotes, wantsFullscreen } from './panelfeel.js';
 import { watchPanel } from './panellive.js';
 import { withEtag } from './etagfetch.js';
+import { limitFetch, withLimits } from './fetchlimit.js';
 import * as F from './paneltally.js';
 import { instanceFrom } from './panellink.js';
 import { isPublic } from './panelsrules.js';
@@ -98,7 +99,8 @@ function makeDoor(seg, ui, embedded, given, run) {
   d.assigned = assigned;
   // Every call names its panel and instance for the Communication Log; the editor's live test is no instance.
   const tag = (init) => fromPanel(init, d.id, d.instance);
-  const sendKeyed = (path, init, k) => fetch(path, withKey(tag(init), k));
+  const limited = limitFetch(fetch);
+  const sendKeyed = (path, init, k) => limited(path, withKey(tag(init), k));
   const keyFetch = (k, pub) =>
     guardFetch(pub ? publicFetch(k, { ask: () => askPublic(seg), send: sendKeyed }) : (path, init) => sendKeyed(path, init, k), {
       final: (s) => s === 401,
@@ -137,7 +139,7 @@ function makeDoor(seg, ui, embedded, given, run) {
     d.call = given || (key ? (path, init = {}) => keyed(path, init) : (path, init = {}) => sessionFetch(path, tag(init)));
     // Only the reads that carry an ETag are kept and sent with If-None-Match; a 304 gives the same body again. The
     // tally, protected and names replies are only read, so a 304 gives the same object too.
-    d.callJSON = jsonCall(withEtag(d.call, (p) => /^api\/v1\/(tally|protected|names)(\?|$)/.test(p)));
+    d.callJSON = jsonCall(withLimits(withEtag(d.call, (p) => /^api\/v1\/(tally|protected|names)(\?|$)/.test(p))));
 
     if (!key && !embedded) {
       ui.signin.addEventListener('click', signInAgain);

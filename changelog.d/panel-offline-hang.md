@@ -1,0 +1,1 @@
+- Fixed: A panel page goes Offline when Sode stops with no reset, such as a machine that hangs or a cut network. Before, the page showed the old routes with no hint.

@@ -1,6 +1,7 @@
 // A panel page's Offline cover, and the wait at open. A page that opened while Sode was down (the service worker's
 // copy, sw.js) shows the cover and asks again every 2 s. So it goes live as soon as Sode answers, with no reload.
 import { offlineOf } from './panelrules.js';
+import { limitFetch, READ_LIMIT_MS } from './fetchlimit.js';
 import { setOffline } from './windowstate.js';
 
 const WAIT_MS = 2000;
@@ -15,7 +16,7 @@ export function paintOffline(ui, o) {
 
 // healthz is open to every caller and the worker never keeps it, so an answer means Sode itself is up. A proxy's 5xx
 // while Sode is down is no answer.
-export async function waitForSode(ui, stopped, ask = () => fetch('healthz', { cache: 'no-store' })) {
+export async function waitForSode(ui, stopped, ask = () => limitFetch(fetch)('healthz', { cache: 'no-store', limitMs: READ_LIMIT_MS })) {
   let shown = false;
   while (!stopped()) {
     try {
