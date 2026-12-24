@@ -40,3 +40,4 @@
 - CI at cb7135d6 (eight streams): green, no flaky warning.
 - Seam probes 1 to 5 pass on the seven streams; probe 4 (files of the base) and the two new checks pass again with stores. `work/seams` merged.
 - Final review of the whole branch: one must-fix (openapi.yaml lacked two Rights fields) and two optional findings, being fixed on `work/final`. The reviewer now covers access and five shared files that the first pass left. The part 2 fixes of stores run beside it.
+- The three findings of the final review are fixed and merged (b7ffbd62, local). The second pass compared 2288 HTTP and 1206 WebSocket access cells with the base: none is wider. It found one layout fault: the History banner moves buttons sideways on the phone. Being fixed on `work/final`.
