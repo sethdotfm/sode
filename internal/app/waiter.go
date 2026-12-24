@@ -25,7 +25,8 @@ type routeLevel struct {
 	unsent   bool        // the router link refused it
 	by       confirmedBy // how the router confirmed it (see decides one time)
 	at       time.Time
-	owned    bool // the take has a part in the own key of the level
+	turn     int  // the order that the takes registered in (ownership)
+	left     bool // leftSrc made a key, one time only: the connect gets one answer
 	native   bool // staged in the take's group salvo (fire.go): confirmed by a Connected or a tally
 	seen     bool // the router reported some other route for the level...
 	now      int  // ...this src (-1 = nothing routed), the latest report
@@ -117,16 +118,20 @@ func (w *waiter) finish() {
 }
 
 // register: own keys keep the take's answers out of changes made elsewhere. Only levels
-// answered with a Connected get one (a level already on src would swallow a real change
-// back to it). Staged levels get one too, as the Ultrix sometimes announces a Go's
-// crosspoints (fire.go). Nothing for a replaced router. All of it goes in the unit of the route's router. Caller
-// holds mu.
+// answered with a Connected get one. A level already on src would swallow a real change
+// back to it. leftSrc makes a key for it if it needs one. Staged levels get one too, as the Ultrix sometimes
+// announces a Go's crosspoints (fire.go). Nothing for a replaced router. All of it goes in the unit of the route's
+// router. Caller holds mu.
 func (w *waiter) register() {
 	if w.u.ext != w.ext {
 		return
 	}
 	w.u.waiters[w] = struct{}{}
 	w.ext.causes = append(w.ext.causes, w.cause)
+	w.ext.turn++
+	for _, l := range w.levels {
+		l.turn = w.ext.turn
+	}
 	// Connects can queue up to queueMax; sendRoute shortens the keys to ownFor after they are sent.
 	w.ownKeys()
 }
@@ -136,26 +141,26 @@ func (w *waiter) ownKeys() {
 	now := time.Now()
 	until := now.Add(w.u.queueMax + ownFor)
 	for _, l := range w.levels {
-		k := ownKey{w.dst, l.wire, w.src}
-		switch {
-		case l.same:
-		case l.owned: // a second call (unNative)
-			w.ext.own[k] = until
-		default:
-			l.owned = true
-			w.ext.share(k, until, now)
+		if !l.same {
+			w.ext.share(ownKey{w.dst, l.wire, w.src}, l, until, now)
 		}
 	}
 }
 
-// ownedElsewhere: another take in flight waits for the answer to k. Caller holds mu.
-func (u *routerUnit) ownedElsewhere(k ownKey) bool {
-	for w := range u.waiters {
-		if w.dst == k.dst && w.src == k.src && slices.ContainsFunc(w.levels, func(l *routeLevel) bool { return l.owned && l.wire == k.wire }) {
-			return true
+// leftSrc: a level that was on src got another source while the take is in flight. It is possible that the connect is
+// still in the queue. Then it changes the level back, and the answer needs a key. This is so for a confirmed level too,
+// as the answer to another take can confirm it before the connect goes out. Caller holds mu.
+func (w *waiter) leftSrc(xp swp08.Crosspoint) {
+	if !xp.Changed() || xp.Dst != w.dst || xp.Src == w.src || w.ext != w.u.ext {
+		return
+	}
+	for _, l := range w.levels {
+		if l.wire == xp.Level && l.same && !l.left {
+			l.left = true
+			now := time.Now()
+			w.ext.share(ownKey{w.dst, l.wire, w.src}, l, now.Add(w.u.queueMax+ownFor), now)
 		}
 	}
-	return false
 }
 
 // unregister: unconfirmed, unsent and tally-confirmed levels lose their own keys, which
@@ -173,11 +178,9 @@ func (w *waiter) unregister(mu *sync.Mutex, id int) {
 		k := ownKey{w.dst, l.wire, w.src}
 		until, ok := x.own[k]
 		if !l.confirmed() || l.unsent || l.already() {
-			if l.owned {
-				x.drop(k)
-			}
-		} else if ok && l.by == byConnected && !w.u.ownedElsewhere(k) {
-			// The Connected used up a key, so what is left is of a second take of this route.
+			x.drop(k, l)
+		} else if ok && l.by == byConnected && len(x.askers[k]) == 1 && x.askers[k][0] == l {
+			// The Connected was the answer to another take of this route, and only this one still waits.
 			if soon := time.Now().Add(sharedKeyFor); soon.Before(until) {
 				x.own[k] = soon
 			}

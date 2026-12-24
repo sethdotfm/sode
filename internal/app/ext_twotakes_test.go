@@ -83,3 +83,70 @@ func TestFailedTakeKeepsTheKeyOfTheOther(t *testing.T) {
 		t.Fatalf("the answer to the other take is an External: %+v", es[0])
 	}
 }
+
+// A take waits in the queue for a level that is already on its source. Another take changes the level first, so the
+// connect of the first take does change it back. That answer is Sode's own too.
+func TestQueuedTakeOfTheRouteOfNowIsNoExternal(t *testing.T) {
+	for _, confirmed := range []bool{false, true} {
+		queuedTake(t, confirmed)
+	}
+}
+
+// confirmed: the answer to an interrogate of another take confirmed the level, with the connect still in the queue.
+func queuedTake(t *testing.T, confirmed bool) {
+	t.Helper()
+	a := newTestApp(t)
+	a.onUnitMsg(a.firstUnit(), swp08.ExtTally(0, 0, 5, 7))
+	bo := inFlight(t, a, 8)
+	ana, err := planRoute(a.r(), a.firstUnit(), routeReq{Src: 7, Dst: 5, Levels: []int{1}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.mu.Lock()
+	ana.ext, ana.levels[0].same = a.firstUnit().ext, true
+	ana.register()
+	a.mu.Unlock()
+	if confirmed {
+		a.onUnitMsg(a.firstUnit(), swp08.ExtTally(0, 0, 5, 7))
+	}
+	a.onUnitMsg(a.firstUnit(), swp08.ExtConnected(0, 0, 5, 8))
+	bo.unregister(&a.mu, 1)
+	a.onUnitMsg(a.firstUnit(), swp08.ExtConnected(0, 0, 5, 7))
+	ana.unregister(&a.mu, 2)
+	endBurst(a)
+	if es, _ := a.hist.Page(-1, 5); len(es) != 0 {
+		t.Fatalf("confirmed %t: Sode's own answer is an External: %+v", confirmed, es[0])
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if n := len(a.firstUnit().ext.own); n != 0 {
+		t.Fatalf("%d keys left", n)
+	}
+}
+
+// Ana's answer came, so her take has no part in the key when it ends. The key that is left is Bo's.
+func TestEndOfAnAnsweredTakeKeepsTheKeyOfTheOther(t *testing.T) {
+	a := newTestApp(t)
+	a.onUnitMsg(a.firstUnit(), swp08.ExtTally(0, 0, 5, 7))
+	ana, err := planRoute(a.r(), a.firstUnit(), routeReq{Src: 7, Dst: 5, Levels: []int{1}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.mu.Lock()
+	ana.ext, ana.levels[0].same = a.firstUnit().ext, true
+	ana.register()
+	a.mu.Unlock()
+	a.onUnitMsg(a.firstUnit(), swp08.ExtTally(0, 0, 5, 7)) // a re-read confirms Ana's level: already there
+	inFlight(t, a, 8)
+	a.onUnitMsg(a.firstUnit(), swp08.ExtConnected(0, 0, 5, 8))
+	inFlight(t, a, 7) // Bo
+	a.onUnitMsg(a.firstUnit(), swp08.ExtConnected(0, 0, 5, 7))
+	ana.unregister(&a.mu, 1)
+	inFlight(t, a, 9)
+	a.onUnitMsg(a.firstUnit(), swp08.ExtConnected(0, 0, 5, 9))
+	a.onUnitMsg(a.firstUnit(), swp08.ExtConnected(0, 0, 5, 7))
+	endBurst(a)
+	if es, _ := a.hist.Page(-1, 5); len(es) != 0 {
+		t.Fatalf("the answer to Bo's take is an External: %+v", es[0])
+	}
+}

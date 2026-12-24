@@ -40,7 +40,7 @@ func newExtTracker() *extTracker {
 		burst: burst{pending: map[int]map[int]*extLevel{}},
 		ownership: ownership{
 			own:       map[ownKey]time.Time{},
-			shared:    map[ownKey]int{},
+			askers:    map[ownKey][]*routeLevel{},
 			late:      map[ownKey]time.Time{},
 			lateRoute: map[ownKey][]lateRoute{},
 		},
