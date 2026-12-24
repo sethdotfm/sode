@@ -6,7 +6,7 @@
 | #1053 | 2 two routers | running | fixes/two-routers | brief in body |
 | #1054 | 3 main page | todo | | brief in body; after #1053 |
 | #1055 | 4 panels | running | fixes/panels | brief in body |
-| #1056 | 5 takes | running | fixes/takes | brief in body |
+| #1056 | 5 takes | running | fixes/takes | brief in body; built, in review |
 | #1057 | 6 stores | todo | | brief in body; after #1052 and #1053 |
 | #1058 | 7 ci | todo | | brief in body; when a slot is free |
 | #1059 | 8 rights | todo | | brief in body; after #1052 |
