@@ -281,6 +281,33 @@ func TestProtectSaysThatItsRecordIsNotSaved(t *testing.T) {
 	}
 }
 
+// After a change of Sode's device number, a destination that Sode holds in part with the old number refuses a Protect.
+// Else its levels would have two device numbers.
+func TestProtectRefusesLevelsOfOldDevice(t *testing.T) {
+	a, f := protectApp(t)
+	f.prot.deafSet[1], f.prot.deafClear[2] = true, true
+	ana := signedClient(t, a, "Ana", "1234")
+	if e := protEntry(t, a.protectSet(ana, 4, nil)); !slices.Equal(e.Still, []int{3}) {
+		t.Fatalf("entry %+v", e)
+	}
+	cfg := a.r().cfg.Clone()
+	cfg.Routers[0].ProtectDevice = 77
+	if err := a.ApplyConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
+	a.mu.Lock()
+	a.firstUnit().status.Router = string(swp08.StateUp)
+	a.mu.Unlock()
+	n := f.cmds(swp08.CmdExtProtectConnect)
+	pe := protRefused(t, a.protectSet(ana, 4, nil), "protected", "Sode holds some levels with device 126; free them first")
+	if pe.status != 409 {
+		t.Errorf("status %d", pe.status)
+	}
+	if got := f.cmds(swp08.CmdExtProtectConnect); got != n {
+		t.Errorf("%d Protects sent", got-n)
+	}
+}
+
 func TestProtectRefusals(t *testing.T) {
 	a, f := protectApp(t)
 	bo := signedClient(t, a, "Bo", "567890")
