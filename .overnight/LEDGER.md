@@ -24,6 +24,7 @@
 - PR 1061 hardening: green (d14aa165). Flaky: TestChromeLostLinkOnEveryPage, a test race older than this run. The fix is in the ci stream.
 - PR 1062 two routers: green (0737ebe9). Flaky: TestChromeLostLinkOnEveryPage, TestChromeRouterListManyRouters. Both go to the ci stream.
 - PR 1063 panels: the first run was red on four Grid panel checks. Cause: the answer to a new panel had an old `rev`. Fixed (79bf73ad), CI runs again.
+- PR 1064 main page: green, no flaky warning (9134234d).
 
 ## Combined branch
 
