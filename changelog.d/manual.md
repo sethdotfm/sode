@@ -1,1 +1,1 @@
-- Added: a manual, in Sode itself at `/manual/`. It has short pages with pictures, a search box and a glossary, and it works offline and with no sign-in. Open it from the Palette, from the Lock menu or with the Manual link of a Settings section. An LLM wrote this first draft.
+- Added: a manual, in Sode itself at `/manual/`. It has short pages with pictures, a search box and a glossary, and it needs no internet connection and no sign-in. Open it from the Palette, from the Lock menu or with the Manual link of a Settings section. An LLM wrote this first draft.
