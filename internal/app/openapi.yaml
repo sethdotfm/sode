@@ -3568,7 +3568,7 @@ components:
         time: { type: string, format: date-time }
         client: { type: string, description: "Who did it, a user, an API actor with key name, or an address" }
         actor: { $ref: "#/components/schemas/Actor" }
-        src: { type: integer }
+        src: { type: integer, description: "-1 = nothing routed: another system disconnected the levels" }
         srcName: { type: string }
         dst: { type: integer }
         dstName: { type: string }
