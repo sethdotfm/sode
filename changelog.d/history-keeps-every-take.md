@@ -1,0 +1,1 @@
+- Fixed: A take that ends while someone saves Settings, or while a page opens, no longer goes missing from the History list of the page.

@@ -112,6 +112,8 @@ type App struct {
 	wsMax      int
 	wsFullWarn sync.Once
 
+	histGen atomic.Int64 // counts the changes in History that the pages were told of (hello)
+
 	histBurst, histRate int // History entries a connection pages at once, and a second after (historyPaced); tests lower them
 
 	allowedHosts []string // SetAllowedHosts; set before Handler serves, read only after
