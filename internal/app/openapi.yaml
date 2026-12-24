@@ -593,7 +593,7 @@ paths:
         the upstream destination of each tie line from its router and compares each tie line with
         `expect`. With `affected`, it also compares the Affected destinations of the path. A tie line
         that moved, or an Affected destination that the caller did not see, gives 409
-        `tie_line_changed`. Nothing goes to a router then. Its `routes` gives the path of each
+        `tie_line_changed`. So does a tie line that someone edited or removed while the take waited. Nothing goes to a router then. Its `routes` gives the path of each
         route across routers as it is now, with `changed` and `newAffected`. After the locks, Sode
         plans the take again from what it read. Thus a tie line that changed during the wait
         cannot make Sode skip a hop.

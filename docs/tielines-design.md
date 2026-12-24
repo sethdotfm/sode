@@ -189,6 +189,7 @@ Rights checks compare the router and the number of each reference. A right for s
    - A null expected source and an expected source that is not there both mean nothing routed.
    - An API caller that sends no Affected destinations gets no compare of them.
    - Sode compares only the Affected destinations that the caller can see. The caller cannot name the others.
+   - A tie line that someone edited or removed while the take waited for its lock is a change, whatever it carries.
 
 ### Order and failures
 

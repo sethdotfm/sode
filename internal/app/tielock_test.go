@@ -278,3 +278,42 @@ func TestTieLocksUnderLoad(t *testing.T) {
 		t.Errorf("%d takes still wait", n)
 	}
 }
+
+// An Administrator moves the upstream end of TIE 3 to A.12 while a tie take waits for its lock. The tie take planned the
+// old end, so it is refused after the wait. It sends nothing to A.10 or A.12.
+func TestAPITieTakeRefusesEditedTieLine(t *testing.T) {
+	for _, gone := range []bool{false, true} {
+		t.Run(fmt.Sprintf("gone %v", gone), func(t *testing.T) {
+			a, fa, fb, key := tieApp(t, nil)
+			fa.u.routeTimeout = 5 * time.Second
+			uidA := a.r().cfg.Routers[0].UID
+			seedAll(a, fa, 12, 3) // the new end carries what the caller expects
+			// The plain take puts A.3 on level 1 again, so TIE 3 carries it after the wait too.
+			fa.seed(10, 4, a.r().levelsOf(uidA).byUI[1].Wire)
+			log := connectLog(fa, fb)
+			arrived, open := gateConnects(fa)
+			t.Cleanup(open)
+			plain := runTake(a, routeReq{ID: 1, Src: 3, Dst: 10, Levels: []int{1}, Router: uidA})
+			wait(t, "the plain take's connect", arrived)
+			tie := post(a, key, tieRoutes(uidA, [2]int{4, 2}))
+			waitFor(t, "the tie take to wait for TIE 3", func() bool { return a.tieLocks.waiting.Load() == 1 })
+			cfg := a.r().cfg.Clone()
+			cfg.TieLines[0].From.N = 12
+			if gone {
+				cfg.TieLines = nil
+			}
+			if err := a.ApplyConfig(cfg); err != nil {
+				t.Fatal(err)
+			}
+			open()
+			wait(t, "the plain take", plain)
+			b := tieChangedBody(t, wait(t, "the tie take", tie))
+			if len(b.Routes) != 1 || !gone && (len(b.Routes[0].Changed) != 1 || b.Routes[0].Changed[0].ID != "t1" || b.Routes[0].Paths[0].Hops[0].Dst.N != 12) {
+				t.Errorf("routes %+v", b.Routes)
+			}
+			if got := log(); slices.Contains(got, "A 4>10") || slices.Contains(got, "A 4>12") || slices.Contains(got, "B 5>2") {
+				t.Errorf("connects %v", got)
+			}
+		})
+	}
+}

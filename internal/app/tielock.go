@@ -93,8 +93,9 @@ func (a *App) tieEnd(e apiEnd) (tieplan.End, *apiProblem) {
 
 // tieTakeBegin locks the tie lines of t and reads the upstream destination of each from its router. Then it
 // compares each tie line with what the caller saw. Sode planned t before the locks, so tieTakeBegin plans the take
-// again and gives the new plan. The old plan can leave out a hop whose tie line carried the source. If the tie line
-// changed during the wait, that hop must go. The new plan names the same tie lines, so the locks cover it. On a refusal it holds no lock and nothing went to a router.
+// again and gives the new plan. The check and the new plan use the settings from after the wait. The old plan can leave out a hop whose tie line carried the source. If the tie line
+// changed during the wait, that hop must go. The new plan names the same tie lines, so the locks cover it. tieChanged refuses a tie line that goes
+// between other ends now, or that is gone. On a refusal it holds no lock and nothing went to a router.
 func (a *App) tieTakeBegin(rt *runtime, v apiView, c *caller, t *tieTake) (_ *tieTake, unlock func(), _ *apiProblem) {
 	var ids []string
 	reqs := make([]routeReq, 0, len(t.steps))
@@ -109,13 +110,15 @@ func (a *App) tieTakeBegin(rt *runtime, v apiView, c *caller, t *tieTake) (_ *ti
 		}
 	}
 	unlock = a.tieLocks.lock(append(ids, a.upstreamTies(rt, reqs)...))
+	// A save of the settings takes no tie lock, so the settings can be new after the wait.
+	rt = a.r()
 	a.readTieLines(rt, c, t)
 	if p := a.tieChanged(rt, v, t); p != nil {
 		unlock()
 		return nil, nil, p
 	}
 	if t.again != nil {
-		now, p := t.again()
+		now, p := t.again(rt)
 		if p != nil {
 			unlock()
 			return nil, nil, p
@@ -249,6 +252,16 @@ func carries(in tieplan.Input, from tieplan.End, levels []int, w tieWant) bool {
 	return true
 }
 
+// moved: the tie line of hop i of path does not go between the ends that r was planned with. path has the tie lines of
+// r with the settings now.
+func (r *tieTakeRoute) moved(path tieplan.Path, i int) bool {
+	was, to := r.mark.hops[i], r.steps[len(r.steps)-1].req.Src
+	if i+1 < len(r.mark.hops) {
+		to = r.mark.hops[i+1].Src
+	}
+	return path.Hops[i].Router != was.Router || path.Hops[i].Dst != was.Dst || path.Hops[i+1].Src != to
+}
+
 // tieChanged is the stale check. Each tie line of t must carry the source that the caller expects. The path must
 // have no Affected destination that the caller did not see. An Affected destination that the caller's hidden
 // visibility leaves out is not compared, as the caller cannot name it. Routes go in order, with the tie lines of
@@ -279,13 +292,16 @@ func (a *App) tieChanged(rt *runtime, v apiView, t *tieTake) *apiProblem {
 			// A router of the path went down after the plan.
 			changed = true
 			res.Reasons = append(res.Reasons, *why)
+			if why.Why == "unknown_tie" {
+				out.Changed = append(out.Changed, tieRef(why.Tie, t.tieName))
+			}
 		} else {
 			res.Paths = append(res.Paths, path)
-			for _, h := range path.Hops[:len(path.Hops)-1] {
+			for i, h := range path.Hops[:len(path.Hops)-1] {
 				if h.Sends {
 					in.Taken[h.Tie] = r.in.src
 				}
-				if !carries(in, tieplan.End{Router: h.Router, N: h.Dst}, h.Levels, r.in.expect[h.Tie]) {
+				if r.moved(path, i) || !carries(in, tieplan.End{Router: h.Router, N: h.Dst}, h.Levels, r.in.expect[h.Tie]) {
 					out.Changed = append(out.Changed, tieRef(h.Tie, t.tieName))
 				}
 			}
