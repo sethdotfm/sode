@@ -105,6 +105,21 @@ export function escShown() {
 }
 export const dialogShown = () => topDialog(stack) !== null;
 
+// Tab from the last control of dialog goes to the first one, and Shift+Tab the other way. A scroll region and a slider
+// count too (tabindex 0).
+export function trapTab(dialog, e) {
+  const all = [...dialog.querySelectorAll('button, input, select, [tabindex="0"]')].filter((x) => !x.disabled && x.offsetParent);
+  const first = all[0],
+    last = all[all.length - 1];
+  if (e.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && document.activeElement === last) {
+    e.preventDefault();
+    first.focus();
+  }
+}
+
 // Stopped at root so the layouts' own keys do not act behind it. The stack holds a dialog only while it is shown.
 // A modal built per open is removed from the page on close, and a held root would keep its whole tree alive.
 export function trapDialog(root, dialog, onEsc) {
@@ -119,17 +134,7 @@ export function trapDialog(root, dialog, onEsc) {
       onEsc();
       return;
     }
-    if (e.key !== 'Tab') return;
-    const all = [...dialog.querySelectorAll('button, input, select')].filter((x) => !x.disabled && x.offsetParent);
-    const first = all[0],
-      last = all[all.length - 1];
-    if (e.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
-      e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
-      e.preventDefault();
-      first.focus();
-    }
+    if (e.key === 'Tab') trapTab(dialog, e);
   });
   return {
     show() {

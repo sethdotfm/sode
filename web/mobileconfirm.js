@@ -1,7 +1,9 @@
-// The phone's Confirm sheet: a bottom sheet with a slider to send.
+// The phone's Confirm sheet: a bottom sheet with a slider to send. It is a dialog as the others are (trapDialog): Esc, a
+// press beside it and a Lock close it, and Tab stays in it.
 import { $ } from './core.js';
 import { planVerb, showResult, planBlocked, planNow, planSummary, sendTakes, VERBS } from './plans.js';
 import { lockout } from './widgets.js';
+import { trapDialog } from './dialogkeys.js';
 import { onRouterChange, drawnAs, redrawBody } from './confirmlive.js';
 import { tieTake } from './tieflow.js';
 import { guardTieUndo } from './tieundo.js';
@@ -9,6 +11,8 @@ import { guardTieUndo } from './tieundo.js';
 // reset() clears the composer after a send whose verb resets the boxes.
 export function mobileConfirm(reset) {
   let pending = null; // { plan, text, lock }
+  let back = null; // what had focus before the sheet opened
+  const trap = trapDialog($('m-sheet'), $('m-sheet').firstElementChild, () => closeSheet());
 
   function openSheet(plan) {
     if (guardTieUndo(plan, openSheet)) return;
@@ -23,7 +27,10 @@ export function mobileConfirm(reset) {
     draw(plan, planSummary(plan, { prot: planNow(plan) }));
     $('m-sheet-title').textContent = `Confirm ${planVerb(plan)}`;
     $('m-slide-label').textContent = `Slide to ${planVerb(plan)}`;
-    $('m-sheet').hidden = false;
+    handle.setAttribute('aria-label', `Slide to ${planVerb(plan)}`);
+    if ($('m-sheet').hidden) back = document.activeElement;
+    trap.show();
+    handle.focus({ preventScroll: true });
   }
 
   // draw puts nodes in the sheet, the slider back at its start, and starts the lockout.
@@ -51,7 +58,10 @@ export function mobileConfirm(reset) {
   function closeSheet() {
     pending?.lock.cancel();
     pending = null;
-    $('m-sheet').hidden = true;
+    trap.hide();
+    // A text field would bring the phone's keyboard up.
+    if (back?.isConnected && !back.matches('body, input')) back.focus({ preventScroll: true });
+    back = null;
   }
 
   function confirmSheet() {
@@ -113,9 +123,6 @@ export function mobileConfirm(reset) {
     }
   });
   $('m-sheet-cancel').addEventListener('click', closeSheet);
-  $('m-sheet').addEventListener('click', (e) => {
-    if (e.target === $('m-sheet')) closeSheet();
-  });
 
   return { open: openSheet, close: closeSheet };
 }
