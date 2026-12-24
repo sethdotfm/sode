@@ -18,7 +18,7 @@ import (
 	"github.com/coder/websocket"
 )
 
-// crew makes the operators, one time for each rig. People are browsers: two of the Administrator, then each user in turn, and
+// crew makes the callers, one time for each rig. People are browsers: two of the Administrator, then each user in turn, and
 // from the 25th on each second one is a guest. Agents are API clients, panels, users' keys and assistants.
 func (g *rig) crew(people, agents int) []*actor {
 	g.t.Helper()
@@ -39,7 +39,7 @@ func (g *rig) crew(people, agents int) []*actor {
 			a := add(&actor{door: "browser", limited: true})
 			a.by = a.ip
 		default:
-			u := n % operators
+			u := n % userCount
 			a := add(&actor{door: "browser", by: userName(u), user: userName(u), limited: limitedUser(u)})
 			if n < guards {
 				a.guard = firstGuard + n
@@ -129,7 +129,7 @@ func (g *rig) crew(people, agents int) []*actor {
 				panelID: p.id, panelName: p.name, instance: inst})
 			np++
 		case 7, 8:
-			// One assistant of an operator with no limits, then one with Rights.
+			// One assistant of a caller with no limits, then one with Rights.
 			u := []int{4, limitedFrom}[na%2]
 			na++
 			add(&actor{door: "assistant", by: userName(u) + " (" + name + ")", user: userName(u), keyName: name, limited: limitedUser(u),
@@ -555,7 +555,7 @@ func envDuration(name string, def time.Duration) time.Duration {
 //
 //	quick: 30 people and 20 agents for about a minute. CI runs it in a job of its own, with the race detector.
 //	soak:  the same crew for SODE_STRESS_TIME (default 30m), in waves of 2 minutes.
-//	limit: more operators at each step until a check fails or a take is slow.
+//	limit: more callers at each step until a check fails or a take is slow.
 func TestStress(t *testing.T) {
 	mode := os.Getenv("SODE_STRESS")
 	if mode == "" || testing.Short() {
@@ -589,7 +589,7 @@ func TestStress(t *testing.T) {
 // slowTake is where a take is too slow for a person at a live show.
 const slowTake = time.Second
 
-// limit adds operators until something gives. A failed check there is a bug and fails the test. A slow take is the
+// limit adds callers until something gives. A failed check there is a bug and fails the test. A slow take is the
 // limit, and that is what the step looks for.
 func limit(t *testing.T, bin string, o waveOpts) {
 	o.cuts, o.length = false, envDuration("SODE_STRESS_TIME", 40*time.Second)

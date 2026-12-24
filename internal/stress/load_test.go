@@ -11,10 +11,10 @@ import (
 	"time"
 )
 
-// actor is one operator, a person at a browser or an agent with a key.
+// actor is one caller, a person at a browser or an agent with a key.
 type actor struct {
 	door string // browser, client, panel, userKey or assistant
-	// by is the name that History and the Communication Log must give this operator.
+	// by is the name that History and the Communication Log must give this caller.
 	by      string
 	user    string // the user who signs in; blank for a guest
 	key     string
@@ -31,7 +31,7 @@ type actor struct {
 
 func (a *actor) allows(dst, src int) bool { return !a.limited || dst != offDst && src != offSrc }
 
-// route is one route that an operator asked for and that has a History entry.
+// route is one route that a caller asked for and that has a History entry.
 type route struct {
 	by         *actor
 	router     int
@@ -65,7 +65,7 @@ type view struct {
 	last   int // each entry up to this id had time to reach the page
 }
 
-// tape is everything that the operators saw. The checks compare it with the simulators, History and the log.
+// tape is everything that the callers saw. The checks compare it with the simulators, History and the log.
 type tape struct {
 	mu        sync.Mutex
 	routes    []route
@@ -74,7 +74,7 @@ type tape struct {
 	views     []view
 	lat       map[string][]time.Duration
 	codes     map[string]int // refusals, by door and code
-	sent      map[string]int // take commands that Sode ran, by the name of the operator
+	sent      map[string]int // take commands that Sode ran, by the name of the caller
 	tried     map[string]int // things that Sode must refuse
 	replays   int
 	problems  []string
@@ -123,7 +123,7 @@ func (p *tape) count(m map[string]int, k string) {
 	m[k]++
 }
 
-// load is one wave of operators on a rig.
+// load is one wave of callers on a rig.
 type load struct {
 	g     *rig
 	p     *tape
@@ -261,7 +261,7 @@ func (h *person) run() {
 			held.to = time.Time{}
 		}
 	}
-	// Each limited operator tries this one time in each wave, so the check never depends on luck.
+	// Each limited caller tries this one time in each wave, so the check never depends on luck.
 	if h.pause(); h.a.limited {
 		h.take(h.off(h.a))
 	}
@@ -515,8 +515,8 @@ func acrossBody(src, dst int, levels []int, ties []any) []any {
 	return []any{r}
 }
 
-// tie takes a source of A to the operator's own destination on B: the plan, a path, the take. Another operator can
-// change the tie line between the two, and then the operator asks for the plan again.
+// tie takes a source of A to the caller's own destination on B: the plan, a path, the take. Another caller can
+// change the tie line between the two, and then the caller asks for the plan again.
 func (h *person) tie() {
 	src, levels := rand.IntN(takeSrcs), someLevels(2)
 	for range 4 {

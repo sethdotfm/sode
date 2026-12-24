@@ -43,7 +43,7 @@ func readLines[T any](path string) ([]T, error) {
 	return out, sc.Err()
 }
 
-// attempt is one try to put src on a cell. ok: the operator was told that it is there. Else the router can have done
+// attempt is one try to put src on a cell. ok: the caller was told that it is there. Else the router can have done
 // it or not.
 type attempt struct {
 	src        int
@@ -193,7 +193,7 @@ func (g *rig) index(uid string) int {
 	return slices.IndexFunc(g.routers, func(r *router) bool { return r.uid == uid })
 }
 
-// checkFacts: the entry names the operator and the door that the take came through.
+// checkFacts: the entry names the caller and the door that the take came through.
 func checkFacts(c *check, r route, e *logstore.Entry) {
 	a := r.by
 	if e.Client != a.by {
@@ -231,7 +231,7 @@ func (g *rig) checkHistory(p *tape, ev *evidence) *check {
 			c.fail("entry %d is router %s %d>%d levels %v, the take was router %d %d>%d levels %v", e.ID, e.Router, e.Src, e.Dst, e.Levels, r.router, r.src, r.dst, want)
 		}
 		if e.OK != r.ok && len(e.Late) == 0 {
-			c.fail("entry %d has ok %t, the operator was told %t", e.ID, e.OK, r.ok)
+			c.fail("entry %d has ok %t, the caller was told %t", e.ID, e.OK, r.ok)
 		}
 		if r.undo != (e.Undo != nil) {
 			c.fail("entry %d: undo %v, want %t", e.ID, e.Undo, r.undo)

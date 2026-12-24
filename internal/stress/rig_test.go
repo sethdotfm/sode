@@ -20,8 +20,8 @@ import (
 	"github.com/sethdotfm/sode/internal/config"
 )
 
-// The destinations of each router (0-based). Each operator has one destination of its own from firstOwn, so the last
-// take there is not in doubt. All operators fight for the shared ones.
+// The destinations of each router (0-based). Each caller has one destination of its own from firstOwn, so the last
+// take there is not in doubt. All callers fight for the shared ones.
 const (
 	sharedDsts = 12
 	lockedDst  = 12 // the simulator starts with a Router lock here
@@ -29,11 +29,11 @@ const (
 	ties       = 3
 	firstGuard = 16 // three destinations that Trusted users Protect and free
 	guards     = 3
-	offDst     = 19 // outside the Rights of each limited operator, and nobody else routes it
+	offDst     = 19 // outside the Rights of each limited caller, and nobody else routes it
 	firstOwn   = 20
 
 	sources    = 200
-	takeSrcs   = 99  // operators take the sources below this
+	takeSrcs   = 99  // callers take the sources below this
 	tieSrc     = 100 // B only: the downstream ends of the tie lines
 	offSrc     = 199 // as offDst
 	uidA       = "a1a1a1a1"
@@ -42,16 +42,16 @@ const (
 	panelCount = 3
 )
 
-// The caps are Sode's: 12 users and 12 API clients. More operators share them, as two browsers of one user do.
+// The caps are Sode's: 12 users and 12 API clients. More callers share them, as two browsers of one user do.
 const (
-	operators   = 11 // users that route, beside the Administrator
+	userCount   = 11 // users that route, beside the Administrator
 	trusted     = 3  // the first ones are Trusted users
-	limitedFrom = 8  // operators from here have Rights
+	limitedFrom = 8  // callers from here have Rights
 	clients     = 8
 	limitedApps = 2 // the last API clients have Rights
 )
 
-func userName(i int) string { return fmt.Sprintf("Operator %02d", i+1) }
+func userName(i int) string { return fmt.Sprintf("User %02d", i+1) }
 func appName(i int) string  { return fmt.Sprintf("Automation %02d", i+1) }
 
 const chief = "Chief"
@@ -183,7 +183,7 @@ func (g *rig) config() config.Config {
 		c.Users = append(c.Users, config.User{ID: "u-" + strings.ReplaceAll(strings.ToLower(name), " ", "-"), Name: name, Pin: h, Len: len(pin), Role: role, Rights: rt})
 	}
 	user(chief, config.RoleAdministrator, config.Rights{})
-	for i := range operators {
+	for i := range userCount {
 		role, rt := config.RoleStandard, config.Rights{}
 		if i < trusted {
 			role = config.RoleTrusted
@@ -209,7 +209,7 @@ func (g *rig) config() config.Config {
 	return c
 }
 
-// newRig starts two simulators, a tap before each, and Sode in a process of its own. ops is the number of operators
+// newRig starts two simulators, a tap before each, and Sode in a process of its own. ops is the number of callers
 // that it has room for.
 func newRig(t *testing.T, bin string, ops int, paced bool) *rig {
 	t.Helper()
