@@ -34,10 +34,10 @@ type stepEndedMsg struct {
 
 // serveStepIn writes the Log row: by the stepped-in user, or by the browser for a failed try.
 func (a *App) serveStepIn(c *client, m *inMsg) {
-	before := c.who()
+	before, note := c.who(), "as "+typedUser(a.r().cfg, m.User)
 	err := a.StepIn(c, m.User, m.Pin)
 	if err != nil {
-		a.commandBy(before, "stepIn", "refused", "as "+m.User, err)
+		a.refusedTry(c, before, "stepIn", note, err)
 	} else {
 		a.commandBy(c.who(), "stepIn", "ok", "browser of "+a.browserOf(c), nil)
 	}

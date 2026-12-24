@@ -128,6 +128,64 @@ func TestExportWithNoUsersNamesTheAddress(t *testing.T) {
 	}
 }
 
+// A failed Step in follows the same rule for the typed name.
+func TestFailedStepInRowNamesOnlyAUser(t *testing.T) {
+	a := userApp(t, false)
+	shortTimers(a)
+	defer startLog(t, a)()
+	p := dialPeer(t, a)
+	p.ask("stepIn", 1, map[string]any{"user": "ana", "pin": "9999"})
+	if e := lastRow(t, a, "stepIn"); e.Result != "refused" || e.Note != "as Ana" {
+		t.Fatalf("row %+v", e)
+	}
+	typed := strings.Repeat("135790", 100)
+	p.ask("stepIn", 2, map[string]any{"user": typed, "pin": "9999"})
+	if e := lastRow(t, a, "stepIn", 2); e.Note != "as a name that no user has" || strings.Contains(fmt.Sprintf("%+v", e), "135790") {
+		t.Fatalf("row %+v", e)
+	}
+}
+
+// Past triesLogged in a minute, one row gives the count of an address's other refused tries.
+func TestRefusedSignInRowsAreCappedPerAddress(t *testing.T) {
+	a := userApp(t, false)
+	defer startLog(t, a)()
+	c, d := &client{ip: "10.0.0.1"}, &client{ip: "10.0.0.2"}
+	registerAll(a, c)
+	registerAll(a, d)
+	for i := range triesLogged + 5 {
+		if i%2 == 0 {
+			a.serveUserUnlock(c, &inMsg{User: "nobody", Pin: "9999"})
+		} else {
+			a.serveStepIn(c, &inMsg{User: "nobody", Pin: "9999"})
+		}
+	}
+	a.serveUserUnlock(d, &inMsg{User: "nobody", Pin: "9999"}) // another address has its own count
+	a.flushAuthFails(time.Now().Add(2 * time.Minute))
+	a.flushAuthFails(time.Now().Add(3 * time.Minute)) // nothing more to write
+	a.commandBy("end", "end", "ok", "", nil)
+	lastRow(t, a, "end")
+	rows, _, err := a.sent.Page(-1, 200)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tries, more := map[string]int{}, []string{}
+	for _, e := range rows {
+		switch {
+		case e.Why != "userSignIn" && e.Why != "stepIn":
+		case strings.Contains(e.Note, "more refused"):
+			more = append(more, e.By+": "+e.Note)
+		default:
+			tries[e.By]++
+		}
+	}
+	if tries["10.0.0.1"] != triesLogged || tries["10.0.0.2"] != 1 {
+		t.Fatalf("rows per address %v, want %d and 1", tries, triesLogged)
+	}
+	if len(more) != 1 || more[0] != "10.0.0.1: 5 more refused sign-in tries in a minute" {
+		t.Fatalf("count rows %q", more)
+	}
+}
+
 // A row of a failed sign-in names the user it was for. A typed name that no user has can be a PIN in the wrong box,
 // so it never goes in a row.
 func TestFailedSignInRowNamesTheUserTried(t *testing.T) {

@@ -423,7 +423,7 @@ func (a *App) serveUserUnlock(c *client, m *inMsg) {
 	err := a.UserUnlockAs(c, m.User, m.Pin)
 	if err != nil {
 		res.OK, res.Err = false, err.Error()
-		a.command(c, "userSignIn", "refused", note, err)
+		a.refusedTry(c, c.who(), "userSignIn", note, err)
 	} else {
 		if strings.HasPrefix(note, "as ") { // By is that user
 			note = ""

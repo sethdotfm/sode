@@ -39,6 +39,7 @@ type apiState struct {
 	mu       sync.Mutex
 	fails    map[string]*authFail
 	ended    map[string]*authFail // answers to ended keys, apart from fails
+	tries    map[string]*authFail // refused sign-in and Step in tries per address (lognote.go)
 	outside  map[outsideUse]*authFail
 	rate     map[string]*rateWin
 	inflight int
@@ -358,6 +359,12 @@ func (a *App) flushAuthFails(now time.Time) {
 		if now.Sub(f.start) >= apiWindow {
 			a.writeEndedUse(ip, f)
 			delete(s.ended, ip)
+		}
+	}
+	for ip, f := range s.tries {
+		if now.Sub(f.start) >= apiWindow {
+			a.writeMoreTries(ip, f)
+			delete(s.tries, ip)
 		}
 	}
 	for k, f := range s.outside {
