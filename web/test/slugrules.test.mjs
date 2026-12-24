@@ -16,5 +16,6 @@ test('an empty short name is allowed and an edge dash or a reserved word is not'
   assert.notEqual(slugProblem('-a'), '');
   assert.notEqual(slugProblem('a-'), '');
   assert.notEqual(slugProblem('editor'), '');
+  assert.notEqual(slugProblem('public'), '');
   assert.notEqual(slugProblem('p-0123abcd'), '');
 });

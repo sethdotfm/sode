@@ -6,6 +6,7 @@ export const SIGN_IN_ENDED = 'Sign-in ended. Reload to sign in.';
 
 import { pageCells } from './panelpages.js';
 import { fullKey } from './panellink.js';
+import { PAGE_NAMES } from './slugrules.js';
 import { itemPlain } from './presetref.js';
 import { levelsOn } from './routerlevels.js';
 import { numText, routerN, placeOf } from './routerids.js';
@@ -43,7 +44,7 @@ const hasTarget = (c) => typeof c.page === 'string' && c.page !== '';
 
 export function panelIdFrom(pathname) {
   const m = /\/panels\/([^/]+)\/?$/.exec(pathname);
-  return m && m[1] !== 'editor' ? m[1] : '';
+  return m && !PAGE_NAMES.includes(m[1]) ? m[1] : '';
 }
 
 // A key in the fragment never reaches a request line or a proxy log. Without one the panel runs as the signed-in user.
@@ -170,18 +171,24 @@ export function cellNamesFrom(reply, places) {
   return { ...all, of: (c) => all.of(on(c)), routerName: (kind, n, router = '') => all.routerName(kind, places.id(router, n)) };
 }
 
-// Where two cells overlap the first one stays.
-export function cellsIn(panel, i = 0) {
+// Keep in step with drawnCell in internal/app/paneldirectory.go.
+function assigned(c) {
+  if (!c || !KINDS.includes(c.kind)) return false;
+  if (NEEDS_NUMBER.includes(c.kind)) return Number.isInteger(c.n);
+  if (c.kind === 'preset') return hasPreset(c);
+  return c.kind !== 'goToPage' || hasTarget(c);
+}
+
+export const cellsIn = (panel, i = 0) => placed(pageCells(panel, i).filter(assigned), panel.rows, panel.cols);
+
+// The cells that are on the grid. Where two cells overlap the first one stays.
+export function placed(cells, rows, cols) {
   const used = new Set();
   const out = [];
-  for (const c of pageCells(panel, i)) {
-    if (!c || !KINDS.includes(c.kind)) continue;
-    if (NEEDS_NUMBER.includes(c.kind) && !Number.isInteger(c.n)) continue;
-    if (c.kind === 'preset' && !hasPreset(c)) continue;
-    if (c.kind === 'goToPage' && !hasTarget(c)) continue;
+  for (const c of cells) {
     const rs = c.rs || 1;
     const cs = c.cs || 1;
-    if (!(c.r >= 1 && c.c >= 1 && rs >= 1 && cs >= 1 && c.r + rs - 1 <= panel.rows && c.c + cs - 1 <= panel.cols)) continue;
+    if (!(c.r >= 1 && c.c >= 1 && rs >= 1 && cs >= 1 && c.r + rs - 1 <= rows && c.c + cs - 1 <= cols)) continue;
     const keys = [];
     for (let r = c.r; r < c.r + rs; r++) for (let k = c.c; k < c.c + cs; k++) keys.push(`${r},${k}`);
     if (keys.some((k) => used.has(k))) continue;

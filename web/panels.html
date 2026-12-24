@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="bar.css">
 <link rel="stylesheet" href="palette.css">
 <link rel="stylesheet" href="panels.css">
+<link rel="stylesheet" href="paneldirectory.css">
 <link rel="stylesheet" href="panelmon.css">
 <link rel="stylesheet" href="touch.css">
 <link rel="stylesheet" href="sodecolors.css">
@@ -43,7 +44,9 @@
         <input class="bl-input" id="panels-find" type="search" placeholder="Find a panel" aria-label="Find a panel" autocomplete="off">
         <button class="bl-btn" id="panels-new" type="button">New panel</button>
       </div>
-      <div id="panels-list"></div>
+      <div class="sode-pchips" id="panels-chips" role="group" aria-label="Show only panels with"></div>
+      <a class="bl-btn" id="panels-public" href="panels/public"><svg class="bl-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#bl-i-globe"/></svg> Public panels</a>
+      <div id="panels-list" data-still-list></div>
     </nav>
     <section class="sode-ov__detail" id="panels-detail" aria-live="polite"></section>
   </div>

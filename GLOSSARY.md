@@ -363,6 +363,15 @@ The panel editor's menu that opens by itself beside what is selected, with the a
 A panel that anyone with its URL can use, with no sign-in, PIN or key in the link. It acts as its own API client, with that client's Rights, which a Trusted user sets within their own. History names the client.
 _Avoid_: anonymous panel, open panel (for a Public panel; an open panel page is any panel page that is open)
 
+**Public directory**:
+The page at `/panels/public`, shown as Public panels. It lists the Public panels that the viewer's address can open, as tiles, with no sign-in. It never edits a panel.
+
+**Hide from public directory**:
+A panel setting, off by default, that leaves a Public panel out of the public directory. The panel's plain link still opens it.
+
+**Panel chip**:
+A built-in property of a panel that Sode reads from its settings, such as Kiosk mode or Stays awake. The panels page and the public directory show it on a panel and use it to filter the list. Users cannot make their own.
+
 **Authentication mode**:
 Which of those a panel uses: User (Session mode), API, Both or Public. The editor's Access tab sets it, `acts` carries it over the API, and the panels list still calls it Acts as.
 

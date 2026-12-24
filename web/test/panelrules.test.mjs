@@ -26,6 +26,8 @@ test('the panel id is the last path segment of /panels/<id>, and the editor and 
   assert.equal(panelIdFrom('/panels/p-1a2b3c4d/'), 'p-1a2b3c4d');
   assert.equal(panelIdFrom('/sode/panels/p-1a2b3c4d'), 'p-1a2b3c4d');
   assert.equal(panelIdFrom('/panels/editor'), '');
+  assert.equal(panelIdFrom('/panels/public'), '');
+  assert.equal(panelIdFrom('/panels/public/'), '');
   assert.equal(panelIdFrom('/panels/'), '');
   assert.equal(panelIdFrom('/panels'), '');
 });

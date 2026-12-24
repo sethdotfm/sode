@@ -176,7 +176,7 @@ test("window states are the kit's, with literal classes", () => {
   for (const f of ['desktop.js', 'panelsbar.js']) assert.match(src.get(f), /setOffline\(!!c\.down\)/, f);
   assert.match(src.get('panelwait.js'), /setOffline\(!!o\)/);
   for (const f of ['desktop.js', 'panelsbar.js', 'panelwait.js']) assert.doesNotMatch(src.get(f), /dataset\.conn =/, f);
-  for (const f of ['index.html', 'panels.html', 'paneleditor.html', 'log.html'])
+  for (const f of ['index.html', 'panels.html', 'paneleditor.html', 'panelpublic.html', 'log.html'])
     assert.match(src.get(f), /<div class="sode__frame" aria-hidden="true"><\/div>/, f);
   // One router of several lost is the conn chip's error, not the window's offline.
   assert.match(src.get('connview.js'), /toggle\('bl-conn--error', mark\.down > 0\)/);

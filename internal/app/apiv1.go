@@ -62,8 +62,9 @@ type apiRoute struct {
 	Handle              apiHandler
 }
 
-// scopeOpen skips the key check, so the handler gets a nil apiCtx. Only the setup-link exchange (throttled by authWait)
-// and the keyless announcement (panelkeyless.go, bounded by keylessMax, grants nothing) use it.
+// scopeOpen skips the key check, so the handler gets a nil apiCtx. The setup-link exchange (throttled by authWait) and
+// the ask for a Public key (panelpublic.go) use it. So do the public directory (paneldirectory.go) and the keyless
+// announcement (panelkeyless.go, bounded by keylessMax), which grant nothing.
 const scopeOpen = "none"
 
 var apiRoutes []apiRoute

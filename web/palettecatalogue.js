@@ -2,7 +2,7 @@
 // storage), so Node tests build it. The Palette (palette.js) lists the rows. Palette pins and the Presets strip order use the same keys.
 //
 // catalogue(src) gives Row[]. The fields of src:
-// - page: 'main', 'log', 'panels', 'editor' or 'panel', the page the Palette is on (pageOf).
+// - page: 'main', 'log', 'panels', 'editor', 'directory' or 'panel', the page the Palette is on (pageOf).
 // - presets: [{ scope, id, name }]. The scope is 'global' (Everyone), 'user' (Me) or 'local' (This browser).
 // - filterSets: [{ scope, id, name }]. The scope 'all' is the built-in All, id All. A row key holds the hidden id.
 // - panels: [{ id, name, type }], the panels that the browser's own sign-in reaches (palettePanels).
@@ -44,6 +44,7 @@ export function pageOf(rel) {
   if (p === 'log') return 'log';
   if (p === 'panels') return 'panels';
   if (p === 'panels/editor') return 'editor';
+  if (p === 'panels/public') return 'directory';
   if (p.startsWith('panels/')) return 'panel';
   return 'main';
 }
@@ -245,6 +246,8 @@ export function catalogue(src) {
     words: ['log'],
   });
   add({ key: 'page:panels', kind: 'page', cat: 'pages', label: 'Panels', icon: 'layout-grid', target: { href: 'panels' }, access: pageLock(who, 'panel') });
+  // No page lock: it opens with no sign-in.
+  add({ key: 'page:public', kind: 'page', cat: 'pages', label: 'Public panels', icon: 'globe', target: { href: 'panels/public' }, words: ['directory'] });
   if (!who.phone)
     add({
       key: 'page:editor',
