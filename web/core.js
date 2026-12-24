@@ -431,6 +431,7 @@ export function wsSend(m) {
 
 // One message and its answer of type resultT, matched by id. msg keeps its literal t at the call site: the policy
 // test reads the types from the source. With no link, or when the socket closes first, it answers { ok: false, err }.
+// sent marks the second case: the server can still run the message, so its result is not known.
 const waiting = new Map();
 const asked = new Set();
 let askSeq = 0;
@@ -450,7 +451,7 @@ export function request(resultT, msg) {
   });
 }
 on('wsclose', () => {
-  for (const done of waiting.values()) done({ ok: false, err: LINK_DOWN });
+  for (const done of waiting.values()) done({ ok: false, err: LINK_DOWN, sent: true });
   waiting.clear();
 });
 

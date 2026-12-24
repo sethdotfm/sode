@@ -836,8 +836,10 @@ export const rightsOff = (kind, end) => !allowed(S.myRights, kind, end.n, rights
 onMyRights(applyMyRights);
 
 onMsg('takeResult', takeResult);
+// The socket closed before the answer. The server still runs the take. Also for a tieTake (tieflow.js).
+export const takeAnswerLost = () => showResult('warn', 'Connection lost', 'Take sent, Result unknown. Check History.');
 on('wsclose', () => {
   if (!takes.size) return;
   takes.clear();
-  showResult('warn', 'Connection lost', 'Take sent, Result unknown. Check History.');
+  takeAnswerLost();
 });
