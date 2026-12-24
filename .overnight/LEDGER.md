@@ -27,6 +27,7 @@
 - PR 1063 panels: green at 79bf73ad, flaky TestChromePanelKeepalivesDoNotWaitUnderTheLock (a race of the test, fixed in 45b436ad).
 - PR 1064 main page: green, no flaky warning (9134234d).
 - PR 1063 panels at 45b436ad: green. Flaky: TestChromeRouterListManyRouters (third time over the PRs). Cause not proven; the ci branch has a version of the check that logs it.
+- PR 1066 rights: green, no flaky warning (b2edd1c0).
 
 ## Combined branch
 
