@@ -1330,7 +1330,7 @@ paths:
         older `contents: true` still works and means both. `settings` are kept when sent, except
         `settings.fixedDests`, which is kept only with `dests`. Artwork ids are never kept, since artwork
         belongs to one panel. A name is unique within Everyone, or within one user's Me
-        templates, ignoring case (409 `conflict`); at most 200 templates exist, and
+        templates, ignoring case (409 `conflict`). At most 200 templates exist, and
         a user can save at most 50 of them.
 
         Scope `everyone` needs a Trusted user or an Administrator. Without one, the answer is 403
@@ -1796,7 +1796,7 @@ paths:
         Scope `panelsmanage`, owner or Trusted, a user's key. Ends the named instance's key, any
         pending setup link for it and its open streams. The panel, its API client and the other
         instances stay. Revoking an instance that has none is a 204 too. 500 `internal` means that the
-        key does not work now, but Sode could not save the change, so the key can work again after a
+        key does not work now, but Sode could not save the change. The key can work again after a
         restart. Sode tries to save again every 10 seconds.
       parameters:
         - { name: instance, in: query, required: true, schema: { type: string, maxLength: 40 }, description: "The instance's name, ignoring case" }
@@ -1995,7 +1995,7 @@ paths:
         and tells them apart by name, ignoring case. So two open panel pages that share a name are
         one instance. A panel holds at most 100 devices, and 50 more
         for the pages of a Public panel (409 `conflict`). When those 50 are in use, a new page can
-        take the place of a lost device, or of a device at the address that has the most. Deleting the panel, and
+        take the place of a lost device. It can also take one from the address that has the most. Deleting the panel, and
         making, rotating or revoking its key, forgets its devices without a notice. A blank or
         missing `device` is 400 `bad_request` while the panel's `askInstanceName` is on. With it
         off, a blank `device` is an unnamed instance and Sode names it by the caller's address.

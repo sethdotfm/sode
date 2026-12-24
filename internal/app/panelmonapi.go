@@ -89,8 +89,8 @@ func (a *App) apiPanelInstanceStream(w http.ResponseWriter, r *http.Request, cl 
 }
 
 // streamKeyLive: the key a held stream opened with still authenticates. endStreams reaches only the
-// WebSocket streams, so a held instance stream checks for itself (expiry, revoke, leaving Public, its
-// session or client gone, its address outside the allowed networks).
+// WebSocket streams, so a held instance stream checks for itself: expiry, revoke, leaving Public,
+// its session or client gone. It also checks that its address is inside the allowed networks.
 func (a *App) streamKeyLive(cl *apiCtx) bool {
 	if cl.Key == nil {
 		return true

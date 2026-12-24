@@ -471,10 +471,10 @@ func (s *keyStore) dropWhere(gone func(keyRec) bool) []apiKey {
 }
 
 // errEndNotSaved: the keys ended in memory, but the files still have them. retry writes them later.
-var errEndNotSaved = errors.New("the key does not work now, but Sode could not save the change, so the key can work again after a restart. Sode tries to save again every 10 seconds. Check the disk of the server")
+var errEndNotSaved = errors.New("the key does not work now, but Sode could not save the change. The key can work again after a restart. Sode tries to save again every 10 seconds. Check the disk of the server")
 
-// dropSaved is dropWhere for a person who ends keys. It gives errEndNotSaved when the files do not have the change, and
-// also when nothing matches while an earlier change is not saved, so a second try never reads as done.
+// dropSaved is dropWhere for a person who ends keys. It gives errEndNotSaved when the files do not have the change.
+// It also does so when nothing matches while an earlier change is not saved. So a second try never reads as done.
 func (s *keyStore) dropSaved(gone func(keyRec) bool) ([]apiKey, error) {
 	now := time.Now()
 	s.mu.Lock()
