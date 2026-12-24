@@ -38,7 +38,8 @@ type remapNames struct {
 }
 
 // remapSet is a file filter set on the router. Key is the key in importReq.Filters: the owner's file user id
-// ("" for a shared set, browserUser for This browser), "/" and the set's id.
+// ("" for a shared set, browserUser for This browser), "/" and the set's id. A set of This browser can have no id, so its place in the file is
+// in the key (browserSetKey).
 type remapSet struct {
 	Key  string `json:"key"`
 	Name string `json:"name"`
@@ -379,7 +380,6 @@ func (p *importPlanner) planRemap() {
 		}
 	})
 	routerKeys(p.b, func(_, uid string) (string, bool) { return p.routers.to(uid) })
-	p.dropBrowser()
 	p.eachFileSet(func(key string, s *config.FilterSet) {
 		to, ok := p.routers.to(s.Router)
 		if !ok || to == s.Router && byRouter[s.Router] == nil {
@@ -396,6 +396,7 @@ func (p *importPlanner) planRemap() {
 			}
 		}
 	})
+	p.dropBrowser() // last: browserSetKey goes by the place in the file
 }
 
 // browserUser is the owner in the key of This browser's filter sets. No user id has this form.
