@@ -16,7 +16,7 @@ Every stored source and destination is a router reference `{router, n, name}`: t
 
 ## Format markers
 
-- `format` (config key, first in `config.yaml`): the format version, now `2`. A file without it is from v1. Sode refuses a higher number.
+- `format` (config key, first in `config.yaml`): the format version, now `2`. A file without it that has a v1 key is from v1. Sode refuses a higher number.
 - `sode-format` (`localStorage` key, `2`): written by `web/prepaint.js` after it clears the `sode-*` keys of a v1 browser.
 
 ## Kept names

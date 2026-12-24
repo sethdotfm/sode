@@ -1,1 +1,1 @@
-- When config.yaml of v2 loses its `format: 2` line, Sode stops and says which line to add. Before, the next start moved all the data to `v1/` and ran the setup wizard.
+- When config.yaml has no `format: 2` line and no setting of v1, Sode stops and says which line to add. Before, the next start moved all the data to `v1/` and ran the setup wizard.
