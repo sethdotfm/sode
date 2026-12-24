@@ -37,6 +37,8 @@ const POLL_MS = 2000;
 // A panel opens only after GET /routers answers (d.open).
 const ROUTERS_UNKNOWN = 'Sode did not give its router list. The panel is not open. Sode tries again in 5 seconds.';
 const ROUTERS_RETRY_MS = 5000;
+// The header shows after this even if a read at open has no answer (panels.css data-opening).
+const OPEN_LIMIT_MS = 5000;
 const NAMES_MS = 30000;
 // Frames that come close together (a Group or a Preset) are drawn as one.
 const FRAME_MS = 30;
@@ -150,6 +152,7 @@ function makeDoor(seg, ui, embedded, given, run) {
       startSession();
     }
 
+    const lost = pollFail().text;
     for (;;) {
       try {
         if (!placesRead) {
@@ -166,7 +169,7 @@ function makeDoor(seg, ui, embedded, given, run) {
           if (d.ended) return null;
           continue;
         }
-        if (ui.note.textContent === ROUTERS_UNKNOWN) showNote(ui.note, '');
+        if ([ROUTERS_UNKNOWN, lost].includes(ui.note.textContent)) showNote(ui.note, '');
         const panel = panelIn(read, d.places);
         // Back to the editor came before the panel did: nothing after this is allowed to start a timer or a watch.
         // Kept only after it worked, so a mistyped or ended key never replaces a stored one.
@@ -178,7 +181,12 @@ function makeDoor(seg, ui, embedded, given, run) {
         d.id = panel.id;
         return panel;
       } catch (e) {
-        if (e.status === undefined) throw e;
+        if (e.status === undefined) {
+          showNote(ui.note, lost);
+          await new Promise((ok) => setTimeout(ok, POLL_MS));
+          if (d.ended) return null;
+          continue;
+        }
         // A 404 forgets too: a short name that moved to another panel must not keep sending the old panel's key.
         if ((e.status === 401 || e.status === 404) && d.stored && d.key) forgetKey(seg);
         // A stale key on a panel that is now Public: an old saved address still opens it.
@@ -255,11 +263,11 @@ function tallyFeed({ door, body, ui, rights, used, showOffline, onFail }) {
   const others = () => (door.places.many ? used().filter((p) => p > 0) : []);
   const replyOf = (place, k) => (k === 'tally' ? feeds.of(place).shown : more.get(place)?.[k]);
   const parts = (k) => others().flatMap((place) => (replyOf(place, k) ? [{ place, reply: replyOf(place, k) }] : []));
-  // The place of the router with this UID if the panel uses it, else -1. With one router, its UID can change (a setup
-  // restore), and the reads name no router.
+  // The place of the router with this UID, else -1. With one router, its UID can change (a setup restore), and the
+  // reads name no router.
   const placeOfFrame = (uid) => {
     if (!door.places.many) return uid === routerData('').uid ? 0 : -1;
-    return [0, ...others()].find((p) => door.places.uid(p) === uid) ?? -1;
+    return door.places.routers.findIndex((r) => r.uid === uid);
   };
   // The same answers give the same objects, so an unchanged poll skips the body's work (withEtag gives the same
   // objects on a 304).
@@ -362,9 +370,8 @@ function tallyFeed({ door, body, ui, rights, used, showOffline, onFail }) {
   let router = routerData('').link;
   const offs = [
     on('tallyRows', (u, uid) => {
-      const place = door.ended ? -1 : placeOfFrame(uid);
-      if (place < 0) return;
-      const act = feeds.frames(place, u);
+      if (door.ended) return;
+      const act = feeds.frames(placeOfFrame(uid), u, [0, ...others()]);
       if (act === 'poll') poll();
       else if (act === 'queue') rowsTimer ||= setTimeout(putRows, FRAME_MS);
     }),
@@ -429,9 +436,16 @@ async function start(seg, { ui = pageUi(), call: given, embedded = !!given, page
     clearTimeout(door.backTimer);
   };
 
+  // The header has its place when this runs (panels.css). A Grid panel's deck has it with the grid, which the first
+  // poll draws.
+  const opened = () => {
+    clearTimeout(openLimit);
+    ui.main.removeAttribute('data-opening');
+  };
+  const openLimit = setTimeout(opened, OPEN_LIMIT_MS);
   if (!embedded) await waitForSode(ui, () => door.ended);
   let panel = await door.open();
-  if (!panel) return;
+  if (!panel) return opened();
   const { call, id } = door;
   const places = door.places;
   // The bodies work on item numbers (routerids.js). The Undo cell's answer comes in on them. A take goes out as router
@@ -511,8 +525,6 @@ async function start(seg, { ui = pageUi(), call: given, embedded = !!given, page
     },
   };
   body = (isGridPanel(panel) ? gridBody : buttonsBody)(ctx, panel);
-  // The header has its place now (panels.css). A Grid panel's deck has it with the grid, which the first poll draws.
-  const opened = () => ui.main.removeAttribute('data-opening');
   if (!isGridPanel(panel)) opened();
 
   feed = tallyFeed({

@@ -516,7 +516,7 @@ function handle(m) {
       if (!routerKnown(m.routerUid)) break;
       const rt = routerData(m.routerUid);
       applyTally(m.u, rt.tally);
-      // Panel pages apply the frames of the default router only (panelrun.js).
+      // Panel pages keep one tally feed for each router that the panel uses (panelrun.js).
       emit('tallyRows', m.u, rt.uid);
       emit('tally');
       break;
