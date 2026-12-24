@@ -342,7 +342,7 @@ func TestChromeSetupFireModeHelp(t *testing.T) {
 	b.eval(`document.querySelector('.sode-setup__next a[data-section="routers"]').click(); true`)
 	b.waitFor("Settings > Routers", `document.documentElement.dataset.view === 'settings' && !!document.getElementById('cfg-rt-fireMode')?.offsetParent`)
 	// The link scrolls to its section smoothly. An instant scroll does not end a smooth one: Chrome adds what is left of
-	// it, and the help button then goes out of the window. So the check waits for the section to arrive and stop.
+	// it. The help button then goes out of the window. So the check waits for the section to arrive and stop.
 	b.waitFor("the Routers section arrives", `(() => { const t = document.querySelector('fieldset[data-section="routers"]').getBoundingClientRect().top; return t >= -5 && t < innerHeight / 4; })()`)
 	b.stillBoxes(`fieldset[data-section="routers"]`)
 	b.waitFor("the help button sits after the Multi destination label", `document.querySelector('label[for="cfg-rt-fireMode"]').nextElementSibling?.id === 'cfg-rt-fireMode-help'`)

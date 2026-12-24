@@ -266,8 +266,8 @@ func TestArtDefaultNotFrozenByPushOrTemplate(t *testing.T) {
 	}
 }
 
-// After a Push and after a Copy, an instance key of the panel reads the Icon library icon and the Default artwork, each
-// with its Icon B. So a panel page on that key can draw them.
+// After a Push and after a Copy, a panel page on an instance key can draw the artwork. The key reads the Icon library
+// icon and the Default artwork, each with its Icon B.
 func TestInstanceKeyReadsArtworkAfterPushAndCopy(t *testing.T) {
 	a := panelsApp(t)
 	cy := userKey(t, a, "Cy")
