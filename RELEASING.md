@@ -57,7 +57,7 @@ Automatic updaters should follow `latest` (or `X.Y`); only `promote.yml` moves t
   9. It publishes the GitHub release from the CHANGELOG.
 
   It only moves `latest`, `X.Y` and `X` where the new release is the highest of that line. It is safe to run it again after a partial failure. It runs in the `release` environment and refuses to run from any branch but `main`.
-- **Dependabot** (`.github/dependabot.yml`): weekly PRs for Actions (they are pinned by commit SHA with the version in a comment), Go modules and the Docker base images (pinned by digest). It skips releases younger than 3 days (`cooldown`). Nothing merges by itself.
+- **Dependabot** (`.github/dependabot.yml`): weekly PRs for Actions (they are pinned by commit SHA with the version in a comment), Go modules and the Docker base images. The base images are pinned by digest. It skips releases younger than 3 days (`cooldown`). Nothing merges by itself.
 
 ## Cutting a release
 

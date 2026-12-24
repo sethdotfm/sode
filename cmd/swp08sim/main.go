@@ -45,6 +45,9 @@ type sim struct {
 // for a hold from a panel or DashBoard, as on dst 12. The dump packs it in bits 4-5.
 type hold struct{ details, device int }
 
+// noSource is the Ultrix's tally for a dst with nothing routed.
+const noSource = 0xFFFF
+
 const salvoDelay = 6 * time.Millisecond
 
 func envInt(k string, def int) int {
@@ -73,6 +76,8 @@ func main() {
 			s.holdAll(dst, kind, dev)
 		}
 	}
+	// SIM_EMPTY_DSTS=5,7 (0-based): nothing is routed there at the start, on any level.
+	s.empty(os.Getenv("SIM_EMPTY_DSTS"))
 	// SIM_SILENT_DSTS=5,7: a connect sends no Connected, so Sode learns of it only from its interrogate.
 	for _, f := range strings.Split(os.Getenv("SIM_SILENT_DSTS"), ",") {
 		if n, err := strconv.Atoi(strings.TrimSpace(f)); err == nil {
@@ -132,6 +137,21 @@ func protectSpec(f string) (dst, kind, dev int, ok bool) {
 		n[i] = v
 	}
 	return n[0], n[1], n[2], n[1] <= 3
+}
+
+// empty takes the source away from each dst of the list on every level, until a connect gives it one.
+func (s *sim) empty(list string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, f := range strings.Split(list, ",") {
+		n, err := strconv.Atoi(strings.TrimSpace(f))
+		if err != nil || n < 0 || n >= len(s.dsts) {
+			continue
+		}
+		for _, t := range s.tally {
+			t[n] = noSource
+		}
+	}
 }
 
 // holdAll sets dst's hold on every level; kind 0 clears it.
