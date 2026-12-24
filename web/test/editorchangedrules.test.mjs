@@ -74,6 +74,15 @@ test('who can open the panel is one part, so a switch to Public never goes on Ri
   assert.deepEqual(editsOn(c.mine, was, edits), { acts: 'public', clientRights: { levels: [1] } });
 });
 
+test('a change of Hide from directory alone makes no edit of the Rights or the mode', () => {
+  const was = base({ acts: 'public', clientRights: { levels: [1] } });
+  const edits = { hideFromDirectory: true };
+  const c = compareCopies(was, base({ acts: 'public', clientRights: { levels: [1] }, name: 'Theirs' }), now(was, { edits }));
+  assert.deepEqual([...c.mine], ['access']);
+  assert.deepEqual(editsOn(c.mine, was, edits), edits);
+  assert.deepEqual(editsOn(c.mine, was, { hideFromDirectory: false }), { hideFromDirectory: false });
+});
+
 test('only the edits of my parts stay on the new copy', () => {
   const edits = { settings: { mode: 'instant' }, slug: 'mine', acts: undefined };
   assert.deepEqual(editsOn(new Set(['slug', 'name']), base(), edits), { slug: 'mine' });

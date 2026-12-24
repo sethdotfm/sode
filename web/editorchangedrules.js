@@ -61,15 +61,14 @@ export function compareCopies(was, fresh, now) {
   return { mine, theirs, both: parts.filter((k) => mine.has(k) && theirs.has(k)) };
 }
 
-// The sidebar edits that stay on the new copy. A part of mine goes whole, so none of its fields mix with the new copy.
+// The sidebar edits that stay on the new copy. Only a field with an edit goes, since each field here counts as an edit.
+// The one exception is a change of acts: it takes the Rights that the user saw with it.
 export function editsOn(mine, was, edits) {
   const out = {};
   for (const [k, { fields }] of Object.entries(PARTS)) {
     if (!mine.has(k)) continue;
-    for (const f of fields) {
-      const v = edits[f] ?? was[f];
-      if (v !== undefined) out[f] = v;
-    }
+    for (const f of fields) if (edits[f] !== undefined) out[f] = edits[f];
+    if (k === 'access' && out.acts !== undefined && was.clientRights) out.clientRights ??= was.clientRights;
   }
   return out;
 }
