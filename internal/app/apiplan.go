@@ -12,8 +12,9 @@ import (
 	"github.com/sethdotfm/sode/internal/tieplan"
 )
 
-// The server-side planner. Keep the rules in step with web/plans.js (undoItem, againItem, resolvePreset).
-// TestPlansMatchThePage and planpairs.test.mjs run both on web/test/plan_cases.json.
+// The server-side planner. Keep the rules in step with web/plans.js (undoItem, againItem), web/presetstore.js
+// (resolvePreset) and web/panelmodel.js (pressPreset). TestPlansMatchThePage and planpairs.test.mjs run them all on
+// web/test/plan_cases.json.
 
 type takePlan struct {
 	Items     []routeReq

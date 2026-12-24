@@ -3,6 +3,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createState, pressPreset } from '../panelmodel.js';
+import { presetKey } from '../panelrules.js';
+import { itemId, placeOf, routerN } from '../routerids.js';
 
 const cases = JSON.parse(readFileSync(new URL('./plan_cases.json', import.meta.url), 'utf8'));
 
@@ -63,5 +66,37 @@ test('resolvePreset gives the shared routes', () => {
     );
     assert.deepEqual(routes, c.routes, c.name);
     if (c.left) assert.equal(got.missing.length, c.left, c.name);
+  }
+});
+
+// A panel refuses a preset with a part that is gone, and a row with no levels takes each level there. So it runs only
+// the cases where each row has levels and nothing is gone.
+test('a Preset press on a panel stages the shared routes, for each kind of Buttons panel', () => {
+  const uids = Object.keys(cases.routers);
+  const id = (t) => itemId(uids.indexOf(t.split('.')[0]), Number(t.split('.')[1]));
+  const text = (n) => `${uids[placeOf(n)]}.${routerN(n)}`;
+  const levelsOf = (uid) => Array.from({ length: cases.routers[uid].levels }, (_, i) => i + 1);
+  const run = cases.preset.filter((c) => !c.left && c.items.every((i) => i.levels.length && uids.includes(i.src.split('.')[0])));
+  assert.ok(run.length >= 5, `only ${run.length} cases`);
+  for (const c of run) {
+    const items = c.items.map((i) => ({ src: id(i.src), dsts: i.dsts.map(id), levels: i.levels, ties: i.ties }));
+    const env = {
+      levels: levelsOf('A'),
+      places: uids.map((router) => ({ router, levels: levelsOf(router) })),
+      tally: new Map(),
+      protectedDsts: new Set(),
+      ties: true,
+      presets: new Map([[presetKey('everyone', 'Show'), items]]),
+    };
+    const dsts = [...new Set(items.flatMap((i) => i.dsts))];
+    const kinds = { take: {}, instant: { mode: 'instant' }, ...(dsts.length === 1 ? { 'one destination': { multi: false } } : {}) };
+    const states = Object.entries(kinds).map(([k, v]) => [k, createState(v)]);
+    states.push(['Fixed destination', { ...createState(), fixed: dsts, view: { dst: dsts[0], levels: null } }]);
+    for (const [kind, st] of states) {
+      const got = pressPreset(st, { kind: 'preset', scope: 'everyone', name: 'Show' }, env, 1000);
+      assert.equal(got.error, null, `${c.name}, ${kind}`);
+      const routes = got.staged.map((x) => ({ src: text(x.src), dst: text(x.dst), levels: up(x.levels), ...(x.ties ? { ties: x.ties } : {}) }));
+      assert.deepEqual(routes, c.routes, `${c.name}, ${kind}`);
+    }
   }
 });
