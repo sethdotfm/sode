@@ -12,8 +12,8 @@ const anything = () => true;
 // Source and destination matchers for f. Text that does not parse matches everything, as on the page.
 export const logMatch = (f) => ({ src: filterFn(f.src) || anything, dst: filterFn(f.dst) || anything });
 
-// f: { kinds, problems, src, dst, from, to, routers }. from and to are in ms or null; to counts to its own end. off:
-// numberOffset. routers: the router UIDs to show, empty for every router. A row that names no router (a server, browser
+// f: { kinds, problems, src, dst, from, to, routers }. from and to are in ms or null; to counts to its own end. off: the
+// numberOffset of the row's router. routers: the router UIDs to show, empty for every router. A row that names no router (a server, browser
 // or API row) always passes it.
 export function logPasses(e, f, off = 0, m = logMatch(f)) {
   const t = e.t ?? Date.parse(e.time);
