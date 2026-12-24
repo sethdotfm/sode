@@ -24,3 +24,9 @@
 - PR 1061 hardening: green (d14aa165). Flaky: TestChromeLostLinkOnEveryPage, a test race older than this run. The fix is in the ci stream.
 - PR 1062 two routers: green (0737ebe9). Flaky: TestChromeLostLinkOnEveryPage, TestChromeRouterListManyRouters. Both go to the ci stream.
 - PR 1063 panels: the first run was red on four Grid panel checks. Cause: the answer to a new panel had an old `rev`. Fixed (79bf73ad), CI runs again.
+
+## Combined branch
+
+- `integration/fixes-2026-12-24`: hardening, takes, two routers, main page and panels are merged. Vet, staticcheck, the short Go tests, the Node tests, Prettier and ESLint pass.
+- Conflicts: panels in docs/api.md (one table row, both texts joined) and internal/app/panelclient.go (two imports, both kept).
+- To merge: stores, rights, ci.
