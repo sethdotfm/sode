@@ -368,6 +368,8 @@ function settled(m, p) {
     return;
   }
   done(saved);
+  // The fields are saved, but a store that follows them is not (unfinishedText in internal/app/followup.go).
+  if (m.unfinished && isOpen()) showSaveErr([refused.size ? $('settings-err').textContent : '', sentence(m.unfinished)].filter(Boolean).join(' '));
   if (approve.length && isOpen()) {
     const who = approvalWho(approve.map(sectionOfKey));
     askApproval('Saving these changes', who, (ap, answer) => sendFields(approve, p.sent, true, ap, answer), requestFor(approve, p.sent));

@@ -277,17 +277,17 @@ func clientChanges(was, now config.Config, name string) []logstore.SavedField {
 
 // recordSave writes one Settings saves row. why is how it came: "save" (Settings) or "api".
 func (a *App) recordSave(by Actor, why string, fields []logstore.SavedField, critical bool) {
-	a.recordSaveApproved(by, why, fields, critical, nil, nil, "")
+	a.recordSaveApproved(by, why, fields, critical, nil, nil, "", "")
 }
 
 // recordSaveApproved: ap is the approver of an Approval, nil without one. stops: the Interruptions
-// at save time. preset: the Access preset's full name, or "".
-func (a *App) recordSaveApproved(by Actor, why string, fields []logstore.SavedField, critical bool, ap *config.User, stops []string, preset string) {
+// at save time. preset: the Access preset's full name, or "". unfinished: unfinishedText.
+func (a *App) recordSaveApproved(by Actor, why string, fields []logstore.SavedField, critical bool, ap *config.User, stops []string, preset, unfinished string) {
 	if len(fields) == 0 {
 		return
 	}
 	e := event(logstore.KindSettings, why, redactKeys(by.String()), "ok")
-	e.Note, e.Assistant = a.actorNote(by, ""), by.Assistant
+	e.Note, e.Assistant = joinNotes(a.actorNote(by, ""), unfinished), by.Assistant
 	e.Save = &logstore.SettingsSave{Fields: fields, Critical: critical, Interruptions: stops, Preset: preset}
 	if ap != nil {
 		e.Save.Approver = ap.Name

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"hash/fnv"
-	"log"
 	"maps"
 	"slices"
 	"strings"
@@ -76,6 +75,8 @@ type settingsSaveResult struct {
 	Results map[string]fieldResult `json:"results"`
 	// Interruptions: found again before the commit (interruptions.go).
 	Interruptions []interruption `json:"interruptions,omitempty"`
+	// Unfinished: the fields are saved, but a store that follows them is not all written (unfinishedText).
+	Unfinished string `json:"unfinished,omitempty"`
 }
 
 var jsonFields = sync.OnceValue(func() map[string][]int {
@@ -148,8 +149,8 @@ func (a *App) serveSettingsSave(c *client, m *inMsg) {
 	go func() {
 		defer m.finish()
 		by := c.who() // before the save, which can end c's step-in
-		res, stops, err := a.saveSettingsFields(c, m.Fields, m.approver, m.asRole, m.AccessPreset)
-		out := settingsSaveResult{opResult: opResultFor("settingsSave", &m.ID, err), Results: res, Interruptions: stops}
+		res, stops, unfinished, err := a.saveSettingsFields(c, m.Fields, m.approver, m.asRole, m.AccessPreset)
+		out := settingsSaveResult{opResult: opResultFor("settingsSave", &m.ID, err), Results: res, Interruptions: stops, Unfinished: unfinished}
 		n := 0
 		for _, r := range res {
 			if r.Status == "saved" {
@@ -280,19 +281,27 @@ func (p *savePlan) refuse(key, reason string, err error) {
 // ap: the approver (approval.go), stands in for the Role only in Shown sections; nil without one. asRole: the requester's
 // Role of a Request approval, for a requester now under the Lock. preset: the staged Access preset, for the Settings saves
 // row.
-func (a *App) saveSettingsFields(c *client, edits map[string]fieldEdit, ap *config.User, asRole, preset string) (map[string]fieldResult, []interruption, error) {
+func (a *App) saveSettingsFields(c *client, edits map[string]fieldEdit, ap *config.User, asRole, preset string) (map[string]fieldResult, []interruption, string, error) {
 	a.cfgMu.Lock()
 	defer a.cfgMu.Unlock()
 	by := connActor(c) // before the commit, which can end c's step-in (stepOutsOnSaveMu)
 	plan, err := a.planSave(c, edits, ap, asRole, false)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, "", err
 	}
 	res, keep, live, x, actor := plan.res, plan.keep, plan.live, plan.x, plan.actor
 	if len(keep) == 0 {
-		return res, nil, nil
+		return res, nil, "", nil
 	}
-	stops := a.interruptions(live, plan.next())
+	next := plan.next()
+	stops := a.interruptions(live, next)
+	after := followUp{Users: usersFollowUp(live.Users, next.Users), Owners: plan.moves}
+	for _, key := range keep {
+		if uid, ok := removeKeyRouter(key); ok {
+			after.Routers = append(after.Routers, uid)
+		}
+	}
+	end := a.followUps.begin(after)
 	err = a.commit(func(cur *config.Config) error {
 		for _, key := range removesLast(keep) {
 			if err := setField(cur, key, edits[key].Value, x); err != nil {
@@ -316,32 +325,25 @@ func (a *App) saveSettingsFields(c *client, edits map[string]fieldEdit, ap *conf
 		res[key] = r
 	}
 	if err != nil {
-		return res, nil, err
+		end(false)
+		return res, nil, "", err
 	}
 	if slices.Contains(keep, "requireHttps") {
 		a.auditRequireHTTPS(by, live.RequireHTTPS, now.RequireHTTPS)
 	}
 	saved := a.savedFields(live, now, keep, x)
+	swapLeft := false
 	if slices.Contains(keep, swapKey) {
-		saved = append(saved, a.swapPanelsField(x, edits, now, true))
+		f, err := a.swapPanelsField(x, edits, now, true)
+		saved, swapLeft = append(saved, f), err != nil
 	}
-	var goneRouters []string
-	for _, key := range keep {
-		if uid, ok := removeKeyRouter(key); ok {
-			goneRouters = append(goneRouters, uid)
-		}
-	}
-	a.routersGoneStores(goneRouters)
+	left := a.follow(after, live.Users, now.Users)
+	end(len(left) > 0)
+	unfinished := unfinishedText(left, swapLeft)
 	a.recordSaveApproved(by, "save", saved, len(criticalEdits(live, now, actor)) > 0, ap, interruptionTexts(stops),
-		presetOfSave(preset, keep))
+		presetOfSave(preset, keep), unfinished)
 	a.auditAPISettings(by, live, now)
-	a.panelsFollowUsers(live.Users, now.Users)
-	if n, err := a.panels.moveOwners(plan.moves); err != nil {
-		log.Printf("panels: new owner reached %d panels, then: %v", n, err)
-	} else if n > 0 {
-		log.Printf("panels: %d panels have a new owner", n)
-	}
-	return res, stops, nil
+	return res, stops, unfinished, nil
 }
 
 // planSave runs every check of a save and writes nothing. review: the review asks before the PIN

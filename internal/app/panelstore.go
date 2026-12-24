@@ -553,7 +553,10 @@ func (s *panelStore) delete(id string) (bool, error) {
 	})
 }
 
-func (s *panelStore) rewrite(fn func(*Panel) bool) error {
+func (s *panelStore) rewrite(fn func(*Panel) bool) error { return s.rewriteEach(fn, func() {}) }
+
+// rewriteEach calls wrote after each panel that is written.
+func (s *panelStore) rewriteEach(fn func(*Panel) bool, wrote func()) error {
 	s.Lock()
 	defer s.Unlock()
 	var first error
@@ -566,6 +569,7 @@ func (s *panelStore) rewrite(fn func(*Panel) bool) error {
 			continue
 		}
 		s.SetLocked(id, p)
+		wrote()
 	}
 	return first
 }

@@ -1,0 +1,1 @@
+- When Sode stops in the middle of a save that removes a user or a router, the next start completes it. The panels, Protect records, Default artwork and saved names then follow, as for a save that ends well. When a file cannot be written, the save and its row in the Communication Log now say what is not complete.

@@ -23,6 +23,8 @@ type importResult struct {
 	Plan importPlan `json:"plan"`
 	// Failed: panels the store did not write after the config was saved, by file key.
 	Failed map[string]string `json:"failed,omitempty"`
+	// Unfinished: as in settingsSaveResult.
+	Unfinished string `json:"unfinished,omitempty"`
 }
 
 func importFail(w http.ResponseWriter, err error) {
@@ -183,6 +185,11 @@ func (a *App) serveImportApply(w http.ResponseWriter, r *http.Request) {
 // writeImport commits the plan, then writes the stores outside the config. more, when set, also runs in the
 // commit. Caller holds cfgMu.
 func (a *App) writeImport(p *importPlanner, act Actor, mode string, live config.Config, more func(*config.Config), note string) (importResult, error) {
+	after := followUp{Owners: p.removedOwners()}
+	if slices.Contains(p.written, "users") {
+		after.Users = usersFollowUp(live.Users, p.next.Users)
+	}
+	end := a.followUps.begin(after)
 	if len(p.written) > 0 || more != nil {
 		fields := configFieldsByYAML()
 		err := a.commit(func(cur *config.Config) error {
@@ -199,6 +206,7 @@ func (a *App) writeImport(p *importPlanner, act Actor, mode string, live config.
 			return nil
 		}, commitOpts{})
 		if err != nil {
+			end(false)
 			return importResult{}, err
 		}
 	}
@@ -208,15 +216,16 @@ func (a *App) writeImport(p *importPlanner, act Actor, mode string, live config.
 	a.writeImportArtwork(p, failed)
 	a.writeImportPanels(p, failed)
 	a.writeImportPanelExtras(p, failed)
-	a.moveRemovedUsersPanels(p)
+	left := a.follow(after, live.Users, now.Users)
+	end(len(left) > 0)
+	unfinished := unfinishedText(left, false)
 	if len(failed) == 0 {
 		failed = nil
 	}
 	a.auditRequireHTTPS(act, live.RequireHTTPS, now.RequireHTTPS)
 	a.auditAPISettings(act, live, now)
-	a.panelsFollowUsers(live.Users, now.Users)
-	a.recordImport(act, mode, &p.plan, failed, note)
-	return importResult{Plan: p.plan, Failed: failed}, nil
+	a.recordImport(act, mode, &p.plan, failed, joinNotes(note, unfinished))
+	return importResult{Plan: p.plan, Failed: failed, Unfinished: unfinished}, nil
 }
 
 // Each panel is its own file, so one failed write leaves the others.

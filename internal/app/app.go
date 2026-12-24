@@ -24,7 +24,8 @@ import (
 // stays; clients get a new hello, since the address is in it.
 // Fields from mu down to sessionsAt are guarded by mu, as are the fields of each router unit.
 type App struct {
-	damaged []string // the store files that New found damaged, for the start row
+	followUps *followUps // guarded by cfgMu
+	damaged   []string   // the store files that New found damaged, for the start row
 	// mcpMux: the /api/v1 routes that MCP tools call (mcp.go apiMux).
 	mcpOnce sync.Once
 	mcpMux  http.Handler
@@ -265,6 +266,9 @@ func New(cfg config.Config, cfgPath string, hist *logstore.History, sent *logsto
 	a.tieChanges = loadTieChanges(cfgPath)
 	a.damaged = slices.Concat(a.tokens.damaged.probs, a.keys.damaged.probs, a.panels.sets.damaged.probs, a.artDefaults.damaged.probs,
 		a.icons.damaged.probs, a.mon.damaged.probs, a.protects.damaged.probs, a.tieChanges.damaged.probs)
+	var probs []string
+	a.followUps, probs = loadFollowUps(cfgPath)
+	a.damaged = append(a.damaged, probs...)
 	a.sweepStages()
 	for _, u := range a.units() {
 		if t, ok := a.names.load(u.uid()); ok {
@@ -286,6 +290,7 @@ func New(cfg config.Config, cfgPath string, hist *logstore.History, sent *logsto
 	for _, u := range a.units() {
 		a.link(u, r, debug)
 	}
+	a.completeFollowUps()
 	return a, nil
 }
 

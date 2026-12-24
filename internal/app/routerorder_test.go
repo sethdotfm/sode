@@ -89,7 +89,7 @@ func TestRoutersOrderKeepsUnits(t *testing.T) {
 
 	// A save from the old order is a conflict.
 	stale, _ := json.Marshal(uids)
-	res, _, err = a.saveSettingsFields(adminClient(t, a), map[string]fieldEdit{routersOrderKey: {Value: stale, Version: fieldVersion(live, routersOrderKey)}}, nil, "", "")
+	res, _, _, err = a.saveSettingsFields(adminClient(t, a), map[string]fieldEdit{routersOrderKey: {Value: stale, Version: fieldVersion(live, routersOrderKey)}}, nil, "", "")
 	if err != nil || res[routersOrderKey].Reason != reasonConflict {
 		t.Errorf("stale order: %v %+v", err, res[routersOrderKey])
 	}

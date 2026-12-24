@@ -380,7 +380,7 @@ func userNameRefusal(name string) error {
 
 // panelsFollowUsers keeps panel sharing (by name) in step with a saved Users list, and drops a
 // removed user's watches. Owners are ids, so a rename leaves them.
-func (a *App) panelsFollowUsers(before, after []config.User) {
+func (a *App) panelsFollowUsers(before, after []config.User) error {
 	renames := map[string]string{}
 	removedIDs, removedNames := map[string]bool{}, map[string]bool{}
 	now := config.Config{Users: after}
@@ -394,18 +394,19 @@ func (a *App) panelsFollowUsers(before, after []config.User) {
 		}
 	}
 	if len(renames) == 0 && len(removedIDs) == 0 {
-		return
+		return nil
 	}
 	a.mon.dropUsers(removedIDs)
 	a.inboxFollowUsers(removedIDs)
 	n, err := a.panels.followUsers(renames, removedNames)
 	if err != nil {
 		log.Printf("panels: user change reached %d panels, then: %v", n, err)
-		return
+		return err
 	}
 	if n > 0 {
 		log.Printf("panels: user change updated %d panels", n)
 	}
+	return nil
 }
 
 type userResult struct {
