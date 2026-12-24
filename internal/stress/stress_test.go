@@ -385,7 +385,7 @@ func (g *rig) rest(want int, limit time.Duration) probeOut {
 // API take it is also the answer for its Idempotency-Key (10 minutes, 2048 answers at most).
 const (
 	heapPerTake = 4 << 10
-	heapSlack   = 6 << 20
+	heapSlack   = 3 << 20
 )
 
 type outcome struct {
