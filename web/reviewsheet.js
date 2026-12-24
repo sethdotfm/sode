@@ -10,8 +10,7 @@ import { globalSaver, profileSaver } from './globalsave.js';
 import { profile, profileName, fetchProfile, saveProfile } from './profile.js';
 import { PREFS, PREF_LABELS } from './prefs.js';
 import { ownPref, setPref } from './device.js';
-import { STORAGE_FULL } from './store.js';
-import { localSets, setsIn, putLocalSets, filterSummary, normFilter } from './filterstore.js';
+import { setsIn, putLocalSets, filterSummary, normFilter } from './filterstore.js';
 import { presetsIn, putLocalPresets, normPreset, storedPreset, presetProblem, presetsProblem, saved } from './presetstore.js';
 import * as fmt from './exportfmt.js';
 import { scopeLabel } from './scopes.js';
@@ -421,10 +420,7 @@ function summaryText(p) {
 }
 
 function finish(p) {
-  if (prefTarget() === 'local') {
-    const ok = Object.entries(p.prefs).map(([name, v]) => setPref(name, v));
-    if (ok.includes(false)) return void setNote(`Preferences: ${STORAGE_FULL}`, true);
-  }
+  if (prefTarget() === 'local') for (const [name, v] of Object.entries(p.prefs)) setPref(name, v);
   const where = st.scope === 'user' && forUser() ? `${st.user}’s profile` : scopeLabel(st.scope);
   const text = `${summaryText(p)} imported to ${where}.`;
   close();
@@ -454,13 +450,9 @@ function apply() {
     });
   };
   if (sc === 'local') {
-    const was = localSets();
-    let ok = !p.parts.filterSets || putLocalSets(p.res.filter.list);
-    if (ok && p.parts.presets && !putLocalPresets(p.res.preset.list)) {
-      ok = false;
-      if (p.parts.filterSets) putLocalSets(was); // both or none, so a second Import plans the same
-    }
-    return ok ? withPrefs(done) : setNote(STORAGE_FULL, true);
+    if (p.parts.filterSets) putLocalSets(p.res.filter.list);
+    if (p.parts.presets) putLocalPresets(p.res.preset.list);
+    return withPrefs(done);
   }
   if (sc === 'user') {
     if (forUser()) {
