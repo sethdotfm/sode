@@ -320,6 +320,7 @@ export const off = () => routerData('').off;
 // An item of a router that the hello does not list keeps that UID in router and shows no prefix.
 export function item(n, name, uid = '') {
   const rt = otherRouter(uid);
+  if (n < 0) return { n, name: '', num: 'nothing', lname: '', label: 'nothing', ...(uid && { router: uid }) }; // nothing routed
   const gone = !routerKnown(uid);
   const num = String(n + (rt ? rt.off : off()));
   const prefix = rt ? rt.prefix : many() && !gone ? S.routers[0].prefix : '';

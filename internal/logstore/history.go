@@ -117,6 +117,10 @@ func (e *Entry) LogLine(off int) string {
 		if e.FollowGroup != "" {
 			followGroup = e.FollowGroup
 		}
+		if e.Src < 0 {
+			return fmt.Sprintf("EXT src=nothing dst=%d %q levels=%v group=%s follow=%s followGroup=%s found=%t",
+				e.Dst+off, e.DstName, e.Levels, group, follow, followGroup, e.Found)
+		}
 		return fmt.Sprintf("EXT src=%d %q dst=%d %q levels=%v group=%s follow=%s followGroup=%s found=%t",
 			e.Src+off, e.SrcName, e.Dst+off, e.DstName, e.Levels, group, follow, followGroup, e.Found)
 	}
