@@ -23,9 +23,8 @@ type tokenStore struct {
 	mu     sync.Mutex
 	toks   map[string]tokenRec // sha256 of the token, hex
 	path   string              // "" = memory only
-	fileMu sync.Mutex          // one writer of the file at a time
-	seq    uint64              // bumped under mu per save; fileMu holders skip stale ones
-	wrote  uint64              // last seq written (under fileMu)
+	fileMu sync.Mutex          // held for a whole save, before mu
+	failed time.Time           // when the last write failed; zero when the file is good
 	// seen: last activity per token key for the idle sweep (idle.go). Memory only, so a
 	// restart starts every clock over; a missing entry is stamped when first looked at.
 	seen map[string]time.Time
@@ -87,19 +86,28 @@ func (s *tokenStore) save() {
 	if s.path == "" {
 		return
 	}
-	s.mu.Lock()
-	b, _ := json.Marshal(s.toks)
-	s.seq++
-	n := s.seq
-	s.mu.Unlock()
 	s.fileMu.Lock()
 	defer s.fileMu.Unlock()
-	if n < s.wrote {
-		return // a newer state has already been written
-	}
-	s.wrote = n
-	if err := config.AtomicWrite(s.path, b); err != nil {
+	s.mu.Lock()
+	b, _ := json.Marshal(s.toks)
+	s.mu.Unlock()
+	err, failed := config.AtomicWrite(s.path, b), time.Time{}
+	if err != nil {
 		log.Printf("users: tokens not saved to %s: %v", s.path, err)
+		failed = time.Now()
+	}
+	s.mu.Lock()
+	s.failed = failed
+	s.mu.Unlock()
+}
+
+// retry writes the file again after a failed write, so an ended session stays ended after a restart.
+func (s *tokenStore) retry() {
+	s.mu.Lock()
+	due := !s.failed.IsZero() && time.Since(s.failed) >= keyRetryEvery
+	s.mu.Unlock()
+	if due {
+		s.save()
 	}
 }
 

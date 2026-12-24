@@ -110,7 +110,10 @@ func (s *keyStore) replaceInstance(o keyOwner, name string, setup bool, now time
 	s.recs = append(s.recs, rec)
 	s.mu.Unlock()
 	if s.save() != nil && replaced {
-		s.dropWhere(func(r keyRec) bool { return r.ID == m.id })
+		// Nobody has seen the new key, so it goes with no trace. The retry writes the file without it.
+		s.mu.Lock()
+		s.recs = slices.DeleteFunc(s.recs, func(r keyRec) bool { return r.ID == m.id })
+		s.mu.Unlock()
 		return instanceMade{gone: m.gone}, errEndNotSaved
 	}
 	return m, nil

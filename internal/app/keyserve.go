@@ -303,6 +303,7 @@ func (a *App) expireKeys(now time.Time) {
 	// Public keys end often and quietly: a row each would bury the log.
 	a.endStreams(a.public.expire(now), "key expired")
 	a.keys.retry()
+	a.tokens.retry()
 	exp := a.keys.expire(now)
 	a.endStreams(exp, "key expired")
 	for _, k := range exp {

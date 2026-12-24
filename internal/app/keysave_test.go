@@ -66,6 +66,11 @@ func TestPanelKeyRevokeSaysWhenItIsNotSaved(t *testing.T) {
 	if o := (keyOwner{Kind: actorClient, Name: panelClientName(id)}); len(a.keys.instanceKeys(o)) != 0 {
 		t.Error("a key that nobody has is kept")
 	}
+	a.keys.mu.Lock()
+	if n := len(a.keys.endedAt); n != 1 {
+		t.Errorf("%d ended keys, want only the old one", n)
+	}
+	a.keys.mu.Unlock()
 	wantErr(t, apiSend(a, "DELETE", path+"?instance=Lobby", cy, ""), http.StatusInternalServerError, "internal")
 	restore()
 	if rec := apiSend(a, "DELETE", path+"?instance=Lobby", cy, ""); rec.Code != http.StatusNoContent {
@@ -89,5 +94,52 @@ func TestEndedKeyStaysEndedAfterARestart(t *testing.T) {
 	old.flush() // keys.json with the key again
 	if _, _, ok := loadKeys(a.cfgPath).find(key, time.Now()); ok {
 		t.Error("the key works again")
+	}
+}
+
+// A sign-out that could not be saved is saved later, so the session stays ended after a restart.
+func TestEndedSessionIsSavedAgain(t *testing.T) {
+	a := panelsApp(t)
+	c, _ := signedIn(t, a, "10.0.0.1", "1234")
+	tok := a.issueSessionTab(c, true)
+	cfg := a.r().cfg
+	if _, ok := loadTokens(a.cfgPath).user(tok, cfg); !ok {
+		t.Fatal("the session is not saved")
+	}
+	path := a.tokens.path
+	a.tokens.path = filepath.Join(filepath.Dir(path), "missing", "tokens.json")
+	a.tokens.forget(tok)
+	a.tokens.path = path
+	a.expireKeys(time.Now()) // too early: a retry waits
+	if _, ok := loadTokens(a.cfgPath).user(tok, cfg); !ok {
+		t.Fatal("the write did not fail")
+	}
+	a.tokens.mu.Lock()
+	a.tokens.failed = time.Now().Add(-keyRetryEvery)
+	a.tokens.mu.Unlock()
+	a.expireKeys(time.Now())
+	if _, ok := loadTokens(a.cfgPath).user(tok, cfg); ok {
+		t.Error("the session is back after a restart")
+	}
+}
+
+func TestUsedSetupLinkIsSavedAgain(t *testing.T) {
+	a := panelsApp(t)
+	o := keyOwner{Kind: actorClient, Name: "PanelsBot"}
+	m, err := a.keys.replaceInstance(o, "Lobby", true, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	restore := noKeyWrites(a)
+	if _, ok := a.keys.takeSetup(o, m.token, time.Now()); !ok {
+		t.Fatal("the link does not work")
+	}
+	restore()
+	a.keys.mu.Lock()
+	a.keys.lastW = time.Now().Add(-keyRetryEvery)
+	a.keys.mu.Unlock()
+	a.expireKeys(time.Now())
+	if _, ok := loadKeys(a.cfgPath).takeSetup(o, m.token, time.Now()); ok {
+		t.Error("the used link works again after a restart")
 	}
 }
