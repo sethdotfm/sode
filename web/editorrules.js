@@ -74,7 +74,7 @@ export const newPanel = (type) =>
 const OWN_FIELDS = ['settings', 'acts', 'slug', 'clientRights', 'type', 'sources', 'destinations', 'tieLines', 'hideFromDirectory'];
 
 // One form for an edge, so an edit that left an empty items or hide reads as no change.
-const edgeKey = (e) => {
+export const edgeKey = (e) => {
   const x = e || { members: 'all' };
   const items = Object.entries(x.items || {})
     .filter(([, it]) => it && Object.keys(it).length)
@@ -118,7 +118,7 @@ export function saveBody(loaded, name, grid, fields = {}, pages = pagesOf(loaded
 
 // Compared through the grid, so a cell the model clips on load does not read as an edit. Keys are sorted because the
 // server stores cells with their keys in another order.
-const sorted = (c) => Object.fromEntries(Object.entries(c).sort(([a], [b]) => (a < b ? -1 : 1)));
+export const sorted = (c) => Object.fromEntries(Object.entries(c).sort(([a], [b]) => (a < b ? -1 : 1)));
 // Page 1's cells come from the grid; the other Pages and every Page's id, name and enabled from pages. Each Page goes
 // through the grid model, so one the editor showed before (reading order, its own key order) is no change.
 // A Grid panel saves no cells, so its edges stand in for the grid and Pages.

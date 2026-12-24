@@ -1433,6 +1433,11 @@ paths:
         Only an Administrator widens a client past its creator, in Settings.
 
         A body with `cells` and no `pages` changes only Page 1's cells and keeps the other Pages.
+
+        Send the `rev` you read, and Sode refuses the save when the panel changed since (409
+        `conflict`, nothing stored). Then read the panel again and make your change on the new copy.
+        A body that asks for what is stored already is a 200, so you can send a save again after a
+        lost answer. A body with no `rev`, or with 0, always replaces the panel.
       requestBody:
         required: true
         content:
@@ -1448,6 +1453,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
         "413": { $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
         default: { $ref: "#/components/responses/Error" }
@@ -2906,7 +2912,8 @@ components:
       type: object
       description: |
         A panel as sent. Unknown fields are kept and returned, so a newer client's data survives.
-        `id`, `owner`, `client`, `art`, `rev` and `canEdit` are ignored here. `clientRights` is for a
+        `id`, `owner`, `client`, `art` and `canEdit` are ignored here. `rev` is read only by
+        `PUT /panels/{id}`: it is the copy that the change was made on. `clientRights` is for a
         panel with `acts: api`, `acts: both` or `acts: public`.
       required: [name]
       additionalProperties: true

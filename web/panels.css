@@ -1006,6 +1006,10 @@ body {
 .sode-ed__state > * {
   grid-area: 1 / 1;
 }
+/* Room for Retry save, so the toolbar holds still when a save fails. */
+#ed-save {
+  min-width: 6rem;
+}
 /* A hidden copy of the longest state holds the slot's width, so the toolbar never re-wraps when the state changes.
    Keep in step with paintToolbar() in editortoolbar.js. */
 .sode-ed__state-hold {

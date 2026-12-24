@@ -1,8 +1,11 @@
 package app
 
 import (
+	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -24,10 +27,10 @@ func TestPanelRevMovesOnEveryStoredChange(t *testing.T) {
 		t.Fatal("a read must not move the revision")
 	}
 
-	apiSend(a, "PUT", "/api/v1/panels/"+id, ana, `{"name":"Wall 2","share":{"mode":"everyone"},"rev":1000}`)
+	apiSend(a, "PUT", "/api/v1/panels/"+id, ana, `{"name":"Wall 2","share":{"mode":"everyone"}}`)
 	second := rev(bo)
 	if second != first+1 {
-		t.Fatalf("a save moves rev by one and ignores the body's rev: %v then %v", first, second)
+		t.Fatalf("a save moves rev by one: %v then %v", first, second)
 	}
 	if p, _ := a.panels.Get(id); p.Extra["rev"] != nil {
 		t.Fatalf("rev must not land in Extra: %v", p.Extra)
@@ -98,4 +101,52 @@ func TestPanelRevHoldsForArtworkAndOwner(t *testing.T) {
 	}
 	want++
 	is("a renamed user in Share")
+}
+
+// A save that sends the rev it read is refused when the panel changed since, so it cannot undo the other change.
+func TestPanelStaleRevIsRefused(t *testing.T) {
+	a := panelsApp(t)
+	ana := userKey(t, a, "Ana")
+	id := makePanel(t, a, ana, `{"name":"Wall","acts":"api"}`)
+	first := mustPanel(t, a, id).Rev // making the client can move it
+	old := strconv.Itoa(first)
+	put := func(body string) *httptest.ResponseRecorder {
+		t.Helper()
+		return apiSend(a, "PUT", "/api/v1/panels/"+id, ana, body)
+	}
+	is := func(name string, rev int) {
+		t.Helper()
+		if p, _ := a.panels.Get(id); p.Name != name || p.Rev != rev {
+			t.Fatalf("stored %q rev %d, want %q rev %d", p.Name, p.Rev, name, rev)
+		}
+	}
+	if rec := put(`{"name":"Ana's","acts":"api","rev":` + old + `}`); rec.Code != 200 {
+		t.Fatalf("the rev as read: %d %s", rec.Code, rec.Body)
+	}
+	is("Ana's", first+1)
+	for _, rev := range []string{old, "1000", "-1"} {
+		wantErr(t, put(`{"name":"Old copy","acts":"api","rev":`+rev+`}`), 409, "conflict")
+	}
+	is("Ana's", first+1)
+
+	// The first answer was lost and the client sends the same body again: it is stored, so it is no conflict.
+	if rec := put(`{"name":"Ana's","acts":"api","rev":` + old + `}`); rec.Code != 200 || apiBody(t, rec)["rev"] != float64(first+1) {
+		t.Fatalf("the same save again: %d %s", rec.Code, rec.Body)
+	}
+	is("Ana's", first+1)
+	// With other Rights it is a new change, so the old rev is refused and the Rights stay.
+	was, _ := clientOfPanel(a.r().cfg, mustPanel(t, a, id))
+	wantErr(t, put(`{"name":"Ana's","acts":"api","rev":`+old+`,"clientRights":{"sources":[{"n":1}],"dsts":[{"n":1}]}}`), 409, "conflict")
+	if now, _ := clientOfPanel(a.r().cfg, mustPanel(t, a, id)); !reflect.DeepEqual(now.Rights, was.Rights) {
+		t.Errorf("a refused save changed the client's Rights: %+v", now.Rights)
+	}
+
+	if rec := put(`{"name":"No rev","acts":"api"}`); rec.Code != 200 {
+		t.Fatalf("no rev: %d %s", rec.Code, rec.Body)
+	}
+	is("No rev", first+2)
+	if rec := put(`{"name":"Zero","acts":"api","rev":0}`); rec.Code != 200 {
+		t.Fatalf("rev 0: %d %s", rec.Code, rec.Body)
+	}
+	is("Zero", first+3)
 }

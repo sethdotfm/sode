@@ -322,13 +322,13 @@ func (a *App) apiPanelUpdate(w http.ResponseWriter, r *http.Request, cl *apiCtx)
 		return
 	}
 	// The panel is written before the client changes: a removed client's keys cannot come back, a file can.
-	if _, err := a.panels.replaceBody(p); err != nil {
+	if _, err := a.panels.replaceBody(p, p.Rev, putClient == nil); err != nil {
 		failStore(w, err, panelSaveFail)
 		return
 	}
 	if putClient != nil {
 		if err := putClient(); err != nil {
-			if _, rerr := a.panels.replaceBody(old); rerr != nil {
+			if _, rerr := a.panels.replaceBody(old, 0, false); rerr != nil {
 				log.Printf("panels: %s not put back after a refused client change: %v", p.ID, rerr)
 			}
 			failWith(w, err)
@@ -347,14 +347,14 @@ func (a *App) apiPanelUpdate(w http.ResponseWriter, r *http.Request, cl *apiCtx)
 	apiJSON(w, a.panelOut(p, true))
 }
 
-// Id, owner, client and artwork are the server's. An unknown stored field that the body leaves out is kept.
+// Id, owner, client and artwork are the server's. Rev stays as sent, for replaceBody. An unknown stored field that the body leaves out is kept.
 func (a *App) readPanelUpdate(w http.ResponseWriter, r *http.Request, cl *apiCtx, old Panel) (Panel, *config.Rights, bool) {
 	p, ok := readPanelBody(w, r, false)
 	if !ok {
 		return p, nil, false
 	}
 	want := p.ClientRights
-	p.ID, p.Owner, p.Client, p.Art, p.ClientRights, p.Rev = old.ID, old.Owner, old.Client, old.Art, nil, old.Rev
+	p.ID, p.Owner, p.Client, p.Art, p.ClientRights = old.ID, old.Owner, old.Client, old.Art, nil
 	// ADR 0011: a body with no type keeps the stored one, so a client that does not know types still saves.
 	if p.Type == "" {
 		p.Type = old.Type
