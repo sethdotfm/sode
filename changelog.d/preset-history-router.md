@@ -1,0 +1,1 @@
+- Fixed: Add from History in the Presets dialog keeps the router of each entry. Before, with two or more routers, an entry of the second router became a route on the first router. A take across routers gives one route with its tie lines. The error for two sources on one destination shows the router of each number.

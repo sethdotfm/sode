@@ -1,0 +1,1 @@
+- Fixed: In the Communication Log, the Source and Destination filters and the downloads use the numbers that each row shows. Before, they used the Number offset of the first router for the rows of every router.

@@ -14,6 +14,7 @@ import { globalSaver, profileSaver, scopeWriter } from './globalsave.js';
 import { presetsIn, normPreset, presetProblem, presetsProblem, replacePreset, saveLocalPreset, deleteLocalPreset, saved } from './presetstore.js';
 import { planItems, suggestName, intoPreset } from './presetsaverules.js';
 import { NAME_MAX } from './exportfmt.js';
+import { STORAGE_FULL } from './store.js';
 import { newPresetId } from './presetref.js';
 import { keyLabel } from './keys.js';
 import { presetRef } from './presetref.js';
@@ -49,6 +50,7 @@ const { saveIn } = scopeWriter({
   listOf: (scope) => presetsIn(scope).map(saved),
   same: (a, b) => a.toLowerCase() === b.toLowerCase(),
   dropLocal: deleteLocalPreset,
+  setNote,
 });
 
 // paintSaveButton: a place's Save as preset follows its Take. why is '' while there is something to save.
@@ -188,7 +190,7 @@ export function savePreset(plan, back = document.activeElement) {
       showResult('done', 'Preset saved', `${s.name}, for ${scopeLabel(scope)}${k ? `, on ${keyLabel(`alt+${k}`)}` : ''}.`);
     };
     if (scope === 'local') {
-      saveLocalPreset(s);
+      if (!saveLocalPreset(s)) return setNote(STORAGE_FULL, true);
       return done();
     }
     saveIn(scope, next, done);
@@ -210,7 +212,7 @@ export function savePreset(plan, back = document.activeElement) {
       );
     };
     if (scope === 'local') {
-      saveLocalPreset(got.preset, was.name);
+      if (!saveLocalPreset(got.preset, was.name)) return setNote(STORAGE_FULL, true);
       return done();
     }
     saveIn(scope, next, done);

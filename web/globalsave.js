@@ -1,6 +1,7 @@
 import { on, onMsg, wsSend, sentence, LINK_DOWN } from './core.js';
 import { showResult } from './plans.js';
 import { profile, saveProfile } from './profile.js';
+import { STORAGE_KEEPS } from './store.js';
 
 export { PROFILE_MAX_BYTES, profileProblem } from './profilesrules.js';
 import { profileProblem } from './profilesrules.js';
@@ -128,8 +129,9 @@ export function profileSaver({ target, ...opts }) {
 //   key: payload key for the whole list (profile saver, and the global one unless globalKey differs).
 //   listOf(scope): the scope's current list as it is sent.
 //   keyOf(item): what names an item (default its name; a filter set's hidden id).
-//   same(a, b): do two keys mean one item?   dropLocal(key): delete from localStorage.
-export function scopeWriter({ global, user, target, key, globalKey = key, listOf, keyOf = (x) => x.name, same, dropLocal }) {
+//   same(a, b): do two keys mean one item?   dropLocal(key): delete from localStorage; false
+//   when the storage did not take it, which goes in setNote.
+export function scopeWriter({ global, user, target, key, globalKey = key, listOf, keyOf = (x) => x.name, same, dropLocal, setNote = () => {} }) {
   // The whole next list into a remote scope; done() runs after it lands. The caller writes local scopes.
   function saveIn(scope, list, done) {
     const t = target?.();
@@ -139,7 +141,7 @@ export function scopeWriter({ global, user, target, key, globalKey = key, listOf
   // Without the item; local deletes immediately. done() runs after it is gone.
   function removeIn(scope, item, done) {
     if (scope === 'local') {
-      dropLocal(item);
+      if (dropLocal(item) === false) return setNote(STORAGE_KEEPS, true);
       return done();
     }
     saveIn(

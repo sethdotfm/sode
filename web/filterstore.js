@@ -1,6 +1,6 @@
 // History's filter, per browser (filters.js edits it), and the named filter sets. hidden: show Externals on the destinations that Settings hides.
 
-import { S, on, onMsg, emit, srcItem, dstItem, routerData } from './core.js';
+import { S, on, onMsg, emit, srcItem, dstItem, routerData, routerKnown } from './core.js';
 import { filterFn, entryAllows, stackAllows } from './filter.js';
 import { pref } from './device.js';
 import { profile, profileName } from './profile.js';
@@ -72,7 +72,9 @@ const SETS_KEY = 'sode-filter-sets';
 const ACTIVE_KEY = 'sode-filter-active';
 const ALL_ID = 'All';
 
-const sameFilter = (a, b) => Object.keys(FILTER_DEFAULT).every((k) => (typeof a[k] === 'string' ? a[k].trim() === b[k].trim() : a[k] === b[k]));
+// FILTER_DEFAULT has no router, so it is compared apart.
+const sameFilter = (a, b) =>
+  (a.router || '') === (b.router || '') && Object.keys(FILTER_DEFAULT).every((k) => (typeof a[k] === 'string' ? a[k].trim() === b[k].trim() : a[k] === b[k]));
 // broken: the server's marks (brokenrules.js), kept out of f so a save never sends them.
 const marks = (s) => (Array.isArray(s?.broken) && s.broken.length ? { broken: s.broken } : {});
 const idOf = (s) => (typeof s?.id === 'string' ? s.id.trim() : '');
@@ -94,7 +96,7 @@ export const setRef = (scope, id) => (scope === 'user' ? { scope, user: profileN
 const findSet = (scope, id, user) => allSets().find((s) => s.scope === scope && s.id === id && (scope !== 'user' || s.user === user));
 const sameName = (a, b) => a.toLowerCase() === b.toLowerCase();
 // As the server's WithFilterSetExtras: a set without an id gets the id of this browser's set of its name, else a new
-// one. So a Replace import keeps the pins on it.
+// one. So a Replace import keeps the pins on it. Answers false when the storage did not take the write (store.js).
 function saveLocals(list) {
   const was = localSets();
   const taken = new Set();
@@ -104,7 +106,7 @@ function saveLocals(list) {
     taken.add(key);
     return { id: key, name, f };
   });
-  writeJSON(SETS_KEY, out.length ? out : null);
+  return writeJSON(SETS_KEY, out.length ? out : null);
 }
 
 // The active set { scope, id, base }, or null (unsaved). Or a stack of two or more [{ scope,
@@ -200,22 +202,24 @@ function stackMatchers() {
 }
 
 // Saves the filter as this browser's set and makes it active. id: the set to save over, which a new name renames. With
-// no id, a set of the same name keeps its id, else the set is new. Gives the set's id.
+// no id, a set of the same name keeps its id, else the set is new. Gives the set's id, or '' when the storage did not take
+// it. Then the active set stays as it was.
 export function saveLocalSet(name, id = '') {
   const was = localSets();
   const key = id || was.find((s) => sameName(s.name, name))?.id || newPresetId();
   const next = { scope: 'local', id: key, name, f: filterState() };
   const list = was.filter((s) => s.id === key || !sameName(s.name, name)).map((s) => (s.id === key ? next : s));
   if (!list.includes(next)) list.push(next);
-  saveLocals(list);
+  if (!saveLocals(list)) return '';
   setActive({ scope: 'local', id: key, base: filterState() });
   emit('filters');
   return key;
 }
 
 export function putLocalSets(list) {
-  saveLocals(list);
+  const ok = saveLocals(list);
   emit('filters');
+  return ok;
 }
 
 // Copy this browser to My user: moves [{ from, to }] leave this browser, and the active set or stack follows them to Me.
@@ -232,10 +236,11 @@ export function moveLocalSets(moves) {
 }
 
 export function deleteLocalSet(id) {
-  saveLocals(localSets().filter((s) => s.id !== id));
+  if (!saveLocals(localSets().filter((s) => s.id !== id))) return false;
   if (stack.length) useSets(stack);
   else if (active?.scope === 'local' && active.id === id) setActive(null);
   emit('filters');
+  return true;
 }
 
 // Follow a global set that changed in Settings unless this browser changed the filter since. A
@@ -273,6 +278,8 @@ function followProfile() {
 
 export function filterSummary(f) {
   const parts = [];
+  if (f.router && S.routers.length > 1 && (f.src.trim() || f.dst.trim()))
+    parts.push(routerKnown(f.router) ? `Router ${routerData(f.router).prefix}` : 'A router that is not in Sode');
   if (f.src.trim()) parts.push(`Src: ${f.src.trim()}`);
   if (f.dst.trim()) parts.push(`Dst: ${f.dst.trim()}`);
   if (!f.sode) parts.push('No Sode takes');

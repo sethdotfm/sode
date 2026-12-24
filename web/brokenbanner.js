@@ -1,10 +1,10 @@
 // Each layout draws its own copy ([data-broken]).
-import { el, emit, icon, off, on, setTip } from './core.js';
+import { el, emit, icon, on, setTip } from './core.js';
 import { btn } from './formbits.js';
 import { profileName } from './profile.js';
 import { layout } from './layout.js';
 import { newBannerState, useItem, dismissItem, bannerItems, leftOutLines } from './brokenrules.js';
-import { pageItems, presetKey, setKey } from './brokenview.js';
+import { offsetOf, pageItems, presetKey, setKey } from './brokenview.js';
 
 const state = newBannerState();
 let role = '';
@@ -46,7 +46,7 @@ function itemNode(it) {
       'sode__banner-body',
       el('div', 'bl-alert__title', icon('unlink'), ` Broken: ${KIND[it.kind]} ${it.name}`),
       el('div', null, `${what}:`),
-      el('ul', 'sode__broken-lines', ...leftOutLines(it.broken, off()).map((l) => el('li', null, l))),
+      el('ul', 'sode__broken-lines', ...leftOutLines(it.broken, offsetOf).map((l) => el('li', null, l))),
       acts.length ? el('div', 'sode__broken-acts', ...acts) : null,
     ),
     x,

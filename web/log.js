@@ -78,8 +78,6 @@ function syncUrl() {
   history.replaceState(history.state, '', `${location.pathname}?${q}${location.hash}`);
 }
 
-const off = () => routerData('').off;
-
 // Kept only in the address (logurl.js), not in the saved filter. A range far back means reading the log back to it,
 // and that must not happen on every open.
 const range = { from: null, to: null };
@@ -88,7 +86,7 @@ const range = { from: null, to: null };
 // The Routers chips count only with two or more routers, and only for routers that are still there.
 const pickedRouters = () => (S.routers.length > 1 ? filter.routers.filter((u) => S.routers.some((r) => r.uid === u)) : []);
 const pageFilter = () => ({ ...filter, routers: pickedRouters(), from: range.from, to: range.to });
-const passes = (e) => logPasses(e, pageFilter(), off(), { src: srcOk, dst: dstOk });
+const passes = (e) => logPasses(e, pageFilter(), routerData(e.router).off, { src: srcOk, dst: dstOk });
 
 function initFilters() {
   const box = $('log-kinds');

@@ -1,13 +1,15 @@
-import { off, routerData } from './core.js';
+import { S, routerData } from './core.js';
 import { allPresets } from './presetstore.js';
 import { allSets } from './filterstore.js';
 import { presetMarks, filterSetMarks, localPresetMarks, localFilterMarks, statusOf } from './brokenrules.js';
 
 export { statusBadge } from './brokenbadge.js';
 
+export const offsetOf = (uid) => routerData(uid).off;
+
 const nameMaps = () => {
   const map = (by) => new Map([...(by || new Map())].map(([n, it]) => [n, it?.name || '']));
-  return { src: map(routerData('').srcBy), dst: map(routerData('').dstBy) };
+  return new Map(S.routers.map((r) => [r.uid, { src: map(routerData(r.uid).srcBy), dst: map(routerData(r.uid).dstBy) }]));
 };
 
 export const presetKey = (s) => `preset:${s.scope}:${s.id || s.name}`;
@@ -19,7 +21,7 @@ export function presetStatus(s, names = null) {
 }
 
 export function setStatus(s, names = null) {
-  const m = s.scope === 'local' ? localFilterMarks(s, names || nameMaps(), routerData('').uid) : filterSetMarks(s, off());
+  const m = s.scope === 'local' ? localFilterMarks(s, names || nameMaps()) : filterSetMarks(s, offsetOf);
   return { ...m, status: statusOf(m) };
 }
 

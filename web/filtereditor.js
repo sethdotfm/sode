@@ -1,6 +1,7 @@
-// read() gives the filter in the editor, write(next) stores it. filters.js decides where they point (the browser's own filter or a profile draft).
+// One side of the filter in the editor: its text, its error and its preview. store() keeps both sides and the router
+// (filters.js storeEds). router() is the picked router for number terms, blank for none.
 
-import { $, el, S, off, routerData } from './core.js';
+import { $, el, S, routerData, showSlot } from './core.js';
 import { parseFilter, filterText, compileFilter, filterProblem } from './filter.js';
 import { tone } from './tones.js';
 
@@ -27,17 +28,16 @@ function complete(r) {
   return !!r.text;
 }
 
-export function editor(key, { read, write, mode }) {
+export function editor(key, { store, router, mode }) {
   const noun = key === 'src' ? 'sources' : 'destinations';
   const box = $(`flt-${key}`);
   const ed = { text: '', rows: [], error: null };
   let timer = 0;
-  // An unchanged write would still clear a stack of sets (filterstore.js setFilter).
-  const store = () => !ed.error && ed.text !== read()[key] && write({ ...read(), [key]: ed.text });
+  // With a second router, a filter with no router cannot keep number terms (routerTermsProblem).
+  const check = () => (ed.error = filterProblem(ed.text, router(), S.routers.length));
 
   function changed(now = false) {
-    // With a second router, a filter with no router cannot keep number terms (routerTermsProblem).
-    ed.error = filterProblem(ed.text, read().router, S.routers.length);
+    check();
     clearTimeout(timer);
     const go = () => {
       store();
@@ -53,9 +53,14 @@ export function editor(key, { read, write, mode }) {
     const err = box.querySelector('.bl-note');
     const input = box.querySelector('.sode__filters-code');
     input?.classList.toggle('bl-input--invalid', !!ed.error);
-    err.hidden = !ed.error;
+    showSlot(err, !!ed.error);
     err.textContent = ed.error ? `${ed.error}` : '';
-    const list = key === 'src' ? routerData('').srcs : routerData('').dsts;
+    // The items of the picked router. With none picked, a term is about every router.
+    const uids = router() ? [router()] : S.routers.map((r) => r.uid);
+    const list = (uids.length ? uids : ['']).flatMap((uid) => {
+      const rt = routerData(uid);
+      return (key === 'src' ? rt.srcs : rt.dsts).map((i) => ({ i, num: i.n + rt.off, uid }));
+    });
     const p = parseFilter(ed.text);
     if (p.error) return;
     if (!p.rules.length) {
@@ -66,11 +71,11 @@ export function editor(key, { read, write, mode }) {
       note.textContent = '';
       return;
     }
-    const fn = compileFilter(p.rules);
-    const hits = list.filter((i) => fn(i.n + off(), i.name));
+    const fn = compileFilter(p.rules, { router: router(), routers: S.routers.length });
+    const hits = list.filter((x) => fn(x.num, x.i.name, x.uid));
     const shown = hits
       .slice(0, 4)
-      .map((i) => i.label)
+      .map((x) => x.i.label)
       .join(', ');
     note.textContent = hits.length ? `${hits.length} of ${list.length}: ${shown}${hits.length > 4 ? ', …' : ''}` : `No ${noun} match`;
   }
@@ -211,9 +216,9 @@ export function editor(key, { read, write, mode }) {
       });
       body = el('div', 'sode__filters-rules', ...ed.rows.map(rowNode), el('div', null, add));
     }
-    const err = el('div', tone('error', 'note'));
+    // It keeps its room, so a pick in the Router select moves no button.
+    const err = el('div', `${tone('error', 'note')} sode__filters-err`);
     err.setAttribute('role', 'alert');
-    err.hidden = true;
     box.replaceChildren(head, body, el('div', 'bl-hint sode__hint sode__filters-preview'), err);
     preview();
   }
@@ -223,9 +228,15 @@ export function editor(key, { read, write, mode }) {
       ed.text = text;
       const p = parseFilter(text);
       ed.rows = p.rules ? p.rules.map((r) => ({ ...r })) : [];
-      ed.error = null;
+      check();
       render();
-      if (p.error) changed(true);
+    },
+    text: () => ed.text,
+    error: () => ed.error,
+    // The router changed: the same text can have another error and another preview.
+    recheck() {
+      check();
+      preview();
     },
     toVisual() {
       const p = parseFilter(ed.text);

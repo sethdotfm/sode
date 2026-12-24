@@ -338,6 +338,9 @@
   flex: 1 1 0;
   min-width: 0;
 }
+.sode__filters-err {
+  min-height: 1lh;
+}
 .sode__filters-preview {
   overflow-wrap: anywhere;
 }
@@ -935,9 +938,6 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note 
   display: flex;
   flex-wrap: wrap;
   gap: 0 var(--bl-space-2);
-}
-.sode__rv-more > summary {
-  cursor: pointer;
 }
 .sode__rv-pick .bl-select-wrap {
   flex: 0 1 7rem;
