@@ -131,7 +131,7 @@ func TestChromeHistoryNotSavedBanner(t *testing.T) {
 		const n = shown('[data-history-unsaved]'), c = shown('.sode-m__composer'), go = shown('#m-go');
 		const stage = document.querySelector('.sode-m__stage');
 		const held = stage.getBoundingClientRect().bottom <= c.top && getComputedStyle(stage).overflowY === 'hidden';
-		return held && n.bottom <= c.top && go.bottom <= innerHeight ? '' : `+"`banner ${n.top} to ${n.bottom}, composer from ${c.top}, Next to ${go.bottom}`"+`;
+		return held && n.bottom <= c.top && go.bottom <= innerHeight ? '' : ` + "`banner ${n.top} to ${n.bottom}, composer from ${c.top}, Next to ${go.bottom}`" + `;
 	})()`); got != "" {
 		t.Errorf("small phone: %v", got)
 	}

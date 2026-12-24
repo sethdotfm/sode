@@ -383,6 +383,7 @@ func TestHistoryWaitingEntriesHaveALimit(t *testing.T) {
 	h.fileMu.Unlock()
 	h.Flush(20 * time.Second)
 	add(300, 302)
+	h.Flush(20 * time.Second) // the queue can still count as late, and then Append does not wait
 	for _, x := range []*History{h, openHist(t, path, HistoryCap)} {
 		page, err := x.Page(-1, 1000)
 		if err != nil || len(page) != 302-gone || x.Len() != 302 {
