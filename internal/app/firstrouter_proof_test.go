@@ -72,7 +72,7 @@ func TestSyncRenamesTheFirstUnit(t *testing.T) {
 	r.cfg.Routers = append([]config.Router(nil), r.cfg.Routers...)
 	r.cfg.Routers[0].UID = "newfirst"
 	a.mu.Lock()
-	added, gone := a.syncUnitsMu(&r)
+	added, gone := a.syncUnitsMu(&r, nil)
 	a.mu.Unlock()
 	if len(added) != 0 || len(gone) != 0 {
 		t.Errorf("added %d, gone %d: want the unit kept", len(added), len(gone))
@@ -93,7 +93,7 @@ func TestBlankRouterUIDNamesNoRouterAfterAReorder(t *testing.T) {
 	rs := r.cfg.Routers
 	r.cfg.Routers = []config.Router{rs[1], rs[0], rs[2]}
 	a.mu.Lock()
-	a.syncUnitsMu(&r)
+	a.syncUnitsMu(&r, nil)
 	a.mu.Unlock()
 	if u := a.unitOf(""); u != nil {
 		t.Errorf(`after the reorder unitOf("") is %s, want no unit`, u.uid())

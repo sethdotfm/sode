@@ -242,15 +242,14 @@ func (a *App) startUnitMu(u *routerUnit) {
 // first router of the settings. A reorder, or a removal of the first router, only moves first: each unit that stays
 // keeps its link, names, tally and uptime. A restore can give the first router a UID that no unit has, while the old
 // first router left the settings. Then the old first unit takes the new UID (renameFirstMu). The caller
-// ends the gone units' links (endUnit) after it releases mu. Caller holds mu.
-func (a *App) syncUnitsMu(r *runtime) (added, gone []*routerUnit) {
+// ends the gone units' links (endUnit) after it releases mu. ups has the uptime of each new router (newUptimes).
+// Caller holds mu.
+func (a *App) syncUnitsMu(r *runtime, ups map[string]*logstore.Uptime) (added, gone []*routerUnit) {
 	old := a.units()
 	first := a.firstUnit()
 	want := r.cfg.DefaultRouter().UID
-	if _, have := old[want]; want != "" && !have && first != nil {
-		if _, stays := r.cfg.RouterByUID(first.uid()); !stays {
-			old = a.renameFirstMu(old, want)
-		}
+	if a.firstRenamed(r) {
+		old = a.renameFirstMu(old, want)
 	}
 	next := map[string]*routerUnit{}
 	changed := false
@@ -260,6 +259,9 @@ func (a *App) syncUnitsMu(r *runtime) (added, gone []*routerUnit) {
 			continue
 		}
 		u := newRouterUnit(rc)
+		if up := ups[rc.UID]; up != nil {
+			u.up = up
+		}
 		a.link(u, r, a.debug)
 		if a.linkCtx != nil {
 			a.startUnitMu(u)
@@ -284,9 +286,31 @@ func (a *App) syncUnitsMu(r *runtime) (added, gone []*routerUnit) {
 	return added, gone
 }
 
+// firstRenamed: r gives the first unit a new UID (renameFirstMu).
+func (a *App) firstRenamed(r *runtime) bool {
+	want, first := r.cfg.DefaultRouter().UID, a.firstUnit()
+	if _, have := a.unit(want); want == "" || have || first == nil {
+		return false
+	}
+	_, stays := r.cfg.RouterByUID(first.uid())
+	return !stays
+}
+
+// newUptimes opens the uptime of each router that r adds. It works on files, so commit calls it before mu. Caller
+// holds cfgMu, so no other commit changes the units.
+func (a *App) newUptimes(r *runtime) map[string]*logstore.Uptime {
+	ups := map[string]*logstore.Uptime{}
+	for i, rc := range r.cfg.Routers {
+		if _, ok := a.unit(rc.UID); !ok && !(i == 0 && a.firstRenamed(r)) {
+			ups[rc.UID] = a.openUptime(rc.UID)
+		}
+	}
+	return ups
+}
+
 // renameFirstMu gives the first router's unit the settings UID of the first router (a setup restore puts the file's
 // UID there). Thus the hello, the uptime, the Communication Log rows and the units map all name one UID, and no unit
-// carries an older UID. It gives old with the unit under its new key only; a router after the first that has the old
+// carries an older UID. commit renames the uptime file after mu. It gives old with the unit under its new key only; a router after the first that has the old
 // UID gets a new unit. Caller holds mu.
 func (a *App) renameFirstMu(old map[string]*routerUnit, uid string) map[string]*routerUnit {
 	first := a.firstUnit()
@@ -298,10 +322,6 @@ func (a *App) renameFirstMu(old map[string]*routerUnit, uid string) map[string]*
 	}
 	first.id.Store(&uid)
 	m[uid] = first
-	// The uptime file goes on with the router that it was about.
-	if first.up != nil {
-		first.up.SetRouter(uid)
-	}
 	a.routers.Store(&m)
 	return m
 }
@@ -312,6 +332,7 @@ func endUnit(u *routerUnit) {
 		u.stop()
 	}
 	u.up.Stop()
+	u.up.Remove()
 }
 
 // gone: u is no longer a router of Sode, so its link's late callbacks change nothing.

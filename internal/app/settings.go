@@ -117,6 +117,9 @@ func (a *App) commit(mutate func(*config.Config) error, o commitOpts) error {
 		rc config.Router
 	}
 	var moved []target
+	ups := a.newUptimes(nr) // reads files, so before mu
+	first := a.firstUnit()
+	firstWas := first.uid()
 	a.mu.Lock()
 	promoted := a.swapMu(old, nr)
 	a.stepOutsOnSaveMu(old.cfg, nr.cfg)
@@ -129,7 +132,7 @@ func (a *App) commit(mutate func(*config.Config) error, o commitOpts) error {
 	a.renameSignedInMu()
 	a.refreshStreams(nr.cfg)
 	a.forgetMovedTieLines(old, nr)
-	added, gone := a.syncUnitsMu(nr)
+	added, gone := a.syncUnitsMu(nr, ups)
 	a.endRouterStreamsMu(gone)
 	// Each router that changed starts again; takes in flight on the others go on.
 	for _, u := range a.unitsInOrder(nr) {
@@ -171,6 +174,9 @@ func (a *App) commit(mutate func(*config.Config) error, o commitOpts) error {
 		a.endNoPinSessionKeys()
 	}
 	a.catchUpSessions() // it is possible that this change ticked Never sign out or changed a PIN
+	if uid := first.uid(); uid != firstWas {
+		first.up.SetRouter(uid) // the uptime file goes on with the router that it was about
+	}
 	for _, u := range gone {
 		endUnit(u)
 	}

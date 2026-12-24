@@ -112,6 +112,8 @@ type App struct {
 	wsMax      int
 	wsFullWarn sync.Once
 
+	uptime *logstore.Uptime // the SODE_UPTIME file; nil before SetUptime. Fixed after that.
+
 	unsaved historyUnsaved // what the pages know of tellUnsaved. Guarded by App.mu.
 
 	histGen atomic.Int64 // counts the changes in History that the pages were told of (hello)
@@ -392,20 +394,39 @@ func (a *App) periodic() {
 }
 
 // SetUptime gives the uptime file (SODE_UPTIME) to the router it was written for: the UID in <path>.router. A file
-// with no UID (an older release) is the first router's. A file of a router that Sode no longer has starts empty. It
-// goes to the first router, so no router shows the history of another. A reorder does not move the file while Sode
-// runs: it stays with its router. The uptime of a new first router is in memory until the next start. Call it before Run.
+// with no UID (an older release) is the first router's. A file of a router that Sode no longer has goes
+// to the first router with the record of that router, or empty. So no router shows the history of another. Each other
+// router has its own file beside it (openUptime). A reorder moves no file. Call it before Run.
 func (a *App) SetUptime(up *logstore.Uptime) {
 	u := a.firstUnit()
 	if uid := up.Router(); uid != "" {
 		if v, ok := a.units()[uid]; ok {
 			u = v
 		} else {
-			up.Clear()
+			up.TakeOver(u.uid())
 		}
 	}
 	up.SetRouter(u.uid())
-	u.up = up
+	u.up, a.uptime = up, up
+	for _, v := range a.units() {
+		if v != u {
+			v.up = a.openUptime(v.uid())
+		}
+	}
+}
+
+// openUptime opens the uptime of router uid in its own file beside SODE_UPTIME, or in memory when there is none. It
+// reads and writes that file, so never call it with mu held.
+func (a *App) openUptime(uid string) *logstore.Uptime {
+	if a.uptime != nil {
+		up, err := a.uptime.OpenFor(uid)
+		if err == nil {
+			return up
+		}
+		log.Printf("uptime: %s: %v", uid, err)
+	}
+	up, _ := logstore.OpenUptime("")
+	return up
 }
 
 func (a *App) SetSettingsSaves(l *logstore.SaveLog) {
