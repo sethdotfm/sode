@@ -302,6 +302,8 @@ func TestChromeSetupFireModeHelp(t *testing.T) {
 	next := `document.getElementById('setup-next')`
 	// field gives the elements that the tip must not cover: the choices the help is about (A1-14).
 	helpOK := func(where, id, field string) {
+		// The button goes to the middle of the window first, so the focus below scrolls nothing.
+		b.eval(`document.getElementById('` + id + `').scrollIntoView({ block: 'center', behavior: 'instant' }); true`)
 		b.waitFor(where+": a focusable help button with the tip", `(() => {
 			const h = document.getElementById('`+id+`');
 			if (!h || h.tagName !== 'BUTTON' || h.tabIndex < 0 || !h.classList.contains('bl-btn--ghost') || !h.classList.contains('bl-btn--icon')) return false;
@@ -309,11 +311,10 @@ func TestChromeSetupFireModeHelp(t *testing.T) {
 			h.focus();
 			return document.activeElement === h;
 		})()`)
+		b.eval(`document.getElementById('` + id + `').blur(); true`)
+		b.stillBoxes("#" + id)
 		b.waitFor(where+": the help button in the window", `(() => {
-			const h = document.getElementById('`+id+`');
-			h.blur();
-			h.scrollIntoView({ block: 'center', behavior: 'instant' });
-			const r = h.getBoundingClientRect();
+			const r = document.getElementById('`+id+`').getBoundingClientRect();
 			return r.top >= 0 && r.bottom <= innerHeight;
 		})()`)
 		mouseTo(b, "#"+id)
@@ -340,6 +341,10 @@ func TestChromeSetupFireModeHelp(t *testing.T) {
 	b.waitFor("Done", `!!document.getElementById('setup-open')?.offsetParent`)
 	b.eval(`document.querySelector('.sode-setup__next a[data-section="routers"]').click(); true`)
 	b.waitFor("Settings > Routers", `document.documentElement.dataset.view === 'settings' && !!document.getElementById('cfg-rt-fireMode')?.offsetParent`)
+	// The link scrolls to its section smoothly. Chrome adds what is left of that scroll to a scroll that starts before
+	// it ends, and the help button then goes out of the window. So the check waits for the section to arrive and stop.
+	b.waitFor("the Routers section arrives", `(() => { const t = document.querySelector('fieldset[data-section="routers"]').getBoundingClientRect().top; return t >= -5 && t < innerHeight / 4; })()`)
+	b.stillBoxes(`fieldset[data-section="routers"]`)
 	b.waitFor("the help button sits after the Multi destination label", `document.querySelector('label[for="cfg-rt-fireMode"]').nextElementSibling?.id === 'cfg-rt-fireMode-help'`)
 	helpOK("Settings", "cfg-rt-fireMode-help", `[document.getElementById('cfg-rt-fireMode')]`)
 	b.check()

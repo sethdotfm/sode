@@ -77,104 +77,15 @@ func (p tieGroupPage) key(key string) {
 	p.b.eval(`document.getElementById('tiepick-dialog').dispatchEvent(new KeyboardEvent('keydown', {key: '` + key + `', bubbles: true, cancelable: true})); true`)
 }
 
-// One source to three destinations on router B: one question, one Enter, and three routes through one tie line.
-func TestChromeTiePickerGroupsHop(t *testing.T) {
+// Three routers, one tie line A to B and two B to C. One source to B.3, B.4, C.3 and C.4 asks one question for the hop
+// A to B, for all four. The second question is the hop B to C for C.3 and C.4. D splits it, and each destination gets
+// its own choice: C.3 goes through TIE BC2 and C.4 through TIE BC1.
+func TestChromeTiePickerGroupsAndSplitsHops(t *testing.T) {
+	const tieBC2 = "aaaaaaaaaaaaaaa3"
 	b := startBrowser(t)
 	simA := startSim(t)
-	simB := startSim(t, simNames(t, "src 11 From A1", "src 12 From A2", "dst 2 Mon Three", "dst 3 Mon Four", "dst 4 Mon Five"))
-	a := simRoutersApp(t, []string{simA, simB})
-	srv := seamServer(t, a)
-	ana := userKey(t, a, "Ana")
-	uids := routerUIDs(a)
-	waitRouterRead(t, a, ana, uids[0], "DSM1")
-	waitRouterRead(t, a, ana, uids[1], "Mon Five")
-	lifeCommit(t, a, func(c *config.Config) {
-		c.TieLines = []config.TieLine{
-			{ID: groupTie1, Name: "TIE 1", From: config.Ref{Router: uids[0], N: 5}, To: config.Ref{Router: uids[1], N: 11}},
-			{ID: groupTie2, Name: "TIE 2", From: config.Ref{Router: uids[0], N: 6}, To: config.Ref{Router: uids[1], N: 12}},
-		}
-	})
-
-	p := openTieGroupPage(t, b, srv.URL)
-	p.pick("src", simSrcName, "A.11 "+simSrcName)
-	p.add("B3", "B.3 Mon Three")
-	p.add("B4", "B.4 Mon Four")
-	p.pick("dst", "B5", "B.5 Mon Five")
-	p.press()
-	p.question("A → B, for B.3 B.4 B.5")
-	b.waitFor("the question lists every destination of the hop, and Review opens the tie confirm page", `(() => {
-		const t = document.querySelector('#tiepick .sode-tiepick__end--dst').textContent;
-		return ['B.3', 'B.4', 'B.5'].every((d) => t.includes(d)) && document.getElementById('tiepick-take').textContent.startsWith('Review'); })()`)
-	p.choose(groupTie1)
-	b.shot("grouped")
-	p.key("Enter")
-	b.tieConfirm()
-	b.waitFor("the picker closes after one question", `document.getElementById('tiepick').hidden && document.getElementById('result').textContent.includes('Success')`)
-	routerTallyHas(t, a, ana, uids[0], 5, simSrc)
-	for _, d := range []int{2, 3, 4} {
-		routerTallyHas(t, a, ana, uids[1], d, 11)
-	}
-	b.waitFor("the picker opened one time", `window.sodeOpens === 1`)
-	b.check()
-}
-
-// Per destination: D splits the question of a hop, and each destination gets its own choice. B.3 goes through TIE 2,
-// B.4 and B.5 through TIE 1.
-func TestChromeTiePickerSplitsHop(t *testing.T) {
-	b := startBrowser(t)
-	simA := startSim(t)
-	simB := startSim(t, simNames(t, "src 11 From A1", "src 12 From A2", "dst 2 Mon Three", "dst 3 Mon Four", "dst 4 Mon Five"))
-	a := simRoutersApp(t, []string{simA, simB})
-	srv := seamServer(t, a)
-	ana := userKey(t, a, "Ana")
-	uids := routerUIDs(a)
-	waitRouterRead(t, a, ana, uids[0], "DSM1")
-	waitRouterRead(t, a, ana, uids[1], "Mon Five")
-	lifeCommit(t, a, func(c *config.Config) {
-		c.TieLines = []config.TieLine{
-			{ID: groupTie1, Name: "TIE 1", From: config.Ref{Router: uids[0], N: 5}, To: config.Ref{Router: uids[1], N: 11}},
-			{ID: groupTie2, Name: "TIE 2", From: config.Ref{Router: uids[0], N: 6}, To: config.Ref{Router: uids[1], N: 12}},
-		}
-	})
-
-	p := openTieGroupPage(t, b, srv.URL)
-	p.pick("src", simSrcName, "A.11 "+simSrcName)
-	p.add("B3", "B.3 Mon Three")
-	p.add("B4", "B.4 Mon Four")
-	p.pick("dst", "B5", "B.5 Mon Five")
-	p.press()
-	p.question("A → B, for B.3 B.4 B.5")
-	b.waitFor("the split control shows", `!document.getElementById('tiepick-split').hidden`)
-	p.key("d")
-	p.question("A → B, for B.3")
-	b.waitFor("a question of one destination has no split control, and says Next", `document.getElementById('tiepick-split').hidden && document.getElementById('tiepick-take').textContent.startsWith('Next')`)
-	p.choose(groupTie2)
-	b.shot("split")
-	p.key("Enter")
-	p.question("A → B, for B.4")
-	p.choose(groupTie1)
-	p.key("Enter")
-	p.question("A → B, for B.5")
-	p.choose(groupTie1)
-	b.waitFor("the last question opens the tie confirm page", `document.getElementById('tiepick-take').textContent.startsWith('Review')`)
-	p.key("Enter")
-	b.tieConfirm()
-	b.waitFor("the take goes", `document.getElementById('tiepick').hidden && document.getElementById('result').textContent.includes('Success')`)
-	routerTallyHas(t, a, ana, uids[0], 5, simSrc)
-	routerTallyHas(t, a, ana, uids[0], 6, simSrc)
-	routerTallyHas(t, a, ana, uids[1], 2, 12)
-	routerTallyHas(t, a, ana, uids[1], 3, 11)
-	routerTallyHas(t, a, ana, uids[1], 4, 11)
-	b.check()
-}
-
-// Three routers, tie lines A→B and B→C: one source to B.3, B.4, C.3 and C.4 asks exactly two questions. The first is
-// the hop A→B for all four, the second the hop B→C for C.3 and C.4.
-func TestChromeTiePickerGroupsThreeRouters(t *testing.T) {
-	b := startBrowser(t)
-	simA := startSim(t)
-	simB := startSim(t, simNames(t, "src 11 From A", "dst 2 Mon B3", "dst 3 Mon B4", "dst 5 To C"))
-	simC := startSim(t, simNames(t, "src 11 From B", "dst 2 Mon C3", "dst 3 Mon C4"))
+	simB := startSim(t, simNames(t, "src 11 From A", "dst 2 Mon B3", "dst 3 Mon B4", "dst 5 To C1", "dst 6 To C2"))
+	simC := startSim(t, simNames(t, "src 11 From B1", "src 12 From B2", "dst 2 Mon C3", "dst 3 Mon C4"))
 	a := simRoutersApp(t, []string{simA, simB, simC})
 	srv := seamServer(t, a)
 	ana := userKey(t, a, "Ana")
@@ -185,7 +96,8 @@ func TestChromeTiePickerGroupsThreeRouters(t *testing.T) {
 	lifeCommit(t, a, func(c *config.Config) {
 		c.TieLines = []config.TieLine{
 			{ID: groupTie1, Name: "TIE AB", From: config.Ref{Router: uids[0], N: 5}, To: config.Ref{Router: uids[1], N: 11}},
-			{ID: groupTie2, Name: "TIE BC", From: config.Ref{Router: uids[1], N: 5}, To: config.Ref{Router: uids[2], N: 11}},
+			{ID: groupTie2, Name: "TIE BC1", From: config.Ref{Router: uids[1], N: 5}, To: config.Ref{Router: uids[2], N: 11}},
+			{ID: tieBC2, Name: "TIE BC2", From: config.Ref{Router: uids[1], N: 6}, To: config.Ref{Router: uids[2], N: 12}},
 		}
 	})
 
@@ -197,16 +109,28 @@ func TestChromeTiePickerGroupsThreeRouters(t *testing.T) {
 	p.pick("dst", "C4", "C.4 Mon C4")
 	p.press()
 	p.question("A → B, for B.3 B.4 C.3 C.4")
-	b.waitFor("the first question shows one step and says Next", `document.querySelectorAll('#tiepick .sode-tiepick__step').length === 1 && document.getElementById('tiepick-take').textContent.startsWith('Next')`)
+	b.waitFor("the first question lists every destination of the hop, shows one step and says Next", `(() => {
+		const t = document.querySelector('#tiepick .sode-tiepick__end--dst').textContent;
+		return ['B.3', 'B.4', 'C.3', 'C.4'].every((d) => t.includes(d)) && document.querySelectorAll('#tiepick .sode-tiepick__step').length === 1
+			&& document.getElementById('tiepick-take').textContent.startsWith('Next'); })()`)
 	p.choose(groupTie1)
 	b.shot("hop-ab")
 	p.key("Enter")
 	p.question("B → C, for C.3 C.4")
-	b.waitFor("the second question shows the hop B to C and opens the tie confirm page", `(() => {
+	b.waitFor("the second question shows the hop B to C, opens the tie confirm page and has the split control", `(() => {
 		const t = document.querySelector('#tiepick .sode-tiepick__step')?.textContent || '';
-		return document.querySelectorAll('#tiepick .sode-tiepick__step').length === 1 && t.includes('Router B to Router C') && document.getElementById('tiepick-take').textContent.startsWith('Review'); })()`)
-	p.choose(groupTie2)
+		return document.querySelectorAll('#tiepick .sode-tiepick__step').length === 1 && t.includes('Router B to Router C')
+			&& document.getElementById('tiepick-take').textContent.startsWith('Review') && !document.getElementById('tiepick-split').hidden; })()`)
 	b.shot("hop-bc")
+	p.key("d")
+	p.question("B → C, for C.3")
+	b.waitFor("a question of one destination has no split control, and says Next", `document.getElementById('tiepick-split').hidden && document.getElementById('tiepick-take').textContent.startsWith('Next')`)
+	p.choose(tieBC2)
+	b.shot("split")
+	p.key("Enter")
+	p.question("B → C, for C.4")
+	p.choose(groupTie2)
+	b.waitFor("the last question opens the tie confirm page", `document.getElementById('tiepick-take').textContent.startsWith('Review')`)
 	p.key("Enter")
 	b.tieConfirm()
 	b.waitFor("the take goes", `document.getElementById('tiepick').hidden && document.getElementById('result').textContent.includes('Success')`)
@@ -214,8 +138,9 @@ func TestChromeTiePickerGroupsThreeRouters(t *testing.T) {
 	routerTallyHas(t, a, ana, uids[1], 2, 11)
 	routerTallyHas(t, a, ana, uids[1], 3, 11)
 	routerTallyHas(t, a, ana, uids[1], 5, 11)
-	routerTallyHas(t, a, ana, uids[2], 2, 11)
+	routerTallyHas(t, a, ana, uids[1], 6, 11)
+	routerTallyHas(t, a, ana, uids[2], 2, 12)
 	routerTallyHas(t, a, ana, uids[2], 3, 11)
-	b.waitFor("the picker opened two times", `window.sodeOpens === 2`)
+	b.waitFor("the picker opened one time for each question", `window.sodeOpens === 4`)
 	b.check()
 }
