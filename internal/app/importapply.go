@@ -152,7 +152,7 @@ func (a *App) serveImportApply(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, exportMaxUpload+exportReqMax+64<<10)
-	req, b, done, ok := a.readImportParts(w, r, a.stageImport)
+	req, b, done, ok := a.readImportParts(w, r, a.upload(w, r))
 	defer done()
 	if !ok {
 		return

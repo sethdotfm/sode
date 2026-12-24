@@ -130,6 +130,7 @@ type App struct {
 	apiS apiState // apiauth.go
 
 	ownImports ownImportSlots // ownimport.go
+	stageSlot  chan struct{}  // stagelimits.go; one import or restore of Settings at a time
 
 	streams map[*apiStream]struct{} // apistream.go, guarded by mu
 
@@ -238,6 +239,7 @@ func New(cfg config.Config, cfgPath string, hist *logstore.History, sent *logsto
 		now:        time.Now,
 		idleEvery:  defaultIdleEvery,
 	}
+	a.stageSlot = make(chan struct{}, 1)
 	a.userPins, a.pinFirstWait, a.recheckFor = map[string]*pinPool{}, pinFirstWait, recheckFor
 	a.addrPins, a.ownPins = map[string]*pinPool{}, map[string]*pinPool{}
 	a.wsOpen, a.wsPerAddr, a.wsMax = map[string]int{}, wsPerAddrMax, wsTotalMax
