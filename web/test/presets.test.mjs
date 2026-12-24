@@ -171,9 +171,9 @@ test('itemsFromEntries', async () => {
     { src: 1, dst: 6, levels: [1, 2] },
     { src: 2, dst: 7, levels: [3] },
   ];
-  assert.deepEqual(itemsFromEntries(takes), [
-    { src: 1, dsts: [5, 6], levels: [1, 2] },
-    { src: 2, dsts: [7], levels: [3] },
+  assert.deepEqual(itemsFromEntries(takes).items, [
+    { src: 1, dsts: [5, 6], levels: [1, 2], router: '0123456789abcdef' },
+    { src: 2, dsts: [7], levels: [3], router: '0123456789abcdef' },
   ]);
 });
 

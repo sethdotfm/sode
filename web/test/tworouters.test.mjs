@@ -37,7 +37,12 @@ const router = (uid, prefix, levels) => ({
 m.connect();
 sock.onopen();
 sock.onmessage({
-  data: JSON.stringify({ t: 'hello', version: '', cfg: { filterSets: [], presets: [] }, routers: [router('aaa', 'A', 2), router('bbb', 'B', 4)] }),
+  data: JSON.stringify({
+    t: 'hello',
+    version: '',
+    cfg: { filterSets: [], presets: [], tieLines: [{ id: 't1', name: 'TIE 1' }] },
+    routers: [router('aaa', 'A', 2), router('bbb', 'B', 4)],
+  }),
 });
 
 const START = Date.UTC(2026, 0, 1);
@@ -76,4 +81,48 @@ test('Undo all with its External follows puts back the destination of each route
   b.follows = [entry(4, 'bbb', 1, 5, 3, { ext: true, follow: 2 })];
   const { extra } = m.groupUndoPlan({ group: 'g', entries: [b, a] });
   assert.deepEqual(extra.items.map((i) => `${i.groups[0].src.label} to ${i.dst.label}`).sort(), ['A.3 CAM A3 to A.6 MON A6', 'B.4 CAM B4 to B.6 MON B6']);
+});
+
+const picked = (list, keys) => m.pickedEntries(m.indexRows(m.histRows(list)), new Set(keys), false, m.canRedo);
+
+test('Add from History keeps the router of each entry', () => {
+  const list = [entry(3, 'bbb', 1, 5, 0), entry(2, 'aaa', 1, 4, 0), entry(1, 'bbb', 1, 4, 0)];
+  const { items } = m.itemsFromEntries(picked(list, ['e1', 'e2', 'e3']));
+  assert.deepEqual(items, [
+    { src: 1, dsts: [4, 5], levels: [1], router: 'bbb' },
+    { src: 1, dsts: [4], levels: [1], router: 'aaa' },
+  ]);
+  assert.deepEqual(
+    m.saved({ name: 'Show', items }).items.map((it) => [it.src, it.dsts]),
+    [
+      [{ router: 'bbb', n: 1, name: 'CAM B2' }, [4, 5].map((n) => ({ router: 'bbb', n, name: `MON B${n + 1}` }))],
+      [{ router: 'aaa', n: 1, name: 'CAM A2' }, [{ router: 'aaa', n: 4, name: 'MON A5' }]],
+    ],
+  );
+});
+
+const tieTake = (hop) => [
+  entry(9, 'bbb', 2, 5, 0, { group: 't', groupN: 2, origin: { router: 'aaa', n: 1, name: 'CAM A2' }, hops: [{ router: 'aaa', ...hop, entry: 8 }] }),
+  entry(8, 'aaa', 1, 3, 0, { group: 't', groupN: 2, tie: hop.tie }),
+];
+
+test('Add from History of a tie take adds the route from its typed source with its tie lines, and no hop', () => {
+  const want = [{ src: 1, dsts: [5], levels: [1], router: 'aaa', dstRouter: 'bbb', ties: ['t1'] }];
+  assert.deepEqual(m.itemsFromEntries(picked(tieTake({ tie: 't1', tieName: 'TIE 1' }), ['e9'])), { items: want, left: 0 });
+  // A Group holds the hop entry too.
+  const es = tieTake({ tie: 't1', tieName: 'TIE 1' });
+  const index = m.indexRows([{ f: { group: 't', entries: es, shown: es } }]);
+  assert.deepEqual(m.itemsFromEntries(m.pickedEntries(index, new Set(['ft']), false, m.canRedo)).items, want);
+});
+
+test('Add from History leaves out a tie take through a tie line that is not saved', () => {
+  const list = [...tieTake({ tie: 'x', tieName: 'Other route A.4' }), entry(1, 'aaa', 1, 4, 0)];
+  const got = m.itemsFromEntries(picked(list, ['e9', 'e1']));
+  assert.deepEqual(got, { items: [{ src: 1, dsts: [4], levels: [1], router: 'aaa' }], left: 1 });
+});
+
+test('a preset error names each number as its router shows it', () => {
+  const it = (src, router) => ({ src, dsts: [5], levels: [1], router });
+  assert.equal(m.presetProblem({ items: [it(1, 'bbb'), it(2, 'bbb')] }), 'Destination B.6 gets both source B.2 and source B.3 on the same levels.');
+  assert.equal(m.presetProblem({ items: [it(1, 'aaa'), it(2, 'bbb')] }), '');
 });

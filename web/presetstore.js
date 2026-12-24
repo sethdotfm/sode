@@ -1,9 +1,9 @@
 // In memory items are numbers (UI levels, [] = default levels). The hidden id survives a rename, so the strip order names a preset by it.
 
-import { S, on, onMsg, emit, off, search, routerData } from './core.js';
+import { S, on, onMsg, emit, search, routerData, routerOfItem, srcItem, dstItem, numText } from './core.js';
 import { readJSON, writeJSON } from './store.js';
 import { profile, profileName } from './profile.js';
-import { itemNums, itemPlain, itemRefs, newPresetId, storedItemNums, across } from './presetref.js';
+import { itemNums, itemRefs, newPresetId, storedItemNums, across } from './presetref.js';
 import { typedPrefix, prefixOf } from './routerprefix.js';
 
 // Limits the server enforces too (internal/config/presets.go); test/preset_cases.json keeps the
@@ -55,17 +55,20 @@ const PRESET_LISTS = { global: globalPresets, user: userPresets, local: localPre
 export const presetsIn = (scope) => (PRESET_LISTS[scope] || (() => []))();
 export const findPreset = (scope, name) => allPresets().find((s) => s.scope === scope && s.name.toLowerCase() === String(name).toLowerCase());
 
+// A number in an error, as its router shows it.
+const numOf = (item, n, router) => numText(item(n, '', router || ''));
+
 export function presetProblem(s) {
   if (!s.items.length) return 'Add at least one row.';
   if (s.items.length > MAX_ITEMS) return `At most ${MAX_ITEMS} rows.`;
   let total = 0;
   for (const it of s.items) {
     if (it.src < 0) return 'Every row needs a source.';
-    if (it.src > MAX_NUM) return `Source ${it.src + off()} is out of range.`;
+    if (it.src > MAX_NUM) return `Source ${numOf(srcItem, it.src, it.router)} is out of range.`;
     if (!it.dsts.length) return 'Every row needs a destination.';
     if (it.dsts.length > MAX_DSTS) return `At most ${MAX_DSTS} destinations per source.`;
     const d = it.dsts.find((n) => n < 0 || n > MAX_NUM);
-    if (d != null) return `Destination ${d + off()} is out of range.`;
+    if (d != null) return `Destination ${numOf(dstItem, d, it.dstRouter || it.router)} is out of range.`;
     const l = it.levels.find((u) => u < 1 || u > MAX_LEVEL);
     if (l != null) return `Level ${l} must be 1-${MAX_LEVEL}.`;
     const ties = it.ties || [];
@@ -110,7 +113,7 @@ function presetConflict(s) {
       if ((a.src === b.src && (a.router || '') === (b.router || '')) || !clash(a.levels, b.levels) || dstAt(a) !== dstAt(b)) continue;
       const d = a.dsts.find((x) => b.dsts.includes(x));
       if (d != null) {
-        return `Destination ${d + off()} gets both source ${a.src + off()} and source ${b.src + off()} on the same levels.`;
+        return `Destination ${numOf(dstItem, d, dstAt(a))} gets both source ${numOf(srcItem, a.src, a.router)} and source ${numOf(srcItem, b.src, b.router)} on the same levels.`;
       }
     }
   }
@@ -326,15 +329,30 @@ export function fillFrom(preset, has, defaults) {
   return { fill: null, partial: false, many: preset.items.length > 1, missing };
 }
 
+// itemsFromEntries: History entries as preset items { items, left }, one for each source, level set and pair of routers.
+// A tie take goes from its typed source (origin) through its saved tie lines. A preset stores saved tie lines only, so
+// left counts the entries left out for an Other route or a deleted tie line.
 export function itemsFromEntries(entries) {
   const by = new Map();
-  for (const t of entries) {
-    const key = `${t.src}|${t.levels.join(',')}`;
-    if (!by.has(key)) by.set(key, { src: t.src, dsts: [], levels: [...t.levels] });
+  const savedTies = new Set((S.cfg?.tieLines || []).map((t) => t.id));
+  let left = 0;
+  for (const e of entries) {
+    const dstRouter = routerOfItem(e);
+    const src = e.origin ? e.origin.n : e.src;
+    const router = e.origin ? routerOfItem(e.origin) : dstRouter;
+    const crossing = router !== dstRouter;
+    const hops = crossing ? e.hops || [] : [];
+    if (crossing && (!hops.length || hops.some((h) => !savedTies.has(h.tie)))) {
+      left++;
+      continue;
+    }
+    const ties = hops.map((h) => h.tie);
+    const key = [src, router, dstRouter, e.levels.join(','), ties.join(',')].join('|');
+    if (!by.has(key)) by.set(key, { src, dsts: [], levels: [...e.levels], ...(router ? { router } : {}), ...(crossing ? { dstRouter, ties } : {}) });
     const it = by.get(key);
-    if (!it.dsts.includes(t.dst)) it.dsts.push(t.dst);
+    if (!it.dsts.includes(e.dst)) it.dsts.push(e.dst);
   }
-  return [...by.values()].map(itemPlain);
+  return { items: [...by.values()], left };
 }
 
 onMsg('presets', (m) => {
