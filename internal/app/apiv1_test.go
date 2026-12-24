@@ -3,6 +3,7 @@ package app
 import (
 	"encoding/json"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -438,6 +439,56 @@ func TestOpenAPIDocumentsEveryRoute(t *testing.T) {
 				t.Errorf("OpenAPI documents %s %s but no route serves it", m, p)
 			}
 		}
+	}
+}
+
+// Each field of Rights on the wire is in the contract, and both places that send Rights use that schema.
+func TestOpenAPIDocumentsRights(t *testing.T) {
+	a, _ := apiTestApp(t, nil)
+	var doc map[string]any
+	if err := yaml.Unmarshal(apiDo(a, "GET", "/api/v1/openapi.yaml", "", nil).Body.Bytes(), &doc); err != nil {
+		t.Fatal(err)
+	}
+	props := mapOf(dig(doc, "components", "schemas", "Rights", "properties"))
+	wire := map[string]bool{}
+	for f := range reflect.TypeFor[config.Rights]().Fields() {
+		if name, _, _ := strings.Cut(f.Tag.Get("json"), ","); name != "-" {
+			wire[name] = true
+			if props[name] == nil {
+				t.Errorf("the Rights schema lacks %s", name)
+			}
+		}
+	}
+	for name := range props {
+		if !wire[name] {
+			t.Errorf("the Rights schema has %s, which Sode does not send", name)
+		}
+	}
+	uses := 0
+	var walk func(v any)
+	walk = func(v any) {
+		switch v := v.(type) {
+		case map[string]any:
+			for k, x := range v {
+				if k == "clientRights" || k == "rights" {
+					if m := mapOf(x); m["type"] == "object" {
+						uses++
+						if dig(m, "allOf", 0, "$ref") != "#/components/schemas/Rights" {
+							t.Errorf("%s has its own copy of the Rights fields", k)
+						}
+					}
+				}
+				walk(x)
+			}
+		case []any:
+			for _, x := range v {
+				walk(x)
+			}
+		}
+	}
+	walk(doc["components"])
+	if uses != 2 {
+		t.Errorf("%d places use the Rights schema, want clientRights and rights", uses)
 	}
 }
 

@@ -3036,15 +3036,9 @@ components:
         clientRights:
           type: object
           description: |
-            Rights of the panel's API client. An unset list means everything, an empty one
-            nothing. Returned only to a caller who can edit the panel.
-          properties:
-            sources: { type: array, items: { $ref: "#/components/schemas/RightsRef" } }
-            dsts: { type: array, items: { $ref: "#/components/schemas/RightsRef" } }
-            levels: { $ref: "#/components/schemas/RightsLevels" }
-            presets: { type: array, items: { type: string }, description: Preset ids }
-            tieLines: { type: boolean, description: "The Use tie lines right: send a route across routers. Unset is on" }
-            visibility: { type: string, enum: [readonly, hidden] }
+            Rights of the panel's API client. Returned only to a caller who can edit the panel.
+          allOf:
+            - $ref: "#/components/schemas/Rights"
     PanelTemplateIn:
       type: object
       required: [name, scope]
@@ -3259,12 +3253,8 @@ components:
               description: |
                 The calling key's own Rights, so a panel page can refuse a route before arming
                 a take. Only on `GET /panels/{id}`. The server enforces them regardless.
-              properties:
-                sources: { type: array, items: { $ref: "#/components/schemas/RightsRef" } }
-                dsts: { type: array, items: { $ref: "#/components/schemas/RightsRef" } }
-                levels: { $ref: "#/components/schemas/RightsLevels" }
-                presets: { type: array, items: { type: string }, description: Preset ids }
-                visibility: { type: string, enum: [readonly, hidden] }
+              allOf:
+                - $ref: "#/components/schemas/Rights"
     PushStopped:
       allOf:
         - { $ref: "#/components/schemas/Error" }
@@ -3561,6 +3551,23 @@ components:
         router: { type: string, description: The router UID }
         n: { type: integer, description: "Sode's number, 0-based" }
         name: { type: string, description: The router's name for it when the item was saved }
+    Rights:
+      type: object
+      description: |
+        With `sources` and `allSourcesOn` both unset, every source is allowed. The same goes for `dsts` and
+        `allDstsOn`. Else the limit is for each router. A router with no entry in the list and no UID there
+        has no item allowed. That is also so for a router added later. Unset `presets` means every preset, and an
+        empty list means none.
+      properties:
+        sources: { type: array, items: { $ref: "#/components/schemas/RightsRef" } }
+        dsts: { type: array, items: { $ref: "#/components/schemas/RightsRef" } }
+        allSourcesOn: { type: array, items: { type: string }, description: "Router UIDs where every source is allowed, beside the list `sources`" }
+        allDstsOn: { type: array, items: { type: string }, description: "Router UIDs where every destination is allowed, beside the list `dsts`" }
+        levels: { $ref: "#/components/schemas/RightsLevels" }
+        presets: { type: array, items: { type: string }, description: Preset ids }
+        protect: { type: boolean, description: "The Protect right: set and free Sode's Protects on the destinations and levels that the Rights allow. Unset, the Role decides for a user and the Guest role for Guest. Unset is off for an API client" }
+        tieLines: { type: boolean, description: "The Use tie lines right: send a route across routers. Unset is on" }
+        visibility: { type: string, enum: [readonly, hidden] }
     RightsLevels:
       description: |
         Rights levels: UI levels from 1, under the UID of their router. A router the object does not name is not
