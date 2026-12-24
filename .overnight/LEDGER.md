@@ -35,4 +35,4 @@
 - Conflicts: panels in docs/api.md (one table row, both texts joined) and internal/app/panelclient.go (two imports, both kept).
 - rights and ci merged with no conflicts, before stores (a change of the plan order, to start the seam probes early). One stale sentence in docs/panels-design.md removed.
 - CI at 2fa87f27 (seven streams): green, no flaky warning.
-- To merge: stores.
+- stores merged locally at its built state; conflicts: the routerKeys comment in internal/app/importrouters.go (both named) and the import list in web/test/importrules.test.mjs (minus one export that ci removed). Vet, staticcheck, short Go, Node 2288, Prettier and ESLint pass. Its part 2 review fixes come next.
