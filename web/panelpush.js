@@ -137,7 +137,7 @@ export function openPush(panel, ctx) {
   const restoreSel = el('select', 'bl-select');
   restoreSel.setAttribute('aria-label', 'Panel to restore');
   restoreSel.append(...everyone.map((p) => opt(p.id, p.name + ownerNote(p, ctx.me))));
-  const cpList = el('div', 'sode-ov__people');
+  const cpList = el('div', { class: 'sode-ov__people', 'data-still-list': '' });
   const restoreTab = el(
     'div',
     'sode-ov__tabbody',
@@ -293,6 +293,7 @@ export function openPush(panel, ctx) {
   cpList.addEventListener('click', (e) => {
     const b = e.target.closest('[data-cp]');
     if (!b) return;
+    guardNext(e); // the new list has another Restore at this place
     run(async () => {
       const name = everyone.find((p) => p.id === restoreId)?.name || restoreId;
       await post(ctx.api, `api/v1/panels/${restoreId}/checkpoints/${b.dataset.cp}/restore`);
