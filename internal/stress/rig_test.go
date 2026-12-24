@@ -71,8 +71,10 @@ type rig struct {
 	ids     atomic.Int64 // of requests and Idempotency-Keys, never used again
 }
 
+// nextPort is where freePort looks next. The start is by PID, so two runs on one machine do not ask for one port.
+var nextPort = 18140 + os.Getpid()%60
+
 // freePort gives a free port of this test's own range.
-var nextPort = 18140
 
 func freePort(t *testing.T) string {
 	t.Helper()
