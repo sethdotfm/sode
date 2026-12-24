@@ -698,6 +698,11 @@
   flex-direction: column;
   gap: var(--bl-space-4);
 }
+/* The body's gap parts the routers' boxes. */
+.sode__rights-router {
+  margin: 0;
+  min-width: 0;
+}
 .sode__rights-list {
   display: flex;
   flex-direction: column;

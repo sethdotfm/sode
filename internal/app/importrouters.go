@@ -34,11 +34,23 @@ func (m routerMap) unmapped(uid string) bool {
 }
 
 // routerKeys visits each router UID in the file that is not a reference with a number. These are the keys of Rights
-// levels and panel level subsets (`settings.levels`), and the router of a cell with no number. Also Settings
+// levels and panel level subsets (`settings.levels`), and the router of a cell with no number. Also the routers of Rights
+// `allSourcesOn` and `allDstsOn`, Settings
 // hiddenDstsRouter and the router of This browser's filter sets. References with a number go through refWalk. fn answers the UID to put there; false drops
-// a level list and blanks the others. item has the form of refWalk's.
+// a level list and a Rights router, and blanks the others. item has the form of refWalk's.
 func routerKeys(b *exportBundle, fn func(item, uid string) (string, bool)) {
 	rights := func(item string, r *config.Rights) {
+		// Tidy first: it puts a list beside allSourcesOn, so Rights that lose their last router allow nothing.
+		*r = r.Tidy()
+		for _, l := range []*[]string{&r.AllSourcesOn, &r.AllDstsOn} {
+			var to []string
+			for _, uid := range *l {
+				if u, keep := fn(item, uid); keep {
+					to = append(to, u)
+				}
+			}
+			*l = to
+		}
 		if r.Levels == nil {
 			return
 		}

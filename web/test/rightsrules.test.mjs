@@ -15,6 +15,9 @@ import {
   newEntry,
 } from '../rightsrules.js';
 
+// One router whose items show from 1, before a hello gave its UID.
+const ONE = [{ uid: '', name: 'Router A', off: 1, levels: 4 }];
+
 test('allowed: a missing list means all, an empty one means none', () => {
   assert.equal(allowed(null, 'dsts', 4), true);
   assert.equal(allowed({}, 'dsts', 4), true);
@@ -39,22 +42,22 @@ test('parseNames takes one preset name per line', () => {
 });
 
 test('the editor keeps All and Only these apart, so an empty list is not All', () => {
-  const none = draftOf({ dsts: [] }, 1);
-  assert.equal(none.dsts.all, false);
-  assert.deepEqual(rightsOf(none, 1, 4), { rights: { dsts: [] } });
-  const all = draftOf({}, 1);
-  assert.equal(all.dsts.all, true);
-  assert.deepEqual(rightsOf(all, 1, 4), { rights: {} });
+  const none = draftOf({ dsts: [] }, ONE);
+  assert.equal(none.byRouter[0].dsts.all, false);
+  assert.deepEqual(rightsOf(none), { rights: { dsts: [] } });
+  const all = draftOf({}, ONE);
+  assert.equal(all.byRouter[0].dsts.all, true);
+  assert.deepEqual(rightsOf(all), { rights: {} });
 });
 
 test('rightsOf builds the wire shape and reports the first bad list', () => {
-  const d = draftOf({ sources: [0, 1], levels: [1, 2], presets: ['Wall'], visibility: 'hidden' }, 1);
-  assert.deepEqual(rightsOf(d, 1, 4), { rights: { sources: [{ n: 0 }, { n: 1 }], levels: [1, 2], presets: ['Wall'], visibility: 'hidden' } });
-  d.levels.text = '1, 9';
-  assert.match(rightsOf(d, 1, 4).error, /level/i);
-  d.levels.text = '1';
-  d.sources.text = 'x';
-  assert.match(rightsOf(d, 1, 4).error, /source/i);
+  const d = draftOf({ sources: [0, 1], levels: [1, 2], presets: ['Wall'], visibility: 'hidden' }, ONE);
+  assert.deepEqual(rightsOf(d), { rights: { sources: [{ n: 0 }, { n: 1 }], levels: [1, 2], presets: ['Wall'], visibility: 'hidden' } });
+  d.byRouter[0].levels.text = '1, 9';
+  assert.match(rightsOf(d).error, /level/i);
+  d.byRouter[0].levels.text = '1';
+  d.byRouter[0].sources.text = 'x';
+  assert.match(rightsOf(d).error, /source/i);
 });
 
 test('planOutside names the first route the rights refuse, with shown numbers', () => {
@@ -89,7 +92,7 @@ test('Edit user rights jumps to the Rights tab with that row selected, even afte
 });
 
 const ent = (rights, extra, dirty = []) => {
-  const e = newEntry(rights, 1, extra);
+  const e = newEntry(rights, ONE, extra);
   for (const d of dirty) e.dirty.add(d);
   return e;
 };
@@ -110,8 +113,6 @@ test('accessReq sends untouched rights as they were loaded, and nothing for a ro
       { rid: 5, name: 'PanelsBot', scopes: ['take'] },
       { rid: 6, name: 'Fresh', scopes: [] },
     ],
-    off: 1,
-    levels: 4,
   });
   assert.deepEqual(r.users, [{ rights: { dsts: [] }, noAutoLock: true }, {}]);
   assert.deepEqual(r.apiClients, [
@@ -124,31 +125,31 @@ test('accessReq sends untouched rights as they were loaded, and nothing for a ro
 
 test('accessReq sends No auto-lock only once edited', () => {
   const entries = new Map([['user:1', ent({}, { noAutoLock: true })]]);
-  const r = accessReq({ entries, users: [{ rid: 1, name: 'Ana' }], clients: [], off: 1, levels: 4 });
+  const r = accessReq({ entries, users: [{ rid: 1, name: 'Ana' }], clients: [] });
   assert.deepEqual(r.users, [{ rights: {} }]);
 });
 
 test('accessReq reads an edited draft, and names the user whose rights are wrong', () => {
   const edited = ent({}, {}, ['rights']);
-  edited.draft.dsts = { all: false, text: '3, 5-6' };
+  edited.draft.byRouter[0].dsts = { all: false, text: '3, 5-6' };
   const entries = new Map([['user:1', edited]]);
-  const ok = accessReq({ entries, users: [{ rid: 1, name: 'Ana' }], clients: [], off: 1, levels: 4 });
+  const ok = accessReq({ entries, users: [{ rid: 1, name: 'Ana' }], clients: [] });
   assert.deepEqual(ok.users, [{ rights: { dsts: [{ n: 2 }, { n: 4 }, { n: 5 }] } }]);
   assert.equal('guestRights' in ok, false, 'no guest entry: the server keeps the saved one');
-  edited.draft.dsts.text = 'x';
-  assert.match(accessReq({ entries, users: [{ rid: 1, name: 'Ana' }], clients: [], off: 1, levels: 4 }).error, /^Ana: Destinations/);
+  edited.draft.byRouter[0].dsts.text = 'x';
+  assert.match(accessReq({ entries, users: [{ rid: 1, name: 'Ana' }], clients: [] }).error, /^Ana: Destinations/);
 });
 
 test('the Protect right: unset stays unset, Yes and No go back as true and false', () => {
-  assert.equal(draftOf({}, 1).protect, '');
-  assert.deepEqual(rightsOf(draftOf({ protect: true }, 1), 1, 4), { rights: { protect: true } });
-  assert.deepEqual(rightsOf(draftOf({ protect: false }, 1), 1, 4), { rights: { protect: false } });
-  assert.deepEqual(rightsOf(draftOf({}, 1), 1, 4), { rights: {} });
+  assert.equal(draftOf({}, ONE).protect, '');
+  assert.deepEqual(rightsOf(draftOf({ protect: true }, ONE)), { rights: { protect: true } });
+  assert.deepEqual(rightsOf(draftOf({ protect: false }, ONE)), { rights: { protect: false } });
+  assert.deepEqual(rightsOf(draftOf({}, ONE)), { rights: {} });
 });
 
 test('the Use tie lines right: unset and on show Yes and go back unset, off goes back as false', () => {
-  assert.equal(draftOf({}, 1).tieLines, true);
-  assert.equal(draftOf({ tieLines: true }, 1).tieLines, true);
-  assert.deepEqual(rightsOf(draftOf({ tieLines: true }, 1), 1, 4), { rights: {} });
-  assert.deepEqual(rightsOf(draftOf({ tieLines: false }, 1), 1, 4), { rights: { tieLines: false } });
+  assert.equal(draftOf({}, ONE).tieLines, true);
+  assert.equal(draftOf({ tieLines: true }, ONE).tieLines, true);
+  assert.deepEqual(rightsOf(draftOf({ tieLines: true }, ONE)), { rights: {} });
+  assert.deepEqual(rightsOf(draftOf({ tieLines: false }, ONE)), { rights: { tieLines: false } });
 });

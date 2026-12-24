@@ -1894,6 +1894,10 @@ body {
   flex-direction: column;
   gap: var(--bl-space-7);
 }
+.sode-side__router {
+  margin: 0;
+  min-width: 0;
+}
 /* Bootstrap's legend is a large float; Show reads as the other labels of the form. */
 #ed-cell-show > legend {
   float: none;

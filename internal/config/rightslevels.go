@@ -98,7 +98,7 @@ func (m RouterLevels) intersect(o RouterLevels) RouterLevels {
 	out := m.Clone()
 	for uid, ol := range o {
 		if l, ok := out[uid]; ok {
-			out[uid] = *intersectBy(&l, &ol, eq[int])
+			out[uid] = *intersectLists(&l, &ol)
 		} else {
 			out[uid] = nonNil(slices.Clone(ol))
 		}

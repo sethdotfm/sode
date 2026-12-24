@@ -1,20 +1,16 @@
 // The server decides who is allowed to set up a client (ADR 0006): a Trusted user, within their own Rights.
-import { $, el, on, routerData } from './core.js';
+import { $, el, on } from './core.js';
 import { sessionFetch, jsonCall } from './sessionkey.js';
 import { check, segmented } from './formbits.js';
 import { openShare } from './panelshare.js';
 import { shareLabel, hasClient, isPublic, actsSavedNote, actsSwitch, PUBLIC_WARNING } from './panelsrules.js';
 import { confirmBox } from './confirmbox.js';
 import { guardActs } from './actsguard.js';
-import { draftOf, rightsOf } from './rightsrules.js';
+import { NUMBERED, draftOf, rightsOf } from './rightsrules.js';
+import { rightsRouters } from './rightsrouters.js';
 import { rightsRows } from './sidebarrules.js';
 
-const LISTS = [
-  ['sources', 'Sources', '1-8, 12'],
-  ['dsts', 'Destinations', '1-8, 12'],
-  ['levels', 'Levels', '1, 2'],
-  ['presets', 'Presets', 'One name per line'],
-];
+const EXAMPLES = { sources: '1-8, 12', dsts: '1-8, 12', levels: '1, 2' };
 
 // The signed-in user, so the owner's own panel reads "Only you", as on the panels list.
 let me = '';
@@ -24,8 +20,7 @@ on('access', (a) => {
 
 const api = jsonCall(sessionFetch, { failed: (s) => `Sode answered ${s}` });
 
-// offset is the router's numberOffset and levelCount how many levels exist, for typing Rights lists.
-export function createAccessTab(ed, ctx) {
+export function createAccessTab(ed) {
   const node = el('div', 'sode-side__tab');
   const acts = segmented(
     'ed-acts',
@@ -89,22 +84,30 @@ export function createAccessTab(ed, ctx) {
   const limit = check('Limit the Rights of this panel', { id: 'ed-limit' });
   const note = el('p', 'bl-hint sode__hint');
   note.setAttribute('role', 'status');
-  const lists = LISTS.map(([kind, name, hint]) => {
-    const all = check(`Only some ${name}`, { id: `ed-rl-${kind}` });
+  let draft = null;
+  let lists = []; // the shown lists, each with its part of the draft: { part, only, text, node }
+  // router: its router with two or more, else null.
+  function listField(part, kind, name, hint, router) {
+    const all = check(`Only some ${name}`, { id: `ed-rl-${kind}${router ? `-${router.uid}` : ''}`, checked: !part.all });
     const text = el(kind === 'presets' ? 'textarea' : 'input', 'bl-input');
-    text.setAttribute('aria-label', `${name} allowed`);
+    text.setAttribute('aria-label', router ? `${router.name}: ${name} allowed` : `${name} allowed`);
     text.placeholder = hint;
+    text.value = part.text;
     if (kind === 'presets') text.rows = 3;
-    return { kind, only: all.input, text, node: el('div', 'sode__field', all.label, text) };
-  });
-  let draft = draftOf(null, 0);
+    const l = { part, only: all.input, text, node: el('div', 'sode__field', all.label, text) };
+    l.only.addEventListener('change', sendRights);
+    l.text.addEventListener('input', sendRights);
+    lists.push(l);
+    return l.node;
+  }
   // Rights name presets by id; this list gives the names to type.
   let presets = [];
   api('api/v1/presets')
     .then((r) => (presets = r?.presets || []))
     .catch(() => {});
   const hidden = check('Hide what the client is not allowed to use', { id: 'ed-rl-hidden' });
-  const limits = el('div', 'sode-side__form', ...lists.map((l) => l.node), hidden.label);
+  const limitLists = el('div', 'sode-side__form');
+  const limits = el('div', 'sode-side__form', limitLists, hidden.label);
   limits.hidden = true;
   clientBox.append(current, table, limit.label, limits, note);
 
@@ -119,20 +122,16 @@ export function createAccessTab(ed, ctx) {
 
   // Typing a list sends the Rights as written. A bad list keeps the last good Rights and says why.
   function sendRights() {
-    for (const l of lists) draft[l.kind] = { ...draft[l.kind], all: !l.only.checked, text: l.text.value };
+    for (const l of lists) Object.assign(l.part, { all: !l.only.checked, text: l.text.value });
     draft.visibility = hidden.input.checked ? 'hidden' : 'readonly';
-    const r = rightsOf(draft, ctx.offset(), ctx.levelCount() || 99, presets);
+    const r = rightsOf(draft, presets);
     note.textContent = r.error || '';
     if (!r.error) ed.setFields({ clientRights: r.rights });
-  }
-  for (const l of lists) {
-    l.only.addEventListener('change', sendRights);
-    l.text.addEventListener('input', sendRights);
   }
   hidden.input.addEventListener('change', sendRights);
   limit.input.addEventListener('change', () => {
     if (limit.input.checked) {
-      draft = draftOf(ed.panel()?.clientRights, ctx.offset(), presets, routerData('').uid);
+      draft = draftOf(ed.panel()?.clientRights, rightsRouters(), presets);
       fill();
       sendRights();
     } else {
@@ -140,10 +139,14 @@ export function createAccessTab(ed, ctx) {
     }
   });
   function fill() {
-    for (const l of lists) {
-      l.only.checked = !draft[l.kind].all;
-      l.text.value = draft[l.kind].text;
-    }
+    lists = [];
+    const many = draft.byRouter.length > 1;
+    const nodes = draft.byRouter.flatMap((b) => {
+      const own = NUMBERED.map(([kind, name]) => listField(b[kind], kind, name, EXAMPLES[kind], many ? b.router : null));
+      if (!many) return own;
+      return [el('fieldset', 'bl-fieldset sode-side__router', el('legend', null, b.router.name), el('div', 'sode-side__form', ...own))];
+    });
+    limitLists.replaceChildren(...nodes, listField(draft.presets, 'presets', 'Presets', 'One name per line'));
     hidden.input.checked = draft.visibility === 'hidden';
   }
 
@@ -170,7 +173,7 @@ export function createAccessTab(ed, ctx) {
           : 'Saving the panel makes its client, with your own Rights unless you limit them below.';
         table.hidden = !had;
         if (had) {
-          const rows = rightsRows(f.clientRights || p.clientRights);
+          const rows = rightsRows(f.clientRights || p.clientRights, rightsRouters());
           table.replaceChildren(...rows.map(([k, v]) => el('div', 'bl-kv__item', el('dt', 'bl-kv__key', k), el('dd', 'bl-kv__val', v))));
         }
         limit.input.disabled = ro;

@@ -1,7 +1,6 @@
 package app
 
 import (
-	"strconv"
 	"strings"
 
 	"github.com/sethdotfm/sode/internal/config"
@@ -19,28 +18,40 @@ func everyRights(c *config.Config) []*config.Rights {
 }
 
 // Browsers and API callers send {n} with no name. With no router name the stored name stays, so a save while the router is
-// away keeps it. Only names of the first router are filled, since the first unit holds them. nextRuntime runs
-// requestRouters first, so no reference of c is blank. Keep in step with namePresets.
+// away keeps it. Each router fills the names of its own items. nextRuntime runs requestRouters first, so no reference of
+// c is blank. Keep in step with namePresets.
 func (a *App) nameRights(c *config.Config, old config.Config) {
-	was := map[string]string{}
+	type item struct {
+		kind string
+		key  refKey
+	}
+	was := map[item]string{}
 	note := config.RefWalk{Fn: func(kind string, f config.Ref) []config.Ref {
-		if f.Name != "" && f.Router == old.DefaultRouter().UID {
-			was[kind+strconv.Itoa(f.N)] = f.Name
+		if f.Name != "" {
+			was[item{kind, keyOf(f)}] = f.Name
 		}
 		return nil
 	}}
 	for _, r := range everyRights(&old) {
 		note.Rights(r)
 	}
-	first := a.firstUnit()
+	units := map[string]*routerUnit{}
+	for _, rc := range c.Routers {
+		if u, ok := a.unitOfRouter(*c, rc.UID); ok {
+			units[rc.UID] = u
+		}
+	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	fill := config.RefWalk{Fn: func(kind string, f config.Ref) []config.Ref {
-		if f.Name != "" || f.Router != c.DefaultRouter().UID {
+		if f.Name != "" {
 			return nil
 		}
-		if f.Name = sideNames(kind, first.router.srcNames, first.router.dstNames)[f.N]; strings.TrimSpace(f.Name) == "" {
-			f.Name = was[kind+strconv.Itoa(f.N)]
+		if u := units[f.Router]; u != nil {
+			f.Name = sideNames(kind, u.router.srcNames, u.router.dstNames)[f.N]
+		}
+		if strings.TrimSpace(f.Name) == "" {
+			f.Name = was[item{kind, keyOf(f)}]
 		}
 		return []config.Ref{f}
 	}}

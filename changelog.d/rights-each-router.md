@@ -1,0 +1,1 @@
+- Rights limit sources, destinations and levels for each router. With two or more routers, the Rights tab and the panel editor show each router by name. A change to one router never changes another.

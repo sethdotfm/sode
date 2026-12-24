@@ -487,6 +487,14 @@ func toPrefixes(n *yaml.Node, prefix map[string]string, one bool, used map[strin
 				}
 			}
 		}
+		// Rights allSourcesOn and allDstsOn list router UIDs, which stay UIDs as the keys of levels do.
+		if (k.Value == "allSourcesOn" || k.Value == "allDstsOn") && v.Kind == yaml.SequenceNode {
+			for _, x := range v.Content {
+				if _, ok := prefix[x.Value]; ok {
+					used[x.Value] = true
+				}
+			}
+		}
 		toPrefixes(v, prefix, one, used)
 		i += 2
 	}

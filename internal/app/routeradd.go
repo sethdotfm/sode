@@ -168,6 +168,9 @@ func dropRouter(c *config.Config, uid string) {
 	for _, r := range everyRights(c) {
 		*r = r.Clone()
 		gone.Rights(r)
+		// A list stays when its last entry goes: with no list, every item would be allowed.
+		isGone := func(u string) bool { return u == uid }
+		r.AllSourcesOn, r.AllDstsOn = slices.DeleteFunc(r.AllSourcesOn, isGone), slices.DeleteFunc(r.AllDstsOn, isGone)
 		delete(r.Levels, uid)
 		if len(r.Levels) == 0 {
 			r.Levels = nil

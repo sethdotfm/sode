@@ -1,11 +1,14 @@
-// Rights rules, pure (only pure imports) so Node tests them. Rights on the wire: {sources, dsts, levels, presets, protect,
-// tieLines, visibility}.
+// Rights rules, pure (only pure imports) so Node tests them. Rights on the wire: {sources, allSourcesOn, dsts, allDstsOn,
+// levels, presets, protect, tieLines, visibility}.
 // A missing list means all and [] means none. Sources and dsts are router references {router, n, name}.
 // n is the router's own number, with no numberOffset, as in plan items' .n. The editor sends {n, router}, never a bare
 // number, and the server fills the name. It names the router also with one router: with two or more, the server
 // refuses an item with no router.
+// allSourcesOn and allDstsOn are the UIDs of the routers where every item is allowed beside the list. A router that is
+// not in them and has no entry in the list has no item allowed.
 // Levels are UI levels 1..N by router UID (routerlevels.js). Presets are preset ids. Keep in step with config.Rights.
 import { levelsOn, putLevels } from './routerlevels.js';
+import { placeOf } from './routerids.js';
 
 // refN: a list entry's router number. Tests and plans pass plain numbers.
 export const refN = (x) => (x && typeof x === 'object' ? x.n : x);
@@ -15,9 +18,18 @@ export const refN = (x) => (x && typeof x === 'object' ? x.n : x);
 // of router; a router the levels do not name is not limited.
 const sameRouter = (x, router) => !router || !x || typeof x !== 'object' || !x.router || x.router === router;
 
+const ALL_ON = { sources: 'allSourcesOn', dsts: 'allDstsOn' };
+const allOn = (rights, kind) => rights?.[ALL_ON[kind]] || [];
+// limited: the sources or destinations have a limit on some router.
+const limited = (rights, kind) => Array.isArray(rights?.[kind]) || allOn(rights, kind).length > 0;
+
+// rightsIn (routerids.js) gives places in allSourcesOn, not UIDs. v is then an item number, which has its place.
+const onAll = (rights, kind, v, router) => allOn(rights, kind).some((r) => (typeof r === 'number' ? placeOf(v) === r : !router || r === router));
+
 export const allowed = (rights, kind, v, router) => {
   const list = kind === 'levels' ? levelsOn(rights?.levels, router) : rights?.[kind];
-  return !rights || !Array.isArray(list) || list.some((x) => refN(x) === v && sameRouter(x, router));
+  if (Array.isArray(list) && list.some((x) => refN(x) === v && sameRouter(x, router))) return true;
+  return kind in ALL_ON ? !limited(rights, kind) || onAll(rights, kind, v, router) : !Array.isArray(list);
 };
 
 // The reason the server would refuse the plan whole, or ''. Same order and words as outsideRights in
@@ -74,17 +86,21 @@ export const parseNames = (text) => [
   ),
 ];
 
-const NUMBERED = [
+// [key, name, shifted]: each router has these three. shifted: the numbers show with the router's numberOffset.
+export const NUMBERED = [
   ['sources', 'Sources', true],
   ['dsts', 'Destinations', true],
   ['levels', 'Levels', false],
 ];
 
+const NO_ROUTERS = [{ uid: '', name: '', off: 0, levels: 0 }];
+
 // presets: [{id, name}] the editor can name. The draft shows names. An id it cannot name stays in keep
 // and goes back on save: a deleted preset, or one it does not list.
-// router: the UID of the router whose levels, sources and destinations the lists edit (the first router). Those of
-// other routers stay in d.levels.kept and d[kind].kept, and go back on save.
-export function draftOf(rights, off, presets = [], router = '') {
+// routers: [{uid, name, off, levels}], every router (rightsRouters). byRouter has each one's own {all, text} for the
+// sources, destinations and levels, so an edit of one router never changes another. loaded is the Rights it came from:
+// what they say about a router that is not in routers goes back on save.
+export function draftOf(rights, routers = NO_ROUTERS, presets = []) {
   const r = rights || {};
   // protect: '' leaves the Protect right unset (a user's Role decides; off for an API client and Guest).
   // tieLines: the Use tie lines right. Unset is on, so only off goes on the wire.
@@ -92,14 +108,22 @@ export function draftOf(rights, off, presets = [], router = '') {
     visibility: r.visibility === 'hidden' ? 'hidden' : 'readonly',
     protect: r.protect === true ? 'yes' : r.protect === false ? 'no' : '',
     tieLines: r.tieLines !== false,
+    loaded: r,
   };
-  for (const [kind, , shifted] of NUMBERED) {
-    const list = kind === 'levels' ? levelsOn(r.levels, router) : r[kind];
-    const mine = Array.isArray(list) ? list.filter((x) => sameRouter(x, router)) : [];
-    d[kind] = { all: !Array.isArray(list), text: Array.isArray(list) ? listText(mine, shifted ? off : 0) : '' };
-    if (kind !== 'levels') d[kind].kept = Array.isArray(list) ? list.filter((x) => !sameRouter(x, router)) : [];
-  }
-  Object.assign(d.levels, { router, kept: r.levels ?? null });
+  const refs = (kind, router) => {
+    if (!limited(r, kind) || allOn(r, kind).includes(router.uid)) return { all: true, text: '' };
+    return {
+      all: false,
+      text: listText(
+        (r[kind] || []).filter((x) => sameRouter(x, router.uid)),
+        router.off,
+      ),
+    };
+  };
+  d.byRouter = routers.map((router) => {
+    const lv = levelsOn(r.levels, router.uid);
+    return { router, sources: refs('sources', router), dsts: refs('dsts', router), levels: { all: !lv, text: lv ? listText(lv, 0) : '' } };
+  });
   const ids = Array.isArray(r.presets) ? r.presets : [];
   const nameOf = new Map(presets.map((p) => [p.id, p.name]));
   d.presets = {
@@ -124,18 +148,49 @@ function presetIds(text, keep, presets) {
   return { ids: [...out, ...(keep || []).filter((id) => !out.includes(id))] };
 }
 
-// {rights} for the wire, or {error} naming the first bad list. levels: how many exist.
-export function rightsOf(d, off, levels, presets = []) {
+// The sources or destinations of the draft for the wire, or null for no limit. lists: the numbers typed for each router.
+// All on every router is no limit, so it holds for a router added later too. The exception is Rights that loaded as
+// All on each router by name. They stay so, since a save of another field must not make them wider.
+function refsOf(d, kind, lists) {
+  const known = new Set(d.byRouter.map((b) => b.router.uid));
+  const loaded = (Array.isArray(d.loaded[kind]) ? d.loaded[kind] : []).filter((x) => x?.router);
+  const kept = loaded.filter((x) => !known.has(x.router));
+  const on = allOn(d.loaded, kind);
+  const keptOn = on.filter((uid) => !known.has(uid));
+  const every = d.byRouter.every((b) => b[kind].all);
+  const wasByName = limited(d.loaded, kind) && [...known].every((uid) => on.includes(uid));
+  if (every && !kept.length && !keptOn.length && !wasByName) return null;
+  return {
+    list: [...d.byRouter.flatMap(({ router }, i) => (lists[i] || []).map((n) => (router.uid ? { n, router: router.uid } : { n }))), ...kept],
+    on: [...d.byRouter.filter((b) => b[kind].all).map((b) => b.router.uid), ...keptOn],
+  };
+}
+
+// {rights} for the wire, or {error} naming the first bad list, with its router when there are two or more.
+export function rightsOf(d, presets = []) {
   const rights = {};
-  for (const [kind, name, shifted] of NUMBERED) {
-    if (d[kind].all) continue;
-    const p = parseList(d[kind].text, shifted ? off : 0);
-    if (p.error) return { error: `${name}: ${p.error}` };
-    if (kind === 'levels' && p.list.some((u) => u < 1 || u > levels)) return { error: `Levels: use 1-${levels}` };
-    if (kind !== 'levels') rights[kind] = [...p.list.map((n) => (d.levels.router ? { n, router: d.levels.router } : { n })), ...(d[kind].kept || [])];
+  let levels = d.loaded.levels ?? null;
+  const typed = { sources: [], dsts: [] };
+  for (const b of d.byRouter) {
+    const { uid, name: routerName, off } = b.router;
+    const at = d.byRouter.length > 1 ? `${routerName}, ` : '';
+    for (const [kind, name, shifted] of NUMBERED) {
+      const p = b[kind].all ? { list: null } : parseList(b[kind].text, shifted ? off : 0);
+      if (p.error) return { error: `${at}${name}: ${p.error}` };
+      if (kind !== 'levels') typed[kind].push(p.list);
+      else {
+        const max = b.router.levels || 99;
+        if (p.list?.some((u) => u < 1 || u > max)) return { error: `${at}Levels: use 1-${max}` };
+        levels = putLevels(levels, uid, p.list);
+      }
+    }
   }
-  const lv = d.levels.all ? putLevels(d.levels.kept, d.levels.router, null) : putLevels(d.levels.kept, d.levels.router, parseList(d.levels.text, 0).list);
-  if (lv) rights.levels = lv;
+  for (const kind of ['sources', 'dsts']) {
+    const r = refsOf(d, kind, typed[kind]);
+    if (r) rights[kind] = r.list;
+    if (r?.on.length) rights[ALL_ON[kind]] = r.on;
+  }
+  if (levels) rights.levels = levels;
   if (!d.presets.all) {
     const p = presetIds(d.presets.text, d.presets.keep, presets);
     if (p.error) return p;
@@ -160,39 +215,39 @@ export const rightsTab = (id) => ({ tab: 'rights', pick: `user:${id}` });
 // orig.rights is undefined for a row that never loaded. Untouched fields go back as loaded, so a save
 // never rewrites rights through the editor's text (and a number offset change cannot shift them).
 // presets: the [{id, name}] this entry can name, kept for the save.
-// router: as in draftOf.
-export const newEntry = (rights, off, extra = {}, presets = [], router = '') => ({
+// routers: as in draftOf.
+export const newEntry = (rights, routers, extra = {}, presets = []) => ({
   orig: { rights, ...extra },
-  draft: { ...draftOf(rights, off, presets, router), ...extra },
+  draft: { ...draftOf(rights, routers, presets), ...extra },
   dirty: new Set(),
   presets,
 });
 
-function entryRights(e, off, levels) {
+function entryRights(e) {
   if (!e) return {};
   if (!e.dirty.has('rights')) return e.orig.rights ? { rights: e.orig.rights } : {};
-  return rightsOf(e.draft, off, levels, e.presets);
+  return rightsOf(e.draft, e.presets);
 }
 
 // The rights part of a `users` save: {users: [{rights?, noAutoLock?}] in row order, apiClients,
 // guestRights?} or {error}. A missing field tells the server to keep what it has.
 // No auto-lock goes only after an edit. Keyless scopes save with the API settings (apirules.js).
-export function accessReq({ entries, users, clients, off, levels }) {
+export function accessReq({ entries, users, clients }) {
   const out = { users: [], apiClients: [] };
   for (const u of users) {
     const e = entries.get(`user:${u.rid}`);
-    const r = entryRights(e, off, levels);
+    const r = entryRights(e);
     if (r.error) return { error: `${u.name}: ${r.error}` };
     out.users.push({ ...(r.rights ? { rights: r.rights } : {}), ...(e?.dirty.has('noAutoLock') ? { noAutoLock: e.draft.noAutoLock } : {}) });
   }
   for (const c of clients) {
-    const r = entryRights(entries.get(`client:${c.rid}`), off, levels);
+    const r = entryRights(entries.get(`client:${c.rid}`));
     if (r.error) return { error: `${c.name}: ${r.error}` };
     out.apiClients.push({ name: c.name.trim(), scopes: c.scopes, rights: r.rights || {} });
   }
   if (entries.has('guest')) {
     const g = entries.get('guest');
-    const r = entryRights(g, off, levels);
+    const r = entryRights(g);
     if (r.error) return { error: `Guest: ${r.error}` };
     out.guestRights = r.rights || {};
   }
