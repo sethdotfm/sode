@@ -90,20 +90,23 @@ func (a *App) liveNameSet() liveNameSet {
 	return out
 }
 
-func (a *App) readImportParts(w http.ResponseWriter, r *http.Request) (importReq, *exportBundle, func(), bool) {
+// stageFunc stages a file part. done is never nil.
+type stageFunc func(io.Reader) (_ *exportBundle, done func(), _ error)
+
+func (a *App) readImportParts(w http.ResponseWriter, r *http.Request, stage stageFunc) (importReq, *exportBundle, func(), bool) {
 	var req importReq
 	b, done, ok := a.readPlanAndFile(w, r, &req, func() error {
 		if req.Mode != importAdd && req.Mode != importReplace {
 			return errors.New(`mode must be "add" or "replace"`)
 		}
 		return checkRouterTargets(req, a.r().cfg)
-	})
+	}, stage)
 	return req, b, done, ok
 }
 
 // readPlanAndFile decodes the "plan" part into plan and stages the "file" part. The plan must come first, so the
 // file streams to the staging directory after check passes. A check error answers 400, or an exportErr its own status.
-func (a *App) readPlanAndFile(w http.ResponseWriter, r *http.Request, plan any, check func() error) (*exportBundle, func(), bool) {
+func (a *App) readPlanAndFile(w http.ResponseWriter, r *http.Request, plan any, check func() error, stage stageFunc) (*exportBundle, func(), bool) {
 	none := func() {}
 	mr, err := r.MultipartReader()
 	if err != nil {
@@ -133,7 +136,7 @@ func (a *App) readPlanAndFile(w http.ResponseWriter, r *http.Request, plan any, 
 		apiFail(w, http.StatusBadRequest, "bad_request", "the second part must be the file")
 		return nil, none, false
 	}
-	b, done, err := a.stageImport(part)
+	b, done, err := stage(part)
 	if err != nil {
 		done()
 		importFail(w, err)
@@ -147,7 +150,7 @@ func (a *App) serveImportApply(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, exportMaxUpload+exportReqMax+64<<10)
-	req, b, done, ok := a.readImportParts(w, r)
+	req, b, done, ok := a.readImportParts(w, r, a.stageImport)
 	defer done()
 	if !ok {
 		return

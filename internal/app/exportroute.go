@@ -197,7 +197,7 @@ func (a *App) serveImportCheck(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/") {
 		r.Body = http.MaxBytesReader(w, r.Body, exportMaxUpload+exportReqMax+64<<10)
 		var ok bool
-		req, bundle, done, ok = a.readImportParts(w, r)
+		req, bundle, done, ok = a.readImportParts(w, r, a.stageImport)
 		defer done()
 		if !ok {
 			return
@@ -313,39 +313,57 @@ func sizeImport(plan *importPlan, b *exportBundle) {
 
 // stageImport keeps the directory, where the bundle's Art files are, until done.
 func (a *App) stageImport(body io.Reader) (_ *exportBundle, done func(), _ error) {
-	done = func() {}
-	parent := a.stagesDir()
-	if err := os.MkdirAll(parent, 0o700); err != nil {
-		return nil, done, err
-	}
-	dir, err := os.MkdirTemp(parent, "import-")
+	dir, done, err := a.stageDir()
 	if err != nil {
 		return nil, done, err
 	}
-	done = func() { os.RemoveAll(dir) }
 	b, err := stageInto(dir, body)
 	return b, done, err
 }
 
+// stageDir makes a staging directory, which done removes.
+func (a *App) stageDir() (_ string, done func(), _ error) {
+	done = func() {}
+	parent := a.stagesDir()
+	if err := os.MkdirAll(parent, 0o700); err != nil {
+		return "", done, err
+	}
+	dir, err := os.MkdirTemp(parent, "import-")
+	if err != nil {
+		return "", done, err
+	}
+	return dir, func() { os.RemoveAll(dir) }, nil
+}
+
 func stageInto(dir string, body io.Reader) (*exportBundle, error) {
+	if err := saveUpload(dir, body); err != nil {
+		return nil, err
+	}
+	files, err := unpackUpload(dir, fullLimits())
+	if err != nil {
+		return nil, err
+	}
+	return loadExport(files)
+}
+
+func saveUpload(dir string, body io.Reader) error {
 	zipPath := filepath.Join(dir, "upload.zip")
 	f, err := os.Create(zipPath)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	_, err = io.Copy(f, body)
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}
-	if err != nil {
-		return nil, err
-	}
+	return err
+}
+
+// unpackUpload gives the directory that holds the entries.
+func unpackUpload(dir string, lim stageLimits) (string, error) {
 	files := filepath.Join(dir, "files")
 	if err := os.Mkdir(files, 0o700); err != nil {
-		return nil, err
+		return "", err
 	}
-	if err := stageExport(zipPath, files); err != nil {
-		return nil, err
-	}
-	return loadExport(files)
+	return files, stageExport(filepath.Join(dir, "upload.zip"), files, lim)
 }

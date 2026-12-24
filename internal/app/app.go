@@ -120,6 +120,8 @@ type App struct {
 
 	apiS apiState // apiauth.go
 
+	ownImports ownImportSlots // ownimport.go
+
 	streams map[*apiStream]struct{} // apistream.go, guarded by mu
 
 	names *namesStore // namestable.go

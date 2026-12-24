@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"io"
 	"maps"
 	"net/http"
 	"slices"
@@ -245,8 +246,23 @@ func (a *App) ownParts(w http.ResponseWriter, r *http.Request) (config.User, imp
 		apiFail(w, http.StatusBadRequest, "bad_request", "send the plan and the file as multipart/form-data")
 		return u, importReq{}, nil, func() {}, false
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, exportMaxUpload+exportReqMax+64<<10)
-	req, b, done, ok := a.readImportParts(w, r)
+	free, ok := a.ownImports.take(r.Context(), u.ID)
+	if !ok {
+		apiFail(w, http.StatusConflict, "busy", "Another import of yours still runs. Try again when it is done.")
+		return u, importReq{}, nil, func() {}, false
+	}
+	defer free()
+	// The recorder of a test has no deadline.
+	rc := http.NewResponseController(w)
+	_ = rc.SetReadDeadline(time.Now().Add(ownImportTime))
+	r.Body = http.MaxBytesReader(w, r.Body, ownMaxUpload+exportReqMax+64<<10)
+	req, b, done, ok := a.readImportParts(w, r, func(body io.Reader) (*exportBundle, func(), error) {
+		b, err := a.stageOwn(body, u)
+		return b, func() {}, err
+	})
+	if ok {
+		_ = rc.SetReadDeadline(time.Time{})
+	}
 	if ok && req.Mode != importAdd {
 		apiFail(w, http.StatusBadRequest, "bad_request", "from My user you import with Add import only")
 		return u, req, b, done, false
