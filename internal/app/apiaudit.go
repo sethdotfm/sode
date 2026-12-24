@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/sethdotfm/sode/internal/config"
@@ -114,24 +115,19 @@ var keyShape = regexp.MustCompile(keyPrefix + `(?:ses\.)?[A-Za-z0-9_-]{20,}`)
 
 func redactKeys(s string) string { return keyShape.ReplaceAllString(s, "[key]") }
 
-// The one writer of `api` rows. Note is the detail, then the panel tag, then the `Via` text. Never pass a key, hash
-// or PIN.
+// actorNote is the Note of a row that act caused: the detail, then the panel tag, then the `Via` text.
+func (a *App) actorNote(act Actor, detail string) string {
+	parts := []string{detail, a.panelNote(act)}
+	if act.Via != "" {
+		parts = append(parts, "unverified via: "+act.Via)
+	}
+	return redactKeys(strings.Join(slices.DeleteFunc(parts, func(s string) bool { return s == "" }), "; "))
+}
+
+// The one writer of `api` rows. Never pass a key, hash or PIN.
 func (a *App) apiEvent(act Actor, why, result, note string, err error) {
 	e := event(kindAPI, why, redactKeys(act.String()), result)
-	e.Assistant = act.Assistant
-	e.Note = redactKeys(note)
-	add := func(s string) {
-		if e.Note != "" {
-			e.Note += "; "
-		}
-		e.Note += s
-	}
-	if tag := a.panelNote(act); tag != "" {
-		add(redactKeys(tag))
-	}
-	if act.Via != "" {
-		add("unverified via: " + redactKeys(act.Via))
-	}
+	e.Assistant, e.Note = act.Assistant, a.actorNote(act, note)
 	if err != nil {
 		e.Err = redactKeys(err.Error())
 	}

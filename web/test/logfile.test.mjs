@@ -70,6 +70,13 @@ test('a router message row', () => {
   assert.ok(text.endsWith('\r\n'));
 });
 
+test('a row that an assistant caused says so', () => {
+  const by = (e) => lines(logCSV([e], {}))[1];
+  assert.ok(by({ ...connect, by: 'Ana (Claude)', assistant: true }).includes(',made with an assistant key,'));
+  assert.ok(by({ ...connect, by: 'Ana (Claude)', assistant: true, note: 'panel wall' }).includes(',"panel wall\nmade with an assistant key",'));
+  assert.ok(!by(connect).includes('assistant'));
+});
+
 test('a row names the level of its own router', () => {
   const level = (n, uid) => (uid === 'bbb' ? `B${n}` : `A${n}`);
   const cells = lines(logCSV([connect, { ...connect, router: 'bbb' }], { off: 1, level }));

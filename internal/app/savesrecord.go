@@ -284,7 +284,7 @@ func (a *App) recordSaveApproved(by Actor, why string, fields []logstore.SavedFi
 		return
 	}
 	e := event(logstore.KindSettings, why, redactKeys(by.String()), "ok")
-	e.Note = a.panelNote(by)
+	e.Note, e.Assistant = a.actorNote(by, ""), by.Assistant
 	e.Save = &logstore.SettingsSave{Fields: fields, Critical: critical, Interruptions: stops, Preset: preset}
 	if ap != nil {
 		e.Save.Approver = ap.Name

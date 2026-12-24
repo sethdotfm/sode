@@ -462,11 +462,11 @@ func (a *App) setOne(r *runtime, u *routerUnit, c *caller, act Actor, dst int, r
 	e := a.protectEntry(u, c, true, dst, uiLevels(r.levelsOf(u.uid())), undo)
 	g.mark(e)
 	user, client := recOwner(r.cfg, act)
-	setOK, failed := a.protectSend(r, u, dst, devOf, true, todo, swp08.Why{Reason: reason, By: c.who()})
+	setOK, failed := a.protectSend(r, u, dst, devOf, true, todo, a.whyOf(c, reason))
 	held := append(slices.Clone(own), setOK...)
 	if len(failed) > 0 {
 		e.Failed = failed
-		_, stuck := a.protectSend(r, u, dst, devOf, false, setOK, swp08.Why{Reason: "protectRollback", By: c.who()})
+		_, stuck := a.protectSend(r, u, dst, devOf, false, setOK, a.whyOf(c, "protectRollback"))
 		held = append(slices.Clone(own), stuck...)
 		e.Still = slices.Clone(held)
 		sort.Ints(e.Still)
@@ -515,8 +515,8 @@ func (a *App) clearOne(r *runtime, u *routerUnit, c *caller, dst int, rec *prote
 	if undo != nil {
 		reason = "protectUndo"
 	}
-	why := swp08.Why{Reason: reason, By: c.who()}
-	why.Note = approvedNote(approver, "")
+	why := a.whyOf(c, reason)
+	why.Note = approvedNote(approver, why.Note)
 	e := a.protectEntry(u, c, false, dst, uiLevels(r.levelsOf(u.uid())), undo)
 	g.mark(e)
 	_, failed := a.protectSend(r, u, dst, func(ui int) int { return devs[ui] }, false, levels, why)

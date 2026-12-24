@@ -1,6 +1,9 @@
 package app
 
-import "github.com/sethdotfm/sode/internal/config"
+import (
+	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/swp08"
+)
 
 // caller is who a take, a Protect or the steps of a tie take run for, and where the result of each route goes.
 //
@@ -36,6 +39,16 @@ func (c *caller) who() string {
 		return c.page.who()
 	}
 	return c.apiCl.Actor.String()
+}
+
+// whyOf is the Why of a router message that c causes: its name, and for an API caller its panel page and the assistant
+// mark.
+func (a *App) whyOf(c *caller, reason swp08.Reason) swp08.Why {
+	why := swp08.Why{Reason: reason, By: c.who()}
+	if c.apiCaller() {
+		why.Note, why.Assistant = a.panelNote(c.apiCl.Actor), c.apiCl.Actor.Assistant
+	}
+	return why
 }
 
 // apiCaller: an API caller, whose Actor goes on its entries.

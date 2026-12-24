@@ -137,7 +137,7 @@ func (a *App) describe(ev swp08.TxEvent) logstore.Sent {
 	r := a.r()
 	q := swp08.DescribeTx(ev.Msg)
 	e := logstore.Sent{Time: ev.At, Kind: q.Kind, Wire: q.Level, Dst: q.Dst, Src: q.Src, Router: ev.Why.Router,
-		By: ev.Why.By, Why: string(ev.Why.Reason), Tries: ev.Tries, Result: ev.Result, Err: ev.Err,
+		By: ev.Why.By, Assistant: ev.Why.Assistant, Why: string(ev.Why.Reason), Tries: ev.Tries, Result: ev.Result, Err: ev.Err,
 		Hex: fmt.Sprintf("% X", ev.Msg), AckMs: float64(ev.Ack.Microseconds()) / 1000}
 	if len(ev.Msg) > 0 {
 		e.Cmd = int(ev.Msg[0])

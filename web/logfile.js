@@ -50,9 +50,10 @@ function fieldLine(f) {
   return f.note ? `${text} (${f.note})` : text;
 }
 
-// The row's note, then for a Settings saves row its summary and one line per field.
+// The row's note, the words for the page's AI badge, then for a Settings saves row its summary and one line per field.
 function noteText(e) {
   const out = e.note ? [e.note] : [];
+  if (e.assistant) out.push('made with an assistant key');
   if (e.save) {
     out.push(saveSummary(e.save), ...(e.save.fields || []).map(fieldLine));
     out.push(...(e.save.interruptions || []).map((t) => `Interruption: ${t}`));

@@ -1,0 +1,1 @@
+- Added: The AI badge shows on each Communication Log row that an assistant key caused. Before, the Settings saves rows and the router messages of an assistant had no badge. The CSV says "made with an assistant key" in the note.

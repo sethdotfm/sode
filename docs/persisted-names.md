@@ -155,6 +155,7 @@ These carry no word from an `_Avoid_` line, so nothing is owed.
   - `cells`.
 
   A Page's number is its place in the list; its id never changes. `cells` at the top of a panel, template, checkpoint layout or set entry is the one grid from before Pages. It loads as one enabled Page whose id is the record id's 8 hex digits, and the next save writes only `pages`. Sode does not mirror `cells`, so an older Sode reads a panel saved with Pages as an empty grid. That older Sode keeps `pages` as an unknown field. A save from that older Sode writes its own `cells` beside them, and this Sode then loads the `pages` and ignores those `cells`. A body that sends `cells` without `pages` changes Page 1 only (a new panel gets one Page). Sode refuses a body with both.
+- `assistant` on Communication Log rows (true when an assistant key caused the row, else left out). `api` rows had it first. Settings saves rows and router messages have it too since 2026-12-24. It is also on the `actor` of a History entry.
 - History entries: `panel` and `instance` name the panel page that made a take. `panel` is the panel's name at the time of the take, else its short name, and `instance` is the instance. `panelId` holds the panel's id, which the Undo cell matches on. Older entries have none of them, so their takes are never an Undo cell's to undo.
 - Cell fields inside each Page's `cells` (stored by the panel page and the editor):
   - `r` and `c` (from 1), `rs`, `cs`.
