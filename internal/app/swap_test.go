@@ -516,3 +516,27 @@ func TestSwapOnSecondRouter(t *testing.T) {
 		t.Errorf("an unknown router listed: %v", r)
 	}
 }
+
+func TestSwapMineNeedsALiveSignIn(t *testing.T) {
+	a, uid := swapApp(t)
+	c, _ := signedIn(t, a, "10.0.0.1", "567890")
+	held, _ := signedIn(t, a, "10.0.0.2", "567890")
+	req := swapReq{Router: uid, Side: config.MissingDestination, From: 22, To: 39, Items: []string{"preset/" + userID(t, a, "Bo") + "/b1"}}
+	a.UserLock(held)
+	if held.userID() == "" {
+		t.Fatal("the Lock signed the page out")
+	}
+	if n, err := a.swapMine(held, req); err == nil || n != 0 {
+		t.Errorf("under the Lock: swapped %d items, err %v", n, err)
+	}
+	newPin(t, a, "Bo", "246813")
+	if n, err := a.swapMine(c, req); err == nil || n != 0 {
+		t.Errorf("after a new PIN: swapped %d items, err %v", n, err)
+	}
+	if got := swapProfile(a, "Bo").Presets[0].Items[0].Dsts[0].N; got != 22 {
+		t.Errorf("the preset has destination %d", got)
+	}
+	if _, err := a.swapList(c, swapReq{Router: uid, Side: config.MissingDestination, From: 22, Mine: true}); err == nil {
+		t.Error("the list of own items was given")
+	}
+}

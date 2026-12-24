@@ -437,12 +437,13 @@ func (a *App) swapList(c *client, req swapReq) ([]swapItem, error) {
 
 // Like other My user changes it writes no Settings saves row.
 func (a *App) swapMine(c *client, req swapReq) (int, error) {
-	mine := c.userID()
-	if mine == "" {
-		return 0, errNoSuchUser
-	}
 	a.cfgMu.Lock()
 	defer a.cfgMu.Unlock()
+	u, err := a.ownUser(c) // under cfgMu, so no save comes between the check and the change
+	if err != nil {
+		return 0, err
+	}
+	mine := u.ID
 	sw, err := a.newSwapper(a.r().cfg, req)
 	if err != nil {
 		return 0, err
