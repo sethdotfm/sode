@@ -63,7 +63,20 @@ test('the slow check compares routes in any order', () => {
   assert.equal(sameRoutes(a, { routes: [{ dst: 0, level: 1, src: 3 }] }), false);
 });
 
-import { newFeed, wantsRead, readStarts, readCame, readEnds, framesCame, drawRows, helloCame, socketClosed, rightsCame, CHECK_MS } from '../paneltally.js';
+import {
+  makeFeeds,
+  newFeed,
+  wantsRead,
+  readStarts,
+  readCame,
+  readEnds,
+  framesCame,
+  drawRows,
+  helloCame,
+  socketClosed,
+  rightsCame,
+  CHECK_MS,
+} from '../paneltally.js';
 
 const tally = (...rows) => ({ routes: rows.map(([dst, level, src]) => ({ dst, level, src })) });
 // A feed after a hello and one good read at time 0.
@@ -159,4 +172,53 @@ test('a frame keeps the Via of a row with the same source; a via message asks fo
   const f = { ...newFeed(true, null), shown: t, checkedAt: Date.now() };
   assert.equal(wantsRead(f, Date.now()), false);
   assert.equal(wantsRead(viaCame(f), Date.now()), true);
+});
+
+test('feeds: frames of two routers with the same destination number do not mix', () => {
+  const feeds = makeFeeds(true, {});
+  const read = (place, src) => {
+    feeds.set(place, readStarts(feeds.of(place), true));
+    feeds.set(place, readEnds(readCame(feeds.of(place), tally([3, 1, src]), feeds.of(place).hellos, 1)));
+  };
+  read(0, 4);
+  read(1, 8);
+  assert.equal(feeds.frames(0, [[3, 1, 5]]), 'queue');
+  assert.equal(feeds.draw(), true);
+  assert.deepEqual(feeds.of(0).shown.routes, [{ dst: 3, level: 1, src: 5 }]);
+  assert.deepEqual(feeds.of(1).shown.routes, [{ dst: 3, level: 1, src: 8 }]);
+  assert.equal(feeds.frames(1, [[3, 1, 9]]), 'queue');
+  assert.equal(feeds.draw(), true);
+  assert.deepEqual(feeds.of(0).shown.routes, [{ dst: 3, level: 1, src: 5 }]);
+  assert.deepEqual(feeds.of(1).shown.routes, [{ dst: 3, level: 1, src: 9 }]);
+  assert.equal(feeds.draw(), false);
+});
+
+test('feeds: a check that finds one router wrong leaves the frames of the other', () => {
+  const feeds = makeFeeds(true, {});
+  for (const place of [0, 1]) feeds.set(place, readCame(feeds.of(place), tally([3, 1, 4]), 0, 1));
+  feeds.set(1, readCame(feeds.of(1), tally([3, 1, 6]), 0, CHECK_MS));
+  assert.equal(feeds.frames(0, [[3, 1, 5]]), 'queue');
+  assert.equal(feeds.frames(1, [[3, 1, 5]]), '');
+  assert.equal(wantsRead(feeds.of(0), 2), false);
+  assert.equal(wantsRead(feeds.of(1), 2), true);
+});
+
+test('feeds: Hidden Rights hold for each router, also one that comes later', () => {
+  const feeds = makeFeeds(true, {});
+  for (const place of [0, 1]) feeds.set(place, readCame(feeds.of(place), tally([3, 1, 4]), 0, 1));
+  feeds.each((f) => rightsCame(f, { visibility: 'hidden' }));
+  for (const place of [0, 1, 2]) {
+    assert.equal(feeds.frames(place, [[3, 1, 5]]), 'poll');
+    assert.equal(feeds.draw(), false);
+  }
+  assert.deepEqual(feeds.of(1).shown.routes, [{ dst: 3, level: 1, src: 4 }]);
+});
+
+test('feeds: a router that the panel no longer uses is read again when it comes back', () => {
+  const feeds = makeFeeds(true, {});
+  for (const place of [0, 1]) feeds.set(place, readCame(feeds.of(place), tally([3, 1, 4]), 0, 1));
+  feeds.each(socketClosed);
+  feeds.keep([0]);
+  assert.equal(feeds.of(1).shown, null);
+  assert.equal(feeds.of(1).live, false, 'a new feed starts from the state of the socket');
 });
