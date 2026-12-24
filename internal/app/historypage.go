@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"log"
 	"sync/atomic"
 	"time"
@@ -30,10 +31,11 @@ func (a *App) record(e *logstore.Entry) {
 
 const historyPage = 10
 
-func (a *App) ClearHistory(who string) {
+func (a *App) ClearHistory(who string) (n int, err error) {
+	n = a.hist.Len()
 	if err := a.hist.Clear(); err != nil {
 		log.Printf("history: clear: %v", err)
-		return
+		return n, errors.New("History was not cleared: Sode could not write its file")
 	}
 	log.Printf("history: cleared by %s", who)
 	a.mu.Lock()
@@ -42,6 +44,7 @@ func (a *App) ClearHistory(who string) {
 	}
 	a.broadcast(simpleMsg{T: "historyCleared"})
 	a.mu.Unlock()
+	return n, nil
 }
 
 const historyMax = 500

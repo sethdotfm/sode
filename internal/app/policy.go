@@ -2,6 +2,7 @@ package app
 
 import (
 	"errors"
+	"fmt"
 
 	"github.com/sethdotfm/sode/internal/config"
 )
@@ -124,10 +125,14 @@ var policy = map[string]rule{
 	}},
 	// A clear of History is more than a take, so it is always Critical.
 	"clearHistory": {crit: critAlways, role: config.RoleAdministrator, need: needMain, write: true, approvable: true, handle: func(a *App, c *client, m *inMsg) {
-		a.command(c, "clearHistory", "ok", approvedNote(m.approver, ""), nil)
 		go func() {
 			defer m.finish()
-			a.ClearHistory(c.who())
+			n, err := a.ClearHistory(c.who())
+			note := fmt.Sprintf("%d %s", n, plural(n, "entry", "entries"))
+			a.command(c, "clearHistory", outcome(err), approvedNote(m.approver, note), err)
+			if err != nil { // a clear that works answers with historyCleared
+				a.reply(c, opResultFor("clearHistory", nil, err))
+			}
 		}()
 	},
 		// The page waits for a result; a page lock answers with the lock state instead.

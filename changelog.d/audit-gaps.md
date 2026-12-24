@@ -3,3 +3,4 @@
 - Added: A failed sign-in in the Communication Log says which user it was for, and if the try was at a Lock. A name that no user has is not written, since it can be a PIN.
 - Added: A refused take or Protect in the Communication Log names its destinations. A refused Approval names the approver, and a wrong PIN on an approval card has its own row.
 - Added: The Communication Log says if a new API key is an assistant key, and when it expires. It names the API client that you saved. It names the user that Sign out everywhere was for, and tells a removed PIN from a changed one.
+- Fixed: Clear History says so when Sode cannot write the History file. The Communication Log row tells the outcome and how many entries went.

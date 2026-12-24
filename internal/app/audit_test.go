@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
@@ -277,6 +278,20 @@ func TestPinRowTellsARemoveFromAChange(t *testing.T) {
 	}
 	passed(t, "remove", p.ask("userSetPin", 3, map[string]any{"old": "8642", "remove": true}))
 	if e := lastRow(t, a, "userSetPin", 3); e.Result != "ok" || e.Note != "remove the PIN" {
+		t.Fatalf("row %+v", e)
+	}
+}
+
+func TestClearHistoryRowCountsTheEntries(t *testing.T) {
+	a := newTestApp(t)
+	for range 3 {
+		a.record(&logstore.Entry{Src: 1, Dst: 2, OK: true})
+	}
+	defer startLog(t, a)()
+	p := dialPeer(t, a)
+	p.send(map[string]any{"t": "clearHistory"})
+	p.until("historyCleared")
+	if e := lastRow(t, a, "clearHistory"); e.Result != "ok" || e.Note != "3 entries" {
 		t.Fatalf("row %+v", e)
 	}
 }
