@@ -101,7 +101,7 @@ func TestMCPMakesTheDirectorPanel(t *testing.T) {
 	}
 	text, isErr = toolText(t, mcpSend(t, a, key, "tools/call", map[string]any{"name": "sode_panel_link",
 		"arguments": map[string]any{"panel": "director", "base": "https://sode.studio.lan/"}}))
-	if isErr || !strings.Contains(text, `"link":"https://sode.studio.lan/panels/director"`) || !strings.Contains(text, `"acts":"public"`) {
+	if isErr || !strings.Contains(text, `"link":"https://sode.studio.lan/panels/director"`) || !strings.Contains(text, `"acts":"session"`) {
 		t.Fatalf("link: %s", text)
 	}
 	out := mcpDo(t, a, key, "sode_update_panel", map[string]any{"panel": "director", "set": map[string]any{"name": "Director 2"}})

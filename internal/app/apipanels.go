@@ -477,7 +477,11 @@ func (a *App) apiPanelCopy(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 	var rights config.Rights
 	var nets []string
 	if actsHasClient(c.Acts) {
-		if err := a.noPinFail(cl); err != nil {
+		err := a.noPinFail(cl)
+		if err == nil {
+			err = panelScopeFail(cl, config.PanelClientScopes)
+		}
+		if err != nil {
 			failWith(w, err)
 			return
 		}

@@ -628,10 +628,10 @@ func TestMCPBuildsTheMonitorPanelByName(t *testing.T) {
 		cells = append(cells, map[string]any{"r": 1, "c": i + 1, "kind": "source", "name": fmt.Sprintf("CAM A%04d <&>", i+1)},
 			map[string]any{"r": 2, "c": i + 1, "kind": "destination", "name": fmt.Sprintf("MON A%03d", i+1)})
 	}
-	mcpDo(t, a, key, "sode_create_panel", map[string]any{"panel": map[string]any{"name": "Director", "slug": "director", "acts": "public", "rows": 2, "cols": 4,
+	mcpDo(t, a, key, "sode_create_panel", map[string]any{"panel": map[string]any{"name": "Director", "slug": "director", "acts": "session", "rows": 2, "cols": 4,
 		"settings": map[string]any{"mode": "instant"}, "pages": []any{map[string]any{"name": "Main", "cells": cells}}}})
 	p, ok := a.panels.bySlug("director")
-	if !ok || p.Acts != panelActsPublic || p.Settings["mode"] != "instant" || len(p.Pages[0].Cells) != 8 {
+	if !ok || p.Acts != panelActsSession || p.Settings["mode"] != "instant" || len(p.Pages[0].Cells) != 8 {
 		t.Fatalf("panel: %+v", p)
 	}
 	for _, c := range p.Pages[0].Cells {

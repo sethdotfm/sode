@@ -18,7 +18,12 @@ import (
 func TestSettingsSavesRowMarksAnAssistant(t *testing.T) {
 	a := panelsApp(t)
 	defer startLog(t, a)()
-	makePanel(t, a, assistantKey(t, a, "Cy", nil), directorPanel)
+	cfg := a.r().cfg
+	cfg.API.AssistantTakes = true // a Public panel's client can take
+	if err := a.ApplyConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
+	makePanel(t, a, assistantKey(t, a, "Cy", append(slices.Clone(assistantDefaultScopes), config.ScopeTake)), `{"name":"Lobby","acts":"public"}`)
 	if e := waitSaves(t, a, 1)[0]; e.Why != "api" || !e.Assistant || e.By != "Cy (Claude)" {
 		t.Fatalf("row %+v", e)
 	}

@@ -36,8 +36,10 @@ On the panel page, a press on a Destination cell views it. Then a press on a Sou
 `acts` sets who can open the panel:
 
 - `session`: people sign in.
-- `public`: anyone with the link, no sign-in. Settings must allow Public panels. Say this to the user when you make one.
-- `api` and `both`: a key in the link. The user makes the link in the panel editor's Share tab.
+- `public`: anyone with the link, no sign-in. Settings must allow Public panels. Say this to the user when you make one. It needs the `take` scope in use, because anyone with the link can take.
+- `api` and `both`: a key in the link. The user makes the link in the panel editor's Share tab. They need the `take` scope in use too.
+
+Without that scope, make the panel with `session`. Then tell the user that a person can make it Public in the panel editor.
 
 A slug is a short name for the link, lower case letters, digits and hyphens, for example `director`. It must be unique.
 
@@ -124,7 +126,7 @@ When the summary says that no destination uses the tie line now, tell the user t
 
 The answer gives a code in `error`, and `message` says what to do.
 
-- `scope`: the key lacks that scope, or Assistant takes is off. The user can make a new key in Settings > My user > My API keys.
+- `scope`: the key lacks that scope, or Assistant takes is off. For a panel, use `acts` `session`. The user can make a new key in Settings > My user > My API keys.
 - `unknown_name`, `ambiguous_name` and `name_disagrees`: show the `candidates` to the user and ask which one.
 - `router_needed` and `unknown_router`: use a UID from `routers`.
 - `outside_rights`: the user cannot use that item.

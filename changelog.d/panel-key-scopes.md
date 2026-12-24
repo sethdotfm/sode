@@ -1,0 +1,1 @@
+- Changed: An assistant key makes a Public, API or Both panel, or a key for one, only when it can take itself. Without that, it makes panels that people sign in to. A person can make such a panel Public in the panel editor.

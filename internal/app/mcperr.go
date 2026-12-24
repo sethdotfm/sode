@@ -152,7 +152,11 @@ func (x *mcpRun) refusalOf(rec *innerWriter) error {
 	case "scope":
 		if _, s, ok := strings.Cut(b.Error.Message, `"`); ok {
 			s, _, _ = strings.Cut(s, `"`)
-			return x.scopeRefusal(s)
+			r := x.scopeRefusal(s)
+			if !strings.HasPrefix(b.Error.Message, "this key lacks") { // panelScopeFail also says what to do
+				r.Message = joinText("Nothing was saved: "+b.Error.Message+".", r.Message)
+			}
+			return r
 		}
 	case "rate_limited":
 		return toolRefuse("rate_limited", "Too many calls in one minute. Wait %s seconds, then try again.", rec.h.Get("Retry-After"))

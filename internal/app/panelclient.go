@@ -2,6 +2,7 @@ package app
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"reflect"
 	"slices"
@@ -81,7 +82,8 @@ func failWith(w http.ResponseWriter, err error) {
 // clientRightsFor decides the Rights a panel's client ends up with, or why not. cur is nil for
 // a new client. A request that leaves them out or repeats the stored ones changes nothing, so a
 // save never fails over Rights an Administrator widened. Anything else needs the key of a user
-// who can edit the panel (any Role, ADR 0006) and must be within the caller's own Rights.
+// who can edit the panel (any Role, ADR 0006) and must be within the caller's own Rights. A new client, or wider
+// Rights, also needs a caller with the client's scopes.
 func (a *App) clientRightsFor(cl *apiCtx, want *config.Rights, cur *config.Rights) (config.Rights, bool, error) {
 	cfg := a.r().cfg
 	var wantRights config.Rights
@@ -107,6 +109,11 @@ func (a *App) clientRightsFor(cl *apiCtx, want *config.Rights, cur *config.Right
 	if !r.Within(cl.Rights) {
 		return config.Rights{}, false, apiAdminOnly("rights wider than your own")
 	}
+	if cur == nil || !r.Within(*cur) {
+		if err := panelScopeFail(cl, config.PanelClientScopes); err != nil {
+			return config.Rights{}, false, err
+		}
+	}
 	return r, true, nil
 }
 
@@ -119,11 +126,24 @@ func (a *App) noPinFail(cl *apiCtx) error {
 	return nil
 }
 
+// panelScopeFail: a caller gives a panel no scope that it cannot use itself now. A person's key has them all, and an
+// assistant key can lack some.
+func panelScopeFail(cl *apiCtx, scopes []string) error {
+	if s := cl.missing(strings.Join(scopes, " ")); s != "" {
+		return &panelClientFail{http.StatusForbidden, "scope", fmt.Sprintf(
+			"the panel would get the %q scope, which this key cannot use. Use acts \"session\", or a person changes the panel in the panel editor", s)}
+	}
+	return nil
+}
+
 // lastingKeyFail: whether cl can make a key or setup link for client c, which outlives the caller's session. A session
 // key needs a PIN recheck on its page first. The client's Rights must be within the caller's (a key never acts as an
-// Administrator).
+// Administrator), and so must its scopes.
 func (a *App) lastingKeyFail(cl *apiCtx, c config.APIClient) error {
 	if err := a.noPinFail(cl); err != nil {
+		return err
+	}
+	if err := panelScopeFail(cl, c.Scopes); err != nil {
 		return err
 	}
 	if cl.Key != nil {

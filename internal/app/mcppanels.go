@@ -674,7 +674,8 @@ func cellSchema(more map[string]any) map[string]any {
 const mcpModes = `settings.mode "instant" routes on one press with no confirmation. "take" needs a Take press and a confirm. "takeOnly" has no confirm. `
 
 var mcpActs = map[string]any{"type": "string", "enum": []string{panelActsSession, panelActsAPI, panelActsBoth, panelActsPublic},
-	"description": "session: people sign in. public: anyone with the link. api and both: a key in the link"}
+	"description": "session: people sign in. public: anyone with the link. api and both: a key in the link. " +
+		"public, api and both need the take scope in use, since such a panel can take without its user"}
 
 var mcpPanelTools = []mcpTool{
 	{
@@ -696,7 +697,7 @@ var mcpPanelTools = []mcpTool{
 		Description: "Make a panel owned by this key's user. " +
 			`Each Page is {"name", "cells": [{"r", "c", "kind", "name"}]}. ` +
 			"A source or destination cell needs its exact name. When the name is on two items, send router and n too. " + mcpModes +
-			`acts "public" opens for anyone with the link and no sign-in.`,
+			`acts "public" opens for anyone with the link and no sign-in, and needs the take scope.`,
 		InputSchema: obj(map[string]any{
 			"panel": obj(map[string]any{
 				"name": strArg("Panel name"), "slug": strArg("Short name for the link: lower case letters, digits and hyphens"), "acts": mcpActs,
