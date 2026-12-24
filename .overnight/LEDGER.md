@@ -8,7 +8,7 @@
 | #1055 | 4 panels | running | fixes/panels | brief in body; reviewed, fixed, PR open |
 | #1056 | 5 takes | running | fixes/takes | brief in body; reviewed, fixed, PR open |
 | #1057 | 6 stores | running | fixes/stores | brief in body; part 1 (logs) reviewed, 10 optional findings to fix after part 2, part 2 (stores, imports) running; after #1052 and #1053 |
-| #1058 | 7 ci | running | fixes/ci | brief in body; built, in review; when a slot is free |
+| #1058 | 7 ci | running | fixes/ci | brief in body; reviewed, fixing 6 optional findings; when a slot is free |
 | #1059 | 8 rights | running | fixes/rights | brief in body; built, in review; after #1052 |
 | #885 | first run | merged | overnight/stress | in PR 1051, which waits for the owner |
 | #886 | first run | merged | overnight/audit | in PR 1051, which waits for the owner |
