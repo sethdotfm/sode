@@ -6,7 +6,7 @@ import { modal } from './modal.js';
 import { makeTabs } from './tabs.js';
 import { layout } from './layout.js';
 import { desktopOnly } from './desktoponly.js';
-import { sizeText } from './exportrules.js';
+import { savedText, sizeText } from './exportrules.js';
 import { post, call, downloadZip } from './exportcalls.js';
 import { importTab } from './importtab.js';
 import { keepFocus } from './transfertree.js';
@@ -65,7 +65,7 @@ export function transferDialog({ id, cls, own = false, api, newPick, bodyOf, dra
     title: TITLE,
     cls: `bl-modal--md ${cls}`,
     body: [tabs.node, exportPanel, importer.panel, phone],
-    // The note holds the left, so a lone Close is on the right, and Close stays left of the confirm.
+    // The note has a row of its own (exportimport.css). A lone Close is on the right, else left of the confirm.
     foot: [note, btn('', 'Close', close, `${id}-close`), exportActs, importer.acts],
     onEsc: close,
   });
@@ -119,7 +119,7 @@ export function transferDialog({ id, cls, own = false, api, newPick, bodyOf, dra
     for (const b of exportActs.children) b.disabled = true;
     try {
       const got = await make();
-      setNote(`Saved ${got.name} (${sizeText(got.size)}).`);
+      setNote(savedText(got), !!got.leftOut);
     } catch (e) {
       setNote(e.message, true);
     } finally {

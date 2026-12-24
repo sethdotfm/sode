@@ -232,7 +232,7 @@ func (a *App) planExport(req exportReq) (*exportPlan, error) {
 			}
 			p.Rev = 0
 			for _, art := range p.Art {
-				plan.addImage("art/panels/"+p.ID+"/"+art.ID, art.Type, &a.panels.art, artName(p.ID, art.ID))
+				plan.addImage("panel "+p.Name, "art/panels/"+p.ID+"/"+art.ID, art.Type, &a.panels.art, artName(p.ID, art.ID))
 			}
 			for _, id := range libIcons(p.Pages, p.Sources, p.Destinations) {
 				brought[id] = true
@@ -272,7 +272,7 @@ func (a *App) planExport(req exportReq) (*exportPlan, error) {
 			out.Defaults = append(out.Defaults, d)
 			if artDefaultIDRe.MatchString(d.Art) && !images[d.Art] {
 				images[d.Art] = true
-				if meta, ok := a.artDefaults.imageMeta(d.Art); ok && plan.addImage("art/defaults/"+meta.ID, meta.Type, &a.artDefaults.images, meta.ID) {
+				if meta, _ := a.artDefaults.imageMeta(d.Art); plan.addImage("Default artwork "+d.Name, "art/defaults/"+meta.ID, meta.Type, &a.artDefaults.images, meta.ID) {
 					out.DefaultImages = append(out.DefaultImages, meta)
 				}
 			}
@@ -281,7 +281,7 @@ func (a *App) planExport(req exportReq) (*exportPlan, error) {
 			if !brought[ic.ID] && (!want(catArtwork) || !picked(req.Pick, catArtwork, ic.ID)) {
 				continue
 			}
-			if plan.addImage("art/icons/"+ic.ID, ic.Type, &a.icons.files, ic.fileName()) {
+			if plan.addImage("icon "+ic.Name, "art/icons/"+ic.ID, ic.Type, &a.icons.files, ic.fileName()) {
 				out.Icons = append(out.Icons, ic)
 			}
 		}

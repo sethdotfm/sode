@@ -230,5 +230,16 @@ func TestChromeSettingsDialogsStayInPlace(t *testing.T) {
 			stillDialog("#account-transfer", "#own-xi-export")(p)
 			p.waitFor("the size", `/\d/.test(document.getElementById('own-xi-export').textContent)`)
 		}, ".bl-modal:has(#own-xi-export) .sode-foot", ".bl-modal:has(#own-xi-export) .sode__xi-cats input[type=checkbox]", `true`},
+		{"Export, what the file does not hold", func(p stillPage) {
+			stillDialog("#account-transfer", "#own-xi-export")(p)
+			p.waitFor("the size", `/\d/.test(document.getElementById('own-xi-export').textContent)`)
+			p.eval(`(() => {
+				HTMLAnchorElement.prototype.click = () => {};
+				const live = window.fetch;
+				window.fetch = (u, o) => !/export$/.test(u) ? live(u, o) : Promise.resolve(new Response('x', { headers: {
+					'X-Sode-Left-Out': encodeURIComponent('12 images are not in the file, since Sode cannot read them: panel Étage, panel Main studio, icon Star and 9 more') } }));
+				return true;
+			})()`)
+		}, ".bl-modal:has(#own-xi-export)", "#own-xi-export", `/12 images.*Étage.*9 more\.$/.test(document.getElementById('own-xi-note').textContent)`},
 	})
 }

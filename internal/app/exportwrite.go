@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"io"
 	"path"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/sethdotfm/sode/internal/filestore"
@@ -25,6 +27,8 @@ type zipFile struct {
 type exportPlan struct {
 	made  time.Time
 	files []zipFile
+	// leftOut names the owner of each image that is not in the file, since Sode cannot read it.
+	leftOut []string
 }
 
 // exportNow dates an export. Tests fix it, since the deflated manifest's length moves with the time's digits. A
@@ -35,15 +39,33 @@ func (p *exportPlan) add(name string, data []byte) {
 	p.files = append(p.files, zipFile{name: name, size: int64(len(data)), data: data})
 }
 
-// addImage adds the image that blobs holds as key. false: it has no image type, or Sode cannot read it.
-func (p *exportPlan) addImage(name, typ string, blobs *filestore.BlobDir, key string) bool {
+// addImage adds the image that blobs holds as key. false: it has no image type, or Sode cannot read it. owner is for
+// leftOut.
+func (p *exportPlan) addImage(owner, name, typ string, blobs *filestore.BlobDir, key string) bool {
 	ext := artExt[typ]
 	n, ok := blobs.Size(key)
 	if ext == "" || !ok || n == 0 {
+		p.leftOut = append(p.leftOut, owner)
 		return false
 	}
 	p.files = append(p.files, zipFile{name: name + "." + ext, size: n, blob: func() ([]byte, bool) { return blobs.Get(key) }})
 	return true
+}
+
+const leftOutNames = 3 // the dialog has room for three lines
+
+// leftOutText is "" when each image is in the file.
+func (p *exportPlan) leftOutText() string {
+	if len(p.leftOut) == 0 {
+		return ""
+	}
+	names := slices.Compact(slices.Clone(p.leftOut))
+	more := ""
+	if n := len(names) - leftOutNames; n > 0 {
+		names, more = names[:leftOutNames], fmt.Sprintf(" and %d more", n)
+	}
+	n := len(p.leftOut)
+	return fmt.Sprintf("%d %s not in the file, since Sode cannot read %s: %s%s", n, plural(n, "image is", "images are"), plural(n, "it", "them"), strings.Join(names, ", "), more)
 }
 
 // fits refuses a file that the import would refuse (exportload.go).

@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"path"
 	"path/filepath"
@@ -136,6 +138,10 @@ func exportNote(req exportReq, size int64) string {
 	return strings.Join(parts, ", ")
 }
 
+// leftOutHeader is on an export that has not each image: the text for the person, percent-encoded
+// (web/exportcalls.js).
+const leftOutHeader = "X-Sode-Left-Out"
+
 func (a *App) serveExport(w http.ResponseWriter, r *http.Request) {
 	req, ok := a.readExportReq(w, r, "export")
 	if !ok {
@@ -159,7 +165,13 @@ func (a *App) serveExport(w http.ResponseWriter, r *http.Request) {
 		apiFail(w, http.StatusBadRequest, "bad_request", err.Error())
 		return
 	}
-	a.commandBy(by, "export", "ok", exportNote(req, size), nil)
+	note := exportNote(req, size)
+	if n := len(plan.leftOut); n > 0 {
+		note += fmt.Sprintf(", %d %s Sode cannot read left out", n, plural(n, "image", "images"))
+		log.Printf("export: images that Sode cannot read: %s", strings.Join(plan.leftOut, ", "))
+		w.Header().Set(leftOutHeader, url.PathEscape(plan.leftOutText()))
+	}
+	a.commandBy(by, "export", "ok", note, nil)
 	exportHeaders(w, size)
 	if err := plan.write(w); err != nil {
 		a.commandBy(by, "export", "error", exportNote(req, 0), fmt.Errorf("the download stopped: %w", err))
