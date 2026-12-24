@@ -453,7 +453,6 @@ func (x *mcpRun) toolUpdatePanel(args map[string]any) (any, error) {
 	if grid && (len(cells) > 0 || len(pages) > 0 || set["rows"] != nil || set["cols"] != nil) {
 		return nil, badArg("This is a Grid panel. It has no Pages, cells, rows or cols. Its lists change in the panel editor only.")
 	}
-	was, _ := whole(p["rev"])
 	id := textOf(p["id"])
 	for k, v := range set {
 		switch {
@@ -512,9 +511,6 @@ func (x *mcpRun) toolUpdatePanel(args map[string]any) (any, error) {
 		note = "Sode changed the panel. The new size removed the cells that do not fit it."
 	}
 	note = joinText(note, edit.report(out))
-	if now, _ := whole(after["rev"]); now != was+1 {
-		note = joinText(note, "Another person changed the panel at the same time. Read it with sode_get_panel and check it.")
-	}
 	return withCells(out, changed, note), nil
 }
 
