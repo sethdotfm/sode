@@ -245,13 +245,11 @@ func New(cfg config.Config, cfgPath string, hist *logstore.History, sent *logsto
 	a.setupCodes = &pinPool{what: "setup code", forget: pinMaxWait, wait: func(n int) time.Duration { return doubling(a.pinFirstWait, pinMaxWait, n) }}
 	a.asks, a.approvalWait = map[*client]*approvalRequest{}, defaultApprovalWait
 	a.tokens = loadTokens(cfgPath) // read here, so no request reads the file under mu
-	a.tokens.prune(cfg)
 	a.keys = loadKeys(cfgPath)
 	a.panels = panels
 	a.templates = loadTemplates(cfgPath)
 	a.artDefaults = loadArtDefaults(cfgPath)
 	a.icons = loadIconLib(cfgPath)
-	a.rescanIcons(sodeActor)
 	a.mon = loadPanelMon(cfgPath)
 	a.inbox, a.inboxTTL = loadInbox(cfgPath), inboxTTL
 	a.protects = loadProtects(cfgPath)
@@ -264,11 +262,18 @@ func New(cfg config.Config, cfgPath string, hist *logstore.History, sent *logsto
 	a.routers.Store(&units)
 	a.names = newNamesStore(cfgPath)
 	a.tieChanges = loadTieChanges(cfgPath)
-	a.damaged = slices.Concat(a.tokens.damaged.probs, a.keys.damaged.probs, a.panels.sets.damaged.probs, a.artDefaults.damaged.probs,
-		a.icons.damaged.probs, a.mon.damaged.probs, a.protects.damaged.probs, a.tieChanges.damaged.probs)
-	var probs []string
-	a.followUps, probs = loadFollowUps(cfgPath)
-	a.damaged = append(a.damaged, probs...)
+	var followed damagedFiles
+	a.followUps, followed = loadFollowUps(cfgPath)
+	for _, d := range []damagedFiles{a.tokens.damaged, a.keys.damaged, a.panels.sets.damaged, a.artDefaults.damaged,
+		a.icons.damaged, a.mon.damaged, a.protects.damaged, a.tieChanges.damaged, followed} {
+		if d.stop != nil {
+			return nil, d.stop
+		}
+		a.damaged = append(a.damaged, d.probs...)
+	}
+	// From here on Sode can write the stores.
+	a.tokens.prune(cfg)
+	a.rescanIcons(sodeActor)
 	a.sweepStages()
 	for _, u := range a.units() {
 		if t, ok := a.names.load(u.uid()); ok {

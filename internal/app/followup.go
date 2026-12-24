@@ -32,15 +32,14 @@ type followUps struct {
 	open []followUp
 }
 
-func loadFollowUps(cfgPath string) (*followUps, []string) {
-	s := &followUps{}
+func loadFollowUps(cfgPath string) (*followUps, damagedFiles) {
+	s, d := &followUps{}, damagedFiles{}
 	if cfgPath == "" {
-		return s, nil
+		return s, d
 	}
 	s.path = filepath.Join(filepath.Dir(cfgPath), "followup.json")
-	var d damagedFiles
 	d.read(s.path, "followups", "Changes to complete", func(b []byte) error { return json.Unmarshal(b, &s.open) })
-	return s, d.probs
+	return s, d
 }
 
 func (s *followUps) write() error {

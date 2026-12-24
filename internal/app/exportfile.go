@@ -238,7 +238,11 @@ func (a *App) planExport(req exportReq) (*exportPlan, error) {
 				brought[id] = true
 			}
 			out.Panels = append(out.Panels, p)
-			if cps, _ := a.panels.checkpoints(p.ID); len(cps) > 0 {
+			cps, err := a.panels.checkpoints(p.ID)
+			if err != nil && !errors.Is(err, errNoPanel) { // no panel: deleted since the list
+				return nil, fmt.Errorf("%s: %w", p.Name, err)
+			}
+			if len(cps) > 0 {
 				out.Checkpoints[p.ID] = cps
 			}
 		}

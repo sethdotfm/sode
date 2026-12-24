@@ -81,15 +81,20 @@ func newShortID(prefix string) string {
 // Checkpoints sit in panels/<id>.checkpoints, a name loadPanels does not read as a panel.
 func (s *panelStore) cpPath(id string) string { return filepath.Join(s.Dir(), id+".checkpoints") }
 
-// cpsLocked reads a panel's checkpoints from the file one time, then serves them from memory.
-func (s *panelStore) cpsLocked(id string) []panelCheckpoint {
+// cpsLocked reads a panel's checkpoints from the file one time, then serves them from memory. With an error, the file
+// was not read, so the caller must not write it. The next call tries again.
+func (s *panelStore) cpsLocked(id string) ([]panelCheckpoint, error) {
 	if c, ok := s.cps[id]; ok {
-		return c
+		return c, nil
 	}
 	var c []panelCheckpoint
 	if s.Dir() != "" {
 		var kept damagedFiles // after the start row, so only the log has them
 		b, ok := kept.read(s.cpPath(id), "panels", "checkpoints", func(b []byte) error { return yaml.Unmarshal(b, &c) })
+		if kept.stop != nil {
+			log.Printf("panels: checkpoints of %s: %v", id, kept.stop)
+			return nil, errCheckpointsUnread
+		}
 		if !ok {
 			c = nil
 		} else {
@@ -108,17 +113,20 @@ func (s *panelStore) cpsLocked(id string) []panelCheckpoint {
 		s.cps = map[string][]panelCheckpoint{}
 	}
 	s.cps[id] = c
-	return c
+	return c, nil
 }
 
-// Oldest first. The bool is false for an unknown panel.
-func (s *panelStore) checkpoints(id string) ([]panelCheckpoint, bool) {
+var errCheckpointsUnread = errors.New("Sode cannot read the checkpoints of this panel. The server log gives the cause")
+
+// Oldest first.
+func (s *panelStore) checkpoints(id string) ([]panelCheckpoint, error) {
 	s.Lock()
 	defer s.Unlock()
 	if _, ok := s.GetLocked(id); !ok {
-		return nil, false
+		return nil, errNoPanel
 	}
-	return slices.Clone(s.cpsLocked(id)), true
+	cps, err := s.cpsLocked(id)
+	return slices.Clone(cps), err
 }
 
 // applyLocked stores lay over panel id after keeping a checkpoint of what is there. A checkpoint
@@ -142,7 +150,11 @@ func (s *panelStore) applyLocked(id string, lay panelLayout, by, why string, ref
 		before = refer(before, p.Owner)
 	}
 	cp := panelCheckpoint{ID: newShortID("c-"), At: time.Now().UTC().Truncate(time.Second), By: by, Why: why, Layout: before}
-	cps := append(slices.Clone(s.cpsLocked(id)), cp)
+	had, err := s.cpsLocked(id)
+	if err != nil {
+		return Panel{}, panelCheckpoint{}, err
+	}
+	cps := append(slices.Clone(had), cp)
 	if len(cps) > panelCheckpointMax {
 		cps = cps[len(cps)-panelCheckpointMax:]
 	}
@@ -187,11 +199,15 @@ func (s *panelStore) restoreCheckpoint(id, cp, by string, refer layoutRefer) (p 
 	if _, found := s.GetLocked(id); !found {
 		return Panel{}, false, nil
 	}
-	i := slices.IndexFunc(s.cpsLocked(id), func(c panelCheckpoint) bool { return c.ID == cp })
+	cps, err := s.cpsLocked(id)
+	if err != nil {
+		return Panel{}, true, err
+	}
+	i := slices.IndexFunc(cps, func(c panelCheckpoint) bool { return c.ID == cp })
 	if i < 0 {
 		return Panel{}, false, nil
 	}
-	p, _, err = s.applyLocked(id, s.cps[id][i].Layout, by, "before restoring "+cp, refer)
+	p, _, err = s.applyLocked(id, cps[i].Layout, by, "before restoring "+cp, refer)
 	return p, true, err
 }
 
@@ -249,7 +265,10 @@ func loadPanelSets(cfgPath string) *panelSetStore {
 		return s
 	}
 	s.SetDir(filepath.Join(filepath.Dir(cfgPath), panelSetsDir))
-	ents, _ := os.ReadDir(s.Dir())
+	ents, err := os.ReadDir(s.Dir())
+	if err != nil && !os.IsNotExist(err) {
+		s.damaged.cannotRead(err)
+	}
 	for _, e := range ents {
 		if !strings.HasSuffix(e.Name(), ".yaml") {
 			continue
@@ -381,7 +400,11 @@ func (s *panelStore) putCheckpoints(id string, add []panelCheckpoint) error {
 	if _, ok := s.GetLocked(id); !ok {
 		return errNoPanel
 	}
-	cps := slices.Clone(s.cpsLocked(id))
+	had, err := s.cpsLocked(id)
+	if err != nil {
+		return err
+	}
+	cps := slices.Clone(had)
 	for _, cp := range add {
 		if !slices.ContainsFunc(cps, func(x panelCheckpoint) bool { return x.ID == cp.ID }) {
 			cps = append(cps, cp)

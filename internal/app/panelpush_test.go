@@ -187,7 +187,7 @@ func TestCheckpointsAreBoundedAndGoWithThePanel(t *testing.T) {
 		t.Fatalf("kept %d, want %d", n, panelCheckpointMax)
 	}
 	apiDo(a, "DELETE", "/api/v1/panels/"+dst, ana, nil)
-	if _, ok := a.panels.checkpoints(dst); ok && len(mustCps(a, dst)) != 0 {
+	if _, err := a.panels.checkpoints(dst); err == nil && len(mustCps(a, dst)) != 0 {
 		t.Fatal("checkpoints outlived the panel")
 	}
 }

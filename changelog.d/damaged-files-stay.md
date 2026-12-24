@@ -1,1 +1,2 @@
-- Sode keeps a data file that it cannot read. It sets the file aside with `.damaged-` and the time in its name, and the start row of the Communication Log names it. Before, the next change wrote over icons, Default artwork, Checkpoint sets, checkpoints, Protect records or panel watches in a damaged file.
+- Sode keeps a damaged data file. It sets the file aside with `.damaged-` and the time in its name, and the start row of the Communication Log names it. Before, the next change wrote over icons, Default artwork, Checkpoint sets, checkpoints, Protect records or panel watches in a damaged file.
+- When Sode cannot open or read a data file, for example because of its permissions, it does not start. It changes no file, and the log names the file.
