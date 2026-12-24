@@ -159,7 +159,11 @@ func main() {
 		log.Printf("config: no Administrator, so Administrator actions are refused; make one with sode -make-administrator NAME")
 	}
 
-	hist, err := logstore.OpenHistory(os.Getenv("SODE_HISTORY"))
+	histMB, err := strconv.Atoi(env("SODE_HISTORY_MB", strconv.Itoa(logstore.HistoryCap>>20)))
+	if err != nil || histMB < 1 {
+		log.Fatalf("SODE_HISTORY_MB: want a whole number of megabytes, at least 1")
+	}
+	hist, err := logstore.OpenHistoryCap(os.Getenv("SODE_HISTORY"), int64(histMB)<<20)
 	if err != nil {
 		log.Fatalf("history: %v", err)
 	}

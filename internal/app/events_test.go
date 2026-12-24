@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http/httptest"
 	"slices"
 	"strings"
@@ -314,5 +315,27 @@ func TestBrowserAndCommandRows(t *testing.T) {
 		if e.Kind != "keepalive" && e.Kind != "interrogate" && (e.Cmd != -1 || e.Hex != "") && e.Kind == kindBrowser {
 			t.Fatalf("event with wire fields: %+v", e)
 		}
+	}
+}
+
+// The size cap of History takes nothing out in silence: a row gives the count and the time of the newest entry that went.
+func TestHistoryCapWritesARow(t *testing.T) {
+	cfg := config.Defaults()
+	h, err := logstore.OpenHistoryCap(t.TempDir()+"/history.jsonl", 20_000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, err := New(cfg, "", h, nil, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer startLog(t, a)()
+	at := time.Date(2026, 3, 4, 5, 6, 0, 0, time.UTC)
+	for h.First() == 0 {
+		a.record(&logstore.Entry{Time: at, Src: 1, Dst: 2, OK: true})
+	}
+	want := fmt.Sprintf("%d entries, up to 2026-03-04 05:06 UTC", h.First())
+	if e := lastRow(t, a, "historyCap"); e.Kind != kindServer || e.Note != want {
+		t.Fatalf("row %+v, want note %q", e, want)
 	}
 }

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"log"
 	"math"
 	"net/http"
@@ -69,11 +70,14 @@ func (a *App) apiHistory(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 	apiJSON(w, map[string]any{"before": idx, "entries": out, "more": a.morePages(page)})
 }
 
+// lastGroupScan is how many entries apiLastGroup reads back: a long History of Externals has no Group to give.
+const lastGroupScan = 10_000
+
 // Entries are in take order (oldest id first). Externals and Protects are not takes, so their groups do not count.
 // A Group with no route the caller can see is skipped for an older one.
 func (a *App) apiLastGroup(w http.ResponseWriter, _ *http.Request, cl *apiCtx) {
 	v := a.view(cl)
-	before := -1
+	before, read := -1, 0
 	for {
 		page, err := a.hist.Page(before, apiHistoryDefault)
 		if err != nil {
@@ -95,8 +99,12 @@ func (a *App) apiLastGroup(w http.ResponseWriter, _ *http.Request, cl *apiCtx) {
 			apiJSON(w, map[string]any{"group": id, "entries": out})
 			return
 		}
-		if !a.morePages(page) {
+		if read += len(page); !a.morePages(page) {
 			apiFail(w, http.StatusNotFound, "not_found", "History has no Group")
+			return
+		}
+		if read >= lastGroupScan {
+			apiFail(w, http.StatusNotFound, "not_found", fmt.Sprintf("the newest %d History entries have no Group", read))
 			return
 		}
 		before = page[len(page)-1].ID
