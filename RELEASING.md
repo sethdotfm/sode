@@ -22,7 +22,7 @@ The Dockerfile builds the binary with the git commit (`-X ...app.Commit`), so Se
 | `latest` | the newest release | yes, forward only | `promote.yml` |
 | `X.Y.Z` | a release | never | `promote.yml` |
 | `X.Y`, `X` | newest release of that line | yes, forward only within the line | `promote.yml` |
-| `rc` | the newest candidate | yes | `rc.yml` |
+| `rc` | the newest signed candidate | yes, forward only | `rc.yml` |
 | `X.Y.Z-rc.N` | one candidate | never | `rc.yml` |
 | `edge` | the latest commit on `main` | yes | `ci.yml` |
 | `sha-<40 hex>` | one commit on `main` | never | `ci.yml` |
@@ -37,11 +37,12 @@ Automatic updaters should follow `latest` (or `X.Y`); only `promote.yml` moves t
   2. It runs vet and all tests.
   3. It runs `TestVersionNoted` for this tag.
   4. It checks that the image tag does not already exist.
-  5. It builds and pushes the image (`X.Y.Z-rc.N` and `rc`).
+  5. It builds and pushes the image (`X.Y.Z-rc.N`).
   6. It runs a Trivy scan (no fixable CRITICAL).
   7. It makes a build-provenance attestation.
-  8. It adds the **cosign signature last**, so a signed image has passed everything above.
-  9. It makes a GitHub pre-release with the CHANGELOG section.
+  8. It adds the **cosign signature**, so a signed image has passed everything above.
+  9. It moves `rc` to the image, if no higher candidate tag exists. A candidate that fails before this step leaves `rc` where it was.
+  10. It makes a GitHub pre-release with the CHANGELOG section.
 
   Trivy runs from its container image pinned by digest (`ghcr.io/aquasecurity/trivy@sha256:...`), because the trivy-action's installer failed to download the binary on the runners (rc.2 and rc.3). Dependabot does not track the digest: bump it by hand now and then. Dependabot does not track `go run` pins either, so bump the staticcheck pin in ci.yml's lint job (`go run honnef.co/go/tools/cmd/staticcheck@v0.8.2`) by hand too. 2025.1.1 and 2026.1 fail on Go 1.27.3 with "export data version 5 > max 2". 2026.2.2 (v0.8.2) is the first that works.
 - **`promote.yml`**: run by hand from `main`, with the rc tag and a *dry run* box. It never rebuilds. It does these steps in order:
@@ -61,8 +62,8 @@ Automatic updaters should follow `latest` (or `X.Y`); only `promote.yml` moves t
 ## Cutting a release
 
 1. **Prepare on a branch and merge to `main`**: bump `Version`, the README line, and give CHANGELOG.md its final `## Beta X.Y.Z` section (no "(unreleased)"). Append the bullets from each `changelog.d/*.md` fragment under that heading, then `git rm` every fragment except README.md; with `SODE_RELEASE_TAG` set, `TestVersionNoted` fails while any remain. `SODE_RELEASE_TAG=vX.Y.Z-rc.1 go test ./internal/app -run TestVersionNoted` checks it before you tag.
-2. **Tag the candidate on `main`**: `git tag -a vX.Y.Z-rc.1 -m "..." && git push origin vX.Y.Z-rc.1`. Watch the `rc` run. If it fails, the failed number is spent: fix on `main` and tag `-rc.2`. A candidate that failed before its last step is never signed, so it cannot be promoted.
-3. **Test it**: `docker pull ghcr.io/sethdotfm/sode:rc`, against the simulator and then your router.
+2. **Tag the candidate on `main`**: `git tag -a vX.Y.Z-rc.1 -m "..." && git push origin vX.Y.Z-rc.1`. Watch the `rc` run. If it fails, the failed number is spent: fix on `main` and tag `-rc.2`. A candidate that failed before the signature cannot be promoted, and `rc` does not move to it.
+3. **Test it**: `docker pull ghcr.io/sethdotfm/sode:X.Y.Z-rc.N`, against the simulator and then your router.
 4. **Promote**: Actions > promote > Run workflow, branch `main`, the rc tag. Do it one time with *dry run* ticked, then again unticked.
 
 History of the first run (1.5.0): the version check refused rc.1 (the heading still said "unreleased"). rc.2 and rc.3 failed in the Trivy installer. rc.4 passed and is the first signed candidate. rc.2 and rc.3 images remain in the registry, unsigned. `promote.yml` has not yet been run for real.
