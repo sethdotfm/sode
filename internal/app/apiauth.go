@@ -39,6 +39,7 @@ type apiState struct {
 	mu       sync.Mutex
 	fails    map[string]*authFail
 	ended    map[string]*authFail // answers to ended keys, apart from fails
+	outside  map[outsideUse]*authFail
 	rate     map[string]*rateWin
 	inflight int
 	idem     map[string]*idemSlot
@@ -124,7 +125,7 @@ func (a *App) apiAuth(w http.ResponseWriter, r *http.Request) (*apiCtx, bool) {
 		return nil, false
 	}
 	if c, ok := cfg.FindAPIClient(k.Owner.Name); ok && k.Owner.Kind == actorClient && !networkAllowed(c.Networks, ip) {
-		refuseNetwork(w, ip) // the key is valid, so this is not a failed attempt
+		a.refuseNetwork(w, ip, c.Name, now) // the key is valid, so this is not a failed attempt
 		return nil, false
 	}
 	cl.Actor.Via = via
@@ -357,6 +358,12 @@ func (a *App) flushAuthFails(now time.Time) {
 		if now.Sub(f.start) >= apiWindow {
 			a.writeEndedUse(ip, f)
 			delete(s.ended, ip)
+		}
+	}
+	for k, f := range s.outside {
+		if now.Sub(f.start) >= apiWindow {
+			a.writeOutside(k, f)
+			delete(s.outside, k)
 		}
 	}
 	s.pruneRate(now)

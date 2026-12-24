@@ -117,6 +117,7 @@ export const WHY_LABEL = {
   refused: 'Refused',
   authFailed: 'API sign-in failed',
   endedKeyUsed: 'Ended API key used',
+  networkRefused: 'API key outside its networks',
   keyCreate: 'API key made',
   keyCreateFor: 'API key made for a user',
   keyRevoke: 'API key revoked',

@@ -1,7 +1,10 @@
 package app
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
+	"maps"
 	"reflect"
 	"slices"
 	"strings"
@@ -146,4 +149,53 @@ func tieLineChanges(was, now config.Config) string {
 			noNames.TieLine(&l)
 			return []any{l.Name, l.From, l.To}
 		})
+}
+
+// panelChanges names the parts of a panel that a save changed. Never the users it is shared with, nor a Right: a row
+// has more readers than the panel's editor.
+func panelChanges(was, now Panel, client bool) string {
+	var parts []string
+	add := func(changed bool, text string) {
+		if changed {
+			parts = append(parts, text)
+		}
+	}
+	add(was.Name != now.Name, "renamed from "+was.Name)
+	add(was.Acts != now.Acts, "sign-in "+was.Acts+" to "+now.Acts)
+	add(client && was.Acts == now.Acts, "Rights")
+	add(was.Share.Mode != now.Share.Mode || !sameSet(was.Share.Users, now.Share.Users), "sharing")
+	add(was.Slug != now.Slug, "short name")
+	// As JSON: the cells hold any value, and a stored number has another Go type than one from a body.
+	wl, _ := json.Marshal(layoutOf(was))
+	nl, _ := json.Marshal(layoutOf(now))
+	add(!bytes.Equal(wl, nl), "layout")
+	add(!reflect.DeepEqual(was.TieLines, now.TieLines), "tie lines")
+	add(!reflect.DeepEqual(was.HideFromDirectory, now.HideFromDirectory), "directory")
+	if len(parts) == 0 {
+		return "no change"
+	}
+	return strings.Join(parts, ", ")
+}
+
+// unsavedNote names the fields that a save left out and why, never a value. A key that Sode does not know is the
+// browser's own text, so it stays out.
+func unsavedNote(res map[string]fieldResult, cfg config.Config) string {
+	var out []string
+	for _, key := range slices.Sorted(maps.Keys(res)) {
+		r := res[key]
+		if r.Reason == "" {
+			continue
+		}
+		label := "unknown field"
+		if _, ok := lookupField(key); ok {
+			if label = fieldLabels[key]; label == "" {
+				label = cleanText(itemLabel(key, cfg, cfg), 80)
+			}
+		}
+		out = append(out, label+" ("+r.Reason+")")
+	}
+	if len(out) == 0 {
+		return ""
+	}
+	return "; not saved: " + firstOf(out)
 }

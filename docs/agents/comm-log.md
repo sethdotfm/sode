@@ -9,6 +9,8 @@ Every message written to the router, captured at the wire, plus event rows (#139
     - `read` (Log API reads), `refused` (a missing scope).
     - `authFailed` (one row per address per minute, By = the address, Note = the count).
     - `endedKeyUsed` (the same, for calls with a key that ended).
+    - `networkRefused` (the same, for a key or setup link that works but comes from outside the panel's allowed networks). Note names the API client.
+    - `panelUpdate`: Note names the parts that changed (`panelChanges`). It never names a user or a Right.
     - `guestApi`, `keylessScopes`, `logApiReads`, `apiLimits`.
     - The take rows (`take`, and the refusals of the rights pass).
     - `keyCreate`: Note names the key and its owner, says `assistant key`, and gives the expiry.
@@ -25,6 +27,9 @@ Every message written to the router, captured at the wire, plus event rows (#139
   - A `userSignIn` row's Note says who the try was for (`signInNote` in lognote.go): `as Ana`, or `at the Lock of Ana`. `typedUser` gives a name only when a user has it. Any other typed text can be a PIN in the wrong box, so no row has it. Use `typedUser` for each new row about a typed name.
   - The Settings saves row of an import has a Note: `into My user`, `restore in the setup wizard`, or how many items were not written. With no users, By is the address.
   - `presets`, `filterSets` and `tieLines` rows name the items added, changed and removed, five of each at most (`listNote`). Every page reads these names already.
+  - `settingsSave` names the fields it did not save, with the reason and no value (`unsavedNote`).
+  - An auto-lock writes a `userLock` row with the Note `auto-lock` (idleSweep). An idle session with no page open writes none.
+  - The `start` row has the build label in Note.
   - The `clearHistory` row comes after the clear, with its outcome and the count of entries. When the file cannot be written, the entries stay and the page gets the failure.
   - `userSignOutAll` names the user (`every session of Bo`). `userSetPin` says `set a PIN` or `remove the PIN`.
   - A message that the policy refused has a Note of what it asked for (`refusedNote`). It names the destinations of a take or a Protect, five at most, and the approver of an Approval in person. A wrong PIN on an approval card writes a refused `approvalAnswer` row by the approver.

@@ -109,6 +109,7 @@ func (a *App) idleSweep() {
 	a.mu.Unlock()
 	for _, j := range jobs {
 		a.finishHold(j.c, true, j.tok, false)
+		a.command(j.c, "userLock", "ok", "auto-lock", nil)
 	}
 	if save {
 		a.tokens.save()

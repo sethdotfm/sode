@@ -6,3 +6,5 @@
 - Fixed: Clear History says so when Sode cannot write the History file. The Communication Log row tells the outcome and how many entries went.
 - Added: The Settings saves row of an import says if it went into My user or was a restore. It also says how many items were not written.
 - Added: The Communication Log names the presets, filter sets and tie lines that a save added, changed or removed.
+- Added: The Communication Log says what a panel save changed, and which fields a Settings save did not save and why.
+- Added: The Communication Log has a row for each auto-lock, and for an API key used outside its allowed networks. The start row names the release.

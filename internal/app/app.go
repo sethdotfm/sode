@@ -281,6 +281,7 @@ func (a *App) r() *runtime { return a.rt.Load() }
 // The router link, logSent and uptime run on their own context, so the writes in flight at the end can still use them.
 func (a *App) Run(ctx context.Context) {
 	start := event(kindServer, "", "", "start")
+	start.Note = "Sode " + BuildLabel()        // which release made the rows after it
 	start.Err = a.r().cfg.UnknownKeysProblem() // Err files it under Problems
 	a.logEvent(start)
 	link, cut := context.WithCancel(context.WithoutCancel(ctx))

@@ -156,7 +156,7 @@ func (a *App) serveSettingsSave(c *client, m *inMsg) {
 				n++
 			}
 		}
-		note := fmt.Sprintf("%d of %d %s saved", n, len(res), plural(len(res), "field", "fields"))
+		note := fmt.Sprintf("%d of %d %s saved", n, len(res), plural(len(res), "field", "fields")) + unsavedNote(res, a.r().cfg)
 		a.commandBy(by, "settingsSave", outcome(err), approvedNote(m.approver, note), err)
 		a.reply(c, out)
 	}()

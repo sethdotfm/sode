@@ -1,6 +1,7 @@
 package app
 
 import (
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -382,4 +383,105 @@ func TestListRowsNameWhatChanged(t *testing.T) {
 	cams.Name = "Cameras"
 	save("filterSets", "sets", []config.FilterSet{cams}, "1 set: changed Cameras")
 	save("filterSets", "sets", []config.FilterSet{}, "0 sets: removed Cameras")
+}
+
+func TestPanelUpdateRowNamesWhatChanged(t *testing.T) {
+	a := panelsApp(t)
+	key := userKey(t, a, "Ana")
+	id := makePanel(t, a, key, `{"name":"Desk","type":"buttons","acts":"session","rows":2,"cols":2,"pages":[{"cells":[]}],"settings":{"askInstanceName":true}}`)
+	defer startLog(t, a)()
+	n := 0
+	save := func(edit func(m map[string]any), want string) {
+		t.Helper()
+		n++
+		m := apiBody(t, apiSend(a, "GET", "/api/v1/panels/"+id, key, ""))
+		edit(m)
+		b, _ := json.Marshal(m)
+		if rec := apiSend(a, "PUT", "/api/v1/panels/"+id, key, string(b)); rec.Code != 200 {
+			t.Fatalf("save %d: %d %s", n, rec.Code, rec.Body)
+		}
+		if e := lastRow(t, a, "panelUpdate", n); e.Note != want {
+			t.Fatalf("note %q, want %q", e.Note, want)
+		}
+	}
+	save(func(m map[string]any) { m["name"] = "Truck" }, "panel "+id+" Truck: renamed from Desk")
+	save(func(m map[string]any) { m["acts"] = "both" }, "panel "+id+" Truck: sign-in session to both")
+	save(func(m map[string]any) { m["rows"] = 3; m["share"] = map[string]any{"mode": "everyone"} }, "panel "+id+" Truck: sharing, layout")
+	save(func(m map[string]any) { m["clientRights"] = config.Rights{Sources: nums(1), Dsts: nums(2)} }, "panel "+id+" Truck: Rights")
+	save(func(map[string]any) {}, "panel "+id+" Truck: no change")
+}
+
+// A panel key on a computer outside its allowed networks can be a copied key.
+func TestKeyOutsideItsNetworksWritesARow(t *testing.T) {
+	a, _, cy, id := keyedPanel(t)
+	secret, _ := mintKey(t, a, cy, id)
+	putNetworks(a, cy, id, `["192.0.2.0/24"]`)
+	defer startLog(t, a)()
+	for range 3 {
+		apiDoFrom(a, "198.51.100.9:4000", "GET", "/api/v1/tally", secret, nil)
+	}
+	a.flushAuthFails(time.Now().Add(2 * time.Minute))
+	a.flushAuthFails(time.Now().Add(3 * time.Minute))
+	c, _ := clientOfPanel(a.r().cfg, mustPanel(t, a, id))
+	e := lastRow(t, a, "networkRefused")
+	if e.Kind != "api" || e.Result != "refused" || e.By != "198.51.100.9" || e.Note != "3 calls in a minute with a key of "+c.Name {
+		t.Fatalf("row %+v", e)
+	}
+	if b, _ := json.Marshal(e); strings.Contains(string(b), secret) {
+		t.Fatal("the row holds the key")
+	}
+}
+
+func TestSettingsSaveRowNamesTheRefusedFields(t *testing.T) {
+	a := userApp(t, false)
+	defer startLog(t, a)()
+	p := dialPeer(t, a)
+	p.signIn("Ada", "2468") // no PIN recheck
+	p.saveLive(a, 1, map[string]any{"hiddenDsts": "Truck A", aKey(a, "address"): "127.0.0.1:9"})
+	e := lastRow(t, a, "settingsSave")
+	if e.Note != "1 of 2 fields saved; not saved: Router A: Address (needs PIN recheck)" {
+		t.Fatalf("note %q", e.Note)
+	}
+	p.ask("settingsSave", 2, map[string]any{"fields": map[string]any{"135790": map[string]any{"value": 1, "version": ""}}})
+	if e := lastRow(t, a, "settingsSave", 2); e.Note != "0 of 1 field saved; not saved: unknown field (Role)" {
+		t.Fatalf("note %q", e.Note)
+	}
+}
+
+func TestAutoLockWritesARow(t *testing.T) {
+	a := userApp(t, false)
+	clk := useFakeClock(a)
+	setAutoLock(t, a, 5, "")
+	defer startLog(t, a)()
+	c := &client{ip: "10.0.0.1"}
+	register(a, c)
+	a.Hi(c, "panel", "")
+	if err := a.UserUnlock(c, "1234"); err != nil {
+		t.Fatal(err)
+	}
+	a.idleSweep()
+	clk.pass(6 * time.Minute)
+	a.idleSweep()
+	a.idleSweep()
+	if e := lastRow(t, a, "userLock"); e.By != "Ana" || e.Result != "ok" || e.Note != "auto-lock" {
+		t.Fatalf("row %+v", e)
+	}
+	time.Sleep(50 * time.Millisecond)
+	n := 0
+	for _, e := range logged(t, a) {
+		if e.Why == "userLock" {
+			n++
+		}
+	}
+	if n != 1 {
+		t.Fatalf("%d rows for one Lock", n)
+	}
+}
+
+func TestStartRowNamesTheBuild(t *testing.T) {
+	for _, e := range serverRows(t, newTestApp(t)) {
+		if e.Result == "start" && e.Note != "Sode "+BuildLabel() {
+			t.Fatalf("row %+v", e)
+		}
+	}
 }

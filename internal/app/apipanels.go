@@ -343,7 +343,7 @@ func (a *App) apiPanelUpdate(w http.ResponseWriter, r *http.Request, cl *apiCtx)
 		a.publicAgain(p.ID)
 	}
 	p, _ = a.panels.Get(p.ID) // carries the new Rev
-	a.apiEvent(cl.Actor, "panelUpdate", "ok", "panel "+p.ID+" "+p.Name, nil)
+	a.apiEvent(cl.Actor, "panelUpdate", "ok", "panel "+p.ID+" "+p.Name+": "+panelChanges(old, p, putClient != nil), nil)
 	apiJSON(w, a.panelOut(p, true))
 }
 
