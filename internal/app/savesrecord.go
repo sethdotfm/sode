@@ -86,6 +86,9 @@ func itemLabel(key string, was, now config.Config) string {
 	}
 	rest := strings.TrimPrefix(key, "client/")
 	i := strings.LastIndex(rest, "/")
+	if i < 0 {
+		return "unknown field"
+	}
 	return "API client " + rest[:i] + ": " + attrLabels[rest[i+1:]]
 }
 

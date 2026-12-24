@@ -35,7 +35,7 @@ func (a *App) ClearHistory(who string) (n int, err error) {
 	n = a.hist.Len()
 	if err := a.hist.Clear(); err != nil {
 		log.Printf("history: clear: %v", err)
-		return n, errors.New("History was not cleared: Sode could not write its file")
+		return n, errors.New("the History file cannot be written, so nothing was cleared")
 	}
 	log.Printf("history: cleared by %s", who)
 	a.mu.Lock()

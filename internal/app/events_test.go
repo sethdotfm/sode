@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -285,10 +286,12 @@ func TestBrowserAndCommandRows(t *testing.T) {
 			res = append(res, e.Result)
 		}
 	}
+	slices.Sort(why) // the clearHistory row comes after the clear, which runs beside the others
 	if got := strings.Join(why, ","); got != "clearHistory,rereadNames,take" {
 		t.Fatalf("commands = %s", got)
 	}
 	// No users: every browser acts as an Administrator, so clearHistory runs.
+	slices.Sort(res)
 	if got := strings.Join(res, ","); got != "ok,sent,sent" {
 		t.Fatalf("results = %s", got)
 	}

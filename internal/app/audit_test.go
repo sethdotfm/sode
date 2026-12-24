@@ -485,3 +485,16 @@ func TestStartRowNamesTheBuild(t *testing.T) {
 		}
 	}
 }
+
+// The keys come from the browser, and a panic in a save ends Sode.
+func TestUnsavedNoteTakesAnyKey(t *testing.T) {
+	cfg := userApp(t, false).r().cfg
+	for _, key := range []string{"", "/", "user/", "user/x/role", "user/new:1/add", "client/", "client/x", "client//scopes", "client/x/scopes",
+		"client/new:1/add", "router/", "router/x/levels", "router/new:1/add", routersOrderKey, swapKey, "135790"} {
+		got := unsavedNote(map[string]fieldResult{key: {Reason: reasonInvalid}}, cfg)
+		if !strings.HasPrefix(got, "; not saved: ") || strings.Contains(got, "135790") {
+			t.Errorf("%q: %q", key, got)
+		}
+		itemLabel(key, cfg, cfg)
+	}
+}

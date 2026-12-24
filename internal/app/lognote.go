@@ -187,8 +187,13 @@ func unsavedNote(res map[string]fieldResult, cfg config.Config) string {
 			continue
 		}
 		label := "unknown field"
-		if _, ok := lookupField(key); ok {
-			if label = fieldLabels[key]; label == "" {
+		if f, ok := lookupField(key); ok {
+			switch {
+			case fieldLabels[key] != "":
+				label = fieldLabels[key]
+			case f.action: // it has no label: it is a press, not a field
+				label = sectionNames[f.section]
+			default:
 				label = cleanText(itemLabel(key, cfg, cfg), 80)
 			}
 		}
