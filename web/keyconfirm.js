@@ -6,14 +6,14 @@ import { lockout } from './lockout.js';
 import { churnKey } from './lockrules.js';
 import { isLetter } from './keys.js';
 import { focusBox, trapTab } from './dialogkeys.js';
-import { onRouterChange, drawnAs, pinFoot, unpin, redrawBody } from './confirmlive.js';
+import { NO_TAKE, onRouterChange, drawnAs, pinFoot, unpin, redrawBody } from './confirmlive.js';
 
 // verb(plan) is the word for the title and button; summary(plan, { prot, spaceHint }) the body nodes; prompt(key, plan)
 // the foot's nodes. spaceHint: the
 // undo's follows box says Space ticks it. enter(): Enter also confirms. cfg(): settings with confirmLockoutMs, else
 // S.cfg. viaKeys: answered from the keyboard. refocus: a close puts focus back where it was. onOpen(body) runs after the
 // body is drawn. now(plan), if given, reads the names of the plan again and gives its prot of now. With it the open
-// confirm shows each change of the router (confirmlive.js).
+// confirm shows each change of the router (confirmlive.js). stopped(plan): Take stays off.
 // The open confirm, which a Lock closes.
 let shown = null;
 on('locking', () => shown?.close());
@@ -48,6 +48,7 @@ export function keyConfirm({
   onClose,
   onOpen,
   now = null,
+  stopped = () => false,
 }) {
   let cur = null; // { plan, prot, text, key, lock }
   let lastKey = '';
@@ -79,7 +80,7 @@ export function keyConfirm({
     const cap = el('kbd', 'sode__key sode__key--locked', key.toUpperCase());
     const verb = verbOf(plan);
     $('confirm-title').textContent = `Confirm ${verb}`;
-    $('confirm-body').replaceChildren(...nodes, el('div', 'sode__prompt', ...prompt(keyEl, plan)));
+    $('confirm-body').replaceChildren(...nodes, el('div', 'sode__prompt', ...(stopped(plan) ? ['Esc to cancel.'] : prompt(keyEl, plan))));
     onOpen?.($('confirm-body'));
     $('confirm-ok').replaceChildren(`${verb[0].toUpperCase()}${verb.slice(1)} `, cap);
     $('confirm-ok').setAttribute('aria-keyshortcuts', key.toUpperCase());
@@ -90,11 +91,13 @@ export function keyConfirm({
       prot,
       text,
       key,
-      lock: lockout(() => {
-        cap.classList.remove('sode__key--locked');
-        $('confirm-ok').disabled = false;
-        commitLook($('confirm-ok'));
-      }, cfg()),
+      lock: stopped(plan)
+        ? NO_TAKE
+        : lockout(() => {
+            cap.classList.remove('sode__key--locked');
+            $('confirm-ok').disabled = false;
+            commitLook($('confirm-ok'));
+          }, cfg()),
     };
   }
 

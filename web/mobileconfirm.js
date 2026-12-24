@@ -1,10 +1,10 @@
 // The phone's Confirm sheet: a bottom sheet with a slider to send. It is a dialog as the others are (trapDialog): Esc, a
 // press beside it and a Lock close it, and Tab stays in it.
 import { $ } from './core.js';
-import { planVerb, showResult, planBlocked, planNow, planSummary, sendTakes, VERBS } from './plans.js';
+import { planVerb, showResult, planBlocked, planNow, rightsNote, planSummary, sendTakes, VERBS } from './plans.js';
 import { lockout } from './widgets.js';
 import { trapDialog } from './dialogkeys.js';
-import { onRouterChange, drawnAs, redrawBody } from './confirmlive.js';
+import { NO_TAKE, onRouterChange, drawnAs, redrawBody } from './confirmlive.js';
 import { tieTake } from './tieflow.js';
 import { guardTieUndo } from './tieundo.js';
 
@@ -40,7 +40,7 @@ export function mobileConfirm(reset) {
     $('m-sheet-body').replaceChildren(...nodes);
     drag = null;
     resetSlide(true);
-    pending = { plan, text, lock: lockout(() => $('m-slide').classList.remove('sode__slide--locked')) };
+    pending = { plan, text, lock: rightsNote(plan) ? NO_TAKE : lockout(() => $('m-slide').classList.remove('sode__slide--locked')) };
   }
 
   // The open sheet shows each change of the router (confirmlive.js). True when what it shows changed, so it is drawn again. The
@@ -58,6 +58,8 @@ export function mobileConfirm(reset) {
   function closeSheet() {
     pending?.lock.cancel();
     pending = null;
+    drag = null; // a finger can still hold the slider
+    resetSlide(true);
     trap.hide();
     // A text field would bring the phone's keyboard up.
     if (back?.isConnected && !back.matches('body, input')) back.focus({ preventScroll: true });
@@ -65,7 +67,7 @@ export function mobileConfirm(reset) {
   }
 
   function confirmSheet() {
-    if (changed()) return;
+    if (!pending || changed()) return;
     const p = pending.plan;
     closeSheet();
     if (sendTakes(p) && VERBS[p.verb].resets) reset();
@@ -113,7 +115,12 @@ export function mobileConfirm(reset) {
     }
   };
   handle.addEventListener('pointerup', release);
-  handle.addEventListener('pointercancel', release);
+  // The browser took the pointer: that is no answer.
+  handle.addEventListener('pointercancel', () => {
+    if (!drag) return;
+    drag = null;
+    resetSlide(false);
+  });
   handle.addEventListener('keydown', (e) => {
     if (!pending || !pending.lock.ready()) return;
     if (e.key === 'ArrowRight' || e.key === 'End') {

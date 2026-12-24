@@ -22,6 +22,7 @@ import {
 } from './core.js';
 import { protectedText } from './protectrules.js';
 import { protectSummary, sendProtect, holdsAt, holdBadge } from './protects.js';
+import { tieHeld } from './tieheld.js';
 import { levelText, oneLevel, levelBar, parseLevels, levelLabel } from './levelview.js';
 import { allowed, planOutside } from './rightsrules.js';
 import { bySource, srcRow, routeRow } from './routes.js';
@@ -349,12 +350,17 @@ on('history', refreshResult);
 
 const crosses = (i) => i.groups.some((g) => routerOfItem(g.src) !== routerOfItem(i.dst));
 
-// The Protects of items. A route across routers goes on its tie lines, so the tie confirm page gives theirs.
+// The Protects of items. A route across routers has its own once its tie lines are chosen (keptItems, tietakerules.js).
 function protOf(items) {
   const prot = new Map();
   for (const i of items) {
-    if (!i.groups.length || crosses(i)) continue;
+    if (!i.groups.length) continue;
     const levels = i.groups.flatMap((g) => g.levels);
+    if (crosses(i)) {
+      const held = i.path && tieHeld(i.dst, levels, i.path, i.names);
+      if (held) prot.set(i, held);
+      continue;
+    }
     const p = holdsAt(i.dst.n, levels, routerOfItem(i.dst));
     if (p.levels.length) prot.set(i, p);
   }
@@ -377,6 +383,16 @@ export function planNow(plan) {
   return protOf(plan.items);
 }
 
+const outsideOf = (plan) => planOutside(S.myRights, plan, off(), levelLabel, rightsRouter);
+
+// rightsNote is the words of planBlocked for a plan that Rights stop now, or null. An open Confirm shows them, since the
+// Rights can change after it opened. Its Take is then off (confirmlive.js NO_TAKE).
+export function rightsNote(plan) {
+  const outside = !plan.protect && outsideOf(plan);
+  if (!outside) return null;
+  return el('div', tone('error', 'alert'), el('div', null, el('div', 'bl-alert__title', 'Outside your Rights'), outside));
+}
+
 // prot: each protected item's protection, keyed by the item itself, so copies of the plan must
 // stay shallow. Blocks only when every destination is protected; otherwise those are refused
 // and the rest go.
@@ -393,7 +409,7 @@ export function planBlocked(plan) {
     return { block: { kind: 'error', title: 'Not connected', text }, prot };
   }
   if (plan.protect) return { block: null, prot };
-  const outside = planOutside(S.myRights, plan, off(), levelLabel, rightsRouter);
+  const outside = outsideOf(plan);
   if (outside) return { block: { kind: 'error', title: 'Outside your Rights', text: outside }, prot };
   const live = plan.items.filter((i) => i.groups.length);
   // A take sends each route to the router of its destination, with the source number of that router.
@@ -556,7 +572,7 @@ export function takePreview(plan, prot = new Map()) {
     const key = `${uid} ${i.dst.n}`;
     const p = prot.get(i);
     const held = new Set(p?.levels || []);
-    if (p) out.push({ dst: i.dst, key, dstShow: labelNode(i.dst), levels: p.levels, uid, reason: protectedText(p) });
+    if (p) out.push({ dst: i.dst, key, dstShow: labelNode(i.dst), levels: p.levels, uid, reason: p.text || protectedText(p) });
     const will = i.groups
       .map((g) => ({
         id: `${routerOfItem(g.src)} ${g.src.n}`,
@@ -595,10 +611,11 @@ export function planSummary(plan, { prot = new Map(), spaceHint = false } = {}) 
   const title = plan.title ? el('div', 'bl-label sode__label', plan.title) : null;
   // A take shows the preview table, which lists what it leaves out; an undo keeps its own items and notes.
   if (plan.verb !== 'undo')
-    return [title, planQuestion(plan), ...previewNodes(takePreview(plan, prot), PREVIEW_DRAW), extraBox(plan, spaceHint)].filter(Boolean);
+    return [rightsNote(plan), title, planQuestion(plan), ...previewNodes(takePreview(plan, prot), PREVIEW_DRAW), extraBox(plan, spaceHint)].filter(Boolean);
   // Restore goes back past newer changes on purpose; other undos warn.
   const since = !plan.at;
   const head = [
+    rightsNote(plan),
     title,
     plan.warnings?.length
       ? el(

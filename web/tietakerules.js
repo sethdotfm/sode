@@ -122,13 +122,13 @@ export function questionHead(q, path, names, prefix) {
 export const finalAt = (routes, picks, q) => routes.every((r) => r.tie) && q.to == null && openAt(routes, picks).every((i) => q.members.includes(i));
 
 // keptItems gives the plan items that stay after Clear this route, for the confirm. A tie item gets the names of its
-// tie lines, so the confirm marks it "Via TIE n". A tie item has one route.
+// tie lines, so the confirm marks it "Via TIE n", and its path (tieheld.js). A tie item has one route.
 export function keptItems(items, routes, picks) {
   const out = [];
   for (const it of items) {
     const i = routes.findIndex((r) => r.tie && r.item === it);
     if (i < 0) out.push(it);
-    else if (picks[i]?.take) out.push({ ...it, via: picks[i].names.join(', ') });
+    else if (picks[i]?.take) out.push({ ...it, via: picks[i].names.join(', '), names: picks[i].names, path: picks[i].path });
   }
   return out;
 }

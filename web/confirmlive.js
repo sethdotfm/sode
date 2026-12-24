@@ -16,6 +16,9 @@ export function onRouterChange(fn) {
   for (const ev of ['names', 'tally', 'myRights', 'hello']) on(ev, later);
 }
 
+// The lock of a Confirm that Rights stop now: its Take stays off until they change again.
+export const NO_TAKE = { ready: () => false, cancel() {} };
+
 // What the nodes show, to compare two draws. Take it before the nodes are in the page, where a big scroll bar marks them.
 export const drawnAs = (nodes) => nodes.map((n) => n.outerHTML ?? String(n)).join('\n');
 

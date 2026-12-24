@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/swp08"
 )
 
 // routerRenames sends the page the names it has, with the changes of edit. edit is JS over src and dst, two maps of number
@@ -103,6 +104,8 @@ const (
 	loadCore     = `import('/core.js').then((m) => { window.__core = m; return true; })`
 	confirmState = `[document.querySelector('#confirm-ok .sode__key').textContent, document.getElementById('confirm-ok').disabled].join(' ')`
 	confirmNow   = `document.querySelector('#confirm-body .sode-preview tbody tr td:nth-child(2)').textContent`
+	stopRights   = `import('/plans.js').then((m) => { m.applyMyRights({ dsts: [] }); return true; })`
+	freeRights   = `import('/plans.js').then((m) => { m.applyMyRights(null); return true; })`
 	histCount    = `window.__core.S.hist.length`
 )
 
@@ -146,6 +149,16 @@ func TestChromeLiveConfirm(t *testing.T) {
 	if n := evalNum(b, histCount); n != 0 {
 		t.Errorf("the page has %v History entries, want 0: a changed Confirm sent a take", n)
 	}
+	// Rights that stop the take now show in the Confirm, and Take stays off.
+	b.waitFor("the lockout ends", `!document.getElementById('confirm-ok').disabled`)
+	b.eval(stopRights)
+	b.waitFor("the words of the Rights", `document.getElementById('confirm-body').textContent.startsWith('Outside your Rights') && document.getElementById('confirm-body').textContent.endsWith('Esc to cancel.')`)
+	b.eval(`new Promise((r) => setTimeout(() => r(true), 700))`)
+	b.shot("rights")
+	if !b.eval(`document.getElementById('confirm-ok').disabled`).(bool) {
+		t.Error("Take is on outside the Rights")
+	}
+	b.eval(freeRights)
 	b.waitFor("the lockout ends", `!document.getElementById('confirm-ok').disabled`)
 	b.eval(`document.getElementById('confirm-ok').click(); true`)
 	b.waitFor("the next press takes", histCount+` === 1`)
@@ -169,6 +182,57 @@ func TestChromePhoneLiveConfirm(t *testing.T) {
 		t.Errorf("the sheet says %q, want %q", got, want)
 	}
 	b.waitFor("the lockout ends", unlocked)
+
+	// A finger holds the slider past its end point while the sheet changes, then while it closes. The lift sends nothing.
+	hold := func(then string) {
+		b.eval(`(() => {
+			const h = document.getElementById('m-slide-handle'), r = h.getBoundingClientRect();
+			h.setPointerCapture = () => {};
+			const at = (type, x) => h.dispatchEvent(new PointerEvent(type, { pointerId: 1, clientX: x, clientY: r.y + 5, bubbles: true }));
+			at('pointerdown', r.x + 5);
+			at('pointermove', 2000);
+			` + then + `;
+			at('pointerup', 2000);
+			return true;
+		})()`)
+	}
+	open := func() {
+		b.eval(`document.getElementById('m-go').click(); true`)
+		b.waitFor("the sheet, past its lockout", unlocked)
+	}
+	hold(routerRoutes("DSM1", `() => 42`) + `; window.__change = new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))`)
+	if b.eval(unlocked).(bool) || b.eval(`document.getElementById('m-sheet').hidden`).(bool) {
+		t.Error("a held slide with the change did not start the lockout again")
+	}
+	b.waitFor("the lockout ends", unlocked)
+	for _, end := range []string{
+		`document.getElementById('m-slide-handle').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`,
+		`window.__core.emit('locking'); document.getElementById('m-sheet-cancel').click()`,
+	} {
+		hold(end)
+		if !b.eval(`document.getElementById('m-sheet').hidden`).(bool) {
+			t.Error("the sheet is open after its close")
+		}
+		open()
+	}
+	hold(`document.getElementById('m-slide-handle').dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1, clientX: 2000 }))`)
+	if b.eval(`document.getElementById('m-sheet').hidden`).(bool) {
+		t.Error("a cancelled pointer took")
+	}
+
+	// Rights that stop the take now show in the sheet, and the slider stays locked.
+	b.eval(stopRights)
+	b.waitFor("the words of the Rights", `document.getElementById('m-sheet-body').textContent.startsWith('Outside your Rights')`)
+	b.eval(`new Promise((r) => setTimeout(() => r(true), 700))`)
+	b.eval(slide)
+	if b.eval(unlocked).(bool) || b.eval(`document.getElementById('m-sheet').hidden`).(bool) {
+		t.Error("the slider works outside the Rights")
+	}
+	b.eval(freeRights)
+	b.waitFor("the slider unlocks again", unlocked)
+	if n := evalNum(b, histCount); n != 0 {
+		t.Errorf("the page has %v History entries, want 0", n)
+	}
 	b.eval(slide)
 	b.waitFor("the next slide takes", histCount+` === 1`)
 	b.check()
@@ -212,7 +276,44 @@ func TestChromeTieLiveConfirm(t *testing.T) {
 	if after := b.eval(spots).(string); after != before {
 		t.Errorf("the change moved a button: %s, then %s", before, after)
 	}
+	b.eval(stopRights)
+	b.waitFor("the words of the Rights", `document.querySelector('.sode-tieconfirm__body').textContent.startsWith('Outside your Rights') && document.getElementById('tieconfirm-take').disabled`)
+	b.eval(freeRights)
+
+	// A Protect on the destination, then one on the tie line, shows as a left-out row. The router has them, so the server
+	// refuses the take too.
+	protect := func(uid string, dst int) {
+		u, _ := a.unit(uid)
+		a.mu.Lock()
+		for _, l := range a.r().levelsOf(uid).byUI {
+			a.applyProtect(u, a.r(), swp08.Protect{Matrix: a.r().cfg.Routers[0].Matrix, Level: l.Wire, Dst: dst, Device: 77, Protected: true, Kind: swp08.KindProtect}, true)
+		}
+		a.mu.Unlock()
+	}
+	b.waitFor("the lockout ends", unlocked)
+	row := `document.querySelector('#tieconfirm .sode-preview tbody tr[data-state="out"]')?.textContent || ''`
+	protect(uids[1], 3)
+	b.waitFor("the Protect of the destination", `(`+row+`).includes('Protected by another system (device 77)') && document.getElementById('tieconfirm-take').disabled`)
+	b.shot("protect")
+	protect(uids[0], 5)
+	b.waitFor("the Protect of the tie line", `(`+row+`).includes('TIE 1: Protected by another system (device 77)')`)
+	if after := b.eval(spots).(string); after != before {
+		t.Errorf("a Protect moved a button: %s, then %s", before, after)
+	}
 	b.waitFor("the lockout ends", unlocked)
 	b.tieConfirm()
+	b.waitFor("the server refuses the take", `document.getElementById('result').textContent.includes('Take failed') && document.getElementById('result').textContent.includes('TIE 1')`)
+	for _, at := range []struct {
+		uid      string
+		dst, src int
+	}{{uids[0], 5, simSrc}, {uids[1], 3, 11}} {
+		u, _ := a.unit(at.uid)
+		a.mu.Lock()
+		got := u.router.tally[at.dst][1]
+		a.mu.Unlock()
+		if got == at.src {
+			t.Errorf("the server switched Protected destination %d of router %s", at.dst, at.uid)
+		}
+	}
 	b.check()
 }

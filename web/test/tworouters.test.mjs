@@ -329,3 +329,22 @@ test('a preset needs only the names of the routers that its routes name', () => 
   a.srcBy = was;
   assert.equal(m.presetNamesRead(p({ router: 'aaa' })), true);
 });
+
+test('a Protect on a tie line stops its route in the Confirm of a mixed take', () => {
+  const [tied] = m.patchPlan(m.srcItem(1, '', 'aaa'), [m.dstItem(5, '', 'bbb')], [1]).items;
+  const [plain] = m.patchPlan(m.srcItem(2, '', 'bbb'), [m.dstItem(4, '', 'bbb')], [1]).items;
+  const hop = (uid, n, sends = true) => ({ router: uid, dst: { router: uid, n }, sends });
+  const planOf = (sends) => ({
+    verb: 'patch',
+    items: [{ ...tied, via: 'TIE 1', names: ['TIE 1'], path: { hops: [hop('aaa', 3, sends), hop('bbb', 5)] } }, plain],
+  });
+  const protect = (uid, n, kind) => sock.onmessage({ data: JSON.stringify({ t: 'protected', routerUid: uid, u: [[n, 2, 77, kind]] }) });
+  const plan = planOf(true);
+  assert.equal(m.planNow(plan).size, 0);
+  protect('aaa', 3, 1);
+  const prot = m.planNow(plan);
+  assert.deepEqual([prot.size, prot.get(plan.items[0]).levels], [1, [1]]);
+  assert.match(prot.get(plan.items[0]).text, /^TIE 1: Protected/);
+  // A tie line that already carries the source is not switched, so its Protect does not count (refuseHeld, tietake.go).
+  assert.equal(m.planNow(planOf(false)).size, 0);
+});
