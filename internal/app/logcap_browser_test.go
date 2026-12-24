@@ -44,7 +44,7 @@ func TestChromeLogRowCap(t *testing.T) {
 
 	b.open(srv.URL + "/log")
 	rows := `document.querySelectorAll('#log-rows tr').length`
-	// all is true when the page has every row of the log up to now: its count line gives the size of the log it knows.
+	// all is true when the page has every row of the log up to now. Its count line gives the size of the log it knows.
 	all := func() string {
 		return fmt.Sprintf(`Number(/, ([\d,.]+) in the log/.exec(document.getElementById('log-count').textContent)?.[1].replace(/\D/g, '')) >= %d`, a.sent.Total())
 	}

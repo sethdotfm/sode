@@ -45,7 +45,7 @@ func startSignInPage(t *testing.T) *tab {
 	return b
 }
 
-// A guest signs in from Home by two ways, and each opens the pad with the focus in the Name box, so a typed name is not
+// A guest signs in from Home by two ways. Each opens the pad with the focus in the Name box, so a typed name is not
 // lost. The first is Sign in beside the lock button. After it the button goes and the chip says who is signed in. The
 // second is Sign in as… on the Lock with nobody signed in.
 func TestChromeGuestSignInFocusesName(t *testing.T) {
