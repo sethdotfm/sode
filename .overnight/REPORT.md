@@ -8,7 +8,7 @@ All six streams are done, each in a draft PR. The five code streams are also tog
 
 1. **The deep review found one critical bug, with two or more routers.** History joins changes of two routers into one row when the destination number is the same. Its Undo then puts back the source number of the other router. It is not fixed: that stream was findings only. It is `gapsweb-1` in https://github.com/sethdotfm/sode/pull/1049.
 2. **Fixed: History was wrong under load.** A take could go missing from open pages, and two takes of one route could show a false External change. A person should read `waiter.go` and `ext_ownership.go` in https://github.com/sethdotfm/sode/pull/1050.
-3. **The security findings are not here.** There are 15 in the review. They are in the session's final message.
+3. **The security findings are not here.** There are 15 from the review and one from the audit work. They are in the session's final message.
 
 ## Streams
 
@@ -37,11 +37,17 @@ All six streams are done, each in a draft PR. The five code streams are also tog
 
 ## Seams
 
-@SEAMS@
+All five pass on the combined code:
+
+- The quick stress test passes, with the race detector on.
+- The log rows of a take name the caller for a browser, an API client, a panel, an assistant and a user key. This found one gap, now fixed: a take that Rights refused did not name its destinations.
+- The manual says what the audit and panel changes do, and its images are made again.
+- `/manual/` loads from the address of the build. With Sode down, a page opens if the browser opened it before, as the other pages do.
+- The panel pages still draw in place.
 
 ## CI
 
-@CI@
+All seven PRs are green. No red and no flaky check in the last runs. The review found that a browser job can go green when a check panics (`tests-1`), so I also searched the logs of the browser, leak and stress jobs: no panic, no timeout and no flaky warning.
 
 ## Order to merge
 

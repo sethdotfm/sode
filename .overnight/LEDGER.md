@@ -14,5 +14,5 @@
 
 - `integration/overnight-2026-12-24`, PR 1051. Merge order: panels, tests, stress, audit, manual. No conflicts.
 - Seam 1 (quick stress on the combined code): pass. Seam 2 (manual text and images): done on the branch. Seam 3 (manual with the build address and Sode down): pass. Seam 4 (log rows for each door): one gap, a take that Rights refuse did not name its destinations, fixed on overnight/audit (2f6110e0). Seam 5 (TestChromePagesDrawInPlace): pass.
-- Stress fixes merged. Review of the branch done: one should fix (the same gap for a route across routers), fixed on overnight/audit (3da5a97b). First CI run of PR 1051 (9a650f4f): green. The last push waits for CI.
-- Next: CI on PR 1051 and the streams, then the report.
+- Stress fixes merged. Review of the branch done: one should fix (the same gap for a route across routers), fixed on overnight/audit (3da5a97b). First CI run of PR 1051 (9a650f4f): green. Last run (69f54228): green.
+- Phase 2 done. CI is green on PR 1045 to 1051 (combined: 69f54228). Report posted on PR 1051.
