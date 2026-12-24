@@ -311,7 +311,7 @@ Every error is `{"error":{"code","message"}}`. A 401 carries `WWW-Authenticate: 
 | 404 | `not_found` | No such path, History entry or visible preset, or scope `me` on a client or Guest key | Check the id, name or scope |
 | 404 | `unknown_router` | The `router` parameter, or the `router` of a route end, is not a router UID | Send a `uid` from `GET /routers`, or leave `router` out |
 | 405 | `method_not_allowed` | The path does not take this method | Use a method in `Allow` |
-| 409 | `conflict` | Redo of a failed entry, or Retry of one that succeeded; Redo or Retry of a hop entry; a take with a route to the upstream destination of a tie line that another route of the take goes through; a panel over its limits; a short name another panel has; a key for a panel that does not act as an API client; a panel already at 20 instances | Use the other verb, switch the panel to `api`, or revoke an instance |
+| 409 | `conflict` | Redo of a failed entry, or Retry of one that succeeded; Undo, Redo or Retry of a hop entry; a take with a route to the upstream destination of a tie line that another route of the take goes through; a panel over its limits; a short name another panel has; a key for a panel that does not act as an API client; a panel already at 20 instances | Use the other verb, switch the panel to `api`, or revoke an instance |
 | 409 | `tie_line_needed` | A route across routers, and no tie lines given, or a Redo of a tie take; `routes` has the ranked paths | Send the route again with `ties` from a path |
 | 409 | `tie_line_changed` | A tie line of a take or a Retry no longer carries what the request expects, or the Undo of a tie take would not give the Via chain from before; nothing was sent | Read the paths again, or put the tie line back first |
 | 409 | `no_path` | A route across routers has no usable path; `routes` gives each reason | Send each route on one router |
@@ -335,7 +335,7 @@ A route the router confirms after the take gave up is a Late Result. The respons
 
 **Before check.** Every take reads its routes from the router before the first connect, so each entry's Prev is the router's route. Sode does not read again a destination level that the router reported in the last 15 seconds. A take of 6 or more routes reads one level at a time for the whole take. For each level, it sends one interrogate per destination or one tally dump request, whichever needs fewer messages. If the router does not answer in time, or the link is down, Prev comes from Sode's cache and the response carries `checkSkipped: true`. It is then possible that a later Undo restores less accurately.
 
-**Undo, Redo and Retry** work on one entry at a time. To undo a Group, call `GET /history/groups/last`, then undo each returned entry. Single-route takes and External entries are never returned there.
+**Undo, Redo and Retry** work on one entry at a time. To undo a Group, call `GET /history/groups/last`, then undo each returned entry that has no `tie`. An entry with `tie` is a hop of a tie take, and its Undo is 409 `conflict`: undo the entries of the destinations. Undo never switches a tie line back. To do that, call `POST /history/{id}/putback` with the hop entry. Sode sends it only while the tie line still carries what the take set. Single-route takes and External entries are never returned there.
 
 ## Stream
 

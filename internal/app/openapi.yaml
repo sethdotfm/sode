@@ -327,8 +327,8 @@ paths:
       summary: The most recent Group in History
       description: |
         Scope `history`. A Group is a take of several routes, so a caller can undo it by
-        calling `/history/{id}/undo` for each returned entry. A take of one route is not a
-        Group and is never returned here, and neither are External entries. The response is
+        calling `/history/{id}/undo` for each returned entry with no `tie`. An entry with `tie`
+        is a hop of a tie take, and its Undo is 409 `conflict`. A take of one route is not a Group and is never returned here, and neither are External entries. The response is
         the newest Group that has a route the caller can see, entries oldest id first. For a
         caller with hidden visibility, the entries are only the visible routes and `groupN` is
         absent. Sode skips a Group with no visible route and returns the next older one. 404
@@ -775,7 +775,8 @@ paths:
         when no level can be restored. The Undo of the destination entry of a tie take never
         switches a tie line back. If the Via chain after the Undo would differ from `viaPrev`,
         the answer is 409 `tie_line_changed`, and nothing is sent. Its message names what changed,
-        or the hop entry to put back first with `/history/{id}/putback`.
+        or the hop entry to put back first with `/history/{id}/putback`. The Undo of a hop entry (`tie`)
+        is 409 `conflict`: use putback, which checks what the tie line carries now.
       parameters:
         - { $ref: "#/components/parameters/EntryId" }
         - { $ref: "#/components/parameters/IdempotencyKey" }
@@ -784,6 +785,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
         default: { $ref: "#/components/responses/Error" }

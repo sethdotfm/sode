@@ -19,7 +19,8 @@ import (
 //     take set. The page's Undo confirm offers to put those tie lines back, with their Affected destinations.
 //   - changed: any other difference. Undo sends nothing, says what changed and offers the picker.
 // The page asks with the message tieUndo before its confirm opens. Its take asks again (tieUndoesHold). POST /history/{id}/undo and the panel Undo cell
-// have no confirm that could offer a choice. So they refuse an Undo that is not same with 409 tie_line_changed.
+// have no confirm that could offer a choice. So they refuse an Undo that is not same with 409 tie_line_changed. Each door
+// refuses the Undo of a hop entry (apiHistoryAction, tieUndoesHold, toolUndo); the panel Undo cell leaves it out.
 
 // tieUndoPut is one tie line that the Undo confirm offers to put back. It has the hop entry and its Affected
 // destinations now. To is the source that the tie line carried before, nil when the levels had different sources.
@@ -236,13 +237,19 @@ func (a *App) tieUndoProblem(rt *runtime, e logstore.Entry) *apiProblem {
 // tieUndoesHold judges again, at send, each Undo of the destination of a tie take that a page sends. The page asked
 // tieUndo before its confirm opened, but a tie line can move while the confirm is open. A verdict of changed sends
 // nothing for that item and says why (docs/tielines-design.md, Undo rule 4). putBack still goes: the confirm offered
-// the put-back, which the person can leave off.
+// the put-back, which the person can leave off. The Undo of a hop entry with no putBack is refused. It would switch the tie
+// line with no check of what the tie line carries now.
 func (a *App) tieUndoesHold(c *caller, items []routeReq) []routeReq {
 	rt := a.r()
 	out := items[:0:0]
 	for _, it := range items {
 		if it.Undo != nil && !it.PutBack {
-			if e, ok := a.hist.Get(*it.Undo); ok && e.Origin != nil {
+			e, ok := a.hist.Get(*it.Undo)
+			if ok && e.Tie != "" {
+				c.result(routeResult{T: "takeResult", ID: it.ID, Err: fmt.Sprintf("not sent: entry %d is a hop of a tie take. Undo its destination entry, or put the tie line back", e.ID)})
+				continue
+			}
+			if ok && e.Origin != nil {
 				if v := a.tieUndoVerdict(rt, e); v.Verdict == "changed" {
 					c.result(routeResult{T: "takeResult", ID: it.ID, Err: "not sent: " + v.Text})
 					continue

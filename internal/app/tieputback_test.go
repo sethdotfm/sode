@@ -92,6 +92,27 @@ func TestAPITiePutBackRefusedAfterTieMoved(t *testing.T) {
 	}
 }
 
+// Undo never switches a tie line back by itself. So the Undo of a hop entry sends nothing, from the API or from the
+// page. The refusal names Put back, which has the guard. Another system has moved TIE 3 here.
+func TestUndoOfHopRefused(t *testing.T) {
+	a, fa, fb, key, hop := partialTie(t)
+	fa.seed(10, 8, a.r().levelsOf(a.r().cfg.Routers[0].UID).byUI[1].Wire)
+	log := connectLog(fa, fb)
+	rec := apiPost(a, fmt.Sprintf("/api/v1/history/%d/undo", hop), key, "", nil)
+	wantErr(t, rec, http.StatusConflict, "conflict")
+	if !strings.Contains(rec.Body.String(), "put the tie line back") {
+		t.Errorf("answer %s", rec.Body)
+	}
+	c := pageClient(a)
+	rs := takeResults(t, a, c, []routeReq{{ID: 5, Src: 3, Dst: 10, Levels: []int{1}, Undo: &hop}})
+	if len(rs) != 1 || rs[0].ID != 5 || rs[0].OK || rs[0].Entry != nil || !strings.Contains(rs[0].Err, "hop of a tie take") {
+		t.Errorf("page %+v", rs)
+	}
+	if got := log(); len(got) != 0 {
+		t.Errorf("connects %v", got)
+	}
+}
+
 // Put back is for the hop entry of a tie take only.
 func TestAPITiePutBackNeedsHop(t *testing.T) {
 	a, _, _, key, hop := partialTie(t)
