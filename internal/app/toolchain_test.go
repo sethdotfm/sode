@@ -3,6 +3,7 @@ package app
 import (
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -51,34 +52,64 @@ func TestDockerfilePinsBaseImages(t *testing.T) {
 	}
 }
 
-// The image build gets only what .dockerignore names. No PR builds the image, so a folder that the build needs and
-// the file does not name would show only on main.
+// dockerignored tells if the image build does not get the file. As in Docker, the last pattern that matches the file or
+// a folder that holds it decides. A pattern with ! keeps the file.
+func dockerignored(patterns []string, file string) bool {
+	out := false
+	for _, p := range patterns {
+		p, keep := strings.CutPrefix(p, "!")
+		re := regexp.QuoteMeta(strings.Trim(p, "/"))
+		re = strings.NewReplacer(`\*\*/`, "(.*/)?", `\*\*`, ".*", `\*`, "[^/]*", `\?`, "[^/]").Replace(re)
+		if regexp.MustCompile("^" + re + "(/|$)").MatchString(file) {
+			out = !keep
+		}
+	}
+	return out
+}
+
+// The image build gets only what .dockerignore keeps. No PR builds the image, so a file that the build needs and does
+// not get would show only on main. go list gives the Go files and what each go:embed pattern matches.
 func TestDockerignoreKeepsWhatTheBuildNeeds(t *testing.T) {
 	b, err := os.ReadFile("../../.dockerignore")
 	if err != nil {
 		t.Fatal(err)
 	}
-	lines := strings.Fields(regexp.MustCompile(`(?m)^#.*$`).ReplaceAllString(string(b), ""))
-	if len(lines) == 0 || lines[0] != "*" {
-		t.Fatalf("the first pattern is not *: %q", lines)
+	patterns := strings.Fields(regexp.MustCompile(`(?m)^#.*$`).ReplaceAllString(string(b), ""))
+	root, err := filepath.Abs("../..")
+	if err != nil {
+		t.Fatal(err)
 	}
-	cmd := exec.Command("go", "list", "-deps", "-f", "{{if .Module}}{{if .Module.Main}}{{.ImportPath}}{{end}}{{end}}", "./cmd/sode", "./cmd/swp08sim")
-	cmd.Dir = "../.."
+	cmd := exec.Command("go", "list", "-deps", "-f",
+		"{{if .Module}}{{if .Module.Main}}{{$d := .Dir}}{{range .GoFiles}}{{$d}}/{{.}}\n{{end}}{{range .EmbedFiles}}{{$d}}/{{.}}\n{{end}}{{end}}{{end}}", "./cmd/sode", "./cmd/swp08sim")
+	cmd.Dir = root
 	out, err := cmd.Output()
 	if err != nil {
 		t.Fatal(err)
 	}
 	need := []string{"go.mod", "go.sum"}
-	for _, pkg := range strings.Fields(string(out)) {
-		top, _, _ := strings.Cut(strings.TrimPrefix(pkg, "github.com/sethdotfm/sode/"), "/")
-		need = append(need, top)
+	for _, f := range strings.Fields(string(out)) {
+		need = append(need, strings.TrimPrefix(filepath.ToSlash(f), filepath.ToSlash(root)+"/"))
 	}
-	if len(need) < 5 {
-		t.Fatalf("go list found too little: %q", need)
+	for _, f := range []string{"cmd/sode/main.go", "internal/app/openapi.yaml", "web/core.js", "web/vendor/belay-ui/VERSION"} {
+		if !slices.Contains(need, f) {
+			t.Errorf("go list does not name %s, so this test looks at too little", f)
+		}
 	}
-	for _, n := range need {
-		if !slices.Contains(lines, "!"+n) {
-			t.Errorf(".dockerignore does not keep %s, which the build needs", n)
+	lost := func(patterns []string) []string {
+		return slices.DeleteFunc(slices.Clone(need), func(f string) bool { return !dockerignored(patterns, f) })
+	}
+	if l := lost(patterns); len(l) > 0 {
+		t.Errorf("the image build needs %d files that .dockerignore leaves out: %q", len(l), l)
+	}
+	for _, f := range []string{".git/config", "docs/reference.md", "data/config.yaml", ".env", "web/test/all.mjs", "internal/app/app_test.go"} {
+		if !dockerignored(patterns, f) {
+			t.Errorf(".dockerignore sends %s", f)
+		}
+	}
+	// A later pattern takes an embedded file away.
+	for _, p := range []string{"web/vendor", "**/*.svg", "internal/app/*.yaml", "web/m*"} {
+		if len(lost(append(slices.Clone(patterns), p))) == 0 {
+			t.Errorf("this test does not see that %s takes a file away", p)
 		}
 	}
 }
