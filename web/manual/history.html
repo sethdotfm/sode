@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en" class="bl-scroll bl-scroll--lg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>History and Undo - Sode manual</title>
+<link rel="icon" type="image/png" href="icon.png">
+<meta name="color-scheme" content="light dark">
+<script src="../vendor/belay-ui/js/prefs.js"></script>
+<link rel="stylesheet" href="../vendor/belay-ui/fonts/belay.css">
+<link rel="stylesheet" href="../vendor/belay-ui/css/bl.tokens.css">
+<link rel="stylesheet" href="../vendor/belay-ui/css/bl.css">
+<link rel="stylesheet" href="manual.css">
+</head>
+<body>
+<header class="bl-toolbar sode-manual__bar">
+<span class="bl-toolbar__title">Sode manual</span>
+<a class="bl-btn bl-btn--ghost" id="manual-sode" href="../" hidden>Open Sode</a>
+<span class="bl-toolbar__spacer"></span>
+<div class="bl-menu-wrap sode-manual__pages" id="manual-go">
+<button type="button" class="bl-btn" id="manual-pages" aria-expanded="false" aria-controls="manual-menu">Pages</button>
+<nav class="bl-menu bl-menu--end sode-manual__menu" id="manual-menu" aria-label="Pages" hidden>
+<a class="bl-menu__item" href="index.html"><span><span class="sode-manual__name">What Sode is</span></span></a>
+<a class="bl-menu__item" href="setup.html"><span><span class="sode-manual__name">First setup</span></span></a>
+<a class="bl-menu__item" href="take.html"><span><span class="sode-manual__name">Take a route</span></span></a>
+<a class="bl-menu__item" href="keyboard.html"><span><span class="sode-manual__name">Keyboard</span></span></a>
+<a class="bl-menu__item" href="levels.html"><span><span class="sode-manual__name">Levels</span></span></a>
+<a class="bl-menu__item" href="presets.html"><span><span class="sode-manual__name">Presets</span></span></a>
+<a class="bl-menu__item" href="protect.html"><span><span class="sode-manual__name">Protect</span></span></a>
+<a class="bl-menu__item active" href="history.html" aria-current="page"><span><span class="sode-manual__name">History and Undo</span></span></a>
+<a class="bl-menu__item" href="buttons-panels.html"><span><span class="sode-manual__name">Buttons panels</span></span></a>
+<a class="bl-menu__item" href="grid-panels.html"><span><span class="sode-manual__name">Grid panels</span></span></a>
+<a class="bl-menu__item" href="users.html"><span><span class="sode-manual__name">Users and locks</span></span></a>
+<a class="bl-menu__item" href="routers.html"><span><span class="sode-manual__name">Routers and tie lines</span></span></a>
+<a class="bl-menu__item" href="settings.html"><span><span class="sode-manual__name">Settings</span></span></a>
+<a class="bl-menu__item" href="logs.html"><span><span class="sode-manual__name">Logs and status</span></span></a>
+<a class="bl-menu__item" href="assistants.html"><span><span class="sode-manual__name">AI assistants and the API</span></span></a>
+<a class="bl-menu__item" href="troubleshooting.html"><span><span class="sode-manual__name">Troubleshooting</span></span></a>
+<a class="bl-menu__item" href="glossary.html"><span><span class="sode-manual__name">Glossary</span></span></a>
+</nav>
+</div>
+<div class="bl-menu-wrap sode-manual__find" id="manual-find" role="search">
+<input type="search" class="bl-input" id="manual-search" placeholder="Search the manual" aria-label="Search the manual" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="manual-found" aria-autocomplete="list">
+<div class="bl-menu bl-menu--end sode-manual__found" id="manual-found" role="listbox" aria-label="Matching pages" hidden></div>
+<p class="bl-menu bl-menu--end bl-hint sode-manual__none" id="manual-none" role="status" hidden>No match. Try fewer letters or another word.</p>
+</div>
+</header>
+<div class="sode-manual">
+<nav class="bl-tabs bl-tabs--vertical sode-manual__list" id="manual-list" aria-label="Pages">
+<a class="bl-tab" href="index.html"><span><span class="sode-manual__name">What Sode is</span></span></a>
+<a class="bl-tab" href="setup.html"><span><span class="sode-manual__name">First setup</span></span></a>
+<a class="bl-tab" href="take.html"><span><span class="sode-manual__name">Take a route</span></span></a>
+<a class="bl-tab" href="keyboard.html"><span><span class="sode-manual__name">Keyboard</span></span></a>
+<a class="bl-tab" href="levels.html"><span><span class="sode-manual__name">Levels</span></span></a>
+<a class="bl-tab" href="presets.html"><span><span class="sode-manual__name">Presets</span></span></a>
+<a class="bl-tab" href="protect.html"><span><span class="sode-manual__name">Protect</span></span></a>
+<a class="bl-tab active" href="history.html" aria-current="page"><span><span class="sode-manual__name">History and Undo</span></span></a>
+<a class="bl-tab" href="buttons-panels.html"><span><span class="sode-manual__name">Buttons panels</span></span></a>
+<a class="bl-tab" href="grid-panels.html"><span><span class="sode-manual__name">Grid panels</span></span></a>
+<a class="bl-tab" href="users.html"><span><span class="sode-manual__name">Users and locks</span></span></a>
+<a class="bl-tab" href="routers.html"><span><span class="sode-manual__name">Routers and tie lines</span></span></a>
+<a class="bl-tab" href="settings.html"><span><span class="sode-manual__name">Settings</span></span></a>
+<a class="bl-tab" href="logs.html"><span><span class="sode-manual__name">Logs and status</span></span></a>
+<a class="bl-tab" href="assistants.html"><span><span class="sode-manual__name">AI assistants and the API</span></span></a>
+<a class="bl-tab" href="troubleshooting.html"><span><span class="sode-manual__name">Troubleshooting</span></span></a>
+<a class="bl-tab" href="glossary.html"><span><span class="sode-manual__name">Glossary</span></span></a>
+</nav>
+<main class="sode-manual__text" id="manual-text">
+<h1>History and Undo</h1>
+<p>History lists each take for all browsers. It also lists changes from panels and other apps, with the name <strong>External</strong>.</p>
+<figure>
+<a href="img/history.webp"><img src="img/history.webp" width="1280" height="800" alt="The History list with a Group, single routes and an Undone take" loading="lazy"></a>
+<figcaption class="bl-hint">History, with a Group open.</figcaption>
+</figure>
+<h2 id="undo">Undo</h2>
+<ul>
+<li>Press <kbd>Ctrl+z</kbd> to undo the last take from this browser. Press it again to go one take further back.</li>
+<li>To undo a different take, press <strong>Undo</strong> in its row. A take with many routes is a Group and has <strong>Undo all</strong>.</li>
+</ul>
+<p>Undo gives each destination the source that it had before the take. It opens a Confirm, as a take does. <kbd>Ctrl+Shift+z</kbd> is Redo.</p>
+<p>You can also undo an External.</p>
+<h2 id="failed">Failed takes</h2>
+<p>A Failed row is red. <strong>Retry</strong> makes a new plan with only the destinations that failed. When the Retry works, the row says Resolved.</p>
+<h2 id="stacked">Stacked rows</h2>
+<p>When one destination gets many quick changes, History shows them in one row. Open the row to see each change. The time is 30 seconds, and you can change it in Settings &gt; Preferences &gt; This browser.</p>
+<h2 id="filters">Filters</h2>
+<p>Type in the Source or Destination filter above the list, or press <strong>Filters</strong> to make a filter set with a name.</p>
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="You type table">
+<table class="bl-table">
+<thead><tr><th scope="col">You type</th><th scope="col">You see</th></tr></thead>
+<tbody>
+<tr><td><code>65</code></td><td>Number 65</td></tr>
+<tr><td><code>1-50</code></td><td>Numbers 1 to 50</td></tr>
+<tr><td><code>PIP</code></td><td>Names that contain PIP</td></tr>
+<tr><td><code>"CAM 1"</code></td><td>CAM 1, and not CAM 10</td></tr>
+<tr><td><code>!PIP</code></td><td>All but the names that contain PIP</td></tr>
+</tbody>
+</table>
+</div>
+<p>The <a href="https://github.com/sethdotfm/sode/blob/main/docs/reference.md#search-and-filters">reference</a> has the full list. A Trusted user can hide a destination from History for everyone, in Settings &gt; Look and feel &gt; History. Sode still records it.</p>
+</main>
+<nav class="sode-manual__toc" aria-label="On this page">
+<p class="bl-label">On this page</p>
+<ul>
+<li><a href="#undo">Undo</a></li>
+<li><a href="#failed">Failed takes</a></li>
+<li><a href="#stacked">Stacked rows</a></li>
+<li><a href="#filters">Filters</a></li>
+</ul>
+</nav>
+</div>
+<footer class="sode-manual__foot"><p class="bl-hint">An LLM wrote this draft of the manual. If the manual and Sode do not agree, trust Sode.</p></footer>
+<script src="search.js"></script>
+<script src="manual.js"></script>
+</body>
+</html>

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en" class="bl-scroll bl-scroll--lg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>First setup - Sode manual</title>
+<link rel="icon" type="image/png" href="icon.png">
+<meta name="color-scheme" content="light dark">
+<script src="../vendor/belay-ui/js/prefs.js"></script>
+<link rel="stylesheet" href="../vendor/belay-ui/fonts/belay.css">
+<link rel="stylesheet" href="../vendor/belay-ui/css/bl.tokens.css">
+<link rel="stylesheet" href="../vendor/belay-ui/css/bl.css">
+<link rel="stylesheet" href="manual.css">
+</head>
+<body>
+<header class="bl-toolbar sode-manual__bar">
+<span class="bl-toolbar__title">Sode manual</span>
+<a class="bl-btn bl-btn--ghost" id="manual-sode" href="../" hidden>Open Sode</a>
+<span class="bl-toolbar__spacer"></span>
+<div class="bl-menu-wrap sode-manual__pages" id="manual-go">
+<button type="button" class="bl-btn" id="manual-pages" aria-expanded="false" aria-controls="manual-menu">Pages</button>
+<nav class="bl-menu bl-menu--end sode-manual__menu" id="manual-menu" aria-label="Pages" hidden>
+<a class="bl-menu__item" href="index.html"><span><span class="sode-manual__name">What Sode is</span></span></a>
+<a class="bl-menu__item active" href="setup.html" aria-current="page"><span><span class="sode-manual__name">First setup</span></span></a>
+<a class="bl-menu__item" href="take.html"><span><span class="sode-manual__name">Take a route</span></span></a>
+<a class="bl-menu__item" href="keyboard.html"><span><span class="sode-manual__name">Keyboard</span></span></a>
+<a class="bl-menu__item" href="levels.html"><span><span class="sode-manual__name">Levels</span></span></a>
+<a class="bl-menu__item" href="presets.html"><span><span class="sode-manual__name">Presets</span></span></a>
+<a class="bl-menu__item" href="protect.html"><span><span class="sode-manual__name">Protect</span></span></a>
+<a class="bl-menu__item" href="history.html"><span><span class="sode-manual__name">History and Undo</span></span></a>
+<a class="bl-menu__item" href="buttons-panels.html"><span><span class="sode-manual__name">Buttons panels</span></span></a>
+<a class="bl-menu__item" href="grid-panels.html"><span><span class="sode-manual__name">Grid panels</span></span></a>
+<a class="bl-menu__item" href="users.html"><span><span class="sode-manual__name">Users and locks</span></span></a>
+<a class="bl-menu__item" href="routers.html"><span><span class="sode-manual__name">Routers and tie lines</span></span></a>
+<a class="bl-menu__item" href="settings.html"><span><span class="sode-manual__name">Settings</span></span></a>
+<a class="bl-menu__item" href="logs.html"><span><span class="sode-manual__name">Logs and status</span></span></a>
+<a class="bl-menu__item" href="assistants.html"><span><span class="sode-manual__name">AI assistants and the API</span></span></a>
+<a class="bl-menu__item" href="troubleshooting.html"><span><span class="sode-manual__name">Troubleshooting</span></span></a>
+<a class="bl-menu__item" href="glossary.html"><span><span class="sode-manual__name">Glossary</span></span></a>
+</nav>
+</div>
+<div class="bl-menu-wrap sode-manual__find" id="manual-find" role="search">
+<input type="search" class="bl-input" id="manual-search" placeholder="Search the manual" aria-label="Search the manual" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="manual-found" aria-autocomplete="list">
+<div class="bl-menu bl-menu--end sode-manual__found" id="manual-found" role="listbox" aria-label="Matching pages" hidden></div>
+<p class="bl-menu bl-menu--end bl-hint sode-manual__none" id="manual-none" role="status" hidden>No match. Try fewer letters or another word.</p>
+</div>
+</header>
+<div class="sode-manual">
+<nav class="bl-tabs bl-tabs--vertical sode-manual__list" id="manual-list" aria-label="Pages">
+<a class="bl-tab" href="index.html"><span><span class="sode-manual__name">What Sode is</span></span></a>
+<a class="bl-tab active" href="setup.html" aria-current="page"><span><span class="sode-manual__name">First setup</span></span></a>
+<a class="bl-tab" href="take.html"><span><span class="sode-manual__name">Take a route</span></span></a>
+<a class="bl-tab" href="keyboard.html"><span><span class="sode-manual__name">Keyboard</span></span></a>
+<a class="bl-tab" href="levels.html"><span><span class="sode-manual__name">Levels</span></span></a>
+<a class="bl-tab" href="presets.html"><span><span class="sode-manual__name">Presets</span></span></a>
+<a class="bl-tab" href="protect.html"><span><span class="sode-manual__name">Protect</span></span></a>
+<a class="bl-tab" href="history.html"><span><span class="sode-manual__name">History and Undo</span></span></a>
+<a class="bl-tab" href="buttons-panels.html"><span><span class="sode-manual__name">Buttons panels</span></span></a>
+<a class="bl-tab" href="grid-panels.html"><span><span class="sode-manual__name">Grid panels</span></span></a>
+<a class="bl-tab" href="users.html"><span><span class="sode-manual__name">Users and locks</span></span></a>
+<a class="bl-tab" href="routers.html"><span><span class="sode-manual__name">Routers and tie lines</span></span></a>
+<a class="bl-tab" href="settings.html"><span><span class="sode-manual__name">Settings</span></span></a>
+<a class="bl-tab" href="logs.html"><span><span class="sode-manual__name">Logs and status</span></span></a>
+<a class="bl-tab" href="assistants.html"><span><span class="sode-manual__name">AI assistants and the API</span></span></a>
+<a class="bl-tab" href="troubleshooting.html"><span><span class="sode-manual__name">Troubleshooting</span></span></a>
+<a class="bl-tab" href="glossary.html"><span><span class="sode-manual__name">Glossary</span></span></a>
+</nav>
+<main class="sode-manual__text" id="manual-text">
+<h1>First setup</h1>
+<p>You need a computer that runs Docker, and the address and SW-P-08 port of your router.</p>
+<h2 id="start">Start Sode</h2>
+<ol>
+<li>Copy the <code>compose.yaml</code> file from the <a href="https://github.com/sethdotfm/sode#quickstart">Quickstart on GitHub</a>.</li>
+<li>Run <code>docker compose up -d</code> beside that file.</li>
+<li>Open <code>http://localhost:8080</code>, or the address of that computer.</li>
+</ol>
+<p>Sode serves HTTP. For HTTPS, put a proxy in front of it. Refer to <a href="https://github.com/sethdotfm/sode/blob/main/docs/reference.md#behind-a-proxy">Behind a proxy</a>.</p>
+<h2 id="wizard">The setup wizard</h2>
+<p>The first browser that opens Sode gets the wizard.</p>
+<ol>
+<li><strong>User.</strong> Type your name and a PIN of 4 to 8 digits. This user is the first Administrator.</li>
+<li><strong>Router.</strong> Type the router address and the number of levels. The page says "Connected" when the router answers.</li>
+<li><strong>Access.</strong> Choose what a person can do without sign-in. The table below shows the three choices. Press <strong>Finish</strong> to save the setup.</li>
+<li><strong>Done.</strong> You are signed in, and Sode connects to the router.</li>
+</ol>
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Access preset table">
+<table class="bl-table">
+<thead><tr><th scope="col">Access preset</th><th scope="col">Without sign-in</th></tr></thead>
+<tbody>
+<tr><td>Open access</td><td>A person can patch, use tie lines and change the presets for Everyone. Apps can also take without a key.</td></tr>
+<tr><td>Standard access</td><td>A person can patch, but not across routers. Apps can read names and routes without a key.</td></tr>
+<tr><td>Secured access</td><td>A person must sign in to patch. No panel is public.</td></tr>
+</tbody>
+</table>
+</div>
+<p>You can change each of these settings later in Settings, in the <a href="settings.html#access">Access</a> topic.</p>
+<p>Any browser on the network can run the wizard before you do. To prevent this, set <code>SODE_SETUP_CODE</code>. The wizard then asks for that code first.</p>
+<h2 id="again">Run setup again</h2>
+<p>An Administrator can open Settings &gt; Server &gt; <strong>Run setup again</strong>. The wizard then changes the router and the Access preset. It adds no user.</p>
+<h2 id="try">Try it without a router</h2>
+<p>The Sode repository has a simulator. In a copy of the repository, run <code>docker compose --profile sim up --build</code>.</p>
+<p>Next: <a href="take.html">Take a route</a>.</p>
+</main>
+<nav class="sode-manual__toc" aria-label="On this page">
+<p class="bl-label">On this page</p>
+<ul>
+<li><a href="#start">Start Sode</a></li>
+<li><a href="#wizard">The setup wizard</a></li>
+<li><a href="#again">Run setup again</a></li>
+<li><a href="#try">Try it without a router</a></li>
+</ul>
+</nav>
+</div>
+<footer class="sode-manual__foot"><p class="bl-hint">An LLM wrote this draft of the manual. If the manual and Sode do not agree, trust Sode.</p></footer>
+<script src="search.js"></script>
+<script src="manual.js"></script>
+</body>
+</html>

@@ -140,6 +140,10 @@ func TestPagesLoadNothingFromOutside(t *testing.T) {
 			return err
 		}
 		b, _ := fs.ReadFile(web.FS, name)
+		if strings.HasPrefix(name, "manual/") {
+			// The manual links to the long tables on GitHub. A link loads nothing (web/test/manual.test.mjs).
+			b = regexp.MustCompile(`<a [^>]*>`).ReplaceAll(b, nil)
+		}
 		if m := outside.Find(b); m != nil {
 			t.Errorf("%s loads from outside Sode: %s", name, m)
 		}

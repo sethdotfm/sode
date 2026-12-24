@@ -149,7 +149,7 @@ func TestChromeMainHideHistory(t *testing.T) {
 
 	b.eval(key("src", "Comma", ",", "ctrlKey: true"))
 	b.waitFor("Ctrl+, opens Settings", `document.documentElement.dataset.view === 'settings'`)
-	b.waitFor("Hide History shown under This browser", `(() => { const s = document.getElementById('cfg-hide-history'); return s?.closest('fieldset')?.querySelector('legend')?.textContent === 'This browser' && !!s.offsetParent; })()`)
+	b.waitFor("Hide History shown under This browser", `(() => { const s = document.getElementById('cfg-hide-history'); return s?.closest('fieldset')?.querySelector('legend')?.firstChild.textContent === 'This browser' && !!s.offsetParent; })()`)
 	b.waitFor("Settings shows this browser's value", `document.getElementById('cfg-hide-history').value === 'on'`)
 	b.waitFor("Everyone's defaults has it too", `!!document.querySelector('select[data-gpref="hideHistory"]')`)
 	b.check()

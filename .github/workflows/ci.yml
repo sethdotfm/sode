@@ -74,7 +74,7 @@ jobs:
       - name: gofmt
         run: test -z "$(gofmt -l cmd internal web | tee /dev/stderr)"
       # Same globs and version as .claude/hooks/lint.sh.
-      - run: npx --yes prettier@3.3.3 --check 'web/*.js' 'web/test/*.mjs' 'web/*.css'
+      - run: npx --yes prettier@3.3.3 --check 'web/*.js' 'web/manual/*.js' 'web/test/*.mjs' 'web/*.css' 'web/manual/*.css'
       - run: node --test 'web/test/*.test.mjs'
       - run: npx --yes eslint@10.14.0 web
 

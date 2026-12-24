@@ -382,12 +382,14 @@ func jsStrings(src string) []string {
 func loadUITexts() (map[string]string, error) {
 	texts := map[string]string{}
 	pages, _ := filepath.Glob(filepath.Join(repoRoot(), "web", "*.html"))
-	for _, p := range pages {
+	manual, _ := filepath.Glob(filepath.Join(repoRoot(), "web", "manual", "*.html"))
+	for _, p := range append(pages, manual...) {
 		b, err := os.ReadFile(p)
 		if err != nil {
 			return nil, err
 		}
-		texts["web/"+filepath.Base(p)] = htmlText(string(b))
+		rel, _ := filepath.Rel(repoRoot(), p)
+		texts[filepath.ToSlash(rel)] = htmlText(string(b))
 	}
 	scripts, _ := filepath.Glob(filepath.Join(repoRoot(), "web", "*.js"))
 	for _, p := range scripts {
@@ -656,7 +658,7 @@ func identRe(w retiredWord) *regexp.Regexp {
 
 func identFiles() (code map[string]string, names []string, err error) {
 	code = map[string]string{}
-	for _, pat := range []string{"web/*", "web/test/*"} {
+	for _, pat := range []string{"web/*", "web/test/*", "web/manual/*"} {
 		paths, _ := filepath.Glob(filepath.Join(repoRoot(), pat))
 		for _, p := range paths {
 			if st, err := os.Stat(p); err != nil || st.IsDir() {

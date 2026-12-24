@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en" class="bl-scroll bl-scroll--lg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings - Sode manual</title>
+<link rel="icon" type="image/png" href="icon.png">
+<meta name="color-scheme" content="light dark">
+<script src="../vendor/belay-ui/js/prefs.js"></script>
+<link rel="stylesheet" href="../vendor/belay-ui/fonts/belay.css">
+<link rel="stylesheet" href="../vendor/belay-ui/css/bl.tokens.css">
+<link rel="stylesheet" href="../vendor/belay-ui/css/bl.css">
+<link rel="stylesheet" href="manual.css">
+</head>
+<body>
+<header class="bl-toolbar sode-manual__bar">
+<span class="bl-toolbar__title">Sode manual</span>
+<a class="bl-btn bl-btn--ghost" id="manual-sode" href="../" hidden>Open Sode</a>
+<span class="bl-toolbar__spacer"></span>
+<div class="bl-menu-wrap sode-manual__pages" id="manual-go">
+<button type="button" class="bl-btn" id="manual-pages" aria-expanded="false" aria-controls="manual-menu">Pages</button>
+<nav class="bl-menu bl-menu--end sode-manual__menu" id="manual-menu" aria-label="Pages" hidden>
+<a class="bl-menu__item" href="index.html"><span><span class="sode-manual__name">What Sode is</span></span></a>
+<a class="bl-menu__item" href="setup.html"><span><span class="sode-manual__name">First setup</span></span></a>
+<a class="bl-menu__item" href="take.html"><span><span class="sode-manual__name">Take a route</span></span></a>
+<a class="bl-menu__item" href="keyboard.html"><span><span class="sode-manual__name">Keyboard</span></span></a>
+<a class="bl-menu__item" href="levels.html"><span><span class="sode-manual__name">Levels</span></span></a>
+<a class="bl-menu__item" href="presets.html"><span><span class="sode-manual__name">Presets</span></span></a>
+<a class="bl-menu__item" href="protect.html"><span><span class="sode-manual__name">Protect</span></span></a>
+<a class="bl-menu__item" href="history.html"><span><span class="sode-manual__name">History and Undo</span></span></a>
+<a class="bl-menu__item" href="buttons-panels.html"><span><span class="sode-manual__name">Buttons panels</span></span></a>
+<a class="bl-menu__item" href="grid-panels.html"><span><span class="sode-manual__name">Grid panels</span></span></a>
+<a class="bl-menu__item" href="users.html"><span><span class="sode-manual__name">Users and locks</span></span></a>
+<a class="bl-menu__item" href="routers.html"><span><span class="sode-manual__name">Routers and tie lines</span></span></a>
+<a class="bl-menu__item active" href="settings.html" aria-current="page"><span><span class="sode-manual__name">Settings</span></span></a>
+<a class="bl-menu__item" href="logs.html"><span><span class="sode-manual__name">Logs and status</span></span></a>
+<a class="bl-menu__item" href="assistants.html"><span><span class="sode-manual__name">AI assistants and the API</span></span></a>
+<a class="bl-menu__item" href="troubleshooting.html"><span><span class="sode-manual__name">Troubleshooting</span></span></a>
+<a class="bl-menu__item" href="glossary.html"><span><span class="sode-manual__name">Glossary</span></span></a>
+</nav>
+</div>
+<div class="bl-menu-wrap sode-manual__find" id="manual-find" role="search">
+<input type="search" class="bl-input" id="manual-search" placeholder="Search the manual" aria-label="Search the manual" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="manual-found" aria-autocomplete="list">
+<div class="bl-menu bl-menu--end sode-manual__found" id="manual-found" role="listbox" aria-label="Matching pages" hidden></div>
+<p class="bl-menu bl-menu--end bl-hint sode-manual__none" id="manual-none" role="status" hidden>No match. Try fewer letters or another word.</p>
+</div>
+</header>
+<div class="sode-manual">
+<nav class="bl-tabs bl-tabs--vertical sode-manual__list" id="manual-list" aria-label="Pages">
+<a class="bl-tab" href="index.html"><span><span class="sode-manual__name">What Sode is</span></span></a>
+<a class="bl-tab" href="setup.html"><span><span class="sode-manual__name">First setup</span></span></a>
+<a class="bl-tab" href="take.html"><span><span class="sode-manual__name">Take a route</span></span></a>
+<a class="bl-tab" href="keyboard.html"><span><span class="sode-manual__name">Keyboard</span></span></a>
+<a class="bl-tab" href="levels.html"><span><span class="sode-manual__name">Levels</span></span></a>
+<a class="bl-tab" href="presets.html"><span><span class="sode-manual__name">Presets</span></span></a>
+<a class="bl-tab" href="protect.html"><span><span class="sode-manual__name">Protect</span></span></a>
+<a class="bl-tab" href="history.html"><span><span class="sode-manual__name">History and Undo</span></span></a>
+<a class="bl-tab" href="buttons-panels.html"><span><span class="sode-manual__name">Buttons panels</span></span></a>
+<a class="bl-tab" href="grid-panels.html"><span><span class="sode-manual__name">Grid panels</span></span></a>
+<a class="bl-tab" href="users.html"><span><span class="sode-manual__name">Users and locks</span></span></a>
+<a class="bl-tab" href="routers.html"><span><span class="sode-manual__name">Routers and tie lines</span></span></a>
+<a class="bl-tab active" href="settings.html" aria-current="page"><span><span class="sode-manual__name">Settings</span></span></a>
+<a class="bl-tab" href="logs.html"><span><span class="sode-manual__name">Logs and status</span></span></a>
+<a class="bl-tab" href="assistants.html"><span><span class="sode-manual__name">AI assistants and the API</span></span></a>
+<a class="bl-tab" href="troubleshooting.html"><span><span class="sode-manual__name">Troubleshooting</span></span></a>
+<a class="bl-tab" href="glossary.html"><span><span class="sode-manual__name">Glossary</span></span></a>
+</nav>
+<main class="sode-manual__text" id="manual-text">
+<h1>Settings</h1>
+<p>Press <kbd>Ctrl+,</kbd> or the gear icon at the top left. The search box finds a setting by its name.</p>
+<figure>
+<a href="img/settings.webp"><img src="img/settings.webp" width="1280" height="700" alt="The Settings page with the list of topics and the This browser section" loading="lazy"></a>
+<figcaption class="bl-hint">Settings. The Manual link of each section opens the page about it.</figcaption>
+</figure>
+<h2 id="save">Save</h2>
+<p>A choice under This browser applies at once. The shared settings apply when you press <strong>Save</strong>. Sode first shows a review with each change and what it interrupts. If you do not have the role for a change, a person who does can approve it.</p>
+<h2 id="preferences">Preferences</h2>
+<p>These settings are for you. You can change them with no sign-in.</p>
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Setting table">
+<table class="bl-table">
+<thead><tr><th scope="col">Setting</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><td>Theme</td><td>Light, dark, or as your system</td></tr>
+<tr><td>Scale</td><td>The size of the full page, from 100% to 150%</td></tr>
+<tr><td>Density</td><td>The size of the controls. 3 is best for a touch screen</td></tr>
+<tr><td>Layout</td><td>Phone or desktop</td></tr>
+<tr><td>Destination before source</td><td>Puts the Destination box first</td></tr>
+<tr><td>Hide History</td><td>Shows only the boxes and the presets</td></tr>
+</tbody>
+</table>
+</div>
+<p>There are three places for a choice. This browser has priority over Me. Me has priority over the default of everyone. <strong>Save for me</strong> puts your choice in your profile.</p>
+<h2 id="look-and-feel">Look and feel</h2>
+<p>A Trusted user sets the defaults of everyone here. An Administrator sets the <a href="levels.html#colors">Level colors</a> and the Role colors. A Role color is the color of all sources, destinations, presets or Takes, on each page and panel.</p>
+<h2 id="routers">Routers</h2>
+<p>This topic has the routers, the <a href="routers.html#tie-lines">tie lines</a> and the <a href="protect.html#free">Protects</a>.</p>
+<h2 id="access">Access</h2>
+<p>This topic has the <a href="users.html#locks">locks</a>, the <a href="users.html#roles">users</a>, the <a href="assistants.html#api">API</a> and the <a href="buttons-panels.html#access">panels</a>. <strong>Apply an Access preset</strong> sets many of them in one step.</p>
+<h2 id="server">Server</h2>
+<p>If a proxy is in front of Sode, type its address in <strong>Trusted proxies</strong>. History then shows the correct addresses. <strong>Require HTTPS</strong> refuses each request that did not come through that proxy with HTTPS.</p>
+<h2 id="export">Export and import</h2>
+<p>An Administrator opens Settings &gt; Server &gt; <strong>Export &amp; Import</strong>. <strong>Back up everything</strong> makes one zip file. It contains the PIN hashes, so keep it private.</p>
+<p>For each setting of the server and its variable, refer to <a href="https://github.com/sethdotfm/sode/blob/main/docs/reference.md#settings">Settings</a> in the reference.</p>
+</main>
+<nav class="sode-manual__toc" aria-label="On this page">
+<p class="bl-label">On this page</p>
+<ul>
+<li><a href="#save">Save</a></li>
+<li><a href="#preferences">Preferences</a></li>
+<li><a href="#look-and-feel">Look and feel</a></li>
+<li><a href="#routers">Routers</a></li>
+<li><a href="#access">Access</a></li>
+<li><a href="#server">Server</a></li>
+<li><a href="#export">Export and import</a></li>
+</ul>
+</nav>
+</div>
+<footer class="sode-manual__foot"><p class="bl-hint">An LLM wrote this draft of the manual. If the manual and Sode do not agree, trust Sode.</p></footer>
+<script src="search.js"></script>
+<script src="manual.js"></script>
+</body>
+</html>

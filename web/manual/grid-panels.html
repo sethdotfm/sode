@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en" class="bl-scroll bl-scroll--lg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grid panels - Sode manual</title>
+<link rel="icon" type="image/png" href="icon.png">
+<meta name="color-scheme" content="light dark">
+<script src="../vendor/belay-ui/js/prefs.js"></script>
+<link rel="stylesheet" href="../vendor/belay-ui/fonts/belay.css">
+<link rel="stylesheet" href="../vendor/belay-ui/css/bl.tokens.css">
+<link rel="stylesheet" href="../vendor/belay-ui/css/bl.css">
+<link rel="stylesheet" href="manual.css">
+</head>
+<body>
+<header class="bl-toolbar sode-manual__bar">
+<span class="bl-toolbar__title">Sode manual</span>
+<a class="bl-btn bl-btn--ghost" id="manual-sode" href="../" hidden>Open Sode</a>
+<span class="bl-toolbar__spacer"></span>
+<div class="bl-menu-wrap sode-manual__pages" id="manual-go">
+<button type="button" class="bl-btn" id="manual-pages" aria-expanded="false" aria-controls="manual-menu">Pages</button>
+<nav class="bl-menu bl-menu--end sode-manual__menu" id="manual-menu" aria-label="Pages" hidden>
+<a class="bl-menu__item" href="index.html"><span><span class="sode-manual__name">What Sode is</span></span></a>
+<a class="bl-menu__item" href="setup.html"><span><span class="sode-manual__name">First setup</span></span></a>
+<a class="bl-menu__item" href="take.html"><span><span class="sode-manual__name">Take a route</span></span></a>
+<a class="bl-menu__item" href="keyboard.html"><span><span class="sode-manual__name">Keyboard</span></span></a>
+<a class="bl-menu__item" href="levels.html"><span><span class="sode-manual__name">Levels</span></span></a>
+<a class="bl-menu__item" href="presets.html"><span><span class="sode-manual__name">Presets</span></span></a>
+<a class="bl-menu__item" href="protect.html"><span><span class="sode-manual__name">Protect</span></span></a>
+<a class="bl-menu__item" href="history.html"><span><span class="sode-manual__name">History and Undo</span></span></a>
+<a class="bl-menu__item" href="buttons-panels.html"><span><span class="sode-manual__name">Buttons panels</span></span></a>
+<a class="bl-menu__item active" href="grid-panels.html" aria-current="page"><span><span class="sode-manual__name">Grid panels</span></span></a>
+<a class="bl-menu__item" href="users.html"><span><span class="sode-manual__name">Users and locks</span></span></a>
+<a class="bl-menu__item" href="routers.html"><span><span class="sode-manual__name">Routers and tie lines</span></span></a>
+<a class="bl-menu__item" href="settings.html"><span><span class="sode-manual__name">Settings</span></span></a>
+<a class="bl-menu__item" href="logs.html"><span><span class="sode-manual__name">Logs and status</span></span></a>
+<a class="bl-menu__item" href="assistants.html"><span><span class="sode-manual__name">AI assistants and the API</span></span></a>
+<a class="bl-menu__item" href="troubleshooting.html"><span><span class="sode-manual__name">Troubleshooting</span></span></a>
+<a class="bl-menu__item" href="glossary.html"><span><span class="sode-manual__name">Glossary</span></span></a>
+</nav>
+</div>
+<div class="bl-menu-wrap sode-manual__find" id="manual-find" role="search">
+<input type="search" class="bl-input" id="manual-search" placeholder="Search the manual" aria-label="Search the manual" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="manual-found" aria-autocomplete="list">
+<div class="bl-menu bl-menu--end sode-manual__found" id="manual-found" role="listbox" aria-label="Matching pages" hidden></div>
+<p class="bl-menu bl-menu--end bl-hint sode-manual__none" id="manual-none" role="status" hidden>No match. Try fewer letters or another word.</p>
+</div>
+</header>
+<div class="sode-manual">
+<nav class="bl-tabs bl-tabs--vertical sode-manual__list" id="manual-list" aria-label="Pages">
+<a class="bl-tab" href="index.html"><span><span class="sode-manual__name">What Sode is</span></span></a>
+<a class="bl-tab" href="setup.html"><span><span class="sode-manual__name">First setup</span></span></a>
+<a class="bl-tab" href="take.html"><span><span class="sode-manual__name">Take a route</span></span></a>
+<a class="bl-tab" href="keyboard.html"><span><span class="sode-manual__name">Keyboard</span></span></a>
+<a class="bl-tab" href="levels.html"><span><span class="sode-manual__name">Levels</span></span></a>
+<a class="bl-tab" href="presets.html"><span><span class="sode-manual__name">Presets</span></span></a>
+<a class="bl-tab" href="protect.html"><span><span class="sode-manual__name">Protect</span></span></a>
+<a class="bl-tab" href="history.html"><span><span class="sode-manual__name">History and Undo</span></span></a>
+<a class="bl-tab" href="buttons-panels.html"><span><span class="sode-manual__name">Buttons panels</span></span></a>
+<a class="bl-tab active" href="grid-panels.html" aria-current="page"><span><span class="sode-manual__name">Grid panels</span></span></a>
+<a class="bl-tab" href="users.html"><span><span class="sode-manual__name">Users and locks</span></span></a>
+<a class="bl-tab" href="routers.html"><span><span class="sode-manual__name">Routers and tie lines</span></span></a>
+<a class="bl-tab" href="settings.html"><span><span class="sode-manual__name">Settings</span></span></a>
+<a class="bl-tab" href="logs.html"><span><span class="sode-manual__name">Logs and status</span></span></a>
+<a class="bl-tab" href="assistants.html"><span><span class="sode-manual__name">AI assistants and the API</span></span></a>
+<a class="bl-tab" href="troubleshooting.html"><span><span class="sode-manual__name">Troubleshooting</span></span></a>
+<a class="bl-tab" href="glossary.html"><span><span class="sode-manual__name">Glossary</span></span></a>
+</nav>
+<main class="sode-manual__text" id="manual-text">
+<h1>Grid panels</h1>
+<p>A Grid panel shows sources across the top and destinations down the side. Each square between them is a crosspoint. Use one at a desk, for a large router.</p>
+<figure>
+<a href="img/grid-panel.webp"><img src="img/grid-panel.webp" width="1280" height="800" alt="A Grid panel with sources across the top and destinations down the side" loading="lazy"></a>
+<figcaption class="bl-hint">A Grid panel with a staged route.</figcaption>
+</figure>
+<h2 id="use">Use a Grid panel</h2>
+<ol>
+<li>Set the levels in the Levels box.</li>
+<li>Press a crosspoint. This stages the route.</li>
+<li>Press the same crosspoint again, or press <strong>Take</strong>. Then confirm.</li>
+</ol>
+<p>The panel has one of three modes: Instant, Stage + Take, or Stage + Take + Confirm. A new panel has the third one.</p>
+<h2 id="many">Many routes in one press</h2>
+<ul>
+<li><strong>Diagonal.</strong> Pick names on the bars, then press a crosspoint. The panel stages the picked sources to the picked destinations, in order.</li>
+<li><strong>Drawn line.</strong> Drag across the crosspoints. The panel stages one route for each destination that the line crosses.</li>
+</ul>
+<p><kbd>Shift</kbd>-click a name to pick a range. <kbd>Ctrl</kbd>-click a name to add it.</p>
+<h2 id="find">Find and Filter</h2>
+<p>Each bar has a search box. <strong>Find</strong> goes to the name. <strong>Filter</strong> shows only the names that match. The switch beside the boxes changes the mode.</p>
+<h2 id="keys">Keys</h2>
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Key table">
+<table class="bl-table">
+<thead><tr><th scope="col">Key</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><td>Arrow keys, or <kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd></td><td>Move the cursor</td></tr>
+<tr><td><kbd>Space</kbd></td><td>Stage the crosspoint, or pick the name</td></tr>
+<tr><td><kbd>Enter</kbd></td><td>Take</td></tr>
+<tr><td><kbd>s</kbd> <kbd>d</kbd> <kbd>f</kbd></td><td>Go to the source search, the destination search or the levels</td></tr>
+<tr><td><kbd>g</kbd></td><td>Go to the source that the destination has now</td></tr>
+<tr><td><kbd>v</kbd></td><td>Draw a line from the cursor</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Remove the line, then the picks, then the staged routes</td></tr>
+<tr><td><kbd>?</kbd></td><td>Show all the keys</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="make">Make a Grid panel</h2>
+<p>In the <a href="buttons-panels.html#make">panel editor</a>, make a new panel and set the type to <strong>Grid</strong> in the Panel tab. You cannot change the type after the first save.</p>
+<p>Then fill the Sources and Destinations lists. With <strong>follow the router</strong> on, a list holds all that the router reports. A pinned name stays in view when you scroll.</p>
+<p>Access works as it does for a <a href="buttons-panels.html#access">Buttons panel</a>.</p>
+</main>
+<nav class="sode-manual__toc" aria-label="On this page">
+<p class="bl-label">On this page</p>
+<ul>
+<li><a href="#use">Use a Grid panel</a></li>
+<li><a href="#many">Many routes in one press</a></li>
+<li><a href="#find">Find and Filter</a></li>
+<li><a href="#keys">Keys</a></li>
+<li><a href="#make">Make a Grid panel</a></li>
+</ul>
+</nav>
+</div>
+<footer class="sode-manual__foot"><p class="bl-hint">An LLM wrote this draft of the manual. If the manual and Sode do not agree, trust Sode.</p></footer>
+<script src="search.js"></script>
+<script src="manual.js"></script>
+</body>
+</html>
