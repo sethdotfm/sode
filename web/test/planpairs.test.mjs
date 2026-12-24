@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createState, pressPreset } from '../panelmodel.js';
+import { createState, plan, pressPreset } from '../panelmodel.js';
 import { presetKey } from '../panelrules.js';
 import { itemId, placeOf, routerN } from '../routerids.js';
 
@@ -97,6 +97,12 @@ test('a Preset press on a panel stages the shared routes, for each kind of Butto
       assert.equal(got.error, null, `${c.name}, ${kind}`);
       const routes = got.staged.map((x) => ({ src: text(x.src), dst: text(x.dst), levels: up(x.levels), ...(x.ties ? { ties: x.ties } : {}) }));
       assert.deepEqual(routes, c.routes, `${c.name}, ${kind}`);
+      // The take reads the tie lines from the plan, to refuse other ones (storedClash).
+      assert.deepEqual(
+        plan(got).map((x) => x.ties),
+        c.routes.map((r) => r.ties),
+        `${c.name}, ${kind}: the plan`,
+      );
     }
   }
 });

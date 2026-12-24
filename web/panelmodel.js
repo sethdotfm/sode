@@ -204,7 +204,8 @@ const ready = (st, env) => !st.busy && st.staged.length > 0 && st.staged.every((
 
 export const armed = (st, env) => st.mode === 'take' && ready(st, env);
 
-export const plan = (st) => st.staged.map((x) => ({ src: x.src, dst: x.dst, levels: x.levels }));
+// ties: the tie lines that a preset stores for the route. bare (paneltierules.js) takes them off before the send.
+export const plan = (st) => st.staged.map((x) => ({ src: x.src, dst: x.dst, levels: x.levels, ...(x.ties ? { ties: x.ties } : {}) }));
 
 // The routes to send and the busy state, or null when a press must do nothing. undoId set means the plan is a staged
 // undo, sent as POST /panels/<id>/undo so the server marks the take undone.
