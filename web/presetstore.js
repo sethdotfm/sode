@@ -132,9 +132,11 @@ export function replacePreset(list, s, old = '') {
   return next;
 }
 
+// The writers for This browser answer false when the storage did not take the write (store.js).
 export function saveLocalPreset(s, old = '') {
-  writeJSON(KEY, replacePreset(localPresets(), s, old).map(withId));
+  const ok = writeJSON(KEY, replacePreset(localPresets(), s, old).map(withId));
   emit('presets');
+  return ok;
 }
 // As the server's WithPresetExtras: an entry without an id gets the id of this browser's preset
 // of its name. That id must be free in the list. So a Replace import keeps its place in the strip order.
@@ -148,15 +150,17 @@ export function putLocalPresets(list) {
     taken.add(old.id);
     return { ...s, id: old.id };
   });
-  writeJSON(KEY, kept.length ? kept.map(saved).map(withId) : null);
+  const ok = writeJSON(KEY, kept.length ? kept.map(saved).map(withId) : null);
   emit('presets');
+  return ok;
 }
 export function deleteLocalPreset(name) {
   const list = localPresets()
     .filter((s) => s.name.toLowerCase() !== name.toLowerCase())
     .map(saved);
-  writeJSON(KEY, list.length ? list : null);
+  const ok = writeJSON(KEY, list.length ? list : null);
   emit('presets');
+  return ok;
 }
 
 // Matches keep their order among equal scores.

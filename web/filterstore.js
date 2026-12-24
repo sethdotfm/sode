@@ -94,7 +94,7 @@ export const setRef = (scope, id) => (scope === 'user' ? { scope, user: profileN
 const findSet = (scope, id, user) => allSets().find((s) => s.scope === scope && s.id === id && (scope !== 'user' || s.user === user));
 const sameName = (a, b) => a.toLowerCase() === b.toLowerCase();
 // As the server's WithFilterSetExtras: a set without an id gets the id of this browser's set of its name, else a new
-// one. So a Replace import keeps the pins on it.
+// one. So a Replace import keeps the pins on it. Answers false when the storage did not take the write (store.js).
 function saveLocals(list) {
   const was = localSets();
   const taken = new Set();
@@ -104,7 +104,7 @@ function saveLocals(list) {
     taken.add(key);
     return { id: key, name, f };
   });
-  writeJSON(SETS_KEY, out.length ? out : null);
+  return writeJSON(SETS_KEY, out.length ? out : null);
 }
 
 // The active set { scope, id, base }, or null (unsaved). Or a stack of two or more [{ scope,
@@ -200,22 +200,24 @@ function stackMatchers() {
 }
 
 // Saves the filter as this browser's set and makes it active. id: the set to save over, which a new name renames. With
-// no id, a set of the same name keeps its id, else the set is new. Gives the set's id.
+// no id, a set of the same name keeps its id, else the set is new. Gives the set's id, or '' when the storage did not take
+// it. Then the active set stays as it was.
 export function saveLocalSet(name, id = '') {
   const was = localSets();
   const key = id || was.find((s) => sameName(s.name, name))?.id || newPresetId();
   const next = { scope: 'local', id: key, name, f: filterState() };
   const list = was.filter((s) => s.id === key || !sameName(s.name, name)).map((s) => (s.id === key ? next : s));
   if (!list.includes(next)) list.push(next);
-  saveLocals(list);
+  if (!saveLocals(list)) return '';
   setActive({ scope: 'local', id: key, base: filterState() });
   emit('filters');
   return key;
 }
 
 export function putLocalSets(list) {
-  saveLocals(list);
+  const ok = saveLocals(list);
   emit('filters');
+  return ok;
 }
 
 // Copy this browser to My user: moves [{ from, to }] leave this browser, and the active set or stack follows them to Me.
@@ -232,10 +234,11 @@ export function moveLocalSets(moves) {
 }
 
 export function deleteLocalSet(id) {
-  saveLocals(localSets().filter((s) => s.id !== id));
+  if (!saveLocals(localSets().filter((s) => s.id !== id))) return false;
   if (stack.length) useSets(stack);
   else if (active?.scope === 'local' && active.id === id) setActive(null);
   emit('filters');
+  return true;
 }
 
 // Follow a global set that changed in Settings unless this browser changed the filter since. A

@@ -1,7 +1,7 @@
 // History's Filters dialog, for both layouts. The filter applies while you type. filterstore.js keeps it per browser.
 
 import { $, el, S, on, nameProblem, setTip, commitLook, showSlot } from './core.js';
-import { readStr, writeStr } from './store.js';
+import { readStr, writeStr, STORAGE_FULL } from './store.js';
 import {
   filterState,
   setFilter,
@@ -399,6 +399,7 @@ const { saveIn, removeIn } = scopeWriter({
   keyOf: (s) => s.id,
   same: (a, b) => a === b,
   dropLocal: deleteLocalSet,
+  setNote,
 });
 // fn maps the scope's sets as { id, name, f }; the result goes out in wire shape. The page makes a new set's id, so the
 // active set can name it before the save lands.
@@ -469,10 +470,10 @@ function saveSet(done = () => {}) {
     const to = moveTo,
       from = a.scope;
     if (to === 'user' && !profileName()) return setNote('Sign in to save to Me.', true);
+    if (to === 'local' && !saveLocalSet(name, a.id)) return setNote(STORAGE_FULL, true);
     nameDirty = false;
     moveTo = null;
     if (to === 'local') {
-      saveLocalSet(name, a.id);
       return removeSet(from, a.id, done);
     }
     const f = filterState();
@@ -486,8 +487,8 @@ function saveSet(done = () => {}) {
     );
   }
   if (a.scope === 'local') {
+    if (!saveLocalSet(name, a.id)) return setNote(STORAGE_FULL, true);
     nameDirty = false;
-    saveLocalSet(name, a.id);
     landed();
     return done();
   }
@@ -554,11 +555,12 @@ function saveName() {
   const err = nameProblem(name, [], { noun: 'filter set', old: '', reserved: 'all' });
   if (err) return bad(err);
   flushEds();
-  closeName();
   if (scope === 'local') {
-    saveLocalSet(name);
+    if (!saveLocalSet(name)) return setNote(STORAGE_FULL, true);
+    closeName();
     return landed();
   }
+  closeName();
   const fNow = filterState();
   if (scope === 'user' && !profileName()) return setNote('Sign in to save to Me.', true);
   // Save as… over a taken name keeps that set's id, as for a preset.

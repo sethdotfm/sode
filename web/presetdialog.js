@@ -49,6 +49,7 @@ import {
   saved,
   rankPresets,
 } from './presetstore.js';
+import { STORAGE_FULL } from './store.js';
 import { guardNext } from './pressguard.js';
 
 const UNSAVED = 'Unsaved changes. Do it again to discard them, or Save.';
@@ -212,6 +213,7 @@ const { saveIn, removeIn } = scopeWriter({
   listOf: (scope) => presetsIn(scope).map(saved),
   same: (a, b) => a.toLowerCase() === b.toLowerCase(),
   dropLocal: deleteLocalPreset,
+  setNote,
 });
 
 let open = false,
@@ -504,7 +506,7 @@ function saveHere(b, moving) {
     setNote(`Saved for ${scopeLabel(to)}.`);
   };
   if (to === 'local') {
-    saveLocalPreset(b.s, moving ? '' : cur.old);
+    if (!saveLocalPreset(b.s, moving ? '' : cur.old)) return setNote(STORAGE_FULL, true);
     return landed();
   }
   saveIn(to, b.next, landed);
@@ -538,7 +540,7 @@ function duplicate() {
     setNote(`Saved a copy for ${scopeLabel(dest)}: ${name}.`);
   };
   if (dest === 'local') {
-    saveLocalPreset(b.s);
+    if (!saveLocalPreset(b.s)) return setNote(STORAGE_FULL, true);
     return landed();
   }
   saveIn(dest, b.next, landed);

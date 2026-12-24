@@ -1,0 +1,1 @@
+- Fixed: A save for This browser says "Not saved" when the storage of the browser is full or blocked. This applies to presets, filter sets, Palette pins and the order of the Presets strip. Before, the dialog said that it was saved. A move of a preset to This browser could then lose it, since the move removed it from Everyone or Me.

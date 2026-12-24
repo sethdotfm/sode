@@ -228,3 +228,32 @@ func TestChromePresetsDialogSmallLevels(t *testing.T) {
 	}
 	b.check()
 }
+
+// A move to This browser that its storage cannot take leaves the preset with Everyone, and the dialog says so.
+func TestChromePresetsDialogMoveNeedsStorage(t *testing.T) {
+	b, a := presetsDialogApp(t)
+	openPresetsMore(b)
+	b.waitFor("Studio is selected", presetsName+` === 'Studio'`)
+	b.eval(`(() => {
+		window.keepSetItem = Storage.prototype.setItem;
+		Storage.prototype.setItem = function () { throw new DOMException('full', 'QuotaExceededError'); };
+		const s = document.getElementById('presets-scope');
+		s.value = 'local';
+		s.dispatchEvent(new Event('change', { bubbles: true }));
+		document.getElementById('presets-save').click();
+		return true;
+	})()`)
+	b.waitFor("the note says it is not saved", presetsNote+`.includes('full or blocked')`)
+	if _, ok := savedPreset(a, "p1"); !ok {
+		t.Fatal("the move removed Studio from Everyone")
+	}
+	b.eval(`Storage.prototype.setItem = window.keepSetItem; document.getElementById('presets-save').click(); true`)
+	b.waitFor("the move lands", presetsNote+` === 'Saved for This browser.'`)
+	if _, ok := savedPreset(a, "p1"); ok {
+		t.Fatal("Studio is still with Everyone after the move")
+	}
+	if n := b.eval(`JSON.parse(localStorage.getItem('sode-presets')).length`); n != float64(1) {
+		t.Fatalf("This browser has %v presets, want 1", n)
+	}
+	b.check()
+}

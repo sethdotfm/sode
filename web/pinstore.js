@@ -4,7 +4,7 @@
 // pinrules.js. The bus event 'pins' says that the list changed.
 
 import { on, emit } from './core.js';
-import { readJSON, writeJSON } from './store.js';
+import { readJSON, writeJSON, STORAGE_FULL } from './store.js';
 import { profile, profileName, saveProfile } from './profile.js';
 import { cleanPins } from './pinrules.js';
 
@@ -27,9 +27,9 @@ export function savePins(list) {
 
 // This browser's list, also from an import while a user is signed in.
 export function putLocalPins(list) {
-  writeJSON(PINS_KEY, list.length ? list : null);
+  const ok = writeJSON(PINS_KEY, list.length ? list : null);
   emit('pins');
-  return Promise.resolve({ ok: true });
+  return Promise.resolve(ok ? { ok } : { ok, err: STORAGE_FULL });
 }
 
 on('profile', () => emit('pins'));
