@@ -466,8 +466,8 @@
     padding-block: var(--bl-space-4);
   }
 }
-/* On a narrow screen the words of the slider wrap beside its handle, not under it. */
-@media (max-width: 22rem) {
+/* On a phone screen the words of the slider keep clear of its handle at each Scale, and wrap when they must. */
+@media (max-width: 26rem) {
   .sode-m__sheet .sode__slide-label {
     margin-inline-start: var(--sode-h-field);
     text-align: center;
