@@ -182,7 +182,7 @@ type lockStateMsg struct {
 	Persistent bool   `json:"persistent,omitempty"`
 	// NoAutoLock: to the signed-in user only, so the page's idle timer skips them.
 	NoAutoLock bool `json:"noAutoLock,omitempty"`
-	// PinNeeded: to the signed-in user only, so the page asks them to set a PIN.
+	// PinNeeded: to the signed-in user only, so the page asks them to set a PIN. Never while they cannot set it.
 	PinNeeded bool `json:"pinNeeded,omitempty"`
 	// StepGuest: Step out returns to Guest.
 	StepIn    bool `json:"stepIn,omitempty"`
@@ -200,7 +200,7 @@ func (a *App) lockStateMu(c *client) lockStateMsg {
 	m.Held = a.heldMu(c, cfg)
 	if a.userOKMu(c, cfg) {
 		u, _ := cfg.FindUserByID(c.u.user.Load().ID) // live flags, not the sign-in copy
-		m.User, m.Persistent, m.NoAutoLock, m.PinNeeded = u.Name, u.Persistent, u.NoAutoLock, u.PinNeeded
+		m.User, m.Persistent, m.NoAutoLock, m.PinNeeded = u.Name, u.Persistent, u.NoAutoLock, u.PinNeeded && firstPinOpen(cfg, u)
 	}
 	m.Role = a.roleMu(c)
 	m.Trusted = config.RoleAtLeast(m.Role, config.RoleTrusted)
