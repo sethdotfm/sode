@@ -213,12 +213,38 @@ func (a *App) RevokeOwnClientKey(c *client, id string) (apiKey, error) {
 }
 
 func (a *App) serveMyClientSave(c *client, m *inMsg) {
-	err := errors.New("nothing to save")
+	err, note := errors.New("nothing to save"), ""
 	if m.MyClient != nil {
+		was := a.r().cfg
 		err = a.SaveOwnClient(c, *m.MyClient)
+		note = ownClientNote(was, a.r().cfg, cleanText(strings.TrimSpace(m.MyClient.Name), config.MaxUserName), err)
 	}
-	a.apiEvent(connActor(c), "myClientSave", outcome(err), "", err)
+	a.apiEvent(connActor(c), "myClientSave", outcome(err), note, err)
 	a.reply(c, opResultFor("myClientSave", &m.ID, err))
+}
+
+// ownClientNote names the client and the parts that changed. The values stay out: scopes and Rights are Access values,
+// which only an Administrator reads in the Settings saves.
+func ownClientNote(was, now config.Config, name string, err error) string {
+	if err != nil {
+		return name
+	}
+	o, had := was.FindAPIClient(name)
+	n, _ := now.FindAPIClient(name)
+	if !had {
+		return name + ": made"
+	}
+	var parts []string
+	if !sameSet(o.Scopes, n.Scopes) {
+		parts = append(parts, "Scopes")
+	}
+	if !reflect.DeepEqual(o.Rights, n.Rights) {
+		parts = append(parts, "Rights")
+	}
+	if len(parts) == 0 {
+		return name + ": no change"
+	}
+	return name + ": " + strings.Join(parts, ", ") + " changed"
 }
 
 func (a *App) serveMyClientDelete(c *client, m *inMsg) {

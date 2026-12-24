@@ -209,3 +209,74 @@ func TestRefusedTakeRowNamesTheDestinations(t *testing.T) {
 		t.Fatalf("row %+v", e)
 	}
 }
+
+func TestKeyRowSaysAssistantAndExpiry(t *testing.T) {
+	a := userApp(t, false)
+	defer startLog(t, a)()
+	p := dialPeer(t, a)
+	p.signIn("Ana", "1234")
+	exp := time.Now().Add(48 * time.Hour)
+	passed(t, "assistant key", p.ask("keyCreate", 1, map[string]any{"pin": "1234", "keyName": "Claude", "expires": exp.UnixMilli(),
+		"assistant": map[string]any{"scopes": []string{config.ScopeNames}}}))
+	want := `key "Claude" made for Ana, assistant key, expires ` + exp.UTC().Format("2006-01-02 15:04") + " UTC"
+	if e := lastRow(t, a, "keyCreate"); e.Note != want {
+		t.Fatalf("note %q, want %q", e.Note, want)
+	}
+	passed(t, "plain key", p.ask("keyCreate", 2, map[string]any{"pin": "1234", "keyName": "Desk"}))
+	if e := lastRow(t, a, "keyCreate", 2); e.Note != `key "Desk" made for Ana, never expires` {
+		t.Fatalf("note %q", e.Note)
+	}
+}
+
+// The values stay out: scopes and Rights are Access values, which only an Administrator reads.
+func TestMyClientSaveRowNamesTheClientAndWhatChanged(t *testing.T) {
+	a, _, c, next := ownClientApp(t)
+	defer startLog(t, a)()
+	save := func(n int, cl myClientReq, want string) {
+		t.Helper()
+		if r := send(t, a, c, next, inMsg{T: "myClientSave", ID: 1, MyClient: &cl}, "myClientSaveResult"); r["ok"] != true {
+			t.Fatalf("save %d: %v", n, r)
+		}
+		if e := lastRow(t, a, "myClientSave", n); e.Note != want {
+			t.Fatalf("note %q, want %q", e.Note, want)
+		}
+	}
+	save(1, myClientReq{Name: "Bot", Scopes: []string{config.ScopeNames}}, "Bot: made")
+	save(2, myClientReq{Name: "Bot", Scopes: []string{config.ScopeNames, config.ScopeTake}}, "Bot: Scopes changed")
+	save(3, myClientReq{Name: "Bot", Scopes: []string{config.ScopeNames}, Rights: &config.Rights{Sources: nums(1), Dsts: nums(2)}}, "Bot: Scopes, Rights changed")
+	save(4, myClientReq{Name: "Bot", Scopes: []string{config.ScopeNames}}, "Bot: no change")
+}
+
+func TestSignOutAllRowNamesTheUser(t *testing.T) {
+	a := userApp(t, false)
+	defer startLog(t, a)()
+	p := dialPeer(t, a)
+	p.signInRechecked("Ada", "2468")
+	passed(t, "sign out all", p.ask("userSignOutAll", 1, map[string]any{"name": "bo"}))
+	if e := lastRow(t, a, "userSignOutAll"); e.By != "Ada" || e.Note != "every session of Bo" {
+		t.Fatalf("row %+v", e)
+	}
+}
+
+func TestPinRowTellsARemoveFromAChange(t *testing.T) {
+	a := userApp(t, false)
+	shortTimers(a)
+	defer startLog(t, a)()
+	p := dialPeer(t, a)
+	p.signIn("Ana", "1234")
+	if r := p.ask("userSetPin", 1, map[string]any{"old": "9999", "remove": true}); r["ok"] == true {
+		t.Fatal("a wrong PIN removed the PIN")
+	}
+	if e := lastRow(t, a, "userSetPin"); e.Result != "refused" || e.Note != "remove the PIN" {
+		t.Fatalf("row %+v", e)
+	}
+	time.Sleep(2 * a.pinFirstWait)
+	passed(t, "change", p.ask("userSetPin", 2, map[string]any{"old": "1234", "new": "8642"}))
+	if e := lastRow(t, a, "userSetPin", 2); e.Result != "ok" || e.Note != "set a PIN" {
+		t.Fatalf("row %+v", e)
+	}
+	passed(t, "remove", p.ask("userSetPin", 3, map[string]any{"old": "8642", "remove": true}))
+	if e := lastRow(t, a, "userSetPin", 3); e.Result != "ok" || e.Note != "remove the PIN" {
+		t.Fatalf("row %+v", e)
+	}
+}

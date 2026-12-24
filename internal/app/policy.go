@@ -204,7 +204,8 @@ var policy = map[string]rule{
 	"userSignOutAll": {crit: critAlways, role: config.RoleAdministrator, op: "userSignOutAll", write: true, handle: func(a *App, c *client, m *inMsg) {
 		go func(name string, id int) {
 			defer m.finish()
-			a.replyOp(c, "userSignOutAll", id, 0, "", a.SignOutAll(c, name))
+			note := "every session of " + typedUser(a.r().cfg, name)
+			a.replyOpNote(c, "userSignOutAll", id, note, a.SignOutAll(c, name))
 		}(m.Name, m.ID)
 	}},
 	"keyListAll":   {crit: critNever, role: config.RoleAdministrator, op: "keyListAll", handle: func(a *App, c *client, m *inMsg) { a.serveKeyListAll(c, m) }},

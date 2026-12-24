@@ -11,7 +11,9 @@ Every message written to the router, captured at the wire, plus event rows (#139
     - `endedKeyUsed` (the same, for calls with a key that ended).
     - `guestApi`, `keylessScopes`, `logApiReads`, `apiLimits`.
     - The take rows (`take`, and the refusals of the rights pass).
-    - `keyCreate`, `keyRevoke`, `keyEnded` (owner changed or PIN changed) and `keyExpired` (By is Sode).
+    - `keyCreate`: Note names the key and its owner, says `assistant key`, and gives the expiry.
+    - `myClientSave`: Note names the client and the parts that changed, never a scope or a Right.
+    - `keyRevoke`, `keyEnded` (owner changed or PIN changed) and `keyExpired` (By is Sode).
     - `streamConnect` and `streamDisconnect` (Note says why when a key's end closed the stream).
     - `panelLost` and `panelBack` (By is Sode). A panel device closed its stream and 8 s passed, or missed its keepalive for more than 45 s, or returned. Note is the panel tag, then the seconds, and says when no device is left online. One row per change, never per keepalive.
     - `panelSetup` (Note is the panel tag).
@@ -21,6 +23,7 @@ Every message written to the router, captured at the wire, plus event rows (#139
     - `publicBack` (By is the page's address, never a user). A Public panel page asked after a `public` line and got a key. A refused ask writes nothing.
   - command: `take`, rereadNames, clearHistory, `panelAlarm`, `download`, config, filterSets, the PIN and Lock kinds, and Send a copy (`inboxSend`, `inboxAccept`, `inboxDecline`, `inboxWithdraw`, `inboxExpired` by Sode; docs/agents/profiles.md). A native fire writes lock, release and result rows (docs/agents/salvos.md). Never a PIN or settings. `approvalRequest` rows (By = the requester) have result `sent`, `approved`, `denied`, `timeout` or `cancelled`. Note has the action and who answered. A `stepIn` row is by the stepped-in user, with note "browser of <original>". A failed try is a `refused` `stepIn` row by the browser, with note "as <name>" and the reason in err. `stepOut` rows are by the stepped-in user, and Note says how the step-in ended and whose browser it was (docs/agents/users-locks.md). For `panelAlarm`, Note is `clear` or `stop` and the panel tag, with the instance only for a watched instance.
   - A `userSignIn` row's Note says who the try was for (`signInNote` in lognote.go): `as Ana`, or `at the Lock of Ana`. `typedUser` gives a name only when a user has it. Any other typed text can be a PIN in the wrong box, so no row has it. Use `typedUser` for each new row about a typed name.
+  - `userSignOutAll` names the user (`every session of Bo`). `userSetPin` says `set a PIN` or `remove the PIN`.
   - A message that the policy refused has a Note of what it asked for (`refusedNote`). It names the destinations of a take or a Protect, five at most, and the approver of an Approval in person. A wrong PIN on an approval card writes a refused `approvalAnswer` row by the approver.
   - `export` command rows (exportroute.go, ownexport.go): one for each zip that Sode sends. Note names the categories, says `with PIN hashes`, and gives the size. A zip of a user's own items starts `from My user`. A refusal for the Role or the PIN recheck writes one too. The size and item reads write none. With no users, By is the address (`importActor`).
   - link: up, down, changed. `routerNames` (By Sode) is the Broken check after a name read, with result `renamed`, `moved` or `broken`. Note lists the renames as `source 13 CAM 3 to CAM C`. It also names the items that became Name moved or Broken (docs/agents/server.md).
