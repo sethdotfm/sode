@@ -72,7 +72,9 @@ const SETS_KEY = 'sode-filter-sets';
 const ACTIVE_KEY = 'sode-filter-active';
 const ALL_ID = 'All';
 
-const sameFilter = (a, b) => Object.keys(FILTER_DEFAULT).every((k) => (typeof a[k] === 'string' ? a[k].trim() === b[k].trim() : a[k] === b[k]));
+// FILTER_DEFAULT has no router, so it is compared apart.
+const sameFilter = (a, b) =>
+  (a.router || '') === (b.router || '') && Object.keys(FILTER_DEFAULT).every((k) => (typeof a[k] === 'string' ? a[k].trim() === b[k].trim() : a[k] === b[k]));
 // broken: the server's marks (brokenrules.js), kept out of f so a save never sends them.
 const marks = (s) => (Array.isArray(s?.broken) && s.broken.length ? { broken: s.broken } : {});
 const idOf = (s) => (typeof s?.id === 'string' ? s.id.trim() : '');

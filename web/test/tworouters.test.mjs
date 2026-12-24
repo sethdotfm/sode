@@ -185,3 +185,22 @@ test('a reference to a router that Sode does not have keeps its stored name', ()
   const items = [{ src: { router: 'gone', n: 1, name: 'Old Cam' }, dsts: [{ router: 'gone', n: 5, name: 'Old Mon' }], levels: [] }];
   assert.deepEqual(m.saved(m.storedPreset({ name: 'Old', items })).items, items);
 });
+
+const sendSets = (sets) => sock.onmessage({ data: JSON.stringify({ t: 'filterSets', sets }) });
+
+test('a filter set whose Router alone changed is edited, and a browser that did not edit it follows', () => {
+  const set = (uid) => ({ id: 's1', name: 'Low', router: uid, src: '1-3', dst: '', sode: true, ext: true });
+  sendSets([set('aaa')]);
+  m.pickSet('global', 's1');
+  m.setFilter({ ...m.filterState(), router: 'bbb' });
+  assert.equal(m.activeSet().edited, true);
+  m.setFilter({ ...m.filterState(), router: 'aaa' });
+  assert.equal(m.activeSet().edited, false);
+  sendSets([set('bbb')]);
+  assert.equal(m.filterState().router, 'bbb');
+  assert.equal(m.activeSet().edited, false);
+  assert.equal(m.filterAllows(entry(1, 'bbb', 1, 5, 0)), true);
+  assert.equal(m.filterAllows(entry(1, 'aaa', 1, 5, 0)), false);
+  m.pickSet('all', 'All');
+  sendSets([]);
+});

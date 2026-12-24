@@ -1,0 +1,1 @@
+- Fixed: A change of only the router of a filter set counts as a change. A browser that uses the set of Everyone or Me then follows it, and the Filters dialog marks the set as edited.
