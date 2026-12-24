@@ -1,7 +1,6 @@
 package app
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -26,12 +25,19 @@ var (
 	// ownMaxUnpacked counts the files of ownReads together. The largest profile is about 50 KiB of YAML, so a backup
 	// with twenty full profiles fits.
 	ownMaxUnpacked int64 = 1 << 20
-	ownImportTime        = 2 * time.Minute // for the whole upload
-	ownImportWait        = 5 * time.Second // the page checks again on each router change, so a second import waits a little
+	// ownMaxMarks is for one file (yamlMarks). The profile with the most values has about 25,000, a usual full one 7,000.
+	ownMaxMarks   = 60_000
+	ownImportTime = 2 * time.Minute // for the whole upload
+	ownImportWait = 5 * time.Second // the page checks again on each router change, so a second import waits a little
 )
 
 // ownReads is all that planOwn uses. The names, panels and images of a backup stay packed.
 var ownReads = []string{"manifest.yaml", "routers.yaml", "users.yaml"}
+
+const (
+	ownMaxRouters = 64   // far more than any Sode has
+	ownMaxKeys    = 1000 // of one mapping; the largest in an export has far fewer
+)
 
 // ownErrMax cuts the YAML faults of a file, which can be one for each of its values.
 const ownErrMax = 500
@@ -102,7 +108,7 @@ func (a *App) stageOwn(body io.Reader, me config.User) (*exportBundle, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := noAliases(files); err != nil {
+	if err := checkOwnYAML(files); err != nil {
 		return nil, err
 	}
 	b, err := loadExport(files)
@@ -128,24 +134,65 @@ func (a *App) stageOwn(body io.Reader, me config.User) (*exportBundle, error) {
 	return b, nil
 }
 
-// noAliases refuses a YAML alias. No export of Sode has one.
-func noAliases(dir string) error {
+// checkOwnYAML refuses a file with more values than an export of a user has, before loadExport reads it. The marks
+// come first, since a count of them needs no parse.
+func checkOwnYAML(dir string) error {
 	for _, name := range ownReads {
 		b, err := os.ReadFile(filepath.Join(dir, name))
-		if errors.Is(err, os.ErrNotExist) || err == nil && !bytes.ContainsRune(b, '*') {
+		if errors.Is(err, os.ErrNotExist) {
 			continue
 		}
 		if err != nil {
 			return err
 		}
+		many := ownTooLarge("%s in the file has too many values.", name)
+		if yamlMarks(b) > ownMaxMarks {
+			return many
+		}
 		var n yaml.Node
-		if yaml.Unmarshal(b, &n) == nil && hasAlias(&n) { // loadExport names a fault in the YAML
+		if yaml.Unmarshal(b, &n) != nil {
+			continue // loadExport names the fault
+		}
+		if hasAlias(&n) { // no export of Sode has one
 			return badExport("%s has a YAML alias, so it is not a Sode export", name)
+		}
+		if hasBigMapping(&n) {
+			return many
+		}
+		if listOver(&n, "users", config.MaxUsers) || listOver(&n, "routers", ownMaxRouters) {
+			return ownTooLarge("%s in the file has too many users or routers.", name)
 		}
 	}
 	return nil
 }
 
+// yamlMarks counts the characters that can start or part values. A mark in a name or a comment counts too.
+func yamlMarks(b []byte) (n int) {
+	for _, c := range b {
+		switch c {
+		case '\n', ',', ':', '-', '?', '[', '{':
+			n++
+		}
+	}
+	return n
+}
+
+func hasBigMapping(n *yaml.Node) bool {
+	return n.Kind == yaml.MappingNode && len(n.Content) > 2*ownMaxKeys || slices.ContainsFunc(n.Content, hasBigMapping)
+}
+
 func hasAlias(n *yaml.Node) bool {
 	return n.Kind == yaml.AliasNode || slices.ContainsFunc(n.Content, hasAlias)
+}
+
+// listOver says whether the list under key at the top of doc has more than max entries.
+func listOver(doc *yaml.Node, key string, max int) bool {
+	for _, m := range doc.Content {
+		for i := 0; m.Kind == yaml.MappingNode && i+1 < len(m.Content); i += 2 {
+			if m.Content[i].Value == key && len(m.Content[i+1].Content) > max {
+				return true
+			}
+		}
+	}
+	return false
 }
