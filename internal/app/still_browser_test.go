@@ -215,6 +215,17 @@ func stillSettingsEdited(p stillPage) {
 	p.waitFor("an unsaved edit", `document.getElementById('settings-save').classList.contains('bl-btn--commit')`)
 }
 
+// stillNotAllWritten has the review open at the page's end, where the bar is not stuck. The answer to the save then
+// names every store that did not follow.
+func stillNotAllWritten(p stillPage) {
+	stillSettingsEdited(p)
+	long := unfinishedText([]string{"Protect records", "Broken marks of panels", "Default artwork", "saved names", "panel owners", "panel sharing"}, true)
+	p.eval(fmt.Sprintf(`(() => { const parse = JSON.parse; JSON.parse = (...a) => { const m = parse(...a); if (m?.t === 'settingsSaveResult') m.unfinished = %q; return m; }; return true; })()`, long))
+	p.eval(`scrollTo({ top: 1e6, behavior: 'instant' }); true`)
+	p.click("#settings-save")
+	p.wait("#review-save")
+}
+
 func stillUsers(p stillPage) {
 	stillSettings(p)
 	p.wait("#users-manage")
@@ -554,6 +565,7 @@ func TestChromeButtonsStayInPlaceSettings(t *testing.T) {
 			stillSettingsEdited(p)
 			p.eval(`scrollTo({ top: 1e6, behavior: 'instant' }); true`)
 		}, ".sode__savebar", "#settings-exit", `!document.getElementById('settings-unsaved').hidden`},
+		{"Settings Save, not all written", stillNotAllWritten, ".sode__savebar", "#review-save", `/not complete/.test(document.getElementById('settings-err').textContent) && !document.getElementById('settings-err').hidden`},
 		{"Clear History armed", stillSettings, "#settings-view", "#clear-history", `!document.getElementById('clear-step2').hidden`},
 		{"Users Remove armed", stillUsers, ".sode__users-dlg", ".sode__users-row:nth-of-type(2) .sode__users-rm", `!!document.querySelector('.sode__users-rm.bl-btn--danger')`},
 		{"Profile Remove", stillProfile, ".sode__profiles-dlg", `.sode__profiles-row [aria-label^="Remove"]`, `!!document.querySelector('.sode__profiles-row .bl-btn--danger')`},
