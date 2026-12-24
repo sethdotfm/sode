@@ -28,6 +28,7 @@
 - PR 1064 main page: green, no flaky warning (9134234d).
 - PR 1063 panels at 45b436ad: green. Flaky: TestChromeRouterListManyRouters (third time over the PRs). Cause not proven; the ci branch has a version of the check that logs it.
 - PR 1066 rights: green, no flaky warning (b2edd1c0).
+- PR 1068 stores: opened at 1c5edd28, CI runs. The part 2 review fixes come on it.
 
 ## Combined branch
 
