@@ -1,9 +1,13 @@
 // The tree in Export, Import and the Inbox review: category heads, item rows and the clash choice. data-key names a
 // control across redraws, so keepFocus can find it again.
-import { el, icon } from './core.js';
+import { el, icon, routerData } from './core.js';
 import { btn, segmented } from './formbits.js';
 import { sizeText } from './exportrules.js';
+import { missingText } from './importrules.js';
 import { tone } from './tones.js';
+
+// Each reference shows the number that its own router gives it.
+export const missingList = (broken) => broken.map((m) => missingText(m, routerData(m.ref?.router).off)).join(', ');
 
 export function tick(key, text, { checked = false, mixed = false, disabled = false, onChange }) {
   const box = el('input', { class: 'bl-check__input', type: 'checkbox', checked, indeterminate: mixed, disabled, 'data-key': key });

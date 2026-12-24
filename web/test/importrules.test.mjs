@@ -1,7 +1,21 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { choicesFor, hasChoice, newPick, importReq, criticalNames, setCat, catState, catSize, reviewCounts, missingText, brokenItems } from '../importrules.js';
+import {
+  choicesFor,
+  hasChoice,
+  newPick,
+  importReq,
+  criticalNames,
+  setCat,
+  catState,
+  catSize,
+  reviewCounts,
+  missingText,
+  brokenItems,
+  failedLines,
+  lostText,
+} from '../importrules.js';
 
 // A same-install file as POST api/import answers it: everything preselected Use new.
 const check = () => ({
@@ -189,4 +203,29 @@ test('Broken lines name what is missing', () => {
 test('the module is pure', () => {
   const src = readFileSync(new URL('../importrules.js', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /^import /m);
+});
+
+test('each item that was not written has its name and the reason', () => {
+  const plan = {
+    categories: {
+      panels: {
+        items: [
+          { key: 'p-1', name: 'Desk' },
+          { key: 'p-2', name: 'Bay', as: 'Bay 2' },
+        ],
+      },
+      artwork: { items: [{ key: 'i-1', name: 'Star' }] },
+    },
+  };
+  assert.deepEqual(failedLines(plan, { 'p-2': 'no space left on device', 'i-1': 'the library is full', gone: 'x' }), [
+    'Bay 2: no space left on device',
+    'Star: the library is full',
+    'gone: x',
+  ]);
+  assert.deepEqual(failedLines(plan, undefined), []);
+});
+
+test('what this browser did not take is told', () => {
+  assert.equal(lostText([]), '');
+  assert.match(lostText(['filter sets', 'presets']), /did not take: filter sets, presets\.$/);
 });

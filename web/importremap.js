@@ -51,7 +51,9 @@ function targetNames(st, uid, kind) {
 
 // One row's choice: a select of the quick answers, and Other… for any target name or number. A choice on a selected
 // row goes to every selected row (applyChoice).
-function picker(st, uid, row, off, onChange) {
+// offs: { file, target }, the shown number of source 0 on the file's router and on its target.
+function picker(st, uid, row, offs, onChange) {
+  const off = offs.target;
   const names = targetNames(st, uid, row.kind);
   const nameOf = (n) => names.find((x) => x.n === n)?.name || '';
   const cur = st.choices[row.key] || [];
@@ -77,7 +79,7 @@ function picker(st, uid, row, off, onChange) {
   }
   sel.value = value;
   sel.dataset.key = `remap:${row.key}`;
-  sel.setAttribute('aria-label', `${KIND[row.kind]} ${M.rowLabel(row, off)}`);
+  sel.setAttribute('aria-label', `${KIND[row.kind]} ${M.rowLabel(row, offs.file)}`);
   const choose = (v) => {
     M.applyChoice(Object.values(st.rowsBy).flat(), st.choices, row.key, v, st.sel.sel);
     onChange(row.key);
@@ -85,7 +87,7 @@ function picker(st, uid, row, off, onChange) {
   const other = el('input', 'bl-input sode__xi-other');
   other.setAttribute('list', `xi-names-${uid}-${row.kind}`);
   other.placeholder = 'Name or number';
-  other.setAttribute('aria-label', `Target for ${M.rowLabel(row, off)}`);
+  other.setAttribute('aria-label', `Target for ${M.rowLabel(row, offs.file)}`);
   other.hidden = true;
   other.addEventListener('change', () => {
     const q = other.value.trim();
@@ -104,7 +106,7 @@ function picker(st, uid, row, off, onChange) {
   return el('span', 'sode__xi-pick', el('span', 'bl-select-wrap', sel), other);
 }
 
-function nameRow(st, uid, row, off, onChange) {
+function nameRow(st, uid, row, offs, onChange) {
   const hint = [M.usedBy(row), row.note].filter(Boolean).join('. ');
   const status =
     row.state === 'missing'
@@ -119,8 +121,8 @@ function nameRow(st, uid, row, off, onChange) {
     'div',
     'sode__xi-name sode__xi-name--pick',
     el('input', { class: 'bl-check__input sode__xi-tick', type: 'checkbox', tabIndex: -1, 'aria-hidden': 'true' }),
-    el('span', null, el('strong', null, M.rowLabel(row, off)), ' ', el('span', 'bl-hint sode__hint', `${KIND[row.kind]}, ${status}`)),
-    picker(st, uid, row, off, onChange),
+    el('span', null, el('strong', null, M.rowLabel(row, offs.file)), ' ', el('span', 'bl-hint sode__hint', `${KIND[row.kind]}, ${status}`)),
+    picker(st, uid, row, offs, onChange),
     hint ? el('span', 'bl-hint sode__hint sode__xi-sub', hint) : '',
   );
   r.dataset.row = row.key;
@@ -177,11 +179,10 @@ function bulkBar(st, onChange) {
   );
 }
 
-// opts: off() the shown offset, onChange(key) after a name choice, onRouter() after a target change.
-export function remapView(st, { off, onChange, onRouter, fmt }) {
+// opts: onChange(key) after a name choice, onRouter() after a target change.
+export function remapView(st, { onChange, onRouter, fmt }) {
   const rm = st.info;
   if (!rm.routers.length) return [];
-  const o = off();
   const list = el('div', 'sode__xi-remap');
   for (const r of rm.routers) {
     const sel = el('select', 'bl-select');
@@ -203,13 +204,14 @@ export function remapView(st, { off, onChange, onRouter, fmt }) {
     const rows = st.rowsBy[r.uid] || [];
     const target = rm.targets.find((x) => x.uid === st.targets[r.uid]);
     if (!target) continue;
+    const offs = { file: r.offset, target: target.offset };
     const note = M.namesNote(target, fmt);
     if (note) list.append(el('p', `${tone(target.noNames ? 'warn' : 'info', 'note')} sode__xi-offline`, note));
     const need = rows.filter(M.needsChoice);
     const moved = rows.filter((x) => x.state === 'moved');
     const asIs = rows.length - need.length - moved.length;
     const box = el('div', 'sode__xi-names');
-    box.append(...need.map((x) => nameRow(st, r.uid, x, o, onChange)));
+    box.append(...need.map((x) => nameRow(st, r.uid, x, offs, onChange)));
     if (moved.length) {
       const open = st.open.has(r.uid);
       const caret = btn('bl-btn--ghost bl-btn--sm sode__xi-moved', `${open ? '▾' : '▸'} Moved automatically (${moved.length})`, () => {
@@ -220,10 +222,10 @@ export function remapView(st, { off, onChange, onRouter, fmt }) {
       caret.dataset.key = `moved:${r.uid}`;
       caret.setAttribute('aria-expanded', String(open));
       box.append(caret);
-      if (open) box.append(...moved.map((x) => nameRow(st, r.uid, x, o, onChange)));
+      if (open) box.append(...moved.map((x) => nameRow(st, r.uid, x, offs, onChange)));
     }
     if (asIs) box.append(el('p', 'bl-hint sode__hint', `${asIs} unchanged`));
-    list.append(box, ...termView(r, st.termsBy[r.uid] || [], st.terms, () => onChange('')), ...datalists(st, r.uid, o));
+    list.append(box, ...termView(r, st.termsBy[r.uid] || [], st.terms, () => onChange('')), ...datalists(st, r.uid, target.offset));
   }
   const any = Object.values(st.rowsBy).some((rows) => rows.some((x) => x.state !== 'as-is'));
   const bar = any ? bulkBar(st, onChange) : '';

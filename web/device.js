@@ -35,9 +35,11 @@ on('access', (a) => {
 });
 
 // '' or unknown goes back to Everyone's default.
+// false: the storage did not take it (store.js).
 export function setPref(name, v) {
-  writeStr(PREFS[name].key, own(name, v) ? v : null);
+  const ok = writeStr(PREFS[name].key, own(name, v) ? v : null);
   applyPrefs();
+  return ok;
 }
 
 function setGlobals(d) {

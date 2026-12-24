@@ -11,6 +11,10 @@
   overflow: auto;
   overflow-wrap: anywhere;
 }
+/* The phone shows only a message, so it has no result to keep room for. */
+[data-layout="phone"] :is(.sode__xi, .sode__xi-own) .bl-modal__footer > .sode__hint {
+  height: auto;
+}
 .sode__xi-acts {
   display: flex;
   gap: var(--bl-space-3);

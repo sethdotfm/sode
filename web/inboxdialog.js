@@ -1,14 +1,14 @@
 // A panel page has no data-inbox, so no button and no toast. The phone keeps Decline only.
 
-import { el, icon, off, on, whyTip } from './core.js';
+import { el, icon, on, whyTip } from './core.js';
 import { modal } from './modal.js';
 import { makeTabs } from './tabs.js';
 import { btn } from './formbits.js';
-import { planRow, keepFocus } from './transfertree.js';
+import { missingList, planRow, keepFocus } from './transfertree.js';
 import { layout } from './layout.js';
 import { desktopOnly } from './desktoponly.js';
 import { inbox, ask, showToasts } from './inbox.js';
-import { choicesFor, missingText } from './importrules.js';
+import { choicesFor } from './importrules.js';
 import * as R from './inboxrules.js';
 import { focusBox } from './dialogkeys.js';
 
@@ -177,7 +177,7 @@ function itemRow(cat, c, it, i) {
         },
         lead: `You have ${it.clash}. `,
       },
-    missing: it.broken?.length ? it.broken.map((m) => missingText(m, off())).join(', ') : '',
+    missing: it.broken?.length ? missingList(it.broken) : '',
   });
 }
 
