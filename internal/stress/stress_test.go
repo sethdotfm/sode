@@ -382,11 +382,11 @@ func (g *rig) rest(want int, limit time.Duration) probeOut {
 	}
 }
 
-// heapPerTake is what Sode keeps for each take: an offset in the History file and one for each row of the log. For an
-// API take it is also the answer for its Idempotency-Key (10 minutes, 2048 answers at most).
+// heapPerRoute is more than two times what the soak measured (about 60 bytes). It is for the offsets of the History
+// entry and of the rows of the log. heapSlack is for the rest, such as the answers for Idempotency-Keys (2048 at most).
 const (
-	heapPerTake = 4 << 10
-	heapSlack   = 3 << 20
+	heapPerRoute = 160
+	heapSlack    = 3 << 20
 )
 
 type outcome struct {
@@ -428,7 +428,7 @@ func measure(t *testing.T, bin string, paced bool, waves int, o waveOpts) *outco
 		if m.Goroutines > base.Goroutines {
 			leak.fail("wave %d: %d goroutines, %d at the start\n%s", i+1, m.Goroutines, base.Goroutines, g.stacks())
 		}
-		if most := base.Heap + heapSlack + uint64(len(p.routes)*heapPerTake); m.Heap > most {
+		if most := base.Heap + heapSlack + uint64(len(p.routes)*heapPerRoute); m.Heap > most {
 			leak.fail("wave %d: the heap is %s, more than %s", i+1, mb(m.Heap), mb(most))
 		}
 	}
