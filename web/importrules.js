@@ -78,16 +78,6 @@ export function importReq(pick) {
   return req;
 }
 
-// The names Use new writes over (importItem.overwrites). Any makes the import Critical.
-export function criticalNames(check, pick) {
-  const out = [];
-  for (const cat of PLANNED) {
-    const c = catOf(check, cat);
-    for (const it of c.items) if (pick.items[cat]?.has(it.key) && hasChoice(c, it) && pick.choices[cat][it.key] === 'new') out.push(it.name);
-  }
-  return out;
-}
-
 // Keep in step with importItem.writes.
 const writes = (it) => !it.same && !it.refused && !it.remove && (!it.clash || it.choice === 'new' || it.choice === 'rename');
 

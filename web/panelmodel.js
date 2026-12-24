@@ -189,7 +189,8 @@ function pressPresetOne(st, cell, env, now) {
   if (!items.length) return fail(st, { code: 'preset-no-fixed', name }, now);
   const dsts = new Set(items.flatMap((it) => it.dsts));
   if (!st.fixed && !st.multi && dsts.size > 1) return fail(st, { code: 'preset-multi', name }, now);
-  const routes = [];
+  // Rows with the same source and destination are one route, on the tie lines of the first row (resolvePreset).
+  const merged = new Map();
   for (const it of items) {
     for (const dst of it.dsts) {
       if (env.protectedDsts.has(dst)) return fail(st, { code: 'protected', dst }, now);
@@ -200,15 +201,17 @@ function pressPresetOne(st, cell, env, now) {
       if (!levels.length) return fail(st, { code: 'no-common-levels', src: it.src, dst }, now);
       // A route across routers keeps the preset's tie lines: the panel sends them under its Reserved rule
       // (paneltierules.js storedClash).
-      routes.push({ dst, src: it.src, levels, ...(it.ties?.length && acrossRouters(it.src, dst) ? { ties: it.ties } : {}) });
+      const same = merged.get(`${dst} ${it.src}`);
+      if (same) same.levels = [...new Set([...same.levels, ...levels])].sort((a, b) => a - b);
+      else merged.set(`${dst} ${it.src}`, { dst, src: it.src, levels, ...(it.ties?.length && acrossRouters(it.src, dst) ? { ties: it.ties } : {}) });
     }
   }
-  const last = new Map(routes.map((x) => [x.dst, x]));
+  const routes = [...merged.values()];
   // The fixed set is staged together, so a press replaces the whole plan, as a Source press does.
-  if (st.fixed) return { ...st, staged: [...last.values()], error: null };
+  if (st.fixed) return { ...st, staged: routes, error: null };
   const taken = new Set(routes.map((x) => x.dst));
   const others = st.multi && st.mode === 'take' ? st.staged.filter((x) => !taken.has(x.dst)) : [];
-  return { ...st, staged: [...others, ...last.values()], view: { dst: routes[0].dst, levels: null }, error: null };
+  return { ...st, staged: [...others, ...routes], view: { dst: routes[0].dst, levels: null }, error: null };
 }
 
 export const unstage = (st, dst) => ({ ...st, staged: st.staged.filter((x) => x.dst !== dst) });
@@ -231,7 +234,8 @@ const ready = (st, env) => !st.busy && st.staged.length > 0 && st.staged.every((
 
 export const armed = (st, env) => st.mode === 'take' && ready(st, env);
 
-export const plan = (st) => st.staged.map((x) => ({ src: x.src, dst: x.dst, levels: x.levels }));
+// ties: the tie lines that a preset stores for the route. bare (paneltierules.js) takes them off before the send.
+export const plan = (st) => st.staged.map((x) => ({ src: x.src, dst: x.dst, levels: x.levels, ...(x.ties ? { ties: x.ties } : {}) }));
 
 // The routes to send and the busy state, or null when a press must do nothing. undoId set means the plan is a staged
 // undo, sent as POST /panels/<id>/undo so the server marks the take undone.

@@ -12,9 +12,6 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 export const isLine = (a, b) => Math.hypot(b.x - a.x, b.y - a.y) >= CLICK;
 
-// Content px to units. m is the view's metrics(): xp a crosspoint, w the Destination bar width, h the Source bar height.
-export const unitsOf = (x, y, m) => ({ x: (x - m.w) / m.xp, y: (y - m.h) / m.xp });
-
 // One cell per row spanned, start row first, at the column where the line crosses the middle of that row. The end
 // rows use the end point when the line does not reach the middle. A line that ends on its start row is no cells.
 export function lineCells(a, b, { rows, cols }) {

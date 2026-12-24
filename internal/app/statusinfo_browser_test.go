@@ -2,7 +2,6 @@ package app
 
 import (
 	"fmt"
-	"net"
 	"strings"
 	"testing"
 
@@ -223,12 +222,8 @@ func TestChromeStatusInfoServerActsAsRouters(t *testing.T) {
 // phone the header fits, a press opens the same list, and it has no Router settings link.
 func TestChromeRouterListManyRouters(t *testing.T) {
 	b := startBrowser(t)
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	dead := l.Addr().String()
-	l.Close()
+	// Not a free port that closed: another server can get that one, and any answer makes a router "up" for a moment.
+	const dead = "127.0.0.1:1"
 	addrs := []string{startSim(t), startSim(t)}
 	for range 7 {
 		addrs = append(addrs, dead)
@@ -261,6 +256,17 @@ func TestChromeRouterListManyRouters(t *testing.T) {
 		return !n.hidden && n.querySelector('.sode__degraded-lines').textContent === '7 routers are down: C, D, E, F, G, H, I. You cannot patch their destinations now.'
 			&& n.querySelector('button')?.textContent === 'Show routers';
 	})()`)
+	// The retries of a lost router change nothing in the note. noteLog keeps each change with the links at that time.
+	b.eval(`import('./core.js').then((c) => {
+		const n = document.getElementById('conn-degraded'), at = performance.now(), btn = n.querySelector('button');
+		window.noteLog = [], window.noteTries = 0;
+		c.on('conn', () => { if (c.linkList().some((r) => r.link === 'connecting')) noteTries++; });
+		new MutationObserver(() => {
+			if (n.querySelector('button') === btn && !n.hidden) return;
+			noteLog.push(Math.round(performance.now() - at) + ' ms: ' + n.textContent + ' | server ' + c.S.wsState + ' ' + (c.S.wsErr || '') + ' | ' + c.linkList().map((r) => r.prefix + ' ' + r.link + ' ' + r.err).join(', '));
+		}).observe(n, { childList: true, attributes: true });
+		return true;
+	})`)
 	b.shot("bar")
 	pointAt(b, "#conn .sode__conn-open")
 	b.waitFor("the hover box: Server rows, then 7 routers, the lost ones first, then And 2 more", `(() => {
@@ -287,6 +293,10 @@ func TestChromeRouterListManyRouters(t *testing.T) {
 	b.call("Input.dispatchMouseEvent", map[string]any{"type": "mouseMoved", "x": 700, "y": 600})
 	b.eval(`document.activeElement.blur(); true`)
 	b.waitFor("hover box shut", `!(`+hoverBoxOpen+`)`)
+	b.waitFor("the lost routers try again", `noteTries > 0`)
+	if l := b.eval(`noteLog.join('\n')`).(string); l != "" {
+		t.Fatalf("the Degraded note changed while seven routers stayed lost:\n%s", l)
+	}
 	b.eval(`document.querySelector('#conn-degraded button').click(); true`)
 	b.waitFor("Show routers opens the list with focus in the find box", routerListOpen+` && document.activeElement === document.querySelector('#conn .sode-routerlist__find')`)
 	b.waitFor("lost routers first, in config order; Connected has no color", `(() => {

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGrid, select, extendPlan, dragRect, liveCells } from '../gridmodel.js';
+import { createGrid, select, extendPlan, dragRect } from '../gridmodel.js';
 import { gripTip } from '../editorrules.js';
 import { namesFrom } from '../panelrules.js';
 
@@ -40,15 +40,4 @@ test('the tip names the first and last and counts, and says so when nothing fits
   assert.equal(gripTip(one, names.of), '1 square, CAM 6');
   assert.equal(gripTip({ slots: [] }, names.of), 'Nothing to add here');
   assert.equal(gripTip(null, names.of), '');
-});
-
-test('the Live Editor leaves unassigned cells out', () => {
-  const g = grid([S(1, 1, 0), { r: 1, c: 2, kind: 'source' }, { r: 1, c: 3, kind: 'destination' }, { r: 2, c: 1, kind: 'take' }]);
-  assert.deepEqual(
-    liveCells(g).map((c) => [c.r, c.c]),
-    [
-      [1, 1],
-      [2, 1],
-    ],
-  );
 });

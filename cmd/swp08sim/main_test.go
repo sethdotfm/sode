@@ -18,9 +18,10 @@ type simConn struct {
 	got [][]byte
 }
 
-func startSim(t *testing.T) (dial func() *simConn) {
+func startSim(t *testing.T) (dial func() *simConn) { return serveSim(t, newSim(20, 30, 16)) }
+
+func serveSim(t *testing.T, s *sim) (dial func() *simConn) {
 	t.Helper()
-	s := newSim(20, 30, 16)
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -75,6 +76,13 @@ func (sc *simConn) next(wait time.Duration) []byte {
 	m := sc.got[0]
 	sc.got = sc.got[1:]
 	return m
+}
+
+func (sc *simConn) quiet(desc string, wait time.Duration) {
+	sc.t.Helper()
+	if m := sc.next(wait); m != nil {
+		sc.t.Fatalf("%s: got % X, want no message", desc, m)
+	}
 }
 
 func (sc *simConn) want(desc string, msg []byte) {
@@ -189,4 +197,117 @@ func TestSimProtectSpecRefusesPast16Bits(t *testing.T) {
 	if dst, kind, dev, ok := protectSpec("65535:3:65535"); !ok || dst != 65535 || kind != 3 || dev != 65535 {
 		t.Errorf("protectSpec at the limit = %d %d %d %v", dst, kind, dev, ok)
 	}
+}
+
+// The behavior that the app's own tests depend on is in docs/agents/router-verified.md. These tests hold the simulator to it.
+
+func TestSimConnectAnnouncesOnlyAChange(t *testing.T) {
+	dial := startSim(t)
+	a, b := dial(), dial()
+	b.send(swp08.ExtInterrogate(0, 2, 3))
+	b.want("the start route", swp08.ExtTally(0, 2, 3, 3))
+	a.send(swp08.ExtConnect(0, 2, 3, 7))
+	a.want("Connected to the sender", swp08.ExtConnected(0, 2, 3, 7))
+	b.want("Connected to the other client", swp08.ExtConnected(0, 2, 3, 7))
+	a.send(swp08.ExtConnect(0, 2, 3, 7))
+	a.quiet("a connect that changes nothing", 150*time.Millisecond)
+	a.send(swp08.ExtInterrogate(0, 2, 3))
+	a.want("the tally", swp08.ExtTally(0, 2, 3, 7))
+	a.send(swp08.ExtConnect(0, 2, 3, 20))
+	a.send(swp08.ExtConnect(0, 2, 30, 1))
+	a.send(swp08.ExtInterrogate(0, 2, 30))
+	a.quiet("a source and a destination past the end", 150*time.Millisecond)
+}
+
+func TestSimDumpHas64ForEachMessage(t *testing.T) {
+	a := serveSim(t, newSim(200, 130, 16))()
+	a.send(swp08.ExtTallyDumpReq(0, 16))
+	for _, want := range [][2]int{{0, 64}, {64, 64}, {128, 2}} {
+		ev, err := swp08.Parse(a.next(time.Second))
+		if err != nil {
+			t.Fatal(err)
+		}
+		xs := ev.Crosspoints
+		if len(xs) != want[1] || xs[0].Dst != want[0] || xs[0].Src != want[0] || xs[0].Level != 16 {
+			t.Fatalf("got %d from %+v, want %d from %d on level 16", len(xs), xs[0], want[1], want[0])
+		}
+	}
+	a.quiet("after the last block", 100*time.Millisecond)
+}
+
+func TestSimEmptyDestinations(t *testing.T) {
+	s := newSim(20, 30, 2)
+	s.empty("4, 6,99,-1,bad,")
+	dial := serveSim(t, s)
+	a := dial()
+	for l := range 3 {
+		a.send(swp08.ExtInterrogate(0, l, 4))
+		a.want("nothing routed", swp08.ExtTally(0, l, 4, 0xFFFF))
+	}
+	a.send(swp08.ExtTallyDumpReq(0, 1))
+	ev, err := swp08.Parse(a.next(time.Second))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, x := range ev.Crosspoints {
+		if want := x.Dst != 4 && x.Dst != 6; (x.Src == x.Dst%20) != want || (x.Src == 0xFFFF) == want {
+			t.Errorf("dump dst %d has source %d", x.Dst, x.Src)
+		}
+	}
+	a.send(swp08.ExtConnect(0, 1, 4, 9))
+	a.want("a connect routes it", swp08.ExtConnected(0, 1, 4, 9))
+	a.send(swp08.ExtConnect(0, 1, 4, 0xFFFF))
+	a.quiet("65535 is not a source to connect", 100*time.Millisecond)
+}
+
+func TestSimGoAnswers(t *testing.T) {
+	for _, announce := range []bool{false, true} {
+		s := newSim(20, 30, 16)
+		s.announceGo = announce
+		a := serveSim(t, s)()
+		a.send(swp08.GoSalvo(false, 5))
+		a.want("a Go with nothing staged", []byte{0x7B, swp08.GoNothing, 5})
+		a.send(swp08.GoSalvo(true, 5))
+		a.want("a clear with nothing staged", []byte{0x7B, swp08.GoNothing, 5})
+
+		std, ext := swp08.ConnectOnGo(0, 1, 3, 7, 5), swp08.ExtConnectOnGo(0, 16, 3, 7, 5)
+		a.send(std)
+		a.want("122 echoes 120", append([]byte{0x7A}, std[1:]...))
+		a.send(ext)
+		a.want("250 echoes 248", append([]byte{0xFA}, ext[1:]...))
+		a.send(swp08.ExtInterrogate(0, 1, 3))
+		a.want("staged is not routed", swp08.ExtTally(0, 1, 3, 3))
+		a.send(swp08.GoSalvo(false, 5))
+		a.want("Go done", []byte{0x7B, swp08.GoSet, 5})
+		if announce {
+			a.want("Connected for level 1", swp08.ExtConnected(0, 1, 3, 7))
+			a.want("Connected for level 16", swp08.ExtConnected(0, 16, 3, 7))
+		}
+		a.quiet("after the Go", 200*time.Millisecond)
+		a.send(swp08.ExtInterrogate(0, 16, 3))
+		a.want("the Go set both kinds", swp08.ExtTally(0, 16, 3, 7))
+
+		a.send(std)
+		a.next(time.Second)
+		a.send(swp08.GoSalvo(true, 5))
+		a.want("a clear", []byte{0x7B, swp08.GoCleared, 5})
+	}
+}
+
+func TestSimDeafSilentAndSlowDestinations(t *testing.T) {
+	s := newSim(20, 30, 16)
+	s.deaf[1], s.silent[2], s.slow[3] = true, true, 300*time.Millisecond
+	a := serveSim(t, s)()
+	a.send(swp08.ExtConnect(0, 0, 1, 7))
+	a.quiet("a deaf destination", 100*time.Millisecond)
+	a.send(swp08.ExtInterrogate(0, 0, 1))
+	a.want("a deaf destination keeps its route", swp08.ExtTally(0, 0, 1, 1))
+	a.send(swp08.ExtConnect(0, 0, 2, 7))
+	a.quiet("a silent destination", 100*time.Millisecond)
+	a.send(swp08.ExtInterrogate(0, 0, 2))
+	a.want("a silent destination has the route", swp08.ExtTally(0, 0, 2, 7))
+	a.send(swp08.ExtConnect(0, 0, 3, 7))
+	a.send(swp08.ExtInterrogate(0, 0, 3))
+	a.want("a slow destination has the route at once", swp08.ExtTally(0, 0, 3, 7))
+	a.want("then the late Connected", swp08.ExtConnected(0, 0, 3, 7))
 }

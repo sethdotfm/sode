@@ -129,7 +129,7 @@ Likely critique: see the option.
 
 ### 6. Suggested name
 
-Why: typing a name is the slowest step. `SRC to DST` matches the chip tip (`presetTip`). A plan of several destinations uses `SRC to N Destinations`. Sode adds a number if the name is taken.
+Why: typing a name is the slowest step. `SRC to DST` matches the chip tip. A plan of several destinations uses `SRC to N Destinations`. Sode adds a number if the name is taken.
 
 Likely critique: "The suggested names are bad." Reply: the name is selected, so any key replaces it. Names stay editable in Edit Presets, and the id keeps every bookmark.
 

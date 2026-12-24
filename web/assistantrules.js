@@ -6,8 +6,6 @@ import { SCOPES } from './apirules.js';
 // A user key never has log, so an assistant key cannot have it either. Only a person sets and frees Protects.
 export const ASSISTANT_SCOPES = SCOPES.filter((s) => s.id !== 'log' && s.id !== 'protect');
 export const ASSISTANT_DEFAULT = ['names', 'tally', 'protected', 'status', 'presets', 'history', 'layouts', 'panels', 'panelsmanage'];
-// Needs Settings > Access > API > Assistant takes too.
-export const LIVE_SCOPES = ['take'];
 
 export const AI_TIP = 'Made with an assistant key';
 

@@ -239,17 +239,6 @@ export function readSide(text, ctx) {
   return { router: router || ctx.at, ns, bad, mixed };
 }
 
-export const isBlankRow = (r) => !String(r.src).trim() && !String(r.dsts).trim() && !String(r.levels).trim();
-
-export function presetTip(s, srcLabel, dstLabel) {
-  const srcs = [...new Set(s.items.map((it) => it.src))];
-  const dsts = [...new Set(s.items.flatMap((it) => it.dsts))];
-  if (!srcs.length || !dsts.length) return 'No rows';
-  const from = srcs.length === 1 ? srcLabel(srcs[0]) : `${srcs.length} Sources`;
-  const to = dsts.length === 1 ? dstLabel(dsts[0]) : `${dsts.length} Destinations`;
-  return `${from} to ${to}`;
-}
-
 // has: { src(n, router), dst(n, router), level(u, router), tie?(id) }; defaults: default levels (UI), or a function of
 // the destination's router that gives them. Returns takes grouped per destination plus missing = [{ kind: 'source' |
 // 'destination' | 'level' | 'tie', n, router }]. A route has dst and dstRouter, and each group src, router and, across

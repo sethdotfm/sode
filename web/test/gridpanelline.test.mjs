@@ -2,7 +2,7 @@
 // { x: 2.5, y: 0.5 } is the middle of column 2, row 0.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lineCells, isLine, unitsOf, linePairs, lineStage, snapLine, lineShown } from '../gridpanelline.js';
+import { lineCells, isLine, linePairs, lineStage, snapLine, lineShown } from '../gridpanelline.js';
 import { createPicks } from '../gridpanelpick.js';
 import { createStage, STAGE_MAX } from '../gridpanelstage.js';
 
@@ -13,10 +13,6 @@ test('a move under half a crosspoint is a click, at or past it a line', () => {
   assert.equal(isLine(at(1.5, 1.5), at(1.9, 1.7)), false);
   assert.equal(isLine(at(1.5, 1.5), at(1.5, 2.0)), true);
   assert.equal(isLine(at(1.5, 1.5), at(1.2, 1.1)), true);
-});
-
-test('content px become crosspoint units past the Destination bar and the Source bar', () => {
-  assert.deepEqual(unitsOf(200 + 2.5 * 40, 80 + 0.25 * 40, { xp: 40, w: 200, h: 80 }), at(2.5, 0.25));
 });
 
 test('a vertical line is one cell per row it spans, all in its column', () => {

@@ -12,7 +12,9 @@ import (
 	"github.com/sethdotfm/sode/internal/tieplan"
 )
 
-// The server-side planner. Keep the rules in step with web/plans.js (undoItem, againItem, resolvePreset).
+// The server-side planner. Keep the rules in step with web/plans.js (undoItem, againItem), web/presetstore.js
+// (resolvePreset) and web/panelmodel.js (pressPreset). TestPlansMatchThePage and planpairs.test.mjs run them all on
+// web/test/plan_cases.json.
 
 type takePlan struct {
 	Items     []routeReq
@@ -222,13 +224,14 @@ func planPreset(a *App, r *runtime, p config.Preset) (*takePlan, *apiProblem) {
 				continue
 			}
 			k := key{src, dst}
+			// The first item of a route gives its tie lines, as in resolvePreset.
 			if _, ok := levels[k]; !ok {
 				order = append(order, k)
+				if src.unit != dst.unit {
+					ties[k] = it.Ties
+				}
 			}
 			levels[k] = append(levels[k], have...)
-			if src.unit != dst.unit {
-				ties[k] = it.Ties
-			}
 		}
 	}
 	a.mu.Unlock()

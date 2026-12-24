@@ -75,13 +75,6 @@ export function upsert(list, t) {
 
 export const without = (list, id) => list.filter((x) => x.id !== id);
 
-// A typed number as shown is the router's number plus its offset. NaN when it is not a whole number.
-export function wireNumber(text, offset) {
-  const s = String(text ?? '').trim();
-  if (!/^\d+$/.test(s)) return NaN;
-  return Number(s) - offset;
-}
-
 // The other router to offer as the downstream end: the first one that is not from.
 export const otherRouter = (uids, from) => uids.find((u) => u !== from) || '';
 
