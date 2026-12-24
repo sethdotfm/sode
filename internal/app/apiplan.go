@@ -34,6 +34,7 @@ type apiProblem struct {
 	Code, Msg string
 	// body replaces the plain error body; it carries its own error object (the 409 bodies of tieroutes.go).
 	body any
+	note string // for the Communication Log row only, never in the answer
 }
 
 func problem(status int, code, format string, args ...any) *apiProblem {

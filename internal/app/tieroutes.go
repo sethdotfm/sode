@@ -382,6 +382,18 @@ func (a *App) apiTieRoute(rt *runtime, v apiView, r tieRoute, res tieplan.Result
 // tieRouteRights: rights cover the typed source and destination only (docs/tielines-design.md, Rights). Hops
 // through saved tie lines need none. The upstream destination of an Other route needs destination Rights.
 func (a *App) tieRouteRights(rt *runtime, rights config.Rights, routes []tieRoute) *apiProblem {
+	p := a.tieRoutesOutside(rt, rights, routes)
+	if p != nil {
+		var dsts []protectDst
+		for _, r := range routes {
+			dsts = append(dsts, protectDst{Dst: r.dst.N, Router: r.dst.Router})
+		}
+		p.note = a.dstsNote("route", dsts)
+	}
+	return p
+}
+
+func (a *App) tieRoutesOutside(rt *runtime, rights config.Rights, routes []tieRoute) *apiProblem {
 	// Each typed end is matched with its own router: a route across routers has its source on another router.
 	out := func(what string, e tieplan.End) *apiProblem {
 		if rights.Hidden() {
