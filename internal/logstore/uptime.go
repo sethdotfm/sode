@@ -199,8 +199,9 @@ func (u *Uptime) SetRouter(uid string) {
 		return
 	}
 	next := ownPath(u.base, uid)
-	if err := os.Rename(u.path, next); err != nil {
+	if err := os.Rename(u.path, next); err != nil && !os.IsNotExist(err) { // no file yet: the next write makes it
 		log.Printf("uptime: %v", err)
+		return // the record goes on in the file that has it
 	}
 	os.Rename(alivePath(u.path), alivePath(next))
 	u.mu.Lock()

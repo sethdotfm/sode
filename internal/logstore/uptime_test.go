@@ -181,3 +181,23 @@ func TestUptimeUnreadableFileMovesAside(t *testing.T) {
 		t.Fatalf("aside: %v", m)
 	}
 }
+
+// A rename that fails keeps the record in the file that has it.
+func TestUptimeFailedRenameKeepsItsFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "uptime.jsonl")
+	c := &clock{time.Date(2026, 10, 29, 12, 0, 0, 0, time.UTC)}
+	u, err := openAt(t, path, c).OpenFor("old")
+	if err != nil {
+		t.Fatal(err)
+	}
+	u.State(true)
+	u.flush()
+	os.MkdirAll(filepath.Join(ownPath(path, "new"), "x"), 0o700) // a file cannot replace it
+	u.SetRouter("new")
+	c.add(time.Minute)
+	u.State(false)
+	u.flush()
+	if n := strings.Count(readFile(t, ownPath(path, "old")), "\n"); n != 3 {
+		t.Fatalf("%d lines in the file of the old UID, want 3", n)
+	}
+}
