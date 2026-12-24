@@ -295,6 +295,23 @@ func TestMCPUndoOfATieTakeThatMoved(t *testing.T) {
 	}
 }
 
+// The hop entry of a real tie take: its Undo would switch the tie line under the destination entry.
+func TestMCPUndoOfHopRefused(t *testing.T) {
+	a, fa, fb, key := liveTieApp(t)
+	seen := dig(mcpDo(t, a, key, "sode_take", takeArgs(tieAsk(nil))), "routes", 0, "paths", 0, "seen")
+	mcpDo(t, a, key, "sode_take", takeArgs(tieAsk(map[string]any{"tie_lines": []string{"t1"}, "seen": seen})))
+	es, _ := a.hist.Page(-1, 10)
+	i := slices.IndexFunc(es, func(e logstore.Entry) bool { return e.Tie != "" })
+	if i < 0 || !es[i].OK {
+		t.Fatalf("no hop entry in %+v", es)
+	}
+	sent := connectLog(fa, fb)
+	mcpRefused(t, a, key, "sode_undo", "conflict", map[string]any{"entry": es[i].ID})
+	if got := sent(); len(got) != 0 {
+		t.Fatalf("connects %v", got)
+	}
+}
+
 func TestMCPLiveToolsAskForAYes(t *testing.T) {
 	a := panelsApp(t)
 	res := mcpSend(t, a, assistantKey(t, a, "Cy", nil), "initialize", map[string]any{"protocolVersion": "2025-06-18"})
