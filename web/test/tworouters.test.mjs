@@ -204,3 +204,16 @@ test('a filter set whose Router alone changed is edited, and a browser that did 
   m.pickSet('all', 'All');
   sendSets([]);
 });
+
+test('the result of a take counts one number on two routers as two destinations', () => {
+  const plan = { verb: 'preset', items: ['aaa', 'bbb'].map((uid) => m.patchPlan(m.srcItem(1, '', uid), [m.dstItem(5, '', uid)], [1]).items[0]) };
+  const sent = [];
+  sock.send = (d) => sent.push(JSON.parse(d));
+  assert.equal(m.sendTakes(plan), true);
+  // The sources are A.2 and B.2, so the text names each route.
+  assert.match(String(m.S.result.text), /A\.2 CAM A2.*B\.2 CAM B2/s);
+  const ids = sent.find((x) => x.t === 'take').items.map((i) => i.id);
+  for (const id of ids) sock.onmessage({ data: JSON.stringify({ t: 'takeResult', id, ok: true }) });
+  assert.equal(m.S.result.title, 'Success: 2 destinations');
+  delete sock.send;
+});

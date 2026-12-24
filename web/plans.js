@@ -266,6 +266,10 @@ function capped(list, n = 3) {
   return list.length <= n ? list.join('; ') : `${list.slice(0, n).join('; ')}; and ${list.length - n} more`;
 }
 
+// uniqueEnds: each source or destination one time. A number on two routers is two ends.
+const uniqueEnds = (its) => [...new Map(its.map((it) => [`${routerOfItem(it)} ${it.n}`, it])).values()];
+const countEnds = (its) => uniqueEnds(its).length;
+
 function takeResult(m) {
   const b = takes.get(m.id);
   if (!b) return;
@@ -274,7 +278,7 @@ function takeResult(m) {
   b.results.push({ ...b.byId.get(m.id), ok: m.ok, err: m.err, entry: m.entry, already: m.already || [] });
   if (b.results.length < b.byId.size) return;
   const undo = b.verb === 'undo';
-  const dsts = new Set(b.results.map((r) => r.dst.n)).size;
+  const dsts = countEnds(b.results.map((r) => r.dst));
   const failed = b.results.filter((r) => !r.ok);
   if (!failed.length) {
     const many = dsts > 1 ? ` ${dsts} destinations` : '';
@@ -431,7 +435,6 @@ function notLinked(plan) {
 
 function planQuestion(plan) {
   const to = destPart(plan.items.map((i) => i.dst));
-  const uniq = (its) => [...new Map(its.map((it) => [it.n, it])).values()];
   if (plan.at) {
     return el('div', null, 'Go back to ', strong(labelNode(srcItem(plan.at.src, plan.at.srcName))), ' on ', ...to, `, as at ${fmtClock(plan.at.time)}?`);
   }
@@ -440,10 +443,10 @@ function planQuestion(plan) {
     return el('div', null, `Undo ${stack.length} changes on `, ...to, `, back to before ${fmtClock(stack[stack.length - 1].time)}?`);
   }
   if (plan.verb === 'undo') {
-    const srcs = uniq(plan.items.map((i) => srcItem(i.undo.src, i.undo.srcName)));
+    const srcs = uniqueEnds(plan.items.map((i) => srcItem(i.undo.src, i.undo.srcName)));
     return el('div', null, 'Undo the take of ', srcs.length === 1 ? strong(labelNode(srcs[0])) : `${srcs.length} sources`, ' to ', ...to, '?');
   }
-  const srcs = uniq(plan.items.flatMap((i) => i.groups.map((g) => g.src)));
+  const srcs = uniqueEnds(plan.items.flatMap((i) => i.groups.map((g) => g.src)));
   // A mixed plan names the destinations in the order the preview shows them (takePreview): the boxes' destinations first.
   const boxed = (i) => i.groups.some((g) => !g.staged);
   const order = plan.mixed ? [...plan.items.filter(boxed), ...plan.items.filter((i) => !boxed(i))] : plan.items;
@@ -838,9 +841,9 @@ export function sendTakes(p) {
   p.onSent?.();
   noteLast(p);
   const list = [...take.byId.values()];
-  const dsts = new Set(list.map((t) => t.dst.n)).size;
+  const dsts = countEnds(list.map((t) => t.dst));
   const text =
-    dsts > 1 && new Set(list.map((t) => t.g.src.n)).size === 1
+    dsts > 1 && countEnds(list.map((t) => t.g.src)) === 1
       ? `${list[0].g.src.label} → ${dsts} destinations (${routeLevels(list[0].g.levels, routerOfItem(list[0].dst))})`
       : capped(list.map((t) => routeText(t)));
   showResult('info', VERBS[p.verb].busy, text);
