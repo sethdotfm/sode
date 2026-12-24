@@ -47,6 +47,19 @@ func (d *damagedFiles) cannotRead(err error) {
 	}
 }
 
+// need is read for a file that the store cannot do without: a damaged one stops the start too, and stays in its place.
+func (d *damagedFiles) need(path string, parse func([]byte) error) {
+	b, err := os.ReadFile(path)
+	if os.IsNotExist(err) {
+		return
+	}
+	if err != nil {
+		d.cannotRead(err)
+	} else if err := parse(b); err != nil && d.stop == nil {
+		d.stop = fmt.Errorf("the data file %s is damaged, and Sode did not change it: %w. Repair it, or put a good copy in its place, then start Sode again", path, err)
+	}
+}
+
 // keep copies a file from which the load skipped n records. A start with the same file makes no second copy.
 func (d *damagedFiles) keep(path, prefix, what string, b []byte, n int) {
 	if n == 0 {

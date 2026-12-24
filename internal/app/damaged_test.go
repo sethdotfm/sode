@@ -172,3 +172,23 @@ func TestUnreadableCheckpointsStopAPush(t *testing.T) {
 		t.Fatalf("checkpoints: %+v", cps)
 	}
 }
+
+// keys-ended.json tells Sode which keys of keys.json ended, so the start needs all of it.
+func TestDamagedEndedKeysStopTheStart(t *testing.T) {
+	a := userApp(t, false)
+	path := filepath.Join(filepath.Dir(a.cfgPath), "keys-ended.json")
+	bad := `[{"hash":"ab"`
+	if err := os.WriteFile(path, []byte(bad), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, err := New(a.r().cfg, a.cfgPath, a.hist, nil, false)
+	if err == nil || !strings.Contains(err.Error(), path) {
+		t.Fatalf("New = %v, want an error that names %s", err, path)
+	}
+	if b, _ := os.ReadFile(path); string(b) != bad {
+		t.Errorf("the file holds %q", b)
+	}
+	if c := fixDamagedCopies(t, filepath.Dir(path), "keys-ended.json"); len(c) != 0 {
+		t.Errorf("set aside as %v", c)
+	}
+}
