@@ -111,10 +111,11 @@ export function trapTab(dialog, e) {
   const all = [...dialog.querySelectorAll('button, input, select, [tabindex="0"]')].filter((x) => !x.disabled && x.offsetParent);
   const first = all[0],
     last = all[all.length - 1];
-  if (e.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
+  const outside = !dialog.contains(document.activeElement); // a press on the backdrop took the focus
+  if (e.shiftKey && (outside || document.activeElement === first || document.activeElement === dialog)) {
     e.preventDefault();
     last.focus();
-  } else if (!e.shiftKey && document.activeElement === last) {
+  } else if (!e.shiftKey && (outside || document.activeElement === last)) {
     e.preventDefault();
     first.focus();
   }

@@ -37,6 +37,42 @@ func TestChromeHeldEscIsOneEsc(t *testing.T) {
 	b.check()
 }
 
+// The Confirm keeps Tab between its buttons, and a focused button takes Enter and Space. The dialog's description is its
+// question.
+func TestChromeConfirmTabs(t *testing.T) {
+	b, _ := confirmPage(t, false)
+	openConfirmOn(b)
+	b.eval(loadCore)
+	at := `document.activeElement.id || document.activeElement.className`
+	var got []string
+	for range 4 {
+		realKey(b, "Tab", "Tab", 9)
+		got = append(got, b.eval(at).(string))
+	}
+	realKeyMods(b, "Tab", "Tab", 9, modShift)
+	got = append(got, b.eval(at).(string))
+	want := []string{"sode-preview__scroll", "confirm-cancel", "confirm-ok", "sode-preview__scroll", "confirm-ok"}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("Tab, Tab, Tab, Tab, Shift+Tab went to %v, want %v", got, want)
+		}
+	}
+	if d := b.eval(`document.getElementById(document.getElementById('confirm-dialog').getAttribute('aria-describedby'))?.textContent.startsWith('Take Source 14 CAM 2')`); d != true {
+		t.Error("the dialog's description is not its question")
+	}
+	// A change of the router locks Take, so the dialog gets the focus of the button and the letter still answers.
+	b.eval(routerRoutes("DSM1", `() => 40`))
+	b.waitFor("focus on the dialog", `document.activeElement.id === 'confirm-dialog'`)
+	realKey(b, "Tab", "Tab", 9)
+	realKey(b, "Tab", "Tab", 9)
+	realKeyMods(b, "Enter", "Enter", 13, 0)
+	b.waitFor("Enter on Cancel closes", `document.getElementById('confirm').hidden`)
+	if n := evalNum(b, histCount); n != 0 {
+		t.Errorf("Enter on Cancel made %v History entries", n)
+	}
+	b.check()
+}
+
 // The phone's sheet: focus goes to the slider, which names the action. Tab stays in the sheet, Esc closes it, and a Lock
 // closes it.
 func TestChromePhoneSheetKeysAndLock(t *testing.T) {

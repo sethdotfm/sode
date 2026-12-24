@@ -4,7 +4,7 @@
 import { $, el, on, commitLook } from './core.js';
 import { lockout } from './lockout.js';
 import { churnKey } from './lockrules.js';
-import { focusBox } from './dialogkeys.js';
+import { focusBox, trapTab } from './dialogkeys.js';
 import { onRouterChange, drawnAs, pinFoot, unpin, redrawBody } from './confirmlive.js';
 
 // verb(plan) is the word for the title and button; summary(plan, { prot, spaceHint }) the body nodes; prompt(key, plan)
@@ -20,6 +20,20 @@ on('locking', () => shown?.close());
 export const closeOpenConfirm = () => shown?.close();
 // The Grid popup leaves its keys to an open confirm.
 export const confirmShown = () => shown != null;
+
+// The keys that the browser does in the open confirm: Tab, Enter and Space on a focused button, and the scroll keys in the
+// table. A held Enter would press a button many times, so it is not one of them.
+const SCROLL = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End'];
+function browserKey(e) {
+  if (e.ctrlKey || e.metaKey || e.altKey) return false;
+  if (e.key === 'Tab') {
+    trapTab($('confirm-dialog'), e);
+    return true;
+  }
+  const on = (sel) => !!e.target?.closest?.(`#confirm ${sel}`);
+  if (SCROLL.includes(e.key)) return on('.sode-preview__scroll');
+  return (e.key === ' ' || (e.key === 'Enter' && !e.repeat)) && on('button');
+}
 
 export function keyConfirm({
   prompt,
@@ -124,8 +138,9 @@ export function keyConfirm({
     },
 
     key(e) {
-      e.preventDefault();
       e.stopPropagation();
+      if (cur && browserKey(e)) return;
+      e.preventDefault();
       if (!cur) return;
       if (e.key === 'Escape') return api.close(true);
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
