@@ -66,7 +66,7 @@ func (a *App) apiHistory(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 			out = append(out, e)
 		}
 	}
-	apiJSON(w, map[string]any{"before": idx, "entries": out, "more": morePages(page)})
+	apiJSON(w, map[string]any{"before": idx, "entries": out, "more": a.morePages(page)})
 }
 
 // Entries are in take order (oldest id first). Externals and Protects are not takes, so their groups do not count.
@@ -95,7 +95,7 @@ func (a *App) apiLastGroup(w http.ResponseWriter, _ *http.Request, cl *apiCtx) {
 			apiJSON(w, map[string]any{"group": id, "entries": out})
 			return
 		}
-		if !morePages(page) {
+		if !a.morePages(page) {
 			apiFail(w, http.StatusNotFound, "not_found", "History has no Group")
 			return
 		}

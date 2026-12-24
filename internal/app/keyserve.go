@@ -304,6 +304,7 @@ func (a *App) expireKeys(now time.Time) {
 	a.endStreams(a.public.expire(now), "key expired")
 	a.keys.retry()
 	a.tokens.retry()
+	a.hist.Retry(keyRetryEvery)
 	exp := a.keys.expire(now)
 	a.endStreams(exp, "key expired")
 	for _, k := range exp {

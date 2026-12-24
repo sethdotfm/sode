@@ -2,6 +2,7 @@ package app
 
 import (
 	"errors"
+	"fmt"
 	"log"
 	"sync/atomic"
 	"time"
@@ -16,9 +17,7 @@ func (a *App) record(e *logstore.Entry) {
 	r := a.r()
 	rc := r.routerOf(e.Router)
 	e.Router, e.RouterTitle = rc.UID, rc.Title
-	if err := a.hist.Append(e); err != nil {
-		log.Printf("history: %v", err)
-	}
+	a.hist.Append(e) // an entry that the file does not take stays in memory with its id: tellUnsaved
 	name := r.cfg.RouterName(rc)
 	if _, ok := r.cfg.RouterByUID(rc.UID); !ok && rc.UID != "" {
 		name = "removed router"
@@ -27,9 +26,38 @@ func (a *App) record(e *logstore.Entry) {
 	a.mu.Lock()
 	a.histChangedMu(recentMsg{T: "entry", E: e})
 	a.mu.Unlock()
+	a.tellUnsaved()
 }
 
-// histChangedMu tells each page of a change in History, after the change is in the file. Caller holds mu.
+// tellUnsaved tells each page when the History file does not take entries, how many wait, and when it works again.
+// Takes go on all that time. The tick calls it too, for a disk that does not answer and for a write that Retry did.
+func (a *App) tellUnsaved() {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	was := a.unsaved
+	n, why := a.hist.Unsaved()
+	if a.unsaved = (historyUnsaved{n, why}); a.unsaved == was {
+		return
+	}
+	a.broadcast(historyUnsavedMsg{T: "historyUnsaved", historyUnsaved: a.unsaved})
+	switch {
+	case was.N == 0:
+		e := event(kindServer, "historyNotSaved", "", "error")
+		e.Err = why
+		a.logEvent(e)
+	case n == 0:
+		a.logEvent(event(kindServer, "historySaved", "", "ok"))
+	}
+}
+
+// historyDropped writes the row that says what the size cap of History took out.
+func (a *App) historyDropped(n int, last time.Time) {
+	e := event(kindServer, "historyCap", "", "ok")
+	e.Note = fmt.Sprintf("%d %s, up to %s", n, plural(n, "entry", "entries"), last.UTC().Format("2006-01-02 15:04 UTC"))
+	a.logEvent(e)
+}
+
+// histChangedMu tells each page of a change in History, after the store has the change. Caller holds mu.
 func (a *App) histChangedMu(m any) {
 	a.histGen.Add(1)
 	a.broadcast(m)
@@ -101,7 +129,9 @@ func (a *App) history(c *client, before, n int) {
 	if err != nil {
 		log.Printf("history: %v", err)
 	}
-	a.reply(c, historyMsg{T: "history", Before: before, Entries: entries, More: morePages(entries)})
+	a.reply(c, historyMsg{T: "history", Before: before, Entries: entries, More: a.morePages(entries)})
 }
 
-func morePages(page []logstore.Entry) bool { return len(page) > 0 && page[len(page)-1].ID > 0 }
+func (a *App) morePages(page []logstore.Entry) bool {
+	return len(page) > 0 && page[len(page)-1].ID > a.hist.First()
+}

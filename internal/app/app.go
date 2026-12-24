@@ -112,6 +112,8 @@ type App struct {
 	wsMax      int
 	wsFullWarn sync.Once
 
+	unsaved historyUnsaved // what the pages know of tellUnsaved. Guarded by App.mu.
+
 	histGen atomic.Int64 // counts the changes in History that the pages were told of (hello)
 
 	histBurst, histRate int // History entries a connection pages at once, and a second after (historyPaced); tests lower them
@@ -272,6 +274,7 @@ func New(cfg config.Config, cfgPath string, hist *logstore.History, sent *logsto
 	a.debug = debug
 	// An entry from before entries named their router: the one resolver gives its router at each read.
 	a.hist.SetOldRouter(func() string { uid, _ := routerUIDOf(a.r().cfg, ""); return uid })
+	a.hist.OnDrop(a.historyDropped)
 	for _, u := range a.units() {
 		a.link(u, r, debug)
 	}
@@ -303,6 +306,7 @@ func (a *App) Run(ctx context.Context) {
 		cut()
 		wg.Wait()
 		a.unitRuns.Wait()
+		a.hist.Flush()
 		for _, u := range a.units() {
 			u.up.Stop()
 		}
@@ -378,6 +382,7 @@ func (a *App) periodic() {
 	a.monSweep()
 	a.flushAuthFails(time.Now())
 	a.apiS.idemSweep(time.Now())
+	a.tellUnsaved()
 	for _, u := range names {
 		a.refreshNames(u)
 	}

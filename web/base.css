@@ -1442,6 +1442,12 @@
 .sode__notsaved[hidden] {
   display: none;
 }
+.sode__unsaved {
+  align-self: stretch;
+}
+.sode__unsaved[hidden] {
+  display: none;
+}
 .sode__broken {
   align-self: stretch;
   display: flex;

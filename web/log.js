@@ -30,6 +30,7 @@ import { uptimeBars, roveBars } from './uptimebars.js';
 import { lockState } from './lock.js';
 import { lockCovers } from './lockrules.js';
 import './inboxdialog.js';
+import './historyunsaved.js';
 import { showApprovalCards } from './approvalcards.js';
 import './palette.js';
 import './homekey.js';
@@ -327,7 +328,8 @@ const EVENT_RESULT = {
 
 function outcome(e) {
   if (isEvent(e)) {
-    const [tone, text] = e.kind === 'server' && e.err ? ['warn', 'Started with a problem'] : EVENT_RESULT[e.result] || ['idle', e.result];
+    const [tone, text] =
+      e.kind === 'server' && e.result === 'start' && e.err ? ['warn', 'Started with a problem'] : EVENT_RESULT[e.result] || ['idle', e.result];
     const s = statusText(tone, linkResult(text, e, S.routers));
     if (e.err) setTip(s, e.err);
     return s;

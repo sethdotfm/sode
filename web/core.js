@@ -74,6 +74,7 @@ export const S = {
   installUid: '', // from the hello; Item links name it
   noAdministrator: false, // users and no Administrator: the page shows the recovery banner
   notSaved: false,
+  historyUnsaved: null, // { n, err } while the History file does not take entries (historyunsaved.js)
   setup: null, // setupwizard.js
   levelDefaults: [],
   wsState: 'connecting',
@@ -478,6 +479,7 @@ function handle(m) {
       S.userNames = S.users.map((u) => u.name);
       S.noAdministrator = !!m.noAdministrator;
       S.notSaved = !!m.notSaved;
+      S.historyUnsaved = m.historyUnsaved || null;
       S.setup = m.setup || null;
       S.levelDefaults = m.levelDefaults || [];
       setRouters(m.routers || []);

@@ -104,7 +104,7 @@ func (a *App) panelUndoTarget(cl *apiCtx, panelID string) *undoTarget {
 				return u
 			}
 		}
-		if !morePages(page) {
+		if !a.morePages(page) {
 			break
 		}
 		before = page[len(page)-1].ID

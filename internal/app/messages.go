@@ -70,6 +70,8 @@ type helloMsg struct {
 	NoAdministrator bool `json:"noAdministrator,omitempty"`
 	// NotSaved: env-only mode (no SODE_CONFIG). The page shows the Not saved banner.
 	NotSaved bool `json:"notSaved,omitempty"`
+	// HistoryUnsaved: the History file does not take entries now (tellUnsaved).
+	HistoryUnsaved *historyUnsaved `json:"historyUnsaved,omitempty"`
 	// Setup opens the setup wizard (setup.go): only while setup is pending.
 	Setup *setupHello `json:"setup,omitempty"`
 	// Routers: every router, the first one first (the default router). The page reads the settings, names, tally,
@@ -161,6 +163,17 @@ type routeResult struct {
 	Err     string `json:"err,omitempty"`
 	Already []int  `json:"already,omitempty"`
 	Entry   *int   `json:"entry,omitempty"`
+}
+
+// historyUnsaved: N entries are only in memory, and Err is why. N is 0 when the file has every entry.
+type historyUnsaved struct {
+	N   int    `json:"n"`
+	Err string `json:"err,omitempty"`
+}
+
+type historyUnsavedMsg struct {
+	T string `json:"t"` // "historyUnsaved"
+	historyUnsaved
 }
 
 type recentMsg struct {

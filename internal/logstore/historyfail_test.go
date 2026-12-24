@@ -1,0 +1,234 @@
+package logstore
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+func openHist(t *testing.T, path string, capBytes int64) *History {
+	t.Helper()
+	h, err := OpenHistoryCap(path, capBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return h
+}
+
+func wantIDs(t *testing.T, h *History, lo, hi int) []Entry {
+	t.Helper()
+	page, err := h.Page(-1, 10000)
+	if err != nil || len(page) != hi-lo {
+		t.Fatalf("%d entries, want %d to %d (%v)", len(page), lo, hi-1, err)
+	}
+	for i, e := range page {
+		if e.ID != hi-1-i || e.Dst != e.ID {
+			t.Fatalf("entry %d is %+v", hi-1-i, e)
+		}
+	}
+	return page
+}
+
+// Entries that the file did not take keep ids of their own and all they hold, and reach the file when it works again.
+func TestHistoryFailedWritesKeepTheirEntries(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "h.jsonl")
+	h := openHist(t, path, HistoryCap)
+	if err := h.Append(&Entry{Dst: 0}); err != nil {
+		t.Fatal(err)
+	}
+	h.cur.f.Close() // stands for a disk that refuses each write
+	for i := 1; i < 200; i++ {
+		e := &Entry{Dst: i, Prev: [][2]int{{1, i}}}
+		if err := h.Append(e); err == nil || e.ID != i {
+			t.Fatalf("append %d: id %d, %v", i, e.ID, err)
+		}
+	}
+	if e, ok := h.Get(7); !ok || e.Dst != 7 || e.Prev[0][1] != 7 {
+		t.Fatalf("entry 7: %+v %v", e, ok)
+	}
+	if _, ok := h.Update(7, func(e *Entry) { e.Err = "late" }); !ok {
+		t.Fatal("no update of an entry that is not saved")
+	}
+	if n, why := h.Unsaved(); n != 199 || why == "" || strings.Contains(why, path) {
+		t.Fatalf("unsaved %d %q", n, why)
+	}
+	h.Retry(time.Hour)
+	if n, _ := h.Unsaved(); n != 199 {
+		t.Fatalf("retry came too early: %d unsaved", n)
+	}
+	h.Retry(0)
+	if n, why := h.Unsaved(); n != 0 || why != "" {
+		t.Fatalf("after the disk works again: %d unsaved, %q", n, why)
+	}
+	if err := h.Append(&Entry{Dst: 200}); err != nil {
+		t.Fatal(err)
+	}
+	wantIDs(t, h, 0, 201)
+	h2 := openHist(t, path, HistoryCap)
+	page := wantIDs(t, h2, 0, 201)
+	if page[200-7].Err != "late" {
+		t.Fatalf("the change of entry 7 is gone: %+v", page[200-7])
+	}
+}
+
+// A change of an old entry that the file did not take shows at once and reaches the file later.
+func TestHistoryFailedUpdateIsNotLost(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "h.jsonl")
+	h := openHist(t, path, HistoryCap)
+	for i := 0; i < 300; i++ {
+		h.Append(&Entry{Dst: i})
+	}
+	h.cur.f.Close()
+	if _, ok := h.Update(290, func(e *Entry) { e.Err = "late" }); !ok {
+		t.Fatal("update refused")
+	}
+	if n, why := h.Unsaved(); n != 1 || why == "" {
+		t.Fatalf("unsaved %d %q", n, why)
+	}
+	if e, _ := h.Get(290); e.Err != "late" {
+		t.Fatalf("entry %+v", e)
+	}
+	h.Retry(0)
+	if e, _ := openHist(t, path, HistoryCap).Get(290); e.Err != "late" || e.Dst != 290 {
+		t.Fatalf("after a restart %+v", e)
+	}
+}
+
+// While a write waits for the disk, new entries, reads and changes go on.
+func TestHistorySlowDiskHoldsNoCaller(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "h.jsonl")
+	h := openHist(t, path, HistoryCap)
+	h.Append(&Entry{Dst: 0})
+	h.fileMu.Lock() // a write that does not end
+	start := time.Now()
+	for i := 1; i < 50; i++ {
+		h.Append(&Entry{Dst: i})
+	}
+	h.Update(0, func(e *Entry) { e.Err = "late" })
+	page := wantIDs(t, h, 0, 50)
+	if page[49].Err != "late" {
+		t.Fatalf("entry 0 %+v", page[49])
+	}
+	if d := time.Since(start); d > 2*time.Second {
+		t.Fatalf("it took %v", d)
+	}
+	if n, why := h.Unsaved(); n != 0 {
+		t.Fatalf("a write on its way reads as not saved: %d %q", n, why)
+	}
+	h.mu.Lock()
+	h.since = time.Now().Add(-time.Minute)
+	h.mu.Unlock()
+	if n, why := h.Unsaved(); n != 50 || why != "the disk does not answer" {
+		t.Fatalf("unsaved %d %q", n, why)
+	}
+	h.fileMu.Unlock()
+	for !h.disk.Do(func() {}) {
+		time.Sleep(time.Millisecond)
+	}
+	page = wantIDs(t, openHist(t, path, HistoryCap), 0, 50)
+	if page[49].Err != "late" {
+		t.Fatalf("after a restart entry 0 %+v", page[49])
+	}
+}
+
+// Over the cap the oldest file goes, and OnDrop hears how many entries went with it. The ids go on.
+func TestHistoryCapTellsWhatItDrops(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "h.jsonl")
+	const capBytes = 40_000
+	h := openHist(t, path, capBytes)
+	at := time.Date(2026, 1, 2, 3, 0, 0, 0, time.UTC)
+	dropped := 0
+	var last time.Time
+	h.OnDrop(func(n int, l time.Time) { dropped += n; last = l })
+	const all = 1000
+	for i := 0; i < all; i++ {
+		if err := h.Append(&Entry{Dst: i, Time: at.Add(time.Duration(i) * time.Minute)}); err != nil {
+			t.Fatal(err)
+		}
+		if h.First() != dropped {
+			t.Fatalf("the oldest entry is %d, and OnDrop heard of %d", h.First(), dropped)
+		}
+	}
+	if dropped == 0 || !last.Equal(at.Add(time.Duration(dropped-1)*time.Minute)) {
+		t.Fatalf("dropped %d, the last at %v", dropped, last)
+	}
+	size := int64(0)
+	for _, p := range []string{path, rotatedPath(path)} {
+		st, err := os.Stat(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		size += st.Size()
+	}
+	if size > capBytes {
+		t.Fatalf("%d bytes, cap %d", size, capBytes)
+	}
+	wantIDs(t, h, dropped, all)
+	for _, id := range []int{dropped, all - 200, all - 1} { // one in each file, and one in memory
+		if _, ok := h.Update(id, func(e *Entry) { e.Err = "a longer line than the one it replaces" }); !ok {
+			t.Fatalf("no update of %d", id)
+		}
+	}
+	if _, ok := h.Update(dropped-1, func(e *Entry) { e.Err = "x" }); ok {
+		t.Fatal("changed an entry that went")
+	}
+	h2 := openHist(t, path, capBytes)
+	page := wantIDs(t, h2, dropped, all)
+	for _, id := range []int{dropped, all - 200, all - 1} {
+		if page[all-1-id].Err == "" {
+			t.Fatalf("the change of %d is gone", id)
+		}
+	}
+	if n, err := h2.Clear(); err != nil || n != all-dropped {
+		t.Fatalf("clear %d %v", n, err)
+	}
+	if h3 := openHist(t, path, capBytes); h3.Len() != 0 || h3.First() != all {
+		t.Fatalf("after a clear and a restart: %d entries from %d", h3.Len(), h3.First())
+	}
+}
+
+// A file from a release with no cap is bigger than the cap. An update drops nothing of it before the log goes on.
+func TestHistoryBigOldFileStays(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "h.jsonl")
+	h := openHist(t, path, HistoryCap)
+	for i := 0; i < 500; i++ {
+		h.Append(&Entry{Dst: i})
+	}
+	h2 := openHist(t, path, 2000)
+	h2.OnDrop(func(n int, _ time.Time) { t.Errorf("dropped %d", n) })
+	h2.Append(&Entry{Dst: 500})
+	wantIDs(t, h2, 0, 501)
+	wantIDs(t, openHist(t, path, 2000), 0, 501)
+}
+
+// A release that knows only the one file can start the ids again. The older file then goes aside: one id, one entry.
+func TestHistoryOlderFileThatDoesNotFit(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "h.jsonl")
+	os.WriteFile(rotatedPath(path), []byte(`{"id":0,"dst":0}`+"\n"+`{"id":1,"dst":1}`+"\n"), 0o600)
+	os.WriteFile(path, []byte(`{"id":0,"dst":0}`+"\n"), 0o600)
+	wantIDs(t, openHist(t, path, HistoryCap), 0, 1)
+	if m, _ := filepath.Glob(rotatedPath(path) + ".bad-*"); len(m) != 1 {
+		t.Fatalf("set aside: %v", m)
+	}
+}
+
+// Ids go on after Clear and a restart, so an id that an API client kept never names a new entry.
+func TestHistoryIDsGoOnAfterClearAndRestart(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "h.jsonl")
+	h := openHist(t, path, HistoryCap)
+	for i := 0; i < 13; i++ {
+		h.Append(&Entry{Dst: i})
+	}
+	if _, err := h.Clear(); err != nil {
+		t.Fatal(err)
+	}
+	h = openHist(t, path, HistoryCap)
+	e := &Entry{Dst: 13}
+	h.Append(e)
+	if _, ok := h.Get(12); ok || e.ID != 13 {
+		t.Fatalf("the first entry after a clear and a restart has id %d", e.ID)
+	}
+	wantIDs(t, openHist(t, path, HistoryCap), 13, 14)
+}

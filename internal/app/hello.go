@@ -23,14 +23,15 @@ func (a *App) readHello() helloPage {
 	if err != nil {
 		log.Printf("history: %v", err)
 	}
-	return helloPage{recent, morePages(recent), gen}
+	return helloPage{recent, a.morePages(recent), gen}
 }
 
 // The hello's routers list carries the settings, names, tally, levels, link and Protects of every router. Caller
 // holds mu.
 //
 // A hello replaces the History of a page. So when History changed after the read of p, p is read again here. An old p
-// takes the change away from the pages that got it, and a page that opens never gets it.
+// takes the change away from the pages that got it, and a page that opens never gets it. History keeps its newest
+// entries in memory, so this read under mu does not wait for the disk.
 func (a *App) hello(p helloPage) []byte {
 	if p.gen != a.histGen.Load() {
 		p = a.readHello()
@@ -38,6 +39,9 @@ func (a *App) hello(p helloPage) []byte {
 	r := a.r()
 	m := a.helloOf(r)
 	m.Recent, m.More, m.Routers = p.recent, p.more, a.helloRouters(r)
+	if a.unsaved.N > 0 {
+		m.HistoryUnsaved = &a.unsaved
+	}
 	b, err := json.Marshal(m)
 	if err != nil {
 		log.Printf("marshal hello: %v", err)
