@@ -724,7 +724,7 @@ func TestNativeOneStageable(t *testing.T) {
 	a, f := nativeApp(t, 3)
 	f.seed(8, 1, 0)
 	f.seed(9, 1, 0)
-	items := []routeReq{{ID: 1, Src: 3, Dst: 8, Levels: []int{1}}, {ID: 2, Src: 4, Dst: 9, Levels: []int{1}}, {ID: 3, Src: 5, Dst: 9, Levels: []int{1}}}
+	items := []routeReq{{ID: 1, Src: 3, Dst: 8, Levels: []int{1}}, {ID: 2, Src: 4, Dst: 9, Levels: []int{1}}, {ID: 3, Src: 4, Dst: 9, Levels: []int{1}}}
 	stages, conns := f.cmds(swp08.CmdConnectOnGo), f.cmds(swp08.CmdExtConnect)
 	a.take(&client{ip: "10.0.0.1"}, items)
 	if n := f.cmds(swp08.CmdConnectOnGo) - stages; n != 0 {
