@@ -11,7 +11,7 @@ The API is always on. An Administrator sets these in Settings > Access > API:
 - *Keyless API*: lets a call with no key in. Such a call gets only the *Keyless scopes* and Guest Rights. Guest role never applies to it.
 - *Keyless scopes*: what a call with no key can use. A change is a Critical action, so it needs a PIN recheck.
 - *Log API reads*: one Communication Log row for every read. Off keeps the log to commands, refusals and key events.
-- *Assistant takes*: lets an assistant key use the `take` and `protect` scopes that it holds. Off (the default) keeps every assistant key away from takes and Protects.
+- *Assistant takes*: lets an assistant key use the `take` scope that it holds. Off (the default) keeps every assistant key away from takes. No assistant key can set or free Protects.
 
 ## Keys
 
@@ -22,7 +22,7 @@ History and the Communication Log show the actor with the key name, for example 
 Two kinds of owner:
 
 - **A user's key** acts as that user, with that user's rights and Me presets, and no narrowing. A user makes it in Settings > My user > **My API keys**, a dialog next to Change my PIN. It asks for the user's own PIN, in the same pool and with the same waits as Change my PIN. It dies when the user changes their PIN, is renamed or is removed (ADR 0003), the same moment their session tokens die. Revoke and expiry end it too.
-- **An assistant key** is a user's key for an AI assistant. It acts as that user, with the user's rights, but has only the scopes that the user ticked when they made it (ADR 0016). The default is `names`, `tally`, `protected`, `status`, `presets`, `history`, `layouts`, `panels` and `panelsmanage`. `take` and `protect` work only while Assistant takes (`api.assistantTakes`, Settings > Access > API) is on. It is off by default. History entries have `actor.assistant` and `api` log rows have `assistant` when an assistant key made them. It dies with its user's PIN, as a user's key does. Only an assistant key can use `POST /mcp`.
+- **An assistant key** is a user's key for an AI assistant. It acts as that user, with the user's rights, but has only the scopes that the user ticked when they made it (ADR 0016). The default is `names`, `tally`, `protected`, `status`, `presets`, `history`, `layouts`, `panels` and `panelsmanage`. It can never have `protect` or `log`, and every `DELETE` with the `panelsmanage` scope gives it 403 `assistant_key_refused`. `take` works only while Assistant takes (`api.assistantTakes`, Settings > Access > API) is on. It is off by default. History entries have `actor.assistant` and `api` log rows have `assistant` when an assistant key made them. It dies with its user's PIN, as a user's key does. Only an assistant key can use `POST /mcp`.
 - **An API client's key** carries the client's own rights and scopes. An administrator makes a client and its keys in Manage users, on the API clients tab. Changing a user's PIN does not touch it. It ends on revoke, expiry, or removing or renaming its client.
 
 Per owner, a user can hold 50 keys and an API client 200. One more is refused with a message that names the cap; revoke a key first. No setting or preset changes these caps. An administrator lists every key and revokes one or all keys of an owner. Sode closes a stream open on a key that is revoked, expires or loses its owner. The Communication Log's disconnect row says why.
@@ -196,6 +196,8 @@ There are no settings, users, keys or lock endpoints.
 
 ## MCP
 
+To set up an AI assistant, read [mcp.md](mcp.md). This section is for people who write a client.
+
 `POST /mcp` speaks the Model Context Protocol (Streamable HTTP) for an AI assistant. It needs an assistant key: any other key gets 403 `assistant_key_needed`. Send one JSON-RPC 2.0 message for each request. Sode answers with JSON and never opens a stream. A message with no `id` gets 202 with no body. The methods are `initialize`, `ping`, `tools/list` and `tools/call`.
 
 A tool sends one or more calls to other routes of this API with the same key. So the scope, Rights and rate limit of those routes apply, and each call counts toward the rate limit. The tool finds, joins and cuts only what those routes answered. `tools/list` gives only the tools whose scope the key has.
@@ -206,22 +208,61 @@ A tool sends one or more calls to other routes of this API with the same key. So
 | `sode_status` | none | `GET /status` | `status` |
 | `sode_routers` | none | `GET /routers` | any |
 | `sode_names` | `find`, `kind`, `router`, `limit` | `GET /names` | `names` |
-| `sode_tally` | `dst` or `dst_n`, `src` or `src_n`, `router`, `limit` | `GET /tally`, `GET /names` | `tally` |
+| `sode_tally` | `dst` or `dst_n`, `src` or `src_n`, `router`, `limit` | `GET /tally`, `GET /tielines`, `GET /names` | `tally` |
 | `sode_presets` | `find`, `limit` | `GET /presets` | `presets` |
 | `sode_history` | `find`, `before`, `limit` | `GET /history` | `history` |
 | `sode_list_panels` | `find`, `limit` | `GET /panels` | `panels` |
 | `sode_get_panel` | `panel`, `page`, `from_row` | `GET /panels/{id}` | `panels` |
 | `sode_create_panel` | `panel`, `router` | `POST /panels` | `panelsmanage` |
-| `sode_update_panel` | `panel`, `set`, `cells`, `router` | `GET` and `PUT /panels/{id}` | `panelsmanage` |
+| `sode_update_panel` | `panel`, `set`, `pages`, `cells`, `router` | `GET` and `PUT /panels/{id}` | `panelsmanage` |
 | `sode_panel_link` | `panel`, `base` | `GET /panels/{id}` | `panels` |
-| `sode_take` | `take`, `router` | `POST /takes` | `take`, and Assistant takes on |
+| `sode_take` | `take`, `router` | `POST /takes`, `POST /takes/plan`, `GET /tielines`, `GET /tally` | `take`, and Assistant takes on |
+| `sode_take_preset` | `name`, `scope`, `seen` | `GET /presets`, `POST /presets/{scope}/{name}`, `GET /tielines`, `GET /tally` | `take` and `presets`, and Assistant takes on |
+| `sode_undo` | `entry`, `seen` | `GET /history`, `POST /history/{id}/undo`, `GET /tielines`, `GET /tally` | `take` and `history`, and Assistant takes on |
 
 - **Numbers.** `router` is the UID of a router. `n` is the router number, from 0. `shown` is the number that people see. An answer can have both. A tool takes only `n`.
 - **Limit.** No answer is over 16 KiB. A list stops at `limit`, or before the answer is too long. Then it has `more` and a `note` that says how to narrow the search.
 - **Names.** A panel cell and a take can send `name` in place of `n`. The name must be exact, but case and extra spaces do not count. With `name` and `n`, both must be the same item. When a name is not clear, the refusal has `candidates` for the user to choose from.
-- **Tally.** `sode_tally` gives the sources that feed each destination, with their levels. A `src` of null means nothing routed. Without the `names` scope it gives numbers only.
-- **Change a panel.** `sode_update_panel` keeps all that it is not sent. `set` changes fields of the panel, and `cells` changes squares by `page`, `r` and `c`. A cell with no `kind` and no item clears the square. To add, remove or rename a Page, use the panel editor.
-- **Takes.** `sode_take` sends at most 50 routes. It refuses a route that needs a tie line. Send the user to the Sode page for that route.
+- **Tally.** `sode_tally` gives the sources that feed each destination, with their levels. A `src` of null means nothing routed. `feedsTieLines` names the tie lines that a destination feeds. Without the `names` scope it gives numbers only.
+- **Change a panel.** `sode_update_panel` keeps all that it is not sent. `set` changes fields of the panel, and `cells` changes squares by `page`, `r` and `c`. A cell with no `kind` and no item clears the square.
+- **Pages.** `pages` is `{"add": [{"name"}], "rename": [{"page", "name"}], "remove": [{"page", "name"}]}`.
+  - Every Page number in one call is the number from before the call, also in `cells` and `toPage`. An added Page goes at the end. On a panel of 3 Pages, the first added Page is 4.
+  - `remove` needs the name that the Page has now, when it has one. The answer has `pagesRemoved` with the cells that went, and `pageList` with the new numbers.
+  - A Go to Page cell keeps its Page when the numbers move. When its Page is gone, the cell stays and does nothing. `goToPageWithNoPage` lists those cells.
+  - Sode refuses a change to a removed Page, the removal of the last Page or the last enabled Page, and more than 16 Pages.
+- **Takes.** `sode_take` sends at most 50 routes. `sode_undo` refuses the entry of a Protect or of a tie line. There is no tool for Redo, Retry or Put back.
+- **Ask first.** The instructions and each live tool tell the assistant to say what will change, and to wait for the yes of its user. Sode cannot check that it did.
+
+### Takes through tie lines
+
+A route that changes a tie line needs two calls. There are two kinds:
+
+- A route from one router to another.
+- A route on one router whose destination feeds a tie line. Everything downstream of that destination changes too.
+
+The same rule applies to a preset with such a route, and to an Undo of such a destination. All other takes need one call.
+
+1. Call `sode_take` with the routes only. No route of the take goes, and the answer has `"sent": false`. Each of its `routes` has `paths`, and each path has:
+   - `tie_lines`: the ids of its tie lines. `through` has their names and what they carry now. A route on one router has one path with no `tie_lines`, and `feeds` names the tie lines that it changes.
+   - `affected`: every Affected destination that the key can see, by router, with its levels and what it has now. All of them get `affectedWillGet`.
+   - `unknown`: what Sode cannot tell, such as the number of hidden destinations or a router that is down.
+   - `seen`: a seal on all of these. A path that cannot go has `cannotUse` in place of it.
+2. Send the same routes again. Add `seen` of one path to each route in the answer, and its `tie_lines` when it has them.
+
+Sode then plans again and compares. When an effect is not the same, it sends nothing and answers `tie_line_changed` with the new effects. When a route in the answer has no `seen`, or no `tie_lines` that it needs, it answers `tie_confirm_needed`. Sode never chooses a path, also when there is only one. For a route across routers, `POST /takes` then does its own check of the tie lines and the Affected destinations.
+
+For a preset or an Undo, the first answer has one `seen` for all of it. Send it with the name or the entry. The seal of a preset also covers the routes that it holds.
+
+A seal is good for the key that got it, until Sode starts again. When the effects do not fit in one answer, Sode refuses with `too_many_effects` and gives the number that it left out. Then send fewer routes.
+
+Limits of a route on one router:
+
+- The answer needs two calls also when no destination uses the tie line now.
+- The effects come from `GET /tielines` and `GET /tally`. Without the `tally` or `status` scope, `unknown` says what is missing. When Sode cannot read the tie lines, it sends nothing.
+- Sode compares the effects immediately before it sends. A change in that moment is not found.
+- `GET /tielines` does not list Other routes. Sode does not warn about a destination that feeds only an Other route.
+
+### Refusals
 
 A refusal is a tool result with `isError` true. Its text is JSON with `error` (a code), `message`, and sometimes `routers` or `candidates`.
 
@@ -253,6 +294,7 @@ Every error is `{"error":{"code","message"}}`. A 401 carries `WWW-Authenticate: 
 | 403 | `network_not_allowed` | A panel's key used from outside its allowed networks | Use the key from an allowed network, or change the list |
 | 403 | `scope` | The key lacks the scope this path needs | Add the scope to the client |
 | 403 | `assistant_key_needed` | A call to `POST /mcp` with a key that is not an assistant key | Make an assistant key in My user |
+| 403 | `assistant_key_refused` | An assistant key tried to do what no assistant key can, such as delete a panel | A person does it in Sode |
 | 403 | `cross_site` | A call with no key, not a GET, that another site could send: `Sec-Fetch-Site: cross-site`, an `Origin` of another host, or a body that is not `application/json` | Send `Content-Type: application/json` from an app or from Sode's own pages |
 | 403 | `outside_rights` | A route or preset is outside the key's rights; nothing was sent | Change the request or the rights |
 | 403 | `host_not_allowed` | `SODE_ALLOWED_HOSTS` is set and the request named another host | Use one of the allowed host names |

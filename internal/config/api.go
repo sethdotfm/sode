@@ -238,7 +238,7 @@ type APISettings struct {
 	TakeCap      int  `yaml:"takeCap" json:"takeCap"`
 	GuestEnabled bool `yaml:"guestEnabled" json:"guestEnabled"`
 	LogReads     bool `yaml:"logReads" json:"logReads"`
-	// AssistantTakes lets an assistant key use the take and protect scopes it holds (ADR 0016).
+	// AssistantTakes lets an assistant key use the take scope it holds (ADR 0016).
 	AssistantTakes bool           `yaml:"assistantTakes" json:"assistantTakes"`
 	Extra          map[string]any `yaml:",inline" json:"-"`
 }

@@ -278,7 +278,7 @@ func TestMCPWhoamiGivesTheReason(t *testing.T) {
 		t.Fatalf("no scope: %v", got)
 	}
 	take := []string{config.ScopeTake}
-	if got = who(take); !strings.Contains(textOf(got["take"]), "Assistant takes is off") || !strings.Contains(textOf(got["protect"]), "protect scope") {
+	if got = who(take); !strings.Contains(textOf(got["take"]), "Assistant takes is off") || got["protect"] != nil || !strings.Contains(textOf(got["never"]), "Protects") {
 		t.Fatalf("switch off: %v", got)
 	}
 	lifeCommit(t, a, func(c *config.Config) { c.API.AssistantTakes = true })
@@ -310,8 +310,8 @@ func TestMCPTakeByName(t *testing.T) {
 	mcpRefused(t, a, key, "sode_take", "name_disagrees", routes(map[string]any{"src": map[string]any{"router": uidA, "n": 1, "name": "CAM A 1"}, "dst": "MON A003"}))
 	mcpRefused(t, a, key, "sode_take", "bad_argument", routes(map[string]any{"src": "CAM A 1", "dst": "MON A003", "ties": []any{}}))
 	mcpRefused(t, a, key, "sode_take", "bad_argument", routes(slices.Repeat([]any{map[string]any{"src": "CAM A 1", "dst": "MON A003"}}, 51)...))
-	if m, code := mcpTry(t, a, key, "sode_take", routes(map[string]any{"src": "CAM A 1", "dst": "MON B001"})); code != "no_path" && code != "tie_line_needed" && code != "tie_lines_off" ||
-		!strings.Contains(textOf(m["message"]), "Sode page") || m["routes"] != nil {
+	if m, code := mcpTry(t, a, key, "sode_take", routes(map[string]any{"src": "CAM A 1", "dst": "MON B001"})); code != "no_path" ||
+		!strings.Contains(textOf(m["message"]), "no tie line goes from") || m["routes"] != nil {
 		t.Fatalf("across routers: %s %v", code, m)
 	}
 	if page, _ := a.hist.Page(-1, 1); page[0].ID != before {
@@ -456,7 +456,8 @@ func TestMCPToolHints(t *testing.T) {
 		if tl.Title == "" || h.OpenWorld {
 			t.Errorf("%s: title %q, open world %v", tl.Name, tl.Title, h.OpenWorld)
 		}
-		want := map[string]mcpHints{"sode_create_panel": {}, "sode_update_panel": {Destructive: true, Idempotent: true}, "sode_take": {Destructive: true}}
+		want := map[string]mcpHints{"sode_create_panel": {}, "sode_update_panel": {Destructive: true}, "sode_take": {Destructive: true},
+			"sode_take_preset": {Destructive: true}, "sode_undo": {Destructive: true}}
 		w, writes := want[tl.Name]
 		if !writes {
 			w = mcpReads
@@ -544,6 +545,12 @@ func TestMCPAnswersStayUnderTheLimitOnALargeRouter(t *testing.T) {
 		}
 		rt.cfg.Presets = append(rt.cfg.Presets, p)
 	}
+	// The most that one preset can hold.
+	wide := config.Preset{ID: "wide", Name: "Wide"}
+	for j := range config.MaxPresetTotal {
+		wide.Items = append(wide.Items, config.PresetItem{Src: rt.cfg.SourceRef(j, "CAM"), Dsts: []config.Ref{rt.cfg.DestinationRef(j, "MON")}, Levels: []int{1}})
+	}
+	rt.cfg.Presets = append(rt.cfg.Presets, wide)
 	a.rt.Store(&rt)
 	var cells, routes []any
 	for i := range 32 {
@@ -556,6 +563,12 @@ func TestMCPAnswersStayUnderTheLimitOnALargeRouter(t *testing.T) {
 	for range 16 {
 		pages = append(pages, map[string]any{"name": "Page", "cells": cells})
 	}
+	var removed []any
+	for i := range 15 {
+		removed = append(removed, map[string]any{"page": i + 2, "name": fullPageName(t, a, key, i+1)})
+	}
+	page, _ := a.hist.Page(-1, 1)
+	last := page[0].ID
 	cases := map[string][]map[string]any{
 		"sode_whoami": {{}}, "sode_status": {{}}, "sode_routers": {{}},
 		"sode_names":        {{}, {"limit": 200}, {"find": "mon"}, {"find": "a", "limit": 200}, {"router": uidA, "kind": "source", "limit": 200}},
@@ -565,9 +578,12 @@ func TestMCPAnswersStayUnderTheLimitOnALargeRouter(t *testing.T) {
 		"sode_list_panels":  {{}, {"limit": 200}},
 		"sode_get_panel":    {{"panel": "full"}, {"panel": "full", "page": 16}},
 		"sode_create_panel": {{"panel": map[string]any{"name": "New", "pages": pages}}},
-		"sode_update_panel": {{"panel": "full", "set": map[string]any{"name": "Full 2"}, "cells": cells}},
-		"sode_panel_link":   {{"panel": "full"}},
-		"sode_take":         {{"take": map[string]any{"routes": routes}}},
+		"sode_update_panel": {{"panel": "full", "set": map[string]any{"name": "Full 2"}, "cells": cells},
+			{"panel": "full", "cells": cells, "pages": map[string]any{"remove": removed}}},
+		"sode_panel_link":  {{"panel": "full"}},
+		"sode_take":        {{"take": map[string]any{"routes": routes}}},
+		"sode_take_preset": {{"name": "Wide"}},
+		"sode_undo":        {{"entry": last}},
 	}
 	for _, tl := range mcpTools {
 		if len(cases[tl.Name]) == 0 {
@@ -593,6 +609,11 @@ func TestMCPAnswersStayUnderTheLimitOnALargeRouter(t *testing.T) {
 	if len(got["cells"].([]any)) != 32 && got["more"] == nil {
 		t.Errorf("cells lost with no word: %v", got["note"])
 	}
+}
+
+func fullPageName(t *testing.T, a *App, key string, i int) string {
+	t.Helper()
+	return textOf(dig(fullPanel(t, a, key, "full"), "pages", i, "name"))
 }
 
 func TestMCPBuildsTheMonitorPanelByName(t *testing.T) {

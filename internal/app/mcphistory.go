@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
-	"slices"
 	"strings"
 	"time"
 
@@ -227,22 +226,25 @@ func (x *mcpRun) toolPresets(args map[string]any) (any, error) {
 	return out, nil
 }
 
-// presetNamed gives the id and scope of the one preset with this name. scope "" looks in both.
-func (x *mcpRun) presetNamed(name, scope, where string) (string, string, error) {
-	_, heads, err := x.presets()
+// presetNamed gives the one preset with this name, and its whole record. scope "" looks in both.
+func (x *mcpRun) presetNamed(name, scope, where string) (mcpPresetHead, json.RawMessage, error) {
+	raw, heads, err := x.presets()
 	if err != nil {
-		return "", "", err
+		return mcpPresetHead{}, nil, err
 	}
-	hits := slices.DeleteFunc(heads, func(p mcpPresetHead) bool {
-		return foldName(p.Name) != foldName(name) || scope != "" && p.Scope != scope
-	})
+	var hits []int
+	for i, p := range heads {
+		if foldName(p.Name) == foldName(name) && (scope == "" || p.Scope == scope) {
+			hits = append(hits, i)
+		}
+	}
 	switch len(hits) {
 	case 1:
-		return hits[0].ID, hits[0].Scope, nil
+		return heads[hits[0]], raw[hits[0]], nil
 	case 0:
-		return "", "", toolRefuse("unknown_name", "%s: no preset has the name %s. Find it with sode_presets.", where, quote(name))
+		return mcpPresetHead{}, nil, toolRefuse("unknown_name", "%s: no preset has the name %s. Find it with sode_presets.", where, quote(name))
 	}
-	return "", "", toolRefuse("ambiguous_name", `%s: two presets have the name %s. Send scope too: "everyone" or "me".`, where, quote(name))
+	return mcpPresetHead{}, nil, toolRefuse("ambiguous_name", `%s: two presets have the name %s. Send scope too: "everyone" or "me".`, where, quote(name))
 }
 
 var mcpHistoryTools = []mcpTool{

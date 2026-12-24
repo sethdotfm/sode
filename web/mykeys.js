@@ -56,7 +56,7 @@ const scopeGroup = el(
     el(
       'span',
       'bl-hint sode__hint',
-      `Put the key and the MCP (Model Context Protocol) address ${address} in the connector settings of the AI app. Do not put the key in a chat. The Take and Protect scopes also need Assistant takes in Settings > Access > API.`,
+      `Put the key and the MCP (Model Context Protocol) address ${address} in the connector settings of the AI app. Do not put the key in a chat. The Takes scope also needs Assistant takes in Settings > Access > API. No assistant key can set Protects or delete panels.`,
     ),
   ),
   commandNode('mykey-command-copy'),
