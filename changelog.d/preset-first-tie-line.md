@@ -1,0 +1,1 @@
+- Two rows of a preset can have the same route across routers on different tie lines. The API now uses the tie lines of the first row, as the main page does.
