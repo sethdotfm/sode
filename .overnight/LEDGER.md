@@ -9,7 +9,7 @@
 | #1056 | 5 takes | running | fixes/takes | brief in body; reviewed, fixed, PR open |
 | #1057 | 6 stores | running | fixes/stores | brief in body; after #1052 and #1053 |
 | #1058 | 7 ci | running | fixes/ci | brief in body; when a slot is free |
-| #1059 | 8 rights | running | fixes/rights | brief in body; after #1052 |
+| #1059 | 8 rights | running | fixes/rights | brief in body; built, needs review; after #1052 |
 | #885 | first run | merged | overnight/stress | in PR 1051, which waits for the owner |
 | #886 | first run | merged | overnight/audit | in PR 1051, which waits for the owner |
 | #889 | first run | merged | overnight/manual | in PR 1051, which waits for the owner |
