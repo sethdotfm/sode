@@ -9,6 +9,8 @@ import { combobox } from './widgets.js';
 // An empty list in a search: Sode still reads older History, or found nothing.
 export function emptyNote(rows, fetching) {
   if (rows.length) return null;
+  // Before the first hello the page does not know if History is empty.
+  if (!S.hist.length && !S.cfg) return null;
   if (!S.hist.length)
     return el(
       'div',

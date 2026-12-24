@@ -6,9 +6,11 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"io/fs"
+	"log"
 	"mime"
 	"net/http"
 	"path"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -16,11 +18,90 @@ import (
 
 // staticFiles serves the embedded web files with an ETag and a gzip copy. Each is made once, on
 // the file's first request, not in Handler, which tests call many times. The files cannot
-// change while Sode runs. With "no-cache" and the ETag, a new build shows at once, and an
-// unchanged file costs one 304.
+// change while Sode runs. A page's HTML is "no-cache", so a new build shows at once. The HTML names its
+// scripts and styles under buildPath, and a browser keeps those with no request (docs/reference.md).
 type staticFiles struct {
 	fsys  fs.FS
 	files sync.Map // name -> *staticFile
+
+	buildOnce sync.Once
+	buildID   string
+}
+
+// buildPath is the folder of the versioned addresses: /_b/<build>/<file>. Relative imports and CSS urls stay in it.
+// sw.js has the same prefix.
+const buildPath = "_b/"
+
+const (
+	cacheAsk     = "no-cache"
+	cacheForGood = "public, max-age=31536000, immutable"
+	cacheNever   = "no-store"
+)
+
+// webBuild is a hash of every web file's name and content.
+func webBuild(fsys fs.FS) (string, error) {
+	sum := sha256.New()
+	err := fs.WalkDir(fsys, ".", func(name string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		b, err := fs.ReadFile(fsys, name)
+		if err != nil {
+			return err
+		}
+		sum.Write([]byte(name + "\x00"))
+		sum.Write(b)
+		return nil
+	})
+	return hex.EncodeToString(sum.Sum(nil)[:6]), err
+}
+
+// build is empty when the files cannot be read; the pages then keep their plain addresses.
+func (s *staticFiles) build() string {
+	s.buildOnce.Do(func() {
+		if s.fsys == nil {
+			return
+		}
+		id, err := webBuild(s.fsys)
+		if err != nil {
+			log.Printf("web build: %v", err)
+			return
+		}
+		s.buildID = id
+	})
+	return s.buildID
+}
+
+var pageAsset = regexp.MustCompile(`(<(?:script|link)\b[^>]*? (?:src|href)=")([\w./-]+)"`)
+
+// versioned gives the page's scripts, styles and icons their addresses of this build.
+func (s *staticFiles) versioned(html []byte) []byte {
+	build := s.build()
+	if build == "" {
+		return html
+	}
+	return pageAsset.ReplaceAllFunc(html, func(m []byte) []byte {
+		p := pageAsset.FindSubmatch(m)
+		if !shellExts[path.Ext(string(p[2]))] {
+			return m
+		}
+		if _, err := fs.Stat(s.fsys, string(p[2])); err != nil {
+			return m
+		}
+		return []byte(string(p[1]) + buildPath + build + "/" + string(p[2]) + `"`)
+	})
+}
+
+// serveBuild answers a versioned address. A page left open from another build can still import a file late, so that
+// address gives today's file, which nothing is allowed to keep.
+func (s *staticFiles) serveBuild(w http.ResponseWriter, r *http.Request) {
+	name, cache := r.PathValue("name"), cacheNever
+	if b := s.build(); b != "" && r.PathValue("build") == b {
+		cache = cacheForGood
+	}
+	if s.fsys == nil || !fs.ValidPath(name) || !shellExts[path.Ext(name)] || name == "sw.js" || !s.serve(w, r, name, cache) {
+		http.NotFound(w, r)
+	}
 }
 
 type staticFile struct {
@@ -43,6 +124,9 @@ func (s *staticFiles) get(name string) *staticFile {
 		b, err := fs.ReadFile(s.fsys, name)
 		if err != nil {
 			return
+		}
+		if path.Ext(name) == ".html" {
+			b = s.versioned(b)
 		}
 		sum := sha256.Sum256(b)
 		f.ok, f.body = true, b
@@ -78,13 +162,13 @@ func compressible(ctype string) bool {
 }
 
 // serve writes the file or a 304; false when name is not a file, so the caller can fall back.
-func (s *staticFiles) serve(w http.ResponseWriter, r *http.Request, name string) bool {
+func (s *staticFiles) serve(w http.ResponseWriter, r *http.Request, name, cache string) bool {
 	f := s.get(name)
 	if f == nil {
 		return false
 	}
 	h := w.Header()
-	h.Set("Cache-Control", "no-cache")
+	h.Set("Cache-Control", cache)
 	h.Set("Content-Type", f.ctype)
 	body, etag := f.body, f.etag
 	if f.gz != nil {

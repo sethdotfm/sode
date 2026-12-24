@@ -124,14 +124,19 @@ export function envAt(env, place) {
   return { ...env, router: p?.router || '', levels: p?.levels || [] };
 }
 
+// The names to show when the first read of them failed: numbers.
+export const NO_NAMES = { sources: [], destinations: [] };
+
 export function namesFrom(reply) {
   const off = reply.numberOffset || 0;
   const num = numText(reply);
   const by = (list) => new Map((list || []).map((x) => [x.n, x.name]));
   const src = by(reply.sources);
   const dst = by(reply.destinations);
-  const source = (n) => src.get(n) || `Source ${num(n)}`;
-  const destination = (n) => dst.get(n) || `Destination ${num(n)}`;
+  // {} is before the first answer: a blank label, since "Source 10" would show only until the real name comes.
+  const none = !reply.sources && !reply.destinations;
+  const source = (n) => src.get(n) || (none ? '' : `Source ${num(n)}`);
+  const destination = (n) => dst.get(n) || (none ? '' : `Destination ${num(n)}`);
   const plain = {
     clear: 'Clear',
     undo: 'Undo',

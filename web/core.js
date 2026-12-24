@@ -366,21 +366,25 @@ function drop(ws) {
 export function connect() {
   const url = new URL('ws', document.baseURI);
   url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
-  const ws = new WebSocket(url);
+  // The page's first socket is open already (early.js).
+  const early = globalThis.sodeSocket;
+  delete globalThis.sodeSocket;
+  const ws = early ? early.ws : new WebSocket(url);
   S.ws = ws;
   S.wsState = 'connecting';
   emit('conn');
   const watch = setInterval(() => {
     if (ws.readyState === WebSocket.OPEN && quiet(ws) > STALE_MS) drop(ws);
   }, 1000);
-  ws.onopen = () => {
-    ws.lastRx = Date.now();
+  // at is when the event came, for one that early.js kept.
+  const onopen = (e, at = Date.now()) => {
+    ws.lastRx = at;
     retry = 1000;
     S.wsState = 'up';
     S.wsLost = false;
     emit('conn');
   };
-  ws.onclose = (e) => {
+  const onclose = (e) => {
     clearInterval(watch);
     // The why for the Lost link banner. A browser gives no more than the close code: 1006 is a drop with no close frame.
     S.wsErr = `${location.host}: ` + (e?.stale ? `no data for ${STALE_MS / 1000} s` : `connection closed (code ${e?.code}${e?.reason ? `, ${e.reason}` : ''})`);
@@ -393,10 +397,25 @@ export function connect() {
     setTimeout(connect, retry);
     retry = Math.min(retry * 2, 10000);
   };
-  ws.onmessage = (e) => {
-    ws.lastRx = Date.now();
+  const onmessage = (e, at = Date.now()) => {
+    ws.lastRx = at;
     handle(JSON.parse(e.data));
   };
+  const wire = () => Object.assign(ws, { onopen, onclose, onmessage });
+  if (!early) return wire();
+  // In a later task, as a socket's own events are: the entry module has then run to its end. early.js keeps what comes
+  // until then. A socket that closed before this goes through onclose too, so the page knows that it started offline.
+  setTimeout(() => {
+    wire();
+    for (const [at, e] of early.kept) {
+      try {
+        ws[`on${e.type}`]?.(e, at);
+      } catch (err) {
+        // One bad message must not lose the ones after it.
+        reportError(err);
+      }
+    }
+  });
 }
 
 export function wsSend(m) {

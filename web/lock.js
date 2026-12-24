@@ -74,7 +74,7 @@ const page = pageType(location.pathname);
 {
   const css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = 'lock.css';
+  css.href = new URL('lock.css', import.meta.url).href;
   document.head.append(css);
 }
 

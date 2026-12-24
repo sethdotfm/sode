@@ -331,6 +331,7 @@ function tallyFeed({ door, body, ui, rights, used, showOffline, onFail }) {
       showNote(ui.note, door.feature);
     } catch (e) {
       ready = false;
+      if (!firstNames) body.noNames();
       if (!onFail(e) && (e.status === undefined || e.status >= 500)) showOffline(offlineOf({ failed: true, routerUp: true }));
     }
     polling = false;

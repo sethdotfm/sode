@@ -1,7 +1,7 @@
 // The Buttons panel body of a panel run (panelrun.js): cells, the state model, the Undo cell and the hold guard.
 // ctx is the run's adapter: { ui, art, embedded, page, id, call, callJSON, post, poll, ready, instance, touched }.
 import { showNote } from './core.js';
-import { envFrom, namesFrom, drawnCells, errorText, undoneText, undoMoved, downPlaces, cellDown, routersDownText } from './panelrules.js';
+import { envFrom, namesFrom, NO_NAMES, drawnCells, errorText, undoneText, undoMoved, downPlaces, cellDown, routersDownText } from './panelrules.js';
 import {
   createState,
   pressDestination,
@@ -257,6 +257,8 @@ export function buttonsBody(ctx, first) {
       // Each ask walks History, so none runs on a timer; it is possible that History moved while Sode was out of reach.
       if (undoMoved(was, env, undoNext) || first) askUndo();
     },
+    // The first names read failed: numbers, not blank cells.
+    noNames: () => (names = namesFrom(NO_NAMES)),
     pending: () => ({ staged: st.staged.length > 0, busy: st.busy }),
     // A newer saved copy: rebuild the grid and the state from it, and keep the viewed destination.
     apply(p) {

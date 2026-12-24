@@ -148,6 +148,11 @@ export function buildGrid(host, panel, cells, onPress, hold, art) {
     if (textHidden(cell)) b.dataset.hideText = '1';
     b.style.gridArea = `${cell.r} / ${cell.c} / span ${cell.rs} / span ${cell.cs}`;
     if (!label) b.addEventListener('click', () => onPress(cell));
+    // Off from the start: the grid is measured before its first paint, and the kit would fade the look from on to off.
+    if (cell.kind === 'take') {
+      b.disabled = true;
+      commitLook(b, true);
+    }
     if (cell.kind === 'take' && hold) {
       b.addEventListener('pointerdown', () => hold.down(cell));
       for (const ev of ['pointerup', 'pointerleave', 'pointercancel', 'blur']) b.addEventListener(ev, hold.cancel);

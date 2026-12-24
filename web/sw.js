@@ -7,18 +7,23 @@
 // web files. So a new build is a new worker with its own cache, which the browser installs on the next online load.
 //
 // Never kept: /api (so /api/v1 and every PIN, token and session key in it), the WebSocket (the hello rides it),
-// healthz and this file. Every other request goes to Sode first. The cache answers only when Sode cannot.
+// healthz and this file. A file of this build never changes, so the kept copy answers. A page and a file with a plain
+// address go to Sode first, and the cache answers only when Sode cannot.
 
 const BUILD = '__SODE_BUILD__';
 const SHELL = ['__SODE_SHELL__'];
 const CACHE = `sode-${BUILD}`;
+// The versioned addresses of this build (static.go buildPath). BUILD ends with the hash of the web files.
+const FILES = `_b/${BUILD.split(' ').pop()}/`;
 
-// path: the request's path below the scope, with no leading slash. 'page' is a page a device opens, 'file' is an app
-// shell file, and '' is a request the worker leaves to the browser.
+// path: the request's path below the scope, with no leading slash. 'page' is a page a device opens. 'build' is a file
+// of this build. 'file' is an app shell file with a plain address. '' is a request the worker leaves to the browser, such
+// as a file of another build.
 function shellKind(path, method) {
   if (method !== 'GET') return '';
   if (path === '' || /^panels\/?$/.test(path) || /^panels\/[^/]+$/.test(path)) return 'page';
   if (/^(api\/|ws$|healthz$|sw\.js$)/.test(path)) return '';
+  if (path.startsWith(FILES)) return 'build';
   if (/^vendor\/[\w./-]+$/.test(path) || /^[\w-]+\.(js|css|svg|png|woff2)$/.test(path)) return 'file';
   return '';
 }
@@ -63,6 +68,12 @@ async function networkFirst(req, key, keep = () => {}) {
   return res;
 }
 
+// Install kept every file of this build. A miss is a copy that the browser dropped.
+async function keptFirst(req) {
+  const cache = await caches.open(CACHE);
+  return (await cache.match(req.url, { ignoreVary: true })) || fetch(req);
+}
+
 const scope = () => self.registration.scope;
 
 self.addEventListener('install', (e) => {
@@ -71,7 +82,7 @@ self.addEventListener('install', (e) => {
   e.waitUntil(
     caches
       .open(CACHE)
-      .then((c) => c.addAll(SHELL.map((f) => new Request(new URL(f, scope()), { cache: 'no-cache' }))))
+      .then((c) => c.addAll(SHELL.map((f) => new URL(FILES + f, scope()).href)))
       .then(() => self.skipWaiting()),
   );
 });
@@ -93,5 +104,6 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const kind = kindOf(e.request.url, e.request.method, scope());
   if (!kind) return;
+  if (kind === 'build') return e.respondWith(keptFirst(e.request));
   e.respondWith(networkFirst(e.request, cacheKey(e.request.url, kind), (p) => e.waitUntil(p)));
 });

@@ -9,7 +9,7 @@ import { tone } from './tones.js';
 {
   const css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = 'approvalcards.css';
+  css.href = new URL('approvalcards.css', import.meta.url).href;
   document.head.append(css);
 }
 

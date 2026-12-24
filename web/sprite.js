@@ -3,8 +3,8 @@
 // major GC. So a panel that redrew a tick each second climbed past 4 GB (TestChromeRunPageHoldsNoMemory). Imports nothing.
 // A `sode-` name comes from sodeicons.svg, the owner-approved Sode-owned icons (AGENTS.md); all others from Lucide.
 
-const SPRITE = 'vendor/belay-ui/icons/lucide.svg';
-const OWN_SPRITE = 'sodeicons.svg';
+const SPRITE = new URL('vendor/belay-ui/icons/lucide.svg', import.meta.url).href;
+const OWN_SPRITE = new URL('sodeicons.svg', import.meta.url).href;
 const OWN = 'sode-';
 const NS = 'http://www.w3.org/2000/svg';
 const PREFIX = 'bl-i-'; // the page's own ids never collide with an icon name

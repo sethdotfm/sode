@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"io/fs"
 	"log"
 	"net/http"
@@ -32,28 +33,22 @@ func (s *shellWorker) make() {
 	if err != nil {
 		return
 	}
-	sum := sha256.New()
 	var shell []string
 	err = fs.WalkDir(s.fsys, ".", func(name string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return err
 		}
-		b, err := fs.ReadFile(s.fsys, name)
-		if err != nil {
-			return err
-		}
-		sum.Write([]byte(name + "\x00"))
-		sum.Write(b)
 		if shellExts[path.Ext(name)] && name != "sw.js" {
 			shell = append(shell, name)
 		}
 		return nil
 	})
-	if err != nil {
+	hash, hashErr := webBuild(s.fsys)
+	if err = errors.Join(err, hashErr); err != nil {
 		log.Printf("service worker: %v", err)
 		return
 	}
-	build := BuildLabel() + " " + hex.EncodeToString(sum.Sum(nil)[:6])
+	build := BuildLabel() + " " + hash
 	list, _ := json.Marshal(shell)
 	body := bytes.Replace(src, []byte(`'__SODE_BUILD__'`), []byte(strconv.Quote(build)), 1)
 	body = bytes.Replace(body, []byte(`['__SODE_SHELL__']`), list, 1)

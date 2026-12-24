@@ -7,6 +7,9 @@
    CSS. */
 /* Its box is the page's main column, centred in the body (100% is that column's width), and the body ends at the page
    bar's room, so the left offset takes the bar back to the window's left edge. */
+body:has(.sode-bar) {
+  position: relative;
+}
 .sode-bar {
   left: calc((100% - 100vw + var(--sode-page-bar)) / 2);
   padding-inline-end: calc(var(--bl-space-5) + var(--sode-page-bar));

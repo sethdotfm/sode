@@ -5,7 +5,7 @@
 // gridpanelmode.js says which parts the body then has. An adapter's optional pressMode() gives a press policy
 // (gridpaneladd.js) or null. A policy takes the presses, and then nothing is staged or sent.
 // The rules are pure modules (gridpanel*.js); this file joins them to the DOM.
-import { envFrom, namesFrom } from './panelrules.js';
+import { envFrom, namesFrom, NO_NAMES } from './panelrules.js';
 import { arrange } from './gridpanelarrange.js';
 import {
   createStage,
@@ -870,6 +870,13 @@ export function gridBody(ctx, first) {
       box.sync();
       // The axes come from the panel and the names, not the tally.
       if (renamed) rebuild();
+    },
+    // The first names read failed: numbers, not blank labels.
+    noNames() {
+      names = namesFrom(NO_NAMES);
+      dirty = true;
+      drawn = null;
+      rebuild();
     },
     pending: () => ({ staged: st.staged.length > 0, busy: st.busy }),
     apply(p) {
