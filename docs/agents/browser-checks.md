@@ -4,7 +4,7 @@ Scripted headless Chrome against the real Handler and a built `swp08sim`. Never 
 
 Run one area with `go test ./internal/app -run '^TestChromeEditor' -v`. A serial run of the whole group lasts several minutes. `-short` skips them before anything is built. Without `-short`, they skip with a message when no Chrome or Chromium is found. The search order is `SODE_CHROME`, then the macOS app paths with Chrome for Testing first, then PATH. `SODE_REQUIRE_BROWSER=1` (CI, rc.yml) turns that skip into a failure. Names must start with `TestChrome`: CI picks browser checks by name and `browserTest` fails any other name.
 
-In CI, `.github/scripts/browser-checks.sh` splits them into shards with `go test -list`. It reruns a failure once and reports a pass on the rerun as flaky.
+In CI, `.github/scripts/browser-checks.sh` splits them into shards with `go test -list`. It reruns a failure once and reports a pass on the rerun as flaky. A panic stops the test binary, so the rerun also takes each check with no result. If the binary stops and no check is named as failed (a timeout, or a panic in another goroutine), the job fails.
 
 On macOS, install Chrome for Testing (`npx @puppeteer/browsers install chrome@stable`, then move the `.app` to /Applications). Then a headless check never shares an app with the Chrome you browse in. A leaked headless Google Chrome makes the Dock icon open no window. `watchChrome` kills a check's Chrome within about 3 s after the test binary dies. `t.Cleanup` cannot do that after a `-timeout` panic or a kill. `SODE_BROWSER_SHOTS=/tmp/shots` saves a PNG at each `b.shot(...)` and on a timeout.
 

@@ -2,7 +2,8 @@
 # Usage: browser-checks.sh <shard> <shards> <-run regex> [-skip regex]
 # Runs this shard's share of ./internal/app tests matching the regex (split by name with -list, so
 # no test code knows about shards), then reruns each failure once. A test that passes on the rerun
-# is reported as flaky and does not fail the job; see AGENTS.md "Test groups".
+# is reported as flaky and does not fail the job; see AGENTS.md "Test groups". A panic ends the test
+# binary, so the rerun also takes each test that has no result.
 set -uo pipefail
 shard=$1 shards=$2 run=$3 skip=${4:-}
 
@@ -33,9 +34,20 @@ if (( ${#failed[@]} == 0 )); then
   jq -r 'select(.Action=="output") | .Output' "$out" | tail -80
   exit 1
 fi
-echo "rerunning once: ${failed[*]}"
-if go test -count=1 -timeout 20m -v -run "^($(IFS='|'; echo "${failed[*]}"))\$" ./internal/app; then
+# A subtest's own events do not count: only the test's own pass, fail or skip is its end.
+missed=()
+while IFS= read -r name; do missed+=("$name"); done < <(comm -23 <(printf '%s\n' "${mine[@]}" | LC_ALL=C sort -u) \
+  <(jq -r 'select((.Action=="pass" or .Action=="fail" or .Action=="skip") and .Test != null) | .Test' "$out" | LC_ALL=C sort -u))
+# An empty array is unbound under -u in bash 3.2, hence the length test.
+again=("${failed[@]}")
+if (( ${#missed[@]} > 0 )); then
+  echo "::warning::${#missed[@]} tests have no result, since the test binary stopped: ${missed[*]}"
+  again+=("${missed[@]}")
+fi
+echo "rerunning once: ${again[*]}"
+if go test -count=1 -timeout 20m -v -run "^($(IFS='|'; echo "${again[*]}"))\$" ./internal/app; then
   echo "::warning::flaky (failed, then passed on rerun): ${failed[*]}"
+  (( ${#missed[@]} == 0 )) || echo "did not run before the stop, then passed: ${missed[*]}"
   exit 0
 fi
 exit 1
