@@ -1,4 +1,9 @@
 /* The manual's layout. The look is the kit's (web/vendor/belay-ui); web/test/kitlook.test.mjs checks this file too. */
+/* The kit makes the body one window high, and a sticky bar stops where its parent ends. So the body is as high as the page. */
+body {
+  height: auto;
+  min-height: 100%;
+}
 .sode-manual__bar {
   position: sticky;
   top: 0;
@@ -15,6 +20,11 @@
 .sode-manual__found,
 .sode-manual__none {
   width: min(26rem, calc(100vw - 2 * var(--bl-space-5)));
+}
+/* A menu under the bar ends inside the window. manual.js gives the height of the bar. */
+.sode-manual__found,
+.sode-manual__menu {
+  max-height: min(var(--bl-menu-max-h), calc(100dvh - var(--sode-manual-bar, 7rem) - var(--bl-overlay-margin)));
 }
 .sode-manual__none {
   padding: var(--bl-space-5);
@@ -63,9 +73,9 @@
 .sode-manual__text > h3 {
   margin-top: var(--bl-space-8);
 }
-/* A link to a heading stops under the sticky bar, which has two rows on a phone. */
+/* A link to a heading stops under the sticky bar, which has up to three rows on a phone. */
 .sode-manual__text > :is(h2, h3) {
-  scroll-margin-top: 7rem;
+  scroll-margin-top: calc(var(--sode-manual-bar, 7rem) + var(--bl-space-5));
 }
 .sode-manual__text li + li {
   margin-top: var(--bl-space-3);
@@ -75,6 +85,10 @@
 }
 .sode-manual__text img {
   height: auto;
+}
+/* A picture is a link to its file, so that a reader on a phone can see it in full size. */
+.sode-manual__text figure > a {
+  display: block;
 }
 .sode-manual__text figcaption {
   margin-top: var(--bl-space-3);
@@ -111,7 +125,7 @@
     display: none;
   }
 }
-/* A phone: the list folds under the Pages button. */
+/* A phone: the Pages button has the list in a menu. The menu hangs from the bar, so it is in the window at each width. */
 @media (max-width: 48rem) {
   .sode-manual {
     display: block;
@@ -120,14 +134,14 @@
     width: 100%;
   }
   .sode-manual__pages {
-    display: inline-flex;
+    display: inline-block;
+    position: static;
+  }
+  .sode-manual__menu {
+    inset-inline-end: var(--bl-space-5);
+    min-width: 0;
   }
   .sode-manual__list {
     display: none;
-    margin-bottom: var(--bl-space-7);
-    width: 100%;
-  }
-  .sode-manual__list--open {
-    display: flex;
   }
 }

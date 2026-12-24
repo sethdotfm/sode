@@ -52,6 +52,14 @@ export function bodyOf(html) {
 
 const headings = (body) => [...body.matchAll(/<h2 id="([\w-]+)">([\s\S]*?)<\/h2>/g)].map((m) => ({ id: m[1], text: m[2].trim() }));
 
+// The page list, for the column at the side and for the menu of the Pages button on a phone. The name has two spans: a
+// menu item makes the outer one a block, and only a span inside it keeps the browser's underline off.
+const links = (name, part) =>
+  PAGES.map(
+    ([n, l]) =>
+      `<a class="${part}${n === name ? ' active' : ''}" href="${n}.html"${n === name ? ' aria-current="page"' : ''}><span><span class="sode-manual__name">${l}</span></span></a>`,
+  ).join('\n');
+
 export function pageHtml(name, body) {
   const label = PAGES.find(([n]) => n === name)[1];
   const heads = headings(body);
@@ -84,7 +92,12 @@ ${heads.map((h) => `<li><a href="#${h.id}">${h.text}</a></li>`).join('\n')}
 <span class="bl-toolbar__title">Sode manual</span>
 <a class="bl-btn bl-btn--ghost" id="manual-sode" href="../" hidden>Open Sode</a>
 <span class="bl-toolbar__spacer"></span>
-<button type="button" class="bl-btn sode-manual__pages" id="manual-pages" aria-expanded="false" aria-controls="manual-list">Pages</button>
+<div class="bl-menu-wrap sode-manual__pages" id="manual-go">
+<button type="button" class="bl-btn" id="manual-pages" aria-expanded="false" aria-controls="manual-menu">Pages</button>
+<nav class="bl-menu bl-menu--end sode-manual__menu" id="manual-menu" aria-label="Pages" hidden>
+${links(name, 'bl-menu__item')}
+</nav>
+</div>
 <div class="bl-menu-wrap sode-manual__find" id="manual-find" role="search">
 <input type="search" class="bl-input" id="manual-search" placeholder="Search the manual" aria-label="Search the manual" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="manual-found" aria-autocomplete="list">
 <div class="bl-menu bl-menu--end sode-manual__found" id="manual-found" role="listbox" aria-label="Matching pages" hidden></div>
@@ -93,7 +106,7 @@ ${heads.map((h) => `<li><a href="#${h.id}">${h.text}</a></li>`).join('\n')}
 </header>
 <div class="sode-manual">
 <nav class="bl-tabs bl-tabs--vertical sode-manual__list" id="manual-list" aria-label="Pages">
-${PAGES.map(([n, l]) => `<a class="bl-tab${n === name ? ' active' : ''}" href="${n}.html"${n === name ? ' aria-current="page"' : ''}><span class="sode-manual__name">${l}</span></a>`).join('\n')}
+${links(name, 'bl-tab')}
 </nav>
 <main class="sode-manual__text" id="manual-text">
 ${body}</main>

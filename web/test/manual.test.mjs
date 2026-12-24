@@ -82,13 +82,14 @@ test('each page has one h1, no h3 before an h2, and says that an LLM wrote it', 
   assert.match(bodyOf(read('index.html')), /LLM wrote/);
 });
 
-test('each image is used, has its size and a text', () => {
+test('each image is used, has its size and a text, and is a link to its file', () => {
   const used = new Set();
   for (const f of files)
     for (const [tag, src] of read(f).matchAll(/<img\b[^>]*src="([^"]+)"[^>]*>/g)) {
       used.add(src);
       assert.match(tag, / width="\d+" height="\d+"/, `${f}: ${src}`);
       assert.match(tag, / alt="[^"]{10,}"/, `${f}: ${src}`);
+      assert.ok(read(f).includes(`<a href="${src}">${tag}</a>`), `${f}: ${src} is not a link to its file`);
     }
   assert.deepEqual((existsSync(join(DIR, 'img')) ? readdirSync(join(DIR, 'img')) : []).map((f) => `img/${f}`).toSorted(), [...used].toSorted());
 });

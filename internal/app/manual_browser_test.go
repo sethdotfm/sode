@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"net/http/httptest"
 	"path/filepath"
 	"testing"
@@ -59,14 +60,87 @@ func TestChromeManual(t *testing.T) {
 		b.waitFor("the No match line", `!document.getElementById('manual-none').hidden && document.getElementById('manual-found').hidden`)
 
 		b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 390, "height": 844, "deviceScaleFactor": 1, "mobile": true})
-		b.waitFor("the folded page list", `!document.getElementById('manual-list').offsetParent`)
+		b.waitFor("the folded page list", manualPages+`.offsetParent === null`)
 		b.eval(`document.getElementById('manual-pages').click(); true`)
-		b.waitFor("the open page list", `!!document.getElementById('manual-list').offsetParent && document.getElementById('manual-pages').getAttribute('aria-expanded') === 'true'`)
-		b.eval(`document.querySelector('#manual-list a[href="take.html"]').click(); true`)
+		b.waitFor("the open page list", `!!`+manualPages+`.offsetParent && document.getElementById('manual-pages').getAttribute('aria-expanded') === 'true'`)
+		b.eval(manualPages + `.querySelector('a[href="take.html"]').click(); true`)
 		b.waitFor("the page Take a route", title+` === 'Take a route'`)
 		if wide := b.eval(`document.documentElement.scrollWidth > innerWidth`); wide != false {
 			t.Errorf("%s: a page scrolls sideways on a phone", from.root)
 		}
+	}
+	b.check()
+}
+
+// manualPages is the page list that the Pages button opens on a phone.
+const manualPages = `document.getElementById(document.getElementById('manual-pages').getAttribute('aria-controls'))`
+
+// On a phone, the page list opens where the reader is, also far down a page. It is inside the window, it scrolls when it
+// is long, and Esc closes it. A link to a heading stops under the sticky bar, which gets high at a large Scale.
+func TestChromeManualPhone(t *testing.T) {
+	b := startBrowser(t)
+	srv := httptest.NewServer(userApp(t, false).Handler(web.FS))
+	t.Cleanup(srv.Close)
+	// With reduced motion the page goes to a heading at once.
+	b.call("Emulation.setEmulatedMedia", map[string]any{"features": []map[string]string{{"name": "prefers-reduced-motion", "value": "reduce"}}})
+	const open = `!!` + manualPages + `.offsetParent && document.getElementById('manual-pages').getAttribute('aria-expanded') === 'true'`
+	const closed = `!` + manualPages + `.offsetParent && document.getElementById('manual-pages').getAttribute('aria-expanded') === 'false'`
+	press := func(js string) {
+		t.Helper()
+		x, y := touchAt(b, js)
+		for _, kind := range []string{"mousePressed", "mouseReleased"} {
+			b.call("Input.dispatchMouseEvent", map[string]any{"type": kind, "x": x, "y": y, "button": "left", "clickCount": 1})
+		}
+	}
+	for _, c := range []struct {
+		w, h         int
+		scale, theme string
+	}{{390, 844, "100", "dark"}, {390, 844, "130", "light"}, {320, 568, "150", "dark"}, {320, 568, "150", "light"}} {
+		at := fmt.Sprintf("%d-%s-%s", c.w, c.scale, c.theme)
+		b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": c.w, "height": c.h, "deviceScaleFactor": 1, "mobile": true})
+		query := "?scale=" + c.scale + "&theme=" + c.theme
+
+		b.open(srv.URL + "/manual/take.html" + query + "#results")
+		b.waitFor("Results at "+at, `location.hash === '#results' && document.readyState === 'complete' && scrollY > 0`)
+		b.eval(`document.fonts.ready.then(() => new Promise((ok) => setTimeout(ok, 300)))`)
+		if gap := b.eval(`document.getElementById('results').getBoundingClientRect().top - document.querySelector('.sode-manual__bar').getBoundingClientRect().bottom`).(float64); gap < 0 || gap > 80 {
+			t.Errorf("%s: the heading is %.0f px under the sticky bar, want 0 to 80", at, gap)
+		}
+		b.shot("heading-" + at)
+
+		was := b.eval(`scrollY`)
+		press(`document.getElementById('manual-pages')`)
+		b.waitFor("the open page list at "+at, open)
+		b.shot("pages-" + at)
+		if bad := b.eval(`(() => {
+			const l = ` + manualPages + `, r = l.getBoundingClientRect(), bad = [];
+			if (r.top < 0 || r.left < 0 || r.right > innerWidth || r.bottom > innerHeight) bad.push('it is outside the window: ' + JSON.stringify(r));
+			const last = l.querySelector('a:last-of-type');
+			last.focus();
+			const q = last.getBoundingClientRect();
+			if (!last.contains(document.elementFromPoint((q.left + q.right) / 2, (q.top + q.bottom) / 2))) bad.push('its last page cannot be reached');
+			if (l.querySelector('[aria-current=page]')?.getAttribute('href') !== 'take.html') bad.push('it does not mark this page');
+			if (document.documentElement.scrollWidth > innerWidth) bad.push('the page scrolls sideways');
+			return bad.join('; ');
+		})()`); bad != "" {
+			t.Errorf("%s: the page list: %v", at, bad)
+		}
+		if now := b.eval(`scrollY`); now != was {
+			t.Errorf("%s: the page went from %v to %v when the list opened", at, was, now)
+		}
+		realKey(b, "Escape", "Escape", 27)
+		b.waitFor("Esc closes the page list at "+at, closed+` && document.activeElement.id === 'manual-pages'`)
+
+		press(`document.getElementById('manual-pages')`)
+		b.waitFor("the page list opens again at "+at, open)
+		b.eval(`document.getElementById('manual-search').focus(); true`)
+		b.waitFor("the page list closes when the focus goes at "+at, closed)
+		b.call("Input.insertText", map[string]any{"text": "router"})
+		b.waitFor("the matching pages at "+at, `document.getElementById('manual-found').children.length > 5`)
+		if low := b.eval(`document.getElementById('manual-found').getBoundingClientRect().bottom - innerHeight`).(float64); low > 0 {
+			t.Errorf("%s: the matching pages end %.0f px below the window", at, low)
+		}
+		b.shot("found-" + at)
 	}
 	b.check()
 }

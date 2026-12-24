@@ -17,7 +17,28 @@
 <span class="bl-toolbar__title">Sode manual</span>
 <a class="bl-btn bl-btn--ghost" id="manual-sode" href="../" hidden>Open Sode</a>
 <span class="bl-toolbar__spacer"></span>
-<button type="button" class="bl-btn sode-manual__pages" id="manual-pages" aria-expanded="false" aria-controls="manual-list">Pages</button>
+<div class="bl-menu-wrap sode-manual__pages" id="manual-go">
+<button type="button" class="bl-btn" id="manual-pages" aria-expanded="false" aria-controls="manual-menu">Pages</button>
+<nav class="bl-menu bl-menu--end sode-manual__menu" id="manual-menu" aria-label="Pages" hidden>
+<a class="bl-menu__item" href="index.html"><span><span class="sode-manual__name">What Sode is</span></span></a>
+<a class="bl-menu__item active" href="setup.html" aria-current="page"><span><span class="sode-manual__name">First setup</span></span></a>
+<a class="bl-menu__item" href="take.html"><span><span class="sode-manual__name">Take a route</span></span></a>
+<a class="bl-menu__item" href="keyboard.html"><span><span class="sode-manual__name">Keyboard</span></span></a>
+<a class="bl-menu__item" href="levels.html"><span><span class="sode-manual__name">Levels</span></span></a>
+<a class="bl-menu__item" href="presets.html"><span><span class="sode-manual__name">Presets</span></span></a>
+<a class="bl-menu__item" href="protect.html"><span><span class="sode-manual__name">Protect</span></span></a>
+<a class="bl-menu__item" href="history.html"><span><span class="sode-manual__name">History and Undo</span></span></a>
+<a class="bl-menu__item" href="buttons-panels.html"><span><span class="sode-manual__name">Buttons panels</span></span></a>
+<a class="bl-menu__item" href="grid-panels.html"><span><span class="sode-manual__name">Grid panels</span></span></a>
+<a class="bl-menu__item" href="users.html"><span><span class="sode-manual__name">Users and locks</span></span></a>
+<a class="bl-menu__item" href="routers.html"><span><span class="sode-manual__name">Routers and tie lines</span></span></a>
+<a class="bl-menu__item" href="settings.html"><span><span class="sode-manual__name">Settings</span></span></a>
+<a class="bl-menu__item" href="logs.html"><span><span class="sode-manual__name">Logs and status</span></span></a>
+<a class="bl-menu__item" href="assistants.html"><span><span class="sode-manual__name">AI assistants and the API</span></span></a>
+<a class="bl-menu__item" href="troubleshooting.html"><span><span class="sode-manual__name">Troubleshooting</span></span></a>
+<a class="bl-menu__item" href="glossary.html"><span><span class="sode-manual__name">Glossary</span></span></a>
+</nav>
+</div>
 <div class="bl-menu-wrap sode-manual__find" id="manual-find" role="search">
 <input type="search" class="bl-input" id="manual-search" placeholder="Search the manual" aria-label="Search the manual" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="manual-found" aria-autocomplete="list">
 <div class="bl-menu bl-menu--end sode-manual__found" id="manual-found" role="listbox" aria-label="Matching pages" hidden></div>
@@ -26,23 +47,23 @@
 </header>
 <div class="sode-manual">
 <nav class="bl-tabs bl-tabs--vertical sode-manual__list" id="manual-list" aria-label="Pages">
-<a class="bl-tab" href="index.html"><span class="sode-manual__name">What Sode is</span></a>
-<a class="bl-tab active" href="setup.html" aria-current="page"><span class="sode-manual__name">First setup</span></a>
-<a class="bl-tab" href="take.html"><span class="sode-manual__name">Take a route</span></a>
-<a class="bl-tab" href="keyboard.html"><span class="sode-manual__name">Keyboard</span></a>
-<a class="bl-tab" href="levels.html"><span class="sode-manual__name">Levels</span></a>
-<a class="bl-tab" href="presets.html"><span class="sode-manual__name">Presets</span></a>
-<a class="bl-tab" href="protect.html"><span class="sode-manual__name">Protect</span></a>
-<a class="bl-tab" href="history.html"><span class="sode-manual__name">History and Undo</span></a>
-<a class="bl-tab" href="buttons-panels.html"><span class="sode-manual__name">Buttons panels</span></a>
-<a class="bl-tab" href="grid-panels.html"><span class="sode-manual__name">Grid panels</span></a>
-<a class="bl-tab" href="users.html"><span class="sode-manual__name">Users and locks</span></a>
-<a class="bl-tab" href="routers.html"><span class="sode-manual__name">Routers and tie lines</span></a>
-<a class="bl-tab" href="settings.html"><span class="sode-manual__name">Settings</span></a>
-<a class="bl-tab" href="logs.html"><span class="sode-manual__name">Logs and status</span></a>
-<a class="bl-tab" href="assistants.html"><span class="sode-manual__name">AI assistants and the API</span></a>
-<a class="bl-tab" href="troubleshooting.html"><span class="sode-manual__name">Troubleshooting</span></a>
-<a class="bl-tab" href="glossary.html"><span class="sode-manual__name">Glossary</span></a>
+<a class="bl-tab" href="index.html"><span><span class="sode-manual__name">What Sode is</span></span></a>
+<a class="bl-tab active" href="setup.html" aria-current="page"><span><span class="sode-manual__name">First setup</span></span></a>
+<a class="bl-tab" href="take.html"><span><span class="sode-manual__name">Take a route</span></span></a>
+<a class="bl-tab" href="keyboard.html"><span><span class="sode-manual__name">Keyboard</span></span></a>
+<a class="bl-tab" href="levels.html"><span><span class="sode-manual__name">Levels</span></span></a>
+<a class="bl-tab" href="presets.html"><span><span class="sode-manual__name">Presets</span></span></a>
+<a class="bl-tab" href="protect.html"><span><span class="sode-manual__name">Protect</span></span></a>
+<a class="bl-tab" href="history.html"><span><span class="sode-manual__name">History and Undo</span></span></a>
+<a class="bl-tab" href="buttons-panels.html"><span><span class="sode-manual__name">Buttons panels</span></span></a>
+<a class="bl-tab" href="grid-panels.html"><span><span class="sode-manual__name">Grid panels</span></span></a>
+<a class="bl-tab" href="users.html"><span><span class="sode-manual__name">Users and locks</span></span></a>
+<a class="bl-tab" href="routers.html"><span><span class="sode-manual__name">Routers and tie lines</span></span></a>
+<a class="bl-tab" href="settings.html"><span><span class="sode-manual__name">Settings</span></span></a>
+<a class="bl-tab" href="logs.html"><span><span class="sode-manual__name">Logs and status</span></span></a>
+<a class="bl-tab" href="assistants.html"><span><span class="sode-manual__name">AI assistants and the API</span></span></a>
+<a class="bl-tab" href="troubleshooting.html"><span><span class="sode-manual__name">Troubleshooting</span></span></a>
+<a class="bl-tab" href="glossary.html"><span><span class="sode-manual__name">Glossary</span></span></a>
 </nav>
 <main class="sode-manual__text" id="manual-text">
 <h1>First setup</h1>
@@ -57,7 +78,7 @@
 <h2 id="wizard">The setup wizard</h2>
 <p>The first browser that opens Sode gets the wizard.</p>
 <ol>
-<li><strong>User.</strong> Type your name and a PIN of 4 or more digits. This user is the first Administrator.</li>
+<li><strong>User.</strong> Type your name and a PIN of 4 to 8 digits. This user is the first Administrator.</li>
 <li><strong>Router.</strong> Type the router address and the number of levels. The page says "Connected" when the router answers.</li>
 <li><strong>Access.</strong> Choose what a person can do without sign-in. The table below shows the three choices. Press <strong>Finish</strong> to save the setup.</li>
 <li><strong>Done.</strong> You are signed in, and Sode connects to the router.</li>
@@ -66,7 +87,7 @@
 <table class="bl-table">
 <thead><tr><th scope="col">Access preset</th><th scope="col">Without sign-in</th></tr></thead>
 <tbody>
-<tr><td>Open access</td><td>A person can patch, use tie lines and change shared presets. Apps can also take without a key.</td></tr>
+<tr><td>Open access</td><td>A person can patch, use tie lines and change the presets for Everyone. Apps can also take without a key.</td></tr>
 <tr><td>Standard access</td><td>A person can patch, but not across routers. Apps can read names and routes without a key.</td></tr>
 <tr><td>Secured access</td><td>A person must sign in to patch. No panel is public.</td></tr>
 </tbody>

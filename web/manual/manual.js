@@ -7,10 +7,29 @@
   // folder there is no Sode to open.
   if (/\/_b\//.test(document.currentScript.src)) $('manual-sode').hidden = false;
 
+  // The bar has one to three rows. manual.css needs its height for the menus and for a link to a heading.
+  const bar = document.querySelector('.sode-manual__bar');
+  const measure = () => document.documentElement.style.setProperty('--sode-manual-bar', `${Math.ceil(bar.getBoundingClientRect().height)}px`);
+  measure();
+  new ResizeObserver(measure).observe(bar);
+
+  const go = $('manual-go');
   const pages = $('manual-pages');
-  pages.addEventListener('click', () => {
-    const open = $('manual-list').classList.toggle('sode-manual__list--open');
+  const menu = $('manual-menu');
+  const showPages = (open) => {
+    menu.hidden = !open;
     pages.setAttribute('aria-expanded', String(open));
+  };
+  pages.addEventListener('click', () => showPages(menu.hidden));
+  menu.addEventListener('click', (e) => e.target.closest('a') && showPages(false));
+  go.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || menu.hidden) return;
+    e.preventDefault();
+    showPages(false);
+    pages.focus();
+  });
+  go.addEventListener('focusout', (e) => {
+    if (e.relatedTarget && !go.contains(e.relatedTarget)) showPages(false);
   });
 
   const input = $('manual-search');
@@ -99,6 +118,7 @@
   list.addEventListener('click', close);
   document.addEventListener('pointerdown', (e) => {
     if (!$('manual-find').contains(e.target)) close();
+    if (!go.contains(e.target)) showPages(false);
   });
   $('manual-find').addEventListener('focusout', (e) => {
     if (e.relatedTarget && !$('manual-find').contains(e.relatedTarget)) close();
