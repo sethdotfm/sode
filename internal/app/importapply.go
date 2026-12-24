@@ -179,7 +179,12 @@ func (a *App) serveImportApply(w http.ResponseWriter, r *http.Request) {
 		apiFail(w, http.StatusConflict, "refused", err.Error())
 		return
 	}
-	apiJSON(w, res)
+	// The page writes This browser itself, with the references and filters as the person's choices moved them.
+	out := restoreResult{importResult: res}
+	if c := res.Plan.Categories[catBrowser]; c != nil && len(c.Items) > 0 {
+		out.Browser = b.Browser
+	}
+	apiJSON(w, out)
 }
 
 // writeImport commits the plan, then writes the stores outside the config. more, when set, also runs in the
