@@ -193,6 +193,9 @@ func (a *App) writeImport(p *importPlanner, act Actor, mode string, live config.
 	after := followUp{Owners: p.removedOwners()}
 	if slices.Contains(p.written, "users") {
 		after.Users = usersFollowUp(live.Users, p.next.Users)
+		if err := a.freeNames(live.Users, p.next.Users); err != nil {
+			return importResult{}, err
+		}
 	}
 	end := a.followUps.begin(after)
 	if len(p.written) > 0 || more != nil {
@@ -211,7 +214,7 @@ func (a *App) writeImport(p *importPlanner, act Actor, mode string, live config.
 			return nil
 		}, commitOpts{})
 		if err != nil {
-			end(false)
+			end(followUp{})
 			return importResult{}, err
 		}
 	}
@@ -221,8 +224,8 @@ func (a *App) writeImport(p *importPlanner, act Actor, mode string, live config.
 	a.writeImportArtwork(p, failed)
 	a.writeImportPanels(p, failed)
 	a.writeImportPanelExtras(p, failed)
-	left := a.follow(after, live.Users, now.Users)
-	end(len(left) > 0)
+	left, rest := a.follow(after, live.Users, now.Users)
+	end(rest)
 	unfinished := unfinishedText(left, false)
 	if len(failed) == 0 {
 		failed = nil

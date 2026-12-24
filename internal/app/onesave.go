@@ -301,6 +301,9 @@ func (a *App) saveSettingsFields(c *client, edits map[string]fieldEdit, ap *conf
 			after.Routers = append(after.Routers, uid)
 		}
 	}
+	if err := a.freeNames(live.Users, next.Users); err != nil {
+		return nil, nil, "", err
+	}
 	end := a.followUps.begin(after)
 	err = a.commit(func(cur *config.Config) error {
 		for _, key := range removesLast(keep) {
@@ -325,7 +328,7 @@ func (a *App) saveSettingsFields(c *client, edits map[string]fieldEdit, ap *conf
 		res[key] = r
 	}
 	if err != nil {
-		end(false)
+		end(followUp{})
 		return res, nil, "", err
 	}
 	if slices.Contains(keep, "requireHttps") {
@@ -337,8 +340,8 @@ func (a *App) saveSettingsFields(c *client, edits map[string]fieldEdit, ap *conf
 		f, err := a.swapPanelsField(x, edits, now, true)
 		saved, swapLeft = append(saved, f), err != nil
 	}
-	left := a.follow(after, live.Users, now.Users)
-	end(len(left) > 0)
+	left, rest := a.follow(after, live.Users, now.Users)
+	end(rest)
 	unfinished := unfinishedText(left, swapLeft)
 	a.recordSaveApproved(by, "save", saved, len(criticalEdits(live, now, actor)) > 0, ap, interruptionTexts(stops),
 		presetOfSave(preset, keep), unfinished)
