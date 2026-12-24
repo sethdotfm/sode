@@ -127,10 +127,10 @@ const holdReads = `{ const f = window.fetch; let open = 0, held = null, go = nul
 // restartable gives up and down for a Sode at addr. up starts it. down stops it as cmd/sode stops on a stop signal:
 // Shutdown lets each reply that has started come to its end. An abrupt close cut the body of a reply that was on its
 // way, such as the panel editor's read of names. The page then logged ERR_INCOMPLETE_CHUNKED_ENCODING, which a Sode
-// that stops never gives. Shutdown closes each idle connection at once, so a read that the page sent on one at that
-// moment got ERR_EMPTY_RESPONSE (the panel editor reads the tie lines after it is ready). So down first holds the
-// page's new reads and waits for the open ones (holdReads); the held ones go when no Sode is there. A hijacked socket outlives both, so the page drops its own (keepSockets); its next try finds
-// no Sode.
+// that stops never gives. Shutdown also closes each idle connection at once. A read that the page sent on one at that
+// moment failed with ERR_EMPTY_RESPONSE or ERR_SOCKET_NOT_CONNECTED. So down first holds the page's new reads and
+// waits for the open ones (holdReads). The held ones go when no Sode is there. A hijacked socket outlives both, so the
+// page drops its own (keepSockets); its next try finds no Sode.
 func restartable(t *testing.T, b *tab, a *App, addr string) (up, down func()) {
 	t.Helper()
 	var live *httptest.Server
