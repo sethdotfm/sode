@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -226,5 +227,73 @@ func TestChromePresetsDialogSmallLevels(t *testing.T) {
 	if wall.OffMid > 1 {
 		t.Errorf("a swatch number is %.1f px off the middle", wall.OffMid)
 	}
+	b.check()
+}
+
+// A move to This browser that its storage cannot take leaves the preset with Everyone, and the dialog says so.
+func TestChromePresetsDialogMoveNeedsStorage(t *testing.T) {
+	b, a := presetsDialogApp(t)
+	openPresetsMore(b)
+	b.waitFor("Studio is selected", presetsName+` === 'Studio'`)
+	failStorage(b, "*")
+	b.eval(`(() => {
+		const s = document.getElementById('presets-scope');
+		s.value = 'local';
+		s.dispatchEvent(new Event('change', { bubbles: true }));
+		document.getElementById('presets-save').click();
+		return true;
+	})()`)
+	b.waitFor("the note says it is not saved", presetsNote+`.includes('full or blocked')`)
+	if _, ok := savedPreset(a, "p1"); !ok {
+		t.Fatal("the move removed Studio from Everyone")
+	}
+	failStorage(b, "")
+	b.eval(`document.getElementById('presets-save').click(); true`)
+	b.waitFor("the move lands", presetsNote+` === 'Saved for This browser.'`)
+	if _, ok := savedPreset(a, "p1"); ok {
+		t.Fatal("Studio is still with Everyone after the move")
+	}
+	if n := b.eval(`JSON.parse(localStorage.getItem('sode-presets')).length`); n != float64(1) {
+		t.Fatalf("This browser has %v presets, want 1", n)
+	}
+	b.check()
+}
+
+// failStorage makes each localStorage write of key throw, or of every key with "*". "" lets them all pass again.
+func failStorage(b *tab, key string) {
+	b.t.Helper()
+	b.eval(fmt.Sprintf(`(() => {
+		window.keepSetItem ||= Storage.prototype.setItem;
+		const key = %q;
+		Storage.prototype.setItem = function (k, v) {
+			if (key === '*' || key === k) throw new DOMException('full', 'QuotaExceededError');
+			window.keepSetItem.call(this, k, v);
+		};
+		return true;
+	})()`, key))
+}
+
+// The storage cannot take a Guest's strip order. The note says so after a move in the list, and after a move of the
+// preset to This browser. No control moves.
+func TestChromePresetsDialogOrderNeedsStorage(t *testing.T) {
+	b, _ := presetsDialogApp(t)
+	openPresetsMore(b)
+	b.waitFor("Studio is selected", presetsName+` === 'Studio'`)
+	const spots = `JSON.stringify([...document.querySelectorAll('#presets button, #presets input, #presets select')].filter((x) => x.offsetParent).map((x) => { const r = x.getBoundingClientRect(); return [x.id || x.textContent, r.x, r.y, r.width, r.height].join(' '); }))`
+	const down = `document.getElementById('presets-search').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', code: 'ArrowDown', altKey: true, bubbles: true, cancelable: true })); true`
+	before := b.eval(spots).(string)
+	failStorage(b, "sode-preset-order")
+	b.eval(down)
+	b.waitFor("the move is not saved", presetsNote+`.includes('full or blocked')`)
+	if after := b.eval(spots).(string); after != before {
+		t.Errorf("the note moved a control:\n%s\n%s", before, after)
+	}
+	b.waitFor("Studio is still first", `document.querySelector('#presets-list [role="option"]').dataset.ref === 'global:p1'`)
+	failStorage(b, "")
+	b.eval(down)
+	b.waitFor("a saved order", `!!localStorage.getItem('sode-preset-order')`)
+	failStorage(b, "sode-preset-order")
+	b.eval(`(() => { const s = document.getElementById('presets-scope'); s.value = 'local'; s.dispatchEvent(new Event('change', { bubbles: true })); document.getElementById('presets-save').click(); return true; })()`)
+	b.waitFor("the preset is saved, its place is not", presetsNote+` === 'Saved for This browser. Its place on the Presets strip is not saved.'`)
 	b.check()
 }

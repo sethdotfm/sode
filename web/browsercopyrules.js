@@ -21,6 +21,13 @@ export function copyDoc(values, mePrefs = ME_PREFS) {
   return { prefs, browserOnly, filterSets: values.filterSets || [], presets: values.presets || [] };
 }
 
+// The review sheet's rows, one for each filter set and preset, as This browser holds them. The copy stays in one Sode, so
+// each reference and each filter set keeps its router and its numbers. A row keeps its id too.
+export const copyRows = ({ filterSets, presets }) => [
+  ...filterSets.map((s) => ({ kind: 'filter', name: s.name, id: s.id || '', f: { ...s.f }, choice: '', as: '' })),
+  ...presets.map((p) => ({ kind: 'preset', name: p.name, id: p.id || '', items: p.items, choice: '', as: '' })),
+];
+
 const MOVED = new Set(['import', 'replace', 'both']);
 
 // Skip and Use current did not reach Me, so this browser keeps them. filterSets come back as moves so an active set follows its new name.

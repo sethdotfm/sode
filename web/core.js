@@ -859,10 +859,11 @@ export function search(list, q, n = 8) {
 // box (a routerData UID). Other text searches the names of every router; on a tie, def comes first. keep drops items.
 // An edited label of a pick ("A.23 cam", from "A.23 Cam 1") searches its router for the number and the rest ("23 cam").
 // A prefix or router title before a name (B.cam, B cam, Truck cam) searches that router first, then every router.
-export function boxSearch(kind, text, { def = '', n = 8, keep = () => true } = {}) {
+// For the History search, more(uid) adds items to a router's list, and every makes a bare number search every router.
+export function boxSearch(kind, text, { def = '', n = 8, keep = () => true, more = () => [], every = false } = {}) {
   const q = text.trim().toLowerCase();
   if (!q) return [];
-  const listOf = (rt) => (kind === 'src' ? rt.srcs : rt.dsts).filter(keep);
+  const listOf = (rt) => [...(kind === 'src' ? rt.srcs : rt.dsts), ...more(rt.uid)].filter(keep);
   const lp = labelPrefix(text, prefixes());
   const p = lp ? { ...lp, text: lp.text.toLowerCase() } : prefixOf(text);
   if (lp || typedPrefix(text, prefixes())) {
@@ -882,7 +883,7 @@ export function boxSearch(kind, text, { def = '', n = 8, keep = () => true } = {
     const seen = new Set(first.map((x) => x[1]));
     return best([...first, ...everyRouter(listOf, q, def).filter((x) => !seen.has(x[1]))], n);
   }
-  if (/^\d+$/.test(q) || !many()) return search(listOf(routerData(def)), text, n);
+  if ((/^\d+$/.test(q) && !every) || !many()) return search(listOf(routerData(def)), text, n);
   return best(everyRouter(listOf, q, def), n);
 }
 // The matches of q on every router; def ranks first on a tie.

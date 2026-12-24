@@ -3,6 +3,8 @@ package app
 import (
 	"context"
 	"encoding/base64"
+	"fmt"
+	"net/http"
 	"net/http/httptest"
 	"regexp"
 	"strconv"
@@ -10,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sethdotfm/sode/internal/config"
 	"github.com/sethdotfm/sode/web"
 )
 
@@ -125,6 +128,38 @@ func TestChromeLogDownloadFullLog(t *testing.T) {
 	}
 	if !strings.HasPrefix(string(files["uptime-states.csv"]), "time,state,note\r\n") || !strings.HasPrefix(string(files["uptime-minutes.csv"]), "minute,bad,slow\r\n") {
 		t.Fatalf("files %v", files)
+	}
+	b.check()
+}
+
+// Two routers with other Number offsets: router A shows destination number 5 as 6, and router B shows it as 5. The
+// Destination filter and the file use the number that the row shows.
+func TestChromeLogNumbersOfEachRouter(t *testing.T) {
+	b := startBrowser(t)
+	a := simRoutersApp(t, []string{startSim(t), startSim(t)}, func(c *config.Config) { c.Routers[1].NumberOffset = 0 })
+	srv := seamServer(t, a)
+	ana := userKey(t, a, "Ana")
+	uids := routerUIDs(a)
+	for _, uid := range uids {
+		waitRouterRead(t, a, ana, uid, "DSM1")
+		body := fmt.Sprintf(`{"routes":[{"src":{"router":%[1]q,"n":3},"dst":{"router":%[1]q,"n":5},"levels":[1]}]}`, uid)
+		if rec := apiPost(a, "/api/v1/takes", ana, body, nil); rec.Code != http.StatusOK {
+			t.Fatalf("take: %d %s", rec.Code, rec.Body)
+		}
+	}
+	b.open(srv.URL + "/log?show=connect")
+	const ends = `[...document.querySelectorAll('#log-rows .sode__lbl-n')].map((x) => x.textContent)`
+	b.waitFor("both takes", `(() => { const n = `+ends+`; return n.includes('A.6') && n.includes('B.5'); })()`)
+	b.eval(`(() => { const i = document.getElementById('log-dst'); i.value = '5'; i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`)
+	b.waitFor("only the row that shows 5", `(() => { const n = `+ends+`; return n.includes('B.5') && !n.includes('A.6'); })()`)
+	b.eval(`window.__files = [];
+		const make = URL.createObjectURL;
+		URL.createObjectURL = (blob) => { window.__files.push(blob); return make(blob); };
+		document.getElementById('log-download-rows').click(); true`)
+	b.waitFor("the file", `window.__files.length === 1`)
+	text := b.eval(`window.__files[0].text()`).(string)
+	if lines := strings.Split(strings.TrimSpace(text), "\r\n"); len(lines) != 2 || !strings.Contains(lines[1], ",5,DSM") || !strings.HasSuffix(lines[1], ",B") {
+		t.Fatalf("the file is %q, want the row of router B with destination 5", text)
 	}
 	b.check()
 }

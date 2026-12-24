@@ -202,7 +202,10 @@ export function presetPlan(preset, defaults) {
 // that race.
 function withFollows(plan, follows) {
   const oldest = new Map();
-  for (const f of follows) if (!oldest.has(f.dst) || f.id < oldest.get(f.dst).id) oldest.set(f.dst, f);
+  for (const f of follows) {
+    const key = `${f.router || ''} ${f.dst}`;
+    if (!oldest.has(key) || f.id < oldest.get(key).id) oldest.set(key, f);
+  }
   return oldest.size ? { ...plan, extra: { items: [...oldest.values()].map(undoItem), on: false } } : plan;
 }
 export const restorePlan = (then, at) => ({ verb: 'undo', items: [undoItem(then)], at });

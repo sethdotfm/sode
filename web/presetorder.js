@@ -3,7 +3,7 @@
 // (pure) and presetstriprules.js. The bus event 'presetOrder' says that the strip changed.
 
 import { on, emit } from './core.js';
-import { readJSON, writeJSON } from './store.js';
+import { readJSON, writeJSON, STORAGE_FULL } from './store.js';
 import { profile, profileName, saveProfile } from './profile.js';
 import { myRights, onMyRights } from './editorrights.js';
 import { allowed } from './rightsrules.js';
@@ -18,12 +18,15 @@ export const refOf = (s) => presetRef(s.scope, s.id);
 const refs = () => allPresets().map(refOf);
 export const readOrder = () => cleanOrder(profileName() ? profile().presetOrder : readJSON(LOCAL, []));
 
+// After a preset's own save, when only the order's save failed.
+export const NO_PLACE = 'Its place on the Presets strip is not saved.';
+
 // Saves the whole order, for the user or this browser. Answers { ok, err }.
 function saveOrder(list) {
   if (!profileName()) {
-    writeJSON(LOCAL, list.length ? list : null);
+    const ok = writeJSON(LOCAL, list.length ? list : null);
     emit('presetOrder');
-    return Promise.resolve({ ok: true });
+    return Promise.resolve(ok ? { ok } : { ok, err: STORAGE_FULL });
   }
   // saveProfile holds the new copy at once, so the strip redraws now.
   const done = saveProfile({ presetOrder: list });

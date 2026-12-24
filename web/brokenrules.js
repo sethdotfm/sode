@@ -11,15 +11,19 @@ const same = (a, b) =>
     .trim()
     .toLowerCase();
 
+// A blank router on one of the two is not checked.
+const sameRouter = (a, b) => !a || !b || a === b;
+
 function holds(it, m) {
-  const n = m?.ref?.n;
+  const { n, router } = m?.ref || {};
+  const dstRouter = it.dstRouter || it.router;
   switch (m?.kind) {
     case 'source':
-      return it.src === n;
+      return it.src === n && sameRouter(it.router, router);
     case 'destination':
-      return it.dsts.includes(n);
+      return it.dsts.includes(n) && sameRouter(dstRouter, router);
     case 'level':
-      return it.levels.includes(n);
+      return it.levels.includes(n) && (sameRouter(it.router, router) || sameRouter(dstRouter, router));
     case 'router':
       return (it.router || '') === (m.ref.router || '');
     case 'tie':
@@ -48,13 +52,14 @@ function terms(text) {
   return out;
 }
 
-// A filter set entry (filterstore.js: {f, broken}). offset: numberOffset, since the text holds shown numbers.
-export function filterSetMarks(s, offset) {
+// A filter set entry (filterstore.js: {f, broken}). offsetOf(uid): a router's numberOffset, since the text holds shown
+// numbers.
+export function filterSetMarks(s, offsetOf) {
   const by = { source: terms(s.f?.src), destination: terms(s.f?.dst) };
   const keep = (m) => {
     const t = by[m.kind];
     if (!t) return true;
-    return m.ref.n >= 0 ? t.nums.has(m.ref.n + offset) : t.exact.some((x) => same(x, m.ref.name));
+    return m.ref.n >= 0 ? t.nums.has(m.ref.n + offsetOf(m.ref.router)) : t.exact.some((x) => same(x, m.ref.name));
   };
   return { broken: list(s.broken).filter(keep), moved: [] };
 }
@@ -68,26 +73,27 @@ export function cellStatus(panel, cell) {
 
 // Replace term (filter editor): a Broken number or exact term, offered with the name that a name read found in its place.
 
-const isMarkTerm = (t, m, offset) => !t.not && (m.ref.n >= 0 ? t.kind === 'num' && t.a === m.ref.n + offset : t.kind === 'exact' && same(t.text, m.ref.name));
+const isMarkTerm = (t, m, offsetOf) =>
+  !t.not && (m.ref.n >= 0 ? t.kind === 'num' && t.a === m.ref.n + offsetOf(m.ref.router) : t.kind === 'exact' && same(t.text, m.ref.name));
 
 // The text with the first positive term for mark m replaced by next: digits make a number term, else an exact term.
-export function replaceTerm(text, m, offset, next) {
+export function replaceTerm(text, m, offsetOf, next) {
   const r = parseFilter(String(text ?? ''));
   const v = String(next ?? '').trim();
   if (!r.rules || !v) return text;
-  const i = r.rules.findIndex((t) => isMarkTerm(t, m, offset));
+  const i = r.rules.findIndex((t) => isMarkTerm(t, m, offsetOf));
   if (i < 0) return text;
   r.rules[i] = /^\d+$/.test(v) ? { not: false, kind: 'num', a: Number(v) } : { not: false, kind: 'exact', text: v };
   return filterText(r.rules);
 }
 
 // now: the new name a name read found, or ''.
-export function replaceRows(s, offset) {
+export function replaceRows(s, offsetOf) {
   const rows = [];
-  for (const m of filterSetMarks(s, offset).broken) {
+  for (const m of filterSetMarks(s, offsetOf).broken) {
     const side = SIDE[m.kind];
     if (!side) continue;
-    const t = (parseFilter(String(s.f?.[side] ?? '')).rules || []).find((x) => isMarkTerm(x, m, offset));
+    const t = (parseFilter(String(s.f?.[side] ?? '')).rules || []).find((x) => isMarkTerm(x, m, offsetOf));
     if (t) rows.push({ side, mark: m, term: filterText([t]), now: String(m.now || '') });
   }
   return rows;
@@ -99,7 +105,7 @@ export const countAsks = (role, me) => ({ all: role === 'administrator', mine: !
 export const statusOf = (m) => (m.broken.length ? 'broken' : m.moved.length ? 'moved' : '');
 export const STATUS_TEXT = { broken: 'Broken', moved: 'Name moved' };
 
-export function leftOutLines(marks, offset) {
+export function leftOutLines(marks, offsetOf) {
   return marks.map((m) => {
     const r = m.ref || {};
     const name = String(r.name || '').trim();
@@ -116,7 +122,7 @@ export function leftOutLines(marks, offset) {
       case 'source':
       case 'destination':
         return r.n >= 0
-          ? `${upper(m.kind)} ${r.n + offset}${name ? ` ${name}` : ''}: not on the router now`
+          ? `${upper(m.kind)} ${r.n + offsetOf(r.router)}${name ? ` ${name}` : ''}: not on the router now`
           : `${upper(m.kind)} "${name}": no ${m.kind} has this name now`;
       default:
         return `${upper(String(m.kind || 'part'))}: missing`;
@@ -171,33 +177,37 @@ const at = (map, name, not) => {
   return false;
 };
 
-// names: {src, dst} Maps of number to name. router: the hello's router UID.
+// names: a Map of router UID to {src, dst}, each a Map of number to name. router: the UID of an item that names none.
 export function localPresetMarks(p, names, router) {
   const moved = [];
   const check = (kind, n, stored, r) => {
-    const map = names[SIDE[kind]];
-    const now = map.get(n);
+    const map = names.get(r)?.[SIDE[kind]];
+    const now = map?.get(n);
     if (!stored || now == null || same(now, stored) || !at(map, stored, n)) return;
-    if (!moved.some((m) => m.kind === kind && m.ref.n === n)) moved.push({ kind, ref: { router: r, n, name: stored } });
+    if (!moved.some((m) => m.kind === kind && m.ref.n === n && m.ref.router === r)) moved.push({ kind, ref: { router: r, n, name: stored } });
   };
   for (const it of p.items || []) {
     const r = it.router || router;
-    if (r !== router) continue;
     check('source', it.src, it.srcName, r);
-    for (const d of it.dsts) check('destination', d, it.dstNames?.[d], r);
+    for (const d of it.dsts) check('destination', d, it.dstNames?.[d], it.dstRouter || r);
   }
   return { broken: [], moved };
 }
 
-export function localFilterMarks(s, names, router) {
-  if (s.f?.router && s.f.router !== router) return { broken: [], moved: [] };
+// As the server checks a set (brokencheck.go filterSet): its own router, or every router for a set with none. A router
+// with no names yet proves nothing.
+export function localFilterMarks(s, names) {
+  const uids = s.f?.router ? [s.f.router] : [...names.keys()];
   const broken = [];
   for (const [kind, text] of [
     ['source', s.f?.src],
     ['destination', s.f?.dst],
   ]) {
-    const map = names[SIDE[kind]];
-    for (const name of terms(text).exact) if (!at(map, name, null)) broken.push({ kind, ref: { router, n: -1, name } });
+    const maps = uids.map((uid) => names.get(uid)?.[SIDE[kind]]);
+    if (!maps.length || maps.some((map) => !map?.size)) continue;
+    for (const name of terms(text).exact) {
+      if (!maps.some((map) => at(map, name, null))) broken.push({ kind, ref: { router: uids.length === 1 ? uids[0] : '', n: -1, name } });
+    }
   }
   return { broken, moved: [] };
 }

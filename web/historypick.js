@@ -4,6 +4,7 @@
 import { el, on, emit, S, icon, setTip, showSlot } from './core.js';
 import { histRows } from './history.js';
 import { presetAdd } from './presetadd.js';
+import { isHop } from './tiehistoryrules.js';
 
 // Keys: 'e<id>' (an entry, or a stacked row's newest) and 'f<group>' (a Group: all its entries).
 export function indexRows(rows) {
@@ -25,7 +26,8 @@ export function indexRows(rows) {
   return m;
 }
 
-// Picked keys as routes, oldest first, each entry one time; ok(e): a real source and an existing level.
+// Picked keys as entries, oldest first, each one time; ok(e): a real source and an existing level. A hop entry of a tie
+// take is part of the route of its destination entry, so it is no route here.
 export function pickedEntries(index, keys, withFollows, ok = () => true) {
   const seen = new Map();
   for (const k of keys) {
@@ -34,10 +36,7 @@ export function pickedEntries(index, keys, withFollows, ok = () => true) {
     for (const e of x.entries) seen.set(e.id, e);
     if (withFollows) for (const e of x.follows) seen.set(e.id, e);
   }
-  return [...seen.values()]
-    .filter((e) => e.dst >= 0 && ok(e))
-    .sort((a, b) => a.id - b.id)
-    .map((e) => ({ src: e.src, dst: e.dst, levels: [...e.levels] }));
+  return [...seen.values()].filter((e) => e.dst >= 0 && !isHop(e) && ok(e)).sort((a, b) => a.id - b.id);
 }
 
 const plural = (n) => `${n} route${n === 1 ? '' : 's'}`;

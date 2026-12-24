@@ -65,7 +65,7 @@ test('the reason and result columns use the words of the page heads', () => {
 });
 
 test('a router message row', () => {
-  const text = logCSV([connect], { off: 1, level: (n) => (n === 1 ? 'Video' : '') });
+  const text = logCSV([connect], { off: () => 1, level: (n) => (n === 1 ? 'Video' : '') });
   assert.equal(lines(text)[1], "2026-11-19T10:00:02Z,2,Connect,0x02,Video,0,4,'=SUM(A1),5,CAM 5,Take,10.0.0.5,ack,1,,,1.5,02 00");
   assert.ok(text.endsWith('\r\n'));
 });
@@ -79,10 +79,22 @@ test('a row that an assistant caused says so', () => {
 
 test('a row names the level of its own router', () => {
   const level = (n, uid) => (uid === 'bbb' ? `B${n}` : `A${n}`);
-  const cells = lines(logCSV([connect, { ...connect, router: 'bbb' }], { off: 1, level }));
+  const cells = lines(logCSV([connect, { ...connect, router: 'bbb' }], { off: () => 1, level }));
   assert.deepEqual(
     cells.slice(1, 3).map((l) => l.split(',')[4]),
     ['A1', 'B1'],
+  );
+});
+
+test('a row has the numbers of its own router', () => {
+  const off = (uid) => (uid === 'bbb' ? 0 : 1);
+  const cells = lines(logCSV([connect, { ...connect, router: 'bbb' }], { off })).map((l) => l.split(','));
+  assert.deepEqual(
+    [cells[1], cells[2]].map((c) => [c[6], c[8]]),
+    [
+      ['4', '5'],
+      ['3', '4'],
+    ],
   );
 });
 

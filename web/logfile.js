@@ -61,9 +61,9 @@ function noteText(e) {
   return out.join('\n');
 }
 
-// opts: off is the numberOffset; level(ui, uid) gives a level's label on the row's router.
-function logCells(e, { off = 0, level = () => '' }) {
-  const num = (n) => (n >= 0 ? n + off : '');
+// opts: off(uid) gives the numberOffset and level(ui, uid) a level's label, each of the row's router.
+function logCells(e, { off = () => 0, level = () => '' }) {
+  const num = (n) => (n >= 0 ? n + off(e.router || '') : '');
   const event = EVENT_KINDS.has(e.kind);
   return [
     e.time,
