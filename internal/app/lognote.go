@@ -42,7 +42,8 @@ const triesLogged = 20
 
 // refusedTry writes the row of a refused sign-in or Step in. Past triesLogged it only counts, and writeMoreTries gives
 // the count when the minute ends.
-func (a *App) refusedTry(c *client, by, why, note string, err error) {
+// user is the typed name.
+func (a *App) refusedTry(c *client, by, why, user, note string, err error) {
 	now := time.Now()
 	s := &a.apiS
 	s.mu.Lock()
@@ -64,6 +65,9 @@ func (a *App) refusedTry(c *client, by, why, note string, err error) {
 	}
 	f.n++
 	own := f.n <= triesLogged
+	if u, ok := a.r().cfg.FindUserByName(user); ok && !own && !slices.Contains(f.users, u.Name) {
+		f.users = append(f.users, u.Name)
+	}
 	s.mu.Unlock()
 	if own {
 		a.commandBy(by, why, "refused", note, err)
@@ -72,7 +76,11 @@ func (a *App) refusedTry(c *client, by, why, note string, err error) {
 
 func (a *App) writeMoreTries(ip string, f *authFail) {
 	if n := f.n - triesLogged; n > 0 {
-		a.commandBy(ip, "userSignIn", "refused", fmt.Sprintf("%d more refused sign-in %s in a minute", n, plural(n, "try", "tries")), nil)
+		note := fmt.Sprintf("%d more refused sign-in %s in a minute", n, plural(n, "try", "tries"))
+		if len(f.users) > 0 {
+			note += ", for " + strings.Join(f.users, ", ")
+		}
+		a.commandBy(ip, "userSignIn", "refused", note, nil)
 	}
 }
 

@@ -27,6 +27,7 @@ var userKeyScopes = slices.DeleteFunc(slices.Clone(config.AllScopes), func(s str
 type authFail struct {
 	start time.Time
 	n     int
+	users []string // refusedTry only: the users of the tries with no row of their own
 }
 
 type rateWin struct {

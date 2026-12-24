@@ -37,7 +37,7 @@ func (a *App) serveStepIn(c *client, m *inMsg) {
 	before, note := c.who(), "as "+typedUser(a.r().cfg, m.User)
 	err := a.StepIn(c, m.User, m.Pin)
 	if err != nil {
-		a.refusedTry(c, before, "stepIn", note, err)
+		a.refusedTry(c, before, "stepIn", m.User, note, err)
 	} else {
 		a.commandBy(c.who(), "stepIn", "ok", "browser of "+a.browserOf(c), nil)
 	}

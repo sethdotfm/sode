@@ -158,7 +158,9 @@ func TestRefusedSignInRowsAreCappedPerAddress(t *testing.T) {
 	registerAll(a, c)
 	registerAll(a, d)
 	for i := range triesLogged + 5 {
-		if i%2 == 0 {
+		if i == triesLogged+1 || i == triesLogged+3 {
+			a.serveUserUnlock(c, &inMsg{User: "ana", Pin: "9999"})
+		} else if i%2 == 0 {
 			a.serveUserUnlock(c, &inMsg{User: "nobody", Pin: "9999"})
 		} else {
 			a.serveStepIn(c, &inMsg{User: "nobody", Pin: "9999"})
@@ -186,7 +188,7 @@ func TestRefusedSignInRowsAreCappedPerAddress(t *testing.T) {
 	if tries["10.0.0.1"] != triesLogged || tries["10.0.0.2"] != 1 {
 		t.Fatalf("rows per address %v, want %d and 1", tries, triesLogged)
 	}
-	if len(more) != 1 || more[0] != "10.0.0.1: 5 more refused sign-in tries in a minute" {
+	if len(more) != 1 || more[0] != "10.0.0.1: 5 more refused sign-in tries in a minute, for Ana" {
 		t.Fatalf("count rows %q", more)
 	}
 }
