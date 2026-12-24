@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"github.com/sethdotfm/sode/internal/swp08"
 )
 
@@ -286,5 +287,51 @@ func TestTakeRefusesTwoSourcesForOneDestination(t *testing.T) {
 	}
 	if rs = takeResults(t, a, c, []routeReq{item(3, 7, 1), item(4, 8, 2), item(5, 7, 1)}); len(rs) != 3 || !rs[0].OK || !rs[1].OK || !rs[2].OK {
 		t.Errorf("a take with no conflict %+v", rs)
+	}
+}
+
+// Only a real Undo can put two sources on one destination level: its entries hold both. The tag alone, which a browser
+// writes, does not.
+func TestOnlyARealUndoHasTwoSources(t *testing.T) {
+	a, fa, fb, key := tieApp(t, nil)
+	uid := a.r().cfg.Routers[0].UID
+	log := connectLog(fa, fb)
+	c := pageClient(a)
+	entry := func(src, before int) *int {
+		e := &logstore.Entry{Src: src, Dst: 21, Levels: []int{1}, Prev: [][2]int{{1, before}}, OK: true, Router: uid, Ext: true}
+		a.record(e)
+		return &e.ID
+	}
+	first, second, none := entry(9, 7), entry(7, 8), 9999
+	pair := func(u1, u2 *int) []routeReq {
+		return []routeReq{{ID: 1, Src: 7, Dst: 21, Levels: []int{1}, Undo: u1, Router: uid}, {ID: 2, Src: 8, Dst: 21, Levels: []int{1}, Undo: u2, Router: uid}}
+	}
+	for name, items := range map[string][]routeReq{"no such entry": pair(&none, &none), "another source": pair(second, first)} {
+		rs := takeResults(t, a, c, items)
+		if len(rs) != 2 || rs[0].OK || rs[1].OK || !strings.Contains(rs[0].Err, "two sources") || !strings.Contains(rs[0].Err, "redo only one") {
+			t.Errorf("%s: %+v", name, rs)
+		}
+	}
+	if got := log(); len(got) != 0 {
+		t.Fatalf("connects %v", got)
+	}
+	if rs := takeResults(t, a, c, pair(first, second)); len(rs) != 2 || !rs[0].OK || !rs[1].OK {
+		t.Errorf("a real Undo: %+v", rs)
+	}
+	if rec := apiSend(a, "POST", fmt.Sprintf("/api/v1/history/%d/undo", *second), key, ""); rec.Code != http.StatusOK {
+		t.Errorf("API Undo: %d %s", rec.Code, rec.Body)
+	}
+}
+
+// Rights come before the two-sources check, as on the page.
+func TestAPITwoSourcesAfterRights(t *testing.T) {
+	a, fa, fb, key := tieApp(t, func(c *config.Config) {
+		c.APIClients[0].Rights.Dsts = &[]config.Ref{{Router: "b2b2b2b2", N: 1}}
+	})
+	log := connectLog(fa, fb)
+	rec := apiPost(a, "/api/v1/takes", key, `{"routes":[`+plainB(7, 21)+","+plainB(8, 21)+`]}`, nil)
+	wantErr(t, rec, http.StatusForbidden, "outside_rights")
+	if got := log(); len(got) != 0 {
+		t.Fatalf("connects %v", got)
 	}
 }

@@ -594,7 +594,7 @@ paths:
         the upstream destination of each tie line from its router and compares each tie line with
         `expect`. With `affected`, it also compares the Affected destinations of the path. A tie line
         that moved, or an Affected destination that the caller did not see, gives 409
-        `tie_line_changed`. So does a tie line that someone edited or removed while the take waited. Nothing goes to a router then. Its `routes` gives the path of each
+        `tie_line_changed`. So does a tie line that someone edited or removed while the take waited, or added on a destination of the take. Nothing goes to a router then. Its `routes` gives the path of each
         route across routers as it is now, with `changed` and `newAffected`. After the locks, Sode
         plans the take again from what it read. Thus a tie line that changed during the wait
         cannot make Sode skip a hop.
@@ -2736,7 +2736,7 @@ components:
               router: { type: string, description: "The UID of the router of the upstream destination" }
               dst: { type: integer, description: "The upstream destination of the tie line" }
               ok: { type: boolean }
-              error: { type: string }
+              error: { type: string, description: "Why it failed. With `ok` true, Sode could not save its record of the Protect on disk" }
               entry: { type: integer, description: "The History entry of the Protect, in the Group of the take" }
               still: { type: array, items: { type: integer }, description: "After a failure, the levels that Sode still holds" }
         skippedLevels: { type: array, items: { type: integer }, description: Undo only }
@@ -3430,7 +3430,7 @@ components:
               name: { type: string }
               from: { type: object, properties: { router: { type: string }, n: { type: integer } } }
               to: { type: object, properties: { router: { type: string }, n: { type: integer } } }
-        changed: { type: array, items: { $ref: "#/components/schemas/TieRef" }, description: "409 tie_line_changed only: each tie line that does not carry the source in expect" }
+        changed: { type: array, items: { $ref: "#/components/schemas/TieRef" }, description: "409 tie_line_changed only: each tie line that does not carry the source in expect, or that someone edited, removed or added during the wait" }
         newAffected: { type: array, items: { $ref: "#/components/schemas/TieEnd" }, description: "409 tie_line_changed only: each Affected destination that is not in affected" }
     RouteEnd:
       description: |

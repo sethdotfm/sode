@@ -189,7 +189,7 @@ Rights checks compare the router and the number of each reference. A right for s
    - A null expected source and an expected source that is not there both mean nothing routed.
    - An API caller that sends no Affected destinations gets no compare of them.
    - Sode compares only the Affected destinations that the caller can see. The caller cannot name the others.
-   - A tie line that someone edited or removed while the take waited for its lock is a change, whatever it carries.
+   - A tie line that someone edited or removed while the take waited for its lock is a change, whatever it carries. So is a tie line that someone added in that time on a destination of the take.
 
 ### Order and failures
 
@@ -207,7 +207,7 @@ Rights checks compare the router and the number of each reference. A right for s
 
 1. A user with the Protect right can press P or the shield button on a hop. Sode then protects the upstream destination of that tie line.
 2. Sode refuses its own take to a destination that it Protected. So Sode sets the Protect after every hop confirmed, and only then.
-3. The Protect is its own entry in the same History Group. If the Protect fails, the take stays a success, and the Protect entry shows the failure with its `Still` levels.
+3. The Protect is its own entry in the same History Group. If the Protect fails, the take stays a success, and the Protect entry shows the failure with its `Still` levels. If the Protect worked but Sode could not save its record on disk, `protects` has `ok` true with an `error`, and the page says "Protect not saved".
 4. A Protected tie line shows who set it and when. It is grey and a user cannot choose it.
 5. A Protected tie line that already carries the wanted source stays available for the downstream hop, since Sode sends nothing upstream.
 6. A user frees the Protect with Free Protect, as for any destination.

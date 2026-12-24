@@ -270,9 +270,6 @@ func (a *App) apiTakeRoutes(w http.ResponseWriter, r *http.Request, cl *apiCtx) 
 			p.Items = append(p.Items, routeReq{Src: ro.Src.N, Dst: ro.Dst.N, Levels: ls, Router: u.uid()})
 		}
 		if len(ties) == 0 && !bare {
-			if msg := twoSources(rt, p.Items); msg != "" {
-				return nil, problem(http.StatusConflict, "conflict", "%s", msg)
-			}
 			return p, nil
 		}
 		// Rights cover the typed ends only, and come first, so a caller learns no path for ends that it must not patch.
@@ -503,6 +500,11 @@ func (a *App) apiTakeExec(w http.ResponseWriter, cl *apiCtx, body []byte, build 
 	// Rights first, so a refused take holds no slot and logs no `sent` row.
 	if msg := a.rightsPass(rt, c, plan.Items); msg != "" {
 		return problem(http.StatusForbidden, "outside_rights", "%s", msg).answer(), true
+	}
+	// planTieTake checks the routes of a tie take.
+	if msg := twoSources(rt, plan.Items, a.undoMatches); msg != "" {
+		a.takeEvent(cl, why, "refused", "conflict", errors.New(msg))
+		return problem(http.StatusConflict, "conflict", "%s", msg).answer(), true
 	}
 	// A page's tieTake is a page take: the take cap is for API callers.
 	if cl.page == nil {

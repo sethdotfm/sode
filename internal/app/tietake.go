@@ -203,7 +203,7 @@ func (a *App) planTieTake(rt *runtime, v apiView, routes []tieRoute, ties map[in
 				lasts = append(lasts, tr.steps[n-1].req)
 			}
 		}
-		if msg := twoSources(rt, lasts); msg != "" {
+		if msg := twoSources(rt, lasts, nil); msg != "" {
 			return problem(http.StatusConflict, "conflict", "%s", msg)
 		}
 		return nil

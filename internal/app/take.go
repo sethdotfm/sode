@@ -48,8 +48,9 @@ const bigTake = 6
 
 // take is the one entry point for every take from a page (browser plan, Undo, Redo, Retry, presets). Results go
 // to the socket of page pc. It returns the refusal when the rights of the caller do not cover every route, or when two
-// routes conflict (twoSources). Nothing ran then. A Retry of a tie take runs as the API Retry does (pageTieRetry), and a put-back keeps only the levels
-// that its hop changed (putBackLevels). The Undo of a tie take is judged again at send (tieUndoesHold).
+// routes conflict (twoSources). Nothing ran then. A Retry of a tie take runs as the API Retry does (pageTieRetry), and
+// a put-back keeps only the levels that its hop changed (putBackLevels). The Undo of a tie take is judged again at send
+// (tieUndoesHold).
 func (a *App) take(pc *client, items []routeReq) (refused string) {
 	c := a.pageCaller(pc)
 	items = a.routersOfTake(c, items)
@@ -76,16 +77,17 @@ func (a *App) take(pc *client, items []routeReq) (refused string) {
 }
 
 // twoSources says which destination level gets two sources from items, or "". The router would keep one of them, so one
-// Result and its History entry would be false. An Undo does not count: Undo all of an External burst can hold two
-// entries of one destination. Each item names its router.
-func twoSources(rt *runtime, items []routeReq) string {
+// Result and its History entry would be false. skip (nil is none) leaves out an item. A take that can hold an Undo gives
+// undoMatches: Undo all of an External burst can hold two entries of one destination. The undo tag comes from the
+// browser, so the tag alone earns nothing. Each item names its router.
+func twoSources(rt *runtime, items []routeReq, skip func(routeReq) bool) string {
 	type at struct {
 		router     string
 		dst, level int
 	}
 	srcs := map[at]int{}
 	for _, it := range items {
-		if it.Undo != nil {
+		if skip != nil && skip(it) {
 			continue
 		}
 		lv := rt.levelsOf(it.Router)
@@ -98,7 +100,7 @@ func twoSources(rt *runtime, items []routeReq) string {
 				if len(rt.cfg.RouterUIDs()) > 1 && lv.rc.Prefix != "" {
 					num = lv.rc.Prefix + "." + num
 				}
-				return fmt.Sprintf("this take has two sources for destination %s on level %s; nothing was sent", num, lv.label(l))
+				return fmt.Sprintf("this take has two sources for destination %s on level %s; nothing was sent. Give it one source. To redo a History Group, redo only one of its entries for that destination", num, lv.label(l))
 			}
 			srcs[k] = it.Src
 		}
@@ -108,7 +110,7 @@ func twoSources(rt *runtime, items []routeReq) string {
 
 // oneSourcePass refuses a page's take when twoSources finds a conflict, as rightsPass does.
 func (a *App) oneSourcePass(r *runtime, c *caller, items []routeReq) string {
-	msg := twoSources(r, items)
+	msg := twoSources(r, items, a.undoMatches)
 	if msg == "" {
 		return ""
 	}
