@@ -12,6 +12,7 @@ import {
   startTake,
   startInstant,
   finishTake,
+  RESULT_MS,
   failTake,
   pressUndo,
   finishUndo,
@@ -76,6 +77,7 @@ export function buttonsBody(ctx, first) {
   let presets = {};
   // The take this instance's Undo cell would undo (GET /panels/<id>/undo), asked for only while a Page has the cell.
   let undoNext;
+  let resultTimer = 0;
   let undoCells = hasUndo(panel);
   // A take across routers that waits for its second Take (askTies): the staged routes it was asked for, and its plan.
   let tieAsk = null; // { key, plan }
@@ -163,6 +165,9 @@ export function buttonsBody(ctx, first) {
       // Read st after the await: presses made while the POST is out change it.
       const reply = await ctx.post(path, body);
       st = finish(st, reply || {}, Date.now());
+      // The page paints each second, so the Result would go up to a second late.
+      clearTimeout(resultTimer);
+      resultTimer = setTimeout(render, RESULT_MS + 20);
       // History moved, so the old answer names an older take; Undo greys until askUndo answers.
       undoNext = undefined;
     } catch (e) {
@@ -272,6 +277,7 @@ export function buttonsBody(ctx, first) {
     },
     stop() {
       stopped = true;
+      clearTimeout(resultTimer);
       clearTimeout(holdTimer);
       stopLayout();
       bars?.stop();

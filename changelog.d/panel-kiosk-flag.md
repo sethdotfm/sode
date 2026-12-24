@@ -1,0 +1,1 @@
+- Changed: Kiosk mode on a panel is a flag in the address (`#kiosk=1`), and Escape does not leave it. The Kiosk button adds the flag, and a reload keeps it. To leave, remove `kiosk=1` from the address, or set the panel's Kiosk mode off.

@@ -23,7 +23,7 @@ test('Enter on a focused control is that control’s', () => {
   assert.equal(gridKeyAction(key('Enter'), ctx({ inControl: true })), null);
 });
 
-test('Esc drops picks first, then staged routes, and only while either exists, so Kiosk mode gets Esc otherwise', () => {
+test('Esc drops picks first, then staged routes, and only while either exists, so the Grid popup gets Esc otherwise', () => {
   assert.equal(gridKeyAction(key('Escape'), ctx({ picks: 2 })), 'unpick');
   assert.equal(gridKeyAction(key('Escape'), ctx({ picks: 2, staged: 0 })), 'unpick');
   assert.equal(gridKeyAction(key('Escape'), ctx()), 'drop');
@@ -169,7 +169,7 @@ test('Esc steps out of a search: the box leaves to the grid, the next Esc clears
   assert.equal(gridKeyAction(code('Escape'), ctx({ finding: true, staged: 0 })), 'unfind');
   assert.equal(gridKeyAction(code('Escape'), ctx({ finding: true, line: true })), 'unline');
   assert.equal(gridKeyAction(code('Escape'), ctx({ finding: true, inControl: true, inField: true })), 'leave');
-  // Nothing left: the Grid popup or Kiosk mode gets Esc and closes.
+  // Nothing left: the Grid popup gets Esc and closes.
   assert.equal(gridKeyAction(code('Escape'), ctx({ finding: false, staged: 0 })), null);
 });
 

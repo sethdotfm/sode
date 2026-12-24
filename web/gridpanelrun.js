@@ -825,7 +825,7 @@ export function gridBody(ctx, first) {
     } else if (act === 'nextMatch') findStep(stepBox(find), 1);
     else if (act === 'prevMatch') findStep(stepBox(find), -1);
   };
-  // Capture, so the grid's Esc is handled before Kiosk mode's own (panelfull.js).
+  // Capture, so the grid's keys come before the page's own handlers.
   document.addEventListener('keydown', onKey, true);
   // The Live Editor moves the picks and the cursor to names after it edits its lists, and places its Smart menu at the
   // cursor's name.

@@ -8,7 +8,7 @@ import { paintOffline, waitForSode } from './panelwait.js';
 import { startKeepalive, announceKeyless } from './panelkeepalive.js';
 import { withKey, guardFetch } from './sessionkeyrules.js';
 import { fromPanel } from './panelwatchrules.js';
-import { keyFromHash, kioskOf, openFailText, sessionNote, offlineOf } from './panelrules.js';
+import { keyFromHash, openFailText, sessionNote, offlineOf } from './panelrules.js';
 import { setupFromHash, pollFail, publicFetch, withoutKey } from './panelkeyrules.js';
 import { exchangeSetup, storedKey, forgetKey, askPublic, askPublicAtOpen, keepLinkKey, followAssign, markBack } from './panelsetup.js';
 import { backWaitMs } from './panelbackrules.js';
@@ -222,7 +222,7 @@ function lookApplier(ui, embedded) {
   return (p) => {
     const look = lookOf(p.settings || {});
     if (!embedded) {
-      chrome.show(kioskOf(location.hash, p), look.titleBar, isGridPanel(p));
+      chrome.show(p, look.titleBar, isGridPanel(p));
       document.title = p.name;
       root.toggleAttribute('data-sode-landscape', look.landscape);
     }

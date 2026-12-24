@@ -27,39 +27,106 @@ body {
   flex-wrap: wrap;
   gap: var(--bl-space-4);
 }
-/* lock.css fixes the Lock bar top left, over the page, so it adds no height. It sits beside the header row (bar bottom
-   = the page's top padding plus one control), never over the grid: the header clears its width (--sode-who-w, set by
-   lockchip.js). Keep in step with .sode-lock__who and its bar; a kiosk hides it. */
-[data-sode-chip]:not([data-layout="phone"], [data-sode-kiosk]) .sode-panels__head:not(.sode-bar) {
+/* On a Grid panel lock.css fixes the Lock bar top left, over the page, so its header clears the bar's width (--sode-who-w,
+   set by lockchip.js). A Buttons panel holds the bar in its header (below); a kiosk hides it.
+   :where, so gridpanel.css can override it. */
+[data-sode-chip]:not([data-layout="phone"], [data-sode-kiosk]) :where(.sode-panels:has(.sode-gridpanel)) .sode-panels__head:not(.sode-bar) {
   padding-inline-start: calc(var(--sode-who-w, 0px) + var(--bl-space-4));
 }
-/* A Buttons panel page pads its header only by what the chip covers, so the title starts on the grid's edge when the
-   chip is outside the page's column. --sode-panel-x is the left of the page's content: the centred --sode-page-w column plus
-   its padding, or the Full width padding. The chip's right edge is its left (lock.css) plus --sode-who-w. */
+/* --sode-panel-x is the left of a Buttons panel page's content: the centred --sode-page-w column plus its padding, or the
+   Full width padding. */
 .sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) {
   --sode-panel-x: max(var(--bl-space-8), (100vw - var(--sode-page-w)) / 2 + var(--bl-space-8));
 }
 .sode-panels--full:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) {
   --sode-panel-x: var(--bl-space-3);
 }
-[data-sode-chip]:not([data-layout="phone"], [data-sode-kiosk]) .sode-panels:not(:has(.sode-gridpanel)) > .sode-panels__head:not(.sode-bar) {
-  --sode-head-start: max(0px, var(--bl-space-5) + var(--sode-who-w, 0px) + var(--bl-space-4) - var(--sode-panel-x));
-}
-/* The header row has the chip's top and height, so the title is on the chip's centre line (lock.css .sode-lock__who). */
 :root:not([data-layout="phone"]) .sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) {
   padding-top: calc(var(--bl-space-4) + var(--sode-down-h, 0px));
 }
-:root:not([data-layout="phone"]) .sode-panels:not(:has(.sode-gridpanel)) > .sode-panels__head:not(.sode-bar) {
-  min-height: calc(var(--bl-control-h-sm) + var(--bl-space-2) * 2);
-}
-/* A Buttons panel page's header spans the window from its top, as the page header of the other pages does (bar.css),
-   with the Lock bar inside it. Its content keeps its place: the margins take the box out to the window and the padding
-   adds the same back. */
+/* A Buttons panel page's header spans the window from its top, arranged as Home's header (bar.css): the Panels link and
+   the Lock bar at the left, the buttons at the right. Its names are in the middle of the window. The margins take the box
+   out to the window. */
 :root:not([data-layout="phone"]) .sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) > .sode-panels__head:not(.sode-bar) {
+  gap: var(--bl-space-3);
   margin: calc(-1 * var(--bl-space-4)) calc(-1 * var(--sode-panel-x)) 0;
-  min-height: calc(var(--bl-control-h-sm) + var(--bl-space-2) * 2 + var(--bl-space-4));
-  padding-inline: calc(var(--sode-panel-x) + var(--sode-head-start, var(--bl-space-5))) calc(var(--sode-panel-x) + var(--sode-head-end, var(--bl-space-5)));
-  padding-top: calc(var(--bl-space-2) + var(--bl-space-4));
+  padding-inline: var(--bl-space-5);
+}
+.sode-panels__head--chip > :is(.sode-panels__title, .sode-panels__home) {
+  margin: 0;
+}
+/* The Lock bar is in the row after the Panels link (lock.js dockChip). It and the spacer take the free width in equal
+   parts, and its basis is what the right end has more than the left: two buttons and their gaps. So the names are
+   centered, and a sign-in, a sign-out or a longer user name moves nothing: the user name is cut. The empty box keeps the
+   place under a Lock, and so does a Lock bar that does not show. */
+.sode-panels__head--chip > :is(.sode-lock__who, .sode-bar__chip-room) {
+  flex: 1 1 calc((var(--bl-icon-btn-w) + var(--bl-space-3)) * 2);
+  min-width: 8rem;
+}
+.sode-panels__head--chip:has(> #panel-screen[hidden]) > :is(.sode-lock__who, .sode-bar__chip-room) {
+  flex-basis: calc(var(--bl-icon-btn-w) + var(--bl-space-3));
+}
+.sode-panels__head--chip > .sode-panels__spacer {
+  flex: 1 1 0;
+}
+.sode-panels__head--chip > .sode-lock__who {
+  inset: auto;
+  max-width: none;
+  position: relative;
+}
+:root:not([data-layout="phone"]) .sode-panels__head--chip > .sode-lock__who[hidden] {
+  display: flex;
+  visibility: hidden;
+}
+.sode-panels__head--chip .sode-lock__who-bar {
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+}
+.sode-panels__head--chip .sode-lock__who-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* What each name in a Buttons panel's header is. Not on a phone or in a narrow window, where the names need the room. */
+.sode-panels__tag {
+  display: none;
+}
+#panel-instance:not([hidden]):has(> .sode-panels__device-name) {
+  align-items: center;
+  display: flex;
+}
+.sode-panels__device-name {
+  cursor: pointer;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A word's space is between a tag and its name, as in "Signed in as", and one wide gap is between the pairs and at each
+   side of them. The empty edges of the Rename button are taken out, so the gaps that show are even. */
+@media (min-width: 720px) {
+  :root:not([data-layout="phone"]) .sode-panels__head[data-sode-named] > .sode-panels__tag:not(:has(+ [hidden])) {
+    display: block;
+    flex: none;
+    margin-inline: calc(var(--bl-space-9) - var(--bl-space-3)) calc(var(--bl-space-2) - var(--bl-space-3));
+    white-space: nowrap;
+  }
+  :root:not([data-layout="phone"]) .sode-panels__head[data-sode-named] > .sode-panels__spacer {
+    margin-inline-start: calc(var(--bl-space-9) - var(--bl-space-3));
+  }
+  :root:not([data-layout="phone"]) .sode-panels__head[data-sode-named] > .sode-panels__title {
+    padding: 0;
+  }
+  /* The name cuts itself, so the box does not cut the button's focus ring. */
+  :root:not([data-layout="phone"]) .sode-panels__head[data-sode-named] > #panel-instance:has(> .sode-panels__device-name) {
+    overflow: visible;
+  }
+  /* The icon's empty edges in its square button. */
+  :root:not([data-layout="phone"]) .sode-panels__head[data-sode-named] > #panel-instance > button {
+    margin-inline: calc(var(--bl-space-2) - (var(--bl-icon-btn-w) - var(--bl-icon-size-sm)) / 2) calc((var(--bl-icon-size-sm) - var(--bl-icon-btn-w)) / 2);
+  }
 }
 /* A narrower desktop window has no room for one row, so its header wraps and cuts nothing (WCAG 1.4.10). */
 @media (min-width: 720px) {
@@ -73,9 +140,9 @@ body {
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  /* The user name has one width on a panel page, also with nobody signed in, so a sign-in or a sign-out moves nothing in
-     the header beside the Lock bar. */
-  :root:not([data-layout="phone"]) body:has(> .sode-panels:not(.sode-ov, .sode-ed)) .sode-lock__who-name {
+  /* The user name has one width on a Grid panel page, also with nobody signed in, so a sign-in or a sign-out moves nothing
+     in the header beside the Lock bar. */
+  :root:not([data-layout="phone"]) body:has(> .sode-panels .sode-gridpanel) .sode-lock__who-name {
     display: block;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -290,11 +357,6 @@ body {
   margin-inline: auto;
   max-width: calc((100dvh - var(--sode-panel-chrome, 6rem)) * var(--sode-cols) / var(--sode-rows));
 }
-/* The header's buttons end where that grid ends: the header keeps the room the centred grid leaves at the right.
-   panelview.js puts --sode-cols and --sode-rows on the page as well. */
-:root:not([data-layout="phone"]) .sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) > .sode-panels__head:not(.sode-bar) {
-  --sode-head-end: max(0px, (100% - min(100%, (100dvh - var(--sode-panel-chrome, 6rem)) * var(--sode-cols, 1) / var(--sode-rows, 1))) / 2);
-}
 .sode-panel__cell {
   flex-direction: column;
   gap: var(--bl-space-1);
@@ -317,11 +379,38 @@ body {
   position: absolute;
   white-space: nowrap;
 }
+/* The check of a change that landed (panelview.js showLanded): it draws itself in the corner, stays RESULT_MS and fades. A
+   destination's Result is the same mark (paintResult). The
+   path is about 23 units long, and the negative offset draws it from its left end. At the bottom when Icon B's badge has
+   the top corner. */
 .sode-panel__mark {
-  inset-block-end: var(--bl-space-2);
-  inset-inline: 0;
-  margin-inline: auto;
+  height: clamp(1rem, 15cqi, 2.25rem);
+  inset-block-start: var(--bl-space-2);
+  inset-inline-end: var(--bl-space-2);
+  opacity: 0;
+  pointer-events: none;
   position: absolute;
+  stroke-dasharray: 23;
+  stroke-dashoffset: -23;
+  stroke-width: 2.5;
+  transform: scale(0.8);
+  transition:
+    opacity var(--bl-motion-exit) var(--bl-ease),
+    transform var(--bl-motion-exit) var(--bl-ease),
+    stroke-dashoffset 0s var(--bl-motion-exit);
+  width: clamp(1rem, 15cqi, 2.25rem);
+}
+.sode-panel__cell[data-landed] > .sode-panel__mark {
+  opacity: 1;
+  stroke-dashoffset: 0;
+  transform: none;
+  transition:
+    opacity var(--bl-motion-fast) var(--bl-ease),
+    transform var(--bl-motion-enter) var(--bl-ease),
+    stroke-dashoffset var(--bl-motion-enter) var(--bl-ease);
+}
+.sode-panel__cell:has(.sode-panel__art-b--badge) > .sode-panel__mark {
+  inset-block: auto var(--bl-space-2);
 }
 /* A Broken or Name moved cell (panelview.js statusIcon), and a cell on a down router (paintDown). */
 .sode-panel__status-mark {
@@ -335,7 +424,7 @@ body {
 
 /* Cell states (docs/color-roles.md, Panels). Solid --bl-view is a dark rust in light that reads as failure red, so no
    cell fill passes half of it. Viewed destination: the orange tint with an orange ring. Current source: solid routed
-   green with its check mark. A staged route, its destination and its source (pending, also a preset or an Undo that
+   green, with a check for a short time after a change. A staged route, its destination and its source (pending, also a preset or an Undo that
    is staged) alike: the ring plus a fill that swells from the tint to half orange, so staged never looks routed. An idle cell keeps the kit's crosspoint fill for its role (bl-xpt--source or
    bl-xpt--dest, panelview.js). */
 .sode-panel__cell[data-s="view"] {
@@ -453,8 +542,7 @@ body {
   overflow: hidden;
   position: relative;
 }
-.sode-panel__cell small,
-.sode-panel__staged {
+.sode-panel__cell small {
   font-size: min(
     max(
       calc(var(--bl-text-xs) * var(--sode-big) * var(--panel-fs, 1) * var(--cell-fs, 1)),
@@ -482,16 +570,27 @@ body {
 .sode-panel__cell span.sode-panel__text {
   font-size: min(max(1em, calc(var(--sode-grow) * 1cqi * var(--panel-fs, 1) * var(--cell-fs, 1))), 20cqi);
 }
-/* A staged destination: the staged source is smaller than the name, and the present source above it is struck through
-   (panelview.js). Its cap is under the name's, so three long lines still fit a small cell at Scale 130. */
-.sode-panel__cell span.sode-panel__staged {
-  font-size: min(
-    max(
-      calc(var(--bl-text-sm) * var(--sode-big) * var(--panel-fs, 1) * var(--cell-fs, 1)),
-      calc(var(--sode-grow) * 0.93cqi * var(--panel-fs, 1) * var(--cell-fs, 1))
-    ),
-    17cqi
-  );
+/* A staged destination: the staged source under the present one, both the same size and centered. The arrow hangs at its
+   left, out of the centering, and the width keeps the arrow's room on both sides. */
+.sode-panel__cell > .sode-panel__staged {
+  max-inline-size: calc(100% - 2.6em);
+  position: relative;
+}
+.sode-panel__arrow {
+  align-items: center;
+  display: flex;
+  inset-block: 0;
+  inset-inline-end: 100%;
+  padding-inline-end: 0.3em;
+  position: absolute;
+}
+/* A phone's cell is too narrow for that room, so the arrow is in the line. */
+[data-layout="phone"] .sode-panel__cell > .sode-panel__staged {
+  max-inline-size: 100%;
+}
+[data-layout="phone"] .sode-panel__arrow {
+  display: inline;
+  position: static;
 }
 /* On the phone a panel of 8 columns has cells about 40 px wide, where the 14cqi and 20cqi caps give text of 4 to 6 px.
    The phone keeps the text at text-2xs or more; it breaks onto more lines in the cell's height instead. */
@@ -510,24 +609,8 @@ body {
     )
   );
 }
-[data-layout="phone"] .sode-panel__cell span.sode-panel__staged {
-  font-size: max(
-    var(--bl-text-2xs),
-    min(
-      max(
-        calc(var(--bl-text-sm) * var(--sode-big) * var(--panel-fs, 1) * var(--cell-fs, 1)),
-        calc(var(--sode-grow) * 0.93cqi * var(--panel-fs, 1) * var(--cell-fs, 1))
-      ),
-      20cqi
-    )
-  );
-}
 [data-layout="phone"] .sode-panel__cell {
   padding: var(--bl-space-1);
-}
-/* As thick as a bold stroke of the text: the font's own line is a hairline. */
-.sode-panel__replaced {
-  text-decoration: line-through 0.1em;
 }
 .sode-panel__take {
   --sode-grow: 10; /* the Take word is text-xl, about 1.6 times text-md */
@@ -723,9 +806,6 @@ body {
 .sode-ov__push,
 .sode-ov__delete-set {
   min-width: 12.5rem;
-}
-.sode-ov__kbd {
-  margin-inline-start: var(--bl-space-2);
 }
 .sode-ov__kv {
   display: grid;
@@ -2139,17 +2219,4 @@ body {
 .sode-ed__menu[data-away] {
   pointer-events: none;
   visibility: hidden;
-}
-
-/* A Buttons panel page in a narrow window (320 px at Scale 150): the Lock chip leaves no room beside it, so the header
-   row goes under the chip, on the page's left edge. A container query's rem is the root's, so the step follows the
-   Scale. Keep the top in step with the header's padding and the chip's height above (lock.css .sode-lock__who-bar). */
-.sode-panels:not(.sode-ov, .sode-ed, :has(.sode-gridpanel)) {
-  container: sode-panelpage / inline-size;
-}
-@container sode-panelpage (max-width: 30rem) {
-  [data-sode-chip]:not([data-layout="phone"], [data-sode-kiosk]) .sode-panels:not(:has(.sode-gridpanel)) > .sode-panels__head:not(.sode-bar) {
-    --sode-head-start: var(--bl-space-5);
-    padding-top: calc(var(--bl-space-2) * 3 + var(--bl-space-4) + var(--bl-control-h-sm) + var(--bl-space-3));
-  }
 }

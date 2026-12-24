@@ -9,8 +9,8 @@ import (
 const settledJS = `document.getAnimations().every((a) => a.playState !== 'running' || a.animationName === 'sode-panel-pulse')`
 
 // Every cell has a frame: the idle Take gets a line as Clear has. Label cells (Info, Page Name) are not faded as a
-// disabled control is (C2-38). A staged destination strikes through its present source and shows the staged one at
-// text-sm (C2-40).
+// disabled control is (C2-38). A staged destination shows its present and its staged source at one size, on
+// one center line, with the arrow out at the left.
 func TestChromePanelCellLook(t *testing.T) {
 	b := startBrowser(t)
 	sim := startSim(t)
@@ -35,13 +35,53 @@ func TestChromePanelCellLook(t *testing.T) {
 	b.eval(`document.querySelector('.sode-panel__cell--destination').click(); document.querySelector('.sode-panel__cell--source').click(); true`)
 	b.waitFor("staged", `!!document.querySelector('.sode-panel__staged')`)
 	b.shot("staged")
-	b.waitFor("the present source is struck through", `getComputedStyle(document.querySelector('.sode-panel__cell--destination small.sode-panel__text')).textDecorationLine === 'line-through'`)
-	// The cell text grows with the cell, so the staged line is text-sm or more, and smaller than the name.
-	sm := b.tokenPx(".sode-panel__staged", "--bl-text-sm")
-	got, _ := b.eval(`parseFloat(getComputedStyle(document.querySelector('.sode-panel__staged')).fontSize)`).(float64)
-	name, _ := b.eval(`parseFloat(getComputedStyle(document.querySelector('.sode-panel__cell--destination span .sode-panel__text')).fontSize)`).(float64)
-	if got < sm-layoutTol || got >= name {
-		t.Errorf("the staged line is %.2f px, want text-sm (%.2f) or more and less than the name (%.2f)", got, sm, name)
+	// The text of a line, so the arrow does not count.
+	const line = `((sel) => { const e = document.querySelector('.sode-panel__cell--destination ' + sel); const r = document.createRange(); r.selectNodeContents([...e.childNodes].findLast((n) => n.nodeType === 3)); const b = r.getBoundingClientRect(); return { mid: b.left + b.width / 2, left: b.left, px: getComputedStyle(e).fontSize, line: getComputedStyle(e).textDecorationLine }; })`
+	b.waitFor("the present and the staged source have one size and one center with the name, and no line through them", `(() => {
+		const was = `+line+`('small:not(.sode-panel__staged)'), next = `+line+`('.sode-panel__staged'), name = `+line+`('span .sode-panel__text');
+		return was.px === next.px && was.line === 'none' && next.line === 'none' && Math.abs(was.mid - next.mid) < 1 && Math.abs(name.mid - next.mid) < 1; })()`)
+	b.waitFor("the arrow is at the left of the staged source, in the cell", `(() => {
+		const a = document.querySelector('.sode-panel__arrow').getBoundingClientRect(), c = document.querySelector('.sode-panel__cell--destination').getBoundingClientRect();
+		return a.width > 0 && a.left >= c.left && a.right <= `+line+`('.sode-panel__staged').left + 1; })()`)
+	b.check()
+}
+
+// The check shows on a source only when a change lands on the viewed destination, in the cell's corner. It goes by itself,
+// and it moves nothing.
+func TestChromePanelLandedCheck(t *testing.T) {
+	b := startBrowser(t)
+	sim := startSim(t)
+	a := simApp(t, sim)
+	srv := seamServer(t, a)
+	ana := userKey(t, a, "Ana")
+	id := makePanel(t, a, ana, fmt.Sprintf(`{"name":"Check panel","rows":2,"cols":4,"settings":{"mode":"instant","askInstanceName":false},"cells":[
+		{"r":1,"c":1,"kind":"destination","n":%d},{"r":1,"c":2,"kind":"source","n":%d},{"r":1,"c":3,"kind":"source","n":%d},
+		{"r":2,"c":1,"cs":2,"kind":"source","n":%d,"caption":"Long camera name on more lines"}]}`, simDst, simDst, simSrc, simSrc))
+	waitNamesAndTally(t, a, ana)
+
+	sizeTo(b, 1300, 800)
+	b.open(srv.URL + "/panels/" + id)
+	signInOnPad(b)
+	b.waitFor("the lock screen goes", `!document.documentElement.dataset.sodeLock`)
+	b.waitFor("the grid is drawn", `document.querySelector('.sode-panel__cell--destination span')?.textContent === 'DSM1' && `+settledJS)
+	b.eval(`document.querySelector('.sode-panel__cell--destination').click(); true`)
+	b.waitFor("the current source is green, with no check, since nothing changed", `document.querySelectorAll('.sode-panel__cell--source')[0].dataset.s === 'current' && !document.querySelector('[data-landed]')`)
+
+	const names = `JSON.stringify([...document.querySelectorAll('.sode-panel__cell--source > .sode-panel__text, .sode-panel__cell--destination span .sode-panel__text')].map((n) => { const r = n.getBoundingClientRect(); return [r.x, r.y]; }))`
+	b.eval(`window.names = ` + names + `;
+		new MutationObserver(() => { const on = !!document.querySelector('[data-landed]'); if (on && !window.t0) window.t0 = performance.now(); if (!on && window.t0 && !window.t1) window.t1 = performance.now(); })
+			.observe(document.getElementById('panel-grid'), { attributes: true, subtree: true, attributeFilter: ['data-landed'] });
+		document.querySelectorAll('.sode-panel__cell--source')[1].click(); true`)
+	b.waitFor("the check shows on the destination and both cells of the new source, and on no other source", `document.querySelectorAll('.sode-panel__cell--source[data-s="current"][data-landed]').length === 2 && document.querySelectorAll('.sode-panel__cell--source[data-landed]').length === 2 && document.querySelector('.sode-panel__cell--destination[data-landed] > .sode-panel__mark')?.getAttribute('aria-label') === 'Connected' && `+settledJS)
+	b.shot("landed")
+	b.waitFor("the check is small, in the corner and clear of the name", `document.querySelectorAll('[data-landed]').length === 3 && [...document.querySelectorAll('[data-landed]')].every((c) => {
+		const m = c.querySelector('.sode-panel__mark'), r = m.getBoundingClientRect(), k = c.getBoundingClientRect(), n = c.querySelector('.sode-panel__text').getBoundingClientRect();
+		return getComputedStyle(m).opacity === '1' && r.width <= k.width / 5 && r.right <= k.right && r.top >= k.top && r.bottom <= n.top; }) && `+names+` === window.names`)
+	b.waitFor("the check goes by itself", `!!window.t1 && `+settledJS+` && document.querySelectorAll('.sode-panel__mark').length === 4 && [...document.querySelectorAll('.sode-panel__mark')].every((m) => getComputedStyle(m).opacity === '0')`)
+	if ms, _ := b.eval(`window.t1 - window.t0`).(float64); ms < 4900 || ms > 7000 {
+		t.Errorf("the check showed for %.0f ms, want 5000", ms)
 	}
+	b.waitFor("the source stays green and no name moved", `document.querySelectorAll('.sode-panel__cell--source[data-s="current"]').length === 2 && `+names+` === window.names`)
+	b.shot("cleared")
 	b.check()
 }
