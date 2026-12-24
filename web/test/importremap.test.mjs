@@ -4,7 +4,15 @@ import assert from 'node:assert/strict';
 
 class Node {
   constructor(tag) {
-    Object.assign(this, { tag, kids: [], dataset: {}, style: {}, attrs: {}, options: [], classList: { add() {}, remove() {}, toggle() {}, contains: () => false } });
+    Object.assign(this, {
+      tag,
+      kids: [],
+      dataset: {},
+      style: {},
+      attrs: {},
+      options: [],
+      classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+    });
   }
   append(...xs) {
     this.kids.push(...xs.filter((x) => x !== '' && x != null));
@@ -54,5 +62,8 @@ test('a row has the number of the file router, and its choices have the numbers 
   assert.match(row.all().find((n) => n.tag === 'strong').textContent, /\b24\b/);
   const pick = nodes.find((n) => n.tag === 'select' && n.dataset.key === 'remap:f:source:23');
   assert.match(pick.attrs['aria-label'], /\b24\b/);
-  assert.ok(pick.all().some((n) => n.tag === 'option' && /CAM 03 \(140\)/.test(n.textContent)), pick.textContent);
+  assert.ok(
+    pick.all().some((n) => n.tag === 'option' && /CAM 03 \(140\)/.test(n.textContent)),
+    pick.textContent,
+  );
 });
