@@ -32,7 +32,7 @@ const routeNodes = (r) => [
   routeNote(r.notes),
 ];
 
-// sheetFor(plan) opens the Confirm sheet; pickSrc(n) puts a source in the composer.
+// sheetFor(plan) opens the Confirm sheet; pickSrc(item) puts a source in the composer.
 export function mobileHistory({ sheetFor, pickSrc }) {
   const arrived = arrivals();
 

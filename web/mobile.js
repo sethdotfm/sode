@@ -15,7 +15,6 @@ import {
   boxSearch,
   sameEnd,
   dstItem,
-  srcItem,
   labelNode,
   routerOfItem,
   routerData,
@@ -304,9 +303,9 @@ function renderLast() {
   );
 }
 
-function pickSrc(n) {
+function pickSrc(it) {
   closeSwipes();
-  choose(srcItem(n));
+  choose(it);
   setStep(M.dsts.length ? 'lvl' : 'dst');
 }
 

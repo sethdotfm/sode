@@ -205,6 +205,34 @@ test('a filter set whose Router alone changed is edited, and a browser that did 
   sendSets([]);
 });
 
+const boxed = (o = {}) => ({ src: null, dsts: [], levels: [], ...o });
+
+test('Last and Next compare and step on the router of each end', () => {
+  // A take from router A to router B, as the Tie line picker keeps it.
+  store.set('sode-last-take', JSON.stringify({ src: [1, 'CAM A2'], dsts: [[3, 'MON B4']], levels: [1], router: 'aaa', dstRouter: 'bbb' }));
+  m.resetNext();
+  const last = m.lastTake();
+  assert.ok(m.lastChip(last, boxed({ src: m.srcItem(1, '', 'bbb') })).src, 'B.2 in the box is not A.2');
+  assert.ok(m.lastChip(last, boxed({ dsts: [m.dstItem(3, '', 'aaa')] })).dst, 'A.4 in the box is not B.4');
+  assert.equal(m.lastChip(last, boxed({ src: m.srcItem(1, '', 'aaa') })).src, false);
+  assert.equal(m.lastChip(last, boxed({ dsts: [m.dstItem(3, '', 'bbb')] })).dst, false);
+
+  const next = m.nextTake(boxed());
+  assert.equal(next.src.label, 'A.3 CAM A3');
+  assert.deepEqual(
+    next.dsts.map((d) => d.label),
+    ['B.5 MON B5'],
+  );
+  // The run goes on only from the same end.
+  m.usedNext('src', next);
+  m.usedNext('dst', next);
+  assert.equal(m.nextTake(boxed({ src: m.srcItem(2, '', 'aaa') })).src.label, 'A.4 CAM A4');
+  assert.equal(m.nextTake(boxed({ src: m.srcItem(2, '', 'bbb') })).src.label, 'A.3 CAM A3');
+  assert.equal(m.nextTake(boxed({ dsts: [m.dstItem(4, '', 'aaa')] })).dsts[0].label, 'B.5 MON B5');
+  m.resetNext();
+  store.delete('sode-last-take');
+});
+
 test('the result of a take counts one number on two routers as two destinations', () => {
   const plan = { verb: 'preset', items: ['aaa', 'bbb'].map((uid) => m.patchPlan(m.srcItem(1, '', uid), [m.dstItem(5, '', uid)], [1]).items[0]) };
   const sent = [];
@@ -248,6 +276,18 @@ function withNodes(fn) {
     globalThis.document = was;
   }
 }
+
+test('a source of a stacked row keeps the router of the row', async () => {
+  const w = await import('../widgets.js');
+  const e = { ...entry(2, 'bbb', 3, 5, 1), chain: [entry(2, 'bbb', 3, 5, 2), entry(1, 'bbb', 2, 5, 1)] };
+  const pick = [];
+  const on = (it) => pick.push(it.label);
+  withNodes(() => {
+    for (const n of [...w.stackFrom(e, on), ...w.stackSteps(e, { restore() {}, pickSrc: on })])
+      for (const b of [n, ...(n.find?.(() => true) || [])]) if (b.on?.mousedown && b.on.click) b.on.click({ preventDefault() {}, stopPropagation() {} });
+  });
+  assert.deepEqual([...new Set(pick)].sort(), ['B.2 CAM B2', 'B.3 CAM B3', 'B.4 CAM B4']);
+});
 
 test('the question of an Undo names the source on its own router', () => {
   const ask = (plan) => withNodes(() => m.planSummary(plan)[0].text);

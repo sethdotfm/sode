@@ -429,17 +429,20 @@ export function failureRows(e) {
   return [el('div', 'bl-label sode__label', 'Not confirmed'), ...why.map((g) => srcRow(g.levels, g.text))];
 }
 
+// A press on a source of a stacked row gives the source on the router of the row.
+const pickSrcOf = (e, onPickSrc) => onPickSrc && ((n) => onPickSrc(srcItem(n, '', e.router)));
+
 // A stacked row's face: what the destination had before its first change, then "to" before the
 // row's own source (after the last change). Several sources across levels show as a count.
 export function stackFrom(e, onPickSrc) {
   const before = stackBefore(e);
-  const chip = srcEnd(before.src, before.text, onPickSrc);
+  const chip = srcEnd(before.src, before.text, pickSrcOf(e, onPickSrc));
   chip.classList.add('bl-text-muted', 'sode__end--before');
   return [chip, el('span', 'bl-text-muted sode__hist-note sode__stack-to', 'to')];
 }
 
 // Stacked row timeline, newest first. Every change but the newest has Restore. restore(plan)
-// confirms; pickSrc(n) / pickDst(item), if given, make each source / followed destination a
+// confirms; pickSrc(item) / pickDst(item), if given, make each source / followed destination a
 // button. addDst(item) is the Ctrl-click on a followed destination.
 
 export function stackSteps(e, { restore: onRestore, pickSrc: onPickSrc, pickDst: onPickDst, addDst: onAddDst }) {
@@ -451,7 +454,7 @@ export function stackSteps(e, { restore: onRestore, pickSrc: onPickSrc, pickDst:
       'sode__route sode__step',
       el('span', 'bl-num bl-text-muted sode__step-time', time),
       levelBar(levels, uid),
-      el('span', 'sode__step-what', srcEnd(src, text, onPickSrc), follows),
+      el('span', 'sode__step-what', srcEnd(src, text, pickSrcOf(e, onPickSrc)), follows),
       btn,
     );
   const restore = (then, at) => {

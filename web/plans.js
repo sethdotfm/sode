@@ -15,6 +15,7 @@ import {
   routerData,
   isDefaultRouter,
   routerOfItem,
+  sameEnd,
   routerKnown,
   itemsKnown,
   LINK_DOWN,
@@ -675,7 +676,7 @@ export function lastFromPlan(p) {
   const { src, levels } = gs[0].g;
   const sorted = (l) => [...l].sort((x, y) => x - y);
   const lv = sorted(levels);
-  if (p.verb === 'redo' && !gs.every(({ g }) => g.src.n === src.n && sameList(sorted(g.levels), lv))) return null;
+  if (p.verb === 'redo' && !gs.every(({ g }) => sameEnd(g.src, src) && sameList(sorted(g.levels), lv))) return null;
   const last = { src: [src.n, src.name], dsts: gs.map(({ dst }) => [dst.n, dst.name]), levels: lv };
   // Last names its router, the first router too, so a reorder of the routers cannot move it. A route across routers
   // (Tie line picker) also names the router of its destinations; Last keeps the typed ends, not the hops.
@@ -725,11 +726,11 @@ let run = { src: null, dsts: null };
 export function nextTake(state) {
   const t = lastTake();
   if (!t) return null;
-  const src = run.src && state?.src?.n === run.src.n ? run.src : t.src;
-  const base = run.dsts && state && run.dsts.every((d) => state.dsts.some((x) => x.n === d.n)) ? run.dsts : t.dsts;
-  const rt = routerData(routerOfItem(t.src));
-  const dsts = base.map((d) => nextOf(d, rt.dstBy));
-  return { src: nextOf(src, rt.srcBy), dsts: dsts.every(Boolean) ? dsts : [], levels: [] };
+  const src = run.src && sameEnd(state?.src, run.src) ? run.src : t.src;
+  const base = run.dsts && state && run.dsts.every((d) => state.dsts.some((x) => sameEnd(x, d))) ? run.dsts : t.dsts;
+  // Each end steps on its own router: a take through a tie line has its destinations on another one.
+  const dsts = base.map((d) => nextOf(d, routerData(routerOfItem(d)).dstBy));
+  return { src: nextOf(src, routerData(routerOfItem(src)).srcBy), dsts: dsts.every(Boolean) ? dsts : [], levels: [] };
 }
 
 export function usedNext(k, t) {
@@ -793,8 +794,11 @@ export function lastChip(t, state) {
   // Levels are those of the destinations' router (lastTake).
   const uid = routerOfItem(t.dsts[0]);
   return {
-    src: t.src && !(state.src && state.src.n === t.src.n) && [labelNode(t.src)],
-    dst: !t.dsts.every((d) => state.dsts.some((x) => x.n === d.n)) && [labelNode(t.dsts[t.dsts.length - 1]), t.dsts.length > 1 ? ` +${t.dsts.length - 1}` : ''],
+    src: t.src && !sameEnd(state.src, t.src) && [labelNode(t.src)],
+    dst: !t.dsts.every((d) => state.dsts.some((x) => sameEnd(x, d))) && [
+      labelNode(t.dsts[t.dsts.length - 1]),
+      t.dsts.length > 1 ? ` +${t.dsts.length - 1}` : '',
+    ],
     lvl: t.levels.length > 0 && !sameList(state.levels, t.levels) && !sameList(t.levels, parseLevels('', false, uid) || []) && [levelText(t.levels, uid)],
     lvlBar: t.levels.length > 0 ? { levels: t.levels, uid } : null,
   };
