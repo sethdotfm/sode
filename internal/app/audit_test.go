@@ -347,3 +347,39 @@ func TestImportRowCountsWhatWasNotWritten(t *testing.T) {
 		t.Fatalf("row %+v", e)
 	}
 }
+
+// A shared list is saved as a whole, so the row says which of it changed.
+func TestListRowsNameWhatChanged(t *testing.T) {
+	a, _, _ := importApp(t)
+	cfg := a.r().cfg
+	defer startLog(t, a)()
+	p := dialPeer(t, a)
+	p.signInRechecked("Ada", "2468")
+	n := map[string]int{}
+	save := func(why, field string, list any, want string) {
+		t.Helper()
+		n[why]++
+		passed(t, why, p.ask(why, 1, map[string]any{field: list}))
+		if e := lastRow(t, a, why, n[why]); e.Note != want {
+			t.Fatalf("note %q, want %q", e.Note, want)
+		}
+	}
+	show, other := showPreset(cfg, "Show", "MON 4"), otherPreset(cfg)
+	show.ID, other.ID = "p1", "p2"
+	save("presets", "presets", []config.Preset{show, other}, "2 presets: added Show, Other")
+	// A new name on the router is not a change to a preset.
+	a.mu.Lock()
+	a.firstUnit().router.srcNames[3] = "CAM 3B"
+	a.mu.Unlock()
+	save("presets", "presets", []config.Preset{other, show}, "2 presets: order changed")
+	moved := show
+	moved.Items = other.Items
+	save("presets", "presets", []config.Preset{moved}, "1 preset: changed Show; removed Other")
+	save("presets", "presets", []config.Preset{moved}, "1 preset: no change")
+
+	cams := config.FilterSet{ID: "f1", Name: "Cams", Src: "CAM", Sode: true, Ext: true}
+	save("filterSets", "sets", []config.FilterSet{cams}, "1 set: added Cams")
+	cams.Name = "Cameras"
+	save("filterSets", "sets", []config.FilterSet{cams}, "1 set: changed Cameras")
+	save("filterSets", "sets", []config.FilterSet{}, "0 sets: removed Cameras")
+}

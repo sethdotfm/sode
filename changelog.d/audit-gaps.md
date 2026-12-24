@@ -5,3 +5,4 @@
 - Added: The Communication Log says if a new API key is an assistant key, and when it expires. It names the API client that you saved. It names the user that Sign out everywhere was for, and tells a removed PIN from a changed one.
 - Fixed: Clear History says so when Sode cannot write the History file. The Communication Log row tells the outcome and how many entries went.
 - Added: The Settings saves row of an import says if it went into My user or was a restore. It also says how many items were not written.
+- Added: The Communication Log names the presets, filter sets and tie lines that a save added, changed or removed.

@@ -2,6 +2,8 @@ package app
 
 import (
 	"fmt"
+	"reflect"
+	"slices"
 	"strings"
 
 	"github.com/sethdotfm/sode/internal/config"
@@ -67,4 +69,81 @@ func (a *App) refusedNote(m *inMsg) string {
 		parts = append(parts, "Approval by "+typedUser(a.r().cfg, m.Approval.User))
 	}
 	return strings.Join(parts, "; ")
+}
+
+// listNote says which items of a shared list a save added, changed and removed, by the item's name now. key is what
+// makes an item the same as before, so a new router name on an end is no change.
+func listNote[T any](noun string, was, now []T, id func(T) (id, name string), key func(T) any) string {
+	old := map[string]T{}
+	var before, after []string
+	for _, x := range was {
+		k, _ := id(x)
+		old[k] = x
+		before = append(before, k)
+	}
+	var added, changed, removed []string
+	for _, x := range now {
+		k, name := id(x)
+		after = append(after, k)
+		o, ok := old[k]
+		switch {
+		case !ok:
+			added = append(added, name)
+		case !reflect.DeepEqual(key(o), key(x)):
+			changed = append(changed, name)
+		}
+		delete(old, k)
+	}
+	for _, x := range was {
+		if k, name := id(x); hasKey(old, k) {
+			removed = append(removed, name)
+		}
+	}
+	var parts []string
+	for _, p := range []struct {
+		word  string
+		names []string
+	}{{"added", added}, {"changed", changed}, {"removed", removed}} {
+		if len(p.names) > 0 {
+			parts = append(parts, p.word+" "+firstOf(p.names))
+		}
+	}
+	if len(parts) == 0 {
+		parts = []string{"no change"}
+		if !slices.Equal(before, after) {
+			parts = []string{"order changed"}
+		}
+	}
+	return fmt.Sprintf("%d %s: %s", len(now), plural(len(now), noun, noun+"s"), strings.Join(parts, "; "))
+}
+
+func hasKey[V any](m map[string]V, k string) bool { _, ok := m[k]; return ok }
+
+// noNames drops the stored name of each end: every save refreshes those from the router.
+var noNames = config.RefWalk{Fn: func(_ string, r config.Ref) []config.Ref {
+	return []config.Ref{{Router: r.Router, N: r.N}}
+}}
+
+func presetChanges(was, now config.Config) string {
+	return listNote("preset", was.Presets, now.Presets, func(p config.Preset) (string, string) { return p.ID, p.Name },
+		func(p config.Preset) any {
+			noNames.Preset(&p)
+			return []any{p.Name, p.Items}
+		})
+}
+
+func filterSetChanges(was, now config.Config) string {
+	return listNote("set", was.FilterSets, now.FilterSets, func(f config.FilterSet) (string, string) { return f.ID, f.Name },
+		func(f config.FilterSet) any {
+			f.Broken = nil
+			return f
+		})
+}
+
+func tieLineChanges(was, now config.Config) string {
+	return listNote("tie line", was.TieLines, now.TieLines, func(l config.TieLine) (string, string) { return l.ID, l.Name },
+		func(l config.TieLine) any {
+			noNames.TieLine(&l)
+			return []any{l.Name, l.From, l.To}
+		})
 }

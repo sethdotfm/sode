@@ -16,13 +16,26 @@ func (a *App) guardSave(c *client, need string) error {
 
 // saveList writes a shared list (filter sets, presets, Preset keys) for a Trusted user. The commit sends the list's
 // own message, not a full hello, so History is not reset.
-func (a *App) saveList(c *client, mutate func(*config.Config) error) error {
+// The note is what the save changed, read under cfgMu so that no other save is in it.
+func (a *App) saveList(c *client, mutate func(*config.Config) error, note func(was, now config.Config) string) (string, error) {
 	a.cfgMu.Lock()
 	defer a.cfgMu.Unlock()
 	if err := a.guardSave(c, config.RoleTrusted); err != nil {
-		return err
+		return "", err
 	}
-	return a.commit(mutate, commitOpts{})
+	was := a.r().cfg
+	if err := a.commit(mutate, commitOpts{}); err != nil {
+		return "", err
+	}
+	return note(was, a.r().cfg), nil
+}
+
+// replyList logs a save of a shared list. A refused one has only the size of what was sent.
+func (a *App) replyList(c *client, kind string, id, n int, noun, note string, err error) {
+	if err != nil {
+		note = fmt.Sprintf("%d %s", n, plural(n, noun, noun+"s"))
+	}
+	a.replyOpNote(c, kind, id, note, err)
 }
 
 // replyOp: id < 0 = the request has none; reports whether the PIN was why it failed.
