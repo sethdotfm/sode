@@ -1,0 +1,2 @@
+- Fixed: A Free Protect that waits for two device numbers ends after one timeout. It could wait for ever and block every Protect until a restart.
+- Fixed: If the address of a router changes while Sode sets or frees a Protect, Sode sends no more of it. The rest could go to the new router.

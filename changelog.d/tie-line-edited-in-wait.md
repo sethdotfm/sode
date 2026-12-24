@@ -1,0 +1,1 @@
+- Fixed: If someone edits a tie line while a take across routers waits for it, Sode refuses the take. It sent the take through the old ends. Sode also refuses the take if someone adds a tie line on one of its destinations in that time.

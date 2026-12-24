@@ -441,13 +441,14 @@ function goFree() {
   done.set(key, { row: r, ok: false, busy: true, text: 'Freeing the Protect…' });
   const report = (kind, head, text) => {
     if (kind === 'info') return;
-    const ok = kind === 'done';
+    // warn: freed, but the server could not save its record.
+    const ok = kind === 'done' || kind === 'warn';
     // protects.js names the destination first ("B.23 DSM2: refused."); the row names it already.
-    const why = ok ? '' : text.startsWith(`${r.label}: `) ? text.slice(r.label.length + 2) : text;
+    const why = kind === 'done' ? '' : text.startsWith(`${r.label}: `) ? text.slice(r.label.length + 2) : text;
     const res = rowResult(ok, why);
     done.set(key, { row: r, ...res });
-    sayStatus(rowStatus(ok, r.label, why), !ok);
-    if (ok)
+    sayStatus(rowStatus(ok, r.label, why), kind !== 'done');
+    if (kind === 'done')
       setTimeout(() => {
         if (done.get(key)?.ok) done.delete(key);
         later();

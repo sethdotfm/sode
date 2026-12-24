@@ -198,6 +198,116 @@ func TestProtectFailedRollbackKeepsWhatIsStillProtected(t *testing.T) {
 	}
 }
 
+// The router gets a clear with two device numbers and answers neither. Level 1 is held with Sode's number now, and the
+// record has level 2 from an earlier number. One timeout ends the wait for both, so protMu comes free.
+func TestProtectClearWithTwoDevicesEnds(t *testing.T) {
+	a, f := protectApp(t)
+	f.prot.deafClear[0] = true
+	a.onUnitMsg(a.firstUnit(), swp08.ExtProtectChange(swp08.CmdExtProtectTally, 0, 0, swp08.KindProtect, 4, 126))
+	if err := a.protects.put(protectRec{Router: a.r().cfg.Routers[0].UID, Dst: 4, Device: 50, Levels: []int{2}, By: "Ana"}); err != nil {
+		t.Fatal(err)
+	}
+	c := adminClient(t, a)
+	out := make(chan protectOutcome, 1)
+	go func() { out <- a.protectClear(c, 4, nil, nil) }()
+	e := protEntry(t, wait(t, "the Free Protect", out))
+	if e.OK || !slices.Equal(e.Still, []int{1, 2}) {
+		t.Fatalf("entry %+v", e)
+	}
+}
+
+// The address of the router changes while a Protect waits for level 2. The rollback is for the old router, so no clear
+// goes to the new one. The wait ends at once.
+func TestProtectStopsAtRouterChange(t *testing.T) {
+	a, f := protectApp(t)
+	f.prot.deafSet[1] = true
+	u := a.firstUnit()
+	u.routeTimeout = time.Minute
+	ana := signedClient(t, a, "Ana", "1234")
+	out := make(chan protectOutcome, 1)
+	go func() { out <- a.protectSet(ana, 4, nil) }()
+	waitFor(t, "the Protect on levels 1 and 3", func() bool {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		return len(u.router.protect[4]) == 2
+	})
+	cfg := a.r().cfg.Clone()
+	cfg.Routers[0].Address = "10.0.0.77:8910"
+	if err := a.ApplyConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
+	a.mu.Lock()
+	u.status.Router = string(swp08.StateUp)
+	a.mu.Unlock()
+	e := protEntry(t, wait(t, "the Protect", out))
+	if e.OK || !slices.Equal(e.Failed, []int{2}) || !slices.Equal(e.Still, []int{1, 3}) {
+		t.Errorf("entry %+v", e)
+	}
+	if n := f.cmds(swp08.CmdExtProtectDisconnect); n != 0 {
+		t.Errorf("the new router got %d clears", n)
+	}
+}
+
+// The disk refuses protects.json. The router has the Protect, so the entry stays OK. The entry, the reply to the page and
+// the Communication Log say that the record is not saved.
+func TestProtectSaysThatItsRecordIsNotSaved(t *testing.T) {
+	a, f := protectApp(t)
+	a.protects.path = filepath.Join(t.TempDir(), "gone", "protects.json")
+	ana := signedClient(t, a, "Ana", "1234")
+	for _, set := range []bool{true, false} {
+		why, want := "protect", protectNotSaved
+		o := protectOutcome{}
+		if set {
+			o = a.protectSet(ana, 4, nil)
+		} else {
+			why, want = "protectClear", freeNotSaved
+			o = a.protectClear(ana, 4, nil, nil)
+		}
+		e := protEntry(t, o)
+		if !e.OK || e.Err != want || (len(f.holdsOn(4)) == 3) != set {
+			t.Fatalf("entry %+v, holds %v", e, f.holdsOn(4))
+		}
+		if m := protectReplyOf(4, o); !m.OK || m.Err != "" || m.Warn != want {
+			t.Errorf("reply %+v", m)
+		}
+		found := false
+		for len(a.evq) > 0 {
+			ev := <-a.evq
+			found = found || ev.Kind == kindCommand && ev.Why == why && ev.By == "Ana" && ev.Result == "failed" && ev.Err == want && strings.Contains(ev.Note, "MON 4")
+		}
+		if !found {
+			t.Errorf("no Communication Log row for %s", why)
+		}
+	}
+}
+
+// After a change of Sode's device number, a destination that Sode holds in part with the old number refuses a Protect.
+// Else its levels would have two device numbers.
+func TestProtectRefusesLevelsOfOldDevice(t *testing.T) {
+	a, f := protectApp(t)
+	f.prot.deafSet[1], f.prot.deafClear[2] = true, true
+	ana := signedClient(t, a, "Ana", "1234")
+	if e := protEntry(t, a.protectSet(ana, 4, nil)); !slices.Equal(e.Still, []int{3}) {
+		t.Fatalf("entry %+v", e)
+	}
+	cfg := a.r().cfg.Clone()
+	cfg.Routers[0].ProtectDevice = 77
+	if err := a.ApplyConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
+	a.mu.Lock()
+	a.firstUnit().status.Router = string(swp08.StateUp)
+	a.mu.Unlock()
+	n := f.cmds(swp08.CmdExtProtectConnect)
+	pe := protRefused(t, a.protectSet(ana, 4, nil), "protected", "Sode holds some levels with device 126; free them first")
+	if pe.status != 409 {
+		t.Errorf("status %d", pe.status)
+	}
+	if got := f.cmds(swp08.CmdExtProtectConnect); got != n {
+		t.Errorf("%d Protects sent", got-n)
+	}
+}
+
 func TestProtectRefusals(t *testing.T) {
 	a, f := protectApp(t)
 	bo := signedClient(t, a, "Bo", "567890")

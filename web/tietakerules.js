@@ -172,3 +172,7 @@ export function reasonText(x, prefix) {
 // takeRan tells if the server ran the take of answer m (tieTakeResult): it has results, which can be failed. A refusal
 // before the take, as tie_line_changed, sent nothing.
 export const takeRan = (m) => m?.status === 200 && Array.isArray(m.body?.results);
+
+// takeLost tells if the socket closed after the take went out and before its answer (core.js request). Sode can have run
+// it, so the page must not say that nothing was sent.
+export const takeLost = (m) => m?.sent === true;

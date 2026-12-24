@@ -15,6 +15,7 @@ import {
   failedText,
   reasonText,
   takeRan,
+  takeLost,
 } from '../tietakerules.js';
 
 const end = (router, n) => ({ router, n });
@@ -216,4 +217,10 @@ test('a take counts as sent only when the server ran it', () => {
   assert.equal(takeRan({ status: 200, body: { ok: false, results: [{ result: 'failed' }] } }), true);
   assert.equal(takeRan({ status: 409, body: { error: { code: 'tie_line_changed' }, routes: [] } }), false);
   assert.equal(takeRan({ status: 0, err: 'Not sent' }), false);
+});
+
+test('a take whose answer was lost is not a take that was never sent', () => {
+  assert.equal(takeLost({ ok: false, err: 'The Server link is down.', sent: true }), true);
+  assert.equal(takeLost({ ok: false, err: 'The Server link is down.' }), false);
+  assert.equal(takeLost({ status: 409, body: {} }), false);
 });

@@ -11,7 +11,7 @@
 
 import { S, emit, request, routerData, routerOfItem, numText } from './core.js';
 import { showResult } from './banner.js';
-import { noteLast } from './plans.js';
+import { noteLast, takeAnswerLost } from './plans.js';
 import { noteSent, noteOwn } from './stepback.js';
 import { pickRoute } from './tiepicker.js';
 import { reviewTake } from './tieconfirm.js';
@@ -29,6 +29,7 @@ import {
   reopenPicks,
   failedText,
   takeRan,
+  takeLost,
 } from './tietakerules.js';
 
 const ref = (it) => ({ router: routerOfItem(it), n: it.n });
@@ -251,15 +252,24 @@ async function send(f) {
   const m = await request('tieTakeResult', { t: 'tieTake', routes, ...preset });
   answer(f, m, text, at);
   // The take is sent here, not by sendTakes: the Redo list changes here (Step back, stepback.js). Only a take that the
-  // server ran counts, one time. A refusal (tie_line_changed) asks the questions again, and its send is the same step.
+  // server ran counts, one time. A lost answer counts too, as sendTakes counts a take when it goes out. A refusal (tie_line_changed) asks the questions again, and its send is the same step.
   // The patch boxes stay until then too.
-  if (takeRan(m)) {
+  if (takeRan(m) || takeLost(m)) {
     noteSent(f.plan);
     f.opts.onSent?.(f.plan);
   }
 }
 
+// Last holds the typed source and destination, not the hops, as after a plain take.
+function keepLast(f) {
+  if (noteLast({ ...f.plan, items: keptItems(f.plan.items, f.routes, f.picks) })) emit('last');
+}
+
 function answer(f, m, text, at) {
+  if (takeLost(m)) {
+    keepLast(f);
+    return takeAnswerLost();
+  }
   const rs = m.body?.results;
   if (takeRan(m)) {
     // The destination entries are this tab's takes, for Ctrl+Z. The server sends each entry before this answer.
@@ -268,11 +278,13 @@ function answer(f, m, text, at) {
       S.hist,
     );
     if (m.body.ok) {
-      // Last holds the typed source and destination, not the hops, as after a plain take.
-      if (noteLast({ ...f.plan, items: keptItems(f.plan.items, f.routes, f.picks) })) emit('last');
+      keepLast(f);
       // A Protect that failed leaves the take a success (docs/tielines-design.md, Protect in a tie take).
       const bad = protectFailures(m.body.protects);
       if (bad) return showResult('warn', 'Success, Protect failed', `${text}. ${bad}`);
+      // The router has the Protect, but the server could not save its record (protectDone in protect.go).
+      const unsaved = (m.body.protects || []).find((p) => p.error);
+      if (unsaved) return showResult('warn', 'Success, Protect not saved', `${text}. ${unsaved.tieName || unsaved.tie}: ${unsaved.error}.`);
       return showResult('ok', 'Success', text);
     }
     const bad = rs.flatMap((r, i) => (r.result === 'failed' ? [`${f.routes[at[i]].label}: ${failedText(r)}`] : []));

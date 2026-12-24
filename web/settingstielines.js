@@ -267,6 +267,12 @@ async function save(next, done, { changed = '', own = false } = {}) {
   if (why) return fail(why);
   status.textContent = 'Saving…';
   const r = await request('tieLinesResult', { t: 'tieLines', tieLines: next });
+  if (r.sent) {
+    // The socket closed before the answer: the server can have saved the list.
+    const text = 'Connection lost. Sode did not say if it saved the tie lines. Look at the list.';
+    status.textContent = own ? '' : text;
+    return text;
+  }
   if (!r.ok) return fail(r.err);
   status.textContent = done;
   return '';

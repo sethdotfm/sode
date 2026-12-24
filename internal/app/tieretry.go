@@ -130,8 +130,8 @@ func (a *App) planTieRetry(rt *runtime, cl *apiCtx, rights config.Rights, v apiV
 	}
 	link(t)
 	again := t.again
-	t.again = func() (*tieTake, *apiProblem) {
-		t, prob := again()
+	t.again = func(rt *runtime) (*tieTake, *apiProblem) {
+		t, prob := again(rt)
 		if prob == nil {
 			link(t)
 		}

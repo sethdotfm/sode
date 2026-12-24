@@ -1,0 +1,1 @@
+- Fixed: If the Server link drops while a take across routers runs, Sode says "Take sent, Result unknown. Check History." It said "Not sent", but the take ran.

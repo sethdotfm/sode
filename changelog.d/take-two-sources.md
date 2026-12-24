@@ -1,0 +1,1 @@
+- Fixed: Sode refuses a take with two sources for one destination level, and sends nothing. It reported both routes as connected, but the router kept one of them. The API answers 409 `conflict`. This includes the Redo of a History Group with two sources for one destination level: redo only one of its entries for that destination. Undo of such a Group works as before.

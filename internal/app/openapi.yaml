@@ -327,8 +327,8 @@ paths:
       summary: The most recent Group in History
       description: |
         Scope `history`. A Group is a take of several routes, so a caller can undo it by
-        calling `/history/{id}/undo` for each returned entry. A take of one route is not a
-        Group and is never returned here, and neither are External entries. The response is
+        calling `/history/{id}/undo` for each returned entry with no `tie`. An entry with `tie`
+        is a hop of a tie take, and its Undo is 409 `conflict`. A take of one route is not a Group and is never returned here, and neither are External entries. The response is
         the newest Group that has a route the caller can see, entries oldest id first. For a
         caller with hidden visibility, the entries are only the visible routes and `groupN` is
         absent. Sode skips a Group with no visible route and returns the next older one. 404
@@ -585,7 +585,8 @@ paths:
         fails, Sode does not send the hops after it. Each hop makes its own History entry (with
         `tie`), and the take is one Group. The result of a route is the result of its last hop, with
         `hops`. Ties that make no path get 400 `bad_request`. A tie line that two routes of the take
-        need for two sources gets 409 `conflict`. A route on one router to the upstream destination
+        need for two sources gets 409 `conflict`. So do two routes that put different sources on one
+        destination level, with ties or without them. A route on one router to the upstream destination
         of a tie line that another route of the take goes through gets 409 `conflict`. A router down
         on the path gets 409 `no_path` or `tie_line_needed` with the paths that remain.
 
@@ -594,7 +595,7 @@ paths:
         the upstream destination of each tie line from its router and compares each tie line with
         `expect`. With `affected`, it also compares the Affected destinations of the path. A tie line
         that moved, or an Affected destination that the caller did not see, gives 409
-        `tie_line_changed`. Nothing goes to a router then. Its `routes` gives the path of each
+        `tie_line_changed`. So does a tie line that someone edited or removed while the take waited, or added on a destination of the take. Nothing goes to a router then. Its `routes` gives the path of each
         route across routers as it is now, with `changed` and `newAffected`. After the locks, Sode
         plans the take again from what it read. Thus a tie line that changed during the wait
         cannot make Sode skip a hop.
@@ -776,7 +777,8 @@ paths:
         when no level can be restored. The Undo of the destination entry of a tie take never
         switches a tie line back. If the Via chain after the Undo would differ from `viaPrev`,
         the answer is 409 `tie_line_changed`, and nothing is sent. Its message names what changed,
-        or the hop entry to put back first with `/history/{id}/putback`.
+        or the hop entry to put back first with `/history/{id}/putback`. The Undo of a hop entry (`tie`)
+        is 409 `conflict`: use putback, which checks what the tie line carries now.
       parameters:
         - { $ref: "#/components/parameters/EntryId" }
         - { $ref: "#/components/parameters/IdempotencyKey" }
@@ -785,6 +787,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
         default: { $ref: "#/components/responses/Error" }
@@ -2739,7 +2742,7 @@ components:
               router: { type: string, description: "The UID of the router of the upstream destination" }
               dst: { type: integer, description: "The upstream destination of the tie line" }
               ok: { type: boolean }
-              error: { type: string }
+              error: { type: string, description: "Why it failed. With `ok` true, Sode could not save its record of the Protect on disk" }
               entry: { type: integer, description: "The History entry of the Protect, in the Group of the take" }
               still: { type: array, items: { type: integer }, description: "After a failure, the levels that Sode still holds" }
         skippedLevels: { type: array, items: { type: integer }, description: Undo only }
@@ -3433,7 +3436,7 @@ components:
               name: { type: string }
               from: { type: object, properties: { router: { type: string }, n: { type: integer } } }
               to: { type: object, properties: { router: { type: string }, n: { type: integer } } }
-        changed: { type: array, items: { $ref: "#/components/schemas/TieRef" }, description: "409 tie_line_changed only: each tie line that does not carry the source in expect" }
+        changed: { type: array, items: { $ref: "#/components/schemas/TieRef" }, description: "409 tie_line_changed only: each tie line that does not carry the source in expect, or that someone edited, removed or added during the wait" }
         newAffected: { type: array, items: { $ref: "#/components/schemas/TieEnd" }, description: "409 tie_line_changed only: each Affected destination that is not in affected" }
     RouteEnd:
       description: |
@@ -3500,7 +3503,7 @@ components:
         levels: { type: array, items: { type: integer }, description: Every level of the destination }
         failed: { type: array, items: { type: integer }, description: Levels the router did not confirm }
         still: { type: array, items: { type: integer }, description: "Levels that Sode still holds after a failed Protect (its rollback failed too) or a failed clear" }
-        error: { type: string }
+        error: { type: string, description: "Why it failed. With `ok` true, Sode could not save its record of the Protect on disk" }
         entry: { type: integer, description: The History entry id }
     Preset:
       type: object

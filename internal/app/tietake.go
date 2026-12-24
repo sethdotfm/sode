@@ -66,7 +66,7 @@ type tieTake struct {
 	protects []*tieProtect
 	// again plans the same take from what Sode knows now. tieTakeBegin calls it after the locks and the stale check.
 	// A tie line can change during the wait for a lock, so a hop that had nothing to send can have something now.
-	again func() (*tieTake, *apiProblem)
+	again func(rt *runtime) (*tieTake, *apiProblem)
 }
 
 // upEnd: the source that a route puts on the upstream end of a tie line, its place in the request and the tie line.
@@ -196,6 +196,16 @@ func (a *App) planTieTake(rt *runtime, v apiView, routes []tieRoute, ties map[in
 				}
 			}
 		}
+		// The last step of each route: two tie lines can bring two sources to one destination.
+		lasts := make([]routeReq, 0, len(t.routes))
+		for _, tr := range t.routes {
+			if n := len(tr.steps); n > 0 {
+				lasts = append(lasts, tr.steps[n-1].req)
+			}
+		}
+		if msg := twoSources(rt, lasts, nil); msg != "" {
+			return problem(http.StatusConflict, "conflict", "%s", msg)
+		}
 		return nil
 	}(); prob != nil {
 		return nil, prob
@@ -205,7 +215,7 @@ func (a *App) planTieTake(rt *runtime, v apiView, routes []tieRoute, ties map[in
 		return nil, a.apiTieProblem(rt, v, cross)
 	}
 	t.order()
-	t.again = func() (*tieTake, *apiProblem) { return a.planTieTake(rt, v, routes, ties) }
+	t.again = func(rt *runtime) (*tieTake, *apiProblem) { return a.planTieTake(rt, v, routes, ties) }
 	return t, nil
 }
 

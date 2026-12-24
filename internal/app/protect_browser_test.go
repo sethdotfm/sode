@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -216,5 +217,38 @@ func TestChromePaletteProtectPick(t *testing.T) {
 	if n := sodeRows(); n != 0 {
 		t.Fatalf("Sode's Protect left on %d levels", n)
 	}
+	b.check()
+}
+
+// The disk refuses protects.json. The page says that the destination is Protected and that the record is not saved, in
+// the result and in the History row. It does not say that the Protect failed.
+func TestChromeProtectRecordNotSaved(t *testing.T) {
+	b := startBrowser(t)
+	a := simApp(t, startSim(t), func(c *config.Config) {
+		c.Users[0].Role = config.RoleAdministrator
+		c.Routers[0].ProtectDevice = 126
+	})
+	a.protects.path = filepath.Join(t.TempDir(), "gone", "protects.json")
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { a.Run(ctx); close(done) }()
+	t.Cleanup(func() { cancel(); <-done })
+	srv := httptest.NewServer(a.Handler(web.FS))
+	t.Cleanup(func() { srv.CloseClientConnections(); srv.Close() })
+	waitNamesAndTally(t, a, userKey(t, a, "Ana"))
+
+	b.open(srv.URL + "/")
+	b.waitFor("Settings button", `!!document.getElementById('settings-open')`)
+	b.eval(`document.getElementById('settings-open').click(); true`)
+	signInSettings(b)
+	b.eval(`document.getElementById('settings-exit').click(); true`)
+	b.waitFor("main page", `document.documentElement.dataset.view !== 'settings'`)
+	boxPick(b, "dst", "DSM1", "3 DSM1")
+	b.waitFor("the shield", `!!document.querySelector('#dst-under [data-protect="set"]')`)
+	b.eval(`document.querySelector('#dst-under [data-protect="set"]').click(); true`)
+	b.waitFor("Confirm protect", `!document.getElementById('confirm').hidden && !document.getElementById('confirm-ok').disabled`)
+	b.eval(`document.getElementById('confirm-ok').click(); true`)
+	b.waitFor("the result says that the record is not saved", `(() => { const t = document.getElementById('result').textContent; return t.includes('Protected, not saved') && t.includes('could not save its record') && !t.includes('failed'); })()`)
+	b.waitFor("the History row says it too", `document.getElementById('history').textContent.includes('could not save its record')`)
 	b.check()
 }

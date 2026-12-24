@@ -56,6 +56,48 @@ func TestChromeTiePickerTakesByMouse(t *testing.T) {
 	b.check()
 }
 
+// The socket closes after the page sent a take across routers and before its answer. Sode runs that take, so the page says
+// that the Result is unknown, as for a take on one router. It does not say that nothing was sent. The boxes clear.
+func TestChromeTieTakeAnswerLost(t *testing.T) {
+	b := startBrowser(t)
+	simA := startSim(t)
+	simB := startSim(t, simNames(t, "src 11 From A", "dst 3 Stage Mon"))
+	a := simRoutersApp(t, []string{simA, simB})
+	srv := seamServer(t, a)
+	ana := userKey(t, a, "Ana")
+	uids := routerUIDs(a)
+	waitRouterRead(t, a, ana, uids[0], "DSM1")
+	waitRouterRead(t, a, ana, uids[1], "Stage Mon")
+	lifeCommit(t, a, func(c *config.Config) {
+		c.TieLines = []config.TieLine{{ID: "aaaaaaaaaaaaaaa1", Name: "TIE 1", From: config.Ref{Router: uids[0], N: 5}, To: config.Ref{Router: uids[1], N: 11}}}
+	})
+
+	b.open(srv.URL + "/")
+	b.waitFor("Source box", `!!document.getElementById('src')`)
+	boxPick(b, "src", simSrcName, "A.11 "+simSrcName)
+	boxPick(b, "dst", "B4", "B.4 Stage Mon")
+	b.eval(`(() => {
+		const t = document.getElementById('lvl');
+		t.value = '1';
+		t.dispatchEvent(new Event('input', {bubbles: true}));
+		document.getElementById('patch').click();
+		const send = WebSocket.prototype.send;
+		WebSocket.prototype.send = function (d) {
+			send.call(this, d);
+			if (String(d).includes('"t":"tieTake"')) this.close();
+		};
+		return true;
+	})()`)
+	b.waitFor("the picker opens and Take unlocks", `!document.getElementById('tiepick').hidden && !document.getElementById('tiepick-take').disabled`)
+	b.eval(`document.getElementById('tiepick-take').click(); true`)
+	b.tieConfirm()
+	b.waitFor("the page says that the Result is unknown", `(() => { const t = document.getElementById('result').textContent; return t.includes('Connection lost') && t.includes('Result unknown') && !t.includes('Not sent'); })()`)
+	routerTallyHas(t, a, ana, uids[0], 5, simSrc)
+	routerTallyHas(t, a, ana, uids[1], 3, 11)
+	b.waitFor("the boxes are clear, as after a take", `!document.querySelector('#dst-chips .sode__dst-chip') && !document.getElementById('dst').value`)
+	b.check()
+}
+
 // The open picker updates live, with two simulators. Another take moves TIE 1: the picker shows what TIE 1 carries
 // now, marks its row and starts the lockout again, and the selection stays. Then a move that the page does not hear
 // in time (its plan messages are dropped) makes the take 409 tie_line_changed. The page says so and opens the picker
