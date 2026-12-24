@@ -130,11 +130,7 @@ func (a *App) apiPanelPush(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 
 // failPush answers a Push that stopped part way: the panels before the failed one have changed, so it names them.
 func failPush(w http.ResponseWriter, err error, done []pushedOne, failed string) {
-	status, code, msg := http.StatusInternalServerError, "internal", panelSaveFail+": "+err.Error()
-	var f *panelClientFail
-	if errors.As(err, &f) {
-		status, code, msg = f.status, f.code, err.Error()
-	}
+	status, code, msg := storeFail(err, panelSaveFail)
 	if done == nil {
 		done = []pushedOne{}
 	}

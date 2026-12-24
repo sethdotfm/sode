@@ -131,7 +131,7 @@ test('a Push that stopped part way names the panels it changed and the one that 
     { id: 'p-2', name: 'EVS 2' },
   ];
   const e = { pushed: [{ panel: 'p-1' }], failed: 'p-2' };
-  assert.equal(pushStopped('disk full', e, panels), 'Pushed to EVS 1. Checkpoints kept. Stopped at EVS 2: disk full');
-  assert.equal(pushStopped('disk full', { pushed: [], failed: 'p-2' }, panels), 'Stopped at EVS 2: disk full');
+  assert.equal(pushStopped('disk full', e, panels), 'Stopped at EVS 2: disk full. Pushed to EVS 1. Checkpoints kept.');
+  assert.equal(pushStopped('disk full', { pushed: [], failed: 'p-2' }, panels), 'Stopped at EVS 2: disk full.');
   assert.equal(pushStopped('no', { error: {} }, panels), 'no');
 });

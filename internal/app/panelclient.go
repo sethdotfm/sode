@@ -2,6 +2,7 @@ package app
 
 import (
 	"errors"
+	"log"
 	"net/http"
 	"reflect"
 	"slices"
@@ -57,12 +58,19 @@ func (f *panelClientFail) Error() string { return f.msg }
 // failStore answers a store's sentinel (a *panelClientFail, maybe wrapped) with its status and anything else as a
 // disk fault. Unlike failWith it keeps the wrapped detail and never answers 400 by default.
 func failStore(w http.ResponseWriter, err error, prefix string) {
+	status, code, msg := storeFail(err, prefix)
+	apiFail(w, status, code, msg)
+}
+
+// storeFail is the answer to a store error. The reason of a failed write names a file on the server, so it goes to the
+// server log only.
+func storeFail(err error, prefix string) (status int, code, msg string) {
 	var f *panelClientFail
 	if errors.As(err, &f) {
-		apiFail(w, f.status, f.code, err.Error())
-		return
+		return f.status, f.code, err.Error()
 	}
-	apiFail(w, http.StatusInternalServerError, "internal", prefix+": "+err.Error())
+	log.Printf("panels: %s: %v", prefix, err)
+	return http.StatusInternalServerError, "internal", prefix
 }
 
 func failWith(w http.ResponseWriter, err error) {

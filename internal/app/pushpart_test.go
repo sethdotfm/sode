@@ -3,6 +3,7 @@ package app
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -35,7 +36,7 @@ func TestPushStoppedPartWayNamesThePanelsItChanged(t *testing.T) {
 		}
 		got := apiBody(t, rec)
 		pushed, _ := got["pushed"].([]any)
-		if len(pushed) != 1 || got["failed"] != second || got["error"].(map[string]any)["code"] != "internal" {
+		if len(pushed) != 1 || got["failed"] != second || got["error"].(map[string]any)["code"] != "internal" || strings.Contains(rec.Body.String(), ".yaml") {
 			t.Fatalf("%s: %s", c.path, rec.Body)
 		}
 		one := pushed[0].(map[string]any)

@@ -21,6 +21,7 @@ import {
 } from './panelpushrules.js';
 import { focusBox } from './dialogkeys.js';
 import { guardNext } from './pressguard.js';
+import { setTone } from './tones.js';
 
 const JSON_HEAD = { 'Content-Type': 'application/json' };
 const post = (api, path, body) => api(path, { method: 'POST', headers: JSON_HEAD, body: JSON.stringify(body ?? {}) });
@@ -38,8 +39,13 @@ export function openPush(panel, ctx) {
   let cps = null;
   let busy = false;
 
-  const note = el('span', { class: 'bl-hint sode__hint', role: 'status' });
-  const say = (t) => (note.textContent = t);
+  // The room for the longest answer is there from the start, and more scrolls (panels.css). So no answer moves Close.
+  const note = el('div', { class: 'bl-note sode__hint sode-ov__answer', role: 'status' });
+  const say = (t, bad = false) => {
+    note.textContent = t;
+    note.scrollTop = 0;
+    setTone(note, bad ? 'error' : 'info', 'text');
+  };
 
   const targets = el('div', 'sode-ov__people');
   const pushBtn = btn('sode-ov__push', [icon('send'), ' Push']);
@@ -170,7 +176,7 @@ export function openPush(panel, ctx) {
       if (id === restoreId) cps = r.checkpoints;
     } catch (e) {
       if (id === restoreId) cps = [];
-      say(`Checkpoints could not be loaded. ${e.message}`);
+      say(`Checkpoints could not be loaded. ${e.message}`, true);
     }
     if (root.isConnected) paintCps();
   }
@@ -198,7 +204,7 @@ export function openPush(panel, ctx) {
     try {
       await work();
     } catch (e) {
-      say(e.message);
+      say(e.message, true);
     }
     busy = false;
     if (root.isConnected) {
@@ -223,7 +229,7 @@ export function openPush(panel, ctx) {
     title: `Push ${panel.name}`,
     cls: 'bl-modal--md sode-ov__share',
     body: [tabs.node, ...items.map((i) => i.panel)],
-    foot: [note, btn('', 'Close', () => q.close(null))],
+    foot: [note, btn('sode-ov__close', 'Close', () => q.close(null))],
   });
   const { root } = q;
   // A push reloads the list behind the modal, which replaces the opener.
@@ -232,13 +238,15 @@ export function openPush(panel, ctx) {
   // A Push that stops part way changed the panels before it, so the page behind reads its list again in both cases.
   async function push(path, body, panels) {
     let text;
+    let bad = false;
     try {
       text = pushSummary(await post(ctx.api, path, body), panels);
     } catch (e) {
       if (!e.body?.failed) throw e;
       text = pushStopped(e.message, e.body, panels);
+      bad = true;
     }
-    say(text);
+    say(text, bad);
     cps = null;
     ctx.onDone(text);
   }
@@ -315,7 +323,7 @@ export function openPush(panel, ctx) {
     .then((r) => (sets = r.sets))
     .catch((e) => {
       sets = [];
-      say(`Checkpoint sets could not be loaded. ${e.message}`);
+      say(`Checkpoint sets could not be loaded. ${e.message}`, true);
     })
     .finally(() => {
       if (root.isConnected) paintSets();

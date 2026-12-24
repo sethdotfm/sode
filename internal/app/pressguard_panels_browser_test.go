@@ -2,6 +2,9 @@ package app
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -97,5 +100,76 @@ func TestChromeTemplateDeleteNeedsTwoPresses(t *testing.T) {
 		t.Errorf("templates %v, want T2 and T3", got)
 	}
 	b.waitFor("no Delete is armed", `!document.querySelector('.sode-tpl .bl-btn--danger')`)
+	b.check()
+}
+
+// A Push that stops part way says so in the room that the dialog keeps, so no button moves. The words name no file.
+func TestChromePushStoppedKeepsButtonsInPlace(t *testing.T) {
+	b := startBrowser(t)
+	a := simApp(t, startSim(t))
+	srv := seamServer(t, a)
+	ana := userKey(t, a, "Ana")
+	src := makePanel(t, a, ana, `{"name":"Main wall","cells":[{"r":1,"c":1,"kind":"take"}]}`)
+	var bad string
+	for i, n := range []string{"Announce position with a long name 1", "Announce position with a long name 2", "Zoom wall with a long name too"} {
+		id := makePanel(t, a, ana, `{"name":"`+n+`"}`)
+		if i == 2 {
+			bad = id
+		}
+	}
+	// A directory in place of the file: the write of this panel fails.
+	file := filepath.Join(filepath.Dir(a.cfgPath), "panels", bad+".yaml")
+	b.open(srv.URL + "/panels#" + src)
+	signInOnPad(b)
+	b.waitFor("the Lock is gone", `!document.documentElement.hasAttribute('data-sode-lock') && !document.querySelector('.sode-lock.is-on')`)
+	for _, v := range []struct {
+		name string
+		w, h int
+	}{{"wide", 1280, 800}, {"phone", 390, 844}} {
+		b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": v.w, "height": v.h, "deviceScaleFactor": 1, "mobile": v.w < 500})
+		b.eval(`[...document.querySelectorAll('button, a')].find((x) => x.textContent.includes('Main wall'))?.click(); true`)
+		b.waitFor("Push button", `!!document.querySelector('[data-act="push"]')`)
+		b.eval(`document.querySelector('[data-act="push"]').click(); true`)
+		b.waitFor("the targets", `document.querySelectorAll('#panel-push input[data-panel]').length === 3`)
+		b.eval(`document.querySelectorAll('#panel-push input[data-panel]').forEach((x) => x.click()); true`)
+		b.waitFor("three ticks", `document.querySelector('.sode-ov__push').textContent.includes('3 panels')`)
+		if err := os.Remove(file); err == nil {
+			if err := os.MkdirAll(filepath.Join(file, "x"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+		}
+		b.pressHoldsStill("Push that stops, "+v.name, ".sode-ov__share", ".sode-ov__push", `document.querySelector('.sode-ov__answer').textContent.includes('Stopped at Zoom wall')`)
+		if got := b.eval(`(() => { const n = document.querySelector('.sode-ov__answer'); return n.textContent + '|' + n.classList.contains('bl-note--error') + '|' + (getComputedStyle(n).color !== getComputedStyle(document.querySelector('#panel-push > .sode__hint')).color); })()`).(string); strings.Contains(got, ".yaml") || strings.Contains(got, "/") || !strings.Contains(got, "could not be saved.") || !strings.HasSuffix(got, "|true|true") {
+			t.Errorf("%s: the answer is %q", v.name, got)
+		}
+		b.shot("stopped-" + v.name)
+		b.eval(`document.querySelector('.sode-ov__close').click(); true`)
+		b.waitFor("closed", `!document.querySelector('.sode-ov__share')`)
+	}
+	for _, e := range b.problems() {
+		if !strings.Contains(e, "status of 500") || !strings.HasSuffix(e, "/push") {
+			t.Errorf("page error: %s", e)
+		}
+	}
+}
+
+// On a phone a template's name has its own line, and Delete arms in place.
+func TestChromeTemplateRowOnPhone(t *testing.T) {
+	b, a, ana, _ := editorTab(t, `{"name":"Wall","cells":[]}`)
+	for _, n := range []string{"A template with a long name that goes on and on", "T2"} {
+		if rec := apiSend(a, "POST", "/api/v1/panel-templates", ana, `{"name":"`+n+`","scope":"me","rows":2,"cols":2,"cells":[]}`); rec.Code != 201 {
+			t.Fatalf("template: %d %s", rec.Code, rec.Body)
+		}
+	}
+	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 390, "height": 844, "deviceScaleFactor": 1, "mobile": true})
+	b.waitFor("the phone layout", `innerWidth === 390 && !document.querySelector('.sode-lock.is-on')`)
+	b.eval(`document.getElementById('ed-templates').click(); true`)
+	b.waitFor("two templates", `document.querySelectorAll('.sode-tpl__delete').length === 2`)
+	name, row := b.boxes(".sode-tpl__name")[0], b.boxes(".sode-tpl__row")[0]
+	if name.Right-name.Left < 0.95*(row.Right-row.Left) || name.Bottom > b.boxes(".sode-tpl__delete")[0].Top {
+		t.Errorf("the name %+v has no line of its own in the row %+v", name, row)
+	}
+	b.pressHoldsStill("Templates on a phone, Delete", ".bl-modal:has(#tpl-save)", ".sode-tpl__delete", `document.querySelector('.sode-tpl__delete').textContent === 'Confirm delete'`)
+	b.shot("phone")
 	b.check()
 }

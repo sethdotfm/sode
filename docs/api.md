@@ -307,7 +307,7 @@ Every error is `{"error":{"code","message"}}`. A 401 carries `WWW-Authenticate: 
 | 400 | `router_needed` | Sode has two or more routers, and a read or a Protect about one router has no `router` parameter, or a take has a bare number | Send a `uid` from `GET /routers` |
 | 413 | `too_large` | The body is over 64 KiB (4 MB for a panel or a template, 2 MB for artwork) | Send less |
 | 415 | `unsupported_type` | Artwork that is not a JPEG, PNG, GIF or SVG | Send one of those |
-| 500 | `internal` | A panel could not be written to disk | Check the disk and the logs |
+| 500 | `internal` | A panel could not be written to disk. The message does not give the reason | Check the disk and the server log |
 | 404 | `not_found` | No such path, History entry or visible preset, or scope `me` on a client or Guest key | Check the id, name or scope |
 | 404 | `unknown_router` | The `router` parameter, or the `router` of a route end, is not a router UID | Send a `uid` from `GET /routers`, or leave `router` out |
 | 405 | `method_not_allowed` | The path does not take this method | Use a method in `Allow` |
