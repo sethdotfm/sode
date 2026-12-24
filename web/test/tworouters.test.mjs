@@ -299,3 +299,33 @@ test('the question of an Undo names the source on its own router', () => {
   const tied = { ...b, origin: { router: 'aaa', n: 4, name: 'CAM A5' }, hops: [] };
   assert.equal(ask(m.undoPlan(tied)), 'Undo the take of A.5 CAM A5 to Destination B.6 MON B6?');
 });
+
+test('a pick of the History search finds the entries of its own router only', () => {
+  const [a6, b6] = ['aaa', 'bbb'].map((uid) => m.dstItem(5, '', uid));
+  m.S.hist = [entry(2, 'bbb', 1, 5, 0), entry(1, 'aaa', 1, 5, 0)];
+  const ids = (q) => {
+    m.setSearch(q);
+    return m.histRows(m.S.hist).map((r) => r.e.id);
+  };
+  assert.deepEqual(ids({ dstPicks: [b6] }), [2]);
+  assert.deepEqual(ids({ dstPicks: [a6] }), [1]);
+  assert.deepEqual(ids({ dstPicks: [a6, b6] }), [2, 1]);
+  assert.deepEqual(ids({ dst: '1-6' }), [2, 1], 'a typed number is on every router');
+  assert.deepEqual(ids({ dst: '!"MON B6"', dstPicks: [a6, b6] }), [1]);
+  assert.deepEqual(ids({}), [2, 1]);
+  m.S.hist = [];
+});
+
+test('a preset needs only the names of the routers that its routes name', () => {
+  const a = m.routerData('aaa');
+  const was = a.srcBy;
+  const p = (...items) => ({ items: items.map((it) => ({ src: 1, dsts: [2], levels: [1], ...it })) });
+  a.srcBy = new Map();
+  assert.equal(m.presetNamesRead(p({ router: 'bbb' })), true);
+  assert.equal(m.presetNamesRead(p({ router: 'aaa' })), false);
+  assert.equal(m.presetNamesRead(p({})), false, 'no router is the first router');
+  assert.equal(m.presetNamesRead(p({ router: 'bbb', dstRouter: 'aaa' })), false);
+  assert.equal(m.presetNamesRead(p({ router: 'bbb' }, { router: 'gone' })), true);
+  a.srcBy = was;
+  assert.equal(m.presetNamesRead(p({ router: 'aaa' })), true);
+});

@@ -18,7 +18,7 @@ import { STORAGE_FULL } from './store.js';
 import { newPresetId } from './presetref.js';
 import { keyLabel } from './keys.js';
 import { presetRef } from './presetref.js';
-import { addToStrip, keyOfRef } from './presetorder.js';
+import { addToStrip, keyOfRef, NO_PLACE } from './presetorder.js';
 
 export const SAVE_WORD = 'Save as preset';
 const SAVE_TIP = 'Save these routes as a preset. Nothing goes to the router.';
@@ -184,10 +184,13 @@ export function savePreset(plan, back = document.activeElement) {
     const done = () => {
       // A new preset goes on the strip at the end.
       const ref = presetRef(scope, id);
-      addToStrip(ref);
+      const place = addToStrip(ref);
       q.close(s.name);
       const k = keyOfRef(ref);
       showResult('done', 'Preset saved', `${s.name}, for ${scopeLabel(scope)}${k ? `, on ${keyLabel(`alt+${k}`)}` : ''}.`);
+      place.then((r) => {
+        if (!r.ok) showResult('warn', 'Preset saved', `${s.name}, for ${scopeLabel(scope)}. ${NO_PLACE}`);
+      });
     };
     if (scope === 'local') {
       if (!saveLocalPreset(s)) return setNote(STORAGE_FULL, true);

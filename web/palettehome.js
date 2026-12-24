@@ -4,7 +4,7 @@
 import { $, S, on, emit, routerData } from './core.js';
 import { setHomeRunner, takeHandoff, paletteRowsReady, openPalette } from './palette.js';
 import { fire, fillBoxes } from './presets.js';
-import { allPresets } from './presetstore.js';
+import { allPresets, presetNamesRead } from './presetstore.js';
 import { pickSet, toggleSet } from './filterstore.js';
 import { openFilters } from './filters.js';
 import { showResult } from './banner.js';
@@ -71,9 +71,14 @@ setHomeRunner(runRow);
 // A row from another page: run it when it is still allowed here, else show it in the Palette with its reason.
 let seen = false;
 let pending = takeHandoff();
+// A preset needs the names of its routers to make its plan. One that is not here yet waits for the first router's.
+function namesFor(key) {
+  if (!key.startsWith('preset:')) return true;
+  const p = allPresets().find((x) => key === `preset:${x.scope}:${x.id}`);
+  return p ? presetNamesRead(p) : routerData('').srcBy.size > 0;
+}
 async function runPending() {
-  // A preset needs the router's names to make its plan.
-  if (!pending || !S.cfg || !seen || (pending.key.startsWith('preset:') && !routerData('').srcBy.size)) return;
+  if (!pending || !S.cfg || !seen || !namesFor(pending.key)) return;
   const h = pending;
   pending = null;
   const row = rowByKey(await paletteRowsReady(), h.key);

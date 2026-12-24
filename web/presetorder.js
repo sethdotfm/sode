@@ -18,6 +18,9 @@ export const refOf = (s) => presetRef(s.scope, s.id);
 const refs = () => allPresets().map(refOf);
 export const readOrder = () => cleanOrder(profileName() ? profile().presetOrder : readJSON(LOCAL, []));
 
+// After a preset's own save, when only the order's save failed.
+export const NO_PLACE = 'Its place on the Presets strip is not saved.';
+
 // Saves the whole order, for the user or this browser. Answers { ok, err }.
 function saveOrder(list) {
   if (!profileName()) {

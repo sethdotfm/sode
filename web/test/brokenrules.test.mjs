@@ -178,3 +178,21 @@ test('This browser: an item is checked against the names of its own router', () 
   names.set('S', one());
   assert.deepEqual(broken({ src: '"CAM 9"' }), [], 'router S has no names yet');
 });
+
+test('a route across routers: its source is checked on one router and its destinations on the other', () => {
+  const item = { src: 4, dsts: [4], levels: [1], router: 'R', dstRouter: 'S', srcName: 'CAM 5', dstNames: { 4: 'MON 5' } };
+  const mark = (kind, router) => ({ kind, ref: { router, n: 4, name: 'X' } });
+  const kept = (...marks) => presetMarks(preset({ items: [item], broken: marks })).broken.map((m) => `${m.kind} ${m.ref.router}`);
+  assert.deepEqual(kept(mark('source', 'R'), mark('source', 'S'), mark('destination', 'R'), mark('destination', 'S')), ['source R', 'destination S']);
+  const level = (router) => ({ kind: 'level', ref: { router, n: 1 } });
+  assert.deepEqual(kept(level('R'), level('S'), level('T')), ['level R', 'level S']);
+  const side = (...l) => new Map(l);
+  const names = new Map([
+    ['R', { src: side([4, 'VTR'], [9, 'CAM 5']), dst: side([4, 'OTHER'], [8, 'MON 5']) }],
+    ['S', { src: side([4, 'OTHER'], [7, 'CAM 5']), dst: side([4, 'WALL'], [6, 'MON 5']) }],
+  ]);
+  const moved = () => localPresetMarks({ items: [item] }, names, 'R').moved.map((m) => `${m.kind} ${m.ref.router}`);
+  assert.deepEqual(moved(), ['source R', 'destination S']);
+  names.get('S').dst.set(4, 'MON 5');
+  assert.deepEqual(moved(), ['source R']);
+});

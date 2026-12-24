@@ -5,11 +5,12 @@
 //
 // A chip asks for the preset's take Confirm (fire), and with Shift it fills the boxes (fillBoxes).
 
-import { el, on, emit, icon, setTip, routerData } from './core.js';
+import { el, on, emit, icon, setTip } from './core.js';
 import { keyLabel, ariaKeys } from './keys.js';
 import { presetPlan, planBlocked, takePreview } from './plans.js';
 import { previewModel } from './previewrules.js';
 import { parseLevels } from './levelview.js';
+import { presetNamesRead } from './presetstore.js';
 import { stripChips } from './presetorder.js';
 import { fire, fillBoxes } from './presets.js';
 import { statusBadge, presetStatus } from './brokenview.js';
@@ -38,7 +39,7 @@ function rowLine(r) {
 }
 function previewTip(c) {
   const head = `${c.preset.name} (${keyLabel(`alt+${c.key}`)})`;
-  if (!routerData('').srcBy.size) return `${head}\nRouter names not read yet.`;
+  if (!presetNamesRead(c.preset)) return `${head}\nRouter names not read yet.`;
   const plan = presetPlan(c.preset, parseLevels('') || []);
   const m = previewModel(takePreview(plan, planBlocked(plan).prot));
   const rows = m.rows.slice(0, TIP_ROWS).map(rowLine);

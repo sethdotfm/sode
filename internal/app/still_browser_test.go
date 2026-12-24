@@ -530,6 +530,35 @@ func TestChromeButtonsStayInPlaceFilters(t *testing.T) {
 		}, "#filters", "#flt-set-saveas", `!document.getElementById('flt-set-name-row').hasAttribute('data-slot-off')`},
 		{"Filters Save", stillFilters, "#filters", "#flt-save", `document.getElementById('filters').hidden`},
 	})
+	t.Run("Filters Router", stillFiltersRouter)
+}
+
+// The Router select shows with two routers. The set has number terms and no router, so its error note shows until the
+// pick. Headless Chrome cannot press a row of a select's own list, so the press on the select makes the pick.
+func stillFiltersRouter(t *testing.T) {
+	b := startBrowser(t)
+	a := simRoutersApp(t, []string{startSim(t), startSim(t)}, func(c *config.Config) {
+		c.Users[0].Role = config.RoleAdministrator
+		c.FilterSets = []config.FilterSet{{ID: "s1", Name: "Cams", Src: "1-20", Sode: true, Ext: true}}
+	})
+	srv := seamServer(t, a)
+	for _, uid := range routerUIDs(a) {
+		waitRouterRead(t, a, userKey(t, a, "Ana"), uid, "DSM1")
+	}
+	p := stillPage{tab: b, url: srv.URL}
+	stillFilters(p)
+	b.waitFor("the error of the number terms", `document.getElementById('flt-save').disabled`)
+	b.eval(`(() => {
+		const s = document.getElementById('flt-router');
+		s.addEventListener('mousedown', (e) => {
+			e.preventDefault();
+			s.value = s.options[2].value;
+			s.dispatchEvent(new Event('change', { bubbles: true }));
+		}, { once: true });
+		return true;
+	})()`)
+	b.pressHoldsStill("Filters Router", "#filters", "#flt-router", `document.getElementById('flt-router').selectedIndex === 2 && !document.getElementById('flt-save').disabled`)
+	b.check()
 }
 
 func TestChromeButtonsStayInPlacePresets(t *testing.T) {
