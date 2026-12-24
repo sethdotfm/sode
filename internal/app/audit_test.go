@@ -219,6 +219,17 @@ func TestRefusedTakeRowNamesTheDestinations(t *testing.T) {
 	}
 }
 
+// Rights refuse a take from each kind of caller with one text, which can name only the source.
+func TestRightsRefusalRowNamesTheDestinations(t *testing.T) {
+	a, _, c := rightsApp(t, config.Rights{Sources: nums(1)})
+	defer startLog(t, a)()
+	rs := takeResults(t, a, c, []routeReq{{ID: 1, Src: 7, Dst: 5, Levels: []int{1}}, {ID: 2, Src: 7, Dst: 6, Levels: []int{1}}})
+	allFailed(t, rs, 2, "source 8")
+	if e := lastRow(t, a, "take"); e.Result != "refused" || !strings.HasPrefix(e.Note, "2 routes: 6") || !strings.Contains(e.Note, ", 7") {
+		t.Fatalf("row %+v", e)
+	}
+}
+
 func TestKeyRowSaysAssistantAndExpiry(t *testing.T) {
 	a := userApp(t, false)
 	defer startLog(t, a)()

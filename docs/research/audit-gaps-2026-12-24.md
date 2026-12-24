@@ -142,7 +142,7 @@ Built in issue #886. Each fact is in an existing log. The tests are in `internal
 | 8 | The names added, changed and removed | `TestListRowsNameWhatChanged` |
 | 9 | The parts that changed | `TestPanelUpdateRowNamesWhatChanged` |
 | 10 | `networkRefused` rows, one for each address and client in a minute | `TestKeyOutsideItsNetworksWritesARow` |
-| 11 | The fields and reasons; the destinations | `TestSettingsSaveRowNamesTheRefusedFields`, `TestUnsavedNoteTakesAnyKey`, `TestRefusedTakeRowNamesTheDestinations` |
+| 11 | The fields and reasons; the destinations | `TestSettingsSaveRowNamesTheRefusedFields`, `TestUnsavedNoteTakesAnyKey`, `TestRefusedTakeRowNamesTheDestinations`, `TestRightsRefusalRowNamesTheDestinations` |
 | 12 | A `userLock` row with `auto-lock` | `TestAutoLockWritesARow` |
 | 13 | The build label on the `start` row | `TestStartRowNamesTheBuild` |
 | 14 | 16, 17, 26 and 27. A Push that stops part of the way has a row too | `TestProfileSaveRowNamesTheParts`, `TestPushAndArtworkRows` |

@@ -46,27 +46,33 @@ func firstOf(labels []string) string {
 	return text
 }
 
+// dstsNote counts the destinations of a refused request and names the first ones.
+func (a *App) dstsNote(noun string, dsts []protectDst) string {
+	n := len(dsts)
+	var labels []string
+	for _, d := range dsts[:min(n, freeShown)] {
+		labels = append(labels, a.dstLabelsOn(d.Router, d.Dst)...)
+	}
+	text := firstOf(append(labels, make([]string, n-len(labels))...))
+	return fmt.Sprintf("%d %s: %s", n, plural(n, noun, noun+"s"), text)
+}
+
+func (a *App) itemsNote(noun string, items []routeReq) string {
+	var dsts []protectDst
+	for _, it := range items {
+		dsts = append(dsts, protectDst{Dst: it.Dst, Router: a.itemRouter(it)})
+	}
+	return a.dstsNote(noun, dsts)
+}
+
 // refusedNote is what a message that the policy refused asked for.
 func (a *App) refusedNote(m *inMsg) string {
 	var parts []string
-	list := func(noun string, dsts []protectDst) {
-		n := len(dsts)
-		var labels []string
-		for _, d := range dsts[:min(n, freeShown)] {
-			labels = append(labels, a.dstLabelsOn(d.Router, d.Dst)...)
-		}
-		text := firstOf(append(labels, make([]string, n-len(labels))...))
-		parts = append(parts, fmt.Sprintf("%d %s: %s", n, plural(n, noun, noun+"s"), text))
-	}
 	if len(m.Items) > 0 {
-		var dsts []protectDst
-		for _, it := range m.Items {
-			dsts = append(dsts, protectDst{Dst: it.Dst, Router: a.itemRouter(it)})
-		}
-		list("take", dsts)
+		parts = append(parts, a.itemsNote("take", m.Items))
 	}
 	if reqs, err := m.Protect.reqs(); err == nil {
-		list("destination", reqs)
+		parts = append(parts, a.dstsNote("destination", reqs))
 	}
 	if m.Approval != nil {
 		parts = append(parts, "Approval by "+typedUser(a.r().cfg, m.Approval.User))
