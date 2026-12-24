@@ -8,7 +8,7 @@ import { pageCells } from './panelpages.js';
 import { fullKey } from './panellink.js';
 import { PAGE_NAMES } from './slugrules.js';
 import { itemPlain } from './presetref.js';
-import { levelsOn } from './routerlevels.js';
+import { allowed } from './rightsrules.js';
 import { numText, routerN, placeOf } from './routerids.js';
 import { routerName } from './routerlinkrules.js';
 import { acrossOffText } from './paneltierules.js';
@@ -76,12 +76,9 @@ export function sessionNote(step, err = '') {
 
 // rights is the caller's own Rights from GET /panels/<id>: an unset list allows everything, an empty one nothing.
 // Keep in step with config.Rights and outsideRights (internal/app/rights.go).
-// List entries are router references {router, n, name} (refN in rightsrules.js); presets are ids.
+// One rule for every page (allowed in rightsrules.js). Sources and destinations here are item numbers (rightsIn).
 // router: for 'levels', the UID of the router the level is on (envFrom's env.router).
-export const rightsAllow = (rights, list, v, router) => {
-  const l = list === 'levels' ? levelsOn(rights?.levels, router) : rights?.[list];
-  return !Array.isArray(l) || l.some((x) => (x && typeof x === 'object' ? x.n : x) === v);
-};
+export const rightsAllow = allowed;
 
 // ties: the panel's tie line setting is Reserved (tiesOn in paneltierules.js), or the main page's Grid popup is the
 // caller (crossOk). Then a press can stage a route across routers.

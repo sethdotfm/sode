@@ -53,7 +53,9 @@ With this design, the user types `A.1` to `B.42` on one Sode page and does one t
 
 ### Rights matching
 
-Rights checks compare the router and the number of each reference. A right for source 5 on router A does not allow source 5 on router B. Hidden Rights use the same match. docs/agents/server.md lists the other open items under "Room for a second router".
+Rights checks compare the router and the number of each reference. A right for source 5 on router A does not allow source 5 on router B. Hidden Rights use the same match.
+
+The limits on sources, destinations and levels are for each router. Rights can allow every source of router B and only some sources of router A (`allSourcesOn`, `allDstsOn`). A limited list with no entry for a router allows no item on it, until an Administrator changes it. This is so for a router added later too. docs/agents/server.md lists the other open items under "Room for a second router".
 
 ## Wire and API shape
 

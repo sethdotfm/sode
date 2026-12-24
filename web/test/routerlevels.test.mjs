@@ -3,11 +3,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { levelsOn, putLevels } from '../routerlevels.js';
-import { allowed, planOutside, draftOf, rightsOf } from '../rightsrules.js';
+import { allowed, planOutside } from '../rightsrules.js';
 import { rightsAllow, envFrom } from '../panelrules.js';
 import { createState, pressDestination, pressSource, errorOf } from '../panelmodel.js';
 import { offeredLevels, boxFill } from '../gridpanellevels.js';
-import { setSetting, rightsRows } from '../sidebarrules.js';
+import { setSetting } from '../sidebarrules.js';
 
 test('levels by router: a router the levels do not name is not limited', () => {
   const lv = { a: [1], b: [] };
@@ -35,23 +35,6 @@ test('a Rights level limit on router A does not limit router B', () => {
   assert.equal(planOutside(r, plan('b'), 1, String, uid), '');
 });
 
-test('the Rights editor edits the levels of its router and keeps the others', () => {
-  const d = draftOf({ levels: { a: [1, 2], b: [3] } }, 1, [], 'a');
-  assert.equal(d.levels.all, false);
-  assert.equal(d.levels.text, '1-2');
-  d.levels.text = '2';
-  assert.deepEqual(rightsOf(d, 1, 4).rights.levels, { a: [2], b: [3] });
-  d.levels.all = true;
-  assert.deepEqual(rightsOf(d, 1, 4).rights.levels, { b: [3] });
-  const open = draftOf({ levels: { b: [3] } }, 1, [], 'a');
-  assert.equal(open.levels.all, true, 'a limit on B leaves A open');
-  open.levels.all = false;
-  open.levels.text = '';
-  assert.deepEqual(rightsOf(open, 1, 4).rights.levels, { a: [], b: [3] });
-  assert.equal(rightsOf(draftOf({}, 1, [], 'a'), 1, 4).rights.levels, undefined);
-  assert.deepEqual(rightsRows({ levels: { a: [1, 2], b: [3] } })[2], ['Levels', '3']);
-});
-
 test('a panel uses the Rights levels and the level subset of its router', () => {
   const tally = { router: 'a', levels: [1, 2, 3].map((level) => ({ level, label: String(level), swatch: 'video' })), routes: [] };
   const env = (rights) => envFrom(tally, {}, {}, rights);
@@ -76,30 +59,4 @@ test('the editor stores the level subset by router, sorted, and drops empty list
   assert.equal('levels' in setSetting({ levels: { a: [1] } }, 'levels', { b: [] }), false);
   assert.deepEqual(setSetting({}, 'levels', [2, 1]).levels, [1, 2]);
   assert.equal('levels' in setSetting({ levels: [1] }, 'levels', null), false);
-});
-
-test('the Rights editor names its router on each source and destination and keeps the others', () => {
-  const d = draftOf(
-    {
-      sources: [
-        { n: 0, router: 'a' },
-        { n: 3, router: 'b' },
-      ],
-      dsts: [],
-    },
-    1,
-    [],
-    'a',
-  );
-  assert.equal(d.sources.text, '1');
-  d.sources.text = '1-2';
-  d.dsts.text = '5';
-  const r = rightsOf(d, 1, 4).rights;
-  assert.deepEqual(r.sources, [
-    { n: 0, router: 'a' },
-    { n: 1, router: 'a' },
-    { n: 3, router: 'b' },
-  ]);
-  assert.deepEqual(r.dsts, [{ n: 4, router: 'a' }]);
-  assert.deepEqual(rightsOf(draftOf({ dsts: [4] }, 1, [], 'a'), 1, 4).rights.dsts, [{ n: 4, router: 'a' }], 'one router too');
 });

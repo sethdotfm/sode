@@ -16,7 +16,6 @@ import { createRowClip } from './editorrowclip.js';
 export function initSidebar(ed) {
   const host = $('ed-side');
 
-  const ctx = { offset: () => ed.names().off || 0, levelCount: () => routerData('').levels.length };
   let active = null; // the list whose selection the Cell tab edits
   const picked = () => {
     const rows = active?.picked() || [];
@@ -47,7 +46,7 @@ export function initSidebar(ed) {
 
   const cell = createCellTab(ed, { picked });
   const panel = createPanelTab(ed);
-  const access = createAccessTab(ed, ctx);
+  const access = createAccessTab(ed);
   // Ids are prefixed because the Share modal's tabs live on this page too.
   const tabs = makeTabs([
     { id: 'ed-cell', text: 'Cell', panel: cell.node },

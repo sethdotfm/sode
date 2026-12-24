@@ -50,6 +50,8 @@ export function rightsIn(rights, places) {
   const out = { ...rights };
   const on = (x) => (x && typeof x === 'object' ? { n: places.id(x.router || '', x.n) } : x);
   for (const k of ['sources', 'dsts']) if (Array.isArray(rights[k])) out[k] = rights[k].map(on);
+  // The place of each router, not its UID: allowed (rightsrules.js) reads the place of an item number.
+  for (const k of ['allSourcesOn', 'allDstsOn']) if (Array.isArray(rights[k])) out[k] = rights[k].map((uid) => places.place(uid));
   return out;
 }
 

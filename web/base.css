@@ -262,6 +262,13 @@
 .sode__allword-ghost {
   visibility: hidden;
 }
+/* laterHint (rightsrouters.js): one place for all its lines, as high as the longest. */
+.sode__later {
+  display: grid;
+}
+.sode__later > * {
+  grid-area: 1 / 1;
+}
 .sode__picker .sode__levels--odd > .sode__pick:first-child {
   align-self: stretch;
   grid-row: span 2;

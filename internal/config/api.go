@@ -53,6 +53,11 @@ const (
 // before the PIN: the hello blanks Users and the owning Config fields carry json:"-".
 // Sources and destinations are router references; Presets are preset ids, so a rename keeps them.
 //
+// The source and destination limits are for each router. AllSourcesOn and AllDstsOn hold the UIDs of the routers where
+// every item is allowed beside the list. A list with no entry for a router and no UID here allows nothing on that
+// router. So a file from before these fields, or a router added later, never makes a limit wider. Tidy puts a list
+// beside them, so an older release reads less, never everything.
+//
 // Protect is the Protect right: set and free Sode's Protects on the destinations the lists allow. Unset means the
 // Role decides (ProtectFor): on for a Trusted user and an Administrator, off for everyone else.
 //
@@ -60,8 +65,12 @@ const (
 // as an unset list is everything, so a file from before the right changes nothing. An Access preset writes it for
 // the Guest.
 type Rights struct {
-	Sources    *[]Ref         `yaml:"sources,omitempty" json:"sources,omitempty"`
-	Dsts       *[]Ref         `yaml:"dsts,omitempty" json:"dsts,omitempty"`
+	Sources *[]Ref `yaml:"sources,omitempty" json:"sources,omitempty"`
+	Dsts    *[]Ref `yaml:"dsts,omitempty" json:"dsts,omitempty"`
+	// Router UIDs: every item of these routers is allowed.
+	AllSourcesOn []string `yaml:"allSourcesOn,omitempty" json:"allSourcesOn,omitempty"`
+	AllDstsOn    []string `yaml:"allDstsOn,omitempty" json:"allDstsOn,omitempty"`
+
 	Levels     RouterLevels   `yaml:"levels,omitempty" json:"levels,omitempty"` // UI levels, by router
 	Presets    *[]string      `yaml:"presets,omitempty" json:"presets,omitempty"`
 	Protect    *bool          `yaml:"protect,omitempty" json:"protect,omitempty"`
@@ -78,13 +87,87 @@ func sameRef(a, b Ref) bool {
 	return a.N == b.N && (a.Router == "" || b.Router == "" || a.Router == b.Router)
 }
 
-func inRefs(l *[]Ref, x Ref) bool {
-	return l == nil || slices.ContainsFunc(*l, func(r Ref) bool { return sameRef(r, x) })
+// refRight is the limit on the sources or the destinations: a list, and the routers where every item is allowed.
+type refRight struct {
+	list *[]Ref
+	all  []string
+}
+
+func (r Rights) sources() refRight { return refRight{r.Sources, r.AllSourcesOn} }
+func (r Rights) dsts() refRight    { return refRight{r.Dsts, r.AllDstsOn} }
+
+func (l refRight) unlimited() bool { return l.list == nil && len(l.all) == 0 }
+
+func (l refRight) refs() []Ref {
+	if l.list == nil {
+		return nil
+	}
+	return *l.list
+}
+
+func (l refRight) allows(x Ref) bool {
+	return l.unlimited() || slices.Contains(l.all, x.Router) || slices.ContainsFunc(l.refs(), func(r Ref) bool { return sameRef(r, x) })
+}
+
+// within: a list never holds every item of a router, since the router can get more, so only o's own "all" covers one.
+func (l refRight) within(o refRight) bool {
+	if l.unlimited() || o.unlimited() {
+		return o.unlimited()
+	}
+	return !slices.ContainsFunc(l.all, func(uid string) bool { return !slices.Contains(o.all, uid) }) &&
+		!slices.ContainsFunc(l.refs(), func(x Ref) bool { return !o.allows(x) })
+}
+
+func (l refRight) intersect(o refRight) refRight {
+	switch {
+	case l.unlimited():
+		return o.clone()
+	case o.unlimited():
+		return l.clone()
+	}
+	out, all := []Ref{}, []string(nil)
+	for _, x := range l.refs() {
+		if o.allows(x) {
+			out = append(out, x)
+		}
+	}
+	for _, x := range o.refs() {
+		if l.allows(x) && !slices.ContainsFunc(out, func(r Ref) bool { return sameRef(r, x) }) {
+			out = append(out, x)
+		}
+	}
+	for _, uid := range l.all {
+		if slices.Contains(o.all, uid) {
+			all = append(all, uid)
+		}
+	}
+	return refRight{&out, all}
+}
+
+func (l refRight) clone() refRight { return refRight{cloneList(l.list), slices.Clone(l.all)} }
+
+// tidy: a list beside all, and each router one time.
+func (l refRight) tidy() refRight {
+	if len(l.all) == 0 {
+		return refRight{l.list, nil}
+	}
+	if l.list == nil {
+		l.list = &[]Ref{}
+	}
+	return refRight{l.list, slices.Compact(slices.Sorted(slices.Values(l.all)))}
+}
+
+// Tidy is r in the form that Sode stores.
+func (r Rights) Tidy() Rights {
+	s, d := r.sources().tidy(), r.dsts().tidy()
+	r.Sources, r.AllSourcesOn, r.Dsts, r.AllDstsOn = s.list, s.all, d.list, d.all
+	r.Visibility = strings.ToLower(strings.TrimSpace(r.Visibility))
+	return r
 }
 
 // x names its router: a right for source 5 on one router does not allow source 5 on another.
-func (r Rights) AllowsSource(x Ref) bool             { return inRefs(r.Sources, x) }
-func (r Rights) AllowsDst(x Ref) bool                { return inRefs(r.Dsts, x) }
+func (r Rights) AllowsSource(x Ref) bool             { return r.sources().allows(x) }
+func (r Rights) AllowsDst(x Ref) bool                { return r.dsts().allows(x) }
 func (r Rights) AllowsLevel(uid string, ui int) bool { return r.Levels.Allows(uid, ui) }
 func (r Rights) AllowsPreset(n string) bool          { return in(r.Presets, n) }
 func (r Rights) Hidden() bool                        { return r.Visibility == VisHidden }
@@ -138,33 +221,21 @@ func cloneBool(b *bool) *bool {
 }
 
 func subset[T comparable](l, of *[]T) bool {
-	return subsetBy(l, of, func(a, b T) bool { return a == b })
-}
-
-func subsetBy[T any](l, of *[]T, same func(a, b T) bool) bool {
 	if of == nil {
 		return true
 	}
-	if l == nil {
-		return false
-	}
-	for _, v := range *l {
-		if !slices.ContainsFunc(*of, func(o T) bool { return same(v, o) }) {
-			return false
-		}
-	}
-	return true
+	return l != nil && !slices.ContainsFunc(*l, func(v T) bool { return !slices.Contains(*of, v) })
 }
 
 // Within: r grants nothing o does not (ADR 0006's cap). An unset list is everything. Hidden
 // shows less than read-only, so it is within both, and read-only is not within hidden.
 func (r Rights) Within(o Rights) bool {
-	return subsetBy(r.Sources, o.Sources, sameRef) && subsetBy(r.Dsts, o.Dsts, sameRef) && r.Levels.within(o.Levels) &&
+	return r.sources().within(o.sources()) && r.dsts().within(o.dsts()) && r.Levels.within(o.Levels) &&
 		subset(r.Presets, o.Presets) && (r.Hidden() || !o.Hidden()) && protectWithin(r.Protect, o.Protect) &&
 		(!r.AllowsTieLines() || o.AllowsTieLines())
 }
 
-func intersectBy[T any](l, o *[]T, same func(a, b T) bool) *[]T {
+func intersectLists[T comparable](l, o *[]T) *[]T {
 	switch {
 	case l == nil:
 		return cloneList(o)
@@ -173,19 +244,18 @@ func intersectBy[T any](l, o *[]T, same func(a, b T) bool) *[]T {
 	}
 	out := []T{}
 	for _, v := range *l {
-		if slices.ContainsFunc(*o, func(w T) bool { return same(v, w) }) {
+		if slices.Contains(*o, v) {
 			out = append(out, v)
 		}
 	}
 	return &out
 }
 
-func eq[T comparable](a, b T) bool { return a == b }
-
 // Hidden on either side is hidden; r's Extra is kept.
 func (r Rights) Intersect(o Rights) Rights {
-	out := Rights{Sources: intersectBy(r.Sources, o.Sources, sameRef), Dsts: intersectBy(r.Dsts, o.Dsts, sameRef),
-		Levels: r.Levels.intersect(o.Levels), Presets: intersectBy(r.Presets, o.Presets, eq[string]),
+	s, d := r.sources().intersect(o.sources()), r.dsts().intersect(o.dsts())
+	out := Rights{Sources: s.list, AllSourcesOn: s.all, Dsts: d.list, AllDstsOn: d.all,
+		Levels: r.Levels.intersect(o.Levels), Presets: intersectLists(r.Presets, o.Presets),
 		Protect: protectBoth(r.Protect, o.Protect), TieLines: tieLinesBoth(r, o), Visibility: r.Visibility, Extra: r.Extra}
 	if o.Hidden() {
 		out.Visibility = VisHidden
@@ -206,6 +276,7 @@ func cloneList[T any](l *[]T) *[]T {
 
 func (r Rights) Clone() Rights {
 	r.Sources, r.Dsts, r.Levels, r.Presets = cloneList(r.Sources), cloneList(r.Dsts), r.Levels.Clone(), cloneList(r.Presets)
+	r.AllSourcesOn, r.AllDstsOn = slices.Clone(r.AllSourcesOn), slices.Clone(r.AllDstsOn)
 	r.Protect, r.TieLines = cloneBool(r.Protect), cloneBool(r.TieLines)
 	return r
 }
@@ -288,10 +359,10 @@ func (c Config) oneRouter() string {
 }
 
 func (c *Config) normalizeAPI() {
-	c.GuestRights.Visibility = strings.ToLower(strings.TrimSpace(c.GuestRights.Visibility))
+	c.GuestRights = c.GuestRights.Tidy()
 	c.GuestRights.fillRouter(c.oneRouter())
 	for i := range c.Users {
-		c.Users[i].Rights.Visibility = strings.ToLower(strings.TrimSpace(c.Users[i].Rights.Visibility))
+		c.Users[i].Rights = c.Users[i].Rights.Tidy()
 		c.Users[i].Rights.fillRouter(c.oneRouter())
 	}
 	if c.GuestAPIScopes == nil {
@@ -300,11 +371,30 @@ func (c *Config) normalizeAPI() {
 	for i := range c.APIClients {
 		a := &c.APIClients[i]
 		a.Name = strings.TrimSpace(a.Name)
-		a.Rights.Visibility = strings.ToLower(strings.TrimSpace(a.Rights.Visibility))
+		a.Rights = a.Rights.Tidy()
 		a.Rights.fillRouter(c.oneRouter())
 		if a.Scopes == nil {
 			a.Scopes = []string{}
 		}
+	}
+}
+
+// dropUnknownAllOn is for a file only: an older release removes a router and leaves its UID in allSourcesOn and
+// allDstsOn. Validate would then stop the start. Normalize ran first, so a list is beside them and this only narrows.
+// A save that names such a router is refused.
+func (c *Config) dropUnknownAllOn() {
+	unknown := func(uid string) bool {
+		return !slices.ContainsFunc(c.Routers, func(r Router) bool { return r.UID == uid })
+	}
+	drop := func(r *Rights) {
+		r.AllSourcesOn, r.AllDstsOn = slices.DeleteFunc(r.AllSourcesOn, unknown), slices.DeleteFunc(r.AllDstsOn, unknown)
+	}
+	drop(&c.GuestRights)
+	for i := range c.Users {
+		drop(&c.Users[i].Rights)
+	}
+	for i := range c.APIClients {
+		drop(&c.APIClients[i].Rights)
 	}
 }
 
@@ -322,6 +412,11 @@ func (r Rights) validate(who string, routers []Router, bad func(string, ...any))
 			bad("%s: sources and destinations cannot be negative", who)
 		}
 		if l != nil && slices.ContainsFunc(*l, func(f Ref) bool { return f.Router != "" && !slices.Contains(uids, f.Router) }) {
+			bad("%s: a source or destination names a router Sode does not have", who)
+		}
+	}
+	for _, l := range [][]string{r.AllSourcesOn, r.AllDstsOn} {
+		if slices.ContainsFunc(l, func(uid string) bool { return !slices.Contains(uids, uid) }) {
 			bad("%s: a source or destination names a router Sode does not have", who)
 		}
 	}

@@ -80,6 +80,7 @@ func Parse(b []byte) (Config, error) {
 		return c, err
 	}
 	c.Normalize()
+	c.dropUnknownAllOn()
 	return c, nil
 }
 

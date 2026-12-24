@@ -1,6 +1,7 @@
 // What the panel editor's sidebar stores and says. Pure. Stored names are in docs/persisted-names.md.
 import { fixedDestsOf, FIXED_MAX } from './panelrules.js';
 import { CATEGORY_ICON } from './findrules.js';
+import { levelsOn } from './routerlevels.js';
 
 export { FIXED_MAX };
 
@@ -164,16 +165,26 @@ const MORE_ICONS = [
 export const ART_ICONS = [...new Set([...Object.values(CATEGORY_ICON), ...MORE_ICONS])];
 
 const amount = (list) => (!Array.isArray(list) ? 'All' : list.length ? String(list.length) : 'None');
-// Rights levels by router UID count every router's list.
-const levelAmount = (l) => amount(l && typeof l === 'object' && !Array.isArray(l) ? Object.values(l).flat() : l);
+// One router's sources or destinations. on: the routers where every item is allowed (rightsrules.js).
+const amountOn = (list, on = [], uid) => {
+  if (!Array.isArray(list) && !on.length) return 'All';
+  return on.includes(uid) ? 'All' : amount((list || []).filter((x) => !x?.router || !uid || x.router === uid));
+};
 
 // The Rights table of a client: one [name, value] row per list, then Visibility. No Rights means everything.
-export function rightsRows(rights) {
+// routers: [{uid, prefix}]. With two or more, a row says each router's own limit ("A: 10, B: All").
+export function rightsRows(rights, routers = []) {
   const r = rights || {};
+  const each = (text) => {
+    if (routers.length < 2) return text(routers[0]?.uid);
+    const by = routers.map((x) => text(x.uid));
+    for (const same of ['All', 'None']) if (by.every((t) => t === same)) return same;
+    return by.map((t, i) => `${routers[i].prefix}: ${t}`).join(', ');
+  };
   return [
-    ['Sources', amount(r.sources)],
-    ['Destinations', amount(r.dsts)],
-    ['Levels', levelAmount(r.levels)],
+    ['Sources', each((uid) => amountOn(r.sources, r.allSourcesOn, uid))],
+    ['Destinations', each((uid) => amountOn(r.dsts, r.allDstsOn, uid))],
+    ['Levels', each((uid) => amount(levelsOn(r.levels, uid)))],
     ['Presets', amount(r.presets)],
     ['Visibility', r.visibility === 'hidden' ? 'Hidden' : 'Read-only'],
   ];

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { allowed, planOutside, draftOf, rightsOf, newEntry, accessReq } from '../rightsrules.js';
 import { rightsAllow, fixedDestsOf } from '../panelrules.js';
 
+const ONE = [{ uid: 'u1', name: 'Router A', off: 1, levels: 4 }];
 const ref = (n, name) => ({ router: 'u1', n, ...(name ? { name } : {}) });
 
 test('Rights lists of router references allow the same numbers as bare numbers', () => {
@@ -42,13 +43,13 @@ test('the editor shows preset names, sends ids, and keeps ids it cannot name', (
     { id: 'p1', name: 'Wall' },
     { id: 'p2', name: 'News' },
   ];
-  const d = draftOf({ sources: [ref(0), ref(1)], presets: ['p1', 'gone'] }, 1, presets);
-  assert.equal(d.sources.text, '1-2');
+  const d = draftOf({ sources: [ref(0), ref(1)], presets: ['p1', 'gone'] }, ONE, presets);
+  assert.equal(d.byRouter[0].sources.text, '1-2');
   assert.equal(d.presets.text, 'Wall');
   d.presets.text = 'wall\nNews';
-  assert.deepEqual(rightsOf(d, 1, 4, presets).rights.presets, ['p1', 'p2', 'gone']);
+  assert.deepEqual(rightsOf(d, presets).rights.presets, ['p1', 'p2', 'gone']);
   d.presets.text = 'Nope';
-  assert.match(rightsOf(d, 1, 4, presets).error, /Presets: no preset is named "Nope"/);
+  assert.match(rightsOf(d, presets).error, /Presets: no preset is named "Nope"/);
 });
 
 test('fixed destinations read as numbers from references or numbers', () => {
@@ -59,13 +60,13 @@ test('fixed destinations read as numbers from references or numbers', () => {
 });
 
 test("a user entry names that user's Me presets as well as Everyone presets", () => {
-  const e = newEntry({ presets: ['me1'] }, 1, {}, [
+  const e = newEntry({ presets: ['me1'] }, ONE, {}, [
     { id: 'p1', name: 'Wall' },
     { id: 'me1', name: 'Mine' },
   ]);
   assert.equal(e.draft.presets.text, 'Mine');
   e.dirty.add('rights');
   e.draft.presets.text = 'Mine\nWall';
-  const r = accessReq({ entries: new Map([['user:1', e]]), users: [{ rid: 1, name: 'Ana' }], clients: [], off: 1, levels: 4 });
+  const r = accessReq({ entries: new Map([['user:1', e]]), users: [{ rid: 1, name: 'Ana' }], clients: [] });
   assert.deepEqual(r.users[0].rights.presets, ['me1', 'p1']);
 });

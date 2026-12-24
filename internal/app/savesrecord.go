@@ -115,7 +115,8 @@ func diffValue(base logstore.SavedField, was, now json.RawMessage, rights bool) 
 			}
 			f := base
 			f.Label += ": " + k
-			out = append(out, diffList(f, wo[k], no[k], rights)...)
+			// allSourcesOn and allDstsOn are plain lists: with none, no router is in them.
+			out = append(out, diffList(f, wo[k], no[k], rights && !strings.HasPrefix(k, "all"))...)
 		}
 		return out
 	}

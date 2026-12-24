@@ -184,14 +184,13 @@ func apiAdminOnly(what string) error {
 }
 
 // clean fills the router of references and levels with no router (fillBlankRouters), so Within compares them. With two
-// or more routers a blank is errRouterNeeded.
+// or more routers a blank is errRouterNeeded. The answer has the stored form (Tidy), so it compares with stored Rights.
 func clean(r config.Rights, cfg config.Config) (config.Rights, error) {
 	r = r.Clone()
 	if err := fillBlankRouters(cfg, []*config.Rights{&r}, nil); err != nil {
 		return config.Rights{}, err
 	}
-	r.Visibility = strings.ToLower(strings.TrimSpace(r.Visibility))
-	return r, nil
+	return r.Tidy(), nil
 }
 
 // putPanelClient adds, replaces the rights of, or (rights nil) removes the client of panel id. Removing it ends its
