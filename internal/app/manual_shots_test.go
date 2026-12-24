@@ -11,11 +11,11 @@ import (
 )
 
 // TestChromeManualShots makes the screenshots of the manual (web/manual/img) from Sode on the simulator, with the
-// simulator's invented names. It writes files in the repo, so it runs only when a person asks for it:
+// simulator's invented names. It writes files in the repo, so it runs only on request:
 //
 //	SODE_MANUAL_SHOTS=1 go test ./internal/app -run '^TestChromeManualShots$'
 //
-// Each shot is 1280 wide, and as high as its shot call says. The pages give the same size in their <img>.
+// The shots are 1280 wide. Each shot call gives the height. The pages give the same size in their <img>.
 func TestChromeManualShots(t *testing.T) {
 	if os.Getenv("SODE_MANUAL_SHOTS") == "" {
 		t.Skip("set SODE_MANUAL_SHOTS=1 to write web/manual/img")
