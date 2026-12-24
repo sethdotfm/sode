@@ -511,6 +511,9 @@ async function start(seg, { ui = pageUi(), call: given, embedded = !!given, page
     },
   };
   body = (isGridPanel(panel) ? gridBody : buttonsBody)(ctx, panel);
+  // The header has its place now (panels.css). A Grid panel's deck has it with the grid, which the first poll draws.
+  const opened = () => ui.main.removeAttribute('data-opening');
+  if (!isGridPanel(panel)) opened();
 
   feed = tallyFeed({
     door,
@@ -586,5 +589,5 @@ async function start(seg, { ui = pageUi(), call: given, embedded = !!given, page
     setInterval(feed.poll, POLL_MS),
     setInterval(() => body.render(), 1000),
   );
-  feed.poll();
+  feed.poll().finally(opened);
 }

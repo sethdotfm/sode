@@ -13,6 +13,13 @@ body {
   max-width: var(--sode-page-w);
   padding: var(--bl-space-8);
 }
+/* A panel page's header has its place only when the panel is read: a Grid panel moves it into its deck, and a Buttons
+   panel puts the panel name in its middle. So it does not show before that (data-opening, panelrun.js), but for a page
+   that says why it cannot open. */
+.sode-panels[data-opening]:not(:has(> :is(#panels-note:not(:empty), #panels-signin:not([hidden]))))
+  > :is(.sode-panels__head, .sode-gridpanel__deck, .sode-panels__home) {
+  visibility: hidden;
+}
 /* /panels and the editor start under their header (bar.css .sode-bar), which is out of the flow. */
 .sode-panels:is(.sode-ov, .sode-ed) {
   padding-top: calc(var(--sode-bar-h, var(--bl-toolbar-h)) + var(--bl-space-6) + var(--sode-down-h, 0px));

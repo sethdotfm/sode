@@ -75,8 +75,8 @@ export const socketClosed = (f) => ({ ...f, live: false });
 export const rightsCame = (f, r) => ({ ...f, rights: r, stale: f.stale || framesApply(r) !== framesApply(f.rights) });
 
 // One feed for each router, by its place (routerids.js), so the same destination number on two routers never mixes.
-// base is the feed of a router with no event yet: it follows the socket and the Rights, so a router that the panel
-// starts to use later starts right.
+// base is the feed of a router with no event yet. It follows the socket and the Rights, for a router that the panel
+// starts to use later.
 export function makeFeeds(live, rights) {
   let base = newFeed(live, rights);
   const by = new Map();

@@ -266,13 +266,24 @@ body:has(.sode-bar) {
 .sode-routerlist__none {
   margin: 0;
 }
-/* The phone gives the site name its own row, so it is whole; the links and the status, with its words, go on the
-   rows under it. */
+/* The phone gives the site name its own row, so it is whole. The links have the next row, and the status, with its
+   words, the row after that. So the height does not change when an address or the Inbox button comes. */
 [data-layout="phone"] .sode-bar > .sode-panels__title {
   flex-basis: 100%;
 }
 [data-layout="phone"] .sode-bar > .sode__conn {
   display: flex;
+  flex-basis: 100%;
+}
+/* The three rows are there from the first frame, before panelsbar.js makes the links and the status and measures the
+   bar. Each row has a fixed height: the title is one line, and the other two hold controls. */
+:root[data-layout="phone"]:has(.sode-bar:not(.sode-home-bar)) {
+  --sode-bar-h: calc(1lh + 2 * var(--bl-control-h) + 4 * var(--bl-space-2) + var(--bl-border-w));
+}
+[data-layout="phone"] .sode-bar:not(.sode-home-bar) {
+  align-content: start;
+  box-sizing: border-box;
+  min-height: calc(1lh + 2 * var(--bl-control-h) + 4 * var(--bl-space-2) + var(--bl-border-w));
 }
 
 [data-layout="phone"] .sode-home-bar {

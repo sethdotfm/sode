@@ -1,0 +1,1 @@
+- The header of a panel page, of `/panels` on a phone and of `/panels/public` no longer moves while the page loads. On a phone, the Server and Router status always has its own row in the page header.
