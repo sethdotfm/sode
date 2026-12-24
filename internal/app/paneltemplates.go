@@ -234,8 +234,12 @@ func init() {
 }
 
 // templateReach: a Me template is its owner's; an Everyone template is for every caller to
-// use, and the owner or a Trusted user change it. Trusted is read live from the config.
+// use, and the owner or a Trusted user change it. Trusted is read live from the config. A panel's key uses none: its
+// page runs one panel.
 func (a *App) templateReach(cl *apiCtx, t Template) (read, edit bool) {
+	if cl.Panel != "" {
+		return false, false
+	}
 	trusted := cl.Actor.Kind == actorUser && a.trusted(cl.Actor.User)
 	own := cl.Actor.Kind == actorUser && cl.Actor.User != "" && t.Owner == cl.Actor.User
 	if t.Scope == templateMe {

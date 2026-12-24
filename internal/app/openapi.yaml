@@ -867,8 +867,8 @@ paths:
       summary: Panels this key can use
       description: |
         Scope `panels`. The panels the caller owns, the ones shared with it by name or with
-        Everyone, and, for a Trusted user, every panel. A client also sees the panel it is the
-        API client of. `canEdit` is false for a panel the caller is allowed only to use.
+        Everyone, and, for a Trusted user, every panel. A panel's own key gets that panel only.
+        `canEdit` is false for a panel the caller is allowed only to use.
       responses:
         "200":
           description: Panels, by name
@@ -1302,7 +1302,7 @@ paths:
       summary: Templates this key can use
       description: |
         Scope `panels`. The Everyone templates, plus the caller's own Me templates for a user's
-        key. By name.
+        key. By name. A panel's own key gets none.
       responses:
         "200":
           description: Templates

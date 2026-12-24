@@ -1,0 +1,1 @@
+- Changed: The key of a panel reads its own panel only. Users and other API clients read the panels shared with Everyone, as before.

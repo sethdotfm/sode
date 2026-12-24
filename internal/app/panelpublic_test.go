@@ -293,6 +293,52 @@ func TestAPublicKeyReachesOnlyItsPanel(t *testing.T) {
 	wantErr(t, apiSend(a, "GET", "/api/v1/panels/"+other, key, ""), 404, "not_found")
 }
 
+// Both kinds of panel key read their own panel, with what its page needs, and no other panel or template. Sharing a
+// panel with Everyone is for users and for API clients that are no panel's.
+func TestAPanelKeyReadsItsOwnPanelOnly(t *testing.T) {
+	a, _ := clientApp(t)
+	shortTimers(a)
+	cy := userKey(t, a, "Cy")
+	const rights = `,"clientRights":{"sources":[{"n":1}],"dsts":[{"n":2}]}}`
+	public := makePanel(t, a, cy, publicPanel+rights)
+	keyed := makePanel(t, a, cy, apiPanel+rights)
+	shared := makePanel(t, a, cy, `{"name":"Shared","slug":"shared","share":{"mode":"everyone"},"rows":2,"cols":2,"cells":[{"r":1,"c":1,"kind":"source","n":1}]}`)
+	art := apiBody(t, apiSendRaw(a, "POST", "/api/v1/panels/"+shared+"/artwork", cy, b64(t, tinyPNG)))["id"]
+	rec := apiSend(a, "POST", "/api/v1/panel-templates", cy, `{"name":"Wall","scope":"everyone","rows":2,"cols":2,"cells":[{"r":1,"c":1,"kind":"source"}]}`)
+	if rec.Code != 201 || art == nil {
+		t.Fatalf("template %d %s, artwork %v", rec.Code, rec.Body.String(), art)
+	}
+	tpl := fmt.Sprint(apiBody(t, rec)["id"])
+	keyedKey, _ := mintKey(t, a, cy, keyed)
+	for id, key := range map[string]string{public: publicKeyOf(t, a, public), keyed: keyedKey} {
+		for _, path := range []string{"/panels/" + shared, "/panels/shared", "/panel-templates/" + tpl, "/panels/" + shared + "/undo",
+			fmt.Sprintf("/panels/%s/artwork/%v", shared, art)} {
+			wantErr(t, apiSend(a, "GET", "/api/v1"+path, key, ""), 404, "not_found")
+		}
+		wantErr(t, apiSend(a, "POST", "/api/v1/panels/"+shared+"/instances", key, `{"device":"Lobby"}`), 404, "not_found")
+		if l, _ := apiBody(t, apiSend(a, "GET", "/api/v1/panels", key, ""))["panels"].([]any); len(l) != 1 || dig(l[0], "id") != id {
+			t.Fatalf("panel list %v, want %s only", l, id)
+		}
+		if l, _ := apiBody(t, apiSend(a, "GET", "/api/v1/panel-templates", key, ""))["templates"].([]any); len(l) != 0 {
+			t.Fatalf("templates %v, want none", l)
+		}
+		for _, path := range []string{"/panels/" + id, "/tally", "/protected", "/names", "/presets", "/status", "/routers", "/panels/" + id + "/undo"} {
+			if rec := apiSend(a, "GET", "/api/v1"+path, key, ""); rec.Code != 200 {
+				t.Fatalf("own page read %s: %d %s", path, rec.Code, rec.Body.String())
+			}
+		}
+		if rec := apiSend(a, "POST", "/api/v1/panels/"+id+"/instances", key, `{"device":"Lobby"}`); rec.Code != 200 {
+			t.Fatalf("own keepalive: %d %s", rec.Code, rec.Body.String())
+		}
+		if rec := apiSend(a, "POST", "/api/v1/takes", key, `{"routes":[{"src":1,"dst":2}]}`); rec.Code != 200 {
+			t.Fatalf("own take: %d %s", rec.Code, rec.Body.String())
+		}
+	}
+	if rec := apiSend(a, "GET", "/api/v1/panels/"+shared, userKey(t, a, "Ana"), ""); rec.Code != 200 {
+		t.Fatalf("a user reads the shared panel: %d", rec.Code)
+	}
+}
+
 func TestPublicKeysAreNotWrittenToDisk(t *testing.T) {
 	a, _ := clientApp(t)
 	cy := userKey(t, a, "Cy")

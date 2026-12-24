@@ -49,13 +49,15 @@ func (a *App) trusted(id string) bool {
 	return ok && keyRole(role) == config.RoleTrusted
 }
 
-// A user owns a panel by id, and a Trusted user (read live) reaches all. A client reaches the panel it is the API
-// client of.
+// A user owns a panel by id, and a Trusted user (read live) reaches all. A panel's own API client reaches that panel
+// only, whatever the others share. Any other client reaches the panels shared with Everyone.
 // Keep in step with the Assign to warning in web/panelassignrules.js, which repeats the user part.
 func (a *App) panelReach(cl *apiCtx, p Panel) (read, edit bool) {
 	name := cl.Actor.Name
-	switch cl.Actor.Kind {
-	case actorUser:
+	if cl.Panel != "" {
+		return p.ID == cl.Panel && p.Client != "" && strings.EqualFold(p.Client, name), false
+	}
+	if cl.Actor.Kind == actorUser {
 		if cl.Actor.User != "" && p.Owner == cl.Actor.User {
 			return true, true
 		}
@@ -66,10 +68,6 @@ func (a *App) panelReach(cl *apiCtx, p Panel) (read, edit bool) {
 			if p.Share.Mode == panelShareNamed && strings.EqualFold(n, name) {
 				return true, false
 			}
-		}
-	case actorClient:
-		if p.Client != "" && strings.EqualFold(p.Client, name) {
-			return true, false
 		}
 	}
 	return p.Share.Mode == panelShareAll, false
