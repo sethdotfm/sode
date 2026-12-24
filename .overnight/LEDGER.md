@@ -32,4 +32,5 @@
 
 - `integration/fixes-2026-12-24`: hardening, takes, two routers, main page and panels are merged. Vet, staticcheck, the short Go tests, the Node tests, Prettier and ESLint pass.
 - Conflicts: panels in docs/api.md (one table row, both texts joined) and internal/app/panelclient.go (two imports, both kept).
-- To merge: stores, rights, ci.
+- rights and ci merged with no conflicts, before stores (a change of the plan order, to start the seam probes early). One stale sentence in docs/panels-design.md removed.
+- To merge: stores.
