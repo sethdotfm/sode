@@ -172,7 +172,7 @@ export const protectGroup = (f) => f.entries.every((e) => e.protect);
 // "(N actions)" after a folded row says something only when an action had more than one destination.
 export function foldedNote(f) {
   if (!(f.folded > 1)) return '';
-  return f.folded === new Set(f.entries.map((e) => e.dst)).size ? '' : `${f.folded} actions`;
+  return f.folded === new Set(f.entries.map((e) => `${e.router || ''} ${e.dst}`)).size ? '' : `${f.folded} actions`;
 }
 
 // The Protect picker's filters (protectpick.js), in the order of its chips.

@@ -126,3 +126,34 @@ test('a preset error names each number as its router shows it', () => {
   assert.equal(m.presetProblem({ items: [it(1, 'bbb'), it(2, 'bbb')] }), 'Destination B.6 gets both source B.2 and source B.3 on the same levels.');
   assert.equal(m.presetProblem({ items: [it(1, 'aaa'), it(2, 'bbb')] }), '');
 });
+
+const groupRoute = (es) => m.rowView({ f: { entries: es } }).route({ group: 'g', entries: es, shown: es, n: es.length });
+
+test('a Group row names the destinations of their own router', () => {
+  const r = groupRoute([entry(2, 'bbb', 1, 5, 0), entry(1, 'bbb', 1, 4, 0)]);
+  assert.equal(r.src.label, 'B.2 CAM B2');
+  assert.equal(r.dst, '2 destinations');
+  assert.deepEqual(
+    r.many.map((d) => [d.label, d.router]),
+    [
+      ['B.6 MON B6', 'bbb'],
+      ['B.5 MON B5', 'bbb'],
+    ],
+  );
+  assert.equal(groupRoute([entry(1, 'bbb', 1, 4, 0)]).dst.label, 'B.5 MON B5');
+});
+
+test('a Group row counts one number on two routers as two', () => {
+  const r = groupRoute([entry(2, 'bbb', 1, 5, 0), entry(1, 'aaa', 1, 5, 0)]);
+  assert.equal(r.src, '2 sources');
+  assert.equal(r.dst, '2 destinations');
+  assert.deepEqual(
+    r.many.map((d) => d.label),
+    ['B.6 MON B6', 'A.6 MON A6'],
+  );
+});
+
+test('a folded Protect row does not say its actions when each had one destination, on any router', () => {
+  const entries = [entry(2, 'bbb', -1, 5, 0, { protect: 'set' }), entry(1, 'aaa', -1, 5, 0, { protect: 'set' })];
+  assert.equal(m.foldedNote({ folded: 2, entries }), '');
+});
