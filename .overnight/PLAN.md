@@ -1,27 +1,28 @@
-# Run plan, 2026-12-24: v2 gates and a deep review
+# Run plan, 2026-12-24, second run: fix the deep review findings
 
-Process: `.claude/skills/overnight/RUN.md`. This plan wins where they differ. The owner approved this shape on 2026-12-23.
+Process: `.claude/skills/overnight/RUN.md`. This plan wins where they differ. The owner asked for this run on 2026-12-24 and left the choices to the planner.
 
 ## Setting
 
-- One cloud session is the orchestrator. The main checkout is the session's clone; give implementers its absolute path. This plan branch (`overnight/plan-2026-12-24`) holds only `.overnight/` and skills: never merge it.
+- One cloud session is the orchestrator. The main checkout is the session's clone; give implementers its absolute path. This plan branch (`overnight/plan-2026-12-24b`) holds `.overnight/` and skills: never merge it.
 - Setup before phase 0, from the clone's root:
-  1. `git fetch origin && git checkout origin/overnight/plan-2026-12-24`
+  1. `git fetch origin && git checkout origin/overnight/plan-2026-12-24b`
   2. `mkdir -p .scratch/overnight/issues ~/.claude/skills && cp .overnight/PLAN.md .overnight/LEDGER.md .scratch/overnight/ && cp -r .claude/skills/* ~/.claude/skills/`
-  3. `git checkout --detach <base>`
+  3. Write the private item list from the start prompt to `.scratch/overnight/private.md`. Check with `git check-ignore` that git ignores it.
+  4. `git checkout --detach <base>`
   If the Skill tool does not offer a skill, read its SKILL.md and follow it.
-- **Base:** `origin/main` once PR 1043 (`integration/prs-2026-12-24`: PRs 1038, 1040, 1041, 1042) is merged. If it is not merged yet, start from `origin/integration/prs-2026-12-24`, which is the same code, and merge `origin/main` into each stream later. Do not merge PR 1043 yourself.
-- Stream PRs and the combined PR are drafts into `main`. Do not merge or push to `main`. No tags, no Version or Stage bump, no auto-merge, no closed or relabelled issues, no repo settings.
-- No one is watching. Never stop for a question. Take the option nearest to past owner decisions (AGENTS.md, `docs/adr/`) and list it in the report. An item that only the owner can decide is `skipped`, with the question.
+- **Base:** `origin/main` if PR 1051 is merged. If not, `origin/integration/overnight-2026-12-24`, the branch of PR 1051. If 1051 merges during the run, merge `origin/main` into the combined branch before its last CI run. Do not merge PR 1051 or any other PR yourself.
+- **Findings:** `git show origin/overnight/review:docs/research/code-review-2026-12-24.md`. They were made on c2b23bf4, before PR 1051, so check each one on the base first.
+- PRs are drafts into `main`. Do not merge or push to `main`. No tags, no Version or Stage bump, no auto-merge, no closed or relabelled issues, no repo settings.
+- No one is watching. Never stop for a question. Take the option nearest to past owner decisions (AGENTS.md, `docs/adr/`) and list it in the report. An item that only the owner can decide is left out, with the question.
 - If `gh issue` or `gh pr` is blocked, use the REST API through `gh api` or curl with the session's token. For check.py, put a `gh` wrapper earlier on PATH that sends its two calls to REST. Do not change check.py.
-- **Deadline:** start no new item after 05:00 America/Los_Angeles on 2026-12-24 (13:00 UTC). Start phase 2 by 05:30 (13:30 UTC). Everything is pushed by 07:00 (15:00 UTC). Cut scope, not checks.
-- The plan limits can stop the run. Push after each finished step, and keep the ledger exact so that a new session can continue.
+- There is no clock deadline. The usage limit can stop the run: push after each finished step, and keep the ledger exact so that a new session can continue. Copy the ledger to `.overnight/LEDGER.md` on the plan branch and push it at each stream's end.
 
 ## Guardrails
 
 - Simulator only (`cmd/swp08sim`). Never connect to a real router; 172.17.60.101 is off limits.
-- The repo is public. Invented names only: no facility, studio, client or person names in code, docs or screenshots. No keys or PINs in anything pushed.
-- **An exploitable security problem never goes into a commit, PR, issue, comment or pushed report.** Publicly give only a count. The details go in the orchestrator's final message, under "Private findings".
+- The repo is public. Invented names only: no facility, studio, client or person names. No keys or PINs in anything pushed.
+- **#1052 is private work in a public repo.** Its item list, the way each item could be used, and new security problems never go into a commit message, PR, issue, comment, changelog, test name, code comment or pushed report. Write what Sode does now ("A panel key reads its own panel only"). Give reviewers the list by file path. Push the branch only when its fixes and tests are complete, and keep the PR text short. Details go in the final message, under "Private findings".
 - AGENTS.md applies in full, with the docs it names for each area: layout-only CSS, the kit wins, buttons stay in place, STE writing, GLOSSARY.md words, 1000-line web modules, no new dependencies, `changelog.d/` fragments, no renames of persisted or sent names.
 - Checks per item: `go test -short ./...`, `go vet ./...`, staticcheck, `node --test 'web/test/*.test.mjs'`, gofmt, Prettier and ESLint as AGENTS.md gives them, plus only the `TestChrome*` checks that the item adds or changes, by name. Never run area-wide browser suites locally; the PRs into `main` run them in CI.
 - A flaky check is a bug to fix, not to retry.
@@ -30,38 +31,37 @@ Process: `.claude/skills/overnight/RUN.md`. This plan wins where they differ. Th
 
 ## Streams
 
-| Stream | Branch | Issues | Starts | Owns |
+| Stream | Branch | Issue | Starts | Owns |
 |---|---|---|---|---|
-| 1 manual | `overnight/manual` | #889 | now | `web/manual/`, the Pages workflow, help links |
-| 2 panels | `overnight/panels` | #906 | now | `web/panel*.js`, `web/gridpanel*.js`, panel pages |
-| 3 stress | `overnight/stress` | #885 | now | the driver, `docs/research/stress-2026-12-24.md` |
-| 4 audit | `overnight/audit` | #886 | now | log and History rows, `docs/research/audit-gaps-2026-12-24.md` |
-| 5 tests | `overnight/tests` | #917 | after #906 is merged into its stream | duplicate browser checks |
-| 6 review | `overnight/review` | #1044 | when a slot is free | `docs/research/code-review-2026-12-24.md` only |
+| 1 hardening | `fixes/hardening` | #1052 | now | users, PINs, keys, own import, panel access on the server, `claude.yml` |
+| 2 two routers | `fixes/two-routers` | #1053 | now | History, presets, filter sets and /log in the browser |
+| 3 main page | `fixes/main-page` | #1054 | after #1053 | Confirm, desktop, phone, keyboard |
+| 4 panels | `fixes/panels` | #1055 | now | panel pages and editor, `apipanels.go` update |
+| 5 takes | `fixes/takes` | #1056 | now | takes, tie lines, Protect |
+| 6 stores | `fixes/stores` | #1057 | after #1052 and #1053 | stores, logstore, import and export |
+| 7 ci | `fixes/ci` | #1058 | when a slot is free | workflows, simulator, dead code, docs |
+| 8 rights | `fixes/rights` | #1059 | after #1052 | Rights storage, check and editor |
 
-At most 4 subagents at once over all streams, reviewers included. A bug found in another stream's area goes in the report, not in the diff.
+At most 4 subagents at once over all streams, reviewers included. A stream that starts after another one branches from the base and merges that stream's branch in first. One implementer can take a stream in parts; commit each finding on its own. Order inside a stream: critical, major, minor. When capacity is short, drop minor findings, never tests or reviews, and list what was dropped.
 
-## Per-issue notes
+## Notes
 
-- Each brief is the issue's `## Agent Brief` (a comment of 2026-12-24; #1044 has it in the body).
-- #889: the title says "Human-written". The owner changed that for this draft; the brief wins. Turning Pages on waits for the merge.
-- #906: "Also build" in the brief adds the leftovers of PR 1041 and the public page.
-- #885: a stress bug whose fix is in panels or log code goes to that stream's branch after its implementer is done, or in the report.
-- #917: branch `overnight/tests` off the base, then merge `overnight/panels` in, since both touch panel checks. #919 goes with it. It has no ledger row, as it has no label.
-- #1044: findings only. Review the base, not tonight's changes. Use fable for reviewers.
-- Known, not tonight: an assistant key without the take scope can make a panel key that can take. The owner looks at it with the review findings.
+- #1052 with #1055: both touch `apipanels.go`. #1052 owns who can read or make what; #1055 owns the `rev` conflict only.
+- #1059: the private list has one item for this stream too (marked). Do both parts in one change.
+- #1058: a change to `claude.yml` belongs to #1052.
+- Fix the cause. When one cause makes several findings, one fix with a test for each is right.
 
 ## Seam probes (phase 2)
 
-1. The stress driver passes in quick mode on the combined code.
-2. The manual says what tonight's panels and audit changes do now, and its screenshots show the combined code.
-3. `/manual/` works with the versioned files (`/_b/<build>/`) and the service worker, and opens while Sode is down only if other pages do.
-4. The audit's new row facts show for a take that a stress client makes through each door: WebSocket, API client, panel API client, assistant.
-5. The pages in `TestChromePagesDrawInPlace` still hold still after the help links went in.
+1. The stress driver passes in quick mode on the combined code, with the race detector.
+2. Two routers with the same numbers: take, stack in History, Undo, save as a preset, fire, copy to My user, and a user limited on one router only. Each step stays on its router.
+3. A panel page and a kiosk with a Public panel still open, get their key, follow the tally and take after the hardening changes.
+4. A backup, an own export and an own import made on the base still load.
+5. The `TestChromeButtonsStayInPlace*` cases that the streams added pass together.
 
 ## Phase 2 merge order
 
-`integration/overnight-2026-12-24` off the base: panels, tests, stress, audit, manual. The review branch stays out: it has its own draft PR. Full checks: the list under Guardrails, the seam probes, then CI on the combined draft PR. Leave out a stream that stays red, and say why.
+`integration/fixes-2026-12-24` off the base: hardening, takes, two routers, main page, panels, stores, rights, ci. Full checks: the list under Guardrails, the seam probes, then CI on the combined draft PR into `main`. Leave out a stream that stays red, and say why.
 
 ## Phase 3
 
@@ -73,4 +73,4 @@ None.
 
 ## At the end
 
-Write REPORT.md as RUN.md says, one page if possible: each stream with its PR and evidence, stress numbers, the top review findings, decisions made, questions for the owner, merge order. Copy REPORT.md and LEDGER.md into `.overnight/` on `overnight/plan-2026-12-24` and push it. Post the report as a comment on the combined PR. The session's final message has the same report plus "Private findings".
+Write REPORT.md as RUN.md says, one page if possible: each stream with its PR and evidence, each finding as fixed, not real or left, decisions made, questions for the owner, merge order. For #1052 the public report gives only counts. Copy REPORT.md and LEDGER.md into `.overnight/` on `overnight/plan-2026-12-24b` and push it. Post the report as a comment on the combined PR. The session's final message has the same report plus "Private findings", with the state of each private item.
