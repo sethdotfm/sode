@@ -30,13 +30,17 @@ func TestChromeManual(t *testing.T) {
 	srv := httptest.NewServer(a.Handler(web.FS))
 	t.Cleanup(srv.Close)
 
+	folder, err := filepath.Abs(filepath.Join(repoRoot(), "web", "manual"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	const title = `document.querySelector('main h1')?.textContent`
 	for _, from := range []struct {
 		root   string
 		inSode bool
 	}{
 		{srv.URL + "/manual/", true},
-		{"file://" + filepath.ToSlash(filepath.Join(repoRoot(), "web", "manual", "index.html")), false},
+		{"file://" + filepath.ToSlash(folder) + "/index.html", false},
 	} {
 		b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": false})
 		b.open(from.root)

@@ -39,8 +39,17 @@
   justify-content: center;
   padding: var(--bl-space-7);
 }
+/* As wide as its longest name, at each Density. */
+.sode-manual__list {
+  width: auto;
+}
 .sode-manual__text {
   min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* A key in a table keeps its room. */
+.sode-manual__text td {
+  overflow-wrap: normal;
 }
 .sode-manual__text > * {
   margin-block: var(--bl-space-5) 0;
@@ -106,6 +115,9 @@
 @media (max-width: 48rem) {
   .sode-manual {
     display: block;
+  }
+  .sode-manual__find {
+    width: 100%;
   }
   .sode-manual__pages {
     display: inline-flex;

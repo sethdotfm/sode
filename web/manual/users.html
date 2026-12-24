@@ -46,8 +46,45 @@
 </nav>
 <main class="sode-manual__text" id="manual-text">
 <h1>Users and locks</h1>
-<p>The text comes next. An LLM wrote it.</p>
+<p>A user is a person with a name and a PIN. History shows the name of the user who made each take.</p>
+<h2 id="sign-in">Sign in</h2>
+<ol>
+<li>Press <strong>Sign in</strong> at the top of the page.</li>
+<li>Type your name, or pick it from the list.</li>
+<li>Type your PIN.</li>
+</ol>
+<p>Your settings, presets and filter sets that you save to <strong>Me</strong> go with you to each browser. To change your PIN, open Settings &gt; Preferences &gt; <strong>My user</strong>.</p>
+<p><strong>Step in</strong> lets you work for a short time in the browser of a different person. It ends after 5 minutes with no activity.</p>
+<h2 id="roles">Roles</h2>
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Role table">
+<table class="bl-table">
+<thead><tr><th scope="col">Role</th><th scope="col">What it can do</th></tr></thead>
+<tbody>
+<tr><td>Standard user</td><td>Patch, and change their own settings, presets and panels</td></tr>
+<tr><td>Trusted user</td><td>Also change the defaults, presets and panels of everyone</td></tr>
+<tr><td>Administrator</td><td>Also change routers, users, locks and the server</td></tr>
+</tbody>
+</table>
+</div>
+<p>A person who is not signed in is a Guest. An Administrator adds users in Settings &gt; Access &gt; Users &gt; <strong>Manage users</strong>.</p>
+<h2 id="rights">Rights</h2>
+<p>Rights limit the sources, destinations, levels and presets that a user can command. They also control Protect and tie lines. Set them in Manage users, in the <strong>Rights</strong> tab. The Guest has Rights too.</p>
+<h2 id="lock">The Lock</h2>
+<p>Press <kbd>Ctrl+l</kbd>, or open the menu beside your name and press <strong>Lock</strong>. The page stays covered until you type your PIN. With no user signed in, you press the letter that the Lock shows.</p>
+<h2 id="locks">Page locks</h2>
+<p>An Administrator can make the main page, the Communication Log or the panels ask for a sign-in. This is in Settings &gt; Access &gt; <strong>Locks</strong>. The same section sets the auto-lock, which locks an idle page.</p>
+<p>A page lock guards actions. A locked browser can still receive names and routes. For the details, refer to <a href="https://github.com/sethdotfm/sode/blob/main/docs/reference.md#users-and-locks-optional">Users and locks</a> in the reference.</p>
 </main>
+<nav class="sode-manual__toc" aria-label="On this page">
+<p class="bl-label">On this page</p>
+<ul>
+<li><a href="#sign-in">Sign in</a></li>
+<li><a href="#roles">Roles</a></li>
+<li><a href="#rights">Rights</a></li>
+<li><a href="#lock">The Lock</a></li>
+<li><a href="#locks">Page locks</a></li>
+</ul>
+</nav>
 </div>
 <footer class="sode-manual__foot"><p class="bl-hint">An LLM wrote this draft of the manual. If the manual and Sode do not agree, trust Sode.</p></footer>
 <script src="search.js"></script>

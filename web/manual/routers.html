@@ -46,8 +46,36 @@
 </nav>
 <main class="sode-manual__text" id="manual-text">
 <h1>Routers and tie lines</h1>
-<p>The text comes next. An LLM wrote it.</p>
+<p>One Sode server can control more than one router. Each router has a prefix of one or two letters. <code>B.42</code> is number 42 on router B.</p>
+<h2 id="add">Add a router</h2>
+<ol>
+<li>Open Settings &gt; Routers. You must be an Administrator.</li>
+<li>Press <strong>Add router</strong>.</li>
+<li>Type its address and port, its title and its number of levels.</li>
+<li>Press <strong>Save</strong> and read the review.</li>
+</ol>
+<p>With one router, Sode hides the prefix. With two or more, you can type <code>B42</code> or <code>B.42</code> in a box. A number with no prefix goes to the router that the box shows.</p>
+<h2 id="tie-lines">Tie lines</h2>
+<p>A tie line is a cable from a destination on one router to a source on a different router. It goes one way and carries all levels. A cable in each direction is two tie lines.</p>
+<p>Sode cannot see a cable, so you must tell Sode about it. In Settings &gt; Routers &gt; <strong>Tie lines</strong>, press <strong>Add tie line</strong>, or accept one that Sode suggests. Sode suggests a pair when the two ends have the same name.</p>
+<h2 id="across">Take a route across routers</h2>
+<ol>
+<li>Put a source on one router and a destination on a different one in the boxes. Press <kbd>Enter</kbd>.</li>
+<li>The Tie line picker opens. It shows each tie line, what the line carries now and which destinations will change.</li>
+<li>The best choice is selected. Press <kbd>Enter</kbd> to go on.</li>
+<li>Read the plan and press the letter.</li>
+</ol>
+<p>After the take, Sode shows the first source and the line, such as "A.1 CAM 1 via TIE 3". You need the <strong>Use tie lines</strong> right.</p>
+<p>A tie line carries one source at a time. When you change it, each destination that it feeds changes too.</p>
 </main>
+<nav class="sode-manual__toc" aria-label="On this page">
+<p class="bl-label">On this page</p>
+<ul>
+<li><a href="#add">Add a router</a></li>
+<li><a href="#tie-lines">Tie lines</a></li>
+<li><a href="#across">Take a route across routers</a></li>
+</ul>
+</nav>
 </div>
 <footer class="sode-manual__foot"><p class="bl-hint">An LLM wrote this draft of the manual. If the manual and Sode do not agree, trust Sode.</p></footer>
 <script src="search.js"></script>

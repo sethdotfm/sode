@@ -72,16 +72,18 @@
         a.id = `manual-hit-${i}`;
         a.setAttribute('role', 'option');
         a.tabIndex = -1;
-        const name = document.createElement('span');
-        name.className = 'sode-manual__name';
-        name.textContent = e.head || e.page;
-        a.append(name);
-        if (e.head) {
-          const page = document.createElement('span');
-          page.className = 'bl-hint sode-manual__name';
-          page.textContent = e.page;
-          a.append(page);
-        }
+        // Two spans: the outer one is a row of the menu item, and the inner one keeps the browser's underline off.
+        const row = (cls, text) => {
+          const outer = document.createElement('span');
+          const inner = document.createElement('span');
+          outer.className = cls;
+          inner.className = 'sode-manual__name';
+          inner.textContent = text;
+          outer.append(inner);
+          a.append(outer);
+        };
+        row('', e.head || e.page);
+        if (e.head) row('bl-hint', e.page);
         return a;
       }),
     );
