@@ -716,3 +716,13 @@ Types:
 - **Workaround:** The kit's `check` icon sits in the corner of the cell. panels.css draws its stroke, scales it in and fades it out with the kit's motion tokens. Its kitlook `ALLOW` entry is "Buttons panel landed check".
 - **Found by:** person
 - **Reported:** no
+
+### 2026-12-24 · gap · A link as a vertical tab or a menu item is underlined
+
+- **Kit version:** 0.2.2
+- **Where:** web/manual/*.html (`.sode-manual__name`), web/manual/manual.js
+- **What happened:** The page list of the manual is `<a class="bl-tab">` in a `bl-tabs--vertical`, and its search matches are `<a class="bl-menu__item">`. The browser underlines the text of both, since the kit takes the underline off neither.
+- **What was expected:** A tab or a menu item that is a link looks the same as one that is a button. A list of pages (a `nav` part) would also do.
+- **Workaround:** The text is in an inline-block span, which the underline of the link does not reach.
+- **Found by:** agent
+- **Reported:** no
