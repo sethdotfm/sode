@@ -81,6 +81,13 @@ export function pushSummary(result, panels) {
   return text;
 }
 
+// A Push that failed. body is the error answer: pushed has the panels changed before the one that failed.
+export function pushStopped(message, body, panels) {
+  if (!body?.failed) return message;
+  const done = body.pushed?.length ? `${pushSummary({ pushed: body.pushed }, panels)} ` : '';
+  return `${done}Stopped at ${nameOf(panels, body.failed)}: ${message}`;
+}
+
 export function checkpointLabel(cp) {
   const when = String(cp.at || '')
     .replace('T', ' ')

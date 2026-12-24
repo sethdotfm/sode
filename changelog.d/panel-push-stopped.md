@@ -1,0 +1,1 @@
+- Fixed: A Push that stops part way, as on a full disk, says which panels it changed and where it stopped. The Push dialog shows it, and the API error has `pushed` and `failed`.

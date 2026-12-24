@@ -119,13 +119,30 @@ func (a *App) apiPanelPush(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 		p, cp, err := a.panels.pushLayout(t.ID, lay, cl.Actor.Name, why, refer)
 		if err != nil {
 			a.apiEvent(cl.Actor, "panelPush", "error", pushNote(src, targets[:len(done)])+", stopped at "+t.ID+" "+t.Name, errors.New(panelSaveFail))
-			failStore(w, err, panelSaveFail)
+			failPush(w, err, done, t.ID)
 			return
 		}
 		done = append(done, pushedOne{t.ID, p.Rev, cp.ID, skipped})
 	}
 	a.apiEvent(cl.Actor, "panelPush", "ok", pushNote(src, targets), nil)
 	apiJSON(w, map[string]any{"pushed": done})
+}
+
+// failPush answers a Push that stopped part way: the panels before the failed one have changed, so it names them.
+func failPush(w http.ResponseWriter, err error, done []pushedOne, failed string) {
+	status, code, msg := http.StatusInternalServerError, "internal", panelSaveFail+": "+err.Error()
+	var f *panelClientFail
+	if errors.As(err, &f) {
+		status, code, msg = f.status, f.code, err.Error()
+	}
+	if done == nil {
+		done = []pushedOne{}
+	}
+	jsonAnswer(status, struct {
+		apiErrBody
+		Pushed []pushedOne `json:"pushed"`
+		Failed string      `json:"failed"`
+	}{apiErrBody{apiErr{Code: code, Message: msg}}, done, failed}).write(w, false)
 }
 
 func pushNote(src Panel, to []Panel) string {
@@ -392,7 +409,7 @@ func (a *App) apiSetPush(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 		p, cp, err := a.panels.applyLayout(e.Panel, e.panelLayout, cl.Actor.Name, why, refer)
 		if err != nil {
 			a.apiEvent(cl.Actor, "panelSetPush", "error", fmt.Sprintf("set %s %s: %d of %d panels changed, stopped at %s", set.ID, set.Name, len(done), len(live), e.Panel), errors.New(panelSaveFail))
-			failStore(w, err, panelSaveFail)
+			failPush(w, err, done, e.Panel)
 			return
 		}
 		done = append(done, pushedOne{e.Panel, p.Rev, cp.ID, nil})

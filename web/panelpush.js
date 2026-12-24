@@ -12,6 +12,7 @@ import {
   setBody,
   setTargets,
   pushSummary,
+  pushStopped,
   checkpointLabel,
   setLabel,
   canSaveSet,
@@ -228,13 +229,22 @@ export function openPush(panel, ctx) {
   // A push reloads the list behind the modal, which replaces the opener.
   q.answer.then(() => opener?.isConnected || document.querySelector('#panels-detail [data-act="push"]')?.focus());
 
+  // A Push that stops part way changed the panels before it, so the page behind reads its list again in both cases.
+  async function push(path, body, panels) {
+    let text;
+    try {
+      text = pushSummary(await post(ctx.api, path, body), panels);
+    } catch (e) {
+      if (!e.body?.failed) throw e;
+      text = pushStopped(e.message, e.body, panels);
+    }
+    say(text);
+    cps = null;
+    ctx.onDone(text);
+  }
   pushBtn.addEventListener('click', () =>
     run(async () => {
-      const r = await post(ctx.api, `api/v1/panels/${panel.id}/push`, pushBody(selected));
-      const text = pushSummary(r, everyone);
-      say(text);
-      cps = null;
-      ctx.onDone(text);
+      await push(`api/v1/panels/${panel.id}/push`, pushBody(selected), everyone);
     }),
   );
   setSel.addEventListener('change', () => {
@@ -245,11 +255,7 @@ export function openPush(panel, ctx) {
   setPush.addEventListener('click', () =>
     run(async () => {
       const s = sets.find((x) => x.id === setId);
-      const r = await post(ctx.api, `api/v1/panel-sets/${setId}/push`, setBody(s, selected));
-      const text = pushSummary(r, [...everyone, ...s.entries.map((e) => ({ id: e.panel, name: e.name }))]);
-      say(text);
-      cps = null;
-      ctx.onDone(text);
+      await push(`api/v1/panel-sets/${setId}/push`, setBody(s, selected), [...everyone, ...s.entries.map((e) => ({ id: e.panel, name: e.name }))]);
     }),
   );
   setDel.addEventListener('click', (e) => {

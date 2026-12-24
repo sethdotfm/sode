@@ -1539,8 +1539,10 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/PushStopped" }
+        "409": { $ref: "#/components/responses/PushStopped" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+        "500": { $ref: "#/components/responses/PushStopped" }
         default: { $ref: "#/components/responses/Error" }
   /panels/{id}/checkpoints:
     parameters:
@@ -1732,8 +1734,10 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/PushStopped" }
+        "409": { $ref: "#/components/responses/PushStopped" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+        "500": { $ref: "#/components/responses/PushStopped" }
         default: { $ref: "#/components/responses/Error" }
   /panels/{id}/key:
     parameters:
@@ -2660,6 +2664,14 @@ components:
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
+    PushStopped:
+      description: |
+        An error, with the reason in `error.code`. A Push that stopped part way also has `pushed`, the
+        panels that it changed before, and `failed`, the panel where it stopped. The panels after that
+        one stay as they were. An error with no `failed` changed no panel.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/PushStopped" }
     TiePaths:
       description: |
         An error, with the reason in `error.code`. For 409 `tie_line_needed` and 409 `no_path`,
@@ -3244,6 +3256,14 @@ components:
                 levels: { $ref: "#/components/schemas/RightsLevels" }
                 presets: { type: array, items: { type: string }, description: Preset ids }
                 visibility: { type: string, enum: [readonly, hidden] }
+    PushStopped:
+      allOf:
+        - { $ref: "#/components/schemas/Error" }
+        - { $ref: "#/components/schemas/PushResult" }
+        - type: object
+          required: [failed]
+          properties:
+            failed: { type: string, description: The panel where Sode stopped }
     PushResult:
       type: object
       required: [pushed]
