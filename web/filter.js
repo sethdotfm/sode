@@ -154,9 +154,11 @@ function fuzzy(text) {
 
 // router: the set's router UID; its number and range terms match only an entry on that router. A blank router is no
 // router, never the default router. With one router, the terms mean that router. With two or more (routers is the
-// count), they match on no router. Name, exact and regex terms match on every router.
+// count), they match on no router. A rule's own router (a pick of the History search) comes first. Name, exact and
+// regex terms match on every router.
 function test(r, fuzzyNames, router, routers) {
-  const on = (at) => (router ? at === router : routers < 2);
+  const want = r.router || router;
+  const on = (at) => (want ? at === want : routers < 2);
   switch (r.kind) {
     case 'num':
       return (num, name, at) => on(at) && num === r.a;

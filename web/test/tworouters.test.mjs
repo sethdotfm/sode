@@ -204,3 +204,19 @@ test('a filter set whose Router alone changed is edited, and a browser that did 
   m.pickSet('all', 'All');
   sendSets([]);
 });
+
+test('a pick of the History search finds the entries of its own router only', () => {
+  const [a6, b6] = ['aaa', 'bbb'].map((uid) => m.dstItem(5, '', uid));
+  m.S.hist = [entry(2, 'bbb', 1, 5, 0), entry(1, 'aaa', 1, 5, 0)];
+  const ids = (q) => {
+    m.setSearch(q);
+    return m.histRows(m.S.hist).map((r) => r.e.id);
+  };
+  assert.deepEqual(ids({ dstPicks: [b6] }), [2]);
+  assert.deepEqual(ids({ dstPicks: [a6] }), [1]);
+  assert.deepEqual(ids({ dstPicks: [a6, b6] }), [2, 1]);
+  assert.deepEqual(ids({ dst: '1-6' }), [2, 1], 'a typed number is on every router');
+  assert.deepEqual(ids({ dst: '!"MON B6"', dstPicks: [a6, b6] }), [1]);
+  assert.deepEqual(ids({}), [2, 1]);
+  m.S.hist = [];
+});
