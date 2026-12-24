@@ -67,6 +67,7 @@ const ALLOW = {
   'editorchanged.js': { commit: 1, danger: 1, why: 'Save my version of a panel that changed elsewhere; Load new copy, which drops the edits' },
   'editorlib.js': { danger: 1, why: 'Delete an icon from the library' },
   'editorpagebar.js': { danger: 1, why: 'Delete a page and its cells' },
+  'editortemplates.js': { danger: 1, why: 'the armed Delete of a template' },
   'keyview.js': { danger: 2, why: 'the armed Revoke of an API key' },
   'panelslist.js': { danger: 1, why: 'the armed Delete of a panel' },
   'profiles.js': { danger: 1, why: 'the armed Remove of a preset or a filter set in a Profile' },

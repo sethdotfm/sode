@@ -120,6 +120,7 @@ Every button is a Belay Lab UI button as it is (ADR 0014, "Kit wins everywhere",
   - `web/editorchanged.js`: Load new copy, which drops the unsaved edits of a panel that changed elsewhere.
   - `web/editorlib.js`: Delete an icon from the library.
   - `web/editorpagebar.js`: Delete a page and its cells.
+  - `web/editortemplates.js`: Confirm delete of a template (the armed Delete).
   - `web/panelkeytab.js`: Rotate, Revoke or Replace a panel's key.
   - `web/panelslist.js`: the armed Delete of a panel (Press again to delete).
   - `web/keyview.js`: Confirm revoke of an API key.

@@ -1171,6 +1171,11 @@ body {
 .sode-tpl__row > .bl-btn:first-of-type {
   margin-left: auto;
 }
+/* Room for Confirm delete, so the armed button does not move. */
+.sode-tpl__delete {
+  flex: none;
+  min-width: 8.5rem;
+}
 .sode-tpl__field {
   display: flex;
   flex-direction: column;

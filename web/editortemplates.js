@@ -8,6 +8,7 @@ import { question } from './modal.js';
 import { saveTemplateBody, templateGrid, groupTemplates, templateNote } from './templaterules.js';
 import { pagesOf } from './panelpages.js';
 import { focusBox } from './dialogkeys.js';
+import { guardNext } from './pressguard.js';
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
@@ -28,6 +29,7 @@ export function initTemplates(editor) {
     let templates = null; // null while loading
     let scope = 'me';
     let busy = false;
+    let armed = null; // the Delete button that waits for its second press
 
     const note = el('span', { class: 'bl-hint sode__hint', role: 'status' });
     const listBox = el('div', 'sode-tpl__list');
@@ -79,6 +81,7 @@ export function initTemplates(editor) {
     }
 
     function paintList() {
+      armed = null;
       listBox.replaceChildren();
       if (templates === null) return void listBox.append(el('p', 'bl-hint sode__hint', 'Loading templates.'));
       const { me, everyone } = groupTemplates(templates);
@@ -103,14 +106,33 @@ export function initTemplates(editor) {
       apply.addEventListener('click', () => applyTemplate(t));
       const kids = [el('strong', 'sode-tpl__name', t.name), el('span', 'bl-hint sode__hint', templateNote(t)), apply];
       if (t.canEdit) {
-        const del = el('button', 'bl-btn bl-btn--ghost bl-btn--sm', 'Delete');
+        const del = el('button', 'bl-btn bl-btn--ghost bl-btn--sm sode-tpl__delete', 'Delete');
         del.type = 'button';
+        del.dataset.name = t.name;
         del.setAttribute('aria-label', `Delete ${t.name}`);
         del.disabled = busy;
-        del.addEventListener('click', () => remove(t));
+        // Both presses are guarded: after the second one, the next row's Delete comes to this place.
+        del.addEventListener('click', (e) => {
+          guardNext(e);
+          if (armed === del) return remove(t);
+          arm(del);
+        });
         kids.push(del);
       }
       return el('div', 'sode-tpl__row', ...kids);
+    }
+
+    // In place, not through paintList, so the focus stays on the button. null disarms.
+    function arm(del) {
+      const look = (b, on) => {
+        b.classList.toggle('bl-btn--danger', on);
+        b.classList.toggle('bl-btn--ghost', !on);
+        b.textContent = on ? 'Confirm delete' : 'Delete';
+        b.setAttribute('aria-label', `${b.textContent} ${b.dataset.name}`);
+      };
+      if (armed) look(armed, false);
+      armed = del;
+      if (armed) look(armed, true);
     }
 
     function applyTemplate(t) {

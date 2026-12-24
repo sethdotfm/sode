@@ -1,6 +1,7 @@
 package app
 
 import (
+	"encoding/json"
 	"testing"
 	"time"
 )
@@ -49,5 +50,52 @@ func TestChromePushRestoreDoublePress(t *testing.T) {
 		t.Errorf("EVS 2 has %d cells, so the second press undid the restore", n)
 	}
 	b.pressHoldsStill("Push, Restore", ".sode-ov__share", "#panel-restore [data-cp]", `document.querySelectorAll('#panel-restore [data-cp]').length === 3`)
+	b.check()
+}
+
+// A template delete cannot be undone, so it needs a second press on the same button after the guard's time. A double
+// press deletes nothing.
+func TestChromeTemplateDeleteNeedsTwoPresses(t *testing.T) {
+	b, a, ana, _ := editorTab(t, `{"name":"Wall","cells":[]}`)
+	names := func() (out []string) {
+		t.Helper()
+		var r struct {
+			Templates []struct{ Name string }
+		}
+		if err := json.Unmarshal(apiDo(a, "GET", "/api/v1/panel-templates", ana, nil).Body.Bytes(), &r); err != nil {
+			t.Fatal(err)
+		}
+		for _, x := range r.Templates {
+			out = append(out, x.Name)
+		}
+		return out
+	}
+	for _, n := range []string{"T1", "T2", "T3"} {
+		if rec := apiSend(a, "POST", "/api/v1/panel-templates", ana, `{"name":"`+n+`","scope":"me","rows":2,"cols":2,"cells":[]}`); rec.Code != 201 {
+			t.Fatalf("template: %d %s", rec.Code, rec.Body)
+		}
+	}
+	b.waitFor("the Lock is gone", `!document.querySelector('.sode-lock.is-on')`)
+	b.eval(`document.getElementById('ed-templates').click(); true`)
+	b.waitFor("three templates", `document.querySelectorAll('.sode-tpl__delete').length === 3`)
+	b.pressHoldsStill("Templates, Delete", ".bl-modal:has(#tpl-save)", ".sode-tpl__delete", `document.querySelector('.sode-tpl__delete').textContent === 'Confirm delete'`)
+	b.eval(`document.querySelectorAll('.sode-tpl__delete')[1].click(); true`)
+	b.waitFor("only one Delete is armed", `[...document.querySelectorAll('.sode-tpl__delete')].map((x) => x.textContent).join() === 'Delete,Confirm delete,Delete' && document.querySelectorAll('.bl-btn--danger').length === 1`)
+	b.shot("armed")
+	b.eval(`new Promise((ok) => setTimeout(() => ok(true), 500))`)
+
+	pressTwice(b, ".sode-tpl__delete", 250*time.Millisecond)
+	b.eval(`new Promise((ok) => setTimeout(() => ok(true), 700))`)
+	if got := names(); len(got) != 3 {
+		t.Fatalf("a double press deleted a template: %v", got)
+	}
+	// Armed now. The next press deletes T1, and a second one at the same place does nothing to T2.
+	pressTwice(b, ".sode-tpl__delete", 250*time.Millisecond)
+	b.waitFor("T1 is deleted", `document.querySelectorAll('.sode-tpl__delete').length === 2`)
+	b.eval(`new Promise((ok) => setTimeout(() => ok(true), 700))`)
+	if got := names(); len(got) != 2 || got[0] != "T2" || got[1] != "T3" {
+		t.Errorf("templates %v, want T2 and T3", got)
+	}
+	b.waitFor("no Delete is armed", `!document.querySelector('.sode-tpl .bl-btn--danger')`)
 	b.check()
 }
