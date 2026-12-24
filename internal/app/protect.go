@@ -52,6 +52,7 @@ type protectOutcome struct {
 }
 
 // protWait waits for the router to report each level in the state that the messages ask for.
+// done closes when no level is left, or when a router change cuts the wait (cutRoutes) with levels left.
 type protWait struct {
 	dst, dev int
 	set      bool
@@ -73,8 +74,9 @@ func (w *protWait) see(ui int, h protHold, held bool) {
 }
 
 // protectSend sends one 0x8C or 0x8E for each level to router u and waits for its 0x8D or 0x8F. It returns the
-// levels the router confirmed and the ones it did not.
-func (a *App) protectSend(r *runtime, u *routerUnit, dst int, devOf func(ui int) int, set bool, levels []int, why swp08.Why) (ok, failed []int) {
+// levels the router confirmed and the ones it did not. ext is the tracker of u from when the caller read the holds.
+// After a router change it sends nothing (sendTracked), since the holds are of the old router.
+func (a *App) protectSend(r *runtime, u *routerUnit, ext *extTracker, dst int, devOf func(ui int) int, set bool, levels []int, why swp08.Why) (ok, failed []int) {
 	if len(levels) == 0 {
 		return nil, nil
 	}
@@ -111,20 +113,26 @@ func (a *App) protectSend(r *runtime, u *routerUnit, dst int, devOf func(ui int)
 		if set {
 			msg = swp08.ExtProtectConnect(lv.rc.Matrix, l.Wire, dst, devOf(ui))
 		}
-		w := why
-		w.Done = make(chan struct{})
-		if err := u.sendMsg(msg, w); err != nil {
+		done, err := a.sendTracked(u, ext, msg, why)
+		if err != nil {
 			unsent[ui] = true
 			continue
 		}
-		last = w.Done
+		last = done
+	}
+	if last == nil {
+		return nil, slices.Clone(levels)
 	}
 	u.leftQueue(last)
-	deadline := time.After(u.routeTimeout)
+	// One timeout for every wait.
+	timeout := time.NewTimer(u.routeTimeout)
+	defer timeout.Stop()
+wait:
 	for _, w := range waits {
 		select {
 		case <-w.done:
-		case <-deadline:
+		case <-timeout.C:
+			break wait
 		}
 	}
 	a.mu.Lock()
@@ -137,6 +145,12 @@ func (a *App) protectSend(r *runtime, u *routerUnit, dst int, devOf func(ui int)
 		}
 	}
 	return ok, failed
+}
+
+func (a *App) extOf(u *routerUnit) *extTracker {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return u.ext
 }
 
 // sodeHoldsProtLocked: Sode's record of dst on router u (nil when it has none), then dst's holds as protectLevelsMu
@@ -320,6 +334,7 @@ func (a *App) protectClear(c *client, dst int, undo *int, approver *config.User)
 type protRun struct {
 	i         int
 	u         *routerUnit
+	ext       *extTracker
 	rec       *protectRec
 	own, todo []int
 }
@@ -343,6 +358,7 @@ func (a *App) protectManyIn(c *caller, reqs []protectDst, set bool, approver *co
 	r := a.r()
 	outs := make([]protectOutcome, len(reqs))
 	units := make([]*routerUnit, len(reqs))
+	exts := make([]*extTracker, len(reqs))
 	act := a.actingOf(c)
 	admin := !set && protectAdmin(r.cfg, act, approver)
 	want := "set" // the kind an Undo names
@@ -360,7 +376,7 @@ func (a *App) protectManyIn(c *caller, reqs []protectDst, set bool, approver *co
 			outs[i].Err = refusal(404, "not_found", "no such router")
 			continue
 		}
-		units[i] = u
+		units[i], exts[i] = u, a.extOf(u)
 		if err := a.protectReady(r, u, q.Dst); err != nil {
 			outs[i].Err = err
 			continue
@@ -395,7 +411,7 @@ func (a *App) protectManyIn(c *caller, reqs []protectDst, set bool, approver *co
 			outs[i].Err = err
 			continue
 		}
-		runs = append(runs, protRun{i: i, u: u, rec: rec, own: own, todo: todo})
+		runs = append(runs, protRun{i: i, u: u, ext: exts[i], rec: rec, own: own, todo: todo})
 	}
 	g := newProtGroup(len(runs))
 	if o.group != nil {
@@ -404,9 +420,9 @@ func (a *App) protectManyIn(c *caller, reqs []protectDst, set bool, approver *co
 	for _, p := range runs {
 		q := reqs[p.i]
 		if set {
-			outs[p.i].Entry = a.setOne(r, p.u, c, act.Actor, q.Dst, p.rec, p.own, p.todo, q.Undo, g)
+			outs[p.i].Entry = a.setOne(r, p.u, p.ext, c, act.Actor, q.Dst, p.rec, p.own, p.todo, q.Undo, g)
 		} else {
-			outs[p.i].Entry = a.clearOne(r, p.u, c, q.Dst, p.rec, p.own, q.Undo, approver, g)
+			outs[p.i].Entry = a.clearOne(r, p.u, p.ext, c, q.Dst, p.rec, p.own, q.Undo, approver, g)
 		}
 	}
 	return outs
@@ -452,7 +468,7 @@ func clearCheck(r *runtime, act Actor, rec *protectRec, own []int, admin bool) e
 }
 
 // setOne sets the todo levels of dst on router u after setCheck. Caller holds protMu.
-func (a *App) setOne(r *runtime, u *routerUnit, c *caller, act Actor, dst int, rec *protectRec, own, todo []int, undo *int, g protGroup) *logstore.Entry {
+func (a *App) setOne(r *runtime, u *routerUnit, ext *extTracker, c *caller, act Actor, dst int, rec *protectRec, own, todo []int, undo *int, g protGroup) *logstore.Entry {
 	reason := swp08.Reason("protect")
 	if undo != nil {
 		reason = "protectUndo"
@@ -462,11 +478,11 @@ func (a *App) setOne(r *runtime, u *routerUnit, c *caller, act Actor, dst int, r
 	e := a.protectEntry(u, c, true, dst, uiLevels(r.levelsOf(u.uid())), undo)
 	g.mark(e)
 	user, client := recOwner(r.cfg, act)
-	setOK, failed := a.protectSend(r, u, dst, devOf, true, todo, a.whyOf(c, reason))
+	setOK, failed := a.protectSend(r, u, ext, dst, devOf, true, todo, a.whyOf(c, reason))
 	held := append(slices.Clone(own), setOK...)
 	if len(failed) > 0 {
 		e.Failed = failed
-		_, stuck := a.protectSend(r, u, dst, devOf, false, setOK, a.whyOf(c, "protectRollback"))
+		_, stuck := a.protectSend(r, u, ext, dst, devOf, false, setOK, a.whyOf(c, "protectRollback"))
 		held = append(slices.Clone(own), stuck...)
 		e.Still = slices.Clone(held)
 		sort.Ints(e.Still)
@@ -494,7 +510,7 @@ func protectAdmin(cfg config.Config, act acting, approver *config.User) bool {
 }
 
 // clearOne frees the levels Sode holds on dst of router u, each with the device that holds it. Caller holds protMu.
-func (a *App) clearOne(r *runtime, u *routerUnit, c *caller, dst int, rec *protectRec, own []int, undo *int, approver *config.User, g protGroup) *logstore.Entry {
+func (a *App) clearOne(r *runtime, u *routerUnit, ext *extTracker, c *caller, dst int, rec *protectRec, own []int, undo *int, approver *config.User, g protGroup) *logstore.Entry {
 	devs := map[int]int{}
 	a.mu.Lock()
 	for _, ui := range own {
@@ -519,7 +535,7 @@ func (a *App) clearOne(r *runtime, u *routerUnit, c *caller, dst int, rec *prote
 	why.Note = approvedNote(approver, why.Note)
 	e := a.protectEntry(u, c, false, dst, uiLevels(r.levelsOf(u.uid())), undo)
 	g.mark(e)
-	_, failed := a.protectSend(r, u, dst, func(ui int) int { return devs[ui] }, false, levels, why)
+	_, failed := a.protectSend(r, u, ext, dst, func(ui int) int { return devs[ui] }, false, levels, why)
 	e.OK = len(failed) == 0
 	if !e.OK {
 		e.Failed, e.Still = failed, failed
@@ -584,6 +600,7 @@ func (a *App) clearSodeProtects(c *caller, only []string) (cleared int, still []
 	defer a.protMu.Unlock()
 	type routerDst struct {
 		u   *routerUnit
+		ext *extTracker
 		dst int
 	}
 	var order []routerDst
@@ -594,6 +611,7 @@ func (a *App) clearSodeProtects(c *caller, only []string) (cleared int, still []
 			dsts[rec.Dst] = true
 		}
 		a.mu.Lock()
+		ext := u.ext
 		for d, t := range u.router.protect {
 			for _, h := range t {
 				if h.sodes(dev) {
@@ -603,7 +621,7 @@ func (a *App) clearSodeProtects(c *caller, only []string) (cleared int, still []
 		}
 		a.mu.Unlock()
 		for _, d := range slices.Sorted(maps.Keys(dsts)) {
-			order = append(order, routerDst{u, d})
+			order = append(order, routerDst{u, ext, d})
 		}
 	}
 	rows := map[*routerUnit]*protectClearRouter{}
@@ -617,7 +635,7 @@ func (a *App) clearSodeProtects(c *caller, only []string) (cleared int, still []
 	g := newProtGroup(len(order))
 	for _, o := range order {
 		rec, own, _ := a.sodeHoldsProtLocked(r, o.u, o.dst)
-		e := a.clearOne(r, o.u, c, o.dst, rec, own, nil, nil, g)
+		e := a.clearOne(r, o.u, o.ext, c, o.dst, rec, own, nil, nil, g)
 		if e.OK {
 			cleared++
 			rows[o.u].Cleared++

@@ -235,6 +235,12 @@ func (u *routerUnit) cutRoutes() {
 		c.finish()
 	}
 	clear(u.checks)
+	for w := range u.protWaits {
+		if len(w.left) > 0 {
+			close(w.done)
+		}
+	}
+	clear(u.protWaits)
 }
 
 // reconnectMu starts the unit again for a router change to addr: new state and External tracking, takes cut, status

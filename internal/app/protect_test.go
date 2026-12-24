@@ -198,6 +198,56 @@ func TestProtectFailedRollbackKeepsWhatIsStillProtected(t *testing.T) {
 	}
 }
 
+// The router gets a clear with two device numbers and answers neither. Level 1 is held with Sode's number now, and the
+// record has level 2 from an earlier number. One timeout ends the wait for both, so protMu comes free.
+func TestProtectClearWithTwoDevicesEnds(t *testing.T) {
+	a, f := protectApp(t)
+	f.prot.deafClear[0] = true
+	a.onUnitMsg(a.firstUnit(), swp08.ExtProtectChange(swp08.CmdExtProtectTally, 0, 0, swp08.KindProtect, 4, 126))
+	if err := a.protects.put(protectRec{Router: a.r().cfg.Routers[0].UID, Dst: 4, Device: 50, Levels: []int{2}, By: "Ana"}); err != nil {
+		t.Fatal(err)
+	}
+	c := adminClient(t, a)
+	out := make(chan protectOutcome, 1)
+	go func() { out <- a.protectClear(c, 4, nil, nil) }()
+	e := protEntry(t, wait(t, "the Free Protect", out))
+	if e.OK || !slices.Equal(e.Still, []int{1, 2}) {
+		t.Fatalf("entry %+v", e)
+	}
+}
+
+// The address of the router changes while a Protect waits for level 2. The rollback is for the old router, so no clear
+// goes to the new one. The wait ends at once.
+func TestProtectStopsAtRouterChange(t *testing.T) {
+	a, f := protectApp(t)
+	f.prot.deafSet[1] = true
+	u := a.firstUnit()
+	u.routeTimeout = time.Minute
+	ana := signedClient(t, a, "Ana", "1234")
+	out := make(chan protectOutcome, 1)
+	go func() { out <- a.protectSet(ana, 4, nil) }()
+	waitFor(t, "the Protect on levels 1 and 3", func() bool {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		return len(u.router.protect[4]) == 2
+	})
+	cfg := a.r().cfg.Clone()
+	cfg.Routers[0].Address = "10.0.0.77:8910"
+	if err := a.ApplyConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
+	a.mu.Lock()
+	u.status.Router = string(swp08.StateUp)
+	a.mu.Unlock()
+	e := protEntry(t, wait(t, "the Protect", out))
+	if e.OK || !slices.Equal(e.Failed, []int{2}) || !slices.Equal(e.Still, []int{1, 3}) {
+		t.Errorf("entry %+v", e)
+	}
+	if n := f.cmds(swp08.CmdExtProtectDisconnect); n != 0 {
+		t.Errorf("the new router got %d clears", n)
+	}
+}
+
 func TestProtectRefusals(t *testing.T) {
 	a, f := protectApp(t)
 	bo := signedClient(t, a, "Bo", "567890")
