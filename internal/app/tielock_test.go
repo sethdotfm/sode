@@ -317,3 +317,34 @@ func TestAPITieTakeRefusesEditedTieLine(t *testing.T) {
 		})
 	}
 }
+
+// A tie line that comes during the wait, on the destination of a plain route of the take, has no lock of this take.
+func TestAPITieTakeRefusesTieLineAddedInWait(t *testing.T) {
+	a, fa, fb, key := tieApp(t, nil)
+	fa.u.routeTimeout = 5 * time.Second
+	uidA := a.r().cfg.Routers[0].UID
+	seedAll(a, fa, 10, 3)
+	fa.seed(10, 4, a.r().levelsOf(uidA).byUI[1].Wire)
+	log := connectLog(fa, fb)
+	arrived, open := gateConnects(fa)
+	t.Cleanup(open)
+	plain := runTake(a, routeReq{ID: 1, Src: 3, Dst: 10, Levels: []int{1}, Router: uidA})
+	wait(t, "the plain take's connect", arrived)
+	route := fmt.Sprintf(`{"src":{"router":%q,"n":7},"dst":{"router":%q,"n":12},"levels":[1]}`, uidA, uidA)
+	tie := post(a, key, withRoute(tieRoutes(uidA, [2]int{4, 2}), route))
+	waitFor(t, "the tie take to wait for TIE 3", func() bool { return a.tieLocks.waiting.Load() == 1 })
+	cfg := a.r().cfg.Clone()
+	cfg.TieLines = append(cfg.TieLines, config.TieLine{ID: "t2", Name: "TIE 4", From: config.Ref{Router: uidA, N: 12}, To: config.Ref{Router: "b2b2b2b2", N: 6}})
+	if err := a.ApplyConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
+	open()
+	wait(t, "the plain take", plain)
+	b := tieChangedBody(t, wait(t, "the tie take", tie))
+	if len(b.Routes) != 1 || len(b.Routes[0].Changed) != 1 || b.Routes[0].Changed[0].Name != "TIE 4" {
+		t.Errorf("routes %+v", b.Routes)
+	}
+	if got := log(); slices.Contains(got, "A 4>10") || slices.Contains(got, "A 7>12") || slices.Contains(got, "B 5>2") {
+		t.Errorf("connects %v", got)
+	}
+}
