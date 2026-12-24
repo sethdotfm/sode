@@ -27,12 +27,14 @@ const (
 	templateMe       = "me"
 	templateEveryone = "everyone"
 	templateMax      = 200
+	templateUserMax  = 50 // of templateMax, Me and Everyone together, so one user leaves room for the others
 	templateNameMax  = 60
 )
 
 var (
 	tplIDRe        = regexp.MustCompile(`^t-[0-9a-f]{8}$`)
 	errTemplateCap = &panelClientFail{http.StatusConflict, "conflict", "too many templates"}
+	errTemplateOwn = &panelClientFail{http.StatusConflict, "conflict", fmt.Sprintf("you already have %d templates, the most a user can have: delete one first", templateUserMax)}
 	errTemplateDup = &panelClientFail{http.StatusConflict, "conflict", "there is already a template with that name"}
 
 	// contentKeys are what fills a cell after its type is set. A template leaves them out unless
@@ -198,10 +200,17 @@ func sameBucket(a, b Template) bool {
 
 func (s *templateStore) create(t Template) (Template, error) {
 	vet := func(t Template) error {
+		mine := 0
 		for _, o := range s.AllLocked() {
+			if o.Owner == t.Owner {
+				mine++
+			}
 			if sameBucket(o, t) && strings.EqualFold(o.Name, t.Name) {
 				return errTemplateDup
 			}
+		}
+		if mine >= templateUserMax {
+			return errTemplateOwn
 		}
 		return nil
 	}

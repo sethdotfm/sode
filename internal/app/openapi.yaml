@@ -1330,7 +1330,8 @@ paths:
         older `contents: true` still works and means both. `settings` are kept when sent, except
         `settings.fixedDests`, which is kept only with `dests`. Artwork ids are never kept, since artwork
         belongs to one panel. A name is unique within Everyone, or within one user's Me
-        templates, ignoring case (409 `conflict`); at most 200 templates exist.
+        templates, ignoring case (409 `conflict`); at most 200 templates exist, and
+        a user can save at most 50 of them.
 
         Scope `everyone` needs a Trusted user or an Administrator. Without one, the answer is 403
         `trusted_required`. Sode ignores `pin`. The body is at most 4 MB. A template carries every Page

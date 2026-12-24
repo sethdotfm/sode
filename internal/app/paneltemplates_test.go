@@ -3,8 +3,10 @@ package app
 import (
 	"fmt"
 	"maps"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
@@ -272,5 +274,30 @@ func TestTemplatesSurviveRestartInFilesByScope(t *testing.T) {
 	}
 	if len(s2.list()) != 2 {
 		t.Fatalf("%v", s2.list())
+	}
+}
+
+// One user holds at most their share of the templates, so the others can still save. The templates over it stay.
+func TestTemplatesOfOneUserAreCapped(t *testing.T) {
+	a := panelsApp(t)
+	cy, ana := userKey(t, a, "Cy"), userKey(t, a, "Ana")
+	save := func(key, name string) *httptest.ResponseRecorder {
+		return apiSend(a, "POST", "/api/v1/panel-templates", key, `{"name":"`+name+`","scope":"me","rows":1,"cols":1}`)
+	}
+	for i := range templateUserMax {
+		if rec := save(cy, fmt.Sprintf("T%d", i)); rec.Code != 201 {
+			t.Fatalf("template %d: %d %s", i, rec.Code, rec.Body)
+		}
+	}
+	rec := save(cy, "One more")
+	wantErr(t, rec, 409, "conflict")
+	if !strings.Contains(rec.Body.String(), "delete one") {
+		t.Errorf("the answer does not say what to do: %s", rec.Body)
+	}
+	if rec := save(ana, "Mine"); rec.Code != 201 {
+		t.Errorf("another user: %d %s", rec.Code, rec.Body)
+	}
+	if n := len(a.templates.list()); n != templateUserMax+1 {
+		t.Errorf("%d templates", n)
 	}
 }
