@@ -57,11 +57,13 @@ const (
 )
 
 // nil keeps the old names. A read cut short holds only part of the list, so a smaller list is laid over the old names.
-func refreshed(old, got map[int]string) map[int]string {
+// agreed: the last two full reads gave this list. Then a smaller list is the router's whole list now, and it replaces
+// the old one.
+func refreshed(old, got map[int]string, agreed bool) map[int]string {
 	if len(got) == 0 {
 		return nil
 	}
-	if len(got) < len(old) {
+	if len(got) < len(old) && !agreed {
 		got = maps.Clone(got)
 		for k, v := range old {
 			if _, ok := got[k]; !ok {
@@ -117,15 +119,19 @@ func (a *App) unitNamesTickMu(r *runtime, u *routerUnit) (save, check func()) {
 		if quiet || time.Since(u.nameReqAt) > namesTimeout {
 			// A read that the timeout cut short, or with a side that never answered, is not a full poll.
 			fault := false
+			srcAgreed, dstAgreed := false, false
 			if quiet && len(rs.newSrc) > 0 && len(rs.newDst) > 0 {
+				if last := rs.lastPoll; last != nil {
+					srcAgreed, dstAgreed = maps.Equal(last.src, rs.newSrc), maps.Equal(last.dst, rs.newDst)
+				}
 				check, fault = a.countPollMu(u, namePoll{rs.newSrc, rs.newDst})
 			}
 			changed := false
 			// A side with no replies keeps its old names.
-			if next := refreshed(rs.srcNames, rs.newSrc); next != nil && !fault {
+			if next := refreshed(rs.srcNames, rs.newSrc, srcAgreed); next != nil && !fault {
 				rs.srcNames, changed = next, true
 			}
-			if next := refreshed(rs.dstNames, rs.newDst); next != nil && !fault {
+			if next := refreshed(rs.dstNames, rs.newDst, dstAgreed); next != nil && !fault {
 				rs.dstNames, changed = next, true
 			}
 			rs.newSrc, rs.newDst = nil, nil
