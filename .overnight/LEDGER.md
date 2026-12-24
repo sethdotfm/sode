@@ -17,3 +17,10 @@
 | #917 | first run | merged | overnight/tests | in PR 1051, which waits for the owner |
 | #1044 | first run | merged | overnight/review | PR 1049; its findings are this run |
 | #606 | - | deferred | | the v2 release; owner gates not met |
+
+## CI notes
+
+- PR 1060 takes: green, no flaky warning (933b66f2).
+- PR 1061 hardening: green (d14aa165). Flaky: TestChromeLostLinkOnEveryPage, a test race older than this run. The fix is in the ci stream.
+- PR 1062 two routers: green (0737ebe9). Flaky: TestChromeLostLinkOnEveryPage, TestChromeRouterListManyRouters. Both go to the ci stream.
+- PR 1063 panels: red on TestChromeGridPanelLivePicks (409 after the `rev` change), being fixed.
