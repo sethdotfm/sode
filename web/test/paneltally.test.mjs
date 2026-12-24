@@ -222,3 +222,17 @@ test('feeds: a router that the panel no longer uses is read again when it comes 
   assert.equal(feeds.of(1).shown, null);
   assert.equal(feeds.of(1).live, false, 'a new feed starts from the state of the socket');
 });
+
+test('feeds: a frame of a router that the panel stopped to use drops its feed, so it reads again when it comes back', () => {
+  const feeds = makeFeeds(true, {});
+  for (const place of [0, 1]) {
+    feeds.set(place, helloCame(feeds.of(place)));
+    feeds.set(place, readEnds(readCame(readStarts(feeds.of(place), true), tally([3, 1, 4]), 1, 1)));
+  }
+  assert.equal(wantsRead(feeds.of(1), 2), false);
+  assert.equal(feeds.frames(1, [[3, 1, 5]], [0]), '');
+  assert.equal(feeds.of(1).shown, null);
+  assert.equal(wantsRead(feeds.of(1), 2), true);
+  assert.equal(wantsRead(feeds.of(0), 2), false);
+  assert.equal(feeds.frames(0, [[3, 1, 5]], [0]), 'queue');
+});

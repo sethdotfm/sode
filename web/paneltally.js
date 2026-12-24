@@ -81,6 +81,10 @@ export function makeFeeds(live, rights) {
   let base = newFeed(live, rights);
   const by = new Map();
   const of = (place) => by.get(place) || base;
+  // A router that is not in places gets no frames, so what it kept goes.
+  const keep = (places) => {
+    for (const place of by.keys()) if (!places.includes(place)) by.delete(place);
+  };
   return {
     of,
     set: (place, f) => by.set(place, f),
@@ -89,12 +93,14 @@ export function makeFeeds(live, rights) {
       base = fn(base);
       for (const [place, f] of by) by.set(place, fn(f));
     },
-    // A router that is not in places gets no frames, so what it kept goes.
-    keep(places) {
-      for (const place of by.keys()) if (!places.includes(place)) by.delete(place);
-    },
-    // Gives framesCame's act.
-    frames(place, u) {
+    keep,
+    // Gives framesCame's act. used: the places of the panel now. A frame of another router is dropped. keep runs
+    // at once. So a router that comes back before the next poll has no feed with a gap.
+    frames(place, u, used = null) {
+      if (used) {
+        keep(used);
+        if (!used.includes(place)) return '';
+      }
       const r = framesCame(of(place), u);
       by.set(place, r.feed);
       return r.act;
