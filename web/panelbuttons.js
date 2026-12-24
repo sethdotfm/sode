@@ -27,6 +27,7 @@ import {
   guardCancel,
   GUARD_HOLD_MS,
 } from './panelmodel.js';
+import { startQueued, expireQueue } from './panelqueue.js';
 import { buildGrid, paintGrid, pinEnds } from './panelview.js';
 import { onLayout } from './layout.js';
 import { bigScroll } from './bigscroll.js';
@@ -87,6 +88,7 @@ export function buttonsBody(ctx, first) {
 
   const render = () => {
     const now = Date.now();
+    st = expireQueue(st, now, ctx.ready());
     paintGrid(grid, { st, env, names, now, down, panelName: panel.name, instance: ctx.instance(), pages: pagesOf(panel), wrap: wrapOf(panel), undo: undoNext });
     const err = errorOf(st, now);
     const undone = err ? null : undoneOf(st, now);
@@ -177,6 +179,13 @@ export function buttonsBody(ctx, first) {
           ? failTake(st, 'network', `Sode did not answer. ${word[0].toUpperCase()}${word.slice(1)} not confirmed.`, Date.now())
           : failTake(st, e.code || String(e.status), why || `Sode refused the ${word}`, Date.now());
     }
+    // Instant mode: the presses made while this one was out.
+    const next = startQueued(st, env, Date.now(), ctx.ready() && !stopped);
+    if (next) st = next.state;
+    if (next?.started) {
+      ctx.poll();
+      return send(next.started);
+    }
     render();
     ctx.poll();
     askUndo();
@@ -259,7 +268,7 @@ export function buttonsBody(ctx, first) {
     },
     // The first names read failed: numbers, not blank cells.
     noNames: () => (names = namesFrom(NO_NAMES)),
-    pending: () => ({ staged: st.staged.length > 0, busy: st.busy }),
+    pending: () => ({ staged: st.staged.length > 0 || st.queue.length > 0, busy: st.busy }),
     // A newer saved copy: rebuild the grid and the state from it, and keep the viewed destination.
     apply(p) {
       clearTimeout(holdTimer);
