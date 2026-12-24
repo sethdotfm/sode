@@ -1,5 +1,6 @@
 // The change goes into the filter like a hand edit, and Save stores it. Rules: brokenrules.js.
-import { el, off } from './core.js';
+import { el } from './core.js';
+import { offsetOf } from './brokenview.js';
 import { replaceRows, replaceTerm } from './brokenrules.js';
 import { tone } from './tones.js';
 
@@ -13,7 +14,7 @@ export function replaceBox(io) {
   box.hidden = true;
   const paint = () => {
     const s = io.set();
-    const rows = s ? replaceRows({ f: io.read(), broken: s.broken }, off()) : [];
+    const rows = s ? replaceRows({ f: io.read(), broken: s.broken }, offsetOf) : [];
     box.hidden = !rows.length;
     box.replaceChildren(
       ...(rows.length ? [el('div', 'bl-alert__title', 'Broken terms')] : []),
@@ -26,7 +27,7 @@ export function replaceBox(io) {
         go.type = 'button';
         go.addEventListener('click', () => {
           const f = io.read();
-          const next = replaceTerm(f[r.side], r.mark, off(), input.value);
+          const next = replaceTerm(f[r.side], r.mark, offsetOf, input.value);
           if (next === f[r.side]) return input.focus();
           io.put({ ...f, [r.side]: next });
           io.reload();
