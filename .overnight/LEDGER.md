@@ -28,7 +28,7 @@
 - PR 1064 main page: green, no flaky warning (9134234d).
 - PR 1063 panels at 45b436ad: green. Flaky: TestChromeRouterListManyRouters (third time over the PRs). Cause not proven; the ci branch has a version of the check that logs it.
 - PR 1066 rights: green, no flaky warning (b2edd1c0).
-- PR 1068 stores: opened at 1c5edd28, CI runs. The part 2 review fixes come on it.
+- PR 1068 stores: green, no flaky warning (1c5edd28). The part 2 review fixes come on it.
 
 ## Combined branch
 
@@ -37,5 +37,6 @@
 - rights and ci merged with no conflicts, before stores (a change of the plan order, to start the seam probes early). One stale sentence in docs/panels-design.md removed.
 - CI at 2fa87f27 (seven streams): green, no flaky warning.
 - stores merged locally at its built state; conflicts: the routerKeys comment in internal/app/importrouters.go (both named) and the import list in web/test/importrules.test.mjs (minus one export that ci removed). Vet, staticcheck, short Go, Node 2288, Prettier and ESLint pass. Its part 2 review fixes come next.
+- CI at cb7135d6 (eight streams): green, no flaky warning.
 - Seam probes 1 to 5 pass on the seven streams; probe 4 (files of the base) and the two new checks pass again with stores. `work/seams` merged.
 - Final review of the whole branch: one must-fix (openapi.yaml lacked two Rights fields) and two optional findings, being fixed on `work/final`. The reviewer now covers access and five shared files that the first pass left. The part 2 fixes of stores run beside it.
