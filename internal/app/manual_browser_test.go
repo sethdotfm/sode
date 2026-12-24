@@ -66,3 +66,39 @@ func TestChromeManual(t *testing.T) {
 	}
 	b.check()
 }
+
+// The three places that link to the manual: the Palette, the Lock menu and each Settings section.
+func TestChromeManualLinks(t *testing.T) {
+	b := startBrowser(t)
+	a := simApp(t, startSim(t), func(c *config.Config) { c.Users[0].Role = config.RoleAdministrator })
+	srv := seamServer(t, a)
+	b.open(srv.URL + "/")
+	b.waitFor("the main page", `document.documentElement.dataset.conn === 'up'`)
+	b.eval(`document.getElementById('settings-open').click(); true`)
+	signInSettings(b)
+	const links = `[...document.querySelectorAll('#settings-view > fieldset:not([hidden]) > legend > .sode__sec-manual')]`
+	b.waitFor("a Manual link in each Settings section", links+`.length === document.querySelectorAll('#settings-view > fieldset:not([hidden])').length && `+links+`.length > 10`)
+	// The link takes no height: each heading is as high as it is without the link.
+	if tall := b.eval(links + `.filter((a) => { const l = a.parentElement, h = l.offsetHeight; a.style.display = 'none'; const was = l.offsetHeight; a.style.display = ''; return h !== was; }).map((a) => a.ariaLabel).join()`); tall != "" {
+		t.Errorf("the Manual link makes these headings higher: %v", tall)
+	}
+	b.shot("settings")
+	if gone := b.eval(`Promise.all(` + links + `.map((a) => fetch(a.href).then((r) => (r.ok && a.target === '_blank' ? '' : a.href)))).then((x) => x.filter(Boolean).join())`); gone != "" {
+		t.Errorf("links to nothing: %v", gone)
+	}
+
+	b.eval(`window.open = (to, where) => { window.sodeOpened = to.href + ' ' + where; }; true`)
+	b.eval(`document.getElementById('lock-chip-more').click(); true`)
+	b.waitFor("Manual in the Lock menu", `!!document.getElementById('lock-chip-manual')?.offsetParent`)
+	b.shot("menu")
+	b.eval(`document.getElementById('lock-chip-manual').click(); true`)
+	b.waitFor("the manual in a new tab", `window.sodeOpened === '`+srv.URL+`/manual/ _blank'`)
+
+	b.eval(ctrlShiftP)
+	b.waitFor("the Palette", paletteShown)
+	paletteFind(b, "help", "page:manual")
+	b.shot("palette")
+	paletteKey(b, "Enter", false)
+	b.waitFor("the front page of the manual", `location.pathname === '/manual/' && !!document.querySelector('main h1')`)
+	b.check()
+}

@@ -71,6 +71,7 @@ ${heads.map((h) => `<li><a href="#${h.id}">${h.text}</a></li>`).join('\n')}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${label} - Sode manual</title>
+<link rel="icon" type="image/png" href="icon.png">
 <meta name="color-scheme" content="light dark">
 <script src="../vendor/belay-ui/js/prefs.js"></script>
 <link rel="stylesheet" href="../vendor/belay-ui/fonts/belay.css">

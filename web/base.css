@@ -838,6 +838,15 @@
   padding: var(--bl-space-5) 0 0;
   width: 100%;
 }
+/* The section's Manual link (settingsmanual.js), at the right end of the heading. It floats, and its margins take the
+   height of the press area away again, so the heading keeps its height. */
+.sode__sec-manual {
+  align-items: center;
+  display: inline-flex;
+  float: right;
+  margin-bottom: calc(var(--bl-space-3) * -2);
+  min-height: var(--bl-target-min);
+}
 .sode__topic {
   margin: 0;
 }

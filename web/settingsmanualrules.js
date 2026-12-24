@@ -1,0 +1,20 @@
+// The manual page of each Settings section (data-section in index.html), below manual/.
+export const MANUAL_PAGES = Object.freeze({
+  'this-browser': 'settings.html#preferences',
+  'my-user': 'users.html#sign-in',
+  'everyone-defaults': 'settings.html#look-and-feel',
+  history: 'history.html#filters',
+  'level-colors': 'levels.html#colors',
+  'role-colors': 'settings.html#look-and-feel',
+  confirm: 'take.html#confirm',
+  routers: 'routers.html#add',
+  'tie-lines': 'routers.html#tie-lines',
+  protects: 'protect.html#free',
+  locks: 'users.html#locks',
+  users: 'users.html#roles',
+  api: 'assistants.html#api',
+  panels: 'buttons-panels.html#access',
+  proxy: 'settings.html#server',
+  'export-import': 'settings.html#export',
+  'run-setup-again': 'setup.html#again',
+});

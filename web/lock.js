@@ -240,6 +240,8 @@ function build() {
     signOut: endSignIn,
     stepIn: () => emit('stepInOpen'),
     stepOut,
+    // A new tab: the page's boxes and unsaved edits stay.
+    manual: page === 'panel' ? null : () => window.open(new URL('manual/', document.baseURI), '_blank', 'noopener'),
     home: page === 'main',
     stepped: steppedIn,
     stepOffered: stepOpen,

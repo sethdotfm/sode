@@ -1,4 +1,4 @@
-// The Lock bar: the lock button with its drop-down (Lock, Sign out, Step in… or Step out) and "Signed in as <name>" as plain
+// The Lock bar: the lock button with its drop-down (Lock, Sign out, Step in… or Step out, Manual) and "Signed in as <name>" as plain
 // text. On Home, a guest gets Sign in. Settings > My user has the same actions (changepin.js); lock.js owns the state.
 
 import { el, icon, on, setTip } from './core.js';
@@ -10,7 +10,8 @@ import { hideTip } from './tooltip.js';
 const OPEN_MS = 120;
 const CLOSE_MS = 250;
 
-// api: { lock, signIn, signOut, stepIn, stepOut, home, stepped, stepOffered }. home: the main page, the only one with
+// api: { lock, signIn, signOut, stepIn, stepOut, manual, home, stepped, stepOffered }. manual is null on the panel
+// pages, since a wall panel must not leave its page. home: the main page, the only one with
 // the chip's Sign in and Step in; a panel page has its own Sign in (#panels-signin). stepped and stepOffered are read
 // at each open, since the drop-down is built once.
 export function buildChip(api) {
@@ -63,6 +64,11 @@ export function buildChip(api) {
   out.label.append('Sign out', el('span', 'bl-hint sode-lock__menu-note', 'Signs out every tab that shares this sign-in'));
   out.hint.textContent = keyLabel('ctrl+shift+l');
   const step = item('lock-chip-stepin', () => (api.stepped() ? api.stepOut() : api.stepIn()));
+  if (api.manual) {
+    const man = item('lock-chip-manual', () => api.manual());
+    man.ico.append(icon('book-open'));
+    man.label.append('Manual');
+  }
   const group = el('div', 'sode-lock__who-lock', slot, menu);
 
   const root = el('div', 'bl-toolbar__group sode-lock__who', el('div', 'sode-lock__who-bar', group, name, signInBtn));
@@ -195,7 +201,7 @@ export function buildChip(api) {
     lockBtn.inert = !!pageLocked;
     lockBtn.setAttribute('aria-hidden', String(!!pageLocked));
     ico.setAttribute('aria-hidden', String(!pageLocked));
-    // A guest's drop-down has only Lock: Sign out and Step in need a user.
+    // A guest's drop-down has only Lock and Manual: Sign out and Step in need a user.
     user = !!L.user;
     const text = whoName ? `Signed in as ${whoName}` : '';
     // A new user (Step in, Step out) makes the open drop-down's items stale.
