@@ -205,3 +205,10 @@ test('cells on a down router: their router, a status line that names it, and not
   assert.equal(routersDownText(places, down, [onA]), '');
   assert.equal(routersDownText(places, down, [onB, { kind: 'source', n: itemId(2, 1) }]), 'Router B and Router C Stage are down. Their cells do nothing.');
 });
+
+test('a Preset cell whose name the rights hide stays on the grid with a label', () => {
+  const hidden = { r: 1, c: 1, rs: 1, cs: 1, kind: 'preset', scope: 'everyone', id: 'a1', name: '' };
+  const panel = { rows: 1, cols: 2, cells: [hidden, { ...hidden, c: 2, id: '' }] };
+  assert.deepEqual(cellsIn(panel), [hidden]);
+  assert.equal(namesFrom({}).of(hidden), 'Preset');
+});

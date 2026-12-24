@@ -73,12 +73,16 @@ func (a *App) panelReach(cl *apiCtx, p Panel) (read, edit bool) {
 	return p.Share.Mode == panelShareAll, false
 }
 
-func (a *App) panelOut(p Panel, edit bool) map[string]any {
-	cl, hasClient := clientOfPanel(a.r().cfg, p)
+func (a *App) panelOut(cl *apiCtx, p Panel, edit bool) map[string]any {
+	v := a.view(cl)
+	c, hasClient := clientOfPanel(a.r().cfg, p)
 	if hasClient && edit {
-		r := cl.Rights.Clone()
+		r := c.Rights.Clone()
+		v.hideRightsNames(&r)
 		p.ClientRights = &r
 	}
+	p = p.withLayout(v.hideNames(layoutOf(p)))
+	p.Broken, p.Moved = v.hideMissing(p.Broken), v.hideMissing(p.Moved)
 	b, _ := json.Marshal(p)
 	m := map[string]any{}
 	json.Unmarshal(b, &m)
@@ -89,8 +93,8 @@ func (a *App) panelOut(p Panel, edit bool) map[string]any {
 		s[panelAskNameKey] = asksName(p)
 	}
 	if edit && hasClient {
-		m["hasKey"] = a.keys.holds(keyOwner{Kind: actorClient, Name: cl.Name})
-		m["clientNetworks"] = append([]string{}, cl.Networks...)
+		m["hasKey"] = a.keys.holds(keyOwner{Kind: actorClient, Name: c.Name})
+		m["clientNetworks"] = append([]string{}, c.Networks...)
 	}
 	return m
 }
@@ -178,7 +182,7 @@ func (a *App) apiPanelList(w http.ResponseWriter, _ *http.Request, cl *apiCtx) {
 	out := []map[string]any{}
 	for _, p := range a.panels.list() {
 		if read, edit := a.panelReach(cl, p); read {
-			m := a.panelOut(p, edit)
+			m := a.panelOut(cl, p, edit)
 			a.monFields(m, cl, p, edit)
 			hideUserNames(m, cl)
 			out = append(out, m)
@@ -208,7 +212,7 @@ func (a *App) apiPanelRead(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 	if refuseReach(w, read, edit, false, "no panel "+seg+" that this key can use", "") {
 		return
 	}
-	out := a.panelOut(p, edit)
+	out := a.panelOut(cl, p, edit)
 	a.monFields(out, cl, p, edit)
 	hideUserNames(out, cl)
 	// The page copies these before it arms a take; the server still enforces them.
@@ -303,7 +307,7 @@ func (a *App) apiPanelCreate(w http.ResponseWriter, r *http.Request, cl *apiCtx)
 		return
 	}
 	a.apiEvent(cl.Actor, "panelCreate", "ok", "panel "+made.ID+" "+made.Name, nil)
-	apiCreated(w, a.panelOut(made, true))
+	apiCreated(w, a.panelOut(cl, made, true))
 }
 
 func (a *App) apiPanelUpdate(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
@@ -342,7 +346,7 @@ func (a *App) apiPanelUpdate(w http.ResponseWriter, r *http.Request, cl *apiCtx)
 	}
 	p, _ = a.panels.Get(p.ID) // carries the new Rev
 	a.apiEvent(cl.Actor, "panelUpdate", "ok", "panel "+p.ID+" "+p.Name+": "+panelChanges(old, p, putClient != nil), nil)
-	apiJSON(w, a.panelOut(p, true))
+	apiJSON(w, a.panelOut(cl, p, true))
 }
 
 // Id, owner, client and artwork are the server's. An unknown stored field that the body leaves out is kept.
@@ -379,6 +383,12 @@ func (a *App) readPanelUpdate(w http.ResponseWriter, r *http.Request, cl *apiCtx
 		p.Extra = nil
 	}
 	p.normalize()
+	if v := a.view(cl); v.Hidden() {
+		p = p.withLayout(v.keepNames(layoutOf(p), layoutOf(old)))
+		if c, has := clientOfPanel(a.r().cfg, old); has && want != nil {
+			keepRightsNames(want, c.Rights)
+		}
+	}
 	if p.Type == panelTypeGrid {
 		a.refEdges(&p, &old)
 	}
@@ -499,7 +509,7 @@ func (a *App) apiPanelCopy(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 	skipped := a.panels.copyArt(src, made.ID)
 	made, _ = a.panels.Get(made.ID)
 	a.apiEvent(cl.Actor, "panelCopy", "ok", "panel "+made.ID+" copied from "+src.ID, nil)
-	out := a.panelOut(made, true)
+	out := a.panelOut(cl, made, true)
 	if len(skipped) > 0 {
 		out["artSkipped"] = skipped
 	}

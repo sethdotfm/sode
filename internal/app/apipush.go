@@ -172,7 +172,7 @@ func (a *App) apiCheckpointRestore(w http.ResponseWriter, r *http.Request, cl *a
 		apiFail(w, http.StatusNotFound, "not_found", "no checkpoint "+cp+" on this panel")
 	default:
 		a.apiEvent(cl.Actor, "panelRestore", "ok", "panel "+p.ID+" "+p.Name+" from "+cp, nil)
-		apiJSON(w, a.panelOut(made, true))
+		apiJSON(w, a.panelOut(cl, made, true))
 	}
 }
 

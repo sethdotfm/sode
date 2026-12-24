@@ -68,6 +68,8 @@ Read `results[].result` (`connected`, `already` or `failed`), not only the statu
 
 **Visibility** is part of the rights, read-only (the default) or hidden. Read-only shows everything and refuses commands outside the rights. Hidden removes out-of-rights sources and destinations from names, tally, protected, History, Groups and the stream for that caller. Undo, Redo and Retry cover only visible routes. A preset that names any hidden source or destination is not listed and cannot be fired (404, as for an unknown preset). A tally change with a hidden source is left out of the stream, as it is left out of `GET /tally`. A 403 `outside_rights` says what kind is outside the rights, without the number.
 
+A panel or a template that names an item outside the rights keeps its number, but the answer leaves its name blank. The same goes for a preset. A save that sends the blank name back keeps the stored name.
+
 Hidden applies to API callers only, because the browser connection already broadcasts names, tally and History to every browser (ADR 0004). The Communication Log ignores visibility.
 
 ## Numbers

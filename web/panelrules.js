@@ -38,7 +38,7 @@ export const PRESET_SCOPES = ['everyone', 'me'];
 export const presetKey = (scope, name) => `${scope}:${name}`;
 // The preset's name now: the cell's id wins, so a renamed preset is still found. A cell with no id keeps its own name.
 export const presetName = (env, cell) => (cell.id && env.presetNames?.get(presetKey(cell.scope, cell.id))) || cell.name;
-const hasPreset = (c) => PRESET_SCOPES.includes(c.scope) && typeof c.name === 'string' && c.name !== '';
+const hasPreset = (c) => PRESET_SCOPES.includes(c.scope) && typeof c.name === 'string' && (c.name !== '' || !!c.id);
 // A target whose Page was deleted still counts, so the panel page can draw it greyed (panelnav.js goToState).
 const hasTarget = (c) => typeof c.page === 'string' && c.page !== '';
 
@@ -149,7 +149,7 @@ export function namesFrom(reply) {
     goToPage: 'Go to Page',
     nextPage: 'Next Page',
     previousPage: 'Previous Page',
-    preset: (c) => c.name,
+    preset: (c) => c.name || 'Preset', // hidden Rights leave the name out
   };
   const of = (cell) => {
     if (cell.caption) return cell.caption;

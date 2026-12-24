@@ -259,6 +259,8 @@ func (a *App) templateReach(cl *apiCtx, t Template) (read, edit bool) {
 
 func (a *App) templateOut(cl *apiCtx, t Template) map[string]any {
 	_, edit := a.templateReach(cl, t)
+	lay := a.view(cl).hideNames(panelLayout{Pages: t.Pages, Settings: t.Settings})
+	t.Pages, t.Settings = lay.Pages, lay.Settings
 	b, _ := json.Marshal(t)
 	m := map[string]any{}
 	json.Unmarshal(b, &m)
