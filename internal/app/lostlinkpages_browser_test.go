@@ -116,10 +116,20 @@ func TestChromeLostLinkOnEveryPage(t *testing.T) {
 	}
 }
 
+// holdReads lets a test hold the page's reads: hold is true when none is open, and free lets the held ones go.
+const holdReads = `{ const f = window.fetch; let open = 0, held = null, go = null;
+  window.sodeReads = {
+    hold() { held ||= new Promise((r) => { go = r; }); return open === 0; },
+    free() { go?.(); held = go = null; },
+  };
+  window.fetch = async (...a) => { if (held) await held; open++; try { return await f(...a); } finally { open--; } }; }`
+
 // restartable gives up and down for a Sode at addr. up starts it. down stops it as cmd/sode stops on a stop signal:
 // Shutdown lets each reply that has started come to its end. An abrupt close cut the body of a reply that was on its
 // way, such as the panel editor's read of names. The page then logged ERR_INCOMPLETE_CHUNKED_ENCODING, which a Sode
-// that stops never gives. A hijacked socket outlives both, so the page drops its own (keepSockets); its next try finds
+// that stops never gives. Shutdown closes each idle connection at once, so a read that the page sent on one at that
+// moment got ERR_EMPTY_RESPONSE (the panel editor reads the tie lines after it is ready). So down first holds the
+// page's new reads and waits for the open ones (holdReads); the held ones go when no Sode is there. A hijacked socket outlives both, so the page drops its own (keepSockets); its next try finds
 // no Sode.
 func restartable(t *testing.T, b *tab, a *App, addr string) (up, down func()) {
 	t.Helper()
@@ -133,16 +143,17 @@ func restartable(t *testing.T, b *tab, a *App, addr string) (up, down func()) {
 		live.Start()
 	}
 	down = func() {
+		b.waitFor("the page's reads end", `!window.sodeReads || window.sodeReads.hold()`)
 		// The same time limit as cmd/sode. Nothing that these pages open holds a reply open.
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		defer cancel()
 		_ = live.Config.Shutdown(ctx)
 		live.CloseClientConnections()
 		live.Close()
-		b.eval(`(window.sodeSockets || []).forEach((s) => s.close()); true`)
+		b.eval(`(window.sodeSockets || []).forEach((s) => s.close()); window.sodeReads?.free(); true`)
 	}
 	up()
 	t.Cleanup(func() { live.CloseClientConnections(); live.Close() })
-	b.call("Page.addScriptToEvaluateOnNewDocument", map[string]any{"source": keepSockets})
+	b.call("Page.addScriptToEvaluateOnNewDocument", map[string]any{"source": keepSockets + holdReads})
 	return up, down
 }
