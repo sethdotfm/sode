@@ -3,8 +3,8 @@ package app
 import "testing"
 
 // The pad sends a PIN of the longest length on its own, and a person can still press Enter. With a slow PIN check that
-// Enter must not send the PIN a second time: the first answer was then ignored and the pad stayed up, and a wrong PIN
-// counted as two tries.
+// Enter must not send the PIN a second time. The page would ignore the first answer and keep the pad up, and a wrong
+// PIN would count as two tries.
 func TestChromeEnterAfterLastDigitSendsOnce(t *testing.T) {
 	b := startBrowser(t)
 	srv := seamServer(t, simApp(t, startSim(t)))
