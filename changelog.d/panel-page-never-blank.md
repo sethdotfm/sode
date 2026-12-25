@@ -1,1 +1,0 @@
-- A panel page that loses Sode while it opens now says so and tries again. Its header also shows when a read gets no answer.

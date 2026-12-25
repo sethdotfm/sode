@@ -1,1 +1,0 @@
-- Fixed: With two or more routers, the search boxes above History offer the items of every router. A pick finds only the entries of its own router. Before, the list had only the first router, and a pick matched its number on each router.

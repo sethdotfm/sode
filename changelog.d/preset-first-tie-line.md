@@ -1,2 +1,0 @@
-- Fixed: A preset can have two or more rows with the same source and destination. The API and the panels now send them as one route, as the main page does. The route has the levels of all the rows and uses the tie lines of the first row. Before, a panel sent only the last row.
-- Fixed: When a preset sends two sources to one destination on different levels, a panel now sends both. Before, it sent only the last one.

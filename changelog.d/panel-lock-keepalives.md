@@ -1,1 +1,0 @@
-- Fixed: A panel page that was under the Lock for hours no longer sends all of its keepalives at the sign-in. They could use up the API rate limit and hold back a take.

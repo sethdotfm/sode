@@ -1,1 +1,0 @@
-- Changed: A Reserved tie line shows the name of its panel only to a person who can open that panel. Each other person sees "Reserved by panel (not shared with you)".

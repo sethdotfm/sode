@@ -1,1 +1,0 @@
-- Fixed: In the Confirm, Tab goes to the table, Cancel and Take. A screen reader reads the question and the letter.

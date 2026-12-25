@@ -1,1 +1,0 @@
-- Fixed: After Clear History and a restart, History numbers go on. Before, they started at 0 again, so an API client that kept an old number could undo another take.

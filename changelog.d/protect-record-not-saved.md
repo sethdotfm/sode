@@ -1,1 +1,0 @@
-- Changed: If Sode cannot save its record of a Protect on disk, the result, the History row and the Communication Log say so. Only the log of the server said it.

@@ -1,2 +1,0 @@
-- New: With two or more routers, the Filters dialog has **Router for number terms**. Numbers in a filter are those of the picked router, and the preview counts on it.
-- Fixed: Save in the Filters dialog is off while a term has an error, and its tip gives the reason. Before, Save closed the dialog and lost the term.

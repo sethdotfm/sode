@@ -1,5 +1,0 @@
-- Changed: On the main page, a press no longer moves the patch boxes, Take, Clear, Last or Next. Presets and History move up and down with what is under the boxes, and never sideways.
-- Changed: Under a destination, a Protect or a Router lock now shows before the current route.
-- Changed: The Last and Next chips keep their places and all have one width. Next always shows its value. A chip with nothing to fill stays there, off. A cut name shows in full in its tooltip.
-- Changed: The level picks are never wider than the Levels box. Many levels get narrower picks, and then the picks scroll sideways.
-- Fixed: "Show all sources" and "Show all destinations" stay in place, off, while their list is open, so the router button under the box no longer jumps.

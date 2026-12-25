@@ -1,3 +1,0 @@
-- Changed: The main page composer has its own size again. The Source, Destination and Levels boxes, the arrow, +, Take and Clear are one tall height (64 px at Density 2), which follows Density and Scale. The three boxes have large text, a bright edge and the role color as a strip inside the border, so they have four round corners. Take has large text.
-- Changed: The big Sode title is back over the boxes on Home, and the header does not show the name a second time. The header's links and status line up with the page column under them.
-- Changed: The Last and Next chips over the boxes are small buttons. The countdown under a result is a thin line. The "Not saved" banner is amber. Presets and History each start with a rule and a section title.

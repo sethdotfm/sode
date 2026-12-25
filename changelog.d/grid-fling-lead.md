@@ -1,1 +1,0 @@
-- Fixed: On a Grid panel, a fast trackpad fling no longer shows blank space. While the grid moves, it draws more cells ahead of the motion.

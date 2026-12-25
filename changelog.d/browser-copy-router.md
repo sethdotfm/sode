@@ -1,1 +1,0 @@
-- Fixed: Copy this browser to My user keeps the router of each preset and filter set, and the tie lines of a route across routers. Before, with two or more routers, a preset of the second router moved to the first router, and a filter set lost its router. The dialog no longer matches the numbers by name, since the copy stays in the same Sode.

@@ -1,4 +1,0 @@
-- Changed: The Protects and Tie lines tables in Settings have no dark outer frame. They look the same as the History and Communication Log tables.
-- Changed: History has column heads (#, Time, Levels, Route, Status) over its rows. Screen readers read each row as before.
-- Fixed: The level squares of a History row never get a scroll bar under them. A router with many levels makes the column wider, and the table scrolls to the side.
-- Fixed: The column heads of the Tie lines table are no longer cut ("FROM (DESTIN TO (SOURCE)"). A long head goes onto two lines.

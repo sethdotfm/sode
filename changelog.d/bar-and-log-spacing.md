@@ -1,2 +1,0 @@
-- Fixed: The Server, Router and lock buttons in the page header have the size of the other buttons there. Their hover and pressed looks are now the same.
-- Changed: The Communication Log's filters have even spacing. The labels are close to their fields, all fields start on one edge, and the download buttons are as high as the fields.

@@ -1,1 +1,0 @@
-- Changed: In the preset editor, Save for starts on Me for a signed-in user, for a new preset and a Save as… copy. A Guest still starts on This browser, and a saved preset keeps its own.

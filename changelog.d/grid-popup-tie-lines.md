@@ -1,1 +1,0 @@
-- Fixed: On the main page's Grid, a press on a source and a destination on two routers stages the route. Take then opens the Tie line picker, as for a route typed in the patch boxes. Before, the Grid refused it with "Tie lines are Off for this panel".

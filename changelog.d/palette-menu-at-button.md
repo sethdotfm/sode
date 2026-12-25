@@ -1,1 +1,0 @@
-- Fixed: The Palette's ⋯ menu opens at the ⋯ button, not at the left edge of the row.

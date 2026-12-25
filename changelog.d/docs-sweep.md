@@ -1,1 +1,0 @@
-- Changed: The README is now a first page, with a picture, a quick start and a try-out with the simulator. The reference has tables of every variable, config key, data file and key. The API guide and the OpenAPI file name every error code and answer field.

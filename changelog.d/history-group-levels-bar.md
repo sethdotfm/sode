@@ -1,1 +1,0 @@
-- Changed: A History Group across routers shows the levels bar of the router with the most levels.
