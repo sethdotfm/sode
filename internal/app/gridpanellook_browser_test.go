@@ -61,6 +61,7 @@ func TestChromeGridPanelLook(t *testing.T) {
 			!document.querySelector('.sode-gridpanel__meta, .sode-gridpanel__stat') && t('#panel-instance') === 'Desk' &&
 			getComputedStyle(conn).position === 'relative' && conn.parentNode.lastElementChild === conn && row.right - parseFloat(getComputedStyle(conn.parentNode).paddingRight) - c.right < 2;
 	})()`)
+	// The header keeps the room of a long instance name, so that room does not count.
 	b.waitFor("Settings, the Panels link, Edit, a rule and Full screen follow the title and instance name at the left", `(() => {
 		const tools = document.querySelector('.sode-gridpanel__tools'), title = document.getElementById('panel-title').getBoundingClientRect();
 		const s = tools.querySelector('a.sode-gridpanel__settings'), r = tools.getBoundingClientRect();
@@ -70,7 +71,7 @@ func TestChromeGridPanelLook(t *testing.T) {
 		const name = [...document.querySelector('.sode-gridpanel__name').children].filter((n) => n.getClientRects().length).map((n) => n.id || (n.classList.contains('bl-divider') ? '|' : '?'));
 		return !!s && new URL(s.href).hash === '#settings' && new URL(s.href).pathname === '/' && s.classList.contains('bl-btn--ghost') &&
 			ids.join() === 'Settings,Panels,Edit panel,|,panel-screen' && new URL(edit.href).pathname === '/panels/editor' &&
-			name.join() === 'panel-title,panel-instance,|' && r.left > title.right && r.right < innerWidth / 2;
+			name.join() === 'panel-title,panel-instance,|' && r.left > title.right && r.right - document.getElementById('panel-instance').offsetWidth < innerWidth / 2;
 	})()`)
 	b.waitFor("the title, the instance name and the buttons are on the Lock chip's centre line", `(() => {
 		const mid = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return (r.top + r.bottom) / 2; };

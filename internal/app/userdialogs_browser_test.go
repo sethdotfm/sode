@@ -87,7 +87,7 @@ func TestChromeManageUsersDialog(t *testing.T) {
 	})()`); got != "ok" {
 		t.Errorf("column head type: %s", got)
 	}
-	b.sameLeft("Role head on the role column", ".sode__users-head > span:nth-child(3)", dlg+" .sode__users-row > .bl-select-wrap")
+	b.sameLeft("Role head on the role column", ".sode__users-head > span:nth-child(3)", dlg+" .sode__users-row .bl-select-wrap")
 
 	// B2-03: the buttons and the role select show their whole text, and Remove keeps its column.
 	b.noClip("users row buttons", dlg+" .sode__users-row .bl-btn")

@@ -1360,7 +1360,7 @@ html:has(.sode-gridpanel) {
 :root:not([data-layout="phone"]) [data-sode-asks] .sode-gridpanel__name > #panel-instance {
   display: flex;
   flex: 0 9999 auto;
-  min-width: 6rem;
+  min-width: 4.5rem;
   /* A width, not a basis: the header's own width comes from it. */
   width: 13rem;
 }
@@ -1623,6 +1623,14 @@ html:has(.sode-gridpanel) {
   }
   :root:not([data-layout="phone"]) .sode-gridpanel__ask {
     height: var(--bl-control-h);
+  }
+  /* The room of the instance name goes under a panel name that it would cut. It has one height, with a name or not. */
+  :root:not([data-layout="phone"]) .sode-gridpanel__deck .sode-gridpanel__name {
+    flex-wrap: wrap;
+  }
+  :root:not([data-layout="phone"]) [data-sode-asks] .sode-gridpanel__name > #panel-instance {
+    align-items: center;
+    height: var(--bl-control-h-sm);
   }
   /* The grid keeps room for a few rows under the deck; the page scrolls to it. */
   :root:not([data-layout="phone"]) .sode-gridpanel__frame {
