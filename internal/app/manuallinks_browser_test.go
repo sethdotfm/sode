@@ -129,9 +129,17 @@ func TestChromeManualOnLock(t *testing.T) {
 	b.call("Emulation.setEmulatedMedia", map[string]any{"features": []map[string]string{{"name": "prefers-reduced-motion", "value": "reduce"}}})
 	b.waitFor("the link", `getComputedStyle(`+link+`).opacity === '1' && `+link+`?.getAttribute('href') === 'manual/troubleshooting.html#locked' && !!`+link+`.offsetParent`)
 	b.shot("lock")
-	if low := b.eval(`(() => { const k = [...document.querySelectorAll('.sode-lock__key')].filter((n) => n.offsetParent), a = ` + link + `.getBoundingClientRect(); return a.top - Math.max(...k.map((n) => n.getBoundingClientRect().bottom)); })()`).(float64); low < 8 {
+	const underKeys = `(() => { const k = [...document.querySelectorAll('.sode-lock__key')].filter((n) => n.offsetParent), a = ` + link + `.getBoundingClientRect(); return a.top - Math.max(...k.map((n) => n.getBoundingClientRect().bottom)); })()`
+	if low := b.eval(underKeys).(float64); low < 8 {
 		t.Errorf("the link is %.0f px under the keys, want 8 or more", low)
 	}
+	// In a window too short for the whole pad, the Lock scrolls and the link stays under the last key.
+	sizeTo(b, 1000, 520)
+	b.waitFor("a short window", `innerHeight === 520`)
+	if low := b.eval(underKeys).(float64); low < 8 {
+		t.Errorf("in a short window the link is %.0f px under the keys, want 8 or more", low)
+	}
+	sizeTo(b, 1280, 800)
 	for _, d := range "12" {
 		realKey(b, string(d), "Digit"+string(d), int(d))
 	}

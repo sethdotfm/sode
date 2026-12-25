@@ -2,3 +2,4 @@
 - Added: Dialogs, the setup wizard, the key list, the Lock, `/log` and the Panels pages link to their part of the manual.
 - Added: Messages such as Lost link, Outside your Rights, Not saved and a panel's Offline cover have a How to fix this link.
 - Added: F1 opens the manual at the topic of the open dialog or of the part with the focus.
+- Fixed: The key list names the Presets dialog in place of the old popup, and says what Esc and Backspace do in the Palette and in Find.

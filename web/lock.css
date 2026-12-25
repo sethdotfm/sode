@@ -94,11 +94,11 @@
 }
 /* The pad, the mode line and the foot fade in after the frame has grown, and out at once with it. Only the opacity
    moves: the pad is there at once, so a focus set as it opens lands. */
-.sode-lock :is(.sode-lock__mode, .sode-lock__body, .sode-lock__foot, .sode-manual-link) {
+.sode-lock :is(.sode-lock__mode, .sode-lock__body, .sode-lock__foot) {
   opacity: 0;
   transition: opacity calc(var(--sode-lock-motion) * 0.5) var(--bl-ease);
 }
-.sode-lock.is-on :is(.sode-lock__mode, .sode-lock__body, .sode-lock__foot, .sode-manual-link) {
+.sode-lock.is-on :is(.sode-lock__mode, .sode-lock__body, .sode-lock__foot) {
   opacity: 1;
   transition-delay: calc(var(--sode-lock-motion) * 0.5);
 }
@@ -385,8 +385,8 @@
 .sode-lock__foot[hidden] {
   display: none;
 }
-/* The Manual link, last in the column. The gap keeps it away from the keys. */
-.sode-lock__main > .sode-manual-link {
+/* The Manual link. The gap of the column keeps it away from the keys. */
+.sode-lock__body > .sode-manual-link {
   margin: 0 auto;
 }
 /* data-sode-lock-on is set and cleared with the overlay's is-on; data-sode-lock stays until the overlay is hidden and
