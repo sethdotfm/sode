@@ -60,6 +60,7 @@ import { savePreset } from './presetsave.js';
 import { keyConfirm } from './keyconfirm.js';
 import { showAll } from './showall.js';
 import { shortcutList } from './shortcuts.js';
+import { downLink } from './manuallink.js';
 import { combobox } from './widgets.js';
 import { desktopHistory } from './desktophistory.js';
 import { desktopKeys } from './desktopkeys.js';
@@ -179,7 +180,7 @@ function renderConn() {
   });
   // The banner (renderDown) says it in words.
   setOffline(!!c.down);
-  renderDown($('conn-down'), c);
+  renderDown($('conn-down'), c, downLink);
   renderDegraded($('conn-degraded'), c);
 }
 needsLink($('patch'));
@@ -636,7 +637,7 @@ function openConfirm(plan) {
   // The Undo of a tie take asks the server first (tieundo.js); it comes back here with the plan to confirm.
   if (guardTieUndo(plan, openConfirm)) return;
   const { block, prot, tie } = planBlocked(plan);
-  if (block) return showResult(block.kind, block.title, block.text);
+  if (block) return showResult(block.kind, block.title, block.text, null, block.topic);
   if (tie) {
     const back = document.activeElement;
     // The pickers come first. In a take of tie routes only, the last picker sends: a send clears the boxes as a patch

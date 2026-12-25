@@ -50,6 +50,7 @@ const note = el('div', { class: `${tone('error', 'note')} sode__keys-note`, role
 
 const dlg = modal({
   titleId: 'myclients-title',
+  manual: 'apiKeys',
   title: 'My API clients',
   cls: 'bl-modal--md sode__filters sode__keys-dlg',
   barRoom: true,

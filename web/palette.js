@@ -55,6 +55,9 @@ import { rereadNames } from './rereadnames.js';
 import { ownPins, savePins, pinScope } from './pinstore.js';
 import { pinRows, togglePin, movePin } from './pinrules.js';
 import { rowMenu } from './palettemenu.js';
+import { manualItems, readManual, manualOnly } from './palettemanual.js';
+import { openManual, fixLink } from './manuallink.js';
+import { manualHref } from './manualrules.js';
 
 const PICKS_KEY = 'sode-palette-picks';
 // How often each row was picked, per user name ('' a Guest): { [name]: uses } (paletterules.js cleanUses). This browser
@@ -254,6 +257,15 @@ function rowNode(row, i, pinned) {
   return li;
 }
 
+const manualNode = (it, i) =>
+  el(
+    'li',
+    { id: `palette-opt-${i}`, role: 'option', class: 'bl-menu__item sode-palette__row', 'data-i': i, 'data-href': it.href },
+    icon('book-open'),
+    el('span', 'sode-palette__label', it.label),
+    it.hint ? el('span', 'bl-menu__hint sode-palette__hint', it.hint) : null,
+  );
+
 const pinnedKey = (key) => ownPins().includes(key);
 
 function draw(keep = false) {
@@ -261,7 +273,11 @@ function draw(keep = false) {
   rows = paletteRows();
   const pins = pinRows(ownPins(), rows, { ready });
   items = [...paletteView(rows, { path, query: input.value, last: picks(), pins, uses: uses() }), ...extraLines(pins)];
-  if (!keep || !items[cur] || items[cur].type === 'head') cur = firstIndex(items, { empty: !input.value.trim() });
+  if (!path.length) items.push(...manualItems(input.value));
+  if (!keep || !items[cur] || items[cur].type === 'head') {
+    cur = firstIndex(items, { empty: !input.value.trim() });
+    if (cur < 0) cur = manualOnly(items);
+  }
   where.textContent = pathText(path, rows, input.value);
   where.hidden = !where.textContent;
   list.replaceChildren(
@@ -275,6 +291,7 @@ function draw(keep = false) {
           icon(it.act === 'stepIn' ? 'user' : 'key-round'),
           el('span', 'sode-palette__label', it.label),
         );
+      if (it.type === 'manual') return manualNode(it, i);
       if (it.type === 'cat')
         return el(
           'li',
@@ -345,6 +362,7 @@ function showWhy(row) {
       'sode-palette__offers',
       ...offers,
       button('bl-btn--ghost', 'Back', () => hideWhy()),
+      fixLink(row.access.why.startsWith('Outside your Rights') ? 'fixRights' : 'fixRole'),
     ),
   );
   why.hidden = false;
@@ -377,6 +395,8 @@ function runRow(row, { fill = false, offer = '' } = {}) {
   if (!offer) notePick(row.key);
   if (offer === 'stepIn' && !homeRunner) return toHome({ key: 'action:stepIn' });
   if (row.kind === 'action' && !row.home) return runHere(row);
+  // A new tab: the page's boxes and unsaved edits stay.
+  if (row.key === 'page:manual') return openManual(manualHref('front'));
   if ((row.kind === 'page' || row.kind === 'panel') && !row.home) {
     const to = new URL(row.target.href, appRoot());
     return location.assign(to);
@@ -483,6 +503,10 @@ function pick(fill = false) {
     draw();
     return;
   }
+  if (it.type === 'manual') {
+    close();
+    return openManual(it.href);
+  }
   if (it.type !== 'row') return;
   if (!it.row.access.ok) return showWhy(it.row);
   runRow(it.row, { fill });
@@ -511,6 +535,7 @@ on('access', () => {
     openPalette();
     input.value = q;
     draw();
+    readManual(() => dlg.shown() && draw(true));
   }
 });
 
@@ -531,7 +556,10 @@ function back1() {
   close();
 }
 
-input.addEventListener('input', () => draw());
+input.addEventListener('input', () => {
+  draw();
+  if (input.value.trim()) readManual(() => dlg.shown() && draw(true));
+});
 input.addEventListener('keydown', (e) => {
   const step = listStep(e) || (!e.ctrlKey && !e.metaKey && !e.altKey && { ArrowDown: 1, ArrowUp: -1 }[e.key]) || 0;
   const to = step ? stepIndex(items, cur, step) : keyMove(e, items, cur, pageRows());

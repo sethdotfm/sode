@@ -62,6 +62,7 @@ export function transferDialog({ id, cls, own = false, api, newPick, bodyOf, dra
   );
   const dlg = modal({
     titleId: `${id}-title`,
+    manual: 'export',
     title: TITLE,
     cls: `bl-modal--md ${cls}`,
     body: [tabs.node, exportPanel, importer.panel, phone],

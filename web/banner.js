@@ -2,6 +2,7 @@
 
 import { el, S, icon, emit, setTip } from './core.js';
 import { tone } from './tones.js';
+import { fixLink } from './manuallink.js';
 
 let seq = 0;
 
@@ -14,7 +15,8 @@ export function setResult(r) {
   emit('result', res);
 }
 
-export const showResult = (kind, title, text, track = null) => setResult({ kind, title, text, track });
+// topic: the manual topic of How to fix this, or '' for no link.
+export const showResult = (kind, title, text, track = null, topic = '') => setResult({ kind, title, text, track, topic });
 
 export const dismissMs = (kind, secs) => ((kind === 'ok' || kind === 'done') && secs > 0 ? secs * 1000 : 0);
 
@@ -47,6 +49,7 @@ export function resultNode(r) {
     'div',
     tone(r.kind, 'alert'),
     el('div', 'sode__banner-body', el('div', 'bl-alert__title sode__banner-title', r.title), typeof r.text === 'function' ? r.text() : r.text),
+    r.topic ? fixLink(r.topic) : null,
     close,
   );
   wrap.append(el('div', 'sode__banner-in', alert));

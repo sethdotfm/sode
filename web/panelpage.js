@@ -21,6 +21,7 @@ import { showApprovalCards } from './approvalcards.js';
 import './palette.js';
 import './homekey.js';
 import './themekey.js';
+import './manualkey.js';
 import { registerShell } from './swreg.js';
 import { panelsBar } from './panelsbar.js';
 

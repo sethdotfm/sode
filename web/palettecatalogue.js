@@ -248,7 +248,8 @@ export function catalogue(src) {
   add({ key: 'page:panels', kind: 'page', cat: 'pages', label: 'Panels', icon: 'layout-grid', target: { href: 'panels' }, access: pageLock(who, 'panel') });
   // No page lock: it opens with no sign-in.
   add({ key: 'page:public', kind: 'page', cat: 'pages', label: 'Public panels', icon: 'globe', target: { href: 'panels/public' }, words: ['directory'] });
-  // No page lock, and no router state in it: the manual opens with no sign-in.
+  // No page lock, and no router state in it: the manual opens with no sign-in, in a new tab (palette.js). A search also
+  // finds its headings (palettemanual.js).
   add({
     key: 'page:manual',
     kind: 'page',

@@ -14,6 +14,11 @@ function worker(fetch) {
   const cache = {
     match: async (key) => store.get(key)?.clone(),
     put: async (key, res) => void store.set(key, res),
+    add: async (req) => {
+      const res = await fetch(req);
+      if (!res.ok) throw new TypeError('not ok');
+      store.set(req.url, res);
+    },
   };
   const caches = { open: async () => cache };
   const self = { addEventListener() {}, registration: { scope: 'http://sode.test/' } };
@@ -133,4 +138,15 @@ test('an answer with the kept ETag writes nothing; a new ETag replaces the copy;
   next = () => basic(new Response('gone', { status: 404 }));
   await run();
   assert.equal(await store.get(key).clone().text(), 'v2');
+});
+
+test('install keeps the page that a lost link opens, and a miss does not stop the install', async () => {
+  let ok = true;
+  const { ctx, store } = worker(async () => (ok ? page('help') : new Response('', { status: 404 })));
+  await ctx.keepHelp();
+  assert.equal(await store.get(ctx.cacheKey('http://sode.test/manual/troubleshooting.html?theme=dark', 'page')).text(), 'help');
+  store.clear();
+  ok = false;
+  await ctx.keepHelp();
+  assert.equal(store.size, 0);
 });

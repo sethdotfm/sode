@@ -77,6 +77,14 @@ async function keptFirst(req) {
 
 const scope = () => self.registration.scope;
 
+// The page that the lost-link messages open (web/manuallink.js downLink). It is needed when Sode does not answer, so it is
+// kept before the first visit. A miss does not stop the install.
+async function keepHelp() {
+  const url = new URL('manual/troubleshooting.html', scope()).href;
+  const cache = await caches.open(CACHE);
+  await cache.add(new Request(url, { cache: 'no-cache' })).catch(() => {});
+}
+
 self.addEventListener('install', (e) => {
   // A new build takes over at once. A page that started while Sode was down then reloads (swreg.js). A page that
   // started online has its files from Sode already. The hello's build check reloads it when Sode changes.
@@ -84,6 +92,7 @@ self.addEventListener('install', (e) => {
     caches
       .open(CACHE)
       .then((c) => c.addAll(SHELL.map((f) => new URL(FILES + f, scope()).href)))
+      .then(() => keepHelp())
       .then(() => self.skipWaiting()),
   );
 });

@@ -272,6 +272,8 @@ function capped(list, n = 3) {
 const uniqueEnds = (its) => [...new Map(its.map((it) => [`${routerOfItem(it)} ${it.n}`, it])).values()];
 const countEnds = (its) => uniqueEnds(its).length;
 
+const failTopic = (kind) => (kind === 'error' ? 'fixFailed' : '');
+
 function takeResult(m) {
   const b = takes.get(m.id);
   if (!b) return;
@@ -293,7 +295,7 @@ function takeResult(m) {
   const track = { verb: b.verb, total: b.results.length, items: failed.map((r) => ({ entry: r.entry, dst: r.dst, err: r.err })) };
   const banner = failureBanner(track);
   track.key = banner.key;
-  showResult(banner.kind, banner.title, banner.text, track);
+  showResult(banner.kind, banner.title, banner.text, track, failTopic(banner.kind));
 }
 
 // Levels grouped by outcome ("levels 0–16 no answer"), at most two groups; entries without
@@ -344,7 +346,7 @@ function refreshResult() {
   const next = failureBanner(r.track);
   if (next.key === r.track.key) return;
   r.track.key = next.key;
-  setResult({ kind: next.kind, title: next.title, text: next.text, track: r.track });
+  setResult({ kind: next.kind, title: next.title, text: next.text, track: r.track, topic: failTopic(next.kind) });
 }
 on('history', refreshResult);
 
@@ -406,11 +408,11 @@ export function planBlocked(plan) {
     // With two or more routers the text names the router, the first one too.
     const named = S.routers.length > 1 && S.ws && S.wsState === 'up';
     const text = named ? `Sode is not connected to Router ${routerData(down).prefix}.` : 'Sode is not connected to the router.';
-    return { block: { kind: 'error', title: 'Not connected', text }, prot };
+    return { block: { kind: 'error', title: 'Not connected', text, topic: 'fixNotSent' }, prot };
   }
   if (plan.protect) return { block: null, prot };
   const outside = outsideOf(plan);
-  if (outside) return { block: { kind: 'error', title: 'Outside your Rights', text: outside }, prot };
+  if (outside) return { block: { kind: 'error', title: 'Outside your Rights', text: outside, topic: 'fixRights' }, prot };
   const live = plan.items.filter((i) => i.groups.length);
   // A take sends each route to the router of its destination, with the source number of that router.
   const across = live.find(crosses);
@@ -418,7 +420,10 @@ export function planBlocked(plan) {
   // confirm. An item across routers has one route; undo, retry and put-back items go another way.
   const tie = !!across && !plan.extra?.on && live.every((i) => !i.undo && !i.retry && !i.putBack) && live.filter(crosses).every((i) => i.groups.length === 1);
   if (across && !tie) {
-    return { block: { kind: 'error', title: 'Route across routers', text: `${across.dst.label}: a route across routers needs a tie line.` }, prot };
+    return {
+      block: { kind: 'error', title: 'Route across routers', text: `${across.dst.label}: a route across routers needs a tie line.`, topic: 'tieLines' },
+      prot,
+    };
   }
   prot = protOf(live);
   const hit = live.filter((i) => prot.has(i));
@@ -432,12 +437,18 @@ export function planBlocked(plan) {
         kind: 'error',
         title: 'Destination protected',
         text: `${i.dst.label}: ${protectedText(p)}.`,
+        topic: 'fixProtect',
       },
       prot,
     };
   }
   return {
-    block: { kind: 'error', title: 'Destinations protected', text: `All ${hit.length} destinations are protected: ${hit.map((i) => i.dst.label).join(', ')}.` },
+    block: {
+      kind: 'error',
+      title: 'Destinations protected',
+      text: `All ${hit.length} destinations are protected: ${hit.map((i) => i.dst.label).join(', ')}.`,
+      topic: 'fixProtect',
+    },
     prot,
   };
 }
@@ -864,7 +875,7 @@ export function sendTakes(p) {
   const out = { t: 'take', items };
   if (p.verb === 'preset' && p.preset) Object.assign(out, { preset: p.preset, presetId: p.presetId });
   if (!wsSend(out)) {
-    showResult('error', 'Not sent', `${LINK_DOWN} Try again.`);
+    showResult('error', 'Not sent', `${LINK_DOWN} Try again.`, null, 'fixNotSent');
     return false;
   }
   for (const id of take.byId.keys()) takes.set(id, take);

@@ -2,17 +2,21 @@
 
 import { $, el, on } from './core.js';
 import { mac, keyLabel } from './keys.js';
-import { focusBox } from './dialogkeys.js';
+import { focusBox, trapTab } from './dialogkeys.js';
+import { headerLink, PAGE } from './manuallink.js';
 
 // The open list's close, which a Lock runs.
 let shut = null;
 // The page made a key list, so the Palette's Keyboard shortcuts row opens it here (palettecatalogue.js keyList).
 let made = false;
 export const hasKeyList = () => made;
+// Tab in the open list, for the page's own key handler.
+export const keyListTab = (e) => trapTab($('keys-dialog'), e);
 on('locking', () => shut?.());
 
 export function shortcutList({ keyMode, fromHistory, enterKeys, focusFirst }) {
   made = true;
+  headerLink('keys-title', PAGE === 'panel' ? 'gridKeys' : 'keys');
   let back = null;
   let wasKeys = false;
   let fromHist = false;
