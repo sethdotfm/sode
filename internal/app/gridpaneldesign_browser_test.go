@@ -156,7 +156,7 @@ func TestChromeGridPanelDesign(t *testing.T) {
 	for _, w := range []string{
 		"Go to the first source and destination",
 		"Stage the route (or the Diagonal of the picks). Press again to take.",
-		"Remove the Drawn line. Press again to remove the picks, then the staged routes.",
+		"Remove the Drawn line. Press again to clear the search, then the picks, then the staged routes",
 		"Go to Home (not on a Kiosk panel)",
 	} {
 		if b.eval(words+`.includes(`+strconv.Quote(w)+`)`) != true {

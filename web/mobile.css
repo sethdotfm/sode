@@ -111,8 +111,10 @@
 }
 /* The banner never pushes the composer off the screen. The matches need its room while the user types. */
 .sode-m .sode__unsaved {
-  flex: 0 1 auto;
+  /* The composer can shrink too, for the keyboard. The banner gives up its room first. */
+  flex: 0 1000 auto;
   min-height: 0;
+  overflow-wrap: anywhere;
   overflow-y: auto;
 }
 .sode-m--typing .sode__unsaved {

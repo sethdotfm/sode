@@ -1,0 +1,2 @@
+- With several routers down, a page no longer loses its own connection to Sode. Each try of a lost router made the page send messages, and Sode closes a page that sends too many.
+- On a small phone at a large Scale, the "History is not saved" banner no longer pushes Next off the screen.

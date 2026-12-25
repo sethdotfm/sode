@@ -90,6 +90,8 @@ func TestChromeStatusInfoWithLogRights(t *testing.T) {
 		t.Fatal("the hover box scrolls or runs off the window")
 	}
 	b.shot("hover")
+	// Escape starts Keyboard mode too. Its scroll to History would take the icon away from the pointer.
+	b.eval(`(() => { for (const k of ['scrollIntoView', 'scrollTo', 'scrollBy']) Element.prototype[k] = window[k] = () => {}; return true; })()`)
 	b.key("Escape", "Escape", 27, "")
 	b.waitFor("Escape closes it", `!(`+hoverBoxOpen+`)`)
 	b.call("Input.dispatchMouseEvent", map[string]any{"type": "mouseMoved", "x": 700, "y": 600})
@@ -286,6 +288,18 @@ func TestChromeRouterListManyRouters(t *testing.T) {
 		t.Fatalf("uptime asks for %v routers, want the 7 shown", n)
 	}
 	b.shot("hover")
+	// Each try of a lost router makes two link changes. The server closes a page that sends wsMsgsPerSec messages.
+	if n := b.eval(`import('./core.js').then(async (c) => {
+		const lost = c.linkList().filter((r) => r.link !== 'up').map((r) => c.routerData(r.uid)), was = lost.map((r) => r.link);
+		const from = sent.length;
+		for (let i = 0; i < 10; i++) for (const r of lost) { r.link = i % 2 ? 'down' : 'connecting'; c.emit('conn'); }
+		lost.forEach((r, i) => { r.link = was[i]; });
+		c.emit('conn');
+		await new Promise((r) => setTimeout(r, 400));
+		return sent.length - from;
+	})`).(float64); n > 2 {
+		t.Errorf("70 tries of routers that are down made the page send %v messages", n)
+	}
 	realClick(b, "#conn .sode__conn-open")
 	b.waitFor("a click on the Routers icon opens the list and the hover box goes", routerListOpen+` && !(`+hoverBoxOpen+`)`)
 	b.key("Escape", "Escape", 27, "")

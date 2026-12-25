@@ -100,11 +100,12 @@ func TestChromePaletteMain(t *testing.T) {
 	b.eval(`document.getElementById('confirm-cancel').click(); true`)
 	b.waitFor("a Guest's picks stay in This browser", `JSON.parse(localStorage.getItem('sode-palette-picks') || '[]')[0] === 'preset:global:p-in'`)
 
-	// Sign in is one row, and Enter opens the pad in place, with the focus in the Name box.
+	// Sign in is one action. The manual page of that name comes after it. Enter opens the pad in place, with the focus in the
+	// Name box.
 	b.eval(ctrlShiftP)
 	b.waitFor("the Palette opens", paletteShown)
 	paletteFind(b, "sign in", "action:signIn")
-	if n := b.eval(`[...document.querySelectorAll('#palette-list .sode-palette__label')].filter((n) => n.textContent === 'Sign in').length`); n != float64(1) {
+	if n := b.eval(`[...document.querySelectorAll('#palette-list .sode-palette__label')].filter((n) => n.textContent === 'Sign in' && n.closest('[data-key]')?.dataset.key.startsWith('action:')).length`); n != float64(1) {
 		t.Errorf("Sign in rows: %v", n)
 	}
 	paletteKey(b, "Enter", false)

@@ -247,7 +247,14 @@ let shown = false;
 export function showApprovalCards() {
   if (shown) return;
   shown = true;
-  const say = () => S.wsState === 'up' && wsSend({ t: 'approvalCards', on: true });
+  // One time for each socket: conn also comes at each try of each router that is down.
+  let told = false;
+  const say = () => {
+    if (!told && S.wsState === 'up') told = wsSend({ t: 'approvalCards', on: true }) !== false;
+  };
+  on('wsclose', () => {
+    told = false;
+  });
   on('conn', say);
   say();
 }
