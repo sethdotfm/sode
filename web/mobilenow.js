@@ -73,11 +73,13 @@ export function stopOf(plan) {
   const { block, prot } = planBlocked(plan);
   const uids = [...new Set(plan.items.map((i) => routerOfItem(i.dst)))];
   const out = plan.items.filter((i) => i.groups.length && refusedGroups(i.groups, prot.get(i)).length);
-  return goStop({
-    title: block?.title,
+  const text = block ? block.text[0].toUpperCase() + block.text.slice(1) : '';
+  const stop = goStop({
+    title: text,
     server: !!S.ws && S.wsState === 'up',
     down: uids.filter(isDown).map(prefixOf),
     holds: out.map((i) => ({ label: i.dst.label, text: prot.get(i).holds.map(holdShort).join(', ') })),
     total: plan.items.length,
   });
+  return { ...stop, topic: stop.off ? block?.topic || '' : '' };
 }

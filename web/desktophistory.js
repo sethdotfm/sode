@@ -328,9 +328,8 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
   // scroll: only when the cursor moved; other redraws leave the page where it is.
   function renderHistory(scroll = false) {
     waiting = moreOpen();
-    if (waiting) return;
-    const list = pager.list();
-    guard(list);
+    if (waiting || guard.busy()) return;
+    const list = guard.rows(pager.list());
     if (cursor && !stops(list).some((x) => x.key === cursor)) {
       // Its row left the page: drop the cursor and close the Groups it opened.
       cursor = null;
@@ -349,7 +348,10 @@ export function desktopHistory({ select, addEnd, focusBox, openConfirm, focusSea
   let cursor = null;
   const autoOpen = new Set();
   const histList = $('history');
-  const guard = rowGuard(histList);
+  const guard = rowGuard(histList, { draw: () => renderHistory() });
+  // The row of the person's own take shows at once, and a cleared History goes at once.
+  on('result', (r) => r.kind !== 'info' && guard.free());
+  on('historyCleared', guard.free);
   bindPick(histList);
   on('pick', () => renderHistory());
   let keysOn = false;

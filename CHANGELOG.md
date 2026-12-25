@@ -133,7 +133,7 @@ Nobody has tested Sode 2 with the openGear bridge yet.
 
 - The matches, the field and Next stay in view while you type, also at Scale 150 on a small phone. Presets, History and the buttons at the top hide while a field has the focus.
 - What a destination has now shows directly over the boxes, with Protect beside it. The source and the destination stay over the level picks, and the picks are wider.
-- Go is off, with the reason in words, when the destination is protected or its router is down.
+- Go is off, with the reason in words and its help beside it, when the destination is protected or its router is down.
 - Undo is in the History head and undoes your newest take from this browser. A row that comes in does not change what it undoes.
 - A tap on a History row opens its actions. Rows are shorter, and the filters are behind the Filters button.
 - More presets show, with larger buttons. Your name at the top has Lock and Sign out, and a guest gets Sign in there.
@@ -149,7 +149,7 @@ Nobody has tested Sode 2 with the openGear bridge yet.
 - A route that Sode did not send says "not sent" and why. Before, it said "no answer".
 - Quick changes to one destination show as one row, from any browser, panel or API client. The time between them is 30 seconds, and each person can change it.
 - A take that a later undo put back shows Undone. A Failed take shows Resolved after its Retry works.
-- When rows move, the buttons in those rows do nothing for one second. Thus a press cannot undo the wrong row.
+- New rows wait while you point at a button of a row, or while you have a row open on a phone, for up to five seconds. When rows move, the buttons in those rows do nothing for a moment. Thus a press cannot undo the wrong row.
 - The Confirm of an Undo says whose change it is when it is not yours.
 - A Failed row is red. A click on its badge takes the red off the row.
 - The menu of a row has Redo and Save as preset.

@@ -540,7 +540,17 @@
 }
 /* Two lines at all times, so what it says moves no pick. */
 .sode-m__why {
+  align-items: center;
+  display: flex;
+  gap: var(--bl-space-2);
   height: 2lh;
+}
+.sode-m__why > #m-why {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.sode-m__why > a {
+  flex: none;
 }
 .sode-m__why[hidden] {
   display: none;
@@ -586,10 +596,15 @@
   flex-basis: 1.5rem;
 }
 [data-short] .sode-m__why {
-  display: block;
   height: 1lh;
+}
+[data-short] .sode-m__why > #m-why {
+  display: block;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+[data-short] .sode-m__why > a {
+  display: none;
 }
 [data-short] .sode-m__picks {
   --sode-level-size: var(--bl-control-h-sm);

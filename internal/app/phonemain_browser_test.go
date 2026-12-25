@@ -282,28 +282,33 @@ func TestChromePhoneGoSaysWhyFirst(t *testing.T) {
 	hold("lock", func(on bool) { holdDst(a, uids[0], 2, swp08.KindRouterLock, on) }, "Router lock by device 77")
 	hold("one level", func(on bool) { holdLevel(a, uids[0], 2, 5, on) }, "Protected by device 77")
 
-	// A press still gives the whole reason, and opens no Confirm.
+	// A press opens no Confirm and no banner: nothing covers a pick. The reason, its help link and the composer are whole.
+	const covered = `(() => { const box = document.getElementById('m-picker').getBoundingClientRect();
+		return [...document.querySelectorAll('#m-picker button')].filter((n) => { const r = n.getBoundingClientRect(), y = r.top + r.height / 2;
+			return r.width && y > box.top && y < box.bottom && !n.contains(document.elementFromPoint(r.left + r.width / 2, y)); }).map((n) => n.textContent.trim()).join(' '); })()`
 	holdDst(a, uids[0], 2, swp08.KindProtect, true)
 	b.waitFor("Go is off", state+`.startsWith('false|true|')`)
-	b.phoneTap("#m-go")
-	b.waitFor("the reason", `document.getElementById('m-sheet').hidden && !!document.querySelector('#m-result > *')`)
-	// On the small screens too: the reason, its help link and the composer are whole.
 	explain := func(name string) {
 		t.Helper()
-		for _, v := range phoneViews[:2] {
-			b.eval(`document.querySelector('#m-result button[aria-label^="Dismiss"], #m-result .sode__banner-x')?.click(); true`)
+		for _, v := range phoneViews {
 			b.eval(fmt.Sprintf(`import('./device.js').then((m) => { m.setPref('scale', '%s'); return true; })`, v.scale))
 			b.phoneSize(v.w, v.kbd)
 			b.eval(`document.getElementById('m-lvl').focus(); true`)
 			b.stillBoxes("#m-go")
 			b.phoneTap("#m-go")
-			b.waitFor("the reason", `document.getElementById('m-sheet').hidden && !!document.querySelector('#m-result .sode-fix-link')`)
 			// A press on Go takes the focus from the field, so the keyboard closes.
+			b.waitFor("no focus in the field", `document.activeElement !== document.getElementById('m-lvl')`)
 			b.phoneSize(v.w, v.h)
 			b.stillBoxes("#m-go")
-			b.shot(name + "-" + v.scale)
-			if bad := b.eval(phoneInView("#m-result .sode-fix-link", "#m-lvl", "#m-go")).(string); bad != "" {
+			b.shot(name + "-" + v.scale + fmt.Sprint(v.w))
+			if b.eval(`document.getElementById('m-sheet').hidden && !document.querySelector('#m-result > *')`) != true {
+				t.Errorf("%s, %s: a press on Go that is off opens a Confirm or a banner", name, v)
+			}
+			if bad := b.eval(phoneInView("#m-why", "#m-why-row .sode-fix-link", "#m-lvl", "#m-go")).(string); bad != "" {
 				t.Errorf("%s, %s: %s", name, v, bad)
+			}
+			if bad := evalText(b, covered); bad != "" {
+				t.Errorf("%s, %s: covered: %s", name, v, bad)
 			}
 			b.eval(`new Promise((r) => setTimeout(() => r(true), 500))`)
 		}

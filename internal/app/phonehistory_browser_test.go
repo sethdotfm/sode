@@ -339,3 +339,30 @@ func TestChromePhoneRouterLostWhileTyping(t *testing.T) {
 	}
 	b.check()
 }
+
+// A row with a long note is two lines of it while it is closed. Open, it says all of it.
+func TestChromePhoneLongNoteIsShort(t *testing.T) {
+	b, _, url := phoneApp(t)
+	b.phoneOpen(phoneViews[3], url)
+	b.eval(`Promise.all([import('./history.js'), import('./core.js')]).then(([h, c]) => {
+		const also = Array.from({ length: 30 }, (_, i) => ({ n: i + 2, name: 'TRK MON ' + i, via: [{ name: 'TIE ' + i }] }));
+		h.putEntry({ id: 99999, time: new Date().toISOString(), src: 1, srcName: 'A', dst: 2, dstName: 'B', levels: [1], prev: [], ok: true, ext: true, found: true, also });
+		c.emit('history');
+		return true;
+	})`)
+	const note = `document.querySelector('#m-recent-list > li .sode-m__recent-route > .sode__hist-note')`
+	b.waitFor("the note", `!!`+note)
+	b.shot("closed")
+	lines := func() float64 {
+		return evalNum(b, `(() => { const n = `+note+`; return n.getBoundingClientRect().height / parseFloat(getComputedStyle(n).lineHeight); })()`)
+	}
+	if n := lines(); n > 2.1 {
+		t.Errorf("the note of a closed row is %.1f lines", n)
+	}
+	b.phoneTap("#m-recent-list .sode__hist-toggle")
+	b.waitFor("the open row", `!!document.querySelector('#m-recent-list .sode-m__detail')`)
+	if n := lines(); n < 4 {
+		t.Errorf("the note of the open row is %.1f lines", n)
+	}
+	b.check()
+}

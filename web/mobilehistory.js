@@ -44,13 +44,19 @@ export function closeSwipes(except) {
   }
 }
 
+const clamp = (note, cut) => {
+  if (cut) note?.classList.add('bl-clamp-2');
+  return note;
+};
+
 // r: rowView's route. A lead (a Protect chip) stands where the source is, with no arrow. The ends are the route-end
 // chips of the desktop History (owner: one chip style everywhere); they only show, as the card takes the press.
 const end = (k, x) => endShow(k, typeof x === 'string' ? x : x instanceof Node ? x : labelNode(x));
-const routeNodes = (r) => [
+// cut: a closed row says a long note in two lines.
+const routeNodes = (r, cut) => [
   ...(r.lead ? [r.lead, ' '] : [end('src', r.src), ...(r.via ? [' ', viaWordMark(r.via)] : []), ' → ']),
   end('dst', r.dst),
-  routeNote(r.notes),
+  clamp(routeNote(r.notes), cut),
 ];
 
 // sheetFor(plan) opens the Confirm sheet; pickSrc(item) puts a source in the composer.
@@ -121,8 +127,8 @@ export function mobileHistory({ sheetFor, pickSrc }) {
         'div',
         'sode-m__recent-route',
         ...(e.chain ? [el('span', 'bl-text-muted sode__hist-note', stackBefore(e).text), ' to '] : []),
-        ...routeNodes(view.route(e)),
-        entryNote(e),
+        ...routeNodes(view.route(e), !open),
+        clamp(entryNote(e), !open),
         undoneBadge(e.undone),
       ),
       // A failed tie take that changed a tie line: Put back must not wait for a tap.
@@ -155,7 +161,7 @@ export function mobileHistory({ sheetFor, pickSrc }) {
       renderHistory();
     });
     disc.setAttribute('aria-label', disclosureAria(open, f.shown.length, view.noun));
-    const title = routeNodes(view.route(f));
+    const title = routeNodes(view.route(f), !open);
     const levels = groupLevels(f);
 
     const face = el(
@@ -290,38 +296,24 @@ export function mobileHistory({ sheetFor, pickSrc }) {
   for (const ev of ['search', 'filters', 'history', 'hello']) on(ev, paintFold);
   paintFold();
 
-  // While a finger is on the list no row moves. The click of a press comes after its pointerup.
   const list = $('m-recent-list');
-  let held = false;
-  let waits = false;
-  let end = 0;
-  const letGo = () => {
-    held = false;
-    if (waits) renderHistory();
-  };
-  list.addEventListener('pointerdown', () => {
-    clearTimeout(end);
-    held = true;
-  });
-  for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, () => held && (end = setTimeout(letGo, 80)), true);
-  document.addEventListener(
-    'click',
-    () => {
-      if (!held) return;
-      clearTimeout(end);
-      held = false; // the press can redraw the list itself
-      end = setTimeout(letGo, 0);
+  const OPENED = `.sode-m__detail, .${OPEN}, .${OPEN_R}`;
+  const guard = rowGuard(list, {
+    draw: () => renderHistory(),
+    isOpen(key) {
+      if (!key) return !!list.querySelector(OPENED);
+      const row = list.querySelector(`[data-key="${CSS.escape(key)}"]`);
+      return !!row && (row.matches(OPENED) || !!row.querySelector(OPENED));
     },
-    true,
-  );
-  const guard = rowGuard(list);
+  });
+  // The row of the person's own take shows at once, and a cleared History goes at once.
+  on('result', (r) => r.kind !== 'info' && guard.free());
+  on('historyCleared', guard.free);
   phoneUndo(sheetFor);
 
   function renderHistory() {
-    waits = held;
-    if (held) return;
-    const rows = pager.list();
-    guard(rows);
+    if (guard.busy()) return;
+    const rows = guard.rows(pager.list());
     list.replaceChildren(...rows.flatMap((r) => (r.f ? groupRows(r.f) : [historyRow(r.e)])));
     const back = swiped && [...list.children].find((n) => n.dataset.key === swiped.key);
     if (back) {

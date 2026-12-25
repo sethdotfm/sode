@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rowsMoved, rowMark, pressMoved } from '../rowguard.js';
+import { rowsMoved, rowMark, pressMoved, aimed, AIM_MS } from '../rowguard.js';
 import { whoseText } from '../whosechange.js';
 
 const rows = (...xs) => xs.map((x) => (typeof x === 'string' ? { key: x, mark: x } : x));
@@ -28,6 +28,21 @@ test('an External that repeats in its stack stops only the press on its own row'
 
 test('a stack that gets taller moves the rows under it', () => {
   assert.equal(pressMoved([{ at: 0, height: 80, keys: ['e13'] }], 'e5', 104, 500), true);
+});
+
+test('a press on a row that the person aimed at counts only the moves after that', () => {
+  const moves = [{ at: 100, height: 80, keys: ['e5'] }];
+  const mouse = { key: 'e5', at: 200, wait: AIM_MS };
+  assert.equal(aimed(mouse, moves, 'e5', 200 + AIM_MS), true);
+  assert.equal(aimed(mouse, moves, 'e5', 199 + AIM_MS), false);
+  assert.equal(aimed(mouse, moves, 'e6', 900), false);
+  assert.equal(aimed(mouse, [...moves, { at: 300, height: 80, keys: ['e5'] }], 'e5', 900), false);
+  assert.equal(aimed(null, moves, 'e5', 900), false);
+});
+
+test('a row that the person just opened needs no wait, and a touch on the list is for all rows', () => {
+  assert.equal(aimed({ key: 'e5', at: 200, wait: 0 }, [], 'e5', 201), true);
+  assert.equal(aimed({ key: null, at: 200, wait: AIM_MS }, [], 'e9', 700), true);
 });
 
 test('a Group that grows in its place has a new mark', () => {

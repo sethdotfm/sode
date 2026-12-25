@@ -16,7 +16,7 @@ export function nowLine(rows) {
   return `Now ${rows.length} sources: ${rows.map((r) => `${r.text} on ${r.levels.replace(/^levels? /, '')}`).join(', ')}`;
 }
 
-// Why Go sends nothing, or what it leaves out: { off, text }. title: the title of planBlocked's block, '' for none.
+// Why Go sends nothing, or what it leaves out: { off, text }. title: the words of planBlocked's block, '' for none.
 // server: the Server link is up. down: the prefixes of the routers of the take with no link ('' for the only router).
 // holds: { label, text } of each destination that the server refuses. total: the destinations of the take.
 export function goStop({ title = '', server = true, down = [], holds = [], total = 0 }) {

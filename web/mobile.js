@@ -30,7 +30,7 @@ import { paintServer, paintRouters } from './connview.js';
 import { barMark } from './routerlinkrules.js';
 import { statusInfo } from './statusinfo.js';
 import { renderDegraded } from './degradedview.js';
-import { downLink } from './manuallink.js';
+import { downLink, fixIcon } from './manuallink.js';
 import { patchPlan, rightsOff, lastTake, nextTake, armedAdd, boxPatch, lastChip, lastButton } from './plans.js';
 import { layout, onLayout } from './layout.js';
 import { kbdUp } from './keyboard.js';
@@ -126,8 +126,8 @@ function goStop() {
   return stopOf(patchPlan(M.sel.src, M.dsts, levels));
 }
 
-// Next works offline. Go is off while Sode knows that the take sends nothing, and the line over the picks says why. A press
-// on it still gives the whole reason with its help link, so it is off by aria-disabled.
+// Next works offline. Go is off while Sode knows that the take sends nothing, and the line over the picks says why, with
+// its help link. A press on it shakes that line and lets the keyboard go, so it is off by aria-disabled.
 function syncGo(stop) {
   const b = $('m-go');
   b.classList.toggle('disabled', stop.off);
@@ -156,7 +156,12 @@ function paintWhy(stop) {
   // While the person types, what went wrong comes before what the destination has now.
   const news = !stop.text && view.classList.contains('sode-m--typing') ? newsNow()?.text : '';
   const text = stop.text || news || (M.dsts.length === 1 ? nowWords(M.dsts[0]) : M.dsts.map((d) => d.label).join(', '));
-  node.hidden = M.step !== 'lvl';
+  $('m-why-row').hidden = M.step !== 'lvl';
+  const fix = $('m-why-row').querySelector('a');
+  if ((fix?.dataset.manual || '') !== (stop.topic || '')) {
+    fix?.remove();
+    if (stop.topic) $('m-why-row').append(fixIcon(stop.topic));
+  }
   if (node.textContent !== text) node.textContent = text;
   node.classList.toggle('bl-text-strong', !!(stop.text || news));
   node.classList.toggle('bl-text-muted', !stop.text && !news);
@@ -194,6 +199,9 @@ function shake(node) {
   $('m-bar').classList.add('bl-field--error');
   node.setAttribute('aria-invalid', 'true');
   $('m-nomatch').textContent = node === inputs.lvl ? 'Not levels' : 'No match';
+  shakeNode(node);
+}
+function shakeNode(node) {
   node.classList.remove('sode-m__shake');
   void node.offsetWidth; // a second refusal shakes again
   node.classList.add('sode-m__shake');
@@ -235,6 +243,7 @@ function advance() {
   if (!levels) return shake(inputs.lvl);
   inputs.lvl.blur();
   if (presetAdd.active()) return addBoxes();
+  if (goStop().text && goStop().off) return shakeNode($('m-why'));
   sheetFor(patchPlan(M.sel.src, M.dsts, levels));
 }
 
