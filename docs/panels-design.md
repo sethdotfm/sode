@@ -1,8 +1,6 @@
 # Sode Panels: design
 
-A prototype on branch `prototype/panels` validated this design. Panels are now a real feature, and the prototype is history. This document and the code are the spec; where the prototype differs, they win. The Grid sizes and the staged band are in `web/gridpanel.css`. The terms are in GLOSSARY.md under Panels. ADR 0006 tells who can create the API client of a panel. ADR 0011 tells how the panel types work. The Grid panel prototypes are on the same branch (`grid/`, served by `serve-grid.mjs`).
-
-The panel page prototype is `git switch prototype/panels && node prototype/panels/serve.mjs`: variants A, B and C on :8101 to :8103, with stub data and no router.
+This document and the code are the spec for panels. The Grid sizes and the staged band are in `web/gridpanel.css`. The terms are in GLOSSARY.md under Panels. ADR 0006 tells who can create the API client of a panel. ADR 0011 tells how the panel types work.
 
 ## What a panel is
 
@@ -53,7 +51,7 @@ Storage: one YAML file per panel under `panels/`, with an `id` and a display nam
 
 ## Grid panels
 
-A Grid panel is a patch field: sources across the top, destinations down the side and one crosspoint for each pair. It is for a person at a desk who works on a large router, where a Buttons panel would need a cell for every item. The prototypes are on branch `prototype/panels` (`grid/`, `serve-grid.mjs`). ADR 0011 gives the type rules.
+A Grid panel is a patch field: sources across the top, destinations down the side and one crosspoint for each pair. It is for a person at a desk who works on a large router, where a Buttons panel would need a cell for every item. ADR 0011 gives the type rules.
 
 ### What it stores
 
@@ -167,7 +165,7 @@ A change to Public always waits for the Confirm, since anyone with the plain lin
 
 ## Editor
 
-The editor is the page where a person makes a panel's grid and settings. It lives under the panels root as its own page (`/panels/editor`), apart from the pages to view, share and sign in to panels. The prototype is variant F on branch `prototype/panels` (`prototype/panels/editor/f`, served on :8116 by `serve-editor.mjs`).
+The editor is the page where a person makes a panel's grid and settings. It lives under the panels root as its own page (`/panels/editor`), apart from the pages to view, share and sign in to panels.
 
 - Layout: a toolbar with the panel picker in the middle, Templates, Push, Live Editor and Save. The panel picker lists My panels, then Shared with me as use only, then New panel. The grid is in the middle and the sidebar has Cell, Panel and Access tabs. The sidebar opens on Panel and switches to Cell when a square is selected. Cell holds the button type, a fuzzy picker for the contents, a caption that replaces the Router name, levels, font size and artwork. The levels are the Sode main page's colored level buttons, built from the levels in the page's hello, with an All button. Cell also has Hide text when a cell draws artwork (its own or its item's Default artwork), and a Default artwork row. Panel holds identity and size (rows and columns, typed or stepped). It also holds appearance (title bar, font size, theme). A font size field always shows its value, 100 when unset, so the arrows step from there. It also holds behavior (mode, Take button behavior, Fixed destination, levels, kiosk) and device and feedback (screen awake, fullscreen, landscape). Access holds who the panel acts as, limits and the sharing status. The Share button is in the toolbar.
 - Fixed destination: the Panel tab's Behavior section lists the chosen destinations by name and number, each with a remove button. Below them is a box that searches Destinations with Find's scoring and the signed-in user's Rights and Visibility (`fixedPick` in `web/findrules.js`, the field in `web/editorfixed.js`). Hidden removes what is outside the Rights, and Read-only greys it. A grey one cannot be added. The list keeps the order it was added in, since the Current Destination cell reads the first one. The list stops at 16. When you remove the last one, the setting turns off. While the list is not empty, Destination cells are set aside. The editor holds them out of the grid, so no edit can touch a square nobody sees. It puts them back when the list empties (`setAside` and `putBack` in `web/gridmodel.js`). If the squares of one get filled, or it no longer fits after a resize, the editor drops it at that edit, as on load. The status note counts it (`heldThatFit`). An applied template replaces them with its own. Saves and the unsaved-change check use the grid with them put back, so a save keeps them stored. Type shows Destination greyed with "Fixed destination is on" beside it. Find greys every Destination with the same reason. Stage more than one destination is disabled with a note while its stored value stays. The Live Editor and Save treat the field like any other panel setting.
@@ -218,7 +216,7 @@ The editor is the page where a person makes a panel's grid and settings. It live
 
 ## Panels page
 
-`/panels` lists panels and launches them. The editor (`/panels/editor`) and a panel itself (`/panels/[id]`) are separate pages. The prototype is `prototype/panels/overview/c` (:8123 with `serve-overview.mjs`). Variants A (table) and B (tile gallery) are history.
+`/panels` lists panels and launches them. The editor (`/panels/editor`) and a panel itself (`/panels/[id]`) are separate pages.
 
 The Find box on `/panels` is a fuzzy find over name, short name and owner (the editor Find's scoring, `panelScore` in `panelsrules.js`). It puts the best match first inside each group. Ctrl or Cmd with J and K, or the arrow keys, move the highlighted panel. Enter in the Find box moves focus to Launch. Anywhere on the page, Ctrl or Cmd with Enter launches the highlighted panel, and with E edits it. Ctrl or Cmd with J and K steps the highlight (`listKey`; Cmd counts on a Mac only). The buttons show the keys. An open modal turns them off.
 
@@ -343,7 +341,7 @@ Proposed, not prototyped.
 - Vanilla ES modules and kit tokens only. The prototype used `bl-btn bl-xpt` cells, `bl-toolbar`, `bl-toast` and the Lucide sprite. Orange and the muted idle colours need new semantic tokens upstream, since `--bl-brand` is for navigation chrome.
 - Status is icon first, with optional text. This is a documented exception to the kit's "status always with text", and AGENTS.md has a line for it.
 - One animated root custom property (`@property --pulse`) drives every pulse, so cells stay in phase across re-renders.
-- The settings in the editor's sidebar are a first pass for the prototype. Several of them, such as keeping the screen awake and the networks allowed, are placeholders, and it is possible that they change.
+- The settings in the editor's sidebar are a first pass. Several of them, such as keeping the screen awake and the networks allowed, are placeholders, and it is possible that they change.
 
 ## Decisions where the build differs from the design
 
