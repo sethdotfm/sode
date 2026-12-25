@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
+	"github.com/sethdotfm/sode/internal/logstore"
 	"gopkg.in/yaml.v3"
 )
 
@@ -280,4 +281,43 @@ func TestAPIGuideNamesEveryErrorCode(t *testing.T) {
 		enum[c.(string)] = true
 	}
 	sameWords(t, "openapi.yaml, the enum of Error.code", names, enum)
+}
+
+func jsonNames(t reflect.Type, out map[string]bool) {
+	for f := range t.Fields() {
+		key, _, _ := strings.Cut(f.Tag.Get("json"), ",")
+		if f.Anonymous && key == "" {
+			jsonNames(f.Type, out)
+		} else if key != "" && key != "-" {
+			out[key] = true
+		}
+	}
+}
+
+func TestOpenAPINamesEveryField(t *testing.T) {
+	var spec map[string]any
+	if err := yaml.Unmarshal(openAPIFile, &spec); err != nil {
+		t.Fatal(err)
+	}
+	for schema, typ := range map[string]reflect.Type{
+		"Entry":         reflect.TypeFor[logstore.Entry](),
+		"Actor":         reflect.TypeFor[logstore.Actor](),
+		"EntryHop":      reflect.TypeFor[logstore.TieHop](),
+		"LogRow":        reflect.TypeFor[logstore.Sent](),
+		"Route":         reflect.TypeFor[apiRouteRow](),
+		"ProtectedRow":  reflect.TypeFor[apiProtectedRow](),
+		"ProtectResult": reflect.TypeFor[apiProtectOut](),
+		"TakeResult":    reflect.TypeFor[apiTakeOut](),
+		"TiePath":       reflect.TypeFor[apiTiePath](),
+		"TieHop":        reflect.TypeFor[apiTieHop](),
+		"TieChain":      reflect.TypeFor[apiTieChain](),
+		"Preset":        reflect.TypeFor[apiPreset](),
+	} {
+		code, doc := map[string]bool{}, map[string]bool{}
+		jsonNames(typ, code)
+		for k := range mapOf(dig(spec, "components", "schemas", schema, "properties")) {
+			doc[k] = true
+		}
+		sameWords(t, "openapi.yaml, schema "+schema, code, doc)
+	}
 }

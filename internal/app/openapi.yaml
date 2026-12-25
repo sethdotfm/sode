@@ -3177,6 +3177,8 @@ components:
             owner: { type: string, description: The user who owns it }
             client: { type: string, description: The API client of a panel that acts as one }
             art: { type: array, items: { $ref: "#/components/schemas/PanelArt" } }
+            broken: { type: array, items: { $ref: "#/components/schemas/MissingRef" }, description: Items on the panel that are no longer there }
+            moved: { type: array, items: { $ref: "#/components/schemas/MissingRef" }, description: Items whose name the router changed since the save }
             artDefaults:
               type: array
               items: { $ref: "#/components/schemas/ArtDefault" }
@@ -3555,6 +3557,16 @@ components:
                 type: array
                 items: { type: string }
                 description: "Only when the destinations are on another router than the source: the ids of the tie lines that the route goes through, upstream first"
+        broken: { type: array, items: { $ref: "#/components/schemas/MissingRef" }, description: "Items that are no longer there. A fire leaves these parts out and lists them in `leftOut`" }
+        moved: { type: array, items: { $ref: "#/components/schemas/MissingRef" }, description: "Items whose name the router changed since the save" }
+    MissingRef:
+      type: object
+      required: [kind, ref]
+      properties:
+        kind: { type: string, enum: [router, source, destination, level, preset, tie] }
+        ref: { $ref: "#/components/schemas/RouterRef" }
+        now: { type: string, description: The name that the router has at that number now }
+        tie: { type: string, description: "Kind `tie` only: the id of the tie line" }
     RouterRef:
       type: object
       description: One source or destination on one router
@@ -3609,6 +3621,7 @@ components:
         key: { type: string, description: "The key name, verified" }
         owner: { type: string, description: "For a panel's own API client, the user who made it; `client` then reads \"Seth (Panel p-1a2b3c4d)\"" }
         via: { type: string, description: "The caller's own note, unverified" }
+        assistant: { type: boolean, description: "True when the key was an assistant key" }
     Entry:
       type: object
       description: One route of a take. Optional fields appear only when they apply.
@@ -3618,6 +3631,7 @@ components:
         time: { type: string, format: date-time }
         client: { type: string, description: "Who did it, a user, an API actor with key name, or an address" }
         actor: { $ref: "#/components/schemas/Actor" }
+        browserOf: { type: string, description: "A take made while stepped in to another user: the user, or the address, that the browser belongs to. `client` is then the user stepped in to" }
         src: { type: integer, description: "-1 = nothing routed: another system disconnected the levels" }
         srcName: { type: string }
         dst: { type: integer }
@@ -3740,6 +3754,7 @@ components:
         ackMs: { type: number, description: How long the router needed to ACK }
         router: { type: string, description: "The router UID, on router messages and `link` rows only" }
         routerTitle: { type: string, description: "The router title when the row was written" }
+        assistant: { type: boolean, description: "True when an assistant key caused the row" }
         id: { type: integer, description: "A Settings saves row (kind `settings`) only: its own number. Its seq is the seq that came next when it was written." }
         save:
           type: object
@@ -3766,3 +3781,4 @@ components:
             critical: { type: boolean }
             interruptions: { type: array, items: { type: string }, description: "What the save ended or narrowed, for an Administrator" }
             hiddenInterruptions: { type: integer, description: "How many Interruptions a reader below Administrator does not see" }
+            import: { type: object, description: "An import only: `mode`, and the counts for each category in `categories`. No values" }
