@@ -321,3 +321,62 @@ func TestChromeManualOnPhone(t *testing.T) {
 	}
 	b.check()
 }
+
+// A press on How to fix this moves no control of the main page: on the result, on Not saved, History is not saved and
+// Broken, and on a router that is down (Degraded, then Lost link).
+func TestChromeButtonsStayInPlaceFixLinks(t *testing.T) {
+	b := startBrowser(t)
+	simA, stopA := startSimStoppable(t)
+	simB, stopB := startSimStoppable(t)
+	a := simRoutersApp(t, []string{simA, simB})
+	uid := routerUIDs(a)[0]
+	gone := config.Ref{Router: uid, N: 2, Name: "GONE 3"}
+	a.cfgMu.Lock()
+	err := a.commit(func(c *config.Config) error {
+		c.Presets = []config.Preset{{ID: "p1", Name: "Studio", Items: []config.PresetItem{{Src: config.Ref{Router: uid, N: 0}, Dsts: []config.Ref{gone}}},
+			Broken: []config.Missing{{Kind: config.MissingDestination, Ref: gone}}}}
+		return nil
+	}, commitOpts{})
+	a.cfgMu.Unlock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := seamServer(t, a)
+	waitRouterRead(t, a, userKey(t, a, "Ana"), uid, "DSM1")
+	b.open(srv.URL + "/")
+	b.waitFor("the main page", `document.documentElement.dataset.conn === 'up' && document.fonts.status === 'loaded'`)
+	// The link opens no tab here: a page in the background measures no frames.
+	b.eval(`window.sodeFixed = 0; addEventListener('click', (e) => {
+		if (!e.target.closest('a[data-manual], [data-notsaved-fix]')) return;
+		if (!e.defaultPrevented) window.sodeFixed++;
+		e.preventDefault();
+	}); true`)
+	press := func(what, link string) {
+		t.Helper()
+		b.waitFor(what+" shows its link", fmt.Sprintf(`!!document.querySelector(%q)?.getClientRects().length`, link))
+		settle(b)
+		// The link does nothing in its first 400 ms (manuallink.js).
+		b.eval(`new Promise((r) => setTimeout(() => { window.sodeFixed = 0; r(true); }, 450))`)
+		b.pressHoldsStill(what, "#patch-view", link, `window.sodeFixed === 1`)
+		b.pressHoldsStill(what+", the boxes", ".sode__boxes", link, `window.sodeFixed === 2`)
+	}
+	b.eval(`import('./banner.js').then((m) => { m.showResult('error', 'Outside your Rights', 'DSM1 is outside your Rights.', null, 'fixRights'); return true; })`)
+	press("the result", "#result .sode-fix-link")
+	b.eval(`import('./core.js').then((m) => { m.S.notSaved = true; m.S.historyUnsaved = { n: 3, err: 'permission denied' }; m.emit('hello'); m.emit('itemUsed', { kind: 'preset', scope: 'global', id: 'p1' }); return true; })`)
+	press("Not saved", ".sode > [data-notsaved] a")
+	press("History is not saved", "#patch-view [data-history-unsaved] .sode-fix-link")
+	press("Broken", "#patch-view [data-broken] .sode-fix-link")
+	stopB()
+	press("Degraded", "#conn-degraded .sode-fix-link")
+	stopA()
+	b.waitFor("the last reason, since a new one draws the banner again", `(document.getElementById('conn-down').textContent.match(/connection refused/g) || []).length === 2`)
+	if n := b.eval(`new Promise((r) => {
+		let n = 0;
+		new MutationObserver(() => n++).observe(document.getElementById('conn-down'), { childList: true });
+		setTimeout(() => r(n), 5000);
+	})`); n != float64(0) {
+		t.Errorf("the Lost link banner was drawn %v times in 5 s with the same words", n)
+	}
+	press("Lost link", "#conn-down .sode-fix-link")
+	b.check()
+}

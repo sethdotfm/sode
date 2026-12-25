@@ -519,7 +519,7 @@
   display: contents;
 }
 .sode__filters-set > .sode__filters-scope {
-  flex: 0 0 12em;
+  flex: 0 1 12em;
 }
 .sode__filters-set > .sode__filters-scope[hidden] {
   display: none;
@@ -796,6 +796,15 @@ html:not([data-keys-on]) :is(.sode__keyed, .sode__search-box) > .sode__key-note 
   flex: none;
   padding-inline-start: var(--bl-space-2);
   white-space: nowrap;
+}
+@media (max-width: 599.98px) {
+  .sode-strip__item {
+    flex-wrap: wrap;
+    height: auto;
+  }
+  .sode-presets__name {
+    flex-basis: 5rem;
+  }
 }
 .sode-presets__back {
   align-self: flex-start;
