@@ -13,8 +13,8 @@ import (
 
 // The Grid popup, the Tie line picker and the dialogs of the phone layout, at two screens and three Scales.
 
-// phoneFault gives what a person cannot read or reach in root, or "". mains are the selectors of its main actions: each
-// one is whole in the part of the screen over the keyboard, and at least 44 px high.
+// phoneFault gives what a person cannot read or reach in root, or "". mains are the selectors of its main actions. Each
+// one is whole over the keyboard, and at least 44 px high.
 const phoneFault = `((root, mains) => {
 	if (!root) return 'not shown';
 	const vv = document.documentElement.style, top = parseFloat(vv.getPropertyValue('--vvt')) || 0;
@@ -122,8 +122,8 @@ const (
 	phoneLongDst = "TRUCK MONITOR WM"
 )
 
-// phonePage is the phone layout on two simulated routers: 17 levels, long names, a Router lock and seven tie lines from
-// router A to router B. protect signs Ana in with the Protect right.
+// phonePage is the phone layout on two simulated routers with 17 levels, long names and a Router lock. Seven tie lines go
+// from router A to router B. protect signs Ana in with the Protect right.
 func phonePage(t *testing.T, protect bool) (*tab, *App, string) {
 	t.Helper()
 	b := startBrowser(t)
@@ -201,8 +201,8 @@ const phoneRows = `(() => {
 	return Math.floor((f.height - head) / document.querySelector('#grid-pop .sode-gridpanel__probe-xp').getBoundingClientRect().width);
 })()`
 
-// The Grid popup: Take and Clear are whole and in reach, the search boxes and the level picks fit the screen, a name's
-// Router lock is not cut, and a press under the grid moves nothing.
+// The Grid popup: Take and Clear are whole and in reach, and the search boxes and the level picks fit the screen. A
+// name's Router lock is not cut, and a press on the grid moves no button.
 func TestChromePhoneGridPopup(t *testing.T) {
 	b, _, _ := phonePage(t, false)
 	b.eval(`document.getElementById('m-grid').click(); true`)
