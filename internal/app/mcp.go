@@ -258,7 +258,7 @@ func (a *App) apiInner(outer *http.Request, method, path string, query url.Value
 	}
 	r.RemoteAddr = outer.RemoteAddr
 	r.Host = outer.Host
-	for _, h := range []string{"Authorization", "X-Forwarded-For", "X-Forwarded-Proto", "X-Real-Ip"} {
+	for _, h := range []string{"Authorization", "X-Forwarded-For", "X-Forwarded-Proto", "X-Real-Ip", "User-Agent"} {
 		if v := outer.Header.Get(h); v != "" {
 			r.Header.Set(h, v)
 		}

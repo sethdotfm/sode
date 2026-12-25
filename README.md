@@ -1,4 +1,4 @@
-DISCLOSURE: This was written by an LLM.
+[![DISCLOSURE: This was written by an LLM.](https://seth.fm/badges/written-by-ai.svg)](https://seth.fm/blog/ai-policy)
 
 # Sode
 
@@ -6,21 +6,21 @@ DISCLOSURE: This was written by an LLM.
 
 **Version:** Beta 2.0.0
 
-Sode is a hyper-light, keyboard-first web page for patching an SW-P-08 router, built and tested on a Ross Ultrix. It is for people who want to make routes fast from any browser on the network, on a desktop keyboard or a phone. You type a source, Tab, a destination, Tab, levels, Enter, then press the churning confirm key.
+Sode is a web page for patching video routers that speak SW-P-08, built and tested on a Ross Ultrix. You type a source, a destination and levels, press Enter, and confirm with one key, from any browser on the network. It runs as one small container beside your router, and it needs no internet connection.
 
-## Features
+[![The Sode main page: the Source, Destination and Levels boxes, the Presets strip and History](web/manual/img/main.webp)](web/manual/take.html)
 
-- Sode is a single static Go binary in a small distroless image that serves plain HTTP on :8080.
-- It always uses extended SW-P-08 commands with 16-bit source and destination numbers, honors protected destinations and reconnects on its own.
-- Names come from the router and are re-read every 60 seconds by default.
-- The desktop layout is keyboard-first, with a shortcut list on `?`, and phones get a text-message style layout.
-- History lists every take for all browsers, including routes made from panels, and undo restores what the router had before.
-- Presets fire a saved set of takes in one confirm, sequentially or as a native fire mode group send.
-- Filters and named filter sets limit what History shows, and you can share them with everyone or as a link.
-- Optional users, PIN locks and per-user profiles cover shared wall panels and several users.
-- A Communication Log at `/log` shows every message sent to each router and an uptime graph for each router.
-- An optional authenticated API (`/api/v1`, off by default) with keys, rights and a live stream lets other apps read state and fire takes. See [docs/api.md](docs/api.md).
-- `/api/health` reports the server and each router separately for monitors such as Uptime Kuma.
+## What it does
+
+- **Keyboard first.** Take, undo, presets and search each have a key. Phones get a layout of their own.
+- **One or more routers.** With tie lines, Sode makes a route from one router to another.
+- **History for everyone.** It shows each take, and also routes made on router panels. Undo restores what the router had before.
+- **Presets** fire many routes in one Confirm. **Filter sets** limit what History shows.
+- **Panels** are pages of buttons, or a crosspoint grid, for a touch screen or a wall.
+- **Protects.** Sode refuses a take to a protected destination before it sends anything, and it can set Protects itself.
+- **Users, PINs and Rights** are there when you want them. An Access preset sets them for an open or a locked room.
+- **An API and MCP** let other apps and AI assistants read the router and, if you allow it, make takes.
+- **A Communication Log** has every message to the router, and `/api/health` serves monitors such as Uptime Kuma.
 
 ## Quickstart
 
@@ -46,36 +46,57 @@ volumes:
 docker compose up -d     # then open http://localhost:8080
 ```
 
-To try it without a router, run the bundled simulator from a checkout: `docker compose --profile sim up --build`.
+The setup wizard opens in the browser. It asks for your user, the router and an Access preset, and `SODE_*` variables such as `SODE_ROUTER` fill its fields. Any browser on the network can run the wizard until it is complete. To stop that, set `SODE_SETUP_CODE`.
 
-To run from source with the simulator:
+All data is in the `sode-data` volume. You change settings in Sode, and a save applies immediately.
+
+Sode serves plain HTTP. For HTTPS, put your own proxy in front (see [Behind a proxy](docs/reference.md#behind-a-proxy)). With HTTPS, a page that a device opened before also opens while Sode is down, and it connects when Sode comes back. Browsers do not allow that over plain HTTP on a LAN address.
+
+## Try it without a router
+
+A simulator comes with the source. It has 200 sources, 120 destinations and 17 levels. With Docker:
 
 ```sh
-go run ./cmd/swp08sim                                # simulator on :8910
-SODE_ROUTER=127.0.0.1:8910 go run ./cmd/sode         # server on :8080
+git clone https://github.com/sethdotfm/sode.git
+cd sode
+docker compose --profile sim up --build    # then open http://localhost:8080
 ```
 
-Sode serves plain HTTP, so put your own TLS proxy in front. Behind a proxy, set `trustedProxies` so history shows real client IPs.
+With Go, in two terminals:
 
-A main page or panel page that a device opened once also opens while Sode is down, and it connects when Sode comes back. This uses a service worker, which a browser runs only on a secure origin: `localhost`, or HTTPS through your TLS proxy. Over plain HTTP on a LAN address, a page opened before Sode is up shows the browser's own error page.
+```sh
+go run ./cmd/swp08sim                                # the simulator, on :8910
+SODE_ROUTER=127.0.0.1:8910 go run ./cmd/sode         # Sode, on :8080
+```
 
-## Configuration
+The Go commands have no setup wizard and keep changes in memory only.
 
-You change settings in the page, with the **Settings** button at the bottom. Sode stores them in `/data/config.yaml` and applies a save immediately. On first start, with no config file yet, Sode opens a setup wizard: name and colour, your Administrator user, the router and an Access preset. `SODE_*` variables such as `SODE_ROUTER` fill its fields. Finish writes the file, and after that the file wins. Any browser that opens Sode first can run the wizard. To stop that, set `SODE_SETUP_CODE` (or `sode -setup-code`): the wizard then asks for that code first.
+## Documentation
 
-A few process settings stay in the environment. They are `SODE_LISTEN` (`:8080`), `SODE_CONFIG` (`/data/config.yaml` in the image), `SODE_HISTORY` (`/data/history.jsonl`), `SODE_HISTORY_MB` (`128`), `SODE_COMMLOG` (`/data/sent.jsonl`), `SODE_COMMLOG_MB` (`64`), and `SODE_UPTIME` (`/data/uptime.jsonl`). `SODE_DEBUG=true` hex-dumps all SW-P-08 traffic. `SODE_SETTINGS_SAVES` (`/data/settings-saves.jsonl`) holds the Settings saves record. Sode keeps the event rows of the Communication Log (sign-ins, keys, exports) for 365 days in `/data/sent.events.jsonl`, beside `SODE_COMMLOG`.
+The manual is in Sode at `/manual/`, and in this repository in [web/manual](web/manual/). To read it with its layout, open `web/manual/index.html` from a checkout.
 
-The Icon library lives beside the config: `/data/icons.yaml` and the `/data/icons/` directory. To back it up or move it, copy both with `config.yaml`. To add many icons in one step, put SVG and PNG files in `/data/icons/drop-in/`. Sode adds them at start and when a Trusted user presses **Rescan**. See [docs/reference.md](docs/reference.md#icon-library-files).
+| You want to | Read |
+|---|---|
+| Set up Sode | [First setup](web/manual/setup.html) |
+| Take a route | [Take a route](web/manual/take.html), [Levels](web/manual/levels.html), [Keyboard](web/manual/keyboard.html) |
+| Undo a take | [History and Undo](web/manual/history.html) |
+| Save routes to fire again | [Presets](web/manual/presets.html) |
+| Make a page of buttons or a grid | [Buttons panels](web/manual/buttons-panels.html), [Grid panels](web/manual/grid-panels.html) |
+| Add people, PINs and limits | [Users and locks](web/manual/users.html) |
+| Add a second router | [Routers and tie lines](web/manual/routers.html) |
+| Find what is wrong | [Troubleshooting](web/manual/troubleshooting.html) |
+| Look up a variable, a config key, a file or a key | [docs/reference.md](docs/reference.md) |
+| Write an app that uses Sode | [docs/api.md](docs/api.md) |
+| Connect an AI assistant | [docs/mcp.md](docs/mcp.md) |
+| See what changed | [CHANGELOG.md](CHANGELOG.md) |
 
-If no Administrator knows their PIN, run `docker compose exec sode /sode -make-administrator "NAME" && docker compose restart sode`. It asks for a new PIN and makes that user an Administrator. See [docs/reference.md](docs/reference.md#no-administrator).
+If no Administrator knows their PIN, see [No Administrator](docs/reference.md#no-administrator).
 
-## More documentation
+## Status and security
 
-- The manual is in Sode at `/manual/`. Its pages are in [web/manual](web/manual/), and you can open `web/manual/index.html` from a checkout.
-- [docs/api.md](docs/api.md) is the guide to the API: keys, scopes, rights, endpoints, the stream and timeouts.
-- [docs/mcp.md](docs/mcp.md) tells you how to connect an AI assistant such as Claude, and what it can do.
-- [docs/reference.md](docs/reference.md) has the full settings table, the SW-P-08 protocol notes, and proxy and app-install notes. It also has details on levels, presets, History, filters, users and locks, profiles, monitoring, the Communication Log, the simulator and image tags.
-- [RELEASING.md](RELEASING.md) has the release steps, and [CHANGELOG.md](CHANGELOG.md) lists what changed in each release.
+Sode is a beta. Read the AI disclosure below, and try Sode on a non-critical router first.
+
+Sode is for a trusted network. Do not put it on the internet. [SECURITY.md](SECURITY.md) tells you what the locks guard, and how to report a problem in private.
 
 ## Development
 
@@ -85,7 +106,7 @@ go test ./...                                        # everything, Chrome checks
 node --test 'web/test/*.test.mjs'                    # browser-side tests
 ```
 
-The web UI is embedded, so restart after frontend edits. The simulator reads `SIM_*` variables to fake misbehaving routers. See `cmd/swp08sim`.
+The web UI is embedded, so restart after frontend edits. The simulator reads `SIM_*` variables to act as a faulty router ([Simulator](docs/reference.md#simulator)). [AGENTS.md](AGENTS.md) has the rules of the code.
 
 ## Releasing
 

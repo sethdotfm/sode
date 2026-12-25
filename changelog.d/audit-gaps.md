@@ -1,4 +1,5 @@
 - Added: A sign-in row in the Communication Log has the address of the browser. Only an Administrator sees it. When the address is that of a proxy that Trusted proxies does not name, the row says so.
+- Changed: Only an Administrator sees the address of a browser in the Communication Log. Other readers and API keys see "a browser", in old rows too. The addresses of routers and of API clients with a bad key still show.
 - Changed: The Communication Log keeps sign-ins, keys, saves, exports and its other event rows for 365 days. They have their own file, up to 64 MB. Router messages no longer push them out.
 - Added: When Sode drops Communication Log rows because the disk is too slow, the server log says how many, at most one time a minute.
 - Added: The AI badge shows on each Communication Log row that an assistant key caused. Before, the Settings saves rows and the router messages of an assistant had no badge. The CSV says "made with an assistant key" in the note.

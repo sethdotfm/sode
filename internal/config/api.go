@@ -281,8 +281,8 @@ func (r Rights) Clone() Rights {
 	return r
 }
 
-// PanelClientScopes: a panel's own API client starts with read, tally and take scopes,
-// never
+// PanelClientScopes: what a panel's own API client starts with. Never history: a panel undoes by its own route
+// (internal/app/panelundo.go).
 var PanelClientScopes = []string{ScopeNames, ScopeTally, ScopeProtected, ScopeStatus, ScopePresets, ScopeLayouts, ScopeTake, ScopePanels}
 
 // APIClient is a non-person actor. Its keys live in the key store, not here. Panel is the id of

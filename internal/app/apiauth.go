@@ -29,6 +29,20 @@ type authFail struct {
 	n     int
 	users []string // refusedTry only: the users of the tries with no row of their own
 	proxy bool     // refusedTry only: client.viaProxy
+	page  bool     // one or more came from a browser (add)
+}
+
+// add counts a call. Each browser names itself Mozilla, so a program that says something else is an API client.
+func (f *authFail) add(r *http.Request) {
+	f.n++
+	f.page = f.page || strings.Contains(r.UserAgent(), "Mozilla/")
+}
+
+// addressEvent is an `api` row by an address, for calls with no actor.
+func (a *App) addressEvent(ip, why, note string, f *authFail) {
+	e := event(kindAPI, why, ip, "refused")
+	e.Note, e.ClientAddr = redactKeys(note), !f.page
+	a.logEvent(e)
 }
 
 type rateWin struct {
@@ -104,31 +118,31 @@ func (a *App) apiAuth(w http.ResponseWriter, r *http.Request) (*apiCtx, bool) {
 	}
 	// Only unknown keys are guesses. A key that was real gets its own answer, even in a lockout, and never counts.
 	if expired || ended {
-		a.refuseEnded(w, ip, expired, now)
+		a.refuseEnded(w, r, ip, expired, now)
 		return nil, false
 	}
 	if wait := a.authWait(ip, now); wait > 0 {
-		a.authFailed(ip, now) // counted, so the row shows how hard the address kept trying
+		a.authFailed(r, ip, now) // counted, so the row shows how hard the address kept trying
 		apiRetry(w, wait, "too many failed attempts from this address; wait before trying again")
 		return nil, false
 	}
 	if forgot {
-		a.authFailed(ip, now)
+		a.authFailed(r, ip, now)
 		apiFail(w, http.StatusUnauthorized, "key_revoked", revokedText) // so a page that slept through it asks again
 		return nil, false
 	}
 	if !bearer {
-		a.authFailed(ip, now)
+		a.authFailed(r, ip, now)
 		apiFail(w, http.StatusUnauthorized, "invalid_key", "send your key as Authorization: Bearer <key>")
 		return nil, false
 	}
 	if cl == nil {
-		a.authFailed(ip, now)
+		a.authFailed(r, ip, now)
 		apiFail(w, http.StatusUnauthorized, "invalid_key", "this key is not valid")
 		return nil, false
 	}
 	if !keyNetworkOK(cfg, k.Owner, ip) {
-		a.refuseNetwork(w, ip, k.Owner.Name, now) // the key is valid, so this is not a failed attempt
+		a.refuseNetwork(w, r, ip, k.Owner.Name, now) // the key is valid, so this is not a failed attempt
 		return nil, false
 	}
 	cl.Actor.Via = via
@@ -279,7 +293,7 @@ func (a *App) authWait(ip string, now time.Time) time.Duration {
 }
 
 // flushAuthFails writes the row.
-func (a *App) authFailed(ip string, now time.Time) {
+func (a *App) authFailed(r *http.Request, ip string, now time.Time) {
 	s := &a.apiS
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -296,18 +310,17 @@ func (a *App) authFailed(ip string, now time.Time) {
 		f = &authFail{start: now}
 		s.fails[k] = f
 	}
-	f.n++
+	f.add(r)
 }
 
 // One `api` row per address per window, with the count. Never carries what was presented.
 func (a *App) writeAuthFail(ip string, f *authFail) {
-	a.apiEvent(Actor{Kind: actorAddress, Name: ip}, "authFailed", "refused",
-		fmt.Sprintf("%d failed %s in a minute", f.n, plural(f.n, "authentication", "authentications")), nil)
+	a.addressEvent(ip, "authFailed", fmt.Sprintf("%d failed %s in a minute", f.n, plural(f.n, "authentication", "authentications")), f)
 }
 
 // The answer is final, so the client stops. Its own count per address gives one `endedKeyUsed` row per window.
 // It stays out of the failed-key throttle, so a stale page does not lock out the others at its address.
-func (a *App) refuseEnded(w http.ResponseWriter, ip string, expired bool, now time.Time) {
+func (a *App) refuseEnded(w http.ResponseWriter, r *http.Request, ip string, expired bool, now time.Time) {
 	s := &a.apiS
 	s.mu.Lock()
 	if s.ended == nil {
@@ -326,7 +339,7 @@ func (a *App) refuseEnded(w http.ResponseWriter, ip string, expired bool, now ti
 		f = &authFail{start: now}
 		s.ended[k] = f
 	}
-	f.n++
+	f.add(r)
 	over, wait := f.n > apiEndedMax, apiWindow-now.Sub(f.start)
 	s.mu.Unlock()
 	switch {
@@ -342,8 +355,7 @@ func (a *App) refuseEnded(w http.ResponseWriter, ip string, expired bool, now ti
 const revokedText = "this key has ended (revoked, replaced, its session ended or its owner changed), so stop and get a new key"
 
 func (a *App) writeEndedUse(ip string, f *authFail) {
-	a.apiEvent(Actor{Kind: actorAddress, Name: ip}, "endedKeyUsed", "refused",
-		fmt.Sprintf("%d %s with a key that ended, in a minute", f.n, plural(f.n, "call", "calls")), nil)
+	a.addressEvent(ip, "endedKeyUsed", fmt.Sprintf("%d %s with a key that ended, in a minute", f.n, plural(f.n, "call", "calls")), f)
 }
 
 // Also forgets idle throttle state. periodic runs it; tests pass a later time.

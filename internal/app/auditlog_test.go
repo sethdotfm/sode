@@ -114,7 +114,7 @@ func TestManyRefusedSignInsRowHasTheAddress(t *testing.T) {
 	if !strings.Contains(e.Note, "3 more refused") || e.Addr != "10.0.0.1" || !e.AddrProxy {
 		t.Fatalf("row %+v", e)
 	}
-	if e := forReader([]logstore.Sent{e}, false)[0]; e.Addr != "" || e.AddrProxy || e.By != noAddrBy {
+	if e := forReader([]logstore.Sent{e}, false)[0]; e.Addr != "" || e.AddrProxy || e.By != aBrowser {
 		t.Fatalf("a Standard user's row %+v", e)
 	}
 }

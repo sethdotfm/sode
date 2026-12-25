@@ -45,6 +45,8 @@ type Sent struct {
 	// Sign-in rows only, and only for an Administrator (internal/app, forReader). AddrProxy: Addr is that of a proxy.
 	Addr      string `json:"addr,omitempty"`
 	AddrProxy bool   `json:"addrProxy,omitempty"`
+	// ClientAddr: By is the address of an API client, not of a browser, so each reader of the log gets it.
+	ClientAddr bool `json:"clientAddr,omitempty"`
 	// Settings saves rows only (savelog.go).
 	ID   int64         `json:"id,omitempty"`
 	Save *SettingsSave `json:"save,omitempty"`

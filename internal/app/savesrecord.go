@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"maps"
-	"net/netip"
 	"slices"
 	"strings"
 
@@ -303,23 +302,7 @@ func hiddenSection(id string) bool {
 	return !ok || !t.shown
 }
 
-// noAddrBy is By of a sign-in row for a reader who is not allowed to see the address that is there.
-const noAddrBy = "a browser"
-
-// signInBy: By of a sign-in row is an address when nobody was signed in, also in rows from before Addr. The older whys
-// are those of docs/persisted-names.md.
-func signInBy(e logstore.Sent) bool {
-	if e.Why != "userSignIn" && e.Why != "userUnlock" && e.Why != "unlock" {
-		return false
-	}
-	_, err := netip.ParseAddr(e.By)
-	return err == nil
-}
-
-// adminOnly: the row has something that forReader takes out.
-func adminOnly(e logstore.Sent) bool { return e.Save != nil || e.Addr != "" || signInBy(e) }
-
-// forReader: es without the values of Hidden sections and the addresses of sign-ins, unless the reader is an
+// forReader: es without the values of Hidden sections and the addresses of browsers (browseraddr.go), unless the reader is an
 // Administrator. Rows that need no change are shared.
 func forReader(es []logstore.Sent, admin bool) []logstore.Sent {
 	if admin {
@@ -333,10 +316,7 @@ func forReader(es []logstore.Sent, admin bool) []logstore.Sent {
 		if !cloned {
 			out, cloned = slices.Clone(es), true
 		}
-		out[i].Addr, out[i].AddrProxy = "", false
-		if signInBy(e) {
-			out[i].By = noAddrBy
-		}
+		out[i] = hideBrowsers(e)
 		if e.Save == nil {
 			continue
 		}

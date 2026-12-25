@@ -166,4 +166,4 @@ The owner decided on "From where" and "Retention" on 2026-12-24. The tests are i
 
 Not decided, so not built: tamper evidence, an export to syslog or stdout, and a row for changes on disk (65).
 
-Other rows still show an address to each reader of `/log`: a browser that connects or drops, and an action by a browser with nobody signed in. A reader can compare the time of a connect row with that of a sign-in row.
+The rule for the address of a sign-in holds for each row that names a browser: connects, actions with nobody signed in, step-ins, and the notes of panel pages. A reader who is not an Administrator gets "a browser" in its place, in old rows too. Otherwise the time of a connect row gives the address of the sign-in beside it. The tests are in `internal/app/browseraddr_test.go`.
