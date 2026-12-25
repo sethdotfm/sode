@@ -8,6 +8,8 @@ import { keyLabel, ariaKeys } from './keys.js';
 import { HOME_CHORD } from './homekeyrules.js';
 import { setOffline } from './windowstate.js';
 import { guardNext } from './pressguard.js';
+import { setTopic, downLink, PAGE } from './manuallink.js';
+import { PAGE_TOPICS } from './manualrules.js';
 
 // core.js's on() has no unsubscribe, so one subscription paints every bar's status. A page whose bar makes its own
 // status also gets the Lost link banner, #conn-down, and the offline window state. Home draws its own banner
@@ -23,7 +25,7 @@ function paintDown() {
   const box = $('conn-down');
   if (!box) return;
   const c = connState();
-  renderDown(box, c);
+  renderDown(box, c, downLink);
   setOffline(!!c.down);
 }
 
@@ -78,7 +80,17 @@ function paletteButton() {
   return n;
 }
 
-// The bar's buttons in display order: first, Panels (with panels), Palette, settings. first is false on Home, else the
+// The page of the manual about this page, in a new tab, so it needs no leave rule. Home has it in the Lock menu.
+function manualIcon() {
+  const n = iconLink('sode-bar__manual', 'book-open', 'Manual', '');
+  setTopic(n, PAGE_TOPICS[PAGE] || 'front');
+  n.target = '_blank';
+  n.rel = 'noopener';
+  n.setAttribute('aria-label', 'Manual (opens a new tab)');
+  return n;
+}
+
+// The bar's buttons in display order: first, Panels (with panels), Palette, settings, Manual (not on Home). first is false on Home, else the
 // Home link. settings is Home's own button, else a link (settings.js opens the view at #settings). leave is the
 // page's unsaved-edits rule (paneleditor.js); it guards only the links made here. own false leaves out Palette and Settings,
 // for a page that needs no sign-in (/panels/public).
@@ -92,6 +104,7 @@ export function barLinks({ panels = false, leave = null, first = null, settings 
     panels && link(panelsLink()),
     own && paletteButton(),
     own && (settings ?? link(iconLink('sode-bar__settings', 'settings', 'Settings', './#settings'))),
+    PAGE !== 'main' && manualIcon(),
   ].filter(Boolean);
 }
 

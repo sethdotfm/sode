@@ -92,6 +92,7 @@ const tabs = makeTabs(
 );
 const dlg = modal({
   titleId: 'users-title',
+  manual: 'users',
   title: 'Manage users',
   cls: 'sode__filters sode__users-dlg',
   body: [tabs.node, usersPanel, clientsTab.node, rightsPanel.node, err],

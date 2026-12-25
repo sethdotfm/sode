@@ -67,6 +67,8 @@ import { namePicker } from './namepick.js';
 import { listedUser } from './namepickrules.js';
 import { motionMs, moveBrand, fitBrand } from './lockbrand.js';
 import { tone } from './tones.js';
+import { manualLink, openManual, PAGE } from './manuallink.js';
+import { manualHref } from './manualrules.js';
 
 let heldUser = heldUserKept();
 const page = pageType(location.pathname);
@@ -225,10 +227,12 @@ function build() {
   letterFoot = el('div', 'sode-lock__foot', signOutBtn, signInAsBtn);
   letterFoot.hidden = true;
   // The pre-refresh Lock: no dialog box (lock.css). The foot is the column's last row, in flow, so it cannot land on the pad.
+  // At the foot, away from the keys. A panel page has none: a wall panel must not leave its page.
+  const help = PAGE === 'panel' ? null : manualLink('fixLocked', 'the Lock and PINs');
   root = el(
     'div',
     { class: 'bl-modal-backdrop sode-lock', ...dialogAttrs(), 'aria-label': 'Locked', hidden: true },
-    el('div', 'sode-lock__main', brand, modeLine, offlineLine, padBody, letterBody, letterFoot),
+    el('div', 'sode-lock__main', brand, modeLine, offlineLine, padBody, letterBody, letterFoot, help),
   );
   document.body.append(root);
   sayOffline();
@@ -241,7 +245,7 @@ function build() {
     stepIn: () => emit('stepInOpen'),
     stepOut,
     // A new tab: the page's boxes and unsaved edits stay.
-    manual: page === 'panel' ? null : () => window.open(new URL('manual/', document.baseURI), '_blank', 'noopener'),
+    manual: page === 'panel' ? null : () => openManual(manualHref('front')),
     home: page === 'main',
     stepped: steppedIn,
     stepOffered: stepOpen,
@@ -773,7 +777,7 @@ document.addEventListener(
       // from the page but left to the browser.
       e.stopImmediatePropagation();
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
-      if (e.key === 'Tab' || ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('button'))) return;
+      if (e.key === 'Tab' || ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('button, a'))) return;
       e.preventDefault();
       if (isLetter(e, letterLock.key) || (S.cfg?.confirmEnter && e.key === 'Enter')) dismissLocalLock();
       return;
@@ -794,7 +798,7 @@ document.addEventListener(
       }
       if (e.target === nameInput) return;
       const k = /^[0-9]$/.test(e.key) ? e.key : e.key === 'Backspace' ? 'back' : e.key === 'Escape' ? 'clear' : e.key === 'Enter' ? 'enter' : null;
-      if (k === 'enter' && e.target.closest?.('button')) return;
+      if (k === 'enter' && e.target.closest?.('button, a')) return;
       if (k) {
         e.preventDefault();
         e.stopPropagation();

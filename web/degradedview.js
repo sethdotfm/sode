@@ -6,6 +6,7 @@
 import { el, emit, icon, routerData } from './core.js';
 import { degradedNote } from './routerlinkrules.js';
 import { setTone } from './tones.js';
+import { fixLink } from './manuallink.js';
 
 // c is connState(). Redraw only when the words change, so a screen reader does not read the note again on each paint.
 export function renderDegraded(box, c) {
@@ -22,5 +23,6 @@ export function renderDegraded(box, c) {
     show.addEventListener('click', () => emit('routerListOpen'));
     kids.push(show);
   }
+  kids.push(fixLink('fixDegraded'));
   box.replaceChildren(...kids);
 }

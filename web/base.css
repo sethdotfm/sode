@@ -866,6 +866,23 @@
   margin-bottom: calc(var(--bl-space-3) * -2);
   min-height: var(--bl-target-min);
 }
+/* The Manual link of a dialog header (manuallink.js), at its end. Its press area adds no height to the header. */
+.sode-manual-link {
+  align-items: center;
+  display: inline-flex;
+  flex: none;
+  margin-block: calc(var(--bl-space-3) * -1);
+  margin-inline-start: auto;
+  min-height: var(--bl-target-min);
+}
+/* How to fix this, beside the text of a banner or an alert. */
+.sode-fix-link {
+  flex: none;
+  white-space: nowrap;
+}
+.sode__down-title > .sode-fix-link {
+  margin-inline-start: auto;
+}
 .sode__topic {
   margin: 0;
 }

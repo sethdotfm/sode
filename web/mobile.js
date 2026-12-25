@@ -30,6 +30,7 @@ import { paintServer, paintRouters } from './connview.js';
 import { barMark } from './routerlinkrules.js';
 import { statusInfo } from './statusinfo.js';
 import { renderDegraded } from './degradedview.js';
+import { downLink } from './manuallink.js';
 import { resultNode, patchPlan, rightsOff, lastTake, nextTake, armedAdd, boxPatch, lastChip, lastButton } from './plans.js';
 import { layout, onLayout } from './layout.js';
 import { kbdUp } from './keyboard.js';
@@ -106,7 +107,7 @@ function renderConn() {
   $('m-rt-addr').textContent = label;
   $('m-rt-addr').title = label;
   $('m-rt-addr').classList.toggle('sode__conn-addr--name', isName);
-  renderDown($('m-down'), c);
+  renderDown($('m-down'), c, downLink);
   renderDegraded($('m-degraded'), c);
   syncGo();
 }

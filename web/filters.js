@@ -38,6 +38,7 @@ import { replaceBox } from './filterreplace.js';
 import { inboxUser } from './inbox.js';
 import { sendCopy } from './sendcopy.js';
 import { focusBox } from './dialogkeys.js';
+import { headerLink } from './manuallink.js';
 import { guardNext } from './pressguard.js';
 
 const SCOPE_GROUPS = scopeIds(true).map((id) => [id, scopeLabel(id)]);
@@ -177,6 +178,7 @@ function renderButtons() {
 }
 
 let back = null;
+headerLink('filters-title', 'filters');
 const filtersOpen = () => !root.hidden;
 
 export function openFilters() {

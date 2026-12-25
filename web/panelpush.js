@@ -226,6 +226,7 @@ export function openPush(panel, ctx) {
   const q = question({
     back: opener,
     titleId: 'push-title',
+    manual: 'panels',
     title: `Push ${panel.name}`,
     cls: 'bl-modal--md sode-ov__share',
     body: [tabs.node, ...items.map((i) => i.panel)],
