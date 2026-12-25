@@ -72,6 +72,7 @@ resetAssistant();
 
 const dlg = modal({
   titleId: 'mykeys-title',
+  manual: 'apiKeys',
   title: 'My API keys',
   cls: 'bl-modal--md sode__filters sode__keys-dlg',
   barRoom: true,

@@ -26,6 +26,7 @@ export function pageUi() {
     ends: $('panel-ends'),
     offline: $('panel-offline'),
     offlineDetail: $('panel-offline-detail'),
+    offlineHelp: $('panel-offline-help'),
     full: $('panel-full'),
     screen: $('panel-screen'),
     kiosk: $('panel-kiosk'),

@@ -35,6 +35,7 @@ import { showApprovalCards } from './approvalcards.js';
 import './palette.js';
 import './homekey.js';
 import './themekey.js';
+import './manualkey.js';
 import { bigScrollAll } from './bigscroll.js';
 import { pullToLoad } from './widgets.js';
 import { aiBadge } from './aibadge.js';

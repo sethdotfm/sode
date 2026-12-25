@@ -74,7 +74,7 @@ export function shiftEnterDoes(row) {
 export function footKeys(item, { query = '', path = [], why = false, pinned = false } = {}) {
   const keys = [['↑↓', 'move']];
   if (why) return [['Esc', 'back']];
-  if (item?.type === 'cat') keys.push(['Enter', 'open']);
+  if (item?.type === 'cat' || item?.type === 'manual') keys.push(['Enter', 'open']);
   else if (item?.type === 'hidden' && item.act) keys.push(['Enter', item.act === 'signIn' ? 'sign in' : 'step in']);
   else if (item?.type === 'row') {
     const row = item.row;

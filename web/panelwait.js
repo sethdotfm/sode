@@ -3,14 +3,27 @@
 import { offlineOf } from './panelrules.js';
 import { limitFetch, READ_LIMIT_MS } from './fetchlimit.js';
 import { setOffline } from './windowstate.js';
+import { fixLink, keptOffline } from './manuallink.js';
 
 const WAIT_MS = 2000;
+// The cover can come under a finger that taps the cells, so its link does nothing for longer than others.
+const COVER_GUARD_MS = 1000;
+
+function paintHelp(ui, o) {
+  if (!ui.offlineHelp) return;
+  const was = ui.offlineHelp.firstElementChild;
+  if (o && !was) {
+    ui.offlineHelp.append(fixLink('fixPanelOffline', '', COVER_GUARD_MS));
+  } else if (!o) was?.remove();
+  ui.offlineHelp.hidden = !o || (o.server && !keptOffline());
+}
 
 // o: offlineOf's words, or null for online. The kit's scrim covers the grid so nobody mistakes a stale grid for a working one.
 export function paintOffline(ui, o) {
   ui.main.classList.toggle('sode-panels--offline', !!o);
   ui.offline.hidden = !o;
   if (o) ui.offlineDetail.textContent = o.detail;
+  paintHelp(ui, o);
   setOffline(!!o);
 }
 
