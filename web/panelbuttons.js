@@ -89,7 +89,19 @@ export function buttonsBody(ctx, first) {
   const render = () => {
     const now = Date.now();
     st = expireQueue(st, now, ctx.ready());
-    paintGrid(grid, { st, env, names, now, down, panelName: panel.name, instance: ctx.instance(), pages: pagesOf(panel), wrap: wrapOf(panel), undo: undoNext });
+    paintGrid(grid, {
+      st,
+      env,
+      names,
+      now,
+      down,
+      panelName: panel.name,
+      instance: ctx.instance(),
+      noName: !embedded && !ctx.instance(),
+      pages: pagesOf(panel),
+      wrap: wrapOf(panel),
+      undo: undoNext,
+    });
     const err = errorOf(st, now);
     const undone = err ? null : undoneOf(st, now);
     const ask = !err && !st.busy && tieAsk?.key === tieKey(st) ? tieAskText(tieAsk.plan) : '';

@@ -99,7 +99,7 @@ func (a *App) serveSetupRestore(w http.ResponseWriter, r *http.Request) {
 		a.cfgMu.Lock()
 		defer a.cfgMu.Unlock()
 		return held()
-	}, a.upload(w, r))
+	}, a.uploadNewest(w, r))
 	defer done()
 	if !ok {
 		return

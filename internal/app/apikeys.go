@@ -164,8 +164,11 @@ type keyStore struct {
 	dirty    bool
 	failed   bool // the last write failed: the files are behind
 	lastW    time.Time
-	endSeq   uint64 // bumped under mu when endedAt changes
-	endWrote uint64 // last endSeq written (under fileMu)
+	endSeq   uint64          // bumped under mu when endedAt changes
+	endWrote uint64          // last endSeq written (under fileMu)
+	owes     bool            // the last write failed, and an ended key has no mark either: a restart brings it back
+	stored   map[string]bool // the hashes that keys.json has (under fileMu)
+	marks    *endMarks       // nil = memory only
 	damaged  damagedFiles
 }
 
@@ -177,6 +180,8 @@ func loadKeys(cfgPath string) *keyStore {
 		return s
 	}
 	s.path = filepath.Join(filepath.Dir(cfgPath), "keys.json")
+	var marked map[string]bool
+	s.marks, marked = loadEndMarks(filepath.Join(filepath.Dir(cfgPath), "keys-ended.marks"), &s.damaged)
 	if _, ok := s.damaged.read(s.path, "api", "keys", func(b []byte) error { return json.Unmarshal(b, &s.recs) }); !ok {
 		s.recs = nil
 	}
@@ -188,9 +193,26 @@ func loadKeys(cfgPath string) *keyStore {
 	s.endWrote = s.endSeq
 	// A key that ended while keys.json could not be written.
 	n := len(s.recs)
-	s.recs = slices.DeleteFunc(s.recs, func(r keyRec) bool { _, gone := s.ended[r.Hash]; return gone })
+	s.stored = hashesOf(s.recs)
+	s.marks.keep(s.stored)
+	s.recs = slices.DeleteFunc(s.recs, func(r keyRec) bool {
+		if marked[r.Hash] {
+			s.endRecMu(r, time.Now())
+			return true
+		}
+		_, gone := s.ended[r.Hash]
+		return gone
+	})
 	s.dirty = len(s.recs) < n
 	return s
+}
+
+func hashesOf(recs []keyRec) map[string]bool {
+	out := make(map[string]bool, len(recs))
+	for _, r := range recs {
+		out[r.Hash] = true
+	}
+	return out
 }
 
 func (s *keyStore) endedPath() string { return filepath.Join(filepath.Dir(s.path), "keys-ended.json") }
@@ -238,7 +260,8 @@ func (s *keyStore) endedAs(secret string) (expired, ended bool) {
 
 // save writes both files. The snapshot is made under mu and written outside it, so a slow disk blocks no lookup. fileMu
 // comes first, so each write has the newest state and an error is about that state. After a failed write, retry (or
-// the next save) writes again. The ended keys go first: loadKeys drops a key that they name.
+// the next save) writes again. The ended keys go first: loadKeys drops a key that they name. When keys.json cannot be
+// written, each key that ended gets a mark, and owes says if one has none.
 func (s *keyStore) save() error {
 	if s.path == "" {
 		return nil
@@ -247,12 +270,13 @@ func (s *keyStore) save() error {
 	defer s.fileMu.Unlock()
 	s.mu.Lock()
 	b, _ := json.Marshal(s.recs)
+	live := hashesOf(s.recs)
 	var eb []byte
 	es := s.endSeq
 	if es != s.endWrote {
 		eb, _ = json.Marshal(s.endedAt)
 	}
-	s.dirty, s.failed, s.lastW = false, false, time.Now()
+	s.dirty, s.failed, s.owes, s.lastW = false, false, false, time.Now()
 	s.mu.Unlock()
 	var eerr error
 	if eb != nil {
@@ -262,16 +286,48 @@ func (s *keyStore) save() error {
 			s.endWrote = es
 		}
 	}
-	err := config.AtomicWrite(s.path, b)
+	err, owes := config.AtomicWrite(s.path, b), false
 	if err != nil {
 		log.Printf("api: keys not saved to %s: %v", s.path, err)
+		owes = s.markEnds(live) != nil
+	} else {
+		s.stored = live
+		s.marks.saved()
 	}
 	if err = errors.Join(eerr, err); err != nil {
 		s.mu.Lock()
-		s.dirty, s.failed = true, true
+		s.dirty, s.failed, s.owes = true, true, owes
 		s.mu.Unlock()
 	}
 	return err
+}
+
+// markEnds marks each key that keys.json has and live has not. Caller holds fileMu.
+func (s *keyStore) markEnds(live map[string]bool) error {
+	var gone []string
+	for h := range s.stored {
+		if !live[h] {
+			gone = append(gone, h)
+		}
+	}
+	err := s.marks.add(gone)
+	if err != nil {
+		log.Printf("api: ended keys not marked in %s: %v", s.marks.path, err)
+	}
+	return err
+}
+
+// saveEnd is save for an end. nil: a restart does not bring the key back.
+func (s *keyStore) saveEnd() error {
+	if s.save() == nil {
+		return nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.owes {
+		return errEndNotSaved
+	}
+	return nil
 }
 
 // How long retry waits after a failed write.
@@ -452,7 +508,7 @@ func (s *keyStore) dropWhere(gone func(keyRec) bool) []apiKey {
 	return out
 }
 
-// errEndNotSaved: the keys ended in memory, but the files still have them. retry writes them later.
+// errEndNotSaved: the keys ended in memory, but the files still have them and no mark. retry writes them later.
 var errEndNotSaved = errors.New("the key does not work now, but Sode could not save the change. The key can work again after a restart. Sode tries to save again every 10 seconds. Check the disk of the server")
 
 // dropSaved is dropWhere for a person who ends keys. It gives errEndNotSaved when the files do not have the change.
@@ -471,8 +527,8 @@ func (s *keyStore) dropSaved(gone func(keyRec) bool) ([]apiKey, error) {
 	})
 	write := len(out) > 0 || s.failed
 	s.mu.Unlock()
-	if write && s.save() != nil {
-		return out, errEndNotSaved
+	if write {
+		return out, s.saveEnd()
 	}
 	return out, nil
 }

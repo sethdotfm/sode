@@ -1,0 +1,1 @@
+- Changed: The key of a panel reads only the Icon library icons and the Default artwork that its panel shows.

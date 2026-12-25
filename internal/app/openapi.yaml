@@ -994,7 +994,8 @@ paths:
       summary: Default artwork
       description: |
         Scope `panels`. One shared set for everyone. A key whose Visibility is Hidden sees only the
-        defaults of items inside its Rights (a Preset only when the whole preset is).
+        defaults of items inside its Rights (a Preset only when the whole preset is). A panel's key
+        gets only the defaults of the items that its panel shows.
       responses:
         "200":
           description: Defaults
@@ -1093,7 +1094,7 @@ paths:
       summary: The Icon library
       description: |
         Scope `panels`. One install-wide set of SVG and PNG icons that any cell's Icon A can name as
-        `lib:<id>`.
+        `lib:<id>`. A panel's key gets only the icons that its panel draws.
       responses:
         "200":
           description: Icons
@@ -1204,6 +1205,7 @@ paths:
       description: |
         Scope `panels`. Served with the same headers as a panel's artwork. 404 `not_found` for an id
         the library does not hold; a cell naming it draws no Icon A.
+        A panel's key also gets 404 for an icon that its panel does not draw.
       responses:
         "200":
           description: The icon, in its stored type
@@ -1436,6 +1438,12 @@ paths:
         other value needs a user's key and must be within the caller's own rights (403
         `user_required`, `administrator_only`). If Sode refuses it, the panel stays as it was.
         Only an Administrator widens a client past its creator, in Settings.
+
+        An assistant key keeps or narrows who can open the panel, else 403 `assistant_key_refused`
+        and the panel stays as it was. This applies to `acts` (in the order `session`, `api`, `both`,
+        `public`), `share`, `hideFromDirectory` and `settings.kiosk`. A panel with allowed networks
+        cannot change to `session`, since the networks go with the client. The same answer comes from
+        a Push, a Checkpoint set push and a checkpoint restore that turn `settings.kiosk` off.
 
         A body with `cells` and no `pages` changes only Page 1's cells and keeps the other Pages.
 
@@ -1967,6 +1975,8 @@ paths:
         are stored masked and canonical, at most 16. An empty list lifts the limit. A request with
         the panel's key from an address outside the list is 403 `network_not_allowed`.
         The setting does not touch the key, and is not checked against the caller's own address.
+        An assistant key can set a first list, or one whose entries are each inside an entry of the
+        stored list. Else it gets 403 `assistant_key_refused`.
       requestBody:
         required: true
         content:

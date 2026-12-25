@@ -184,6 +184,7 @@ func (a *App) setupClaim(c *client, take bool, code string) error {
 		return errSetupElsewhere
 	}
 	a.setup.owner, a.setup.key = c, ""
+	a.restoring.Swap(nil).end()
 	a.setupDropLocked()
 	a.reply(was, struct {
 		T string `json:"t"`
@@ -199,6 +200,7 @@ func (a *App) setupLeft(c *client) {
 		return
 	}
 	a.setup.owner, a.setup.key = nil, ""
+	a.restoring.Swap(nil).end()
 	if !a.setupPending() {
 		return
 	}
@@ -287,6 +289,7 @@ func (a *App) setupFinish(c *client, s setupReq) (config.User, error) {
 		return config.User{}, err
 	}
 	a.setup = setupHold{}
+	a.restoring.Swap(nil).end()
 	after := a.r().cfg
 	a.recordSetup(c, was, after, u.ID)
 	first := a.firstUnit()
