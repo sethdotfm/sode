@@ -49,7 +49,8 @@ type App struct {
 	sent    *logstore.SentLog
 	txq     chan swp08.TxEvent
 	evq     chan logstore.Sent
-	txLost  atomic.Int64 // events dropped because txq or evq was full, or not saved
+	txLost  atomic.Int64 // rows dropped because txq or evq was full, or not saved: the log page's count
+	txFull  atomic.Int64 // the part of txLost that a full queue dropped, for tellDrops
 	saves   *logstore.SaveLog
 	cfgPath string
 	rt      atomic.Pointer[runtime]
@@ -273,6 +274,7 @@ func New(cfg config.Config, cfgPath string, hist *logstore.History, sent *logsto
 		}
 		a.damaged = append(a.damaged, d.probs...)
 	}
+	a.damaged = append(a.damaged, sent.Damaged()...)
 	// From here on Sode can write the stores.
 	a.tokens.prune(cfg)
 	a.rescanIcons(sodeActor)
@@ -326,6 +328,8 @@ func (a *App) Run(ctx context.Context) {
 	a.mu.Unlock()
 	wg.Add(1)
 	go func() { defer wg.Done(); a.logSent(link) }()
+	wg.Add(1)
+	go func() { defer wg.Done(); a.tellDrops(link, time.Second, time.Minute) }()
 	var stopAt time.Time
 	defer func() {
 		cut()

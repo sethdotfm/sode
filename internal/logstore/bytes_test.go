@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -71,6 +72,15 @@ func TestCommLogFileBytes(t *testing.T) {
 	want := `{"seq":0,"time":"2026-03-04T05:06:07Z","kind":"connect","cmd":130,"level":1,"wire":0,"dst":7,"dstName":"MON 8","src":3,"srcName":"CAM 4","by":"10.0.0.9","why":"take","tries":2,"result":"ack","err":"slow","hex":"10 02","note":"n","ackMs":12.5,"router":"r1","routerTitle":"Ultrix"}` + "\n"
 	if got := readFile(t, path); got != want {
 		t.Fatalf("Communication Log line\n got %s\nwant %s", got, want)
+	}
+	ev := Sent{Time: e.Time, Kind: "command", Cmd: -1, Wire: -1, Dst: -1, Src: -1, By: "Ana", Why: "userSignIn", Result: "ok",
+		Addr: "10.0.0.9", AddrProxy: true}
+	if err := l.Append(&ev); err != nil {
+		t.Fatal(err)
+	}
+	want = `{"seq":1,"time":"2026-03-04T05:06:07Z","kind":"command","cmd":-1,"level":0,"wire":-1,"dst":-1,"src":-1,"by":"Ana","why":"userSignIn","tries":0,"result":"ok","hex":"","addr":"10.0.0.9","addrProxy":true}` + "\n"
+	if got := readFile(t, strings.TrimSuffix(path, ".jsonl")+".events.jsonl"); got != want {
+		t.Fatalf("event row line\n got %s\nwant %s", got, want)
 	}
 }
 

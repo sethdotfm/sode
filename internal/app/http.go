@@ -25,6 +25,8 @@ type client struct {
 	ip   string
 	send chan []byte
 
+	viaProxy bool // proxyAddr of the upgrade request
+
 	// secure: the upgrade request came through a trusted proxy marked HTTPS (ADR 0005).
 	secure bool
 
@@ -200,6 +202,18 @@ func clientIP(r *http.Request, trusted []netip.Prefix) string {
 	return host
 }
 
+// proxyAddr: ip, from clientIP, is the address of a proxy and not of the browser. Either the proxy is trusted and did not
+// say who is behind it, or the request came with the headers of a proxy that trustedProxies does not name. A browser can
+// send these headers too, so this is a remark and never a check. A proxy that sends none of them shows as a browser.
+func proxyAddr(r *http.Request, trusted []netip.Prefix, ip string) bool {
+	host, ok := trustedPeer(r, trusted)
+	if ok {
+		return ip == host
+	}
+	return slices.ContainsFunc([]string{"X-Forwarded-For", "X-Real-IP", "Forwarded", "X-Forwarded-Proto", "X-Forwarded-Host", "Via"},
+		func(h string) bool { return r.Header.Get(h) != "" })
+}
+
 // wsHeartbeat: browsers cannot see ping frames, so a silently dropped socket would stay
 // OPEN on the page. A var so tests can shorten it.
 var wsHeartbeat = 5 * time.Second
@@ -250,7 +264,7 @@ func (a *App) serveWS(w http.ResponseWriter, r *http.Request) {
 	defer conn.CloseNow()
 	conn.SetReadLimit(wsReadLimit)
 
-	c := &client{ip: ip, secure: secureRequest(r, a.r().proxies), send: make(chan []byte, 256)}
+	c := &client{ip: ip, viaProxy: proxyAddr(r, a.r().proxies, ip), secure: secureRequest(r, a.r().proxies), send: make(chan []byte, 256)}
 	if r.Header.Get("X-Forwarded-For") != "" && len(a.r().proxies) == 0 {
 		a.xffWarn.Do(func() {
 			log.Printf("ws: behind a proxy but trustedProxies is empty; set it to the proxy's address so history shows real client IPs")

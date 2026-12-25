@@ -36,8 +36,38 @@ func (a *App) onTx(e swp08.TxEvent) {
 	select {
 	case a.txq <- e:
 	default:
-		if a.txLost.Add(1) == 1 {
-			log.Printf("sent log: queue full, dropping entries")
+		a.queueFull()
+	}
+}
+
+// queueFull runs under App.mu too, so it prints nothing: the server's log can be on the disk that does not answer.
+func (a *App) queueFull() {
+	a.txLost.Add(1)
+	a.txFull.Add(1)
+}
+
+// tellDrops prints how many rows a full queue dropped: the first time at the next look, then one line in each every.
+// It has its own goroutine, since logSent is the one that waits for the disk.
+func (a *App) tellDrops(ctx context.Context, look, every time.Duration) {
+	t := time.NewTicker(look)
+	defer t.Stop()
+	var told int64
+	var last time.Time
+	tell := func() {
+		if n := a.txFull.Load() - told; n > 0 {
+			log.Printf("sent log: the queue was full, so %d %s not in the Communication Log", n, plural(int(n), "row is", "rows are"))
+			told, last = told+n, time.Now()
+		}
+	}
+	for {
+		select {
+		case <-ctx.Done():
+			tell()
+			return
+		case <-t.C:
+			if last.IsZero() || time.Since(last) >= every {
+				tell()
+			}
 		}
 	}
 }
@@ -48,7 +78,7 @@ func (a *App) logEvent(e logstore.Sent) {
 	select {
 	case a.evq <- e:
 	default:
-		a.txLost.Add(1)
+		a.queueFull()
 	}
 }
 
@@ -180,16 +210,16 @@ func (a *App) describe(ev swp08.TxEvent) logstore.Sent {
 	return e
 }
 
-// Caller holds mu. Settings saves rows go out in two forms, by the reader's Role.
+// Caller holds mu. Rows with something for an Administrator only go out in two forms, by the reader's Role.
 func (a *App) broadcastSent(es []logstore.Sent) {
-	hasSaves := slices.ContainsFunc(es, func(e logstore.Sent) bool { return e.Save != nil })
+	split := slices.ContainsFunc(es, adminOnly)
 	var forms [2][]byte // by admin: 1 for an Administrator reader
 	for c := range a.clients {
 		if !c.sent {
 			continue
 		}
 		admin := 0
-		if !hasSaves || a.roleMu(c) == config.RoleAdministrator {
+		if !split || a.roleMu(c) == config.RoleAdministrator {
 			admin = 1
 		}
 		if forms[admin] == nil {

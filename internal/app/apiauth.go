@@ -28,6 +28,7 @@ type authFail struct {
 	start time.Time
 	n     int
 	users []string // refusedTry only: the users of the tries with no row of their own
+	proxy bool     // refusedTry only: client.viaProxy
 }
 
 type rateWin struct {
