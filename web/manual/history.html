@@ -67,24 +67,65 @@
 </nav>
 <main class="sode-manual__text" id="manual-text">
 <h1>History and Undo</h1>
-<p>History lists each take for all browsers. It also lists changes from panels and other apps, with the name <strong>External</strong>.</p>
+<p>History lists each take from all browsers. It also lists changes that other panels and apps make.</p>
 <figure>
 <a href="img/history.webp"><img src="img/history.webp" width="1280" height="800" alt="The History list with a Group, single routes and an Undone take" loading="lazy"></a>
 <figcaption class="bl-hint">History, with a Group open.</figcaption>
 </figure>
+<h2 id="rows">What a row shows</h2>
+<div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="Status table">
+<table class="bl-table">
+<thead><tr><th scope="col">Status</th><th scope="col">Meaning</th></tr></thead>
+<tbody>
+<tr><td>OK</td><td>The router confirmed the change.</td></tr>
+<tr><td>Failed</td><td>The router did not confirm it. The row gives the reason.</td></tr>
+<tr><td>1/2 failed</td><td>One route of two in the Group failed.</td></tr>
+<tr><td>Resolved</td><td>The take failed, and then a Retry worked.</td></tr>
+<tr><td>External</td><td>A different panel or app made the change, not Sode.</td></tr>
+<tr><td>Found</td><td>Sode found the change after it had no link to the router. The time is when Sode found it.</td></tr>
+<tr><td>Undone</td><td>An Undo put the earlier source back.</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li>Open <strong>Before</strong> to see the source that the destination had.</li>
+<li>Open the number of a Group to see each route.</li>
+<li>Press a source or a destination in a row to put it in its box.</li>
+<li>If the router confirms a Failed route late, the row changes to OK.</li>
+</ul>
 <h2 id="undo">Undo</h2>
 <ul>
-<li>Press <kbd>Ctrl+z</kbd> to undo the last take from this browser. Press it again to go one take further back.</li>
-<li>To undo a different take, press <strong>Undo</strong> in its row. A take with many routes is a Group and has <strong>Undo all</strong>.</li>
+<li>Press <kbd>Ctrl+z</kbd> to undo the last take from this browser tab. Press it again to go one take further back.</li>
+<li>To undo a different take, press <strong>Undo</strong> in its row. A Group has <strong>Undo all</strong>.</li>
+<li>On a phone, swipe the row to the left and press <strong>Undo</strong>.</li>
 </ul>
-<p>Undo gives each destination the source that it had before the take. It opens a Confirm, as a take does. <kbd>Ctrl+Shift+z</kbd> is Redo.</p>
-<p>You can also undo an External.</p>
+<p>Undo gives each destination the source that it had before the take. It opens a Confirm, as a take does. You can also undo an External.</p>
+<p>If a different person changed the destination after your take, the Confirm tells you. The Undo then replaces their source.</p>
+<h2 id="redo">Redo</h2>
+<p><kbd>Ctrl+Shift+z</kbd> takes again what <kbd>Ctrl+z</kbd> undid. A new take ends that list. For a different row, open the menu with three dots and press <strong>Redo</strong>. On a phone, swipe the row to the right and press <strong>Redo</strong>.</p>
 <h2 id="failed">Failed takes</h2>
-<p>A Failed row is red. <strong>Retry</strong> makes a new plan with only the destinations that failed. When the Retry works, the row says Resolved.</p>
+<ol>
+<li>Read the reason in the row, such as <strong>still on CAM 2</strong> or <strong>no answer</strong>.</li>
+<li>Press <strong>Retry</strong>. The Confirm shows only the destinations that failed.</li>
+<li>Confirm. When the Retry works, the first row says Resolved.</li>
+</ol>
+<h2 id="put-back">Put back a tie line</h2>
+<p>A take across routers changes a <a href="take.html#tie-lines">tie line</a> first and the destination last. If the last step fails, the tie line keeps the new source. The row then says that the tie line changed.</p>
+<ul>
+<li><strong>Put TIE 1 back</strong> gives the tie line its earlier source. It shows only while the tie line still carries what the take set.</li>
+<li>Undo of a take that worked does not change the tie line. When it is necessary, the Confirm offers to put the tie line back too. That is off until you select it.</li>
+</ul>
+<h2 id="external">Changes that follow a take</h2>
+<p>Some routers change other destinations by themselves after a take. Sode shows these as <strong>External follow</strong> under the take. The Undo of that take can undo them too: select the box in the Confirm or press <kbd>Space</kbd>.</p>
 <h2 id="stacked">Stacked rows</h2>
-<p>When one destination gets many quick changes, History shows them in one row. Open the row to see each change. The time is 30 seconds, and you can change it in Settings &gt; Preferences &gt; This browser.</p>
+<p>When one destination gets many quick changes, History shows them in one row. Open the row to see each change.</p>
+<ul>
+<li><strong>Undo 2</strong> goes back to the source before the first of the two changes.</li>
+<li><strong>Restore</strong> on one change goes back to that source.</li>
+</ul>
+<p>The time between changes is 30 seconds. To change it, use <strong>Stack quick changes in History</strong> in Settings &gt; Preferences &gt; This browser.</p>
 <h2 id="filters">Filters</h2>
-<p>Type in the Source or Destination filter above the list, or press <strong>Filters</strong> to make a filter set with a name.</p>
+<p>Type in the source or destination filter above the list. To keep a filter with a name, press <strong>Filters</strong> and make a filter set. More than one set can be on at a time.</p>
 <div class="sode-manual__table bl-scroll" tabindex="0" role="region" aria-label="You type table">
 <table class="bl-table">
 <thead><tr><th scope="col">You type</th><th scope="col">You see</th></tr></thead>
@@ -94,18 +135,26 @@
 <tr><td><code>PIP</code></td><td>Names that contain PIP</td></tr>
 <tr><td><code>"CAM 1"</code></td><td>CAM 1, and not CAM 10</td></tr>
 <tr><td><code>!PIP</code></td><td>All but the names that contain PIP</td></tr>
+<tr><td><code>1-50, PIP</code></td><td>One or the other</td></tr>
 </tbody>
 </table>
 </div>
-<p>With two or more routers, a number needs a router: pick it in <strong>Router for number terms</strong> in the Filters dialog. The <a href="https://github.com/sethdotfm/sode/blob/main/docs/reference.md#search-and-filters">reference</a> has the full list. A Trusted user can hide a destination from History for everyone, in Settings &gt; Look and feel &gt; History. Sode still records it.</p>
+<p>With two or more routers, a number needs a router: choose it in <strong>Router for number terms</strong> in the Filters dialog. The <a href="https://github.com/sethdotfm/sode/blob/main/docs/reference.md#search-and-filters">reference</a> has the full list.</p>
+<h2 id="hide">Hide destinations</h2>
+<p>A Trusted user can hide a destination from History for everyone, in Settings &gt; Look and feel &gt; <strong>History</strong>. Sode still records it.</p>
 </main>
 <nav class="sode-manual__toc" aria-label="On this page">
 <p class="bl-label">On this page</p>
 <ul>
+<li><a href="#rows">What a row shows</a></li>
 <li><a href="#undo">Undo</a></li>
+<li><a href="#redo">Redo</a></li>
 <li><a href="#failed">Failed takes</a></li>
+<li><a href="#put-back">Put back a tie line</a></li>
+<li><a href="#external">Changes that follow a take</a></li>
 <li><a href="#stacked">Stacked rows</a></li>
 <li><a href="#filters">Filters</a></li>
+<li><a href="#hide">Hide destinations</a></li>
 </ul>
 </nav>
 </div>
