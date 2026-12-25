@@ -1,22 +1,33 @@
 package app
 
 import (
+	"bytes"
 	"fmt"
+	"image"
+	"image/color"
+	"image/draw"
+	imgpng "image/png"
 	"strings"
 	"testing"
 
 	"github.com/sethdotfm/sode/internal/config"
 )
 
-// A panel page with the panel's own key, long or Public, draws each kind of artwork: its own image, an Icon library
-// icon and a Default artwork image. It also draws an icon that a person adds while the page is open.
+// A panel page with the panel's own key, long or Public, draws each kind of artwork. It also draws an icon that a
+// person adds while the page is open.
 func TestChromePanelKeyDrawsItsArt(t *testing.T) {
 	b := startBrowser(t)
 	a := simApp(t, startSim(t), func(c *config.Config) { c.Users[0].Role = config.RoleTrusted })
 	srv := seamServer(t, a)
 	ana := userKey(t, a, "Ana")
 	waitNamesAndTally(t, a, ana)
-	png := b64(t, tinyPNG)
+	pic := image.NewNRGBA(image.Rect(0, 0, 64, 64))
+	draw.Draw(pic, pic.Bounds(), image.NewUniform(color.NRGBA{200, 40, 40, 255}), image.Point{}, draw.Src)
+	var buf bytes.Buffer
+	if err := imgpng.Encode(&buf, pic); err != nil {
+		t.Fatal(err)
+	}
+	png := buf.Bytes()
 	icon := func(name string) string {
 		return "lib:" + apiBody(t, apiSend(a, "POST", "/api/v1/icon-library", ana, iconUpload(name, png, "")))["id"].(string)
 	}
@@ -31,7 +42,7 @@ func TestChromePanelKeyDrawsItsArt(t *testing.T) {
 	put(3, ArtDefault{Art: icon("Default")}, nil)
 
 	drawn := func(img string) string {
-		return `(() => { const i = ` + img + `; return !!i && !i.hidden && i.complete && i.naturalWidth > 0 && i.src.startsWith('blob:'); })()`
+		return `(() => { const i = ` + img + `; return !!i && !i.hidden && i.complete && i.naturalWidth === 64 && i.src.startsWith('blob:'); })()`
 	}
 	open := func(id, acts, title string) {
 		t.Helper()
