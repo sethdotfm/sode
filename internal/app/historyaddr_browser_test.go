@@ -22,6 +22,7 @@ func TestChromeHistoryAddressFollowsSignIn(t *testing.T) {
 	all := func(text string) string {
 		return `(() => { const r = ` + rows + `; return r.length >= 10 && r.every((n) => n.textContent.includes('` + text + `')); })()`
 	}
+	b.call("Emulation.setDeviceMetricsOverride", map[string]any{"width": 1280, "height": 1300, "deviceScaleFactor": 1, "mobile": false})
 	b.open(srv.URL + "/")
 	b.waitFor("a Guest reads no address", all("by Ana (stepped in)"))
 	b.shot("guest")
