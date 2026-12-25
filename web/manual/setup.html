@@ -125,7 +125,8 @@
 <tr><td><code>config.yaml.prev</code></td><td>The file before the last save</td></tr>
 <tr><td><code>config.yaml.before-2.0.0</code></td><td>The file at the first start of that release</td></tr>
 <tr><td><code>history.jsonl</code></td><td>History, up to 128 MB in total</td></tr>
-<tr><td><code>sent.jsonl</code></td><td>The Communication Log, up to 64 MB</td></tr>
+<tr><td><code>sent.jsonl</code></td><td>The router messages of the Communication Log, up to 64 MB</td></tr>
+<tr><td><code>sent.events.jsonl</code></td><td>Its events, such as sign-ins, for 365 days</td></tr>
 <tr><td><code>settings-saves.jsonl</code></td><td>What each Settings save changed</td></tr>
 <tr><td><code>uptime.jsonl</code></td><td>When each Router link was up</td></tr>
 <tr><td><code>panels</code>, <code>icons</code></td><td>Panels with their images, and the Icon library</td></tr>
@@ -149,8 +150,7 @@
 <p>To go back to an older release:</p>
 <ol>
 <li>Run <code>docker compose stop sode</code>.</li>
-<li>In <code>/data</code>, find <code>config.yaml.before-</code> with the number of the release that you leave.</li>
-<li>Put that file back as <code>config.yaml</code>. It is the file from before that release started.</li>
+<li>Put back the settings from before the release that you leave. For 2.1.0, run <code>docker run --rm --volumes-from $(docker compose ps -aq sode) busybox cp -p /data/config.yaml.before-2.1.0 /data/config.yaml</code></li>
 <li>In <code>compose.yaml</code>, put the older version in the image name. Run <code>docker compose up -d</code>.</li>
 </ol>
 <p>The settings that you changed after the update are lost.</p>

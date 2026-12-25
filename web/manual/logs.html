@@ -100,6 +100,8 @@
 <p>A take that a lock or Rights refused names its destinations. A row never holds a PIN or a key.</p>
 <h2 id="sign-ins">Sign-ins and events</h2>
 <p>A sign-in row says who signed in, or for which user a sign-in was refused. If no user has the name that a person typed, the row does not show that name.</p>
+<p>An Administrator also sees the address of the browser. All other users, Guests and API keys see "a browser" in its place. If the row gives the address of your proxy, add that proxy to <a href="settings.html#server">Trusted proxies</a>.</p>
+<p>Sode keeps sign-ins, keys, exports and other events for 365 days, up to 64 MB. When that space is full, rows of connects and API reads go first, then refused tries.</p>
 <h2 id="uptime">Router uptime</h2>
 <p>The graph shows when each Router link was up, for 1 hour to 30 days. Press a bar to see the rows of that time.</p>
 <ul>
@@ -109,7 +111,7 @@
 </ul>
 <h2 id="download">Downloads and limits</h2>
 <p><strong>Download filtered rows</strong> saves what you see. <strong>Download full log</strong> saves all rows. Both can hold names and addresses, so read a file before you share it.</p>
-<p>The log keeps up to 64 MB, and then the oldest rows go. Settings saves stay for 365 days. To change the log limit, set <code>SODE_COMMLOG_MB</code>. For the log of the server itself, run <code>docker compose logs sode</code>.</p>
+<p>Router messages have their own limit of 64 MB, and then the oldest go. So they do not push out the events. Settings saves stay for 365 days. To change the limit of router messages, set <code>SODE_COMMLOG_MB</code>. For the log of the server itself, run <code>docker compose logs sode</code>.</p>
 <h2 id="monitor">Monitor Sode</h2>
 <p>A monitor can read <code>/api/health</code> with no sign-in. It answers 200 while each router is up, and 503 when one or more are down. No answer means that Sode is down.</p>
 <p>The answer has a <code>state</code> of <code>healthy</code>, <code>degraded</code> or <code>down</code>, and a line for each router with its error. Refer to <a href="https://github.com/sethdotfm/sode/blob/main/docs/reference.md#monitoring-uptime-kuma">Monitoring</a> in the reference.</p>
