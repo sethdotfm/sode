@@ -25,6 +25,11 @@ export function popPhone({ band, finds, levels, grid, note, rows, done, close })
   lv.node.addEventListener('click', () => show(open === 'levels' ? '' : 'levels'));
   const drawer = el('div', { class: 'sode-gridpop__drawer', 'data-density': '3', hidden: true });
   keepFocusInView(drawer);
+  // The search box last used, for the low screen over the keyboard (gridpopup.css).
+  finds.addEventListener('focusin', (e) => {
+    const kind = e.target.closest('[data-kind]')?.dataset.kind;
+    if (kind) drawer.dataset.find = kind;
+  });
   const foot = el('div', { class: 'sode-gridpop__foot', 'data-density': '3' });
   grid.after(foot);
   const home = [finds, note, rows, done].map((n) => [n, n.nextSibling]);

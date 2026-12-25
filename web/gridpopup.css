@@ -40,6 +40,7 @@
    the grid and one bar under it. */
 :root[data-layout="phone"] .sode-gridpop {
   bottom: auto;
+  container-type: size;
   height: var(--vvh, 100dvh);
   padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
   top: var(--vvt, 0);
@@ -94,6 +95,17 @@
 }
 :root[data-layout="phone"] .sode-gridpop__drawer .sode-gridpanel__find-step {
   width: var(--bl-control-h);
+}
+:root[data-layout="phone"] .sode-gridpop__drawer .sode-gridpanel__find[data-counted] .sode-gridpanel__find-input {
+  padding-inline-end: calc(4.5rem + var(--bl-space-3));
+}
+:root[data-layout="phone"] .sode-gridpop__drawer .sode-gridpanel__find-count {
+  right: var(--bl-space-3);
+}
+@container sode-gridpop (width < 20rem) {
+  :root[data-layout="phone"] .sode-gridpop__drawer .sode-gridpanel__find-step {
+    width: max(44px, 2rem);
+  }
 }
 /* The picks fill the row, nine to a line. Select All is beside the word Levels. */
 :root[data-layout="phone"] .sode-gridpop__drawer > .sode-gridpanel__levels {
@@ -195,6 +207,24 @@
 @container sode-gridpop (width < 16rem) {
   .sode-gridpop__search-word {
     display: none;
+  }
+}
+/* While the person types in a search box on a low screen, the box and the grid have all of the room over the keyboard, so
+   the result shows. The other parts come back when the keyboard goes, not when the focus does: a press on a crosspoint
+   moves the focus first, and must not move what is under the finger. */
+@container sode-gridpop (height < 30rem) {
+  :root[data-layout="phone"][data-kbd] .sode-gridpop__box:has(> .sode-gridpop__drawer[data-find]:not([hidden], [data-levels])) {
+    & > :is(.sode-gridpop__band, .sode-gridpop__foot, .sode-gridpop__adding),
+    & .sode-gridpanel__find-choice,
+    & > [data-find="srcs"] .sode-gridpanel__find[data-kind="dsts"],
+    & > [data-find="dsts"] .sode-gridpanel__find[data-kind="srcs"] {
+      display: none;
+    }
+    & > .sode-gridpop__drawer {
+      flex: none;
+      min-height: 0;
+      padding-block: var(--bl-space-2);
+    }
   }
 }
 /* A refusal is over the bar and takes its room from the lower rows of the grid, so no crosspoint moves. It wraps, since a
