@@ -1,1 +1,0 @@
-- Fixed: When two people take the same source to one destination at the same moment, History no longer shows an extra External change.

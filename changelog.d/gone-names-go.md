@@ -1,1 +1,0 @@
-- Fixed: A source or destination that the router no longer has leaves the lists after two full name reads that agree. Before, its old name stayed, also after a restart.

@@ -1,1 +1,0 @@
-- Changed: The Live Editor bar no longer shows the "Live: takes change the router" badge; its title says it is live.

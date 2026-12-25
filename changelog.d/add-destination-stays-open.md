@@ -1,1 +1,0 @@
-- Fixed: Add destination keeps the match list open again, so you can add more destinations one after another. This works with the `+` button, a row's `+`, the `+` key and Ctrl+Enter, on the desktop and on the phone.

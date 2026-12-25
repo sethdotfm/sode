@@ -1,1 +1,0 @@
-- Changed: An assistant key can keep or narrow who can open a panel that exists. To widen the allowed networks, the share or how the panel signs in, use Sode yourself. The same applies to the public directory and to Kiosk mode.

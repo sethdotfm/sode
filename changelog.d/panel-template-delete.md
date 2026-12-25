@@ -1,1 +1,0 @@
-- Changed: Delete in the Templates dialog of the panel editor asks for a second press (Confirm delete). Before, a double press deleted two templates.

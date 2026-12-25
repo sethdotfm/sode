@@ -1,1 +1,0 @@
-- Fixed: On a Buttons panel in Instant mode, a press while the last take is not yet answered is no longer lost. It goes when the answer comes. If the last take fails or the page goes offline, the press is not sent and the status line says so.

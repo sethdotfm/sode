@@ -1,1 +1,0 @@
-- Changed: Import in My user has its own limits. The file is at most 8 MiB, and its users and routers are at most 1 MiB. The upload takes at most two minutes. Each user has one import at a time. An Administrator's import in Settings > Server has the same limits as before.

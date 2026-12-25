@@ -1,1 +1,0 @@
-- Changed: When a user gets a new PIN or is removed, each open page of that user signs out at once.

@@ -1,1 +1,0 @@
-- Changed: The take Confirm and the tie confirm show the confirm letter as a key cap on the Take button, in place of "(X)". The sentence names the letter in bold, and the lockout still applies.

@@ -1,2 +1,0 @@
-- Changed: In the Staged list on the main page, a staged destination has an orange bar, as it does elsewhere.
-- Changed: The uptime line on /log and /panels says "up in the recorded time". The purple part of the bar has no record, and the percentage does not count it.

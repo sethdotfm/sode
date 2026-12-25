@@ -1,1 +1,0 @@
-- Changed: In History, "by" and the user name sit on the same line as the route. They wrap to the next line only when the column has no room.

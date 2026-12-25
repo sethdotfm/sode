@@ -1,1 +1,0 @@
-- Fixed: The phone's Confirm sheet closes when the Lock goes up and on Esc. The keyboard focus goes to its slider, and a screen reader says what the slider does ("Slide to undo").

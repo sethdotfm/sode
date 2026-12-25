@@ -1,1 +1,0 @@
-- Fixed: History stacks changes of one router only. Before, with two or more routers, changes to the same destination number on two routers could show as one row. Its Undo then sent a source that the destination did not have before. Undo all with the External follows also puts back the destination of each router.

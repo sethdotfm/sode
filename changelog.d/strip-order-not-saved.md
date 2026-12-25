@@ -1,1 +1,0 @@
-- Fixed: Sode says when it did not save the order of the Presets strip. Before, a preset went back to its old place with no reason.

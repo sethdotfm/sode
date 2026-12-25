@@ -1,1 +1,0 @@
-- Fixed: Undo of a History entry that only changed a tie line is refused in the API. It switched the tie line back with no check of what the tie line carried. Use `POST /history/{id}/putback` for that entry, or undo the entry of the destination.

@@ -1,1 +1,0 @@
-- Fixed: A preset works when the names of its own routers are read. Before, Sode refused every preset while the first router had no names.

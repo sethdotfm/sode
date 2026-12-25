@@ -1,1 +1,0 @@
-- Fixed: Takes still work when Sode cannot write the History file, for example on a full disk. Each one keeps its own History row, with Undo. The main page and the Communication Log page show "History is not saved" with the reason. Sode tries again every 10 seconds and then saves the rows that waited. Before, each such row replaced the one before it, and nothing told you.

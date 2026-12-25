@@ -1,1 +1,0 @@
-- Changed: With hidden Rights, the API leaves out the names of items and presets outside those Rights in panels and templates too. The numbers stay, and a save keeps the stored names.

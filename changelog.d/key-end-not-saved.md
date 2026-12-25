@@ -1,1 +1,0 @@
-- Fixed: When the disk of the server is full, a key, setup link or session that ended stays ended after a restart. A Lock stays on too. If Sode cannot keep the end at all, it says so. The end holds until a restart, and Sode tries to save again every 10 seconds.

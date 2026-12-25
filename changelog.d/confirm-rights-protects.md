@@ -1,1 +1,0 @@
-- Fixed: An open Confirm shows Rights that stop the take now, and Take stays off. The tie confirm page shows a Protect that stops a route. On the phone, a close of the sheet ends a slide that you still hold.

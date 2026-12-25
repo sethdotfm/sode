@@ -1,1 +1,0 @@
-- Fixed: An artwork upload, a new owner or a user rename no longer makes open panel pages count down and draw again.

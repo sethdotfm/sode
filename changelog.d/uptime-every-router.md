@@ -1,1 +1,0 @@
-- Fixed: With two or more routers, the uptime graph of every router survives a restart. Before, only the first router kept its record.

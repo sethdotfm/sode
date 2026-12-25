@@ -1,1 +1,0 @@
-- Changed: The button that opens the Grid popup is now a tall icon at the left of the first patch box. It is no longer a small icon in the header. Ctrl+e opens the Grid popup as before.

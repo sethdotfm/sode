@@ -1,1 +1,0 @@
-- Fixed: the setup wizard refused a backup that was made while a page lock was on.

@@ -1,3 +1,0 @@
-- Changed: Numbers use the kit's mono digits, as the owner chose.
-- Fixed: With the router link lost, the rule before the header status shows, as the status does.
-- Fixed: The Grid panel's Take word is in the text font, so it fits at Scale 150 and Density 3 with the kit's mono digits.
