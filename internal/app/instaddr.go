@@ -4,6 +4,8 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
+	"net/http"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -78,9 +80,23 @@ func fromAlias(name string, held []string) string {
 	return name
 }
 
+var aliasShape = regexp.MustCompile(`(?i)^browser [0-9a-f]{10}$`)
+
+// staleAlias answers 409 for a stand-in that names no instance, as after a restart, and says whether it did. A watch or
+// a hidden row of it would do nothing.
+func (m *panelMon) staleAlias(w http.ResponseWriter, id, name string) bool {
+	if !aliasShape.MatchString(name) || slices.ContainsFunc(m.instNames(id), func(h string) bool { return strings.EqualFold(h, name) }) {
+		return false
+	}
+	apiFail(w, http.StatusConflict, "conflict", "no instance has the name "+name+" now. Read the panel again")
+	return true
+}
+
 // instNamed is fromAlias over each name that panel id has in the monitor. A watch or a hidden row can name an instance
 // that the monitor does not hold.
-func (m *panelMon) instNamed(id, name string) string {
+func (m *panelMon) instNamed(id, name string) string { return fromAlias(name, m.instNames(id)) }
+
+func (m *panelMon) instNames(id string) []string {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	var held []string
@@ -96,7 +112,7 @@ func (m *panelMon) instNamed(id, name string) string {
 			}
 		}
 	}
-	return fromAlias(name, held)
+	return held
 }
 
 // keyNamed is fromAlias over the keys and setup links of owner.

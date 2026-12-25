@@ -48,6 +48,19 @@ test('failed takes: reasons, undo and changedSince', async () => {
       [[3], 'no answer'],
     ],
   );
+  // A level that Sode never sent says so, with why. Older entries keep their stored values.
+  const texts = (x) => failureGroups({ ...e, ...x }).map((g) => [g.levels, g.text]);
+  assert.deepEqual(texts({ failed: [1, 2], now: undefined, unsent: [1, 2], err: 'not sent: the hop to TIE 1 failed' }), [
+    [[1, 2], 'not sent: the hop to TIE 1 failed'],
+  ]);
+  assert.deepEqual(texts({ failed: [1, 2, 3], now: undefined, unsent: [3], sendErr: 'link down', err: 'levels 3 not sent: link down' }), [
+    [[1, 2], 'no answer'],
+    [[3], 'not sent: link down'],
+  ]);
+  assert.deepEqual(texts({ failed: [1, 2], now: undefined, unsent: [2], err: 'x' }), [
+    [[1], 'no answer'],
+    [[2], 'not sent'],
+  ]);
   assert.equal(failureGroups({ ...e, ok: true }).length, 0);
   assert.equal(failureGroups({ ...e, failed: undefined }).length, 0);
   // Undo restores the levels with a possible change: 3 (unknown) and 4.

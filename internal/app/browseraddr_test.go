@@ -27,6 +27,11 @@ func TestHideAddrs(t *testing.T) {
 		"read tcp 10.0.0.1:8080->10.0.0.5:51234: connection reset by peer":        "read tcp a browser->a browser: connection reset by peer",
 		"read tcp [::1]:8080->[fe80::1%en0]:51234: broken pipe":                   "read tcp a browser->a browser: broken pipe",
 		"unverified via: face:10.0.0.5":                                           "unverified via: face:a browser",
+		"sign-in from ::1.":                                                       "sign-in from a browser.",
+		"from ::1: gone":                                                          "from a browser: gone",
+		"at 2001:db8::.":                                                          "at a browser.",
+		"at 2001:db8::: gone":                                                     "at a browser: gone",
+		"at [2001:db8::]:80.":                                                     "at a browser.",
 		// No address.
 		"":    "",
 		"Ana": "Ana",

@@ -1,0 +1,2 @@
+- One preset can hold at most 10,000 level numbers over all its routes, so that its take always fits in one message. Leave the levels blank to take more.
+- Watch and Hide of a panel instance answer 409 when its stand-in name is from before a restart of Sode.

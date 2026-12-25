@@ -112,7 +112,7 @@ const (
 // The open Confirm shows what the router has now. A change that it shows gives a new letter and a new lockout, and a press
 // that comes with the change sends nothing. A change that it does not show keeps the letter and the lockout.
 func TestChromeLiveConfirm(t *testing.T) {
-	b, _ := confirmPage(t, false)
+	b, a := confirmPage(t, false)
 	b.eval(loadCore)
 	b.eval(`window.__core.S.cfg.confirmEnter = true; true`)
 	openConfirmOn(b)
@@ -142,13 +142,15 @@ func TestChromeLiveConfirm(t *testing.T) {
 	// A frame draws it too, with no press.
 	routerRenames(b, `src.set(`+srcCam2+`, 'VTR Z');`)
 	b.waitFor("the new name", `document.getElementById('confirm-body').textContent.startsWith('Take Source 14 VTR Z to Destination 3 DSM1?')`)
-	b.eval(`(() => { const r = window.__core.routerData(''); const n = [...r.dstBy.values()].find((i) => i.name === 'DSM1').n;
-		window.__core.S.ws.onmessage({ data: JSON.stringify({ t: 'protected', routerUid: r.uid, u: [[n, 1, 77, 1]] }) }); return true; })()`)
+	uid := routerUIDs(a)[0]
+	dsm1 := int(evalNum(b, `[...window.__core.routerData('').dstBy.values()].find((i) => i.name === 'DSM1').n`))
+	holdDst(a, uid, dsm1, swp08.KindProtect, true)
 	b.waitFor("the Protect row", `document.querySelector('#confirm-body .sode-preview tbody tr').dataset.state === 'out'`)
 	b.shot("protect")
-	if n := evalNum(b, histCount); n != 0 {
+	if n := evalNum(b, takeCount); n != 0 {
 		t.Errorf("the page has %v History entries, want 0: a changed Confirm sent a take", n)
 	}
+	holdDst(a, uid, dsm1, swp08.KindProtect, false)
 	// Rights that stop the take now show in the Confirm, and Take stays off.
 	b.waitFor("the lockout ends", `!document.getElementById('confirm-ok').disabled`)
 	b.eval(stopRights)
@@ -161,7 +163,7 @@ func TestChromeLiveConfirm(t *testing.T) {
 	b.eval(freeRights)
 	b.waitFor("the lockout ends", `!document.getElementById('confirm-ok').disabled`)
 	b.eval(`document.getElementById('confirm-ok').click(); true`)
-	b.waitFor("the next press takes", histCount+` === 1`)
+	b.waitFor("the next press takes", takeCount+` === 1`)
 	b.check()
 }
 

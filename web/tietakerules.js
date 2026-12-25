@@ -152,7 +152,8 @@ export const reopenPicks = (picks) => picks.map((p) => (p?.cleared ? p : undefin
 export function failedText(r) {
   const bad = (r.hops || []).find((h) => h.result === 'failed');
   const hop = !r.error || r.error.startsWith('not sent: the hop to ');
-  return bad && hop ? `the hop to ${bad.tieName} failed` : r.error || 'failed';
+  if (bad && hop) return `${r.error ? 'not sent: ' : ''}the hop to ${bad.tieName} failed`;
+  return r.error || 'failed';
 }
 
 // reasonText names why a route has no usable path (The Tie line picker, rule 10). prefix gives the prefix of a router
