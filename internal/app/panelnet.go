@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -146,12 +147,19 @@ func (a *App) apiPanelNetworks(w http.ResponseWriter, r *http.Request, cl *apiCt
 		cur.APIClients = slices.Clone(cur.APIClients)
 		for i := range cur.APIClients {
 			if cur.APIClients[i].Panel == p.ID {
+				if err := assistantMayNetworks(cl, cur.APIClients[i], nets); err != nil {
+					return err
+				}
 				cur.APIClients[i].Networks = nets
 			}
 		}
 		return nil
 	}, commitOpts{})
 	a.cfgMu.Unlock()
+	if errors.Is(err, errNetworksWiden) {
+		a.refuseAssistant(w, r, cl, errNetworksWiden.Error())
+		return
+	}
 	if err != nil {
 		apiFail(w, http.StatusInternalServerError, "internal", "the networks could not be saved: "+err.Error())
 		return

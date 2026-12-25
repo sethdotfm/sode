@@ -5,6 +5,7 @@ import (
 	"crypto/subtle"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"slices"
@@ -48,26 +49,35 @@ func (s *keyStore) holds(o keyOwner) bool {
 }
 
 // takeSetup spends the token under one lock, so two exchanges cannot both win. It returns the
-// instance the link was made for.
-func (s *keyStore) takeSetup(o keyOwner, token string, now time.Time) (string, bool) {
+// instance the link was made for. With an error the link is not spent, since a restart would bring it back.
+func (s *keyStore) takeSetup(o keyOwner, token string, now time.Time) (string, bool, error) {
 	h := keyHash(token)
 	name := ""
+	var spent keyRec
 	s.mu.Lock()
 	s.recs = slices.DeleteFunc(s.recs, func(r keyRec) bool {
 		if !r.Setup || !r.Owner.is(o) || subtle.ConstantTimeCompare([]byte(r.Hash), []byte(h)) != 1 {
 			return false
 		}
 		if now.Before(r.Expires) { // an expired link goes too, and fails
-			name = r.Name
+			name, spent = r.Name, r
 		}
 		return true
 	})
 	s.mu.Unlock()
-	if name != "" {
-		s.save()
+	if name == "" {
+		return "", false, nil
 	}
-	return name, name != ""
+	if s.saveEnd() != nil {
+		s.mu.Lock()
+		s.recs = append(s.recs, spent)
+		s.mu.Unlock()
+		return "", false, errSetupNotSaved
+	}
+	return name, true, nil
 }
+
+var errSetupNotSaved = errors.New("this setup link gave no key, because Sode could not save that it was used. Check the disk of the server, then open the link again")
 
 // apiPanelSetup trades a setup token for the instance's key. It has no key to check, so it shares
 // the failed-key throttle with apiAuth: a guess counts like a bad key.
@@ -97,7 +107,11 @@ func (a *App) apiPanelSetup(w http.ResponseWriter, r *http.Request, _ *apiCtx) {
 		a.refuseNetwork(w, ip, c.Name, now)
 		return
 	}
-	instance, won := a.keys.takeSetup(owner, req.Setup, now)
+	instance, won, err := a.keys.takeSetup(owner, req.Setup, now)
+	if err != nil {
+		apiFail(w, http.StatusInternalServerError, "internal", err.Error())
+		return
+	}
 	if !won {
 		a.authFailed(ip, now)
 		apiFail(w, http.StatusUnauthorized, "invalid_setup", "this setup link was already used, has expired or was replaced; ask for a new one")

@@ -184,3 +184,95 @@ func TestEveryLargeImportHasTheLimits(t *testing.T) {
 		}
 	}
 }
+
+func TestNewestRestoreUploadGetsTheSlot(t *testing.T) {
+	_, _, _, file := fullBackup(t)
+	a := setupApp(t)
+	owner, key := restoreKey(t, a)
+	srv := httptest.NewServer(a.Handler(web.FS))
+	defer srv.Close()
+	setStage(t, &stageWait, 3*time.Second)
+	type answer struct {
+		code int
+		body string
+	}
+	send := func(key string, file io.Reader) answer {
+		pr, pw := io.Pipe()
+		mw := multipart.NewWriter(pw)
+		go func() {
+			plan, _ := mw.CreateFormField("plan")
+			json.NewEncoder(plan).Encode(restoreReq{})
+			f, _ := mw.CreateFormFile("file", "backup.zip")
+			io.Copy(f, file)
+			mw.Close()
+			pw.Close()
+		}()
+		r, _ := http.NewRequest("POST", srv.URL+"/api/setup/restore", pr)
+		r.Header.Set("Content-Type", mw.FormDataContentType())
+		r.Header.Set(setupKeyHeader, key)
+		res, err := http.DefaultClient.Do(r)
+		if err != nil {
+			return answer{0, err.Error()}
+		}
+		defer res.Body.Close()
+		b, _ := io.ReadAll(res.Body)
+		return answer{res.StatusCode, string(b)}
+	}
+	// slow starts an upload that stops after some bytes, and returns when it has the slot.
+	slow := func(key string) chan answer {
+		was := a.restoring.Load()
+		pr, pw := io.Pipe()
+		t.Cleanup(func() { pw.Close() })
+		out := make(chan answer, 1)
+		go func() { out <- send(key, pr) }()
+		pw.Write(file[:10])
+		for i := 0; (a.restoring.Load() == was || len(a.stageSlot) == 0) && i < 200; i++ {
+			time.Sleep(10 * time.Millisecond)
+		}
+		return out
+	}
+	ended := func(what string, c chan answer) {
+		t.Helper()
+		select {
+		case got := <-c:
+			// The client can see the closed connection before the answer, since it still sends.
+			if got.code != 0 && (got.code != 409 || !strings.Contains(got.body, "upload_ended")) {
+				t.Errorf("%s: %d %s", what, got.code, got.body)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatalf("%s: the first upload goes on", what)
+		}
+	}
+	first := slow(key)
+	if got := send("wrong", bytes.NewReader(file)); got.code != 403 {
+		t.Errorf("a wrong key: %d %s", got.code, got.body)
+	}
+	if len(first) != 0 {
+		t.Error("a request with a wrong key ended the upload")
+	}
+	second := slow(key)
+	ended("a newer upload", first)
+
+	taker := &client{ip: "10.0.0.8", send: make(chan []byte, 4096)}
+	register(a, taker)
+	if err := a.setupClaim(taker, true, ""); err != nil {
+		t.Fatal(err)
+	}
+	ended("Take control", second)
+	key, err := a.setupRestoreKey(taker)
+	if err != nil {
+		t.Fatal(err)
+	}
+	third := slow(key)
+	a.setupLeft(taker)
+	ended("a browser that left", third)
+
+	if key, err = a.setupRestoreKey(owner); err != nil {
+		t.Fatal(err)
+	}
+	fourth := slow(key)
+	if got := send(key, bytes.NewReader(file)); got.code != 200 {
+		t.Errorf("the newest: %d %.200s", got.code, got.body)
+	}
+	ended("the last restore", fourth)
+}

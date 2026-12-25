@@ -144,8 +144,19 @@ func cellItem(c map[string]any) (ArtDefault, bool) {
 	return ArtDefault{}, false
 }
 
+// artDefaultsOf is what the Default artwork routes show to cl. A panel's key gets the defaults that its panel draws.
+func (a *App) artDefaultsOf(cl *apiCtx) []ArtDefault {
+	if cl.Panel == "" {
+		return a.artDefaultsFor(cl, nil)
+	}
+	if p, ok := a.panels.Get(cl.Panel); ok {
+		return a.panelArtDefaults(cl, p)
+	}
+	return []ArtDefault{}
+}
+
 func (a *App) apiArtDefaults(w http.ResponseWriter, _ *http.Request, cl *apiCtx) {
-	apiJSON(w, map[string]any{"defaults": a.artDefaultsFor(cl, nil)})
+	apiJSON(w, map[string]any{"defaults": a.artDefaultsOf(cl)})
 }
 
 func (a *App) readArtDefault(w http.ResponseWriter, r *http.Request, cl *apiCtx) (artDefaultIn, bool) {
@@ -272,7 +283,7 @@ func (a *App) apiArtDefaultClear(w http.ResponseWriter, r *http.Request, cl *api
 
 func (a *App) apiArtDefaultImage(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 	id := r.PathValue("art")
-	seen := len(a.artDefaultsFor(cl, func(d ArtDefault) bool { return d.Art == id })) > 0
+	seen := slices.ContainsFunc(a.artDefaultsOf(cl), func(d ArtDefault) bool { return d.Art == id })
 	data, im, found := a.artDefaults.image(id)
 	if !seen || !found {
 		apiFail(w, http.StatusNotFound, "not_found", "no such Default artwork image")

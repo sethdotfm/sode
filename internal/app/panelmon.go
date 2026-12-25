@@ -382,8 +382,9 @@ func (m *panelMon) touchLocked(id, device, pubKey, addr string) (*monInst, *monE
 }
 
 // publicSlotLocked frees a Public slot for a new instance from addr, and says whether it did. A lost instance of
-// addr itself goes first, then a lost one of an address that has more slots than addr. Then a live one goes, of an
-// address that keeps at least as many slots as addr gets. So no address holds the slots that another one needs. A watched instance keeps its slot.
+// addr itself goes first, then a lost one of an address that has more slots than addr, then any lost one. Then a live
+// one goes, of an address that keeps at least as many slots as addr gets. So no address holds the slots that another
+// one needs. A watched instance keeps its slot.
 func (m *panelMon) publicSlotLocked(id, addr string) bool {
 	set, by := m.inst[id], map[string]int{}
 	for _, in := range set {
@@ -395,8 +396,10 @@ func (m *panelMon) publicSlotLocked(id, addr string) bool {
 		n := by[in.pubAddr]
 		switch {
 		case in.lost && in.pubAddr == addr:
-			return 3
+			return 4
 		case in.lost && n > by[addr]:
+			return 3
+		case in.lost:
 			return 2
 		case !in.lost && n > by[addr]+1:
 			return 1

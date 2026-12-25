@@ -87,6 +87,10 @@ func TestLostPublicInstanceGivesItsSlot(t *testing.T) {
 	if _, err := m.beat(id, "Lobby", "lobby-key", "10.0.0.2"); err != nil {
 		t.Fatalf("no slot of a lost instance: %v", err)
 	}
+	// The first page of this address is live, so the second one needs the slot of a lost instance too.
+	if _, err := m.beat(id, "Hall", "hall-key", "10.0.0.2"); err != nil || !known(m, id, "Lobby") {
+		t.Fatalf("no slot of a lost instance for a second page: %v", err)
+	}
 	if !known(m, id, "v0") {
 		t.Error("a watched instance lost its slot")
 	}

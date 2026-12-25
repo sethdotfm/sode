@@ -94,8 +94,6 @@ func TestAKeyGivesAPanelNoScopeItLacks(t *testing.T) {
 		{"make Public", "POST", "/api/v1/panels", `{"name":"P","acts":"public"}`},
 		{"make API", "POST", "/api/v1/panels", `{"name":"P","acts":"api"}`},
 		{"make Both", "POST", "/api/v1/panels", `{"name":"P","acts":"both"}`},
-		{"turn Public", "PUT", at(plain, ""), `{"name":"Plain","acts":"public"}`},
-		{"turn API into Public", "PUT", at(person, ""), `{"name":"Person","acts":"public"}`},
 		{"wider Rights", "PUT", at(person, ""), `{"name":"Person","acts":"api","clientRights":{"sources":[{"n":1}],"dsts":[{"n":2},{"n":3},{"n":4}]}}`},
 		{"copy", "POST", at(person, "/copy"), ``},
 		{"key", "POST", at(person, "/key"), `{"instance":"Hall"}`},

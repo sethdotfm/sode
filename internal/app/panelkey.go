@@ -66,7 +66,8 @@ type instanceMade struct {
 }
 
 // One lock for the end and the make, so two requests cannot both leave a key. At the cap it changes nothing.
-// With errEndNotSaved the old key or setup link ended and there is no new one: gone still has the old key.
+// With errEndNotSaved or errNewNotSaved the old key or setup link ended and there is no new one: gone still has the old
+// key.
 func (s *keyStore) replaceInstance(o keyOwner, name string, setup bool, now time.Time) (instanceMade, error) {
 	var m instanceMade
 	secret := newShortSecret()
@@ -113,11 +114,17 @@ func (s *keyStore) replaceInstance(o keyOwner, name string, setup bool, now time
 		// Nobody has seen the new key, so it goes with no trace. The retry writes the file without it.
 		s.mu.Lock()
 		s.recs = slices.DeleteFunc(s.recs, func(r keyRec) bool { return r.ID == m.id })
+		owes := s.owes
 		s.mu.Unlock()
-		return instanceMade{gone: m.gone}, errEndNotSaved
+		if owes {
+			return instanceMade{gone: m.gone}, errEndNotSaved
+		}
+		return instanceMade{gone: m.gone}, errNewNotSaved
 	}
 	return m, nil
 }
+
+var errNewNotSaved = errors.New("it has ended for good. Sode could not save a new one. Check the disk of the server, then try again")
 
 // dropLive returns only the live keys it dropped: the end of a setup link is not the end of a key.
 func (s *keyStore) dropLive(gone func(keyRec) bool) ([]apiKey, error) {
@@ -240,7 +247,11 @@ func (a *App) apiPanelKeyMake(w http.ResponseWriter, r *http.Request, cl *apiCtx
 	}
 	if err != nil {
 		if len(m.gone) > 0 {
-			a.apiEvent(cl.Actor, "panelKeyRevoke", outcome(err), "panel "+p.ID+" "+p.Name+", "+name, err)
+			lost := err
+			if errors.Is(err, errNewNotSaved) {
+				lost = nil // the end itself is saved
+			}
+			a.apiEvent(cl.Actor, "panelKeyRevoke", outcome(lost), "panel "+p.ID+" "+p.Name+", "+name, lost)
 		}
 		apiFail(w, http.StatusInternalServerError, "internal", "no new key was made. For the old one: "+err.Error())
 		return

@@ -110,6 +110,11 @@ func (a *App) apiPanelPush(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 			return
 		}
 	}
+	for _, t := range targets {
+		if !a.assistantMayStore(w, r, cl, t, t.withLayout(layoutOf(src))) {
+			return
+		}
+	}
 	why := "Push from " + src.ID + " " + src.Name
 	refer := a.layoutRefer()
 	lay := refer(layoutOf(src), src.Owner)
@@ -181,6 +186,13 @@ func (a *App) apiCheckpointRestore(w http.ResponseWriter, r *http.Request, cl *a
 		return
 	}
 	cp := r.PathValue("cp")
+	if cl.Actor.Assistant {
+		// With an error, the restore below reads them again and answers it.
+		cps, _ := a.panels.checkpoints(p.ID)
+		if i := slices.IndexFunc(cps, func(c panelCheckpoint) bool { return c.ID == cp }); i >= 0 && !a.assistantMayStore(w, r, cl, p, p.withLayout(cps[i].Layout)) {
+			return
+		}
+	}
 	made, found, err := a.panels.restoreCheckpoint(p.ID, cp, cl.Actor.Name, a.layoutRefer())
 	switch {
 	case err != nil:
@@ -397,8 +409,15 @@ func (a *App) apiSetPush(w http.ResponseWriter, r *http.Request, cl *apiCtx) {
 	// Check every entry first, so a refused one leaves all panels as they were.
 	for _, e := range live {
 		// A panel deleted since the check above is applyLayout's to refuse, as not found.
-		if cur, ok := a.panels.Get(e.Panel); ok && layoutType(e.Type) != layoutType(cur.Type) {
+		cur, ok := a.panels.Get(e.Panel)
+		if !ok {
+			continue
+		}
+		if layoutType(e.Type) != layoutType(cur.Type) {
 			failStore(w, errLayoutType, panelSaveFail)
+			return
+		}
+		if !a.assistantMayStore(w, r, cl, cur, cur.withLayout(e.panelLayout)) {
 			return
 		}
 	}
